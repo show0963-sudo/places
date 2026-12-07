@@ -1,0 +1,16 @@
+{
+  "name": "현악기 연습실",
+  "short_name": "연습실",
+  "description": "악보·반주에 맞춰 음정과 박자를 채점하는 바이올린·비올라·첼로 연습 앱",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "any",
+  "background_color": "#f4f1ec",
+  "theme_color": "#c8692b",
+  "lang": "ko",
+  "icons": [
+    { "src": "icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any maskable" }
+  ]
+}
