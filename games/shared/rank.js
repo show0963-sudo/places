@@ -33,7 +33,7 @@ async function getUser(){
 }
 function login(pending){
   if(pending) try{ sessionStorage.setItem(PEND, JSON.stringify(pending)); }catch(e){}
-  location.href = `${CFG.url}/auth/v1/authorize?provider=google&redirect_to=${encodeURIComponent(location.origin + location.pathname)}`;
+  (window.nookGo||(u=>location.href=u))(`${CFG.url}/auth/v1/authorize?provider=google&redirect_to=${encodeURIComponent(location.origin + location.pathname)}`);
 }
 function logout(){ fetch(`${CFG.url}/auth/v1/logout`, {method:'POST', headers:headers()}).catch(() => {}); ls.set(LSK, null); user = null; listeners.forEach(f => f()); }
 function errText(t){

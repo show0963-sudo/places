@@ -75,7 +75,7 @@
     if (!r.ok) { const t = await r.text().catch(() => ''); const e = new Error(t.slice(0, 160) || String(r.status)); e.status = r.status; throw e; }
     return r;
   }
-  function login(){ location.href = `${SB.url}/auth/v1/authorize?provider=google&redirect_to=${encodeURIComponent(location.origin + location.pathname)}`; }
+  function login(){ (window.nookGo||(u=>location.href=u))(`${SB.url}/auth/v1/authorize?provider=google&redirect_to=${encodeURIComponent(location.origin + location.pathname)}`); }
 
   /* ---------- IndexedDB ---------- */
   async function idbOpen(name, create){

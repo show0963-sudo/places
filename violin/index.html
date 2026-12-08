@@ -1839,7 +1839,7 @@ async function sbFreshSession(){const s=AUTH.s;if(!s)return null;if(s.expires_at
   catch(e){AUTH.s=null;AUTH.user=null;return null}}
 async function sbUser(){if(AUTH.user)return AUTH.user;if(!(await sbFreshSession()))return null;
   try{const r=await fetch(`${SB.url}/auth/v1/user`,{headers:sbHeaders()});if(!r.ok)throw 0;AUTH.user=await r.json();return AUTH.user}catch(e){return null}}
-function sbLogin(){location.href=`${SB.url}/auth/v1/authorize?provider=google&redirect_to=${encodeURIComponent(location.origin+location.pathname)}`}
+function sbLogin(){(window.nookGo||(u=>location.href=u))(`${SB.url}/auth/v1/authorize?provider=google&redirect_to=${encodeURIComponent(location.origin+location.pathname)}`)}
 function sbLogout(){const s=AUTH.s;if(s)fetch(`${SB.url}/auth/v1/logout`,{method:'POST',headers:sbHeaders()}).catch(()=>{});AUTH.s=null;AUTH.user=null;renderRank();const b=$('#lbBox');if(b&&lastResult)lbOffer(lastResult)}
 async function sbGet(q){const r=await fetch(`${SB.url}/rest/v1/${q}`,{headers:sbHeaders({},false)});if(!r.ok)throw new Error((await r.text()).slice(0,160)||r.status);return r.json()}
 function sbErr(t){if(/too many/.test(t))return '1분에 3번까지만 올릴 수 있어요';if(/scores_first100_once|duplicate key/.test(t))return '이 구간의 100점은 이미 올렸어요';if(/video_for_100/.test(t))return '100점은 연주 영상 링크가 있어야 올릴 수 있어요';if(/JWT|401|row-level/.test(t))return '로그인이 끝났어요. 다시 로그인해 주세요';return t.slice(0,160)}
