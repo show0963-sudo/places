@@ -25,7 +25,7 @@
   const BUCKET = 'nook-backup';
   const STATE_KEY = 'nook.sync.v1';
   const SESS_KEYS = ['vp.sbSession', 'games.sb', 'nook.sb'];
-  const LS_IN  = /^(vp\.|cl\.|gym\.|kit\.|games\.|nook\.link\.|nook\.home\.|bless-os-v1$|onestroke\.|metrorun\.|workshop\.|inkgarden\.)/;
+  const LS_IN  = /^(vp\.|cl\.|gym\.|kit\.|camp\.|games\.|nook\.link\.|nook\.home\.|bless-os-v1$|onestroke\.|metrorun\.|workshop\.|inkgarden\.)/;
   const LS_OUT = /^(vp\.sbSession|vp\.ytKey|vp\.plistFold|games\.sb|games\.pending|nook\.sb)$|\.wx$/;
   const IDB = [
     {db:'nook-closet', room:'closet', stores:['items','events','wears','photos']},
@@ -37,6 +37,7 @@
     {m:/\/closet\//, k:/^(cl\.|idb:nook-closet\/)/},
     {m:/\/gym\//,    k:/^gym\./},
     {m:/\/kitchen\//, k:/^kit\./},
+    {m:/\/camp\//,   k:/^camp\./},
     {m:/\/games\//,  k:/^(games\.|onestroke\.|metrorun\.|workshop\.|inkgarden\.)/},
     // 누크 OS(os.blessbannatt.com 첫 화면)와 3D 스튜디오: 같은 주소라 OS 기록도 함께 백업해요
     {m:/^\/(index\.html)?$/, k:/^(bless-os-v1$|nook\.home\.)/},
