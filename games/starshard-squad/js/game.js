@@ -22,7 +22,7 @@ export function persist(){ try{ localStorage.setItem(SAVE_KEY, JSON.stringify(sa
 export const G = { save, mode: 'loading', run: null, persist };
 
 /* ---------- 입력 ---------- */
-const input = { keys: new Set(), stick: { x: 0, z: 0, on: false }, atk: false, dodge: false, skill: false, mouse: null, mouseAim: false, touch: false };
+const input = { keys: new Set(), stick: { x: 0, z: 0, on: false }, atk: false, atkPress: false, atkRelease: false, dodge: false, skill: false, ult: false, aim: { on: false, dx: 0, dz: 0, len: 0 }, skillAim: null, mouse: null, mouseAim: false, touch: false };
 const isTouch = matchMedia('(pointer: coarse)').matches || 'ontouchstart' in window;
 input.touch = isTouch;
 
@@ -76,7 +76,7 @@ function makePlayer(heroId){
   E.scene.add(ch.obj);
   const p = { ch, hero: h, x: 0, z: 0, vx: 0, vz: 0, face: Math.PI, r: 0.6, hp: 1, maxHp: 1, state: 'idle', t: 0,
     combo: 0, comboT: 0, atkT: 0, atkHitDone: false, dodgeT: 0, dodgeCd: 0, skillCd: 0, skillT: 0, iframe: 0, invis: 0, nextCrit: false,
-    hitCombo: 0, hitComboT: 0, atkCount: 0, shieldUp: false, dead: false, kx: 0, kz: 0, fireT: 0, whirlT: 0 };
+    hitCombo: 0, hitComboT: 0, atkCount: 0, shieldUp: false, dead: false, kx: 0, kz: 0, fireT: 0, whirlT: 0, ult: 0, ultLock: 0, guardT: 0, charge: 0, holdT: 0 };
   play(ch, 'Idle');
   return p;
 }
@@ -107,10 +107,25 @@ function updatePlayer(dt){
   const mv = moveVec(), moving = Math.hypot(mv.x, mv.z) > 0.15;
   let speed = st.spd;
   // 입력 처리
-  if(input.dodge && p.dodgeCd <= 0 && p.state !== 'dodge' && p.state !== 'skill'){ startDodge(mv); }
+  p.ultLock = Math.max(0, p.ultLock - dt); p.guardT = Math.max(0, p.guardT - dt);
+  const free = p.state === 'idle' || p.state === 'move';
+  if(input.ult && (p.ult || 0) >= 100 && p.state !== 'dodge' && p.state !== 'skill'){ startUlt(); }
+  else if(input.dodge && p.dodgeCd <= 0 && p.state !== 'dodge' && p.state !== 'skill'){ startDodge(mv); }
   else if(input.skill && p.skillCd <= 0 && p.state !== 'dodge' && p.state !== 'skill'){ startSkill(); }
-  else if(input.atk && (p.state === 'idle' || p.state === 'move' || (p.state === 'attack' && p.atkT <= 0.06))){ startAttack(); }
-  input.dodge = false; input.skill = false;
+  else if(input.atkPress && (free || (p.state === 'attack' && p.atkT <= 0.06))){ startAttack(); }
+  // 길게 누르면 차지: 링이 다 차면 손을 뗄 때 강한 공격
+  if(input.atk) p.holdT += dt;
+  if(input.atk && p.holdT > 0.28 && (free || p.state === 'charge')){
+    if(p.state !== 'charge'){ p.state = 'charge'; p.charge = 0; play(p.ch, 'Idle', { fade: 0.1 }); }
+    const before = p.charge; p.charge = Math.min(1, p.charge + dt / 0.65);
+    if(Math.random() < 0.35) parts.emit(p.x, 0.2, p.z, { n: 1, color: p.charge >= 1 ? 0xFFE27A : 0xFFFFFF, speed: 2, up: 1.6, life: 0.4 });
+    if(before < 1 && p.charge >= 1){ sfx.magic(); parts.emit(p.x, 1, p.z, { n: 14, color: [0xFFE27A, 0xFFFFFF], speed: 4, up: 2, life: 0.4 }); }
+  }
+  if(input.atkRelease || (!input.atk && p.state === 'charge')){
+    if(p.state === 'charge'){ if(p.charge >= 1) startHeavy(); else p.state = 'idle'; }
+    p.holdT = 0; p.charge = 0;
+  }
+  input.dodge = false; input.skill = false; input.ult = false; input.atkPress = false; input.atkRelease = false; input.skillAim = null;
 
   if(p.state === 'attack'){
     p.atkT -= dt * st.rate; const c = p.curAtk;
@@ -126,10 +141,11 @@ function updatePlayer(dt){
   } else if(p.state === 'skill'){
     updateSkill(dt);
   }
-  if(p.state === 'idle' || p.state === 'move' || p.state === 'attack' || (p.state === 'skill' && p.skillMove)){
+  if(p.state === 'charge'){ speed *= 0.45; p.face = lerpAngle(p.face, aimDir(p.hero.ranged ? 16 : 8), 1 - Math.pow(0.001, dt)); }
+  if(p.state === 'idle' || p.state === 'move' || p.state === 'attack' || p.state === 'charge' || (p.state === 'skill' && p.skillMove)){
     const k = p.state === 'skill' ? 0.75 : 1;
     p.vx = mv.x * speed * k; p.vz = mv.z * speed * k;
-    if(moving && p.state !== 'attack' && !(p.state === 'skill' && p.skillLockFace)) p.face = lerpAngle(p.face, Math.atan2(mv.x, mv.z), 1 - Math.pow(0.0001, dt));
+    if(moving && p.state !== 'attack' && p.state !== 'charge' && !(p.state === 'skill' && p.skillLockFace)) p.face = lerpAngle(p.face, Math.atan2(mv.x, mv.z), 1 - Math.pow(0.0001, dt));
     if(p.state === 'idle' || p.state === 'move'){
       const ns = moving ? 'move' : 'idle';
       if(ns !== p.state || !p.ch.cur || p.animLock <= 0){ p.state = ns; }
@@ -145,6 +161,7 @@ function updatePlayer(dt){
   // 투명(연막)
   const op = p.invis > 0 ? 0.35 : 1;
   if(p._op !== op){ p._op = op; p.ch.mats.forEach(m => { m.transparent = op < 1; m.opacity = op; }); }
+  updateAimFx(p);
   // 줍기
   for(const it of pickups){ const d = dist(p, it); if(d < st.magnet || it.magnet){ it.magnet = true; } }
 }
@@ -162,7 +179,8 @@ function doAttackHit(c){
   const p = P, st = G.run.stats, h = p.hero;
   p.atkCount++;
   const third = p.atkCount % 3 === 0;
-  if(h.ranged){
+  if(c.heavy){ heavyHit(); }
+  else if(h.ranged){
     shoot(p.x, p.z, p.face, { team: 'p', speed: 22, dmg: st.atk * c.mult, r: 0.45, kind: 'bolt', life: 0.8, pierce: bl('heroup') ? 1 : 0 });
   } else if(c.throw){
     for(let i = 0; i < c.throw; i++) shoot(p.x, p.z, p.face + (i - (c.throw - 1) / 2) * 0.22, { team: 'p', speed: 20, dmg: st.atk * 0.9, r: 0.4, kind: 'dagger', life: 0.55, pierce: 1 });
@@ -182,7 +200,7 @@ function meleeArc(x, z, face, range, arc, dmg, opt = {}){
     if(e.dead || e.state === 'spawn') continue; const d = Math.hypot(e.x - x, e.z - z);
     if(d > range + e.r) continue; const a = Math.atan2(e.x - x, e.z - z);
     if(arc < 360 && Math.abs(angDiff(a, face)) > half && d > e.r + 0.6) continue;
-    damageEnemy(e, dmg, { fx: x, fz: z, push: opt.push, melee: true }); any = true;
+    damageEnemy(e, dmg, { fx: x, fz: z, push: opt.push, stun: opt.stun, melee: true }); any = true;
   }
   for(const o of arena.obstacles){ if(!o.breakable || o.dead) continue; const d = Math.hypot(o.x - x, o.z - z); if(d > range + o.r) continue; const a = Math.atan2(o.x - x, o.z - z); if(Math.abs(angDiff(a, face)) > half && d > 1.2) continue; breakObstacle(o); }
   return any;
@@ -200,26 +218,141 @@ function startDodge(mv){
   sfx.roll(); parts.emit(p.x, 0.2, p.z, { n: 8, color: 0xE8E3D6, speed: 2, up: 1.2, life: 0.5 });
 }
 
+/* ---------- 차지 공격 ---------- */
+function startHeavy(){
+  const p = P, h = p.hero, c = h.combo[h.combo.length - 1];
+  p.face = aimDir(h.ranged ? 16 : 8);
+  p.curAtk = Object.assign({}, c, { t: Math.max(0.5, c.t), hit: Math.min(c.hit + 0.04, 0.3), heavy: true });
+  p.atkT = p.curAtk.t; p.atkHitDone = false; p.state = 'attack'; p.combo = 0;
+  play(p.ch, c.anim, { loop: false, restart: true, speed: clipLen(c.anim) / p.curAtk.t, fade: 0.05 });
+  sfx.heavy();
+}
+function heavyHit(){
+  const p = P, st = G.run.stats, h = p.hero;
+  if(h.ranged){
+    shoot(p.x, p.z, p.face, { team: 'p', speed: 24, dmg: st.atk * 3.2, r: 0.9, kind: 'star', life: 1.1, pierce: 99 });
+    const pr = projs[projs.length - 1]; if(pr) pr.mesh.scale.setScalar(0.75);
+    sfx.magic(); ringFx(p.x, p.z, 2.2, 0xB49CFF);
+  } else if(h.id === 'rogue'){
+    for(let i = 0; i < 7; i++) shoot(p.x, p.z, p.face + (i - 3) * 0.16, { team: 'p', speed: 22, dmg: st.atk * 1.5, r: 0.45, kind: 'dagger', life: 0.6, pierce: 2 });
+    sfx.shoot();
+  } else {
+    const range = st.range * 1.45, arc = h.id === 'barbarian' ? 360 : 220;
+    const hitAny = meleeArc(p.x, p.z, p.face, range, arc, st.atk * 2.8, { push: 3, stun: 0.6 });
+    slashFx(p.x, p.z, p.face, range, Math.min(arc, 300), 0xFFE27A);
+    ringFx(p.x, p.z, range, h.id === 'barbarian' ? 0xFFB07A : 0x9CC8FF);
+    parts.emit(p.x, 0.4, p.z, { n: 22, color: [0xFFE27A, 0xFFFFFF, 0xE8DCC8], speed: 8, up: 2, life: 0.5 });
+    if(hitAny){ hitstop = 0.09; shake(0.4); sfx.boom(); }
+  }
+}
+
+/* ---------- 필살기: 때리면 차오르는 게이지 ---------- */
+function startUlt(){
+  const p = P, h = p.hero, st = G.run.stats;
+  p.ult = 0; p.ultLock = 2.6; p.iframe = Math.max(p.iframe, 1.2); p.state = 'idle'; p.charge = 0;
+  banner(h.ult ? h.ult.name : '필살기', '', 1.0); sfx.legend(); hitstop = 0.08; shake(0.35);
+  statAdd('skills');
+  if(h.id === 'knight'){
+    play(p.ch, 'Cheer', { loop: false, restart: true, speed: 1.4 });
+    [0, 0.12, 0.24].forEach((t, i) => later(t, () => { ringFx(p.x, p.z, 3 + i * 2, 0xFFD23F); }));
+    areaHit(p.x, p.z, 6.5, st.atk * 3, { push: 4, stun: 2.2, noUlt: true });
+    p.guardT = 5; floaters.add(p.x, 2.8, p.z, '보루 5초', 'info');
+    parts.emit(p.x, 1, p.z, { n: 50, color: [0xFFE27A, 0x9CC8FF, 0xFFFFFF], speed: 9, up: 4, life: 1 });
+    sfx.boom();
+  } else if(h.id === 'barbarian'){
+    p.face = aimDir(12); const fx = p.x, fz = p.z, f = p.face;
+    play(p.ch, '2H_Melee_Attack_Chop', { loop: false, restart: true, speed: 1.2 });
+    for(let i = 0; i < 5; i++) later(0.12 + i * 0.11, () => {
+      const d = 2.2 + i * 2.4, x = fx + Math.sin(f) * d, z = fz + Math.cos(f) * d;
+      areaHit(x, z, 2.8, st.atk * 3.4, { push: 3, stun: 0.8, noUlt: true });
+      ringFx(x, z, 2.8, 0xFFB07A); parts.emit(x, 0.3, z, { n: 18, color: [0xC9B79C, 0xFFB07A, 0xE8DCC8], speed: 7, up: 5, life: 0.7, size: 1.4 });
+      shake(0.25); sfx.boom();
+    });
+  } else if(h.id === 'mage'){
+    play(p.ch, 'Spellcast_Summon', { loop: false, restart: true });
+    meteorTargets(7).forEach((t, i) => later(i * 0.14, () => {
+      tele.circle(t.x, t.z, 4, 0.5, { color: 0xFFD23F, onDone: () => meteorHit(t.x, t.z) });
+      dropFx(t.x, t.z, 0.5, 0xFFE27A);
+    }));
+  } else if(h.id === 'rogue'){
+    p.invis = 1.8;
+    const list = enemies.filter(e => !e.dead && e.state !== 'spawn' && dist(e, p) < 14).sort((a, b) => dist(a, p) - dist(b, p)).slice(0, 6);
+    list.forEach((e, i) => later(0.08 + i * 0.12, () => {
+      if(e.dead) return;
+      const a = Math.atan2(e.x - p.x, e.z - p.z);
+      parts.emit(p.x, 0.8, p.z, { n: 10, color: [0x5B5F6B, 0xA9B0BC], speed: 3, up: 1, life: 0.4 });
+      p.x = e.x - Math.sin(a) * (e.r + 0.9); p.z = e.z - Math.cos(a) * (e.r + 0.9); p.face = a;
+      p.nextCrit = true; damageEnemy(e, st.atk * 3.2, { fx: p.x, fz: p.z, push: 1.5, stun: 0.6, noUlt: true, melee: true });
+      slashFx(p.x, p.z, a, 2.6, 160, 0xCFEFFF); play(p.ch, i % 2 ? 'Dualwield_Melee_Attack_Stab' : 'Dualwield_Melee_Attack_Slice', { loop: false, restart: true, speed: 1.8 });
+      sfx.swing(); hitstop = 0.04;
+    }));
+    if(!list.length) floaters.add(p.x, 2.6, p.z, '근처에 적이 없어요', 'info');
+  }
+}
+
+/* ---------- 조준 표시: 터치로 기술 단추를 끌 때 바닥에 보여요 ---------- */
+let aimFx = null;
+function makeAimFx(){
+  const g = new THREE.Group();
+  const m = (o) => new THREE.MeshBasicMaterial(Object.assign({ color: 0x4C8DFF, transparent: true, opacity: 0.35, depthWrite: false, fog: false }, o));
+  const bar = new THREE.Mesh(new THREE.PlaneGeometry(1, 1).rotateX(-Math.PI / 2).translate(0, 0, 0.5), m());
+  const head = new THREE.Mesh(new THREE.CircleGeometry(1, 3).rotateX(-Math.PI / 2).rotateY(Math.PI / 2), m({ opacity: 0.6 }));
+  const disc = new THREE.Mesh(new THREE.CircleGeometry(1, 40).rotateX(-Math.PI / 2), m({ opacity: 0.22 }));
+  const ring = new THREE.Mesh(new THREE.RingGeometry(0.93, 1, 48).rotateX(-Math.PI / 2), m({ opacity: 0.85 }));
+  const reach = new THREE.Mesh(new THREE.RingGeometry(0.97, 1, 64).rotateX(-Math.PI / 2), m({ opacity: 0.3, color: 0xFFFFFF }));
+  g.add(bar, head, disc, ring, reach); g.renderOrder = 3; g.visible = false; E.scene.add(g);
+  return { g, bar, head, disc, ring, reach };
+}
+function updateAimFx(p){
+  const a = input.aim;
+  if(!aimFx) aimFx = makeAimFx();
+  const show = a.on && a.len > 14 && !p.dead;
+  aimFx.g.visible = show; if(!show) return;
+  const id = p.hero.id, ang = Math.atan2(a.dx, a.dz), cool = p.skillCd > 0;
+  [aimFx.bar, aimFx.head, aimFx.disc, aimFx.ring].forEach(o => o.material.color.setHex(cool ? 0x9A9DA5 : 0x4C8DFF));
+  aimFx.g.position.set(p.x, 0.08, p.z);
+  const line = id === 'knight' || id === 'rogue';
+  aimFx.bar.visible = aimFx.head.visible = line; aimFx.disc.visible = aimFx.ring.visible = !line; aimFx.reach.visible = id === 'mage';
+  if(line){
+    const len = id === 'knight' ? 21 * 0.36 * (bl('heroup') ? 1.4 : 1) : 26 * 0.24;
+    aimFx.bar.scale.set(1.4, 1, len); aimFx.bar.rotation.y = ang;
+    aimFx.head.scale.setScalar(0.9); aimFx.head.position.set(Math.sin(ang) * len, 0, Math.cos(ang) * len); aimFx.head.rotation.y = ang;
+  } else if(id === 'mage'){
+    const d = aimDist(a.len); const r = 4;
+    aimFx.disc.scale.setScalar(r); aimFx.ring.scale.setScalar(r);
+    aimFx.disc.position.set(Math.sin(ang) * d, 0, Math.cos(ang) * d); aimFx.ring.position.copy(aimFx.disc.position);
+    aimFx.reach.scale.setScalar(14);
+  } else {
+    const r = 3.2 * (1 + bl('reach') * 0.18); aimFx.disc.scale.setScalar(r); aimFx.ring.scale.setScalar(r); aimFx.disc.position.set(0, 0, 0); aimFx.ring.position.set(0, 0, 0);
+  }
+}
+const aimDist = len => clamp(len / 80 * 14, 3, 14);
+
 /* ---------- 영웅 기술 ---------- */
 function startSkill(){
   const p = P, h = p.hero, st = G.run.stats, up = bl('heroup');
   p.skillCd = h.skill.cd * (1 - st.cdr); statAdd('skills'); G.run.skills++;
   sfx.skill(); p.state = 'skill'; p.skillMove = false; p.skillLockFace = false;
+  const aim = input.skillAim;
   if(h.id === 'knight'){
-    p.face = aimDir(9); p.skillT = 0.36 * (up ? 1.4 : 1); p.iframe = p.skillT + 0.1; p.skillHit = new Set();
+    p.face = aim ? aim.ang : aimDir(9); p.skillT = 0.36 * (up ? 1.4 : 1); p.iframe = p.skillT + 0.1; p.skillHit = new Set();
     play(p.ch, 'Block', { loop: true, restart: true, fade: 0.05 });
   } else if(h.id === 'barbarian'){
     p.skillT = 2.6 + (up ? 1.2 : 0); p.skillMove = true; p.skillLockFace = true; p.whirlT = 0;
     play(p.ch, '2H_Melee_Attack_Spinning', { loop: true, restart: true, speed: 1.3 });
   } else if(h.id === 'mage'){
     p.skillT = 0.55; play(p.ch, 'Spellcast_Summon', { loop: false, restart: true, speed: clipLen('Spellcast_Summon') / 0.7 });
-    const targets = meteorTargets(up ? 3 : 1);
+    let targets = meteorTargets(up ? 3 : 1);
+    let pt = null;
+    if(aim) pt = { x: p.x + Math.sin(aim.ang) * aim.d, z: p.z + Math.cos(aim.ang) * aim.d };
+    else if(input.mouseAim && input.mouse && !input.touch){ const g = screenToGround(input.mouse.x, input.mouse.y); if(g) pt = { x: g.x, z: g.z }; }
+    if(pt){ const dd = Math.hypot(pt.x - p.x, pt.z - p.z), mx = 14; if(dd > mx){ pt.x = p.x + (pt.x - p.x) / dd * mx; pt.z = p.z + (pt.z - p.z) / dd * mx; } targets = [pt, ...targets.slice(1)]; }
     targets.forEach((t, i) => later(i * 0.18, () => {
       tele.circle(t.x, t.z, 4, 0.65, { color: 0x7A5CFF, onDone: () => meteorHit(t.x, t.z) });
       dropFx(t.x, t.z, 0.65, 0xB49CFF);
     }));
   } else if(h.id === 'rogue'){
-    const mv = moveVec(); const a = Math.hypot(mv.x, mv.z) > 0.2 ? Math.atan2(mv.x, mv.z) : p.face;
+    const mv = moveVec(); const a = aim ? aim.ang : input.mouseAim && !input.touch ? aimDir(12) : Math.hypot(mv.x, mv.z) > 0.2 ? Math.atan2(mv.x, mv.z) : p.face;
     p.face = a; p.skillT = 0.24; p.iframe = 0.5; p.invis = 1.6; p.nextCrit = true;
     parts.emit(p.x, 0.6, p.z, { n: 30, color: [0xC9CED8, 0xE7EAF0, 0xA9B0BC], speed: 4, up: 2, life: 0.9, size: 2.2, grav: -1 });
     if(up) addHazard(p.x, p.z, 3, 3.2, st.atk * 0.9, 'poison', 'p');
@@ -398,6 +531,7 @@ function damageEnemy(e, amt, o = {}){
     if(o.stun && !e.boss){ e.stun = Math.max(e.stun, o.stun); e.state = 'hurt'; if(e.tg){ tele.list.includes(e.tg) && (e.tg.t = 0.0001, e.tg.onDone = null); } }
     else if(o.stun && e.boss){ e.stun = Math.max(e.stun, o.stun * 0.25); }
     if(o.burn) e.burn = Math.max(e.burn, o.burn);
+    if(p.ultLock <= 0 && !o.noUlt) p.ult = Math.min(100, (p.ult || 0) + (o.melee ? 1.6 : 1.1) * (e.elite || e.boss ? 1.5 : 1));
     if(!o.noProc){
       p.hitCombo++; p.hitComboT = 2.2; UI.combo(p.hitCombo); if(p.hitCombo >= 30) unlock('combo30');
       if(bl('poison')){ e.poison = 3; e.poisonDps = st.atk * 0.35 * bl('poison'); }
@@ -416,7 +550,7 @@ function killEnemy(e){
   play(e.ch, e.boss ? 'Death_A' : 'Death_C_Skeletons', { loop: false, restart: true, speed: 1.1 });
   sfx.bone(); parts.emit(e.x, 1, e.z, { n: e.elite ? 24 : 12, color: [0xF4EEDF, 0xE0D4BC, 0xFFFFFF], speed: 5, up: 4, life: 0.8, size: 1.3 });
   const r = G.run; if(e.boss) return; // 보스는 따로
-  r.kills++; statAdd('kills');
+  r.kills++; statAdd('kills'); if(P.ultLock <= 0) P.ult = Math.min(100, (P.ult || 0) + 2.5);
   r.score += (e.def.score + (e.elite ? 100 : 0));
   if(e.elite){ r.elites++; statAdd('elites'); }
   const coins = Math.round((e.def.coin + (e.elite ? 14 : 0)) * G.run.stats.greed * (0.7 + Math.random() * 0.6));
@@ -638,7 +772,7 @@ function hurtPlayer(amt, src){
   const p = P; if(p.dead || p.iframe > 0 || G.mode !== 'run') return;
   const r = G.run; r.hitThisRoom = true; if(bossRef) r.bossHit = true;
   if(p.shieldUp){ p.shieldUp = false; p.iframe = 0.6; floaters.add(p.x, 2.6, p.z, '막음!', 'info'); parts.emit(p.x, 1.2, p.z, { n: 16, color: 0x9CC8FF, speed: 5, up: 2 }); sfx.freeze(); return; }
-  const dmg = Math.max(1, Math.round(amt * (1 - r.stats.armor)));
+  const dmg = Math.max(1, Math.round(amt * (1 - r.stats.armor) * (p.guardT > 0 ? 0.4 : 1)));
   p.hp -= dmg; p.iframe = 0.55; r.dmgTaken += dmg;
   floaters.add(p.x, 2.6, p.z, '-' + dmg, 'me'); flash(p.ch, 0xFF3B30, 1.2); sfx.hurt(); shake(0.3); hitstop = 0.04;
   if(src && src.x !== undefined){ const dx = p.x - src.x, dz = p.z - src.z, d = Math.hypot(dx, dz) || 1; p.kx += dx / d * 6; p.kz += dz / d * 6; }
@@ -1080,22 +1214,23 @@ function loop(){
 /* ---------- 입력 연결 ---------- */
 function bindInput(){
   addEventListener('keydown', e => {
-    if(e.repeat && (e.code === 'Space' || e.code === 'KeyK' || e.code === 'KeyL' || e.code === 'KeyE')) return;
+    if(e.repeat && ['Space', 'KeyK', 'KeyL', 'KeyE', 'KeyJ', 'KeyZ', 'Enter', 'KeyQ', 'KeyI'].includes(e.code)) return;
     input.keys.add(e.code);
     if(G.mode === 'run'){
-      if(e.code === 'KeyJ' || e.code === 'KeyZ' || e.code === 'Enter') input.atk = true;
+      if(e.code === 'KeyJ' || e.code === 'KeyZ' || e.code === 'Enter'){ input.atk = true; input.atkPress = true; }
+      if(e.code === 'KeyQ' || e.code === 'KeyI') input.ult = true;
       if(e.code === 'Space' || e.code === 'KeyK' || e.code === 'ShiftLeft') { input.dodge = true; e.preventDefault(); }
       if(e.code === 'KeyL' || e.code === 'KeyE' || e.code === 'KeyX') input.skill = true;
       if(e.code === 'Escape' || e.code === 'KeyP') UI.pause();
       if(e.code.startsWith('Arrow')) e.preventDefault();
     } else if(G.mode === 'pause' && (e.code === 'Escape' || e.code === 'KeyP')) UI.resume();
   });
-  addEventListener('keyup', e => { input.keys.delete(e.code); if(e.code === 'KeyJ' || e.code === 'KeyZ' || e.code === 'Enter') input.atk = false; });
+  addEventListener('keyup', e => { input.keys.delete(e.code); if((e.code === 'KeyJ' || e.code === 'KeyZ' || e.code === 'Enter') && input.atk){ input.atk = false; input.atkRelease = true; } });
   addEventListener('blur', () => { input.keys.clear(); input.atk = false; if(G.mode === 'run') UI.pause(); });
   document.addEventListener('visibilitychange', () => { if(document.hidden && G.mode === 'run') UI.pause(); });
   const cv = $('cv');
-  cv.addEventListener('mousedown', e => { if(input.touch) return; initAudio(); if(G.mode !== 'run') return; if(e.button === 0) input.atk = true; if(e.button === 2) input.skill = true; input.mouseAim = true; });
-  addEventListener('mouseup', e => { if(e.button === 0) input.atk = false; });
+  cv.addEventListener('mousedown', e => { if(input.touch) return; initAudio(); if(G.mode !== 'run') return; if(e.button === 0){ input.atk = true; input.atkPress = true; } if(e.button === 2) input.skill = true; input.mouseAim = true; });
+  addEventListener('mouseup', e => { if(e.button === 0 && input.atk){ input.atk = false; input.atkRelease = true; } });
   cv.addEventListener('mousemove', e => { input.mouse = { x: e.clientX, y: e.clientY }; });
   cv.addEventListener('contextmenu', e => e.preventDefault());
   // 터치: 움직이는 막대
@@ -1107,9 +1242,18 @@ function bindInput(){
   const up = e => { if(e.pointerId !== sid) return; sid = null; input.stick.on = false; input.stick.x = input.stick.z = 0; home(); };
   zone.addEventListener('pointerup', up); zone.addEventListener('pointercancel', up);
   const hold = (el, on, off) => { el.addEventListener('pointerdown', e => { e.preventDefault(); initAudio(); on(); }); if(off){ el.addEventListener('pointerup', off); el.addEventListener('pointercancel', off); el.addEventListener('pointerleave', off); } };
-  hold($('tAtk'), () => input.atk = true, () => input.atk = false);
+  hold($('tAtk'), () => { input.atk = true; input.atkPress = true; }, () => { if(input.atk){ input.atk = false; input.atkRelease = true; } });
   hold($('tDodge'), () => input.dodge = true);
-  hold($('tSkill'), () => input.skill = true);
+  hold($('tUlt'), () => input.ult = true);
+  // 기술: 짧게 누르면 자동 조준, 누른 채 끌면 바닥에 조준 표시 → 손을 떼면 그쪽으로
+  const sk = $('tSkill'); let kid = null, kx = 0, ky = 0, tipShown = 0;
+  sk.addEventListener('pointerdown', e => { e.preventDefault(); initAudio(); kid = e.pointerId; sk.setPointerCapture(kid); kx = e.clientX; ky = e.clientY; Object.assign(input.aim, { on: true, dx: 0, dz: 0, len: 0 }); sk.classList.add('aiming');
+    if(tipShown < 3 && P && P.hero.id !== 'barbarian'){ tipShown++; $('aimTip').hidden = false; setTimeout(() => $('aimTip').hidden = true, 1600); } });
+  sk.addEventListener('pointermove', e => { if(e.pointerId !== kid) return; const dx = e.clientX - kx, dy = e.clientY - ky; input.aim.dx = dx; input.aim.dz = dy; input.aim.len = Math.hypot(dx, dy); });
+  const skUp = e => { if(e.pointerId !== kid) return; kid = null; sk.classList.remove('aiming'); const a = input.aim;
+    if(e.type === 'pointerup'){ if(a.len > 14) input.skillAim = { ang: Math.atan2(a.dx, a.dz), d: aimDist(a.len) }; input.skill = true; }
+    a.on = false; a.len = 0; };
+  sk.addEventListener('pointerup', skUp); sk.addEventListener('pointercancel', skUp);
   $('pauseBtn').onclick = () => UI.pause();
 }
 
