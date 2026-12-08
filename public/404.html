@@ -429,7 +429,7 @@ const CL=[['s1','원룸 바이올린 연습실, 30만 원으로 바꾸기','공�
 $('clips').innerHTML=CL.map(c=>`<a class="clip" href="https://studio.blessbannatt.com/p/" target="_blank" rel="noopener"><div class="thumb"><img src="media/shorts/${c[0]}.jpg" alt="" loading="lazy"><span class="chip ${c[2]==='공간'?'ac':''} kind">${c[2]}</span><span class="play glass"><svg width="18" height="18" viewBox="0 0 24 24"><path d="M8 5v14l11-7z" fill="currentColor"/></svg></span><span class="dur">${c[3]}</span></div><b>${c[1]}</b><span class="m">${c[4]}</span></a>`).join('');
 const GM=[{img:'oath',t:'재의 서약',g:['액션 RPG','대표작'],s:'지금 플레이',d:'잿빛 세계를 건너며 늑대와 망자를 베어 내는 다크 액션 RPG. 브라우저에서 바로 즐겨요.',u:'https://show0963-sudo.github.io/oath-of-ashes/'},{img:'ink',t:'잉크 정원',g:['로그라이트','서바이벌'],s:'새 게임',d:'번지는 잉크를 지우면 꽃이 피는 10분 로그라이트 서바이벌. 정령 4명, 무기 7종과 진화, 정원 3곳, 보스 2종.',u:'https://show0963-sudo.github.io/places/games/week01-ink-garden/'},{img:'puzzle',t:'한 붓 정리',g:['퍼즐'],s:'플레이',d:'한 번에 이어 그려 방 물건을 정리하는 퍼즐.',u:'https://show0963-sudo.github.io/places/games/one-stroke-tidy/'},{img:'rpg',t:'작업실 탐험',g:['턴제 RPG'],s:'플레이',d:'창고와 작업실 층을 내려가며 싸우는 짧은 턴제 탐험.',u:'https://show0963-sudo.github.io/places/games/workshop-quest/'},{img:'rhythm',t:'메트로놈 러너',g:['리듬'],s:'플레이',d:'박자에 맞춰 뛰고 터뜨리는 리듬 러너.',u:'https://show0963-sudo.github.io/places/games/metronome-runner/'}];
 const feat=$('feat');
-function showG(i){const g=GM[i];feat.href=g.u||'https://show0963-sudo.github.io/places/games/';feat.innerHTML=`<div class="art"><video src="media/games/${g.img}.mp4" poster="media/games/${g.img}.jpg" autoplay muted loop playsinline aria-label="${g.t} 플레이 영상"></video></div><div class="info"><h3>${g.t}</h3><span class="chip ${g.u?'ok':''}">${g.s}</span><div class="tags">${g.g.map(x=>`<span>${x}</span>`).join('')}</div><span class="mut" style="flex:1 1 100%">${g.d}</span></div>`;document.querySelectorAll('.gi').forEach((e,k)=>e.classList.toggle('on',k===i))}
+function showG(i){const g=GM[i];feat.href=g.u||'https://show0963-sudo.github.io/places/games/';feat.innerHTML=`<div class="art"><video src="media/games/${g.img}.mp4" poster="media/games/${g.img}.jpg" muted loop playsinline preload="metadata" aria-label="${g.t} 플레이 영상"></video></div><div class="info"><h3>${g.t}</h3><span class="chip ${g.u?'ok':''}">${g.s}</span><div class="tags">${g.g.map(x=>`<span>${x}</span>`).join('')}</div><span class="mut" style="flex:1 1 100%">${g.d}</span></div>`;document.querySelectorAll('.gi').forEach((e,k)=>e.classList.toggle('on',k===i))}
 $('glist').innerHTML=GM.map((g,i)=>`<a class="gi" href="${g.u||'#feed'}" ${g.u?'target="_blank" rel="noopener"':''} data-i="${i}"><img src="media/games/${g.img}.jpg" alt="" loading="lazy"><div><b>${g.t}</b><div class="tags"><span>${g.s}</span>${g.g.map(x=>`<span>${x}</span>`).join('')}</div></div></a>`).join('');
 document.querySelectorAll('.gi').forEach(e=>{e.addEventListener('mouseenter',()=>showG(+e.dataset.i));e.addEventListener('focus',()=>showG(+e.dataset.i));e.addEventListener('click',ev=>{if(!GM[+e.dataset.i].u){ev.preventDefault();showG(+e.dataset.i)}})});
 showG(0);
@@ -460,6 +460,12 @@ if('serviceWorker' in navigator&&location.protocol==='https:'){navigator.service
 
 // mobile room carousel dots
 (()=>{const g=document.getElementById('roomGrid'),d=document.getElementById('gdots');if(!g||!d)return;const n=g.children.length;d.innerHTML='<i></i>'.repeat(n);const ds=[...d.children];const upd=()=>{const c=g.children[0];if(!c)return;const w=c.getBoundingClientRect().width+12;const k=Math.min(n-1,Math.round(g.scrollLeft/w));ds.forEach((e,i)=>e.classList.toggle('on',i===k))};g.addEventListener('scroll',upd,{passive:true});upd()})();
+
+// play the featured game video only while it is on screen
+(()=>{const f=document.getElementById('feat')||document.querySelector('.feat');if(!f)return;const rm=matchMedia('(prefers-reduced-motion: reduce)').matches;let vis=false;
+const sync=()=>{const v=f.querySelector('video');if(!v)return;if(vis&&!rm&&!document.hidden){v.play().catch(()=>{})}else v.pause()};
+if('IntersectionObserver' in window){new IntersectionObserver(es=>{vis=es[0].isIntersecting;sync()},{threshold:.25}).observe(f)}else{vis=true}
+new MutationObserver(sync).observe(f,{childList:true});document.addEventListener('visibilitychange',sync);sync()})();
 </script>
 </body>
 </html>
