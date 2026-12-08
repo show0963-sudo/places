@@ -1,0 +1,13 @@
+// 퍼즐 60개 미리 만들기: node tools/levels.js → levels.js
+const G = require('../puzzles.js'), fs = require('fs'), path = require('path');
+const T = (w, h, b, e, extra) => Object.assign({w, h, blocks:b, dock:1, maxEasy:e}, extra || {});
+const WORLDS = [
+  [ {w:3, h:2, dock:0}, {w:3, h:3, blocks:1, dock:0}, {w:3, h:3, dock:1}, T(4, 3, 0, .5), T(4, 4, 1, .4), T(4, 4, 2, .35), T(5, 4, 2, .3), T(5, 4, 3, .25), T(5, 5, 3, .2), T(5, 5, 4, .15), T(6, 5, 4, .12), T(6, 6, 5, .1) ],
+  [ T(3, 3, 0, .6, {doubles:1}), T(4, 3, 0, .5, {doubles:1}), T(4, 4, 1, .4, {doubles:1}), T(4, 4, 2, .35, {doubles:1}), T(5, 4, 2, .3, {doubles:2}), T(5, 4, 3, .25, {doubles:2}), T(5, 5, 3, .2, {doubles:2}), T(5, 5, 3, .18, {doubles:2}), T(6, 5, 4, .15, {doubles:2}), T(6, 5, 4, .12, {doubles:3}), T(6, 6, 4, .1, {doubles:3}), T(6, 6, 5, .08, {doubles:3}) ],
+  [ T(4, 3, 0, .6, {portals:1}), T(4, 4, 1, .5, {portals:1}), T(5, 4, 1, .4, {portals:1}), T(5, 4, 2, .35, {portals:1}), T(5, 5, 2, .3, {portals:1}), T(5, 5, 3, .25, {portals:1}), T(6, 5, 3, .2, {portals:2}), T(6, 5, 3, .18, {portals:2}), T(6, 6, 4, .15, {portals:2}), T(6, 6, 4, .12, {portals:2, doubles:1}), T(7, 6, 4, .1, {portals:2, doubles:1}), T(7, 6, 5, .08, {portals:2, doubles:1}) ],
+  [ T(4, 3, 0, .6, {keys:1}), T(4, 4, 1, .5, {keys:1}), T(5, 4, 1, .4, {keys:1}), T(5, 4, 2, .35, {keys:1}), T(5, 5, 2, .3, {keys:1}), T(5, 5, 3, .25, {keys:2}), T(6, 5, 3, .2, {keys:2}), T(6, 5, 3, .18, {keys:2, doubles:1}), T(6, 6, 4, .15, {keys:2, doubles:1}), T(6, 6, 4, .12, {keys:2, portals:1}), T(7, 6, 4, .1, {keys:2, portals:1}), T(7, 6, 5, .08, {keys:2, portals:1, doubles:1}) ],
+  [ T(5, 5, 3, .2, {doubles:1, portals:1, keys:1}), T(6, 5, 3, .18, {doubles:1, portals:1, keys:1}), T(6, 5, 4, .15, {doubles:2, portals:1, keys:1}), T(6, 6, 4, .12, {doubles:1, portals:1, keys:1}), T(6, 6, 4, .1, {doubles:2, portals:1, keys:1}), T(7, 6, 4, .1, {doubles:1, portals:2, keys:1}), T(7, 6, 5, .08, {doubles:2, portals:1, keys:1}), T(7, 6, 5, .07, {doubles:1, portals:2, keys:2}), T(7, 7, 5, .06, {doubles:1, portals:1, keys:1}), T(7, 7, 6, .05, {doubles:1, portals:2, keys:1}), T(7, 7, 6, .05, {doubles:2, portals:1, keys:2}), T(8, 7, 7, .04, {doubles:1, portals:2, keys:2}) ]
+];
+const out = [];
+WORLDS.forEach((lv, wi) => { out.push(lv.map((o, li) => { let L = null, s = 2000 + wi * 100 + li; const t = Date.now(); while(!L) L = G.make(s++, o); console.log(`${wi + 1}-${li + 1} ${o.w}x${o.h} n=${L.cells.size} easy=${L.easy} ${Date.now() - t}ms`); return G.deflate(L); })); });
+fs.writeFileSync(path.join(__dirname, '../levels.js'), '/* tools/levels.js가 만든 퍼즐 60개 */\nwindow.OS_LEVELS=' + JSON.stringify(out) + ';\n');

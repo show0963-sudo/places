@@ -127,6 +127,7 @@ function isPortalCell(ports, x, y){ return ports.some(p => p.some(c => c[0] === 
 const levelCache = {};
 function getLevel(wi, li){
   const id = wi + '-' + li; if(levelCache[id]) return levelCache[id];
+  if(window.OSGen && window.OS_LEVELS) return levelCache[id] = OSGen.inflate(OS_LEVELS[wi][li]);
   const [n, gw, gh, d, p, k] = WORLDS[wi].levels[li];
   let lv = null, s = 1000 + wi * 100 + li;
   while(!lv) lv = generate(s++, n, gw, gh, d, p, k);
@@ -137,6 +138,7 @@ function dailyLevel(){
   const key = todayKey(); if(levelCache['d' + key]) return levelCache['d' + key];
   const seed = parseInt(key.replace(/-/g, ''), 10), R = rng(seed);
   let lv = null, s = seed;
+  if(window.OSGen) for(let t = 0; t < 20 && !lv; t++) lv = OSGen.make(s++, {w:6, h:5 + Math.floor(R() * 2), blocks:3 + Math.floor(R() * 2), dock:1, doubles:Math.floor(R() * 2), portals:Math.floor(R() * 2), keys:Math.floor(R() * 2), maxEasy:.12, attempts:40});
   while(!lv) lv = generate(s++, 28 + Math.floor(R() * 8), 7, 6, 1 + Math.floor(R() * 2), Math.floor(R() * 2), Math.floor(R() * 2));
   return levelCache['d' + key] = lv;
 }
@@ -185,6 +187,7 @@ const applyAudio = () => { if(musicG) musicG.gain.value = save.set.music ? .5 : 
 /* ───────── 플레이 상태 ───────── */
 function setHud(on){ $('hud').hidden = !on; $('hudTools').hidden = !on; }
 let state = 'menu', L = null, cur = null; // L: 퍼즐, cur: {wi, li, daily}
+let restarts = 0, rewinding = false, undoMax = Infinity;
 let path = [], visits = new Map(), keysHeld = new Set(), undos = 0, hintsUsed = 0, startT = 0, hintPath = null, shakeT = 0, winT = 0, flyers = [], sparks = [];
 let cell = 60, ox = 0, oy = 0;
 function layout(){
@@ -198,6 +201,7 @@ function startLevel(wi, li, daily){
   cur = {wi, li, daily:!!daily};
   L = daily ? dailyLevel() : getLevel(wi, li);
   path = [L.start]; visits = new Map([[L.start, 1]]); keysHeld = new Set(); undos = 0; hintsUsed = 0; hintPath = null; flyers = []; sparks = []; winT = 0;
+  restarts = 0; rewinding = false; undoMax = (!daily && wi === 0 && li < 3) ? Infinity : 3 + Math.floor(L.cells.size / 15);
   const c0 = L.cells.get(L.start); if(c0.key !== undefined) keysHeld.add(c0.key);
   startT = performance.now();
   state = 'play';
@@ -208,8 +212,11 @@ function startLevel(wi, li, daily){
   layout(); updateHud();
   const w = WORLDS[wi];
   let tip = '';
-  if(!daily && wi === 0 && li === 0) tip = '파란 칸에서 시작해요. 손가락을 떼지 말고 옆 칸으로 끌어서 모든 칸을 지나가요.';
-  else if(!daily && wi === 0 && li === 1) tip = '잘못 갔다면 왔던 칸으로 되돌아가거나 되돌리기를 눌러요.';
+  if(!daily && wi === 0 && li === 0) tip = '진한 파란 점에서 시작해요. 옆 칸으로 끌어서 물건을 모두 상자에 담아요. 지나간 칸은 다시 못 가요.';
+  else if(!daily && wi === 0 && li === 1) tip = '가구 칸은 못 지나가요. 구석에 갇히지 않게 순서를 생각해요. 막히면 왔던 칸으로 되돌아가요.';
+  else if(!daily && wi === 0 && li === 2) tip = '번개 표시 충전기는 맨 마지막 칸이에요. 물건을 다 담고 충전기에서 끝내요.';
+  else if(!daily && wi === 0 && li === 3) tip = `이제부터 되돌리기는 ${undoMax}번까지예요. 다 쓰면 처음부터 다시 해요.`;
+  else if(L.end && !daily && li === 0) tip = '모든 칸을 한 번씩 지나 충전기에서 끝내요.';
   $('tip').textContent = tip; $('tip').hidden = !tip;
   if(!daily && w.rule && !save.seenRule[w.rule] && li === 0) showRule(w.rule);
   Music.start();
@@ -220,6 +227,7 @@ function updateHud(){
   $('leftCount').textContent = totalNeeded() - stepsDone();
   $('hintCount').textContent = save.hints;
   $('undoBtn').disabled = path.length <= 1;
+  { const u = $('undoBtn').querySelector('span'); if(u) u.textContent = undoMax === Infinity ? '되돌리기' : `되돌리기 ${Math.max(0, undoMax - undos)}`; }
   $('hintBtn').disabled = save.hints <= 0;
 }
 const parse = k => k.split(',').map(Number);
@@ -229,6 +237,7 @@ function canEnter(k){
   if(v >= c.cap) return 'full';
   if(c.door !== undefined && !keysHeld.has(c.door)) return 'locked';
   if(c.portal !== undefined){ const pv = visits.get(c.pair) || 0; if(pv >= 1) return 'full'; }
+  if(L.end && k === L.end && stepsDone() + 1 < totalNeeded()) return 'dock';
   return 'ok';
 }
 function headCell(){ return path[path.length - 1]; }
@@ -252,6 +261,7 @@ function tryMove(k){
   return true;
 }
 function push(k, viaPortal){
+  if(!viaPortal) rewinding = false;
   path.push(k); visits.set(k, (visits.get(k) || 0) + 1);
   const c = L.cells.get(k);
   if(c.key !== undefined && !keysHeld.has(c.key)){ keysHeld.add(c.key); sfx('key'); vib(20); }
@@ -261,8 +271,10 @@ function push(k, viaPortal){
   save.stats.steps++;
   updateHud();
 }
-function undo(){
+function undo(force){
   if(path.length <= 1 || state !== 'play') return;
+  if(!force && !rewinding){ if(undos >= undoMax){ bump(headCell(), 'noundo'); return; } undos++; }
+  if(!force) rewinding = true;
   const pop1 = () => {
     const k = path.pop(); const v = visits.get(k) - 1; if(v <= 0) visits.delete(k); else visits.set(k, v);
     const c = L.cells.get(k);
@@ -273,12 +285,14 @@ function undo(){
   const k = pop1();
   const c = L.cells.get(k), h = headCell();
   if(c.portal !== undefined && h === c.pair && path.length > 1) pop1();
-  undos++; sfx('undo'); hintPath = null; updateHud();
+  sfx('undo'); hintPath = null; updateHud();
 }
 function bump(k, why){
   shakeT = .25; sfx('bad'); vib(25);
   if(why === 'locked') toastTip('먼저 같은 색 열쇠를 주워요');
   else if(why === 'full') toastTip('이미 다 지나간 칸이에요');
+  else if(why === 'dock') toastTip('충전기는 물건을 다 담은 뒤 마지막에 들어가요');
+  else if(why === 'noundo') toastTip('되돌리기를 다 썼어요. 처음부터 다시 해 봐요');
 }
 let tipTimer = null;
 function toastTip(t){ $('tip').textContent = t; $('tip').hidden = false; clearTimeout(tipTimer); tipTimer = setTimeout(() => { if(state === 'play') $('tip').hidden = true; }, 2200); }
@@ -295,6 +309,7 @@ function flyItem(k){
 }
 /* 지금 선에서 끝까지 갈 수 있는 길을 찾아요(못 찾으면 null) */
 function completeFrom(pth, budget){
+  if(window.OSGen){ const r = OSGen.solve(L, pth, budget); completeFrom.nodes = OSGen.solve.nodes; return r || null; }
   const vis = new Map(), keys = new Set();
   for(const k of pth){ vis.set(k, (vis.get(k) || 0) + 1); const c = L.cells.get(k); if(c.key !== undefined) keys.add(c.key); }
   const need = totalNeeded(); let cnt = pth.length, nodes = 0; const out = [];
@@ -341,7 +356,7 @@ function hint(){
   save.hints--; hintsUsed++; if(cur && !cur.daily && !cur.ta){ save.hintWorld = save.hintWorld || {}; save.hintWorld[cur.wi] = 1; } persist(); sfx('key'); updateHud();
   toastTip(rewound ? '막히는 곳까지 되돌렸어요. 반짝이는 칸을 따라가 봐요' : '지금 선 그대로 이어 갈 수 있어요. 반짝이는 칸을 따라가 봐요');
 }
-function starsFor(){ return hintsUsed === 0 && undos === 0 ? 3 : hintsUsed <= 1 && undos <= 6 ? 2 : 1; }
+function starsFor(){ return hintsUsed === 0 && restarts === 0 && undos <= 1 ? 3 : hintsUsed <= 1 && restarts <= 1 ? 2 : 1; }
 let unlockedNow = [];
 /* 타임어택: 3분 동안 점점 커지는 퍼즐을 최대한 많이 */
 const TA_LEN = 180;
@@ -352,6 +367,7 @@ function taLevel(i){
   const n = 8 + i * 2 + Math.floor(R() * 3), gw = Math.min(8, 3 + Math.ceil(i / 2)), gh = Math.min(7, 3 + Math.floor(i / 2));
   const d = i >= 3 ? Math.min(3, Math.floor((i - 1) / 3)) : 0, p = i >= 6 && R() < .5 ? 1 : 0, k = i >= 9 && R() < .5 ? 1 : 0;
   let lv = null, s = ta.seed + i * 31;
+  if(window.OSGen) for(let t = 0; t < 10 && !lv; t++) lv = OSGen.make(s++, {w:Math.min(7, 3 + Math.ceil(i / 2)), h:Math.min(6, 3 + Math.floor(i / 2)), blocks:Math.min(5, Math.floor(i / 2)), dock:i >= 1 ? 1 : 0, doubles:d, portals:p, keys:k, maxEasy:i >= 2 ? .3 : undefined, attempts:30});
   while(!lv) lv = generate(s++, Math.min(n, gw * gh - 2), gw, gh, d, p, k);
   return lv;
 }
@@ -365,6 +381,7 @@ function nextTA(){
   L = taLevel(ta.solved);
   cur = {wi:taWorld(), li:0, ta:true};
   path = [L.start]; visits = new Map([[L.start, 1]]); keysHeld = new Set(); undos = 0; hintsUsed = 0; hintPath = null; flyers = []; winT = 0;
+  restarts = 0; rewinding = false; undoMax = Infinity;
   const c0 = L.cells.get(L.start); if(c0.key !== undefined) keysHeld.add(c0.key);
   startT = performance.now(); state = 'play';
   showOnly(null); setHud(true);
@@ -553,7 +570,7 @@ addEventListener('keydown', e => {
   } else if(state === 'clear' && (e.code === 'Enter' || e.code === 'Space')) $('nextBtn').hidden ? $('toLevelsBtn').click() : $('nextBtn').click();
 });
 $('undoBtn').onclick = () => undo();
-$('restartBtn').onclick = () => { if(state !== 'play') return; while(path.length > 1) undo(); undos++; sfx('ui'); };
+$('restartBtn').onclick = () => { if(state !== 'play' || path.length <= 1) return; while(path.length > 1) undo(true); restarts++; undos = 0; rewinding = false; sfx('ui'); updateHud(); };
 $('hintBtn').onclick = () => hint();
 $('backBtn').onclick = () => { if(cur && cur.ta){ endTA(); return; } state = 'menu'; setHud(false); cur && !cur.daily ? openLevels(cur.wi) : showOnly('scrTitle'); };
 
@@ -590,6 +607,17 @@ function drawBoard(dt){
   const sk = shakeT > 0 ? Math.sin(shakeT * 60) * 5 * shakeT * 4 : 0; shakeT = Math.max(0, shakeT - dt);
   ctx.translate(sk, 0);
   const now = performance.now() / 1000;
+  // 처음 두 판: 정답을 따라가는 동안 다음 두 칸을 살짝 보여 줘요
+  if(state === 'play' && cur && !cur.daily && !cur.ta && cur.wi === 0 && cur.li < 2){ const sol = L.solution; let ok = path.length <= sol.length; for(let i = 0; ok && i < path.length; i++) if(path[i] !== sol[i]) ok = false; hintPath = ok ? sol.slice(path.length, path.length + 2) : null; }
+  // 가구 칸 (못 지나가요)
+  for(const bk of (L.blocks || [])){ const [bx2, by2] = parse(bk), x = ox + bx2 * cell, y = oy + by2 * cell, pad = Math.max(2, cell * .045);
+    ctx.fillStyle = 'rgba(30,30,60,.10)'; roundRect(x + 2, y + cell * .16, cell - 4, cell - 4, cell * .2); ctx.fill();
+    ctx.fillStyle = shadeC(w.wall, -.25); roundRect(x + pad, y + pad + cell * .06, cell - pad * 2, cell - pad * 2, cell * .18); ctx.fill();
+    const tg = ctx.createLinearGradient(x, y, x, y + cell); tg.addColorStop(0, shadeC(w.wall, .1)); tg.addColorStop(1, shadeC(w.wall, -.08)); ctx.fillStyle = tg; roundRect(x + pad, y + pad - cell * .06, cell - pad * 2, cell - pad * 2, cell * .18); ctx.fill();
+    ctx.save(); roundRect(x + pad, y + pad - cell * .06, cell - pad * 2, cell - pad * 2, cell * .18); ctx.clip(); ctx.strokeStyle = 'rgba(30,30,50,.13)'; ctx.lineWidth = cell * .07;
+    for(let d = -cell; d < cell * 2; d += cell * .22){ ctx.beginPath(); ctx.moveTo(x + d, y); ctx.lineTo(x + d - cell, y + cell); ctx.stroke(); } ctx.restore();
+    ctx.strokeStyle = 'rgba(30,30,50,.35)'; ctx.lineWidth = Math.max(2, cell * .06); ctx.lineCap = 'round'; const m = cell * .34, cy2 = y + cell * .44;
+    ctx.beginPath(); ctx.moveTo(x + m, cy2 - cell * .16); ctx.lineTo(x + cell - m, cy2 + cell * .16); ctx.moveTo(x + cell - m, cy2 - cell * .16); ctx.lineTo(x + m, cy2 + cell * .16); ctx.stroke(); }
   // 판 아래 그림자와 두께 (입체 타일)
   const th = Math.max(3, cell * .09);
   ctx.fillStyle = 'rgba(30,30,60,.07)';
@@ -631,8 +659,13 @@ function drawBoard(dt){
       ctx.beginPath(); ctx.moveTo(0, 0); ctx.lineTo(cell * .24, 0); ctx.moveTo(cell * .18, 0); ctx.lineTo(cell * .18, cell * .08); ctx.stroke();
       ctx.restore();
     }
+    // 충전기 (끝 칸)
+    if(L.end === k){ const cx = x + cell * .5, cy = y + cell * .5, pu = (Math.sin(now * 3) + 1) / 2, ready = stepsDone() + 1 >= totalNeeded();
+      ctx.fillStyle = ready ? `rgba(52,199,89,${.18 + pu * .2})` : 'rgba(0,122,255,.12)'; ctx.beginPath(); ctx.arc(cx, cy, cell * (.34 + pu * .04), 0, TAU); ctx.fill();
+      ctx.strokeStyle = ready ? '#34C759' : '#007AFF'; ctx.lineWidth = Math.max(2, cell * .05); ctx.beginPath(); ctx.arc(cx, cy, cell * .27, 0, TAU); ctx.stroke();
+      ctx.fillStyle = ready ? '#34C759' : '#007AFF'; ctx.beginPath(); const z = cell * .16; ctx.moveTo(cx + z * .2, cy - z); ctx.lineTo(cx - z * .55, cy + z * .1); ctx.lineTo(cx - z * .05, cy + z * .1); ctx.lineTo(cx - z * .2, cy + z); ctx.lineTo(cx + z * .55, cy - z * .1); ctx.lineTo(cx + z * .05, cy - z * .1); ctx.closePath(); ctx.fill(); }
     // 물건 (아직 정리 안 된 것만)
-    if(!done && c.portal === undefined && c.door === undefined && c.key === undefined) drawItem(c.item, x + cell * .5, y + cell * .52, cell * .5, c.rot);
+    else if(!done && c.portal === undefined && c.door === undefined && c.key === undefined) drawItem(c.item, x + cell * .5, y + cell * .52, cell * .5, c.rot);
   }
   // 힌트
   if(hintPath) hintPath.forEach((k, i) => { const [cx, cy] = parse(k); ctx.strokeStyle = `rgba(255,184,0,${.9 - i * .18})`; ctx.lineWidth = 3; roundRect(ox + cx * cell + cell * .1, oy + cy * cell + cell * .1, cell * .8, cell * .8, cell * .18); ctx.stroke(); });
