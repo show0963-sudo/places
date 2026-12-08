@@ -1,0 +1,859 @@
+/* 블레스 누크 옷장: 일정·날씨 코디 추천, 옷장 정리, 관리법, 구매 기록, 코디 랭킹
+   데이터와 사진은 이 기기(IndexedDB)에만 저장. 랭킹에 올린 코디 사진만 서버(Supabase)로 가요. */
+(function(){
+'use strict';
+const D = window.CL_DATA, CFG = window.CL_CONFIG || {};
+const $ = (s, r=document) => r.querySelector(s), $$ = (s, r=document) => [...r.querySelectorAll(s)];
+const esc = s => String(s==null?'':s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const uid = () => (crypto.randomUUID ? crypto.randomUUID() : Date.now().toString(36)+Math.random().toString(36).slice(2));
+const LS = {get(k,d){try{const v=localStorage.getItem('cl.'+k);return v==null?d:JSON.parse(v)}catch(e){return d}}, set(k,v){try{localStorage.setItem('cl.'+k,JSON.stringify(v))}catch(e){}}};
+const pad = n => String(n).padStart(2,'0');
+const ymd = d => `${d.getFullYear()}-${pad(d.getMonth()+1)}-${pad(d.getDate())}`;
+const today = () => ymd(new Date());
+const parseYmd = s => { const [y,m,d] = s.split('-').map(Number); return new Date(y, m-1, d); };
+const addDays = (s, n) => { const d = parseYmd(s); d.setDate(d.getDate()+n); return ymd(d); };
+const daysBetween = (a, b) => Math.round((parseYmd(b) - parseYmd(a)) / 864e5);
+const WD = ['일','월','화','수','목','금','토'];
+const fmtDay = s => { const d = parseYmd(s); return `${d.getMonth()+1}월 ${d.getDate()}일 (${WD[d.getDay()]})`; };
+const won = n => (Math.round(n)||0).toLocaleString('ko-KR') + '원';
+const SUB = Object.fromEntries(D.SUBS.map(s => [s.k, s]));
+const CAT = Object.fromEntries(D.CATS.map(c => [c.k, c]));
+const COL = Object.fromEntries(D.COLORS.map(c => [c.k, c]));
+const MAT = Object.fromEntries(D.MATS.map(m => [m.k, m]));
+const OCC = Object.fromEntries(D.OCC.map(o => [o.k, o]));
+const ST_NAME = {c:'캐주얼', s:'단정', f:'격식', a:'운동'};
+
+/* ---------- 아이콘 (선 그림, 이모지 대신) ---------- */
+const P = {
+  today:'<path d="M12 3v2M12 19v2M4.2 4.2l1.4 1.4M18.4 18.4l1.4 1.4M3 12h2M19 12h2M4.2 19.8l1.4-1.4M18.4 5.6l1.4-1.4"/><circle cx="12" cy="12" r="4"/>',
+  closet:'<path d="M12 6a2 2 0 1 1 2 2c-1 .4-2 1-2 2"/><path d="M12 10 3.5 15.5A1.5 1.5 0 0 0 4.3 18h15.4a1.5 1.5 0 0 0 .8-2.5L12 10z"/>',
+  plan:'<rect x="3.5" y="5" width="17" height="15" rx="3"/><path d="M8 3v4M16 3v4M3.5 10h17"/>',
+  care:'<path d="M4 7h16l-1.5 11a2 2 0 0 1-2 1.7h-9a2 2 0 0 1-2-1.7L4 7z"/><path d="M4 7c2-2 4 1 6-1s4 1 6-1 3 1 4 1"/>',
+  buy:'<path d="M5 8h14l-1 12H6L5 8z"/><path d="M9 8V6a3 3 0 0 1 6 0v2"/>',
+  rank:'<path d="M8 21h8M12 17v4M7 4h10v5a5 5 0 0 1-10 0V4z"/><path d="M7 6H4v1a3 3 0 0 0 3 3M17 6h3v1a3 3 0 0 1-3 3"/>',
+  sun:'<circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/>',
+  moon:'<path d="M20 14.5A8 8 0 1 1 9.5 4a6.5 6.5 0 0 0 10.5 10.5z"/>',
+  user:'<circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/>',
+  plus:'<path d="M12 5v14M5 12h14"/>',
+  camera:'<path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/>',
+  image:'<rect x="3.5" y="4.5" width="17" height="15" rx="3"/><circle cx="9" cy="10" r="1.8"/><path d="m4 18 5-5 4 4 3-3 4 4"/>',
+  heart:'<path d="M12 20s-7-4.4-8.5-9A4.8 4.8 0 0 1 12 6.5 4.8 4.8 0 0 1 20.5 11C19 15.6 12 20 12 20z"/>',
+  refresh:'<path d="M20 11a8 8 0 0 0-14.3-4.9L4 8M4 4v4h4M4 13a8 8 0 0 0 14.3 4.9L20 16M20 20v-4h-4"/>',
+  check:'<path d="m5 12 4.5 4.5L19 7"/>',
+  pin:'<path d="M12 21s-6.5-6-6.5-11a6.5 6.5 0 0 1 13 0c0 5-6.5 11-6.5 11z"/><circle cx="12" cy="10" r="2.3"/>',
+  umbrella:'<path d="M3 12a9 9 0 0 1 18 0H3zM12 12v7a2 2 0 0 1-4 0"/>',
+  wash:'<path d="M4 7h16l-1.5 11a2 2 0 0 1-2 1.7h-9a2 2 0 0 1-2-1.7L4 7z"/><path d="M4 7c2-2 4 1 6-1s4 1 6-1 3 1 4 1"/>',
+  upload:'<path d="M12 16V4M7 9l5-5 5 5M4 20h16"/>',
+  more:'<circle cx="5" cy="12" r="1.3"/><circle cx="12" cy="12" r="1.3"/><circle cx="19" cy="12" r="1.3"/>',
+  cloud:'<path d="M7 18a4.5 4.5 0 0 1-.6-9A6 6 0 0 1 18 9.5 4.3 4.3 0 0 1 17.5 18H7z"/>',
+  rain:'<path d="M7 15a4.5 4.5 0 0 1-.6-9A6 6 0 0 1 18 6.5 4.3 4.3 0 0 1 17.5 15H7z"/><path d="M8 18l-1 2M12 18l-1 2M16 18l-1 2"/>',
+  snow:'<path d="M7 14a4.5 4.5 0 0 1-.6-9A6 6 0 0 1 18 5.5 4.3 4.3 0 0 1 17.5 14H7z"/><path d="M8 18h.01M12 19h.01M16 18h.01M10 21h.01M14 21h.01"/>',
+  storm:'<path d="M7 14a4.5 4.5 0 0 1-.6-9A6 6 0 0 1 18 5.5 4.3 4.3 0 0 1 17.5 14H7z"/><path d="m12 14-2 4h4l-2 4"/>',
+  fog:'<path d="M4 9h16M3 13h18M5 17h14"/>',
+  partly:'<circle cx="8" cy="8" r="3"/><path d="M8 2v1.5M2 8h1.5M3.8 3.8l1 1M12.2 3.8l-1 1"/><path d="M9 19a4 4 0 0 1-.5-8 5 5 0 0 1 9.5 1.5A3.3 3.3 0 0 1 17.5 19H9z"/>',
+  sparkle:'<path d="M12 3l1.8 5.2L19 10l-5.2 1.8L12 17l-1.8-5.2L5 10l5.2-1.8z"/>',
+  trash:'<path d="M4 7h16M10 11v6M14 11v6M6 7l1 13h10l1-13M9 7V4h6v3"/>',
+  door:'<path d="M5 21V4a1 1 0 0 1 1-1h12a1 1 0 0 1 1 1v17M3 21h18"/><circle cx="15" cy="12" r="1"/>'
+};
+const ico = (k, extra='') => `<svg class="i" viewBox="0 0 24 24" aria-hidden="true" ${extra}>${P[k]||''}</svg>`;
+
+/* ---------- 작은 도구: 알림, 툴팁, 창 ---------- */
+let toastT;
+function toast(msg){ const t=$('#toast'); t.textContent=msg; t.hidden=false; clearTimeout(toastT); toastT=setTimeout(()=>t.hidden=true, 2400); }
+const tip = text => `<button type="button" class="tipdot" data-tip="${esc(text)}" aria-label="설명 보기">?</button>`;
+(function tooltips(){
+  const box = $('#tipbox'); let cur=null;
+  const show = el => { cur=el; box.textContent=el.dataset.tip; box.hidden=false;
+    const r=el.getBoundingClientRect(), bw=box.offsetWidth, bh=box.offsetHeight;
+    let x=Math.min(Math.max(8, r.left + r.width/2 - bw/2), innerWidth-bw-8), y=r.top-bh-8; if(y<8) y=r.bottom+8;
+    box.style.left=x+'px'; box.style.top=y+'px'; };
+  const hide = () => { cur=null; box.hidden=true; };
+  document.addEventListener('mouseover', e => { const el=e.target.closest('[data-tip]'); if(el && el!==cur) show(el); else if(!el && cur) hide(); });
+  document.addEventListener('focusin', e => { const el=e.target.closest('[data-tip]'); if(el) show(el); });
+  document.addEventListener('focusout', hide);
+  document.addEventListener('click', e => { const el=e.target.closest('.tipdot'); if(el){ e.preventDefault(); e.stopPropagation(); cur===el?hide():show(el); } else if(cur) hide(); }, true);
+  addEventListener('scroll', hide, {passive:true});
+})();
+function openSheet(html, onMount){ const w=$('#sheetWrap'), s=$('#sheet'); s.innerHTML=html; w.hidden=false; document.body.style.overflow='hidden'; onMount && onMount(s); const f=s.querySelector('input,select,button'); f && f.focus({preventScroll:true}); }
+function closeSheet(){ $('#sheetWrap').hidden=true; $('#sheet').innerHTML=''; document.body.style.overflow=''; }
+$('#sheetWrap').addEventListener('click', e => { if(e.target.id==='sheetWrap') closeSheet(); });
+addEventListener('keydown', e => { if(e.key==='Escape' && !$('#sheetWrap').hidden) closeSheet(); });
+
+/* ---------- 기기 안 저장소 ---------- */
+const DB = (() => {
+  let dbp;
+  const open = () => dbp || (dbp = new Promise((res, rej) => {
+    const r = indexedDB.open('nook-closet', 1);
+    r.onupgradeneeded = () => { const db=r.result; ['items','events','wears'].forEach(n => db.objectStoreNames.contains(n) || db.createObjectStore(n, {keyPath:'id'})); db.objectStoreNames.contains('photos') || db.createObjectStore('photos'); };
+    r.onsuccess = () => res(r.result); r.onerror = () => rej(r.error);
+  }));
+  const tx = async (store, mode, fn) => { const db=await open(); return new Promise((res, rej) => { const t=db.transaction(store, mode), s=t.objectStore(store); const out=fn(s); t.oncomplete=()=>res(out && out.result!==undefined ? out.result : out); t.onerror=()=>rej(t.error); }); };
+  return {
+    all: s => tx(s, 'readonly', st => st.getAll()),
+    put: (s, v, k) => tx(s, 'readwrite', st => k===undefined ? st.put(v) : st.put(v, k)),
+    get: (s, k) => tx(s, 'readonly', st => st.get(k)),
+    del: (s, k) => tx(s, 'readwrite', st => st.delete(k)),
+    clear: s => tx(s, 'readwrite', st => st.clear())
+  };
+})();
+
+/* ---------- 상태 ---------- */
+const S = { items:[], events:[], wears:[], wx:null, place:LS.get('place', CFG.defaultPlace || {name:'서울',lat:37.5665,lon:126.978}), day:today(), occ:null, seed:0, filter:'all', sort:'new', q:'', drafts:[], tab:'today', rankScope:'week' };
+const settings = Object.assign({nick:'', ai:false, manualTemp:null}, LS.get('settings', {}));
+const saveSettings = () => LS.set('settings', settings);
+const active = () => S.items.filter(i => !i.archived);
+const subOf = i => SUB[i.sub] || {name:'옷', cat:i.cat||'top', w:2, st:['c']};
+const catOf = i => subOf(i).cat;
+const styleOf = i => (i.st && i.st.length ? i.st : subOf(i).st);
+const warmOf = i => Math.max(0, Math.min(5, subOf(i).w + (i.thick||0) + (i.mat==='wool'||i.mat==='cashmere' ? (catOf(i)==='top'?0.5:0) : 0)));
+const matOf = i => i.mat || D.SUB_MAT[i.sub] || D.DEFAULT_MAT[catOf(i)] || 'cotton';
+const washEvery = i => { const m=MAT[matOf(i)]; if(m && m.every!==undefined) return m.every; return (CAT[catOf(i)]||{}).wash||0; };
+const needsWash = i => washEvery(i)>0 && (i.sinceWash||0) >= washEvery(i);
+const itemName = i => i.name || `${(COL[i.color]||{}).name||''} ${subOf(i).name}`.trim();
+
+/* ---------- 사진: 줄이기, 색 찾기, 그림 대신 실루엣 ---------- */
+function loadImg(src){ return new Promise((res, rej) => { const im=new Image(); im.onload=()=>res(im); im.onerror=rej; im.src=src; }); }
+async function shrink(file, max=900){
+  const url = URL.createObjectURL(file);
+  try { const im=await loadImg(url); const k=Math.min(1, max/Math.max(im.naturalWidth, im.naturalHeight));
+    const c=document.createElement('canvas'); c.width=Math.round(im.naturalWidth*k); c.height=Math.round(im.naturalHeight*k);
+    c.getContext('2d').drawImage(im, 0, 0, c.width, c.height);
+    const blob = await new Promise(r => c.toBlob(r, 'image/jpeg', .84));
+    return {blob, color: detectColor(c)};
+  } finally { URL.revokeObjectURL(url); }
+}
+const hex2rgb = h => [1,3,5].map(i => parseInt(h.slice(i, i+2), 16));
+function rgb2hsl(r,g,b){ r/=255; g/=255; b/=255; const mx=Math.max(r,g,b), mn=Math.min(r,g,b); let h=0, s=0; const l=(mx+mn)/2;
+  if(mx!==mn){ const d=mx-mn; s=l>.5? d/(2-mx-mn) : d/(mx+mn); h = mx===r ? (g-b)/d+(g<b?6:0) : mx===g ? (b-r)/d+2 : (r-g)/d+4; h*=60; } return [h, s, l]; }
+// 가장자리(배경)와 다른, 가운데에서 가장 많이 보이는 색을 고른다
+function detectColor(canvas){
+  const n=48, c=document.createElement('canvas'); c.width=n; c.height=n; const x=c.getContext('2d'); x.drawImage(canvas, 0, 0, n, n);
+  const px=x.getImageData(0, 0, n, n).data, at=(i,j)=>{ const o=(j*n+i)*4; return [px[o],px[o+1],px[o+2]]; };
+  const edge=[]; for(let i=0;i<n;i++){ edge.push(at(i,0), at(i,n-1), at(0,i), at(n-1,i)); }
+  const bg = edge.reduce((a,p)=>[a[0]+p[0],a[1]+p[1],a[2]+p[2]],[0,0,0]).map(v=>v/edge.length);
+  const near = (p,q,t) => Math.hypot(p[0]-q[0], p[1]-q[1], p[2]-q[2]) < t;
+  const votes = {};
+  for(let j=Math.floor(n*.18); j<n*.82; j++) for(let i=Math.floor(n*.18); i<n*.82; i++){ const p=at(i,j); if(near(p, bg, 38)) continue; const k=nearestColor(p); votes[k]=(votes[k]||0)+1; }
+  const best = Object.entries(votes).sort((a,b)=>b[1]-a[1])[0];
+  return best ? best[0] : nearestColor(at(n>>1, n>>1));
+}
+function nearestColor(p){
+  let best='grey', bd=1e9; const [h1,s1,l1]=rgb2hsl(...p);
+  for(const c of D.COLORS){ if(c.kind==='p') continue; const q=hex2rgb(c.hex), [h2,s2,l2]=rgb2hsl(...q);
+    const dh=Math.min(Math.abs(h1-h2), 360-Math.abs(h1-h2))/180, sat=Math.min(s1,s2);
+    const d = Math.hypot(p[0]-q[0], p[1]-q[1], p[2]-q[2]) + dh*120*sat + Math.abs(l1-l2)*40;
+    if(d<bd){ bd=d; best=c.k; } }
+  return best;
+}
+// 사진 없는 옷(예시 옷, 사진 안 넣은 옷)은 종류별 실루엣을 그린다
+const silCache = {};
+function silhouette(sub, color){
+  const key = sub+'|'+color; if(silCache[key]) return silCache[key];
+  const c=document.createElement('canvas'); c.width=c.height=240; const x=c.getContext('2d');
+  const dark = document.documentElement.dataset.theme==='dark';
+  const g=x.createLinearGradient(0,0,240,240); g.addColorStop(0, dark?'#2C2C2E':'#F4F5F8'); g.addColorStop(1, dark?'#1F1F22':'#E7E9EF'); x.fillStyle=g; x.fillRect(0,0,240,240);
+  const col=(COL[color]||COL.grey).hex; x.fillStyle=col; x.strokeStyle='rgba(0,0,0,.18)'; x.lineWidth=2; x.lineJoin='round';
+  const cat=(SUB[sub]||{}).cat||'top', p=new Path2D();
+  const poly = pts => { p.moveTo(pts[0], pts[1]); for(let i=2;i<pts.length;i+=2) p.lineTo(pts[i], pts[i+1]); p.closePath(); };
+  if(cat==='top'){ const long=['longtee','shirt','blouse','sweat','hoodie','knit','turtle'].includes(sub), sl=sub==='sleeveless';
+    sl ? poly([90,50,150,50,160,80,165,200,75,200,80,80]) : long ? poly([92,48,148,48,196,80,210,180,186,186,170,104,168,200,72,200,70,104,54,186,30,180,44,80]) : poly([92,48,148,48,196,76,180,110,164,100,166,200,74,200,76,100,60,110,44,76]);
+    if(sub==='hoodie'){ p.moveTo(100,48); p.quadraticCurveTo(120,20,140,48); } }
+  else if(cat==='bottom'){ if(['skirt','longskirt'].includes(sub)) poly([82,44,158,44,sub==='skirt'?186:196,sub==='skirt'?150:206,sub==='skirt'?54:44,sub==='skirt'?150:206]); else if(sub==='shorts') poly([78,50,162,50,172,140,128,146,120,96,112,146,68,140]); else poly([80,40,160,40,sub==='wide'?184:170,206,sub==='wide'?132:132,206,120,96,108,206,sub==='wide'?56:70,206]); }
+  else if(cat==='dress'){ poly([96,34,144,34,150,70,140,96,190,206,50,206,100,96,90,70]); }
+  else if(cat==='outer'){ const len = ['coat','trench','padding'].includes(sub) ? 214 : 180; poly([92,40,148,40,200,70,214,len-10,190,len-4,176,100,176,len,64,len,64,100,50,len-4,26,len-10,40,70]); }
+  else if(cat==='shoes'){ if(sub==='boots') poly([80,60,124,60,128,150,186,166,188,190,72,190]); else if(sub==='heels') poly([60,170,90,120,130,150,180,150,182,170,170,170,166,196,158,196,156,172,90,172,78,196,62,196]); else poly([50,150,96,120,130,130,180,150,194,172,190,186,52,186]); }
+  else if(cat==='bag'){ if(sub==='backpack'){ p.roundRect(70,64,100,140,26); } else if(sub==='clutch'){ p.roundRect(52,96,136,70,14); } else { p.roundRect(56,92,128,104,14); p.moveTo(90,92); p.bezierCurveTo(90,40,150,40,150,92); } }
+  else { if(sub==='watch'){ p.roundRect(104,40,32,160,12); p.moveTo(150,120); p.arc(120,120,30,0,7); } else if(['necklace','earring','ring'].includes(sub)){ p.moveTo(170,90); p.arc(120,90,50,0,Math.PI); p.moveTo(132,160); p.arc(120,160,12,0,7); } else if(sub==='cap'||sub==='beanie'){ p.moveTo(60,150); p.bezierCurveTo(60,60,180,60,180,150); p.lineTo(sub==='cap'?212:180,sub==='cap'?160:150); p.lineTo(60,150); } else if(sub==='sunglasses'){ p.roundRect(52,100,58,40,16); p.roundRect(130,100,58,40,16); p.rect(108,108,24,6); } else { p.roundRect(60,90,120,60,30); } }
+  x.fill(p); x.stroke(p);
+  return silCache[key] = c.toDataURL('image/png');
+}
+const urlCache = new Map();
+async function photoUrl(item){
+  if(!item.photo) return silhouette(item.sub, item.color);
+  if(urlCache.has(item.photo)) return urlCache.get(item.photo);
+  const b = await DB.get('photos', item.photo); if(!b) return silhouette(item.sub, item.color);
+  const u = URL.createObjectURL(b); urlCache.set(item.photo, u); return u;
+}
+// 화면에 그린 뒤 img[data-ph]에 사진을 채운다
+async function fillPhotos(root=document){ for(const im of $$('img[data-ph]', root)){ const it=S.items.find(i=>i.id===im.dataset.ph); if(it) im.src = await photoUrl(it); im.removeAttribute('data-ph'); } }
+
+/* ---------- 날씨 (Open-Meteo, 키 없이 무료) ---------- */
+const WX = c => c===0?['맑음','sun'] : c<=2?['구름 조금','partly'] : c===3?['흐림','cloud'] : c<=48?['안개','fog'] : c<=57?['이슬비','rain'] : c<=67?['비','rain'] : c<=77?['눈','snow'] : c<=82?['소나기','rain'] : c<=86?['눈','snow'] : ['뇌우','storm'];
+async function loadWeather(force){
+  const p=S.place, cache=LS.get('wx', null);
+  if(!force && cache && cache.lat===p.lat && cache.lon===p.lon && Date.now()-cache.at < 30*60e3){ S.wx=cache.data; return; }
+  const q = `latitude=${p.lat}&longitude=${p.lon}&current=temperature_2m,apparent_temperature,weather_code,wind_speed_10m,relative_humidity_2m&daily=weather_code,temperature_2m_max,temperature_2m_min,apparent_temperature_max,apparent_temperature_min,precipitation_probability_max,uv_index_max,wind_speed_10m_max&timezone=auto&forecast_days=7`;
+  try { const r=await fetch('https://api.open-meteo.com/v1/forecast?'+q); if(!r.ok) throw new Error(r.status); const j=await r.json();
+    const d=j.daily, days={};
+    d.time.forEach((t, k) => days[t] = {date:t, code:d.weather_code[k], tmax:d.temperature_2m_max[k], tmin:d.temperature_2m_min[k], amax:d.apparent_temperature_max[k], amin:d.apparent_temperature_min[k], pop:d.precipitation_probability_max[k]||0, uv:d.uv_index_max[k]||0, wind:d.wind_speed_10m_max[k]||0});
+    S.wx = {cur:{t:j.current.temperature_2m, at:j.current.apparent_temperature, code:j.current.weather_code, wind:j.current.wind_speed_10m, hum:j.current.relative_humidity_2m}, days};
+    LS.set('wx', {lat:p.lat, lon:p.lon, at:Date.now(), data:S.wx});
+  } catch(e){ S.wx = cache && cache.data || null; }
+}
+function dayWx(date){
+  const w = S.wx && S.wx.days[date];
+  if(w) return w;
+  const t = settings.manualTemp!=null ? settings.manualTemp : 15;   // 예보가 없으면 직접 넣은 기온
+  return {date, code:1, tmax:t+3, tmin:t-3, amax:t+3, amin:t-3, pop:0, uv:3, wind:2, manual:true};
+}
+function feels(w, hour){
+  const lo=w.amin, hi=w.amax, h = hour==null ? 13 : hour;
+  const t = h<9 ? lo+(hi-lo)*.25 : h<18 ? hi-(hi-lo)*.2 : lo+(hi-lo)*.35;
+  return Math.round(t);
+}
+
+/* ---------- 코디 추천 ---------- */
+function harmony(a, b){
+  const A=COL[a], B=COL[b]; if(!A||!B) return 0;
+  if(A.kind==='p' && B.kind==='p') return -1.5;
+  if(A.kind==='p' || B.kind==='p') return (A.kind==='n'||B.kind==='n') ? 1 : -.3;
+  if(A.kind==='n' || B.kind==='n') return a===b && a==='black' ? 1.2 : 1.6;
+  if(A.kind==='e' && B.kind==='e') return 1.4;
+  if(A.kind==='e' || B.kind==='e') { const h=(A.hue??B.hue); return (h>=0&&h<60)||h>330||(h>=120&&h<170) ? .8 : .2; }
+  const d = Math.min(Math.abs(A.hue-B.hue), 360-Math.abs(A.hue-B.hue));
+  return d<=30 ? 1 : d>=150 ? .3 : -1;
+}
+function outfitHarmony(list){
+  const cs = list.filter(Boolean).map(i => i.color).filter(Boolean); if(cs.length<2) return {s:0, label:''};
+  let s=0, n=0; for(let i=0;i<cs.length;i++) for(let j=i+1;j<cs.length;j++){ s+=harmony(cs[i], cs[j]); n++; }
+  const loud = new Set(cs.filter(c => COL[c] && (COL[c].kind==='h'||COL[c].kind==='p'))).size;
+  s = s/n - Math.max(0, loud-1)*1.2;
+  const neu = cs.every(c => COL[c] && COL[c].kind==='n'), earth = cs.every(c => COL[c] && (COL[c].kind==='e'||COL[c].kind==='n'));
+  const label = neu ? '무채색으로 깔끔하게' : loud===1 ? `${COL[cs.find(c=>COL[c].kind==='h'||COL[c].kind==='p')].name} 하나로 포인트` : earth ? '차분한 흙빛 톤' : loud>=2 ? '색이 많은 편' : '';
+  return {s, label};
+}
+function rng(seed){ let x = seed*2654435761 % 4294967296 || 1; return () => (x = (x*1664525 + 1013904223) % 4294967296) / 4294967296; }
+function itemScore(i, ctx){
+  const st=styleOf(i), want=ctx.occ.st; let s = st.includes(want[0]) ? 2 : want.some(w=>st.includes(w)) ? 1 : -3;
+  if(ctx.occ.k==='perform' && ['black','charcoal','navy'].includes(i.color)) s += 1;
+  if(ctx.occ.k==='formal' && i.color==='white' && ['top','dress'].includes(catOf(i)) && catOf(i)==='dress') s -= 3;
+  if(ctx.occ.k==='interview' && ['black','charcoal','navy','white','grey'].includes(i.color)) s += .7;
+  if(i.lastWorn){ const dd=daysBetween(i.lastWorn, ctx.date); s += dd<=1 ? -1.6 : dd<=4 ? -.5 : dd>30 ? .7 : .2; } else s += .5;
+  if(needsWash(i)) s -= 2.2;
+  if(i.fav) s += .4;
+  const m=matOf(i);
+  if(ctx.wet){ if(m==='suede'||i.sub==='sandals'||(catOf(i)==='shoes'&&(i.color==='white'||m==='canvas'))) s-=2; if(i.sub==='boots') s+=1; if(m==='suede'||m==='silk') s-=.8; }
+  if(ctx.t>=27 && (m==='wool'||m==='cashmere'||m==='leather')) s -= 1.5;
+  return s + ctx.r()*.9;
+}
+const warmFit = (w, range) => !range ? 0 : w<range[0] ? -(range[0]-w)*1.6 : w>range[1] ? -(w-range[1])*1.6 : .6;
+function gapFor(cat, range, occ){
+  const c = D.SUBS.filter(s => s.cat===cat && (!range || (s.w>=range[0]-.01 && s.w<=range[1]+.01)));
+  const best = c.find(s => s.st.includes(occ.st[0])) || c.find(s => occ.st.some(x=>s.st.includes(x))) || c[0];
+  return best ? {gap:true, cat, sub:best.k, label:best.name} : null;
+}
+function recommend(date, occK, hour, seed){
+  const w=dayWx(date), t=feels(w, hour), band=D.BANDS.find(b => t>=b.min), occ=OCC[occK]||OCC.daily;
+  const wet = w.pop>=50 || [51,53,55,61,63,65,80,81,82,95].includes(w.code), snow=[71,73,75,77,85,86].includes(w.code);
+  const ctx = {date, t, occ, wet:wet||snow, r:rng((seed||0)*7919 + parseYmd(date).getDate()*31 + occK.length)};
+  const pool = active(), by = cat => pool.filter(i => catOf(i)===cat);
+  const rank = (cat, range, n) => by(cat).map(i => ({i, s:itemScore(i, ctx) + warmFit(warmOf(i), range)})).sort((a,b)=>b.s-a.s).slice(0, n);
+  const tops=rank('top', band.top, 6), bottoms=rank('bottom', band.bottom, 6), dresses=rank('dress', [band.top[0], band.top[1]+1], 4);
+  const outerNeed = !!band.outer, outers = outerNeed ? rank('outer', band.outer, 6) : [];
+  const shoes = rank('shoes', null, 6), bags = rank('bag', null, 6).filter(x => x.s>-2);
+  const bases = [];
+  tops.forEach(a => bottoms.forEach(b => bases.push({parts:[a.i, b.i], s:a.s+b.s})));
+  dresses.forEach(d => bases.push({parts:[d.i], s:d.s*2 - .4}));
+  if(!bases.length){ // 옷이 부족해도 빈칸으로 무엇이 필요한지 알려 준다
+    const parts=[]; tops[0] ? parts.push(tops[0].i) : parts.push(gapFor('top', band.top, occ)); bottoms[0] ? parts.push(bottoms[0].i) : parts.push(gapFor('bottom', band.bottom, occ));
+    bases.push({parts, s:0});
+  }
+  // 상·하의 조합을 먼저 고르고, 겉옷·신발은 앞 추천과 겹치지 않게 고른다
+  bases.forEach(b => { const h=outfitHarmony(b.parts.filter(p => !p.gap)); b.v = b.s + h.s*2.2; });
+  bases.sort((a,b) => b.v-a.v);
+  const chosen=[], usedTop=new Set();
+  for(const b of bases){ const k=b.parts[0] && (b.parts[0].id || b.parts[0].sub); if(usedTop.has(k) && bases.length>3) continue; usedTop.add(k); chosen.push(b); if(chosen.length===3) break; }
+  const used = new Map(), reuse = i => (used.get(i.id)||0)*1.4, mark = i => i && !i.gap && used.set(i.id, (used.get(i.id)||0)+1);
+  const picked = chosen.map(b => {
+    const real = b.parts.filter(p => !p.gap);
+    let outer=null;
+    if(outerNeed){ let best=null; for(const o of outers){ const v=o.s - reuse(o.i) + outfitHarmony([...real, o.i]).s*1.2; if(!best||v>best.v) best={o:o.i, v}; }
+      if(best && (best.v>-1.5 || !band.opt)) outer=best.o; else if(!band.opt) outer=gapFor('outer', band.outer, occ); }
+    let shoe=null; { let best=null; for(const x of shoes){ const v=x.s - reuse(x.i) + outfitHarmony([...real, outer&&!outer.gap?outer:null, x.i]).s; if(!best||v>best.v) best={x:x.i, v}; } shoe = best ? best.x : gapFor('shoes', null, occ); }
+    mark(outer); mark(shoe);
+    return {parts:b.parts, outer, shoe, h:outfitHarmony([...b.parts, outer, shoe].filter(p => p && !p.gap))};
+  });
+  // 액세서리: 일정 + 날씨
+  const wantAcc = [...occ.acc]; const tips = [];
+  if(t<=5) wantAcc.unshift('scarf', 'gloves'); if(t<=0) wantAcc.unshift('beanie');
+  if(t>=22 && w.uv>=6 && !['formal','interview','meeting','perform'].includes(occK)) wantAcc.unshift('sunglasses', 'cap');
+  if(wet) tips.push({k:'umbrella', text:`비 올 확률 ${w.pop}%예요. 우산을 챙기고 스웨이드·흰 운동화는 피해요.`});
+  if(snow) tips.push({k:'snow', text:'눈 소식이 있어요. 미끄럼 덜한 부츠가 좋아요.'});
+  if(w.tmax - w.tmin >= 10) tips.push({k:'cloud', text:`일교차가 ${Math.round(w.tmax-w.tmin)}도예요. 벗고 입기 쉬운 겉옷을 챙겨요.`});
+  if(w.wind>=30) tips.push({k:'fog', text:'바람이 강해요. 바람막이나 목을 덮는 옷이 좋아요.'});
+  for(const L of picked){
+    const real=[...L.parts, L.outer, L.shoe].filter(p => p && !p.gap);
+    const acc=[], miss=[];
+    const bag = bags.length ? bags.map(x => ({i:x.i, v:x.s - reuse(x.i) + outfitHarmony([...real, x.i]).s + (occ.acc.includes(x.i.sub)?1.2:0)})).sort((a,b)=>b.v-a.v)[0] : null;
+    if(bag) acc.push(bag.i);
+    for(const k of [...new Set(wantAcc)]){
+      if(k===(bag&&bag.i.sub) || SUB[k].cat==='bag') { if(!bag && SUB[k].cat==='bag' && !miss.length) miss.push(SUB[k].name); continue; }
+      const have = pool.filter(i => i.sub===k && !acc.includes(i)).map(i => ({i, v:outfitHarmony([...real, i]).s - reuse(i)*.5})).sort((a,b)=>b.v-a.v)[0];
+      if(have){ if(acc.length<3) acc.push(have.i); } else if(miss.length<2) miss.push(SUB[k].name);
+    }
+    acc.forEach(mark); L.acc=acc; L.miss=miss;
+    L.why=[{cls:'acc', t:`체감 ${t}도 · ${band.label}`, tip:`${band.tip} 날씨에 맞는 두께로 골랐어요.`}, {cls:'', t:occ.name, tip:occ.note}];
+    if(L.h.label) L.why.push({cls:L.h.s>=.8?'ok':L.h.s<0?'warn':'', t:L.h.label, tip:'무채색은 어디에나 어울리고, 강한 색은 한 가지만 쓰면 깔끔해요.'});
+    const fresh = real.find(i => !i.lastWorn || daysBetween(i.lastWorn, date)>30); if(fresh) L.why.push({cls:'', t:'오래 안 입은 옷 활용', tip:`${itemName(fresh)}을(를) 한동안 안 입었어요.`});
+    const dirty = real.find(needsWash); if(dirty) L.why.push({cls:'warn', t:'세탁할 때가 된 옷 포함', tip:`${itemName(dirty)}은(는) 빨 때가 됐어요.`});
+  }
+  return {date, t, band, occ, w, wet, looks:picked, tips};
+}
+
+/* ---------- 렌더링: 공통 ---------- */
+const TABS = [['today','오늘','today'],['closet','옷장','closet'],['plan','일정','plan'],['care','관리','care'],['buy','구매','buy'],['rank','랭킹','rank']];
+function renderTabs(){
+  const h = TABS.map(([k,n,i]) => `<button data-go="${k}" class="${S.tab===k?'on':''}">${n}</button>`).join('');
+  $('#tabsTop').innerHTML = h;
+  $('#tabsBottom').innerHTML = TABS.map(([k,n,i]) => `<button data-go="${k}" class="${S.tab===k?'on':''}">${ico(i)}<span>${n}</span></button>`).join('');
+}
+function go(tab){ if(!TABS.some(t=>t[0]===tab)) tab='today'; S.tab=tab; $$('.view').forEach(v => v.classList.toggle('on', v.id==='v-'+tab)); renderTabs(); render(tab); if(location.hash!=='#'+tab) history.replaceState(null, '', '#'+tab); scrollTo({top:0}); }
+document.addEventListener('click', e => { const g=e.target.closest('[data-go]'); if(g){ e.preventDefault(); go(g.dataset.go); } });
+function render(tab=S.tab){ if(tab!=='today') S.occDay=null; else if(S.evSig!==S.events.length){ S.evSig=S.events.length; S.occDay=null; }
+   ({today:renderToday, closet:renderCloset, plan:renderPlan, care:renderCare, buy:renderBuy, rank:renderRank})[tab](); }
+function renderTheme(){ const d=document.documentElement.dataset.theme==='dark'; $('#themeBtn').innerHTML = ico(d?'sun':'moon'); }
+$('#themeBtn').onclick = () => { const d=document.documentElement.dataset.theme==='dark'?'light':'dark'; document.documentElement.dataset.theme=d; try{localStorage.setItem('nook-theme', d)}catch(e){} for(const k in silCache) delete silCache[k]; renderTheme(); render(); };
+matchMedia('(prefers-color-scheme: dark)').addEventListener('change', e => { try{ if(localStorage.getItem('nook-theme')) return; }catch(_){} document.documentElement.dataset.theme=e.matches?'dark':'light'; renderTheme(); });
+
+const pieceHtml = (p, label) => p.gap
+  ? `<button class="piece gap" data-gap="${p.sub}" data-tip="옷장에 맞는 옷이 없어요. 이런 옷이 있으면 좋아요."><span class="ph">${ico('plus')}</span><span>${esc(p.label)}<small>${esc(label)} · 없음</small></span></button>`
+  : `<button class="piece" data-item="${p.id}"><img class="ph" data-ph="${p.id}" alt=""><span>${esc(itemName(p))}<small>${esc(label)}</small></span></button>`;
+function lookHtml(L, idx, opts={}){
+  const parts = [...L.parts.map(p => [p, p.gap ? CAT[p.cat].name : CAT[catOf(p)].name]), ...(L.outer?[[L.outer,'겉옷']]:[]), ...(L.shoe?[[L.shoe,'신발']]:[]), ...L.acc.map(a => [a, subOf(a).name])];
+  return `<div class="look" data-look="${idx}">
+    <div class="look-head"><b>${opts.title || ['추천 1','추천 2','추천 3'][idx]}</b>${idx===0&&!opts.title?'<span class="tag acc">가장 잘 맞아요</span>':''}</div>
+    <div class="pieces">${parts.map(([p,l]) => pieceHtml(p, l)).join('')}</div>
+    ${L.miss && L.miss.length ? `<div class="small muted" style="margin-top:8px">있으면 더 좋아요: ${L.miss.map(esc).join(', ')}</div>` : ''}
+    <div class="why">${L.why.map(w => `<span class="tag ${w.cls}" data-tip="${esc(w.tip)}">${esc(w.t)}</span>`).join('')}</div>
+    ${opts.actions===false ? '' : `<div class="look-actions">
+      ${opts.isToday ? `<button class="btn primary sm" data-wear="${idx}">${ico('check')}오늘 이걸로 입기</button>` : `<button class="btn primary sm" data-plan="${idx}">${ico('plan')}이 날 코디로 저장</button>`}
+      <button class="btn sm" data-share="${idx}" data-tip="코디 사진을 모아 랭킹에 올려요. 다른 사람들이 좋아요를 눌러 순위가 정해져요.">${ico('rank')}랭킹에 올리기</button>
+    </div>`}
+  </div>`;
+}
+function bindPieces(root){
+  $$('[data-item]', root).forEach(b => b.onclick = () => openItem(S.items.find(i => i.id===b.dataset.item)));
+  $$('[data-gap]', root).forEach(b => b.onclick = () => { const s=SUB[b.dataset.gap]; openSheet(`<h2>${esc(s.name)}이(가) 있으면 좋아요</h2><p class="sub">지금 옷장에는 이 날씨·일정에 맞는 ${esc(CAT[s.cat].name)}이 없어요. 갖고 있다면 사진을 올려 주세요. 사려고 한다면 [구매] 탭의 "살 것"에 담겨 있어요.</p><div class="foot"><button class="btn" id="gx">닫기</button><button class="btn primary" id="ga">${ico('upload')}사진 올리기</button></div>`, s2 => { $('#gx',s2).onclick=closeSheet; $('#ga',s2).onclick=()=>{closeSheet(); go('closet'); $('#fileIn').click();}; }); });
+  fillPhotos(root);
+}
+
+/* ---------- 오늘 ---------- */
+let lastRec = null;
+function eventsOn(date){ return S.events.filter(e => e.date===date).sort((a,b) => (a.time||'99').localeCompare(b.time||'99')); }
+function renderToday(){
+  const v=$('#v-today'), date=S.day, evs=eventsOn(date), isToday = date===today();
+  if(!S.occ || S.occDay!==date){ S.occ = evs[0] ? evs[0].occ : (isToday && [0,6].includes(new Date().getDay()) ? 'daily' : 'daily'); S.occDay=date; }
+  const hour = (() => { const e=evs.find(e => e.occ===S.occ && e.time); return e ? +e.time.slice(0,2) : null; })();
+  const rec = lastRec = recommend(date, S.occ, hour, S.seed), w=rec.w, wx=S.wx;
+  const hr=new Date().getHours(), greet = hr<11 ? '좋은 아침이에요' : hr<17 ? '좋은 오후예요' : '오늘 하루 수고했어요';
+  const planned = evs.find(e => e.look && e.look.length);
+  const days = wx ? Object.keys(wx.days) : [today()];
+  const [wl, wi] = WX(isToday && wx ? wx.cur.code : w.code);
+  v.innerHTML = `
+  <div class="hello"><h1>${isToday ? greet : fmtDay(date)}</h1><p>${isToday ? fmtDay(date)+' · ' : ''}${esc(S.place.name)} 날씨와 일정에 맞춰 골랐어요.</p></div>
+  <div class="grid2"><div>
+    <div class="card">
+      <div class="spread"><h2>날씨 ${tip('Open-Meteo 무료 예보를 써요. 체감 기온은 일정 시간에 맞춰 계산해요(아침·저녁은 더 낮게).')}</h2>
+        <button class="btn ghost sm" id="placeBtn">${ico('pin')}${esc(S.place.name)}</button></div>
+      ${w.manual ? `<p class="sub">예보를 불러오지 못했어요. 기온을 직접 정하면 그 기준으로 골라요.</p><div class="row"><input type="number" id="manT" value="${settings.manualTemp??15}" style="width:90px"> <span>도</span><button class="btn sm" id="manBtn">적용</button><button class="btn sm ghost" id="wxRetry">${ico('refresh')}다시 불러오기</button></div>` : `
+      <div class="wx"><div class="wx-ico">${ico(wi)}</div>
+        <div><div class="wx-now">${Math.round(isToday && wx ? wx.cur.t : w.tmax)}°</div><div class="small muted">${wl} · 체감 ${rec.t}°</div></div>
+        <div class="wx-meta"><span>최고 ${Math.round(w.tmax)}° · 최저 ${Math.round(w.tmin)}°</span><span>비 올 확률 ${w.pop}%</span><span>자외선 ${Math.round(w.uv)} · 바람 ${Math.round(w.wind)}km/h</span></div></div>`}
+      <div class="days">${days.map(d => { const x=dayWx(d), [, ic]=WX(x.code), has=eventsOn(d).length; return `<button class="day ${d===date?'on':''}" data-day="${d}"><span>${d===today()?'오늘':WD[parseYmd(d).getDay()]}</span>${ico(ic)}<b>${Math.round(x.tmax)}°</b><span>${Math.round(x.tmin)}°</span>${has?'<i class="ev"></i>':''}</button>`; }).join('')}</div>
+    </div>
+    <div class="card">
+      <div class="spread"><h2>${isToday?'오늘':'이 날'} 코디</h2><button class="btn ghost sm" id="reroll">${ico('refresh')}다른 조합</button></div>
+      <p class="sub">어디에 가나요? 일정이 있으면 자동으로 골라 둬요.</p>
+      <div class="chips" id="occChips" style="margin-bottom:14px">${D.OCC.map(o => `<button class="chip ${o.k===S.occ?'on':''}" data-occ="${o.k}">${o.name}</button>`).join('')}</div>
+      ${active().length ? '' : `<div class="empty"><b>옷장이 비어 있어요</b>옷 사진을 올리면 내 옷으로 골라 드려요. 먼저 예시 옷장으로 둘러봐도 돼요.<div class="row" style="justify-content:center;margin-top:12px"><button class="btn primary" data-go="closet">${ico('upload')}옷 올리러 가기</button><button class="btn" id="sampleBtn">예시 옷장으로 보기</button></div></div>`}
+      ${planned ? lookHtml(plannedLook(planned, rec), 0, {title:`저장한 코디 · ${esc(planned.title)}`, isToday}) : ''}
+      <div class="looks" style="${planned?'margin-top:12px':''}">${rec.looks.map((L,i) => lookHtml(L, i, {isToday})).join('')}</div>
+    </div>
+  </div><div>
+    <div class="card"><h2>${isToday?'오늘':'이 날'} 일정</h2>
+      ${evs.length ? `<div class="list">${evs.map(e => `<div class="li"><div class="when"><b>${e.time||'종일'}</b></div><div class="grow"><b>${esc(e.title)}</b><small>${OCC[e.occ].name}</small></div><button class="btn sm" data-ev="${e.id}">수정</button></div>`).join('')}</div>` : '<p class="sub">일정이 없어요.</p>'}
+      <button class="btn sm" id="addEv" style="margin-top:6px">${ico('plus')}일정 추가</button>
+    </div>
+    ${rec.tips.length ? `<div class="card"><h2>챙길 것</h2><div class="list">${rec.tips.map(t => `<div class="li">${ico(t.k==='umbrella'?'umbrella':t.k)}<div class="grow small">${esc(t.text)}</div></div>`).join('')}</div></div>` : ''}
+    ${todoCard()}
+  </div></div>`;
+  $$('[data-day]', v).forEach(b => b.onclick = () => { S.day=b.dataset.day; S.seed=0; renderToday(); });
+  $$('[data-occ]', v).forEach(b => b.onclick = () => { S.occ=b.dataset.occ; S.seed=0; renderToday(); });
+  $('#reroll', v).onclick = () => { S.seed++; renderToday(); };
+  $('#placeBtn', v) && ($('#placeBtn', v).onclick = openPlace);
+  $('#manBtn', v) && ($('#manBtn', v).onclick = () => { settings.manualTemp = +$('#manT').value; saveSettings(); renderToday(); });
+  $('#wxRetry', v) && ($('#wxRetry', v).onclick = async () => { await loadWeather(true); renderToday(); });
+  $('#sampleBtn', v) && ($('#sampleBtn', v).onclick = addSamples);
+  $('#addEv', v).onclick = () => openEvent({date});
+  $$('[data-ev]', v).forEach(b => b.onclick = () => openEvent(S.events.find(e => e.id===b.dataset.ev)));
+  const looksOf = idx => planned ? (idx==='p' ? null : rec.looks[idx]) : rec.looks[idx];
+  $$('.look', v).forEach((el, n) => {
+    const L = planned && n===0 ? plannedLook(planned, rec) : rec.looks[planned ? n-1 : n];
+    const w=$('[data-wear]', el), p=$('[data-plan]', el), s=$('[data-share]', el);
+    w && (w.onclick = () => wearLook(L));
+    p && (p.onclick = () => planLook(L, date));
+    s && (s.onclick = () => openShare(L, rec));
+  });
+  bindPieces(v);
+}
+function plannedLook(ev, rec){
+  const its = ev.look.map(id => S.items.find(i => i.id===id)).filter(Boolean);
+  const main = its.filter(i => ['top','bottom','dress'].includes(catOf(i)));
+  return {parts:main, outer:its.find(i=>catOf(i)==='outer')||null, shoe:its.find(i=>catOf(i)==='shoes')||null, acc:its.filter(i=>['bag','acc'].includes(catOf(i))), miss:[], h:outfitHarmony(its), why:[{cls:'acc', t:`체감 ${rec.t}도`, tip:'저장해 둔 코디예요. 날씨가 바뀌었으면 아래 추천도 함께 봐요.'}]};
+}
+const lookItems = L => [...L.parts, L.outer, L.shoe, ...(L.acc||[])].filter(p => p && !p.gap);
+async function wearLook(L){
+  const its = lookItems(L); if(!its.length) return toast('옷장에 있는 옷이 없어요');
+  const d=today();
+  for(const i of its){ if(i.lastWorn!==d){ i.wears=(i.wears||0)+1; i.sinceWash=(i.sinceWash||0)+1; } i.lastWorn=d; await DB.put('items', i); }
+  const rec = {id:uid(), date:d, items:its.map(i=>i.id), occ:S.occ, t:lastRec ? lastRec.t : null};
+  S.wears = S.wears.filter(w => w.date!==d); S.wears.push(rec); await DB.put('wears', rec);
+  for(const w of (await DB.all('wears'))) if(w.date===d && w.id!==rec.id) await DB.del('wears', w.id);
+  toast('오늘 입은 옷으로 기록했어요'); renderToday();
+}
+async function planLook(L, date){
+  const its = lookItems(L); if(!its.length) return toast('옷장에 있는 옷이 없어요');
+  let ev = eventsOn(date).find(e => e.occ===S.occ) || eventsOn(date)[0];
+  if(!ev){ ev = {id:uid(), date, time:'', title:OCC[S.occ].name, occ:S.occ}; S.events.push(ev); }
+  ev.look = its.map(i => i.id); await DB.put('events', ev); toast(`${fmtDay(date)} 코디로 저장했어요`); renderToday();
+}
+function todoCard(){
+  const dirty = active().filter(needsWash), sleep = active().filter(i => ['top','bottom','dress','outer'].includes(catOf(i)) && (!i.lastWorn ? (i.added && daysBetween(i.added.slice(0,10), today())>60) : daysBetween(i.lastWorn, today())>90));
+  if(!dirty.length && !sleep.length) return '';
+  return `<div class="card"><h2>옷장 알림</h2><div class="list">
+    ${dirty.length ? `<div class="li">${ico('wash')}<div class="grow"><b>빨 때가 된 옷 ${dirty.length}벌</b><small>${dirty.slice(0,3).map(itemName).map(esc).join(', ')}</small></div><button class="btn sm" data-go="care">보기</button></div>` : ''}
+    ${sleep.length ? `<div class="li">${ico('closet')}<div class="grow"><b>석 달 넘게 안 입은 옷 ${sleep.length}벌</b><small>추천에 조금 더 자주 넣어 드릴게요.</small></div><button class="btn sm" data-go="buy">보기</button></div>` : ''}
+  </div></div>`;
+}
+function openPlace(){
+  openSheet(`<h2>날씨 기준 위치</h2><p class="sub">도시나 동네 이름을 찾거나, 지금 위치를 써요. 위치는 이 기기에만 저장돼요.</p>
+    <div class="row"><input type="search" id="pq" placeholder="예: 부산, 판교, Tokyo" style="flex:1"><button class="btn" id="pfind">찾기</button></div>
+    <div class="list" id="pres" style="margin-top:8px"></div>
+    <div class="foot"><button class="btn" id="pgeo">${ico('pin')}지금 위치 쓰기</button><button class="btn ghost" id="px">닫기</button></div>`, s => {
+    const pick = async (name, lat, lon) => { S.place={name, lat:+lat, lon:+lon}; LS.set('place', S.place); closeSheet(); await loadWeather(true); renderToday(); };
+    $('#px',s).onclick = closeSheet;
+    const find = async () => { const q=$('#pq',s).value.trim(); if(!q) return; $('#pres',s).innerHTML='<p class="sub">찾는 중이에요</p>';
+      try { const r=await fetch(`https://geocoding-api.open-meteo.com/v1/search?count=6&language=ko&name=${encodeURIComponent(q)}`); const j=await r.json();
+        $('#pres',s).innerHTML = (j.results||[]).map(p => `<div class="li"><div class="grow"><b>${esc(p.name)}</b><small>${esc([p.admin1,p.country].filter(Boolean).join(', '))}</small></div><button class="btn sm" data-p="${esc(p.name)}|${p.latitude}|${p.longitude}">고르기</button></div>`).join('') || '<p class="sub">찾지 못했어요. 다른 이름으로 해 봐요.</p>';
+        $$('[data-p]', s).forEach(b => b.onclick = () => pick(...b.dataset.p.split('|')));
+      } catch(e){ $('#pres',s).innerHTML='<p class="sub">지금은 찾을 수 없어요. 인터넷 연결을 확인해 주세요.</p>'; } };
+    $('#pfind',s).onclick = find; $('#pq',s).onkeydown = e => e.key==='Enter' && find();
+    $('#pgeo',s).onclick = () => navigator.geolocation ? navigator.geolocation.getCurrentPosition(p => pick('내 위치', p.coords.latitude.toFixed(3), p.coords.longitude.toFixed(3)), () => toast('위치 권한이 없어요. 이름으로 찾아 주세요'), {timeout:8000}) : toast('이 기기는 위치를 쓸 수 없어요');
+  });
+}
+
+/* ---------- 옷장 ---------- */
+function renderCloset(){
+  const v=$('#v-closet'), all=active();
+  const q=S.q.trim(), list = all.filter(i => (S.filter==='all' || catOf(i)===S.filter) && (!q || (itemName(i)+' '+(i.brand||'')+' '+(i.store||'')).includes(q)));
+  const sorters = {new:(a,b)=>(b.added||'').localeCompare(a.added||''), most:(a,b)=>(b.wears||0)-(a.wears||0), old:(a,b)=>(a.lastWorn||'0').localeCompare(b.lastWorn||'0'), color:(a,b)=>D.COLORS.findIndex(c=>c.k===a.color)-D.COLORS.findIndex(c=>c.k===b.color)};
+  list.sort(sorters[S.sort]);
+  const counts = Object.fromEntries(D.CATS.map(c => [c.k, all.filter(i => catOf(i)===c.k).length]));
+  const card = i => `<button class="item" data-item="${i.id}"><img class="ph" data-ph="${i.id}" alt="" loading="lazy"><div class="meta"><b>${esc(itemName(i))}</b><small class="dots"><i class="sw" style="background:${(COL[i.color]||COL.grey).hex}"></i>${esc(subOf(i).name)} · ${i.wears||0}번 입음</small>${needsWash(i)?'<span class="tag warn" style="align-self:flex-start">세탁할 때</span>':''}</div></button>`;
+  v.innerHTML = `
+  <div class="hello"><h1>내 옷장</h1><p>${all.length}벌 · 사진을 올리면 종류와 색을 정리해 드려요.</p></div>
+  <div class="card">
+    <div class="toolbar">
+      <button class="btn primary" id="upBtn">${ico('upload')}사진 올리기</button>
+      <button class="btn" id="camBtn">${ico('camera')}찍기</button>
+      <button class="btn ghost" id="addBtn">${ico('plus')}사진 없이 추가</button>
+      <label class="row small" style="margin-left:auto" data-tip="사진을 보고 옷 종류를 기기 안에서 맞혀요. 처음 한 번 약 90MB를 받아요(와이파이 권장). 사진은 밖으로 나가지 않아요."><input type="checkbox" id="aiChk" ${settings.ai?'checked':''}> 기기 안 AI로 종류 맞히기</label>
+    </div>
+    <div id="draftBox"></div>
+    <div class="toolbar">
+      <div class="seg" id="catSeg"><button data-c="all" class="${S.filter==='all'?'on':''}">전체 ${all.length}</button>${D.CATS.map(c => `<button data-c="${c.k}" class="${S.filter===c.k?'on':''}">${c.name} ${counts[c.k]}</button>`).join('')}</div>
+      <input type="search" id="qIn" placeholder="이름·브랜드 찾기" value="${esc(S.q)}">
+      <select id="sortSel" style="width:auto">${[['new','최근 추가'],['most','많이 입은'],['old','오래 안 입은'],['color','색깔별']].map(([k,n]) => `<option value="${k}" ${S.sort===k?'selected':''}>${n}</option>`).join('')}</select>
+    </div>
+    ${!all.length ? `<div class="empty"><b>아직 옷이 없어요</b>갖고 있는 옷을 찍어 올리거나, 예시 옷장으로 먼저 둘러봐요.<div class="row" style="justify-content:center;margin-top:12px"><button class="btn" id="sampleBtn2">예시 옷장으로 보기</button></div></div>`
+      : S.filter==='all' && !q && S.sort==='new' ? D.CATS.filter(c => counts[c.k]).map(c => `<div class="catgroup"><h3>${c.name} <span class="tag">${counts[c.k]}</span></h3><div class="items">${list.filter(i => catOf(i)===c.k).map(card).join('')}</div></div>`).join('')
+      : list.length ? `<div class="items">${list.map(card).join('')}</div>` : '<div class="empty">맞는 옷이 없어요.</div>'}
+    ${S.items.some(i => i.sample) ? `<div class="row" style="margin-top:14px"><span class="small muted">예시 옷이 들어 있어요.</span><button class="btn sm ghost" id="clearSample">예시 옷 지우기</button></div>` : ''}
+  </div>`;
+  $('#upBtn',v).onclick = () => $('#fileIn').click();
+  $('#camBtn',v).onclick = () => $('#camIn').click();
+  $('#addBtn',v).onclick = () => openItem(null);
+  $('#aiChk',v).onchange = e => { settings.ai = e.target.checked; saveSettings(); if(settings.ai) toast('다음에 올리는 사진부터 AI가 종류를 맞혀요'); };
+  $$('#catSeg button',v).forEach(b => b.onclick = () => { S.filter=b.dataset.c; renderCloset(); });
+  $('#qIn',v).oninput = e => { S.q=e.target.value; clearTimeout(S.qT); S.qT=setTimeout(() => { renderCloset(); const el=$('#qIn'); el.focus(); el.setSelectionRange(el.value.length, el.value.length); }, 250); };
+  $('#sortSel',v).onchange = e => { S.sort=e.target.value; renderCloset(); };
+  $('#sampleBtn2',v) && ($('#sampleBtn2',v).onclick = addSamples);
+  $('#clearSample',v) && ($('#clearSample',v).onclick = clearSamples);
+  renderDrafts();
+  bindPieces(v);
+}
+const subOptions = sel => D.CATS.map(c => `<optgroup label="${c.name}">${D.SUBS.filter(s => s.cat===c.k).map(s => `<option value="${s.k}" ${s.k===sel?'selected':''}>${s.name}</option>`).join('')}</optgroup>`).join('');
+const colorChips = (sel, name='color') => `<div class="chips" data-colors="${name}">${D.COLORS.map(c => `<button type="button" class="chip ${c.k===sel?'on':''}" data-col="${c.k}"><i class="sw" style="background:${c.hex}"></i>${c.name}</button>`).join('')}</div>`;
+function bindColorChips(root, onPick){ $$('[data-col]', root).forEach(b => b.onclick = () => { $$('[data-col]', b.parentElement).forEach(x => x.classList.toggle('on', x===b)); onPick(b.dataset.col); }); }
+
+// 사진 여러 장 → 확인 대기 목록(종류·색 자동 채움) → 확인하고 저장
+async function onPhotos(files){
+  files = [...files].filter(f => /^image\//.test(f.type)); if(!files.length) return;
+  go('closet'); toast(`사진 ${files.length}장을 정리하고 있어요`);
+  for(const f of files){
+    try { const {blob, color} = await shrink(f); S.drafts.push({id:uid(), blob, url:URL.createObjectURL(blob), color, sub:'', guess:null}); }
+    catch(e){ toast('읽을 수 없는 사진이 있어요'); }
+  }
+  renderDrafts();
+  if(settings.ai) classifyDrafts();
+}
+$('#fileIn').onchange = e => { onPhotos(e.target.files); e.target.value=''; };
+$('#camIn').onchange = e => { onPhotos(e.target.files); e.target.value=''; };
+function renderDrafts(){
+  const box=$('#draftBox'); if(!box) return;
+  if(!S.drafts.length){ box.innerHTML=''; return; }
+  box.innerHTML = `<div class="card" style="background:var(--accent-soft);box-shadow:none"><div class="spread"><h2>정리할 사진 ${S.drafts.length}장</h2><div class="row"><button class="btn sm" id="dropAll">모두 버리기</button><button class="btn primary sm" id="saveAll">종류 고른 것 모두 저장</button></div></div>
+    <p class="sub">색은 사진에서 찾아 두었어요. 종류를 고르고 저장해 주세요.${settings.ai?' AI가 맞힌 종류는 확인만 하면 돼요.':''}</p>
+    <div id="aiProg"></div>
+    <div class="drafts">${S.drafts.map(d => `<div class="draft" data-d="${d.id}"><img src="${d.url}" alt="">
+      <div style="display:flex;flex-direction:column;gap:8px;min-width:0">
+        <div class="row"><select data-dsub style="flex:1;min-width:140px"><option value="">종류 고르기</option>${subOptions(d.sub)}</select>${d.guess?`<span class="tag acc" data-tip="AI 확신 정도 ${Math.round(d.guess.p*100)}%">AI 추천</span>`:''}</div>
+        ${colorChips(d.color)}
+        <div class="row"><button class="btn primary sm" data-dsave>저장</button><button class="btn sm ghost" data-ddrop>버리기</button></div>
+      </div></div>`).join('')}</div></div>`;
+  $$('.draft', box).forEach(el => { const d=S.drafts.find(x => x.id===el.dataset.d);
+    $('[data-dsub]', el).onchange = e => d.sub=e.target.value;
+    bindColorChips(el, c => d.color=c);
+    $('[data-dsave]', el).onclick = () => saveDraft(d);
+    $('[data-ddrop]', el).onclick = () => dropDraft(d); });
+  $('#saveAll').onclick = async () => { const ready=S.drafts.filter(d => d.sub); if(!ready.length) return toast('먼저 종류를 골라 주세요'); for(const d of ready) await saveDraft(d, true); toast(`${ready.length}벌을 옷장에 넣었어요`); renderCloset(); };
+  $('#dropAll').onclick = () => { S.drafts.forEach(d => URL.revokeObjectURL(d.url)); S.drafts=[]; renderDrafts(); };
+}
+function dropDraft(d){ URL.revokeObjectURL(d.url); S.drafts=S.drafts.filter(x => x!==d); renderDrafts(); }
+async function saveDraft(d, quiet){
+  if(!d.sub) return toast('종류를 골라 주세요');
+  const pid=uid(); await DB.put('photos', d.blob, pid); urlCache.set(pid, d.url);
+  const it = {id:uid(), sub:d.sub, color:d.color, photo:pid, added:new Date().toISOString(), wears:0, sinceWash:0};
+  S.items.push(it); await DB.put('items', it); S.drafts=S.drafts.filter(x => x!==d);
+  if(!quiet){ toast(`${itemName(it)}을(를) 넣었어요`); renderCloset(); }
+}
+// 기기 안 AI(CLIP)로 종류 맞히기: 사용자가 켰을 때만, 처음 한 번 모델을 받아 브라우저에 보관
+let clipP = null;
+async function classifyDrafts(){
+  const prog = () => $('#aiProg');
+  try {
+    if(!clipP){ clipP = (async () => {
+      const T = await import('https://cdn.jsdelivr.net/npm/@huggingface/transformers@3.8.1');
+      return T.pipeline('zero-shot-image-classification', 'Xenova/clip-vit-base-patch32', {dtype:'q8', progress_callback: p => { const el=prog(); if(el && p.status==='progress' && p.total>1e6) el.innerHTML=`<div class="small muted">AI 준비 중 ${Math.round(p.progress||0)}% (처음 한 번만)</div><div class="progress"><i style="width:${p.progress||0}%"></i></div>`; }});
+    })(); }
+    const clf = await clipP; const el=prog(); el && (el.innerHTML='');
+    const labels = D.SUBS.map(s => 'a photo of '+s.en);
+    for(const d of S.drafts.filter(x => !x.sub && !x.guess)){
+      const out = await clf(d.url, labels); const top = out[0]; const s = D.SUBS[labels.indexOf(top.label)];
+      if(s){ d.guess={k:s.k, p:top.score}; d.sub=s.k; }
+    }
+    renderDrafts();
+  } catch(e){ clipP=null; const el=prog(); el && (el.innerHTML=`<div class="small muted">AI를 불러오지 못했어요. 종류를 직접 골라 주세요.</div>`); }
+}
+
+function openItem(it){
+  const isNew=!it; it = it ? {...it} : {sub:'tee', color:'white', st:null, added:new Date().toISOString(), wears:0, sinceWash:0};
+  const m = MAT[matOf(it)];
+  openSheet(`<h2>${isNew?'옷 추가':esc(itemName(it))}</h2>
+    <img class="photo-big" id="ip" alt="">
+    <div class="row" style="margin-bottom:12px"><button class="btn sm" id="iPhoto">${ico('image')}${it.photo?'사진 바꾸기':'사진 넣기'}</button>${!isNew?`<span class="small muted">${it.wears||0}번 입음${it.lastWorn?` · 마지막 ${fmtDay(it.lastWorn)}`:''}</span>`:''}</div>
+    <div class="fgrid">
+      <label class="f">종류<select id="iSub">${subOptions(it.sub)}</select></label>
+      <label class="f">이름(선택)<input type="text" id="iName" maxlength="40" value="${esc(it.name||'')}" placeholder="${esc(itemName({...it, name:''}))}"></label>
+      <div class="full"><label class="f">색</label>${colorChips(it.color)}</div>
+      <label class="f"><span class="lt">소재 ${tip('소재에 맞는 세탁·보관법을 [관리] 탭에서 알려 드려요.')}</span><select id="iMat">${D.MATS.map(x => `<option value="${x.k}" ${x.k===matOf(it)?'selected':''}>${x.name}</option>`).join('')}</select></label>
+      <label class="f">두께<select id="iThick">${[[-1,'얇아요'],[0,'보통'],[1,'두꺼워요']].map(([k,n]) => `<option value="${k}" ${(it.thick||0)==k?'selected':''}>${n}</option>`).join('')}</select></label>
+      <div class="full"><label class="f"><span class="lt">어울리는 자리 ${tip('비워 두면 종류에 맞게 자동으로 정해요.')}</span></label><div class="chips" id="iSt">${Object.entries(ST_NAME).map(([k,n]) => `<button type="button" class="chip ${styleOf(it).includes(k)?'on':''}" data-st="${k}">${n}</button>`).join('')}</div></div>
+      <label class="f">브랜드<input type="text" id="iBrand" maxlength="40" value="${esc(it.brand||'')}"></label>
+      <label class="f">산 곳<input type="text" id="iStore" maxlength="40" value="${esc(it.store||'')}" placeholder="예: 무신사, 백화점"></label>
+      <label class="f">산 날<input type="date" id="iDate" value="${esc(it.bought||'')}"></label>
+      <label class="f">가격(원)<input type="number" id="iPrice" min="0" step="1000" value="${it.price||''}"></label>
+      <label class="f full">메모<input type="text" id="iNote" maxlength="120" value="${esc(it.note||'')}" placeholder="사이즈, 수선, 어울리는 옷 등"></label>
+      <label class="row small full"><input type="checkbox" id="iFav" ${it.fav?'checked':''}> 아끼는 옷(추천에 조금 더 자주)</label>
+    </div>
+    ${m ? `<h3 style="margin-top:14px">관리법 · ${esc(m.name)}</h3><p class="small muted" style="margin:0">${esc(m.wash)} <button type="button" class="tipdot" data-tip="${esc('건조: '+m.dry+' / 다림질: '+m.iron+' / 보관: '+m.store+' / 팁: '+m.tip)}">+</button></p>` : ''}
+    <div class="foot">${!isNew?`<button class="btn danger" id="iDel">${ico('trash')}삭제</button>${washEvery(it)?`<button class="btn" id="iWash">${ico('wash')}빨았어요</button>`:''}`:''}<button class="btn ghost" id="iX">닫기</button><button class="btn primary" id="iSave">저장</button></div>`, async s => {
+    let newBlob=null, color=it.color, st=it.st ? [...it.st] : null;
+    const show = async () => { $('#ip',s).src = newBlob ? URL.createObjectURL(newBlob) : await photoUrl({...it, color, sub:$('#iSub',s).value}); };
+    show();
+    bindColorChips(s, c => { color=c; if(!it.photo && !newBlob) show(); });
+    $('#iSub',s).onchange = () => { if(!st) $$('[data-st]',s).forEach(b => b.classList.toggle('on', SUB[$('#iSub',s).value].st.includes(b.dataset.st))); const k=$('#iSub',s).value; $('#iMat',s).value = D.SUB_MAT[k] || D.DEFAULT_MAT[SUB[k].cat]; if(!it.photo && !newBlob) show(); };
+    $$('[data-st]',s).forEach(b => b.onclick = () => { b.classList.toggle('on'); st = $$('[data-st].on',s).map(x => x.dataset.st); });
+    $('#iPhoto',s).onclick = () => { const f=document.createElement('input'); f.type='file'; f.accept='image/*'; f.onchange = async () => { if(!f.files[0]) return; const r=await shrink(f.files[0]); newBlob=r.blob; color=r.color; $$('[data-col]',s).forEach(x => x.classList.toggle('on', x.dataset.col===color)); show(); }; f.click(); };
+    $('#iX',s).onclick = closeSheet;
+    $('#iDel',s) && ($('#iDel',s).onclick = async () => { if(!confirmInline($('#iDel',s), '정말 삭제할까요?')) return; await DB.del('items', it.id); if(it.photo) await DB.del('photos', it.photo); S.items=S.items.filter(x => x.id!==it.id); closeSheet(); toast('삭제했어요'); render(); });
+    $('#iWash',s) && ($('#iWash',s).onclick = async () => { const o=S.items.find(x => x.id===it.id); o.sinceWash=0; o.washed=today(); await DB.put('items', o); closeSheet(); toast('세탁 기록을 남겼어요'); render(); });
+    $('#iSave',s).onclick = async () => {
+      const o = isNew ? {id:uid(), ...it} : S.items.find(x => x.id===it.id);
+      Object.assign(o, {sub:$('#iSub',s).value, color, mat:$('#iMat',s).value, thick:+$('#iThick',s).value, st: st && st.length ? st : null, name:$('#iName',s).value.trim(), brand:$('#iBrand',s).value.trim(), store:$('#iStore',s).value.trim(), bought:$('#iDate',s).value, price:+$('#iPrice',s).value||0, note:$('#iNote',s).value.trim(), fav:$('#iFav',s).checked});
+      if(o.sample) delete o.sample;
+      if(newBlob){ const pid=uid(); await DB.put('photos', newBlob, pid); if(o.photo) await DB.del('photos', o.photo); o.photo=pid; }
+      if(isNew) S.items.push(o); await DB.put('items', o); closeSheet(); toast('저장했어요'); render();
+    };
+  });
+}
+// 확인 창 대신: 한 번 더 누르면 실행
+function confirmInline(btn, msg){ if(btn.dataset.armed) return true; btn.dataset.armed='1'; const t=btn.innerHTML; btn.textContent=msg; setTimeout(() => { delete btn.dataset.armed; btn.innerHTML=t; }, 3000); return false; }
+
+/* ---------- 일정 ---------- */
+function guessOcc(title){ for(const [re,k] of D.OCC_WORDS) if(re.test(title)) return k; return 'daily'; }
+function renderPlan(){
+  const v=$('#v-plan'), from=today(), list=S.events.filter(e => e.date>=from).sort((a,b) => (a.date+(a.time||'')).localeCompare(b.date+(b.time||''))), past=S.events.filter(e => e.date<from).length;
+  const groups = {}; list.forEach(e => (groups[e.date] = groups[e.date] || []).push(e));
+  v.innerHTML = `<div class="hello"><h1>일정</h1><p>일정마다 그날 날씨에 맞춘 코디를 미리 골라 둬요.</p></div>
+  <div class="grid2"><div><div class="card">
+    <div class="spread"><h2>다가오는 일정</h2><div class="row"><button class="btn sm" id="icsBtn" data-tip="구글 캘린더·아이폰 캘린더에서 내보낸 .ics 파일을 넣으면 일정을 한 번에 가져와요. 이 기기에만 저장돼요.">${ico('upload')}캘린더 파일 가져오기</button><button class="btn primary sm" id="addEv2">${ico('plus')}일정 추가</button></div></div>
+    ${list.length ? Object.entries(groups).map(([d, es]) => `<h3>${d===from?'오늘 · ':''}${fmtDay(d)} ${S.wx && S.wx.days[d] ? `<span class="tag">${Math.round(S.wx.days[d].tmax)}° / ${Math.round(S.wx.days[d].tmin)}°</span>` : ''}</h3>
+      <div class="list">${es.map(e => `<div class="li"><div class="when"><b>${e.time||'종일'}</b></div><div class="grow"><b>${esc(e.title)}</b><small>${OCC[e.occ].name}${e.look&&e.look.length?' · 코디 저장됨':''}</small></div><button class="btn sm" data-see="${e.id}">코디 보기</button><button class="btn sm ghost" data-ev="${e.id}">수정</button></div>`).join('')}</div>`).join('')
+      : '<div class="empty"><b>다가오는 일정이 없어요</b>일정을 넣으면 그날 날씨와 자리에 맞춰 코디를 골라 드려요.</div>'}
+    ${past ? `<p class="small muted" style="margin-top:12px">지난 일정 ${past}개는 숨겨 두었어요. <button class="btn sm ghost" id="clearPast">지난 일정 지우기</button></p>` : ''}
+  </div></div><div>
+    <div class="card"><h2>입은 기록</h2><p class="sub">[오늘 이걸로 입기]를 누른 날이 쌓여요. 같은 옷을 연달아 추천하지 않는 데 써요.</p>
+      ${S.wears.length ? `<div class="list">${[...S.wears].sort((a,b) => b.date.localeCompare(a.date)).slice(0,10).map(w => { const its=w.items.map(id => S.items.find(i => i.id===id)).filter(Boolean); return `<div class="li"><div class="when"><b>${parseYmd(w.date).getDate()}</b><small>${parseYmd(w.date).getMonth()+1}월</small></div><div class="grow"><b>${esc(its.slice(0,3).map(itemName).join(' · ')||'지운 옷')}</b><small>${w.occ?OCC[w.occ].name:''}${w.t!=null?` · 체감 ${w.t}°`:''}</small></div></div>`; }).join('')}</div>` : '<p class="sub">아직 기록이 없어요.</p>'}
+    </div>
+  </div></div>`;
+  $('#addEv2',v).onclick = () => openEvent({date:today()});
+  $('#icsBtn',v).onclick = () => $('#icsIn').click();
+  $$('[data-ev]',v).forEach(b => b.onclick = () => openEvent(S.events.find(e => e.id===b.dataset.ev)));
+  $$('[data-see]',v).forEach(b => b.onclick = () => { const e=S.events.find(x => x.id===b.dataset.see); S.day = S.wx && S.wx.days[e.date] ? e.date : S.day; if(S.wx && S.wx.days[e.date]){ S.occ=e.occ; S.occDay=e.date; S.evSig=S.events.length; S.seed=0; go('today'); } else seeFar(e); });
+  $('#clearPast',v) && ($('#clearPast',v).onclick = async () => { for(const e of S.events.filter(e => e.date<today())) await DB.del('events', e.id); S.events=S.events.filter(e => e.date>=today()); renderPlan(); });
+}
+function seeFar(e){ // 7일 넘게 남은 일정: 예보가 없어서 지금 기온 기준으로 미리 보기
+  const hour = e.time ? +e.time.slice(0,2) : null, rec = recommend(e.date, e.occ, hour, 0);
+  openSheet(`<h2>${esc(e.title)} · ${fmtDay(e.date)}</h2><p class="sub">아직 예보가 나오기 전이라 체감 ${rec.t}도 기준으로 골랐어요. 일주일 전부터는 실제 예보로 바뀌어요.</p><div class="looks">${rec.looks.slice(0,1).map((L,i) => lookHtml(L, i, {title:'미리 보는 코디'})).join('')}</div><div class="foot"><button class="btn" id="fx">닫기</button></div>`, s => {
+    $('#fx',s).onclick = closeSheet; const L=rec.looks[0]; const p=$('[data-plan]',s); p && (p.onclick = async () => { const its=lookItems(L); e.look=its.map(i => i.id); await DB.put('events', e); closeSheet(); toast('코디를 저장했어요'); renderPlan(); });
+    const sh=$('[data-share]',s); sh && (sh.onclick = () => openShare(L, rec)); bindPieces(s); });
+}
+function openEvent(e){
+  const isNew = !e || !e.id; e = {date:today(), time:'', title:'', occ:'daily', ...(e||{})};
+  openSheet(`<h2>${isNew?'일정 추가':'일정 수정'}</h2>
+    <div class="fgrid"><label class="f full">무엇을 하나요<input type="text" id="eT" maxlength="60" value="${esc(e.title)}" placeholder="예: 팀 회의, 친구 결혼식, 레슨"></label>
+    <label class="f">날짜<input type="date" id="eD" value="${e.date}"></label><label class="f">시간(선택)<input type="time" id="eH" value="${e.time||''}"></label>
+    <div class="full"><label class="f"><span class="lt">어떤 자리 ${tip('제목을 쓰면 자동으로 골라 둬요. 자리에 따라 옷의 격식과 액세서리가 달라져요.')}</span></label><div class="chips" id="eO">${D.OCC.map(o => `<button type="button" class="chip ${o.k===e.occ?'on':''}" data-o="${o.k}">${o.name}</button>`).join('')}</div></div></div>
+    <div class="foot">${!isNew?`<button class="btn danger" id="eDel">${ico('trash')}삭제</button>`:''}<button class="btn ghost" id="eX">닫기</button><button class="btn primary" id="eS">저장</button></div>`, s => {
+    let occ=e.occ, touched=!isNew;
+    const pick = k => { occ=k; $$('[data-o]',s).forEach(b => b.classList.toggle('on', b.dataset.o===k)); };
+    $$('[data-o]',s).forEach(b => b.onclick = () => { touched=true; pick(b.dataset.o); });
+    $('#eT',s).oninput = ev => { if(!touched) pick(guessOcc(ev.target.value)); };
+    $('#eX',s).onclick = closeSheet;
+    $('#eDel',s) && ($('#eDel',s).onclick = async () => { await DB.del('events', e.id); S.events=S.events.filter(x => x.id!==e.id); closeSheet(); render(); });
+    $('#eS',s).onclick = async () => { const t=$('#eT',s).value.trim(); if(!t) return toast('무엇을 하는지 적어 주세요'); const d=$('#eD',s).value||today();
+      const o = isNew ? {id:uid()} : S.events.find(x => x.id===e.id); Object.assign(o, {title:t, date:d, time:$('#eH',s).value, occ});
+      if(isNew) S.events.push(o); await DB.put('events', o); closeSheet(); toast('일정을 저장했어요'); render(); };
+  });
+}
+// .ics 가져오기: 오늘부터 60일 안의 일정만
+$('#icsIn').onchange = async ev => { const f=ev.target.files[0]; ev.target.value=''; if(!f) return;
+  const txt=(await f.text()).replace(/\r?\n[ \t]/g, ''); const blocks=txt.split('BEGIN:VEVENT').slice(1); let n=0; const lim=addDays(today(), 60);
+  for(const b of blocks){ const get=k => { const m=b.match(new RegExp('^'+k+'[^:\\n]*:(.*)$', 'm')); return m ? m[1].trim() : ''; };
+    const ds=get('DTSTART'), title=get('SUMMARY').replace(/\\,/g, ',').replace(/\\n/g, ' ').replace(/\\;/g, ';'); if(!ds||!title) continue;
+    let dt; if(/Z$/.test(ds)){ const m=ds.match(/(\d{4})(\d{2})(\d{2})T(\d{2})(\d{2})/); dt=new Date(Date.UTC(+m[1], m[2]-1, +m[3], +m[4], +m[5])); } else { const m=ds.match(/(\d{4})(\d{2})(\d{2})(?:T(\d{2})(\d{2}))?/); if(!m) continue; dt=new Date(+m[1], m[2]-1, +m[3], +(m[4]||0), +(m[5]||0)); }
+    const date=ymd(dt), allDay=!/T\d/.test(ds); if(date<today() || date>lim) continue;
+    if(S.events.some(e => e.date===date && e.title===title)) continue;
+    const e={id:uid(), date, time: allDay ? '' : `${pad(dt.getHours())}:${pad(dt.getMinutes())}`, title:title.slice(0,60), occ:guessOcc(title)}; S.events.push(e); await DB.put('events', e); n++; }
+  toast(n ? `일정 ${n}개를 가져왔어요` : '가져올 새 일정이 없어요(오늘부터 60일 안)'); render(); };
+
+/* ---------- 관리 ---------- */
+const SEASON = {12:'패딩·코트를 꺼내고, 니트 보풀을 정리해요. 정전기에는 섬유유연제를 조금.',1:'패딩은 입은 뒤 바람에 걸어 습기를 빼요. 니트는 접어서.',2:'겨울옷 중 안 입은 옷을 골라 두면 봄 정리가 쉬워요.',3:'겨울옷은 빨아서 넣어요. 때가 남으면 누렇게 변해요.',4:'트렌치·가디건을 꺼내요. 패딩은 다운 세제로 빨아 넉넉히 보관.',5:'여름옷을 꺼내고 습기 제거제를 갈아요.',6:'장마 전 옷장에 습기 제거제를 넣고, 가죽은 꺼내 바람을 쐬어요.',7:'땀 밴 옷은 바로 빨아요. 흰옷 누런 얼룩은 과탄산소다로.',8:'장마 끝 옷장 문을 열어 환기해요. 곰팡이는 소독용 에탄올로.',9:'여름옷 빨아서 넣고, 간절기 겉옷을 꺼내요.',10:'니트·코트를 꺼내 바람을 쐬고, 방충제를 갈아요.',11:'패딩 털을 털어 살리고, 부츠는 크림을 발라 둬요.'};
+function renderCare(){
+  const v=$('#v-care'), all=active(), dirty=all.filter(needsWash).sort((a,b) => (b.sinceWash||0)-(a.sinceWash||0));
+  const matCount = {}; all.forEach(i => { const m=matOf(i); matCount[m]=(matCount[m]||0)+1; });
+  const mats = [...D.MATS].sort((a,b) => (matCount[b.k]||0)-(matCount[a.k]||0));
+  v.innerHTML = `<div class="hello"><h1>옷 관리</h1><p>입은 횟수로 세탁할 때를 알려 드리고, 소재별 관리법을 정리했어요.</p></div>
+  <div class="grid2"><div>
+    <div class="card"><div class="spread"><h2>빨 때가 된 옷 ${tip('소재와 종류별로 몇 번 입으면 빨지 정해 두었어요. 예: 셔츠·티 2번, 바지 4번, 니트 5번, 청바지 6번. 겉옷과 가죽은 시즌에 한 번.')}</h2>${dirty.length?`<button class="btn sm" id="washAll">${ico('check')}모두 빨았어요</button>`:''}</div>
+      ${dirty.length ? `<div class="list">${dirty.map(i => `<div class="li"><img class="th" data-ph="${i.id}" alt=""><div class="grow"><b>${esc(itemName(i))}</b><small>${i.sinceWash}번 입음 · ${esc(MAT[matOf(i)].name)}: ${esc(MAT[matOf(i)].wash.split('.')[0])}</small></div><button class="btn sm" data-washed="${i.id}">빨았어요</button></div>`).join('')}</div>` : '<p class="sub">지금은 없어요. 깔끔하게 관리하고 있어요.</p>'}
+    </div>
+    <div class="card"><h2>소재별 관리법</h2><p class="sub">내 옷장에 많은 소재부터 보여요.</p>
+      <div class="care-grid">${mats.map(m => `<div class="care"><h4>${esc(m.name)}${matCount[m.k]?`<span class="tag acc">${matCount[m.k]}벌</span>`:''}</h4><dl><dt>세탁</dt><dd>${esc(m.wash)}</dd><dt>건조</dt><dd>${esc(m.dry)}</dd><dt>보관</dt><dd>${esc(m.store)}</dd></dl><p class="small muted" style="margin:8px 0 0">${esc(m.tip)} <button class="tipdot" data-tip="${esc('다림질: '+m.iron)}">+</button></p></div>`).join('')}</div>
+    </div>
+  </div><div>
+    <div class="card"><h2>${new Date().getMonth()+1}월 옷장 정리</h2><p class="small" style="margin:0">${esc(SEASON[new Date().getMonth()+1])}</p></div>
+    <div class="card"><h2>세탁 기호 읽기 ${tip('옷 안쪽 라벨의 그림이에요. 숫자는 최고 물 온도, X는 하면 안 된다는 뜻이에요.')}</h2>
+      <div class="list small">${[['물통 그림','물세탁. 안의 숫자가 최고 온도(30이면 30도까지).'],['물통에 손','손세탁만. 세탁기 울 코스도 괜찮은 경우가 많아요.'],['물통에 X','물세탁 안 돼요. 드라이클리닝.'],['동그라미','드라이클리닝. 안의 글자는 세제 종류.'],['네모 안 동그라미','건조기. 점 하나는 저온, 둘은 보통.'],['네모 안 가로줄','뉘어서 말리기(니트·울).'],['세모','표백제. X면 쓰지 않아요.'],['다리미 점','점 하나 저온(110도), 둘 중간(150도), 셋 고온(200도).']].map(([a,b]) => `<div class="li"><div class="grow"><b>${a}</b><small>${b}</small></div></div>`).join('')}</div>
+    </div>
+  </div></div>`;
+  $$('[data-washed]',v).forEach(b => b.onclick = async () => { const o=S.items.find(x => x.id===b.dataset.washed); o.sinceWash=0; o.washed=today(); await DB.put('items', o); toast('세탁 기록을 남겼어요'); renderCare(); });
+  $('#washAll',v) && ($('#washAll',v).onclick = async () => { for(const o of dirty){ o.sinceWash=0; o.washed=today(); await DB.put('items', o); } toast('모두 세탁 기록을 남겼어요'); renderCare(); });
+  fillPhotos(v);
+}
+
+/* ---------- 구매 기록 · 활용 순위 ---------- */
+function renderBuy(){
+  const v=$('#v-buy'), all=active(), bought=all.filter(i => i.price || i.bought), total=bought.reduce((s,i) => s+(i.price||0), 0);
+  const y=String(new Date().getFullYear()), yearSum=bought.filter(i => (i.bought||'').startsWith(y)).reduce((s,i) => s+(i.price||0), 0);
+  const wearsSum = bought.reduce((s,i) => s+(i.wears||0), 0), cpw = wearsSum ? total/wearsSum : 0;
+  const months=[]; for(let k=11;k>=0;k--){ const d=new Date(); d.setDate(1); d.setMonth(d.getMonth()-k); const key=`${d.getFullYear()}-${pad(d.getMonth()+1)}`; months.push({key, m:d.getMonth()+1, sum:bought.filter(i => (i.bought||'').startsWith(key)).reduce((s,i) => s+(i.price||0), 0)}); }
+  const mx=Math.max(1, ...months.map(m => m.sum));
+  const worn=[...all].filter(i => i.wears).sort((a,b) => b.wears-a.wears).slice(0,5);
+  const sleep=all.filter(i => ['top','bottom','dress','outer','shoes'].includes(catOf(i)) && (!i.lastWorn || daysBetween(i.lastWorn, today())>90)).slice(0,6);
+  const wish = buildWish();
+  v.innerHTML = `<div class="hello"><h1>구매·활용</h1><p>산 옷을 기록하면 한 번 입을 때 드는 비용과 잘 입는 옷이 보여요.</p></div>
+  <div class="stats"><div class="stat"><small>옷장 전체</small><b>${all.length}벌</b></div><div class="stat"><small>기록한 구매 금액</small><b>${won(total)}</b></div><div class="stat"><small>${y}년 구매</small><b>${won(yearSum)}</b></div><div class="stat" data-tip="가격을 넣은 옷의 총 금액을 입은 횟수로 나눈 값이에요. 자주 입을수록 내려가요."><small>한 번 입는 비용</small><b>${cpw?won(cpw):'-'}</b></div></div>
+  <div class="grid2"><div>
+    <div class="card"><h2>달마다 쓴 돈</h2><div class="bars">${months.map(m => `<div class="bar" data-tip="${m.key.replace('-','년 ')}월 ${won(m.sum)}"><i style="height:${m.sum/mx*100}%"></i><small>${m.m}</small></div>`).join('')}</div></div>
+    <div class="card"><div class="spread"><h2>구매 기록</h2><button class="btn sm" data-go="closet">${ico('plus')}옷 추가</button></div>
+      ${bought.length ? `<div class="list">${[...bought].sort((a,b) => (b.bought||'').localeCompare(a.bought||'')).map(i => `<div class="li" data-item="${i.id}" style="cursor:pointer"><img class="th" data-ph="${i.id}" alt=""><div class="grow"><b>${esc(itemName(i))}</b><small>${esc([i.bought, i.store, i.brand].filter(Boolean).join(' · '))}</small></div><div style="text-align:right"><b class="small">${i.price?won(i.price):''}</b><br><small class="muted">${i.price&&i.wears?'1회 '+won(i.price/i.wears):i.wears?i.wears+'번 입음':'아직 안 입음'}</small></div></div>`).join('')}</div>` : '<p class="sub">옷을 열어 산 날·가격·산 곳을 적으면 여기에 모여요.</p>'}
+    </div>
+  </div><div>
+    <div class="card"><h2>내가 많이 입은 옷 ${tip('입은 기록으로 매긴 내 옷장 순위예요.')}</h2>
+      ${worn.length ? `<div class="list">${worn.map((i,n) => `<div class="li" data-item="${i.id}" style="cursor:pointer"><span class="rankno ${n<3?'top':''}">${n+1}</span><img class="th" data-ph="${i.id}" alt=""><div class="grow"><b>${esc(itemName(i))}</b><small>${i.wears}번 입음</small></div></div>`).join('')}</div>` : '<p class="sub">[오늘 이걸로 입기]를 누르면 순위가 생겨요.</p>'}</div>
+    <div class="card"><h2>살 것 추천 ${tip('지금 계절과 일정에 필요한데 옷장에 없는 종류예요.')}</h2>
+      ${wish.length ? `<div class="list">${wish.map(w => `<div class="li"><div class="grow"><b>${esc(w.name)}</b><small>${esc(w.why)}</small></div></div>`).join('')}</div>` : '<p class="sub">지금은 부족한 게 없어요.</p>'}</div>
+    <div class="card"><h2>잠자는 옷</h2><p class="sub">석 달 넘게 안 입었어요. 추천에 더 넣어 드리고, 계속 안 입으면 나눔이나 중고 판매도 좋아요.</p>
+      ${sleep.length ? `<div class="list">${sleep.map(i => `<div class="li" data-item="${i.id}" style="cursor:pointer"><img class="th" data-ph="${i.id}" alt=""><div class="grow"><b>${esc(itemName(i))}</b><small>${i.lastWorn?'마지막 '+fmtDay(i.lastWorn):'아직 안 입음'}</small></div></div>`).join('')}</div>` : '<p class="sub">없어요.</p>'}</div>
+  </div></div>`;
+  bindPieces(v);
+}
+function buildWish(){
+  const out=[], all=active(), has=(cat, f=() => true) => all.some(i => catOf(i)===cat && f(i));
+  const w=dayWx(today()), band=D.BANDS.find(b => feels(w)>=b.min);
+  if(band.outer && !has('outer', i => warmOf(i)>=band.outer[0]-.5)) out.push({name:gapFor('outer', band.outer, OCC.daily).label, why:`요즘 체감 ${feels(w)}도에 맞는 겉옷이 없어요.`});
+  const occs=new Set(S.events.filter(e => e.date>=today()).map(e => e.occ));
+  if([...occs].some(o => ['formal','interview','meeting','perform'].includes(o))){
+    if(!has('shoes', i => styleOf(i).includes('f'))) out.push({name:'로퍼·구두', why:'격식 있는 일정이 있는데 단정한 신발이 없어요.'});
+    if(!has('top', i => styleOf(i).includes('f')) && !has('dress', i => styleOf(i).includes('f'))) out.push({name:'셔츠나 블라우스', why:'격식 있는 자리에 입을 상의가 없어요.'});
+  }
+  if(occs.has('sport') && !has('top', i => styleOf(i).includes('a'))) out.push({name:'운동복 상의', why:'운동 일정이 있어요. 땀 잘 마르는 옷이 좋아요.'});
+  if(!has('bottom', i => ['black','charcoal','navy','grey','beige','denim'].includes(i.color))) all.length && out.push({name:'무채색 바지', why:'어떤 상의와도 어울리는 기본 바지가 있으면 코디가 쉬워져요.'});
+  return out.slice(0,5);
+}
+
+/* ---------- 코디 랭킹 (Supabase, 연습실과 같은 로그인) ---------- */
+const SB = {url:(CFG.supabaseUrl||'').replace(/\/+$/, ''), key:CFG.supabaseKey||''};
+const sbOn = () => !!(SB.url && SB.key);
+const AUTH = { get s(){ try{ return JSON.parse(localStorage.getItem('vp.sbSession')); }catch(e){ return null; } }, set s(v){ try{ v ? localStorage.setItem('vp.sbSession', JSON.stringify(v)) : localStorage.removeItem('vp.sbSession'); }catch(e){} }, user:null };
+(function takeAuthFromHash(){ if(!/access_token=/.test(location.hash)) return; const h=new URLSearchParams(location.hash.slice(1));
+  AUTH.s={access_token:h.get('access_token'), refresh_token:h.get('refresh_token'), expires_at:Math.floor(Date.now()/1000)+(+h.get('expires_in')||3600)};
+  history.replaceState(null, '', location.pathname+'#rank'); })();
+function sbHeaders(extra={}, auth=true){ const h={apikey:SB.key, ...extra}, s=AUTH.s; if(auth && s && s.access_token) h.Authorization='Bearer '+s.access_token; else if(!SB.key.startsWith('sb_')) h.Authorization='Bearer '+SB.key; return h; }
+async function sbFresh(){ const s=AUTH.s; if(!s) return null; if(s.expires_at-60 > Date.now()/1000) return s;
+  try { const r=await fetch(`${SB.url}/auth/v1/token?grant_type=refresh_token`, {method:'POST', headers:sbHeaders({'Content-Type':'application/json'}, false), body:JSON.stringify({refresh_token:s.refresh_token})}); if(!r.ok) throw 0; const j=await r.json();
+    AUTH.s={access_token:j.access_token, refresh_token:j.refresh_token, expires_at:Math.floor(Date.now()/1000)+(j.expires_in||3600)}; return AUTH.s; } catch(e){ AUTH.s=null; AUTH.user=null; return null; } }
+async function sbUser(){ if(AUTH.user) return AUTH.user; if(!sbOn() || !(await sbFresh())) return null; try { const r=await fetch(`${SB.url}/auth/v1/user`, {headers:sbHeaders()}); if(!r.ok) throw 0; return AUTH.user=await r.json(); } catch(e){ return null; } }
+const sbLogin = () => { location.href = `${SB.url}/auth/v1/authorize?provider=google&redirect_to=${encodeURIComponent(location.origin+location.pathname)}`; };
+function sbLogout(){ if(AUTH.s) fetch(`${SB.url}/auth/v1/logout`, {method:'POST', headers:sbHeaders()}).catch(() => {}); AUTH.s=null; AUTH.user=null; renderUser(); render(); }
+async function sbReq(path, opt={}){ await sbFresh(); const r=await fetch(`${SB.url}${path}`, {...opt, headers:sbHeaders(opt.headers||{}, opt.auth!==false)}); if(!r.ok){ const t=await r.text(); const e=new Error(sbErr(t, r.status)); e.status=r.status; e.raw=t; throw e; } return r.status===204 ? null : r.json(); }
+function sbErr(t, st){ if(/too many/.test(t)) return '잠시 뒤에 다시 올려 주세요(1시간에 5번까지)'; if(/duplicate key/.test(t)) return '이미 눌렀어요'; if(/JWT|row-level/.test(t) || st===401) return '로그인이 끝났어요. 다시 로그인해 주세요'; if(/closet_|42P01|PGRST20/.test(t) || st===404) return '랭킹을 준비하고 있어요'; return (t||String(st)).slice(0,140); }
+const lookImg = p => `${SB.url}/storage/v1/object/public/looks/${p}`;
+async function renderUser(){ const b=$('#userBtn'), u=await sbUser();
+  const pic = u && u.user_metadata && (u.user_metadata.avatar_url || u.user_metadata.picture);
+  b.innerHTML = pic ? `<img src="${esc(pic)}" alt="" referrerpolicy="no-referrer">` : ico('user');
+  b.setAttribute('aria-label', u ? '내 계정' : '로그인'); b.dataset.tip = u ? '로그인했어요. 연습실과 같은 계정이에요.' : '구글로 로그인하면 코디 랭킹에 올리고 좋아요를 누를 수 있어요. 연습실과 같은 계정이에요.';
+}
+$('#userBtn').onclick = async () => { const u=await sbUser();
+  openSheet(`<h2>${u?'내 계정':'로그인'}</h2><p class="sub">${u ? esc(u.email||'구글 계정')+'으로 로그인했어요. 연습실과 같은 계정이에요.' : '구글 계정으로 로그인하면 코디를 랭킹에 올리고 좋아요를 누를 수 있어요. 옷장 사진과 기록은 로그인과 상관없이 이 기기에만 저장돼요.'}</p>
+    <h3>닉네임</h3><input type="text" id="nk" maxlength="20" value="${esc(settings.nick)}" placeholder="랭킹에 보일 이름">
+    <h3>백업 ${tip('옷장·일정·사진을 파일 하나로 저장하거나, 다른 기기에서 불러와요. 기기를 바꿀 때 써요.')}</h3>
+    <div class="row"><button class="btn sm" id="bkOut">${ico('upload')}백업 파일 저장</button><button class="btn sm" id="bkIn">백업 불러오기</button></div>
+    <h3>다른 방</h3><div class="row">${CFG.rooms&&CFG.rooms.practice?`<a class="btn sm" href="${esc(CFG.rooms.practice)}">${ico('door')}연습실</a>`:''}${CFG.rooms&&CFG.rooms.home?`<a class="btn sm" href="${esc(CFG.rooms.home)}">${ico('door')}블레스 누크 홈</a>`:''}</div>
+    <div class="foot">${u?'<button class="btn danger" id="lo">로그아웃</button>':''}<button class="btn ghost" id="ux">닫기</button>${!u&&sbOn()?`<button class="btn primary" id="li">구글로 로그인</button>`:''}</div>`, s => {
+    $('#nk',s).onchange = e => { settings.nick=e.target.value.trim(); saveSettings(); };
+    $('#ux',s).onclick = closeSheet; $('#lo',s) && ($('#lo',s).onclick = () => { closeSheet(); sbLogout(); }); $('#li',s) && ($('#li',s).onclick = sbLogin);
+    $('#bkOut',s).onclick = exportBackup; $('#bkIn',s).onclick = () => $('#backupIn').click();
+  }); };
+let likedSet = new Set();
+async function renderRank(){
+  const v=$('#v-rank');
+  v.innerHTML = `<div class="hello"><h1>코디 랭킹</h1><p>사람들이 올린 코디에 좋아요를 눌러요. 좋아요가 많은 코디가 위로 올라가요.</p></div>
+  <div class="card"><div class="spread"><div class="seg" id="rkSeg">${[['week','이번 주'],['all','전체'],['mine','내 코디']].map(([k,n]) => `<button data-r="${k}" class="${S.rankScope===k?'on':''}">${n}</button>`).join('')}</div>
+    <button class="btn primary sm" data-go="today" data-tip="[오늘] 탭의 추천 코디에서 [랭킹에 올리기]를 눌러요.">${ico('upload')}내 코디 올리기</button></div>
+    <div id="rkBody" style="margin-top:14px"><p class="sub">불러오는 중이에요</p></div></div>
+  <div class="card"><h2>랭킹 규칙 ${tip('한 사람이 한 코디에 좋아요 한 번. 이번 주 순위는 최근 7일 동안 받은 좋아요로 매겨요. 부적절한 사진은 운영자가 숨겨요.')}</h2><p class="small muted" style="margin:0">얼굴이나 개인 정보가 보이지 않는 옷 사진만 올려 주세요. 올린 코디는 누구나 볼 수 있어요.</p></div>`;
+  $$('#rkSeg button',v).forEach(b => b.onclick = () => { S.rankScope=b.dataset.r; renderRank(); });
+  const body=$('#rkBody',v);
+  if(!sbOn()){ body.innerHTML='<div class="empty"><b>랭킹을 준비하고 있어요</b></div>'; return; }
+  const u = await sbUser();
+  try {
+    let q = 'select=id,created_at,nickname,title,occasion,temp,image_path,user_id,likes,likes_week&limit=40';
+    q += S.rankScope==='week' ? '&created_at=gte.'+new Date(Date.now()-30*864e5).toISOString()+'&order=likes_week.desc,created_at.desc' : '&order=likes.desc,created_at.desc';
+    if(S.rankScope==='mine'){ if(!u){ body.innerHTML=`<div class="empty"><b>로그인하면 내가 올린 코디가 보여요</b><div class="row" style="justify-content:center;margin-top:10px"><button class="btn primary" id="rkLogin">구글로 로그인</button></div></div>`; $('#rkLogin').onclick=sbLogin; return; } q += '&user_id=eq.'+u.id; }
+    const rows = await sbReq('/rest/v1/closet_look_board?'+q, {auth:false});
+    if(u){ try { const mine=await sbReq(`/rest/v1/closet_likes?select=look_id&user_id=eq.${u.id}&limit=1000`); likedSet=new Set(mine.map(r => r.look_id)); } catch(e){} }
+    if(!rows.length){ body.innerHTML='<div class="empty"><b>아직 올라온 코디가 없어요</b>첫 번째로 올려 보세요.</div>'; return; }
+    const lk = r => S.rankScope==='week' ? r.likes_week : r.likes;
+    body.innerHTML = `<div class="board">${rows.map((r,n) => `<div class="post"><div class="imgw"><img src="${esc(lookImg(r.image_path))}" alt="${esc(r.title||'코디')}" loading="lazy">${n<3&&lk(r)>0?`<span class="medal">${n+1}위</span>`:''}</div>
+      <div class="pm"><b>${esc(r.title||'오늘의 코디')}</b><span class="small muted">${esc(r.nickname)} · ${OCC[r.occasion]?OCC[r.occasion].name:''}${r.temp!=null?` · ${r.temp}°`:''}</span>
+      <div class="spread"><button class="likebtn ${likedSet.has(r.id)?'on':''}" data-like="${r.id}">${ico('heart')}<span>${lk(r)}</span></button>${u&&r.user_id===u.id?`<button class="btn sm ghost" data-del="${r.id}">지우기</button>`:''}</div></div></div>`).join('')}</div>`;
+    $$('[data-like]', body).forEach(b => b.onclick = () => toggleLike(+b.dataset.like, b));
+    $$('[data-del]', body).forEach(b => b.onclick = async () => { if(!confirmInline(b, '지울까요?')) return; try { await sbReq(`/rest/v1/closet_looks?id=eq.${b.dataset.del}`, {method:'DELETE'}); toast('지웠어요'); renderRank(); } catch(e){ toast(e.message); } });
+  } catch(e){ body.innerHTML = `<div class="empty"><b>${esc(e.message)}</b>${e.status===404||/준비/.test(e.message)?'운영자가 랭킹 표를 만들면 바로 열려요.':''}</div>`; }
+}
+async function toggleLike(id, btn){
+  const u=await sbUser(); if(!u){ toast('좋아요는 로그인하고 누를 수 있어요'); return sbLogin(); }
+  const on=likedSet.has(id), num=$('span', btn); btn.disabled=true;
+  try { if(on){ await sbReq(`/rest/v1/closet_likes?look_id=eq.${id}&user_id=eq.${u.id}`, {method:'DELETE'}); likedSet.delete(id); num.textContent=+num.textContent-1; }
+    else { await sbReq('/rest/v1/closet_likes', {method:'POST', headers:{'Content-Type':'application/json', Prefer:'return=minimal'}, body:JSON.stringify({look_id:id})}); likedSet.add(id); num.textContent=+num.textContent+1; }
+    btn.classList.toggle('on', !on);
+  } catch(e){ toast(e.message); } finally { btn.disabled=false; }
+}
+// 코디 사진 모음(3:4)을 그려서 올린다
+async function collage(L, rec){
+  const its=lookItems(L), c=document.createElement('canvas'); c.width=720; c.height=960; const x=c.getContext('2d');
+  const g=x.createLinearGradient(0,0,720,960); g.addColorStop(0,'#F7F9FC'); g.addColorStop(1,'#E6ECF5'); x.fillStyle=g; x.fillRect(0,0,720,960);
+  const n=its.length, cols=n<=2?1:2, cellW=cols===1?560:320, rows=Math.ceil(n/cols), cellH=Math.min(cols===1?380:260, (800-(rows-1)*16)/rows);
+  const ox=(720-(cols*cellW+(cols-1)*16))/2;
+  for(let k=0;k<n;k++){ const im=await loadImg(await photoUrl(its[k])).catch(() => null); const cx=ox+(k%cols)*(cellW+16), cy=40+Math.floor(k/cols)*(cellH+16);
+    x.save(); x.beginPath(); x.roundRect(cx, cy, cellW, cellH, 24); x.clip(); x.fillStyle='#fff'; x.fillRect(cx, cy, cellW, cellH);
+    if(im){ const s=Math.max(cellW/im.width, cellH/im.height), w=im.width*s, h=im.height*s; x.drawImage(im, cx+(cellW-w)/2, cy+(cellH-h)/2, w, h); } x.restore(); }
+  x.fillStyle='#171719'; x.font='700 30px Pretendard, sans-serif'; x.fillText(`${rec.occ.name} · 체감 ${rec.t}°`, 40, 905);
+  x.fillStyle='rgba(55,56,60,.72)'; x.font='500 22px Pretendard, sans-serif'; x.textAlign='right'; x.fillText('블레스 누크 옷장', 680, 905);
+  return new Promise(r => c.toBlob(r, 'image/jpeg', .82));
+}
+async function openShare(L, rec){
+  if(!lookItems(L).length) return toast('옷장에 있는 옷으로 된 코디만 올릴 수 있어요');
+  if(!sbOn()) return toast('랭킹을 준비하고 있어요');
+  const u=await sbUser();
+  if(!u){ openSheet(`<h2>랭킹에 올리려면 로그인해요</h2><p class="sub">구글 계정으로 로그인하면 코디를 올리고 좋아요를 받을 수 있어요. 연습실과 같은 계정이에요.</p><div class="foot"><button class="btn ghost" id="sx">닫기</button><button class="btn primary" id="sl">구글로 로그인</button></div>`, s => { $('#sx',s).onclick=closeSheet; $('#sl',s).onclick=sbLogin; }); return; }
+  const blob=await collage(L, rec), url=URL.createObjectURL(blob);
+  openSheet(`<h2>코디 랭킹에 올리기</h2><img class="photo-big" src="${url}" alt="">
+    <div class="fgrid"><label class="f">닉네임<input type="text" id="sn" maxlength="20" value="${esc(settings.nick)}"></label><label class="f">한 줄 제목(선택)<input type="text" id="st" maxlength="40" placeholder="예: 비 오는 출근길"></label></div>
+    <p class="small muted">이 사진과 닉네임은 누구나 볼 수 있어요. 얼굴이나 개인 정보가 보이지 않는지 확인해 주세요.</p>
+    <div class="foot"><button class="btn ghost" id="sx">닫기</button><button class="btn primary" id="ss">${ico('upload')}올리기</button></div>`, s => {
+    $('#sx',s).onclick = () => { URL.revokeObjectURL(url); closeSheet(); };
+    $('#ss',s).onclick = async () => { const nick=$('#sn',s).value.trim(); if(!nick) return toast('닉네임을 적어 주세요'); settings.nick=nick; saveSettings(); const btn=$('#ss',s); btn.disabled=true; btn.textContent='올리는 중이에요';
+      try { const path=`${u.id}/${Date.now().toString(36)}${Math.random().toString(36).slice(2,6)}.jpg`;
+        await sbFresh(); const r=await fetch(`${SB.url}/storage/v1/object/looks/${path}`, {method:'POST', headers:sbHeaders({'Content-Type':'image/jpeg', 'x-upsert':'false'}), body:blob});
+        if(!r.ok) throw new Error(sbErr(await r.text(), r.status));
+        await sbReq('/rest/v1/closet_looks', {method:'POST', headers:{'Content-Type':'application/json', Prefer:'return=minimal'}, body:JSON.stringify({nickname:nick, title:$('#st',s).value.trim(), occasion:rec.occ.k, temp:rec.t, image_path:path})});
+        URL.revokeObjectURL(url); closeSheet(); toast('랭킹에 올렸어요'); S.rankScope='mine'; go('rank');
+      } catch(e){ toast(e.message); btn.disabled=false; btn.textContent='올리기'; } };
+  });
+}
+
+/* ---------- 백업 ---------- */
+const blobToData = b => new Promise(r => { const f=new FileReader(); f.onload=() => r(f.result); f.readAsDataURL(b); });
+async function exportBackup(){
+  const photos={}; for(const i of S.items) if(i.photo){ const b=await DB.get('photos', i.photo); if(b) photos[i.photo]=await blobToData(b); }
+  const data={app:'nook-closet', v:1, at:new Date().toISOString(), items:S.items, events:S.events, wears:S.wears, photos};
+  const a=document.createElement('a'); a.href=URL.createObjectURL(new Blob([JSON.stringify(data)], {type:'application/json'})); a.download=`nook-closet-${today()}.json`; a.click(); toast('백업 파일을 저장했어요');
+}
+$('#backupIn').onchange = async ev => { const f=ev.target.files[0]; ev.target.value=''; if(!f) return;
+  try { const d=JSON.parse(await f.text()); if(d.app!=='nook-closet') throw 0;
+    for(const [k, u] of Object.entries(d.photos||{})){ const b=await (await fetch(u)).blob(); await DB.put('photos', b, k); }
+    for(const i of d.items||[]) await DB.put('items', i); for(const e of d.events||[]) await DB.put('events', e); for(const w of d.wears||[]) await DB.put('wears', w);
+    await loadAll(); closeSheet(); toast('백업을 불러왔어요'); render();
+  } catch(e){ toast('옷장 백업 파일이 아니에요'); } };
+
+/* ---------- 예시 옷장 ---------- */
+async function addSamples(){
+  const sample = [['tee','white'],['tee','navy'],['shirt','sky'],['knit','beige'],['sweat','grey'],['turtle','black'],['blouse','ivory'],['jeans','denim'],['slacks','charcoal'],['cotton','beige'],['skirt','black'],['dress','navy'],['cardigan','grey'],['jacket','navy'],['trench','beige'],['coat','camel'],['padding','black'],['sneakers','white'],['loafers','black'],['boots','brown'],['tote','black'],['cross','camel'],['watch','grey'],['necklace','ivory'],['scarf','burgundy'],['cap','navy'],['gloves','charcoal']];
+  const now=new Date();
+  for(const [k, c] of sample){ const it={id:uid(), sub:k, color:c, added:now.toISOString(), wears:Math.floor(Math.random()*6), sinceWash:Math.floor(Math.random()*3), sample:true};
+    if(Math.random()<.5) it.lastWorn=addDays(today(), -Math.floor(Math.random()*20)-2);
+    if(Math.random()<.6){ it.price=[19000,29000,39000,59000,89000,129000][Math.floor(Math.random()*6)]; it.bought=addDays(today(), -Math.floor(Math.random()*330)); it.store=['무신사','백화점','아울렛','편집숍'][Math.floor(Math.random()*4)]; }
+    S.items.push(it); await DB.put('items', it); }
+  if(!S.events.length){ const evs=[{date:today(), time:'10:00', title:'팀 회의'}, {date:addDays(today(),1), time:'19:00', title:'친구와 저녁 약속'}, {date:addDays(today(),3), time:'14:00', title:'바이올린 레슨'}, {date:addDays(today(),5), time:'12:00', title:'친구 결혼식'}];
+    for(const e of evs){ const o={id:uid(), ...e, occ:guessOcc(e.title), sample:true}; S.events.push(o); await DB.put('events', o); } }
+  toast('예시 옷장을 채웠어요. 내 옷을 올리면 언제든 지울 수 있어요'); render();
+}
+async function clearSamples(){ for(const i of S.items.filter(i => i.sample)) await DB.del('items', i.id); for(const e of S.events.filter(e => e.sample)) await DB.del('events', e.id); S.items=S.items.filter(i => !i.sample); S.events=S.events.filter(e => !e.sample); toast('예시를 지웠어요'); render(); }
+
+/* ---------- 시작 ---------- */
+async function loadAll(){ [S.items, S.events, S.wears] = await Promise.all([DB.all('items'), DB.all('events'), DB.all('wears')]); }
+async function start(){
+  renderTheme(); renderTabs();
+  try { await loadAll(); } catch(e){ toast('이 브라우저는 기기 저장을 쓸 수 없어요(비공개 창이면 일반 창으로 열어 주세요)'); }
+  const first = (location.hash||'').slice(1); go(TABS.some(t => t[0]===first) ? first : 'today');
+  loadWeather().then(() => { if(['today','plan','buy'].includes(S.tab)) render(); });
+  renderUser();
+  if('serviceWorker' in navigator && location.protocol==='https:') navigator.serviceWorker.register('sw.js').catch(() => {});
+}
+window.__closet = {S, recommend, harmony, nearestColor, guessOcc, feels};   // 점검용
+start();
+})();
