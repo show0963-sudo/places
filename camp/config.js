@@ -6,5 +6,8 @@ window.CAMP_CONFIG = {
   supabaseKey: 'sb_publishable_rj67wKjPGB8N8v9RNQAHog_CFZAC28U',
 
   // 3D 스튜디오(텐트 구성). 시안 이름(camp-solo, camp-couple, camp-family, camp-car)을 붙여 바로 열어요.
-  studio: 'https://os.blessbannatt.com/#/room/space'
+  studio: 'https://os.blessbannatt.com/#/room/space',
+
+  // 캠핑장 정보(한국관광공사 고캠핑 공공데이터)를 대신 불러 주는 누크 OS 서버. 누크 OS 안에서 열면 같은 주소를 써요.
+  api: 'https://os.blessbannatt.com'
 };

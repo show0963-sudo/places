@@ -76,7 +76,7 @@ const settings = Object.assign({nick:'', style:'auto', people:2, own:{}, share:t
 const saveSettings = () => LS.set('settings', settings);
 const S = {
   tab:'today', trips:LS.get('trips', []), badges:LS.get('badges', {}), packTrip:null, gearStyle:null, gearCat:'all', rankBoard:'month',
-  fit:LS.get('fit', {tent:'', tarp:true, siteW:8, siteD:10}), wx:LS.get('wx', {})
+  fit:LS.get('fit', {tent:'', tarp:true, siteW:8, siteD:10}), wx:LS.get('wx', {}), cq:'', cres:null, cbusy:false, cf:{}, saved:LS.get('saved', {})
 };
 const saveTrips = () => { LS.set('trips', S.trips); syncLink(); };
 
@@ -143,7 +143,7 @@ function advice(w, t){
 }
 
 /* ---------- 탭 ---------- */
-const TABS = [['today','오늘','today'],['pack','짐','pack'],['gear','장비','gear'],['record','기록','record']];
+const TABS = [['today','오늘','today'],['place','캠핑장','pin'],['pack','짐','pack'],['gear','장비','gear'],['record','기록','record']];
 function renderTabs(){
   $('#tabsTop').innerHTML = TABS.map(([k,n]) => `<button data-go="${k}" class="${S.tab===k?'on':''}">${n}</button>`).join('');
   $('#tabsBottom').innerHTML = TABS.map(([k,n,i]) => `<button data-go="${k}" class="${S.tab===k?'on':''}">${ico(i)}<span>${n}</span></button>`).join('');
@@ -152,7 +152,7 @@ function go(tab){ if(!TABS.some(t=>t[0]===tab)) tab='today'; S.tab=tab;
   $$('.view').forEach(v => v.classList.toggle('on', v.id==='v-'+tab)); renderTabs(); render(tab);
   if(location.hash!=='#'+tab) history.replaceState(null, '', '#'+tab); scrollTo({top:0}); }
 document.addEventListener('click', e => { const g=e.target.closest('[data-go]'); if(g){ e.preventDefault(); if(g.dataset.trip) S.packTrip=g.dataset.trip; go(g.dataset.go); } });
-function render(tab=S.tab){ ({today:renderToday, pack:renderPack, gear:renderGear, record:renderRecord})[tab](); }
+function render(tab=S.tab){ ({today:renderToday, place:renderPlace, pack:renderPack, gear:renderGear, record:renderRecord})[tab](); }
 function renderTheme(){ const d=document.documentElement.dataset.theme==='dark'; $('#themeBtn').innerHTML = ico(d?'sun':'moon'); }
 $('#themeBtn').onclick = () => { const d=document.documentElement.dataset.theme==='dark'?'light':'dark'; document.documentElement.dataset.theme=d; try{localStorage.setItem('nook-theme', d)}catch(e){} renderTheme(); };
 matchMedia('(prefers-color-scheme: dark)').addEventListener('change', e => { try{ if(localStorage.getItem('nook-theme')) return; }catch(_){} document.documentElement.dataset.theme=e.matches?'dark':'light'; renderTheme(); });
@@ -190,7 +190,7 @@ function renderToday(){
   <div class="stats"><div class="stat"><small>올해</small><b>${nightsIn(y)}<em>박</em></b></div><div class="stat"><small>이번 달</small><b>${nightsIn(m)}<em>박</em></b></div><div class="stat"><small>다녀온 곳</small><b>${new Set(doneTrips().map(t => t.place)).size}<em>곳</em></b></div><div class="stat"><small>업적</small><b>${Object.keys(S.badges).length}<em>/ ${D.BADGES.length}</em></b></div></div>
   <div class="grid2"><div>
     ${rv.map(t => `<div class="card resume"><div class="spread"><div><h2>${ico('star')}${esc(t.place)} 어땠어요?</h2><p class="sub">${fmtDay(t.start)}부터 ${t.nights}박. 다녀온 기록을 남기면 박수와 업적에 들어가요.</p></div><div class="row"><button class="btn ghost sm" data-del="${t.id}">못 갔어요</button><button class="btn primary" data-finish="${t.id}">다녀왔어요</button></div></div></div>`).join('')}
-    ${up.length ? up.slice(0,2).map(tripCard).join('') : `<div class="card"><h2>${ico('cal')}다음 캠핑</h2><div class="empty"><b>잡힌 캠핑이 없어요</b>장소와 날짜를 넣으면 날씨와 짐 목록을 맞춰 드려요.</div></div>`}
+    ${up.length ? up.slice(0,2).map(tripCard).join('') : `<div class="card"><h2>${ico('cal')}다음 캠핑</h2><div class="empty"><b>잡힌 캠핑이 없어요</b>장소와 날짜를 넣으면 날씨와 짐 목록을 맞춰 드려요.</div><div class="row" style="justify-content:center"><button class="btn ghost" data-go="place">${ico('pin')}캠핑장 찾기</button></div></div>`}
     <div class="row mb14"><button class="btn primary" id="newTrip">${ico('plus')}캠핑 일정 잡기</button>${up.length>2?`<span class="small muted">일정 ${up.length-2}개 더 있어요. 짐 탭에서 볼 수 있어요.</span>`:''}</div>
   </div><div>
     <div class="card"><div class="spread"><h2>${ico('cube')}내 텐트 구성 ${tip('누크 OS 3D 스튜디오에서 실제 판매 장비로 꾸민 텐트 구성이에요. 그림을 누르면 이 구성을 바로 열어요.')}</h2><button class="btn sm ghost" data-go="gear">다른 구성</button></div>
@@ -219,9 +219,72 @@ function campZoneCard(){
     <div class="row mt8"><a class="btn" href="${esc(studioUrl())}" target="_blank" rel="noopener">${ico('cube')}꾸미기</a></div></div>`;
 }
 
+/* ---------- 캠핑장 찾기: 한국관광공사 고캠핑 공공데이터(누크 OS 서버가 대신 불러요). 예약은 공식 페이지에서 ---------- */
+const API = (() => { const b=(CFG.api||'https://os.blessbannatt.com').replace(/\/+$/, ''); return location.origin===b || (location.pathname.indexOf('/places/')===0 && location.hostname!=='show0963-sudo.github.io') ? '' : b; })();
+const CF = [['pet','반려동물'],['auto','오토캠핑'],['carav','카라반'],['glamp','글램핑'],['elec','전기'],['hot','온수'],['wood','장작 판매'],['deck','데크'],['grass','잔디'],['gravel','파쇄석']];
+const cfTest = {pet:x => /가능/.test(x.pet) && !/불가/.test(x.pet), auto:x => x.sites.auto>0 || /자동차/.test(x.type), carav:x => x.sites.carav>0 || /카라반/.test(x.type) || x.caravan==='Y', glamp:x => x.sites.glamp>0 || /글램핑/.test(x.type),
+  elec:x => /전기/.test(x.sbrs), hot:x => /온수/.test(x.sbrs), wood:x => /장작/.test(x.sbrs), deck:x => x.bottom.some(b => b.g==='deck'), grass:x => x.bottom.some(b => b.g==='grass'), gravel:x => x.bottom.some(b => b.g==='gravel')};
+const kmTo = (x, lat, lon) => { if(!x.lat || !lat) return null; const R=6371, r=Math.PI/180, a=Math.sin((x.lat-lat)*r/2)**2+Math.cos(lat*r)*Math.cos(x.lat*r)*Math.sin((x.lon-lon)*r/2)**2; return 2*R*Math.asin(Math.sqrt(a)); };
+async function campFetch(params){
+  S.cbusy=true; renderPlace();
+  try { const r=await fetch(`${API}/api/camp/sites?${new URLSearchParams(params)}`); const j=await r.json(); S.cres = j.ready===false ? {off:true} : j.error ? {err:j.error} : {items:j.items||[], total:j.total||0, near:params.lat?{lat:+params.lat, lon:+params.lon}:null}; }
+  catch(e){ S.cres={err:'net'}; }
+  S.cbusy=false; renderPlace();
+}
+function siteCard(x){
+  const near=S.cres&&S.cres.near, km=near?kmTo(x, near.lat, near.lon):null, tags=CF.filter(([k]) => cfTest[k](x)).map(([,n]) => n).slice(0,5);
+  return `<button class="site-card" data-site="${esc(x.id)}">${x.img?`<img src="${esc(x.img)}" alt="" loading="lazy" referrerpolicy="no-referrer">`:`<span class="noimg">${ico('today')}</span>`}
+    <span class="sc-body"><b>${esc(x.name)}${S.saved[x.id]?' '+ico('star','class="i fav"'):''}</b><small>${esc([x.do, x.si].filter(Boolean).join(' '))}${km!=null?` · ${km<10?km.toFixed(1):Math.round(km)}km`:''}${x.type?' · '+esc(x.type):''}</small>
+    ${x.line?`<small class="ln">${esc(x.line)}</small>`:''}<span class="chips">${tags.map(t => `<span class="tag">${esc(t)}</span>`).join('')}</span></span></button>`;
+}
+function renderPlace(){
+  const v=$('#v-place'), R=S.cres, act=Object.keys(S.cf).filter(k => S.cf[k]);
+  const items=R&&R.items ? R.items.filter(x => act.every(k => cfTest[k](x))).sort((a,b) => R.near ? (kmTo(a,R.near.lat,R.near.lon)||1e9)-(kmTo(b,R.near.lat,R.near.lon)||1e9) : 0) : [];
+  const savedL=Object.values(S.saved);
+  v.innerHTML = `<div class="hello"><h1>캠핑장</h1><p>전국 캠핑장 공공데이터에서 지역·시설·반려동물·바닥을 보고 고르세요. 예약은 각 캠핑장 공식 예약 페이지에서 해요.</p></div>
+  <div class="card"><div class="row nowrap"><input type="search" id="cq" maxlength="30" value="${esc(S.cq)}" placeholder="지역이나 캠핑장 이름 (예: 가평, 태안, 홍천)"><button class="btn primary" id="cgo">찾기</button></div>
+    <div class="row mt8"><button class="btn sm ghost" id="cnear">${ico('pin')}내 주변 20km</button>${upcoming()[0]&&upcoming()[0].lat!=null?`<button class="btn sm ghost" id="ctrip">${esc(upcoming()[0].place)} 주변</button>`:''}</div>
+    <div class="chips mt8">${CF.map(([k,n]) => `<button class="chip ${S.cf[k]?'on':''}" data-cf="${k}">${esc(n)}</button>`).join('')}</div></div>
+  ${S.cbusy?'<div class="card"><div class="empty">찾는 중이에요</div></div>'
+   : !R ? (savedL.length?`<div class="card"><h2>${ico('star')}찜한 캠핑장</h2><div class="sites">${savedL.map(siteCard).join('')}</div></div>`:`<div class="card"><div class="empty"><b>어디로 갈까요</b>지역 이름으로 찾거나 내 주변 캠핑장을 불러와 보세요.</div></div>`)
+   : R.off ? `<div class="card"><div class="empty"><b>캠핑장 정보를 연결하고 있어요</b>공공데이터 연결이 끝나면 여기서 바로 찾을 수 있어요.</div></div>`
+   : R.err ? `<div class="card"><div class="empty"><b>${R.err==='net'?'불러오지 못했어요':'캠핑장 정보를 잠시 불러올 수 없어요'}</b>${R.err==='net'?'인터넷 연결을 확인하고 다시 찾아 주세요.':'잠시 뒤에 다시 찾아 주세요.'}</div></div>`
+   : `<div class="card"><div class="spread"><h2>${items.length}곳 ${act.length?`<small class="muted">(${R.items.length}곳 중 조건에 맞는 곳)</small>`:''}</h2><small class="muted">출처: 한국관광공사 고캠핑</small></div>
+      ${items.length?`<div class="sites">${items.map(siteCard).join('')}</div>`:'<div class="empty"><b>조건에 맞는 캠핑장이 없어요</b>조건을 하나씩 풀어 보세요.</div>'}</div>`}`;
+  const q=$('#cq', v), go=() => { S.cq=q.value.trim(); if(S.cq.length<2){ toast('두 글자 이상 써 주세요'); return; } campFetch({q:S.cq, rows:50}); };
+  $('#cgo', v).onclick = go; q.onkeydown = e => { if(e.key==='Enter') go(); };
+  $('#cnear', v).onclick = () => { if(!navigator.geolocation){ toast('이 기기에서는 위치를 쓸 수 없어요'); return; }
+    navigator.geolocation.getCurrentPosition(p => campFetch({lat:p.coords.latitude.toFixed(3), lon:p.coords.longitude.toFixed(3), rows:50}), () => toast('위치 권한을 허용하면 주변 캠핑장을 찾아요'), {timeout:10000, maximumAge:600000}); };
+  const ct=$('#ctrip', v); ct && (ct.onclick = () => { const t=upcoming()[0]; campFetch({lat:t.lat.toFixed(3), lon:t.lon.toFixed(3), rows:50}); });
+  $$('[data-cf]', v).forEach(b => b.onclick = () => { S.cf[b.dataset.cf]=!S.cf[b.dataset.cf]; renderPlace(); });
+}
+const findSite = id => (S.cres&&S.cres.items||[]).find(x => x.id===id) || S.saved[id];
+document.addEventListener('click', e => { const b=e.target.closest('[data-site]'); if(b) siteSheet(findSite(b.dataset.site)); });
+function siteSheet(x){ if(!x) return;
+  const g=(x.bottom[0]||{}).g, ground=g==='dirt'?'grass':g, sitesTxt=[['일반',x.sites.gnrl],['오토',x.sites.auto],['글램핑',x.sites.glamp],['카라반',x.sites.carav]].filter(([,n]) => n).map(([l,n]) => `${l} ${n}`).join(' · ');
+  const row = (k, v) => v ? `<div class="li"><div class="grow"><small>${k}</small><b class="wrap">${v}</b></div></div>` : '';
+  const kakao=x.lat?`https://map.kakao.com/link/map/${encodeURIComponent(x.name)},${x.lat},${x.lon}`:`https://map.kakao.com/?q=${encodeURIComponent(x.name)}`, naver=`https://map.naver.com/p/search/${encodeURIComponent(x.name)}`;
+  const resv=/^https?:/.test(x.resv)?x.resv:'', home=/^https?:/.test(x.home)?x.home:'';
+  openSheet(`${x.img?`<img class="photo-big" src="${esc(x.img)}" alt="" referrerpolicy="no-referrer">`:''}<div id="sImgs" class="thumbs"></div>
+    <h2>${esc(x.name)}</h2><p class="sub">${esc(x.addr || [x.do,x.si].join(' '))}${x.type?' · '+esc(x.type):''}</p>
+    ${x.line?`<p class="small">${esc(x.line)}</p>`:''}
+    <div class="list">${row('사이트', esc(sitesTxt))}${row('바닥', esc(x.bottom.map(b => `${b.l} ${b.n}`).join(' · ')))}${row('반려동물', esc(x.pet))}${row('부대시설', esc(x.sbrs.split(',').join(' · ')))}
+      ${row('화장실·샤워·개수대', (x.toilet||x.shower||x.sink)?esc(`${x.toilet}·${x.shower}·${x.sink}`):'')}${row('화로', esc(x.brazier))}${row('운영', esc([x.oper,x.days].filter(Boolean).join(' / ')))}${row('장비 대여', esc(x.lend))}${row('예약 방법', esc(x.resvCl))}${row('전화', x.tel?`<a href="tel:${esc(x.tel.replace(/[^\d+]/g,''))}">${esc(x.tel)}</a>`:'')}</div>
+    ${x.intro?`<details class="mt8"><summary class="small">소개 더 보기</summary><p class="small">${esc(x.intro)}</p></details>`:''}
+    <p class="small muted mt8">출처: 한국관광공사 고캠핑${x.mod?` (${esc(x.mod)} 수정)`:''}. 요금·예약 가능 여부는 공식 페이지에서 확인하세요.</p>
+    <div class="foot"><button class="btn ghost" id="sFav">${ico('star')}${S.saved[x.id]?'찜 풀기':'찜'}</button><a class="btn ghost" href="${esc(kakao)}" target="_blank" rel="noopener">카카오맵</a><a class="btn ghost" href="${esc(naver)}" target="_blank" rel="noopener">네이버 지도</a>
+      ${resv||home?`<a class="btn" href="${esc(resv||home)}" target="_blank" rel="noopener">${ico('ext')}${resv?'공식 예약':'홈페이지'}</a>`:''}<button class="btn primary" id="sTrip">${ico('cal')}이곳으로 일정 잡기</button></div>`, s => {
+    $('#sFav', s).onclick = () => { if(S.saved[x.id]) delete S.saved[x.id]; else S.saved[x.id]=x; LS.set('saved', S.saved); closeSheet(); render(); toast(S.saved[x.id]?'찜했어요':'찜을 풀었어요'); };
+    $('#sTrip', s).onclick = () => { closeSheet(); tripSheet(null, {place:x.name, region:[x.do,x.si].filter(Boolean).join(' '), lat:x.lat, lon:x.lon, siteId:x.id, ground:D.GROUNDS[ground]?ground:undefined}); };
+    fetch(`${API}/api/camp/images?id=${encodeURIComponent(x.id)}`).then(r => r.json()).then(j => { const box=$('#sImgs', s); if(!box || !j.images || !j.images.length) return;
+      box.innerHTML=j.images.slice(0,8).map(u => `<img src="${esc(u)}" alt="" loading="lazy" referrerpolicy="no-referrer">`).join('');
+      $$('img', box).forEach(im => im.onclick = () => { const big=$('.photo-big', s); if(big) big.src=im.src; }); }).catch(() => {});
+  });
+}
+
 /* ---------- 일정 만들기·고치기 ---------- */
-function tripSheet(t0){
-  const t=Object.assign({id:uid(), place:'', region:'', lat:null, lon:null, start:addDays(today(), 7), nights:1, style:settings.style, ground:D.STYLES[settings.style].ground, people:settings.people||D.STYLES[settings.style].people, checks:{}, extra:[]}, t0||{});
+function tripSheet(t0, pre){
+  const t=Object.assign({id:uid(), place:'', region:'', lat:null, lon:null, start:addDays(today(), 7), nights:1, style:settings.style, ground:D.STYLES[settings.style].ground, people:settings.people||D.STYLES[settings.style].people, checks:{}, extra:[]}, pre||{}, t0||{}); Object.keys(t).forEach(k => t[k]===undefined && delete t[k]); if(!t.ground) t.ground=D.STYLES[t.style].ground;
   openSheet(`<h2>${t0?'캠핑 일정 고치기':'캠핑 일정 잡기'}</h2><p class="sub">장소를 검색해서 고르면 그곳 날씨를 붙여요. 목록에 없으면 이름만 써도 돼요.</p>
     <h3>장소</h3><div class="row nowrap"><input type="text" id="tPlace" maxlength="40" value="${esc(t.place)}" placeholder="예: 가평, 태안, 캠핑장 이름"><button class="btn" id="tFind">찾기</button></div>
     <div id="tHits" class="hits"></div><p class="small muted" id="tPicked">${t.lat!=null?`${esc(t.region||t.place)} 날씨를 붙였어요`:''}</p>
