@@ -11,7 +11,7 @@ function resize(){
   DPR = Math.min(window.devicePixelRatio || 1, 2);
   W = innerWidth; H = innerHeight;
   cv.width = Math.round(W * DPR); cv.height = Math.round(H * DPR);
-  zoom = Math.max(0.68, Math.min(1, Math.min(W, H) / 600));
+  zoom = Math.max(0.76, Math.min(1, Math.min(W, H) / 560));
 }
 addEventListener('resize', resize); resize();
 const rnd = (a, b) => a + Math.random() * (b - a);
