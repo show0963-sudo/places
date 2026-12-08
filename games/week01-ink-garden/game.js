@@ -266,16 +266,17 @@ function doSkill(){
 }
 function doUlt(){
   if(state !== 'play' || P.ult < ULT_NEED) return;
-  P.ult = 0; P.inv = Math.max(P.inv, 1.2);
-  for(const e of enemies){ if(e.dead) continue; const d = Math.hypot(e.x - P.x, e.y - P.y);
-    if(e.boss) damage(e, e.maxHp * .06 / P.dmgMul, 0, 0, 'ult'); else if(d < 720) damage(e, 9999, 0, 0, 'ult'); }
+  P.ult = 0; P.inv = Math.max(P.inv, 1.2); P.ultLock = 1.5;
+  const S = skScale();
+  for(const e of enemies){ if(e.dead) continue; const dx = e.x - P.x, dy = e.y - P.y, d = Math.hypot(dx, dy) || 1;
+    if(e.boss) damage(e, e.maxHp * .05 / P.dmgMul, 0, 0, 'ult'); else if(d < 560) damage(e, (e.elite ? 120 : 45) * S, dx / d * 420, dy / d * 420, 'ult'); }
   eshots.length = 0;
   for(let i = 0; i < 4; i++) parts.push({ring:true, x:P.x, y:P.y, r:20 + i * 40, max:720, t:.5 + i * .1, col:i % 2 ? '#FF9EDB' : '#FFD23F'});
   for(let i = 0; i < 40; i++){ const a = Math.random() * TAU, r = rnd(40, 420); bloom(P.x + Math.cos(a) * r, P.y + Math.sin(a) * r, Math.random() < .3); }
   sfx('bigkill'); shake = 1; hitstop = .12; vibrate([60, 40, 120]); toast('꽃폭풍', true);
 }
 function updateSkills(dt){
-  P.dashCd = Math.max(0, (P.dashCd || 0) - dt); P.skCd = Math.max(0, (P.skCd || 0) - dt);
+  P.dashCd = Math.max(0, (P.dashCd || 0) - dt); P.skCd = Math.max(0, (P.skCd || 0) - dt); P.ultLock = Math.max(0, (P.ultLock || 0) - dt);
   if(P.dashT > 0){
     P.dashT -= dt; P.x += P.dvx * dt; P.y += P.dvy * dt;
     if(Math.random() < .8) parts.push({x:P.x + rnd(-6, 6), y:P.y + rnd(-6, 6), vx:0, vy:0, r:rnd(4, 8), t:.35, col:CH.color});
@@ -447,7 +448,7 @@ function bloom(x, y, big){
 }
 function killEnemy(e){
   e.dead = true; kills++;
-  if(!e.boss) P.ult = Math.min(ULT_NEED, (P.ult || 0) + (e.elite ? 6 : .8));
+  if(!e.boss && !(P.ultLock > 0)) P.ult = Math.min(ULT_NEED, (P.ult || 0) + (e.elite ? 5 : .4));
   puff(e.x, e.y, e.col, e.boss ? 60 : e.elite ? 26 : 7, e.boss ? 400 : 170);
   if(Math.random() < (e.elite || e.boss ? 1 : .55)) bloom(e.x, e.y, e.elite || e.boss);
   if(e.kind === 'big'){ for(let i = 0; i < 2; i++){ const c = makeEnemy('blot', e.x + rnd(-10, 10), e.y + rnd(-10, 10)); c.kx = rnd(-140, 140); c.ky = rnd(-140, 140); } }
