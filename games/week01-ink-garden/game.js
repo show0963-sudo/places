@@ -220,6 +220,90 @@ function applyAudioSettings(){
 }
 const vibrate = ms => { if(save.set.vib && navigator.vibrate) try{ navigator.vibrate(ms); }catch(e){} };
 
+/* ───────── 기술: 대시 · 정령 기술 · 꽃폭풍 ───────── */
+const SKILL = {
+  blue:  {name:'잉크 폭우', cd:9,  icon:'pen'},
+  eraser:{name:'대청소',   cd:10, icon:'orbit'},
+  brush: {name:'큰 붓질',  cd:8,  icon:'brush'},
+  marker:{name:'형광 십자', cd:9,  icon:'laser'}
+};
+const DASH_CD = 2.6, ULT_NEED = 100;
+const skScale = () => { const t = time / 60; return 1 + t * .42 + t * t * .035; }; // 적 체력이 느는 만큼 기술도 세져요
+let skQueue = [];
+function doDash(){
+  if(state !== 'play' || P.dashCd > 0) return;
+  let dx = 0, dy = 0;
+  if(keys.KeyA || keys.ArrowLeft) dx -= 1; if(keys.KeyD || keys.ArrowRight) dx += 1;
+  if(keys.KeyW || keys.ArrowUp) dy -= 1; if(keys.KeyS || keys.ArrowDown) dy += 1;
+  if(stick.on){ const sx = stick.x - stick.ox, sy = stick.y - stick.oy; if(Math.hypot(sx, sy) > 6){ dx = sx; dy = sy; } }
+  if(!dx && !dy){ dx = Math.cos(P.face); dy = Math.sin(P.face); }
+  const l = Math.hypot(dx, dy); P.dvx = dx / l * 950; P.dvy = dy / l * 950;
+  P.dashT = .16; P.inv = Math.max(P.inv, .34); P.dashCd = DASH_CD * P.cdMul; P.dashHit = new Set();
+  sfx('swing'); vibrate(15);
+}
+function doSkill(){
+  if(state !== 'play' || P.skCd > 0) return;
+  const S = skScale(), id = CH.id; P.skCd = SKILL[id].cd * P.cdMul;
+  if(id === 'blue'){
+    const wave = off => { for(let i = 0; i < 18; i++){ const a = i / 18 * TAU + off; bullets.push({x:P.x, y:P.y, vx:Math.cos(a) * 520, vy:Math.sin(a) * 520, t:1.1, dmg:13 * S, pierce:2, hitIds:[], homing:false, r:7}); } };
+    wave(0); skQueue.push({t:.22, f:() => wave(TAU / 36)});
+    parts.push({ring:true, x:P.x, y:P.y, r:20, max:260, t:.35, col:CH.color});
+  } else if(id === 'eraser'){
+    const R0 = 240 * P.areaMul;
+    for(const e of enemies){ if(e.dead) continue; const dx = e.x - P.x, dy = e.y - P.y, d = Math.hypot(dx, dy) || 1; if(d < R0 + e.r) damage(e, 30 * S, dx / d * 520, dy / d * 520, 'orbit'); }
+    eshots.length = 0;
+    parts.push({ring:true, x:P.x, y:P.y, r:30, max:R0, t:.4, col:CH.color}); shake = Math.max(shake, .35);
+  } else if(id === 'brush'){
+    const R0 = 210 * P.areaMul;
+    for(const e of enemies){ if(e.dead) continue; const dx = e.x - P.x, dy = e.y - P.y, d = Math.hypot(dx, dy) || 1; if(d < R0 + e.r) damage(e, 34 * S, dx / d * 300, dy / d * 300, 'brush'); }
+    for(let i = 0; i < 3; i++) parts.push({ring:true, x:P.x, y:P.y, r:20 + i * 30, max:R0, t:.3 + i * .08, col:CH.color});
+    puff(P.x, P.y, CH.color, 30, 420); shake = Math.max(shake, .3);
+  } else if(id === 'marker'){
+    for(let k = 0; k < 4; k++) fireBeam(P.face + k * Math.PI / 2, 760, 30, 24 * S, .4);
+    skQueue.push({t:.25, f:() => { for(let k = 0; k < 4; k++) fireBeam(P.face + Math.PI / 4 + k * Math.PI / 2, 760, 22, 16 * S, .35); }});
+  }
+  hitstop = Math.max(hitstop, .04); sfx('evo'); vibrate(25);
+}
+function doUlt(){
+  if(state !== 'play' || P.ult < ULT_NEED) return;
+  P.ult = 0; P.inv = Math.max(P.inv, 1.2);
+  for(const e of enemies){ if(e.dead) continue; const d = Math.hypot(e.x - P.x, e.y - P.y);
+    if(e.boss) damage(e, e.maxHp * .06 / P.dmgMul, 0, 0, 'ult'); else if(d < 720) damage(e, 9999, 0, 0, 'ult'); }
+  eshots.length = 0;
+  for(let i = 0; i < 4; i++) parts.push({ring:true, x:P.x, y:P.y, r:20 + i * 40, max:720, t:.5 + i * .1, col:i % 2 ? '#FF9EDB' : '#FFD23F'});
+  for(let i = 0; i < 40; i++){ const a = Math.random() * TAU, r = rnd(40, 420); bloom(P.x + Math.cos(a) * r, P.y + Math.sin(a) * r, Math.random() < .3); }
+  sfx('bigkill'); shake = 1; hitstop = .12; vibrate([60, 40, 120]); toast('꽃폭풍', true);
+}
+function updateSkills(dt){
+  P.dashCd = Math.max(0, (P.dashCd || 0) - dt); P.skCd = Math.max(0, (P.skCd || 0) - dt);
+  if(P.dashT > 0){
+    P.dashT -= dt; P.x += P.dvx * dt; P.y += P.dvy * dt;
+    if(Math.random() < .8) parts.push({x:P.x + rnd(-6, 6), y:P.y + rnd(-6, 6), vx:0, vy:0, r:rnd(4, 8), t:.35, col:CH.color});
+    for(const e of enemies){ if(e.dead || P.dashHit.has(e)) continue; if(Math.hypot(e.x - P.x, e.y - P.y) < e.r + P.r + 10){ P.dashHit.add(e); damage(e, 8 * skScale(), P.dvx * .4, P.dvy * .4, 'dash'); } }
+  }
+  for(let i = skQueue.length - 1; i >= 0; i--){ const q = skQueue[i]; q.t -= dt; if(q.t <= 0){ skQueue.splice(i, 1); q.f(); } }
+}
+const skPrev = {};
+function skillHud(){
+  const set = (id, k, num, cls) => { const el = $(id); el.style.setProperty(id === 'skUlt' ? '--u' : '--k', k.toFixed(3)); const n = el.querySelector('.cdn'); if(n) n.textContent = num || '';
+    if(id !== 'skUlt') el.classList.toggle('cooling', k > .001); if(cls) for(const c in cls) el.classList.toggle(c, cls[c]); };
+  const pop = id => { const el = $(id); el.classList.remove('pop'); void el.offsetWidth; el.classList.add('pop'); };
+  const mk = SKILL[CH.id].cd * P.cdMul, sk = P.skCd / mk;
+  if(skPrev.sk > 0 && sk === 0) pop('skMain'); skPrev.sk = sk;
+  set('skMain', sk, P.skCd > 0 ? Math.ceil(P.skCd) + '' : '');
+  set('skDash', P.dashCd / (DASH_CD * P.cdMul));
+  const u = Math.min(1, P.ult / ULT_NEED); if(skPrev.u < 1 && u >= 1) pop('skUlt'); skPrev.u = u;
+  set('skUlt', u, '', {ready:u >= 1});
+}
+function skillIcons(){
+  $('skDash').querySelector('.ic').innerHTML = svg('speed');
+  $('skMain').querySelector('.ic').innerHTML = svg(SKILL[CH.id].icon);
+  $('skUlt').querySelector('.ic').innerHTML = svg('luck');
+  $('skName').textContent = SKILL[CH.id].name;
+}
+const tapBtn = (id, fn) => $(id).addEventListener('pointerdown', e => { e.preventDefault(); e.stopPropagation(); fn(); });
+tapBtn('skDash', () => doDash()); tapBtn('skMain', () => doSkill()); tapBtn('skUlt', () => doUlt());
+
 /* ───────── 입력 ───────── */
 const keys = {};
 addEventListener('keydown', e => {
@@ -228,6 +312,7 @@ addEventListener('keydown', e => {
   if(state === 'level' && /^Digit[1-4]$/.test(e.code)){ const b = $('cards').children[+e.code.slice(5) - 1]; if(b) b.click(); }
   if(state === 'level' && e.code === 'KeyR') $('rerollBtn').click();
   if(state === 'chest' && (e.code === 'Enter' || e.code === 'Space')) $('chestOk').click();
+  else if(state === 'play' && !e.repeat){ if(e.code === 'Space' || e.code === 'KeyK' || e.code === 'ShiftLeft'){ e.preventDefault(); doDash(); } if(e.code === 'KeyL' || e.code === 'KeyE' || e.code === 'KeyJ') doSkill(); if(e.code === 'KeyQ' || e.code === 'KeyI') doUlt(); }
 });
 addEventListener('keyup', e => { keys[e.code] = false; });
 addEventListener('blur', () => { for(const k in keys) keys[k] = false; if(state === 'play') pause(); });
@@ -362,6 +447,7 @@ function bloom(x, y, big){
 }
 function killEnemy(e){
   e.dead = true; kills++;
+  if(!e.boss) P.ult = Math.min(ULT_NEED, (P.ult || 0) + (e.elite ? 6 : .8));
   puff(e.x, e.y, e.col, e.boss ? 60 : e.elite ? 26 : 7, e.boss ? 400 : 170);
   if(Math.random() < (e.elite || e.boss ? 1 : .55)) bloom(e.x, e.y, e.elite || e.boss);
   if(e.kind === 'big'){ for(let i = 0; i < 2; i++){ const c = makeEnemy('blot', e.x + rnd(-10, 10), e.y + rnd(-10, 10)); c.kx = rnd(-140, 140); c.ky = rnd(-140, 140); } }
@@ -538,6 +624,7 @@ function update(dt){
   P.x += mx * P.speed * dt; P.y += my * P.speed * dt;
   if(ml > .1){ P.face = Math.atan2(my, mx); P.moved += ml * P.speed * dt; }
   P.inv = Math.max(0, P.inv - dt);
+  updateSkills(dt);
   P.regenT += dt; if(P.regenT >= 1){ P.regenT = 0; P.hp = Math.min(P.maxHp, P.hp + P.regen); }
   run.noHitBest = Math.max(run.noHitBest, time - lastHitAt);
 
@@ -1149,6 +1236,7 @@ function hud(){
   $('lv').textContent = 'Lv ' + P.lv;
   $('xpb').style.width = Math.min(100, P.xp / P.next * 100) + '%';
   $('hpb').style.width = (P.hp / P.maxHp * 100) + '%';
+  skillHud();
   $('kills').textContent = kills;
   $('timer').textContent = fmt(time);
   if(boss) $('bossHp').style.width = Math.max(0, boss.hp / boss.maxHp * 100) + '%';
@@ -1297,6 +1385,7 @@ function startRun(){
   runUnlocks = [];
   state = 'play'; last = performance.now();
   SCREENS.forEach(s => $(s).classList.remove('on'));
+  skillIcons(); skQueue = []; Object.assign(P, {dashCd:0, skCd:0, ult:0, dashT:0});
   $('hud').hidden = false; $('bossBar').hidden = true; $('goal').textContent = '보스 10:00';
   renderSlots(); hud();
   const touch = matchMedia('(pointer:coarse)').matches;
