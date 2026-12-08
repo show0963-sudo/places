@@ -226,13 +226,15 @@ table.takes th{color:var(--sub);font-weight:600}
     <video id="video" playsinline controls preload="auto"></video>
     <div class="line"><span class="lbl">첫 박 시각</span>
       <input type="number" id="syncMeasure" min="1" value="1" title="마디"> 마디가 영상 <input type="number" id="syncOffset" step="0.01" value="0" style="width:90px"> 초에 시작
-      <button data-nudge="-0.05">−0.05</button><button data-nudge="0.05">+0.05</button>
+      <button data-nudge="-0.05">−0.05</button><button data-nudge="0.05">+0.05</button><button id="syncSave">지점 저장</button>
     </div>
     <div class="line">
       <button id="syncHere" class="primary">지금 이 순간이 그 마디 첫 박</button>
       <button id="tapBpm">반주 따라 탭 → 원템포</button><span class="hint" id="tapInfo"></span>
     </div>
-    <div class="hint">영상을 재생하다 그 마디 첫 박에서 버튼을 누르면 맞춰집니다. 속도를 낮추면 영상도 같은 비율로 느려지고(음높이 유지), 악보 커서가 반주를 따라갑니다. 템포가 곡 중간에 크게 바뀌는 반주는 맞지 않을 수 있습니다.</div>
+    <div class="list" id="syncList"></div>
+    <div class="hint">영상을 재생하다 그 마디 첫 박에서 버튼을 누르면 맞춰집니다. 속도를 낮추면 영상도 같은 비율로 느려지고(음높이 유지), 악보 커서가 반주를 따라갑니다.<br>
+      <b>템포가 중간에 바뀌거나 흔들리는 반주</b>는 지점을 여러 개 찍으세요(마디 번호를 바꾸고 그 첫 박에서 버튼). 지점과 지점 사이는 그 구간의 실제 템포로 맞추고, 마지막 지점 뒤는 바로 앞 구간 템포로 이어갑니다. 그래서 템포가 바뀌는 마디에 하나, <b>바뀐 뒤 몇 마디 지나서 하나</b> 더 찍어야 합니다. 프레이즈마다 하나씩 찍으면 가장 정확합니다.</div>
   </details>
 
   <div id="scoreWrap"><div id="scoreInner"><div id="score"></div><div id="secLayer"></div></div></div>
@@ -595,28 +597,50 @@ function applyWeakWindow(){const W=P.weak;const w=W.queue[W.idx];$('#secStart').
 
 /* ====================== 반주 영상 ====================== */
 const video=$('#video');let videoReady=false,videoUrl=null;
-async function loadVideoFor(rec){clearVideoEl();if(!rec.video)return;
-  $('#syncOffset').value=rec.video.offset||0;$('#syncMeasure').value=1;
+async function loadVideoFor(rec){clearVideoEl();renderSyncList();if(!rec.video)return;
+  const a=getAnchors();$('#syncMeasure').value=a.length?a[0].m+1:1;$('#syncOffset').value=a.length?a[0].t:0;renderSyncList();
   try{const v=await DB.get('videos',rec.id);if(v&&v.blob)setVideoBlob(v.blob,v.name)}catch(e){}}
 function clearVideoEl(){if(videoUrl)URL.revokeObjectURL(videoUrl);videoUrl=null;video.removeAttribute('src');video.load();videoReady=false;$('#videoBox').classList.remove('has');$('#videoName').textContent='';}
 function setVideoBlob(blob,name){if(videoUrl)URL.revokeObjectURL(videoUrl);videoUrl=URL.createObjectURL(blob);video.src=videoUrl;videoReady=true;$('#videoBox').classList.add('has');$('#videoName').textContent=name||'';$('#videoBox').open=true}
 $('#videoFile').addEventListener('change',async e=>{const f=e.target.files[0];if(!f||!piece)return toast('악보를 먼저 여세요');
-  setVideoBlob(f,f.name);piece.video={offset:+$('#syncOffset').value||0,name:f.name};await DB.put('scores',piece);
+  setVideoBlob(f,f.name);piece.video={name:f.name,anchors:[{m:0,t:0}]};$('#syncMeasure').value=1;$('#syncOffset').value=0;renderSyncList();await DB.put('scores',piece);
   try{await DB.put('videos',{id:piece.id,blob:f,name:f.name});toast('반주를 이 악보에 저장했습니다')}catch(err){toast('반주가 커서 저장은 못 했어요 — 다음엔 다시 넣어 주세요')}});
 $('#videoClear').onclick=async()=>{clearVideoEl();if(piece){piece.video=null;await DB.put('scores',piece);try{await DB.del('videos',piece.id)}catch(e){}}};
-function syncOffsetSec(){const m=clamp((+$('#syncMeasure').value||1)-1,0,Math.max(0,measures.length-1));const q=measures[m]?measures[m].startQ:0;return(+$('#syncOffset').value||0)-q*60/(+$('#baseBpm').value)}
-async function saveSync(){if(!piece)return;piece.video=Object.assign(piece.video||{},{offset:+$('#syncOffset').value||0});piece.baseBpm=+$('#baseBpm').value;await DB.put('scores',piece)}
-$('#syncHere').onclick=()=>{if(!videoReady)return toast('반주 영상을 먼저 넣으세요');$('#syncOffset').value=video.currentTime.toFixed(2);saveSync();toast(`${$('#syncMeasure').value}마디 = ${video.currentTime.toFixed(2)}초로 맞췄습니다`)};
-$$('[data-nudge]').forEach(b=>b.onclick=()=>{$('#syncOffset').value=((+$('#syncOffset').value||0)+ +b.dataset.nudge).toFixed(2);saveSync()});
-$('#syncOffset').onchange=saveSync;
+/* 싱크 지점: [{m:마디(0부터), t:영상 초}] — 지점 사이는 직선(그 구간의 실제 템포), 바깥은 가까운 구간 템포로 연장. 지점이 하나면 원템포로 연장. */
+function getAnchors(){const v=piece&&piece.video;if(!v)return[];if(!v.anchors)v.anchors=v.offset!=null?[{m:0,t:+v.offset||0}]:[];return v.anchors}
+function syncPts(){const pts=getAnchors().filter(p=>measures[p.m]).map(p=>({q:measures[p.m].startQ,t:p.t})).sort((a,b)=>a.q-b.q);
+  const ok=[];for(const p of pts)if(!ok.length||p.t>ok[ok.length-1].t+0.05)ok.push(p);return ok.length?ok:[{q:0,t:0}]}
+function segIdx(pts,key,v){let i=0;while(i<pts.length-2&&v>=pts[i+1][key])i++;return i}
+function mapSync(pts,from,to,v,bps){if(pts.length<2){const r=from==='t'?bps:1/bps;return pts[0][to]+(v-pts[0][from])*r}
+  const i=segIdx(pts,from,v),a=pts[i],b=pts[i+1];return a[to]+(v-a[from])*(b[to]-a[to])/(b[from]-a[from])}
+const mediaToQ=(pts,t,bps)=>mapSync(pts,'t','q',t,bps), qToMedia=(pts,q,bps)=>mapSync(pts,'q','t',q,bps);
+function qpsAt(pts,q,bps){if(pts.length<2)return bps;const i=segIdx(pts,'q',q),a=pts[i],b=pts[i+1];return(b.q-a.q)/(b.t-a.t)}
+async function saveSync(){if(!piece)return;piece.baseBpm=+$('#baseBpm').value;await DB.put('scores',piece)}
+async function upsertAnchor(m,t){if(!piece||!piece.video)return toast('반주 영상을 먼저 넣으세요');const a=getAnchors();m=clamp(m,0,Math.max(0,measures.length-1));
+  const o=a.find(p=>p.m===m);if(o)o.t=+t;else a.push({m,t:+t});a.sort((x,y)=>x.m-y.m);
+  const bad=a.some((p,i)=>i&&p.t<=a[i-1].t+0.05);if(bad)toast('⚠ 뒤 마디가 앞 마디보다 이른 시각이에요 — 그 지점은 무시됩니다',3500);
+  await saveSync();renderSyncList()}
+function renderSyncList(){const L=$('#syncList');if(!L)return;const a=piece&&piece.video?getAnchors():[];
+  if(a.length<1){L.innerHTML='';return}const bpb=60/(+$('#baseBpm').value||100);
+  L.innerHTML=a.map((p,i)=>{let tempo='';const n=a[i+1];if(n&&measures[p.m]&&measures[n.m]&&n.t>p.t){const dq=measures[n.m].startQ-measures[p.m].startQ;tempo=` → ${n.m+1}마디까지 ♩≈${Math.round(dq/(n.t-p.t)*60)}`}
+    return`<div class="item"><div class="grow"><div class="name">${p.m+1}마디 = ${(+p.t).toFixed(2)}초</div><div class="meta">${tempo||(a.length===1?'원템포 ♩='+$('#baseBpm').value+'로 이어감':'이후는 앞 구간 템포로 이어감')}</div></div>
+      <button data-sedit="${i}">고치기</button>${a.length>1?`<button data-sdel="${i}">삭제</button>`:''}</div>`}).join('');
+  $$('[data-sedit]').forEach(b=>b.onclick=()=>{const p=a[+b.dataset.sedit];$('#syncMeasure').value=p.m+1;$('#syncOffset').value=(+p.t).toFixed(2);if(videoReady)video.currentTime=p.t});
+  $$('[data-sdel]').forEach(b=>b.onclick=async()=>{a.splice(+b.dataset.sdel,1);await saveSync();renderSyncList()})}
+$('#syncHere').onclick=async()=>{if(!videoReady)return toast('반주 영상을 먼저 넣으세요');const t=+video.currentTime.toFixed(2);$('#syncOffset').value=t.toFixed(2);
+  await upsertAnchor((+$('#syncMeasure').value||1)-1,t);toast(`${$('#syncMeasure').value}마디 = ${t.toFixed(2)}초 지점을 저장했어요`)};
+$$('[data-nudge]').forEach(b=>b.onclick=()=>{$('#syncOffset').value=((+$('#syncOffset').value||0)+ +b.dataset.nudge).toFixed(2);upsertAnchor((+$('#syncMeasure').value||1)-1,+$('#syncOffset').value)});
+$('#syncSave').onclick=()=>upsertAnchor((+$('#syncMeasure').value||1)-1,+$('#syncOffset').value||0);
+$('#syncOffset').onchange=()=>upsertAnchor((+$('#syncMeasure').value||1)-1,+$('#syncOffset').value||0);
 let tapsV=[];$('#tapBpm').onclick=()=>{const t=performance.now();tapsV=tapsV.filter(x=>t-x<3000);tapsV.push(t);
   if(tapsV.length>=4){const d=(tapsV[tapsV.length-1]-tapsV[0])/(tapsV.length-1);const b=Math.round(60000/d);$('#baseBpm').value=b;updateTempoLbl();saveSync();$('#tapInfo').textContent=`♩=${b}`}else $('#tapInfo').textContent=`탭 ${tapsV.length}…`};
 
 /* ====================== 재생·녹음·채점 엔진 ====================== */
 const P={playing:false,weak:null};let tickT=null,rafId=null,wakeLock=null;
 function posQ(){
-  if(P.useVideo){const media=P.anchorMedia+(ac.currentTime-P.anchorCtx)*P.ratio;return(media-P.offset)*P.baseBpm/60}
+  if(P.useVideo){const media=P.anchorMedia+(ac.currentTime-P.anchorCtx)*P.ratio;return mediaToQ(P.pts,media,P.baseBpm/60)}
   return P.startQ+(ac.currentTime-P.t0)*P.baseBpm*P.ratio/60}
+function curQps(q){return P.useVideo?qpsAt(P.pts,q,P.baseBpm/60):P.baseBpm/60}
 async function startTake(){
   if(!scoreReady)return toast('악보를 먼저 여세요');
   ensureAudio();const rec=$('#recChk').checked;if(rec&&!(await ensureMic()))return;
@@ -637,7 +661,7 @@ async function startTake(){
   Object.assign(P,{playing:true,sm,em,startQ,endQ,ratio,baseBpm,countInQ,rec,frames:[],events,evPtr:0,notes,notePtr:0,startedAt:performance.now(),
     useVideo:videoReady,stepPtr:stepAtQ(startQ)});
   cursorTo(P.stepPtr);
-  if(P.useVideo){P.offset=syncOffsetSec();const tStart=Math.max(0,P.offset+(startQ-countInQ)*60/baseBpm);
+  if(P.useVideo){P.pts=syncPts();const tStart=Math.max(0,qToMedia(P.pts,startQ-countInQ,baseBpm/60));
     video.playbackRate=ratio;video.preservesPitch=true;video.mozPreservesPitch=true;video.webkitPreservesPitch=true;
     video.currentTime=tStart;try{await video.play()}catch(e){toast('영상 재생 실패: '+e.message);P.useVideo=false}
     P.anchorMedia=video.currentTime;P.anchorCtx=ac.currentTime;}
@@ -654,9 +678,9 @@ function stopTakeRec(){try{if(takeRec&&takeRec.state!=='inactive')takeRec.stop()
 const lastPitches=[];
 function tick(){
   if(!P.playing)return;
-  if(P.useVideo){const drift=video.currentTime-(P.anchorMedia+(ac.currentTime-P.anchorCtx)*P.ratio);if(Math.abs(drift)>0.08||video.paused){P.anchorMedia=video.currentTime;P.anchorCtx=ac.currentTime}
+  if(P.useVideo){const drift=video.currentTime-(P.anchorMedia+(ac.currentTime-P.anchorCtx)*P.ratio);if(Math.abs(drift)>0.08||video.paused){P.anchorMedia=video.currentTime;P.anchorCtx=ac.currentTime}else P.anchorMedia+=drift*0.08
     if(video.ended){finishTake();return}}
-  const pq=posQ(),effBps=P.baseBpm*P.ratio/60,lookQ=0.12*effBps,now=ac.currentTime;
+  const pq=posQ(),effBps=curQps(pq)*P.ratio,lookQ=0.12*effBps,now=ac.currentTime;
   while(P.evPtr<P.events.length&&P.events[P.evPtr].q<pq+lookQ){const ev=P.events[P.evPtr++];if(ev.q<pq-0.04*effBps)continue;
     const when=now+Math.max(0,(ev.q-pq)/effBps);
     if(ev.type==='click')click(when,ev.accent);else playNote(when,ev.n.midis,ev.n.durQ/effBps,ev.detune);}
@@ -671,11 +695,11 @@ function frame(){if(!P.playing)return;drawLane();
     $('#liveNote').textContent=noteName(r);$('#liveCents').textContent=(c>0?'+':'')+c+' 센트';$('#liveCents').style.color=Math.abs(c)<=settings.tolCents?'var(--good)':'var(--bad)'}
   else if(P.rec){$('#liveNote').textContent='–';$('#liveCents').textContent=''}
   const pq=posQ();const m=pq<P.startQ?null:measures.findIndex((x,i)=>pq>=x.startQ&&(i===measures.length-1||pq<measures[i+1].startQ));
-  $('#liveMeasure').textContent=pq<P.startQ?'카운트인…':`${m+1}마디 · ${Math.round(P.baseBpm*P.ratio)} BPM`;
+  $('#liveMeasure').textContent=pq<P.startQ?'카운트인…':`${m+1}마디 · ${Math.round(curQps(pq)*60*P.ratio)} BPM`;
   if(document.body.classList.contains('stage')){$('#stNote').textContent=$('#liveNote').textContent;$('#stCents').textContent=$('#liveCents').textContent;$('#stCents').style.color=$('#liveCents').style.color;$('#stMeas').textContent=$('#liveMeasure').textContent}
   rafId=requestAnimationFrame(frame);}
 function evaluate(n){
-  const effMsQ=60000/(P.baseBpm*P.ratio);const F=P.frames;
+  const qps=curQps(n.startQ)*P.ratio,effMsQ=1000/qps;const F=P.frames;
   const centsTo=mi=>{let best=1e9;for(const t of n.midis){let d=(mi-t)*100;if(Math.abs(d)>600)d-=1200*Math.round(d/1200);if(Math.abs(d)<Math.abs(best))best=d}return best};
   const onTol=Math.max(35,settings.tolCents+8);const rawNear=mi=>n.midis.some(t=>Math.abs((mi-t)*100)<=onTol);
   const a=n.startQ+Math.min(0.2*n.durQ,0.5),b=n.startQ+0.9*n.durQ;
@@ -684,7 +708,7 @@ function evaluate(n){
   if(win.length&&voiced.length>=Math.max(1,win.length*0.35)){
     res.cents=Math.round(median(voiced.map(f=>centsTo(f.midi))));res.pitchOk=Math.abs(res.cents)<=settings.tolCents;
     const samePrev=n.prev&&n.prev.midis.some(x=>n.midis.includes(x))&&Math.abs(n.prev.startQ+n.prev.durQ-n.startQ)<0.05;
-    if(!samePrev){const lo=Math.max(n.startQ-0.4*P.baseBpm*P.ratio/60,n.prev?n.prev.startQ+n.prev.durQ*0.5:-1e9),hi=n.startQ+0.6*n.durQ;
+    if(!samePrev){const lo=Math.max(n.startQ-0.4*qps,n.prev?n.prev.startQ+n.prev.durQ*0.5:-1e9),hi=n.startQ+0.6*n.durQ;
       let on=null;for(let i=0;i<F.length-1;i++){const f=F[i],g=F[i+1];if(f.q<lo)continue;if(f.q>hi)break;
         if(f.midi!=null&&g.midi!=null&&rawNear(f.midi)&&rawNear(g.midi)){on=f.q;break}}
       if(on!=null){res.tms=Math.round((on-n.startQ)*effMsQ);res.timeOk=Math.abs(res.tms)<=settings.tolMs}}
@@ -732,6 +756,15 @@ function recordTake(done,secs,aborted){
       else W.passes=0;}}
   else{const st=secState[key];if(score>=90&&P.ratio<1)msg=`좋아요 — 속도를 ${pct(Math.min(1,P.ratio+0.05))}로 올려 보세요`;else if(score<60)msg='속도를 10% 낮추거나 구간을 줄여 보세요';}
   showResult(take,done,msg);updateModeHint();}
+// 같은 곡·같은 구간의 점수(선)와 속도(막대) 추이 — 최근 20판
+function trendSvg(t){const T=takes.filter(x=>x.pid===t.pid&&x.sm===t.sm&&x.em===t.em).slice(-20);if(T.length<2)return'';
+  const W=300,H=70,n=T.length,X=i=>8+i*(W-16)/(n-1),Y=s=>H-8-s/100*(H-18);
+  const bars=T.map((x,i)=>{const h=Math.min(1.2,x.ratio)/1.2*(H-18);return`<rect x="${X(i)-3}" y="${H-8-h}" width="6" height="${h}" fill="var(--target)" opacity=".7"><title>${pct(x.ratio)}</title></rect>`}).join('');
+  const line=T.map((x,i)=>`${X(i).toFixed(1)},${Y(x.score).toFixed(1)}`).join(' ');
+  const dots=T.map((x,i)=>`<circle cx="${X(i).toFixed(1)}" cy="${Y(x.score).toFixed(1)}" r="${i===n-1?4:2.5}" fill="${x.score>=90?'#1a9e5c':x.score>=70?'#e08a00':'#d93636'}"><title>${x.score}점 · ${pct(x.ratio)}</title></circle>`).join('');
+  const first=T[0],best=Math.max(...T.map(x=>x.score));
+  return`<div class="hint" style="margin-top:10px">이 구간 추이 (${n}판 · 처음 ${first.score}점/${pct(first.ratio)} → 지금 ${t.score}점/${pct(t.ratio)} · 최고 ${best}점) — 선=점수, 막대=속도</div>
+    <svg viewBox="0 0 ${W} ${H}" style="width:100%;max-width:420px;height:auto;display:block"><line x1="0" x2="${W}" y1="${Y(90)}" y2="${Y(90)}" stroke="#1a9e5c" stroke-dasharray="3 3" opacity=".5"/>${bars}<polyline points="${line}" fill="none" stroke="var(--accent2)" stroke-width="2"/>${dots}</svg>`}
 function showResult(t,done,msg){$('#stScore').textContent=t.score+'점';
   const per={};for(const n of done){const p=per[n.m]||(per[n.m]=[0,0]);p[0]++;if(n.res.st==='good')p[1]++}
   const heat=Object.keys(per).map(Number).sort((a,b)=>a-b).map(m=>{const r=per[m][1]/per[m][0];const col=r>=0.9?'#1a9e5c':r>=0.7?'#8fb339':r>=0.5?'#e08a00':'#d93636';
@@ -741,7 +774,7 @@ function showResult(t,done,msg){$('#stScore').textContent=t.score+'점';
   $('#resultBody').innerHTML=`<div class="row" style="align-items:flex-end"><div class="res-score">${t.score}<span style="font-size:18px">점</span></div><div class="hint" style="margin-left:8px">${t.sm+1}~${t.em+1}마디 · ${pct(t.ratio)} (${t.bpm} BPM)</div></div>
     <div class="stats"><div class="stat"><b>${t.pitchAcc}%</b><span>음정</span></div><div class="stat"><b>${t.timeAcc==null?'–':t.timeAcc+'%'}</b><span>박자</span></div><div class="stat"><b>${done.length}</b><span>채점한 음</span></div></div>
     <div class="hint">${tend}${rush}</div>${msg?`<div style="margin-top:8px;font-weight:700">${msg}</div>`:''}
-    <div class="hint" style="margin-top:10px">마디별 (누르면 그 마디만 연습)</div><div class="heat">${heat}</div><div id="takeAudio"></div>`;
+    <div class="hint" style="margin-top:10px">마디별 (누르면 그 마디만 연습)</div><div class="heat">${heat}</div>${trendSvg(t)}<div id="takeAudio"></div>`;
   $$('#resultBody .heat div').forEach(d=>d.onclick=()=>{const m=+d.dataset.m;$('#secStart').value=m+1;$('#secEnd').value=Math.min(measures.length,m+2);onSectionChange();toast(`${m+1}~${Math.min(measures.length,m+2)}마디로 구간을 잡았어요`)});}
 
 /* ---------- 노래방식 음높이 레인 ---------- */
@@ -753,7 +786,8 @@ function drawLane(){
   const cs=getComputedStyle(document.documentElement);const sub=cs.getPropertyValue('--sub'),line=cs.getPropertyValue('--line'),tgt=cs.getPropertyValue('--target');
   if(!scoreReady){g.fillStyle=sub;g.font='14px sans-serif';g.fillText('악보를 열면 여기에 목표 음과 내 음이 노래방처럼 흐릅니다',16,H/2);return}
   const[sm,em]=getSection();const s0=measures[sm].startQ,s1=measures[em].startQ+measures[em].durQ;
-  const pq=P.playing?posQ():s0;const span=Math.max(6,Math.min(12,(W/90)));const x0=pq-span*0.25,x1=pq+span*0.75;
+  const review=!P.playing&&P.frames&&P.frames.length>10&&P.sm===sm&&P.em===em;
+  const pq=P.playing?posQ():s0;const span=Math.max(6,Math.min(12,(W/90)));const x0=review?s0-0.2:pq-span*0.25,x1=review?s1+0.2:pq+span*0.75;
   const sec=evNotes.filter(e=>e.startQ+e.durQ>=s0&&e.startQ<s1);
   let lo=Infinity,hi=-Infinity;for(const e of sec)for(const m of e.midis){lo=Math.min(lo,m);hi=Math.max(hi,m)}
   if(lo===Infinity){lo=60;hi=72}lo-=2;hi+=2;if(hi-lo<12){const c=(hi+lo)/2;lo=c-6;hi=c+6}
@@ -766,10 +800,11 @@ function drawLane(){
   for(const e of sec){if(e.startQ+e.durQ<x0||e.startQ>x1)continue;const col=e.res?RES_COLOR[e.res.st]:tgt;g.fillStyle=col;g.globalAlpha=e.res?0.85:1;
     for(const m of e.midis){const x=X(e.startQ),w=Math.max(3,X(e.startQ+e.durQ)-x-2);g.beginPath();g.roundRect?g.roundRect(x,Y(m)-rowH/2,w,rowH,3):g.rect(x,Y(m)-rowH/2,w,rowH);g.fill()}g.globalAlpha=1}
   if(P.frames&&P.frames.length){g.lineWidth=2.5;let prev=null;
-    for(let i=Math.max(0,P.frames.length-1500);i<P.frames.length;i++){const f=P.frames[i];if(f.q<x0||f.midi==null){prev=null;continue}
+    for(let i=review?0:Math.max(0,P.frames.length-1500);i<P.frames.length;i++){const f=P.frames[i];if(f.q<x0||f.midi==null){prev=null;continue}
       const st=stepAtQ(f.q),ev=steps[st]&&steps[st].ev;let ok=false;if(ev)ok=ev.midis.some(t=>Math.abs((f.midi-t)*100)<=settings.tolCents);
       g.strokeStyle=ok?'#1a9e5c':'#d93636';const x=X(f.q),y=Y(clamp(f.midi,lo,hi));
       if(prev&&x-prev[0]<12){g.beginPath();g.moveTo(prev[0],prev[1]);g.lineTo(x,y);g.stroke()}else{g.fillStyle=g.strokeStyle;g.fillRect(x-1,y-1,2,2)}prev=[x,y]}}
+  if(review){g.fillStyle=sub;g.textAlign='right';g.fillText('지난 연주 전체',W-6,H-10);g.textAlign='left';g.lineWidth=1;return}
   g.strokeStyle='#c8692b';g.lineWidth=2;g.beginPath();g.moveTo(X(pq),0);g.lineTo(X(pq),H);g.stroke();g.lineWidth=1;}
 
 /* ====================== 연습 탭 이벤트 ====================== */
@@ -779,7 +814,7 @@ $$('#modeSeg button').forEach(b=>b.onclick=()=>setMode(b.dataset.mode));
 ['#secStart','#secEnd'].forEach(s=>$(s).addEventListener('change',onSectionChange));
 $('#secAll').onclick=()=>{$('#secStart').value=1;$('#secEnd').value=measures.length||1;onSectionChange()};
 $('#ratio').oninput=()=>{updateTempoLbl();if(mode==='auto'&&piece){const k=secKey();secState[k]=Object.assign(secState[k]||{last:'-'},{ratio:getRatio()});LS.set('sections',secState)}};
-$('#baseBpm').onchange=()=>{updateTempoLbl();saveSync()};
+$('#baseBpm').onchange=()=>{updateTempoLbl();saveSync();renderSyncList()};
 for(const k of ['volAcc','volMel','volMet']){const el=$('#'+k);el.value=settings[k];el.oninput=()=>{settings[k]=+el.value;saveSettings();applyVolumes()}}
 $('#countChk').checked=settings.countIn;$('#countChk').onchange=e=>{settings.countIn=e.target.checked;saveSettings()};
 $('#partSel').onchange=async e=>{partIdx=+e.target.value;piece.partIdx=partIdx;await DB.put('scores',piece);renderScore();onSectionChange()};
@@ -911,6 +946,14 @@ async function openExercise(kind){const k=getKey();const xml=kind==='scale'?make
   const all=await DB.all('scores');let rec=all.find(r=>r.name===name);if(!rec)rec=await addPiece(name,xml,'xml',{exercise:true,inst:settings.instrument});else if(rec.data!==xml){rec.data=xml;await DB.put('scores',rec)}switchTab('practice');await openPiece(rec);setMode('auto')}
 
 /* ====================== 추천 ====================== */
+// 음정 지도: 음마다 중앙값 센트(±50 막대) — 4번 이상 친 음만
+function intonationMap(played){const by={};for(const n of played)(by[n.midi]||(by[n.midi]=[])).push(n.c);
+  const rows=Object.entries(by).filter(([,a])=>a.length>=4).map(([m,a])=>({m:+m,c:median(a),n:a.length,sd:median(a.map(x=>Math.abs(x-median(a))))})).sort((a,b)=>a.m-b.m);
+  if(rows.length<3)return'';const tol=settings.tolCents;
+  return`<div class="card" style="margin-top:12px"><h2>음정 지도</h2><div class="hint" style="margin-bottom:8px">음마다 평소 얼마나 높게(오른쪽)·낮게(왼쪽) 내는지. 가운데 띠는 허용 ±${tol}센트, 흐린 선은 흔들림 폭.</div>
+    <div style="display:grid;grid-template-columns:42px 1fr 64px;gap:3px 8px;align-items:center;font-size:12px">${rows.map(r=>{const x=50+clamp(r.c,-50,50),col=Math.abs(r.c)<=tol*0.5?'#1a9e5c':Math.abs(r.c)<=tol?'#8fb339':'#d93636';
+      const s1=50+clamp(r.c-r.sd,-50,50),s2=50+clamp(r.c+r.sd,-50,50);
+      return`<b>${noteName(r.m)}</b><div style="position:relative;height:14px;background:var(--line);border-radius:7px"><div style="position:absolute;left:${50-Math.min(50,tol)}%;width:${2*Math.min(50,tol)}%;top:0;bottom:0;background:rgba(26,158,92,.15)"></div><div style="position:absolute;left:50%;top:0;bottom:0;width:1px;background:var(--sub)"></div><div style="position:absolute;left:${s1}%;width:${Math.max(0.5,s2-s1)}%;top:6px;height:2px;background:${col};opacity:.45"></div><div style="position:absolute;left:calc(${x}% - 5px);top:2px;width:10px;height:10px;border-radius:5px;background:${col}"></div></div><span class="hint">${r.c>0?'+':''}${Math.round(r.c)}¢ · ${r.n}번</span>`}).join('')}</div></div>`}
 function renderCoach(){
   const box=$('#coachBody');const since=Date.now()-30*864e5;const T=takes.filter(t=>t.t>=since&&(t.inst||'violin')===settings.instrument);
   if(!T.length){box.innerHTML=`<div class="card empty">녹음·채점 기록이 쌓이면 부족한 부분을 짚고 연습곡을 추천합니다.<br>연습 탭에서 <b>녹음·채점</b>을 켜고 한 번 쳐 보세요.</div>`;return}
@@ -922,6 +965,7 @@ function renderCoach(){
   const mins=Math.round(Object.values(practiceLog).reduce((a,b)=>a+b,0)/60);
   let html=`<div class="tiles"><div class="tile"><b>${Math.round(pitchAcc*100)}%</b><span>음정 정확도 (30일)</span></div><div class="tile"><b>${Math.round(timeAcc*100)}%</b><span>박자 정확도</span></div>
     <div class="tile"><b>${meanC>0?'+':''}${Math.round(meanC)}¢</b><span>음정 치우침 (+높음 −낮음)</span></div><div class="tile"><b>${T.length}판</b><span>채점 · 누적 ${mins}분</span></div></div>`;
+  html+=intonationMap(played);
   const recs=[];
   // 현별
   const I=curInst(),EX=I.ex;const strs=I.str.map(([n,m],i)=>[n+'현',m,i<I.str.length-1?I.str[i+1][1]-1:200]).map(([n,a,b])=>({n,a:notes.filter(x=>x.midi>=a&&x.midi<=b)})).filter(s=>s.a.length>=8).map(s=>({n:s.n,r:rate(s.a),c:s.a.filter(x=>x.c!=null)}));
