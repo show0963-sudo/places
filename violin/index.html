@@ -324,6 +324,10 @@ button.link:hover{text-decoration:underline}
 .tab.on{animation:tabIn var(--dur-2) var(--ease-out)}
 @keyframes tabIn{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
 @media (prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}.tt{transform:none!important}}
+/* 연습실 A안: 내 방(구운 그림) 배경 위에 유리 카드, 오른쪽 위 꾸미기 */
+body.has-room{background:transparent!important}body.has-room::before{inset:0;background:linear-gradient(rgba(242,242,247,.38),rgba(242,242,247,.6)),var(--room) center/cover no-repeat}
+.decor-btn{display:inline-flex;align-items:center;gap:6px;margin-left:auto;padding:8px 14px;border-radius:999px;border:0;font:inherit;font-size:14px;font-weight:600;color:var(--ink);text-decoration:none;cursor:pointer;flex:none}
+.decor-btn svg{width:16px;height:16px}@media (min-width:900px){.decor-btn{order:3}}
 /* ====== 집중 연습(곡 누르면 바로 악보 → 멈추면 설정 → 끝나면 점수) ====== */
 :root{--fxl:0px}@media (min-width:1100px){html.nr-push{--fxl:84px}}
 #fx{display:none}
@@ -403,6 +407,7 @@ body.fxr-open #scoreWrap{filter:blur(3px);opacity:.55}
 <body>
 <header class="top">
   <div class="brand"><select id="instSel" title="악기" aria-label="악기"><option value="violin">바이올린</option><option value="viola">비올라</option><option value="cello">첼로</option></select> 연습실</div>
+  <button id="decorBtn" class="decor-btn glass" title="내 연습실을 꾸며요. 연습으로 모은 포인트로 소품을 놓을 수 있어요"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 21l3-1 11-11-2-2L4 18z"/><path d="M14 6l2-2 4 4-2 2"/></svg>꾸미기</button>
   <nav id="tabs">
     <button data-tab="home" class="on">홈</button>
     <button data-tab="practice" data-group="1">연습</button>
@@ -2258,6 +2263,13 @@ function bdBars(){const pid=$('#bdPiece').value,T=takes.filter(t=>t.pid===pid).s
   $('#bdBars').innerHTML=T.map(t=>`<div title="${new Date(t.t).toLocaleString()}"><span>${t.score}</span><i style="height:${Math.max(4,t.score)}%"></i></div>`).join('')}
 $('#bdPiece').onchange=bdBars;
 $$('#bdSeg button').forEach(b=>b.onclick=()=>{bdRange=b.dataset.bd;$$('#bdSeg button').forEach(x=>x.classList.toggle('on',x===b));renderBoard()});
+
+/* ---------- 연습실 A안: 방 배경 + 꾸미기 단추 ---------- */
+function roomApply(){const u=nookRoomBake();document.body.classList.toggle('has-room',!!u);document.body.style.setProperty('--room',u?`url("${u.replace(/"/g,'%22')}")`:'none')}
+$('#decorBtn').onclick=()=>{const u=VP_CONFIG.more&&VP_CONFIG.more.room;const h=nookHome();
+  if(u&&/^https:\/\//.test(u)){open(u+(u.includes('?')?'&':'?')+'room=practice','_blank','noopener');return}
+  toast(`방 꾸미기는 3D 스튜디오가 열리면 바로 이어져요${h&&h.points?` · 모은 포인트 ${h.points}`:''}`,3000)};
+roomApply();addEventListener('storage',e=>{if(e.key==='nook.home.v1')roomApply()});
 
 $('#fxBtn').onclick=()=>{ensureAudio();fxEnter(true)};
 /* ====================== 탭 ====================== */
