@@ -42,14 +42,30 @@ h3{font-size:17px;margin:30px 4px 12px}
 .soon b{display:block;font-size:15px;margin:6px 0 4px}
 .soon p{margin:0;font-size:13px;color:var(--txt-3);line-height:1.45}
 .note{margin:28px 4px 0;font-size:13px;color:var(--txt-3);line-height:1.6}
+.room{padding:16px 18px;margin:0 0 18px;background:linear-gradient(160deg,var(--gl-bg),var(--gl-bg-2));-webkit-backdrop-filter:var(--gl-blur);backdrop-filter:var(--gl-blur);box-shadow:inset 0 1px 0 var(--gl-rim),inset 0 0 0 1px var(--gl-edge),var(--gl-sh)}
+.room .rt{display:flex;align-items:center;gap:8px}.room .rt b{font-size:16px}
+.room p{margin:10px 0 0;font-size:13px;color:var(--txt-3);line-height:1.5}
+.room .chip{font-size:12px;font-weight:600;color:var(--txt-2);background:var(--chip-bg);border-radius:999px;padding:3px 9px}
+.room .mini{margin-left:auto;font-size:13px;font-weight:600;color:var(--accent);background:var(--accent-soft);border-radius:999px;padding:6px 12px}
+.monitor{margin:12px auto 0;max-width:560px}
+.monitor .scr{display:grid;grid-template-columns:repeat(auto-fill,minmax(140px,1fr));gap:8px;padding:12px;border-radius:14px;background:#15171C;box-shadow:0 0 0 6px #2B2E36,0 10px 24px rgba(0,0,0,.18)}
+.monitor .scr a{display:block;padding:12px;border-radius:10px;background:rgba(255,255,255,.06);color:#fff}
+.monitor .scr a:hover{background:rgba(10,132,255,.35)}
+.monitor .scr small{display:block;font-size:11px;color:rgba(255,255,255,.6)}.monitor .scr b{font-size:14px}
+.monitor .stand{display:block;width:90px;height:18px;margin:6px auto 0;border-radius:0 0 10px 10px;background:linear-gradient(#2B2E36,#3A3D46)}
+.page-bg{position:fixed;inset:0;z-index:-1;overflow:hidden;pointer-events:none}
+.room-bake{position:absolute;inset:-20px;background:center/cover no-repeat;filter:blur(6px) saturate(1.05);opacity:.9}
+.room-bake::after{content:"";position:absolute;inset:0;background:linear-gradient(180deg,rgba(242,242,247,.55),rgba(242,242,247,.8))}
 @media (max-width:640px){.hero{grid-template-columns:1fr}.hero .art{min-height:180px}h1{font-size:24px}}
 </style>
 </head>
 <body>
+<div class="page-bg" aria-hidden="true"></div>
 <div class="top"><div class="bar"><b>게임방</b><span>매달 새 게임</span></div></div>
 <main>
   <h1>게임방</h1>
   <p class="lead">취미 공간의 게임방이에요. 한 달에 한 편씩 깊이 있는 게임을 내고, 꾸준히 새 캐릭터와 스테이지를 더해요. 모든 게임에 랭킹과 업적이 있어요. 설치 없이 폰과 PC 브라우저에서 바로 해요.</p>
+  <div id="roomSlot"></div>
 
   <a class="card hero" href="https://show0963-sudo.github.io/oath-of-ashes/">
     <div class="art"><video src="media/oath.mp4" poster="media/oath.jpg" autoplay muted loop playsinline aria-label="재의 서약 플레이 영상"></video></div>
@@ -77,6 +93,28 @@ h3{font-size:17px;margin:30px 4px 12px}
   </div>
   <p class="note">예정 게임은 바뀔 수 있어요. 게임 기록은 이 기기 브라우저에만 저장돼요.</p>
 </main>
+<script src="../shared/nook-home.js"></script>
+<script>
+/* 내 방 연결(shared/nook-home.js): 스튜디오에서 '게임방' 구역에 모니터를 놓으면 "방 모니터" 게임판이 켜져요. */
+(() => {
+  const NH = window.NookHome, slot = document.getElementById('roomSlot'); if(!NH || !slot) return;
+  const STUDIO = 'https://claude.ai/artifact/S2HSbWqanGphrXaUbM1RJu';
+  const GAMES = [...document.querySelectorAll('main a.card[href]')].filter(a => !/^https?:/.test(a.getAttribute('href')))
+    .map(a => ({href:a.getAttribute('href'), n:(a.querySelector('h2,b')||{}).textContent||'', wk:(a.querySelector('.wk,.tag')||{}).textContent||''}));
+  const esc = s => String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+  function draw(){
+    NH.applyBake('games');
+    const z = NH.zone('games'), deco = NH.studioHref('games', STUDIO);
+    if(!z){ slot.innerHTML = `<div class="card room"><div class="rt"><b>내 게임 구역</b><a class="mini" href="${esc(deco)}" target="_blank" rel="noopener">꾸미기</a></div><p>누크 OS 스튜디오에서 내 방에 '게임방' 구역을 칠하고 모니터를 놓으면, 여기에 방 모니터 게임판이 켜져요.</p></div>`; return; }
+    const mon = NH.has('games', ['monitor', 'tv', 'projector']);
+    slot.innerHTML = `<div class="card room"><div class="rt"><b>내 게임 구역</b><span class="chip">${esc(z.room.name || '내 방')}${z.room.kind === 'virtual' ? ' · 드림룸' : ''}</span><a class="mini" href="${esc(deco)}" target="_blank" rel="noopener">꾸미기</a></div>
+      ${mon ? `<div class="monitor" aria-label="방 모니터"><div class="scr">${GAMES.map(g => `<a href="${esc(g.href)}"><small>${esc(g.wk)}</small><b>${esc(g.n)}</b></a>`).join('')}</div><i class="stand"></i></div>
+        <p>모니터가 있어 방 모니터 게임판이 켜졌어요. PC나 큰 화면에서 눌러 바로 시작해요.</p>`
+      : `<p>${NH.planned('games', ['monitor', 'tv', 'projector']) ? '주문한 모니터가 도착해 "있음"으로 바꾸면' : '구역에 모니터를 놓으면'} 방 모니터 게임판이 켜져요.</p>`}</div>`;
+  }
+  draw(); NH.onChange(draw);
+})();
+</script>
 <script src="../shared/nook-rail.js" data-mode="push" defer></script>
 </body>
 </html>

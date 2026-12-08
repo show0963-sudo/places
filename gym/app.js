@@ -37,6 +37,7 @@ const P = {
   check:'<path d="m5 12 4.5 4.5L19 7"/>',
   play:'<path d="M8 5v14l11-7z"/>',
   pause:'<path d="M8 5v14M16 5v14"/>',
+  mirror:'<rect x="6" y="2.5" width="12" height="19" rx="6"/><path d="M9.5 8.5l3-3M9.5 12.5l5-5"/>',
   swap:'<path d="M7 7h12l-3-3M17 17H5l3 3"/>',
   trash:'<path d="M4 7h16M10 11v6M14 11v6M6 7l1 13h10l1-13M9 7V4h6v3"/>',
   timer:'<circle cx="12" cy="13" r="8"/><path d="M12 9v4l2.5 2.5M9 2h6"/>',
@@ -178,10 +179,9 @@ function renderToday(){
     <div class="card"><div class="spread"><h2>오늘 먹은 것</h2><button class="btn sm" data-go="food">${ico('plus')}적기</button></div>
       ${macroBars(food, tg, true)}</div>
     ${linkTodayCard()}
-    <div class="card"><h2>내 운동방 ${tip('3D 스튜디오의 운동방 규모와 같은 단계예요. 기구를 더 들이면 여기서 바꾸면 운동이 그 기구에 맞게 바뀌어요.')}</h2>
-      <p class="sub" style="margin-top:0">${esc(tierName())}: ${esc(D.TIERS[settings.tier].has)}</p>
-      <div class="row"><button class="btn sm" id="setupBtn">${ico('dumbbell')}기구·목표 바꾸기</button>${CFG.studio?`<a class="btn sm" href="${esc(CFG.studio)}" target="_blank" rel="noopener" data-tip="3D 스튜디오에서 [운동방]을 누르고 '${esc(tierName())}'을 고르면 실제 판매 기구로 꾸민 방을 볼 수 있어요.">${ico('cube')}3D로 꾸미기</a>`:''}</div></div>
+    ${roomCard()}
   </div></div>`;
+  bindRoomCard(v);
   $('#startBtn',v).onclick = () => startSession(plan);
   $('#forceBtn',v) && ($('#forceBtn',v).onclick = () => { const sp=split(), n=weekLogs().filter(l => l.type!=='mob').length; startSession(buildPlan(sp[n % sp.length])); });
   $('#setupBtn',v).onclick = openSetup;
@@ -272,12 +272,58 @@ function renderMoves(){
   $$('[data-g]',v).forEach(b => b.onclick = () => { S.moveG=b.dataset.g; renderMoves(); });
   $$('[data-move]',v).forEach(b => b.onclick = () => openMove(b.dataset.move));
 }
+/* ---------- 내 방 연결 (shared/nook-home.js, nook.home.v1) ---------- */
+// 스튜디오에서 실제 방에 '운동방' 구역을 칠하고 기구를 놓으면, 여기서 그 구역 가구만 읽어 기능을 켜요.
+const NH = window.NookHome || null;
+const KIND_KO = {mirror:'거울', gbench:'벤치', grack:'파워랙', gdbpair:'덤벨', gdbset:'덤벨 세트', gdbrack:'덤벨 랙', gbarbell:'바벨', gplates:'원판', gkbell:'케틀벨', gtread:'러닝머신', gbike:'실내자전거', grower:'로잉머신', gmach:'헬스 머신', gsmith:'스미스머신', gpull:'철봉', gmat:'요가매트', gfloor:'고무 매트', gchair:'의자', gtab:'태블릿', tv:'TV', monitor:'모니터'};
+const TIER_OF = {gmach:3, gsmith:3, grack:2, gtread:2, gbike:2, grower:2, gbench:1, gbarbell:1, gdbpair:1, gdbset:1, gdbrack:1, gplates:1};
+const gymZone = () => NH ? NH.zone('gym') : null;
+const zoneTier = () => { const ks=NH ? NH.kinds('gym') : []; return ks.length ? Math.max(0, ...ks.map(k => TIER_OF[k]||0)) : null; };
+const hasMirror = () => !!(NH && NH.has('gym','mirror'));
+const studioHref = () => NH ? NH.studioHref('gym', CFG.studio) : (CFG.studio||'');
+const applyBake = () => { NH && NH.applyBake('gym'); };
+function renderDeco(){
+  const a=$('#decoBtn'); if(!a) return; const h=studioHref();
+  a.hidden=!h; if(h) a.href=h;
+}
+function roomCard(){
+  const z=gymZone(), zt=zoneTier(), deco=studioHref();
+  const decoBtn = deco ? `<a class="btn sm" href="${esc(deco)}" target="_blank" rel="noopener" data-tip="스튜디오에서 방을 꾸미고 운동 구역에 기구를 놓아요. 놓은 기구와 거울이 이 앱에 바로 이어져요.">${ico('cube')}꾸미기</a>` : '';
+  if(!z) return `<div class="card"><h2>내 운동방 ${tip('3D 스튜디오의 운동방 규모와 같은 단계예요. 기구를 더 들이면 여기서 바꾸면 운동이 그 기구에 맞게 바뀌어요.')}</h2>
+      <p class="sub" style="margin-top:0">${esc(tierName())}: ${esc(D.TIERS[settings.tier].has)}</p>
+      <p class="small muted" style="margin:0 0 12px">스튜디오에서 내 방 바닥에 '운동방' 구역을 칠하면, 놓은 기구로 동작이 맞춰지고 거울을 놓으면 자세 거울이 켜져요.</p>
+      <div class="row"><button class="btn sm" id="setupBtn">${ico('dumbbell')}기구·목표 바꾸기</button>${decoBtn}</div></div>`;
+  const all=NH.kinds('gym', true), here=NH.kinds('gym'), names=[...new Set(all)].filter(k => KIND_KO[k] && k!=='gfloor' && k!=='gtab');
+  const off = zt!==null && zt!==settings.tier;
+  return `<div class="card"><div class="spread"><h2>내 운동 구역 ${tip('누크 OS 스튜디오에서 칠한 구역이에요. 실제 방은 "있음"이거나 도착·설치한 가구만 기능을 켜고, 주문 전 계획은 흐리게 보여요.')}</h2><span class="tag">${esc(z.room.name||'내 방')}${z.room.kind==='virtual'?' · 드림룸':''}</span></div>
+      <div class="kit">${names.map(k => `<span class="tag ${here.includes(k)?'acc':'plan'}">${esc(KIND_KO[k])}</span>`).join('') || '<span class="muted small">아직 놓은 기구가 없어요</span>'}</div>
+      <p class="small" style="margin:10px 0 0">${hasMirror()?`${ico('check')} 거울이 있어 동작 시범에서 <b>자세 거울</b>을 쓸 수 있어요.`:'<span class="muted">벽 거울을 놓으면 동작 시범에서 자세 거울이 켜져요.</span>'}</p>
+      ${off?`<p class="small" style="margin:6px 0 0">구역 기구로는 <b>${esc(D.TIERS[zt].name)}</b> 동작까지 할 수 있어요. 지금 설정은 ${esc(tierName())}이에요.</p>`:''}
+      <div class="row" style="margin-top:12px">${off?`<button class="btn sm primary" id="zoneTierBtn" data-tier="${zt}">${ico('check')}구역 기구에 맞추기</button>`:''}<button class="btn sm" id="setupBtn">${ico('dumbbell')}기구·목표 바꾸기</button>${decoBtn}</div></div>`;
+}
+function bindRoomCard(v){
+  const b=$('#zoneTierBtn',v); if(b) b.onclick = () => { settings.tier=+b.dataset.tier; LS.set('settings', settings); toast(`기구를 '${tierName()}'으로 맞췄어요`); render(); };
+}
+/* 자세 거울: 앞 카메라를 거울처럼 시범 옆에 띄워요. 영상은 이 기기 밖으로 나가지 않아요. */
+let mirrorStream=null;
+function stopMirror(){ if(mirrorStream){ mirrorStream.getTracks().forEach(t => t.stop()); mirrorStream=null; } }
+async function toggleMirror(s, btn){
+  const host=$('#demoStage',s); let v=$('.mirror-cam',host);
+  if(v){ stopMirror(); host.removeChild(v); btn.classList.remove('on'); return; }
+  if(!navigator.mediaDevices?.getUserMedia) return toast('이 브라우저는 카메라를 쓸 수 없어요');
+  try{
+    mirrorStream = await navigator.mediaDevices.getUserMedia({video:{facingMode:'user', width:{ideal:640}}, audio:false});
+    if(!host.isConnected){ stopMirror(); return; }
+    v=document.createElement('video'); v.className='mirror-cam'; v.muted=true; v.playsInline=true; v.autoplay=true; v.srcObject=mirrorStream; host.appendChild(v);
+    btn.classList.add('on'); coach && coach.setView('front'); $$('#dView button',s).forEach(b => b.classList.toggle('on', b.dataset.v==='front'));
+  }catch(err){ stopMirror(); toast('카메라를 켜지 못했어요. 브라우저 주소창의 카메라 허용을 확인해 주세요.'); }
+}
 /* ---------- 3D 자세 시범 (coach/) ---------- */
 // coach/moves.js에 자세표가 있는 동작이에요. 새 동작을 넣으면 여기에도 더해요.
 const DEMO = new Set('squat goblet pushup kneepush lunge bridge plank crunch jack pullup kbswing dbbench benchbb dbrow dbpress lateral curl bbcurl rdl deadlift squatbb ohp'.split(' '));
 const MUS_KO = {chest:'가슴', back:'등', shoulder:'어깨', biceps:'팔 앞(이두)', triceps:'팔 뒤(삼두)', core:'복근·코어', glute:'엉덩이', quad:'허벅지 앞', ham:'허벅지 뒤', calf:'종아리', forearm:'아래팔'};
 let coach=null, coachMod=null, demoSeq=0;
-function dropDemo(){ demoSeq++; if(coach){ coach.dispose(); coach=null; } }
+function dropDemo(){ demoSeq++; stopMirror(); if(coach){ coach.dispose(); coach=null; } }
 function demoHTML(k){
   if(!DEMO.has(k)) return '';
   const views=[['front','앞'],['angle','비스듬히'],['side','옆']];
@@ -285,6 +331,7 @@ function demoHTML(k){
     <div class="demo-bar"><button class="icon-btn" id="dPlay" aria-label="멈추기" data-tip="동작을 멈추거나 다시 움직여요.">${ico('pause')}</button>
       <div class="seg" id="dView" role="group" aria-label="보는 방향">${views.map(([v,n]) => `<button data-v="${v}">${n}</button>`).join('')}</div>
       <button class="chip" id="dSpeed" data-tip="천천히(0.5배) 보거나 보통 속도로 봐요.">보통 속도</button>
+      ${hasMirror()?`<button class="chip" id="dMirror" data-tip="앞 카메라를 거울처럼 띄워 시범과 내 자세를 나란히 봐요. 영상은 이 기기 밖으로 나가지 않아요.">${ico('mirror')}자세 거울</button>`:`<span class="chip off" data-tip="누크 OS 스튜디오에서 운동 구역에 벽 거울을 놓으면 켜져요.">${ico('mirror')}자세 거울</span>`}
       <span class="demo-rep" id="dRep"></span></div>
     <div class="demo-mus" id="dMus"></div></div>`;
 }
@@ -306,6 +353,7 @@ async function mountDemo(s, k){
     $$('#dView button',s).forEach(b => b.onclick = () => { c.setView(b.dataset.v); setV(b.dataset.v); });
     $('#dPlay',s).onclick = e => { const on=c.toggle(), b=e.currentTarget; b.innerHTML=ico(on?'pause':'play'); b.setAttribute('aria-label', on?'멈추기':'움직이기'); };
     let slow=false; $('#dSpeed',s).onclick = e => { slow=!slow; c.setSpeed(slow?.5:1); e.currentTarget.textContent=slow?'천천히 보기':'보통 속도'; e.currentTarget.classList.toggle('on', slow); };
+    const mb=$('#dMirror',s); if(mb) mb.onclick = () => toggleMirror(s, mb);
     const [main=[], sub=[]] = m.mus||[];
     $('#dMus',s).innerHTML = `<span><i class="mk main"></i>주로 쓰는 곳 <b>${main.map(x => MUS_KO[x]).join(', ')}</b></span>${sub.length?`<span><i class="mk sub"></i>함께 쓰는 곳 <b>${sub.map(x => MUS_KO[x]).join(', ')}</b></span>`:''}`;
   }catch(err){
@@ -606,7 +654,8 @@ function start(){
   renderTheme(); renderTabs();
   const first=(location.hash||'').slice(1); go(TABS.some(t => t[0]===first) ? first : 'today');
   if(!settings.ready) openSetup();
-  syncLink(); renderUser();
+  syncLink(); renderUser(); applyBake(); renderDeco();
+  NH && NH.onChange(() => { applyBake(); renderDeco(); if(S.tab==='today') render(); });
   NL && NL.onChange(() => { if(S.tab==='today'||S.tab==='link') render(); });
   if('serviceWorker' in navigator && location.protocol==='https:') navigator.serviceWorker.register('sw.js').catch(() => {});
 }

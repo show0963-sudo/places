@@ -4,7 +4,7 @@
    - 누크 레일(nook-rail.js)이 이 파일을 자동으로 불러요. 방 앱은 고칠 필요가 없어요.
 
    무엇을 맞추나
-     localStorage : vp.*(연습실) cl.*(옷장) gym.*(운동방) games.*·게임 저장(게임방) nook.link.*(누크 링크)
+     localStorage : vp.*(연습실) cl.*(옷장) gym.*(운동방) games.*·게임 저장(게임방) nook.link.*(누크 링크) nook.home.*(집·방·구역·가구 배치)
                     로그인 정보, 개인 API 키, 날씨 임시값, 화면 접힘 같은 기기 전용 값은 빼요.
      IndexedDB    : 옷장(옷·일정·입은 기록·사진), 연습실 악보. 연습실 영상 파일은 커서 기기에만 둬요.
    어떻게 맞추나
@@ -40,7 +40,7 @@
     {m:/\/games\//,  k:/^(games\.|onestroke\.|metrorun\.|workshop\.|inkgarden\.)/}
   ];
   const here = ROOMS.find(r => r.m.test(location.pathname));
-  const mine = k => !!(here && here.k.test(k));
+  const mine = k => !!(here && (here.k.test(k) || /^nook\.home\./.test(k))); // 집·방 배치는 모든 방이 읽어요
   const TICK = 30000, MAX_BLOB = 10 * 1024 * 1024, BATCH_BYTES = 800000;
 
   /* ---------- 작은 도구 ---------- */
