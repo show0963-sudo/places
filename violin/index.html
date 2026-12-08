@@ -607,11 +607,6 @@ body.playing nav#tabs.mob{display:none}
       <div class="chips" id="ytChips"></div>
       <div class="list" id="ytResults"></div>
       <div class="line"><input type="url" id="ytUrl" placeholder="고른 영상 링크 붙여넣기 (https://youtu.be/...)" style="flex:1;min-width:200px"><button id="ytUse">반주로 쓰기</button></div>
-      <details class="hint ytkey"><summary>앱 안에서 바로 추천 목록 보기(선택)</summary>
-        <p>키가 없으면 [찾기]가 유튜브 검색 결과를 새 창으로 열어요. 마음에 드는 영상 링크를 복사해 위 칸에 붙여 넣으면 돼요.</p>
-        <p>YouTube Data API 키를 넣으면 앱 안에 추천 목록이 바로 떠요. 키는 이 기기에만 저장되고 다른 곳으로 보내지 않아요. 하루 무료 한도 안에서 약 100번 검색할 수 있어요.</p>
-        <div class="line"><input type="password" id="ytKey" placeholder="API 키 (이 기기에만 저장)" autocomplete="off" style="flex:1;min-width:180px"><button id="ytKeySave">저장</button><button id="ytKeyDel">지우기</button></div>
-      </details>
     </div>
     <div id="ytBox"><div id="ytPlayer"></div></div>
     <video id="video" playsinline controls preload="auto"></video>
@@ -1319,23 +1314,24 @@ async function setYouTube(id,name){clearVideoEl();try{await loadYtApi()}catch(e)
 function ytQuery(){const n=(piece&&piece.name||'').replace(/\(.*?\)|\[.*?\]/g,' ').replace(/\s+/g,' ').trim();return n}
 function ytFill(){$('#ytQ').value=ytQuery()?ytQuery()+' 반주':'';const base=ytQuery();
   $('#ytChips').innerHTML=base?['반주','piano accompaniment','backing track','minus one','orchestra accompaniment'].map(w=>`<button data-ytq="${esc(base+' '+w)}">${esc(w)}</button>`).join(''):'';
-  $$('[data-ytq]').forEach(b=>b.onclick=()=>{$('#ytQ').value=b.dataset.ytq;ytSearch()});$('#ytResults').innerHTML='';$('#ytKey').value=LS.get('ytKey','')?'********':''}
-async function ytSearch(){const q=$('#ytQ').value.trim();if(!q)return toast('검색어를 넣어 주세요');const key=LS.get('ytKey','');
-  if(!key){window.open('https://www.youtube.com/results?search_query='+encodeURIComponent(q),'_blank','noopener');toast('유튜브에서 고른 영상 링크를 아래 칸에 붙여 넣어 주세요',3500);return}
+  $$('[data-ytq]').forEach(b=>b.onclick=()=>{$('#ytQ').value=b.dataset.ytq;ytSearch()});$('#ytResults').innerHTML=''}
+/* 반주 찾기: 누크 서버가 대신 유튜브를 검색해요(사용자 키 필요 없음). 서버가 쉬면 유튜브 검색을 새 창으로 */
+const YT_API=(location.hostname==='show0963-sudo.github.io'||location.protocol==='file:'?'https://os.blessbannatt.com':'')+'/api/yt/search';
+const ytTxt=s=>{const t=document.createElement('textarea');t.innerHTML=s||'';return t.value};
+async function ytSearch(){const q=$('#ytQ').value.trim();if(!q)return toast('검색어를 넣어 주세요');
   const L=$('#ytResults');L.innerHTML='<div class="hint">찾는 중…</div>';
-  try{const r=await fetch('https://www.googleapis.com/youtube/v3/search?part=snippet&type=video&videoEmbeddable=true&maxResults=6&q='+encodeURIComponent(q)+'&key='+encodeURIComponent(key));const j=await r.json();
-    if(!r.ok)throw new Error(j.error&&j.error.message||r.status);
-    L.innerHTML=(j.items||[]).map(it=>`<div class="item ytres"><img src="${esc(it.snippet.thumbnails.medium.url)}" alt="" loading="lazy"><div class="grow"><div class="name">${esc(it.snippet.title)}</div><div class="meta">${esc(it.snippet.channelTitle)}</div></div><button data-ytuse="${esc(it.id.videoId)}" data-ytname="${esc(it.snippet.title)}">반주로 쓰기</button></div>`).join('')||'<div class="empty">결과가 없어요. 검색어를 바꿔 보세요.</div>';
+  const fallback=()=>{L.innerHTML='';window.open('https://www.youtube.com/results?search_query='+encodeURIComponent(q),'_blank','noopener');toast('유튜브에서 고른 영상 링크를 아래 칸에 붙여 넣어 주세요',3500)};
+  try{const r=await fetch(YT_API+'?q='+encodeURIComponent(q));const j=await r.json().catch(()=>({}));
+    if(!r.ok)return fallback();
+    L.innerHTML=(j.items||[]).map(it=>`<div class="item ytres">${it.thumb?`<img src="${esc(it.thumb)}" alt="" loading="lazy">`:''}<div class="grow"><div class="name">${esc(ytTxt(it.title))}</div><div class="meta">${esc(ytTxt(it.ch))}</div></div><button data-ytuse="${esc(it.id)}" data-ytname="${esc(ytTxt(it.title))}">반주로 쓰기</button></div>`).join('')||'<div class="empty">결과가 없어요. 검색어를 바꿔 보세요.</div>';
     $$('[data-ytuse]').forEach(b=>b.onclick=()=>useYt(b.dataset.ytuse,b.dataset.ytname))}
-  catch(e){L.innerHTML=`<div class="notice">추천 목록을 불러오지 못했어요: ${esc(e.message)}</div>`}}
+  catch(e){fallback()}}
 async function useYt(id,name){if(!piece)return toast('악보를 먼저 여세요');const ok=await setYouTube(id,name);if(!ok)return;
   piece.video={yt:id,name:name||'유튜브 반주',anchors:[{m:0,t:0}]};$('#syncMeasure').value=1;$('#syncOffset').value=0;renderSyncList();await DB.put('scores',piece);try{await DB.del('videos',piece.id)}catch(e){}
   if(Math.abs(snapYt(getRatio())-getRatio())>1e-6){setRatio(snapYt(getRatio()))}
   toast('반주로 연결했어요. 영상에서 첫 마디 첫 박에 멈추고 [지금 이 순간이 그 마디 첫 박]을 눌러 맞춰 주세요',5000)}
 $('#ytSearch').onclick=ytSearch;$('#ytQ').addEventListener('keydown',e=>{if(e.key==='Enter')ytSearch()});
 $('#ytUse').onclick=()=>{const id=ytId($('#ytUrl').value);if(!id)return toast('유튜브 영상 링크를 넣어 주세요');useYt(id);$('#ytUrl').value=''};
-$('#ytKeySave').onclick=()=>{const v=$('#ytKey').value.trim();if(!v||v==='********')return;LS.set('ytKey',v);$('#ytKey').value='********';toast('이 기기에 저장했어요')};
-$('#ytKeyDel').onclick=()=>{LS.set('ytKey','');$('#ytKey').value='';toast('키를 지웠어요')};
 function openVb(){const d=$('#videoBox');if(document.body.classList.contains('stage'))return;d.classList.add('on');d.setAttribute('aria-hidden','false');$('#vbDim').classList.add('on');if(!$('#ytQ').value)ytFill()}
 function closeVb(){const d=$('#videoBox');d.classList.remove('on');d.setAttribute('aria-hidden','true');$('#vbDim').classList.remove('on')}
 $('#vbOpen').onclick=openVb;$('#vbClose').onclick=closeVb;$('#vbDim').onclick=closeVb;document.addEventListener('keydown',e=>{if(e.key==='Escape'&&$('#videoBox').classList.contains('on'))closeVb()});
