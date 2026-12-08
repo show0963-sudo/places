@@ -1439,7 +1439,7 @@ async function renderFit(){
       <div class="spread"><h2><span class="lt">사진으로 입어 보기 ${tip('내 전신 사진에 옷장 옷 사진을 입혀서 실제로 입은 모습을 만들어요. 내 사진과 결과는 이 기기에만 저장되고, 만들 때만 이미지 생성 서비스로 보내요(서버에 남기지 않아요).')}</span></h2><span class="small muted" id="fitLeft"></span></div>
       <div class="fit-pair">
         <div class="fit-me">${me ? `<img src="${me}" alt="내 사진">` : `<div class="fit-ph">${ico('user','style="width:40px;height:40px;opacity:.35"')}<b>내 전신 사진</b><span class="small muted">정면, 머리부터 발끝까지, 몸에 붙는 옷이면 더 정확해요</span></div>`}
-          <div class="fit-me-act"><button class="btn sm" id="meUp">${ico('camera')}${me?'바꾸기':'사진 올리기'}</button>${ok ? `<button class="btn sm ghost" id="meGen" data-tip="사진 대신 내 키·몸무게·둘레로 비슷한 체형의 모델 사진을 만들어요(900토큰).">${ico('palette')}치수로 만들기</button>` : ''}</div>
+          <div class="fit-me-act"><button class="btn sm" id="meUp">${ico('camera')}${me?'바꾸기':'사진 올리기'}</button>${ok ? `<button class="btn sm ghost" id="meGen" data-tier="plus" data-tier-what="치수로 내 모델 만들기" data-tip="사진 대신 내 키·몸무게·둘레로 비슷한 체형의 모델 사진을 만들어요(900토큰).">${ico('palette')}치수로 만들기</button>` : ''}</div>
         </div>
         <div class="fit-out">${curUrl ? `<img src="${curUrl}" alt="입은 모습">` : `<div class="fit-ph">${ico('fit','style="width:40px;height:40px;opacity:.35"')}<b>입은 모습</b><span class="small muted">옷을 고르고 [입혀 보기]를 눌러요</span></div>`}
           <div class="fit-prog" id="fitProg" hidden><span class="spin"></span><span id="fitProgT">만드는 중이에요</span></div>
@@ -1447,7 +1447,7 @@ async function renderFit(){
         </div>
       </div>
       <div class="pose-row" id="poseRow">${FIT_POSES.map(([k,n]) => `<button class="chip ${(S.fitPose||'keep')===k?'on':''}" data-pose="${k}">${n}</button>`).join('')}</div>
-      <button class="btn primary fit-go" id="fitGo">${ico('fit')}입혀 보기</button>
+      <button class="btn primary fit-go" id="fitGo" data-tier="plus" data-tier-what="사진 피팅">${ico('fit')}입혀 보기</button>
       ${res.length > 1 ? `<div class="fit-strip">${res.map(r => `<button class="${r.id===cur?'on':''}" data-rv="${r.id}" aria-label="결과 보기"><img data-fk="fit:r:${r.id}" alt=""></button>`).join('')}</div>` : ''}
     </div>
     <div class="fit-side">
