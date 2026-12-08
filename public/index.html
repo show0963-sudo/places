@@ -348,7 +348,7 @@ const ROOMS=[
  {id:'gym',name:'운동방',st:['ok','지금 열림'],desc:'내 기구와 목표에 맞춰 오늘 운동을 짜 주고 기록하는 홈짐.',app:'운동방: 기구별 루틴, 스트레칭, 주간 기록, 식단 메모',space:'고무 바닥, 전신 거울, 덤벨 랙, 매트 자리',mat:'방진 고무 매트, 거울 고정, 랙 선반',scr:'TV에 오늘의 루틴과 타이머',tier:'지금은 무료',cta:['운동방 들어가기','https://show0963-sudo.github.io/places/gym/']},
  {id:'game',name:'게임방',st:['ac','새 게임 업데이트'],desc:'주기적으로 올라오는 미니게임과 순위, 모은 게임이 진열대에 쌓여요.',app:'미니게임, 게임 추천, 점수 순위',space:'모니터 벽, 간접조명, 흡음, 진열 선반',mat:'LED 바, 흡음 타일, 선반 브래킷',scr:'모니터 벽에 새 게임과 순위',tier:'지금은 무료',cta:['게임방 들어가기','https://show0963-sudo.github.io/places/games/']},
  {id:'camp',name:'캠핑',st:['wait','준비 중'],desc:'텐트 안을 거실처럼, 타프 아래 주방까지. 인원별 텐트 구성을 짜 주는 야외 방.',app:'캠핑: 인원별 텐트 구성(솔로·커플·가족·차박), 장비 체크리스트',space:'텐트 배치, 타프, 랜턴, 화로대 자리',mat:'텐트·매트·침낭, 랜턴, 쿨러',scr:'태블릿에 장비 목록과 배치도',tier:'준비 중',cta:null},
- {id:'cook',name:'조리방',st:['wait','준비 중'],desc:'카페 음료, 제과제빵, 집밥 요리를 레시피와 타이머로 따라 하는 주방.',app:'조리방: 레시피 단계 안내, 계량 변환, 타이머, 재료 장보기 목록',space:'아일랜드 작업대, 오븐 자리, 수납, 조명',mat:'상판, 타일 백스플래시, 선반',scr:'태블릿에 레시피 단계와 타이머',tier:'준비 중',cta:null,noimg:1}
+ {id:'cook',name:'조리방',st:['ac','곧 열림'],desc:'카페 음료, 제과제빵, 집밥 요리를 단계별 타이머로 따라 하는 주방.',app:'조리방: 레시피 20가지 단계 연습, 여러 개 타이머, 배합·틀 크기 계산, 가진 장비로 할 수 있는 레시피, 업적과 주간 도전 랭킹',space:'일자 주방과 아일랜드 작업대, 오븐·에스프레소 머신 자리, 펜던트 조명',mat:'이케아 주방·아일랜드, 오븐·믹서·그라인더 실제 판매 상품',scr:'태블릿에 레시피 단계와 오븐 타이머',tier:'곧 무료로 열려요',cta:null}
 ];
 const grid=document.getElementById('roomGrid');
 grid.innerHTML=ROOMS.map(r=>`<div class="room" tabindex="0" data-id="${r.id}" role="group" aria-label="${r.name}">
