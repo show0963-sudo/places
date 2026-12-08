@@ -204,6 +204,7 @@ table.takes th{color:var(--sub);font-weight:600}
       <div class="vol"><span>메트로놈</span><input type="range" id="volMet" min="0" max="100"><span id="volMetL"></span></div>
       <div class="line">
         <label><input type="checkbox" id="recChk" checked> 녹음·채점</label>
+        <label id="accLbl" style="display:none"><input type="checkbox" id="accChk" checked> 🎹 악보 반주</label>
         <label><input type="checkbox" id="countChk" checked> 카운트인</label>
         <span class="lbl" style="min-width:auto">반복</span>
         <select id="loopSel"><option value="1">1회</option><option value="3">3회</option><option value="5">5회</option><option value="999">계속</option></select>
@@ -372,7 +373,14 @@ table.takes th{color:var(--sub);font-weight:600}
   <div class="card">
     <h2>악보 넣기</h2>
     <div class="row"><input type="file" id="scoreFile" accept=".xml,.musicxml,.mxl,application/vnd.recordare.musicxml+xml,application/vnd.recordare.musicxml"></div>
-    <p class="hint" style="line-height:1.6">MusicXML(.musicxml · .xml · .mxl) 악보를 받습니다. PDF·사진 악보는 MuseScore 4에서 "PDF 가져오기"로 바꾼 뒤 <b>내보내기 → MusicXML</b> 하세요. MuseScore.com·IMSLP 등에서 MusicXML을 직접 받을 수도 있습니다. 반주가 같이 있는 악보(바이올린+피아노)면 연습 탭에서 바이올린 파트를 고르면 됩니다.</p>
+    <p class="hint" style="line-height:1.6">MusicXML(.musicxml · .xml · .mxl) 악보를 받습니다. PDF·사진 악보는 MuseScore 4에서 "PDF 가져오기"로 바꾼 뒤 <b>내보내기 → MusicXML</b> 하세요. MuseScore.com·IMSLP 등에서 MusicXML을 직접 받을 수도 있습니다. 반주가 같이 있는 악보(바이올린+피아노 등)면 연습 탭에서 바이올린 파트를 고르세요. 나머지 파트는 <b>🎹 악보 반주</b>로 자동 연주됩니다(볼륨은 '반주' 슬라이더, 반주 영상을 넣으면 영상이 우선).</p>
+  </div>
+  <div class="card" style="margin-top:12px">
+    <h2>🔎 무료 악보 찾기</h2>
+    <p class="hint">OpenScore(저작권 없는 CC0 악보) — 현악 4중주 약 200곡, 가곡(노래+피아노) 약 1,460곡. 4중주는 바이올린 1 파트를, 가곡은 노래 선율을 연습하고 나머지 파트는 🎹 악보 반주로 같이 울립니다.</p>
+    <div class="row"><input type="search" id="osQ" placeholder="작곡가·곡명 (예: Mozart, Schubert, Ave Maria)" style="flex:1;min-width:200px">
+      <div class="seg" id="osSeg"><button data-os="" class="on">전체</button><button data-os="q">현악 4중주</button><button data-os="l">가곡</button></div></div>
+    <div class="list" id="osList" style="margin-top:10px"></div>
   </div>
   <h3>내 악보</h3>
   <div class="list" id="libList"></div>
@@ -442,15 +450,15 @@ let planDone=LS.get('planDone',{});     // {날짜:{planId:true}}
 function addPractice(sec){if(sec<1)return;const k=todayKey();practiceLog[k]=(practiceLog[k]||0)+sec;LS.set('log',practiceLog);if($('#tab-plan').classList.contains('on'))renderPlan()}
 
 /* ====================== 오디오 ====================== */
-let ac=null,melGain,metGain,droneGain;
+let ac=null,melGain,metGain,droneGain,accGain;
 function ensureAudio(){
   if(!ac){ac=new (window.AudioContext||window.webkitAudioContext)();
-    melGain=ac.createGain();metGain=ac.createGain();droneGain=ac.createGain();
+    melGain=ac.createGain();metGain=ac.createGain();droneGain=ac.createGain();accGain=ac.createGain();accGain.connect(ac.destination);
     melGain.connect(ac.destination);metGain.connect(ac.destination);droneGain.connect(ac.destination);applyVolumes();}
   if(ac.state==='suspended')ac.resume();return ac;}
 function applyVolumes(){
   const v=$('#video');v.volume=settings.volAcc/100;
-  if(melGain){melGain.gain.value=Math.pow(settings.volMel/100,1.5);metGain.gain.value=Math.pow(settings.volMet/100,1.5);droneGain.gain.value=Math.pow(+$('#droneVol').value/100,1.5)*0.6}
+  if(melGain){melGain.gain.value=Math.pow(settings.volMel/100,1.5);accGain.gain.value=Math.pow(settings.volAcc/100,1.5);metGain.gain.value=Math.pow(settings.volMet/100,1.5);droneGain.gain.value=Math.pow(+$('#droneVol').value/100,1.5)*0.6}
   $('#volAccL').textContent=settings.volAcc;$('#volMelL').textContent=settings.volMel;$('#volMetL').textContent=settings.volMet;}
 function click(when,accent,sub){const o=ac.createOscillator(),g=ac.createGain();o.frequency.value=accent?1700:sub?800:1150;
   const pk=accent?0.9:sub?0.25:0.55;g.gain.setValueAtTime(0.0001,when);g.gain.exponentialRampToValueAtTime(pk,when+0.002);g.gain.exponentialRampToValueAtTime(0.0001,when+0.05);
@@ -498,6 +506,23 @@ function readPitch(){analyser.getFloatTimeDomainData(anBuf);return detectPitch(a
 /* ====================== 악보 (OSMD) ====================== */
 let osmd=null,piece=null,steps=[],evNotes=[],measures=[],partIdx=0,curIdx=0,scoreReady=false;
 const scoreEl=$('#score');
+/* 악보 반주: 연습 파트가 아닌 모든 파트(피아노 등)의 음을 데이터에서 직접 모은다(화면에 숨긴 파트도) */
+let accNotes=[];
+function buildAccomp(){accNotes=[];const sh=osmd&&osmd.Sheet;if(!sh||sh.Instruments.length<2){accUi();return}const prac=sh.Instruments[partIdx];const open=new Map();
+  try{sh.SourceMeasures.forEach(sm=>{const base=sm.AbsoluteTimestamp.RealValue*4;
+    for(const vc of sm.VerticalSourceStaffEntryContainers){const ts=base+vc.Timestamp.RealValue*4;
+      for(const se of vc.StaffEntries){if(!se)continue;const ins=se.ParentStaff&&se.ParentStaff.ParentInstrument;if(!ins||ins===prac)continue;
+        for(const ve of se.VoiceEntries){if(ve.IsGrace)continue;for(const n of ve.Notes){if(!n.Pitch||(n.isRest&&n.isRest()))continue;
+          const m=noteMidi(n),d=n.Length.RealValue*4,tie=n.NoteTie;
+          if(tie&&tie.StartNote&&tie.StartNote!==n){const e=open.get(tie.StartNote);if(e)e.durQ=Math.max(e.durQ,ts+d-e.startQ);continue}
+          const e={startQ:ts,durQ:d,midi:m};accNotes.push(e);if(tie&&tie.StartNote===n)open.set(n,e)}}}}})}catch(e){console.warn('accomp',e);accNotes=[]}
+  accNotes.sort((a,b)=>a.startQ-b.startQ);accUi()}
+function accUi(){const l=$('#accLbl');if(!l)return;l.style.display=accNotes.length?'':'none';$('#accChk').checked=settings.accScore!==false;
+  const names=osmd&&osmd.Sheet?osmd.Sheet.Instruments.filter((_,i)=>i!==partIdx).map(x=>x.Name).filter(Boolean).join('·'):'';l.title=names?`반주 파트: ${names}`:''}
+function playAcc(when,m,dur){const f=midiToFreq(m),o=ac.createOscillator(),o2=ac.createOscillator(),g2=ac.createGain(),lp=ac.createBiquadFilter(),g=ac.createGain();
+  o.type='triangle';o2.type='sine';o.frequency.value=f;o2.frequency.value=f*2;g2.gain.value=0.22;lp.type='lowpass';lp.frequency.value=Math.min(5000,f*6);
+  const pk=0.11,off=when+Math.max(0.08,dur);g.gain.setValueAtTime(0.0001,when);g.gain.exponentialRampToValueAtTime(pk,when+0.006);g.gain.setTargetAtTime(pk*0.25,when+0.01,0.45);g.gain.setTargetAtTime(0.0001,off,0.07);
+  o.connect(lp);o2.connect(g2).connect(lp);lp.connect(g).connect(accGain);o.start(when);o2.start(when);o.stop(off+0.5);o2.stop(off+0.5)}
 function noteMidi(n){const p=n.Pitch;if(p&&p.Frequency)return Math.round(12*Math.log2(p.Frequency/440)+69);return n.halfTone+12}
 async function openPiece(rec){
   if(P.playing||WT.on)stopTake(true);
@@ -531,7 +556,7 @@ function renderScore(){
   osmd.zoom=settings.zoom;
   const wide=scoreEl.clientWidth>560&&!document.body.classList.contains('stage');try{osmd.setOptions({drawTitle:wide,drawComposer:wide})}catch(e){}
   try{osmd.render()}catch(e){console.error(e);toast('악보 그리기 실패: '+e.message);return}
-  buildTimeline();scoreReady=true;drawSectionOverlay();}
+  buildTimeline();buildAccomp();scoreReady=true;drawSectionOverlay();}
 function buildTimeline(){
   const c=osmd.cursor;c.show();c.reset();steps=[];evNotes=[];
   const inst=osmd.Sheet.Instruments[partIdx];const openTies=new Map();let guard=0;
@@ -671,6 +696,7 @@ async function startTake(){
   const pushBar=(q0,ms)=>{const beats=ms.num,unit=ms.durQ/Math.max(1,Math.round(ms.durQ/(4/ms.den)));const nb=Math.round(ms.durQ/unit);for(let k=0;k<nb;k++)events.push({q:q0+k*unit,type:'click',accent:k===0})};
   if(countInQ>0)pushBar(startQ-countInQ,{num:measures[sm].num,den:measures[sm].den,durQ:countInQ});
   for(let m=sm;m<=em;m++)pushBar(measures[m].startQ,measures[m]);
+  if(settings.accScore!==false&&accNotes.length&&!videoReady)for(const a of accNotes)if(a.startQ>=startQ-1e-6&&a.startQ<endQ-1e-6)events.push({q:a.startQ,type:'acc',a});
   for(const n of notes)events.push({q:n.startQ,type:'note',n,detune:SELFTEST_ERR&&Math.random()<0.2?(Math.random()<0.5?-55:55):0});
   events.sort((a,b)=>a.q-b.q||(a.type==='click'?-1:1));
   Object.assign(P,{playing:true,sm,em,startQ,endQ,ratio,baseBpm,countInQ,rec,frames:[],events,evPtr:0,notes,notePtr:0,startedAt:performance.now(),
@@ -698,7 +724,7 @@ function tick(){
   const pq=posQ(),effBps=curQps(pq)*P.ratio,lookQ=0.12*effBps,now=ac.currentTime;
   while(P.evPtr<P.events.length&&P.events[P.evPtr].q<pq+lookQ){const ev=P.events[P.evPtr++];if(ev.q<pq-0.04*effBps)continue;
     const when=now+Math.max(0,(ev.q-pq)/effBps);
-    if(ev.type==='click')click(when,ev.accent);else playNote(when,ev.n.midis,ev.n.durQ/effBps,ev.detune);}
+    if(ev.type==='click')click(when,ev.accent);else if(ev.type==='acc')playAcc(when,ev.a.midi,ev.a.durQ/effBps);else playNote(when,ev.n.midis,ev.n.durQ/effBps,ev.detune);}
   const lat=(SELFTEST?20:settings.latencyMs)/1000*effBps;
   if(P.rec&&analyser){const r=readPitch();const voiced=r.f>0&&r.cl>=0.8;const fr={q:pq-lat,midi:voiced?freqToMidi(r.f):null,cl:r.cl};P.frames.push(fr);
     lastPitches.push(fr.midi);if(lastPitches.length>4)lastPitches.shift();}
@@ -891,6 +917,7 @@ $('#secAll').onclick=()=>{$('#secStart').value=1;$('#secEnd').value=measures.len
 $('#ratio').oninput=()=>{updateTempoLbl();if(mode==='auto'&&piece){const k=secKey();secState[k]=Object.assign(secState[k]||{last:'-'},{ratio:getRatio()});LS.set('sections',secState)}};
 $('#baseBpm').onchange=()=>{updateTempoLbl();saveSync();renderSyncList()};
 for(const k of ['volAcc','volMel','volMet']){const el=$('#'+k);el.value=settings[k];el.oninput=()=>{settings[k]=+el.value;saveSettings();applyVolumes()}}
+$('#accChk').onchange=e=>{settings.accScore=e.target.checked;saveSettings()};
 $('#countChk').checked=settings.countIn;$('#countChk').onchange=e=>{settings.countIn=e.target.checked;saveSettings()};
 $('#partSel').onchange=async e=>{partIdx=+e.target.value;piece.partIdx=partIdx;await DB.put('scores',piece);renderScore();onSectionChange()};
 $('#zoomIn').onclick=()=>{settings.zoom=Math.min(2,+(settings.zoom+0.1).toFixed(2));saveSettings();renderScore()};
@@ -1220,6 +1247,27 @@ $('#scoreFile').onchange=async e=>{const f=e.target.files[0];if(!f)return;const 
   const data=await new Promise((res,rej)=>{const fr=new FileReader();fr.onload=()=>res(fr.result);fr.onerror=rej;isMxl?fr.readAsBinaryString(f):fr.readAsText(f)});
   let name=f.name.replace(/\.(musicxml|xml|mxl)$/i,'');if(!isMxl){const m=data.match(/<work-title>([^<]+)<\/work-title>/)||data.match(/<movement-title>([^<]+)<\/movement-title>/);if(m)name=m[1].trim()}
   const rec=await addPiece(name,data,isMxl?'mxl':'xml');e.target.value='';toast('악보함에 넣었어요');switchTab('practice');openPiece(rec)};
+
+/* ---------- 무료 악보 찾기 (OpenScore, CC0) ---------- */
+let osCat=null,osKind='',osT=0;
+const osUrl=r=>`https://raw.githubusercontent.com/OpenScore/${r.s==='q'?'StringQuartets':'Lieder'}/main/scores/${r.p.split('/').map(encodeURIComponent).join('/')}/${r.s==='q'?'sq':'lc'}${r.id}.mxl`;
+async function osLoadCat(){if(osCat)return osCat;$('#osList').innerHTML='<div class="hint">목록 불러오는 중…</div>';
+  try{osCat=await (await fetch('catalog.json')).json()}catch(e){$('#osList').innerHTML='<div class="hint">목록을 못 불러왔어요 — 인터넷 연결을 확인하세요</div>';throw e}return osCat}
+const osNorm=s=>s.normalize('NFD').replace(/[̀-ͯ]/g,'').toLowerCase();
+async function osSearch(){const cat=await osLoadCat();const q=osNorm($('#osQ').value.trim());const words=q.split(/\s+/).filter(Boolean);
+  const hit=cat.filter(r=>(!osKind||r.s===osKind)&&words.every(w=>osNorm(r.c+' '+r.t+' '+(r.set||'')).includes(w)));
+  const show=hit.slice(0,60);
+  $('#osList').innerHTML=(words.length||osKind?`<div class="hint">${hit.length}곡${hit.length>60?' (앞 60곡만 — 더 좁혀 보세요)':''}</div>`:'<div class="hint">작곡가나 곡명을 입력하세요 (예: Haydn, Schumann)</div>')+
+    (words.length||osKind?show.map((r,i)=>`<div class="item"><div class="grow"><div class="name">${esc(r.t)}</div><div class="meta">${esc(r.c)}${r.set?' · '+esc(r.set):''} · ${r.s==='q'?'현악 4중주':'가곡'+(r.i?' ('+esc(r.i)+')':'')}</div></div><button data-osi="${cat.indexOf(r)}">불러오기</button></div>`).join(''):'');
+  $$('[data-osi]').forEach(b=>b.onclick=()=>osImport(cat[+b.dataset.osi],b))}
+async function osImport(r,btn){btn.disabled=true;btn.textContent='받는 중…';
+  try{const all=await DB.all('scores');let rec=all.find(x=>x.source&&x.source.os===r.s+r.id);
+    if(!rec){const res=await fetch(osUrl(r));if(!res.ok)throw new Error('HTTP '+res.status);const u=new Uint8Array(await res.arrayBuffer());let bin='';for(let i=0;i<u.length;i+=8192)bin+=String.fromCharCode.apply(null,u.subarray(i,i+8192));
+      rec=await addPiece(`${r.t} — ${r.c.split(',')[0]}`,bin,'mxl',{source:{os:r.s+r.id,by:'OpenScore (CC0)',url:osUrl(r)}})}
+    toast('악보함에 넣었어요 — 연습 파트는 위 선택 상자에서 바꿀 수 있어요',3500);switchTab('practice');await openPiece(rec)}
+  catch(e){toast('악보를 받지 못했어요: '+e.message);btn.disabled=false;btn.textContent='불러오기'}}
+$('#osQ').addEventListener('input',()=>{clearTimeout(osT);osT=setTimeout(osSearch,250)});
+$$('#osSeg button').forEach(b=>b.onclick=()=>{osKind=b.dataset.os;$$('#osSeg button').forEach(x=>x.classList.toggle('on',x===b));osSearch()});
 
 /* ====================== 탭 ====================== */
 function switchTab(t){if(t!=='tuner'&&LT.on)$('#ltBtn').click();$$('#tabs button').forEach(b=>b.classList.toggle('on',b.dataset.tab===t));$$('.tab').forEach(s=>s.classList.toggle('on',s.id==='tab-'+t));
