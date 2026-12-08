@@ -4,3 +4,6 @@
 /games      https://show0963-sudo.github.io/places/games/    302
 /oath       https://show0963-sudo.github.io/oath-of-ashes/   302
 /places     https://studio.blessbannatt.com/p/               302
+
+# 네이버 소유 확인 (주소 그대로 200으로)
+/naver8d22f30d725b270e224d8d1d3ac6ef5d.html   /naver-site-verification.txt   200
