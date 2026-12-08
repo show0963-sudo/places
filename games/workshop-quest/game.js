@@ -83,6 +83,7 @@ const ACH = [
   {id:'b4', name:'작업실 완성', desc:'작업 로봇 M 물리치기'},
   {id:'deep25', name:'깊은 창고', desc:'25층까지 내려가기'},
   {id:'deep30', name:'바닥 없는 창고', desc:'30층까지 내려가기'},
+  {id:'deepboss', name:'창고 지기 사냥꾼', desc:'깊은 창고의 창고 지기 물리치기'},
   {id:'lv10', name:'숙련공', desc:'한 판에서 레벨 10'},
   {id:'lv20', name:'장인', desc:'한 판에서 레벨 20'},
   {id:'kill100', name:'청소 시작', desc:'누적 100마리'},
@@ -153,7 +154,9 @@ let state = 'menu', run = null, map = null, mw = 0, mh = 0, seen = null, vis = n
 let anim = 0, turnLock = false, cam = {x:0, y:0};
 const areaIdx = () => run ? Math.min(AREAS.length - 1, Math.floor((run.floor - 1) / FLOORS_PER)) : 0;
 const area = () => AREAS[areaIdx()];
-const isBossFloor = f => f <= TOTAL_FLOORS && f % FLOORS_PER === 0;
+const DEEP_BOSS_EVERY = 5; // 깊은 창고는 5층마다 '창고 지기'가 지켜요
+const isBossFloor = f => f <= TOTAL_FLOORS ? f % FLOORS_PER === 0 : (f - TOTAL_FLOORS) % DEEP_BOSS_EVERY === 0;
+const deepBossNo = f => f > TOTAL_FLOORS ? (f - TOTAL_FLOORS) / DEEP_BOSS_EVERY : 0;
 
 function hubLv(id){ return save.hub[id] || 0; }
 function newRun(startArea, weekly){
@@ -215,9 +218,20 @@ function buildFloor(){
   const ai = areaIdx(), deep = Math.max(0, run.floor - TOTAL_FLOORS); // 20층 이후는 깊은 창고
   const scale = 1 + (run.floor - 1) * .09 + deep * .06;
   if(bossF){
-    const kind = area().boss;
-    boss = spawnFoe(kind, Math.floor(mw / 2), 5, (1 + (scale - 1) * .5) * (1 + (run.weekly ? .1 : 0)));
-    toast(`${J(FOES[kind].name, '이', '가')} 지키고 있어요`, true); sfx('boss');
+    const dn = deepBossNo(run.floor), wk = 1 + (run.weekly ? .1 : 0);
+    if(dn){
+      // 창고 지기: 앞 보스들의 모습으로 돌아가며 나오고, 힘은 마지막 보스보다 조금씩 세져요
+      const order = ['sawbot', 'golem', 'octo', 'mainbot'], kind = order[(dn - 1) % order.length], M = FOES.mainbot;
+      const pw = (1 + (1 + (TOTAL_FLOORS - 1) * .09 - 1) * .5) * (1 + .12 * dn) * wk;
+      boss = spawnFoe(kind, Math.floor(mw / 2), 5, 1);
+      boss.hp = boss.max = Math.round(M.hp * pw); boss.atk = Math.round(M.atk * (1 + (pw - 1) * .8)); boss.def = Math.round(M.def * (1 + (pw - 1) * .6)); boss.xp = Math.round(M.xp * (1 + (pw - 1) * .5));
+      boss.name = '창고 지기 ' + FOES[kind].name; boss.deep = true;
+      toast(`${boss.name}${J(FOES[kind].name, '이', '가').slice(-1)} 지키고 있어요`, true); sfx('boss');
+    } else {
+      const kind = area().boss;
+      boss = spawnFoe(kind, Math.floor(mw / 2), 5, (1 + (scale - 1) * .5) * wk);
+      toast(`${J(FOES[kind].name, '이', '가')} 지키고 있어요`, true); sfx('boss');
+    }
   } else {
     const n = 6 + Math.floor(run.floor * .8) + Math.floor(deep * .5);
     for(let i = 0; i < n; i++){
@@ -327,6 +341,16 @@ function killFoe(f){
     boss = null; save.stats.bosses++; run.bossesThisRun++;
     const ai = areaIdx();
     sfx('win'); shake = .6; vib([40, 30, 80]);
+    if(f.deep){
+      grant('deepboss');
+      const sx = Math.floor(mw / 2), sy = 4; map[sy * mw + sx] = 2; run.stairs = [sx, sy];
+      const t = Math.floor(run.floor / 3);
+      items.push({x:sx - 2, y:sy + 2, k:'weapon', it:{...WEAPONS[clamp(t, 0, WEAPONS.length - 1)], plus:2}});
+      items.push({x:sx + 2, y:sy + 2, k:'armor', it:{...ARMORS[clamp(t, 0, ARMORS.length - 1)], plus:2}});
+      items.push({x:sx, y:sy + 3, k:'coffee'});
+      toast(`${J(f.name, '을', '를')} 물리쳤어요. 더 깊이 내려가요`, true);
+      run.areaHeal = false; persist(); return;
+    }
     grant('b' + ai);
     if(!run.areaHeal) grant('nopot');
     if(ai + 1 > save.cleared) save.cleared = ai + 1;
