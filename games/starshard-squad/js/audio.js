@@ -1,0 +1,98 @@
+// 소리: 효과음과 섬마다 다른 짧은 배경 음악을 Web Audio로 직접 만들어요
+let ac = null, master = null, sfxBus = null, musBus = null, noiseBuf = null;
+let musicOn = true, sfxOn = true, musicTimer = null, musicIdx = -1, nextBeat = 0, step = 0;
+const last = {};
+
+export function initAudio(){
+  if(ac) { if(ac.state === 'suspended') ac.resume(); return; }
+  const C = window.AudioContext || window.webkitAudioContext; if(!C) return;
+  ac = new C();
+  master = ac.createGain(); master.gain.value = 0.8;
+  const comp = ac.createDynamicsCompressor(); comp.threshold.value = -14; comp.ratio.value = 4;
+  master.connect(comp); comp.connect(ac.destination);
+  sfxBus = ac.createGain(); sfxBus.gain.value = sfxOn ? 0.7 : 0; sfxBus.connect(master);
+  musBus = ac.createGain(); musBus.gain.value = musicOn ? 0.32 : 0; musBus.connect(master);
+  noiseBuf = ac.createBuffer(1, ac.sampleRate * 0.6, ac.sampleRate);
+  const d = noiseBuf.getChannelData(0); for(let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
+}
+export function setMusic(on){ musicOn = on; if(musBus) musBus.gain.setTargetAtTime(on ? 0.32 : 0, ac.currentTime, 0.1); }
+export function setSfx(on){ sfxOn = on; if(sfxBus) sfxBus.gain.setTargetAtTime(on ? 0.7 : 0, ac.currentTime, 0.05); }
+
+function tone(freq, dur, { type = 'sine', vol = 0.3, slide = 0, at = 0, bus = sfxBus, attack = 0.005 } = {}){
+  if(!ac) return; const t = ac.currentTime + at;
+  const o = ac.createOscillator(), g = ac.createGain();
+  o.type = type; o.frequency.setValueAtTime(freq, t); if(slide) o.frequency.exponentialRampToValueAtTime(Math.max(30, freq * slide), t + dur);
+  g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(vol, t + attack); g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+  o.connect(g); g.connect(bus); o.start(t); o.stop(t + dur + 0.02);
+}
+function noise(dur, { vol = 0.3, freq = 1200, q = 1, type = 'bandpass', at = 0, slide = 0, bus = sfxBus } = {}){
+  if(!ac) return; const t = ac.currentTime + at;
+  const s = ac.createBufferSource(); s.buffer = noiseBuf;
+  const f = ac.createBiquadFilter(); f.type = type; f.frequency.setValueAtTime(freq, t); f.Q.value = q;
+  if(slide) f.frequency.exponentialRampToValueAtTime(freq * slide, t + dur);
+  const g = ac.createGain(); g.gain.setValueAtTime(vol, t); g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+  s.connect(f); f.connect(g); g.connect(bus); s.start(t); s.stop(t + dur);
+}
+// 같은 소리가 너무 겹치지 않게
+function gate(k, ms){ const n = performance.now(); if(last[k] && n - last[k] < ms) return false; last[k] = n; return true; }
+
+export const sfx = {
+  swing(){ if(gate('sw', 40)) noise(0.16, { vol: 0.25, freq: 900, slide: 2.5, q: 0.8 }); },
+  heavy(){ if(gate('hv', 60)) { noise(0.26, { vol: 0.32, freq: 500, slide: 2, q: 0.7 }); } },
+  hit(crit){ if(!gate('hit', 30)) return; noise(0.08, { vol: 0.35, freq: crit ? 3000 : 1800, q: 1.5 }); tone(crit ? 520 : 300, 0.09, { type: 'square', vol: 0.12, slide: 0.5 }); },
+  bone(){ if(!gate('bone', 50)) return; for(let i = 0; i < 3; i++) noise(0.05, { vol: 0.22, freq: 2400 + i * 500, q: 6, at: i * 0.045 }); },
+  hurt(){ if(!gate('hurt', 120)) return; tone(220, 0.22, { type: 'sawtooth', vol: 0.18, slide: 0.5 }); noise(0.12, { vol: 0.2, freq: 600 }); },
+  roll(){ noise(0.22, { vol: 0.16, freq: 400, slide: 0.5, type: 'lowpass' }); },
+  coin(){ if(!gate('coin', 45)) return; tone(1320, 0.07, { type: 'square', vol: 0.06 }); tone(1760, 0.12, { type: 'square', vol: 0.06, at: 0.05 }); },
+  heart(){ tone(660, 0.1, { vol: 0.15 }); tone(990, 0.2, { vol: 0.15, at: 0.08 }); },
+  magic(){ if(!gate('mg', 50)) return; tone(880, 0.18, { type: 'triangle', vol: 0.14, slide: 1.8 }); tone(1320, 0.12, { type: 'sine', vol: 0.08, at: 0.03 }); },
+  shoot(){ if(gate('sh', 60)) { noise(0.1, { vol: 0.18, freq: 2600, slide: 0.5, q: 2 }); } },
+  boom(){ if(!gate('boom', 70)) return; noise(0.5, { vol: 0.5, freq: 300, slide: 0.3, type: 'lowpass' }); tone(90, 0.4, { type: 'sine', vol: 0.4, slide: 0.4 }); },
+  skill(){ tone(392, 0.12, { type: 'triangle', vol: 0.18 }); tone(587, 0.18, { type: 'triangle', vol: 0.18, at: 0.06 }); noise(0.3, { vol: 0.2, freq: 1000, slide: 3 }); },
+  spawn(){ if(gate('sp', 90)) noise(0.4, { vol: 0.12, freq: 200, slide: 3, type: 'lowpass' }); },
+  warn(){ if(gate('warn', 150)) tone(740, 0.12, { type: 'square', vol: 0.06 }); },
+  bless(){ [523, 659, 784, 1047].forEach((f, i) => tone(f, 0.25, { type: 'triangle', vol: 0.14, at: i * 0.07 })); },
+  legend(){ [523, 659, 784, 1047, 1319, 1568].forEach((f, i) => tone(f, 0.4, { type: 'triangle', vol: 0.15, at: i * 0.06 })); },
+  clear(){ [392, 523, 659, 784].forEach((f, i) => tone(f, 0.3, { type: 'square', vol: 0.07, at: i * 0.09 })); },
+  roar(){ tone(110, 0.9, { type: 'sawtooth', vol: 0.25, slide: 0.6 }); noise(0.9, { vol: 0.25, freq: 300, slide: 0.5, type: 'lowpass' }); },
+  click(){ tone(900, 0.04, { type: 'square', vol: 0.05 }); },
+  ach(){ [784, 988, 1175, 1568].forEach((f, i) => tone(f, 0.3, { type: 'sine', vol: 0.12, at: i * 0.08 })); },
+  lose(){ [392, 330, 262, 196].forEach((f, i) => tone(f, 0.4, { type: 'triangle', vol: 0.14, at: i * 0.16 })); },
+  freeze(){ tone(1600, 0.2, { type: 'sine', vol: 0.08, slide: 0.6 }); },
+  zap(){ if(gate('zap', 60)) noise(0.12, { vol: 0.2, freq: 4000, q: 0.5 }); },
+};
+
+// 배경 음악: 섬마다 다른 코드 진행과 빠르기. 0~4 섬, 5 캠프, 6 보스
+const SONGS = [
+  { bpm: 112, root: 60, prog: [[0, 4, 7], [5, 9, 12], [7, 11, 14], [0, 4, 7]], scale: [0, 2, 4, 7, 9], lead: 'triangle' },
+  { bpm: 104, root: 62, prog: [[0, 4, 7], [9, 12, 16], [5, 9, 12], [7, 11, 14]], scale: [0, 2, 4, 7, 9], lead: 'sine' },
+  { bpm: 120, root: 57, prog: [[0, 3, 7], [5, 8, 12], [3, 7, 10], [7, 10, 14]], scale: [0, 3, 5, 7, 10], lead: 'square' },
+  { bpm: 96, root: 55, prog: [[0, 4, 7], [7, 11, 14], [9, 12, 16], [5, 9, 12]], scale: [0, 2, 4, 7, 9], lead: 'triangle' },
+  { bpm: 126, root: 58, prog: [[0, 3, 7], [8, 12, 15], [5, 8, 12], [7, 11, 14]], scale: [0, 2, 3, 7, 8], lead: 'square' },
+  { bpm: 84, root: 60, prog: [[0, 4, 7], [9, 12, 16], [5, 9, 12], [7, 11, 14]], scale: [0, 2, 4, 7, 9], lead: 'sine' },
+  { bpm: 138, root: 57, prog: [[0, 3, 7], [0, 3, 7], [8, 12, 15], [7, 11, 14]], scale: [0, 3, 5, 6, 7, 10], lead: 'sawtooth' },
+];
+const mtof = m => 440 * Math.pow(2, (m - 69) / 12);
+let seed = 1; const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
+let melody = [];
+export function playMusic(i){
+  if(!ac || i === musicIdx) return; musicIdx = i; step = 0; nextBeat = ac.currentTime + 0.1;
+  seed = 7 + i * 31; const s = SONGS[i];
+  melody = Array.from({ length: 32 }, (_, k) => (rnd() < (k % 4 === 0 ? 0.85 : 0.45)) ? s.scale[Math.floor(rnd() * s.scale.length)] + (rnd() < 0.3 ? 12 : 0) : null);
+  if(!musicTimer) musicTimer = setInterval(tick, 50);
+}
+export function stopMusic(){ musicIdx = -1; }
+function tick(){
+  if(!ac || musicIdx < 0) return;
+  const s = SONGS[musicIdx], spb = 60 / s.bpm / 2; // 8분음표
+  while(nextBeat < ac.currentTime + 0.2){
+    const bar = Math.floor(step / 8) % 4, chord = s.prog[bar], b = step % 8, at = nextBeat - ac.currentTime;
+    if(b === 0 || b === 4) tone(mtof(s.root - 24 + chord[0]), spb * 3.6, { type: 'triangle', vol: 0.22, at, bus: musBus });
+    if(b % 2 === 0) chord.forEach(n => tone(mtof(s.root + n), spb * 1.4, { type: 'sine', vol: 0.045, at, bus: musBus }));
+    const m = melody[step % 32]; if(m !== null) tone(mtof(s.root + 12 + m), spb * 1.8, { type: s.lead, vol: s.lead === 'sawtooth' || s.lead === 'square' ? 0.035 : 0.07, at, bus: musBus });
+    if(b === 0 || b === 4) noise(0.12, { vol: 0.16, freq: 120, type: 'lowpass', at, bus: musBus });
+    if(b === 2 || b === 6) noise(0.08, { vol: 0.07, freq: 2000, at, bus: musBus });
+    if(musicIdx === 6 || musicIdx === 4) noise(0.03, { vol: 0.04, freq: 7000, type: 'highpass', at, bus: musBus });
+    nextBeat += spb; step++;
+  }
+}
