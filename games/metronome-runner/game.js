@@ -24,25 +24,25 @@ function persist(){ try{ localStorage.setItem(KEY, JSON.stringify(save)); }catch
 /* ───────── 무대와 곡 ───────── */
 const STAGES = [
   {name:'연습실', desc:'메트로놈이 처음 깨어나는 방. 천천히 몸을 풀어요.', acc:'#007AFF', soft:'#EAF3FF', wall:['#F4F8FF', '#E6EEFB'], ground:'#D7E2F4', theme:0, songs:[
-    {id:'s0a', name:'첫 박자', bpm:92, key:60, minor:false},
-    {id:'s0b', name:'활 올리기', bpm:100, key:62, minor:false},
-    {id:'s0c', name:'졸린 메트로놈', bpm:104, key:57, minor:true, boss:true, shift:120}]},
+    {id:'s0a', style:0, lay:0, name:'첫 박자', bpm:92, key:60, minor:false},
+    {id:'s0b', style:2, lay:2, name:'활 올리기', bpm:100, key:62, minor:false},
+    {id:'s0c', style:1, lay:0, name:'졸린 메트로놈', bpm:104, key:57, minor:true, boss:true, shift:120}]},
   {name:'긴 복도', desc:'문마다 다른 발소리가 새어 나와요.', acc:'#7A5AF8', soft:'#F0ECFE', wall:['#F7F5FD', '#ECE8FA'], ground:'#DCD6F2', theme:1, songs:[
-    {id:'s1a', name:'복도 끝 문', bpm:108, key:65, minor:false},
-    {id:'s1b', name:'발소리 리듬', bpm:114, key:62, minor:true},
-    {id:'s1c', name:'문지기 시계', bpm:118, key:64, minor:true, boss:true, shift:134}]},
+    {id:'s1a', style:3, lay:1, name:'복도 끝 문', bpm:108, key:65, minor:false},
+    {id:'s1b', style:1, lay:2, name:'발소리 리듬', bpm:114, key:62, minor:true},
+    {id:'s1c', style:4, lay:0, name:'문지기 시계', bpm:118, key:64, minor:true, boss:true, shift:134}]},
   {name:'옥상 정원', desc:'바람과 화분 사이로 박자가 빨라져요.', acc:'#1F9E8A', soft:'#E4F6F2', wall:['#EEF9F6', '#DDF1EB'], ground:'#CBE6DE', theme:2, songs:[
-    {id:'s2a', name:'햇빛 물주기', bpm:124, key:67, minor:false},
-    {id:'s2b', name:'바람개비', bpm:130, key:64, minor:false},
-    {id:'s2c', name:'구름 지휘자', bpm:132, key:62, minor:true, boss:true, shift:150}]},
+    {id:'s2a', style:2, lay:1, name:'햇빛 물주기', bpm:124, key:67, minor:false},
+    {id:'s2b', style:0, lay:2, name:'바람개비', bpm:130, key:64, minor:false},
+    {id:'s2c', style:3, lay:0, name:'구름 지휘자', bpm:132, key:62, minor:true, boss:true, shift:150}]},
   {name:'비 오는 거리', desc:'빗방울이 엇박으로 떨어져요.', acc:'#E8743B', soft:'#FDEEE6', wall:['#F2F4F8', '#E3E7EF'], ground:'#D3D9E4', theme:3, songs:[
-    {id:'s3a', name:'빗방울 계단', bpm:140, key:63, minor:true},
-    {id:'s3b', name:'우산 셔플', bpm:146, key:65, minor:false},
-    {id:'s3c', name:'번개 템포', bpm:150, key:61, minor:true, boss:true, shift:168}]},
+    {id:'s3a', style:3, lay:1, name:'빗방울 계단', bpm:140, key:63, minor:true},
+    {id:'s3b', style:2, lay:2, name:'우산 셔플', bpm:146, key:65, minor:false},
+    {id:'s3c', style:4, lay:0, name:'번개 템포', bpm:150, key:61, minor:true, boss:true, shift:168}]},
   {name:'콘서트홀', desc:'마지막 무대. 거대 메트로놈이 기다려요.', acc:'#D6455D', soft:'#FCEBEE', wall:['#FFF8F2', '#F8EADF'], ground:'#EBD7C8', theme:4, songs:[
-    {id:'s4a', name:'막이 오르면', bpm:156, key:62, minor:false},
-    {id:'s4b', name:'앙코르 러시', bpm:164, key:64, minor:true},
-    {id:'s4c', name:'거대 메트로놈', bpm:168, key:60, minor:true, boss:true, shift:184}]}
+    {id:'s4a', style:4, lay:1, name:'막이 오르면', bpm:156, key:62, minor:false},
+    {id:'s4b', style:3, lay:1, name:'앙코르 러시', bpm:164, key:64, minor:true},
+    {id:'s4c', style:0, lay:0, name:'거대 메트로놈', bpm:168, key:60, minor:true, boss:true, shift:184}]}
 ];
 const DIFFS = ['쉬움', '보통', '어려움'];
 const ALL_SONGS = STAGES.flatMap((s, si) => s.songs.map((g, gi) => ({...g, si, gi})));
@@ -199,15 +199,24 @@ function addBar(T, kind, energy, sectionBar, sectionLen){
   const triad = [0, 2, 4].map(x => noteName(T, chordDeg + x) - 12);
   const fill = sectionBar === sectionLen - 1 && energy >= 2;
   // 드럼
-  const kick = energy === 1 ? [0, 8] : (bar % 2 ? T.kickB : T.kickA);
-  for(const s of kick){ if(fill && s >= 12) continue; ev(T, st(s), 'kick'); cands.push({s, lane:0, w:3}); }
-  const sn = energy === 1 ? [4, 12] : T.snare;
+  const sty = T.style || 0;
+  let kick = energy === 1 ? [0, 8] : (bar % 2 ? T.kickB : T.kickA);
+  if(sty === 1) kick = energy === 1 ? [0] : bar % 2 ? [0, 3, 10] : [0, 10];
+  if(sty === 3 && energy >= 2) kick = bar % 2 ? [0, 6, 10, 11] : [0, 10];
+  if(sty === 4 && energy >= 2) kick = [0, 4, 8, 12];
+  for(const s of kick){ if(fill && s >= 12) continue; ev(T, st(s), 'kick'); cands.push({s, lane:0, w:sty === 4 && s % 8 === 4 ? 1 : 3}); }
+  let sn = energy === 1 ? [4, 12] : T.snare;
+  if(sty === 1) sn = energy === 3 ? [8, 15] : [8];
+  if(sty === 3 && energy >= 2) sn = bar % 2 ? [4, 9, 12] : [4, 12, 15];
+  if(sty === 2 && energy >= 2){ for(const s of [2, 6, 10, 14]){ ev(T, st(s), 'arp', {n:triad[s % 3] + 12}); cands.push({s, lane:1, w:2}); } }
   for(const s of sn){ if(fill && s >= 12) continue; ev(T, st(s), 'snare'); cands.push({s, lane:1, w:3}); }
   if(fill){ for(const s of energy === 3 ? [12, 13, 14, 15] : [12, 14]){ ev(T, st(s), 'snare'); cands.push({s, lane:s % 2 ? 0 : 1, w:2, fill:true}); } }
   const hatStep = energy === 3 ? 2 : energy === 2 ? 2 : 4;
   for(let s = 0; s < 16; s += hatStep) ev(T, st(s), 'hat', {v:s % 4 ? .05 : .09, open:energy === 3 && s % 8 === 6});
   // 베이스와 화음
-  const bassP = energy === 1 ? [0, 8] : energy === 2 ? [0, 6, 8, 14] : [0, 3, 6, 8, 11, 14];
+  let bassP = energy === 1 ? [0, 8] : energy === 2 ? [0, 6, 8, 14] : [0, 3, 6, 8, 11, 14];
+  if(sty === 4 && energy >= 2) bassP = [0, 2, 4, 6, 8, 10, 12, 14];
+  if(sty === 1 && energy >= 2) bassP = [0, 7, 10];
   for(const s of bassP){ ev(T, st(s), 'bass', {n:root + (s === 6 || s === 14 ? 12 : 0), d:.18}); if(d === 2 || (d === 1 && energy === 3)) cands.push({s, lane:0, w:1}); }
   ev(T, b0, 'pad', {n:triad, d:beatTime(T, b0 + 4) - beatTime(T, b0)});
   // 선율
@@ -238,10 +247,12 @@ function makeMotif(T, rhythm, chordDeg){
 /* 후보 소리 중에서 난이도에 맞게 골라 악보로 */
 function chart(T, cands, b0, energy, d){
   const bpm = bpmAt(T, b0), spb = 60 / bpm;
-  const grid = [4, 2, 1][d], minGap = [.46, .22, .125][d];
+  const fastEasy = d === 0 && bpm > 125, oddBar = (b0 / 4) % 2 === 1;
+  const grid = [4, 2, 1][d], minGap = d === 0 ? (fastEasy ? spb * .95 : Math.min(.46, spb * .95)) : [.46, .22, .125][d];
   const allow = c => {
     if(c.s % grid) return false;
-    if(d === 0 && energy === 1 && c.s % 8) return false;
+    if(d === 0 && energy === 1 && c.s % 8 && !fastEasy) return false;
+    if(fastEasy && !(oddBar ? [4, 12] : [0, 8, 10]).includes(c.s)) return false;
     if(d === 0 && c.lead) return false;
     if(d === 1 && energy === 1 && c.lead) return false;
     return true;
@@ -272,11 +283,13 @@ function chart(T, cands, b0, energy, d){
   }
 }
 const SONG_SECS = [['A', 1, 8], ['B', 2, 8], ['A', 2, 8], ['C', 3, 8], ['E', 1, 4]];
+const SONG_LAYS = [SONG_SECS, [['A', 1, 4], ['B', 2, 8], ['C', 3, 8], ['B', 2, 8], ['C', 3, 8], ['E', 1, 4]], [['A', 1, 8], ['B', 2, 8], ['C', 3, 4], ['B', 2, 8], ['C', 3, 8], ['E', 1, 4]]];
 const BOSS_SECS = [['A', 1, 8], ['B', 2, 8], ['C', 3, 8], ['D', 3, 8], ['B', 2, 8], ['C', 3, 8], ['E', 1, 4]];
 function buildSong(song, diff, seed){
   const T = newTrack({seed, bpm:song.bpm, key:song.key, minor:song.minor, diff});
+  T.style = song.style !== undefined ? song.style : seed % 5;
   addBar(T, 'count'); addBar(T, 'count');
-  const secs = song.boss ? BOSS_SECS : SONG_SECS;
+  const secs = song.boss ? BOSS_SECS : SONG_LAYS[song.lay !== undefined ? song.lay : seed % 3];
   secs.forEach(([nm, e, len], i) => {
     if(song.boss && nm === 'D'){ setTempo(T, song.shift); T.shiftAt = beatTime(T, T.bars * 4); }
     if(song.boss && i === 4) setTempo(T, song.bpm);
@@ -307,7 +320,7 @@ function extendMarathon(T){
   T.o.key = keys[c % keys.length]; T.o.minor = c % 3 === 2; const m = T.o.minor ? 'min' : 'maj'; T.scale = SCALES[m];
   T.prog = PROGS[m][Math.floor(T.rnd() * PROGS[m].length)];
   T.kickA = KICKS[Math.floor(T.rnd() * 3)]; T.kickB = KICKS[3 + Math.floor(T.rnd() * 5)]; T.leadA = LEADS[Math.floor(T.rnd() * LEADS.length)]; T.leadB = LEADS[Math.floor(T.rnd() * LEADS.length)];
-  T.o.diff = c < 1 ? 0 : c < 4 ? 1 : 2;
+  T.o.diff = c < 1 ? 0 : c < 4 ? 1 : 2; T.style = c % 5;
   const e = c === 0 ? 1 : c % 4 === 3 ? 3 : 2;
   for(let b = 0; b < 8; b++) addBar(T, 'play', e, b, 8);
 }
