@@ -2,8 +2,8 @@
 window.VP_CONFIG = {
   // Supabase 프로젝트 (Project Settings → API). 브라우저에 공개되도록 만든 키(anon / publishable)만 넣는다.
   // service_role / secret 키는 절대 넣지 않는다. 구글 로그인 설정은 supabase/README.md 참고.
-  supabaseUrl: '',
-  supabaseKey: '',
+  supabaseUrl: 'https://boudnoaiqamxvuqkhdtz.supabase.co',
+  supabaseKey: 'sb_publishable_rj67wKjPGB8N8v9RNQAHog_CFZAC28U',
 
   // 랭킹 대표 곡: 곡 열쇠(piece_key) 목록. 비워 두면 모든 곡을 랭킹에 올릴 수 있다.
   // 예: ['os:12345', 'sample:minuet:violin']  (열쇠는 Supabase scores 표의 piece_key 칸에서 확인)
