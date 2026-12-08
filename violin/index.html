@@ -11,6 +11,7 @@
 <meta name="mobile-web-app-capable" content="yes">
 <title>바이올린 연습실</title>
 <script src="https://cdn.jsdelivr.net/npm/opensheetmusicdisplay@1.8.9/build/opensheetmusicdisplay.min.js"></script>
+<script src="config.js"></script>
 <style>
 :root{
   --bg:#f4f1ec; --card:#ffffff; --ink:#1f1d1a; --sub:#6b665e; --line:#e3ddd3;
@@ -149,6 +150,7 @@ table.takes th{color:var(--sub);font-weight:600}
 @media (max-width:820px){.split{grid-template-columns:1fr}}
 .empty{color:var(--sub);text-align:center;padding:24px}
 #modeSeg button{white-space:nowrap}
+#tab-rank a{color:var(--accent2);font-weight:700;text-decoration:none;white-space:nowrap}
 @media (max-width:560px){#modeSeg{display:grid;grid-template-columns:1fr 1fr}}
 .meter{flex:1;min-width:110px;max-width:260px;height:10px;background:var(--line);border-radius:6px;overflow:hidden}.meter i{display:block;height:100%;width:0;background:var(--good);transition:width .05s}
 </style>
@@ -162,6 +164,7 @@ table.takes th{color:var(--sub);font-weight:600}
     <button data-tab="metro">메트로놈</button>
     <button data-tab="coach">추천</button>
     <button data-tab="plan">일정·기록</button>
+    <button data-tab="rank">🏆</button>
     <button data-tab="library">악보함</button>
   </nav>
 </header>
@@ -366,6 +369,18 @@ table.takes th{color:var(--sub);font-weight:600}
     <div class="row" style="margin-top:8px"><button id="calBtn">⏱ 입력 지연 자동 맞추기</button><span id="calInfo" class="hint">딸깍 소리 10번에 맞춰 개방현을 짧게(피치카토도 좋아요) 치면 지연을 재서 위 칸에 넣습니다. 이어폰을 바꾸면 다시 하세요.</span></div>
     <div class="row" style="margin-top:12px"><button id="exportBtn">기록 백업 받기</button><label class="hint"><input type="file" id="importFile" accept=".json"> 백업 불러오기</label></div>
   </div>
+</section>
+
+<!-- ================= 랭킹 ================= -->
+<section id="tab-rank" class="tab">
+  <div class="card">
+    <h2>🏆 랭킹판</h2>
+    <div class="hint" id="rankWhat"></div>
+    <div class="row" style="margin-top:8px"><div class="seg" id="rankSeg"><button data-rk="sec" class="on">지금 구간</button><button data-rk="all">곡 전체 구간</button></div><button id="rankReload">새로고침</button></div>
+    <div class="list" id="rankList" style="margin-top:10px"></div>
+    <p class="hint" style="margin-top:10px">원템포(100% 이상)로 친 판만 올릴 수 있어요. 같은 구간에서 <b>처음으로 100점</b>을 낸 사람에게 👑가 붙습니다. 점수는 각자 기기에서 매기므로, 함께 올린 녹음으로 서로 확인할 수 있게 했습니다.</p>
+  </div>
+  <div class="card" id="donateCard" style="margin-top:12px;display:none"></div>
 </section>
 
 <!-- ================= 악보함 ================= -->
@@ -711,10 +726,10 @@ async function startTake(){
   try{if(navigator.wakeLock)wakeLock=await navigator.wakeLock.request('screen')}catch(e){}
   startTakeRec();
   clearInterval(tickT);tickT=setInterval(tick,20);cancelAnimationFrame(rafId);rafId=requestAnimationFrame(frame);}
-let takeRec=null,takeUrl=null;
-function startTakeRec(){takeRec=null;if(!P.rec||!micStream||!window.MediaRecorder)return;try{const ch=[];const mr=new MediaRecorder(micStream);mr.ondataavailable=e=>{if(e.data&&e.data.size)ch.push(e.data)};
-  mr.onstop=()=>{if(!ch.length)return;if(takeUrl)URL.revokeObjectURL(takeUrl);takeUrl=URL.createObjectURL(new Blob(ch,{type:mr.mimeType||'audio/webm'}));const box=$('#takeAudio');if(box)box.innerHTML=`<div class="hint" style="margin-top:10px">내 연주 다시 듣기</div><audio controls src="${takeUrl}" style="width:100%"></audio>`};
-  mr.start(500);takeRec=mr}catch(e){takeRec=null}}
+let takeRec=null,takeUrl=null,takeBlob=null,takeBlobWait=null;
+function startTakeRec(){takeRec=null;takeBlob=null;let done;takeBlobWait=new Promise(r=>done=r);if(!P.rec||!micStream||!window.MediaRecorder){done(null);return}try{const ch=[];const mr=new MediaRecorder(micStream);mr.ondataavailable=e=>{if(e.data&&e.data.size)ch.push(e.data)};
+  mr.onstop=()=>{if(!ch.length)return done(null);if(takeUrl)URL.revokeObjectURL(takeUrl);takeBlob=new Blob(ch,{type:mr.mimeType||'audio/webm'});takeUrl=URL.createObjectURL(takeBlob);done(takeBlob);const box=$('#takeAudio');if(box)box.innerHTML=`<div class="hint" style="margin-top:10px">내 연주 다시 듣기</div><audio controls src="${takeUrl}" style="width:100%"></audio>`};
+  mr.start(500);takeRec=mr}catch(e){takeRec=null;done(null)}}
 function stopTakeRec(){try{if(takeRec&&takeRec.state!=='inactive')takeRec.stop()}catch(e){}takeRec=null}
 const lastPitches=[];
 function tick(){
@@ -815,7 +830,7 @@ function showResult(t,done,msg){$('#stScore').textContent=t.score+'점';
   $('#resultBody').innerHTML=`<div class="row" style="align-items:flex-end"><div class="res-score">${t.score}<span style="font-size:18px">점</span></div><div class="hint" style="margin-left:8px">${t.sm+1}~${t.em+1}마디 · ${pct(t.ratio)} (${t.bpm} BPM)</div></div>
     <div class="stats"><div class="stat"><b>${t.pitchAcc}%</b><span>음정</span></div><div class="stat"><b>${t.timeAcc==null?'–':t.timeAcc+'%'}</b><span>박자</span></div><div class="stat"><b>${done.length}</b><span>채점한 음</span></div></div>
     <div class="hint">${tend}${rush}</div>${msg?`<div style="margin-top:8px;font-weight:700">${msg}</div>`:''}
-    <div class="hint" style="margin-top:10px">마디별 (누르면 그 마디만 연습)</div><div class="heat">${heat}</div>${trendSvg(t)}<div id="takeAudio"></div>`;
+    <div class="hint" style="margin-top:10px">마디별 (누르면 그 마디만 연습)</div><div class="heat">${heat}</div>${trendSvg(t)}<div id="takeAudio"></div><div id="lbBox"></div>`;lbOffer(t);
   $$('#resultBody .heat div').forEach(d=>d.onclick=()=>{const m=+d.dataset.m;$('#secStart').value=m+1;$('#secEnd').value=Math.min(measures.length,m+2);onSectionChange();toast(`${m+1}~${Math.min(measures.length,m+2)}마디로 구간을 잡았어요`)});}
 
 /* ---------- 음 기다리기 모드: 박자 없이, 맞는 음을 내야 다음 음으로 ---------- */
@@ -1269,9 +1284,64 @@ async function osImport(r,btn){btn.disabled=true;btn.textContent='받는 중…'
 $('#osQ').addEventListener('input',()=>{clearTimeout(osT);osT=setTimeout(osSearch,250)});
 $$('#osSeg button').forEach(b=>b.onclick=()=>{osKind=b.dataset.os;$$('#osSeg button').forEach(x=>x.classList.toggle('on',x===b));osSearch()});
 
+/* ====================== 랭킹(Supabase) · 후원 ====================== */
+const CFG=window.VP_CONFIG||{};
+const SB={url:(CFG.supabaseUrl||'').replace(/\/+$/,''),key:CFG.supabaseKey||''};
+const sbOn=()=>!!(SB.url&&SB.key);
+function sbHeaders(extra={}){const h={apikey:SB.key,...extra};if(!SB.key.startsWith('sb_'))h.Authorization='Bearer '+SB.key;return h}  // 새 publishable 키는 apikey 만, 옛 anon(JWT)은 Bearer 도
+async function sbGet(q){const r=await fetch(`${SB.url}/rest/v1/${q}`,{headers:sbHeaders()});if(!r.ok)throw new Error((await r.text()).slice(0,160)||r.status);return r.json()}
+async function sbInsert(table,row){const r=await fetch(`${SB.url}/rest/v1/${table}`,{method:'POST',headers:sbHeaders({'Content-Type':'application/json',Prefer:'return=representation'}),body:JSON.stringify(row)});
+  if(!r.ok){const t=await r.text();throw new Error(/too many/.test(t)?'1분에 3번까지만 올릴 수 있어요':t.slice(0,160))}return(await r.json())[0]}
+async function sbUpload(path,blob){const type=(blob.type||'audio/webm').split(';')[0];const r=await fetch(`${SB.url}/storage/v1/object/takes/${path}`,{method:'POST',headers:sbHeaders({'Content-Type':type,'x-upsert':'false'}),body:blob});
+  if(!r.ok)throw new Error('녹음 올리기 실패: '+(await r.text()).slice(0,120));return path}
+const sbAudioUrl=p=>`${SB.url}/storage/v1/object/public/takes/${p}`;
+// 같은 곡이면 누구 기기에서든 같은 열쇠: OpenScore 번호 / 샘플 / 그 밖엔 악보 내용 해시
+async function pieceKey(p){if(p.key)return p.key;let k;
+  if(p.source&&p.source.os)k='os:'+p.source.os;else if(pieceInst(p)&&!p.exercise)k='sample:minuet:'+pieceInst(p);else if(p.exercise)k='ex:'+(p.inst||pieceInst(p)||'violin')+':'+p.name;
+  else{const d=new TextEncoder().encode(String(p.data));const h=await crypto.subtle.digest('SHA-256',d);k='x:'+[...new Uint8Array(h)].slice(0,12).map(b=>b.toString(16).padStart(2,'0')).join('')}
+  p.key=k;try{await DB.put('scores',p)}catch(e){}return k}
+function lbOffer(t){const box=$('#lbBox');if(!box||!sbOn()||!piece)return;
+  if(t.ratio<1){box.innerHTML='<div class="hint" style="margin-top:8px">🏆 랭킹은 원템포(100%) 이상으로 친 판만 올릴 수 있어요</div>';return}
+  box.innerHTML=`<div class="rec" style="margin-top:10px"><b>🏆 랭킹에 올리기 — ${t.score}점</b>
+    <div class="row" style="margin-top:6px"><input type="text" id="lbNick" maxlength="20" placeholder="닉네임" value="${esc(settings.nick||'')}" style="width:130px">
+      <input type="url" id="lbVideo" placeholder="연습 영상 유튜브 링크(선택)" style="flex:1;min-width:160px"></div>
+    <div class="row" style="margin-top:6px"><label><input type="checkbox" id="lbAudio" ${takeRec||takeBlob?'checked':'disabled'}> 이 판 녹음 같이 올리기</label><button id="lbSend" class="primary">올리기</button></div>
+    <div class="hint" id="lbMsg">닉네임·점수·녹음은 누구나 볼 수 있게 공개됩니다.</div></div>`;
+  $('#lbSend').onclick=()=>lbSubmit(t)}
+async function lbSubmit(t){const nick=$('#lbNick').value.trim(),vurl=$('#lbVideo').value.trim(),msg=$('#lbMsg'),btn=$('#lbSend');
+  if(!nick)return msg.textContent='닉네임을 적어 주세요';
+  if(vurl&&!/^https:\/\/(www\.|m\.)?(youtube\.com|youtu\.be)\/[A-Za-z0-9_?=&/.-]{1,200}$/.test(vurl))return msg.textContent='영상은 유튜브 링크(https://youtu.be/… 또는 youtube.com/…)만 받아요';
+  settings.nick=nick;saveSettings();btn.disabled=true;msg.textContent='올리는 중…';
+  try{const key=await pieceKey(piece);let audio=null;
+    if($('#lbAudio').checked){const b=takeBlob||await Promise.race([takeBlobWait,new Promise(r=>setTimeout(()=>r(null),3000))]);
+      if(b&&b.size<=3*1024*1024){const ext=/mp4/.test(b.type)?'m4a':/ogg/.test(b.type)?'ogg':'webm';audio=await sbUpload(`${key.replace(/[^a-z0-9]/gi,'_').toLowerCase()}/${Date.now().toString(36)}${Math.random().toString(36).slice(2,6)}.${ext}`,b)}}
+    const row=await sbInsert('scores',{piece_key:key,piece_title:piece.name.slice(0,200),section:`${t.sm+1}-${t.em+1}`,instrument:settings.instrument,nickname:nick,score:t.score,pitch_acc:t.pitchAcc,time_acc:t.timeAcc,bpm:t.bpm,ratio:t.ratio,notes:t.notes.length,audio_path:audio,video_url:vurl||null});
+    const first=await sbGet(`scores?select=id&piece_key=eq.${encodeURIComponent(key)}&section=eq.${t.sm+1}-${t.em+1}&score=eq.100&order=created_at.asc&limit=1`);
+    msg.innerHTML=t.score===100&&first[0]&&first[0].id===row.id?'👑 이 구간 <b>최초 100점</b>으로 올라갔어요!':'올렸어요 — 🏆 탭에서 순위를 볼 수 있어요';btn.textContent='올림 ✓'}
+  catch(e){msg.textContent='올리지 못했어요: '+e.message;btn.disabled=false}}
+let rankScope='sec';
+async function renderRank(){const L=$('#rankList');renderDonate();
+  if(!sbOn()){$('#rankWhat').textContent='';L.innerHTML='<div class="empty">랭킹 서버가 아직 연결되지 않았어요.<br><span class="hint">운영자: config.js 에 Supabase 주소와 공개 키를 넣으면 켜집니다 (supabase/README).</span></div>';return}
+  if(!piece){L.innerHTML='<div class="empty">악보를 먼저 여세요</div>';return}
+  const[sm,em]=getSection();$('#rankWhat').innerHTML=`<b>${esc(piece.name)}</b> · ${rankScope==='sec'?`${sm+1}~${em+1}마디`:'모든 구간'}`;L.innerHTML='<div class="hint">불러오는 중…</div>';
+  try{const key=await pieceKey(piece);let q=`scores?select=*&piece_key=eq.${encodeURIComponent(key)}&order=score.desc,created_at.asc&limit=100`;if(rankScope==='sec')q+=`&section=eq.${sm+1}-${em+1}`;
+    const rows=await sbGet(q);if(!rows.length){L.innerHTML='<div class="empty">아직 기록이 없어요 — 첫 번째가 되어 보세요!</div>';return}
+    const firstBySec={};for(const r of rows)if(r.score===100){const f=firstBySec[r.section];if(!f||r.created_at<f.created_at)firstBySec[r.section]=r}
+    L.innerHTML=rows.map((r,i)=>{const crown=firstBySec[r.section]&&firstBySec[r.section].id===r.id;const d=new Date(r.created_at);
+      return`<div class="item"><b style="min-width:28px;text-align:center">${crown?'👑':i+1}</b><div class="grow"><div class="name">${esc(r.nickname)} <span class="hint">${r.score}점</span>${crown?' <span class="hint">최초 100점</span>':''}</div>
+        <div class="meta">${rankScope==='all'?r.section.replace('-','~')+'마디 · ':''}${INST[r.instrument]?INST[r.instrument].name:''} · ♩=${r.bpm||'-'} · 음정 ${r.pitch_acc??'-'}% · 박자 ${r.time_acc??'-'}% · ${d.getMonth()+1}/${d.getDate()}</div>
+        ${r.audio_path?`<audio controls preload="none" src="${esc(sbAudioUrl(r.audio_path))}" style="width:100%;height:32px;margin-top:4px"></audio>`:''}</div>${r.video_url?`<a href="${esc(r.video_url)}" target="_blank" rel="noopener noreferrer">▶ 영상</a>`:''}</div>`}).join('')}
+  catch(e){L.innerHTML=`<div class="empty">랭킹을 못 불러왔어요: ${esc(e.message)}</div>`}}
+$$('#rankSeg button').forEach(b=>b.onclick=()=>{rankScope=b.dataset.rk;$$('#rankSeg button').forEach(x=>x.classList.toggle('on',x===b));renderRank()});
+$('#rankReload').onclick=renderRank;
+function renderDonate(){const d=CFG.donate||{},c=$('#donateCard');if(!(d.url||d.account)){c.style.display='none';return}c.style.display='';
+  c.innerHTML=`<h2>♥ 후원</h2><p class="hint">${esc(d.text||'이 앱이 도움이 됐다면 후원으로 응원해 주세요.')}</p><div class="row">${d.url&&/^https:\/\//.test(d.url)?`<a class="btn primary" href="${esc(d.url)}" target="_blank" rel="noopener noreferrer"><button class="primary">후원하기</button></a>`:''}
+    ${d.account?`<span>${esc(d.bank||'')} <b>${esc(d.account)}</b> ${esc(d.holder||'')}</span><button id="donCopy">계좌 복사</button>`:''}</div>`;
+  const cp=$('#donCopy');if(cp)cp.onclick=async()=>{try{await navigator.clipboard.writeText(d.account);toast('계좌번호를 복사했어요')}catch(e){toast('복사하지 못했어요')}}}
+
 /* ====================== 탭 ====================== */
 function switchTab(t){if(t!=='tuner'&&LT.on)$('#ltBtn').click();$$('#tabs button').forEach(b=>b.classList.toggle('on',b.dataset.tab===t));$$('.tab').forEach(s=>s.classList.toggle('on',s.id==='tab-'+t));
-  if(t==='coach')renderCoach();if(t==='plan')renderPlan();if(t==='library')renderLibrary();if(t==='practice')setTimeout(drawLane,0);if(t==='metro')mRender();}
+  if(t==='coach')renderCoach();if(t==='rank')renderRank();if(t==='plan')renderPlan();if(t==='library')renderLibrary();if(t==='practice')setTimeout(drawLane,0);if(t==='metro')mRender();}
 $$('#tabs button').forEach(b=>b.onclick=()=>switchTab(b.dataset.tab));
 
 /* ====================== 악기 ====================== */
