@@ -18,7 +18,7 @@
    COLOUR Work OS Glass 라이트: 바탕 #F2F2F7, 흰 판, 강조 #007AFF, 상태색 ok/warn
    TYPE Pretendard 하나, 굵기로 위계
    LAYOUT 노트북: 제목 위, 집 단면 왼쪽 넓게 + 방 설명 판 오른쪽. 폰: 제목, 집, 설명 순 */
-:root{color-scheme:light dark;
+:root{color-scheme:light;
 --bg:light-dark(#F2F2F7,#000);--s1:light-dark(#FFF,#1C1C1E);--s2:light-dark(#F2F2F7,#2C2C2E);--s3:light-dark(#EAEBEC,#3A3A3C);
 --line:light-dark(rgba(112,115,124,.16),rgba(112,115,124,.24));--soft:light-dark(rgba(112,115,124,.08),rgba(112,115,124,.16));
 --ink:light-dark(#171719,#F7F7F8);--ink2:light-dark(rgba(46,47,51,.88),rgba(219,220,223,.88));--ink3:light-dark(rgba(55,56,60,.72),rgba(194,196,200,.7));
@@ -27,7 +27,7 @@
 --glb:light-dark(rgba(255,255,255,.62),rgba(44,44,48,.58));--glb2:light-dark(rgba(255,255,255,.38),rgba(28,28,30,.4));--rim:light-dark(rgba(255,255,255,.85),rgba(255,255,255,.2));--edge:light-dark(rgba(0,0,0,.07),rgba(255,255,255,.08));
 --wall:light-dark(#F7F7FA,#242426);--floor:light-dark(#E4E2DE,#2E2D2B);--wood:light-dark(#C9B79C,#6B5D49);--dark:light-dark(#2E2F33,#0E0E10);
 --r:22px;--ri:12px}
-:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+:root[data-theme=light]{color-scheme:light}
 *{box-sizing:border-box;min-width:0}
 html{scroll-behavior:smooth;scroll-padding-top:80px}
 body{margin:0;background:radial-gradient(60% 50% at 8% 0%,rgba(0,122,255,.07),transparent 70%),radial-gradient(50% 40% at 100% 100%,rgba(112,115,124,.10),transparent 70%),var(--bg);color:var(--ink);font:16px/1.6 "Pretendard Variable","Pretendard","Malgun Gothic",system-ui,sans-serif;overflow-x:clip;word-break:keep-all}
@@ -138,7 +138,7 @@ footer a{color:var(--ink2)}
 .shelf-h{display:flex;align-items:baseline;justify-content:space-between;gap:12px;margin:26px 0 12px}
 .shelf-h h3{margin:0;font-size:20px}
 .more-link{font-size:14px;font-weight:700;color:var(--ac);text-decoration:none}
-.clips{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(150px,1fr);gap:12px;overflow-x:auto;scroll-snap-type:x mandatory;padding-bottom:6px}
+.clips{scrollbar-width:none;display:grid;grid-auto-flow:column;grid-auto-columns:minmax(150px,1fr);gap:12px;overflow-x:auto;scroll-snap-type:x mandatory;padding-bottom:6px}
 .clip{scroll-snap-align:start;text-decoration:none;color:inherit;display:grid;gap:8px}
 .thumb{position:relative;aspect-ratio:9/16;border-radius:18px;overflow:hidden;background:#1C1C1E;box-shadow:0 12px 30px -18px rgba(0,0,0,.5)}
 .thumb img{width:100%;height:100%;object-fit:cover;transition:transform .8s cubic-bezier(.2,.8,.2,1)}
@@ -202,13 +202,37 @@ h1 .w{display:inline-block;animation:rise .9s cubic-bezier(.2,.8,.2,1) both;anim
 .card:after{content:"";position:absolute;inset:0;border-radius:inherit;pointer-events:none;background:linear-gradient(125deg,rgba(255,255,255,.55),rgba(255,255,255,0) 38%)}
 .feat.card:after{display:none}
 .plan.card.hot{box-shadow:inset 0 0 0 2px var(--ac),inset 0 1px 0 var(--rim),0 14px 34px -14px rgba(0,122,255,.45)}
+.clips::-webkit-scrollbar{height:0}
+.clips:hover{scrollbar-width:thin;scrollbar-color:rgba(112,115,124,.45) transparent}
+.clips:hover::-webkit-scrollbar{height:8px}.clips::-webkit-scrollbar-thumb{background:rgba(112,115,124,.45);border-radius:9px}
+/* app download card + chooser */
+.appcard{padding:22px;display:flex;flex-direction:column;gap:10px;justify-content:space-between}
+.appcard .ico{display:flex;gap:8px;color:var(--ink2)}.appcard .ico svg{width:26px;height:26px}
+dialog.dl{border:0;padding:0;border-radius:24px;width:min(440px,calc(100% - 32px));color:var(--ink);background:linear-gradient(160deg,rgba(255,255,255,.82),rgba(255,255,255,.66));-webkit-backdrop-filter:blur(28px) saturate(1.8);backdrop-filter:blur(28px) saturate(1.8);box-shadow:inset 0 1px 0 var(--rim),inset 0 0 0 1px var(--edge),0 30px 60px -20px rgba(0,0,0,.35)}
+dialog.dl::backdrop{background:rgba(10,20,40,.28);-webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px)}
+dialog.dl[open]{animation:dlin .35s cubic-bezier(.2,.8,.2,1)}@keyframes dlin{from{opacity:0;transform:translateY(14px) scale(.98)}}
+.dl .hd{display:flex;justify-content:space-between;align-items:center;padding:18px 20px 6px}.dl h3{margin:0;font-size:20px}
+.dl .x{border:0;background:rgba(120,120,128,.16);color:var(--ink);width:32px;height:32px;border-radius:50%;font:inherit;font-size:18px;cursor:pointer}
+.dl ul{list-style:none;margin:0;padding:8px 12px 12px;display:grid;gap:6px}
+.dl li button,.dl li a,.dl li .off{all:unset;box-sizing:border-box;width:100%;display:grid;grid-template-columns:36px minmax(0,1fr) auto;gap:12px;align-items:center;padding:12px;border-radius:16px;cursor:pointer;transition:background .25s}
+.dl li button:hover,.dl li a:hover,.dl li button:focus-visible{background:rgba(255,255,255,.5)}
+.dl li .off{cursor:default;opacity:.55!important}.dl li .off:hover{background:none}
+.dl li svg{width:28px;height:28px}.dl li b{display:block;font-size:16px}.dl li small{color:var(--ink2);font-size:13px}
+.dl .msg{margin:0 20px 18px;font-size:14px;color:var(--ink2);min-height:1.4em}
+.nav{background:none!important;box-shadow:none!important;justify-content:space-between;padding:0;gap:12px}
+.logo{padding:6px 14px 6px 6px;border-radius:999px;background:linear-gradient(160deg,var(--glb),var(--glb2));-webkit-backdrop-filter:blur(22px) saturate(1.8);backdrop-filter:blur(22px) saturate(1.8);box-shadow:inset 0 1px 0 var(--rim),inset 0 0 0 1px var(--edge),0 10px 30px -12px rgba(0,0,0,.18);color:var(--ink)}
+.logo svg{width:32px!important;height:32px!important}
+.menu{margin:0 auto!important;padding:5px;border-radius:999px;position:absolute;left:50%;transform:translateX(-50%)}
+.menu a:hover{background:rgba(255,255,255,.55)}
+.nav>.btn{box-shadow:0 10px 24px -10px rgba(0,122,255,.6)}
+@media(max-width:820px){.menu{display:none}}
 </style>
 </head>
 <body>
 <div class="bgfx" aria-hidden="true"></div>
-<nav class="nav glass" aria-label="주 메뉴">
+<nav class="nav" aria-label="주 메뉴">
   <a class="logo" href="#top"><svg viewBox="0 0 100 100" aria-hidden="true"><defs><linearGradient id="lgB" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#40A0FF"/><stop offset="1" stop-color="#0062D6"/></linearGradient><linearGradient id="lgS" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff" stop-opacity=".38"/><stop offset=".46" stop-color="#fff" stop-opacity="0"/></linearGradient></defs><rect width="100" height="100" rx="23" fill="url(#lgB)"/><path d="M18 74 V16 L50 30 V60 Z" fill="#fff" fill-opacity=".92"/><path d="M50 60 V30 L82 16 V74 Z" fill="#fff" fill-opacity=".6"/><path d="M18 74 L50 60 L82 74 L50 88 Z" fill="#fff" fill-opacity=".62"/><path d="M27 36 L40 41 V53 L27 49 Z" fill="#007AFF"/><rect x="57" y="56" width="16" height="7" rx="3.5" transform="skewY(-24) translate(0 30)" fill="#fff"/><rect width="100" height="100" rx="23" fill="url(#lgS)"/><rect x=".5" y=".5" width="99" height="99" rx="22.5" fill="none" stroke="#fff" stroke-opacity=".3"/></svg>누크</a>
-  <div class="menu"><a href="#rooms">방 둘러보기</a><a href="#how">활용</a><a href="#feed">영상·게임</a><a href="#plans">요금·앱</a></div>
+  <div class="menu glass"><a href="#rooms">방 둘러보기</a><a href="#how">활용</a><a href="#feed">영상·게임</a><a href="#plans">요금·앱</a></div>
   <a class="btn pri" href="https://show0963-sudo.github.io/places/violin/" target="_blank" rel="noopener">무료로 써 보기</a>
 </nav>
 
@@ -219,7 +243,6 @@ h1 .w{display:inline-block;animation:rise .9s cubic-bezier(.2,.8,.2,1) both;anim
       <h1>취미에 맞는 방을 그리고,<br>그 방에서 쓰는 앱까지 한 번에</h1>
       <p class="lead">방을 고르면 그 취미 앱과 방 꾸미기가 한 구독으로 이어져요.</p>
     </div>
-    <div class="acts"><a class="btn pri" href="https://show0963-sudo.github.io/places/violin/" target="_blank" rel="noopener">무료로 써 보기</a></div>
   </div>
 
   <div class="gallery" id="roomGrid" aria-label="방 둘러보기: 마우스를 올리거나 눌러 보세요"></div>
@@ -238,10 +261,10 @@ h1 .w{display:inline-block;animation:rise .9s cubic-bezier(.2,.8,.2,1) both;anim
 </section>
 
 <section class="band wrap" id="feed">
-  <div class="fhead"><h2>매일 한 편의 방, 매주 하나의 게임</h2><span class="chip">예시 화면</span></div>
+  <div class="fhead"><h2>새 방과 게임이 꾸준히 올라와요</h2><span class="chip">예시 화면</span></div>
   <div class="shelf-h"><h3>최근 쇼츠</h3><a class="more-link" href="https://studio.blessbannatt.com/p/" target="_blank" rel="noopener">장소 페이지</a></div>
   <div class="clips" id="clips"></div>
-  <div class="shelf-h"><h3>게임방</h3><span class="mut">매주 월요일 새 게임</span></div>
+  <div class="shelf-h"><h3>게임방</h3><span class="mut">주기적으로 업데이트</span></div>
   <div class="store">
     <a class="feat card" id="feat" href="https://show0963-sudo.github.io/places/games/" target="_blank" rel="noopener"></a>
     <div class="glist" id="glist"></div>
@@ -251,12 +274,14 @@ h1 .w{display:inline-block;animation:rise .9s cubic-bezier(.2,.8,.2,1) both;anim
   <h2>요금과 앱</h2>
   <p class="lead">지금은 무료만 열려 있어요. 유료 등급은 기능이 갖춰지면 열고, 미리 알려 드려요.</p>
   <div class="plans" id="planGrid"></div>
-  <h3 id="app" style="margin:34px 0 0;font-size:22px">앱 받기: 폰, 태블릿, TV 어디서나</h3>
-  <div class="get">
-    <div class="card"><span class="chip ok">지금 가능</span><h3>홈 화면에 설치 (모든 기기)</h3><ol><li>크롬이나 엣지로 이 페이지를 열어요</li><li>아래 단추를 누르거나 주소창 오른쪽 설치 그림을 눌러요</li></ol><p id="installNote"></p><button class="btn pri" id="installBtn" type="button">앱으로 설치</button></div>
-    <div class="card"><span class="chip wait">베타 준비 중</span><h3>안드로이드 APK</h3><ol><li>APK 파일을 받아요</li><li>설정에서 "이 출처 허용"을 켜요</li><li>설치 후 같은 계정으로 로그인해요</li></ol><p class="mut" style="margin:0">구글 플레이 출시는 베타 테스트 14일 뒤에 해요.</p><a class="btn sec" href="#app" aria-disabled="true">APK 곧 열려요</a></div>
-    <div class="card"><span class="chip ok">지금 가능</span><h3>아이폰·아이패드</h3><ol><li>사파리로 이 페이지를 열어요</li><li>아래 공유 단추를 눌러요</li><li>"홈 화면에 추가"를 눌러요</li></ol><p class="mut" style="margin:0">룸 모드는 TV 브라우저나 화면 미러링으로 띄워요.</p></div>
-  </div>
+<dialog class="dl" id="dl" aria-labelledby="dlh"><div class="hd"><h3 id="dlh">누크 앱 받기</h3><button class="x" type="button" data-close aria-label="닫기">×</button></div>
+<ul>
+<li><button type="button" id="installBtn"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3a14 14 0 0 1 0 18M12 3a14 14 0 0 0 0 18"/></svg><span><b>웹 앱 (모든 기기)</b><small>크롬·엣지에서 바로 설치</small></span><span class="chip ok">지금</span></button></li>
+<li><button type="button" id="iosBtn"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="7" y="2.5" width="10" height="19" rx="2.5"/><path d="M11 18.5h2"/></svg><span><b>iPhone · iPad</b><small>사파리 공유 단추 → 홈 화면에 추가</small></span><span class="chip ok">지금</span></button></li>
+<li><span class="off"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="8" width="14" height="11" rx="2"/><path d="M8 8a4 4 0 0 1 8 0M9 5L8 3.5M15 5l1-1.5M9.5 12h.01M14.5 12h.01"/></svg><span><b>Android APK</b><small>베타 테스트 뒤 구글 플레이와 함께</small></span><span class="chip">준비 중</span></span></li>
+<li><span class="off"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 5.5l7.5-1v7H3zM12.5 4.2L21 3v8.5h-8.5zM3 13.5h7.5v7L3 19.5zM12.5 13.5H21V21l-8.5-1.2z"/></svg><span><b>Windows</b><small>설치 파일 준비 중</small></span><span class="chip">준비 중</span></span></li>
+<li><span class="off"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="12" rx="2"/><path d="M2 20h20"/></svg><span><b>Mac</b><small>설치 파일 준비 중</small></span><span class="chip">준비 중</span></span></li>
+</ul><p class="msg" id="installNote"></p></dialog>
 <p class="sample">가격과 여는 조건은 출시 전 계획이에요. 바뀌면 이 페이지와 메일로 먼저 알려 드려요.</p>
 </section>
 
@@ -281,7 +306,7 @@ const ROOMS=[
  {id:'practice',name:'연습실',st:['ok','지금 열림'],desc:'악보를 띄우고 반주에 맞춰 연습하면 음정과 박자를 채점해요.',app:'악보 연습실: 반주, 메트로놈, 튜너, 채점, 연습 기록',space:'흡음 패널, 보면대 조명, 전신 거울, 영상 화면 자리',mat:'흡음재 수량, 방진 매트, 러그와 바닥 타일',scr:'TV에 악보와 채점 색, 쉬는 시간엔 반주 영상',tier:'지금은 무료, 유료 등급은 준비 중',path:'/practice',cta:['연습실 열기','https://show0963-sudo.github.io/places/violin/']},
  {id:'work',name:'작업실',st:['wait','베타 준비'],desc:'할 일, 쇼츠 달력, 트렌드판이 모니터에 떠 있는 누크 OS의 방.',app:'누크 OS: 일정, 체크리스트, 쇼츠 달력, 트렌드판',space:'작업대, 촬영 배경, 배선 정리, 조명',mat:'원목 상판 재단, 타공판, 간접조명',scr:'모니터 옆 화면에 오늘 할 일과 트렌드판',tier:'누크 OS 등급',path:'/os',cta:['대기 명단에 들기','#plans']},
  {id:'closet',name:'옷장',st:['wait','대기 명단'],desc:'날씨와 일정에 맞춰 오늘 입을 옷을 골라 주는 드레스룸.',app:'옷 추천: 내 옷장 등록, 코디 추천',space:'행거와 선반 배치, 전신 거울, 조명 색온도',mat:'시스템 행거, 선반 목재, 거울 고정',scr:'거울 옆 태블릿에 오늘의 코디',tier:'올인원 등급',path:'/closet',cta:['대기 명단에 들기','#plans']},
- {id:'game',name:'게임방',st:['ac','매주 새 게임'],desc:'매주 새 미니게임과 순위, 모은 게임이 진열대에 쌓여요.',app:'주간 미니게임, 게임 추천, 점수 순위',space:'모니터 벽, 간접조명, 흡음, 진열 선반',mat:'LED 바, 흡음 타일, 선반 브래킷',scr:'모니터 벽에 이번 주 게임과 순위',tier:'지금은 무료, 순위 기능은 준비 중',path:'/games',cta:['이번 주 게임 하기','https://show0963-sudo.github.io/places/games/']}
+ {id:'game',name:'게임방',st:['ac','새 게임 업데이트'],desc:'주기적으로 올라오는 미니게임과 순위, 모은 게임이 진열대에 쌓여요.',app:'주간 미니게임, 게임 추천, 점수 순위',space:'모니터 벽, 간접조명, 흡음, 진열 선반',mat:'LED 바, 흡음 타일, 선반 브래킷',scr:'모니터 벽에 새 게임과 순위',tier:'지금은 무료, 순위 기능은 준비 중',path:'/games',cta:['새 게임 하기','https://show0963-sudo.github.io/places/games/']}
 ];
 const grid=document.getElementById('roomGrid');
 grid.innerHTML=ROOMS.map(r=>`<div class="room" tabindex="0" data-id="${r.id}" role="group" aria-label="${r.name}">
@@ -300,7 +325,7 @@ grid.querySelectorAll('.room').forEach(el=>{
 });
 
 const PLANS=[
- {n:'무료',p:'0원',on:1,hot:1,items:['연습실 기본: 악보, 튜너, 메트로놈','이번 주 미니게임','공간 템플릿 둘러보기','꾸미기 자재 가이드 맛보기'],w:'지금 열림',href:'https://show0963-sudo.github.io/places/violin/',btn:'무료로 써 보기'},
+ {n:'무료',p:'0원',on:1,hot:1,items:['연습실 기본: 악보, 튜너, 메트로놈','새 미니게임','공간 템플릿 둘러보기','꾸미기 자재 가이드 맛보기'],w:'지금 열림',href:'https://show0963-sudo.github.io/places/violin/',btn:'무료로 써 보기'},
  {n:'연습실',p:'1,900원',items:['악기 5개 계열 전체 기능: 채점, 녹음, 기록','AI 공간 시안 월 5장','자재 가이드 전체 열람','게임 점수 순위 참가'],w:'기능이 갖춰지면 열려요',href:'#app',btn:'시작하기'},
  {n:'공간 플러스',p:'4,900원',items:['연습실 등급 전부','AI 시안 월 30장, 3D 스튜디오 저장','자재 수량 계산, 구매처 비교','룸 모드: TV에 악보와 반주 영상'],w:'연습실 등급 다음에 열려요',href:'#app',btn:'시작하기'},
  {n:'올인원',p:'9,900원',items:['모든 방: 옷 추천, 게임 추천 포함','AI 시안 월 100장 고해상도','누크 OS 라이트'],w:'두 번째 취미 방이 열리면 열려요'},
@@ -309,9 +334,12 @@ const PLANS=[
 document.getElementById('planGrid').innerHTML=PLANS.map(p=>`<div class="plan card${p.hot?' hot':''}${p.on?'':' lock'}"><div style="display:flex;justify-content:space-between;gap:8px;align-items:center"><h3 style="margin:0">${p.n}</h3><span class="chip ${p.on?'ok':''}">${p.on?'열림':'준비 중'}</span></div><div class="price">${p.p}<small> / 월</small></div><ul>${p.items.map(i=>`<li>${i}</li>`).join('')}</ul><div class="when">${p.w}</div>${p.on?`<a class="btn ${p.hot?'pri':'ghost'}" href="${p.href}"${p.href.startsWith('http')?' target="_blank" rel="noopener"':''}>${p.btn}</a>`:''}</div>`).join('');
 
 const $=id=>document.getElementById(id);
-const CL=[['s1','원룸 바이올린 연습실, 30만 원으로 바꾸기','공간','0:42','오늘'],['s2','바다 보이는 남해 드라이브 코스','여행','0:38','어제'],['s3','옷이 많은 사람의 드레스룸 정리','공간','0:45','2일 전'],['s4','전주 한옥마을 국밥 한 그릇','맛집','0:31','3일 전'],['s5','집에서 일하는 사람의 책상 배치','공간','0:40','4일 전'],['s6','별 보는 가평 캠핑장','여행','0:36','5일 전'],['s7','게임방 조명, 10만 원으로 끝내기','공간','0:44','6일 전']];
+$('planGrid').insertAdjacentHTML('beforeend','<div class="plan card appcard" id="app"><div><h3 style="margin:0">앱 받기</h3><p class="mut" style="margin:6px 0 0">폰, 태블릿, PC, TV 어디서나 같은 계정으로 써요.</p></div><div class="ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 5.5l7.5-1v7H3zM12.5 4.2L21 3v8.5h-8.5zM3 13.5h7.5v7L3 19.5zM12.5 13.5H21V21l-8.5-1.2z"/></svg><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="12" rx="2"/><path d="M2 20h20"/></svg><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="7" y="2.5" width="10" height="19" rx="2.5"/><path d="M11 18.5h2"/></svg><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="8" width="14" height="11" rx="2"/><path d="M8 8a4 4 0 0 1 8 0M9 5L8 3.5M15 5l1-1.5M9.5 12h.01M14.5 12h.01"/></svg></div><button class="btn pri" type="button" id="dlOpen">앱 받기</button></div>');
+$('dlOpen').addEventListener('click',()=>$('dl').showModal());$('dl').addEventListener('click',e=>{if(e.target.closest('[data-close]')||e.target===$('dl'))$('dl').close()});
+$('iosBtn').addEventListener('click',()=>{$('installNote').textContent='사파리로 이 페이지를 열고, 아래 공유 단추를 누른 뒤 "홈 화면에 추가"를 눌러요.'});
+const CL=[['s1','원룸 바이올린 연습실, 30만 원으로 바꾸기','공간','0:42','새 영상'],['s2','2인 텐트 안을 거실처럼 꾸미기','캠핑','0:38','새 영상'],['s3','옷이 많은 사람의 드레스룸 정리','공간','0:45',''],['s4','타프 아래 캠핑 주방 세팅','캠핑','0:31',''],['s5','집에서 일하는 사람의 책상 배치','공간','0:40',''],['s6','밤 캠핑 조명, 랜턴 세 개로 끝내기','캠핑','0:36',''],['s7','게임방 조명, 10만 원으로 끝내기','공간','0:44','']];
 $('clips').innerHTML=CL.map(c=>`<a class="clip" href="https://studio.blessbannatt.com/p/" target="_blank" rel="noopener"><div class="thumb"><img src="media/shorts/${c[0]}.jpg" alt="" loading="lazy"><span class="chip ${c[2]==='공간'?'ac':''} kind">${c[2]}</span><span class="play glass"><svg width="18" height="18" viewBox="0 0 24 24"><path d="M8 5v14l11-7z" fill="currentColor"/></svg></span><span class="dur">${c[3]}</span></div><b>${c[1]}</b><span class="m">${c[4]}</span></a>`).join('');
-const GM=[{img:'ink',t:'잉크 정원',g:['5분 서바이벌','액션'],s:'이번 주',d:'번지는 잉크를 피해 정원을 지키는 5분짜리 생존 게임.',u:'https://show0963-sudo.github.io/places/games/'},{img:'puzzle',t:'한 붓 정리',g:['퍼즐'],s:'다음 주',d:'선 하나로 방을 정리하는 퍼즐.'},{img:'rpg',t:'작업실 탐험',g:['간단 RPG'],s:'3주 차',d:'작업실 구석구석을 탐험하는 짧은 RPG.'},{img:'rhythm',t:'메트로놈 러너',g:['리듬'],s:'4주 차',d:'박자에 맞춰 달리는 리듬 게임.'},{img:'oath',t:'재의 서약',g:['액션 RPG','대표작'],s:'지금 플레이',d:'잿빛 세계를 건너는 액션 RPG.',u:'https://show0963-sudo.github.io/oath-of-ashes/'}];
+const GM=[{img:'ink',t:'잉크 정원',g:['5분 서바이벌','액션'],s:'새 게임',d:'번지는 잉크를 피해 정원을 지키는 5분짜리 생존 게임.',u:'https://show0963-sudo.github.io/places/games/'},{img:'puzzle',t:'한 붓 정리',g:['퍼즐'],s:'준비 중',d:'선 하나로 방을 정리하는 퍼즐.'},{img:'rpg',t:'작업실 탐험',g:['간단 RPG'],s:'준비 중',d:'작업실 구석구석을 탐험하는 짧은 RPG.'},{img:'rhythm',t:'메트로놈 러너',g:['리듬'],s:'준비 중',d:'박자에 맞춰 달리는 리듬 게임.'},{img:'oath',t:'재의 서약',g:['액션 RPG','대표작'],s:'지금 플레이',d:'잿빛 세계를 건너는 액션 RPG.',u:'https://show0963-sudo.github.io/oath-of-ashes/'}];
 const feat=$('feat');
 function showG(i){const g=GM[i];feat.href=g.u||'https://show0963-sudo.github.io/places/games/';feat.innerHTML=`<div class="art"><img src="media/games/${g.img}.jpg" alt="${g.t} 대표 화면"></div><div class="info"><h3>${g.t}</h3><span class="chip ${g.u?'ok':''}">${g.s}</span><div class="tags">${g.g.map(x=>`<span>${x}</span>`).join('')}</div><span class="mut" style="flex:1 1 100%">${g.d}</span></div>`;document.querySelectorAll('.gi').forEach((e,k)=>e.classList.toggle('on',k===i))}
 $('glist').innerHTML=GM.map((g,i)=>`<a class="gi" href="${g.u||'#feed'}" ${g.u?'target="_blank" rel="noopener"':''} data-i="${i}"><img src="media/games/${g.img}.jpg" alt="" loading="lazy"><div><b>${g.t}</b><div class="tags"><span>${g.s}</span>${g.g.map(x=>`<span>${x}</span>`).join('')}</div></div></a>`).join('');
