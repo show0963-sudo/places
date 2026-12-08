@@ -207,10 +207,11 @@ function kitchenRoomCard(){
   if(!z) return `<div class="card"><h2>${ico('cube')}내 주방 꾸미기</h2><p class="sub">${esc(D.TIERS[settings.tier].n)} 단계예요. 3D 스튜디오에서 실제 판매 상품으로 주방을 배치해 볼 수 있어요.</p>
       <p class="small muted" style="margin:-4px 0 12px">스튜디오에서 내 방에 '조리방' 구역을 칠하고 오븐을 놓으면 제과·제빵, 에스프레소 머신을 놓으면 홈카페 레시피가 바로 열려요.</p>
       <div class="row"><a class="btn" href="${esc(studioUrl())}" target="_blank" rel="noopener">${ico('ext')}꾸미기</a><button class="btn ghost" data-go="gear">장비 고르기</button></div></div>`;
-  const opened = k => D.RECIPES.filter(r => r.need.includes(k) && canDo(r)).length;
+  const opened = (k, what) => { const L=D.RECIPES.filter(r => r.need.includes(k)), ok=L.filter(canDo).length, rest=[...new Set(L.flatMap(missing))].map(shortNeed);
+    return `${what} 레시피 <b>${L.length}개</b>가 열렸어요.${ok<L.length?` <span class="muted">지금 바로 할 수 있는 건 ${ok}개, ${esc(rest.slice(0,3).join('·'))}${rest.length>3?' 등':''}을 표시하면 더 열려요.</span>`:''}`; };
   const lines=[];
-  if(zg.has('oven')) lines.push(`오븐이 있어 제과·제빵 레시피 <b>${opened('oven')}개</b>가 열렸어요.`); else lines.push('<span class="muted">오븐을 놓으면 제과·제빵 레시피가 열려요.</span>');
-  if(zg.has('espresso')) lines.push(`에스프레소 머신이 있어 홈카페 레시피 <b>${opened('espresso')}개</b>가 열렸어요.`); else lines.push('<span class="muted">에스프레소 머신을 놓으면 홈카페 레시피가 열려요.</span>');
+  if(zg.has('oven')) lines.push(`오븐이 있어 ${opened('oven','제과·제빵')}`); else lines.push('<span class="muted">오븐을 놓으면 제과·제빵 레시피가 열려요.</span>');
+  if(zg.has('espresso')) lines.push(`에스프레소 머신이 있어 ${opened('espresso','홈카페')}`); else lines.push('<span class="muted">에스프레소 머신을 놓으면 홈카페 레시피가 열려요.</span>');
   return `<div class="card"><div class="spread"><h2>${ico('cube')}내 조리 구역 ${tip('누크 OS 스튜디오에서 칠한 구역이에요. 실제 방은 있음이거나 도착·설치한 장비만 레시피를 열어요.')}</h2><span class="tag">${esc(z.room.name||'내 방')}${z.room.kind==='virtual'?' · 드림룸':''}</span></div>
       ${lines.map(l => `<p class="small" style="margin:4px 0">${l}</p>`).join('')}
       <div class="row" style="margin-top:12px"><a class="btn" href="${esc(studioUrl())}" target="_blank" rel="noopener">${ico('cube')}꾸미기</a><button class="btn ghost" data-go="gear">장비 고르기</button></div></div>`;
