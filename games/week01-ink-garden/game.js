@@ -310,7 +310,7 @@ const ENEMY = {
 function makeEnemy(kind, x, y){
   const d = ENEMY[kind], t = time / 60;
   const hpScale = ST.hp * (1 + t * .42 + t * t * .035) * (d.boss ? 1 / (1 + t * .42 + t * t * .035) : 1);
-  const e = Object.assign({}, d, {id:nextId++, kind, x, y, hp:d.hp * hpScale, spd:d.spd * (d.boss || d.elite ? 1 : 1 + t * .04), hit:0, kx:0, ky:0,
+  const e = Object.assign({}, d, {id:nextId++, kind, x, y, hp:d.hp * hpScale, xp:d.boss ? d.xp : d.xp * (1 + t * .15), spd:d.spd * (d.boss || d.elite ? 1 : 1 + t * .04), hit:0, kx:0, ky:0,
     wob:Math.random() * TAU, seed:Math.random() * 100, cd:rnd(1, 3), st:0, ohit:0});
   e.maxHp = e.hp;
   enemies.push(e); return e;
@@ -392,7 +392,7 @@ function killEnemy(e){
     return;
   }
   sfx('kill');
-  gems.push({x:e.x, y:e.y, v:e.xp, big:e.xp > 1});
+  gems.push({x:e.x, y:e.y, v:e.xp, big:ENEMY[e.kind].xp > 1});
   const r = Math.random();
   if(r < .005) gems.push({x:e.x + 8, y:e.y, heal:true});
   else if(r < .008) gems.push({x:e.x - 8, y:e.y, mag:true});
