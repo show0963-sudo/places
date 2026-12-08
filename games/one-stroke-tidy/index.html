@@ -1,0 +1,164 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<meta name="theme-color" content="#F2F2F7">
+<title>한 붓 정리 | 게임방</title>
+<meta name="description" content="한 번 그은 선으로 방을 깨끗이 정리하는 퍼즐. 방 4곳, 퍼즐 48개, 매일 퍼즐.">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<canvas id="cv"></canvas>
+
+<!-- 퍼즐 화면 -->
+<div class="hud" id="hud" hidden>
+  <div class="hud-top">
+    <button class="icon-btn glass" id="backBtn" aria-label="퍼즐 목록"><svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
+    <div class="panel glass title-panel"><small id="lvWorld">원룸</small><b id="lvName">1-1</b></div>
+    <div class="panel glass count"><b id="leftCount">0</b><small>남은 칸</small></div>
+  </div>
+  <div class="tip glass" id="tip" hidden></div>
+</div>
+<div class="ta-bar" id="taBar" hidden><div class="bar" id="taBarBg"><i id="taFill"></i></div><div class="ta-info"><span id="taTime">3:00</span><span id="taScore">0점</span><span id="taSolved">0개</span></div></div>
+<div class="hud-tools" id="hudTools" hidden>
+  <div class="tools glass">
+    <button class="tool" id="undoBtn"><svg viewBox="0 0 24 24"><path d="M9 7L4 12l5 5M4 12h11a5 5 0 010 10h-2" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg><span>되돌리기</span></button>
+    <button class="tool" id="restartBtn"><svg viewBox="0 0 24 24"><path d="M20 11a8 8 0 10-2.3 5.7M20 5v6h-6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg><span>처음부터</span></button>
+    <button class="tool" id="skipBtn" hidden><svg viewBox="0 0 24 24"><path d="M5 5l8 7-8 7M14 5l6 7-6 7" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg><span>넘기기 -10초</span></button>
+    <button class="tool" id="hintBtn"><svg viewBox="0 0 24 24"><path d="M9 18h6M10 21h4M12 3a6 6 0 00-3.5 10.9c.6.5 1 1.2 1 2.1h5c0-.9.4-1.6 1-2.1A6 6 0 0012 3z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/></svg><span>힌트 <b id="hintCount">3</b></span></button>
+  </div>
+</div>
+
+<!-- 첫 화면 -->
+<section class="screen on" id="scrTitle">
+  <div class="title-wrap">
+    <div class="chips"><div class="chip glass"><svg viewBox="0 0 24 24"><path d="M12 3l2.6 5.6 6 .7-4.5 4.1 1.2 6L12 16.4 6.7 19.4l1.2-6L3.4 9.3l6-.7z" fill="#FFB800"/></svg><b id="starTotal">0</b></div><div class="chip glass"><svg viewBox="0 0 24 24"><path d="M9 18h6M10 21h4M12 3a6 6 0 00-3.5 10.9c.6.5 1 1.2 1 2.1h5c0-.9.4-1.6 1-2.1A6 6 0 0012 3z" fill="none" stroke="#007AFF" stroke-width="2"/></svg><b id="hintTotal">3</b></div></div>
+    <div class="logo">
+      <div class="eyebrow">게임방 2호작</div>
+      <h1>한 붓 정리</h1>
+      <p>손을 떼지 않고 선 하나로 모든 칸을 지나가요.<br>지나간 자리의 물건은 상자로 쏙 정리돼요.</p>
+    </div>
+    <div class="menu">
+      <button class="btn primary big" id="playBtn">이어서 하기</button>
+      <div class="menu-row">
+        <button class="btn ghost" data-go="scrWorlds">방 고르기</button>
+        <button class="btn ghost" id="dailyBtn">오늘의 퍼즐</button>
+      </div>
+      <button class="btn ghost" id="taBtn">3분 타임어택</button>
+      <div class="menu-row">
+        <button class="btn ghost" data-go="scrRank">랭킹</button>
+        <button class="btn ghost" data-go="scrRecords">기록</button>
+        <button class="btn ghost" data-go="scrSettings">설정</button>
+      </div>
+      <a class="btn link" href="../">게임방으로</a>
+    </div>
+  </div>
+</section>
+
+<!-- 방 고르기 -->
+<section class="screen" id="scrWorlds">
+  <div class="sheet glass wide">
+    <div class="sheet-head"><button class="back" data-go="scrTitle" aria-label="뒤로"><svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg></button><h2>방 고르기</h2></div>
+    <div class="worlds" id="worlds"></div>
+  </div>
+</section>
+
+<!-- 퍼즐 고르기 -->
+<section class="screen" id="scrLevels">
+  <div class="sheet glass wide">
+    <div class="sheet-head"><button class="back" data-go="scrWorlds" aria-label="뒤로"><svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg></button><h2 id="lvlTitle">원룸</h2><div class="chip sm" id="lvlStars"></div></div>
+    <p class="desc" id="lvlDesc"></p>
+    <div class="levels" id="levels"></div>
+  </div>
+</section>
+
+<!-- 기록 -->
+<section class="screen" id="scrRecords">
+  <div class="sheet glass wide">
+    <div class="sheet-head"><button class="back" data-go="scrTitle" aria-label="뒤로"><svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg></button><h2>기록</h2></div>
+    <div class="rec-stats" id="recStats"></div>
+    <div class="label">업적 <span id="achCount"></span></div>
+    <div class="ach-list" id="achList"></div>
+  </div>
+</section>
+
+<!-- 랭킹 -->
+<section class="screen" id="scrRank">
+  <div class="sheet glass wide">
+    <div class="sheet-head"><button class="back" data-go="scrTitle" aria-label="뒤로"><svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg></button><h2>랭킹</h2></div>
+    <p class="desc">타임어택과 오늘의 퍼즐은 판마다, 별은 모은 만큼 겨뤄요. 한 사람의 최고 기록만 올라가요.</p>
+    <div id="starSubmit"></div>
+    <div id="rankBoard"></div>
+  </div>
+</section>
+
+<!-- 타임어택 결과 -->
+<section class="screen dim" id="scrTa">
+  <div class="sheet glass">
+    <div class="eyebrow" id="taEyebrow">3분 타임어택</div>
+    <h2 id="taTitle">시간이 다 됐어요</h2>
+    <div class="results">
+      <div><b id="taRSolved">0</b><span>푼 퍼즐</span></div>
+      <div><b id="taRCells">0</b><span>정리한 칸</span></div>
+      <div><b id="taRBest">0</b><span>내 최고</span></div>
+    </div>
+    <div class="score-line">점수 <b id="taRScore">0</b></div>
+    <div id="taSubmit"></div>
+    <div class="unlocks" id="taUnlocks"></div>
+    <button class="btn primary" id="taAgain">다시 도전</button>
+    <button class="btn ghost" id="taHome">처음으로</button>
+  </div>
+</section>
+
+<!-- 설정 -->
+<section class="screen" id="scrSettings">
+  <div class="sheet glass">
+    <div class="sheet-head"><button class="back" data-go="scrTitle" aria-label="뒤로"><svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg></button><h2>설정</h2></div>
+    <div class="set-list">
+      <label class="set"><span>배경 음악</span><input type="checkbox" id="setMusic"><i></i></label>
+      <label class="set"><span>효과음</span><input type="checkbox" id="setSfx"><i></i></label>
+      <label class="set"><span>진동 (폰)</span><input type="checkbox" id="setVib"><i></i></label>
+      <label class="set"><span>색약 모드 (무늬 추가)</span><input type="checkbox" id="setCb"><i></i></label>
+    </div>
+    <button class="btn ghost" id="resetBtn">기록 모두 지우기</button>
+  </div>
+</section>
+
+<!-- 새 규칙 안내 -->
+<section class="screen dim" id="scrRule">
+  <div class="sheet glass">
+    <canvas class="rule-art" id="ruleArt" width="240" height="140"></canvas>
+    <div class="eyebrow">새 규칙</div>
+    <h2 id="ruleTitle">두 번 밟는 칸</h2>
+    <p class="desc" id="ruleDesc"></p>
+    <button class="btn primary" id="ruleOk">알겠어요</button>
+  </div>
+</section>
+
+<!-- 완료 -->
+<section class="screen dim" id="scrClear">
+  <div class="sheet glass">
+    <div class="stars" id="clearStars"></div>
+    <div class="eyebrow" id="clearEyebrow">정리 완료</div>
+    <h2 id="clearTitle">방이 깨끗해졌어요</h2>
+    <div class="results">
+      <div><b id="cTime">0:00</b><span>걸린 시간</span></div>
+      <div><b id="cUndo">0</b><span>되돌리기</span></div>
+      <div><b id="cItems">0</b><span>정리한 물건</span></div>
+    </div>
+    <div class="unlocks" id="cUnlocks"></div>
+    <div id="dailySubmit"></div>
+    <button class="btn primary" id="nextBtn">다음 퍼즐</button>
+    <div class="menu-row">
+      <button class="btn ghost" id="retryBtn">다시 하기</button>
+      <button class="btn ghost" id="toLevelsBtn">목록</button>
+    </div>
+  </div>
+</section>
+
+<script src="../shared/rank.js"></script>
+<script src="game.js"></script>
+</body>
+</html>
