@@ -1,7 +1,8 @@
 # /tmp/wqbake의 그림들을 잘라 한 장(atlas.webp)으로 묶고 위치·바닥점·크기 비율을 art.json에 적어요.
 import json, os
 from PIL import Image
-SRC = '/tmp/wqbake'; OUT = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'art')
+import sys
+SRC = sys.argv[1] if len(sys.argv) > 1 else '/tmp/wqbake'; OUT = sys.argv[2] if len(sys.argv) > 2 else os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'art')
 meta = json.load(open(f'{SRC}/meta.json')); items = []
 for n, m in meta.items():
     im = Image.open(f'{SRC}/{n}.png').convert('RGBA'); bb = im.getbbox(); im = im.crop(bb)
