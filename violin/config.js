@@ -14,7 +14,7 @@ window.VP_CONFIG = {
     shop: '',                                   // 쇼핑몰 주소
     shorts: 'https://www.youtube.com/channel/UCV-pzpRojzRJpxXtMFShkjw/shorts', // 유튜브 쇼츠 채널(Bless You)
     studio: 'https://studio.blessbannatt.com',  // 쇼츠 장소 페이지
-    room: ''                                    // 연습실 꾸미기 시안(공개 주소)
+    room: 'https://os.blessbannatt.com/space/'  // 누크 OS 3D 스튜디오(꾸미기 단추·방에 놓기). 내 방 구역이 있으면 room·zone을 붙여요
   },
 
   // 후원: 폰은 토스 앱을 바로 열고, PC는 QR과 계좌 복사를 보여 준다.
