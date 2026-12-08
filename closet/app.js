@@ -740,7 +740,7 @@ async function linkInfo(url){ // 상품 페이지의 제목·사진(공개 미�
   const d=j.data||{}; return {title:(d.title||'').replace(/\s*[|\-–:]\s*[^|\-–:]*$/,'').trim() || d.title || '', image:d.image&&d.image.url, site:d.publisher||new URL(url).hostname.replace(/^www\./,''), desc:d.description||''};
 }
 function openImport(tab='receipt', preset){
-  const T = {receipt:'영수증 사진', link:'상품 주소', mail:'메일로 자동 등록'};
+  const T = {receipt:'영수증 사진', link:'상품 주소', mail:'지메일 주문 메일'};
   openSheet(`<h2>산 옷 넣기</h2><p class="sub">영수증이나 상품 주소로 넣으면 이름, 가격, 산 곳, 산 날이 같이 기록돼요. 넣기 전에 한 번 확인해요.</p>
     <div class="seg" id="impSeg">${Object.entries(T).map(([k,n]) => `<button data-t="${k}" class="${k===tab?'on':''}">${n}</button>`).join('')}</div>
     <div id="impBody" style="margin-top:14px"></div><div class="foot"><button class="btn ghost" id="impX">닫기</button></div>`, s => {
@@ -769,11 +769,75 @@ function openImport(tab='receipt', preset){
           draftFrom({name:info.title, price:+$('#lkP',s).value||0, bought:$('#lkD',s).value, store:info.site, link:url, blob, url:u || info.image, remote: blob ? null : info.image, color: findIn(info.title, D.COLOR_WORDS) || color});
           closeSheet(); go('closet'); toast('상품을 가져왔어요. 확인하고 저장해요'); };
         $('#lkF',s).onsubmit = e => { e.preventDefault(); go2(); }; if(preset) go2(); }
-      else { B.innerHTML = `<p class="small">쇼핑몰 구매 확인 메일을 전용 주소로 전달하면 자동으로 옷장에 들어오는 방식이에요.</p>
-          <div class="list small"><div class="li"><div class="grow"><b>준비 중이에요</b><small>메일을 받아 읽는 서버(Cloudflare 메일 라우팅)가 필요해서, 로그인한 사람 전용 주소로 다음 단계에 열 예정이에요. 지금은 주문 내역 화면을 캡처해 [영수증 사진]으로 넣으면 같은 결과를 얻을 수 있어요.</small></div></div></div>`; }
+      else { B.innerHTML = `<p class="small">지메일에서 쇼핑몰 주문·배송 메일을 찾아 옷만 골라 드려요. 메일은 이 브라우저 안에서만 읽고 어디에도 보내거나 저장하지 않아요. ${tip('구글 계정에 "메일 읽기" 권한을 한 번 물어봐요. 무신사, 29CM, 쿠팡, W컨셉, 지그재그, 에이블리, SSG, 유니클로 등 최근 1년 주문 메일을 찾아요. 권한은 구글 계정 설정에서 언제든 끊을 수 있어요.')}</p>
+          <div class="row"><button class="btn primary" id="gmGo">${ico('upload')}지메일에서 찾기</button><select id="gmRange" style="width:auto">${[['3m','최근 3개월'],['1y','최근 1년'],['2y','최근 2년']].map(([k,n]) => `<option value="${k}" ${k==='1y'?'selected':''}>${n}</option>`).join('')}</select></div>
+          <div id="gmMsg" class="small muted" style="margin-top:10px"></div>`;
+        $('#gmGo',s).onclick = async () => { const msg=$('#gmMsg',s), btn=$('#gmGo',s); btn.disabled=true;
+          try { const r = await gmailImport($('#gmRange',s).value, t => msg.textContent=t);
+            if(!r.length){ msg.textContent='옷 주문을 찾지 못했어요. 기간을 늘려 보거나 영수증 사진으로 넣어 주세요.'; btn.disabled=false; return; }
+            r.forEach(o => draftFrom(o)); closeSheet(); go('closet'); toast(`주문 메일에서 옷 ${r.length}개를 찾았어요. 확인하고 저장해요`);
+          } catch(e){ msg.textContent = e.message || '지메일을 읽지 못했어요'; btn.disabled=false; } }; }
     };
     $$('#impSeg button',s).forEach(b => b.onclick = () => show(b.dataset.t)); show(tab);
   });
+}
+
+
+/* ---------- 지메일 주문 메일에서 옷 찾기 (브라우저 안에서만 처리) ---------- */
+const GOOGLE_CLIENT_ID = CFG.googleClientId || '';
+const SHOPS = ['musinsa','29cm','coupang','wconcept','zigzag','kakaostyle','a-bly','ably','ssg','lotteon','hmall','uniqlo','zara','hm.com','kream','cmall','gsshop','11st','gmarket','auction','spao','topten','8seconds','cos.com','arket','nike','adidas','무신사','쿠팡','지그재그','에이블리','더블유컨셉','유니클로'];
+let gTok = null;
+function gmailToken(){
+  return new Promise((res, rej) => {
+    if(gTok && gTok.exp > Date.now()+60e3) return res(gTok.t);
+    if(!GOOGLE_CLIENT_ID) return rej(new Error('지메일 연결을 준비하고 있어요'));
+    const go2 = () => { try { google.accounts.oauth2.initTokenClient({client_id:GOOGLE_CLIENT_ID, scope:'https://www.googleapis.com/auth/gmail.readonly', prompt:'',
+        callback: r => { if(r.error || !r.access_token) return rej(new Error('지메일 권한을 받지 못했어요')); gTok={t:r.access_token, exp:Date.now()+(+r.expires_in||3600)*1000}; res(gTok.t); },
+        error_callback: e => rej(new Error(e && e.type==='popup_closed' ? '구글 창이 닫혔어요. 다시 눌러 주세요' : '구글 창을 열지 못했어요. 팝업 차단을 꺼 주세요')) }).requestAccessToken(); } catch(e){ rej(new Error('구글 로그인을 불러오지 못했어요')); } };
+    if(window.google && google.accounts && google.accounts.oauth2) return go2();
+    const sc=document.createElement('script'); sc.src='https://accounts.google.com/gsi/client'; sc.onload=go2; sc.onerror=() => rej(new Error('구글 로그인을 불러오지 못했어요')); document.head.appendChild(sc);
+  });
+}
+const b64 = d => { try { const bin=atob(d.replace(/-/g,'+').replace(/_/g,'/')); return new TextDecoder().decode(Uint8Array.from(bin, c => c.charCodeAt(0))); } catch(e){ return ''; } };
+function mailBody(part){ let html='', text='';
+  (function walk(p){ if(!p) return; if(p.mimeType==='text/html' && p.body && p.body.data) html += b64(p.body.data); else if(p.mimeType==='text/plain' && p.body && p.body.data) text += b64(p.body.data); (p.parts||[]).forEach(walk); })(part);
+  return {html, text}; }
+function htmlLines(html){
+  const doc = new DOMParser().parseFromString(html, 'text/html'); doc.querySelectorAll('style,script,head').forEach(n => n.remove());
+  const imgs = [...doc.querySelectorAll('img')].map(im => ({alt:(im.getAttribute('alt')||'').trim(), src:im.getAttribute('src')||'', w:+(im.getAttribute('width')||0)})).filter(i => /^https:/.test(i.src) && !/logo|icon|banner|sns|facebook|insta|kakao|youtube|spacer|pixel|track/i.test(i.src+i.alt) && (i.w===0 || i.w>=50));
+  doc.querySelectorAll('br,p,div,tr,li,td,h1,h2,h3,h4,table').forEach(n => n.insertAdjacentText('afterend', '\n'));
+  return {lines:(doc.body ? doc.body.textContent : '').split('\n').map(l => l.replace(/\s+/g, ' ').trim()).filter(Boolean), imgs};
+}
+// 메일 한 통에서 옷 줄 찾기: 상품명(종류 단어) + 가까운 줄의 가격·색
+function parseOrderMail(lines, imgs, meta){
+  const out=[], seen=new Set(), skip=/배송비|쿠폰|적립|포인트|할인|합계|총|결제|주문번호|배송지|연락처|고객센터|추천|광고|이벤트|수신거부|약관|개인정보|무료배송|혜택/;
+  for(let i=0;i<lines.length;i++){ const l=lines[i];
+    if(l.length<4 || l.length>90 || skip.test(l)) continue;
+    const sub=findIn(l, D.SUB_WORDS); if(!sub) continue;
+    const name=l.replace(/^\[[^\]]*\]\s*/,'').replace(/\s*\d{1,3}(,\d{3})+\s*원.*$/,'').trim(); if(seen.has(name)) continue;
+    let price=0, color='', opt='';
+    for(let k=i;k<Math.min(lines.length,i+6);k++){ const t=lines[k];
+      if(!price){ const m=t.match(/(\d{1,3}(?:,\d{3})+)\s*원/); if(m && !/배송|할인|적립|쿠폰/.test(t)) price=+m[1].replace(/,/g,''); }
+      if(!color){ const c=findIn(k===i?name:t, D.COLOR_WORDS); if(c && (k===i || /옵션|색상|컬러|color|\//i.test(t))) { color=c; if(k!==i) opt=t; } } }
+    const img = imgs.find(im => im.alt && (name.includes(im.alt) || im.alt.includes(name.slice(0,12))));
+    seen.add(name); out.push({name:name.slice(0,40), sub, color:color||findIn(name, D.COLOR_WORDS), price, store:meta.store, bought:meta.date, mat:findIn(name+' '+opt, D.MAT_WORDS), url:img?img.src:null, remote:img?img.src:null});
+  }
+  return out;
+}
+async function gmailImport(range, prog){
+  const tok = await gmailToken(); const api = p => fetch('https://gmail.googleapis.com/gmail/v1/users/me/'+p, {headers:{Authorization:'Bearer '+tok}}).then(r => { if(r.status===401){ gTok=null; throw new Error('권한이 끝났어요. 다시 눌러 주세요'); } if(r.status===403) throw new Error('지메일 읽기 권한이 없어요. 권한 창에서 체크해 주세요'); if(!r.ok) throw new Error('지메일 오류 '+r.status); return r.json(); });
+  const q = `(${['주문','결제완료','배송','구매','order','shipped'].map(w => `subject:${w}`).join(' OR ')}) (${SHOPS.map(x => `from:${x}`).join(' OR ')}) newer_than:${range}`;
+  prog('주문 메일을 찾는 중이에요');
+  let ids=[], page=''; do { const r=await api(`messages?maxResults=100&q=${encodeURIComponent(q)}${page?'&pageToken='+page:''}`); ids=ids.concat((r.messages||[]).map(m => m.id)); page=r.nextPageToken; } while(page && ids.length<200);
+  const all=[], have=new Set(S.items.map(i => (i.name||'')+'|'+(i.bought||'')));
+  for(let n=0;n<ids.length;n++){ prog(`주문 메일 ${n+1}/${ids.length}통을 읽는 중이에요`);
+    try { const m=await api(`messages/${ids[n]}?format=full`); const H=Object.fromEntries((m.payload.headers||[]).map(h => [h.name.toLowerCase(), h.value]));
+      const from=(H.from||'').replace(/<.*>/,'').replace(/"/g,'').trim(), store = from || (H.from||'').split('@')[1] || '', date = ymd(new Date(+m.internalDate));
+      const {html, text} = mailBody(m.payload); const {lines, imgs} = html ? htmlLines(html) : {lines:text.split('\n').map(l => l.trim()).filter(Boolean), imgs:[]};
+      for(const o of parseOrderMail(lines, imgs, {store:store.slice(0,30), date})){ const k=o.name+'|'+o.bought; if(have.has(k) || all.some(x => x.name===o.name)) continue; all.push(o); }
+    } catch(e){ if(/권한/.test(e.message)) throw e; }
+  }
+  return all.slice(0,60);
 }
 
 /* ---------- 일정 ---------- */
