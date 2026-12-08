@@ -361,14 +361,6 @@ function renderToday(){
         <div class="wx-meta"><span>최고 ${Math.round(w.tmax)}° · 최저 ${Math.round(w.tmin)}°</span><span>비 올 확률 ${w.pop}%</span><span>자외선 ${Math.round(w.uv)} · 바람 ${Math.round(w.wind)}km/h</span></div></div>`}
       <div class="days">${days.map(d => { const x=dayWx(d), [, ic]=WX(x.code), has=eventsOn(d).length; return `<button class="day ${d===date?'on':''}" data-day="${d}"><span>${d===today()?'오늘':WD[parseYmd(d).getDay()]}</span>${ico(ic)}<b>${Math.round(x.tmax)}°</b><span>${Math.round(x.tmin)}°</span>${has?'<i class="ev"></i>':''}</button>`; }).join('')}</div>
     </div>
-    <div class="card">
-      <div class="spread"><h2>${isToday?'오늘':'이 날'} 코디</h2><button class="btn ghost sm" id="reroll">${ico('refresh')}다른 조합</button></div>
-      <p class="sub">어디에 가나요? 일정이 있으면 자동으로 골라 둬요.</p>
-      <div class="chips" id="occChips" style="margin-bottom:14px">${D.OCC.map(o => `<button class="chip ${o.k===S.occ?'on':''}" data-occ="${o.k}">${o.name}</button>`).join('')}</div>
-      ${active().length ? '' : `<div class="empty"><b>옷장이 비어 있어요</b>옷 사진을 올리면 내 옷으로 골라 드려요. 먼저 예시 옷장으로 둘러봐도 돼요.<div class="row" style="justify-content:center;margin-top:12px"><button class="btn primary" data-go="closet">${ico('upload')}옷 올리러 가기</button><button class="btn" id="sampleBtn">예시 옷장으로 보기</button></div></div>`}
-      ${planned ? lookHtml(plannedLook(planned, rec), 0, {title:`저장한 코디 · ${esc(planned.title)}`, isToday}) : ''}
-      <div class="looks" style="${planned?'margin-top:12px':''}">${rec.looks.map((L,i) => lookHtml(L, i, {isToday})).join('')}</div>
-    </div>
   </div><div>
     <div class="card"><h2>${isToday?'오늘':'이 날'} 일정</h2>
       ${evs.length ? `<div class="list">${evs.map(e => `<div class="li"><div class="when"><b>${e.time||'종일'}</b></div><div class="grow"><b>${esc(e.title)}</b><small>${OCC[e.occ].name}</small></div><button class="btn sm" data-ev="${e.id}">수정</button></div>`).join('')}</div>` : '<p class="sub">일정이 없어요.</p>'}
@@ -376,7 +368,16 @@ function renderToday(){
     </div>
     ${rec.tips.length ? `<div class="card"><h2>챙길 것</h2><div class="list">${rec.tips.map(t => `<div class="li">${ico(t.k==='umbrella'?'umbrella':t.k)}<div class="grow small">${esc(t.text)}</div></div>`).join('')}</div></div>` : ''}
     ${todoCard()}
-  </div></div>`;
+  </div></div>
+    <div class="card">
+      <div class="spread"><h2>${isToday?'오늘':'이 날'} 코디</h2><button class="btn ghost sm" id="reroll">${ico('refresh')}다른 조합</button></div>
+      <p class="sub">어디에 가나요? 일정이 있으면 자동으로 골라 둬요.</p>
+      <div class="chips" id="occChips" style="margin-bottom:14px">${D.OCC.map(o => `<button class="chip ${o.k===S.occ?'on':''}" data-occ="${o.k}">${o.name}</button>`).join('')}</div>
+      ${active().length ? '' : `<div class="empty"><b>옷장이 비어 있어요</b>옷 사진을 올리면 내 옷으로 골라 드려요. 먼저 예시 옷장으로 둘러봐도 돼요.<div class="row" style="justify-content:center;margin-top:12px"><button class="btn primary" data-go="closet">${ico('upload')}옷 올리러 가기</button><button class="btn" id="sampleBtn">예시 옷장으로 보기</button></div></div>`}
+      ${planned ? lookHtml(plannedLook(planned, rec), 0, {title:`저장한 코디 · ${esc(planned.title)}`, isToday}) : ''}
+      <div class="looks wide" style="${planned?'margin-top:12px':''}">${rec.looks.map((L,i) => lookHtml(L, i, {isToday})).join('')}</div>
+    </div>
+`;
   $$('[data-day]', v).forEach(b => b.onclick = () => { S.day=b.dataset.day; S.seed=0; renderToday(); });
   $$('[data-occ]', v).forEach(b => b.onclick = () => { S.occ=b.dataset.occ; S.seed=0; renderToday(); });
   $('#reroll', v).onclick = () => { S.seed++; renderToday(); };
@@ -831,18 +832,25 @@ $('#backupIn').onchange = async ev => { const f=ev.target.files[0]; ev.target.va
   } catch(e){ toast('옷장 백업 파일이 아니에요'); } };
 
 /* ---------- 예시 옷장 ---------- */
+// 예시 옷장: 종류별 10벌(실사 사진 samples/*.jpg) + 구매 기록 + 입은 기록
 async function addSamples(){
-  const sample = [['tee','white'],['tee','navy'],['shirt','sky'],['knit','beige'],['sweat','grey'],['turtle','black'],['blouse','ivory'],['jeans','denim'],['slacks','charcoal'],['cotton','beige'],['skirt','black'],['dress','navy'],['cardigan','grey'],['jacket','navy'],['trench','beige'],['coat','camel'],['padding','black'],['sneakers','white'],['loafers','black'],['boots','brown'],['tote','black'],['cross','camel'],['watch','grey'],['necklace','ivory'],['scarf','burgundy'],['cap','navy'],['gloves','charcoal']];
-  const now=new Date();
-  for(const [k, c] of sample){ const it={id:uid(), sub:k, color:c, added:now.toISOString(), wears:Math.floor(Math.random()*6), sinceWash:Math.floor(Math.random()*3), sample:true};
-    if(Math.random()<.5) it.lastWorn=addDays(today(), -Math.floor(Math.random()*20)-2);
-    if(Math.random()<.6){ it.price=[19000,29000,39000,59000,89000,129000][Math.floor(Math.random()*6)]; it.bought=addDays(today(), -Math.floor(Math.random()*330)); it.store=['무신사','백화점','아울렛','편집숍'][Math.floor(Math.random()*4)]; }
-    S.items.push(it); await DB.put('items', it); }
-  if(!S.events.length){ const evs=[{date:today(), time:'10:00', title:'팀 회의'}, {date:addDays(today(),1), time:'19:00', title:'친구와 저녁 약속'}, {date:addDays(today(),3), time:'14:00', title:'바이올린 레슨'}, {date:addDays(today(),5), time:'12:00', title:'친구 결혼식'}];
+  if(S.items.some(i => i.sample)) await clearSamples(true);
+  toast('예시 옷장을 채우고 있어요');
+  let list; try { list = await (await fetch('samples/demo.json')).json(); } catch(e){ return toast('예시 옷장을 불러오지 못했어요'); }
+  const r = rng(20261208), pick = a => a[Math.floor(r()*a.length)];
+  for(const d of list){
+    let photo=null; try { const res=await fetch(`samples/${d.id}.jpg`); if(res.ok){ const b=await res.blob(); photo='sample-'+d.id; await DB.put('photos', b, photo); urlCache.delete(photo); } } catch(e){}
+    const ago = 20 + Math.floor(r()*340), wears = Math.floor(r()*14);
+    const it = {id:uid(), sub:d.sub, color:d.color, mat:d.mat, photo, price:d.price, store:d.store, bought:addDays(today(), -ago), added:new Date(Date.now()-ago*864e5).toISOString(), wears, sinceWash:Math.floor(r()*3), sample:true};
+    if(wears) it.lastWorn = addDays(today(), -(1 + Math.floor(r()*Math.min(ago, 60))));
+    if(r()<.12) it.fav = true;
+    S.items.push(it); await DB.put('items', it);
+  }
+  if(!S.events.some(e => e.date>=today())){ const evs=[{date:today(), time:'10:00', title:'팀 회의'}, {date:addDays(today(),1), time:'19:00', title:'친구와 저녁 약속'}, {date:addDays(today(),3), time:'14:00', title:'바이올린 레슨'}, {date:addDays(today(),5), time:'12:00', title:'친구 결혼식'}, {date:addDays(today(),6), time:'07:00', title:'아침 러닝'}];
     for(const e of evs){ const o={id:uid(), ...e, occ:guessOcc(e.title), sample:true}; S.events.push(o); await DB.put('events', o); } }
-  toast('예시 옷장을 채웠어요. 내 옷을 올리면 언제든 지울 수 있어요'); render();
+  S.evSig=null; toast(`예시 옷 ${list.length}벌을 채웠어요. [옷장] 아래에서 언제든 지울 수 있어요`); render();
 }
-async function clearSamples(){ for(const i of S.items.filter(i => i.sample)) await DB.del('items', i.id); for(const e of S.events.filter(e => e.sample)) await DB.del('events', e.id); S.items=S.items.filter(i => !i.sample); S.events=S.events.filter(e => !e.sample); toast('예시를 지웠어요'); render(); }
+async function clearSamples(quiet){ for(const i of S.items.filter(i => i.sample)){ await DB.del('items', i.id); if(i.photo) await DB.del('photos', i.photo); } for(const e of S.events.filter(e => e.sample)) await DB.del('events', e.id); S.items=S.items.filter(i => !i.sample); S.events=S.events.filter(e => !e.sample); if(quiet) return; toast('예시를 지웠어요'); render(); }
 
 /* ---------- 시작 ---------- */
 async function loadAll(){ [S.items, S.events, S.wears] = await Promise.all([DB.all('items'), DB.all('events'), DB.all('wears')]); }
@@ -850,6 +858,7 @@ async function start(){
   renderTheme(); renderTabs();
   try { await loadAll(); } catch(e){ toast('이 브라우저는 기기 저장을 쓸 수 없어요(비공개 창이면 일반 창으로 열어 주세요)'); }
   const first = (location.hash||'').slice(1); go(TABS.some(t => t[0]===first) ? first : 'today');
+  if(first==='demo' && !S.items.some(i => i.sample && i.photo)) addSamples();   // 주소 끝 #demo: 예시 옷장 바로 채우기
   loadWeather().then(() => { if(['today','plan','buy'].includes(S.tab)) render(); });
   renderUser();
   if('serviceWorker' in navigator && location.protocol==='https:') navigator.serviceWorker.register('sw.js').catch(() => {});
