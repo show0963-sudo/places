@@ -212,3 +212,19 @@ h2{font-size:22px;margin:4px 0 6px;letter-spacing:-.01em}
 .sk kbd{position:absolute;top:-7px;right:-6px;z-index:5;background:#fff;border-radius:7px;padding:1px 6px;font-size:11px;font-weight:700;font-family:inherit;box-shadow:0 1px 2px rgba(0,0,0,.08),inset 0 0 0 1px var(--line-1,#E5E6EA)}
 .sk small{position:absolute;right:calc(100% + 8px);top:50%;transform:translateY(-50%);white-space:nowrap;font-size:11px;font-weight:700;color:var(--txt-2);background:rgba(255,255,255,.82);border-radius:999px;padding:2px 8px}
 @media (pointer:coarse){ .sk kbd,.sk small{display:none} }
+/* 분위기: 밤의 잉크 정원 / 먹과 한지 */
+html.th-night,html.th-night body{background:#0D111C}
+html.th-night .logo h1{color:#F2F2F7;text-shadow:0 0 28px rgba(120,150,255,.45)}
+html.th-night .logo p{color:rgba(235,235,245,.78)}
+html.th-night .logo .eyebrow{color:#9CC8FF}
+html.th-sumi,html.th-sumi body{background:#EEE7D8}
+html.th-sumi .logo h1{letter-spacing:-.02em}
+.theme-row{margin:4px 0 10px}.theme-row .btn{flex:1;padding:10px 8px;font-size:14px}
+html.th-night #scrTitle{background:linear-gradient(180deg,transparent 38%,rgba(13,17,28,.78) 58%,rgba(13,17,28,.94) 100%)}
+html.th-night .logo h1{background:linear-gradient(180deg,#FFFFFF 30%,#A9BEFF);-webkit-background-clip:text;background-clip:text;color:transparent}
+html.th-night .screen.dim{background:rgba(8,10,18,.45)}
+html.th-sumi #scrTitle{background:linear-gradient(180deg,transparent 38%,rgba(238,231,216,.84) 58%,rgba(238,231,216,.95) 100%)}
+html.th-sumi .logo .eyebrow{color:#C8102E}
+html.th-night .hud-top .glass{--gl-bg:rgba(34,40,62,.62);--gl-bg-2:rgba(20,24,40,.5);--gl-rim:rgba(255,255,255,.14);--gl-edge:rgba(255,255,255,.08);--txt:#F2F2F7;--txt-3:rgba(235,235,245,.6);color:#F2F2F7}
+html.th-night .bar{background:rgba(235,235,245,.14)}
+html.th-night .title-wrap .btn.link{color:rgba(235,235,245,.6)}
