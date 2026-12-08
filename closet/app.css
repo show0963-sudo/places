@@ -184,7 +184,7 @@ label.f{display:flex;flex-direction:column;gap:4px;font-size:13px;color:var(--tx
 .li .when b{display:block;font-size:18px;line-height:1.1}
 .li .when small{font-size:11px;color:var(--txt-3)}
 .rankno{width:26px;height:26px;border-radius:50%;display:grid;place-items:center;font-size:12px;font-weight:800;background:var(--chip-bg);color:var(--txt-2);flex:none}
-.rankno.top{background:var(--accent);color:#fff}
+.rankno.lead{background:var(--accent);color:#fff}
 
 /* 숫자 판 */
 .stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:10px;margin-bottom:14px}
@@ -230,3 +230,62 @@ label.f{display:flex;flex-direction:column;gap:4px;font-size:13px;color:var(--tx
 @media (min-width:861px){.toast{bottom:28px}}
 .progress{height:6px;border-radius:999px;background:var(--line-1);overflow:hidden}
 .progress i{display:block;height:100%;background:var(--accent);width:0;transition:width .3s}
+
+/* 옷장 열기 효과: 유리 문 + 레일 + 옷걸이 */
+.wardrobe{position:relative;overflow:hidden}
+.rail{height:6px;border-radius:999px;margin:4px 6px 0;background:linear-gradient(180deg,#F4F5F7,#B9BDC6 55%,#8E939D);box-shadow:0 1px 2px rgba(0,0,0,.18),inset 0 1px 0 rgba(255,255,255,.9)}
+:root[data-theme=dark] .rail{background:linear-gradient(180deg,#8C9099,#4A4D55 55%,#2E3036);box-shadow:0 1px 2px rgba(0,0,0,.5),inset 0 1px 0 rgba(255,255,255,.25)}
+.items{padding-top:16px}
+.item{overflow:visible;position:relative;transform-origin:50% -14px}
+.item .ph{border-radius:18px 18px 0 0}
+.item::before{content:"";position:absolute;left:50%;top:-17px;width:14px;height:18px;margin-left:-7px;border:2.5px solid #A7ACB5;border-bottom:0;border-radius:9px 9px 0 0;clip-path:polygon(0 0,100% 0,100% 55%,55% 55%,55% 100%,45% 100%,45% 55%,0 55%);pointer-events:none}
+.item::after{content:"";position:absolute;left:50%;top:-6px;width:2.5px;height:7px;margin-left:-1.25px;background:#A7ACB5;border-radius:2px;pointer-events:none}
+:root[data-theme=dark] .item::before{border-color:#6E727B}:root[data-theme=dark] .item::after{background:#6E727B}
+.item{transition:transform .35s cubic-bezier(.2,.8,.2,1),box-shadow .35s}
+.item:hover{transform:translateY(-3px);box-shadow:0 14px 28px -14px rgba(0,0,0,.28),inset 0 0 0 1px var(--line-soft)}
+.item:hover .ph{animation:sway 1.6s ease-in-out}
+@keyframes sway{0%,100%{transform:none}30%{transform:rotate(1.2deg)}65%{transform:rotate(-.8deg)}}
+.opening .item{animation:slideOut 1s cubic-bezier(.16,.9,.22,1) both;animation-delay:var(--d,0ms)}
+.opening .rail{animation:railIn .7s cubic-bezier(.2,.8,.2,1) both;animation-delay:var(--d,0ms);transform-origin:left center}
+@keyframes slideOut{0%{opacity:0;transform:translateX(-140%) rotate(-7deg)}55%{opacity:1;transform:translateX(5%) rotate(3.5deg)}75%{transform:translateX(-1.5%) rotate(-1.6deg)}90%{transform:rotate(.6deg)}100%{opacity:1;transform:none}}
+@keyframes railIn{from{transform:scaleX(0);opacity:0}to{transform:none;opacity:1}}
+.doors{position:absolute;inset:0;z-index:5;display:flex;pointer-events:none;perspective:1400px}
+.door{flex:1;position:relative;background:linear-gradient(160deg,rgba(255,255,255,.78),rgba(235,240,248,.55));-webkit-backdrop-filter:blur(18px) saturate(1.6);backdrop-filter:blur(18px) saturate(1.6);box-shadow:inset 0 1px 0 rgba(255,255,255,.9),inset 0 0 0 1px rgba(0,0,0,.06);transition:transform 1s cubic-bezier(.65,0,.25,1),opacity .5s ease .7s}
+:root[data-theme=dark] .door{background:linear-gradient(160deg,rgba(58,58,64,.82),rgba(28,28,30,.66))}
+.door.l{transform-origin:left center;border-radius:var(--r-card) 0 0 var(--r-card)}
+.door.r{transform-origin:right center;border-radius:0 var(--r-card) var(--r-card) 0}
+.door::after{content:"";position:absolute;inset:18px;border-radius:14px;box-shadow:inset 0 0 0 1px rgba(112,115,124,.16)}
+.door b{position:absolute;top:50%;width:6px;height:64px;margin-top:-32px;border-radius:999px;background:linear-gradient(90deg,#C9CDD4,#F7F8FA,#A9AEB7);box-shadow:0 2px 6px rgba(0,0,0,.2)}
+.door.l b{right:14px}.door.r b{left:14px}
+.doors.open .door.l{transform:rotateY(-104deg);opacity:0}
+.doors.open .door.r{transform:rotateY(104deg);opacity:0}
+@media (prefers-reduced-motion: reduce){.opening .item,.opening .rail,.item:hover .ph{animation:none}.doors{display:none}}
+
+/* 진단 */
+.qopts{display:grid;gap:8px;margin-top:12px}
+.qopt{border:0;border-radius:16px;padding:14px 16px;background:var(--bg-s1);box-shadow:inset 0 0 0 1px var(--line-1);display:flex;align-items:center;gap:10px;font-size:15px;font-weight:600;cursor:pointer;text-align:left;transition:transform .15s,background .15s}
+:root[data-theme=dark] .qopt{background:var(--bg-s2)}
+.qopt:hover{transform:translateX(3px);box-shadow:inset 0 0 0 1.5px var(--accent)}
+.qopt.on{background:var(--accent);color:#fff}
+.qopt .sw{width:16px;height:16px;border-radius:50%;display:inline-block;box-shadow:inset 0 0 0 1px rgba(0,0,0,.15)}
+.chip .sw,.qopt .sw{flex:none}
+.prof-row{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-top:10px}
+.prof-row>div{border-radius:14px;padding:10px 12px;background:var(--accent-soft)}
+.prof-row small{display:block;font-size:11px;font-weight:600}
+.prof-row b{font-size:15px}
+.qintro{margin:6px 0}
+
+/* 세탁 도우미 */
+.answer{margin-top:14px}
+.answer:empty{display:none}
+.answer .q{margin-left:auto;width:max-content;max-width:85%;padding:8px 14px;border-radius:16px 16px 4px 16px;background:var(--accent);color:#fff;font-weight:600;font-size:14px}
+.answer .a{margin-top:10px;padding:14px;border-radius:16px 16px 16px 4px;background:var(--card-2);box-shadow:inset 0 0 0 1px var(--line-soft);font-size:14px;animation:rise .3s}
+.answer .a p{margin:0 0 8px}
+.load{padding:12px;border-radius:14px;background:var(--bg-s1);box-shadow:inset 0 0 0 1px var(--line-soft);margin-top:10px}
+:root[data-theme=dark] .load{background:var(--bg-s2)}
+.load-h{display:flex;align-items:center;gap:8px}
+.load-items{display:flex;gap:6px;flex-wrap:wrap;margin:10px 0}
+.mini{width:46px;height:46px;border-radius:10px;overflow:hidden;border:0;padding:0;cursor:pointer;background:var(--bg-s3)}
+.mini img{width:100%;height:100%;object-fit:cover}
+.load-dl{margin:0;display:grid;grid-template-columns:auto 1fr;gap:4px 10px;font-size:13px}
+.load-dl dt{color:var(--txt-3);font-weight:600}.load-dl dd{margin:0}

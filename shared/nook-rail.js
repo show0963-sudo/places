@@ -14,12 +14,12 @@
   const ic = d => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${d}</svg>`;
   const ITEMS = [
     {id:'practice', n:'연습실', href:P+'violin/', m:/\/violin\//, i:ic('<path d="M9 18V5l11-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="17" cy="16" r="3"/>')},
+    {id:'os', n:'작업실', href:'https://os.blessbannatt.com/', m:/^\/os\b|os\.blessbannatt/, i:ic('<rect x="3" y="3" width="7" height="7" rx="2"/><rect x="14" y="3" width="7" height="7" rx="2"/><rect x="3" y="14" width="7" height="7" rx="2"/><rect x="14" y="14" width="7" height="7" rx="2"/>')},
     {id:'closet', n:'옷장', href:P+'closet/', m:/\/closet\//, i:ic('<path d="M12 6a2 2 0 1 1 2-2"/><path d="M12 6v1.5L3 14a1.5 1.5 0 0 0 .9 2.7h16.2A1.5 1.5 0 0 0 21 14l-9-6.5"/>')},
     {id:'gym', n:'운동방', href:P+'gym/', m:/\/gym\//, i:ic('<path d="M6.5 6.5v11M17.5 6.5v11M3 9v6M21 9v6M6.5 12h11"/>')},
     {id:'kitchen', n:'조리방', href:P+'kitchen/', m:/\/kitchen\//, i:ic('<path d="M4 9h13v5a5 5 0 0 1-5 5H9a5 5 0 0 1-5-5z"/><path d="M17 10h1.5a2.5 2.5 0 0 1 0 5H17M8 3c0 1.5 1 1.5 1 3M12 3c0 1.5 1 1.5 1 3"/>')},
     {id:'games', n:'게임방', href:P+'games/', m:/\/games\//, i:ic('<rect x="2" y="7" width="20" height="11" rx="5"/><path d="M7 11v3M5.5 12.5h3"/><circle cx="16" cy="11.5" r=".8" fill="currentColor"/><circle cx="18" cy="13.5" r=".8" fill="currentColor"/>')},
     {id:'camp', n:'캠핑', href:null, soon:true, i:ic('<path d="M3 20 12 4l9 16z"/><path d="M12 20l-3-6h6z"/>')},
-    {id:'os', n:'누크 OS', href:null, soon:true, i:ic('<rect x="3" y="3" width="7" height="7" rx="2"/><rect x="14" y="3" width="7" height="7" rx="2"/><rect x="3" y="14" width="7" height="7" rx="2"/><rect x="14" y="14" width="7" height="7" rx="2"/>')}
   ];
   const LOGO_T = '<svg viewBox="0 0 100 100" aria-hidden="true"><defs><linearGradient id="nrB" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#40A0FF"/><stop offset="1" stop-color="#0062D6"/></linearGradient><linearGradient id="nrS" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff" stop-opacity=".38"/><stop offset=".46" stop-color="#fff" stop-opacity="0"/></linearGradient></defs><rect width="100" height="100" rx="23" fill="url(#nrB)"/><path d="M18 74 V16 L50 30 V60 Z" fill="#fff" fill-opacity=".92"/><path d="M50 60 V30 L82 16 V74 Z" fill="#fff" fill-opacity=".6"/><path d="M18 74 L50 60 L82 74 L50 88 Z" fill="#fff" fill-opacity=".62"/><path d="M27 36 L40 41 V53 L27 49 Z" fill="#007AFF"/><rect x="57" y="56" width="16" height="7" rx="3.5" transform="skewY(-24) translate(0 30)" fill="#fff"/><rect width="100" height="100" rx="23" fill="url(#nrS)"/></svg>';
   let nk=0; const logo = () => { nk++; return LOGO_T.replace(/nr([BS])/g, (m,c) => 'nr'+c+nk); };
@@ -58,7 +58,7 @@
     const here = location.pathname;
     const items = ITEMS.map(it => it.soon
       ? `<span class="it soon" title="${it.n} (준비 중)">${it.i}<span class="lb">${it.n} <small>준비 중</small></span></span>`
-      : `<a href="${it.href}" class="${it.m.test(here)?'on':''}"${it.m.test(here)?' aria-current="page"':''} title="${it.n}">${it.i}<span class="lb">${it.n}</span></a>`).join('');
+      : `<a href="${it.href}" class="${it.m.test(location.host+here)?'on':''}"${it.m.test(location.host+here)?' aria-current="page"':''} title="${it.n}">${it.i}<span class="lb">${it.n}</span></a>`).join('');
     return `<a class="home" href="https://blessbannatt.com/" title="블레스 누크 홈">${logo()}<span class="lb">누크 홈</span></a><div class="sep"></div>${items}`;
   }
   function mount(){
@@ -73,6 +73,12 @@
     scrim.addEventListener('click', () => set(false));
     addEventListener('keydown', e => { if (e.key === 'Escape' && sheet.classList.contains('open')) { set(false); handle.focus(); } });
     document.body.append(rail, handle, scrim, sheet);
+    // 누크 싱크: 구독자는 클라우드 백업, 무료는 레일 아래에 "이 기기에만 저장" 표시
+    if (!window.NookSync && !document.getElementById('nook-sync-js')) {
+      const sj = document.createElement('script'); sj.id = 'nook-sync-js'; sj.async = true;
+      sj.src = new URL('nook-sync.js', s.src || location.origin + P + 'shared/').href;
+      document.head.appendChild(sj);
+    }
   }
   if (document.body) mount(); else document.addEventListener('DOMContentLoaded', mount);
 })();
