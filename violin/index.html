@@ -458,12 +458,12 @@ main{padding-bottom:calc(92px + env(safe-area-inset-bottom))}
 .toast{bottom:calc(96px + env(safe-area-inset-bottom))}
 body.playing nav#tabs.mob{display:none}
 }
-body.inst-drum [data-sub=tuner],body.inst-drum #exKey,body.inst-drum label[for=exKey]{display:none}
+body:not(.inst-piano) .fx-piano{display:none}body.inst-piano [data-sub=tuner],body.inst-drum [data-sub=tuner],body.inst-drum #exKey,body.inst-drum label[for=exKey]{display:none}
 </style>
 </head>
 <body>
 <header class="top">
-  <div class="brand"><select id="instSel" title="악기" aria-label="악기"><option value="violin">바이올린</option><option value="viola">비올라</option><option value="cello">첼로</option><option value="guitar">기타</option><option value="bass">베이스</option><option value="drum">드럼</option></select> 연습실</div>
+  <div class="brand"><select id="instSel" title="악기" aria-label="악기"><option value="violin">바이올린</option><option value="viola">비올라</option><option value="cello">첼로</option><option value="guitar">기타</option><option value="bass">베이스</option><option value="drum">드럼</option><option value="piano">피아노</option></select> 연습실</div>
   <button id="decorBtn" class="decor-btn glass" title="내 연습실을 꾸며요. 연습으로 모은 포인트로 소품을 놓을 수 있어요"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 21l3-1 11-11-2-2L4 18z"/><path d="M14 6l2-2 4 4-2 2"/></svg>꾸미기</button>
   <nav id="tabs">
     <button data-tab="home" class="on">홈</button>
@@ -883,6 +883,10 @@ body.inst-drum [data-sub=tuner],body.inst-drum #exKey,body.inst-drum label[for=e
       <label class="fx-vol"><span>멜로디</span><input type="range" min="0" max="100" data-fxv="volMel"><span></span></label>
       <label class="fx-vol"><span>메트로놈</span><input type="range" min="0" max="100" data-fxv="volMet"><span></span></label>
     </div>
+    <div class="fx-box fx-piano">
+      <div class="hd"><span>손</span><em id="fxInL"></em></div>
+      <div class="fx-row"><button data-hand="R">오른손</button><button data-hand="L">왼손</button><button data-hand="both">양손</button></div>
+    </div>
     <div class="fx-tiles">
       <label title="연습할 마디 구간"><span><input type="number" id="fxS" min="1" aria-label="시작 마디">~<input type="number" id="fxE" min="1" aria-label="끝 마디"></span>구간</label>
       <button id="fxCount"><b id="fxCountL">켜짐</b>카운트인</button>
@@ -933,6 +937,8 @@ const INST={
         hand:['Patitucci 「60 Melodic Etudes」: 왼손 손가락 틀','Simandl 「30 Etudes」'],rhythm:['Ed Friedland 「Building Walking Bass Lines」: 4분음 워킹'],scale:'Ed Friedland 「Bass Method」 음계 편의 같은 조'}}};
 INST.drum={name:'드럼',part:'Drumset',drum:true,str:[['킥',65,0.297302],['스네어',72,0.445449],['하이햇',79,0.667420],['크래시',81,0.749154]],et:true,minHz:60,clef:'<sign>percussion</sign>',re:/drum|perc|kit|드럼/i,
   ex:{scale:'George L. Stone 「Stick Control」 1쪽 싱글·더블'}};
+INST.piano={name:'피아노',part:'Piano',piano:true,str:[['C4',60,0.594604],['E4',64,0.749154],['A4',69,1],['C5',72,1.189207]],et:true,minHz:50,fft:4096,clef:'<sign>G</sign><line>2</line>',re:/piano|pno|klavier|keyboard|피아노/i,
+  ex:{scale:'Hanon 「The Virtuoso Pianist」 39번 음계 / Czerny Op.599'}};
 /* 드럼 키트: 악보 위치(display-step/octave) = 음높이 대신 쓰는 자리, 이름, 머리 모양 */
 const DK={K:['F',4,65,'킥'],S:['C',5,72,'스네어'],H:['G',5,79,'하이햇','x'],C:['A',5,81,'크래시','x'],T:['E',5,76,'탐'],F:['A',4,69,'플로어']};
 const DK_NAME={};for(const k in DK)DK_NAME[DK[k][2]]=DK[k][3];
@@ -990,7 +996,14 @@ function drumHit(when,m,out){const env=(node,pk,dec)=>{const g=ac.createGain();g
   const hiss=(type,f,pk,dec)=>{const n=noise(),fl=ac.createBiquadFilter();fl.type=type;fl.frequency.value=f;n.connect(fl);env(fl,pk,dec);n.start(when);n.stop(when+dec+0.02)};
   if(m===65)tone(150,48,0.9,0.28);else if(m===72){hiss('bandpass',1800,0.5,0.16);tone(210,160,0.25,0.1)}else if(m===79)hiss('highpass',7000,0.22,0.05);
   else if(m===81)hiss('highpass',5000,0.3,0.9);else tone(m===76?220:120,m===76?160:85,0.5,0.25)}
+function pianoTone(when,m,dur,pk){const f=midiToFreq(m),end=when+Math.max(0.15,dur*0.95),dec=Math.max(0.6,3.2-(m-48)*0.04);
+  for(const[h,a,t]of[[1,1,'triangle'],[2,0.35,'sine'],[3,0.12,'sine']]){const o=ac.createOscillator(),g=ac.createGain();o.type=t;o.frequency.value=f*h;
+    g.gain.setValueAtTime(0.0001,when);g.gain.exponentialRampToValueAtTime(pk*a,when+0.005);g.gain.exponentialRampToValueAtTime(pk*a*0.35,when+Math.min(dec*0.3,dur));g.gain.setTargetAtTime(0.0001,end,0.08);
+    o.connect(g).connect(melGain);o.start(when);o.stop(end+0.6)}
+  if(SELFTEST&&testBus&&!MIDI.fake){const s=ac.createOscillator(),g=ac.createGain();s.frequency.value=f;g.gain.setValueAtTime(0,when);g.gain.linearRampToValueAtTime(0.3,when+0.01);g.gain.setValueAtTime(0.3,Math.max(when+0.02,end-0.03));g.gain.linearRampToValueAtTime(0,end);s.connect(g).connect(testBus);s.start(when);s.stop(end+0.01)}}
 function playNote(when,midis,dur,detune=0){
+  if(curInst().piano){if(settings.volMel>0)for(const m of midis)pianoTone(when,m,dur,0.22/Math.sqrt(midis.length));
+    if(SELFTEST&&MIDI.fake){for(const m of midis){const at=when+(detune?0.12:0);setTimeout(()=>midiNote(detune&&m===midis[0]&&Math.random()<0.5?m+1:m,performance.now()),Math.max(0,(at-ac.currentTime)*1000))}return}}
   if(curInst().drum){if(settings.volMel>0)for(const m of midis)drumHit(when,m,melGain);
     if(SELFTEST&&testBus){const t=when+(detune?0.11:0),n=noise(),g=ac.createGain();g.gain.setValueAtTime(0.0001,t);g.gain.exponentialRampToValueAtTime(0.5,t+0.002);g.gain.exponentialRampToValueAtTime(0.0001,t+0.07);n.connect(g).connect(testBus);n.start(t);n.stop(t+0.08)}
     return}
@@ -1118,13 +1131,14 @@ function buildTimeline(){
       if(ve.IsGrace)continue;
       const vi=ve.ParentSourceStaffEntry&&ve.ParentSourceStaffEntry.ParentStaff&&ve.ParentSourceStaffEntry.ParentStaff.ParentInstrument;
       if(vi&&vi!==inst)continue;
+      if(curInst().piano&&inst.Staves&&inst.Staves.length>1&&handNow()!=='both'){const sf=ve.ParentSourceStaffEntry.ParentStaff,si=inst.Staves.indexOf(sf);if(si>=0&&(handNow()==='R')!==(si===0))continue}
       for(const n of ve.Notes){if(!n.Pitch||(n.isRest&&n.isRest()))continue;
         const mi=noteMidi(n),d=n.Length.RealValue*4,tie=n.NoteTie;
         if(tie&&tie.StartNote&&tie.StartNote!==n){const ev=openTies.get(mi);if(ev)ev.durQ=Math.max(ev.durQ,ts+d-ev.startQ);continue}
         midis.push(mi);dur=Math.max(dur,d);}}
     if(midis.length){const gEls=[];
       try{for(const g of c.GNotesUnderCursor()){const sn=g.sourceNote;const si=sn&&sn.ParentStaffEntry&&sn.ParentStaffEntry.ParentStaff&&sn.ParentStaffEntry.ParentStaff.ParentInstrument;
-        if(si&&si!==inst)continue;if(sn&&sn.NoteTie&&sn.NoteTie.StartNote!==sn)continue;const el=g.getSVGGElement&&g.getSVGGElement();if(el)gEls.push(el)}}catch(e){}
+        if(si&&si!==inst)continue;if(curInst().piano&&inst.Staves&&inst.Staves.length>1&&handNow()!=='both'){const sf=sn.ParentStaffEntry.ParentStaff,ix=inst.Staves.indexOf(sf);if(ix>=0&&(handNow()==='R')!==(ix===0))continue}if(sn&&sn.NoteTie&&sn.NoteTie.StartNote!==sn)continue;const el=g.getSVGGElement&&g.getSVGGElement();if(el)gEls.push(el)}}catch(e){}
       const ev={i:evNotes.length,step:steps.length,startQ:ts,durQ:dur,midis:[...new Set(midis)].sort((a,b)=>b-a),m,gEls,res:null};
       evNotes.push(ev);st.ev=ev;for(const mi of ev.midis)openTies.set(mi,ev);}
     steps.push(st);c.next();}
@@ -1430,7 +1444,7 @@ async function startTake(){
   if(settings.accScore!==false&&accNotes.length&&!videoReady)for(const a of accNotes)if(a.startQ>=startQ-1e-6&&a.startQ<endQ-1e-6&&!ensHas(a.ii))events.push({q:a.startQ,type:'acc',a});
   for(const n of notes)events.push({q:n.startQ,type:'note',n,detune:SELFTEST_ERR&&Math.random()<0.2?(Math.random()<0.5?-55:55):0});
   events.sort((a,b)=>a.q-b.q||(a.type==='click'?-1:1));
-  Object.assign(P,{playing:true,sm,em,startQ,endQ,ratio,minRatio:ratio,baseBpm,countInQ,rec,frames:[],onsets:[],dBase:0,dLast:-9,dHits:0,events,evPtr:0,notes,notePtr:0,startedAt:performance.now(),segs:null,
+  Object.assign(P,{playing:true,sm,em,startQ,endQ,ratio,minRatio:ratio,baseBpm,countInQ,rec,frames:[],onsets:[],keys:[],dBase:0,dLast:-9,dHits:0,events,evPtr:0,notes,notePtr:0,startedAt:performance.now(),segs:null,
     useVideo:videoReady&&!ENS.on,stepPtr:stepAtQ(startQ)});
   cursorTo(P.stepPtr);
   if(P.useVideo){P.pts=syncPts();const tStart=Math.max(0,qToMedia(P.pts,startQ-countInQ,baseBpm/60));
@@ -1458,7 +1472,8 @@ function tick(){
     const eb=curQps(ev.q)*rAtQ(ev.q),when=P.segs?Math.max(now,qToCtx(ev.q)):now+Math.max(0,(ev.q-pq)/effBps);
     if(ev.type==='click')click(when,ev.accent);else if(ev.type==='acc')playAcc(when,ev.a.midi,ev.a.durQ/eb);else playNote(when,ev.n.midis,ev.n.durQ/eb,ev.detune);}
   const lat=(SELFTEST?20:settings.latencyMs)/1000*effBps;
-  if(P.rec&&analyser&&curInst().drum){drumOnset(pq,lat,effBps);P.frames.push({q:pq-lat,midi:null,cl:0})}
+  if(P.rec&&curInst().piano&&(MIDI.on||MIDI.fake)){P.frames.push({q:pq-lat,midi:lastPitches.length?lastPitches[lastPitches.length-1]:null,cl:1})}
+  else if(P.rec&&analyser&&curInst().drum){drumOnset(pq,lat,effBps);P.frames.push({q:pq-lat,midi:null,cl:0})}
   else if(P.rec&&analyser){const r=readPitch();const voiced=r.f>0&&r.cl>=0.8;const fr={q:pq-lat,midi:voiced?freqToMidi(r.f):null,cl:r.cl};P.frames.push(fr);
     lastPitches.push(fr.midi);if(lastPitches.length>4)lastPitches.shift();}
   while(P.notePtr<P.notes.length){const n=P.notes[P.notePtr];if((curInst().drum?n.startQ+0.3*effBps:n.startQ+n.durQ)<pq-lat-0.05){evaluate(n);P.notePtr++}else break}
@@ -1475,6 +1490,23 @@ function frame(){if(!P.playing)return;drawLane();
   fxFrame();
   if(document.body.classList.contains('stage')){$('#stNote').textContent=$('#liveNote').textContent;$('#stCents').textContent=$('#liveCents').textContent;$('#stCents').style.color=$('#liveCents').style.color;$('#stMeas').textContent=$('#liveMeasure').textContent}
   rafId=requestAnimationFrame(frame);}
+/* 피아노: MIDI 건반이 있으면 누른 건반을 그대로 채점(화음까지), 없으면 마이크로 가장 큰 음만 */
+var MIDI={acc:null,on:false,fake:SELFTEST&&QS.get('midi')==='1',name:''};
+function handNow(){return settings.hand||(MIDI.on||MIDI.fake?'both':'R')}
+async function midiInit(){if(MIDI.fake){MIDI.on=true;MIDI.name='자가시험';midiUi();return}if(MIDI.acc||!navigator.requestMIDIAccess)return midiUi();
+  try{MIDI.acc=await navigator.requestMIDIAccess();const hook=()=>{let n=0,nm='';MIDI.acc.inputs.forEach(i=>{n++;nm=i.name||nm;i.onmidimessage=e=>{const[st,d1,d2]=e.data;if((st&0xf0)===0x90&&d2>0)midiNote(d1,e.timeStamp)}});MIDI.on=n>0;MIDI.name=nm;midiUi()};
+    hook();MIDI.acc.onstatechange=()=>{hook();if(curInst().piano&&osmd&&osmd.Sheet&&!P.playing)renderScore()}}catch(e){midiUi()}}
+function midiUi(){const l=$('#fxInL');if(l)l.textContent=MIDI.on?'MIDI 건반'+(MIDI.name?' · '+MIDI.name:''):'마이크 (한 음씩)';$$('[data-hand]').forEach(b=>b.classList.toggle('on',b.dataset.hand===handNow()))}
+function midiNote(m,ts){if(!P.playing||!P.rec||!curInst().piano)return;const bps=curQps(posQ())*rAtQ(posQ()),back=Math.max(0,(performance.now()-ts)/1000)+(MIDI.fake?0:(ac.outputLatency||ac.baseLatency||0.02));
+  (P.keys||(P.keys=[])).push({m,q:posQ()-back*bps});P.dHits=(P.dHits||0)+1;lastPitches.push(m);if(lastPitches.length>4)lastPitches.shift()}
+function evalKeys(n,qps,effMsQ){const O=P.keys||[];let tolQ=Math.max(0.15,settings.tolMs/1000*1.6)*qps;tolQ=Math.min(tolQ,Math.max(0.6*n.durQ,0.12*qps),n.prev?Math.max(0.6*(n.startQ-n.prev.startQ),0.1*qps):9);
+  let hit=0;const offs=[];for(const m of n.midis){let best=null;for(const o of O){if(o.used||o.m!==m)continue;const d=Math.abs(o.q-n.startQ);if(d<=tolQ&&(!best||d<Math.abs(best.q-n.startQ)))best=o}if(best){best.used=true;hit++;offs.push(best.q-n.startQ)}}
+  const wrong=O.filter(o=>!o.used&&Math.abs(o.q-n.startQ)<=tolQ&&!n.midis.includes(o.m));wrong.forEach(o=>o.used=true);
+  const res={st:'miss',cents:null,tms:null,pitchOk:false,timeOk:null};
+  if(hit||wrong.length){res.pitchOk=hit===n.midis.length&&!wrong.length;res.cents=res.pitchOk?0:wrong.length?Math.sign(wrong[0].m-n.midis[0])*100||100:0;
+    if(offs.length){res.tms=Math.round(median(offs)*effMsQ);res.timeOk=Math.abs(res.tms)<=Math.min(settings.tolMs,100)}
+    res.st=!res.pitchOk?'pitch':res.timeOk===false?'time':'good'}
+  n.res=res;colorNote(n,res.st)}
 // 드럼: 128샘플 묶음 에너지가 직전 흐름보다 확 커지면 한 번 친 것. 묶음 위치로 20ms 틱보다 촘촘하게 시각을 잡는다
 function drumOnset(pq,lat,bps){analyser.getFloatTimeDomainData(anBuf);const N=anBuf.length,B=128,K=8,es=[];
   for(let k=0;k<K;k++){let s=0;const o=N-(K-k)*B;for(let i=o;i<o+B;i++)s+=anBuf[i]*anBuf[i];es.push(Math.sqrt(s/B))}
@@ -1488,7 +1520,7 @@ function evalDrum(n,qps,effMsQ){const O=P.onsets||[];let tolQ=Math.max(0.12,sett
   if(best){best.used=true;res.cents=0;res.pitchOk=true;res.tms=Math.round((best.q-n.startQ)*effMsQ);res.timeOk=Math.abs(res.tms)<=dTol();res.st=res.timeOk?'good':'time'}
   n.res=res;colorNote(n,res.st)}
 function evaluate(n){
-  const qps=curQps(n.startQ)*rAtQ(n.startQ),effMsQ=1000/qps;const F=P.frames;if(curInst().drum)return evalDrum(n,qps,effMsQ);
+  const qps=curQps(n.startQ)*rAtQ(n.startQ),effMsQ=1000/qps;const F=P.frames;if(curInst().drum)return evalDrum(n,qps,effMsQ);if(curInst().piano&&(MIDI.on||MIDI.fake))return evalKeys(n,qps,effMsQ);
   const centsTo=mi=>{let best=1e9;for(const t of n.midis){let d=(mi-t)*100;if(Math.abs(d)>600)d-=1200*Math.round(d/1200);if(Math.abs(d)<Math.abs(best))best=d}return best};
   const onTol=Math.max(35,settings.tolCents+8);const rawNear=mi=>n.midis.some(t=>Math.abs((mi-t)*100)<=onTol);
   const a=n.startQ+Math.min(0.2*n.durQ,0.5),b=n.startQ+0.9*n.durQ;
@@ -1656,6 +1688,7 @@ function drawLane(){
       const st=stepAtQ(f.q),ev=steps[st]&&steps[st].ev;let ok=false;if(ev)ok=ev.midis.some(t=>Math.abs((f.midi-t)*100)<=settings.tolCents);
       g.strokeStyle=ok?'#1a9e5c':'#d93636';const x=X(f.q),y=Y(clamp(f.midi,lo,hi));
       if(prev&&x-prev[0]<12){g.beginPath();g.moveTo(prev[0],prev[1]);g.lineTo(x,y);g.stroke()}else{g.fillStyle=g.strokeStyle;g.fillRect(x-1,y-1,2,2)}prev=[x,y]}}
+  if(curInst().piano&&P.keys&&P.keys.length){g.fillStyle='#007AFF';for(const o of P.keys){if(o.q<x0||o.q>x1)continue;g.globalAlpha=o.used?0.95:0.45;g.beginPath();g.arc(X(o.q),Y(clamp(o.m,lo,hi)),3.5,0,7);g.fill()}g.globalAlpha=1}
   if(curInst().drum&&P.onsets){g.strokeStyle='#007AFF';g.lineWidth=2;for(const o of P.onsets){if(o.q<x0||o.q>x1)continue;g.globalAlpha=o.used?0.9:0.4;g.beginPath();g.moveTo(X(o.q),H-6);g.lineTo(X(o.q),6);g.stroke()}g.globalAlpha=1;g.lineWidth=1}
   if(review){g.fillStyle=sub;g.textAlign='right';g.fillText('지난 연주 전체',W-6,H-10);g.textAlign='left';g.lineWidth=1;return}
   g.strokeStyle='#c8692b';g.lineWidth=2;g.beginPath();g.moveTo(X(pq),0);g.lineTo(X(pq),H);g.stroke();g.lineWidth=1;}
@@ -1856,10 +1889,13 @@ function makeScale1(k){const mk=scaleDegrees(k);const up=[...Array(8).keys()].ma
   return buildXML({title:`${keyName(k)} 1옥타브 음계`,fifths:k.fifths,mode:k.mode,bpm:72,measures:packQuarters(seq)})}
 function makeLong(k){const mk=scaleDegrees(k);const up=[...Array(8).keys()].map(mk);const seq=[...up,...up.slice(0,7).reverse()];
   return buildXML({title:`${keyName(k)} 롱톤`,fifths:k.fifths,mode:k.mode,bpm:60,measures:seq.map(n=>tokName(n)+':w')})}
+function makeFive(k){const mk=scaleDegrees(k);const up=[0,1,2,3,4].map(mk);const seq=[...up,...up.slice(0,4).reverse(),...up,...up.slice(0,4).reverse()];
+  return buildXML({title:`${keyName(k)} 다섯 손가락`,fifths:k.fifths,mode:k.mode,bpm:80,measures:packQuarters(seq)})}
 const EX_KIND={long:['롱톤',makeLong],scale1:['음계 1옥타브',makeScale1],scale:['음계',makeScale],arp:['아르페지오',makeArpeggio]};
-async function openExercise(kind,k=getKey()){const DR=curInst().drum,T=DR?DRUM_EX:EX_KIND;const[label,fn]=T[kind]||T.scale;const xml=fn(k);const name=(settings.instrument==='violin'?'':curInst().name+' ')+(DR?`연습: ${label}`:`연습: ${keyName(k)} ${label}`);
+async function openExercise(kind,k=getKey()){const DR=curInst().drum,T=DR?DRUM_EX:curInst().piano?PIANO_EX:EX_KIND;const[label,fn]=T[kind]||T.scale;const xml=fn(k);const name=(settings.instrument==='violin'?'':curInst().name+' ')+(DR?`연습: ${label}`:`연습: ${keyName(k)} ${label}`);
   const all=await DB.all('scores');let rec=all.find(r=>r.name===name);if(!rec)rec=await addPiece(name,xml,'xml',{exercise:true,inst:settings.instrument});else if(rec.data!==xml){rec.data=xml;await DB.put('scores',rec)}switchTab('practice');await openPiece(rec);setMode('auto')}
 
+const PIANO_EX={long:['다섯 손가락',makeFive],scale1:['음계 1옥타브',makeScale1],scale:['음계 2옥타브',makeScale],arp:['아르페지오',makeArpeggio]};
 function exFill(){const k=piece?getKey():{fifths:0,mode:'major'};
   $('#exInst').innerHTML=Object.keys(INST).map(id=>`<option value="${id}" ${id===settings.instrument?'selected':''}>${INST[id].name}</option>`).join('');
   const opts=[];for(const mode of ['major','minor'])for(let f=-6;f<=6;f++)opts.push(`<option value="${f}|${mode}" ${f===k.fifths&&mode===k.mode?'selected':''}>${keyName({fifths:f,mode})}</option>`);
@@ -2190,7 +2226,7 @@ function flowDone(){return routineDone[todayKey()]||{}}
 function flowMark(id){const tk=todayKey(),d=routineDone[tk]||(routineDone[tk]={});d[id]=true;LS.set('routineDone',routineDone)}
 function flowSteps(){const G=settings.goalMin||30,sc=f=>Math.max(2,Math.round(G*f));
   const pname=FLOW.pname||(piece&&!piece.exercise?piece.name:'곡 고르기');
-  const DR=curInst().drum,st=[['stretch','스트레칭',2],['long',DR?'싱글 스트로크':'롱톤',sc(.15)],['scale',DR?'패러디들':'음계',sc(.2)],['piece',pname,0]];
+  const DR=curInst().drum,st=[['stretch','스트레칭',2],['long',DR?'싱글 스트로크':curInst().piano?'다섯 손가락':'롱톤',sc(.15)],['scale',DR?'패러디들':'음계',sc(.2)],['piece',pname,0]];
   st[3][2]=Math.max(5,G-st[1][2]-st[2][2]);return st}
 function flowTiles(el){const d=flowDone(),S=flowSteps();
   el.innerHTML=S.map(([id,t,m],i)=>`<button class="fstep${d[id]?' done':''}${FLOW.on&&FLOW.i===i?' cur':''}" data-fs="${i}" title="${esc(t)}"><span class="fn">${d[id]?'✓':i+1}</span><span class="ft">${esc(t)}</span><span class="fm">${m}분</span></button>`).join('');
@@ -2363,7 +2399,8 @@ function fxSheetSync(){const m=FX.pauseM;$('#fxSheetT').textContent=m>=0?`멈춤
   $('#fxS').value=FX.sm+1;$('#fxE').value=FX.em+1;$('#fxS').max=$('#fxE').max=measures.length;
   $('#fxCountL').textContent=$('#countChk').checked?'켜짐':'꺼짐';$('#fxZoomL').textContent=fxZoomName();
   $('#fxGo').textContent=m>=0?`${m+1}마디부터 이어서`:'시작';$('#fxEnd').disabled=!played}
-function fxOpenSheet(){document.body.classList.remove('fxr-open');document.body.classList.add('fxs-open');fxSheetSync();fxSyncTop();
+$$('[data-hand]').forEach(b=>b.onclick=()=>{settings.hand=b.dataset.hand;saveSettings();midiUi();if(osmd&&osmd.Sheet){renderScore();fxSheetSync&&fxSheetSync()}toast(b.textContent+'으로 채점해요')});
+function fxOpenSheet(){midiUi();document.body.classList.remove('fxr-open');document.body.classList.add('fxs-open');fxSheetSync();fxSyncTop();
   setTimeout(()=>{if(innerWidth>=900){renderScore();onSectionChange()}},280)}
 function fxCloseSheet(){if(!document.body.classList.contains('fxs-open'))return;document.body.classList.remove('fxs-open');fxSyncTop();setTimeout(()=>{if(innerWidth>=900&&!P.playing){renderScore();onSectionChange()}},280)}
 const FX_ZOOM=[[0.8,'작게'],[1,'보통'],[1.3,'크게'],[1.6,'아주 크게']];
@@ -2614,8 +2651,8 @@ function poRender(){$('#poTips').innerHTML=(PO_TIPS[settings.instrument]||PO_TIP
 // 샘플·연습곡은 어느 악기용인지 안다(사용자 악보는 null = 악기 무관)
 function pieceInst(r){if(r.sample)return r.sample;if(r.inst)return r.inst;if(r.name==='미뉴에트 G장조 (바흐 BWV Anh.114)')return'violin';
   if(r.exercise){for(const k in INST)if(r.name.startsWith(INST[k].name+' '))return k;return'violin'}return null}
-function applyInstrument(){const I=curInst();if(typeof analyser!=='undefined'&&analyser&&analyser.fftSize!==(I.fft||2048)){analyser.fftSize=I.fft||2048;anBuf=new Float32Array(analyser.fftSize)}$('#instSel').value=settings.instrument;document.title=I.name+' 연습실';document.body.classList.toggle('inst-drum',!!I.drum);exLabels();renderStrings()}
-function exLabels(){const DR=curInst().drum;$$('[data-ex]').forEach(b=>{if(!b.dataset.l0)b.dataset.l0=b.textContent;b.textContent=DR?DRUM_EX[b.dataset.ex][0]:b.dataset.l0});const k=$('#exKey');if(k)k.disabled=!!DR}
+function applyInstrument(){const I=curInst();if(typeof analyser!=='undefined'&&analyser&&analyser.fftSize!==(I.fft||2048)){analyser.fftSize=I.fft||2048;anBuf=new Float32Array(analyser.fftSize)}$('#instSel').value=settings.instrument;document.title=I.name+' 연습실';document.body.classList.toggle('inst-drum',!!I.drum);document.body.classList.toggle('inst-piano',!!I.piano);if(I.piano)midiInit();exLabels();renderStrings()}
+function exLabels(){const DR=curInst().drum;$$('[data-ex]').forEach(b=>{if(!b.dataset.l0)b.dataset.l0=b.textContent;b.textContent=DR?DRUM_EX[b.dataset.ex][0]:curInst().piano?PIANO_EX[b.dataset.ex][0]:b.dataset.l0});const k=$('#exKey');if(k)k.disabled=!!DR}
 $('#instSel').onchange=async e=>{if(P.playing||WT.on)stopTake(true);settings.instrument=e.target.value;saveSettings();applyInstrument();
   const all=await DB.all('scores');const name=SAMPLE_NAME();let smp=all.find(r=>r.sample===settings.instrument||r.name===name);
   if(!smp){smp=await addPiece(name,sampleXML(),'xml',{sample:settings.instrument});toast(`${curInst().name}로 바꿨어요, 악보함에 ${curInst().name}용 샘플을 넣었어요`)}
