@@ -224,6 +224,7 @@ table.rank a{color:var(--info);font-weight:600;text-decoration:none}
   <div class="piecebar">
     <div><div class="ptitle" id="pTitle">악보를 고르세요</div><div class="psub" id="pSub">악보함에서 MusicXML 악보를 넣거나 샘플을 엽니다</div></div>
     <div class="row">
+      <select id="viewSel" title="보이는 마디" style="display:none"></select>
       <select id="partSel" title="연습할 파트"></select>
       <button id="stageBtn" title="악보·음높이 레인을 화면 가득">노래방 화면</button>
       <button id="zoomOut" title="악보 작게">−</button><button id="zoomIn" title="악보 크게">＋</button>
@@ -569,6 +570,13 @@ function readPitch(){analyser.getFloatTimeDomainData(anBuf);return detectPitch(a
 
 /* ====================== 악보 (OSMD) ====================== */
 let osmd=null,piece=null,steps=[],evNotes=[],measures=[],partIdx=0,curIdx=0,scoreReady=false;
+/* 긴 악보는 한 번에 다 그리면 브라우저가 멈춘다(600마디 넘는 4중주 = 40초 이상). PAGE 마디씩 나눠 그린다. */
+const PAGE=32,PAGE_OVER=48;let view={from:0,to:0};
+const paged=()=>measures.length>PAGE_OVER;
+function pageOf(m){const f=Math.floor(m/PAGE)*PAGE;return{from:f,to:Math.min(measures.length-1,f+PAGE-1)}}
+function viewUi(){const sel=$('#viewSel');if(!sel)return;if(!paged()){sel.style.display='none';return}sel.style.display='';
+  const n=Math.ceil(measures.length/PAGE);sel.innerHTML=Array.from({length:n},(_,i)=>{const a=i*PAGE+1,b=Math.min(measures.length,(i+1)*PAGE);return`<option value="${i*PAGE}">${a}~${b}마디</option>`}).join('');sel.value=view.from}
+function setView(v){view=v;viewUi();renderScore()}
 const scoreEl=$('#score');
 /* 악보 반주: 연습 파트가 아닌 모든 파트(피아노 등)의 음을 데이터에서 직접 모은다(화면에 숨긴 파트도) */
 let accNotes=[];
@@ -607,7 +615,9 @@ async function openPiece(rec){
   rec.scoreBpm=scoreBpm;
   $('#baseBpm').value=rec.baseBpm||scoreBpm;
   $('#secStart').max=$('#secEnd').max=measures.length;
-  $('#secStart').value=1;$('#secEnd').value=measures.length;
+  view=paged()?pageOf(0):{from:0,to:measures.length-1};viewUi();
+  $('#secStart').value=view.from+1;$('#secEnd').value=view.to+1;
+  if(paged())toast(`${measures.length}마디 긴 악보라 ${PAGE}마디씩 나눠 보여 줘요. 위 선택 상자로 넘겨요`,4000);
   renderScore();
   $('#pSub').textContent=`${measures.length}마디 · 악보 템포 ♩=${scoreBpm} · ${keyName(getKey())}`;
   rec.last=Date.now();await DB.put('scores',rec);
@@ -618,14 +628,16 @@ function renderScore(){
   if(!osmd||!osmd.Sheet)return;
   osmd.Sheet.Instruments.forEach((x,i)=>x.Visible=(i===partIdx)||osmd.Sheet.Instruments.length===1);
   osmd.zoom=settings.zoom;
-  const wide=scoreEl.clientWidth>560&&!document.body.classList.contains('stage');try{osmd.setOptions({drawTitle:wide,drawComposer:wide})}catch(e){}
+  const wide=scoreEl.clientWidth>560&&!document.body.classList.contains('stage');const sms=osmd.Sheet.SourceMeasures;
+  const rng=paged()?{drawFromMeasureNumber:sms[view.from].MeasureNumber,drawUpToMeasureNumber:sms[view.to].MeasureNumber}:{drawFromMeasureNumber:0,drawUpToMeasureNumber:Number.MAX_SAFE_INTEGER};
+  try{osmd.setOptions({drawTitle:wide&&view.from===0,drawComposer:wide&&view.from===0,...rng})}catch(e){}
   try{osmd.render()}catch(e){console.error(e);toast('악보 그리기 실패: '+e.message);return}
   buildTimeline();buildAccomp();scoreReady=true;drawSectionOverlay();}
 function buildTimeline(){
   const c=osmd.cursor;c.show();c.reset();steps=[];evNotes=[];
   const inst=osmd.Sheet.Instruments[partIdx];const openTies=new Map();let guard=0;
   while(!c.Iterator.EndReached&&guard++<50000){
-    const it=c.Iterator,ts=it.currentTimeStamp.RealValue*4,m=it.CurrentMeasureIndex;
+    const it=c.Iterator,ts=it.currentTimeStamp.RealValue*4,m=it.CurrentMeasureIndex;if(m>view.to)break;
     const st={ts,m,ev:null};const midis=[];let dur=0;
     for(const ve of (it.CurrentVoiceEntries||[])){
       if(ve.IsGrace)continue;
@@ -652,12 +664,12 @@ function stepAtQ(q){let lo=0,hi=steps.length-1,a=0;while(lo<=hi){const mid=(lo+h
 const RES_COLOR={good:'#1a9e5c',pitch:'#d93636',time:'#e08a00',miss:'#9aa0a6'};
 function colorNote(ev,st){for(const el of ev.gEls){for(const p of el.querySelectorAll('path,ellipse,rect,circle')){if(st){p.setAttribute('fill',RES_COLOR[st]);p.setAttribute('stroke',RES_COLOR[st])}else{p.setAttribute('fill','#000000');p.setAttribute('stroke','#000000')}}}}
 /* 마디 상자 */
-function measureBoxes(m){const out=[];try{const gs=osmd.GraphicSheet.MeasureList[m];const z=10*osmd.zoom;
-  let x1=1e9,y1=1e9,x2=-1e9,y2=-1e9;for(const gm of gs){if(!gm||!gm.PositionAndShape)continue;const p=gm.PositionAndShape.AbsolutePosition,s=gm.PositionAndShape.Size;
+function measureBoxes(m){const out=[];if(m<view.from||m>view.to)return out;try{const gs=osmd.GraphicSheet.MeasureList[m];const z=10*osmd.zoom;
+  let x1=1e9,y1=1e9,x2=-1e9,y2=-1e9;for(const gm of gs){if(!gm||!gm.PositionAndShape||!gm.ParentMusicSystem)continue;const gi=gm.ParentStaff&&gm.ParentStaff.ParentInstrument;if(gi&&gi.Visible===false)continue;const p=gm.PositionAndShape.AbsolutePosition,s=gm.PositionAndShape.Size;
     x1=Math.min(x1,p.x);y1=Math.min(y1,p.y);x2=Math.max(x2,p.x+s.width);y2=Math.max(y2,p.y+s.height)}
   if(x2>x1)out.push({x:x1*z,y:(y1-2.5)*z,w:(x2-x1)*z,h:(Math.max(4,y2-y1-(gs.length>1?0:Math.max(0,y2-y1-4)))+5)*z})}catch(e){}return out}
 function svgOffset(){const svg=scoreEl.querySelector('svg');if(!svg)return{x:0,y:0};const a=svg.getBoundingClientRect(),b=$('#scoreInner').getBoundingClientRect();return{x:a.left-b.left,y:a.top-b.top}}
-function drawSectionOverlay(){const L=$('#secLayer');L.innerHTML='';if(!scoreReady)return;const[sm,em]=getSection();if(sm===0&&em===measures.length-1)return;
+function drawSectionOverlay(){const L=$('#secLayer');L.innerHTML='';if(!scoreReady)return;const[sm,em]=getSection();if(sm===view.from&&em===view.to)return;
   const o=svgOffset();for(let m=sm;m<=em;m++)for(const b of measureBoxes(m)){const d=document.createElement('div');Object.assign(d.style,{left:(o.x+b.x)+'px',top:(o.y+b.y)+'px',width:b.w+'px',height:b.h+'px'});L.appendChild(d)}}
 let clickPhase=0;
 scoreEl.addEventListener('click',e=>{if(!scoreReady||P.playing)return;const svg=scoreEl.querySelector('svg');if(!svg)return;const r=svg.getBoundingClientRect();
@@ -670,12 +682,16 @@ scoreEl.addEventListener('click',e=>{if(!scoreReady||P.playing)return;const svg=
 
 /* ====================== 구간·모드·템포 ====================== */
 let mode='free';
-function getSection(){const n=measures.length||1;let s=clamp((+$('#secStart').value||1)-1,0,n-1),e=clamp((+$('#secEnd').value||n)-1,0,n-1);if(e<s)[s,e]=[e,s];return[s,e]}
+function getSection(){const n=measures.length||1;let s=clamp((+$('#secStart').value||1)-1,0,n-1),e=clamp((+$('#secEnd').value||n)-1,0,n-1);if(e<s)[s,e]=[e,s];
+  if(paged()){s=clamp(s,view.from,view.to);e=clamp(e,s,view.to)}return[s,e]}
 const secKey=()=>{const[s,e]=getSection();return piece?piece.id+':'+s+'-'+e:''};
 function setRatio(r){$('#ratio').value=Math.round(r*100);updateTempoLbl()}
 function getRatio(){return +$('#ratio').value/100}
 function updateTempoLbl(){$('#ratioLbl').textContent=$('#ratio').value+'%';$('#stRatio').textContent=$('#ratio').value+'%';$('#effBpm').textContent=Math.round(+$('#baseBpm').value*getRatio())}
-function onSectionChange(){drawSectionOverlay();
+function onSectionChange(){
+  if(paged()&&osmd&&osmd.Sheet){const raw=clamp((+$('#secStart').value||1)-1,0,measures.length-1);if(raw<view.from||raw>view.to){setView(pageOf(raw))}
+    const[s,e]=getSection();if(+$('#secEnd').value-1!==e)$('#secEnd').value=e+1}
+  drawSectionOverlay();
   if(mode==='auto'&&piece){const st=secState[secKey()];setRatio(st?st.ratio:0.7)}
   updateModeHint();if(!P.playing)drawLane();}
 function updateModeHint(){const h=$('#modeHint');
@@ -977,12 +993,13 @@ $('#playBtn').onclick=()=>{P.loopsLeft=null;startTake()};
 $('#stopBtn').onclick=()=>stopTake();
 $$('#modeSeg button').forEach(b=>b.onclick=()=>setMode(b.dataset.mode));
 ['#secStart','#secEnd'].forEach(s=>$(s).addEventListener('change',onSectionChange));
-$('#secAll').onclick=()=>{$('#secStart').value=1;$('#secEnd').value=measures.length||1;onSectionChange()};
+$('#secAll').onclick=()=>{$('#secStart').value=view.from+1;$('#secEnd').value=paged()?view.to+1:(measures.length||1);onSectionChange()};
 $('#ratio').oninput=()=>{updateTempoLbl();if(mode==='auto'&&piece){const k=secKey();secState[k]=Object.assign(secState[k]||{last:'-'},{ratio:getRatio()});LS.set('sections',secState)}};
 $('#baseBpm').onchange=()=>{updateTempoLbl();saveSync();renderSyncList()};
 for(const k of ['volAcc','volMel','volMet']){const el=$('#'+k);el.value=settings[k];el.oninput=()=>{settings[k]=+el.value;saveSettings();applyVolumes()}}
 $('#accChk').onchange=e=>{settings.accScore=e.target.checked;saveSettings()};
 $('#countChk').checked=settings.countIn;$('#countChk').onchange=e=>{settings.countIn=e.target.checked;saveSettings()};
+$('#viewSel').onchange=e=>{const f=+e.target.value;setView(pageOf(f));$('#secStart').value=view.from+1;$('#secEnd').value=view.to+1;onSectionChange()};
 $('#partSel').onchange=async e=>{partIdx=+e.target.value;piece.partIdx=partIdx;await DB.put('scores',piece);renderScore();onSectionChange()};
 $('#zoomIn').onclick=()=>{settings.zoom=Math.min(2,+(settings.zoom+0.1).toFixed(2));saveSettings();renderScore()};
 $('#zoomOut').onclick=()=>{settings.zoom=Math.max(0.5,+(settings.zoom-0.1).toFixed(2));saveSettings();renderScore()};
