@@ -14,11 +14,11 @@
   const ic = d => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${d}</svg>`;
   const ITEMS = [
     {id:'practice', n:'연습실', href:P+'violin/', m:/\/violin\//, i:ic('<path d="M9 18V5l11-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="17" cy="16" r="3"/>')},
+    {id:'os', n:'작업실', href:'https://os.blessbannatt.com/', m:/^\/os\b|os\.blessbannatt/, i:ic('<rect x="3" y="3" width="7" height="7" rx="2"/><rect x="14" y="3" width="7" height="7" rx="2"/><rect x="3" y="14" width="7" height="7" rx="2"/><rect x="14" y="14" width="7" height="7" rx="2"/>')},
     {id:'closet', n:'옷장', href:P+'closet/', m:/\/closet\//, i:ic('<path d="M12 6a2 2 0 1 1 2-2"/><path d="M12 6v1.5L3 14a1.5 1.5 0 0 0 .9 2.7h16.2A1.5 1.5 0 0 0 21 14l-9-6.5"/>')},
     {id:'gym', n:'운동방', href:P+'gym/', m:/\/gym\//, i:ic('<path d="M6.5 6.5v11M17.5 6.5v11M3 9v6M21 9v6M6.5 12h11"/>')},
     {id:'games', n:'게임방', href:P+'games/', m:/\/games\//, i:ic('<rect x="2" y="7" width="20" height="11" rx="5"/><path d="M7 11v3M5.5 12.5h3"/><circle cx="16" cy="11.5" r=".8" fill="currentColor"/><circle cx="18" cy="13.5" r=".8" fill="currentColor"/>')},
     {id:'camp', n:'캠핑', href:null, soon:true, i:ic('<path d="M3 20 12 4l9 16z"/><path d="M12 20l-3-6h6z"/>')},
-    {id:'os', n:'누크 OS', href:null, soon:true, i:ic('<rect x="3" y="3" width="7" height="7" rx="2"/><rect x="14" y="3" width="7" height="7" rx="2"/><rect x="3" y="14" width="7" height="7" rx="2"/><rect x="14" y="14" width="7" height="7" rx="2"/>')}
   ];
   const LOGO_T = '<svg viewBox="0 0 100 100" aria-hidden="true"><defs><linearGradient id="nrB" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#40A0FF"/><stop offset="1" stop-color="#0062D6"/></linearGradient><linearGradient id="nrS" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff" stop-opacity=".38"/><stop offset=".46" stop-color="#fff" stop-opacity="0"/></linearGradient></defs><rect width="100" height="100" rx="23" fill="url(#nrB)"/><path d="M18 74 V16 L50 30 V60 Z" fill="#fff" fill-opacity=".92"/><path d="M50 60 V30 L82 16 V74 Z" fill="#fff" fill-opacity=".6"/><path d="M18 74 L50 60 L82 74 L50 88 Z" fill="#fff" fill-opacity=".62"/><path d="M27 36 L40 41 V53 L27 49 Z" fill="#007AFF"/><rect x="57" y="56" width="16" height="7" rx="3.5" transform="skewY(-24) translate(0 30)" fill="#fff"/><rect width="100" height="100" rx="23" fill="url(#nrS)"/></svg>';
   let nk=0; const logo = () => { nk++; return LOGO_T.replace(/nr([BS])/g, (m,c) => 'nr'+c+nk); };
@@ -57,7 +57,7 @@
     const here = location.pathname;
     const items = ITEMS.map(it => it.soon
       ? `<span class="it soon" title="${it.n} (준비 중)">${it.i}<span class="lb">${it.n} <small>준비 중</small></span></span>`
-      : `<a href="${it.href}" class="${it.m.test(here)?'on':''}"${it.m.test(here)?' aria-current="page"':''} title="${it.n}">${it.i}<span class="lb">${it.n}</span></a>`).join('');
+      : `<a href="${it.href}" class="${it.m.test(location.host+here)?'on':''}"${it.m.test(location.host+here)?' aria-current="page"':''} title="${it.n}">${it.i}<span class="lb">${it.n}</span></a>`).join('');
     return `<a class="home" href="https://blessbannatt.com/" title="블레스 누크 홈">${logo()}<span class="lb">누크 홈</span></a><div class="sep"></div>${items}`;
   }
   function mount(){
