@@ -1,0 +1,31 @@
+/* 누크 화면 3종 공통 기준
+   폰 ≤760px · 패드(아이패드, 폴드·듀오 펼침) 761~1199px · PC ≥1200px
+   방 앱(app.css) 뒤에 붙여 읽어요. 폭은 방 앱이 실제로 받은 창 폭(OS 안이면 iframe 폭) 기준이에요. */
+
+/* 패드: 한 줄로 쌓이던 두 칸 배치를 2단으로 */
+@media (min-width:761px) and (max-width:860px){
+  .grid2{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}
+}
+
+/* PC: 최대 폭을 풀어 창을 넓게 써요 */
+@media (min-width:1200px){
+  .top{max-width:min(1720px,calc(100% - 40px));width:calc(100% - 40px)}
+  main{max-width:min(1720px,100%);padding:20px 32px 40px}
+}
+
+/* 넓은 PC: 왼쪽 큰 칸을 다시 두 칸으로 나눠 3단 */
+@media (min-width:1440px){
+  .grid2{grid-template-columns:minmax(0,2.1fr) minmax(0,1fr)}
+  .grid2>div:first-child:has(>.card:nth-child(3)){columns:2;column-gap:14px}
+  .grid2>div:first-child:has(>.card:nth-child(3))>*{break-inside:avoid}
+  .grid2>div:first-child:has(>.card:nth-child(3))>.card:last-child{margin-bottom:14px}
+}
+
+/* 처음 안내 창: 높이가 낮은 화면에서도 시작 단추가 늘 보이게 */
+.sheet .foot{position:sticky;bottom:-20px;z-index:2}
+@media (max-height:720px){.sheet{max-height:calc(100dvh - 20px)}.sheet-wrap{padding:10px}}
+/* 폰: 그림 고르기(캠핑 방식 등)는 2열로 줄여 한 화면에 */
+@media (max-width:620px){
+  .sheet .tiers:has(img){grid-template-columns:repeat(2,minmax(0,1fr))}
+  .sheet .tiers:has(img) img{aspect-ratio:4/3;object-fit:cover}
+}

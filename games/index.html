@@ -100,6 +100,9 @@ h3{font-size:17px;margin:30px 4px 12px}
 .room-bake{position:absolute;inset:-20px;background:center/cover no-repeat;filter:blur(6px) saturate(1.05);opacity:.9}
 .room-bake::after{content:"";position:absolute;inset:0;background:linear-gradient(180deg,rgba(242,242,247,.55),rgba(242,242,247,.8))}
 @media (max-width:640px){.hero{grid-template-columns:1fr}.hero .art{min-height:180px}h1{font-size:24px}}
+/* 화면 3종: 패드 761~1199 · PC ≥1200 에서 창을 넓게 */
+@media (min-width:1200px){.show .stage{height:min(62vh,640px)}.bar,main{max-width:min(1600px,100%)}main{padding:12px 32px 48px}.top{padding-left:32px;padding-right:32px}.list{grid-template-columns:repeat(3,minmax(0,1fr))}.hero{grid-template-columns:1.5fr 1fr}.hero .art{min-height:340px}}
+@media (min-width:761px) and (max-width:1199px){.bar,main{max-width:100%}main{padding:12px 24px 40px}.top{padding-left:24px;padding-right:24px}}
 </style>
 </head>
 <body>
