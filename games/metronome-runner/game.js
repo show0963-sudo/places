@@ -314,7 +314,7 @@ function buildMarathon(seed){
   return T;
 }
 function extendMarathon(T){
-  const c = T.chunk++, bpm = Math.min(220, 100 + c * 8);
+  const c = T.chunk++, bpm = Math.min(210, 100 + c * 6);
   setTempo(T, bpm);
   const keys = [60, 62, 65, 57, 64, 67, 63];
   T.o.key = keys[c % keys.length]; T.o.minor = c % 3 === 2; const m = T.o.minor ? 'min' : 'maj'; T.scale = SCALES[m];
@@ -404,7 +404,8 @@ function hit(n, k, dt){
   counts[k]++; judged++; wsum += WEIGHT[k];
   combo++; maxCombo = Math.max(maxCombo, combo);
   const water = 1 + save.perk.water * .5;
-  life = Math.min(100, life + (k === 'p' ? 1.2 * water : k === 'g' ? .5 : 0));
+  const tire = mode === 'marathon' ? Math.max(.3, 1 - maraPressure(n) * .035) : 1;
+  life = Math.min(100, life + (k === 'p' ? 1.2 * water : k === 'g' ? .5 : 0) * tire);
   pts += Math.round((k === 'p' ? 300 : k === 'g' ? 200 : 100) * (1 + Math.min(combo, 200) / 100) * (mode === 'marathon' ? bpmAt(T, n.beat) / 100 : 1));
   sfx('tap', n.lane); vib(k === 'p' ? 12 : 8);
   const x = hitX(), y = laneY(n.lane);
@@ -417,11 +418,14 @@ function miss(n, isTail){
   counts.m++; judged++; combo = 0; missFlash = .35;
   const shoe = 1 - save.perk.shoe * .12;
   const base = mode === 'tempo' ? 0 : isTail ? 5 : cur.diff === 0 ? 6 : cur.diff === 1 ? 9 : 11;
-  life -= base * shoe;
+  life -= base * shoe * (mode === 'marathon' ? 1 + maraPressure(n) * .08 : 1);
   sfx('miss'); vib(30);
   texts.push({x:hitX(), y:laneY(n.lane) - 46, s:'놓침', t:.55, c:'#E0352B'});
   if(life <= 0 && mode !== 'tempo'){ life = 0; end(false); }
 }
+/* 마라톤: 템포가 끝까지 오른 뒤에는 '압박'이 쌓여 놓칠 때 더 아프고 회복이 줄어요 */
+function maraChunk(beat){ return Math.max(0, Math.floor((beat / 4 - 2) / 8)); }
+function maraPressure(n){ return Math.max(0, maraChunk(n.beat) - 18); }
 function hitX(){ return Math.max(90, Math.min(W * .24, 260)); }
 function groundY(){ if(state === 'menu' && H > W * 1.15) return Math.round(H * .4); return Math.round(H * (H > W * 1.15 ? .6 : .7)); }
 function laneY(l){ return l ? groundY() - Math.min(150, H * .17) : groundY() - 26; }
@@ -450,7 +454,7 @@ function update(dt){
   // 박자 변화 알림
   if(T.shiftAt && !T.shiftWarned && now > T.shiftAt - beatTime(T, 4) + beatTime(T, 0) - 2){ T.shiftWarned = true; toast('박자가 빨라져요', true); }
   const bi = Math.floor(timeBeat(T, Math.max(0, now)));
-  if(bi !== lastBeatInt){ lastBeatInt = bi; if(mode === 'marathon'){ const bpm = bpmAt(T, bi); $('hDiff').textContent = 'BPM ' + bpm; } }
+  if(bi !== lastBeatInt){ lastBeatInt = bi; if(mode === 'marathon'){ const bpm = bpmAt(T, bi); const pr = Math.max(0, maraChunk(bi) - 18); $('hDiff').textContent = 'BPM ' + bpm + (pr ? ' · 압박 ' + pr : ''); if(pr === 1 && !T.prToast){ T.prToast = 1; toast('최고 템포예요. 이제부터 압박이 쌓여요', true); } } }
   if(!T.endless && now > T.end) end(true);
   hop = Math.max(0, hop - dt * 4.5); swing = Math.max(0, swing - dt * 5); flash[0] = Math.max(0, flash[0] - dt * 5); flash[1] = Math.max(0, flash[1] - dt * 5);
   missFlash = Math.max(0, missFlash - dt); shake = Math.max(0, shake - dt * 3);
