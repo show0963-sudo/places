@@ -1,5 +1,5 @@
 /* 블레스 누크 운동방: 자세 시범 무대
-   - 캐릭터는 옷장 방과 같은 Quaternius "Universal Base Characters"(CC0) 몸을 써요.
+   - 캐릭터는 Quaternius "Universal Base Characters"(CC0) 몸을 써요.
    - 동작은 moves.js에 직접 적은 자세(골반 위치, 몸 기울기, 손·발 목표)를 시간에 따라 이어 붙여 만들어요.
      팔다리는 손·발 목표에 맞춰 관절을 계산(2관절 IK)해서 바닥이나 기구에서 미끄러지지 않아요.
    - 그 동작에서 쓰는 근육은 파랗게 밝혀 보여 줘요. */
@@ -9,7 +9,7 @@ import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { MOVES, STAND } from './moves.js';
 
 const BASE = new URL('./', import.meta.url).href;
-const MODEL = BASE + '../../closet/avatar/male.glb';
+const MODEL = BASE + 'model/male.glb'; // 운동방 전용 사본(옷장 방은 다른 방식으로 바뀌었어요)
 const D2R = Math.PI / 180;
 const V3 = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z);
 const lerp = (a, b, t) => a + (b - a) * t;
