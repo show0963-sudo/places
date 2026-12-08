@@ -9,6 +9,14 @@ window.VP_CONFIG = {
   // 예: ['os:12345', 'sample:minuet:violin']  (열쇠는 Supabase scores 표의 piece_key 칸에서 확인)
   rankPieces: [],
 
+  // 더 보기 메뉴 링크. https 주소만 쓰고, 비워 두면 "준비 중"으로 보인다.
+  more: {
+    shop: '',                                   // 쇼핑몰 주소
+    shorts: 'https://www.youtube.com/channel/UCV-pzpRojzRJpxXtMFShkjw/shorts', // 유튜브 쇼츠 채널(Bless You)
+    studio: 'https://studio.blessbannatt.com',  // 쇼츠 장소 페이지
+    room: ''                                    // 연습실 꾸미기 시안(공개 주소)
+  },
+
   // 후원: 폰은 토스 앱을 바로 열고, PC는 QR과 계좌 복사를 보여 준다.
   donate: {
     name: '베넷',
