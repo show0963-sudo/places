@@ -2133,5 +2133,6 @@ $('#instSel').onchange=async e=>{if(P.playing||WT.on)stopTake(true);settings.ins
 if('serviceWorker' in navigator&&(location.protocol==='https:'||location.hostname==='localhost')&&!SELFTEST)navigator.serviceWorker.register('sw.js').catch(()=>{});
 window.VP={P,get evNotes(){return evNotes},get steps(){return steps},get measures(){return measures},get osmd(){return osmd},detectPitch,takes:()=>takes};
 </script>
+<script src="../shared/nook-rail.js" data-mode="push" defer></script>
 </body>
 </html>
