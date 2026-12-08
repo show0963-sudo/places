@@ -682,7 +682,7 @@ function drawDemo(dt){
   ctx.setTransform(DPR, 0, 0, DPR, 0, 0);
   ctx.fillStyle = '#F2F2F7'; ctx.fillRect(0, 0, W, H);
   const g = ctx.createRadialGradient(W / 2, H * .3, 10, W / 2, H * .3, Math.max(W, H) * .7); g.addColorStop(0, '#EAF3FF'); g.addColorStop(1, '#F2F2F7'); ctx.fillStyle = g; ctx.fillRect(0, 0, W, H);
-  const lv = demo.lv, c = Math.min((W - 40) / lv.w, H * .42 / lv.h, 72), x0 = (W - c * lv.w) / 2, y0 = H * .32 - c * lv.h / 2 + 20;
+  const lv = demo.lv, c = Math.min((W - 40) / lv.w, H * .32 / lv.h, 72), x0 = (W - c * lv.w) / 2, y0 = H * .25 - c * lv.h / 2 + 20;
   demo.t += dt; if(demo.t > .28){ demo.t = 0; demo.i++; if(demo.i > lv.solution.length + 8) demo.i = 1; }
   const n = Math.min(demo.i, lv.solution.length), done = new Set(lv.solution.slice(0, n));
   ctx.fillStyle = 'rgba(0,0,0,.05)'; for(const cc of lv.cells.values()){ roundRect(x0 + cc.x * c + 3, y0 + cc.y * c + 6, c - 6, c - 6, c * .2); ctx.fill(); }
