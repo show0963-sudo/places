@@ -39,6 +39,20 @@ create index if not exists nook_payments_user on public.nook_payments (user_id, 
 alter table public.nook_payments enable row level security;
 revoke all on public.nook_payments from anon, authenticated;
 
+-- 결제 서버(service_role)만 읽고 씀. 새 표는 기본 권한이 없는 프로젝트라 직접 부여해요.
+grant select, insert, update, delete on public.nook_subscriptions, public.nook_payments, public.nook_entitlements to service_role;
+
+-- 미리 구독 신청(결제사 계약 전). 사람마다 한 줄, 결제 서버만 읽고 씀.
+create table if not exists public.nook_preorders (
+  user_id    uuid primary key references auth.users(id) on delete cascade,
+  plan       text not null check (plan in ('plus','pro')),
+  created_at timestamptz not null default now()
+);
+alter table public.nook_preorders enable row level security;
+revoke all on public.nook_preorders from anon, authenticated;
+grant select, insert, update, delete on public.nook_preorders to service_role;
+--   select p.plan, p.created_at, u.email from public.nook_preorders p join auth.users u on u.id = p.user_id order by p.created_at;
+
 -- 운영자 무료 권한: note가 '운영자'로 시작하면 결제 서버가 그 사람 권한을 절대 바꾸지 않아요(최고 등급 유지).
 --   update public.nook_entitlements set plan = 'pro', until = null, note = '운영자 무료', updated_at = now()
 --     where user_id = (select id from auth.users where email = '운영자 메일');

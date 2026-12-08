@@ -164,7 +164,8 @@ async function subscribe(uid: string, body: any) {
 
   const now = new Date();
   const old = await getSub(uid);
-  const live = old && old.status === "active" && old.period_end && new Date(old.period_end) > now;
+  // 해지 예약 중(기간 남음)에 다시 구독하면 바로 결제하지 않고 기간 끝에 이어서 결제해요.
+  const live = old && (old.status === "active" || old.status === "canceled") && old.period_end && new Date(old.period_end) > now;
 
   if (live) {
     // 이미 구독 중: 결제수단 교체 + 등급 바꾸기
@@ -318,6 +319,22 @@ async function webhook(req: Request) {
   }
 }
 
+/* ---------------- 미리 구독 신청(결제 열리기 전) ---------------- */
+async function getPreorder(uid: string) {
+  const r = (await db(`nook_preorders?user_id=eq.${uid}&select=plan,created_at`))?.[0];
+  return r ? { plan: r.plan, at: r.created_at } : null;
+}
+async function preorder(uid: string, body: any) {
+  const plan = String(body?.plan ?? "plus");
+  if (!PLANS[plan]) throw new Fail("BAD_PLAN");
+  await upsert("nook_preorders", { user_id: uid, plan, created_at: new Date().toISOString() }, "user_id");
+  return { preorder: await getPreorder(uid) };
+}
+async function preorderCancel(uid: string) {
+  await db(`nook_preorders?user_id=eq.${uid}`, { method: "DELETE" });
+  return { preorder: null };
+}
+
 /* ---------------- 상태 ---------------- */
 function publicSub(s: any) {
   if (!s) return { plan: "free", status: "none" };
@@ -335,10 +352,12 @@ Deno.serve(async (req) => {
     if (route === "status" && req.method === "GET") {
       const uid = await userOf(req);
       const ent = (await db(`nook_entitlements?user_id=eq.${uid}&select=plan,note`))?.[0];
-      return json({ ...publicSub(await getSub(uid)), operator: !!(ent?.note && String(ent.note).startsWith("운영자")), entitlement: ent?.plan ?? "free" });
+      return json({ ...publicSub(await getSub(uid)), operator: !!(ent?.note && String(ent.note).startsWith("운영자")), entitlement: ent?.plan ?? "free", preorder: await getPreorder(uid) });
     }
     if (route === "subscribe" && req.method === "POST") { const uid = await userOf(req); return json(await subscribe(uid, await req.json())); }
-    if (route === "cancel" && req.method === "POST") return json(await cancel(await userOf(req)));
+    if (route === "cancel" && req.method === "POST" && !req.url.includes("/preorder/")) return json(await cancel(await userOf(req)));
+    if (route === "preorder" && req.method === "POST") { const uid = await userOf(req); return json(await preorder(uid, await req.json().catch(() => ({})))); }
+    if (route === "cancel" && req.method === "POST" && req.url.includes("/preorder/")) return json(await preorderCancel(await userOf(req)));
     if (route === "config" && req.method === "GET") return json({ storeId: env("PORTONE_STORE_ID"), plans: PLANS });
     return json({ error: "NOT_FOUND" }, 404);
   } catch (e) {
