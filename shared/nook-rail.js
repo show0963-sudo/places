@@ -80,5 +80,31 @@
       document.head.appendChild(sj);
     }
   }
-  if (document.body) mount(); else document.addEventListener('DOMContentLoaded', mount);
+  // 누크 OS 안(같은 주소 iframe)에서 열리면 레일 대신 OS 왼쪽 메뉴를 써요
+  let embedded = false; try { embedded = window.top !== window.self && window.top.location.origin === location.origin; } catch(e) {}
+  const roomId = (ITEMS.find(it => it.m && it.m.test(location.host + location.pathname)) || {}).id || '';
+  // 로그인은 iframe 안에서 못 하므로(구글이 막음) 최상위 창으로 갔다가 끝나면 OS의 그 방으로 돌아와요
+  window.nookGo = function(url){
+    if (embedded) { try { localStorage.setItem('nook-embed-back', JSON.stringify({room: roomId, t: Date.now()})); } catch(e) {} window.top.location.href = url; }
+    else location.href = url;
+  };
+  if (!embedded) {
+    let back = null; try { back = JSON.parse(localStorage.getItem('nook-embed-back')); } catch(e) {}
+    if (back && back.room && Date.now() - back.t < 10 * 60e3 && /^os\.blessbannatt\.com$|^localhost/.test(location.hostname)) {
+      let n = 0; const wait = setInterval(() => { n++;
+        if (!/access_token|code=/.test(location.hash + location.search) || n > 40) { clearInterval(wait); localStorage.removeItem('nook-embed-back'); location.replace('/#/room/' + back.room); }
+      }, 150);
+    }
+  }
+  function mountEmbed(){
+    document.documentElement.classList.add('nook-embed');
+    try { window.parent.postMessage({type:'nook:room', event:'ready', room: roomId, path: location.pathname}, location.origin); } catch(e) {}
+    if (!window.NookSync && !document.getElementById('nook-sync-js')) {
+      const sj = document.createElement('script'); sj.id = 'nook-sync-js'; sj.async = true;
+      sj.src = new URL('nook-sync.js', s.src || location.origin + P + 'shared/').href;
+      document.head.appendChild(sj);
+    }
+  }
+  const start = embedded ? mountEmbed : mount;
+  if (document.body) start(); else document.addEventListener('DOMContentLoaded', start);
 })();
