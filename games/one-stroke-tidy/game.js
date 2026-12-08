@@ -558,8 +558,14 @@ $('hintBtn').onclick = () => hint();
 $('backBtn').onclick = () => { if(cur && cur.ta){ endTA(); return; } state = 'menu'; setHud(false); cur && !cur.daily ? openLevels(cur.wi) : showOnly('scrTitle'); };
 
 /* ───────── 그리기 ───────── */
+/* 구운 그림 (3D로 만들어 위에서 찍은 물건, art/atlas.webp) */
+const ART = {img:null, map:null, ok:false};
+(() => { const im = new Image(); im.src = 'art/atlas.webp'; fetch('art/art.json').then(r => r.json()).then(j => { ART.map = j; const done = () => { ART.img = im; ART.ok = true; }; im.complete && im.naturalWidth ? done() : (im.onload = done); }).catch(() => {}); })();
+function spr(name, x, y, u){ const m = ART.map && ART.map[name]; if(!m) return false; const [sx, sy, w, h, gx, gy, ppu] = m, k = u / ppu; ctx.drawImage(ART.img, sx, sy, w, h, x - gx * k, y - gy * k, w * k, h * k); return true; }
+function shadeC(hex, p){ const n = parseInt(hex.slice(1, 7), 16); const f = v => Math.max(0, Math.min(255, Math.round(v + (p > 0 ? (255 - v) * p : v * p)))); return `rgb(${f(n >> 16)},${f(n >> 8 & 255)},${f(n & 255)})`; }
 function roundRect(x, y, w, h, r){ ctx.beginPath(); ctx.moveTo(x + r, y); ctx.arcTo(x + w, y, x + w, y + h, r); ctx.arcTo(x + w, y + h, x, y + h, r); ctx.arcTo(x, y + h, x, y, r); ctx.arcTo(x, y, x + w, y, r); ctx.closePath(); }
 function drawItem(type, x, y, s, rot){
+  if(ART.ok && spr('item_' + type, x + Math.sin(rot || 0) * s * .02, y + s * .2, s * 1.75)) return;
   ctx.save(); ctx.translate(x, y); ctx.rotate(rot || 0); ctx.scale(s / 24, s / 24);
   ctx.lineWidth = 2; ctx.lineJoin = 'round'; ctx.lineCap = 'round';
   switch(type){
@@ -584,16 +590,20 @@ function drawBoard(dt){
   const sk = shakeT > 0 ? Math.sin(shakeT * 60) * 5 * shakeT * 4 : 0; shakeT = Math.max(0, shakeT - dt);
   ctx.translate(sk, 0);
   const now = performance.now() / 1000;
-  // 바닥 그림자
-  ctx.fillStyle = 'rgba(0,0,0,.05)';
-  for(const c of L.cells.values()) roundRect(ox + c.x * cell + 3, oy + c.y * cell + 6, cell - 6, cell - 6, cell * .2), ctx.fill();
+  // 판 아래 그림자와 두께 (입체 타일)
+  const th = Math.max(3, cell * .09);
+  ctx.fillStyle = 'rgba(30,30,60,.07)';
+  for(const c of L.cells.values()) roundRect(ox + c.x * cell + 1, oy + c.y * cell + th + 4, cell - 2, cell - 2, cell * .2), ctx.fill();
+  for(const [k, c] of L.cells){ const pad = Math.max(2, cell * .045), done = (visits.get(k) || 0) >= c.cap; ctx.fillStyle = done ? '#D6E6FB' : shadeC(w.floor, -.16); roundRect(ox + c.x * cell + pad, oy + c.y * cell + pad + th, cell - pad * 2, cell - pad * 2, cell * .2); ctx.fill(); }
   // 칸
   for(const [k, c] of L.cells){
     const x = ox + c.x * cell, y = oy + c.y * cell, v = visits.get(k) || 0, done = v >= c.cap;
     const pad = Math.max(2, cell * .045);
-    ctx.fillStyle = done ? '#FFFFFF' : w.floor;
+    { const tg = ctx.createLinearGradient(x, y, x + cell, y + cell); if(done){ tg.addColorStop(0, '#FFFFFF'); tg.addColorStop(1, '#EEF5FF'); } else { tg.addColorStop(0, shadeC(w.floor, .5)); tg.addColorStop(1, w.floor); } ctx.fillStyle = tg; }
     roundRect(x + pad, y + pad, cell - pad * 2, cell - pad * 2, cell * .2); ctx.fill();
-    ctx.strokeStyle = done ? 'rgba(0,122,255,.25)' : 'rgba(112,115,124,.16)'; ctx.lineWidth = 1.5; ctx.stroke();
+    ctx.strokeStyle = done ? 'rgba(0,122,255,.22)' : 'rgba(255,255,255,.8)'; ctx.lineWidth = 1.5; ctx.stroke();
+    if(!done){ ctx.fillStyle = 'rgba(30,30,60,.05)'; ctx.beginPath(); ctx.ellipse(x + cell * .5, y + cell * .72, cell * .26, cell * .08, 0, 0, TAU); ctx.fill(); }
+    else { const sp = (Math.sin(now * 2 + c.x * 1.7 + c.y) + 1) / 2; ctx.fillStyle = `rgba(255,255,255,${.5 + sp * .5})`; ctx.beginPath(); ctx.ellipse(x + cell * .3, y + cell * .26, cell * .12, cell * .04, -.6, 0, TAU); ctx.fill(); }
     if(c.cap === 2){ // 깔개
       ctx.fillStyle = v >= 2 ? 'rgba(255,184,0,.12)' : 'rgba(255,184,0,.28)';
       roundRect(x + cell * .14, y + cell * .14, cell * .72, cell * .72, cell * .14); ctx.fill();
@@ -631,6 +641,7 @@ function drawBoard(dt){
   const lw = cell * .28;
   ctx.lineCap = 'round'; ctx.lineJoin = 'round';
   const glow = state === 'win' ? .5 + Math.sin(now * 8) * .3 : 0;
+  ctx.save(); ctx.translate(0, cell * .06); ctx.strokeStyle = 'rgba(0,40,110,.16)'; ctx.lineWidth = lw + 2; strokePath(pts); ctx.restore();
   ctx.strokeStyle = `rgba(0,122,255,${.16 + glow * .2})`; ctx.lineWidth = lw + 10;
   strokePath(pts); ctx.strokeStyle = '#007AFF'; ctx.lineWidth = lw; strokePath(pts);
   ctx.strokeStyle = 'rgba(255,255,255,.35)'; ctx.lineWidth = lw * .3; strokePath(pts);
@@ -649,8 +660,8 @@ function drawBoard(dt){
   // 정리 상자와 날아가는 물건
   const bx = W - 40, by = H - 140;
   if(state === 'play' || state === 'win'){
-    ctx.fillStyle = '#C9A574'; roundRect(bx - 22, by - 10, 44, 28, 5); ctx.fill(); ctx.fillStyle = '#B48A55'; ctx.fillRect(bx - 22, by - 10, 44, 6);
-    ctx.fillStyle = 'rgba(23,23,25,.55)'; ctx.font = '700 11px Pretendard Variable, sans-serif'; ctx.textAlign = 'center'; ctx.fillText(L.cells.size - flyersPending() + '/' + L.cells.size, bx, by + 32);
+    if(!(ART.ok && spr('item_box', bx, by + 8, 58))){ ctx.fillStyle = '#C9A574'; roundRect(bx - 22, by - 10, 44, 28, 5); ctx.fill(); ctx.fillStyle = '#B48A55'; ctx.fillRect(bx - 22, by - 10, 44, 6); }
+    ctx.fillStyle = 'rgba(23,23,25,.55)'; ctx.font = '700 11px Pretendard Variable, sans-serif'; ctx.textAlign = 'center'; ctx.fillText(L.cells.size - flyersPending() + '/' + L.cells.size, bx, by + 44);
   }
   for(const f of flyers){
     if(f.t >= 1) continue;
@@ -685,7 +696,8 @@ function drawDemo(dt){
   const lv = demo.lv, c = Math.min((W - 40) / lv.w, H * .32 / lv.h, 72), x0 = (W - c * lv.w) / 2, y0 = H * .25 - c * lv.h / 2 + 20;
   demo.t += dt; if(demo.t > .28){ demo.t = 0; demo.i++; if(demo.i > lv.solution.length + 8) demo.i = 1; }
   const n = Math.min(demo.i, lv.solution.length), done = new Set(lv.solution.slice(0, n));
-  ctx.fillStyle = 'rgba(0,0,0,.05)'; for(const cc of lv.cells.values()){ roundRect(x0 + cc.x * c + 3, y0 + cc.y * c + 6, c - 6, c - 6, c * .2); ctx.fill(); }
+  ctx.fillStyle = 'rgba(30,30,60,.07)'; for(const cc of lv.cells.values()){ roundRect(x0 + cc.x * c + 2, y0 + cc.y * c + c * .09 + 5, c - 4, c - 4, c * .2); ctx.fill(); }
+  ctx.fillStyle = '#D9DEE8'; for(const cc of lv.cells.values()){ roundRect(x0 + cc.x * c + 3, y0 + cc.y * c + 3 + c * .09, c - 6, c - 6, c * .2); ctx.fill(); }
   for(const [k, cc] of lv.cells){
     ctx.fillStyle = '#fff'; roundRect(x0 + cc.x * c + 3, y0 + cc.y * c + 3, c - 6, c - 6, c * .2); ctx.fill();
     ctx.strokeStyle = 'rgba(112,115,124,.14)'; ctx.lineWidth = 1.5; ctx.stroke();
