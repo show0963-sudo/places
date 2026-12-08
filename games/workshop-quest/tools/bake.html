@@ -1,0 +1,97 @@
+<!doctype html><meta charset="utf-8"><body style="margin:0;background:#0000">
+<script type="importmap">{"imports":{"three":"../../starshard-squad/lib/three.module.min.js"}}</script>
+<script type="module">
+// 작업실 탐험 그림 굽기: 3D로 만들고 비스듬한 위 시점에서 찍어 PNG 칸으로 저장해요.
+import * as THREE from 'three';
+import { GLTFLoader } from '../../starshard-squad/lib/addons/loaders/GLTFLoader.js';
+import { MeshoptDecoder } from '../../starshard-squad/lib/addons/libs/meshopt_decoder.module.js';
+import * as SU from '../../starshard-squad/lib/addons/utils/SkeletonUtils.js';
+const A = '../../starshard-squad/assets/';
+const R = new THREE.WebGLRenderer({antialias:true, alpha:true, preserveDrawingBuffer:true});
+R.setPixelRatio(1); R.shadowMap.enabled = true; R.shadowMap.type = THREE.PCFSoftShadowMap;
+R.outputColorSpace = THREE.SRGBColorSpace; R.toneMapping = THREE.ACESFilmicToneMapping; R.toneMappingExposure = 1.15;
+document.body.appendChild(R.domElement);
+const scene = new THREE.Scene();
+scene.add(new THREE.HemisphereLight(0xffffff, 0xc9c3d8, 1.5));
+const sun = new THREE.DirectionalLight(0xfff3e0, 2.6); sun.position.set(-2, 9, 3); sun.castShadow = true;
+sun.shadow.mapSize.set(1024, 1024); Object.assign(sun.shadow.camera, {left:-3, right:3, top:3, bottom:-3, near:.1, far:20}); sun.shadow.radius = 4; sun.shadow.bias = -.002;
+scene.add(sun);
+const rim = new THREE.DirectionalLight(0xbfd8ff, 1.2); rim.position.set(3, 3, -4); scene.add(rim);
+const ground = new THREE.Mesh(new THREE.PlaneGeometry(10, 10), new THREE.ShadowMaterial({opacity:.22})); ground.rotation.x = -Math.PI / 2; ground.receiveShadow = true; scene.add(ground);
+// 카메라: 위에서 50도 내려다보기
+const cam = new THREE.OrthographicCamera(-1, 1, 1, -1, .1, 50);
+function aim(span, cy){ cam.left = -span; cam.right = span; cam.top = span; cam.bottom = -span; cam.updateProjectionMatrix(); const e = 50 * Math.PI / 180, d = 12; cam.position.set(0, cy + Math.sin(e) * d, Math.cos(e) * d); cam.lookAt(0, cy, 0); }
+const M = (c, o = {}) => new THREE.MeshStandardMaterial(Object.assign({color:c, roughness:.55, metalness:0}, o));
+function shadowAll(g){ g.traverse(o => { if(o.isMesh){ o.castShadow = true; o.receiveShadow = true; } }); return g; }
+// 귀여운 눈 한 쌍
+function eyes(g, y, z, sp, r, look = 0){ for(const s of [-1, 1]){ const w = new THREE.Mesh(new THREE.SphereGeometry(r, 20, 14), M(0xffffff, {roughness:.25})); w.position.set(s * sp, y, z); g.add(w); const p = new THREE.Mesh(new THREE.SphereGeometry(r * .55, 16, 12), M(0x1b1b22, {roughness:.2})); p.position.set(s * sp + look * r * .2, y, z + r * .6); g.add(p); const h = new THREE.Mesh(new THREE.SphereGeometry(r * .18, 8, 6), new THREE.MeshBasicMaterial({color:0xffffff})); h.position.set(s * sp - r * .15, y + r * .2, z + r * .98); g.add(h); } }
+function noisy(geo, amt, seed = 1){ const p = geo.attributes.position, v = new THREE.Vector3(); let a = seed; const rn = () => { a = (a * 16807) % 2147483647; return a / 2147483647; }; for(let i = 0; i < p.count; i++){ v.fromBufferAttribute(p, i); v.multiplyScalar(1 + (rn() - .5) * amt); p.setXYZ(i, v.x, v.y, v.z); } geo.computeVertexNormals(); return geo; }
+
+// ───── 적 모델 (프레임 f: 0~1 살짝 출렁) ─────
+const FOE = {
+  dust(f){ const g = new THREE.Group(); const b = new THREE.Mesh(noisy(new THREE.IcosahedronGeometry(.42, 4), .28, 7), M(0x9a9da5, {roughness:1, flatShading:true})); b.position.y = .42; b.scale.set(1, .9 + f * .08, 1); g.scale.setScalar(.8); g.add(b); for(let i = 0; i < 14; i++){ const s = new THREE.Mesh(new THREE.IcosahedronGeometry(.1, 0), M(0x80838c, {roughness:1, flatShading:true})); const a = i * 2.4; s.position.set(Math.cos(a) * .42, .42 + Math.sin(i * 1.7) * .3, Math.sin(a) * .42); g.add(s); } eyes(g, .5, .36, .13, .09); return g; },
+  dustking(f){ const g0 = FOE.dust(f); const g = new THREE.Group(); g0.scale.setScalar(2); g.add(g0); const c = new THREE.Group(); for(let i = 0; i < 5; i++){ const sp = new THREE.Mesh(new THREE.ConeGeometry(.06, .2, 6), M(0xffc21a, {metalness:.6, roughness:.3})); const a = i / 5 * Math.PI * 2; sp.position.set(Math.cos(a) * .16, .1, Math.sin(a) * .16); c.add(sp); } const ring = new THREE.Mesh(new THREE.TorusGeometry(.17, .04, 8, 24), M(0xffc21a, {metalness:.6, roughness:.3})); ring.rotation.x = Math.PI / 2; c.add(ring); c.position.y = 1.45; c.scale.setScalar(2); g.add(c); return g; },
+  nail(f){ const g = new THREE.Group(); const rust = M(0xb5651d, {roughness:.85, metalness:.3}); const s = new THREE.Mesh(new THREE.CylinderGeometry(.08, .08, .7, 16), rust); s.position.y = .45; g.add(s); const tip = new THREE.Mesh(new THREE.ConeGeometry(.08, .16, 16), rust); tip.position.y = .03; tip.rotation.x = Math.PI; g.add(tip); const h = new THREE.Mesh(new THREE.CylinderGeometry(.24, .22, .07, 24), M(0xa65a1a, {roughness:.7, metalness:.4})); h.position.y = .83; g.add(h); g.rotation.z = -.18 + f * .1; eyes(g, .6, .08, .07, .065); return g; },
+  moth(f){ const g = new THREE.Group(); const body = new THREE.Mesh(new THREE.CapsuleGeometry(.1, .32, 6, 12), M(0x7d6b4a, {roughness:.9})); body.rotation.x = Math.PI / 2.4; body.position.y = .55; g.add(body); for(const s of [-1, 1]){ const w = new THREE.Mesh(new THREE.CircleGeometry(.32, 24), M(0xd9ccA2, {side:THREE.DoubleSide, roughness:.9})); w.scale.set(1, .72, 1); w.position.set(s * .28, .6, 0); w.rotation.set(-Math.PI / 2.6, s * (.3 + f * .6), s * .3); g.add(w); } eyes(g, .66, .16, .06, .055); return g; },
+  worm(f){ const g = new THREE.Group(); for(let i = 0; i < 5; i++){ const r = .17 - i * .018; const s = new THREE.Mesh(new THREE.SphereGeometry(r, 18, 14), M(i % 2 ? 0x8f6234 : 0xa0703f, {roughness:.7})); s.position.set(.05 - i * .16, r + Math.abs(Math.sin(i + f * 3)) * .06, -i * .06); g.add(s); } eyes(g, .26, .14, .06, .055); return g; },
+  sawdust(f){ const g = new THREE.Group(); const m = M(0xf1d8ad, {roughness:.8, transparent:true, opacity:.85}); const b = new THREE.Mesh(new THREE.SphereGeometry(.34, 24, 18, 0, Math.PI * 2, 0, Math.PI / 2), m); b.position.y = .5; g.add(b); const sk = new THREE.Mesh(new THREE.CylinderGeometry(.34, .42, .44, 24, 1, true), m); sk.position.y = .28; g.add(sk); for(let i = 0; i < 9; i++){ const d = new THREE.Mesh(new THREE.ConeGeometry(.07, .14, 6), m); const a = i / 9 * Math.PI * 2; d.position.set(Math.cos(a) * .38, .04 + (i % 2) * .04, Math.sin(a) * .38); d.rotation.x = Math.PI; g.add(d); } g.position.y = .06 + f * .05; eyes(g, .56, .3, .11, .07); return g; },
+  shard(f){ const g = new THREE.Group(); const t = new THREE.Mesh(new THREE.BoxGeometry(.62, .62, .16), M(0x5b8def, {roughness:.15, metalness:.1})); t.position.y = .45; t.rotation.set(-.25, .3, .5 + f * .1); g.add(t); const c = new THREE.Mesh(new THREE.BoxGeometry(.5, .5, .17), M(0xeaf2ff, {roughness:.2})); c.scale.set(.86, .86, 1); c.position.copy(t.position); c.rotation.copy(t.rotation); c.position.z += .005; g.add(c); const pat = new THREE.Mesh(new THREE.BoxGeometry(.26, .26, .18), M(0x3d6fd6, {roughness:.2})); pat.position.copy(t.position); pat.rotation.copy(t.rotation); g.add(pat); eyes(g, .5, .2, .1, .07); return g; },
+  golem(f){ const g = new THREE.Group(); const blue = M(0x4a79d9, {roughness:.2}), white = M(0xeef3fb, {roughness:.25}); const add = (w, h, d, x, y, z, m, r = 0) => { const b = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), m); b.position.set(x, y, z); b.rotation.z = r; g.add(b); return b; }; add(.7, .6, .45, 0, .75, 0, blue); add(.5, .4, .46, 0, .75, .01, white); add(.42, .36, .4, 0, 1.28, 0, blue); add(.22, .5, .24, -.5, .72 + f * .05, 0, white, .2); add(.22, .5, .24, .5, .72 - f * .05, 0, white, -.2); add(.22, .42, .26, -.18, .22, 0, blue); add(.22, .42, .26, .18, .22, 0, blue); eyes(g, 1.3, .21, .09, .065); return g; },
+  slime(f){ const g = new THREE.Group(); const b = new THREE.Mesh(new THREE.SphereGeometry(.42, 32, 24), M(0x8fdda5, {roughness:.08, metalness:0, transparent:true, opacity:.92})); b.scale.set(1 + f * .08, .72 - f * .06, 1 + f * .08); b.position.y = .3; g.add(b); const core = new THREE.Mesh(new THREE.SphereGeometry(.13, 16, 12), M(0x4bbf6b)); core.position.set(.08, .25, -.05); g.add(core); eyes(g, .38, .3, .12, .075); return g; },
+  drop(f){ const g = new THREE.Group(); const m = M(0xff5a7a, {roughness:.08}); const b = new THREE.Mesh(new THREE.SphereGeometry(.3, 32, 24), m); b.position.y = .3; b.scale.y = .95 - f * .08; g.add(b); const t = new THREE.Mesh(new THREE.ConeGeometry(.21, .38, 32, 1, true), m); t.position.y = .68 - f * .03; g.add(t); eyes(g, .34, .26, .1, .065); return g; },
+  octo(f){ const g = new THREE.Group(); const pink = M(0xe8456b, {roughness:.15}); const h = new THREE.Mesh(new THREE.SphereGeometry(.55, 32, 24), pink); h.scale.set(1, 1.05, .95); h.position.y = .95; g.add(h); for(let i = 0; i < 8; i++){ const a = i / 8 * Math.PI * 2; const c = new THREE.CatmullRomCurve3([new THREE.Vector3(Math.cos(a) * .3, .55, Math.sin(a) * .3), new THREE.Vector3(Math.cos(a) * .6, .2, Math.sin(a) * .6), new THREE.Vector3(Math.cos(a + .4 + f * .3) * .85, .06, Math.sin(a + .4 + f * .3) * .85)]); const t = new THREE.Mesh(new THREE.TubeGeometry(c, 16, .09, 10), pink); g.add(t); } for(let i = 0; i < 6; i++){ const sp = new THREE.Mesh(new THREE.SphereGeometry(.07, 10, 8), M([0x5ac8fa, 0xffcc00, 0x34c759][i % 3], {roughness:.1})); sp.position.set(Math.cos(i * 1.3) * .4, 1.1 + Math.sin(i * 2) * .25, Math.sin(i * 1.3) * .4 + .1); g.add(sp); } eyes(g, 1.0, .48, .17, .11); return g; },
+  robo(f){ const g = new THREE.Group(); const body = new THREE.Mesh(new THREE.CylinderGeometry(.42, .44, .22, 40), M(0x6e7380, {roughness:.35, metalness:.5})); body.position.y = .16; g.add(body); const top = new THREE.Mesh(new THREE.CylinderGeometry(.34, .36, .05, 40), M(0xe9ebf0, {roughness:.3, metalness:.1})); const btn = new THREE.Mesh(new THREE.CylinderGeometry(.1, .1, .04, 24), M(0x007aff, {roughness:.3})); btn.position.y = .32; g.add(btn); top.position.y = .29; g.add(top); const bump = new THREE.Mesh(new THREE.CylinderGeometry(.445, .445, .08, 40, 1, true, -1.2, 2.4), M(0x2b2d33, {roughness:.8})); bump.position.y = .12; g.add(bump); const vis = new THREE.Mesh(new THREE.BoxGeometry(.38, .09, .06), M(0x171719, {roughness:.2})); vis.position.set(0, .2, .4); g.add(vis); for(const s of [-1, 1]){ const l = new THREE.Mesh(new THREE.SphereGeometry(.035, 10, 8), new THREE.MeshBasicMaterial({color:f > .5 ? 0xff7a6e : 0xff3b30})); l.position.set(s * .08, .21, .43); g.add(l); } const br = new THREE.Mesh(new THREE.CylinderGeometry(.09, .09, .03, 12), M(0xc9cdd6)); br.position.set(.3, .03, .25); br.rotation.y = f * 3; g.add(br); return g; },
+  sawbot(f){ const g = FOE.robo(f); g.scale.setScalar(1.8); const saw = new THREE.Mesh(new THREE.CylinderGeometry(.42, .42, .04, 24), M(0xd6dae2, {metalness:.85, roughness:.25})); const teeth = new THREE.Group(); for(let i = 0; i < 24; i++){ const t = new THREE.Mesh(new THREE.ConeGeometry(.05, .1, 4), saw.material); const a = i / 24 * Math.PI * 2; t.position.set(Math.cos(a) * .44, 0, Math.sin(a) * .44); t.rotation.set(0, -a, Math.PI / 2); teeth.add(t); } const s = new THREE.Group(); s.add(saw, teeth); s.position.set(.0, .62, -.05); s.rotation.set(Math.PI / 2 - .2, 0, f * .7); g.add(s); const arm = new THREE.Mesh(new THREE.BoxGeometry(.08, .4, .08), M(0xb0712f, {metalness:.4, roughness:.4})); arm.position.set(0, .42, -.05); g.add(arm); return g; },
+  mainbot(f){ const g = new THREE.Group(); const pur = M(0x5e4fc9, {roughness:.3, metalness:.4}), dark = M(0x2a2540, {roughness:.3, metalness:.5}); const t = new THREE.Mesh(new THREE.BoxGeometry(.8, .7, .55), pur); t.position.y = .9; g.add(t); const h = new THREE.Mesh(new THREE.BoxGeometry(.55, .42, .45), pur); h.position.y = 1.5; g.add(h); const v = new THREE.Mesh(new THREE.BoxGeometry(.44, .14, .05), dark); v.position.set(0, 1.52, .23); g.add(v); for(const s of [-1, 1]){ const e = new THREE.Mesh(new THREE.SphereGeometry(.045, 10, 8), new THREE.MeshBasicMaterial({color:0xffd23f})); e.position.set(s * .11, 1.53, .26); g.add(e); const ar = new THREE.Mesh(new THREE.CylinderGeometry(.09, .09, .6, 16), dark); ar.position.set(s * .55, .85 + (s > 0 ? f : -f) * .06, 0); ar.rotation.z = s * .25; g.add(ar); const hd = new THREE.Mesh(new THREE.SphereGeometry(.13, 16, 12), M(0xffb800, {metalness:.6, roughness:.3})); hd.position.set(s * .63, .52, 0); g.add(hd); const lg = new THREE.Mesh(new THREE.BoxGeometry(.22, .55, .3), dark); lg.position.set(s * .2, .28, 0); g.add(lg); } const an = new THREE.Mesh(new THREE.CylinderGeometry(.02, .02, .25, 8), M(0xffb800, {metalness:.6})); an.position.y = 1.83; g.add(an); const ab = new THREE.Mesh(new THREE.SphereGeometry(.06, 12, 8), new THREE.MeshBasicMaterial({color:f > .5 ? 0xff3b30 : 0xffd23f})); ab.position.y = 1.97; g.add(ab); const core = new THREE.Mesh(new THREE.CircleGeometry(.12, 24), new THREE.MeshBasicMaterial({color:0x7ad1ff})); core.position.set(0, .95, .28); g.add(core); return g; },
+  spark(f){ const g = new THREE.Group(); const c = new THREE.CatmullRomCurve3([new THREE.Vector3(-.4, .05, 0), new THREE.Vector3(-.25, .5, .05), new THREE.Vector3(.1, .35, 0), new THREE.Vector3(.35, .6, 0)]); g.add(new THREE.Mesh(new THREE.TubeGeometry(c, 30, .07, 12), M(0x2b2d33, {roughness:.5}))); const plug = new THREE.Mesh(new THREE.BoxGeometry(.16, .12, .12), M(0xff9500, {roughness:.4})); plug.position.set(-.42, .08, 0); g.add(plug); const fl = new THREE.Mesh(new THREE.IcosahedronGeometry(.13 + f * .05, 1), new THREE.MeshBasicMaterial({color:0xffe066})); fl.position.set(.37, .63, 0); g.add(fl); const fl2 = new THREE.Mesh(new THREE.IcosahedronGeometry(.2 + f * .05, 1), new THREE.MeshBasicMaterial({color:0xff9500, transparent:true, opacity:.45})); fl2.position.copy(fl.position); g.add(fl2); eyes(g, .5, .12, .08, .06); return g; }
+};
+
+// ───── 바닥 장식 (KayKit CC0) ─────
+let PROPS = {}, HERO = null, CLIPS = {};
+async function load(){
+  const L = new GLTFLoader(); L.setMeshoptDecoder(MeshoptDecoder);
+  const [dun, hal, bar, an] = await Promise.all(['env_dun', 'env_hal', 'Barbarian', 'anims'].map(f => L.loadAsync(A + f + '.glb')));
+  for(const g of [dun, hal]) g.scene.children.forEach(c => { PROPS[c.name] = c; });
+  an.animations.forEach(c => CLIPS[c.name] = c);
+  HERO = bar.scene;
+}
+// 일꾼: 바바리안 몸에 노란 안전모와 망치
+function makeHero(){
+  const r = SU.clone(HERO);
+  r.traverse(o => { if(o.isMesh){ if(/Hat|Cape|Axe|Shield|Mug/.test(o.name)) o.visible = false; o.castShadow = true; } });
+  const head = r.getObjectByName('head'), hs = r.getObjectByName('handslot.r') || r.getObjectByName('handslotr');
+  const hat = new THREE.Group(); const yel = M(0xffc21a, {roughness:.35});
+  const dome = new THREE.Mesh(new THREE.SphereGeometry(.62, 32, 16, 0, Math.PI * 2, 0, Math.PI / 2), yel); hat.add(dome);
+  const brim = new THREE.Mesh(new THREE.CylinderGeometry(.74, .74, .07, 32), yel); brim.position.set(0, 0, .12); brim.scale.set(1, 1, 1.05); hat.add(brim);
+  const ridge = new THREE.Mesh(new THREE.BoxGeometry(.14, .1, 1.1), yel); ridge.position.y = .56; ridge.rotation.x = 0; hat.add(ridge);
+  hat.position.set(0, .72, .02); hat.scale.setScalar(.78); head.add(hat);
+  const ham = new THREE.Group(); const handle = new THREE.Mesh(new THREE.CylinderGeometry(.06, .07, .9, 12), M(0x8a5a2b, {roughness:.7})); handle.position.y = .35; ham.add(handle);
+  const hd = new THREE.Mesh(new THREE.BoxGeometry(.5, .2, .2), M(0x9aa0aa, {metalness:.8, roughness:.3})); hd.position.y = .78; ham.add(hd);
+  hs.add(ham); ham.userData.head = hd;
+  // 앞치마 대신 파란 작업복 색으로
+  r.traverse(o => { if(o.isMesh && /Body/.test(o.name)){ o.material = o.material.clone(); o.material.color.set(0xd8e6ff); } });
+  return {root:r, ham};
+}
+function frameTo(canvas){ return canvas.toDataURL('image/png'); }
+// 한 장 찍기
+function shoot(obj, size, span, cy){ R.setSize(size, size); aim(span, cy); scene.add(obj); R.render(scene, cam); scene.remove(obj); return {d:R.domElement.toDataURL('image/png'), size, span, cy}; }
+window.bake = async () => {
+  await load();
+  const out = {foes:{}, hero:{}, props:{}};
+  // 적: 칸 160, 보스는 320
+  for(const k in FOE){ const big = ['dustking', 'sawbot', 'golem', 'octo', 'mainbot'].includes(k); out.foes[k] = []; for(const f of [0, 1]){ const g = shadowAll(FOE[k](f)); g.rotation.y = -.35; out.foes[k].push(shoot(g, big ? 320 : 160, big ? 1.4 : .75, big ? .75 : .38)); } }
+  // 일꾼: 대기 4, 공격 4, 맞음 1
+  const H = makeHero(); const hero = new THREE.Group(); hero.add(H.root); H.root.scale.setScalar(.5); hero.rotation.y = .85;
+  const mixer = new THREE.AnimationMixer(H.root);
+  const pose = (clip, t) => { mixer.stopAllAction(); const a = mixer.clipAction(CLIPS[clip]); a.reset(); a.play(); mixer.setTime(t); };
+  const seq = {idle:['Idle', [0, .4, .8, 1.2]], atk:['1H_Melee_Attack_Chop', [.1, .3, .45, .7]], hit:['Hit_A', [.15]], walk:['Walking_A', [0, .25, .5, .75]]};
+  shadowAll(hero);
+  for(const k in seq){ out.hero[k] = []; for(const t of seq[k][1]){ pose(seq[k][0], t); out.hero[k].push(shoot(hero, 192, .9, .45)); } }
+  // 장식
+  const list = {barrel:['barrel_large', .55], crates:['crates_stacked', .45], box:['box_stacked', .5], chest:['chest', .6], table:['table_long_decorated_A', .32], rubble:['rubble_large', .45], lantern:['lantern_standing', 1.4]};
+  for(const k in list){ const p = PROPS[list[k][0]]; if(!p){ out.props[k] = null; continue; } const g = new THREE.Group(); const c = p.clone(true); c.position.set(0, 0, 0); c.rotation.set(0, 0, 0); c.scale.setScalar(list[k][1]); g.add(c); shadowAll(g); const bb = new THREE.Box3().setFromObject(g), sz = bb.getSize(new THREE.Vector3()), ctr = bb.getCenter(new THREE.Vector3()); c.position.x -= ctr.x; c.position.z -= ctr.z; g.rotation.y = -.5; out.props[k] = shoot(g, 192, Math.max(.75, sz.y * .6, Math.max(sz.x, sz.z) * .62), Math.min(sz.y * .45, .9)); }
+  out.propNames = Object.keys(PROPS);
+  return out;
+};
+window.ready = true;
+</script>
