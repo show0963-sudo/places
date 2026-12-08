@@ -622,9 +622,9 @@ button.link:hover{text-decoration:underline}
   </div>
   <div class="card" style="margin-top:12px">
     <h2>무료 악보 찾기</h2>
-    <p class="hint">OpenScore(저작권 없는 CC0 악보) — 현악 4중주 약 200곡, 가곡(노래+피아노) 약 1,460곡. 4중주는 바이올린 1 파트를, 가곡은 노래 선율을 연습하고 나머지 파트는 악보 반주로 같이 울려요.</p>
-    <div class="row"><input type="search" id="osQ" placeholder="작곡가·곡명 (예: Mozart, Schubert, Ave Maria)" style="flex:1;min-width:200px">
-      <div class="seg" id="osSeg"><button data-os="" class="on">전체</button><button data-os="q">현악 4중주</button><button data-os="l">가곡</button></div></div>
+    <p class="hint">솔로·협주곡·소나타 309곡(바이올린·비올라·첼로, 피아노 반주 포함)과 OpenScore 현악 4중주 약 200곡, 가곡 약 1,460곡이 있어요. 지금 고른 악기 곡이 먼저 보여요. 피아노 반주가 있는 곡은 반주가 같이 나와요. 출처: PDMX(CC BY 4.0), OpenScore(CC0).</p>
+    <div class="row"><input type="search" id="osQ" placeholder="작곡가·곡명 (예: Bach, Paganini, Concerto)" style="flex:1;min-width:200px">
+      <div class="seg" id="osSeg"><button data-os="p" class="on">솔로·협주곡</button><button data-os="q">현악 4중주</button><button data-os="l">가곡</button><button data-os="">전체</button></div></div>
     <div class="list" id="osList" style="margin-top:10px"></div>
   </div>
   <h3>내 악보</h3>
@@ -1666,21 +1666,24 @@ $('#scoreFile').onchange=async e=>{const f=e.target.files[0];if(!f)return;const 
   const rec=await addPiece(name,data,isMxl?'mxl':'xml');e.target.value='';toast('악보함에 넣었어요');switchTab('practice');openPiece(rec)};
 
 /* ---------- 무료 악보 찾기 (OpenScore, CC0) ---------- */
-let osCat=null,osKind='',osT=0;
-const osUrl=r=>`https://raw.githubusercontent.com/OpenScore/${r.s==='q'?'StringQuartets':'Lieder'}/main/scores/${r.p.split('/').map(encodeURIComponent).join('/')}/${r.s==='q'?'sq':'lc'}${r.id}.mxl`;
+let osCat=null,osKind='p',osT=0;
+const osUrl=r=>r.s==='p'?new URL(`pdmx/${r.id}.mxl`,location.href).href:`https://raw.githubusercontent.com/OpenScore/${r.s==='q'?'StringQuartets':'Lieder'}/main/scores/${r.p.split('/').map(encodeURIComponent).join('/')}/${r.s==='q'?'sq':'lc'}${r.id}.mxl`;
 async function osLoadCat(){if(osCat)return osCat;$('#osList').innerHTML='<div class="hint">목록 불러오는 중…</div>';
-  try{osCat=await (await fetch('catalog.json')).json()}catch(e){$('#osList').innerHTML='<div class="hint">목록을 못 불러왔어요 — 인터넷 연결을 확인하세요</div>';throw e}return osCat}
+  try{const[a,b]=await Promise.all([fetch('catalog.json').then(r=>r.json()),fetch('pdmx/catalog.json').then(r=>r.json()).catch(()=>[])]);osCat=b.map(r=>Object.assign(r,{c:r.c==='Unknown'?'작곡가 미상':r.c})).concat(a)}catch(e){$('#osList').innerHTML='<div class="hint">목록을 못 불러왔어요 — 인터넷 연결을 확인하세요</div>';throw e}return osCat}
+const OS_INST={violin:'바이올린',viola:'비올라',cello:'첼로'},OS_KIND={solo:'독주',piece:'소품',etude:'연습곡',suite:'모음곡',concerto:'협주곡',sonata:'소나타'};
+function osLabel(r){if(r.s==='p'){const[a,b]=(r.i||'').split('+');return `${OS_KIND[r.k]||'곡'} · ${OS_INST[a]||a}${b?' + 피아노':''}`}return r.s==='q'?'현악 4중주':'가곡'+(r.i?' ('+esc(r.i)+')':'')}
 const osNorm=s=>s.normalize('NFD').replace(/[̀-ͯ]/g,'').toLowerCase();
 async function osSearch(){const cat=await osLoadCat();const q=osNorm($('#osQ').value.trim());const words=q.split(/\s+/).filter(Boolean);
-  const hit=cat.filter(r=>(!osKind||r.s===osKind)&&words.every(w=>osNorm(r.c+' '+r.t+' '+(r.set||'')).includes(w)));
+  const inst=settings.instrument;const hit=cat.filter(r=>(!osKind||r.s===osKind)&&words.every(w=>osNorm(r.c+' '+r.t+' '+(r.set||'')+' '+(r.k||'')+' '+(r.i||'')).includes(w)))
+    .sort((a,b)=>((b.s==='p'&&b.i&&b.i.startsWith(inst))?1:0)-((a.s==='p'&&a.i&&a.i.startsWith(inst))?1:0));
   const show=hit.slice(0,60);
   $('#osList').innerHTML=(words.length||osKind?`<div class="hint">${hit.length}곡${hit.length>60?' (앞 60곡만 — 더 좁혀 보세요)':''}</div>`:'<div class="hint">작곡가나 곡명을 입력하세요 (예: Haydn, Schumann)</div>')+
-    (words.length||osKind?show.map((r,i)=>`<div class="item"><div class="grow"><div class="name">${esc(r.t)}</div><div class="meta">${esc(r.c)}${r.set?' · '+esc(r.set):''} · ${r.s==='q'?'현악 4중주':'가곡'+(r.i?' ('+esc(r.i)+')':'')}</div></div><button data-osi="${cat.indexOf(r)}">불러오기</button></div>`).join(''):'');
+    (words.length||osKind?show.map((r,i)=>`<div class="item"><div class="grow"><div class="name">${esc(r.t)}</div><div class="meta">${esc(r.c)}${r.set?' · '+esc(r.set):''} · ${osLabel(r)}</div></div><button data-osi="${cat.indexOf(r)}">불러오기</button></div>`).join(''):'');
   $$('[data-osi]').forEach(b=>b.onclick=()=>osImport(cat[+b.dataset.osi],b))}
 async function osImport(r,btn){btn.disabled=true;btn.textContent='받는 중…';
   try{const all=await DB.all('scores');let rec=all.find(x=>x.source&&x.source.os===r.s+r.id);
     if(!rec){const res=await fetch(osUrl(r));if(!res.ok)throw new Error('HTTP '+res.status);const u=new Uint8Array(await res.arrayBuffer());let bin='';for(let i=0;i<u.length;i+=8192)bin+=String.fromCharCode.apply(null,u.subarray(i,i+8192));
-      rec=await addPiece(`${r.t} — ${r.c.split(',')[0]}`,bin,'mxl',{source:{os:r.s+r.id,by:'OpenScore (CC0)',url:osUrl(r)}})}
+      rec=await addPiece(`${r.t} — ${r.c.split(',')[0]}`,bin,'mxl',{source:{os:r.s+r.id,by:r.s==='p'?'PDMX (CC BY 4.0)':'OpenScore (CC0)',url:osUrl(r)}})}
     toast('악보함에 넣었어요 — 연습 파트는 위 선택 상자에서 바꿀 수 있어요',3500);switchTab('practice');await openPiece(rec)}
   catch(e){toast('악보를 받지 못했어요: '+e.message);btn.disabled=false;btn.textContent='불러오기'}}
 $('#osQ').addEventListener('input',()=>{clearTimeout(osT);osT=setTimeout(osSearch,250)});
@@ -1790,7 +1793,7 @@ function switchTab(t){if(t!=='tuner'&&LT.on)$('#ltBtn').click();const inG=PRACTI
   $$('#tabs button').forEach(b=>b.classList.toggle('on',b.dataset.tab===t||!!(inG&&b.dataset.group)));
   $$('#subtabs button').forEach(b=>b.classList.toggle('on',b.dataset.sub===t));document.body.classList.toggle('in-practice',inG);
   $$('.tab').forEach(s=>s.classList.toggle('on',s.id==='tab-'+t));
-  if(t==='home')renderHome();if(t==='coach')renderCoach();if(t==='rank')renderRank();if(t==='plan')renderPlan();if(t==='library'){renderLibrary();exFill()}if(t==='metro')mRender();if(t==='posture')poRender();if(t!=='posture'&&PO.on)poStop();if(t==='more')renderMore();
+  if(t==='home')renderHome();if(t==='coach')renderCoach();if(t==='rank')renderRank();if(t==='plan')renderPlan();if(t==='library'){renderLibrary();exFill();if(!$('#osList').innerHTML)osSearch().catch(()=>{})}if(t==='metro')mRender();if(t==='posture')poRender();if(t!=='posture'&&PO.on)poStop();if(t==='more')renderMore();
   if(t==='practice')setTimeout(()=>{if(renderPending&&osmd&&osmd.Sheet&&scoreEl.clientWidth){renderScore();onSectionChange()}drawLane()},0);}
 $$('#tabs button').forEach(b=>b.onclick=()=>switchTab(b.dataset.group?lastSub:b.dataset.tab));
 $$('#subtabs button').forEach(b=>b.onclick=()=>switchTab(b.dataset.sub));
