@@ -252,6 +252,19 @@ dialog.dl{max-height:calc(100dvh - 32px);overflow:auto;box-sizing:border-box}
 .gi img{object-fit:cover;aspect-ratio:16/9}
 .logo{background:none!important;box-shadow:none!important;-webkit-backdrop-filter:none!important;backdrop-filter:none!important;padding:0!important;font-size:19px;gap:10px}
 .logo svg{width:36px!important;height:36px!important;filter:drop-shadow(0 6px 14px rgba(0,98,214,.3))}
+.cap .top{flex-wrap:nowrap}
+.cap .enter{margin-left:auto;display:inline-flex;align-items:center;gap:4px;flex:none;height:32px;padding:0 12px 0 14px;border-radius:999px;background:var(--ac);color:#fff;font-size:13px;font-weight:700;text-decoration:none;box-shadow:0 8px 18px -8px rgba(0,122,255,.6);transition:transform .25s,box-shadow .25s}
+.cap .enter svg{width:15px;height:15px;transition:transform .25s}
+.cap .enter:hover{transform:translateY(-1px)}.cap .enter:hover svg{transform:translateX(2px)}
+.cap .enter.off{background:rgba(120,120,128,.18);color:var(--ink2);box-shadow:none}
+.cap .hint{display:none}
+.room[data-id=camp] video{display:none}
+.room .ph{position:absolute;inset:0;display:grid;place-content:center;justify-items:center;gap:10px;color:light-dark(rgba(0,98,214,.55),rgba(100,176,255,.6));background:radial-gradient(60% 60% at 30% 30%,light-dark(rgba(0,122,255,.18),rgba(10,132,255,.22)),transparent 70%),radial-gradient(50% 50% at 75% 75%,light-dark(rgba(255,159,10,.16),rgba(255,159,10,.14)),transparent 70%),light-dark(#EEF1F6,#1C1C1E)}
+.room .ph svg{width:72px;height:72px}.room .ph span{font-size:13px;font-weight:600}
+.room[data-id=cook] video,.room[data-id=gym] video{display:none}
+.appcard{margin-top:14px;flex-direction:row!important;align-items:center;gap:18px!important;flex-wrap:wrap}
+.appcard>div:first-child{flex:1 1 260px}.appcard .btn{flex:none}
+.appcard{background:linear-gradient(160deg,var(--glb),var(--glb2));-webkit-backdrop-filter:blur(22px) saturate(1.8);backdrop-filter:blur(22px) saturate(1.8);box-shadow:inset 0 1px 0 var(--rim),inset 0 0 0 1px var(--edge),0 10px 30px -12px rgba(0,0,0,.14)}
 </style>
 </head>
 <body>
@@ -298,7 +311,7 @@ dialog.dl{max-height:calc(100dvh - 32px);overflow:auto;box-sizing:border-box}
 </section>
 <section class="band wrap" id="plans">
   <h2>요금과 앱</h2>
-  <p class="lead">지금은 무료만 열려 있어요. 유료 등급은 기능이 갖춰지면 열고, 미리 알려 드려요.</p>
+  <p class="lead">무료로 모든 방을 써 보고, 기기 동기화와 작업실이 필요할 때 올려요. 유료 두 단계는 준비 중이에요.</p>
   <div class="plans" id="planGrid"></div>
 <dialog class="dl" id="dl" aria-labelledby="dlh"><div class="hd"><h3 id="dlh">누크 앱 받기</h3><button class="x" type="button" data-close aria-label="닫기">×</button></div>
 <ul>
@@ -329,19 +342,22 @@ dialog.dl{max-height:calc(100dvh - 32px);overflow:auto;box-sizing:border-box}
 <script>
 {
 const ROOMS=[
- {id:'practice',name:'연습실',st:['ok','지금 열림'],desc:'악보를 띄우고 반주에 맞춰 연습하면 음정과 박자를 채점해요.',app:'악보 연습실: 반주, 메트로놈, 튜너, 채점, 연습 기록',space:'흡음 패널, 보면대 조명, 전신 거울, 영상 화면 자리',mat:'흡음재 수량, 방진 매트, 러그와 바닥 타일',scr:'TV에 악보와 채점 색, 쉬는 시간엔 반주 영상',tier:'지금은 무료, 유료 등급은 준비 중',path:'/practice',cta:['연습실 열기','https://show0963-sudo.github.io/places/violin/']},
- {id:'work',name:'작업실',st:['wait','베타 준비'],desc:'할 일, 쇼츠 달력, 트렌드판이 모니터에 떠 있는 누크 OS의 방.',app:'누크 OS: 일정, 체크리스트, 쇼츠 달력, 트렌드판',space:'작업대, 촬영 배경, 배선 정리, 조명',mat:'원목 상판 재단, 타공판, 간접조명',scr:'모니터 옆 화면에 오늘 할 일과 트렌드판',tier:'누크 OS 등급',path:'/os',cta:['대기 명단에 들기','#plans']},
- {id:'closet',name:'옷장',st:['wait','대기 명단'],desc:'날씨와 일정에 맞춰 오늘 입을 옷을 골라 주는 드레스룸.',app:'옷 추천: 내 옷장 등록, 코디 추천',space:'행거와 선반 배치, 전신 거울, 조명 색온도',mat:'시스템 행거, 선반 목재, 거울 고정',scr:'거울 옆 태블릿에 오늘의 코디',tier:'올인원 등급',path:'/closet',cta:['대기 명단에 들기','#plans']},
- {id:'game',name:'게임방',st:['ac','새 게임 업데이트'],desc:'주기적으로 올라오는 미니게임과 순위, 모은 게임이 진열대에 쌓여요.',app:'주간 미니게임, 게임 추천, 점수 순위',space:'모니터 벽, 간접조명, 흡음, 진열 선반',mat:'LED 바, 흡음 타일, 선반 브래킷',scr:'모니터 벽에 새 게임과 순위',tier:'지금은 무료, 순위 기능은 준비 중',path:'/games',cta:['새 게임 하기','https://show0963-sudo.github.io/places/games/']}
+ {id:'practice',name:'연습실',st:['ok','지금 열림'],desc:'악보를 띄우고 반주에 맞춰 연습하면 음정과 박자를 채점해요.',app:'악보 연습실: 반주, 메트로놈, 튜너, 채점, 연습 기록',space:'흡음 패널, 보면대 조명, 전신 거울, 영상 화면 자리',mat:'흡음재 수량, 방진 매트, 러그와 바닥 타일',scr:'TV에 악보와 채점 색, 쉬는 시간엔 반주 영상',tier:'지금은 무료',cta:['연습실 들어가기','https://show0963-sudo.github.io/places/violin/']},
+ {id:'work',name:'작업실',st:['ok','지금 열림'],desc:'쇼츠 만들기, 메일과 일정 관리, 트렌드판이 모인 누크 OS의 방.',app:'누크 OS: 오늘, 일정(구글 캘린더 연결), 메일, 정산, 소식, 쇼츠 달력',space:'작업대, 촬영 배경, 배선 정리, 조명',mat:'원목 상판 재단, 타공판, 간접조명',scr:'모니터 옆 화면에 오늘 할 일과 트렌드판',tier:'지금은 무료',cta:['작업실 들어가기','https://os.blessbannatt.com/']},
+ {id:'closet',name:'옷장',st:['ok','지금 열림'],desc:'날씨와 일정에 맞춰 오늘 입을 옷을 골라 주는 드레스룸.',app:'옷장: 내 옷 등록, 날씨·일정 코디 추천, 관리, 구매 기록',space:'행거와 선반 배치, 전신 거울, 조명 색온도',mat:'시스템 행거, 선반 목재, 거울 고정',scr:'거울 옆 태블릿에 오늘의 코디',tier:'지금은 무료',cta:['옷장 들어가기','https://show0963-sudo.github.io/places/closet/']},
+ {id:'gym',name:'운동방',st:['ok','지금 열림'],desc:'내 기구와 목표에 맞춰 오늘 운동을 짜 주고 기록하는 홈짐.',app:'운동방: 기구별 루틴, 스트레칭, 주간 기록, 식단 메모',space:'고무 바닥, 전신 거울, 덤벨 랙, 매트 자리',mat:'방진 고무 매트, 거울 고정, 랙 선반',scr:'TV에 오늘의 루틴과 타이머',tier:'지금은 무료',cta:['운동방 들어가기','https://show0963-sudo.github.io/places/gym/']},
+ {id:'game',name:'게임방',st:['ac','새 게임 업데이트'],desc:'주기적으로 올라오는 미니게임과 순위, 모은 게임이 진열대에 쌓여요.',app:'미니게임, 게임 추천, 점수 순위',space:'모니터 벽, 간접조명, 흡음, 진열 선반',mat:'LED 바, 흡음 타일, 선반 브래킷',scr:'모니터 벽에 새 게임과 순위',tier:'지금은 무료',cta:['게임방 들어가기','https://show0963-sudo.github.io/places/games/']},
+ {id:'camp',name:'캠핑',st:['wait','준비 중'],desc:'텐트 안을 거실처럼, 타프 아래 주방까지. 인원별 텐트 구성을 짜 주는 야외 방.',app:'캠핑: 인원별 텐트 구성(솔로·커플·가족·차박), 장비 체크리스트',space:'텐트 배치, 타프, 랜턴, 화로대 자리',mat:'텐트·매트·침낭, 랜턴, 쿨러',scr:'태블릿에 장비 목록과 배치도',tier:'준비 중',cta:null},
+ {id:'cook',name:'조리방',st:['wait','준비 중'],desc:'카페 음료, 제과제빵, 집밥 요리를 레시피와 타이머로 따라 하는 주방.',app:'조리방: 레시피 단계 안내, 계량 변환, 타이머, 재료 장보기 목록',space:'아일랜드 작업대, 오븐 자리, 수납, 조명',mat:'상판, 타일 백스플래시, 선반',scr:'태블릿에 레시피 단계와 타이머',tier:'준비 중',cta:null,noimg:1}
 ];
 const grid=document.getElementById('roomGrid');
 grid.innerHTML=ROOMS.map(r=>`<div class="room" tabindex="0" data-id="${r.id}" role="group" aria-label="${r.name}">
- <img src="media/${r.id}.jpg" alt="${r.name} 렌더링" loading="lazy" decoding="async">
+ ${r.noimg?`<div class="ph" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"><path d="M6 13.9A4 4 0 0 1 7.5 6a5 5 0 0 1 9 0A4 4 0 0 1 18 13.9V20H6z"/><path d="M6 17h12"/></svg><span>렌더 준비 중</span></div>`:`<img src="media/${r.id}.jpg" alt="${r.name} 렌더링" loading="lazy" decoding="async">
  <video src="media/${r.id}.mp4" muted loop playsinline preload="none" aria-hidden="true"></video>
- <span class="badge"><i></i>둘러보기</span>
- <div class="cap glass"><div class="top"><h3>${r.name}</h3><span class="chip ${r.st[0]}">${r.st[1]}</span><span class="hint">눌러서 자세히</span></div><p class="line">${r.desc}</p>
+ <span class="badge"><i></i>둘러보기</span>`}
+ <div class="cap glass"><div class="top"><h3>${r.name}</h3><span class="chip ${r.st[0]}">${r.st[1]}</span>${r.cta?`<a class="enter" href="${r.cta[1]}" target="_blank" rel="noopener" aria-label="${r.cta[0]}">들어가기<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14M13 6l6 6-6 6"/></svg></a>`:`<span class="enter off">준비 중</span>`}</div><p class="line">${r.desc}</p>
  <div class="more"><div><ul class="rows"><li><b>앱</b><span>${r.app}</span></li><li><b>꾸미기</b><span>${r.space}. ${r.mat}</span></li><li><b>화면</b><span>${r.scr}</span></li><li><b>등급</b><span>${r.tier}</span></li></ul>
- <a class="btn pri go" href="${r.cta[1]}"${r.cta[1].startsWith('http')?' target="_blank" rel="noopener"':''}>${r.cta[0]}</a></div></div></div></div>`).join('');
+ ${r.cta?`<a class="btn pri go" href="${r.cta[1]}" target="_blank" rel="noopener">${r.cta[0]}</a>`:''}</div></div></div></div>`).join('');
 const rm=matchMedia('(prefers-reduced-motion: reduce)').matches;
 function play(el,on){const v=el.querySelector('video');if(!v)return;if(on&&!rm){v.play().then(()=>el.classList.add('play')).catch(()=>{})}else{el.classList.remove('play');v.pause()}}
 grid.querySelectorAll('.room').forEach(el=>{
@@ -351,18 +367,16 @@ grid.querySelectorAll('.room').forEach(el=>{
 });
 
 const PLANS=[
- {n:'무료',p:'0원',on:1,hot:1,items:['연습실 기본: 악보, 튜너, 메트로놈','새 미니게임','공간 템플릿 둘러보기','꾸미기 자재 가이드 맛보기'],w:'지금 열림',href:'https://show0963-sudo.github.io/places/violin/',btn:'무료로 써 보기'},
- {n:'연습실',p:'1,900원',items:['악기 5개 계열 전체 기능: 채점, 녹음, 기록','AI 공간 시안 월 5장','자재 가이드 전체 열람','게임 점수 순위 참가'],w:'기능이 갖춰지면 열려요',href:'#app',btn:'시작하기'},
- {n:'공간 플러스',p:'4,900원',items:['연습실 등급 전부','AI 시안 월 30장, 3D 스튜디오 저장','자재 수량 계산, 구매처 비교','누크 화면: TV에 악보와 반주 영상'],w:'연습실 등급 다음에 열려요',href:'#app',btn:'시작하기'},
- {n:'올인원',p:'9,900원',items:['모든 방: 옷 추천, 게임 추천 포함','AI 시안 월 100장 고해상도','누크 OS 라이트'],w:'두 번째 취미 방이 열리면 열려요'},
- {n:'누크 OS',p:'9,900원',items:['1인 사업자·크리에이터 일 관리','콘텐츠 달력, 트렌드 조사판','쇼츠 제작 흐름 관리'],w:'내부에서 충분히 써 본 뒤 열려요'}
+ {n:'무료',p:'0원',on:1,hot:1,items:['모든 방 둘러보기','각 방 앱 기본 기능','기본 게임과 랭킹 참여','기록은 이 기기에만 저장'],w:'지금 열림',href:'https://show0963-sudo.github.io/places/violin/',btn:'무료로 써 보기'},
+ {n:'누크 1,900',p:'1,900원',items:['무료 전부','클라우드 백업, PC·폰 동기화','게임 전체와 업적','내 방 3D 꾸미기 저장 1개'],w:'준비 중'},
+ {n:'누크 4,900',p:'4,900원',items:['1,900원 전부','작업실 누크 OS: 일정·메일 연결, 쇼츠 만들기','실사 렌더, 방 저장 무제한','옷장 진단과 세탁 도우미','신작 게임 먼저 하기'],w:'준비 중'}
 ];
 document.getElementById('planGrid').innerHTML=PLANS.map(p=>`<div class="plan card${p.hot?' hot':''}${p.on?'':' lock'}"><div style="display:flex;justify-content:space-between;gap:8px;align-items:center"><h3 style="margin:0">${p.n}</h3><span class="chip ${p.on?'ok':''}">${p.on?'열림':'준비 중'}</span></div><div class="price">${p.p}<small> / 월</small></div><ul>${p.items.map(i=>`<li>${i}</li>`).join('')}</ul><div class="when">${p.w}</div>${p.on?`<a class="btn ${p.hot?'pri':'ghost'}" href="${p.href}"${p.href.startsWith('http')?' target="_blank" rel="noopener"':''}>${p.btn}</a>`:''}</div>`).join('');
 
 const $=id=>document.getElementById(id);
 (()=>{const r=$('route');if(!r)return;if(!('IntersectionObserver' in window)){r.classList.add('in');return}const o=new IntersectionObserver(es=>es.forEach(e=>{if(e.isIntersecting){r.classList.add('in');o.disconnect()}}),{threshold:.35});o.observe(r)})();
 $('tgl').addEventListener('click',()=>{const r=document.documentElement;const cur=r.dataset.theme||(matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light');const nx=cur==='dark'?'light':'dark';r.dataset.theme=nx;try{localStorage.setItem('nook-theme',nx)}catch(e){}});
-$('planGrid').insertAdjacentHTML('beforeend','<div class="plan card appcard" id="app"><div><h3 style="margin:0">앱 받기</h3><p class="mut" style="margin:6px 0 0">폰, 태블릿, PC, TV 어디서나 같은 계정으로 써요.</p></div><div class="ico"><svg class="brand" viewBox="0 0 24 24" aria-hidden="true"><defs><linearGradient id="wg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#40A0FF"/><stop offset="1" stop-color="#0062D6"/></linearGradient></defs><circle cx="12" cy="12" r="10.5" fill="url(#wg)"/><g fill="none" stroke="#fff" stroke-width="1.4" stroke-linecap="round"><circle cx="12" cy="12" r="10.5" stroke-opacity="0"/><path d="M1.8 12h20.4M12 1.6c2.8 3 4.2 6.5 4.2 10.4S14.8 19.4 12 22.4M12 1.6C9.2 4.6 7.8 8.1 7.8 12s1.4 7.4 4.2 10.4M3.6 6.8h16.8M3.6 17.2h16.8"/></g></svg><svg class="brand" viewBox="0 0 24 24" aria-hidden="true"><path fill="#0078D4" d="M2 2h9.5v9.5H2zM12.5 2H22v9.5h-9.5zM2 12.5h9.5V22H2zM12.5 12.5H22V22h-9.5z"/></svg><svg class="brand" viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M12.152 6.896c-.948 0-2.415-1.078-3.96-1.04-2.04.027-3.91 1.183-4.961 3.014-2.117 3.675-.546 9.103 1.519 12.09 1.013 1.454 2.208 3.09 3.792 3.039 1.52-.065 2.09-.987 3.935-.987 1.831 0 2.35.987 3.96.948 1.637-.026 2.676-1.48 3.676-2.948 1.156-1.688 1.636-3.325 1.662-3.415-.039-.013-3.182-1.221-3.22-4.857-.026-3.04 2.48-4.494 2.597-4.559-1.429-2.09-3.623-2.324-4.39-2.376-2-.156-3.675 1.09-4.61 1.09zM15.53 3.83c.843-1.012 1.4-2.427 1.245-3.83-1.207.052-2.662.805-3.532 1.818-.78.896-1.454 2.338-1.273 3.714 1.338.104 2.715-.688 3.559-1.701"/></svg><svg class="brand" viewBox="0 0 24 24" aria-hidden="true"><path fill="#3DDC84" d="M18.4395 5.5586c-.675 1.1664-1.352 2.3318-2.0274 3.498-.0366-.0155-.0742-.0286-.1113-.043-1.8249-.6957-3.484-.8-4.42-.787-1.8551.0185-3.3544.4643-4.2597.8203-.084-.1494-1.7526-3.021-2.0215-3.4864a1.1451 1.1451 0 0 0-.1406-.1914c-.3312-.364-.9054-.4859-1.379-.203-.475.282-.7136.9361-.3886 1.5019 1.9466 3.3696-.0966-.2158 1.9473 3.3593.0172.031-.4946.2642-1.3926 1.0177C2.8987 12.176.452 14.772 0 18.9902h24c-.119-1.1108-.3686-2.099-.7461-3.0683-.7438-1.9118-1.8435-3.2928-2.7402-4.1836a12.1048 12.1048 0 0 0-2.1309-1.6875c.6594-1.122 1.312-2.2559 1.9649-3.3848.2077-.3615.1886-.7956-.0079-1.1191a1.1001 1.1001 0 0 0-.8515-.5332c-.5225-.0536-.9392.3128-1.0488.5449zm-.0391 8.461c.3944.5926.324 1.3306-.1563 1.6503-.4799.3197-1.188.0985-1.582-.4941-.3944-.5927-.324-1.3307.1563-1.6504.4727-.315 1.1812-.1086 1.582.4941zM7.207 13.5273c.4803.3197.5506 1.0577.1563 1.6504-.394.5926-1.1038.8138-1.584.4941-.48-.3197-.5503-1.0577-.1563-1.6504.4008-.6021 1.1087-.8106 1.584-.4941z"/></svg></div><button class="btn pri" type="button" id="dlOpen">앱 받기</button></div>');
+$('planGrid').insertAdjacentHTML('afterend','<div class="card appcard" id="app"><div><h3 style="margin:0">앱 받기</h3><p class="mut" style="margin:6px 0 0">폰, 태블릿, PC, TV 어디서나 같은 계정으로 써요.</p></div><div class="ico"><svg class="brand" viewBox="0 0 24 24" aria-hidden="true"><defs><linearGradient id="wg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#40A0FF"/><stop offset="1" stop-color="#0062D6"/></linearGradient></defs><circle cx="12" cy="12" r="10.5" fill="url(#wg)"/><g fill="none" stroke="#fff" stroke-width="1.4" stroke-linecap="round"><circle cx="12" cy="12" r="10.5" stroke-opacity="0"/><path d="M1.8 12h20.4M12 1.6c2.8 3 4.2 6.5 4.2 10.4S14.8 19.4 12 22.4M12 1.6C9.2 4.6 7.8 8.1 7.8 12s1.4 7.4 4.2 10.4M3.6 6.8h16.8M3.6 17.2h16.8"/></g></svg><svg class="brand" viewBox="0 0 24 24" aria-hidden="true"><path fill="#0078D4" d="M2 2h9.5v9.5H2zM12.5 2H22v9.5h-9.5zM2 12.5h9.5V22H2zM12.5 12.5H22V22h-9.5z"/></svg><svg class="brand" viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M12.152 6.896c-.948 0-2.415-1.078-3.96-1.04-2.04.027-3.91 1.183-4.961 3.014-2.117 3.675-.546 9.103 1.519 12.09 1.013 1.454 2.208 3.09 3.792 3.039 1.52-.065 2.09-.987 3.935-.987 1.831 0 2.35.987 3.96.948 1.637-.026 2.676-1.48 3.676-2.948 1.156-1.688 1.636-3.325 1.662-3.415-.039-.013-3.182-1.221-3.22-4.857-.026-3.04 2.48-4.494 2.597-4.559-1.429-2.09-3.623-2.324-4.39-2.376-2-.156-3.675 1.09-4.61 1.09zM15.53 3.83c.843-1.012 1.4-2.427 1.245-3.83-1.207.052-2.662.805-3.532 1.818-.78.896-1.454 2.338-1.273 3.714 1.338.104 2.715-.688 3.559-1.701"/></svg><svg class="brand" viewBox="0 0 24 24" aria-hidden="true"><path fill="#3DDC84" d="M18.4395 5.5586c-.675 1.1664-1.352 2.3318-2.0274 3.498-.0366-.0155-.0742-.0286-.1113-.043-1.8249-.6957-3.484-.8-4.42-.787-1.8551.0185-3.3544.4643-4.2597.8203-.084-.1494-1.7526-3.021-2.0215-3.4864a1.1451 1.1451 0 0 0-.1406-.1914c-.3312-.364-.9054-.4859-1.379-.203-.475.282-.7136.9361-.3886 1.5019 1.9466 3.3696-.0966-.2158 1.9473 3.3593.0172.031-.4946.2642-1.3926 1.0177C2.8987 12.176.452 14.772 0 18.9902h24c-.119-1.1108-.3686-2.099-.7461-3.0683-.7438-1.9118-1.8435-3.2928-2.7402-4.1836a12.1048 12.1048 0 0 0-2.1309-1.6875c.6594-1.122 1.312-2.2559 1.9649-3.3848.2077-.3615.1886-.7956-.0079-1.1191a1.1001 1.1001 0 0 0-.8515-.5332c-.5225-.0536-.9392.3128-1.0488.5449zm-.0391 8.461c.3944.5926.324 1.3306-.1563 1.6503-.4799.3197-1.188.0985-1.582-.4941-.3944-.5927-.324-1.3307.1563-1.6504.4727-.315 1.1812-.1086 1.582.4941zM7.207 13.5273c.4803.3197.5506 1.0577.1563 1.6504-.394.5926-1.1038.8138-1.584.4941-.48-.3197-.5503-1.0577-.1563-1.6504.4008-.6021 1.1087-.8106 1.584-.4941z"/></svg></div><button class="btn pri" type="button" id="dlOpen">앱 받기</button></div>');
 $('dlOpen').addEventListener('click',()=>$('dl').showModal());$('dl').addEventListener('click',e=>{if(e.target.closest('[data-close]')||e.target===$('dl'))$('dl').close()});
 $('iosBtn').addEventListener('click',()=>{$('installNote').textContent='사파리로 이 페이지를 열고, 아래 공유 단추를 누른 뒤 "홈 화면에 추가"를 눌러요.'});
 const CL=[['s1','원룸 바이올린 연습실, 30만 원으로 바꾸기','공간','0:42','새 영상'],['s2','2인 텐트 안을 거실처럼 꾸미기','캠핑','0:38','새 영상'],['s3','옷이 많은 사람의 드레스룸 정리','공간','0:45',''],['s4','타프 아래 캠핑 주방 세팅','캠핑','0:31',''],['s5','집에서 일하는 사람의 책상 배치','공간','0:40',''],['s6','밤 캠핑 조명, 랜턴 세 개로 끝내기','캠핑','0:36',''],['s7','게임방 조명, 10만 원으로 끝내기','공간','0:44','']];
