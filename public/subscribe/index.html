@@ -33,6 +33,7 @@
   --gl-page:radial-gradient(60% 50% at 8% 0%,rgba(10,132,255,.14),transparent 70%),#000;
 }}
 *{box-sizing:border-box}
+[hidden]{display:none!important}
 html,body{margin:0}
 body{font-family:var(--font-sans);background:var(--gl-page);background-attachment:fixed;color:var(--txt);min-height:100vh;-webkit-font-smoothing:antialiased;letter-spacing:-.01em}
 a{color:var(--accent)}
@@ -73,6 +74,11 @@ h1{font-size:clamp(28px,5vw,40px);margin:44px 0 8px;letter-spacing:-.03em}
 .plan ul{margin:0;padding:0;list-style:none;display:grid;gap:8px;color:var(--txt-2);font-size:14px}
 .plan li{display:flex;gap:8px;align-items:flex-start}
 .plan li::before{content:"";flex:none;width:16px;height:16px;margin-top:2px;border-radius:50%;background:var(--accent-soft) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath d='M4.5 8.2l2.2 2.2 4.8-4.8' fill='none' stroke='%23007AFF' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") center/16px no-repeat}
+.soonb{background:var(--accent-soft);color:var(--accent)}
+.plan.soon{cursor:default;opacity:.6}
+.plan.soon:hover{transform:none}
+.plan.soon::after{content:"준비 중";position:absolute;top:16px;right:16px;font-size:12px;font-weight:700;color:var(--txt-3);background:var(--chip-bg);padding:4px 10px;border-radius:999px}
+.pre .methods,.pre .agree{display:none}
 .plan.free{cursor:default}
 .plan.free:hover{transform:none}
 .pay{margin-top:18px;display:none}
@@ -111,6 +117,7 @@ h1{font-size:clamp(28px,5vw,40px);margin:44px 0 8px;letter-spacing:-.03em}
   </header>
 
   <div class="test" id="testBadge" hidden>테스트 결제 중 · 실제로 돈이 나가지 않아요</div>
+  <div class="test soonb" id="preBadge" hidden>결제 준비 중 · 지금은 미리 구독 신청만 받아요</div>
   <h1>누크 구독</h1>
   <p class="lead">방 기록을 PC와 폰에서 이어 쓰고, 게임과 누크 OS까지 전부 열어요.<br>결제는 이 웹페이지에서만 받아요. 앱에서는 같은 계정으로 로그인만 하면 바로 적용돼요.</p>
 
@@ -176,6 +183,7 @@ h1{font-size:clamp(28px,5vw,40px);margin:44px 0 8px;letter-spacing:-.03em}
 'use strict';
 /* ===== 설정 (공개 값만. 비밀 키는 서버 Secrets에만 있어요) ===== */
 const CONFIG = {
+  live: false,                                  // 결제사 계약이 끝나 실결제를 열 때 true
   test: true,                                   // 포트원 테스트 채널이면 true (화면에 "테스트 결제" 표시)
   storeId: 'store-892a90cc-5b96-4072-ac95-46c221f1215b',
   channels: {                                   // 포트원 콘솔 > 결제 연동 > 채널 키
@@ -196,7 +204,10 @@ const PENDING_KEY = 'nook.pay.pending';
 
 const $ = id => document.getElementById(id);
 const state = {plan:null, method:null, user:null, sub:{plan:'free', status:'none'}, busy:false};
-if (CONFIG.test) $('testBadge').hidden = false;
+const Q0 = new URLSearchParams(location.search);
+const TEST_HOST = /github\.io$/.test(location.hostname) || Q0.has('test') || /^(localhost|127\.0\.0\.1)$/.test(location.hostname);
+/* 모드: pay(실결제) / test(테스트 결제: 테스트 주소·운영자) / preorder(결제 열리기 전 미리 신청) */
+function mode(){ if (CONFIG.live) return 'pay'; if (TEST_HOST || (state.sub && state.sub.operator)) return 'test'; return 'preorder'; }
 
 /* ===== 로그인 ===== */
 const sess = {
@@ -240,7 +251,12 @@ async function call(path, opt){
 /* ===== 화면 ===== */
 const fmtDate = s => { if (!s) return ''; const d = new Date(s); return `${d.getFullYear()}년 ${d.getMonth()+1}월 ${d.getDate()}일`; };
 function render(){
-  const u = state.user, sub = state.sub;
+  const u = state.user, sub = state.sub, M = mode();
+  $('testBadge').hidden = M !== 'test';
+  $('preBadge').hidden = M !== 'preorder';
+  $('pay').classList.toggle('pre', M === 'preorder');
+  document.querySelector('.plan[data-plan=pro]').classList.toggle('soon', M === 'preorder');
+  if (M === 'preorder' && state.plan === 'pro') state.plan = null;
   $('who').textContent = u ? (u.email || '') : '';
   $('loginBtn').textContent = u ? '로그아웃' : '구글로 로그인';
   const paid = sub && sub.status !== 'none' && sub.status !== 'ended';
@@ -256,13 +272,14 @@ function render(){
       if (sub.nextPlan) meta += `\n다음 결제부터 ${PLANS[sub.nextPlan].name}(으)로 바뀌어요.`;
     } else if (sub.status === 'canceled') {
       pill.classList.add('warn'); pill.textContent = '해지 예약';
-      meta = `${fmtDate(sub.periodEnd)}까지 이용할 수 있어요. 다시 구독하면 이어서 결제돼요.`;
+      meta = `${fmtDate(sub.periodEnd)}까지 이용할 수 있어요. 다시 구독하면 그날부터 이어서 결제돼요(지금은 결제 안 돼요).`;
     } else if (sub.status === 'past_due') {
       pill.classList.add('bad'); pill.textContent = '결제 실패';
       meta = '자동 결제가 실패해서 유료 기능이 잠시 멈췄어요. 아래에서 결제수단을 다시 등록해 주세요.';
     }
   }
   if (sub && sub.operator) { pill.className = 'pill ok'; pill.textContent = '운영자'; $('stPlan').textContent = PLANS[sub.entitlement] ? PLANS[sub.entitlement].name : '누크 4,900'; meta = '운영자 계정이라 결제 없이 모든 기능을 써요. 결제 테스트를 해도 권한은 그대로예요.'; }
+  if (M === 'preorder' && sub && sub.preorder) { pill.className = 'pill'; pill.textContent = '미리 신청'; meta = `${PLANS[sub.preorder.plan].name} 미리 구독 신청 완료 (${fmtDate(sub.preorder.at)}). 결제가 열리면 가입한 메일로 먼저 알려 드려요.`; }
   $('stMeta').textContent = meta;
   $('cancelBtn').hidden = !(paid && (sub.status === 'active' || sub.status === 'past_due'));
   document.querySelectorAll('.plan').forEach(el => {
@@ -283,6 +300,11 @@ function render(){
     if (active && state.plan === sub.plan) { subt = '결제수단만 바꿔요. 다음 결제일은 그대로예요.'; btn = '결제수단 바꾸기'; }
     else if (active && RANK[state.plan] > RANK[sub.plan]) { subt = '남은 기간만큼 차액만 지금 결제하고 바로 적용돼요.'; btn = '등급 올리기'; }
     else if (active && RANK[state.plan] < RANK[sub.plan]) { subt = `${fmtDate(sub.periodEnd)} 결제부터 ${p.name}(으)로 바뀌어요.`; btn = '다음 결제부터 낮추기'; }
+    if (M === 'preorder') {
+      title = `${p.name} 미리 구독 신청`;
+      subt = '결제사 연결을 준비하고 있어서 지금은 돈이 나가지 않아요. 신청해 두시면 결제가 열릴 때 가입한 메일로 먼저 알려 드려요.';
+      btn = sub && sub.preorder ? '미리 신청 취소' : '미리 구독 신청';
+    }
     $('payTitle').textContent = title; $('paySub').textContent = subt; $('payBtn').textContent = u ? btn : '로그인하고 ' + btn;
   }
   $('payBtn').disabled = state.busy;
@@ -317,6 +339,7 @@ async function finish(billingKey, plan, method){
   state.busy = true; render(); say('결제하고 있어요…');
   try {
     state.sub = await call('/subscribe', {method:'POST', body:JSON.stringify({plan, billingKey, method})});
+    try { state.sub = await call('/status', {method:'GET'}); } catch(e){}
     state.plan = null; state.method = null; $('agree').checked = false;
     say('', ''); render();
     toast(state.sub.nextPlan ? '다음 결제부터 등급이 바뀌어요.' : `${PLANS[state.sub.plan].name} 구독이 켜졌어요. 방 앱을 새로 고치면 바로 적용돼요.`);
@@ -324,7 +347,19 @@ async function finish(billingKey, plan, method){
     say('결제가 완료되지 않았어요.\n' + e.message, 'err');
   } finally { state.busy = false; render(); }
 }
+async function preorder(){
+  if (!state.user) { sessionStorage.setItem('nook.pay.want', JSON.stringify({plan:state.plan})); say('구글 로그인 화면으로 이동해요. 로그인하면 이 화면으로 돌아와요.'); login(); return; }
+  state.busy = true; render();
+  try {
+    const undo = !!(state.sub && state.sub.preorder);
+    const r = await call(undo ? '/preorder/cancel' : '/preorder', {method:'POST', body:JSON.stringify({plan:state.plan})});
+    state.sub = Object.assign({}, state.sub, {preorder:r.preorder || null});
+    say(undo ? '미리 신청을 취소했어요.' : '미리 구독 신청이 접수됐어요. 고마워요!', 'ok');
+  } catch(e){ say('신청하지 못했어요. ' + e.message, 'err'); }
+  finally { state.busy = false; render(); }
+}
 async function startPay(){
+  if (mode() === 'preorder') return preorder();
   if (!state.method) { say('먼저 위에서 결제수단을 하나 골라 주세요.', 'err'); return; }
   if (!$('agree').checked) { say('매달 자동 결제 동의에 체크해 주세요.', 'err'); $('agree').focus(); return; }
   if (!state.user) { sessionStorage.setItem('nook.pay.want', JSON.stringify({plan:state.plan, method:state.method})); say('구글 로그인 화면으로 이동해요. 로그인하면 이 화면으로 돌아와요.'); login(); return; }
@@ -370,7 +405,7 @@ function toast(t){
 }
 
 /* ===== 이벤트 ===== */
-document.querySelectorAll('.plan:not(.free)').forEach(el => el.addEventListener('click', () => { state.plan = el.dataset.plan; say(''); render(); $('pay').scrollIntoView({behavior:'smooth', block:'nearest'}); }));
+document.querySelectorAll('.plan:not(.free)').forEach(el => el.addEventListener('click', () => { if (el.classList.contains('soon')) return; state.plan = el.dataset.plan; say(''); render(); $('pay').scrollIntoView({behavior:'smooth', block:'nearest'}); }));
 document.querySelectorAll('.m').forEach(el => el.addEventListener('click', () => { state.method = el.dataset.m; render(); }));
 $('agree').addEventListener('change', render);
 $('payBtn').addEventListener('click', startPay);
