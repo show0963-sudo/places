@@ -134,6 +134,18 @@ body.inking .inkbar{display:flex}.inkbar button{border:none;background:transpare
 .inkbar button[data-ink].on{background:var(--bg-s1,#fff);font-weight:700;box-shadow:0 1px 4px rgba(0,0,0,.1)}.inkbar button[data-c]::before{content:"";display:inline-block;width:10px;height:10px;border-radius:50%;background:var(--c);margin-right:6px;vertical-align:0}
 .inkbar .sep{width:1px;height:20px;background:var(--line);margin:0 4px}.inkbar button.primary{background:var(--accent);color:var(--accent-ink)}
 body.inking #inkBtn{background:var(--accent);color:var(--accent-ink);border-color:var(--accent)}
+.posture-grid{display:grid;grid-template-columns:minmax(0,1.4fr) minmax(0,1fr);gap:12px}@media (max-width:860px){.posture-grid{grid-template-columns:1fr}}
+.po-stage{position:relative;aspect-ratio:4/3;max-height:62vh;width:100%;border-radius:var(--r-inner,12px);overflow:hidden;background:var(--bg-s2,#eef0f4)}
+.po-stage video,.po-stage canvas{position:absolute;inset:0;width:100%;height:100%;max-height:none;margin:0;border-radius:0;background:transparent;object-fit:cover;transform:scaleX(-1)}
+.po-empty{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;color:var(--sub);font-size:14px;text-align:center;padding:20px}
+.po-check{display:flex;align-items:center;gap:10px}.po-check .grow .meta{line-height:1.45}
+.pill.warn{background:rgba(255,149,0,.14);color:#b25e00}.po-h3{font-size:15px;margin:16px 0 6px}.po-tips{margin:0 0 10px;padding-left:18px;color:var(--sub);font-size:14px;line-height:1.6}
+.stretch{display:grid;grid-template-columns:minmax(0,1.2fr) minmax(0,1fr);gap:16px;align-items:start}@media (max-width:860px){.stretch{grid-template-columns:1fr}}
+.st-now{display:flex;gap:16px;align-items:center}.st-ring{position:relative;width:120px;height:120px;flex:none}.st-ring svg{width:100%;height:100%;transform:rotate(-90deg)}
+.st-ring circle{fill:none;stroke-width:8}.st-ring .trk{stroke:var(--line)}.st-ring .bar{stroke:var(--accent);stroke-linecap:round;stroke-dasharray:326.7;stroke-dashoffset:326.7;transition:stroke-dashoffset .9s linear}
+.st-ring b{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font-size:30px;font-variant-numeric:tabular-nums}
+.st-name{font-size:20px;font-weight:700;margin:2px 0 4px}.st-list{margin:0;padding:0;list-style:none}.st-list li{display:flex;justify-content:space-between;gap:10px;padding:8px 10px;border-radius:10px;font-size:14px}
+.st-list li.cur{background:var(--accent-soft,#EAF3FF);font-weight:700}.st-list li.done{color:var(--sub);text-decoration:line-through}
 .legend{display:flex;gap:14px;font-size:12px;color:var(--sub);margin:8px 2px;flex-wrap:wrap}
 .legend i{display:inline-block;width:10px;height:10px;border-radius:3px;margin-right:4px;vertical-align:-1px}
 details.card{margin:12px 0}
@@ -288,6 +300,7 @@ button.link:hover{text-decoration:underline}
   <button data-sub="library">악보함</button>
   <button data-sub="tuner">튜너</button>
   <button data-sub="metro">메트로놈</button>
+  <button data-sub="posture">자세·스트레칭</button>
 </nav>
 
 <!-- ================= 홈 ================= -->
@@ -438,6 +451,34 @@ button.link:hover{text-decoration:underline}
     <canvas id="ltCanvas" style="width:100%;height:140px;display:block;margin-top:10px;background:var(--bg);border:1px solid var(--line);border-radius:12px"></canvas>
     <div class="tiles" id="ltStats" style="margin-top:10px"></div>
     <div class="list" id="ltHist" style="margin-top:8px"></div>
+  </div>
+</section>
+
+<!-- ================= 자세·스트레칭 ================= -->
+<section id="tab-posture" class="tab">
+  <div class="posture-grid">
+    <div class="card">
+      <div class="card-head"><h2>자세 거울</h2><span class="pill" id="poStatus">꺼짐</span></div>
+      <p class="hint" style="margin-top:-2px">카메라 앞에서 악기를 들고 서거나 앉아 보세요. 영상은 이 기기 안에서만 분석하고 어디에도 보내지 않아요.</p>
+      <div class="po-stage" id="poStage"><video id="poVideo" playsinline muted></video><canvas id="poCanvas"></canvas><div class="po-empty" id="poEmpty">카메라를 켜면 몸의 선이 여기에 그려져요</div></div>
+      <div class="row" style="margin-top:10px"><button id="poBtn" class="primary">카메라 켜기</button><select id="poCam" title="카메라 고르기" aria-label="카메라"></select><span class="hint" id="poHint"></span></div>
+    </div>
+    <div class="card">
+      <div class="card-head"><h2>지금 자세</h2><span class="hint" id="poScore"></span></div>
+      <div class="list" id="poChecks"><div class="empty">카메라를 켜면 항목마다 바로 알려 드려요</div></div>
+      <h3 class="po-h3">바른 자세 기본</h3>
+      <ul class="po-tips" id="poTips"></ul>
+      <div class="row"><button id="poVideoGuide" title="유튜브에서 이 악기의 바른 자세 영상을 찾아요">바른 자세 영상 찾기</button></div>
+    </div>
+  </div>
+  <div class="card" style="margin-top:12px">
+    <div class="card-head"><h2>스트레칭 5분</h2><div class="seg" id="stSeg" role="group"><button data-st2="before" class="on">연습 전</button><button data-st2="after">연습 후</button></div></div>
+    <div class="stretch">
+      <div class="st-now"><div class="st-ring"><svg viewBox="0 0 120 120" aria-hidden="true"><circle cx="60" cy="60" r="52" class="trk"/><circle cx="60" cy="60" r="52" class="bar" id="stBar"/></svg><b id="stSec">0</b></div>
+        <div class="grow"><div class="hint" id="stStep"></div><div class="st-name" id="stName"></div><div class="hint" id="stDesc"></div>
+          <div class="row" style="margin-top:10px"><button id="stGo" class="primary">시작</button><button id="stSkip">다음 동작</button><button id="stVideo" title="유튜브에서 이 악기 연주자용 스트레칭 영상을 찾아요">스트레칭 영상 찾기</button></div></div></div>
+      <ol class="list st-list" id="stList"></ol>
+    </div>
   </div>
 </section>
 
@@ -1744,12 +1785,12 @@ function renderDonate(){const d=CFG.donate||{},c=$('#donateCard');if(!(d.tossLin
   const cp=$('#donCopy');if(cp)cp.onclick=async()=>{try{await navigator.clipboard.writeText(d.account.replace(/\s/g,''));toast('계좌번호를 복사했어요')}catch(e){toast('복사하지 못했어요. 번호를 길게 눌러 복사해 주세요')}}}
 
 /* ====================== 탭 ====================== */
-const PRACTICE_GROUP=['practice','library','tuner','metro'];let lastSub='practice';
+const PRACTICE_GROUP=['practice','library','tuner','metro','posture'];let lastSub='practice';
 function switchTab(t){if(t!=='tuner'&&LT.on)$('#ltBtn').click();const inG=PRACTICE_GROUP.includes(t);if(inG)lastSub=t;
   $$('#tabs button').forEach(b=>b.classList.toggle('on',b.dataset.tab===t||!!(inG&&b.dataset.group)));
   $$('#subtabs button').forEach(b=>b.classList.toggle('on',b.dataset.sub===t));document.body.classList.toggle('in-practice',inG);
   $$('.tab').forEach(s=>s.classList.toggle('on',s.id==='tab-'+t));
-  if(t==='home')renderHome();if(t==='coach')renderCoach();if(t==='rank')renderRank();if(t==='plan')renderPlan();if(t==='library'){renderLibrary();exFill()}if(t==='metro')mRender();if(t==='more')renderMore();
+  if(t==='home')renderHome();if(t==='coach')renderCoach();if(t==='rank')renderRank();if(t==='plan')renderPlan();if(t==='library'){renderLibrary();exFill()}if(t==='metro')mRender();if(t==='posture')poRender();if(t!=='posture'&&PO.on)poStop();if(t==='more')renderMore();
   if(t==='practice')setTimeout(()=>{if(renderPending&&osmd&&osmd.Sheet&&scoreEl.clientWidth){renderScore();onSectionChange()}drawLane()},0);}
 $$('#tabs button').forEach(b=>b.onclick=()=>switchTab(b.dataset.group?lastSub:b.dataset.tab));
 $$('#subtabs button').forEach(b=>b.onclick=()=>switchTab(b.dataset.sub));
@@ -1788,6 +1829,79 @@ function renderMore(){const m=CFG.more||{};
     {k:'room',h:'연습실 꾸미기',d:'방 크기와 예산에 맞춘 연습 공간 시안을 볼 수 있어요.',btn:'시안 보기'}];
   $('#moreGrid').innerHTML=items.map(it=>{const u=m[it.k]||'';const ok=/^https:\/\//.test(u);
     return `<div class="card"><div class="card-head"><h2>${it.h}</h2>${ok?'':'<span class="pill">준비 중</span>'}</div><p class="hint" style="margin:0 0 12px">${it.d}</p>${ok?`<a class="btn primary" href="${esc(u)}" target="_blank" rel="noopener">${it.btn}</a>`:'<button disabled>곧 열려요</button>'}</div>`}).join('')}
+/* ---------- 자세 거울: MediaPipe Pose(브라우저 안에서만), 악기별 규칙 · 스트레칭 타이머 ---------- */
+const MP_BASE=window.MP_BASE||'https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@1.3.0';
+const MP_MODEL=window.MP_MODEL||'https://storage.googleapis.com/mediapipe-models/pose_landmarker/pose_landmarker_lite/float16/latest/pose_landmarker_lite.task';
+const PO={on:false,lm:null,stream:null,raf:0,sm:{},hist:{},good:0,total:0,lastUi:0};
+const deg=r=>r*180/Math.PI;
+function ang(a,b,c){const v1=[a.x-b.x,a.y-b.y],v2=[c.x-b.x,c.y-b.y];const d=Math.hypot(...v1)*Math.hypot(...v2)||1;return deg(Math.acos(Math.max(-1,Math.min(1,(v1[0]*v2[0]+v1[1]*v2[1])/d))))}
+const vis=(p,t=0.5)=>p&&(p.visibility==null||p.visibility>t);
+// 랜드마크: 0 코, 7/8 귀, 11/12 어깨, 13/14 팔꿈치, 15/16 손목, 19/20 검지, 23/24 엉덩이 (왼/오른 = 연주자 기준)
+function postureEval(L,inst){const out=[];const LS_=L[11],RS=L[12],LE=L[13],RE=L[14],LW=L[15],RW=L[16],LI=L[19],RI=L[20],LH=L[23],RH=L[24],LEar=L[7],REar=L[8];
+  if(!vis(LS_)||!vis(RS))return out;const sw=Math.hypot(LS_.x-RS.x,LS_.y-RS.y)||0.001;const cello=inst==='cello';
+  const lift=(RS.y-LS_.y)/sw; // +면 왼어깨가 높음
+  out.push({k:'shoulder',n:'어깨 높이',v:lift,ok:cello?Math.abs(lift)<0.12:lift<0.16&&lift>-0.1,
+    tip:cello?(lift>0?'왼어깨가 올라갔어요. 숨을 내쉬며 툭 내려 주세요':'오른어깨가 올라갔어요. 활 팔 힘을 빼 보세요'):(lift>=0.16?'왼어깨로 악기를 받치고 있어요. 어깨를 내리고 턱과 쇄골로 받쳐 주세요':'오른어깨가 올라갔어요. 활 팔 어깨 힘을 빼 주세요'),good:'양 어깨가 편안해요'});
+  if(vis(LEar,0.4)&&vis(REar,0.4)){const tilt=deg(Math.atan2(REar.y-LEar.y,Math.abs(REar.x-LEar.x)||0.001))-deg(Math.atan2(RS.y-LS_.y,Math.abs(RS.x-LS_.x)||0.001));
+    out.push({k:'head',n:'머리 기울기',v:tilt,ok:cello?Math.abs(tilt)<15:Math.abs(tilt)<28,tip:cello?'머리가 기울었어요. 정수리를 위로 끌어올린다고 생각해 보세요':'머리를 너무 눌러 기울였어요. 턱받침에 머리 무게만 살짝 얹어 주세요',good:'머리 무게가 자연스러워요'})}
+  if(vis(RE)&&vis(RW)){const up=(RS.y-RE.y)/sw; // +면 팔꿈치가 어깨보다 위
+    const ok=cello?up<0.1&&up>-0.9:up<0.15;out.push({k:'rarm',n:'활 팔 팔꿈치',v:up,ok,tip:up>=0.1?'오른팔꿈치가 너무 올라갔어요. 어깨보다 낮게, 팔 무게로 활을 눌러요':'오른팔꿈치가 너무 처졌어요. 팔꿈치를 활과 같은 높이로 들어 주세요',good:'활 팔 높이가 좋아요'})}
+  if(vis(LE)&&vis(LW)&&vis(LI,0.3)){const a=ang(LE,LW,LI);out.push({k:'lwrist',n:'왼손목',v:a,ok:a>145,tip:'왼손목이 꺾였어요. 팔꿈치에서 손끝까지 곧게, 손바닥이 목에 닿지 않게요',good:'왼손목이 곧아요'})}
+  if(cello&&vis(LE)&&vis(LW)){const drop=(LE.y-LW.y)/sw;out.push({k:'lelbow',n:'왼팔꿈치',v:drop,ok:drop<0.6,tip:'왼팔꿈치가 처졌어요. 팔꿈치를 들어 손가락이 지판 위에서 둥글게 서게 해요',good:'왼팔꿈치 높이가 좋아요'})}
+  if(vis(LH,0.4)&&vis(RH,0.4)){const mS={x:(LS_.x+RS.x)/2,y:(LS_.y+RS.y)/2},mH={x:(LH.x+RH.x)/2,y:(LH.y+RH.y)/2};const lean=deg(Math.atan2(mS.x-mH.x,mH.y-mS.y));
+    out.push({k:'back',n:'몸 기울기',v:lean,ok:Math.abs(lean)<(cello?10:8),tip:'몸이 한쪽으로 기울었어요. 양발(앉으면 엉덩이)에 무게를 고르게 실어요',good:'몸 중심이 곧아요'})}
+  return out}
+const PO_TIPS={violin:['발은 어깨너비로, 무게는 양발에 고르게','악기는 왼쇄골 위, 턱은 얹기만 하고 누르지 않아요','왼손목은 곧게, 엄지는 힘을 빼고 가볍게','오른팔꿈치는 어깨보다 낮게, 활은 줄과 직각으로'],
+  viola:['바이올린보다 악기가 커서 왼팔을 조금 더 앞으로 뻗어요','턱받침에 머리 무게만 얹고 어깨는 내려요','왼손목은 곧게, 손가락 사이를 넓게 벌려요','활 팔은 무게를 실어 천천히, 팔꿈치는 어깨보다 낮게'],
+  cello:['의자 앞쪽에 앉아 양발을 바닥에 단단히','악기 몸통은 가슴 가운데, 위 어깨에 살짝 기대요','왼팔꿈치를 들어 손가락이 둥글게 서게 해요','활 팔은 어깨에서부터 무게를 흘려보내요']};
+async function poLoad(){if(PO.lmk)return PO.lmk;$('#poHint').textContent='자세 인식 준비 중이에요(처음 한 번, 약 6MB)';
+  const v=await import(MP_BASE+'/vision_bundle.mjs');const fs=await v.FilesetResolver.forVisionTasks(MP_BASE+'/wasm');
+  const mk=d=>v.PoseLandmarker.createFromOptions(fs,{baseOptions:{modelAssetPath:MP_MODEL,delegate:d},runningMode:'VIDEO',numPoses:1});
+  try{PO.lmk=await mk('GPU')}catch(e){PO.lmk=await mk('CPU')}$('#poHint').textContent='';return PO.lmk}
+async function poStart(){try{const id=$('#poCam').value;PO.stream=await navigator.mediaDevices.getUserMedia({video:id?{deviceId:{exact:id}}:{facingMode:'user',width:{ideal:960},height:{ideal:720}},audio:false})}
+  catch(e){toast('카메라를 켤 수 없어요: '+e.message,3500);return}
+  const v=$('#poVideo');v.srcObject=PO.stream;await v.play().catch(()=>{});$('#poEmpty').style.display='none';PO.on=true;PO.good=0;PO.total=0;PO.sm={};$('#poBtn').textContent='카메라 끄기';$('#poStatus').textContent='보는 중';
+  poCams();try{await poLoad()}catch(e){$('#poHint').textContent='자세 인식을 불러오지 못했어요: '+e.message;return}
+  const c=$('#poCanvas'),g=c.getContext('2d');let lastT=-1;
+  const loop=()=>{if(!PO.on)return;PO.raf=requestAnimationFrame(loop);if(v.readyState<2||v.currentTime===lastT)return;lastT=v.currentTime;
+    if(c.width!==v.videoWidth){c.width=v.videoWidth;c.height=v.videoHeight}
+    let r;try{r=PO.lmk.detectForVideo(v,performance.now())}catch(e){return}const L=r&&r.landmarks&&r.landmarks[0];g.clearRect(0,0,c.width,c.height);
+    if(!L){if(performance.now()-PO.lastUi>500){PO.lastUi=performance.now();$('#poChecks').innerHTML='<div class="empty">몸이 화면에 보이지 않아요. 상체와 양팔이 다 들어오게 물러서 주세요</div>'}return}
+    const res=postureEval(L,settings.instrument);for(const x of res){const o=PO.sm[x.k];PO.sm[x.k]=o?{...x,v:o.v*0.8+x.v*0.2,okc:(o.okc||0)*0.85+(x.ok?1:0)*0.15}:{...x,okc:x.ok?1:0}}
+    poDraw(g,L,c.width,c.height,res);
+    if(performance.now()-PO.lastUi>400){PO.lastUi=performance.now();poUi()}};loop()}
+function poDraw(g,L,w,h,res){const bad=new Set(res.filter(x=>!x.ok).map(x=>x.k));const P=i=>[L[i].x*w,L[i].y*h];
+  const seg=[[11,12,'shoulder'],[11,13,'lelbow'],[13,15,'lwrist'],[15,19,'lwrist'],[12,14,'rarm'],[14,16,'rarm'],[11,23,'back'],[12,24,'back'],[23,24,'back'],[7,8,'head']];
+  g.lineCap='round';g.lineWidth=Math.max(3,w/160);
+  for(const[a,b,k]of seg){if(!vis(L[a],0.4)||!vis(L[b],0.4))continue;g.strokeStyle=bad.has(k)?'rgba(255,149,0,.95)':'rgba(0,122,255,.9)';g.beginPath();g.moveTo(...P(a));g.lineTo(...P(b));g.stroke()}
+  g.fillStyle='#fff';for(const i of [7,8,11,12,13,14,15,16,23,24]){if(!vis(L[i],0.4))continue;g.beginPath();g.arc(...P(i),Math.max(3,w/200),0,7);g.fill()}}
+function poUi(){const xs=Object.values(PO.sm);if(!xs.length)return;PO.total++;const okN=xs.filter(x=>x.okc>=0.5).length;if(okN===xs.length)PO.good++;
+  $('#poScore').textContent=`바른 자세 유지 ${Math.round(PO.good/PO.total*100)}%`;
+  $('#poChecks').innerHTML=xs.map(x=>{const ok=x.okc>=0.5;return`<div class="item po-check"><span class="pill ${ok?'ok':'warn'}">${ok?'좋아요':'고쳐요'}</span><div class="grow"><div class="name">${x.n}</div><div class="meta">${ok?x.good:x.tip}</div></div></div>`}).join('')}
+function poStop(){PO.on=false;cancelAnimationFrame(PO.raf);if(PO.stream)PO.stream.getTracks().forEach(t=>t.stop());PO.stream=null;$('#poVideo').srcObject=null;$('#poEmpty').style.display='';
+  const c=$('#poCanvas');c.getContext('2d').clearRect(0,0,c.width,c.height);$('#poBtn').textContent='카메라 켜기';$('#poStatus').textContent='꺼짐';
+  if(PO.total>5){const log=LS.get('postureLog',[]);log.push({t:Date.now(),inst:settings.instrument,pct:Math.round(PO.good/PO.total*100)});LS.set('postureLog',log.slice(-60))}}
+async function poCams(){try{const ds=(await navigator.mediaDevices.enumerateDevices()).filter(d=>d.kind==='videoinput');const cur=$('#poCam').value;
+  $('#poCam').innerHTML=ds.map((d,i)=>`<option value="${esc(d.deviceId)}">${esc(d.label||'카메라 '+(i+1))}</option>`).join('');if(cur)$('#poCam').value=cur;$('#poCam').style.display=ds.length>1?'':'none'}catch(e){}}
+$('#poBtn').onclick=()=>PO.on?poStop():poStart();$('#poCam').onchange=()=>{if(PO.on){poStop();poStart()}};
+$('#poVideoGuide').onclick=()=>window.open('https://www.youtube.com/results?search_query='+encodeURIComponent(curInst().name+' 바른 자세'),'_blank','noopener');
+$('#stVideo').onclick=()=>window.open('https://www.youtube.com/results?search_query='+encodeURIComponent(curInst().name+' 연주자 스트레칭'),'_blank','noopener');
+// 스트레칭: [이름, 초, 설명]
+const STRETCH={before:[['목 옆 늘이기',40,'귀를 어깨 쪽으로 천천히 기울여 20초씩, 반대쪽도 해요. 어깨는 내린 채로요'],['어깨 돌리기',30,'어깨를 크게 뒤로 10번, 앞으로 10번 돌려요'],['가슴 열기',30,'등 뒤로 깍지를 끼고 가슴을 앞으로 내밀며 숨을 깊게 쉬어요'],
+    ['손목 굽히기·펴기',40,'팔을 앞으로 뻗고 다른 손으로 손가락을 몸쪽으로 당겨 20초, 반대 방향 20초'],['손가락 펴기·쥐기',30,'주먹을 쥐었다 활짝 펴기를 천천히 15번'],['몸통 비틀기',40,'허리를 세우고 상체를 좌우로 천천히 돌려요. 골반은 앞을 봐요'],['팔 흔들어 털기',20,'양팔을 아래로 늘어뜨리고 가볍게 털어 힘을 빼요'],['심호흡',30,'코로 4초 들이쉬고 입으로 6초 내쉬기를 다섯 번']],
+  after:[['손목·손가락 풀기',40,'손가락을 하나씩 부드럽게 뒤로 젖혀 3초씩, 양손 모두'],['팔 뒤로 당기기',40,'한 팔을 가슴 앞으로 가로질러 다른 팔로 당겨 20초씩'],['목 뒤 늘이기',30,'깍지 낀 손을 뒤통수에 얹고 턱을 가슴 쪽으로 천천히 당겨요'],
+    ['등 둥글게',30,'양팔을 앞으로 뻗고 등을 둥글게 말아 견갑골 사이를 늘여요'],['옆구리 늘이기',40,'한 팔을 머리 위로 올리고 반대쪽으로 몸을 기울여 20초씩'],['허리·골반 풀기',40,'앉아서 한쪽 발목을 반대 무릎에 올리고 상체를 살짝 숙여요(첼로 연주 뒤 특히)'],['눈 쉬기',20,'눈을 감고 손바닥을 따뜻하게 비벼 눈 위에 올려요'],['심호흡',30,'4초 들이쉬고 6초 내쉬기를 다섯 번']]};
+const ST={set:'before',i:0,left:0,on:false,iv:0};
+function stRender(){const L=STRETCH[ST.set],cur=L[ST.i];$('#stStep').textContent=`${ST.i+1}/${L.length} 동작`;$('#stName').textContent=cur?cur[0]:'다 했어요';$('#stDesc').textContent=cur?cur[2]:'수고했어요. 이제 편하게 연습을 시작해요.';
+  const sec=ST.on?ST.left:cur?cur[1]:0;$('#stSec').textContent=sec;$('#stBar').style.strokeDashoffset=cur?326.7*(sec/cur[1]):0;
+  $('#stList').innerHTML=L.map((x,i)=>`<li class="${i<ST.i?'done':i===ST.i?'cur':''}"><span>${x[0]}</span><span class="hint">${x[1]}초</span></li>`).join('');
+  $('#stGo').textContent=ST.on?'잠깐 멈추기':cur?(ST.left?'이어서':'시작'):'처음부터'}
+function stTick(){ST.left--;if(ST.left<=0){try{ensureAudio();click(ac.currentTime+0.02,true)}catch(e){}ST.i++;const n=STRETCH[ST.set][ST.i];if(!n){ST.on=false;clearInterval(ST.iv);addPractice&&addPractice(0)}else ST.left=n[1]}stRender()}
+$('#stGo').onclick=()=>{const L=STRETCH[ST.set];if(ST.on){ST.on=false;clearInterval(ST.iv);stRender();return}if(ST.i>=L.length){ST.i=0;ST.left=0}if(!ST.left)ST.left=L[ST.i][1];ST.on=true;clearInterval(ST.iv);ST.iv=setInterval(stTick,1000);stRender()};
+$('#stSkip').onclick=()=>{const L=STRETCH[ST.set];if(ST.i<L.length){ST.i++;ST.left=ST.on&&L[ST.i]?L[ST.i][1]:0;if(!L[ST.i]){ST.on=false;clearInterval(ST.iv)}}stRender()};
+$$('[data-st2]').forEach(b=>b.onclick=()=>{ST.set=b.dataset.st2;ST.i=0;ST.left=0;ST.on=false;clearInterval(ST.iv);$$('[data-st2]').forEach(x=>x.classList.toggle('on',x===b));stRender()});
+function poRender(){$('#poTips').innerHTML=(PO_TIPS[settings.instrument]||PO_TIPS.violin).map(t=>`<li>${esc(t)}</li>`).join('');stRender();poCams()}
+
 /* ---------- 툴팁: Work OS 공통 말풍선(유리 판, 올라오며 나타나기) ---------- */
 (function tips(){const tt=document.createElement('div');tt.className='tt';tt.setAttribute('role','tooltip');document.body.appendChild(tt);let cur=null,timer=0;
   const hide=()=>{clearTimeout(timer);tt.classList.remove('on');cur=null};
