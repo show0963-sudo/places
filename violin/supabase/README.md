@@ -5,10 +5,14 @@
    - `scores` 표: 누구나 읽기, 구글 로그인한 사람만 올리기, 수정과 삭제는 안 돼요. 100점은 유튜브 영상 링크가 있어야 하고, 한 사람이 같은 구간 100점은 한 번만 올려요.
    - `takes` 저장소: 연주 녹음(3MB 이하 오디오), 공개 읽기.
 3. 구글 로그인 켜기
-   - Google Cloud 콘솔 → API 및 서비스 → 사용자 인증 정보 → **OAuth 클라이언트 ID**(웹 애플리케이션)를 만들어요.
-   - 승인된 리디렉션 URI 에 `https://<프로젝트>.supabase.co/auth/v1/callback` 을 넣어요.
-   - Supabase **Authentication → Providers → Google** 을 켜고, 만든 클라이언트 ID와 보안 비밀을 넣어요.
-   - Supabase **Authentication → URL Configuration** 의 Site URL 과 Redirect URLs 에 `https://show0963-sudo.github.io/places/violin/` 를 넣어요.
+   - Google Cloud 콘솔(console.cloud.google.com)에서 새 프로젝트를 만들어요.
+   - **Google Auth Platform** → 시작하기: 앱 이름, 지원 이메일을 넣고 대상(Audience)은 **외부**로 골라요. 그다음 **게시(프로덕션으로 푸시)** 해야 아무 구글 계정이나 로그인할 수 있어요.
+   - **데이터 액세스(범위)** 에 `openid` 를 직접 더해요(email, profile은 기본으로 들어 있어요).
+   - **클라이언트** → 클라이언트 만들기 → 웹 애플리케이션
+     - 승인된 자바스크립트 원본: `https://show0963-sudo.github.io`
+     - 승인된 리디렉션 URI: Supabase **Authentication → Sign In / Providers → Google** 화면에 보이는 Callback URL(`https://<프로젝트>.supabase.co/auth/v1/callback`)
+   - 만들어진 클라이언트 ID와 보안 비밀을 Supabase Google 제공자 화면에 넣고 켜요.
+   - Supabase **Authentication → URL Configuration**: Site URL 에 `https://show0963-sudo.github.io/places/violin/`, Redirect URLs 에도 같은 주소를 더해요.
 4. **Project Settings → API**(또는 API Keys)에서 두 값을 복사해 `config.js` 에 넣어요.
    ```js
    supabaseUrl: 'https://xxxx.supabase.co',
