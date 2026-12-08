@@ -6,7 +6,7 @@ window.GYM_CONFIG = {
   supabaseKey: 'sb_publishable_rj67wKjPGB8N8v9RNQAHog_CFZAC28U',
 
   // 3D 스튜디오(운동방 꾸미기)와 다른 방 링크
-  studio: 'https://claude.ai/artifact/S2HSbWqanGphrXaUbM1RJu',
+  studio: 'https://os.blessbannatt.com/#/room/space',
   rooms: {
     practice: 'https://show0963-sudo.github.io/places/violin/',
     closet: 'https://show0963-sudo.github.io/places/closet/',
