@@ -304,6 +304,7 @@ function computeVis(){
 /* ───────── 턴 ───────── */
 function playerAct(dx, dy){
   if(state !== 'play' || turnLock) return;
+  if(dashArmed){ doDash(dx, dy); return; }
   if(dx === 0 && dy === 0){ endTurn(); log('한 턴 쉬었어요'); return; }
   const nx = run.x + dx, ny = run.y + dy;
   run.face = dx;
@@ -315,10 +316,11 @@ function playerAct(dx, dy){
   endTurn();
 }
 let bumpT = 0, bumpDir = [0, 0], shake = 0;
-function attack(f){
+function attack(f, mult = 1, pierce = false){
   const crit = Math.random() < .1 + hubLv('luck') * .02;
-  let dmg = Math.max(1, atk() + ri(0, 2) - f.def);
+  let dmg = Math.max(1, Math.round((atk() + ri(0, 2) - (pierce ? 0 : f.def)) * mult));
   if(crit) dmg = Math.round(dmg * 1.8);
+  if(!run.ultLock) run.ult = Math.min(ULT_NEED, (run.ult || 0) + 4);
   f.hp -= dmg; f.flash = .15; f.sleep = false;
   texts.push({x:f.x + (f.boss ? 1 : .5), y:f.y, v:dmg, t:.8, c:crit ? '#FF9500' : '#0058BA', big:crit});
   sfx(crit ? 'crit' : 'hit'); vib(crit ? 25 : 10);
@@ -326,8 +328,71 @@ function attack(f){
   if(f.hp <= 0) killFoe(f);
 }
 let lungeT = 0, lungeDir = [0, 0];
+
+/* ───────── 기술: 턴마다 줄어드는 재사용 대기 ───────── */
+const SPIN_CD = 6, DASH_CD = 8, ULT_NEED = 100;
+let dashArmed = false;
+function skillReady(k){ return state === 'play' && !turnLock && !((run.cd || {})[k] > 0); }
+function useSpin(){
+  if(!skillReady('spin')){ if(state === 'play') toast(`회전 망치는 ${run.cd.spin}턴 뒤에 써요`); return; }
+  const hit = new Set();
+  for(const [dx, dy] of [[1,0],[-1,0],[0,1],[0,-1],[1,1],[1,-1],[-1,1],[-1,-1]]){ const f = foeAt(run.x + dx, run.y + dy); if(f && !f.dead) hit.add(f); }
+  if(!hit.size){ toast('둘레에 적이 없어요'); return; }
+  run.cd = run.cd || {}; run.cd.spin = SPIN_CD;
+  for(const f of hit) if(!f.dead) attack(f, .9);
+  spinFx = .35; shake = Math.max(shake, .25); sfx('crit'); vib(25);
+  log(`회전 망치로 ${hit.size}마리를 때렸어요`); endTurn();
+}
+function armDash(){
+  if(!skillReady('dash')){ if(state === 'play') toast(`돌진은 ${run.cd.dash}턴 뒤에 써요`); return; }
+  dashArmed = !dashArmed; $('skDash').classList.toggle('armed', dashArmed);
+  if(dashArmed) toast('돌진할 방향을 눌러요');
+}
+function doDash(dx, dy){
+  dashArmed = false; $('skDash').classList.remove('armed');
+  if(!dx && !dy) return;
+  run.cd = run.cd || {}; run.cd.dash = DASH_CD; run.face = dx || run.face;
+  let moved = 0, hitF = null;
+  for(let i = 0; i < 4; i++){
+    const nx = run.x + dx, ny = run.y + dy, f = foeAt(nx, ny);
+    if(f){ hitF = f; break; }
+    if(!walk(nx, ny)) break;
+    run.x = nx; run.y = ny; moved++;
+    const it = itemAt(nx, ny); if(it) pickUp(it);
+  }
+  if(hitF){
+    attack(hitF, 1.6 + moved * .2, true);
+    if(!hitF.dead && !hitF.boss){ const bx = hitF.x + dx, by = hitF.y + dy; if(walk(bx, by) && !foeAt(bx, by) && !(bx === run.x && by === run.y)){ hitF.x = bx; hitF.y = by; } hitF.held = Math.max(hitF.held || 0, 1); }
+    shake = Math.max(shake, .3); sfx('crit'); vib(30);
+    log(`돌진! ${moved}칸 달려가 들이받았어요`);
+  } else { sfx('step'); log(moved ? `${moved}칸 돌진했어요` : '막혀서 움직이지 못했어요'); }
+  endTurn();
+}
+function useUlt(){
+  if(state !== 'play' || turnLock) return;
+  if((run.ult || 0) < ULT_NEED){ toast(`대청소 게이지 ${Math.floor(run.ult || 0)}%`); return; }
+  const targets = foes.filter(f => !f.dead && vis[f.y * mw + f.x]);
+  if(!targets.length){ toast('보이는 적이 없어요'); return; }
+  run.ult = 0; run.ultLock = true;
+  for(const f of targets) if(!f.dead) attack(f, f.boss ? 1.6 : 2.4, true);
+  run.ultLock = false;
+  ultFx = .6; shake = .6; sfx('boss'); vib([40, 30, 80]); toast('대청소!', true);
+  log(`대청소로 보이는 적 ${targets.length}마리를 쓸었어요`); endTurn();
+}
+let spinFx = 0, ultFx = 0;
+const skPrev = {};
+function skillHud(){
+  if(!run) return;
+  const cd = run.cd || {};
+  const set = (id, k, n, cls) => { const el = $(id); if(!el) return; el.style.setProperty(id === 'skUlt' ? '--u' : '--k', k.toFixed(3)); const c = el.querySelector('.cdn'); if(c) c.textContent = n || '';
+    if(id !== 'skUlt') el.classList.toggle('cooling', k > 0); if(cls) for(const x in cls) el.classList.toggle(x, cls[x]); };
+  const pop = id => { const el = $(id); el.classList.remove('pop'); void el.offsetWidth; el.classList.add('pop'); };
+  for(const [id, k, max] of [['skSpin', 'spin', SPIN_CD], ['skDash', 'dash', DASH_CD]]){ const v = cd[k] || 0; if(skPrev[k] > 0 && v === 0) pop(id); skPrev[k] = v; set(id, v / max, v ? v + '' : ''); }
+  const u = Math.min(1, (run.ult || 0) / ULT_NEED); if(skPrev.u < 1 && u >= 1) pop('skUlt'); skPrev.u = u; set('skUlt', u, '', {ready:u >= 1});
+}
 function killFoe(f){
   f.dead = true; run.kills++; save.stats.kills++;
+  if(!run.ultLock) run.ult = Math.min(ULT_NEED, (run.ult || 0) + (f.boss ? 30 : 6));
   sfx('kill');
   for(let i = 0; i < (f.boss ? 40 : 10); i++){ const a = Math.random() * TAU, s = Math.random() * 3 + 1; fx.push({x:f.x + .5 + (f.boss ? .5 : 0), y:f.y + .5 + (f.boss ? .5 : 0), vx:Math.cos(a) * s, vy:Math.sin(a) * s, t:.6 + Math.random() * .3, c:f.col, r:3 + Math.random() * 4}); }
   gainXp(Math.round(f.xp * (1 + hubLv('xp') * .1)));
@@ -394,6 +459,7 @@ const itemName = it => it.it ? it.it.name + (it.it.plus ? ' +' + it.it.plus : ''
 
 function endTurn(){
   run.turns++; run.floorTurns++;
+  if(run.cd) for(const k in run.cd) if(run.cd[k] > 0) run.cd[k]--;
   if(run.turns % 5 === 0 && run.hp < maxHp()) run.hp++;
   // 적 차례
   for(const f of foes){ if(f.dead) continue; foeTurn(f); if(state !== 'play') return; }
@@ -724,6 +790,9 @@ function draw(dt, t){
   if(lungeT > 0){ lungeT -= dt; px += lungeDir[0] * TS * .3 * (lungeT / .12); py += lungeDir[1] * TS * .3 * (lungeT / .12); }
   if(bumpT > 0){ bumpT -= dt; px += bumpDir[0] * TS * .1; py += bumpDir[1] * TS * .1; }
   drawHero(px, py, TS, run.face || 1, t);
+  if(spinFx > 0){ spinFx -= dt; const k = spinFx / .35; ctx.strokeStyle = `rgba(0,122,255,${k})`; ctx.lineWidth = 5; ctx.beginPath(); ctx.arc(px, py, TS * (1.7 - k * .8), 0, TAU); ctx.stroke(); }
+  if(dashArmed){ ctx.strokeStyle = 'rgba(0,122,255,.55)'; ctx.setLineDash([6, 6]); ctx.lineWidth = 3; ctx.strokeRect(px - TS * 4.5, py - TS * .5, TS * 9, TS); ctx.strokeRect(px - TS * .5, py - TS * 4.5, TS, TS * 9); ctx.setLineDash([]); }
+  if(ultFx > 0){ ultFx -= dt; ctx.fillStyle = `rgba(255,210,63,${ultFx * .45})`; ctx.fillRect(0, 0, W, H); }
   // 효과
   for(const e of fx){
     e.t -= dt;
@@ -785,6 +854,7 @@ function updateHud(){
   const bands = run.bag.filter(b => b.k === 'band').length, cof = run.bag.filter(b => b.k === 'coffee').length;
   $('quickTxt').textContent = bands ? `반창고 ${bands}` : cof ? `커피 ${cof}` : '회복 없음';
   $('stairBtn').hidden = !(map && map[run.y * mw + run.x] === 2);
+  skillHud();
 }
 function log(t){ const el = $('log'); const d = document.createElement('div'); d.textContent = t; el.prepend(d); while(el.children.length > 4) el.lastChild.remove(); setTimeout(() => d.remove(), 4000); }
 let toastTimer = null;
@@ -821,6 +891,7 @@ function renderBag(){
 function closeBag(){ $('scrBag').classList.remove('on'); if(state === 'bag') state = 'play'; updateHud(); }
 $('bagBtn').onclick = openBag; $('bagClose').onclick = closeBag;
 $('quickBtn').onclick = quickHeal; $('stairBtn').onclick = descend;
+$('skSpin').onclick = useSpin; $('skDash').onclick = armDash; $('skUlt').onclick = useUlt;
 
 /* ───────── 입력 ───────── */
 let holdT = null;
@@ -850,6 +921,9 @@ addEventListener('keydown', e => {
     if(d){ e.preventDefault(); playerAct(d[0], d[1]); }
     if(e.code === 'KeyI' || e.code === 'KeyB') openBag();
     if(e.code === 'KeyH') quickHeal();
+    if(e.code === 'KeyQ') useSpin();
+    if(e.code === 'KeyF') armDash();
+    if(e.code === 'KeyR') useUlt();
     if(e.code === 'Enter' || e.code === 'KeyE') descend();
     if(e.code === 'Escape' || e.code === 'KeyP') openMenu();
   } else if(state === 'bag' && (e.code === 'Escape' || e.code === 'KeyI' || e.code === 'KeyB')) closeBag();
