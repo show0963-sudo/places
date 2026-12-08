@@ -241,6 +241,7 @@ dialog.dl{max-height:calc(100dvh - 32px);overflow:auto;box-sizing:border-box}
 .nav>.btn{box-shadow:0 10px 24px -10px rgba(0,122,255,.6)}
 @media(max-width:820px){.menu{display:none}}
 .right{display:flex;gap:8px;align-items:center;margin-left:auto}
+.nav{max-width:none!important;width:calc(100% - 2*clamp(14px,2.2vw,36px))!important}
 .right .btn{box-shadow:0 10px 24px -10px rgba(0,122,255,.6)}
 .tgl{width:42px;height:42px;border:0;border-radius:50%;display:grid;place-items:center;color:var(--ink);cursor:pointer;padding:0;transition:transform .3s}
 .tgl:hover{transform:rotate(-12deg)}.tgl svg{width:20px;height:20px;grid-area:1/1}
@@ -261,17 +262,38 @@ dialog.dl{max-height:calc(100dvh - 32px);overflow:auto;box-sizing:border-box}
 .room[data-id=camp] video{display:none}
 .room .ph{position:absolute;inset:0;display:grid;place-content:center;justify-items:center;gap:10px;color:light-dark(rgba(0,98,214,.55),rgba(100,176,255,.6));background:radial-gradient(60% 60% at 30% 30%,light-dark(rgba(0,122,255,.18),rgba(10,132,255,.22)),transparent 70%),radial-gradient(50% 50% at 75% 75%,light-dark(rgba(255,159,10,.16),rgba(255,159,10,.14)),transparent 70%),light-dark(#EEF1F6,#1C1C1E)}
 .room .ph svg{width:72px;height:72px}.room .ph span{font-size:13px;font-weight:600}
-.room[data-id=cook] video{display:none}
+
 .appcard{margin-top:14px;flex-direction:row!important;align-items:center;gap:18px!important;flex-wrap:wrap}
 .appcard>div:first-child{flex:1 1 260px}.appcard .btn{flex:none}
 .appcard{background:linear-gradient(160deg,var(--glb),var(--glb2));-webkit-backdrop-filter:blur(22px) saturate(1.8);backdrop-filter:blur(22px) saturate(1.8);box-shadow:inset 0 1px 0 var(--rim),inset 0 0 0 1px var(--edge),0 10px 30px -12px rgba(0,0,0,.14)}
+
+/* mobile polish 12-08 */
+.gdots{display:none}
+@media(max-width:820px){.route .num,.stop .num{display:none!important}}
+@media(max-width:820px){
+ .nav{top:max(8px,env(safe-area-inset-top));padding:5px 5px 5px 6px!important;border-radius:999px;background:linear-gradient(160deg,var(--glb),var(--glb2))!important;-webkit-backdrop-filter:blur(24px) saturate(1.8);backdrop-filter:blur(24px) saturate(1.8);box-shadow:inset 0 1px 0 var(--rim),inset 0 0 0 1px var(--edge),0 12px 30px -14px rgba(0,0,0,.25)!important}
+ .logo{background:none!important;box-shadow:none!important;-webkit-backdrop-filter:none!important;backdrop-filter:none!important;padding:0 6px 0 0!important;gap:8px}
+ .logo svg{width:34px!important;height:34px!important}
+ .right{gap:6px}.tgl{width:38px;height:38px;background:none!important;box-shadow:none!important}
+ .right .btn{min-height:38px;padding:0 16px;font-size:14px;box-shadow:none}
+ h1{font-size:clamp(28px,7.6vw,34px)}
+}
+@media(max-width:760px){
+ .gallery{display:flex!important;overflow-x:auto;scroll-snap-type:x mandatory;gap:12px;margin:22px calc(-1*max(4vw,16px)) 0;padding:4px max(4vw,16px) 14px;scrollbar-width:none;scroll-padding-inline:max(4vw,16px)}
+ .gallery::-webkit-scrollbar{display:none}
+ .gallery .room{flex:0 0 84%;aspect-ratio:4/5;scroll-snap-align:start}
+ .cap .line{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;max-height:none}
+ .gdots{display:flex;justify-content:center;gap:6px;margin-top:2px}
+ .gdots i{width:6px;height:6px;border-radius:3px;background:var(--ink3,rgba(120,120,128,.35));transition:width .3s,background .3s}
+ .gdots i.on{width:18px;background:var(--ac)}
+}
 </style>
 </head>
 <body>
 <div class="bgfx" aria-hidden="true"></div>
 <nav class="nav" aria-label="주 메뉴">
   <a class="logo" href="#top"><svg viewBox="0 0 100 100" aria-hidden="true"><defs><linearGradient id="lgB" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#40A0FF"/><stop offset="1" stop-color="#0062D6"/></linearGradient><linearGradient id="lgS" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff" stop-opacity=".38"/><stop offset=".46" stop-color="#fff" stop-opacity="0"/></linearGradient></defs><rect width="100" height="100" rx="23" fill="url(#lgB)"/><path d="M18 74 V16 L50 30 V60 Z" fill="#fff" fill-opacity=".92"/><path d="M50 60 V30 L82 16 V74 Z" fill="#fff" fill-opacity=".6"/><path d="M18 74 L50 60 L82 74 L50 88 Z" fill="#fff" fill-opacity=".62"/><path d="M27 36 L40 41 V53 L27 49 Z" fill="#007AFF"/><rect x="57" y="56" width="16" height="7" rx="3.5" transform="skewY(-24) translate(0 30)" fill="#fff"/><rect width="100" height="100" rx="23" fill="url(#lgS)"/><rect x=".5" y=".5" width="99" height="99" rx="22.5" fill="none" stroke="#fff" stroke-opacity=".3"/></svg>누크</a>
-  <div class="menu glass"><a href="#rooms">방 둘러보기</a><a href="#how">활용</a><a href="#feed">영상·게임</a><a href="#plans">요금·앱</a></div>
+  <div class="menu glass"><a href="#rooms">방 둘러보기</a><a href="#how">활용</a><a href="#feed">체험</a><a href="#plans">요금·앱</a></div>
   <div class="right"><button class="tgl glass" id="tgl" type="button" aria-label="라이트·다크 바꾸기"><svg class="i-sun" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="4.5"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></svg><svg class="i-moon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 14.5A8 8 0 0 1 9.5 4 8 8 0 1 0 20 14.5z"/></svg></button><a class="btn pri" href="https://show0963-sudo.github.io/places/violin/" target="_blank" rel="noopener">무료로 써 보기</a></div>
 </nav>
 
@@ -279,12 +301,12 @@ dialog.dl{max-height:calc(100dvh - 32px);overflow:auto;box-sizing:border-box}
 <section class="band wrap" id="rooms" style="padding-top:28px">
   <div class="hhead">
     <div>
-      <h1>취미에 맞는 방을 그리고,<br>그 방에서 쓰는 앱까지 한 번에</h1>
+      <h1>취미에 맞는 방을 그리고,<br>그 방에서 쓰는 앱까지 한&nbsp;번에</h1>
       <p class="lead">방을 고르면 그 취미 앱과 방 꾸미기가 한 구독으로 이어져요.</p>
     </div>
   </div>
 
-  <div class="gallery" id="roomGrid" aria-label="방 둘러보기: 마우스를 올리거나 눌러 보세요"></div>
+  <div class="gallery" id="roomGrid" aria-label="방 둘러보기: 마우스를 올리거나 눌러 보세요"></div><div class="gdots" id="gdots" aria-hidden="true"></div>
   <p class="sample">방 사진과 영상은 3D로 렌더링한 시안이에요. 가구와 화면 구성은 예시예요.</p>
 </section>
 
@@ -337,7 +359,7 @@ dialog.dl{max-height:calc(100dvh - 32px);overflow:auto;box-sizing:border-box}
     <div>이용약관 · 개인정보 처리방침 · 환불 규정<br>(정식 오픈 때 연결)</div>
   </div>
 </footer>
-<nav class="tabbar glass" aria-label="빠른 메뉴"><a href="#rooms" class="on">방</a><a href="#how">활용</a><a href="#feed">영상·게임</a><a href="#plans">요금·앱</a></nav>
+<nav class="tabbar glass" aria-label="빠른 메뉴"><a href="#rooms" class="on">방</a><a href="#how">활용</a><a href="#feed">체험</a><a href="#plans">요금·앱</a></nav>
 
 <script>
 {
@@ -348,7 +370,7 @@ const ROOMS=[
  {id:'gym',name:'운동방',st:['ok','지금 열림'],desc:'내 기구와 목표에 맞춰 오늘 운동을 짜 주고 기록하는 홈짐.',app:'운동방: 기구별 루틴, 스트레칭, 주간 기록, 식단 메모',space:'고무 바닥, 전신 거울, 덤벨 랙, 매트 자리',mat:'방진 고무 매트, 거울 고정, 랙 선반',scr:'TV에 오늘의 루틴과 타이머',tier:'지금은 무료',cta:['운동방 들어가기','https://show0963-sudo.github.io/places/gym/']},
  {id:'game',name:'게임방',st:['ac','새 게임 업데이트'],desc:'주기적으로 올라오는 미니게임과 순위, 모은 게임이 진열대에 쌓여요.',app:'미니게임, 게임 추천, 점수 순위',space:'모니터 벽, 간접조명, 흡음, 진열 선반',mat:'LED 바, 흡음 타일, 선반 브래킷',scr:'모니터 벽에 새 게임과 순위',tier:'지금은 무료',cta:['게임방 들어가기','https://show0963-sudo.github.io/places/games/']},
  {id:'camp',name:'캠핑',st:['wait','준비 중'],desc:'텐트 안을 거실처럼, 타프 아래 주방까지. 인원별 텐트 구성을 짜 주는 야외 방.',app:'캠핑: 인원별 텐트 구성(솔로·커플·가족·차박), 장비 체크리스트',space:'텐트 배치, 타프, 랜턴, 화로대 자리',mat:'텐트·매트·침낭, 랜턴, 쿨러',scr:'태블릿에 장비 목록과 배치도',tier:'준비 중',cta:null},
- {id:'cook',name:'조리방',st:['wait','준비 중'],desc:'카페 음료, 제과제빵, 집밥 요리를 레시피와 타이머로 따라 하는 주방.',app:'조리방: 레시피 단계 안내, 계량 변환, 타이머, 재료 장보기 목록',space:'아일랜드 작업대, 오븐 자리, 수납, 조명',mat:'상판, 타일 백스플래시, 선반',scr:'태블릿에 레시피 단계와 타이머',tier:'준비 중',cta:null,noimg:1}
+ {id:'cook',name:'조리방',st:['ok','지금 열림'],desc:'카페 음료, 제과제빵, 집밥 요리를 단계별 타이머로 따라 하는 주방.',app:'조리방: 레시피 20가지 단계 연습, 여러 개 타이머, 배합·틀 크기 계산, 가진 장비로 할 수 있는 레시피, 업적과 주간 도전 랭킹',space:'일자 주방과 아일랜드 작업대, 오븐·에스프레소 머신 자리, 펜던트 조명',mat:'이케아 주방·아일랜드, 오븐·믹서·그라인더 실제 판매 상품',scr:'태블릿에 레시피 단계와 오븐 타이머',tier:'지금은 무료',cta:['조리방 들어가기','https://show0963-sudo.github.io/places/kitchen/']}
 ];
 const grid=document.getElementById('roomGrid');
 grid.innerHTML=ROOMS.map(r=>`<div class="room" tabindex="0" data-id="${r.id}" role="group" aria-label="${r.name}">
@@ -411,6 +433,9 @@ const tabs=[...document.querySelectorAll('.tabbar a')];
 if('IntersectionObserver' in window){const so=new IntersectionObserver(es=>es.forEach(en=>{if(en.isIntersecting){tabs.forEach(a=>a.classList.toggle('on',a.getAttribute('href')==='#'+en.target.id))}}),{rootMargin:'-45% 0px -50% 0px'});['rooms','how','feed','plans'].forEach(id=>{const el=document.getElementById(id);if(el)so.observe(el)})}
 if('serviceWorker' in navigator&&location.protocol==='https:'){navigator.serviceWorker.register('sw.js').catch(()=>{})}
 }
+
+// mobile room carousel dots
+(()=>{const g=document.getElementById('roomGrid'),d=document.getElementById('gdots');if(!g||!d)return;const n=g.children.length;d.innerHTML='<i></i>'.repeat(n);const ds=[...d.children];const upd=()=>{const c=g.children[0];if(!c)return;const w=c.getBoundingClientRect().width+12;const k=Math.min(n-1,Math.round(g.scrollLeft/w));ds.forEach((e,i)=>e.classList.toggle('on',i===k))};g.addEventListener('scroll',upd,{passive:true});upd()})();
 </script>
 </body>
 </html>
