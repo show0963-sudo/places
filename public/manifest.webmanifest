@@ -1,6 +1,6 @@
 {
-  "name": "블레스 루미",
-  "short_name": "루미",
+  "name": "블레스 누크",
+  "short_name": "누크",
   "description": "취미에 맞는 방을 그리고, 그 방에서 쓰는 앱과 자재 팁까지.",
   "id": "/",
   "start_url": "/?source=pwa",
