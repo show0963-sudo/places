@@ -1,0 +1,2 @@
+Character models and hairstyles: "Universal Base Characters" by Quaternius (https://quaternius.com)
+License: CC0 1.0 Universal (Public Domain). Textures were resized and normal/roughness maps removed for the web.
