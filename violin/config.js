@@ -19,13 +19,14 @@ window.VP_CONFIG = {
 
   // 후원: 폰은 토스 앱을 바로 열고, PC는 QR과 계좌 복사를 보여 준다.
   donate: {
-    name: '베넷',
+    name: '블레스 누크',
     text: '이 앱이 연습에 도움이 됐다면 커피 한 잔으로 응원해 주세요.',
     tossLink: 'supertoss://send?amount=0&bank=KB%EA%B5%AD%EB%AF%BC%EC%9D%80%ED%96%89&accountNo=95550096362&origin=qr',
     tossQr: 'donate-toss.png',
     url: '',          // https 송금 링크가 따로 있으면(예: toss.me/아이디) 여기에
-    bank: '국민은행',
-    account: '9 5550 0963 62',
-    holder: '배은총'
+    // 계좌번호·예금주는 공개 저장소에 두지 않아요. QR과 토스 바로 열기만 써요
+    bank: '',
+    account: '',
+    holder: ''
   }
 };
