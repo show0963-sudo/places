@@ -293,19 +293,54 @@ function flyItem(k){
   const c = L.cells.get(k);
   flyers.push({k, item:c.item, x:ox + (c.x + .5) * cell, y:oy + (c.y + .5) * cell, t:0, rot:c.rot});
 }
+/* 지금 선에서 끝까지 갈 수 있는 길을 찾아요(못 찾으면 null) */
+function completeFrom(pth, budget){
+  const vis = new Map(), keys = new Set();
+  for(const k of pth){ vis.set(k, (vis.get(k) || 0) + 1); const c = L.cells.get(k); if(c.key !== undefined) keys.add(c.key); }
+  const need = totalNeeded(); let cnt = pth.length, nodes = 0; const out = [];
+  const ok = k => { const c = L.cells.get(k); if(!c) return false; if((vis.get(k) || 0) >= c.cap) return false;
+    if(c.door !== undefined && !keys.has(c.door)) return false; if(c.portal !== undefined && (vis.get(c.pair) || 0) >= 1) return false; return true; };
+  const add = k => { vis.set(k, (vis.get(k) || 0) + 1); out.push(k); cnt++; const c = L.cells.get(k); if(c.key !== undefined && !keys.has(c.key)){ keys.add(c.key); return true; } return false; };
+  const del = (k, kk) => { vis.set(k, vis.get(k) - 1); out.pop(); cnt--; if(kk) keys.delete(L.cells.get(k).key); };
+  const go = (h, prev) => {
+    if(cnt >= need) return true; if(++nodes > budget) return false;
+    const [x, y] = parse(h);
+    const mv = [[1, 0], [-1, 0], [0, 1], [0, -1]].map(([a, b]) => (x + a) + ',' + (y + b)).filter(k => k !== prev && ok(k));
+    // 갈 곳이 적은 칸부터 가 보면 빨리 찾아요
+    mv.sort((a, b) => onward(a) - onward(b));
+    for(const k of mv){
+      const k1 = add(k), c = L.cells.get(k);
+      let r;
+      if(c.portal !== undefined){ const k2 = add(c.pair); r = go(c.pair, k); if(!r) del(c.pair, k2); }
+      else r = go(k, h);
+      if(r) return true; del(k, k1);
+    }
+    return false;
+  };
+  const onward = k => { const [x, y] = parse(k); let n = 0; for(const [a, b] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) if(ok((x + a) + ',' + (y + b))) n++; return n; };
+  const pv = pth.length >= 2 ? pth[pth.length - 2] : null;
+  const found = go(pth[pth.length - 1], pv); completeFrom.nodes = nodes; return found ? out : null;
+}
 function hint(){
   if(save.hints <= 0 || state !== 'play') return;
-  // 정답과 같은 데까지 되돌리고 다음 세 걸음을 보여 줘요
+  // 지금 선을 최대한 살려서 이어 갈 길을 찾고, 안 되면 한 칸씩 되돌려요(최후엔 정답이 갈라진 곳까지)
   const sol = L.solution;
   let m = 0; while(m < path.length && m < sol.length && path[m] === sol[m]) m++;
-  while(path.length > Math.max(1, m)){ const k = path.pop(); const v = visits.get(k) - 1; if(v <= 0) visits.delete(k); else visits.set(k, v); }
+  let rest = null, keep = path.length, spent = 0;
+  for(; keep > Math.max(1, m) && spent < 60000; keep--){
+    const prevC = keep >= 2 ? L.cells.get(path[keep - 2]) : null;
+    if(prevC && prevC.portal !== undefined && prevC.pair === path[keep - 1]) continue; // 옷장 문 사이에서는 끊지 않아요
+    rest = completeFrom(path.slice(0, keep), 12000); spent += completeFrom.nodes; if(rest) break;
+  }
+  if(!rest){ keep = Math.max(1, m); rest = sol.slice(keep); }
+  const rewound = keep < path.length;
+  while(path.length > keep){ const k = path.pop(); const v = visits.get(k) - 1; if(v <= 0) visits.delete(k); else visits.set(k, v); }
   keysHeld = new Set(); for(const k of path){ const c = L.cells.get(k); if(c.key !== undefined) keysHeld.add(c.key); }
   flyers = flyers.filter(f => (visits.get(f.k) || 0) >= L.cells.get(f.k).cap);
-  hintPath = sol.slice(path.length, path.length + 4);
+  hintPath = rest.slice(0, 4);
   save.hints--; hintsUsed++; if(cur && !cur.daily && !cur.ta){ save.hintWorld = save.hintWorld || {}; save.hintWorld[cur.wi] = 1; } persist(); sfx('key'); updateHud();
-  toastTip('반짝이는 칸을 따라가 봐요');
+  toastTip(rewound ? '막히는 곳까지 되돌렸어요. 반짝이는 칸을 따라가 봐요' : '지금 선 그대로 이어 갈 수 있어요. 반짝이는 칸을 따라가 봐요');
 }
-
 function starsFor(){ return hintsUsed === 0 && undos === 0 ? 3 : hintsUsed <= 1 && undos <= 6 ? 2 : 1; }
 let unlockedNow = [];
 /* 타임어택: 3분 동안 점점 커지는 퍼즐을 최대한 많이 */
@@ -784,5 +819,5 @@ addEventListener('pointerdown', () => { audio(); if(actx && actx.state === 'susp
 demoSetup(); resize(); showOnly('scrTitle');
 if(window.GameRank) GameRank.init('one-stroke').then(r => { if(!r) return; showOnly('scrRank'); if(r.error) toastTip(r.error); });
 requestAnimationFrame(loop);
-window.__os = {get state(){ return state; }, canEnter, tryMove, headCell, get done(){ return stepsDone() >= totalNeeded(); }, get L(){ return L; }, get path(){ return path; }, get save(){ return save; }, start:(w, l, d) => startLevel(w, l, d), solve:() => { const sol = L.solution; for(let i = path.length; i < sol.length; i++){ if(L.cells.get(sol[i - 1]).portal !== undefined && L.cells.get(sol[i - 1]).pair === sol[i] && path[path.length - 1] === sol[i]) continue; tryMove(sol[i]); } }, gen:generate, getLevel};
+window.__os = {get state(){ return state; }, canEnter, tryMove, headCell, get done(){ return stepsDone() >= totalNeeded(); }, get L(){ return L; }, get path(){ return path; }, get save(){ return save; }, start:(w, l, d) => startLevel(w, l, d), solve:() => { const sol = L.solution; for(let i = path.length; i < sol.length; i++){ if(L.cells.get(sol[i - 1]).portal !== undefined && L.cells.get(sol[i - 1]).pair === sol[i] && path[path.length - 1] === sol[i]) continue; tryMove(sol[i]); } }, gen:generate, getLevel, hint, completeFrom};
 })();
