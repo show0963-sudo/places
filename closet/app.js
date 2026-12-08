@@ -381,7 +381,7 @@ function render(tab=S.tab){ if(tab!=='today') S.occDay=null; else if(S.evSig!==S
    ({today:renderToday, closet:renderCloset, fit:renderFit, plan:renderPlan, color:renderColor, buy:renderBuy, rank:renderRank})[tab](); }
 function renderTheme(){ const d=document.documentElement.dataset.theme==='dark'; $('#themeBtn').innerHTML = ico(d?'sun':'moon'); }
 $('#themeBtn').onclick = () => { const d=document.documentElement.dataset.theme==='dark'?'light':'dark'; document.documentElement.dataset.theme=d; try{localStorage.setItem('nook-theme', d)}catch(e){} for(const k in silCache) delete silCache[k]; renderTheme(); render(); };
-matchMedia('(prefers-color-scheme: dark)').addEventListener('change', e => { try{ if(localStorage.getItem('nook-theme')) return; }catch(_){} document.documentElement.dataset.theme=e.matches?'dark':'light'; renderTheme(); });
+addEventListener('nook-theme', () => { renderTheme(); render(); }); // 기기 설정은 따르지 않고 누크 테마(기본 라이트)를 따라요
 
 const pieceHtml = (p, label) => p.gap
   ? `<button class="piece gap" data-gap="${p.sub}" data-tip="옷장에 맞는 옷이 없어요. 이런 옷이 있으면 좋아요."><span class="ph">${ico('plus')}</span><span>${esc(p.label)}<small>${esc(label)} · 없음</small></span></button>`
