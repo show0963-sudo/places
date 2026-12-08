@@ -70,13 +70,21 @@
 <div id="touch" hidden>
   <div class="stick-zone" id="stickZone"><div class="stick" id="stick"><i id="stickKnob"></i></div></div>
   <div class="tbtns">
-    <button class="tb skill glass" id="tSkill"><span>기술</span><svg viewBox="0 0 40 40"><circle cx="20" cy="20" r="18" id="skillRing"/></svg></button>
-    <button class="tb dodge glass" id="tDodge"><span>구르기</span></button>
-    <button class="tb atk" id="tAtk"><span>공격</span></button>
+    <button class="tb skill glass" id="tSkill" data-slot="skill" aria-label="기술"><i class="ic" data-ic="skill"></i><i class="cdm"></i><b class="cdn"></b></button>
+    <button class="tb ult glass" id="tUlt" data-slot="ult" aria-label="필살기"><i class="ring"></i><i class="ic" data-ic="ult"></i></button>
+    <button class="tb dodge glass" id="tDodge" data-slot="dodge" aria-label="구르기"><i class="ic" data-ic="dodge"></i><i class="cdm"></i></button>
+    <button class="tb atk" id="tAtk" data-slot="atk" aria-label="공격"><i class="ring"></i><i class="ic" data-ic="atk"></i></button>
   </div>
+  <div class="aimtip" id="aimTip" hidden>끌어서 조준하고 손을 떼면 써요</div>
 </div>
 <!-- 키보드 안내 (PC) -->
-<div class="keys glass" id="keys" hidden><span><b>WASD</b> 이동</span><span><b>J</b>·클릭 공격</span><span><b>K</b>·스페이스 구르기</span><span><b>L</b>·우클릭 기술 <i id="skillCdTxt"></i></span></div>
+<div class="keys" id="keys" hidden>
+  <div class="hb glass" data-slot="atk"><i class="ring"></i><i class="ic" data-ic="atk"></i><kbd>J</kbd><small>공격 · 길게 차지</small></div>
+  <div class="hb glass" data-slot="dodge"><i class="ic" data-ic="dodge"></i><i class="cdm"></i><kbd>Space</kbd><small>구르기</small></div>
+  <div class="hb glass" data-slot="skill"><i class="ic" data-ic="skill"></i><i class="cdm"></i><b class="cdn"></b><kbd>L</kbd><small id="skillName">기술</small></div>
+  <div class="hb glass ult" data-slot="ult"><i class="ring"></i><i class="ic" data-ic="ult"></i><kbd>Q</kbd><small id="ultName">필살기</small></div>
+  <span class="kmove"><b>WASD</b> 이동 · 마우스로 조준</span>
+</div>
 
 <div class="banner" id="banner"><b id="bannerBig"></b><span id="bannerSmall"></span></div>
 <div class="modal-wrap" id="modalWrap" hidden><div class="modal glass" id="modal"></div></div>

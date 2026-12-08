@@ -18,12 +18,45 @@ export function banner(big, small = '', sec = 1.6){
   $('banner').classList.add('on'); clearTimeout(banT); banT = setTimeout(() => $('banner').classList.remove('on'), sec * 1000);
 }
 
+
+/* 기술 아이콘(선 그림) */
+const SV = d => `<svg viewBox="0 0 24 24">${d}</svg>`;
+const ICONS = {
+  sword: SV('<path d="M4 4h4l9 9-4 4-9-9z"/><path d="M11 20l9-9M16.5 16.5L21 21"/>'),
+  axe: SV('<path d="M5 21L15 8"/><path d="M13 4c3-1 6 0 7 2-2 4-5 6-9 6l-1-1c0-3 1-5 3-7z"/>'),
+  wand: SV('<path d="M4 20l10-10"/><path d="M15 3l1.2 2.8L19 7l-2.8 1.2L15 11l-1.2-2.8L11 7l2.8-1.2z"/>'),
+  daggers: SV('<path d="M5 19l9-9M14 10l4-6 2 2-6 4"/><path d="M19 19l-9-9M10 10L6 4 4 6l6 4"/>'),
+  shield: SV('<path d="M12 3l7 3v5c0 5-3 8-7 10-4-2-7-5-7-10V6z"/><path d="M8 12h8M12 8v8"/>'),
+  whirl: SV('<path d="M12 12m-2 0a2 2 0 104 0 4 4 0 10-8 0 6 6 0 1012 0 8 8 0 10-16 0"/>'),
+  meteor: SV('<circle cx="15" cy="15" r="4"/><path d="M3 3l8 8M7 3l6 6M3 7l6 6"/>'),
+  smoke: SV('<path d="M5 15a3 3 0 010-6 4 4 0 017.5-1.5A3.5 3.5 0 1118 15z"/><path d="M8 19h9M10 22h5"/>'),
+  roll: SV('<path d="M20 12a8 8 0 11-3-6.2"/><path d="M20 4v4h-4"/><path d="M9 12l2 2 4-4"/>'),
+  burst: SV('<path d="M12 2l2.4 6.2L21 9l-5 4.4L17.5 21 12 17.3 6.5 21 8 13.4 3 9l6.6-.8z"/>'),
+};
+const HERO_IC = { knight:['sword','shield'], barbarian:['axe','whirl'], mage:['wand','meteor'], rogue:['daggers','smoke'] };
+let slotEls = null; const slotPrev = {};
+function slots(){ if(!slotEls){ slotEls = {}; document.querySelectorAll('[data-slot]').forEach(el => (slotEls[el.dataset.slot] ||= []).push(el)); } return slotEls; }
+function setSlot(name, k, num, cls){
+  for(const el of slots()[name] || []){
+    if(k !== null) el.style.setProperty(name === 'ult' || name === 'atk' ? '--u' : '--k', k.toFixed(3));
+    if(num !== undefined){ const n = el.querySelector('.cdn'); if(n) n.textContent = num; }
+    if(cls) for(const [c, on] of Object.entries(cls)) el.classList.toggle(c, on);
+    if(name === 'skill' || name === 'dodge') el.classList.toggle('cooling', k > 0.001);
+  }
+}
+function popSlot(name){ for(const el of slots()[name] || []){ el.classList.remove('pop'); void el.offsetWidth; el.classList.add('pop'); } }
+
 let last = {};
 export const UI = {
   showHud(on){
     $('hud').hidden = !on; $('camp').hidden = on;
     const touch = G().input.touch; $('touch').hidden = !on || !touch; $('keys').hidden = !on || touch;
-    if(on){ last = {}; const h = HEROES[G().run.hero]; const f = $('hudFace'); f.textContent = h.name[0]; f.style.background = h.color; UI.blessBar(); }
+    if(on){ last = {}; const h = HEROES[G().run.hero]; UI.skillIcons(h); const f = $('hudFace'); f.textContent = h.name[0]; f.style.background = h.color; UI.blessBar(); }
+  },
+  skillIcons(h){
+    const [a, k] = HERO_IC[h.id] || ['sword', 'burst'];
+    document.querySelectorAll('[data-ic]').forEach(el => { const t = el.dataset.ic; el.innerHTML = ICONS[t === 'atk' ? a : t === 'skill' ? k : t === 'dodge' ? 'roll' : 'burst']; });
+    const sn = $('skillName'), un = $('ultName'); if(sn) sn.textContent = h.skill.name; if(un) un.textContent = h.ult ? h.ult.name : '필살기';
   },
   combo(n){ const el = $('comboTxt'); if(n >= 5){ el.textContent = `${n} 연속!`; el.style.opacity = 1; } else el.style.opacity = 0; },
   boss(name, k){ if(!name){ $('bossBar').hidden = true; return; } $('bossBar').hidden = false; $('bossName').textContent = name; $('bossFill').style.width = (k * 100) + '%'; },
@@ -46,9 +79,15 @@ export const UI = {
     if(last.hp !== hp || last.max !== P.maxHp){ last.hp = hp; last.max = P.maxHp; const f = $('hpFill'); f.style.width = (k * 100) + '%'; f.classList.toggle('low', k < 0.3); $('hpTxt').textContent = `${hp} / ${P.maxHp}`; }
     if(last.coins !== r.coins){ last.coins = r.coins; $('coinTxt').textContent = fmt(r.coins); }
     if(boss){ const bk = Math.max(0, boss.hp / boss.maxHp); if(Math.abs((last.bk ?? -1) - bk) > 0.002){ last.bk = bk; $('bossFill').style.width = (bk * 100) + '%'; } }
-    const cd = P.skillCd, max = P.hero.skill.cd * (1 - r.stats.cdr);
-    const ck = Math.round(cd * 10);
-    if(last.cd !== ck){ last.cd = ck; const ring = $('skillRing'); ring.style.strokeDashoffset = (113 * (cd / max)) + ''; $('tSkill').classList.toggle('cool', cd > 0); $('skillCdTxt').textContent = cd > 0 ? Math.ceil(cd) + '초' : '준비됨'; }
+    // 기술 칸: 쿨타임 부채꼴·숫자, 준비되면 반짝
+    const cd = P.skillCd, max = P.hero.skill.cd * (1 - r.stats.cdr), ck = Math.round(cd * 20);
+    if(last.cd !== ck){ if(last.cd > 0 && ck === 0) popSlot('skill'); last.cd = ck; setSlot('skill', cd / max, cd > 0 ? Math.ceil(cd) + '' : ''); }
+    const dmax = r.stats.dodgeCd || 1, dk = Math.round(P.dodgeCd * 20);
+    if(last.dk !== dk){ last.dk = dk; setSlot('dodge', P.dodgeCd / dmax); }
+    const u = Math.floor(P.ult || 0);
+    if(last.u !== u){ if(last.u < 100 && u >= 100) popSlot('ult'); last.u = u; setSlot('ult', u / 100, undefined, { ready: u >= 100 }); }
+    const ch = Math.round((P.state === 'charge' ? P.charge : 0) * 40);
+    if(last.ch !== ch){ last.ch = ch; setSlot('atk', ch / 40, undefined, { charging: ch > 0, full: ch >= 40 }); }
   },
   pause(){
     const g = G(); if(g.mode !== 'run') return; g.mode = 'pause'; g.input.atk = false; sfx.click();
@@ -69,7 +108,7 @@ export const UI = {
     $('heroCards').innerHTML = HERO_ORDER.map(id => { const h = HEROES[id], own = !!s.heroes[id];
       return `<button class="hcard ${s.hero === id ? 'on' : ''} ${own ? '' : 'lock'}" data-h="${id}"><span class="dot" style="background:${h.color}">${own ? h.name[0] : '🔒'}</span><b>${h.name}</b><small>${own ? (s.hero === id ? '선택됨' : '고르기') : `💎 ${h.price}`}</small></button>`; }).join('');
     const h = HEROES[s.hero];
-    $('heroInfo').innerHTML = `<b>${h.name}</b> · ${esc(h.desc)}<br>특기: ${esc(h.passive)}<br>기술 <b>${esc(h.skill.name)}</b>: ${esc(h.skill.desc)}<div class="stats"><span>체력 ${h.hp}</span><span>공격 ${h.atk}</span><span>속도 ${h.spd}</span><span>${h.ranged ? '원거리' : '근거리'}</span></div>`;
+    $('heroInfo').innerHTML = `<b>${h.name}</b> · ${esc(h.desc)}<br>특기: ${esc(h.passive)}<br>기술 <b>${esc(h.skill.name)}</b>: ${esc(h.skill.desc)}<br>필살기 <b>${esc(h.ult.name)}</b>: ${esc(h.ult.desc)} (때릴수록 게이지가 차요)<div class="stats"><span>체력 ${h.hp}</span><span>공격 ${h.atk}</span><span>속도 ${h.spd}</span><span>${h.ranged ? '원거리' : '근거리'}</span></div>`;
     document.querySelectorAll('.hcard').forEach(b => b.onclick = () => {
       initAudio(); const id = b.dataset.h, hh = HEROES[id];
       if(!s.heroes[id]){
