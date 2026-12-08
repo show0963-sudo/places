@@ -438,11 +438,23 @@ table.rank a{color:var(--info);font-weight:600;text-decoration:none}
   <div class="card">
     <h2>악보 넣기</h2>
     <div class="row"><input type="file" id="scoreFile" accept=".xml,.musicxml,.mxl,application/vnd.recordare.musicxml+xml,application/vnd.recordare.musicxml"></div>
-    <p class="hint" style="line-height:1.6">MusicXML(.musicxml · .xml · .mxl) 악보를 받습니다. PDF·사진 악보는 MuseScore 4에서 "PDF 가져오기"로 바꾼 뒤 <b>내보내기 → MusicXML</b> 하세요. MuseScore.com·IMSLP 등에서 MusicXML을 직접 받을 수도 있습니다. 반주가 같이 있는 악보(바이올린+피아노 등)면 연습 탭에서 바이올린 파트를 고르세요. 나머지 파트는 <b>🎹 악보 반주</b>로 자동 연주됩니다(볼륨은 '반주' 슬라이더, 반주 영상을 넣으면 영상이 우선).</p>
+    <p class="hint" style="margin-top:6px">MusicXML(.musicxml, .xml, .mxl) 파일을 골라 넣어요.</p>
+    <h3>링크로 가져오기</h3>
+    <div class="row"><input type="url" id="scoreUrl" placeholder="MusicXML 또는 MXL 파일 주소 (https://…)" style="flex:1;min-width:220px"><button id="scoreUrlBtn" class="primary">가져오기</button></div>
+    <div id="scoreUrlMsg" class="hint" style="margin-top:6px">GitHub, Dropbox 공유 링크도 돼요. 웹페이지 주소가 아니라 파일 주소를 넣어 주세요.</div>
+    <details style="margin-top:12px"><summary>MusicXML 악보 구하는 곳</summary>
+      <ul class="hint" style="line-height:1.7;margin:8px 0 0 18px;padding:0">
+        <li>MuseScore.com: 악보 페이지에서 [다운로드]를 누르고 MusicXML을 골라요. 로그인이 필요하고, 일부 악보는 유료 구독이 필요할 수 있어요.</li>
+        <li>IMSLP: 대부분 PDF지만, 일부 곡은 MusicXML이나 MuseScore 파일도 함께 올라와 있어요.</li>
+        <li>구매한 악보: 판매 사이트에서 MusicXML 받기를 제공하면 그 파일을 쓰면 돼요. PDF만 있으면 아래 방법으로 바꿔요.</li>
+        <li>PDF나 사진 악보: MuseScore 4의 PDF 가져오기나 무료 악보 인식 프로그램 Audiveris로 MusicXML을 만들어요. 인식이 틀릴 수 있으니 한 번 훑어 고쳐 주세요.</li>
+        <li>악보 프로그램(MuseScore, Sibelius, Finale, Dorico): [내보내기]에서 MusicXML을 고르면 돼요.</li>
+        <li>링크로 안 될 때: 사이트가 다른 곳에서 가져가는 것을 막은 경우예요. 파일을 받아 위 [파일 선택]으로 올려 주세요.</li>
+      </ul></details>
   </div>
   <div class="card" style="margin-top:12px">
     <h2>무료 악보 찾기</h2>
-    <p class="hint">OpenScore(저작권 없는 CC0 악보) — 현악 4중주 약 200곡, 가곡(노래+피아노) 약 1,460곡. 4중주는 바이올린 1 파트를, 가곡은 노래 선율을 연습하고 나머지 파트는 🎹 악보 반주로 같이 울립니다.</p>
+    <p class="hint">OpenScore(저작권 없는 CC0 악보) — 현악 4중주 약 200곡, 가곡(노래+피아노) 약 1,460곡. 4중주는 바이올린 1 파트를, 가곡은 노래 선율을 연습하고 나머지 파트는 악보 반주로 같이 울려요.</p>
     <div class="row"><input type="search" id="osQ" placeholder="작곡가·곡명 (예: Mozart, Schubert, Ave Maria)" style="flex:1;min-width:200px">
       <div class="seg" id="osSeg"><button data-os="" class="on">전체</button><button data-os="q">현악 4중주</button><button data-os="l">가곡</button></div></div>
     <div class="list" id="osList" style="margin-top:10px"></div>
@@ -1339,6 +1351,27 @@ async function renderLibrary(){const all=(await DB.all('scores')).sort((a,b)=>(b
       <button data-open="${r.id}" class="primary">연습</button><button data-del="${r.id}">삭제</button></div>`}).join('')||'<div class="empty">악보가 없어요.</div>';
   $$('[data-open]').forEach(b=>b.onclick=async()=>{const r=await DB.get('scores',b.dataset.open);switchTab('practice');openPiece(r)});
   $$('[data-del]').forEach(b=>b.onclick=async()=>{const r=await DB.get('scores',b.dataset.del);if(!confirm(`「${r.name}」을(를) 악보함에서 지울까요?`))return;await DB.del('scores',r.id);try{await DB.del('videos',r.id)}catch(e){}renderLibrary()});}
+/* 링크로 악보 가져오기: 공유 링크는 바로 받는 주소로 바꾸고, 내용으로 MusicXML/MXL 을 가린다 */
+function directScoreUrl(u){try{const x=new URL(u);
+  if(x.hostname==='github.com'&&/\/blob\//.test(x.pathname))return`https://raw.githubusercontent.com${x.pathname.replace('/blob/','/')}`;
+  if(/(^|\.)dropbox\.com$/.test(x.hostname)){x.searchParams.set('dl','1');x.hostname='dl.dropboxusercontent.com';return x.href}
+  const g=x.hostname==='drive.google.com'&&x.pathname.match(/\/file\/d\/([^/]+)/);if(g)return`https://drive.google.com/uc?export=download&id=${g[1]}`;
+  return x.href}catch(e){return null}}
+$('#scoreUrlBtn').onclick=async()=>{const raw=$('#scoreUrl').value.trim(),msg=$('#scoreUrlMsg'),btn=$('#scoreUrlBtn');
+  const url=directScoreUrl(raw);if(!url||!/^https?:\/\//.test(url)){msg.textContent='https:// 로 시작하는 주소를 넣어 주세요';return}
+  btn.disabled=true;msg.textContent='가져오는 중…';
+  try{let res;try{res=await fetch(url)}catch(e){throw new Error('CORS')}
+    if(!res.ok)throw new Error(`주소를 열지 못했어요 (HTTP ${res.status}). 공개된 파일인지 확인해 주세요`);
+    const u8=new Uint8Array(await res.arrayBuffer());if(u8.length>20*1024*1024)throw new Error('파일이 너무 커요(20MB 넘음)');
+    const isZip=u8[0]===0x50&&u8[1]===0x4b;let data,kind;
+    if(isZip){let bin='';for(let i=0;i<u8.length;i+=8192)bin+=String.fromCharCode.apply(null,u8.subarray(i,i+8192));data=bin;kind='mxl'}
+    else{data=new TextDecoder('utf-8').decode(u8);if(!/<score-(partwise|timewise)[\s>]/.test(data))throw new Error(/<html/i.test(data)?'웹페이지가 열렸어요. 페이지 주소 말고 MusicXML 파일 주소를 넣어 주세요':'MusicXML 파일이 아니에요');kind='xml'}
+    let name=decodeURIComponent((new URL(url).pathname.split('/').pop()||'악보')).replace(/\.(musicxml|xml|mxl)$/i,'');
+    if(kind==='xml'){const m=data.match(/<work-title>([^<]+)<\/work-title>/)||data.match(/<movement-title>([^<]+)<\/movement-title>/);if(m)name=m[1].trim()}
+    const rec=await addPiece(name.slice(0,120)||'악보',data,kind,{source:{url:raw}});$('#scoreUrl').value='';msg.textContent='악보함에 넣었어요';toast('악보함에 넣었어요');switchTab('practice');openPiece(rec)}
+  catch(e){msg.innerHTML=e.message==='CORS'?'<span style="color:var(--danger)">주소가 틀렸거나, 이 사이트가 다른 곳에서 파일을 가져가는 것을 막아 두었어요.</span> 주소를 확인하고, 그래도 안 되면 파일을 받아 위 [파일 선택]으로 올려 주세요.':`<span style="color:var(--danger)">${esc(e.message)}</span>`}
+  finally{btn.disabled=false}};
+$('#scoreUrl').addEventListener('keydown',e=>{if(e.key==='Enter')$('#scoreUrlBtn').click()});
 $('#scoreFile').onchange=async e=>{const f=e.target.files[0];if(!f)return;const isMxl=/\.mxl$/i.test(f.name);
   const data=await new Promise((res,rej)=>{const fr=new FileReader();fr.onload=()=>res(fr.result);fr.onerror=rej;isMxl?fr.readAsBinaryString(f):fr.readAsText(f)});
   let name=f.name.replace(/\.(musicxml|xml|mxl)$/i,'');if(!isMxl){const m=data.match(/<work-title>([^<]+)<\/work-title>/)||data.match(/<movement-title>([^<]+)<\/movement-title>/);if(m)name=m[1].trim()}
