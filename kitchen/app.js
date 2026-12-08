@@ -1,4 +1,4 @@
-/* 블레스 누크 주방: 커피·제빵·제과·요리 레시피 연습(단계별 타이머), 배합 계산, 장비 추천, 기록·업적·랭킹, 다른 방 연결
+/* 블레스 누크 조리방: 커피·제빵·제과·요리 레시피 연습(단계별 타이머), 배합 계산, 장비 추천, 기록·업적·랭킹, 다른 방 연결
    기록은 이 기기(localStorage)에만 저장해요. 랭킹에 올린 주간 점수와 이달 요리한 날 수만 서버(Supabase, 게임방과 같은 표)로 가요. */
 (function(){
 'use strict';
@@ -278,7 +278,7 @@ let actx;
 function beep(){ if(!settings.sound) return; try { actx=actx||new (window.AudioContext||window.webkitAudioContext)(); [0,.3,.6,1.2,1.5,1.8].forEach(t => { const o=actx.createOscillator(), g=actx.createGain(); o.frequency.value=t<1?880:1046; g.gain.setValueAtTime(.0001, actx.currentTime+t); g.gain.exponentialRampToValueAtTime(.25, actx.currentTime+t+.02); g.gain.exponentialRampToValueAtTime(.0001, actx.currentTime+t+.2); o.connect(g).connect(actx.destination); o.start(actx.currentTime+t); o.stop(actx.currentTime+t+.22); }); } catch(e){} }
 function askNotify(){ try { if('Notification' in window && Notification.permission==='default') Notification.requestPermission(); } catch(e){} }
 function notify(t){ beep(); navigator.vibrate && navigator.vibrate([300,120,300,120,300]); toast(`${t.label} 시간이 다 됐어요`);
-  try { if('Notification' in window && Notification.permission==='granted' && document.hidden) new Notification('주방 타이머', {body:`${t.label} 시간이 다 됐어요`, icon:'icon-192.png', tag:t.id}); } catch(e){} }
+  try { if('Notification' in window && Notification.permission==='granted' && document.hidden) new Notification('조리방 타이머', {body:`${t.label} 시간이 다 됐어요`, icon:'icon-192.png', tag:t.id}); } catch(e){} }
 function tickNow(){
   const now=Date.now(), done=S.timers.filter(t => t.paused==null && t.end<=now);
   if(done.length){ done.forEach(notify); S.timers=S.timers.filter(t => !done.includes(t)); saveTimers(); if(S.tab==='cook'||S.tab==='today') render(); }
@@ -405,7 +405,7 @@ function renderRecord(){
   $('#rkUp', v).onclick = async e => { const b=e.currentTarget; b.disabled=true; try { await submitRank(); toast('랭킹에 올렸어요'); loadBoard(); } catch(err){ toast(err.message||'올리지 못했어요'); if(/로그인/.test(err.message||'')) $('#userBtn').click(); } b.disabled=false; };
   $('#stSound', v).onclick = () => { settings.sound=!settings.sound; saveSettings(); renderRecord(); };
   $('#stShare', v).onclick = () => { settings.share=!settings.share; saveSettings(); syncLink(); renderRecord(); };
-  $('#stExp', v).onclick = () => { const blob=new Blob([JSON.stringify({v:1, settings, logs:S.logs, badges:S.badges}, null, 1)], {type:'application/json'}); const a=document.createElement('a'); a.href=URL.createObjectURL(blob); a.download=`주방-기록-${today()}.json`; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 3000); };
+  $('#stExp', v).onclick = () => { const blob=new Blob([JSON.stringify({v:1, settings, logs:S.logs, badges:S.badges}, null, 1)], {type:'application/json'}); const a=document.createElement('a'); a.href=URL.createObjectURL(blob); a.download=`조리방-기록-${today()}.json`; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 3000); };
   $('#stImp', v).onclick = () => $('#backupIn').click();
   loadBoard();
 }
@@ -466,7 +466,7 @@ $('#userBtn').onclick = async () => { const u=await sbUser();
 function syncLink(){ if(!NL) return;
   if(!settings.share){ NL.putEvents('kitchen', []); return; }
   const t=today(), did=S.logs.filter(l => l.date===t), ch=challenge();
-  NL.publishToday('kitchen', {title:'주방', line: did.length ? `오늘 ${did.map(l => (RK[l.rid]||{}).n).filter(Boolean).slice(0,2).join(', ')} 완성` : `이번 주 도전: ${ch.n}`, href:'/places/kitchen/#today', cooking:!!did.length});
+  NL.publishToday('kitchen', {title:'조리방', line: did.length ? `오늘 ${did.map(l => (RK[l.rid]||{}).n).filter(Boolean).slice(0,2).join(', ')} 완성` : `이번 주 도전: ${ch.n}`, href:'/places/kitchen/#today', cooking:!!did.length});
 }
 function linkTodayCard(){ if(!NL) return ''; const t=NL.today(), others=Object.entries(t).filter(([k]) => k!=='kitchen'); const ev=NL.events().filter(e => e.room!=='kitchen' && (e.start||'').slice(0,10)===today());
   if(!others.length && !ev.length) return '';
@@ -476,7 +476,7 @@ function linkTodayCard(){ if(!NL) return ''; const t=NL.today(), others=Object.e
 /* ---------- 처음 설정 ---------- */
 function openSetup(){
   let tier=1;
-  openSheet(`<h2>주방에 오신 걸 반가워요</h2><p class="sub">지금 주방이 어느 정도인지 고르면, 그 장비로 할 수 있는 레시피부터 보여 줘요. 장비 탭에서 하나씩 바꿀 수 있어요.</p>
+  openSheet(`<h2>조리방에 오신 걸 반가워요</h2><p class="sub">지금 주방이 어느 정도인지 고르면, 그 장비로 할 수 있는 레시피부터 보여 줘요. 장비 탭에서 하나씩 바꿀 수 있어요.</p>
     <div class="tiers">${D.TIERS.map(t => `<button class="tier ${t.k===tier?'on':''}" data-st="${t.k}"><b>${esc(t.n)}</b><small>${esc(t.s)}</small></button>`).join('')}</div>
     <div class="foot"><button class="btn primary" id="suOk">시작하기</button></div>`, s => {
     $$('[data-st]', s).forEach(b => b.onclick = () => { tier=+b.dataset.st; $$('[data-st]', s).forEach(x => x.classList.toggle('on', x===b)); });

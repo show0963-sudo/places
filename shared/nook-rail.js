@@ -16,7 +16,7 @@
     {id:'practice', n:'연습실', href:P+'violin/', m:/\/violin\//, i:ic('<path d="M9 18V5l11-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="17" cy="16" r="3"/>')},
     {id:'closet', n:'옷장', href:P+'closet/', m:/\/closet\//, i:ic('<path d="M12 6a2 2 0 1 1 2-2"/><path d="M12 6v1.5L3 14a1.5 1.5 0 0 0 .9 2.7h16.2A1.5 1.5 0 0 0 21 14l-9-6.5"/>')},
     {id:'gym', n:'운동방', href:P+'gym/', m:/\/gym\//, i:ic('<path d="M6.5 6.5v11M17.5 6.5v11M3 9v6M21 9v6M6.5 12h11"/>')},
-    {id:'kitchen', n:'주방', href:P+'kitchen/', m:/\/kitchen\//, i:ic('<path d="M4 9h13v5a5 5 0 0 1-5 5H9a5 5 0 0 1-5-5z"/><path d="M17 10h1.5a2.5 2.5 0 0 1 0 5H17M8 3c0 1.5 1 1.5 1 3M12 3c0 1.5 1 1.5 1 3"/>')},
+    {id:'kitchen', n:'조리방', href:P+'kitchen/', m:/\/kitchen\//, i:ic('<path d="M4 9h13v5a5 5 0 0 1-5 5H9a5 5 0 0 1-5-5z"/><path d="M17 10h1.5a2.5 2.5 0 0 1 0 5H17M8 3c0 1.5 1 1.5 1 3M12 3c0 1.5 1 1.5 1 3"/>')},
     {id:'games', n:'게임방', href:P+'games/', m:/\/games\//, i:ic('<rect x="2" y="7" width="20" height="11" rx="5"/><path d="M7 11v3M5.5 12.5h3"/><circle cx="16" cy="11.5" r=".8" fill="currentColor"/><circle cx="18" cy="13.5" r=".8" fill="currentColor"/>')},
     {id:'camp', n:'캠핑', href:null, soon:true, i:ic('<path d="M3 20 12 4l9 16z"/><path d="M12 20l-3-6h6z"/>')},
     {id:'os', n:'누크 OS', href:null, soon:true, i:ic('<rect x="3" y="3" width="7" height="7" rx="2"/><rect x="14" y="3" width="7" height="7" rx="2"/><rect x="3" y="14" width="7" height="7" rx="2"/><rect x="14" y="14" width="7" height="7" rx="2"/>')}
