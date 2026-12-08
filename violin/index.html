@@ -601,7 +601,8 @@ async function openPiece(rec){
   piece=rec;settings.lastPiece=rec.id;saveSettings();
   $('#pTitle').textContent=rec.name;$('#pSub').textContent='불러오는 중…';
   scoreReady=false;
-  if(!osmd)osmd=new opensheetmusicdisplay.OpenSheetMusicDisplay(scoreEl,{autoResize:false,backend:'svg',drawTitle:true,drawSubtitle:false,drawComposer:true,drawPartNames:true,autoBeam:true,followCursor:false,cursorsOptions:[{type:0,color:'#c8692b',alpha:0.55,follow:false}]});
+  if(!osmd)osmd=new opensheetmusicdisplay.OpenSheetMusicDisplay(scoreEl,{autoResize:false,backend:'svg',drawTitle:true,drawSubtitle:false,drawComposer:true,drawPartNames:true,autoBeam:true,followCursor:false,cursorsOptions:[{type:0,color:'#007AFF',alpha:0.45,follow:false}]});
+  try{osmd.EngravingRules.DefaultFontFamily='Pretendard Variable, Pretendard, sans-serif'}catch(e){}  // 악보 글자(제목·파트 이름·셈여림 글)도 Pretendard
   try{await osmd.load(rec.data)}catch(e){console.error(e);$('#pSub').textContent='악보를 읽지 못했습니다: '+e.message;return}
   const insts=osmd.Sheet.Instruments;
   if(rec.partIdx==null){let i=insts.findIndex(x=>curInst().re.test(x.Name||''));if(i<0)i=insts.findIndex(x=>INST.violin.re.test(x.Name||''));rec.partIdx=i<0?0:i}
@@ -965,7 +966,7 @@ function drawLane(){
   if(lane.width!==W*dpr){lane.width=W*dpr;lane.height=H*dpr}
   const g=lane.getContext('2d');g.setTransform(dpr,0,0,dpr,0,0);g.clearRect(0,0,W,H);
   const cs=getComputedStyle(document.documentElement);const sub=cs.getPropertyValue('--sub'),line=cs.getPropertyValue('--line'),tgt=cs.getPropertyValue('--target');
-  if(!scoreReady){g.fillStyle=sub;g.font='14px sans-serif';g.fillText('악보를 열면 여기에 목표 음과 내 음이 노래방처럼 흐릅니다',16,H/2);return}
+  if(!scoreReady){g.fillStyle=sub;g.font='14px "Pretendard Variable",Pretendard,sans-serif';g.fillText('악보를 열면 여기에 목표 음과 내 음이 노래방처럼 흐릅니다',16,H/2);return}
   const[sm,em]=getSection();const s0=measures[sm].startQ,s1=measures[em].startQ+measures[em].durQ;
   const review=!P.playing&&!WT.on&&P.frames&&P.frames.length>10&&P.sm===sm&&P.em===em;
   const pq=P.playing?posQ():WT.on?WT.notes[WT.i].startQ:s0;const span=Math.max(6,Math.min(12,(W/90)));const x0=review?s0-0.2:pq-span*0.25,x1=review?s1+0.2:pq+span*0.75;
@@ -973,7 +974,7 @@ function drawLane(){
   let lo=Infinity,hi=-Infinity;for(const e of sec)for(const m of e.midis){lo=Math.min(lo,m);hi=Math.max(hi,m)}
   if(lo===Infinity){lo=60;hi=72}lo-=2;hi+=2;if(hi-lo<12){const c=(hi+lo)/2;lo=c-6;hi=c+6}
   const L=34,X=q=>L+(q-x0)/(x1-x0)*(W-L),Y=m=>H-8-(m-lo)/(hi-lo)*(H-16),rowH=Math.max(4,(H-16)/(hi-lo)*0.8);
-  g.font='10px sans-serif';g.textBaseline='middle';
+  g.font='10px "Pretendard Variable",Pretendard,sans-serif';g.textBaseline='middle';
   for(let m=Math.ceil(lo);m<=hi;m++){const nat=!NN[m%12].includes('#');g.strokeStyle=line;g.globalAlpha=nat?0.9:0.35;g.beginPath();g.moveTo(L,Y(m));g.lineTo(W,Y(m));g.stroke();g.globalAlpha=1;
     if(nat&&(hi-lo<20||m%12===0||m%12===7)){g.fillStyle=sub;g.fillText(noteName(m),2,Y(m))}}
   for(let m=sm;m<=em+1&&m<measures.length+1;m++){const q=m<measures.length?measures[m].startQ:s1;if(q<x0||q>x1)continue;g.strokeStyle=sub;g.globalAlpha=0.4;g.beginPath();g.moveTo(X(q),4);g.lineTo(X(q),H-4);g.stroke();g.globalAlpha=1;
@@ -1082,7 +1083,7 @@ function ltShow(r){const steadyTxt=r.steady<=3?'아주 고름':r.steady<=7?'고�
   if(r.steady>7)tip.push('활 속도·무게를 일정하게, 활 끝까지 같은 소리로');if(r.vib&&r.rate<4.5)tip.push('비브라토가 느린 편이에요 — 메트로놈 8분·셋잇단으로 속도 연습');if(r.vib&&r.rate>7.5)tip.push('비브라토가 빠른 편이에요 — 팔·손목 힘을 빼고 넓게');
   $('#ltInfo').textContent=tip.join(' · ')||'좋아요!'}
 function ltDraw(r){const cv=$('#ltCanvas'),dpr=window.devicePixelRatio||1,W=cv.clientWidth,H=cv.clientHeight;if(!W)return;cv.width=W*dpr;cv.height=H*dpr;const g=cv.getContext('2d');g.setTransform(dpr,0,0,dpr,0,0);
-  const cs=getComputedStyle(document.documentElement),Y=c=>H/2-clamp(c,-60,60)/60*(H/2-8);g.strokeStyle=cs.getPropertyValue('--line');g.fillStyle=cs.getPropertyValue('--sub');g.font='10px sans-serif';
+  const cs=getComputedStyle(document.documentElement),Y=c=>H/2-clamp(c,-60,60)/60*(H/2-8);g.strokeStyle=cs.getPropertyValue('--line');g.fillStyle=cs.getPropertyValue('--sub');g.font='10px "Pretendard Variable",Pretendard,sans-serif';
   for(const c of[-50,-25,0,25,50]){g.globalAlpha=c?0.6:1;g.beginPath();g.moveTo(30,Y(c));g.lineTo(W,Y(c));g.stroke();g.fillText((c>0?'+':'')+c,2,Y(c)+3)}g.globalAlpha=1;
   g.fillStyle='rgba(26,158,92,.12)';g.fillRect(30,Y(settings.tolCents),W-30,Y(-settings.tolCents)-Y(settings.tolCents));
   if(!r||!r.c.length)return;const t0=r.T[0],span=Math.max(4000,r.T[r.T.length-1]-t0);g.strokeStyle='#c8692b';g.lineWidth=1.8;g.beginPath();
@@ -1264,7 +1265,7 @@ function renderPlan(){
     const mx=Math.max(settings.goalMin*1.2,...days.map(x=>x[1]));const bw=(W-10)/14;
     const gy=H-20-(settings.goalMin/mx)*(H-34);g.strokeStyle=cs.getPropertyValue('--accent2');g.setLineDash([4,4]);g.beginPath();g.moveTo(0,gy);g.lineTo(W,gy);g.stroke();g.setLineDash([]);
     days.forEach(([d,m],i)=>{const h=(m/mx)*(H-34);g.fillStyle=m>=settings.goalMin?cs.getPropertyValue('--accent'):cs.getPropertyValue('--target');g.fillRect(5+i*bw+3,H-20-h,bw-6,h);
-      g.fillStyle=cs.getPropertyValue('--sub');g.font='10px sans-serif';g.textAlign='center';g.fillText(i===13?'오늘':d.getDate(),5+i*bw+bw/2,H-6);if(m>=1)g.fillText(Math.round(m),5+i*bw+bw/2,H-24-h)})}
+      g.fillStyle=cs.getPropertyValue('--sub');g.font='10px "Pretendard Variable",Pretendard,sans-serif';g.textAlign='center';g.fillText(i===13?'오늘':d.getDate(),5+i*bw+bw/2,H-6);if(m>=1)g.fillText(Math.round(m),5+i*bw+bw/2,H-24-h)})}
   // 달력
   const now=new Date(),y=now.getFullYear(),mo=now.getMonth();$('#calTitle').textContent=`${mo+1}월`;
   const first=new Date(y,mo,1).getDay(),nd=new Date(y,mo+1,0).getDate();let cal=DAYS.map(d=>`<div style="background:none;color:var(--sub)">${d}</div>`).join('');
