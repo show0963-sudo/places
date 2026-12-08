@@ -383,3 +383,46 @@ label.f{display:flex;flex-direction:column;gap:4px;font-size:13px;color:var(--tx
   .st-card .st-meta{flex:1;min-width:0}
   .st-card .st-act{width:100%}
 }
+
+/* ---------- 방 화면 공통 뼈대: 내 방 배경 + 할 일 유리 카드 + 꾸미기 ---------- */
+.room-hero{position:relative;border-radius:var(--r-card,22px);padding:22px 22px 18px;margin:0 0 16px;min-height:230px;display:flex;flex-direction:column;justify-content:space-between;gap:18px;overflow:hidden;
+  background:radial-gradient(120% 90% at 85% 0%,rgba(0,122,255,.16),transparent 60%),radial-gradient(90% 80% at 0% 100%,rgba(175,82,222,.12),transparent 60%),linear-gradient(180deg,#eef0f6,#e4e7ef 62%,#d9dce6 62.2%,#e9ebf1)}
+.room-hero::after{content:"";position:absolute;inset:auto 0 0;height:38%;background:linear-gradient(180deg,transparent,rgba(255,255,255,.35));pointer-events:none}
+.room-hero.baked{background:var(--bake) center/cover no-repeat}
+.room-hero.baked::before{content:"";position:absolute;inset:0;background:linear-gradient(180deg,rgba(255,255,255,.55),rgba(255,255,255,.08) 45%,rgba(0,0,0,.18));pointer-events:none}
+.room-hero>*{position:relative;z-index:1}
+.rh-top{display:flex;justify-content:space-between;align-items:flex-start;gap:12px}
+.rh-title small{font-size:12px;font-weight:700;color:var(--txt-2)}
+.rh-title h1{font-size:26px;margin:2px 0 0;font-weight:800;letter-spacing:-.02em}
+.rh-title p{margin:2px 0 0;color:var(--txt-2);font-size:14px}
+.rh-deco{width:42px;height:42px;color:var(--txt-1);flex:none}
+.rh-cards{display:flex;gap:10px;flex-wrap:wrap}
+.rh-card{border:0;border-radius:16px;padding:10px 14px;min-width:150px;max-width:280px;text-align:left;cursor:pointer;color:var(--txt-1);font:inherit;display:flex;flex-direction:column;gap:2px}
+.rh-card small{font-size:11.5px;color:var(--txt-3);font-weight:700;display:flex;align-items:center;gap:4px}
+.rh-card small svg{width:14px;height:14px}
+.rh-card b{font-size:14px;font-weight:700;line-height:1.35;overflow:hidden;text-overflow:ellipsis;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical}
+.rh-card.on{box-shadow:inset 0 0 0 1.5px var(--ac,#007AFF),var(--gl-sh)}
+.rh-card.on small{color:var(--ac,#007AFF)}
+.rh-card.off{cursor:help;opacity:.72}
+.rh-card.off b{color:var(--txt-3);font-weight:600}
+@media (max-width:760px){.room-hero{padding:18px 16px 14px;min-height:200px}.rh-cards{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;margin:0 -16px;padding:0 16px}.rh-card{min-width:160px;flex:none}}
+
+/* 전신거울 */
+.mirror{display:grid;place-items:center;margin:8px 0 4px}
+.mirror-in{position:relative;width:min(300px,72vw);aspect-ratio:9/19;border-radius:150px 150px 22px 22px;padding:26px 22px 18px;background:linear-gradient(180deg,#f7f8fb,#eceef3);box-shadow:inset 0 0 0 7px #2b2d33,inset 0 0 0 9px #55585f,0 18px 40px rgba(0,0,0,.18);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;overflow:hidden}
+.mr-row{width:100%;display:grid;place-items:center}
+.mr-row img{width:100%;object-fit:contain;mix-blend-mode:multiply}
+.mr-top img{height:230px}
+.mr-bottom img{height:200px;margin-top:-18px}
+.mr-shoe img{height:64px;width:60%}
+.mr-inner{position:absolute;right:14px;top:34%;display:flex;flex-direction:column;align-items:center;gap:2px;background:rgba(255,255,255,.75);border-radius:12px;padding:4px}
+.mr-inner img{width:46px;height:46px;object-fit:contain;border-radius:8px}
+.mr-inner small{font-size:10px;color:var(--txt-3);max-width:70px;text-align:center}
+.mr-shine{position:absolute;inset:0;background:linear-gradient(115deg,transparent 30%,rgba(255,255,255,.55) 42%,transparent 52%);pointer-events:none}
+
+/* 행거 칸 정리 */
+.rp-row{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px;margin-top:8px}
+.rp-slot{border-radius:14px;background:var(--line-soft);padding:10px 12px;display:flex;flex-direction:column;gap:4px}
+.rp-slot b{font-size:13px}
+.rp-slot span{font-size:12.5px;color:var(--txt-2)}
+.rp-slot .dots{display:flex;gap:3px}

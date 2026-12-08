@@ -55,6 +55,8 @@ const P = {
   trash:'<path d="M4 7h16M10 11v6M14 11v6M6 7l1 13h10l1-13M9 7V4h6v3"/>',
   sound:'<path d="M4 9h4l5-4v14l-5-4H4z"/><path d="M16.5 9a4 4 0 0 1 0 6M19 6.5a7.5 7.5 0 0 1 0 11"/>',
   mute:'<path d="M4 9h4l5-4v14l-5-4H4z"/><path d="m17 9 5 6M22 9l-5 6"/>',
+  brush:'<path d="M4 20l4-1 11-11-3-3L5 16z"/><path d="M14 6l3 3"/>',
+  mirror:'<rect x="7" y="2.5" width="10" height="17" rx="5"/><path d="M9 22h6M10 7l-1 2M12.5 6.5 10 11"/>',
   fit:'<circle cx="12" cy="4.5" r="2"/><path d="M8 21l1-7-3-1 2-6h8l2 6-3 1 1 7"/><path d="M10 7l2 3 2-3"/>',
   door:'<path d="M5 21V4a1 1 0 0 1 1-1h12a1 1 0 0 1 1 1v17M3 21h18"/><circle cx="15" cy="12" r="1"/>'
 };
@@ -369,6 +371,7 @@ function renderTabs(){
   $('#tabsTop').innerHTML = h;
   $('#tabsBottom').innerHTML = TABS.map(([k,n,i]) => `<button data-go="${k}" class="${S.tab===k?'on':''}">${ico(i)}<span>${n}</span></button>`).join('');
 }
+addEventListener('storage', e => { if(e.key===HOME_KEY && ['today','closet'].includes(S.tab)) render(S.tab); });
 function go(tab){ if(!TABS.some(t=>t[0]===tab)) tab='today'; if(tab!=='closet' && ST){ ST.dispose(); ST=null; } if(tab==='closet' && S.tab!=='closet') S.closetIntro=true; S.tab=tab; $$('.view').forEach(v => v.classList.toggle('on', v.id==='v-'+tab)); renderTabs(); render(tab); if(location.hash!=='#'+tab) history.replaceState(null, '', '#'+tab); scrollTo({top:0}); }
 document.addEventListener('click', e => { const g=e.target.closest('[data-go]'); if(g){ e.preventDefault(); go(g.dataset.go); } });
 function render(tab=S.tab){ if(tab!=='today') S.occDay=null; else if(S.evSig!==S.events.length){ S.evSig=S.events.length; S.occDay=null; }
@@ -400,6 +403,85 @@ function bindPieces(root){
   fillPhotos(root);
 }
 
+/* ---------- 내 집(nook.home.v1): 옷장 구역과 놓인 가구 ----------
+   3D 스튜디오가 쓰는 공용 저장소를 읽기만 해요. 옷장 앱은 옷장(closet) 구역에 놓인 가구만 봐요.
+   전신거울 → 오늘 코디 전신 미리보기, 행거·옷장 칸 수 → 옷장 정리 칸. */
+const HOME_KEY = 'nook.home.v1';
+const STUDIO = CFG.studioUrl || 'https://os.blessbannatt.com/#/studio';
+const RE_MIRROR = /mirror|거울/, RE_RAIL = /pax|rail|rack|hanger|wardrobe|closet|행거|옷장|옷걸이|드레스룸/;
+function homeRead(){ try { const v=JSON.parse(localStorage.getItem(HOME_KEY)); return v && Array.isArray(v.rooms) ? v : null; } catch(e){ return null; } }
+const furnText = it => [it.sku, it.prop, it.name, it.n, it.kind, it.type].filter(Boolean).join(' ').toLowerCase();
+function railCols(it){
+  if(+it.cols > 0) return Math.round(+it.cols);
+  const w = +it.w || +it.unit || 0; if(w > 0) return Math.max(1, Math.round((w > 10 ? w/100 : w) / .5));
+  const m = furnText(it).match(/(\d{2,3})\s*(cm)?/); if(m && +m[1] >= 50) return Math.max(1, Math.round(+m[1]/50));
+  return 1;
+}
+function closetHome(){
+  const h = homeRead(); if(!h) return {home:null, room:null, items:[], mirror:false, rails:0};
+  const rooms = h.rooms.filter(r => (r.zones||[]).some(z => z.app==='closet'));
+  const room = rooms.find(r => r.kind!=='virtual') || rooms[0] || null;
+  if(!room) return {home:h, room:null, items:[], mirror:false, rails:0};
+  const zid = new Set(room.zones.filter(z => z.app==='closet').map(z => z.id));
+  const items = (room.items||[]).filter(it => zid.has(it.zone));
+  const mirror = items.some(it => RE_MIRROR.test(furnText(it)));
+  const rails = items.filter(it => !RE_MIRROR.test(furnText(it)) && RE_RAIL.test(furnText(it))).reduce((n, it) => n + railCols(it), 0);
+  return {home:h, room, items, mirror, rails, bake: typeof room.bake==='string' && /^(https?:|data:image|\/|\.)/.test(room.bake) ? room.bake : ''};
+}
+function studioHref(H){ return STUDIO + (H.room ? (STUDIO.includes('?')?'&':'?') + 'room=' + encodeURIComponent(H.room.id) + '&zone=closet' : ''); }
+function roomHero(H, o){
+  const name = H.room ? `${esc(H.room.name||'내 방')} · 옷장 구역` : '내 방';
+  const look = o.look, lookLine = look ? [...look.parts, look.outer, look.shoe].filter(Boolean).filter(p => !p.gap).slice(0,3).map(itemName).map(esc).join(' · ') : '';
+  const dirty = active().filter(needsWash).length, next = o.evs.find(e => e.time) || o.evs[0];
+  return `<div class="room-hero${H.bake?' baked':''}"${H.bake?` style="--bake:url('${esc(H.bake).replace(/'/g,'%27')}')"`:''}>
+    <div class="rh-top">
+      <div class="rh-title"><small>${name}</small><h1>${o.title}</h1><p>${o.sub}</p></div>
+      <a class="icon-btn glass rh-deco" href="${esc(studioHref(H))}" target="_top" data-tip="${H.room ? '이 방을 꾸며요. 옷장 구역에 놓은 가구에 따라 기능이 켜져요.' : '스튜디오에서 내 방을 만들고 옷장 구역을 칠하면, 이 화면 뒤에 내 방이 깔려요.'}" aria-label="꾸미기">${ico('brush')}</a>
+    </div>
+    <div class="rh-cards">
+      ${lookLine ? `<button class="rh-card glass" data-rh="look"><small>오늘 코디</small><b>${lookLine}</b></button>` : `<button class="rh-card glass" data-go="closet"><small>옷장</small><b>옷을 올리면 코디를 골라 드려요</b></button>`}
+      ${next ? `<button class="rh-card glass" data-rh="ev"><small>${next.time||'종일'} 일정</small><b>${esc(next.title)}</b></button>` : ''}
+      ${dirty ? `<button class="rh-card glass" data-go="care"><small>세탁</small><b>빨 때가 된 옷 ${dirty}벌</b></button>` : ''}
+      ${H.mirror ? `<button class="rh-card glass on" data-rh="mirror"><small>${ico('mirror')}전신거울</small><b>오늘 코디 전신으로 보기</b></button>`
+        : `<span class="rh-card glass off" data-tip="스튜디오에서 옷장 구역에 전신거울을 놓으면, 오늘 코디를 전신으로 미리 보는 거울이 켜져요."><small>${ico('mirror')}전신거울</small><b>놓으면 켜져요</b></span>`}
+    </div>
+  </div>`;
+}
+function openMirror(L){
+  if(!L) return;
+  const top = L.outer || L.parts.find(p => !p.gap && ['top','dress'].includes(catOf(p)));
+  const inner = L.outer ? L.parts.find(p => !p.gap && ['top','dress'].includes(catOf(p))) : null;
+  const bottom = L.parts.find(p => !p.gap && catOf(p)==='bottom');
+  const rows = [top, bottom, L.shoe].filter(Boolean);
+  openSheet(`<h2>${ico('mirror')} 전신거울</h2><p class="sub">오늘 코디를 위에서 아래로 겹쳐 봤어요. 진짜 내 모습은 사진으로 입어 보기에서 볼 수 있어요.</p>
+    <div class="mirror"><div class="mirror-in">
+      ${rows.map((p,i) => `<div class="mr-row mr-${i===0?'top':p===L.shoe?'shoe':'bottom'}"><img class="ph" data-ph="${p.id}" alt=""></div>`).join('')}
+      ${inner ? `<div class="mr-inner"><img class="ph" data-ph="${inner.id}" alt=""><small>안에 ${esc(itemName(inner))}</small></div>` : ''}
+      <i class="mr-shine"></i></div></div>
+    <div class="foot"><button class="btn primary" id="mrFit">${ico('fit')}사진으로 입어 보기</button><button class="btn ghost" id="mrX">닫기</button></div>`, sh => {
+    $('#mrX', sh).onclick = closeSheet;
+    $('#mrFit', sh).onclick = () => { closeSheet(); fitFromLook(L); go('fit'); };
+    fillPhotos(sh);
+  });
+}
+const HANG = ['outer','dress','top','bottom'];
+function railPlan(n){
+  const its = active().filter(i => HANG.includes(catOf(i))).sort((a,b) => HANG.indexOf(catOf(a))-HANG.indexOf(catOf(b)) || D.COLORS.findIndex(c=>c.k===a.color)-D.COLORS.findIndex(c=>c.k===b.color));
+  if(!its.length || n < 1) return [];
+  const per = Math.ceil(its.length / n), out = [];
+  for(let k=0; k<n; k++){ const part = its.slice(k*per, (k+1)*per); if(!part.length) break;
+    const by = {}; part.forEach(i => { const c=catOf(i); by[c]=(by[c]||0)+1; });
+    out.push({k:k+1, n:part.length, cats:Object.entries(by).map(([c,m]) => `${CAT[c].name} ${m}`).join(' · '), cols:[...new Set(part.map(i => i.color))].slice(0,6), first:part[0], last:part[part.length-1]}); }
+  return out;
+}
+function railCard(H){
+  if(!H.rails) return '';
+  const plan = railPlan(H.rails); if(!plan.length) return '';
+  const left = active().filter(i => HANG.includes(catOf(i))).length;
+  return `<div class="card rail-plan"><div class="spread"><h2>내 행거 ${H.rails}칸 정리 ${tip('스튜디오에서 옷장 구역에 놓은 행거·옷장 폭으로 칸 수를 셌어요(50cm에 1칸). 겉옷 → 원피스 → 상의 → 하의, 같은 종류는 색 순서로 나눴어요.')}</h2><small class="muted">걸 옷 ${left}벌 · 칸마다 약 ${Math.ceil(left/H.rails)}벌</small></div>
+    <div class="rp-row">${plan.map(c => `<div class="rp-slot"><b>${c.k}칸</b><span>${esc(c.cats)}</span><div class="dots">${c.cols.map(k => `<i class="sw" style="background:${(COL[k]||COL.grey).hex}"></i>`).join('')}</div></div>`).join('')}</div></div>`;
+}
+
 /* ---------- 오늘 ---------- */
 let lastRec = null;
 function eventsOn(date){ return S.events.filter(e => e.date===date).sort((a,b) => (a.time||'99').localeCompare(b.time||'99')); }
@@ -412,8 +494,9 @@ function renderToday(){
   const planned = evs.find(e => e.look && e.look.length);
   const days = wx ? Object.keys(wx.days) : [today()];
   const [wl, wi] = WX(isToday && wx ? wx.cur.code : w.code);
+  const H = closetHome();
   v.innerHTML = `
-  <div class="hello"><h1>${isToday ? greet : fmtDay(date)}</h1><p>${isToday ? fmtDay(date)+' · ' : ''}${esc(S.place.name)} 날씨와 일정에 맞춰 골랐어요.</p></div>
+  ${roomHero(H, {title: isToday ? greet : fmtDay(date), sub: `${isToday ? fmtDay(date)+' · ' : ''}${esc(S.place.name)} 날씨와 일정에 맞춰 골랐어요.`, look: planned ? plannedLook(planned, rec) : rec.looks[0], evs})}
   <div class="grid2"><div>
     <div class="card">
       <div class="spread"><h2>날씨 ${tip('Open-Meteo 무료 예보를 써요. 체감 기온은 일정 시간에 맞춰 계산해요(아침·저녁은 더 낮게).')}</h2>
@@ -445,6 +528,12 @@ function renderToday(){
   $$('[data-day]', v).forEach(b => b.onclick = () => { S.day=b.dataset.day; S.seed=0; renderToday(); });
   $$('[data-occ]', v).forEach(b => b.onclick = () => { S.occ=b.dataset.occ; S.seed=0; renderToday(); });
   $('#reroll', v).onclick = () => { S.seed++; renderToday(); };
+  $$('[data-rh]', v).forEach(b => b.onclick = () => {
+    const L = planned ? plannedLook(planned, rec) : rec.looks[0];
+    if(b.dataset.rh==='mirror') openMirror(L);
+    else if(b.dataset.rh==='look') { const el=$('.look', v); el && el.scrollIntoView({behavior:'smooth', block:'center'}); }
+    else { const el=$('[data-ev]', v); el && el.scrollIntoView({behavior:'smooth', block:'center'}); }
+  });
   $('#placeBtn', v) && ($('#placeBtn', v).onclick = openPlace);
   $('#manBtn', v) && ($('#manBtn', v).onclick = () => { settings.manualTemp = +$('#manT').value; saveSettings(); renderToday(); });
   $('#wxRetry', v) && ($('#wxRetry', v).onclick = async () => { await loadWeather(true); renderToday(); });
@@ -520,6 +609,7 @@ function renderCloset(){
   const view = all.length ? LS.get('closetView', 'store') : 'list';
   v.innerHTML = `
   <div class="hello spread"><div><h1>내 옷장</h1><p>${all.length}벌 · 사진을 올리면 종류와 색을 정리해 드려요.</p></div>${all.length ? `<div class="seg" id="viewSeg"><button data-v="store" class="${view==='store'?'on':''}">매장 보기</button><button data-v="list" class="${view==='list'?'on':''}">목록</button></div>` : ''}</div>
+  ${all.length ? railCard(closetHome()) : ''}
   ${view==='store' ? `<div class="card store-card"><div class="store-box">
     <canvas id="stCv" aria-label="내 옷장 3D 매장"></canvas>
     <div class="st-load" id="stLoad"><span class="spin"></span>옷장을 펼치는 중이에요</div>
