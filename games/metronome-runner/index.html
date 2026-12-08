@@ -1,0 +1,182 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<meta name="theme-color" content="#F2F2F7">
+<title>메트로놈 러너 | 게임방</title>
+<meta name="description" content="박자에 맞춰 달리고 뛰고 터뜨리는 리듬 러너. 다섯 무대 15곡 45개 악보, 메트로놈 마라톤, 박자 훈련.">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<canvas id="cv"></canvas>
+<div class="vignette" id="vig"></div>
+
+<div class="hud" id="hud" hidden>
+  <div class="hud-top">
+    <div class="panel glass stat">
+      <div class="row"><span class="song" id="hSong">첫 박자</span><span class="small" id="hDiff">보통</span><b class="score" id="hScore">0</b></div>
+      <div class="row"><div class="bar life"><i id="hLife"></i></div><div class="bar prog"><i id="hProg"></i></div></div>
+    </div>
+    <button class="icon-btn glass" id="pauseBtn" aria-label="멈춤"><svg viewBox="0 0 24 24" fill="currentColor"><rect x="6" y="5" width="4" height="14" rx="1.5"/><rect x="14" y="5" width="4" height="14" rx="1.5"/></svg></button>
+  </div>
+</div>
+<div class="taps" id="taps" hidden>
+  <div class="tap l"><b>뛰기</b><span>왼쪽 · F · 스페이스</span></div>
+  <div class="tap r"><b>터뜨리기</b><span>오른쪽 · J · 엔터</span></div>
+</div>
+<div class="toast glass" id="toast"></div>
+
+<!-- 첫 화면 -->
+<section class="screen on" id="scrTitle">
+  <div class="title-wrap">
+    <div class="chips"><div class="chip glass"><span class="coin"></span><b id="coinTxt">0</b><span class="sep"></span>별 <b id="starTxt">0</b></div></div>
+    <div class="logo">
+      <div class="eyebrow">게임방 4호작</div>
+      <h1>메트로놈 러너</h1>
+      <p>박자에 맞춰 뛰고, 떠오르는 음표를 터뜨려요.<br>다섯 무대 15곡, 곡마다 세 가지 악보.</p>
+    </div>
+    <div class="menu">
+      <button class="btn primary big" id="playBtn">무대로</button>
+      <div class="menu-row">
+        <button class="btn ghost" id="dailyBtn">오늘의 곡</button>
+        <button class="btn ghost" id="marathonBtn">메트로놈 마라톤</button>
+      </div>
+      <div class="menu-row">
+        <button class="btn ghost" data-go="scrTempo">박자 훈련</button>
+        <button class="btn ghost" data-go="scrShop">꾸미기</button>
+      </div>
+      <div class="menu-row">
+        <button class="btn ghost" data-go="scrRank">랭킹</button>
+        <button class="btn ghost" data-go="scrRecords">기록</button>
+        <button class="btn ghost" data-go="scrSettings">설정</button>
+      </div>
+      <a class="btn link" href="../">게임방으로</a>
+    </div>
+  </div>
+</section>
+
+<!-- 무대 고르기 -->
+<section class="screen" id="scrStage">
+  <div class="sheet glass wide">
+    <div class="sheet-head"><button class="back" data-go="scrTitle" aria-label="뒤로"><svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg></button><h2>무대</h2><div class="chip sm" id="stageStars"></div></div>
+    <div class="stage-tabs" id="stageTabs"></div>
+    <p class="desc" id="stageDesc"></p>
+    <div class="diff-row" id="diffRow"></div>
+    <div class="song-list" id="songList"></div>
+  </div>
+</section>
+
+<!-- 멈춤 -->
+<section class="screen dim" id="scrPause">
+  <div class="sheet glass">
+    <h2>잠깐 멈췄어요</h2>
+    <p class="desc" id="pauseInfo"></p>
+    <button class="btn primary" id="resumeBtn">계속하기</button>
+    <button class="btn ghost" id="retryBtn">처음부터</button>
+    <button class="btn ghost" id="quitBtn">그만하기</button>
+  </div>
+</section>
+
+<!-- 결과 -->
+<section class="screen dim" id="scrEnd">
+  <div class="sheet glass">
+    <div class="eyebrow" id="endEyebrow">완주</div>
+    <h2 id="endTitle">첫 박자</h2>
+    <div class="grade" id="endGrade">A</div>
+    <div class="score-line">점수 <b id="rScore">0</b></div>
+    <div class="results four">
+      <div><b id="rP">0</b><span>완벽</span></div>
+      <div><b id="rG">0</b><span>좋아요</span></div>
+      <div><b id="rO">0</b><span>괜찮아요</span></div>
+      <div><b id="rM">0</b><span>놓침</span></div>
+    </div>
+    <div class="earn" id="rEarn"></div>
+    <div id="rankSubmit"></div>
+    <div class="unlocks" id="rUnlocks"></div>
+    <button class="btn primary" id="nextBtn">다음 곡</button>
+    <div class="menu-row">
+      <button class="btn ghost" id="againBtn">다시 하기</button>
+      <button class="btn ghost" id="toStageBtn">곡 고르기</button>
+    </div>
+  </div>
+</section>
+
+<!-- 박자 훈련 -->
+<section class="screen" id="scrTempo">
+  <div class="sheet glass">
+    <div class="sheet-head"><button class="back" data-go="scrTitle" aria-label="뒤로"><svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg></button><h2>박자 훈련</h2></div>
+    <p class="desc">악기 연습 전에 몸에 박자를 넣어요. 처음 8박은 블록이 보이고, 그다음 24박은 메트로놈 소리만 들려요. 소리에 맞춰 계속 뛰어요.</p>
+    <div class="bpm-box"><b id="bpmTxt">80</b><span>BPM</span></div>
+    <input type="range" id="bpmRange" min="40" max="200" step="2" value="80">
+    <div class="menu-row bpm-quick"><button class="btn ghost" data-bpm="60">60</button><button class="btn ghost" data-bpm="80">80</button><button class="btn ghost" data-bpm="100">100</button><button class="btn ghost" data-bpm="120">120</button></div>
+    <p class="desc small-note" id="tempoBest"></p>
+    <button class="btn primary" id="tempoStart">시작하기</button>
+  </div>
+</section>
+
+<!-- 꾸미기 -->
+<section class="screen" id="scrShop">
+  <div class="sheet glass wide">
+    <div class="sheet-head"><button class="back" data-go="scrTitle" aria-label="뒤로"><svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg></button><h2>꾸미기</h2><div class="chip sm"><span class="coin"></span><b id="shopCoin">0</b></div></div>
+    <p class="desc">곡을 마치면 음표 조각을 받아요. 옷과 꼬리 효과는 모양만 바뀌고, 운동화와 물병은 체력에만 영향을 줘서 점수와 랭킹은 공평해요.</p>
+    <div class="label">러너 옷</div><div class="shop-list" id="shopSkin"></div>
+    <div class="label">꼬리 효과</div><div class="shop-list" id="shopTrail"></div>
+    <div class="label">준비물</div><div class="shop-list" id="shopPerk"></div>
+  </div>
+</section>
+
+<!-- 랭킹 -->
+<section class="screen" id="scrRank">
+  <div class="sheet glass wide">
+    <div class="sheet-head"><button class="back" data-go="scrTitle" aria-label="뒤로"><svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg></button><h2>랭킹</h2></div>
+    <div class="menu-row rank-kind"><button class="mode sel" data-rk="main"><b>마라톤 · 오늘</b><span>모드별 순위</span></button><button class="mode" data-rk="song"><b>곡별</b><span>곡과 악보마다</span></button></div>
+    <select id="rankSong" hidden></select>
+    <div id="rankBoard"></div>
+  </div>
+</section>
+
+<!-- 기록 -->
+<section class="screen" id="scrRecords">
+  <div class="sheet glass wide">
+    <div class="sheet-head"><button class="back" data-go="scrTitle" aria-label="뒤로"><svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg></button><h2>기록</h2></div>
+    <div class="rec-stats" id="recStats"></div>
+    <div class="label">업적 <span id="achCount"></span></div>
+    <div class="ach-list" id="achList"></div>
+  </div>
+</section>
+
+<!-- 설정 -->
+<section class="screen" id="scrSettings">
+  <div class="sheet glass">
+    <div class="sheet-head"><button class="back" data-go="scrTitle" aria-label="뒤로"><svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg></button><h2>설정</h2></div>
+    <div class="set-list">
+      <label class="set"><span>배경 음악</span><input type="checkbox" id="setMusic"><i></i></label>
+      <label class="set"><span>두드리는 소리</span><input type="checkbox" id="setSfx"><i></i></label>
+      <label class="set"><span>진동 (폰)</span><input type="checkbox" id="setVib"><i></i></label>
+      <div class="set col"><span>음표 속도 <b id="speedTxt">1.0</b></span><input type="range" id="setSpeed" min="0.6" max="1.8" step="0.1"></div>
+      <div class="set col"><span>박자 보정 <b id="offTxt">0ms</b></span><input type="range" id="setOffset" min="-200" max="200" step="5"></div>
+    </div>
+    <button class="btn primary" id="calibBtn">박자 맞추기 (자동 보정)</button>
+    <p class="desc small-note">이어폰이나 블루투스 스피커를 쓰면 소리가 늦게 들릴 수 있어요. 박자 맞추기로 한 번 보정해요.</p>
+    <button class="btn ghost" id="resetBtn">기록 모두 지우기</button>
+  </div>
+</section>
+
+<!-- 보정 -->
+<section class="screen dim" id="scrCalib">
+  <div class="sheet glass">
+    <h2>박자 맞추기</h2>
+    <p class="desc">딸깍 소리에 맞춰 화면이나 스페이스를 눌러요. 16번 들려요.</p>
+    <div class="calib-dots" id="calibDots"></div>
+    <div class="bpm-box"><b id="calibTxt">준비</b><span id="calibSub">소리를 켜 주세요</span></div>
+    <button class="btn primary" id="calibTap">여기를 눌러요</button>
+    <button class="btn ghost" id="calibClose">닫기</button>
+  </div>
+</section>
+
+<script src="../shared/rank.js"></script>
+<script src="game.js"></script>
+</body>
+</html>

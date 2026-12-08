@@ -1,0 +1,864 @@
+/* 메트로놈 러너 · 게임방 4호작
+   박자에 맞춰 뛰고(아래 줄) 음표를 터뜨리는(위 줄) 두 줄 리듬 러너.
+   음악과 악보를 같은 리듬 격자에서 함께 만들어서, 들리는 소리와 블록이 늘 맞아요. */
+(() => {
+'use strict';
+const $ = id => document.getElementById(id);
+const cv = $('cv'), ctx = cv.getContext('2d');
+let W = 0, H = 0, DPR = 1;
+function resize(){ DPR = Math.min(2, devicePixelRatio || 1); W = innerWidth; H = innerHeight; cv.width = W * DPR; cv.height = H * DPR; ctx.setTransform(DPR, 0, 0, DPR, 0, 0); }
+addEventListener('resize', resize); resize();
+const TAU = Math.PI * 2, clamp = (v, a, b) => v < a ? a : v > b ? b : v, lerp = (a, b, t) => a + (b - a) * t;
+function rng(a){ return () => { a |= 0; a = a + 0x6D2B79F5 | 0; let t = Math.imul(a ^ a >>> 15, 1 | a); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; }
+const J = (w, a, b) => { w = String(w); const c = w.charCodeAt(w.length - 1); const has = c >= 0xAC00 && c <= 0xD7A3 ? (c - 0xAC00) % 28 > 0 : '013678'.includes(w.slice(-1)); return w + (has ? a : b); };
+
+/* ───────── 저장 ───────── */
+const KEY = 'metrorun.v1';
+const DEF = () => ({coins:0, best:{}, owned:{skin:['blue'], trail:['none']}, skin:'blue', trail:'none', perk:{shoe:0, water:0}, ach:{},
+  stats:{plays:0, notes:0, perfect:0, passed:0, fc:0, maraBars:0, maraBpm:0, maraScore:0, dailyLast:'', dailyStreak:0, dailyDays:0, tempoBest:0, maxCombo:0},
+  set:{music:true, sfx:true, vib:true, speed:1, offset:0}, lastStage:0, lastDiff:1});
+let save = DEF();
+try{ const s = JSON.parse(localStorage.getItem(KEY)); if(s) save = Object.assign(DEF(), s, {stats:Object.assign(DEF().stats, s.stats), set:Object.assign(DEF().set, s.set), perk:Object.assign(DEF().perk, s.perk)}); }catch(e){}
+function persist(){ try{ localStorage.setItem(KEY, JSON.stringify(save)); }catch(e){} }
+
+/* ───────── 무대와 곡 ───────── */
+const STAGES = [
+  {name:'연습실', desc:'메트로놈이 처음 깨어나는 방. 천천히 몸을 풀어요.', acc:'#007AFF', soft:'#EAF3FF', wall:['#F4F8FF', '#E6EEFB'], ground:'#D7E2F4', theme:0, songs:[
+    {id:'s0a', name:'첫 박자', bpm:92, key:60, minor:false},
+    {id:'s0b', name:'활 올리기', bpm:100, key:62, minor:false},
+    {id:'s0c', name:'졸린 메트로놈', bpm:104, key:57, minor:true, boss:true, shift:120}]},
+  {name:'긴 복도', desc:'문마다 다른 발소리가 새어 나와요.', acc:'#7A5AF8', soft:'#F0ECFE', wall:['#F7F5FD', '#ECE8FA'], ground:'#DCD6F2', theme:1, songs:[
+    {id:'s1a', name:'복도 끝 문', bpm:108, key:65, minor:false},
+    {id:'s1b', name:'발소리 리듬', bpm:114, key:62, minor:true},
+    {id:'s1c', name:'문지기 시계', bpm:118, key:64, minor:true, boss:true, shift:134}]},
+  {name:'옥상 정원', desc:'바람과 화분 사이로 박자가 빨라져요.', acc:'#1F9E8A', soft:'#E4F6F2', wall:['#EEF9F6', '#DDF1EB'], ground:'#CBE6DE', theme:2, songs:[
+    {id:'s2a', name:'햇빛 물주기', bpm:124, key:67, minor:false},
+    {id:'s2b', name:'바람개비', bpm:130, key:64, minor:false},
+    {id:'s2c', name:'구름 지휘자', bpm:132, key:62, minor:true, boss:true, shift:150}]},
+  {name:'비 오는 거리', desc:'빗방울이 엇박으로 떨어져요.', acc:'#E8743B', soft:'#FDEEE6', wall:['#F2F4F8', '#E3E7EF'], ground:'#D3D9E4', theme:3, songs:[
+    {id:'s3a', name:'빗방울 계단', bpm:140, key:63, minor:true},
+    {id:'s3b', name:'우산 셔플', bpm:146, key:65, minor:false},
+    {id:'s3c', name:'번개 템포', bpm:150, key:61, minor:true, boss:true, shift:168}]},
+  {name:'콘서트홀', desc:'마지막 무대. 거대 메트로놈이 기다려요.', acc:'#D6455D', soft:'#FCEBEE', wall:['#FFF8F2', '#F8EADF'], ground:'#EBD7C8', theme:4, songs:[
+    {id:'s4a', name:'막이 오르면', bpm:156, key:62, minor:false},
+    {id:'s4b', name:'앙코르 러시', bpm:164, key:64, minor:true},
+    {id:'s4c', name:'거대 메트로놈', bpm:168, key:60, minor:true, boss:true, shift:184}]}
+];
+const DIFFS = ['쉬움', '보통', '어려움'];
+const ALL_SONGS = STAGES.flatMap((s, si) => s.songs.map((g, gi) => ({...g, si, gi})));
+const songKey = (id, d) => id + ':' + d;
+function songPassed(id){ return [0, 1, 2].some(d => save.best[songKey(id, d)]?.pass); }
+function songUnlocked(si, gi){ if(si === 0 && gi === 0) return true; const prev = gi > 0 ? STAGES[si].songs[gi - 1] : STAGES[si - 1].songs[2]; return songPassed(prev.id); }
+function stageUnlocked(si){ return songUnlocked(si, 0); }
+function totalStars(){ return Object.values(save.best).reduce((a, b) => a + (b.stars || 0), 0); }
+
+/* ───────── 꾸미기 ───────── */
+const SKINS = [
+  {id:'blue', name:'파랑 운동복', col:'#007AFF', cost:0},
+  {id:'mint', name:'민트 후드', col:'#1F9E8A', cost:40},
+  {id:'sunset', name:'노을 바람막이', col:'#E8743B', cost:60},
+  {id:'violet', name:'보라 연미복', col:'#7A5AF8', cost:90},
+  {id:'mono', name:'무대 검정', col:'#2E2F33', cost:120},
+  {id:'gold', name:'금빛 지휘복', col:'#D4A017', cost:300}
+];
+const TRAILS = [
+  {id:'none', name:'없음', cost:0}, {id:'note', name:'음표 꼬리', cost:60}, {id:'ring', name:'박자 고리', cost:100}, {id:'rainbow', name:'무지개 띠', cost:180}
+];
+const PERKS = [
+  {id:'shoe', name:'튼튼한 운동화', desc:'놓칠 때 줄어드는 체력 -12%', cost:[50, 110, 200]},
+  {id:'water', name:'물병', desc:'완벽할 때 차오르는 체력 +50%', cost:[50, 110, 200]}
+];
+
+/* ───────── 업적 ───────── */
+const ACH = [
+  {id:'first', name:'첫 무대', desc:'곡 하나를 끝까지 달려요'},
+  {id:'pass5', name:'다섯 곡', desc:'서로 다른 곡 5개 완주'},
+  {id:'pass15', name:'모든 곡', desc:'15곡 모두 완주'},
+  {id:'b0', name:'졸음 깨우기', desc:'연습실 보스 곡 완주'},
+  {id:'b1', name:'문을 열어요', desc:'긴 복도 보스 곡 완주'},
+  {id:'b2', name:'구름 위로', desc:'옥상 정원 보스 곡 완주'},
+  {id:'b3', name:'번개보다 빠르게', desc:'비 오는 거리 보스 곡 완주'},
+  {id:'b4', name:'커튼콜', desc:'거대 메트로놈 완주'},
+  {id:'fc', name:'한 번도 안 놓쳤어요', desc:'첫 풀 콤보'},
+  {id:'fc10', name:'풀 콤보 열 번', desc:'풀 콤보 10번'},
+  {id:'ap', name:'완벽한 연주', desc:'모든 음표를 완벽으로'},
+  {id:'hard', name:'어려움 도전', desc:'어려움 악보 첫 완주'},
+  {id:'hardAll', name:'어려움 정복', desc:'어려움 악보 15곡 완주'},
+  {id:'s1', name:'S 등급', desc:'처음으로 S 등급'},
+  {id:'s10', name:'S 수집가', desc:'S 등급 악보 10개'},
+  {id:'c100', name:'콤보 100', desc:'한 곡에서 100 콤보'},
+  {id:'c300', name:'콤보 300', desc:'한 곡에서 300 콤보'},
+  {id:'m16', name:'마라톤 입문', desc:'마라톤에서 16마디 버티기'},
+  {id:'m64', name:'지치지 않는 다리', desc:'마라톤에서 64마디 버티기'},
+  {id:'m180', name:'180 BPM', desc:'마라톤에서 BPM 180 도달'},
+  {id:'d1', name:'오늘의 곡', desc:'오늘의 곡 완주'},
+  {id:'d7', name:'일주일 연습', desc:'오늘의 곡 7일 완주'},
+  {id:'t90', name:'몸속 메트로놈', desc:'박자 훈련 정확도 90% 이상'},
+  {id:'calib', name:'귀를 맞췄어요', desc:'박자 맞추기 완료'},
+  {id:'n1k', name:'천 개의 박자', desc:'음표 1,000개 처리'},
+  {id:'n10k', name:'만 개의 박자', desc:'음표 10,000개 처리'},
+  {id:'shop', name:'새 옷', desc:'꾸미기에서 처음 사기'},
+  {id:'st60', name:'별 60개', desc:'별 60개 모으기'},
+  {id:'stAll', name:'별을 모두', desc:'별 135개 모두 모으기'}
+];
+let newAch = [];
+function grant(id){ if(save.ach[id]) return; save.ach[id] = Date.now(); newAch.push(id); const a = ACH.find(x => x.id === id); if(a && state === 'play') toast('업적: ' + a.name); persist(); }
+
+/* ───────── 소리 ───────── */
+let actx = null, master = null, musicBus = null, sfxBus = null, noiseBuf = null;
+function audio(){
+  if(actx) { if(actx.state === 'suspended' && state !== 'pause') actx.resume(); return actx; }
+  try{
+    actx = new (window.AudioContext || window.webkitAudioContext)({latencyHint:'interactive'});
+    const comp = actx.createDynamicsCompressor(); comp.threshold.value = -14; comp.ratio.value = 4;
+    master = actx.createGain(); master.gain.value = .8; master.connect(comp).connect(actx.destination);
+    musicBus = actx.createGain(); musicBus.connect(master); sfxBus = actx.createGain(); sfxBus.connect(master);
+    const n = actx.sampleRate; noiseBuf = actx.createBuffer(1, n, n); const d = noiseBuf.getChannelData(0); for(let i = 0; i < n; i++) d[i] = Math.random() * 2 - 1;
+    applyAudio();
+  }catch(e){ actx = null; }
+  return actx;
+}
+function applyAudio(){ if(!actx) return; musicBus.gain.value = save.set.music ? .9 : 0; sfxBus.gain.value = save.set.sfx ? .7 : 0; }
+const mtof = m => 440 * Math.pow(2, (m - 69) / 12);
+function osc(bus, type, f, t, d, v, f2){
+  const o = actx.createOscillator(), g = actx.createGain(); o.type = type; o.frequency.setValueAtTime(f, t); if(f2) o.frequency.exponentialRampToValueAtTime(f2, t + d);
+  g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(v, t + .005); g.gain.exponentialRampToValueAtTime(.0008, t + d);
+  o.connect(g).connect(bus); o.start(t); o.stop(t + d + .05);
+}
+function noise(bus, t, d, v, type, f, q){
+  const s = actx.createBufferSource(), fl = actx.createBiquadFilter(), g = actx.createGain(); s.buffer = noiseBuf; fl.type = type; fl.frequency.value = f; fl.Q.value = q || 1;
+  g.gain.setValueAtTime(v, t); g.gain.exponentialRampToValueAtTime(.0008, t + d); s.connect(fl).connect(g).connect(bus); s.start(t, Math.random() * .5); s.stop(t + d + .05);
+}
+function playEvent(e, t){
+  const b = musicBus;
+  switch(e.k){
+    case 'kick': osc(b, 'sine', 150, t, .28, .9, 42); noise(b, t, .02, .15, 'lowpass', 2000); break;
+    case 'snare': noise(b, t, .16, .32, 'bandpass', 1900, .8); osc(b, 'triangle', 200, t, .08, .25, 140); break;
+    case 'hat': noise(b, t, e.open ? .12 : .035, e.v || .09, 'highpass', 8000); break;
+    case 'bass': { const o = actx.createOscillator(), f = actx.createBiquadFilter(), g = actx.createGain(); o.type = 'sawtooth'; o.frequency.value = mtof(e.n); f.type = 'lowpass'; f.frequency.setValueAtTime(900, t); f.frequency.exponentialRampToValueAtTime(220, t + e.d); g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(.22, t + .01); g.gain.exponentialRampToValueAtTime(.001, t + e.d); o.connect(f).connect(g).connect(b); o.start(t); o.stop(t + e.d + .05); break; }
+    case 'pad': for(const n of e.n){ const o = actx.createOscillator(), g = actx.createGain(); o.type = 'triangle'; o.frequency.value = mtof(n); g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(.045, t + .25); g.gain.linearRampToValueAtTime(0, t + e.d); o.connect(g).connect(b); o.start(t); o.stop(t + e.d + .05); } break;
+    case 'lead': osc(b, 'square', mtof(e.n), t, Math.min(.5, e.d), .07); osc(b, 'triangle', mtof(e.n + 12), t, Math.min(.3, e.d), .05); break;
+    case 'arp': osc(b, 'triangle', mtof(e.n), t, .14, .06); break;
+    case 'click': osc(b, 'sine', e.acc ? 1760 : 1180, t, .06, e.acc ? .5 : .35); break;
+  }
+}
+function sfx(k, lane){
+  const a = audio(); if(!a || !save.set.sfx) return; const t = a.currentTime;
+  switch(k){
+    case 'tap': lane ? osc(sfxBus, 'triangle', 1320, t, .07, .16) : osc(sfxBus, 'sine', 330, t, .09, .3, 200); break;
+    case 'empty': osc(sfxBus, 'sine', lane ? 700 : 260, t, .04, .06); break;
+    case 'miss': osc(sfxBus, 'sawtooth', 160, t, .16, .08, 90); break;
+    case 'ui': osc(sfxBus, 'triangle', 880, t, .06, .1); break;
+    case 'win': [523, 659, 784, 1047].forEach((f, i) => osc(sfxBus, 'triangle', f, t + i * .09, .3, .14)); break;
+    case 'fail': [392, 330, 262].forEach((f, i) => osc(sfxBus, 'triangle', f, t + i * .14, .35, .12)); break;
+    case 'buy': [784, 1175].forEach((f, i) => osc(sfxBus, 'triangle', f, t + i * .07, .2, .12)); break;
+  }
+}
+function vib(p){ if(save.set.vib && navigator.vibrate) try{ navigator.vibrate(p); }catch(e){} }
+
+/* ───────── 음악 + 악보 만들기 ───────── */
+const SCALES = {maj:[0, 2, 4, 5, 7, 9, 11], min:[0, 2, 3, 5, 7, 8, 10]};
+const PROGS = {maj:[[0, 4, 5, 3], [0, 5, 3, 4], [0, 3, 4, 4], [5, 3, 0, 4], [0, 2, 3, 4]], min:[[0, 5, 2, 6], [0, 3, 4, 0], [0, 6, 5, 4], [0, 5, 3, 4], [0, 2, 5, 4]]};
+const KICKS = [[0, 8], [0, 6, 8], [0, 8, 10], [0, 4, 8, 12], [0, 3, 8, 11], [0, 6, 10], [0, 7, 8, 14], [0, 10]];
+const SNARES = [[4, 12], [4, 12, 15], [4, 10, 12], [4, 12, 14], [4, 11, 12], [4, 12, 13]];
+const LEADS = [ // 두 마디(32칸) 리듬: [칸, 길이]
+  [[0, 4], [4, 2], [6, 2], [8, 6], [16, 2], [18, 2], [20, 4], [24, 8]],
+  [[0, 2], [2, 2], [4, 4], [10, 2], [12, 4], [16, 6], [22, 2], [24, 4], [28, 4]],
+  [[0, 6], [6, 2], [8, 4], [12, 4], [16, 3], [19, 3], [22, 2], [24, 8]],
+  [[2, 2], [4, 2], [6, 6], [12, 4], [18, 2], [20, 2], [22, 2], [24, 6], [30, 2]],
+  [[0, 3], [3, 3], [6, 2], [8, 8], [16, 3], [19, 3], [22, 2], [24, 4], [28, 2], [30, 2]]
+];
+function newTrack(o){
+  const T = {o, rnd:rng(o.seed), seg:[{beat:0, bpm:o.bpm, time:0}], events:[], notes:[], bars:0, ei:0, ni:0, last:[-9, -9], holdEnd:[-9, -9], heads:0, holds:0, deg:2};
+  const r = T.rnd, m = o.minor ? 'min' : 'maj';
+  T.scale = SCALES[m]; T.prog = PROGS[m][Math.floor(r() * PROGS[m].length)];
+  T.kickA = KICKS[Math.floor(r() * 3)]; T.kickB = KICKS[3 + Math.floor(r() * 5)]; T.snare = SNARES[Math.floor(r() * SNARES.length)];
+  T.leadA = LEADS[Math.floor(r() * LEADS.length)]; T.leadB = LEADS[Math.floor(r() * LEADS.length)];
+  T.motif = null;
+  return T;
+}
+function beatTime(T, b){ let s = T.seg[0]; for(const x of T.seg) if(x.beat <= b) s = x; else break; return s.time + (b - s.beat) * 60 / s.bpm; }
+function timeBeat(T, t){ let s = T.seg[0]; for(const x of T.seg) if(x.time <= t) s = x; else break; return s.beat + (t - s.time) * s.bpm / 60; }
+function bpmAt(T, b){ let s = T.seg[0]; for(const x of T.seg) if(x.beat <= b) s = x; else break; return s.bpm; }
+function setTempo(T, bpm){ const b = T.bars * 4; if(bpmAt(T, b) === bpm) return; T.seg.push({beat:b, bpm, time:beatTime(T, b)}); }
+const ev = (T, beat, k, x) => T.events.push(Object.assign({t:beatTime(T, beat), k, beat}, x));
+function noteName(T, deg){ const o = Math.floor(deg / 7), i = ((deg % 7) + 7) % 7; return T.o.key + T.scale[i] + o * 12; }
+/* 한 마디 더하기. kind: count(세기), play(연주), tempo(박자 훈련) */
+function addBar(T, kind, energy, sectionBar, sectionLen){
+  const bar = T.bars, b0 = bar * 4, r = T.rnd, d = T.o.diff;
+  const st = s => b0 + s / 4;
+  const cands = [];
+  if(kind === 'count' || kind === 'tempo'){
+    for(let i = 0; i < 4; i++) ev(T, b0 + i, 'click', {acc:i === 0});
+    if(kind === 'tempo') for(let i = 0; i < 4; i++) cands.push({s:i * 4, lane:0, w:3, hidden:T.o.hideFrom !== undefined && b0 + i >= T.o.hideFrom});
+    T.bars++;
+    if(kind === 'tempo') for(const c of cands){ const beat = st(c.s); T.notes.push({beat, t:beatTime(T, beat), lane:0, len:0, tl:0, hidden:c.hidden}); T.heads++; }
+    return;
+  }
+  const chordDeg = T.prog[bar % 4], root = T.o.key - 24 + T.scale[chordDeg % 7];
+  const triad = [0, 2, 4].map(x => noteName(T, chordDeg + x) - 12);
+  const fill = sectionBar === sectionLen - 1 && energy >= 2;
+  // 드럼
+  const kick = energy === 1 ? [0, 8] : (bar % 2 ? T.kickB : T.kickA);
+  for(const s of kick){ if(fill && s >= 12) continue; ev(T, st(s), 'kick'); cands.push({s, lane:0, w:3}); }
+  const sn = energy === 1 ? [4, 12] : T.snare;
+  for(const s of sn){ if(fill && s >= 12) continue; ev(T, st(s), 'snare'); cands.push({s, lane:1, w:3}); }
+  if(fill){ for(const s of energy === 3 ? [12, 13, 14, 15] : [12, 14]){ ev(T, st(s), 'snare'); cands.push({s, lane:s % 2 ? 0 : 1, w:2, fill:true}); } }
+  const hatStep = energy === 3 ? 2 : energy === 2 ? 2 : 4;
+  for(let s = 0; s < 16; s += hatStep) ev(T, st(s), 'hat', {v:s % 4 ? .05 : .09, open:energy === 3 && s % 8 === 6});
+  // 베이스와 화음
+  const bassP = energy === 1 ? [0, 8] : energy === 2 ? [0, 6, 8, 14] : [0, 3, 6, 8, 11, 14];
+  for(const s of bassP){ ev(T, st(s), 'bass', {n:root + (s === 6 || s === 14 ? 12 : 0), d:.18}); if(d === 2 || (d === 1 && energy === 3)) cands.push({s, lane:0, w:1}); }
+  ev(T, b0, 'pad', {n:triad, d:beatTime(T, b0 + 4) - beatTime(T, b0)});
+  // 선율
+  if(energy >= 2 || (energy === 1 && sectionBar >= 4)){
+    if(sectionBar % 2 === 0) T.motif = makeMotif(T, energy === 3 ? T.leadB : T.leadA, chordDeg);
+    const half = sectionBar % 2;
+    for(const [s, len, deg] of T.motif){
+      if(Math.floor(s / 16) !== half) continue;
+      const ss = s % 16; let dg = deg; if(half && sectionBar === sectionLen - 1 && ss >= 8) dg = chordDeg + 7;
+      const n = noteName(T, dg), dur = beatTime(T, st(ss) + len / 4) - beatTime(T, st(ss));
+      ev(T, st(ss), 'lead', {n, d:dur});
+      cands.push({s:ss, lane:dg - chordDeg >= 3 ? 1 : 0, w:energy === 3 ? 2 : 1, len, lead:true});
+    }
+  }
+  if(energy === 3) for(let s = 2; s < 16; s += 4){ ev(T, st(s), 'arp', {n:triad[(s / 4 | 0) % 3] + 24}); if(d === 2) cands.push({s, lane:1, w:1}); }
+  T.bars++;
+  chart(T, cands, b0, energy, d);
+}
+function makeMotif(T, rhythm, chordDeg){
+  const r = T.rnd; let deg = chordDeg + [0, 2, 4][Math.floor(r() * 3)] ; const out = [];
+  for(const [s, len] of rhythm){
+    if(s % 8 === 0) deg = chordDeg + [0, 2, 4, 7][Math.floor(r() * 4)];
+    else deg += [-2, -1, 1, 2, 1, -1][Math.floor(r() * 6)];
+    deg = clamp(deg, -1, 9); out.push([s, len, deg]);
+  }
+  return out;
+}
+/* 후보 소리 중에서 난이도에 맞게 골라 악보로 */
+function chart(T, cands, b0, energy, d){
+  const bpm = bpmAt(T, b0), spb = 60 / bpm;
+  const grid = [4, 2, 1][d], minGap = [.46, .22, .125][d];
+  const allow = c => {
+    if(c.s % grid) return false;
+    if(d === 0 && energy === 1 && c.s % 8) return false;
+    if(d === 0 && c.lead) return false;
+    if(d === 1 && energy === 1 && c.lead) return false;
+    return true;
+  };
+  const list = cands.filter(allow).sort((a, b) => a.s - b.s || b.w - a.w);
+  const usedStep = {}, usedNote = {};
+  const holdOk = c => d >= 1 && c.lead && c.len >= 6 && energy >= 2;
+  for(const c of list){
+    const beat = b0 + c.s / 4, t = beatTime(T, beat);
+    const other = 1 - c.lane;
+    const un = usedNote[c.s];
+    if(un && !un.len && holdOk(c) && T.rnd() < (d === 1 ? .6 : .75)){
+      un.len = (c.len - 1) / 4; un.tl = beatTime(T, un.beat + un.len); T.holds++; T.holdEnd[un.lane] = un.tl; T.last[un.lane] = un.tl; continue;
+    }
+    if(usedStep[c.s] !== undefined){
+      // 같은 칸에 두 줄 동시: 어려움, 강한 구간, 마디 첫 박에서만
+      if(!(d === 2 && energy === 3 && c.s === 0 && usedStep[c.s] !== c.lane && T.bars % 2 === 0)) continue;
+    }
+    if(t - T.last[c.lane] < minGap || t - T.last[other] < minGap * (d === 2 ? .5 : 1)) { if(usedStep[c.s] === undefined) continue; }
+    if(t < T.holdEnd[c.lane] + .08) continue;
+    if(d < 2 && t < Math.max(T.holdEnd[0], T.holdEnd[1]) + .08) continue;
+    let len = 0;
+    if(holdOk(c) && T.rnd() < (d === 1 ? .55 : .7)) len = (c.len - 1) / 4;
+    const tl = len ? beatTime(T, beat + len) : 0;
+    const note = {beat, t, lane:c.lane, len, tl}; T.notes.push(note); if(usedStep[c.s] === undefined) usedNote[c.s] = note;
+    T.heads++; if(len){ T.holds++; T.holdEnd[c.lane] = tl; }
+    T.last[c.lane] = len ? tl : t; usedStep[c.s] = c.lane;
+  }
+}
+const SONG_SECS = [['A', 1, 8], ['B', 2, 8], ['A', 2, 8], ['C', 3, 8], ['E', 1, 4]];
+const BOSS_SECS = [['A', 1, 8], ['B', 2, 8], ['C', 3, 8], ['D', 3, 8], ['B', 2, 8], ['C', 3, 8], ['E', 1, 4]];
+function buildSong(song, diff, seed){
+  const T = newTrack({seed, bpm:song.bpm, key:song.key, minor:song.minor, diff});
+  addBar(T, 'count'); addBar(T, 'count');
+  const secs = song.boss ? BOSS_SECS : SONG_SECS;
+  secs.forEach(([nm, e, len], i) => {
+    if(song.boss && nm === 'D'){ setTempo(T, song.shift); T.shiftAt = beatTime(T, T.bars * 4); }
+    if(song.boss && i === 4) setTempo(T, song.bpm);
+    if(nm === 'C' || nm === 'D'){ T.kickB = KICKS[3 + Math.floor(T.rnd() * 5)]; }
+    for(let b = 0; b < len; b++) addBar(T, 'play', e, b, len);
+  });
+  T.end = beatTime(T, T.bars * 4) + .8;
+  return T;
+}
+function buildTempo(bpm){
+  const T = newTrack({seed:1, bpm, key:60, minor:false, diff:0, hideFrom:4 + 8});
+  addBar(T, 'count');
+  for(let i = 0; i < 8; i++) addBar(T, 'tempo');
+  T.end = beatTime(T, T.bars * 4) + .6; T.tempo = true;
+  return T;
+}
+function buildMarathon(seed){
+  const T = newTrack({seed, bpm:100, key:60, minor:false, diff:1});
+  T.endless = true; T.chunk = 0;
+  addBar(T, 'count'); addBar(T, 'count');
+  extendMarathon(T); extendMarathon(T);
+  return T;
+}
+function extendMarathon(T){
+  const c = T.chunk++, bpm = Math.min(220, 100 + c * 8);
+  setTempo(T, bpm);
+  const keys = [60, 62, 65, 57, 64, 67, 63];
+  T.o.key = keys[c % keys.length]; T.o.minor = c % 3 === 2; const m = T.o.minor ? 'min' : 'maj'; T.scale = SCALES[m];
+  T.prog = PROGS[m][Math.floor(T.rnd() * PROGS[m].length)];
+  T.kickA = KICKS[Math.floor(T.rnd() * 3)]; T.kickB = KICKS[3 + Math.floor(T.rnd() * 5)]; T.leadA = LEADS[Math.floor(T.rnd() * LEADS.length)]; T.leadB = LEADS[Math.floor(T.rnd() * LEADS.length)];
+  T.o.diff = c < 1 ? 0 : c < 4 ? 1 : 2;
+  const e = c === 0 ? 1 : c % 4 === 3 ? 3 : 2;
+  for(let b = 0; b < 8; b++) addBar(T, 'play', e, b, 8);
+}
+
+/* ───────── 진행 상태 ───────── */
+let state = 'menu', T = null, mode = 'song', cur = null, startAt = 0, pausedAt = 0, useAudio = false, perfBase = 0;
+let pressed = [false, false], judge = null, life = 100, combo = 0, maxCombo = 0, counts = null, wsum = 0, judged = 0, pts = 0;
+let fx = [], texts = [], hop = 0, swing = 0, flash = [0, 0], shake = 0, missFlash = 0, auto = false, lastBeatInt = -99, tempoDevs = [];
+const WIN = {p:.045, g:.09, o:.135};
+function clock(){ return useAudio ? actx.currentTime : (performance.now() - perfBase) / 1000; }
+function songNow(){
+  if(!T) return 0;
+  const lat = useAudio ? (actx.outputLatency || actx.baseLatency || 0) : 0;
+  return (state === 'pause' ? pausedAt : clock()) - startAt - lat - save.set.offset / 1000;
+}
+function speedPx(){ return (W < 700 ? 380 : 540) * save.set.speed; }
+
+function startSong(si, gi, diff){
+  const song = STAGES[si].songs[gi]; save.lastStage = si; save.lastDiff = diff;
+  cur = {si, gi, diff, song, stage:STAGES[si], key:songKey(song.id, diff)};
+  mode = 'song';
+  begin(buildSong(song, diff, hashStr(song.id) * 7 + diff * 101));
+}
+function startDaily(){
+  const day = todayKey(), seed = hashStr('daily' + day), r = rng(seed);
+  const si = Math.floor(r() * 4), base = STAGES[si].songs[Math.floor(r() * 2)];
+  const song = {id:'daily', name:'오늘의 곡 · ' + day.slice(5).replace('-', '월 ') + '일', bpm:110 + Math.floor(r() * 9) * 5, key:base.key + Math.floor(r() * 5) - 2, minor:r() < .5};
+  cur = {si, gi:-1, diff:1, song, stage:STAGES[si], daily:day};
+  mode = 'daily'; begin(buildSong(song, 1, seed));
+}
+function startMarathon(){
+  const si = 0; cur = {si, gi:-1, diff:1, song:{name:'메트로놈 마라톤', bpm:100}, stage:STAGES[0]};
+  mode = 'marathon'; begin(buildMarathon(Math.floor(Math.random() * 1e9)));
+}
+function startTempo(bpm){
+  cur = {si:0, gi:-1, diff:0, song:{name:'박자 훈련 · ' + bpm + ' BPM', bpm}, stage:STAGES[0], bpm};
+  mode = 'tempo'; begin(buildTempo(bpm));
+}
+function begin(track){
+  audio(); T = track; T.ei = 0; T.ni = 0;
+  useAudio = !!(actx && actx.state === 'running');
+  perfBase = performance.now();
+  startAt = clock() + .5;
+  life = 100; combo = 0; maxCombo = 0; counts = {p:0, g:0, o:0, m:0}; wsum = 0; judged = 0; pts = 0; fx = []; texts = []; tempoDevs = []; newAch = [];
+  pressed = [false, false]; lastBeatInt = -99; missFlash = 0;
+  state = 'play';
+  SCREENS.forEach(s => $(s).classList.remove('on'));
+  $('hud').hidden = false; $('taps').hidden = H > W * 1.15; $('taps').classList.remove('fade');
+  setTimeout(() => $('taps').classList.add('fade'), 4500);
+  $('hSong').textContent = cur.song.name; $('hDiff').textContent = mode === 'song' ? DIFFS[cur.diff] : mode === 'marathon' ? 'BPM 100' : mode === 'daily' ? '보통' : '';
+  if(cur.song.boss) toast('보스 곡이에요. 중간에 박자가 빨라져요', true);
+  updateHud();
+}
+function hashStr(s){ let h = 2166136261; for(const c of s) h = Math.imul(h ^ c.charCodeAt(0), 16777619); return h >>> 0; }
+function todayKey(){ const d = new Date(); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`; }
+
+/* ───────── 입력과 판정 ───────── */
+function press(lane){
+  if(state !== 'play') return;
+  if(pressed[lane]) return; pressed[lane] = true;
+  flash[lane] = 1; if(lane === 0) hop = 1; else swing = 1;
+  const now = songNow();
+  let best = null, bd = 9;
+  for(let i = T.ni; i < T.notes.length; i++){
+    const n = T.notes[i]; if(n.t - now > WIN.o) break;
+    if(n.lane !== lane || n.j) continue;
+    const dd = Math.abs(n.t - now); if(dd <= WIN.o && dd < bd){ best = n; bd = dd; }
+  }
+  if(!best){ sfx('empty', lane); return; }
+  const dt = now - best.t;
+  if(mode === 'tempo') tempoDevs.push(dt);
+  const k = bd <= WIN.p ? 'p' : bd <= WIN.g ? 'g' : 'o';
+  best.j = k; best.dt = dt;
+  hit(best, k, dt);
+  if(best.len){ best.holding = true; }
+}
+function release(lane){ pressed[lane] = false; }
+const LABEL = {p:'완벽', g:'좋아요', o:'괜찮아요', m:'놓침'};
+const WEIGHT = {p:1, g:.7, o:.4, m:0};
+function hit(n, k, dt){
+  counts[k]++; judged++; wsum += WEIGHT[k];
+  combo++; maxCombo = Math.max(maxCombo, combo);
+  const water = 1 + save.perk.water * .5;
+  life = Math.min(100, life + (k === 'p' ? 1.2 * water : k === 'g' ? .5 : 0));
+  pts += Math.round((k === 'p' ? 300 : k === 'g' ? 200 : 100) * (1 + Math.min(combo, 200) / 100) * (mode === 'marathon' ? bpmAt(T, n.beat) / 100 : 1));
+  sfx('tap', n.lane); vib(k === 'p' ? 12 : 8);
+  const x = hitX(), y = laneY(n.lane);
+  for(let i = 0; i < (k === 'p' ? 14 : 8); i++){ const a = Math.random() * TAU, s = 80 + Math.random() * 220; fx.push({x, y, vx:Math.cos(a) * s, vy:Math.sin(a) * s - 60, t:.5, max:.5, c:n.lane ? '#FF9F1C' : cur.stage.acc, r:2 + Math.random() * 3}); }
+  fx.push({ring:true, x, y, t:.3, max:.3, c:k === 'p' ? cur.stage.acc : '#9A9DA5'});
+  texts.push({x, y:y - 46, s:LABEL[k] + (k !== 'p' && mode !== 'tempo' ? (dt < 0 ? ' · 빨라요' : ' · 늦어요') : ''), t:.55, c:k === 'p' ? cur.stage.acc : k === 'g' ? '#248A3D' : '#9A5800'});
+  if(combo === 100) grant('c100'); if(combo === 300) grant('c300');
+}
+function miss(n, isTail){
+  counts.m++; judged++; combo = 0; missFlash = .35;
+  const shoe = 1 - save.perk.shoe * .12;
+  const base = mode === 'tempo' ? 0 : isTail ? 5 : cur.diff === 0 ? 6 : cur.diff === 1 ? 9 : 11;
+  life -= base * shoe;
+  sfx('miss'); vib(30);
+  texts.push({x:hitX(), y:laneY(n.lane) - 46, s:'놓침', t:.55, c:'#E0352B'});
+  if(life <= 0 && mode !== 'tempo'){ life = 0; end(false); }
+}
+function hitX(){ return Math.max(90, Math.min(W * .24, 260)); }
+function groundY(){ if(state === 'menu' && H > W * 1.15) return Math.round(H * .4); return Math.round(H * (H > W * 1.15 ? .6 : .7)); }
+function laneY(l){ return l ? groundY() - Math.min(150, H * .17) : groundY() - 26; }
+
+function update(dt){
+  if(state !== 'play') return;
+  const now = songNow();
+  // 음악 예약
+  if(useAudio){ const lim = actx.currentTime + .18 - startAt; while(T.ei < T.events.length && T.events[T.ei].t < lim){ const e = T.events[T.ei++]; if(e.t + startAt >= actx.currentTime - .02) playEvent(e, Math.max(actx.currentTime, e.t + startAt)); } }
+  else while(T.ei < T.events.length && T.events[T.ei].t < now) T.ei++;
+  if(T.endless && T.bars * 4 - timeBeat(T, Math.max(0, now)) < 24) extendMarathon(T);
+  // 자동 연주 (점검용)
+  if(auto) for(let i = T.ni; i < T.notes.length; i++){ const n = T.notes[i]; if(n.t > now) break; if(!n.j){ pressed[n.lane] = false; press(n.lane); } }
+  // 놓친 것, 길게 누르기
+  for(let i = T.ni; i < T.notes.length; i++){
+    const n = T.notes[i]; if(n.t - now > WIN.o) break;
+    if(!n.j && now - n.t > WIN.o){ n.j = 'm'; miss(n); if(n.len){ n.tailDone = true; miss(n, true); } if(state !== 'play') return; }
+    if(n.holding){
+      if(auto) pressed[n.lane] = true;
+      if(now >= n.tl){ n.holding = false; n.tailDone = true; hit({...n, beat:n.beat}, 'p', 0); if(auto) pressed[n.lane] = false; }
+      else if(!pressed[n.lane] && now < n.tl - .12){ n.holding = false; n.tailDone = true; miss(n, true); if(state !== 'play') return; }
+      else if(!pressed[n.lane]){ n.holding = false; n.tailDone = true; hit({...n}, 'g', 0); }
+    }
+  }
+  while(T.ni < T.notes.length && T.notes[T.ni].j && (!T.notes[T.ni].len || T.notes[T.ni].tailDone)) T.ni++;
+  // 박자 변화 알림
+  if(T.shiftAt && !T.shiftWarned && now > T.shiftAt - beatTime(T, 4) + beatTime(T, 0) - 2){ T.shiftWarned = true; toast('박자가 빨라져요', true); }
+  const bi = Math.floor(timeBeat(T, Math.max(0, now)));
+  if(bi !== lastBeatInt){ lastBeatInt = bi; if(mode === 'marathon'){ const bpm = bpmAt(T, bi); $('hDiff').textContent = 'BPM ' + bpm; } }
+  if(!T.endless && now > T.end) end(true);
+  hop = Math.max(0, hop - dt * 4.5); swing = Math.max(0, swing - dt * 5); flash[0] = Math.max(0, flash[0] - dt * 5); flash[1] = Math.max(0, flash[1] - dt * 5);
+  missFlash = Math.max(0, missFlash - dt); shake = Math.max(0, shake - dt * 3);
+  updateHud();
+}
+let hudT = 0;
+function updateHud(){
+  if(!T) return; const now = songNow();
+  $('hScore').textContent = (mode === 'tempo' ? tempoAcc().toFixed(1) + '%' : (mode === 'marathon' ? pts : currentScore()).toLocaleString());
+  $('hLife').style.width = life + '%'; $('hLife').parentElement.classList.toggle('low', life < 30);
+  $('hProg').style.width = (T.endless ? 100 : clamp(now / T.end * 100, 0, 100)) + '%';
+  $('vig').style.opacity = clamp(missFlash * 2, 0, 1) * .8 + (life < 25 && mode !== 'tempo' ? .35 : 0);
+}
+function totalJudge(){ return T.heads + T.holds; }
+function currentScore(){ const tot = totalJudge(); if(!tot) return 0; return Math.round(900000 * wsum / tot + 100000 * maxCombo / tot); }
+function tempoAcc(){ if(!tempoDevs.length) return 0; const avg = tempoDevs.reduce((a, b) => a + Math.abs(b), 0) / tempoDevs.length; const missRate = counts.m / Math.max(1, T.heads); return clamp(100 - avg * 1000 / 1.5 - missRate * 100, 0, 100); }
+function gradeOf(s){ return s >= 990000 ? 'S+' : s >= 950000 ? 'S' : s >= 900000 ? 'A' : s >= 800000 ? 'B' : s >= 700000 ? 'C' : 'D'; }
+function starsOf(g){ return g.startsWith('S') ? 3 : g === 'A' ? 2 : g === 'B' || g === 'C' ? 1 : 0; }
+
+/* ───────── 끝 ───────── */
+function end(pass){
+  if(state !== 'play') return;
+  state = 'end'; $('hud').hidden = true; $('taps').hidden = true; pressed = [false, false];
+  if(useAudio) musicBus.gain.setTargetAtTime(0, actx.currentTime, .08), setTimeout(applyAudio, 600);
+  const notesDone = counts.p + counts.g + counts.o + counts.m;
+  save.stats.plays++; save.stats.notes += notesDone; save.stats.perfect += counts.p; save.stats.maxCombo = Math.max(save.stats.maxCombo, maxCombo);
+  if(save.stats.notes >= 1000) grant('n1k'); if(save.stats.notes >= 10000) grant('n10k');
+  const score = currentScore(), grade = gradeOf(score);
+  const unl = [];
+  let coins = 0, sub = null, head = '', title = cur.song.name, gradeTxt = grade, failed = !pass;
+  const fc = pass && counts.m === 0, ap = fc && counts.g === 0 && counts.o === 0;
+  if(mode === 'song'){
+    const k = cur.key, old = save.best[k] || {score:0, stars:0};
+    const stars = pass ? starsOf(grade) : 0, wasPassed = songPassed(cur.song.id);
+    if(pass){
+      grant('first'); save.stats.passed++;
+      const rec = {score:Math.max(old.score, score), stars:Math.max(old.stars || 0, stars), pass:true, fc:old.fc || fc, ap:old.ap || ap, grade:score >= old.score ? grade : old.grade};
+      save.best[k] = rec;
+      coins = Math.floor(score / 25000) + stars * 4 + (wasPassed ? 0 : 20) + (cur.song.boss ? 10 : 0);
+      if(cur.song.boss) grant('b' + cur.si);
+      if(fc){ save.stats.fc++; grant('fc'); if(save.stats.fc >= 10) grant('fc10'); }
+      if(ap) grant('ap');
+      if(cur.diff === 2){ grant('hard'); if(ALL_SONGS.filter(s => save.best[songKey(s.id, 2)]?.pass).length >= 15) grant('hardAll'); }
+      if(grade.startsWith('S')){ grant('s1'); if(Object.values(save.best).filter(b => b.grade && b.grade.startsWith('S')).length >= 10) grant('s10'); }
+      const nPass = ALL_SONGS.filter(s => songPassed(s.id)).length; if(nPass >= 5) grant('pass5'); if(nPass >= 15) grant('pass15');
+      const ts = totalStars(); if(ts >= 60) grant('st60'); if(ts >= 135) grant('stAll');
+      if(!wasPassed){ const nx = nextSong(); if(nx) unl.push(`${J(nx.name, '이', '가')} 열렸어요`); }
+      head = score > old.score && old.score ? '새 최고 기록' : fc ? (ap ? '완벽한 연주' : '풀 콤보') : '완주';
+      if(window.GameRank) sub = {entries:[{board:'song:' + cur.song.id + ':' + cur.diff, score, detail:{g:grade, c:maxCombo, d:cur.diff}}], label:`${cur.song.name} · ${DIFFS[cur.diff]} · ${score.toLocaleString()}`};
+    } else head = '다시 해 봐요';
+  } else if(mode === 'daily'){
+    if(pass){
+      coins = Math.floor(score / 20000) + 10;
+      if(save.stats.dailyLast !== cur.daily){ const y = new Date(Date.now() - 864e5); const yk = `${y.getFullYear()}-${String(y.getMonth() + 1).padStart(2, '0')}-${String(y.getDate()).padStart(2, '0')}`; save.stats.dailyStreak = save.stats.dailyLast === yk ? save.stats.dailyStreak + 1 : 1; save.stats.dailyLast = cur.daily; save.stats.dailyDays++; }
+      grant('d1'); if(save.stats.dailyDays >= 7) grant('d7');
+      head = `오늘의 곡 · 연속 ${save.stats.dailyStreak}일`;
+      if(window.GameRank) sub = {entries:[{board:'daily:' + cur.daily, score, detail:{g:grade, c:maxCombo}}], label:`오늘의 곡 · ${score.toLocaleString()}`};
+    } else head = '다시 해 봐요';
+  } else if(mode === 'marathon'){
+    failed = false; const now = songNow(); const bars = Math.max(0, Math.floor(timeBeat(T, Math.max(0, now)) / 4) - 2), bpm = bpmAt(T, timeBeat(T, Math.max(0, now)));
+    save.stats.maraBars = Math.max(save.stats.maraBars, bars); save.stats.maraBpm = Math.max(save.stats.maraBpm, bpm); save.stats.maraScore = Math.max(save.stats.maraScore, pts);
+    if(bars >= 16) grant('m16'); if(bars >= 64) grant('m64'); if(bpm >= 180) grant('m180');
+    coins = Math.floor(bars / 2) + Math.floor(pts / 20000);
+    head = `${bars}마디 · BPM ${bpm}`; gradeTxt = bars + ''; title = '메트로놈 마라톤';
+    if(window.GameRank && pts > 0) sub = {entries:[{board:'marathon', score:pts, detail:{b:bars, bpm}}, {board:'mara-week:' + GameRank.weekKey(), score:pts, detail:{b:bars, bpm}}], label:`${bars}마디 · ${pts.toLocaleString()}점`};
+  } else if(mode === 'tempo'){
+    failed = false; const acc = tempoAcc(); const avg = tempoDevs.length ? tempoDevs.reduce((a, b) => a + b, 0) / tempoDevs.length * 1000 : 0;
+    save.stats.tempoBest = Math.max(save.stats.tempoBest, acc); if(acc >= 90) grant('t90');
+    coins = Math.floor(acc / 10);
+    head = tempoDevs.length ? `평균 ${Math.abs(avg).toFixed(0)}ms ${avg < 0 ? '빨라요' : '늦어요'}` : '박자 훈련';
+    gradeTxt = acc.toFixed(1) + '%';
+    if(window.GameRank && cur.bpm >= 60 && acc > 0) sub = {entries:[{board:'tempo', score:Math.round(acc * 100), detail:{bpm:cur.bpm}}], label:`박자 훈련 ${cur.bpm} BPM · ${acc.toFixed(1)}%`};
+  }
+  save.coins += coins; persist();
+  // 화면
+  sfx(failed ? 'fail' : 'win');
+  $('endEyebrow').textContent = head; $('endTitle').textContent = title;
+  const g = $('endGrade'); g.textContent = failed ? 'F' : gradeTxt; g.classList.toggle('fail', failed);
+  g.style.fontSize = gradeTxt.length > 3 ? '48px' : '';
+  $('rScore').textContent = (mode === 'marathon' ? pts : mode === 'tempo' ? Math.round(tempoAcc() * 100) : score).toLocaleString();
+  $('rP').textContent = counts.p; $('rG').textContent = counts.g; $('rO').textContent = counts.o; $('rM').textContent = counts.m;
+  $('rEarn').innerHTML = `<span class="coin"></span> 음표 조각 <b>+${coins}</b> · 최대 콤보 <b>${maxCombo}</b>`;
+  $('rankSubmit').innerHTML = '';
+  if(sub && window.GameRank) GameRank.renderSubmit($('rankSubmit'), sub);
+  $('rUnlocks').innerHTML = unl.concat(newAch.map(id => '업적: ' + ACH.find(a => a.id === id).name)).map(s => `<div>${s}</div>`).join('');
+  const nx = mode === 'song' && pass ? nextSong() : null;
+  $('nextBtn').hidden = !nx; $('nextBtn').textContent = nx ? '다음 곡 · ' + nx.name : '다음 곡';
+  $('toStageBtn').textContent = mode === 'song' ? '곡 고르기' : '처음으로';
+  showScreen('scrEnd', true);
+}
+function nextSong(){
+  if(!cur || cur.gi < 0) return null;
+  const s = cur.gi < 2 ? STAGES[cur.si].songs[cur.gi + 1] : STAGES[cur.si + 1]?.songs[0];
+  return s && songUnlocked(cur.gi < 2 ? cur.si : cur.si + 1, cur.gi < 2 ? cur.gi + 1 : 0) ? s : null;
+}
+function retry(){
+  if(mode === 'song') startSong(cur.si, cur.gi, cur.diff);
+  else if(mode === 'daily') startDaily();
+  else if(mode === 'marathon') startMarathon();
+  else startTempo(cur.bpm);
+}
+
+/* ───────── 그리기 ───────── */
+function roundRect(x, y, w, h, r){ ctx.beginPath(); ctx.roundRect ? ctx.roundRect(x, y, w, h, r) : ctx.rect(x, y, w, h); }
+function drawBg(now, beat, stage, sp){
+  const gy = groundY(), pulse = Math.pow(1 - (((beat % 1) + 1) % 1), 3);
+  const g = ctx.createLinearGradient(0, 0, 0, gy); g.addColorStop(0, stage.wall[0]); g.addColorStop(1, stage.wall[1]);
+  ctx.fillStyle = g; ctx.fillRect(0, 0, W, gy);
+  const off = now * sp;
+  ctx.save();
+  switch(stage.theme){
+    case 0: { // 연습실: 창문과 보면대
+      for(let i = -1; i < W / 260 + 2; i++){ const x = i * 260 - (off * .2) % 260; ctx.fillStyle = 'rgba(255,255,255,.75)'; roundRect(x + 40, gy * .2, 130, gy * .42, 16); ctx.fill(); ctx.strokeStyle = 'rgba(0,122,255,.10)'; ctx.lineWidth = 3; ctx.beginPath(); ctx.moveTo(x + 105, gy * .2); ctx.lineTo(x + 105, gy * .62); ctx.moveTo(x + 40, gy * .41); ctx.lineTo(x + 170, gy * .41); ctx.stroke(); }
+      for(let i = -1; i < W / 340 + 2; i++){ const x = i * 340 - (off * .5) % 340 + 120; ctx.strokeStyle = 'rgba(46,47,51,.13)'; ctx.lineWidth = 4; ctx.beginPath(); ctx.moveTo(x, gy); ctx.lineTo(x, gy - 90); ctx.moveTo(x - 22, gy); ctx.lineTo(x, gy - 30); ctx.lineTo(x + 22, gy); ctx.stroke(); ctx.fillStyle = 'rgba(46,47,51,.10)'; roundRect(x - 34, gy - 128, 68, 44, 6); ctx.fill(); }
+      break; }
+    case 1: { // 복도: 문
+      for(let i = -1; i < W / 200 + 2; i++){ const x = i * 200 - (off * .45) % 200; ctx.fillStyle = 'rgba(122,90,248,.08)'; roundRect(x + 50, gy - 170, 90, 170, 10); ctx.fill(); ctx.fillStyle = 'rgba(122,90,248,.22)'; ctx.beginPath(); ctx.arc(x + 124, gy - 84, 5, 0, TAU); ctx.fill(); ctx.fillStyle = 'rgba(255,255,255,.6)'; roundRect(x + 64, gy - 156, 62, 36, 6); ctx.fill(); }
+      ctx.fillStyle = 'rgba(122,90,248,.05)'; for(let i = -1; i < W / 120 + 2; i++){ const x = i * 120 - (off * .2) % 120; ctx.fillRect(x, 30, 4, gy - 30); }
+      break; }
+    case 2: { // 옥상 정원: 도시와 화분
+      for(let i = -1; i < W / 90 + 2; i++){ const x = i * 90 - (off * .12) % 90, h = 60 + ((i * 53 + Math.floor((off * .12) / 90) * 53) % 7 + 7) % 7 * 18; ctx.fillStyle = 'rgba(31,158,138,.08)'; ctx.fillRect(x, gy * .7 - h, 70, h + gy * .3); }
+      for(let i = -1; i < W / 230 + 2; i++){ const x = i * 230 - (off * .5) % 230 + 60; ctx.fillStyle = 'rgba(31,158,138,.22)'; ctx.beginPath(); ctx.arc(x, gy - 62, 30 + pulse * 3, 0, TAU); ctx.arc(x + 26, gy - 48, 22, 0, TAU); ctx.fill(); ctx.fillStyle = 'rgba(232,116,59,.25)'; roundRect(x - 20, gy - 34, 48, 34, 6); ctx.fill(); }
+      break; }
+    case 3: { // 비 오는 거리: 가로등과 비
+      for(let i = -1; i < W / 300 + 2; i++){ const x = i * 300 - (off * .5) % 300 + 80; ctx.strokeStyle = 'rgba(46,47,51,.16)'; ctx.lineWidth = 5; ctx.beginPath(); ctx.moveTo(x, gy); ctx.lineTo(x, gy - 180); ctx.quadraticCurveTo(x, gy - 200, x + 26, gy - 200); ctx.stroke(); ctx.fillStyle = `rgba(255,176,32,${.25 + pulse * .35})`; ctx.beginPath(); ctx.arc(x + 30, gy - 192, 12 + pulse * 6, 0, TAU); ctx.fill(); }
+      ctx.strokeStyle = 'rgba(80,110,160,.18)'; ctx.lineWidth = 1.5; const rt = now * 900; ctx.beginPath();
+      for(let i = 0; i < 70; i++){ const x = ((i * 137.5 + rt * .2) % (W + 40)) - 20, y = ((i * 91.3 + rt) % (gy + 20)) - 20; ctx.moveTo(x, y); ctx.lineTo(x - 5, y + 16); }
+      ctx.stroke(); break; }
+    case 4: { // 콘서트홀: 커튼과 조명
+      ctx.fillStyle = 'rgba(214,69,93,.14)'; for(let i = 0; i < 9; i++){ const x = i * 26; ctx.beginPath(); ctx.ellipse(x, gy * .5, 14, gy * .6, 0, 0, TAU); ctx.fill(); ctx.beginPath(); ctx.ellipse(W - x, gy * .5, 14, gy * .6, 0, 0, TAU); ctx.fill(); }
+      for(let i = 0; i < 3; i++){ const x = W * (.3 + i * .2); ctx.fillStyle = `rgba(255,214,120,${.10 + pulse * .12})`; ctx.beginPath(); ctx.moveTo(x - 10, 0); ctx.lineTo(x + 10, 0); ctx.lineTo(x + 90, gy); ctx.lineTo(x - 90, gy); ctx.fill(); }
+      break; }
+  }
+  ctx.restore();
+  // 큰 메트로놈
+  const boss = cur.song.boss, mx = W * .66, my = gy - 8, mh = Math.min(gy * .62, boss ? 300 : 230), mwid = mh * .5;
+  ctx.save(); ctx.globalAlpha = boss ? .5 : .22;
+  ctx.fillStyle = stage.acc; ctx.beginPath(); ctx.moveTo(mx - mwid / 2, my); ctx.lineTo(mx - mwid * .16, my - mh); ctx.lineTo(mx + mwid * .16, my - mh); ctx.lineTo(mx + mwid / 2, my); ctx.closePath(); ctx.fill();
+  ctx.globalAlpha = boss ? .9 : .5; ctx.strokeStyle = '#fff'; ctx.lineWidth = 5; ctx.lineCap = 'round';
+  const ang = Math.sin(beat * Math.PI) * .55, px = mx, py = my - mh * .14, L = mh * .78;
+  ctx.beginPath(); ctx.moveTo(px, py); ctx.lineTo(px + Math.sin(ang) * L, py - Math.cos(ang) * L); ctx.stroke();
+  ctx.fillStyle = '#fff'; roundRect(px + Math.sin(ang) * L * .62 - 10, py - Math.cos(ang) * L * .62 - 7, 20, 14, 4); ctx.fill();
+  if(boss){ ctx.fillStyle = '#171719'; ctx.globalAlpha = .7; const ey = my - mh * .42; for(const s of [-1, 1]){ ctx.beginPath(); ctx.arc(mx + s * mwid * .12, ey, 6 + pulse * 2, 0, TAU); ctx.fill(); } }
+  ctx.restore();
+  // 바닥
+  ctx.fillStyle = stage.ground; ctx.fillRect(0, gy, W, H - gy);
+  ctx.fillStyle = 'rgba(255,255,255,.55)'; ctx.fillRect(0, gy, W, 3);
+  const tile = 80; ctx.fillStyle = 'rgba(255,255,255,.35)';
+  for(let x = -((off) % tile); x < W; x += tile) ctx.fillRect(x, gy + 14, tile * .5, 4);
+}
+function drawNotes(now, sp, stage){
+  const hx = hitX(), gy = groundY(), ahead = (W - hx) / sp + .2;
+  // 박자선
+  const b0 = Math.ceil(timeBeat(T, Math.max(0, now - .3)));
+  for(let b = b0; b < b0 + 32; b++){ const t = beatTime(T, b); if(t - now > ahead) break; const x = hx + (t - now) * sp; ctx.fillStyle = b % 4 === 0 ? 'rgba(46,47,51,.12)' : 'rgba(46,47,51,.05)'; ctx.fillRect(x - 1, gy - Math.min(190, H * .22), 2, Math.min(190, H * .22)); }
+  // 판정 목표
+  for(const l of [0, 1]){ const y = laneY(l); ctx.strokeStyle = l ? 'rgba(255,159,28,.55)' : stage.acc; ctx.globalAlpha = .35 + flash[l] * .6; ctx.lineWidth = 3; ctx.beginPath(); ctx.arc(hx, y, 24 + flash[l] * 6, 0, TAU); ctx.stroke(); ctx.globalAlpha = 1; }
+  for(let i = T.ni; i < T.notes.length; i++){
+    const n = T.notes[i]; if(n.t - now > ahead) break;
+    if(n.j && !n.holding && (!n.len || n.tailDone)) continue;
+    const x = hx + (n.t - now) * sp, y = laneY(n.lane);
+    if(n.hidden && !n.j) continue;
+    if(n.len){
+      const x2 = hx + (n.tl - now) * sp, xs = n.holding ? hx : x;
+      ctx.fillStyle = n.lane ? 'rgba(255,159,28,.35)' : hexA(stage.acc, .3); roundRect(xs, y - 9, Math.max(0, x2 - xs), 18, 9); ctx.fill();
+      ctx.fillStyle = n.lane ? '#FF9F1C' : stage.acc; ctx.beginPath(); ctx.arc(x2, y, 9, 0, TAU); ctx.fill();
+      if(n.holding){ ctx.fillStyle = '#fff'; ctx.beginPath(); ctx.arc(hx, y, 12, 0, TAU); ctx.fill(); continue; }
+    }
+    if(n.j) continue;
+    if(n.lane === 0){ // 박자 블록
+      ctx.fillStyle = 'rgba(0,0,0,.08)'; ctx.beginPath(); ctx.ellipse(x, gy + 2, 22, 5, 0, 0, TAU); ctx.fill();
+      ctx.fillStyle = stage.acc; roundRect(x - 20, gy - 46, 40, 46, 10); ctx.fill();
+      ctx.fillStyle = 'rgba(255,255,255,.9)'; roundRect(x - 12, gy - 38, 24, 6, 3); ctx.fill();
+      ctx.fillStyle = 'rgba(255,255,255,.35)'; roundRect(x - 12, gy - 26, 24, 4, 2); ctx.fill();
+    } else { // 음표 풍선
+      const bob = Math.sin(now * 6 + i) * 3;
+      ctx.fillStyle = '#FF9F1C'; ctx.beginPath(); ctx.arc(x, y + bob, 18, 0, TAU); ctx.fill();
+      ctx.strokeStyle = '#fff'; ctx.lineWidth = 3; ctx.beginPath(); ctx.moveTo(x + 5, y + bob + 6); ctx.lineTo(x + 5, y + bob - 10); ctx.quadraticCurveTo(x + 11, y + bob - 6, x + 12, y + bob - 2); ctx.stroke();
+      ctx.fillStyle = '#fff'; ctx.beginPath(); ctx.ellipse(x - 1, y + bob + 6, 6, 4.5, -.4, 0, TAU); ctx.fill();
+    }
+  }
+}
+function hexA(h, a){ const n = parseInt(h.slice(1), 16); return `rgba(${n >> 16},${n >> 8 & 255},${n & 255},${a})`; }
+function drawRunner(x, gy, beat, skinId, scale = 1, jump = 0, sw = 0){
+  const skin = SKINS.find(s => s.id === skinId) || SKINS[0];
+  const ph = beat * Math.PI, y = gy - jump - Math.abs(Math.sin(ph)) * 5 * scale;
+  ctx.save(); ctx.translate(x, y); ctx.scale(scale, scale);
+  ctx.fillStyle = 'rgba(0,0,0,.10)'; ctx.beginPath(); ctx.ellipse(0, jump / scale + 2, 18, 5, 0, 0, TAU); ctx.fill();
+  ctx.lineCap = 'round'; ctx.strokeStyle = '#2E2F33'; ctx.lineWidth = 6;
+  const l1 = Math.sin(ph) * .8, l2 = -l1;
+  ctx.beginPath(); ctx.moveTo(-3, -22); ctx.lineTo(-3 + Math.sin(l1) * 16, -22 + Math.cos(l1) * 20); ctx.moveTo(3, -22); ctx.lineTo(3 + Math.sin(l2) * 16, -22 + Math.cos(l2) * 20); ctx.stroke();
+  ctx.fillStyle = skin.col; roundRect(-13, -50, 26, 32, 10); ctx.fill();
+  ctx.fillStyle = 'rgba(255,255,255,.35)'; roundRect(-9, -46, 6, 22, 3); ctx.fill();
+  // 팔과 지휘봉
+  ctx.strokeStyle = skin.col; ctx.lineWidth = 6; const a = sw > 0 ? -2.4 + (1 - sw) * 1.2 : Math.sin(ph) * .9;
+  ctx.beginPath(); ctx.moveTo(8, -44); ctx.lineTo(8 + Math.sin(a + 3.14) * -14, -44 + Math.cos(a + 3.14) * -14); ctx.stroke();
+  if(sw > 0){ const ex = 8 + Math.sin(a + 3.14) * -14, ey = -44 + Math.cos(a + 3.14) * -14; ctx.strokeStyle = '#fff'; ctx.lineWidth = 3; ctx.beginPath(); ctx.moveTo(ex, ey); ctx.lineTo(ex + Math.sin(a + 3.14) * -18, ey + Math.cos(a + 3.14) * -18); ctx.stroke(); }
+  ctx.strokeStyle = skin.col; ctx.lineWidth = 6; ctx.beginPath(); ctx.moveTo(-8, -44); ctx.lineTo(-8 - Math.sin(ph) * 10, -32); ctx.stroke();
+  // 머리
+  ctx.fillStyle = '#FFE0C2'; ctx.beginPath(); ctx.arc(0, -64, 14, 0, TAU); ctx.fill();
+  ctx.fillStyle = '#2E2F33'; ctx.beginPath(); ctx.arc(0, -68, 14, Math.PI * 1.05, Math.PI * 1.95); ctx.fill();
+  ctx.fillStyle = '#171719'; ctx.beginPath(); ctx.arc(6, -63, 2, 0, TAU); ctx.fill();
+  ctx.fillStyle = skin.col; ctx.fillRect(-14, -72, 28, 4);
+  ctx.restore();
+}
+let trailT = 0;
+function render(dt){
+  ctx.clearRect(0, 0, W, H);
+  if(!T || state === 'menu'){ drawMenuScene(dt); return; }
+  const now = songNow(), sp = speedPx(), beat = timeBeat(T, Math.max(0, now)) + Math.min(0, now) * T.o.bpm / 60;
+  const stage = cur.stage;
+  ctx.save(); if(shake > 0) ctx.translate((Math.random() - .5) * shake * 10, (Math.random() - .5) * shake * 10);
+  drawBg(now, beat, stage, sp);
+  drawNotes(now, sp, stage);
+  const gy = groundY(), hx = hitX();
+  // 꼬리
+  trailT += dt;
+  if(save.trail !== 'none' && state === 'play' && trailT > .05){ trailT = 0; fx.push({trail:save.trail, x:hx - 16, y:gy - 40 - hop * 50, vx:-sp * .5, vy:(Math.random() - .5) * 30, t:.6, max:.6, hue:(now * 200) % 360}); }
+  for(const f of fx){
+    f.t -= dt; const k = f.t / f.max;
+    if(f.ring){ ctx.strokeStyle = f.c; ctx.globalAlpha = k; ctx.lineWidth = 3; ctx.beginPath(); ctx.arc(f.x, f.y, 24 + (1 - k) * 34, 0, TAU); ctx.stroke(); ctx.globalAlpha = 1; continue; }
+    f.x += f.vx * dt; f.y += f.vy * dt; if(!f.trail) f.vy += 500 * dt;
+    ctx.globalAlpha = Math.max(0, k);
+    if(f.trail === 'note'){ ctx.fillStyle = cur.stage.acc; ctx.beginPath(); ctx.ellipse(f.x, f.y, 5, 4, -.4, 0, TAU); ctx.fill(); ctx.fillRect(f.x + 3, f.y - 12, 2, 12); }
+    else if(f.trail === 'ring'){ ctx.strokeStyle = cur.stage.acc; ctx.lineWidth = 2; ctx.beginPath(); ctx.arc(f.x, f.y, 4 + (1 - k) * 10, 0, TAU); ctx.stroke(); }
+    else if(f.trail === 'rainbow'){ ctx.fillStyle = `hsl(${f.hue},85%,62%)`; roundRect(f.x - 8, f.y - 4, 16, 8, 4); ctx.fill(); }
+    else { ctx.fillStyle = f.c; ctx.beginPath(); ctx.arc(f.x, f.y, f.r, 0, TAU); ctx.fill(); }
+    ctx.globalAlpha = 1;
+  }
+  fx = fx.filter(f => f.t > 0);
+  const jump = Math.sin(Math.min(1, hop) * Math.PI) * 54;
+  drawRunner(hx, gy, beat, save.skin, W < 500 ? .95 : 1.1, jump, swing);
+  // 세로 화면: 바닥 아래에 두 누름판
+  ctx.textAlign = 'center';
+  if(H > W * 1.15 && state === 'play'){
+    const top = gy + 46, bh = Math.min(H - top - 28, 220), pw = (W - 36) / 2;
+    if(bh > 70) for(const l of [0, 1]){
+      const x = 12 + l * (pw + 12);
+      ctx.fillStyle = `rgba(255,255,255,${.5 + flash[l] * .4})`; roundRect(x, top, pw, bh, 22); ctx.fill();
+      ctx.strokeStyle = l ? hexA('#FF9F1C', .25 + flash[l] * .6) : hexA(stage.acc, .25 + flash[l] * .6); ctx.lineWidth = 2; ctx.stroke();
+      const cx = x + pw / 2, cy = top + bh / 2 - 10;
+      if(l === 0){ ctx.fillStyle = stage.acc; roundRect(cx - 14, cy - 16, 28, 32, 8); ctx.fill(); }
+      else { ctx.fillStyle = '#FF9F1C'; ctx.beginPath(); ctx.arc(cx, cy, 15, 0, TAU); ctx.fill(); }
+      ctx.fillStyle = 'rgba(46,47,51,.75)'; ctx.font = '700 15px ' + FONT; ctx.fillText(l ? '터뜨리기' : '뛰기', cx, cy + 40);
+    }
+  }
+  // 판정 글자
+  for(const t of texts){ t.t -= dt; const k = t.t / .55; ctx.globalAlpha = clamp(k * 2, 0, 1); ctx.fillStyle = t.c; ctx.font = '700 17px ' + FONT; ctx.fillText(t.s, t.x, t.y - (1 - k) * 18); ctx.globalAlpha = 1; }
+  texts = texts.filter(t => t.t > 0);
+  // 콤보
+  if(combo >= 5 && mode !== 'tempo'){ ctx.fillStyle = 'rgba(23,23,25,.82)'; ctx.font = '800 ' + (W < 500 ? 34 : 44) + 'px ' + FONT; ctx.fillText(combo, W / 2, H * .3); ctx.font = '600 13px ' + FONT; ctx.fillStyle = 'rgba(55,56,60,.7)'; ctx.fillText('콤보', W / 2, H * .3 + 20); }
+  // 세기
+  if(now < beatTime(T, T.tempo ? 4 : 8)){ const left = Math.ceil((beatTime(T, T.tempo ? 4 : 8) - now) * T.o.bpm / 60); if(now > -.3 && left > 0 && left <= 8){ ctx.fillStyle = hexA(stage.acc, .9); ctx.font = '800 54px ' + FONT; ctx.fillText(left > 4 ? '준비' : left, W / 2, H * .44); } }
+  if(T.tempo && now > beatTime(T, T.o.hideFrom) - .5 && now < beatTime(T, T.o.hideFrom + 2)){ ctx.fillStyle = 'rgba(55,56,60,.8)'; ctx.font = '700 18px ' + FONT; ctx.fillText('이제 소리만 들려요. 계속 뛰어요', W / 2, H * .44); }
+  ctx.restore();
+}
+const FONT = '"Pretendard Variable",Pretendard,system-ui,sans-serif';
+let menuT = 0;
+function drawMenuScene(dt){
+  menuT += dt; const st = STAGES[save.lastStage] || STAGES[0];
+  const fake = {song:{boss:false}, stage:st}; const keep = cur; cur = fake;
+  const beat = menuT * 100 / 60;
+  drawBg(menuT, beat, st, 200);
+  const gy = groundY();
+  for(let i = 0; i < 5; i++){ const x = ((i * 220 - menuT * 200) % (W + 220) + W + 220) % (W + 220) - 60; if(i % 2){ ctx.fillStyle = st.acc; roundRect(x - 20, gy - 46, 40, 46, 10); ctx.fill(); } else { ctx.fillStyle = '#FF9F1C'; ctx.beginPath(); ctx.arc(x, laneY(1), 18, 0, TAU); ctx.fill(); } }
+  drawRunner(hitX() + 20, gy, beat, save.skin, 1.2, Math.max(0, Math.sin(beat * Math.PI)) * 30 * (Math.floor(beat) % 4 === 1 ? 1 : 0), 0);
+  cur = keep;
+}
+
+/* ───────── 화면 ───────── */
+const SCREENS = ['scrTitle', 'scrStage', 'scrPause', 'scrEnd', 'scrTempo', 'scrShop', 'scrRank', 'scrRecords', 'scrSettings', 'scrCalib'];
+function showScreen(id, overlay){
+  if(!overlay) SCREENS.forEach(s => $(s).classList.remove('on'));
+  $(id).classList.add('on');
+  ({scrTitle:renderTitle, scrStage:renderStage, scrTempo:renderTempo, scrShop:renderShop, scrRank:renderRank, scrRecords:renderRecords, scrSettings:renderSettings})[id]?.();
+}
+let toastTimer = 0;
+function toast(msg, big){ const t = $('toast'); t.textContent = msg; t.classList.toggle('big', !!big); t.classList.add('on'); clearTimeout(toastTimer); toastTimer = setTimeout(() => t.classList.remove('on'), big ? 2400 : 1600); }
+function toMenu(){ state = 'menu'; T = null; $('hud').hidden = true; $('taps').hidden = true; }
+function renderTitle(){ $('coinTxt').textContent = save.coins.toLocaleString(); $('starTxt').textContent = totalStars(); }
+let selStage = save.lastStage || 0, selDiff = save.lastDiff ?? 1;
+const lockSvg = '<svg viewBox="0 0 24 24"><rect x="5" y="10.5" width="14" height="10" rx="2.5" fill="currentColor"/><path d="M8 10.5V8a4 4 0 018 0v2.5" fill="none" stroke="currentColor" stroke-width="2"/></svg>';
+function renderStage(){
+  $('stageStars').textContent = `별 ${totalStars()}/135`;
+  $('stageTabs').innerHTML = STAGES.map((s, i) => `<button class="stab${i === selStage ? ' on' : ''}${stageUnlocked(i) ? '' : ' locked'}" data-s="${i}">${stageUnlocked(i) ? '' : lockSvg}${i + 1} ${s.name}</button>`).join('');
+  $('stageTabs').querySelectorAll('.stab').forEach(b => b.onclick = () => { const i = +b.dataset.s; if(!stageUnlocked(i)){ toast('앞 무대의 보스 곡을 완주하면 열려요'); return; } selStage = i; save.lastStage = i; sfx('ui'); renderStage(); });
+  const st = STAGES[selStage];
+  $('stageDesc').textContent = st.desc;
+  $('diffRow').innerHTML = DIFFS.map((d, i) => `<button class="dbtn${i === selDiff ? ' on' : ''}" data-d="${i}">${d}</button>`).join('');
+  $('diffRow').querySelectorAll('.dbtn').forEach(b => b.onclick = () => { selDiff = +b.dataset.d; save.lastDiff = selDiff; sfx('ui'); renderStage(); });
+  $('songList').innerHTML = st.songs.map((g, gi) => {
+    const un = songUnlocked(selStage, gi), b = save.best[songKey(g.id, selDiff)];
+    const stars = b?.stars || 0;
+    return `<button class="srow${un ? '' : ' locked'}" data-g="${gi}"><div class="no" style="background:${un ? st.acc : '#B8BBC2'}">${un ? selStage + 1 + '-' + (gi + 1) : lockSvg}</div>
+      <div class="tx"><b>${g.name}${g.boss ? '<em class="boss-tag">보스</em>' : ''}</b><span>${g.bpm}${g.boss ? '→' + g.shift : ''} BPM · ${un ? (b?.pass ? (b.ap ? '완벽한 연주' : b.fc ? '풀 콤보' : '완주') : '아직 안 했어요') : '앞 곡을 완주하면 열려요'}</span></div>
+      <div class="best">${b ? `<b>${b.grade || '-'}</b><span>${b.score.toLocaleString()}</span>` : ''}<div class="stars">${[0, 1, 2].map(i => `<i class="${i < stars ? 'on' : ''}"></i>`).join('')}</div></div></button>`;
+  }).join('');
+  $('songList').querySelectorAll('.srow').forEach(b => b.onclick = () => { const gi = +b.dataset.g; if(!songUnlocked(selStage, gi)){ toast('앞 곡을 완주하면 열려요'); return; } sfx('ui'); startSong(selStage, gi, selDiff); });
+}
+function renderTempo(){ const v = +$('bpmRange').value; $('bpmTxt').textContent = v; $('tempoBest').textContent = save.stats.tempoBest ? `최고 정확도 ${save.stats.tempoBest.toFixed(1)}%` : '정확도는 평균 어긋남으로 계산해요.'; }
+$('bpmRange').oninput = renderTempo;
+document.querySelectorAll('[data-bpm]').forEach(b => b.onclick = () => { $('bpmRange').value = b.dataset.bpm; renderTempo(); sfx('ui'); });
+$('tempoStart').onclick = () => startTempo(+$('bpmRange').value);
+function renderShop(){
+  $('shopCoin').textContent = save.coins.toLocaleString();
+  const mk = (list, kind) => list.map(it => {
+    const own = save.owned[kind].includes(it.id), on = save[kind] === it.id;
+    const sw = kind === 'skin' ? `<div class="sw" style="background:${it.col}"></div>` : `<div class="sw" style="background:var(--accent-soft)"><svg viewBox="0 0 24 24" width="22" height="22"><circle cx="8" cy="16" r="3.5" fill="#007AFF"/><path d="M11 16V5l7 2" stroke="#007AFF" stroke-width="2.2" fill="none"/></svg></div>`;
+    return `<div class="shop${on ? ' on' : ''}">${sw}<div class="tx"><b>${it.name}</b><span>${on ? '입고 있어요' : own ? '가지고 있어요' : it.cost + '조각'}</span></div><button class="buy" data-k="${kind}" data-id="${it.id}" ${!own && save.coins < it.cost ? 'disabled' : ''}>${on ? '사용 중' : own ? '쓰기' : '사기'}</button></div>`;
+  }).join('');
+  $('shopSkin').innerHTML = mk(SKINS, 'skin'); $('shopTrail').innerHTML = mk(TRAILS, 'trail');
+  $('shopPerk').innerHTML = PERKS.map(p => { const lv = save.perk[p.id], max = lv >= p.cost.length; return `<div class="shop"><div class="sw" style="background:var(--ok-bg)"><svg viewBox="0 0 24 24" width="22" height="22"><path d="M12 20s-7-4.3-8.8-8.5C2 8.5 4 5.2 7.2 5.2c1.9 0 3.3 1 4.8 2.8 1.5-1.8 2.9-2.8 4.8-2.8 3.2 0 5.2 3.3 4 6.3C19 15.7 12 20 12 20z" fill="#248A3D"/></svg></div><div class="tx"><b>${p.name} ${lv}/${p.cost.length}</b><span>${p.desc}</span></div><button class="buy" data-perk="${p.id}" ${max || save.coins < p.cost[lv] ? 'disabled' : ''}>${max ? '최대' : p.cost[lv] + '조각'}</button></div>`; }).join('');
+  document.querySelectorAll('#scrShop .buy').forEach(b => b.onclick = () => {
+    if(b.dataset.perk){ const p = PERKS.find(x => x.id === b.dataset.perk), lv = save.perk[p.id]; if(lv >= p.cost.length || save.coins < p.cost[lv]) return; save.coins -= p.cost[lv]; save.perk[p.id]++; grant('shop'); sfx('buy'); persist(); renderShop(); return; }
+    const kind = b.dataset.k, id = b.dataset.id, list = kind === 'skin' ? SKINS : TRAILS, it = list.find(x => x.id === id);
+    if(!save.owned[kind].includes(id)){ if(save.coins < it.cost) return; save.coins -= it.cost; save.owned[kind].push(id); grant('shop'); sfx('buy'); } else sfx('ui');
+    save[kind] = id; persist(); renderShop();
+  });
+}
+let rankKind = 'main';
+function renderRank(){
+  document.querySelectorAll('[data-rk]').forEach(b => { b.classList.toggle('sel', b.dataset.rk === rankKind); b.onclick = () => { rankKind = b.dataset.rk; sfx('ui'); renderRank(); }; });
+  const sel = $('rankSong'); sel.hidden = rankKind !== 'song';
+  if(!window.GameRank){ $('rankBoard').innerHTML = '<p class="desc">랭킹을 불러오지 못했어요.</p>'; return; }
+  if(rankKind === 'main'){
+    GameRank.renderBoard($('rankBoard'), {boards:[{id:'daily:' + todayKey(), label:'오늘의 곡'}, {id:'mara-week:' + GameRank.weekKey(), label:'이번 주 마라톤'}, {id:'marathon', label:'마라톤 최고'}, {id:'tempo', label:'박자 훈련'}],
+      fmt:r => { const d = r.detail || {}; if(d.b !== undefined) return {score:Number(r.score).toLocaleString(), sub:`${d.b}마디 · BPM ${d.bpm}`}; if(d.bpm !== undefined) return {score:(r.score / 100).toFixed(1) + '%', sub:d.bpm + ' BPM'}; return {score:Number(r.score).toLocaleString(), sub:[d.g, d.c && d.c + ' 콤보'].filter(Boolean).join(' · ')}; }});
+  } else {
+    if(!sel.options.length) sel.innerHTML = ALL_SONGS.map(s => `<option value="${s.id}">${s.si + 1}-${s.gi + 1} ${s.name}</option>`).join('');
+    const draw = () => GameRank.renderBoard($('rankBoard'), {boards:DIFFS.map((d, i) => ({id:'song:' + sel.value + ':' + i, label:d})), fmt:r => { const d = r.detail || {}; return {score:Number(r.score).toLocaleString(), sub:[d.g, d.c && d.c + ' 콤보'].filter(Boolean).join(' · ')}; }});
+    sel.onchange = draw; draw();
+  }
+}
+function renderRecords(){
+  const s = save.stats;
+  $('recStats').innerHTML = [[s.plays, '연주'], [ALL_SONGS.filter(g => songPassed(g.id)).length + '/15', '완주한 곡'], [totalStars() + '/135', '별'], [s.notes.toLocaleString(), '처리한 음표'], [s.maxCombo, '최대 콤보'], [s.maraBars + '마디', '마라톤 최고'], [s.dailyStreak + '일', '오늘의 곡 연속'], [s.tempoBest ? s.tempoBest.toFixed(1) + '%' : '-', '박자 훈련']].map(([v, l]) => `<div><b>${v}</b><span>${l}</span></div>`).join('');
+  $('achCount').textContent = `${ACH.filter(a => save.ach[a.id]).length}/${ACH.length}`;
+  const ck = '<svg viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7.5" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+  $('achList').innerHTML = ACH.map(a => `<div class="ach${save.ach[a.id] ? ' done' : ''}"><div class="m">${save.ach[a.id] ? ck : lockSvg}</div><div><b>${a.name}</b><span>${a.desc}</span></div></div>`).join('');
+}
+function renderSettings(){
+  for(const [id, k] of [['setMusic', 'music'], ['setSfx', 'sfx'], ['setVib', 'vib']]){ const el = $(id); el.checked = !!save.set[k]; el.onchange = () => { save.set[k] = el.checked; persist(); audio(); applyAudio(); sfx('ui'); }; }
+  const sp = $('setSpeed'), of = $('setOffset');
+  sp.value = save.set.speed; of.value = save.set.offset;
+  const lab = () => { $('speedTxt').textContent = (+save.set.speed).toFixed(1); $('offTxt').textContent = (save.set.offset > 0 ? '+' : '') + save.set.offset + 'ms'; };
+  sp.oninput = () => { save.set.speed = +sp.value; lab(); persist(); }; of.oninput = () => { save.set.offset = +of.value; lab(); persist(); };
+  lab();
+}
+let resetArm = 0;
+$('resetBtn').onclick = () => { if(Date.now() - resetArm > 3000){ resetArm = Date.now(); $('resetBtn').textContent = '한 번 더 누르면 지워져요'; setTimeout(() => $('resetBtn').textContent = '기록 모두 지우기', 3000); return; } const set = save.set; save = DEF(); save.set = set; persist(); toast('기록을 지웠어요'); renderSettings(); };
+
+/* 박자 맞추기 */
+let calib = null;
+$('calibBtn').onclick = () => {
+  const a = audio(); if(!a){ toast('이 브라우저는 소리를 낼 수 없어요'); return; }
+  if(a.state !== 'running') a.resume();
+  calib = {t0:a.currentTime + 1, bpm:100, taps:[], n:16, timer:0};
+  $('calibDots').innerHTML = Array.from({length:16}, () => '<i></i>').join('');
+  $('calibTxt').textContent = '들어요'; $('calibSub').textContent = '딸깍에 맞춰 눌러요';
+  for(let i = 0; i < 16; i++) playEvent({k:'click', acc:i % 4 === 0}, calib.t0 + i * .6);
+  showScreen('scrCalib', true);
+  calib.timer = setTimeout(finishCalib, (1 + 16 * .6 + .6) * 1000);
+};
+function calibTap(){
+  if(!calib) return; const t = actx.currentTime - (actx.outputLatency || actx.baseLatency || 0);
+  const i = Math.round((t - calib.t0) / .6); if(i < 0 || i >= 16) return;
+  calib.taps.push(t - (calib.t0 + i * .6));
+  const dots = $('calibDots').children; if(dots[i]) dots[i].classList.add('on');
+  $('calibTxt').textContent = calib.taps.length + '/16';
+}
+function finishCalib(){
+  if(!calib) return;
+  const tp = calib.taps.slice(2).sort((a, b) => a - b);
+  if(tp.length < 6){ $('calibTxt').textContent = '다시 해요'; $('calibSub').textContent = '눌린 횟수가 적어요'; calib = null; return; }
+  const med = tp[Math.floor(tp.length / 2)] * 1000;
+  save.set.offset = clamp(Math.round(med / 5) * 5, -200, 200); persist(); grant('calib');
+  $('calibTxt').textContent = (save.set.offset > 0 ? '+' : '') + save.set.offset + 'ms'; $('calibSub').textContent = save.set.offset > 0 ? '조금 늦게 들리는 기기예요. 보정했어요' : save.set.offset < 0 ? '조금 일찍 누르는 편이에요. 보정했어요' : '딱 맞아요';
+  calib = null; renderSettings();
+}
+$('calibTap').addEventListener('pointerdown', e => { e.preventDefault(); calibTap(); });
+$('calibClose').onclick = () => { clearTimeout(calib?.timer); calib = null; $('scrCalib').classList.remove('on'); renderSettings(); };
+
+/* 버튼 */
+document.querySelectorAll('[data-go]').forEach(b => b.addEventListener('click', () => { audio(); sfx('ui'); showScreen(b.dataset.go); }));
+$('playBtn').onclick = () => { audio(); sfx('ui'); selStage = clamp(save.lastStage || 0, 0, 4); if(!stageUnlocked(selStage)) selStage = 0; showScreen('scrStage'); };
+$('dailyBtn').onclick = () => { audio(); startDaily(); };
+$('marathonBtn').onclick = () => { audio(); startMarathon(); };
+function pause(){ if(state !== 'play') return; pausedAt = clock(); state = 'pause'; if(useAudio) actx.suspend(); $('pauseInfo').textContent = `${cur.song.name} · 콤보 ${combo} · 체력 ${Math.round(life)}`; showScreen('scrPause', true); }
+function resume(){
+  if(state !== 'pause') return; $('scrPause').classList.remove('on');
+  const go = () => { if(!useAudio){ const gap = clock() - pausedAt; perfBase += gap * 1000; } state = 'play'; pressed = [false, false]; };
+  if(useAudio) actx.resume().then(go); else go();
+}
+$('pauseBtn').onclick = pause; $('resumeBtn').onclick = resume;
+$('retryBtn').onclick = () => { $('scrPause').classList.remove('on'); if(useAudio) actx.resume(); state = 'play'; retry(); };
+$('quitBtn').onclick = () => { if(useAudio) actx.resume(); toMenu(); showScreen(mode === 'song' ? 'scrStage' : 'scrTitle'); };
+$('againBtn').onclick = () => retry();
+$('nextBtn').onclick = () => { const nx = nextSong(); if(!nx) return; const si = cur.gi < 2 ? cur.si : cur.si + 1, gi = cur.gi < 2 ? cur.gi + 1 : 0; startSong(si, gi, cur.diff); };
+$('toStageBtn').onclick = () => { const m = mode; toMenu(); if(m === 'song'){ selStage = cur.si; showScreen('scrStage'); } else showScreen('scrTitle'); };
+document.addEventListener('visibilitychange', () => { if(document.hidden) pause(); });
+
+/* 입력 */
+const K0 = ['KeyF', 'KeyD', 'KeyS', 'Space', 'ArrowLeft', 'ArrowDown'], K1 = ['KeyJ', 'KeyK', 'KeyL', 'Enter', 'ArrowRight', 'ArrowUp'];
+addEventListener('keydown', e => {
+  if($('scrCalib').classList.contains('on') && (e.code === 'Space' || e.code === 'Enter')){ e.preventDefault(); if(!e.repeat) calibTap(); return; }
+  if(e.code === 'Escape' || e.code === 'KeyP'){ if(state === 'play') pause(); else if(state === 'pause') resume(); return; }
+  if(state !== 'play' || e.repeat) return;
+  if(K0.includes(e.code)){ e.preventDefault(); press(0); } else if(K1.includes(e.code)){ e.preventDefault(); press(1); }
+});
+addEventListener('keyup', e => { if(K0.includes(e.code)) release(0); else if(K1.includes(e.code)) release(1); });
+const ptr = new Map();
+cv.addEventListener('pointerdown', e => { if(state !== 'play') return; e.preventDefault(); const l = e.clientX < W / 2 ? 0 : 1; ptr.set(e.pointerId, l); press(l); });
+const up = e => { const l = ptr.get(e.pointerId); if(l === undefined) return; ptr.delete(e.pointerId); if(![...ptr.values()].includes(l)) release(l); };
+cv.addEventListener('pointerup', up); cv.addEventListener('pointercancel', up); cv.addEventListener('pointerleave', up);
+
+/* 루프 */
+let last = performance.now();
+function loop(t){ const dt = Math.min(.05, (t - last) / 1000); last = t; update(dt); render(dt); requestAnimationFrame(loop); }
+requestAnimationFrame(loop);
+renderTitle();
+if(window.GameRank) GameRank.init('metronome').then(r => { if(!r) return; showScreen('scrRank'); if(r.error) toast(r.error); else toast(`랭킹에 올렸어요${r.rank ? ' · ' + r.rank + '위' : ''}`); });
+
+window.__mr = {get state(){ return state; }, get T(){ return T; }, get counts(){ return counts; }, get life(){ return life; }, set auto(v){ auto = v; }, startSong, startDaily, startMarathon, startTempo, press, release, songNow, get save(){ return save; }, currentScore, end, buildSong, STAGES, get pts(){ return pts; }};
+})();
