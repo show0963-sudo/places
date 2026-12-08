@@ -1,0 +1,56 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>조리방 · 블레스 누크</title>
+<meta name="description" content="커피, 제빵, 제과, 요리 레시피를 단계별 타이머와 함께 연습하고, 배합 계산과 장비 추천, 업적과 주간 랭킹까지. 블레스 누크 조리방">
+<meta name="theme-color" content="#F2F2F7" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#000000" media="(prefers-color-scheme: dark)">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css">
+<script>/* 깜빡임 없이 테마 먼저: 기기 설정을 따르고, 고른 값이 있으면 그걸로 (홈페이지·다른 방과 같은 키) */
+(function(){try{var t=localStorage.getItem('nook-theme');if(t!=='light'&&t!=='dark')t=matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light';document.documentElement.dataset.theme=t}catch(e){}})();</script>
+<link rel="stylesheet" href="app.css">
+</head>
+<body>
+<div class="page-bg" aria-hidden="true"><i class="blob b1"></i><i class="blob b2"></i><i class="blob b3"></i></div>
+
+<header class="top glass">
+  <a class="brand" href="#today" data-go="today" aria-label="조리방 처음 화면">
+    <img src="icon.svg" alt="" width="34" height="34">
+    <span><b>조리방</b><small>블레스 누크</small></span>
+  </a>
+  <nav class="tabs" id="tabsTop" aria-label="메뉴"></nav>
+  <div class="top-actions">
+    <button class="icon-btn" id="themeBtn" aria-label="밝게·어둡게 바꾸기" data-tip="화면을 밝게 또는 어둡게 바꿔요. 처음에는 기기 설정을 따라요."></button>
+    <button class="icon-btn" id="userBtn" aria-label="로그인"></button>
+  </div>
+</header>
+
+<main id="app">
+  <section class="view" id="v-today"></section>
+  <section class="view" id="v-recipes"></section>
+  <section class="view" id="v-calc"></section>
+  <section class="view" id="v-gear"></section>
+  <section class="view" id="v-record"></section>
+  <section class="view" id="v-cook"></section>
+</main>
+
+<nav class="tabbar glass" id="tabsBottom" aria-label="메뉴"></nav>
+
+<div class="dock glass" id="dock" hidden role="timer" aria-live="polite"></div>
+<div class="sheet-wrap" id="sheetWrap" hidden><div class="sheet glass" id="sheet" role="dialog" aria-modal="true"></div></div>
+<div class="tipbox glass" id="tipbox" role="tooltip" hidden></div>
+<div class="toast glass" id="toast" hidden></div>
+<input type="file" id="backupIn" accept="application/json,.json" hidden>
+
+<script src="config.js"></script>
+<script src="../shared/nook-link.js"></script>
+<script src="data.js"></script>
+<script src="app.js"></script>
+<script src="../shared/nook-rail.js" data-mode="push" defer></script>
+</body>
+</html>
