@@ -397,6 +397,23 @@ body.fxr-open #scoreWrap{filter:blur(3px);opacity:.55}
   .fx-res{align-items:center}
 }
 @media (prefers-reduced-motion:reduce){.fx-bg,.fx-sheet,#scoreWrap{transition:none}.fx-card{animation:none}}
+/* 연주 중 시각화: 진행 막대, 음정 바늘, 실시간 정확도 */
+.fx-prog{position:fixed;z-index:44;top:66px;left:calc(var(--fxl) + 30px);right:30px;height:4px;border-radius:9px;background:rgba(112,115,124,.16);overflow:hidden}
+.fx-prog i{display:block;height:100%;width:0;border-radius:9px;background:var(--accent);transition:width .25s linear}
+.fx-gauge{position:relative;width:64px;height:8px;border-radius:9px;background:rgba(112,115,124,.18);flex:none}
+.fx-gauge b{position:absolute;top:0;bottom:0;left:50%;transform:translateX(-50%);width:var(--tol,30%);border-radius:9px;background:var(--ok-bg)}
+.fx-gauge u{position:absolute;top:-4px;width:3px;height:16px;border-radius:3px;background:var(--miss);left:50%;transform:translateX(-50%);transition:left .12s,background .12s}
+.fx-acc{font-size:12px;font-weight:700;color:var(--accent);margin-left:6px}
+/* 결과 시각화 */
+.fx-viz{display:flex;flex-direction:column;gap:8px;background:var(--card);border-radius:18px;padding:12px 14px;box-shadow:inset 0 0 0 1px var(--line-soft)}
+.fx-viz .hd{display:flex;align-items:center;justify-content:space-between;font-size:14px;font-weight:700}
+.fx-viz .hd .seg button{padding:4px 10px;font-size:12px}
+.fx-bars{display:flex;gap:2px;height:44px;align-items:flex-end}
+.fx-bars button{flex:1;min-width:0;border:0;padding:0;border-radius:4px;cursor:pointer}
+.fx-bars button:focus-visible{outline:2px solid var(--accent);outline-offset:1px}
+.fx-axis{display:flex;justify-content:space-between;font-size:10px;color:var(--sub)}
+.fx-graph svg{width:100%;height:auto;display:block}
+.fx-legend{display:flex;gap:10px;font-size:11px;color:var(--sub);flex-wrap:wrap}.fx-legend i{display:inline-block;width:7px;height:7px;border-radius:50%;margin-right:4px}
 /* 결과표 */
 .bd-stats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin:12px 0}
 .bd-stats div{background:var(--bg-s2);border-radius:16px;padding:12px 14px}.bd-stats span{display:block;font-size:12px;color:var(--sub)}.bd-stats b{font-size:22px}
@@ -805,10 +822,11 @@ body.fxr-open #scoreWrap{filter:blur(3px);opacity:.55}
   <div class="fx-bg" id="fxBg"></div>
   <div class="fx-top glass" role="toolbar" aria-label="연주 중">
     <div class="fx-t"><b id="fxTitle">연습</b><span id="fxMeas">준비</span></div>
-    <div class="fx-pitch" id="fxPitch" title="지금 내는 음"><i id="fxDot"></i><span id="fxNote">–</span></div>
+    <div class="fx-pitch" id="fxPitch" title="지금 내는 음: 가운데 초록 칸 안이면 음정이 맞아요"><span id="fxNote">–</span><span class="fx-gauge" aria-hidden="true"><b id="fxTol"></b><u id="fxNeedle"></u></span></div>
     <button class="fx-ib primary" id="fxPP" aria-label="멈춤"></button>
     <button class="fx-ib" id="fxClose" aria-label="연습 화면 닫기"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
   </div>
+  <div class="fx-prog" aria-hidden="true"><i id="fxProg"></i></div>
   <div class="fx-hint" id="fxHint"><div class="pill glass">화면을 한 번 누르면 멈춰요</div>
     <div class="lg"><span><i style="background:var(--good)"></i>맞음</span><span><i style="background:var(--bad)"></i>음정</span><span><i style="background:var(--late)"></i>박자</span></div></div>
   <div class="fx-dock glass"><button id="fxDockSet">설정</button><button id="fxDockGo" class="primary">이어서</button></div>
@@ -2189,6 +2207,7 @@ function fxCard(t,notes){const c=$('#fxCard');document.body.classList.add('fxr-o
   const room=decorHref();const pts=nookHome();
   c.innerHTML=`<div class="fx-head"><div class="fx-ring" style="--p:${t.score}%"><div><b>${t.score}</b><span>점</span></div></div>
       <div style="flex:1"><h2>${diff}</h2><div class="fx-kv"><span>음정</span><b>${t.pitchAcc}%</b></div><div class="fx-kv"><span>박자</span><b>${t.timeAcc==null?'–':t.timeAcc+'%'}</b></div><div class="fx-kv"><span>${t.sm+1}~${t.em+1}마디</span><b>${t.wait?'음 기다리기':t.bpm+' BPM'}</b></div></div></div>
+    ${fxViz(t,notes)}
     <div class="fx-tips"><h3>다음에 이것만</h3>${tips.map((x,i)=>`<div class="fx-tip"><i class="${x[0]}">${i+1}</i><div><b>${esc(x[1])}</b> <span>${esc(x[2])}</span></div></div>`).join('')}</div>
     <div class="fx-saved"><span>결과표에 저장했어요.</span><button id="fxRB">보기</button></div>
     ${t.pts?`<div class="fx-pts"><span>+${t.pts} 포인트${pts&&pts.points?` · 모은 포인트 ${pts.points}`:''}</span>${room?`<a href="${esc(room)}" target="_top">방에 놓기</a>`:''}</div>`:''}
@@ -2196,6 +2215,7 @@ function fxCard(t,notes){const c=$('#fxCard');document.body.classList.add('fxr-o
     ${fxFlowNext()?`<button class="fx-go primary" id="fxRN">${esc(fxFlowNext())}</button>`:''}
     ${weak?`<button class="fx-go ${fxFlowNext()?'':'primary'}" id="fxRW">약한 마디만 반복</button>`:`<button class="fx-go ${fxFlowNext()?'':'primary'}" id="fxRA2">한 번 더</button>`}
     <div class="fx-acts"><button id="fxRA">처음부터</button><button id="fxRL">녹음 듣기</button><button id="fxRD" title="마디별 색, 점수 흐름, 랭킹 올리기">자세히</button></div>`;
+  fxVizBind(c,t,notes);
   const nb=$('#fxRN');if(nb)nb.onclick=()=>{fxExit();flowNext()};
   const again=()=>fxRestart();$('#fxRA').onclick=again;const a2=$('#fxRA2');if(a2)a2.onclick=again;
   const w=$('#fxRW');if(w)w.onclick=()=>{const W=weak[3];FX.sm=W.m;FX.em=Math.min(measures.length-1,Math.max(W.to,W.m+1));fxRestart()};
@@ -2203,6 +2223,32 @@ function fxCard(t,notes){const c=$('#fxCard');document.body.classList.add('fxr-o
   $('#fxRD').onclick=()=>{fxExit();setTimeout(()=>$('#resultCard').scrollIntoView({behavior:'smooth',block:'start'}),120)};
   $('#fxRL').onclick=async()=>{const box=$('#fxAud');if(box.innerHTML){box.innerHTML='';return}const b=takeBlob||await Promise.race([takeBlobWait,new Promise(r=>setTimeout(()=>r(null),3000))]);
     if(!b){toast('이번 판 녹음이 없어요');return}box.innerHTML=`<audio controls autoplay src="${takeUrl}"></audio>`}}
+function fxVizCol(r){return r==null?'var(--miss)':r>=.9?'var(--ok)':r>=.7?'#7FB24A':r>=.5?'#E08A00':'var(--danger)'}
+function fxViz(t,notes){if(!notes||!notes.length)return'';const per={};for(const n of notes){const p=per[n.m]||(per[n.m]=[0,0]);p[0]++;if(n.res.st==='good')p[1]++}
+  const ms=[];for(let m=t.sm;m<=t.em;m++)ms.push(m);
+  const bars=ms.map(m=>{const p=per[m],r=p?p[1]/p[0]:null;return`<button data-vm="${m}" style="height:${r==null?18:Math.max(18,r*100)}%;background:${fxVizCol(r)}" title="${m+1}마디 ${r==null?'음 없음':Math.round(r*100)+'%'}" aria-label="${m+1}마디 ${r==null?'음 없음':Math.round(r*100)+'퍼센트'}, 누르면 이 마디만 연습"></button>`}).join('');
+  const step=ms.length>16?Math.ceil(ms.length/8):ms.length>8?2:1,ax=ms.filter((m,i)=>i%step===0||i===ms.length-1).map(m=>`<span>${m+1}</span>`).join('');
+  return`<div class="fx-viz"><div class="hd"><span>마디별 정확도</span><span class="hint" style="font-weight:400">누르면 그 마디만 연습</span></div><div class="fx-bars">${bars}</div><div class="fx-axis">${ax}</div></div>
+    <div class="fx-viz"><div class="hd"><span id="fxGT">음정 흐름</span><div class="seg" role="group"><button data-vg="pitch" class="on">음정</button><button data-vg="time">박자</button></div></div><div class="fx-graph" id="fxGraph"></div>
+    <div class="fx-legend"><span><i style="background:var(--ok)"></i>맞음</span><span><i style="background:var(--danger)"></i>음정</span><span><i style="background:#E08A00"></i>박자</span><span id="fxGL"></span></div></div>`}
+function fxGraph(notes,kind){const W=320,H=120,pad=14,n=notes.length;if(!n)return'';
+  const tol=kind==='pitch'?(settings.tolCents||25):(settings.tolMs||120),lim=kind==='pitch'?60:Math.max(250,tol*2);
+  const X=i=>pad+(n===1?0.5:i/(n-1))*(W-pad*2),Y=v=>H/2-clamp(v,-lim,lim)/lim*(H/2-10);
+  const col={good:'#248A3D',pitch:'#E0352B',time:'#E08A00',miss:'#989BA2'};
+  const pts=notes.map((x,i)=>{const v=kind==='pitch'?x.res.cents:x.res.tms;return v==null?`<circle cx="${X(i).toFixed(1)}" cy="${H-6}" r="2" fill="#C2C4C8"/>`:`<circle cx="${X(i).toFixed(1)}" cy="${Y(v).toFixed(1)}" r="${n>80?2:3}" fill="${col[x.res.st]||col.miss}"><title>${x.m+1}마디 ${v>0?'+':''}${v}${kind==='pitch'?'센트':'ms'}</title></circle>`}).join('');
+  const vals=notes.map(x=>kind==='pitch'?x.res.cents:x.res.tms);const line=[];vals.forEach((v,i)=>{if(v!=null)line.push(`${X(i).toFixed(1)},${Y(v).toFixed(1)}`)});
+  const up=kind==='pitch'?'높게':'늦게',dn=kind==='pitch'?'낮게':'빠르게';
+  return`<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="${kind==='pitch'?'음마다 음정이 얼마나 벗어났는지':'음마다 박이 얼마나 앞서거나 늦었는지'}">
+    <rect x="0" y="${Y(tol).toFixed(1)}" width="${W}" height="${(Y(-tol)-Y(tol)).toFixed(1)}" fill="rgba(52,199,89,.12)" rx="6"/>
+    <line x1="0" x2="${W}" y1="${H/2}" y2="${H/2}" stroke="rgba(112,115,124,.35)" stroke-dasharray="3 3"/>
+    <text x="4" y="11" font-size="9" fill="#5E5F63">${up}</text><text x="4" y="${H-3}" font-size="9" fill="#5E5F63">${dn}</text>
+    ${line.length>1?`<polyline points="${line.join(' ')}" fill="none" stroke="rgba(0,122,255,.35)" stroke-width="1.2"/>`:''}${pts}</svg>`}
+function fxVizBind(c,t,notes){const g=$('#fxGraph',c);if(!g)return;
+  const show=k=>{g.innerHTML=fxGraph(notes,k);$('#fxGT',c).textContent=k==='pitch'?'음정 흐름':'박자 흐름';$$('[data-vg]',c).forEach(b=>b.classList.toggle('on',b.dataset.vg===k));
+    const vals=notes.map(n=>k==='pitch'?n.res.cents:n.res.tms).filter(v=>v!=null);const tol=k==='pitch'?(settings.tolCents||25):(settings.tolMs||120);
+    $('#fxGL',c).textContent=vals.length?`초록 띠 안 ${Math.round(vals.filter(v=>Math.abs(v)<=tol).length/vals.length*100)}%`:''};
+  $$('[data-vg]',c).forEach(b=>b.onclick=()=>show(b.dataset.vg));show('pitch');
+  $$('[data-vm]',c).forEach(b=>b.onclick=()=>{const m=+b.dataset.vm;FX.sm=m;FX.em=Math.min(measures.length-1,m+1);fxRestart()})}
 function fxFlowNext(){if(!FLOW.on||FLOW.i<1)return'';const S=flowSteps();return FLOW.i<S.length-1?`다음: ${S[FLOW.i+1][1]}`:'오늘의 연습 마치기'}
 function fxRestart(){document.body.classList.remove('fxr-open','fxs-open');FX.pauseM=-1;FX.secs=0;FX.minRatio=getRatio();
   $('#secStart').value=FX.sm+1;$('#secEnd').value=FX.em+1;onSectionChange();$('#fxMeas').textContent=`${FX.sm+1}~${FX.em+1}마디`;
@@ -2245,8 +2291,14 @@ $('#fxRes').addEventListener('click',e=>{if(e.target.id==='fxRes'){document.body
 document.addEventListener('keydown',e=>{if(!FX.on)return;if(e.target.tagName==='INPUT'||e.target.tagName==='SELECT')return;
   if(e.code==='Space'){e.preventDefault();e.stopImmediatePropagation();(P.playing||WT.on)?fxPause():(FX.pauseM>=0?fxResume():fxStart())}
   else if(e.key==='Escape'){e.stopImmediatePropagation();if(P.playing||WT.on)fxPause();else if(document.body.classList.contains('fxr-open'))document.body.classList.remove('fxr-open');else if(document.body.classList.contains('fxs-open'))fxCloseSheet();else fxExit()}},true);
-function fxFrame(){if(!FX.on)return;$('#fxMeas').textContent=$('#liveMeasure').textContent||'';const n=$('#liveNote').textContent;$('#fxNote').textContent=n==='–'?'–':`${n} ${$('#liveCents').textContent.replace(' 센트','')}`;
-  $('#fxDot').style.background=n==='–'?'var(--miss)':$('#liveCents').style.color||'var(--miss)'}
+function fxFrame(){if(!FX.on)return;
+  const tol=settings.tolCents||25;$('#fxTol').style.setProperty('--tol',Math.min(100,tol)+'%');
+  const v=lastPitches.filter(x=>x!=null);let note='–',c=null;if(P.rec&&v.length){const m=median(v),r=Math.round(m);c=Math.round((m-r)*100);note=noteName(r)}
+  $('#fxNote').textContent=note;const nd=$('#fxNeedle');nd.style.left=(c==null?50:50+clamp(c,-50,50))+'%';nd.style.background=c==null?'var(--miss)':Math.abs(c)<=tol?'var(--ok)':Math.abs(c)<=tol*2?'var(--warn)':'var(--danger)';
+  const startQ=measures[FX.sm]?measures[FX.sm].startQ:0,endQ=measures[FX.em]?measures[FX.em].startQ+measures[FX.em].durQ:1;
+  const pq=P.playing?posQ():startQ;$('#fxProg').style.width=clamp((pq-startQ)/Math.max(1e-6,endQ-startQ)*100,0,100)+'%';
+  const done=evNotes.filter(n=>n.res&&n.m>=FX.sm&&n.m<=FX.em),good=done.filter(n=>n.res.st==='good').length;
+  const meas=$('#liveMeasure').textContent||'';$('#fxMeas').innerHTML=esc(meas)+(done.length>=4?`<span class="fx-acc">정확 ${Math.round(good/done.length*100)}%</span>`:'')}
 
 /* ---------- 결과표: 연주할 때마다 자동으로 쌓이는 기록 ---------- */
 let bdRange='week';
