@@ -41,6 +41,27 @@ h3{font-size:17px;margin:30px 4px 12px}
 .soon .wk{font-size:12px;color:var(--txt-3);font-weight:600}
 .soon b{display:block;font-size:15px;margin:6px 0 4px}
 .soon p{margin:0;font-size:13px;color:var(--txt-3);line-height:1.45}
+.soon{display:flex;flex-direction:column}
+.soon p{flex:1}
+.prog{margin-top:12px;padding-top:10px;border-top:1px solid var(--line-soft)}
+.prog .pb{height:6px;border-radius:99px;background:var(--chip-bg);overflow:hidden}
+.prog .pb i{display:block;height:100%;width:var(--p,0%);border-radius:inherit;background:linear-gradient(90deg,#5AC8FA,var(--accent))}
+.prog .pl{display:flex;flex-wrap:wrap;justify-content:space-between;gap:2px 8px;margin-top:6px;font-size:12px;color:var(--txt-2)}
+.prog .pl b{font-size:12px;margin:0;display:inline;color:var(--txt)}
+.prog.new .pl{color:var(--accent);font-weight:600}
+.mine{padding:16px 18px;margin:0 0 18px;display:grid;grid-template-columns:auto 1fr;gap:14px 18px;align-items:center}
+.mine .ringw{position:relative;width:76px;height:76px;border-radius:50%;background:conic-gradient(var(--accent) var(--p,0%),var(--chip-bg) 0);display:grid;place-items:center}
+.mine .ringw::before{content:"";position:absolute;inset:8px;border-radius:50%;background:var(--bg-s1)}
+.mine .ringw b{position:relative;font-size:17px}
+.mine h4{margin:0 0 4px;font-size:16px}
+.mine .stats{display:flex;flex-wrap:wrap;gap:6px}
+.mine .stats span{font-size:12px;color:var(--txt-2);background:var(--chip-bg);border-radius:999px;padding:4px 10px}
+.mine .stats span b{color:var(--txt)}
+.rankbox{padding:14px 16px}
+.rtabs{display:flex;gap:6px;overflow-x:auto;margin-bottom:10px;scrollbar-width:none}
+.rtabs button{flex:none;border:0;border-radius:999px;padding:8px 14px;font:600 13px inherit;font-family:inherit;background:var(--chip-bg);color:var(--txt-2);cursor:pointer}
+.rtabs button.on{background:var(--accent);color:#fff}
+@media (max-width:520px){ .mine{grid-template-columns:1fr;justify-items:start} }
 .note{margin:28px 4px 0;font-size:13px;color:var(--txt-3);line-height:1.6}
 .room{padding:16px 18px;margin:0 0 18px;background:linear-gradient(160deg,var(--gl-bg),var(--gl-bg-2));-webkit-backdrop-filter:var(--gl-blur);backdrop-filter:var(--gl-blur);box-shadow:inset 0 1px 0 var(--gl-rim),inset 0 0 0 1px var(--gl-edge),var(--gl-sh)}
 .room .rt{display:flex;align-items:center;gap:8px}.room .rt b{font-size:16px}
@@ -66,6 +87,7 @@ h3{font-size:17px;margin:30px 4px 12px}
   <h1>게임방</h1>
   <p class="lead">취미 공간의 게임방이에요. 한 달에 한 편씩 깊이 있는 게임을 내고, 꾸준히 새 캐릭터와 스테이지를 더해요. 모든 게임에 랭킹과 업적이 있어요. 설치 없이 폰과 PC 브라우저에서 바로 해요.</p>
   <div id="roomSlot"></div>
+  <section class="card mine" id="mine" hidden></section>
 
   <a class="card hero" href="https://show0963-sudo.github.io/oath-of-ashes/">
     <div class="art"><video src="media/oath.mp4" poster="media/oath.jpg" autoplay muted loop playsinline aria-label="재의 서약 플레이 영상"></video></div>
@@ -87,13 +109,58 @@ h3{font-size:17px;margin:30px 4px 12px}
     <a class="card soon" href="starshard-squad/"><div class="wk">6호작 · 3D 액션 로그라이트</div><b>별조각 원정대</b><p>귀여운 꼬마 영웅 넷이 해골 군단에게서 별조각을 되찾아요. 섬 다섯 곳, 보스 다섯, 축복 32종, 끝없는 탑 랭킹.</p></a>
   </div>
 
+  <h3>이번 주 랭킹</h3>
+  <div class="card rankbox"><div class="rtabs" id="rkTabs"></div><div id="rkBoard"></div></div>
+
   <h3>다음 작품 예정</h3>
   <div class="grid">
     <div class="card soon"><div class="wk">7호작 · 준비 중</div><b>다음 신작</b><p>한 달에 한 편씩 새 게임을 더해요. 지금 있는 게임에도 새 스테이지와 업적을 꾸준히 넣어요.</p></div>
   </div>
   <p class="note">예정 게임은 바뀔 수 있어요. 게임 기록은 이 기기 브라우저에만 저장돼요.</p>
 </main>
+<script src="shared/rank.js"></script>
 <script src="../shared/nook-home.js"></script>
+<script>
+/* 내 기록: 각 게임이 이 기기에 저장한 기록을 읽어 카드마다 업적 진행과 한 줄 기록을 보여 줘요 */
+(() => {
+  const fmt = n => Math.round(n || 0).toLocaleString('ko-KR');
+  const read = k => { try{ return JSON.parse(localStorage.getItem(k) || 'null'); }catch(e){ return null; } };
+  const sum = o => Object.values(o || {}).reduce((a, b) => a + (+b || 0), 0);
+  const wk = window.GameRank ? GameRank.weekKey() : '';
+  const G = [
+    {href:'week01-ink-garden/', id:'ink-garden', n:'잉크 정원', key:'inkgarden.v2', ach:26, played:s => (s.stats || {}).runs > 0, line:s => `${fmt(s.stats.runs)}판 · 처치 ${fmt(s.stats.kills)}`, boards:[['week:' + wk, '이번 주'], ['all:0', '종이 정원 최고']]},
+    {href:'one-stroke-tidy/', id:'one-stroke', n:'한 붓 정리', key:'onestroke.v1', ach:19, played:s => sum(s.stars) > 0, line:s => `별 ${sum(s.stars)}/180 · 푼 퍼즐 ${fmt((s.stats || {}).solved)}`, boards:[['ta-week:' + wk, '이번 주 타임어택'], ['stars', '모은 별']]},
+    {href:'workshop-quest/', id:'workshop', n:'작업실 탐험', key:'workshop.v1', ach:21, played:s => (s.stats || {}).runs > 0, line:s => `가장 깊이 ${s.stats.deepest || 0}층 · 보스 ${fmt(s.stats.bosses)}`, boards:[['week:' + wk, '이번 주 탐험'], ['deep', '가장 깊이']]},
+    {href:'metronome-runner/', id:'metronome', n:'메트로놈 러너', key:'metrorun.v1', ach:29, played:s => (s.stats || {}).plays > 0, line:s => `완주 ${fmt(s.stats.passed)}곡 · 마라톤 ${fmt(s.stats.maraBars)}마디`, boards:[['mara-week:' + wk, '이번 주 마라톤'], ['marathon', '마라톤 최고']]},
+    {href:'starshard-squad/', id:'starshard', n:'별조각 원정대', key:'starshard.save.v1', ach:32, played:s => (s.stats || {}).runs > 0, line:s => `최고 ${fmt((s.best || {}).score)}점 · 탑 ${(s.best || {}).tower || 0}층`, boards:[['week-' + wk, '이번 주'], ['score', '원정 점수']]}
+  ];
+  let got = 0, total = 0, played = 0;
+  for(const g of G){
+    const a = document.querySelector(`main .grid a.card[href="${g.href}"]`); if(!a) continue;
+    const s = read(g.key), n = s ? Object.keys(s.ach || {}).length : 0, on = s && g.played(s);
+    got += n; total += g.ach; if(on) played++;
+    const box = document.createElement('div'); box.className = 'prog' + (on ? '' : ' new');
+    box.innerHTML = on ? `<div class="pb"><i style="--p:${Math.round(n / g.ach * 100)}%"></i></div><div class="pl"><span>업적 <b>${n}/${g.ach}</b></span><span>${g.line(s)}</span></div>`
+                       : `<div class="pl"><span>아직 안 해 봤어요</span><span>업적 ${g.ach}개</span></div>`;
+    a.appendChild(box);
+  }
+  const mine = document.getElementById('mine');
+  if(played){
+    const p = Math.round(got / total * 100);
+    mine.hidden = false;
+    mine.innerHTML = `<div class="ringw" style="--p:${p}%"><b>${p}%</b></div><div><h4>내 게임 기록</h4><div class="stats"><span>모은 업적 <b>${got}/${total}</b></span><span>해 본 게임 <b>${played}/${G.length}</b></span><span>기록은 이 기기에 저장돼요</span></div></div>`;
+  }
+  // 이번 주 랭킹: 게임별 탭
+  const tabs = document.getElementById('rkTabs'), board = document.getElementById('rkBoard');
+  if(!window.GameRank){ board.innerHTML = '<p class="note">랭킹을 불러오지 못했어요</p>'; return; }
+  let cur = 0;
+  const show = i => { cur = i; tabs.querySelectorAll('button').forEach((b, j) => b.classList.toggle('on', j === i)); const g = G[i];
+    GameRank.init(g.id); GameRank.renderBoard(board, {boards:g.boards.map(([id, label]) => ({id, label}))}); };
+  tabs.innerHTML = G.map((g, i) => `<button type="button">${g.n}</button>`).join('');
+  tabs.querySelectorAll('button').forEach((b, i) => b.onclick = () => show(i));
+  show(0);
+})();
+</script>
 <script>
 /* 내 방 연결(shared/nook-home.js): 스튜디오에서 '게임방' 구역에 모니터를 놓으면 "방 모니터" 게임판이 켜져요. */
 (() => {
