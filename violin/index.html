@@ -64,6 +64,37 @@ main{max-width:1200px;margin:0 auto;padding:14px 16px 80px}
 .lbl{color:var(--sub);font-size:13px;min-width:64px}
 h2{font-size:17px;margin:0 0 10px}
 h3{font-size:15px;margin:14px 0 8px}
+.fsteps{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;counter-reset:fs}
+.fstep{display:flex;flex-direction:column;align-items:flex-start;gap:6px;padding:12px 14px;border-radius:16px;background:rgba(118,118,128,.08);border:1px solid transparent;box-shadow:none;text-align:left;font:inherit;color:inherit;cursor:pointer;min-width:0}
+.fstep .fn{width:26px;height:26px;border-radius:50%;display:grid;place-items:center;font-size:13px;font-weight:700;background:rgba(0,122,255,.1);color:#007AFF}
+.fstep .ft{font-weight:600;font-size:14px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%}
+.fstep .fm{font-size:12px;color:var(--muted,#6e6e73)}
+.fstep.cur{border-color:#007AFF;box-shadow:0 0 0 2px rgba(0,122,255,.18)}
+.fstep.done .fn{background:#007AFF;color:#fff}
+.fstep.done .ft{color:var(--muted,#6e6e73)}
+.flow-card{margin:12px 0}.flow-act{margin-top:12px;justify-content:flex-end}body:not(.flowing) .flow-act{display:none}
+#flowSlot:not(:empty){margin-top:14px;padding-top:14px;border-top:1px solid rgba(60,60,67,.12)}
+.flowbar{display:none;align-items:center;gap:12px;margin:0 0 12px;padding:8px 12px;border-radius:18px;position:relative;z-index:16}
+body.flowing:not(.on-home) .flowbar{display:flex}
+body.stage .flowbar{display:none!important}
+.flowbar>b{font-size:13px;white-space:nowrap}
+.fsteps.mini{flex:1;display:flex;gap:6px;overflow-x:auto}
+.fsteps.mini .fstep{flex-direction:row;align-items:center;padding:4px 10px 4px 4px;border-radius:999px;gap:6px}
+.fsteps.mini .fstep .fn{width:22px;height:22px;font-size:12px}
+.fsteps.mini .fstep .ft{font-size:13px;max-width:140px}
+.fsteps.mini .fstep .fm{display:none}
+@media (max-width:860px){.fsteps{grid-template-columns:repeat(2,1fr)}.flowbar{gap:8px;padding:6px 8px}.flowbar>b{display:none}.fsteps.mini .fstep{padding:3px}.fsteps.mini .fstep .ft{display:none}.fsteps.mini .fstep.cur{padding-right:10px}.fsteps.mini .fstep.cur .ft{display:block;max-width:110px}#fbNext{white-space:nowrap;max-width:46vw;overflow:hidden;text-overflow:ellipsis}}
+.plist-card{margin-bottom:12px}
+.plist{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(180px,220px);gap:10px;overflow-x:auto;padding:2px 2px 6px;scroll-snap-type:x proximity}
+.plist.grid{grid-auto-flow:row;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));overflow:visible}
+.pcard{display:flex;flex-direction:column;gap:4px;text-align:left;padding:12px 14px;border-radius:16px;background:rgba(118,118,128,.08);border:1px solid transparent;box-shadow:none;scroll-snap-align:start;min-height:76px;cursor:pointer;font:inherit;color:inherit}
+.pcard:hover{border-color:#007AFF}
+.pcard.on{border-color:#007AFF;box-shadow:0 0 0 2px rgba(0,122,255,.18)}
+.pcard .pn{font-weight:600;font-size:14px;line-height:1.3;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.pcard .pm{font-size:12px;color:var(--muted,#6e6e73)}
+#plist .pcard.add{align-items:center;justify-content:center;color:#007AFF;font-weight:600;border:1.5px dashed rgba(0,122,255,.45);background:transparent}
+.plist-card.fold .plist{display:none}
+.plist-card.fold .card-head{margin-bottom:0}
 .piecebar{display:flex;justify-content:space-between;align-items:flex-end;gap:10px;flex-wrap:wrap;margin-bottom:10px}
 .ptitle{font-size:20px;font-weight:800}
 .psub{color:var(--sub);font-size:13px}
@@ -96,7 +127,7 @@ h3{font-size:15px;margin:14px 0 8px}
 #score{cursor:pointer}
 #stageBar{display:none;position:fixed;left:0;right:0;bottom:0;z-index:30;background:var(--card);border-top:1px solid var(--line);padding:8px 12px calc(8px + env(safe-area-inset-bottom));gap:10px;align-items:center;justify-content:center;flex-wrap:wrap;box-shadow:0 -4px 16px rgba(0,0,0,.12)}
 #stageBar .big{min-width:64px}#stageBar .stv{font-size:22px;font-weight:800;min-width:54px;text-align:center}
-body.stage header.top,body.stage .piecebar,body.stage .ctlbar,body.stage #resultCard,body.stage .parttabs,body.stage .legend,body.stage #subtabs{display:none!important}
+body.stage header.top,body.stage .piecebar,body.stage .ctlbar,body.stage #resultCard,body.stage .parttabs,body.stage .legend,body.stage #subtabs,body.stage #plistCard{display:none!important}
 body.full #lane,body.full #videoBox,body.full .legend{display:none!important}
 .mpop{position:absolute;z-index:6;display:none;align-items:center;gap:8px;padding:8px 10px;border-radius:14px;opacity:0;transform:translateY(6px) scale(.97);transition:opacity .16s ease,transform .18s cubic-bezier(.2,.8,.2,1)}
 .mpop.show{display:flex}.mpop.on{opacity:1;transform:none}.mpop b{font-size:13px;color:var(--sub);margin-right:2px}.mpop button{border-radius:999px;padding:6px 12px;font-size:14px}
@@ -112,6 +143,7 @@ body.stage #scoreWrap{max-height:none;height:calc(100vh - 30vh - 96px)}body.full
 .ytkey summary{cursor:pointer}
 .ctlbar{display:flex;flex-wrap:wrap;align-items:center;gap:10px 22px;padding:14px 18px}
 .ctlbar>.line{margin:0}.ctlbar .modehint{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.ctlbar .lbl{min-width:auto}.ctlbar .modehint{flex-basis:100%;margin:0}
+body.flowing #plistCard{display:none}
 .ctlbar #ratio{min-width:140px}.ctlbar .line:has(#ratio){flex:1 1 220px}
 .vols{display:flex;gap:6px 14px;flex-wrap:wrap}.vols .vol{grid-template-columns:auto 96px 30px;margin:0}
 .ctlbar .play{margin:0;flex:0 0 auto}.ctlbar .play .big{flex:0 0 auto;min-width:120px}
@@ -307,6 +339,7 @@ button.link:hover{text-decoration:underline}
   </nav>
 </header>
 <main>
+<div id="flowBar" class="flowbar glass" role="region" aria-label="오늘의 연습"><b>오늘의 연습</b><div class="fsteps mini" id="fbSteps"></div><button id="fbNext" class="primary">다음</button><button id="fbEnd" class="link" title="오늘의 연습 그만하기">닫기</button></div>
 <nav id="subtabs" class="subtabs" role="tablist" aria-label="연습 메뉴">
   <button data-sub="practice" class="on">연습</button>
   <button data-sub="library">악보함</button>
@@ -324,7 +357,13 @@ button.link:hover{text-decoration:underline}
       <div class="goalbar"><i id="hmFill" style="width:0"></i></div>
       <div class="hint" id="hmStreak" style="margin-top:8px"></div>
     </div>
-    <div class="hm-act"><button id="hmGo" class="primary big">연습 시작하기</button><div class="hint" id="hmPiece" style="margin-top:6px;text-align:center"></div></div>
+    <div class="hm-act"><button id="hmGo" class="primary big">오늘의 연습 시작</button><div class="hint" id="hmPiece" style="margin-top:6px;text-align:center"></div></div>
+  </div>
+  <div class="card flow-card" id="flowCard">
+    <div class="card-head"><h2>오늘의 연습</h2><span class="hint" id="flowSum"></span></div>
+    <div class="fsteps" id="fSteps"></div>
+    <div id="flowSlot"></div>
+    <div class="row flow-act"><button id="flowGo" class="primary">시작</button><button id="flowEnd" class="link" style="display:none">그만하기</button></div>
   </div>
   <div class="home-grid">
     <div class="card"><div class="card-head"><h2>오늘 할 일</h2><button class="link" data-go="plan">일정 관리</button></div><div class="list" id="hmTodo"></div></div>
@@ -335,6 +374,10 @@ button.link:hover{text-decoration:underline}
 
 <!-- ================= 연습 ================= -->
 <section id="tab-practice" class="tab">
+  <div class="card plist-card" id="plistCard">
+    <div class="card-head"><h2>연습 목록</h2><div class="row"><span class="hint" id="plistNote"></span><button class="link" id="plistFold" aria-expanded="true">접기</button><button class="link" id="plistLib">악보함</button></div></div>
+    <div class="plist" id="plist"></div>
+  </div>
   <div class="piecebar">
     <div><div class="ptitle" id="pTitle">악보를 고르세요</div><div class="psub" id="pSub">악보함에서 MusicXML 악보를 넣거나 샘플을 열어요</div></div>
     <div class="row">
@@ -496,7 +539,7 @@ button.link:hover{text-decoration:underline}
   </div>
   <div class="card" style="margin-top:12px">
     <div class="card-head"><h2>스트레칭 5분</h2><div class="seg" id="stSeg" role="group"><button data-st2="before" class="on">연습 전</button><button data-st2="after">연습 후</button></div></div>
-    <div class="stretch">
+    <div class="stretch" id="stBody">
       <div class="st-now"><div class="st-ring"><svg viewBox="0 0 120 120" aria-hidden="true"><circle cx="60" cy="60" r="52" class="trk"/><circle cx="60" cy="60" r="52" class="bar" id="stBar"/></svg><b id="stSec">0</b></div>
         <div class="grow"><div class="hint" id="stStep"></div><div class="st-name" id="stName"></div><div class="hint" id="stDesc"></div>
           <div class="row" style="margin-top:10px"><button id="stGo" class="primary">시작</button><button id="stSkip">다음 동작</button><button id="stVideo" title="유튜브에서 이 악기 연주자용 스트레칭 영상을 찾아요">스트레칭 영상 찾기</button></div></div></div>
@@ -829,7 +872,7 @@ async function openPiece(rec){
   $('#pSub').textContent=`${measures.length}마디 · 악보 템포 ♩=${scoreBpm} · ${keyName(getKey())}`;
   rec.last=Date.now();await DB.put('scores',rec);
   await loadVideoFor(rec);
-  onSectionChange();renderLibrary();
+  onSectionChange();renderLibrary();renderPlist();flowRender();
 }
 let renderPending=false,partView='mine';
 function renderPartTabs(){const T=$('#partTabs');const insts=osmd&&osmd.Sheet?osmd.Sheet.Instruments:[];if(insts.length<2){T.innerHTML='';return}
@@ -1027,7 +1070,7 @@ function onSectionChange(){
   drawSectionOverlay();
   if(mode==='auto'&&piece){const st=secState[secKey()];setRatio(st?st.ratio:0.7)}
   updateModeHint();if(!P.playing)drawLane();}
-function updateModeHint(){_updateModeHint();const h=$('#modeHint');h.dataset.tt=h.innerText.replace(/\s*\n\s*/g,'\n')}
+function updateModeHint(){_updateModeHint();const h=$('#modeHint');const d=document.createElement('div');d.innerHTML=h.innerHTML.replace(/<br\s*\/?>/g,'\n');h.dataset.tt=d.textContent.trim();h.innerHTML=h.innerHTML.replace(/<br\s*\/?>/g,' · ')}
 function _updateModeHint(){const h=$('#modeHint');
   if(mode==='free')h.innerHTML='원하는 구간·속도로 자유롭게. 채점 결과는 약점 분석에 쌓여요.';
   else if(mode==='wait')h.innerHTML='새 곡 손가락 익히기. 박자 없이, <b>맞는 음을 내야</b> 다음 음으로 넘어가요. 4초 넘게 못 찾으면 그 음을 한 번 들려 줘요. 같은 음이 이어지면 한 번 끊고 다시 내세요.';
@@ -1877,18 +1920,68 @@ function renderDonate(){const d=CFG.donate||{},c=$('#donateCard');if(!(d.tossLin
   const tb=$('#donToss');if(tb)tb.onclick=()=>{location.href=link};
   const cp=$('#donCopy');if(cp)cp.onclick=async()=>{try{await navigator.clipboard.writeText(d.account.replace(/\s/g,''));toast('계좌번호를 복사했어요')}catch(e){toast('복사하지 못했어요. 번호를 길게 눌러 복사해 주세요')}}}
 
+/* ---------- 오늘의 연습: 스트레칭부터 곡까지 한 흐름 ---------- */
+const FLOW=Object.assign({day:'',i:-1,on:false,pid:null,key:null},LS.get('flow',{}));
+function flowSave(){LS.set('flow',FLOW)}
+function flowDone(){return routineDone[todayKey()]||{}}
+function flowMark(id){const tk=todayKey(),d=routineDone[tk]||(routineDone[tk]={});d[id]=true;LS.set('routineDone',routineDone)}
+function flowSteps(){const G=settings.goalMin||30,sc=f=>Math.max(2,Math.round(G*f));
+  const pname=FLOW.pname||(piece&&!piece.exercise?piece.name:'곡 고르기');
+  const st=[['stretch','스트레칭',5],['long','롱톤',sc(.15)],['scale','음계',sc(.2)],['piece',pname,0]];
+  st[3][2]=Math.max(5,G-st[1][2]-st[2][2]);return st}
+function flowTiles(el){const d=flowDone(),S=flowSteps();
+  el.innerHTML=S.map(([id,t,m],i)=>`<button class="fstep${d[id]?' done':''}${FLOW.on&&FLOW.i===i?' cur':''}" data-fs="${i}" title="${esc(t)}"><span class="fn">${d[id]?'✓':i+1}</span><span class="ft">${esc(t)}</span><span class="fm">${m}분</span></button>`).join('');
+  $$('[data-fs]',el).forEach(b=>b.onclick=()=>flowGo(+b.dataset.fs))}
+function flowRender(){const d=flowDone(),S=flowSteps(),n=S.filter(x=>d[x[0]]).length;
+  if(FLOW.day!==todayKey()&&FLOW.on){FLOW.on=false;FLOW.i=-1;flowSave()}
+  document.body.classList.toggle('flowing',FLOW.on);
+  $('#flowSum').textContent=n===S.length?'다 했어요':`${n}/${S.length} · ${S.reduce((a,x)=>a+x[2],0)}분`;
+  flowTiles($('#fSteps'));flowTiles($('#fbSteps'));
+  const nx=S.findIndex(x=>!d[x[0]]);
+  $('#flowGo').textContent=FLOW.on?(FLOW.i<S.length-1?'다음: '+S[FLOW.i+1][1]:'마치기'):nx<0?'처음부터 다시':n?'이어서 하기':'시작';
+  $('#flowEnd').style.display=FLOW.on?'':'none';$('#hmGo').textContent=FLOW.on?'오늘의 연습 이어서':nx<0?'오늘의 연습 다시':n?'오늘의 연습 이어서':'오늘의 연습 시작';
+  $('#fbNext').textContent=FLOW.i<S.length-1?'다음: '+S[FLOW.i+1][1]:'마치기';
+  if(!(FLOW.on&&FLOW.i===0))stHome(false)}
+function stHome(on){const b=$('#stBody');if(!b)return;if(on){if(b.parentElement.id!=='flowSlot'){ST.set='before';ST.i=0;ST.left=0;$$('[data-st2]').forEach(x=>x.classList.toggle('on',x.dataset.st2==='before'));$('#flowSlot').appendChild(b);stRender()}}
+  else if(b.parentElement.id==='flowSlot'){$('#stSeg').closest('.card').appendChild(b)}}
+async function flowGo(i){const S=flowSteps();if(i>=S.length){flowMark(S[S.length-1][0]);FLOW.on=false;FLOW.i=-1;flowSave();flowRender();switchTab('home');toast('오늘의 연습을 마쳤어요. 수고했어요.');return}
+  if(!FLOW.on||FLOW.day!==todayKey()){FLOW.day=todayKey();const base=piece&&!piece.exercise?piece:null;FLOW.pid=base?base.id:FLOW.pid;FLOW.pname=base?base.name:FLOW.pname;FLOW.key=base?getKey():FLOW.key}
+  FLOW.on=true;FLOW.i=i;flowSave();const id=S[i][0];
+  if(id==='stretch'){switchTab('home');flowRender();stHome(true);$('#flowCard').scrollIntoView({behavior:'smooth',block:'start'});return}
+  flowRender();
+  if(id==='long'||id==='scale'){await openExercise(id==='long'?'long':'scale',FLOW.key||undefined)}
+  else{let r=FLOW.pid?await DB.get('scores',FLOW.pid):null;switchTab('practice');if(r){if(!piece||piece.id!==r.id)await openPiece(r);setMode('auto');$('#secStart').value=1;$('#secEnd').value=measures.length;onSectionChange()}else{LS.set('plistFold',false);renderPlist()}}
+  flowRender()}
+function flowNext(){const S=flowSteps();if(!FLOW.on){const d=flowDone(),nx=S.findIndex(x=>!d[x[0]]);if(nx<0){const tk=todayKey();routineDone[tk]={};LS.set('routineDone',routineDone);flowGo(0)}else flowGo(nx);return}
+  if(S[FLOW.i]&&S[FLOW.i][0]==='stretch'&&ST.on){ST.on=false;clearInterval(ST.iv)}
+  flowMark(S[FLOW.i][0]);flowGo(FLOW.i+1)}
+function flowStop(){FLOW.on=false;FLOW.i=-1;flowSave();flowRender()}
+$('#flowGo').onclick=flowNext;$('#fbNext').onclick=flowNext;$('#flowEnd').onclick=flowStop;$('#fbEnd').onclick=flowStop;
+/* ---------- 연습 목록: 연습 탭 맨 위, 최근에 친 곡부터 ---------- */
+async function renderPlist(){const box=$('#plist');if(!box)return;const all=(await DB.all('scores')).sort((a,b)=>(b.last||b.added)-(a.last||a.added));
+  const card=$('#plistCard'),open=!!(piece&&piece.id),fold=open&&LS.get('plistFold',false),fb=$('#plistFold');
+  card.classList.toggle('fold',fold);fb.textContent=fold?'펴기':'접기';fb.setAttribute('aria-expanded',String(!fold));fb.style.display=open?'':'none';
+  box.classList.toggle('grid',!open);$('#plistNote').textContent=fold?piece.name:'';
+  box.innerHTML=all.map(r=>{const tk=takes.filter(t=>t.pid===r.id);const best=tk.length?Math.max(...tk.map(t=>t.score)):null;
+    const meta=[r.last?'최근 '+new Date(r.last).toLocaleDateString():'아직 안 쳤어요',best!=null?'최고 '+best+'점':''].filter(Boolean).join(' · ');
+    return`<button class="pcard${piece&&piece.id===r.id?' on':''}" data-pl="${r.id}" title="${esc(r.name)}"><span class="pn">${r.exercise?'<span class="pill">기초</span> ':''}${esc(r.name)}</span><span class="pm">${meta}</span></button>`}).join('')+`<button class="pcard add" id="plistAdd">+ 악보 추가</button>`;
+  $$('#plist [data-pl]').forEach(b=>b.onclick=async()=>{if(piece&&piece.id===b.dataset.pl)return;const r=await DB.get('scores',b.dataset.pl);await openPiece(r);renderPlist()});
+  $('#plistAdd').onclick=()=>switchTab('library');}
+$('#plistFold').onclick=()=>{LS.set('plistFold',!LS.get('plistFold',false));renderPlist()};
+$('#plistLib').onclick=()=>switchTab('library');
 /* ====================== 탭 ====================== */
 const PRACTICE_GROUP=['practice','library','tuner','metro','posture'];let lastSub='practice';
 function switchTab(t){if(t!=='tuner'&&LT.on)$('#ltBtn').click();const inG=PRACTICE_GROUP.includes(t);if(inG)lastSub=t;
   $$('#tabs button').forEach(b=>b.classList.toggle('on',b.dataset.tab===t||!!(inG&&b.dataset.group)));
-  $$('#subtabs button').forEach(b=>b.classList.toggle('on',b.dataset.sub===t));document.body.classList.toggle('in-practice',inG);
+  $$('#subtabs button').forEach(b=>b.classList.toggle('on',b.dataset.sub===t));document.body.classList.toggle('in-practice',inG);document.body.classList.toggle('on-home',t==='home');if(t==='posture')stHome(false);
   $$('.tab').forEach(s=>s.classList.toggle('on',s.id==='tab-'+t));
-  if(t==='home')renderHome();if(t==='coach')renderCoach();if(t==='rank')renderRank();if(t==='plan')renderPlan();if(t==='library'){renderLibrary();exFill();if(!$('#osList').innerHTML)osSearch().catch(()=>{})}if(t==='metro')mRender();if(t==='posture')poRender();if(t!=='posture'&&PO.on)poStop();if(t==='more')renderMore();
+  if(t==='home'){renderHome();flowRender()}if(t==='coach')renderCoach();if(t==='rank')renderRank();if(t==='plan')renderPlan();if(t==='library'){renderLibrary();exFill();if(!$('#osList').innerHTML)osSearch().catch(()=>{})}if(t==='metro')mRender();if(t==='posture')poRender();if(t!=='posture'&&PO.on)poStop();if(t==='more')renderMore();
+  if(t==='practice')renderPlist();
   if(t==='practice')setTimeout(()=>{if(renderPending&&osmd&&osmd.Sheet&&scoreEl.clientWidth){renderScore();onSectionChange()}drawLane()},0);}
 $$('#tabs button').forEach(b=>b.onclick=()=>switchTab(b.dataset.group?lastSub:b.dataset.tab));
 $$('#subtabs button').forEach(b=>b.onclick=()=>switchTab(b.dataset.sub));
 $$('[data-go]').forEach(b=>b.onclick=()=>switchTab(b.dataset.go));
-$('#hmGo').onclick=()=>switchTab('practice');
+$('#hmGo').onclick=()=>FLOW.on?flowGo(FLOW.i):flowNext();
 /* ---------- 홈: 오늘 연습, 할 일, 최근 기록, 내 랭킹 ---------- */
 function renderHome(){const tk=todayKey(),min=Math.round((practiceLog[tk]||0)/60),goal=settings.goalMin||30;
   $('#hmDate').textContent=new Date().toLocaleDateString('ko-KR',{timeZone:'Asia/Seoul',month:'long',day:'numeric',weekday:'long'})+', 오늘 연습';
@@ -2027,7 +2120,7 @@ $('#instSel').onchange=async e=>{if(P.playing||WT.on)stopTake(true);settings.ins
 
 /* ====================== 시작 ====================== */
 (async function init(){
-  applyInstrument();renderARefs();updateTempoLbl();mRender();try{renderHome()}catch(e){console.error(e)}
+  applyInstrument();renderARefs();updateTempoLbl();mRender();try{renderHome();flowRender()}catch(e){console.error(e)}
   await DB.open();
   let all=await DB.all('scores');
   if(!all.length){await addPiece(SAMPLE_NAME(),sampleXML(),'xml',{sample:settings.instrument});all=await DB.all('scores')}
