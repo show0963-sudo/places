@@ -99,7 +99,9 @@
   function mountEmbed(){
     document.documentElement.classList.add('nook-embed');
     try { window.parent.postMessage({type:'nook:room', event:'ready', room: roomId, path: location.pathname}, location.origin); } catch(e) {}
-    if (!window.NookSync && !document.getElementById('nook-sync-js')) {
+    // 백업은 바깥 누크 OS가 맡아요(같은 주소라 같은 기록). OS가 없을 때만 직접 불러요
+    let parentSync = false; try { parentSync = !!window.parent.NookSync; } catch(e) {}
+    if (!parentSync && !window.NookSync && !document.getElementById('nook-sync-js')) {
       const sj = document.createElement('script'); sj.id = 'nook-sync-js'; sj.async = true;
       sj.src = new URL('nook-sync.js', s.src || location.origin + P + 'shared/').href;
       document.head.appendChild(sj);
