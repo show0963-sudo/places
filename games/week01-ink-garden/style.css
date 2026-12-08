@@ -189,3 +189,26 @@ h2{font-size:22px;margin:4px 0 6px;letter-spacing:-.01em}
 .mode.sel{box-shadow:inset 0 0 0 2px var(--accent)}.mode.locked{opacity:.6;cursor:default}
 .score-line{font-size:14px;color:var(--txt-2);margin:-2px 0 8px}.score-line b{font-size:22px;color:var(--txt);margin-left:4px;font-variant-numeric:tabular-nums}
 #rankSubmit{margin-bottom:6px}
+
+/* 기술 단추: 대시·정령 기술·꽃폭풍 */
+.skills{position:fixed;right:calc(env(safe-area-inset-right) + 16px);bottom:calc(env(safe-area-inset-bottom) + 22px);display:flex;flex-direction:column-reverse;align-items:center;gap:14px;pointer-events:none;z-index:6}
+.sk{position:relative;width:62px;height:62px;border:0;border-radius:999px;background:rgba(255,255,255,.94);box-shadow:0 6px 18px -6px rgba(0,0,0,.28),inset 0 0 0 1px rgba(0,0,0,.05);display:grid;place-items:center;color:var(--txt);pointer-events:auto;touch-action:none;padding:0;cursor:pointer}
+.sk.main{width:74px;height:74px;color:var(--accent)}
+.sk .ic{position:relative;z-index:2;display:grid;place-items:center}
+.sk .ic svg{width:28px;height:28px}
+.sk.main .ic svg{width:34px;height:34px}
+.sk .cdm{position:absolute;inset:0;border-radius:inherit;z-index:3;pointer-events:none;background:conic-gradient(rgba(23,23,25,.22) calc(var(--k,0) * 360deg),transparent 0)}
+.sk .cdn{position:absolute;inset:0;z-index:4;display:grid;place-items:center;font-size:24px;font-weight:800;color:#171719;text-shadow:0 0 4px #fff,0 0 8px #fff;pointer-events:none}
+.sk .cdn:empty{display:none}
+.sk.cooling .ic{opacity:.35}
+.sk .ring{position:absolute;inset:-5px;border-radius:999px;z-index:1;pointer-events:none;background:conic-gradient(#FFB800 calc(var(--u,0) * 360deg),rgba(255,255,255,.45) 0);
+  -webkit-mask:radial-gradient(farthest-side,transparent calc(100% - 5px),#000 calc(100% - 4px));mask:radial-gradient(farthest-side,transparent calc(100% - 5px),#000 calc(100% - 4px))}
+.sk.ult{color:#9A6A00}
+.sk.ult.ready{background:linear-gradient(160deg,#FFE8A3,#FFC83D);color:#5A3B00;animation:skPulse 1.2s ease-in-out infinite}
+@keyframes skPulse{0%,100%{box-shadow:0 0 0 0 rgba(255,184,0,.55)}50%{box-shadow:0 0 0 10px rgba(255,184,0,0)}}
+.sk.pop{animation:skPop .42s ease-out}
+@keyframes skPop{35%{transform:scale(1.14);filter:brightness(1.2)}}
+.sk:active{transform:scale(.93)}
+.sk kbd{position:absolute;top:-7px;right:-6px;z-index:5;background:#fff;border-radius:7px;padding:1px 6px;font-size:11px;font-weight:700;font-family:inherit;box-shadow:0 1px 2px rgba(0,0,0,.08),inset 0 0 0 1px var(--line-1,#E5E6EA)}
+.sk small{position:absolute;right:calc(100% + 8px);top:50%;transform:translateY(-50%);white-space:nowrap;font-size:11px;font-weight:700;color:var(--txt-2);background:rgba(255,255,255,.82);border-radius:999px;padding:2px 8px}
+@media (pointer:coarse){ .sk kbd,.sk small{display:none} }
