@@ -1,0 +1,60 @@
+<!doctype html><meta charset="utf-8"><body style="margin:0;background:#0000">
+<script type="importmap">{"imports":{"three":"../../starshard-squad/lib/three.module.min.js"}}</script>
+<script type="module">
+// 메트로놈 러너 캐릭터 굽기: KayKit(CC0) 캐릭터를 옆에서 찍어 달리기·점프·지휘 칸으로 저장해요.
+import * as THREE from 'three';
+import { GLTFLoader } from '../../starshard-squad/lib/addons/loaders/GLTFLoader.js';
+import { MeshoptDecoder } from '../../starshard-squad/lib/addons/libs/meshopt_decoder.module.js';
+import * as SU from '../../starshard-squad/lib/addons/utils/SkeletonUtils.js';
+const A = '../../starshard-squad/assets/';
+const R = new THREE.WebGLRenderer({antialias:true, alpha:true, preserveDrawingBuffer:true});
+R.setPixelRatio(1); R.shadowMap.enabled = true; R.shadowMap.type = THREE.PCFSoftShadowMap;
+R.outputColorSpace = THREE.SRGBColorSpace; R.toneMapping = THREE.ACESFilmicToneMapping; R.toneMappingExposure = 1.12;
+document.body.appendChild(R.domElement);
+const scene = new THREE.Scene();
+scene.add(new THREE.HemisphereLight(0xffffff, 0xc9c3d8, 1.55));
+const sun = new THREE.DirectionalLight(0xfff3e0, 2.4); sun.position.set(2, 8, 6); scene.add(sun);
+const rim = new THREE.DirectionalLight(0xbfd8ff, 1.6); rim.position.set(-4, 3, -3); scene.add(rim);
+// 옆에서 살짝 앞쪽·위에서 보기
+const ELEV = 10 * Math.PI / 180, YAW = 38 * Math.PI / 180;
+const cam = new THREE.OrthographicCamera(-1, 1, 1, -1, .1, 50);
+function aim(span, cy){ cam.left = -span; cam.right = span; cam.top = span; cam.bottom = -span; cam.updateProjectionMatrix(); const d = 12; cam.position.set(Math.sin(YAW) * Math.cos(ELEV) * d, cy + Math.sin(ELEV) * d, Math.cos(YAW) * Math.cos(ELEV) * d); cam.lookAt(0, cy, 0); }
+const M = (c, o = {}) => new THREE.MeshStandardMaterial(Object.assign({color:c, roughness:.5, metalness:0}, o));
+let CH = {}, CLIPS = {};
+async function load(){
+  const L = new GLTFLoader(); L.setMeshoptDecoder(MeshoptDecoder);
+  const names = ['Rogue', 'Knight', 'Mage', 'Barbarian', 'anims'];
+  const g = await Promise.all(names.map(f => L.loadAsync(A + f + '.glb')));
+  names.forEach((n, i) => CH[n] = g[i].scene);
+  g[4].animations.forEach(c => CLIPS[c.name] = c);
+}
+function nodeNames(n){ const out = []; CH[n].traverse(o => { if(o.isMesh || o.isSkinnedMesh) out.push(o.name); }); return out; }
+// 헤드폰
+function phones(col){ const g = new THREE.Group(); const band = new THREE.Mesh(new THREE.TorusGeometry(.62, .06, 10, 32, Math.PI), M(0x2a2b31, {roughness:.4})); g.add(band); for(const s of [-1, 1]){ const cup = new THREE.Mesh(new THREE.CylinderGeometry(.2, .2, .14, 24), M(col, {roughness:.3})); cup.rotation.z = Math.PI / 2; cup.position.set(s * .62, 0, 0); g.add(cup); const pad = new THREE.Mesh(new THREE.CylinderGeometry(.15, .15, .03, 20), M(0xffffff, {roughness:.3})); pad.rotation.z = Math.PI / 2; pad.position.set(s * .7, 0, 0); g.add(pad); } return g; }
+function baton(){ const g = new THREE.Group(); const h = new THREE.Mesh(new THREE.CylinderGeometry(.05, .05, .22, 12), M(0x6b4a2b, {roughness:.5})); h.position.y = .05; g.add(h); const s = new THREE.Mesh(new THREE.CylinderGeometry(.012, .025, .75, 8), M(0xffffff, {roughness:.3})); s.position.y = .5; g.add(s); const tip = new THREE.Mesh(new THREE.SphereGeometry(.05, 12, 8), new THREE.MeshBasicMaterial({color:0xffe27a})); tip.position.y = .88; g.add(tip); return g; }
+// 모습: 무기 대신 지휘봉, 머리에 헤드폰(색은 꾸미기마다)
+const LOOK = {
+  rogue:{base:'Rogue', hide:/Knife|Crossbow|Throwable|Mug|Cape/i},
+  knight:{base:'Knight', hide:/Sword|Shield|Badge|Mug|Cape|Helmet/i},
+  knightHelm:{base:'Knight', hide:/Sword|Shield|Badge|Mug|Cape/i},
+  mage:{base:'Mage', hide:/Staff|Wand|Spellbook|Mug/i},
+  barb:{base:'Barbarian', hide:/Axe|Shield|Mug|Cape|Hat/i}
+};
+function make(look, o = {}){
+  const L = LOOK[look], r = SU.clone(CH[L.base]);
+  r.traverse(m => { if(m.isMesh){ if(L.hide.test(m.name)) m.visible = false; else if(o.tint){ m.material = m.material.clone(); m.material.color.set(o.tint); } } });
+  const head = r.getObjectByName('head'), hs = r.getObjectByName('handslot.r') || r.getObjectByName('handslotr');
+  if(o.phones && head){ const p = phones(o.phones); p.position.set(0, .62, 0); p.scale.setScalar(look === 'barb' ? .95 : .85); head.add(p); }
+  if(hs){ const b = baton(); b.rotation.x = .2; hs.add(b); }
+  const g = new THREE.Group(); g.add(r); r.scale.setScalar(.5); g.rotation.y = Math.PI / 2; // 오른쪽을 봐요
+  return {g, r};
+}
+const SKIN = {blue:['rogue', {phones:0x007aff}], mint:['knight', {phones:0x1f9e8a}], sunset:['barb', {phones:0xe8743b}], violet:['mage', {}], mono:['knightHelm', {}], gold:['rogue', {phones:0xd4a017, tint:0xffe2a0}]};
+function shoot(obj, size, span, cy){ R.setSize(size, size); aim(span, cy); scene.add(obj); R.render(scene, cam); scene.remove(obj); return {d:R.domElement.toDataURL('image/png'), size, span, cy}; }
+function poser(r){ const mixer = new THREE.AnimationMixer(r); return (clip, t) => { mixer.stopAllAction(); const a = mixer.clipAction(CLIPS[clip]); a.reset(); a.play(); mixer.setTime(t * CLIPS[clip].duration); }; }
+const SEQ = {run:['Running_A', [0, .125, .25, .375, .5, .625, .75, .875]], jump:['Jump_Full_Short', [.38, .5]], swing:['1H_Melee_Attack_Chop', [.18, .3, .45]], cheer:['Cheer', [.3]]};
+window.preview = async (looks, col) => { if(!Object.keys(CLIPS).length) await load(); const out = {}; for(const k of looks){ const m = make(k, {phones:col}); const P = poser(m.r); out[k] = []; for(const [c, t] of [['Running_A', .1], ['Running_A', .55], ['Jump_Full_Short', .4], ['1H_Melee_Attack_Chop', .3]]){ P(c, t); out[k].push(shoot(m.g, 256, .75, .55).d); } } return out; };
+window.bake = async () => { if(!Object.keys(CLIPS).length) await load(); const out = {}; for(const id in SKIN){ const s = {id}; const m = make(SKIN[id][0], SKIN[id][1]); const P = poser(m.r); for(const k in SEQ){ SEQ[k][1].forEach((t, i) => { P(SEQ[k][0], t); out[`${s.id}_${k}_${i}`] = shoot(m.g, 224, .75, .55); }); } } return out; };
+window.names = async () => { await load(); return Object.fromEntries(['Rogue', 'Knight', 'Mage', 'Barbarian'].map(n => [n, nodeNames(n)])); };
+window.ready = true;
+</script>
