@@ -29,7 +29,7 @@ try{ save = Object.assign(DEFAULT_SAVE(), JSON.parse(localStorage.getItem(SAVE_K
 save.set = Object.assign(DEFAULT_SAVE().set, save.set); save.stats = Object.assign(DEFAULT_SAVE().stats, save.stats);
 // 분위기: day(종이) · night(밤의 잉크 정원) · sumi(먹과 한지). 주소 ?theme= 로 미리 보기
 const THEMES = ['day', 'night', 'sumi'];
-let TH = (() => { const q = new URLSearchParams(location.search).get('theme'); return THEMES.includes(q) ? q : THEMES.includes(save.set.theme) ? save.set.theme : 'day'; })();
+let TH = (() => { const q = new URLSearchParams(location.search).get('theme'); return THEMES.includes(q) ? q : THEMES.includes(save.set.theme) ? save.set.theme : 'night'; })();
 function applyTheme(){ document.documentElement.classList.remove('th-day', 'th-night', 'th-sumi'); document.documentElement.classList.add('th-' + TH); }
 applyTheme();
 const NIGHT_BG = ['#0D111C', '#14101A', '#08141E'], SUMI_FLOWERS = ['#C8102E', '#D9465A', '#B0122C', '#E06A78'];
