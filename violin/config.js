@@ -12,7 +12,7 @@ window.VP_CONFIG = {
   // 더 보기 메뉴 링크. https 주소만 쓰고, 비워 두면 "준비 중"으로 보인다.
   more: {
     shop: '',                                   // 쇼핑몰 주소
-    shorts: '',                                 // 유튜브 쇼츠 채널 주소 (예: https://www.youtube.com/@아이디/shorts)
+    shorts: 'https://www.youtube.com/channel/UCV-pzpRojzRJpxXtMFShkjw/shorts', // 유튜브 쇼츠 채널(Bless You)
     studio: 'https://studio.blessbannatt.com',  // 쇼츠 장소 페이지
     room: ''                                    // 연습실 꾸미기 시안(공개 주소)
   },
