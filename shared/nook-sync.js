@@ -25,7 +25,7 @@
   const BUCKET = 'nook-backup';
   const STATE_KEY = 'nook.sync.v1';
   const SESS_KEYS = ['vp.sbSession', 'games.sb'];
-  const LS_IN  = /^(vp\.|cl\.|gym\.|kit\.|games\.|nook\.link\.|onestroke\.|metrorun\.|workshop\.|inkgarden\.)/;
+  const LS_IN  = /^(vp\.|cl\.|gym\.|kit\.|games\.|nook\.link\.|nook\.home\.|onestroke\.|metrorun\.|workshop\.|inkgarden\.)/;
   const LS_OUT = /^(vp\.sbSession|vp\.ytKey|vp\.plistFold|games\.sb|games\.pending)$|\.wx$/;
   const IDB = [
     {db:'nook-closet', room:'closet', stores:['items','events','wears','photos']},
