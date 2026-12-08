@@ -267,8 +267,14 @@ dialog.dl{max-height:calc(100dvh - 32px);overflow:auto;box-sizing:border-box}
 .appcard>div:first-child{flex:1 1 260px}.appcard .btn{flex:none}
 .appcard{background:linear-gradient(160deg,var(--glb),var(--glb2));-webkit-backdrop-filter:blur(22px) saturate(1.8);backdrop-filter:blur(22px) saturate(1.8);box-shadow:inset 0 1px 0 var(--rim),inset 0 0 0 1px var(--edge),0 10px 30px -12px rgba(0,0,0,.14)}
 
-.when{position:relative}.tipi{display:inline-grid;place-items:center;width:17px;height:17px;border-radius:50%;background:rgba(0,122,255,.14);color:var(--ac);font:700 11px/1 inherit;cursor:help;vertical-align:1px;margin-left:2px;position:relative}.tipi:hover:after,.tipi:focus:after{content:attr(data-tip);position:absolute;left:50%;bottom:calc(100% + 8px);transform:translateX(-50%);width:240px;padding:10px 12px;border-radius:12px;background:var(--ink);color:var(--bg);font:500 12.5px/1.5 inherit;text-align:left;z-index:5;box-shadow:0 10px 30px -10px rgba(0,0,0,.4)}
+.when{position:relative}.tipi{display:inline-grid;place-items:center;width:17px;height:17px;border-radius:50%;background:rgba(0,122,255,.14);color:var(--ac);font-weight:700;font-size:11px;line-height:1;cursor:help;vertical-align:1px;margin-left:2px;position:relative}.tipi:hover:after,.tipi:focus:after{content:attr(data-tip);position:absolute;left:50%;bottom:calc(100% + 8px);transform:translateX(-50%);width:240px;padding:10px 12px;border-radius:12px;background:var(--ink);color:var(--bg);font-weight:500;font-size:12.5px;line-height:1.5;letter-spacing:0;text-align:left;z-index:5;box-shadow:0 10px 30px -10px rgba(0,0,0,.4)}
+.mini{display:flex;flex-wrap:wrap;gap:6px;justify-content:center;margin-top:12px}.mini span{font-size:12px;font-weight:600;padding:4px 10px;border-radius:999px;background:color-mix(in srgb,var(--ac) 10%,transparent);color:var(--ac)}
+.stop h3 .tipi{vertical-align:2px}
+.stop:hover,.stop:focus-within,.plan:hover,.plan:focus-within{z-index:4}
+@media(max-width:480px){.mini{justify-content:flex-start;grid-column:2}}
 /* mobile polish 12-08 */
+html{overflow-x:hidden}
+.bgfx{inset:0!important;transform-origin:center}
 .gdots{display:none}
 @media(max-width:820px){.route .num,.stop .num{display:none!important}}
 @media(max-width:820px){
@@ -312,14 +318,15 @@ dialog.dl{max-height:calc(100dvh - 32px);overflow:auto;box-sizing:border-box}
 </section>
 
 <section class="band wrap" id="how">
-  <h2>앱은 방으로, 방은 다시 앱으로 이어져요</h2>
-  <p class="lead">계정 하나로 모든 방이 열리고, 등급이 오를수록 방 안에서 쓸 게 늘어나요.</p>
+  <h2>누크 OS 하나로, 하루와 취미를 한 곳에서</h2>
+  <p class="lead">일정과 메일부터 취미 활동까지 한 화면에서 챙기고, 취미에 필요한 실제 방 꾸미기도 추천해 줘요.</p>
   <div class="route" id="route"><span class="track" aria-hidden="true"></span>
-    <div class="stop card" style="--i:0"><span class="num">1</span><div class="dot"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M9 18V5l11-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="17" cy="16" r="3"/></svg></div><h3>취미 고르기</h3><p>악기, 일, 옷, 게임 중 내 취미를 골라요. 쓰던 앱 기록도 그대로 따라와요.</p></div>
-    <div class="stop card" style="--i:1"><span class="num">2</span><div class="dot"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M3 10l9-7 9 7v10H3z"/><path d="M9 20v-6h6v6"/></svg></div><h3>AI 공간 시안</h3><p>방 크기와 사진을 넣으면 취미 템플릿으로 시안을 그려요. 3D로 돌려 볼 수 있어요.</p></div>
-    <div class="stop card" style="--i:2"><span class="num">3</span><div class="dot"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="4" y="3" width="16" height="18" rx="2"/><path d="M8 8h8M8 12h8M8 16h5"/></svg></div><h3>꾸미기</h3><p>시안에 나온 흡음재, 타일, 목재를 수량과 가격대, 살 곳까지 한 번에 정리해요.</p></div>
-    <div class="stop card" style="--i:3"><span class="num">4</span><div class="dot"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="2" y="4" width="20" height="13" rx="2"/><path d="M8 21h8M12 17v4"/></svg></div><h3>누크 화면</h3><p>완성한 방의 TV나 태블릿에 악보, 반주 영상, 업무판, 게임을 크게 띄워요.</p></div>
+    <div class="stop card" style="--i:0"><span class="num">1</span><div class="dot"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="8" height="8" rx="2"/><rect x="13" y="3" width="8" height="5" rx="2"/><rect x="13" y="10" width="8" height="11" rx="2"/><rect x="3" y="13" width="8" height="8" rx="2"/></svg></div><h3>누크 OS 홈 <span class="tipi" tabindex="0" aria-label="구글 캘린더와 지메일을 연결하면 오늘 일정, 답할 메일, 이번 달 정산이 한 화면에 모여요. 할 일과 취미 시간도 같이 잡아요." data-tip="구글 캘린더와 지메일을 연결하면 오늘 일정, 답할 메일, 이번 달 정산이 한 화면에 모여요. 할 일과 취미 시간도 같이 잡아요.">i</span></h3><p>일정, 메일, 정산을 한 화면에서 챙겨요.</p><div class="mini"><span>일정</span><span>메일</span><span>정산</span><span>소식</span></div></div>
+    <div class="stop card" style="--i:1"><span class="num">2</span><div class="dot"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 21V5l9-2 9 2v16"/><path d="M9 21v-8h6v8"/><circle cx="13.5" cy="17" r=".6" fill="currentColor"/></svg></div><h3>취미방 <span class="tipi" tabindex="0" aria-label="방마다 전용 앱이 있어요. 연습실은 악보 채점, 옷장은 오늘 코디, 운동방은 루틴 기록, 조리방은 단계별 타이머를 해 줘요." data-tip="방마다 전용 앱이 있어요. 연습실은 악보 채점, 옷장은 오늘 코디, 운동방은 루틴 기록, 조리방은 단계별 타이머를 해 줘요.">i</span></h3><p>하루 일정 사이에 취미방으로 바로 들어가요.</p><div class="mini"><span>연습</span><span>옷장</span><span>운동</span><span>게임</span><span>조리</span></div></div>
+    <div class="stop card" style="--i:2"><span class="num">3</span><div class="dot"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12V9a3 3 0 0 1 3-3h10a3 3 0 0 1 3 3v3"/><path d="M2 14a2 2 0 0 1 4 0v2h12v-2a2 2 0 0 1 4 0v4H2z"/><path d="M5 18v2M19 18v2"/></svg></div><h3>방 꾸미기 추천 <span class="tipi" tabindex="0" aria-label="방 크기를 넣으면 흡음재, 조명, 수납, 운동 기구 같은 실제 판매 상품을 수량과 가격대까지 골라 주고, 3D로 배치를 미리 보여 줘요." data-tip="방 크기를 넣으면 흡음재, 조명, 수납, 운동 기구 같은 실제 판매 상품을 수량과 가격대까지 골라 주고, 3D로 배치를 미리 보여 줘요.">i</span></h3><p>취미에 맞는 실제 상품과 3D 시안을 추천해요.</p><div class="mini"><span>실제 상품</span><span>3D 시안</span><span>가격대</span></div></div>
+    <div class="stop card" style="--i:3"><span class="num">4</span><div class="dot"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M8 21h8M12 17v4"/><path d="M7 4h10v5a5 5 0 0 1-10 0z"/><path d="M17 6h3v1a3 3 0 0 1-3 3M7 6H4v1a3 3 0 0 0 3 3"/></svg></div><h3>기록과 랭킹 <span class="tipi" tabindex="0" aria-label="모든 방의 기록이 누크 OS 홈에 모여요. 방마다 업적과 주간 랭킹이 있어서 꾸준히 할 맛이 나요." data-tip="모든 방의 기록이 누크 OS 홈에 모여요. 방마다 업적과 주간 랭킹이 있어서 꾸준히 할 맛이 나요.">i</span></h3><p>연습, 운동, 게임 기록이 쌓이고 순위에 올라요.</p><div class="mini"><span>기록</span><span>업적</span><span>주간 랭킹</span></div></div>
   </div>
+  <p style="margin-top:18px;text-align:center"><a class="btn pri" href="https://os.blessbannatt.com/" target="_blank" rel="noopener">누크 OS 열어 보기</a></p>
 </section>
 
 <section class="band wrap" id="feed">
