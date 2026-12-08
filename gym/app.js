@@ -36,6 +36,7 @@ const P = {
   plus:'<path d="M12 5v14M5 12h14"/>',
   check:'<path d="m5 12 4.5 4.5L19 7"/>',
   play:'<path d="M8 5v14l11-7z"/>',
+  pause:'<path d="M8 5v14M16 5v14"/>',
   swap:'<path d="M7 7h12l-3-3M17 17H5l3 3"/>',
   trash:'<path d="M4 7h16M10 11v6M14 11v6M6 7l1 13h10l1-13M9 7V4h6v3"/>',
   timer:'<circle cx="12" cy="13" r="8"/><path d="M12 9v4l2.5 2.5M9 2h6"/>',
@@ -69,8 +70,8 @@ const tip = text => `<button type="button" class="tipdot" data-tip="${esc(text)}
   document.addEventListener('click', e => { const el=e.target.closest('.tipdot'); if(el){ e.preventDefault(); e.stopPropagation(); cur===el?hide():show(el); } else if(cur) hide(); }, true);
   addEventListener('scroll', hide, {passive:true});
 })();
-function openSheet(html, onMount){ const w=$('#sheetWrap'), s=$('#sheet'); s.innerHTML=html; w.hidden=false; document.body.style.overflow='hidden'; onMount && onMount(s); const f=s.querySelector('input,select,button'); f && f.focus({preventScroll:true}); }
-function closeSheet(){ $('#sheetWrap').hidden=true; $('#sheet').innerHTML=''; document.body.style.overflow=''; }
+function openSheet(html, onMount){ dropDemo(); const w=$('#sheetWrap'), s=$('#sheet'); s.innerHTML=html; w.hidden=false; document.body.style.overflow='hidden'; onMount && onMount(s); const f=s.querySelector('input,select,button'); f && f.focus({preventScroll:true}); }
+function closeSheet(){ dropDemo(); $('#sheetWrap').hidden=true; $('#sheet').innerHTML=''; document.body.style.overflow=''; }
 $('#sheetWrap').addEventListener('click', e => { if(e.target.id==='sheetWrap') closeSheet(); });
 addEventListener('keydown', e => { if(e.key==='Escape' && !$('#sheetWrap').hidden) closeSheet(); });
 function confirmInline(btn, msg){ if(btn.dataset.sure) return true; const t=btn.textContent; btn.dataset.sure='1'; btn.textContent=msg; setTimeout(() => { delete btn.dataset.sure; btn.textContent=t; }, 2500); return false; }
@@ -262,25 +263,66 @@ function drawTimer(){ const t=$('#timer'), k=tmr.left/tmr.total, C=2*Math.PI*22;
 function renderMoves(){
   const v=$('#v-moves'), q=S.moveQ.trim();
   const list=D.EX.filter(e => (S.moveG==='all'||e.g===S.moveG) && (!S.moveMine||e.t<=settings.tier) && (!q||e.n.includes(q)));
-  v.innerHTML = `<div class="hello"><h1>동작 안내</h1><p>동작 ${D.EX.length}개를 기구 단계별로 모았어요. 누르면 순서와 주의할 점, 내 최고 기록이 보여요.</p></div>
+  v.innerHTML = `<div class="hello"><h1>동작 안내</h1><p>동작 ${D.EX.length}개를 기구 단계별로 모았어요. 누르면 3D 시범과 순서, 주의할 점, 내 최고 기록이 보여요.</p></div>
   <div class="card"><div class="toolbar"><input type="search" id="mq" placeholder="동작 이름 찾기" value="${esc(S.moveQ)}"><label class="chip ${S.moveMine?'on':''}" id="mine" data-tip="지금 운동방 기구(${esc(tierName())})로 할 수 있는 동작만 보여요."><span>내 기구로 되는 것만</span></label></div>
     <div class="chips" style="margin-top:10px">${[['all','전체'],...Object.entries(D.GROUPS)].map(([k,n]) => `<button class="chip ${S.moveG===k?'on':''}" data-g="${k}">${n}</button>`).join('')}</div>
-    <div class="moves">${list.map(e => { const b=bestE1(e.k); return `<button class="mv" data-move="${e.k}"><span class="mi">${ico(e.g==='cardio'?'flame':e.g==='mobility'?'moves':'dumbbell')}</span><span class="grow"><b>${esc(e.n)}</b><small>${D.GROUPS[e.g]} · ${D.TIERS[e.t].short}${b?` · 최고 ${Math.round(b)}kg`:''}</small></span>${e.t>settings.tier?'<span class="tag">기구 필요</span>':''}</button>`; }).join('') || '<div class="empty"><b>맞는 동작이 없어요</b></div>'}</div></div>`;
+    <div class="moves">${list.map(e => { const b=bestE1(e.k); return `<button class="mv" data-move="${e.k}"><span class="mi">${ico(e.g==='cardio'?'flame':e.g==='mobility'?'moves':'dumbbell')}</span><span class="grow"><b>${esc(e.n)}</b><small>${D.GROUPS[e.g]} · ${D.TIERS[e.t].short}${b?` · 최고 ${Math.round(b)}kg`:''}</small></span>${DEMO.has(e.k)?'<span class="tag acc">3D 시범</span>':''}${e.t>settings.tier?'<span class="tag">기구 필요</span>':''}</button>`; }).join('') || '<div class="empty"><b>맞는 동작이 없어요</b></div>'}</div></div>`;
   $('#mq',v).oninput = e => { S.moveQ=e.target.value; const pos=e.target.selectionStart; renderMoves(); const m=$('#mq'); m.focus(); m.setSelectionRange(pos,pos); };
   $('#mine',v).onclick = () => { S.moveMine=!S.moveMine; renderMoves(); };
   $$('[data-g]',v).forEach(b => b.onclick = () => { S.moveG=b.dataset.g; renderMoves(); });
   $$('[data-move]',v).forEach(b => b.onclick = () => openMove(b.dataset.move));
 }
+/* ---------- 3D 자세 시범 (coach/) ---------- */
+// coach/moves.js에 자세표가 있는 동작이에요. 새 동작을 넣으면 여기에도 더해요.
+const DEMO = new Set('squat goblet pushup kneepush lunge bridge plank crunch jack pullup kbswing dbbench benchbb dbrow dbpress lateral curl bbcurl rdl deadlift squatbb ohp'.split(' '));
+const MUS_KO = {chest:'가슴', back:'등', shoulder:'어깨', biceps:'팔 앞(이두)', triceps:'팔 뒤(삼두)', core:'복근·코어', glute:'엉덩이', quad:'허벅지 앞', ham:'허벅지 뒤', calf:'종아리', forearm:'아래팔'};
+let coach=null, coachMod=null, demoSeq=0;
+function dropDemo(){ demoSeq++; if(coach){ coach.dispose(); coach=null; } }
+function demoHTML(k){
+  if(!DEMO.has(k)) return '';
+  const views=[['front','앞'],['angle','비스듬히'],['side','옆']];
+  return `<div class="demo"><div class="demo-stage" id="demoStage"><div class="demo-load"><i class="spin"></i>3D 시범을 불러오는 중</div></div>
+    <div class="demo-bar"><button class="icon-btn" id="dPlay" aria-label="멈추기" data-tip="동작을 멈추거나 다시 움직여요.">${ico('pause')}</button>
+      <div class="seg" id="dView" role="group" aria-label="보는 방향">${views.map(([v,n]) => `<button data-v="${v}">${n}</button>`).join('')}</div>
+      <button class="chip" id="dSpeed" data-tip="천천히(0.5배) 보거나 보통 속도로 봐요.">보통 속도</button>
+      <span class="demo-rep" id="dRep"></span></div>
+    <div class="demo-mus" id="dMus"></div></div>`;
+}
+async function mountDemo(s, k){
+  const host=$('#demoStage',s); if(!host) return;
+  const seq=demoSeq;
+  try{
+    coachMod = coachMod || await import('./coach/coach.js');
+    if(seq!==demoSeq) return;
+    const steps=$$('.steps li',s);
+    const c = await coachMod.createCoach(host, {onPhase:(ph, reps) => {
+      steps.forEach((li,i) => li.classList.toggle('on', i===ph));
+      const r=$('#dRep',s); if(r) r.textContent = reps ? `${reps}회 반복` : '';
+    }});
+    if(seq!==demoSeq){ c.dispose(); return; }
+    coach=c; const ld=$('.demo-load',host); ld && ld.parentNode.removeChild(ld); c.play(k);
+    const m=c.move, setV = v => { $$('#dView button',s).forEach(b => b.classList.toggle('on', b.dataset.v===v)); };
+    setV(m.view||'angle');
+    $$('#dView button',s).forEach(b => b.onclick = () => { c.setView(b.dataset.v); setV(b.dataset.v); });
+    $('#dPlay',s).onclick = e => { const on=c.toggle(), b=e.currentTarget; b.innerHTML=ico(on?'pause':'play'); b.setAttribute('aria-label', on?'멈추기':'움직이기'); };
+    let slow=false; $('#dSpeed',s).onclick = e => { slow=!slow; c.setSpeed(slow?.5:1); e.currentTarget.textContent=slow?'천천히 보기':'보통 속도'; e.currentTarget.classList.toggle('on', slow); };
+    const [main=[], sub=[]] = m.mus||[];
+    $('#dMus',s).innerHTML = `<span><i class="mk main"></i>주로 쓰는 곳 <b>${main.map(x => MUS_KO[x]).join(', ')}</b></span>${sub.length?`<span><i class="mk sub"></i>함께 쓰는 곳 <b>${sub.map(x => MUS_KO[x]).join(', ')}</b></span>`:''}`;
+  }catch(err){
+    console.warn('3D 시범', err);
+    if(seq===demoSeq) host.innerHTML='<div class="demo-load">3D 시범을 열지 못했어요. 인터넷 연결을 확인하거나 아래 순서를 봐 주세요.</div>';
+  }
+}
 function moveHistory(k){ const out=[]; S.logs.forEach(l => l.items.forEach(it => { if(it.k===k) out.push({date:l.date, sets:it.sets}); })); return out.slice(-6).reverse(); }
 function openMove(k){
   const e=EXK[k], r=rx(e), h=moveHistory(k), best=bestE1(k);
   openSheet(`<h2>${esc(e.n)}</h2><p class="sub">${D.GROUPS[e.g]} · ${esc(D.TIERS[e.t].name)}부터 · 지금 목표 ${r.sets>1?r.sets+'세트 × ':''}${r.lo?r.lo+'~':''}${r.target}${r.unit}</p>
-    <ol class="steps">${e.cue.map(c => `<li>${esc(c)}</li>`).join('')}</ol>
+    ${demoHTML(k)}<ol class="steps">${e.cue.map(c => `<li>${esc(c)}</li>`).join('')}</ol>
     <div class="note warn">${esc(e.warn)}</div>
     ${best?`<h3>내 최고 ${tip('가장 좋은 세트의 무게와 횟수로 계산한 1회 최대 무게 추정치예요(무게 × (1 + 횟수 ÷ 30)).')}</h3><p style="margin:0"><b>${Math.round(best)}kg</b> <span class="muted small">추정 1회 최대</span></p>`:''}
     ${h.length?`<h3>최근 기록</h3><div class="list">${h.map(x => `<div class="li"><div class="grow"><b>${fmtDay(x.date)}</b><small>${x.sets.map(s => (s.kg?s.kg+'kg×':'')+s.reps).join(', ')}</small></div></div>`).join('')}</div>`:''}
     <div class="foot"><a class="btn" href="https://www.youtube.com/results?search_query=${encodeURIComponent(e.n+' 자세')}" target="_blank" rel="noopener">${ico('video')}영상으로 보기</a>${S.session?`<button class="btn primary" id="addNow">${ico('plus')}지금 운동에 넣기</button>`:''}<button class="btn ghost" id="mx">닫기</button></div>`, s => {
-    $('#mx',s).onclick=closeSheet;
+    $('#mx',s).onclick=closeSheet; mountDemo(s, k);
     $('#addNow',s) && ($('#addNow',s).onclick = () => { S.session.items.push({k, sets:Array.from({length:r.sets}, () => ({kg:suggestKg(e)||'', reps:r.target, done:false}))}); saveSession(); closeSheet(); renderToday(); toast('운동에 넣었어요'); });
   });
 }
@@ -568,6 +610,6 @@ function start(){
   NL && NL.onChange(() => { if(S.tab==='today'||S.tab==='link') render(); });
   if('serviceWorker' in navigator && location.protocol==='https:') navigator.serviceWorker.register('sw.js').catch(() => {});
 }
-window.__gym = {S, settings, buildPlan, todayType, targets, isoWeek, importCSV, sessionStats};   // 점검용
+window.__gym = {S, settings, buildPlan, todayType, targets, isoWeek, importCSV, sessionStats, demo:() => coach};   // 점검용
 start();
 })();
