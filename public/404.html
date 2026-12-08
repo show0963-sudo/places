@@ -267,6 +267,7 @@ dialog.dl{max-height:calc(100dvh - 32px);overflow:auto;box-sizing:border-box}
 .appcard>div:first-child{flex:1 1 260px}.appcard .btn{flex:none}
 .appcard{background:linear-gradient(160deg,var(--glb),var(--glb2));-webkit-backdrop-filter:blur(22px) saturate(1.8);backdrop-filter:blur(22px) saturate(1.8);box-shadow:inset 0 1px 0 var(--rim),inset 0 0 0 1px var(--edge),0 10px 30px -12px rgba(0,0,0,.14)}
 
+.when{position:relative}.tipi{display:inline-grid;place-items:center;width:17px;height:17px;border-radius:50%;background:rgba(0,122,255,.14);color:var(--ac);font:700 11px/1 inherit;cursor:help;vertical-align:1px;margin-left:2px;position:relative}.tipi:hover:after,.tipi:focus:after{content:attr(data-tip);position:absolute;left:50%;bottom:calc(100% + 8px);transform:translateX(-50%);width:240px;padding:10px 12px;border-radius:12px;background:var(--ink);color:var(--bg);font:500 12.5px/1.5 inherit;text-align:left;z-index:5;box-shadow:0 10px 30px -10px rgba(0,0,0,.4)}
 /* mobile polish 12-08 */
 .gdots{display:none}
 @media(max-width:820px){.route .num,.stop .num{display:none!important}}
@@ -333,7 +334,7 @@ dialog.dl{max-height:calc(100dvh - 32px);overflow:auto;box-sizing:border-box}
 </section>
 <section class="band wrap" id="plans">
   <h2>요금과 앱</h2>
-  <p class="lead">무료로 모든 방을 써 보고, 기기 동기화와 작업실이 필요할 때 올려요. 유료 두 단계는 준비 중이에요.</p>
+  <p class="lead">무료로 모든 방을 써 보고, 기기 동기화와 작업실이 필요할 때 올려요. 1,900원은 지금 미리 구독을 받고, 4,900원은 준비 중이에요.</p>
   <div class="plans" id="planGrid"></div>
 <dialog class="dl" id="dl" aria-labelledby="dlh"><div class="hd"><h3 id="dlh">누크 앱 받기</h3><button class="x" type="button" data-close aria-label="닫기">×</button></div>
 <ul>
@@ -390,10 +391,10 @@ grid.querySelectorAll('.room').forEach(el=>{
 
 const PLANS=[
  {n:'무료',p:'0원',on:1,hot:1,items:['모든 방 둘러보기','각 방 앱 기본 기능','기본 게임과 랭킹 참여','기록은 이 기기에만 저장'],w:'지금 열림',href:'https://show0963-sudo.github.io/places/violin/',btn:'무료로 써 보기'},
- {n:'누크 1,900',p:'1,900원',items:['무료 전부','클라우드 백업, PC·폰 동기화','게임 전체와 업적','내 방 3D 꾸미기 저장 1개'],w:'준비 중'},
+ {n:'누크 1,900',p:'1,900원',items:['무료 전부','클라우드 백업, PC·폰 동기화','게임 전체와 업적','내 방 3D 꾸미기 저장 1개'],on:1,chip:'미리 구독',w:'아직 준비 중이지만, 미리 구독하실 분은 지금 신청할 수 있어요.',tip:'결제가 열리기 전에는 돈이 나가지 않아요. 구글로 로그인해 신청해 두시면, 결제가 열릴 때 메일로 먼저 알려 드리고 그때 구독을 시작할 수 있어요.',href:'/subscribe/?plan=plus',btn:'미리 구독 신청'},
  {n:'누크 4,900',p:'4,900원',items:['1,900원 전부','작업실 누크 OS: 일정·메일 연결, 쇼츠 만들기','실사 렌더, 방 저장 무제한','옷장 진단과 세탁 도우미','신작 게임 먼저 하기'],w:'준비 중'}
 ];
-document.getElementById('planGrid').innerHTML=PLANS.map(p=>`<div class="plan card${p.hot?' hot':''}${p.on?'':' lock'}"><div style="display:flex;justify-content:space-between;gap:8px;align-items:center"><h3 style="margin:0">${p.n}</h3><span class="chip ${p.on?'ok':''}">${p.on?'열림':'준비 중'}</span></div><div class="price">${p.p}<small> / 월</small></div><ul>${p.items.map(i=>`<li>${i}</li>`).join('')}</ul><div class="when">${p.w}</div>${p.on?`<a class="btn ${p.hot?'pri':'ghost'}" href="${p.href}"${p.href.startsWith('http')?' target="_blank" rel="noopener"':''}>${p.btn}</a>`:''}</div>`).join('');
+document.getElementById('planGrid').innerHTML=PLANS.map(p=>`<div class="plan card${p.hot?' hot':''}${p.on?'':' lock'}"><div style="display:flex;justify-content:space-between;gap:8px;align-items:center"><h3 style="margin:0">${p.n}</h3><span class="chip ${p.chip?'':p.on?'ok':''}">${p.chip||(p.on?'열림':'준비 중')}</span></div><div class="price">${p.p}<small> / 월</small></div><ul>${p.items.map(i=>`<li>${i}</li>`).join('')}</ul><div class="when">${p.w}${p.tip?` <span class="tipi" tabindex="0" aria-label="${p.tip}" data-tip="${p.tip}">i</span>`:''}</div>${p.on?`<a class="btn ${p.hot?'pri':'ghost'}" href="${p.href}"${p.href.startsWith('http')?' target="_blank" rel="noopener"':''}>${p.btn}</a>`:''}</div>`).join('');
 
 const $=id=>document.getElementById(id);
 (()=>{const r=$('route');if(!r)return;if(!('IntersectionObserver' in window)){r.classList.add('in');return}const o=new IntersectionObserver(es=>es.forEach(e=>{if(e.isIntersecting){r.classList.add('in');o.disconnect()}}),{threshold:.35});o.observe(r)})();
