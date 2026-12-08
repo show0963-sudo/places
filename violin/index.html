@@ -56,6 +56,7 @@ nav#tabs{display:flex;gap:4px;overflow-x:auto;flex:1}
 nav#tabs button{border:none;background:transparent;padding:8px 12px;border-radius:999px;white-space:nowrap;color:var(--sub)}
 nav#tabs button.on{background:var(--ink);color:var(--bg);font-weight:700}
 main{max-width:1200px;margin:0 auto;padding:14px 16px 80px}
+@media (min-width:1100px){main{max-width:min(1720px,100%);padding:18px 32px 80px}}
 .tab{display:none}.tab.on{display:block}
 .card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:14px;box-shadow:var(--shadow)}
 .row{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
@@ -95,7 +96,7 @@ h3{font-size:15px;margin:14px 0 8px}
 #score{cursor:pointer}
 #stageBar{display:none;position:fixed;left:0;right:0;bottom:0;z-index:30;background:var(--card);border-top:1px solid var(--line);padding:8px 12px calc(8px + env(safe-area-inset-bottom));gap:10px;align-items:center;justify-content:center;flex-wrap:wrap;box-shadow:0 -4px 16px rgba(0,0,0,.12)}
 #stageBar .big{min-width:64px}#stageBar .stv{font-size:22px;font-weight:800;min-width:54px;text-align:center}
-body.stage header.top,body.stage .piecebar,body.stage .grid2,body.stage .legend,body.stage #subtabs{display:none!important}
+body.stage header.top,body.stage .piecebar,body.stage .ctlbar,body.stage #resultCard,body.stage .parttabs,body.stage .legend,body.stage #subtabs{display:none!important}
 body.full #lane,body.full #videoBox,body.full .legend{display:none!important}
 .mpop{position:absolute;z-index:6;display:none;align-items:center;gap:8px;padding:8px 10px;border-radius:14px;opacity:0;transform:translateY(6px) scale(.97);transition:opacity .16s ease,transform .18s cubic-bezier(.2,.8,.2,1)}
 .mpop.show{display:flex}.mpop.on{opacity:1;transform:none}.mpop b{font-size:13px;color:var(--sub);margin-right:2px}.mpop button{border-radius:999px;padding:6px 12px;font-size:14px}
@@ -109,6 +110,30 @@ body.stage #scoreWrap{max-height:none;height:calc(100vh - 30vh - 96px)}body.full
 #ytBox{display:none;position:relative;width:100%;aspect-ratio:16/9;max-height:42vh;border-radius:12px;overflow:hidden;margin:8px 0;background:#000}#ytBox.on{display:block}#ytBox iframe{position:absolute;inset:0;width:100%;height:100%}
 #videoBox.yt #video{display:none}body.stage #videoBox.has.yt>#ytBox{display:block;max-height:24vh}body.stage #videoBox.has.yt>.ytfind{display:none}
 .ytkey summary{cursor:pointer}
+.ctlbar{display:flex;flex-wrap:wrap;align-items:center;gap:10px 22px;padding:14px 18px}
+.ctlbar>.line{margin:0}.ctlbar .lbl{min-width:auto}.ctlbar .modehint{flex-basis:100%;margin:0}
+.ctlbar #ratio{min-width:140px}.ctlbar .line:has(#ratio){flex:1 1 220px}
+.vols{display:flex;gap:6px 14px;flex-wrap:wrap}.vols .vol{grid-template-columns:auto 96px 30px;margin:0}
+.ctlbar .play{margin:0;flex:0 0 auto}.ctlbar .play .big{flex:0 0 auto;min-width:120px}
+.ctlbar .live{margin:0}
+#resultCard{margin:12px 0}#resultCard h2{margin:0 0 6px}
+.parttabs{display:flex;gap:4px;flex-wrap:wrap;margin:4px 0 10px;padding:4px;border-radius:999px;width:max-content;max-width:100%;overflow-x:auto;background:linear-gradient(160deg,var(--gl-bg),var(--gl-bg-2));-webkit-backdrop-filter:var(--gl-blur);backdrop-filter:var(--gl-blur);box-shadow:inset 0 0 0 1px var(--gl-edge),var(--gl-sh)}
+.parttabs:empty{display:none}.parttabs button{border:none;background:transparent;border-radius:999px;padding:6px 14px;white-space:nowrap;color:var(--sub)}
+.parttabs button.on{background:var(--bg-s1,#fff);color:var(--ink);font-weight:700;box-shadow:0 1px 4px rgba(0,0,0,.08)}
+.drawer{position:fixed;top:0;right:0;bottom:0;z-index:40;width:min(560px,100vw);overflow-y:auto;padding:18px 20px 28px;border-radius:22px 0 0 22px;transform:translateX(104%);transition:transform .28s cubic-bezier(.2,.8,.2,1);visibility:hidden}
+.drawer.on{transform:none;visibility:visible}.drawer-head{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:6px}.drawer-head h2{margin:0}
+.drawer-dim{position:fixed;inset:0;z-index:39;background:rgba(0,0,0,.18);opacity:0;pointer-events:none;transition:opacity .2s}.drawer-dim.on{opacity:1;pointer-events:auto}
+@media (max-width:860px){.drawer{top:auto;left:0;width:100%;max-height:88vh;border-radius:22px 22px 0 0;transform:translateY(104%)}}
+@media (prefers-reduced-motion:reduce){.drawer,.drawer-dim{transition:none}}
+body.stage .drawer{position:static;transform:none;visibility:visible;width:auto;max-height:none;border-radius:14px;padding:6px;box-shadow:none;background:none}body.stage .drawer-head,body.stage .drawer-dim{display:none}
+body.stage #videoBox:not(.has){display:none}
+#inkLayer{position:absolute;left:0;top:0;pointer-events:none;z-index:3}
+body.inking #inkLayer{pointer-events:auto;touch-action:none;cursor:crosshair}
+.inkbar{display:none;position:sticky;top:76px;z-index:8;align-items:center;gap:4px;flex-wrap:wrap;padding:6px;border-radius:999px;width:max-content;max-width:100%;margin:0 0 10px}
+body.inking .inkbar{display:flex}.inkbar button{border:none;background:transparent;border-radius:999px;padding:6px 12px;font-size:14px}
+.inkbar button[data-ink].on{background:var(--bg-s1,#fff);font-weight:700;box-shadow:0 1px 4px rgba(0,0,0,.1)}.inkbar button[data-c]::before{content:"";display:inline-block;width:10px;height:10px;border-radius:50%;background:var(--c);margin-right:6px;vertical-align:0}
+.inkbar .sep{width:1px;height:20px;background:var(--line);margin:0 4px}.inkbar button.primary{background:var(--accent);color:var(--accent-ink)}
+body.inking #inkBtn{background:var(--accent);color:var(--accent-ink);border-color:var(--accent)}
 .legend{display:flex;gap:14px;font-size:12px;color:var(--sub);margin:8px 2px;flex-wrap:wrap}
 .legend i{display:inline-block;width:10px;height:10px;border-radius:3px;margin-right:4px;vertical-align:-1px}
 details.card{margin:12px 0}
@@ -289,26 +314,24 @@ button.link:hover{text-decoration:underline}
     <div><div class="ptitle" id="pTitle">악보를 고르세요</div><div class="psub" id="pSub">악보함에서 MusicXML 악보를 넣거나 샘플을 엽니다</div></div>
     <div class="row">
       <select id="viewSel" title="보이는 마디" style="display:none"></select>
-      <select id="partSel" title="연습할 파트"></select>
-      <button id="fullBtn" title="악보만 화면 가득 크게 봐요">악보 전체 화면</button><button id="stageBtn" title="악보·음높이 레인을 화면 가득">노래방 화면</button>
+      <select id="partSel" title="연습할 파트" aria-label="연습할 파트"></select>
+      <button id="vbOpen" title="반주 영상·음원을 넣고 악보와 맞춰요">반주 영상</button>
+      <button id="inkBtn" title="악보 위에 펜·형광펜으로 필기해요. 애플펜슬도 돼요">필기</button><button id="fullBtn" title="악보만 화면 가득 크게 봐요">악보 전체 화면</button><button id="stageBtn" title="악보·음높이 레인을 화면 가득">노래방 화면</button>
       <button id="zoomOut" title="악보 작게">−</button><button id="zoomIn" title="악보 크게">＋</button>
     </div>
   </div>
 
-  <div class="grid2">
-    <div class="card ctl">
+  <div class="card ctl ctlbar">
       <div class="seg" id="modeSeg">
         <button data-mode="free" class="on">자유 연습</button>
         <button data-mode="auto">자동 템포</button>
         <button data-mode="weak">약점 반복</button>
         <button data-mode="wait">음 기다리기</button>
       </div>
-      <div class="modehint" id="modeHint"></div>
       <div class="line"><span class="lbl">구간</span>
-        <input type="number" id="secStart" min="1" value="1"> ~ <input type="number" id="secEnd" min="1" value="1"> 마디
+        <input type="number" id="secStart" min="1" value="1" title="악보에서 마디를 눌러도 그 마디부터 재생하거나 구간을 잡을 수 있어요"> ~ <input type="number" id="secEnd" min="1" value="1"> 마디
         <button id="secAll">전체</button>
       </div>
-      <div class="hint" style="margin-top:-4px">악보에서 마디를 누르면 그 마디부터 재생하거나 구간을 잡을 수 있어요</div>
       <div class="line"><span class="lbl">원템포</span>
         <input type="number" id="baseBpm" min="20" max="300" value="100"> BPM
         <span class="hint">→ 지금 <b id="effBpm">100</b> BPM</span>
@@ -316,9 +339,11 @@ button.link:hover{text-decoration:underline}
       <div class="line"><span class="lbl">속도</span>
         <input type="range" id="ratio" min="40" max="120" step="5" value="100" style="flex:1"><b id="ratioLbl" style="min-width:44px;text-align:right">100%</b>
       </div>
+      <div class="vols">
       <div class="vol"><span>반주</span><input type="range" id="volAcc" min="0" max="100"><span id="volAccL"></span></div>
       <div class="vol"><span>멜로디</span><input type="range" id="volMel" min="0" max="100"><span id="volMelL"></span></div>
       <div class="vol"><span>메트로놈</span><input type="range" id="volMet" min="0" max="100"><span id="volMetL"></span></div>
+      </div>
       <div class="line">
         <label><input type="checkbox" id="recChk" checked> 녹음·채점</label>
         <label id="accLbl" style="display:none"><input type="checkbox" id="accChk" checked> 악보 반주</label>
@@ -328,7 +353,8 @@ button.link:hover{text-decoration:underline}
       </div>
       <div class="play"><button id="playBtn" class="primary big">▶ 시작</button><button id="stopBtn" class="big" disabled>■ 정지</button></div>
       <div class="live" aria-live="polite"><div id="liveNote">–</div><div id="liveCents" class="hint"></div><div id="liveMeasure"></div></div>
-    </div>
+      <div class="modehint" id="modeHint"></div>
+  </div>
 
     <div class="card" id="resultCard">
       <h2>결과</h2>
@@ -336,12 +362,19 @@ button.link:hover{text-decoration:underline}
         · 이어폰을 쓰면 반주·멜로디 소리가 마이크로 새지 않아 채점이 정확합니다.<br>
         · 초록=맞음, 빨강=음정, 주황=박자, 회색=소리 없음.</div>
     </div>
+
+  <div class="inkbar glass" id="inkBar" role="toolbar" aria-label="필기 도구">
+    <button data-ink="pen" data-c="#1c1c1e" class="on" title="검정 펜">검정</button><button data-ink="pen" data-c="#ff3b30" title="빨강 펜">빨강</button><button data-ink="pen" data-c="#007aff" title="파랑 펜">파랑</button>
+    <button data-ink="hl" data-c="#ffcc00" title="형광펜">형광펜</button><button data-ink="er" title="지우개: 문지르면 그 선이 지워져요">지우개</button>
+    <span class="sep"></span><button id="inkUndo" title="방금 그은 선 되돌리기">되돌리기</button><button id="inkClear" title="이 악보의 필기 모두 지우기">모두 지우기</button><button id="inkDone" class="primary">끝내기</button>
   </div>
-
-  <canvas id="lane"></canvas>
-
-  <details class="card" id="videoBox">
-    <summary>반주 영상·음원 맞추기</summary>
+  <div class="parttabs" id="partTabs" role="tablist" aria-label="악보 보기"></div>
+  <div id="scoreWrap"><div id="mPop" class="mpop glass" role="menu"><b id="mPopT"></b><button id="mPopPlay" class="primary">여기부터 재생</button><button id="mPopSec">구간 잡기</button></div><div id="scoreInner"><div id="score"></div><div id="secLayer"></div><canvas id="inkLayer" aria-hidden="true"></canvas></div></div>
+  <div class="legend"><span><i style="background:var(--good)"></i>맞음</span><span><i style="background:var(--bad)"></i>음정</span><span><i style="background:var(--late)"></i>박자</span><span><i style="background:var(--miss)"></i>소리 없음</span></div>
+  <canvas id="lane" title="음높이 레인: 위아래가 음높이, 가로가 시간이에요"></canvas>
+  <div class="drawer-dim" id="vbDim"></div>
+  <aside class="drawer glass" id="videoBox" aria-label="반주 영상·음원 맞추기" aria-hidden="true">
+    <div class="drawer-head"><h2>반주 영상·음원 맞추기</h2><button id="vbClose" title="닫기">닫기</button></div>
     <div class="line" style="margin-top:10px"><input type="file" id="videoFile" accept="video/*,audio/*"><span class="hint" id="videoName"></span>
       <button id="videoClear">빼기</button></div>
     <div class="ytfind">
@@ -353,7 +386,7 @@ button.link:hover{text-decoration:underline}
         <p>키가 없으면 [찾기]가 유튜브 검색 결과를 새 창으로 열어요. 마음에 드는 영상 링크를 복사해 위 칸에 붙여 넣으면 돼요.</p>
         <p>YouTube Data API 키를 넣으면 앱 안에 추천 목록이 바로 떠요. 키는 이 기기에만 저장되고 다른 곳으로 보내지 않아요. 하루 무료 한도 안에서 약 100번 검색할 수 있어요.</p>
         <div class="line"><input type="password" id="ytKey" placeholder="API 키 (이 기기에만 저장)" autocomplete="off" style="flex:1;min-width:180px"><button id="ytKeySave">저장</button><button id="ytKeyDel">지우기</button></div>
-      </details>
+      </aside>
     </div>
     <div id="ytBox"><div id="ytPlayer"></div></div>
     <video id="video" playsinline controls preload="auto"></video>
@@ -368,10 +401,9 @@ button.link:hover{text-decoration:underline}
     <div class="list" id="syncList"></div>
     <div class="hint">영상을 재생하다 그 마디 첫 박에서 버튼을 누르면 맞춰집니다. 속도를 낮추면 영상도 같은 비율로 느려지고(음높이 유지), 악보 커서가 반주를 따라갑니다.<br>
       <b>템포가 중간에 바뀌거나 흔들리는 반주</b>는 지점을 여러 개 찍으세요(마디 번호를 바꾸고 그 첫 박에서 버튼). 지점과 지점 사이는 그 구간의 실제 템포로 맞추고, 마지막 지점 뒤는 바로 앞 구간 템포로 이어갑니다. 그래서 템포가 바뀌는 마디에 하나, <b>바뀐 뒤 몇 마디 지나서 하나</b> 더 찍어야 합니다. 프레이즈마다 하나씩 찍으면 가장 정확합니다.</div>
-  </details>
+  </aside>
 
-  <div id="scoreWrap"><div id="mPop" class="mpop glass" role="menu"><b id="mPopT"></b><button id="mPopPlay" class="primary">여기부터 재생</button><button id="mPopSec">구간 잡기</button></div><div id="scoreInner"><div id="score"></div><div id="secLayer"></div></div></div>
-  <div class="legend"><span><i style="background:var(--good)"></i>맞음</span><span><i style="background:var(--bad)"></i>음정</span><span><i style="background:var(--late)"></i>박자</span><span><i style="background:var(--miss)"></i>소리 없음</span></div>
+
 </section>
 
 <!-- ================= 튜너 ================= -->
@@ -718,7 +750,7 @@ async function openPiece(rec){
   if(rec.partIdx==null){let i=insts.findIndex(x=>curInst().re.test(x.Name||''));if(i<0)i=insts.findIndex(x=>INST.violin.re.test(x.Name||''));rec.partIdx=i<0?0:i}
   partIdx=Math.min(rec.partIdx,insts.length-1);
   $('#partSel').innerHTML=insts.map((x,i)=>`<option value="${i}">${esc(x.Name||('파트 '+(i+1)))}</option>`).join('');
-  $('#partSel').value=partIdx;$('#partSel').style.display=insts.length>1?'':'none';
+  $('#partSel').value=partIdx;$('#partSel').style.display=insts.length>1?'':'none';partView='mine';renderPartTabs();
   const sm0=osmd.Sheet.SourceMeasures;
   measures=sm0.map((sm,i)=>({startQ:sm.AbsoluteTimestamp.RealValue*4,durQ:sm.Duration.RealValue*4,
     num:sm.ActiveTimeSignature?sm.ActiveTimeSignature.Numerator:4,den:sm.ActiveTimeSignature?sm.ActiveTimeSignature.Denominator:4,label:i+1}));
@@ -735,17 +767,22 @@ async function openPiece(rec){
   await loadVideoFor(rec);
   onSectionChange();renderLibrary();
 }
-let renderPending=false;
+let renderPending=false,partView='mine';
+function renderPartTabs(){const T=$('#partTabs');const insts=osmd&&osmd.Sheet?osmd.Sheet.Instruments:[];if(insts.length<2){T.innerHTML='';return}
+  const nm=(x,i)=>esc(x.Name||('파트 '+(i+1)));
+  T.innerHTML=`<button data-pv="mine" title="연습하는 파트만">내 파트 · ${nm(insts[partIdx],partIdx)}</button><button data-pv="all" title="모든 파트를 함께">전체 스코어</button>`+
+    insts.map((x,i)=>i===partIdx?'':`<button data-pv="${i}" title="이 파트만 보기(연습은 내 파트 그대로)">${nm(x,i)}</button>`).join('');
+  $$('#partTabs button').forEach(b=>{b.classList.toggle('on',b.dataset.pv===String(partView));b.setAttribute('role','tab');b.onclick=()=>{if(P.playing||WT.on)stopTake(true);partView=b.dataset.pv==='mine'||b.dataset.pv==='all'?b.dataset.pv:+b.dataset.pv;renderPartTabs();renderScore();onSectionChange()}})}
 function renderScore(){
   if(!osmd||!osmd.Sheet)return;
   if(!scoreEl.clientWidth){renderPending=true;scoreReady=false;return}renderPending=false;
-  osmd.Sheet.Instruments.forEach((x,i)=>x.Visible=(i===partIdx)||osmd.Sheet.Instruments.length===1);
+  osmd.Sheet.Instruments.forEach((x,i)=>x.Visible=osmd.Sheet.Instruments.length===1||partView==='all'||(partView==='mine'?i===partIdx:i===partView));
   osmd.zoom=document.body.classList.contains('full')?Math.min(2,settings.zoom*1.35):settings.zoom;
   const wide=scoreEl.clientWidth>560&&!document.body.classList.contains('stage');const sms=osmd.Sheet.SourceMeasures;
   const rng=paged()?{drawFromMeasureNumber:sms[view.from].MeasureNumber,drawUpToMeasureNumber:sms[view.to].MeasureNumber}:{drawFromMeasureNumber:0,drawUpToMeasureNumber:Number.MAX_SAFE_INTEGER};
   try{osmd.setOptions({drawTitle:wide&&view.from===0,drawComposer:wide&&view.from===0,...rng})}catch(e){}
   try{osmd.render()}catch(e){console.error(e);toast('악보 그리기 실패: '+e.message);return}
-  buildTimeline();buildAccomp();scoreReady=true;drawSectionOverlay();}
+  buildTimeline();buildAccomp();scoreReady=true;drawSectionOverlay();try{drawInk()}catch(e){}}
 function buildTimeline(){
   const c=osmd.cursor;c.show();c.reset();steps=[];evNotes=[];
   const inst=osmd.Sheet.Instruments[partIdx];const openTies=new Map();let guard=0;
@@ -802,6 +839,51 @@ $('#mPopPlay').onclick=()=>{if(popM>=0)playFrom(popM)};
 $('#mPopSec').onclick=()=>{const m=popM;hidePop();if(m<0)return;$('#secStart').value=m+1;$('#secEnd').value=m+1;clickPhase=1;onSectionChange();toast(`${m+1}마디부터, 끝 마디를 누르세요`)};
 document.addEventListener('keydown',e=>{if(e.key==='Escape')hidePop()});
 
+/* ---------- 필기: 마디에 붙여 저장(크기·줄바꿈이 바뀌어도 따라감). 애플펜슬 필압, 펜을 쓰면 손가락은 스크롤 ---------- */
+const INK={tool:'pen',color:'#1c1c1e',cur:null,penSeen:false,pan:null};
+function inkKey(){return 'v'+(partView==='all'?'all':partView==='mine'?'mine':'p'+partView)}
+function inkList(){if(!piece)return[];piece.ink=piece.ink||{};return piece.ink[inkKey()]||(piece.ink[inkKey()]=[])}
+let inkSaveT=0;function inkSave(){clearTimeout(inkSaveT);inkSaveT=setTimeout(()=>{if(piece)DB.put('scores',piece)},400)}
+function inkCanvas(){const c=$('#inkLayer'),host=$('#scoreInner'),dpr=devicePixelRatio||1,w=host.offsetWidth,h=host.offsetHeight;
+  if(c.width!==Math.round(w*dpr)||c.height!==Math.round(h*dpr)){c.width=Math.round(w*dpr);c.height=Math.round(h*dpr);c.style.width=w+'px';c.style.height=h+'px'}
+  const g=c.getContext('2d');g.setTransform(dpr,0,0,dpr,0,0);return g}
+function boxFor(m){const b=measureBoxes(m)[0];if(!b)return null;const o=svgOffset();return{x:b.x+o.x,y:b.y+o.y,w:b.w,h:b.h}}
+function measureAtPt(x,y){let best=-1,bd=1e9;for(let m=view.from;m<=Math.min(view.to,measures.length-1);m++){const b=boxFor(m);if(!b)continue;
+  const dx=x<b.x?b.x-x:x>b.x+b.w?x-b.x-b.w:0,dy=y<b.y-30?b.y-30-y:y>b.y+b.h+30?y-b.y-b.h-30:0,d=dx+dy*2;if(d<bd){bd=d;best=m}}return best}
+function strokePath(g,st,b){const z=osmd?osmd.zoom:1;g.lineCap='round';g.lineJoin='round';
+  g.globalAlpha=st.t==='hl'?0.32:1;g.strokeStyle=st.c;const P=st.p;if(!P.length)return;
+  const X=i=>b.x+P[i][0]*b.w,Y=i=>b.y+P[i][1]*b.h,W=i=>(st.t==='hl'?12:2.2)*z*(st.t==='hl'?1:0.55+(P[i][2]==null?0.5:P[i][2]));
+  if(P.length===1){g.beginPath();g.arc(X(0),Y(0),W(0)/2,0,7);g.fillStyle=st.c;g.fill();return}
+  if(st.t==='hl'){g.lineWidth=W(0);g.beginPath();g.moveTo(X(0),Y(0));for(let i=1;i<P.length;i++)g.lineTo(X(i),Y(i));g.stroke();return}
+  for(let i=1;i<P.length;i++){g.lineWidth=W(i);g.beginPath();g.moveTo(X(i-1),Y(i-1));g.lineTo(X(i),Y(i));g.stroke()}}
+function drawInk(){if(!scoreReady)return;const g=inkCanvas(),c=$('#inkLayer');g.clearRect(0,0,c.width,c.height);
+  for(const st of inkList()){const b=boxFor(st.m);if(b)strokePath(g,st,b)}g.globalAlpha=1}
+function inkPt(e){const r=$('#inkLayer').getBoundingClientRect();return[e.clientX-r.left,e.clientY-r.top,e.pointerType==='pen'?(e.pressure||0.5):null]}
+function eraseAt(x,y){const L=inkList();let hit=false;for(let i=L.length-1;i>=0;i--){const st=L[i],b=boxFor(st.m);if(!b)continue;
+  if(st.p.some(q=>Math.hypot(b.x+q[0]*b.w-x,b.y+q[1]*b.h-y)<12)){L.splice(i,1);hit=true}}if(hit){drawInk();inkSave()}}
+(function inkEvents(){const c=$('#inkLayer');
+  c.addEventListener('pointerdown',e=>{if(!document.body.classList.contains('inking')||!piece)return;
+    if(e.pointerType==='pen')INK.penSeen=true;
+    if(e.pointerType==='touch'&&INK.penSeen){INK.pan={y:e.clientY,s:$('#scoreWrap').scrollTop,w:scrollY};return}
+    e.preventDefault();c.setPointerCapture(e.pointerId);const[x,y,pr]=inkPt(e);
+    if(INK.tool==='er'){INK.cur={er:true};eraseAt(x,y);return}
+    const m=measureAtPt(x,y);const b=boxFor(m);if(!b)return;INK.cur={m,t:INK.tool,c:INK.color,p:[[(x-b.x)/b.w,(y-b.y)/b.h,pr]],b}});
+  c.addEventListener('pointermove',e=>{if(INK.pan&&e.pointerType==='touch'){const dy=INK.pan.y-e.clientY,w=$('#scoreWrap');if(w.scrollHeight>w.clientHeight)w.scrollTop=INK.pan.s+dy;else scrollTo(0,INK.pan.w+dy);return}
+    const cur=INK.cur;if(!cur)return;e.preventDefault();const evs=e.getCoalescedEvents?e.getCoalescedEvents():[e];
+    for(const ev of (evs.length?evs:[e])){const[x,y,pr]=inkPt(ev);if(cur.er){eraseAt(x,y);continue}const b=cur.b;cur.p.push([(x-b.x)/b.w,(y-b.y)/b.h,pr])}
+    if(!cur.er){const g=inkCanvas();const n=cur.p.length;strokePath(g,{t:cur.t,c:cur.c,p:cur.p.slice(Math.max(0,n-(evs.length||1)-1))},cur.b);g.globalAlpha=1;if(cur.t==='hl')drawInkLive()}});
+  const end=e=>{if(INK.pan&&e.pointerType==='touch'){INK.pan=null;return}const cur=INK.cur;INK.cur=null;if(!cur||cur.er)return;
+    const st={m:cur.m,t:cur.t,c:cur.c,p:cur.p.map(q=>[+q[0].toFixed(4),+q[1].toFixed(4),q[2]==null?null:+q[2].toFixed(2)])};inkList().push(st);drawInk();inkSave()};
+  c.addEventListener('pointerup',end);c.addEventListener('pointercancel',end)})();
+function drawInkLive(){const cur=INK.cur;if(!cur)return;drawInk();const g=inkCanvas();strokePath(g,cur,cur.b);g.globalAlpha=1}
+function setInk(on){document.body.classList.toggle('inking',on);if(on){hidePop();drawInk();toast('펜으로 쓰고, 손가락으로는 스크롤해요',2500)}}
+$('#inkBtn').onclick=()=>setInk(!document.body.classList.contains('inking'));$('#inkDone').onclick=()=>setInk(false);
+$$('[data-ink]').forEach(b=>{if(b.dataset.c)b.style.setProperty('--c',b.dataset.c);b.onclick=()=>{INK.tool=b.dataset.ink;if(b.dataset.c)INK.color=b.dataset.c;$$('[data-ink]').forEach(x=>x.classList.toggle('on',x===b))}});
+$('#inkUndo').onclick=()=>{const L=inkList();if(L.length){L.pop();drawInk();inkSave()}};
+$('#inkClear').onclick=()=>{const L=inkList();if(!L.length)return;const keep=L.splice(0);drawInk();inkSave();
+  toast('이 악보의 필기를 지웠어요');$('#inkUndo').onclick=()=>{const M=inkList();if(!M.length&&keep.length){M.push(...keep);keep.length=0;drawInk();inkSave()}else if(M.length){M.pop();drawInk();inkSave()}}};
+addEventListener('resize',()=>{clearTimeout(INK.rt);INK.rt=setTimeout(()=>{try{drawInk()}catch(e){}},200)});
+
 /* ====================== 구간·모드·템포 ====================== */
 let mode='free';
 function getSection(){const n=measures.length||1;let s=clamp((+$('#secStart').value||1)-1,0,n-1),e=clamp((+$('#secEnd').value||n)-1,0,n-1);if(e<s)[s,e]=[e,s];
@@ -850,7 +932,7 @@ const YTA={get currentTime(){return ytPlayer&&ytPlayer.getCurrentTime?ytPlayer.g
   pause(){ytPlayer&&ytPlayer.pauseVideo()}};
 function snapYt(r){return media===YTA?YT_RATES.reduce((a,b)=>Math.abs(b-r)<Math.abs(a-r)?b:a):r}
 async function setYouTube(id,name){clearVideoEl();try{await loadYtApi()}catch(e){toast(e.message);return false}
-  $('#ytBox').classList.add('on');$('#videoBox').classList.add('has','yt');$('#videoName').textContent=name||'유튜브 반주';$('#videoBox').open=true;
+  $('#ytBox').classList.add('on');$('#videoBox').classList.add('has','yt');$('#videoName').textContent=name||'유튜브 반주';openVb();
   return new Promise(res=>{ytPlayer=new YT.Player('ytPlayer',{videoId:id,playerVars:{playsinline:1,rel:0,modestbranding:1},
     events:{onReady:()=>{media=YTA;videoReady=true;res(true)},onError:e=>{const c=e.data;toast(c===101||c===150?'이 영상은 다른 사이트에서 재생을 막아 두었어요. 다른 영상을 골라 주세요':'유튜브 영상을 열지 못했어요',4000);clearVideoEl();res(false)}}})})}
 function ytQuery(){const n=(piece&&piece.name||'').replace(/\(.*?\)|\[.*?\]/g,' ').replace(/\s+/g,' ').trim();return n}
@@ -873,14 +955,16 @@ $('#ytSearch').onclick=ytSearch;$('#ytQ').addEventListener('keydown',e=>{if(e.ke
 $('#ytUse').onclick=()=>{const id=ytId($('#ytUrl').value);if(!id)return toast('유튜브 영상 링크를 넣어 주세요');useYt(id);$('#ytUrl').value=''};
 $('#ytKeySave').onclick=()=>{const v=$('#ytKey').value.trim();if(!v||v==='********')return;LS.set('ytKey',v);$('#ytKey').value='********';toast('이 기기에 저장했어요')};
 $('#ytKeyDel').onclick=()=>{LS.set('ytKey','');$('#ytKey').value='';toast('키를 지웠어요')};
-$('#videoBox').addEventListener('toggle',()=>{if($('#videoBox').open&&!$('#ytQ').value)ytFill()});
+function openVb(){const d=$('#videoBox');if(document.body.classList.contains('stage'))return;d.classList.add('on');d.setAttribute('aria-hidden','false');$('#vbDim').classList.add('on');if(!$('#ytQ').value)ytFill()}
+function closeVb(){const d=$('#videoBox');d.classList.remove('on');d.setAttribute('aria-hidden','true');$('#vbDim').classList.remove('on')}
+$('#vbOpen').onclick=openVb;$('#vbClose').onclick=closeVb;$('#vbDim').onclick=closeVb;document.addEventListener('keydown',e=>{if(e.key==='Escape'&&$('#videoBox').classList.contains('on'))closeVb()});
 async function loadVideoFor(rec){clearVideoEl();renderSyncList();try{ytFill()}catch(e){}if(!rec.video)return;
   const a=getAnchors();$('#syncMeasure').value=a.length?a[0].m+1:1;$('#syncOffset').value=a.length?a[0].t:0;renderSyncList();
   if(rec.video.yt){setYouTube(rec.video.yt,rec.video.name);return}
   try{const v=await DB.get('videos',rec.id);if(v&&v.blob)setVideoBlob(v.blob,v.name)}catch(e){}}
 function clearVideoEl(){if(videoUrl)URL.revokeObjectURL(videoUrl);videoUrl=null;video.removeAttribute('src');video.load();videoReady=false;
   if(ytPlayer){try{ytPlayer.destroy()}catch(e){}ytPlayer=null;$('#ytBox').innerHTML='<div id="ytPlayer"></div>'}media=video;$('#ytBox').classList.remove('on');$('#videoBox').classList.remove('yt');$('#videoBox').classList.remove('has');$('#videoName').textContent='';}
-function setVideoBlob(blob,name){if(videoUrl)URL.revokeObjectURL(videoUrl);videoUrl=URL.createObjectURL(blob);video.src=videoUrl;videoReady=true;media=video;$('#videoBox').classList.add('has');$('#videoName').textContent=name||'';$('#videoBox').open=true}
+function setVideoBlob(blob,name){if(videoUrl)URL.revokeObjectURL(videoUrl);videoUrl=URL.createObjectURL(blob);video.src=videoUrl;videoReady=true;media=video;$('#videoBox').classList.add('has');$('#videoName').textContent=name||'';openVb()}
 $('#videoFile').addEventListener('change',async e=>{const f=e.target.files[0];if(!f||!piece)return toast('악보를 먼저 여세요');
   clearVideoEl();setVideoBlob(f,f.name);piece.video={name:f.name,anchors:[{m:0,t:0}]};$('#syncMeasure').value=1;$('#syncOffset').value=0;renderSyncList();await DB.put('scores',piece);
   try{await DB.put('videos',{id:piece.id,blob:f,name:f.name});toast('반주를 이 악보에 저장했습니다')}catch(err){toast('반주가 커서 저장은 못 했어요 — 다음엔 다시 넣어 주세요')}});
@@ -1175,7 +1259,7 @@ for(const k of ['volAcc','volMel','volMet']){const el=$('#'+k);el.value=settings
 $('#accChk').onchange=e=>{settings.accScore=e.target.checked;saveSettings()};
 $('#countChk').checked=settings.countIn;$('#countChk').onchange=e=>{settings.countIn=e.target.checked;saveSettings()};
 $('#viewSel').onchange=e=>{const f=+e.target.value;setView(pageOf(f));$('#secStart').value=view.from+1;$('#secEnd').value=view.to+1;onSectionChange()};
-$('#partSel').onchange=async e=>{partIdx=+e.target.value;piece.partIdx=partIdx;await DB.put('scores',piece);renderScore();onSectionChange()};
+$('#partSel').onchange=async e=>{partIdx=+e.target.value;piece.partIdx=partIdx;await DB.put('scores',piece);partView='mine';renderPartTabs();renderScore();onSectionChange()};
 $('#zoomIn').onclick=()=>{settings.zoom=Math.min(2,+(settings.zoom+0.1).toFixed(2));saveSettings();renderScore()};
 $('#stZoomIn').onclick=()=>$('#zoomIn').click();$('#stZoomOut').onclick=()=>$('#zoomOut').click();
 $('#zoomOut').onclick=()=>{settings.zoom=Math.max(0.5,+(settings.zoom-0.1).toFixed(2));saveSettings();renderScore()};
