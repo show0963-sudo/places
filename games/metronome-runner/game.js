@@ -343,6 +343,7 @@ function startSong(si, gi, diff){
   cur = {si, gi, diff, song, stage:STAGES[si], key:songKey(song.id, diff)};
   mode = 'song';
   begin(buildSong(song, diff, hashStr(song.id) * 7 + diff * 101));
+  if((save.stats.plays || 0) < 3){ const touch = matchMedia('(pointer:coarse)').matches; toast(touch ? '파란 상자가 선에 오면 왼쪽 뛰기, 주황 풍선이 오면 오른쪽 터뜨리기' : '파란 상자는 F(뛰기), 주황 풍선은 J(터뜨리기). 박자 선에 닿을 때 눌러요', true); clearTimeout(toastTimer); toastTimer = setTimeout(() => $('toast').classList.remove('on'), 4200); }
 }
 function startDaily(){
   const day = todayKey(), seed = hashStr('daily' + day), r = rng(seed);

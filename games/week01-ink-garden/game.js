@@ -1500,8 +1500,10 @@ function startRun(){
   $('hud').hidden = false; $('bossBar').hidden = true; $('goal').textContent = '보스 10:00';
   renderSlots(); hud();
   const touch = matchMedia('(pointer:coarse)').matches;
-  $('hint').textContent = touch ? '화면 아무 곳이나 누른 채로 끌어서 움직여요' : 'WASD나 방향키로 움직여요 · P 일시정지';
-  $('hint').style.opacity = 1; setTimeout(() => $('hint').style.opacity = 0, 4000);
+  $('hint').textContent = (touch ? '화면을 누른 채 끌어서 움직여요' : 'WASD나 방향키로 움직여요') + ' · 공격은 자동이에요';
+  $('hint').style.opacity = 1;
+  setTimeout(() => { if(state === 'play'){ $('hint').textContent = '파란 조각을 모으면 레벨업, 10분 버티면 보스가 나와요'; } }, 3500);
+  setTimeout(() => $('hint').style.opacity = 0, 7500);
   Music.mode = 'calm'; Music.intensity = 0; if(save.set.music) Music.start();
   sfx('level');
 }
