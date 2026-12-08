@@ -39,6 +39,10 @@ create index if not exists nook_payments_user on public.nook_payments (user_id, 
 alter table public.nook_payments enable row level security;
 revoke all on public.nook_payments from anon, authenticated;
 
+-- 운영자 무료 권한: note가 '운영자'로 시작하면 결제 서버가 그 사람 권한을 절대 바꾸지 않아요(최고 등급 유지).
+--   update public.nook_entitlements set plan = 'pro', until = null, note = '운영자 무료', updated_at = now()
+--     where user_id = (select id from auth.users where email = '운영자 메일');
+
 -- 운영자용 확인
 --   select s.*, e.plan as ent_plan, e.until from public.nook_subscriptions s
 --     left join public.nook_entitlements e using (user_id) order by s.updated_at desc;

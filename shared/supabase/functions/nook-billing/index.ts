@@ -107,8 +107,12 @@ async function getSub(uid: string) {
   return rows?.[0] ?? null;
 }
 const saveSub = (row: Record<string, unknown>) => upsert("nook_subscriptions", { ...row, updated_at: new Date().toISOString() }, "user_id");
-const setEntitlement = (uid: string, plan: string, until: Date | null, note: string) =>
-  upsert("nook_entitlements", { user_id: uid, plan, until: until?.toISOString() ?? null, note, updated_at: new Date().toISOString() }, "user_id");
+// 운영자 계정(note가 "운영자"로 시작)은 결제와 상관없이 권한을 그대로 둬요. 결제 테스트를 해도 꺼지지 않아요.
+async function setEntitlement(uid: string, plan: string, until: Date | null, note: string) {
+  const cur = (await db(`nook_entitlements?user_id=eq.${uid}&select=note`))?.[0];
+  if (cur?.note && String(cur.note).startsWith("운영자")) return;
+  return upsert("nook_entitlements", { user_id: uid, plan, until: until?.toISOString() ?? null, note, updated_at: new Date().toISOString() }, "user_id");
+}
 async function logPayment(row: Record<string, unknown>) {
   return upsert("nook_payments", { ...row, updated_at: new Date().toISOString() }, "payment_id");
 }
