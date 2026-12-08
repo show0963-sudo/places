@@ -273,6 +273,15 @@ dialog.dl{max-height:calc(100dvh - 32px);overflow:auto;box-sizing:border-box}
 .stop:hover,.stop:focus-within,.plan:hover,.plan:focus-within{z-index:4}
 @media(max-width:480px){.mini{justify-content:flex-start;grid-column:2}}
 .fbiz{display:grid;grid-template-columns:max-content 1fr;gap:2px 12px;margin:8px 0 0;font-size:13px}.fbiz dt{opacity:.75}.fbiz dd{margin:0}
+footer .fbrand{display:flex;gap:10px;align-items:baseline;flex-wrap:wrap}footer .fbrand b{color:var(--ink);font-size:15px}
+.fbiz2{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px 32px;margin:14px 0 0;font-size:13px}.fbiz2>div{display:grid;grid-template-columns:110px minmax(0,1fr);gap:10px}.fbiz2 dt{opacity:.75}.fbiz2 dd{margin:0;color:var(--ink2)}
+.fbottom{margin-top:20px;padding-top:16px;border-top:1px solid color-mix(in srgb,var(--ink) 10%,transparent);display:flex;flex-wrap:wrap;gap:10px 24px;justify-content:space-between;align-items:flex-start}
+.flinks{display:flex;gap:16px;flex-wrap:wrap;font-size:13px}.flinks a{text-decoration:none}.flinks a:hover{text-decoration:underline}
+.fcopy{margin:0;font-size:12px;line-height:1.6;opacity:.85;max-width:640px}
+@media(max-width:640px){.fbiz2{grid-template-columns:minmax(0,1fr)}.fbiz2>div{grid-template-columns:100px minmax(0,1fr)}}
+.lead{max-width:none!important}.lead .ls{display:none}
+@media(max-width:700px){.lead .ll{display:none}.lead .ls{display:inline}}
+.fcopy{max-width:760px}
 /* mobile polish 12-08 */
 html{overflow-x:hidden}
 .bgfx{inset:0!important;transform-origin:center}
@@ -310,7 +319,7 @@ html{overflow-x:hidden}
   <div class="hhead">
     <div>
       <h1>취미에 맞는 방을 그리고,<br>그 방에서 쓰는 앱까지 한&nbsp;번에</h1>
-      <p class="lead">방을 고르면 그 취미 앱과 방 꾸미기가 한 구독으로 이어져요.</p>
+      <p class="lead"><span class="ll">방을 고르면 그 취미 앱과 방 꾸미기가 한 구독으로 이어져요.</span><span class="ls">취미 앱과 방 꾸미기를 한 구독으로.</span></p>
     </div>
   </div>
 
@@ -320,7 +329,7 @@ html{overflow-x:hidden}
 
 <section class="band wrap" id="how">
   <h2>누크 OS 하나로, 하루와 취미를 한 곳에서</h2>
-  <p class="lead">일정과 메일부터 취미 활동까지 한 화면에서 챙기고, 취미에 필요한 실제 방 꾸미기도 추천해 줘요.</p>
+  <p class="lead"><span class="ll">일정과 메일부터 취미 활동까지 한 화면에서 챙기고, 취미에 필요한 실제 방 꾸미기도 추천해 줘요.</span><span class="ls">일정, 취미, 방 꾸미기까지 한 곳에서.</span></p>
   <div class="route" id="route"><span class="track" aria-hidden="true"></span>
     <div class="stop card" style="--i:0"><span class="num">1</span><div class="dot"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="8" height="8" rx="2"/><rect x="13" y="3" width="8" height="5" rx="2"/><rect x="13" y="10" width="8" height="11" rx="2"/><rect x="3" y="13" width="8" height="8" rx="2"/></svg></div><h3>누크 OS 홈 <span class="tipi" tabindex="0" aria-label="구글 캘린더와 지메일을 연결하면 오늘 일정, 답할 메일, 이번 달 정산이 한 화면에 모여요. 할 일과 취미 시간도 같이 잡아요." data-tip="구글 캘린더와 지메일을 연결하면 오늘 일정, 답할 메일, 이번 달 정산이 한 화면에 모여요. 할 일과 취미 시간도 같이 잡아요.">i</span></h3><p>일정, 메일, 정산을 한 화면에서 챙겨요.</p><div class="mini"><span>일정</span><span>메일</span><span>정산</span><span>소식</span></div></div>
     <div class="stop card" style="--i:1"><span class="num">2</span><div class="dot"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 21V5l9-2 9 2v16"/><path d="M9 21v-8h6v8"/><circle cx="13.5" cy="17" r=".6" fill="currentColor"/></svg></div><h3>취미방 <span class="tipi" tabindex="0" aria-label="방마다 전용 앱이 있어요. 연습실은 악보 채점, 옷장은 오늘 코디, 운동방은 루틴 기록, 조리방은 단계별 타이머를 해 줘요." data-tip="방마다 전용 앱이 있어요. 연습실은 악보 채점, 옷장은 오늘 코디, 운동방은 루틴 기록, 조리방은 단계별 타이머를 해 줘요.">i</span></h3><p>하루 일정 사이에 취미방으로 바로 들어가요.</p><div class="mini"><span>연습</span><span>옷장</span><span>운동</span><span>게임</span><span>조리</span></div></div>
@@ -342,7 +351,7 @@ html{overflow-x:hidden}
 </section>
 <section class="band wrap" id="plans">
   <h2>요금과 앱</h2>
-  <p class="lead">무료로 모든 방을 써 보고, 기기 동기화와 작업실이 필요할 때 올려요. 1,900원은 지금 미리 구독을 받고, 4,900원은 준비 중이에요.</p>
+  <p class="lead"><span class="ll">무료로 모든 방을 써 보고, 1,900원은 지금 미리 구독할 수 있어요.</span><span class="ls">무료로 시작하고, 1,900원은 미리 구독해요.</span></p>
   <div class="plans" id="planGrid"></div>
 <dialog class="dl" id="dl" aria-labelledby="dlh"><div class="hd"><h3 id="dlh">누크 앱 받기</h3><button class="x" type="button" data-close aria-label="닫기">×</button></div>
 <ul>
@@ -362,10 +371,15 @@ html{overflow-x:hidden}
 </main>
 
 <footer class="wrap">
-  <div class="cols">
-    <div><b style="color:var(--ink)">블레스 누크 (Bless Nook)</b><br>취미 공간 구독 서비스<dl class="fbiz"><dt>상호</dt><dd>블레스토어</dd><dt>대표자</dt><dd>배은총</dd><dt>사업자등록번호</dt><dd>741-64-00739</dd><dt>통신판매업 신고</dt><dd>확인 중</dd><dt>사업장 주소</dt><dd>세종특별자치시 해밀3로 27, 708호</dd><dt>고객 문의</dt><dd>010-5550-0963<br>qodmsrhkd@naver.com</dd></dl></div>
-    <div>바이올린 연습실 <a href="https://show0963-sudo.github.io/places/violin/" target="_blank" rel="noopener">열기</a><br>재의 서약 <a href="https://show0963-sudo.github.io/oath-of-ashes/" target="_blank" rel="noopener">열기</a><br>장소 페이지 <a href="https://studio.blessbannatt.com/p/" target="_blank" rel="noopener">열기</a></div>
-    <div><a href="/terms/">이용약관</a><br><a href="/privacy/"><b>개인정보처리방침</b></a><br><a href="/refund/">환불 정책</a><br><a href="#plans">요금 안내</a></div>
+  <div class="fbrand"><b>블레스 누크 (Bless Nook)</b><span>취미 공간 구독 서비스</span></div>
+  <dl class="fbiz2">
+    <div><dt>상호</dt><dd>블레스토어</dd></div><div><dt>대표자</dt><dd>배은총</dd></div>
+    <div><dt>사업자등록번호</dt><dd>741-64-00739</dd></div><div><dt>통신판매업 신고</dt><dd>확인 중</dd></div>
+    <div><dt>사업장 주소</dt><dd>세종특별자치시 해밀3로 27, 708호</dd></div><div><dt>고객 문의</dt><dd>010-5550-0963 · qodmsrhkd@naver.com</dd></div>
+  </dl>
+  <div class="fbottom">
+    <nav class="flinks" aria-label="약관과 정책"><a href="/terms/">이용약관</a><a href="/privacy/"><b>개인정보처리방침</b></a><a href="/refund/">환불 정책</a></nav>
+    <p class="fcopy">© 2026 블레스 누크. 사이트의 디자인, 콘텐츠, 기능 아이디어를 허락 없이 복제하거나 도용할 수 없어요.<br><span lang="en">© 2026 Bless Nook. All rights reserved. Unauthorized copying or reproduction of the design, content, or concepts is prohibited.</span></p>
   </div>
 </footer>
 <nav class="tabbar glass" aria-label="빠른 메뉴"><a href="#rooms" class="on">방</a><a href="#how">활용</a><a href="#feed">체험</a><a href="#plans">요금·앱</a></nav>
