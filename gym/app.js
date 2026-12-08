@@ -37,6 +37,7 @@ const P = {
   check:'<path d="m5 12 4.5 4.5L19 7"/>',
   play:'<path d="M8 5v14l11-7z"/>',
   pause:'<path d="M8 5v14M16 5v14"/>',
+  cam:'<path d="M4 8h3l2-2h6l2 2h3v11H4z"/><circle cx="12" cy="13" r="3.5"/>',
   mirror:'<rect x="6" y="2.5" width="12" height="19" rx="6"/><path d="M9.5 8.5l3-3M9.5 12.5l5-5"/>',
   swap:'<path d="M7 7h12l-3-3M17 17H5l3 3"/>',
   trash:'<path d="M4 7h16M10 11v6M14 11v6M6 7l1 13h10l1-13M9 7V4h6v3"/>',
@@ -82,7 +83,7 @@ const settings = Object.assign({ready:false, nick:'', tier:0, goal:'fit', level:
 const saveSettings = () => { LS.set('settings', settings); syncLink(); };
 const S = {
   tab:'today', logs:LS.get('logs', []), session:LS.get('session', null), meals:LS.get('meals', {}), water:LS.get('water', {}), weights:LS.get('weights', []),
-  health:LS.get('health', []), busy:LS.get('busy', []), swaps:LS.get('swaps', {}), moveG:'all', moveQ:'', moveMine:true, foodDay:today(), rankBoard:'vol', calMonth:today().slice(0,7)
+  health:LS.get('health', []), cam:LS.get('cam', []), busy:LS.get('busy', []), swaps:LS.get('swaps', {}), moveG:'all', moveQ:'', moveMine:true, foodDay:today(), rankBoard:'vol', calMonth:today().slice(0,7)
 };
 const saveLogs = () => LS.set('logs', S.logs), saveSession = () => LS.set('session', S.session);
 const saveMeals = () => LS.set('meals', S.meals);
@@ -169,7 +170,7 @@ function renderToday(){
       ${done.length?`<p class="small" style="margin:0 0 10px;color:var(--ok)">${ico('check')} 오늘 ${done.length}번 운동했어요. 더 해도 좋아요.</p>`:''}
       <ol class="plan">${plan.items.map((x,j) => { const e=EXK[x.k], r=rx(e), kg=suggestKg(e); return `<li><span class="pn">${j+1}</span><div class="grow"><b>${esc(e.n)}</b><small>${D.GROUPS[e.g]} · ${r.sets>1?`${r.sets}세트 × `:''}${r.lo?`${r.lo}~`:''}${r.target}${r.unit}${kg?` · ${kg}kg 추천`:''}${x.fin?' · 마무리':''}</small></div>
         <button class="btn sm ghost" data-swap="${x.i}" data-k="${x.k}" data-slot="${x.slot}" data-tip="같은 부위의 다른 동작으로 바꿔요.">${ico('swap')}</button><button class="btn sm ghost" data-move="${x.k}" aria-label="${esc(e.n)} 동작 보기">${ico('moves')}</button></li>`; }).join('')}</ol>
-      <div class="row" style="margin-top:14px"><button class="btn primary" id="startBtn">${ico('play')}운동 시작</button><button class="btn" data-go="plan">${ico('plan')}일정 바꾸기</button>${!type?`<button class="btn ghost" id="forceBtn" data-tip="쉬는 날이지만 운동하고 싶을 때 눌러요. 이번 주 순서의 다음 운동을 보여 줘요.">그래도 운동하기</button>`:''}</div>
+      <div class="row" style="margin-top:14px"><button class="btn primary" id="startBtn">${ico('play')}운동 시작</button>${plan.items.some(x => CAM.has(x.k))?`<button class="btn" id="camStart" data-tip="운동을 시작하고 첫 동작부터 3D 시범을 보며 카메라로 같이 해요.">${ico('cam')}카메라로 같이 하기</button>`:''}<button class="btn" data-go="plan">${ico('plan')}일정 바꾸기</button>${!type?`<button class="btn ghost" id="forceBtn" data-tip="쉬는 날이지만 운동하고 싶을 때 눌러요. 이번 주 순서의 다음 운동을 보여 줘요.">그래도 운동하기</button>`:''}</div>
     </div>
     <div class="card"><h2>이번 주 ${tip('월요일부터 오늘까지 합계예요. 운동량은 들어 올린 무게 × 횟수의 합이고, 맨몸 동작은 체중의 60%로 계산해요.')}</h2>
       <div class="stats"><div class="stat"><small>운동</small><b>${st.n}<em>/${settings.days.length}회</em></b></div><div class="stat"><small>시간</small><b>${st.min}<em>분</em></b></div><div class="stat"><small>운동량</small><b>${num(st.vol)}<em>kg</em></b></div><div class="stat"><small>연속</small><b>${streakWeeks()}<em>주</em></b></div></div>
@@ -183,6 +184,7 @@ function renderToday(){
   </div></div>`;
   bindRoomCard(v);
   $('#startBtn',v).onclick = () => startSession(plan);
+  $('#camStart',v) && ($('#camStart',v).onclick = () => { startSession(plan); const i=S.session.items.findIndex(it => CAM.has(it.k) && EXK[it.k].u!=='min'); if(i>=0) followMove(S.session.items[i].k, i); });
   $('#forceBtn',v) && ($('#forceBtn',v).onclick = () => { const sp=split(), n=weekLogs().filter(l => l.type!=='mob').length; startSession(buildPlan(sp[n % sp.length])); });
   $('#setupBtn',v).onclick = openSetup;
   bindPlanButtons(v);
@@ -210,11 +212,11 @@ function renderSession(v){
   v.innerHTML = `<div class="hello"><h1>${esc(s.name)}</h1><p>세트를 마치면 체크를 눌러요. 쉬는 시간 타이머가 자동으로 켜져요.</p></div>
   <div class="card sticky-sum"><div class="stats"><div class="stat"><small>시간</small><b id="liveDur">${st.dur}<em>분</em></b></div><div class="stat"><small>세트</small><b>${st.sets}</b></div><div class="stat"><small>운동량</small><b>${num(st.vol)}<em>kg</em></b></div><div class="stat"><small>열량</small><b>${num(st.kcal)}<em>kcal</em></b></div></div></div>
   ${s.items.map((it,i) => { const e=EXK[it.k], r=rx(e); const unit=e.u==='min'?'분':e.u==='sec'?'초':'회';
-    return `<div class="card ex ${it.sets.every(x => x.done)?'done':''}"><div class="spread"><div><h2 style="margin:0">${esc(e.n)} ${tip(exTip(e))}</h2><small class="muted">${D.GROUPS[e.g]} · 목표 ${r.lo?`${r.lo}~`:''}${r.target}${r.unit}${e.w&&suggestKg(e)?` · 추천 ${suggestKg(e)}kg`:''}</small></div><button class="btn sm ghost" data-move="${e.k}">${ico('moves')}동작</button></div>
+    return `<div class="card ex ${it.sets.every(x => x.done)?'done':''}"><div class="spread"><div><h2 style="margin:0">${esc(e.n)} ${tip(exTip(e))}</h2><small class="muted">${D.GROUPS[e.g]} · 목표 ${r.lo?`${r.lo}~`:''}${r.target}${r.unit}${e.w&&suggestKg(e)?` · 추천 ${suggestKg(e)}kg`:''}</small></div><div class="row" style="gap:6px;flex-wrap:nowrap">${CAM.has(e.k)&&e.u!=='min'&&!it.sets.every(x => x.done)?`<button class="btn sm primary" data-follow="${i}" data-tip="시범을 보며 같이 하면 카메라가 횟수와 자세를 봐 주고 이 세트에 기록해요.">${ico('cam')}따라 하기</button>`:''}<button class="btn sm ghost" data-move="${e.k}">${ico('moves')}동작</button></div></div>
       <div class="sets">${it.sets.map((x,j) => `<div class="setrow ${x.done?'on':''}"><span class="sn">${j+1}</span>
         ${e.w?`<label class="mini"><input type="number" inputmode="decimal" step="0.5" min="0" value="${esc(x.kg)}" data-kg="${i}:${j}" aria-label="${j+1}세트 무게"><em>kg</em></label>`:'<span class="mini muted">맨몸</span>'}
         <label class="mini"><input type="number" inputmode="numeric" min="0" value="${esc(x.reps)}" data-reps="${i}:${j}" aria-label="${j+1}세트 ${unit}"><em>${unit}</em></label>
-        <button class="chk ${x.done?'on':''}" data-done="${i}:${j}" aria-label="${j+1}세트 마침" aria-pressed="${x.done}">${ico('check')}</button></div>`).join('')}</div>
+        ${x.form?`<span class="tag ${x.form>=75?'ok':'warn'}" title="카메라 자세 점수">${x.form}점</span>`:''}<button class="chk ${x.done?'on':''}" data-done="${i}:${j}" aria-label="${j+1}세트 마침" aria-pressed="${x.done}">${ico('check')}</button></div>`).join('')}</div>
       <button class="btn sm ghost" data-addset="${i}">${ico('plus')}세트 더하기</button></div>`; }).join('')}
   <div class="card"><div class="row"><button class="btn primary" id="finBtn">${ico('check')}운동 마치기</button><button class="btn" id="addEx">${ico('plus')}동작 더하기</button><button class="btn danger" id="quitBtn">그만두기</button></div></div>`;
   $$('[data-kg],[data-reps]',v).forEach(inp => inp.onchange = () => { const [i,j]=(inp.dataset.kg||inp.dataset.reps).split(':').map(Number); s.items[i].sets[j][inp.dataset.kg?'kg':'reps']=inp.value; if(inp.dataset.kg){ s.items[i].sets.forEach((x,jj) => { if(jj>j && !x.done && !x.kg) x.kg=inp.value; }); } saveSession(); renderSession(v); });
@@ -223,6 +225,7 @@ function renderSession(v){
     renderSession(v); });
   $$('[data-addset]',v).forEach(b => b.onclick = () => { const it=s.items[+b.dataset.addset], l=it.sets[it.sets.length-1]; it.sets.push({kg:l?l.kg:'', reps:l?l.reps:10, done:false}); saveSession(); renderSession(v); });
   $$('[data-move]',v).forEach(b => b.onclick = () => openMove(b.dataset.move));
+  $$('[data-follow]',v).forEach(b => b.onclick = () => followMove(s.items[+b.dataset.follow].k, +b.dataset.follow));
   $('#addEx',v).onclick = () => pickMoveSheet(k => { const r=rx(EXK[k]); s.items.push({k, sets:Array.from({length:r.sets}, () => ({kg:suggestKg(EXK[k])||'', reps:r.target, done:false}))}); saveSession(); renderSession(v); });
   $('#quitBtn',v).onclick = e => { if(!confirmInline(e.currentTarget, '정말 그만둘까요?')) return; S.session=null; saveSession(); stopTimer(); wakeLock && wakeLock.release().catch(()=>{}); renderToday(); };
   $('#finBtn',v).onclick = finishSession;
@@ -321,6 +324,36 @@ async function toggleMirror(s, btn){
 /* ---------- 3D 자세 시범 (coach/) ---------- */
 // coach/moves.js에 자세표가 있는 동작이에요. 새 동작을 넣으면 여기에도 더해요.
 const DEMO = new Set('squat goblet pushup kneepush lunge bridge plank crunch jack pullup kbswing dbbench benchbb dbrow dbpress lateral curl bbcurl rdl deadlift squatbb ohp'.split(' '));
+/* ---------- 카메라로 따라 하기 (coach/follow.js) ---------- */
+// 3D 시범이 있는 동작은 카메라로 횟수와 자세를 봐 줘요. 영상은 기기 밖으로 나가지 않아요.
+const CAM = DEMO;
+let followMod=null;
+async function followMove(k, i){
+  const e=EXK[k], r=rx(e); let j=-1, target=r.target, setLabel='한 세트 따라 하기';
+  if(S.session && i!=null){ const it=S.session.items[i]; j=it.sets.findIndex(x => !x.done);
+    if(j<0){ const l=it.sets[it.sets.length-1]; it.sets.push({kg:l?l.kg:'', reps:l?l.reps:r.target, done:false}); j=it.sets.length-1; saveSession(); }
+    target=+it.sets[j].reps||r.target; setLabel=`${j+1}세트 / ${it.sets.length}세트${it.sets[j].kg?` · ${it.sets[j].kg}kg`:''}`; }
+  if(e.u==='min'){ toast('시간으로 하는 유산소는 카메라 없이 타이머로 해요'); return; }
+  try{ followMod = followMod || await import('./coach/follow.js'); }
+  catch(err){ console.warn(err); toast('따라 하기 화면을 불러오지 못했어요. 인터넷 연결을 확인해 주세요'); return; }
+  closeSheet();
+  followMod.openFollow({k, name:e.n, target, setLabel, saveLabel:(S.session && i!=null)?'세트 저장':'기록에 넣기', onDone:res => saveFollow(k, i, j, res)});
+}
+const camWeek = () => { const ws=weekStart(today()); return S.cam.filter(c => c.date>=ws).reduce((a,c) => a+(c.pts||0), 0); };
+async function saveFollow(k, i, j, res){
+  const e=EXK[k], pts = e.u==='sec' ? Math.floor(res.good/5) : res.good;
+  S.cam.push({date:today(), k, reps:res.reps, good:res.good, score:res.score, pts}); S.cam=S.cam.slice(-500); LS.set('cam', S.cam);
+  if(S.session && i!=null && S.session.items[i]){
+    const it=S.session.items[i], x=it.sets[j]; x.reps=res.reps; x.done=true; x.form=res.score; saveSession();
+    const last=it.sets.every(s => s.done); startTimer(last?Math.max(60,G().rest):G().rest, last?'다음 동작 준비':'쉬는 시간');
+    renderToday(); toast(`${j+1}세트 ${res.reps}${e.u==='sec'?'초':'회'} 저장, 자세 ${res.score}점`);
+  } else {
+    const now=Date.now(), item={k, sets:[{kg:0, reps:res.reps, done:true, form:res.score}]}, st=sessionStats({start:now-60000, end:now, items:[item]});
+    S.logs.push({id:uid(), date:today(), type:'cam', name:`${e.n} 따라 하기`, start:now-60000, end:now, dur:1, vol:st.vol, kcal:st.kcal, items:[item]}); saveLogs(); syncLink();
+    render(); toast(`기록에 넣었어요. ${res.reps}${e.u==='sec'?'초':'회'}, 자세 ${res.score}점`);
+  }
+  if(settings.autoRank && await sbUser()) submitRank().catch(() => {});
+}
 const MUS_KO = {chest:'가슴', back:'등', shoulder:'어깨', biceps:'팔 앞(이두)', triceps:'팔 뒤(삼두)', core:'복근·코어', glute:'엉덩이', quad:'허벅지 앞', ham:'허벅지 뒤', calf:'종아리', forearm:'아래팔'};
 let coach=null, coachMod=null, demoSeq=0;
 function dropDemo(){ demoSeq++; stopMirror(); if(coach){ coach.dispose(); coach=null; } }
@@ -369,8 +402,9 @@ function openMove(k){
     <div class="note warn">${esc(e.warn)}</div>
     ${best?`<h3>내 최고 ${tip('가장 좋은 세트의 무게와 횟수로 계산한 1회 최대 무게 추정치예요(무게 × (1 + 횟수 ÷ 30)).')}</h3><p style="margin:0"><b>${Math.round(best)}kg</b> <span class="muted small">추정 1회 최대</span></p>`:''}
     ${h.length?`<h3>최근 기록</h3><div class="list">${h.map(x => `<div class="li"><div class="grow"><b>${fmtDay(x.date)}</b><small>${x.sets.map(s => (s.kg?s.kg+'kg×':'')+s.reps).join(', ')}</small></div></div>`).join('')}</div>`:''}
-    <div class="foot"><a class="btn" href="https://www.youtube.com/results?search_query=${encodeURIComponent(e.n+' 자세')}" target="_blank" rel="noopener">${ico('video')}영상으로 보기</a>${S.session?`<button class="btn primary" id="addNow">${ico('plus')}지금 운동에 넣기</button>`:''}<button class="btn ghost" id="mx">닫기</button></div>`, s => {
+    <div class="foot">${CAM.has(k)&&e.u!=='min'?`<button class="btn primary" id="camGo" data-tip="3D 시범을 보며 같이 하면 카메라로 횟수를 세고 자세를 봐 줘요. 영상은 이 기기 밖으로 나가지 않아요.">${ico('cam')}카메라로 따라 하기</button>`:''}<a class="btn" href="https://www.youtube.com/results?search_query=${encodeURIComponent(e.n+' 자세')}" target="_blank" rel="noopener">${ico('video')}영상으로 보기</a>${S.session?`<button class="btn primary" id="addNow">${ico('plus')}지금 운동에 넣기</button>`:''}<button class="btn ghost" id="mx">닫기</button></div>`, s => {
     $('#mx',s).onclick=closeSheet; mountDemo(s, k);
+    $('#camGo',s) && ($('#camGo',s).onclick = () => { const i=S.session ? S.session.items.findIndex(it => it.k===k && it.sets.some(x => !x.done)) : -1; followMove(k, i>=0?i:null); });
     $('#addNow',s) && ($('#addNow',s).onclick = () => { S.session.items.push({k, sets:Array.from({length:r.sets}, () => ({kg:suggestKg(e)||'', reps:r.target, done:false}))}); saveSession(); closeSheet(); renderToday(); toast('운동에 넣었어요'); });
   });
 }
@@ -509,7 +543,7 @@ function renderRecord(){
     <div class="card"><h2>최근 운동</h2>${S.logs.length?`<div class="list">${S.logs.slice(-8).reverse().map(l => `<button class="li" data-day="${l.date}"><div class="grow"><b>${esc(l.name)}</b><small>${fmtDay(l.date)} · ${l.dur}분 · ${num(l.vol)}kg</small></div></button>`).join('')}</div>`:'<div class="empty"><b>아직 기록이 없어요</b></div>'}</div>
   </div><div>
     <div class="card"><div class="spread"><h2>랭킹 ${tip('게임방과 같은 누크 공용 랭킹판이에요. 한 사람의 가장 높은 기록만 보여요. 운동량은 직접 적은 값이라 너무 큰 값은 운영자가 숨겨요.')}</h2><button class="btn sm" id="rkUp">${ico('upload')}내 기록 올리기</button></div>
-      <div class="seg" id="rkSeg">${[['vol','주간 운동량'],['min','주간 운동 시간'],['days','이번 달 운동한 날']].map(([k,n]) => `<button data-r="${k}" class="${S.rankBoard===k?'on':''}">${n}</button>`).join('')}</div>
+      <div class="seg" id="rkSeg">${[['vol','주간 운동량'],['min','주간 운동 시간'],['form','바른 자세 횟수'],['days','이번 달 운동한 날']].map(([k,n]) => `<button data-r="${k}" class="${S.rankBoard===k?'on':''}">${n}</button>`).join('')}</div>
       <div id="rkBody" style="margin-top:12px"><p class="sub">불러오는 중이에요</p></div>
       <label class="chip ${settings.autoRank?'on':''}" id="autoRk" style="margin-top:12px" data-tip="로그인했을 때 운동을 마치면 이번 주 합계를 자동으로 올려요."><span>운동 마치면 자동으로 올리기</span></label></div>
   </div></div>`;
@@ -520,7 +554,7 @@ function renderRecord(){
   loadBoard();
 }
 const boardKey = k => k==='days' ? `month:${today().slice(0,7)}:days` : `week:${isoWeek(today())}:${k}`;
-const boardUnit = {vol:'kg', min:'분', days:'일'};
+const boardUnit = {vol:'kg', min:'분', form:'회', days:'일'};
 async function loadBoard(){
   const body=$('#rkBody'); if(!body) return;
   if(!sbOn()){ body.innerHTML='<div class="empty"><b>랭킹을 준비하고 있어요</b></div>'; return; }
@@ -551,7 +585,7 @@ const nickOf = u => (settings.nick||'').trim() || '누크 회원 '+(u&&u.id?u.id
 async function submitRank(){
   const u=await sbUser(); if(!u) throw new Error('로그인이 필요해요');
   const st=weekStats(), month=S.logs.filter(l => l.date.slice(0,7)===today().slice(0,7)), days=new Set(month.map(l => l.date)).size;
-  const rows=[['vol', Math.min(st.vol, 300000)], ['min', Math.min(st.min, 3000)], ['days', days]].filter(([,v]) => v>0)
+  const rows=[['vol', Math.min(st.vol, 300000)], ['min', Math.min(st.min, 3000)], ['form', Math.min(camWeek(), 20000)], ['days', days]].filter(([,v]) => v>0)
     .map(([k,v]) => ({game:'gym', board:boardKey(k), nickname:nickOf(u), score:Math.round(v), detail:{n:st.n, tier:settings.tier}}));
   if(!rows.length) throw new Error('이번 주 기록이 아직 없어요');
   await sbReq('/rest/v1/game_scores', {method:'POST', headers:{'Content-Type':'application/json', Prefer:'return=minimal'}, body:JSON.stringify(rows)});
