@@ -55,6 +55,7 @@ const P = {
   trash:'<path d="M4 7h16M10 11v6M14 11v6M6 7l1 13h10l1-13M9 7V4h6v3"/>',
   sound:'<path d="M4 9h4l5-4v14l-5-4H4z"/><path d="M16.5 9a4 4 0 0 1 0 6M19 6.5a7.5 7.5 0 0 1 0 11"/>',
   mute:'<path d="M4 9h4l5-4v14l-5-4H4z"/><path d="m17 9 5 6M22 9l-5 6"/>',
+  palette:'<path d="M12 3a9 9 0 1 0 0 18c1.2 0 1.8-.8 1.8-1.7 0-1.2-1-1.6-1-2.6 0-.9.7-1.5 1.6-1.5H17a4 4 0 0 0 4-4C21 6.7 17 3 12 3z"/><circle cx="7.5" cy="11" r="1.2"/><circle cx="10" cy="7" r="1.2"/><circle cx="15" cy="7.2" r="1.2"/>',
   brush:'<path d="M4 20l4-1 11-11-3-3L5 16z"/><path d="M14 6l3 3"/>',
   mirror:'<rect x="7" y="2.5" width="10" height="17" rx="5"/><path d="M9 22h6M10 7l-1 2M12.5 6.5 10 11"/>',
   fit:'<circle cx="12" cy="4.5" r="2"/><path d="M8 21l1-7-3-1 2-6h8l2 6-3 1 1 7"/><path d="M10 7l2 3 2-3"/>',
@@ -107,6 +108,7 @@ const S = { items:[], events:[], wears:[], wx:null, place:LS.get('place', CFG.de
 const settings = Object.assign({nick:'', ai:false, manualTemp:null}, LS.get('settings', {}));
 const saveSettings = () => LS.set('settings', settings);
 const active = () => S.items.filter(i => !i.archived);
+const forMe = i => { const b=LS.get('body', null); return !(b && b.g==='m' && (catOf(i)==='dress' || ['skirt','longskirt'].includes(i.sub))); };
 const subOf = i => SUB[i.sub] || {name:'옷', cat:i.cat||'top', w:2, st:['c']};
 const catOf = i => subOf(i).cat;
 const styleOf = i => (i.st && i.st.length ? i.st : subOf(i).st);
@@ -234,9 +236,8 @@ function itemScore(i, ctx){
   if(ctx.occ.k==='formal' && i.color==='white' && ['top','dress'].includes(catOf(i)) && catOf(i)==='dress') s -= 3;
   if(ctx.occ.k==='interview' && ['black','charcoal','navy','white','grey'].includes(i.color)) s += .7;
   if(i.lastWorn){ const dd=daysBetween(i.lastWorn, ctx.date); s += dd<=1 ? -1.6 : dd<=4 ? -.5 : dd>30 ? .7 : .2; } else s += .5;
-  if(needsWash(i)) s -= 2.2;
   if(i.fav) s += .4;
-  if(ctx.prof){ const se=D.SEASONS[ctx.prof.season], st=D.STYLES[ctx.prof.style], st2=ctx.prof.style2&&D.STYLES[ctx.prof.style2], near=['top','dress','outer'].includes(catOf(i))||['scarf','necklace','earring'].includes(i.sub)?1:.4;
+  if(ctx.prof){ const se=D.SEASONS[ctx.prof.season]||{best:[],avoid:[]}, st=D.STYLES[ctx.prof.style], st2=ctx.prof.style2&&D.STYLES[ctx.prof.style2], near=['top','dress','outer'].includes(catOf(i))||['scarf','necklace','earring'].includes(i.sub)?1:.4;
     if(se.best.includes(i.color)) s += .9*near; else if(se.avoid.includes(i.color)) s -= .9*near;
     if(st.subs.includes(i.sub)) s += .7; else if(st2 && st2.subs.includes(i.sub)) s += .35; }
   const m=matOf(i);
@@ -254,7 +255,7 @@ function recommend(date, occK, hour, seed){
   const prof=PROFILE(), w=dayWx(date), t=feels(w, hour) - (prof&&prof.cold||0), band=D.BANDS.find(b => t>=b.min), occ=OCC[occK]||OCC.daily;
   const wet = w.pop>=50 || [51,53,55,61,63,65,80,81,82,95].includes(w.code), snow=[71,73,75,77,85,86].includes(w.code);
   const ctx = {date, t, occ, prof, wet:wet||snow, r:rng((seed||0)*7919 + parseYmd(date).getDate()*31 + occK.length)};
-  const pool = active(), by = cat => pool.filter(i => catOf(i)===cat);
+  const pool = active().filter(forMe), by = cat => pool.filter(i => catOf(i)===cat);
   const rank = (cat, range, n) => by(cat).map(i => ({i, s:itemScore(i, ctx) + warmFit(warmOf(i), range)})).sort((a,b)=>b.s-a.s).slice(0, n);
   const tops=rank('top', band.top, 6), bottoms=rank('bottom', band.bottom, 6), dresses=rank('dress', [band.top[0], band.top[1]+1], 4);
   const outerNeed = !!band.outer, outers = outerNeed ? rank('outer', band.outer, 6) : [];
@@ -302,19 +303,21 @@ function recommend(date, occK, hour, seed){
     acc.forEach(mark); L.acc=acc; L.miss=miss;
     L.why=[{cls:'acc', t:`체감 ${t}도 · ${band.label}`, tip:`${band.tip} 날씨에 맞는 두께로 골랐어요.${prof&&prof.cold?` 추위·더위 진단에 맞춰 ${prof.cold>0?'2도 낮게':'2도 높게'} 봤어요.`:''}`}, {cls:'', t:occ.name, tip:occ.note}];
     if(L.h.label) L.why.push({cls:L.h.s>=.8?'ok':L.h.s<0?'warn':'', t:L.h.label, tip:'무채색은 어디에나 어울리고, 강한 색은 한 가지만 쓰면 깔끔해요.'});
-    if(prof){ const se=D.SEASONS[prof.season], good=real.filter(i => ['top','dress','outer'].includes(catOf(i)) && se.best.includes(i.color)); if(good.length) L.why.push({cls:'ok', t:`${se.name}에 맞는 색`, tip:`${good.map(itemName).join(', ')}은(는) 나에게 어울리는 색이에요.`}); }
+    if(prof && prof.season){ const se=D.SEASONS[prof.season], good=real.filter(i => ['top','dress','outer'].includes(catOf(i)) && se.best.includes(i.color)); if(good.length) L.why.push({cls:'ok', t:`${se.name}에 맞는 색`, tip:`${good.map(itemName).join(', ')}은(는) 나에게 어울리는 색이에요.`}); }
     const fresh = real.find(i => !i.lastWorn || daysBetween(i.lastWorn, date)>30); if(fresh) L.why.push({cls:'', t:'오래 안 입은 옷 활용', tip:`${itemName(fresh)}을(를) 한동안 안 입었어요.`});
-    const dirty = real.find(needsWash); if(dirty) L.why.push({cls:'warn', t:'세탁할 때가 된 옷 포함', tip:`${itemName(dirty)}은(는) 빨 때가 됐어요.`});
   }
   return {date, t, band, occ, w, wet, looks:picked, tips};
 }
 
 
 /* ---------- 나 알아보기: 스타일 성향 · 퍼스널 컬러 · 추위 ---------- */
-const PROFILE = () => LS.get('profile', null);
+const PCOL = () => LS.get('pcolor', null);
+const PROFILE = () => { const p=LS.get('profile', null), c=PCOL(); if(!p && !c) return null;
+  const o = Object.assign({style:'casual', style2:null, cold:0}, p||{}); o.season = c ? c.season : null; return o; };
+const QZ = D.QUIZ.filter(q => q.sec!=='color');
 function scoreQuiz(ans){
   const st={}, se={spring:0,summer:0,autumn:0,winter:0}; let w=0, d=0, cold=0;
-  D.QUIZ.forEach((q, i) => { const a=q.a[ans[i]]; if(!a) return; const v=a[1];
+  QZ.forEach((q, i) => { const a=q.a[ans[i]]; if(!a) return; const v=a[1];
     for(const k in v.s||{}) st[k]=(st[k]||0)+v.s[k]; w+=v.w||0; d+=v.d||0; if(v.cold!=null) cold=v.cold; if(v.se) se[v.se]+=3; });
   se.spring += (w>0?w:0) + (d<0?-d:0); se.autumn += (w>0?w:0) + (d>0?d:0); se.summer += (w<0?-w:0) + (d<0?-d:0); se.winter += (w<0?-w:0) + (d>0?d:0);
   const style = Object.entries(st).sort((a,b) => b[1]-a[1]), season = Object.entries(se).sort((a,b) => b[1]-a[1])[0][0];
@@ -326,10 +329,10 @@ function openQuiz(first){
   const SEC = {style:'스타일 성향', color:'어울리는 색', body:'몸의 온도'};
   const step = () => {
     if(i===0 && first && !ans.length) return intro();
-    if(i>=D.QUIZ.length) return result();
-    const q=D.QUIZ[i];
-    openSheet(`<div class="quiz"><div class="spread"><span class="tag acc">${SEC[q.sec]} · ${i+1}/${D.QUIZ.length}</span><button class="btn sm ghost" id="qz">나중에 하기</button></div>
-      <div class="progress" style="margin:12px 0 16px"><i style="width:${i/D.QUIZ.length*100}%"></i></div>
+    if(i>=QZ.length) return result();
+    const q=QZ[i];
+    openSheet(`<div class="quiz"><div class="spread"><span class="tag acc">${SEC[q.sec]} · ${i+1}/${QZ.length}</span><button class="btn sm ghost" id="qz">나중에 하기</button></div>
+      <div class="progress" style="margin:12px 0 16px"><i style="width:${i/QZ.length*100}%"></i></div>
       <h2>${esc(q.q)} ${q.tip?tip(q.tip):''}</h2>
       <div class="qopts">${q.a.map((a,k) => `<button class="qopt ${ans[i]===k?'on':''}" data-k="${k}">${sw(a[2])}<span>${esc(a[0])}</span></button>`).join('')}</div>
       <div class="foot">${i>0?'<button class="btn ghost" id="qb">이전</button>':''}</div></div>`, s => {
@@ -339,33 +342,33 @@ function openQuiz(first){
     });
   };
   const intro = () => openSheet(`<div class="quiz"><span class="tag acc">옷장을 시작하기 전에</span><h2 style="margin-top:10px">1분 만에 나를 알아봐요</h2>
-    <p class="sub">스타일 성향, 어울리는 색(퍼스널 컬러), 추위를 타는 정도를 11개 질문으로 알아봐요. 결과는 코디 추천과 살 것 추천에 반영돼요. 이 기기에만 저장돼요.</p>
-    <div class="qintro">${['스타일 성향 4문항','퍼스널 컬러 6문항','추위·더위 1문항'].map(t => `<div class="li">${ico('check')}<div class="grow small">${t}</div></div>`).join('')}</div>
+    <p class="sub">스타일 성향과 추위를 타는 정도를 5개 질문으로 알아봐요. 어울리는 색은 다음에 얼굴 사진 한 장으로 찾아요. 결과는 코디 추천과 살 것 추천에 반영돼요. 이 기기에만 저장돼요.</p>
+    <div class="qintro">${['스타일 성향 4문항','추위·더위 1문항','퍼스널 컬러는 사진으로'].map(t => `<div class="li">${ico('check')}<div class="grow small">${t}</div></div>`).join('')}</div>
     <div class="foot"><button class="btn ghost" id="qz">나중에 하기</button><button class="btn primary" id="qs">시작하기</button></div></div>`, s => {
     $('#qz',s).onclick = () => { LS.set('profileSkip', true); closeSheet(); }; $('#qs',s).onclick = () => { ans.length=0; ans.push(undefined); ans.length=0; first=false; step(); }; });
   const result = () => { const p=scoreQuiz(ans); LS.set('profile', p); const se=D.SEASONS[p.season], st=D.STYLES[p.style];
     openSheet(`<div class="quiz"><span class="tag acc">나의 결과</span>${profileHtml(p)}
-      <div class="foot"><button class="btn ghost" id="qr">다시 하기</button><button class="btn primary" id="qd">${ico('closet')}옷장 시작하기</button></div></div>`, s => {
-      $('#qr',s).onclick = () => { i=0; ans.length=0; step(); }; $('#qd',s).onclick = () => { closeSheet(); toast('결과를 코디 추천에 반영했어요'); render(); }; }); };
+      <div class="foot"><button class="btn ghost" id="qr">다시 하기</button><button class="btn primary" id="qd">${PCOL()?ico('closet')+'옷장 시작하기':ico('palette')+'사진으로 내 컬러 찾기'}</button></div></div>`, s => {
+      $('#qr',s).onclick = () => { i=0; ans.length=0; step(); }; $('#qd',s).onclick = () => { closeSheet(); if(!PCOL()) go('color'); else render(); }; }); };
   step();
 }
 function profileHtml(p, compact){
-  const se=D.SEASONS[p.season], st=D.STYLES[p.style], chips = ks => ks.map(k => `<span class="chip" style="cursor:default"><i class="sw" style="background:${COL[k].hex}"></i>${COL[k].name}</span>`).join('');
+  const se=D.SEASONS[p.season]||{name:'사진으로 찾기',best:[],avoid:[],desc:''}, st=D.STYLES[p.style], chips = ks => ks.map(k => `<span class="chip" style="cursor:default"><i class="sw" style="background:${COL[k].hex}"></i>${COL[k].name}</span>`).join('');
   return `<div class="prof"><div class="prof-row"><div><small class="muted">어울리는 색</small><b>${se.name}</b></div><div><small class="muted">스타일</small><b>${st.name}${p.style2?' + '+D.STYLES[p.style2].name:''}</b></div><div><small class="muted">체감 조정</small><b>${p.cold>0?'추위 탐 (-2°)':p.cold<0?'더위 탐 (+2°)':'보통'}</b></div></div>
     ${compact ? `<div class="chips" style="margin-top:10px">${chips(se.best.slice(0,6))}</div>` : `
     <p class="small" style="margin:12px 0 6px">${esc(se.desc)}</p><div class="chips">${chips(se.best)}</div>
     <p class="small muted" style="margin:10px 0 6px">얼굴 가까이에는 피하면 좋은 색</p><div class="chips">${chips(se.avoid)}</div>
     <p class="small" style="margin:14px 0 6px">${esc(st.desc)}</p><p class="small muted" style="margin:0">잘 맞는 옷: ${st.subs.slice(0,6).map(k => SUB[k].name).join(', ')}</p>
-    <p class="small muted" style="margin:12px 0 0">설문으로 본 결과라 참고용이에요. 정확한 퍼스널 컬러는 자연광에서 천을 대 보는 전문 진단이 가장 정확해요.</p>`}</div>`;
+    `}</div>`;
 }
 function profileCard(){
   const p=PROFILE();
-  if(!p) return `<div class="card"><h2>나 알아보기</h2><p class="sub">스타일 성향과 어울리는 색을 알면 코디가 더 정확해져요. 1분이면 돼요.</p><button class="btn primary sm" id="quizBtn">${ico('sparkle')}진단 시작하기</button></div>`;
+  if(!p) return `<div class="card"><h2>나 알아보기</h2><p class="sub">스타일 성향과 어울리는 색을 알면 코디가 더 정확해져요. 1분이면 돼요.</p><button class="btn primary sm" id="quizBtn">${ico('palette')}진단 시작하기</button></div>`;
   return `<div class="card"><div class="spread"><h2>나의 스타일</h2><button class="btn sm ghost" id="quizBtn">다시 하기</button></div>${profileHtml(p, true)}</div>`;
 }
 
 /* ---------- 렌더링: 공통 ---------- */
-const TABS = [['today','오늘','today'],['closet','옷장','closet'],['fit','피팅','fit'],['plan','일정','plan'],['care','관리','care'],['buy','구매','buy'],['rank','랭킹','rank']];
+const TABS = [['today','오늘','today'],['closet','옷장','closet'],['color','컬러','palette'],['fit','피팅','fit'],['plan','일정','plan'],['buy','구매','buy'],['rank','랭킹','rank']];
 function renderTabs(){
   const h = TABS.map(([k,n,i]) => `<button data-go="${k}" class="${S.tab===k?'on':''}">${n}</button>`).join('');
   $('#tabsTop').innerHTML = h;
@@ -375,7 +378,7 @@ addEventListener('storage', e => { if(e.key===HOME_KEY && ['today','closet'].inc
 function go(tab){ if(!TABS.some(t=>t[0]===tab)) tab='today'; if(tab!=='closet' && ST){ ST.dispose(); ST=null; } if(tab==='closet' && S.tab!=='closet') S.closetIntro=true; S.tab=tab; $$('.view').forEach(v => v.classList.toggle('on', v.id==='v-'+tab)); renderTabs(); render(tab); if(location.hash!=='#'+tab) history.replaceState(null, '', '#'+tab); scrollTo({top:0}); }
 document.addEventListener('click', e => { const g=e.target.closest('[data-go]'); if(g){ e.preventDefault(); go(g.dataset.go); } });
 function render(tab=S.tab){ if(tab!=='today') S.occDay=null; else if(S.evSig!==S.events.length){ S.evSig=S.events.length; S.occDay=null; }
-   ({today:renderToday, closet:renderCloset, fit:renderFit, plan:renderPlan, care:renderCare, buy:renderBuy, rank:renderRank})[tab](); }
+   ({today:renderToday, closet:renderCloset, fit:renderFit, plan:renderPlan, color:renderColor, buy:renderBuy, rank:renderRank})[tab](); }
 function renderTheme(){ const d=document.documentElement.dataset.theme==='dark'; $('#themeBtn').innerHTML = ico(d?'sun':'moon'); }
 $('#themeBtn').onclick = () => { const d=document.documentElement.dataset.theme==='dark'?'light':'dark'; document.documentElement.dataset.theme=d; try{localStorage.setItem('nook-theme', d)}catch(e){} for(const k in silCache) delete silCache[k]; renderTheme(); render(); };
 matchMedia('(prefers-color-scheme: dark)').addEventListener('change', e => { try{ if(localStorage.getItem('nook-theme')) return; }catch(_){} document.documentElement.dataset.theme=e.matches?'dark':'light'; renderTheme(); });
@@ -432,7 +435,7 @@ function studioHref(H){ return STUDIO + (H.room ? (STUDIO.includes('?')?'&':'?')
 function roomHero(H, o){
   const name = H.room ? `${esc(H.room.name||'내 방')} · 옷장 구역` : '내 방';
   const look = o.look, lookLine = look ? [...look.parts, look.outer, look.shoe].filter(Boolean).filter(p => !p.gap).slice(0,3).map(itemName).map(esc).join(' · ') : '';
-  const dirty = active().filter(needsWash).length, next = o.evs.find(e => e.time) || o.evs[0];
+  const next = o.evs.find(e => e.time) || o.evs[0];
   return `<div class="room-hero${H.bake?' baked':''}"${H.bake?` style="--bake:url('${esc(H.bake).replace(/'/g,'%27')}')"`:''}>
     <div class="rh-top">
       <div class="rh-title"><small>${name}</small><h1>${o.title}</h1><p>${o.sub}</p></div>
@@ -441,7 +444,6 @@ function roomHero(H, o){
     <div class="rh-cards">
       ${lookLine ? `<button class="rh-card glass" data-rh="look"><small>오늘 코디</small><b>${lookLine}</b></button>` : `<button class="rh-card glass" data-go="closet"><small>옷장</small><b>옷을 올리면 코디를 골라 드려요</b></button>`}
       ${next ? `<button class="rh-card glass" data-rh="ev"><small>${next.time||'종일'} 일정</small><b>${esc(next.title)}</b></button>` : ''}
-      ${dirty ? `<button class="rh-card glass" data-go="care"><small>세탁</small><b>빨 때가 된 옷 ${dirty}벌</b></button>` : ''}
       ${H.mirror ? `<button class="rh-card glass on" data-rh="mirror"><small>${ico('mirror')}전신거울</small><b>오늘 코디 전신으로 보기</b></button>`
         : `<span class="rh-card glass off" data-tip="스튜디오에서 옷장 구역에 전신거울을 놓으면, 오늘 코디를 전신으로 미리 보는 거울이 켜져요."><small>${ico('mirror')}전신거울</small><b>놓으면 켜져요</b></span>`}
     </div>
@@ -513,7 +515,7 @@ function renderToday(){
       <button class="btn sm" id="addEv" style="margin-top:6px">${ico('plus')}일정 추가</button>
     </div>
     ${rec.tips.length ? `<div class="card"><h2>챙길 것</h2><div class="list">${rec.tips.map(t => `<div class="li">${ico(t.k==='umbrella'?'umbrella':t.k)}<div class="grow small">${esc(t.text)}</div></div>`).join('')}</div></div>` : ''}
-    ${profileCard()}
+    ${colorCard()}
     ${todoCard()}
   </div></div>
     <div class="card">
@@ -540,6 +542,8 @@ function renderToday(){
   $('#sampleBtn', v) && ($('#sampleBtn', v).onclick = addSamples);
   $('#addEv', v).onclick = () => openEvent({date});
   $('#quizBtn', v) && ($('#quizBtn', v).onclick = () => openQuiz(false));
+  $('#pcGo', v) && ($('#pcGo', v).onclick = () => go('color'));
+  pcFaceFill(v);
   $$('[data-ev]', v).forEach(b => b.onclick = () => openEvent(S.events.find(e => e.id===b.dataset.ev)));
   const looksOf = idx => planned ? (idx==='p' ? null : rec.looks[idx]) : rec.looks[idx];
   $$('.look', v).forEach((el, n) => {
@@ -574,10 +578,9 @@ async function planLook(L, date){
   ev.look = its.map(i => i.id); await DB.put('events', ev); toast(`${fmtDay(date)} 코디로 저장했어요`); renderToday();
 }
 function todoCard(){
-  const dirty = active().filter(needsWash), sleep = active().filter(i => ['top','bottom','dress','outer'].includes(catOf(i)) && (!i.lastWorn ? (i.added && daysBetween(i.added.slice(0,10), today())>60) : daysBetween(i.lastWorn, today())>90));
-  if(!dirty.length && !sleep.length) return '';
+  const sleep = active().filter(i => ['top','bottom','dress','outer'].includes(catOf(i)) && (!i.lastWorn ? (i.added && daysBetween(i.added.slice(0,10), today())>60) : daysBetween(i.lastWorn, today())>90));
+  if(!sleep.length) return '';
   return `<div class="card"><h2>옷장 알림</h2><div class="list">
-    ${dirty.length ? `<div class="li">${ico('wash')}<div class="grow"><b>빨 때가 된 옷 ${dirty.length}벌</b><small>${dirty.slice(0,3).map(itemName).map(esc).join(', ')}</small></div><button class="btn sm" data-go="care">보기</button></div>` : ''}
     ${sleep.length ? `<div class="li">${ico('closet')}<div class="grow"><b>석 달 넘게 안 입은 옷 ${sleep.length}벌</b><small>추천에 조금 더 자주 넣어 드릴게요.</small></div><button class="btn sm" data-go="buy">보기</button></div>` : ''}
   </div></div>`;
 }
@@ -605,7 +608,7 @@ function renderCloset(){
   const sorters = {new:(a,b)=>(b.added||'').localeCompare(a.added||''), most:(a,b)=>(b.wears||0)-(a.wears||0), old:(a,b)=>(a.lastWorn||'0').localeCompare(b.lastWorn||'0'), color:(a,b)=>D.COLORS.findIndex(c=>c.k===a.color)-D.COLORS.findIndex(c=>c.k===b.color)};
   list.sort(sorters[S.sort]);
   const counts = Object.fromEntries(D.CATS.map(c => [c.k, all.filter(i => catOf(i)===c.k).length]));
-  const card = i => `<button class="item" data-item="${i.id}"><img class="ph" data-ph="${i.id}" alt="" loading="lazy"><div class="meta"><b>${esc(itemName(i))}</b><small class="dots"><i class="sw" style="background:${(COL[i.color]||COL.grey).hex}"></i>${esc(subOf(i).name)} · ${i.wears||0}번 입음</small>${needsWash(i)?'<span class="tag warn" style="align-self:flex-start">세탁할 때</span>':''}</div></button>`;
+  const card = i => `<button class="item" data-item="${i.id}"><img class="ph" data-ph="${i.id}" alt="" loading="lazy"><div class="meta"><b>${esc(itemName(i))}</b><small class="dots"><i class="sw" style="background:${(COL[i.color]||COL.grey).hex}"></i>${esc(subOf(i).name)} · ${i.wears||0}번 입음</small></div></button>`;
   const view = all.length ? LS.get('closetView', 'store') : 'list';
   v.innerHTML = `
   <div class="hello spread"><div><h1>내 옷장</h1><p>${all.length}벌 · 사진을 올리면 종류와 색을 정리해 드려요.</p></div>${all.length ? `<div class="seg" id="viewSeg"><button data-v="store" class="${view==='store'?'on':''}">매장 보기</button><button data-v="list" class="${view==='list'?'on':''}">목록</button></div>` : ''}</div>
@@ -624,7 +627,6 @@ function renderCloset(){
       <button class="btn" id="buyBtn" data-tip="영수증 사진이나 쇼핑몰 상품 주소로 산 옷을 넣어요. 가격·산 곳·산 날이 같이 기록돼요.">${ico('buy')}산 옷 넣기</button>
       <button class="btn ghost" id="addBtn">${ico('plus')}사진 없이 추가</button>
       <button class="btn ghost sm" id="sndBtn" style="margin-left:auto" data-tip="옷장을 열 때 옷걸이가 레일을 따라 미끄러지는 소리를 내요.">${ico(settings.sound===false?'mute':'sound')}소리 ${settings.sound===false?'꺼짐':'켜짐'}</button>
-      <label class="row small" data-tip="사진을 보고 옷 종류를 기기 안에서 맞혀요. 처음 한 번 약 90MB를 받아요(와이파이 권장). 사진은 밖으로 나가지 않아요."><input type="checkbox" id="aiChk" ${settings.ai?'checked':''}> 기기 안 AI로 종류 맞히기</label>
     </div>
     <div id="draftBox"></div>
     ${view==='store' ? '' : `<div class="toolbar">
@@ -642,7 +644,6 @@ function renderCloset(){
   $('#addBtn',v).onclick = () => openItem(null);
   $('#buyBtn',v).onclick = () => openImport('receipt');
   $('#sndBtn',v).onclick = () => { settings.sound = settings.sound===false; saveSettings(); renderCloset(); if(settings.sound) slideSound(6); };
-  $('#aiChk',v).onchange = e => { settings.ai = e.target.checked; saveSettings(); if(settings.ai) toast('다음에 올리는 사진부터 AI가 종류를 맞혀요'); };
   $$('#viewSeg button',v).forEach(b => b.onclick = () => { LS.set('closetView', b.dataset.v); renderCloset(); });
   if(view==='store'){ $('#sampleBtn2',v) && ($('#sampleBtn2',v).onclick = addSamples); $('#clearSample',v) && ($('#clearSample',v).onclick = clearSamples); mountStore(v, all); renderDrafts(); return; }
   $$('#catSeg button',v).forEach(b => b.onclick = () => { S.filter=b.dataset.c; renderCloset(); });
@@ -749,7 +750,7 @@ function renderDrafts(){
   const box=$('#draftBox'); if(!box) return;
   if(!S.drafts.length){ box.innerHTML=''; return; }
   box.innerHTML = `<div class="card" style="background:var(--accent-soft);box-shadow:none"><div class="spread"><h2>정리할 사진 ${S.drafts.length}장</h2><div class="row"><button class="btn sm" id="dropAll">모두 버리기</button><button class="btn primary sm" id="saveAll">종류 고른 것 모두 저장</button></div></div>
-    <p class="sub">색은 사진에서 찾아 두었어요. 종류를 고르고 저장해 주세요.${settings.ai?' AI가 맞힌 종류는 확인만 하면 돼요.':''}</p>
+    <p class="sub">색은 사진에서 찾아 두었어요. 종류를 고르고 저장해 주세요.</p>
     <div id="aiProg"></div>
     <div class="drafts">${S.drafts.map(d => `<div class="draft" data-d="${d.id}"><img src="${d.url}" alt="">
       <div style="display:flex;flex-direction:column;gap:8px;min-width:0">
@@ -816,8 +817,7 @@ function openItem(it){
       <label class="f full">메모<input type="text" id="iNote" maxlength="120" value="${esc(it.note||'')}" placeholder="사이즈, 수선, 어울리는 옷 등"></label>
       <label class="row small full"><input type="checkbox" id="iFav" ${it.fav?'checked':''}> 아끼는 옷(추천에 조금 더 자주)</label>
     </div>
-    ${!isNew ? `<div class="row" style="margin-top:12px"><button type="button" class="btn sm ghost" id="iAsk">${ico('wash')}이 옷 세탁법 물어보기</button></div>` : ''}
-    <div class="foot">${!isNew?`<button class="btn danger" id="iDel">${ico('trash')}삭제</button>${washEvery(it)?`<button class="btn" id="iWash">${ico('wash')}빨았어요</button>`:''}`:''}<button class="btn ghost" id="iX">닫기</button><button class="btn primary" id="iSave">저장</button></div>`, async s => {
+    <div class="foot">${!isNew?`<button class="btn danger" id="iDel">${ico('trash')}삭제</button>`:''}<button class="btn ghost" id="iX">닫기</button><button class="btn primary" id="iSave">저장</button></div>`, async s => {
     let newBlob=null, color=it.color, st=it.st ? [...it.st] : null;
     const show = async () => { $('#ip',s).src = newBlob ? URL.createObjectURL(newBlob) : await photoUrl({...it, color, sub:$('#iSub',s).value}); };
     show();
@@ -826,9 +826,7 @@ function openItem(it){
     $$('[data-st]',s).forEach(b => b.onclick = () => { b.classList.toggle('on'); st = $$('[data-st].on',s).map(x => x.dataset.st); });
     $('#iPhoto',s).onclick = () => { const f=document.createElement('input'); f.type='file'; f.accept='image/*'; f.onchange = async () => { if(!f.files[0]) return; const r=await shrink(f.files[0]); newBlob=r.blob; color=r.color; $$('[data-col]',s).forEach(x => x.classList.toggle('on', x.dataset.col===color)); show(); }; f.click(); };
     $('#iX',s).onclick = closeSheet;
-    $('#iAsk',s) && ($('#iAsk',s).onclick = () => { closeSheet(); go('care'); const q=itemName(it)+' 세탁법'; S.ask && S.ask(q); });
     $('#iDel',s) && ($('#iDel',s).onclick = async () => { if(!confirmInline($('#iDel',s), '정말 삭제할까요?')) return; await DB.del('items', it.id); if(it.photo) await DB.del('photos', it.photo); S.items=S.items.filter(x => x.id!==it.id); closeSheet(); toast('삭제했어요'); render(); });
-    $('#iWash',s) && ($('#iWash',s).onclick = async () => { const o=S.items.find(x => x.id===it.id); o.sinceWash=0; o.washed=today(); await DB.put('items', o); closeSheet(); toast('세탁 기록을 남겼어요'); render(); });
     $('#iSave',s).onclick = async () => {
       const o = isNew ? {id:uid(), ...it} : S.items.find(x => x.id===it.id);
       Object.assign(o, {sub:$('#iSub',s).value, color, mat:$('#iMat',s).value, thick:+$('#iThick',s).value, st: st && st.length ? st : null, name:$('#iName',s).value.trim(), brand:$('#iBrand',s).value.trim(), store:$('#iStore',s).value.trim(), bought:$('#iDate',s).value, price:+$('#iPrice',s).value||0, note:$('#iNote',s).value.trim(), fav:$('#iFav',s).checked});
@@ -1043,139 +1041,6 @@ $('#icsIn').onchange = async ev => { const f=ev.target.files[0]; ev.target.value
     const e={id:uid(), date, time: allDay ? '' : `${pad(dt.getHours())}:${pad(dt.getMinutes())}`, title:title.slice(0,60), occ:guessOcc(title)}; S.events.push(e); await DB.put('events', e); n++; }
   toast(n ? `일정 ${n}개를 가져왔어요` : '가져올 새 일정이 없어요(오늘부터 60일 안)'); render(); };
 
-/* ---------- 관리 ---------- */
-const SEASON = {12:'패딩·코트를 꺼내고, 니트 보풀을 정리해요. 정전기에는 섬유유연제를 조금.',1:'패딩은 입은 뒤 바람에 걸어 습기를 빼요. 니트는 접어서.',2:'겨울옷 중 안 입은 옷을 골라 두면 봄 정리가 쉬워요.',3:'겨울옷은 빨아서 넣어요. 때가 남으면 누렇게 변해요.',4:'트렌치·가디건을 꺼내요. 패딩은 다운 세제로 빨아 넉넉히 보관.',5:'여름옷을 꺼내고 습기 제거제를 갈아요.',6:'장마 전 옷장에 습기 제거제를 넣고, 가죽은 꺼내 바람을 쐬어요.',7:'땀 밴 옷은 바로 빨아요. 흰옷 누런 얼룩은 과탄산소다로.',8:'장마 끝 옷장 문을 열어 환기해요. 곰팡이는 소독용 에탄올로.',9:'여름옷 빨아서 넣고, 간절기 겉옷을 꺼내요.',10:'니트·코트를 꺼내 바람을 쐬고, 방충제를 갈아요.',11:'패딩 털을 털어 살리고, 부츠는 크림을 발라 둬요.'};
-// 세탁 도우미: 관리법은 숨겨 두고, 물어보면 내 옷과 내 세탁기·건조기에 맞춰 답한다
-const MACH_DEF = {washer:'drum', kg:12, wool:true, steam:false, boil:false, dryer:'heatpump', dryKg:9};
-const MACH = () => Object.assign({}, MACH_DEF, LS.get('machine', {}));
-const WASHER = {drum:'드럼 세탁기', top:'통돌이 세탁기', none:'세탁기 없음(손빨래)'};
-const DRYER = {heatpump:'히트펌프 건조기', heater:'히터식(전기) 건조기', gas:'가스 건조기', none:'건조기 없음'};
-const LIGHT = ['white','ivory','beige','sky','pink','mint','lavender','yellow','grey'];
-const KG = {top:.3, bottom:.6, dress:.45, outer:1.2, shoes:.8, bag:.5, acc:.1};
-function course(kind, m){
-  const hand = m.washer==='none';
-  const C = {
-    white:{name:'흰옷·밝은 옷', wash: hand?'미지근한 물(30~40도)에 세제를 풀어 20분 담갔다가 조물조물 빨아요.' : `${m.washer==='drum'?'표준':'표준(강)'} 코스 40도${m.boil?', 누런 얼룩이 있으면 삶음 코스':''}. 세제 + 산소계 표백제 한 스푼.`, tip:'흰옷은 처음에 돌려요. 통이 깨끗할 때 빨아야 회색 물이 안 들어요.'},
-    light:{name:'밝은 색 옷', wash: hand?'미지근한 물에 중성세제로.' : '표준 코스 30도. 처음 빠는 옷은 물 빠짐을 확인해요.', tip:''},
-    dark:{name:'어두운 색·데님', wash: hand?'찬물에 뒤집어서 짧게.' : `찬물(냉수) ${m.washer==='drum'?'표준':'표준'} 코스, 뒤집어서 세탁망에.`, tip:'청바지는 단추·지퍼를 잠그고 뒤집어요. 새 데님은 단독으로.'},
-    color:{name:'색깔 옷', wash: hand?'찬물에 중성세제로.' : '30도 표준 코스, 색 보호 세제면 더 좋아요.', tip:'빨강·주황처럼 진한 색은 처음 몇 번은 따로 빨아요.'},
-    wool:{name:'울·캐시미어·니트', wash: hand||!m.wool?'찬물에 울 전용 중성세제를 풀어 손으로 눌러 빨아요. 비비거나 비틀지 않아요.' : '울/섬세 코스(찬물), 울 전용 세제, 세탁망에 하나씩. 탈수는 약하게.', tip:'캐시미어는 드라이클리닝이 가장 안전해요.'},
-    tech:{name:'운동복·기능성', wash: hand?'찬물에 빨아요.' : '찬물 표준 코스, 섬유유연제는 넣지 않아요.', tip:'땀 젖은 옷은 오래 두지 말고 바로 돌려요.'},
-    down:{name:'패딩(다운)', wash: hand?'욕조에 30도 물과 다운 전용 세제로 눌러 빨아요.' : `${m.washer==='drum'?'울 코스나 이불 코스':'울 코스'} 30도, 다운 전용 세제, 지퍼 잠그고 한 벌씩. 헹굼 1번 더.`, tip:'섬유유연제와 드라이클리닝은 보온을 떨어뜨려요.'},
-    dry:{name:'세탁소 맡기기', wash:'실크·가죽·스웨이드는 물세탁이 어려워요. 세탁소에 맡기거나 얼룩만 닦아요.', tip:''}
-  };
-  return C[kind];
-}
-function dryFor(kind, m){
-  if(m.dryer==='none') return {wool:'수건에 눌러 물기를 빼고 평평하게 뉘어 그늘에서.', down:'그늘에서 말리며 중간중간 두드려 털을 살려요. 하루 이틀 걸려요.', dry:'-', tech:'그늘에 걸어서.'}[kind] || '바람 잘 통하는 그늘에 걸어서. 셔츠는 털어서 바로 널면 다림질이 줄어요.';
-  const hp=m.dryer==='heatpump';
-  return {
-    white: hp?'건조기 표준. 면은 처음 한 번 살짝 줄 수 있어요.':'건조기 저온·짧게(30~40분). 히터식은 면이 잘 줄어요.',
-    light: hp?'건조기 표준.':'건조기 저온. 줄어들까 걱정되는 옷은 빼서 널어요.',
-    dark: '건조기는 색이 바래니 뒤집어서 저온, 데님은 걸어서 말리는 게 좋아요.',
-    color: hp?'건조기 저온.':'건조기 저온 짧게, 또는 그늘 건조.',
-    wool: hp?'히트펌프의 울 건조 코스(있으면)만. 없으면 평평하게 뉘어서.':'건조기 금지. 평평하게 뉘어 그늘에서.',
-    tech: '건조기는 기능성을 떨어뜨려요. 그늘에 걸어서.',
-    down: `건조기 ${hp?'표준':'저온'}에 테니스공 두세 개를 넣고 한 시간. 털이 뭉치지 않을 때까지.`,
-    dry: '-'
-  }[kind];
-}
-function laundryKind(i){
-  const m=matOf(i);
-  if(['silk','leather','suede'].includes(m)) return 'dry';
-  if(m==='down') return 'down';
-  if(['wool','cashmere','knitsyn'].includes(m)) return 'wool';
-  if(m==='tech') return 'tech';
-  if(m==='denim' || ['black','charcoal','navy','denim','brown','burgundy'].includes(i.color)) return 'dark';
-  if(i.color==='white' || i.color==='ivory') return 'white';
-  if(LIGHT.includes(i.color)) return 'light';
-  return 'color';
-}
-function laundryPlan(scope){
-  const m=MACH(), list = (scope==='all' ? active() : active().filter(needsWash)).filter(i => !['bag','acc'].includes(catOf(i)) && catOf(i)!=='shoes');
-  const order=['white','light','color','dark','tech','wool','down','dry'], groups={};
-  list.forEach(i => (groups[laundryKind(i)] = groups[laundryKind(i)] || []).push(i));
-  const loads=[];
-  for(const k of order){ const g=groups[k]; if(!g) continue;
-    const cap = k==='wool' ? m.kg*.3 : k==='down' ? Math.max(1.2, m.kg*.15) : m.kg*.7; let cur=[], w=0;
-    for(const i of g){ const kg=KG[catOf(i)]||.4; if(cur.length && w+kg>cap && k!=='dry'){ loads.push({k, items:cur}); cur=[]; w=0; } cur.push(i); w+=kg; }
-    if(cur.length) loads.push({k, items:cur}); }
-  return {m, loads, n:list.length};
-}
-function planHtml(scope){
-  const {m, loads, n} = laundryPlan(scope);
-  if(!n) return `<p>지금은 빨 때가 된 옷이 없어요. [옷장 전체로 짜기]를 누르면 모든 옷을 기준으로 묶어 드려요.</p>`;
-  let no=0;
-  return `<p>${scope==='all'?'옷장 전체':'빨 때가 된 옷'} ${n}벌을 ${WASHER[m.washer]}${m.washer!=='none'?` ${m.kg}kg`:''} 기준으로 ${loads.filter(l => l.k!=='dry').length}번에 나눠 돌리면 돼요.</p>
-  ${loads.map(l => { const c=course(l.k, m); const isDry=l.k==='dry'; if(!isDry) no++;
-    return `<div class="load"><div class="load-h"><span class="rankno ${isDry?'':'lead'}">${isDry?'-':no}</span><b>${c.name}</b><span class="tag">${l.items.length}벌</span></div>
-      <div class="load-items">${l.items.map(i => `<button class="mini" data-item="${i.id}" title="${esc(itemName(i))}"><img data-ph="${i.id}" alt=""></button>`).join('')}</div>
-      <dl class="load-dl"><dt>세탁</dt><dd>${esc(c.wash)}</dd>${isDry?'':`<dt>건조</dt><dd>${esc(dryFor(l.k, m))}</dd>`}</dl>${c.tip?`<p class="small muted" style="margin:6px 0 0">${esc(c.tip)}</p>`:''}</div>`; }).join('')}
-  <div class="row" style="margin-top:10px">${scope!=='all'?'<button class="btn sm" data-ask="옷장 전체로 세탁 순서 짜 줘">옷장 전체로 짜기</button>':''}<button class="btn sm primary" id="doneWash">${ico('check')}다 빨았어요</button></div>`;
-}
-const STAINS = [[/커피|차|와인/,'커피·와인: 마르기 전에 찬물로 뒤에서 두드려 빼고, 주방세제 한 방울로 톡톡. 뜨거운 물은 얼룩을 굳혀요.'],[/김치|고춧|기름|짜장/,'기름·김치: 주방세제를 바르고 10분 뒤 미지근한 물로. 붉은 얼룩은 햇볕에 말리면 옅어져요.'],[/피|혈/,'피: 반드시 찬물로. 과산화수소를 조금 묻혀 두드리면 잘 빠져요.'],[/땀|누런|황변/,'누런 땀 얼룩: 40~50도 물에 산소계 표백제를 풀어 30분 담갔다가 빨아요.'],[/립|화장|파운데/,'화장품: 클렌징 오일이나 주방세제로 먼저 녹이고 빨아요.']];
-function answer(q){
-  q=q.trim(); const m=MACH();
-  if(!q) return '';
-  if(/전체/.test(q) && /순서|짜|세탁|빨래/.test(q)) return planHtml('all');
-  for(const [re, t] of STAINS) if(re.test(q)) return `<p>${esc(t)}</p><p class="small muted">얼룩은 시간이 지날수록 안 빠져요. 문지르지 말고 두드려요.</p>`;
-  if(/기호|라벨|태그|마크/.test(q)) return `<div class="list small">${[['물통 그림','물세탁. 안의 숫자가 최고 온도.'],['물통에 손','손세탁만. 세탁기 울 코스도 괜찮은 경우가 많아요.'],['물통에 X','물세탁 안 돼요. 드라이클리닝.'],['동그라미','드라이클리닝.'],['네모 안 동그라미','건조기 가능. 점 하나 저온, 둘 보통.'],['네모 안 가로줄','뉘어서 말리기.'],['세모','표백제. X면 쓰지 않아요.'],['다리미 점','점 하나 110도, 둘 150도, 셋 200도.']].map(([a,b]) => `<div class="li"><div class="grow"><b>${a}</b><small>${b}</small></div></div>`).join('')}</div>`;
-  // 내 옷 이름으로 물어본 경우
-  const mine = active().filter(i => q.includes(itemName(i)) || q.includes(subOf(i).name));
-  const matHit = D.MATS.find(x => q.includes(x.name.split('(')[0]) || (x.k==='down'&&/패딩|다운/.test(q)) || (x.k==='denim'&&/청바지|데님|청자켓/.test(q)) || (x.k==='tech'&&/운동복|기능성|레깅스/.test(q)) || (x.k==='canvas'&&/운동화|신발/.test(q)) || (x.k==='metal'&&/액세서리|목걸이|귀걸이|반지|시계/.test(q)));
-  const mat = mine[0] && (!matHit || matHit.k==='knitsyn') ? matOf(mine[0]) : matHit ? matHit.k : null;
-  if(/건조기/.test(q) && !mat){ if(m.dryer==='none') return '<p>건조기가 없다고 설정돼 있어요. 오른쪽 [바꾸기]에서 건조기를 고르면 맞춰 알려 드려요.</p>';
-    return `<p>${DRYER[m.dryer]} 기준이에요.</p><div class="list small">${['white','dark','wool','tech','down'].map(k => `<div class="li"><div class="grow"><b>${course(k,m).name}</b><small>${esc(dryFor(k,m))}</small></div></div>`).join('')}</div>`; }
-  if(/순서|오늘|빨래|세탁할|몇 번|돌려/.test(q) && !mat) return planHtml('due');
-  if(mat){ const x=MAT[mat], k=laundryKind(mine[0] || {sub:'tee', mat, color:/흰|화이트/.test(q)?'white':'grey'});
-    return `<p><b>${esc(x.name)}</b>${mine.length?` · 내 옷 ${mine.slice(0,3).map(i => esc(itemName(i))).join(', ')}`:''}</p>
-      <dl class="load-dl"><dt>세탁</dt><dd>${esc(k==='dry'||['leather','suede','metal','canvas'].includes(mat) ? x.wash : course(k,m).wash)}</dd><dt>건조</dt><dd>${esc(['leather','suede','metal','canvas','silk'].includes(mat) ? x.dry : dryFor(k,m))}</dd><dt>다림질</dt><dd>${esc(x.iron)}</dd><dt>보관</dt><dd>${esc(x.store)}</dd></dl><p class="small muted" style="margin:8px 0 0">${esc(x.tip)}</p>`; }
-  if(/흰|화이트|하얀/.test(q)) return `<p>${esc(course('white',m).wash)}</p><p>${esc(dryFor('white',m))}</p><p class="small muted">${esc(course('white',m).tip)} 누렇게 변한 흰옷은 40~50도 물에 산소계 표백제를 풀어 30분 담가요.</p>`;
-  if(/보관|정리|계절/.test(q)) return `<p>${esc(SEASON[new Date().getMonth()+1])}</p>`;
-  return `<p>아직 그 질문은 잘 모르겠어요. 이렇게 물어보세요.</p>`;
-}
-function renderCare(){
-  const v=$('#v-care'), m=MACH(), dirty=active().filter(needsWash);
-  v.innerHTML = `<div class="hello"><h1>세탁 도우미</h1><p>궁금한 걸 물어보면 내 옷과 내 세탁기·건조기에 맞춰 알려 드려요.</p></div>
-  <div class="grid2"><div>
-    <div class="card"><form id="askF" class="row"><input type="search" id="askIn" placeholder="예: 오늘 세탁 순서 알려 줘, 니트 어떻게 빨아?" style="flex:1"><button class="btn primary">${ico('sparkle')}물어보기</button></form>
-      <div class="chips" style="margin-top:10px">${['오늘 세탁 순서 알려 줘','흰옷 어떻게 빨아?','니트 세탁법','패딩 빨아도 돼?','건조기 돌려도 되는 옷','청바지 세탁','커피 얼룩','세탁 기호 읽는 법'].map(t => `<button class="chip" data-ask="${t}">${t}</button>`).join('')}</div>
-      <div id="ans" class="answer"></div></div>
-  </div><div>
-    <div class="card"><div class="spread"><h2>내 세탁기·건조기</h2><button class="btn sm ghost" id="machBtn">바꾸기</button></div>
-      <div class="list small"><div class="li"><div class="grow"><b>${WASHER[m.washer]}${m.washer!=='none'?` · ${m.kg}kg`:''}</b><small>${m.washer==='none'?'손빨래 기준으로 알려 드려요':[m.wool?'울/섬세 코스':'', m.steam?'스팀':'', m.boil?'삶음':''].filter(Boolean).join(' · ')||'기본 코스만'}</small></div></div>
-      <div class="li"><div class="grow"><b>${DRYER[m.dryer]}${m.dryer!=='none'?` · ${m.dryKg}kg`:''}</b><small>${m.dryer==='heatpump'?'낮은 온도로 말려 옷 손상이 적어요':m.dryer==='none'?'그늘 건조 기준으로 알려 드려요':'온도가 높아 면·니트가 줄 수 있어요'}</small></div></div></div></div>
-    <div class="card"><h2>빨 때가 된 옷</h2><p class="sub" style="margin:0">${dirty.length?`${dirty.length}벌이에요. [오늘 세탁 순서 알려 줘]를 눌러 보세요.`:'지금은 없어요.'}</p></div>
-    <div class="card"><h2>${new Date().getMonth()+1}월 옷장 정리</h2><p class="small" style="margin:0">${esc(SEASON[new Date().getMonth()+1])}</p></div>
-  </div></div>`;
-  const ask = q => { $('#askIn',v).value=q; const a=$('#ans',v); a.innerHTML = `<div class="q">${esc(q)}</div><div class="a">${answer(q)}</div>` + (/잘 모르겠어요/.test(answer(q)) ? '' : '');
-    if(/잘 모르겠어요/.test(a.innerHTML)) a.querySelector('.a').insertAdjacentHTML('beforeend', `<div class="chips">${['오늘 세탁 순서 알려 줘','울 세탁법','건조기 돌려도 되는 옷','김치 얼룩'].map(t => `<button class="chip" data-ask="${t}">${t}</button>`).join('')}</div>`);
-    $$('[data-ask]', a).forEach(b => b.onclick = () => ask(b.dataset.ask));
-    const dw=$('#doneWash', a); dw && (dw.onclick = async () => { const {loads}=laundryPlan(/전체/.test(q)?'all':'due'); for(const l of loads) if(l.k!=='dry') for(const o of l.items){ o.sinceWash=0; o.washed=today(); await DB.put('items', o); } toast('세탁 기록을 남겼어요'); renderCare(); });
-    bindPieces(a); };
-  S.ask = ask;
-  $$('[data-ask]', v).forEach(b => b.onclick = () => ask(b.dataset.ask));
-  $('#askF',v).onsubmit = e => { e.preventDefault(); const q=$('#askIn',v).value.trim(); q && ask(q); };
-  $('#machBtn',v).onclick = openMachine;
-}
-function openMachine(){
-  const m=MACH(); const seg = (id, obj, cur) => `<div class="chips" id="${id}">${Object.entries(obj).map(([k,n]) => `<button type="button" class="chip ${k===cur?'on':''}" data-v="${k}">${n}</button>`).join('')}</div>`;
-  openSheet(`<h2>내 세탁기·건조기</h2><p class="sub">고른 기기에 맞춰 코스와 건조 방법을 알려 드려요.</p>
-    <h3>세탁기</h3>${seg('mW', WASHER, m.washer)}
-    <div class="fgrid" style="margin-top:10px"><label class="f">용량(kg)<select id="mKg">${[7,9,10,12,15,17,21,24,25].map(k => `<option ${k==m.kg?'selected':''}>${k}</option>`).join('')}</select></label><div></div></div>
-    <div class="chips" style="margin-top:10px">${[['wool','울/섬세 코스'],['steam','스팀'],['boil','삶음']].map(([k,n]) => `<button type="button" class="chip ${m[k]?'on':''}" data-f="${k}">${n} 있음</button>`).join('')}</div>
-    <h3>건조기 ${tip('히트펌프는 낮은 온도로 말려 옷이 덜 줄어요. 히터식·가스는 빠르지만 온도가 높아요. 제품 설명이나 문 안쪽 라벨에서 확인할 수 있어요.')}</h3>${seg('mD', DRYER, m.dryer)}
-    <div class="fgrid" style="margin-top:10px"><label class="f">건조기 용량(kg)<select id="mDk">${[8,9,10,14,16,19,20,24].map(k => `<option ${k==m.dryKg?'selected':''}>${k}</option>`).join('')}</select></label></div>
-    <div class="foot"><button class="btn ghost" id="mx">닫기</button><button class="btn primary" id="ms">저장</button></div>`, s => {
-    const val = {...m};
-    $$('#mW .chip',s).forEach(b => b.onclick = () => { val.washer=b.dataset.v; $$('#mW .chip',s).forEach(x => x.classList.toggle('on', x===b)); });
-    $$('#mD .chip',s).forEach(b => b.onclick = () => { val.dryer=b.dataset.v; $$('#mD .chip',s).forEach(x => x.classList.toggle('on', x===b)); });
-    $$('[data-f]',s).forEach(b => b.onclick = () => { val[b.dataset.f]=!val[b.dataset.f]; b.classList.toggle('on'); });
-    $('#mx',s).onclick = closeSheet;
-    $('#ms',s).onclick = () => { val.kg=+$('#mKg',s).value; val.dryKg=+$('#mDk',s).value; LS.set('machine', val); closeSheet(); toast('세탁기·건조기를 저장했어요'); renderCare(); };
-  });
-}
-
 /* ---------- 구매 기록 · 활용 순위 ---------- */
 function renderBuy(){
   const v=$('#v-buy'), all=active(), bought=all.filter(i => i.price || i.bought), total=bought.reduce((s,i) => s+(i.price||0), 0);
@@ -1355,6 +1220,159 @@ async function addSamples(){
 }
 async function clearSamples(quiet){ for(const i of S.items.filter(i => i.sample)){ await DB.del('items', i.id); if(i.photo) await DB.del('photos', i.photo); } for(const e of S.events.filter(e => e.sample)) await DB.del('events', e.id); S.items=S.items.filter(i => !i.sample); S.events=S.events.filter(e => !e.sample); if(quiet) return; toast('예시를 지웠어요'); render(); }
 
+/* ---------- 내 컬러: 얼굴 사진 → 퍼스널 컬러 → 어울리는 색 → 그 색으로 코디 ----------
+   사진은 이 기기 안에서만 읽어요. 캔버스로 피부 색(밝기·노란 기)과 머리·눈썹과의 대비를 재고,
+   천 대 보기(드레이프)로 사용자가 직접 확인해 고르면 그걸 따라요. 서버로 보내지 않아요. */
+const PAL = {
+  spring:[['아이보리','#F6EBD3'],['피치','#F9B79A'],['코랄','#F2836B'],['살구','#F6A96B'],['버터','#F5D77A'],['연두','#B5D56A'],['아쿠아','#7FD1C7'],['하늘','#8EC5EB'],['카멜','#C6955A'],['웜 베이지','#E3C9A0'],['토마토','#E5533D'],['밀크 브라운','#A87A55']],
+  summer:[['소프트 화이트','#F4F4F6'],['라벤더','#C3B5DD'],['로즈 핑크','#E8A6B6'],['파우더 블루','#A9C4E3'],['민트 그레이','#B4D3CB'],['라이트 그레이','#C9CBD0'],['모브','#B28EA6'],['스카이','#8FB4D8'],['쿨 베이지','#D9CFC7'],['라즈베리','#C25A7C'],['그레이 네이비','#4E5A75'],['소라','#9DBBC9']],
+  autumn:[['크림','#EFE3C8'],['머스터드','#C99A2E'],['카멜','#B0814A'],['테라코타','#C0603E'],['올리브','#6F7140'],['카키','#7A7650'],['브릭','#9C3F2B'],['초콜릿','#5A3A28'],['딥 틸','#2F5D5A'],['버건디','#6E2A2E'],['골드','#C8A04A'],['모카','#8A6A50']],
+  winter:[['퓨어 화이트','#FFFFFF'],['블랙','#111114'],['네이비','#1C2A55'],['로열 블루','#2446B8'],['푸시아','#C2185B'],['트루 레드','#D0202E'],['에메랄드','#0F8A6A'],['아이시 핑크','#F4D6E4'],['아이시 블루','#D6E6F7'],['차콜','#3A3B40'],['퍼플','#6A2C91'],['실버 그레이','#A9ADB4']]
+};
+const DRAPE = {spring:['#F2836B','#F5D77A','#7FD1C7'], summer:['#C3B5DD','#E8A6B6','#A9C4E3'], autumn:['#C99A2E','#6F7140','#9C3F2B'], winter:['#C2185B','#2446B8','#111114']};
+const SE_ORDER = ['spring','summer','autumn','winter'];
+const SE_SUB = {spring:'밝고 따뜻한 색', summer:'부드럽고 시원한 색', autumn:'깊고 따뜻한 색', winter:'선명하고 차가운 색'};
+const NEAR = i => ['top','dress','outer'].includes(catOf(i)) || ['scarf','necklace','earring'].includes(i.sub);
+
+function srgbLab(r, g, b){
+  const f = c => { c/=255; return c<=.04045 ? c/12.92 : Math.pow((c+.055)/1.055, 2.4); }, R=f(r), G=f(g), B=f(b);
+  const h = t => t>.008856 ? Math.cbrt(t) : 7.787*t + 16/116;
+  const x=h((R*.4124+G*.3576+B*.1805)/.95047), y=h(R*.2126+G*.7152+B*.0722), z=h((R*.0193+G*.1192+B*.9505)/1.08883);
+  return [116*y-16, 500*(x-y), 200*(y-z)];
+}
+const hex2 = n => Math.max(0, Math.min(255, Math.round(n))).toString(16).padStart(2,'0');
+async function pcAnalyze(blob){
+  const bmp = await createImageBitmap(blob), W=360, H=Math.max(1, Math.round(bmp.height*W/bmp.width)), sc=bmp.width/W;
+  const cv=document.createElement('canvas'); cv.width=W; cv.height=H; const cx=cv.getContext('2d', {willReadFrequently:true}); cx.drawImage(bmp, 0, 0, W, H);
+  const d=cx.getImageData(0, 0, W, H).data;
+  // 조명 색이 한쪽으로 쏠렸으면 절반만 바로잡기(회색 세계 가정)
+  let mr=0, mg=0, mb=0, m=0; for(let i=0; i<d.length; i+=16){ mr+=d[i]; mg+=d[i+1]; mb+=d[i+2]; m++; }
+  mr/=m; mg/=m; mb/=m; const gy=(mr+mg+mb)/3, kr=Math.sqrt(gy/Math.max(mr,1)), kg=Math.sqrt(gy/Math.max(mg,1)), kb=Math.sqrt(gy/Math.max(mb,1));
+  const px = i => [Math.min(255, d[i]*kr), Math.min(255, d[i+1]*kg), Math.min(255, d[i+2]*kb)];
+  const xs=[], ys=[], Ls=[], As=[], Bs=[]; let R=0, G=0, B=0;
+  for(let y=Math.floor(H*.05); y<H*.95; y+=2) for(let x=Math.floor(W*.1); x<W*.9; x+=2){
+    const [r,g,b]=px((y*W+x)*4), Y=.299*r+.587*g+.114*b, cb=128-.168736*r-.331264*g+.5*b, cr=128+.5*r-.418688*g-.081312*b;
+    if(Y>55 && Y<245 && cr>=136 && cr<=175 && cb>=80 && cb<=128 && r>g && r>b && r-b>12){
+      xs.push(x); ys.push(y); const l=srgbLab(r,g,b); Ls.push(l[0]); As.push(l[1]); Bs.push(l[2]); R+=r; G+=g; B+=b; }
+  }
+  if(xs.length < 150) return null;
+  const srt = a => [...a].sort((p,q) => p-q), pct = (a, q) => { const t=srt(a); return t[Math.floor((t.length-1)*q)]; };
+  const L=pct(Ls,.5), A=pct(As,.5), Bb=pct(Bs,.5), n=xs.length;
+  const fx0=pct(xs,.08), fx1=pct(xs,.92), fy0=pct(ys,.04), fy1=pct(ys,.85), fw=fx1-fx0, fh=fy1-fy0;
+  const dark=[];
+  for(let y=Math.max(0, Math.floor(fy0-fh*.35)); y<Math.min(H, fy0+fh*.55); y+=2) for(let x=Math.max(0, Math.floor(fx0-fw*.1)); x<Math.min(W, fx1+fw*.1); x+=2){ const [r,g,b]=px((y*W+x)*4); dark.push(srgbLab(r,g,b)[0]); }
+  const darkL = pct(dark, .06), hue=Math.atan2(Bb, A)*180/Math.PI, contrast=L-darkL;
+  const warm = (hue-56)/5 + (Bb-17)/5, depth = (contrast-48)/10 - (L-64)/9;
+  const season = warm>=0 ? (depth>0 ? 'autumn' : 'spring') : (depth>0 ? 'winter' : 'summer');
+  const mx=(fx0+fx1)/2, my=(fy0+fy1)/2 - fh*.06, side=Math.max(fw, fh)*1.6;
+  const fc=document.createElement('canvas'); fc.width=fc.height=360; const g2=fc.getContext('2d'); g2.fillStyle='#e9e9ee'; g2.fillRect(0,0,360,360);
+  g2.drawImage(bmp, (mx-side/2)*sc, (my-side/2)*sc, side*sc, side*sc, 0, 0, 360, 360);
+  const face = await new Promise(r => fc.toBlob(r, 'image/jpeg', .9));
+  return {season, auto:season, warm:+warm.toFixed(2), depth:+depth.toFixed(2), L:+L.toFixed(1), hue:+hue.toFixed(1), contrast:+contrast.toFixed(1), skin:'#'+hex2(R/n)+hex2(G/n)+hex2(B/n), face};
+}
+let pcUrl = null;
+async function pcFaceUrl(){ if(pcUrl!==null) return pcUrl; const b=await getBlob('pc:face'); return pcUrl = b ? URL.createObjectURL(b) : ''; }
+async function pcFaceFill(root=document){ const els=$$('img[data-pcface]', root); if(!els.length) return; const u=await pcFaceUrl(); els.forEach(e => { if(u) e.src=u; else e.parentElement.classList.add('none'); }); }
+function pcPick(capture){
+  const f=document.createElement('input'); f.type='file'; f.accept='image/*'; if(capture) f.capture='user';
+  f.onchange = async () => { const file=f.files[0]; if(!file) return;
+    const box=$('#pcBusy'); box && (box.hidden=false);
+    try {
+      const r = await pcAnalyze(file);
+      if(!r){ toast('얼굴을 찾지 못했어요. 밝은 곳에서 정면으로 찍은 사진을 넣어 주세요'); return; }
+      await DB.put('photos', r.face, 'pc:face'); if(pcUrl) URL.revokeObjectURL(pcUrl); pcUrl=null;
+      const {face, ...c} = r; c.at=new Date().toISOString(); LS.set('pcolor', c);
+      renderColor(); setTimeout(() => { const el=$('#pcRes'); el && el.classList.add('pop'); }, 30);
+    } catch(e){ toast('사진을 읽지 못했어요. 다른 사진으로 해 주세요'); }
+    finally { box && (box.hidden=true); }
+  };
+  f.click();
+}
+function pcLooks(season){
+  const se=D.SEASONS[season], its=active().filter(forMe), good=i => se.best.includes(i.color), neutral=i => (COL[i.color]||{}).kind==='n', bad=i => se.avoid.includes(i.color);
+  const tops = its.filter(i => ['top','dress'].includes(catOf(i)) && good(i)).sort((a,b) => (a.wears||0)-(b.wears||0));
+  const bottoms = its.filter(i => catOf(i)==='bottom' && !bad(i)), outers = its.filter(i => catOf(i)==='outer' && (good(i)||neutral(i)));
+  const shoes = its.filter(i => catOf(i)==='shoes'), bags = its.filter(i => catOf(i)==='bag' && !bad(i)), at=(a,k) => a.length ? a[k%a.length] : null;
+  const out=[], used=new Set();
+  for(let k=0; k<tops.length && out.length<3; k++){
+    const t=tops[k]; if(out.some(o => o.top.color===t.color) && tops.length>3) continue;
+    const bt = catOf(t)==='dress' ? null : (bottoms.find(b => good(b) && b.color!==t.color && !used.has(b.id)) || bottoms.find(b => neutral(b) && !used.has(b.id)) || at(bottoms, k));
+    bt && used.add(bt.id);
+    out.push({top:t, bottom:bt, outer: out.length!==1 ? at(outers.filter(o => o.color!==t.color), k) : null, shoe:at(shoes, k), bag:at(bags, k+1)});
+  }
+  return out;
+}
+const pcAsLook = o => ({parts:[o.top, o.bottom].filter(Boolean), outer:o.outer, shoe:o.shoe, acc:o.bag?[o.bag]:[], miss:[], why:[], h:{}});
+function renderColor(){
+  const v=$('#v-color'), c=PCOL(), se=c && D.SEASONS[c.season];
+  S.drIdx = S.drIdx || {};
+  const thumbs = (list, n) => `<div class="pc-strip">${list.slice(0, n).map(i => `<button class="pc-th" data-item="${i.id}" data-tip="${esc(itemName(i))}"><img class="ph" data-ph="${i.id}" alt=""></button>`).join('')}${list.length>n?`<span class="pc-more">+${list.length-n}</span>`:''}</div>`;
+  let body = '';
+  if(c){
+    const looks = pcLooks(c.season), its=active();
+    const good = its.filter(i => se.best.includes(i.color)), bad = its.filter(i => se.avoid.includes(i.color) && NEAR(i)), mid = its.length - good.length - bad.length;
+    const have = new Set(its.map(i => i.color)), miss = se.best.filter(k => !have.has(k));
+    body = `
+    <div class="card"><div class="spread"><h2>천 대 보기 ${tip('얼굴 아래 색 천을 대 보는 방법이에요. 어울리는 색에서는 피부가 맑고 밝아 보이고, 안 맞는 색에서는 그늘이 져 보여요. 가장 화사한 걸 누르면 그 컬러로 바꿔요.')}</h2><small class="muted">가장 화사한 걸 눌러요</small></div>
+      <div class="drapes">${SE_ORDER.map(k => `<button class="drape ${k===c.season?'on':''}" data-dr="${k}" style="--dc:${DRAPE[k][S.drIdx[k]||0]}">
+        <span class="dr-face"><img data-pcface alt=""></span><span class="dr-cape"></span>
+        <span class="dr-lab"><b>${D.SEASONS[k].name}</b>${k===c.auto?'<small>사진 결과</small>':''}</span>
+        <span class="dr-dots">${DRAPE[k].map((h,j) => `<i data-dd="${k}:${j}" class="${(S.drIdx[k]||0)===j?'on':''}" style="background:${h}"></i>`).join('')}</span></button>`).join('')}</div></div>
+    <div class="card"><div class="spread"><h2>내 컬러로 입기</h2><small class="muted">내 옷장 옷으로 골랐어요</small></div>
+      ${looks.length ? `<div class="pc-looks">${looks.map((o, k) => `<div class="pc-look">
+        <div class="pl-board${o.outer?' has-outer':''}${o.bottom?'':' no-bottom'}">
+          <span class="pl-face"><img data-pcface alt=""></span>
+          <img class="pl-top ph" data-ph="${o.top.id}" alt="">${o.outer ? `<img class="pl-outer ph" data-ph="${o.outer.id}" alt="">` : ''}
+          ${o.bottom ? `<img class="pl-bottom ph" data-ph="${o.bottom.id}" alt="">` : ''}<span class="pl-acc">${o.shoe ? `<img class="ph" data-ph="${o.shoe.id}" alt="">` : ''}${o.bag ? `<img class="ph" data-ph="${o.bag.id}" alt="">` : ''}</span>
+        </div>
+        <div class="pl-sw">${[o.top, o.outer, o.bottom, o.shoe].filter(Boolean).map(p => `<i style="background:${(COL[p.color]||COL.grey).hex}" class="${se.best.includes(p.color)?'best':''}"></i>`).join('')}<span>${esc(itemName(o.top))}</span></div>
+        <div class="row pl-act"><button class="btn sm primary" data-plw="${k}">${ico('check')}오늘 이걸로</button><button class="btn sm" data-plt="${k}">${ico('fit')}입어 보기</button></div>
+      </div>`).join('')}</div>` : `<div class="empty"><b>내 컬러에 맞는 상의가 아직 없어요</b>아래 "채우면 좋은 색"부터 하나 더해 보세요.</div>`}
+    </div>
+    <div class="grid2"><div class="card"><h2>내 옷장과 맞춰 보기</h2>
+      <div class="pc-bar"><i class="g" style="flex:${good.length||.01}"></i><i class="m" style="flex:${mid||.01}"></i><i class="b" style="flex:${bad.length||.01}"></i></div>
+      <div class="pc-leg"><span><i class="g"></i>잘 맞아요 ${good.length}</span><span><i class="m"></i>무난해요 ${mid}</span><span><i class="b"></i>얼굴에서 멀리 ${bad.length}</span></div>
+      ${good.length ? `<h3>잘 맞아요</h3>${thumbs(good, 12)}` : ''}
+      ${bad.length ? `<h3>얼굴에서 먼 곳에 ${tip('이 옷들은 얼굴 가까이 입으면 안색이 칙칙해 보일 수 있어요. 하의로 입거나, 목에 내 컬러 스카프·셔츠 깃을 두르면 괜찮아요.')}</h3>${thumbs(bad, 12)}` : ''}
+    </div>
+    <div class="card"><h2>채우면 좋은 색</h2>
+      ${miss.length ? `<div class="pc-miss">${miss.map(k => `<div><i style="background:${COL[k].hex}"></i><b>${COL[k].name}</b><small>상의·스카프로</small></div>`).join('')}</div>` : '<p class="sub">내 컬러를 고루 갖고 있어요.</p>'}
+      <h3 style="margin-top:16px">피하면 좋은 색</h3><div class="pc-miss avoid">${se.avoid.map(k => `<div><i style="background:${COL[k].hex}"></i><b>${COL[k].name}</b></div>`).join('')}</div>
+    </div></div>
+    <div class="row" style="justify-content:center;margin:6px 0 20px"><button class="btn ghost sm" id="quizBtn">스타일 진단 ${PROFILE()&&LS.get('profile',null)?'다시 하기':'하기'}</button></div>`;
+  }
+  v.innerHTML = `
+  <div class="hello"><h1>내 컬러</h1><p>얼굴 사진 한 장으로 어울리는 색을 찾고, 그 색으로 코디를 골라요.</p></div>
+  <div class="card pc-hero">
+    <div class="pc-face">${c ? `<span class="pc-face-img" style="--dc:${PAL[c.season][2][1]}"><img data-pcface alt="내 얼굴"></span>` : `<span class="pc-face-img empty">${ico('user','style="width:52px;height:52px"')}</span>`}
+      <div class="row pc-face-act"><button class="btn sm ${c?'':'primary'}" id="pcUp">${ico('image')}${c?'다른 사진':'사진 올리기'}</button><button class="btn sm" id="pcCam">${ico('camera')}찍기</button></div>
+      <div class="pc-busy" id="pcBusy" hidden><span class="spin"></span>색을 재는 중이에요</div></div>
+    <div class="pc-res" id="pcRes">${c ? `<small>내 컬러</small><h2 class="pc-name">${se.name}</h2><p class="pc-sub">${SE_SUB[c.season]}이 얼굴을 살려요</p>
+      <div class="pc-pal">${PAL[c.season].map(([n,h]) => `<i style="background:${h}" data-tip="${n}"></i>`).join('')}</div>
+      <div class="pc-meta"><span><i class="sw" style="background:${c.skin}"></i>피부 ${c.warm>=0?'노란 기':'붉은·푸른 기'}</span><span>${c.depth>0?'또렷한 대비':'부드러운 대비'}</span>${c.picked&&c.picked!==c.auto?'<span>천 대 보기로 골랐어요</span>':''}</div>`
+      : `<h2 class="pc-name sm">얼굴 사진 한 장이면 돼요</h2>
+      <div class="pc-how">${[['sun','창가 자연광'],['user','정면, 화장은 가볍게'],['image','머리카락까지 보이게']].map(([i,t]) => `<div>${ico(i)}<span>${t}</span></div>`).join('')}</div>
+      <div class="pc-pal teaser">${SE_ORDER.map(k => PAL[k].slice(1,4).map(([n,h]) => `<i style="background:${h}"></i>`).join('')).join('')}</div>
+      <p class="small muted" style="margin:10px 0 0">사진은 이 기기 안에서만 봐요.</p>`}</div>
+  </div>${body}`;
+  $('#pcUp', v).onclick = () => pcPick(false);
+  $('#pcCam', v).onclick = () => pcPick(true);
+  $('#quizBtn', v) && ($('#quizBtn', v).onclick = () => openQuiz(false));
+  $$('[data-dd]', v).forEach(el => el.onclick = e => { e.stopPropagation(); const [k,j]=el.dataset.dd.split(':'); S.drIdx[k]=+j; const b=el.closest('.drape'); b.style.setProperty('--dc', DRAPE[k][+j]); $$('i', el.parentElement).forEach(x => x.classList.toggle('on', x===el)); });
+  $$('[data-dr]', v).forEach(b => b.onclick = () => { const c2=PCOL(); if(!c2 || c2.season===b.dataset.dr) return; c2.season=b.dataset.dr; c2.picked=b.dataset.dr; LS.set('pcolor', c2); renderColor(); toast(`${D.SEASONS[c2.season].name}으로 바꿨어요`); });
+  const looks = c ? pcLooks(c.season) : [];
+  $$('[data-plw]', v).forEach(b => b.onclick = () => wearLook(pcAsLook(looks[+b.dataset.plw])));
+  $$('[data-plt]', v).forEach(b => b.onclick = () => { fitFromLook(pcAsLook(looks[+b.dataset.plt])); go('fit'); });
+  bindPieces(v); pcFaceFill(v);
+}
+function colorCard(){
+  const c=PCOL();
+  if(!c) return `<div class="card pc-mini"><div class="pc-mini-pal">${SE_ORDER.map(k => PAL[k].slice(1,4).map(([n,h]) => `<i style="background:${h}"></i>`).join('')).join('')}</div>
+    <h2>내 컬러 찾기</h2><p class="sub">얼굴 사진 한 장으로 어울리는 색을 찾아요.</p><button class="btn primary sm" id="pcGo">${ico('palette')}사진으로 찾기</button></div>`;
+  return `<div class="card pc-mini"><div class="row"><span class="pc-mini-face"><img data-pcface alt=""></span><div class="grow"><small class="muted">내 컬러</small><b>${D.SEASONS[c.season].name}</b></div><button class="btn sm ghost" id="pcGo">보기</button></div>
+    <div class="pc-mini-pal">${PAL[c.season].map(([n,h]) => `<i style="background:${h}"></i>`).join('')}</div></div>`;
+}
+
 /* ---------- 피팅: 내 사진에 옷장 옷 입혀 보기 (사진 기반) ----------
    - 내 사진·결과 사진은 이 기기(IndexedDB photos: 'fit:me', 'fit:r:<id>')에만 저장해요.
    - 입혀 볼 때만 내 사진과 옷 사진을 누크 서버를 거쳐 이미지 생성 서비스(Meshy)로 보내고, 서버는 사진을 저장하지 않아요.
@@ -1421,15 +1439,15 @@ async function renderFit(){
       <div class="spread"><h2><span class="lt">사진으로 입어 보기 ${tip('내 전신 사진에 옷장 옷 사진을 입혀서 실제로 입은 모습을 만들어요. 내 사진과 결과는 이 기기에만 저장되고, 만들 때만 이미지 생성 서비스로 보내요(서버에 남기지 않아요).')}</span></h2><span class="small muted" id="fitLeft"></span></div>
       <div class="fit-pair">
         <div class="fit-me">${me ? `<img src="${me}" alt="내 사진">` : `<div class="fit-ph">${ico('user','style="width:40px;height:40px;opacity:.35"')}<b>내 전신 사진</b><span class="small muted">정면, 머리부터 발끝까지, 몸에 붙는 옷이면 더 정확해요</span></div>`}
-          <div class="fit-me-act"><button class="btn sm" id="meUp">${ico('camera')}${me?'바꾸기':'사진 올리기'}</button>${ok ? `<button class="btn sm ghost" id="meGen" data-tip="사진 대신 내 키·몸무게·둘레로 비슷한 체형의 모델 사진을 만들어요(900토큰).">${ico('sparkle')}치수로 만들기</button>` : ''}</div>
+          <div class="fit-me-act"><button class="btn sm" id="meUp">${ico('camera')}${me?'바꾸기':'사진 올리기'}</button>${ok ? `<button class="btn sm ghost" id="meGen" data-tip="사진 대신 내 키·몸무게·둘레로 비슷한 체형의 모델 사진을 만들어요(900토큰).">${ico('palette')}치수로 만들기</button>` : ''}</div>
         </div>
-        <div class="fit-out">${curUrl ? `<img src="${curUrl}" alt="입은 모습">` : `<div class="fit-ph">${ico('sparkle','style="width:40px;height:40px;opacity:.35"')}<b>입은 모습</b><span class="small muted">옷을 고르고 [입혀 보기]를 눌러요</span></div>`}
+        <div class="fit-out">${curUrl ? `<img src="${curUrl}" alt="입은 모습">` : `<div class="fit-ph">${ico('fit','style="width:40px;height:40px;opacity:.35"')}<b>입은 모습</b><span class="small muted">옷을 고르고 [입혀 보기]를 눌러요</span></div>`}
           <div class="fit-prog" id="fitProg" hidden><span class="spin"></span><span id="fitProgT">만드는 중이에요</span></div>
           ${curUrl ? `<div class="fit-out-act"><button class="icon-btn sm" id="outSave" aria-label="사진 저장" data-tip="기기에 사진으로 저장">${ico('upload')}</button><button class="icon-btn sm" id="outDel" aria-label="지우기" data-tip="이 결과 지우기">${ico('trash')}</button></div>` : ''}
         </div>
       </div>
       <div class="pose-row" id="poseRow">${FIT_POSES.map(([k,n]) => `<button class="chip ${(S.fitPose||'keep')===k?'on':''}" data-pose="${k}">${n}</button>`).join('')}</div>
-      <button class="btn primary fit-go" id="fitGo">${ico('sparkle')}입혀 보기</button>
+      <button class="btn primary fit-go" id="fitGo">${ico('fit')}입혀 보기</button>
       ${res.length > 1 ? `<div class="fit-strip">${res.map(r => `<button class="${r.id===cur?'on':''}" data-rv="${r.id}" aria-label="결과 보기"><img data-fk="fit:r:${r.id}" alt=""></button>`).join('')}</div>` : ''}
     </div>
     <div class="fit-side">
