@@ -447,7 +447,7 @@ function renderFood(){
   const v=$('#v-food'), d=S.foodDay, t=foodTotals(d), tg=targets(), cups=S.water[d]||0, ws=S.weights.slice(-30);
   const needP=Math.max(0, tg.p-t.p), sugg=needP>10 ? D.FOODS.filter(f => f.cat==='단백질'||f.cat==='유제품').sort((a,b) => (b.p/b.kcal)-(a.p/a.kcal)).slice(0,3) : [];
   v.innerHTML = `<div class="hello"><h1>식단</h1><p>목표 "${esc(G().n)}"에 맞춘 하루 열량과 단백질이에요. 먹은 것을 적으면 남은 양을 알려 줘요.</p></div>
-  <div class="card"><div class="spread"><div class="row"><button class="btn sm ghost" data-fd="-1">이전</button><b>${fmtDay(d)}</b><button class="btn sm ghost" data-fd="1" ${d>=today()?'disabled':''}>다음</button></div><button class="btn sm" id="bodyBtn" data-tip="키·몸무게·나이·활동량으로 기초대사량(미플린 공식)과 하루 소모량을 계산해요.">${ico('scale')}내 몸 정보</button></div></div>
+  <div class="card"><div class="spread"><div class="row"><button class="btn sm ghost" data-fd="-1">이전</button><b>${fmtDay(d)}</b><button class="btn sm ghost" data-fd="1" ${d>=today()?'disabled':''}>다음</button></div><button class="btn sm" id="bodyBtn" data-tip="키·몸무게·나이·활동량으로 기초대사량(미플린 공식)과 하루 소모량을 계산해요.">${ico('scale')}내 몸 정보</button></div>${settings.bodySet||(S.weights||[]).length?'':`<div class="row" style="margin-top:10px;gap:8px"><span class="chip">기본값으로 계산 중</span><span class="small muted">내 몸 정보를 적으면 내 기준 열량·단백질로 바뀌어요</span></div>`}</div>
   <div class="grid2"><div>
     ${SLOTS.map(([k,n]) => { const L=mealsOf(d).map((m,i) => ({m,i})).filter(x => x.m.slot===k); const kc=L.reduce((a,x) => a+(foodOf(x.m)?.kcal||0)*(x.m.q||1), 0);
       return `<div class="card meal"><div class="spread"><h2 style="margin:0">${n} <small class="muted">${num(kc)}kcal</small></h2><button class="btn sm" data-addf="${k}">${ico('plus')}추가</button></div>
@@ -493,7 +493,7 @@ function openBody(){ const s=settings;
     <label class="f"><span class="lt">나이</span><input type="number" id="ba" value="${s.age}"></label><label class="f"><span class="lt">키 cm</span><input type="number" id="bh" value="${s.height}"></label><label class="f"><span class="lt">몸무게 kg</span><input type="number" id="bw" step="0.1" value="${s.weight}"></label>
     <label class="f full"><span class="lt">평소 활동량</span><select id="bact">${D.ACTS.map(a => `<option value="${a.k}" ${+s.act===a.k?'selected':''}>${a.n}</option>`).join('')}</select></label></div>
     <div class="foot"><button class="btn ghost" id="bx">닫기</button><button class="btn primary" id="bok">저장</button></div>`, sh => {
-    $('#bx',sh).onclick=closeSheet; $('#bok',sh).onclick = () => { Object.assign(settings, {sex:$('#bs',sh).value, age:+$('#ba',sh).value||30, height:+$('#bh',sh).value||170, weight:+$('#bw',sh).value||65, act:+$('#bact',sh).value}); saveSettings(); closeSheet(); render(); toast('저장했어요'); }; }); }
+    $('#bx',sh).onclick=closeSheet; $('#bok',sh).onclick = () => { Object.assign(settings, {sex:$('#bs',sh).value, age:+$('#ba',sh).value||30, height:+$('#bh',sh).value||170, weight:+$('#bw',sh).value||65, act:+$('#bact',sh).value, bodySet:true}); saveSettings(); closeSheet(); render(); toast('저장했어요'); }; }); }
 
 /* ---------- 기록 ---------- */
 function renderRecord(){
@@ -593,7 +593,7 @@ function renderLink(){
     <div class="card"><h2>캘린더·누크 OS ${tip('운동 일정을 .ics로 받아 캘린더 앱이나 누크 OS 일정에서 열어요. 반대로 내 캘린더를 .ics로 내보내 가져오면 운동 일정과 겹치는 날을 알려 줘요.')}</h2>
       <div class="row"><button class="btn primary sm" id="lkIcs">${ico('download')}운동 일정 .ics 받기</button><button class="btn sm" id="lkIcsIn">${ico('upload')}내 일정 가져오기</button></div></div>
     <div class="card"><h2>3D 운동방 꾸미기</h2><p class="sub" style="margin-top:0">지금 기구 단계 "${esc(tierName())}"와 같은 규모의 방을 실제 판매 기구로 볼 수 있어요. 예산을 넣으면 맨몸 운동부터 대형 헬스장까지 맞는 규모를 추천해요.</p>
-      ${CFG.studio?`<a class="btn sm" href="${esc(CFG.studio)}" target="_blank" rel="noopener">${ico('cube')}3D 스튜디오 열기</a>`:''}</div>
+      ${CFG.studio?`<a class="btn sm" href="${esc(studioHref())}" target="_blank" rel="noopener">${ico('cube')}3D 스튜디오 열기</a>`:''}</div>
   </div><div>
     <div class="card"><h2>건강 앱 데이터 ${tip('삼성 헬스: 설정 > 개인 데이터 다운로드로 받은 CSV, 애플 건강: 단축어로 내보낸 CSV, 스마트 체중계 앱의 CSV를 넣을 수 있어요. 날짜·걸음 수·체중·열량 열을 자동으로 찾아요.')}</h2>
       <div class="row"><button class="btn sm" id="csvBtn">${ico('upload')}CSV 가져오기</button><span class="tag">헬스 커넥트는 앱 버전에서</span></div>

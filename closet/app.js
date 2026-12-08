@@ -431,7 +431,7 @@ function closetHome(){
   const rails = items.filter(it => !RE_MIRROR.test(furnText(it)) && RE_RAIL.test(furnText(it))).reduce((n, it) => n + railCols(it), 0);
   return {home:h, room, items, mirror, rails, bake: typeof room.bake==='string' && /^(https?:|data:image|\/|\.)/.test(room.bake) ? room.bake : ''};
 }
-function studioHref(H){ return STUDIO + (H.room ? (STUDIO.includes('?')?'&':'?') + 'room=' + encodeURIComponent(H.room.id) + '&zone=closet' : ''); }
+function studioHref(H){ if(window.NookHome) return NookHome.studioHref('closet',''); const inOS=location.hostname!=='show0963-sudo.github.io'&&location.pathname.indexOf('/places/')===0; return (inOS?'':'https://os.blessbannatt.com')+'/#/room/space?'+encodeURIComponent('?room=closet'); }
 function roomHero(H, o){
   const name = H.room ? `${esc(H.room.name||'내 방')} · 옷장 구역` : '내 방';
   const look = o.look, lookLine = look ? [...look.parts, look.outer, look.shoe].filter(Boolean).filter(p => !p.gap).slice(0,3).map(itemName).map(esc).join(' · ') : '';

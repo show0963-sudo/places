@@ -98,7 +98,7 @@ h3{font-size:17px;margin:30px 4px 12px}
 /* 내 방 연결(shared/nook-home.js): 스튜디오에서 '게임방' 구역에 모니터를 놓으면 "방 모니터" 게임판이 켜져요. */
 (() => {
   const NH = window.NookHome, slot = document.getElementById('roomSlot'); if(!NH || !slot) return;
-  const STUDIO = 'https://claude.ai/artifact/S2HSbWqanGphrXaUbM1RJu';
+  const STUDIO = 'https://os.blessbannatt.com/#/room/space';
   const GAMES = [...document.querySelectorAll('main a.card[href]')].filter(a => !/^https?:/.test(a.getAttribute('href')))
     .map(a => ({href:a.getAttribute('href'), n:(a.querySelector('h2,b')||{}).textContent||'', wk:(a.querySelector('.wk,.tag')||{}).textContent||''}));
   const esc = s => String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));

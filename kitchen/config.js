@@ -6,5 +6,5 @@ window.KITCHEN_CONFIG = {
   supabaseKey: 'sb_publishable_rj67wKjPGB8N8v9RNQAHog_CFZAC28U',
 
   // 3D 스튜디오(주방 꾸미기). 주소 끝 #kit-cafe, #kit-bake, #kit-studio 로 시안을 바로 열어요.
-  studio: 'https://claude.ai/artifact/S2HSbWqanGphrXaUbM1RJu'
+  studio: 'https://os.blessbannatt.com/#/room/space'
 };

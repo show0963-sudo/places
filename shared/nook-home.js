@@ -63,11 +63,21 @@
     return url;
   }
   // 스튜디오(꾸미기) 주소에 내 방·구역을 붙여요
+  // 꾸미기는 언제나 누크 OS 안의 3D 스튜디오(#/room/space)로 열려요. 옛 claude.ai 시안 주소가 config에 남아 있어도 무시해요
+  const OS = 'https://os.blessbannatt.com';
+  function inOS(){ return location.origin === OS || (location.pathname.indexOf('/places/') === 0 && location.hostname !== 'show0963-sudo.github.io'); }
   function studioHref(app, base){
-    if (!base) return ''; const z = zone(app); if (!z) return base;
-    const [u, h] = base.split('#');
-    return u + (u.includes('?') ? '&' : '?') + 'room=' + encodeURIComponent(z.room.id) + '&zone=' + encodeURIComponent(z.zone.id) + (h ? '#' + h : '');
+    let hash = '';
+    if (base && base.indexOf('#') >= 0) { hash = base.split('#')[1] || ''; if (/^\/|^room\//.test(hash)) hash = ''; }
+    // 스튜디오(/space/)는 room=<방 앱 id>를 받으면 그 앱 구역을 바로 열어요
+    const sub = '?' + (app ? 'room=' + encodeURIComponent(app) : '') + (hash ? '#' + hash : '');
+    return (inOS() ? '' : OS) + '/#/room/space?' + encodeURIComponent(sub);
   }
+  // 방이 OS 안 창(iframe)에 있으면 꾸미기 단추는 새 탭 대신 OS 화면 자체를 스튜디오로 바꿔요
+  document.addEventListener('click', e => {
+    const a = e.target && e.target.closest && e.target.closest('a[href*="#/room/space"]'); if (!a) return;
+    try { if (window.top !== window && window.top.location.origin === location.origin) { e.preventDefault(); const h = a.getAttribute('href'); window.top.location.hash = h.slice(h.indexOf('#') + 1); } } catch (err) {}
+  }, true);
   function onChange(fn){ addEventListener('storage', e => { if (e.key === KEY) fn(read()); }); }
   window.NookHome = { KEY, read, zones, zone, kinds, has, planned, bake, kindOf, applyBake, studioHref, onChange };
 })();
