@@ -408,3 +408,10 @@ textarea{resize:vertical}
 .li.gear a{display:block;min-width:0}
 .li.gear .grow b,a.li .grow b{white-space:normal;overflow:visible}
 html,body{overflow-x:hidden}
+
+/* ---------- 내 방 연결: 구운 방 배경 ---------- */
+.room-bake{position:absolute;inset:-20px;background:center/cover no-repeat;filter:blur(6px) saturate(1.05);opacity:.9}
+.room-bake::after{content:"";position:absolute;inset:0;background:linear-gradient(180deg,rgba(242,242,247,.55),rgba(242,242,247,.78))}
+:root[data-theme=dark] .room-bake::after{background:linear-gradient(180deg,rgba(0,0,0,.5),rgba(0,0,0,.75))}
+.has-bake .blob{display:none}
+a.icon-btn[hidden]{display:none}

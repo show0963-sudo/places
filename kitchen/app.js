@@ -84,7 +84,13 @@ const S = {
 const saveLogs = () => LS.set('logs', S.logs), saveSession = () => LS.set('session', S.session), saveTimers = () => LS.set('timers', S.timers);
 
 /* ---------- 장비와 레시피 ---------- */
-const owns = k => k==='basic' || !!settings.own[k] || Object.entries(D.GEAR).some(([g,v]) => v.same===k && settings.own[g]);
+/* 내 방 연결(shared/nook-home.js): 스튜디오의 '조리방' 구역에 놓인 장비도 가진 것으로 봐요.
+   오븐을 놓으면 제과·제빵, 에스프레소 머신을 놓으면 홈카페 레시피가 열려요. */
+const NH = window.NookHome || null;
+const ZONE_GEAR = {koven:'oven', kespresso:'espresso', kmixer:'mixer', kgrinder:'grinder', kscale:'scale', kdrip:'v60', kmoka:'moka'};
+let zgCache=null, zgAt=0; // 레시피마다 묻기 때문에 1초 동안은 한 번 읽은 값을 써요
+const zoneGear = () => { const n=Date.now(); if(!zgCache || n-zgAt>1000){ zgCache=new Set((NH ? NH.kinds('kitchen') : []).map(k => ZONE_GEAR[k]).filter(Boolean)); zgAt=n; } return zgCache; };
+const owns = k => k==='basic' || !!settings.own[k] || Object.entries(D.GEAR).some(([g,v]) => v.same===k && settings.own[g]) || zoneGear().has(k);
 const missing = r => r.need.filter(k => !owns(k));
 const canDo = r => !missing(r).length;
 const needName = k => ({espresso:'에스프레소 머신', oven:'오븐', mixer:'믹서'})[k] || (D.GEAR[k]||{}).n || k;
@@ -189,14 +195,26 @@ function renderToday(){
       <p class="sub">${Object.keys(S.badges).length} / ${D.BADGES.length}개 모았어요</p>
       ${latest.length?`<div class="list">${latest.map(([k,d]) => { const b=D.BADGES.find(x => x[0]===k)||[k,k,'']; return `<div class="li"><span class="badge on">${ico('medal')}</span><div class="grow"><b>${esc(b[1])}</b><small>${esc(b[2])}</small></div><small class="muted">${esc(d.slice(5).replace('-','.'))}</small></div>`; }).join('')}</div>`:'<div class="empty"><b>아직 업적이 없어요</b>레시피 하나를 끝까지 해 보면 첫 업적이 열려요.</div>'}</div>
     ${linkTodayCard()}
-    <div class="card"><h2>${ico('cube')}내 주방 꾸미기</h2><p class="sub">${esc(D.TIERS[settings.tier].n)} 단계예요. 3D 스튜디오에서 실제 판매 상품으로 주방을 배치해 볼 수 있어요.</p>
-      <div class="row"><a class="btn" href="${esc(studioUrl())}" target="_blank" rel="noopener">${ico('ext')}3D로 보기</a><button class="btn ghost" data-go="gear">장비 고르기</button></div></div>
+    ${kitchenRoomCard()}
   </div></div>`;
   $$('[data-pt]', v).forEach(b => b.onclick = () => { S.pickTime=+b.dataset.pt; renderToday(); });
   $$('[data-pc]', v).forEach(b => b.onclick = () => { S.pickCat=b.dataset.pc; renderToday(); });
   const dr=$('#sesDrop', v); dr && (dr.onclick = () => { if(!dr.dataset.sure){ dr.dataset.sure='1'; dr.textContent='한 번 더 누르면 그만둬요'; return; } S.session=null; saveSession(); renderToday(); });
 }
-const studioUrl = () => (CFG.studio||'') + (D.TIERS[settings.tier].studio ? '#'+D.TIERS[settings.tier].studio : '#kit-cafe');
+const studioUrl = () => (NH ? NH.studioHref('kitchen', CFG.studio||'') : (CFG.studio||'')) + (D.TIERS[settings.tier].studio ? '#'+D.TIERS[settings.tier].studio : '#kit-cafe');
+function kitchenRoomCard(){
+  const z=NH ? NH.zone('kitchen') : null, zg=zoneGear();
+  if(!z) return `<div class="card"><h2>${ico('cube')}내 주방 꾸미기</h2><p class="sub">${esc(D.TIERS[settings.tier].n)} 단계예요. 3D 스튜디오에서 실제 판매 상품으로 주방을 배치해 볼 수 있어요.</p>
+      <p class="small muted" style="margin:-4px 0 12px">스튜디오에서 내 방에 '조리방' 구역을 칠하고 오븐을 놓으면 제과·제빵, 에스프레소 머신을 놓으면 홈카페 레시피가 바로 열려요.</p>
+      <div class="row"><a class="btn" href="${esc(studioUrl())}" target="_blank" rel="noopener">${ico('ext')}꾸미기</a><button class="btn ghost" data-go="gear">장비 고르기</button></div></div>`;
+  const opened = k => D.RECIPES.filter(r => r.need.includes(k) && canDo(r)).length;
+  const lines=[];
+  if(zg.has('oven')) lines.push(`오븐이 있어 제과·제빵 레시피 <b>${opened('oven')}개</b>가 열렸어요.`); else lines.push('<span class="muted">오븐을 놓으면 제과·제빵 레시피가 열려요.</span>');
+  if(zg.has('espresso')) lines.push(`에스프레소 머신이 있어 홈카페 레시피 <b>${opened('espresso')}개</b>가 열렸어요.`); else lines.push('<span class="muted">에스프레소 머신을 놓으면 홈카페 레시피가 열려요.</span>');
+  return `<div class="card"><div class="spread"><h2>${ico('cube')}내 조리 구역 ${tip('누크 OS 스튜디오에서 칠한 구역이에요. 실제 방은 있음이거나 도착·설치한 장비만 레시피를 열어요.')}</h2><span class="tag">${esc(z.room.name||'내 방')}${z.room.kind==='virtual'?' · 드림룸':''}</span></div>
+      ${lines.map(l => `<p class="small" style="margin:4px 0">${l}</p>`).join('')}
+      <div class="row" style="margin-top:12px"><a class="btn" href="${esc(studioUrl())}" target="_blank" rel="noopener">${ico('cube')}꾸미기</a><button class="btn ghost" data-go="gear">장비 고르기</button></div></div>`;
+}
 
 /* ---------- 레시피 목록 ---------- */
 function renderRecipes(){
@@ -484,12 +502,15 @@ function openSetup(){
   });
 }
 
+function renderDeco(){ const a=$('#decoBtn'); if(!a) return; const h=studioUrl(); a.hidden=!CFG.studio; if(CFG.studio) a.href=h; }
 /* ---------- 시작 ---------- */
 function start(){
   renderTheme(); renderTabs();
   const first=(location.hash||'').slice(1); go(first==='cook' || TABS.some(t => t[0]===first) ? first : 'today');
   if(!settings.ready) openSetup();
   syncLink(); renderUser(); tickNow();
+  NH && NH.applyBake('kitchen'); renderDeco();
+  NH && NH.onChange(() => { zgCache=null; NH.applyBake('kitchen'); renderDeco(); render(); });
   NL && NL.onChange(() => { if(S.tab==='today') render(); });
   if('serviceWorker' in navigator && location.protocol==='https:') navigator.serviceWorker.register('sw.js').catch(() => {});
 }
