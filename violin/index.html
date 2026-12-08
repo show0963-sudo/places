@@ -1,5 +1,6 @@
 <!DOCTYPE html>
-<html lang="ko" data-skin="lglass" data-theme="grey-light">
+<html lang="ko" data-skin="lglass" data-theme="light">
+<script>/* 누크 공통 테마: 기본 라이트, OS 안 창이면 OS 테마, 따로 열면 직접 고른 테마 */(function(){try{var d=document.documentElement,t,f=false;try{f=window.top!==window}catch(e){f=true}if(f){try{t=window.top.document.documentElement.dataset.theme}catch(e){}t=t==='dark'?'dark':'light';d.classList.add('nook-embed')}else{t=localStorage.getItem('nook-theme');if(t!=='dark')t='light'}d.dataset.theme=t;addEventListener('message',function(e){if(e.origin===location.origin&&e.data&&e.data.type==='nook:theme'){d.dataset.theme=e.data.theme==='dark'?'dark':'light'}})}catch(e){}})();</script>
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
@@ -460,6 +461,20 @@ main{padding-bottom:calc(92px + env(safe-area-inset-bottom))}
 body.playing nav#tabs.mob{display:none}
 }
 body:not(.inst-piano) .fx-piano{display:none}body:not(.inst-fret) .fx-fret{display:none}body.inst-piano [data-sub=tuner],body.inst-drum [data-sub=tuner],body.inst-drum #exKey,body.inst-drum label[for=exKey]{display:none}
+
+/* ---------- 다크(Work OS grey-dark): 누크 OS에서 어둡게를 고르면 따라가요. 악보 종이는 흰색 그대로 ---------- */
+:root[data-theme=dark]{color-scheme:dark;
+  --bg-base:#000000; --bg-s1:#1C1C1E; --bg-s2:#2C2C2E; --bg-s3:#3A3A3C; --bg-opaque:#1C1C1E; --bg-head:#242426; --chip-bg:#2C2C2E;
+  --line-1:rgba(112,115,124,.24); --line-2:rgba(112,115,124,.34); --line-soft:rgba(112,115,124,.16); --ctl-line:rgba(152,155,162,.42);
+  --txt:#F7F7F8; --txt-2:rgba(219,220,223,.88); --txt-3:rgba(194,196,200,.7); --txt-inverse:#171719;
+  --accent:#0A84FF; --accent-hover:#2B95FF; --accent-strong:#64B0FF; --accent-soft:rgba(10,132,255,.18); --info:#64B0FF;
+  --ok:#30D158; --warn:#FF9F0A; --danger:#FF453A;
+  --gl-bg:rgba(44,44,48,.58); --gl-bg-2:rgba(28,28,30,.4); --gl-rim:rgba(255,255,255,.2); --gl-edge:rgba(255,255,255,.08);
+  --gl-sh:0 12px 32px -12px rgba(0,0,0,.7),0 2px 6px -2px rgba(0,0,0,.4); --gl-blur:blur(22px) saturate(1.6);
+  --gl-page:radial-gradient(60% 50% at 8% 0%,rgba(10,132,255,.10),transparent 70%),#000000;
+  --shadow:0 1px 2px rgba(0,0,0,.3),inset 0 0 0 1px var(--line-soft)}
+:root[data-theme=dark],:root[data-theme=dark] body{background:var(--gl-page);background-attachment:fixed}
+:root[data-theme=dark] #scoreWrap{background:#FFFFFF;color:#171719;border-radius:var(--r-inner)}
 </style>
 </head>
 <body>
