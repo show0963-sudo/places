@@ -65,9 +65,9 @@ const USABLES = {
   patch: {name:'덧댄 천', desc:'옷 방어력 +1 (영구)'}
 };
 const HUB = [
-  {id:'hp',    name:'튼튼한 몸', desc:'최대 체력 +8', max:6, cost:l => ({bolt:6 + l * 6, wood:l * 4})},
-  {id:'atk',   name:'손힘',      desc:'공격 +1', max:6, cost:l => ({wood:5 + l * 5, tile:l * 4})},
-  {id:'def',   name:'작업복 수선', desc:'방어 +1', max:6, cost:l => ({tile:5 + l * 5, paint:l * 4})},
+  {id:'hp',    name:'튼튼한 몸', desc:'최대 체력 +8', max:6, cost:l => l < 3 ? {bolt:6 + l * 6} : {bolt:6 + l * 6, wood:(l - 2) * 5}},
+  {id:'atk',   name:'손힘',      desc:'공격 +1', max:6, cost:l => l < 2 ? {bolt:12 + l * 12} : {wood:l * 5, tile:(l - 1) * 4}},
+  {id:'def',   name:'작업복 수선', desc:'방어 +1', max:6, cost:l => l < 2 ? {bolt:14 + l * 12} : {tile:l * 5, paint:(l - 1) * 4}},
   {id:'band',  name:'도시락',    desc:'반창고 1개 들고 출발', max:3, cost:l => ({bolt:8 + l * 8})},
   {id:'sight', name:'손전등',    desc:'시야 +1칸', max:2, cost:l => ({paint:10 + l * 10, gear:l * 6})},
   {id:'luck',  name:'행운 부적', desc:'좋은 물건이 더 자주', max:4, cost:l => ({gear:4 + l * 6, bolt:6})},
@@ -912,6 +912,7 @@ $('resetBtn').onclick = () => { if(Date.now() - resetArm > 3000){ resetArm = Dat
 /* ───────── 루프 ───────── */
 let last = performance.now();
 function loop(now){
+  document.documentElement.classList.toggle('nr-hide', ['play','bag','level'].includes(state));
   const dt = Math.min(.05, (now - last) / 1000); last = now; const t = now / 1000;
   if(run && map && state !== 'menu') draw(dt, t); else drawDemo(dt, t);
   requestAnimationFrame(loop);

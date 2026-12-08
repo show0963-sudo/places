@@ -255,7 +255,7 @@ function recalc(){
   P.areaMul = 1 + .1 * pv('area');
   P.cdMul = Math.pow(.92, pv('haste')) * (CH.id === 'marker' ? .92 : 1);
   P.speed = 170 * CH.speed * (1 + .04 * (s.speed || 0)) * (1 + .1 * pv('speed'));
-  P.magnet = 80 * (1 + .1 * (s.magnet || 0)) * (1 + .35 * pv('magnet'));
+  P.magnet = 100 * (1 + .1 * (s.magnet || 0)) * (1 + .35 * pv('magnet'));
   P.xpMul = 1 + .06 * (s.growth || 0);
   P.crit = .05 + .03 * (s.luck || 0) + .04 * pv('luck');
   P.luck = (s.luck || 0) + pv('luck');
@@ -293,7 +293,7 @@ function makeEvents(base){
     {t:RUN_LEN, f:spawnBoss, msg:ST.boss === 'queen' ? '번짐 여왕이 나타났어요' : '먹물 군주가 나타났어요', big:true}
   ].map(e => Object.assign(e, {t:e.t + base}));
 }
-function xpNeed(lv){ return Math.floor(5 + lv * 4.2 + Math.pow(lv, 1.75)); }
+function xpNeed(lv){ return Math.floor(4 + lv * 3 + Math.pow(lv, 1.6)); }
 
 /* ───────── 적 ───────── */
 const ENEMY = {
@@ -1272,6 +1272,7 @@ function grantAch(id){
 /* ───────── 흐름 ───────── */
 let last = performance.now();
 function loop(now){
+  document.documentElement.classList.toggle('nr-hide', ['play','level','chest'].includes(state));
   const dt = Math.min(.05, (now - last) / 1000); last = now;
   if(state === 'menu') drawDemo(dt);
   else {
@@ -1375,7 +1376,7 @@ setupDemo(); showScreen('scrTitle');
 requestAnimationFrame(loop);
 
 // 시험용 훅
-window.__ink = {get state(){ return state; }, get P(){ return P; }, get enemies(){ return enemies; }, get save(){ return save; },
+window.__ink = {get state(){ return state; }, get gems(){ return gems; }, get P(){ return P; }, get enemies(){ return enemies; }, get save(){ return save; },
   get time(){ return time; }, set time(v){ time = v; while(events.length && events[0].t < v - 1) events.shift(); },
   get boss(){ return boss; }, start:(c, s) => { selChar = c || 'blue'; selStage = s || 0; startRun(); }, give:(k, n) => { for(let i = 0; i < (n || 1); i++){ if(WEAPONS[k]) P.w[k] = Math.min(MAX_W, (P.w[k] || 0) + 1); else P.p[k] = Math.min(MAX_P, (P.p[k] || 0) + 1); } recalc(); renderSlots(); },
   chest:() => openChest(false), unlockAll:() => { ACH.forEach(a => save.ach[a.id] = 1); persist(); }};

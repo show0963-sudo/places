@@ -2,6 +2,7 @@
    쓰는 법: <script src="../shared/nook-rail.js" defer></script>
      data-mode="push"  (기본) 넓은 화면에서 왼쪽 레일 자리만큼 내용을 밀어요.
      data-mode="float" 내용을 밀지 않고 위에 떠 있어요(전체 화면 게임용).
+   게임은 플레이 중에 <html>에 nr-hide 클래스를 붙여 레일과 손잡이를 잠깐 숨길 수 있어요.
    넓은 화면(1100px 이상): 왼쪽 세로 유리 레일, 마우스를 올리면 이름이 펼쳐져요.
    좁은 화면: 왼쪽 가장자리 작은 손잡이를 누르면 메뉴 판이 열려요.
    Work OS Glass 디자인 규칙(유리 판, 22px 둥글기, #007AFF)만 따르고 코드는 새로 썼어요. */
@@ -52,6 +53,7 @@
 #nook-scrim.open{opacity:1;pointer-events:auto}
 @media (min-width:1100px){html.nr-push body{padding-left:84px!important;box-sizing:border-box}}
 @media (max-width:1099px){#nook-rail{display:none}#nook-handle{display:grid}}
+html.nr-hide #nook-rail,html.nr-hide #nook-handle{display:none!important}
 @media print{#nook-rail,#nook-handle,#nook-sheet,#nook-scrim{display:none!important}}
 @media (prefers-reduced-motion:reduce){#nook-rail,#nook-sheet,.nr .lb{transition:none}}`;
   function list(){
