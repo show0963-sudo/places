@@ -72,6 +72,12 @@
     scrim.addEventListener('click', () => set(false));
     addEventListener('keydown', e => { if (e.key === 'Escape' && sheet.classList.contains('open')) { set(false); handle.focus(); } });
     document.body.append(rail, handle, scrim, sheet);
+    // 누크 싱크: 구독자는 클라우드 백업, 무료는 레일 아래에 "이 기기에만 저장" 표시
+    if (!window.NookSync && !document.getElementById('nook-sync-js')) {
+      const sj = document.createElement('script'); sj.id = 'nook-sync-js'; sj.async = true;
+      sj.src = new URL('nook-sync.js', s.src || location.origin + P + 'shared/').href;
+      document.head.appendChild(sj);
+    }
   }
   if (document.body) mount(); else document.addEventListener('DOMContentLoaded', mount);
 })();
