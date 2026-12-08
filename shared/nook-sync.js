@@ -25,7 +25,7 @@
   const BUCKET = 'nook-backup';
   const STATE_KEY = 'nook.sync.v1';
   const SESS_KEYS = ['vp.sbSession', 'games.sb'];
-  const LS_IN  = /^(vp\.|cl\.|gym\.|games\.|nook\.link\.|onestroke\.|metrorun\.|workshop\.|inkgarden\.)/;
+  const LS_IN  = /^(vp\.|cl\.|gym\.|kit\.|games\.|nook\.link\.|onestroke\.|metrorun\.|workshop\.|inkgarden\.)/;
   const LS_OUT = /^(vp\.sbSession|vp\.ytKey|vp\.plistFold|games\.sb|games\.pending)$|\.wx$/;
   const IDB = [
     {db:'nook-closet', room:'closet', stores:['items','events','wears','photos']},
@@ -36,6 +36,7 @@
     {m:/\/violin\//, k:/^(vp\.|idb:violin-practice\/)/},
     {m:/\/closet\//, k:/^(cl\.|idb:nook-closet\/)/},
     {m:/\/gym\//,    k:/^gym\./},
+    {m:/\/kitchen\//, k:/^kit\./},
     {m:/\/games\//,  k:/^(games\.|onestroke\.|metrorun\.|workshop\.|inkgarden\.)/}
   ];
   const here = ROOMS.find(r => r.m.test(location.pathname));
