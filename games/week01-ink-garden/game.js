@@ -422,7 +422,7 @@ function weapons(dt){
   // 잉크탄
   if(P.w.pen){
     const l = P.w.pen, evo = P.evo.pen;
-    const rate = evo ? .32 : [0, .85, .78, .68, .6, .52][l];
+    const rate = evo ? .32 : [0, .7, .66, .6, .54, .48][l];
     if((P.cd.pen = (P.cd.pen || 0) - dt) <= 0){
       const tgt = nearestEnemy(P.x, P.y, 560);
       if(tgt){
@@ -430,7 +430,7 @@ function weapons(dt){
         const n = evo ? 5 : [0, 1, 2, 2, 3, 3][l], spread = evo ? .3 : .15, base = Math.atan2(tgt.y - P.y, tgt.x - P.x);
         for(let i = 0; i < n; i++){
           const a = base + (i - (n - 1) / 2) * spread, s = evo ? 480 : 440;
-          bullets.push({x:P.x, y:P.y, vx:Math.cos(a) * s, vy:Math.sin(a) * s, t:1.4, dmg:evo ? 17 : [0, 7, 8, 10, 11, 13][l], pierce:evo ? 3 : l >= 5 ? 1 : 0, hitIds:[], homing:evo, r:evo ? 6 : 5});
+          bullets.push({x:P.x, y:P.y, vx:Math.cos(a) * s, vy:Math.sin(a) * s, t:1.4, dmg:evo ? 17 : [0, 10, 10, 12, 13, 15][l], pierce:evo ? 3 : l >= 5 ? 1 : 0, hitIds:[], homing:evo, r:evo ? 6 : 5});
         }
         sfx('shoot');
       }
@@ -546,7 +546,7 @@ function update(dt){
   // 생성
   if(!boss){
     const t = time / 60;
-    const rate = 1.2 + t * 1.6 + t * t * .22;
+    const rate = 1 + t * 1.2 + t * t * .3;
     spawnAcc += rate * dt;
     const cap = Math.min(340, 120 + t * 26);
     while(spawnAcc >= 1){
@@ -747,6 +747,8 @@ function updateProjectiles(dt){
 function updatePickups(dt){
   for(const g of gems){
     const dx = P.x - g.x, dy = P.y - g.y, d = Math.hypot(dx, dy);
+    g.age = (g.age || 0) + dt;
+    if(!g.pull && g.age > 4 && d < 520 && !g.heal && !g.bomb){ const s = Math.min(160, 40 + (g.age - 4) * 40); g.x += dx / (d || 1) * s * dt; g.y += dy / (d || 1) * s * dt; }
     if(g.pull || d < P.magnet){ g.pull = true; const s = Math.max(300, 700 - d); g.x += dx / (d || 1) * s * dt; g.y += dy / (d || 1) * s * dt; }
     if(d < P.r + 8){
       g.got = true;
