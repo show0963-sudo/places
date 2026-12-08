@@ -1,0 +1,364 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>블레스 루미</title>
+<meta name="claude:search" content="취미에 맞는 방을 고르고, 그 방에서 쓰는 앱과 꾸미는 자재 팁까지 이어 주는 월 구독 취미 공간 서비스 블레스 루미의 홈페이지 시안이에요. 실사 렌더링된 연습실, 작업실, 옷장, 게임방에 마우스를 올리면 확대되고 둘러보는 영상이 나와요. 타일 계산기, 구독 등급, 앱 설치 방법도 있어요. 밝은 유리 느낌의 애플식 화면이에요.">
+<meta name="description" content="취미에 맞는 방을 그리고, 그 방에서 쓰는 앱과 자재 팁까지. 월 1,900원부터.">
+<meta name="theme-color" content="#F2F2F7">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icons/icon.svg" type="image/svg+xml"><link rel="icon" href="icons/favicon-32.png" sizes="32x32">
+<link rel="apple-touch-icon" href="icons/apple-180.png">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/pretendard@1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css">
+<style>
+/* VOICE everyday: 취미를 가진 사람에게 건네는 밝고 차분한 안내
+   IDEA 집 단면 모형(돌하우스): 방마다 취미가 있고, 방의 화면에 그 취미 앱이 켜져 있어요
+   PICTURE 지붕 아래 2x2 방 단면. 방을 누르면 옆 판에 앱, 공간, 자재가 이어져요
+   COLOUR Work OS Glass 라이트: 바탕 #F2F2F7, 흰 판, 강조 #007AFF, 상태색 ok/warn
+   TYPE Pretendard 하나, 굵기로 위계
+   LAYOUT 노트북: 제목 위, 집 단면 왼쪽 넓게 + 방 설명 판 오른쪽. 폰: 제목, 집, 설명 순 */
+:root{color-scheme:light dark;
+--bg:light-dark(#F2F2F7,#000);--s1:light-dark(#FFF,#1C1C1E);--s2:light-dark(#F2F2F7,#2C2C2E);--s3:light-dark(#EAEBEC,#3A3A3C);
+--line:light-dark(rgba(112,115,124,.16),rgba(112,115,124,.24));--soft:light-dark(rgba(112,115,124,.08),rgba(112,115,124,.16));
+--ink:light-dark(#171719,#F7F7F8);--ink2:light-dark(rgba(46,47,51,.88),rgba(219,220,223,.88));--ink3:light-dark(rgba(55,56,60,.72),rgba(194,196,200,.7));
+--ac:light-dark(#007AFF,#0A84FF);--ach:light-dark(#0068DB,#2B95FF);--acs:light-dark(#EAF3FF,rgba(10,132,255,.18));--acst:light-dark(#0058BA,#64B0FF);
+--ok:light-dark(#248A3D,#30D158);--okb:rgba(52,199,89,.14);--warn:light-dark(#9A5800,#FF9F0A);--warnb:rgba(255,149,0,.15);
+--glb:light-dark(rgba(255,255,255,.62),rgba(44,44,48,.58));--glb2:light-dark(rgba(255,255,255,.38),rgba(28,28,30,.4));--rim:light-dark(rgba(255,255,255,.85),rgba(255,255,255,.2));--edge:light-dark(rgba(0,0,0,.07),rgba(255,255,255,.08));
+--wall:light-dark(#F7F7FA,#242426);--floor:light-dark(#E4E2DE,#2E2D2B);--wood:light-dark(#C9B79C,#6B5D49);--dark:light-dark(#2E2F33,#0E0E10);
+--r:22px;--ri:12px}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html{scroll-behavior:smooth;scroll-padding-top:80px}
+body{margin:0;background:radial-gradient(60% 50% at 8% 0%,rgba(0,122,255,.07),transparent 70%),radial-gradient(50% 40% at 100% 100%,rgba(112,115,124,.10),transparent 70%),var(--bg);color:var(--ink);font:16px/1.6 "Pretendard Variable","Pretendard","Malgun Gothic",system-ui,sans-serif;overflow-x:clip;word-break:keep-all}
+a{color:inherit}
+img,svg{max-width:100%}
+.wrap{max-width:1240px;margin:0 auto;padding-inline:max(4vw,16px)}
+.band{padding-block:clamp(36px,5vw,72px)}
+h1{font-size:clamp(32px,4.6vw,52px);line-height:1.08;letter-spacing:-.025em;margin:0 0 14px;text-wrap:balance;font-weight:800}
+h2{font-size:clamp(26px,3vw,36px);line-height:1.12;letter-spacing:-.02em;margin:0 0 10px;font-weight:800;text-wrap:balance}
+h3{font-size:18px;margin:0 0 6px;letter-spacing:-.01em}
+p{margin:0 0 12px}
+.lead{font-size:17px;color:var(--ink2);max-width:62ch}
+.mut{color:var(--ink3);font-size:14px}
+.card{background:var(--s1);border-radius:var(--r);box-shadow:0 1px 2px rgba(0,0,0,.04),inset 0 0 0 1px var(--soft)}
+.glass{background:linear-gradient(160deg,var(--glb),var(--glb2));-webkit-backdrop-filter:blur(22px) saturate(1.8);backdrop-filter:blur(22px) saturate(1.8);box-shadow:inset 0 1px 0 var(--rim),inset 0 0 0 1px var(--edge),0 10px 30px -12px rgba(0,0,0,.18),0 2px 6px -2px rgba(0,0,0,.06)}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:44px;padding:0 20px;border-radius:999px;border:0;font:inherit;font-weight:700;font-size:15px;cursor:pointer;text-decoration:none;white-space:nowrap}
+.btn.pri{background:var(--ac);color:#fff}.btn.pri:hover{background:var(--ach)}
+.btn.sec{background:var(--acs);color:var(--acst)}
+.btn.ghost{background:var(--s1);color:var(--ink);box-shadow:inset 0 0 0 1px var(--line)}
+.btn:focus-visible,button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid color-mix(in srgb,var(--ac) 45%,transparent);outline-offset:2px}
+.chip{display:inline-flex;align-items:center;gap:6px;font-size:13px;font-weight:700;padding:3px 10px;border-radius:999px;background:var(--s2);color:var(--ink2);white-space:nowrap}
+.chip.ok{background:var(--okb);color:var(--ok)}.chip.wait{background:var(--warnb);color:var(--warn)}.chip.ac{background:var(--acs);color:var(--acst)}
+/* nav */
+.nav{position:sticky;top:10px;z-index:20;margin:10px auto 0;max-width:1240px;width:calc(100% - 2*max(4vw,16px));border-radius:999px;display:flex;align-items:center;gap:8px;padding:6px 6px 6px 16px}
+.logo{display:flex;align-items:center;gap:10px;font-weight:800;letter-spacing:-.01em;text-decoration:none;white-space:nowrap}
+.logo svg{width:28px;height:28px}
+.menu{display:flex;gap:2px;margin-left:auto;overflow-x:auto}
+.menu a{padding:9px 13px;border-radius:999px;text-decoration:none;font-size:15px;color:var(--ink2);white-space:nowrap}
+.menu a:hover{background:var(--s2)}
+@media(max-width:820px){.menu{display:none}.nav .btn{margin-left:auto}}
+/* hero */
+.hhead{display:flex;flex-wrap:wrap;align-items:flex-end;justify-content:space-between;gap:16px 32px}
+.hhead .acts{display:flex;gap:8px;flex-wrap:wrap}
+.gallery{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px;margin-top:26px}
+.room{position:relative;display:block;border:0;padding:0;border-radius:var(--r);overflow:hidden;cursor:pointer;background:#1C1C1E;aspect-ratio:16/10;color:#fff;text-align:left;font:inherit;isolation:isolate;box-shadow:0 1px 2px rgba(0,0,0,.06),0 18px 40px -24px rgba(0,0,0,.45);transform:translateY(0);transition:transform .5s cubic-bezier(.2,.8,.2,1),box-shadow .5s}
+.room img,.room video{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;transition:transform 1.2s cubic-bezier(.2,.8,.2,1),opacity .6s}
+.room video{opacity:0}
+.room.play video{opacity:1}
+.room:hover,.room:focus-visible,.room.open{transform:translateY(-4px);box-shadow:0 2px 4px rgba(0,0,0,.06),0 30px 60px -28px rgba(0,60,140,.55)}
+.room:hover img,.room:hover video,.room.open img,.room.open video{transform:scale(1.07)}
+.room:after{content:"";position:absolute;inset:0;background:linear-gradient(180deg,transparent 45%,rgba(0,0,0,.45));pointer-events:none;z-index:1}
+.cap{position:absolute;left:12px;right:auto;max-width:min(460px,calc(100% - 24px));bottom:12px;z-index:2;border-radius:16px;padding:14px 16px;color:var(--ink);transition:transform .5s cubic-bezier(.2,.8,.2,1)}
+.cap .top{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.cap h3{margin:0;font-size:20px}
+.cap .line{margin:4px 0 0;font-size:14px;color:var(--ink2)}
+.more{display:grid;grid-template-rows:0fr;transition:grid-template-rows .5s cubic-bezier(.2,.8,.2,1)}
+.more>div{overflow:hidden}
+.room:hover .more,.room:focus-visible .more,.room.open .more{grid-template-rows:1fr}
+.rows{display:grid;gap:6px;margin:10px 0 0;padding:0;list-style:none}
+.rows li{display:grid;grid-template-columns:3.2em minmax(0,1fr);gap:8px;font-size:14px}
+.rows b{color:var(--ink3);font-size:13px}
+.cap .go{margin-top:10px;min-height:38px;font-size:14px}
+.badge{position:absolute;right:14px;top:14px;z-index:2;font-size:12px;font-weight:700;padding:5px 10px;border-radius:999px;color:#fff;background:rgba(0,0,0,.32);-webkit-backdrop-filter:blur(12px);backdrop-filter:blur(12px);display:flex;gap:6px;align-items:center}
+.badge i{width:7px;height:7px;border-radius:50%;background:#fff;opacity:.5}
+.room.play .badge i{background:#FF453A;opacity:1}
+@media(max-width:760px){.gallery{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:600px){.cap{left:8px;max-width:calc(100% - 16px);bottom:8px;padding:12px}.cap h3{font-size:18px}}
+/* flow */
+.route{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;margin-top:22px;position:relative}
+.route:before{content:"";position:absolute;left:12%;right:12%;top:44px;height:4px;border-radius:4px;background:linear-gradient(90deg,var(--ac),color-mix(in srgb,var(--ac) 35%,transparent))}
+.stop{padding:20px;position:relative;text-align:center}
+.dot{width:52px;height:52px;margin:-6px auto 12px;border-radius:50%;display:grid;place-items:center;background:var(--ac);color:#fff;box-shadow:0 0 0 6px var(--s1)}
+.dot svg{width:26px;height:26px}
+.stop p{font-size:15px;color:var(--ink2);margin:0}
+@media(max-width:820px){.route{grid-template-columns:repeat(2,minmax(0,1fr))}.route:before{display:none}}
+@media(max-width:480px){.route{grid-template-columns:minmax(0,1fr)}.stop{text-align:left;display:grid;grid-template-columns:52px minmax(0,1fr);gap:4px 14px}.dot{margin:0;grid-row:span 2}}
+/* calc */
+.calc{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.1fr);gap:20px;margin-top:22px}
+.form{padding:22px;display:grid;gap:14px;align-content:start}
+.field{display:grid;gap:6px}
+.field label{font-size:14px;font-weight:700;color:var(--ink2)}
+.two{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+input,select{font:inherit;font-size:16px;height:46px;padding:0 14px;border-radius:var(--ri);border:1px solid light-dark(rgba(112,115,124,.32),rgba(152,155,162,.42));background:var(--s1);color:var(--ink);width:100%}
+.res{padding:22px;display:grid;gap:16px;align-content:start}
+.big{font-size:clamp(40px,6vw,64px);font-weight:800;letter-spacing:-.03em;line-height:1;font-variant-numeric:tabular-nums}
+.big small{font-size:18px;font-weight:700;color:var(--ink3);margin-left:4px}
+.tiles{display:grid;grid-template-columns:repeat(auto-fill,minmax(14px,1fr));gap:3px;max-height:150px;overflow:hidden}
+.tiles i{aspect-ratio:1;border-radius:3px;background:var(--acs)}
+.tiles i.x{background:var(--ac)}
+.sum{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+.sum div{background:var(--s2);border-radius:var(--ri);padding:12px}
+.sum b{display:block;font-size:20px;font-variant-numeric:tabular-nums;white-space:nowrap}
+.sum span{font-size:13px;color:var(--ink3)}
+@media(max-width:820px){.calc{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:420px){.sum{grid-template-columns:minmax(0,1fr)}}
+/* plans */
+.plans{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px;margin-top:22px}
+.plan{padding:22px;display:flex;flex-direction:column;gap:10px}
+.plan.hot{box-shadow:inset 0 0 0 2px var(--ac),0 10px 30px -14px rgba(0,122,255,.45)}
+.price{font-size:32px;font-weight:800;letter-spacing:-.02em;white-space:nowrap}
+.price small{font-size:15px;color:var(--ink3);font-weight:600}
+.plan ul{margin:0;padding-left:18px;color:var(--ink2);font-size:15px;display:grid;gap:4px}
+.plan .when{margin-top:auto;font-size:13px;color:var(--ink3);background:var(--s2);border-radius:var(--ri);padding:10px 12px}
+.plan.lock{opacity:.6;filter:saturate(.6)}
+@media(max-width:900px){.plans{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:560px){.plans{grid-template-columns:minmax(0,1fr)}}
+/* get app */
+.get{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px;margin-top:22px}
+.get .card{padding:22px;display:flex;flex-direction:column;gap:10px}
+.get ol{margin:0;padding-left:20px;font-size:15px;color:var(--ink2);display:grid;gap:4px}
+.get .btn{margin-top:auto;align-self:flex-start}
+#installNote{font-size:14px;color:var(--acst);min-height:1.4em;margin:0}
+@media(max-width:900px){.get{grid-template-columns:minmax(0,1fr)}}
+/* feed */
+.feed{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:14px;margin-top:22px}
+.feed .card{padding:22px}
+.week{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:6px;margin:14px 0}
+.week div{aspect-ratio:9/16;border-radius:10px;background:var(--s2);display:flex;align-items:flex-end;padding:6px;font-size:12px;font-weight:700;color:var(--ink3);position:relative;overflow:hidden}
+.week div.sp{background:linear-gradient(180deg,var(--acs),color-mix(in srgb,var(--ac) 40%,var(--s1)));color:var(--acst)}
+.games{display:grid;gap:8px;margin:14px 0 0;padding:0;list-style:none}
+.games li{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:12px;align-items:center;padding:10px 12px;background:var(--s2);border-radius:var(--ri);font-size:15px}
+.games .wk{font-weight:800;font-size:13px;color:var(--ink3);white-space:nowrap}
+@media(max-width:820px){.feed{grid-template-columns:minmax(0,1fr)}}
+/* end */
+.cta{padding:clamp(28px,4vw,48px);display:flex;flex-wrap:wrap;gap:20px;align-items:center;justify-content:space-between;background:var(--ac);color:#fff;border-radius:var(--r)}
+.cta h2{color:#fff;margin:0}
+.cta .btn{background:#fff;color:var(--acst)}
+footer{padding-block:28px 48px;color:var(--ink3);font-size:14px}
+footer .cols{display:flex;flex-wrap:wrap;gap:12px 32px;justify-content:space-between}
+footer a{color:var(--ink2)}
+.sample{font-size:13px;color:var(--ink3);margin-top:10px}
+/* glass motion layer */
+.bgfx{position:fixed;inset:-20vmax;z-index:-1;pointer-events:none;background:radial-gradient(40vmax 30vmax at 15% 10%,rgba(0,122,255,.10),transparent 70%),radial-gradient(35vmax 30vmax at 90% 30%,rgba(105,165,255,.10),transparent 70%),radial-gradient(40vmax 35vmax at 60% 100%,rgba(112,115,124,.12),transparent 70%);animation:drift 28s ease-in-out infinite alternate}
+@keyframes drift{to{transform:translate3d(3vmax,-2vmax,0) rotate(4deg)}}
+.card{position:relative;overflow:hidden;transition:transform .45s cubic-bezier(.2,.8,.2,1),box-shadow .45s}
+.card:before{content:"";position:absolute;inset:0;border-radius:inherit;pointer-events:none;opacity:0;transition:opacity .4s;background:radial-gradient(420px circle at var(--mx,50%) var(--my,0%),rgba(0,122,255,.10),transparent 60%)}
+.card:hover:before{opacity:1}
+.stop:hover,.plan:hover,.get .card:hover,.feed .card:hover{transform:translateY(-4px);box-shadow:0 1px 2px rgba(0,0,0,.04),0 22px 40px -24px rgba(0,40,100,.35),inset 0 0 0 1px var(--soft)}
+.stop:hover .dot{transform:scale(1.1) rotate(-6deg)}
+.dot{transition:transform .4s cubic-bezier(.2,.8,.2,1)}
+.route:after{content:"";position:absolute;left:12%;top:42px;width:8px;height:8px;border-radius:50%;background:#fff;box-shadow:0 0 0 4px var(--ac),0 0 18px var(--ac);animation:run 4.5s cubic-bezier(.6,0,.4,1) infinite}
+@keyframes run{0%{left:12%;opacity:0}8%{opacity:1}92%{opacity:1}100%{left:calc(88% - 8px);opacity:0}}
+.btn{position:relative;overflow:hidden;transition:transform .2s,background .2s,box-shadow .3s}
+.btn:active{transform:scale(.97)}
+.btn.pri{box-shadow:0 6px 16px -8px rgba(0,122,255,.7)}
+.btn.pri:after{content:"";position:absolute;top:0;left:-60%;width:40%;height:100%;background:linear-gradient(100deg,transparent,rgba(255,255,255,.45),transparent);transform:skewX(-20deg);transition:left .7s}
+.btn.pri:hover:after{left:120%}
+.chip.ok:before{content:"";width:7px;height:7px;border-radius:50%;background:currentColor;animation:pulse 2s infinite}
+@keyframes pulse{50%{opacity:.35}}
+.rv{opacity:0;transform:translateY(22px);transition:opacity .8s cubic-bezier(.2,.8,.2,1),transform .8s cubic-bezier(.2,.8,.2,1);transition-delay:calc(var(--i,0)*80ms)}
+.rv.in{opacity:1;transform:none}
+h1 .w{display:inline-block;animation:rise .9s cubic-bezier(.2,.8,.2,1) both;animation-delay:calc(var(--i)*60ms)}
+@keyframes rise{from{opacity:0;transform:translateY(.4em);filter:blur(6px)}}
+.tabbar{display:none}
+@media(max-width:820px){.tabbar{display:flex;position:fixed;left:12px;right:12px;bottom:max(12px,env(safe-area-inset-bottom));z-index:30;border-radius:22px;padding:6px;justify-content:space-around}.tabbar a{flex:1;text-align:center;padding:8px 4px;border-radius:16px;font-size:12px;font-weight:700;text-decoration:none;color:var(--ink2)}.tabbar a.on{background:var(--ac);color:#fff}footer{padding-bottom:110px}}
+@media(prefers-reduced-motion:reduce){.bgfx,.route:after,.chip.ok:before,h1 .w{animation:none}.rv{opacity:1;transform:none}}
+@media(prefers-reduced-motion:reduce){*{transition:none!important;scroll-behavior:auto!important}}
+</style>
+</head>
+<body>
+<div class="bgfx" aria-hidden="true"></div>
+<nav class="nav glass" aria-label="주 메뉴">
+  <a class="logo" href="#top"><svg viewBox="0 0 100 100" aria-hidden="true"><defs><linearGradient id="lg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#2B95FF"/><stop offset="1" stop-color="#0062D6"/></linearGradient></defs><rect width="100" height="100" rx="23" fill="url(#lg)"/><path d="M50 22 L78 44 Q80 46 80 49 V74 Q80 79 75 79 H25 Q20 79 20 74 V49 Q20 46 22 44 Z" fill="#fff" stroke="#fff" stroke-width="4" stroke-linejoin="round"/><circle cx="40" cy="55" r="3.6" fill="#007AFF"/><circle cx="60" cy="55" r="3.6" fill="#007AFF"/><path d="M40 64 Q50 72 60 64" fill="none" stroke="#007AFF" stroke-width="4" stroke-linecap="round"/></svg>루미</a>
+  <div class="menu"><a href="#rooms">방 둘러보기</a><a href="#how">이어지는 방식</a><a href="#tips">자재 팁</a><a href="#plans">요금</a><a href="#app">앱 받기</a></div>
+  <a class="btn pri" href="#plans">1,900원으로 시작</a>
+</nav>
+
+<main id="top">
+<section class="band wrap" id="rooms" style="padding-top:28px">
+  <div class="hhead">
+    <div>
+      <h1>취미에 맞는 방을 그리고,<br>그 방에서 쓰는 앱까지 한 번에</h1>
+      <p class="lead">연습하고, 일하고, 입고, 노는 방. 방을 고르면 그 취미 앱과 공간 시안, 자재 구매 팁이 한 구독으로 이어져요.</p>
+    </div>
+    <div class="acts"><a class="btn pri" href="#plans">월 1,900원으로 시작</a><a class="btn ghost" href="https://show0963-sudo.github.io/places/violin/" target="_blank" rel="noopener">연습실 먼저 써 보기</a></div>
+  </div>
+
+  <div class="gallery" id="roomGrid" aria-label="방 둘러보기: 마우스를 올리거나 눌러 보세요"></div>
+  <p class="sample">방 사진과 영상은 3D로 렌더링한 시안이에요. 가구와 화면 구성은 예시예요.</p>
+</section>
+
+<section class="band wrap" id="how">
+  <h2>앱은 방으로, 방은 다시 앱으로 이어져요</h2>
+  <p class="lead">한 번 로그인하면 모든 방이 같은 계정으로 열려요. 구독 등급이 올라가면 방 안에서 쓸 수 있는 것이 늘어나요.</p>
+  <div class="route">
+    <div class="stop card"><div class="dot"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M9 18V5l11-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="17" cy="16" r="3"/></svg></div><h3>취미 고르기</h3><p>악기, 일, 옷, 게임 중 내 취미를 골라요. 쓰던 앱 기록도 그대로 따라와요.</p></div>
+    <div class="stop card"><div class="dot"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M3 10l9-7 9 7v10H3z"/><path d="M9 20v-6h6v6"/></svg></div><h3>AI 공간 시안</h3><p>방 크기와 사진을 넣으면 취미 템플릿으로 시안을 그려요. 3D로 돌려 볼 수 있어요.</p></div>
+    <div class="stop card"><div class="dot"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="4" y="3" width="16" height="18" rx="2"/><path d="M8 8h8M8 12h8M8 16h5"/></svg></div><h3>자재 목록과 팁</h3><p>시안에 나온 흡음재, 타일, 목재 수량과 가격대, 어디서 사면 좋은지 알려 드려요.</p></div>
+    <div class="stop card"><div class="dot"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="2" y="4" width="20" height="13" rx="2"/><path d="M8 21h8M12 17v4"/></svg></div><h3>룸 모드</h3><p>완성한 방의 TV나 태블릿에 악보, 반주 영상, 업무판, 게임을 크게 띄워요.</p></div>
+  </div>
+</section>
+
+<section class="band wrap" id="tips">
+  <h2>사기 전에 계산부터: 타일 수량 계산기</h2>
+  <p class="lead">구독하면 흡음재, 방진 매트, 목재까지 같은 방식의 계산기와 구매 팁이 열려요. 타일 계산은 누구나 써 볼 수 있어요.</p>
+  <div class="calc">
+    <form class="form card" id="calcForm" onsubmit="return false">
+      <div class="two">
+        <div class="field"><label for="cw">바닥 가로 (m)</label><input id="cw" type="number" inputmode="decimal" min="0.5" step="0.1" value="3.2"></div>
+        <div class="field"><label for="cd">바닥 세로 (m)</label><input id="cd" type="number" inputmode="decimal" min="0.5" step="0.1" value="2.8"></div>
+      </div>
+      <div class="field"><label for="ct">타일 크기</label><select id="ct"><option value="600x600" selected>600 x 600 mm 포세린 (1박스 4장)</option><option value="600x1200">600 x 1200 mm 포세린 (1박스 2장)</option><option value="300x600">300 x 600 mm (1박스 8장)</option><option value="200x200">200 x 200 mm 소형 (1박스 25장)</option></select></div>
+      <div class="two">
+        <div class="field"><label for="cl">로스 여유 (%)</label><select id="cl"><option>10</option><option selected>15</option><option>20</option></select></div>
+        <div class="field"><label for="cp">평당 가격 (원)</label><input id="cp" type="number" inputmode="numeric" step="1000" value="110000"></div>
+      </div>
+      <p class="mut" style="margin:0">평당 가격 기본값은 600각 포세린 기준 약 9.9만~11.8만 원대의 중간값이에요. 운송·양중비는 따로예요.</p>
+    </form>
+    <div class="res card">
+      <div><div class="mut">주문할 상자</div><div class="big" id="rBox">0<small>박스</small></div></div>
+      <div class="tiles" id="rTiles" aria-hidden="true"></div>
+      <div class="sum"><div><b id="rArea">0</b><span>시공 면적</span></div><div><b id="rCount">0</b><span>필요한 장수(여유 포함)</span></div><div><b id="rCost">0</b><span>자재비 어림값</span></div></div>
+      <p class="mut" style="margin:0">파란 칸은 깨짐·재단에 대비한 여유분이에요. 같은 로트 번호로 한 번에 사야 색이 맞아요.</p>
+    </div>
+  </div>
+</section>
+
+<section class="band wrap" id="plans">
+  <h2>월 1,900원으로 시작해서, 방이 열릴 때마다 넓어져요</h2>
+  <p class="lead">지금은 무료, 연습실, 공간 플러스 세 등급이 열려 있어요. 처음 가입한 분은 나중에 가격이 바뀌어도 가입한 가격이 그대로 유지돼요.</p>
+  <div class="plans" id="planGrid"></div>
+  <p class="sample">가격과 여는 조건은 출시 전 계획이에요. 바뀌면 이 페이지와 메일로 먼저 알려 드려요.</p>
+</section>
+
+<section class="band wrap" id="app">
+  <h2>앱 받기: 폰, 태블릿, TV 어디서나</h2>
+  <p class="lead">따로 설치하지 않아도 웹에서 바로 열려요. 홈 화면에 올려 두면 앱처럼 전체 화면으로 켜져요.</p>
+  <div class="get">
+    <div class="card"><span class="chip ok">지금 가능</span><h3>홈 화면에 설치 (모든 기기)</h3><ol><li>크롬이나 엣지로 이 페이지를 열어요</li><li>아래 단추를 누르거나 주소창 오른쪽 설치 그림을 눌러요</li></ol><p id="installNote"></p><button class="btn pri" id="installBtn" type="button">앱으로 설치</button></div>
+    <div class="card"><span class="chip wait">베타 준비 중</span><h3>안드로이드 APK</h3><ol><li>APK 파일을 받아요</li><li>설정에서 "이 출처 허용"을 켜요</li><li>설치 후 같은 계정으로 로그인해요</li></ol><p class="mut" style="margin:0">구글 플레이 출시는 베타 테스트 14일 뒤에 해요.</p><a class="btn sec" href="#app" aria-disabled="true">APK 곧 열려요</a></div>
+    <div class="card"><span class="chip ok">지금 가능</span><h3>아이폰·아이패드</h3><ol><li>사파리로 이 페이지를 열어요</li><li>아래 공유 단추를 눌러요</li><li>"홈 화면에 추가"를 눌러요</li></ol><p class="mut" style="margin:0">룸 모드는 TV 브라우저나 화면 미러링으로 띄워요.</p></div>
+  </div>
+</section>
+
+<section class="band wrap" id="feed">
+  <h2>매일 한 편의 공간, 매주 하나의 게임</h2>
+  <div class="feed">
+    <div class="card">
+      <h3>Bless You 쇼츠</h3>
+      <p class="mut">하루 한 편 올려요. 취미 공간 편과 여행·맛집 편을 번갈아 올리고, 고정 댓글에서 그 장소나 그 방 페이지로 바로 넘어와요.</p>
+      <div class="week" id="weekRow"></div>
+      <a class="btn ghost" href="https://studio.blessbannatt.com/p/" target="_blank" rel="noopener">장소 페이지 보기</a>
+    </div>
+    <div class="card">
+      <h3>게임방: 매주 새 미니게임</h3>
+      <p class="mut">뱀서류, 짧은 RPG, 퍼즐처럼 5분이면 한 판 하는 게임을 매주 하나씩 열어요. 구독자는 점수 순위에 들어가요.</p>
+      <ul class="games" id="gameList"></ul>
+    </div>
+  </div>
+  <p class="sample">쇼츠 요일 배치는 예시예요. 게임은 실제 게임방 일정이에요.</p>
+</section>
+
+<section class="wrap" style="padding-bottom:24px">
+  <div class="cta"><div><h2>내 방 하나부터 바꿔 봐요</h2><p style="margin:6px 0 0;opacity:.9">무료로 둘러보고, 마음에 들면 월 1,900원.</p></div><a class="btn" href="#plans">요금 보기</a></div>
+</section>
+</main>
+
+<footer class="wrap">
+  <div class="cols">
+    <div><b style="color:var(--ink)">블레스 루미 (Bless Roomie)</b><br>취미 공간 구독 서비스<br>상호, 대표, 사업자등록번호, 통신판매업 신고번호: 정식 오픈 때 표시</div>
+    <div>바이올린 연습실 <a href="https://show0963-sudo.github.io/places/violin/" target="_blank" rel="noopener">열기</a><br>재의 서약 <a href="https://show0963-sudo.github.io/oath-of-ashes/" target="_blank" rel="noopener">열기</a><br>장소 페이지 <a href="https://studio.blessbannatt.com/p/" target="_blank" rel="noopener">열기</a></div>
+    <div>이용약관 · 개인정보 처리방침 · 환불 규정<br>(정식 오픈 때 연결)</div>
+  </div>
+</footer>
+<nav class="tabbar glass" aria-label="빠른 메뉴"><a href="#rooms" class="on">방</a><a href="#tips">자재</a><a href="#plans">요금</a><a href="#app">앱</a></nav>
+
+<script>
+{
+const ROOMS=[
+ {id:'practice',name:'연습실',st:['ok','지금 열림'],desc:'악보를 띄우고 반주에 맞춰 연습하면 음정과 박자를 채점해요.',app:'악보 연습실: 반주, 메트로놈, 튜너, 채점, 연습 기록',space:'흡음 패널, 보면대 조명, 전신 거울, 영상 화면 자리',mat:'흡음재 수량, 방진 매트, 러그와 바닥 타일',scr:'TV에 악보와 채점 색, 쉬는 시간엔 반주 영상',tier:'무료 기본, 1,900원부터 전체 기능',path:'/practice',cta:['연습실 열기','https://show0963-sudo.github.io/places/violin/']},
+ {id:'work',name:'작업실',st:['wait','베타 준비'],desc:'할 일, 쇼츠 달력, 트렌드판이 모니터에 떠 있는 루미 OS의 방.',app:'루미 OS: 일정, 체크리스트, 쇼츠 달력, 트렌드판',space:'작업대, 촬영 배경, 배선 정리, 조명',mat:'원목 상판 재단, 타공판, 간접조명',scr:'모니터 옆 화면에 오늘 할 일과 트렌드판',tier:'루미 OS 등급',path:'/os',cta:['대기 명단에 들기','#plans']},
+ {id:'closet',name:'옷장',st:['wait','대기 명단'],desc:'날씨와 일정에 맞춰 오늘 입을 옷을 골라 주는 드레스룸.',app:'옷 추천: 내 옷장 등록, 코디 추천',space:'행거와 선반 배치, 전신 거울, 조명 색온도',mat:'시스템 행거, 선반 목재, 거울 고정',scr:'거울 옆 태블릿에 오늘의 코디',tier:'올인원 등급',path:'/closet',cta:['대기 명단에 들기','#plans']},
+ {id:'game',name:'게임방',st:['ac','매주 새 게임'],desc:'매주 새 미니게임과 순위, 모은 게임이 진열대에 쌓여요.',app:'주간 미니게임, 게임 추천, 점수 순위',space:'모니터 벽, 간접조명, 흡음, 진열 선반',mat:'LED 바, 흡음 타일, 선반 브래킷',scr:'모니터 벽에 이번 주 게임과 순위',tier:'게임은 무료, 순위는 1,900원부터',path:'/games',cta:['이번 주 게임 하기','https://show0963-sudo.github.io/places/games/']}
+];
+const grid=document.getElementById('roomGrid');
+grid.innerHTML=ROOMS.map(r=>`<div class="room" tabindex="0" data-id="${r.id}" role="group" aria-label="${r.name}">
+ <img src="media/${r.id}.jpg" alt="${r.name} 렌더링" loading="lazy" decoding="async">
+ <video src="media/${r.id}.mp4" muted loop playsinline preload="none" aria-hidden="true"></video>
+ <span class="badge"><i></i>둘러보기</span>
+ <div class="cap glass"><div class="top"><h3>${r.name}</h3><span class="chip ${r.st[0]}">${r.st[1]}</span></div><p class="line">${r.desc}</p>
+ <div class="more"><div><ul class="rows"><li><b>앱</b><span>${r.app}</span></li><li><b>공간</b><span>${r.space}</span></li><li><b>자재</b><span>${r.mat}</span></li><li><b>화면</b><span>${r.scr}</span></li><li><b>등급</b><span>${r.tier}</span></li></ul>
+ <a class="btn pri go" href="${r.cta[1]}"${r.cta[1].startsWith('http')?' target="_blank" rel="noopener"':''}>${r.cta[0]}</a></div></div></div></div>`).join('');
+const rm=matchMedia('(prefers-reduced-motion: reduce)').matches;
+function play(el,on){const v=el.querySelector('video');if(!v)return;if(on&&!rm){v.play().then(()=>el.classList.add('play')).catch(()=>{})}else{el.classList.remove('play');v.pause()}}
+grid.querySelectorAll('.room').forEach(el=>{
+ el.addEventListener('mouseenter',()=>play(el,true));el.addEventListener('mouseleave',()=>{play(el,false);el.classList.remove('open')});
+ el.addEventListener('focus',()=>play(el,true));el.addEventListener('blur',e=>{if(!el.contains(e.relatedTarget)){play(el,false)}});
+ el.addEventListener('click',e=>{if(e.target.closest('a'))return;const o=!el.classList.contains('open');grid.querySelectorAll('.room.open').forEach(x=>{if(x!==el){x.classList.remove('open');play(x,false)}});el.classList.toggle('open',o);play(el,o)});
+});
+
+const PLANS=[
+ {n:'무료',p:'0원',on:1,items:['연습실 기본: 악보, 튜너, 메트로놈','이번 주 미니게임','공간 템플릿 둘러보기','타일 계산기'],w:'지금 열림',href:'https://show0963-sudo.github.io/places/violin/',btn:'무료로 쓰기'},
+ {n:'연습실',p:'1,900원',on:1,hot:1,items:['악기 5개 계열 전체 기능: 채점, 녹음, 기록','AI 공간 시안 월 5장','자재 가이드 전체 열람','게임 점수 순위 참가'],w:'첫 가입자는 이 가격 유지',href:'#app',btn:'시작하기'},
+ {n:'공간 플러스',p:'4,900원',on:1,items:['연습실 등급 전부','AI 시안 월 30장, 3D 스튜디오 저장','자재 수량 계산, 구매처 비교','룸 모드: TV에 악보와 반주 영상'],w:'공간까지 꾸미려는 분께',href:'#app',btn:'시작하기'},
+ {n:'올인원',p:'9,900원',items:['모든 방: 옷 추천, 게임 추천 포함','AI 시안 월 100장 고해상도','루미 OS 라이트'],w:'두 번째 취미 방이 열리면 열려요'},
+ {n:'루미 OS',p:'9,900원',items:['1인 사업자·크리에이터 일 관리','콘텐츠 달력, 트렌드 조사판','쇼츠 제작 흐름 관리'],w:'내부에서 충분히 써 본 뒤 열려요'}
+];
+document.getElementById('planGrid').innerHTML=PLANS.map(p=>`<div class="plan card${p.hot?' hot':''}${p.on?'':' lock'}"><div style="display:flex;justify-content:space-between;gap:8px;align-items:center"><h3 style="margin:0">${p.n}</h3><span class="chip ${p.on?'ok':''}">${p.on?'열림':'준비 중'}</span></div><div class="price">${p.p}<small> / 월</small></div><ul>${p.items.map(i=>`<li>${i}</li>`).join('')}</ul><div class="when">${p.w}</div>${p.on?`<a class="btn ${p.hot?'pri':'ghost'}" href="${p.href}"${p.href.startsWith('http')?' target="_blank" rel="noopener"':''}>${p.btn}</a>`:''}</div>`).join('');
+
+const T={'600x600':[.36,4],'600x1200':[.72,2],'300x600':[.18,8],'200x200':[.04,25]};
+const $=id=>document.getElementById(id);
+const won=n=>Math.round(n).toLocaleString('ko-KR')+'원';
+function calc(){
+ const w=Math.max(0,+$('cw').value||0),d=Math.max(0,+$('cd').value||0),[ta,per]=T[$('ct').value],loss=+$('cl').value/100,pp=Math.max(0,+$('cp').value||0);
+ const area=w*d,base=Math.ceil(area/ta),need=Math.ceil(base*(1+loss)),box=Math.ceil(need/per),buyArea=box*per*ta;
+ $('rBox').innerHTML=box.toLocaleString('ko-KR')+'<small>박스</small>';
+ $('rArea').textContent=area.toFixed(1)+'㎡';$('rCount').textContent=need+'장';$('rCost').textContent=won(buyArea/3.3058*pp);
+ const show=Math.min(box*per,240);let h='';for(let i=0;i<show;i++)h+=`<i class="${i>=base?'x':''}"></i>`;$('rTiles').innerHTML=h;
+ try{localStorage.setItem('br.calc',JSON.stringify(['cw','cd','ct','cl','cp'].map(k=>$(k).value)))}catch(e){}
+}
+try{const v=JSON.parse(localStorage.getItem('br.calc')||'null');if(v)['cw','cd','ct','cl','cp'].forEach((k,i)=>{if(v[i]!=null)$(k).value=v[i]})}catch(e){}
+$('calcForm').addEventListener('input',calc);calc();
+
+const days=['월','화','수','목','금','토','일'],kind=['공간','맛집','공간','여행','공간','맛집','공간'];
+$('weekRow').innerHTML=days.map((d,i)=>`<div class="${kind[i]==='공간'?'sp':''}">${d}<br>${kind[i]}</div>`).join('');
+const G=[['1주','잉크 정원','5분 서바이벌',1],['2주','한 붓 정리','퍼즐',0],['3주','작업실 탐험','간단 RPG',0],['4주','메트로놈 러너','리듬',0],['대표작','재의 서약','액션 RPG',2]];
+$('gameList').innerHTML=G.map(g=>`<li><span class="wk">${g[0]}</span><span><b>${g[1]}</b> <span class="mut">${g[2]}</span></span>${g[3]?`<a class="btn sec" style="min-height:36px;padding:0 14px" href="${g[3]===2?'https://show0963-sudo.github.io/oath-of-ashes/':'https://show0963-sudo.github.io/places/games/'}" target="_blank" rel="noopener">하기</a>`:'<span class="chip">예정</span>'}</li>`).join('');
+
+let deferred=null;const note=$('installNote');
+window.addEventListener('beforeinstallprompt',e=>{e.preventDefault();deferred=e;note.textContent='이 기기에 바로 설치할 수 있어요.'});
+$('installBtn').addEventListener('click',async()=>{
+ if(deferred){deferred.prompt();try{await deferred.userChoice}catch(e){}deferred=null;note.textContent='';return}
+ const ios=/iphone|ipad|ipod/i.test(navigator.userAgent);
+ note.textContent=ios?'사파리 아래 공유 단추에서 "홈 화면에 추가"를 눌러 주세요.':'브라우저 메뉴(점 세 개)에서 "앱 설치" 또는 "홈 화면에 추가"를 눌러 주세요.';
+});
+
+// reveal + split title + spotlight + tabbar
+if('IntersectionObserver' in window&&!rm){
+ const els=[...document.querySelectorAll('.band h2,.band .lead,.room,.stop,.calc>*,.plan,.get .card,.feed .card,.cta')];
+ els.forEach((e,i)=>{e.classList.add('rv');e.style.setProperty('--i',[...e.parentElement.children].indexOf(e)%6)});
+ const io=new IntersectionObserver(es=>es.forEach(en=>{if(en.isIntersecting){en.target.classList.add('in');io.unobserve(en.target)}}),{rootMargin:'0px 0px -8% 0px'});
+ els.forEach(e=>io.observe(e));
+ setTimeout(()=>els.forEach(e=>e.classList.add('in')),4000);
+ const h=document.querySelector('h1');let k=0;
+ h.innerHTML=h.innerHTML.split('<br>').map(line=>line.split(' ').map(w=>`<span class="w" style="--i:${k++}">${w}</span>`).join(' ')).join('<br>');
+}
+document.addEventListener('pointermove',e=>{const c=e.target.closest&&e.target.closest('.card');if(!c)return;const r=c.getBoundingClientRect();c.style.setProperty('--mx',(e.clientX-r.left)+'px');c.style.setProperty('--my',(e.clientY-r.top)+'px')},{passive:true});
+const tabs=[...document.querySelectorAll('.tabbar a')];
+if('IntersectionObserver' in window){const so=new IntersectionObserver(es=>es.forEach(en=>{if(en.isIntersecting){tabs.forEach(a=>a.classList.toggle('on',a.getAttribute('href')==='#'+en.target.id))}}),{rootMargin:'-45% 0px -50% 0px'});['rooms','tips','plans','app'].forEach(id=>{const el=document.getElementById(id);if(el)so.observe(el)})}
+if('serviceWorker' in navigator&&location.protocol==='https:'){navigator.serviceWorker.register('sw.js').catch(()=>{})}
+}
+</script>
+</body>
+</html>
