@@ -42,7 +42,8 @@ html,body{margin:0;background:var(--bg);color:var(--ink);font-family:var(--font-
 button,input,select{font:inherit;color:inherit}
 button{cursor:pointer;border:1px solid var(--line);background:var(--card);border-radius:10px;padding:7px 12px}
 button:hover{border-color:var(--accent2)}
-button.primary{background:var(--accent);border-color:var(--accent);color:var(--accent-ink);font-weight:700}
+a.btn{display:inline-block;text-decoration:none;border:1px solid var(--line);border-radius:999px;padding:8px 16px}
+button.primary,a.btn.primary{background:var(--accent);border-color:var(--accent);color:var(--accent-ink);font-weight:700}
 button.big{padding:12px 20px;font-size:17px}
 button:disabled{opacity:.45;cursor:default}
 input[type=number],select,input[type=text]{border:1px solid var(--line);background:var(--card);border-radius:8px;padding:6px 8px}
@@ -201,26 +202,79 @@ table.rank a{color:var(--info);font-weight:600;text-decoration:none}
 .donate img{width:132px;height:132px;border-radius:var(--r-inner);display:block}
 .donate .acct{font-variant-numeric:tabular-nums}
 @media (max-width:860px){.donate{grid-template-columns:1fr}.donate img{display:none}input[type=text],input[type=url],input[type=number],select{font-size:16px}}
-@media (prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
+
+/* ---------- 머리 줄 간격, 연습 하위 탭, 홈, 툴팁 ---------- */
+header.top{gap:28px;padding:12px 22px}
+.brand{margin-right:4px}
+nav#tabs{gap:6px}
+.subtabs{display:none;position:sticky;top:64px;z-index:15;margin:2px auto 14px;width:max-content;max-width:100%;overflow-x:auto;gap:2px;padding:4px;border-radius:var(--r-pill)}
+body.in-practice .subtabs{display:flex}
+.subtabs button{border:none;background:transparent;border-radius:var(--r-pill);padding:7px 16px;font-weight:600;color:var(--txt-3);white-space:nowrap}
+.subtabs button.on{background:var(--bg-opaque);color:var(--txt);box-shadow:var(--sh-1)}
+.glass,.subtabs{background:linear-gradient(160deg,var(--gl-bg),var(--gl-bg-2));-webkit-backdrop-filter:var(--gl-blur);backdrop-filter:var(--gl-blur);box-shadow:inset 0 1px 0 var(--gl-rim),inset 0 0 0 1px var(--gl-edge),var(--gl-sh)}
+html,body{background:radial-gradient(55% 45% at 6% 0%,rgba(0,122,255,.14),transparent 70%),radial-gradient(45% 40% at 96% 8%,rgba(105,165,255,.16),transparent 70%),radial-gradient(50% 40% at 100% 100%,rgba(112,115,124,.12),transparent 70%),#F2F2F7;background-attachment:fixed}
+.home-hero{display:flex;gap:var(--sp-5);align-items:center;border-radius:var(--r-card);padding:22px 24px;margin-bottom:12px}
+.home-hero .grow{flex:1;min-width:0}
+.hm-big{display:flex;align-items:baseline;gap:4px;margin:6px 0 10px;font-variant-numeric:tabular-nums}
+.hm-big b{font-size:48px;line-height:1;letter-spacing:-1px}.hm-big span{font-size:18px;font-weight:600}
+.hm-act{min-width:200px}.hm-act .big{width:100%}
+.home-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}
+@media (max-width:980px){.home-grid{grid-template-columns:1fr 1fr}}
+@media (max-width:860px){.home-grid{grid-template-columns:1fr}.home-hero{flex-direction:column;align-items:stretch}.hm-act{min-width:0}.subtabs{top:auto;position:static}header.top{gap:6px 12px;padding:10px 14px}header.top nav#tabs{flex-basis:100%;order:2}}
+.card-head{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:8px}.card-head h2{margin:0}
+button.link{border:none;background:none;padding:4px 6px;color:var(--info);font-weight:600;font-size:13px}
+button.link:hover{text-decoration:underline}
+.live{display:none}body.playing .live{display:flex}
+.tt{position:fixed;z-index:200;max-width:260px;padding:7px 11px;border-radius:var(--r-inner);font-size:12.5px;line-height:1.45;color:var(--txt);pointer-events:none;opacity:0;visibility:hidden;transform:translateY(4px);
+  background:linear-gradient(160deg,rgba(255,255,255,.86),rgba(255,255,255,.7));-webkit-backdrop-filter:var(--gl-blur);backdrop-filter:var(--gl-blur);box-shadow:inset 0 1px 0 var(--gl-rim),inset 0 0 0 1px var(--gl-edge),var(--gl-sh);
+  transition:opacity var(--dur-2) var(--ease-out),transform var(--dur-2) var(--ease-out),visibility 0s linear var(--dur-2)}
+.tt.below{transform:translateY(-4px)}
+.tt.show{visibility:visible}.tt.on{opacity:1;transform:none;visibility:visible;transition:opacity var(--dur-2) var(--ease-out),transform var(--dur-2) var(--ease-out)}
+.tab.on{animation:tabIn var(--dur-2) var(--ease-out)}
+@keyframes tabIn{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
+@media (prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}.tt{transform:none!important}}
 </style>
 </head>
 <body>
 <header class="top">
   <div class="brand"><select id="instSel" title="악기" aria-label="악기"><option value="violin">바이올린</option><option value="viola">비올라</option><option value="cello">첼로</option></select> 연습실</div>
   <nav id="tabs">
-    <button data-tab="practice" class="on">연습</button>
-    <button data-tab="tuner">튜너</button>
-    <button data-tab="metro">메트로놈</button>
+    <button data-tab="home" class="on">홈</button>
+    <button data-tab="practice" data-group="1">연습</button>
     <button data-tab="coach">추천</button>
     <button data-tab="plan">일정·기록</button>
     <button data-tab="rank">랭킹</button>
-    <button data-tab="library">악보함</button>
+    <button data-tab="more">더 보기</button>
   </nav>
 </header>
 <main>
+<nav id="subtabs" class="subtabs" role="tablist" aria-label="연습 메뉴">
+  <button data-sub="practice" class="on">연습</button>
+  <button data-sub="library">악보함</button>
+  <button data-sub="tuner">튜너</button>
+  <button data-sub="metro">메트로놈</button>
+</nav>
+
+<!-- ================= 홈 ================= -->
+<section id="tab-home" class="tab on">
+  <div class="home-hero glass">
+    <div class="grow">
+      <div class="hint" id="hmDate"></div>
+      <div class="hm-big"><b id="hmMin">0</b><span>분</span><span class="hint" id="hmGoal"></span></div>
+      <div class="goalbar"><i id="hmFill" style="width:0"></i></div>
+      <div class="hint" id="hmStreak" style="margin-top:8px"></div>
+    </div>
+    <div class="hm-act"><button id="hmGo" class="primary big">연습 시작하기</button><div class="hint" id="hmPiece" style="margin-top:6px;text-align:center"></div></div>
+  </div>
+  <div class="home-grid">
+    <div class="card"><div class="card-head"><h2>오늘 할 일</h2><button class="link" data-go="plan">일정 관리</button></div><div class="list" id="hmTodo"></div></div>
+    <div class="card"><div class="card-head"><h2>최근 연습 기록</h2><button class="link" data-go="plan">전체 보기</button></div><div id="hmTakes"></div></div>
+    <div class="card"><div class="card-head"><h2>내 최근 랭킹</h2><button class="link" data-go="rank">랭킹 보기</button></div><div id="hmRank"></div></div>
+  </div>
+</section>
 
 <!-- ================= 연습 ================= -->
-<section id="tab-practice" class="tab on">
+<section id="tab-practice" class="tab">
   <div class="piecebar">
     <div><div class="ptitle" id="pTitle">악보를 고르세요</div><div class="psub" id="pSub">악보함에서 MusicXML 악보를 넣거나 샘플을 엽니다</div></div>
     <div class="row">
@@ -263,7 +317,7 @@ table.rank a{color:var(--info);font-weight:600;text-decoration:none}
         <select id="loopSel"><option value="1">1회</option><option value="3">3회</option><option value="5">5회</option><option value="999">계속</option></select>
       </div>
       <div class="play"><button id="playBtn" class="primary big">▶ 시작</button><button id="stopBtn" class="big" disabled>■ 정지</button></div>
-      <div class="live"><div id="liveNote">–</div><div id="liveCents" class="hint"></div><div id="liveMeasure"></div></div>
+      <div class="live" aria-live="polite"><div id="liveNote">–</div><div id="liveCents" class="hint"></div><div id="liveMeasure"></div></div>
     </div>
 
     <div class="card" id="resultCard">
@@ -377,7 +431,7 @@ table.rank a{color:var(--info);font-weight:600;text-decoration:none}
         <span style="margin-left:auto" class="hint">연속 <b id="streak">0</b>일</span></div>
       <div class="goalbar"><i id="goalFill" style="width:0"></i></div>
       <div class="row" style="margin-top:12px">
-        <button id="timerBtn" class="primary">⏱ 연습 타이머 시작</button><span id="timerLbl" class="hint">악보 없이 하는 연습(스케일·에튀드)도 재세요</span>
+        <button id="timerBtn" class="primary">연습 타이머 시작</button><span id="timerLbl" class="hint">악보 없이 하는 연습(스케일·에튀드)도 재세요</span>
       </div>
       <h3>오늘의 연습 루틴</h3>
       <div class="list" id="routine"></div>
@@ -416,7 +470,7 @@ table.rank a{color:var(--info);font-weight:600;text-decoration:none}
     <div class="line row" style="margin-top:8px"><span class="lbl">입력 지연</span><input type="number" id="setLat" min="0" max="400"> ms <span class="hint">블루투스 이어폰이면 200 이상</span></div>
     <div class="line row" style="margin-top:8px"><span class="lbl">마이크 감도</span><input type="range" id="setGate" min="1" max="40" style="max-width:220px"><span class="hint">오른쪽일수록 작은 소리는 무시</span></div>
     <div class="row" style="margin-top:12px"><button id="micTestBtn">마이크 확인</button><div class="meter"><i id="micLvl"></i></div><span id="micInfo" class="hint"></span></div>
-    <div class="row" style="margin-top:8px"><button id="calBtn">⏱ 입력 지연 자동 맞추기</button><span id="calInfo" class="hint">딸깍 소리 10번에 맞춰 개방현을 짧게(피치카토도 좋아요) 치면 지연을 재서 위 칸에 넣습니다. 이어폰을 바꾸면 다시 하세요.</span></div>
+    <div class="row" style="margin-top:8px"><button id="calBtn">입력 지연 자동 맞추기</button><span id="calInfo" class="hint">딸깍 소리 10번에 맞춰 개방현을 짧게(피치카토도 좋아요) 치면 지연을 재서 위 칸에 넣습니다. 이어폰을 바꾸면 다시 하세요.</span></div>
     <div class="row" style="margin-top:12px"><button id="exportBtn">기록 백업 받기</button><label class="hint"><input type="file" id="importFile" accept=".json"> 백업 불러오기</label></div>
   </div>
 </section>
@@ -431,6 +485,11 @@ table.rank a{color:var(--info);font-weight:600;text-decoration:none}
     <p class="hint" style="margin-top:12px">원템포(100% 이상)로 친 판만 올릴 수 있어요. 구글 로그인이 필요하고, 100점은 연주 영상 링크와 함께 올려요. 같은 구간에서 처음 100점을 낸 사람이 맨 위에 와요. 점수는 각자 기기에서 매기므로 운영자가 영상을 확인하면 인증 표시가 붙어요.</p>
   </div>
   <div class="card" id="donateCard" style="margin-top:12px;display:none"></div>
+</section>
+
+<!-- ================= 더 보기 ================= -->
+<section id="tab-more" class="tab">
+  <div class="home-grid" id="moreGrid"></div>
 </section>
 
 <!-- ================= 악보함 ================= -->
@@ -542,18 +601,21 @@ function click(when,accent,sub){const o=ac.createOscillator(),g=ac.createGain();
   o.connect(g).connect(metGain);o.start(when);o.stop(when+0.06);}
 let testBus=null;
 function playNote(when,midis,dur,detune=0){
-  const end=when+Math.max(0.07,dur*0.93);
+  // 템포가 빨라져 음이 짧아져도 소리가 끊기지 않게: 음 길이에 맞춘 어택, 다음 음까지 이어지는 레가토, 부드러운 꼬리
+  const att=Math.min(0.03,Math.max(0.006,dur*0.15)),end=when+Math.max(att+0.01,dur*0.98),tau=Math.min(0.06,Math.max(0.012,dur*0.1)),stopT=end+tau*7;
   for(const m of midis){const f=midiToFreq(m);
     if(settings.volMel>0){
       const o=ac.createOscillator();o.type='sawtooth';o.frequency.value=f;
-      const vib=ac.createOscillator();vib.frequency.value=5.5;const vg=ac.createGain();vg.gain.setValueAtTime(0,when);vg.gain.linearRampToValueAtTime(f*0.004,when+0.25);
+      const vib=ac.createOscillator();vib.frequency.value=5.5;const vg=ac.createGain();
+      const v0=when+Math.min(0.18,dur*0.45),v1=when+Math.min(0.45,Math.max(dur*0.9,0.02));vg.gain.setValueAtTime(0,when);vg.gain.setValueAtTime(0,v0);if(v1>v0)vg.gain.linearRampToValueAtTime(dur>0.25?f*0.004:0,v1);
       vib.connect(vg).connect(o.frequency);
-      const lp=ac.createBiquadFilter();lp.type='lowpass';lp.frequency.value=Math.min(6000,f*4.5);lp.Q.value=0.7;
+      const lp=ac.createBiquadFilter();lp.type='lowpass';lp.Q.value=0.6;const fc=Math.min(5200,f*3.6);
+      lp.frequency.setValueAtTime(Math.min(fc,f*1.6),when);lp.frequency.linearRampToValueAtTime(fc,when+att+0.02);
       const g=ac.createGain();const pk=0.16/midis.length;
-      g.gain.setValueAtTime(0.0001,when);g.gain.exponentialRampToValueAtTime(pk,when+0.035);g.gain.setValueAtTime(pk,Math.max(when+0.04,end-0.05));g.gain.exponentialRampToValueAtTime(0.0001,end);
-      o.connect(lp).connect(g).connect(melGain);o.start(when);vib.start(when);o.stop(end+0.02);vib.stop(end+0.02);}
+      g.gain.setValueAtTime(0,when);g.gain.linearRampToValueAtTime(pk,when+att);g.gain.setValueAtTime(pk,end);g.gain.setTargetAtTime(0,end,tau);
+      o.connect(lp).connect(g).connect(melGain);o.start(when);vib.start(when);o.stop(stopT);vib.stop(stopT);}
     if(SELFTEST&&testBus){const s=ac.createOscillator();s.frequency.value=f*Math.pow(2,detune/1200);const sg=ac.createGain();
-      sg.gain.setValueAtTime(0,when);sg.gain.linearRampToValueAtTime(0.3,when+0.015);sg.gain.setValueAtTime(0.3,end-0.03);sg.gain.linearRampToValueAtTime(0,end);
+      sg.gain.setValueAtTime(0,when);sg.gain.linearRampToValueAtTime(0.3,when+0.015);sg.gain.setValueAtTime(0.3,Math.max(when+0.016,end-0.03));sg.gain.linearRampToValueAtTime(0,end);
       s.connect(sg).connect(testBus);s.start(when);s.stop(end+0.01);}
   }}
 
@@ -605,7 +667,7 @@ function accUi(){const l=$('#accLbl');if(!l)return;l.style.display=accNotes.leng
   const names=osmd&&osmd.Sheet?osmd.Sheet.Instruments.filter((_,i)=>i!==partIdx).map(x=>x.Name).filter(Boolean).join('·'):'';l.title=names?`반주 파트: ${names}`:''}
 function playAcc(when,m,dur){const f=midiToFreq(m),o=ac.createOscillator(),o2=ac.createOscillator(),g2=ac.createGain(),lp=ac.createBiquadFilter(),g=ac.createGain();
   o.type='triangle';o2.type='sine';o.frequency.value=f;o2.frequency.value=f*2;g2.gain.value=0.22;lp.type='lowpass';lp.frequency.value=Math.min(5000,f*6);
-  const pk=0.11,off=when+Math.max(0.08,dur);g.gain.setValueAtTime(0.0001,when);g.gain.exponentialRampToValueAtTime(pk,when+0.006);g.gain.setTargetAtTime(pk*0.25,when+0.01,0.45);g.gain.setTargetAtTime(0.0001,off,0.07);
+  const pk=0.11,off=when+Math.max(0.08,dur);g.gain.setValueAtTime(0.0001,when);g.gain.exponentialRampToValueAtTime(pk,when+0.006);g.gain.setTargetAtTime(pk*0.25,when+0.01,0.45);g.gain.setTargetAtTime(0.0001,off,Math.min(0.12,Math.max(0.04,dur*0.15)));
   o.connect(lp);o2.connect(g2).connect(lp);lp.connect(g).connect(accGain);o.start(when);o2.start(when);o.stop(off+0.5);o2.stop(off+0.5)}
 function noteMidi(n){const p=n.Pitch;if(p&&p.Frequency)return Math.round(12*Math.log2(p.Frequency/440)+69);return n.halfTone+12}
 async function openPiece(rec){
@@ -637,8 +699,10 @@ async function openPiece(rec){
   await loadVideoFor(rec);
   onSectionChange();renderLibrary();
 }
+let renderPending=false;
 function renderScore(){
   if(!osmd||!osmd.Sheet)return;
+  if(!scoreEl.clientWidth){renderPending=true;scoreReady=false;return}renderPending=false;
   osmd.Sheet.Instruments.forEach((x,i)=>x.Visible=(i===partIdx)||osmd.Sheet.Instruments.length===1);
   osmd.zoom=settings.zoom;
   const wide=scoreEl.clientWidth>560&&!document.body.classList.contains('stage');const sms=osmd.Sheet.SourceMeasures;
@@ -779,8 +843,8 @@ function posQ(){
   const g=segAtT(ac.currentTime);return g.q0+(ac.currentTime-g.t0)*P.baseBpm*g.r/60}
 function liveRatio(r){if(!P.playing||mode==='wait')return;
   if(P.useVideo){const now=ac.currentTime;P.anchorMedia=P.anchorMedia+(now-P.anchorCtx)*P.ratio;P.anchorCtx=now;P.ratio=r;P.minRatio=Math.min(P.minRatio,r);video.playbackRate=r;return}
-  // 이미 예약된 소리(앞 0.12초)와 겹치지 않게, 0.25초 넘게 남은 첫 마디 경계부터
-  const pq=posQ(),safeQ=pq+0.25*curQps(pq)*rAtQ(pq);let bq=P.startQ>safeQ?P.startQ:null;
+  // 이미 예약된 소리(앞 0.2초)와 겹치지 않게, 0.35초 넘게 남은 첫 마디 경계부터
+  const pq=posQ(),safeQ=pq+0.35*curQps(pq)*rAtQ(pq);let bq=P.startQ>safeQ?P.startQ:null;
   if(bq==null){const i=measures.findIndex(x=>x.startQ>safeQ);bq=i>=0?measures[i].startQ:P.endQ}
   if(bq>=P.endQ)return;
   P.segs=P.segs.filter(g=>g.q0<bq-1e-6);const t0=qToCtx(bq);P.segs.push({q0:bq,t0,r});
@@ -827,9 +891,9 @@ function tick(){
   if(!P.playing)return;
   if(P.useVideo){const drift=video.currentTime-(P.anchorMedia+(ac.currentTime-P.anchorCtx)*P.ratio);if(Math.abs(drift)>0.08||video.paused){P.anchorMedia=video.currentTime;P.anchorCtx=ac.currentTime}else P.anchorMedia+=drift*0.08
     if(video.ended){finishTake();return}}
-  const pq=posQ(),effBps=curQps(pq)*rAtQ(pq),lookQ=0.12*effBps,now=ac.currentTime;
+  const pq=posQ(),effBps=curQps(pq)*rAtQ(pq),lookQ=(P.useVideo?0.12:0.2)*effBps,now=ac.currentTime;
   if(P.segs){const g=segAtT(now);if(g.r<P.minRatio)P.minRatio=g.r;P.ratio=g.r}
-  while(P.evPtr<P.events.length&&P.events[P.evPtr].q<pq+lookQ){const ev=P.events[P.evPtr++];if(ev.q<pq-0.04*effBps)continue;
+  while(P.evPtr<P.events.length&&P.events[P.evPtr].q<pq+lookQ){const ev=P.events[P.evPtr++];if(ev.q<pq-0.15*effBps)continue;
     const eb=curQps(ev.q)*rAtQ(ev.q),when=P.segs?Math.max(now,qToCtx(ev.q)):now+Math.max(0,(ev.q-pq)/effBps);
     if(ev.type==='click')click(when,ev.accent);else if(ev.type==='acc')playAcc(when,ev.a.midi,ev.a.durQ/eb);else playNote(when,ev.n.midis,ev.n.durQ/eb,ev.detune);}
   const lat=(SELFTEST?20:settings.latencyMs)/1000*effBps;
@@ -1034,7 +1098,7 @@ let rsT;window.addEventListener('resize',()=>{clearTimeout(rsT);rsT=setTimeout((
 document.addEventListener('keydown',e=>{if(e.target.tagName==='INPUT'||e.target.tagName==='SELECT')return;if(e.code==='Space'&&$('#tab-practice').classList.contains('on')){e.preventDefault();(P.playing||WT.on)?stopTake():$('#playBtn').click()}});
 
 /* ====================== 노래방 화면(무대 모드) ====================== */
-function syncStage(){$('#stPlay').textContent=(P.playing||WT.on)?'■':'▶';$('#stRatio').textContent=$('#ratio').value+'%'}
+function syncStage(){document.body.classList.toggle('playing',!!(P.playing||WT.on));$('#stPlay').textContent=(P.playing||WT.on)?'■':'▶';$('#stRatio').textContent=$('#ratio').value+'%'}
 function enterStage(){document.body.classList.add('stage');syncStage();try{const el=document.documentElement,p=(el.requestFullscreen||el.webkitRequestFullscreen||(()=>{})).call(el);if(p&&p.catch)p.catch(()=>{})}catch(e){}
   setTimeout(()=>{if(!P.playing&&!WT.on&&scoreReady)renderScore();drawLane()},350)}
 function exitStage(){if(!document.body.classList.contains('stage'))return;document.body.classList.remove('stage');
@@ -1254,7 +1318,7 @@ $('#planAdd').onclick=()=>{const t=$('#planText').value.trim();if(!t)return toas
   plans.push({id:'k'+Date.now().toString(36),text:t,min:+$('#planMin').value||10,days});LS.set('plans',plans);$('#planText').value='';renderPlan()};
 $('#goalMin').onchange=e=>{settings.goalMin=+e.target.value||30;saveSettings();renderPlan()};
 let timer={on:false,start:0,iv:0};
-$('#timerBtn').onclick=()=>{if(timer.on){timer.on=false;clearInterval(timer.iv);const s=(Date.now()-timer.start)/1000;addPractice(s);$('#timerBtn').textContent='⏱ 연습 타이머 시작';$('#timerLbl').textContent=`${Math.round(s/60)}분 기록했어요`;renderPlan();return}
+$('#timerBtn').onclick=()=>{if(timer.on){timer.on=false;clearInterval(timer.iv);const s=(Date.now()-timer.start)/1000;addPractice(s);$('#timerBtn').textContent='연습 타이머 시작';$('#timerLbl').textContent=`${Math.round(s/60)}분 기록했어요`;renderPlan();return}
   timer={on:true,start:Date.now(),iv:setInterval(()=>{const s=Math.floor((Date.now()-timer.start)/1000);$('#timerLbl').textContent=`${Math.floor(s/60)}:${String(s%60).padStart(2,'0')}`},1000)};$('#timerBtn').textContent='■ 타이머 멈추고 기록'};
 function streakDays(){let n=0;const d=new Date();if(!(practiceLog[todayKey(d)]>=60))d.setDate(d.getDate()-1);while(practiceLog[todayKey(d)]>=60){n++;d.setDate(d.getDate()-1)}return n}
 // 오늘의 연습 루틴: 목표 시간을 나눠 조율→롱톤→음계→약점→곡. 누르면 그 연습으로 바로 간다.
@@ -1297,7 +1361,7 @@ function renderPlan(){
   const first=new Date(y,mo,1).getDay(),nd=new Date(y,mo+1,0).getDate();let cal=DAYS.map(d=>`<div style="background:none;color:var(--sub)">${d}</div>`).join('');
   for(let i=0;i<first;i++)cal+='<div style="background:none"></div>';
   for(let d=1;d<=nd;d++){const m=(practiceLog[todayKey(new Date(y,mo,d))]||0)/60;const a=m<=0?0:Math.min(1,0.25+m/settings.goalMin*0.75);
-    cal+=`<div style="${a?`background:rgba(200,105,43,${a.toFixed(2)});color:${a>0.6?'#fff':'inherit'}`:''};${d===now.getDate()?'outline:2px solid var(--ink)':''}" title="${Math.round(m)}분">${d}</div>`}
+    cal+=`<div style="${a?`background:rgba(0,122,255,${a.toFixed(2)});color:${a>0.6?'#fff':'inherit'}`:''};${d===now.getDate()?'outline:2px solid var(--ink)':''}" title="${Math.round(m)}분">${d}</div>`}
   $('#cal').innerHTML=cal;
   // 곡별 진행
   DB.all('scores').then(all=>{const rows=all.map(r=>{const ks=Object.entries(secState).filter(([k])=>k.startsWith(r.id+':'));const tk=takes.filter(t=>t.pid===r.id);if(!ks.length&&!tk.length)return'';
@@ -1497,9 +1561,60 @@ function renderDonate(){const d=CFG.donate||{},c=$('#donateCard');if(!(d.tossLin
   const cp=$('#donCopy');if(cp)cp.onclick=async()=>{try{await navigator.clipboard.writeText(d.account.replace(/\s/g,''));toast('계좌번호를 복사했어요')}catch(e){toast('복사하지 못했어요. 번호를 길게 눌러 복사해 주세요')}}}
 
 /* ====================== 탭 ====================== */
-function switchTab(t){if(t!=='tuner'&&LT.on)$('#ltBtn').click();$$('#tabs button').forEach(b=>b.classList.toggle('on',b.dataset.tab===t));$$('.tab').forEach(s=>s.classList.toggle('on',s.id==='tab-'+t));
-  if(t==='coach')renderCoach();if(t==='rank')renderRank();if(t==='plan')renderPlan();if(t==='library')renderLibrary();if(t==='practice')setTimeout(drawLane,0);if(t==='metro')mRender();}
-$$('#tabs button').forEach(b=>b.onclick=()=>switchTab(b.dataset.tab));
+const PRACTICE_GROUP=['practice','library','tuner','metro'];let lastSub='practice';
+function switchTab(t){if(t!=='tuner'&&LT.on)$('#ltBtn').click();const inG=PRACTICE_GROUP.includes(t);if(inG)lastSub=t;
+  $$('#tabs button').forEach(b=>b.classList.toggle('on',b.dataset.tab===t||!!(inG&&b.dataset.group)));
+  $$('#subtabs button').forEach(b=>b.classList.toggle('on',b.dataset.sub===t));document.body.classList.toggle('in-practice',inG);
+  $$('.tab').forEach(s=>s.classList.toggle('on',s.id==='tab-'+t));
+  if(t==='home')renderHome();if(t==='coach')renderCoach();if(t==='rank')renderRank();if(t==='plan')renderPlan();if(t==='library')renderLibrary();if(t==='metro')mRender();if(t==='more')renderMore();
+  if(t==='practice')setTimeout(()=>{if(renderPending&&osmd&&osmd.Sheet&&scoreEl.clientWidth){renderScore();onSectionChange()}drawLane()},0);}
+$$('#tabs button').forEach(b=>b.onclick=()=>switchTab(b.dataset.group?lastSub:b.dataset.tab));
+$$('#subtabs button').forEach(b=>b.onclick=()=>switchTab(b.dataset.sub));
+$$('[data-go]').forEach(b=>b.onclick=()=>switchTab(b.dataset.go));
+$('#hmGo').onclick=()=>switchTab('practice');
+/* ---------- 홈: 오늘 연습, 할 일, 최근 기록, 내 랭킹 ---------- */
+function renderHome(){const tk=todayKey(),min=Math.round((practiceLog[tk]||0)/60),goal=settings.goalMin||30;
+  $('#hmDate').textContent=new Date().toLocaleDateString('ko-KR',{timeZone:'Asia/Seoul',month:'long',day:'numeric',weekday:'long'})+', 오늘 연습';
+  $('#hmMin').textContent=min;$('#hmGoal').textContent=` / 목표 ${goal}분`;$('#hmFill').style.width=Math.min(100,min/goal*100)+'%';
+  const st=streakDays();$('#hmStreak').textContent=min>=goal?'오늘 목표를 채웠어요.':st?`${st}일 연속 연습 중이에요. 오늘도 이어 가요.`:'오늘 첫 연습을 시작해 볼까요?';
+  $('#hmPiece').textContent=piece?piece.name:'';
+  const dow=new Date().getDay(),done=planDone[tk]||{},today=plans.filter(p=>p.days.includes(dow));
+  $('#hmTodo').innerHTML=today.length?today.slice(0,5).map(p=>`<label class="item"><input type="checkbox" data-hpd="${p.id}" ${done[p.id]?'checked':''}><div class="grow"><div class="name" style="${done[p.id]?'text-decoration:line-through;opacity:.6':''}">${esc(p.text)}</div><div class="meta">${p.min}분</div></div></label>`).join('')
+    :'<div class="empty">오늘 할 일이 없어요.<br><span class="hint">[일정 관리]에서 주간 계획을 만들어 보세요.</span></div>';
+  $$('[data-hpd]').forEach(c=>c.onchange=()=>{const d=planDone[tk]||(planDone[tk]={});d[c.dataset.hpd]=c.checked;LS.set('planDone',planDone);renderHome()});
+  const last=takes.slice(-5).reverse();
+  $('#hmTakes').innerHTML=last.length?`<table class="rank"><thead><tr><th>곡</th><th class="hide-s">구간</th><th class="num">점수</th><th class="hide-s">날짜</th></tr></thead><tbody>${last.map(t=>`<tr><td>${esc(t.pname)}</td><td class="hide-s">${t.sm+1}~${t.em+1}마디</td><td class="num">${t.score}</td><td class="hide-s">${kst(t.t)}</td></tr>`).join('')}</tbody></table>`
+    :'<div class="empty">아직 채점 기록이 없어요.<br><span class="hint">녹음·채점을 켜고 한 판 쳐 보세요.</span></div>';
+  renderHomeRank()}
+async function renderHomeRank(){const box=$('#hmRank');
+  if(!sbOn()){box.innerHTML='<div class="empty">랭킹 서버를 준비하고 있어요</div>';return}
+  const u=await sbUser();if(!u){box.innerHTML='<div class="empty">로그인하면 내 기록과 순위가 여기 보여요<br><button id="hmLogin" style="margin-top:10px">구글로 로그인하기</button></div>';$('#hmLogin').onclick=sbLogin;return}
+  box.innerHTML='<div class="hint">불러오는 중…</div>';
+  try{const rows=await sbGet(`scores?select=id,piece_key,piece_title,section,score,created_at,verified&user_id=eq.${u.id}&order=created_at.desc&limit=5`);
+    if(!rows.length){box.innerHTML='<div class="empty">아직 랭킹에 올린 기록이 없어요.<br><span class="hint">원템포로 친 결과에서 [랭킹에 올리기]를 눌러 보세요.</span></div>';return}
+    const ranks=await Promise.all(rows.map(async r=>{try{const q=`scores?select=id&piece_key=eq.${encodeURIComponent(r.piece_key)}&section=eq.${r.section}&or=(score.gt.${r.score},and(score.eq.${r.score},created_at.lt.${encodeURIComponent(r.created_at)}))`;
+      const res=await fetch(`${SB.url}/rest/v1/${q}`,{headers:sbHeaders({Prefer:'count=exact',Range:'0-0'},false)});const cr=res.headers.get('content-range')||'';const n=+(cr.split('/')[1]||0);return n+1}catch(e){return null}}));
+    box.innerHTML=`<table class="rank"><thead><tr><th>곡</th><th class="num">점수</th><th class="num">순위</th><th></th></tr></thead><tbody>${rows.map((r,i)=>`<tr><td>${esc(r.piece_title)}<div class="hint">${r.section.replace('-','~')}마디</div></td><td class="num">${r.score}</td><td class="num">${ranks[i]?ranks[i]+'위':'-'}</td><td>${r.score===100?(r.verified?'<span class="pill ok">인증됨</span>':'<span class="pill">확인 중</span>'):''}</td></tr>`).join('')}</tbody></table>`}
+  catch(e){box.innerHTML=`<div class="notice">불러오지 못했어요: ${esc(e.message)} <button id="hmRetry" style="margin-left:8px">다시 시도</button></div>`;$('#hmRetry').onclick=renderHomeRank}}
+/* ---------- 더 보기: 쇼핑몰, 쇼츠, 연습실 꾸미기 (주소는 config.js의 more) ---------- */
+function renderMore(){const m=CFG.more||{};
+  const items=[
+    {k:'shop',h:'베넷 쇼핑몰',d:'연습에 쓰는 소품과 추천 물건을 모아 두었어요.',btn:'쇼핑몰 가기'},
+    {k:'shorts',h:'Bless You 쇼츠',d:'여행·맛집과 취미 공간 이야기를 짧은 영상으로 만나 보세요.',btn:'쇼츠 보러 가기'},
+    {k:'studio',h:'Bless You 장소 페이지',d:'쇼츠에 나온 장소를 한곳에서 찾아볼 수 있어요.',btn:'장소 페이지 열기'},
+    {k:'room',h:'연습실 꾸미기',d:'방 크기와 예산에 맞춘 연습 공간 시안을 볼 수 있어요.',btn:'시안 보기'}];
+  $('#moreGrid').innerHTML=items.map(it=>{const u=m[it.k]||'';const ok=/^https:\/\//.test(u);
+    return `<div class="card"><div class="card-head"><h2>${it.h}</h2>${ok?'':'<span class="pill">준비 중</span>'}</div><p class="hint" style="margin:0 0 12px">${it.d}</p>${ok?`<a class="btn primary" href="${esc(u)}" target="_blank" rel="noopener">${it.btn}</a>`:'<button disabled>곧 열려요</button>'}</div>`}).join('')}
+/* ---------- 툴팁: Work OS 공통 말풍선(유리 판, 올라오며 나타나기) ---------- */
+(function tips(){const tt=document.createElement('div');tt.className='tt';tt.setAttribute('role','tooltip');document.body.appendChild(tt);let cur=null,timer=0;
+  const hide=()=>{clearTimeout(timer);tt.classList.remove('on');cur=null};
+  document.addEventListener('mouseover',e=>{const el=e.target.closest&&e.target.closest('[title],[data-tt]');if(!el||el===cur)return;
+    if(el.hasAttribute('title')){const t=el.getAttribute('title');if(!t)return;el.dataset.tt=t;el.removeAttribute('title');if(!el.getAttribute('aria-label'))el.setAttribute('aria-label',t)}
+    cur=el;clearTimeout(timer);timer=setTimeout(()=>{if(cur!==el)return;tt.textContent=el.dataset.tt;tt.style.left='0px';tt.style.top='0px';tt.classList.add('show');
+      const r=el.getBoundingClientRect(),w=tt.offsetWidth,h=tt.offsetHeight;let x=r.left+r.width/2-w/2,y=r.top-h-8;tt.classList.toggle('below',y<8);if(y<8)y=r.bottom+8;
+      x=Math.max(8,Math.min(innerWidth-w-8,x));tt.style.left=x+'px';tt.style.top=y+'px';requestAnimationFrame(()=>tt.classList.add('on'))},350)});
+  document.addEventListener('mouseout',e=>{if(cur&&!cur.contains(e.relatedTarget))hide()});
+  addEventListener('scroll',hide,true);document.addEventListener('mousedown',hide)})();
 
 /* ====================== 악기 ====================== */
 // 샘플·연습곡은 어느 악기용인지 안다(사용자 악보는 null = 악기 무관)
@@ -1515,14 +1630,14 @@ $('#instSel').onchange=async e=>{if(P.playing||WT.on)stopTake(true);settings.ins
 
 /* ====================== 시작 ====================== */
 (async function init(){
-  applyInstrument();renderARefs();updateTempoLbl();mRender();
+  applyInstrument();renderARefs();updateTempoLbl();mRender();try{renderHome()}catch(e){console.error(e)}
   await DB.open();
   let all=await DB.all('scores');
   if(!all.length){await addPiece(SAMPLE_NAME(),sampleXML(),'xml',{sample:settings.instrument});all=await DB.all('scores')}
   let rec=all.find(r=>r.id===settings.lastPiece)||all.sort((a,b)=>(b.last||b.added)-(a.last||a.added))[0];
   if(pieceInst(rec)&&pieceInst(rec)!==settings.instrument){const s=all.find(r=>pieceInst(r)===settings.instrument&&!r.exercise);if(s)rec=s}
   if(typeof opensheetmusicdisplay==='undefined'){$('#pSub').textContent='악보 엔진을 불러오지 못했습니다 — 인터넷 연결을 확인하세요';return}
-  await openPiece(rec);updateModeHint();
+  await openPiece(rec);updateModeHint();if($('#tab-home').classList.contains('on'))$('#hmPiece').textContent=piece?piece.name:'';
   if(SELFTEST)toast('자가시험 모드: 마이크 대신 가이드 멜로디를 입력으로 씁니다');
 })();
 if('serviceWorker' in navigator&&(location.protocol==='https:'||location.hostname==='localhost')&&!SELFTEST)navigator.serviceWorker.register('sw.js').catch(()=>{});
