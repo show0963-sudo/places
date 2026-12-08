@@ -757,9 +757,22 @@ let tapsV=[];$('#tapBpm').onclick=()=>{const t=performance.now();tapsV=tapsV.fil
 
 /* ====================== 재생·녹음·채점 엔진 ====================== */
 const P={playing:false,weak:null};const WT={on:false};let tickT=null,rafId=null,wakeLock=null;
+/* 속도는 구간(seg)별로 이어 붙인다: 연주 중에 속도를 바꾸면 다음 마디 첫 박부터 새 속도로 간다(영상 반주는 바로). */
+function segAtT(t){const S=P.segs;let k=0;while(k+1<S.length&&S[k+1].t0<=t)k++;return S[k]}
+function segAtQ(q){const S=P.segs;let k=0;while(k+1<S.length&&S[k+1].q0<=q)k++;return S[k]}
+function rAtQ(q){return P.useVideo||!P.segs?P.ratio:segAtQ(q).r}
+function qToCtx(q){const g=segAtQ(q);return g.t0+(q-g.q0)*60/(P.baseBpm*g.r)}
 function posQ(){
   if(P.useVideo){const media=P.anchorMedia+(ac.currentTime-P.anchorCtx)*P.ratio;return mediaToQ(P.pts,media,P.baseBpm/60)}
-  return P.startQ+(ac.currentTime-P.t0)*P.baseBpm*P.ratio/60}
+  const g=segAtT(ac.currentTime);return g.q0+(ac.currentTime-g.t0)*P.baseBpm*g.r/60}
+function liveRatio(r){if(!P.playing||mode==='wait')return;
+  if(P.useVideo){const now=ac.currentTime;P.anchorMedia=P.anchorMedia+(now-P.anchorCtx)*P.ratio;P.anchorCtx=now;P.ratio=r;P.minRatio=Math.min(P.minRatio,r);video.playbackRate=r;return}
+  // 이미 예약된 소리(앞 0.12초)와 겹치지 않게, 0.25초 넘게 남은 첫 마디 경계부터
+  const pq=posQ(),safeQ=pq+0.25*curQps(pq)*rAtQ(pq);let bq=P.startQ>safeQ?P.startQ:null;
+  if(bq==null){const i=measures.findIndex(x=>x.startQ>safeQ);bq=i>=0?measures[i].startQ:P.endQ}
+  if(bq>=P.endQ)return;
+  P.segs=P.segs.filter(g=>g.q0<bq-1e-6);const t0=qToCtx(bq);P.segs.push({q0:bq,t0,r});
+  const m=measures.findIndex(x=>Math.abs(x.startQ-bq)<1e-6);toast(`${m>=0?m+1+'마디':'다음 마디'}부터 ${Math.round(r*100)}%`,1600)}
 function curQps(q){return P.useVideo?qpsAt(P.pts,q,P.baseBpm/60):P.baseBpm/60}
 async function startTake(){
   if(mode==='wait')return startWait();
@@ -780,14 +793,14 @@ async function startTake(){
   if(settings.accScore!==false&&accNotes.length&&!videoReady)for(const a of accNotes)if(a.startQ>=startQ-1e-6&&a.startQ<endQ-1e-6)events.push({q:a.startQ,type:'acc',a});
   for(const n of notes)events.push({q:n.startQ,type:'note',n,detune:SELFTEST_ERR&&Math.random()<0.2?(Math.random()<0.5?-55:55):0});
   events.sort((a,b)=>a.q-b.q||(a.type==='click'?-1:1));
-  Object.assign(P,{playing:true,sm,em,startQ,endQ,ratio,baseBpm,countInQ,rec,frames:[],events,evPtr:0,notes,notePtr:0,startedAt:performance.now(),
+  Object.assign(P,{playing:true,sm,em,startQ,endQ,ratio,minRatio:ratio,baseBpm,countInQ,rec,frames:[],events,evPtr:0,notes,notePtr:0,startedAt:performance.now(),segs:null,
     useVideo:videoReady,stepPtr:stepAtQ(startQ)});
   cursorTo(P.stepPtr);
   if(P.useVideo){P.pts=syncPts();const tStart=Math.max(0,qToMedia(P.pts,startQ-countInQ,baseBpm/60));
     video.playbackRate=ratio;video.preservesPitch=true;video.mozPreservesPitch=true;video.webkitPreservesPitch=true;
     video.currentTime=tStart;try{await video.play()}catch(e){toast('영상 재생 실패: '+e.message);P.useVideo=false}
     P.anchorMedia=video.currentTime;P.anchorCtx=ac.currentTime;}
-  if(!P.useVideo)P.t0=ac.currentTime+0.15+countInQ*60/(baseBpm*ratio);
+  if(!P.useVideo){P.t0=ac.currentTime+0.15+countInQ*60/(baseBpm*ratio);P.segs=[{q0:startQ,t0:P.t0,r:ratio}]}
   $('#playBtn').disabled=true;$('#stopBtn').disabled=false;syncStage();$('#stScore').textContent='';
   try{if(navigator.wakeLock)wakeLock=await navigator.wakeLock.request('screen')}catch(e){}
   startTakeRec();
@@ -802,10 +815,11 @@ function tick(){
   if(!P.playing)return;
   if(P.useVideo){const drift=video.currentTime-(P.anchorMedia+(ac.currentTime-P.anchorCtx)*P.ratio);if(Math.abs(drift)>0.08||video.paused){P.anchorMedia=video.currentTime;P.anchorCtx=ac.currentTime}else P.anchorMedia+=drift*0.08
     if(video.ended){finishTake();return}}
-  const pq=posQ(),effBps=curQps(pq)*P.ratio,lookQ=0.12*effBps,now=ac.currentTime;
+  const pq=posQ(),effBps=curQps(pq)*rAtQ(pq),lookQ=0.12*effBps,now=ac.currentTime;
+  if(P.segs){const g=segAtT(now);if(g.r<P.minRatio)P.minRatio=g.r;P.ratio=g.r}
   while(P.evPtr<P.events.length&&P.events[P.evPtr].q<pq+lookQ){const ev=P.events[P.evPtr++];if(ev.q<pq-0.04*effBps)continue;
-    const when=now+Math.max(0,(ev.q-pq)/effBps);
-    if(ev.type==='click')click(when,ev.accent);else if(ev.type==='acc')playAcc(when,ev.a.midi,ev.a.durQ/effBps);else playNote(when,ev.n.midis,ev.n.durQ/effBps,ev.detune);}
+    const eb=curQps(ev.q)*rAtQ(ev.q),when=P.segs?Math.max(now,qToCtx(ev.q)):now+Math.max(0,(ev.q-pq)/effBps);
+    if(ev.type==='click')click(when,ev.accent);else if(ev.type==='acc')playAcc(when,ev.a.midi,ev.a.durQ/eb);else playNote(when,ev.n.midis,ev.n.durQ/eb,ev.detune);}
   const lat=(SELFTEST?20:settings.latencyMs)/1000*effBps;
   if(P.rec&&analyser){const r=readPitch();const voiced=r.f>0&&r.cl>=0.8;const fr={q:pq-lat,midi:voiced?freqToMidi(r.f):null,cl:r.cl};P.frames.push(fr);
     lastPitches.push(fr.midi);if(lastPitches.length>4)lastPitches.shift();}
@@ -817,11 +831,11 @@ function frame(){if(!P.playing)return;drawLane();
     $('#liveNote').textContent=noteName(r);$('#liveCents').textContent=(c>0?'+':'')+c+' 센트';$('#liveCents').style.color=Math.abs(c)<=settings.tolCents?'var(--good)':'var(--bad)'}
   else if(P.rec){$('#liveNote').textContent='–';$('#liveCents').textContent=''}
   const pq=posQ();const m=pq<P.startQ?null:measures.findIndex((x,i)=>pq>=x.startQ&&(i===measures.length-1||pq<measures[i+1].startQ));
-  $('#liveMeasure').textContent=pq<P.startQ?'카운트인…':`${m+1}마디 · ${Math.round(curQps(pq)*60*P.ratio)} BPM`;
+  $('#liveMeasure').textContent=pq<P.startQ?'카운트인…':`${m+1}마디 · ${Math.round(curQps(pq)*60*rAtQ(pq))} BPM`;
   if(document.body.classList.contains('stage')){$('#stNote').textContent=$('#liveNote').textContent;$('#stCents').textContent=$('#liveCents').textContent;$('#stCents').style.color=$('#liveCents').style.color;$('#stMeas').textContent=$('#liveMeasure').textContent}
   rafId=requestAnimationFrame(frame);}
 function evaluate(n){
-  const qps=curQps(n.startQ)*P.ratio,effMsQ=1000/qps;const F=P.frames;
+  const qps=curQps(n.startQ)*rAtQ(n.startQ),effMsQ=1000/qps;const F=P.frames;
   const centsTo=mi=>{let best=1e9;for(const t of n.midis){let d=(mi-t)*100;if(Math.abs(d)>600)d-=1200*Math.round(d/1200);if(Math.abs(d)<Math.abs(best))best=d}return best};
   const onTol=Math.max(35,settings.tolCents+8);const rawNear=mi=>n.midis.some(t=>Math.abs((mi-t)*100)<=onTol);
   const a=n.startQ+Math.min(0.2*n.durQ,0.5),b=n.startQ+0.9*n.durQ;
@@ -844,7 +858,7 @@ function finishTake(aborted){
   const secs=(performance.now()-P.startedAt)/1000;addPractice(secs);
   $('#playBtn').disabled=false;$('#stopBtn').disabled=true;syncStage();
   if(P.rec){const pq=P.notes.length?Infinity:0;while(P.notePtr<P.notes.length){const n=P.notes[P.notePtr];if(aborted&&n.startQ>posQ()-0.1)break;evaluate(n);P.notePtr++}}
-  const done=P.notes.slice(0,P.notePtr);
+  const done=P.notes.slice(0,P.notePtr);P.ratio=Math.min(P.ratio,P.minRatio||P.ratio);
   if(P.rec&&done.length>=3&&(!aborted||done.length>=P.notes.length*0.6))recordTake(done,secs,aborted);
   stopTakeRec();
   drawLane();
@@ -995,7 +1009,7 @@ $('#stopBtn').onclick=()=>stopTake();
 $$('#modeSeg button').forEach(b=>b.onclick=()=>setMode(b.dataset.mode));
 ['#secStart','#secEnd'].forEach(s=>$(s).addEventListener('change',onSectionChange));
 $('#secAll').onclick=()=>{$('#secStart').value=view.from+1;$('#secEnd').value=paged()?view.to+1:(measures.length||1);onSectionChange()};
-$('#ratio').oninput=()=>{updateTempoLbl();if(mode==='auto'&&piece){const k=secKey();secState[k]=Object.assign(secState[k]||{last:'-'},{ratio:getRatio()});LS.set('sections',secState)}};
+$('#ratio').oninput=()=>{updateTempoLbl();if(P.playing)liveRatio(getRatio());if(mode==='auto'&&piece){const k=secKey();secState[k]=Object.assign(secState[k]||{last:'-'},{ratio:getRatio()});LS.set('sections',secState)}};
 $('#baseBpm').onchange=()=>{updateTempoLbl();saveSync();renderSyncList()};
 for(const k of ['volAcc','volMel','volMet']){const el=$('#'+k);el.value=settings[k];el.oninput=()=>{settings[k]=+el.value;saveSettings();applyVolumes()}}
 $('#accChk').onchange=e=>{settings.accScore=e.target.checked;saveSettings()};
@@ -1016,7 +1030,7 @@ function exitStage(){if(!document.body.classList.contains('stage'))return;docume
   setTimeout(()=>{if(!P.playing&&!WT.on&&scoreReady)renderScore();drawLane()},350)}
 $('#stageBtn').onclick=enterStage;$('#stExit').onclick=exitStage;
 $('#stPlay').onclick=()=>{(P.playing||WT.on)?stopTake():(P.loopsLeft=null,startTake())};
-$$('[data-st]').forEach(b=>b.onclick=()=>{setRatio(clamp(getRatio()+ +b.dataset.st/100,0.4,1.2));$('#ratio').oninput();syncStage();if(P.playing)toast('다음 판부터 적용돼요')});
+$$('[data-st]').forEach(b=>b.onclick=()=>{setRatio(clamp(getRatio()+ +b.dataset.st/100,0.4,1.2));$('#ratio').oninput();syncStage()});
 document.addEventListener('fullscreenchange',()=>{if(!document.fullscreenElement&&document.body.classList.contains('stage'))exitStage()});
 document.addEventListener('keydown',e=>{if(e.key==='Escape')exitStage()});
 
