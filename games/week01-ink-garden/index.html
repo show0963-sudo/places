@@ -4,717 +4,155 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <meta name="theme-color" content="#F2F2F7">
-<title>잉크 정원 | 1주차 게임</title>
+<title>잉크 정원 | 게임방</title>
+<meta name="description" content="번지는 잉크를 지우고 꽃을 피우는 서바이벌 액션. 캐릭터 4종, 무기 진화, 보스, 스테이지 3곳.">
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css">
-<style>
-:root{
-  --bg-base:#F2F2F7; --bg-s1:#FFFFFF; --chip-bg:#EFEFF4;
-  --line-soft:rgba(112,115,124,.08); --line-1:rgba(112,115,124,.16);
-  --txt:#171719; --txt-2:rgba(46,47,51,.88); --txt-3:rgba(55,56,60,.72);
-  --accent:#007AFF; --accent-hover:#0068DB; --accent-soft:#EAF3FF;
-  --ok:#248A3D; --warn:#9A5800; --danger:#E0352B;
-  --r-card:22px; --r-inner:12px;
-  --gl-bg:rgba(255,255,255,.62); --gl-bg-2:rgba(255,255,255,.38); --gl-rim:rgba(255,255,255,.85); --gl-edge:rgba(0,0,0,.07);
-  --gl-sh:0 10px 30px -12px rgba(0,0,0,.18),0 2px 6px -2px rgba(0,0,0,.06); --gl-blur:blur(22px) saturate(1.8);
-  --font-sans:"Pretendard Variable","Pretendard","Malgun Gothic",system-ui,sans-serif;
-}
-*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
-html,body{margin:0;height:100%;overflow:hidden;background:var(--bg-base);font-family:var(--font-sans);color:var(--txt);
-  -webkit-user-select:none;user-select:none;touch-action:none;overscroll-behavior:none}
-canvas{position:fixed;inset:0;width:100%;height:100%;display:block}
-.glass{background:linear-gradient(160deg,var(--gl-bg),var(--gl-bg-2));-webkit-backdrop-filter:var(--gl-blur);backdrop-filter:var(--gl-blur);
-  box-shadow:inset 0 1px 0 var(--gl-rim),inset 0 0 0 1px var(--gl-edge),var(--gl-sh)}
-.hud{position:fixed;left:0;right:0;top:0;padding:calc(env(safe-area-inset-top) + 10px) 12px 0;display:flex;gap:8px;align-items:flex-start;pointer-events:none;z-index:5}
-.hud .panel{border-radius:18px;padding:10px 14px;pointer-events:auto}
-.stat{flex:1;min-width:0}
-.row{display:flex;align-items:center;gap:8px}
-.lv{font-weight:700;font-size:13px;color:var(--accent);white-space:nowrap}
-.bar{height:8px;border-radius:999px;background:rgba(112,115,124,.16);overflow:hidden;flex:1}
-.bar i{display:block;height:100%;width:0;border-radius:999px;transition:width .12s}
-.bar.hp i{background:var(--danger)} .bar.xp i{background:var(--accent)}
-.stat .row+.row{margin-top:7px}
-.small{font-size:12px;color:var(--txt-3);white-space:nowrap;font-variant-numeric:tabular-nums}
-.timer{font-size:20px;font-weight:700;font-variant-numeric:tabular-nums;text-align:center;min-width:76px}
-.timer small{display:block;font-size:11px;font-weight:500;color:var(--txt-3)}
-.icon-btn{width:44px;height:44px;border-radius:999px;border:0;display:grid;place-items:center;cursor:pointer;color:var(--txt);padding:0}
-.icon-btn svg{width:20px;height:20px}
-.overlay{position:fixed;inset:0;display:none;align-items:center;justify-content:center;padding:20px;z-index:10;background:rgba(242,242,247,.35)}
-.overlay.on{display:flex}
-.sheet{width:min(440px,100%);border-radius:var(--r-card);padding:24px 20px 20px;text-align:center;max-height:100%;overflow:auto}
-.eyebrow{font-size:12px;font-weight:600;color:var(--accent);letter-spacing:.04em}
-h1{font-size:30px;margin:6px 0 6px;letter-spacing:-.02em}
-h2{font-size:22px;margin:4px 0 6px;letter-spacing:-.01em}
-.desc{font-size:14px;line-height:1.55;color:var(--txt-2);margin:0 0 16px}
-.btn{border:0;border-radius:999px;padding:14px 22px;font:600 16px var(--font-sans);cursor:pointer;width:100%}
-.btn.primary{background:var(--accent);color:#fff} .btn.primary:active{background:var(--accent-hover)}
-.btn.ghost{background:var(--chip-bg);color:var(--txt);margin-top:8px}
-.how{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:0 0 16px;text-align:left}
-.how div{background:var(--bg-s1);border-radius:var(--r-inner);padding:10px 12px;font-size:13px;line-height:1.45;color:var(--txt-2);box-shadow:inset 0 0 0 1px var(--line-soft)}
-.how b{display:block;color:var(--txt);font-size:13px;margin-bottom:2px}
-.cards{display:grid;gap:10px;margin-top:14px}
-.card{display:flex;gap:12px;align-items:center;text-align:left;background:var(--bg-s1);border:0;border-radius:16px;padding:14px;cursor:pointer;
-  box-shadow:0 1px 2px rgba(0,0,0,.04),inset 0 0 0 1px var(--line-soft);font-family:var(--font-sans);color:var(--txt);width:100%}
-.card:hover,.card:focus-visible{box-shadow:inset 0 0 0 2px var(--accent);outline:none}
-.card .ic{width:44px;height:44px;border-radius:12px;background:var(--accent-soft);display:grid;place-items:center;flex:none}
-.card .ic svg{width:24px;height:24px;color:var(--accent)}
-.card b{font-size:15px;display:block}
-.card span{font-size:13px;color:var(--txt-3);line-height:1.4}
-.card em{font-style:normal;font-size:11px;font-weight:700;color:var(--accent);background:var(--accent-soft);border-radius:999px;padding:2px 8px;margin-left:6px;vertical-align:2px}
-.results{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:14px 0 16px}
-.results div{background:var(--bg-s1);border-radius:var(--r-inner);padding:10px 6px;box-shadow:inset 0 0 0 1px var(--line-soft)}
-.results b{display:block;font-size:20px;font-variant-numeric:tabular-nums}
-.results span{font-size:12px;color:var(--txt-3)}
-.best{font-size:13px;color:var(--txt-3);margin:-4px 0 14px}
-.toast{position:fixed;left:50%;top:calc(env(safe-area-inset-top) + 86px);transform:translateX(-50%);border-radius:999px;padding:8px 16px;font-size:14px;font-weight:600;z-index:6;opacity:0;transition:opacity .25s;pointer-events:none;white-space:nowrap}
-.toast.on{opacity:1}
-.hint{position:fixed;left:0;right:0;bottom:calc(env(safe-area-inset-bottom) + 18px);text-align:center;font-size:13px;color:var(--txt-3);pointer-events:none;z-index:4;transition:opacity .6s}
-</style>
+<link rel="stylesheet" href="style.css">
 </head>
 <body>
 <canvas id="cv"></canvas>
+<div class="vignette" id="vignette"></div>
 
-<div class="hud" id="hud" style="display:none">
-  <div class="panel glass stat">
-    <div class="row"><span class="lv" id="lv">Lv 1</span><div class="bar xp"><i id="xpb"></i></div></div>
-    <div class="row"><svg width="14" height="14" viewBox="0 0 24 24" fill="#E0352B" aria-hidden="true"><path d="M12 21s-7.5-4.6-9.5-9.2C1.2 8.6 3.3 5 6.8 5c2 0 3.6 1.1 5.2 3 1.6-1.9 3.2-3 5.2-3 3.5 0 5.6 3.6 4.3 6.8C19.5 16.4 12 21 12 21z"/></svg><div class="bar hp"><i id="hpb"></i></div><span class="small" id="kills">0 처치</span></div>
+<!-- 게임 중 화면 -->
+<div class="hud" id="hud" hidden>
+  <div class="hud-top">
+    <div class="panel glass stat">
+      <div class="row"><span class="lv" id="lv">Lv 1</span><div class="bar xp"><i id="xpb"></i></div></div>
+      <div class="row"><svg class="heart" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21s-7.5-4.6-9.5-9.2C1.2 8.6 3.3 5 6.8 5c2 0 3.6 1.1 5.2 3 1.6-1.9 3.2-3 5.2-3 3.5 0 5.6 3.6 4.3 6.8C19.5 16.4 12 21 12 21z"/></svg><div class="bar hp"><i id="hpb"></i></div><span class="small" id="kills">0</span></div>
+    </div>
+    <div class="panel glass timer"><b id="timer">0:00</b><small id="goal">보스 10:00</small></div>
+    <button class="icon-btn glass" id="pauseBtn" aria-label="일시정지"><svg viewBox="0 0 24 24" fill="currentColor"><rect x="6" y="5" width="4" height="14" rx="1.5"/><rect x="14" y="5" width="4" height="14" rx="1.5"/></svg></button>
   </div>
-  <div class="panel glass timer" id="timer">0:00<small>목표 5:00</small></div>
-  <button class="icon-btn glass" id="pauseBtn" aria-label="일시정지"><svg viewBox="0 0 24 24" fill="currentColor"><rect x="6" y="5" width="4" height="14" rx="1.5"/><rect x="14" y="5" width="4" height="14" rx="1.5"/></svg></button>
+  <div class="slots" id="slots"></div>
+  <div class="boss glass" id="bossBar" hidden><span id="bossName">먹물 군주</span><div class="bar boss-hp"><i id="bossHp"></i></div></div>
 </div>
 <div class="toast glass" id="toast"></div>
-<div class="hint" id="hint">화면 아무 곳이나 누른 채로 끌어서 움직여요</div>
+<div class="hint" id="hint"></div>
 
-<div class="overlay on" id="startOv">
-  <div class="sheet glass">
-    <div class="eyebrow">이번 주 게임 · 1주차</div>
-    <h1>잉크 정원</h1>
-    <p class="desc">하얀 종이 정원에 잉크 얼룩이 번지고 있어요. 파란 펜 정령이 되어 5분 동안 정원을 지켜 주세요. 공격은 자동이고, 움직이기만 하면 돼요.</p>
-    <div class="how">
-      <div><b>움직이기</b>폰은 화면을 누른 채 끌기, PC는 WASD나 방향키</div>
-      <div><b>성장하기</b>얼룩이 남긴 파란 조각을 모으면 레벨이 올라요</div>
-      <div><b>고르기</b>레벨이 오르면 능력 3개 중 하나를 골라요</div>
-      <div><b>이기기</b>5분을 버티면 정원을 지킨 거예요</div>
+<!-- 첫 화면 -->
+<section class="screen on" id="scrTitle">
+  <div class="title-wrap">
+    <div class="chip-ink glass"><span class="drop"></span><b id="inkTitle">0</b> 잉크 방울</div>
+    <div class="logo">
+      <div class="eyebrow">게임방 1호작</div>
+      <h1>잉크 정원</h1>
+      <p>번지는 잉크를 지우면 그 자리에 꽃이 펴요.<br>10분을 버티고 먹물 군주를 물리쳐 정원을 되찾아요.</p>
     </div>
-    <p class="best" id="bestStart"></p>
-    <button class="btn primary" id="startBtn">시작하기</button>
-    <button class="btn ghost" id="soundBtn">소리 켜짐</button>
-    <a class="btn ghost" href="../" style="display:block;text-decoration:none">게임방으로</a>
+    <div class="menu">
+      <button class="btn primary big" data-go="scrSelect">시작하기</button>
+      <div class="menu-row">
+        <button class="btn ghost" data-go="scrShop">상점</button>
+        <button class="btn ghost" data-go="scrRecords">기록</button>
+        <button class="btn ghost" data-go="scrSettings">설정</button>
+      </div>
+      <a class="btn link" href="../">게임방으로</a>
+    </div>
   </div>
-</div>
+</section>
 
-<div class="overlay" id="levelOv">
+<!-- 캐릭터·스테이지 고르기 -->
+<section class="screen" id="scrSelect">
+  <div class="sheet glass wide">
+    <div class="sheet-head"><button class="back" data-go="scrTitle" aria-label="뒤로"><svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg></button><h2>정령과 정원 고르기</h2></div>
+    <div class="label">정령</div>
+    <div class="char-grid" id="charGrid"></div>
+    <div class="label">정원</div>
+    <div class="stage-grid" id="stageGrid"></div>
+    <button class="btn primary big" id="goBtn">이 조합으로 시작</button>
+  </div>
+</section>
+
+<!-- 상점 -->
+<section class="screen" id="scrShop">
+  <div class="sheet glass wide">
+    <div class="sheet-head"><button class="back" data-go="scrTitle" aria-label="뒤로"><svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg></button><h2>상점</h2><div class="chip-ink sm"><span class="drop"></span><b id="inkShop">0</b></div></div>
+    <p class="desc">잉크 방울로 정령을 영구히 강하게 만들어요. 게임이 끝나면 처치 수와 버틴 시간만큼 방울을 받아요.</p>
+    <div class="shop-list" id="shopList"></div>
+  </div>
+</section>
+
+<!-- 기록 -->
+<section class="screen" id="scrRecords">
+  <div class="sheet glass wide">
+    <div class="sheet-head"><button class="back" data-go="scrTitle" aria-label="뒤로"><svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg></button><h2>기록</h2></div>
+    <div class="rec-stats" id="recStats"></div>
+    <div class="label">업적 <span id="achCount"></span></div>
+    <div class="ach-list" id="achList"></div>
+  </div>
+</section>
+
+<!-- 설정 -->
+<section class="screen" id="scrSettings">
+  <div class="sheet glass">
+    <div class="sheet-head"><button class="back" data-go="scrTitle" aria-label="뒤로"><svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg></button><h2>설정</h2></div>
+    <div class="set-list">
+      <label class="set"><span>배경 음악</span><input type="checkbox" id="setMusic"><i></i></label>
+      <label class="set"><span>효과음</span><input type="checkbox" id="setSfx"><i></i></label>
+      <label class="set"><span>화면 흔들림</span><input type="checkbox" id="setShake"><i></i></label>
+      <label class="set"><span>피해 숫자</span><input type="checkbox" id="setNums"><i></i></label>
+      <label class="set"><span>진동 (폰)</span><input type="checkbox" id="setVib"><i></i></label>
+    </div>
+    <button class="btn ghost" id="resetBtn">기록 모두 지우기</button>
+  </div>
+</section>
+
+<!-- 레벨업 -->
+<section class="screen dim" id="scrLevel">
   <div class="sheet glass">
     <div class="eyebrow" id="lvEyebrow">레벨 2</div>
     <h2>능력을 하나 골라요</h2>
     <div class="cards" id="cards"></div>
+    <button class="btn ghost" id="rerollBtn">다시 고르기</button>
   </div>
-</div>
+</section>
 
-<div class="overlay" id="pauseOv">
+<!-- 상자 -->
+<section class="screen dim" id="scrChest">
+  <div class="sheet glass">
+    <div class="chest-art" id="chestArt"></div>
+    <div class="eyebrow" id="chestEyebrow">보물 상자</div>
+    <h2 id="chestTitle">상자를 열었어요</h2>
+    <div class="cards" id="chestCards"></div>
+    <button class="btn primary" id="chestOk">계속하기</button>
+  </div>
+</section>
+
+<!-- 일시정지 -->
+<section class="screen dim" id="scrPause">
   <div class="sheet glass">
     <h2>잠시 멈춤</h2>
     <p class="desc" id="pauseInfo"></p>
+    <div class="build" id="pauseBuild"></div>
     <button class="btn primary" id="resumeBtn">계속하기</button>
-    <button class="btn ghost" id="pauseSound">소리 켜짐</button>
-    <button class="btn ghost" id="quitBtn">처음으로</button>
+    <div class="menu-row">
+      <button class="btn ghost" id="pMusic">음악</button>
+      <button class="btn ghost" id="pSfx">효과음</button>
+    </div>
+    <button class="btn ghost danger" id="quitBtn">포기하고 나가기</button>
   </div>
-</div>
+</section>
 
-<div class="overlay" id="endOv">
+<!-- 결과 -->
+<section class="screen dim" id="scrEnd">
   <div class="sheet glass">
     <div class="eyebrow" id="endEyebrow">결과</div>
-    <h2 id="endTitle">정원을 지켰어요</h2>
+    <h2 id="endTitle">정원을 되찾았어요</h2>
     <div class="results">
       <div><b id="rTime">0:00</b><span>버틴 시간</span></div>
       <div><b id="rKills">0</b><span>처치</span></div>
       <div><b id="rLv">1</b><span>레벨</span></div>
     </div>
-    <p class="best" id="bestEnd"></p>
+    <div class="earn"><span class="drop"></span><b id="rInk">+0</b> 잉크 방울을 얻었어요</div>
+    <div class="unlocks" id="rUnlocks"></div>
+    <div class="build" id="endBuild"></div>
     <button class="btn primary" id="againBtn">다시 하기</button>
-    <button class="btn ghost" id="shareBtn">결과 복사하기</button>
+    <div class="menu-row">
+      <button class="btn ghost" id="toTitleBtn">처음으로</button>
+      <button class="btn ghost" id="shareBtn">결과 복사</button>
+    </div>
   </div>
-</div>
+</section>
 
-<script>
-(() => {
-'use strict';
-const C = {accent:'#007AFF', soft:'#EAF3FF', ink:'#2B2D33', ink2:'#46474C', danger:'#E0352B', warn:'#FF9500', ok:'#34C759', grid:'rgba(112,115,124,.13)'};
-const GOAL = 300; // 초
-const cv = document.getElementById('cv'), ctx = cv.getContext('2d');
-let W = 0, H = 0, DPR = 1, zoom = 1;
-function resize(){
-  DPR = Math.min(window.devicePixelRatio || 1, 2);
-  W = innerWidth; H = innerHeight;
-  cv.width = W * DPR; cv.height = H * DPR;
-  zoom = Math.max(0.72, Math.min(1, Math.min(W, H) / 560));
-}
-addEventListener('resize', resize); resize();
-
-const $ = id => document.getElementById(id);
-const store = {
-  get(k, d){ try{ const v = localStorage.getItem('inkgarden.' + k); return v === null ? d : JSON.parse(v); }catch(e){ return d; } },
-  set(k, v){ try{ localStorage.setItem('inkgarden.' + k, JSON.stringify(v)); }catch(e){} }
-};
-
-/* 소리: 짧은 합성음만 */
-let soundOn = store.get('sound', true), actx = null;
-function beep(freq, dur, type, vol){
-  if(!soundOn) return;
-  try{
-    if(!actx) actx = new (window.AudioContext || window.webkitAudioContext)();
-    const o = actx.createOscillator(), g = actx.createGain(), t = actx.currentTime;
-    o.type = type || 'sine'; o.frequency.setValueAtTime(freq, t);
-    g.gain.setValueAtTime(vol || .05, t); g.gain.exponentialRampToValueAtTime(.0001, t + dur);
-    o.connect(g).connect(actx.destination); o.start(t); o.stop(t + dur);
-  }catch(e){}
-}
-let lastPickSnd = 0;
-function sndPick(){ const n = performance.now(); if(n - lastPickSnd > 45){ lastPickSnd = n; beep(880 + Math.random()*240, .07, 'sine', .025); } }
-function setSoundLabels(){ $('soundBtn').textContent = $('pauseSound').textContent = soundOn ? '소리 켜짐' : '소리 꺼짐'; }
-function toggleSound(){ soundOn = !soundOn; store.set('sound', soundOn); setSoundLabels(); if(soundOn) beep(660,.1); }
-$('soundBtn').onclick = toggleSound; $('pauseSound').onclick = toggleSound; setSoundLabels();
-
-/* 입력 */
-const keys = {};
-addEventListener('keydown', e => {
-  keys[e.code] = true;
-  if((e.code === 'Escape' || e.code === 'KeyP') && state === 'play') pause();
-  else if((e.code === 'Escape' || e.code === 'KeyP') && state === 'pause') resume();
-  if(state === 'level' && /^Digit[1-3]$/.test(e.code)){ const b = $('cards').children[+e.code.slice(5) - 1]; if(b) b.click(); }
-});
-addEventListener('keyup', e => { keys[e.code] = false; });
-addEventListener('blur', () => { for(const k in keys) keys[k] = false; if(state === 'play') pause(); });
-document.addEventListener('visibilitychange', () => { if(document.hidden && state === 'play') pause(); });
-const stick = {on:false, id:null, ox:0, oy:0, x:0, y:0};
-cv.addEventListener('pointerdown', e => {
-  if(state !== 'play' || stick.on) return;
-  stick.on = true; stick.id = e.pointerId; stick.ox = stick.x = e.clientX; stick.oy = stick.y = e.clientY;
-  try{ cv.setPointerCapture(e.pointerId); }catch(_){}
-  $('hint').style.opacity = 0;
-});
-cv.addEventListener('pointermove', e => { if(stick.on && e.pointerId === stick.id){ stick.x = e.clientX; stick.y = e.clientY; } });
-const endStick = e => { if(e.pointerId === stick.id){ stick.on = false; stick.id = null; } };
-cv.addEventListener('pointerup', endStick); cv.addEventListener('pointercancel', endStick);
-
-/* 게임 상태 */
-let state = 'menu', P, enemies, bullets, gems, parts, rings, waves, texts, time, kills, spawnAcc, eliteAt, nextId, shake, pendingLv;
-const rnd = (a, b) => a + Math.random() * (b - a);
-
-const UPG = {
-  pen:   {name:'파란 잉크탄', max:6, desc:l => l === 1 ? '가장 가까운 얼룩에 잉크탄을 쏴요' : ['', '', '한 번에 2발', '더 세고 빨라요', '한 번에 3발', '얼룩을 뚫고 지나가요', '한 번에 5발'][l],
-          icon:'<path d="M4 20l4-1 11-11-3-3L5 16l-1 4z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/>'},
-  orbit: {name:'지우개 고리', max:6, desc:l => l === 1 ? '몸 주변을 도는 지우개가 생겨요' : '지우개가 하나 더, 조금 더 세게',
-          icon:'<circle cx="12" cy="12" r="7" fill="none" stroke="currentColor" stroke-width="2" stroke-dasharray="4 3"/><circle cx="19" cy="12" r="2.5" fill="currentColor"/>'},
-  wave:  {name:'물결 번짐', max:6, desc:l => l === 1 ? '주기적으로 물결이 퍼져 얼룩을 밀어내요' : '물결이 더 넓고 자주 퍼져요',
-          icon:'<circle cx="12" cy="12" r="3" fill="currentColor"/><circle cx="12" cy="12" r="7" fill="none" stroke="currentColor" stroke-width="2"/><circle cx="12" cy="12" r="10.5" fill="none" stroke="currentColor" stroke-width="1.4" opacity=".5"/>'},
-  stamp: {name:'도장 낙하', max:6, desc:l => l === 1 ? '무작위 얼룩 위에 도장이 떨어져요' : '도장이 더 많고 넓어요',
-          icon:'<rect x="7" y="3" width="10" height="9" rx="2" fill="none" stroke="currentColor" stroke-width="2"/><rect x="4" y="14" width="16" height="4" rx="1.5" fill="currentColor"/>'},
-  speed: {name:'가벼운 발걸음', max:5, desc:() => '이동 속도 +12%',
-          icon:'<path d="M5 12h11M12 6l6 6-6 6" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/>'},
-  heart: {name:'두꺼운 종이', max:5, desc:() => '최대 체력 +20, 체력 모두 회복',
-          icon:'<path d="M12 20s-7-4.3-8.8-8.5C2 8.5 4 5.2 7.2 5.2c1.9 0 3.3 1 4.8 2.8 1.5-1.8 2.9-2.8 4.8-2.8 3.2 0 5.2 3.3 4 6.3C19 15.7 12 20 12 20z" fill="currentColor"/>'},
-  magnet:{name:'자석 펜촉', max:4, desc:() => '조각을 끌어오는 거리 +40%',
-          icon:'<path d="M6 4v8a6 6 0 0012 0V4h-4v8a2 2 0 01-4 0V4H6z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/>'},
-  power: {name:'진한 잉크', max:5, desc:() => '모든 공격 피해 +15%',
-          icon:'<path d="M12 3c3 4.5 6 7.6 6 11a6 6 0 01-12 0c0-3.4 3-6.5 6-11z" fill="currentColor"/>'}
-};
-
-function reset(){
-  P = {x:0, y:0, r:14, hp:100, maxHp:100, speed:175, lv:1, xp:0, next:6, magnet:90, dmg:1, inv:0, face:0,
-       up:{pen:1, orbit:0, wave:0, stamp:0, speed:0, heart:0, magnet:0, power:0}, penT:0, waveT:0, stampT:0, orbA:0, regenT:0};
-  enemies = []; bullets = []; gems = []; parts = []; waves = []; texts = []; rings = [];
-  time = 0; kills = 0; spawnAcc = 0; eliteAt = 60; nextId = 1; shake = 0; pendingLv = 0;
-}
-
-function xpNeed(lv){ return Math.floor(6 + lv * 4 + Math.pow(lv, 1.6)); }
-
-/* 적: 작은 얼룩, 빠른 물방울, 큰 얼룩(죽으면 둘로), 정예 */
-function spawnEnemy(kind){
-  const ang = Math.random() * Math.PI * 2;
-  const dist = Math.hypot(W, H) / zoom / 2 + 60;
-  const x = P.x + Math.cos(ang) * dist, y = P.y + Math.sin(ang) * dist;
-  makeEnemy(kind, x, y);
-}
-function makeEnemy(kind, x, y){
-  const t = time / 60, hpScale = 1 + t * 0.55;
-  let e;
-  if(kind === 'drop')       e = {r:9,  hp:5 * hpScale,  spd:118 + t * 6, dmg:7,  xp:1, col:C.ink2};
-  else if(kind === 'big')   e = {r:22, hp:38 * hpScale, spd:52 + t * 3,  dmg:16, xp:4, col:C.ink};
-  else if(kind === 'elite') e = {r:34, hp:260 * hpScale, spd:62, dmg:24, xp:25, col:'#1B1C20', elite:true};
-  else                      e = {r:13, hp:10 * hpScale, spd:70 + t * 5,  dmg:10, xp:1, col:C.ink};
-  Object.assign(e, {id:nextId++, kind, x, y, maxHp:e.hp, hit:0, kx:0, ky:0, wob:Math.random() * 6.28, seed:Math.random() * 100});
-  enemies.push(e); return e;
-}
-
-function nearestEnemy(x, y, maxD){
-  let best = null, bd = maxD * maxD;
-  for(const e of enemies){ const d = (e.x - x) ** 2 + (e.y - y) ** 2; if(d < bd){ bd = d; best = e; } }
-  return best;
-}
-
-function damage(e, amt, kx, ky){
-  if(e.dead) return;
-  amt *= P.dmg; e.hp -= amt; e.hit = .1;
-  if(kx || ky){ const k = e.elite ? .25 : 1; e.kx += kx * k; e.ky += ky * k; }
-  if(Math.random() < .35) texts.push({x:e.x + rnd(-6, 6), y:e.y - e.r, v:Math.round(amt), t:.6});
-  if(e.hp <= 0) kill(e);
-}
-function kill(e){
-  e.dead = true; kills++;
-  beep(e.elite ? 140 : 220 + Math.random() * 80, e.elite ? .4 : .06, 'triangle', e.elite ? .09 : .03);
-  for(let i = 0; i < (e.elite ? 26 : 7); i++){
-    const a = Math.random() * 6.28, s = rnd(40, 160);
-    parts.push({x:e.x, y:e.y, vx:Math.cos(a) * s, vy:Math.sin(a) * s, r:rnd(2, e.r / 3), t:rnd(.3, .7), col:e.col});
-  }
-  if(e.kind === 'big'){ for(let i = 0; i < 2; i++){ const c = makeEnemy('blot', e.x + rnd(-10, 10), e.y + rnd(-10, 10)); c.kx = rnd(-120, 120); c.ky = rnd(-120, 120); } }
-  if(e.elite){ for(let i = 0; i < 12; i++) gems.push({x:e.x + rnd(-30, 30), y:e.y + rnd(-30, 30), v:3, big:true}); gems.push({x:e.x, y:e.y, heal:true}); toast('정예 얼룩을 지웠어요'); }
-  else gems.push({x:e.x, y:e.y, v:e.xp, big:e.xp > 1});
-  if(!e.elite && Math.random() < .006) gems.push({x:e.x + 8, y:e.y, heal:true});
-  if(!e.elite && Math.random() < .004) gems.push({x:e.x - 8, y:e.y, mag:true});
-}
-
-let toastT = 0;
-function toast(msg){ const t = $('toast'); t.textContent = msg; t.classList.add('on'); toastT = 2; }
-
-/* 무기 */
-function weapons(dt){
-  const u = P.up;
-  // 잉크탄
-  if(u.pen){
-    P.penT -= dt;
-    const rate = [0, .9, .85, .62, .58, .55, .45][u.pen];
-    if(P.penT <= 0){
-      const tgt = nearestEnemy(P.x, P.y, 520);
-      if(tgt){
-        P.penT = rate;
-        const n = [0, 1, 2, 2, 3, 3, 5][u.pen], spread = .16;
-        const base = Math.atan2(tgt.y - P.y, tgt.x - P.x);
-        for(let i = 0; i < n; i++){
-          const a = base + (i - (n - 1) / 2) * spread, s = 430;
-          bullets.push({x:P.x, y:P.y, vx:Math.cos(a) * s, vy:Math.sin(a) * s, t:1.3, dmg:u.pen >= 4 ? 9 : 6, pierce:u.pen >= 5 ? 2 : 0, hitIds:[]});
-        }
-        beep(520, .05, 'square', .015);
-      }
-    }
-  }
-  // 지우개 고리
-  if(u.orbit){
-    const n = u.orbit + 1, R = 62 + u.orbit * 4;
-    P.orbA += dt * (2.4 + u.orbit * .2);
-    rings = [];
-    for(let i = 0; i < n; i++){
-      const a = P.orbA + i * Math.PI * 2 / n;
-      rings.push({x:P.x + Math.cos(a) * R, y:P.y + Math.sin(a) * R});
-    }
-    for(const o of rings) for(const e of enemies){
-      if(e.dead) continue;
-      const dx = e.x - o.x, dy = e.y - o.y;
-      if(dx * dx + dy * dy < (e.r + 11) ** 2 && (e.ohit || 0) <= 0){
-        const d = Math.hypot(dx, dy) || 1; e.ohit = .35;
-        damage(e, 5 + u.orbit * 2.5, dx / d * 160, dy / d * 160);
-      }
-    }
-  } else rings = [];
-  // 물결
-  if(u.wave){
-    P.waveT -= dt;
-    if(P.waveT <= 0){
-      P.waveT = Math.max(1.4, 3.6 - u.wave * .35);
-      waves.push({x:P.x, y:P.y, r:10, max:110 + u.wave * 22, hit:new Set()});
-      beep(300, .25, 'sine', .04);
-    }
-  }
-  for(const w of waves){
-    w.r += dt * 380;
-    for(const e of enemies){
-      if(e.dead || w.hit.has(e.id)) continue;
-      const d = Math.hypot(e.x - w.x, e.y - w.y);
-      if(d < w.r + e.r && d > w.r - 26){ w.hit.add(e.id); damage(e, 7 + u.wave * 3, (e.x - w.x) / (d || 1) * 320, (e.y - w.y) / (d || 1) * 320); }
-    }
-  }
-  waves = waves.filter(w => w.r < w.max);
-  // 도장
-  if(u.stamp){
-    P.stampT -= dt;
-    if(P.stampT <= 0 && enemies.length){
-      P.stampT = Math.max(.8, 2.2 - u.stamp * .2);
-      const n = 1 + Math.floor(u.stamp / 2);
-      for(let i = 0; i < n; i++){
-        const near = enemies.filter(e => Math.abs(e.x - P.x) < W / zoom / 2 && Math.abs(e.y - P.y) < H / zoom / 2);
-        const e = near[Math.floor(Math.random() * near.length)];
-        if(!e) break;
-        parts.push({stamp:true, x:e.x, y:e.y, r:44 + u.stamp * 8, t:.45, fall:.18, dmg:14 + u.stamp * 6, done:false});
-      }
-    }
-  }
-  // 진한 잉크 반영 (power는 P.dmg에 반영됨)
-}
-
-/* 업데이트 */
-function update(dt){
-  time += dt;
-  // 이동
-  let mx = 0, my = 0;
-  if(keys.KeyA || keys.ArrowLeft) mx -= 1; if(keys.KeyD || keys.ArrowRight) mx += 1;
-  if(keys.KeyW || keys.ArrowUp) my -= 1;   if(keys.KeyS || keys.ArrowDown) my += 1;
-  if(stick.on){
-    const dx = stick.x - stick.ox, dy = stick.y - stick.oy, d = Math.hypot(dx, dy);
-    if(d > 6){ const m = Math.min(1, d / 50); mx = dx / d * m; my = dy / d * m; }
-    if(d > 70){ stick.ox = stick.x - dx / d * 70; stick.oy = stick.y - dy / d * 70; }
-  }
-  const ml = Math.hypot(mx, my);
-  if(ml > 1){ mx /= ml; my /= ml; }
-  P.x += mx * P.speed * dt; P.y += my * P.speed * dt;
-  if(ml > .1) P.face = Math.atan2(my, mx);
-  P.inv = Math.max(0, P.inv - dt);
-  P.regenT += dt; if(P.regenT > 3){ P.regenT = 0; P.hp = Math.min(P.maxHp, P.hp + 1); }
-
-  // 생성
-  const t = time / 60;
-  const rate = 1.1 + t * 1.9 + t * t * .55; // 초당 마릿수
-  spawnAcc += rate * dt;
-  const cap = 140 + t * 40;
-  while(spawnAcc >= 1){
-    spawnAcc -= 1;
-    if(enemies.length > cap) continue;
-    const r = Math.random();
-    let kind = 'blot';
-    if(time > 35 && r < .22 + t * .03) kind = 'drop';
-    else if(time > 75 && r > .9 - t * .02) kind = 'big';
-    spawnEnemy(kind);
-  }
-  if(time >= eliteAt){ eliteAt += 60; spawnEnemy('elite'); toast('정예 얼룩이 다가와요'); beep(110, .5, 'sawtooth', .04); }
-  // 1분마다 포위 무리
-  if(Math.floor(time) % 60 === 30 && Math.floor(time - dt) % 60 !== 30){
-    const n = 18 + Math.floor(t * 6);
-    for(let i = 0; i < n; i++){
-      const a = i / n * Math.PI * 2, d = Math.hypot(W, H) / zoom / 2 + 30;
-      makeEnemy('blot', P.x + Math.cos(a) * d, P.y + Math.sin(a) * d);
-    }
-    toast('얼룩이 둘러싸요');
-  }
-
-  weapons(dt);
-
-  // 적 이동 + 겹침 해소 (격자)
-  const cell = 48, grid = new Map();
-  for(const e of enemies){
-    const k = ((e.x / cell) | 0) * 73856093 ^ ((e.y / cell) | 0) * 19349663;
-    let a = grid.get(k); if(!a){ a = []; grid.set(k, a); } a.push(e);
-  }
-  for(const e of enemies){
-    if(e.dead) continue;
-    e.ohit = (e.ohit || 0) - dt; e.hit = Math.max(0, e.hit - dt); e.wob += dt * 4;
-    const dx = P.x - e.x, dy = P.y - e.y, d = Math.hypot(dx, dy) || 1;
-    let vx = dx / d * e.spd, vy = dy / d * e.spd;
-    if(e.kind === 'drop'){ vx += Math.cos(e.wob * 1.3) * 30; vy += Math.sin(e.wob * 1.3) * 30; }
-    const cx = (e.x / cell) | 0, cy = (e.y / cell) | 0;
-    for(let gx = cx - 1; gx <= cx + 1; gx++) for(let gy = cy - 1; gy <= cy + 1; gy++){
-      const a = grid.get(gx * 73856093 ^ gy * 19349663); if(!a) continue;
-      for(const o of a){
-        if(o === e || o.dead) continue;
-        const ox = e.x - o.x, oy = e.y - o.y, od = ox * ox + oy * oy, rr = e.r + o.r;
-        if(od < rr * rr && od > .01){ const q = Math.sqrt(od), f = (rr - q) / rr * 90; vx += ox / q * f; vy += oy / q * f; }
-      }
-    }
-    e.x += (vx + e.kx) * dt; e.y += (vy + e.ky) * dt;
-    e.kx *= Math.pow(.02, dt); e.ky *= Math.pow(.02, dt);
-    // 플레이어 충돌
-    if(d < e.r + P.r && P.inv <= 0){
-      P.hp -= e.dmg; P.inv = .55; shake = .25;
-      beep(160, .15, 'sawtooth', .05);
-      if(navigator.vibrate) try{ navigator.vibrate(30); }catch(_){}
-      if(P.hp <= 0){ P.hp = 0; end(false); return; }
-    }
-    // 너무 먼 적은 앞쪽으로 재배치
-    if(d > Math.hypot(W, H) / zoom * 1.1 && !e.elite){
-      const a = Math.atan2(-dy, -dx) + Math.PI + rnd(-.6, .6), r = Math.hypot(W, H) / zoom / 2 + 40;
-      e.x = P.x + Math.cos(a) * r; e.y = P.y + Math.sin(a) * r;
-    }
-  }
-
-  // 탄
-  for(const b of bullets){
-    b.x += b.vx * dt; b.y += b.vy * dt; b.t -= dt;
-    for(const e of enemies){
-      if(e.dead || b.hitIds.includes(e.id)) continue;
-      if((e.x - b.x) ** 2 + (e.y - b.y) ** 2 < (e.r + 5) ** 2){
-        damage(e, b.dmg, b.vx * .25, b.vy * .25); b.hitIds.push(e.id);
-        if(b.pierce-- <= 0){ b.t = 0; break; }
-      }
-    }
-  }
-  bullets = bullets.filter(b => b.t > 0);
-
-  // 도장, 파편
-  for(const p of parts){
-    p.t -= dt;
-    if(p.stamp){
-      p.fall -= dt;
-      if(p.fall <= 0 && !p.done){
-        p.done = true; shake = Math.max(shake, .12); beep(90, .15, 'square', .04);
-        for(const e of enemies){ const d = Math.hypot(e.x - p.x, e.y - p.y); if(d < p.r + e.r) damage(e, p.dmg, (e.x - p.x) / (d || 1) * 200, (e.y - p.y) / (d || 1) * 200); }
-      }
-    } else { p.x += p.vx * dt; p.y += p.vy * dt; p.vx *= .9; p.vy *= .9; }
-  }
-  parts = parts.filter(p => p.t > 0);
-  enemies = enemies.filter(e => !e.dead);
-  for(const tx of texts){ tx.t -= dt; tx.y -= dt * 30; }
-  texts = texts.filter(tx => tx.t > 0);
-
-  // 조각
-  for(const g of gems){
-    const dx = P.x - g.x, dy = P.y - g.y, d = Math.hypot(dx, dy);
-    if(g.pull || d < P.magnet){ g.pull = true; const s = Math.max(260, 600 - d); g.x += dx / (d || 1) * s * dt; g.y += dy / (d || 1) * s * dt; }
-    if(d < P.r + 6){
-      g.got = true;
-      if(g.heal){ P.hp = Math.min(P.maxHp, P.hp + 30); toast('체력을 회복했어요'); beep(700, .2, 'sine', .05); }
-      else if(g.mag){ for(const o of gems) o.pull = true; toast('조각을 모두 끌어와요'); }
-      else { P.xp += g.v; sndPick(); }
-    }
-  }
-  gems = gems.filter(g => !g.got);
-  if(gems.length > 400){ // 너무 많으면 먼 조각을 합침
-    gems.sort((a, b) => (Math.hypot(a.x - P.x, a.y - P.y)) - (Math.hypot(b.x - P.x, b.y - P.y)));
-    const extra = gems.splice(300); let sum = 0; for(const g of extra) sum += g.v || 0;
-    if(sum) gems.push({x:extra[0].x, y:extra[0].y, v:sum, big:true});
-  }
-  while(P.xp >= P.next){ P.xp -= P.next; P.lv++; P.next = xpNeed(P.lv); pendingLv++; }
-  if(pendingLv > 0){ pendingLv--; openLevel(); }
-
-  shake = Math.max(0, shake - dt);
-  if(toastT > 0){ toastT -= dt; if(toastT <= 0) $('toast').classList.remove('on'); }
-  if(time >= GOAL) end(true);
-}
-
-/* 레벨업 */
-function openLevel(){
-  state = 'level';
-  stick.on = false;
-  beep(660, .1); setTimeout(() => beep(990, .15), 90);
-  const pool = Object.keys(UPG).filter(k => P.up[k] < UPG[k].max);
-  const weaponsOwned = ['pen','orbit','wave','stamp'].filter(k => P.up[k] > 0).length;
-  // 무기가 2개 이하면 새 무기가 한 장은 나오도록
-  const picks = [];
-  const newW = pool.filter(k => ['orbit','wave','stamp'].includes(k) && P.up[k] === 0);
-  if(weaponsOwned < 3 && newW.length && P.lv <= 8) picks.push(newW[Math.floor(Math.random() * newW.length)]);
-  const rest = pool.filter(k => !picks.includes(k)).sort(() => Math.random() - .5);
-  while(picks.length < 3 && rest.length) picks.push(rest.shift());
-  if(!picks.length){ P.hp = Math.min(P.maxHp, P.hp + 20); state = 'play'; return; }
-  $('lvEyebrow').textContent = '레벨 ' + P.lv;
-  const box = $('cards'); box.innerHTML = '';
-  picks.forEach((k, i) => {
-    const u = UPG[k], nl = P.up[k] + 1;
-    const b = document.createElement('button');
-    b.className = 'card';
-    b.innerHTML = `<div class="ic"><svg viewBox="0 0 24 24">${u.icon}</svg></div><div><b>${u.name}${P.up[k] ? `<em>Lv ${nl}</em>` : '<em>새 능력</em>'}</b><span>${u.desc(nl)}</span></div>`;
-    b.onclick = () => { apply(k); $('levelOv').classList.remove('on'); state = 'play'; last = performance.now(); };
-    box.appendChild(b);
-    if(i === 0) setTimeout(() => b.focus({preventScroll:true}), 50);
-  });
-  $('levelOv').classList.add('on');
-}
-function apply(k){
-  P.up[k]++;
-  if(k === 'speed') P.speed *= 1.12;
-  if(k === 'heart'){ P.maxHp += 20; P.hp = P.maxHp; }
-  if(k === 'magnet') P.magnet *= 1.4;
-  if(k === 'power') P.dmg *= 1.15;
-}
-
-/* 그리기 */
-function blob(e){
-  const n = 9, r = e.r;
-  ctx.beginPath();
-  for(let i = 0; i <= n; i++){
-    const a = i / n * Math.PI * 2;
-    const rr = r * (1 + Math.sin(a * 3 + e.wob + e.seed) * .08 + Math.cos(a * 2 - e.wob * .7) * .06);
-    const x = e.x + Math.cos(a) * rr, y = e.y + Math.sin(a) * rr;
-    i ? ctx.lineTo(x, y) : ctx.moveTo(x, y);
-  }
-  ctx.closePath();
-}
-function draw(){
-  ctx.setTransform(DPR, 0, 0, DPR, 0, 0);
-  ctx.fillStyle = '#F2F2F7'; ctx.fillRect(0, 0, W, H);
-  const sx = shake > 0 ? rnd(-4, 4) * shake * 4 : 0, sy = shake > 0 ? rnd(-4, 4) * shake * 4 : 0;
-  ctx.setTransform(DPR * zoom, 0, 0, DPR * zoom, DPR * (W / 2 - P.x * zoom + sx), DPR * (H / 2 - P.y * zoom + sy));
-  const vw = W / zoom, vh = H / zoom, x0 = P.x - vw / 2, y0 = P.y - vh / 2;
-  // 종이 격자 점
-  const gs = 40;
-  ctx.fillStyle = C.grid;
-  for(let gx = Math.floor(x0 / gs) * gs; gx < x0 + vw + gs; gx += gs)
-    for(let gy = Math.floor(y0 / gs) * gs; gy < y0 + vh + gs; gy += gs){ ctx.fillRect(gx - 1.2, gy - 1.2, 2.4, 2.4); }
-  // 큰 종이 판 테두리 느낌(240px 마다 옅은 선)
-  ctx.strokeStyle = 'rgba(112,115,124,.06)'; ctx.lineWidth = 1;
-  ctx.beginPath();
-  for(let gx = Math.floor(x0 / 240) * 240; gx < x0 + vw + 240; gx += 240){ ctx.moveTo(gx, y0); ctx.lineTo(gx, y0 + vh); }
-  for(let gy = Math.floor(y0 / 240) * 240; gy < y0 + vh + 240; gy += 240){ ctx.moveTo(x0, gy); ctx.lineTo(x0 + vw, gy); }
-  ctx.stroke();
-
-  // 물결
-  for(const w of waves){
-    ctx.strokeStyle = `rgba(0,122,255,${.45 * (1 - w.r / w.max)})`; ctx.lineWidth = 6;
-    ctx.beginPath(); ctx.arc(w.x, w.y, w.r, 0, Math.PI * 2); ctx.stroke();
-  }
-  // 조각
-  for(const g of gems){
-    if(g.x < x0 - 20 || g.x > x0 + vw + 20 || g.y < y0 - 20 || g.y > y0 + vh + 20) continue;
-    if(g.heal){ ctx.fillStyle = C.danger; ctx.beginPath(); ctx.arc(g.x, g.y, 7, 0, 7); ctx.fill(); ctx.fillStyle = '#fff'; ctx.fillRect(g.x - 4, g.y - 1.2, 8, 2.4); ctx.fillRect(g.x - 1.2, g.y - 4, 2.4, 8); continue; }
-    if(g.mag){ ctx.strokeStyle = C.accent; ctx.lineWidth = 3; ctx.beginPath(); ctx.arc(g.x, g.y, 7, Math.PI, 0); ctx.stroke(); ctx.fillStyle = C.danger; ctx.fillRect(g.x - 8.5, g.y, 4, 4); ctx.fillRect(g.x + 4.5, g.y, 4, 4); continue; }
-    const s = g.big ? 6 : 4;
-    ctx.fillStyle = g.big ? '#0058BA' : C.accent;
-    ctx.beginPath(); ctx.moveTo(g.x, g.y - s); ctx.lineTo(g.x + s * .8, g.y); ctx.lineTo(g.x, g.y + s); ctx.lineTo(g.x - s * .8, g.y); ctx.closePath(); ctx.fill();
-  }
-  // 도장 그림자/낙하
-  for(const p of parts){
-    if(!p.stamp) continue;
-    if(!p.done){
-      ctx.fillStyle = 'rgba(0,122,255,.12)'; ctx.beginPath(); ctx.arc(p.x, p.y, p.r, 0, 7); ctx.fill();
-      ctx.strokeStyle = 'rgba(0,122,255,.5)'; ctx.lineWidth = 2; ctx.setLineDash([6, 5]); ctx.stroke(); ctx.setLineDash([]);
-    } else {
-      const a = p.t / .27;
-      ctx.strokeStyle = `rgba(0,122,255,${Math.max(0, a)})`; ctx.lineWidth = 5;
-      ctx.beginPath(); ctx.arc(p.x, p.y, p.r * (1.15 - a * .15), 0, 7); ctx.stroke();
-      ctx.beginPath(); ctx.arc(p.x, p.y, p.r * .55, 0, 7); ctx.stroke();
-    }
-  }
-  // 적
-  for(const e of enemies){
-    if(e.x < x0 - 50 || e.x > x0 + vw + 50 || e.y < y0 - 50 || e.y > y0 + vh + 50) continue;
-    ctx.fillStyle = 'rgba(0,0,0,.08)'; ctx.beginPath(); ctx.ellipse(e.x, e.y + e.r * .8, e.r, e.r * .35, 0, 0, 7); ctx.fill();
-    blob(e); ctx.fillStyle = e.hit > 0 ? '#9AA0AA' : e.col; ctx.fill();
-    if(e.elite){ ctx.strokeStyle = C.danger; ctx.lineWidth = 3; ctx.stroke(); }
-    // 눈
-    const fa = Math.atan2(P.y - e.y, P.x - e.x), er = Math.max(1.6, e.r * .16);
-    ctx.fillStyle = '#fff';
-    for(const s of [-1, 1]){
-      const ex = e.x + Math.cos(fa) * e.r * .35 + Math.cos(fa + Math.PI / 2) * s * e.r * .3;
-      const ey = e.y + Math.sin(fa) * e.r * .35 + Math.sin(fa + Math.PI / 2) * s * e.r * .3;
-      ctx.beginPath(); ctx.arc(ex, ey, er, 0, 7); ctx.fill();
-    }
-    if(e.elite){
-      const w = 60; ctx.fillStyle = 'rgba(112,115,124,.25)'; ctx.fillRect(e.x - w / 2, e.y - e.r - 14, w, 5);
-      ctx.fillStyle = C.danger; ctx.fillRect(e.x - w / 2, e.y - e.r - 14, w * Math.max(0, e.hp / e.maxHp), 5);
-    }
-  }
-  // 파편
-  for(const p of parts){ if(p.stamp) continue; ctx.globalAlpha = Math.min(1, p.t * 2); ctx.fillStyle = p.col; ctx.beginPath(); ctx.arc(p.x, p.y, p.r, 0, 7); ctx.fill(); }
-  ctx.globalAlpha = 1;
-  // 탄
-  ctx.fillStyle = C.accent;
-  for(const b of bullets){
-    const a = Math.atan2(b.vy, b.vx);
-    ctx.save(); ctx.translate(b.x, b.y); ctx.rotate(a);
-    ctx.beginPath(); ctx.ellipse(0, 0, 8, 4, 0, 0, 7); ctx.fill(); ctx.restore();
-  }
-  // 지우개 고리
-  for(const o of rings){
-    ctx.fillStyle = '#fff'; ctx.strokeStyle = C.accent; ctx.lineWidth = 3;
-    ctx.beginPath(); ctx.arc(o.x, o.y, 10, 0, 7); ctx.fill(); ctx.stroke();
-  }
-  // 플레이어
-  const blink = P.inv > 0 && Math.floor(P.inv * 20) % 2 === 0;
-  if(!blink){
-    ctx.fillStyle = 'rgba(0,122,255,.12)'; ctx.beginPath(); ctx.arc(P.x, P.y, P.r + 8 + Math.sin(time * 4) * 2, 0, 7); ctx.fill();
-    ctx.fillStyle = C.accent; ctx.beginPath(); ctx.arc(P.x, P.y, P.r, 0, 7); ctx.fill();
-    ctx.fillStyle = '#fff'; ctx.beginPath(); ctx.arc(P.x + Math.cos(P.face) * 5, P.y + Math.sin(P.face) * 5, 5, 0, 7); ctx.fill();
-    ctx.fillStyle = C.accent; ctx.beginPath(); ctx.arc(P.x + Math.cos(P.face) * 6.5, P.y + Math.sin(P.face) * 6.5, 2.3, 0, 7); ctx.fill();
-  }
-  // 피해 숫자
-  ctx.font = '700 13px ' + getComputedStyle(document.body).fontFamily; ctx.textAlign = 'center';
-  for(const tx of texts){ ctx.globalAlpha = Math.min(1, tx.t * 2.5); ctx.fillStyle = '#0058BA'; ctx.fillText(tx.v, tx.x, tx.y); }
-  ctx.globalAlpha = 1;
-
-  // 화면 고정: 조이스틱
-  ctx.setTransform(DPR, 0, 0, DPR, 0, 0);
-  if(stick.on){
-    ctx.fillStyle = 'rgba(255,255,255,.55)'; ctx.strokeStyle = 'rgba(0,0,0,.07)'; ctx.lineWidth = 1;
-    ctx.beginPath(); ctx.arc(stick.ox, stick.oy, 52, 0, 7); ctx.fill(); ctx.stroke();
-    const dx = stick.x - stick.ox, dy = stick.y - stick.oy, d = Math.min(52, Math.hypot(dx, dy)), a = Math.atan2(dy, dx);
-    ctx.fillStyle = C.accent; ctx.beginPath(); ctx.arc(stick.ox + Math.cos(a) * d, stick.oy + Math.sin(a) * d, 20, 0, 7); ctx.fill();
-  }
-  // 화면 밖 정예 표시
-  for(const e of enemies){
-    if(!e.elite) continue;
-    const sx2 = (e.x - P.x) * zoom + W / 2, sy2 = (e.y - P.y) * zoom + H / 2;
-    if(sx2 > 0 && sx2 < W && sy2 > 0 && sy2 < H) continue;
-    const a = Math.atan2(sy2 - H / 2, sx2 - W / 2), m = 30;
-    const px = Math.max(m, Math.min(W - m, W / 2 + Math.cos(a) * W)), py = Math.max(m + 70, Math.min(H - m, H / 2 + Math.sin(a) * H));
-    ctx.save(); ctx.translate(px, py); ctx.rotate(a); ctx.fillStyle = C.danger;
-    ctx.beginPath(); ctx.moveTo(12, 0); ctx.lineTo(-6, -8); ctx.lineTo(-6, 8); ctx.closePath(); ctx.fill(); ctx.restore();
-  }
-}
-
-/* HUD */
-const fmt = s => Math.floor(s / 60) + ':' + String(Math.floor(s % 60)).padStart(2, '0');
-let hudT = 0;
-function hud(){
-  $('lv').textContent = 'Lv ' + P.lv;
-  $('xpb').style.width = (P.xp / P.next * 100) + '%';
-  $('hpb').style.width = (P.hp / P.maxHp * 100) + '%';
-  $('kills').textContent = kills + ' 처치';
-  $('timer').firstChild.nodeValue = fmt(time);
-}
-
-/* 흐름 */
-let last = performance.now();
-function loop(now){
-  const dt = Math.min(.05, (now - last) / 1000); last = now;
-  if(state === 'play') update(dt);
-  if(P) draw();
-  if(state === 'play' || state === 'level'){ hudT -= dt; if(hudT <= 0){ hudT = .1; hud(); } }
-  requestAnimationFrame(loop);
-}
-function start(){
-  reset(); state = 'play'; last = performance.now();
-  ['startOv','endOv','pauseOv','levelOv'].forEach(id => $(id).classList.remove('on'));
-  $('hud').style.display = 'flex'; $('hint').style.opacity = matchMedia('(pointer:coarse)').matches ? 1 : 0;
-  if(!matchMedia('(pointer:coarse)').matches) $('hint').textContent = 'WASD나 방향키로 움직여요. P로 멈춰요';
-  $('hint').style.opacity = 1; setTimeout(() => $('hint').style.opacity = 0, 4000);
-  beep(523, .1); setTimeout(() => beep(784, .14), 100);
-  hud();
-}
-function pause(){ state = 'pause'; stick.on = false; $('pauseInfo').textContent = `${fmt(time)} 버티는 중, 레벨 ${P.lv}, ${kills}마리 처치`; $('pauseOv').classList.add('on'); }
-function resume(){ $('pauseOv').classList.remove('on'); state = 'play'; last = performance.now(); }
-function bestText(){
-  const b = store.get('best', null);
-  if(!b) return '';
-  return b.win ? `최고 기록: 정원 지킴, ${b.kills}마리 처치` : `최고 기록: ${fmt(b.time)} 버팀, ${b.kills}마리 처치`;
-}
-function end(win){
-  state = 'end'; stick.on = false; hud();
-  const prev = store.get('best', null);
-  const score = (win ? 100000 : 0) + Math.floor(time) * 100 + kills;
-  const prevScore = prev ? (prev.win ? 100000 : 0) + Math.floor(prev.time) * 100 + prev.kills : -1;
-  const isNew = score > prevScore;
-  if(isNew) store.set('best', {win, time:Math.floor(time), kills, lv:P.lv});
-  $('endEyebrow').textContent = isNew ? '새 최고 기록' : '결과';
-  $('endTitle').textContent = win ? '정원을 지켰어요' : '잉크에 덮였어요';
-  $('rTime').textContent = fmt(time); $('rKills').textContent = kills; $('rLv').textContent = P.lv;
-  $('bestEnd').textContent = bestText();
-  $('endOv').classList.add('on');
-  if(win){ beep(523, .12); setTimeout(() => beep(659, .12), 120); setTimeout(() => beep(784, .25), 240); }
-  else beep(130, .5, 'triangle', .07);
-}
-$('startBtn').onclick = start;
-$('againBtn').onclick = start;
-$('pauseBtn').onclick = () => state === 'play' && pause();
-$('resumeBtn').onclick = resume;
-$('quitBtn').onclick = () => { state = 'menu'; $('pauseOv').classList.remove('on'); $('hud').style.display = 'none'; $('bestStart').textContent = bestText(); $('startOv').classList.add('on'); };
-$('shareBtn').onclick = async () => {
-  const txt = `잉크 정원 ${$('endTitle').textContent}. ${$('rTime').textContent} 버팀, ${$('rKills').textContent}마리 처치, 레벨 ${$('rLv').textContent}. ${location.href}`;
-  try{ await navigator.clipboard.writeText(txt); $('shareBtn').textContent = '복사했어요'; }catch(e){ $('shareBtn').textContent = '복사가 안 돼요'; }
-  setTimeout(() => $('shareBtn').textContent = '결과 복사하기', 1600);
-};
-$('bestStart').textContent = bestText();
-// 배경용 데모 화면
-reset(); for(let i = 0; i < 14; i++) makeEnemy(i % 4 ? 'blot' : 'big', rnd(-400, 400), rnd(-300, 300)).seed = i;
-enemies = enemies.filter(e => Math.hypot(e.x, e.y) > 120);
-requestAnimationFrame(loop);
-// 테스트용 훅
-window.__ink = {get state(){ return state; }, get P(){ return P; }, get enemies(){ return enemies; }, get time(){ return time; }, set time(v){ time = v; }, start};
-})();
-</script>
+<script src="game.js"></script>
 </body>
 </html>
