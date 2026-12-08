@@ -285,7 +285,7 @@ function render(){
     else if (active && RANK[state.plan] < RANK[sub.plan]) { subt = `${fmtDate(sub.periodEnd)} 결제부터 ${p.name}(으)로 바뀌어요.`; btn = '다음 결제부터 낮추기'; }
     $('payTitle').textContent = title; $('paySub').textContent = subt; $('payBtn').textContent = u ? btn : '로그인하고 ' + btn;
   }
-  $('payBtn').disabled = state.busy || !state.method || !$('agree').checked;
+  $('payBtn').disabled = state.busy;
 }
 function say(text, kind){ const m = $('msg'); m.textContent = text || ''; m.className = 'msg' + (kind ? ' ' + kind : ''); }
 
@@ -325,7 +325,9 @@ async function finish(billingKey, plan, method){
   } finally { state.busy = false; render(); }
 }
 async function startPay(){
-  if (!state.user) { sessionStorage.setItem('nook.pay.want', JSON.stringify({plan:state.plan})); login(); return; }
+  if (!state.method) { say('먼저 위에서 결제수단을 하나 골라 주세요.', 'err'); return; }
+  if (!$('agree').checked) { say('매달 자동 결제 동의에 체크해 주세요.', 'err'); $('agree').focus(); return; }
+  if (!state.user) { sessionStorage.setItem('nook.pay.want', JSON.stringify({plan:state.plan, method:state.method})); say('구글 로그인 화면으로 이동해요. 로그인하면 이 화면으로 돌아와요.'); login(); return; }
   const plan = state.plan, method = state.method;
   const ch = CONFIG.channels[method] || '';
   if (!/^channel-key-[0-9a-f-]{20,}$/.test(ch)) { say('이 결제수단은 아직 준비 중이에요.', 'err'); return; }
@@ -382,8 +384,9 @@ $('sheetYes').addEventListener('click', doCancel);
   const want = (() => { try { return JSON.parse(sessionStorage.getItem('nook.pay.want')); } catch(e){ return null; } })();
   sessionStorage.removeItem('nook.pay.want');
   const pre = new URLSearchParams(location.search).get('plan');
-  if (want && PLANS[want.plan]) state.plan = want.plan; else if (pre && RANK[pre] > 0) state.plan = pre;
+  if (want && PLANS[want.plan]) { state.plan = want.plan; if (want.method) state.method = want.method; } else if (pre && RANK[pre] > 0) state.plan = pre;
   await refresh();
+  if (want && state.user) say('로그인됐어요. 자동 결제 동의에 체크하고 구독 시작을 눌러 주세요.', 'ok');
   await handleReturn();
   render();
 })();
