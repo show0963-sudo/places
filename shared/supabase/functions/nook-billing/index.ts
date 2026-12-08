@@ -10,7 +10,7 @@
 //
 // 비밀 값(Edge Function Secrets, 코드·저장소에 넣지 않음):
 //   PORTONE_API_SECRET, PORTONE_WEBHOOK_SECRET, PORTONE_STORE_ID
-//   SUPABASE_URL, SUPABASE_SERVICE_ROLE_KEY 는 Supabase가 자동으로 넣어 줘요.
+//   SUPABASE_URL, SUPABASE_SECRET_KEYS(또는 SUPABASE_SERVICE_ROLE_KEY)는 Supabase가 자동으로 넣어 줘요.
 // 설정: Verify JWT 끄기(웹훅은 로그인 토큰이 없어요). 로그인은 이 코드가 직접 확인해요.
 
 const PLANS: Record<string, { amount: number; name: string }> = {
@@ -24,7 +24,11 @@ const RETRY_DAYS = [1, 3];                   // 정기결제 실패 시 다시 �
 
 const env = (k: string) => Deno.env.get(k) ?? "";
 const SB_URL = env("SUPABASE_URL");
-const SB_KEY = env("SUPABASE_SERVICE_ROLE_KEY");
+const SB_KEY = (() => {                   // 새 비밀 키(sb_secret_) 우선, 없으면 예전 service_role
+  try { const k = JSON.parse(env("SUPABASE_SECRET_KEYS") || "{}"); const v = k.default ?? Object.values(k)[0]; if (v) return String(v); } catch (_) { /* 없음 */ }
+  return env("SUPABASE_SERVICE_ROLE_KEY");
+})();
+const SB_AUTH: Record<string, string> = SB_KEY.startsWith("sb_") ? { apikey: SB_KEY } : { apikey: SB_KEY, Authorization: `Bearer ${SB_KEY}` };
 const PO = "https://api.portone.io";
 
 const CORS = {
@@ -90,7 +94,7 @@ async function deleteBillingKey(billingKey: string) {
 async function db(path: string, init: RequestInit = {}) {
   const r = await fetch(`${SB_URL}/rest/v1/${path}`, {
     ...init,
-    headers: { apikey: SB_KEY, Authorization: `Bearer ${SB_KEY}`, "Content-Type": "application/json", Prefer: "return=representation", ...(init.headers ?? {}) },
+    headers: { ...SB_AUTH, "Content-Type": "application/json", Prefer: "return=representation", ...(init.headers ?? {}) },
   });
   const t = await r.text();
   if (!r.ok) throw new Fail("DB_ERROR", 500, t.slice(0, 200));
