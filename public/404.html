@@ -75,7 +75,11 @@ p{margin:0 0 12px}
 .cap .line{margin:4px 0 0;font-size:14px;color:var(--ink2)}
 .more{display:grid;grid-template-rows:0fr;transition:grid-template-rows .5s cubic-bezier(.2,.8,.2,1)}
 .more>div{overflow:hidden}
-.room:hover .more,.room:focus-visible .more,.room.open .more{grid-template-rows:1fr}
+.room.open .more{grid-template-rows:1fr}
+.cap .line{transition:opacity .4s,max-height .5s;max-height:3em;overflow:hidden}
+.room:hover:not(.open) .cap .line{opacity:0;max-height:0}
+.room:hover:not(.open) .cap .hint{opacity:1}
+.hint{font-size:12px;color:var(--ink3);opacity:0;transition:opacity .4s;margin-left:auto}
 .rows{display:grid;gap:6px;margin:10px 0 0;padding:0;list-style:none}
 .rows li{display:grid;grid-template-columns:3.2em minmax(0,1fr);gap:8px;font-size:14px}
 .rows b{color:var(--ink3);font-size:13px}
@@ -297,7 +301,7 @@ grid.innerHTML=ROOMS.map(r=>`<div class="room" tabindex="0" data-id="${r.id}" ro
  <img src="media/${r.id}.jpg" alt="${r.name} 렌더링" loading="lazy" decoding="async">
  <video src="media/${r.id}.mp4" muted loop playsinline preload="none" aria-hidden="true"></video>
  <span class="badge"><i></i>둘러보기</span>
- <div class="cap glass"><div class="top"><h3>${r.name}</h3><span class="chip ${r.st[0]}">${r.st[1]}</span></div><p class="line">${r.desc}</p>
+ <div class="cap glass"><div class="top"><h3>${r.name}</h3><span class="chip ${r.st[0]}">${r.st[1]}</span><span class="hint">눌러서 자세히</span></div><p class="line">${r.desc}</p>
  <div class="more"><div><ul class="rows"><li><b>앱</b><span>${r.app}</span></li><li><b>공간</b><span>${r.space}</span></li><li><b>자재</b><span>${r.mat}</span></li><li><b>화면</b><span>${r.scr}</span></li><li><b>등급</b><span>${r.tier}</span></li></ul>
  <a class="btn pri go" href="${r.cta[1]}"${r.cta[1].startsWith('http')?' target="_blank" rel="noopener"':''}>${r.cta[0]}</a></div></div></div></div>`).join('');
 const rm=matchMedia('(prefers-reduced-motion: reduce)').matches;
