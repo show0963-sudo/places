@@ -414,6 +414,22 @@ body.fxr-open #scoreWrap{filter:blur(3px);opacity:.55}
 .fx-axis{display:flex;justify-content:space-between;font-size:10px;color:var(--sub)}
 .fx-graph svg{width:100%;height:auto;display:block}
 .fx-legend{display:flex;gap:10px;font-size:11px;color:var(--sub);flex-wrap:wrap}.fx-legend i{display:inline-block;width:7px;height:7px;border-radius:50%;margin-right:4px}
+/* 연습 요약 카드: 약한 마디 지도·최근 점수·바로 연습 (폰에서는 세부 설정을 접어 둬요) */
+.pc-sum{display:flex;flex-direction:column;gap:12px;margin-bottom:12px}
+.pc-chips{display:flex;gap:6px;flex-wrap:wrap}.pc-chips span{padding:5px 11px;border-radius:999px;background:var(--chip-bg);font-size:13px;font-weight:600}
+.pc-row{display:grid;grid-template-columns:minmax(0,1.4fr) minmax(0,1fr);gap:12px}@media (max-width:560px){.pc-row{grid-template-columns:1fr}}
+.pc-box{background:var(--bg-s2);border-radius:16px;padding:10px 12px;display:flex;flex-direction:column;gap:6px;min-width:0}
+.pc-box .hd{display:flex;justify-content:space-between;font-size:13px;font-weight:700}.pc-box .hd span{font-weight:400;color:var(--sub);font-size:12px}
+.pc-map{display:flex;gap:2px;height:30px}.pc-map button{flex:1;min-width:0;border:0;padding:0;border-radius:4px;cursor:pointer}
+.pc-spark svg{width:100%;height:46px;display:block}
+.pc-act{display:flex;gap:8px}.pc-act button{border-radius:999px;padding:13px 16px;font-size:15px;font-weight:700}.pc-act .primary{flex:1}
+.pc-week{display:flex;gap:6px;margin-top:10px}.pc-week div{flex:1;display:flex;flex-direction:column;align-items:center;gap:4px;font-size:11px;color:var(--sub)}
+.pc-week i{width:100%;max-width:30px;aspect-ratio:1;border-radius:50%;background:rgba(112,115,124,.14);position:relative;overflow:hidden}
+.pc-week i b{position:absolute;left:0;right:0;bottom:0;background:var(--accent);opacity:.85}
+.pc-week div.today span{color:var(--accent);font-weight:700}
+@media (max-width:860px){body:not(.ctl-open) #tab-practice .ctlbar{display:none}#tab-practice #fxBtn,#tab-practice #fullBtn,#tab-practice #stageBtn{display:none}
+  body:not(.has-result) #tab-practice #resultCard{display:none}}
+@media (min-width:861px){#pcMore{display:none}}
 /* 결과표 */
 .bd-stats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin:12px 0}
 .bd-stats div{background:var(--bg-s2);border-radius:16px;padding:12px 14px}.bd-stats span{display:block;font-size:12px;color:var(--sub)}.bd-stats b{font-size:22px}
@@ -476,6 +492,7 @@ body.playing nav#tabs.mob{display:none}
       <div class="hm-big"><b id="hmMin">0</b><span>분</span><span class="hint" id="hmGoal"></span></div>
       <div class="goalbar"><i id="hmFill" style="width:0"></i></div>
       <div class="hint" id="hmStreak" style="margin-top:8px"></div>
+      <div class="pc-week" id="hmWeek" aria-label="이번 주 연습"></div>
     </div>
     <div class="hm-act"><button id="hmGo" class="primary big">오늘의 연습 시작</button><div class="hint" id="hmPiece" style="margin-top:6px;text-align:center"></div></div>
   </div>
@@ -510,6 +527,14 @@ body.playing nav#tabs.mob{display:none}
     </div>
   </div>
 
+  <div class="card pc-sum" id="pcSum" style="display:none">
+    <div class="pc-chips" id="pcChips"></div>
+    <div class="pc-row">
+      <div class="pc-box"><div class="hd">약한 마디 지도<span>누르면 그 마디부터</span></div><div class="pc-map" id="pcMap"></div><div class="fx-axis" id="pcAxis"></div></div>
+      <div class="pc-box"><div class="hd">최근 점수<span id="pcBest"></span></div><div class="pc-spark" id="pcSpark"></div></div>
+    </div>
+    <div class="pc-act"><button class="primary" id="pcGo">바로 연습</button><button id="pcMore" aria-expanded="false">세부 설정</button></div>
+  </div>
   <div class="card ctl ctlbar">
       <div class="seg" id="modeSeg">
         <button data-mode="free" class="on">자유 연습</button>
@@ -1024,7 +1049,7 @@ function playAcc(when,m,dur){const f=midiToFreq(m),o=ac.createOscillator(),o2=ac
 function noteMidi(n){const p=n.Pitch;if(p&&p.Frequency)return Math.round(12*Math.log2(p.Frequency/440)+69);return n.halfTone+12}
 async function openPiece(rec){
   if(P.playing||WT.on)stopTake(true);
-  piece=rec;settings.lastPiece=rec.id;saveSettings();
+  piece=rec;settings.lastPiece=rec.id;if(!rec.exercise){settings.lastSong=rec.id;try{FLOW.pid=rec.id;FLOW.pname=rec.name;flowSave()}catch(e){}}saveSettings();
   $('#pTitle').textContent=rec.name;$('#pSub').textContent='불러오는 중…';
   scoreReady=false;
   if(!osmd)osmd=new opensheetmusicdisplay.OpenSheetMusicDisplay(scoreEl,{autoResize:false,backend:'svg',drawTitle:true,drawSubtitle:false,drawComposer:true,drawPartNames:true,autoBeam:true,followCursor:false,cursorsOptions:[{type:0,color:'#007AFF',alpha:0.45,follow:false}]});
@@ -1240,8 +1265,8 @@ function getSection(){const n=measures.length||1;let s=clamp((+$('#secStart').va
 const secKey=()=>{const[s,e]=getSection();return piece?piece.id+':'+s+'-'+e:''};
 function setRatio(r){$('#ratio').value=Math.round(r*100);updateTempoLbl()}
 function getRatio(){return +$('#ratio').value/100}
-function updateTempoLbl(){$('#ratioLbl').textContent=$('#ratio').value+'%';$('#stRatio').textContent=$('#ratio').value+'%';$('#effBpm').textContent=Math.round(+$('#baseBpm').value*getRatio())}
-function onSectionChange(){
+function updateTempoLbl(){pcSoon();$('#ratioLbl').textContent=$('#ratio').value+'%';$('#stRatio').textContent=$('#ratio').value+'%';$('#effBpm').textContent=Math.round(+$('#baseBpm').value*getRatio())}
+function onSectionChange(){pcSoon();
   if(paged()&&osmd&&osmd.Sheet){const raw=clamp((+$('#secStart').value||1)-1,0,measures.length-1);if(raw<view.from||raw>view.to){setView(pageOf(raw))}
     const[s,e]=getSection();if(+$('#secEnd').value-1!==e)$('#secEnd').value=e+1}
   drawSectionOverlay();
@@ -1259,7 +1284,7 @@ function buildWeakQueue(){if(!piece)return[];const ms=mStats[piece.id]||{};
   const cand=[];for(let m=0;m<measures.length;m++){const e=Math.min(m+1,measures.length-1);const r=Math.max(rates[m],rates[e]*0.8);if(rates[m]>=0.2)cand.push([m,e,rates[m]])}
   cand.sort((a,b)=>b[2]-a[2]);const used=new Set(),q=[];for(const c of cand){if(used.has(c[0]))continue;q.push(c);used.add(c[0]);used.add(c[1]);if(q.length>=6)break}
   return q;}
-function setMode(m){mode=m;$$('#modeSeg button').forEach(b=>b.classList.toggle('on',b.dataset.mode===m));
+function setMode(m){mode=m;pcSoon();$$('#modeSeg button').forEach(b=>b.classList.toggle('on',b.dataset.mode===m));
   if(m==='weak'){const q=buildWeakQueue();P.weak={queue:q,idx:0,passes:0};
     if(!q.length){toast('아직 약점 기록이 없어요, 녹음·채점으로 곡을 한 번 쳐 보세요');}
     else{applyWeakWindow();}}
@@ -1498,7 +1523,7 @@ function trendSvg(t){const T=takes.filter(x=>x.pid===t.pid&&x.sm===t.sm&&x.em===
   const first=T[0],best=Math.max(...T.map(x=>x.score));
   return`<div class="hint" style="margin-top:10px">이 구간 추이 (${n}판 · 처음 ${first.score}점/${pct(first.ratio)} → 지금 ${t.score}점/${pct(t.ratio)} · 최고 ${best}점): 선=점수, 막대=속도</div>
     <svg viewBox="0 0 ${W} ${H}" style="width:100%;max-width:420px;height:auto;display:block"><line x1="0" x2="${W}" y1="${Y(90)}" y2="${Y(90)}" stroke="#1a9e5c" stroke-dasharray="3 3" opacity=".5"/>${bars}<polyline points="${line}" fill="none" stroke="var(--accent2)" stroke-width="2"/>${dots}</svg>`}
-function showResult(t,done,msg){$('#stScore').textContent=t.score+'점';
+function showResult(t,done,msg){document.body.classList.add('has-result');pcSoon();$('#stScore').textContent=t.score+'점';
   const per={};for(const n of done){const p=per[n.m]||(per[n.m]=[0,0]);p[0]++;if(n.res.st==='good')p[1]++}
   const heat=Object.keys(per).map(Number).sort((a,b)=>a-b).map(m=>{const r=per[m][1]/per[m][0];const col=r>=0.9?'#1a9e5c':r>=0.7?'#8fb339':r>=0.5?'#e08a00':'#d93636';
     return`<div style="background:${col}" data-m="${m}" title="${m+1}마디 ${Math.round(r*100)}%">${m+1}</div>`}).join('');
@@ -2352,6 +2377,29 @@ $('#decorBtn').onclick=()=>{const u=decorHref();const h=nookHome();
   toast(`방 꾸미기는 3D 스튜디오가 열리면 바로 이어져요${h&&h.points?` · 모은 포인트 ${h.points}`:''}`,3000)};
 roomApply();addEventListener('storage',e=>{if(e.key==='nook.home.v1')roomApply()});
 
+/* ---------- 연습 요약 카드 ---------- */
+let pcT=0;function pcSoon(){cancelAnimationFrame(pcT);pcT=requestAnimationFrame(pcRender)}
+function pcRender(){const box=$('#pcSum');if(!box)return;if(!piece||!measures.length){box.style.display='none';return}box.style.display='';
+  const[sm,em]=getSection(),mname=($$('#modeSeg button').find(b=>b.dataset.mode===mode)||{}).textContent||'';
+  $('#pcChips').innerHTML=[`${Math.round((+$('#baseBpm').value||100)*getRatio())} BPM`,`${sm+1}~${em+1}마디`,mname].filter(Boolean).map(x=>`<span>${esc(x)}</span>`).join('');
+  const st=mStats[piece.id]||{},n=measures.length;
+  $('#pcMap').innerHTML=measures.map((x,m)=>{const o=st[m];const r=o&&o[0]>=.5?1-o[1]/o[0]:null;
+    return`<button data-pcm="${m}" style="background:${fxVizCol(r)}" title="${m+1}마디 ${r==null?'아직 기록 없음':Math.round(r*100)+'%'}" aria-label="${m+1}마디${r==null?'':' 정확도 '+Math.round(r*100)+'퍼센트'}, 누르면 여기부터 연습"></button>`}).join('');
+  const step=n>16?Math.ceil(n/8):n>8?2:1;$('#pcAxis').innerHTML=measures.map((x,i)=>i%step===0||i===n-1?`<span>${i+1}</span>`:'').join('');
+  $$('#pcMap [data-pcm]').forEach(b=>b.onclick=()=>{ensureAudio();const m=+b.dataset.pcm;$('#secStart').value=m+1;$('#secEnd').value=Math.min(n,m+4);onSectionChange();fxEnter(true)});
+  const T=takes.filter(t=>t.pid===piece.id).slice(-12);$('#pcBest').textContent=T.length?`최고 ${Math.max(...T.map(t=>t.score))}점`:'';
+  if(T.length<2){$('#pcSpark').innerHTML=`<div class="hint" style="font-size:12px;padding:12px 0">${T.length?`지난번 ${T[0].score}점`:'한 판 치면 점수가 쌓여요'}</div>`}
+  else{const W=200,H=46,X=i=>6+i*(W-12)/(T.length-1),Y=v=>H-6-v/100*(H-12);
+    $('#pcSpark').innerHTML=`<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="최근 ${T.length}판 점수 흐름"><line x1="0" x2="${W}" y1="${Y(90)}" y2="${Y(90)}" stroke="rgba(36,138,61,.35)" stroke-dasharray="3 3"/>
+      <polyline points="${T.map((t,i)=>X(i).toFixed(1)+','+Y(t.score).toFixed(1)).join(' ')}" fill="none" stroke="#007AFF" stroke-width="2" stroke-linejoin="round"/>
+      ${T.map((t,i)=>`<circle cx="${X(i).toFixed(1)}" cy="${Y(t.score).toFixed(1)}" r="${i===T.length-1?3.5:2}" fill="#007AFF"><title>${t.score}점</title></circle>`).join('')}</svg>`}}
+$('#pcGo').onclick=()=>{ensureAudio();fxEnter(true)};
+$('#pcMore').onclick=()=>{const on=!document.body.classList.contains('ctl-open');document.body.classList.toggle('ctl-open',on);$('#pcMore').setAttribute('aria-expanded',String(on));$('#pcMore').textContent=on?'설정 접기':'세부 설정'};
+/* 홈: 이번 주 7일 연습량 */
+function renderWeek(){const el=$('#hmWeek');if(!el)return;const goal=(settings.goalMin||30)*60,d0=new Date();d0.setHours(0,0,0,0);d0.setDate(d0.getDate()-((d0.getDay()+6)%7));
+  const tk=todayKey();el.innerHTML=['월','화','수','목','금','토','일'].map((w,i)=>{const d=new Date(d0);d.setDate(d0.getDate()+i);const k=todayKey(d),sec=practiceLog[k]||0;
+    return`<div class="${k===tk?'today':''}" title="${w}요일 ${Math.round(sec/60)}분"><i><b style="height:${Math.min(100,sec/goal*100)}%"></b></i><span>${w}</span></div>`}).join('')}
+
 $('#fxBtn').onclick=()=>{ensureAudio();fxEnter(true)};
 /* ====================== 탭 ====================== */
 const PRACTICE_GROUP=['practice','library','tuner','metro','posture','board'];let lastSub='practice';
@@ -2367,7 +2415,7 @@ $$('#subtabs button').forEach(b=>b.onclick=()=>switchTab(b.dataset.sub));
 $$('[data-go]').forEach(b=>b.onclick=()=>switchTab(b.dataset.go));
 $('#hmGo').onclick=()=>FLOW.on?flowGo(FLOW.i):flowNext();
 /* ---------- 홈: 오늘 연습, 할 일, 최근 기록, 내 랭킹 ---------- */
-function renderHome(){const tk=todayKey(),min=Math.round((practiceLog[tk]||0)/60),goal=settings.goalMin||30;
+function renderHome(){renderWeek();const tk=todayKey(),min=Math.round((practiceLog[tk]||0)/60),goal=settings.goalMin||30;
   $('#hmDate').textContent=new Date().toLocaleDateString('ko-KR',{timeZone:'Asia/Seoul',month:'long',day:'numeric',weekday:'long'})+', 오늘 연습';
   $('#hmMin').textContent=min;$('#hmGoal').textContent=` / 목표 ${goal}분`;$('#hmFill').style.width=Math.min(100,min/goal*100)+'%';
   const st=streakDays();$('#hmStreak').textContent=min>=goal?'오늘 목표를 채웠어요.':st?`${st}일 연속 연습 중이에요. 오늘도 이어 가요.`:'오늘 첫 연습을 시작해 볼까요?';
