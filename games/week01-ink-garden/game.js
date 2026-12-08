@@ -918,14 +918,15 @@ function drawSpirit(x, y, r, color, face, t, kind, scale){
 }
 
 let flash = 0;
+const camY = () => state === 'menu' ? H * .3 : H / 2;
 function draw(){
   ctx.setTransform(DPR, 0, 0, DPR, 0, 0);
   ctx.fillStyle = ST ? ST.bg : '#F2F2F7'; ctx.fillRect(0, 0, W, H);
   if(!P) return;
   const sk = save.set.shake ? shake : 0;
   const sx = sk > 0 ? rnd(-1, 1) * sk * 14 : 0, sy = sk > 0 ? rnd(-1, 1) * sk * 14 : 0;
-  ctx.setTransform(DPR * zoom, 0, 0, DPR * zoom, DPR * (W / 2 - P.x * zoom + sx), DPR * (H / 2 - P.y * zoom + sy));
-  const vw = W / zoom, vh = H / zoom, x0 = P.x - vw / 2, y0 = P.y - vh / 2;
+  ctx.setTransform(DPR * zoom, 0, 0, DPR * zoom, DPR * (W / 2 - P.x * zoom + sx), DPR * (camY() - P.y * zoom + sy));
+  const vw = W / zoom, vh = H / zoom, x0 = P.x - vw / 2, y0 = P.y - camY() / zoom;
   const vis = (x, y, m) => x > x0 - m && x < x0 + vw + m && y > y0 - m && y < y0 + vh + m;
   drawGround(x0, y0, vw, vh);
   for(const f of flowers) if(vis(f.x, f.y, 12)) drawFlower(f);
@@ -1087,7 +1088,7 @@ function setupDemo(){
 }
 function drawDemo(dt){
   time += dt;
-  P.face = Math.sin(time * .7) * 1.2 - Math.PI / 2; P.y = Math.sin(time) * 4 + H * .2 / zoom;
+  P.face = Math.sin(time * .7) * 1.2 - Math.PI / 2; P.y = Math.sin(time) * 4;
   enemies = demo.blobs.map(b => {
     const d = b.d + Math.sin(time * .8 + b.seed) * 30;
     return {x:Math.cos(b.a + time * .08) * d, y:P.y + Math.sin(b.a + time * .08) * d * .75, r:b.r, wob:time * 3, seed:b.seed, col:'#2B2D33', hit:0, kind:'blot'};
