@@ -10,6 +10,7 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <title>바이올린 연습실</title>
+<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"}}</script>
 <script src="https://cdn.jsdelivr.net/npm/opensheetmusicdisplay@1.8.9/build/opensheetmusicdisplay.min.js"></script>
 <script src="config.js"></script>
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css">
@@ -178,6 +179,10 @@ body.inking #inkBtn{background:var(--accent);color:var(--accent-ink);border-colo
 .st-ring circle{fill:none;stroke-width:8}.st-ring .trk{stroke:var(--line)}.st-ring .bar{stroke:var(--accent);stroke-linecap:round;stroke-dasharray:326.7;stroke-dashoffset:326.7;transition:stroke-dashoffset .9s linear}
 .st-ring b{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font-size:30px;font-variant-numeric:tabular-nums}
 .st-name{font-size:20px;font-weight:700;margin:2px 0 4px}.st-list{margin:0;padding:0;list-style:none}.st-list li{display:flex;justify-content:space-between;gap:10px;padding:8px 10px;border-radius:10px;font-size:14px}
+.st-3d{grid-column:1/-1;position:relative;height:300px;border-radius:var(--r-inner);background:linear-gradient(180deg,var(--bg-s2),var(--bg-s1));overflow:hidden}
+.st-3d .st-3dl{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;color:var(--sub);font-size:13px}
+.st-3d .coach-tags{position:absolute;inset:0;pointer-events:none}
+@media (max-width:860px){.st-3d{height:210px}#flowSlot .st-list{display:none}}
 .st-list li.cur{background:var(--accent-soft,#EAF3FF);font-weight:700}.st-list li.done{color:var(--sub);text-decoration:line-through}
 .ens{margin:0 0 12px}.ens-on{display:flex;gap:6px;align-items:center;font-size:14px}.ens-foot{margin-top:10px;align-items:center}#ensScore{font-size:20px}
 .ens .item .pill{flex:none}.ens .item.me{background:var(--accent-soft,#EAF3FF)}
@@ -621,6 +626,7 @@ body.fxr-open #scoreWrap{filter:blur(3px);opacity:.55}
   <div class="card" style="margin-top:12px">
     <div class="card-head"><h2>스트레칭 5분</h2><div class="seg" id="stSeg" role="group"><button data-st2="before" class="on">연습 전</button><button data-st2="after">연습 후</button></div></div>
     <div class="stretch" id="stBody">
+      <div class="st-3d" id="st3d" aria-label="동작 시범 3D"></div>
       <div class="st-now"><div class="st-ring"><svg viewBox="0 0 120 120" aria-hidden="true"><circle cx="60" cy="60" r="52" class="trk"/><circle cx="60" cy="60" r="52" class="bar" id="stBar"/></svg><b id="stSec">0</b></div>
         <div class="grow"><div class="hint" id="stStep"></div><div class="st-name" id="stName"></div><div class="hint" id="stDesc"></div>
           <div class="row" style="margin-top:10px"><button id="stGo" class="primary">시작</button><button id="stSkip">다음 동작</button><button id="stVideo" title="유튜브에서 이 악기 연주자용 스트레칭 영상을 찾아요">스트레칭 영상 찾기</button></div></div></div>
@@ -2066,7 +2072,7 @@ function flowDone(){return routineDone[todayKey()]||{}}
 function flowMark(id){const tk=todayKey(),d=routineDone[tk]||(routineDone[tk]={});d[id]=true;LS.set('routineDone',routineDone)}
 function flowSteps(){const G=settings.goalMin||30,sc=f=>Math.max(2,Math.round(G*f));
   const pname=FLOW.pname||(piece&&!piece.exercise?piece.name:'곡 고르기');
-  const st=[['stretch','스트레칭',5],['long','롱톤',sc(.15)],['scale','음계',sc(.2)],['piece',pname,0]];
+  const st=[['stretch','스트레칭',2],['long','롱톤',sc(.15)],['scale','음계',sc(.2)],['piece',pname,0]];
   st[3][2]=Math.max(5,G-st[1][2]-st[2][2]);return st}
 function flowTiles(el){const d=flowDone(),S=flowSteps();
   el.innerHTML=S.map(([id,t,m],i)=>`<button class="fstep${d[id]?' done':''}${FLOW.on&&FLOW.i===i?' cur':''}" data-fs="${i}" title="${esc(t)}"><span class="fn">${d[id]?'✓':i+1}</span><span class="ft">${esc(t)}</span><span class="fm">${m}분</span></button>`).join('');
@@ -2086,10 +2092,11 @@ function stHome(on){const b=$('#stBody');if(!b)return;if(on){if(b.parentElement.
 async function flowGo(i){const S=flowSteps();if(i>=S.length){flowMark(S[S.length-1][0]);FLOW.on=false;FLOW.i=-1;flowSave();flowRender();switchTab('home');toast('오늘의 연습을 마쳤어요. 수고했어요.');return}
   if(!FLOW.on||FLOW.day!==todayKey()){FLOW.day=todayKey();const base=piece&&!piece.exercise?piece:null;FLOW.pid=base?base.id:FLOW.pid;FLOW.pname=base?base.name:FLOW.pname;FLOW.key=base?getKey():FLOW.key}
   FLOW.on=true;FLOW.i=i;flowSave();const id=S[i][0];
-  if(id==='stretch'){switchTab('home');flowRender();stHome(true);$('#flowCard').scrollIntoView({behavior:'smooth',block:'start'});return}
+  if(id==='stretch'){if(FX.on)fxExit();switchTab('home');flowRender();stHome(true);st3dKey='';stRender();if(!ST.on)$('#stGo').click();$('#flowCard').scrollIntoView({behavior:'smooth',block:'start'});return}
   flowRender();
-  if(id==='long'||id==='scale'){await openExercise(id==='long'?'long':'scale',FLOW.key||undefined)}
-  else{let r=FLOW.pid?await DB.get('scores',FLOW.pid):null;switchTab('practice');if(r){if(!piece||piece.id!==r.id)await openPiece(r);setMode('auto');$('#secStart').value=1;$('#secEnd').value=measures.length;onSectionChange()}else{LS.set('plistFold',false);renderPlist()}}
+  if(FX.on)fxExit();if(ST.on){ST.on=false;clearInterval(ST.iv)}st3d(null);
+  if(id==='long'||id==='scale'){await openExercise(id==='long'?'long':'scale',FLOW.key||undefined);$('#secStart').value=1;$('#secEnd').value=measures.length;onSectionChange();fxEnter(false)}
+  else{let r=FLOW.pid?await DB.get('scores',FLOW.pid):null;switchTab('practice');if(r){if(!piece||piece.id!==r.id)await openPiece(r);setMode('auto');$('#secStart').value=1;$('#secEnd').value=measures.length;onSectionChange();fxEnter(false)}else{LS.set('plistFold',false);renderPlist()}}
   flowRender()}
 function flowNext(){const S=flowSteps();if(!FLOW.on){const d=flowDone(),nx=S.findIndex(x=>!d[x[0]]);if(nx<0){const tk=todayKey();routineDone[tk]={};LS.set('routineDone',routineDone);flowGo(0)}else flowGo(nx);return}
   if(S[FLOW.i]&&S[FLOW.i][0]==='stretch'&&ST.on){ST.on=false;clearInterval(ST.iv)}
@@ -2121,14 +2128,14 @@ function nookRoomBake(){const h=nookHome();if(!h||!Array.isArray(h.rooms))return
 function nookAddPoints(n){if(!(n>0))return 0;let h=nookHome();if(!h||typeof h!=='object')h={v:1,rooms:[],points:0};
   h.points=(+h.points||0)+n;h.updated=Date.now();try{localStorage.setItem('nook.home.v1',JSON.stringify(h))}catch(e){}return h.points}
 function fxSetBg(){const b=$('#fxBg'),u=nookRoomBake();b.classList.toggle('room',!!u);b.style.setProperty('--room',u?`url("${u.replace(/"/g,'%22')}")`:'none')}
-function fxSyncTop(){const on=P.playing||WT.on;$('#fxPP').innerHTML=on?FX_IC.pause:FX_IC.play;$('#fxPP').setAttribute('aria-label',on?'멈춤':'시작');
+function fxSyncTop(){const on=P.playing||WT.on;$('#fxDockGo').textContent=FX.pauseM>=0?'이어서':'시작';$('#fxPP').innerHTML=on?FX_IC.pause:FX_IC.play;$('#fxPP').setAttribute('aria-label',on?'멈춤':'시작');
   document.body.classList.toggle('fx-paused',FX.on&&!on&&!document.body.classList.contains('fxr-open'))}
 function fxShowHint(){const h=$('#fxHint');h.classList.remove('off');clearTimeout(FX.hintT);FX.hintT=setTimeout(()=>h.classList.add('off'),3500)}
 async function fxEnter(autoStart){if(!scoreReady&&!(osmd&&osmd.Sheet))return toast('악보를 먼저 여세요');
   hidePop();if(document.body.classList.contains('stage'))exitStage();
   FX.on=true;const[s,e]=getSection();FX.sm=s;FX.em=e;FX.secs=0;FX.minRatio=getRatio();FX.pauseM=-1;FX.started=false;
   document.body.classList.add('focus');document.body.classList.remove('fxs-open','fxr-open');
-  $('#fxTitle').textContent=piece?piece.name:'연습';$('#fxMeas').textContent=`${s+1}~${e+1}마디 · ${Math.round((+$('#baseBpm').value||100)*getRatio())} BPM`;
+  $('#fxTitle').textContent=(FLOW.on&&FLOW.i>0?`${FLOW.i+1}/${flowSteps().length} · `:'')+(piece?piece.name:'연습');$('#fxMeas').textContent=`${s+1}~${e+1}마디 · ${Math.round((+$('#baseBpm').value||100)*getRatio())} BPM`;
   fxSetBg();fxSyncTop();fxShowHint();
   await new Promise(r=>setTimeout(r,60));renderScore();onSectionChange();$('#scoreWrap').scrollTop=0;
   if(autoStart)fxStart()}
@@ -2185,14 +2192,17 @@ function fxCard(t,notes){const c=$('#fxCard');document.body.classList.add('fxr-o
     <div class="fx-saved"><span>결과표에 저장했어요.</span><button id="fxRB">보기</button></div>
     ${t.pts?`<div class="fx-pts"><span>+${t.pts} 포인트${pts&&pts.points?` · 모은 포인트 ${pts.points}`:''}</span>${room&&/^https:\/\//.test(room)?`<a href="${esc(room)}" target="_blank" rel="noopener">방에 놓기</a>`:''}</div>`:''}
     <div id="fxAud"></div>
-    ${weak?`<button class="fx-go primary" id="fxRW">약한 마디만 반복</button>`:`<button class="fx-go primary" id="fxRA2">한 번 더</button>`}
+    ${fxFlowNext()?`<button class="fx-go primary" id="fxRN">${esc(fxFlowNext())}</button>`:''}
+    ${weak?`<button class="fx-go ${fxFlowNext()?'':'primary'}" id="fxRW">약한 마디만 반복</button>`:`<button class="fx-go ${fxFlowNext()?'':'primary'}" id="fxRA2">한 번 더</button>`}
     <div class="fx-acts"><button id="fxRA">처음부터</button><button id="fxRL">녹음 듣기</button><button id="fxRD" title="마디별 색, 점수 흐름, 랭킹 올리기">자세히</button></div>`;
+  const nb=$('#fxRN');if(nb)nb.onclick=()=>{fxExit();flowNext()};
   const again=()=>fxRestart();$('#fxRA').onclick=again;const a2=$('#fxRA2');if(a2)a2.onclick=again;
   const w=$('#fxRW');if(w)w.onclick=()=>{const W=weak[3];FX.sm=W.m;FX.em=Math.min(measures.length-1,Math.max(W.to,W.m+1));fxRestart()};
   $('#fxRB').onclick=()=>{fxExit();switchTab('board')};
   $('#fxRD').onclick=()=>{fxExit();setTimeout(()=>$('#resultCard').scrollIntoView({behavior:'smooth',block:'start'}),120)};
   $('#fxRL').onclick=async()=>{const box=$('#fxAud');if(box.innerHTML){box.innerHTML='';return}const b=takeBlob||await Promise.race([takeBlobWait,new Promise(r=>setTimeout(()=>r(null),3000))]);
     if(!b){toast('이번 판 녹음이 없어요');return}box.innerHTML=`<audio controls autoplay src="${takeUrl}"></audio>`}}
+function fxFlowNext(){if(!FLOW.on||FLOW.i<1)return'';const S=flowSteps();return FLOW.i<S.length-1?`다음: ${S[FLOW.i+1][1]}`:'오늘의 연습 마치기'}
 function fxRestart(){document.body.classList.remove('fxr-open','fxs-open');FX.pauseM=-1;FX.secs=0;FX.minRatio=getRatio();
   $('#secStart').value=FX.sm+1;$('#secEnd').value=FX.em+1;onSectionChange();$('#fxMeas').textContent=`${FX.sm+1}~${FX.em+1}마디`;
   evNotes.forEach(n=>{if(n.m>=FX.sm&&n.m<=FX.em){n.res=null;colorNote(n,null)}});fxStart()}
@@ -2274,7 +2284,7 @@ roomApply();addEventListener('storage',e=>{if(e.key==='nook.home.v1')roomApply()
 $('#fxBtn').onclick=()=>{ensureAudio();fxEnter(true)};
 /* ====================== 탭 ====================== */
 const PRACTICE_GROUP=['practice','library','tuner','metro','posture','board'];let lastSub='practice';
-function switchTab(t){if(t!=='tuner'&&LT.on)$('#ltBtn').click();const inG=PRACTICE_GROUP.includes(t);if(inG)lastSub=t;
+function switchTab(t){if(t!=='tuner'&&LT.on)$('#ltBtn').click();if(st3dMod&&t!=='posture'&&t!=='home'){st3dKey='';st3dMod.stop();$('#st3d').innerHTML=''}const inG=PRACTICE_GROUP.includes(t);if(inG)lastSub=t;
   $$('#tabs button').forEach(b=>b.classList.toggle('on',b.dataset.tab===t||!!(inG&&b.dataset.group)));
   $$('#subtabs button').forEach(b=>b.classList.toggle('on',b.dataset.sub===t));document.body.classList.toggle('in-practice',inG);document.body.classList.toggle('on-home',t==='home');if(t==='posture')stHome(false);
   $$('.tab').forEach(s=>s.classList.toggle('on',s.id==='tab-'+t));
@@ -2376,16 +2386,28 @@ $('#poBtn').onclick=()=>PO.on?poStop():poStart();$('#poCam').onchange=()=>{if(PO
 $('#poVideoGuide').onclick=()=>window.open('https://www.youtube.com/results?search_query='+encodeURIComponent(curInst().name+' 바른 자세'),'_blank','noopener');
 $('#stVideo').onclick=()=>window.open('https://www.youtube.com/results?search_query='+encodeURIComponent(curInst().name+' 연주자 스트레칭'),'_blank','noopener');
 // 스트레칭: [이름, 초, 설명]
-const STRETCH={before:[['목 옆 늘이기',40,'귀를 어깨 쪽으로 천천히 기울여 20초씩, 반대쪽도 해요. 어깨는 내린 채로요'],['어깨 돌리기',30,'어깨를 크게 뒤로 10번, 앞으로 10번 돌려요'],['가슴 열기',30,'등 뒤로 깍지를 끼고 가슴을 앞으로 내밀며 숨을 깊게 쉬어요'],
-    ['손목 굽히기·펴기',40,'팔을 앞으로 뻗고 다른 손으로 손가락을 몸쪽으로 당겨 20초, 반대 방향 20초'],['손가락 펴기·쥐기',30,'주먹을 쥐었다 활짝 펴기를 천천히 15번'],['몸통 비틀기',40,'허리를 세우고 상체를 좌우로 천천히 돌려요. 골반은 앞을 봐요'],['팔 흔들어 털기',20,'양팔을 아래로 늘어뜨리고 가볍게 털어 힘을 빼요'],['심호흡',30,'코로 4초 들이쉬고 입으로 6초 내쉬기를 다섯 번']],
-  after:[['손목·손가락 풀기',40,'손가락을 하나씩 부드럽게 뒤로 젖혀 3초씩, 양손 모두'],['팔 뒤로 당기기',40,'한 팔을 가슴 앞으로 가로질러 다른 팔로 당겨 20초씩'],['목 뒤 늘이기',30,'깍지 낀 손을 뒤통수에 얹고 턱을 가슴 쪽으로 천천히 당겨요'],
-    ['등 둥글게',30,'양팔을 앞으로 뻗고 등을 둥글게 말아 견갑골 사이를 늘여요'],['옆구리 늘이기',40,'한 팔을 머리 위로 올리고 반대쪽으로 몸을 기울여 20초씩'],['허리·골반 풀기',40,'앉아서 한쪽 발목을 반대 무릎에 올리고 상체를 살짝 숙여요(첼로 연주 뒤 특히)'],['눈 쉬기',20,'눈을 감고 손바닥을 따뜻하게 비벼 눈 위에 올려요'],['심호흡',30,'4초 들이쉬고 6초 내쉬기를 다섯 번']]};
+const STRETCH={before:[['목 풀기',20,'고개를 천천히 숙여 목 뒤를 늘이고, 살짝 들어 앞쪽도 풀어요. 어깨는 내린 채로요','vs_neck'],
+    ['등 늘이기',20,'두 손을 앞으로 모아 뻗고 등을 둥글게 밀어 견갑골 사이를 늘여요','vs_back'],
+    ['가슴 열기',20,'등 뒤로 손을 모으고 가슴을 앞으로 내밀며 숨을 깊게 쉬어요','vs_chest'],
+    ['손목 늘이기',20,'팔을 앞으로 뻗고 다른 손으로 손가락을 위로, 아래로 10초씩 당겨요. 반대 손도 같이 해요','vs_wrist'],
+    ['몸통 비틀기',20,'팔을 가슴 앞에 모으고 상체를 좌우로 천천히 돌려요. 골반은 앞을 봐요','vs_twist'],
+    ['옆구리 늘이기',20,'한 팔을 머리 위로 올리고 반대쪽으로 기울여 10초씩, 양쪽 모두','vs_side']],
+  after:[['손목 늘이기',20,'손가락을 하나씩 부드럽게 뒤로 젖혀요. 양손 모두','vs_wrist'],['등 늘이기',20,'양팔을 앞으로 뻗고 등을 둥글게 말아 견갑골 사이를 늘여요','vs_back'],
+    ['목 풀기',20,'턱을 가슴 쪽으로 천천히 당겼다가 살짝 들어요','vs_neck'],['옆구리 늘이기',20,'한 팔을 머리 위로 올리고 반대쪽으로 몸을 기울여 10초씩','vs_side'],
+    ['가슴 열기',20,'등 뒤로 손을 모으고 가슴을 펴며 숨을 쉬어요','vs_chest'],['눈 쉬기',20,'눈을 감고 손바닥을 따뜻하게 비벼 눈 위에 올려요','vs_neck']]};
 const ST={set:'before',i:0,left:0,on:false,iv:0};
-function stRender(){const L=STRETCH[ST.set],cur=L[ST.i];$('#stStep').textContent=`${ST.i+1}/${L.length} 동작`;$('#stName').textContent=cur?cur[0]:'다 했어요';$('#stDesc').textContent=cur?cur[2]:'수고했어요. 이제 편하게 연습을 시작해요.';
+function stRender(){const L=STRETCH[ST.set],cur=L[ST.i];st3d(cur?cur[3]:null);$('#stStep').textContent=`${ST.i+1}/${L.length} 동작`;$('#stName').textContent=cur?cur[0]:'다 했어요';$('#stDesc').textContent=cur?cur[2]:'수고했어요. 이제 편하게 연습을 시작해요.';
   const sec=ST.on?ST.left:cur?cur[1]:0;$('#stSec').textContent=sec;$('#stBar').style.strokeDashoffset=cur?326.7*(sec/cur[1]):0;
   $('#stList').innerHTML=L.map((x,i)=>`<li class="${i<ST.i?'done':i===ST.i?'cur':''}"><span>${x[0]}</span><span class="hint">${x[1]}초</span></li>`).join('');
   $('#stGo').textContent=ST.on?'잠깐 멈추기':cur?(ST.left?'이어서':'시작'):'처음부터'}
-function stTick(){ST.left--;if(ST.left<=0){try{ensureAudio();click(ac.currentTime+0.02,true)}catch(e){}ST.i++;const n=STRETCH[ST.set][ST.i];if(!n){ST.on=false;clearInterval(ST.iv);addPractice&&addPractice(0)}else ST.left=n[1]}stRender()}
+var st3dMod=null,st3dKey='';
+function st3dVisible(){const h=$('#st3d');return h&&h.offsetParent!==null}
+async function st3d(key){const h=$('#st3d');if(!h)return;if(!key){st3dKey='';if(st3dMod)st3dMod.stop();h.innerHTML='';return}
+  if(!st3dVisible())return;if(key===st3dKey&&h.querySelector('canvas'))return;st3dKey=key;
+  if(!h.querySelector('canvas'))h.innerHTML='<div class="st-3dl">동작 시범을 불러오는 중…</div>';
+  try{st3dMod=st3dMod||await import('./stretch3d.js');if(st3dKey!==key)return;const ld=h.querySelector('.st-3dl');await st3dMod.show(h,key);if(ld&&ld.parentNode)ld.remove()}
+  catch(e){console.warn('3D 시범',e);h.innerHTML='';h.style.display='none'}}
+function stTick(){ST.left--;if(ST.left<=0){try{ensureAudio();click(ac.currentTime+0.02,true)}catch(e){}ST.i++;const n=STRETCH[ST.set][ST.i];if(!n){ST.on=false;clearInterval(ST.iv);addPractice&&addPractice(0);if(FLOW.on&&FLOW.i===0&&$('#stBody').parentElement.id==='flowSlot'){toast('스트레칭 끝! 롱톤으로 넘어가요',2000);setTimeout(()=>{if(FLOW.on&&FLOW.i===0)flowNext()},1800)}}else ST.left=n[1]}stRender()}
 $('#stGo').onclick=()=>{const L=STRETCH[ST.set];if(ST.on){ST.on=false;clearInterval(ST.iv);stRender();return}if(ST.i>=L.length){ST.i=0;ST.left=0}if(!ST.left)ST.left=L[ST.i][1];ST.on=true;clearInterval(ST.iv);ST.iv=setInterval(stTick,1000);stRender()};
 $('#stSkip').onclick=()=>{const L=STRETCH[ST.set];if(ST.i<L.length){ST.i++;ST.left=ST.on&&L[ST.i]?L[ST.i][1]:0;if(!L[ST.i]){ST.on=false;clearInterval(ST.iv)}}stRender()};
 $$('[data-st2]').forEach(b=>b.onclick=()=>{ST.set=b.dataset.st2;ST.i=0;ST.left=0;ST.on=false;clearInterval(ST.iv);$$('[data-st2]').forEach(x=>x.classList.toggle('on',x===b));stRender()});
