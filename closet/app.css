@@ -516,3 +516,7 @@ label.f{display:flex;flex-direction:column;gap:4px;font-size:13px;color:var(--tx
   .pl-board{aspect-ratio:1}
 }
 .grid2>.card{min-width:0}
+/* 낮은 화면(폴드 펼침·아이패드 가로)·폰: 창 안은 스크롤, 아래 단추 줄은 늘 보이게 */
+.sheet{max-height:calc(100dvh - 32px)}
+.sheet .foot{position:sticky;bottom:-20px;z-index:2;margin:16px -20px -20px;padding:12px 20px 20px;background:linear-gradient(to bottom,transparent,var(--bg-opaque,var(--bg-s1,#fff)) 34%)}
+@media (max-width:620px){.sheet{max-height:92dvh}.sheet .foot{padding-bottom:calc(20px + env(safe-area-inset-bottom));margin-bottom:calc(-20px - env(safe-area-inset-bottom));bottom:calc(-20px - env(safe-area-inset-bottom))}}

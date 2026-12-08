@@ -475,6 +475,9 @@ body:not(.inst-piano) .fx-piano{display:none}body:not(.inst-fret) .fx-fret{displ
   --shadow:0 1px 2px rgba(0,0,0,.3),inset 0 0 0 1px var(--line-soft)}
 :root[data-theme=dark],:root[data-theme=dark] body{background:var(--gl-page);background-attachment:fixed}
 :root[data-theme=dark] #scoreWrap{background:#FFFFFF;color:#171719;border-radius:var(--r-inner)}
+
+/* 누크 OS 안 창: 꾸미기 단추는 OS 위 막대에 있어요 */
+.nook-embed #decorBtn{display:none!important}
 </style>
 </head>
 <body>
@@ -2714,6 +2717,7 @@ $('#instSel').onchange=async e=>{if(P.playing||WT.on)stopTake(true);settings.ins
 if('serviceWorker' in navigator&&(location.protocol==='https:'||location.hostname==='localhost')&&!SELFTEST)navigator.serviceWorker.register('sw.js').catch(()=>{});
 window.VP={P,get evNotes(){return evNotes},get steps(){return steps},get measures(){return measures},get osmd(){return osmd},detectPitch,takes:()=>takes};
 </script>
+<script src="../shared/nook-select.js" defer></script>
 <script src="../shared/nook-rail.js" data-mode="push" defer></script>
 <script>
 /* 폰에서는 탭을 화면 아래 유리 탭바로: 머리 줄의 유리 효과 때문에 body로 옮겨서 고정해요 */

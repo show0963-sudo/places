@@ -11,7 +11,7 @@
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css">
 <script>/* 깜빡임 없이 테마 먼저: 기기 설정을 따르고, 고른 값이 있으면 그걸로 (홈페이지와 같은 키) */
-/* 누크 공통 테마: 기본 Glass 라이트, 어둡게는 직접 고른 경우만, OS 안 창이면 OS 테마 */(function(){try{var d=document.documentElement,t,f=false;try{f=window.top!==window}catch(e){f=true}if(f){try{t=window.top.document.documentElement.dataset.theme}catch(e){}t=t==='dark'?'dark':'light';d.classList.add('nook-embed')}else{t=localStorage.getItem('nook-theme');if(t!=='dark')t='light'}d.dataset.theme=t;var s=document.createElement('style');s.textContent='.nook-embed #themeBtn{display:none!important}';document.head.appendChild(s);addEventListener('message',function(e){if(e.origin===location.origin&&e.data&&e.data.type==='nook:theme'){d.dataset.theme=e.data.theme==='dark'?'dark':'light';dispatchEvent(new Event('nook-theme'))}})}catch(e){}})();</script>
+/* 누크 공통 테마: 기본 Glass 라이트, 어둡게는 직접 고른 경우만, OS 안 창이면 OS 테마 */(function(){try{var d=document.documentElement,t,f=false;try{f=window.top!==window}catch(e){f=true}if(f){try{t=window.top.document.documentElement.dataset.theme}catch(e){}t=t==='dark'?'dark':'light';d.classList.add('nook-embed')}else{t=localStorage.getItem('nook-theme');if(t!=='dark')t='light'}d.dataset.theme=t;var s=document.createElement('style');s.textContent='.nook-embed #themeBtn,.nook-embed #decoBtn,.nook-embed header.top>.brand{display:none!important}';document.head.appendChild(s);addEventListener('message',function(e){if(e.origin===location.origin&&e.data&&e.data.type==='nook:theme'){d.dataset.theme=e.data.theme==='dark'?'dark':'light';dispatchEvent(new Event('nook-theme'))}})}catch(e){}})();</script>
 <link rel="stylesheet" href="app.css">
 <script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"}}</script>
 </head>
@@ -54,6 +54,7 @@
 <script src="data.js"></script>
 <script src="app.js"></script>
 <script src="../shared/nook-home.js"></script>
+<script src="../shared/nook-select.js" defer></script>
 <script src="../shared/nook-rail.js" data-mode="push" defer></script>
 </body>
 </html>

@@ -155,7 +155,7 @@ document.addEventListener('click', e => { const g=e.target.closest('[data-go]');
 function render(tab=S.tab){ ({today:renderToday, place:renderPlace, pack:renderPack, gear:renderGear, record:renderRecord})[tab](); }
 function renderTheme(){ const d=document.documentElement.dataset.theme==='dark'; $('#themeBtn').innerHTML = ico(d?'sun':'moon'); }
 $('#themeBtn').onclick = () => { const d=document.documentElement.dataset.theme==='dark'?'light':'dark'; document.documentElement.dataset.theme=d; try{localStorage.setItem('nook-theme', d)}catch(e){} renderTheme(); };
-matchMedia('(prefers-color-scheme: dark)').addEventListener('change', e => { try{ if(localStorage.getItem('nook-theme')) return; }catch(_){} document.documentElement.dataset.theme=e.matches?'dark':'light'; renderTheme(); });
+addEventListener('nook-theme', () => { renderTheme(); render(); });
 
 /* ---------- 3D 스튜디오(누크 OS) 주소: 텐트 구성 시안을 바로 열어요 ---------- */
 const studioUrl = concept => { const base=(CFG.studio||'').split('#')[0]+(concept?'#'+concept:'');

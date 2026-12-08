@@ -489,3 +489,15 @@ svg.i.fav{width:15px;height:15px;color:#FF9F0A;fill:currentColor}
 .wrap{white-space:normal;word-break:keep-all;font-weight:600;font-size:14px}
 .li .grow small{display:block}
 details summary{cursor:pointer;color:var(--accent)}
+/* 낮은 화면(폴드 펼침·아이패드 가로)·폰: 창 안은 스크롤, 아래 단추 줄은 늘 보이게 */
+.sheet{max-height:calc(100dvh - 32px)}
+.sheet .foot{position:sticky;bottom:-20px;z-index:2;margin:16px -20px -20px;padding:12px 20px 20px;background:linear-gradient(to bottom,transparent,var(--bg-opaque,var(--bg-s1,#fff)) 34%)}
+@media (max-width:620px){.sheet{max-height:92dvh}.sheet .foot{padding-bottom:calc(20px + env(safe-area-inset-bottom));margin-bottom:calc(-20px - env(safe-area-inset-bottom));bottom:calc(-20px - env(safe-area-inset-bottom))}}
+/* 폰: 첫 안내 창의 캠핑 방식 카드를 두 줄 작은 카드로 */
+@media (max-width:620px){
+  .sheet .tiers{grid-template-columns:1fr 1fr;gap:6px}
+  .sheet .tier{padding:8px}
+  .sheet .tier img{aspect-ratio:16/9;margin-bottom:6px;border-radius:8px}
+  .sheet .tier b{font-size:13px}
+  .sheet .tier small{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;font-size:11.5px}
+}
