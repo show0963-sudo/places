@@ -117,8 +117,23 @@ const ACH = [
   {id:'clear1',   name:'신문지 거리 되찾기', desc:'신문지 거리 보스를 물리쳐요', ink:220, reward:'수채화 호수 해금'},
   {id:'clear2',   name:'수채화 호수 되찾기', desc:'여왕을 물리쳐요', ink:320},
   {id:'allchar',  name:'정령 친구들',       desc:'정령 4명을 모두 만나요', ink:100},
-  {id:'rich',     name:'잉크 부자',         desc:'잉크 방울 2000개 모으기(누적)', ink:100}
+  {id:'rich',     name:'잉크 부자',         desc:'잉크 방울 2000개 모으기(누적)', ink:100},
+  {id:'endless',  name:'끝없는 정원',       desc:'끝없는 정원 방식 열기', ink:30},
+  {id:'endless20',name:'스무 해의 정원',    desc:'끝없는 정원에서 20분 버티기', ink:200},
+  {id:'endless40',name:'영원한 정원사',     desc:'끝없는 정원에서 40분 버티기', ink:500},
+  {id:'score50k', name:'오만 점',           desc:'한 판에서 5만 점', ink:80},
+  {id:'score200k',name:'이십만 점',         desc:'한 판에서 20만 점', ink:250},
+  {id:'evolve3',  name:'세 갈래 진화',      desc:'한 판에서 무기 3개 진화', ink:120},
+  {id:'chest20',  name:'보물 사냥꾼',       desc:'상자 누적 20개 열기', ink:80},
+  {id:'boss5',    name:'군주 사냥',         desc:'보스 누적 5번 물리치기', ink:150},
+  {id:'c_blue',   name:'파랑의 정원',       desc:'파랑으로 보스 물리치기', ink:60},
+  {id:'c_eraser', name:'지우의 정원',       desc:'지우로 보스 물리치기', ink:80},
+  {id:'c_brush',  name:'붓결의 정원',       desc:'붓결로 보스 물리치기', ink:80},
+  {id:'c_marker', name:'형광의 정원',       desc:'형광으로 보스 물리치기', ink:80},
+  {id:'shopmax',  name:'단골손님',          desc:'상점 항목 하나를 최대로', ink:60},
+  {id:'kills10k', name:'만 송이 정원',      desc:'누적 1만 마리 처치', ink:300}
 ];
+ACH.find(a => a.id === 'clear0').reward = '형광, 신문지 거리, 끝없는 정원 해금';
 const unlocked = key => !key || !!save.ach[key];
 
 /* ───────── 소리: 합성음과 배경 음악 ───────── */
@@ -260,8 +275,12 @@ function newRun(charId, stageId){
   enemies = []; bullets = []; eshots = []; gems = []; parts = []; flowers = []; texts = []; pools = []; chests = []; beams = []; swings = []; clips = [];
   time = 0; kills = 0; spawnAcc = 0; nextId = 1; shake = 0; hitstop = 0; pendingLv = 0; boss = null; lastHitAt = 0;
   rerolls = save.shop.reroll || 0;
-  run = {charId:CH.id, stage:ST.id, evolved:0, noHitBest:0, win:false, chestsOpened:0};
-  events = [
+  run = {charId:CH.id, stage:ST.id, evolved:0, noHitBest:0, win:false, chestsOpened:0, bosses:0};
+  run.endless = selMode === 'endless'; run.cycle = 0;
+  events = makeEvents(0);
+}
+function makeEvents(base){
+  return [
     {t:60, f:() => ring(16, 'blot'), msg:'얼룩이 둘러싸요'},
     {t:120, f:() => spawnEnemy('elite'), msg:'정예 얼룩이 다가와요', big:true},
     {t:180, f:() => stream(28), msg:'잉크가 쏟아져요'},
@@ -272,7 +291,7 @@ function newRun(charId, stageId){
     {t:480, f:() => { spawnEnemy('elite'); ring(24, ST.kinds.includes('dash') ? 'dash' : 'drop'); }, msg:'정예와 돌격대', big:true},
     {t:540, f:() => ring(40, 'blot'), msg:'마지막 1분이에요'},
     {t:RUN_LEN, f:spawnBoss, msg:ST.boss === 'queen' ? '번짐 여왕이 나타났어요' : '먹물 군주가 나타났어요', big:true}
-  ];
+  ].map(e => Object.assign(e, {t:e.t + base}));
 }
 function xpNeed(lv){ return Math.floor(5 + lv * 4.2 + Math.pow(lv, 1.75)); }
 
@@ -309,7 +328,7 @@ function stream(n){
 function spawnBoss(){
   const [x, y] = edgePoint(20);
   boss = makeEnemy(ST.boss, x, y);
-  boss.hp = boss.maxHp = 9000 * ST.hp;
+  boss.hp = boss.maxHp = 9000 * ST.hp * Math.pow(2.2, run.cycle || 0);
   $('bossName').textContent = boss.name; $('bossBar').hidden = false;
   Music.mode = 'boss'; sfx('boss'); shake = Math.max(shake, .6);
   // 잔챙이 정리
@@ -352,8 +371,15 @@ function killEnemy(e){
     chests.push({x:e.x, y:e.y, big:true, t:0});
     for(let i = 0; i < 30; i++) gems.push({x:e.x + rnd(-80, 80), y:e.y + rnd(-80, 80), v:5, big:true});
     boss = null; $('bossBar').hidden = true;
-    run.win = true;
+    run.win = true; run.bosses++; save.stats.bosses++;
+    grantAch('clear' + ST.id); grantAch('c_' + CH.id); if(save.stats.bosses >= 5) grantAch('boss5');
     for(const o of enemies) if(!o.dead){ o.dead = true; puff(o.x, o.y, o.col, 5); bloom(o.x, o.y); }
+    if(run.endless){
+      run.cycle++; events = makeEvents(time - 30); Music.mode = 'calm';
+      $('goal').textContent = `${run.cycle + 1}번째 보스 ${fmt(time + RUN_LEN - 30)}`;
+      toast(`정원을 지켰어요. ${run.cycle + 1}번째 밤이 와요`, true);
+      return;
+    }
     setTimeout(() => { if(state === 'play' || state === 'chest') endRun(true); }, 2600);
     toast('정원을 되찾았어요', true);
     return;
@@ -522,7 +548,7 @@ function update(dt){
     const t = time / 60;
     const rate = 1.2 + t * 1.6 + t * t * .22;
     spawnAcc += rate * dt;
-    const cap = 120 + t * 26;
+    const cap = Math.min(340, 120 + t * 26);
     while(spawnAcc >= 1){
       spawnAcc -= 1;
       if(enemies.length > cap) continue;
@@ -807,7 +833,7 @@ $('rerollBtn').onclick = () => {
   $('rerollBtn').hidden = rerolls <= 0; $('rerollBtn').textContent = `다시 고르기 (${rerolls}번 남음)`;
 };
 function openChest(big){
-  state = 'chest'; stick.on = false; run.chestsOpened++;
+  state = 'chest'; stick.on = false; run.chestsOpened++; save.stats.chests = (save.stats.chests || 0) + 1; if(save.stats.chests >= 20) grantAch('chest20');
   sfx('chest'); vibrate([20, 30, 20]);
   const box = $('chestCards'); box.innerHTML = '';
   $('chestArt').innerHTML = svg('chest');
@@ -821,7 +847,7 @@ function openChest(big){
     const c = document.createElement('div'); c.className = 'card evo';
     c.innerHTML = `<div class="ic">${svg(evoK)}</div><div><b>${WEAPONS[evoK].name} → ${WEAPONS[evoK].evo}</b><span>${WEAPONS[evoK].evoDesc}</span></div>`;
     box.appendChild(c);
-    grantAch('evolve');
+    grantAch('evolve'); if(run.evolved >= 3) grantAch('evolve3');
   } else {
     const n = big ? 5 : (Math.random() < .12 + P.luck * .08 ? 3 : 1);
     $('chestEyebrow').textContent = big ? '군주의 보물' : n > 1 ? '행운의 상자' : '보물 상자';
@@ -1132,7 +1158,7 @@ function toast(msg, big){
 }
 
 /* ───────── 화면 전환 ───────── */
-const SCREENS = ['scrTitle', 'scrSelect', 'scrShop', 'scrRecords', 'scrSettings', 'scrLevel', 'scrChest', 'scrPause', 'scrEnd'];
+const SCREENS = ['scrTitle', 'scrSelect', 'scrShop', 'scrRecords', 'scrRank', 'scrSettings', 'scrLevel', 'scrChest', 'scrPause', 'scrEnd'];
 function showScreen(id, overlay){
   if(!overlay) SCREENS.forEach(s => $(s).classList.remove('on'));
   $(id).classList.add('on');
@@ -1141,12 +1167,13 @@ function showScreen(id, overlay){
   if(id === 'scrShop') renderShop();
   if(id === 'scrRecords') renderRecords();
   if(id === 'scrSettings') renderSettings();
+  if(id === 'scrRank') renderRank();
 }
 function closeScreen(id){ $(id).classList.remove('on'); }
 document.querySelectorAll('[data-go]').forEach(b => b.addEventListener('click', () => { audio(); sfx('ui'); showScreen(b.dataset.go); }));
 
 function renderTitle(){ $('inkTitle').textContent = save.ink.toLocaleString(); }
-let selChar = save.lastChar, selStage = save.lastStage;
+let selChar = save.lastChar, selStage = save.lastStage, selMode = save.lastMode || 'boss';
 function charLockText(c){ const a = ACH.find(x => x.id === c.unlock); return a ? a.desc : ''; }
 function renderSelect(){
   if(!unlocked(CHARS.find(c => c.id === selChar)?.unlock)) selChar = 'blue';
@@ -1162,9 +1189,18 @@ function renderSelect(){
     const cc = b.querySelector('canvas').getContext('2d');
     drawAvatar(cc, ok ? c : null, c);
   }
+  if(selMode === 'endless' && !save.ach.clear0) selMode = 'boss';
+  const mr = $('modeRow'); mr.innerHTML = '';
+  for(const [id, nm, ds] of [['boss', '보스전', '10분 버티고 보스를 물리쳐요'], ['endless', '끝없는 정원', save.ach.clear0 ? '10분마다 보스, 쓰러질 때까지' : '종이 정원 보스를 물리치면 열려요']]){
+    const ok = id === 'boss' || save.ach.clear0, b = document.createElement('button');
+    b.className = 'mode' + (selMode === id ? ' sel' : '') + (ok ? '' : ' locked');
+    b.innerHTML = `<b>${nm}</b><span>${ds}</span>`;
+    b.onclick = () => { if(!ok){ sfx('hurt'); return; } selMode = id; sfx('ui'); renderSelect(); };
+    mr.appendChild(b);
+  }
   const sg = $('stageGrid'); sg.innerHTML = '';
   for(const s of STAGES){
-    const ok = unlocked(s.unlock), best = save.best[s.id];
+    const ok = unlocked(s.unlock), best = save.best[s.id] && save.best[s.id].time !== undefined ? save.best[s.id] : null;
     const b = document.createElement('button');
     b.className = 'pick' + (selStage === s.id ? ' sel' : '') + (ok ? '' : ' locked');
     const thumb = `background:${s.bg};box-shadow:inset 0 0 0 1px rgba(0,0,0,.05);background-image:${s.grid === 'dots' ? 'radial-gradient(rgba(112,115,124,.3) 1.2px,transparent 1.4px);background-size:14px 14px' : s.grid === 'news' ? 'repeating-linear-gradient(180deg,rgba(60,50,40,.12) 0 3px,transparent 3px 9px)' : 'radial-gradient(circle at 30% 40%,rgba(105,165,255,.3),transparent 40%),radial-gradient(circle at 75% 60%,rgba(127,224,224,.35),transparent 45%)'}`;
@@ -1182,7 +1218,7 @@ function drawAvatar(c2, ch, raw){
   });
 }
 function ctxSwap(c2, fn){ const keep = ctx; ctx = c2; try{ fn(); } finally { ctx = keep; } }
-$('goBtn').onclick = () => { save.lastChar = selChar; save.lastStage = selStage; persist(); startRun(); };
+$('goBtn').onclick = () => { save.lastChar = selChar; save.lastStage = selStage; save.lastMode = selMode; persist(); startRun(); };
 
 function renderShop(){
   $('inkShop').textContent = save.ink.toLocaleString();
@@ -1192,7 +1228,7 @@ function renderShop(){
     const d = document.createElement('div'); d.className = 'shop';
     d.innerHTML = `<div class="ic">${svg(it.icon)}</div><div class="tx"><b>${it.name}</b><span>${it.desc}</span><div class="pips">${Array.from({length:it.max}, (_, i) => `<i class="${i < l ? 'on' : ''}"></i>`).join('')}</div></div>
       <button class="buy" ${maxed || save.ink < cost ? 'disabled' : ''}>${maxed ? '최대' : `<span class="drop"></span>${cost}`}</button>`;
-    d.querySelector('.buy').onclick = () => { if(maxed || save.ink < cost) return; save.ink -= cost; save.shop[it.id] = l + 1; persist(); sfx('buy'); renderShop(); };
+    d.querySelector('.buy').onclick = () => { if(maxed || save.ink < cost) return; save.ink -= cost; save.shop[it.id] = l + 1; if(l + 1 >= it.max) grantAch('shopmax'); persist(); sfx('buy'); renderShop(); };
     box.appendChild(d);
   }
 }
@@ -1216,6 +1252,12 @@ $('resetBtn').onclick = () => {
   const set = save.set; save = DEFAULT_SAVE(); save.set = set; persist(); $('resetBtn').textContent = '지웠어요'; selChar = 'blue'; selStage = 0;
 };
 
+const GameRankWeek = () => window.GameRank ? GameRank.weekKey() : '0';
+function renderRank(){
+  if(!window.GameRank){ $('rankBoard').innerHTML = '<p class="desc">랭킹을 불러오지 못했어요.</p>'; return; }
+  const boards = [{id:'week:' + GameRankWeek(), label:'이번 주'}, ...STAGES.map(s => ({id:'all:' + s.id, label:s.name})), ...STAGES.map(s => ({id:'endless:' + s.id, label:'끝없는 ' + s.name}))];
+  GameRank.renderBoard($('rankBoard'), {boards, fmt:r => { const d = r.detail || {}, c = CHARS.find(x => x.id === d.c); return {score:Number(r.score).toLocaleString(), sub:[c && c.name, d.t !== undefined && fmt(d.t), d.k !== undefined && d.k + '마리', d.b ? '보스 ' + d.b : ''].filter(Boolean).join(' · ')}; }});
+}
 /* ───────── 업적 ───────── */
 let runUnlocks = [];
 function grantAch(id){
@@ -1278,6 +1320,7 @@ $('quitBtn').onclick = () => {
   if(Date.now() - quitArm > 2500){ quitArm = Date.now(); $('quitBtn').textContent = '한 번 더 누르면 나가요'; setTimeout(() => $('quitBtn').textContent = '포기하고 나가기', 2500); return; }
   $('quitBtn').textContent = '포기하고 나가기'; closeScreen('scrPause'); endRun(false, true);
 };
+function runScore(){ return Math.round((kills * 10 + Math.floor(time) * 5 + run.bosses * 5000 * (ST.id + 1) + P.lv * 50) * (run.endless ? 1 : 1)); }
 function endRun(win, quit){
   if(state === 'end') return;
   state = 'end'; stick.on = false; hud();
@@ -1285,17 +1328,27 @@ function endRun(win, quit){
   const earned = Math.floor((kills / 7 + time / 8 + (win ? 120 + ST.id * 80 : 0)) * (1 + ST.id * .35));
   save.ink += earned; save.stats.runs++; save.stats.kills += kills; save.stats.time = (save.stats.time || 0) + Math.floor(time);
   save.stats.inkTotal = (save.stats.inkTotal || 0) + earned;
-  if(win){ save.stats.bosses++; grantAch('clear' + ST.id); }
+  if(run.endless) win = run.bosses > 0;
+  const score = runScore();
+  if(score >= 50000) grantAch('score50k'); if(score >= 200000) grantAch('score200k');
+  if(run.endless && time >= 1200) grantAch('endless20'); if(run.endless && time >= 2400) grantAch('endless40');
+  if(save.stats.kills >= 10000) grantAch('kills10k');
+  if(save.ach.clear0) grantAch('endless');
   grantAch('first');
   if(save.stats.kills >= 500) grantAch('kills500');
   if((save.stats.inkTotal || 0) >= 2000) grantAch('rich');
-  const prev = save.best[ST.id];
-  const score = (win ? 1e6 : 0) + Math.floor(time) * 100 + kills;
-  const isNew = !prev || score > prev.score;
-  if(isNew) save.best[ST.id] = {score, time:Math.floor(time), kills, win, lv:P.lv, char:CH.id};
+  const bkey = run.endless ? 'e' + ST.id : ST.id;
+  const prevB = save.best[bkey];
+  const isNew = !prevB || score > (prevB.pts || 0);
+  if(isNew) save.best[bkey] = {score, pts:score, time:Math.floor(time), kills, win, lv:P.lv, char:CH.id};
   persist();
-  $('endEyebrow').textContent = isNew ? '새 최고 기록 · ' + ST.name : ST.name;
-  $('endTitle').textContent = win ? '정원을 되찾았어요' : quit ? '정원을 잠시 떠났어요' : '잉크에 덮였어요';
+  const modeName = run.endless ? ' · 끝없는 정원' : '';
+  $('endEyebrow').textContent = (isNew ? '새 최고 기록 · ' : '') + ST.name + modeName;
+  $('endTitle').textContent = run.endless ? `${run.bosses}번의 밤을 지켰어요` : win ? '정원을 되찾았어요' : quit ? '정원을 잠시 떠났어요' : '잉크에 덮였어요';
+  $('rScore').textContent = score.toLocaleString();
+  const detail = {c:CH.id, t:Math.floor(time), k:kills, lv:P.lv, b:run.bosses};
+  const entries = quit && time < 60 ? [] : [{board:(run.endless ? 'endless:' : 'all:') + ST.id, score, detail}, {board:'week:' + GameRankWeek(), score:Math.round(score * (1 + ST.id * .5)), detail:Object.assign({s:ST.id, e:run.endless ? 1 : 0}, detail)}];
+  if(window.GameRank && entries.length) GameRank.renderSubmit($('rankSubmit'), {entries, label:'점수 ' + score.toLocaleString()}); else $('rankSubmit').innerHTML = '';
   $('rTime').textContent = fmt(time); $('rKills').textContent = kills.toLocaleString(); $('rLv').textContent = P.lv;
   $('rInk').textContent = '+' + earned.toLocaleString();
   const ul = [];
@@ -1308,7 +1361,8 @@ function endRun(win, quit){
   sfx(win ? 'win' : 'lose');
 }
 $('againBtn').onclick = () => startRun();
-$('toTitleBtn').onclick = () => { state = 'menu'; setupDemo(); showScreen('scrTitle'); };
+$('toTitleBtn').onclick = () => { state = 'menu'; setupDemo(); showScreen('scrTitle');
+if(window.GameRank) GameRank.init('ink-garden').then(r => { if(!r) return; if(r.error) toast(r.error); else { toast(`랭킹에 올렸어요${r.rank ? ' · ' + r.rank + '위' : ''}`); showScreen('scrRank'); } }); };
 $('shareBtn').onclick = async () => {
   const txt = `잉크 정원 · ${ST.name} · ${CH.name}: ${$('endTitle').textContent}. ${$('rTime').textContent} 버팀, ${$('rKills').textContent}마리, 레벨 ${$('rLv').textContent}. ${location.href}`;
   try{ await navigator.clipboard.writeText(txt); $('shareBtn').textContent = '복사했어요'; }catch(e){ $('shareBtn').textContent = '복사가 안 돼요'; }
