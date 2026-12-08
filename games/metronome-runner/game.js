@@ -54,12 +54,12 @@ function totalStars(){ return Object.values(save.best).reduce((a, b) => a + (b.s
 
 /* ───────── 꾸미기 ───────── */
 const SKINS = [
-  {id:'blue', name:'파랑 운동복', col:'#007AFF', cost:0},
-  {id:'mint', name:'민트 후드', col:'#1F9E8A', cost:40},
-  {id:'sunset', name:'노을 바람막이', col:'#E8743B', cost:60},
-  {id:'violet', name:'보라 연미복', col:'#7A5AF8', cost:90},
-  {id:'mono', name:'무대 검정', col:'#2E2F33', cost:120},
-  {id:'gold', name:'금빛 지휘복', col:'#D4A017', cost:300}
+  {id:'blue', name:'후드 러너', col:'#007AFF', cost:0},
+  {id:'mint', name:'금발 러너', col:'#1F9E8A', cost:40},
+  {id:'sunset', name:'수염 대장', col:'#E8743B', cost:60},
+  {id:'violet', name:'모자 마법사', col:'#7A5AF8', cost:90},
+  {id:'mono', name:'투구 기사', col:'#2E2F33', cost:120},
+  {id:'gold', name:'금빛 후드', col:'#D4A017', cost:300}
 ];
 const TRAILS = [
   {id:'none', name:'없음', cost:0}, {id:'note', name:'음표 꼬리', cost:60}, {id:'ring', name:'박자 고리', cost:100}, {id:'rainbow', name:'무지개 띠', cost:180}
@@ -664,7 +664,36 @@ function limb(x1, y1, a1, a2, l1, l2, w, col, end){
   if(end){ ctx.fillStyle = end; ctx.beginPath(); ctx.ellipse(ex + 3, ey + 1, 6.5, 3.8, 0, 0, TAU); ctx.fill(); }
   return [ex, ey];
 }
+// 구운 3D 캐릭터 (KayKit CC0, tools/bake.js) — 없으면 아래 그림으로 그려요
+const ART = {img:null, map:null, ok:false};
+(() => { const im = new Image(); im.src = 'art/atlas.webp';
+  fetch('art/art.json').then(r => r.json()).then(j => { ART.map = j; const ok = () => { ART.img = im; ART.ok = true; }; im.decode ? im.decode().then(ok).catch(() => { im.onload = ok; }) : (im.onload = ok); }).catch(() => {}); })();
+function spr(name, x, y, u){
+  const m = ART.map && ART.map[name]; if(!m) return false;
+  const [sx, sy, w, h, gx, gy, ppu] = m, k = u / ppu;
+  ctx.drawImage(ART.img, sx, sy, w, h, x - gx * k, y - gy * k, w * k, h * k); return true;
+}
 function drawRunner(x, gy, beat, skinId, scale = 1, jump = 0, sw = 0){
+  if(ART.ok){
+    const id = SKINS.some(s => s.id === skinId) ? skinId : 'blue', air = jump > 4;
+    const sh = Math.max(.35, 1 - jump / 90);
+    ctx.fillStyle = `rgba(20,20,40,${.18 * sh})`; ctx.beginPath(); ctx.ellipse(x, gy + 2, 22 * scale * sh, 5.5 * scale * sh, 0, 0, TAU); ctx.fill();
+    if(state === 'play'){ ctx.strokeStyle = 'rgba(255,255,255,.7)'; ctx.lineWidth = 2; for(let i = 0; i < 3; i++){ const yy = gy - 70 * scale + i * 18 * scale + ((beat * 7 + i) % 1) * 4; ctx.globalAlpha = .5 - i * .12; ctx.beginPath(); ctx.moveTo(x - 30 * scale - i * 6, yy); ctx.lineTo(x - 50 * scale - i * 10, yy); ctx.stroke(); } ctx.globalAlpha = 1; }
+    const f = sw > 0 ? `${id}_swing_${Math.min(2, Math.floor((1 - sw) * 3))}` : air ? `${id}_jump_${hop > .5 ? 0 : 1}` : `${id}_run_${Math.floor(((beat % 1) + 1) % 1 * 8)}`;
+    const bob = air ? 0 : Math.abs(Math.sin(beat * Math.PI * 2)) * 2 * scale;
+    if(spr(f, x, gy - jump - bob, 90 * scale)){
+      if(sw > 0){ const tx = x + 26 * scale, ty = gy - jump - 70 * scale + (1 - sw) * 30 * scale; const gl = ctx.createRadialGradient(tx, ty, 0, tx, ty, 18 * scale); gl.addColorStop(0, `rgba(255,230,140,${.9 * sw})`); gl.addColorStop(1, 'rgba(255,230,140,0)'); ctx.fillStyle = gl; ctx.fillRect(tx - 18 * scale, ty - 18 * scale, 36 * scale, 36 * scale); }
+      return;
+    }
+  }
+  drawRunnerFlat(x, gy, beat, skinId, scale, jump, sw);
+}
+function skinThumb(id){
+  const m = ART.map && ART.map[id + '_run_1']; if(!m) return '';
+  const [sx, sy, w, h] = m, k = 40 / Math.max(w, h);
+  return `<i style="display:block;margin:auto;width:${w * k}px;height:${h * k}px;background:url(art/atlas.webp) ${-sx * k}px ${-sy * k}px/${1024 * k}px auto no-repeat"></i>`;
+}
+function drawRunnerFlat(x, gy, beat, skinId, scale = 1, jump = 0, sw = 0){
   const skin = SKINS.find(s => s.id === skinId) || SKINS[0], C = skin.col, dark = shadeC(C, -.35), lite = shadeC(C, .3);
   const ph = beat * Math.PI, run = Math.sin(ph), y = gy - jump - Math.abs(run) * 4 * scale, air = jump > 4;
   // 바닥 그림자 (뛰면 작아져요)
@@ -807,7 +836,7 @@ function renderShop(){
   $('shopCoin').textContent = save.coins.toLocaleString();
   const mk = (list, kind) => list.map(it => {
     const own = save.owned[kind].includes(it.id), on = save[kind] === it.id;
-    const sw = kind === 'skin' ? `<div class="sw" style="background:${it.col}"></div>` : `<div class="sw" style="background:var(--accent-soft)"><svg viewBox="0 0 24 24" width="22" height="22"><circle cx="8" cy="16" r="3.5" fill="#007AFF"/><path d="M11 16V5l7 2" stroke="#007AFF" stroke-width="2.2" fill="none"/></svg></div>`;
+    const sw = kind === 'skin' ? `<div class="sw" style="background:${it.col}22">${skinThumb(it.id)}</div>` : `<div class="sw" style="background:var(--accent-soft)"><svg viewBox="0 0 24 24" width="22" height="22"><circle cx="8" cy="16" r="3.5" fill="#007AFF"/><path d="M11 16V5l7 2" stroke="#007AFF" stroke-width="2.2" fill="none"/></svg></div>`;
     return `<div class="shop${on ? ' on' : ''}">${sw}<div class="tx"><b>${it.name}</b><span>${on ? '입고 있어요' : own ? '가지고 있어요' : it.cost + '조각'}</span></div><button class="buy" data-k="${kind}" data-id="${it.id}" ${!own && save.coins < it.cost ? 'disabled' : ''}>${on ? '사용 중' : own ? '쓰기' : '사기'}</button></div>`;
   }).join('');
   $('shopSkin').innerHTML = mk(SKINS, 'skin'); $('shopTrail').innerHTML = mk(TRAILS, 'trail');
