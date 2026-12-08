@@ -369,7 +369,7 @@ function renderTabs(){
   $('#tabsTop').innerHTML = h;
   $('#tabsBottom').innerHTML = TABS.map(([k,n,i]) => `<button data-go="${k}" class="${S.tab===k?'on':''}">${ico(i)}<span>${n}</span></button>`).join('');
 }
-function go(tab){ if(!TABS.some(t=>t[0]===tab)) tab='today'; if(tab!=='fit' && AV){ AV.dispose(); AV=null; } if(tab==='closet' && S.tab!=='closet') S.closetIntro=true; S.tab=tab; $$('.view').forEach(v => v.classList.toggle('on', v.id==='v-'+tab)); renderTabs(); render(tab); if(location.hash!=='#'+tab) history.replaceState(null, '', '#'+tab); scrollTo({top:0}); }
+function go(tab){ if(!TABS.some(t=>t[0]===tab)) tab='today'; if(tab!=='closet' && ST){ ST.dispose(); ST=null; } if(tab==='closet' && S.tab!=='closet') S.closetIntro=true; S.tab=tab; $$('.view').forEach(v => v.classList.toggle('on', v.id==='v-'+tab)); renderTabs(); render(tab); if(location.hash!=='#'+tab) history.replaceState(null, '', '#'+tab); scrollTo({top:0}); }
 document.addEventListener('click', e => { const g=e.target.closest('[data-go]'); if(g){ e.preventDefault(); go(g.dataset.go); } });
 function render(tab=S.tab){ if(tab!=='today') S.occDay=null; else if(S.evSig!==S.events.length){ S.evSig=S.events.length; S.occDay=null; }
    ({today:renderToday, closet:renderCloset, fit:renderFit, plan:renderPlan, care:renderCare, buy:renderBuy, rank:renderRank})[tab](); }
@@ -389,7 +389,7 @@ function lookHtml(L, idx, opts={}){
     <div class="why">${L.why.map(w => `<span class="tag ${w.cls}" data-tip="${esc(w.tip)}">${esc(w.t)}</span>`).join('')}</div>
     ${opts.actions===false ? '' : `<div class="look-actions">
       ${opts.isToday ? `<button class="btn primary sm" data-wear="${idx}">${ico('check')}오늘 이걸로 입기</button>` : `<button class="btn primary sm" data-plan="${idx}">${ico('plan')}이 날 코디로 저장</button>`}
-      ${opts.isToday ? `<button class="btn sm" data-try="${idx}" data-tip="내 치수 아바타에 이 코디를 입혀 봐요.">${ico('fit')}입어 보기</button>` : ''}
+      ${opts.isToday ? `<button class="btn sm" data-try="${idx}" data-tip="내 사진에 이 코디를 입혀 봐요.">${ico('fit')}입어 보기</button>` : ''}
       <button class="btn sm" data-share="${idx}" data-tip="코디 사진을 모아 랭킹에 올려요. 다른 사람들이 좋아요를 눌러 순위가 정해져요.">${ico('rank')}랭킹에 올리기</button>
     </div>`}
   </div>`;
@@ -517,8 +517,16 @@ function renderCloset(){
   list.sort(sorters[S.sort]);
   const counts = Object.fromEntries(D.CATS.map(c => [c.k, all.filter(i => catOf(i)===c.k).length]));
   const card = i => `<button class="item" data-item="${i.id}"><img class="ph" data-ph="${i.id}" alt="" loading="lazy"><div class="meta"><b>${esc(itemName(i))}</b><small class="dots"><i class="sw" style="background:${(COL[i.color]||COL.grey).hex}"></i>${esc(subOf(i).name)} · ${i.wears||0}번 입음</small>${needsWash(i)?'<span class="tag warn" style="align-self:flex-start">세탁할 때</span>':''}</div></button>`;
+  const view = all.length ? LS.get('closetView', 'store') : 'list';
   v.innerHTML = `
-  <div class="hello"><h1>내 옷장</h1><p>${all.length}벌 · 사진을 올리면 종류와 색을 정리해 드려요.</p></div>
+  <div class="hello spread"><div><h1>내 옷장</h1><p>${all.length}벌 · 사진을 올리면 종류와 색을 정리해 드려요.</p></div>${all.length ? `<div class="seg" id="viewSeg"><button data-v="store" class="${view==='store'?'on':''}">매장 보기</button><button data-v="list" class="${view==='list'?'on':''}">목록</button></div>` : ''}</div>
+  ${view==='store' ? `<div class="card store-card"><div class="store-box">
+    <canvas id="stCv" aria-label="내 옷장 3D 매장"></canvas>
+    <div class="st-load" id="stLoad"><span class="spin"></span>옷장을 펼치는 중이에요</div>
+    <div class="st-search glass"><div class="st-q"><input type="search" id="stQ" placeholder="옷 찾기 (예: 네이비 니트, 코트)" autocomplete="off"><button class="icon-btn sm" id="stX" aria-label="지우기" hidden>${ico('plus','style="transform:rotate(45deg)"')}</button></div><div class="st-sug" id="stSug" hidden></div></div>
+    <div class="st-tools"><div class="seg glass" id="stColor"><button data-c="0" class="${LS.get('closetReal', false)?'':'on'}">모형</button><button data-c="1" class="${LS.get('closetReal', false)?'on':''}">실제 색</button></div><button class="icon-btn sm glass" id="stHome" aria-label="전체 보기" data-tip="매장 전체 보기">${ico('closet')}</button></div>
+    <div class="st-card glass" id="stCard" hidden></div>
+  </div></div>` : ''}
   <div class="card wardrobe">
     <div class="toolbar">
       <button class="btn primary" id="upBtn">${ico('upload')}사진 올리기</button>
@@ -529,14 +537,14 @@ function renderCloset(){
       <label class="row small" data-tip="사진을 보고 옷 종류를 기기 안에서 맞혀요. 처음 한 번 약 90MB를 받아요(와이파이 권장). 사진은 밖으로 나가지 않아요."><input type="checkbox" id="aiChk" ${settings.ai?'checked':''}> 기기 안 AI로 종류 맞히기</label>
     </div>
     <div id="draftBox"></div>
-    <div class="toolbar">
+    ${view==='store' ? '' : `<div class="toolbar">
       <div class="seg" id="catSeg"><button data-c="all" class="${S.filter==='all'?'on':''}">전체 ${all.length}</button>${D.CATS.map(c => `<button data-c="${c.k}" class="${S.filter===c.k?'on':''}">${c.name} ${counts[c.k]}</button>`).join('')}</div>
       <input type="search" id="qIn" placeholder="이름·브랜드 찾기" value="${esc(S.q)}">
       <select id="sortSel" style="width:auto">${[['new','최근 추가'],['most','많이 입은'],['old','오래 안 입은'],['color','색깔별']].map(([k,n]) => `<option value="${k}" ${S.sort===k?'selected':''}>${n}</option>`).join('')}</select>
     </div>
     ${!all.length ? `<div class="empty"><b>아직 옷이 없어요</b>갖고 있는 옷을 찍어 올리거나, 예시 옷장으로 먼저 둘러봐요.<div class="row" style="justify-content:center;margin-top:12px"><button class="btn" id="sampleBtn2">예시 옷장으로 보기</button></div></div>`
       : S.filter==='all' && !q && S.sort==='new' ? D.CATS.filter(c => counts[c.k]).map(c => `<div class="catgroup"><h3>${c.name} <span class="tag">${counts[c.k]}</span></h3><div class="rail"></div><div class="items">${list.filter(i => catOf(i)===c.k).map(card).join('')}</div></div>`).join('')
-      : list.length ? `<div class="rail"></div><div class="items">${list.map(card).join('')}</div>` : '<div class="empty">맞는 옷이 없어요.</div>'}
+      : list.length ? `<div class="rail"></div><div class="items">${list.map(card).join('')}</div>` : '<div class="empty">맞는 옷이 없어요.</div>'}`}
     ${S.items.some(i => i.sample) ? `<div class="row" style="margin-top:14px"><span class="small muted">예시 옷이 들어 있어요.</span><button class="btn sm ghost" id="clearSample">예시 옷 지우기</button></div>` : ''}
   </div>`;
   $('#upBtn',v).onclick = () => $('#fileIn').click();
@@ -545,6 +553,8 @@ function renderCloset(){
   $('#buyBtn',v).onclick = () => openImport('receipt');
   $('#sndBtn',v).onclick = () => { settings.sound = settings.sound===false; saveSettings(); renderCloset(); if(settings.sound) slideSound(6); };
   $('#aiChk',v).onchange = e => { settings.ai = e.target.checked; saveSettings(); if(settings.ai) toast('다음에 올리는 사진부터 AI가 종류를 맞혀요'); };
+  $$('#viewSeg button',v).forEach(b => b.onclick = () => { LS.set('closetView', b.dataset.v); renderCloset(); });
+  if(view==='store'){ $('#sampleBtn2',v) && ($('#sampleBtn2',v).onclick = addSamples); $('#clearSample',v) && ($('#clearSample',v).onclick = clearSamples); mountStore(v, all); renderDrafts(); return; }
   $$('#catSeg button',v).forEach(b => b.onclick = () => { S.filter=b.dataset.c; renderCloset(); });
   $('#qIn',v).oninput = e => { S.q=e.target.value; clearTimeout(S.qT); S.qT=setTimeout(() => { renderCloset(); const el=$('#qIn'); el.focus(); el.setSelectionRange(el.value.length, el.value.length); }, 250); };
   $('#sortSel',v).onchange = e => { S.sort=e.target.value; renderCloset(); };
@@ -553,6 +563,48 @@ function renderCloset(){
   renderDrafts();
   bindPieces(v);
   if(S.closetIntro){ S.closetIntro=false; playWardrobe(v); }
+}
+/* ---------- 내 옷장: 미니어처 매장 3D 보기 ---------- */
+let ST = null;
+const matchItem = (i, q) => { const t = [itemName(i), subOf(i).name, CAT[catOf(i)].name, (COL[i.color]||{}).name||'', i.brand||'', i.store||''].join(' '); return q.split(/\s+/).filter(Boolean).every(w => t.includes(w)); };
+async function mountStore(v, all){
+  if(ST){ ST.dispose(); ST = null; }
+  const cv = $('#stCv', v), load = $('#stLoad', v);
+  const sel = id => {
+    const it = id && S.items.find(i => i.id===id); const card = $('#stCard', v);
+    if(ST) ST.focus(it ? it.id : null);
+    if(!it){ card.hidden = true; return; }
+    const c = COL[it.color] || COL.grey;
+    card.innerHTML = `<button class="icon-btn sm st-close" aria-label="닫기">${ico('plus','style="transform:rotate(45deg)"')}</button>
+      <div class="st-ph"><img data-ph="${it.id}" alt=""></div>
+      <div class="st-meta">${it.price ? `<small>${won(it.price)}${it.store ? ' · '+esc(it.store) : ''}</small>` : it.store ? `<small>${esc(it.store)}</small>` : ''}<b>${esc(itemName(it))}</b><span class="dots"><i class="sw" style="background:${c.hex}"></i>${esc(c.name)} · ${esc(subOf(it).name)} · ${it.wears||0}번 입음</span></div>
+      <div class="st-act"><button class="btn sm" data-open>자세히</button>${['top','bottom','dress','outer','shoes'].includes(catOf(it)) ? `<button class="btn sm primary" data-try>${ico('fit')}입혀 보기</button>` : ''}</div>`;
+    card.hidden = false; card.classList.remove('in'); void card.offsetWidth; card.classList.add('in');
+    fillPhotos(card);
+    $('.st-close', card).onclick = () => sel(null);
+    $('[data-open]', card).onclick = () => openItem(it);
+    const tr = $('[data-try]', card);
+    if(tr) tr.onclick = () => { S.fit = Object.assign({}, S.fit||{}, {[catOf(it)]: it.id}); if(catOf(it)==='dress'){ S.fit.top=null; S.fit.bottom=null; } else if(['top','bottom'].includes(catOf(it))) S.fit.dress=null; go('fit'); };
+  };
+  // 찾기: 추천 목록에 사진과 이름
+  const q = $('#stQ', v), sug = $('#stSug', v), clr = $('#stX', v);
+  const showSug = () => { const t = q.value.trim(); clr.hidden = !t; if(!t){ sug.hidden = true; return; }
+    const hits = all.filter(i => matchItem(i, t)).slice(0, 6);
+    sug.innerHTML = `<small class="muted">${hits.length ? '찾은 옷' : '맞는 옷이 없어요'}</small>` + hits.map(i => `<button data-s="${i.id}"><img class="ph" data-ph="${i.id}" alt=""><span>${esc(itemName(i))}</span><i class="sw" style="background:${(COL[i.color]||COL.grey).hex}"></i></button>`).join('');
+    sug.hidden = false; fillPhotos(sug);
+    $$('[data-s]', sug).forEach(b => b.onclick = () => { sug.hidden = true; q.blur(); sel(b.dataset.s); }); };
+  q.oninput = showSug; q.onfocus = showSug;
+  q.onkeydown = e => { if(e.key==='Enter'){ const f = $('[data-s]', sug); if(f) f.click(); } if(e.key==='Escape'){ q.value=''; showSug(); } };
+  clr.onclick = () => { q.value=''; showSug(); sel(null); };
+  $$('#stColor button', v).forEach(b => b.onclick = () => { const r = b.dataset.c==='1'; LS.set('closetReal', r); $$('#stColor button', v).forEach(y => y.classList.toggle('on', y===b)); if(ST) ST.setReal(r); });
+  $('#stHome', v).onclick = () => sel(null);
+  try{
+    const mod = await import('./store/store.js');
+    if(!cv.isConnected) return;
+    const look = () => { if(!S.items.length) return null; const r = lastRec || recommend(today(), S.occ||'daily', null, 0); return r.looks.slice(0, 2).map(L => { const top = L.parts.find(p => !p.gap && ['top','dress'].includes(catOf(p))), bot = L.parts.find(p => !p.gap && ['bottom','dress'].includes(catOf(p))); return {top:(COL[(top||{}).color]||{}).hex || '#f4f4f6', bottom:(COL[(bot||{}).color]||{}).hex || '#dedee2'}; }); };
+    ST = mod.createStore(cv, {items:all, catOf, colorOf:i => (COL[i.color]||COL.grey).hex, onPick:sel, look, calm:calm(), real:LS.get('closetReal', false)});
+    load.hidden = true;
+  }catch(e){ console.error(e); load.innerHTML = '3D 화면을 열지 못했어요. [목록]으로 볼 수 있어요.'; }
 }
 // 옷장 열기: 유리 문이 양쪽으로 열리고, 옷걸이가 레일을 따라 드르륵 미끄러져 나온다
 const calm = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -1213,8 +1265,10 @@ async function addSamples(){
 }
 async function clearSamples(quiet){ for(const i of S.items.filter(i => i.sample)){ await DB.del('items', i.id); if(i.photo) await DB.del('photos', i.photo); } for(const e of S.events.filter(e => e.sample)) await DB.del('events', e.id); S.items=S.items.filter(i => !i.sample); S.events=S.events.filter(e => !e.sample); if(quiet) return; toast('예시를 지웠어요'); render(); }
 
-/* ---------- 피팅: 내 치수 아바타 + 옷 입혀 보기 ---------- */
-// 치수는 이 기기(localStorage cl.body)에만. 구독자는 누크 싱크로 내 클라우드 백업에만 함께 올라가요.
+/* ---------- 피팅: 내 사진에 옷장 옷 입혀 보기 (사진 기반) ----------
+   - 내 사진·결과 사진은 이 기기(IndexedDB photos: 'fit:me', 'fit:r:<id>')에만 저장해요.
+   - 입혀 볼 때만 내 사진과 옷 사진을 누크 서버를 거쳐 이미지 생성 서비스(Meshy)로 보내고, 서버는 사진을 저장하지 않아요.
+   - 구독자 전용, 누크 OS AI와 같은 누크 토큰에서 차감(1장 1,800토큰, 서버가 셈). 치수는 cl.body(구독 시 내 클라우드 백업에만). */
 const BODY = () => LS.get('body', null);
 const BODY_FIELDS = [
   ['shoulder','어깨너비','cm','어깨 끝에서 반대쪽 어깨 끝까지 등 쪽으로 잰 길이예요.',30,60],
@@ -1227,118 +1281,165 @@ const BODY_FIELDS = [
   ['arm','팔 길이','cm','어깨 끝에서 손목 뼈까지 잰 길이예요.',45,75],
   ['foot','발 길이','mm','신발 사이즈와 같아요(예: 245, 270).',200,320]
 ];
-const POSES = [['stand','서 있기'],['attention','차렷'],['hips','손 허리'],['contra','짝다리'],['walk','걷기'],['wave','손 흔들기'],['sit','앉기']];
-const HAIR_OPT = {f:[['long','긴 머리'],['buns','묶은 머리'],['short','짧은 머리']], m:[['parted','가르마'],['buzzed','짧게 깎은 머리'],['long','긴 머리']]};
-const SKIN_OPT = [['light','밝은 톤','#F1D3BC'],['mid','중간 톤','#D9A98A'],['deep','깊은 톤','#8E6450']];
-const HAIRC_OPT = [['#1f1a17','검정'],['#3a2a20','진갈색'],['#6b4a32','갈색'],['#a57c52','밝은 갈색'],['#c9c3bb','회색']];
+const FIT_POSES = [['keep','사진 그대로'],['walk','걷는 모습'],['pocket','주머니에 손'],['side','옆모습'],['sit','앉은 모습']];
 const FIT_SLOTS = [['top','상의'],['bottom','하의'],['dress','원피스'],['outer','겉옷'],['shoes','신발']];
-let AV = null, avBusy = null, avMod = null;
+const FIT_API = (CFG.nookApi || 'https://os.blessbannatt.com').replace(/\/+$/, '');
 const bodyOk = b => b && b.h>=120 && b.h<=220 && b.w>=30 && b.w<=200;
 function sizeHint(b){
   const out=[]; if(!bodyOk(b)) return out;
-  const m=b.g==='m', chest=b.chest || (m ? 92 + (b.w/((b.h/100)**2) - 22)*2.6 : 84 + (b.w/((b.h/100)**2) - 21)*2.4);
+  const m=b.g==='m', bmi=b.w/((b.h/100)**2), chest=b.chest || (m ? 92 + (bmi - 22)*2.6 : 84 + (bmi - 21)*2.4);
   const tops = m ? [[88,'90(S)'],[93,'95(M)'],[98,'100(L)'],[103,'105(XL)'],[999,'110(XXL)']] : [[80,'80(XS)'],[84,'85(S)'],[89,'90(M)'],[94,'95(L)'],[999,'100(XL)']];
   out.push(['상의', tops.find(t => chest < t[0])[1], b.chest ? '가슴둘레 기준' : '키·몸무게로 어림']);
   if(b.waist) out.push(['하의', `허리 ${Math.round(b.waist/2.54)}인치`, '허리둘레 기준']);
-  else out.push(['하의', `허리 ${Math.round((m ? 78 : 66) + (b.w/((b.h/100)**2) - 21.5)*2.8) / 2.54 | 0}인치 안팎`, '키·몸무게로 어림']);
+  else out.push(['하의', `허리 ${Math.round(((m ? 78 : 66) + (bmi - 21.5)*2.8) / 2.54)}인치 안팎`, '키·몸무게로 어림']);
   if(b.foot) out.push(['신발', `${Math.round(b.foot/5)*5}mm`, '발 길이 기준']);
   if(b.inseam) out.push(['바지 기장', `${b.inseam}cm`, '다리 길이 그대로']);
   return out;
-}
-function fitOutfit(){
-  const f=S.fit || {}, list=[];
-  for(const [slot] of FIT_SLOTS){ const id=f[slot]; if(!id) continue; const it=S.items.find(i => i.id===id); if(!it) continue; if(slot==='dress' && (f.top || f.bottom)) continue;
-    list.push({slot, sub:it.sub, color:(COL[it.color]||{}).hex || '#9A9A9E', id}); }
-  return list;
 }
 function fitFromLook(L){
   const f={}; [...L.parts, L.outer, L.shoe].forEach(p => { if(!p || p.gap) return; const c=catOf(p); if(['top','bottom','dress','outer','shoes'].includes(c)) f[c]=p.id; });
   S.fit=f;
 }
-async function loadAvatarMod(){
-  if(avMod) return avMod;
-  avMod = await import('./avatar/avatar.js');
-  return avMod;
+const fitItems = () => { const f=S.fit||{}; return FIT_SLOTS.map(([k]) => f[k]).filter(Boolean).map(id => S.items.find(i => i.id===id)).filter(Boolean).filter(i => !(catOf(i)==='dress' && (f.top || f.bottom))); };
+const FITR = () => LS.get('fitResults', []);
+async function shrinkBlob(b, max){ const r = await shrink(new File([b], 'x.jpg', {type:b.type||'image/jpeg'}), max); return r.blob; }
+const fitUrls = new Map();
+const getBlob = async key => { const b=await DB.get('photos', key); return b instanceof Blob ? b : null; };
+async function fitPhoto(key){ if(fitUrls.has(key)) return fitUrls.get(key); const b=await getBlob(key); if(!b) return null; const u=URL.createObjectURL(b); fitUrls.set(key, u); return u; }
+function fitDrop(key){ const u=fitUrls.get(key); if(u){ URL.revokeObjectURL(u); fitUrls.delete(key); } }
+async function fitApi(path, opt={}){
+  const s = await sbFresh(); if(!s) { const e=new Error('auth'); e.code='auth'; throw e; }
+  const r = await fetch(FIT_API + path, {...opt, headers:{'Content-Type':'application/json', Authorization:'Bearer '+s.access_token, ...(opt.headers||{})}});
+  if(path.endsWith('/image')){ if(!r.ok) throw new Error('image'); return r.blob(); }
+  const j = await r.json().catch(() => ({}));
+  if(!r.ok){ const e=new Error(j.error||'error'); e.code=j.error||'error'; e.quota=j.quota; throw e; }
+  return j;
 }
-function renderFit(){
+const FIT_ERR = {auth:'로그인하면 쓸 수 있어요.', plan:'사진 피팅은 구독자 전용이에요. 구독이 열리면 바로 쓸 수 있어요.', nokey:'사진 피팅을 준비하고 있어요. 조금만 기다려 주세요.', quota:'이번 달 누크 토큰을 다 썼어요. 다음 달 1일에 다시 채워져요(사진 1장에 1,800토큰).', person:'내 사진을 다시 올려 주세요.', garments:'사진이 있는 옷을 하나 이상 골라 주세요.', upstream:'이미지 서버가 바빠요. 잠시 뒤 다시 해 주세요.', failed:'만들지 못했어요. 다른 사진이나 옷으로 다시 해 주세요.'};
+let fitJob = null;
+async function renderFit(){
   const v=$('#v-fit'), b=BODY(), ok=bodyOk(b);
   if(!S.fit && S.fitLook){ fitFromLook(S.fitLook); S.fitLook=null; }
   if(!S.fit){ const r = lastRec || (S.items.length ? recommend(today(), S.occ||'daily', null, 0) : null); if(r && r.looks[0]) fitFromLook(r.looks[0]); else S.fit={}; }
   const recs = S.items.length ? (lastRec || recommend(today(), S.occ||'daily', null, 0)) : null;
-  const opts = (slot) => { const its = S.items.filter(i => !i.gone && catOf(i)===slot); return `<option value="">${slot==='top'||slot==='bottom' ? '기본(회색)' : '안 입기'}</option>` + its.map(i => `<option value="${i.id}" ${S.fit[slot]===i.id?'selected':''}>${esc(itemName(i))}</option>`).join(''); };
+  const opts = slot => `<option value="">안 입기</option>` + S.items.filter(i => !i.gone && catOf(i)===slot).map(i => `<option value="${i.id}" ${S.fit[slot]===i.id?'selected':''}>${esc(itemName(i))}${i.photo?'':' (사진 없음)'}</option>`).join('');
+  const me = await fitPhoto('fit:me'), res = FITR(), cur = S.fitView && res.find(r => r.id===S.fitView) ? S.fitView : (res[0] && res[0].id);
+  const curUrl = cur ? await fitPhoto('fit:r:'+cur) : null;
   const hints = sizeHint(b);
   v.innerHTML = `<div class="fit-grid">
     <div class="card fit-stage">
-      <div class="spread"><h2><span class="lt">내 아바타 ${tip('내 치수로 만든 3D 모습에 옷장 옷을 입혀 봐요. 끌어서 돌리고, 두 손가락이나 휠로 가까이 볼 수 있어요. 모든 계산은 이 기기 안에서만 해요.')}</span></h2>
-      ${ok ? `<div class="row"><button class="icon-btn sm" id="avSpin" aria-label="천천히 돌려 보기" data-tip="천천히 돌려 보기">${ico('refresh')}</button><button class="icon-btn sm" id="avShot" aria-label="사진으로 저장" data-tip="지금 모습을 사진으로 저장해요">${ico('camera')}</button></div>` : ''}</div>
-      ${ok ? `<div class="av-box"><canvas id="avCv" aria-label="내 아바타 3D 화면"></canvas><div class="av-load" id="avLoad"><span class="spin"></span>아바타를 만드는 중이에요</div></div>
-        <div class="pose-row" id="poseRow">${POSES.map(([k,n]) => `<button class="chip ${S.pose===k||(!S.pose&&k==='stand')?'on':''}" data-pose="${k}">${n}</button>`).join('')}</div>`
-      : `<div class="av-empty">${ico('user','style="width:56px;height:56px;opacity:.35"')}<b>키와 몸무게를 넣으면 내 체형 아바타가 나와요</b><span class="muted small">둘레·다리 길이까지 넣을수록 내 몸에 더 가까워져요.</span></div>`}
+      <div class="spread"><h2><span class="lt">사진으로 입어 보기 ${tip('내 전신 사진에 옷장 옷 사진을 입혀서 실제로 입은 모습을 만들어요. 내 사진과 결과는 이 기기에만 저장되고, 만들 때만 이미지 생성 서비스로 보내요(서버에 남기지 않아요).')}</span></h2><span class="small muted" id="fitLeft"></span></div>
+      <div class="fit-pair">
+        <div class="fit-me">${me ? `<img src="${me}" alt="내 사진">` : `<div class="fit-ph">${ico('user','style="width:40px;height:40px;opacity:.35"')}<b>내 전신 사진</b><span class="small muted">정면, 머리부터 발끝까지, 몸에 붙는 옷이면 더 정확해요</span></div>`}
+          <div class="fit-me-act"><button class="btn sm" id="meUp">${ico('camera')}${me?'바꾸기':'사진 올리기'}</button>${ok ? `<button class="btn sm ghost" id="meGen" data-tip="사진 대신 내 키·몸무게·둘레로 비슷한 체형의 모델 사진을 만들어요(900토큰).">${ico('sparkle')}치수로 만들기</button>` : ''}</div>
+        </div>
+        <div class="fit-out">${curUrl ? `<img src="${curUrl}" alt="입은 모습">` : `<div class="fit-ph">${ico('sparkle','style="width:40px;height:40px;opacity:.35"')}<b>입은 모습</b><span class="small muted">옷을 고르고 [입혀 보기]를 눌러요</span></div>`}
+          <div class="fit-prog" id="fitProg" hidden><span class="spin"></span><span id="fitProgT">만드는 중이에요</span></div>
+          ${curUrl ? `<div class="fit-out-act"><button class="icon-btn sm" id="outSave" aria-label="사진 저장" data-tip="기기에 사진으로 저장">${ico('upload')}</button><button class="icon-btn sm" id="outDel" aria-label="지우기" data-tip="이 결과 지우기">${ico('trash')}</button></div>` : ''}
+        </div>
+      </div>
+      <div class="pose-row" id="poseRow">${FIT_POSES.map(([k,n]) => `<button class="chip ${(S.fitPose||'keep')===k?'on':''}" data-pose="${k}">${n}</button>`).join('')}</div>
+      <button class="btn primary fit-go" id="fitGo">${ico('sparkle')}입혀 보기</button>
+      ${res.length > 1 ? `<div class="fit-strip">${res.map(r => `<button class="${r.id===cur?'on':''}" data-rv="${r.id}" aria-label="결과 보기"><img data-fk="fit:r:${r.id}" alt=""></button>`).join('')}</div>` : ''}
     </div>
     <div class="fit-side">
-      ${ok ? `<div class="card"><div class="spread"><h2>입혀 보기</h2>${recs ? `<div class="chips">${recs.looks.map((L,i) => `<button class="chip" data-tlook="${i}">추천 ${i+1}</button>`).join('')}</div>` : ''}</div>
-        ${S.items.length ? `<div class="fgrid fit-slots">${FIT_SLOTS.map(([k,n]) => `<label class="f">${n}<select data-slot="${k}">${opts(k)}</select></label>`).join('')}</div>`
-          : `<p class="sub">옷장에 옷을 올리면 여기서 골라 입혀 볼 수 있어요.</p><button class="btn sm" data-go="closet">${ico('upload')}옷 올리러 가기</button>`}
-      </div>` : ''}
-      <div class="card"><div class="spread"><h2><span class="lt">내 치수 ${tip('치수는 이 기기에만 저장돼요. 구독 중이면 내 클라우드 백업에만 함께 올라가요. 랭킹이나 다른 사람에게는 보이지 않아요.')}</span></h2>${ok ? `<button class="btn sm ghost" id="bodyEdit">고치기</button>` : ''}</div>
-        ${ok ? `<div class="body-sum">${[['키',b.h,'cm'],['몸무게',b.w,'kg'],...BODY_FIELDS.filter(f => b[f[0]]).map(f => [f[1], b[f[0]], f[2]])].map(([n,val,u]) => `<div><small>${n}</small><b>${val}<i>${u}</i></b></div>`).join('')}</div>
-          ${BODY_FIELDS.some(f => !b[f[0]]) ? `<p class="small muted" style="margin:10px 0 0">더 넣을 수 있는 치수: ${BODY_FIELDS.filter(f => !b[f[0]]).map(f => f[1]).join(', ')}</p>` : ''}`
-        : bodyForm(b || {g: PROFILE() && PROFILE().g || 'f'}, true)}
+      <div class="card"><div class="spread"><h2>입힐 옷</h2>${recs ? `<div class="chips">${recs.looks.map((L,i) => `<button class="chip" data-tlook="${i}">추천 ${i+1}</button>`).join('')}</div>` : ''}</div>
+        ${S.items.length ? `<div class="fgrid fit-slots">${FIT_SLOTS.map(([k,n]) => `<label class="f">${n}<select data-slot="${k}">${opts(k)}</select></label>`).join('')}</div><p class="small muted" style="margin:10px 0 0">옷 사진이 있어야 입힐 수 있어요. 상품 사진처럼 옷만 찍힌 사진이 가장 잘 돼요.</p>`
+          : `<p class="sub">옷장에 옷 사진을 올리면 여기서 골라 입혀 볼 수 있어요.</p><button class="btn sm" data-go="closet">${ico('upload')}옷 올리러 가기</button>`}
+      </div>
+      <div class="card"><div class="spread"><h2><span class="lt">내 치수 ${tip('치수는 이 기기에만 저장돼요. 구독 중이면 내 클라우드 백업에만 함께 올라가요. 추천 사이즈와 "치수로 만들기"에 써요.')}</span></h2>${ok ? `<button class="btn sm ghost" id="bodyEdit">고치기</button>` : ''}</div>
+        ${ok ? `<div class="body-sum">${[['키',b.h,'cm'],['몸무게',b.w,'kg'],...BODY_FIELDS.filter(f => b[f[0]]).map(f => [f[1], b[f[0]], f[2]])].map(([n,val,u]) => `<div><small>${n}</small><b>${val}<i>${u}</i></b></div>`).join('')}</div>` : bodyForm(b || {g:'f'}, true)}
       </div>
       ${hints.length ? `<div class="card"><h2><span class="lt">추천 사이즈 ${tip('일반적인 국내 사이즈표 기준이에요. 브랜드마다 조금씩 달라서 상품의 실측표와 함께 봐 주세요.')}</span></h2><div class="size-row">${hints.map(([k,val,why]) => `<div><small>${k}</small><b>${esc(val)}</b><span class="muted">${why}</span></div>`).join('')}</div></div>` : ''}
     </div>
   </div>`;
-  if(!ok){ bindBodyForm(v, () => renderFit()); return; }
-  $('#bodyEdit', v).onclick = () => openSheet(`<h2>내 치수</h2><p class="sub">넣은 만큼 아바타가 내 몸에 가까워져요. 비워 둔 곳은 키·몸무게로 어림해요.</p>${bodyForm(b)}`, s => bindBodyForm(s, () => { closeSheet(); renderFit(); }));
-  $$('[data-slot]', v).forEach(sel => sel.onchange = () => { S.fit[sel.dataset.slot] = sel.value || null; if(sel.dataset.slot==='dress' && sel.value){ S.fit.top=null; S.fit.bottom=null; $$('[data-slot=top],[data-slot=bottom]', v).forEach(x => x.value=''); } else if(['top','bottom'].includes(sel.dataset.slot) && sel.value){ S.fit.dress=null; const d=$('[data-slot=dress]', v); if(d) d.value=''; } AV && AV.setOutfit(fitOutfit()); });
+  for(const im of $$('img[data-fk]', v)) im.src = await fitPhoto(im.dataset.fk) || '';
+  if(!ok) bindBodyForm(v, () => renderFit());
+  else $('#bodyEdit', v).onclick = () => openSheet(`<h2>내 치수</h2><p class="sub">넣은 만큼 추천 사이즈와 "치수로 만들기"가 정확해져요.</p>${bodyForm(b)}`, s => bindBodyForm(s, () => { closeSheet(); renderFit(); }));
+  $$('[data-slot]', v).forEach(sel => sel.onchange = () => { const k=sel.dataset.slot; S.fit[k]=sel.value||null; if(k==='dress' && sel.value){ S.fit.top=S.fit.bottom=null; $$('[data-slot=top],[data-slot=bottom]', v).forEach(x => x.value=''); } else if((k==='top'||k==='bottom') && sel.value){ S.fit.dress=null; const d=$('[data-slot=dress]', v); d && (d.value=''); } });
   $$('[data-tlook]', v).forEach(bt => bt.onclick = () => { fitFromLook(recs.looks[+bt.dataset.tlook]); renderFit(); });
-  $$('[data-pose]', v).forEach(bt => bt.onclick = () => { S.pose=bt.dataset.pose; $$('[data-pose]', v).forEach(x => x.classList.toggle('on', x===bt)); AV && AV.setPose(S.pose); });
-  $('#avSpin', v).onclick = e => { S.spin=!S.spin; e.currentTarget.classList.toggle('on', S.spin); AV && AV.setAutoRotate(S.spin); };
-  $('#avShot', v).onclick = () => { if(!AV) return; const a=document.createElement('a'); a.href=AV.snapshot(); a.download=`nook-fit-${today()}.png`; a.click(); };
-  mountAvatar(b);
+  $$('[data-pose]', v).forEach(bt => bt.onclick = () => { S.fitPose=bt.dataset.pose; $$('[data-pose]', v).forEach(x => x.classList.toggle('on', x===bt)); });
+  $$('[data-rv]', v).forEach(bt => bt.onclick = () => { S.fitView=bt.dataset.rv; renderFit(); });
+  $('#meUp', v).onclick = () => { const inp=document.createElement('input'); inp.type='file'; inp.accept='image/*'; inp.onchange = async () => { const f=inp.files[0]; if(!f) return; const r=await shrink(f, 1280); await DB.put('photos', r.blob, 'fit:me'); fitDrop('fit:me'); toast('내 사진을 이 기기에 저장했어요'); renderFit(); }; inp.click(); };
+  const g=$('#meGen', v); g && (g.onclick = () => fitRun('model'));
+  $('#fitGo', v).onclick = () => fitRun('tryon');
+  const sv=$('#outSave', v); sv && (sv.onclick = () => { const a=document.createElement('a'); a.href=curUrl; a.download=`nook-fit-${today()}.png`; a.click(); });
+  const dl=$('#outDel', v); dl && (dl.onclick = async () => { LS.set('fitResults', FITR().filter(r => r.id!==cur)); await DB.del('photos', 'fit:r:'+cur); fitDrop('fit:r:'+cur); S.fitView=null; renderFit(); });
+  if(fitJob) fitShowProg(fitJob.label);
+  fitQuotaText();
 }
-async function mountAvatar(b){
-  const cv=$('#avCv'); if(!cv) return;
-  const load=$('#avLoad');
+async function fitQuotaText(){
+  const el=$('#fitLeft'); if(!el || !(AUTH.s)) return;
+  try{ const j=await fitApi('/api/fit/usage'); if(!el.isConnected) return; const t=j.quota.tokens; el.textContent = t && t.total ? `남은 토큰 ${t.left.toLocaleString('ko-KR')} (약 ${j.quota.left}장)` : (j.quota.total ? `약 ${j.quota.left}장 남았어요` : '구독자 전용'); }catch(e){ /* 조용히 */ }
+}
+function fitShowProg(t){ const p=$('#fitProg'); if(p){ p.hidden=false; $('#fitProgT').textContent=t; } const g=$('#fitGo'); g && (g.disabled=true); }
+function fitConsent(){
+  if(LS.get('fitConsent', false)) return Promise.resolve(true);
+  return new Promise(res => openSheet(`<h2>사진 피팅 전에 알려 드려요</h2>
+    <div class="consent"><p>${ico('check')}<span>입혀 볼 때 <b>내 사진과 고른 옷 사진</b>이 누크 서버를 거쳐 이미지 생성 서비스(Meshy, 그 안의 AI 모델)로 보내져요.</span></p>
+    <p>${ico('check')}<span>누크 서버는 사진을 저장하지 않고, 결과 사진은 <b>이 기기에만</b> 저장돼요.</span></p>
+    <p>${ico('check')}<span>얼굴이 나온 사진이 싫으면 [치수로 만들기]로 모델 사진을 써도 돼요.</span></p></div>
+    <div class="foot"><button class="btn ghost" id="cx">다음에</button><button class="btn primary" id="cy">동의하고 계속</button></div>`, s => {
+      $('#cx', s).onclick = () => { closeSheet(); res(false); };
+      $('#cy', s).onclick = () => { LS.set('fitConsent', true); closeSheet(); res(true); };
+    }));
+}
+async function fitRun(mode){
+  if(fitJob) return;
+  if(!sbOn() || !(await sbUser())){ openSheet(`<h2>로그인이 필요해요</h2><p class="sub">사진 피팅은 구독자 전용이라 누크 계정(구글)으로 로그인해야 해요.</p><div class="foot"><button class="btn ghost" id="lx">닫기</button><button class="btn primary" id="ly">구글로 로그인</button></div>`, s => { $('#lx', s).onclick=closeSheet; $('#ly', s).onclick=sbLogin; }); return; }
+  if(!(await fitConsent())) return;
+  let body;
+  if(mode==='model'){ body={mode:'model', body:BODY()}; }
+  else {
+    const meB = await getBlob('fit:me'); if(!meB){ toast('먼저 내 전신 사진을 올리거나 [치수로 만들기]를 눌러 주세요'); return; }
+    const its = fitItems().filter(i => i.photo); if(!its.length){ toast(FIT_ERR.garments); return; }
+    const garments = [];
+    for(const it of its.slice(0, 4)){ const pb=await getBlob(it.photo); if(!pb) continue; garments.push({img: await blobToData(await shrinkBlob(pb, 768)), label:`${subOf(it).en || 'garment'}, color ${(COL[it.color]||{}).hex || ''}`}); }
+    if(!garments.length){ toast(FIT_ERR.garments); return; }
+    body={mode:'tryon', person: await blobToData(await shrinkBlob(meB, 1024)), garments, pose:S.fitPose||'keep'};
+    body.items = its.map(i => i.id);
+  }
+  const label = mode==='model' ? '치수로 모델 사진을 만드는 중이에요' : '옷을 입히는 중이에요';
+  fitJob = {label}; fitShowProg(label);
   try{
-    const mod = await loadAvatarMod();
-    if(!cv.isConnected) return;
-    AV && AV.dispose(); AV = await mod.createAvatar(cv);
-    await AV.setBody(b);
-    if(!cv.isConnected){ AV.dispose(); AV=null; return; }
-    AV.setOutfit(fitOutfit()); AV.setPose(S.pose || 'stand'); AV.setAutoRotate(!!S.spin);
-    load && (load.hidden = true);
-  }catch(e){ console.error(e); if(load){ load.innerHTML = '3D 화면을 열지 못했어요. 브라우저가 3D(WebGL)를 지원하는지 확인해 주세요.'; } }
+    const {id} = await fitApi('/api/fit/start', {method:'POST', body:JSON.stringify(body)});
+    let t0=Date.now(), st;
+    while(true){ await new Promise(r => setTimeout(r, 3000)); st = await fitApi('/api/fit/job/'+id);
+      if(st.ready) break; if(st.status==='FAILED' || st.status==='CANCELED'){ const e=new Error('failed'); e.code='failed'; throw e; }
+      if(Date.now()-t0 > 180000){ const e=new Error('failed'); e.code='upstream'; throw e; }
+      const p=$('#fitProgT'); p && (p.textContent = `${label} ${Math.min(99, st.progress||0)}%`); }
+    const img = await fitApi('/api/fit/job/'+id+'/image');
+    if(mode==='model'){ await DB.put('photos', img, 'fit:me'); fitDrop('fit:me'); toast('치수로 만든 모델 사진을 내 사진으로 넣었어요'); }
+    else {
+      const rid=uid(); await DB.put('photos', img, 'fit:r:'+rid);
+      let list=[{id:rid, at:Date.now(), items:body.items, pose:body.pose}, ...FITR()];
+      for(const old of list.slice(12)){ await DB.del('photos', 'fit:r:'+old.id); fitDrop('fit:r:'+old.id); }
+      LS.set('fitResults', list.slice(0, 12)); S.fitView=rid; toast('입은 모습을 만들었어요');
+    }
+  }catch(e){ console.error(e); toast(FIT_ERR[e.code] || '만들지 못했어요. 잠시 뒤 다시 해 주세요.'); }
+  finally{ fitJob=null; if(S.tab==='fit') renderFit(); }
 }
 function bodyForm(b, inline){
   const num = (k, n, u, help, mn, mx, req) => `<label class="f"><span class="lt">${n}${req?'':' <i class="muted">(선택)</i>'} ${help?tip(help):''}</span><span class="unit"><input type="number" inputmode="decimal" data-b="${k}" min="${mn}" max="${mx}" step="${u==='kg'?'0.1':'1'}" value="${b[k]||''}" ${req?'required':''}><em>${u}</em></span></label>`;
   const g=b.g==='m'?'m':'f';
   return `<div class="body-form">
-    <div class="f"><span class="lt">체형 기준 ${tip('아바타의 기본 몸 모양이에요. 치수를 넣으면 그에 맞게 바뀌어요.')}</span><div class="seg" id="bG"><button type="button" data-g="f" class="${g==='f'?'on':''}">여성형</button><button type="button" data-g="m" class="${g==='m'?'on':''}">남성형</button></div></div>
+    <div class="f"><span class="lt">체형 기준 ${tip('추천 사이즈표와 "치수로 만들기" 모델의 기준이에요.')}</span><div class="seg" id="bG"><button type="button" data-g="f" class="${g==='f'?'on':''}">여성</button><button type="button" data-g="m" class="${g==='m'?'on':''}">남성</button></div></div>
     <div class="fgrid">${num('h','키','cm','',120,220,true)}${num('w','몸무게','kg','',30,200,true)}</div>
     <details ${inline?'':'open'}><summary>더 자세히 넣기 <span class="muted small">둘레·길이 9가지</span></summary>
       <div class="fgrid">${BODY_FIELDS.map(f => num(f[0], f[1], f[2], f[3], f[4], f[5])).join('')}</div>
     </details>
-    <h3>모습</h3>
-    <div class="f"><span class="lt">피부 톤</span><div class="chips" id="bSkin">${SKIN_OPT.map(([k,n,hx]) => `<button type="button" class="chip ${(b.skin||'mid')===k?'on':''}" data-v="${k}"><i class="sw" style="background:${hx}"></i>${n}</button>`).join('')}</div></div>
-    <div class="f" style="margin-top:10px"><span class="lt">머리 모양</span><div class="chips" id="bHair">${HAIR_OPT[g].map(([k,n]) => `<button type="button" class="chip ${(b.hair||HAIR_OPT[g][0][0])===k?'on':''}" data-v="${k}">${n}</button>`).join('')}</div></div>
-    <div class="f" style="margin-top:10px"><span class="lt">머리 색</span><div class="chips" id="bHairC">${HAIRC_OPT.map(([hx,n]) => `<button type="button" class="chip ${(b.hairColor||'#3a2a20')===hx?'on':''}" data-v="${hx}"><i class="sw" style="background:${hx}"></i>${n}</button>`).join('')}</div></div>
-    <div class="foot">${inline?'':'<button type="button" class="btn ghost" id="bX">닫기</button>'}<button type="button" class="btn primary" id="bSave">${inline?'아바타 만들기':'저장'}</button></div>
+    <div class="foot">${inline?'':'<button type="button" class="btn ghost" id="bX">닫기</button>'}<button type="button" class="btn primary" id="bSave">저장</button></div>
   </div>`;
 }
 function bindBodyForm(root, done){
-  const cur = Object.assign({g:'f', skin:'mid'}, BODY() || {});
-  const pick = (id, key) => $$(`#${id} .chip`, root).forEach(c => c.onclick = () => { cur[key]=c.dataset.v; $$(`#${id} .chip`, root).forEach(x => x.classList.toggle('on', x===c)); });
-  $$('#bG button', root).forEach(bt => bt.onclick = () => { cur.g=bt.dataset.g; cur.hair=HAIR_OPT[cur.g][0][0]; $$('#bG button', root).forEach(x => x.classList.toggle('on', x===bt));
-    $('#bHair', root).innerHTML = HAIR_OPT[cur.g].map(([k,n],i) => `<button type="button" class="chip ${i===0?'on':''}" data-v="${k}">${n}</button>`).join(''); pick('bHair','hair'); });
-  pick('bSkin','skin'); pick('bHair','hair'); pick('bHairC','hairColor');
+  const cur = Object.assign({g:'f'}, BODY() || {});
+  $$('#bG button', root).forEach(bt => bt.onclick = () => { cur.g=bt.dataset.g; $$('#bG button', root).forEach(x => x.classList.toggle('on', x===bt)); });
   const x=$('#bX', root); x && (x.onclick = closeSheet);
   $('#bSave', root).onclick = () => {
-    const val = {...cur}; let bad=null;
-    $$('[data-b]', root).forEach(inp => { const k=inp.dataset.b, n=parseFloat(inp.value); if(inp.value==='' || isNaN(n)){ delete val[k]; return; } if(n<+inp.min || n>+inp.max){ bad=bad||inp; return; } val[k] = k==='w' ? Math.round(n*10)/10 : Math.round(n); });
+    const val = {g:cur.g}; let bad=null;
+    $$('[data-b]', root).forEach(inp => { const k=inp.dataset.b, n=parseFloat(inp.value); if(inp.value==='' || isNaN(n)) return; if(n<+inp.min || n>+inp.max){ bad=bad||inp; return; } val[k] = k==='w' ? Math.round(n*10)/10 : Math.round(n); });
     if(!val.h || !val.w){ toast('키와 몸무게를 먼저 넣어 주세요'); return; }
     if(bad){ bad.focus(); toast(`${bad.closest('label').querySelector('.lt').textContent.replace('(선택)','').trim()} 값이 범위를 벗어났어요`); return; }
-    if(!val.hair) val.hair = HAIR_OPT[val.g][0][0];
     val.at = Date.now(); LS.set('body', val); toast('치수를 이 기기에 저장했어요'); done && done();
   };
 }
