@@ -24,9 +24,9 @@
   const SB = {url:'https://boudnoaiqamxvuqkhdtz.supabase.co', key:'sb_publishable_rj67wKjPGB8N8v9RNQAHog_CFZAC28U'};
   const BUCKET = 'nook-backup';
   const STATE_KEY = 'nook.sync.v1';
-  const SESS_KEYS = ['vp.sbSession', 'games.sb'];
-  const LS_IN  = /^(vp\.|cl\.|gym\.|kit\.|games\.|nook\.link\.|nook\.home\.|onestroke\.|metrorun\.|workshop\.|inkgarden\.)/;
-  const LS_OUT = /^(vp\.sbSession|vp\.ytKey|vp\.plistFold|games\.sb|games\.pending)$|\.wx$/;
+  const SESS_KEYS = ['vp.sbSession', 'games.sb', 'nook.sb'];
+  const LS_IN  = /^(vp\.|cl\.|gym\.|kit\.|games\.|nook\.link\.|nook\.home\.|bless-os-v1$|onestroke\.|metrorun\.|workshop\.|inkgarden\.)/;
+  const LS_OUT = /^(vp\.sbSession|vp\.ytKey|vp\.plistFold|games\.sb|games\.pending|nook\.sb)$|\.wx$/;
   const IDB = [
     {db:'nook-closet', room:'closet', stores:['items','events','wears','photos']},
     {db:'violin-practice', room:'practice', stores:['scores']}
@@ -37,7 +37,10 @@
     {m:/\/closet\//, k:/^(cl\.|idb:nook-closet\/)/},
     {m:/\/gym\//,    k:/^gym\./},
     {m:/\/kitchen\//, k:/^kit\./},
-    {m:/\/games\//,  k:/^(games\.|onestroke\.|metrorun\.|workshop\.|inkgarden\.)/}
+    {m:/\/games\//,  k:/^(games\.|onestroke\.|metrorun\.|workshop\.|inkgarden\.)/},
+    // 누크 OS(os.blessbannatt.com 첫 화면)와 3D 스튜디오: 같은 주소라 OS 기록도 함께 백업해요
+    {m:/^\/(index\.html)?$/, k:/^(bless-os-v1$|nook\.home\.)/},
+    {m:/^\/space\//, k:/^nook\.home\./}
   ];
   const here = ROOMS.find(r => r.m.test(location.pathname));
   const mine = k => !!(here && (here.k.test(k) || /^nook\.home\./.test(k))); // 집·방 배치는 모든 방이 읽어요
@@ -345,7 +348,7 @@
     pop.style.top = Math.max(10, Math.min(innerHeight - pop.offsetHeight - 10, r.top - 8)) + 'px';
   }
 
-  window.NookSync = {state:() => ST, now:() => sync({keepPlan:false}), onState:fn => subs.push(fn), login};
+  window.NookSync = {state:() => ST, now:() => sync({keepPlan:false}), pull:() => sync({keepPlan:false, allowReload:true}), onState:fn => subs.push(fn), login};
   const go = () => { render(); start(); };
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', go); else go();
 })();
