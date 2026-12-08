@@ -311,7 +311,7 @@ function playerAct(dx, dy){
   const f = foeAt(nx, ny);
   if(f){ attack(f); endTurn(); return; }
   if(!walk(nx, ny)){ sfx('bump'); bumpT = .12; bumpDir = [dx, dy]; return; }
-  run.x = nx; run.y = ny; heroWalk = .22; sfx('step');
+  run.x = nx; run.y = ny; heroWalk = .22; sfx('step'); tut.moves++;
   const it = itemAt(nx, ny); if(it) pickUp(it);
   endTurn();
 }
@@ -338,6 +338,7 @@ function useSpin(){
   const hit = new Set();
   for(const [dx, dy] of [[1,0],[-1,0],[0,1],[0,-1],[1,1],[1,-1],[-1,1],[-1,-1]]){ const f = foeAt(run.x + dx, run.y + dy); if(f && !f.dead) hit.add(f); }
   if(!hit.size){ toast('둘레에 적이 없어요'); return; }
+  tut.spin = 1;
   run.cd = run.cd || {}; run.cd.spin = SPIN_CD;
   for(const f of hit) if(!f.dead) attack(f, .9);
   spinFx = .35; shake = Math.max(shake, .25); sfx('crit'); vib(25);
@@ -391,6 +392,7 @@ function skillHud(){
   const u = Math.min(1, (run.ult || 0) / ULT_NEED); if(skPrev.u < 1 && u >= 1) pop('skUlt'); skPrev.u = u; set('skUlt', u, '', {ready:u >= 1});
 }
 function killFoe(f){
+  tut.kill = 1;
   f.dead = true; run.kills++; save.stats.kills++;
   if(!run.ultLock) run.ult = Math.min(ULT_NEED, (run.ult || 0) + (f.boss ? 30 : 6));
   sfx('kill');
@@ -436,6 +438,7 @@ function gainXp(n){
 }
 let pendingLv = 0;
 function pickUp(it){
+  tut.loot = 1;
   if(it.k === 'gold'){ run.gold += it.v; save.stats.gold += it.v; items.splice(items.indexOf(it), 1); sfx('gold'); texts.push({x:it.x + .5, y:it.y, v:'+' + it.v, t:.7, c:'#E39A00'}); return; }
   if((it.k === 'weapon' && itemPower(it) <= atkOf(run.weapon)) || (it.k === 'armor' && itemPower(it) <= defOf(run.armor))){
     items.splice(items.indexOf(it), 1); const n = 1 + (it.it.plus || 0); run.mats.bolt += n; sfx('gold');
@@ -597,6 +600,7 @@ function quickHeal(){ if(state !== 'play') return; const i = run.bag.findIndex(b
 function descend(){
   if(state !== 'play' || map[run.y * mw + run.x] !== 2) return;
   if(run.floorTurns <= 60) grant('fast');
+  if(tutActive()) tutFinish();
   run.floor++; sfx('stairs');
   if(run.floor > save.stats.deepest) save.stats.deepest = run.floor;
   if(run.floor >= 25) grant('deep25'); if(run.floor >= 30) grant('deep30');
@@ -976,6 +980,7 @@ function draw(dt, t){
   const x0 = Math.max(0, Math.floor(-ox / TS) - 1), y0 = Math.max(0, Math.floor(-oy / TS) - 1), x1 = Math.min(mw, Math.ceil((W - ox) / TS) + 1), y1 = Math.min(mh, Math.ceil((H - oy) / TS) + 1);
   if(ART.ok) drawWorld(dt, t, ox, oy, x0, y0, x1, y1, A);
   else drawWorldFlat(dt, t, ox, oy, x0, y0, x1, y1, A);
+  drawStairGuide(ox, oy, t);
   let px = ox + (run.x + .5) * TS, py = oy + (run.y + .5) * TS;
   if(spinFx > 0){ spinFx -= dt; const k = spinFx / .35; ctx.strokeStyle = `rgba(0,122,255,${k})`; ctx.lineWidth = 5; ctx.beginPath(); ctx.ellipse(px, py + TS * .2, TS * (1.7 - k * .8), TS * (1.7 - k * .8) * .62, 0, 0, TAU); ctx.stroke(); }
   if(dashArmed){ ctx.strokeStyle = 'rgba(0,122,255,.55)'; ctx.setLineDash([6, 6]); ctx.lineWidth = 3; ctx.strokeRect(px - TS * 4.5, py - TS * .5, TS * 9, TS); ctx.strokeRect(px - TS * .5, py - TS * 4.5, TS, TS * 9); ctx.setLineDash([]); }
@@ -1043,6 +1048,58 @@ function updateHud(){
   $('quickTxt').textContent = bands ? `반창고 ${bands}` : cof ? `커피 ${cof}` : '회복 없음';
   $('stairBtn').hidden = !(map && map[run.y * mw + run.x] === 2);
   skillHud();
+  updateGoal();
+}
+/* ───────── 지금 목표 · 첫 층 따라 하기 ───────── */
+let tut = {moves:0, kill:0, loot:0, spin:0, on:0};
+function tutActive(){ return tut.on && run && run.floor === 1 && !save.tutV; }
+function anyVisible(list){ return list.some(o => !o.dead && vis[o.y * mw + o.x]); }
+function stairsSeen(){ return run.stairs && seen[run.stairs[1] * mw + run.stairs[0]]; }
+function tutCurrent(){
+  if(!tutActive()) return null;
+  if(tut.moves < 3) return {n:1, t:'화살표·WASD(폰은 십자 패드)로 한 칸씩 움직여요. 내가 한 번 움직이면 적도 한 번 움직여요.'};
+  const adj = foes.some(f => !f.dead && Math.max(Math.abs(f.x - run.x), Math.abs(f.y - run.y)) === 1);
+  if(!tut.kill && anyVisible(foes)) return {n:2, t:'적이 보여요. 적이 있는 칸으로 걸어 들어가면 망치로 때려요. 위 빨간 막대가 내 체력이에요.'};
+  if(tut.kill && !tut.spin && adj && skillReady('spin')) return {n:3, t:'적이 옆에 붙었어요. Q(회전 망치)는 둘레 8칸을 한꺼번에 쳐요. 숫자가 0이 되면 다시 써요.'};
+  if(!tut.loot && anyVisible(items)) return {n:4, t:'바닥의 물건 위로 걸어가면 주워요. 더 센 공구는 바로 손에 들고, 약한 건 재료로 분해돼요.'};
+  if(stairsSeen()) return {n:5, t:'파란 계단이 이 층의 출구예요. 계단 위에 서서 내려가기(Enter)를 눌러요.'};
+  if(tut.moves < 40) return {n:0, t:'어두운 곳으로 걸어가면 지도가 밝혀져요. 오른쪽 위 작은 지도에서 파란 점이 계단이에요.'};
+  return null;
+}
+function tutFinish(){
+  save.tutV = 1; tut.on = 0; persist();
+  setTimeout(() => toast(`첫 층 통과! ${FLOORS_PER}층마다 구역 보스가 있어요. 쓰러져도 모은 재료는 남아 작업대에서 영구 강화해요`, true), 500);
+}
+function updateGoal(){
+  const g = $('goal'); if(!g || !run || !map) return;
+  const bf = isBossFloor(run.floor), deep = run.floor > TOTAL_FLOORS;
+  let main, sub;
+  if(bf && boss) main = `${boss.name} 물리치기`;
+  else if(stairsSeen()){ const d = Math.abs(run.stairs[0] - run.x) + Math.abs(run.stairs[1] - run.y); main = d ? `파란 계단으로 · ${d}칸` : '계단 위예요 · 내려가기(Enter)'; }
+  else main = '파란 계단 찾기';
+  if(deep){ const k = DEEP_BOSS_EVERY - ((run.floor - TOTAL_FLOORS - 1) % DEEP_BOSS_EVERY) - 1; sub = bf ? '깊은 창고 · 창고 지기 층' : `깊은 창고 · 창고 지기까지 ${k}층`; }
+  else { const k = FLOORS_PER - ((run.floor - 1) % FLOORS_PER) - 1; sub = `${areaIdx() + 1}/${AREAS.length} ${area().name} · ` + (bf ? '보스 층' : `보스까지 ${k}층`); }
+  $('goalTxt').textContent = main; $('goalSub').textContent = sub;
+  $('goalDots').innerHTML = deep ? '' : Array.from({length:FLOORS_PER}, (_, i) => { const f = areaIdx() * FLOORS_PER + i + 1; return `<i class="${f < run.floor ? 'ok' : f === run.floor ? 'now' : ''}${i === FLOORS_PER - 1 ? ' bs' : ''}"></i>`; }).join('');
+  const c = tutCurrent(), co = $('coach');
+  co.hidden = !c;
+  if(c){ $('coachTxt').textContent = c.t; $('coachStep').textContent = c.n ? `따라 하기 ${c.n}/5` : '따라 하기'; }
+}
+$('coachSkip').onclick = () => { save.tutV = 1; tut.on = 0; persist(); updateGoal(); };
+// 계단 쪽을 가리키는 화살표(화면 밖이면 가장자리에)
+function drawStairGuide(ox, oy, t){
+  if(!stairsSeen() || (isBossFloor(run.floor) && boss)) return;
+  const [sx, sy] = run.stairs, cx = ox + (sx + .5) * TS, cy = oy + (sy + .5) * TS;
+  const pulse = .5 + .5 * Math.sin(t * 4);
+  ctx.strokeStyle = `rgba(0,122,255,${.35 + pulse * .4})`; ctx.lineWidth = 3; ctx.beginPath(); ctx.ellipse(cx, cy + TS * .1, TS * (.55 + pulse * .12), TS * (.36 + pulse * .08), 0, 0, TAU); ctx.stroke();
+  const m = 46, inView = cx > m && cx < W - m && cy > 150 && cy < H - (save.set.pad ? 230 : 90);
+  if(inView) return;
+  const hx = W / 2, hy = H * .46, a = Math.atan2(cy - hy, cx - hx);
+  const ex = clamp(hx + Math.cos(a) * W, m, W - m), ey = clamp(hy + Math.sin(a) * H, 160, H - (save.set.pad ? 240 : 100));
+  ctx.save(); ctx.translate(ex, ey); ctx.rotate(a);
+  ctx.fillStyle = 'rgba(255,255,255,.92)'; ctx.beginPath(); ctx.arc(0, 0, 19, 0, TAU); ctx.fill();
+  ctx.fillStyle = '#007AFF'; ctx.beginPath(); ctx.moveTo(11, 0); ctx.lineTo(-6, -8); ctx.lineTo(-2, 0); ctx.lineTo(-6, 8); ctx.closePath(); ctx.fill();
+  ctx.restore();
 }
 function log(t){ const el = $('log'); const d = document.createElement('div'); d.textContent = t; el.prepend(d); while(el.children.length > 4) el.lastChild.remove(); setTimeout(() => d.remove(), 4000); }
 let toastTimer = null;
@@ -1151,7 +1208,9 @@ function renderStart(){
 function startPlay(){
   state = 'play'; SCREENS.forEach(s => $(s).classList.remove('on')); setHud(true); updateHud();
   if(save.set.music) Music.start();
-  if(run.floor === 1 && !save.stats.deepest) setTimeout(() => toast('적 쪽으로 움직이면 공격해요. 파란 계단을 찾아 내려가요', true), 400);
+  if(run.floor === 1 && !save.tutV && !run.weekly){ tut = {moves:0, kill:0, loot:0, spin:0, on:1}; }
+  else if(run.floor % FLOORS_PER === 1 && run.floor <= TOTAL_FLOORS) setTimeout(() => toast(`${area().name}: 층마다 파란 계단을 찾아 내려가요. ${FLOORS_PER}층에 보스가 있어요`, true), 400);
+  updateGoal();
 }
 function openMenu(){ if(state !== 'play') return; state = 'menu2'; $('menuInfo').textContent = `${run.floor}층 · 레벨 ${run.lv} · 처치 ${run.kills} · 점수 ${Math.max(0, runScore()).toLocaleString()}`; showScreen('scrMenu', true); }
 function resume(){ $('scrMenu').classList.remove('on'); state = 'play'; }

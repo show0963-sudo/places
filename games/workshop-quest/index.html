@@ -21,6 +21,8 @@
     <button class="icon-btn glass" id="menuBtn" aria-label="메뉴"><svg viewBox="0 0 24 24" fill="currentColor"><rect x="6" y="5" width="4" height="14" rx="1.5"/><rect x="14" y="5" width="4" height="14" rx="1.5"/></svg></button>
   </div>
   <div class="statline glass" id="statline"></div>
+  <div class="goal glass" id="goal"><span class="gk">목표</span><div class="gt"><b id="goalTxt"></b><small><span id="goalDots" class="gdots"></span><span id="goalSub"></span></small></div></div>
+  <div class="coach glass" id="coach" hidden><div class="ch"><span id="coachStep">따라 하기</span><button id="coachSkip">건너뛰기</button></div><p id="coachTxt"></p></div>
   <div class="log" id="log"></div>
 </div>
 <div class="toast glass" id="toast"></div>
@@ -53,7 +55,8 @@
     <div class="logo">
       <div class="eyebrow">게임방 4호작</div>
       <h1>작업실 탐험</h1>
-      <p>엉망이 된 집 아래로 다섯 구역, 스무 층.<br>공구를 모으고 구역마다 지키는 보스를 물리쳐요.</p>
+      <p>먼지 괴물과 고장 난 기계에게서 작업실을 되찾아요.<br><b>파란 계단</b>으로 한 층씩 내려가고, <b>4층마다 보스</b>를 물리쳐요.</p>
+      <div class="howto"><span><i>1</i>적 쪽으로 걸으면 공격</span><span><i>2</i>파란 계단으로 다음 층</span><span><i>3</i>재료로 영구 강화</span></div>
     </div>
     <div class="menu">
       <button class="btn primary big" id="contBtn" hidden>이어서 탐험하기</button>
