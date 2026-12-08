@@ -9,7 +9,7 @@ create table if not exists public.scores (
   piece_key   text not null check (char_length(piece_key) between 3 and 120),
   piece_title text not null check (char_length(piece_title) between 1 and 200),
   section     text not null check (section ~ '^[0-9]{1,4}-[0-9]{1,4}$'),
-  instrument  text not null check (instrument in ('violin','viola','cello')),
+  instrument  text not null check (instrument ~ '^[a-z_]{2,20}$'),           -- violin, cello, piano, drums 등
   nickname    text not null check (char_length(btrim(nickname)) between 1 and 20),
   score       int  not null check (score between 0 and 100),
   pitch_acc   int  check (pitch_acc between 0 and 100),
