@@ -146,6 +146,8 @@ body.inking #inkBtn{background:var(--accent);color:var(--accent-ink);border-colo
 .st-ring b{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font-size:30px;font-variant-numeric:tabular-nums}
 .st-name{font-size:20px;font-weight:700;margin:2px 0 4px}.st-list{margin:0;padding:0;list-style:none}.st-list li{display:flex;justify-content:space-between;gap:10px;padding:8px 10px;border-radius:10px;font-size:14px}
 .st-list li.cur{background:var(--accent-soft,#EAF3FF);font-weight:700}.st-list li.done{color:var(--sub);text-decoration:line-through}
+.ens{margin:0 0 12px}.ens-on{display:flex;gap:6px;align-items:center;font-size:14px}.ens-foot{margin-top:10px;align-items:center}#ensScore{font-size:20px}
+.ens .item .pill{flex:none}.ens .item.me{background:var(--accent-soft,#EAF3FF)}
 .legend{display:flex;gap:14px;font-size:12px;color:var(--sub);margin:8px 2px;flex-wrap:wrap}
 .legend i{display:inline-block;width:10px;height:10px;border-radius:3px;margin-right:4px;vertical-align:-1px}
 details.card{margin:12px 0}
@@ -376,6 +378,14 @@ button.link:hover{text-decoration:underline}
         · 초록=맞음, 빨강=음정, 주황=박자, 회색=소리 없음.</div>
     </div>
 
+  <div class="card ens" id="ensCard" style="display:none">
+    <div class="card-head"><h2>합주실</h2><label class="ens-on" title="켜면 녹음한 파트가 서로의 반주가 돼요"><input type="checkbox" id="ensChk"> 합주 녹음</label></div>
+    <p class="hint" id="ensInfo">파트를 하나씩 직접 연주해 녹음하면 한 곡의 합주가 돼요. 먼저 녹음한 파트가 다음 파트의 반주로 나와요. 이어폰을 끼면 깨끗하게 녹음돼요.</p>
+    <div class="list" id="ensParts"></div>
+    <div class="row ens-foot"><div class="grow"><span class="hint">합주 점수</span> <b id="ensScore">-</b></div>
+      <button id="ensPlay" title="녹음한 파트를 모두 맞춰 들어요">합주 듣기</button><button id="ensSave" title="합주를 WAV 파일로 받아요">파일 받기</button><button id="ensReset" title="이 곡의 합주 녹음을 모두 지우고 새로 시작해요">새로 시작</button></div>
+    <div id="ensRank"></div>
+  </div>
   <div class="inkbar glass" id="inkBar" role="toolbar" aria-label="필기 도구">
     <button data-ink="pen" data-c="#1c1c1e" class="on" title="검정 펜">검정</button><button data-ink="pen" data-c="#ff3b30" title="빨강 펜">빨강</button><button data-ink="pen" data-c="#007aff" title="파랑 펜">파랑</button>
     <button data-ink="hl" data-c="#ffcc00" title="형광펜">형광펜</button><button data-ink="er" title="지우개: 문지르면 그 선이 지워져요">지우개</button>
@@ -575,7 +585,7 @@ button.link:hover{text-decoration:underline}
   <div class="card">
     <div class="row" style="justify-content:space-between"><h2 style="margin:0">100점 명예의 전당</h2><div class="row" id="rankUser"></div></div>
     <div class="hint" id="rankWhat" style="margin-top:6px"></div>
-    <div class="row" style="margin-top:10px"><div class="seg" id="rankSeg" role="group"><button data-rk="first" class="on">최초 달성</button><button data-rk="all">전체 점수</button></div><button id="rankReload">새로고침</button></div>
+    <div class="row" style="margin-top:10px"><div class="seg" id="rankKind" role="group"><button data-rkk="solo" class="on">독주</button><button data-rkk="ens">합주</button></div><div class="seg" id="rankSeg" role="group"><button data-rk="first" class="on">최초 달성</button><button data-rk="all">전체 점수</button></div><button id="rankReload">새로고침</button></div>
     <div class="list" id="rankList" style="margin-top:12px"></div>
     <p class="hint" style="margin-top:12px">원템포(100% 이상)로 친 판만 올릴 수 있어요. 구글 로그인이 필요하고, 100점은 연주 영상 링크와 함께 올려요. 같은 구간에서 처음 100점을 낸 사람이 맨 위에 와요. 점수는 각자 기기에서 매기므로 운영자가 영상을 확인하면 인증 표시가 붙어요.</p>
   </div>
@@ -770,7 +780,7 @@ function buildAccomp(){accNotes=[];const sh=osmd&&osmd.Sheet;if(!sh||sh.Instrume
         for(const ve of se.VoiceEntries){if(ve.IsGrace)continue;for(const n of ve.Notes){if(!n.Pitch||(n.isRest&&n.isRest()))continue;
           const m=noteMidi(n),d=n.Length.RealValue*4,tie=n.NoteTie;
           if(tie&&tie.StartNote&&tie.StartNote!==n){const e=open.get(tie.StartNote);if(e)e.durQ=Math.max(e.durQ,ts+d-e.startQ);continue}
-          const e={startQ:ts,durQ:d,midi:m};accNotes.push(e);if(tie&&tie.StartNote===n)open.set(n,e)}}}}})}catch(e){console.warn('accomp',e);accNotes=[]}
+          const e={startQ:ts,durQ:d,midi:m,ii:sh.Instruments.indexOf(ins)};accNotes.push(e);if(tie&&tie.StartNote===n)open.set(n,e)}}}}})}catch(e){console.warn('accomp',e);accNotes=[]}
   accNotes.sort((a,b)=>a.startQ-b.startQ);accUi()}
 function accUi(){const l=$('#accLbl');if(!l)return;l.style.display=accNotes.length?'':'none';$('#accChk').checked=settings.accScore!==false;
   const names=osmd&&osmd.Sheet?osmd.Sheet.Instruments.filter((_,i)=>i!==partIdx).map(x=>x.Name).filter(Boolean).join('·'):'';l.title=names?`반주 파트: ${names}`:''}
@@ -791,7 +801,7 @@ async function openPiece(rec){
   if(rec.partIdx==null){let i=insts.findIndex(x=>curInst().re.test(x.Name||''));if(i<0)i=insts.findIndex(x=>INST.violin.re.test(x.Name||''));rec.partIdx=i<0?0:i}
   partIdx=Math.min(rec.partIdx,insts.length-1);
   $('#partSel').innerHTML=insts.map((x,i)=>`<option value="${i}">${esc(x.Name||('파트 '+(i+1)))}</option>`).join('');
-  $('#partSel').value=partIdx;$('#partSel').style.display=insts.length>1?'':'none';partView='mine';renderPartTabs();
+  $('#partSel').value=partIdx;$('#partSel').style.display=insts.length>1?'':'none';partView='mine';renderPartTabs();ensLoad();
   const sm0=osmd.Sheet.SourceMeasures;
   measures=sm0.map((sm,i)=>({startQ:sm.AbsoluteTimestamp.RealValue*4,durQ:sm.Duration.RealValue*4,
     num:sm.ActiveTimeSignature?sm.ActiveTimeSignature.Numerator:4,den:sm.ActiveTimeSignature?sm.ActiveTimeSignature.Denominator:4,label:i+1}));
@@ -879,6 +889,72 @@ $('#mPop').addEventListener('click',e=>e.stopPropagation());
 $('#mPopPlay').onclick=()=>{if(popM>=0)playFrom(popM)};
 $('#mPopSec').onclick=()=>{const m=popM;hidePop();if(m<0)return;$('#secStart').value=m+1;$('#secEnd').value=m+1;clickPhase=1;onSectionChange();toast(`${m+1}마디부터, 끝 마디를 누르세요`)};
 document.addEventListener('keydown',e=>{if(e.key==='Escape')hidePop()});
+
+$$('#rankKind button').forEach(b=>b.onclick=()=>{rankKind=b.dataset.rkk;$$('#rankKind button').forEach(x=>x.classList.toggle('on',x===b));renderRank()});
+/* ---------- 합주실: 파트를 하나씩 녹음해 겹치기. 저장은 videos 스토어 'ens|곡id' ---------- */
+const ENS={on:false,d:null,buf:{},srcs:[],play:[]};
+const ensHas=i=>!!(ENS.on&&ENS.d&&ENS.d.parts[i]&&i!==partIdx&&ENS.buf[i]);
+async function ensLoad(){ENS.d=null;ENS.buf={};ensStop();ensStopPlay();const insts=osmd&&osmd.Sheet?osmd.Sheet.Instruments:[];
+  $('#ensCard').style.display=insts.length>1&&piece?'':'none';if(insts.length<2||!piece){ENS.on=false;$('#ensChk').checked=false;return}
+  try{const r=await DB.get('videos','ens|'+piece.id);if(r&&r.parts)ENS.d=r}catch(e){}
+  if(ENS.d){ensureAudio();for(const i in ENS.d.parts){try{ENS.buf[i]=await ac.decodeAudioData(await ENS.d.parts[i].blob.arrayBuffer())}catch(e){console.warn('ens decode',e)}}}
+  ensRender()}
+function ensPrep(){const d=ENS.d;if(!d||!Object.keys(d.parts).length)return true;
+  const[s,e]=getSection();if(s!==d.sm||e!==d.em){$('#secStart').value=d.sm+1;$('#secEnd').value=d.em+1;onSectionChange();toast(`합주는 ${d.sm+1}~${d.em+1}마디로 맞춰요`,2500)}
+  if(Math.abs(getRatio()-d.ratio)>1e-6){setRatio(d.ratio);toast(`합주 속도 ${Math.round(d.ratio*100)}%로 맞췄어요`,2500)}
+  if(+$('#baseBpm').value!==d.bpm){$('#baseBpm').value=d.bpm;updateTempoLbl()}
+  if(!$('#recChk').checked){$('#recChk').checked=true}return true}
+function ensBacking(t0){ensStop();if(!ENS.d)return;const out=accGain||ac.destination;
+  for(const i in ENS.d.parts){if(+i===partIdx||!ENS.buf[i])continue;const src=ac.createBufferSource();src.buffer=ENS.buf[i];src.connect(out);
+    const when=t0-ENS.d.parts[i].off;if(when>=ac.currentTime)src.start(when);else src.start(ac.currentTime,ac.currentTime-when);ENS.srcs.push(src)}}
+function ensStop(){for(const s of ENS.srcs){try{s.stop()}catch(e){}}ENS.srcs=[]}
+async function ensSavePart(t){const blob=takeBlob||await Promise.race([takeBlobWait,new Promise(r=>setTimeout(()=>r(null),4000))]);
+  if(!blob){toast('녹음 파일을 받지 못해 합주에 넣지 못했어요');return}
+  const off=Math.max(0,(P.t0-(P.recCtx||P.t0))+(SELFTEST?0.02:settings.latencyMs/1000));
+  const d=ENS.d&&Object.keys(ENS.d.parts).length?ENS.d:{id:'ens|'+piece.id,sm:t.sm,em:t.em,ratio:t.ratio,bpm:P.baseBpm,parts:{}};
+  d.parts[partIdx]={blob,off,score:t.score,pitchAcc:t.pitchAcc,timeAcc:t.timeAcc,notes:t.notes.length,t:Date.now()};ENS.d=d;
+  try{ENS.buf[partIdx]=await ac.decodeAudioData(await blob.arrayBuffer())}catch(e){}
+  try{await DB.put('videos',d)}catch(e){toast('합주 녹음을 저장하지 못했어요: '+e.message)}
+  const insts=osmd.Sheet.Instruments;const left=insts.map((x,i)=>i).filter(i=>!d.parts[i]);
+  toast(left.length?`${insts[partIdx].Name||'이 파트'} 녹음을 합주에 넣었어요. 다음은 ${insts[left[0]].Name||'파트 '+(left[0]+1)}이에요`:'모든 파트를 녹음했어요. [합주 듣기]로 들어 보세요',4000);ensRender()}
+function ensScore(){const d=ENS.d;const insts=osmd&&osmd.Sheet?osmd.Sheet.Instruments:[];if(!d)return null;const ps=insts.map((_,i)=>d.parts[i]).filter(Boolean);
+  return{n:ps.length,total:insts.length,score:ps.length?Math.round(ps.reduce((a,x)=>a+x.score,0)/ps.length):null,complete:ps.length===insts.length}}
+function ensRender(){const insts=osmd&&osmd.Sheet?osmd.Sheet.Instruments:[];if(insts.length<2)return;const d=ENS.d;$('#ensChk').checked=ENS.on;
+  $('#ensInfo').textContent=d&&Object.keys(d.parts).length?`${d.sm+1}~${d.em+1}마디 · 속도 ${Math.round(d.ratio*100)}% · ♩=${d.bpm}로 맞춰 녹음해요. 녹음한 파트가 서로의 반주가 되고, 나머지는 악보 반주로 나와요. 이어폰을 끼면 깨끗하게 녹음돼요.`
+    :'파트를 하나씩 직접 연주해 녹음하면 한 곡의 합주가 돼요. 처음 녹음한 파트의 구간과 속도로 나머지 파트를 맞춰요. 이어폰을 끼면 깨끗하게 녹음돼요.';
+  $('#ensParts').innerHTML=insts.map((x,i)=>{const r=d&&d.parts[i];return`<div class="item${i===partIdx?' me':''}"><span class="pill ${r?'ok':''}">${r?r.score+'점':'아직'}</span><div class="grow"><div class="name">${esc(x.Name||'파트 '+(i+1))}${i===partIdx?' <span class="hint">· 지금 연습 파트</span>':''}</div><div class="meta">${r?'녹음함 · '+kst(r.t):'녹음 전'}</div></div>${i===partIdx?`<button class="primary" data-ensgo="${i}">${r?'다시 녹음':'녹음하기'}</button>`:`<button data-enspick="${i}">이 파트로</button>`}</div>`}).join('');
+  $$('[data-enspick]').forEach(b=>b.onclick=()=>{$('#partSel').value=b.dataset.enspick;$('#partSel').onchange({target:$('#partSel')})});
+  $$('[data-ensgo]').forEach(b=>b.onclick=()=>{ENS.on=true;$('#ensChk').checked=true;if(mode!=='free')setMode('free');P.loopsLeft=null;startTake()});
+  const sc=ensScore();$('#ensScore').textContent=sc&&sc.score!=null?`${sc.score}점 (${sc.n}/${sc.total} 파트)`:'-';
+  $('#ensPlay').disabled=$('#ensSave').disabled=!(sc&&sc.n);$('#ensReset').disabled=!(sc&&sc.n);ensRankUi()}
+function ensSchedule(ctx,dest,T){const d=ENS.d;const M=Math.max(...Object.values(d.parts).map(p=>p.off));const out=[];
+  for(const i in d.parts){const b=ENS.buf[i];if(!b)continue;const src=ctx.createBufferSource();src.buffer=b;src.connect(dest);const st=T+M-d.parts[i].off;src.start(st);out.push(src)}
+  const len=Math.max(...Object.keys(d.parts).filter(i=>ENS.buf[i]).map(i=>M-d.parts[i].off+ENS.buf[i].duration));return{out,len}}
+function ensStopPlay(){for(const s of ENS.play){try{s.stop()}catch(e){}}ENS.play=[];$('#ensPlay').textContent='합주 듣기'}
+$('#ensPlay').onclick=()=>{if(ENS.play.length)return ensStopPlay();ensureAudio();const r=ensSchedule(ac,ac.destination,ac.currentTime+0.2);ENS.play=r.out;$('#ensPlay').textContent='멈추기';
+  setTimeout(()=>{if(ENS.play===r.out)ensStopPlay()},(r.len+0.5)*1000)};
+function wavBlob(buf){const n=buf.length,ch=buf.numberOfChannels,sr=buf.sampleRate,b=new ArrayBuffer(44+n*ch*2),v=new DataView(b);let o=0;const w=s=>{for(const c of s)v.setUint8(o++,c.charCodeAt(0))},u32=x=>{v.setUint32(o,x,true);o+=4},u16=x=>{v.setUint16(o,x,true);o+=2};
+  w('RIFF');u32(36+n*ch*2);w('WAVE');w('fmt ');u32(16);u16(1);u16(ch);u32(sr);u32(sr*ch*2);u16(ch*2);u16(16);w('data');u32(n*ch*2);
+  const data=[...Array(ch).keys()].map(c=>buf.getChannelData(c));for(let i=0;i<n;i++)for(let c=0;c<ch;c++){const x=Math.max(-1,Math.min(1,data[c][i]));v.setInt16(o,x<0?x*0x8000:x*0x7fff,true);o+=2}return new Blob([b],{type:'audio/wav'})}
+$('#ensSave').onclick=async()=>{const any=Object.values(ENS.buf)[0];if(!any)return;const sr=any.sampleRate;const probe=ensSchedule(new OfflineAudioContext(1,sr,sr),new OfflineAudioContext(1,sr,sr).destination,0);
+  const oc=new OfflineAudioContext(2,Math.ceil((probe.len+0.3)*sr),sr);const g=oc.createGain();g.gain.value=Math.min(1,1.6/Math.max(1,Object.keys(ENS.d.parts).length));g.connect(oc.destination);ensSchedule(oc,g,0);
+  toast('합주 파일을 만드는 중이에요');const buf=await oc.startRendering();const a=document.createElement('a');a.href=URL.createObjectURL(wavBlob(buf));a.download=`${(piece.name||'ensemble').replace(/[\\/:*?"<>|]/g,'_').slice(0,60)} 합주.wav`;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),5000)};
+$('#ensReset').onclick=async()=>{if(!piece||!ENS.d)return;const keep=ENS.d,kb=ENS.buf;ENS.d=null;ENS.buf={};try{await DB.del('videos','ens|'+piece.id)}catch(e){}ensRender();
+  toast('합주 녹음을 지웠어요');};
+$('#ensChk').onchange=e=>{ENS.on=e.target.checked;if(ENS.on&&videoReady)toast('합주 녹음 중에는 반주 영상 대신 녹음한 파트와 악보 반주를 써요',3500);ensRender()};
+function ensRankUi(){const box=$('#ensRank');const sc=ensScore();const d=ENS.d;
+  if(!sc||!sc.complete){box.innerHTML=sc&&sc.n?`<div class="hint" style="margin-top:8px">모든 파트를 녹음하면 합주 랭킹에 올릴 수 있어요(${sc.n}/${sc.total})</div>`:'';return}
+  if(!sbOn()){box.innerHTML='';return}if(d.ratio<1){box.innerHTML='<div class="hint" style="margin-top:8px">합주 랭킹은 원템포(100%) 이상으로 녹음한 합주만 올릴 수 있어요</div>';return}
+  box.innerHTML=`<div class="rec" style="margin-top:10px"><b>합주 랭킹에 올리기: ${sc.score}점</b><div class="row" style="margin-top:6px"><input type="text" id="ensNick" maxlength="20" placeholder="닉네임" value="${esc(settings.nick||'')}" style="width:130px"><input type="url" id="ensVideo" placeholder="합주 영상 유튜브 링크${sc.score===100?' (100점은 필수)':' (선택)'}" style="flex:1;min-width:160px"><button id="ensSend" class="primary">올리기</button></div><div class="hint" id="ensMsg">파트 점수의 평균이 합주 점수예요. 닉네임, 점수, 영상 링크는 누구나 볼 수 있어요.</div></div>`;
+  $('#ensSend').onclick=ensSubmit}
+async function ensSubmit(){const msg=$('#ensMsg'),nick=$('#ensNick').value.trim(),vurl=$('#ensVideo').value.trim(),sc=ensScore(),d=ENS.d;
+  if(!nick)return msg.textContent='닉네임을 적어 주세요';if(sc.score===100&&!vurl)return msg.textContent='100점은 합주 영상 유튜브 링크를 넣어 주세요';if(vurl&&!YT_RE.test(vurl))return msg.textContent='유튜브 링크를 넣어 주세요';
+  const u=await sbUser();if(!u){msg.innerHTML='구글로 로그인해야 올릴 수 있어요 <button id="ensLogin">구글로 로그인하기</button>';$('#ensLogin').onclick=sbLogin;return}
+  settings.nick=nick;saveSettings();$('#ensSend').disabled=true;msg.textContent='올리는 중…';
+  try{const key='ens:'+(await pieceKey(piece));const ps=Object.values(d.parts);const avg=k=>{const v=ps.map(p=>p[k]).filter(x=>x!=null);return v.length?Math.round(v.reduce((a,b)=>a+b,0)/v.length):null};
+    await sbInsert('scores',{piece_key:key.slice(0,200),piece_title:('합주: '+piece.name).slice(0,200),section:`${d.sm+1}-${d.em+1}`,instrument:'ensemble',nickname:nick,score:sc.score,pitch_acc:avg('pitchAcc'),time_acc:avg('timeAcc'),bpm:Math.round(d.bpm*d.ratio),ratio:d.ratio,notes:ps.reduce((a,p)=>a+(p.notes||0),0),audio_path:null,video_url:vurl||null});
+    msg.textContent='합주 랭킹에 올렸어요. [랭킹] 탭에서 볼 수 있어요';$('#ensSend').textContent='올림';toast('합주 랭킹에 올렸어요')}
+  catch(e){msg.textContent='올리지 못했어요: '+e.message;$('#ensSend').disabled=false}}
 
 /* ---------- 필기: 마디에 붙여 저장(크기·줄바꿈이 바뀌어도 따라감). 애플펜슬 필압, 펜을 쓰면 손가락은 스크롤 ---------- */
 const INK={tool:'pen',color:'#1c1c1e',cur:null,penSeen:false,pan:null};
@@ -1049,7 +1125,7 @@ function qToCtx(q){const g=segAtQ(q);return g.t0+(q-g.q0)*60/(P.baseBpm*g.r)}
 function posQ(){
   if(P.useVideo){const media=P.anchorMedia+(ac.currentTime-P.anchorCtx)*P.ratio;return mediaToQ(P.pts,media,P.baseBpm/60)}
   const g=segAtT(ac.currentTime);return g.q0+(ac.currentTime-g.t0)*P.baseBpm*g.r/60}
-function liveRatio(r){if(!P.playing||mode==='wait')return;if(P.useVideo&&media===YTA){const s=snapYt(r);if(s!==r){setRatio(s);r=s}}
+function liveRatio(r){if(!P.playing||mode==='wait')return;if(ENS.on){setRatio(P.ratio);toast('합주 녹음 중에는 속도를 바꿀 수 없어요');return}if(P.useVideo&&media===YTA){const s=snapYt(r);if(s!==r){setRatio(s);r=s}}
   if(P.useVideo){const now=ac.currentTime;P.anchorMedia=P.anchorMedia+(now-P.anchorCtx)*P.ratio;P.anchorCtx=now;P.ratio=r;P.minRatio=Math.min(P.minRatio,r);media.playbackRate=r;return}
   // 이미 예약된 소리(앞 0.2초)와 겹치지 않게, 0.35초 넘게 남은 첫 마디 경계부터
   const pq=posQ(),safeQ=pq+0.35*curQps(pq)*rAtQ(pq);let bq=P.startQ>safeQ?P.startQ:null;
@@ -1064,6 +1140,7 @@ async function startTake(){
   ensureAudio();const rec=$('#recChk').checked;if(rec&&!(await ensureMic()))return;
   const[sm,em]=getSection();const startQ=measures[sm].startQ,endQ=measures[em].startQ+measures[em].durQ;
   if(videoReady&&media===YTA&&snapYt(getRatio())!==getRatio()){setRatio(snapYt(getRatio()));toast('유튜브 반주는 25% 단위로 속도를 바꿀 수 있어요',2500)}
+  if(ENS.on&&!ensPrep())return;P.lastTake=null;
   const ratio=getRatio(),baseBpm=+$('#baseBpm').value||100;
   if(piece.baseBpm!==baseBpm){piece.baseBpm=baseBpm;DB.put('scores',piece)}
   const countInQ=$('#countChk').checked?measures[sm].durQ:0;
@@ -1075,17 +1152,17 @@ async function startTake(){
   const pushBar=(q0,ms)=>{const beats=ms.num,unit=ms.durQ/Math.max(1,Math.round(ms.durQ/(4/ms.den)));const nb=Math.round(ms.durQ/unit);for(let k=0;k<nb;k++)events.push({q:q0+k*unit,type:'click',accent:k===0})};
   if(countInQ>0)pushBar(startQ-countInQ,{num:measures[sm].num,den:measures[sm].den,durQ:countInQ});
   for(let m=sm;m<=em;m++)pushBar(measures[m].startQ,measures[m]);
-  if(settings.accScore!==false&&accNotes.length&&!videoReady)for(const a of accNotes)if(a.startQ>=startQ-1e-6&&a.startQ<endQ-1e-6)events.push({q:a.startQ,type:'acc',a});
+  if(settings.accScore!==false&&accNotes.length&&!videoReady)for(const a of accNotes)if(a.startQ>=startQ-1e-6&&a.startQ<endQ-1e-6&&!ensHas(a.ii))events.push({q:a.startQ,type:'acc',a});
   for(const n of notes)events.push({q:n.startQ,type:'note',n,detune:SELFTEST_ERR&&Math.random()<0.2?(Math.random()<0.5?-55:55):0});
   events.sort((a,b)=>a.q-b.q||(a.type==='click'?-1:1));
   Object.assign(P,{playing:true,sm,em,startQ,endQ,ratio,minRatio:ratio,baseBpm,countInQ,rec,frames:[],events,evPtr:0,notes,notePtr:0,startedAt:performance.now(),segs:null,
-    useVideo:videoReady,stepPtr:stepAtQ(startQ)});
+    useVideo:videoReady&&!ENS.on,stepPtr:stepAtQ(startQ)});
   cursorTo(P.stepPtr);
   if(P.useVideo){P.pts=syncPts();const tStart=Math.max(0,qToMedia(P.pts,startQ-countInQ,baseBpm/60));
     if(media===video){video.preservesPitch=true;video.mozPreservesPitch=true;video.webkitPreservesPitch=true}
     media.playbackRate=ratio;media.currentTime=tStart;try{await media.play()}catch(e){toast('영상 재생 실패: '+e.message);P.useVideo=false}
     P.anchorMedia=media.currentTime;P.anchorCtx=ac.currentTime;}
-  if(!P.useVideo){P.t0=ac.currentTime+0.15+countInQ*60/(baseBpm*ratio);P.segs=[{q0:startQ,t0:P.t0,r:ratio}]}
+  if(!P.useVideo){P.t0=ac.currentTime+0.15+countInQ*60/(baseBpm*ratio);P.segs=[{q0:startQ,t0:P.t0,r:ratio}];if(ENS.on)ensBacking(P.t0)}
   $('#playBtn').disabled=true;$('#stopBtn').disabled=false;syncStage();$('#stScore').textContent='';
   try{if(navigator.wakeLock)wakeLock=await navigator.wakeLock.request('screen')}catch(e){}
   startTakeRec();
@@ -1093,7 +1170,7 @@ async function startTake(){
 let takeRec=null,takeUrl=null,takeBlob=null,takeBlobWait=null;
 function startTakeRec(){takeRec=null;takeBlob=null;let done;takeBlobWait=new Promise(r=>done=r);if(!P.rec||!micStream||!window.MediaRecorder){done(null);return}try{const ch=[];const mr=new MediaRecorder(micStream);mr.ondataavailable=e=>{if(e.data&&e.data.size)ch.push(e.data)};
   mr.onstop=()=>{if(!ch.length)return done(null);if(takeUrl)URL.revokeObjectURL(takeUrl);takeBlob=new Blob(ch,{type:mr.mimeType||'audio/webm'});takeUrl=URL.createObjectURL(takeBlob);done(takeBlob);const box=$('#takeAudio');if(box)box.innerHTML=`<div class="hint" style="margin-top:10px">내 연주 다시 듣기</div><audio controls src="${takeUrl}" style="width:100%"></audio>`};
-  mr.start(500);takeRec=mr}catch(e){takeRec=null;done(null)}}
+  mr.start(500);P.recCtx=ac.currentTime;takeRec=mr}catch(e){takeRec=null;done(null)}}
 function stopTakeRec(){try{if(takeRec&&takeRec.state!=='inactive')takeRec.stop()}catch(e){}takeRec=null}
 const lastPitches=[];
 function tick(){
@@ -1145,7 +1222,7 @@ function finishTake(aborted){
   if(P.rec){const pq=P.notes.length?Infinity:0;while(P.notePtr<P.notes.length){const n=P.notes[P.notePtr];if(aborted&&n.startQ>posQ()-0.1)break;evaluate(n);P.notePtr++}}
   const done=P.notes.slice(0,P.notePtr);P.ratio=Math.min(P.ratio,P.minRatio||P.ratio);
   if(P.rec&&done.length>=3&&(!aborted||done.length>=P.notes.length*0.6))recordTake(done,secs,aborted);
-  stopTakeRec();
+  stopTakeRec();ensStop();if(ENS.on&&!aborted&&P.lastTake)ensSavePart(P.lastTake);
   drawLane();
   if(!aborted&&P.loopsLeft!=null){P.loopsLeft--;if(P.loopsLeft>0){setTimeout(()=>{if(!P.playing&&P.loopsLeft>0)startTake()},2200);return}}
   P.loopsLeft=null;}
@@ -1163,7 +1240,7 @@ function recordTake(done,secs,aborted){
   LS.set('mstats',mStats);
   const take={t:Date.now(),inst:settings.instrument,pid:piece.id,pname:piece.name,sm:P.sm,em:P.em,ratio:P.ratio,bpm:Math.round(P.baseBpm*P.ratio),score,pitchAcc,timeAcc,meanC,meanT,secs:Math.round(secs),
     notes:done.map(n=>[n.midis[0],n.prev?n.prev.midis[0]:-1,+(n.durQ*60/(P.baseBpm*P.ratio)).toFixed(2),n.res.st==='good'?1:0,n.res.pitchOk?1:0,n.res.timeOk==null?-1:n.res.timeOk?1:0,n.res.cents,n.res.tms])};
-  takes.push(take);if(takes.length>400)takes=takes.slice(-400);LS.set('takes',takes);
+  P.lastTake=take;takes.push(take);if(takes.length>400)takes=takes.slice(-400);LS.set('takes',takes);
   // 자동 템포 / 약점 반복
   let msg='';const key=secKey();
   if(mode==='auto'||mode==='weak'){let r=P.ratio;
@@ -1300,7 +1377,7 @@ for(const k of ['volAcc','volMel','volMet']){const el=$('#'+k);el.value=settings
 $('#accChk').onchange=e=>{settings.accScore=e.target.checked;saveSettings()};
 $('#countChk').checked=settings.countIn;$('#countChk').onchange=e=>{settings.countIn=e.target.checked;saveSettings()};
 $('#viewSel').onchange=e=>{const f=+e.target.value;setView(pageOf(f));$('#secStart').value=view.from+1;$('#secEnd').value=view.to+1;onSectionChange()};
-$('#partSel').onchange=async e=>{partIdx=+e.target.value;piece.partIdx=partIdx;await DB.put('scores',piece);partView='mine';renderPartTabs();renderScore();onSectionChange()};
+$('#partSel').onchange=async e=>{partIdx=+e.target.value;piece.partIdx=partIdx;await DB.put('scores',piece);partView='mine';renderPartTabs();ensRender();renderScore();onSectionChange()};
 $('#zoomIn').onclick=()=>{settings.zoom=Math.min(2,+(settings.zoom+0.1).toFixed(2));saveSettings();renderScore()};
 $('#stZoomIn').onclick=()=>$('#zoomIn').click();$('#stZoomOut').onclick=()=>$('#zoomOut').click();
 $('#zoomOut').onclick=()=>{settings.zoom=Math.max(0.5,+(settings.zoom-0.1).toFixed(2));saveSettings();renderScore()};
@@ -1749,23 +1826,23 @@ async function lbSubmit(t){const nick=$('#lbNick').value.trim(),vurl=$('#lbVideo
     const first=await sbGet(`scores?select=id&piece_key=eq.${encodeURIComponent(key)}&section=eq.${t.sm+1}-${t.em+1}&score=eq.100&order=created_at.asc&limit=1`);
     msg.innerHTML=t.score===100&&first[0]&&first[0].id===row.id?'이 구간의 <b>최초 100점</b>으로 올라갔어요. 영상 확인 후 인증 표시가 붙어요':'올렸어요. [랭킹] 탭에서 순위를 볼 수 있어요';btn.textContent='올림';toast('랭킹에 올렸어요')}
   catch(e){msg.textContent='올리지 못했어요: '+e.message;btn.disabled=false}}
-let rankScope='first';
+let rankScope='first',rankKind='solo';
 const kst=d=>new Date(d).toLocaleString('ko-KR',{timeZone:'Asia/Seoul',month:'numeric',day:'numeric',hour:'2-digit',minute:'2-digit'});
 async function renderRank(){const L=$('#rankList');renderDonate();
   if(!sbOn()){$('#rankWhat').textContent='';$('#rankUser').innerHTML='';L.innerHTML='<div class="empty">랭킹 서버를 준비하고 있어요.<br><span class="hint">운영자: config.js 에 Supabase 주소와 공개 키를 넣으면 켜져요 (supabase/README).</span></div>';return}
   const u=await sbUser();$('#rankUser').innerHTML=u?`<span class="hint">${esc(u.email||'로그인됨')}</span><button id="rkOut">로그아웃</button>`:'<button id="rkIn">구글로 로그인하기</button>';
   if(u)$('#rkOut').onclick=sbLogout;else $('#rkIn').onclick=sbLogin;
   if(!piece){L.innerHTML='<div class="empty">악보를 먼저 열어 주세요</div>';return}
-  const[sm,em]=getSection();$('#rankWhat').innerHTML=`<b>${esc(piece.name)}</b>, ${sm+1}~${em+1}마디`;L.innerHTML='<div class="hint">불러오는 중…</div>';
+  let[sm,em]=getSection();if(rankKind==='ens'&&ENS.d&&Object.keys(ENS.d.parts).length){sm=ENS.d.sm;em=ENS.d.em}$('#rankWhat').innerHTML=`${rankKind==='ens'?'합주 · ':''}<b>${esc(piece.name)}</b>, ${sm+1}~${em+1}마디`;L.innerHTML='<div class="hint">불러오는 중…</div>';
   try{const key=await pieceKey(piece);
     if(!rankable(key)){L.innerHTML='<div class="empty">이 곡은 랭킹 대표 곡이 아니에요.<br><span class="hint">악보함에서 대표 곡을 열면 그 곡의 랭킹을 볼 수 있어요.</span></div>';return}
-    let q=`scores?select=id,created_at,nickname,score,pitch_acc,time_acc,bpm,instrument,section,audio_path,video_url,verified&piece_key=eq.${encodeURIComponent(key)}&section=eq.${sm+1}-${em+1}`;
+    let q=`scores?select=id,created_at,nickname,score,pitch_acc,time_acc,bpm,instrument,section,audio_path,video_url,verified&piece_key=eq.${encodeURIComponent(rankKind==='ens'?'ens:'+key:key)}&section=eq.${sm+1}-${em+1}`;
     q+=rankScope==='first'?'&score=eq.100&order=created_at.asc&limit=100':'&order=score.desc,created_at.asc&limit=100';
     const rows=await sbGet(q);
     if(!rows.length){L.innerHTML=`<div class="empty">${rankScope==='first'?'아직 이 구간에서 100점을 받은 사람이 없어요':'아직 기록이 없어요'}<br><button id="rkGo" class="primary" style="margin-top:10px">연습하러 가기</button></div>`;$('#rkGo').onclick=()=>switchTab('practice');return}
     const firstId=(rows.filter(r=>r.score===100).sort((a,b)=>a.created_at<b.created_at?-1:1)[0]||{}).id;
     L.innerHTML=`<table class="rank"><thead><tr><th class="num">순위</th><th>닉네임</th><th class="num">점수</th><th class="hide-s">달성 시각</th><th>인증</th><th>영상</th></tr></thead><tbody>${rows.map((r,i)=>`<tr class="${r.id===firstId?'first':''}">
-      <td class="num">${i+1}</td><td><span class="nm">${esc(r.nickname)}</span>${r.id===firstId?' <span class="pill accent">최초 100점</span>':''}<div class="hint">${INST[r.instrument]?INST[r.instrument].name:''}, ♩=${r.bpm||'-'}, 음정 ${r.pitch_acc??'-'}%, 박자 ${r.time_acc??'-'}%</div>
+      <td class="num">${i+1}</td><td><span class="nm">${esc(r.nickname)}</span>${r.id===firstId?' <span class="pill accent">최초 100점</span>':''}<div class="hint">${r.instrument==='ensemble'?'합주':INST[r.instrument]?INST[r.instrument].name:''}, ♩=${r.bpm||'-'}, 음정 ${r.pitch_acc??'-'}%, 박자 ${r.time_acc??'-'}%</div>
         ${r.audio_path?`<audio controls preload="none" src="${esc(sbAudioUrl(r.audio_path))}" style="width:100%;max-width:280px;height:32px;margin-top:4px"></audio>`:''}</td>
       <td class="num">${r.score}</td><td class="hide-s">${kst(r.created_at)}</td>
       <td>${r.score===100?(r.verified?'<span class="pill ok">인증됨</span>':'<span class="pill">확인 중</span>'):''}</td>
