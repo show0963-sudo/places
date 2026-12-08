@@ -316,7 +316,7 @@ function extendMarathon(T){
 let state = 'menu', T = null, mode = 'song', cur = null, startAt = 0, pausedAt = 0, useAudio = false, perfBase = 0;
 let pressed = [false, false], judge = null, life = 100, combo = 0, maxCombo = 0, counts = null, wsum = 0, judged = 0, pts = 0;
 let fx = [], texts = [], hop = 0, swing = 0, flash = [0, 0], shake = 0, missFlash = 0, auto = false, lastBeatInt = -99, tempoDevs = [];
-const WIN = {p:.045, g:.09, o:.135};
+const WIN = {p:.055, g:.1, o:.15};
 function clock(){ return useAudio ? actx.currentTime : (performance.now() - perfBase) / 1000; }
 function songNow(){
   if(!T) return 0;
@@ -855,7 +855,7 @@ cv.addEventListener('pointerup', up); cv.addEventListener('pointercancel', up); 
 
 /* 루프 */
 let last = performance.now();
-function loop(t){ const dt = Math.min(.05, (t - last) / 1000); last = t; update(dt); render(dt); requestAnimationFrame(loop); }
+function loop(t){ document.documentElement.classList.toggle('nr-hide', state === 'play'); const dt = Math.min(.05, (t - last) / 1000); last = t; update(dt); render(dt); requestAnimationFrame(loop); }
 requestAnimationFrame(loop);
 renderTitle();
 if(window.GameRank) GameRank.init('metronome').then(r => { if(!r) return; showScreen('scrRank'); if(r.error) toast(r.error); else toast(`랭킹에 올렸어요${r.rank ? ' · ' + r.rank + '위' : ''}`); });

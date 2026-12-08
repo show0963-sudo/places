@@ -773,6 +773,7 @@ $('toLevelsBtn').onclick = () => { if(cur.daily){ state = 'menu'; showOnly('scrT
 /* ───────── 루프 ───────── */
 let last = performance.now();
 function loop(t){
+  document.documentElement.classList.toggle('nr-hide', ['play'].includes(state));
   const dt = Math.min(.05, (t - last) / 1000); last = t;
   taTick();
   if(L && cur && (state === 'play' || state === 'win' || state === 'clear' || state === 'rule')) drawBoard(dt);
@@ -783,5 +784,5 @@ addEventListener('pointerdown', () => { audio(); if(actx && actx.state === 'susp
 demoSetup(); resize(); showOnly('scrTitle');
 if(window.GameRank) GameRank.init('one-stroke').then(r => { if(!r) return; showOnly('scrRank'); if(r.error) toastTip(r.error); });
 requestAnimationFrame(loop);
-window.__os = {get state(){ return state; }, get L(){ return L; }, get path(){ return path; }, get save(){ return save; }, start:(w, l, d) => startLevel(w, l, d), solve:() => { const sol = L.solution; for(let i = path.length; i < sol.length; i++){ if(L.cells.get(sol[i - 1]).portal !== undefined && L.cells.get(sol[i - 1]).pair === sol[i] && path[path.length - 1] === sol[i]) continue; tryMove(sol[i]); } }, gen:generate, getLevel};
+window.__os = {get state(){ return state; }, canEnter, tryMove, headCell, get done(){ return stepsDone() >= totalNeeded(); }, get L(){ return L; }, get path(){ return path; }, get save(){ return save; }, start:(w, l, d) => startLevel(w, l, d), solve:() => { const sol = L.solution; for(let i = path.length; i < sol.length; i++){ if(L.cells.get(sol[i - 1]).portal !== undefined && L.cells.get(sol[i - 1]).pair === sol[i] && path[path.length - 1] === sol[i]) continue; tryMove(sol[i]); } }, gen:generate, getLevel};
 })();
