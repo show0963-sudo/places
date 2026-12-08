@@ -216,7 +216,7 @@ function buildFloor(){
   const scale = 1 + (run.floor - 1) * .09 + deep * .06;
   if(bossF){
     const kind = area().boss;
-    boss = spawnFoe(kind, Math.floor(mw / 2), 5, scale * (1 + (run.weekly ? .1 : 0)));
+    boss = spawnFoe(kind, Math.floor(mw / 2), 5, (1 + (scale - 1) * .5) * (1 + (run.weekly ? .1 : 0)));
     toast(`${J(FOES[kind].name, '이', '가')} 지키고 있어요`, true); sfx('boss');
   } else {
     const n = 6 + Math.floor(run.floor * .8) + Math.floor(deep * .5);
