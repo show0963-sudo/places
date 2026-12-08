@@ -462,7 +462,7 @@ body.playing nav#tabs.mob{display:none}
 </head>
 <body>
 <header class="top">
-  <div class="brand"><select id="instSel" title="악기" aria-label="악기"><option value="violin">바이올린</option><option value="viola">비올라</option><option value="cello">첼로</option></select> 연습실</div>
+  <div class="brand"><select id="instSel" title="악기" aria-label="악기"><option value="violin">바이올린</option><option value="viola">비올라</option><option value="cello">첼로</option><option value="guitar">기타</option><option value="bass">베이스</option></select> 연습실</div>
   <button id="decorBtn" class="decor-btn glass" title="내 연습실을 꾸며요. 연습으로 모은 포인트로 소품을 놓을 수 있어요"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 21l3-1 11-11-2-2L4 18z"/><path d="M14 6l2-2 4 4-2 2"/></svg>꾸미기</button>
   <nav id="tabs">
     <button data-tab="home" class="on">홈</button>
@@ -928,7 +928,13 @@ const INST={
         hand:['Ševčík Op.1 비올라판, 왼손 손가락 틀','Schradieck Book 1 비올라판'],rhythm:['Kayser Op.20 비올라판, 리듬·활 고르기'],scale:'Carl Flesch 「Scale System」 비올라판의 같은 조'}},
   cello:{name:'첼로',part:'Violoncello',str:[['C',36,4/27],['G',43,2/9],['D',50,1/3],['A',57,1/2]],minHz:60,clef:'<sign>F</sign><line>4</line>',re:/cello|vc\.|vlc|첼로/i,
     ex:{pos:['Feuillard 「Daily Exercises」: 포지션 이동','Cossmann 「Studies」: 왼손 민첩성'],cross:['Dotzauer 113 Etudes 1권, 현 교차','Lee Op.31: 기초 멜로디 에튀드'],
-        hand:['Feuillard 「Daily Exercises」: 손가락 틀','Schröder 170 Etudes 1권'],rhythm:['Dotzauer 113 Etudes: 리듬·활 고르기'],scale:'Carl Flesch 「Scale System」 첼로판의 같은 조'}}};
+        hand:['Feuillard 「Daily Exercises」: 손가락 틀','Schröder 170 Etudes 1권'],rhythm:['Dotzauer 113 Etudes: 리듬·활 고르기'],scale:'Carl Flesch 「Scale System」 첼로판의 같은 조'}},
+  guitar:{name:'기타',part:'Guitar',str:[['E2',40,0.187288],['A2',45,0.250000],['D3',50,0.333710],['G3',55,0.445449],['B3',59,0.561231],['E4',64,0.749154]],et:true,oct:-1,minHz:70,clef:'<sign>G</sign><line>2</line><clef-octave-change>-1</clef-octave-change>',re:/guitar|gtr|기타/i,
+    ex:{pos:['Carcassi Op.60 「25 Etudes」: 포지션 이동','Sor Op.60 「Introduction to the Guitar」'],cross:['Giuliani Op.1 「120 Right-Hand Studies」: 아르페지오·줄 건너기','Carulli Op.241 (기초)'],
+        hand:['Segovia 「Slurs, Ornaments and Vibrato」: 왼손 레가토','Tárrega 「Technical Studies」: 손가락 독립'],rhythm:['Leavitt 「Modern Method for Guitar」: 리듬 읽기'],scale:'Segovia 「Diatonic Major and Minor Scales」의 같은 조'}},
+  bass:{name:'베이스',part:'Electric Bass',str:[['E1',28,0.093644],['A1',33,0.125000],['D2',38,0.166855],['G2',43,0.222725]],et:true,oct:-1,minHz:38,fft:4096,wsh:-2,clef:'<sign>F</sign><line>4</line><clef-octave-change>-1</clef-octave-change>',re:/bass|베이스/i,
+    ex:{pos:['Simandl 「New Method for the Double Bass」 1권: 포지션 이동','Carol Kaye 「Electric Bass Lines」 1권'],cross:['Ed Friedland 「Bass Method」: 줄 건너기·루트 진행'],
+        hand:['Patitucci 「60 Melodic Etudes」: 왼손 손가락 틀','Simandl 「30 Etudes」'],rhythm:['Ed Friedland 「Building Walking Bass Lines」: 4분음 워킹'],scale:'Ed Friedland 「Bass Method」 음계 편의 같은 조'}}};
 const curInst=()=>INST[settings.instrument]||INST.violin;
 const QS=new URLSearchParams(location.search);
 const SELFTEST=QS.has('selftest'); const SELFTEST_ERR=QS.get('selftest')==='err';
@@ -999,7 +1005,7 @@ function playNote(when,midis,dur,detune=0){
 /* ---------- 마이크 + 음높이 검출 (McLeod NSDF) ---------- */
 let analyser=null,anBuf=null,micStream=null;
 async function ensureMic(){ensureAudio();if(analyser)return true;
-  const an=ac.createAnalyser();an.fftSize=2048;
+  const an=ac.createAnalyser();an.fftSize=curInst().fft||2048;
   if(SELFTEST){testBus=ac.createGain();testBus.connect(an);try{const d=ac.createMediaStreamDestination();testBus.connect(d);micStream=d.stream}catch(e){}analyser=an;anBuf=new Float32Array(an.fftSize);return true}
   try{micStream=await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:false,noiseSuppression:false,autoGainControl:false}});
     ac.createMediaStreamSource(micStream).connect(an);analyser=an;anBuf=new Float32Array(an.fftSize);return true}
@@ -1046,7 +1052,7 @@ function playAcc(when,m,dur){const f=midiToFreq(m),o=ac.createOscillator(),o2=ac
   o.type='triangle';o2.type='sine';o.frequency.value=f;o2.frequency.value=f*2;g2.gain.value=0.22;lp.type='lowpass';lp.frequency.value=Math.min(5000,f*6);
   const pk=0.11,off=when+Math.max(0.08,dur);g.gain.setValueAtTime(0.0001,when);g.gain.exponentialRampToValueAtTime(pk,when+0.006);g.gain.setTargetAtTime(pk*0.25,when+0.01,0.45);g.gain.setTargetAtTime(0.0001,off,Math.min(0.12,Math.max(0.04,dur*0.15)));
   o.connect(lp);o2.connect(g2).connect(lp);lp.connect(g).connect(accGain);o.start(when);o2.start(when);o.stop(off+0.5);o2.stop(off+0.5)}
-function noteMidi(n){const p=n.Pitch;if(p&&p.Frequency)return Math.round(12*Math.log2(p.Frequency/440)+69);return n.halfTone+12}
+function noteMidi(n){const p=n.Pitch;const sh=12*(curInst().oct||0);if(p&&p.Frequency)return Math.round(12*Math.log2(p.Frequency/440)+69)+sh;return n.halfTone+12+sh}
 async function openPiece(rec){
   if(P.playing||WT.on)stopTake(true);
   piece=rec;settings.lastPiece=rec.id;if(!rec.exercise){settings.lastSong=rec.id;try{FLOW.pid=rec.id;FLOW.pname=rec.name;flowSave()}catch(e){}}saveSettings();
@@ -1668,10 +1674,10 @@ function renderARefs(){$('#arefs').innerHTML=[438,439,440,441,442,443,444,445].m
   $$('#arefs button').forEach(b=>b.onclick=()=>{settings.aRef=+b.dataset.a;saveSettings();renderARefs();renderStrings();toast(`A = ${settings.aRef} Hz: 채점·멜로디·튜너에 모두 적용`)})}
 const strOsc={};
 function renderStrings(){for(const k in strOsc){strOsc[k].stop();delete strOsc[k]}
-  const I=curInst();$('#strBtns').innerHTML=I.str.map(([s])=>`<button data-s="${s}">${s}</button>`).join('');
+  const I=curInst();{const b=document.querySelector('#tModeSeg [data-tm=string]');if(b)b.textContent=I.et?'줄(평균율)':'현(순정 5도)'}$('#strBtns').innerHTML=I.str.map(([s])=>`<button data-s="${s}">${s}</button>`).join('');
   $$('#strBtns button').forEach(b=>b.onclick=()=>strTone(b));
   const FR=[[4/27,'4/27'],[8/27,'8/27'],[2/9,'2/9'],[4/9,'4/9'],[1/3,'1/3'],[2/3,'2/3'],[1/2,'1/2'],[3/2,'3/2']];
-  $('#strHint').textContent=`현 모드는 A4(${settings.aRef}Hz)를 기준으로 순정 5도(${I.str.filter(x=>x[2]!==1).map(x=>noteName(x[1])+'=A4×'+((FR.find(f=>Math.abs(f[0]-x[2])<1e-9)||[0,x[2].toFixed(3)])[1])).join(', ')})로 맞춰요. 드론을 켜고 그 위에서 음계·롱톤을 하면 음정 감각이 빨리 잡혀요.`;
+  if(I.et){$('#strHint').textContent=`줄 모드는 A4(${settings.aRef}Hz) 기준 평균율로 ${I.str.map(x=>x[0]).join('·')}에 맞춰요. 낮은 줄부터 차례로 맞추고, 마지막에 한 번 더 확인해요.`}else $('#strHint').textContent=`현 모드는 A4(${settings.aRef}Hz)를 기준으로 순정 5도(${I.str.filter(x=>x[2]!==1).map(x=>noteName(x[1])+'=A4×'+((FR.find(f=>Math.abs(f[0]-x[2])<1e-9)||[0,x[2].toFixed(3)])[1])).join(', ')})로 맞춰요. 드론을 켜고 그 위에서 음계·롱톤을 하면 음정 감각이 빨리 잡혀요.`;
   const lo=I.str[0][1],opts=[];for(let m=lo;m<=lo+26;m++)opts.push(`<option value="${m}">${noteName(m)}</option>`);$('#droneNote').innerHTML=opts.join('');$('#droneNote').value=I.str[1][1]}
 function strTone(b){ensureAudio();const s=b.dataset.s;
   if(strOsc[s]){strOsc[s].stop();delete strOsc[s];b.classList.remove('on');return}
@@ -1784,7 +1790,7 @@ function scaleDegrees(k){const ton=(k.mode==='minor'?KEY_MIN:KEY_MAJ)[k.fifths];
   let oct=1;const mk=(deg)=>{const li=(tl+deg)%7,letter=L[li],o=oct+Math.floor((tl+deg)/7);let al=sh.includes(letter)?1:fl.includes(letter)?-1:0;
     if(k.mode==='minor'&&(((deg%7)+7)%7)===6)al+=1; // 화성단음계 7음
     return{letter,al,o,midi:12*(o+1)+PC[letter]+al}};
-  while(mk(0).midi<curInst().str[0][1])oct++;return mk}
+  while(mk(0).midi+12*(curInst().oct||0)<curInst().str[0][1])oct++;return mk}
 function tokName(n){return n.letter+(n.al===1?'#':n.al===-1?'b':'')+n.o}
 function packQuarters(seq){const ms=[];let cur=[];seq.forEach((n,i)=>{const last=i===seq.length-1;if(!last){cur.push(tokName(n)+':q');if(cur.length===4){ms.push(cur.join(' '));cur=[]}}
   else{const rem=4-cur.length;cur.push(tokName(n)+':'+({1:'q',2:'h',3:'h.',4:'w'}[rem]));ms.push(cur.join(' '))}});return ms}
@@ -1793,7 +1799,7 @@ function makeScale(k){const mk=scaleDegrees(k);const up=[...Array(15).keys()].ma
 function makeArpeggio(k){const mk=scaleDegrees(k);const d=[0,2,4,7,9,11,14];const up=d.map(mk);const seq=[...up,...up.slice(0,6).reverse()];
   return buildXML({title:`${keyName(k)} 2옥타브 아르페지오`,fifths:k.fifths,mode:k.mode,bpm:66,measures:packQuarters(seq)})}
 const SAMPLE_NAME=()=>`미뉴에트 G장조 (바흐 BWV Anh.114)${settings.instrument==='violin'?'':' · '+curInst().name}`;
-const sampleXML=()=>{const sh=settings.instrument==='cello'?-1:0;return buildXML({title:'미뉴에트 G장조 (BWV Anh.114, 앞 16마디)',fifths:1,beats:3,beatType:4,bpm:100,
+const sampleXML=()=>{const sh=curInst().wsh!=null?curInst().wsh:settings.instrument==='cello'?-1:0;return buildXML({title:'미뉴에트 G장조 (BWV Anh.114, 앞 16마디)',fifths:1,beats:3,beatType:4,bpm:100,
   measures:SAMPLE_MEAS.map(m=>m.replace(/(\d):/g,(_,o)=>(+o+sh)+':'))})};
 const SAMPLE_MEAS=[
  'D5:q G4:e A4:e B4:e C5:e','D5:q G4:q G4:q','E5:q C5:e D5:e E5:e F#5:e','G5:q G4:q G4:q',
@@ -2554,7 +2560,7 @@ function poRender(){$('#poTips').innerHTML=(PO_TIPS[settings.instrument]||PO_TIP
 // 샘플·연습곡은 어느 악기용인지 안다(사용자 악보는 null = 악기 무관)
 function pieceInst(r){if(r.sample)return r.sample;if(r.inst)return r.inst;if(r.name==='미뉴에트 G장조 (바흐 BWV Anh.114)')return'violin';
   if(r.exercise){for(const k in INST)if(r.name.startsWith(INST[k].name+' '))return k;return'violin'}return null}
-function applyInstrument(){const I=curInst();$('#instSel').value=settings.instrument;document.title=I.name+' 연습실';renderStrings()}
+function applyInstrument(){const I=curInst();if(typeof analyser!=='undefined'&&analyser&&analyser.fftSize!==(I.fft||2048)){analyser.fftSize=I.fft||2048;anBuf=new Float32Array(analyser.fftSize)}$('#instSel').value=settings.instrument;document.title=I.name+' 연습실';renderStrings()}
 $('#instSel').onchange=async e=>{if(P.playing||WT.on)stopTake(true);settings.instrument=e.target.value;saveSettings();applyInstrument();
   const all=await DB.all('scores');const name=SAMPLE_NAME();let smp=all.find(r=>r.sample===settings.instrument||r.name===name);
   if(!smp){smp=await addPiece(name,sampleXML(),'xml',{sample:settings.instrument});toast(`${curInst().name}로 바꿨어요, 악보함에 ${curInst().name}용 샘플을 넣었어요`)}
