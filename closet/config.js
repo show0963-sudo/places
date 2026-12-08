@@ -5,6 +5,9 @@ window.CL_CONFIG = {
   supabaseUrl: 'https://boudnoaiqamxvuqkhdtz.supabase.co',
   supabaseKey: 'sb_publishable_rj67wKjPGB8N8v9RNQAHog_CFZAC28U',
 
+  // 지메일 주문 메일 가져오기(누크 OS와 같은 구글 클라이언트, 공개 ID). 승인된 자바스크립트 원본에 https://show0963-sudo.github.io 가 있어야 해요.
+  googleClientId: '37197279227-7emfpqkkbt3fe0asm7a9dos80e8kvbg8.apps.googleusercontent.com',
+
   // 위치를 고르지 않았을 때 쓰는 날씨 기준 도시
   defaultPlace: { name: '서울', lat: 37.5665, lon: 126.978 },
 
