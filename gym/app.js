@@ -152,7 +152,7 @@ document.addEventListener('click', e => { const g=e.target.closest('[data-go]');
 function render(tab=S.tab){ ({today:renderToday, moves:renderMoves, plan:renderPlan, food:renderFood, record:renderRecord, link:renderLink})[tab](); }
 function renderTheme(){ const d=document.documentElement.dataset.theme==='dark'; $('#themeBtn').innerHTML = ico(d?'sun':'moon'); }
 $('#themeBtn').onclick = () => { const d=document.documentElement.dataset.theme==='dark'?'light':'dark'; document.documentElement.dataset.theme=d; try{localStorage.setItem('nook-theme', d)}catch(e){} renderTheme(); render(); };
-matchMedia('(prefers-color-scheme: dark)').addEventListener('change', e => { try{ if(localStorage.getItem('nook-theme')) return; }catch(_){} document.documentElement.dataset.theme=e.matches?'dark':'light'; renderTheme(); });
+addEventListener('nook-theme', () => { renderTheme(); render(); }); // 기기 설정은 따르지 않고 누크 테마(기본 라이트)를 따라요
 const tierName = () => D.TIERS[settings.tier].name;
 const exTip = e => `${e.cue.join(' ')} 주의: ${e.warn}`;
 
