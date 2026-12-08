@@ -13,6 +13,7 @@
 <script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"}}</script>
 <script src="https://cdn.jsdelivr.net/npm/opensheetmusicdisplay@1.8.9/build/opensheetmusicdisplay.min.js"></script>
 <script src="config.js"></script>
+<script src="../shared/nook-home.js"></script>
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css">
 <style>
 /* Work OS Glass 라이트(lglass · grey-light) 토큰: 사용자 PC Workspace/static/theme_lglass.css + theme_simple.css 값(2026-12-08).
@@ -2185,12 +2186,12 @@ function fxCard(t,notes){const c=$('#fxCard');document.body.classList.add('fxr-o
     <div class="fx-acts"><button id="fxRA">다시 하기</button><button id="fxRX">닫기</button></div>`;
     $('#fxRA').onclick=()=>fxRestart();$('#fxRX').onclick=()=>{document.body.classList.remove('fxr-open');fxSyncTop()};return}
   const tips=fxTips(t,notes),weak=tips.find(x=>x[3]);const diff=t.best0==null?'첫 기록이에요':t.score>t.best0?`최고 기록보다 +${t.score-t.best0}점`:t.score===t.best0?'최고 기록과 같아요':`최고 ${t.best0}점까지 ${t.best0-t.score}점`;
-  const room=VP_CONFIG.more&&VP_CONFIG.more.room;const pts=nookHome();
+  const room=decorHref();const pts=nookHome();
   c.innerHTML=`<div class="fx-head"><div class="fx-ring" style="--p:${t.score}%"><div><b>${t.score}</b><span>점</span></div></div>
       <div style="flex:1"><h2>${diff}</h2><div class="fx-kv"><span>음정</span><b>${t.pitchAcc}%</b></div><div class="fx-kv"><span>박자</span><b>${t.timeAcc==null?'–':t.timeAcc+'%'}</b></div><div class="fx-kv"><span>${t.sm+1}~${t.em+1}마디</span><b>${t.wait?'음 기다리기':t.bpm+' BPM'}</b></div></div></div>
     <div class="fx-tips"><h3>다음에 이것만</h3>${tips.map((x,i)=>`<div class="fx-tip"><i class="${x[0]}">${i+1}</i><div><b>${esc(x[1])}</b> <span>${esc(x[2])}</span></div></div>`).join('')}</div>
     <div class="fx-saved"><span>결과표에 저장했어요.</span><button id="fxRB">보기</button></div>
-    ${t.pts?`<div class="fx-pts"><span>+${t.pts} 포인트${pts&&pts.points?` · 모은 포인트 ${pts.points}`:''}</span>${room&&/^https:\/\//.test(room)?`<a href="${esc(room)}" target="_blank" rel="noopener">방에 놓기</a>`:''}</div>`:''}
+    ${t.pts?`<div class="fx-pts"><span>+${t.pts} 포인트${pts&&pts.points?` · 모은 포인트 ${pts.points}`:''}</span>${room?`<a href="${esc(room)}" target="_top">방에 놓기</a>`:''}</div>`:''}
     <div id="fxAud"></div>
     ${fxFlowNext()?`<button class="fx-go primary" id="fxRN">${esc(fxFlowNext())}</button>`:''}
     ${weak?`<button class="fx-go ${fxFlowNext()?'':'primary'}" id="fxRW">약한 마디만 반복</button>`:`<button class="fx-go ${fxFlowNext()?'':'primary'}" id="fxRA2">한 번 더</button>`}
@@ -2276,8 +2277,10 @@ $$('#bdSeg button').forEach(b=>b.onclick=()=>{bdRange=b.dataset.bd;$$('#bdSeg bu
 
 /* ---------- 연습실 A안: 방 배경 + 꾸미기 단추 ---------- */
 function roomApply(){const u=nookRoomBake();document.body.classList.toggle('has-room',!!u);document.body.style.setProperty('--room',u?`url("${u.replace(/"/g,'%22')}")`:'none')}
-$('#decorBtn').onclick=()=>{const u=VP_CONFIG.more&&VP_CONFIG.more.room;const h=nookHome();
-  if(u&&/^https:\/\//.test(u)){open(u+(u.includes('?')?'&':'?')+'room=practice','_blank','noopener');return}
+function decorHref(){const u=VP_CONFIG.more&&VP_CONFIG.more.room;if(!u||!/^https:\/\//.test(u))return'';
+  const z=window.NookHome&&NookHome.zone('practice');return z?NookHome.studioHref('practice',u):u+(u.includes('?')?'&':'?')+'room=practice'}
+$('#decorBtn').onclick=()=>{const u=decorHref();const h=nookHome();
+  if(u){window.open(u,'_top');return}
   toast(`방 꾸미기는 3D 스튜디오가 열리면 바로 이어져요${h&&h.points?` · 모은 포인트 ${h.points}`:''}`,3000)};
 roomApply();addEventListener('storage',e=>{if(e.key==='nook.home.v1')roomApply()});
 
