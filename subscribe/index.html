@@ -262,6 +262,7 @@ function render(){
       meta = '자동 결제가 실패해서 유료 기능이 잠시 멈췄어요. 아래에서 결제수단을 다시 등록해 주세요.';
     }
   }
+  if (sub && sub.operator) { pill.className = 'pill ok'; pill.textContent = '운영자'; $('stPlan').textContent = PLANS[sub.entitlement] ? PLANS[sub.entitlement].name : '누크 4,900'; meta = '운영자 계정이라 결제 없이 모든 기능을 써요. 결제 테스트를 해도 권한은 그대로예요.'; }
   $('stMeta').textContent = meta;
   $('cancelBtn').hidden = !(paid && (sub.status === 'active' || sub.status === 'past_due'));
   document.querySelectorAll('.plan').forEach(el => {

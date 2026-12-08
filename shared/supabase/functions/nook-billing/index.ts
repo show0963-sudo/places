@@ -332,7 +332,11 @@ Deno.serve(async (req) => {
   const route = new URL(req.url).pathname.split("/").filter(Boolean).pop();
   try {
     if (route === "webhook" && req.method === "POST") return json(await webhook(req));
-    if (route === "status" && req.method === "GET") return json(publicSub(await getSub(await userOf(req))));
+    if (route === "status" && req.method === "GET") {
+      const uid = await userOf(req);
+      const ent = (await db(`nook_entitlements?user_id=eq.${uid}&select=plan,note`))?.[0];
+      return json({ ...publicSub(await getSub(uid)), operator: !!(ent?.note && String(ent.note).startsWith("운영자")), entitlement: ent?.plan ?? "free" });
+    }
     if (route === "subscribe" && req.method === "POST") { const uid = await userOf(req); return json(await subscribe(uid, await req.json())); }
     if (route === "cancel" && req.method === "POST") return json(await cancel(await userOf(req)));
     if (route === "config" && req.method === "GET") return json({ storeId: env("PORTONE_STORE_ID"), plans: PLANS });
