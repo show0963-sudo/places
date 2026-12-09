@@ -174,12 +174,13 @@ function renderToday(){
       <div class="row" style="margin-top:14px">${type||tsp.length?`<button class="btn primary" id="goBtn" data-tip="시범을 보며 카메라로 따라 하면 횟수를 세고, 세트가 끝나면 쉬는 시간 뒤 다음 세트로 저절로 넘어가요. 끝나면 기록도 저절로 저장돼요.">${ico('play')}오늘 운동하기</button>`:''}<button class="btn ${type||tsp.length?'':'primary'}" id="startBtn" data-tip="카메라 없이 세트마다 직접 체크하며 해요.">${ico('check')}직접 체크하며 하기</button><button class="btn" data-go="plan">${ico('plan')}일정 바꾸기</button>${!type?`<button class="btn ghost" id="forceBtn" data-tip="쉬는 날이지만 운동하고 싶을 때 눌러요. 이번 주 순서의 다음 운동을 보여 줘요.">그래도 운동하기</button>`:''}</div>
     </div>
     <div class="card"><h2>이번 주 ${tip('월요일부터 오늘까지 합계예요. 운동량은 들어 올린 무게 × 횟수의 합이고, 맨몸 동작은 체중의 60%로 계산해요.')}</h2>
-      <div class="stats"><div class="stat"><small>운동</small><b>${st.n}<em>/${settings.days.length}회</em></b></div><div class="stat"><small>시간</small><b>${st.min}<em>분</em></b></div><div class="stat"><small>운동량</small><b>${num(st.vol)}<em>kg</em></b></div><div class="stat"><small>연속</small><b>${streakWeeks()}<em>주</em></b></div></div>
+      <div class="stats"><div class="stat"><small>운동</small><b>${st.n}<em>/${settings.days.length}회</em></b></div><div class="stat"><small>시간</small><b>${st.min}<em>분</em></b></div><div class="stat"><small>운동량</small><b>${num(st.vol)}<em>kg</em></b></div><div class="stat"><small>리그</small><b style="font-size:16px">${esc(LG_TIERS[lgState().tier])}</b></div></div>
       <div class="weekdots">${[0,1,2,3,4,5,6].map(i => { const d=addDays(weekStart(t), i), wd=parseYmd(d).getDay(), did=S.logs.some(l => l.date===d), pl=settings.days.includes(wd); return `<span class="${did?'did':''} ${pl?'pl':''} ${d===t?'now':''}"><small>${WD[wd]}</small><i>${did?ico('check'):''}</i></span>`; }).join('')}</div>
     </div>
   </div><div>
     <div class="card"><div class="spread"><h2>오늘 먹은 것</h2><button class="btn sm" data-go="food">${ico('plus')}적기</button></div>
       ${macroBars(food, tg, true)}</div>
+    ${streakCardHtml()}
     ${sportTodayCard()}
     ${linkTodayCard()}
     ${roomCard()}
@@ -548,7 +549,7 @@ function renderSport(){
   </div><div>
     <div class="card"><h2>최근 기록</h2>${recent.length?`<div class="list">${recent.map(l => `<div class="li"><div class="when"><b>${parseYmd(l.date).getDate()}</b><small>${WD[parseYmd(l.date).getDay()]}</small></div><div class="grow"><b>${esc(l.sub||l.name)}</b><small>${fmtDay(l.date)} · ${l.dur}분${l.sp&&l.sp.place?` · ${esc(l.sp.place)}`:''}${l.sp&&l.sp.memo?` · ${esc(l.sp.memo)}`:''}</small></div><button class="btn sm ghost" data-spdel="${l.id}" aria-label="지우기">${ico('trash')}</button></div>`).join('')}</div>`:`<div class="empty"><b>아직 ${esc(sp.n)} 기록이 없어요</b>기록하면 누크 OS 계획판과 이번 주 운동에 함께 들어가요.</div>`}</div>
     <div class="card"><h2>분석 기록 ${tip('카메라 분석을 저장한 결과예요. 같은 연습을 여러 번 하면 점수 흐름이 보여요.')}</h2>${cams.length?`<div class="list">${cams.slice(-6).reverse().map(c => { const d=DRK[c.drill]; const low=(c.rows||[]).filter(r => r.s!=null && r.s<75).map(r => SP.METRICS[r.k]&&SP.METRICS[r.k].n).filter(Boolean).slice(0,2);
-        return `<div class="li"><span class="rankno ${c.score>=80?'top':''}">${c.score}</span><div class="grow"><b>${esc(d?d.n:c.drill)}${c.n>1?` · ${c.n}번 평균`:''}</b><small>${fmtDay(c.date)}${low.length?` · 다듬을 곳: ${esc(low.join(', '))}`:' · 고칠 곳 없이 깔끔'}</small></div></div>`; }).join('')}</div>`:'<div class="empty"><b>아직 분석 기록이 없어요</b>왼쪽에서 분석을 눌러 시작해요.</div>'}</div>
+        return `<div class="li"><span class="rankno ${c.score>=80?'tp':''}">${c.score}</span><div class="grow"><b>${esc(d?d.n:c.drill)}${c.n>1?` · ${c.n}번 평균`:''}</b><small>${fmtDay(c.date)}${low.length?` · 다듬을 곳: ${esc(low.join(', '))}`:' · 고칠 곳 없이 깔끔'}</small></div></div>`; }).join('')}</div>`:'<div class="empty"><b>아직 분석 기록이 없어요</b>왼쪽에서 분석을 눌러 시작해요.</div>'}</div>
     <div class="card"><div class="spread"><h2>${esc(sp.n)} 랭킹 ${tip('이번 달 카메라 분석 최고 점수 순서예요. 같은 연습끼리만 겨뤄요. 로그인하면 분석을 저장할 때 자동으로 올라가요.')}</h2></div>
       <div class="seg" id="spRk">${sp.drills.map(d => `<button data-rk="${d.k}" class="${S.spRank===d.k?'on':''}">${esc(d.n)}</button>`).join('')}</div>
       <div id="spRkBody" style="margin-top:12px"><p class="sub">불러오는 중이에요</p></div></div>
@@ -629,7 +630,7 @@ async function loadSportBoard(){
     const u=await sbUser(), rows=await sbReq(`/rest/v1/game_best?select=user_id,nickname,score,created_at&game=eq.gym&board=eq.${encodeURIComponent(spBoard(dk))}&order=score.desc,created_at.asc&limit=30`, {auth:false});
     if(!$('#spRkBody') || S.spRank!==dk) return;
     const mine=camOf(DRK[dk].sport, dk).some(c => c.date.slice(0,7)===spMonth());
-    body.innerHTML = (rows.length ? `<div class="list">${rows.map((r,i) => `<div class="li ${u&&r.user_id===u.id?'me':''}"><span class="rankno ${i<3?'top':''}">${i+1}</span><div class="grow"><b>${esc(r.nickname)}</b></div><b>${num(r.score)}점</b></div>`).join('')}</div>` : '<div class="empty"><b>이번 달 첫 기록을 올려 보세요</b>분석을 저장하면 최고 점수로 겨뤄요.</div>')
+    body.innerHTML = (rows.length ? `<div class="list">${rows.map((r,i) => `<div class="li ${u&&r.user_id===u.id?'me':''}"><span class="rankno ${i<3?'tp':''}">${i+1}</span><div class="grow"><b>${esc(r.nickname)}</b></div><b>${num(r.score)}점</b></div>`).join('')}</div>` : '<div class="empty"><b>이번 달 첫 기록을 올려 보세요</b>분석을 저장하면 최고 점수로 겨뤄요.</div>')
       + (mine?`<button class="btn sm" id="spRkUp" style="margin-top:10px">${ico('upload')}내 최고 점수 올리기</button>`:'');
     const up=$('#spRkUp'); if(up) up.onclick = async () => { if(!(await sbUser())){ toast('랭킹은 로그인하고 올릴 수 있어요'); return sbLogin(); } try{ await submitSportRank(dk); toast('올렸어요'); loadSportBoard(); } catch(e){ toast(e.message); } };
   } catch(e){ body.innerHTML=`<div class="empty"><b>${esc(e instanceof TypeError?'랭킹을 불러오지 못했어요':e.message)}</b></div>`; }
@@ -789,6 +790,8 @@ function renderRecord(){
     <div class="card"><h2>최고 기록 ${tip('동작마다 가장 좋은 세트로 계산한 1회 최대 무게 추정치 순서예요.')}</h2>${prl.length?`<div class="list">${prl.map(([k,p]) => `<div class="li"><div class="grow"><b>${esc(EXK[k].n)}</b><small>${p.kg}kg × ${p.reps} · ${fmtDay(p.date)}</small></div><b>${Math.round(p.v)}kg</b></div>`).join('')}</div>`:'<div class="empty"><b>아직 무게 기록이 없어요</b>운동을 마치면 여기에 쌓여요.</div>'}</div>
     <div class="card"><h2>최근 운동</h2>${S.logs.length?`<div class="list">${S.logs.slice(-8).reverse().map(l => `<button class="li" data-day="${l.date}"><div class="grow"><b>${esc(l.name)}</b><small>${fmtDay(l.date)} · ${l.dur}분 · ${l.type==='sport'?esc(l.sub||''):num(l.vol)+'kg'}</small></div></button>`).join('')}</div>`:'<div class="empty"><b>아직 기록이 없어요</b></div>'}</div>
   </div><div>
+    ${lgCardHtml()}
+    ${streakCardHtml()}
     <div class="card"><div class="spread"><h2>랭킹 ${tip('게임방과 같은 누크 공용 랭킹판이에요. 한 사람의 가장 높은 기록만 보여요. 운동량은 직접 적은 값이라 너무 큰 값은 운영자가 숨겨요.')}</h2><button class="btn sm" id="rkUp">${ico('upload')}내 기록 올리기</button></div>
       <div class="seg" id="rkSeg">${[['vol','주간 운동량'],['min','주간 운동 시간'],['form','바른 자세 횟수'],['days','이번 달 운동한 날']].map(([k,n]) => `<button data-r="${k}" class="${S.rankBoard===k?'on':''}">${n}</button>`).join('')}</div>
       <div id="rkBody" style="margin-top:12px"><p class="sub">불러오는 중이에요</p></div>
@@ -798,7 +801,7 @@ function renderRecord(){
   $$('#rkSeg button',v).forEach(b => b.onclick = () => { S.rankBoard=b.dataset.r; renderRecord(); });
   $('#autoRk',v).onclick = () => { settings.autoRank=!settings.autoRank; saveSettings(); renderRecord(); };
   $('#rkUp',v).onclick = async () => { const u=await sbUser(); if(!u){ toast('랭킹은 로그인하고 올릴 수 있어요'); return sbLogin(); } try{ await submitRank(); toast('이번 주 기록을 올렸어요'); loadBoard(); } catch(e){ toast(e.message); } };
-  loadBoard();
+  loadBoard(); lgLoad();
 }
 const boardKey = k => k==='days' ? `month:${today().slice(0,7)}:days` : `week:${isoWeek(today())}:${k}`;
 const boardUnit = {vol:'kg', min:'분', form:'회', days:'일'};
@@ -808,9 +811,75 @@ async function loadBoard(){
   try {
     const u=await sbUser(), rows=await sbReq(`/rest/v1/game_best?select=user_id,nickname,score,created_at&game=eq.gym&board=eq.${encodeURIComponent(boardKey(S.rankBoard))}&order=score.desc,created_at.asc&limit=50`, {auth:false});
     if(!rows.length){ body.innerHTML='<div class="empty"><b>아직 올라온 기록이 없어요</b>첫 번째로 올려 보세요.</div>'; return; }
-    body.innerHTML = `<div class="list">${rows.map((r,i) => `<div class="li ${u&&r.user_id===u.id?'me':''}"><span class="rankno ${i<3?'top':''}">${i+1}</span><div class="grow"><b>${esc(r.nickname)}</b></div><b>${num(r.score)}${boardUnit[S.rankBoard]}</b></div>`).join('')}</div>`;
+    body.innerHTML = `<div class="list">${rows.map((r,i) => `<div class="li ${u&&r.user_id===u.id?'me':''}"><span class="rankno ${i<3?'tp':''}">${i+1}</span><div class="grow"><b>${esc(r.nickname)}</b></div><b>${num(r.score)}${boardUnit[S.rankBoard]}</b></div>`).join('')}</div>`;
   } catch(e){ body.innerHTML=`<div class="empty"><b>${esc(e instanceof TypeError?'랭킹을 불러오지 못했어요':e.message)}</b>${e instanceof TypeError?'인터넷 연결을 확인하고 다시 열어 주세요.':''}</div>`; }
 }
+
+/* ---------- 주간 리그 · 연속 기록 ----------
+   리그 점수 = 운동 시간(분) + 카메라가 센 바른 자세 횟수 × 0.5 + 운동한 날 × 10. 무거운 무게보다 꾸준함이 이기게 했어요.
+   단계 5개. 같은 단계 사람들을 주마다 섞어 30명씩 한 조, 위 5명 올라가고 아래 5명 내려가요(조가 10명 이상일 때만).
+   새 표 없이 game_scores(game='gym', board 'league:YYYY-WW:t<단계>')를 써요. 단계는 이 기기에 저장해요. */
+const LG_TIERS = ['브론즈','실버','골드','플래티넘','다이아'];
+const LG_GROUP = 30, LG_UP = 5, LG_DOWN = 5;
+function lgState(){ return Object.assign({tier:0, best:0, hist:[], seen:''}, LS.get('league', {})); }
+function lgSave(s){ LS.set('league', s); }
+function lgScoreOf(s=today()){ const st=weekStats(s), ws=weekStart(s), we=addDays(ws, 6);
+  const cam=S.cam.filter(c => c.date>=ws && c.date<=we).reduce((a,c) => a+(c.pts||0), 0);
+  return Math.round(st.min + cam*0.5 + st.days*10); }
+const lgBoard = (wk, t) => `league:${wk}:t${t}`;
+function lgHash(str){ let h=2166136261; for(let i=0;i<str.length;i++){ h^=str.charCodeAt(i); h=Math.imul(h, 16777619); } return h>>>0; }
+function lgGroup(rows, uid, wk){ // 같은 단계 안에서 주마다 섞어 30명씩
+  const sorted=[...rows].sort((a,b) => lgHash(a.user_id+wk)-lgHash(b.user_id+wk) || (a.user_id<b.user_id?-1:1));
+  const i=sorted.findIndex(r => r.user_id===uid); if(i<0) return {rows:[], idx:-1};
+  const g=Math.floor(i/LG_GROUP), n=Math.ceil(sorted.length/LG_GROUP);
+  let from=g*LG_GROUP, to=Math.min(sorted.length, from+LG_GROUP);
+  if(g===n-1 && n>1 && to-from<10){ from=(g-1)*LG_GROUP; } // 마지막 조가 너무 작으면 앞 조와 합쳐요
+  const grp=sorted.slice(from, to).sort((a,b) => b.score-a.score || (a.created_at<b.created_at?-1:1));
+  return {rows:grp, idx:grp.findIndex(r => r.user_id===uid)};
+}
+async function lgFetch(wk, t){ return sbReq(`/rest/v1/game_best?select=user_id,nickname,score,created_at&game=eq.gym&board=eq.${encodeURIComponent(lgBoard(wk, t))}&order=score.desc,created_at.asc&limit=1000`, {auth:false}); }
+// 지난주 결과로 단계 오르내리기(주마다 한 번)
+async function lgSettle(){ const s=lgState(), wk=isoWeek(today()), prev=isoWeek(addDays(weekStart(today()), -1));
+  if(s.seen===wk || !sbOn()) return s; const u=await sbUser(); if(!u) return s;
+  if(s.joined===prev){ try{ const rows=await lgFetch(prev, s.tier), g=lgGroup(rows, u.id, prev);
+      if(g.idx>=0){ const n=g.rows.length, rank=g.idx+1; let move=0;
+        if(rank<=LG_UP && s.tier<LG_TIERS.length-1 && n>=2) move=1; else if(n>=10 && rank>n-LG_DOWN && s.tier>0) move=-1;
+        s.hist=[{wk:prev, tier:s.tier, rank, n, move}, ...(s.hist||[])].slice(0,12); s.tier+=move; s.last={wk:prev, rank, n, move}; } }
+    catch(e){ return s; } }
+  s.seen=wk; lgSave(s); return s; }
+function lgRow(u){ const sc=lgScoreOf(); if(sc<=0) return null; const s=lgState(); s.joined=isoWeek(today()); s.best=Math.max(s.best||0, sc); lgSave(s);
+  return {game:'gym', board:lgBoard(isoWeek(today()), s.tier), nickname:nickOf(u), score:Math.min(sc, 5000), detail:{tier:s.tier}}; }
+function lgLeft(){ const end=parseYmd(addDays(weekStart(today()), 7)), ms=end-Date.now(), d=Math.floor(ms/864e5), h=Math.floor(ms%864e5/36e5); return d?`${d}일 ${h}시간 남음`:`${Math.max(0,h)}시간 남음`; }
+function lgCardHtml(){ const s=lgState(), sc=lgScoreOf();
+  const last=s.last&&s.last.wk===isoWeek(addDays(weekStart(today()), -1))?s.last:null;
+  return `<div class="card lg-card" id="lgCard"><div class="spread"><h2>주간 리그 ${tip('리그 점수 = 운동 시간(분) + 카메라가 센 바른 자세 횟수 × 0.5 + 운동한 날 × 10이에요. 같은 단계 사람들과 30명씩 한 조가 돼서, 일요일 밤에 위 5명은 한 단계 올라가고 아래 5명은 내려가요. 무거운 무게보다 꾸준히 한 사람이 이겨요.')}</h2><span class="tag acc">${esc(LG_TIERS[s.tier])}</span></div>
+    <div class="lg-tiers">${LG_TIERS.map((n,i) => `<span class="${i===s.tier?'on':i<s.tier?'past':''}">${n}</span>`).join('')}</div>
+    ${last?`<p class="small lg-last">지난주 ${last.n}명 중 ${last.rank}위 · ${last.move>0?`<b class="up">${esc(LG_TIERS[s.tier])}로 올라갔어요</b>`:last.move<0?`<b class="down">${esc(LG_TIERS[s.tier])}로 내려왔어요</b>`:'단계 그대로예요'}</p>`:''}
+    <div class="stats"><div class="stat"><small>이번 주 점수</small><b>${num(sc)}<em>점</em></b></div><div class="stat"><small>조 순위</small><b id="lgRank">-</b></div><div class="stat"><small>마감</small><b style="font-size:15px">${lgLeft()}</b></div></div>
+    <div id="lgBody" style="margin-top:10px"><p class="sub">조를 불러오는 중이에요</p></div></div>`; }
+async function lgLoad(){ const body=$('#lgBody'); if(!body) return;
+  if(!sbOn()){ body.innerHTML='<p class="sub">랭킹을 준비하고 있어요</p>'; return; }
+  const u=await sbUser(); if(!u){ body.innerHTML=`<p class="sub">로그인하면 같은 단계 30명과 한 주씩 겨뤄요.</p><button class="btn sm primary" id="lgLogin">구글로 로그인</button>`; $('#lgLogin').onclick=sbLogin; return; }
+  try{ const seen0=lgState().seen; await lgSettle(); if(lgState().seen!==seen0 && $('#lgCard')){ $('#lgCard').outerHTML=lgCardHtml(); return lgLoad(); }
+    const s=lgState(), wk=isoWeek(today()); const rows=await lgFetch(wk, s.tier), g=lgGroup(rows, u.id, wk);
+    if(g.idx<0){ body.innerHTML=`<p class="sub">이번 주는 아직 리그에 오르지 않았어요. 운동을 마치면 저절로 올라가요.</p>${lgScoreOf()>0?'<button class="btn sm primary" id="lgJoin">지금 점수로 참가하기</button>':''}`; $('#lgJoin') && ($('#lgJoin').onclick=async () => { try{ await submitRank(); toast('리그에 참가했어요'); lgLoad(); }catch(e){ toast(e.message); } }); return; }
+    const n=g.rows.length; $('#lgRank').innerHTML=`${g.idx+1}<em>/${n}</em>`;
+    const keep=i => n<=14 || i<LG_UP || Math.abs(i-g.idx)<=2 || i>=n-LG_DOWN; let gap=false;
+    body.innerHTML=`<div class="list lg-list">${g.rows.map((r,i) => { if(!keep(i)){ if(gap) return ''; gap=true; return '<div class="li lg-gap"><small>⋯</small></div>'; } gap=false; const zone=i<LG_UP&&s.tier<LG_TIERS.length-1&&n>=2?'up':(n>=10&&i>=n-LG_DOWN&&s.tier>0?'down':''); return `<div class="li ${r.user_id===u.id?'me':''} ${zone}"><span class="rankno ${i<3?'tp':''}">${i+1}</span><div class="grow"><b>${esc(r.nickname)}</b>${zone==='up'?'<small>올라가는 자리</small>':zone==='down'?'<small>내려가는 자리</small>':''}</div><b>${num(r.score)}점</b></div>`; }).join('')}</div>${n<10?'<p class="small" style="margin-top:8px">조가 10명이 되기 전에는 내려가지 않아요.</p>':''}`;
+  }catch(e){ body.innerHTML=`<p class="sub">${esc(e instanceof TypeError?'리그를 불러오지 못했어요':e.message)}</p>`; } }
+
+// 연속 기록: 운동한 날을 이어 세요. 한 주(월~일)에 쉬는 날을 max(2, 7-계획한 날 수)번까지는 끊기지 않게 지켜 줘요. 오늘은 아직 안 했어도 끊기지 않아요.
+const stRestAllow = () => Math.max(2, 7-(settings.days||[]).length);
+function streakInfo(){ const did=new Set(S.logs.map(l => l.date)), t=today(), allow=stRestAllow();
+  let n=0, d=t, restUsed={}, broke=false; const wkOf=x => weekStart(x), first=S.logs.reduce((a,l) => l.date<a?l.date:a, t);
+  if(!did.has(t)) d=addDays(t, -1);
+  for(let i=0;i<730;i++){ if(did.has(d)) n++; else { const w=wkOf(d); restUsed[w]=(restUsed[w]||0)+1; if(restUsed[w]>allow){ broke=true; break; } } d=addDays(d, -1); if(d<first) break; }
+  const tw=weekStart(t); let usedNow=0; for(let i=0;i<7;i++){ const x=addDays(tw,i); if(x>=t) break; if(!did.has(x)) usedNow++; }
+  const s=lgState(); if(n>(s.bestStreak||0)){ s.bestStreak=n; lgSave(s); }
+  return {n, best:Math.max(n, s.bestStreak||0), allow, left:Math.max(0, allow-usedNow), doneToday:did.has(t)}; }
+function streakCardHtml(){ const k=streakInfo();
+  return `<div class="card st-card"><div class="spread"><h2>연속 기록 ${tip(`운동한 날을 이어 세요. 한 주에 ${k.allow}번까지는 쉬어도 끊기지 않아요(계획한 날 수에 맞췄어요). 오늘 아직 안 했어도 끊기지 않아요.`)}</h2>${k.doneToday?`<span class="tag ok">${ico('check')}오늘 완료</span>`:''}</div>
+    <div class="st-row"><div class="st-big">${ico('flame')}<b>${k.n}</b><span>일</span></div><div class="grow"><div class="st-shield">${Array.from({length:k.allow}, (_,i) => `<i class="${i<k.left?'on':''}"></i>`).join('')}</div><small>이번 주 쉬는 날 보호 ${k.left}/${k.allow}번 남음 · 최고 ${k.best}일</small></div></div></div>`; }
 
 /* ---------- 랭킹 (Supabase, 연습실·옷장·게임방과 같은 로그인) ---------- */
 const SB = {url:(CFG.supabaseUrl||'').replace(/\/+$/, ''), key:CFG.supabaseKey||''};
@@ -834,6 +903,7 @@ async function submitRank(){
   const st=weekStats(), month=S.logs.filter(l => l.date.slice(0,7)===today().slice(0,7)), days=new Set(month.map(l => l.date)).size;
   const rows=[['vol', Math.min(st.vol, 300000)], ['min', Math.min(st.min, 3000)], ['form', Math.min(camWeek(), 20000)], ['days', days]].filter(([,v]) => v>0)
     .map(([k,v]) => ({game:'gym', board:boardKey(k), nickname:nickOf(u), score:Math.round(v), detail:{n:st.n, tier:settings.tier}}));
+  const lr=lgRow(u); if(lr) rows.push(lr);
   if(!rows.length) throw new Error('이번 주 기록이 아직 없어요');
   await sbReq('/rest/v1/game_scores', {method:'POST', headers:{'Content-Type':'application/json', Prefer:'return=minimal'}, body:JSON.stringify(rows)});
 }
@@ -940,6 +1010,6 @@ function start(){
   NL && NL.onChange(() => { if(S.tab==='today'||S.tab==='link') render(); });
   if('serviceWorker' in navigator && location.protocol==='https:') navigator.serviceWorker.register('sw.js').catch(() => {});
 }
-window.__gym = {S, settings, buildPlan, todayType, targets, isoWeek, importCSV, sessionStats, demo:() => coach};   // 점검용
+window.__gym = {S, settings, buildPlan, todayType, targets, isoWeek, importCSV, sessionStats, demo:() => coach, go, addDays, weekStart, today, streakInfo, lgState, lgScoreOf};   // 점검용
 start();
 })();

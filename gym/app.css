@@ -180,7 +180,7 @@ label.f{display:flex;flex-direction:column;gap:4px;font-size:13px;color:var(--tx
 .li .when b{display:block;font-size:18px;line-height:1.1}
 .li .when small{font-size:11px;color:var(--txt-3)}
 .rankno{width:26px;height:26px;border-radius:50%;display:grid;place-items:center;font-size:12px;font-weight:800;background:var(--chip-bg);color:var(--txt-2);flex:none}
-.rankno.top{background:var(--accent);color:#fff}
+.rankno.tp{background:var(--accent);color:#fff}
 
 /* 숫자 판 */
 .stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:10px;margin-bottom:14px}
@@ -562,3 +562,13 @@ body.fw-open #nook-rail,body.fw-open #nook-handle,body.fw-open #nook-scrim{displ
 @media (min-width:861px){.timer.big:not([hidden])~.toast{bottom:230px}}
 .fw-demo .fw-off{display:grid;place-content:center;height:100%;text-align:center;font-size:13px;line-height:1.5;color:rgba(255,255,255,.75);padding:16px}
 .fw-demo .fw-off b{display:block;font-size:15px;color:#fff;margin-bottom:6px}
+
+/* 주간 리그 · 연속 기록 */
+.lg-tiers{display:flex;gap:4px;margin:8px 0 12px}.lg-tiers span{flex:1;text-align:center;font-size:12px;padding:6px 0;border-radius:10px;background:var(--bg-s3);color:var(--txt-3)}
+.lg-tiers span.past{color:var(--txt);opacity:.75}.lg-tiers span.on{background:var(--accent);color:#fff;font-weight:700}
+.lg-last{margin:0 0 10px}.lg-last .up{color:var(--ok)}.lg-last .down{color:var(--warn)}
+.lg-list .li.up{box-shadow:inset 3px 0 0 var(--ok)}.lg-list .li.down{box-shadow:inset 3px 0 0 var(--warn)}.lg-list .li small{display:block;font-size:11px;color:var(--txt-3)}
+.lg-list .li.me{background:var(--accent-soft);border-radius:12px}
+.st-row{display:flex;align-items:center;gap:16px;margin-top:6px}.st-big{display:flex;align-items:baseline;gap:4px;color:var(--warn)}.st-big .i{width:26px;height:26px;align-self:center}.st-big b{font-size:34px;line-height:1;color:var(--txt)}.st-big span{font-size:14px;color:var(--txt-3)}
+.st-shield{display:flex;gap:5px;margin-bottom:6px}.st-shield i{width:18px;height:8px;border-radius:4px;background:var(--bg-s3)}.st-shield i.on{background:var(--accent)}
+.lg-list .li.lg-gap{justify-content:center;padding:4px;color:var(--txt-3)}
