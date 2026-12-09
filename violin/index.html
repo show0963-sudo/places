@@ -1,13 +1,13 @@
 <!DOCTYPE html>
-<html lang="ko" data-skin="lglass" data-theme="light">
-<script>/* 누크 공통 테마: 기본 라이트, OS 안 창이면 OS 테마, 따로 열면 직접 고른 테마 */(function(){try{var d=document.documentElement,t,f=false;try{f=window.top!==window}catch(e){f=true}if(f){try{t=window.top.document.documentElement.dataset.theme}catch(e){}t=t==='dark'?'dark':'light';d.classList.add('nook-embed')}else{t=localStorage.getItem('nook-theme');if(t!=='dark')t='light'}d.dataset.theme=t;addEventListener('message',function(e){if(e.origin===location.origin&&e.data&&e.data.type==='nook:theme'){d.dataset.theme=e.data.theme==='dark'?'dark':'light'}})}catch(e){}})();</script>
+<html lang="ko" data-skin="lglass" data-theme="dark" data-room="practice">
+<script>/* 누크 하나의 화면: 라이트·다크 없이 언제나 같은 유리 모양(어두운 유리). OS 안 창이면 배경을 비워 OS 방 사진이 비쳐요 */(function(){var d=document.documentElement,f=false;try{f=window.top!==window}catch(e){f=true}d.dataset.theme='dark';if(f)d.classList.add('nook-embed');try{localStorage.setItem('nook-theme','dark')}catch(e){}})();</script>
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icon-192.png">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
-<meta name="theme-color" content="#F2F2F7">
+<meta name="theme-color" content="#0b0d14">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <title>바이올린 연습실</title>
@@ -483,6 +483,7 @@ body:not(.inst-piano) .fx-piano{display:none}body:not(.inst-fret) .fx-fret{displ
 /* 누크 OS 안 창: 꾸미기 단추는 OS 위 막대에 있어요 */
 .nook-embed #decorBtn{display:none!important}
 </style>
+<link rel="stylesheet" href="../shared/nook-glass.css">
 </head>
 <body>
 <header class="top">

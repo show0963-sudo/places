@@ -1,20 +1,21 @@
 <!doctype html>
-<html lang="ko">
+<html lang="ko" data-theme="dark" data-room="closet">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>옷장 · 블레스 누크</title>
 <meta name="description" content="일정과 날씨에 맞춘 코디 추천, 내 옷장 정리, 옷 관리법을 한곳에서. 블레스 누크 옷장 방">
-<meta name="theme-color" content="#F2F2F7">
+<meta name="theme-color" content="#0b0d14">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css">
 <script>/* 깜빡임 없이 테마 먼저: 기기 설정을 따르고, 고른 값이 있으면 그걸로 (홈페이지와 같은 키) */
-/* 누크 공통 테마: 기본 Glass 라이트, 어둡게는 직접 고른 경우만, OS 안 창이면 OS 테마 */(function(){try{var d=document.documentElement,t,f=false;try{f=window.top!==window}catch(e){f=true}if(f){try{t=window.top.document.documentElement.dataset.theme}catch(e){}t=t==='dark'?'dark':'light';d.classList.add('nook-embed')}else{t=localStorage.getItem('nook-theme');if(t!=='dark')t='light'}d.dataset.theme=t;var s=document.createElement('style');s.textContent='.nook-embed #themeBtn,.nook-embed #decoBtn,.nook-embed header.top>.brand{display:none!important}';document.head.appendChild(s);addEventListener('message',function(e){if(e.origin===location.origin&&e.data&&e.data.type==='nook:theme'){d.dataset.theme=e.data.theme==='dark'?'dark':'light';dispatchEvent(new Event('nook-theme'))}})}catch(e){}})();</script>
+/* 누크 하나의 화면: 라이트·다크 없이 언제나 같은 유리 모양(어두운 유리). OS 안 창이면 배경을 비워 OS 방 사진이 비쳐요 */(function(){var d=document.documentElement,f=false;try{f=window.top!==window}catch(e){f=true}d.dataset.theme='dark';if(f)d.classList.add('nook-embed');try{localStorage.setItem('nook-theme','dark')}catch(e){}})();</script>
 <link rel="stylesheet" href="app.css">
 <link rel="stylesheet" href="../shared/layout.css">
 <script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"}}</script>
+<link rel="stylesheet" href="../shared/nook-glass.css">
 </head>
 <body>
 <div class="page-bg" aria-hidden="true"><i class="blob b1"></i><i class="blob b2"></i><i class="blob b3"></i></div>
