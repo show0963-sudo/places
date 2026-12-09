@@ -53,6 +53,7 @@ const ICON = {
   umbrella:'<path d="M3 12a9 9 0 0118 0H3z" fill="currentColor"/><path d="M12 12v6a2 2 0 004 0" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>',
   plane:'<path d="M3 11l18-7-6 17-3.5-6.5z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/><path d="M11.5 14.5L21 4" stroke="currentColor" stroke-width="1.6"/>',
   sharpen:'<path d="M4 20l3-7 9-9 4 4-9 9z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/><path d="M4 20l3-1.2L5.2 17z" fill="currentColor"/><path d="M14 6l4 4" stroke="currentColor" stroke-width="1.6"/>',
+  bottle:'<path d="M10 3h4v4l3 3v9a2 2 0 01-2 2H9a2 2 0 01-2-2v-9l3-3z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/><path d="M7 14h10v5a2 2 0 01-2 2H9a2 2 0 01-2-2z" fill="currentColor"/>',
   wind:'<path d="M3 8h11a3 3 0 10-3-3M3 12h15a3 3 0 11-3 3M3 16h7" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>',
   clip:'<path d="M8 7v9a4 4 0 008 0V6a2.5 2.5 0 00-5 0v9a1 1 0 002 0V8" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>',
   power:'<path d="M12 3c3 4.5 6 7.6 6 11a6 6 0 01-12 0c0-3.4 3-6.5 6-11z" fill="currentColor"/>',
@@ -101,6 +102,7 @@ const WEAPONS = {
   rain:  {name:'먹구름', evo:'장대비', pair:'umbrella', desc:['얼룩 위로 먹구름이 따라가며 비를 뿌려요','더 넓게','먹구름 +1','더 세고 자주','먹구름 +1'], evoDesc:'커다란 먹구름에서 번개가 내리쳐요'},
   tape:  {name:'마스킹 테이프', evo:'끈끈이 미로', pair:'glue', desc:['지나간 자리에 테이프를 붙여 얼룩을 붙잡아요','테이프가 더 오래 남아요','더 넓게','더 세게','테이프 두 줄'], evoDesc:'테이프가 오래 남고, 떨어질 때 톡 터져요'},
   plane: {name:'종이비행기', evo:'종이학 떼', pair:'wind', desc:['접은 종이비행기가 크게 돌며 얼룩을 꿰뚫어요','더 세게','비행기 +1','더 오래 날아요','비행기 +1'], evoDesc:'종이학 네 마리가 쉬지 않고 날며 얼룩을 쪼아요'},
+  bottle:{name:'먹물병', evo:'먹물 호수', pair:'sharpen', desc:['얼룩 무리에 먹물병을 던져 깨뜨리고 웅덩이를 남겨요','더 세게','병 +1','웅덩이가 더 넓고 오래가요','병 +1, 더 자주'], evoDesc:'웅덩이가 크게 번져 얼룩을 느리게 하며 계속 지워요'},
   clip:  {name:'종이 클립', evo:'클립 소용돌이', pair:'luck', desc:['던지면 돌아오는 클립','클립 +1','더 멀리','클립 +1','더 세고 빠르게'], evoDesc:'클립이 몸 주변을 휘돌며 돌아와요'}
 };
 const PASSIVES = {
@@ -174,6 +176,8 @@ const ACH = [
   {id:'thief5',   name:'자루 되찾기',     desc:'조각을 8개 넘게 담은 조각 도둑을 누적 5마리 잡아요', ink:60},
   {id:'twin10',   name:'쌍둥이 한꺼번에', desc:'먹줄 쌍둥이를 1.5초 안에 둘 다 잡기를 누적 10번 해요', ink:60},
   {id:'shave100', name:'연필밥 소나기', desc:'연필깎이 연필밥으로 얼룩을 누적 100마리 지워요', ink:60},
+  {id:'bottle400', name:'먹물 소나기', desc:'먹물병으로 얼룩을 누적 400번 맞혀요', ink:60},
+  {id:'lake', name:'먹물 호수', desc:'먹물병을 먹물 호수로 진화시켜요', ink:80},
   {id:'gold5',    name:'금빛 날갯짓',      desc:'도망치는 금빛 나비를 누적 5마리 잡아요', ink:60},
   {id:'goo0',     name:'끈적이 피하기',    desc:'수채화 호수에서 끈적이를 한 번도 밟지 않고 5분 버텨요', ink:80},
 ];
@@ -437,7 +441,7 @@ cv.addEventListener('pointerup', endStick); cv.addEventListener('pointercancel',
 /* ───────── 게임 상태 ───────── */
 let state = 'menu';
 let tapes = [], tapeLast = null;
-let P, CH, ST, enemies, bullets, eshots, gems, parts, flowers, texts, pools, chests, beams, swings, clips, goo = [], rains = [], planes = [];
+let P, CH, ST, enemies, bullets, eshots, gems, parts, flowers, texts, pools, chests, beams, swings, clips, goo = [], rains = [], planes = [], bottles = [];
 let bfx = [];
 let time, kills, spawnAcc, nextId, shake, hitstop, pendingLv, rerolls, events, boss, lastHitAt, run;
 
@@ -466,7 +470,7 @@ function newRun(charId, stageId){
        revive:save.shop.revive ? 1 : 0, moved:0};
   P.w[CH.weapon] = 1;
   recalc(); P.hp = P.maxHp;
-  critters = []; enemies = []; stains = []; splats = []; bullets = []; eshots = []; gems = []; parts = []; flowers = []; texts = []; pools = []; goo = []; tapes = []; tapeLast = null; chests = []; beams = []; swings = []; clips = []; rains = []; planes = [];
+  critters = []; enemies = []; stains = []; splats = []; bullets = []; eshots = []; gems = []; parts = []; flowers = []; texts = []; pools = []; goo = []; tapes = []; tapeLast = null; chests = []; bottles = []; beams = []; swings = []; clips = []; rains = []; planes = [];
   time = 0; kills = 0; spawnAcc = 0; nextId = 1; shake = 0; hitstop = 0; pendingLv = 0; boss = null; lastHitAt = 0; bfx = [];
   rerolls = save.shop.reroll || 0;
   run = {charId:CH.id, stage:ST.id, evolved:0, noHitBest:0, win:false, chestsOpened:0, bosses:0};
@@ -771,6 +775,24 @@ function weapons(dt){
     }
   }
 }
+// 먹물병: 얼룩 무리에 포물선으로 던져 깨지면 둘레를 치고 먹물 웅덩이를 남겨요. 진화하면 큰 호수가 얼룩을 느리게 해요
+function bottleWeapon(){
+  if(!P.w.bottle) return; const l = P.w.bottle, evo = P.evo.bottle, A = P.areaMul;
+  if(!cdReady('bottle', evo ? 1.7 : [0, 2.6, 2.4, 2.3, 2.1, 1.9][l])) return;
+  const n = evo ? 4 : [0, 1, 1, 2, 2, 3][l], near = enemies.filter(e => !e.dead && Math.hypot(e.x - P.x, e.y - P.y) < 420);
+  for(let i = 0; i < n; i++){ const t = near.length ? near[Math.floor(Math.random() * near.length)] : null; const a = Math.random() * TAU, tx = t ? t.x + rnd(-20, 20) : P.x + Math.cos(a) * 160, ty = t ? t.y + rnd(-20, 20) : P.y + Math.sin(a) * 160;
+    bottles.push({x0:P.x, y0:P.y, x:P.x, y:P.y, tx, ty, t:0, max:.55 + i * .06, spin:rnd(-12, 12), dmg:(evo ? 34 : 14 + l * 5), r:(evo ? 64 : 42 + (l >= 4 ? 14 : 0)) * A, pr:(evo ? 92 : 40 + (l >= 4 ? 16 : 0)) * A, pt:evo ? 4 : l >= 4 ? 3 : 2.2, evo}); }
+  sfx('pick');
+}
+function stepBottles(dt){
+  for(const b of bottles){ b.t += dt; const k = Math.min(1, b.t / b.max); b.x = b.x0 + (b.tx - b.x0) * k; b.y = b.y0 + (b.ty - b.y0) * k; b.h = Math.sin(k * Math.PI) * 90;
+    if(k >= 1 && !b.done){ b.done = true; let n = 0; for(const e of enemies){ if(e.dead) continue; const d = Math.hypot(e.x - b.tx, e.y - b.ty); if(d < b.r + e.r){ damage(e, b.dmg, (e.x - b.tx) / (d || 1) * 160, (e.y - b.ty) / (d || 1) * 160, 'bottle'); n++; } }
+      save.stats.bottleHits = (save.stats.bottleHits || 0) + n; if(save.stats.bottleHits >= 400) grantAch('bottle400');
+      pools.push({x:b.tx, y:b.ty, r:b.pr, t:b.pt, max:b.pt, tick:0, ink:true, dmg:b.evo ? 12 : 6 + P.w.bottle, slow:b.evo});
+      for(let i = 0; i < 12; i++){ const a = Math.random() * TAU, sp = rnd(120, 300); parts.push({x:b.tx, y:b.ty, vx:Math.cos(a) * sp, vy:Math.sin(a) * sp, r:rnd(2, 5), t:rnd(.25, .45), col:i % 3 ? '#3B2A5A' : '#9DB8FF'}); }
+      parts.push({ring:true, x:b.tx, y:b.ty, r:b.r * .3, max:b.r, t:.25, col:'#6A5AA8'}); sfx('stamp'); } }
+  bottles = bottles.filter(b => !b.done);
+}
 // 먹구름: 가까운 얼룩 위로 떠가며 비를 뿌려요(맞은 얼룩은 젖어서 느려져요). 진화하면 번개
 function rainWeapon(dt){
   if(!P.w.rain){ rains.length = 0; return; }
@@ -906,7 +928,7 @@ function update(dt){
     spawnAcc += dt * 1.2; while(spawnAcc >= 1){ spawnAcc--; if(enemies.length < 60) spawnEnemy(Math.random() < .5 ? 'blot' : 'drop'); }
   }
 
-  weapons(dt); rainWeapon(dt); tapeWeapon(dt);
+  weapons(dt); rainWeapon(dt); tapeWeapon(dt); bottleWeapon(); stepBottles(dt);
   updateEnemies(dt);
   if(state !== 'play') return;
   updateProjectiles(dt); updateBossFx(dt);
@@ -1173,6 +1195,10 @@ function updateProjectiles(dt){
   swings = swings.filter(s => s.t > 0);
   for(const b of beams) b.t -= dt;
   beams = beams.filter(b => b.t > 0);
+  // 먹물병: 그림자 + 빙글 도는 병
+  for(const b of bottles){ ctx.fillStyle = 'rgba(0,0,0,.15)'; ctx.beginPath(); ctx.ellipse(b.x, b.y + 4, 8, 3, 0, 0, TAU); ctx.fill();
+    ctx.save(); ctx.translate(b.x, b.y - (b.h || 0)); ctx.rotate(b.t * b.spin); ctx.fillStyle = TH === 'night' ? '#C9D6FF' : '#E8EEF8'; ctx.strokeStyle = '#3B2A5A'; ctx.lineWidth = 2;
+    ctx.beginPath(); ctx.roundRect(-6, -6, 12, 14, 3); ctx.fill(); ctx.stroke(); ctx.fillStyle = '#3B2A5A'; ctx.fillRect(-5, 1, 10, 6); ctx.fillRect(-3, -11, 6, 5); ctx.restore(); }
   // 클립
   for(const c of clips){
     c.spin += dt * 18;
@@ -1229,7 +1255,7 @@ function updateProjectiles(dt){
   parts = parts.filter(p => p.t > 0);
   for(const pl of pools){
     pl.t -= dt; pl.tick -= dt;
-    if(pl.tick <= 0){ pl.tick = .3; for(const e of enemies){ if(Math.hypot(e.x - pl.x, e.y - pl.y) < pl.r + e.r) damage(e, 8, 0, 0, 'pool'); } }
+    if(pl.tick <= 0){ pl.tick = .3; for(const e of enemies){ if(Math.hypot(e.x - pl.x, e.y - pl.y) < pl.r + e.r){ damage(e, pl.dmg || 8, 0, 0, pl.ink ? 'bottle' : 'pool'); if(pl.slow) e.wet = Math.max(e.wet || 0, .6); } } }
   }
   pools = pools.filter(p => p.t > 0);
   for(const g of goo) g.t -= dt; goo = goo.filter(g => g.t > 0);
@@ -1337,7 +1363,7 @@ function openChest(big){
   // 진화 가능?
   const evoK = Object.keys(P.w).find(k => !P.evo[k] && P.w[k] >= MAX_W && P.p[WEAPONS[k].pair]);
   if(evoK){
-    P.evo[evoK] = true; run.evolved++; save.stats.evolves++; if(evoK === 'rain') grantAch('storm'); if(evoK === 'tape') grantAch('maze'); if(evoK === 'plane') grantAch('crane');
+    P.evo[evoK] = true; run.evolved++; save.stats.evolves++; if(evoK === 'rain') grantAch('storm'); if(evoK === 'tape') grantAch('maze'); if(evoK === 'plane') grantAch('crane'); if(evoK === 'bottle') grantAch('lake');
     sfx('evo'); shake = Math.max(shake, .4);
     $('chestEyebrow').textContent = '무기 진화';
     $('chestTitle').textContent = WEAPONS[evoK].evo;
@@ -1663,7 +1689,7 @@ function draw(){
   for(const g of goo){ if(!vis(g.x, g.y, g.r + 6)) continue; const a = Math.min(1, g.t / 1.2, (g.max - g.t) * 6 + .2);
     ctx.fillStyle = g.blue ? `rgba(47,92,143,${.35 * a})` : (TH === 'night' ? `rgba(120,150,190,${.32 * a})` : `rgba(30,42,52,${.42 * a})`); blobPath(g.x, g.y, g.r, time * .6, g.seed * 40, 10); ctx.fill();
     ctx.fillStyle = `rgba(255,255,255,${.28 * a})`; ctx.beginPath(); ctx.ellipse(g.x - g.r * .3, g.y - g.r * .3, g.r * .32, g.r * .12, -.5, 0, TAU); ctx.fill(); }
-  for(const pl of pools){ ctx.fillStyle = `rgba(0,122,255,${.18 * Math.min(1, pl.t)})`; blobPath(pl.x, pl.y, pl.r, time * 2, pl.x, 12); ctx.fill(); }
+  for(const pl of pools){ ctx.fillStyle = pl.ink ? `rgba(59,42,90,${(TH === 'night' ? .42 : .3) * Math.min(1, pl.t)})` : `rgba(0,122,255,${.18 * Math.min(1, pl.t)})`; blobPath(pl.x, pl.y, pl.r, time * 2, pl.x, 12); ctx.fill(); if(pl.ink){ ctx.strokeStyle = `rgba(157,184,255,${.35 * Math.min(1, pl.t)})`; ctx.lineWidth = 2; ctx.stroke(); } }
   // 물결·고리·섬광
   for(const p of parts){
     if(p.wave){ const k = 1 - p.r / p.max, band = 26 + p.r * .06;
@@ -1926,7 +1952,7 @@ let demo = null;
 function setupDemo(){
   CH = CHARS.find(c => c.id === save.lastChar) || CHARS[0]; ST = STAGES[save.lastStage] || STAGES[0];
   P = {x:0, y:0, r:16, face:0, inv:0, orbs:[]};
-  enemies = []; bullets = []; eshots = []; gems = []; parts = []; texts = []; pools = []; goo = []; tapes = []; tapeLast = null; chests = []; beams = []; swings = []; clips = []; rains = []; planes = [];
+  enemies = []; bullets = []; eshots = []; gems = []; parts = []; texts = []; pools = []; goo = []; tapes = []; tapeLast = null; chests = []; bottles = []; beams = []; swings = []; clips = []; rains = []; planes = [];
   flowers = []; time = 0;
   for(let i = 0; i < 140; i++){ const a = Math.random() * TAU, d = rnd(60, 520); flowers.push({x:Math.cos(a) * d, y:Math.sin(a) * d * .8, c:pick(flowersOf(ST)), s:rnd(3, 6), rot:Math.random() * TAU, g:1, petals:5}); }
   demo = {blobs:Array.from({length:18}, (_, i) => ({a:i / 18 * TAU, d:rnd(200, 360), r:rnd(10, 24), seed:i * 3.1}))};
