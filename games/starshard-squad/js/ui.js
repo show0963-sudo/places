@@ -133,12 +133,15 @@ export const UI = {
     hard.onclick = () => { sfx.click(); if(!s.cleared.normal){ toast('원정을 한 번 끝내면 열려요!'); return; } g.startRun('hard'); };
     const tw = $('goTower'); tw.classList.toggle('locked', !s.unlocked.tower); tw.textContent = s.unlocked.tower ? `끝없는 탑 · 최고 ${s.best.tower}층` : '끝없는 탑 🔒';
     tw.onclick = () => { sfx.click(); if(!s.unlocked.tower){ toast('섬 3을 깨면 열려요!'); return; } g.startRun('tower'); };
+    { const dd = g.dailyDef(), b = $('goDaily'), open = s.stats.runs >= 1, done = s.dailyRec && s.dailyRec.last === dd.key; b.classList.toggle('locked', !open);
+      b.innerHTML = open ? `<b>📅 오늘의 원정${done ? ' ✓' : ''}</b><small>${esc(HEROES[dd.hero].name)}${s.heroes[dd.hero] ? '' : '(오늘만 빌려요)'} · ${ISLANDS[dd.isl].name}부터 두 섬 · ${dd.bless.icon} ${esc(dd.bless.name)} · 저주 하나</small>` : '<b>📅 오늘의 원정 🔒</b><small>원정을 한 번 떠나면 열려요</small>';
+      b.onclick = () => { sfx.click(); if(!open){ toast('원정을 한 번 떠나면 열려요!'); return; } g.startRun('daily'); }; }
     document.querySelectorAll('[data-open]').forEach(b => b.onclick = () => { initAudio(); sfx.click(); ({ forge: openForge, ach: openAch, rank: openRank, help: openHelp, settings: () => openSettings(false) })[b.dataset.open](); });
   },
   result({ win, r, dust, entries, towerScore, prevBest }){
     UI.showHud(false); $('camp').hidden = true;
     const tower = r.diff === 'tower';
-    const reached = tower ? `${r.floor}층까지` : win ? '원정 성공' : `${ISLANDS[r.island].name} ${r.room + 1}/5`;
+    const reached = r.diff === 'daily' ? (win ? '오늘의 원정 완주' + (r.dailyGift ? ` · 첫 완주 💎 +${r.dailyGift}` : '') : `오늘의 원정 ${ISLANDS[r.island].name} ${r.room + 1}/5`) : tower ? `${r.floor}층까지` : win ? '원정 성공' : `${ISLANDS[r.island].name} ${r.room + 1}/5`;
     openModal(`<h2>${win ? '🌟 별조각을 모두 되찾았어요!' : tower ? '🗼 탑 도전 끝' : '원정이 끝났어요'}</h2><p class="lead">${esc(HEROES[r.hero].name)} · ${reached} · ${mmss(r.time)}</p>
       <div class="res-grid" id="resGrid"><div><small>${tower ? '탑 점수' : '점수'}</small><b id="resScore">${fmt(tower ? towerScore : r.score)}</b></div><div><small>쓰러뜨린 해골</small><b>${fmt(r.kills)}</b></div><div><small>정예·보스</small><b>${r.elites} · ${r.bosses}</b></div><div><small>받은 축복</small><b>${r.blessCount}</b></div><div><small>모은 동전</small><b>${fmt(r.coinsTotal)}</b></div><div><small>얻은 별가루</small><b>💎 ${fmt(dust)}</b></div></div>
       <div id="rankSubmit"></div>
@@ -177,7 +180,7 @@ function openRank(){
   $('mClose').onclick = closeModal;
   if(!window.GameRank){ $('rankBoard').innerHTML = '<div class="gr-empty">랭킹을 불러오지 못했어요</div>'; return; }
   const wk = GameRank.weekKey();
-  GameRank.renderBoard($('rankBoard'), { boards: [{ id: 'score', label: '원정 점수' }, { id: 'week-' + wk, label: '이번 주' }, { id: 'tower', label: '끝없는 탑' }],
+  GameRank.renderBoard($('rankBoard'), { boards: [{ id: 'score', label: '원정 점수' }, { id: 'daily-' + G().dailyDef().key, label: '오늘의 원정' }, { id: 'week-' + wk, label: '이번 주' }, { id: 'tower', label: '끝없는 탑' }],
     fmt: row => { const d = row.detail || {}; const hn = d.hero && HEROES[d.hero] ? HEROES[d.hero].name : '';
       if(d.floor !== undefined) return { score: `${d.floor}층`, sub: hn };
       return { score: fmt(row.score), sub: [hn, d.diff === 'hard' ? '어려움' : '', d.win ? '완주' : d.island ? `섬 ${d.island}` : ''].filter(Boolean).join(' · ') }; } });
