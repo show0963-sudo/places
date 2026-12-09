@@ -651,8 +651,7 @@ function descend(){
   if(run.floor > save.stats.deepest) save.stats.deepest = run.floor;
   if(run.floor >= 25) grant('deep25'); if(run.floor >= 30) grant('deep30');
   const ai = areaIdx();
-  if((run.floor - 1) % FLOORS_PER === 0 && run.floor <= TOTAL_FLOORS) toast(`${AREAS[ai].name} · ${AREAS[ai].desc}`, true);
-  else if(run.floor === TOTAL_FLOORS + 1) toast('깊은 창고: 끝없이 이어지는 층이에요', true);
+  if(((run.floor - 1) % FLOORS_PER === 0 && run.floor <= TOTAL_FLOORS) || run.floor === TOTAL_FLOORS + 1) showAreaCard();
   else toast(`${run.floor}층`);
   buildFloor();
   $('stairBtn').hidden = true;
@@ -1030,10 +1029,11 @@ function drawWorld(dt, t, ox, oy, x0, y0, x1, y1, A){
     const list = rows.get(y); if(list){ list.sort((a, b) => a.z - b.z); for(const o of list) o.f(); }
   }
   // 따뜻한 작업등: 일꾼 주변은 밝게, 먼 곳은 살짝 어둡게
+  const MD = mood(), fl = flicker(t, MD.flick), [dr, dg, db] = MD.dark, [lr, lgr, lb] = MD.lamp;
   const lg = ctx.createRadialGradient(hx, hy, TS * 1.2, hx, hy, Math.max(W, H) * .75);
-  lg.addColorStop(0, 'rgba(255,236,200,0)'); lg.addColorStop(.55, 'rgba(70,60,100,.06)'); lg.addColorStop(1, 'rgba(50,45,80,.22)');
+  lg.addColorStop(0, 'rgba(255,236,200,0)'); lg.addColorStop(.55, `rgba(${dr},${dg},${db},${.06 + (1 - fl) * .1})`); lg.addColorStop(1, `rgba(${dr},${dg},${db},${.22 + (1 - fl) * .2})`);
   ctx.fillStyle = lg; ctx.fillRect(0, 0, W, H);
-  const warm = ctx.createRadialGradient(hx, hy, 0, hx, hy, TS * 3); warm.addColorStop(0, 'rgba(255,214,140,.16)'); warm.addColorStop(1, 'rgba(255,214,140,0)');
+  const warm = ctx.createRadialGradient(hx, hy, 0, hx, hy, TS * 3); warm.addColorStop(0, `rgba(${lr},${lgr},${lb},${.16 * fl})`); warm.addColorStop(1, `rgba(${lr},${lgr},${lb},0)`);
   ctx.globalCompositeOperation = 'lighter'; ctx.fillStyle = warm; ctx.fillRect(hx - TS * 3, hy - TS * 3, TS * 6, TS * 6); ctx.globalCompositeOperation = 'source-over';
 }
 let lastT = 0;
@@ -1082,11 +1082,46 @@ function drawFx2(e, ox, oy, dt, t){
   }
 }
 // 작업등 아래 떠다니는 먼지
+// 구역마다 다른 공기: 떠다니는 것·작업등 색·깜빡임
+const MOOD = [
+  {kind:'dust', lamp:[255, 214, 140], dark:[50, 45, 80], flick:.03},
+  {kind:'shaving', lamp:[255, 190, 110], dark:[70, 45, 30], flick:.04},
+  {kind:'glint', lamp:[200, 228, 255], dark:[30, 50, 90], flick:.02},
+  {kind:'bubble', lamp:[255, 196, 220], dark:[80, 40, 70], flick:.03},
+  {kind:'spark', lamp:[205, 190, 255], dark:[40, 30, 90], flick:.12},
+  {kind:'ash', lamp:[230, 200, 170], dark:[25, 22, 35], flick:.16},
+];
+const mood = () => !run ? MOOD[0] : run.floor > TOTAL_FLOORS ? MOOD[5] : MOOD[areaIdx()];
+function flicker(t, f){ return 1 - f * (Math.sin(t * 13) * .5 + .5) * (Math.sin(t * 2.3) > .6 ? 1 : .25) - (f > .1 && Math.sin(t * 1.7) > .97 ? .35 : 0); }
+let areaCard = null;
+function showAreaCard(){ if(!run) return; const deep = run.floor > TOTAL_FLOORS, ai = areaIdx(); areaCard = {t:0, n:deep ? '깊은 창고' : AREAS[ai].name, d:deep ? '끝없이 이어지는 층이에요' : AREAS[ai].desc, k:deep ? `${run.floor}층` : `구역 ${ai + 1}/${AREAS.length}`}; }
+function drawAreaCard(dt){
+  if(!areaCard) return; areaCard.t += dt; const t = areaCard.t, D = 2.6; if(t > D){ areaCard = null; return; }
+  const a = Math.min(1, t / .35, (D - t) / .5), y = H * .6 - (1 - Math.min(1, t / .35)) * 18, w = Math.min(W - 40, 340), h = 92, x = (W - w) / 2;
+  ctx.save(); ctx.globalAlpha = a;
+  ctx.fillStyle = 'rgba(20,22,32,.18)'; ctx.beginPath(); ctx.roundRect(x + 2, y + 6, w, h, 22); ctx.fill();
+  ctx.fillStyle = 'rgba(255,255,255,.88)'; ctx.beginPath(); ctx.roundRect(x, y, w, h, 22); ctx.fill();
+  const [r, g, b] = mood().lamp; ctx.fillStyle = `rgb(${r * .55 | 0},${g * .55 | 0},${b * .7 | 0})`; ctx.fillRect(x + 22, y + h - 16, (w - 44) * Math.min(1, t / 1.2), 3);
+  ctx.textAlign = 'center'; ctx.fillStyle = '#007AFF'; ctx.font = '700 12px Pretendard Variable, Pretendard, sans-serif'; ctx.fillText(areaCard.k, W / 2, y + 24);
+  ctx.fillStyle = '#17171A'; ctx.font = '800 22px Pretendard Variable, Pretendard, sans-serif'; ctx.fillText(areaCard.n, W / 2, y + 50);
+  ctx.fillStyle = 'rgba(23,23,26,.6)'; ctx.font = '500 13px Pretendard Variable, Pretendard, sans-serif'; ctx.fillText(areaCard.d, W / 2, y + 70);
+  ctx.restore();
+}
 const motes = Array.from({length:34}, (_, i) => ({x:Math.random(), y:Math.random(), s:.5 + Math.random() * 1.6, p:Math.random() * 9}));
 function drawMotes(t, hx, hy){
-  ctx.save(); ctx.globalCompositeOperation = 'lighter';
-  for(const m of motes){ const x = ((m.x * W + Math.sin(t * .3 + m.p) * 30 + t * 6 * m.s) % W + W) % W, y = ((m.y * H - t * 8 * m.s) % H + H) % H;
-    const d = Math.hypot(x - hx, y - hy) / (TS * 4), a = Math.max(0, 1 - d) * .55 + .08; ctx.fillStyle = `rgba(255,230,180,${a})`; ctx.beginPath(); ctx.arc(x, y, m.s * 1.3, 0, TAU); ctx.fill(); }
+  const M = mood(), k = M.kind;
+  ctx.save(); ctx.globalCompositeOperation = k === 'shaving' || k === 'ash' ? 'source-over' : 'lighter';
+  for(const m of motes){
+    const fall = k === 'shaving' || k === 'ash', rise = k === 'bubble' ? 1.6 : fall ? -1.1 : 1;
+    const x = ((m.x * W + Math.sin(t * .3 + m.p) * 30 + t * 6 * m.s) % W + W) % W, y = ((m.y * H - t * 8 * m.s * rise) % H + H) % H;
+    const d = Math.hypot(x - hx, y - hy) / (TS * 4), a = Math.max(0, 1 - d) * .55 + .08;
+    if(k === 'shaving'){ ctx.save(); ctx.translate(x, y); ctx.rotate(t * (1 + m.s) + m.p); ctx.strokeStyle = `rgba(196,140,80,${.35 + a * .5})`; ctx.lineWidth = 1.6; ctx.beginPath(); ctx.arc(0, 0, 2 + m.s * 1.6, 0, Math.PI * 1.3); ctx.stroke(); ctx.restore(); }
+    else if(k === 'glint'){ const tw = Math.max(0, Math.sin(t * 3 + m.p * 4)); if(tw < .3) continue; const L = (2 + m.s * 2) * tw; ctx.strokeStyle = `rgba(210,235,255,${a * tw + .1})`; ctx.lineWidth = 1.2; ctx.beginPath(); ctx.moveTo(x - L, y); ctx.lineTo(x + L, y); ctx.moveTo(x, y - L); ctx.lineTo(x, y + L); ctx.stroke(); }
+    else if(k === 'bubble'){ const c = ['255,120,170', '90,210,200', '255,210,90', '150,140,255'][(m.p * 10 | 0) % 4], r = 2 + m.s * 2.2; ctx.strokeStyle = `rgba(${c},${.25 + a * .5})`; ctx.lineWidth = 1.3; ctx.beginPath(); ctx.arc(x, y, r, 0, TAU); ctx.stroke(); ctx.fillStyle = `rgba(255,255,255,${.2 + a * .4})`; ctx.beginPath(); ctx.arc(x - r * .35, y - r * .35, r * .3, 0, TAU); ctx.fill(); }
+    else if(k === 'spark'){ const ph = (t * .7 + m.p) % 3; if(ph > .25){ ctx.fillStyle = `rgba(190,180,255,${a * .5})`; ctx.beginPath(); ctx.arc(x, y, m.s, 0, TAU); ctx.fill(); continue; } const e = ph / .25; ctx.strokeStyle = `rgba(255,240,170,${(1 - e) * .9})`; ctx.lineWidth = 1.5; for(let j = 0; j < 4; j++){ const an = m.p * 7 + j * 1.6, r0 = e * 10, r1 = r0 + 5; ctx.beginPath(); ctx.moveTo(x + Math.cos(an) * r0, y + Math.sin(an) * r0); ctx.lineTo(x + Math.cos(an) * r1, y + Math.sin(an) * r1); ctx.stroke(); } }
+    else if(k === 'ash'){ ctx.fillStyle = `rgba(90,88,100,${.18 + a * .3})`; ctx.fillRect(x, y, 1.5 + m.s, 1.5 + m.s); }
+    else { ctx.fillStyle = `rgba(255,230,180,${a})`; ctx.beginPath(); ctx.arc(x, y, m.s * 1.3, 0, TAU); ctx.fill(); }
+  }
   ctx.restore();
 }
 function draw(dt, t){
@@ -1116,6 +1151,7 @@ function draw(dt, t){
   if(spinFx > 0){ spinFx -= dt; const k = spinFx / .35; ctx.strokeStyle = `rgba(0,122,255,${k * .5})`; ctx.lineWidth = 3; ctx.beginPath(); ctx.ellipse(px, py + TS * .3, TS * (1.8 - k * .7), TS * (1.8 - k * .7) * .5, 0, 0, TAU); ctx.stroke(); }
   if(dashArmed){ ctx.strokeStyle = 'rgba(0,122,255,.55)'; ctx.setLineDash([6, 6]); ctx.lineWidth = 3; ctx.strokeRect(px - TS * 4.5, py - TS * .5, TS * 9, TS); ctx.strokeRect(px - TS * .5, py - TS * 4.5, TS, TS * 9); ctx.setLineDash([]); }
   if(ultFx > 0){ ultFx -= dt; ctx.fillStyle = `rgba(255,236,170,${ultFx * .22})`; ctx.fillRect(0, 0, W, H); }
+  drawAreaCard(dt);
   // 효과
   for(const e of fx){
     e.t -= dt;
@@ -1351,6 +1387,7 @@ function renderStart(){
 function startPlay(){
   state = 'play'; SCREENS.forEach(s => $(s).classList.remove('on')); setHud(true); updateHud();
   if(save.set.music) Music.start();
+  if(run.floor === 1 || (run.floor - 1) % FLOORS_PER === 0) showAreaCard();
   if(run.floor === 1 && !save.tutV && !run.weekly){ tut = {moves:0, kill:0, loot:0, spin:0, on:1}; }
   else if(run.floor % FLOORS_PER === 1 && run.floor <= TOTAL_FLOORS) setTimeout(() => toast(`${area().name}: 층마다 파란 계단을 찾아 내려가요. ${FLOORS_PER}층에 보스가 있어요`, true), 400);
   updateGoal();
