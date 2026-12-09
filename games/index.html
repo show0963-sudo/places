@@ -1,9 +1,10 @@
 <!DOCTYPE html>
-<html lang="ko">
+<html lang="ko" data-theme="dark" data-room="games">
 <head>
+<script>/* 누크 하나의 화면: 라이트·다크 없이 언제나 같은 유리 모양(어두운 유리). OS 안 창이면 배경을 비워 OS 방 사진이 비쳐요 */(function(){var d=document.documentElement,f=false;try{f=window.top!==window}catch(e){f=true}d.dataset.theme='dark';if(f)d.classList.add('nook-embed');try{localStorage.setItem('nook-theme','dark')}catch(e){}})();</script>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<meta name="theme-color" content="#F2F2F7">
+<meta name="theme-color" content="#0b0d14">
 <title>게임방</title>
 <meta name="description" content="매달 새로 나오는 웹 게임. 폰과 PC 브라우저에서 바로 해요.">
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css">
@@ -104,6 +105,7 @@ h3{font-size:17px;margin:30px 4px 12px}
 @media (min-width:1200px){.show{display:grid;grid-template-columns:minmax(0,1.9fr) minmax(320px,1fr);align-items:stretch}.show .stage{height:auto;min-height:420px;aspect-ratio:16/9}.show .info{padding:28px 28px 24px;align-self:center}.bar,main{max-width:min(1600px,100%)}main{padding:12px 32px 48px}.top{padding-left:32px;padding-right:32px}.list{grid-template-columns:repeat(3,minmax(0,1fr))}.hero{grid-template-columns:1.5fr 1fr}.hero .art{min-height:340px}}
 @media (min-width:761px) and (max-width:1199px){.bar,main{max-width:100%}main{padding:12px 24px 40px}.top{padding-left:24px;padding-right:24px}}
 </style>
+<link rel="stylesheet" href="../shared/nook-glass.css">
 </head>
 <body>
 <div class="page-bg" aria-hidden="true"></div>

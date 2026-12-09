@@ -1,0 +1,56 @@
+/* 누크 하나의 화면(12-09): 모든 방 앱이 누크 OS와 같은 모양 하나만 써요.
+   고른 방 사진 + 파랑 물감 + 투명 유리 카드. 라이트·다크 구분 없음(html data-theme="dark" 고정).
+   OS 안 창(html.nook-embed)에서는 배경을 비워 OS의 방 사진이 그대로 비쳐요.
+   값은 누크 OS public/app.css 끝 "하나의 화면" 블록과 같아요. 바꿀 땐 둘 다 바꾸기.
+   각 방 index.html: <html data-room="<사진 id>"> + 머리 스크립트(data-theme=dark) + </head> 바로 앞에 이 파일. */
+:root[data-theme=dark]{color-scheme:dark;
+  --bg-base:transparent; --bg-s1:rgba(30,32,42,.46); --bg-s2:rgba(255,255,255,.08); --bg-s3:rgba(255,255,255,.14); --chip-bg:rgba(255,255,255,.1);
+  --bg-opaque:#1c1e26; --bg-head:rgba(20,22,30,.5);
+  --line-1:rgba(255,255,255,.12); --line-2:rgba(255,255,255,.18); --line-soft:rgba(255,255,255,.09); --ctl-line:rgba(255,255,255,.22);
+  --txt:#F7F7F8; --txt-2:rgba(255,255,255,.82); --txt-3:rgba(255,255,255,.66); --txt-inverse:#171719;
+  --accent:#0A84FF; --accent-hover:#2B95FF; --accent-strong:#64B0FF; --accent-soft:rgba(10,132,255,.2); --info:#64B0FF;
+  --ok:#30D158; --ok-bg:rgba(48,209,88,.16); --warn:#FF9F0A; --warn-bg:rgba(255,159,10,.16); --danger:#FF453A; --danger-bg:rgba(255,69,58,.16);
+  --card:rgba(28,30,40,.46); --card-2:rgba(255,255,255,.08);
+  --gl-bg:rgba(28,30,40,.5); --gl-bg-2:rgba(20,22,30,.38); --gl-rim:rgba(255,255,255,.14); --gl-edge:rgba(255,255,255,.1);
+  --gl-sh:0 14px 34px -20px rgba(0,0,0,.6); --gl-blur:blur(26px) saturate(1.4); --gl-page:transparent;
+  --gls-bg:linear-gradient(160deg,rgba(28,30,40,.5),rgba(20,22,30,.38)); --gls-fx:blur(26px) saturate(1.4);
+  --gls-rim:inset 0 1px 0 rgba(255,255,255,.14),inset 0 0 0 1px rgba(255,255,255,.1),0 14px 34px -20px rgba(0,0,0,.6);
+  --blob-1:rgba(0,122,255,.26); --blob-2:rgba(120,180,255,.3); --blob-3:rgba(175,130,255,.18);
+  --shadow:inset 0 0 0 1px rgba(255,255,255,.09);
+  --nook-room:url("https://os.blessbannatt.com/home/os.jpg")}
+html[data-room=practice]{--nook-room:url("https://os.blessbannatt.com/home/practice.jpg")}
+html[data-room=closet]{--nook-room:url("https://os.blessbannatt.com/home/closet.jpg")}
+html[data-room=gym]{--nook-room:url("https://os.blessbannatt.com/home/gym.jpg")}
+html[data-room=kitchen]{--nook-room:url("https://os.blessbannatt.com/home/kitchen.jpg")}
+html[data-room=camp]{--nook-room:url("https://os.blessbannatt.com/home/camp.jpg")}
+html[data-room=invest]{--nook-room:url("https://os.blessbannatt.com/home/invest.jpg")}
+html[data-room=games]{--nook-room:url("https://os.blessbannatt.com/home/games.jpg")}
+
+/* 바탕: 따로 열면 방 사진 + 어둡게 덮기, OS 안이면 완전히 비워요 */
+html[data-theme=dark],html[data-theme=dark] body{background:transparent!important}
+html[data-theme=dark]:not(.nook-embed) body::before{content:"";position:fixed;inset:-8px;z-index:-3;pointer-events:none;
+  background:linear-gradient(180deg,rgba(10,14,30,.58),rgba(10,14,30,.5) 40%,rgba(10,14,30,.7)),var(--nook-room) center/cover no-repeat,#0b0d14;filter:blur(3px)}
+html[data-theme=dark]:not(.nook-embed){background:#0b0d14!important}
+html[data-theme=dark] .page-bg{background:transparent!important;mix-blend-mode:screen}
+html[data-theme=dark] .page-bg .blob{opacity:.42}
+html.nook-embed .page-bg{display:none!important}
+
+/* 유리 카드·머리·시트 */
+html[data-theme=dark] .card{background:var(--gls-bg)!important;-webkit-backdrop-filter:var(--gls-fx);backdrop-filter:var(--gls-fx);box-shadow:var(--gls-rim)!important;border-color:transparent}
+html[data-theme=dark] .glass{background:var(--gls-bg);-webkit-backdrop-filter:var(--gls-fx);backdrop-filter:var(--gls-fx);box-shadow:var(--gls-rim)}
+html[data-theme=dark] .sheet{background:linear-gradient(160deg,rgba(30,32,42,.9),rgba(22,24,32,.86))!important;-webkit-backdrop-filter:var(--gls-fx);backdrop-filter:var(--gls-fx)}
+html[data-theme=dark] :is(input,select,textarea):not([type=checkbox]):not([type=radio]):not([type=range]){background-color:rgba(255,255,255,.08);color:var(--txt);border-color:rgba(255,255,255,.14)}
+html[data-theme=dark] :is(input,textarea)::placeholder{color:rgba(255,255,255,.45)}
+html[data-theme=dark] select option{background:#1c1e26;color:#fff}
+html[data-theme=dark] .chip:not(.on):not(.blue):not(.ok):not(.warn){background:linear-gradient(160deg,rgba(255,255,255,.2),rgba(255,255,255,.08));box-shadow:inset 0 0 0 1px rgba(255,255,255,.16);color:#fff}
+
+/* 악보는 흰 종이 그대로 */
+html[data-theme=dark] #scoreWrap{background:#FFFFFF!important;color:#171719}
+
+/* 라이트·다크 단추는 없어요 */
+#themeBtn,.theme-btn,[data-act=theme]{display:none!important}
+
+/* 방 사진 머리 카드(옷장 등): 밝은 덮개 대신 어두운 덮개로 흰 글자가 읽히게 */
+html[data-theme=dark] .room-hero:not(.baked){background:var(--gls-bg)!important;-webkit-backdrop-filter:var(--gls-fx);backdrop-filter:var(--gls-fx);box-shadow:var(--gls-rim)}
+html[data-theme=dark] .room-hero::after{background:linear-gradient(180deg,transparent,rgba(10,14,30,.45))}
+html[data-theme=dark] .room-hero.baked::before{background:linear-gradient(180deg,rgba(10,14,30,.55),rgba(10,14,30,.2) 45%,rgba(10,14,30,.5))}
