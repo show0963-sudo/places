@@ -1751,6 +1751,7 @@ function endRun(win, quit){
   $('endEyebrow').textContent = (isNew ? '새 최고 기록 · ' : '') + ST.name + modeName;
   $('endTitle').textContent = run.endless ? `${run.bosses}번의 밤을 지켰어요` : win ? '정원을 되찾았어요' : quit ? '정원을 잠시 떠났어요' : '잉크에 덮였어요';
   $('rScore').textContent = score.toLocaleString();
+  if(window.ResultKit) ResultKit.show($('rScore'), score, prevB ? prevB.pts || 0 : 0);
   const detail = {c:CH.id, t:Math.floor(time), k:kills, lv:P.lv, b:run.bosses};
   const entries = quit && time < 60 ? [] : [{board:(run.endless ? 'endless:' : 'all:') + ST.id, score, detail}, {board:'week:' + GameRankWeek(), score:Math.round(score * (1 + ST.id * .5)), detail:Object.assign({s:ST.id, e:run.endless ? 1 : 0}, detail)}];
   if(window.GameRank && entries.length) GameRank.renderSubmit($('rankSubmit'), {entries, label:'점수 ' + score.toLocaleString()}); else $('rankSubmit').innerHTML = '';
