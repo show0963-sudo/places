@@ -83,7 +83,7 @@ const STAGES = [
    flowers:['#FF9F6B','#FFD45C','#69A5FF','#C59BFF'], kinds:['blot','drop','big','spit','dash','pot']},
   {id:2, name:'수채화 호수', desc:'번지며 갈라지는 물감, 끈적이를 남기는 달팽이와 여왕', bg:'#EEF4FA', grid:'wash', hp:2.2, boss:'queen', unlock:'clear1',
    flowers:['#69A5FF','#7FE0E0','#C59BFF','#FF8FA8'], kinds:['blot','drop','big','spit','dash','mist','snail','pot']},
-  {id:3, name:'먹 서재', desc:'붓글씨가 살아 움직이는 한지 서재, 모든 얼룩과 화난 군주', bg:'#F4EFE4', grid:'hanji', hp:3.0, boss:'king', unlock:'clear2',
+  {id:3, name:'먹 서재', desc:'붓글씨가 살아 움직이는 한지 서재, 모든 얼룩과 붓을 든 서예가', bg:'#F4EFE4', grid:'hanji', hp:3.0, boss:'scribe', unlock:'clear2',
    flowers:['#E0352B','#B05FD0','#FFB52B','#3A5BD9'], kinds:['blot','drop','big','spit','dash','mist','snail','pot','seal']}
 ];
 const RUN_LEN = 600; // 10분 뒤 보스
@@ -137,7 +137,9 @@ const ACH = [
   {id:'clear0',   name:'종이 정원 되찾기',  desc:'종이 정원 보스를 물리쳐요', ink:150, reward:'형광, 신문지 거리 해금'},
   {id:'clear1',   name:'신문지 거리 되찾기', desc:'신문지 거리 보스를 물리쳐요', ink:220, reward:'수채화 호수 해금'},
   {id:'clear2',   name:'수채화 호수 되찾기', desc:'여왕을 물리쳐요', ink:320, reward:'먹 서재 해금'},
-  {id:'clear3',   name:'먹 서재 되찾기', desc:'먹 서재의 군주를 물리쳐요', ink:450},
+  {id:'clear3',   name:'먹 서재 되찾기', desc:'먹 서재의 서예가를 물리쳐요', ink:450},
+  {id:'stroke30', name:'획 사이로',        desc:'서예가의 붓 획을 누적 30번 피해요', ink:80},
+  {id:'flawless', name:'일필휘지 견디기',  desc:'서예가의 일필휘지를 한 획도 안 맞고 넘겨요', ink:120},
   {id:'allchar',  name:'정령 친구들',       desc:'정령 4명을 모두 만나요', ink:100},
   {id:'rich',     name:'잉크 부자',         desc:'잉크 방울 2000개 모으기(누적)', ink:100},
   {id:'endless',  name:'끝없는 정원',       desc:'끝없는 정원 방식 열기', ink:30},
@@ -460,7 +462,7 @@ function makeEvents(base){
     {t:420, f:() => stream(44), msg:'잉크가 쏟아져요'},
     {t:480, f:() => { spawnEnemy('elite'); ring(24, ST.kinds.includes('dash') ? 'dash' : 'drop'); }, msg:'정예와 돌격대', big:true},
     {t:540, f:() => ring(40, 'blot'), msg:'마지막 1분이에요'},
-    {t:RUN_LEN, f:spawnBoss, msg:ST.boss === 'queen' ? '번짐 여왕이 나타났어요' : '먹물 군주가 나타났어요', big:true}
+    {t:RUN_LEN, f:spawnBoss, msg:ST.boss === 'queen' ? '번짐 여왕이 나타났어요' : ST.boss === 'scribe' ? '묵향 서예가가 붓을 들었어요' : '먹물 군주가 나타났어요', big:true}
   ].map(e => Object.assign(e, {t:e.t + base}));
 }
 function xpNeed(lv){ return Math.floor(4 + lv * 3 + Math.pow(lv, 1.6)); }
@@ -478,7 +480,8 @@ const ENEMY = {
   seal:  {r:19, hp:60, spd:40,  dmg:10, xp:5, col:'#3B1715'},
   elite: {r:34, hp:320, spd:64, dmg:22, xp:30, col:'#17181C', elite:true},
   king:  {r:62, hp:9000, spd:55, dmg:30, xp:0, col:'#111216', boss:true, name:'먹물 군주'},
-  queen: {r:58, hp:9000, spd:62, dmg:30, xp:0, col:'#1D2F4A', boss:true, name:'번짐 여왕'}
+  queen: {r:58, hp:9000, spd:62, dmg:30, xp:0, col:'#1D2F4A', boss:true, name:'번짐 여왕'},
+  scribe:{r:60, hp:9000, spd:50, dmg:30, xp:0, col:'#1A1410', boss:true, name:'묵향 서예가'}
 };
 const FOE_TIP = {snail:'번짐 달팽이: 지나간 자리에 끈적한 잉크를 남겨요. 밟으면 느려져요', pot:'잉크병 얼룩: 멈춰 서서 물방울 얼룩을 낳아요. 먼저 깨요', seal:'낙관 도장: 붉은 원이 보이면 그 자리로 뛰어내려 찍어요. 원 밖으로 피해요'};
 function makeEnemy(kind, x, y){
@@ -500,7 +503,7 @@ function stream(n){
   const a = Math.random() * TAU, d = Math.hypot(W, H) / zoom / 2 + 40;
   for(let i = 0; i < n; i++){ const e = makeEnemy('drop', P.x + Math.cos(a) * d + rnd(-80, 80), P.y + Math.sin(a) * d + rnd(-80, 80)); e.spd *= 1.3; }
 }
-const BOSS_SUB = {king:'먹물을 다스리는 검은 왕', queen:'물감을 번지게 하는 여왕'};
+const BOSS_SUB = {king:'먹물을 다스리는 검은 왕', queen:'물감을 번지게 하는 여왕', scribe:'붓 한 획으로 정원을 가르는 서예가'};
 function spawnBoss(){
   const ba = Math.random() * TAU, x = P.x + Math.cos(ba) * 280, y = P.y + Math.sin(ba) * 220;
   boss = makeEnemy(ST.boss, x, y); boss.rise = boss.riseMax = 1.6;
@@ -888,7 +891,7 @@ function updateEnemies(dt){
       case 'elite':
         if(e.cd <= 0){ e.cd = 4; for(let i = 0; i < 10; i++){ const a = i / 10 * TAU + e.wob; eshots.push({x:e.x, y:e.y, vx:Math.cos(a) * 150, vy:Math.sin(a) * 150, r:7, t:4, dmg:10}); } }
         break;
-      case 'king': case 'queen': bossAI(e, dx, dy, d); vx = e.vx || vx; vy = e.vy || vy; break;
+      case 'king': case 'queen': case 'scribe': bossAI(e, dx, dy, d); vx = e.vx || vx; vy = e.vy || vy; break;
     }
     // 겹침 해소
     if(!e.boss){
@@ -926,8 +929,12 @@ function bossAI(e, dx, dy, d){
     for(let i = 0; i < 3; i++) bfx.push({ring:true, x:e.x, y:e.y, t:-i * .18, max:.7, r:e.r * 5, col:'#E0352B', w:8}); return; }
   if(e.cd > 0) return;
   e.pat = ((e.pat || 0) + 1) % (phase2 ? 5 : 4);
-  if(e.pat === 4){ // 필살기: 군주는 먹물 비, 여왕은 번짐 파도
-    if(e.kind === 'queen'){
+  if(e.pat === 4){ // 필살기: 군주는 먹물 비, 여왕은 번짐 파도, 서예가는 일필휘지
+    if(e.kind === 'scribe'){
+      toast('일필휘지 · 빨간 획이 그어지기 전에 옆으로 비켜요', true); sfx('elite');
+      const set = {n:9, hit:0, done:0}; for(let i = 0; i < 9; i++) bfx.push({stroke:true, t:-i * .42, warn:.8, max:1.5, w:30, aim:true, set, e});
+      e.cd = 5.2;
+    } else if(e.kind === 'queen'){
       toast('번짐 파도 · 물결의 빈틈으로 빠져나가요', true); sfx('elite');
       const g0 = Math.atan2(P.y - e.y, P.x - e.x) + rnd(-1.2, 1.2);
       sfx('wave'); for(let i = 0; i < 3; i++) bfx.push({wave:true, x:e.x, y:e.y, t:-.5 - i * 1.0, max:2.2, r0:e.r, r1:720, gap:g0 + i * 2.1, gw:.55, hit:false});
@@ -943,6 +950,12 @@ function bossAI(e, dx, dy, d){
   const a0 = Math.random() * TAU;
   if(e.pat === 0){ // 사방 탄: 먼저 먹물을 모으는 고리
     e.st = 'charge'; e.cd = .7; bfx.push({gather:true, x:e.x, y:e.y, t:0, max:.7, r:e.r * 3.4, follow:e});
+  } else if(e.pat === 1 && e.kind === 'scribe'){ // 서예가: 낙관 도장을 찍어 불러내요
+    const n = phase2 ? 5 : 3; for(let i = 0; i < n; i++){ const a = i / n * TAU + rnd(0, 1); bfx.push({mark:true, x:e.x + Math.cos(a) * 120, y:e.y + Math.sin(a) * 120, t:0, max:.7, kind:'seal'}); }
+    e.cd = 2.6;
+  } else if(e.pat === 3 && e.kind === 'scribe'){ // 서예가: 붓 획 세 줄
+    const n = phase2 ? 4 : 3; for(let i = 0; i < n; i++) bfx.push({stroke:true, t:-i * .55, warn:.9, max:1.6, w:28, aim:true, e});
+    sfx('swing'); e.cd = 3.6;
   } else if(e.pat === 1){ // 소환
     const n = phase2 ? 14 : 9, kind = e.kind === 'queen' ? 'mist' : 'blot';
     for(let i = 0; i < n; i++){ const a = i / n * TAU; bfx.push({mark:true, x:e.x + Math.cos(a) * 90, y:e.y + Math.sin(a) * 90, t:0, max:.6, kind}); }
@@ -969,8 +982,24 @@ function updateBossFx(dt){
     if(f.drop){ if(f.aim && f.t >= 0){ f.aim = false; f.x = P.x + (P.vx || 0) * .35 + rnd(-30, 30); f.y = P.y + (P.vy || 0) * .35 + rnd(-30, 30); }
       if(f.t >= f.max && !f.done){ f.done = true; if(Math.hypot(P.x - f.x, P.y - f.y) < f.r + P.r * .5) hurtPlayer(20); puff(f.x, f.y, '#111216', 14, 260); addStain({x:f.x, y:f.y, r:f.r * .55, col:'#111216', boss:false}); shake = Math.max(shake, .3); sfx('stamp'); } }
     if(f.wave && f.t >= 0 && !f.hit){ const k = f.t / f.max, wr = f.r0 + (f.r1 - f.r0) * (1 - Math.pow(1 - k, 1.6)), d = Math.hypot(P.x - f.x, P.y - f.y);
-      if(Math.abs(d - wr) < 16 + P.r){ let da = Math.atan2(P.y - f.y, P.x - f.x) - f.gap; da = Math.atan2(Math.sin(da), Math.cos(da)); if(Math.abs(da) > f.gw){ f.hit = true; hurtPlayer(18); } } } }
+      if(Math.abs(d - wr) < 16 + P.r){ let da = Math.atan2(P.y - f.y, P.x - f.x) - f.gap; da = Math.atan2(Math.sin(da), Math.cos(da)); if(Math.abs(da) > f.gw){ f.hit = true; hurtPlayer(18); } } }
+    if(f.stroke) strokeFx(f);
+  }
   bfx = bfx.filter(f => f.t < f.max);
+}
+// 서예가의 붓 획: 플레이어를 지나는 긴 띠를 예고하고, 예고가 끝나면 먹물 획이 그어져요
+function segD(px, py, f){ const vx = f.x2 - f.x1, vy = f.y2 - f.y1, L = vx * vx + vy * vy || 1, k = clamp(((px - f.x1) * vx + (py - f.y1) * vy) / L, 0, 1); return Math.hypot(px - f.x1 - vx * k, py - f.y1 - vy * k); }
+function strokeFx(f){
+  if(f.aim && f.t >= 0){ f.aim = false; const a = rnd(0, Math.PI), cx = P.x + (P.vx || 0) * .25, cy = P.y + (P.vy || 0) * .25, L = 640;
+    f.x1 = cx - Math.cos(a) * L; f.y1 = cy - Math.sin(a) * L; f.x2 = cx + Math.cos(a) * L; f.y2 = cy + Math.sin(a) * L; f.seed = Math.random() * 9; sfx('swing'); }
+  if(!f.aim && f.t >= f.warn && !f.done){ f.done = true;
+    const d = segD(P.x, P.y, f), hit = d < f.w + P.r * .5;
+    if(hit){ hurtPlayer(18); if(f.set) f.set.hit++; }
+    else if(d < f.w * 4){ save.stats.strokeDodge = (save.stats.strokeDodge || 0) + 1; if(save.stats.strokeDodge >= 30) grantAch('stroke30'); }
+    if(f.set && ++f.set.done >= f.set.n && !f.set.hit && f.e && !f.e.dead && state === 'play'){ grantAch('flawless'); toast('일필휘지를 한 획도 안 맞고 넘겼어요', false); }
+    for(const o of enemies) if(!o.boss && !o.dead && segD(o.x, o.y, f) < f.w) damage(o, 30, 0, 0, 'stroke'); // 획은 얼룩도 베어요
+    for(let i = 0; i < 8; i++){ const k = Math.random(); puff(f.x1 + (f.x2 - f.x1) * k, f.y1 + (f.y2 - f.y1) * k, '#111216', 3, 160); }
+    shake = Math.max(shake, .3); sfx('stamp'); }
 }
 function drawBossFx(){
   for(const f of bfx){ if(f.t < 0) continue; const k = f.t / f.max;
@@ -986,6 +1015,19 @@ function drawBossFx(){
     else if(f.wave){ const wr = f.r0 + (f.r1 - f.r0) * (1 - Math.pow(1 - k, 1.6)); ctx.globalAlpha = Math.min(1, (1 - k) * 2.5); ctx.strokeStyle = TH === 'night' ? '#6FA8FF' : '#2F5B8F'; ctx.lineWidth = 22 * (1 - k * .5); ctx.lineCap = 'round';
       ctx.beginPath(); ctx.arc(f.x, f.y, wr, f.gap + f.gw, f.gap - f.gw + TAU); ctx.stroke(); ctx.strokeStyle = 'rgba(255,255,255,.55)'; ctx.lineWidth = 4; ctx.beginPath(); ctx.arc(f.x, f.y, wr - 6, f.gap + f.gw, f.gap - f.gw + TAU); ctx.stroke();
       ctx.strokeStyle = 'rgba(52,199,89,.8)'; ctx.lineWidth = 3; ctx.setLineDash([6, 6]); ctx.beginPath(); ctx.arc(f.x, f.y, wr, f.gap - f.gw * .8, f.gap + f.gw * .8); ctx.stroke(); ctx.setLineDash([]); ctx.globalAlpha = 1; ctx.lineCap = 'butt'; }
+    else if(f.stroke && !f.aim){ ctx.save(); ctx.lineCap = 'round';
+      if(f.t < f.warn){ const q = f.t / f.warn; ctx.fillStyle = `rgba(224,53,43,${.06 + q * .14})`; ctx.strokeStyle = `rgba(224,53,43,${.5 + q * .45})`; ctx.lineWidth = 2.5; ctx.setLineDash([14, 9]); ctx.lineDashOffset = -f.t * 60;
+        const an = Math.atan2(f.y2 - f.y1, f.x2 - f.x1), nx = -Math.sin(an) * f.w, ny = Math.cos(an) * f.w;
+        ctx.beginPath(); ctx.moveTo(f.x1 + nx, f.y1 + ny); ctx.lineTo(f.x2 + nx, f.y2 + ny); ctx.lineTo(f.x2 - nx, f.y2 - ny); ctx.lineTo(f.x1 - nx, f.y1 - ny); ctx.closePath(); ctx.fill(); ctx.stroke(); ctx.setLineDash([]);
+        const hx = f.x1 + (f.x2 - f.x1) * q, hy = f.y1 + (f.y2 - f.y1) * q; ctx.strokeStyle = 'rgba(224,53,43,.9)'; ctx.lineWidth = 4; ctx.beginPath(); ctx.moveTo(f.x1, f.y1); ctx.lineTo(hx, hy); ctx.stroke(); }
+      else { const q = (f.t - f.warn) / (f.max - f.warn), sweep = Math.min(1, q * 6), col = TH === 'night' ? '#B9A6FF' : '#111216';
+        ctx.globalAlpha = q > .55 ? (1 - q) / .45 : 1; ctx.fillStyle = col;
+        const an = Math.atan2(f.y2 - f.y1, f.x2 - f.x1), c = Math.cos(an), sn = Math.sin(an), L = Math.hypot(f.x2 - f.x1, f.y2 - f.y1) * sweep;
+        ctx.translate(f.x1, f.y1); ctx.rotate(an); ctx.beginPath(); ctx.moveTo(0, 0);
+        for(let i = 0; i <= 24; i++){ const k = i / 24, wv = f.w * (k < .08 ? k / .08 : k > .85 ? Math.max(.15, (1 - k) / .15) : 1) * (1 + Math.sin(k * 17 + f.seed) * .12); ctx.lineTo(L * k, -wv); }
+        for(let i = 24; i >= 0; i--){ const k = i / 24, wv = f.w * (k < .08 ? k / .08 : k > .85 ? Math.max(.15, (1 - k) / .15) : 1) * (1 + Math.cos(k * 13 + f.seed) * .12); ctx.lineTo(L * k, wv * .9); }
+        ctx.closePath(); ctx.fill(); ctx.strokeStyle = 'rgba(255,255,255,.18)'; ctx.lineWidth = 2; for(const o of [-.45, .1, .5]){ ctx.beginPath(); ctx.moveTo(L * .1, f.w * o); ctx.lineTo(L * .8, f.w * o * .8); ctx.stroke(); } }
+      ctx.restore(); ctx.globalAlpha = 1; }
     else if(f.flashW){ ctx.save(); ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.globalAlpha = (1 - k) * .7; ctx.fillStyle = '#fff'; ctx.fillRect(0, 0, ctx.canvas.width, ctx.canvas.height); ctx.restore(); }
   }
 }
@@ -1535,6 +1577,12 @@ function draw(){
     if(e.boss){ // 머리 장식: 왕관 또는 베일
       const hy = e.y - e.r * .95, k = e.rise > 0 ? Math.min(1, (1 - e.rise / e.riseMax) * 1.4) : 1; ctx.save(); ctx.globalAlpha *= k;
       if(e.kind === 'king'){ ctx.fillStyle = '#E8B33A'; ctx.strokeStyle = '#8A5A00'; ctx.lineWidth = 2; ctx.beginPath(); const cw = e.r * .9; ctx.moveTo(e.x - cw / 2, hy + 10); for(let i = 0; i <= 4; i++){ const xx = e.x - cw / 2 + cw * i / 4; ctx.lineTo(xx, hy - (i % 2 ? 2 : 18)); ctx.lineTo(xx + (i < 4 ? cw / 8 : 0), hy + 2); } ctx.lineTo(e.x + cw / 2, hy + 10); ctx.closePath(); ctx.fill(); ctx.stroke(); ctx.fillStyle = '#E0352B'; ctx.beginPath(); ctx.arc(e.x, hy - 4, 4, 0, TAU); ctx.fill(); }
+      else if(e.kind === 'scribe'){ // 갓과 등에 멘 큰 붓
+        ctx.save(); ctx.translate(e.x + e.r * .55, e.y - e.r * .2); ctx.rotate(.5 + Math.sin(time * 1.6) * .08); ctx.fillStyle = '#9B6B3A'; ctx.fillRect(-4, -e.r * 1.5, 8, e.r * 1.3); ctx.fillStyle = '#E8DCC0'; ctx.fillRect(-6, -e.r * 1.62, 12, 10);
+        ctx.fillStyle = TH === 'night' ? '#C9B8FF' : '#111216'; ctx.beginPath(); ctx.moveTo(-7, -e.r * .2); ctx.quadraticCurveTo(-9, e.r * .25, 0, e.r * .55); ctx.quadraticCurveTo(9, e.r * .25, 7, -e.r * .2); ctx.closePath(); ctx.fill(); ctx.restore();
+        ctx.fillStyle = 'rgba(20,16,12,.92)'; ctx.strokeStyle = 'rgba(255,255,255,.25)'; ctx.lineWidth = 1.5; ctx.beginPath(); ctx.ellipse(e.x, hy + 6, e.r * .95, e.r * .2, 0, 0, TAU); ctx.fill(); ctx.stroke();
+        ctx.beginPath(); ctx.moveTo(e.x - e.r * .34, hy + 6); ctx.lineTo(e.x - e.r * .28, hy - e.r * .42); ctx.quadraticCurveTo(e.x, hy - e.r * .5, e.x + e.r * .28, hy - e.r * .42); ctx.lineTo(e.x + e.r * .34, hy + 6); ctx.closePath(); ctx.fill(); ctx.stroke();
+        ctx.fillStyle = '#E0352B'; ctx.beginPath(); ctx.arc(e.x, hy - e.r * .1, 3, 0, TAU); ctx.fill(); }
       else { ctx.strokeStyle = 'rgba(120,170,230,.8)'; ctx.lineWidth = 3; for(let i = -2; i <= 2; i++){ ctx.beginPath(); ctx.moveTo(e.x + i * 8, hy); ctx.quadraticCurveTo(e.x + i * 14 + Math.sin(time * 2 + i) * 6, hy + e.r * .5, e.x + i * 18, hy + e.r * 1.1); ctx.stroke(); } ctx.fillStyle = '#9CC8FF'; ctx.beginPath(); ctx.arc(e.x, hy - 2, 6, 0, TAU); ctx.fill(); }
       ctx.restore(); }
     if(e.elite || e.boss){ ctx.strokeStyle = 'rgba(224,53,43,.85)'; ctx.lineWidth = e.boss ? 4 : 2.5; ctx.setLineDash([e.r * .5, e.r * .22]); ctx.lineDashOffset = -time * 30; ctx.beginPath(); ctx.arc(e.x, e.y, e.r * 1.18, 0, TAU); ctx.stroke(); ctx.setLineDash([]); }
@@ -1565,7 +1613,7 @@ function draw(){
       ctx.fillStyle = 'rgba(255,255,255,.35)'; ctx.beginPath(); ctx.ellipse(e.x - e.r * .45, e.y - e.r * .25, e.r * .14, e.r * .4, -.2, 0, TAU); ctx.fill();
       if(e.pour > 0){ ctx.strokeStyle = `rgba(47,92,143,${.5 + Math.sin(time * 30) * .3})`; ctx.lineWidth = 3; ctx.setLineDash([6, 5]); ctx.beginPath(); ctx.arc(e.x, e.y, e.r + 22, 0, TAU); ctx.stroke(); ctx.setLineDash([]); }
       const w = 40; ctx.fillStyle = 'rgba(112,115,124,.25)'; ctx.fillRect(e.x - w / 2, e.y - e.r - 26, w, 4); ctx.fillStyle = '#2F5C8F'; ctx.fillRect(e.x - w / 2, e.y - e.r - 26, w * Math.max(0, e.hp / e.maxHp), 4); }
-    if(e.boss){ // 왕관
+    if(e.boss && e.kind !== 'scribe'){ // 왕관
       ctx.fillStyle = e.kind === 'queen' ? '#7FE0E0' : '#FFD45C';
       ctx.beginPath(); const cy = e.y - e.r - 4;
       ctx.moveTo(e.x - 22, cy + 10); ctx.lineTo(e.x - 22, cy - 6); ctx.lineTo(e.x - 11, cy + 3); ctx.lineTo(e.x, cy - 12); ctx.lineTo(e.x + 11, cy + 3); ctx.lineTo(e.x + 22, cy - 6); ctx.lineTo(e.x + 22, cy + 10); ctx.closePath(); ctx.fill();
