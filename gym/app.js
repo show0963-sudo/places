@@ -162,16 +162,16 @@ function renderToday(){
   const v=$('#v-today'), t=today();
   if(S.session && S.session.date!==t && !S.session.items.some(it => it.sets.some(s => s.done))) { S.session=null; saveSession(); }
   if(S.session) return renderSession(v);
-  const type=todayType(), done=S.logs.filter(l => l.date===t), plan=buildPlan(type||'mob'), st=weekStats();
+  const type=todayType(), done=S.logs.filter(l => l.date===t), plan=buildPlan(type||'mob'), st=weekStats(), tsp=todaySports();
   const food=foodTotals(t), tg=targets();
-  v.innerHTML = `<div class="hello"><h1>${fmtDay(t)}</h1><p>${type?`오늘은 <b>${esc(D.DAYS[type].n)}</b> 날이에요. ${esc(tierName())} 기구로 ${plan.min}분 짜 두었어요.`:'오늘은 쉬는 날이에요. 가볍게 몸을 풀면 내일 운동이 더 잘 돼요.'}</p></div>
+  v.innerHTML = `<div class="hello"><h1>${fmtDay(t)}</h1><p>${type?`오늘은 <b>${esc(D.DAYS[type].n)}</b> 날이에요. ${esc(tierName())} 기구로 ${plan.min}분 짜 두었어요.`:tsp.length?'':'오늘은 쉬는 날이에요. 가볍게 몸을 풀면 내일 운동이 더 잘 돼요.'}${tsp.length?` 오늘은 <b>${tsp.map(k => esc(SPK[k].n)).join('·')}</b> 연습도 있어요.`:''}</p></div>
   <div class="grid2"><div>
     <div class="card">
       <div class="spread"><h2>${type?'오늘의 운동':'가벼운 스트레칭'} ${tip(`목표 "${G().n}", 수준 "${lvl().n}", 기구 "${tierName()}", 운동 시간 ${settings.minutes}분에 맞춰 골랐어요. 같은 주에는 같은 동작이 나오고, 지난번 기록을 보고 무게를 조금씩 올려 드려요.`)}</h2><span class="tag acc">${plan.min}분</span></div>
       ${done.length?`<p class="small" style="margin:0 0 10px;color:var(--ok)">${ico('check')} 오늘 ${done.length}번 운동했어요. 더 해도 좋아요.</p>`:''}
       <ol class="plan">${plan.items.map((x,j) => { const e=EXK[x.k], r=rx(e), kg=suggestKg(e); return `<li><span class="pn">${j+1}</span><div class="grow"><b>${esc(e.n)}</b><small>${D.GROUPS[e.g]} · ${r.sets>1?`${r.sets}세트 × `:''}${r.lo?`${r.lo}~`:''}${r.target}${r.unit}${kg?` · ${kg}kg 추천`:''}${x.fin?' · 마무리':''}</small></div>
-        <button class="btn sm ghost" data-swap="${x.i}" data-k="${x.k}" data-slot="${x.slot}" data-tip="같은 부위의 다른 동작으로 바꿔요.">${ico('swap')}</button><button class="btn sm ghost" data-move="${x.k}" aria-label="${esc(e.n)} 동작 보기">${ico('moves')}</button></li>`; }).join('')}</ol>
-      <div class="row" style="margin-top:14px"><button class="btn primary" id="startBtn">${ico('play')}운동 시작</button>${plan.items.some(x => CAM.has(x.k))?`<button class="btn" id="camStart" data-tip="운동을 시작하고 첫 동작부터 3D 시범을 보며 카메라로 같이 해요.">${ico('cam')}카메라로 같이 하기</button>`:''}<button class="btn" data-go="plan">${ico('plan')}일정 바꾸기</button>${!type?`<button class="btn ghost" id="forceBtn" data-tip="쉬는 날이지만 운동하고 싶을 때 눌러요. 이번 주 순서의 다음 운동을 보여 줘요.">그래도 운동하기</button>`:''}</div>
+        <button class="btn sm ghost" data-swap="${x.i}" data-k="${x.k}" data-slot="${x.slot}" data-tip="같은 부위의 다른 동작으로 바꿔요.">${ico('swap')}</button><button class="btn sm ghost" data-move="${x.k}" aria-label="${esc(e.n)} 동작 보기">${ico('moves')}</button></li>`; }).join('')}${tsp.map(k => { const sp=SPK[k]; return `<li><span class="pn sp">${spIco(k)}</span><div class="grow"><b>${esc(sp.n)} 연습</b><small>${esc(sp.drills[0].n)} · 카메라 자세 분석</small></div><button class="btn sm ghost" data-qsp="${k}" aria-label="${esc(sp.n)} 보기">${ico('cam')}</button></li>`; }).join('')}</ol>
+      <div class="row" style="margin-top:14px">${type||tsp.length?`<button class="btn primary" id="goBtn" data-tip="시범을 보며 카메라로 따라 하면 횟수를 세고, 세트가 끝나면 쉬는 시간 뒤 다음 세트로 저절로 넘어가요. 끝나면 기록도 저절로 저장돼요.">${ico('play')}오늘 운동하기</button>`:''}<button class="btn ${type||tsp.length?'':'primary'}" id="startBtn" data-tip="카메라 없이 세트마다 직접 체크하며 해요.">${ico('check')}직접 체크하며 하기</button><button class="btn" data-go="plan">${ico('plan')}일정 바꾸기</button>${!type?`<button class="btn ghost" id="forceBtn" data-tip="쉬는 날이지만 운동하고 싶을 때 눌러요. 이번 주 순서의 다음 운동을 보여 줘요.">그래도 운동하기</button>`:''}</div>
     </div>
     <div class="card"><h2>이번 주 ${tip('월요일부터 오늘까지 합계예요. 운동량은 들어 올린 무게 × 횟수의 합이고, 맨몸 동작은 체중의 60%로 계산해요.')}</h2>
       <div class="stats"><div class="stat"><small>운동</small><b>${st.n}<em>/${settings.days.length}회</em></b></div><div class="stat"><small>시간</small><b>${st.min}<em>분</em></b></div><div class="stat"><small>운동량</small><b>${num(st.vol)}<em>kg</em></b></div><div class="stat"><small>연속</small><b>${streakWeeks()}<em>주</em></b></div></div>
@@ -186,7 +186,7 @@ function renderToday(){
   </div></div>`;
   bindRoomCard(v);
   $('#startBtn',v).onclick = () => startSession(plan);
-  $('#camStart',v) && ($('#camStart',v).onclick = () => { startSession(plan); const i=S.session.items.findIndex(it => CAM.has(it.k) && EXK[it.k].u!=='min'); if(i>=0) followMove(S.session.items[i].k, i); });
+  $('#goBtn',v) && ($('#goBtn',v).onclick = () => startGuided(type?plan:{type:'sport', name:tsp.map(k => SPK[k].n).join('·')+' 연습', items:[]}, tsp));
   $('#forceBtn',v) && ($('#forceBtn',v).onclick = () => { const sp=split(), n=weekLogs().filter(l => l.type!=='mob' && l.type!=='sport').length; startSession(buildPlan(sp[n % sp.length])); });
   $('#setupBtn',v).onclick = openSetup;
   bindPlanButtons(v);
@@ -211,30 +211,35 @@ function startSession(plan){
 }
 function renderSession(v){
   const s=S.session, st=sessionStats(s);
-  v.innerHTML = `<div class="hello"><h1>${esc(s.name)}</h1><p>세트를 마치면 체크를 눌러요. 쉬는 시간 타이머가 자동으로 켜져요.</p></div>
+  v.innerHTML = `<div class="hello"><h1>${esc(s.name)}</h1><p>${s.guided?'자세 도우미가 동작마다 시범과 카메라를 열고, 횟수를 세고, 쉬는 시간 뒤 다음 세트로 넘어가요.':'세트를 마치면 체크를 눌러요. 쉬는 시간 타이머가 자동으로 켜져요.'}</p></div>
+  ${s.guided&&tmr.id==null?`<div class="card guide-bar"><div class="grow"><b>${s.paused?'잠깐 멈췄어요':'자세 도우미'}</b><small>${(() => { const n=nextStep(); if(n){ const it=s.items[n.i]; return `다음: ${esc(EXK[it.k].n)} ${n.j+1}/${it.sets.length}세트`; } return (s.sports||[]).some(x => !x.done)?'다음: 종목 카메라 연습':'모든 세트를 마쳤어요'; })()}</small></div><button class="btn primary" id="resumeBtn">${ico('play')}${s.paused?'이어서 하기':'다음 하기'}</button></div>`:''}
   <div class="card sticky-sum"><div class="stats"><div class="stat"><small>시간</small><b id="liveDur">${st.dur}<em>분</em></b></div><div class="stat"><small>세트</small><b>${st.sets}</b></div><div class="stat"><small>운동량</small><b>${num(st.vol)}<em>kg</em></b></div><div class="stat"><small>열량</small><b>${num(st.kcal)}<em>kcal</em></b></div></div></div>
   ${s.items.map((it,i) => { const e=EXK[it.k], r=rx(e); const unit=e.u==='min'?'분':e.u==='sec'?'초':'회';
     return `<div class="card ex ${it.sets.every(x => x.done)?'done':''}"><div class="spread"><div><h2 style="margin:0">${esc(e.n)} ${tip(exTip(e))}</h2><small class="muted">${D.GROUPS[e.g]} · 목표 ${r.lo?`${r.lo}~`:''}${r.target}${r.unit}${e.w&&suggestKg(e)?` · 추천 ${suggestKg(e)}kg`:''}</small></div><div class="row" style="gap:6px;flex-wrap:nowrap">${CAM.has(e.k)&&e.u!=='min'&&!it.sets.every(x => x.done)?`<button class="btn sm primary" data-follow="${i}" data-tip="시범을 보며 같이 하면 카메라가 횟수와 자세를 봐 주고 이 세트에 기록해요.">${ico('cam')}따라 하기</button>`:''}<button class="btn sm ghost" data-move="${e.k}">${ico('moves')}동작</button></div></div>
       <div class="sets">${it.sets.map((x,j) => `<div class="setrow ${x.done?'on':''}"><span class="sn">${j+1}</span>
-        ${e.w?`<label class="mini"><input type="number" inputmode="decimal" step="0.5" min="0" value="${esc(x.kg)}" data-kg="${i}:${j}" aria-label="${j+1}세트 무게"><em>kg</em></label>`:'<span class="mini muted">맨몸</span>'}
+        ${e.w?`<span class="kgs" title="지난 기록으로 정한 무게예요. +/−로 바꿔요"><button data-kgd="${i}:${j}:-1" aria-label="${j+1}세트 무게 줄이기" ${x.done?'disabled':''}>−</button><b>${x.kg||0}kg</b><button data-kgd="${i}:${j}:1" aria-label="${j+1}세트 무게 늘리기" ${x.done?'disabled':''}>+</button></span>`:'<span class="mini muted">맨몸</span>'}
         <label class="mini"><input type="number" inputmode="numeric" min="0" value="${esc(x.reps)}" data-reps="${i}:${j}" aria-label="${j+1}세트 ${unit}"><em>${unit}</em></label>
         ${x.form?`<span class="tag ${x.form>=75?'ok':'warn'}" title="카메라 자세 점수">${x.form}점</span>`:''}<button class="chk ${x.done?'on':''}" data-done="${i}:${j}" aria-label="${j+1}세트 마침" aria-pressed="${x.done}">${ico('check')}</button></div>`).join('')}</div>
       <button class="btn sm ghost" data-addset="${i}">${ico('plus')}세트 더하기</button></div>`; }).join('')}
   <div class="card"><div class="row"><button class="btn primary" id="finBtn">${ico('check')}운동 마치기</button><button class="btn" id="addEx">${ico('plus')}동작 더하기</button><button class="btn danger" id="quitBtn">그만두기</button></div></div>`;
   $$('[data-kg],[data-reps]',v).forEach(inp => inp.onchange = () => { const [i,j]=(inp.dataset.kg||inp.dataset.reps).split(':').map(Number); s.items[i].sets[j][inp.dataset.kg?'kg':'reps']=inp.value; if(inp.dataset.kg){ s.items[i].sets.forEach((x,jj) => { if(jj>j && !x.done && !x.kg) x.kg=inp.value; }); } saveSession(); renderSession(v); });
   $$('[data-done]',v).forEach(b => b.onclick = () => { const [i,j]=b.dataset.done.split(':').map(Number), x=s.items[i].sets[j]; x.done=!x.done; saveSession();
-    if(x.done){ const e=EXK[s.items[i].k]; const last=j===s.items[i].sets.length-1; if(e.u!=='min') startTimer(last?Math.max(60,G().rest):G().rest, last?'다음 동작 준비':'쉬는 시간'); navigator.vibrate && navigator.vibrate(30); }
+    if(x.done){ const e=EXK[s.items[i].k]; if(e.u!=='min') restThen(i); navigator.vibrate && navigator.vibrate(30); }
     renderSession(v); });
+  $$('[data-kgd]',v).forEach(b => b.onclick = () => { const [i,j,d]=b.dataset.kgd.split(':').map(Number); stepKg(i, j, d); renderSession(v); });
   $$('[data-addset]',v).forEach(b => b.onclick = () => { const it=s.items[+b.dataset.addset], l=it.sets[it.sets.length-1]; it.sets.push({kg:l?l.kg:'', reps:l?l.reps:10, done:false}); saveSession(); renderSession(v); });
   $$('[data-move]',v).forEach(b => b.onclick = () => openMove(b.dataset.move));
   $$('[data-follow]',v).forEach(b => b.onclick = () => followMove(s.items[+b.dataset.follow].k, +b.dataset.follow));
   $('#addEx',v).onclick = () => pickMoveSheet(k => { const r=rx(EXK[k]); s.items.push({k, sets:Array.from({length:r.sets}, () => ({kg:suggestKg(EXK[k])||'', reps:r.target, done:false}))}); saveSession(); renderSession(v); });
-  $('#quitBtn',v).onclick = e => { if(!confirmInline(e.currentTarget, '정말 그만둘까요?')) return; S.session=null; saveSession(); stopTimer(); wakeLock && wakeLock.release().catch(()=>{}); renderToday(); };
+  $('#quitBtn',v).onclick = e => { if(!confirmInline(e.currentTarget, '정말 그만둘까요?')) return; tmr.onEnd=null; S.session=null; saveSession(); stopTimer(); wakeLock && wakeLock.release().catch(()=>{}); renderToday(); };
   $('#finBtn',v).onclick = finishSession;
+  $('#resumeBtn',v) && ($('#resumeBtn',v).onclick = resumeGuide);
 }
 setInterval(() => { const el=$('#liveDur'); if(el && S.session) el.innerHTML=`${Math.round((Date.now()-S.session.start)/60000)}<em>분</em>`; }, 20000);
 async function finishSession(){
-  const s=S.session; if(!s.items.some(it => it.sets.some(x => x.done))) return toast('마친 세트가 없어요. 세트를 마치면 체크를 눌러 주세요');
+  const s=S.session; if(!s.items.some(it => it.sets.some(x => x.done))){
+    if((s.sports||[]).length){ S.session=null; saveSession(); stopTimer(); wakeLock && wakeLock.release().catch(()=>{}); syncLink(); renderToday(); toast('오늘 연습을 마쳤어요. 기록에 저장했어요'); return; }
+    return toast('마친 세트가 없어요. 세트를 마치면 체크를 눌러 주세요'); }
   s.end=Date.now(); const st=sessionStats(s);
   const prs=[]; s.items.forEach(it => { const e=EXK[it.k]; if(!e.w) return; it.sets.filter(x => x.done && +x.kg>0).forEach(x => { const v1=e1rm(+x.kg, +x.reps); const best=bestE1(it.k); if(v1>best+0.01 && !prs.some(p => p.k===it.k)) prs.push({k:it.k, kg:+x.kg, reps:+x.reps}); }); });
   const log={id:s.id, date:s.date, type:s.type, name:s.name, start:s.start, end:s.end, dur:Math.max(1,st.dur), vol:st.vol, kcal:st.kcal, items:s.items.map(it => ({k:it.k, sets:it.sets.filter(x => x.done).map(x => ({kg:+x.kg||0, reps:+x.reps||0, done:true}))})).filter(it => it.sets.length)};
@@ -252,17 +257,56 @@ async function finishSession(){
 }
 function bestE1(k, excludeId){ let b=0; S.logs.forEach(l => { if(l.id===excludeId) return; l.items.forEach(it => { if(it.k===k) it.sets.forEach(s => { if(+s.kg>0) b=Math.max(b, e1rm(+s.kg, +s.reps)); }); }); }); return b; }
 
+/* ---------- 자세 도우미: 오늘 운동을 한 흐름으로 (시범+카메라 → 저절로 저장 → 쉬는 시간 → 다음 세트·동작 → 종목 연습 → 기록) ---------- */
+function stepKg(i, j, d){ const it=S.session.items[i], x=it.sets[j], kg=+x.kg||0, st=kg<10?1:2.5, nv=Math.max(0, +(kg+d*st).toFixed(1));
+  it.sets.forEach((y,jj) => { if(jj>=j && !y.done) y.kg=nv; }); saveSession(); }
+function nextStep(){ const s=S.session; if(!s) return null; for(let i=0;i<s.items.length;i++){ const j=s.items[i].sets.findIndex(x => !x.done); if(j>=0) return {i,j}; } return null; }
+function startGuided(plan, sports){ startSession(plan); S.session.guided=true; S.session.sports=(sports||[]).map(k => ({k, done:false})); saveSession(); guidedNext(); }
+function guidedNext(){ const s=S.session; if(!s || !s.guided) return; s.paused=false; saveSession(); renderToday();
+  const n=nextStep(); if(n) return guideStep(n.i, n.j);
+  const sp=(s.sports||[]).find(x => !x.done); if(sp) return guideSport(sp);
+  finishSession(); }
+function guideStep(i, j){ const k=S.session.items[i].k, e=EXK[k];
+  if(CAM.has(k) && e.u!=='min') followMove(k, i, {auto:true, onClose:pauseGuide}); else stepSheet(i, j); }
+function pauseGuide(){ const s=S.session; if(!s) return; s.paused=true; saveSession(); tmr.onEnd=null; stopTimer(); renderToday(); toast('잠깐 멈췄어요. "이어서 하기"를 누르면 다시 시작해요'); }
+function resumeGuide(){ if(!S.session) return; S.session.guided=true; guidedNext(); }
+function restThen(i){ const s=S.session, it=s.items[i], last=it.sets.every(x => x.done), sec=last?Math.max(60,G().rest):G().rest;
+  if(!s.guided || s.paused) return startTimer(sec, last?'다음 동작 준비':'쉬는 시간');
+  const n=nextStep(); if(!n && !(s.sports||[]).some(x => !x.done)) return guidedNext();
+  startTimer(n?sec:20, n?(last?'다음 동작 준비':'쉬는 시간'):'잠깐 숨 고르기', {next:n, onEnd:guidedNext}); }
+function stepSheet(i, j){ const it=S.session.items[i], e=EXK[it.k], x=it.sets[j], timed=e.u!=='reps', unit=e.u==='min'?'분':e.u==='sec'?'초':'회';
+  openSheet(`<h2>${esc(e.n)}</h2><p class="sub">${j+1}세트 / ${it.sets.length}세트 · 목표 ${x.reps}${unit}${e.w?` · ${x.kg||0}kg`:''}</p>${demoHTML(it.k)}<ol class="steps">${e.cue.map(c => `<li>${esc(c)}</li>`).join('')}</ol>
+    <p class="small muted">${timed?'시작을 누르면 타이머가 끝날 때 저절로 다음으로 넘어가요.':'이 동작은 아직 카메라로 세지 못해요. 끝나면 눌러 주세요.'}</p>
+    <div class="foot"><button class="btn ghost" id="gsPause">멈추기</button><button class="btn" id="gsSkip">건너뛰기</button><button class="btn primary" id="gsGo">${ico(timed?'play':'check')}${timed?'시작':'끝냈어요'}</button></div>`, s => {
+    mountDemo(s, it.k);
+    $('#gsPause',s).onclick = () => { closeSheet(); pauseGuide(); };
+    $('#gsSkip',s).onclick = () => { it.sets=it.sets.filter(y => y.done); saveSession(); closeSheet(); guidedNext(); };
+    $('#gsGo',s).onclick = () => { closeSheet();
+      if(timed) startTimer(e.u==='min'?x.reps*60:+x.reps, `${e.n} 하는 중`, {doing:true, onEnd:() => { x.done=true; saveSession(); restThen(i); }});
+      else { x.done=true; saveSession(); restThen(i); } };
+  });
+}
+function guideSport(x){ const sp=SPK[x.k], d=sp.drills[0], t0=Date.now();
+  startAnalyze(sp, d, {onSaved:res => { const dur=Math.max(1, Math.round((Date.now()-t0)/60000)), met=typeof MET[sp.k]==='object'?3.5:(MET[sp.k]||5);
+      S.logs.push({id:uid(), date:today(), type:'sport', sport:sp.k, name:sp.n, sub:`카메라 연습 · ${d.n} ${res.score}점${res.n>1?` (${res.n}번)`:''}`, start:t0, end:Date.now(), dur, vol:0, kcal:Math.round(met*bw()*dur/60), items:[], sp:{kind:'카메라 연습', drill:d.k, score:res.score}}); saveLogs(); },
+    onClosed:() => { x.done=true; saveSession(); if(S.session && S.session.guided) guidedNext(); else renderToday(); }});
+}
+const todaySports = (d=today()) => { const wd=parseYmd(d).getDay(); return Object.entries(settings.sportPlan||{}).filter(([k,ds]) => SPK[k] && (ds||[]).includes(wd)).map(([k]) => k); };
+
 /* ---------- 쉬는 시간 타이머 ---------- */
 let tmr={left:0, total:0, id:null, label:''}, actx=null;
 function beep(){ try { actx=actx||new (window.AudioContext||window.webkitAudioContext)(); [0,.25,.5].forEach(t => { const o=actx.createOscillator(), g=actx.createGain(); o.frequency.value=880; g.gain.setValueAtTime(.0001, actx.currentTime+t); g.gain.exponentialRampToValueAtTime(.25, actx.currentTime+t+.02); g.gain.exponentialRampToValueAtTime(.0001, actx.currentTime+t+.18); o.connect(g).connect(actx.destination); o.start(actx.currentTime+t); o.stop(actx.currentTime+t+.2); }); } catch(e){} }
-function startTimer(sec, label){ tmr={left:sec, total:sec, label, id:tmr.id, end:Date.now()+sec*1000}; clearInterval(tmr.id); tmr.id=setInterval(tick, 250); drawTimer(); }
+function startTimer(sec, label, opt={}){ tmr={left:sec, total:sec, label, id:tmr.id, end:Date.now()+sec*1000, next:opt.next||null, onEnd:opt.onEnd||null, doing:!!opt.doing}; clearInterval(tmr.id); tmr.id=setInterval(tick, 250); drawTimer(); }
 function stopTimer(){ clearInterval(tmr.id); tmr.id=null; $('#timer').hidden=true; }
-function tick(){ tmr.left=Math.max(0, Math.round((tmr.end-Date.now())/1000)); if(tmr.left<=0){ beep(); navigator.vibrate && navigator.vibrate([200,100,200]); stopTimer(); toast('쉬는 시간이 끝났어요. 다음 세트 해요'); return; } drawTimer(); }
-function drawTimer(){ const t=$('#timer'), k=tmr.left/tmr.total, C=2*Math.PI*22; t.hidden=false;
+function tick(){ tmr.left=Math.max(0, Math.round((tmr.end-Date.now())/1000)); if(tmr.left<=0){ beep(); navigator.vibrate && navigator.vibrate([200,100,200]); const f=tmr.onEnd; stopTimer(); if(f) f(); else toast('쉬는 시간이 끝났어요. 다음 세트 해요'); return; } drawTimer(); }
+function drawTimer(){ const t=$('#timer'), k=tmr.left/tmr.total, C=2*Math.PI*22; t.hidden=false; t.classList.toggle('big', !!(tmr.next||tmr.onEnd));
+  const nx=tmr.next, nit=nx&&S.session&&S.session.items[nx.i], ne=nit&&EXK[nit.k], ns=nit&&nit.sets[nx.j];
   t.innerHTML = `<svg viewBox="0 0 52 52" class="ring" aria-hidden="true"><circle cx="26" cy="26" r="22"/><circle cx="26" cy="26" r="22" class="on" style="stroke-dasharray:${C};stroke-dashoffset:${C*(1-k)}"/></svg>
     <div class="tm"><small>${esc(tmr.label)}</small><b>${Math.floor(tmr.left/60)}:${pad(tmr.left%60)}</b></div>
-    <button class="btn sm" data-t="-15">-15초</button><button class="btn sm" data-t="15">+15초</button><button class="btn sm primary" data-t="0">건너뛰기</button>`;
-  $$('[data-t]',t).forEach(b => b.onclick = () => { const d=+b.dataset.t; if(!d) return stopTimer(); tmr.end+=d*1000; tmr.total=Math.max(tmr.total, Math.round((tmr.end-Date.now())/1000)); tick(); }); }
+    <button class="btn sm" data-t="-15">-15초</button><button class="btn sm" data-t="15">+15초</button><button class="btn sm primary" data-t="0">${tmr.doing?'끝냈어요':tmr.onEnd?'바로 시작':'건너뛰기'}</button>
+    ${ne?`<div class="tnext"><small>다음</small><b>${esc(ne.n)}</b><span>${nx.j+1}/${nit.sets.length}세트 · ${ns.reps}${ne.u==='sec'?'초':ne.u==='min'?'분':'회'}</span>${ne.w?`<span class="kgs"><button data-nkg="-1" aria-label="무게 줄이기">−</button><b>${ns.kg||0}kg</b><button data-nkg="1" aria-label="무게 늘리기">+</button></span>`:''}<button class="btn sm ghost" data-t="pause">멈추기</button></div>`:tmr.onEnd&&!tmr.doing?`<div class="tnext"><small>다음</small><b>${S.session&&(S.session.sports||[]).some(x => !x.done)?'종목 카메라 연습':'운동 마무리·기록 저장'}</b><button class="btn sm ghost" data-t="pause">멈추기</button></div>`:''}`;
+  $$('[data-nkg]',t).forEach(b => b.onclick = () => { stepKg(nx.i, nx.j, +b.dataset.nkg); drawTimer(); });
+  $$('[data-t]',t).forEach(b => b.onclick = () => { if(b.dataset.t==='pause') return pauseGuide(); const d=+b.dataset.t; if(!d){ const f=tmr.onEnd; stopTimer(); return f&&f(); } tmr.end+=d*1000; tmr.total=Math.max(tmr.total, Math.round((tmr.end-Date.now())/1000)); tick(); }); }
 
 /* ---------- 동작 ---------- */
 function renderMoves(){
@@ -330,7 +374,7 @@ const DEMO = new Set('squat goblet pushup kneepush lunge bridge plank crunch jac
 // 3D 시범이 있는 동작은 카메라로 횟수와 자세를 봐 줘요. 영상은 기기 밖으로 나가지 않아요.
 const CAM = DEMO;
 let followMod=null;
-async function followMove(k, i){
+async function followMove(k, i, opt={}){
   const e=EXK[k], r=rx(e); let j=-1, target=r.target, setLabel='한 세트 따라 하기';
   if(S.session && i!=null){ const it=S.session.items[i]; j=it.sets.findIndex(x => !x.done);
     if(j<0){ const l=it.sets[it.sets.length-1]; it.sets.push({kg:l?l.kg:'', reps:l?l.reps:r.target, done:false}); j=it.sets.length-1; saveSession(); }
@@ -339,7 +383,7 @@ async function followMove(k, i){
   try{ followMod = followMod || await import('./coach/follow.js'); }
   catch(err){ console.warn(err); toast('따라 하기 화면을 불러오지 못했어요. 인터넷 연결을 확인해 주세요'); return; }
   closeSheet();
-  followMod.openFollow({k, name:e.n, target, setLabel, saveLabel:(S.session && i!=null)?'세트 저장':'기록에 넣기', onDone:res => saveFollow(k, i, j, res)});
+  followMod.openFollow({k, name:e.n, target, setLabel, auto:!!opt.auto, saveLabel:(S.session && i!=null)?(opt.auto?'저장하고 다음':'세트 저장'):'기록에 넣기', onDone:res => saveFollow(k, i, j, res), onClose:opt.onClose});
 }
 const camWeek = () => { const ws=weekStart(today()); return S.cam.filter(c => c.date>=ws).reduce((a,c) => a+(c.pts||0), 0); };
 async function saveFollow(k, i, j, res){
@@ -347,7 +391,7 @@ async function saveFollow(k, i, j, res){
   S.cam.push({date:today(), k, reps:res.reps, good:res.good, score:res.score, pts}); S.cam=S.cam.slice(-500); LS.set('cam', S.cam);
   if(S.session && i!=null && S.session.items[i]){
     const it=S.session.items[i], x=it.sets[j]; x.reps=res.reps; x.done=true; x.form=res.score; saveSession();
-    const last=it.sets.every(s => s.done); startTimer(last?Math.max(60,G().rest):G().rest, last?'다음 동작 준비':'쉬는 시간');
+    restThen(i);
     renderToday(); toast(`${j+1}세트 ${res.reps}${e.u==='sec'?'초':'회'} 저장, 자세 ${res.score}점`);
   } else {
     const now=Date.now(), item={k, sets:[{kg:0, reps:res.reps, done:true, form:res.score}]}, st=sessionStats({start:now-60000, end:now, items:[item]});
@@ -485,6 +529,7 @@ function renderSport(){
   <div class="grid2"><div>
     <div class="card sp-hero"><div class="spread"><div class="sp-title"><span class="sp-badge">${spIco(sp.k)}</span><div><h2 style="margin:0">${esc(sp.n)}</h2><small class="muted">${esc(sp.tagline)}</small></div></div>
       <button class="btn primary sm" id="spRec">${ico('plus')}기록하기</button></div>
+      <div class="row sp-days" style="margin-top:12px"><span class="small muted">연습 요일 ${tip('고른 요일에는 "오늘 운동하기"에 이 종목 카메라 연습이 함께 들어가고, 누크 OS 일정에도 보여요.')}</span><div class="chips">${[1,2,3,4,5,6,0].map(d => `<button class="chip sm ${((settings.sportPlan||{})[sp.k]||[]).includes(d)?'on':''}" data-spday="${d}">${WD[d]}</button>`).join('')}</div></div>
       <div class="stats" style="margin-top:14px">${stats.map(([n,val]) => `<div class="stat"><small>${esc(n)}</small><b>${esc(val)}</b></div>`).join('')}</div></div>
     <div class="card"><h2>카메라 자세 분석 ${tip('폰을 세워 두고 평소처럼 하면 관절을 찾아 한 번 한 번을 자동으로 잡아요. 슬로모션으로 다시 보고, 기준으로 정한 클립과 나란히 전후를 비교해요. 영상은 이 기기 밖으로 나가지 않아요.')}</h2>
       ${sp.hand?`<div class="row" style="margin:0 0 10px"><span class="small muted">주로 쓰는 손</span><div class="seg" id="spHand">${[['R','오른손'],['L','왼손']].map(([k,n]) => `<button data-h="${k}" class="${settings.hand===k?'on':''}">${n}</button>`).join('')}</div></div>`:''}
@@ -509,6 +554,7 @@ function renderSport(){
   </div></div>`;
   $$('[data-sp]',v).forEach(b => b.onclick = () => { settings.sport=b.dataset.sp; saveSettings(); renderSport(); });
   $('#spEdit',v).onclick = editSports;
+  $$('[data-spday]',v).forEach(b => b.onclick = () => { const d=+b.dataset.spday, pl=settings.sportPlan=settings.sportPlan||{}, cur=pl[sp.k]||[]; pl[sp.k]=cur.includes(d)?cur.filter(x => x!==d):[...cur, d].sort(); if(!pl[sp.k].length) delete pl[sp.k]; saveSettings(); renderSport(); });
   $('#spRec',v).onclick = () => recordSport(sp);
   $$('[data-h]',v).forEach(b => b.onclick = () => { settings.hand=b.dataset.h; saveSettings(); renderSport(); });
   $$('[data-drill]',v).forEach(b => b.onclick = () => startAnalyze(sp, DRK[b.dataset.drill]));
@@ -559,12 +605,13 @@ function recordSport(sp, preset){
   openSheet('', draw);
 }
 let sportMod=null;
-async function startAnalyze(sp, d){
+async function startAnalyze(sp, d, hook={}){
   try { sportMod = sportMod || await import('./sport/analyze.js'); }
-  catch(err){ console.warn(err); toast('자세 분석 화면을 불러오지 못했어요. 인터넷 연결을 확인해 주세요'); return; }
-  sportMod.openAnalyze({sport:sp, drill:d, metrics:SP.METRICS, hand:settings.hand, onClose:() => renderSport(), onSave:async res => {
+  catch(err){ console.warn(err); toast('자세 분석 화면을 불러오지 못했어요. 인터넷 연결을 확인해 주세요'); hook.onClosed && hook.onClosed(); return; }
+  sportMod.openAnalyze({sport:sp, drill:d, metrics:SP.METRICS, hand:settings.hand, onClose:() => hook.onClosed ? hook.onClosed() : renderSport(), onSave:async res => {
+    hook.onSaved && hook.onSaved(res);
     S.sportCam.push({id:uid(), date:today(), ...res}); S.sportCam=S.sportCam.slice(-300); LS.set('sportCam', S.sportCam);
-    toast(`${d.n} ${res.score}점을 저장했어요`); renderSport();
+    toast(`${d.n} ${res.score}점을 저장했어요`); if(!hook.onClosed) renderSport();
     if(settings.autoRank && await sbUser()) submitSportRank(d.k).then(() => loadSportBoard()).catch(() => {});
   }});
 }
@@ -654,7 +701,9 @@ function planEvents(){ // 앞으로 운동 일정(요일 반복) → 누크 링�
   if(!settings.days.length) return [];
   const BY=['SU','MO','TU','WE','TH','FR','SA'], t=today(); let d=t; for(let i=0;i<7 && !settings.days.includes(parseYmd(d).getDay());i++) d=addDays(d,1);
   const [h,m]=settings.time.split(':').map(Number), endM=h*60+m+settings.minutes, end=`${pad(Math.floor(endM/60)%24)}:${pad(endM%60)}`;
-  return [{id:'gym-weekly', title:'운동방: 오늘의 운동', start:`${d}T${settings.time}`, end:`${d}T${end}`, rrule:'FREQ=WEEKLY;BYDAY='+settings.days.map(x => BY[x]).join(','), alarm:10, note:`${G().n}, ${tierName()} 기구, ${settings.minutes}분. https://show0963-sudo.github.io/places/gym/`}];
+  const spEv=Object.entries(settings.sportPlan||{}).filter(([k,ds]) => SPK[k] && ds.length).map(([k,ds]) => { let d2=t; for(let i=0;i<7 && !ds.includes(parseYmd(d2).getDay());i++) d2=addDays(d2,1);
+    return {id:'gym-sp-'+k, title:`운동방: ${SPK[k].n} 연습`, start:`${d2}T${settings.time}`, end:`${d2}T${end}`, rrule:'FREQ=WEEKLY;BYDAY='+ds.map(x => BY[x]).join(','), alarm:10, note:`${SPK[k].n} 카메라 자세 연습. https://show0963-sudo.github.io/places/gym/#sport`}; });
+  return [...spEv, {id:'gym-weekly', title:'운동방: 오늘의 운동', start:`${d}T${settings.time}`, end:`${d}T${end}`, rrule:'FREQ=WEEKLY;BYDAY='+settings.days.map(x => BY[x]).join(','), alarm:10, note:`${G().n}, ${tierName()} 기구, ${settings.minutes}분. https://show0963-sudo.github.io/places/gym/`}];
 }
 function exportICS(){ const ev=planEvents(); if(!ev.length) return toast('운동하는 요일을 먼저 골라 주세요'); NL.download('운동방-일정.ics', NL.toICS(ev, '블레스 누크 운동방')); toast('.ics 파일을 받았어요. 캘린더 앱에서 열어 주세요'); }
 $('#icsIn').onchange = async e => { const f=e.target.files[0]; e.target.value=''; if(!f) return; const list=NL.parseICS(await f.text()).filter(x => x.start && x.start.slice(0,10)>=addDays(today(),-1)).slice(0,300);
