@@ -3,7 +3,8 @@
    - 클립은 슬로모션으로 다시 보며 뼈대·손 궤적·핵심 순간(탑, 타점 등)을 겹쳐 보여 주고, 기준 클립과 나란히 전후를 비교해요.
    - 영상은 이 기기 메모리에만 잠깐 있고 저장·전송하지 않아요. 기준 클립은 관절 좌표와 작은 사진 한 장만 이 기기에 저장해요.
    쓰는 법: openAnalyze({sport, drill, hand:'R'|'L', onSave(result), onClose()}) */
-import { landmarker, openCamera, camErrorText } from '../coach/pose/mp.js';
+import { landmarker, openCamera, camErrorText } from '../../shared/pose/mp.js';
+import { drawSkeleton, drawTrail as glowTrail, drawOld, chip } from '../../shared/pose/skin.js';
 
 const D2R = Math.PI / 180;
 const clamp = (v, a, b) => Math.min(b, Math.max(a, v));
@@ -250,24 +251,17 @@ function fitBox(W, H, vw, vh, cover){ const s = cover ? Math.max(W / vw, H / vh)
 function drawPose(ctx, f, box, mirror, o = {}){
   if(!f) return;
   const W = ctx.canvas.width, P = k => { let x = box.ox + lx(f, k) * box.vw * box.s; if(mirror) x = W - x; return [x, box.oy + ly(f, k) * box.vh * box.s]; };
-  const lw = Math.max(2.5, W / 190);
-  ctx.lineCap = 'round'; ctx.lineWidth = lw;
-  for(const [a, b] of BONES){ if(lv(f, a) < .4 || lv(f, b) < .4) continue; const [x1, y1] = P(a), [x2, y2] = P(b);
-    ctx.strokeStyle = o.color || 'rgba(255,255,255,.92)'; ctx.beginPath(); ctx.moveTo(x1, y1); ctx.lineTo(x2, y2); ctx.stroke(); }
-  for(const k of KP){ if(lv(f, k) < .4) continue; const [x, y] = P(k); ctx.fillStyle = (o.hot || []).includes(k) ? '#FF9F0A' : (o.dot || '#0A84FF');
-    ctx.beginPath(); ctx.arc(x, y, k === 0 ? lw * 2.2 : lw * 1.4, 0, 7); ctx.fill(); }
+  const so = { P, vis:k => lv(f, k), bones:BONES, joints:KP.filter(k => k), head:0, ok:!!o.ok };
+  if(/[?&]skin=old/.test(location.search)) drawOld(ctx, so); else drawSkeleton(ctx, so);
   return P;
 }
+// 손 궤적: 최근 일부만 빛 꼬리로(오래된 쪽은 사라져요)
 function drawTrail(ctx, F, upto, ks, box, mirror){
-  const W = ctx.canvas.width;
+  const W = ctx.canvas.width, from = Math.max(0, upto - 36);
   for(const k of ks){
-    ctx.lineWidth = Math.max(3, W / 140); ctx.lineCap = 'round';
-    for(let i = 1; i <= upto && i < F.length; i++){
-      if(lv(F[i], k) < .3 || lv(F[i-1], k) < .3) continue;
-      const P = f => { let x = box.ox + lx(f, k) * box.vw * box.s; if(mirror) x = W - x; return [x, box.oy + ly(f, k) * box.vh * box.s]; };
-      const [x1, y1] = P(F[i-1]), [x2, y2] = P(F[i]), a = .25 + .75 * (i / Math.max(1, upto));
-      ctx.strokeStyle = `rgba(255,214,10,${a})`; ctx.beginPath(); ctx.moveTo(x1, y1); ctx.lineTo(x2, y2); ctx.stroke();
-    }
+    const pts = [];
+    for(let i = from; i <= upto && i < F.length; i++){ if(lv(F[i], k) < .3){ pts.push(null); continue; } let x = box.ox + lx(F[i], k) * box.vw * box.s; if(mirror) x = W - x; pts.push([x, box.oy + ly(F[i], k) * box.vh * box.s]); }
+    glowTrail(ctx, pts);
   }
 }
 
@@ -381,7 +375,7 @@ export async function openAnalyze(o){
     ctx.clearRect(0, 0, W, H); if(!f) return;
     const box = fitBox(W, H, video.videoWidth || 4, video.videoHeight || 3, true), mir = S.facing === 'user';
     if(swing) drawTrail(ctx, S.ring, S.ring.length - 1, [15, 16].filter(k => true), box, mir);
-    drawPose(ctx, f, box, mir, { dot:hold && S.tracker && S.tracker.ok ? '#30D158' : '#0A84FF' });
+    drawPose(ctx, f, box, mir, { ok:hold && S.tracker && S.tracker.ok });
   }
 
   async function loop(){
@@ -523,10 +517,10 @@ export async function openAnalyze(o){
         if(isBase && base.thumb && !rp.bimg){ rp.bimg = new Image(); rp.bimg.src = base.thumb; }
         const trailK = isBase ? (base.trail || [16]) : clip.trail;
         if(trailK && trailK.length) drawTrail(g, frames, upto, trailK, box, mir);
-        drawPose(g, f, box, mir, { hot:trailK, color:isBase ? 'rgba(255,255,255,.75)' : undefined, dot:isBase ? '#64B0FF' : undefined });
+        drawPose(g, f, box, mir, {});
         // 핵심 순간 이름
         const ks = isBase ? base.pose.keys || {} : clip.keys || {}, hit = Object.entries(ks).find(([, v]) => v === upto);
-        if(hit && phases[+hit[0].slice(1)]){ g.font = `700 ${Math.round(W / 22)}px Pretendard Variable, sans-serif`; g.fillStyle = '#FFD60A'; g.fillText(phases[+hit[0].slice(1)], 16, Math.round(W / 22) + 12); }
+        if(hit && phases[+hit[0].slice(1)]){ const u = Math.max(W, g.canvas.height) / 150; chip(g, [0, u * 3.2], phases[+hit[0].slice(1)], u); }
       }
       seek.value = fi;
       rv.querySelectorAll('[data-key]').forEach(b => b.classList.toggle('on', clip.keys[b.dataset.key] === fi));
