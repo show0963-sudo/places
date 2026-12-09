@@ -1,5 +1,5 @@
 // 모서리 전술기 바깥 화면: 저장, 세계 지도, 원정대(편성·장비·3D 미리보기), 보상, 업적, 랭킹
-import { E, THREE, makeUnit, play, updateGlints } from './engine.js';
+import { E, THREE, makeUnit, play, updateGlints, gearObject } from './engine.js';
 import { HEROES, MAPS, ACTS, SKILLS, CRESTS, DUOS, ENEMIES, rangeText } from './data.js';
 import * as G from './gear.js';
 import { sfx } from './audio.js';
@@ -24,7 +24,7 @@ function load(){
     G.STARTER[h.id].forEach((b, i) => { if(!b) return; const it = G.makeItem(b, 0, 1); s.bag.push(it); s.heroes[h.id].eq[G.SLOTS[i].id] = it.uid; });
   }
   s.stone = s.stone || 0;
-  for(const h of HEROES){ const p = s.heroes[h.id]; p.star = p.star || 1; p.sk = p.sk || {}; if(p.lv > G.lvCap(p.star)){ p.star = Math.min(G.STAR_MAX, Math.ceil(p.lv / 5)); } }
+  for(const h of HEROES){ const p = s.heroes[h.id]; p.star = p.star || 1; p.br = p.br || {}; if(p.sk){ delete p.sk; } for(const sid in p.br){ const out = []; for(const bid of p.br[sid]){ if(!SKILLS[sid] || !G.branchOpts(SKILLS[sid], out.length).some(o => o.id === bid)) break; out.push(bid); } p.br[sid] = out; } if(p.lv > G.lvCap(p.star)){ p.star = Math.min(G.STAR_MAX, Math.ceil(p.lv / 5)); } }
   s.party = s.party.filter(id => s.unlocked.includes(id)).slice(0, 4); if(!s.party.length) s.party = START_HEROES.slice();
   return s;
 }
@@ -35,7 +35,7 @@ export const actMax = act => MAPS.filter(m => m.act === act).length * 3;
 export const totalStars = () => Object.values(save.stars).reduce((a, s) => a + s.filter(Boolean).length, 0);
 export const mapOpen = i => i === 0 || !!(save.stars[MAPS[i - 1].id] || [])[0];
 export const heroLv = id => save.heroes[id].lv;
-export function gearVisual(hid){ return G.gearOf(save, hid).map(it => it && { slot: it.slot, mesh: G.itemBase(it).mesh, gem: G.itemBase(it).gem, tier: it.tier, up: it.up }); }
+export function gearVisual(hid){ return G.gearOf(save, hid).map(it => it && { slot: it.slot, mesh: G.itemBase(it).mesh, gem: G.itemBase(it).gem, tier: it.tier, up: it.up, set: it.set, ex: it.ex }); }
 export const battleMods = () => G.battleMods(save);
 
 /* ---------- 업적 ---------- */
@@ -71,7 +71,7 @@ export const ACH = [
   { id: 'six', n: '원정대 완성', d: '영웅 여섯 모두 합류', ok: () => save.unlocked.length >= 6 },
   { id: 'star2', n: '첫 승급', d: '영웅 하나를 ★2로 승급', ok: () => HEROES.some(h => (save.heroes[h.id].star || 1) >= 2) },
   { id: 'star2all', n: '정예 원정대', d: '영웅 넷을 ★2로 승급', ok: () => HEROES.filter(h => (save.heroes[h.id].star || 1) >= 2).length >= 4 },
-  { id: 'skill3', n: '기술 연마', d: '기술 하나를 3단계까지 강화', ok: () => HEROES.some(h => Object.values(save.heroes[h.id].sk || {}).some(n => n >= 3)) },
+  { id: 'skill3', n: '기술 연마', d: '기술 하나의 갈래를 꽃 단계까지 뻗기', ok: () => HEROES.some(h => Object.values(save.heroes[h.id].br || {}).some(b => b.length >= 3)) },
   { id: 'ult', n: '필살기', d: '필살기를 처음 배우기', ok: () => HEROES.some(h => (save.heroes[h.id].star || 1) >= 2) && S_().wins >= 1 },
   { id: 'rare', n: '푸른 빛', d: '희귀 장비 얻기', ok: () => S_().tier >= 2 },
   { id: 'epic', n: '보랏빛', d: '영웅 장비 얻기', ok: () => S_().tier >= 3 },
@@ -126,7 +126,7 @@ export function afterBattle(B, mapIdx){
     out.xp.push({ id: h.id, went, gain, lv0, lv: p.lv, capped: p.lv >= cap && p.star < G.STAR_MAX, skill: lv0 < g && p.lv >= g ? h.skills[1] : null });
   }
   if(win){
-    out.loot = G.rollLoot(map, st.filter(Boolean).length, first);
+    out.loot = G.rollLoot(map, st.filter(Boolean).length, first, Math.random, { party: party.map(u => u.id), owned: save.bag.filter(i => i.ex).map(i => i.ex) });
     for(const it of out.loot){ save.bag.push(it); S.items++; S.tier = Math.max(S.tier, it.tier); }
     out.ash = 10 + map.lv * 4 + (first ? 20 : 0); save.ash += out.ash;
     out.stone = 1 + (st.every(Boolean) ? 1 : 0) + (first ? 1 : 0) + (map.boss && first ? 3 : 0); save.stone += out.stone;
@@ -251,17 +251,17 @@ function renderTeam(){
         <div class="pv-name"><b>${h.icon} ${h.name}</b><small>${h.cls} · ${h.role}</small></div>
         <div class="pv-grade" style="--sc:${G.STAR_COL[p.star - 1]}"><span class="gstars">${'★'.repeat(p.star)}<i>${'★'.repeat(G.STAR_MAX - p.star)}</i></span><b>${G.STAR_NAME[p.star - 1]} 등급</b><small>최고 Lv ${G.lvCap(p.star)}</small>${promoteBtn(p)}</div>
         <div class="pv-lv"><span>Lv ${p.lv}${p.lv >= G.lvCap(p.star) ? ' (최고)' : ''}</span><div class="bar"><i style="width:${Math.min(100, p.xp / G.xpNeed(p.lv) * 100)}%"></i></div><small>${fmt(p.xp)} / ${fmt(G.xpNeed(p.lv))}</small></div>
-        <div class="pv-stats"><span>체력 <b>${st.hp}</b></span><span>공격 <b>${st.atk}</b></span><span>방어 <b>${st.def}</b></span><span>속도 <b>${st.spd}</b></span><span>이동 <b>${st.mov}</b></span>${st.elem ? `<span>원소 <b>+${Math.round(st.elem * 100)}%</b></span>` : ''}${st.chainB ? `<span>연계 <b>+${Math.round(st.chainB * 100)}%p</b></span>` : ''}${st.backB ? `<span>등 뒤 <b>+${Math.round(st.backB * 100)}%</b></span>` : ''}${st.healB ? `<span>회복 <b>+${st.healB}</b></span>` : ''}<span class="pw">전투력 <b>${fmt(st.power)}</b></span></div>
-        <div class="pv-sk2">${h.skills.map((id, i) => { const sk = SKILLS[id]; const open = G.skillOpen(p, i); const n = p.sk[id] || 1; return `<div class="skc ${open ? '' : 'lock'} ${sk.ult ? 'ult' : ''}" title="${sk.desc}"><span class="si">${sk.icon}</span><div><b>${sk.name} <small>${['기본기', '기술', '필살기'][i]} · ${rangeText(sk)}${sk.cd ? ` · 대기 ${sk.cd}턴` : ''}</small></b><small>${open ? sk.desc : G.gateText(G.SKILL_GATE[i])}</small>${open ? `<em>${'●'.repeat(n)}${'○'.repeat(G.SK_MAX - n)} · ${G.skLvText(sk, n)}</em>` : ''}</div>${open && n < G.SK_MAX ? `<button class="chip" data-sk="${id}" ${G.skillPoints(p) > 0 ? '' : 'disabled'}>강화</button>` : ''}</div>`; }).join('')}<small class="sp">기술 강화 점수 ${G.skillPoints(p)} · Lv 4마다, 승급마다 1점</small></div>
+        <div class="pv-stats"><span>체력 <b>${st.hp}</b></span><span>공격 <b>${st.atk}</b></span><span>방어 <b>${st.def}</b></span><span>속도 <b>${st.spd}</b></span><span>이동 <b>${st.mov}</b></span>${st.elem ? `<span>원소 <b>+${Math.round(st.elem * 100)}%</b></span>` : ''}${st.chainB ? `<span>연계 <b>+${Math.round(st.chainB * 100)}%p</b></span>` : ''}${st.backB ? `<span>등 뒤 <b>+${Math.round(st.backB * 100)}%</b></span>` : ''}${st.healB ? `<span>회복 <b>+${st.healB}</b></span>` : ''}<span class="pw">전투력 <b>${fmt(st.power)}</b></span></div>${setRow(h)}
+        <div class="pv-sk2">${h.skills.map((id, i) => skillCard(h, p, id, i)).join('')}<div class="sp">갈래 점수 <b>${G.skillPoints(p)}</b> · Lv 4마다, 승급마다 1점${Object.keys(p.br).some(k => p.br[k].length) ? ` <button class="chip" id="respec">갈래 되돌리기 💠${G.RESPEC_ASH}</button>` : ''}</div></div>
         <p class="pv-bio">${h.bio} <span>리더: ${h.lead.name} — ${h.lead.desc}</span></p>
       </div>
       <div class="t-gear glass">
         <div class="slots">${G.SLOTS.map(s => { const it = G.gearOf(save, h.id)[G.SLOTS.indexOf(s)]; const T = it ? G.TIERS[it.tier] : null;
-          return `<button class="slot ${selSlot === s.id ? 'on' : ''}" data-s="${s.id}" style="--t:${T ? T.color : '#C7C7CC'}"><span class="si">${s.icon}</span><div><small>${s.name}</small><b>${it ? G.itemName(it) : '비어 있음'}</b></div></button>`; }).join('')}</div>
+          return `<button class="slot ${selSlot === s.id ? 'on' : ''}" data-s="${s.id}" style="--t:${T ? T.color : '#C7C7CC'}"><span class="si">${it ? icoImg(it, s.icon) : `<i class="si-e">${s.icon}</i>`}</span><div><small>${s.name}</small><b>${it ? G.itemName(it) : '비어 있음'}</b></div></button>`; }).join('')}</div>
         <div id="itemBox" class="itembox"></div>
         <div class="bag-h"><b>가방 · ${G.SLOTS.find(s => s.id === selSlot).name}</b><small>입을 수 있는 장비만 보여요</small></div>
         <div class="bag">${bagFor(h).map(it => { const T = G.TIERS[it.tier]; const who = wornBy(it.uid);
-          return `<button class="bi ${selItem === it.uid ? 'on' : ''}" data-u="${it.uid}" style="--t:${T.color}"><b>${G.itemName(it)}</b><small>${T.name} · 전투력 ${G.itemPower(it)}${who ? ` · ${HEROES.find(x => x.id === who).name} 착용` : ''}</small></button>`; }).join('') || '<div class="empty">이 칸에 맞는 장비가 없어요. 전투에서 얻어요.</div>'}</div>
+          return `<button class="bi ${selItem === it.uid ? 'on' : ''} ${it.ex ? 'ex' : ''}" data-u="${it.uid}" style="--t:${T.color}${it.set ? `;--set:${G.SETS[it.set].color}` : ''}">${icoImg(it)}<span class="bt"><b>${G.itemName(it)}</b><small>${T.name}${it.set ? ` · <span class="setn">${G.SETS[it.set].name}</span>` : ''}${it.ex ? ' · <span class="exn">전용</span>' : ''} · 전투력 ${G.itemPower(it)}${who ? ` · ${HEROES.find(x => x.id === who).name} 착용` : ''}</small></span></button>`; }).join('') || '<div class="empty">이 칸에 맞는 장비가 없어요. 전투에서 얻어요.</div>'}</div>
       </div>
     </div>`;
   $('tBack').onclick = () => { sfx.click(); openWorld(); };
@@ -272,12 +272,25 @@ function renderTeam(){
     if(selHero !== id){ selHero = id; selItem = null; renderTeam(); refreshPreview(); if(innerWidth <= 980 && !e.target.dataset.tog) $('pv').scrollIntoView({ behavior: 'smooth', block: 'center' }); return; }
     renderTeam();
   });
-  $('team').querySelectorAll('[data-sk]').forEach(b => b.onclick = () => { if(G.skillPoints(p) <= 0){ toast('기술 강화 점수가 없어요. Lv 4마다, 승급마다 1점 받아요'); return; } p.sk[b.dataset.sk] = (p.sk[b.dataset.sk] || 1) + 1; persist(); sfx.bless(); checkAch().forEach(achToast); renderTeam(); if(pv.ch){ play(pv.ch, 'Spellcast_Raise', { loop: false }); pv.cheerT = 1.2; } });
+  if($('respec')) $('respec').onclick = () => { if(save.ash < G.RESPEC_ASH){ toast(`잿가루 ${G.RESPEC_ASH - save.ash}이(가) 모자라요`); return; } save.ash -= G.RESPEC_ASH; p.br = {}; persist(); sfx.click(); toast('갈래 점수를 모두 돌려받았어요. 새 길을 골라 보세요'); renderTeam(); };
+  $('team').querySelectorAll('[data-br]').forEach(b => b.onclick = () => { const [sid, t, bid] = b.dataset.br.split(':'); const cur = p.br[sid] || []; if(+t !== cur.length) return; if(G.skillPoints(p) <= 0){ toast('갈래 점수가 없어요. Lv 4마다, 승급마다 1점 받아요'); return; } p.br[sid] = cur.concat(bid); persist(); sfx.bless(); checkAch().forEach(achToast); renderTeam(); if(pv.ch){ play(pv.ch, 'Spellcast_Raise', { loop: false }); pv.cheerT = 1.2; } });
   if($('promote')) $('promote').onclick = () => doPromote(h, p);
   $('team').querySelectorAll('.slot').forEach(b => b.onclick = () => { selSlot = b.dataset.s; selItem = (save.heroes[selHero].eq || {})[selSlot] || null; sfx.click(); renderTeam(); });
   $('team').querySelectorAll('.bi').forEach(b => b.onclick = () => { selItem = b.dataset.u; sfx.click(); renderTeam(); });
   renderItemBox(h);
   if(pv.r) pv.r.domElement !== $('pv') && attachPreviewCanvas();
+}
+function setRow(h){
+  const gear = G.gearOf(save, h.id); const c = G.setCount(gear); const ex = gear.find(it => it && it.ex === h.id);
+  const sets = Object.keys(c).map(id => { const S = G.SETS[id]; const n = c[id]; return `<span class="setb ${n >= 2 ? 'on' : ''}" style="--set:${S.color}"><b>${S.name} ${n}/4</b><small>${n >= 2 ? '✓' : '·'} 2: ${S.twoT} &nbsp;${n >= 4 ? '✓' : '·'} 4: ${S.fourT}</small></span>`; }).join('');
+  const e = G.EXCL[h.id]; const exs = `<span class="setb ex ${ex ? 'on' : ''}" style="--set:#${e.hex.toString(16).padStart(6, '0')}"><b>전용 · ${e.name}</b><small>${ex ? '✓ ' : '보스 첫 승리·전설 장비로 얻어요 · '}${e.t}</small></span>`;
+  return `<div class="setrow">${sets}${exs}</div>`;
+}
+function skillCard(h, p, id, i){
+  const sk = SKILLS[id]; const open = G.skillOpen(p, i); const pick = G.branchPicked(p, id); const pts = G.skillPoints(p);
+  const tree = open ? `<div class="brtree">${G.BR_TIERS.map((tn, t) => { const opts = G.branchOpts(sk, t); const chosen = pick[t]; const avail = t === pick.length;
+    return `<div class="brrow ${chosen ? 'done' : avail ? 'next' : 'far'}"><span class="brt">${tn}</span>${opts.map(o => `<button class="brc ${chosen === o.id ? 'on' : ''} ${chosen && chosen !== o.id ? 'off' : ''}" ${avail && pts > 0 ? `data-br="${id}:${t}:${o.id}"` : 'disabled'} title="${o.d}"><i>${o.icon}</i><b>${o.name}</b><small>${o.d}</small></button>`).join('')}</div>`; }).join('')}</div>` : '';
+  return `<div class="skc ${open ? '' : 'lock'} ${sk.ult ? 'ult' : ''}" title="${sk.desc}"><span class="si">${sk.icon}</span><div><b>${sk.name} <small>${['기본기', '기술', '필살기'][i]} · ${rangeText(sk)}${sk.cd ? ` · 대기 ${sk.cd}턴` : ''}</small></b><small>${open ? sk.desc : G.gateText(G.SKILL_GATE[i])}</small>${tree}</div></div>`;
 }
 function promoteBtn(p){
   if(p.star >= G.STAR_MAX) return '<span class="maxst">최고 등급</span>';
@@ -304,7 +317,7 @@ function renderItemBox(h){
   const cur = G.gearOf(save, h.id)[G.SLOTS.findIndex(s => s.id === it.slot)];
   const diff = cur && cur.uid !== it.uid ? G.itemPower(it) - G.itemPower(cur) : 0;
   const cost = G.upCost(it);
-  box.innerHTML = `<div class="ib" style="--t:${T.color}"><b>${G.itemName(it)}</b><small>${T.name} · 아이템 레벨 ${it.ilv}${diff ? ` · <span class="${diff > 0 ? 'up' : 'down'}">${diff > 0 ? '▲' : '▼'} ${Math.abs(diff)}</span>` : ''}</small>
+  box.innerHTML = `<div class="ib" style="--t:${T.color}"><div class="ib-top">${icoImg(it)}<div><b>${G.itemName(it)}</b><small>${T.name} · 아이템 레벨 ${it.ilv}${diff ? ` · <span class="${diff > 0 ? 'up' : 'down'}">${diff > 0 ? '▲' : '▼'} ${Math.abs(diff)}</span>` : ''}</small></div></div>
     <ul>${G.itemLines(it).map(l => `<li>${l}</li>`).join('')}</ul>
     <div class="ib-btns">${mine ? '<button class="btn" id="ibOff">벗기</button>' : '<button class="btn primary" id="ibOn">입기</button>'}
     <button class="btn" id="ibUp" ${it.up >= G.MAX_UP ? 'disabled' : ''}>${it.up >= G.MAX_UP ? '강화 끝' : `강화 💠${cost}`}</button>
@@ -344,7 +357,7 @@ function refreshPreview(cheer){
   if(!pv.r) return;
   if(pv.ch){ pv.scene.remove(pv.ch.obj); pv.ch = null; }
   const h = HEROES.find(x => x.id === selHero);
-  pv.ch = makeUnit(h.model, { tint: h.tint, gear: gearVisual(h.id), outline: 0x1c2340 });
+  pv.ch = makeUnit(h.model, { tint: h.tint, look: h.look, gear: gearVisual(h.id), outline: 0x1c2340 });
   pv.ch.ring.visible = false; pv.ch.disc.visible = false;
   pv.scene.add(pv.ch.obj); play(pv.ch, 'Idle');
   if(cheer){ play(pv.ch, 'Cheer', { loop: false }); pv.cheerT = 1.6; }
@@ -377,7 +390,7 @@ export function portrait(id, enemy){
     const k = new THREE.DirectionalLight(0xffd7a8, 2.8); k.position.set(2.5, 3, 4); por.scene.add(k);
     const rim = new THREE.DirectionalLight(0x9cc8ff, 2.2); rim.position.set(-3, 2.5, -2); por.scene.add(rim);
   }
-  const ch = makeUnit(h.model, { tint: h.tint, gear, weapon: enemy ? h.weapon : null, shield: enemy ? h.shieldItem : null, outline: enemy ? 0x2a1418 : 0x1c2340 });
+  const ch = makeUnit(h.model, { tint: h.tint, look: enemy ? null : h.look, gear, weapon: enemy ? h.weapon : null, shield: enemy ? h.shieldItem : null, outline: enemy ? 0x2a1418 : 0x1c2340 });
   ch.ring.visible = false; ch.disc.visible = false;
   por.scene.add(ch.obj); play(ch, 'Idle'); ch.mixer.update(0.6); ch.obj.rotation.y = 0.35; ch.obj.updateMatrixWorld(true);
   const head = ch.model.getObjectByName('head'); const hp = new THREE.Vector3(0, 1.5, 0); if(head) head.getWorldPosition(hp);
@@ -389,6 +402,34 @@ export function portrait(id, enemy){
   por.scene.remove(ch.obj);
   por.cache.set(sig, url); return url;
 }
+/* 장비 아이콘: 실제로 입는 3D 부품을 그대로 찍어요(티어·세트·전용 색까지) */
+const ico = { r: null, cache: new Map() };
+const itemVis = it => { const B = G.itemBase(it); return { slot: it.slot, mesh: B.mesh, gem: B.gem, tier: it.tier, up: it.up || 0, set: it.set, ex: it.ex }; };
+export function itemIcon(it){
+  if(!it) return ''; const v = itemVis(it); const sig = JSON.stringify(v); if(ico.cache.has(sig)) return ico.cache.get(sig);
+  if(!ico.r){
+    ico.r = new THREE.WebGLRenderer({ antialias: true, alpha: true, preserveDrawingBuffer: true }); ico.r.setSize(128, 128, false); ico.r.setPixelRatio(1);
+    ico.r.outputColorSpace = THREE.SRGBColorSpace; ico.r.toneMapping = THREE.ACESFilmicToneMapping;
+    ico.scene = new THREE.Scene(); ico.cam = new THREE.PerspectiveCamera(20, 1, 0.1, 50);
+    ico.scene.add(new THREE.HemisphereLight(0xfff4e6, 0x5a4f46, 1.8)); const k = new THREE.DirectionalLight(0xffe2bf, 2.6); k.position.set(2, 3, 4); ico.scene.add(k);
+    const rim = new THREE.DirectionalLight(0xa8ccff, 1.8); rim.position.set(-3, 1, -2); ico.scene.add(rim);
+  }
+  const obj = gearObject(v); if(!obj) return '';
+  const g = new THREE.Group(); g.add(obj); obj.updateMatrixWorld(true);
+  let box = new THREE.Box3().setFromObject(obj); const sz = box.getSize(new THREE.Vector3());
+  // 가장 긴 쪽이 대각선이 되게 눕혀요(무기), 망토·투구는 정면 살짝 돌려서
+  if(v.slot === 'weapon' || (v.slot === 'off' && sz.y > sz.x * 1.6)){
+    if(sz.z > sz.y && sz.z > sz.x) obj.rotation.x = Math.PI / 2; else if(sz.x > sz.y) obj.rotation.z = Math.PI / 2;
+    g.rotation.z = -Math.PI / 4; g.rotation.y = 0.35;
+  } else if(v.slot !== 'charm'){ g.rotation.y = v.slot === 'cape' ? Math.PI + 0.5 : 0.5; g.rotation.x = 0.15; }
+  else { g.rotation.y = 0.6; g.rotation.x = 0.3; }
+  g.updateMatrixWorld(true); box = new THREE.Box3().setFromObject(g); const c = box.getCenter(new THREE.Vector3()); g.position.sub(c);
+  const r = box.getSize(new THREE.Vector3()).length() / 2;
+  ico.cam.position.set(0, 0, r / Math.tan(10 * Math.PI / 180) * 0.92); ico.cam.lookAt(0, 0, 0);
+  ico.scene.add(g); ico.r.render(ico.scene, ico.cam); const url = ico.r.domElement.toDataURL('image/png'); ico.scene.remove(g);
+  ico.cache.set(sig, url); return url;
+}
+export const icoImg = (it, fallback = '') => { const u = itemIcon(it); return u ? `<img class="ico" src="${u}" alt="">` : fallback; };
 export const porImg = (id, enemy, cls = '') => { const u = portrait(id, enemy); return u ? `<img class="por ${cls}" src="${u}" alt="">` : (enemy ? ENEMIES[id].icon : HEROES.find(x => x.id === id).icon); };
 
 /* ---------- 업적 · 랭킹 · 알림 ---------- */

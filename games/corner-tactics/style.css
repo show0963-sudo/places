@@ -338,3 +338,31 @@ button{font-family:var(--font);color:inherit}
 @keyframes sandL{0%{opacity:0;background-position:600px 0}20%{opacity:1}100%{opacity:0;background-position:-400px 0}}
 .skb .rg{display:block;font-size:10px;font-weight:700;color:var(--txt-3);margin-top:1px}.skb.on .rg{color:rgba(255,255,255,.85)}
 .rgt{font-style:normal;font-size:11px;font-weight:700;color:#a0601c;background:#fff4dc;border-radius:99px;padding:2px 7px;margin-left:4px;white-space:nowrap}
+
+/* v0.5 장비 아이콘(실제 3D 부품) · 세트 · 전용 · 기술 갈래 */
+img.ico{width:44px;height:44px;object-fit:contain;flex:none;filter:drop-shadow(0 2px 3px rgba(0,0,0,.18))}
+.slot .si{width:40px;height:40px;overflow:hidden}.slot .si img.ico{width:40px;height:40px}.slot .si .si-e{font-style:normal;opacity:.45}
+.bi{display:flex;align-items:center;gap:8px}.bi .bt{min-width:0}.bi img.ico{width:40px;height:40px;border-radius:10px;background:color-mix(in srgb,var(--t) 12%,#fff)}
+.bi .setn{color:var(--set);font-weight:800}.bi .exn{color:#FF9F0A;font-weight:900}
+.bi[style*="--set"]{box-shadow:inset 3px 0 0 var(--set),inset 0 0 0 1px color-mix(in srgb,var(--set) 35%,transparent)}
+.bi.ex{background:linear-gradient(100deg,#fff 60%,rgba(255,159,10,.14))}
+.ib-top{display:flex;gap:10px;align-items:center}.ib-top img.ico{width:64px;height:64px;border-radius:14px;background:radial-gradient(circle,color-mix(in srgb,var(--t) 22%,#fff),#fff 70%)}
+.ib-top b{display:block;font-size:16px;color:var(--t);font-weight:900}.ib-top small{font-size:12px;color:var(--txt-3)}.ib-top .up{color:var(--ok);font-weight:800}.ib-top .down{color:var(--danger);font-weight:800}
+.loot img.ico{float:right;width:48px;height:48px;margin:-2px -2px 0 6px}
+.loot.ex{background:linear-gradient(140deg,#fff 55%,rgba(255,159,10,.18));box-shadow:inset 0 0 0 2px var(--t),0 0 22px rgba(255,159,10,.45)}
+.setrow{display:flex;flex-wrap:wrap;gap:6px;margin:6px 0}
+.setb{flex:1 1 200px;border-radius:12px;padding:6px 10px;background:#fff;box-shadow:inset 3px 0 0 var(--set),inset 0 0 0 1px var(--line-soft);opacity:.7}
+.setb.on{opacity:1;background:color-mix(in srgb,var(--set) 10%,#fff)}.setb b{display:block;font-size:12px;color:color-mix(in srgb,var(--set) 70%,#1c1c1e)}.setb small{font-size:11px;color:var(--txt-3)}
+.brtree{display:flex;flex-direction:column;gap:4px;margin-top:6px}
+.brrow{display:flex;gap:4px;align-items:stretch}.brrow .brt{flex:none;width:30px;font-size:10px;font-weight:800;color:var(--txt-3);display:grid;place-items:center;border-radius:8px;background:var(--fill, #F2F2F7)}
+.brrow.next .brt{color:var(--accent);background:color-mix(in srgb,var(--accent) 12%,#fff)}.brrow.done .brt{color:#fff;background:var(--ok,#34C759)}
+.brc{flex:1 1 0;min-width:0;border:0;border-radius:10px;padding:5px 6px;background:#fff;box-shadow:inset 0 0 0 1px var(--line-soft);text-align:left;cursor:pointer;display:grid;grid-template-columns:auto 1fr;column-gap:4px;align-items:center;font:inherit}
+.brc i{font-style:normal;grid-row:span 2;font-size:15px}.brc b{font-size:11px;line-height:1.2}.brc small{font-size:10px;color:var(--txt-3);line-height:1.2;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.brrow.next .brc:not([disabled]){box-shadow:inset 0 0 0 1.5px var(--accent);animation:brPulse 1.6s ease-in-out infinite}
+.brc.on{background:color-mix(in srgb,var(--ok,#34C759) 14%,#fff);box-shadow:inset 0 0 0 2px var(--ok,#34C759)}.brc.off{opacity:.35}
+.brrow.far .brc,.brc[disabled]:not(.on){cursor:default}.brrow.far .brc{opacity:.5}
+@keyframes brPulse{50%{box-shadow:inset 0 0 0 1.5px var(--accent),0 0 10px color-mix(in srgb,var(--accent) 35%,transparent)}}
+.pv-sk2 .sp{display:flex;align-items:center;gap:8px;flex-wrap:wrap;font-size:12px;color:var(--txt-3)}
+@media (max-width:640px){.brc small{display:none}.brc{padding:5px}}
+.skc{align-items:flex-start}
+@media (max-width:640px){.brc b{font-size:10.5px;word-break:keep-all}.brrow .brt{width:24px}.brc i{font-size:13px}}

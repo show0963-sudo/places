@@ -1,7 +1,7 @@
 // 모서리 전술기: 화면 흐름(제목 → 편성 → 전투 → 결과)과 전투 연출
 import { E, THREE, initRenderer, loadAssets, makeUnit, play, clipLen, flash, unflash, buildBoard, hexPos, hexY, clearMarks, markHex, setSurf, updateSurf, updateCamera, pickHex, toScreen, S, updateGlints } from './engine.js';
 import { hideWorld } from './world.js';
-import { porImg, stepWorld, save, persist, openWorld, openTeam, initMeta, stepPreview, gearVisual, battleMods, afterBattle, rankEntries, achToast, toast as mtoast } from './meta.js';
+import { porImg, icoImg, stepWorld, save, persist, openWorld, openTeam, initMeta, stepPreview, gearVisual, battleMods, afterBattle, rankEntries, achToast, toast as mtoast } from './meta.js';
 import { TIERS, itemName, itemLines } from './gear.js';
 import { Battle } from './battle.js';
 import { HEROES, ENEMIES, SKILLS, MAPS, CRESTS, STATUS, DUOS, rangeText } from './data.js';
@@ -76,7 +76,7 @@ function startBattle(i, partyOverride){
 }
 function spawnView(u){
   const d = u.data;
-  const ch = makeUnit(d.model, { hide: d.hide || [], tint: d.tint, weapon: d.weapon, shield: d.shieldItem, scale: d.scale || 1, outline: u.side === 'ally' ? 0x1c2340 : 0x2a1418, gear: u.side === 'ally' ? gearVisual(u.id) : null });
+  const ch = makeUnit(d.model, { hide: d.hide || [], tint: d.tint, look: d.look, weapon: d.weapon, shield: d.shieldItem, scale: d.scale || 1, outline: u.side === 'ally' ? 0x1c2340 : 0x2a1418, gear: u.side === 'ally' ? gearVisual(u.id) : null });
   ch.ring.material.color.set(u.side === 'ally' ? 0x3d8bff : 0xff5a4e); ch.disc.material.color.set(u.side === 'ally' ? 0x3d8bff : 0xff5a4e);
   const { x, z } = hexPos(u.q, u.r); ch.obj.position.set(x, hexY(u.q, u.r), z); ch.obj.rotation.y = faceRot(u.face);
   E.scene.add(ch.obj); play(ch, 'Idle');
@@ -366,7 +366,7 @@ function showResult(){
   const HN = id => HEROES.find(h => h.id === id);
   $('resXp').innerHTML = out.xp.filter(x => x.went).map(x => { const h = HN(x.id); return `<div class="rx ${x.lv > x.lv0 ? 'up' : ''}"><span>${porImg(h.id)}</span><b>${h.name}</b><small>+${x.gain} 경험치</small>${x.lv > x.lv0 ? `<em>Lv ${x.lv0} → ${x.lv}</em>` : `<i>Lv ${x.lv}</i>`}${x.skill ? `<strong>새 기술 ${SKILLS[x.skill].icon} ${SKILLS[x.skill].name}</strong>` : x.capped ? '<strong class="cap">최고 레벨 · 원정대에서 승급</strong>' : ''}</div>`; }).join('');
   const bench = out.xp.filter(x => !x.went && x.skill); bench.forEach(x => mtoast(`${HN(x.id).name}이(가) 새 기술 ${SKILLS[x.skill].name}을 배웠어요`));
-  $('resLoot').innerHTML = out.win ? `<div class="rl-h"><b>전리품</b><span>💠 +${out.ash} · 🔶 +${out.stone}</span></div><div class="rl">${out.loot.map((it, k) => { const T = TIERS[it.tier]; return `<div class="loot t${it.tier}" style="--t:${T.color};--d:${k * 0.25}s"><small>${T.name}</small><b>${itemName(it)}</b><i>${itemLines(it).slice(0, 2).join(' · ')}</i></div>`; }).join('')}</div>${out.join ? `<div class="join">${HN(out.join).icon} <b>${HN(out.join).name}</b>이(가) 원정대에 합류했어요!</div>` : ''}` : '<p class="lose-tip">💡 원정대 화면에서 장비를 바꾸고, 레벨을 올려 다시 도전해 보세요. 진 전투도 경험치를 조금 받아요.</p>';
+  $('resLoot').innerHTML = out.win ? `<div class="rl-h"><b>전리품</b><span>💠 +${out.ash} · 🔶 +${out.stone}</span></div><div class="rl">${out.loot.map((it, k) => { const T = TIERS[it.tier]; return `<div class="loot t${it.tier} ${it.ex ? 'ex' : ''}" style="--t:${T.color};--d:${k * 0.25}s">${icoImg(it)}<small>${T.name}${it.set ? ' · 세트' : ''}${it.ex ? ' · 전용' : ''}</small><b>${itemName(it)}</b><i>${itemLines(it).slice(0, 2).join(' · ')}</i></div>`; }).join('')}</div>${out.join ? `<div class="join">${HN(out.join).icon} <b>${HN(out.join).name}</b>이(가) 원정대에 합류했어요!</div>` : ''}` : '<p class="lose-tip">💡 원정대 화면에서 장비를 바꾸고, 레벨을 올려 다시 도전해 보세요. 진 전투도 경험치를 조금 받아요.</p>';
   $('resNext').hidden = !(out.win && mapIdx < MAPS.length - 1);
   $('rankSubmit').innerHTML = '';
   if(out.win && window.GameRank) GameRank.renderSubmit($('rankSubmit'), { entries: rankEntries(m, out), label: `점수 ${out.score.toLocaleString('ko-KR')}` });

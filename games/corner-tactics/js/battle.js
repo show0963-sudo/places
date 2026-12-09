@@ -6,6 +6,7 @@ const TILE = { '.': 'grass', h: 'hill', w: 'shallow', W: 'deep', f: 'forest', r:
 const opts_elv = b => b.elv >= 1 && b.scaled;
 const BLOCK = t => t === 'deep' || t === 'rock';
 let UID = 1;
+const MOD = (u, sid) => (u.skMod && u.skMod[sid]) || {};
 
 export class Battle {
   constructor(map, partyIds, opts = {}){
@@ -44,6 +45,7 @@ export class Battle {
       if(L.regen) u.regen = L.regen; if(L.elem) u.elem = L.elem;
     }
     if(this.crests.star) for(const u of this.allies()) u.gauge += 250;
+    for(const u of this.allies()) if(u.startG) u.gauge += u.startG;
     for(const u of this.units) u.gauge += this.rand() * 60; // 같은 속도끼리 순서 섞기
     for(const u of this.units) u.face = u.side === 'ally' ? 0 : 3;
   }
@@ -54,7 +56,7 @@ export class Battle {
     if(side === 'ally'){
       const m = this.mods[id];
       if(m){ u.maxhp = u.hp = d.hp + (m.hp || 0); u.atk += m.atk || 0; u.def += m.def || 0; u.spd += m.spd || 0; u.mov += m.mov || 0;
-        u.elemB = m.elem || 0; u.chainB = m.chainB || 0; u.backB = m.backB || 0; u.healB = m.healB || 0; u.skLv = m.skLv || {}; u.star = m.star || 1; if(m.skills) u.skills = m.skills.slice(); }
+        u.elemB = m.elem || 0; u.chainB = m.chainB || 0; u.backB = m.backB || 0; u.healB = m.healB || 0; u.skMod = m.skMod || {}; u.fireB = m.fireB || 0; u.startG = m.startG || 0; u.regen = Math.max(u.regen || 0, m.regen || 0); u.star = m.star || 1; if(m.skills) u.skills = m.skills.slice(); }
     } else if(opts_elv(this)){
       // 적 레벨: 원정대 장비(처음 장비 포함)를 감안해 1레벨부터 조금 단단하게
       const L = this.elv - 1; u.maxhp = u.hp = Math.round(d.hp * (d.boss ? 1 + 0.08 * L : 1.1 + 0.16 * L + (L >= 4 ? 0.06 * (L - 3) : 0))); u.atk = Math.round(d.atk + 1 + 1.1 * L + (L >= 4 ? 0.4 * (L - 3) : 0)); u.def += Math.floor(L / 3);
@@ -181,7 +183,7 @@ export class Battle {
     return true;
   }
   rangeOf(u, s){
-    let [a, b] = s.range; const t = this.tile(u.q, u.r);
+    let [a, b] = s.range; const t = this.tile(u.q, u.r); if(s.target !== 'self') b += MOD(u, s.id).range || 0;
     if(b >= 2 && t && t.h > 0 && s.proj) b += 1; // 언덕 위 원거리 +1
     return [a, b];
   }
@@ -217,10 +219,17 @@ export class Battle {
     if(s.aoe) return area({ q, r }, s.aoe).filter(h => this.tile(h.q, h.r));
     return [{ q, r }];
   }
+  // 갈래 효과: 메아리(내 게이지)·바람 타기(가속)·함성(주변 아군 게이지)
+  afterSkill(u, sid, hit){
+    const M = MOD(u, sid); if(!u.alive) return;
+    if(M.echo){ u.gauge += M.echo; this.emit({ t: 'text', uid: u.uid, txt: `메아리 +${M.echo / 10}%`, color: '#5AC8FA' }); }
+    if(M.haste) this.setSt(u, 'haste', 1);
+    if(M.rally) for(const v of (u.side === 'ally' ? this.allies() : this.units.filter(x => x.alive && x.side === u.side))) if(v !== u && dist(u, v) <= 2){ v.gauge += M.rally; }
+  }
   // 피해 계산 (결과가 늘 같아요 · 확률 없음)
   calc(att, tgt, s, opt = {}){
     const tags = [];
-    let base = (s.pow || 0) + (att.skLv && att.skLv[s.id] >= 2 ? 2 : 0) + att.atk * (att.st.rage ? 1.3 : 1);
+    const M = MOD(att, s.id); let base = (s.pow || 0) + (M.pow || 0) + att.atk * (att.st.rage ? 1.3 : 1);
     let mult = 1;
     const from = opt.from || att;
     const melee = dist(from, tgt) <= 1 && !s.proj;
@@ -228,7 +237,7 @@ export class Battle {
       const d = dirTo(tgt, from); const diff = (d - tgt.face + 6) % 6;
       if(diff === 3){ mult += (s.id === 'stab' || s.blink ? 0.75 : 0.5) + (att.backB || 0); tags.push('등 뒤'); }
       else if(diff === 2 || diff === 4){ mult += 0.25; tags.push('측면'); }
-      if(tgt.data.front && (diff === 0 || diff === 1 || diff === 5)){ mult *= 1 - tgt.data.front; tags.push('방패'); }
+      if(tgt.data.front && (diff === 0 || diff === 1 || diff === 5)){ mult *= 1 - tgt.data.front * (M.pierce ? 0.5 : 1); tags.push(M.pierce ? '방패 관통' : '방패'); }
     }
     const ta = this.tile(from.q, from.r), tb = this.tile(tgt.q, tgt.r);
     if(s.proj && ta && tb && ta.h > tb.h){ mult += 0.2; tags.push('높은 곳'); }
@@ -247,7 +256,9 @@ export class Battle {
     }
     if(tgt.st.guard){ mult *= 0.6; tags.push('수호'); }
     if(!s.pow && s.pow !== 0) return { amt: 0, tags };
-    const amt = Math.max(1, Math.round(base * mult - tgt.def));
+    if(M.elemX && s.el){ mult += 0.25; }
+    if(att.fireB && s.el === 'fire'){ mult += att.fireB; }
+    const amt = Math.max(1, Math.round(base * mult - tgt.def * (M.pierce ? 0.5 : 1)));
     return { amt, tags };
   }
   // 미리보기: 누구에게 얼마, 어떤 연계
@@ -256,7 +267,7 @@ export class Battle {
     const from = s.jump ? { q, r } : s.blink ? this.behind(this.unitAt(q, r)) || u : u;
     for(const h of hexes){
       const v = this.unitAt(h.q, h.r); if(!v || v === u && s.aoe) continue;
-      if(s.heal){ if(v.side === u.side) hits.push({ u: v, heal: s.heal + (u.healB || 0) + (u.skLv && u.skLv[sid] >= 2 ? 4 : 0), tags: [] }); else if(s.el) hits.push({ u: v, amt: 0, tags: ['젖음'] }); continue; }
+      if(s.heal){ if(v.side === u.side) hits.push({ u: v, heal: s.heal + (u.healB || 0) + (MOD(u, sid).heal || 0), tags: [] }); else if(s.el) hits.push({ u: v, amt: 0, tags: ['젖음'] }); continue; }
       if(s.gaugeAll){ if(v.side === u.side) hits.push({ u: v, amt: 0, tags: [`게이지 +${s.gaugeAll / 10}%`] }); continue; }
       if(s.swap){ hits.push({ u: v, amt: 0, tags: ['자리 바꾸기'] }); continue; }
       if(v.side === u.side && s.target !== 'ally' && !(s.target === 'any' && s.dmgEnemyOnly)) continue;
@@ -291,7 +302,7 @@ export class Battle {
   use(u, sid, q, r){
     const s = SKILLS[sid]; if(!this.canUse(u, sid)) return false;
     if(!this.targets(u, sid).some(h => h.q === q && h.r === r)) return false;
-    u.acted = true; if(s.cd) u.cds[sid] = s.cd + 1 - (u.skLv && u.skLv[sid] >= 3 ? 1 : 0) - (s.swap && u.side === 'ally' && this.duos.shadowswap ? 1 : 0);
+    u.acted = true; if(s.cd) u.cds[sid] = s.cd + 1 - (MOD(u, sid).cd || 0) - (s.swap && u.side === 'ally' && this.duos.shadowswap ? 1 : 0);
     const tgtU = this.unitAt(q, r);
     if(!(q === u.q && r === u.r)) u.face = dirTo(u, { q, r });
     let landedHit = false;
@@ -301,17 +312,17 @@ export class Battle {
     this.emit({ t: 'anim', uid: u.uid, name: s.anim, face: u.face, sid });
     if(s.proj) this.emit({ t: 'proj', from: { q: u.q, r: u.r }, to: { q, r }, kind: s.proj });
     if(s.raise){ this.raise(u); }
-    if(s.gauge && tgtU){ const gg = Math.round(s.gauge * (this.duos.starsignal && u.side === 'ally' ? 1.5 : 1)); tgtU.gauge += gg; this.emit({ t: 'text', uid: tgtU.uid, txt: `게이지 +${Math.round(gg / 10)}%`, color: '#34C759' }); }
+    if(s.gauge && tgtU){ const gg = Math.round((s.gauge + (MOD(u, sid).gaugeX || 0)) * (this.duos.starsignal && u.side === 'ally' ? 1.5 : 1)); tgtU.gauge += gg; this.emit({ t: 'text', uid: tgtU.uid, txt: `게이지 +${Math.round(gg / 10)}%`, color: '#34C759' }); }
     if(s.taunt){ u.taunt = s.taunt; }
     if(s.swap && tgtU){
       const a = { q: u.q, r: u.r }; u.q = tgtU.q; u.r = tgtU.r; tgtU.q = a.q; tgtU.r = a.r; this.stat.swap++;
       this.emit({ t: 'blink', uid: u.uid, q: u.q, r: u.r, face: u.face }); this.emit({ t: 'blink', uid: tgtU.uid, q: tgtU.q, r: tgtU.r, face: tgtU.face });
       this.enter(u, false); this.enter(tgtU, false);
-      if(tgtU.side !== u.side) this.setSt(tgtU, 'mark', 2);
-      u.acted = true; this.checkEnd(); return true;
+      if(tgtU.side !== u.side) this.setSt(tgtU, 'mark', 2 + (MOD(u, sid).ext ? 1 : 0));
+      u.acted = true; this.afterSkill(u, sid, false); this.checkEnd(); return true;
     }
     if(s.selfStatus) for(const k in s.selfStatus) this.setSt(u, k, s.selfStatus[k]);
-    if(s.gaugeAll){ for(const v of this.allies()) if(v !== u && dist(u, v) <= 2){ v.gauge += s.gaugeAll; this.emit({ t: 'text', uid: v.uid, txt: `게이지 +${s.gaugeAll / 10}%`, color: '#34C759' }); if(s.status) for(const k in s.status) this.setSt(v, k, s.status[k]); } this.checkEnd(); return true; }
+    if(s.gaugeAll){ for(const v of this.allies()) if(v !== u && dist(u, v) <= 2){ const ga = s.gaugeAll + (MOD(u, sid).gaugeX || 0); v.gauge += ga; this.emit({ t: 'text', uid: v.uid, txt: `게이지 +${ga / 10}%`, color: '#34C759' }); if(s.status) for(const k in s.status) this.setSt(v, k, s.status[k]); } this.checkEnd(); return true; }
     const hexes = this.aoeHexes(u, s, q, r);
     const victims = [];
     for(const h of hexes){ const v = this.unitAt(h.q, h.r); if(v && v !== u) victims.push(v); }
@@ -319,20 +330,20 @@ export class Battle {
     if(s.target === 'ally' && tgtU) { if(!victims.includes(tgtU)) victims.push(tgtU); }
     for(const v of victims){
       if(!v.alive) continue;
-      if(s.heal){ if(v.side === u.side){ this.heal(v, s.heal + (u.healB || 0) + (u.skLv && u.skLv[sid] >= 2 ? 4 : 0)); delete v.st.burn; } if(s.el) this.applyUnit(v, s.el, u); continue; }
+      if(s.heal){ if(v.side === u.side){ this.heal(v, s.heal + (u.healB || 0) + (MOD(u, sid).heal || 0)); delete v.st.burn; if(MOD(u, sid).ward) this.setSt(v, 'guard', 1); } if(s.el) this.applyUnit(v, s.el, u); continue; }
       const enemy = v.side !== u.side;
       if(enemy && s.pow !== undefined){
         const c = this.calc(u, v, s);
         const tags = c.tags.filter(x => !/연계/.test(x));
-        this.damage(v, c.amt, c.tags, u); landedHit = true; if(u.side === 'ally' && c.tags.includes('등 뒤')) this.stat.back++;
+        this.damage(v, c.amt, c.tags, u); landedHit = true; if(MOD(u, sid).leech && u.alive) this.heal(u, Math.max(1, Math.round(c.amt * MOD(u, sid).leech))); if(u.side === 'ally' && c.tags.includes('등 뒤')) this.stat.back++;
         if(v.alive && v.data.front === undefined && s.pow >= 0 && dist(u, v) <= 1 && v.st.guard) {}
         // 반격(수호)
         if(v.alive && v.st.guard && dist(u, v) <= 1 && !s.proj){ const back = Math.max(1, Math.round(v.atk * (this.crests.sun === 4 && v.side === 'ally' ? 1.2 : 0.6) - u.def)); this.emit({ t: 'anim', uid: v.uid, name: '1H_Melee_Attack_Slice_Horizontal', face: dirTo(v, u) }); this.damage(u, back, ['반격'], v); }
       }
       if(s.el && v.alive && (enemy || s.target === 'any' || s.target === 'ally')) this.applyUnit(v, s.el, u, false, s);
-      if(s.status && v.alive) for(const k in s.status) this.setSt(v, k, s.status[k] + (u.side === 'ally' && this.crests.moon && k !== 'guard' && k !== 'haste' ? 1 : 0));
-      if(s.push && v.alive && enemy){ const d = s.aoe === 'line' ? dirTo(u, { q, r }) : dirTo(u, v); this.push(v, d, s.push, u); }
-      if(s.pull && v.alive && enemy){ const n = Math.min(s.pull, dist(u, v) - 1); if(n > 0) this.push(v, dirTo(v, u), n, u); }
+      if(s.status && v.alive) for(const k in s.status) this.setSt(v, k, s.status[k] + (MOD(u, sid).ext ? 1 : 0) + (u.side === 'ally' && this.crests.moon && k !== 'guard' && k !== 'haste' ? 1 : 0));
+      if(s.push && v.alive && enemy){ const d = s.aoe === 'line' ? dirTo(u, { q, r }) : dirTo(u, v); this.push(v, d, s.push + (MOD(u, sid).pushX || 0), u); }
+      if(s.pull && v.alive && enemy){ const n = Math.min(s.pull + (MOD(u, sid).pushX || 0), dist(u, v) - 1); if(n > 0) this.push(v, dirTo(v, u), n, u); }
     }
     // 칸 원소
     if(s.el){
@@ -340,6 +351,8 @@ export class Battle {
       else if(s.target !== 'self') this.applyHex(q, r, s.el, u);
     }
     if(s.jump) this.enter(u, false);
+    if(u.side === 'ally' && landedHit && MOD(u, sid).chainX) this.chain++;
+    this.afterSkill(u, sid, landedHit);
     if(u.side === 'ally' && landedHit){ this.chain++; this.maxChain = Math.max(this.maxChain, this.chain); if(this.chain >= 2) this.emit({ t: 'combo', lv: this.chain }); }
     this.checkEnd();
     return true;
@@ -460,7 +473,7 @@ export class Battle {
     if(stuck && v.alive){ this.setSt(v, 'stun', 1); this.emit({ t: 'text', uid: v.uid, txt: '모래에 빠짐!', color: '#C8A060' }); }
     if(collided){
       if(collided.deep){ this.damage(v, 10, ['물에 빠짐'], src); }
-      else { const cd = src && src.side === 'ally' && this.duos.shieldaxe ? 10 : 6; this.damage(v, cd, ['충돌'], src); if(collided.o) this.damage(collided.o, cd, ['충돌'], src); if(collided.barrel){ const t = this.tile(collided.q, collided.r); t.barrel = false; this.emit({ t: 'barrel', q: collided.q, r: collided.r }); this.explode(collided.q, collided.r, src, 14); } }
+      else { const cd = (src && src.side === 'ally' && this.duos.shieldaxe ? 10 : 6) + (src && src.side === 'ally' && this.duos.sandfist ? 4 : 0); this.damage(v, cd, ['충돌'], src); if(collided.o) this.damage(collided.o, cd, ['충돌'], src); if(collided.barrel){ const t = this.tile(collided.q, collided.r); t.barrel = false; this.emit({ t: 'barrel', q: collided.q, r: collided.r }); this.explode(collided.q, collided.r, src, 14); } }
     }
     if(v.alive && path.length) this.enter(v, false);
   }
