@@ -412,25 +412,37 @@ function taLevel(i){
   while(!lv) lv = generate(s++, Math.min(n, gw * gh - 2), gw, gh, d, p, k);
   return lv;
 }
-function startTA(){
+function startTA(mara){
   audio(); sfx('ui');
-  ta = {seed:Math.floor(Math.random() * 1e9), solved:0, cells:0, score:0, end:performance.now() + TA_LEN * 1000};
+  ta = {seed:Math.floor(Math.random() * 1e9), solved:0, cells:0, score:0, end:mara ? Infinity : performance.now() + TA_LEN * 1000, mara:!!mara, hearts:3};
   nextTA();
   $('taBar').hidden = false; $('skipBtn').hidden = false; $('hintBtn').hidden = true;
+  $('taBar').classList.toggle('mara', !!mara);
+  { const sp = $('skipBtn').querySelector('span'); if(sp) sp.textContent = mara ? '넘기기 -♥' : '넘기기 -10초'; }
+  if(mara && !save.maraSeen){ save.maraSeen = 1; persist(); toastTip('청소 마라톤 · 하트 3개로 끝없이. 처음부터 다시 하거나 넘기면 하트가 줄어요. 다섯 방마다 하트 하나가 돌아와요', true); }
+}
+// 청소 마라톤: 하트가 줄면 끝나요
+function maraLoseHeart(why){
+  if(!ta || !ta.mara) return false;
+  ta.hearts--; sfx('bump'); vib(40); toastTip(ta.hearts > 0 ? `${why} · 하트 ${ta.hearts}개 남았어요` : '하트를 다 썼어요');
+  if(ta.hearts <= 0){ setTimeout(() => { if(ta && ta.mara) endTA(); }, 600); return true; }
+  return false;
 }
 function nextTA(){
   L = taLevel(ta.solved);
   cur = {wi:taWorld(), li:0, ta:true};
   path = [L.start]; visits = new Map([[L.start, 1]]); keysHeld = new Set(); undos = 0; bumpN = 0; hintsUsed = 0; hintPath = null; flyers = []; winT = 0;
-  restarts = 0; rewinding = false; undoMax = Infinity;
+  restarts = 0; rewinding = false; undoMax = ta.mara ? 2 + Math.floor(L.cells.size / 15) : Infinity;
   const c0 = L.cells.get(L.start); if(c0.key !== undefined) keysHeld.add(c0.key);
   startT = performance.now(); state = 'play';
   showOnly(null); setHud(true);
-  $('lvWorld').textContent = '3분 타임어택'; $('lvName').textContent = (ta.solved + 1) + '번째 방';
+  $('lvWorld').textContent = ta.mara ? '청소 마라톤' : '3분 타임어택'; $('lvName').textContent = (ta.solved + 1) + '번째 방';
   $('tip').hidden = true; layout(); updateHud(); Music.start();
 }
 function taTick(){
   if(!ta || !cur || !cur.ta) return;
+  if(ta.mara){ $('taFill').style.width = (ta.hearts / 3 * 100) + '%'; $('taBarBg').classList.toggle('low', ta.hearts <= 1);
+    $('taTime').textContent = '♥'.repeat(Math.max(0, ta.hearts)) + '♡'.repeat(Math.max(0, 3 - ta.hearts)); $('taScore').textContent = ta.score.toLocaleString() + '점'; $('taSolved').textContent = ta.solved + '방'; return; }
   const left = Math.max(0, (ta.end - performance.now()) / 1000);
   $('taFill').style.width = (left / TA_LEN * 100) + '%'; $('taBarBg').classList.toggle('low', left < 20);
   $('taTime').textContent = fmt(Math.ceil(left)); $('taScore').textContent = ta.score.toLocaleString() + '점'; $('taSolved').textContent = ta.solved + '개';
@@ -440,7 +452,8 @@ function taSolved(){
   const secs = (performance.now() - startT) / 1000;
   const pts = L.cells.size * 10 + Math.max(0, Math.round(60 - secs)) * 5 + (undos === 0 ? 50 : 0);
   ta.solved++; ta.cells += L.cells.size; ta.score += pts;
-  ta.end += 4000; // 풀 때마다 4초 더
+  if(ta.mara){ if(ta.solved % 5 === 0 && ta.hearts < 3){ ta.hearts++; toastTip('다섯 방 정리 · 하트 하나가 돌아왔어요'); } if(ta.solved >= 10) grant('mara10'); if(ta.solved >= 25) grant('mara25'); }
+  else ta.end += 4000; // 풀 때마다 4초 더
   sfx('win'); vib(20);
   for(let i = 0; i < 24; i++) sparks.push({x:W / 2 + (Math.random() - .5) * 200, y:H / 2, vx:(Math.random() - .5) * 300, vy:-Math.random() * 300 - 100, t:1, c:['#007AFF', '#FFB800', '#34C759'][i % 3], r:4});
   state = 'win'; setTimeout(() => { if(ta && cur && cur.ta && state === 'win') nextTA(); }, 450);
@@ -448,25 +461,29 @@ function taSolved(){
 function endTA(){
   state = 'clear'; setHud(false); $('taBar').hidden = true; $('skipBtn').hidden = true; $('hintBtn').hidden = false;
   unlockedNow = [];
-  save.taPlays = (save.taPlays || 0) + 1; if(save.taPlays >= 10) grant('taplay10');
-  if(ta.solved >= 5) grant('ta5'); if(ta.solved >= 10) grant('ta10'); if(ta.solved >= 15) grant('ta15');
-  const best = save.taBest || 0; if(ta.score > best) save.taBest = ta.score;
+  const M = ta.mara, bk = M ? 'maraBest' : 'taBest';
+  if(!M){ save.taPlays = (save.taPlays || 0) + 1; if(save.taPlays >= 10) grant('taplay10');
+    if(ta.solved >= 5) grant('ta5'); if(ta.solved >= 10) grant('ta10'); if(ta.solved >= 15) grant('ta15'); }
+  const best = save[bk] || 0; if(ta.score > best) save[bk] = ta.score;
   persist();
-  $('taTitle').textContent = ta.score > best ? '새 최고 기록이에요' : '시간이 다 됐어요';
-  $('taRSolved').textContent = ta.solved; $('taRCells').textContent = ta.cells; $('taRBest').textContent = (save.taBest || 0).toLocaleString();
+  $('taEyebrow').textContent = M ? '청소 마라톤' : '3분 타임어택';
+  $('taTitle').textContent = ta.score > best ? '새 최고 기록이에요' : M ? '하트를 다 썼어요' : '시간이 다 됐어요';
+  $('taRSolved').textContent = ta.solved; $('taRCells').textContent = ta.cells; $('taRBest').textContent = (save[bk] || 0).toLocaleString();
   $('taRScore').textContent = ta.score.toLocaleString();
   if(window.ResultKit) ResultKit.show($('taRScore'), ta.score, best);
   $('taUnlocks').innerHTML = unlockedNow.map(t => `<div>${t}</div>`).join('');
-  if(window.GameRank && ta.score > 0) GameRank.renderSubmit($('taSubmit'), {entries:[{board:'ta', score:ta.score, detail:{n:ta.solved, c:ta.cells}}, {board:'ta-week:' + GameRank.weekKey(), score:ta.score, detail:{n:ta.solved, c:ta.cells}}], label:'점수 ' + ta.score.toLocaleString()});
+  if(window.GameRank && ta.score > 0) GameRank.renderSubmit($('taSubmit'), {entries:[{board:M ? 'mara' : 'ta', score:ta.score, detail:{n:ta.solved, c:ta.cells}}, {board:(M ? 'mara-week:' : 'ta-week:') + GameRank.weekKey(), score:ta.score, detail:{n:ta.solved, c:ta.cells}}], label:'점수 ' + ta.score.toLocaleString()});
   else $('taSubmit').innerHTML = '';
   sfx('win');
-  const t = ta; ta = null; cur = null;
+  const t = ta; lastTaMara = !!t.mara; ta = null; cur = null;
   showOnly('scrTa', true);
 }
-$('taBtn').onclick = startTA;
-$('taAgain').onclick = startTA;
+$('taBtn').onclick = () => startTA(false);
+$('maraBtn').onclick = () => startTA(true);
+let lastTaMara = false;
+$('taAgain').onclick = () => startTA(lastTaMara);
 $('taHome').onclick = () => { state = 'menu'; showOnly('scrTitle'); };
-$('skipBtn').onclick = () => { if(!ta) return; ta.end -= 10000; sfx('undo'); nextTA(); };
+$('skipBtn').onclick = () => { if(!ta) return; if(ta.mara){ if(!maraLoseHeart('넘겼어요')) nextTA(); return; } ta.end -= 10000; sfx('undo'); nextTA(); };
 
 function win(){
   if(cur && cur.ta){ taSolved(); return; }
@@ -531,7 +548,7 @@ function renderRank(){
   if(!window.GameRank){ $('rankBoard').innerHTML = '<p class="desc">랭킹을 불러오지 못했어요.</p>'; return; }
   const ts = totalStars();
   if(ts > 0) GameRank.renderSubmit($('starSubmit'), {entries:[{board:'stars', score:ts * 1000 + save.stats.perfect, detail:{s:ts, p:save.stats.perfect}}], label:'별 ' + ts + '개'}); else $('starSubmit').innerHTML = '';
-  GameRank.renderBoard($('rankBoard'), {boards:[{id:'ta-week:' + GameRank.weekKey(), label:'이번 주 타임어택'}, {id:'ta', label:'타임어택 역대'}, {id:'daily:' + todayKey(), label:'오늘의 퍼즐'}, {id:'stars', label:'모은 별'}],
+  GameRank.renderBoard($('rankBoard'), {boards:[{id:'ta-week:' + GameRank.weekKey(), label:'이번 주 타임어택'}, {id:'ta', label:'타임어택 역대'}, {id:'mara-week:' + GameRank.weekKey(), label:'이번 주 마라톤'}, {id:'mara', label:'마라톤 역대'}, {id:'daily:' + todayKey(), label:'오늘의 퍼즐'}, {id:'stars', label:'모은 별'}],
     fmt:r => { const d = r.detail || {}; if(d.s !== undefined) return {score:'별 ' + d.s, sub:'한 번에 별 3개 ' + (d.p || 0) + '번'}; if(d.t !== undefined) return {score:fmt(d.t), sub:'되돌리기 ' + (d.u || 0)}; return {score:Number(r.score).toLocaleString(), sub:d.n !== undefined ? d.n + '개 · ' + d.c + '칸' : ''}; }});
 }
 /* ───────── 업적 ───────── */
@@ -553,6 +570,8 @@ const ACH = [
   {id:'ta5', name:'바쁜 손', desc:'타임어택에서 5개 풀기'},
   {id:'ta10', name:'정리 기계', desc:'타임어택에서 10개 풀기'},
   {id:'ta15', name:'정리의 신', desc:'타임어택에서 15개 풀기'},
+  {id:'mara10', name:'지치지 않는 손', desc:'청소 마라톤에서 10방 정리하기'},
+  {id:'mara25', name:'끝없는 정리', desc:'청소 마라톤에서 25방 정리하기'},
   {id:'taplay10', name:'연습 벌레', desc:'타임어택 10판'},
   {id:'daily7', name:'일주일 개근', desc:'오늘의 퍼즐 7일 연속'},
   {id:'hintless', name:'혼자서도 잘해요', desc:'힌트 없이 한 방 전부 풀기'},
@@ -619,7 +638,7 @@ addEventListener('keydown', e => {
   } else if(state === 'clear' && (e.code === 'Enter' || e.code === 'Space')) $('nextBtn').hidden ? $('toLevelsBtn').click() : $('nextBtn').click();
 });
 $('undoBtn').onclick = () => undo();
-$('restartBtn').onclick = () => { if(state !== 'play' || path.length <= 1) return; while(path.length > 1) undo(true); restarts++; undos = 0; rewinding = false; sfx('ui'); updateHud(); };
+$('restartBtn').onclick = () => { if(state !== 'play' || path.length <= 1) return; if(ta && ta.mara && maraLoseHeart('처음부터 다시')) return; while(path.length > 1) undo(true); restarts++; undos = 0; rewinding = false; sfx('ui'); updateHud(); };
 $('hintBtn').onclick = () => hint();
 $('backBtn').onclick = () => { if(cur && cur.ta){ endTA(); return; } state = 'menu'; setHud(false); cur && !cur.daily ? openLevels(cur.wi) : showOnly('scrTitle'); };
 
