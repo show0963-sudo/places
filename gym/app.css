@@ -581,3 +581,7 @@ body.fw-open #nook-rail,body.fw-open #nook-handle,body.fw-open #nook-scrim{displ
 .mo-card .stat em.up,.mo-card em.up{color:var(--ok);font-style:normal;font-size:12px;font-weight:600}.mo-card .stat em.down{color:var(--txt-3);font-style:normal;font-size:12px}
 .mo-card .stat>em{display:block;margin-top:2px}.mo-h{font-size:14px;margin:14px 0 6px;color:var(--txt-2)}
 .mo-lg{display:flex;gap:6px}.mo-lg span{flex:1;display:grid;gap:2px;text-align:center;padding:8px 4px;border-radius:12px;background:var(--bg-s3)}.mo-lg span.up{box-shadow:inset 0 -3px 0 var(--ok)}.mo-lg span.down{box-shadow:inset 0 -3px 0 var(--warn)}.mo-lg small{font-size:11px;color:var(--txt-3)}.mo-lg b{font-size:13px}
+
+.fm-card .li .spark{flex:none}.fm-now{min-width:58px;text-align:right;display:grid;line-height:1.1}.fm-now em{font-style:normal;font-size:11px;font-weight:500;color:var(--txt-3)}
+.fm-now.ok{color:var(--ok)}.fm-now.warn{color:var(--warn)}.fm-now small{font-size:11px;font-weight:600}.fm-now small.up{color:var(--ok)}.fm-now small.down{color:var(--txt-3)}
+.fm-tip{display:flex;align-items:center;gap:10px;margin-top:10px;padding:10px 12px;border-radius:14px;background:var(--bg-s3);font-size:13px}.fm-tip span{flex:1}
