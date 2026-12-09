@@ -26,8 +26,8 @@ const AREAS = [
   {name:'창고 입구', desc:'먼지와 녹슨 못이 굴러다녀요', floor:'#FFFFFF', alt:'#F6F7FA', wall:'#D9DCE4', mat:'bolt', foes:['dust', 'nail', 'moth'], boss:'dustking'},
   {name:'목공방', desc:'나무좀과 톱밥 유령이 살아요', floor:'#FFF9F1', alt:'#FBF1E2', wall:'#E7D3B8', mat:'wood', foes:['nail', 'worm', 'sawdust', 'moth', 'tape'], boss:'sawbot'},
   {name:'타일방', desc:'깨진 타일 조각이 몰려다녀요', floor:'#F5FAFF', alt:'#E8F2FE', wall:'#C9DCF2', mat:'tile', foes:['shard', 'worm', 'slime', 'sawdust', 'glue'], boss:'golem'},
-  {name:'페인트실', desc:'물감 방울이 튀고 번져요', floor:'#FFF6F8', alt:'#FDE8EE', wall:'#F2CCD8', mat:'paint', foes:['drop', 'slime', 'shard', 'robo', 'glue', 'magnet'], boss:'octo'},
-  {name:'다락 기계실', desc:'고장 난 기계들이 깨어나요', floor:'#F8F7FF', alt:'#EEEBFD', wall:'#D8D2F2', mat:'gear', foes:['robo', 'drop', 'sawdust', 'spark', 'tape', 'magnet'], boss:'mainbot'}
+  {name:'페인트실', desc:'물감 방울이 튀고 번져요', floor:'#FFF6F8', alt:'#FDE8EE', wall:'#F2CCD8', mat:'paint', foes:['drop', 'slime', 'shard', 'robo', 'glue', 'magnet', 'roller'], boss:'octo'},
+  {name:'다락 기계실', desc:'고장 난 기계들이 깨어나요', floor:'#F8F7FF', alt:'#EEEBFD', wall:'#D8D2F2', mat:'gear', foes:['robo', 'drop', 'sawdust', 'spark', 'tape', 'magnet', 'roller'], boss:'mainbot'}
 ];
 const FLOORS_PER = 4, TOTAL_FLOORS = AREAS.length * FLOORS_PER;
 // 적: hp, atk, def, xp, 행동(chase/ranged/split/wander/fast/lunge/glue/pull), 색
@@ -45,6 +45,7 @@ const FOES = {
   tape:   {name:'줄자 뱀',   hp:12, atk:6,  def:1, xp:7, ai:'lunge', col:'#FFC83D'},
   glue:   {name:'접착제 방울', hp:18, atk:5, def:1, xp:8, ai:'glue', col:'#F3E7C2'},
   magnet: {name:'자석 로봇', hp:20, atk:8, def:3, xp:10, ai:'pull', col:'#E8456B'},
+  roller: {name:'페인트 롤러', hp:18, atk:8, def:2, xp:10, ai:'roll', col:'#FF7A9A'},
   nest:   {name:'먼지 둥지', hp:16, atk:0, def:2, xp:9, ai:'nest', col:'#A88A64'},
   dustking:{name:'먼지 군주', hp:72, atk:7, def:2, xp:60, ai:'boss', col:'#7D808A', boss:true, size:1.9},
   sawbot: {name:'톱날 기계', hp:150, atk:12, def:4, xp:90, ai:'boss', col:'#B0712F', boss:true, size:1.9},
@@ -151,6 +152,8 @@ const ACH = [
   {id:'gacha10', name:'뽑기 단골', desc:'캡슐 뽑기를 누적 10번 돌려요'},
   {id:'gachaJack', name:'대박 캡슐', desc:'캡슐 뽑기에서 장비 캡슐을 뽑아요'},
   {id:'anvil5', name:'떠돌이 대장장이', desc:'떠돌이 모루에서 장비를 누적 5번 두드려요'},
+  {id:'rollDodge8', name:'비켜 서기', desc:'페인트 롤러의 돌진을 누적 8번 피해요'},
+  {id:'rollDizzy', name:'어지러울 때 한 방', desc:'벽에 부딪혀 어지러운 페인트 롤러를 물리쳐요'},
   {id:'nest5', name:'둥지 털이', desc:'먼지 둥지를 누적 5개 부숴요'}
 ];
 
@@ -518,6 +521,7 @@ function killFoe(f){
   if(charmIs('sponge') && run.hp < maxHp()){ run.hp = Math.min(maxHp(), run.hp + 2); texts.push({x:run.x + .5, y:run.y - .6, v:'+2', t:.7, c:'#34C759'}); }
   if(setBrand() === 'iron' && run.hp < maxHp()){ run.hp = Math.min(maxHp(), run.hp + 3); texts.push({x:run.x + .5, y:run.y - .3, v:'+3', t:.7, c:'#34C759'}); }
   if(f.kind === 'nest'){ save.stats.nests = (save.stats.nests || 0) + 1; if(save.stats.nests >= 5) grant('nest5'); for(const o of foes) if(o.mom === f && !o.dead){ o.mom = null; } }
+  if(f.kind === 'roller'){ save.stats.rollers = (save.stats.rollers || 0) + 1; if(f.dizzy){ save.stats.rollDizzyK = (save.stats.rollDizzyK || 0) + 1; grant('rollDizzy'); } }
   if(f.kind === 'magnet'){ save.stats.magnetKills = (save.stats.magnetKills || 0) + 1; if(save.stats.magnetKills >= 10) grant('magnetK'); }
   if(f.mimic){ grant('mimic'); const l = bestLoot(f.x, f.y); if(!itemAt(f.x, f.y)) items.push(l); }
   if(f.bell && run.bell){ run.bell.left--; if(run.bell.left <= 0){ const b = run.bell; run.bell = null; const l = bestLoot(b.x, b.y); items.push(l); items.push({x:b.x, y:b.y + (walk(b.x, b.y + 1) && !itemAt(b.x, b.y + 1) ? 1 : 0), k:'gold', v:20 + run.floor * 3}); save.stats.bells = (save.stats.bells || 0) + 1; if(save.stats.bells >= 3) grant('bell3'); toast('종의 시험을 이겼어요 · 금빛 상자가 열렸어요', true); sfx('gold'); for(let i = 0; i < 4; i++) fx.push({ring:true, x:b.x + .5, y:b.y + .5, t:.4 + i * .15, max:.4 + i * .15, c:i % 2 ? '#FFD23F' : '#FFFFFF'}); } }
@@ -713,6 +717,7 @@ function foeTurn(f){
   if(f.boss){ bossTurn(f); return; }
   if(f.ai === 'lunge' && lungeTurn(f, dx, dy, dist, seesMe)) return;
   if(f.ai === 'pull' && pullTurn(f, dx, dy, dist, seesMe)) return;
+  if(f.ai === 'roll' && rollTurn(f, dx, dy, dist, seesMe)) return;
   if(f.ai === 'nest'){ // 움직이지 않아요. 가까이 오면 네 턴마다 먼지 뭉치를 하나 낳아요(한 번에 셋까지)
     if(dist > 9 && !seesMe) return;
     f.cd--; if(f.cd > 0) return; f.cd = 4;
@@ -754,6 +759,30 @@ function lungeTurn(f, dx, dy, dist, seesMe){
     const dir = [Math.sign(dx), Math.sign(dy)], cells = [];
     for(let i = 1; i <= 2; i++){ const x = f.x + dir[0] * i, y = f.y + dir[1] * i; if(!walk(x, y)) break; cells.push([x, y]); }
     if(cells.length){ f.tele = {type:'lunge', dir, cells}; f.face = dir[0] || f.face; sfx('warn'); log(`${J(f.name, '이', '가')} 줄자를 감고 있어요. 줄에서 비켜요`); return true; }
+  }
+  return false;
+}
+// 페인트 롤러: 같은 줄 2~5칸이면 한 턴 예고하고, 다음 턴 그 줄을 끝까지 굴러가요. 벽에 부딪히면 두 턴 어지러워요
+function rollTurn(f, dx, dy, dist, seesMe){
+  if(f.tele){
+    const t = f.tele; f.tele = null; f.cd = 3; f.lunge = .2; f.ldir = t.dir; f.rollFx = .4;
+    let hitMe = false, n = 0;
+    for(const [x, y] of t.cells){ if(x === run.x && y === run.y){ hitMe = true; break; } if(foeAt(x, y)) break; f.x = x; f.y = y; n++; }
+    fx.push({shot:true, x:f.rx + .5, y:f.ry + .5, tx:f.x + .5, ty:f.y + .5, t:.3, max:.3, c:f.col}); sfx('whirl');
+    if(hitMe){ shake = Math.max(shake, .3); hurt(Math.max(2, Math.round(f.atk * 1.5) + ri(0, 1) - def()), f.name); log(`${J(f.name, '이', '가')} 쭉 굴러와 덮쳤어요`); }
+    else { save.stats.rollDodge = (save.stats.rollDodge || 0) + 1; if(save.stats.rollDodge >= 8) grant('rollDodge8'); texts.push({x:run.x + .5, y:run.y, v:'휙 피했어요!', t:.9, c:'#34C759'});
+      const nx = f.x + t.dir[0], ny = f.y + t.dir[1]; if(!walk(nx, ny)){ f.held = 2; f.dizzy = 1; shake = Math.max(shake, .2); sfx('bump'); texts.push({x:f.x + .5, y:f.y - .2, v:'쾅! 어지러워요', t:1, c:'#FFB800'}); for(let i = 0; i < 8; i++){ const a = Math.random() * TAU; fx.push({x:f.x + .5 + t.dir[0] * .4, y:f.y + .5 + t.dir[1] * .4, vx:Math.cos(a) * 2.4, vy:Math.sin(a) * 2.4, t:.5, c:i % 2 ? '#FF7A9A' : '#FFD23F', r:3}); } } }
+    persist(); return true;
+  }
+  if(f.dizzy && !(f.held > 0)) f.dizzy = 0;
+  f.cd = Math.max(0, (f.cd || 0) - 1);
+  if(seesMe && f.cd <= 0 && dist >= 2 && dist <= 5 && (dx === 0 || dy === 0) && clearLine(f.x, f.y, run.x, run.y)){
+    const dir = [Math.sign(dx), Math.sign(dy)], cells = [];
+    for(let i = 1; i <= 8; i++){ const x = f.x + dir[0] * i, y = f.y + dir[1] * i; if(!walk(x, y)) break; cells.push([x, y]); }
+    f.tele = {type:'roll', dir, cells}; f.face = dir[0] || f.face; sfx('warn');
+    log(`${J(f.name, '이', '가')} 몸을 웅크렸어요. 빨간 줄에서 비켜요`);
+    if(!save.stats.rollSeen){ save.stats.rollSeen = 1; toast('페인트 롤러! 빨간 줄을 끝까지 굴러가요. 옆으로 비키면 벽에 부딪혀 어지러워해요', true); persist(); }
+    return true;
   }
   return false;
 }
@@ -1161,7 +1190,7 @@ function drawFoe(f, x, y, s, t){
     if(f.held > 0){ ctx.strokeStyle = '#FFB800'; ctx.lineWidth = 3; ctx.setLineDash([4, 3]); ctx.beginPath(); ctx.ellipse(x, y + sz * .28, sz * .42, sz * .2, 0, 0, TAU); ctx.stroke(); ctx.setLineDash([]); }
     return;
   }
-  ctx.save(); ctx.translate(x, y); if(ART.ok && (k === 'tape' || k === 'glue' || k === 'magnet')) ctx.scale(1.35, 1.35); if(k === 'nest') ctx.scale(1.6, 1.6);
+  ctx.save(); ctx.translate(x, y); if(ART.ok && (k === 'tape' || k === 'glue' || k === 'magnet' || k === 'roller')) ctx.scale(1.35, 1.35); if(k === 'nest') ctx.scale(1.6, 1.6);
   ctx.fillStyle = 'rgba(0,0,0,.1)'; ctx.beginPath(); ctx.ellipse(0, sz * .36, sz * .32, sz * .09, 0, 0, TAU); ctx.fill();
   if(f.ghost) ctx.globalAlpha = .75;
   const col = f.flash > 0 ? '#FFFFFF' : f.col, wob = Math.sin(t * 5 + f.x) * sz * .03;
@@ -1213,6 +1242,16 @@ function drawFoe(f, x, y, s, t){
       ctx.strokeStyle = '#7A5E3C'; ctx.beginPath(); ctx.ellipse(0, sz * .1, sz * .42, sz * .12, 0, 0, Math.PI); ctx.stroke(); ctx.restore();
       if(f.cd === 1){ ctx.fillStyle = '#E0352B'; ctx.font = `800 ${sz * .26}px Pretendard Variable, sans-serif`; ctx.textAlign = 'center'; ctx.fillText('!', 0, -sz * .3); }
       break; }
+    case 'roller': { // 분홍 페인트 롤러: 굴림통 + 손잡이, 예고 중엔 빙글, 어지러우면 별
+      const spin = f.tele ? t * 18 : f.rollFx > 0 ? t * 30 : 0; if(f.rollFx > 0) f.rollFx -= 1 / 60;
+      ctx.fillStyle = f.flash > 0 ? '#fff' : '#FF7A9A'; rr(-sz * .32, -sz * .14 + wob, sz * .64, sz * .34, sz * .15); ctx.fill(); ctx.stroke();
+      ctx.save(); ctx.beginPath(); rr(-sz * .32, -sz * .14 + wob, sz * .64, sz * .34, sz * .15); ctx.clip(); ctx.strokeStyle = 'rgba(255,255,255,.45)'; ctx.lineWidth = sz * .05; for(let i = -3; i <= 3; i++){ const xx = ((i * sz * .16 + spin * sz * .05) % (sz * .7)); ctx.beginPath(); ctx.moveTo(xx, -sz * .16 + wob); ctx.lineTo(xx - sz * .1, sz * .22 + wob); ctx.stroke(); } ctx.restore();
+      ctx.fillStyle = '#E04E74'; ctx.fillRect(-sz * .34, -sz * .02 + wob, sz * .06, sz * .1); ctx.fillRect(sz * .28, -sz * .02 + wob, sz * .06, sz * .1);
+      ctx.strokeStyle = '#8E939E'; ctx.lineWidth = Math.max(2, sz * .05); ctx.beginPath(); ctx.moveTo(sz * .31, sz * .03 + wob); ctx.lineTo(sz * .42, -sz * .26 + wob); ctx.lineTo(sz * .1, -sz * .34 + wob); ctx.stroke(); ctx.fillStyle = '#5E4FC9'; rr(sz * .02, -sz * .42 + wob, sz * .16, sz * .1, sz * .04); ctx.fill();
+      ctx.fillStyle = '#fff'; ctx.beginPath(); ctx.arc(-sz * .1, sz * .02 + wob, sz * .055, 0, TAU); ctx.arc(sz * .06, sz * .02 + wob, sz * .055, 0, TAU); ctx.fill(); ctx.fillStyle = '#171719';
+      if(f.dizzy){ ctx.font = `900 ${sz * .1}px sans-serif`; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText('×', -sz * .1, sz * .02 + wob); ctx.fillText('×', sz * .06, sz * .02 + wob); ctx.textBaseline = 'alphabetic'; ctx.fillStyle = '#FFB800'; for(let i = 0; i < 3; i++){ const a = t * 4 + i * 2.1; ctx.beginPath(); ctx.arc(Math.cos(a) * sz * .22, -sz * .3 + Math.sin(a) * sz * .06, sz * .04, 0, TAU); ctx.fill(); } }
+      else { ctx.beginPath(); ctx.arc(-sz * .09, sz * .03 + wob, sz * .028, 0, TAU); ctx.arc(sz * .07, sz * .03 + wob, sz * .028, 0, TAU); ctx.fill(); }
+      break; }
     case 'magnet': { // 둥근 은색 로봇 몸 + 머리 위 빨강·파랑 말굽 자석, 켜지면 자기장 고리
       const on = f.tele ? 1 : f.pullFx > 0 ? f.pullFx / .45 : 0;
       if(on){ ctx.save(); ctx.strokeStyle = `rgba(91,141,239,${.25 + .35 * on})`; ctx.lineWidth = 2; for(let i = 0; i < 3; i++){ const ph = (t * 2 + i / 3) % 1; ctx.globalAlpha = 1 - ph; ctx.beginPath(); ctx.arc(0, -sz * .32, sz * (.16 + ph * .4), 0, TAU); ctx.stroke(); } ctx.restore(); }
@@ -1228,7 +1267,7 @@ function drawFoe(f, x, y, s, t){
     default: ctx.beginPath(); ctx.arc(0, 0, sz * .3, 0, TAU); ctx.fill();
   }
   // 눈 (공통)
-  if(!['robo', 'sawbot', 'mainbot', 'nail', 'spark', 'magnet', 'nest'].includes(k)){ ctx.fillStyle = '#fff'; ctx.beginPath(); ctx.arc(-sz * .08, -sz * .04 + wob, sz * .06, 0, TAU); ctx.arc(sz * .08, -sz * .04 + wob, sz * .06, 0, TAU); ctx.fill(); ctx.fillStyle = '#171719'; ctx.beginPath(); ctx.arc(-sz * .07, -sz * .03 + wob, sz * .03, 0, TAU); ctx.arc(sz * .09, -sz * .03 + wob, sz * .03, 0, TAU); ctx.fill(); }
+  if(!['robo', 'sawbot', 'mainbot', 'nail', 'spark', 'magnet', 'nest', 'roller'].includes(k)){ ctx.fillStyle = '#fff'; ctx.beginPath(); ctx.arc(-sz * .08, -sz * .04 + wob, sz * .06, 0, TAU); ctx.arc(sz * .08, -sz * .04 + wob, sz * .06, 0, TAU); ctx.fill(); ctx.fillStyle = '#171719'; ctx.beginPath(); ctx.arc(-sz * .07, -sz * .03 + wob, sz * .03, 0, TAU); ctx.arc(sz * .09, -sz * .03 + wob, sz * .03, 0, TAU); ctx.fill(); }
   if(f.sleep){ ctx.fillStyle = '#9A9DA5'; ctx.font = `700 ${sz * .22}px Pretendard Variable, sans-serif`; ctx.fillText('z', sz * .2, -sz * .3); }
   if(f.held > 0){ ctx.strokeStyle = '#FFB800'; ctx.lineWidth = 3; ctx.setLineDash([4, 3]); ctx.beginPath(); ctx.arc(0, 0, sz * .4, 0, TAU); ctx.stroke(); ctx.setLineDash([]); }
   ctx.globalAlpha = 1;
