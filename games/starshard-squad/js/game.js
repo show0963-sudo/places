@@ -113,6 +113,7 @@ function updatePlayer(dt){
   p.hitComboT -= dt; if(p.hitComboT <= 0 && p.hitCombo){ p.hitCombo = 0; UI.combo(0); }
   const mv = moveVec(), moving = Math.hypot(mv.x, mv.z) > 0.15;
   if(p.hookPull){ const h = p.hookPull; h.t += dt / 0.22; const k = Math.min(1, h.t), q = 1 - (1 - k) * (1 - k); p.x = h.fx + (h.tx - h.fx) * q; p.z = h.fz + (h.tz - h.fz) * q; if(Math.random() < 0.6) parts.emit(p.x, 1, p.z, { n: 1, color: 0x3DD6C9, speed: 0.5, up: 0.2, life: 0.3, grav: 0 }); if(k >= 1){ p.hookPull = null; collideWorld(p); } }
+  if(p.counterT > 0){ p.counterT -= dt; if(Math.random() < dt * 18) parts.emit(p.x + (Math.random() - .5) * 1.1, 0.4 + Math.random() * 1.4, p.z + (Math.random() - .5) * 1.1, { n: 1, color: [0xFF8A5C, 0xFFD27A], speed: 0.6, up: 1.2, life: 0.4 }); }
   if(p.dashBuff > 0){ p.dashBuff -= dt; if(Math.random() < dt * 22) parts.emit(p.x + (Math.random() - .5) * 1.1, 0.3 + Math.random() * 1.4, p.z + (Math.random() - .5) * 1.1, { n: 1, color: [0xBFF5E0, 0xFFFFFF], speed: 2.5, up: 0.4, life: 0.3 }); }
   if(p.cloverT > 0){ p.cloverT -= dt; if(Math.random() < dt * 14) parts.emit(p.x + (Math.random() - .5) * 1.2, 0.4 + Math.random() * 1.6, p.z + (Math.random() - .5) * 1.2, { n: 1, color: [0x7BE495, 0xC8F7D0], speed: 0.5, up: 1.5, life: 0.6 }); }
   if(p.huntT > 0){ p.huntT -= dt; if(p.huntT <= 0) p.hunt = 0; else if(Math.random() < dt * 4 * p.hunt) parts.emit(p.x + (Math.random() - .5) * 1, 0.3 + Math.random() * 1.4, p.z + (Math.random() - .5) * 1, { n: 1, color: [0xFF5A5F, 0xFFB0A8], speed: 1, up: 1.5, life: 0.4 }); }
@@ -195,6 +196,10 @@ function doAttackHit(c){
     const fx0 = p.x + Math.sin(p.face) * 1.6, fz0 = p.z + Math.cos(p.face) * 1.6; FX.shock(fx0, fz0, 1.6, 0xBFF5E0, { dur: 0.3 });
     for(let i = 1; i <= 4; i++) parts.emit(p.x + Math.sin(p.face) * i * 0.8, 1.0, p.z + Math.cos(p.face) * i * 0.8, { n: 3, color: [0xBFF5E0, 0xFFFFFF], speed: 3, up: 0.6, life: 0.3 });
     floaters.add(p.x, 2.6, p.z, '질풍!', 'crit'); statAdd('dashStrikes'); if((save.stats.dashStrikes || 0) >= 25) unlock('dash25'); }
+  // 되받아치기: 맞은 뒤 2.5초 안의 첫 공격이 크게 들어가고 둘레를 밀쳐요
+  if(p.counterT > 0){ const lv = bl('counter'); p.counterT = 0; c = { ...c, mult: (c.mult || 1) * (1.4 + 0.4 * lv) };
+    FX.shock(p.x, p.z, 2.6, 0xFF8A5C, { dur: 0.35 }); areaHit(p.x, p.z, 2.6, Math.round(st.atk * 0.4 * lv), { noProc: true, push: 3 });
+    floaters.add(p.x, 2.8, p.z, '되받아치기!', 'crit'); statAdd('counters'); if((save.stats.counters || 0) >= 20) unlock('counter20'); }
   const third = p.atkCount % 3 === 0;
   if(c.heavy){ heavyHit(); }
   else if(h.id === 'hunter'){
@@ -1075,6 +1080,7 @@ function hurtPlayer(amt, src){
   floaters.add(p.x, 2.6, p.z, '-' + dmg, 'me'); flash(p.ch, 0xFF3B30, 1.2); sfx.hurt(); shake(0.3); hitstop = 0.04;
   if(src && src.x !== undefined){ const dx = p.x - src.x, dz = p.z - src.z, d = Math.hypot(dx, dz) || 1; p.kx += dx / d * 6; p.kz += dz / d * 6; }
   if(bl('thorns')) areaHit(p.x, p.z, 3, 15 * bl('thorns'), { noProc: true, push: 2 });
+  if(bl('counter') && p.hp > 0){ p.counterT = 2.5; floaters.add(p.x, 3.2, p.z, '반격 준비', 'info'); }
   if(p.state === 'idle' || p.state === 'move'){ play(p.ch, 'Hit_A', { loop: false, restart: true, speed: 1.6 }); p.state = 'idle'; }
   p.hitCombo = 0; UI.combo(0);
   if(bl('brace') && !p.braceUsed && p.hp > 0 && p.hp < p.maxHp * 0.3){ p.braceUsed = true; healPlayer(Math.round(p.maxHp * 0.3)); p.iframe = Math.max(p.iframe, 1); floaters.add(p.x, 3, p.z, '버팀목!', 'info'); parts.emit(p.x, 1, p.z, { n: 24, color: [0x8FE3A8, 0xFFFFFF], speed: 5, up: 3, life: 0.7 }); sfx.legend(); }
