@@ -439,6 +439,8 @@ h3{font-size:17px;margin:30px 4px 12px}
       {g:'one-stroke', t:'불 끄고 방 1개 정리하기', m:st('onestroke.v1', 'darkRooms'), n:1},
       {g:'starshard', t:'넘치는 힘으로 피해 3번 넘기기', m:st('starshard.save.v1', 'overflows'), n:3},
       {g:'string-echo', t:'박자 가시를 안 찔리고 1번 지나가기', m:st('stringecho.v1', 'rspRuns'), n:1},
+      {g:'ink-garden', t:'고요한 먹 샘으로 얼룩 20번 지우기', m:st('inkgarden.v2', 'stillHits'), n:20},
+      {g:'metronome', t:'관객 신청곡 1곡 들려주기', m:st('metrorun.v1', 'requests'), n:1},
       {g:'ink-garden', t:'컴퍼스 펜 끝으로 얼룩 30번 맞히기', m:st('inkgarden.v2', 'compassHits'), n:30},
       {g:'metronome', t:'좁은 판정으로 1곡 완주', m:st('metrorun.v1', 'tightPasses'), n:1},
       {g:'metronome', t:'울렁 흐름으로 1곡 완주', m:st('metrorun.v1', 'wavePasses'), n:1},
@@ -580,6 +582,8 @@ h3{font-size:17px;margin:30px 4px 12px}
       {g:'one-stroke', t:'불 끄고 방 5개 정리하기', m:st('onestroke.v1', 'darkRooms'), n:5},
       {g:'starshard', t:'넘치는 힘으로 피해 20번 넘기기', m:st('starshard.save.v1', 'overflows'), n:20},
       {g:'string-echo', t:'박자 가시를 안 찔리고 5번 지나가기', m:st('stringecho.v1', 'rspRuns'), n:5},
+      {g:'ink-garden', t:'고요한 먹 샘으로 얼룩 150번 지우기', m:st('inkgarden.v2', 'stillHits'), n:150},
+      {g:'metronome', t:'관객 신청곡 8곡 들려주기', m:st('metrorun.v1', 'requests'), n:8},
       {g:'ink-garden', t:'컴퍼스 펜 끝으로 얼룩 200번 맞히기', m:st('inkgarden.v2', 'compassHits'), n:200},
       {g:'metronome', t:'좁은 판정으로 3곡 완주', m:st('metrorun.v1', 'tightPasses'), n:3},
       {g:'metronome', t:'울렁 흐름으로 3곡 완주', m:st('metrorun.v1', 'wavePasses'), n:3},
@@ -744,6 +748,8 @@ h3{font-size:17px;margin:30px 4px 12px}
   (function(){
     const box = document.getElementById('news'); if(!box) return;
     const NEWS = [
+      {id:263, g:'ink-garden', ic:'🌀', t:'새 보조: 고요한 먹', d:'잠깐 멈춰 서면 발밑에 먹물 샘이 번져 둘레 얼룩을 지우고 체력을 조금 채워요'},
+      {id:263, g:'metronome', ic:'🎟', t:'오늘의 관객 신청곡', d:'날마다 곡 셋을 조건과 함께 신청받아요. 들려줄 때마다 동전 +15, 모두 들려주면 +30'},
       {id:262, g:'starshard', ic:'🌊', t:'새 축복: 넘치는 힘', d:'적을 쓰러뜨리고 남은 피해가 가장 가까운 적에게 별빛 줄기로 넘어가요'},
       {id:262, g:'string-echo', ic:'♩', t:'박자 가시', d:'3·4스테이지 평지에 가시가 두 칸씩 번갈아 솟아요. 붉게 깜빡이면 곧 솟으니 박자를 보고 건너요'},
       {id:261, g:'workshop', ic:'🛢️', t:'새 적: 기름 깡통', d:'페인트실·다락 기계실에서 거리를 두고 다니며 다친 적을 기름칠해 고쳐요. 먼저 쫓아가 잠가요'},
