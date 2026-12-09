@@ -1204,7 +1204,7 @@ function updateRoom(dt){
   if(G.tut){ updateTut(dt); if(G.tut) return; }
   const alive = enemies.filter(e => !e.dead).length;
   if(roomKind() === 'boss'){ if(bossRef === null && G.run.bosses > 0 && !enemies.some(e => e.boss && !e.dead) && !roomCleared && G.run._bossSpawned){ /* 별조각 기다림 */ } return; }
-  waveCd -= dt;
+  waveCd -= dt; if(G.run.trial) updateTrial(dt);
   if(waveQueue.length && (alive <= 2 || waveCd <= -14) && waveCd <= 0){
     const list = waveQueue.shift(); waveCd = 2.5;
     list.forEach((s, i) => later(i * 0.18, () => { const pt = spawnPoint(); portalFx(pt.x, pt.z); later(0.35, () => spawnEnemy(s.type, pt.x, pt.z, { elite: s.elite })); }));
@@ -1228,6 +1228,11 @@ function clearRoom(){
     const c = E.props.chest_gold.clone(true); c.scale.setScalar(1.3); c.position.set(0, 0, 0); arena.group.add(c);
     parts.emit(0, 1, 0, { n: 50, color: [0xFFE27A, 0xFFFFFF, 0xFFB800], speed: 8, up: 7, life: 1.2 }); sfx.legend();
     dropCoins(0, 0, Math.round((60 + r.island * 25) * r.stats.greed)); banner('보물 상자!', '동전과 좋은 축복이 기다려요', 1.6); }
+  if(r.trial){ const tr = r.trial; r.trial = null; trialChip(null);
+    if(!tr.failed){ statAdd('trials'); unlock('trial'); if(tr.t > tr.max * 0.5) unlock('trialfast'); r.richNext = true; r.score += 400 + Math.round(tr.t * 20);
+      healPlayer(Math.round(P.maxHp * 0.25)); dropCoins(P.x, P.z, Math.round((45 + r.island * 20) * r.stats.greed));
+      parts.emit(P.x, 1.2, P.z, { n: 40, color: [0xFFC94A, 0xFFFFFF], speed: 7, up: 6, life: 1.1 }); sfx.legend();
+      later(0.3, () => banner('⏳ 시련 성공!', `${Math.ceil(tr.t)}초 남김 · 동전·회복·다음 축복은 희귀 이상`, 1.8)); } }
   later(1.0, openPortal);
 }
 function onShard(){
@@ -1339,8 +1344,10 @@ function openFork(){
     { id: 'treasure', icon: '🧰', name: '보물 방', desc: '정예 해골을 이기면 큰 상자를 열어요' },
   ];
   if(!G.run.curse && (G.run.diff === 'tower' ? G.run.floor >= 4 : G.run.island >= 1) && Math.random() < 0.6) opts[Math.floor(Math.random() * 3)] = { id: 'altar', icon: '🔮', name: '운명의 제단', desc: '저주를 짊어지고 희귀·전설 축복을 받아요' };
+  { const ok = G.run.diff === 'tower' ? G.run.floor >= 2 : G.run.island >= 1, free = [0, 1, 2].filter(i => opts[i].id !== 'altar');
+    if(ok && Math.random() < 0.4) opts[free[Math.floor(Math.random() * free.length)]] = { id: 'trial', icon: '⏳', name: '모래시계 시련', desc: `${trialSecs()}초 안에 해골 무리를 모두 쓰러뜨리면 동전·회복·좋은 축복` }; }
   openModal(`<h2>갈림길</h2><p class="lead">어느 쪽으로 갈까요?</p><div class="cards">${opts.map((o, i) => `<button class="bcard" id="fk${i}"><span class="ic">${o.icon}</span><b>${o.name}</b><p>${o.desc}</p></button>`).join('')}</div>`);
-  opts.forEach((o, i) => $('fk' + i).onclick = () => { closeModal(); sfx.click(); if(o.id === 'shop') openShop(); else if(o.id === 'spring') openSpring(); else if(o.id === 'altar') openAltar(); else startTreasure(); });
+  opts.forEach((o, i) => $('fk' + i).onclick = () => { closeModal(); sfx.click(); if(o.id === 'shop') openShop(); else if(o.id === 'spring') openSpring(); else if(o.id === 'altar') openAltar(); else if(o.id === 'trial') startTrial(); else startTreasure(); });
 }
 function openShop(){
   G.mode = 'pick';
@@ -1367,6 +1374,28 @@ function openSpring(){
   $('sp1').onclick = () => { healPlayer(P.maxHp); sfx.heart(); closeModal(); G.mode = 'run'; nextRoom(); };
   $('sp2').onclick = () => { closeModal(); openPick('rare'); };
 }
+// 모래시계 시련: 세 무리를 제한 시간 안에. 실패해도 계속 가지만 보상은 없어요
+function trialSecs(){ return 40 + Math.min(4, G.run.island) * 3; }
+function startTrial(){
+  G.mode = 'run'; roomActive = true; roomCleared = false;
+  const isl = curIsland(), n = 4 + Math.min(4, G.run.island), mk = el => Array.from({ length: n }, (_, i) => ({ type: weighted(isl.mix), elite: el && i === 0 }));
+  waveQueue = [mk(false), mk(false), mk(true)]; waveCd = 0.8; G.run.wavesTotal = 3;
+  const t = trialSecs(); G.run.trial = { t, max: t, shown: 0, failed: false };
+  banner('⏳ 모래시계 시련', `${t}초 안에 세 무리를 모두 쓰러뜨려요`, 1.8); sfx.legend();
+  FX.pillar(P.x, P.z, 1.2, 8, 0xFFC94A, { dur: 0.8 });
+}
+function trialChip(html, warn){
+  let el = document.getElementById('trialChip');
+  if(!html){ if(el) el.remove(); return; }
+  if(!el){ el = document.createElement('div'); el.id = 'trialChip'; document.body.appendChild(el); }
+  el.innerHTML = html; el.classList.toggle('warn', !!warn);
+}
+function updateTrial(dt){
+  const tr = G.run.trial; if(!tr || tr.failed) return;
+  tr.t -= dt; const sec = Math.ceil(Math.max(0, tr.t));
+  if(sec !== tr.shown){ tr.shown = sec; trialChip(`<b>⏳ ${sec}</b><span>초 · 남은 무리 ${waveQueue.length + (enemies.some(e => !e.dead) ? 1 : 0)}</span><i style="width:${Math.max(0, tr.t / tr.max * 100)}%"></i>`, sec <= 10); if(sec <= 5 && sec > 0) sfx.click(); }
+  if(tr.t <= 0){ tr.failed = true; trialChip(null); banner('모래가 다 떨어졌어요', '보상은 놓쳤지만 남은 해골을 정리하고 계속 가요', 1.8); UI.redFlash && UI.redFlash(); }
+}
 function startTreasure(){
   G.mode = 'run'; roomActive = true; roomCleared = false;
   const isl = curIsland(); const list = [{ type: 'warrior', elite: true }, { type: weighted(isl.mix), elite: G.run.island >= 2 }];
@@ -1376,7 +1405,7 @@ function startTreasure(){
 
 /* ---------- 판 끝 ---------- */
 function endRun(win){
-  if(G.mode === 'result') return;
+  if(G.mode === 'result') return; trialChip(null);
   const r = G.run; G.mode = 'result'; roomActive = false;
   const mins = r.time / 60;
   if(win){
@@ -1407,7 +1436,7 @@ function endRun(win){
        { board: 'week-' + (window.GameRank ? GameRank.weekKey() : ''), score: r.score, detail: { hero: r.hero, diff: r.diff, win } }];
   UI.result({ win, r, dust, entries, towerScore, prevBest });
 }
-export function quitToCamp(){ closeModal(); G.mode = 'camp'; clearWorld(true); UI.showHud(false); enterCamp(); }
+export function quitToCamp(){ trialChip(null); closeModal(); G.mode = 'camp'; clearWorld(true); UI.showHud(false); enterCamp(); }
 
 function clearWorld(all){
   enemies.forEach(e => E.scene.remove(e.ch.obj)); enemies = [];
@@ -1572,5 +1601,5 @@ async function boot(){
 G.startRun = startRun; G.dailyDef = dailyDef; G.skipTut = skipTut; G.quitToCamp = quitToCamp; G.enterCamp = enterCamp; G.buildCampHeroes = buildCampHeroes; G.cheer = cheerSelected; G.unlock = unlock; G.statAdd = statAdd; G.input = input;
 G.recompute = () => recompute();
 G.debug = { get info(){ const r = E.renderer.info; return { calls: r.render.calls, tris: r.render.triangles, geos: r.memory.geometries, tex: r.memory.textures }; }, get st(){ return { roomActive, roomCleared, wq: waveQueue.length, waveCd, portal: !!portal, timers: timers.length }; }, get P(){ return P; }, get enemies(){ return enemies; }, get pickups(){ return pickups; }, get arena(){ return arena; }, killAll(){ enemies.forEach(e => { if(!e.boss) killEnemy(e); else e.hp = 0; }); waveQueue = []; }, skip(n){ for(let i = 0; i < n; i++){ G.run.room++; if(G.run.room >= 5){ G.run.room = 0; G.run.island++; } } loadRoom(); }, god(){ P.maxHp = 99999; P.hp = 99999; } };
-window.__G = G; Object.defineProperty(window, '__P', { get: () => P }); window.__dbg = { openAltar, openFork, get roomActive(){ return roomActive; }, aimDir, moveVec, loadRoom, damageEnemy, hurtPlayer, spawnEnemy, get enemies(){ return enemies; }, input, openPick, takeBlessing, setLv, get orbiters(){ return orbiters; } };
+window.__G = G; Object.defineProperty(window, '__P', { get: () => P }); window.__dbg = { openAltar, openFork, startTrial, get roomActive(){ return roomActive; }, aimDir, moveVec, loadRoom, damageEnemy, hurtPlayer, spawnEnemy, get enemies(){ return enemies; }, input, openPick, takeBlessing, setLv, get orbiters(){ return orbiters; } };
 boot();
