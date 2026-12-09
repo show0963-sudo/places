@@ -1,0 +1,71 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<meta name="theme-color" content="#F2F2F7">
+<title>모서리 전술기 | 게임방</title>
+<meta name="description" content="한 칸의 선택이 판을 뒤집는 턴제 전술 RPG. 기름과 불, 물과 번개를 엮는 원소 연계, 속도로 차례를 당기는 팀 조합, 문장 시너지.">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css">
+<link rel="stylesheet" href="style.css">
+<script type="importmap">{ "imports": { "three": "./lib/three.module.min.js" } }</script>
+</head>
+<body>
+<canvas id="cv"></canvas>
+<div id="bars"></div>
+<div id="floaters"></div>
+
+<div class="screen" id="loading">
+  <div class="load-card glass"><div class="logo">⬡</div><h1>모서리 전술기</h1><p>전술 탁자를 펴는 중이에요</p><div class="bar"><i id="loadBar"></i></div></div>
+</div>
+
+<div class="screen" id="title" hidden>
+  <div class="title-card glass">
+    <small class="kicker">게임방 대표작 · 1막 잿빛 국경</small>
+    <h1>모서리 전술기</h1>
+    <p>한 칸의 선택이 판을 뒤집는 턴제 전술. 기름에 불을, 물에 번개를. 빠른 영웅으로 차례를 당겨 연계를 이어 가요.</p>
+    <ul class="feat"><li>🔥 원소 지형 연계</li><li>⚡ 속도 게이지 · 차례 당기기</li><li>☀️🌙⭐ 문장 시너지 · 리더 효과</li><li>🎯 결과가 늘 같은 피해 미리보기</li></ul>
+    <button class="btn primary big" id="goParty">출정 준비</button>
+  </div>
+</div>
+
+<div class="screen" id="party" hidden>
+  <div class="party-wrap">
+    <div class="party-main glass">
+      <div class="ph"><b>원정대 편성</b><small>영웅 4명을 고르세요. 맨 앞이 리더예요. 편성 줄에서 눌러 리더를 바꿔요.</small></div>
+      <div id="partyRow" class="party-row"></div>
+      <div id="synergy" class="synergy"></div>
+      <div id="leaderInfo" class="leader-info"></div>
+      <div id="heroGrid" class="hero-grid"></div>
+    </div>
+    <div class="party-side glass">
+      <b>1막 · 잿빛 국경</b>
+      <div id="stageList" class="stage-list"></div>
+      <button class="btn primary big" id="startBattle">전투 시작</button>
+    </div>
+  </div>
+</div>
+
+<div id="hud" hidden>
+  <div class="top glass"><span id="round" class="round">1라운드</span><div id="timeline" class="timeline"></div></div>
+  <div id="chain" class="chain glass" hidden></div>
+  <div class="mission glass"><b id="mName"></b><small id="mGoal"></small><div id="mStars" class="mstars"></div><button class="chip" id="quit">항복</button></div>
+  <div id="ucard" class="ucard glass"></div>
+  <div id="skills" class="skills glass"></div>
+  <div id="tip" class="tip glass" hidden></div>
+  <div id="combo" class="combo" hidden></div>
+</div>
+<div id="banner" class="banner glass" hidden></div>
+<div id="toast" class="toast glass" hidden></div>
+
+<div class="screen dim" id="result" hidden>
+  <div class="res-card glass"><h2 id="resTitle">승리</h2><div id="resStars" class="res-stars"></div><p id="resInfo"></p>
+    <div class="res-btns"><button class="btn" id="resParty">편성으로</button><button class="btn" id="resRetry">다시 하기</button><button class="btn primary" id="resNext">다음 전장</button></div></div>
+</div>
+
+<script src="../shared/autoq.js"></script>
+<script type="module" src="js/main.js"></script>
+<script src="../../shared/nook-rail.js" data-mode="float" defer></script>
+<script src="../shared/fullscreen.js" data-pos="br"></script>
+</body>
+</html>
