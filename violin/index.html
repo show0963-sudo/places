@@ -189,6 +189,10 @@ body.inking #inkBtn{background:var(--accent);color:var(--accent-ink);border-colo
 .st-list li.cur{background:var(--accent-soft,#EAF3FF);font-weight:700}.st-list li.done{color:var(--sub);text-decoration:line-through}
 .ens{margin:0 0 12px}.ens-on{display:flex;gap:6px;align-items:center;font-size:14px}.ens-foot{margin-top:10px;align-items:center}#ensScore{font-size:20px}
 .ens .item .pill{flex:none}.ens .item.me{background:var(--accent-soft,#EAF3FF)}
+.ens-mode{margin:0 0 10px}.ens .item select{max-width:220px}.ens .rly-up{margin-top:6px;display:flex;gap:6px;flex-wrap:wrap;align-items:center}
+.chl-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin:0 0 12px}@media (max-width:860px){.chl-grid{grid-template-columns:1fr}}
+.chl .ttl{font-size:17px;font-weight:700;margin:2px 0 4px}.chl .sub{margin:0 0 10px}.chl ol{margin:8px 0 0;padding-left:20px}.chl ol li{margin:2px 0}.chl .me{color:var(--accent);font-weight:700}
+.chl .dday{font-variant-numeric:tabular-nums}
 body::before{content:"";position:fixed;inset:-10vmax;z-index:-1;pointer-events:none;
   background:radial-gradient(38vmax 30vmax at 12% 18%,rgba(0,122,255,.30),transparent 70%),radial-gradient(34vmax 28vmax at 88% 12%,rgba(175,82,222,.24),transparent 70%),
   radial-gradient(40vmax 30vmax at 78% 82%,rgba(48,176,199,.24),transparent 70%),radial-gradient(30vmax 26vmax at 20% 88%,rgba(255,149,0,.16),transparent 70%)}
@@ -489,6 +493,7 @@ body:not(.inst-piano) .fx-piano{display:none}body:not(.inst-fret) .fx-fret{displ
   --gl-page:radial-gradient(60% 50% at 8% 0%,rgba(10,132,255,.10),transparent 70%),#000000;
   --shadow:0 1px 2px rgba(0,0,0,.3),inset 0 0 0 1px var(--line-soft)}
 :root[data-theme=dark],:root[data-theme=dark] body{background:var(--gl-page);background-attachment:fixed}
+:root[data-theme=dark] .card .item,:root[data-theme=dark] .card .list .item{background:rgba(255,255,255,.06)}:root[data-theme=dark] .ens .item.me{background:rgba(10,132,255,.16)}
 :root[data-theme=dark] #scoreWrap{background:#FFFFFF;color:#171719;border-radius:var(--r-inner)}
 
 /* 누크 OS 안 창: 꾸미기 단추는 OS 위 막대에 있어요 */
@@ -537,6 +542,10 @@ body:not(.inst-piano) .fx-piano{display:none}body:not(.inst-fret) .fx-fret{displ
     <div class="fsteps" id="fSteps"></div>
     <div id="flowSlot"></div>
     <div class="row flow-act"><button id="flowGo" class="primary">시작</button><button id="flowEnd" class="link" style="display:none">그만하기</button></div>
+  </div>
+  <div class="chl-grid">
+    <div class="card chl" id="chlCard"><div class="card-head"><h2>이번 주 도전곡</h2><span class="hint dday" id="chlD"></span></div><div id="chlBody" class="hint">불러오는 중…</div></div>
+    <div class="card chl" id="rlyCard"><div class="card-head"><h2>이번 주 릴레이 합주</h2><span class="hint" id="rlyD"></span></div><div id="rlyBody" class="hint">불러오는 중…</div></div>
   </div>
   <div class="home-grid">
     <div class="card"><div class="card-head"><h2>오늘 할 일</h2><button class="link" data-go="plan">일정 관리</button></div><div class="list" id="hmTodo"></div></div>
@@ -619,6 +628,7 @@ body:not(.inst-piano) .fx-piano{display:none}body:not(.inst-fret) .fx-fret{displ
 먼저 녹음한 파트가 다음 파트의 반주로 나오고, 남은 파트는 악보 반주가 채워요.
 첫 녹음의 구간과 속도에 나머지 파트를 맞춰요.
 이어폰을 끼면 깨끗하게 녹음돼요."></p>
+    <div class="seg ens-mode" id="ensMode" role="group"><button data-em="solo" class="on" title="모든 파트를 내가 하나씩 녹음해요">혼자 모든 파트</button><button data-em="relay" title="다른 사람이 올린 파트에 겹쳐 내 파트를 녹음해요">릴레이</button></div>
     <div class="list" id="ensParts"></div>
     <div class="row ens-foot"><div class="grow"><span class="hint">합주 점수</span> <b id="ensScore">-</b></div>
       <button id="ensPlay" title="녹음한 파트를 모두 맞춰 들어요">합주 듣기</button><button id="ensSave" title="합주를 WAV 파일로 받아요">파일 받기</button><button id="ensReset" title="이 곡의 합주 녹음을 모두 지우고 새로 시작해요">새로 시작</button></div>
@@ -819,7 +829,7 @@ body:not(.inst-piano) .fx-piano{display:none}body:not(.inst-fret) .fx-fret{displ
   <div class="card">
     <div class="row" style="justify-content:space-between"><h2 style="margin:0">100점 명예의 전당</h2><div class="row" id="rankUser"></div></div>
     <div class="hint" id="rankWhat" style="margin-top:6px"></div>
-    <div class="row" style="margin-top:10px"><div class="seg" id="rankKind" role="group"><button data-rkk="solo" class="on">독주</button><button data-rkk="ens">합주</button></div><div class="seg" id="rankSeg" role="group"><button data-rk="first" class="on">최초 달성</button><button data-rk="all">전체 점수</button></div><button id="rankReload">새로고침</button></div>
+    <div class="row" style="margin-top:10px"><div class="seg" id="rankKind" role="group"><button data-rkk="solo" class="on">독주</button><button data-rkk="ens">합주</button><button data-rkk="relay">릴레이</button><button data-rkk="chl">이번 주 도전</button></div><div class="seg" id="rankSeg" role="group"><button data-rk="first" class="on">최초 달성</button><button data-rk="all">전체 점수</button></div><button id="rankReload">새로고침</button></div>
     <div class="list" id="rankList" style="margin-top:12px"></div>
     <p class="hint" style="margin-top:12px" data-help="원템포(100% 이상)로 친 판만 올릴 수 있어요. 구글 로그인이 필요하고, 100점은 연주 영상 링크와 함께 올려요. 같은 구간에서 처음 100점을 낸 사람이 맨 위에 와요. 점수는 각자 기기에서 매기므로 운영자가 영상을 확인하면 인증 표시가 붙어요.">원템포로 친 판만 올릴 수 있어요.</p>
   </div>
@@ -1228,13 +1238,13 @@ document.addEventListener('keydown',e=>{if(e.key==='Escape')hidePop()});
 
 $$('#rankKind button').forEach(b=>b.onclick=()=>{rankKind=b.dataset.rkk;$$('#rankKind button').forEach(x=>x.classList.toggle('on',x===b));renderRank()});
 /* ---------- 합주실: 파트를 하나씩 녹음해 겹치기. 저장은 videos 스토어 'ens|곡id' ---------- */
-const ENS={on:false,d:null,buf:{},srcs:[],play:[]};
+const ENS={on:false,d:null,buf:{},srcs:[],play:[],mode:'solo'};const ensPre=()=>ENS.mode==='relay'?'rly|':'ens|';
 const ensHas=i=>!!(ENS.on&&ENS.d&&ENS.d.parts[i]&&i!==partIdx&&ENS.buf[i]);
-async function ensLoad(){ENS.d=null;ENS.buf={};ensStop();ensStopPlay();const insts=osmd&&osmd.Sheet?osmd.Sheet.Instruments:[];
+async function ensLoad(){ENS.mode=settings.ensMode==='relay'?'relay':'solo';ENS.d=null;ENS.buf={};ensStop();ensStopPlay();const insts=osmd&&osmd.Sheet?osmd.Sheet.Instruments:[];
   $('#ensCard').style.display=insts.length>1&&piece?'':'none';if(insts.length<2||!piece){ENS.on=false;$('#ensChk').checked=false;return}
-  try{const r=await DB.get('videos','ens|'+piece.id);if(r&&r.parts)ENS.d=r}catch(e){}
-  if(ENS.d){ensureAudio();for(const i in ENS.d.parts){try{ENS.buf[i]=await ac.decodeAudioData(await ENS.d.parts[i].blob.arrayBuffer())}catch(e){console.warn('ens decode',e)}}}
-  ensRender()}
+  try{const r=await DB.get('videos',ensPre()+piece.id);if(r&&r.parts)ENS.d=r}catch(e){}
+  if(ENS.d){ensureAudio();for(const i in ENS.d.parts){const pt=ENS.d.parts[i];try{ENS.buf[i]=pt.remote?await rlyBuf(pt.path):await ac.decodeAudioData(await pt.blob.arrayBuffer())}catch(e){console.warn('ens decode',e)}}}
+  ensRender();if(ENS.mode==='relay'){await rlyFetch();ensRender()}}
 function ensPrep(){const d=ENS.d;if(!d||!Object.keys(d.parts).length)return true;
   const[s,e]=getSection();if(s!==d.sm||e!==d.em){$('#secStart').value=d.sm+1;$('#secEnd').value=d.em+1;onSectionChange();toast(`합주는 ${d.sm+1}~${d.em+1}마디로 맞춰요`,2500)}
   if(Math.abs(getRatio()-d.ratio)>1e-6){setRatio(d.ratio);toast(`합주 속도 ${Math.round(d.ratio*100)}%로 맞췄어요`,2500)}
@@ -1247,16 +1257,19 @@ function ensStop(){for(const s of ENS.srcs){try{s.stop()}catch(e){}}ENS.srcs=[]}
 async function ensSavePart(t){const blob=takeBlob||await Promise.race([takeBlobWait,new Promise(r=>setTimeout(()=>r(null),4000))]);
   if(!blob){toast('녹음 파일을 받지 못해 합주에 넣지 못했어요');return}
   const off=Math.max(0,(P.t0-(P.recCtx||P.t0))+(SELFTEST?0.02:settings.latencyMs/1000));
-  const d=ENS.d&&Object.keys(ENS.d.parts).length?ENS.d:{id:'ens|'+piece.id,sm:t.sm,em:t.em,ratio:t.ratio,bpm:P.baseBpm,parts:{}};
+  const d=ENS.d&&Object.keys(ENS.d.parts).length?ENS.d:{id:ensPre()+piece.id,relay:ENS.mode==='relay',sm:t.sm,em:t.em,ratio:t.ratio,bpm:P.baseBpm,parts:{}};
   d.parts[partIdx]={blob,off,score:t.score,pitchAcc:t.pitchAcc,timeAcc:t.timeAcc,notes:t.notes.length,t:Date.now()};ENS.d=d;
   try{ENS.buf[partIdx]=await ac.decodeAudioData(await blob.arrayBuffer())}catch(e){}
   try{await DB.put('videos',d)}catch(e){toast('합주 녹음을 저장하지 못했어요: '+e.message)}
   const insts=osmd.Sheet.Instruments;const left=insts.map((x,i)=>i).filter(i=>!d.parts[i]);
+  if(ENS.mode==='relay'){toast(t.ratio>=1?'내 파트를 녹음했어요. [내 파트 올리기]를 누르면 다른 사람도 이어 녹음할 수 있어요':'내 파트를 녹음했어요. 올리려면 원템포(100%)로 녹음해 주세요',4500);ensRender();return}
   toast(left.length?`${insts[partIdx].Name||'이 파트'} 녹음을 합주에 넣었어요. 다음은 ${insts[left[0]].Name||'파트 '+(left[0]+1)}이에요`:'모든 파트를 녹음했어요. [합주 듣기]로 들어 보세요',4000);ensRender()}
 function ensScore(){const d=ENS.d;const insts=osmd&&osmd.Sheet?osmd.Sheet.Instruments:[];if(!d)return null;const ps=insts.map((_,i)=>d.parts[i]).filter(Boolean);
   return{n:ps.length,total:insts.length,score:ps.length?Math.round(ps.reduce((a,x)=>a+x.score,0)/ps.length):null,complete:ps.length===insts.length}}
 function ensRender(){const insts=osmd&&osmd.Sheet?osmd.Sheet.Instruments:[];if(insts.length<2)return;const d=ENS.d;$('#ensChk').checked=ENS.on;
   $('#ensInfo').textContent=d&&Object.keys(d.parts).length?`${d.sm+1}~${d.em+1}마디, 속도 ${Math.round(d.ratio*100)}%, ♩=${d.bpm}로 맞춰 녹음해요.`:'파트를 하나씩 녹음해 합주를 만들어요.';
+  $$('#ensMode button').forEach(b=>b.classList.toggle('on',b.dataset.em===ENS.mode));
+  if(ENS.mode==='relay')return rlyRender(insts);
   $('#ensParts').innerHTML=insts.map((x,i)=>{const r=d&&d.parts[i];return`<div class="item${i===partIdx?' me':''}"><span class="pill ${r?'ok':''}">${r?r.score+'점':'아직'}</span><div class="grow"><div class="name">${esc(x.Name||'파트 '+(i+1))}${i===partIdx?' <span class="hint">· 지금 연습 파트</span>':''}</div><div class="meta">${r?'녹음함 · '+kst(r.t):'녹음 전'}</div></div>${i===partIdx?`<button class="primary" data-ensgo="${i}">${r?'다시 녹음':'녹음하기'}</button>`:`<button data-enspick="${i}">이 파트로</button>`}</div>`}).join('');
   $$('[data-enspick]').forEach(b=>b.onclick=()=>{$('#partSel').value=b.dataset.enspick;$('#partSel').onchange({target:$('#partSel')})});
   $$('[data-ensgo]').forEach(b=>b.onclick=()=>{ENS.on=true;$('#ensChk').checked=true;if(mode!=='free')setMode('free');P.loopsLeft=null;startTake()});
@@ -1274,10 +1287,10 @@ function wavBlob(buf){const n=buf.length,ch=buf.numberOfChannels,sr=buf.sampleRa
 $('#ensSave').onclick=async()=>{const any=Object.values(ENS.buf)[0];if(!any)return;const sr=any.sampleRate;const probe=ensSchedule(new OfflineAudioContext(1,sr,sr),new OfflineAudioContext(1,sr,sr).destination,0);
   const oc=new OfflineAudioContext(2,Math.ceil((probe.len+0.3)*sr),sr);const g=oc.createGain();g.gain.value=Math.min(1,1.6/Math.max(1,Object.keys(ENS.d.parts).length));g.connect(oc.destination);ensSchedule(oc,g,0);
   toast('합주 파일을 만드는 중이에요');const buf=await oc.startRendering();const a=document.createElement('a');a.href=URL.createObjectURL(wavBlob(buf));a.download=`${(piece.name||'ensemble').replace(/[\\/:*?"<>|]/g,'_').slice(0,60)} 합주.wav`;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),5000)};
-$('#ensReset').onclick=async()=>{if(!piece||!ENS.d)return;const keep=ENS.d,kb=ENS.buf;ENS.d=null;ENS.buf={};try{await DB.del('videos','ens|'+piece.id)}catch(e){}ensRender();
+$('#ensReset').onclick=async()=>{if(!piece||!ENS.d)return;const keep=ENS.d,kb=ENS.buf;ENS.d=null;ENS.buf={};try{await DB.del('videos',ensPre()+piece.id)}catch(e){}ensRender();
   toast('합주 녹음을 지웠어요');};
 $('#ensChk').onchange=e=>{ENS.on=e.target.checked;if(ENS.on&&videoReady)toast('합주 녹음 중에는 반주 영상 대신 녹음한 파트와 악보 반주를 써요',3500);ensRender()};
-function ensRankUi(){const box=$('#ensRank');const sc=ensScore();const d=ENS.d;
+function ensRankUi(){if(ENS.mode==='relay')return rlyRankUi();const box=$('#ensRank');const sc=ensScore();const d=ENS.d;
   if(!sc||!sc.complete){box.innerHTML=sc&&sc.n?`<div class="hint" style="margin-top:8px">모든 파트를 녹음하면 합주 랭킹에 올릴 수 있어요(${sc.n}/${sc.total})</div>`:'';return}
   if(!sbOn()){box.innerHTML='';return}if(d.ratio<1){box.innerHTML='<div class="hint" style="margin-top:8px">합주 랭킹은 원템포(100%) 이상으로 녹음한 합주만 올릴 수 있어요</div>';return}
   box.innerHTML=`<div class="rec" style="margin-top:10px"><b>합주 랭킹에 올리기: ${sc.score}점</b><div class="row" style="margin-top:6px"><input type="text" id="ensNick" maxlength="20" placeholder="닉네임" value="${esc(settings.nick||'')}" style="width:130px"><input type="url" id="ensVideo" placeholder="합주 영상 유튜브 링크${sc.score===100?' (100점은 필수)':' (선택)'}" style="flex:1;min-width:160px"><button id="ensSend" class="primary">올리기</button></div><div class="hint" id="ensMsg">파트 점수의 평균이 합주 점수예요. 닉네임, 점수, 영상 링크는 누구나 볼 수 있어요.</div></div>`;
@@ -1290,6 +1303,129 @@ async function ensSubmit(){const msg=$('#ensMsg'),nick=$('#ensNick').value.trim(
     await sbInsert('scores',{piece_key:key.slice(0,200),piece_title:('합주: '+piece.name).slice(0,200),section:`${d.sm+1}-${d.em+1}`,instrument:'ensemble',nickname:nick,score:sc.score,pitch_acc:avg('pitchAcc'),time_acc:avg('timeAcc'),bpm:Math.round(d.bpm*d.ratio),ratio:d.ratio,notes:ps.reduce((a,p)=>a+(p.notes||0),0),audio_path:null,video_url:vurl||null});
     msg.textContent='합주 랭킹에 올렸어요. [랭킹] 탭에서 볼 수 있어요';$('#ensSend').textContent='올림';toast('합주 랭킹에 올렸어요')}
   catch(e){msg.textContent='올리지 못했어요: '+e.message;$('#ensSend').disabled=false}}
+
+/* ---------- 릴레이 합주: 남이 올린 파트(scores 'rlp:<파트>:<곡키>', 녹음은 takes 버킷)에 내 파트를 겹쳐 녹음 ----------
+   기록은 기존 scores 표를 그대로 써요(새 표 없음). 파트 녹음의 시작 어긋남은 파일 이름 o<밀리초>- 에 담아요. */
+const RLY={list:[],key:'',msg:'',bufs:{}};
+const rlyOffOf=p=>{const m=/\/o(\d+)-/.exec(p||'');return m?+m[1]/1000:0};
+const rlySec=d=>`${d.sm+1}-${d.em+1}`;
+const rlyFits=(r,d)=>!d||!Object.keys(d.parts).length||(r.section===rlySec(d)&&Math.abs(r.bpm-Math.round(d.bpm*d.ratio))<=1);
+async function rlyBuf(path){if(RLY.bufs[path])return RLY.bufs[path];ensureAudio();const res=await fetch(sbAudioUrl(path));if(!res.ok)throw new Error('HTTP '+res.status);
+  const b=await ac.decodeAudioData(await res.arrayBuffer());RLY.bufs[path]=b;return b}
+async function rlyFetch(){RLY.list=[];RLY.msg='';if(!sbOn()){RLY.msg='랭킹 서버가 켜지면 릴레이를 할 수 있어요';return}if(!piece)return;
+  try{const key=await pieceKey(piece);RLY.key=key;
+    const rows=await sbGet(`scores?select=id,created_at,user_id,nickname,score,pitch_acc,time_acc,bpm,ratio,notes,section,audio_path,piece_key&piece_key=like.${encodeURIComponent('rlp:*:'+key)}&audio_path=not.is.null&order=score.desc,created_at.asc&limit=300`);
+    RLY.list=rows.map(r=>{const m=/^rlp:(\d+):(.*)$/.exec(r.piece_key)||[];return Object.assign(r,{part:+m[1],k:m[2]})}).filter(r=>r.k===key&&r.part>=0)}
+  catch(e){RLY.msg='릴레이 목록을 못 불러왔어요: '+e.message}}
+async function rlySaveDoc(){const d=ENS.d;if(!d||!piece)return;try{if(Object.keys(d.parts).length)await DB.put('videos',d);else await DB.del('videos','rly|'+piece.id)}catch(e){toast('릴레이 기록을 저장하지 못했어요: '+e.message)}}
+async function rlyPick(i,id){if(!piece)return;i=+i;let d=ENS.d;
+  if(!id){if(d&&d.parts[i]&&d.parts[i].remote){delete d.parts[i];delete ENS.buf[i]}await rlySaveDoc();return ensRender()}
+  const r=RLY.list.find(x=>String(x.id)===String(id));if(!r)return;
+  if(!d||!Object.keys(d.parts).length){const[a,b]=r.section.split('-').map(Number);const ratio=r.ratio||1;d={id:'rly|'+piece.id,relay:true,sm:a-1,em:b-1,ratio,bpm:Math.round(r.bpm/ratio),parts:{}}}
+  else if(!rlyFits(r,d))return toast('구간이나 속도가 다른 녹음이라 함께 넣을 수 없어요');
+  ENS.d=d;toast('녹음을 받는 중이에요');
+  try{ENS.buf[i]=await rlyBuf(r.audio_path)}catch(e){return toast('녹음을 받지 못했어요: '+e.message)}
+  d.parts[i]={remote:true,id:r.id,uid:r.user_id,path:r.audio_path,nick:r.nickname,off:rlyOffOf(r.audio_path),score:r.score,pitchAcc:r.pitch_acc,timeAcc:r.time_acc,notes:r.notes||0,t:Date.parse(r.created_at)};
+  await rlySaveDoc();ensPrep();ensRender();toast(`${r.nickname} 님의 파트를 넣었어요. 이제 내 파트를 겹쳐 녹음해요`,3000)}
+function rlyRender(insts){const d=ENS.d;const box=$('#ensParts');
+  $('#ensInfo').textContent=d&&Object.keys(d.parts).length?`${d.sm+1}~${d.em+1}마디, ♩=${Math.round(d.bpm*d.ratio)}로 맞춰 녹음해요.`:'다른 사람이 올린 파트를 고르고, 그 소리에 맞춰 내 파트를 녹음해요.';
+  const me=(AUTH.user||{}).id||null;
+  box.innerHTML=(RLY.msg?`<div class="hint">${esc(RLY.msg)}</div>`:'')+insts.map((x,i)=>{const pt=d&&d.parts[i];const nm=esc(x.Name||'파트 '+(i+1));
+    if(i===partIdx){const up=pt&&!pt.remote&&pt.up;return`<div class="item me"><span class="pill ${pt&&!pt.remote?'ok':''}">${pt&&!pt.remote?pt.score+'점':'내 파트'}</span><div class="grow"><div class="name">${nm} <span class="hint">· 내가 녹음</span></div><div class="meta">${pt&&!pt.remote?(up?'올림 · 다른 사람도 이어 녹음할 수 있어요':'녹음함 · 아직 안 올렸어요'):'다른 파트를 고른 뒤 녹음해요'}</div>
+      ${pt&&!pt.remote&&!up&&sbOn()?`<div class="rly-up">${pt.score===100?'<input type="url" id="rlyVideo" placeholder="100점은 유튜브 영상 링크" style="flex:1;min-width:160px">':''}<button id="rlyUp" class="primary">내 파트 올리기</button><span class="hint" id="rlyMsg"></span></div>`:''}</div><button class="${pt&&!pt.remote?'':'primary'}" data-ensgo="${i}">${pt&&!pt.remote?'다시 녹음':'녹음하기'}</button></div>`}
+    if(pt&&!pt.remote)return`<div class="item"><span class="pill ok">${pt.score}점</span><div class="grow"><div class="name">${nm}</div><div class="meta">내가 녹음함${pt.up?' · 올림':''}</div></div><button data-enspick="${i}">이 파트로</button></div>`;
+    const opts=RLY.list.filter(r=>r.part===i&&r.user_id!==me);const fit=opts.filter(r=>rlyFits(r,d&&Object.keys(d.parts).some(k=>+k!==i)?Object.assign({},d,{parts:Object.fromEntries(Object.entries(d.parts).filter(([k])=>+k!==i))}):null));
+    return`<div class="item"><span class="pill ${pt?'ok':''}">${pt?pt.score+'점':'비어 있음'}</span><div class="grow"><div class="name">${nm}</div><div class="meta">${pt?esc(pt.nick)+' 님 녹음':fit.length?`이어 녹음할 수 있는 녹음 ${fit.length}개`:opts.length?'구간·속도가 맞는 녹음이 없어요':'아직 올린 사람이 없어요, 악보 반주가 채워요'}</div></div>
+      <select data-rlp="${i}" aria-label="${nm} 녹음 고르기"><option value="">악보 반주</option>${fit.slice(0,30).map(r=>`<option value="${r.id}" ${pt&&String(pt.id)===String(r.id)?'selected':''}>${esc(r.nickname)} · ${r.score}점 · ♩=${r.bpm}</option>`).join('')}</select></div>`}).join('');
+  $$('[data-rlp]').forEach(s=>s.onchange=()=>rlyPick(s.dataset.rlp,s.value));
+  $$('[data-enspick]').forEach(b=>b.onclick=()=>{$('#partSel').value=b.dataset.enspick;$('#partSel').onchange({target:$('#partSel')})});
+  $$('[data-ensgo]').forEach(b=>b.onclick=()=>{ENS.on=true;$('#ensChk').checked=true;if(mode!=='free')setMode('free');P.loopsLeft=null;startTake()});
+  if($('#rlyUp'))$('#rlyUp').onclick=rlyUpload;
+  const sc=ensScore();$('#ensScore').textContent=sc&&sc.score!=null?`${sc.score}점 (${sc.n}/${sc.total} 파트)`:'-';
+  $('#ensPlay').disabled=$('#ensSave').disabled=!(sc&&sc.n);$('#ensReset').disabled=!(sc&&sc.n);rlyRankUi()}
+async function rlyUpload(){const d=ENS.d,pt=d&&d.parts[partIdx],msg=$('#rlyMsg');if(!pt||pt.remote)return;
+  if(d.ratio<1)return msg.textContent='원템포(100%) 이상으로 녹음한 파트만 올릴 수 있어요';
+  const vurl=$('#rlyVideo')?$('#rlyVideo').value.trim():'';if(pt.score===100&&!YT_RE.test(vurl))return msg.textContent='100점은 유튜브 영상 링크를 넣어 주세요';
+  if(!pt.blob||pt.blob.size>3*1024*1024)return msg.textContent='녹음 파일이 3MB를 넘어서 올릴 수 없어요. 구간을 줄여 다시 녹음해 주세요';
+  const u=await sbUser();if(!u){msg.innerHTML='구글로 로그인해야 올릴 수 있어요 <button id="rlyLogin">구글로 로그인하기</button>';$('#rlyLogin').onclick=sbLogin;return}
+  let nick=settings.nick||'';if(!nick){nick=(prompt('랭킹에 보일 닉네임(20자까지)')||'').trim().slice(0,20);if(!nick)return;settings.nick=nick;saveSettings()}
+  $('#rlyUp').disabled=true;msg.textContent='올리는 중…';
+  try{const key=await pieceKey(piece);const ext=/mp4/.test(pt.blob.type)?'m4a':/ogg/.test(pt.blob.type)?'ogg':'webm';
+    const safe=key.replace(/[^a-z0-9]/gi,'_').toLowerCase().slice(0,60);const path=`rly/${safe}/p${partIdx}/o${Math.round(pt.off*1000)}-${Date.now().toString(36)}${Math.random().toString(36).slice(2,6)}.${ext}`;
+    await sbUpload(path,pt.blob);const nm=(osmd.Sheet.Instruments[partIdx]||{}).Name||'파트 '+(partIdx+1);
+    const row=await sbInsert('scores',{piece_key:`rlp:${partIdx}:${key}`.slice(0,120),piece_title:`릴레이 파트: ${piece.name} (${nm})`.slice(0,200),section:rlySec(d),instrument:settings.instrument,nickname:nick,score:pt.score,pitch_acc:pt.pitchAcc,time_acc:pt.timeAcc,bpm:Math.round(d.bpm*d.ratio),ratio:d.ratio,notes:Math.max(1,pt.notes||1),audio_path:path,video_url:vurl||null});
+    pt.up=row&&row.id||true;pt.path=path;await rlySaveDoc();toast('내 파트를 올렸어요. 다른 사람이 이 녹음에 맞춰 이어 녹음할 수 있어요',3500);rlyFetch().then(ensRender)}
+  catch(e){msg.textContent='올리지 못했어요: '+e.message;$('#rlyUp').disabled=false}}
+function rlyRankUi(){const box=$('#ensRank');const sc=ensScore();const d=ENS.d;
+  if(!sc||!sc.complete){box.innerHTML=`<div class="hint" style="margin-top:8px">${sc&&sc.n?`모든 파트가 채워지면 릴레이 랭킹에 올릴 수 있어요(${sc.n}/${sc.total})`:'빈 파트는 악보 반주가 채워요. 모든 파트가 사람 녹음이면 릴레이 랭킹에 올릴 수 있어요'}</div>`;return}
+  if(!sbOn()){box.innerHTML='';return}const ps=Object.values(d.parts);
+  if(!ps.some(p=>p.remote))return box.innerHTML='<div class="hint" style="margin-top:8px">다른 사람 파트가 하나 이상 있어야 릴레이예요. 혼자 다 녹음했다면 [혼자 모든 파트]에서 올려 주세요</div>';
+  if(ps.some(p=>!p.remote&&!p.up))return box.innerHTML='<div class="hint" style="margin-top:8px">내 파트를 먼저 올리면 릴레이 랭킹에 올릴 수 있어요</div>';
+  if(d.ratio<1)return box.innerHTML='<div class="hint" style="margin-top:8px">릴레이 랭킹은 원템포(100%) 이상만 올릴 수 있어요</div>';
+  const with_=[...new Set(ps.filter(p=>p.remote).map(p=>p.nick))];
+  box.innerHTML=`<div class="rec" style="margin-top:10px"><b>릴레이 랭킹에 올리기: ${sc.score}점</b><div class="hint">함께한 사람: ${esc(with_.join(', '))}</div><div class="row" style="margin-top:6px"><input type="text" id="ensNick" maxlength="20" placeholder="닉네임" value="${esc(settings.nick||'')}" style="width:130px"><input type="url" id="ensVideo" placeholder="유튜브 링크${sc.score===100?' (100점은 필수)':' (선택)'}" style="flex:1;min-width:160px"><button id="ensSend" class="primary">올리기</button></div><div class="hint" id="ensMsg">모든 파트 점수의 평균이 릴레이 점수예요.</div></div>`;
+  $('#ensSend').onclick=rlySubmit}
+async function rlySubmit(){const msg=$('#ensMsg'),nick=$('#ensNick').value.trim(),vurl=$('#ensVideo').value.trim(),sc=ensScore(),d=ENS.d;
+  if(!nick)return msg.textContent='닉네임을 적어 주세요';if(sc.score===100&&!vurl)return msg.textContent='100점은 유튜브 링크를 넣어 주세요';if(vurl&&!YT_RE.test(vurl))return msg.textContent='유튜브 링크를 넣어 주세요';
+  const u=await sbUser();if(!u){msg.innerHTML='구글로 로그인해야 올릴 수 있어요 <button id="ensLogin">구글로 로그인하기</button>';$('#ensLogin').onclick=sbLogin;return}
+  settings.nick=nick;saveSettings();$('#ensSend').disabled=true;msg.textContent='올리는 중…';
+  try{const key=await pieceKey(piece);const ps=Object.values(d.parts);const avg=k=>{const v=ps.map(p=>p[k]).filter(x=>x!=null);return v.length?Math.round(v.reduce((a,b)=>a+b,0)/v.length):null};
+    const with_=[...new Set(ps.filter(p=>p.remote).map(p=>p.nick))].join(', ');const mine=ps.find(p=>!p.remote&&p.path);
+    await sbInsert('scores',{piece_key:('rly:'+key).slice(0,120),piece_title:(`릴레이: ${piece.name} · ${with_}`).slice(0,200),section:rlySec(d),instrument:'relay',nickname:nick,score:sc.score,pitch_acc:avg('pitchAcc'),time_acc:avg('timeAcc'),bpm:Math.round(d.bpm*d.ratio),ratio:d.ratio,notes:Math.max(1,ps.reduce((a,p)=>a+(p.notes||0),0)),audio_path:mine?mine.path:null,video_url:vurl||null});
+    msg.textContent='릴레이 랭킹에 올렸어요. [랭킹] 탭의 [릴레이]에서 볼 수 있어요';$('#ensSend').textContent='올림';toast('릴레이 랭킹에 올렸어요')}
+  catch(e){msg.textContent='올리지 못했어요: '+e.message;$('#ensSend').disabled=false}}
+$$('#ensMode button').forEach(b=>b.onclick=()=>{if(P.playing)return toast('연주를 멈춘 뒤 바꿔 주세요');settings.ensMode=b.dataset.em;saveSettings();ensLoad()});
+
+/* ---------- 이번 주 도전곡 · 릴레이 곡: 수요일 0시(한국 시각)에 바뀌어요. 모두 같은 곡·같은 1~16마디·원템포 이상 ---------- */
+const CHL_BASE=Date.UTC(2026,0,7)-9*3600e3,CHL_WK=7*864e5; // 2026-01-07(수) 0시 KST
+function chlWeek(now=Date.now()){const w=Math.floor((now-CHL_BASE)/CHL_WK);const start=CHL_BASE+w*CHL_WK;return{w,start,end:start+CHL_WK}}
+const CHL_STR=['violin','viola','cello'];
+async function chlPick(){const{w}=chlWeek();const inst=settings.instrument;
+  if(CHL_STR.includes(inst)){try{const cat=await osLoadCat();const pool=cat.filter(r=>r.s==='p'&&(r.i||'').split('+')[0]===inst&&r.k!=='concerto').sort((a,b)=>(b.r||0)-(a.r||0)||(a.id<b.id?-1:1)).slice(0,52);
+    if(pool.length){const r=pool[(w*5)%pool.length];return{r,key:'os:p'+r.id,name:`${r.t} - ${r.c.split(',')[0]}`,sub:`${r.c} · ${osLabel(r)}`}}}catch(e){}}
+  return{sample:true,key:'sample:minuet:'+inst,name:SAMPLE_NAME(),sub:`${curInst().name} 기본 곡 · 다른 악기 도전곡은 차례로 늘어나요`}}
+async function rlyWeekPick(){const{w}=chlWeek();const cat=await osLoadCat();const pool=cat.filter(r=>r.s==='q').sort((a,b)=>a.id<b.id?-1:1);if(!pool.length)return null;
+  const r=pool[(w*7)%pool.length];return{r,key:'os:q'+r.id,name:`${r.t} - ${r.c.split(',')[0]}`,sub:`${r.c} · 현악 4중주`}}
+async function chlRec(c){const all=await DB.all('scores');
+  if(c.sample){let rec=all.find(x=>x.sample===settings.instrument);if(!rec)rec=await addPiece(SAMPLE_NAME(),sampleXML(),'xml',{sample:settings.instrument});return rec}
+  let rec=all.find(x=>x.source&&x.source.os===c.r.s+c.r.id);if(rec)return rec;
+  const res=await fetch(osUrl(c.r));if(!res.ok)throw new Error('HTTP '+res.status);const u=new Uint8Array(await res.arrayBuffer());let bin='';for(let i=0;i<u.length;i+=8192)bin+=String.fromCharCode.apply(null,u.subarray(i,i+8192));
+  return addPiece(c.name,bin,'mxl',{source:{os:c.r.s+c.r.id,by:c.r.s==='p'?'PDMX (CC BY 4.0)':'OpenScore (CC0)',url:osUrl(c.r)}})}
+async function chlOpen(c,relay,btn){if(btn){btn.disabled=true;btn.textContent='받는 중…'}
+  try{const rec=await chlRec(c);if(relay){settings.ensMode='relay';saveSettings()}switchTab('practice');await openPiece(rec);
+    const n=measures.length||16;$('#secStart').value=1;$('#secEnd').value=Math.min(16,n);onSectionChange();setRatio(1);if($('#recChk'))$('#recChk').checked=true;
+    settings.chlSec=Object.assign(settings.chlSec||{},{[c.key]:`1-${Math.min(16,n)}`});saveSettings();
+    if(relay){ENS.on=true;$('#ensChk').checked=true;setTimeout(()=>{const el=$('#ensCard');if(el&&el.style.display!=='none')el.scrollIntoView({behavior:'smooth',block:'center'})},600);toast('합주실에서 다른 사람 파트를 고르고 내 파트를 녹음해요',3500)}
+    else toast(`이번 주 도전: 1~${Math.min(16,n)}마디를 원템포로 쳐서 랭킹에 올려요`,3500)}
+  catch(e){toast('악보를 받지 못했어요: '+e.message)}finally{if(btn){btn.disabled=false;btn.textContent=relay?'참여하기':'도전하기'}}}
+const chlSecOk=(c,r)=>r.section===((settings.chlSec||{})[c.key]||'1-16');
+async function chlRows(c){const{start}=chlWeek();const rows=await sbGet(`scores?select=id,user_id,nickname,score,section,created_at,instrument,pitch_acc,time_acc,bpm,video_url,verified,audio_path&piece_key=eq.${encodeURIComponent(c.key)}&section=like.1-*&created_at=gte.${encodeURIComponent(new Date(start).toISOString())}&order=score.desc,created_at.asc&limit=300`);
+  const seen=new Set();return rows.filter(r=>chlSecOk(c,r)&&!seen.has(r.user_id)&&seen.add(r.user_id))}
+function chlLeft(){const ms=chlWeek().end-Date.now();const d=Math.floor(ms/864e5),h=Math.floor(ms%864e5/36e5);return d?`${d}일 ${h}시간 남음`:`${h}시간 남음`}
+let CHL_CUR=null,RLYW_CUR=null;
+async function renderChl(){try{await sbUser()}catch(e){}const cb=$('#chlBody'),rb=$('#rlyBody');if(!cb)return;$('#chlD').textContent=chlLeft();$('#rlyD').textContent='매주 수요일 새 곡';
+  try{const c=CHL_CUR=await chlPick();
+    cb.innerHTML=`<div class="ttl">${esc(c.name)}</div><p class="hint sub">${c.sub} · 1~16마디 · 원템포 이상</p><div id="chlTop"></div><div class="row" style="margin-top:10px"><button id="chlGo" class="primary">도전하기</button><button class="link" id="chlRk">순위 전체</button></div>`;
+    $('#chlGo').onclick=e=>chlOpen(c,false,e.currentTarget);$('#chlRk').onclick=()=>{rankKind='chl';$$('#rankKind button').forEach(x=>x.classList.toggle('on',x.dataset.rkk==='chl'));switchTab('rank')};
+    const top=$('#chlTop');if(!sbOn()){top.innerHTML='';}else{top.innerHTML='<div class="hint">순위를 불러오는 중…</div>';
+      try{const rows=await chlRows(c);const me=(AUTH.user||{}).id||null;const mi=rows.findIndex(r=>r.user_id===me);
+        top.innerHTML=rows.length?`<ol>${rows.slice(0,3).map(r=>`<li class="${r.user_id===me?'me':''}">${esc(r.nickname)} · ${r.score}점</li>`).join('')}</ol><div class="hint" style="margin-top:6px">${rows.length}명 도전${mi>=0?` · 나는 ${mi+1}위(${rows[mi].score}점)`:''}</div>`:'<div class="hint">이번 주 첫 기록의 주인공이 되어 보세요.</div>'}
+      catch(e){top.innerHTML=`<div class="hint">순위를 못 불러왔어요</div>`}}}
+  catch(e){cb.innerHTML=`<div class="hint">도전곡을 못 불러왔어요: ${esc(e.message)}</div>`}
+  try{const c=RLYW_CUR=await rlyWeekPick();if(!c){rb.innerHTML='<div class="hint">릴레이 곡을 준비하고 있어요</div>';return}
+    rb.innerHTML=`<div class="ttl">${esc(c.name)}</div><p class="hint sub">${esc(c.sub)} · 1~16마디 · 원템포. 남이 올린 파트에 내 파트를 겹쳐요</p><div id="rlyTop"></div><div class="row" style="margin-top:10px"><button id="rlyGo" class="primary">참여하기</button></div>`;
+    $('#rlyGo').onclick=e=>chlOpen(c,true,e.currentTarget);
+    if(sbOn()){const t=$('#rlyTop');try{const rows=await sbGet(`scores?select=piece_key,user_id&piece_key=like.${encodeURIComponent('rlp:*:'+c.key)}&audio_path=not.is.null&limit=500`);
+      const cnt=[0,0,0,0];const ppl=new Set();for(const r of rows){const m=/^rlp:(\d+):(.*)$/.exec(r.piece_key);if(m&&m[2]===c.key&&+m[1]<4){cnt[+m[1]]++;ppl.add(r.user_id)}}
+      const nm=['1st 바이올린','2nd 바이올린','비올라','첼로'];t.innerHTML=`<div class="hint">${nm.map((n,i)=>`${n} ${cnt[i]}`).join(' · ')}${ppl.size?` · ${ppl.size}명 참여`:' · 첫 파트를 올려 보세요'}</div>`}catch(e){t.innerHTML=''}}}
+  catch(e){rb.innerHTML=`<div class="hint">릴레이 곡을 못 불러왔어요</div>`}}
+async function renderChlRank(L){const c=CHL_CUR||await chlPick();CHL_CUR=c;const{start,end}=chlWeek();
+  const f=t=>new Date(t).toLocaleDateString('ko-KR',{timeZone:'Asia/Seoul',month:'numeric',day:'numeric'});
+  $('#rankWhat').innerHTML=`이번 주 도전 · <b>${esc(c.name)}</b>, 1~16마디 (${f(start)}~${f(end-1)})`;L.innerHTML='<div class="hint">불러오는 중…</div>';
+  try{const rows=await chlRows(c);
+    if(!rows.length){L.innerHTML='<div class="empty">이번 주 기록이 아직 없어요<br><button id="rkGo" class="primary" style="margin-top:10px">도전하러 가기</button></div>';$('#rkGo').onclick=e=>chlOpen(c,false,e.currentTarget);return}
+    L.innerHTML=`<table class="rank"><thead><tr><th class="num">순위</th><th>닉네임</th><th class="num">점수</th><th class="hide-s">달성 시각</th><th>영상</th></tr></thead><tbody>${rows.map((r,i)=>`<tr><td class="num">${i+1}</td><td><span class="nm">${esc(r.nickname)}</span><div class="hint">${INST[r.instrument]?INST[r.instrument].name:''}, ♩=${r.bpm||'-'}, 음정 ${r.pitch_acc??'-'}%, 박자 ${r.time_acc??'-'}%</div>${r.audio_path?`<audio controls preload="none" src="${esc(sbAudioUrl(r.audio_path))}" style="width:100%;max-width:280px;height:32px;margin-top:4px"></audio>`:''}</td><td class="num">${r.score}</td><td class="hide-s">${kst(r.created_at)}</td><td>${r.video_url?`<a href="${esc(r.video_url)}" target="_blank" rel="noopener noreferrer">보기</a>`:''}</td></tr>`).join('')}</tbody></table>`}
+  catch(e){L.innerHTML=`<div class="notice">불러오지 못했어요: ${esc(e.message)}</div>`}}
 
 /* ---------- 필기: 마디에 붙여 저장(크기·줄바꿈이 바뀌어도 따라감). 애플펜슬 필압, 펜을 쓰면 손가락은 스크롤 ---------- */
 const INK={tool:'pen',color:'#1c1c1e',cur:null,penSeen:false,pan:null};
@@ -2239,17 +2375,19 @@ async function renderRank(){const L=$('#rankList');renderDonate();
   if(!sbOn()){$('#rankWhat').textContent='';$('#rankUser').innerHTML='';L.innerHTML='<div class="empty">랭킹 서버를 준비하고 있어요.<br><span class="hint">운영자: config.js 에 Supabase 주소와 공개 키를 넣으면 켜져요 (supabase/README).</span></div>';return}
   const u=await sbUser();$('#rankUser').innerHTML=u?`<span class="hint">${esc(u.email||'로그인됨')}</span><button id="rkOut">로그아웃</button>`:'<button id="rkIn">구글로 로그인하기</button>';
   if(u)$('#rkOut').onclick=sbLogout;else $('#rkIn').onclick=sbLogin;
-  if(!piece){L.innerHTML='<div class="empty">악보를 먼저 열어 주세요</div>';return}
-  let[sm,em]=getSection();if(rankKind==='ens'&&ENS.d&&Object.keys(ENS.d.parts).length){sm=ENS.d.sm;em=ENS.d.em}$('#rankWhat').innerHTML=`${rankKind==='ens'?'합주 · ':''}<b>${esc(piece.name)}</b>, ${sm+1}~${em+1}마디`;L.innerHTML='<div class="hint">불러오는 중…</div>';
+  if(!piece&&rankKind!=='chl'){L.innerHTML='<div class="empty">악보를 먼저 열어 주세요</div>';return}
+  let[sm,em]=getSection();if((rankKind==='ens'||rankKind==='relay')&&ENS.d&&Object.keys(ENS.d.parts).length){sm=ENS.d.sm;em=ENS.d.em}
+  $('#rankSeg').style.display=rankKind==='chl'?'none':'';if(rankKind==='chl')return renderChlRank(L);
+  $('#rankWhat').innerHTML=`${rankKind==='ens'?'합주 · ':rankKind==='relay'?'릴레이 · ':''}<b>${esc(piece.name)}</b>, ${sm+1}~${em+1}마디`;L.innerHTML='<div class="hint">불러오는 중…</div>';
   try{const key=await pieceKey(piece);
     if(!rankable(key)){L.innerHTML='<div class="empty">이 곡은 랭킹 대표 곡이 아니에요.<br><span class="hint">악보함에서 대표 곡을 열면 그 곡의 랭킹을 볼 수 있어요.</span></div>';return}
-    let q=`scores?select=id,created_at,nickname,score,pitch_acc,time_acc,bpm,instrument,section,audio_path,video_url,verified&piece_key=eq.${encodeURIComponent(rankKind==='ens'?'ens:'+key:key)}&section=eq.${sm+1}-${em+1}`;
+    let q=`scores?select=id,created_at,nickname,score,pitch_acc,time_acc,bpm,instrument,section,audio_path,video_url,verified&piece_key=eq.${encodeURIComponent(rankKind==='ens'?'ens:'+key:rankKind==='relay'?'rly:'+key:key)}&section=eq.${sm+1}-${em+1}`;
     q+=rankScope==='first'?'&score=eq.100&order=created_at.asc&limit=100':'&order=score.desc,created_at.asc&limit=100';
     const rows=await sbGet(q);
     if(!rows.length){L.innerHTML=`<div class="empty">${rankScope==='first'?'아직 이 구간에서 100점을 받은 사람이 없어요':'아직 기록이 없어요'}<br><button id="rkGo" class="primary" style="margin-top:10px">연습하러 가기</button></div>`;$('#rkGo').onclick=()=>switchTab('practice');return}
     const firstId=(rows.filter(r=>r.score===100).sort((a,b)=>a.created_at<b.created_at?-1:1)[0]||{}).id;
     L.innerHTML=`<table class="rank"><thead><tr><th class="num">순위</th><th>닉네임</th><th class="num">점수</th><th class="hide-s">달성 시각</th><th>인증</th><th>영상</th></tr></thead><tbody>${rows.map((r,i)=>`<tr class="${r.id===firstId?'first':''}">
-      <td class="num">${i+1}</td><td><span class="nm">${esc(r.nickname)}</span>${r.id===firstId?' <span class="pill accent">최초 100점</span>':''}<div class="hint">${r.instrument==='ensemble'?'합주':INST[r.instrument]?INST[r.instrument].name:''}, ♩=${r.bpm||'-'}, 음정 ${r.pitch_acc??'-'}%, 박자 ${r.time_acc??'-'}%</div>
+      <td class="num">${i+1}</td><td><span class="nm">${esc(r.nickname)}</span>${r.id===firstId?' <span class="pill accent">최초 100점</span>':''}<div class="hint">${r.instrument==='ensemble'?'합주':r.instrument==='relay'?'릴레이':INST[r.instrument]?INST[r.instrument].name:''}, ♩=${r.bpm||'-'}, 음정 ${r.pitch_acc??'-'}%, 박자 ${r.time_acc??'-'}%</div>
         ${r.audio_path?`<audio controls preload="none" src="${esc(sbAudioUrl(r.audio_path))}" style="width:100%;max-width:280px;height:32px;margin-top:4px"></audio>`:''}</td>
       <td class="num">${r.score}</td><td class="hide-s">${kst(r.created_at)}</td>
       <td>${r.score===100?(r.verified?'<span class="pill ok">인증됨</span>':'<span class="pill">확인 중</span>'):''}</td>
@@ -2588,7 +2726,7 @@ function renderHome(){renderWeek();const tk=todayKey(),min=Math.round((practiceL
   const last=takes.slice(-5).reverse();
   $('#hmTakes').innerHTML=last.length?`<table class="rank"><thead><tr><th>곡</th><th class="hide-s">구간</th><th class="num">점수</th><th class="hide-s">날짜</th></tr></thead><tbody>${last.map(t=>`<tr><td>${esc(t.pname)}</td><td class="hide-s">${t.sm+1}~${t.em+1}마디</td><td class="num">${t.score}</td><td class="hide-s">${kst(t.t)}</td></tr>`).join('')}</tbody></table>`
     :'<div class="empty">아직 채점 기록이 없어요.<br><span class="hint">녹음·채점을 켜고 한 판 쳐 보세요.</span></div>';
-  renderHomeRank()}
+  renderHomeRank();renderChl()}
 async function renderHomeRank(){const box=$('#hmRank');
   if(!sbOn()){box.innerHTML='<div class="empty">랭킹 서버를 준비하고 있어요</div>';return}
   const u=await sbUser();if(!u){box.innerHTML='<div class="empty">로그인하면 내 기록과 순위가 여기 보여요<br><button id="hmLogin" style="margin-top:10px">구글로 로그인하기</button></div>';$('#hmLogin').onclick=sbLogin;return}
