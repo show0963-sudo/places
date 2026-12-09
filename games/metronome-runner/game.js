@@ -136,22 +136,37 @@ function playEvent(e, t){
     case 'snare': noise(b, t, .16, .32, 'bandpass', 1900, .8); osc(b, 'triangle', 200, t, .08, .25, 140); break;
     case 'hat': noise(b, t, e.open ? .12 : .035, e.v || .09, 'highpass', 8000); break;
     case 'bass': { const o = actx.createOscillator(), f = actx.createBiquadFilter(), g = actx.createGain(); o.type = 'sawtooth'; o.frequency.value = mtof(e.n); f.type = 'lowpass'; f.frequency.setValueAtTime(900, t); f.frequency.exponentialRampToValueAtTime(220, t + e.d); g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(.22, t + .01); g.gain.exponentialRampToValueAtTime(.001, t + e.d); o.connect(f).connect(g).connect(b); o.start(t); o.stop(t + e.d + .05); break; }
-    case 'pad': for(const n of e.n){ const o = actx.createOscillator(), g = actx.createGain(); o.type = 'triangle'; o.frequency.value = mtof(n); g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(.045, t + .25); g.gain.linearRampToValueAtTime(0, t + e.d); o.connect(g).connect(b); o.start(t); o.stop(t + e.d + .05); } break;
+    case 'pad': padLog.push({t, n:e.n}); if(padLog.length > 6) padLog.shift(); for(const n of e.n){ const o = actx.createOscillator(), g = actx.createGain(); o.type = 'triangle'; o.frequency.value = mtof(n); g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(.045, t + .25); g.gain.linearRampToValueAtTime(0, t + e.d); o.connect(g).connect(b); o.start(t); o.stop(t + e.d + .05); } break;
     case 'lead': osc(b, 'square', mtof(e.n), t, Math.min(.5, e.d), .07); osc(b, 'triangle', mtof(e.n + 12), t, Math.min(.3, e.d), .05); break;
     case 'arp': osc(b, 'triangle', mtof(e.n), t, .14, .06); break;
     case 'click': osc(b, 'sine', e.acc ? 1760 : 1180, t, .06, e.acc ? .5 : .35); break;
   }
 }
-function sfx(k, lane){
-  const a = audio(); if(!a || !save.set.sfx) return; const t = a.currentTime;
+// 지금 울리는 화음(누름 소리를 곡의 조에 맞춰요)
+let padLog = [];
+function chordNow(t){ let c = null; for(const p of padLog) if(p.t <= t + .02) c = p.n; return c || [60, 64, 67]; }
+function sfx(k, lane, j){
+  const a = audio(); if(!a || !save.set.sfx) return; const t = a.currentTime, B = sfxBus;
   switch(k){
-    case 'tap': lane ? osc(sfxBus, 'triangle', 1320, t, .07, .16) : osc(sfxBus, 'sine', 330, t, .09, .3, 200); break;
-    case 'empty': osc(sfxBus, 'sine', lane ? 700 : 260, t, .04, .06); break;
-    case 'miss': osc(sfxBus, 'sawtooth', 160, t, .16, .08, 90); break;
-    case 'ui': osc(sfxBus, 'triangle', 880, t, .06, .1); break;
-    case 'win': [523, 659, 784, 1047].forEach((f, i) => osc(sfxBus, 'triangle', f, t + i * .09, .3, .14)); break;
-    case 'fail': [392, 330, 262].forEach((f, i) => osc(sfxBus, 'triangle', f, t + i * .14, .35, .12)); break;
-    case 'buy': [784, 1175].forEach((f, i) => osc(sfxBus, 'triangle', f, t + i * .07, .2, .12)); break;
+    case 'tap': {
+      const ch = chordNow(t), root = ch[0] % 12 + 48, fv = fever || 0;
+      if(!lane){ // 상자 뛰기: 나무 '톡' + 낮은 몸통(화음 뿌리음)
+        osc(B, 'sine', mtof(root) * 2, t, .16, .32, mtof(root)); noise(B, t, .03, .22, 'bandpass', 2400, 3); osc(B, 'triangle', mtof(root + 12), t, .1, .1);
+      } else { // 풍선 팡: 소음 터짐 + 밝은 화음음 (콤보 따라 한 칸씩 올라가요)
+        const n = ch[combo % ch.length] % 12 + 72 + (combo % 6 >= 3 ? 12 : 0);
+        noise(B, t, .06, .3, 'highpass', 1800); noise(B, t, .02, .25, 'bandpass', 5000, 2); osc(B, 'triangle', mtof(n), t, .18, .14); osc(B, 'sine', mtof(n + 12), t + .005, .12, .05);
+      }
+      if(j === 'p') osc(B, 'sine', mtof(ch[1 % ch.length] % 12 + 96), t + .01, .22, .035 + fv * .01);
+      if(fv >= 2) osc(B, 'square', mtof(root + 24), t, .08, .025);
+      break; }
+    case 'empty': noise(B, t, .03, .06, 'bandpass', lane ? 3000 : 900, 2); break;
+    case 'miss': osc(B, 'sawtooth', 150, t, .2, .08, 70); noise(B, t, .18, .1, 'lowpass', 500); break;
+    case 'fever': { const ch = chordNow(t); noise(B, t, .5, .14, 'highpass', 6000); ch.concat(ch.map(n => n + 12)).forEach((n, i) => osc(B, 'triangle', mtof(n), t + i * .035, .4, .07)); osc(B, 'sine', 55, t, .4, .4, 40); break; }
+    case 'combo': { const ch = chordNow(t); [0, 1, 2].forEach(i => osc(B, 'sine', mtof(ch[i % ch.length] + 24), t + i * .05, .25, .06)); break; }
+    case 'ui': osc(B, 'triangle', 880, t, .05, .09); osc(B, 'sine', 1320, t + .025, .05, .05); break;
+    case 'win': [523, 659, 784, 1047, 1319].forEach((f, i) => { osc(B, 'triangle', f, t + i * .09, .45, .14); osc(B, 'sine', f / 2, t + i * .09, .4, .08); }); noise(B, t + .4, .8, .06, 'highpass', 7000); break;
+    case 'fail': [392, 330, 262].forEach((f, i) => osc(B, 'triangle', f, t + i * .14, .4, .12)); osc(B, 'sine', 60, t + .42, .7, .3, 40); break;
+    case 'buy': [784, 1175, 1568].forEach((f, i) => osc(B, 'triangle', f, t + i * .06, .25, .11)); break;
   }
 }
 function vib(p){ if(save.set.vib && navigator.vibrate) try{ navigator.vibrate(p); }catch(e){} }
@@ -409,7 +424,7 @@ function hit(n, k, dt){
   const tire = mode === 'marathon' ? Math.max(.3, 1 - maraPressure(n) * .035) : 1;
   life = Math.min(100, life + (k === 'p' ? 1.2 * water : k === 'g' ? .5 : 0) * tire);
   pts += Math.round((k === 'p' ? 300 : k === 'g' ? 200 : 100) * (1 + Math.min(combo, 200) / 100) * (mode === 'marathon' ? bpmAt(T, n.beat) / 100 : 1));
-  sfx('tap', n.lane); vib(k === 'p' ? 12 : 8);
+  sfx('tap', n.lane, k); vib(k === 'p' ? 12 : 8);
   const x = hitX(), y = laneY(n.lane);
   for(let i = 0; i < (k === 'p' ? 14 : 8); i++){ const a = Math.random() * TAU, s = 80 + Math.random() * 220; fx.push({x, y, vx:Math.cos(a) * s, vy:Math.sin(a) * s - 60, t:.5, max:.5, c:n.lane ? '#FF9F1C' : cur.stage.acc, r:2 + Math.random() * 3}); }
   fx.push({ring:true, x, y, t:.3, max:.3, c:k === 'p' ? cur.stage.acc : '#9A9DA5'});
@@ -420,8 +435,8 @@ function hit(n, k, dt){
     for(let i = 0; i < 10; i++){ const a = Math.random() * TAU, s2 = 120 + Math.random() * 220; fx.push({conf:true, x, y, vx:Math.cos(a) * s2, vy:Math.sin(a) * s2 - 80, t:.8, max:.8, c:['#FF9F1C', '#FFD27A', '#FF6B8B', cur.stage.acc, '#FFFFFF'][i % 5], rot:Math.random() * 6, vr:(Math.random() - .5) * 20}); }
   }
   const lv = combo >= 100 ? 3 : combo >= 60 ? 2 : combo >= 30 ? 1 : 0;
-  if(lv > fever && mode !== 'tempo'){ fever = lv; pops.push({s:['', '피버!', '피버 ×2', '피버 ×3'][lv], t:1.1, max:1.1, big:true}); shake = Math.max(shake, .25); ripples.push({t:.8, max:.8, big:true}); }
-  if(combo > 0 && combo % 25 === 0 && mode !== 'tempo'){ pops.push({s:combo + ' 콤보!', t:.9, max:.9}); ripples.push({t:.6, max:.6}); }
+  if(lv > fever && mode !== 'tempo'){ fever = lv; sfx('fever'); pops.push({s:['', '피버!', '피버 ×2', '피버 ×3'][lv], t:1.1, max:1.1, big:true}); shake = Math.max(shake, .25); ripples.push({t:.8, max:.8, big:true}); }
+  if(combo > 0 && combo % 25 === 0 && mode !== 'tempo'){ if(lv <= fever) sfx('combo'); pops.push({s:combo + ' 콤보!', t:.9, max:.9}); ripples.push({t:.6, max:.6}); }
   texts.push({x, y:y - 46, s:LABEL[k] + (k !== 'p' && mode !== 'tempo' ? (dt < 0 ? ' · 빨라요' : ' · 늦어요') : ''), t:.55, c:k === 'p' ? cur.stage.acc : k === 'g' ? '#248A3D' : '#9A5800'});
   if(combo === 100) grant('c100'); if(combo === 300) grant('c300');
 }
