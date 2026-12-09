@@ -1,4 +1,4 @@
-// 퍼즐 84개 미리 만들기: node tools/levels.js → levels.js
+// 퍼즐 96개 미리 만들기: node tools/levels.js → levels.js
 const G = require('../puzzles.js'), fs = require('fs'), path = require('path');
 const T = (w, h, b, e, extra) => Object.assign({w, h, blocks:b, dock:1, maxEasy:e}, extra || {});
 const WORLDS = [
@@ -10,8 +10,10 @@ const WORLDS = [
   // 6 세탁실: 컨베이어(1~6), 왁스 바닥(7~), 둘 다
   [ T(4, 3, 0, .6, {belts:1}), T(4, 4, 1, .5, {belts:2}), T(5, 4, 1, .4, {belts:2}), T(5, 4, 2, .35, {belts:3}), T(5, 5, 2, .3, {belts:3}), T(6, 5, 3, .25, {belts:3, doubles:1}), T(4, 4, 0, .5, {wax:1}), T(5, 4, 1, .4, {wax:2}), T(5, 5, 2, .3, {wax:2, belts:1}), T(6, 5, 3, .2, {wax:2, belts:2}), T(6, 6, 3, .15, {wax:3, belts:2}), T(7, 6, 4, .1, {wax:3, belts:3, doubles:1}) ],
   // 7 놀이방: 회전판(들어온 방향에서 오른쪽·왼쪽으로 꺾여 나가요), 뒤쪽은 컨베이어·왁스와 섞여요
-  [ T(3, 3, 0, .6, {turns:1}), T(4, 3, 0, .5, {turns:1}), T(4, 4, 1, .45, {turns:2}), T(5, 4, 1, .4, {turns:2}), T(5, 4, 2, .35, {turns:3}), T(5, 5, 2, .3, {turns:3}), T(6, 5, 3, .25, {turns:3, doubles:1}), T(5, 5, 2, .3, {turns:2, belts:2}), T(6, 5, 3, .2, {turns:2, wax:2}), T(6, 6, 3, .15, {turns:3, belts:2}), T(6, 6, 4, .12, {turns:3, wax:2, belts:1}), T(7, 6, 4, .1, {turns:4, wax:2, belts:2, doubles:1}) ]
+  [ T(3, 3, 0, .6, {turns:1}), T(4, 3, 0, .5, {turns:1}), T(4, 4, 1, .45, {turns:2}), T(5, 4, 1, .4, {turns:2}), T(5, 4, 2, .35, {turns:3}), T(5, 5, 2, .3, {turns:3}), T(6, 5, 3, .25, {turns:3, doubles:1}), T(5, 5, 2, .3, {turns:2, belts:2}), T(6, 5, 3, .2, {turns:2, wax:2}), T(6, 6, 3, .15, {turns:3, belts:2}), T(6, 6, 4, .12, {turns:3, wax:2, belts:1}), T(7, 6, 4, .1, {turns:4, wax:2, belts:2, doubles:1}) ],
+  // 8 현관: 문턱(화살표 쪽으로만 넘어 들어가요), 뒤쪽은 회전판·컨베이어와 섞여요
+  [ T(3, 3, 0, .6, {gates:1}), T(4, 3, 0, .5, {gates:1}), T(4, 4, 1, .45, {gates:2}), T(5, 4, 1, .4, {gates:2}), T(5, 4, 2, .35, {gates:3}), T(5, 5, 2, .3, {gates:3}), T(6, 5, 3, .25, {gates:3, doubles:1}), T(5, 5, 2, .3, {gates:2, turns:1}), T(6, 5, 3, .25, {gates:2, belts:2}), T(6, 6, 3, .2, {gates:3, turns:1}), T(6, 6, 4, .18, {gates:3, keys:1}), T(7, 6, 4, .15, {gates:4, turns:1, belts:1}) ],
 ];
 const out = [];
 WORLDS.forEach((lv, wi) => { out.push(lv.map((o, li) => { let L = null, s = 2000 + wi * 100 + li; const t = Date.now(); while(!L) L = G.make(s++, o); console.log(`${wi + 1}-${li + 1} ${o.w}x${o.h} n=${L.cells.size} easy=${L.easy} ${Date.now() - t}ms`); return G.deflate(L); })); });
-fs.writeFileSync(path.join(__dirname, '../levels.js'), '/* tools/levels.js가 만든 퍼즐 84개 */\nwindow.OS_LEVELS=' + JSON.stringify(out) + ';\n');
+fs.writeFileSync(path.join(__dirname, '../levels.js'), '/* tools/levels.js가 만든 퍼즐 96개 */\nwindow.OS_LEVELS=' + JSON.stringify(out) + ';\n');
