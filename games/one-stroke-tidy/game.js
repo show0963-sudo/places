@@ -518,6 +518,7 @@ function win(){
     if(!prev && (save.stats.solved % 3 === 0)){ save.hints++; unlockedNow.push('퍼즐 3개를 풀어서 힌트 1개를 받았어요'); }
     const after = totalStars();
     for(const w of WORLDS) if(w.need > beforeTotal && w.need <= after) unlockedNow.push(`새 방이 열렸어요: ${w.name}`);
+    for(const k of SKINS) if(k.need > beforeTotal && k.need <= after) unlockedNow.push(`새 로봇 꾸미기가 열렸어요: ${k.name}`);
   }
   checkAch(secs, stars);
   persist();
@@ -573,6 +574,8 @@ const ACH = [
   {id:'w6', name:'놀이방 정리 끝', desc:'놀이방 12개 모두 풀기'},
   {id:'turn50', name:'빙글빙글', desc:'회전판 50번 타기'},
   {id:'w7', name:'현관 정리 끝', desc:'현관 12개 모두 풀기'},
+  {id:'skin', name:'새 옷 입기', desc:'로봇 꾸미기를 처음 바꾸기'},
+  {id:'skinAll', name:'옷장 가득', desc:'로봇 꾸미기 일곱 가지를 모두 입어 보기'},
   {id:'gate50', name:'문턱 넘기', desc:'문턱 50번 넘기'},
   {id:'all', name:'완벽한 집', desc:'모든 퍼즐 별 3개'},
   {id:'ta5', name:'바쁜 손', desc:'타임어택에서 5개 풀기'},
@@ -918,21 +921,50 @@ function windowScene(x, y, w, h, id, now, left){
 }
 function hexA2(h, a){ const n = parseInt(h.slice(1), 16); return `rgba(${n >> 16},${n >> 8 & 255},${n & 255},${a})`; }
 // 청소 로봇: 길 끝을 따라 다니는 주인공
+// 로봇 꾸미기: 모은 별로 하나씩 열려요
+const SKINS = [
+  {id:'basic', name:'기본 로봇', need:0, b:['#FFFFFF', '#DCE6F5'], a:'#007AFF'},
+  {id:'mint', name:'민트 로봇', need:24, b:['#FFFFFF', '#BFF0DD'], a:'#16A87A'},
+  {id:'cat', name:'고양이 로봇', need:60, b:['#FFFFFF', '#D9D4CF'], a:'#FF8A3D', x:'cat'},
+  {id:'chef', name:'요리사 로봇', need:100, b:['#FFFFFF', '#F1E7DA'], a:'#E0352B', x:'chef'},
+  {id:'bee', name:'꿀벌 로봇', need:150, b:['#FFF6C9', '#FFD23F'], a:'#1C2A44', x:'bee'},
+  {id:'crown', name:'왕관 로봇', need:200, b:['#FFFFFF', '#E3D9FF'], a:'#8E6BFF', x:'crown'},
+  {id:'galaxy', name:'은하 로봇', need:260, b:['#5B6BA8', '#1C2147'], a:'#B49CFF', x:'galaxy'}
+];
+let skinPreview = null;
+const curSkin = () => SKINS.find(k => k.id === (skinPreview || save.skin)) || SKINS[0];
 function drawBot(x, y, ang, lw, now, v = 0){
-  const r = lw * .95;
+  const r = lw * .95, SK = curSkin();
   ctx.fillStyle = 'rgba(0,30,80,.18)'; ctx.beginPath(); ctx.ellipse(x, y + r * .35, r * 1.05, r * .55, 0, 0, TAU); ctx.fill();
   // 달릴 때 진행 방향으로 살짝 늘어나고, 뒤로 먼지 줄
   if(v > .05){ ctx.strokeStyle = `rgba(0,122,255,${.25 * v})`; ctx.lineWidth = 2; ctx.lineCap = 'round'; for(const sg of [-1, 1]){ const px = -Math.sin(ang) * r * .5 * sg, py = Math.cos(ang) * r * .5 * sg; ctx.beginPath(); ctx.moveTo(x - Math.cos(ang) * r * 1.1 + px, y - Math.sin(ang) * r * 1.1 + py); ctx.lineTo(x - Math.cos(ang) * r * (1.1 + v * .9) + px, y - Math.sin(ang) * r * (1.1 + v * .9) + py); ctx.stroke(); } }
   ctx.save(); ctx.translate(x, y); ctx.rotate(ang); ctx.scale(1 + v * .12, 1 - v * .08); ctx.rotate(-ang); ctx.translate(-x, -y);
   // 돌아가는 솔
   ctx.save(); ctx.translate(x + Math.cos(ang + .9) * r * .8, y + Math.sin(ang + .9) * r * .8); ctx.rotate(now * 14); ctx.strokeStyle = 'rgba(80,90,110,.55)'; ctx.lineWidth = 1.5; for(let i = 0; i < 3; i++){ ctx.rotate(TAU / 3); ctx.beginPath(); ctx.moveTo(0, 0); ctx.lineTo(r * .45, 0); ctx.stroke(); } ctx.restore();
-  const bg = ctx.createRadialGradient(x - r * .35, y - r * .4, r * .1, x, y, r); bg.addColorStop(0, '#FFFFFF'); bg.addColorStop(1, '#DCE6F5'); ctx.fillStyle = bg; ctx.beginPath(); ctx.arc(x, y, r, 0, TAU); ctx.fill();
-  ctx.strokeStyle = '#007AFF'; ctx.lineWidth = Math.max(2.5, r * .16); ctx.beginPath(); ctx.arc(x, y, r * .92, ang - 1.1, ang + 1.1); ctx.stroke();
-  ctx.fillStyle = '#1C2A44'; const ex = Math.cos(ang) * r * .38, ey = Math.sin(ang) * r * .38, px2 = -Math.sin(ang) * r * .26, py2 = Math.cos(ang) * r * .26;
+  if(SK.x === 'bee'){ ctx.fillStyle = 'rgba(200,230,255,.75)'; for(const sg of [-1, 1]){ const wa = ang + Math.PI + sg * .9, fl = Math.sin(now * 40) * .15; ctx.beginPath(); ctx.ellipse(x + Math.cos(wa) * r * .75, y + Math.sin(wa) * r * .75, r * .55, r * .3, wa + fl, 0, TAU); ctx.fill(); } }
+  if(SK.x === 'cat'){ ctx.fillStyle = '#B9AFA6'; for(const sg of [-1, 1]){ const ea = ang + sg * .75, tx = x + Math.cos(ea) * r * 1.42, ty = y + Math.sin(ea) * r * 1.42; ctx.beginPath(); ctx.moveTo(tx, ty); ctx.lineTo(x + Math.cos(ea - .38) * r * .8, y + Math.sin(ea - .38) * r * .8); ctx.lineTo(x + Math.cos(ea + .38) * r * .8, y + Math.sin(ea + .38) * r * .8); ctx.closePath(); ctx.fill(); ctx.fillStyle = '#FFB3A6'; ctx.beginPath(); ctx.moveTo(x + Math.cos(ea) * r * 1.08, y + Math.sin(ea) * r * 1.08); ctx.lineTo(x + Math.cos(ea - .2) * r * .86, y + Math.sin(ea - .2) * r * .86); ctx.lineTo(x + Math.cos(ea + .2) * r * .86, y + Math.sin(ea + .2) * r * .86); ctx.closePath(); ctx.fill(); ctx.fillStyle = '#B9AFA6'; } }
+  const bg = ctx.createRadialGradient(x - r * .35, y - r * .4, r * .1, x, y, r); bg.addColorStop(0, SK.b[0]); bg.addColorStop(1, SK.b[1]); ctx.fillStyle = bg; ctx.beginPath(); ctx.arc(x, y, r, 0, TAU); ctx.fill();
+  if(SK.x === 'bee'){ ctx.save(); ctx.beginPath(); ctx.arc(x, y, r, 0, TAU); ctx.clip(); ctx.strokeStyle = '#1C2A44'; ctx.lineWidth = r * .2; for(const k of [-.15, -.6]){ const cx2 = x + Math.cos(ang) * r * k, cy2 = y + Math.sin(ang) * r * k; ctx.beginPath(); ctx.moveTo(cx2 - Math.sin(ang) * r, cy2 + Math.cos(ang) * r); ctx.lineTo(cx2 + Math.sin(ang) * r, cy2 - Math.cos(ang) * r); ctx.stroke(); } ctx.restore(); }
+  if(SK.x === 'galaxy'){ for(let i = 0; i < 6; i++){ const a = i * 2.4 + 1, d = r * (.3 + (i % 3) * .2), tw = .5 + .5 * Math.sin(now * 5 + i * 1.7); ctx.fillStyle = `rgba(255,255,255,${.35 + tw * .6})`; ctx.beginPath(); ctx.arc(x + Math.cos(a) * d, y + Math.sin(a) * d, r * (.04 + tw * .04), 0, TAU); ctx.fill(); } }
+  ctx.strokeStyle = SK.a; ctx.lineWidth = Math.max(2.5, r * .16); ctx.beginPath(); ctx.arc(x, y, r * .92, ang - 1.1, ang + 1.1); ctx.stroke();
+  ctx.fillStyle = SK.x === 'galaxy' ? '#FFFFFF' : '#1C2A44'; const ex = Math.cos(ang) * r * .38, ey = Math.sin(ang) * r * .38, px2 = -Math.sin(ang) * r * .26, py2 = Math.cos(ang) * r * .26;
   const blink = (now % 3.2) < .12 ? .25 : 1;
   for(const sg of [-1, 1]){ ctx.beginPath(); ctx.ellipse(x + ex + px2 * sg, y + ey + py2 * sg, r * .11, r * .14 * blink, ang, 0, TAU); ctx.fill(); }
-  ctx.fillStyle = state === 'win' ? '#34C759' : '#007AFF'; ctx.beginPath(); ctx.arc(x - Math.cos(ang) * r * .45, y - Math.sin(ang) * r * .45, r * .1 * (1 + Math.sin(now * 6) * .3), 0, TAU); ctx.fill();
+  ctx.fillStyle = state === 'win' ? '#34C759' : SK.a; ctx.beginPath(); ctx.arc(x - Math.cos(ang) * r * .45, y - Math.sin(ang) * r * .45, r * .1 * (1 + Math.sin(now * 6) * .3), 0, TAU); ctx.fill();
+  if(SK.x === 'chef'){ const hx = x - Math.cos(ang) * r * .1, hy = y - Math.sin(ang) * r * .1; ctx.fillStyle = '#FFFFFF'; ctx.strokeStyle = 'rgba(28,42,68,.18)'; ctx.lineWidth = 1.2; for(let i = 0; i < 5; i++){ const a = i / 5 * TAU + .3; ctx.beginPath(); ctx.arc(hx + Math.cos(a) * r * .26, hy + Math.sin(a) * r * .26, r * .26, 0, TAU); ctx.fill(); ctx.stroke(); } ctx.beginPath(); ctx.arc(hx, hy, r * .3, 0, TAU); ctx.fill(); }
+  if(SK.x === 'crown'){ const hx = x - Math.cos(ang) * r * .08, hy = y - Math.sin(ang) * r * .08; ctx.fillStyle = '#FFC83D'; ctx.strokeStyle = '#B07A00'; ctx.lineWidth = 1.4; ctx.beginPath(); for(let i = 0; i < 10; i++){ const a = i / 10 * TAU + now * .6, rr = r * (i % 2 ? .2 : .4); i ? ctx.lineTo(hx + Math.cos(a) * rr, hy + Math.sin(a) * rr) : ctx.moveTo(hx + Math.cos(a) * rr, hy + Math.sin(a) * rr); } ctx.closePath(); ctx.fill(); ctx.stroke(); ctx.fillStyle = '#E0352B'; ctx.beginPath(); ctx.arc(hx, hy, r * .08, 0, TAU); ctx.fill(); }
   ctx.restore();
+}
+function renderSkins(){
+  const ts = totalStars();
+  $('skinStars').textContent = ts;
+  $('skinGrid').innerHTML = SKINS.map(k => `<button class="skin${(save.skin || 'basic') === k.id ? ' on' : ''}${ts < k.need ? ' locked' : ''}" data-skin="${k.id}"><canvas width="168" height="168"></canvas><b>${k.name}</b><span>${ts < k.need ? '별 ' + k.need + '개' : (save.skin || 'basic') === k.id ? '입고 있어요' : '입히기'}</span></button>`).join('');
+  [...$('skinGrid').children].forEach((el, i) => {
+    const k = SKINS[i], c = el.querySelector('canvas'), g = c.getContext('2d'), keep = ctx, st0 = state;
+    ctx = g; skinPreview = k.id; state = 'menu'; g.fillStyle = 'rgba(0,122,255,.06)'; g.beginPath(); g.arc(84, 84, 80, 0, TAU); g.fill(); drawBot(84, 80, -Math.PI / 2 + .35, 44, 1); ctx = keep; skinPreview = null; state = st0;
+    if(ts < k.need){ g.fillStyle = 'rgba(242,242,247,.55)'; g.fillRect(0, 0, 168, 168); }
+    el.onclick = () => { if(ts < k.need){ sfx('bump'); el.classList.remove('shake'); void el.offsetWidth; el.classList.add('shake'); return; } save.skin = k.id; save.skinUsed = save.skinUsed || {}; save.skinUsed[k.id] = 1; if(k.id !== 'basic') grant('skin'); if(SKINS.every(q => save.skinUsed[q.id] || q.id === 'basic')) grant('skinAll'); persist(); sfx('star'); renderSkins(); };
+  });
 }
 function star4(x, y, L, col, rot){
   ctx.save(); ctx.translate(x, y); ctx.rotate(rot);
@@ -980,7 +1012,7 @@ function drawDemo(dt){
 }
 
 /* ───────── 화면 ───────── */
-const SCREENS = ['scrTitle', 'scrWorlds', 'scrLevels', 'scrRecords', 'scrRank', 'scrSettings', 'scrRule', 'scrClear', 'scrTa'];
+const SCREENS = ['scrSkins', 'scrTitle', 'scrWorlds', 'scrLevels', 'scrRecords', 'scrRank', 'scrSettings', 'scrRule', 'scrClear', 'scrTa'];
 function showOnly(id, overlay){
   if(!overlay) SCREENS.forEach(s => $(s).classList.remove('on'));
   if(!id) return;
@@ -991,6 +1023,7 @@ function showOnly(id, overlay){
   if(id === 'scrSettings') renderSettings();
   if(id === 'scrClear') state = 'clear';
   if(id === 'scrRank') renderRank();
+  if(id === 'scrSkins') renderSkins();
 }
 document.querySelectorAll('[data-go]').forEach(b => b.addEventListener('click', () => { audio(); sfx('ui'); state = 'menu'; setHud(false); showOnly(b.dataset.go); }));
 const STAR = '<svg viewBox="0 0 24 24"><path d="M12 3l2.6 5.6 6 .7-4.5 4.1 1.2 6L12 16.4 6.7 19.4l1.2-6L3.4 9.3l6-.7z" fill="#FFB800"/></svg>';

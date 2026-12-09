@@ -205,3 +205,18 @@ body{background:#F2F2F7}
 /* 타임어택·마라톤 막대 아래로 안내를 내려요 */
 body:has(#taBar:not([hidden])) #tip{margin-top:64px}
 .ta-bar.mara .bar i{background:linear-gradient(90deg,#FF5A7A,#FF8FA3)}
+
+/* 로봇 꾸미기 */
+.skin-lead{margin:0 0 12px;color:var(--txt-2);font-size:14px}
+.skin-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:10px}
+@media (max-width:600px){.skin-grid{grid-template-columns:repeat(2,1fr)}}
+.skin{display:flex;flex-direction:column;align-items:center;gap:2px;padding:10px 6px 12px;border:0;border-radius:var(--r-inner);background:var(--bg-s1);box-shadow:inset 0 0 0 1px var(--line-soft);font:inherit;color:inherit;cursor:pointer;transition:transform .15s}
+.skin canvas{position:static;width:84px;height:84px}
+.skin b{font-size:14px}
+.skin span{font-size:12px;color:var(--txt-3)}
+.skin.on{box-shadow:inset 0 0 0 2px #007AFF;background:rgba(0,122,255,.08)}
+.skin.on span{color:#007AFF;font-weight:600}
+.skin.locked b{color:var(--txt-3)}
+.skin:active{transform:scale(.97)}
+.skin.shake{animation:skinShake .3s}
+@keyframes skinShake{25%{transform:translateX(-4px)}75%{transform:translateX(4px)}}
