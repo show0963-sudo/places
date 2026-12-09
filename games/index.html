@@ -166,6 +166,20 @@ h3{font-size:17px;margin:30px 4px 12px}
 .news small{font-size:11px;font-weight:700;color:var(--accent)}.news b{font-size:14px;line-height:1.3}.news p{margin:0;font-size:12px;line-height:1.45;color:var(--txt-3)}
 .news .nw{position:absolute;top:14px;right:14px;font-size:10px;font-weight:800;color:#fff;background:#FF3B30;border-radius:999px;padding:2px 7px}
 .hl{padding:8px}.hl .note{margin:10px}
+.rcw{font-size:12px;font-weight:600;color:var(--txt-3);margin-left:6px}
+.recap{padding:14px}
+.recap .tiles{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.recap .tl{padding:10px 12px;border-radius:14px;background:var(--chip-bg)}
+.recap .tl b{display:block;font-size:22px;font-weight:800;letter-spacing:-.02em}.recap .tl small{font-size:12px;color:var(--txt-3)}
+.recap .tl.up b{color:#1E8E3E}
+.recap .rbars{margin:12px 2px 0;display:grid;gap:8px}
+.recap .rrow{display:grid;grid-template-columns:104px 1fr 78px;gap:10px;align-items:center;font-size:13px}
+.recap .rrow b{font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.recap .rtrack{height:9px;border-radius:999px;background:var(--chip-bg);overflow:hidden}
+.recap .rtrack i{display:block;height:100%;border-radius:999px;background:linear-gradient(90deg,#5AC8FA,#007AFF)}
+.recap .rrow span{color:var(--txt-3);text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+.recap .cmp{margin:10px 2px 0;font-size:13px;color:var(--txt-2)}.recap .cmp b{color:#1E8E3E}.recap .cmp b.dn{color:#C62D23}
+.recap .note{margin:4px 2px;font-size:13px;color:var(--txt-3)}
 .hl-row{display:grid;grid-template-columns:64px 1fr auto;gap:12px;align-items:center;padding:9px 10px;border-radius:14px;cursor:pointer}
 .hl-row:hover{background:var(--chip-bg)}.hl-row + .hl-row{border-top:1px solid var(--chip-bg)}
 .hl-row img{width:64px;aspect-ratio:16/10;object-fit:cover;border-radius:9px}
@@ -202,6 +216,9 @@ h3{font-size:17px;margin:30px 4px 12px}
 
   <h3>이번 주 도전</h3>
   <section class="card dm wk" id="weekly"></section>
+
+  <h3>이번 주 결산 <small class="rcw" id="recapWk"></small></h3>
+  <section class="card recap" id="recap"></section>
 
   <h3 class="newsh">새로 들어온 것 <small id="newsN"></small></h3>
   <section class="card news" id="news"></section>
@@ -240,7 +257,7 @@ h3{font-size:17px;margin:30px 4px 12px}
   const G = [
     {href:'https://show0963-sudo.github.io/oath-of-ashes/', ext:true, n:'재의 서약', media:'oath', st:'업데이트', tags:['다크 액션 RPG', '1호작 · 대표작'], d:'3D로 구워 낸 8방향 주인공이 잿빛 들판을 누벼요. 보스 등장 연출과 다듬은 난이도, 62개 장, 업적 40개와 주간 처치 랭킹. PC 키보드를 권해요.'},
     {href:'corner-tactics/', n:'모서리 전술기', media:'tactics', st:'미리 보기', tags:['3D 연계 턴제 전술', '7호작 · 개발 중'], d:'한 칸의 선택이 판을 뒤집는 턴제 전술. 기름에 불을, 물에 번개를 더해 연계를 잇고, 빠른 영웅으로 차례를 당겨요. 영웅 6명, 문장 시너지, 결과가 늘 같은 피해 미리 보기. 1막 전장 9곳, 입으면 보이는 장비, 업적 31개, 랭킹.'},
-    {href:'string-echo/', id:'string-echo', n:'현의 메아리', media:'echo', st:'새 게임', tags:['소리 숲 플랫포머', '8호작'], d:'소리를 잃은 숲에서 네 줄의 현을 하나씩 되찾아요. G현 활, D현 도약, A현 공명, E현 화살. 현을 켜면 발판이 깨어나고 울림문이 열려요. 여섯 스테이지와 보너스 여운의 다리·오르간 숲 입구, 악보 24장, 침묵의 거목 보스, 이번 주 악보 랭킹.', key:'stringecho.v1', ach:42, played:s => (s.stats || {}).plays > 0, line:s => `지난 스테이지 ${Object.values(s.stages || {}).filter(r => r.clears).length}/8 · 악보 ${Object.values(s.stages || {}).reduce((a, r) => a + (r.sheets || []).filter(Boolean).length, 0)}/24`, boards:[['week:' + wk, '이번 주 악보'], ['time', '악장 최단']]},
+    {href:'string-echo/', id:'string-echo', n:'현의 메아리', media:'echo', st:'새 게임', tags:['소리 숲 플랫포머', '8호작'], d:'소리를 잃은 숲에서 네 줄의 현을 하나씩 되찾아요. G현 활, D현 도약, A현 공명, E현 화살. 현을 켜면 발판이 깨어나고 울림문이 열려요. 여섯 스테이지와 보너스 여운의 다리·오르간 숲 입구, 악보 24장, 침묵의 거목 보스, 이번 주 악보 랭킹.', key:'stringecho.v1', ach:43, played:s => (s.stats || {}).plays > 0, line:s => `지난 스테이지 ${Object.values(s.stages || {}).filter(r => r.clears).length}/8 · 악보 ${Object.values(s.stages || {}).reduce((a, r) => a + (r.sheets || []).filter(Boolean).length, 0)}/24`, boards:[['week:' + wk, '이번 주 악보'], ['time', '악장 최단']]},
     {href:'starshard-squad/', id:'starshard', n:'별조각 원정대', media:'star', st:'업데이트', tags:['3D 액션 로그라이트', '6호작'], d:'꼬마 영웅 다섯이 해골 군단에게서 별조각을 되찾아요. 끌어서 조준하는 기술, 모아 치기, 영웅마다 다른 필살기. 섬 다섯 곳, 보스 다섯, 축복 39종, 끝없는 탑 랭킹.', key:'starshard.save.v1', ach:51, played:s => (s.stats || {}).runs > 0, line:s => `최고 ${fmt((s.best || {}).score)}점 · 탑 ${(s.best || {}).tower || 0}층`, boards:[['week-' + wk, '이번 주'], ['score', '원정 점수']]},
     {href:'week01-ink-garden/', id:'ink-garden', n:'잉크 정원', media:'ink', st:'업데이트', tags:['로그라이트 서바이벌', '2호작'], d:'번지는 잉크를 지우면 꽃이 피는 10분 서바이벌. 종이 위에 수채화처럼 번지는 얼룩, 대시·정령 기술·꽃폭풍 필살기. 정령 5명, 무기 10종과 진화(새 종이비행기), 정원 4곳, 먹 서재의 보스 묵향 서예가, 가끔 날아드는 금빛 나비.', key:'inkgarden.v2', ach:45, played:s => (s.stats || {}).runs > 0, line:s => `${fmt(s.stats.runs)}판 · 처치 ${fmt(s.stats.kills)}`, boards:[['week:' + wk, '이번 주'], ['all:0', '종이 정원 최고']]},
     {href:'one-stroke-tidy/', id:'one-stroke', n:'한 붓 정리', media:'puzzle', st:'업데이트', tags:['퍼즐', '3호작'], d:'선 하나로 모든 칸을 지나 방을 정리해요. 손에 잡힐 듯한 물건들이 상자로 쏙 들어가요. 방 8곳 퍼즐 96개, 내 방을 만드는 정리 공방과 매일 바뀌는 고양이 손님 방, 오늘의 퍼즐, 3분 타임어택 랭킹.', key:'onestroke.v1', ach:39, played:s => sum(s.stars) > 0, line:s => `별 ${sum(s.stars)}/288 · 푼 퍼즐 ${fmt((s.stats || {}).solved)}`, boards:[['ta-week:' + wk, '이번 주 타임어택'], ['stars', '모은 별']]},
@@ -333,6 +350,7 @@ h3{font-size:17px;margin:30px 4px 12px}
       {g:'workshop', t:'보물 지도로 보물 1번 파내기', m:st('workshop.v1', 'treasures'), n:1},
       {g:'string-echo', t:'음표 두더지 2마리 잡기', m:st('stringecho.v1', 'moles'), n:2},
       {g:'starshard', t:'갈고리 해골의 갈고리 3번 피하기', m:st('starshard.save.v1', 'hookDodge'), n:3},
+      {g:'string-echo', t:'박자 발판으로 구덩이 1번 건너기', m:st('stringecho.v1', 'beatCross'), n:1},
       {g:'ink-garden', t:'연필밥으로 얼룩 15마리 지우기', m:st('inkgarden.v2', 'shaveKills'), n:15},
       {g:'one-stroke', t:'다 푼 방 붓길 그림 1장 저장', m:st('onestroke.v1', 'pathPics'), n:1},
       {g:'starshard', t:'행운 클로버로 하트 2개 줍기', m:st('starshard.save.v1', 'cloverHearts'), n:2},
@@ -412,6 +430,7 @@ h3{font-size:17px;margin:30px 4px 12px}
       {g:'string-echo', t:'음표 두더지 8마리 잡기', m:st('stringecho.v1', 'moles'), n:8},
       {g:'starshard', t:'갈고리 해골의 갈고리 12번 피하기', m:st('starshard.save.v1', 'hookDodge'), n:12},
       {g:'workshop', t:'튀는 전선 불꽃으로 적 6마리', m:st('workshop.v1', 'sparkKills'), n:6},
+      {g:'string-echo', t:'박자 발판으로 구덩이 5번 건너기', m:st('stringecho.v1', 'beatCross'), n:5},
       {g:'ink-garden', t:'연필밥으로 얼룩 80마리 지우기', m:st('inkgarden.v2', 'shaveKills'), n:80},
       {g:'metronome', t:'최고 기록 페이스를 넘어 새 기록 2번', m:st('metrorun.v1', 'paceWins'), n:2},
       {g:'starshard', t:'행운 클로버로 하트 12개 줍기', m:st('starshard.save.v1', 'cloverHearts'), n:12},
@@ -524,6 +543,7 @@ h3{font-size:17px;margin:30px 4px 12px}
   (function(){
     const box = document.getElementById('news'); if(!box) return;
     const NEWS = [
+      {id:217, g:'string-echo', ic:'🎵', t:'박자 발판', d:'구덩이 위 발판이 박자마다 번갈아 나타나요. 깜빡이면 다음 발판으로'},
       {id:216, g:'starshard', ic:'🪝', t:'갈고리 해골', d:'청록 띠가 보이면 갈고리를 던져 끌어당겨요. 비키면 빈틈이 생겨요'},
       {id:216, g:'workshop', ic:'⚡', t:'튀는 전선 부적', d:'적을 쓰러뜨리면 가까운 적에게 불꽃이 튀어요'},
       {id:215, g:'string-echo', ic:'🐹', t:'음표 두더지', d:'땅속에 숨었다가 고개를 내밀고 음표를 던져요. A현 공명으로 끌어내요'},
@@ -551,6 +571,26 @@ h3{font-size:17px;margin:30px 4px 12px}
     box.innerHTML = NEWS.map(n => { const g = G.find(x => x.id === n.g); if(!g) return ''; return `<a href="${esc(g.href)}"><img src="media/${g.media}.jpg" alt="" loading="lazy"><span class="ic">${n.ic}</span>${!first && n.id > seen ? '<span class="nw">NEW</span>' : ''}<small>${esc(g.n)}</small><b>${esc(n.t)}</b><p>${esc(n.d)}</p></a>`; }).join('');
     const nEl = document.getElementById('newsN'); if(nEl) nEl.textContent = fresh ? fresh + '개 새로' : '';
     try{ localStorage.setItem(KEY, String(top)); }catch(e){}
+  })();
+  // 이번 주 결산: 주가 바뀔 때 게임별 업적·판 수를 한 번 찍어 두고, 그 뒤로 늘어난 만큼을 보여 줘요
+  (function(){
+    const box = document.getElementById('recap'); if(!box) return;
+    const KEY = 'games.weekSnap.v1', wkKey = wk || (() => { const d = new Date(), t = new Date(Date.UTC(d.getFullYear(), d.getMonth(), d.getDate())), dn = t.getUTCDay() || 7; t.setUTCDate(t.getUTCDate() + 4 - dn); const y0 = new Date(Date.UTC(t.getUTCFullYear(), 0, 1)); return t.getUTCFullYear() + '-W' + Math.ceil(((t - y0) / 864e5 + 1) / 7); })();
+    const plays = s => { const t = (s && s.stats) || {}; return Math.floor(+(t.runs || t.plays || t.solved || 0)); };
+    const now = {}; for(const g of G){ if(!g.key) continue; now[g.id] = {a:g.got || 0, p:plays(g.save)}; }
+    let snap = null; try{ snap = JSON.parse(localStorage.getItem(KEY) || 'null'); }catch(e){}
+    const diff = base => { const out = {}; let a = 0, p = 0; for(const id in now){ const b = (base || {})[id] || now[id]; const da = Math.max(0, now[id].a - b.a), dp = Math.max(0, now[id].p - b.p); out[id] = {a:da, p:dp}; a += da; p += dp; } return {per:out, a, p}; };
+    if(!snap || !snap.base){ snap = {wk:wkKey, base:now, last:null}; }
+    else if(snap.wk !== wkKey){ const d = diff(snap.base); snap = {wk:wkKey, base:now, last:{wk:snap.wk, a:d.a, p:d.p}}; }
+    try{ localStorage.setItem(KEY, JSON.stringify(snap)); }catch(e){}
+    const d = diff(snap.base), wEl = document.getElementById('recapWk'); if(wEl) wEl.textContent = wkKey.replace(/^(\d+)-W?(\d+)$/, '$1년 $2주차');
+    const rows = G.filter(g => g.key && d.per[g.id] && d.per[g.id].p > 0).sort((x, y) => d.per[y.id].p - d.per[x.id].p), mx = rows.length ? d.per[rows[0].id].p : 1;
+    const days = new Set(); try{ const lg = JSON.parse(localStorage.getItem('games.playDays.v1') || '{}'); const same = lg.wk === wkKey; if(same) (lg.d || []).forEach(x => days.add(x)); if(d.p > (same ? lg.lp || 0 : 0) || d.a > (same ? lg.la || 0 : 0)) days.add(new Date().getDay()); localStorage.setItem('games.playDays.v1', JSON.stringify({wk:wkKey, d:[...days], lp:d.p, la:d.a})); }catch(e){}
+    let html = `<div class="tiles"><div class="tl${d.p ? ' up' : ''}"><b>${d.p}</b><small>이번 주 판 수</small></div><div class="tl${d.a ? ' up' : ''}"><b>+${d.a}</b><small>새 업적</small></div><div class="tl"><b>${days.size}<small style="font-size:13px"> / 7</small></b><small>게임한 날</small></div></div>`;
+    if(rows.length) html += `<div class="rbars">${rows.slice(0, 4).map(g => `<div class="rrow"><b>${esc(g.n)}</b><span class="rtrack"><i style="width:${Math.max(4, Math.round(d.per[g.id].p / mx * 100))}%"></i></span><span>${d.per[g.id].p}판${d.per[g.id].a ? ` · 🏅${d.per[g.id].a}` : ''}</span></div>`).join('')}</div>`;
+    else html += `<p class="note">이번 주 기록이 쌓이면 여기에 게임별로 모여요. 한 판 해 볼까요?</p>`;
+    if(snap.last){ const L = snap.last, dp = d.p - L.p; html += `<p class="cmp">지난주 ${L.p}판 · 업적 ${L.a}개 → 이번 주 ${dp >= 0 ? `<b>${dp}판 더</b>` : `<b class="dn">${-dp}판 남았어요</b>`}</p>`; }
+    box.innerHTML = html;
   })();
 })();
 </script>
