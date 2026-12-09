@@ -58,6 +58,17 @@ const WEAPONS = [
 const ARMORS = [
   {name:'앞치마', def:1}, {name:'목장갑', def:2}, {name:'작업 조끼', def:3}, {name:'안전모', def:5}, {name:'가죽 작업복', def:7}, {name:'방진복', def:9}, {name:'강철 작업복', def:12}
 ];
+// 공구 상표: 무기와 옷의 상표가 같으면 한 벌 효과가 켜져요
+const BRANDS = {
+  wood:  {name:'목수', col:'#C98A4B', set:'공격할 때 20% 확률로 한 번 더 때려요'},
+  spark: {name:'전기', col:'#2F9BFF', set:'때리면 옆에 붙은 다른 적도 찌릿 (피해 50%)'},
+  paint: {name:'페인트', col:'#FF5A8A', set:'맞을 때 20% 확률로 피해를 흘려요'},
+  iron:  {name:'철물', col:'#7A8294', set:'적을 쓰러뜨리면 체력 3 회복'}
+};
+const rollBrand = (ch) => R() < ch ? pick(Object.keys(BRANDS)) : null;
+const setBrand = () => run && run.weapon.brand && run.weapon.brand === run.armor.brand ? run.weapon.brand : null;
+let lastSet = null;
+function checkSet(){ const b = setBrand(); if(b && b !== lastSet){ setTimeout(() => toast(`${BRANDS[b].name} 한 벌! ${BRANDS[b].set}`, true), 900); sfx('level'); grant('set'); fx.push({ring:true, x:run.x + .5, y:run.y + .5, t:.5, max:.5, c:BRANDS[b].col}); } lastSet = b; }
 const USABLES = {
   band:  {name:'반창고', desc:'체력을 12 회복해요'},
   coffee:{name:'커피', desc:'체력을 모두 회복해요'},
@@ -103,7 +114,8 @@ const ACH = [
   {id:'dash4', name:'멀리서 들이받기', desc:'3칸 넘게 달려가 적 들이받기'},
   {id:'ult5', name:'싹쓸이', desc:'대청소 한 번에 5마리 쓰러뜨리기'},
   {id:'bell3', name:'종지기', desc:'도전의 종 시험을 누적 3번 이겨요'},
-  {id:'mimic', name:'뚜껑 닫기', desc:'공구함 미믹을 쓰러뜨려요'}
+  {id:'mimic', name:'뚜껑 닫기', desc:'공구함 미믹을 쓰러뜨려요'},
+  {id:'set', name:'한 벌 맞춤', desc:'같은 상표의 무기와 옷을 함께 입어요'}
 ];
 
 /* ───────── 소리 ───────── */
@@ -315,8 +327,9 @@ function rollItem(x, y){
   if(r < .48) return {x, y, k:pick(['glue', 'tape', 'bomb'])};
   if(r < .55) return {x, y, k:pick(['whet', 'patch'])};
   const tier = clamp(Math.floor(fl / 3) + (R() < .2 + luck * .06 ? 1 : 0) - (R() < .3 ? 1 : 0), 0, 99);
-  if(r < .78) { const w = WEAPONS[clamp(tier, 0, WEAPONS.length - 1)]; return {x, y, k:'weapon', it:{...w, plus:R() < .25 + luck * .05 ? ri(1, 2) : 0}}; }
-  const a = ARMORS[clamp(tier, 0, ARMORS.length - 1)]; return {x, y, k:'armor', it:{...a, plus:R() < .25 + luck * .05 ? ri(1, 2) : 0}};
+  const br = fl >= 2 ? rollBrand(.3) : null;
+  if(r < .78) { const w = WEAPONS[clamp(tier, 0, WEAPONS.length - 1)]; return {x, y, k:'weapon', it:{...w, plus:R() < .25 + luck * .05 ? ri(1, 2) : 0, brand:br}}; }
+  const a = ARMORS[clamp(tier, 0, ARMORS.length - 1)]; return {x, y, k:'armor', it:{...a, plus:R() < .25 + luck * .05 ? ri(1, 2) : 0, brand:br}};
 }
 const J = (w, a, b) => { w = String(w); const c = w.charCodeAt(w.length - 1); const has = c >= 0xAC00 && c <= 0xD7A3 ? (c - 0xAC00) % 28 > 0 : '013678'.includes(w.slice(-1)); return w + (has ? a : b); };
 const inMap = (x, y) => x >= 0 && y >= 0 && x < mw && y < mh;
@@ -373,6 +386,8 @@ function attack(f, mult = 1, pierce = false){
     fx.push({star:true, x:cx + (Math.random() - .5) * .3, y:cy - .1 + (Math.random() - .5) * .3, t:.18, max:.18, c:crit ? '#FFD23F' : '#FFFFFF', s:crit ? 1.3 : .85});
     for(let i = 0; i < (crit ? 8 : 4); i++){ const a = ang + (Math.random() - .5) * 1.4, sp = 2 + Math.random() * 3; fx.push({x:cx, y:cy, vx:Math.cos(a) * sp, vy:Math.sin(a) * sp, t:.35, c:crit ? '#FFD23F' : '#FFFFFF', r:2 + Math.random() * 2}); } }
   if(f.hp <= 0) killFoe(f);
+  if(!f.dead && !attack.extra && setBrand() === 'wood' && Math.random() < .2){ attack.extra = true; texts.push({x:f.x + .5, y:f.y - .3, v:'한 번 더!', t:.7, c:BRANDS.wood.col}); attack(f, mult * .8, pierce); attack.extra = false; }
+  if(!attack.extra && setBrand() === 'spark'){ const o = foes.find(o => o !== f && !o.dead && !o.boss && Math.abs(o.x - f.x) + Math.abs(o.y - f.y) === 1); if(o){ const d2 = Math.max(1, Math.round(dmg * .5)); o.hp -= d2; o.flash = .15; o.sleep = false; texts.push({x:o.x + .5, y:o.y, v:d2, t:.8, c:BRANDS.spark.col}); fx.push({ring:true, x:o.x + .5, y:o.y + .5, t:.25, max:.25, c:BRANDS.spark.col}); if(o.hp <= 0) killFoe(o); } }
 }
 let lungeT = 0, lungeDir = [0, 0], heroAtk = 0, heroWalk = 0, corpses = [], heroR = null;
 
@@ -447,6 +462,7 @@ function killFoe(f){
   tut.kill = 1;
   if(!f.boss) corpses.push({k:f.kind, x:f.rx, y:f.ry, face:f.face || 1, size:f.size || 1, t:0});
   f.dead = true; run.kills++; save.stats.kills++;
+  if(setBrand() === 'iron' && run.hp < maxHp()){ run.hp = Math.min(maxHp(), run.hp + 3); texts.push({x:run.x + .5, y:run.y - .3, v:'+3', t:.7, c:'#34C759'}); }
   if(f.mimic){ grant('mimic'); const l = bestLoot(f.x, f.y); if(!itemAt(f.x, f.y)) items.push(l); }
   if(f.bell && run.bell){ run.bell.left--; if(run.bell.left <= 0){ const b = run.bell; run.bell = null; const l = bestLoot(b.x, b.y); items.push(l); items.push({x:b.x, y:b.y + (walk(b.x, b.y + 1) && !itemAt(b.x, b.y + 1) ? 1 : 0), k:'gold', v:20 + run.floor * 3}); save.stats.bells = (save.stats.bells || 0) + 1; if(save.stats.bells >= 3) grant('bell3'); toast('종의 시험을 이겼어요 · 금빛 상자가 열렸어요', true); sfx('gold'); for(let i = 0; i < 4; i++) fx.push({ring:true, x:b.x + .5, y:b.y + .5, t:.4 + i * .15, max:.4 + i * .15, c:i % 2 ? '#FFD23F' : '#FFFFFF'}); } }
   if(!run.ultLock) run.ult = Math.min(ULT_NEED, (run.ult || 0) + (f.boss ? 30 : 6));
@@ -469,8 +485,8 @@ function killFoe(f){
       grant('deepboss');
       const sx = Math.floor(mw / 2), sy = 4; map[sy * mw + sx] = 2; run.stairs = [sx, sy];
       const t = Math.floor(run.floor / 3);
-      items.push({x:sx - 2, y:sy + 2, k:'weapon', it:{...WEAPONS[clamp(t, 0, WEAPONS.length - 1)], plus:2}});
-      items.push({x:sx + 2, y:sy + 2, k:'armor', it:{...ARMORS[clamp(t, 0, ARMORS.length - 1)], plus:2}});
+      items.push({x:sx - 2, y:sy + 2, k:'weapon', it:{...WEAPONS[clamp(t, 0, WEAPONS.length - 1)], plus:2, brand:rollBrand(1)}});
+      items.push({x:sx + 2, y:sy + 2, k:'armor', it:{...ARMORS[clamp(t, 0, ARMORS.length - 1)], plus:2, brand:items[items.length - 1].it.brand}});
       items.push({x:sx, y:sy + 3, k:'coffee'});
       toast(`${J(f.name, '을', '를')} 물리쳤어요. 더 깊이 내려가요`, true);
       run.areaHeal = false; persist(); return;
@@ -480,8 +496,8 @@ function killFoe(f){
     if(ai + 1 > save.cleared) save.cleared = ai + 1;
     // 계단과 상자
     const sx = Math.floor(mw / 2), sy = 4; map[sy * mw + sx] = 2; run.stairs = [sx, sy];
-    items.push({x:sx - 2, y:sy + 2, k:'weapon', it:{...WEAPONS[clamp(ai + 3, 0, WEAPONS.length - 1)], plus:1}});
-    items.push({x:sx + 2, y:sy + 2, k:'armor', it:{...ARMORS[clamp(ai + 2, 0, ARMORS.length - 1)], plus:1}});
+    items.push({x:sx - 2, y:sy + 2, k:'weapon', it:{...WEAPONS[clamp(ai + 3, 0, WEAPONS.length - 1)], plus:1, brand:rollBrand(1)}});
+    items.push({x:sx + 2, y:sy + 2, k:'armor', it:{...ARMORS[clamp(ai + 2, 0, ARMORS.length - 1)], plus:1, brand:items[items.length - 1].it.brand}});
     items.push({x:sx, y:sy + 3, k:'coffee'});
     if(ai === AREAS.length - 1){ toast('작업실을 되찾았어요. 더 깊은 창고로 이어져요', true); save.stats.wins++; if(run.weekly) grant('weekly'); }
     else toast(`${J(AREAS[ai].name, '을', '를')} 되찾았어요. 계단이 열렸어요`, true);
@@ -490,7 +506,7 @@ function killFoe(f){
   }
 }
 function freeAround(x, y){ const out = []; for(const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1], [1, 1], [-1, 1], [1, -1], [-1, -1]]){ const nx = x + dx, ny = y + dy; if(walk(nx, ny) && !foeAt(nx, ny) && !(nx === run.x && ny === run.y)) out.push([nx, ny]); } return out; }
-function bestLoot(x, y){ const tier = clamp(Math.floor(run.floor / 3) + 1, 0, 99); return R() < .5 ? {x, y, k:'weapon', it:{...WEAPONS[clamp(tier, 0, WEAPONS.length - 1)], plus:2}} : {x, y, k:'armor', it:{...ARMORS[clamp(tier, 0, ARMORS.length - 1)], plus:2}}; }
+function bestLoot(x, y){ const tier = clamp(Math.floor(run.floor / 3) + 1, 0, 99); return R() < .5 ? {x, y, k:'weapon', it:{...WEAPONS[clamp(tier, 0, WEAPONS.length - 1)], plus:2, brand:rollBrand(.5)}} : {x, y, k:'armor', it:{...ARMORS[clamp(tier, 0, ARMORS.length - 1)], plus:2, brand:rollBrand(.5)}}; }
 function roomEvent(it){
   const x = it.x, y = it.y, scale = 1 + (run.floor - 1) * .09;
   items.splice(items.indexOf(it), 1);
@@ -527,15 +543,15 @@ function pickUp(it){
   save.stats.items++;
   sfx('pick');
   const nm = itemName(run.bag[run.bag.length - 1]);
-  if(it.k === 'weapon' && itemPower(it) > atkOf(run.weapon)){ run.bag.pop(); run.bag.push({k:'weapon', it:run.weapon}); run.weapon = it.it; log(`${J(nm, '을', '를')} 바로 들었어요`); toast(`${nm} · 공격 ${atkOf(it.it)}`); }
-  else if(it.k === 'armor' && itemPower(it) > defOf(run.armor)){ run.bag.pop(); run.bag.push({k:'armor', it:run.armor}); run.armor = it.it; log(`${J(nm, '을', '를')} 바로 입었어요`); toast(`${nm} · 방어 ${defOf(it.it)}`); }
+  if(it.k === 'weapon' && itemPower(it) > atkOf(run.weapon)){ run.bag.pop(); run.bag.push({k:'weapon', it:run.weapon}); run.weapon = it.it; log(`${J(nm, '을', '를')} 바로 들었어요`); checkSet(); toast(`${nm} · 공격 ${atkOf(it.it)}`); }
+  else if(it.k === 'armor' && itemPower(it) > defOf(run.armor)){ run.bag.pop(); run.bag.push({k:'armor', it:run.armor}); run.armor = it.it; log(`${J(nm, '을', '를')} 바로 입었어요`); checkSet(); toast(`${nm} · 방어 ${defOf(it.it)}`); }
   else log(`${J(nm, '을', '를')} 주웠어요`);
   if(it.k === 'weapon' && it.it.name === '금빛 망치') grant('gold');
   updateHud();
 }
 const atkOf = w => w.atk + (w.plus || 0), defOf = a => a.def + (a.plus || 0);
 const itemPower = it => it.k === 'weapon' ? atkOf(it.it) : it.k === 'armor' ? defOf(it.it) : 0;
-const itemName = it => it.it ? it.it.name + (it.it.plus ? ' +' + it.it.plus : '') : USABLES[it.k].name;
+const itemName = it => it.it ? (it.it.brand ? BRANDS[it.it.brand].name + '의 ' : '') + it.it.name + (it.it.plus ? ' +' + it.it.plus : '') : USABLES[it.k].name;
 
 function endTurn(){
   run.turns++; run.floorTurns++;
@@ -614,6 +630,7 @@ function shoot(f){
 }
 function foeHit(f){ f.lunge = .12; f.ldir = [Math.sign(run.x - f.x), Math.sign(run.y - f.y)]; hurt(Math.max(1, f.atk + ri(0, 2) - def()), f.name); }
 function hurt(d, who){
+  if(setBrand() === 'paint' && Math.random() < .2){ texts.push({x:run.x + .5, y:run.y, v:'흘림!', t:.8, c:BRANDS.paint.col}); fx.push({ring:true, x:run.x + .5, y:run.y + .5, t:.3, max:.3, c:BRANDS.paint.col}); sfx('ui'); return; }
   run.hp -= d; shake = Math.max(shake, .2); hurtFlash = .25;
   texts.push({x:run.x + .5, y:run.y, v:d, t:.8, c:'#E0352B'});
   sfx('hurt'); vib(30);
@@ -687,8 +704,8 @@ function bossCoversAt(bx, by, x, y){ return x >= bx && x <= bx + 1 && y >= by &&
 /* ───────── 아이템 ───────── */
 function useItem(i){
   const it = run.bag[i]; if(!it) return;
-  if(it.k === 'weapon'){ const old = run.weapon; run.weapon = it.it; run.bag[i] = {k:'weapon', it:old}; log(`${J(itemName({it:run.weapon}), '을', '를')} 들었어요`); sfx('pick'); }
-  else if(it.k === 'armor'){ const old = run.armor; run.armor = it.it; run.bag[i] = {k:'armor', it:old}; log(`${J(itemName({it:run.armor}), '을', '를')} 입었어요`); sfx('pick'); }
+  if(it.k === 'weapon'){ const old = run.weapon; run.weapon = it.it; run.bag[i] = {k:'weapon', it:old}; log(`${J(itemName({it:run.weapon}), '을', '를')} 들었어요`); sfx('pick'); checkSet(); }
+  else if(it.k === 'armor'){ const old = run.armor; run.armor = it.it; run.bag[i] = {k:'armor', it:old}; log(`${J(itemName({it:run.armor}), '을', '를')} 입었어요`); sfx('pick'); checkSet(); }
   else {
     run.bag.splice(i, 1);
     if(it.k === 'band'){ heal(12 + Math.floor(run.floor / 2)); }
@@ -984,6 +1001,7 @@ function drawFoe(f, x, y, s, t){
   ctx.restore();
 }
 function drawItem(it, x, y, s){
+  if(it.it && it.it.brand){ ctx.save(); ctx.fillStyle = BRANDS[it.it.brand].col; ctx.globalAlpha = .9; ctx.beginPath(); ctx.arc(x + s * .3, y - s * .3, s * .08, 0, TAU); ctx.fill(); ctx.strokeStyle = '#fff'; ctx.lineWidth = Math.max(1, s * .02); ctx.stroke(); ctx.restore(); }
   ctx.save(); ctx.translate(x, y);
   const k = it.k;
   if(k === 'gold'){ ctx.fillStyle = '#FFB800'; ctx.beginPath(); ctx.arc(0, 0, s * .14, 0, TAU); ctx.fill(); ctx.fillStyle = '#FFE38A'; ctx.beginPath(); ctx.arc(-s * .03, -s * .03, s * .06, 0, TAU); ctx.fill(); }
@@ -1398,7 +1416,9 @@ let bagSel = -1;
 function openBag(){ if(state !== 'play') return; state = 'bag'; bagSel = -1; renderBag(); showScreen('scrBag', true); }
 function renderBag(){
   $('bagCount').textContent = run.bag.length + '/12';
-  $('equip').innerHTML = `<div class="eq"><small>무기</small><b>${itemName({it:run.weapon})}</b> · 공격 ${atkOf(run.weapon)}</div><div class="eq"><small>옷</small><b>${itemName({it:run.armor})}</b> · 방어 ${defOf(run.armor)}</div>`;
+  { const sb = setBrand(), wb = run.weapon.brand, ab = run.armor.brand, tag = b => b ? `<i class="brand" style="--bc:${BRANDS[b].col}">${BRANDS[b].name}</i>` : '';
+    $('equip').innerHTML = `<div class="eq"><small>무기</small><b>${itemName({it:run.weapon})}</b>${tag(wb)} · 공격 ${atkOf(run.weapon)}</div><div class="eq"><small>옷</small><b>${itemName({it:run.armor})}</b>${tag(ab)} · 방어 ${defOf(run.armor)}</div>`
+      + (sb ? `<div class="setline on" style="--bc:${BRANDS[sb].col}">${BRANDS[sb].name} 한 벌 · ${BRANDS[sb].set}</div>` : (wb || ab) ? `<div class="setline">${BRANDS[wb || ab].name} 상표를 ${wb ? '옷' : '무기'}에도 맞추면: ${BRANDS[wb || ab].set}</div>` : `<div class="setline">무기와 옷의 상표를 맞추면 한 벌 효과가 켜져요</div>`); }
   const box = $('bag'); box.innerHTML = '';
   for(let i = 0; i < 12; i++){
     const it = run.bag[i]; const b = document.createElement('button');
