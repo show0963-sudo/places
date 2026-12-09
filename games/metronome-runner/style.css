@@ -245,3 +245,10 @@ input[type=range]{width:100%;accent-color:var(--accent);margin:4px 0 8px}
 .shop.locked{opacity:.6}
 .unlocks .trail-unlock{flex-basis:100%;width:100%;box-sizing:border-box;text-align:left}
 .trail-unlock canvas{flex-shrink:0;position:static;inset:auto}
+
+/* 도전 옵션 */
+.mod-row{display:flex;gap:6px;align-items:center;margin:-4px 0 12px;flex-wrap:wrap}
+.mod-row .mlab{font-size:12px;color:var(--txt-3);margin-right:2px}
+.mbtn{border:0;border-radius:999px;padding:6px 12px;font:600 13px var(--font-sans);background:var(--bg-s1);color:var(--txt-2);cursor:pointer;box-shadow:inset 0 0 0 1px var(--line-soft)}
+.mbtn.on{background:#2E2F33;color:#fff;box-shadow:none}
+.mbtn.locked{opacity:.45}

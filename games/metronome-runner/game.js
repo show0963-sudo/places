@@ -94,6 +94,8 @@ const ACH = [
   {id:'pass18', name:'천문대의 손님', desc:'18곡 모두 완주'},
   {id:'ghost50', name:'별빛 손끝', desc:'별빛 음표 50개를 완벽으로'},
   {id:'bossBreak', name:'시계 멈추기', desc:'보스 곡에서 태엽 막대를 끝까지 풀어요'},
+  {id:'modPass', name:'눈보다 귀', desc:'도전 옵션을 켜고 곡을 완주해요'},
+  {id:'fadeS', name:'보이지 않는 박자', desc:'사라지는 음표를 켜고 S 등급을 받아요'},
   {id:'pair30', name:'두 손 화음', desc:'쌍음을 30번 함께 맞혀요'},
   {id:'fc', name:'한 번도 안 놓쳤어요', desc:'첫 풀 콤보'},
   {id:'fc10', name:'풀 콤보 열 번', desc:'풀 콤보 10번'},
@@ -623,6 +625,7 @@ function end(pass){
       coins = Math.floor(score / 25000) + stars * 4 + (wasPassed ? 0 : 20) + (cur.song.boss ? 10 : 0);
       if(cur.song.boss) grant('b' + cur.si);
       if(cur.song.boss && bossBroken){ coins += 15; unl.push('보스 시계를 멈췄어요 · 동전 +15'); }
+      { const on = Object.keys(MODS).filter(modOn); if(on.length){ const mk = on.reduce((a, id) => a + MODS[id].k, 0), add = Math.round(coins * mk); coins += add; unl.push(`도전 옵션 · 동전 +${add}`); grant('modPass'); if(modOn('fade') && grade.startsWith('S')) grant('fadeS'); save.stats.modPasses = (save.stats.modPasses || 0) + 1; } }
       if(fc){ save.stats.fc++; grant('fc'); if(save.stats.fc >= 10) grant('fc10'); }
       if(ap) grant('ap');
       if(cur.diff === 2){ grant('hard'); if(ALL_SONGS.filter(s => save.best[songKey(s.id, 2)]?.pass).length >= 15) grant('hardAll'); }
@@ -803,6 +806,15 @@ function drawBg(now, beat, stage, sp){
   for(let k = 1; k < 5; k++){ const yy = gy + depth * Math.pow(k / 5, 1.6); ctx.fillStyle = `rgba(255,255,255,${.22 - k * .03})`; ctx.fillRect(0, yy, W, 1.5); }
   { const bx = hitX(), bg2 = ctx.createRadialGradient(bx, gy + 6, 0, bx, gy + 6, 90 + pulse * 30); bg2.addColorStop(0, hexA(stage.acc, .18 + pulse * .25)); bg2.addColorStop(1, hexA(stage.acc, 0)); ctx.fillStyle = bg2; ctx.fillRect(bx - 130, gy + 2, 260, 130); }
 }
+// 도전 옵션: 음표가 늦게 나타나거나(갑자기), 선 앞에서 사라져요(사라지는). 점수는 그대로, 동전이 더 붙어요
+const MODS = {sudden:{name:'갑자기 음표', d:'음표가 화면 가운데쯤에서 나타나요 · 동전 +20%', k:.2}, fade:{name:'사라지는 음표', d:'음표가 선에 닿기 전에 사라져요 · 동전 +30%', k:.3}};
+const modOn = id => mode === 'song' && !!(save.mods && save.mods[id]);
+function modAlpha(n, now, ahead){
+  const f = (n.t - now) / ahead; let a = 1;
+  if(modOn('sudden')) a *= f > .62 ? 0 : f > .52 ? (.62 - f) / .1 : 1;
+  if(modOn('fade')) a *= f < .2 ? 0 : f < .36 ? (f - .2) / .16 : 1;
+  return a;
+}
 function drawNotes(now, sp, stage){
   const hx = hitX(), gy = groundY(), ahead = (W - hx) / sp + .2;
   // 박자선
@@ -816,6 +828,7 @@ function drawNotes(now, sp, stage){
     if(n.j && !n.holding && (!n.len || n.tailDone)) continue;
     const x = hx + (n.t - now) * sp, y = laneY(n.lane);
     if(n.hidden && !n.j) continue;
+    const mA = n.holding ? 1 : modAlpha(n, now, ahead); if(mA <= .02 && !n.holding) continue; ctx.globalAlpha = mA;
     if(n.len){
       const x2 = hx + (n.tl - now) * sp, xs = n.holding ? hx : x;
       ctx.fillStyle = n.lane ? 'rgba(255,159,28,.35)' : hexA(stage.acc, .3); roundRect(xs, y - 9, Math.max(0, x2 - xs), 18, 9); ctx.fill();
@@ -827,7 +840,7 @@ function drawNotes(now, sp, stage){
       const y1 = laneY(1), wv = Math.sin(now * 30 + i) * 2; ctx.lineCap = 'round'; for(const [w, c] of [[11, 'rgba(255,200,60,.25)'], [5, 'rgba(255,196,40,.95)'], [1.6, 'rgba(255,255,230,.95)']]){ ctx.strokeStyle = c; ctx.lineWidth = w; ctx.beginPath(); ctx.moveTo(x, gy - 46); ctx.quadraticCurveTo(x + wv, (gy - 46 + y1) / 2, x, y1 + 20); ctx.stroke(); }
       ctx.strokeStyle = 'rgba(255,196,40,.9)'; ctx.lineWidth = 3; ctx.beginPath(); ctx.ellipse(x, gy + 2, 30, 7, 0, 0, TAU); ctx.stroke();
       ctx.fillStyle = '#FFD23F'; ctx.beginPath(); ctx.arc(x, (gy - 46 + y1) / 2, 7, 0, TAU); ctx.fill(); }
-    ctx.globalAlpha = n.ghost ? ghostA(n, now) : 1;
+    ctx.globalAlpha = (n.ghost ? ghostA(n, now) : 1) * mA;
     if(n.ghost) drawGhostSpark(x, y, n, now, i);
     if(n.flip && !n.flipped){ drawSeesaw(x, laneY(1 - n.lane), n, now, i); continue; }
     if(n.lane === 0){ // 박자 블록: 윗면·옆면이 있는 입체 상자
@@ -1155,6 +1168,9 @@ function renderStage(){
   $('stageDesc').textContent = st.desc;
   $('diffRow').innerHTML = DIFFS.map((d, i) => `<button class="dbtn${i === selDiff ? ' on' : ''}" data-d="${i}">${d}</button>`).join('');
   $('diffRow').querySelectorAll('.dbtn').forEach(b => b.onclick = () => { selDiff = +b.dataset.d; save.lastDiff = selDiff; sfx('ui'); renderStage(); });
+  const mr = $('modRow'); if(mr){ save.mods = save.mods || {}; const open = totalStars() >= 12;
+    mr.innerHTML = '<span class="mlab">도전 옵션</span>' + Object.entries(MODS).map(([id, m]) => `<button class="mbtn${save.mods[id] ? ' on' : ''}${open ? '' : ' locked'}" data-m="${id}" title="${m.d}">${m.name}</button>`).join('');
+    mr.querySelectorAll('.mbtn').forEach(b => b.onclick = () => { if(!open){ toast('별 12개를 모으면 도전 옵션이 열려요'); return; } const id = b.dataset.m; save.mods[id] = !save.mods[id]; persist(); sfx('ui'); if(save.mods[id]) toast(MODS[id].d); renderStage(); }); }
   $('songList').innerHTML = st.songs.map((g, gi) => {
     const un = songUnlocked(selStage, gi), b = save.best[songKey(g.id, selDiff)];
     const stars = b?.stars || 0;
