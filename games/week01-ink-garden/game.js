@@ -51,6 +51,8 @@ const ICON = {
   laser:'<path d="M3 21L15 9" stroke="currentColor" stroke-width="3" stroke-linecap="round"/><rect x="14" y="3" width="6" height="9" rx="1.5" transform="rotate(45 17 7.5)" fill="currentColor"/>',
   rain:'<path d="M7 14a4 4 0 010-8 5 5 0 019.6-1A3.5 3.5 0 0117 14H7z" fill="currentColor"/><path d="M8 17l-1 3M12 17l-1 3M16 17l-1 3" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>',
   umbrella:'<path d="M3 12a9 9 0 0118 0H3z" fill="currentColor"/><path d="M12 12v6a2 2 0 004 0" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>',
+  plane:'<path d="M3 11l18-7-6 17-3.5-6.5z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/><path d="M11.5 14.5L21 4" stroke="currentColor" stroke-width="1.6"/>',
+  wind:'<path d="M3 8h11a3 3 0 10-3-3M3 12h15a3 3 0 11-3 3M3 16h7" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>',
   clip:'<path d="M8 7v9a4 4 0 008 0V6a2.5 2.5 0 00-5 0v9a1 1 0 002 0V8" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>',
   power:'<path d="M12 3c3 4.5 6 7.6 6 11a6 6 0 01-12 0c0-3.4 3-6.5 6-11z" fill="currentColor"/>',
   heart:'<path d="M12 20s-7-4.3-8.8-8.5C2 8.5 4 5.2 7.2 5.2c1.9 0 3.3 1 4.8 2.8 1.5-1.8 2.9-2.8 4.8-2.8 3.2 0 5.2 3.3 4 6.3C19 15.7 12 20 12 20z" fill="currentColor"/>',
@@ -97,6 +99,7 @@ const WEAPONS = {
   laser: {name:'형광 광선', evo:'형광 폭주', pair:'haste', desc:['가까운 얼룩 쪽으로 긴 광선을 그어요','더 굵게','반대쪽에도 한 줄','더 세게','세 줄로 그어요'], evoDesc:'광선 세 줄이 빙글빙글 돌아요'},
   rain:  {name:'먹구름', evo:'장대비', pair:'umbrella', desc:['얼룩 위로 먹구름이 따라가며 비를 뿌려요','더 넓게','먹구름 +1','더 세고 자주','먹구름 +1'], evoDesc:'커다란 먹구름에서 번개가 내리쳐요'},
   tape:  {name:'마스킹 테이프', evo:'끈끈이 미로', pair:'glue', desc:['지나간 자리에 테이프를 붙여 얼룩을 붙잡아요','테이프가 더 오래 남아요','더 넓게','더 세게','테이프 두 줄'], evoDesc:'테이프가 오래 남고, 떨어질 때 톡 터져요'},
+  plane: {name:'종이비행기', evo:'종이학 떼', pair:'wind', desc:['접은 종이비행기가 크게 돌며 얼룩을 꿰뚫어요','더 세게','비행기 +1','더 오래 날아요','비행기 +1'], evoDesc:'종이학 네 마리가 쉬지 않고 날며 얼룩을 쪼아요'},
   clip:  {name:'종이 클립', evo:'클립 소용돌이', pair:'luck', desc:['던지면 돌아오는 클립','클립 +1','더 멀리','클립 +1','더 세고 빠르게'], evoDesc:'클립이 몸 주변을 휘돌며 돌아와요'}
 };
 const PASSIVES = {
@@ -108,7 +111,8 @@ const PASSIVES = {
   haste: {name:'빠른 손', desc:'쿨타임 -8%'},
   luck:  {name:'네잎 클로버', desc:'치명타와 상자 운 +'},
   umbrella:{name:'종이 우산', desc:'받는 피해 -8%'},
-  glue:  {name:'물풀', desc:'얼룩 이동 속도 -5%'}
+  glue:  {name:'물풀', desc:'얼룩 이동 속도 -5%'},
+  wind:  {name:'순풍', desc:'날아가는 무기 속도 +12%, 이동 속도 +3%'}
 };
 const MAX_W = 5, MAX_P = 5, SLOTS_W = 4, SLOTS_P = 4;
 
@@ -158,6 +162,8 @@ const ACH = [
   {id:'kills10k', name:'만 송이 정원',      desc:'누적 1만 마리 처치', ink:300},
   {id:'seal20',   name:'낙관 피하기',      desc:'낙관 도장이 찍는 자리를 누적 20번 피해요', ink:60},
   {id:'pot20',    name:'잉크병 마개 따기', desc:'잉크병 얼룩을 누적 20개 깨요', ink:60},
+  {id:'plane500', name:'종이 하늘',       desc:'종이비행기·종이학으로 얼룩을 누적 500번 맞혀요', ink:80},
+  {id:'crane',    name:'천 마리 종이학',   desc:'종이비행기를 종이학 떼로 진화시켜요', ink:80},
   {id:'goo0',     name:'끈적이 피하기',    desc:'수채화 호수에서 끈적이를 한 번도 밟지 않고 5분 버텨요', ink:80},
 ];
 ACH.find(a => a.id === 'clear0').reward = '형광, 신문지 거리, 끝없는 정원 해금';
@@ -416,7 +422,7 @@ cv.addEventListener('pointerup', endStick); cv.addEventListener('pointercancel',
 /* ───────── 게임 상태 ───────── */
 let state = 'menu';
 let tapes = [], tapeLast = null;
-let P, CH, ST, enemies, bullets, eshots, gems, parts, flowers, texts, pools, chests, beams, swings, clips, goo = [], rains = [];
+let P, CH, ST, enemies, bullets, eshots, gems, parts, flowers, texts, pools, chests, beams, swings, clips, goo = [], rains = [], planes = [];
 let bfx = [];
 let time, kills, spawnAcc, nextId, shake, hitstop, pendingLv, rerolls, events, boss, lastHitAt, run;
 
@@ -426,7 +432,8 @@ function recalc(){
   P.dmgMul = (1 + .05 * (s.power || 0)) * (1 + .12 * pv('power'));
   P.areaMul = 1 + .1 * pv('area');
   P.cdMul = Math.pow(.92, pv('haste')) * (CH.id === 'marker' ? .92 : 1);
-  P.speed = 170 * CH.speed * (1 + .04 * (s.speed || 0)) * (1 + .1 * pv('speed'));
+  P.speed = 170 * CH.speed * (1 + .04 * (s.speed || 0)) * (1 + .1 * pv('speed')) * (1 + .03 * pv('wind'));
+  P.projMul = 1 + .12 * pv('wind');
   P.magnet = 100 * (1 + .1 * (s.magnet || 0)) * (1 + .35 * pv('magnet'));
   P.xpMul = 1 + .06 * (s.growth || 0);
   P.crit = .05 + .03 * (s.luck || 0) + .04 * pv('luck');
@@ -444,7 +451,7 @@ function newRun(charId, stageId){
        revive:save.shop.revive ? 1 : 0, moved:0};
   P.w[CH.weapon] = 1;
   recalc(); P.hp = P.maxHp;
-  critters = []; enemies = []; stains = []; splats = []; bullets = []; eshots = []; gems = []; parts = []; flowers = []; texts = []; pools = []; goo = []; tapes = []; tapeLast = null; chests = []; beams = []; swings = []; clips = []; rains = [];
+  critters = []; enemies = []; stains = []; splats = []; bullets = []; eshots = []; gems = []; parts = []; flowers = []; texts = []; pools = []; goo = []; tapes = []; tapeLast = null; chests = []; beams = []; swings = []; clips = []; rains = []; planes = [];
   time = 0; kills = 0; spawnAcc = 0; nextId = 1; shake = 0; hitstop = 0; pendingLv = 0; boss = null; lastHitAt = 0; bfx = [];
   rerolls = save.shop.reroll || 0;
   run = {charId:CH.id, stage:ST.id, evolved:0, noHitBest:0, win:false, chestsOpened:0, bosses:0};
@@ -688,6 +695,16 @@ function weapons(dt){
       sfx('laser');
     }
   }
+  // 종이비행기: 앞으로 날아가다 가까운 얼룩 쪽으로 크게 휘어 돌며 꿰뚫어요. 진화하면 종이학이 계속 날아다녀요
+  if(P.w.plane){
+    const l = P.w.plane, evo = P.evo.plane, pm = P.projMul || 1;
+    if(evo){ while(planes.filter(q => q.crane).length < 4){ const a = Math.random() * TAU; planes.push({crane:true, x:P.x, y:P.y, a, spd:300 * pm, t:1e9, dmg:22, hit:new Map(), wob:Math.random() * 9}); } }
+    else if(cdReady('plane', [0, 2.2, 2.0, 1.9, 1.8, 1.6][l])){
+      const n = l >= 5 ? 3 : l >= 3 ? 2 : 1, tgt = nearestEnemy(P.x, P.y, 520), base = tgt ? Math.atan2(tgt.y - P.y, tgt.x - P.x) : P.face;
+      for(let i = 0; i < n; i++) planes.push({x:P.x, y:P.y, a:base + (i - (n - 1) / 2) * .7, spd:330 * pm, t:(l >= 4 ? 2.8 : 2.1), dmg:[0, 12, 15, 16, 18, 20][l], hit:new Map(), wob:Math.random() * 9});
+      sfx('swing');
+    }
+  } else if(planes.length) planes.length = 0;
   // 클립
   if(P.w.clip){
     const l = P.w.clip, evo = P.evo.clip;
@@ -1080,6 +1097,20 @@ function updateProjectiles(dt){
     }
   }
   clips = clips.filter(c => !c.done);
+  // 종이비행기
+  const ptaken = new Set();
+  for(const q of planes){
+    q.t -= dt; q.wob += dt;
+    let tg = null; if(q.crane){ let bd = 380 * 380; for(const e of enemies){ if(e.dead || ptaken.has(e.id)) continue; const d = (e.x - q.x) ** 2 + (e.y - q.y) ** 2; if(d < bd){ bd = d; tg = e; } } if(tg) ptaken.add(tg.id); } else tg = nearestEnemy(q.x, q.y, 300); let ta = q.a;
+    if(tg) ta = Math.atan2(tg.y - q.y, tg.x - q.x); else if(q.crane){ ta = Math.atan2(P.y + Math.sin(q.wob) * 90 - q.y, P.x + Math.cos(q.wob) * 90 - q.x); }
+    let da = Math.atan2(Math.sin(ta - q.a), Math.cos(ta - q.a)); q.a += clamp(da, -(q.crane ? 4.2 : 2.6) * dt, (q.crane ? 4.2 : 2.6) * dt);
+    q.x += Math.cos(q.a) * q.spd * dt; q.y += Math.sin(q.a) * q.spd * dt;
+    if(q.crane && Math.hypot(q.x - P.x, q.y - P.y) > 520){ q.x = P.x; q.y = P.y; }
+    for(const e of enemies){ if(e.dead) continue; const last = q.hit.get(e.id) || -9; if(time - last < .45) continue;
+      if((e.x - q.x) ** 2 + (e.y - q.y) ** 2 < (e.r + 10) ** 2){ q.hit.set(e.id, time); damage(e, q.dmg, Math.cos(q.a) * 120, Math.sin(q.a) * 120, 'plane'); save.stats.planeHits = (save.stats.planeHits || 0) + 1; if(save.stats.planeHits >= 500) grantAch('plane500'); } }
+    if(Math.random() < dt * 14) parts.push({x:q.x, y:q.y, vx:0, vy:0, r:rnd(1.5, 2.5), t:.35, col:q.crane ? 'rgba(224,53,43,.5)' : 'rgba(120,130,150,.45)'});
+  }
+  planes = planes.filter(q => q.t > 0);
   // 효과 (도장, 물결, 웅덩이, 파편)
   for(const p of parts){
     p.t -= dt;
@@ -1217,7 +1248,7 @@ function openChest(big){
   // 진화 가능?
   const evoK = Object.keys(P.w).find(k => !P.evo[k] && P.w[k] >= MAX_W && P.p[WEAPONS[k].pair]);
   if(evoK){
-    P.evo[evoK] = true; run.evolved++; save.stats.evolves++; if(evoK === 'rain') grantAch('storm'); if(evoK === 'tape') grantAch('maze');
+    P.evo[evoK] = true; run.evolved++; save.stats.evolves++; if(evoK === 'rain') grantAch('storm'); if(evoK === 'tape') grantAch('maze'); if(evoK === 'plane') grantAch('crane');
     sfx('evo'); shake = Math.max(shake, .4);
     $('chestEyebrow').textContent = '무기 진화';
     $('chestTitle').textContent = WEAPONS[evoK].evo;
@@ -1672,6 +1703,18 @@ function draw(){
     ctx.fillStyle = 'rgba(255,255,255,.8)'; ctx.beginPath(); ctx.ellipse(1, -b.r * .25, b.r * .5, b.r * .18, 0, 0, TAU); ctx.fill(); ctx.restore();
   }
   drawTapes(); drawRains();
+  // 종이비행기·종이학
+  for(const q of planes){
+    ctx.save(); ctx.translate(q.x, q.y); ctx.rotate(q.a); ctx.scale(1.35, 1.35); const fl = Math.sin(q.wob * 14) * .25;
+    if(q.crane){ ctx.fillStyle = TH === 'night' ? '#FFE9F0' : '#FFFFFF'; ctx.strokeStyle = '#E0352B'; ctx.lineWidth = 1.4;
+      ctx.beginPath(); ctx.moveTo(13, 0); ctx.lineTo(0, -3); ctx.lineTo(-11, -1); ctx.lineTo(0, 3); ctx.closePath(); ctx.fill(); ctx.stroke();
+      for(const sd of [-1, 1]){ ctx.beginPath(); ctx.moveTo(3, 0); ctx.lineTo(-3, sd * (12 + fl * 10)); ctx.lineTo(-7, 0); ctx.closePath(); ctx.fill(); ctx.stroke(); }
+      ctx.fillStyle = '#E0352B'; ctx.beginPath(); ctx.arc(11, -1, 1.6, 0, TAU); ctx.fill(); }
+    else { ctx.fillStyle = TH === 'night' ? '#E8EEFF' : '#FFFFFF'; ctx.strokeStyle = TH === 'night' ? '#9DB0FF' : '#5B6070'; ctx.lineWidth = 1.3;
+      ctx.beginPath(); ctx.moveTo(12, 0); ctx.lineTo(-9, -8); ctx.lineTo(-5, 0); ctx.lineTo(-9, 8); ctx.closePath(); ctx.fill(); ctx.stroke();
+      ctx.beginPath(); ctx.moveTo(12, 0); ctx.lineTo(-5, 0); ctx.stroke(); }
+    ctx.restore();
+  }
   // 클립
   for(const c of clips){
     ctx.save(); ctx.translate(c.x, c.y); ctx.rotate(c.spin);
@@ -1738,7 +1781,7 @@ let demo = null;
 function setupDemo(){
   CH = CHARS.find(c => c.id === save.lastChar) || CHARS[0]; ST = STAGES[save.lastStage] || STAGES[0];
   P = {x:0, y:0, r:16, face:0, inv:0, orbs:[]};
-  enemies = []; bullets = []; eshots = []; gems = []; parts = []; texts = []; pools = []; goo = []; tapes = []; tapeLast = null; chests = []; beams = []; swings = []; clips = []; rains = [];
+  enemies = []; bullets = []; eshots = []; gems = []; parts = []; texts = []; pools = []; goo = []; tapes = []; tapeLast = null; chests = []; beams = []; swings = []; clips = []; rains = []; planes = [];
   flowers = []; time = 0;
   for(let i = 0; i < 140; i++){ const a = Math.random() * TAU, d = rnd(60, 520); flowers.push({x:Math.cos(a) * d, y:Math.sin(a) * d * .8, c:pick(flowersOf(ST)), s:rnd(3, 6), rot:Math.random() * TAU, g:1, petals:5}); }
   demo = {blobs:Array.from({length:18}, (_, i) => ({a:i / 18 * TAU, d:rnd(200, 360), r:rnd(10, 24), seed:i * 3.1}))};
