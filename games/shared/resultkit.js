@@ -10,13 +10,13 @@
 @media (prefers-color-scheme:dark){.rk-cmp{color:rgba(242,242,247,.65)}.rk-gap b{color:#F2F2F7}}`;
   let added = false;
   window.ResultKit = {
-    show(el, score, prev){
+    show(el, score, prev, hostEl){
       if(!el) return;
       if(!added){ const s = document.createElement('style'); s.textContent = css; document.head.appendChild(s); added = true; }
       score = Math.round(score || 0); prev = Math.round(prev || 0);
       const t0 = performance.now(), D = 900, step = t => { const k = Math.min(1, (t - t0) / D), e = 1 - Math.pow(1 - k, 3); el.textContent = Math.round(score * e).toLocaleString(); if(k < 1) requestAnimationFrame(step); };
       requestAnimationFrame(step);
-      const host = el.closest('.score-line') || el.parentElement; let box = host.nextElementSibling;
+      const host = hostEl || el.closest('.score-line') || el.parentElement; let box = host.nextElementSibling;
       if(!box || !box.classList.contains('rk-cmp')){ box = document.createElement('div'); box.className = 'rk-cmp'; host.after(box); }
       box.innerHTML = '';
       if(score <= 0){ box.hidden = true; return; } box.hidden = false;

@@ -1176,13 +1176,14 @@ function endRun(win){
   const towerScore = r.diff === 'tower' ? r.floor * 1000 + r.kills * 5 : 0;
   const dust = Math.max(5, Math.round((r.diff === 'tower' ? towerScore : r.score) / 40 * (1 + fg('dust') * 0.1 + bl('dust') * 0.2)));
   save.dust += dust; save.totalDust += dust; if(save.totalDust >= 2000) unlock('dust2000');
+  const prevBest = r.diff === 'tower' ? 0 : save.best.score || 0;
   if(r.diff !== 'tower') save.best.score = Math.max(save.best.score, r.score);
   persist();
   const entries = r.diff === 'tower'
     ? [{ board: 'tower', score: towerScore, detail: { floor: r.floor, hero: r.hero, kills: r.kills } }]
     : [{ board: 'score', score: r.score, detail: { hero: r.hero, diff: r.diff, island: r.island + 1, room: r.room + 1, win, time: Math.round(r.time) } },
        { board: 'week-' + (window.GameRank ? GameRank.weekKey() : ''), score: r.score, detail: { hero: r.hero, diff: r.diff, win } }];
-  UI.result({ win, r, dust, entries, towerScore });
+  UI.result({ win, r, dust, entries, towerScore, prevBest });
 }
 export function quitToCamp(){ closeModal(); G.mode = 'camp'; clearWorld(true); UI.showHud(false); enterCamp(); }
 
