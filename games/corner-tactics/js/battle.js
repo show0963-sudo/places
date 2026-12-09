@@ -1,0 +1,493 @@
+// 전투 규칙 (그림 없이 계산만). 화면은 events 목록을 받아 순서대로 보여 줘요.
+import { DIRS, key, dist, neighbors, dirTo, offsetToAxial, line, area } from './hex.js';
+import { SKILLS, HEROES, ENEMIES, CRESTS } from './data.js';
+
+const TILE = { '.': 'grass', h: 'hill', w: 'shallow', W: 'deep', f: 'forest', r: 'rock', '=': 'road', o: 'grass', b: 'grass' };
+const BLOCK = t => t === 'deep' || t === 'rock';
+let UID = 1;
+
+export class Battle {
+  constructor(map, partyIds, opts = {}){
+    this.map = map; this.tiles = new Map(); this.units = []; this.ev = [];
+    this.ticks = 0; this.round = 1; this.chain = 0; this.maxChain = 0; this.boomKills = 0; this.over = null;
+    this.rand = mulberry(opts.seed || 7);
+    const spawnA = [];
+    map.rows.forEach((row, ri) => [...row].forEach((ch, ci) => {
+      const { q, r } = offsetToAxial(ci, ri);
+      const t = TILE[ch] || 'grass';
+      const tile = { q, r, t, h: t === 'hill' ? 1 : 0, surf: null, surfT: 0, barrel: ch === 'b' };
+      if(ch === 'o'){ tile.surf = 'oil'; tile.surfT = 99; }
+      if(t === 'shallow'){ tile.surf = 'water'; tile.surfT = 999; }
+      this.tiles.set(key(q, r), tile);
+      if(ch === 'A') spawnA.push({ q, r });
+      const en = { m: 'minion', s: 'shield', x: 'archer', c: 'caster', B: 'warden' }[ch];
+      if(en) this.addUnit('enemy', en, q, r);
+    }));
+    // 아군: 파티 순서대로 자리
+    const heroes = partyIds.map(id => HEROES.find(h => h.id === id)).filter(Boolean);
+    heroes.forEach((h, i) => { const s = spawnA[i]; if(s) this.addUnit('ally', h.id, s.q, s.r); });
+    // 문장 시너지·리더
+    const cnt = {}; heroes.forEach(h => cnt[h.crest] = (cnt[h.crest] || 0) + 1);
+    this.crests = {}; for(const c in cnt) this.crests[c] = cnt[c] >= 4 ? 4 : cnt[c] >= 2 ? 2 : 0;
+    this.leader = heroes[0] ? heroes[0].lead : null;
+    for(const u of this.allies()){
+      const L = this.leader; if(!L) break;
+      const ok = L.all || L.crest === u.data.crest;
+      if(!ok) continue;
+      if(L.def) u.def += L.def; if(L.atk) u.atk += L.atk; if(L.spd) u.spd += L.spd; if(L.mov) u.mov += L.mov;
+      if(L.regen) u.regen = L.regen; if(L.elem) u.elem = L.elem;
+    }
+    if(this.crests.star) for(const u of this.allies()) u.gauge += 250;
+    for(const u of this.units) u.gauge += this.rand() * 60; // 같은 속도끼리 순서 섞기
+    for(const u of this.units) u.face = u.side === 'ally' ? 0 : 3;
+  }
+  addUnit(side, id, q, r){
+    const d = side === 'ally' ? HEROES.find(h => h.id === id) : ENEMIES[id];
+    const u = { uid: UID++, side, id, data: d, name: d.name, hp: d.hp, maxhp: d.hp, atk: d.atk, def: d.def, spd: d.spd, mov: d.mov,
+      q, r, face: 0, gauge: 0, cds: {}, st: {}, alive: true, moved: false, acted: false, skills: d.skills.slice(), boss: !!d.boss };
+    this.units.push(u); return u;
+  }
+  allies(){ return this.units.filter(u => u.side === 'ally' && u.alive); }
+  enemies(){ return this.units.filter(u => u.side === 'enemy' && u.alive); }
+  tile(q, r){ return this.tiles.get(key(q, r)); }
+  unitAt(q, r){ return this.units.find(u => u.alive && u.q === q && u.r === r); }
+  emit(e){ this.ev.push(e); }
+  flush(){ const e = this.ev; this.ev = []; return e; }
+  effSpd(u){ return u.spd * (u.st.haste ? 1.3 : 1) * (u.st.slow ? 0.7 : 1); }
+  passable(q, r){ const t = this.tile(q, r); return t && !BLOCK(t.t) && !t.barrel; }
+
+  /* ---------- 차례 ---------- */
+  nextTurn(){
+    if(this.over) return null;
+    let guard = 0;
+    while(!this.units.some(u => u.alive && u.gauge >= 1000) && guard++ < 1000){
+      for(const u of this.units) if(u.alive) u.gauge += this.effSpd(u) / 10;
+      this.ticks++;
+    }
+    this.round = 1 + Math.floor(this.ticks / 100);
+    const u = this.units.filter(x => x.alive && x.gauge >= 1000).sort((a, b) => b.gauge - a.gauge)[0];
+    u.gauge -= 1000; u.moved = false; u.acted = false; this.cur = u;
+    if(u.side === 'enemy'){ if(this.chain) this.emit({ t: 'chainEnd' }); this.chain = 0; }
+    this.emit({ t: 'turn', uid: u.uid });
+    // 차례 시작 효과
+    if(u.regen && u.hp < u.maxhp) this.heal(u, u.regen);
+    if(u.st.burn){ this.damage(u, 4, ['화상'], null); }
+    if(!u.alive){ this.endTurn(u, true); return this.nextTurn(); }
+    for(const k in u.cds) if(u.cds[k] > 0) u.cds[k]--;
+    if(u.st.stun || u.st.frozen){
+      const why = u.st.stun ? '기절' : '빙결';
+      this.emit({ t: 'text', uid: u.uid, txt: why + ' · 차례 건너뜀', color: '#FFCC00' });
+      delete u.st.stun; if(u.st.frozen){ /* 빙결은 다음 피해까지 남음 → 차례만 1번 건너뜀 */ u.st.frozen = 0; delete u.st.frozen; this.emit({ t: 'status', uid: u.uid }); }
+      this.endTurn(u, true); return this.nextTurn();
+    }
+    return u;
+  }
+  endTurn(u, skipped = false){
+    for(const k in u.st){ if(k === 'frozen') continue; u.st[k]--; if(u.st[k] <= 0) delete u.st[k]; }
+    if(u.taunt) u.taunt--;
+    this.emit({ t: 'status', uid: u.uid });
+    // 지형 효과 시간
+    if(u.side === 'enemy' || true){
+      for(const t of this.tiles.values()){
+        if(t.surf && t.surfT < 99){ t.surfT -= 1 / Math.max(1, this.units.filter(x => x.alive).length) * 1.0; }
+        if(t.surf && t.surfT <= 0){
+          if(t.t === 'shallow'){ t.surf = 'water'; t.surfT = 999; } else t.surf = null;
+          this.emit({ t: 'surf', q: t.q, r: t.r, surf: t.surf });
+        }
+      }
+    }
+    if(u.side === 'ally' && !skipped && this.crests.star === 4) for(const a of this.allies()) if(a !== u) a.gauge += 50;
+    this.checkEnd();
+  }
+  forecast(n = 8){
+    const g = this.units.filter(u => u.alive).map(u => ({ u, g: u.gauge }));
+    const out = [];
+    let guard = 0;
+    while(out.length < n && guard++ < 5000){
+      const ready = g.filter(x => x.g >= 1000).sort((a, b) => b.g - a.g)[0];
+      if(ready){ out.push(ready.u); ready.g -= 1000; continue; }
+      for(const x of g) x.g += this.effSpd(x.u) / 10;
+    }
+    return out;
+  }
+
+  /* ---------- 이동 ---------- */
+  reachable(u){
+    const out = new Map(); if(u.moved) return out;
+    const start = key(u.q, u.r); const open = [{ q: u.q, r: u.r, c: 0, path: [] }]; const seen = new Map([[start, 0]]);
+    while(open.length){
+      open.sort((a, b) => a.c - b.c); const n = open.shift();
+      for(const nb of neighbors(n.q, n.r)){
+        const t = this.tile(nb.q, nb.r); if(!t || !this.passable(nb.q, nb.r)) continue;
+        const occ = this.unitAt(nb.q, nb.r); if(occ && occ.side !== u.side) continue;
+        const climb = t.h > this.tile(n.q, n.r).h ? 1 : 0;
+        const c = n.c + 1 + climb + (t.t === 'shallow' ? 0.5 : 0);
+        if(c > u.mov) continue;
+        const k = key(nb.q, nb.r); if(seen.has(k) && seen.get(k) <= c) continue;
+        seen.set(k, c);
+        const path = [...n.path, { q: nb.q, r: nb.r }];
+        if(!occ) out.set(k, { q: nb.q, r: nb.r, c, path });
+        // 얼음 칸에서는 멈춰요(미끄러짐) → 더 못 감
+        if(t.surf === 'ice') continue;
+        open.push({ q: nb.q, r: nb.r, c, path });
+      }
+    }
+    return out;
+  }
+  move(u, q, r){
+    const reach = this.reachable(u); const dest = reach.get(key(q, r)); if(!dest) return false;
+    const path = [];
+    for(const p of dest.path){
+      path.push(p);
+      const t = this.tile(p.q, p.r);
+      if(t.surf === 'fire' || t.surf === 'ice') break; // 불·얼음에 들어서면 멈춰요
+    }
+    const last = path[path.length - 1];
+    u.face = dirTo(path.length > 1 ? path[path.length - 2] : u, last);
+    u.q = last.q; u.r = last.r; u.moved = true;
+    this.emit({ t: 'move', uid: u.uid, path });
+    this.enter(u, true);
+    return true;
+  }
+  enter(u, byMove){
+    const t = this.tile(u.q, u.r); if(!t || !u.alive) return;
+    if(t.surf === 'fire'){ this.applyUnit(u, 'fire', null); this.damage(u, 3, ['불길'], null); }
+    else if(t.surf === 'water'){ this.applyUnit(u, 'water', null, true); }
+    else if(t.surf === 'oil'){ this.setSt(u, 'oiled', 3); }
+    else if(t.surf === 'ice' && byMove){ this.emit({ t: 'text', uid: u.uid, txt: '미끄러짐!', color: '#7FD3FF' }); }
+  }
+
+  /* ---------- 기술 ---------- */
+  canUse(u, sid){
+    const s = SKILLS[sid]; if(!s || u.acted) return false;
+    if(u.cds[sid] > 0) return false;
+    if(s.needMark && !this.enemies().some(e => e.st.mark)) return false;
+    return true;
+  }
+  rangeOf(u, s){
+    let [a, b] = s.range; const t = this.tile(u.q, u.r);
+    if(b >= 2 && t && t.h > 0 && s.proj) b += 1; // 언덕 위 원거리 +1
+    return [a, b];
+  }
+  // 이 기술로 고를 수 있는 칸
+  targets(u, sid){
+    const s = SKILLS[sid]; if(!this.canUse(u, sid)) return [];
+    const [a, b] = this.rangeOf(u, s); const out = [];
+    if(s.target === 'self') return [{ q: u.q, r: u.r }];
+    for(const t of this.tiles.values()){
+      const d = dist(u, t); if(d < a || d > b) continue;
+      const v = this.unitAt(t.q, t.r);
+      if(s.target === 'enemy' && !(v && v.side !== u.side)) continue;
+      if(s.target === 'ally' && !(v && v.side === u.side && v !== u)) continue;
+      if(s.target === 'any' && !v && !t.surf) { if(BLOCK(t.t)) continue; }
+      if(s.target === 'hex' && BLOCK(t.t) && t.t !== 'deep') continue;
+      if(s.jump && (v || !this.passable(t.q, t.r))) continue;
+      if(s.needMark && !(v && v.st.mark)) continue;
+      if(s.proj && d > 1 && !this.los(u, t)) continue;
+      out.push({ q: t.q, r: t.r });
+    }
+    return out;
+  }
+  los(a, b){
+    const L = line(a, b);
+    for(let i = 1; i < L.length - 1; i++){ const t = this.tile(L[i].q, L[i].r); if(!t || t.t === 'rock') return false; if(t.h > Math.max(this.tile(a.q, a.r).h, 0) ) return false; }
+    return true;
+  }
+  aoeHexes(u, s, q, r){
+    if(s.aoe === 'ring1') return neighbors(u.q, u.r).filter(h => this.tile(h.q, h.r));
+    if(s.aoe) return area({ q, r }, s.aoe).filter(h => this.tile(h.q, h.r));
+    return [{ q, r }];
+  }
+  // 피해 계산 (결과가 늘 같아요 · 확률 없음)
+  calc(att, tgt, s, opt = {}){
+    const tags = [];
+    let base = (s.pow || 0) + att.atk * (att.st.rage ? 1.3 : 1);
+    let mult = 1;
+    const from = opt.from || att;
+    const melee = dist(from, tgt) <= 1 && !s.proj;
+    if(dist(from, tgt) >= 1){
+      const d = dirTo(tgt, from); const diff = (d - tgt.face + 6) % 6;
+      if(diff === 3){ mult += s.id === 'stab' || s.blink ? 0.75 : 0.5; tags.push('등 뒤'); }
+      else if(diff === 2 || diff === 4){ mult += 0.25; tags.push('측면'); }
+      if(tgt.data.front && (diff === 0 || diff === 1 || diff === 5)){ mult *= 1 - tgt.data.front; tags.push('방패'); }
+    }
+    const ta = this.tile(from.q, from.r), tb = this.tile(tgt.q, tgt.r);
+    if(s.proj && ta && tb && ta.h > tb.h){ mult += 0.2; tags.push('높은 곳'); }
+    if(s.proj && dist(from, tgt) > 1 && tb && tb.t === 'forest'){ mult *= 0.75; tags.push('숲 엄폐'); }
+    if(tgt.st.mark){ mult += 0.3; tags.push('표식'); }
+    if(tgt.st.frozen){ mult += 0.5; tags.push('얼음 깨기'); }
+    if(s.el === 'bolt' && (tgt.st.wet || (tb && tb.surf === 'water'))){ mult += 0.5; tags.push('감전'); }
+    if(s.el === 'fire' && tgt.st.oiled){ tags.push('기름 폭발'); }
+    if(att.side === 'ally'){
+      if(melee && this.crests.sun){ mult += this.crests.sun === 4 ? 0.3 : 0.15; }
+      if(this.crests.moon === 4 && Object.keys(tgt.st).length){ mult += 0.2; }
+      if(att.elem && s.el){ mult += att.elem; }
+      const lv = this.chain + 1; if(lv >= 2){ mult += 0.1 * (lv - 1); tags.push(`연계 ${lv}단`); }
+    }
+    if(tgt.st.guard){ mult *= 0.6; tags.push('수호'); }
+    if(!s.pow && s.pow !== 0) return { amt: 0, tags };
+    const amt = Math.max(1, Math.round(base * mult - tgt.def));
+    return { amt, tags };
+  }
+  // 미리보기: 누구에게 얼마, 어떤 연계
+  preview(u, sid, q, r){
+    const s = SKILLS[sid]; const hexes = this.aoeHexes(u, s, q, r); const hits = [];
+    const from = s.jump ? { q, r } : s.blink ? this.behind(this.unitAt(q, r)) || u : u;
+    for(const h of hexes){
+      const v = this.unitAt(h.q, h.r); if(!v || v === u && s.aoe) continue;
+      if(s.heal){ if(v.side === u.side) hits.push({ u: v, heal: s.heal, tags: [] }); else if(s.el) hits.push({ u: v, amt: 0, tags: ['젖음'] }); continue; }
+      if(v.side === u.side && s.target !== 'ally' && !(s.target === 'any' && s.dmgEnemyOnly)) continue;
+      if(s.target === 'ally' || (s.dmgEnemyOnly && v.side === u.side)){ hits.push({ u: v, amt: 0, tags: s.gauge ? ['게이지 +45%'] : ['젖음'] }); continue; }
+      const c = this.calc(u, v, s, { from });
+      if(s.pow === undefined) c.amt = 0;
+      if(s.status) for(const k in s.status) c.tags.push(STN(k));
+      if(s.push) c.tags.push(`밀치기 ${s.push}`);
+      if(s.el === 'frost' && v.st.wet) c.tags.push('빙결');
+      if(s.el === 'bolt' && (v.st.wet || this.tile(v.q, v.r).surf === 'water')) c.tags.push('기절');
+      hits.push({ u: v, ...c });
+    }
+    // 지형 연계 안내
+    const notes = [];
+    for(const h of hexes){
+      const t = this.tile(h.q, h.r); if(!t) continue;
+      if(s.el === 'fire' && (t.surf === 'oil' || t.barrel)) notes.push('폭발!');
+      if(s.el === 'bolt' && t.surf === 'water') notes.push('물 감전');
+      if(s.el === 'frost' && t.surf === 'water') notes.push('얼음');
+      if(s.el === 'water' && t.surf === 'fire') notes.push('불 끄기');
+    }
+    return { hits, hexes, notes: [...new Set(notes)] };
+  }
+  behind(v){
+    if(!v) return null;
+    const d = (v.face + 3) % 6; const b = { q: v.q + DIRS[d][0], r: v.r + DIRS[d][1] };
+    if(this.passable(b.q, b.r) && !this.unitAt(b.q, b.r)) return b;
+    for(const nb of neighbors(v.q, v.r)) if(this.passable(nb.q, nb.r) && !this.unitAt(nb.q, nb.r)) return nb;
+    return null;
+  }
+  use(u, sid, q, r){
+    const s = SKILLS[sid]; if(!this.canUse(u, sid)) return false;
+    if(!this.targets(u, sid).some(h => h.q === q && h.r === r)) return false;
+    u.acted = true; if(s.cd) u.cds[sid] = s.cd + 1;
+    const tgtU = this.unitAt(q, r);
+    if(!(q === u.q && r === u.r)) u.face = dirTo(u, { q, r });
+    let landedHit = false;
+    // 순간이동·도약
+    if(s.blink){ const b = this.behind(tgtU); if(b){ u.q = b.q; u.r = b.r; u.face = dirTo(u, tgtU); this.emit({ t: 'blink', uid: u.uid, q: b.q, r: b.r, face: u.face }); } }
+    if(s.jump){ const from = { q: u.q, r: u.r }; u.q = q; u.r = r; this.emit({ t: 'jump', uid: u.uid, from, q, r }); }
+    this.emit({ t: 'anim', uid: u.uid, name: s.anim, face: u.face, sid });
+    if(s.proj) this.emit({ t: 'proj', from: { q: u.q, r: u.r }, to: { q, r }, kind: s.proj });
+    if(s.raise){ this.raise(u); }
+    if(s.gauge && tgtU){ tgtU.gauge += s.gauge; this.emit({ t: 'text', uid: tgtU.uid, txt: '게이지 +45%', color: '#34C759' }); }
+    if(s.taunt){ u.taunt = s.taunt; }
+    const hexes = this.aoeHexes(u, s, q, r);
+    const victims = [];
+    for(const h of hexes){ const v = this.unitAt(h.q, h.r); if(v && v !== u) victims.push(v); }
+    if(s.target === 'self' && !s.aoe) victims.push(u);
+    if(s.target === 'ally' && tgtU) { if(!victims.includes(tgtU)) victims.push(tgtU); }
+    for(const v of victims){
+      if(!v.alive) continue;
+      if(s.heal){ if(v.side === u.side){ this.heal(v, s.heal); delete v.st.burn; } if(s.el) this.applyUnit(v, s.el, u); continue; }
+      const enemy = v.side !== u.side;
+      if(enemy && s.pow !== undefined){
+        const c = this.calc(u, v, s);
+        const tags = c.tags.filter(x => !/연계/.test(x));
+        this.damage(v, c.amt, c.tags, u); landedHit = true;
+        if(v.alive && v.data.front === undefined && s.pow >= 0 && dist(u, v) <= 1 && v.st.guard) {}
+        // 반격(수호)
+        if(v.alive && v.st.guard && dist(u, v) <= 1 && !s.proj){ const back = Math.max(1, Math.round(v.atk * (this.crests.sun === 4 && v.side === 'ally' ? 1.2 : 0.6) - u.def)); this.emit({ t: 'anim', uid: v.uid, name: '1H_Melee_Attack_Slice_Horizontal', face: dirTo(v, u) }); this.damage(u, back, ['반격'], v); }
+      }
+      if(s.el && v.alive && (enemy || s.target === 'any' || s.target === 'ally')) this.applyUnit(v, s.el, u, false, s);
+      if(s.status && v.alive) for(const k in s.status) this.setSt(v, k, s.status[k] + (u.side === 'ally' && this.crests.moon && k !== 'guard' && k !== 'haste' ? 1 : 0));
+      if(s.push && v.alive && enemy){ const d = dirTo(u, v); this.push(v, d, s.push, u); }
+    }
+    // 칸 원소
+    if(s.el){
+      if(s.aoe) for(const h of hexes) this.applyHex(h.q, h.r, s.el, u);
+      else if(s.target !== 'self') this.applyHex(q, r, s.el, u);
+    }
+    if(s.jump) this.enter(u, false);
+    if(u.side === 'ally' && landedHit){ this.chain++; this.maxChain = Math.max(this.maxChain, this.chain); if(this.chain >= 2) this.emit({ t: 'combo', lv: this.chain }); }
+    this.checkEnd();
+    return true;
+  }
+  raise(u){
+    const dead = this.units.filter(x => !x.alive && x.side === 'enemy' && !x.boss && x.id !== 'caster');
+    const spots = neighbors(u.q, u.r).filter(h => this.passable(h.q, h.r) && !this.unitAt(h.q, h.r));
+    if(!dead.length || !spots.length){ this.emit({ t: 'text', uid: u.uid, txt: '되살릴 뼈가 없어요', color: '#8E8E93' }); return; }
+    const d = dead[0]; const s = spots[0];
+    d.alive = true; d.hp = Math.ceil(d.maxhp / 2); d.q = s.q; d.r = s.r; d.st = {}; d.gauge = 0;
+    this.emit({ t: 'spawn', uid: d.uid, q: s.q, r: s.r, hp: d.hp });
+  }
+
+  /* ---------- 피해·상태 ---------- */
+  damage(v, amt, tags, src){
+    if(!v.alive) return;
+    if(v.st.frozen){ delete v.st.frozen; }
+    v.hp = Math.max(0, v.hp - amt);
+    this.emit({ t: 'dmg', uid: v.uid, amt, tags: tags || [], hp: v.hp, src: src ? src.uid : null });
+    if(v.hp <= 0){
+      v.alive = false; this.emit({ t: 'die', uid: v.uid });
+      if(tags && tags.some(x => /폭발/.test(x)) && v.side === 'enemy') this.boomKills++;
+    }
+  }
+  heal(v, n){ const before = v.hp; v.hp = Math.min(v.maxhp, v.hp + n); if(v.hp > before) this.emit({ t: 'heal', uid: v.uid, amt: v.hp - before, hp: v.hp }); }
+  setSt(v, k, n){ v.st[k] = Math.max(v.st[k] || 0, n); this.emit({ t: 'status', uid: v.uid, add: k }); }
+  applyUnit(v, el, src, quiet, s){
+    if(!v.alive) return;
+    if(el === 'fire'){
+      if(v.st.frozen){ delete v.st.frozen; this.emit({ t: 'text', uid: v.uid, txt: '녹음', color: '#7FD3FF' }); }
+      if(v.st.oiled){ delete v.st.oiled; this.explode(v.q, v.r, src, 12); return; }
+      if(v.st.wet){ delete v.st.wet; this.emit({ t: 'text', uid: v.uid, txt: '증발', color: '#C7D2DC' }); this.emit({ t: 'status', uid: v.uid }); return; }
+      this.setSt(v, 'burn', 2 + (src && src.side === 'ally' && this.crests.moon ? 1 : 0));
+    }
+    if(el === 'water'){ if(v.st.burn){ delete v.st.burn; } this.setSt(v, 'wet', 2 + (src && src.side === 'ally' && this.crests.moon ? 1 : 0)); }
+    if(el === 'frost'){
+      if(v.st.wet){ delete v.st.wet; this.setSt(v, 'frozen', 1); this.emit({ t: 'text', uid: v.uid, txt: '얼어붙음!', color: '#7FD3FF' }); }
+      else this.setSt(v, 'slow', 2);
+    }
+    if(el === 'bolt'){
+      const tb = this.tile(v.q, v.r);
+      if(v.st.wet || (tb && tb.surf === 'water')){ delete v.st.wet; this.setSt(v, 'stun', 1); }
+      // 젖은 적을 따라 튀기
+      if(s && s.id === 'chain'){
+        const hit = new Set([v.uid]); let cur = v;
+        for(let i = 0; i < 3; i++){
+          const nx = this.units.find(x => x.alive && x.side === v.side && !hit.has(x.uid) && dist(x, cur) <= 2 && (x.st.wet || this.tile(x.q, x.r).surf === 'water'));
+          if(!nx) break; hit.add(nx.uid);
+          this.emit({ t: 'proj', from: { q: cur.q, r: cur.r }, to: { q: nx.q, r: nx.r }, kind: 'bolt' });
+          const c = this.calc(src, nx, s); this.damage(nx, c.amt, [...c.tags, '연쇄'], src);
+          if(nx.alive){ delete nx.st.wet; this.setSt(nx, 'stun', 1); }
+          cur = nx;
+        }
+      }
+    }
+    if(el === 'oil') this.setSt(v, 'oiled', 3);
+  }
+  setSurf(t, surf, T){
+    if(!t || BLOCK(t.t) && surf !== null) { if(!(t && t.t === 'deep' && surf === 'ice')) return; }
+    t.surf = surf; t.surfT = T; this.emit({ t: 'surf', q: t.q, r: t.r, surf });
+  }
+  applyHex(q, r, el, src){
+    const t = this.tile(q, r); if(!t) return;
+    if(el === 'fire'){
+      if(t.barrel){ t.barrel = false; this.emit({ t: 'barrel', q, r }); this.explode(q, r, src, 14); return; }
+      if(t.surf === 'oil'){ this.explode(q, r, src, 10); return; }
+      if(t.surf === 'water'){ if(t.t !== 'shallow') this.setSurf(t, null, 0); this.emit({ t: 'steam', q, r }); return; }
+      if(t.surf === 'ice'){ this.setSurf(t, t.t === 'shallow' ? 'water' : 'water', t.t === 'shallow' ? 999 : 3); return; }
+      if(t.t === 'forest'){ this.setSurf(t, 'fire', 3); return; }
+      if(!BLOCK(t.t)) this.setSurf(t, 'fire', 2);
+    }
+    if(el === 'water'){
+      if(t.surf === 'fire'){ this.setSurf(t, null, 0); this.emit({ t: 'steam', q, r }); return; }
+      if(t.surf !== 'ice' && !BLOCK(t.t)) this.setSurf(t, 'water', t.t === 'shallow' ? 999 : 4);
+    }
+    if(el === 'frost'){ if(t.surf === 'water') this.setSurf(t, 'ice', 4); else if(t.surf === 'fire') this.setSurf(t, null, 0); }
+    if(el === 'oil'){ if(t.surf === 'fire'){ this.explode(q, r, src, 10); return; } if(!BLOCK(t.t) && t.t !== 'shallow') this.setSurf(t, 'oil', 99); }
+    if(el === 'bolt' && t.surf === 'water') this.shock(q, r, src);
+    if(el === 'quake' && t.surf === 'ice'){ this.setSurf(t, t.t === 'shallow' ? 'water' : null, t.t === 'shallow' ? 999 : 0); const v = this.unitAt(q, r); if(v && v.side !== (src && src.side)) this.damage(v, 4, ['얼음 파편'], src); }
+  }
+  shock(q, r, src){
+    const seen = new Set([key(q, r)]); const qu = [{ q, r }]; const hexes = [];
+    while(qu.length){ const h = qu.shift(); hexes.push(h); for(const nb of neighbors(h.q, h.r)){ const k = key(nb.q, nb.r); const t = this.tile(nb.q, nb.r); if(seen.has(k) || !t || t.surf !== 'water') continue; seen.add(k); qu.push(nb); } }
+    this.emit({ t: 'shock', hexes });
+    for(const h of hexes){ const v = this.unitAt(h.q, h.r); if(v && v.alive && v.side !== src.side){ this.damage(v, 5, ['물 감전'], src); if(v.alive) this.setSt(v, 'stun', 1); } }
+  }
+  explode(q, r, src, power){
+    const qu = [{ q, r, p: power }]; const done = new Set();
+    while(qu.length){
+      const c = qu.shift(); const k = key(c.q, c.r); if(done.has(k)) continue; done.add(k);
+      this.emit({ t: 'explode', q: c.q, r: c.r });
+      const ct = this.tile(c.q, c.r); if(ct){ ct.surf = null; this.setSurf(ct, 'fire', 2); }
+      for(const h of area(c, 1)){
+        const t = this.tile(h.q, h.r); if(!t) continue;
+        const v = this.unitAt(h.q, h.r);
+        if(v && v.alive){ this.damage(v, c.p, ['폭발'], src); if(v.alive){ if(v.st.oiled){ delete v.st.oiled; qu.push({ q: v.q, r: v.r, p: 12 }); } else this.setSt(v, 'burn', 2); } }
+        if(t.barrel){ t.barrel = false; this.emit({ t: 'barrel', q: h.q, r: h.r }); qu.push({ q: h.q, r: h.r, p: 14 }); }
+        else if(t.surf === 'oil' && !done.has(key(h.q, h.r))) qu.push({ q: h.q, r: h.r, p: 10 });
+      }
+    }
+  }
+  push(v, d, n, src){
+    const path = []; let collided = null;
+    for(let i = 0; i < n; i++){
+      const nq = v.q + DIRS[d][0], nr = v.r + DIRS[d][1]; const t = this.tile(nq, nr);
+      const o = t && this.unitAt(nq, nr);
+      if(!t || BLOCK(t.t) || o || t.barrel){
+        collided = { o, barrel: t && t.barrel, q: nq, r: nr, deep: t && t.t === 'deep' };
+        break;
+      }
+      v.q = nq; v.r = nr; path.push({ q: nq, r: nr });
+      if(t.surf === 'ice' && i === n - 1) n++; // 얼음 위에선 한 칸 더 미끄러져요
+      if(n > 6) break;
+    }
+    this.emit({ t: 'push', uid: v.uid, path, d });
+    if(collided){
+      if(collided.deep){ this.damage(v, 10, ['물에 빠짐'], src); }
+      else { this.damage(v, 6, ['충돌'], src); if(collided.o) this.damage(collided.o, 6, ['충돌'], src); if(collided.barrel){ const t = this.tile(collided.q, collided.r); t.barrel = false; this.emit({ t: 'barrel', q: collided.q, r: collided.r }); this.explode(collided.q, collided.r, src, 14); } }
+    }
+    if(v.alive && path.length) this.enter(v, false);
+  }
+  checkEnd(){
+    if(this.over) return;
+    const bossMap = this.units.some(u => u.boss);
+    if(!this.allies().length) this.over = 'lose';
+    else if(bossMap ? !this.units.some(u => u.boss && u.alive) : !this.enemies().length) this.over = 'win';
+    if(this.over) this.emit({ t: 'end', result: this.over });
+  }
+  stars(){
+    const m = this.map; const s = [this.over === 'win'];
+    const allAlive = this.units.filter(u => u.side === 'ally').every(u => u.alive);
+    for(const label of m.stars.slice(1)){
+      if(/전원 생존/.test(label)) s.push(this.over === 'win' && allAlive);
+      else if(/라운드/.test(label)) s.push(this.over === 'win' && this.round <= m.roundLimit);
+      else if(/폭발/.test(label)) s.push(this.over === 'win' && this.boomKills >= 3);
+      else if(/연계 4단/.test(label)) s.push(this.over === 'win' && this.maxChain >= 4);
+      else s.push(false);
+    }
+    return s;
+  }
+
+  /* ---------- 적 생각 ---------- */
+  aiPlan(u){
+    const reach = [{ q: u.q, r: u.r, c: 0 }, ...this.reachable(u).values()];
+    const allies = this.units.filter(x => x.alive && x.side !== u.side);
+    const taunter = allies.find(a => a.taunt && dist(a, u) <= 2);
+    let best = null;
+    const ox = u.q, or = u.r;
+    for(const p of reach){
+      const t = this.tile(p.q, p.r);
+      let hazard = t.surf === 'fire' ? 10 : t.surf === 'oil' ? 4 : 0;
+      u.q = p.q; u.r = p.r;
+      for(const sid of u.skills){
+        if(!this.canUse(u, sid)) continue;
+        for(const h of this.targets(u, sid)){
+          const pv = this.preview(u, sid, h.q, h.r);
+          let sc = 0;
+          for(const hit of pv.hits){
+            if(hit.u.side === u.side) continue;
+            sc += (hit.amt || 0) + (hit.amt >= hit.u.hp ? 25 : 0) + (taunter && hit.u !== taunter ? -15 : 0);
+            if(hit.u === taunter) sc += 8;
+          }
+          if(SKILLS[sid].raise) sc = this.units.some(x => !x.alive && x.side === u.side && !x.boss && x.id !== 'caster') ? 22 : -1;
+          if(sc <= 0) continue;
+          if(u.data.ranged && allies.some(a => dist(a, p) <= 1)) sc -= 6;
+          sc -= hazard; sc -= p.c * 0.1;
+          if(!best || sc > best.sc) best = { sc, move: p, sid, q: h.q, r: h.r };
+        }
+      }
+    }
+    u.q = ox; u.r = or;
+    if(best) return best;
+    // 칠 수 없으면 가장 가까운 아군에게 다가가요
+    let mv = null, bd = 1e9;
+    for(const p of reach){
+      const t = this.tile(p.q, p.r); const hz = t.surf === 'fire' ? 6 : 0;
+      const d = Math.min(...allies.map(a => dist(a, p))) + hz + (u.data.ranged ? Math.abs(Math.min(...allies.map(a => dist(a, p))) - 4) : 0);
+      if(d < bd){ bd = d; mv = p; }
+    }
+    return { move: mv, sid: null };
+  }
+}
+
+const STN = k => ({ mark: '표식', guard: '수호', haste: '가속', wet: '젖음', burn: '화상', oiled: '기름', slow: '둔화', stun: '기절', frozen: '빙결' }[k] || k);
+function mulberry(a){ return () => { a |= 0; a = a + 0x6D2B79F5 | 0; let t = Math.imul(a ^ a >>> 15, 1 | a); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; }
