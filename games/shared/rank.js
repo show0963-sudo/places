@@ -68,7 +68,7 @@ function weekKey(d){
 
 /* 스타일 (Glass 라이트) */
 const css = `
-.gr-card{background:#fff;border-radius:16px;padding:14px;box-shadow:inset 0 0 0 1px rgba(112,115,124,.08);text-align:left;margin:10px 0}
+.gr-card{background:#fff;color:#171719;border-radius:16px;padding:14px;box-shadow:inset 0 0 0 1px rgba(112,115,124,.08);text-align:left;margin:10px 0}
 .gr-card b{font-size:15px}.gr-card .gr-h{font-size:12px;color:rgba(55,56,60,.72);margin:4px 0 10px;line-height:1.45}
 .gr-row{display:flex;gap:8px;align-items:center}
 .gr-in{flex:1;min-width:0;border:0;border-radius:12px;background:#EFEFF4;padding:11px 12px;font:500 15px "Pretendard Variable",Pretendard,system-ui,sans-serif;color:#171719;outline:none}
