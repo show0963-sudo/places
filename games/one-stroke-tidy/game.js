@@ -257,6 +257,7 @@ function canEnter(k){
 }
 function headCell(){ return path[path.length - 1]; }
 function tryMove(k){
+  idleT = 0;
   if(state !== 'play') return false;
   const h = headCell(), [hx, hy] = parse(h), [nx, ny] = parse(k);
   if(Math.abs(hx - nx) + Math.abs(hy - ny) !== 1) return false;
@@ -732,7 +733,21 @@ function drawBoard(dt){
   // 반짝이
   for(const s of sparks){ s.t -= dt; s.vy += 600 * dt; s.x += s.vx * dt; s.y += s.vy * dt; ctx.globalAlpha = clamp(s.t, 0, 1); ctx.fillStyle = s.c; ctx.fillRect(s.x, s.y, s.r, s.r * 1.6); }
   ctx.globalAlpha = 1; sparks = sparks.filter(s => s.t > 0);
+  // 처음 두 판: 가만히 있으면 손가락이 다음 칸으로 끌어 보여 줘요
+  idleT += dt;
+  if(state === 'play' && hintPath && hintPath.length && idleT > 1.4 && cur && cur.wi === 0 && cur.li < 2){
+    const [ax, ay] = parse(headCell()), [bx3, by3] = parse(hintPath[0]), k = ((idleT - 1.4) % 1.6) / 1.2;
+    if(k <= 1){ const e = k < .2 ? 0 : Math.min(1, (k - .2) / .6), ee = e * e * (3 - 2 * e);
+      const fx = ox + (ax + .5 + (bx3 - ax) * ee) * cell, fy = oy + (ay + .62 + (by3 - ay) * ee) * cell, a = k < .1 ? k / .1 : k > .9 ? (1 - k) / .1 : 1;
+      ctx.globalAlpha = a * .9;
+      ctx.strokeStyle = 'rgba(0,122,255,.45)'; ctx.lineWidth = cell * .12; ctx.lineCap = 'round'; ctx.beginPath(); ctx.moveTo(ox + (ax + .5) * cell, oy + (ay + .5) * cell); ctx.lineTo(fx, fy - cell * .12); ctx.stroke();
+      ctx.fillStyle = 'rgba(255,255,255,.95)'; ctx.strokeStyle = 'rgba(23,23,25,.55)'; ctx.lineWidth = 2;
+      ctx.beginPath(); ctx.arc(fx, fy, cell * .16 * (k < .2 ? 1 - k : .85), 0, TAU); ctx.fill(); ctx.stroke(); // 손끝
+      ctx.fillStyle = 'rgba(0,122,255,.25)'; ctx.beginPath(); ctx.arc(fx, fy, cell * .28, 0, TAU); ctx.fill();
+      ctx.globalAlpha = 1; }
+  }
 }
+let idleT = 0;
 // 방 뒷벽: 창문 빛줄기, 선반, 걸레받이
 function drawRoomBack(w, now){
   // 판 양옆 벽에 창문 두 개, 바닥으로 떨어지는 빛줄기
