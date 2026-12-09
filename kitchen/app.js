@@ -204,7 +204,7 @@ function renderToday(){
 const studioUrl = () => (NH ? NH.studioHref('kitchen', CFG.studio||'') : (CFG.studio||'')) + (D.TIERS[settings.tier].studio ? '#'+D.TIERS[settings.tier].studio : '#kit-cafe');
 function kitchenRoomCard(){
   const z=NH ? NH.zone('kitchen') : null, zg=zoneGear();
-  if(!z) return `<div class="card"><h2>${ico('cube')}내 주방 꾸미기</h2><p class="sub">${esc(D.TIERS[settings.tier].n)} 단계예요. 3D 스튜디오에서 실제 판매 상품으로 주방을 배치해 볼 수 있어요.</p>
+  if(!z) return `<div class="card pc-set"><h2>${ico('cube')}내 주방 꾸미기</h2><p class="sub">${esc(D.TIERS[settings.tier].n)} 단계예요. 3D 스튜디오에서 실제 판매 상품으로 주방을 배치해 볼 수 있어요.</p>
       <p class="small muted" style="margin:-4px 0 12px">스튜디오에서 내 방에 '조리방' 구역을 칠하고 오븐을 놓으면 제과·제빵, 에스프레소 머신을 놓으면 홈카페 레시피가 바로 열려요.</p>
       <div class="row"><a class="btn" href="${esc(studioUrl())}" target="_blank" rel="noopener">${ico('ext')}꾸미기</a><button class="btn ghost" data-go="gear">장비 고르기</button></div></div>`;
   const opened = (k, what) => { const L=D.RECIPES.filter(r => r.need.includes(k)), ok=L.filter(canDo).length, rest=[...new Set(L.flatMap(missing))].map(shortNeed);

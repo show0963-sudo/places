@@ -210,10 +210,10 @@ document.addEventListener('click', e => {
 
 function campZoneCard(){
   const z=NH ? NH.zone('camp') : null, zc=zoneCats();
-  if(!z) return `<div class="card"><h2>${ico('cube')}캠핑 구역 ${tip('누크 OS 스튜디오의 내 집에 캠핑 구역을 칠하면, 거기 놓은 텐트·체어·랜턴 같은 장비를 가진 것으로 쳐서 짐 목록에 표시해요.')}</h2><p class="sub">베란다나 창고 한쪽을 캠핑 장비 자리로 칠해 두면 가진 장비가 짐 목록에 바로 표시돼요.</p>
+  if(!z) return `<div class="card pc-set"><h2>${ico('cube')}캠핑 구역 ${tip('누크 OS 스튜디오의 내 집에 캠핑 구역을 칠하면, 거기 놓은 텐트·체어·랜턴 같은 장비를 가진 것으로 쳐서 짐 목록에 표시해요.')}</h2><p class="sub">베란다나 창고 한쪽을 캠핑 장비 자리로 칠해 두면 가진 장비가 짐 목록에 바로 표시돼요.</p>
     <div class="row"><a class="btn" href="${esc(studioUrl(D.STYLES[settings.style].studio))}" target="_blank" rel="noopener">${ico('cube')}꾸미기</a></div></div>`;
   const cats=Object.keys(D.GEAR_CATS);
-  return `<div class="card"><div class="spread"><h2>${ico('cube')}캠핑 구역 ${tip('누크 OS 스튜디오에서 칠한 구역이에요. 실제 방(마이룸)은 있음 표시하거나 도착·설치한 장비만 가진 것으로 쳐요.')}</h2><span class="tag">${esc(z.room.name||'내 방')}${z.room.kind==='virtual'?' · 드림룸':''}</span></div>
+  return `<div class="card pc-set"><div class="spread"><h2>${ico('cube')}캠핑 구역 ${tip('누크 OS 스튜디오에서 칠한 구역이에요. 실제 방(마이룸)은 있음 표시하거나 도착·설치한 장비만 가진 것으로 쳐요.')}</h2><span class="tag">${esc(z.room.name||'내 방')}${z.room.kind==='virtual'?' · 드림룸':''}</span></div>
     <div class="chips">${cats.map(c => `<span class="chip ${zc.has(c)?'on':''}">${esc(D.GEAR_CATS[c])}</span>`).join('')}</div>
     <p class="small muted mt8">${zc.size ? `구역에 놓인 ${zc.size}가지는 짐 목록에 가진 장비로 표시돼요.` : '구역에 아직 캠핑 장비가 없어요.'}</p>
     <div class="row mt8"><a class="btn" href="${esc(studioUrl())}" target="_blank" rel="noopener">${ico('cube')}꾸미기</a></div></div>`;

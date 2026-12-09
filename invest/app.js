@@ -661,9 +661,9 @@ function renderDeco(){ const a=$('#decoBtn'); if(!a) return; const h=studioHref(
 function roomCard(){
   const z=NH ? NH.zone('invest') : null, deco=studioHref();
   const decoBtn = deco ? `<a class="btn sm" href="${esc(deco)}" target="_blank" rel="noopener" data-tip="스튜디오에서 내 방에 '투자' 구역을 칠하고 책상·모니터를 놓아요. 구운 방 모습이 이 앱 배경이 돼요.">${ico('cube')}꾸미기</a>` : '';
-  if(!z) return `<div class="card"><h2>내 투자 데스크</h2><p class="small muted" style="margin:4px 0 12px">3D 스튜디오의 투자방 시안(듀얼 모니터 트레이딩 데스크)을 보거나, 마이룸에 '투자' 구역을 칠하면 그 모습이 이 앱 배경으로 깔려요.</p><div class="row">${decoBtn}</div></div>`;
+  if(!z) return `<div class="card pc-set"><h2>내 투자 데스크</h2><p class="small muted" style="margin:4px 0 12px">3D 스튜디오의 투자방 시안(듀얼 모니터 트레이딩 데스크)을 보거나, 마이룸에 '투자' 구역을 칠하면 그 모습이 이 앱 배경으로 깔려요.</p><div class="row">${decoBtn}</div></div>`;
   const names=[...new Set(NH.kinds('invest', true))].filter(k => KIND_KO[k]);
-  return `<div class="card"><div class="spread"><h2>내 투자 데스크</h2>${decoBtn}</div><p class="small muted" style="margin:4px 0 8px">${esc(z.room.name||'마이룸')}의 투자 구역</p>${names.length?`<div class="chips">${names.map(k => `<span class="chip">${KIND_KO[k]}</span>`).join('')}</div>`:'<p class="small muted" style="margin:0">구역에 책상과 모니터를 놓아 보세요.</p>'}</div>`;
+  return `<div class="card pc-set"><div class="spread"><h2>내 투자 데스크</h2>${decoBtn}</div><p class="small muted" style="margin:4px 0 8px">${esc(z.room.name||'마이룸')}의 투자 구역</p>${names.length?`<div class="chips">${names.map(k => `<span class="chip">${KIND_KO[k]}</span>`).join('')}</div>`:'<p class="small muted" style="margin:0">구역에 책상과 모니터를 놓아 보세요.</p>'}</div>`;
 }
 function bindRoomCard(){ }
 
