@@ -84,7 +84,8 @@ const CHARMS = {
   compass:{name:'작업실 나침반', desc:'층에 들어서면 계단과 방 사건 자리가 지도에 보여요', col:'#00A39A'},
   plaster:{name:'반창고 뭉치', desc:'층마다 한 번, 쓰러질 피해를 받아도 체력 1로 버텨요', col:'#F2A96B'},
   piggy:  {name:'돼지 저금통', desc:'계단을 내려갈 때마다 가진 동전의 10%가 이자로 붙어요', col:'#FF8FB1'},
-  spark:  {name:'튀는 전선', desc:'적을 쓰러뜨리면 3칸 안 가장 가까운 적에게 불꽃이 튀어요', col:'#FFB800'}
+  spark:  {name:'튀는 전선', desc:'적을 쓰러뜨리면 3칸 안 가장 가까운 적에게 불꽃이 튀어요', col:'#FFB800'},
+  slipper:{name:'살금 덧신', desc:'잠든 적은 2배, 아직 안 다친 적은 1.5배 피해로 기습해요', col:'#7A8CFF'}
 };
 function revealCompass(){
   const mark = (x, y, r) => { for(let yy = y - r; yy <= y + r; yy++) for(let xx = x - r; xx <= x + r; xx++) if(inMap(xx, yy)) seen[yy * mw + xx] = 1; };
@@ -159,6 +160,7 @@ const ACH = [
   {id:'bounty5', name:'현상금 사냥꾼', desc:'현상수배된 적을 제때 누적 5마리 잡아요'},
   {id:'bountyFast', name:'번개 체포', desc:'수배서를 뜯고 12턴 안에 수배범을 잡아요'},
   {id:'shadow5', name:'그림자 몰이', desc:'벽에 막힌 따라쟁이 그림자를 누적 5마리 쓰러뜨려요'},
+  {id:'ambush20', name:'발소리 없이', desc:'살금 덧신 기습 한 방으로 적을 누적 20마리 쓰러뜨려요'},
   {id:'spark10', name:'찌릿찌릿', desc:'튀는 전선 불꽃으로 적을 누적 10마리 쓰러뜨려요'},
   {id:'tmap5', name:'보물 사냥꾼', desc:'보물 지도의 붉은 X에서 보물을 누적 5번 파내요'},
   {id:'rollDodge8', name:'비켜 서기', desc:'페인트 롤러의 돌진을 누적 8번 피해요'},
@@ -441,6 +443,9 @@ function attack(f, mult = 1, pierce = false){
   const crit = Math.random() < .1 + hubLv('luck') * .02;
   let dmg = Math.max(1, Math.round((atk() + ri(0, 2) - (pierce ? 0 : f.def)) * mult));
   if(crit) dmg = Math.round(dmg * 1.8);
+  let sneak = 0; if(charmIs('slipper') && !f.boss && (f.sleep || f.hp >= f.max)){ sneak = f.sleep ? 2 : 1.5; dmg = Math.round(dmg * sneak);
+    texts.push({x:f.x + .5, y:f.y - .45, v:f.sleep ? '살금 기습!' : '기습!', t:.8, c:CHARMS.slipper.col}); fx.push({ring:true, x:f.x + .5, y:f.y + .5, t:.3, max:.3, c:CHARMS.slipper.col});
+    save.stats.ambush = (save.stats.ambush || 0) + 1; if(f.hp - dmg <= 0){ save.stats.ambushKills = (save.stats.ambushKills || 0) + 1; if(save.stats.ambushKills >= 20) grant('ambush20'); } }
   if(!run.ultLock) run.ult = Math.min(ULT_NEED, (run.ult || 0) + 4);
   f.hp -= dmg; f.flash = .15; f.sleep = false;
   texts.push({x:f.x + (f.boss ? 1 : .5), y:f.y, v:dmg, t:.8, c:crit ? '#FF9500' : '#0058BA', big:crit});

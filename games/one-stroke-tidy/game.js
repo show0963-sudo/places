@@ -216,9 +216,17 @@ const applyAudio = () => { if(musicG) musicG.gain.value = save.set.music ? .5 : 
 function setHud(on){ $('hud').hidden = !on; $('hudTools').hidden = !on; }
 let state = 'menu', L = null, cur = null; // L: 퍼즐, cur: {wi, li, daily}
 let restarts = 0, rewinding = false, undoMax = Infinity;
-let stepFx = [];
+let stepFx = [], winAt = 0;
 // 순서 도장: 정답 붓길 위 세 칸에 1·2·3 도장. 순서대로 밟으면 보너스(되돌리면 다시 계산돼요)
 let stamps = null;
+// 최고 기록 유령: 다시 푸는 방에서 가장 빨랐던 붓길을 반투명 로봇이 그대로 따라가요
+let pathT = [0], ghost = null;
+function ghostAt(el){ // el 초 → 화면 좌표(칸 사이는 부드럽게)
+  const g = ghost; if(!g) return null; const T = g.t; let i = 0; while(i + 1 < T.length && T[i + 1] / 10 <= el) i++;
+  const [a, b] = parse(g.p[i]); let x = a, y = b, done = i >= T.length - 1;
+  if(!done){ const [c, d] = parse(g.p[i + 1]), k = Math.min(1, Math.max(0, (el - T[i] / 10) / Math.max(.05, (T[i + 1] - T[i]) / 10))); if(Math.abs(c - a) + Math.abs(d - b) === 1){ const e = k < .7 ? 0 : (k - .7) / .3; x = a + (c - a) * e; y = b + (d - b) * e; } }
+  return {x:ox + (x + .5) * cell, y:oy + (y + .5) * cell, i, done};
+}
 function pickStamps(){
   const sol = L.solution; if(!sol || sol.length < 9) return null;
   const plain = k => { const c = L.cells.get(k); return c && c.cap === 1 && k !== L.start && k !== L.end && Object.keys(c).every(q => ['x', 'y', 'cap', 'item', 'rot'].includes(q)); };
@@ -245,6 +253,8 @@ function startLevel(wi, li, daily, custom){
   path = [L.start]; visits = new Map([[L.start, 1]]); keysHeld = new Set(); undos = 0; bumpN = 0; hintsUsed = 0; hintPath = null; flyers = []; sparks = []; winT = 0;
   restarts = 0; rewinding = false; undoMax = (!daily && wi === 0 && li < 3) ? Infinity : 3 + Math.floor(L.cells.size / 15);
   stamps = custom || (!daily && wi === 0 && li < 3) ? null : pickStamps();
+  pathT = [0]; ghost = !custom && !daily && save.ghosts && save.ghosts[wi + '-' + li] || null; if(ghost && ghost.p[0] !== L.start) ghost = null;
+  if(ghost && !save.stats.ghostSeen){ save.stats.ghostSeen = 1; setTimeout(() => toastTip('반투명 로봇은 이 방의 최고 기록이에요 · 따라잡아 보세요'), 900); }
   const c0 = L.cells.get(L.start); if(c0.key !== undefined) keysHeld.add(c0.key);
   startT = performance.now();
   state = 'play';
@@ -316,7 +326,7 @@ function tryMove(k){
 }
 function push(k, viaPortal){
   if(!viaPortal) rewinding = false;
-  path.push(k); visits.set(k, (visits.get(k) || 0) + 1);
+  path.push(k); visits.set(k, (visits.get(k) || 0) + 1); pathT.length = path.length - 1; pathT.push(Math.round((performance.now() - startT) / 100));
   const c = L.cells.get(k);
   if(c.key !== undefined && !keysHeld.has(c.key)){ keysHeld.add(c.key); sfx('key'); vib(20); }
   if(!viaPortal) stepSound(path.length - 1);
@@ -455,7 +465,7 @@ function maraLoseHeart(why){
 }
 function nextTA(){
   L = taLevel(ta.solved);
-  cur = {wi:taWorld(), li:0, ta:true}; stamps = null;
+  cur = {wi:taWorld(), li:0, ta:true}; stamps = null; pathT = [0]; ghost = null;
   path = [L.start]; visits = new Map([[L.start, 1]]); keysHeld = new Set(); undos = 0; bumpN = 0; hintsUsed = 0; hintPath = null; flyers = []; winT = 0;
   restarts = 0; rewinding = false; undoMax = ta.mara ? 2 + Math.floor(L.cells.size / 15) : Infinity;
   const c0 = L.cells.get(L.start); if(c0.key !== undefined) keysHeld.add(c0.key);
@@ -514,7 +524,7 @@ let streakLost = 0;
 function win(){
   if(cur && cur.ta){ taSolved(); return; }
   streakLost = 0;
-  state = 'win'; winT = 0;
+  state = 'win'; winT = 0; winAt = performance.now() - startT;
   const secs = (performance.now() - startT) / 1000;
   const stars = starsFor();
   sfx('win'); vib([30, 40, 60]);
@@ -543,6 +553,9 @@ function win(){
     const prev = save.stars[id] || 0;
     save.stars[id] = Math.max(prev, stars);
     const pb = save.best[id]; if(!pb || secs < pb) save.best[id] = Math.floor(secs);
+    { const old = save.ghosts && save.ghosts[id], oldT = old ? old.t[old.t.length - 1] / 10 : Infinity;
+      if(old && secs < oldT - .05){ save.stats.ghostWins = (save.stats.ghostWins || 0) + 1; if(save.stats.ghostWins >= 5) grant('ghost5'); unlockedNow.push(`최고 기록 유령을 ${(oldT - secs).toFixed(1)}초 앞질렀어요`); }
+      if(secs < oldT){ save.ghosts = save.ghosts || {}; pathT.length = path.length; save.ghosts[id] = {p:path.slice(), t:pathT.slice()}; } }
     if(!prev && (save.stats.solved % 3 === 0)){ save.hints++; unlockedNow.push('퍼즐 3개를 풀어서 힌트 1개를 받았어요'); }
     const after = totalStars();
     for(const w of WORLDS) if(w.need > beforeTotal && w.need <= after) unlockedNow.push(`새 방이 열렸어요: ${w.name}`);
@@ -674,6 +687,7 @@ const ACH = [
   {id:'guest', name:'손님 방 정리', desc:'친구가 공유한 방을 풀어요'},
   {id:'catDay', name:'고양이 손님 맞이', desc:'하루에 공방 고양이의 손님 방 3개를 모두 정리해요'},
   {id:'gallery5', name:'작은 전시회', desc:'풀 수 있는 내 방을 갤러리에 5개 모아요'},
+  {id:'ghost5', name:'어제의 나를 넘어', desc:'최고 기록 유령을 앞질러 방을 정리하기 5번'},
   {id:'stamp10', name:'도장 수집가', desc:'순서 도장 1·2·3을 차례대로 찍고 방을 정리하기 10번'}
 ];
 function grant(id){ if(save.ach[id]) return; save.ach[id] = Date.now(); save.hints++; unlockedNow.push(`업적: ${ACH.find(a => a.id === id).name} (힌트 +1)`); }
@@ -914,6 +928,11 @@ function drawBoard(dt){
   if(TR.id === 'petal' && pts.length > 1) for(let i = 1; i < pts.length; i += 3){ const ph = (now * .5 + i * .23) % 1; ctx.save(); ctx.globalAlpha = 1 - ph; ctx.translate(pts[i][0] + Math.sin(i * 3 + now) * cell * .2, pts[i][1] - ph * cell * .3); ctx.rotate(now + i); ctx.fillStyle = '#FFC0D6'; ctx.beginPath(); ctx.ellipse(0, 0, cell * .07, cell * .04, 0, 0, TAU); ctx.fill(); ctx.restore(); }
   // 시작점
   const [sx, sy] = pts[0]; ctx.fillStyle = '#0058BA'; ctx.beginPath(); ctx.arc(sx, sy, lw * .65, 0, TAU); ctx.fill();
+  // 최고 기록 유령
+  if(ghost && (state === 'play' || state === 'win')){ const gp = ghostAt((state === 'win' ? winAt : performance.now() - startT) / 1000);
+    if(gp){ ctx.save(); ctx.globalAlpha = .55; ctx.fillStyle = '#FFFFFF'; ctx.beginPath(); ctx.arc(gp.x, gp.y, lw * .95, 0, TAU); ctx.fill(); ctx.strokeStyle = '#AF52DE'; ctx.lineWidth = 2; ctx.setLineDash([4, 4]); ctx.stroke(); ctx.setLineDash([]); ctx.globalAlpha = .5; const [gx0, gy0] = parse(ghost.p[Math.max(0, gp.i - 1)]); drawBot(gp.x, gp.y, Math.atan2(gp.y - (oy + (gy0 + .5) * cell), gp.x - (ox + (gx0 + .5) * cell)) || 0, lw * .9, now, 0); ctx.restore();
+      ctx.save(); const tx = gp.done ? '최고 기록 도착' : '최고 기록'; ctx.font = `700 ${Math.max(10, cell * .15)}px Pretendard Variable, sans-serif`; const tw = ctx.measureText(tx).width + 14, th = Math.max(16, cell * .24), ty = gp.y - cell * .5;
+      ctx.globalAlpha = .92; ctx.fillStyle = '#F3E8FF'; roundRect(gp.x - tw / 2, ty - th / 2, tw, th, th / 2); ctx.fill(); ctx.fillStyle = '#8E3FC0'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText(tx, gp.x, ty + 1); ctx.restore(); } }
   // 머리
   const [hx, hy] = pts[pts.length - 1];
   { const [qx, qy] = pts.length > 1 ? pts[pts.length - 2] : [hx - 1, hy]; let ta = Math.atan2(hy - qy, hx - qx);
@@ -1331,5 +1350,5 @@ $('mkGallery').onclick = () => { audio(); sfx('ui'); openGallery(); };
 { const q = new URLSearchParams(location.search).get('room'), d = q && mkDecode(q); if(d){ const Lv = mkLevel(d), sol = window.OSGen ? OSGen.solve(Lv, [Lv.start], 300000) : null; if(sol){ Lv.solution = [Lv.start].concat(sol); setTimeout(() => startLevel(0, 0, false, {L:Lv, guest:true, code:q}), 300); } } }
 if(window.GameRank) GameRank.init('one-stroke').then(r => { if(!r) return; showOnly('scrRank'); if(r.error) toastTip(r.error); });
 requestAnimationFrame(loop);
-window.__os = {get maker(){ return makerState; }, openMaker, openGallery, catRooms, playCode, mkDecode, sfx, stepSound, get state(){ return state; }, canEnter, tryMove, headCell, get done(){ return stepsDone() >= totalNeeded(); }, get L(){ return L; }, get stamps(){ return stamps; }, stampState, get path(){ return path; }, get save(){ return save; }, start:(w, l, d) => startLevel(w, l, d), solve:() => { const sol = L.solution; for(let i = path.length; i < sol.length; i++){ if(L.cells.get(sol[i - 1]).portal !== undefined && L.cells.get(sol[i - 1]).pair === sol[i] && path[path.length - 1] === sol[i]) continue; tryMove(sol[i]); } }, gen:generate, getLevel, hint, completeFrom};
+window.__os = {get maker(){ return makerState; }, openMaker, openGallery, catRooms, playCode, mkDecode, sfx, stepSound, get state(){ return state; }, canEnter, tryMove, headCell, get done(){ return stepsDone() >= totalNeeded(); }, get L(){ return L; }, get stamps(){ return stamps; }, get ghost(){ return ghost; }, stampState, get path(){ return path; }, get save(){ return save; }, start:(w, l, d) => startLevel(w, l, d), solve:() => { const sol = L.solution; for(let i = path.length; i < sol.length; i++){ if(L.cells.get(sol[i - 1]).portal !== undefined && L.cells.get(sol[i - 1]).pair === sol[i] && path[path.length - 1] === sol[i]) continue; tryMove(sol[i]); } }, gen:generate, getLevel, hint, completeFrom};
 })();
