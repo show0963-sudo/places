@@ -52,6 +52,7 @@ const ICON = {
   rain:'<path d="M7 14a4 4 0 010-8 5 5 0 019.6-1A3.5 3.5 0 0117 14H7z" fill="currentColor"/><path d="M8 17l-1 3M12 17l-1 3M16 17l-1 3" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>',
   umbrella:'<path d="M3 12a9 9 0 0118 0H3z" fill="currentColor"/><path d="M12 12v6a2 2 0 004 0" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>',
   plane:'<path d="M3 11l18-7-6 17-3.5-6.5z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/><path d="M11.5 14.5L21 4" stroke="currentColor" stroke-width="1.6"/>',
+  trail:'<ellipse cx="8" cy="15" rx="3" ry="4.5" fill="currentColor"/><ellipse cx="16" cy="8" rx="3" ry="4.5" fill="currentColor"/><circle cx="5" cy="9" r="1.3" fill="currentColor"/><circle cx="13" cy="2.6" r="1.3" fill="currentColor"/>',
   sharpen:'<path d="M4 20l3-7 9-9 4 4-9 9z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/><path d="M4 20l3-1.2L5.2 17z" fill="currentColor"/><path d="M14 6l4 4" stroke="currentColor" stroke-width="1.6"/>',
   bottle:'<path d="M10 3h4v4l3 3v9a2 2 0 01-2 2H9a2 2 0 01-2-2v-9l3-3z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/><path d="M7 14h10v5a2 2 0 01-2 2H9a2 2 0 01-2-2z" fill="currentColor"/>',
   wind:'<path d="M3 8h11a3 3 0 10-3-3M3 12h15a3 3 0 11-3 3M3 16h7" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>',
@@ -116,7 +117,8 @@ const PASSIVES = {
   umbrella:{name:'종이 우산', desc:'받는 피해 -8%'},
   glue:  {name:'물풀', desc:'얼룩 이동 속도 -5%'},
   wind:  {name:'순풍', desc:'날아가는 무기 속도 +12%, 이동 속도 +3%'},
-  sharpen:{name:'연필깎이', desc:'얼룩을 지우면 가끔 연필밥이 터져 둘레 얼룩도 깎아요 (레벨마다 확률 +5%)'}
+  sharpen:{name:'연필깎이', desc:'얼룩을 지우면 가끔 연필밥이 터져 둘레 얼룩도 깎아요 (레벨마다 확률 +5%)'},
+  trail: {name:'먹물 발자국', desc:'대시한 자리에 먹 자국이 남아 밟은 얼룩을 지워요 (레벨마다 피해·크기 +)'}
 };
 const MAX_W = 5, MAX_P = 5, SLOTS_W = 4, SLOTS_P = 4;
 
@@ -174,6 +176,7 @@ const ACH = [
   {id:'fuse40', name:'불꽃놀이', desc:'먹물 폭죽 폭발로 얼룩을 누적 40마리 날려요', ink:60},
   {id:'fuseChain', name:'연쇄 폭죽', desc:'먹물 폭죽 한 번으로 얼룩 5마리를 한꺼번에 날려요', ink:60},
   {id:'thief5',   name:'자루 되찾기',     desc:'조각을 8개 넘게 담은 조각 도둑을 누적 5마리 잡아요', ink:60},
+  {id:'trail300', name:'먹물 발자국', desc:'먹물 발자국으로 얼룩을 누적 300번 맞히기'},
   {id:'split60',  name:'갈래갈래', desc:'갈래 먹방울 조각을 누적 60개 지우기'},
   {id:'splitWipe5', name:'한 가족 정리', desc:'갈래 먹방울 한 가족 일곱 조각을 5초 안에 모두 지우기 5번'},
   {id:'twin10',   name:'쌍둥이 한꺼번에', desc:'먹줄 쌍둥이를 1.5초 안에 둘 다 잡기를 누적 10번 해요', ink:60},
@@ -388,6 +391,7 @@ function updateSkills(dt){
   P.dashCd = Math.max(0, (P.dashCd || 0) - dt); P.skCd = Math.max(0, (P.skCd || 0) - dt); P.ultLock = Math.max(0, (P.ultLock || 0) - dt);
   if(P.dashT > 0){
     P.dashT -= dt; P.x += P.dvx * dt; P.y += P.dvy * dt;
+    if(P.p.trail){ const lv = P.p.trail; P.trailAcc = (P.trailAcc || 0) + Math.hypot(P.dvx, P.dvy) * dt; while(P.trailAcc >= 24){ P.trailAcc -= 24; const pt = .9 + lv * .15; pools.push({x:P.x + rnd(-4, 4), y:P.y + rnd(-4, 4), r:18 + lv * 2.5, t:pt, max:pt, tick:0, ink:true, dmg:5 + lv * 3 + P.lv * .4, trail:true}); } }
     if(Math.random() < .8) parts.push({x:P.x + rnd(-6, 6), y:P.y + rnd(-6, 6), vx:0, vy:0, r:rnd(4, 8), t:.35, col:CH.color});
     P.ghostT = (P.ghostT || 0) - dt; if(P.ghostT <= 0){ P.ghostT = .03; parts.push({ghost:true, x:P.x, y:P.y, r:P.r, t:.28, max:.28, col:CH.color}); }
     for(const e of enemies){ if(e.dead || P.dashHit.has(e)) continue; if(Math.hypot(e.x - P.x, e.y - P.y) < e.r + P.r + 10){ P.dashHit.add(e); damage(e, 8 * skScale(), P.dvx * .4, P.dvy * .4, 'dash'); } }
@@ -1273,7 +1277,7 @@ function updateProjectiles(dt){
   parts = parts.filter(p => p.t > 0);
   for(const pl of pools){
     pl.t -= dt; pl.tick -= dt;
-    if(pl.tick <= 0){ pl.tick = .3; for(const e of enemies){ if(Math.hypot(e.x - pl.x, e.y - pl.y) < pl.r + e.r){ damage(e, pl.dmg || 8, 0, 0, pl.ink ? 'bottle' : 'pool'); if(pl.slow) e.wet = Math.max(e.wet || 0, .6); } } }
+    if(pl.tick <= 0){ pl.tick = .3; for(const e of enemies){ if(Math.hypot(e.x - pl.x, e.y - pl.y) < pl.r + e.r){ damage(e, pl.dmg || 8, 0, 0, pl.trail ? 'trail' : pl.ink ? 'bottle' : 'pool'); if(pl.slow) e.wet = Math.max(e.wet || 0, .6); if(pl.trail){ save.stats.trailHits = (save.stats.trailHits || 0) + 1; if(save.stats.trailHits >= 300) grantAch('trail300'); } } } }
   }
   pools = pools.filter(p => p.t > 0);
   for(const g of goo) g.t -= dt; goo = goo.filter(g => g.t > 0);

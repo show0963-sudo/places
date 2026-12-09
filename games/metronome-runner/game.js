@@ -97,6 +97,8 @@ const ACH = [
   {id:'modPass', name:'눈보다 귀', desc:'도전 옵션을 켜고 곡을 완주해요'},
   {id:'mirror1', name:'거울 속 박자', desc:'거울 악보를 켜고 곡을 완주해요'},
   {id:'mirrorS', name:'뒤집힌 손끝', desc:'거울 악보를 켜고 S 등급'},
+  {id:'hispeed1', name:'급류 타기', desc:'빠른 흐름을 켜고 곡을 완주해요'},
+  {id:'hispeedS', name:'번개 눈썰미', desc:'빠른 흐름을 켜고 S 등급'},
   {id:'fadeS', name:'보이지 않는 박자', desc:'사라지는 음표를 켜고 S 등급을 받아요'},
   {id:'pair30', name:'두 손 화음', desc:'쌍음을 30번 함께 맞혀요'},
   {id:'fc', name:'한 번도 안 놓쳤어요', desc:'첫 풀 콤보'},
@@ -435,7 +437,7 @@ function songNow(){
   const lat = useAudio ? (actx.outputLatency || actx.baseLatency || 0) : 0;
   return (state === 'pause' ? pausedAt : clock()) - startAt - lat - save.set.offset / 1000;
 }
-function speedPx(){ return (W < 700 ? 380 : 540) * save.set.speed; }
+function speedPx(){ return (W < 700 ? 380 : 540) * save.set.speed * (state === 'play' && modOn('hispeed') ? 1.5 : 1); }
 
 function startSong(si, gi, diff){
   const song = STAGES[si].songs[gi]; save.lastStage = si; save.lastDiff = diff;
@@ -686,6 +688,9 @@ function drawPace(){
   if(state === 'play' && modOn('mirror')){ const txt = '⇅ 거울 악보'; ctx.font = '800 13px ' + FONT; const w = ctx.measureText(txt).width + 26, x = 16, y = 74;
     ctx.fillStyle = 'rgba(175,82,222,.13)'; roundRect(x, y, w, 26, 13); ctx.fill(); ctx.strokeStyle = 'rgba(175,82,222,.5)'; ctx.lineWidth = 1.2; roundRect(x, y, w, 26, 13); ctx.stroke();
     ctx.fillStyle = '#8E3FC0'; ctx.textAlign = 'left'; ctx.textBaseline = 'middle'; ctx.fillText(txt, x + 13, y + 13.5); ctx.textBaseline = 'alphabetic'; ctx.textAlign = 'center'; }
+  if(state === 'play' && modOn('hispeed')){ const txt = '≫ 빠른 흐름 ×1.5'; ctx.font = '800 13px ' + FONT; const w = ctx.measureText(txt).width + 26, x = 16, y = modOn('mirror') ? 106 : 74;
+    ctx.fillStyle = 'rgba(255,149,0,.13)'; roundRect(x, y, w, 26, 13); ctx.fill(); ctx.strokeStyle = 'rgba(255,149,0,.55)'; ctx.lineWidth = 1.2; roundRect(x, y, w, 26, 13); ctx.stroke();
+    ctx.fillStyle = '#C46A00'; ctx.textAlign = 'left'; ctx.textBaseline = 'middle'; ctx.fillText(txt, x + 13, y + 13.5); ctx.textBaseline = 'alphabetic'; ctx.textAlign = 'center'; }
   if(!paceBest || !paceTick.on || state !== 'play') return; const d = Math.round(paceShow / 100) * 100, up = d >= 0;
   const txt = `${up ? '▲' : '▼'} 최고 기록보다 ${up ? '+' : '−'}${Math.abs(d).toLocaleString()}`; ctx.font = '800 13px ' + FONT; const w = ctx.measureText(txt).width + 26, x = W - w - 16, y = 74;
   ctx.fillStyle = up ? 'rgba(52,199,89,.14)' : 'rgba(224,53,43,.12)'; roundRect(x, y, w, 26, 13); ctx.fill(); ctx.strokeStyle = up ? 'rgba(52,199,89,.5)' : 'rgba(224,53,43,.45)'; ctx.lineWidth = 1.2; roundRect(x, y, w, 26, 13); ctx.stroke();
@@ -721,7 +726,7 @@ function end(pass){
       if(cur.song.boss) grant('b' + cur.si);
       if(goldC){ coins += goldC; unl.push(`금화 음표 ${goldC}개 · 동전 +${goldC}`); }
       if(cur.song.boss && bossBroken){ coins += 15; unl.push('보스 시계를 멈췄어요 · 동전 +15'); }
-      { const on = Object.keys(MODS).filter(modOn); if(on.length){ const mk = on.reduce((a, id) => a + MODS[id].k, 0), add = Math.round(coins * mk); coins += add; unl.push(`도전 옵션 · 동전 +${add}`); grant('modPass'); if(modOn('fade') && grade.startsWith('S')) grant('fadeS'); if(modOn('mirror')){ save.stats.mirrorPasses = (save.stats.mirrorPasses || 0) + 1; grant('mirror1'); if(grade.startsWith('S')) grant('mirrorS'); } save.stats.modPasses = (save.stats.modPasses || 0) + 1; } }
+      { const on = Object.keys(MODS).filter(modOn); if(on.length){ const mk = on.reduce((a, id) => a + MODS[id].k, 0), add = Math.round(coins * mk); coins += add; unl.push(`도전 옵션 · 동전 +${add}`); grant('modPass'); if(modOn('fade') && grade.startsWith('S')) grant('fadeS'); if(modOn('hispeed')){ save.stats.hispeedPasses = (save.stats.hispeedPasses || 0) + 1; grant('hispeed1'); if(grade.startsWith('S')) grant('hispeedS'); } if(modOn('mirror')){ save.stats.mirrorPasses = (save.stats.mirrorPasses || 0) + 1; grant('mirror1'); if(grade.startsWith('S')) grant('mirrorS'); } save.stats.modPasses = (save.stats.modPasses || 0) + 1; } }
       if(fc){ save.stats.fc++; grant('fc'); if(save.stats.fc >= 10) grant('fc10'); }
       if(ap) grant('ap');
       if(cur.diff === 2){ grant('hard'); if(ALL_SONGS.filter(s => save.best[songKey(s.id, 2)]?.pass).length >= 15) grant('hardAll'); }
@@ -957,7 +962,7 @@ function drawBg(now, beat, stage, sp){
   { const bx = hitX(), bg2 = ctx.createRadialGradient(bx, gy + 6, 0, bx, gy + 6, 90 + pulse * 30); bg2.addColorStop(0, hexA(stage.acc, .18 + pulse * .25)); bg2.addColorStop(1, hexA(stage.acc, 0)); ctx.fillStyle = bg2; ctx.fillRect(bx - 130, gy + 2, 260, 130); }
 }
 // 도전 옵션: 음표가 늦게 나타나거나(갑자기), 선 앞에서 사라져요(사라지는). 점수는 그대로, 동전이 더 붙어요
-const MODS = {sudden:{name:'갑자기 음표', d:'음표가 화면 가운데쯤에서 나타나요 · 동전 +20%', k:.2}, fade:{name:'사라지는 음표', d:'음표가 선에 닿기 전에 사라져요 · 동전 +30%', k:.3}, mirror:{name:'거울 악보', d:'파란 상자와 주황 풍선이 서로 바뀌어요 · 손이 기억한 악보를 뒤집어요 · 동전 +25%', k:.25}};
+const MODS = {sudden:{name:'갑자기 음표', d:'음표가 화면 가운데쯤에서 나타나요 · 동전 +20%', k:.2}, fade:{name:'사라지는 음표', d:'음표가 선에 닿기 전에 사라져요 · 동전 +30%', k:.3}, mirror:{name:'거울 악보', d:'파란 상자와 주황 풍선이 서로 바뀌어요 · 손이 기억한 악보를 뒤집어요 · 동전 +25%', k:.25}, hispeed:{name:'빠른 흐름', d:'음표가 1.5배 빠르게 흘러와요 · 간격이 넓어져 눈이 바빠져요 · 동전 +15%', k:.15}};
 const modOn = id => mode === 'song' && !!(save.mods && save.mods[id]);
 function modAlpha(n, now, ahead){
   const f = (n.t - now) / ahead; let a = 1;
