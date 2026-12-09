@@ -174,6 +174,8 @@ export function buildArena(island, kind, seed){
     for(let i = 0; i < 10; i++){ const a = rand() * Math.PI * 2, d = WR + 3 + rand() * 8; B.add(['pillar_decorated', 'box_stacked', 'crates_stacked', 'barrel_large', 'coin_stack_large'][i % 5], Math.cos(a) * d, 0, Math.sin(a) * d, rand() * 6, 1.2); }
   } else {
     // 육각 타일 섬
+    const shade = (hex, f) => { const c = new THREE.Color(hex); c.offsetHSL(0, 0, f); return 're' + c.getHex().toString(16).padStart(6, '0'); };
+    const tintVar = [shade(island.tint, 0.045), shade(island.tint, -0.04), shade(island.tint, 0.02)];
     const tint = 're' + island.tint.toString(16).padStart(6, '0'), tintOut = 're' + (island.outer || island.tint).toString(16).padStart(6, '0');
     for(let q = -12; q <= 12; q++) for(let r = -12; r <= 12; r++){
       const x = HEX_W * (q + r / 2), z = HEX_H * r, d = Math.hypot(x, z);
@@ -182,8 +184,10 @@ export function buildArena(island, kind, seed){
       if(d > R + 2 && island.ground === 'hex_road_A') tile = 'hex_grass';
       if(island.water && d > R + 6 && d < R + 14 && rand() < 0.75) tile = 'hex_water';
       if(d > R + 2 && rand() < 0.05 && !island.water && island.pack !== 'hal') tile = 'hex_grass_sloped_high';
-      if(tile === 'hex_road_A') B.add('hex_grass', x, 0, z, 0, HEX_S, tint);
-      else B.add(tile, x, 0, z, 0, HEX_S, tile === 'hex_water' ? null : d > R + 2 ? tintOut : tint);
+      // 안쪽 칸은 색을 살짝 섞어 얼룩덜룩하게
+      const tv = d <= R + 2 && rand() < 0.45 ? tintVar[Math.floor(rand() * tintVar.length)] : tint;
+      if(tile === 'hex_road_A') B.add('hex_grass', x, 0, z, 0, HEX_S, tv);
+      else B.add(tile, x, 0, z, 0, HEX_S, tile === 'hex_water' ? null : d > R + 2 ? tintOut : tv);
       // 둘레 장식
       if(d > R + 3 && tile !== 'hex_water' && tile !== 'hex_grass_sloped_high'){
         const k = rand();
@@ -237,6 +241,7 @@ export function buildArena(island, kind, seed){
     obstacles.push({ x, z, r: breakable ? 0.9 : 1.3, breakable, kind: breakable ? (island.pack === 'dun' ? 'barrel_large' : rand() < 0.5 ? 'barrel' : 'crate_A_big') : null, solid: !breakable });
   }
   B.build(g);
+  scatterGround(g, island, R, rand, obstacles, kind === 'camp');
   // 고정 장애물은 장식으로 그리기
   for(const o of obstacles){
     if(o.breakable){
@@ -254,6 +259,62 @@ export function buildArena(island, kind, seed){
   }
   E.scene.add(g);
   return { group: g, R, obstacles, decor };
+}
+
+/* ---------- 바닥 꾸미기: 풀포기·꽃·조약돌(부딪히지 않는 장식) ---------- */
+const FLOWER_COLS = { meadow: [0xFFFFFF, 0xFFD23F, 0xFF8FB8, 0xB49CFF], river: [0xFFFFFF, 0x9CE6FF, 0xFF8FB8], pumpkin: [0xFF8A2B, 0xFFD23F, 0xC0392B], peak: [0xFFFFFF, 0xC9D6FF], castle: [0xFFE27A, 0xD8C6FF] };
+function scatterGround(g, island, R, rand, obstacles, camp){
+  const free = (x, z) => !obstacles.some(o => Math.hypot(o.x - x, o.z - z) < o.r + 0.6);
+  const dun = island.pack === 'dun', low = E.low;
+  const nT = dun ? 0 : low ? 90 : 170, nF = dun ? 0 : low ? 30 : 55, nP = low ? 24 : 45;
+  const m4 = new THREE.Matrix4(), q = new THREE.Quaternion(), eu = new THREE.Euler(), v = new THREE.Vector3(), sc = new THREE.Vector3(), col = new THREE.Color();
+  const spot = (rMax) => { for(let k = 0; k < 6; k++){ const a = rand() * Math.PI * 2, d = Math.sqrt(rand()) * rMax; const x = Math.cos(a) * d, z = Math.sin(a) * d; if(free(x, z)) return [x, z]; } return null; };
+  if(nT){
+    // 풀잎 한 포기 = 가는 원뿔 5개
+    const blades = 5, bladeGeo = new THREE.ConeGeometry(0.07, 0.62, 3).translate(0, 0.31, 0);
+    const mesh = new THREE.InstancedMesh(bladeGeo, new THREE.MeshLambertMaterial({ color: 0xffffff }), nT * blades);
+    const base = new THREE.Color(island.tint);
+    let i = 0;
+    for(let t = 0; t < nT; t++){
+      const sp = spot(R + 1); if(!sp) continue; const [x, z] = sp;
+      for(let b = 0; b < blades; b++){
+        const a = rand() * Math.PI * 2, r = rand() * 0.22, h = 0.55 + rand() * 0.75;
+        eu.set((rand() - 0.5) * 0.7, rand() * 6, (rand() - 0.5) * 0.7); q.setFromEuler(eu);
+        m4.compose(v.set(x + Math.cos(a) * r, 0.18, z + Math.sin(a) * r), q, sc.set(1, h, 1)); mesh.setMatrixAt(i, m4);
+        col.copy(base).offsetHSL((rand() - 0.5) * 0.04, 0.05, -0.08 + rand() * 0.14); mesh.setColorAt(i, col); i++;
+      }
+    }
+    mesh.count = i; mesh.receiveShadow = true; mesh.frustumCulled = false; g.add(mesh);
+  }
+  if(nF){
+    const cols = FLOWER_COLS[island.id] || FLOWER_COLS.meadow;
+    const fl = new THREE.InstancedMesh(new THREE.IcosahedronGeometry(0.13, 0), new THREE.MeshLambertMaterial({ color: 0xffffff, emissive: 0x222222 }), nF * 3);
+    let i = 0;
+    for(let t = 0; t < nF; t++){
+      const sp = spot(R); if(!sp) continue; const c = cols[Math.floor(rand() * cols.length)];
+      for(let b = 0; b < 3; b++){
+        m4.compose(v.set(sp[0] + (rand() - 0.5) * 0.6, 0.28 + rand() * 0.2, sp[1] + (rand() - 0.5) * 0.6), q.identity(), sc.setScalar(0.8 + rand() * 0.6)); fl.setMatrixAt(i, m4); fl.setColorAt(i, col.setHex(c)); i++;
+      }
+    }
+    fl.count = i; fl.frustumCulled = false; g.add(fl);
+  }
+  if(nP){
+    const pb = new THREE.InstancedMesh(new THREE.DodecahedronGeometry(0.16, 0), new THREE.MeshLambertMaterial({ color: 0xffffff }), nP);
+    for(let t = 0; t < nP; t++){
+      const sp = spot(R) || [0, 0]; eu.set(rand(), rand() * 6, rand()); q.setFromEuler(eu);
+      m4.compose(v.set(sp[0], 0.2, sp[1]), q, sc.set(0.8 + rand(), 0.45 + rand() * 0.3, 0.8 + rand())); pb.setMatrixAt(t, m4);
+      pb.setColorAt(t, col.setHex(dun ? 0x9C93B8 : island.pack === 'hal' ? 0x8C7B6A : 0xB7B2A6).offsetHSL(0, 0, (rand() - 0.5) * 0.1));
+    }
+    pb.castShadow = !E.low; pb.frustumCulled = false; g.add(pb);
+  }
+  // 섬마다 작은 소품
+  const extra = island.pack === 'hal' ? ['pumpkin_yellow_small', 'skull', 'bone_A', 'candle_triple', 'gravemarker_A'] : dun ? ['rubble_large', 'coin', 'candle_triple'] : island.rocky ? ['rock_single_A', 'rock_single_E'] : ['sack', 'bucket_arrows', 'crate_B_small'];
+  const nE = camp ? 0 : dun ? 10 : 7;
+  for(let t = 0; t < nE; t++){
+    const sp = spot(R - 1); if(!sp) continue; const nm = extra[Math.floor(rand() * extra.length)]; const p0 = E.props[nm]; if(!p0) continue;
+    const pr = p0.clone(true); const s = island.pack === 'hal' || dun ? (nm === 'rubble_large' ? 0.5 : 1.1) : nm.startsWith('rock') ? 3.5 : 5;
+    pr.scale.setScalar(s); pr.position.set(sp[0], 0, sp[1]); pr.rotation.y = rand() * 6; g.add(pr);
+  }
 }
 
 /* ---------- 효과: 입자, 바닥 경고, 숫자 ---------- */

@@ -3,6 +3,7 @@ import { E, THREE, initRenderer, loadAssets, makeCharacter, play, clipLen, flash
 import { HEROES, HERO_ORDER, ENEMIES, ISLANDS, ROOM_PLAN, BOSSES, BLESSINGS, HEROUP_DESC, FORGE, ACH, TIPS } from './data.js';
 import { initAudio, sfx, playMusic, setMusic, setSfx } from './audio.js';
 import { UI, openModal, closeModal, toast, banner } from './ui.js';
+import * as FX from './fx.js';
 
 const $ = id => document.getElementById(id);
 const TAU = Math.PI * 2;
@@ -30,6 +31,7 @@ input.touch = isTouch;
 let P = null;              // 플레이어
 let enemies = [], projs = [], hazards = [], pickups = [], lines = [], orbiters = [], timers = [];
 let arena = null, parts = null, tele = null, floaters = null, portal = null, spirit = null, campChars = [];
+let ambient = null, slashFlip = false;
 let hitstop = 0, slowmo = 0, clock = new THREE.Clock(), elapsed = 0;
 let waveQueue = [], waveCd = 0, roomActive = false, roomCleared = false, bossRef = null;
 
@@ -243,6 +245,7 @@ function heavyHit(){
     slashFx(p.x, p.z, p.face, range, Math.min(arc, 300), 0xFFE27A);
     ringFx(p.x, p.z, range, h.id === 'barbarian' ? 0xFFB07A : 0x9CC8FF);
     parts.emit(p.x, 0.4, p.z, { n: 22, color: [0xFFE27A, 0xFFFFFF, 0xE8DCC8], speed: 8, up: 2, life: 0.5 });
+    FX.scorch(p.x + Math.sin(p.face) * 1.6, p.z + Math.cos(p.face) * 1.6, range * 0.7);
     if(hitAny){ hitstop = 0.09; shake(0.4); sfx.boom(); }
   }
 }
@@ -256,6 +259,7 @@ function startUlt(){
   if(h.id === 'knight'){
     play(p.ch, 'Cheer', { loop: false, restart: true, speed: 1.4 });
     [0, 0.12, 0.24].forEach((t, i) => later(t, () => { ringFx(p.x, p.z, 3 + i * 2, 0xFFD23F); }));
+    FX.pillar(p.x, p.z, 2.4, 9, 0xFFD23F, { dur: 0.9 }); FX.burst(p.x, 1.4, p.z, 0xFFE27A, 6, 0.35);
     areaHit(p.x, p.z, 6.5, st.atk * 3, { push: 4, stun: 2.2, noUlt: true });
     p.guardT = 5; floaters.add(p.x, 2.8, p.z, '보루 5초', 'info');
     parts.emit(p.x, 1, p.z, { n: 50, color: [0xFFE27A, 0x9CC8FF, 0xFFFFFF], speed: 9, up: 4, life: 1 });
@@ -266,7 +270,7 @@ function startUlt(){
     for(let i = 0; i < 5; i++) later(0.12 + i * 0.11, () => {
       const d = 2.2 + i * 2.4, x = fx + Math.sin(f) * d, z = fz + Math.cos(f) * d;
       areaHit(x, z, 2.8, st.atk * 3.4, { push: 3, stun: 0.8, noUlt: true });
-      ringFx(x, z, 2.8, 0xFFB07A); parts.emit(x, 0.3, z, { n: 18, color: [0xC9B79C, 0xFFB07A, 0xE8DCC8], speed: 7, up: 5, life: 0.7, size: 1.4 });
+      ringFx(x, z, 2.8, 0xFFB07A); FX.scorch(x, z, 2.6); FX.burst(x, 0.8, z, 0xFFB07A, 3.2, 0.2); parts.emit(x, 0.3, z, { n: 18, color: [0xC9B79C, 0xFFB07A, 0xE8DCC8], speed: 7, up: 5, life: 0.7, size: 1.4 });
       shake(0.25); sfx.boom();
     });
   } else if(h.id === 'mage'){
@@ -281,7 +285,7 @@ function startUlt(){
     list.forEach((e, i) => later(0.08 + i * 0.12, () => {
       if(e.dead) return;
       const a = Math.atan2(e.x - p.x, e.z - p.z);
-      parts.emit(p.x, 0.8, p.z, { n: 10, color: [0x5B5F6B, 0xA9B0BC], speed: 3, up: 1, life: 0.4 });
+      parts.emit(p.x, 0.8, p.z, { n: 10, color: [0x5B5F6B, 0xA9B0BC], speed: 3, up: 1, life: 0.4 }); FX.glow(p.x, 1, p.z, 0x8A6BFF, 2.4, 0.3);
       p.x = e.x - Math.sin(a) * (e.r + 0.9); p.z = e.z - Math.cos(a) * (e.r + 0.9); p.face = a;
       p.nextCrit = true; damageEnemy(e, st.atk * 3.2, { fx: p.x, fz: p.z, push: 1.5, stun: 0.6, noUlt: true, melee: true });
       slashFx(p.x, p.z, a, 2.6, 160, 0xCFEFFF); play(p.ch, i % 2 ? 'Dualwield_Melee_Attack_Stab' : 'Dualwield_Melee_Attack_Slice', { loop: false, restart: true, speed: 1.8 });
@@ -368,11 +372,11 @@ function updateSkill(dt){
     const s = 21; p.vx = Math.sin(p.face) * s; p.vz = Math.cos(p.face) * s;
     for(const e of enemies){ if(e.dead || p.skillHit.has(e) || e.state === 'spawn') continue; if(dist(p, e) < 1.6 + e.r){ p.skillHit.add(e); damageEnemy(e, st.atk * 2.2, { fx: p.x, fz: p.z, push: 4, stun: 1.3 }); shake(0.2); } }
     for(const o of arena.obstacles) if(o.breakable && !o.dead && dist(p, o) < 1.8) breakObstacle(o);
-    parts.emit(p.x, 0.3, p.z, { n: 2, color: 0xBFD9FF, speed: 1, up: 1, life: 0.4 });
+    parts.emit(p.x, 0.3, p.z, { n: 2, color: 0xBFD9FF, speed: 1, up: 1, life: 0.4 }); if(Math.random() < 0.5) FX.glow(p.x, 1, p.z, 0x6FA8FF, 2.2, 0.25);
     if(p.skillT <= 0){ p.state = 'idle'; p.vx = p.vz = 0; if(up){ areaHit(p.x, p.z, 3.6, st.atk * 1.6, { push: 3, stun: 0.8 }); ringFx(p.x, p.z, 3.6, 0x9CC8FF); shake(0.3); sfx.boom(); } }
   } else if(h.id === 'barbarian'){
     p.whirlT -= dt; p.face += dt * 14;
-    if(p.whirlT <= 0){ p.whirlT = 0.24; sfx.swing();
+    if(p.whirlT <= 0){ p.whirlT = 0.24; sfx.swing(); FX.slash(p.x, p.z, p.face, 3.2 * (1 + bl('reach') * 0.18), 300, 0xFFC59A, { tilt: 0.12, dur: 0.24 });
       areaHit(p.x, p.z, 3.2 * (1 + bl('reach') * 0.18), st.atk * 0.55, { push: 0.6 });
       parts.emit(p.x, 0.8, p.z, { n: 6, color: 0xFFD2A8, speed: 7, up: 0.5, life: 0.3 });
       if(up) enemies.forEach(e => { if(!e.dead && !e.boss && dist(p, e) < 7){ const d = dist(p, e) || 1; e.kx -= (e.x - p.x) / d * 4; e.kz -= (e.z - p.z) / d * 4; } });
@@ -401,7 +405,7 @@ function meteorTargets(n){
 function meteorHit(x, z){
   areaHit(x, z, 4, G.run.stats.atk * 5, { push: 3, burn: 3 });
   parts.emit(x, 0.5, z, { n: 40, color: [0xFFE27A, 0xB49CFF, 0xFFFFFF, 0xFF9EDB], speed: 10, up: 6, life: 0.9, size: 1.6 });
-  ringFx(x, z, 4, 0xB49CFF); shake(0.45); hitstop = 0.05; sfx.boom();
+  ringFx(x, z, 4, 0xB49CFF); FX.pillar(x, z, 2.2, 7, 0xB49CFF, { dur: 0.5 }); FX.burst(x, 1.2, z, 0xFFE27A, 5, 0.25); FX.scorch(x, z, 3.2); shake(0.45); hitstop = 0.05; sfx.boom();
 }
 
 /* ---------- 적 ---------- */
@@ -525,6 +529,8 @@ function damageEnemy(e, amt, o = {}){
   floaters.add(e.x, 2.4 * (e.boss ? e.scale * 0.8 : 1), e.z, Math.max(1, Math.round(dmg)) + '', guarded ? 'guard' : crit ? 'crit' : o.dot ? 'heal' : '');
   if(!o.dot){
     flash(e.ch, crit ? 0xFFE27A : 0xffffff, crit ? 1.4 : 1);
+    FX.burst(e.x + (Math.random() - 0.5) * 0.4, 1.1 * (e.boss ? e.scale * 0.7 : 1), e.z + (Math.random() - 0.5) * 0.4, crit ? 0xFFD23F : guarded ? 0xFFE9A8 : 0xFFFFFF, crit ? 2.4 : 1.5);
+    if(o.melee) hitstop = Math.max(hitstop, crit ? 0.05 : 0.025);
     sfx.hit(crit);
     parts.emit(e.x, 1.2, e.z, { n: crit ? 10 : 5, color: crit ? [0xFFE27A, 0xFFFFFF] : [0xFFFFFF, 0xE8DCC8], speed: crit ? 6 : 4, up: 3, life: 0.4 });
     if(guarded){ parts.emit(e.x, 1.2, e.z, { n: 6, color: 0xFFD23F, speed: 5, up: 2, life: 0.3 }); }
@@ -549,7 +555,7 @@ function killEnemy(e){
   if(e.ring){ e.ch.obj.remove(e.ring); }
   unflash(e.ch);
   play(e.ch, e.boss ? 'Death_A' : 'Death_C_Skeletons', { loop: false, restart: true, speed: 1.1 });
-  sfx.bone(); parts.emit(e.x, 1, e.z, { n: e.elite ? 24 : 12, color: [0xF4EEDF, 0xE0D4BC, 0xFFFFFF], speed: 5, up: 4, life: 0.8, size: 1.3 });
+  sfx.bone(); FX.glow(e.x, 1, e.z, e.elite ? 0xFFD23F : 0xFFF4DC, e.elite ? 5 : 3, 0.35); parts.emit(e.x, 1, e.z, { n: e.elite ? 24 : 12, color: [0xF4EEDF, 0xE0D4BC, 0xFFFFFF], speed: 5, up: 4, life: 0.8, size: 1.3 });
   const r = G.run; if(e.boss) return; // 보스는 따로
   r.kills++; statAdd('kills'); if(P.ultLock <= 0) P.ult = Math.min(100, (P.ult || 0) + 2.5);
   r.score += (e.def.score + (e.elite ? 100 : 0));
@@ -860,27 +866,22 @@ function chainLightning(x, z, n, dmg){
     let best = null, bd = 8; for(const e of enemies){ if(e.dead || hit.has(e) || e.state === 'spawn') continue; const d = Math.hypot(e.x - cx, e.z - cz); if(d < bd){ bd = d; best = e; } }
     if(!best) break; hit.add(best); damageEnemy(best, dmg, { noProc: true }); cx = best.x; cz = best.z; pts.push(new THREE.Vector3(cx, 1.2, cz));
   }
-  if(pts.length > 1){ const geo = new THREE.BufferGeometry().setFromPoints(zig(pts)); const ln = new THREE.Line(geo, new THREE.LineBasicMaterial({ color: 0x9CE6FF, transparent: true, opacity: 1, fog: false })); E.scene.add(ln); lines.push({ ln, t: 0.22 }); sfx.zap(); }
+  if(pts.length > 1){ FX.bolt(zig(pts)); pts.slice(1).forEach(q => FX.burst(q.x, 1.2, q.z, 0x9CE6FF, 1.8)); sfx.zap(); }
 }
 function zig(pts){ const out = []; for(let i = 0; i < pts.length - 1; i++){ const a = pts[i], b = pts[i + 1]; for(let k = 0; k < 6; k++){ const t = k / 6; out.push(new THREE.Vector3(lerp(a.x, b.x, t) + (k ? (Math.random() - 0.5) * 0.6 : 0), 1.2 + (k ? (Math.random() - 0.5) * 0.5 : 0), lerp(a.z, b.z, t) + (k ? (Math.random() - 0.5) * 0.6 : 0))); } } out.push(pts[pts.length - 1]); return out; }
 
 /* ---------- 효과 모음 ---------- */
 const slashGeo = new THREE.RingGeometry(0.55, 1, 24, 1, 0, 1).rotateX(-Math.PI / 2);
 function slashFx(x, z, face, range, arc, color){
-  const a = arc * Math.PI / 180;
-  const geo = new THREE.RingGeometry(range * 0.45, range, 24, 1, -a / 2, a).rotateX(-Math.PI / 2);
-  const m = new THREE.Mesh(geo, new THREE.MeshBasicMaterial({ color, transparent: true, opacity: 0.55, depthWrite: false, side: THREE.DoubleSide, fog: false }));
-  m.position.set(x, 0.9, z); m.rotation.y = face + Math.PI / 2 - Math.PI; m.rotation.y = face - Math.PI / 2;
-  E.scene.add(m); lines.push({ ln: m, t: 0.14, fade: true, dispose: true });
+  slashFlip = !slashFlip;
+  FX.slash(x, z, face, range, arc, color, { tilt: (slashFlip ? 1 : -1) * (0.18 + Math.random() * 0.2), flip: slashFlip, dur: arc > 200 ? 0.26 : 0.2 });
+  if(arc > 200) FX.slash(x, z, face, range * 0.8, arc, 0xFFFFFF, { tilt: slashFlip ? -0.1 : 0.1, flip: !slashFlip, dur: 0.22, y: 0.7, width: 0.35 });
 }
 function ringFx(x, z, r, color){
-  const m = new THREE.Mesh(new THREE.RingGeometry(0.8, 1, 40).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ color, transparent: true, opacity: 0.9, depthWrite: false, fog: false }));
-  m.position.set(x, 0.12, z); m.scale.setScalar(r * 0.5); E.scene.add(m); lines.push({ ln: m, t: 0.35, max: 0.35, grow: r, dispose: true });
+  FX.shock(x, z, r, color);
+  parts.emit(x, 0.15, z, { n: Math.min(24, 6 + Math.round(r * 3)), color: [0xE8DCC8, 0xD6CBB4, color], speed: r * 2.2, up: 1.2, life: 0.5, size: 1.3, grav: 4 });
 }
-function dropFx(x, z, t, color){
-  const m = new THREE.Mesh(geoOrb, mat(color)); m.scale.setScalar(0.6); m.position.set(x, 14, z); E.scene.add(m);
-  lines.push({ ln: m, t, max: t, fall: true, x, z });
-}
+function dropFx(x, z, t, color){ FX.meteor(x, z, t, color); }
 function freezeFx(e){ e.ch.mats.forEach(m => { if(m.emissive){ m.emissive.setHex(0x66CCFF); m.emissiveIntensity = 0.8; } }); e.ch.flashT = 0; sfx.freeze(); }
 function unfreezeFx(e){ unflash(e.ch); parts.emit(e.x, 1, e.z, { n: 8, color: [0xCFF2FF, 0xFFFFFF], speed: 3, up: 2, life: 0.4 }); }
 function updateLines(dt){
@@ -918,6 +919,7 @@ function loadRoom(){
   const r = G.run, isl = curIsland(), kind = roomKind();
   clearWorld(false);
   arena = buildArena(isl, kind, (r.island * 31 + r.room * 7 + r.floor * 13 + 5) * 7919 + Math.floor(Math.random() * 1000));
+  ambient = new FX.Ambient(isl.id, arena.R);
   P.x = 0; P.z = arena.R - 4; P.face = Math.PI; P.vx = P.vz = P.kx = P.kz = 0; P.state = 'idle'; P.ch.obj.position.set(P.x, 0, P.z);
   E.camTarget.set(P.x, 0, P.z);
   P.shieldUp = bl('shield') > 0; r.hitThisRoom = false; roomCleared = false; roomActive = true; waveQueue = []; waveCd = 1.2; portal = null;
@@ -1130,7 +1132,8 @@ function clearWorld(all){
   lines.forEach(l => E.scene.remove(l.ln)); lines = [];
   timers = []; bossRef = null; UI.boss(null);
   if(portal){ E.scene.remove(portal.g); portal = null; }
-  tele && tele.clear(); parts && parts.clear(); floaters && floaters.clear();
+  tele && tele.clear(); parts && parts.clear(); floaters && floaters.clear(); FX.clearFx();
+  if(ambient){ ambient.dispose(); ambient = null; }
   if(arena){ E.scene.remove(arena.group); arena.group.traverse(o => { if(o.isInstancedMesh) o.dispose(); }); arena = null; }
   campChars.forEach(c => E.scene.remove(c.obj)); campChars = [];
   if(all){
@@ -1144,7 +1147,7 @@ function clearWorld(all){
 let campFire = null, campT = 0;
 export function enterCamp(){
   G.mode = 'camp'; clearWorld(true);
-  arena = buildArena(ISLANDS[0], 'camp', 4242);
+  arena = buildArena(ISLANDS[0], 'camp', 4242); ambient = new FX.Ambient('meadow', 10);
   // 텐트·모닥불
   const tent = E.props.tent.clone(true); tent.scale.setScalar(7); tent.position.set(-1.5, 0, -5.5); tent.rotation.y = 0.4; arena.group.add(tent);
   const logs = E.props.resource_lumber.clone(true); logs.scale.setScalar(4); logs.position.set(0, 0, 0); arena.group.add(logs);
@@ -1193,7 +1196,7 @@ function updateCamera(dt){
 function loop(){
   requestAnimationFrame(loop);
   let dt = Math.min(0.05, clock.getDelta());
-  if(G.mode === 'camp'){ updateCamp(dt); parts.update(dt); updateTimers(dt); E.renderer.render(E.scene, E.camera); return; }
+  if(G.mode === 'camp'){ updateCamp(dt); parts.update(dt); FX.updateFx(dt); if(ambient) ambient.update(dt); updateTimers(dt); E.renderer.render(E.scene, E.camera); return; }
   if(G.mode === 'loading' || !P){ E.renderer.render(E.scene, E.camera); return; }
   if(G.mode === 'pause' || G.mode === 'pick' || G.mode === 'result'){
     if(G.mode === 'result' || G.mode === 'pick'){ P.ch.mixer.update(dt); }
@@ -1202,10 +1205,10 @@ function loop(){
   if(hitstop > 0){ hitstop -= dt; dt *= 0.08; }
   if(slowmo > 0){ slowmo -= dt; dt *= 0.35; }
   elapsed += dt; G.run.time += dt;
-  updatePlayer(dt); updateEnemies(dt); updateProjs(dt); updateHazards(dt); updatePickups(dt); updateOrbit(dt); updateLines(dt); updateTimers(dt); updatePortal(dt); updateRoom(dt);
+  updatePlayer(dt); updateEnemies(dt); updateProjs(dt); updateHazards(dt); updatePickups(dt); updateOrbit(dt); updateLines(dt); FX.updateFx(dt); updateTimers(dt); updatePortal(dt); updateRoom(dt);
   if(bossRef && bossRef.hp <= 0 && !bossRef.dead) killBoss(bossRef);
   enemies.forEach(e => { if(e.boss && e.hp <= 0 && !e.dead) killBoss(e); });
-  tele.update(dt); parts.update(dt); floaters.update(dt);
+  tele.update(dt); parts.update(dt); floaters.update(dt); if(ambient) ambient.update(dt, P.x, P.z);
   if(arena) arena.decor.forEach(d => { if(d.cloud && d.obj){ d.a += dt * 0.01; d.obj.position.x = Math.cos(d.a) * d.d; d.obj.position.z = Math.sin(d.a) * d.d; } });
   updateCamera(dt);
   UI.hud(P, G.run, bossRef);
