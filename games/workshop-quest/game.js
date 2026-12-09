@@ -139,6 +139,7 @@ const ACH = [
   {id:'charm5', name:'부적 수집가', desc:'부적 다섯 가지를 모두 차 봐요'},
   {id:'charmAll', name:'부적 상자 완성', desc:'부적 일곱 가지를 모두 차 봐요'},
   {id:'thorn10', name:'따끔한 손님', desc:'압정 팔찌로 적을 누적 10마리 쓰러뜨려요'},
+  {id:'well5', name:'소원 다섯 번', desc:'소원 우물에 누적 5번 동전을 던져요'},
   {id:'sigdodge', name:'필살기 읽기', desc:'보스 필살기를 맞지 않고 3번 넘겨요'},
   {id:'shop1', name:'고양이 손님', desc:'떠돌이 고양이 상점에서 처음 사요'},
   {id:'shop10', name:'단골 손님', desc:'고양이 상점에서 누적 10번 사요'},
@@ -253,7 +254,7 @@ function newRun(startArea, weekly){
 }
 function weeklySeed(){ const wk = window.GameRank ? GameRank.weekKey() : '0'; let h = 7; for(const c of wk) h = (h * 31 + c.charCodeAt(0)) >>> 0; return h; }
 function maxHp(){ return run.baseHp + (run.lv - 1) * 4 + (run.bonusHp || 0); }
-function atk(){ return run.baseAtk + run.weapon.atk + run.weapon.plus + (run.bonusAtk || 0); }
+function atk(){ return run.baseAtk + run.weapon.atk + run.weapon.plus + (run.bonusAtk || 0) + (run.wellAtk || 0); }
 function def(){ return run.baseDef + run.armor.def + run.armor.plus + (run.bonusDef || 0); }
 function xpNeed(){ return Math.floor(6 + run.lv * 5 + Math.pow(run.lv, 1.6) * 1.5); }
 
@@ -336,9 +337,9 @@ function buildFloor(){
     for(let i = 0; i < 4; i++){ const r = pick(rooms), x = r.x + ri(0, r.w - 1), y = r.y + ri(0, r.h - 1); if(map[y * mw + x] === 1 && !itemAt(x, y)) items.push({x, y, k:'gold', v:Math.round((ri(3, 8) + run.floor) * (modIs('dark') ? 1.6 : 1))}); }
     // 방 사건: 커피 머신, 수상한 공구함, 도전의 종 (2층부터 한 층에 하나쯤)
     if(run.floor >= 3 && R() < .32){ for(let k = 0; k < 20; k++){ const r = pick(rooms.slice(1)); if(!r) break; const x = r.x + ri(1, Math.max(1, r.w - 2)), y = r.y + ri(1, Math.max(1, r.h - 2)); if(map[y * mw + x] === 1 && !itemAt(x, y) && !foeAt(x, y)){ items.push({x, y, k:'ev', ev:'shop'}); break; } } }
-    if(run.floor >= 2 && R() < .65){ const ev = pick(['machine', 'toolbox', 'bell']); for(let k = 0; k < 20; k++){ const r = pick(rooms.slice(1)); if(!r) break; const x = r.x + ri(1, Math.max(1, r.w - 2)), y = r.y + ri(1, Math.max(1, r.h - 2)); if(map[y * mw + x] === 1 && !itemAt(x, y) && !foeAt(x, y)){ items.push({x, y, k:'ev', ev}); break; } } }
+    if(run.floor >= 2 && R() < .65){ const ev = pick(['machine', 'toolbox', 'bell', 'well']); for(let k = 0; k < 20; k++){ const r = pick(rooms.slice(1)); if(!r) break; const x = r.x + ri(1, Math.max(1, r.w - 2)), y = r.y + ri(1, Math.max(1, r.h - 2)); if(map[y * mw + x] === 1 && !itemAt(x, y) && !foeAt(x, y)){ items.push({x, y, k:'ev', ev}); break; } } }
   }
-  run.floorTurns = 0; run.stuck = 0; goo.clear();
+  run.floorTurns = 0; run.stuck = 0; run.wellAtk = 0; goo.clear();
   if(run.mod){ const m = FLOOR_MODS[run.mod]; setTimeout(() => toast(`${m.ic} ${run.floor}층 ${m.name} · ${m.desc}`, true), 900); save.stats.mods = save.stats.mods || {}; save.stats.mods[run.mod] = 1; save.stats.modFloors = (save.stats.modFloors || 0) + 1; if(Object.keys(save.stats.mods).length >= 4) grant('mods4'); }
   if(charmIs('compass')) revealCompass();
   computeVis();
@@ -553,6 +554,18 @@ function bestLoot(x, y){ const tier = clamp(Math.floor(run.floor / 3) + 1, 0, 99
 function roomEvent(it){
   const x = it.x, y = it.y, scale = 1 + (run.floor - 1) * .09;
   if(it.ev === 'shop'){ setTimeout(() => { if(run && run.x === it.x && run.y === it.y) openShop(it); }, 200); return; }
+  if(it.ev === 'well'){ // 소원 우물: 동전을 던지면 작은 행운이 와요. 한 번만
+    const cost = 15 + run.floor * 2;
+    if(run.gold < cost){ if(!it.told){ it.told = true; toast(`소원 우물 · 동전 ${cost}개가 있으면 소원을 빌 수 있어요`); } return; }
+    items.splice(items.indexOf(it), 1); run.gold -= cost; sfx('gold');
+    for(let i = 0; i < 3; i++) fx.push({ring:true, x:x + .5, y:y + .55, t:.35 + i * .2, max:.35 + i * .2, c:'#5AC8FA'});
+    const r = Math.random(); let msg;
+    if(r < .38){ heal(maxHp()); msg = '맑은 물이 솟아요 · 체력을 모두 채웠어요'; }
+    else if(r < .68){ run.wellAtk = 3 + Math.floor(run.floor / 4); msg = `우물이 반짝여요 · 이 층에서 공격 +${run.wellAtk}`; }
+    else if(r < .9){ const back = cost * 2; run.gold += back; msg = `동전이 튀어 올라요 · ${back}개를 돌려받았어요`; for(let i = 0; i < 10; i++){ const a = Math.random() * TAU; fx.push({x:x + .5, y:y + .4, vx:Math.cos(a) * 2, vy:-2 - Math.random() * 2, t:.7, c:'#FFD23F', r:3}); } }
+    else { run.weapon.plus++; msg = `${run.weapon.name}이(가) 우물빛을 머금었어요 · 무기 +1`; }
+    toast('🪙 ' + msg, true); log('소원 우물에 동전을 던졌어요');
+    save.stats.wells = (save.stats.wells || 0) + 1; if(save.stats.wells >= 5) grant('well5'); persist(); updateHud(); return; }
   items.splice(items.indexOf(it), 1);
   if(it.ev === 'machine'){ heal(Math.ceil(maxHp() * .6)); toast('커피 머신이 따뜻한 커피를 내렸어요 · 체력 60% 회복'); log('커피 머신에서 커피를 마셨어요'); for(let i = 0; i < 6; i++) fx.push({puff:true, x:x + .5, y:y + .2, vx:(Math.random() - .5) * .4, vy:-.8 - Math.random() * .5, t:.9, max:.9, r:.18}); return; }
   if(it.ev === 'toolbox'){
@@ -1197,6 +1210,15 @@ function drawItem(it, x, y, s){
     ctx.fillStyle = '#3A2A1A'; for(const sx of [-1, 1]){ ctx.beginPath(); ctx.arc(sx * s * .055, -s * .09, s * .022, 0, TAU); ctx.fill(); }
     ctx.fillStyle = '#FF8FA8'; ctx.beginPath(); ctx.arc(0, -s * .05, s * .016, 0, TAU); ctx.fill();
     ctx.fillStyle = '#FFB800'; ctx.beginPath(); ctx.arc(s * .19, s * .0, s * .05, 0, TAU); ctx.fill(); ctx.fillStyle = '#FFE38A'; ctx.beginPath(); ctx.arc(s * .18, -s * .01, s * .02, 0, TAU); ctx.fill(); }
+  else if(k === 'ev' && it.ev === 'well'){ // 소원 우물: 돌 테두리 + 반짝이는 물 + 작은 지붕
+    const tt = performance.now() / 1000;
+    ctx.fillStyle = '#9AA1AE'; ctx.beginPath(); ctx.ellipse(0, s * .08, s * .3, s * .17, 0, 0, TAU); ctx.fill();
+    ctx.fillStyle = '#7C8391'; for(let i = 0; i < 8; i++){ const a = i / 8 * TAU; ctx.beginPath(); ctx.ellipse(Math.cos(a) * s * .25, s * .08 + Math.sin(a) * s * .13, s * .07, s * .045, 0, 0, TAU); ctx.fill(); }
+    const g = ctx.createRadialGradient(0, s * .06, 1, 0, s * .08, s * .2); g.addColorStop(0, '#BFF0FF'); g.addColorStop(1, '#2F9BFF'); ctx.fillStyle = g; ctx.beginPath(); ctx.ellipse(0, s * .07, s * .2, s * .1, 0, 0, TAU); ctx.fill();
+    ctx.strokeStyle = 'rgba(255,255,255,.8)'; ctx.lineWidth = 1.5; const rp = (tt * .8) % 1; ctx.globalAlpha = 1 - rp; ctx.beginPath(); ctx.ellipse(0, s * .07, s * .18 * rp, s * .09 * rp, 0, 0, TAU); ctx.stroke(); ctx.globalAlpha = 1;
+    ctx.fillStyle = '#8A5A2B'; ctx.fillRect(-s * .26, -s * .34, s * .04, s * .4); ctx.fillRect(s * .22, -s * .34, s * .04, s * .4);
+    ctx.fillStyle = '#C0392B'; ctx.beginPath(); ctx.moveTo(-s * .34, -s * .3); ctx.lineTo(0, -s * .48); ctx.lineTo(s * .34, -s * .3); ctx.closePath(); ctx.fill();
+    ctx.fillStyle = '#FFD23F'; ctx.beginPath(); ctx.arc(s * .02, -s * .02 + Math.sin(tt * 3) * s * .02, s * .04, 0, TAU); ctx.fill(); }
   else if(k === 'ev' && it.ev === 'bell'){ // 도전의 종
     const sw = Math.sin(performance.now() / 500) * .15; ctx.strokeStyle = '#8A5A2B'; ctx.lineWidth = s * .05; ctx.beginPath(); ctx.moveTo(-s * .22, s * .22); ctx.lineTo(-s * .22, -s * .32); ctx.lineTo(s * .22, -s * .32); ctx.lineTo(s * .22, s * .22); ctx.stroke();
     ctx.save(); ctx.translate(0, -s * .3); ctx.rotate(sw); const g = ctx.createLinearGradient(-s * .15, 0, s * .15, 0); g.addColorStop(0, '#E39A00'); g.addColorStop(.5, '#FFE38A'); g.addColorStop(1, '#C98400'); ctx.fillStyle = g;
