@@ -108,7 +108,13 @@ export const UI = {
     $('heroCards').innerHTML = HERO_ORDER.map(id => { const h = HEROES[id], own = !!s.heroes[id];
       return `<button class="hcard ${s.hero === id ? 'on' : ''} ${own ? '' : 'lock'}" data-h="${id}"><span class="dot" style="background:${h.color}">${own ? h.name[0] : '🔒'}</span><b>${h.name}</b><small>${own ? (s.hero === id ? '선택됨' : '고르기') : `💎 ${h.price}`}</small></button>`; }).join('');
     const h = HEROES[s.hero];
-    $('heroInfo').innerHTML = `<b>${h.name}</b> · ${esc(h.desc)}<br>특기: ${esc(h.passive)}<br>기술 <b>${esc(h.skill.name)}</b>: ${esc(h.skill.desc)}<br>필살기 <b>${esc(h.ult.name)}</b>: ${esc(h.ult.desc)} (때릴수록 게이지가 차요)<div class="stats"><span>체력 ${h.hp}</span><span>공격 ${h.atk}</span><span>속도 ${h.spd}</span><span>${h.ranged ? '원거리' : '근거리'}</span></div>`;
+    const mx = k => Math.max(...HERO_ORDER.map(id => HEROES[id][k])), bar = (lab, v, k) => `<div class="sbar"><small>${lab}</small><i><em style="width:${Math.round(v / mx(k) * 100)}%;background:${h.color}"></em></i><b>${v}</b></div>`;
+    $('heroInfo').innerHTML = `<div class="hi-head"><span class="hi-dot" style="background:${h.color}">${h.name[0]}</span><div><b>${h.name}</b><span class="tag">${h.ranged ? '원거리' : '근거리'}</span><p>${esc(h.desc)}</p></div></div>
+      <div class="ab"><span class="abi" style="--c:#34C759">🛡️</span><div><small>특기</small><p>${esc(h.passive)}</p></div></div>
+      <div class="ab"><span class="abi" style="--c:#007AFF">⚡</span><div><small>기술 · ${h.skill.cd}초</small><p><b>${esc(h.skill.name)}</b> ${esc(h.skill.desc)}</p></div></div>
+      <div class="ab"><span class="abi" style="--c:#FF9500">✨</span><div><small>필살기 · 때릴수록 충전</small><p><b>${esc(h.ult.name)}</b> ${esc(h.ult.desc)}</p></div></div>
+      <div class="sbars">${bar('체력', h.hp, 'hp')}${bar('공격', h.atk, 'atk')}${bar('속도', h.spd, 'spd')}</div>`;
+    $('heroInfo').onclick = () => $('heroInfo').classList.toggle('full');
     document.querySelectorAll('.hcard').forEach(b => b.onclick = () => {
       initAudio(); const id = b.dataset.h, hh = HEROES[id];
       if(!s.heroes[id]){
@@ -120,10 +126,10 @@ export const UI = {
       s.hero = id; g.persist(); UI.camp(); g.buildCampHeroes(); g.cheer();
     });
     $('goNormal').onclick = () => { sfx.click(); g.startRun('normal'); };
-    const hard = $('goHard'); hard.disabled = !s.cleared.normal; hard.textContent = s.cleared.normal ? '어려움 (점수 ×1.5)' : '🔒 어려움 (원정을 끝내면)';
-    hard.onclick = () => { if(!s.cleared.normal) return; sfx.click(); g.startRun('hard'); };
-    const tw = $('goTower'); tw.disabled = !s.unlocked.tower; tw.textContent = s.unlocked.tower ? `끝없는 탑 (최고 ${s.best.tower}층)` : '🔒 끝없는 탑 (섬 3을 깨면)';
-    tw.onclick = () => { if(!s.unlocked.tower) return; sfx.click(); g.startRun('tower'); };
+    const hard = $('goHard'); hard.classList.toggle('locked', !s.cleared.normal); hard.textContent = s.cleared.normal ? '어려움 · 점수 ×1.5' : '어려움 🔒';
+    hard.onclick = () => { sfx.click(); if(!s.cleared.normal){ toast('원정을 한 번 끝내면 열려요!'); return; } g.startRun('hard'); };
+    const tw = $('goTower'); tw.classList.toggle('locked', !s.unlocked.tower); tw.textContent = s.unlocked.tower ? `끝없는 탑 · 최고 ${s.best.tower}층` : '끝없는 탑 🔒';
+    tw.onclick = () => { sfx.click(); if(!s.unlocked.tower){ toast('섬 3을 깨면 열려요!'); return; } g.startRun('tower'); };
     document.querySelectorAll('[data-open]').forEach(b => b.onclick = () => { initAudio(); sfx.click(); ({ forge: openForge, ach: openAch, rank: openRank, help: openHelp, settings: () => openSettings(false) })[b.dataset.open](); });
   },
   result({ win, r, dust, entries, towerScore }){
