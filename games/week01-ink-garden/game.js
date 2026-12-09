@@ -417,7 +417,7 @@ function newRun(charId, stageId){
        revive:save.shop.revive ? 1 : 0, moved:0};
   P.w[CH.weapon] = 1;
   recalc(); P.hp = P.maxHp;
-  enemies = []; stains = []; splats = []; bullets = []; eshots = []; gems = []; parts = []; flowers = []; texts = []; pools = []; chests = []; beams = []; swings = []; clips = [];
+  critters = []; enemies = []; stains = []; splats = []; bullets = []; eshots = []; gems = []; parts = []; flowers = []; texts = []; pools = []; chests = []; beams = []; swings = []; clips = [];
   time = 0; kills = 0; spawnAcc = 0; nextId = 1; shake = 0; hitstop = 0; pendingLv = 0; boss = null; lastHitAt = 0; bfx = [];
   rerolls = save.shop.reroll || 0;
   run = {charId:CH.id, stage:ST.id, evolved:0, noHitBest:0, win:false, chestsOpened:0, bosses:0};
@@ -1183,6 +1183,47 @@ function flowerSprite(col, petals){
   g.fillStyle = '#FFFFFF'; g.beginPath(); g.arc(o, o, 2.6, 0, TAU); g.fill(); g.fillStyle = '#FFC21A'; g.beginPath(); g.arc(o, o, 1.6, 0, TAU); g.fill();
   return ARTC[key] = {c, o:R, K};
 }
+// 정원에 사는 작은 생물: 종이학·종이 뭉치와 비둘기·잠자리, 꽃을 찾아오는 나비, 밤엔 반딧불
+let critters = [];
+function drawCritters(x0, y0, vw, vh){
+  const dt = 1 / 60, sid = ST ? ST.id : 0, night = TH === 'night', ink = TH === 'sumi' ? '#2B2D33' : null;
+  const want = {crane:sid === 0 ? 3 : 0, ball:sid === 1 ? 2 : 0, pigeon:sid === 1 ? 2 : 0, fly:sid === 2 ? 3 : 0, bfly:Math.min(5, Math.floor(flowers.length / 6)), fire:night ? 10 : 0};
+  const have = {}; for(const c of critters) have[c.k] = (have[c.k] || 0) + 1;
+  for(const k in want) if((have[k] || 0) < want[k] && Math.random() < .02){
+    const side = Math.random() < .5 ? -1 : 1, c = {k, t:0, ph:Math.random() * 9};
+    if(k === 'crane' || k === 'ball'){ c.x = side < 0 ? x0 - 40 : x0 + vw + 40; c.y = y0 + vh * (k === 'ball' ? .55 + Math.random() * .4 : .1 + Math.random() * .5); c.vx = -side * (k === 'crane' ? 55 : 70); c.vy = k === 'crane' ? -6 : 0; }
+    else { c.x = x0 + Math.random() * vw; c.y = y0 + Math.random() * vh; c.vx = 0; c.vy = 0; }
+    if(k === 'bfly' && flowers.length){ const f = flowers[Math.floor(Math.random() * flowers.length)]; c.x = f.x + rnd(-120, 120); c.y = f.y - 160; c.tg = f; c.col = (ST.flowers || ['#FF9F6B'])[Math.floor(Math.random() * 4) % (ST.flowers || [1]).length]; }
+    critters.push(c);
+  }
+  for(const c of critters){
+    c.t += dt;
+    if(c.k === 'bfly'){ if(!c.tg || !flowers.includes(c.tg)){ c.tg = flowers.length ? flowers[Math.floor(Math.random() * flowers.length)] : null; if(!c.tg){ c.dead = true; continue; } }
+      const dx = c.tg.x - c.x, dy = c.tg.y - 10 - c.y, d = Math.hypot(dx, dy) || 1; if(d > 14){ c.vx += dx / d * 140 * dt; c.vy += dy / d * 140 * dt; } else if(Math.random() < .01) c.tg = null;
+      c.vx *= .96; c.vy *= .96; c.vx += Math.sin(c.t * 7 + c.ph) * 8; c.vy += Math.cos(c.t * 5 + c.ph) * 8; }
+    else if(c.k === 'fire'){ c.vx = Math.sin(c.t * .7 + c.ph) * 18; c.vy = Math.cos(c.t * .5 + c.ph * 1.3) * 14; }
+    else if(c.k === 'fly'){ if(Math.random() < .02){ c.vx = rnd(-160, 160); c.vy = rnd(-100, 100); } c.vx *= .97; c.vy *= .97; }
+    else if(c.k === 'pigeon'){ if(Math.hypot(P.x - c.x, P.y - c.y) < 90 && !c.fly){ c.fly = 1; c.vx = (c.x - P.x) * 3; c.vy = -160; } if(c.fly){ c.vy -= 30 * dt; } else if(Math.random() < .02){ c.hop = .25; c.vx = rnd(-40, 40); } if(c.hop > 0){ c.hop -= dt; } else if(!c.fly){ c.vx = 0; } }
+    c.x += c.vx * dt; c.y += c.vy * dt;
+    if(c.x < x0 - 200 || c.x > x0 + vw + 200 || c.y < y0 - 200 || c.y > y0 + vh + 200) c.dead = true;
+    if(c.x < x0 - 30 || c.x > x0 + vw + 30 || c.y < y0 - 30 || c.y > y0 + vh + 30) continue;
+    ctx.save(); ctx.translate(c.x, c.y); if(c.k !== 'fire') ctx.scale(1.5, 1.5);
+    if(c.k === 'crane'){ const f = Math.sin(c.t * 6 + c.ph); ctx.scale(c.vx > 0 ? 1 : -1, 1); ctx.fillStyle = ink || (night ? 'rgba(230,236,255,.85)' : '#FFFFFF'); ctx.strokeStyle = 'rgba(40,40,60,.35)'; ctx.lineWidth = 1;
+      ctx.beginPath(); ctx.moveTo(-14, 0); ctx.lineTo(12, -2); ctx.lineTo(16, -8); ctx.lineTo(14, 1); ctx.closePath(); ctx.fill(); ctx.stroke();
+      ctx.beginPath(); ctx.moveTo(-2, -1); ctx.lineTo(-8, -14 * f); ctx.lineTo(4, -1); ctx.closePath(); ctx.fill(); ctx.stroke(); }
+    else if(c.k === 'ball'){ ctx.rotate(c.t * (c.vx > 0 ? 4 : -4)); ctx.fillStyle = ink || '#EDE6D6'; ctx.strokeStyle = 'rgba(60,50,40,.4)'; ctx.lineWidth = 1; ctx.beginPath(); for(let i = 0; i < 9; i++){ const a = i / 9 * TAU, r = 9 + (i % 2) * 3; ctx.lineTo(Math.cos(a) * r, Math.sin(a) * r); } ctx.closePath(); ctx.fill(); ctx.stroke(); ctx.beginPath(); ctx.moveTo(-5, -2); ctx.lineTo(4, 3); ctx.moveTo(-2, 5); ctx.lineTo(3, -5); ctx.stroke(); }
+    else if(c.k === 'pigeon'){ const peck = !c.fly && Math.sin(c.t * 5 + c.ph) > .8 ? 3 : 0, flap = c.fly ? Math.sin(c.t * 20) * 8 : 0; ctx.scale(c.vx > 0 ? -1 : 1, 1); ctx.fillStyle = ink || '#8E93A3';
+      ctx.beginPath(); ctx.ellipse(0, 0, 9, 6, 0, 0, TAU); ctx.fill(); ctx.beginPath(); ctx.arc(-8, -5 + peck, 4, 0, TAU); ctx.fill(); ctx.fillStyle = '#E79A3B'; ctx.fillRect(-13, -5 + peck, 3, 1.5);
+      ctx.fillStyle = ink || '#6E7384'; ctx.beginPath(); ctx.ellipse(2, -2 - flap, 6, 3, -.3, 0, TAU); ctx.fill(); }
+    else if(c.k === 'fly'){ const f = Math.abs(Math.sin(c.t * 30)); ctx.rotate(Math.atan2(c.vy, c.vx)); ctx.fillStyle = ink || '#3D7BD9'; ctx.fillRect(-10, -1.2, 16, 2.4); ctx.fillStyle = `rgba(200,230,255,${.5 + f * .3})`; for(const sg of [-1, 1]){ ctx.beginPath(); ctx.ellipse(0, sg * 5 * f, 7, 2.5, 0, 0, TAU); ctx.fill(); } }
+    else if(c.k === 'bfly'){ const f = .25 + Math.abs(Math.sin(c.t * 14 + c.ph)) * .75; ctx.fillStyle = ink || c.col || '#FF9F6B'; ctx.globalAlpha = .9;
+      for(const sg of [-1, 1]){ ctx.beginPath(); ctx.ellipse(sg * 5 * f, -2, 6 * f, 7, sg * .4, 0, TAU); ctx.fill(); ctx.beginPath(); ctx.ellipse(sg * 3.5 * f, 4, 3.5 * f, 4, sg * .3, 0, TAU); ctx.fill(); }
+      ctx.fillStyle = 'rgba(40,40,50,.8)'; ctx.fillRect(-.8, -5, 1.6, 10); }
+    else if(c.k === 'fire'){ const tw = .4 + .6 * Math.abs(Math.sin(c.t * 2 + c.ph)); ctx.globalCompositeOperation = 'lighter'; const gs = glowSprite('#D8FF8A', 16); ctx.globalAlpha = tw * .8; ctx.drawImage(gs.c, -12, -12, 24, 24); ctx.globalAlpha = tw; ctx.fillStyle = '#F4FFD0'; ctx.beginPath(); ctx.arc(0, 0, 1.8, 0, TAU); ctx.fill(); }
+    ctx.restore();
+  }
+  if(critters.some(c => c.dead)) critters = critters.filter(c => !c.dead);
+}
 function drawFlower(f){
   const s = f.s * f.g; if(s < .3) return;
   if(TH === 'night'){ ctx.globalCompositeOperation = 'lighter'; const gs = glowSprite(f.c, 32); ctx.globalAlpha = .5 + Math.sin(time * 2 + f.x) * .15; ctx.drawImage(gs.c, f.x - s * 3.2, f.y - s * 3.2, s * 6.4, s * 6.4); ctx.globalAlpha = 1; ctx.globalCompositeOperation = 'source-over'; }
@@ -1265,6 +1306,7 @@ function draw(){
   if(P.trail && P.trail.length > 1){ ctx.lineCap = 'round'; ctx.lineJoin = 'round'; for(let i = 1; i < P.trail.length; i++){ const a = P.trail[i - 1], b = P.trail[i], k = i / P.trail.length; ctx.strokeStyle = CH.color; ctx.globalAlpha = .07 * k; ctx.lineWidth = P.r * (.3 + k * .7); ctx.beginPath(); ctx.moveTo(a[0], a[1]); ctx.lineTo(b[0], b[1]); ctx.stroke(); } ctx.globalAlpha = 1; ctx.lineCap = 'butt'; }
   if(!P.trail) P.trail = []; const lt = P.trail[P.trail.length - 1]; if(!lt || Math.hypot(lt[0] - P.x, lt[1] - P.y) > 6){ P.trail.push([P.x, P.y]); if(P.trail.length > 26) P.trail.shift(); }
   for(const f of flowers) if(vis(f.x, f.y, 12)) drawFlower(f);
+  drawCritters(x0, y0, vw, vh);
   // 웅덩이
   for(const pl of pools){ ctx.fillStyle = `rgba(0,122,255,${.18 * Math.min(1, pl.t)})`; blobPath(pl.x, pl.y, pl.r, time * 2, pl.x, 12); ctx.fill(); }
   // 물결·고리·섬광
