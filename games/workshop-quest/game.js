@@ -126,6 +126,7 @@ const ACH = [
   {id:'mimic', name:'뚜껑 닫기', desc:'공구함 미믹을 쓰러뜨려요'},
   {id:'set', name:'한 벌 맞춤', desc:'같은 상표의 무기와 옷을 함께 입어요'},
   {id:'charm', name:'첫 부적', desc:'부적을 처음 차요'},
+  {id:'mods4', name:'별별 날', desc:'정전·마감 날·창고 대방출·조용한 밤을 모두 겪어요'},
   {id:'charm5', name:'부적 수집가', desc:'부적 다섯 가지를 모두 차 봐요'},
   {id:'sigdodge', name:'필살기 읽기', desc:'보스 필살기를 맞지 않고 3번 넘겨요'}
 ];
@@ -242,6 +243,14 @@ function def(){ return run.baseDef + run.armor.def + run.armor.plus + (run.bonus
 function xpNeed(){ return Math.floor(6 + run.lv * 5 + Math.pow(run.lv, 1.6) * 1.5); }
 
 /* ───────── 지도 만들기 ───────── */
+// 층 분위기: 3층부터 가끔 층 전체에 특별한 일이 생겨요
+const FLOOR_MODS = {
+  dark:  {name:'정전', ic:'🕯️', desc:'불이 나갔어요. 시야가 좁지만 금화가 1.6배'},
+  rush:  {name:'마감 날', ic:'⏰', desc:'일꾼 로봇이 잔뜩! 경험치 1.3배'},
+  sale:  {name:'창고 대방출', ic:'📦', desc:'바닥에 물건이 훨씬 많아요'},
+  quiet: {name:'조용한 밤', ic:'🌙', desc:'모두 잠들었어요. 살금살금 지나가요'}
+};
+const modIs = id => run && run.mod === id;
 function buildFloor(){
   R = rng(run.seed * 131 + run.floor * 7919);
   const bossF = isBossFloor(run.floor);
@@ -249,6 +258,7 @@ function buildFloor(){
   map = new Uint8Array(mw * mh); // 0 벽 1 바닥 2 계단
   seen = new Uint8Array(mw * mh); vis = new Uint8Array(mw * mh);
   foes = []; items = []; fx = []; texts = []; boss = null;
+  run.mod = (!bossF && run.floor >= 3 && R() < .38) ? pick(Object.keys(FLOOR_MODS)) : null;
   const rooms = [];
   if(bossF){
     rooms.push({x:2, y:2, w:mw - 4, h:mh - 4});
@@ -296,23 +306,24 @@ function buildFloor(){
       toast(`${J(FOES[kind].name, '이', '가')} 지키고 있어요`, true); sfx('boss'); bossIntro = {t:0, max:2.6, sub:area().name + '의 주인'};
     }
   } else {
-    const n = 6 + Math.floor(run.floor * .8) + Math.floor(deep * .5);
+    const n = Math.round((6 + Math.floor(run.floor * .8) + Math.floor(deep * .5)) * (modIs('rush') ? 1.5 : 1));
     for(let i = 0; i < n; i++){
       const r = pick(rooms.slice(1)); if(!r) break;
       const x = r.x + ri(0, r.w - 1), y = r.y + ri(0, r.h - 1);
       if(map[y * mw + x] !== 1 || foeAt(x, y)) continue;
       const pool = deep > 0 ? AREAS[ri(2, 4)].foes : area().foes;
       const f = spawnFoe(pick(pool), x, y, scale);
-      f.sleep = R() < .45;
+      f.sleep = modIs('quiet') || R() < .45;
     }
     // 물건
-    const ni = 5 + ri(0, 3);
+    const ni = 5 + ri(0, 3) + (modIs('sale') ? 6 : 0);
     for(let i = 0; i < ni; i++){ const r = pick(rooms), x = r.x + ri(0, r.w - 1), y = r.y + ri(0, r.h - 1); if(map[y * mw + x] === 1 && !itemAt(x, y)) items.push(rollItem(x, y)); }
-    for(let i = 0; i < 4; i++){ const r = pick(rooms), x = r.x + ri(0, r.w - 1), y = r.y + ri(0, r.h - 1); if(map[y * mw + x] === 1 && !itemAt(x, y)) items.push({x, y, k:'gold', v:ri(3, 8) + run.floor}); }
+    for(let i = 0; i < 4; i++){ const r = pick(rooms), x = r.x + ri(0, r.w - 1), y = r.y + ri(0, r.h - 1); if(map[y * mw + x] === 1 && !itemAt(x, y)) items.push({x, y, k:'gold', v:Math.round((ri(3, 8) + run.floor) * (modIs('dark') ? 1.6 : 1))}); }
     // 방 사건: 커피 머신, 수상한 공구함, 도전의 종 (2층부터 한 층에 하나쯤)
     if(run.floor >= 2 && R() < .65){ const ev = pick(['machine', 'toolbox', 'bell']); for(let k = 0; k < 20; k++){ const r = pick(rooms.slice(1)); if(!r) break; const x = r.x + ri(1, Math.max(1, r.w - 2)), y = r.y + ri(1, Math.max(1, r.h - 2)); if(map[y * mw + x] === 1 && !itemAt(x, y) && !foeAt(x, y)){ items.push({x, y, k:'ev', ev}); break; } } }
   }
   run.floorTurns = 0; run.stuck = 0; goo.clear();
+  if(run.mod){ const m = FLOOR_MODS[run.mod]; setTimeout(() => toast(`${m.ic} ${run.floor}층 ${m.name} · ${m.desc}`, true), 900); save.stats.mods = save.stats.mods || {}; save.stats.mods[run.mod] = 1; save.stats.modFloors = (save.stats.modFloors || 0) + 1; if(Object.keys(save.stats.mods).length >= 4) grant('mods4'); }
   computeVis();
   cam.x = run.x; cam.y = run.y;
   R = Math.random; // 전투 난수는 그때그때
@@ -354,7 +365,7 @@ const itemAt = (x, y) => items.find(i => i.x === x && i.y === y);
 /* 시야: 둘레 칸까지 직선을 그어 벽에 막히면 멈춰요 */
 function computeVis(){
   vis.fill(0);
-  const r = run.sight + (isBossFloor(run.floor) ? 6 : 0) + (charmIs('lens') ? 2 : 0);
+  const r = run.sight + (isBossFloor(run.floor) ? 6 : 0) + (charmIs('lens') ? 2 : 0) - (modIs('dark') ? 1 : 0);
   for(let a = 0; a < 360; a += 2){
     const dx = Math.cos(a * Math.PI / 180), dy = Math.sin(a * Math.PI / 180);
     let x = run.x + .5, y = run.y + .5;
@@ -484,7 +495,7 @@ function killFoe(f){
   if(f.boss){ shake = Math.max(shake, .8); fx.push({sweep:true, t:.7, max:.7}); for(let i = 0; i < 4; i++) fx.push({ring:true, x:f.x + 1, y:f.y + 1, t:.4 + i * .15, max:.4 + i * .15, c:i % 2 ? '#FFD23F' : '#FFFFFF'}); }
   for(let i = 0; i < (f.boss ? 9 : 4); i++){ const a = Math.random() * TAU; fx.push({puff:true, x:f.x + .5 + (f.boss ? .5 : 0) + Math.cos(a) * .2, y:f.y + .5 + (f.boss ? .5 : 0) + Math.sin(a) * .15, vx:Math.cos(a) * .9, vy:Math.sin(a) * .6 - .4, t:.55 + Math.random() * .2, max:.7, r:.22 + Math.random() * .14}); }
   for(let i = 0; i < (f.boss ? 40 : 10); i++){ const a = Math.random() * TAU, s = Math.random() * 3 + 1; fx.push({x:f.x + .5 + (f.boss ? .5 : 0), y:f.y + .5 + (f.boss ? .5 : 0), vx:Math.cos(a) * s, vy:Math.sin(a) * s, t:.6 + Math.random() * .3, c:f.col, r:3 + Math.random() * 4}); }
-  gainXp(Math.round(f.xp * (1 + hubLv('xp') * .1)));
+  gainXp(Math.round(f.xp * (1 + hubLv('xp') * .1) * (modIs('rush') ? 1.3 : 1)));
   // 재료와 돈
   const am = area().mat, deep = run.floor > TOTAL_FLOORS;
   if(Math.random() < .55 || f.boss){ const n = f.boss ? 12 + areaIdx() * 4 : 1 + (Math.random() < .3 ? 1 : 0); const m = deep ? pick(Object.keys(MATS)) : am; run.mats[m] += n; log(`${MATS[m].name} ${n}개를 얻었어요`); }
@@ -1208,6 +1219,8 @@ function drawWorld(dt, t, ox, oy, x0, y0, x1, y1, A){
   const lg = ctx.createRadialGradient(hx, hy, TS * 1.2, hx, hy, Math.max(W, H) * .75);
   lg.addColorStop(0, 'rgba(255,236,200,0)'); lg.addColorStop(.55, `rgba(${dr},${dg},${db},${.06 + (1 - fl) * .1})`); lg.addColorStop(1, `rgba(${dr},${dg},${db},${.22 + (1 - fl) * .2})`);
   ctx.fillStyle = lg; ctx.fillRect(0, 0, W, H);
+  if(modIs('dark')){ const dk = ctx.createRadialGradient(hx, hy, TS * 1.6, hx, hy, TS * 6.5); dk.addColorStop(0, 'rgba(20,22,40,0)'); dk.addColorStop(1, 'rgba(20,22,40,.55)'); ctx.fillStyle = dk; ctx.fillRect(0, 0, W, H); }
+  if(modIs('quiet')){ ctx.fillStyle = 'rgba(60,70,140,.08)'; ctx.fillRect(0, 0, W, H); }
   const warm = ctx.createRadialGradient(hx, hy, 0, hx, hy, TS * 3); warm.addColorStop(0, `rgba(${lr},${lgr},${lb},${.16 * fl})`); warm.addColorStop(1, `rgba(${lr},${lgr},${lb},0)`);
   ctx.globalCompositeOperation = 'lighter'; ctx.fillStyle = warm; ctx.fillRect(hx - TS * 3, hy - TS * 3, TS * 6, TS * 6); ctx.globalCompositeOperation = 'source-over';
 }
@@ -1432,6 +1445,7 @@ function updateGoal(){
   else main = '파란 계단 찾기';
   if(deep){ const k = DEEP_BOSS_EVERY - ((run.floor - TOTAL_FLOORS - 1) % DEEP_BOSS_EVERY) - 1; sub = bf ? '깊은 창고 · 창고 지기 층' : `깊은 창고 · 창고 지기까지 ${k}층`; }
   else { const k = FLOORS_PER - ((run.floor - 1) % FLOORS_PER) - 1; sub = `${areaIdx() + 1}/${AREAS.length} ${area().name} · ` + (bf ? '보스 층' : `보스까지 ${k}층`); }
+  if(run.mod) sub = `${FLOOR_MODS[run.mod].ic} ${FLOOR_MODS[run.mod].name} · ` + sub;
   $('goalTxt').textContent = main; $('goalSub').textContent = sub;
   $('goalDots').innerHTML = deep ? '' : Array.from({length:FLOORS_PER}, (_, i) => { const f = areaIdx() * FLOORS_PER + i + 1; return `<i class="${f < run.floor ? 'ok' : f === run.floor ? 'now' : ''}${i === FLOORS_PER - 1 ? ' bs' : ''}"></i>`; }).join('');
   const c = tutCurrent(), co = $('coach');
@@ -1625,6 +1639,6 @@ addEventListener('pointerdown', () => { audio(); if(actx && actx.state === 'susp
 resize(); showScreen('scrTitle');
 if(window.GameRank) GameRank.init('workshop').then(r => { if(!r) return; showScreen('scrRank'); if(r.error) toast(r.error); else toast(`랭킹에 올렸어요${r.rank ? ' · ' + r.rank + '위' : ''}`); });
 requestAnimationFrame(loop);
-window.__wq = {get state(){ return state; }, get run(){ return run; }, get foes(){ return foes; }, get map(){ return map; }, get mw(){ return mw; }, get items(){ return items; }, act:playerAct, descend, sfx, goo, Music, get save(){ return save; },
+window.__wq = {buildFloorKeep, get state(){ return state; }, get run(){ return run; }, get foes(){ return foes; }, get map(){ return map; }, get mw(){ return mw; }, get items(){ return items; }, act:playerAct, descend, sfx, goo, Music, get save(){ return save; },
   tp:() => { if(run.stairs){ run.x = run.stairs[0]; run.y = run.stairs[1]; computeVis(); updateHud(); } }, god:() => { run.baseHp = 9999; run.hp = 9999; run.baseAtk = 999; }, newRun, startPlay, spawnFoe, walk};
 })();
