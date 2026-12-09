@@ -113,6 +113,7 @@ function updatePlayer(dt){
   p.hitComboT -= dt; if(p.hitComboT <= 0 && p.hitCombo){ p.hitCombo = 0; UI.combo(0); }
   const mv = moveVec(), moving = Math.hypot(mv.x, mv.z) > 0.15;
   if(p.hookPull){ const h = p.hookPull; h.t += dt / 0.22; const k = Math.min(1, h.t), q = 1 - (1 - k) * (1 - k); p.x = h.fx + (h.tx - h.fx) * q; p.z = h.fz + (h.tz - h.fz) * q; if(Math.random() < 0.6) parts.emit(p.x, 1, p.z, { n: 1, color: 0x3DD6C9, speed: 0.5, up: 0.2, life: 0.3, grav: 0 }); if(k >= 1){ p.hookPull = null; collideWorld(p); } }
+  if(p.dashBuff > 0){ p.dashBuff -= dt; if(Math.random() < dt * 22) parts.emit(p.x + (Math.random() - .5) * 1.1, 0.3 + Math.random() * 1.4, p.z + (Math.random() - .5) * 1.1, { n: 1, color: [0xBFF5E0, 0xFFFFFF], speed: 2.5, up: 0.4, life: 0.3 }); }
   if(p.cloverT > 0){ p.cloverT -= dt; if(Math.random() < dt * 14) parts.emit(p.x + (Math.random() - .5) * 1.2, 0.4 + Math.random() * 1.6, p.z + (Math.random() - .5) * 1.2, { n: 1, color: [0x7BE495, 0xC8F7D0], speed: 0.5, up: 1.5, life: 0.6 }); }
   let speed = st.spd * (p.tailT > 0 ? 1.25 : 1); if(p.tailT > 0){ p.tailT -= dt; if(Math.random() < 0.3) parts.emit(p.x, 0.3, p.z, { n: 1, color: [0xBFF5C8, 0x8FE3A8], speed: 1.5, up: 1, life: 0.5 }); }
   // 입력 처리
@@ -188,6 +189,11 @@ function startAttack(){
 function doAttackHit(c){
   const p = P, st = G.run.stats, h = p.hero;
   p.atkCount++;
+  // 질풍 일격: 구른 직후 첫 공격이 세져요
+  if(p.dashBuff > 0 && !c.heavy){ const lv = bl('dashstrike'); p.dashBuff = 0; c = { ...c, mult: (c.mult || 1) * (1.1 + 0.4 * lv) };
+    const fx0 = p.x + Math.sin(p.face) * 1.6, fz0 = p.z + Math.cos(p.face) * 1.6; FX.shock(fx0, fz0, 1.6, 0xBFF5E0, { dur: 0.3 });
+    for(let i = 1; i <= 4; i++) parts.emit(p.x + Math.sin(p.face) * i * 0.8, 1.0, p.z + Math.cos(p.face) * i * 0.8, { n: 3, color: [0xBFF5E0, 0xFFFFFF], speed: 3, up: 0.6, life: 0.3 });
+    floaters.add(p.x, 2.6, p.z, '질풍!', 'crit'); statAdd('dashStrikes'); if((save.stats.dashStrikes || 0) >= 25) unlock('dash25'); }
   const third = p.atkCount % 3 === 0;
   if(c.heavy){ heavyHit(); }
   else if(h.id === 'hunter'){
@@ -231,6 +237,7 @@ function startDodge(mv){
   p.state = 'dodge'; p.dodgeT = 0.32; p.iframe = 0.38; p.dodgeCd = G.run.stats.dodgeCd;
   play(p.ch, 'Dodge_Forward', { loop: false, restart: true, speed: clipLen('Dodge_Forward') / 0.36, fade: 0.05 });
   sfx.roll(); parts.emit(p.x, 0.2, p.z, { n: 8, color: 0xE8E3D6, speed: 2, up: 1.2, life: 0.5 });
+  if(bl('dashstrike')) p.dashBuff = 1.6 + 0.32;
   if(bl('gust')){ const gx = p.x, gz = p.z, lv = bl('gust'), R = 2.4 + lv * 0.4, dmg = G.run.stats.atk * (0.5 + 0.35 * lv);
     later(0.15, () => { if(!G.run || p.dead) return; FX.shock(gx, gz, R, 0xBFF5E0, { dur: 0.4 }); parts.emit(gx, 0.6, gz, { n: 18, color: [0xBFF5E0, 0xFFFFFF], speed: 6, up: 2.5, life: 0.5 });
       let n = 0; for(const e of enemies){ if(e.dead || e.state === 'spawn') continue; if(Math.hypot(e.x - gx, e.z - gz) <= R + e.r){ damageEnemy(e, dmg, { fx: gx, fz: gz, push: 2.2, noProc: true }); n++; } }
