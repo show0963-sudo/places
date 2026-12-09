@@ -229,6 +229,10 @@ function startDodge(mv){
   p.state = 'dodge'; p.dodgeT = 0.32; p.iframe = 0.38; p.dodgeCd = G.run.stats.dodgeCd;
   play(p.ch, 'Dodge_Forward', { loop: false, restart: true, speed: clipLen('Dodge_Forward') / 0.36, fade: 0.05 });
   sfx.roll(); parts.emit(p.x, 0.2, p.z, { n: 8, color: 0xE8E3D6, speed: 2, up: 1.2, life: 0.5 });
+  if(bl('gust')){ const gx = p.x, gz = p.z, lv = bl('gust'), R = 2.4 + lv * 0.4, dmg = G.run.stats.atk * (0.5 + 0.35 * lv);
+    later(0.15, () => { if(!G.run || p.dead) return; FX.shock(gx, gz, R, 0xBFF5E0, { dur: 0.4 }); parts.emit(gx, 0.6, gz, { n: 18, color: [0xBFF5E0, 0xFFFFFF], speed: 6, up: 2.5, life: 0.5 });
+      let n = 0; for(const e of enemies){ if(e.dead || e.state === 'spawn') continue; if(Math.hypot(e.x - gx, e.z - gz) <= R + e.r){ damageEnemy(e, dmg, { fx: gx, fz: gz, push: 2.2, noProc: true }); n++; } }
+      if(n){ statAdd('gustHits', n); if(save.stats.gustHits >= 30) unlock('gust30'); } }); }
 }
 
 /* ---------- 차지 공격 ---------- */
@@ -1643,5 +1647,5 @@ async function boot(){
 G.startRun = startRun; G.dailyDef = dailyDef; G.skipTut = skipTut; G.quitToCamp = quitToCamp; G.enterCamp = enterCamp; G.buildCampHeroes = buildCampHeroes; G.cheer = cheerSelected; G.unlock = unlock; G.statAdd = statAdd; G.input = input;
 G.recompute = () => recompute();
 G.debug = { get info(){ const r = E.renderer.info; return { calls: r.render.calls, tris: r.render.triangles, geos: r.memory.geometries, tex: r.memory.textures }; }, get st(){ return { roomActive, roomCleared, wq: waveQueue.length, waveCd, portal: !!portal, timers: timers.length }; }, get P(){ return P; }, get enemies(){ return enemies; }, get pickups(){ return pickups; }, get arena(){ return arena; }, killAll(){ enemies.forEach(e => { if(!e.boss) killEnemy(e); else e.hp = 0; }); waveQueue = []; }, skip(n){ for(let i = 0; i < n; i++){ G.run.room++; if(G.run.room >= 5){ G.run.room = 0; G.run.island++; } } loadRoom(); }, god(){ P.maxHp = 99999; P.hp = 99999; } };
-window.__G = G; Object.defineProperty(window, '__P', { get: () => P }); window.__dbg = { openDice, openAltar, openFork, startTrial, get roomActive(){ return roomActive; }, aimDir, moveVec, loadRoom, damageEnemy, hurtPlayer, spawnEnemy, get enemies(){ return enemies; }, input, openPick, takeBlessing, setLv, get orbiters(){ return orbiters; } };
+window.__G = G; Object.defineProperty(window, '__P', { get: () => P }); window.__dbg = { startDodge, openDice, openAltar, openFork, startTrial, get roomActive(){ return roomActive; }, aimDir, moveVec, loadRoom, damageEnemy, hurtPlayer, spawnEnemy, get enemies(){ return enemies; }, input, openPick, takeBlessing, setLv, get orbiters(){ return orbiters; } };
 boot();

@@ -148,6 +148,7 @@ export const BLESSINGS = [
   { id: 'echo', fam: 'blade', name: '메아리 베기', r: 1, max: 2, icon: '🔁', desc: '근접 공격이 20% 확률로 한 번 더 울려요 (피해 60%, 겹칠 때마다 +20%)' },
   { id: 'nova', fam: 'elem', name: '서리 폭발', r: 1, max: 2, icon: '🧊', desc: '얼어 있던 적이 쓰러지면 주변 적을 얼려요' },
   { id: 'tail', fam: 'wind', name: '순풍', r: 0, max: 2, icon: '🍃', desc: '방에 들어서면 6초 동안 이동 +25% (겹칠 때마다 +2초)' },
+  { id: 'gust', fam: 'wind', name: '회오리 구르기', r: 1, max: 2, icon: '🌪️', desc: '구르면 출발한 자리에 회오리가 일어 주변 적을 밀치고 때려요 (겹칠 때마다 더 세게)' },
   { id: 'brace', fam: 'guard', name: '버팀목', r: 1, max: 1, icon: '🪵', desc: '방마다 한 번, 체력이 30% 아래로 떨어지면 30% 회복' },
 ];
 // 축복 갈래: 서로 다른 축복을 3개·5개 모으면 세트 효과가 켜져요
@@ -226,6 +227,7 @@ export const ACH = [
   { id: 'dailynohit', name: '오늘은 완벽하게', desc: '한 번도 맞지 않고 오늘의 원정을 마쳐요' },
   { id: 'trial', name: '모래시계 시련', desc: '갈림길의 모래시계 시련을 시간 안에 이겨요' },
   { id: 'trialfast', name: '모래가 남았어요', desc: '모래시계 시련을 절반 넘는 시간을 남기고 이겨요' },
+  { id: 'gust30', name: '바람의 길', desc: '회오리 구르기로 적을 누적 30번 맞혀요' },
   { id: 'dice6', name: '여섯 눈의 행운', desc: '점쟁이 해골의 주사위에서 6을 굴려요' },
 ];
 
