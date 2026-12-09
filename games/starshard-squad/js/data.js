@@ -149,6 +149,7 @@ export const BLESSINGS = [
   { id: 'echo', fam: 'blade', name: '메아리 베기', r: 1, max: 2, icon: '🔁', desc: '근접 공격이 20% 확률로 한 번 더 울려요 (피해 60%, 겹칠 때마다 +20%)' },
   { id: 'nova', fam: 'elem', name: '서리 폭발', r: 1, max: 2, icon: '🧊', desc: '얼어 있던 적이 쓰러지면 주변 적을 얼려요' },
   { id: 'tail', fam: 'wind', name: '순풍', r: 0, max: 2, icon: '🍃', desc: '방에 들어서면 6초 동안 이동 +25% (겹칠 때마다 +2초)' },
+  { id: 'clover', fam: 'star', name: '행운 클로버', r: 1, max: 2, icon: '🍀', desc: '하트가 더 자주 떨어지고, 하트를 주우면 4초 동안 공격 +25% (겹치면 하트가 더 자주)' },
   { id: 'gust', fam: 'wind', name: '회오리 구르기', r: 1, max: 2, icon: '🌪️', desc: '구르면 출발한 자리에 회오리가 일어 주변 적을 밀치고 때려요 (겹칠 때마다 더 세게)' },
   { id: 'brace', fam: 'guard', name: '버팀목', r: 1, max: 1, icon: '🪵', desc: '방마다 한 번, 체력이 30% 아래로 떨어지면 30% 회복' },
 ];
@@ -220,6 +221,7 @@ export const ACH = [
   { id: 'dust2000', name: '별가루 부자', desc: '별가루 누적 2,000' },
   { id: 'chainboom', name: '펑 연쇄', desc: '폭탄 해골 한 번의 폭발로 해골 3마리를 쓰러뜨려요' },
   { id: 'priest20', name: '등불 끄기', desc: '등불 사제 해골 누적 20마리' },
+  { id: 'clover20', name: '네잎의 행운', desc: '행운 클로버를 지닌 채 하트를 누적 20개 주워요' },
   { id: 'spin10', name: '어지러운 틈', desc: '돌다 지쳐 어지러운 팽이 도끼 해골을 누적 10마리 쓰러뜨려요' },
   { id: 'dig10', name: '땅울림 읽기', desc: '굴착 해골이 솟구치는 자리에서 10번 비켜요' },
   { id: 'set3', name: '첫 조합', desc: '한 갈래 축복 3개를 모아 세트 효과를 켜요' },
