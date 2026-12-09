@@ -10,7 +10,9 @@
   --bg-opaque:#1c1e26; --bg-head:rgba(20,22,30,.5);
   --line-1:rgba(255,255,255,.12); --line-2:rgba(255,255,255,.18); --line-soft:rgba(255,255,255,.09); --ctl-line:rgba(255,255,255,.22);
   --txt:#F7F7F8; --txt-2:rgba(255,255,255,.82); --txt-3:rgba(255,255,255,.66); --txt-inverse:#171719;
-  --accent:#0A84FF; --accent-hover:#2B95FF; --accent-strong:#64B0FF; --accent-soft:rgba(10,132,255,.2); --info:#64B0FF;
+  --accent:#0A84FF; --accent-hover:#2B95FF; --accent-strong:#64B0FF; --accent-soft:rgba(10,132,255,.3); --info:#64B0FF;
+  /* 파란 글씨는 밝은 하늘색(12-09 사용자 B안): 사진 위 유리에서 #0A84FF 글씨가 안 읽혀요. 판·단추 색은 --accent 그대로 */
+  --accent-text:#A8D4FF; --accent-on-soft:#CFE6FF;
   --ok:#30D158; --ok-bg:rgba(48,209,88,.16); --warn:#FF9F0A; --warn-bg:rgba(255,159,10,.16); --danger:#FF453A; --danger-bg:rgba(255,69,58,.16);
   --card:rgba(28,30,40,.46); --card-2:rgba(255,255,255,.08);
   --gl-bg:rgba(28,30,40,.5); --gl-bg-2:rgba(20,22,30,.38); --gl-rim:rgba(255,255,255,.14); --gl-edge:rgba(255,255,255,.1);
