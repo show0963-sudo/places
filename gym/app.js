@@ -787,6 +787,7 @@ function renderRecord(){
   v.innerHTML = `<div class="hello"><h1>기록과 랭킹</h1><p>내 운동 기록은 이 기기에, 주간 합계만 랭킹에 올라가요.</p></div>
   <div class="grid2"><div>
     <div class="card"><h2>이번 주</h2><div class="stats"><div class="stat"><small>운동</small><b>${st.n}<em>회</em></b></div><div class="stat"><small>시간</small><b>${st.min}<em>분</em></b></div><div class="stat"><small>운동량</small><b>${num(st.vol)}<em>kg</em></b></div><div class="stat"><small>열량</small><b>${num(st.kcal)}<em>kcal</em></b></div></div></div>
+    ${monthCardHtml()}
     <div class="card"><h2>8주 운동량 ${tip('주마다 들어 올린 무게 × 횟수의 합이에요. 막대 위에 손을 올리면 숫자가 보여요.')}</h2>
       <div class="bars8">${weeks.map((w,i) => `<div class="b8" data-tip="${parseYmd(w.d).getMonth()+1}/${parseYmd(w.d).getDate()} 주: ${num(w.vol)}kg, ${w.n}회, ${w.min}분"><i style="height:${Math.max(2, w.vol/mx*100)}%" class="${i===7?'now':''}"></i><small>${i===7?'이번 주':(parseYmd(w.d).getMonth()+1)+'/'+parseYmd(w.d).getDate()}</small></div>`).join('')}</div></div>
     <div class="card"><h2>최고 기록 ${tip('동작마다 가장 좋은 세트로 계산한 1회 최대 무게 추정치 순서예요.')}</h2>${prl.length?`<div class="list">${prl.map(([k,p]) => `<div class="li"><div class="grow"><b>${esc(EXK[k].n)}</b><small>${p.kg}kg × ${p.reps} · ${fmtDay(p.date)}</small></div><b>${Math.round(p.v)}kg</b></div>`).join('')}</div>`:'<div class="empty"><b>아직 무게 기록이 없어요</b>운동을 마치면 여기에 쌓여요.</div>'}</div>
@@ -804,6 +805,7 @@ function renderRecord(){
   $('#autoRk',v).onclick = () => { settings.autoRank=!settings.autoRank; saveSettings(); renderRecord(); };
   $('#rkUp',v).onclick = async () => { const u=await sbUser(); if(!u){ toast('랭킹은 로그인하고 올릴 수 있어요'); return sbLogin(); } try{ await submitRank(); toast('이번 주 기록을 올렸어요'); loadBoard(); } catch(e){ toast(e.message); } };
   loadBoard(); lgLoad();
+  $('#mShare',v) && ($('#mShare',v).onclick = () => shareText(monthShareText()));
 }
 const boardKey = k => k==='days' ? `month:${today().slice(0,7)}:days` : `week:${isoWeek(today())}:${k}`;
 const boardUnit = {vol:'kg', min:'분', form:'회', days:'일'};
@@ -884,6 +886,20 @@ function streakInfo(){ const did=new Set(S.logs.map(l => l.date)), t=today(), al
 function streakCardHtml(){ const k=streakInfo();
   return `<div class="card st-card"><div class="spread"><h2>연속 기록 ${tip(`운동한 날을 이어 세요. 한 주에 ${k.allow}번까지는 쉬어도 끊기지 않아요(계획한 날 수에 맞췄어요). 오늘 아직 안 했어도 끊기지 않아요.`)}</h2>${k.doneToday?`<span class="tag ok">${ico('check')}오늘 완료</span>`:''}</div>
     <div class="st-row"><div class="st-big">${ico('flame')}<b>${k.n}</b><span>일</span></div><div class="grow"><div class="st-shield">${Array.from({length:k.allow}, (_,i) => `<i class="${i<k.left?'on':''}"></i>`).join('')}</div><small>이번 주 쉬는 날 보호 ${k.left}/${k.allow}번 남음 · 최고 ${k.best}일</small></div></div></div>`; }
+
+/* ---------- 이달의 기록: 이번 달 합계·지난달 비교·이달 최고 기록·리그 흐름 (기기 안 기록만) ---------- */
+function monthStats(ym){ const L=S.logs.filter(l => l.date.slice(0,7)===ym), cam=S.cam.filter(c => c.date.slice(0,7)===ym);
+  return {n:L.length, days:new Set(L.map(l => l.date)).size, min:L.reduce((a,l) => a+(l.dur||0), 0), vol:L.reduce((a,l) => a+(l.vol||0), 0), kcal:L.reduce((a,l) => a+(l.kcal||0), 0), good:cam.reduce((a,c) => a+(c.good||0), 0)}; }
+function monthPRs(ym){ const best={}, before={}; S.logs.forEach(l => l.items.forEach(it => { const e=EXK[it.k]; if(!e||!e.w) return; it.sets.forEach(x => { const v=e1rm(+x.kg||0, +x.reps||0); if(!(+x.kg>0)) return; const tgt=l.date.slice(0,7)===ym?best:(l.date.slice(0,7)<ym?before:null); if(tgt && (!tgt[it.k]||v>tgt[it.k])) tgt[it.k]=v; }); }));
+  return Object.keys(best).filter(k => !before[k] || best[k]>before[k]).map(k => ({k, v:Math.round(best[k]), up:before[k]?Math.round(best[k]-before[k]):null})).sort((a,b) => b.v-a.v).slice(0,4); }
+function monthCardHtml(){ const t=today(), ym=t.slice(0,7), d=parseYmd(t); const pd=new Date(d.getFullYear(), d.getMonth()-1, 1), pym=`${pd.getFullYear()}-${pad(pd.getMonth()+1)}`;
+  const m=monthStats(ym), p=monthStats(pym), prs=monthPRs(ym), hist=(lgState().hist||[]).slice(0,4).reverse(), k=streakInfo();
+  const diff=(a,b,u) => b? `<em class="${a>=b?'up':'down'}">${a>=b?'+':''}${num(a-b)}${u}</em>`:'';
+  return `<div class="card mo-card"><div class="spread"><h2>${d.getMonth()+1}월 기록 ${tip('이번 달 합계와 지난달 같은 칸 비교예요. 이달 최고 기록은 지난달까지보다 좋아진 동작만 보여요.')}</h2><button class="btn sm" id="mShare">${ico('share')}공유</button></div>
+    <div class="stats"><div class="stat"><small>운동한 날</small><b>${m.days}<em>일</em></b>${diff(m.days,p.days,'일')}</div><div class="stat"><small>시간</small><b>${num(m.min)}<em>분</em></b>${diff(m.min,p.min,'분')}</div><div class="stat"><small>바른 자세</small><b>${num(m.good)}<em>회</em></b>${diff(m.good,p.good,'회')}</div><div class="stat"><small>최고 연속</small><b>${k.best}<em>일</em></b></div></div>
+    ${prs.length?`<h3 class="mo-h">이달 최고 기록</h3><div class="list">${prs.map(x => `<div class="li"><div class="grow"><b>${esc(EXK[x.k].n)}</b><small>1회 최대 추정</small></div><b>${x.v}kg${x.up?` <em class="up">+${x.up}</em>`:' <em class="up">첫 기록</em>'}</b></div>`).join('')}</div>`:''}
+    ${hist.length?`<h3 class="mo-h">리그 흐름</h3><div class="mo-lg">${hist.map(h => `<span class="${h.move>0?'up':h.move<0?'down':''}"><small>${h.wk.slice(5)}주</small><b>${esc(LG_TIERS[h.tier])}</b><small>${h.rank}/${h.n}위</small></span>`).join('')}</div>`:''}</div>`; }
+function monthShareText(){ const ym=today().slice(0,7), m=monthStats(ym); return `${+ym.slice(5)}월 운동 기록: ${m.days}일, ${num(m.min)}분, 바른 자세 ${num(m.good)}회 · 블레스 누크 운동방`; }
 
 /* ---------- 이번 주 도전 동작: 월요일마다 맨몸 동작 하나, 카메라가 센 바른 자세 횟수(버티기는 초)를 한 주 동안 더해 겨뤄요 ----------
    공용 game_scores(game='gym', board 'week:YYYY-WW:chl:<동작>'). week로 시작해 라운지 순위 소식은 안 생겨요. 기구 없이 누구나 할 수 있는 동작만 돌려요. */
