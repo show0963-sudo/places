@@ -417,7 +417,7 @@ function newRun(charId, stageId){
        revive:save.shop.revive ? 1 : 0, moved:0};
   P.w[CH.weapon] = 1;
   recalc(); P.hp = P.maxHp;
-  enemies = []; stains = []; bullets = []; eshots = []; gems = []; parts = []; flowers = []; texts = []; pools = []; chests = []; beams = []; swings = []; clips = [];
+  enemies = []; stains = []; splats = []; bullets = []; eshots = []; gems = []; parts = []; flowers = []; texts = []; pools = []; chests = []; beams = []; swings = []; clips = [];
   time = 0; kills = 0; spawnAcc = 0; nextId = 1; shake = 0; hitstop = 0; pendingLv = 0; boss = null; lastHitAt = 0; bfx = [];
   rerolls = save.shop.reroll || 0;
   run = {charId:CH.id, stage:ST.id, evolved:0, noHitBest:0, win:false, chestsOpened:0, bosses:0};
@@ -514,6 +514,7 @@ function bloom(x, y, big){
 }
 function killEnemy(e){
   e.dead = true; kills++; addStain(e);
+  if(!e.boss && splats.length < 50) splats.push({x:e.x, y:e.y, r:e.r, col:e.col, seed:e.seed, t0:time});
   if(!e.boss && !(P.ultLock > 0)) P.ult = Math.min(ULT_NEED, (P.ult || 0) + (e.elite ? 5 : .4));
   puff(e.x, e.y, e.col, e.boss ? 60 : e.elite ? 26 : 7, e.boss ? 400 : 170);
   if(Math.random() < (e.elite || e.boss ? 1 : .55)) bloom(e.x, e.y, e.elite || e.boss);
@@ -1140,6 +1141,7 @@ function gemSprite(big){
 }
 function blit(sp, x, y, sx, sy, rot){ const w = sp.c.width / sp.K, h = sp.c.height / sp.K; if(rot || sx !== 1 || sy !== 1){ ctx.save(); ctx.translate(x, y); if(rot) ctx.rotate(rot); ctx.scale(sx, sy); ctx.drawImage(sp.c, -sp.o, -sp.o, w, h); ctx.restore(); } else ctx.drawImage(sp.c, x - sp.o, y - sp.o, w, h); }
 let stains = [];
+let splats = []; // 쓰러진 적: 납작하게 퍼지며 사라지는 먹물
 function addStain(e){ if(!e) return; stains.push({x:e.x, y:e.y, r:e.r * (e.boss ? 1.1 : 1.35), col:e.col, v:Math.floor(Math.random() * 3), a:Math.random() * TAU, t:e.boss ? 60 : 22}); if(stains.length > 90) stains.shift(); }
 function drawGround(x0, y0, vw, vh){
   ctx.fillStyle = paperPattern(bgOf(ST)); ctx.fillRect(x0 - 2, y0 - 2, vw + 4, vh + 4);
@@ -1300,6 +1302,10 @@ function draw(){
   drawBossFx();
   // 도장: 위에서 떨어지는 입체 도장 → 붉은 인주 자국
   for(const p of parts){ if(p.stamp) drawStamp(p); }
+  // 쓰러지는 적: 옆으로 퍼지며 눌렸다가 사라져요
+  for(const sp of splats){ const k = (time - sp.t0) / .28; if(k >= 1 || !vis(sp.x, sp.y, sp.r * 2)) continue;
+    ctx.globalAlpha = 1 - k * k; blit(enemySprite(sp.col, sp.r, Math.floor(sp.seed) % 3, k < .35), sp.x, sp.y + sp.r * k * .4, 1 + k * .9, Math.max(.06, 1 - k * .85), sp.seed % 6); ctx.globalAlpha = 1; }
+  splats = splats.filter(sp => time - sp.t0 < .28 && time >= sp.t0);
   // 적
   for(const e of enemies){
     if(!vis(e.x, e.y, e.r + 20)) continue;
@@ -1311,7 +1317,7 @@ function draw(){
       ctx.restore(); ctx.globalAlpha = 1; }
     ctx.globalAlpha = e.alpha || 1;
     if(e.boss && e.p2){ const pr = e.r * (1.6 + Math.sin(time * 8) * .08), ag = ctx.createRadialGradient(e.x, e.y, e.r * .8, e.x, e.y, pr); ag.addColorStop(0, 'rgba(224,53,43,.35)'); ag.addColorStop(1, 'rgba(224,53,43,0)'); ctx.fillStyle = ag; ctx.beginPath(); ctx.arc(e.x, e.y, pr, 0, TAU); ctx.fill(); }
-    { const sq = Math.sin(e.wob * 1.3) * .06, rk = e.rise > 0 ? 1 - e.rise / e.riseMax : 1, rs = e.rise > 0 ? Math.max(.05, rk < .8 ? rk / .8 * 1.15 : 1.15 - (rk - .8) / .2 * .15) : 1; if(e.rise > 0) ctx.globalAlpha = Math.min(1, rk * 2);
+    { const hk = e.hit > 0 ? e.hit / .08 : 0, sq = Math.sin(e.wob * 1.3) * .06 + hk * .2, rk = e.rise > 0 ? 1 - e.rise / e.riseMax : 1, rs = e.rise > 0 ? Math.max(.05, rk < .8 ? rk / .8 * 1.15 : 1.15 - (rk - .8) / .2 * .15) : 1; if(e.rise > 0) ctx.globalAlpha = Math.min(1, rk * 2);
       blit(enemySprite(e.col, e.r, Math.floor(e.seed) % 3, e.hit > 0), e.x, e.y - (e.rise > 0 ? (1 - rk) * e.r * .6 : 0), (1 + sq) * rs, (1 - sq) * rs, (e.seed % 6) + Math.sin(e.wob * .4) * .08); }
     if(e.boss){ // 머리 장식: 왕관 또는 베일
       const hy = e.y - e.r * .95, k = e.rise > 0 ? Math.min(1, (1 - e.rise / e.riseMax) * 1.4) : 1; ctx.save(); ctx.globalAlpha *= k;
@@ -1326,6 +1332,7 @@ function draw(){
       const ex = e.x + Math.cos(fa) * e.r * .35 + Math.cos(fa + Math.PI / 2) * s * e.r * .3;
       const ey = e.y + Math.sin(fa) * e.r * .35 + Math.sin(fa + Math.PI / 2) * s * e.r * .3;
       if(TH === 'night'){ ctx.globalCompositeOperation = 'lighter'; const gs = glowSprite(e.boss || e.elite ? '#FF5A4A' : '#FFE08A', 16); ctx.drawImage(gs.c, ex - er * 3, ey - er * 3, er * 6, er * 6); ctx.globalCompositeOperation = 'source-over'; }
+      if(e.hit > 0 && !e.boss){ ctx.strokeStyle = TH === 'night' ? '#FFF1C2' : '#fff'; ctx.lineWidth = Math.max(1.5, er * .7); ctx.lineCap = 'round'; ctx.beginPath(); ctx.moveTo(ex - er, ey - er * s * .6); ctx.lineTo(ex + er * .2, ey); ctx.lineTo(ex - er, ey + er * s * .6); ctx.stroke(); continue; } // 맞으면 >< 눈
       ctx.fillStyle = e.boss || e.elite ? '#FF6A5C' : TH === 'night' ? '#FFF1C2' : '#fff'; ctx.beginPath(); ctx.arc(ex, ey, er, 0, TAU); ctx.fill();
       if(er > 2.4 && TH !== 'night'){ ctx.fillStyle = e.boss || e.elite ? '#5A0A05' : '#17181C'; ctx.beginPath(); ctx.arc(ex + Math.cos(fa) * er * .35, ey + Math.sin(fa) * er * .35, er * .5, 0, TAU); ctx.fill(); }
     }
