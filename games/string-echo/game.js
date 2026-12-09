@@ -337,7 +337,7 @@ function stepPlayer(dt){
     const p = sc[i - 1], dx = s.x - p.x, dy = s.y - p.y, d = Math.hypot(dx, dy) || 1, k = (d - .16) / d; s.x -= dx * k; s.y -= dy * k; }
 }
 function thorn(){ if(P.inv > 0 && P.hp > 0){ P.vy = -12; return; } hurtP(1, P.x - P.face); if(P.hp > 0){ P.x = P.safe[0]; P.y = P.safe[1]; P.vx = 0; P.vy = 0; } }
-function fall(){ if(P.dead > 0) return; P.inv = 0; hurtP(1, P.x); if(P.hp > 0){ P.x = P.safe[0] - P.face * .3; P.y = P.safe[1]; P.vx = 0; P.vy = 0; P.inv = 1.2; } else { P.y = P.safe[1]; } }
+function fall(){ if(P.dead > 0) return; P.inv = 0; hurtP(1, P.x); if(P.hp > 0) setTimeout(() => tip('fall'), 400); if(P.hp > 0){ P.x = P.safe[0] - P.face * .3; P.y = P.safe[1]; P.vx = 0; P.vy = 0; P.inv = 1.2; } else { P.y = P.safe[1]; } }
 function take(it){
   if(it.k === 'n'){ it.got = true; st.shards++; save.shards++; save.stats.shards++; if(save.stats.shards >= 500) grant('shard500'); sfx('shard'); burst(it.x, it.y, ['#FFE08A'], 4, 1.5); }
   else if(it.k === '*'){ if(it.taken) return; it.taken = true; it.got = true; st.sheets.push(it.id); sfx('sheet'); toast('잃어버린 악보를 찾았어요'); burst(it.x, it.y, ['#FFFFFF', '#FFE08A', '#FFB020'], 30, 5); }
@@ -815,17 +815,30 @@ function hudTick(){
   hudAcc += 1; if(hudAcc % 6) return;
   $('hTime').textContent = fmtT(st.t); $('hShard').textContent = st.shards; $('hSheet').textContent = `${st.sheets.length + items.filter(i => i.k === '*' && i.got && !i.taken).length}/${st.def.sheets}`;
   for(const s of 'GA E'.replace(' ', '')){ const cd = P.cd[s] || 0, el = $('str' + s).querySelector('em'); if(el) el.textContent = cd > 0 ? cd.toFixed(1) : ''; }
-  updateGateHint();
+  updateGateHint(); tipCheck();
+}
+// 처음 만나는 것마다 한 번씩 알려 줘요
+const TIP_TXT = {g:'G 글자가 새겨진 발판은 G현(활)을 켜면 3초 동안 밟을 수 있어요', d:'D 발판은 뛰면(D현) 잠깐 단단해져요', a:'A 발판은 A현 공명을 켜면 깨어나요', e:'E 발판은 E현 화살을 쏘면 깨어나요', C:'초록 수정은 A현 공명으로 깨요 · 가까이 가서 켜요', S:'푸른 과녁을 E현 화살로 맞히면 룬 문이 열려요', fall:'떨어지면 체력 1을 잃고 마지막으로 밟은 땅으로 돌아와요'};
+function tip(k){ if(save.seenTip[k] || toastBusy()) return false; save.seenTip[k] = 1; persist(); toast(TIP_TXT[k], true); return true; }
+function toastBusy(){ return $('toast').classList.contains('on') && $('toast').classList.contains('big'); }
+function tipCheck(){
+  if(st.weekly || P.dead > 0) return;
+  const x0 = Math.floor(P.x - 2), x1 = Math.ceil(P.x + 12), y0 = Math.max(0, Math.floor(P.y - 6));
+  for(let y = y0; y < ROWS; y++) for(let x = x0; x <= x1; x++){ const c = tileAt(x, y);
+    if('gdae'.includes(c) && c !== ' ' && (c === 'd' || has(c.toUpperCase()))) { if(tip(c)) return; }
+    else if(c === 'C' && has('A')){ if(tip('C')) return; } }
+  if(has('E')) for(const it of items) if(it.k === 'S' && !it.lit && Math.abs(it.x - P.x) < 10 && Math.abs(it.y - P.y) < 6){ if(tip('S')) return; }
 }
 function updateGateHint(){
   const g = L.gates.find(q => !q.solved && Math.abs(q.x + .5 - P.x) < 5 && Math.abs(q.y - P.y) < 5);
   const el = $('gateHint');
   if(!g){ el.classList.remove('on'); return; }
   el.classList.add('on'); el.innerHTML = '울림문 ' + g.seq.map((s, i) => `<span class="${i < g.prog ? 'lit' : ''}" style="--c:${COL[s]}">${s}</span>`).join('');
-  if(!save.seenTip.gate){ save.seenTip.gate = 1; toast('울림문 앞에서는 위 순서대로 현을 켜요'); }
+  if(!save.seenTip.gate){ save.seenTip.gate = 1; toast('울림문 앞에서는 위에 보이는 순서대로 현을 켜요', true); }
 }
 let toastT = null;
-function toast(t, big){ const el = $('toast'); el.textContent = t; el.classList.toggle('big', !!big); el.classList.add('on'); clearTimeout(toastT); toastT = setTimeout(() => el.classList.remove('on'), big ? 2600 : 1800); }
+let bigUntil = 0;
+function toast(t, big){ const now = performance.now(); if(!big && now < bigUntil){ setTimeout(() => toast(t), bigUntil - now + 60); return; } if(big) bigUntil = now + 2600; const el = $('toast'); el.textContent = t; el.classList.toggle('big', !!big); el.classList.add('on'); clearTimeout(toastT); toastT = setTimeout(() => el.classList.remove('on'), big ? 2600 : 1800); }
 const SCREENS = ['scrTitle', 'scrMap', 'scrTune', 'scrPause', 'scrEnd', 'scrRank', 'scrRecords', 'scrSettings'];
 function showScreen(id){ for(const s of SCREENS) $(s).classList.toggle('on', s === id); if(id === 'scrMap') renderMap(); if(id === 'scrTune') renderTune(); if(id === 'scrRecords') renderRecords(); if(id === 'scrRank') renderRank(); if(id === 'scrSettings') renderSettings(); if(id === 'scrTitle') renderTitle(); }
 document.querySelectorAll('[data-go]').forEach(b => b.onclick = () => { audio(); sfx('ui'); if(b.dataset.go === 'scrTitle' && state !== 'title'){ state = 'title'; setHud(false); Music.stop(); } showScreen(b.dataset.go); });
