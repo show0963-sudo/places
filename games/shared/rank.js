@@ -55,6 +55,14 @@ async function top(board, limit){
   if(!r.ok) throw new Error(errText(await r.text() || String(r.status)));
   return r.json();
 }
+// 다른 게임의 판도 읽어요(게임방 허브 하이라이트용). count는 참가한 사람 수
+async function topOf(g, board, limit){
+  const q = `game_best?select=nickname,score,detail,user_id&game=eq.${encodeURIComponent(g)}&board=eq.${encodeURIComponent(board)}&order=score.desc,created_at.asc&limit=${limit || 3}`;
+  const r = await fetch(`${CFG.url}/rest/v1/${q}`, {headers:headers({Prefer:'count=exact'}, false)});
+  if(!r.ok) throw new Error(errText(await r.text() || String(r.status)));
+  const cr = r.headers.get('content-range') || ''; const rows = await r.json();
+  return {rows, count:+(cr.split('/')[1] || rows.length) || rows.length};
+}
 async function rankOf(board, score){
   const r = await fetch(`${CFG.url}/rest/v1/game_best?select=user_id&game=eq.${encodeURIComponent(game)}&board=eq.${encodeURIComponent(board)}&score=gt.${score}`, {method:'HEAD', headers:headers({Prefer:'count=exact', Range:'0-0'}, false)});
   const cr = r.headers.get('content-range') || ''; const n = +(cr.split('/')[1] || 0); return n + 1;
@@ -166,7 +174,7 @@ async function renderBoard(el, opts){
 
 window.GameRank = {
   init(g){ game = g; ready = flushPending(); return ready; },
-  weekKey, renderSubmit, renderBoard, getUser, login, logout, top,
+  weekKey, renderSubmit, renderBoard, getUser, login, logout, top, topOf,
   get nick(){ return ls.get(NICK, ''); }
 };
 })();
