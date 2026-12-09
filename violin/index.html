@@ -14,6 +14,7 @@
 <script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"}}</script>
 <script src="https://cdn.jsdelivr.net/npm/opensheetmusicdisplay@1.8.9/build/opensheetmusicdisplay.min.js"></script>
 <script src="config.js"></script>
+<script src="../shared/nook-link.js"></script>
 <script src="../shared/nook-home.js"></script>
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css">
 <style>
@@ -1409,6 +1410,7 @@ async function renderChl(){try{await sbUser()}catch(e){}const cb=$('#chlBody'),r
     $('#chlGo').onclick=e=>chlOpen(c,false,e.currentTarget);$('#chlRk').onclick=()=>{rankKind='chl';$$('#rankKind button').forEach(x=>x.classList.toggle('on',x.dataset.rkk==='chl'));switchTab('rank')};
     const top=$('#chlTop');if(!sbOn()){top.innerHTML='';}else{top.innerHTML='<div class="hint">순위를 불러오는 중…</div>';
       try{const rows=await chlRows(c);const me=(AUTH.user||{}).id||null;const mi=rows.findIndex(r=>r.user_id===me);
+        try{window.NookLink&&NookLink.putWeek('practice',{cw:chlWeek().w,chl:{name:c.name,n:rows.length,rank:mi+1,best:mi>=0?rows[mi].score:null}})}catch(e){}
         top.innerHTML=rows.length?`<ol>${rows.slice(0,3).map(r=>`<li class="${r.user_id===me?'me':''}">${esc(r.nickname)} · ${r.score}점</li>`).join('')}</ol><div class="hint" style="margin-top:6px">${rows.length}명 도전${mi>=0?` · 나는 ${mi+1}위(${rows[mi].score}점)`:''}</div>`:'<div class="hint">이번 주 첫 기록의 주인공이 되어 보세요.</div>'}
       catch(e){top.innerHTML=`<div class="hint">순위를 못 불러왔어요</div>`}}}
   catch(e){cb.innerHTML=`<div class="hint">도전곡을 못 불러왔어요: ${esc(e.message)}</div>`}
@@ -1417,7 +1419,7 @@ async function renderChl(){try{await sbUser()}catch(e){}const cb=$('#chlBody'),r
     $('#rlyGo').onclick=e=>chlOpen(c,true,e.currentTarget);
     if(sbOn()){const t=$('#rlyTop');try{const rows=await sbGet(`scores?select=piece_key,user_id&piece_key=like.${encodeURIComponent('rlp:*:'+c.key)}&audio_path=not.is.null&limit=500`);
       const cnt=[0,0,0,0];const ppl=new Set();for(const r of rows){const m=/^rlp:(\d+):(.*)$/.exec(r.piece_key);if(m&&m[2]===c.key&&+m[1]<4){cnt[+m[1]]++;ppl.add(r.user_id)}}
-      const nm=['1st 바이올린','2nd 바이올린','비올라','첼로'];t.innerHTML=`<div class="hint">${nm.map((n,i)=>`${n} ${cnt[i]}`).join(' · ')}${ppl.size?` · ${ppl.size}명 참여`:' · 첫 파트를 올려 보세요'}</div>`}catch(e){t.innerHTML=''}}}
+      try{window.NookLink&&NookLink.putWeek('practice',{cw:chlWeek().w,rly:{name:c.name,ppl:ppl.size}})}catch(e){}const nm=['1st 바이올린','2nd 바이올린','비올라','첼로'];t.innerHTML=`<div class="hint">${nm.map((n,i)=>`${n} ${cnt[i]}`).join(' · ')}${ppl.size?` · ${ppl.size}명 참여`:' · 첫 파트를 올려 보세요'}</div>`}catch(e){t.innerHTML=''}}}
   catch(e){rb.innerHTML=`<div class="hint">릴레이 곡을 못 불러왔어요</div>`}}
 async function renderChlRank(L){const c=CHL_CUR||await chlPick();CHL_CUR=c;const{start,end}=chlWeek();
   const f=t=>new Date(t).toLocaleDateString('ko-KR',{timeZone:'Asia/Seoul',month:'numeric',day:'numeric'});

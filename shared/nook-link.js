@@ -26,6 +26,9 @@
     Object.keys(t).forEach(k => { if(new Date(t[k].at).toDateString()===day) out[k]=t[k]; }); return out; }
   function putEvents(room, list){ return edit(v => { v.events=(v.events||[]).filter(e => e.room!==room).concat((list||[]).map(e => Object.assign({}, e, {room}))); }); }
   function events(room){ const e=read().events||[]; return room ? e.filter(x => x.room===room) : e; }
+  // 이번 주 요약: 방마다 이번 주 도전·순위를 남기면 누크 OS '이번 주 도전' 카드가 모아 보여요(덮어쓰지 않고 합쳐요)
+  function putWeek(room, d){ return edit(v => { v.week=v.week||{}; v.week[room]=Object.assign({}, v.week[room]||{}, d, {at:Date.now()}); }); }
+  function week(){ return read().week||{}; }
   function profile(){ return read().profile||{}; }
   function setProfile(p){ return edit(v => { v.profile=Object.assign({}, v.profile||{}, p); }); }
   function onChange(fn){ addEventListener('storage', e => { if(e.key===KEY) fn(read()); }); }
@@ -52,5 +55,5 @@
   }
   function download(name, text, type){ const a=document.createElement('a'); a.href=URL.createObjectURL(new Blob([text], {type:type||'text/calendar'})); a.download=name; document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 4000); }
 
-  window.NookLink = {KEY, ROOMS, read, publishToday, today, putEvents, events, profile, setProfile, onChange, toICS, parseICS, download};
+  window.NookLink = {KEY, ROOMS, read, publishToday, putWeek, week, today, putEvents, events, profile, setProfile, onChange, toICS, parseICS, download};
 })();
