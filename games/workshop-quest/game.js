@@ -87,7 +87,8 @@ const CHARMS = {
   piggy:  {name:'돼지 저금통', desc:'계단을 내려갈 때마다 가진 동전의 10%가 이자로 붙어요', col:'#FF8FB1'},
   spark:  {name:'튀는 전선', desc:'적을 쓰러뜨리면 3칸 안 가장 가까운 적에게 불꽃이 튀어요', col:'#FFB800'},
   slipper:{name:'살금 덧신', desc:'잠든 적은 2배, 아직 안 다친 적은 1.5배 피해로 기습해요', col:'#7A8CFF'},
-  dice:   {name:'행운 주사위', desc:'치명타가 15% 더 자주 터지고, 터지면 2.4배 피해를 줘요', col:'#E0352B'}
+  dice:   {name:'행운 주사위', desc:'치명타가 15% 더 자주 터지고, 터지면 2.4배 피해를 줘요', col:'#E0352B'},
+  glove:  {name:'권투 장갑', desc:'때린 적을 한 칸 밀쳐요. 뒤가 벽이면 쾅! 60% 추가 피해', col:'#FF6B3D'}
 };
 function revealCompass(){
   const mark = (x, y, r) => { for(let yy = y - r; yy <= y + r; yy++) for(let xx = x - r; xx <= x + r; xx++) if(inMap(xx, yy)) seen[yy * mw + xx] = 1; };
@@ -148,6 +149,7 @@ const ACH = [
   {id:'charm5', name:'부적 수집가', desc:'부적 다섯 가지를 모두 차 봐요'},
   {id:'dice40', name:'여섯 눈의 행운', desc:'행운 주사위를 지닌 채 치명타를 누적 40번 터뜨려요'},
   {id:'piggy150', name:'티끌 모아 태산', desc:'돼지 저금통 이자로 동전을 누적 150개 받아요'},
+  {id:'slam15', name:'코너로 몰아붙이기', desc:'권투 장갑으로 적을 벽에 15번 쾅 부딪혀요'},
   {id:'charmAll', name:'부적 상자 완성', desc:'부적 여덟 가지를 모두 차 봐요'},
   {id:'thorn10', name:'따끔한 손님', desc:'압정 팔찌로 적을 누적 10마리 쓰러뜨려요'},
   {id:'plaster3', name:'한 번만 더', desc:'반창고 뭉치로 쓰러질 뻔한 순간을 누적 3번 버텨요'},
@@ -465,6 +467,10 @@ function attack(f, mult = 1, pierce = false){
     fx.push({star:true, x:cx + (Math.random() - .5) * .3, y:cy - .1 + (Math.random() - .5) * .3, t:.18, max:.18, c:crit ? '#FFD23F' : '#FFFFFF', s:crit ? 1.3 : .85});
     for(let i = 0; i < (crit ? 8 : 4); i++){ const a = ang + (Math.random() - .5) * 1.4, sp = 2 + Math.random() * 3; fx.push({x:cx, y:cy, vx:Math.cos(a) * sp, vy:Math.sin(a) * sp, t:.35, c:crit ? '#FFD23F' : '#FFFFFF', r:2 + Math.random() * 2}); } }
   if(f.hp <= 0) killFoe(f);
+  if(!f.dead && !f.boss && !attack.extra && charmIs('glove')){ const gx = Math.sign(f.x - run.x), gy = Math.sign(f.y - run.y), tx = f.x + gx, ty = f.y + gy;
+    if(gx || gy){ if(!walk(tx, ty)){ const d3 = Math.max(1, Math.round(dmg * .6)); f.hp -= d3; f.flash = .2; shake = Math.max(shake, .2); texts.push({x:f.x + .5, y:f.y - .55, v:'쾅! ' + d3, t:.8, c:CHARMS.glove.col}); fx.push({ring:true, x:tx + .5 - gx * .5, y:ty + .5 - gy * .5, t:.3, max:.3, c:CHARMS.glove.col});
+        save.stats.wallSlams = (save.stats.wallSlams || 0) + 1; if(save.stats.wallSlams >= 15) grant('slam15'); if(f.hp <= 0) killFoe(f); }
+      else if(!foes.some(o => !o.dead && o !== f && o.x === tx && o.y === ty) && !(tx === run.x && ty === run.y)){ f.x = tx; f.y = ty; if(f.tele) f.tele = null; } } }
   if(!f.dead && !attack.extra && setBrand() === 'wood' && Math.random() < .2){ attack.extra = true; texts.push({x:f.x + .5, y:f.y - .3, v:'한 번 더!', t:.7, c:BRANDS.wood.col}); attack(f, mult * .8, pierce); attack.extra = false; }
   if(!attack.extra && setBrand() === 'spark'){ const o = foes.find(o => o !== f && !o.dead && !o.boss && Math.abs(o.x - f.x) + Math.abs(o.y - f.y) === 1); if(o){ const d2 = Math.max(1, Math.round(dmg * .5)); o.hp -= d2; o.flash = .15; o.sleep = false; texts.push({x:o.x + .5, y:o.y, v:d2, t:.8, c:BRANDS.spark.col}); fx.push({ring:true, x:o.x + .5, y:o.y + .5, t:.25, max:.25, c:BRANDS.spark.col}); if(o.hp <= 0) killFoe(o); } }
 }
