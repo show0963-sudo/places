@@ -127,7 +127,8 @@ const ACH = [
   {id:'practiceClean', name:'고친 구간', desc:'구간 연습에서 놓침 없이 95% 이상'},
   {id:'chain1', name:'첫 별자리', desc:'별자리 음표 셋을 모두 좋아요 이상으로 이어요'},
   {id:'chain30', name:'밤하늘 지도', desc:'별자리를 누적 30개 이어요'},
-  {id:'gold30', name:'금화 연주', desc:'금화 음표를 완벽으로 누적 30개 눌러요'}
+  {id:'gold30', name:'금화 연주', desc:'금화 음표를 완벽으로 누적 30개 눌러요'},
+  {id:'encore10', name:'앵콜 박수', desc:'관객을 끝까지 달아오르게 해서 앵콜을 누적 10번 받아요'}
 ];
 let newAch = [];
 function grant(id){ if(save.ach[id]) return; save.ach[id] = Date.now(); newAch.push(id); const a = ACH.find(x => x.id === id); if(a && state === 'play') toast('업적: ' + a.name); persist(); }
@@ -415,7 +416,7 @@ function extendMarathon(T){
 let state = 'menu', T = null, mode = 'song', cur = null, startAt = 0, pausedAt = 0, useAudio = false, perfBase = 0;
 let pressed = [false, false], judge = null, life = 100, combo = 0, maxCombo = 0, counts = null, wsum = 0, judged = 0, pts = 0;
 let fever = 0, feverK = 0, ripples = [], pops = [], bossRage = 0, bossHp = 0, bossBroken = false, bossHitT = 0, bossBrokeAt = 0;
-let hitLog = [], goldC = 0; // 연주 분석: [음표 시각, 오차(초)|null, 판정]
+let hitLog = [], goldC = 0, crowd = {hype:0, enc:false, jump:0}; // 연주 분석: [음표 시각, 오차(초)|null, 판정]
 let fx = [], texts = [], hop = 0, land = 0, swing = 0, flash = [0, 0], shake = 0, missFlash = 0, auto = false, lastBeatInt = -99, tempoDevs = [];
 const WIN = {p:.055, g:.1, o:.15};
 function clock(){ return useAudio ? actx.currentTime : (performance.now() - perfBase) / 1000; }
@@ -453,7 +454,7 @@ function begin(track){
   useAudio = !!(actx && actx.state === 'running');
   perfBase = performance.now();
   startAt = clock() + .5;
-  life = 100; combo = 0; maxCombo = 0; counts = {p:0, g:0, o:0, m:0}; wsum = 0; judged = 0; pts = 0; fx = []; texts = []; tempoDevs = []; hitLog = []; goldC = 0; newAch = []; fever = 0; feverK = 0; ripples = []; pops = []; bossRage = 0; bossHp = cur.song.boss ? 1 : 0; bossBroken = false; bossHitT = 0;
+  life = 100; combo = 0; maxCombo = 0; counts = {p:0, g:0, o:0, m:0}; wsum = 0; judged = 0; pts = 0; fx = []; texts = []; tempoDevs = []; hitLog = []; goldC = 0; crowd = {hype:0, enc:false, jump:0}; newAch = []; fever = 0; feverK = 0; ripples = []; pops = []; bossRage = 0; bossHp = cur.song.boss ? 1 : 0; bossBroken = false; bossHitT = 0;
   pressed = [false, false]; lastBeatInt = -99; missFlash = 0;
   state = 'play';
   SCREENS.forEach(s => $(s).classList.remove('on'));
@@ -1147,6 +1148,29 @@ function drawStarFx(x, y, c, s, k, rot){
   ctx.restore();
 }
 // 무대 연출: 박자마다 바닥 물결, 마디마다 빛 지나감, 피버 띠와 속도선
+// 관객: 화면 아래 실루엣이 박자에 맞춰 들썩이고, 콤보가 쌓이면 응원봉을 흔들어요. 끝까지 달아오르면 앵콜!
+function drawCrowd(now, beat, stage, dt){
+  if(mode === 'tempo' || mode === 'practice') return;
+  const want = Math.min(1, combo / 100); crowd.hype += (want - crowd.hype) * Math.min(1, dt * (want < crowd.hype ? 6 : 1.5));
+  if(state === 'play' && combo >= 100 && !crowd.enc){ crowd.enc = true; crowd.jump = 1; setTimeout(() => { if(state === 'play') pops.push({s:'앵콜! 관객이 일어섰어요', t:1.3, max:1.3, big:true}); }, 1200); save.stats.encores = (save.stats.encores || 0) + 1; if(save.stats.encores >= 10) grant('encore10'); sfx('fever'); }
+  crowd.jump = Math.max(0, crowd.jump - dt * .6);
+  const n = Math.ceil(W / 34) + 1, base = H + 6, bf = ((beat % 1) + 1) % 1, pulse = Math.pow(1 - bf, 3), sad = missFlash > 0 ? 1 : 0, hy = crowd.hype;
+  ctx.save();
+  for(let i = 0; i < n; i++){
+    const seed = Math.sin(i * 91.3) * 43758.5, rnd = seed - Math.floor(seed), x = i * 34 + (rnd - .5) * 10, hgt = 34 + rnd * 14;
+    const bob = (pulse * (4 + hy * 10) + (crowd.jump > 0 ? Math.abs(Math.sin(now * 9 + i)) * 14 * crowd.jump : 0)) * (1 - sad * .8) * (.6 + rnd * .5) - sad * 4;
+    const y = base - hgt + 18 - bob;
+    ctx.fillStyle = `rgba(28,24,48,${.5 + hy * .25})`;
+    ctx.beginPath(); ctx.arc(x, y, 10 + rnd * 2, 0, TAU); ctx.fill();
+    ctx.beginPath(); ctx.ellipse(x, y + 26, 15 + rnd * 3, 18, 0, 0, TAU); ctx.fill();
+    if(hy > .35 && rnd > .35){ // 응원봉
+      const up = sad ? .2 : 1, a = Math.sin(now * 5 + i * 1.7) * .5 * up, side = rnd > .67 ? 1 : -1, sx = x + side * 11, sy = y + 18, ex = sx + Math.sin(a + side * .3) * 24 * up, ey = sy - Math.cos(a) * 26 * up;
+      ctx.strokeStyle = `rgba(28,24,48,${.5 + hy * .25})`; ctx.lineWidth = 4; ctx.lineCap = 'round'; ctx.beginPath(); ctx.moveTo(sx, sy); ctx.lineTo(ex, ey); ctx.stroke();
+      const c = i % 3 === 0 ? '#FFD23F' : stage.acc; ctx.globalAlpha = Math.min(1, (hy - .35) * 2.2); ctx.fillStyle = c; ctx.shadowColor = c; ctx.shadowBlur = 12; ctx.beginPath(); ctx.arc(ex, ey, 4 + pulse * 2, 0, TAU); ctx.fill(); ctx.shadowBlur = 0; ctx.globalAlpha = 1;
+    }
+  }
+  ctx.restore();
+}
 function drawStageFx(now, beat, stage, sp, dt){
   const gy = groundY(), hx = hitX(), bf = ((beat % 1) + 1) % 1, bar = Math.floor(beat / 4);
   feverK += ((fever ? 1 : 0) - feverK) * Math.min(1, dt * 4);
@@ -1181,6 +1205,7 @@ function render(dt){
   drawBg(now, beat, stage, sp);
   drawStageFx(now, beat, stage, sp, dt);
   drawNotes(now, sp, stage);
+  drawCrowd(now, beat, stage, dt);
   const gy = groundY(), hx = hitX();
   // 꼬리
   trailT += dt;
