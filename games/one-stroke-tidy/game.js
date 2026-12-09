@@ -538,6 +538,38 @@ function win(){
   persist();
   setTimeout(() => showClear(secs, stars), 1100);
 }
+// 풀이 다시 보기: 결과 카드에서 지나온 붓길을 작은 그림으로 다시 그려요. 그림으로 저장도 돼요
+let rp = null;
+function pathArt(c, w, h, R, prog, big){
+  const xs = [], ys = []; for(const k of R.cells){ const [x, y] = k.split(',').map(Number); xs.push(x); ys.push(y); }
+  const x0 = Math.min(...xs), y0 = Math.min(...ys), gw = Math.max(...xs) - x0 + 1, gh = Math.max(...ys) - y0 + 1;
+  const top = big ? h * .16 : 0, pad = big ? w * .08 : 14, cs = Math.min((w - pad * 2) / gw, (h - top - pad * 2) / gh), ox2 = (w - cs * gw) / 2, oy2 = top + (h - top - cs * gh) / 2;
+  const P = k => { const [x, y] = k.split(',').map(Number); return [ox2 + (x - x0 + .5) * cs, oy2 + (y - y0 + .5) * cs]; };
+  c.fillStyle = big ? '#FFFFFF' : '#FBFBFD'; c.fillRect(0, 0, w, h);
+  for(const k of R.cells){ const [x, y] = P(k), r = cs * .42; c.fillStyle = '#E9EDF5'; c.beginPath(); c.roundRect(x - r, y - r, r * 2, r * 2, cs * .14); c.fill(); }
+  const n = R.path.length, upto = Math.max(1, Math.floor(prog * (n - 1)) + 1), frac = prog * (n - 1) - Math.floor(prog * (n - 1));
+  c.lineCap = 'round'; c.lineJoin = 'round'; c.lineWidth = cs * .26;
+  for(let i = 1; i < Math.min(upto + 1, n); i++){ const [ax, ay] = P(R.path[i - 1]); let [bx, by] = P(R.path[i]); if(i === upto && prog < 1){ bx = ax + (bx - ax) * frac; by = ay + (by - ay) * frac; }
+    const jump = Math.abs(bx - ax) + Math.abs(by - ay) > cs * 1.5; c.strokeStyle = R.tr.rainbow ? `hsl(${(i / n) * 300},85%,58%)` : (() => { const q = .35 + .65 * i / n, [r, g, b] = R.tr.g.split(',').map(Number); return `rgb(${Math.round(r * q + 255 * (1 - q))},${Math.round(g * q + 255 * (1 - q))},${Math.round(b * q + 255 * (1 - q))})`; })(); c.setLineDash(jump ? [cs * .1, cs * .18] : []); c.lineWidth = jump ? cs * .08 : cs * .26; c.beginPath(); c.moveTo(ax, ay); c.lineTo(bx, by); c.stroke(); }
+  c.setLineDash([]);
+  { const [sx, sy] = P(R.path[0]); c.fillStyle = '#34C759'; c.beginPath(); c.arc(sx, sy, cs * .17, 0, Math.PI * 2); c.fill(); }
+  const hi = Math.min(upto, n - 1); let [hx, hy] = P(R.path[hi]); if(prog < 1 && hi > 0){ const [px, py] = P(R.path[hi - 1]); hx = px + (hx - px) * frac; hy = py + (hy - py) * frac; }
+  c.fillStyle = R.tr.c; c.beginPath(); c.arc(hx, hy, cs * .22, 0, Math.PI * 2); c.fill(); c.fillStyle = '#fff'; c.beginPath(); c.arc(hx - cs * .06, hy - cs * .03, cs * .045, 0, Math.PI * 2); c.arc(hx + cs * .06, hy - cs * .03, cs * .045, 0, Math.PI * 2); c.fill();
+  if(big){ c.fillStyle = '#1C1C1E'; c.textAlign = 'center'; c.font = `800 ${Math.round(w * .052)}px Pretendard, sans-serif`; c.fillText(R.title, w / 2, h * .075); c.fillStyle = '#8E8E93'; c.font = `600 ${Math.round(w * .03)}px Pretendard, sans-serif`; c.fillText(R.sub, w / 2, h * .12); }
+}
+function startReplay(){
+  if(!rp) return; const cv = $('rpCv'), c = cv.getContext('2d'), dur = Math.min(5, Math.max(1.6, rp.path.length * .11)) * 1000, t0 = performance.now(), id = rp.id = (rp.id || 0) + 1;
+  const tick = now => { if(!rp || rp.id !== id || !$('scrClear').classList.contains('on') && state !== 'win' && state !== 'clear') return; const k = Math.min(1, (now - t0) / dur); pathArt(c, cv.width, cv.height, rp, k * (2 - k), false); if(k < 1) requestAnimationFrame(tick); };
+  requestAnimationFrame(tick);
+}
+function saveReplay(){
+  if(!rp) return; const cv = document.createElement('canvas'); cv.width = 1080; cv.height = 1080; pathArt(cv.getContext('2d'), 1080, 1080, rp, 1, true);
+  const a = document.createElement('a'); a.download = 'one-stroke-' + rp.file + '.png'; a.href = cv.toDataURL('image/png'); document.body.appendChild(a); a.click(); a.remove();
+  save.stats.pathPics = (save.stats.pathPics || 0) + 1; unlockedNow = []; grant('pathPic'); persist();
+  if(unlockedNow.length) $('cUnlocks').insertAdjacentHTML('beforeend', unlockedNow.map(t => `<div>${t}</div>`).join(''));
+  $('rpSave').textContent = '저장했어요 ✓'; setTimeout(() => { $('rpSave').textContent = '그림 저장'; }, 1600);
+}
+$('rpPlay').onclick = startReplay; $('rpSave').onclick = saveReplay;
 function showClear(secs, stars){
   setHud(false);
   const box = $('clearStars'); box.innerHTML = '';
@@ -551,6 +583,10 @@ function showClear(secs, stars){
       el.className = 'streak' + (n && n % 5 === 0 ? ' gold' : '') + (n ? '' : ' lost'); el.innerHTML = n ? `<b>✦ 깔끔 연속 ${n}</b><span class="pips">${pips}</span><small>${n % 5 === 0 ? '힌트 +1 받았어요' : `${5 - n % 5}번 더 별 셋이면 힌트 +1`}</small>` : `<b>깔끔 연속 ${streakLost}에서 멈췄어요</b><small>별 셋으로 풀면 다시 이어져요</small>`; }
     else el.hidden = true; }
   $('cUnlocks').innerHTML = unlockedNow.map(t => `<div>${t}</div>`).join('');
+  if(path.length > 1 && !(cur && cur.ta)){ const nm = cur.custom ? (cur.custom.cat !== undefined ? '고양이 손님 방' : cur.custom.guest ? '친구 방' : '나만의 방') : cur.daily ? '오늘의 퍼즐 ' + todayKey() : `${WORLDS[cur.wi].name} ${cur.wi + 1}-${cur.li + 1}`;
+    rp = {path:path.slice(), cells:[...L.cells.keys()], tr:curTrail(), title:nm, sub:`한 붓 정리 · ${L.cells.size}칸 · ${fmt(secs)} · ${'★'.repeat(stars)}${'☆'.repeat(3 - stars)}`, file:cur.daily ? todayKey() : cur.custom ? 'room' : (cur.wi + 1) + '-' + (cur.li + 1)};
+    $('cReplay').hidden = false; setTimeout(startReplay, 450); }
+  else $('cReplay').hidden = true;
   if(cur.daily && window.GameRank){ const sc = Math.max(1, 100000 - Math.round(secs * 100) - undos * 500 - hintsUsed * 5000); GameRank.renderSubmit($('dailySubmit'), {entries:[{board:'daily:' + todayKey(), score:sc, detail:{t:Math.round(secs), u:undos}}], label:fmt(secs) + ' · 되돌리기 ' + undos}); }
   else $('dailySubmit').innerHTML = '';
   const nx = nextLevel();
@@ -578,6 +614,7 @@ function renderRank(){
 }
 /* ───────── 업적 ───────── */
 const ACH = [
+  {id:'pathPic', name:'내 붓길 액자', desc:'다 푼 방의 붓길을 그림으로 저장하기'},
   {id:'first', name:'첫 정리', desc:'퍼즐 하나 풀기'},
   {id:'perfect5', name:'깔끔쟁이', desc:'되돌리기 없이 별 3개 5번'},
   {id:'fast', name:'번개 정리', desc:'퍼즐을 20초 안에 풀기 (2-1 이후)'},
