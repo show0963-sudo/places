@@ -203,7 +203,7 @@ function setHud(on){ $('hud').hidden = !on; $('hudTools').hidden = !on; }
 let state = 'menu', L = null, cur = null; // L: 퍼즐, cur: {wi, li, daily}
 let restarts = 0, rewinding = false, undoMax = Infinity;
 let stepFx = [];
-let path = [], visits = new Map(), keysHeld = new Set(), undos = 0, hintsUsed = 0, startT = 0, hintPath = null, shakeT = 0, winT = 0, flyers = [], sparks = [];
+let bumpN = 0, path = [], visits = new Map(), keysHeld = new Set(), undos = 0, hintsUsed = 0, startT = 0, hintPath = null, shakeT = 0, winT = 0, flyers = [], sparks = [];
 let cell = 60, ox = 0, oy = 0;
 function layout(){
   if(!L) return;
@@ -215,7 +215,7 @@ function layout(){
 function startLevel(wi, li, daily){
   cur = {wi, li, daily:!!daily};
   L = daily ? dailyLevel() : getLevel(wi, li);
-  path = [L.start]; visits = new Map([[L.start, 1]]); keysHeld = new Set(); undos = 0; hintsUsed = 0; hintPath = null; flyers = []; sparks = []; winT = 0;
+  path = [L.start]; visits = new Map([[L.start, 1]]); keysHeld = new Set(); undos = 0; bumpN = 0; hintsUsed = 0; hintPath = null; flyers = []; sparks = []; winT = 0;
   restarts = 0; rewinding = false; undoMax = (!daily && wi === 0 && li < 3) ? Infinity : 3 + Math.floor(L.cells.size / 15);
   const c0 = L.cells.get(L.start); if(c0.key !== undefined) keysHeld.add(c0.key);
   startT = performance.now();
@@ -305,6 +305,7 @@ function undo(force){
   sfx('undo'); hintPath = null; updateHud();
 }
 function bump(k, why){
+  bumpN++;
   { const [ax, ay] = parse(headCell()), [bx, by] = parse(k), d = Math.hypot(bx - ax, by - ay) || 1; botBump = {t:.32, dx:(bx - ax) / d, dy:(by - ay) / d}; }
   shakeT = .25; sfx('bad'); vib(25);
   if(why === 'locked') toastTip('먼저 같은 색 열쇠를 주워요');
@@ -398,7 +399,7 @@ function startTA(){
 function nextTA(){
   L = taLevel(ta.solved);
   cur = {wi:taWorld(), li:0, ta:true};
-  path = [L.start]; visits = new Map([[L.start, 1]]); keysHeld = new Set(); undos = 0; hintsUsed = 0; hintPath = null; flyers = []; winT = 0;
+  path = [L.start]; visits = new Map([[L.start, 1]]); keysHeld = new Set(); undos = 0; bumpN = 0; hintsUsed = 0; hintPath = null; flyers = []; winT = 0;
   restarts = 0; rewinding = false; undoMax = Infinity;
   const c0 = L.cells.get(L.start); if(c0.key !== undefined) keysHeld.add(c0.key);
   startT = performance.now(); state = 'play';
@@ -530,7 +531,10 @@ const ACH = [
   {id:'daily7', name:'일주일 개근', desc:'오늘의 퍼즐 7일 연속'},
   {id:'hintless', name:'혼자서도 잘해요', desc:'힌트 없이 한 방 전부 풀기'},
   {id:'steps5k', name:'오천 걸음', desc:'누적 5000칸 지나기'},
-  {id:'perfect30', name:'완벽주의자', desc:'별 3개 30번'}
+  {id:'perfect30', name:'완벽주의자', desc:'별 3개 30번'},
+  {id:'nobump', name:'부딪힘 없이', desc:'작업실(3번째 방) 이후 퍼즐을 한 번도 막히지 않고 풀기'},
+  {id:'solved100', name:'백 번 정리', desc:'퍼즐 100번 풀기'},
+  {id:'daily30', name:'한 달 개근', desc:'오늘의 퍼즐 30일 연속'}
 ];
 function grant(id){ if(save.ach[id]) return; save.ach[id] = Date.now(); save.hints++; unlockedNow.push(`업적: ${ACH.find(a => a.id === id).name} (힌트 +1)`); }
 function checkAch(secs, stars){
@@ -540,6 +544,7 @@ function checkAch(secs, stars){
   WORLDS.forEach((w, i) => { if(w.levels.every((_, j) => save.stars[i + '-' + j])) grant('w' + i); });
   if(totalStars() >= 100) grant('stars100');
   if(save.streak >= 3) grant('daily3'); if(save.streak >= 7) grant('daily7');
+  if(!cur.daily && cur.wi >= 2 && !bumpN) grant('nobump'); if(save.stats.solved >= 100) grant('solved100'); if(save.streak >= 30) grant('daily30');
   if(save.stats.steps >= 5000) grant('steps5k'); if(save.stats.perfect >= 30) grant('perfect30');
   if(!cur.daily && !cur.ta){ const ws = cur.wi; if(WORLDS[ws].levels.every((_, j) => save.stars[ws + '-' + j]) && !save.hintWorld?.[ws]) grant('hintless'); }
   if(totalStars() >= WORLDS.reduce((s, w) => s + w.levels.length * 3, 0)) grant('all');

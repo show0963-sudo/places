@@ -95,7 +95,10 @@ const ACH = [
   {id:'weekly', name:'이번 주의 탐험가', desc:'이번 주 탐험 완주'},
   {id:'rich', name:'재료 부자', desc:'한 판에서 재료 100개'},
   {id:'fast', name:'빠른 손', desc:'한 층을 60턴 안에 내려가기'},
-  {id:'bomb3', name:'한 방에 셋', desc:'페인트 폭탄으로 3마리 한 번에'}
+  {id:'bomb3', name:'한 방에 셋', desc:'페인트 폭탄으로 3마리 한 번에'},
+  {id:'spin4', name:'회오리 망치', desc:'회전 망치로 4마리 한 번에 때리기'},
+  {id:'dash4', name:'멀리서 들이받기', desc:'3칸 넘게 달려가 적 들이받기'},
+  {id:'ult5', name:'싹쓸이', desc:'대청소 한 번에 5마리 쓰러뜨리기'}
 ];
 
 /* ───────── 소리 ───────── */
@@ -376,6 +379,7 @@ function useSpin(){
   tut.spin = 1;
   run.cd = run.cd || {}; run.cd.spin = SPIN_CD;
   for(const f of hit) if(!f.dead) attack(f, .9);
+  if(hit.size >= 4) grant('spin4');
   spinFx = .35; fx.push({whirl:true, x:run.x + .5, y:run.y + .5, t:.45, max:.45}); shake = Math.max(shake, .25); sfx('whirl'); vib(25);
   log(`회전 망치로 ${hit.size}마리를 때렸어요`); endTurn();
 }
@@ -399,6 +403,7 @@ function doDash(dx, dy){
   sfx('dash');
   if(moved) fx.push({streak:true, x:sx0 + .5, y:sy0 + .5, tx:run.x + .5, ty:run.y + .5, t:.4, max:.4, face:run.face});
   if(hitF){
+    if(moved >= 3) grant('dash4');
     attack(hitF, 1.6 + moved * .2, true);
     if(!hitF.dead && !hitF.boss){ const bx = hitF.x + dx, by = hitF.y + dy; if(walk(bx, by) && !foeAt(bx, by) && !(bx === run.x && by === run.y)){ hitF.x = bx; hitF.y = by; } hitF.held = Math.max(hitF.held || 0, 1); }
     shake = Math.max(shake, .3); sfx('crit'); vib(30);
@@ -413,6 +418,7 @@ function useUlt(){
   if(!targets.length){ toast('보이는 적이 없어요'); return; }
   run.ult = 0; run.ultLock = true;
   for(const f of targets) if(!f.dead) attack(f, f.boss ? 1.6 : 2.4, true);
+  if(targets.filter(f => f.dead).length >= 5) grant('ult5');
   run.ultLock = false;
   ultFx = .6; fx.push({sweep:true, t:.7, max:.7}); shake = .6; sfx('ult'); vib([40, 30, 80]); toast('대청소!', true);
   log(`대청소로 보이는 적 ${targets.length}마리를 쓸었어요`); endTurn();
