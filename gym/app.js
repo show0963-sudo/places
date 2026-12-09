@@ -180,12 +180,13 @@ function renderToday(){
   </div><div>
     <div class="card"><div class="spread"><h2>오늘 먹은 것</h2><button class="btn sm" data-go="food">${ico('plus')}적기</button></div>
       ${macroBars(food, tg, true)}</div>
+    ${chlCardHtml()}
     ${streakCardHtml()}
     ${sportTodayCard()}
     ${linkTodayCard()}
     ${roomCard()}
   </div></div>`;
-  bindRoomCard(v);
+  bindRoomCard(v); chlLoad();
   $('#startBtn',v).onclick = () => startSession(plan);
   $('#goBtn',v) && ($('#goBtn',v).onclick = () => startGuided(type?plan:{type:'sport', name:tsp.map(k => SPK[k].n).join('·')+' 연습', items:[]}, tsp));
   $('#forceBtn',v) && ($('#forceBtn',v).onclick = () => { const sp=split(), n=weekLogs().filter(l => l.type!=='mob' && l.type!=='sport').length; startSession(buildPlan(sp[n % sp.length])); });
@@ -401,6 +402,7 @@ async function saveFollow(k, i, j, res){
     render(); toast(`기록에 넣었어요. ${res.reps}${e.u==='sec'?'초':'회'}, 자세 ${res.score}점`);
   }
   if(settings.autoRank && await sbUser()) submitRank().catch(() => {});
+  if(k===chlMove()) chlSubmit().then(ok => { if(ok){ toast('이번 주 도전 기록을 올렸어요'); chlLoad(); } }).catch(() => {});
 }
 const MUS_KO = {chest:'가슴', back:'등', shoulder:'어깨', biceps:'팔 앞(이두)', triceps:'팔 뒤(삼두)', core:'복근·코어', glute:'엉덩이', quad:'허벅지 앞', ham:'허벅지 뒤', calf:'종아리', forearm:'아래팔'};
 let coach=null, coachMod=null, demoSeq=0;
@@ -883,6 +885,27 @@ function streakCardHtml(){ const k=streakInfo();
   return `<div class="card st-card"><div class="spread"><h2>연속 기록 ${tip(`운동한 날을 이어 세요. 한 주에 ${k.allow}번까지는 쉬어도 끊기지 않아요(계획한 날 수에 맞췄어요). 오늘 아직 안 했어도 끊기지 않아요.`)}</h2>${k.doneToday?`<span class="tag ok">${ico('check')}오늘 완료</span>`:''}</div>
     <div class="st-row"><div class="st-big">${ico('flame')}<b>${k.n}</b><span>일</span></div><div class="grow"><div class="st-shield">${Array.from({length:k.allow}, (_,i) => `<i class="${i<k.left?'on':''}"></i>`).join('')}</div><small>이번 주 쉬는 날 보호 ${k.left}/${k.allow}번 남음 · 최고 ${k.best}일</small></div></div></div>`; }
 
+/* ---------- 이번 주 도전 동작: 월요일마다 맨몸 동작 하나, 카메라가 센 바른 자세 횟수(버티기는 초)를 한 주 동안 더해 겨뤄요 ----------
+   공용 game_scores(game='gym', board 'week:YYYY-WW:chl:<동작>'). week로 시작해 라운지 순위 소식은 안 생겨요. 기구 없이 누구나 할 수 있는 동작만 돌려요. */
+const CHL_MOVES = ['squat','pushup','lunge','jack','bridge','crunch','plank','kneepush'];
+function chlMove(){ const wk=isoWeek(today()), [y,w]=wk.split('-').map(Number); return CHL_MOVES[(y*53+w)%CHL_MOVES.length]; }
+const chlBoard = () => `week:${isoWeek(today())}:chl:${chlMove()}`;
+function chlMine(){ const ws=weekStart(today()), k=chlMove(); return S.cam.filter(c => c.date>=ws && c.k===k).reduce((a,c) => a+(c.good||0), 0); }
+async function chlSubmit(){ const u=await sbUser(); if(!u) return false; const v=chlMine(); if(v<=0) return false;
+  await sbReq('/rest/v1/game_scores', {method:'POST', headers:{'Content-Type':'application/json', Prefer:'return=minimal'}, body:JSON.stringify([{game:'gym', board:chlBoard(), nickname:nickOf(u), score:Math.min(v, 20000), detail:{k:chlMove()}}])}); return true; }
+function chlCardHtml(){ const k=chlMove(), e=EXK[k], unit=e&&e.u==='sec'?'초':'회', mine=chlMine();
+  return `<div class="card chl-card" id="chlCard"><div class="spread"><h2>이번 주 도전 동작 ${tip('월요일마다 바뀌어요. 카메라로 따라 하면 바른 자세로 한 횟수(버티기는 초)만 세서 한 주 동안 더해요. 맨몸 동작이라 누구나 같은 조건으로 겨뤄요.')}</h2><span class="tag acc">${esc(lgLeft())}</span></div>
+    <div class="chl-row"><div class="grow"><b class="chl-move">${esc(e?e.n:k)}</b><small>내 기록 <b>${num(mine)}${unit}</b> · 바른 자세만 세요</small></div><button class="btn primary" id="chlGo">${ico('cam')}도전하기</button></div>
+    <div id="chlTop" class="chl-top"></div></div>`; }
+async function chlLoad(){ const box=$('#chlTop'); if(!box) return; const go=$('#chlGo'); go && (go.onclick=() => followMove(chlMove(), null, {}));
+  if(!sbOn()){ box.innerHTML=''; return; }
+  try{ const u=await sbUser(), k=chlMove(), unit=EXK[k]&&EXK[k].u==='sec'?'초':'회';
+    const rows=await sbReq(`/rest/v1/game_best?select=user_id,nickname,score,created_at&game=eq.gym&board=eq.${encodeURIComponent(chlBoard())}&order=score.desc,created_at.asc&limit=100`, {auth:false});
+    const mi=u?rows.findIndex(r => r.user_id===u.id):-1;
+    try{ window.NookLink && NookLink.putWeek('gym', {wk:isoWeek(today()), chl:{name:EXK[k]?EXK[k].n:k, mine:chlMine(), unit, rank:mi+1, n:rows.length}}); }catch(e){}
+    box.innerHTML = rows.length ? `<div class="list">${rows.slice(0,3).map((r,i) => `<div class="li ${u&&r.user_id===u.id?'me':''}"><span class="rankno ${i<3?'tp':''}">${i+1}</span><div class="grow"><b>${esc(r.nickname)}</b></div><b>${num(r.score)}${unit}</b></div>`).join('')}</div><p class="small" style="margin:6px 0 0">${rows.length}명 도전${mi>=0?` · 나는 ${mi+1}위`:u?'':' · 로그인하면 내 기록도 올라가요'}</p>` : `<p class="small" style="margin:6px 0 0">이번 주 첫 기록의 주인공이 되어 보세요.</p>`;
+  }catch(e){ box.innerHTML=''; } }
+
 /* ---------- 랭킹 (Supabase, 연습실·옷장·게임방과 같은 로그인) ---------- */
 const SB = {url:(CFG.supabaseUrl||'').replace(/\/+$/, ''), key:CFG.supabaseKey||''};
 const sbOn = () => !!(SB.url && SB.key);
@@ -1012,6 +1035,6 @@ function start(){
   NL && NL.onChange(() => { if(S.tab==='today'||S.tab==='link') render(); });
   if('serviceWorker' in navigator && location.protocol==='https:') navigator.serviceWorker.register('sw.js').catch(() => {});
 }
-window.__gym = {S, settings, buildPlan, todayType, targets, isoWeek, importCSV, sessionStats, demo:() => coach, go, addDays, weekStart, today, streakInfo, lgState, lgScoreOf};   // 점검용
+window.__gym = {S, settings, buildPlan, todayType, targets, isoWeek, importCSV, sessionStats, demo:() => coach, go, addDays, weekStart, today, streakInfo, lgState, lgScoreOf, chlMove, chlMine};   // 점검용
 start();
 })();
