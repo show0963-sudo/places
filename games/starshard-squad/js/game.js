@@ -87,7 +87,8 @@ function aimDir(range){
   let best = null, bs = 1e9; const mv = moveVec(); const mvA = Math.hypot(mv.x, mv.z) > 0.2 ? Math.atan2(mv.x, mv.z) : P.face;
   for(const e of enemies){ if(e.dead || e.state === 'spawn') continue; const d = dist(P, e); if(d > range) continue;
     const s = d + Math.abs(angDiff(Math.atan2(e.x - P.x, e.z - P.z), mvA)) * 2.2; if(s < bs){ bs = s; best = e; } }
-  if(!best) for(const o of arena.obstacles){ if(!o.breakable || o.dead) continue; const d = dist(P, o); if(d < 3.2 && d < bs){ bs = d; best = o; } }
+  // 부술 상자는 바라보는 쪽(앞 60도)에 있을 때만 겨냥해요
+  if(!best) for(const o of arena.obstacles){ if(!o.breakable || o.dead) continue; const d = dist(P, o); if(d < 3.2 && d < bs && Math.abs(angDiff(Math.atan2(o.x - P.x, o.z - P.z), mvA)) < 1.05){ bs = d; best = o; } }
   return best ? Math.atan2(best.x - P.x, best.z - P.z) : mvA;
 }
 function moveVec(){
@@ -1217,6 +1218,8 @@ function bindInput(){
     if(e.repeat && ['Space', 'KeyK', 'KeyL', 'KeyE', 'KeyJ', 'KeyZ', 'Enter', 'KeyQ', 'KeyI'].includes(e.code)) return;
     input.keys.add(e.code);
     if(G.mode === 'run'){
+      // 키보드로 싸우면 마우스 조준을 끄고 이동 방향·가까운 적 쪽을 봐요
+      if(['KeyJ', 'KeyZ', 'Enter', 'KeyL', 'KeyE', 'KeyX', 'KeyQ', 'KeyI', 'KeyW', 'KeyA', 'KeyS', 'KeyD', 'ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight'].includes(e.code) && !input.mouseHeld) input.mouseAim = false;
       if(e.code === 'KeyJ' || e.code === 'KeyZ' || e.code === 'Enter'){ input.atk = true; input.atkPress = true; }
       if(e.code === 'KeyQ' || e.code === 'KeyI') input.ult = true;
       if(e.code === 'Space' || e.code === 'KeyK' || e.code === 'ShiftLeft') { input.dodge = true; e.preventDefault(); }
@@ -1229,9 +1232,9 @@ function bindInput(){
   addEventListener('blur', () => { input.keys.clear(); input.atk = false; if(G.mode === 'run') UI.pause(); });
   document.addEventListener('visibilitychange', () => { if(document.hidden && G.mode === 'run') UI.pause(); });
   const cv = $('cv');
-  cv.addEventListener('mousedown', e => { if(input.touch) return; initAudio(); if(G.mode !== 'run') return; if(e.button === 0){ input.atk = true; input.atkPress = true; } if(e.button === 2) input.skill = true; input.mouseAim = true; });
-  addEventListener('mouseup', e => { if(e.button === 0 && input.atk){ input.atk = false; input.atkRelease = true; } });
-  cv.addEventListener('mousemove', e => { input.mouse = { x: e.clientX, y: e.clientY }; });
+  cv.addEventListener('mousedown', e => { if(input.touch) return; initAudio(); if(G.mode !== 'run') return; if(e.button === 0){ input.atk = true; input.atkPress = true; } if(e.button === 2) input.skill = true; input.mouseAim = true; input.mouseHeld = true; });
+  addEventListener('mouseup', e => { input.mouseHeld = false; if(e.button === 0 && input.atk){ input.atk = false; input.atkRelease = true; } });
+  cv.addEventListener('mousemove', e => { if(input.mouse && Math.hypot(e.clientX - input.mouse.x, e.clientY - input.mouse.y) > 40 && G.mode === 'run' && !input.touch) input.mouseAim = true; input.mouse = { x: e.clientX, y: e.clientY }; });
   cv.addEventListener('contextmenu', e => e.preventDefault());
   // 터치: 움직이는 막대
   const zone = $('stickZone'), stick = $('stick'), knob = $('stickKnob');
@@ -1277,5 +1280,5 @@ async function boot(){
 G.startRun = startRun; G.quitToCamp = quitToCamp; G.enterCamp = enterCamp; G.buildCampHeroes = buildCampHeroes; G.cheer = cheerSelected; G.unlock = unlock; G.statAdd = statAdd; G.input = input;
 G.recompute = () => recompute();
 G.debug = { get info(){ const r = E.renderer.info; return { calls: r.render.calls, tris: r.render.triangles, geos: r.memory.geometries, tex: r.memory.textures }; }, get st(){ return { roomActive, roomCleared, wq: waveQueue.length, waveCd, portal: !!portal, timers: timers.length }; }, get P(){ return P; }, get enemies(){ return enemies; }, get pickups(){ return pickups; }, get arena(){ return arena; }, killAll(){ enemies.forEach(e => { if(!e.boss) killEnemy(e); else e.hp = 0; }); waveQueue = []; }, skip(n){ for(let i = 0; i < n; i++){ G.run.room++; if(G.run.room >= 5){ G.run.room = 0; G.run.island++; } } loadRoom(); }, god(){ P.maxHp = 99999; P.hp = 99999; } };
-window.__G = G;
+window.__G = G; Object.defineProperty(window, '__P', { get: () => P }); window.__dbg = { aimDir, moveVec, get enemies(){ return enemies; }, input };
 boot();
