@@ -115,7 +115,8 @@ const ACH = [
   {id:'ult5', name:'싹쓸이', desc:'대청소 한 번에 5마리 쓰러뜨리기'},
   {id:'bell3', name:'종지기', desc:'도전의 종 시험을 누적 3번 이겨요'},
   {id:'mimic', name:'뚜껑 닫기', desc:'공구함 미믹을 쓰러뜨려요'},
-  {id:'set', name:'한 벌 맞춤', desc:'같은 상표의 무기와 옷을 함께 입어요'}
+  {id:'set', name:'한 벌 맞춤', desc:'같은 상표의 무기와 옷을 함께 입어요'},
+  {id:'sigdodge', name:'필살기 읽기', desc:'보스 필살기를 맞지 않고 3번 넘겨요'}
 ];
 
 /* ───────── 소리 ───────── */
@@ -648,12 +649,35 @@ function drawGoo(ox, oy, t){
     ctx.fillStyle = `rgba(200,178,120,${.5 * a})`; for(let i = 0; i < 3; i++){ const bx = cx + (hash2(x, y, i) - .5) * TS * .5, by = cy + (hash2(y, x, i) - .5) * TS * .25, br = TS * (.03 + .02 * Math.sin(t * 3 + i + x)); ctx.beginPath(); ctx.arc(bx, by, Math.max(1, br), 0, TAU); ctx.fill(); }
   }
 }
+// 보스 필살기: 두 턴 동안 예고해요. 피할 길이 늘 있어요
+function bossSig(f, k){
+  const W = (x, y) => walk(x, y) && !bossCovers(f, x, y), cells = [], R = 7, px = run.x, py = run.y;
+  const box = fn => { for(let y = py - R; y <= py + R; y++) for(let x = px - R; x <= px + R; x++) if(W(x, y) && fn(x, y)) cells.push([x, y]); };
+  if(k === 0){ box((x, y) => (x + y + px + py) % 2 === 0 && Math.abs(x - px) + Math.abs(y - py) <= 6); return {name:'먼지 폭풍', tip:'바둑판 칸을 한 칸 비켜요', cells, mul:1.3}; }
+  if(k === 1){ const cx = f.x + .5, cy = f.y + .5; for(let y = f.y - 6; y <= f.y + 7; y++) for(let x = f.x - 6; x <= f.x + 7; x++){ const d = Math.max(Math.abs(x - cx), Math.abs(y - cy)); if(W(x, y) && d >= 2 && d <= 4.5) cells.push([x, y]); } return {name:'톱날 회전', tip:'보스 바로 옆이나 멀리 떨어져요', cells, mul:1.5}; }
+  if(k === 2){ box((x, y) => (x === px && y === py) || Math.random() < .45); return {name:'타일 낙하', tip:'빨간 칸이 없는 곳으로 가요', cells, mul:1.5}; }
+  if(k === 3){ const a = Math.random() * TAU, sx = Math.round(px + Math.cos(a) * 2), sy = Math.round(py + Math.sin(a) * 2), safe = [];
+    for(let y = sy - 1; y <= sy + 1; y++) for(let x = sx - 1; x <= sx + 1; x++) if(walk(x, y)) safe.push([x, y]);
+    if(!safe.length) safe.push([px, py]);
+    for(let y = 0; y < mh; y++) for(let x = 0; x < mw; x++) if(W(x, y) && !safe.some(([a2, b2]) => a2 === x && b2 === y)) cells.push([x, y]);
+    return {name:'물감 홍수', tip:'초록 칸으로 피해요', cells, safe, mul:1.6}; }
+  if(k === 4){ for(let y = 0; y < mh; y++) for(let x = 0; x < mw; x++) if(W(x, y) && ((y - py + 99) % 3 === 0 || (x - px + 99) % 3 === 0)) cells.push([x, y]); return {name:'과부하 레이저', tip:'선 사이 빈칸으로 가요', cells, mul:1.6}; }
+  return null;
+}
 function bossTurn(f){
   // 2×2 보스. 예고한 공격을 다음 턴에 실행해요
   const cx = f.x + .5, cy = f.y + .5, dx = run.x - cx, dy = run.y - cy, dist = Math.max(Math.abs(dx), Math.abs(dy));
   const hpR = f.hp / f.max; if(hpR < .5 && !f.phase){ f.phase = 1; toast(`${J(f.name, '이', '가')} 화가 났어요`, true); sfx('boss'); shake = .6; for(let i = 0; i < 3; i++) fx.push({ring:true, x:f.x + 1, y:f.y + 1, t:.5 + i * .15, max:.5 + i * .15, c:'#E0352B'}); fx.push({star:true, x:f.x + 1, y:f.y + .6, t:.4, max:.4, c:'#FF5A4A', s:2.2}); }
   if(f.tele){
+    if(f.tele.wait > 0){ f.tele.wait--; return; }
     const t = f.tele; f.tele = null;
+    if(t.type === 'sig'){ // 필살기
+      shake = .7; sfx('bomb'); for(const [x, y] of t.cells) if(Math.random() < .35) fx.push({ring:true, x:x + .5, y:y + .5, t:.4, max:.4, c:f.col});
+      fx.push({ring:true, x:f.x + 1, y:f.y + 1, t:.6, max:.6, c:'#FFD23F'});
+      if(t.cells.some(([x, y]) => x === run.x && y === run.y)) hurt(Math.max(3, Math.round(f.atk * t.mul) - def()), f.name);
+      else { save.stats.sigDodge = (save.stats.sigDodge || 0) + 1; texts.push({x:run.x + .5, y:run.y, v:'완벽히 피했어요!', t:1.1, c:'#34C759'}); sfx('gold'); if(save.stats.sigDodge >= 3) grant('sigdodge'); persist(); }
+      return;
+    }
     if(t.type === 'slam'){ shake = .5; sfx('bomb'); for(const [x, y] of t.cells) fx.push({ring:true, x:x + .5, y:y + .5, t:.35, max:.35, c:f.col}); if(t.cells.some(([x, y]) => x === run.x && y === run.y)) hurt(Math.max(2, Math.round(f.atk * 1.4) - def()), f.name); }
     if(t.type === 'charge'){ // 한 줄로 돌진
       let steps = 0; const [mx, my] = t.dir;
@@ -666,6 +690,10 @@ function bossTurn(f){
   f.cd--;
   const adj = run.x >= f.x - 1 && run.x <= f.x + 2 && run.y >= f.y - 1 && run.y <= f.y + 2 && !bossCovers(f, run.x, run.y);
   const kindIdx = ['dustking', 'sawbot', 'golem', 'octo', 'mainbot'].indexOf(f.kind);
+  if(f.cd <= 0 && f.phase && (f.sigN = (f.sigN || 0) + 1) % 2 === 1){ // 화난 뒤 두 번에 한 번은 필살기
+    f.cd = 4; const sig = bossSig(f, kindIdx);
+    if(sig){ f.tele = Object.assign({type:'sig', wait:1}, sig); sfx('boss'); shake = Math.max(shake, .4); toast(`${sig.name} · ${sig.tip}`, true); log(`${f.name}의 필살기 ${sig.name}! 두 턴 뒤에 터져요`); fx.push({star:true, x:f.x + 1, y:f.y + .6, t:.5, max:.5, c:f.col, s:2.4}); return; }
+  }
   if(f.cd <= 0){
     f.cd = f.phase ? 3 : 4;
     const pat = (f.pat = ((f.pat || 0) + 1)) % 3;
@@ -1047,7 +1075,8 @@ function drawWorldFlat(dt, t, ox, oy, x0, y0, x1, y1, A){
   }
   drawGoo(ox, oy, t);
   // 보스 예고
-  for(const f of foes) if(f.tele){ const a = .22 + Math.sin(t * 10) * .1;
+  for(const f of foes) if(f.tele && f.tele.safe) for(const [x, y] of f.tele.safe){ const px = ox + x * TS, py = oy + y * TS; ctx.fillStyle = `rgba(52,199,89,${.28 + Math.sin(t * 8) * .1})`; ctx.fillRect(px + 2, py + 2, TS - 4, TS - 4); ctx.strokeStyle = 'rgba(52,199,89,.9)'; ctx.lineWidth = 2.5; ctx.strokeRect(px + 3, py + 3, TS - 6, TS - 6); }
+  for(const f of foes) if(f.tele){ const a = (f.tele.type === 'sig' ? .3 : .22) + Math.sin(t * (f.tele.wait ? 6 : 14)) * .1;
     for(const [x, y] of f.tele.cells){ const px = ox + x * TS, py = oy + y * TS; ctx.fillStyle = `rgba(224,53,43,${a})`; ctx.fillRect(px + 2, py + 2, TS - 4, TS - 4);
       ctx.save(); ctx.beginPath(); ctx.rect(px + 2, py + 2, TS - 4, TS - 4); ctx.clip(); ctx.strokeStyle = 'rgba(224,53,43,.35)'; ctx.lineWidth = TS * .12; const off = (t * TS * .8) % (TS * .5);
       for(let d = -TS; d < TS * 2; d += TS * .5){ ctx.beginPath(); ctx.moveTo(px + d + off, py); ctx.lineTo(px + d + off - TS, py + TS); ctx.stroke(); } ctx.restore();
@@ -1091,6 +1120,7 @@ function drawWorld(dt, t, ox, oy, x0, y0, x1, y1, A){
   }
   drawGoo(ox, oy, t);
   // 보스 예고
+  for(const f of foes) if(f.tele && f.tele.safe) for(const [x, y] of f.tele.safe){ ctx.fillStyle = `rgba(52,199,89,${.35 + Math.sin(t * 8) * .1})`; ctx.fillRect(ox + x * TS + 2, oy + y * TS + 2, TS - 4, TS - 4); ctx.strokeStyle = 'rgba(30,150,60,.95)'; ctx.lineWidth = 3; ctx.strokeRect(ox + x * TS + 4, oy + y * TS + 4, TS - 8, TS - 8); }
   for(const f of foes) if(f.tele){ const a = .25 + Math.sin(t * 10) * .12; ctx.fillStyle = `rgba(224,53,43,${a})`; for(const [x, y] of f.tele.cells) ctx.fillRect(ox + x * TS + 2, oy + y * TS + 2, TS - 4, TS - 4); }
   // 그릴 것 모으기
   const rows = new Map(); const put = (ry, o) => { const k = Math.floor(ry); if(!rows.has(k)) rows.set(k, []); rows.get(k).push(o); };
