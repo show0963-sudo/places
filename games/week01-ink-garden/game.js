@@ -52,6 +52,7 @@ const ICON = {
   rain:'<path d="M7 14a4 4 0 010-8 5 5 0 019.6-1A3.5 3.5 0 0117 14H7z" fill="currentColor"/><path d="M8 17l-1 3M12 17l-1 3M16 17l-1 3" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>',
   umbrella:'<path d="M3 12a9 9 0 0118 0H3z" fill="currentColor"/><path d="M12 12v6a2 2 0 004 0" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>',
   plane:'<path d="M3 11l18-7-6 17-3.5-6.5z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/><path d="M11.5 14.5L21 4" stroke="currentColor" stroke-width="1.6"/>',
+  sharpen:'<path d="M4 20l3-7 9-9 4 4-9 9z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/><path d="M4 20l3-1.2L5.2 17z" fill="currentColor"/><path d="M14 6l4 4" stroke="currentColor" stroke-width="1.6"/>',
   wind:'<path d="M3 8h11a3 3 0 10-3-3M3 12h15a3 3 0 11-3 3M3 16h7" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>',
   clip:'<path d="M8 7v9a4 4 0 008 0V6a2.5 2.5 0 00-5 0v9a1 1 0 002 0V8" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>',
   power:'<path d="M12 3c3 4.5 6 7.6 6 11a6 6 0 01-12 0c0-3.4 3-6.5 6-11z" fill="currentColor"/>',
@@ -112,7 +113,8 @@ const PASSIVES = {
   luck:  {name:'네잎 클로버', desc:'치명타와 상자 운 +'},
   umbrella:{name:'종이 우산', desc:'받는 피해 -8%'},
   glue:  {name:'물풀', desc:'얼룩 이동 속도 -5%'},
-  wind:  {name:'순풍', desc:'날아가는 무기 속도 +12%, 이동 속도 +3%'}
+  wind:  {name:'순풍', desc:'날아가는 무기 속도 +12%, 이동 속도 +3%'},
+  sharpen:{name:'연필깎이', desc:'얼룩을 지우면 가끔 연필밥이 터져 둘레 얼룩도 깎아요 (레벨마다 확률 +5%)'}
 };
 const MAX_W = 5, MAX_P = 5, SLOTS_W = 4, SLOTS_P = 4;
 
@@ -171,6 +173,7 @@ const ACH = [
   {id:'fuseChain', name:'연쇄 폭죽', desc:'먹물 폭죽 한 번으로 얼룩 5마리를 한꺼번에 날려요', ink:60},
   {id:'thief5',   name:'자루 되찾기',     desc:'조각을 8개 넘게 담은 조각 도둑을 누적 5마리 잡아요', ink:60},
   {id:'twin10',   name:'쌍둥이 한꺼번에', desc:'먹줄 쌍둥이를 1.5초 안에 둘 다 잡기를 누적 10번 해요', ink:60},
+  {id:'shave100', name:'연필밥 소나기', desc:'연필깎이 연필밥으로 얼룩을 누적 100마리 지워요', ink:60},
   {id:'gold5',    name:'금빛 날갯짓',      desc:'도망치는 금빛 나비를 누적 5마리 잡아요', ink:60},
   {id:'goo0',     name:'끈적이 피하기',    desc:'수채화 호수에서 끈적이를 한 번도 밟지 않고 5분 버텨요', ink:80},
 ];
@@ -581,6 +584,16 @@ function bloom(x, y, big){
   // 너무 많으면 오래된 꽃부터 서둘러 흩어져요
   if(flowers.length > FLOWER_CAP) for(let i = 0; i < flowers.length - FLOWER_CAP; i++) flowers[i].life = Math.min(flowers[i].life, .5);
 }
+// 연필깎이: 얼룩을 지우면 가끔 둘레로 연필밥이 튀어요. 연쇄는 한 번까지만
+let shaving = 0;
+function shave(e){
+  shaving++; const R = 74 + (P.p.sharpen || 0) * 6, dmg = 14 + P.lv * 1.6 + (P.p.sharpen || 0) * 4; let n = 0;
+  for(const o of enemies){ if(o === e || o.dead || o.boss) continue; const d = Math.hypot(o.x - e.x, o.y - e.y); if(d < R + o.r){ const was = o.dead; damage(o, dmg, (o.x - e.x) / (d || 1) * 180, (o.y - e.y) / (d || 1) * 180, 'shave'); if(o.dead && !was) n++; } }
+  bfx.push({ring:true, x:e.x, y:e.y, t:0, max:.4, r:R, col:'#D99A3E', w:6}); if(shaving === 1) texts.push({x:e.x, y:e.y - 24, v:'사각사각!', t:.7, crit:true});
+  for(let i = 0; i < 12; i++){ const a = Math.random() * TAU, sp = 120 + Math.random() * 160; parts.push({x:e.x, y:e.y, vx:Math.cos(a) * sp, vy:Math.sin(a) * sp, t:.5, max:.5, col:i % 3 ? '#D99A3E' : '#F7E2B5', r:rnd(3, 6)}); }
+  save.stats.shaves = (save.stats.shaves || 0) + 1; if(n){ save.stats.shaveKills = (save.stats.shaveKills || 0) + n; if(save.stats.shaveKills >= 100) grantAch('shave100'); }
+  shaving--;
+}
 function killEnemy(e){
   e.dead = true; kills++; addStain(e);
   if(!e.boss && splats.length < 50) splats.push({x:e.x, y:e.y, r:e.r, col:e.col, seed:e.seed, t0:time});
@@ -593,6 +606,7 @@ function killEnemy(e){
   if(e.kind === 'thief'){ save.stats.thieves = (save.stats.thieves || 0) + 1; if((e.loot || 0) >= 8){ save.stats.thiefRich = (save.stats.thiefRich || 0) + 1; if(save.stats.thiefRich >= 5) grantAch('thief5'); }
     const back = Math.ceil((e.loot || 0) * 1.5); for(let i = 0; i < Math.min(12, back); i++) gems.push({x:e.x + rnd(-30, 30), y:e.y + rnd(-30, 30), v:Math.ceil(back / Math.min(12, back)), big:true}); if(back) texts.push({x:e.x, y:e.y - e.r - 10, v:'조각 ×1.5', t:.9, crit:true}); puff(e.x, e.y, '#8E7BD0', 10, 200); }
   if(e.kind === 'fuse' && !e.boomed) fuseBoom(e, false);
+  if(P.p.sharpen && !e.boss && shaving < 2 && Math.random() < .05 * P.p.sharpen) shave(e);
   if(e.kind === 'twin'){ save.stats.twins = (save.stats.twins || 0) + 1; const m = e.mate;
     if(m && m.dead && m.diedAt != null && time - m.diedAt < 1.5){ save.stats.twinPairs = (save.stats.twinPairs || 0) + 1; if(save.stats.twinPairs >= 10) grantAch('twin10');
       for(let i = 0; i < 4; i++) gems.push({x:e.x + rnd(-24, 24), y:e.y + rnd(-24, 24), v:3, big:true}); texts.push({x:e.x, y:e.y - e.r - 12, v:'쌍둥이 한꺼번에!', t:1, crit:true}); bfx.push({ring:true, x:e.x, y:e.y, t:0, max:.5, r:70, col:'#6A86C8', w:5}); }
