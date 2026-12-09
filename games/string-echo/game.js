@@ -76,6 +76,30 @@ function tone(f, dur, type, vol, t, f2, dest){
   if(!actx) return; t = t || actx.currentTime; const o = actx.createOscillator(), g = actx.createGain(); o.type = type || 'sine'; o.frequency.setValueAtTime(f, t); if(f2) o.frequency.exponentialRampToValueAtTime(f2, t + dur);
   env(g, t, .006, vol, dur); o.connect(g); g.connect(dest || sfxG); if(dest !== musicG) g.connect(verb); o.start(t); o.stop(t + dur + .05);
 }
+// 피치카토: 손가락으로 튕긴 짧은 현
+function pizz(f, vol, dest, t){
+  if(!actx) return; t = t || actx.currentTime; const o = actx.createOscillator(), o2 = actx.createOscillator(), lp = actx.createBiquadFilter(), g = actx.createGain();
+  o.type = 'triangle'; o2.type = 'sawtooth'; o.frequency.setValueAtTime(f * 1.01, t); o.frequency.exponentialRampToValueAtTime(f, t + .04); o2.frequency.value = f;
+  lp.type = 'lowpass'; lp.frequency.setValueAtTime(4000, t); lp.frequency.exponentialRampToValueAtTime(500, t + .25);
+  const g2 = actx.createGain(); g2.gain.value = .25; o2.connect(g2).connect(lp); o.connect(lp);
+  g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(vol, t + .004); g.gain.exponentialRampToValueAtTime(.0005, t + .45);
+  lp.connect(g); g.connect(dest || sfxG); g.connect(verb); o.start(t); o2.start(t); o.stop(t + .5); o2.stop(t + .5);
+}
+// 하모닉스: 줄을 살짝 짚은 유리 같은 높은 소리
+function harm(f, dur, vol, dest, t){
+  if(!actx) return; t = t || actx.currentTime;
+  for(const [m, v] of [[1, 1], [2, .35], [3, .12]]){ const o = actx.createOscillator(), g = actx.createGain(); o.type = 'sine'; o.frequency.value = f * m * (m === 2 ? 1.002 : 1); env(g, t, .008, vol * v, dur); o.connect(g); g.connect(dest || sfxG); g.connect(verb); o.start(t); o.stop(t + dur + .05); }
+}
+// 트레몰로: 활을 빠르게 떨어 긴장을 만드는 현
+function tremolo(f, dur, vol, dest, t){
+  if(!actx) return; t = t || actx.currentTime; const o = actx.createOscillator(), o2 = actx.createOscillator(), lp = actx.createBiquadFilter(), g = actx.createGain(), am = actx.createGain(), lfo = actx.createOscillator(), lg = actx.createGain();
+  o.type = 'sawtooth'; o2.type = 'sawtooth'; o.frequency.value = f; o2.frequency.value = f * .997; lp.type = 'lowpass'; lp.frequency.value = 1600;
+  lfo.type = 'square'; lfo.frequency.value = 11; lg.gain.value = .5; am.gain.value = .5; lfo.connect(lg).connect(am.gain);
+  g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(vol, t + dur * .4); g.gain.linearRampToValueAtTime(0, t + dur);
+  o.connect(lp); o2.connect(lp); lp.connect(am).connect(g); g.connect(dest || sfxG); g.connect(verb);
+  for(const x of [o, o2, lfo]){ x.start(t); x.stop(t + dur + .05); }
+}
+function timp(f, vol, dest, t){ if(!actx) return; t = t || actx.currentTime; tone(f * 1.5, .5, 'sine', vol, t, f, dest); const n = actx.createBufferSource(), b = actx.createBuffer(1, actx.sampleRate * .15, actx.sampleRate), d = b.getChannelData(0); for(let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1; n.buffer = b; const fl = actx.createBiquadFilter(); fl.type = 'lowpass'; fl.frequency.value = 300; const g = actx.createGain(); env(g, t, .002, vol * .6, .15); n.connect(fl).connect(g).connect(dest || sfxG); n.start(t); }
 function noise(dur, vol, type, f, t){
   if(!actx) return; t = t || actx.currentTime; const n = actx.createBufferSource(), b = actx.createBuffer(1, actx.sampleRate * dur, actx.sampleRate), d = b.getChannelData(0);
   for(let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1; n.buffer = b; const fl = actx.createBiquadFilter(); fl.type = type || 'lowpass'; fl.frequency.value = f || 1200; const g = actx.createGain(); env(g, t, .004, vol, dur);
@@ -84,7 +108,14 @@ function noise(dur, vol, type, f, t){
 function sfx(n, a){
   if(!actx || !save.set.sfx) return; const t = actx.currentTime;
   switch(n){
-    case 'str': violin(NOTE[a], .42, .11); break;
+    case 'str':
+      if(a === 'G'){ violin(NOTE.G, .5, .12); tone(NOTE.G / 2, .25, 'sine', .07); } // 낮고 따뜻한 활
+      else if(a === 'D') pizz(NOTE.D, .16); // 튕겨 오르는 피치카토
+      else if(a === 'A'){ violin(NOTE.A, .7, .07); harm(NOTE.A * 1.5, .9, .03); } // 울리는 공명
+      else harm(NOTE.E, .5, .07); // 높고 맑은 하모닉스
+      break;
+    case 'echo': { const f = NOTE[a]; harm(f, 1.2, .035); harm(f * 1.5, 1.2, .025, sfxG, t + .05); harm(f * 2, 1.4, .02, sfxG, t + .1); break; } // 깨어난 발판의 화음
+    case 'echoTick': tone(NOTE[a] * 2, .06, 'sine', .03); break;
     case 'hit': noise(.08, .22, 'bandpass', 1800); tone(150, .1, 'sine', .25, t, 70); break;
     case 'clang': tone(1200, .18, 'square', .05, t, 900); tone(1800, .12, 'triangle', .05); break;
     case 'kill': tone(520, .2, 'triangle', .08, t, 260); noise(.18, .12, 'highpass', 3000); break;
@@ -118,10 +149,16 @@ const mtof = m => 440 * Math.pow(2, (m - 69) / 12);
 const Music = {on:false, next:0, step:0, key:0, timer:null, boss:false,
   start(k){ this.key = k; if(!actx || this.on) return; this.on = true; this.next = actx.currentTime + .1; this.step = 0; this.timer = setInterval(() => this.tick(), 120); },
   stop(){ this.on = false; clearInterval(this.timer); },
-  tick(){ if(!actx || !this.on) return; const spb = this.boss ? .3 : .42; while(this.next < actx.currentTime + .4){ const t = this.next, s = this.step++, [root, ch1, ch2] = KEYS[this.key % KEYS.length], ch = Math.floor(s / 16) % 2 ? ch2 : ch1;
+  tick(){ if(!actx || !this.on) return; const spb = this.boss ? (boss && boss.phase === 2 ? .2 : .25) : .42; while(this.next < actx.currentTime + .4){ const t = this.next, s = this.step++, [root, ch1, ch2] = KEYS[this.key % KEYS.length], ch = Math.floor(s / 16) % 2 ? ch2 : ch1;
       if(s % 16 === 0) for(const n of ch) { const o = actx.createOscillator(), g = actx.createGain(); o.type = 'triangle'; o.frequency.value = mtof(root + n); g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(.022, t + 1.2); g.gain.linearRampToValueAtTime(0, t + spb * 16); o.connect(g); g.connect(musicG); g.connect(verb); o.start(t); o.stop(t + spb * 16 + .1); }
       if([0, 3, 6, 8, 11, 14].includes(s % 16)){ const n = ch[(s * 7) % 4] + 12 + (s % 32 > 15 ? 0 : 12); tone(mtof(root + n), .5, 'triangle', .028, t, null, musicG); }
-      if(this.boss && s % 4 === 0) tone(mtof(root - 12), .3, 'sine', .08, t, mtof(root - 24), musicG);
+      if(this.boss){ // 보스: 낮은 피치카토 오스티나토 + 팀파니 + 트레몰로
+        const ph2 = boss && boss.phase === 2, ost = [0, 0, 7, 0, 3, 0, 7, 10];
+        if(s % 2 === 0) pizz(mtof(root - 12 + ost[(s / 2) % 8]), .09, musicG, t);
+        if(s % 8 === 0) timp(mtof(root - 24), .16, musicG, t); if(ph2 && s % 8 === 4) timp(mtof(root - 17), .12, musicG, t);
+        if(s % 16 === 0) tremolo(mtof(root + (ph2 ? 15 : 12)), spb * 15, ph2 ? .02 : .014, musicG, t);
+      } else if(s % 8 === 0) pizz(mtof(root - 12 + ch[0]), .05, musicG, t); // 숲: 부드러운 낮은 피치카토
+      if(!this.boss && Math.random() < .045){ const bf = 2400 + Math.random() * 1400; tone(bf, .07, 'sine', .012, t, bf * 1.3, musicG); tone(bf * 1.1, .06, 'sine', .01, t + .09, bf * 1.4, musicG); } // 새소리
       if(s % 32 === 30 && !this.boss) violin(mtof(root + ch[2] + 12), spb * 6, .022, musicG, t);
       this.next += spb; } }
 };
@@ -207,7 +244,7 @@ function press(s){
   sfx('str', s); flashBtn(s);
   rings.push({x:P.x, y:P.y - .8, r:.2, c:COL[s], l:.6, max:.6, thin:true});
   // 메아리 발판 깨우기
-  const ek = s.toLowerCase(); if(hasEchoNear(ek)){ if(L.echo[ek] <= 0){ save.stats.echoes++; if(save.stats.echoes >= 50) grant('echo50'); } L.echo[ek] = 3; }
+  const ek = s.toLowerCase(); if(hasEchoNear(ek)){ if(L.echo[ek] <= 0){ sfx('echo', s); save.stats.echoes++; if(save.stats.echoes >= 50) grant('echo50'); } L.echo[ek] = 3; }
   // 울림문
   for(const g of L.gates){ if(g.solved || Math.abs(g.x + .5 - P.x) > 4 || Math.abs(g.y - P.y) > 4) continue;
     if(g.seq[g.prog] === s){ g.prog++; if(g.prog >= g.seq.length){ g.solved = true; sfx('gate'); shake = .3; save.stats.gates++; if(save.stats.gates >= 10) grant('gate10'); toast('울림문이 열렸어요'); for(let k = 0; k < 3; k++) burst(g.x + .5, g.y - k + .5, g.seq.map(q => COL[q]), 14, 5); } }
@@ -770,7 +807,7 @@ function loop(now){
   if(window.AutoQ && state === 'play') AutoQ.frame('echo', raw, () => resize());
   if(state === 'play'){
     st.t += dt; shake = Math.max(0, shake - dt * 1.5); hurtFlash = Math.max(0, hurtFlash - dt);
-    for(const k in L.echo) L.echo[k] = Math.max(0, L.echo[k] - dt);
+    for(const k in L.echo){ const was = L.echo[k]; L.echo[k] = Math.max(0, was - dt); for(const m of [.9, .6, .3]) if(was > m && L.echo[k] <= m) sfx('echoTick', k.toUpperCase()); }
     stepPlayer(dt); stepFoes(dt); stepShots(dt); if(boss) bossTick(dt);
     // 카메라: 바라보는 쪽을 조금 더 보여 줘요
     const tx = P.x + P.face * 2.2, ty = clamp(P.y - 2, H / 2 / S - .5, ROWS - H / 2 / S + 1.5);
