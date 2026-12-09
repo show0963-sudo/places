@@ -227,6 +227,8 @@ let stepFx = [], winAt = 0;
 let stamps = null;
 // 최고 기록 유령: 다시 푸는 방에서 가장 빨랐던 붓길을 반투명 로봇이 그대로 따라가요
 let pathT = [0], ghost = null;
+// 물 흐르듯: 첫 걸음부터 끝까지 한 칸 사이를 1.6초 넘게 멈추지 않고, 되돌리기 없이 정리하면 보너스
+const FLOW_GAP = 1.6; let flow = {ok:true, last:0};
 function ghostAt(el){ // el 초 → 화면 좌표(칸 사이는 부드럽게)
   const g = ghost; if(!g) return null; const T = g.t; let i = 0; while(i + 1 < T.length && T[i + 1] / 10 <= el) i++;
   const [a, b] = parse(g.p[i]); let x = a, y = b, done = i >= T.length - 1;
@@ -259,7 +261,7 @@ function startLevel(wi, li, daily, custom){
   path = [L.start]; visits = new Map([[L.start, 1]]); keysHeld = new Set(); undos = 0; bumpN = 0; hintsUsed = 0; hintPath = null; flyers = []; sparks = []; winT = 0;
   restarts = 0; rewinding = false; undoMax = (!daily && wi === 0 && li < 3) ? Infinity : 3 + Math.floor(L.cells.size / 15);
   stamps = custom || (!daily && wi === 0 && li < 3) ? null : pickStamps();
-  pathT = [0]; ghost = !custom && !daily && save.ghosts && save.ghosts[wi + '-' + li] || null; if(ghost && ghost.p[0] !== L.start) ghost = null;
+  flow = {ok:true, last:0}; pathT = [0]; ghost = !custom && !daily && save.ghosts && save.ghosts[wi + '-' + li] || null; if(ghost && ghost.p[0] !== L.start) ghost = null;
   if(ghost && !save.stats.ghostSeen){ save.stats.ghostSeen = 1; setTimeout(() => toastTip('반투명 로봇은 이 방의 최고 기록이에요 · 따라잡아 보세요'), 900); }
   const c0 = L.cells.get(L.start); if(c0.key !== undefined) keysHeld.add(c0.key);
   startT = performance.now();
@@ -282,6 +284,7 @@ function startLevel(wi, li, daily, custom){
   else if(!daily && w.rule2 && li === w.rule2[1] && !save.seenRule[w.rule2[0]]) showRule(w.rule2[0]);
   Music.start();
 }
+function flowNow(){ return flow.ok && flow.last > 0 && (state !== 'play' || performance.now() - flow.last <= FLOW_GAP * 1000); }
 function totalNeeded(){ let s = 0; for(const c of L.cells.values()) s += c.cap; return s; }
 function stepsDone(){ let s = 0; for(const v of visits.values()) s += v; return s; }
 function updateHud(){
@@ -332,6 +335,7 @@ function tryMove(k){
 }
 function push(k, viaPortal){
   if(!viaPortal) rewinding = false;
+  { const nowT = performance.now(); if(flow.ok && flow.last && nowT - flow.last > FLOW_GAP * 1000) flow.ok = false; flow.last = nowT; }
   path.push(k); visits.set(k, (visits.get(k) || 0) + 1); pathT.length = path.length - 1; pathT.push(Math.round((performance.now() - startT) / 100));
   const c = L.cells.get(k);
   if(c.key !== undefined && !keysHeld.has(c.key)){ keysHeld.add(c.key); sfx('key'); vib(20); }
@@ -350,7 +354,7 @@ function push(k, viaPortal){
 function undo(force){
   if(path.length <= 1 || state !== 'play') return;
   if(!force && !rewinding){ if(undos >= undoMax){ bump(headCell(), 'noundo'); return; } undos++; }
-  if(!force) rewinding = true;
+  if(!force) rewinding = true; flow.ok = false;
   const pop1 = () => {
     const k = path.pop(); const v = visits.get(k) - 1; if(v <= 0) visits.delete(k); else visits.set(k, v);
     const c = L.cells.get(k);
@@ -575,6 +579,8 @@ function win(){
     if(stars === 3){ save.pStreak = (save.pStreak || 0) + 1; save.stats.bestStreak = Math.max(save.stats.bestStreak || 0, save.pStreak); if(save.pStreak % 5 === 0){ save.hints++; unlockedNow.push(`깔끔 연속 ${save.pStreak}번! 힌트 +1`); } if(save.pStreak >= 5) grant('streak5'); if(save.pStreak >= 15) grant('streak15'); }
     else { streakLost = save.pStreak || 0; save.pStreak = 0; }
   }
+  if(flowNow() && path.length >= 8){ save.stats.flowRooms = (save.stats.flowRooms || 0) + 1; const n = save.stats.flowRooms; if(n >= 10) grant('flow10');
+    if(n % 5 === 0){ save.hints++; unlockedNow.push(`〰 물 흐르듯 정리 ${n}번째! 힌트 +1`); } else unlockedNow.push(`〰 물 흐르듯 한 번도 멈추지 않고 정리했어요 (${n}번째)`); }
   { const st = stampState(); if(st && st.n === 3 && !st.broken){ save.stats.stampSets = (save.stats.stampSets || 0) + 1; const n = save.stats.stampSets;
       if(n % 4 === 0){ save.hints++; unlockedNow.push(`순서 도장 ${n}번째 완성! 힌트 +1`); } else unlockedNow.push(`순서 도장 완성 (${n}번째) · ${4 - n % 4}번 더 모으면 힌트 +1`);
       if(n >= 10) grant('stamp10'); } }
@@ -659,6 +665,7 @@ function renderRank(){
 }
 /* ───────── 업적 ───────── */
 const ACH = [
+  {id:'flow10', name:'물 흐르듯', desc:'한 번도 멈추지 않고(칸 사이 1.6초 안) 되돌리기 없이 방 10개 정리하기'},
   {id:'bolt20', name:'번개 청소부', desc:'번개 목표 시간 안에 방 20개 정리하기'},
   {id:'rev1', name:'뒤로 걷기', desc:'다 푼 방을 거꾸로 청소하기'},
   {id:'rev15', name:'거울 속 청소부', desc:'서로 다른 방 15개를 거꾸로 청소하기'},
@@ -958,7 +965,11 @@ function drawBoard(dt){
     let bx2 = botP.x, by2 = botP.y, a2 = botP.a, sc = 1;
     if(botBump.t > 0){ botBump.t = Math.max(0, botBump.t - dt); const e = botBump.t / .32, o = Math.sin(e * Math.PI) * cell * .16; bx2 += botBump.dx * o + Math.sin(now * 70) * cell * .02 * e; by2 += botBump.dy * o; a2 += Math.sin(now * 55) * .25 * e; }
     if(state === 'win'){ const w = Math.min(1, winT / 1.4); a2 += (1 - Math.pow(1 - w, 3)) * TAU * 2; sc = 1 + Math.abs(Math.sin(winT * 9)) * .18 * Math.max(0, 1 - winT / 2.2); by2 -= Math.abs(Math.sin(winT * 9)) * cell * .12 * Math.max(0, 1 - winT / 2.2); }
-    drawBot(bx2, by2, a2, lw * sc, now, botP.v); }
+    drawBot(bx2, by2, a2, lw * sc, now, botP.v);
+    // 흐름 고리: 첫 걸음 뒤 멈추지 않으면 로봇 둘레에 청록 고리가 줄어들어요. 끊기면 사라져요
+    if(state === 'play' && flow.ok && flow.last && path.length > 1 && path.length < 300){ const left = 1 - (performance.now() - flow.last) / (FLOW_GAP * 1000);
+      if(left > 0){ ctx.save(); ctx.strokeStyle = left < .3 ? '#FF9500' : '#00B3A4'; ctx.globalAlpha = .75; ctx.lineWidth = Math.max(2, cell * .045); ctx.lineCap = 'round'; ctx.beginPath(); ctx.arc(bx2, by2, cell * .46, -Math.PI / 2, -Math.PI / 2 + TAU * left); ctx.stroke(); ctx.restore(); }
+      else if(flow.ok){ flow.ok = false; if(!save.stats.flowTip && path.length >= 4){ save.stats.flowTip = 1; persist(); toastTip('청록 고리는 흐름이에요 · 멈추지 않고 끝까지 그리면 보너스예요'); } } } }
   // 다음에 갈 수 있는 칸 표시
   if(state === 'play' && path.length === 1){
     const [cx, cy] = parse(headCell());
