@@ -370,7 +370,7 @@ function begin(track){
   pressed = [false, false]; lastBeatInt = -99; missFlash = 0;
   state = 'play';
   SCREENS.forEach(s => $(s).classList.remove('on'));
-  $('hud').hidden = false; $('taps').hidden = H > W * 1.15; $('taps').classList.remove('fade');
+  $('hud').hidden = false; $('taps').hidden = H > W * 1.15 || IS_TOUCH; $('taps').classList.remove('fade');
   setTimeout(() => $('taps').classList.add('fade'), 4500);
   $('hSong').textContent = cur.song.name; $('hDiff').textContent = mode === 'song' ? DIFFS[cur.diff] : mode === 'marathon' ? 'BPM 100' : mode === 'daily' ? '보통' : '';
   if(cur.song.boss){ toast('보스 곡이에요. 중간에 박자가 빨라져요', true); pops.push({s:'보스 곡 · ' + cur.song.name, t:2.4, max:2.4, big:true, boss:true}); }
@@ -438,6 +438,7 @@ function miss(n, isTail){
 function maraChunk(beat){ return Math.max(0, Math.floor((beat / 4 - 2) / 8)); }
 function maraPressure(n){ return Math.max(0, maraChunk(n.beat) - 18); }
 function hitX(){ return Math.max(90, Math.min(W * .24, 260)); }
+const IS_TOUCH = matchMedia('(pointer:coarse)').matches;
 function groundY(){ if(state === 'menu' && H > W * 1.15) return Math.round(H * .4); return Math.round(H * (H > W * 1.15 ? .6 : .7)); }
 function laneY(l){ return l ? groundY() - Math.min(150, H * .17) : groundY() - 26; }
 
@@ -841,6 +842,18 @@ function render(dt){
       if(l === 0){ ctx.fillStyle = stage.acc; roundRect(cx - 14, cy - 16, 28, 32, 8); ctx.fill(); }
       else { ctx.fillStyle = '#FF9F1C'; ctx.beginPath(); ctx.arc(cx, cy, 15, 0, TAU); ctx.fill(); }
       ctx.fillStyle = 'rgba(46,47,51,.75)'; ctx.font = '700 15px ' + FONT; ctx.fillText(l ? '터뜨리기' : '뛰기', cx, cy + 40);
+    }
+  }
+  // 가로 화면(터치): 아래 양쪽 모서리에 둥근 누름판
+  else if(IS_TOUCH && state === 'play'){
+    const r = Math.max(36, Math.min(H * .13, 62, (H - gy - 14) / 2)), y = H - 10 - r;
+    for(const l of [0, 1]){
+      const cx = l ? W - 22 - r : 76 + r;
+      ctx.fillStyle = `rgba(255,255,255,${.42 + flash[l] * .45})`; ctx.beginPath(); ctx.arc(cx, y, r, 0, TAU); ctx.fill();
+      ctx.strokeStyle = l ? hexA('#FF9F1C', .35 + flash[l] * .6) : hexA(stage.acc, .35 + flash[l] * .6); ctx.lineWidth = 2.5; ctx.stroke();
+      if(l === 0){ ctx.fillStyle = stage.acc; roundRect(cx - 11, y - 20, 22, 25, 7); ctx.fill(); }
+      else { ctx.fillStyle = '#FF9F1C'; ctx.beginPath(); ctx.arc(cx, y - 8, 12, 0, TAU); ctx.fill(); }
+      ctx.fillStyle = 'rgba(46,47,51,.75)'; ctx.font = '700 13px ' + FONT; ctx.fillText(l ? '터뜨리기' : '뛰기', cx, y + 24);
     }
   }
   // 판정 글자
