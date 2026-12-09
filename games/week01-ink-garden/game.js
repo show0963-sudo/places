@@ -84,7 +84,7 @@ const STAGES = [
   {id:2, name:'수채화 호수', desc:'번지며 갈라지는 물감, 끈적이를 남기는 달팽이와 여왕', bg:'#EEF4FA', grid:'wash', hp:2.2, boss:'queen', unlock:'clear1',
    flowers:['#69A5FF','#7FE0E0','#C59BFF','#FF8FA8'], kinds:['blot','drop','big','spit','dash','mist','snail','pot']},
   {id:3, name:'먹 서재', desc:'붓글씨가 살아 움직이는 한지 서재, 모든 얼룩과 화난 군주', bg:'#F4EFE4', grid:'hanji', hp:3.0, boss:'king', unlock:'clear2',
-   flowers:['#E0352B','#B05FD0','#FFB52B','#3A5BD9'], kinds:['blot','drop','big','spit','dash','mist','snail','pot']}
+   flowers:['#E0352B','#B05FD0','#FFB52B','#3A5BD9'], kinds:['blot','drop','big','spit','dash','mist','snail','pot','seal']}
 ];
 const RUN_LEN = 600; // 10분 뒤 보스
 
@@ -154,6 +154,7 @@ const ACH = [
   {id:'c_marker', name:'형광의 정원',       desc:'형광으로 보스 물리치기', ink:80},
   {id:'shopmax',  name:'단골손님',          desc:'상점 항목 하나를 최대로', ink:60},
   {id:'kills10k', name:'만 송이 정원',      desc:'누적 1만 마리 처치', ink:300},
+  {id:'seal20',   name:'낙관 피하기',      desc:'낙관 도장이 찍는 자리를 누적 20번 피해요', ink:60},
   {id:'pot20',    name:'잉크병 마개 따기', desc:'잉크병 얼룩을 누적 20개 깨요', ink:60},
   {id:'goo0',     name:'끈적이 피하기',    desc:'수채화 호수에서 끈적이를 한 번도 밟지 않고 5분 버텨요', ink:80},
 ];
@@ -474,11 +475,12 @@ const ENEMY = {
   mist:  {r:16, hp:14, spd:84,  dmg:8,  xp:2, col:'#2E4A66', alpha:.75},
   snail: {r:17, hp:34, spd:46,  dmg:10, xp:3, col:'#23343F'},
   pot:   {r:20, hp:80, spd:30,  dmg:12, xp:6, col:'#1E3554'},
+  seal:  {r:19, hp:60, spd:40,  dmg:10, xp:5, col:'#3B1715'},
   elite: {r:34, hp:320, spd:64, dmg:22, xp:30, col:'#17181C', elite:true},
   king:  {r:62, hp:9000, spd:55, dmg:30, xp:0, col:'#111216', boss:true, name:'먹물 군주'},
   queen: {r:58, hp:9000, spd:62, dmg:30, xp:0, col:'#1D2F4A', boss:true, name:'번짐 여왕'}
 };
-const FOE_TIP = {snail:'번짐 달팽이: 지나간 자리에 끈적한 잉크를 남겨요. 밟으면 느려져요', pot:'잉크병 얼룩: 멈춰 서서 물방울 얼룩을 낳아요. 먼저 깨요'};
+const FOE_TIP = {snail:'번짐 달팽이: 지나간 자리에 끈적한 잉크를 남겨요. 밟으면 느려져요', pot:'잉크병 얼룩: 멈춰 서서 물방울 얼룩을 낳아요. 먼저 깨요', seal:'낙관 도장: 붉은 원이 보이면 그 자리로 뛰어내려 찍어요. 원 밖으로 피해요'};
 function makeEnemy(kind, x, y){
   const d = ENEMY[kind], t = time / 60;
   const hpScale = ST.hp * (1 + t * .42 + t * t * .035) * (d.boss ? 1 / (1 + t * .42 + t * t * .035) : 1);
@@ -546,6 +548,7 @@ function killEnemy(e){
   if(!e.boss && !(P.ultLock > 0)) P.ult = Math.min(ULT_NEED, (P.ult || 0) + (e.elite ? 5 : .4));
   puff(e.x, e.y, e.col, e.boss ? 60 : e.elite ? 26 : 7, e.boss ? 400 : 170);
   if(Math.random() < (e.elite || e.boss ? 1 : .55)) bloom(e.x, e.y, e.elite || e.boss);
+  if(e.kind === 'seal'){ save.stats.seals = (save.stats.stamps || 0) + 1; puff(e.x, e.y, '#E0352B', 12, 220); }
   if(e.kind === 'pot'){ run.pots = (run.pots || 0) + 1; save.stats.pots = (save.stats.pots || 0) + 1; if(save.stats.pots >= 20) grantAch('pot20'); bloom(e.x, e.y, true); puff(e.x, e.y, '#2F5C8F', 16, 260); goo.push({x:e.x, y:e.y, r:30, t:2.5, max:2.5, seed:e.seed, blue:true}); }
   if(e.kind === 'big'){ for(let i = 0; i < 2; i++){ const c = makeEnemy('blot', e.x + rnd(-10, 10), e.y + rnd(-10, 10)); c.kx = rnd(-140, 140); c.ky = rnd(-140, 140); } }
   if(e.kind === 'mist' && !e.child){ for(let i = 0; i < 2; i++){ const c = makeEnemy('mist', e.x + rnd(-8, 8), e.y + rnd(-8, 8)); c.r = 10; c.hp = c.maxHp = c.maxHp * .35; c.child = true; c.kx = rnd(-160, 160); c.ky = rnd(-160, 160); } }
@@ -818,6 +821,7 @@ function update(dt){
       else if(k.includes('mist') && time > 40 && r < .62) kind = 'mist';
       else if(k.includes('pot') && time > 150 && r < .65) kind = 'pot';
       else if(k.includes('snail') && time > 60 && r < .71) kind = 'snail';
+      else if(k.includes('seal') && time > 45 && r < .76) kind = 'seal';
       spawnEnemy(kind);
     }
   } else {
@@ -872,6 +876,15 @@ function updateEnemies(dt){
         if(e.cd <= .6 && !e.pourWarn){ e.pourWarn = true; e.pour = .6; }
         if(e.cd <= 0){ e.cd = rnd(3.2, 4.2); e.pourWarn = false; if(enemies.length < 330){ for(let i = 0; i < 3; i++){ const a = Math.random() * TAU, c = makeEnemy('drop', e.x + Math.cos(a) * 22, e.y + Math.sin(a) * 22); c.kx = Math.cos(a) * 160; c.ky = Math.sin(a) * 160; } puff(e.x, e.y - e.r, '#2F5C8F', 8, 120); } }
         break;
+      case 'seal': // 낙관 도장: 붉은 원을 찍어 두고 그 자리로 뛰어내려요
+        if(e.st === 0){ if(e.cd <= 0 && d < 360){ e.st = 1; e.cd = .75; e.tx = P.x; e.ty = P.y; e.sx = e.x; e.sy = e.y; } }
+        else if(e.st === 1){ vx = vy = 0; e.hopS = 1 - Math.sin((1 - e.cd / .75) * Math.PI) * .12; if(e.cd <= 0){ e.st = 2; e.cd = .5; } }
+        else if(e.st === 2){ vx = vy = 0; const k = 1 - Math.max(0, e.cd) / .5; e.x = e.sx + (e.tx - e.sx) * k; e.y = e.sy + (e.ty - e.sy) * k; e.hopS = 1 + Math.sin(k * Math.PI) * .7;
+          if(e.cd <= 0){ e.st = 0; e.cd = rnd(2.4, 3.4); e.hopS = 1; const R = 54, hit = Math.hypot(P.x - e.tx, P.y - e.ty) < R + P.r * .5;
+            if(hit) hurtPlayer(14); else if(Math.hypot(P.x - e.tx, P.y - e.ty) < R * 2.6){ save.stats.stampDodge = (save.stats.stampDodge || 0) + 1; if(save.stats.stampDodge >= 20) grantAch('seal20'); }
+            bfx.push({ring:true, x:e.tx, y:e.ty, t:0, max:.45, r:R * 1.5, col:'#E0352B', w:6}); addStain({x:e.tx, y:e.ty, r:26, col:'#C8322A', boss:false});
+            puff(e.tx, e.ty, '#C8322A', 10, 200); shake = Math.max(shake, .22); sfx('stamp'); } }
+        break;
       case 'elite':
         if(e.cd <= 0){ e.cd = 4; for(let i = 0; i < 10; i++){ const a = i / 10 * TAU + e.wob; eshots.push({x:e.x, y:e.y, vx:Math.cos(a) * 150, vy:Math.sin(a) * 150, r:7, t:4, dmg:10}); } }
         break;
@@ -891,7 +904,7 @@ function updateEnemies(dt){
     }
     e.x += (vx + e.kx) * dt; e.y += (vy + e.ky) * dt;
     const damp = Math.pow(.015, dt); e.kx *= damp; e.ky *= damp;
-    if(d < e.r + P.r) hurtPlayer(e.dmg);
+    if(d < e.r + P.r && e.st !== 2) hurtPlayer(e.dmg);
     if(state !== 'play') return;
     if(d > far * 1.05 && !e.elite && !e.boss){
       const a = Math.atan2(-dy, -dx) + Math.PI + rnd(-.7, .7), r = far / 2 + 40;
@@ -1507,6 +1520,9 @@ function draw(){
   for(const e of enemies){
     if(!vis(e.x, e.y, e.r + 20)) continue;
     if(TH !== 'night'){ ctx.fillStyle = 'rgba(40,30,20,.10)'; ctx.beginPath(); ctx.ellipse(e.x + e.r * .12, e.y + e.r * .88, e.r * .95, e.r * .3, 0, 0, TAU); ctx.fill(); }
+    if(e.kind === 'seal' && e.st > 0){ const R = 54, k = e.st === 1 ? 1 - e.cd / .75 : 1; ctx.fillStyle = `rgba(224,53,43,${.08 + k * .14})`; ctx.beginPath(); ctx.arc(e.tx, e.ty, R, 0, TAU); ctx.fill();
+      ctx.strokeStyle = 'rgba(224,53,43,.9)'; ctx.lineWidth = 3; ctx.setLineDash([10, 7]); ctx.lineDashOffset = -time * 40; ctx.beginPath(); ctx.arc(e.tx, e.ty, R, 0, TAU); ctx.stroke(); ctx.setLineDash([]);
+      ctx.beginPath(); ctx.arc(e.tx, e.ty, R * Math.max(.05, 1 - k), 0, TAU); ctx.stroke(); }
     if(e.kind === 'dash' && e.st === 1){ ctx.strokeStyle = 'rgba(224,53,43,.35)'; ctx.lineWidth = e.r * 1.6; ctx.beginPath(); ctx.moveTo(e.x, e.y); ctx.lineTo(e.x + e.dx * 240, e.y + e.dy * 240); ctx.stroke(); }
     if(e.boss && e.st === 'tele'){ ctx.strokeStyle = 'rgba(224,53,43,.22)'; ctx.lineWidth = e.r * 1.8; ctx.beginPath(); ctx.moveTo(e.x, e.y); ctx.lineTo(e.x + e.tx * 500, e.y + e.ty * 500); ctx.stroke();
       const an = Math.atan2(e.ty, e.tx); ctx.save(); ctx.translate(e.x, e.y); ctx.rotate(an); ctx.strokeStyle = 'rgba(224,53,43,.85)'; ctx.lineWidth = 6; ctx.lineCap = 'round';
@@ -1514,7 +1530,7 @@ function draw(){
       ctx.restore(); ctx.globalAlpha = 1; }
     ctx.globalAlpha = e.alpha || 1;
     if(e.boss && e.p2){ const pr = e.r * (1.6 + Math.sin(time * 8) * .08), ag = ctx.createRadialGradient(e.x, e.y, e.r * .8, e.x, e.y, pr); ag.addColorStop(0, 'rgba(224,53,43,.35)'); ag.addColorStop(1, 'rgba(224,53,43,0)'); ctx.fillStyle = ag; ctx.beginPath(); ctx.arc(e.x, e.y, pr, 0, TAU); ctx.fill(); }
-    { const hk = e.hit > 0 ? e.hit / .08 : 0, sq = Math.sin(e.wob * 1.3) * .06 + hk * .2, rk = e.rise > 0 ? 1 - e.rise / e.riseMax : 1, rs = e.rise > 0 ? Math.max(.05, rk < .8 ? rk / .8 * 1.15 : 1.15 - (rk - .8) / .2 * .15) : 1; if(e.rise > 0) ctx.globalAlpha = Math.min(1, rk * 2);
+    { const hk = e.hit > 0 ? e.hit / .08 : 0, sq = Math.sin(e.wob * 1.3) * .06 + hk * .2, rk = e.rise > 0 ? 1 - e.rise / e.riseMax : 1, rs = (e.rise > 0 ? Math.max(.05, rk < .8 ? rk / .8 * 1.15 : 1.15 - (rk - .8) / .2 * .15) : 1) * (e.hopS || 1); if(e.rise > 0) ctx.globalAlpha = Math.min(1, rk * 2);
       blit(enemySprite(e.col, e.r, Math.floor(e.seed) % 3, e.hit > 0), e.x, e.y - (e.rise > 0 ? (1 - rk) * e.r * .6 : 0), (1 + sq) * rs, (1 - sq) * rs, (e.seed % 6) + Math.sin(e.wob * .4) * .08); }
     if(e.boss){ // 머리 장식: 왕관 또는 베일
       const hy = e.y - e.r * .95, k = e.rise > 0 ? Math.min(1, (1 - e.rise / e.riseMax) * 1.4) : 1; ctx.save(); ctx.globalAlpha *= k;
@@ -1537,6 +1553,11 @@ function draw(){
       const sx = e.x - e.r * .15, sy = e.y - e.r * .55, sr = e.r * .62; ctx.fillStyle = TH === 'night' ? '#4C6A80' : '#5D7A8C'; ctx.beginPath(); ctx.arc(sx, sy, sr, 0, TAU); ctx.fill();
       ctx.strokeStyle = TH === 'night' ? '#BFE0FF' : '#E8F2F8'; ctx.lineWidth = 2; ctx.beginPath(); for(let k = 0; k < 40; k++){ const a = k * .32 + e.seed, rr = sr * .9 * (1 - k / 44); const px = sx + Math.cos(a) * rr, py = sy + Math.sin(a) * rr; k ? ctx.lineTo(px, py) : ctx.moveTo(px, py); } ctx.stroke();
       ctx.strokeStyle = e.col; ctx.lineWidth = 2.4; ctx.lineCap = 'round'; for(const s2 of [-1, 1]){ ctx.beginPath(); ctx.moveTo(e.x + s2 * e.r * .3, e.y - e.r * .7); ctx.quadraticCurveTo(e.x + s2 * e.r * .5, e.y - e.r * 1.3, e.x + s2 * e.r * .62 + Math.sin(time * 3 + s2) * 2, e.y - e.r * 1.5); ctx.stroke(); ctx.fillStyle = e.col; ctx.beginPath(); ctx.arc(e.x + s2 * e.r * .62 + Math.sin(time * 3 + s2) * 2, e.y - e.r * 1.5, 3, 0, TAU); ctx.fill(); } }
+    if(e.kind === 'seal'){ // 붉은 낙관: 네모난 인주 도장 면
+      const z = (e.hopS || 1), w = e.r * 1.2 * z, sy = e.y - e.r * .2 * z; ctx.save(); ctx.translate(e.x, sy); ctx.rotate(Math.sin(e.wob * .5) * .08);
+      ctx.fillStyle = '#D93A2E'; ctx.beginPath(); ctx.roundRect ? ctx.roundRect(-w / 2, -w / 2, w, w, 3) : ctx.rect(-w / 2, -w / 2, w, w); ctx.fill();
+      ctx.strokeStyle = '#FFE9D6'; ctx.lineWidth = 1.6; ctx.strokeRect(-w / 2 + 3, -w / 2 + 3, w - 6, w - 6);
+      ctx.fillStyle = '#FFE9D6'; ctx.font = `700 ${Math.round(w * .5)}px Pretendard, sans-serif`; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText('먹', 0, 1); ctx.restore(); }
     if(e.kind === 'pot'){ // 잉크병 목과 코르크, 쏟기 전 흔들림
       const shk = e.pour > 0 ? Math.sin(time * 60) * 2.5 : 0, ny = e.y - e.r * .95;
       ctx.fillStyle = TH === 'night' ? 'rgba(150,190,240,.55)' : 'rgba(30,53,84,.9)'; ctx.fillRect(e.x - e.r * .38 + shk, ny - e.r * .35, e.r * .76, e.r * .45);
