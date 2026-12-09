@@ -120,7 +120,9 @@ const ACH = [
   {id:'stAll', name:'별을 모두', desc:'별 135개 모두 모으기'},
   {id:'fev1', name:'첫 피버', desc:'30 콤보로 피버에 들어가기'},
   {id:'fev3', name:'피버 ×3', desc:'100 콤보로 가장 높은 피버'},
-  {id:'fevBoss', name:'보스 앞의 축제', desc:'보스 곡에서 피버 ×3'}
+  {id:'fevBoss', name:'보스 앞의 축제', desc:'보스 곡에서 피버 ×3'},
+  {id:'steady', name:'정박 장인', desc:'평균 오차 ±10ms, 흔들림 35ms 안으로 곡을 완주해요'},
+  {id:'tuneUp', name:'귀를 다듬어요', desc:'연주 분석을 보고 박자 보정을 적용해요'}
 ];
 let newAch = [];
 function grant(id){ if(save.ach[id]) return; save.ach[id] = Date.now(); newAch.push(id); const a = ACH.find(x => x.id === id); if(a && state === 'play') toast('업적: ' + a.name); persist(); }
@@ -401,6 +403,7 @@ function extendMarathon(T){
 let state = 'menu', T = null, mode = 'song', cur = null, startAt = 0, pausedAt = 0, useAudio = false, perfBase = 0;
 let pressed = [false, false], judge = null, life = 100, combo = 0, maxCombo = 0, counts = null, wsum = 0, judged = 0, pts = 0;
 let fever = 0, feverK = 0, ripples = [], pops = [], bossRage = 0, bossHp = 0, bossBroken = false, bossHitT = 0, bossBrokeAt = 0;
+let hitLog = []; // 연주 분석: [음표 시각, 오차(초)|null, 판정]
 let fx = [], texts = [], hop = 0, land = 0, swing = 0, flash = [0, 0], shake = 0, missFlash = 0, auto = false, lastBeatInt = -99, tempoDevs = [];
 const WIN = {p:.055, g:.1, o:.15};
 function clock(){ return useAudio ? actx.currentTime : (performance.now() - perfBase) / 1000; }
@@ -438,7 +441,7 @@ function begin(track){
   useAudio = !!(actx && actx.state === 'running');
   perfBase = performance.now();
   startAt = clock() + .5;
-  life = 100; combo = 0; maxCombo = 0; counts = {p:0, g:0, o:0, m:0}; wsum = 0; judged = 0; pts = 0; fx = []; texts = []; tempoDevs = []; newAch = []; fever = 0; feverK = 0; ripples = []; pops = []; bossRage = 0; bossHp = cur.song.boss ? 1 : 0; bossBroken = false; bossHitT = 0;
+  life = 100; combo = 0; maxCombo = 0; counts = {p:0, g:0, o:0, m:0}; wsum = 0; judged = 0; pts = 0; fx = []; texts = []; tempoDevs = []; hitLog = []; newAch = []; fever = 0; feverK = 0; ripples = []; pops = []; bossRage = 0; bossHp = cur.song.boss ? 1 : 0; bossBroken = false; bossHitT = 0;
   pressed = [false, false]; lastBeatInt = -99; missFlash = 0;
   state = 'play';
   SCREENS.forEach(s => $(s).classList.remove('on'));
@@ -489,7 +492,7 @@ function bossDamage(k){
     save.stats.bossBreaks = (save.stats.bossBreaks || 0) + 1; grant('bossBreak'); }
 }
 function hit(n, k, dt){
-  counts[k]++; judged++; wsum += WEIGHT[k]; bossDamage(k); n.okHit = true;
+  counts[k]++; judged++; wsum += WEIGHT[k]; bossDamage(k); n.okHit = true; hitLog.push([n.t, dt, k]);
   if(n.mate && n.mate.okHit){ save.stats.pairs = (save.stats.pairs || 0) + 1; if(save.stats.pairs >= 30) grant('pair30'); pops.push({s:'쌍음!', t:.7, max:.7}); fx.push({ring:true, x:hitX(), y:(laneY(0) + laneY(1)) / 2, t:.35, max:.35, c:'#FFD23F'}); }
   combo++; maxCombo = Math.max(maxCombo, combo);
   const water = 1 + save.perk.water * .5;
@@ -528,6 +531,7 @@ function restPass(rs){
 }
 function miss(n, isTail){
   if(cur.song.boss && !bossBroken && bossHp > 0) bossHp = Math.min(1, bossHp + .5 / Math.max(1, T.notes.length));
+  if(!isTail) hitLog.push([n.t, null, 'm']);
   counts.m++; judged++; combo = 0; missFlash = .35; if(fever) pops.push({s:'피버 끝', t:.6, max:.6, dim:true}); fever = 0;
   const shoe = 1 - save.perk.shoe * .12;
   const base = mode === 'tempo' ? 0 : isTail ? 5 : cur.diff === 0 ? 6 : cur.diff === 1 ? 9 : 11;
@@ -679,6 +683,49 @@ function end(pass){
   $('nextBtn').hidden = !nx; $('nextBtn').textContent = nx ? '다음 곡 · ' + nx.name : '다음 곡';
   $('toStageBtn').textContent = mode === 'song' ? '곡 고르기' : '처음으로';
   showScreen('scrEnd', true);
+  requestAnimationFrame(() => renderAnalysis(pass));
+}
+// 결과 화면의 연주 분석: 빠름·늦음 분포, 곡 흐름에서 놓친 곳, 보정 추천
+function timingStats(){
+  const ds = hitLog.filter(h => h[1] !== null).map(h => h[1] * 1000);
+  if(!ds.length) return null;
+  const avg = ds.reduce((a, b) => a + b, 0) / ds.length, sd = Math.sqrt(ds.reduce((a, b) => a + (b - avg) ** 2, 0) / ds.length);
+  return {ds, avg, sd, early:ds.filter(d => d < -WIN.p * 1000).length, late:ds.filter(d => d > WIN.p * 1000).length};
+}
+function renderAnalysis(pass){
+  const box = $('rAnalysis'); if(!box) return;
+  const S = timingStats();
+  if(!S || S.ds.length < 12 || mode === 'tempo'){ box.hidden = true; return; }
+  box.hidden = false;
+  if(mode === 'song' && pass && S.ds.length >= 50 && Math.abs(S.avg) <= 10 && S.sd <= 35) grant('steady');
+  const c = $('anCv'), cw = c.clientWidth || 300, ch = 112, dpr = Math.min(2, devicePixelRatio || 1); c.width = cw * dpr; c.height = ch * dpr;
+  const g = c.getContext('2d'); g.setTransform(dpr, 0, 0, dpr, 0, 0); g.clearRect(0, 0, cw, ch);
+  const acc = cur && cur.stage ? cur.stage.acc : '#007AFF', R = WIN.o * 1000, NB = 21, bins = new Array(NB).fill(0);
+  for(const d of S.ds) bins[clamp(Math.round((d + R) / (2 * R) * (NB - 1)), 0, NB - 1)]++;
+  const mx = Math.max(...bins), hx = x => 8 + (x + R) / (2 * R) * (cw - 16), top = 6, hh = 54;
+  g.fillStyle = hexA(acc, .08); g.fillRect(hx(-WIN.p * 1000), top, hx(WIN.p * 1000) - hx(-WIN.p * 1000), hh); // 완벽 구간
+  const bw = (cw - 16) / NB;
+  bins.forEach((v, i) => { const x = 8 + i * bw, h = v / mx * (hh - 4), mid = i - (NB - 1) / 2; g.fillStyle = Math.abs(mid) <= 3 ? acc : mid < 0 ? '#5AC8FA' : '#FF9F1C'; g.beginPath(); g.roundRect ? g.roundRect(x + 1, top + hh - h, bw - 2, Math.max(2, h), 3) : g.rect(x + 1, top + hh - h, bw - 2, Math.max(2, h)); g.fill(); });
+  g.strokeStyle = 'rgba(23,23,25,.55)'; g.lineWidth = 1.5; g.setLineDash([3, 3]); g.beginPath(); g.moveTo(hx(0), top - 2); g.lineTo(hx(0), top + hh + 2); g.stroke(); g.setLineDash([]);
+  g.strokeStyle = '#E0352B'; g.lineWidth = 2; g.beginPath(); g.moveTo(hx(clamp(S.avg, -R, R)), top - 2); g.lineTo(hx(clamp(S.avg, -R, R)), top + hh + 2); g.stroke();
+  g.font = '600 11px Pretendard, sans-serif'; g.fillStyle = 'rgba(55,56,60,.72)'; g.textBaseline = 'top';
+  g.textAlign = 'left'; g.fillText('빨라요', 8, top + hh + 4); g.textAlign = 'right'; g.fillText('늦어요', cw - 8, top + hh + 4); g.textAlign = 'center'; g.fillText('정박', hx(0), top + hh + 4);
+  // 곡 흐름: 구간마다 정확도 색
+  const t0 = hitLog.reduce((a, h) => Math.min(a, h[0]), 1e9), t1 = hitLog.reduce((a, h) => Math.max(a, h[0]), 0), NS = 32, seg = Array.from({length:NS}, () => [0, 0]);
+  for(const h of hitLog){ const i = clamp(Math.floor((h[0] - t0) / Math.max(.01, t1 - t0) * NS), 0, NS - 1); seg[i][0] += WEIGHT[h[2]]; seg[i][1]++; }
+  const sy = top + hh + 22, sw = (cw - 16) / NS; let worst = -1, wv = 2;
+  seg.forEach(([w, n], i) => { const q = n ? w / n : -1; if(n >= 3 && q < wv){ wv = q; worst = i; } g.fillStyle = q < 0 ? 'rgba(112,115,124,.15)' : q >= .9 ? '#34C759' : q >= .7 ? '#A6D86B' : q >= .45 ? '#FFCC00' : '#FF3B30'; g.beginPath(); g.roundRect ? g.roundRect(8 + i * sw + .5, sy, sw - 1, 14, 3) : g.rect(8 + i * sw + .5, sy, sw - 1, 14); g.fill(); });
+  if(worst >= 0 && wv < .7){ g.strokeStyle = '#171719'; g.lineWidth = 2; g.strokeRect(8 + worst * sw, sy - 2, sw, 18); }
+  g.fillStyle = 'rgba(55,56,60,.72)'; g.textAlign = 'left'; g.fillText('곡 처음', 8, sy + 18); g.textAlign = 'right'; g.fillText('끝', cw - 8, sy + 18);
+  // 말로 풀어 주기
+  const a = Math.round(S.avg), side = Math.abs(a) < 6 ? '박자에 딱 붙어 있어요' : a < 0 ? `평균 ${-a}ms 빨라요` : `평균 ${a}ms 늦어요`;
+  const lean = S.early > S.late * 1.6 ? '앞서 누르는 편' : S.late > S.early * 1.6 ? '뒤따라 누르는 편' : '고르게 흩어져 있어요';
+  const wt = worst >= 0 && wv < .7 ? (() => { const s0 = t0 + (t1 - t0) * worst / NS, s1 = t0 + (t1 - t0) * (worst + 1) / NS, f = t => Math.floor(t / 60) + ':' + String(Math.floor(t % 60)).padStart(2, '0'); return ` · 가장 흔들린 곳 ${f(Math.max(0, s0))}~${f(s1)}`; })() : '';
+  $('anTxt').innerHTML = `<b>${side}</b> · 흔들림 ±${Math.round(S.sd)}ms · ${lean}${wt}`;
+  const btn = $('anFix'), sug = clamp(Math.round(S.avg / 5) * 5, -60, 60);
+  btn.hidden = !(Math.abs(S.avg) >= 15 && S.ds.length >= 20 && sug !== 0);
+  btn.disabled = false; btn.textContent = `박자 보정 ${sug > 0 ? '+' : ''}${sug}ms 적용 (지금 ${(save.set.offset > 0 ? '+' : '') + save.set.offset}ms)`;
+  btn.onclick = () => { save.set.offset = clamp(save.set.offset + sug, -200, 200); persist(); grant('tuneUp'); btn.disabled = true; btn.textContent = `보정을 ${(save.set.offset > 0 ? '+' : '') + save.set.offset}ms로 바꿨어요`; sfx('buy'); };
 }
 function nextSong(){
   if(!cur || cur.gi < 0) return null;
