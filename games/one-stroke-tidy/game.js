@@ -226,17 +226,18 @@ function layout(){
   cell = Math.floor(Math.min(aw / L.w, ah / L.h, 92));
   ox = Math.round((W - cell * L.w) / 2); oy = Math.round(topPad + (ah - cell * L.h) / 2);
 }
-function startLevel(wi, li, daily){
-  cur = {wi, li, daily:!!daily};
-  L = daily ? dailyLevel() : getLevel(wi, li);
+function startLevel(wi, li, daily, custom){
+  cur = {wi, li, daily:!!daily, custom:custom || null};
+  L = custom ? custom.L : daily ? dailyLevel() : getLevel(wi, li);
   path = [L.start]; visits = new Map([[L.start, 1]]); keysHeld = new Set(); undos = 0; bumpN = 0; hintsUsed = 0; hintPath = null; flyers = []; sparks = []; winT = 0;
   restarts = 0; rewinding = false; undoMax = (!daily && wi === 0 && li < 3) ? Infinity : 3 + Math.floor(L.cells.size / 15);
   const c0 = L.cells.get(L.start); if(c0.key !== undefined) keysHeld.add(c0.key);
   startT = performance.now();
   state = 'play';
   showOnly(null); setHud(true);
-  $('lvWorld').textContent = daily ? '오늘의 퍼즐' : WORLDS[wi].name;
-  $('lvName').textContent = daily ? todayKey().slice(5).replace('-', '월 ') + '일' : (wi + 1) + '-' + (li + 1);
+  $('lvWorld').textContent = custom ? (custom.guest ? '손님 방' : '나만의 방') : daily ? '오늘의 퍼즐' : WORLDS[wi].name;
+  $('lvName').textContent = custom ? L.w + '×' + L.h : daily ? todayKey().slice(5).replace('-', '월 ') + '일' : (wi + 1) + '-' + (li + 1);
+  if(custom){ $('tip').textContent = custom.guest ? '친구가 만든 방이에요. 모든 칸을 한 번씩 지나요.' : '내가 만든 방을 시험해요. 풀면 공유할 수 있어요.'; $('tip').hidden = false; layout(); updateHud(); Music.start(); return; }
   if(!daily){ save.last = wi + '-' + li; persist(); }
   layout(); updateHud();
   const w = WORLDS[wi];
@@ -502,6 +503,11 @@ function win(){
   save.stats.solved++; save.stats.time += Math.floor(secs);
   if(stars === 3) save.stats.perfect++;
   unlockedNow = [];
+  if(cur.custom){
+    if(cur.custom.guest){ grant('guest'); unlockedNow.push('친구 방을 깨끗하게 정리했어요'); }
+    else { grant('maker'); makerState.solved = true; unlockedNow.push('직접 풀어 봤어요. 이제 공유할 수 있어요'); }
+    persist(); setTimeout(() => showClear(secs, stars), 1100); return;
+  }
   if(cur.daily){
     const dk = todayKey();
     if(!save.daily[dk]){
@@ -529,19 +535,19 @@ function showClear(secs, stars){
   const box = $('clearStars'); box.innerHTML = '';
   for(let i = 0; i < 3; i++){ box.insertAdjacentHTML('beforeend', `<svg viewBox="0 0 24 24"><path d="M12 3l2.6 5.6 6 .7-4.5 4.1 1.2 6L12 16.4 6.7 19.4l1.2-6L3.4 9.3l6-.7z" fill="#FFB800"/></svg>`); }
   [...box.children].forEach((s, i) => { if(i < stars) setTimeout(() => { s.classList.add('on'); sfx('star'); }, 250 + i * 260); });
-  $('clearEyebrow').textContent = cur.daily ? '오늘의 퍼즐 완료' : `${WORLDS[cur.wi].name} ${cur.wi + 1}-${cur.li + 1}`;
+  $('clearEyebrow').textContent = cur.custom ? (cur.custom.guest ? '손님 방 정리 완료' : '나만의 방 완성') : cur.daily ? '오늘의 퍼즐 완료' : `${WORLDS[cur.wi].name} ${cur.wi + 1}-${cur.li + 1}`;
   $('clearTitle').textContent = stars === 3 ? '한 번에 깔끔하게!' : stars === 2 ? '방이 깨끗해졌어요' : '정리 완료';
   $('cTime').textContent = fmt(secs); $('cUndo').textContent = undos; $('cItems').textContent = L.cells.size;
   $('cUnlocks').innerHTML = unlockedNow.map(t => `<div>${t}</div>`).join('');
   if(cur.daily && window.GameRank){ const sc = Math.max(1, 100000 - Math.round(secs * 100) - undos * 500 - hintsUsed * 5000); GameRank.renderSubmit($('dailySubmit'), {entries:[{board:'daily:' + todayKey(), score:sc, detail:{t:Math.round(secs), u:undos}}], label:fmt(secs) + ' · 되돌리기 ' + undos}); }
   else $('dailySubmit').innerHTML = '';
   const nx = nextLevel();
-  $('nextBtn').hidden = cur.daily || !nx;
-  $('toLevelsBtn').textContent = cur.daily ? '처음으로' : '목록';
+  $('nextBtn').hidden = cur.daily || cur.custom || !nx;
+  $('toLevelsBtn').textContent = cur.custom ? '정리 공방' : cur.daily ? '처음으로' : '목록';
   showOnly('scrClear', true);
 }
 function nextLevel(){
-  if(!cur || cur.daily) return null;
+  if(!cur || cur.daily || cur.custom) return null;
   let { wi, li } = cur; li++;
   if(li >= WORLDS[wi].levels.length){ wi++; li = 0; }
   if(wi >= WORLDS.length) return null;
@@ -590,7 +596,9 @@ const ACH = [
   {id:'perfect30', name:'완벽주의자', desc:'별 3개 30번'},
   {id:'nobump', name:'부딪힘 없이', desc:'작업실(3번째 방) 이후 퍼즐을 한 번도 막히지 않고 풀기'},
   {id:'solved100', name:'백 번 정리', desc:'퍼즐 100번 풀기'},
-  {id:'daily30', name:'한 달 개근', desc:'오늘의 퍼즐 30일 연속'}
+  {id:'daily30', name:'한 달 개근', desc:'오늘의 퍼즐 30일 연속'},
+  {id:'maker', name:'방 설계사', desc:'정리 공방에서 직접 만든 방을 확인하고 풀어요'},
+  {id:'guest', name:'손님 방 정리', desc:'친구가 공유한 방을 풀어요'}
 ];
 function grant(id){ if(save.ach[id]) return; save.ach[id] = Date.now(); save.hints++; unlockedNow.push(`업적: ${ACH.find(a => a.id === id).name} (힌트 +1)`); }
 function checkAch(secs, stars){
@@ -651,7 +659,7 @@ addEventListener('keydown', e => {
 $('undoBtn').onclick = () => undo();
 $('restartBtn').onclick = () => { if(state !== 'play' || path.length <= 1) return; if(ta && ta.mara && maraLoseHeart('처음부터 다시')) return; while(path.length > 1) undo(true); restarts++; undos = 0; rewinding = false; sfx('ui'); updateHud(); };
 $('hintBtn').onclick = () => hint();
-$('backBtn').onclick = () => { if(cur && cur.ta){ endTA(); return; } state = 'menu'; setHud(false); cur && !cur.daily ? openLevels(cur.wi) : showOnly('scrTitle'); };
+$('backBtn').onclick = () => { if(cur && cur.ta){ endTA(); return; } if(cur && cur.custom){ state = 'menu'; setHud(false); openMaker(); return; } state = 'menu'; setHud(false); cur && !cur.daily ? openLevels(cur.wi) : showOnly('scrTitle'); };
 
 /* ───────── 그리기 ───────── */
 /* 구운 그림 (3D로 만들어 위에서 찍은 물건, art/atlas.webp) */
@@ -1012,7 +1020,7 @@ function drawDemo(dt){
 }
 
 /* ───────── 화면 ───────── */
-const SCREENS = ['scrSkins', 'scrTitle', 'scrWorlds', 'scrLevels', 'scrRecords', 'scrRank', 'scrSettings', 'scrRule', 'scrClear', 'scrTa'];
+const SCREENS = ['scrMaker', 'scrSkins', 'scrTitle', 'scrWorlds', 'scrLevels', 'scrRecords', 'scrRank', 'scrSettings', 'scrRule', 'scrClear', 'scrTa'];
 function showOnly(id, overlay){
   if(!overlay) SCREENS.forEach(s => $(s).classList.remove('on'));
   if(!id) return;
@@ -1124,7 +1132,7 @@ function showRule(rule){
 $('ruleOk').onclick = () => { if(ruleShown){ save.seenRule[ruleShown] = 1; persist(); } $('scrRule').classList.remove('on'); state = 'play'; sfx('ui'); };
 $('nextBtn').onclick = () => { const n = nextLevel(); if(n) startLevel(n[0], n[1]); };
 $('retryBtn').onclick = () => startLevel(cur.wi, cur.li, cur.daily);
-$('toLevelsBtn').onclick = () => { if(cur.daily){ state = 'menu'; showOnly('scrTitle'); } else openLevels(cur.wi); };
+$('toLevelsBtn').onclick = () => { if(cur.custom){ state = 'menu'; openMaker(); return; } if(cur.daily){ state = 'menu'; showOnly('scrTitle'); } else openLevels(cur.wi); };
 
 /* ───────── 루프 ───────── */
 let last = performance.now();
@@ -1139,7 +1147,49 @@ function loop(t){
 }
 addEventListener('pointerdown', () => { audio(); if(actx && actx.state === 'suspended') actx.resume(); if(save.set.music) Music.start(); }, {once:true});
 demoSetup(); resize(); showOnly('scrTitle');
+/* ───────── 정리 공방: 내 방을 그려서 풀어 보고 링크로 나눠요 ───────── */
+const MK_TOOLS = [['floor', '바닥'], ['block', '가구'], ['double', '두 번 깔개'], ['start', '시작'], ['end', '충전기']];
+const makerState = {w:5, h:4, g:null, s:0, e:-1, tool:'block', solved:false, code:''};
+function mkReset(){ const m = makerState; m.g = new Array(m.w * m.h).fill('.'); m.s = 0; m.e = -1; m.solved = false; m.code = ''; }
+function mkEncode(){ const m = makerState; return m.w + '' + m.h + '-' + m.g.join('').replace(/\./g, 'o').replace(/#/g, 'x').replace(/2/g, 'd') + '-' + m.s.toString(36) + '-' + (m.e < 0 ? 'n' : m.e.toString(36)); }
+function mkDecode(code){ const m = /^([3-7])([3-7])-([oxd]+)-([0-9a-z]+)-([0-9a-z]+)$/.exec(code || ''); if(!m) return null; const w = +m[1], h = +m[2]; if(m[3].length !== w * h) return null; const g = [...m[3]].map(c => c === 'x' ? '#' : c === 'd' ? '2' : '.'), s0 = parseInt(m[4], 36), e = m[5] === 'n' ? -1 : parseInt(m[5], 36); if(!(s0 < w * h) || g[s0] === '#' || (e >= 0 && (e >= w * h || g[e] === '#' || e === s0))) return null; return {w, h, g, s:s0, e}; }
+function mkLevel(d){
+  const cells = new Map(), blocks = [], R = rng(d.w * 977 + d.g.join('').length * 31 + d.s);
+  d.g.forEach((c, i) => { const x = i % d.w, y = Math.floor(i / d.w), k = x + ',' + y; if(c === '#') blocks.push(k); else cells.set(k, {x, y, cap:c === '2' ? 2 : 1, item:ITEMS[Math.floor(R() * ITEMS.length)], rot:(R() - .5) * .4}); });
+  const key = i => (i % d.w) + ',' + Math.floor(i / d.w);
+  return {w:d.w, h:d.h, cells, blocks, start:key(d.s), end:d.e >= 0 ? key(d.e) : null, solution:null};
+}
+function mkCheck(){
+  const m = makerState, n = m.g.filter(c => c !== '#').length;
+  if(n < 5) return {ok:false, msg:'바닥 칸이 5칸은 있어야 해요'};
+  if(m.g[m.s] === '#') return {ok:false, msg:'시작 칸에 가구가 있어요'};
+  if(m.g[m.s] === '2') return {ok:false, msg:'시작 칸은 두 번 깔개가 될 수 없어요'};
+  const Lv = mkLevel(m); if(!window.OSGen) return {ok:false, msg:'풀이기를 불러오지 못했어요'};
+  const sol = OSGen.solve(Lv, [Lv.start], 300000);
+  if(sol === undefined) return {ok:false, msg:'너무 복잡해서 확인하지 못했어요. 가구를 조금 놓아 봐요'};
+  if(!sol) return {ok:false, msg:'이 방은 한 붓으로 풀 수 없어요. 막다른 칸이 있는지 봐요'};
+  Lv.solution = [Lv.start].concat(sol); return {ok:true, L:Lv};
+}
+function openMaker(){ if(!makerState.g) mkReset(); showOnly('scrMaker'); renderMaker(); }
+function renderMaker(){
+  const m = makerState;
+  $('mkTools').innerHTML = MK_TOOLS.map(([id, nm]) => `<button class="mk-tool${m.tool === id ? ' on' : ''}" data-t="${id}"><i class="mt-${id}"></i>${nm}</button>`).join('');
+  $('mkTools').querySelectorAll('button').forEach(b => b.onclick = () => { m.tool = b.dataset.t; sfx('ui'); renderMaker(); });
+  $('mkSize').innerHTML = `<label>가로 <select id="mkW">${[3, 4, 5, 6, 7].map(v => `<option${v === m.w ? ' selected' : ''}>${v}</option>`).join('')}</select></label><label>세로 <select id="mkH">${[3, 4, 5, 6, 7].map(v => `<option${v === m.h ? ' selected' : ''}>${v}</option>`).join('')}</select></label><button class="btn ghost sm" id="mkClear">모두 지우기</button>`;
+  $('mkW').onchange = e => { m.w = +e.target.value; mkReset(); renderMaker(); }; $('mkH').onchange = e => { m.h = +e.target.value; mkReset(); renderMaker(); }; $('mkClear').onclick = () => { mkReset(); renderMaker(); };
+  const grid = $('mkGrid'); grid.style.gridTemplateColumns = `repeat(${m.w}, 1fr)`; grid.innerHTML = '';
+  m.g.forEach((c, i) => { const b = document.createElement('button'); b.className = 'mk-cell' + (c === '#' ? ' block' : c === '2' ? ' dbl' : '') + (i === m.s ? ' start' : '') + (i === m.e ? ' end' : '');
+    b.innerHTML = i === m.s ? '<span>시작</span>' : i === m.e ? '<span>⚡</span>' : c === '2' ? '<span>••</span>' : '';
+    b.onclick = () => { const t = m.tool; if(t === 'start'){ m.s = i; if(m.g[i] !== '.') m.g[i] = '.'; if(m.e === i) m.e = -1; } else if(t === 'end'){ m.e = m.e === i ? -1 : i; if(m.g[i] === '#') m.g[i] = '.'; if(m.s === i) return; } else { if(i === m.s && t !== 'floor'){ return; } m.g[i] = t === 'block' ? (m.g[i] === '#' ? '.' : '#') : t === 'double' ? (m.g[i] === '2' ? '.' : '2') : '.'; if(m.g[i] === '#' && m.e === i) m.e = -1; }
+      m.solved = false; m.code = ''; sfx('ui'); renderMaker(); };
+    grid.appendChild(b); });
+  $('mkShare').hidden = !m.solved; $('mkMsg').textContent = m.solved ? '풀어 봤어요! 링크를 복사해 친구에게 보내요' : '가구를 놓아 길을 만들고, 시작 칸과 충전기(선택)를 정해요';
+}
+$('mkTest').onclick = () => { const r = mkCheck(); if(!r.ok){ $('mkMsg').textContent = r.msg; sfx('bad'); return; } makerState.code = mkEncode(); startLevel(0, 0, false, {L:r.L}); };
+$('mkShare').onclick = async () => { const url = location.origin + location.pathname + '?room=' + (makerState.code || mkEncode()); try{ if(navigator.share && matchMedia('(pointer:coarse)').matches) await navigator.share({title:'한 붓 정리 · 내가 만든 방', url}); else { await navigator.clipboard.writeText(url); $('mkMsg').textContent = '링크를 복사했어요'; } }catch(e){ $('mkMsg').textContent = url; } };
+$('makerBtn').onclick = () => { audio(); sfx('ui'); openMaker(); };
+{ const q = new URLSearchParams(location.search).get('room'), d = q && mkDecode(q); if(d){ const Lv = mkLevel(d), sol = window.OSGen ? OSGen.solve(Lv, [Lv.start], 300000) : null; if(sol){ Lv.solution = [Lv.start].concat(sol); setTimeout(() => startLevel(0, 0, false, {L:Lv, guest:true}), 300); } } }
 if(window.GameRank) GameRank.init('one-stroke').then(r => { if(!r) return; showOnly('scrRank'); if(r.error) toastTip(r.error); });
 requestAnimationFrame(loop);
-window.__os = {sfx, stepSound, get state(){ return state; }, canEnter, tryMove, headCell, get done(){ return stepsDone() >= totalNeeded(); }, get L(){ return L; }, get path(){ return path; }, get save(){ return save; }, start:(w, l, d) => startLevel(w, l, d), solve:() => { const sol = L.solution; for(let i = path.length; i < sol.length; i++){ if(L.cells.get(sol[i - 1]).portal !== undefined && L.cells.get(sol[i - 1]).pair === sol[i] && path[path.length - 1] === sol[i]) continue; tryMove(sol[i]); } }, gen:generate, getLevel, hint, completeFrom};
+window.__os = {get maker(){ return makerState; }, openMaker, mkDecode, sfx, stepSound, get state(){ return state; }, canEnter, tryMove, headCell, get done(){ return stepsDone() >= totalNeeded(); }, get L(){ return L; }, get path(){ return path; }, get save(){ return save; }, start:(w, l, d) => startLevel(w, l, d), solve:() => { const sol = L.solution; for(let i = path.length; i < sol.length; i++){ if(L.cells.get(sol[i - 1]).portal !== undefined && L.cells.get(sol[i - 1]).pair === sol[i] && path[path.length - 1] === sol[i]) continue; tryMove(sol[i]); } }, gen:generate, getLevel, hint, completeFrom};
 })();

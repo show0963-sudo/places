@@ -50,6 +50,7 @@
         <button class="btn ghost" id="taBtn">3분 타임어택</button>
         <button class="btn ghost" id="maraBtn">청소 마라톤</button>
       </div>
+      <button class="btn ghost" id="makerBtn">정리 공방 · 내 방 만들기</button>
       <div class="menu-row">
         <button class="btn ghost" data-go="scrRank">랭킹</button>
         <button class="btn ghost" data-go="scrRecords">기록</button>
@@ -58,6 +59,19 @@
       </div>
       <a class="btn link" href="../">게임방으로</a>
     </div>
+  </div>
+</section>
+
+<!-- 정리 공방 -->
+<section class="screen" id="scrMaker">
+  <div class="sheet glass">
+    <div class="sheet-head"><button class="back" data-go="scrTitle" aria-label="뒤로"><svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg></button><h2>정리 공방</h2></div>
+    <p class="desc" id="mkMsg"></p>
+    <div class="mk-size" id="mkSize"></div>
+    <div class="mk-tools" id="mkTools"></div>
+    <div class="mk-grid" id="mkGrid"></div>
+    <button class="btn primary" id="mkTest">풀 수 있는지 확인하고 시험하기</button>
+    <button class="btn ghost" id="mkShare" hidden>친구에게 링크 보내기</button>
   </div>
 </section>
 
