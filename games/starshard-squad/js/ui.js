@@ -14,7 +14,7 @@ let toastT = null;
 export function toast(msg){ const t = $('toast'); t.textContent = msg; t.classList.add('on'); clearTimeout(toastT); toastT = setTimeout(() => t.classList.remove('on'), 2600); }
 let banT = null;
 export function banner(big, small = '', sec = 1.6){
-  $('bannerBig').textContent = big; const s = $('bannerSmall'); s.textContent = small; s.style.display = small ? '' : 'none';
+  $('bannerBig').textContent = big; $('bannerBig').style.display = big ? '' : 'none'; const s = $('bannerSmall'); s.textContent = small; s.style.display = small ? '' : 'none';
   $('banner').classList.add('on'); clearTimeout(banT); banT = setTimeout(() => $('banner').classList.remove('on'), sec * 1000);
 }
 
@@ -200,3 +200,7 @@ function openSettings(fromPause){
   $('mClose').onclick = () => { if(fromPause){ g.mode = 'run'; UI.pause(); } else closeModal(); };
   const rs = $('sReset'); if(rs) rs.onclick = () => { if(rs.dataset.sure){ localStorage.removeItem('starshard.save.v1'); location.reload(); } else { rs.dataset.sure = 1; rs.textContent = '정말 지울까요? 한 번 더'; } };
 }
+// 보스 등장: 위아래 검은 띠 + 이름 카드
+UI.cine = on => { document.body.classList.toggle('cine', !!on); };
+UI.bossCard = (name, sub, col) => { const el = $('bossCard'); if(!el) return; el.style.setProperty('--bc', col); $('bcName').textContent = name; $('bcSub').textContent = sub; el.classList.remove('on'); void el.offsetWidth; el.classList.add('on'); clearTimeout(UI._bcT); UI._bcT = setTimeout(() => el.classList.remove('on'), 2300); };
+UI.redFlash = () => { const el = $('redFlash'); if(!el) return; el.classList.remove('on'); void el.offsetWidth; el.classList.add('on'); };

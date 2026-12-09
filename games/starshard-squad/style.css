@@ -222,3 +222,19 @@ a{color:inherit;text-decoration:none}
   .hero-info.full .ab p{display:block}.hero-info.full .hi-head p{display:block}
   .ab small{display:inline}.abi{width:24px;height:24px;font-size:12px;border-radius:8px}
 }
+
+/* 보스 등장 연출 */
+.cinebar{position:fixed;left:0;right:0;height:0;background:#0B0D14;z-index:40;transition:height .45s cubic-bezier(.2,.8,.2,1);pointer-events:none}
+.cinebar.t{top:0}.cinebar.b{bottom:0}
+body.cine .cinebar{height:11vh}
+body.cine #hud,body.cine .hud,body.cine .skills,body.cine #skills{opacity:0;transition:opacity .3s}
+.boss-card{position:fixed;left:50%;top:50%;transform:translate(-50%,-50%);z-index:41;text-align:center;pointer-events:none;opacity:0;color:#fff;font-family:"Pretendard Variable",Pretendard,system-ui,sans-serif}
+.boss-card small{display:block;font-size:13px;font-weight:700;letter-spacing:.3em;color:var(--bc,#fff);opacity:.9}
+.boss-card b{display:block;font-size:clamp(30px,6vw,56px);font-weight:900;letter-spacing:-.02em;text-shadow:0 4px 24px rgba(0,0,0,.55),0 0 2px rgba(0,0,0,.6)}
+.boss-card i{display:block;height:3px;margin:10px auto;width:0;background:linear-gradient(90deg,transparent,var(--bc,#fff),transparent)}
+.boss-card span{display:block;font-size:15px;font-weight:600;text-shadow:0 2px 12px rgba(0,0,0,.6)}
+.boss-card.on{animation:bcIn 2.3s ease forwards}.boss-card.on i{animation:bcLine 2.3s ease forwards}
+@keyframes bcIn{0%{opacity:0;transform:translate(-50%,-30%) scale(1.15)}12%{opacity:1;transform:translate(-50%,-50%) scale(1)}80%{opacity:1}100%{opacity:0;transform:translate(-50%,-56%)}}
+@keyframes bcLine{0%{width:0}25%{width:min(420px,70vw)}100%{width:min(420px,70vw)}}
+#redFlash{position:fixed;inset:0;z-index:39;pointer-events:none;opacity:0;background:radial-gradient(circle,transparent 40%,rgba(255,40,40,.45))}
+#redFlash.on{animation:rf .9s ease}@keyframes rf{0%{opacity:0}15%{opacity:1}100%{opacity:0}}
