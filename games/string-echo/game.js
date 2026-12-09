@@ -44,6 +44,7 @@ const ACH = [
   {id:'s7', name:'여운을 건너', desc:'보너스 스테이지 여운의 다리를 지나요'},
   {id:'bloom30', name:'꽃잎 도약', desc:'공명 꽃을 누적 30번 밟아요'},
   {id:'skills3', name:'세 가지 현 기술', desc:'조율대에서 현 기술 셋을 모두 배워요'},
+  {id:'toad5', name:'북소리 잠재우기', desc:'A현 공명으로 북 두꺼비를 다섯 번 뒤집어요'},
 ];
 function grant(id){ if(save.ach[id]) return; save.ach[id] = Date.now(); persist(); toast(`업적 · ${ACH.find(a => a.id === id).name}`, true); sfx('ach'); }
 
@@ -138,6 +139,7 @@ function sfx(n, a){
     case 'ach': [784, 988, 1175].forEach((f, i) => tone(f, .3, 'triangle', .06, t + i * .07)); break;
     case 'boss': tone(55, 1.4, 'sawtooth', .18, t, 40); noise(1.2, .12, 'lowpass', 300); break;
     case 'root': noise(.35, .25, 'lowpass', 500); tone(80, .3, 'sine', .25, t, 45); break;
+    case 'timp': tone(70, .45, 'sine', .32, t, 42); tone(140, .18, 'triangle', .08, t, 90); noise(.12, .12, 'lowpass', 700); break;
     case 'warn': tone(660, .1, 'square', .03); tone(660, .1, 'square', .03, t + .15); break;
     case 'wave': tone(220, .4, 'sine', .12, t, 440); noise(.35, .06, 'bandpass', 900); break;
     case 'arrow': tone(1800, .12, 'triangle', .05, t, 2600); break;
@@ -177,7 +179,7 @@ function resize(){
 addEventListener('resize', resize); resize();
 
 /* ───────── 상태 ───────── */
-let state = 'title', st = null, L = null, P = null, foes = [], items = [], fx = [], rings = [], shots = [], texts = [], boss = null, cam = {x:0, y:0}, shake = 0, T = 0;
+let state = 'title', st = null, L = null, P = null, foes = [], items = [], fx = [], rings = [], shots = [], quakes = [], texts = [], boss = null, cam = {x:0, y:0}, shake = 0, T = 0;
 let tileState = null; // 칸 상태: 수정·문·울림문
 const keys = {}, btn = {L:false, R:false};
 function tileAt(x, y){ if(x < 0 || x >= L.w) return '#'; if(y < 0 || y >= ROWS) return ' '; return L.g[y][x]; }
@@ -188,7 +190,7 @@ function startStage(si, weekly){
   const D = st.def;
   L = {bloom:{}, w:D.w, g:D.rows.map(r => r.split('')), echo:{g:0, d:0, a:0, e:0}, gates:D.gates.map(g => ({...g, prog:0, open:0, solved:false})), lamps:[], cave:!!D.cave, doorOpen:0};
   if(L.cave) for(let x = 0; x < L.w; x++){ L.g[0][x] = '#'; if(Math.sin(x * .7) + Math.sin(x * .23) > .6) L.g[1][x] = '#'; }
-  foes = []; items = []; fx = []; rings = []; shots = []; texts = []; boss = null;
+  foes = []; items = []; fx = []; rings = []; shots = []; quakes = []; texts = []; boss = null; let sN = 0;
   let start = [2, 10];
   for(let y = 0; y < ROWS; y++) for(let x = 0; x < L.w; x++){
     const ch = L.g[y][x]; let clear = true;
@@ -200,7 +202,7 @@ function startStage(si, weekly){
     else if(ch === 'X') items.push({k:'X', x:x + .5, y:y + 1});
     else if(ch === 'K') L.lamps.push({x:x + .5, y:y + 1, lit:false});
     else if(ch === 'S') items.push({k:'S', x:x + .5, y:y + .5, lit:false});
-    else if('swbot'.includes(ch)) spawn(ch, x + .5, y + 1);
+    else if('swbotk'.includes(ch)){ let k = ch; if(k === 's' && si >= 2 && !D.bonus && (sN++ % 2 === 0)) k = 'k'; spawn(k, x + .5, y + 1); } // 3스테이지부터 가시 이끼 둘 중 하나는 북 두꺼비
     else if(ch === 'Z') L.bossAt = x;
     else clear = false;
     if(clear) L.g[y][x] = ' ';
@@ -217,7 +219,7 @@ function startStage(si, weekly){
   $('hStage').textContent = (st.weekly ? '이번 주 · ' : '') + D.name;
 }
 function spawn(k, x, y){
-  const B = {s:{hp:4, w:.8, h:.6, sp:1.4}, w:{hp:8, w:1.2, h:.9, sp:2}, b:{hp:2, w:.7, h:.5, sp:2.4, fly:true}, o:{hp:6, w:.8, h:.9, sp:.8, fly:true}, t:{hp:6, w:1, h:.8, sp:.9}}[k];
+  const B = {s:{hp:4, w:.8, h:.6, sp:1.4}, w:{hp:8, w:1.2, h:.9, sp:2}, b:{hp:2, w:.7, h:.5, sp:2.4, fly:true}, o:{hp:6, w:.8, h:.9, sp:.8, fly:true}, t:{hp:6, w:1, h:.8, sp:.9}, k:{hp:7, w:1.1, h:.9, sp:.6}}[k];
   foes.push({k, x, y: B.fly ? y - 2 : y, hx:x, hy: B.fly ? y - 2 : y, vx:B.sp * (Math.random() < .5 ? -1 : 1), vy:0, ...B, max:B.hp, flash:0, t:Math.random() * 5, state:'walk', st:0, shell:k === 't', shellT:0, face:-1, dead:false});
 }
 
@@ -292,7 +294,7 @@ function wave(){
   if(P.cd.A > 0){ return; }
   P.cd.A = 1.3; const R = 2.6 + save.up.wave * .5;
   rings.push({x:P.x, y:P.y - .7, r:.3, R, c:COL.A, l:.45, max:.45, big:true}); sfx('wave'); shake = Math.max(shake, .12);
-  for(const f of foes){ if(f.dead) continue; const d = Math.hypot(f.x - P.x, f.y - f.h / 2 - P.y + .7); if(d < R + .4){ if(f.shell){ f.shell = false; f.shellT = 5; save.stats.shells++; if(save.stats.shells >= 20) grant('shell20'); texts.push({x:f.x, y:f.y - 1.2, s:'껍질 깨짐!', c:COL.A, t:.9}); burst(f.x, f.y - .4, ['#C9F5D5', '#34C759'], 12, 4); } damage(f, 3, Math.sign(f.x - P.x) * 5); } }
+  for(const f of foes){ if(f.dead) continue; const d = Math.hypot(f.x - P.x, f.y - f.h / 2 - P.y + .7); if(d < R + .4){ if(f.k === 'k' && !(f.stun > 0)){ f.stun = 2.6; f.state = 'stun'; save.stats.toads = (save.stats.toads || 0) + 1; if(save.stats.toads >= 5) grant('toad5'); texts.push({x:f.x, y:f.y - 1.2, s:'뒤집혔어요!', c:COL.A, t:.9}); quakes = quakes.filter(q => Math.abs(q.x - f.x) > 3); } if(f.shell){ f.shell = false; f.shellT = 5; save.stats.shells++; if(save.stats.shells >= 20) grant('shell20'); texts.push({x:f.x, y:f.y - 1.2, s:'껍질 깨짐!', c:COL.A, t:.9}); burst(f.x, f.y - .4, ['#C9F5D5', '#34C759'], 12, 4); } damage(f, 3, Math.sign(f.x - P.x) * 5); } }
   for(let y = Math.floor(P.y - R - 1); y <= Math.ceil(P.y + R); y++) for(let x = Math.floor(P.x - R - 1); x <= Math.ceil(P.x + R); x++){
     if(tileAt(x, y) === 'C' && Math.hypot(x + .5 - P.x, y + .5 - (P.y - .7)) < R + 1){ L.g[y][x] = ' '; burst(x + .5, y + .5, ['#B8F5C8', '#34C759', '#FFFFFF'], 10, 5); fx.push({shardC:true, x:x + .5, y:y + .5, t:.6, max:.6}); sfx('crystal'); }
   }
@@ -428,6 +430,10 @@ function stepFoes(dt){
         else if(f.state === 'dash'){ f.st -= dt; if(f.st <= 0){ f.state = 'rest'; f.st = .8; f.vx = 0; } }
         else if(f.state === 'rest'){ f.st -= dt; f.vx *= .9; if(f.st <= 0) f.state = 'walk'; }
         if(f.state === 'walk'){ f.vx = Math.sign(f.vx || 1) * f.sp; }
+      } else if(f.k === 'k'){ // 북 두꺼비: 배를 부풀렸다가 땅을 울려요. A 공명으로 뒤집혀요
+        if(f.stun > 0){ f.stun -= dt; f.vx *= .85; if(f.stun <= 0) f.state = 'walk'; }
+        else if(f.state === 'walk'){ f.vx = Math.sign(f.vx || 1) * f.sp; f.st += dt; if(f.st > 2.6 && adx < 11 && Math.abs(P.y - f.y) < 5 && P.dead <= 0 && f.onG){ f.state = 'puff'; f.st = 0; f.vx = 0; f.face = Math.sign(dx) || f.face; sfx('warn'); } }
+        else if(f.state === 'puff'){ f.vx = 0; f.st += dt; if(f.st > .7){ f.state = 'walk'; f.st = 0; for(const dir of [-1, 1]) quakes.push({x:f.x + dir * .6, y:f.y, dir, life:1.5, max:1.5}); rings.push({x:f.x, y:f.y - .2, r:.3, R:1.8, c:'#FF9F43', l:.35, max:.35}); shake = Math.max(shake, .15); sfx('timp'); } }
       } else { f.vx = Math.sign(f.vx || 1) * f.sp * (f.flash > 0 ? .3 : 1) + (Math.abs(f.vx) > f.sp * 1.5 ? f.vx * .9 - Math.sign(f.vx) * f.sp : 0); }
       const pvx = f.vx; f.x += f.vx * dt;
       if(collideX(f, f.w, f.h)) f.vx = -pvx;
@@ -435,12 +441,23 @@ function stepFoes(dt){
       if(f.state !== 'dash' && f.onG){ const ax = Math.floor(f.x + Math.sign(f.vx) * (f.w / 2 + .1)), ay = Math.floor(f.y + .1), ch = tileAt(ax, ay); if(!(solidCh(ch) || ch === '=') || tileAt(ax, ay - 1) === '^') f.vx = -f.vx; }
       const py = f.y; f.y += f.vy * dt; collideY(f, f.w, f.h, py);
       if(f.y > ROWS + 3) f.dead = true;
-      if(f.state !== 'tele' && f.state !== 'rest') f.face = Math.sign(f.vx) || f.face;
+      if(f.state !== 'tele' && f.state !== 'rest' && f.state !== 'puff' && !(f.stun > 0)) f.face = Math.sign(f.vx) || f.face;
     }
     // 닿으면 아파요
-    if(P.dead <= 0 && Math.abs(f.x - P.x) < (f.w + .5) / 2 && f.y - f.h < P.y && f.y > P.y - 1.3) hurtP(1, f.x);
+    if(P.dead <= 0 && !(f.stun > 0) && Math.abs(f.x - P.x) < (f.w + .5) / 2 && f.y - f.h < P.y && f.y > P.y - 1.3) hurtP(1, f.x);
   }
   foes = foes.filter(f => !f.dead || false);
+  // 땅울림: 땅을 따라 미끄러지는 파동. 뛰어서 넘어요
+  for(const q of quakes){ q.life -= dt; q.x += q.dir * 7.5 * dt; const tx = Math.floor(q.x), ty = Math.floor(q.y + .1);
+    if(!(solidCh(tileAt(tx, ty)) || tileAt(tx, ty) === '=') || solidCh(tileAt(tx, ty - 1))) q.life = 0;
+    if(P.dead <= 0 && P.onG && Math.abs(P.x - q.x) < .45 && Math.abs(P.y - q.y) < .35){ hurtP(1, q.x - q.dir); q.life = 0; } }
+  quakes = quakes.filter(q => q.life > 0);
+}
+function drawQuakes(){
+  for(const q of quakes){ const [x, y] = world2screen(q.x, q.y), a = Math.min(1, q.life / q.max * 2);
+    ctx.save(); ctx.globalAlpha = a; ctx.strokeStyle = '#FF9F43'; ctx.lineWidth = 3; ctx.lineCap = 'round';
+    for(let i = 0; i < 3; i++){ const h = S * (.55 - i * .14), w = S * (.18 + i * .08), ox = -q.dir * i * S * .22; ctx.beginPath(); ctx.moveTo(x + ox - w, y); ctx.quadraticCurveTo(x + ox, y - h * 2, x + ox + w, y); ctx.stroke(); }
+    glow(x, y - S * .2, S * .7, 'rgba(255,159,67,.35)'); ctx.restore(); }
 }
 function stepShots(dt){
   for(const s of shots){
@@ -612,6 +629,7 @@ function draw(dt){
   for(const lp of L.lamps) drawLamp(lp);
   if(boss) drawBossFront();
   for(const f of foes) drawFoe(f);
+  drawQuakes();
   drawPlayer(D);
   drawFx(dt);
   drawNear(D);
@@ -752,6 +770,16 @@ function drawFoe(f){
     for(let i = 0; i < 6; i++){ ctx.beginPath(); ctx.moveTo(-10 + i * 6, -30); ctx.lineTo(-8 + i * 6, -38 - (i % 2) * 4); ctx.lineTo(-4 + i * 6, -30); ctx.fill(); } eye(-27, -28, tele ? '#FFFFFF' : '#FF4D6D', tele ? 4.5 : 2.6); if(tele){ ctx.fillStyle = '#FF4D6D'; ctx.font = '900 20px sans-serif'; ctx.fillText('!', -30, -48); } }
   else if(f.k === 'b'){ const fl = Math.sin(f.t * 18) * 10; ctx.beginPath(); ctx.ellipse(0, -10, 8, 9, 0, 0, TAU); ctx.fill(); ctx.beginPath(); ctx.moveTo(-4, -12); ctx.quadraticCurveTo(-18, -24 - fl, -26, -8 - fl * .4); ctx.quadraticCurveTo(-16, -12, -4, -6); ctx.moveTo(4, -12); ctx.quadraticCurveTo(18, -24 - fl, 26, -8 - fl * .4); ctx.quadraticCurveTo(16, -12, 4, -6); ctx.fill(); ctx.beginPath(); ctx.moveTo(-5, -17); ctx.lineTo(-3, -24); ctx.lineTo(0, -18); ctx.lineTo(3, -24); ctx.lineTo(5, -17); ctx.fill(); eye(-3, -11, '#B98AFF', 2); eye(3, -11, '#B98AFF', 2); }
   else if(f.k === 'o'){ const w = Math.sin(f.t * 3); ctx.globalAlpha = .92; ctx.beginPath(); ctx.moveTo(0, -36); ctx.quadraticCurveTo(16, -30, 14, -12); for(let i = 0; i < 5; i++) ctx.quadraticCurveTo(10 - i * 6, 2 + Math.sin(f.t * 5 + i) * 3, 8 - i * 6, -4); ctx.quadraticCurveTo(-16, -30, 0, -36); ctx.fill(); ctx.globalAlpha = 1; eye(-5, -22, '#B98AFF', 2.6); eye(5, -22, '#B98AFF', 2.6); ctx.strokeStyle = hexA('#B98AFF', .6); ctx.lineWidth = 1.5; ctx.beginPath(); ctx.arc(0, -20, 22 + w * 3, 0, TAU); ctx.stroke(); }
+  else if(f.k === 'k'){ const pf = f.state === 'puff' ? Math.min(1, f.st / .7) : 0, up = f.stun > 0;
+    if(up){ ctx.rotate(Math.PI); ctx.translate(0, 22); }
+    ctx.beginPath(); ctx.ellipse(0, -13, 19 + pf * 5, 13 + pf * 4, 0, 0, TAU); ctx.fill();
+    ctx.fillStyle = wh ? '#FFF' : hexA('#FF9F43', .55 + pf * .4); ctx.beginPath(); ctx.ellipse(-3, -9, 11 + pf * 6, 8 + pf * 5, 0, 0, TAU); ctx.fill(); ctx.fillStyle = wh ? '#FFFFFF' : INK;
+    ctx.strokeStyle = wh ? '#FFF' : hexA('#FFD9A8', .8); ctx.lineWidth = 1.5; for(let i = -1; i <= 1; i++){ ctx.beginPath(); ctx.moveTo(-10 + i * 5 - pf * 3, -16); ctx.lineTo(-10 + i * 5 - pf * 3, -3); ctx.stroke(); }
+    ctx.fillRect(-16, -3, 7, 4); ctx.fillRect(10, -3, 7, 4);
+    ctx.beginPath(); ctx.arc(-11, -26 - pf * 3, 5, 0, TAU); ctx.arc(3, -27 - pf * 3, 5, 0, TAU); ctx.fill();
+    if(up){ ctx.fillStyle = '#FFE27A'; for(let i = 0; i < 3; i++){ const a = T * 4 + i * 2.1; ctx.beginPath(); ctx.arc(Math.cos(a) * 12, 8 + Math.sin(a) * 3, 2, 0, TAU); ctx.fill(); } }
+    else { eye(-11, -27 - pf * 3, pf > 0 ? '#FFFFFF' : '#FF9F43', pf > 0 ? 3.4 : 2.4); eye(3, -28 - pf * 3, pf > 0 ? '#FFFFFF' : '#FF9F43', pf > 0 ? 3.4 : 2.4); }
+    if(pf > 0 && !up){ ctx.fillStyle = '#FF9F43'; ctx.font = '900 18px sans-serif'; ctx.fillText('!', -6, -42); } }
   else if(f.k === 't'){ ctx.beginPath(); ctx.ellipse(0, -10, 20, 11, 0, Math.PI, 0); ctx.lineTo(20, -2); ctx.lineTo(-20, -2); ctx.fill(); for(let i = 0; i < 3; i++){ const kk = Math.sin(f.t * 10 + i) * 3; ctx.fillRect(-12 + i * 10 + kk, -4, 3, 5); } ctx.beginPath(); ctx.ellipse(-20, -7, 6, 5, 0, 0, TAU); ctx.fill(); eye(-22, -8, '#FF8A3D', 2);
     if(f.shell){ ctx.fillStyle = wh ? '#FFF' : '#1E2A36'; ctx.beginPath(); ctx.ellipse(0, -13, 21, 13, 0, Math.PI, 0); ctx.fill(); ctx.strokeStyle = hexA('#34C759', .7 + Math.sin(T * 4) * .2); ctx.lineWidth = 2; ctx.beginPath(); ctx.ellipse(0, -13, 21, 13, 0, Math.PI, 0); ctx.stroke(); ctx.beginPath(); ctx.moveTo(-8, -24); ctx.lineTo(-4, -13); ctx.moveTo(8, -24); ctx.lineTo(4, -13); ctx.stroke(); } }
   ctx.restore();
@@ -879,7 +907,7 @@ function hudTick(){
   updateGateHint(); tipCheck();
 }
 // 처음 만나는 것마다 한 번씩 알려 줘요
-const TIP_TXT = {J:'보라 공명 꽃을 밟으면 높이 튀어 올라요 · 공중에서 한 번 더 뛸 수 있어요', g:'G 글자가 새겨진 발판은 G현(활)을 켜면 3초 동안 밟을 수 있어요', d:'D 발판은 뛰면(D현) 잠깐 단단해져요', a:'A 발판은 A현 공명을 켜면 깨어나요', e:'E 발판은 E현 화살을 쏘면 깨어나요', C:'초록 수정은 A현 공명으로 깨요 · 가까이 가서 켜요', S:'푸른 과녁을 E현 화살로 맞히면 룬 문이 열려요', fall:'떨어지면 체력 1을 잃고 마지막으로 밟은 땅으로 돌아와요'};
+const TIP_TXT = {k:'북 두꺼비가 배를 부풀리면 땅울림이 와요 · 뛰어서 넘거나 A현 공명으로 뒤집어요', J:'보라 공명 꽃을 밟으면 높이 튀어 올라요 · 공중에서 한 번 더 뛸 수 있어요', g:'G 글자가 새겨진 발판은 G현(활)을 켜면 3초 동안 밟을 수 있어요', d:'D 발판은 뛰면(D현) 잠깐 단단해져요', a:'A 발판은 A현 공명을 켜면 깨어나요', e:'E 발판은 E현 화살을 쏘면 깨어나요', C:'초록 수정은 A현 공명으로 깨요 · 가까이 가서 켜요', S:'푸른 과녁을 E현 화살로 맞히면 룬 문이 열려요', fall:'떨어지면 체력 1을 잃고 마지막으로 밟은 땅으로 돌아와요'};
 function tip(k){ if(save.seenTip[k] || toastBusy()) return false; save.seenTip[k] = 1; persist(); toast(TIP_TXT[k], true); return true; }
 function toastBusy(){ return $('toast').classList.contains('on') && $('toast').classList.contains('big'); }
 function tipCheck(){
@@ -889,6 +917,7 @@ function tipCheck(){
     if('gdae'.includes(c) && c !== ' ' && (c === 'd' || has(c.toUpperCase()))) { if(tip(c)) return; }
     else if(c === 'C' && has('A')){ if(tip('C')) return; }
     else if(c === 'J'){ if(tip('J')) return; } }
+  for(const f of foes) if(f.k === 'k' && !f.dead && Math.abs(f.x - P.x) < 11 && Math.abs(f.y - P.y) < 6){ if(tip('k')) return; }
   if(has('E')) for(const it of items) if(it.k === 'S' && !it.lit && Math.abs(it.x - P.x) < 10 && Math.abs(it.y - P.y) < 6){ if(tip('S')) return; }
 }
 function updateGateHint(){
