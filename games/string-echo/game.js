@@ -53,6 +53,7 @@ const ACH = [
   {id:'pend10', name:'진자 멈추기', desc:'A현 공명으로 메트로놈 진자를 누적 10번 멈춰요'},
   {id:'hedge5', name:'가시 다듬기', desc:'가시 고슴도치를 누적 5마리 쓰러뜨려요'},
   {id:'beak5', name:'꽂힌 부리', desc:'땅에 꽂힌 부리 찌르레기를 누적 5마리 쓰러뜨려요'},
+  {id:'twang30', name:'하프 연주자', desc:'구덩이 위 하프 줄을 밟아 누적 30번 튕겨 올라요'},
   {id:'jelly5', name:'톡톡 해파리', desc:'A현 공명으로 울림 해파리를 누적 5마리 터뜨려요'},
   {id:'ring10', name:'무지개 고리', desc:'음표 고리 줄 5개를 3초 안에 모두 지나기를 누적 10번 해내요'},
   {id:'secret10', name:'숨은 울림', desc:'A현 공명으로 숨은 울림 상자를 누적 10개 찾아요'},
@@ -241,7 +242,7 @@ function startStage(si, weekly){
   }
   L.pipes = []; // 오르간 관: 맨 위 칸에서 바람 기둥이 7칸 위로 솟아요
   for(let y = 0; y < ROWS; y++) for(let x = 0; x < L.w; x++) if(L.g[y][x] === 'V' && (y === 0 || L.g[y - 1][x] !== 'V')){ let top = y - 1, n = 0; while(top >= 0 && n < 7 && !solidCh(L.g[top][x])){ top--; n++; } L.pipes.push({x, y, top:top + 1, ph:(x * .37) % 3.2, on:0}); }
-  placePendulums(si); placeSecrets(si); placeRings(si);
+  placePendulums(si); placeSecrets(si); placeRings(si); placeHarps(si);
   const hp = 5 + save.up.hp;
   P = {x:start[0] + .5, y:start[1] + 1, vx:0, vy:0, face:1, onG:true, coyote:0, buf:0, jumps:0, hp:st.weekly ? 1 : hp, maxHp:st.weekly ? 1 : hp, inv:0, atkT:0, combo:0, comboT:0, cd:{G:0, A:0, E:0}, run:0, land:0, spawn:[start[0] + .5, start[1] + 1], safe:[start[0] + .5, start[1] + 1], dead:0, scarf:[]};
   for(let i = 0; i < 10; i++) P.scarf.push({x:P.x, y:P.y - 1.1, px:P.x, py:P.y - 1.1});
@@ -265,6 +266,40 @@ function placeSecrets(si){
       if(L.pends && L.pends.some(p => Math.abs(p.x - x) < 5)) continue; pickX = x;
       items.push({k:'Q', x:x + .5, y:g - .5, hid:true, rev:0, id:k}); }
   }
+}
+// 하프 줄: 2스테이지부터 구덩이 위에 팽팽한 줄이 걸려 있어요. 밟으면 퉁 하고 높이 튕겨요
+const HARP_NOTES = [392, 440, 494, 587, 659];
+function placeHarps(si){
+  L.harps = []; if(si < 1 || STAGES[si].bonus) return;
+  const groundAt = x => { for(let y = 2; y < ROWS; y++) if(solidCh(tileAt(x, y))) return y; return -1; };
+  const pit = (x, g) => { const gg = groundAt(x); return gg === -1 || gg > g + 1 || (gg >= g && tileAt(x, gg - 1) === '^'); };
+  let last = -99;
+  for(let x = 8; x < L.w - 8 && L.harps.length < 3; x++){
+    if(x - last < 24 || (L.bossAt && x > L.bossAt - 6)) continue; const g = groundAt(x - 1); if(g < 5 || !pit(x, g)) continue;
+    let w = 0; while(w < 13 && pit(x + w, g)) w++; const g2 = groundAt(x + w); if(w < 2 || w > 12 || g2 < 0 || Math.abs(g2 - g) > 3 || tileAt(x + w, g2 - 1) === '^') continue;
+    let clear = true; for(let dx = 0; dx < w && clear; dx++) for(let y = g - 2; y < g; y++) if(solidCh(tileAt(x + dx, y))){ clear = false; break; } if(!clear) continue;
+    L.harps.push({x0:x - .05, x1:x + w + .05, y:g - .02, sag:0, ph:0, n:L.harps.length}); last = x + w; x += w;
+  }
+}
+function stepHarps(dt, py0){
+  if(!L.harps) return;
+  for(const h of L.harps){ h.sag *= Math.pow(.02, dt); h.ph += dt * 40;
+    if(P.dead <= 0 && P.vy > 0 && P.x > h.x0 && P.x < h.x1 && py0 <= h.y + .05 && P.y >= h.y - .05){
+      P.y = h.y; P.vy = -21; P.onG = false; P.coyote = 0; P.jumps = 1; P.squash = .2; h.sag = .55; h.hx = P.x;
+      if(actx && save.set.sfx){ const f = HARP_NOTES[(h.n * 2 + Math.floor(P.x)) % HARP_NOTES.length]; violin(f, .6, .07); tone(f * 2, .4, 'sine', .03); }
+      rings.push({x:P.x, y:h.y, r:.2, R:1.4, c:'#FFE3A0', l:.35, max:.35}); burst(P.x, h.y, ['#FFE3A0', '#FFFFFF'], 8, 3); vib(14);
+      save.stats.twangs = (save.stats.twangs || 0) + 1; if(save.stats.twangs >= 30) grant('twang30'); if(!save.seenTip.H && !st.weekly) tip('H'); }
+  }
+}
+function drawHarps(){
+  if(!L.harps) return;
+  for(const h of L.harps){ const [ax, ay] = world2screen(h.x0, h.y), [bx] = world2screen(h.x1, h.y); if(bx < -S * 2 || ax > W + S * 2) continue;
+    const hx = world2screen(h.hx || (h.x0 + h.x1) / 2, h.y)[0], sag = h.sag * S * Math.sin(h.ph) * .9 + h.sag * S * .6;
+    ctx.save(); ctx.lineCap = 'round';
+    for(const [px, dir] of [[ax, 1], [bx, -1]]){ ctx.fillStyle = '#8A5A30'; roundRect(px - S * .1, ay - S * .5, S * .2, S * .7, S * .06); ctx.fill(); ctx.fillStyle = '#FFE3A0'; ctx.beginPath(); ctx.arc(px, ay - S * .45, S * .1, 0, TAU); ctx.fill(); }
+    glow((ax + bx) / 2, ay, S * 1.2, 'rgba(255,227,160,' + (.15 + h.sag * .5) + ')');
+    for(const [w, c] of [[S * .16, 'rgba(255,214,140,.25)'], [S * .06, '#FFE3A0'], [S * .02, '#FFFFFF']]){ ctx.strokeStyle = c; ctx.lineWidth = w; ctx.beginPath(); ctx.moveTo(ax, ay); ctx.quadraticCurveTo(hx, ay + sag * 2, bx, ay); ctx.stroke(); }
+    ctx.restore(); }
 }
 // 음표 고리 줄: 2스테이지부터 평평한 땅 위에 고리 5개가 무지개처럼 떠 있어요. 첫 고리를 지나고 3초 안에 다 지나면 보너스
 const RING_N = 5, RING_T = 3;
@@ -502,7 +537,7 @@ function stepPlayer(dt){
   P.vy = Math.min(22, P.vy + 60 * dt);
   if(P.buf > 0){ if(!doJump()) P.buf -= dt; }
   P.x += P.vx * dt; collideX(P, .6, 1.3);
-  const wasG = P.onG, py = P.y; P.y += P.vy * dt; collideY(P, .6, 1.3, py);
+  const wasG = P.onG, py = P.y; P.y += P.vy * dt; collideY(P, .6, 1.3, py); stepHarps(dt, py);
   if(P.onG && tileAt(Math.floor(P.x), Math.floor(P.y) - 1) === 'J'){ // 공명 꽃: 밟으면 높이 튀어 올라요(공중에서 2단 뛰기 가능)
     P.vy = -28; P.onG = false; P.coyote = 0; P.jumps = 1; P.bloomT = .5; P.squash = .2; sfx('bloom'); vib(18);
     const bx = Math.floor(P.x) + .5, by = Math.floor(P.y) - 1; L.bloom[bx + ',' + by] = 1; burst(bx, by, ['#E7B3FF', '#FFFFFF', '#FFC3D8'], 16, 5); rings.push({x:bx, y:by, r:.4, c:'#C86BFF', l:.5, max:.5});
@@ -819,7 +854,7 @@ function draw(dt){
   for(const lp of L.lamps) drawLamp(lp);
   if(boss) drawBossFront();
   for(const f of foes) drawFoe(f);
-  drawQuakes(); drawWind(); drawPends();
+  drawQuakes(); drawWind(); drawPends(); drawHarps();
   drawGhost();
   drawPlayer(D);
   drawFx(dt);
@@ -1156,7 +1191,7 @@ function hudTick(){
   updateGateHint(); tipCheck();
 }
 // 처음 만나는 것마다 한 번씩 알려 줘요
-const TIP_TXT = {u:'울림 해파리는 몸이 빛나면 둥근 음파를 내뿜어요 · 고리 밖으로 물러서거나 A현 공명으로 톡 터뜨려요', O:'떠 있는 음표 고리 5개를 3초 안에 모두 지나면 울림 조각 보너스를 받아요 · 첫 고리를 지나면 시계가 돌아요', p:'부리 찌르레기는 부리가 번쩍이면 곧게 내리꽂혀요 · 옆으로 비키면 땅에 꽂혀 잠깐 못 움직여요, 그때 쳐요', Q:'반짝이는 고리가 보이면 그 근처에서 A현 공명을 켜 보세요 · 숨은 울림 상자가 드러나요', q:'가시 고슴도치는 앞을 가시 방패로 막아요 · 머리 위로 뛰어넘어 등 뒤를 치거나, A현 공명으로 가시를 풀어요', M:'메트로놈 진자가 박자에 맞춰 흔들려요 · 진자가 멀어질 때 지나가거나, A현 공명으로 잠깐 멈춰요', r:'현 거미는 실에 매달려 있다가 바로 밑을 지나가면 툭 떨어져요 · 눈이 하얘지면 비켜요, G현이나 E현 화살로 끊어요', V:'금빛 오르간 관이 숨을 내쉬면 바람 기둥이 생겨요 · 위에 서면 높이 떠올라요 (2초 불고 1초 쉬어요)', k:'북 두꺼비가 배를 부풀리면 땅울림이 와요 · 뛰어서 넘거나 A현 공명으로 뒤집어요', J:'보라 공명 꽃을 밟으면 높이 튀어 올라요 · 공중에서 한 번 더 뛸 수 있어요', g:'G 글자가 새겨진 발판은 G현(활)을 켜면 3초 동안 밟을 수 있어요', d:'D 발판은 뛰면(D현) 잠깐 단단해져요', a:'A 발판은 A현 공명을 켜면 깨어나요', e:'E 발판은 E현 화살을 쏘면 깨어나요', C:'초록 수정은 A현 공명으로 깨요 · 가까이 가서 켜요', S:'푸른 과녁을 E현 화살로 맞히면 룬 문이 열려요', fall:'떨어지면 체력 1을 잃고 마지막으로 밟은 땅으로 돌아와요'};
+const TIP_TXT = {H:'구덩이 위 금빛 하프 줄을 밟으면 퉁 하고 높이 튕겨요 · 공중에서 한 번 더 뛸 수 있어요', u:'울림 해파리는 몸이 빛나면 둥근 음파를 내뿜어요 · 고리 밖으로 물러서거나 A현 공명으로 톡 터뜨려요', O:'떠 있는 음표 고리 5개를 3초 안에 모두 지나면 울림 조각 보너스를 받아요 · 첫 고리를 지나면 시계가 돌아요', p:'부리 찌르레기는 부리가 번쩍이면 곧게 내리꽂혀요 · 옆으로 비키면 땅에 꽂혀 잠깐 못 움직여요, 그때 쳐요', Q:'반짝이는 고리가 보이면 그 근처에서 A현 공명을 켜 보세요 · 숨은 울림 상자가 드러나요', q:'가시 고슴도치는 앞을 가시 방패로 막아요 · 머리 위로 뛰어넘어 등 뒤를 치거나, A현 공명으로 가시를 풀어요', M:'메트로놈 진자가 박자에 맞춰 흔들려요 · 진자가 멀어질 때 지나가거나, A현 공명으로 잠깐 멈춰요', r:'현 거미는 실에 매달려 있다가 바로 밑을 지나가면 툭 떨어져요 · 눈이 하얘지면 비켜요, G현이나 E현 화살로 끊어요', V:'금빛 오르간 관이 숨을 내쉬면 바람 기둥이 생겨요 · 위에 서면 높이 떠올라요 (2초 불고 1초 쉬어요)', k:'북 두꺼비가 배를 부풀리면 땅울림이 와요 · 뛰어서 넘거나 A현 공명으로 뒤집어요', J:'보라 공명 꽃을 밟으면 높이 튀어 올라요 · 공중에서 한 번 더 뛸 수 있어요', g:'G 글자가 새겨진 발판은 G현(활)을 켜면 3초 동안 밟을 수 있어요', d:'D 발판은 뛰면(D현) 잠깐 단단해져요', a:'A 발판은 A현 공명을 켜면 깨어나요', e:'E 발판은 E현 화살을 쏘면 깨어나요', C:'초록 수정은 A현 공명으로 깨요 · 가까이 가서 켜요', S:'푸른 과녁을 E현 화살로 맞히면 룬 문이 열려요', fall:'떨어지면 체력 1을 잃고 마지막으로 밟은 땅으로 돌아와요'};
 function tip(k){ if(save.seenTip[k] || toastBusy()) return false; save.seenTip[k] = 1; persist(); toast(TIP_TXT[k], true); return true; }
 function toastBusy(){ return $('toast').classList.contains('on') && $('toast').classList.contains('big'); }
 function tipCheck(){

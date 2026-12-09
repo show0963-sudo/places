@@ -112,6 +112,7 @@ function updatePlayer(dt){
   p.comboT -= dt; if(p.comboT <= 0) p.combo = 0;
   p.hitComboT -= dt; if(p.hitComboT <= 0 && p.hitCombo){ p.hitCombo = 0; UI.combo(0); }
   const mv = moveVec(), moving = Math.hypot(mv.x, mv.z) > 0.15;
+  if(p.cloverT > 0){ p.cloverT -= dt; if(Math.random() < dt * 14) parts.emit(p.x + (Math.random() - .5) * 1.2, 0.4 + Math.random() * 1.6, p.z + (Math.random() - .5) * 1.2, { n: 1, color: [0x7BE495, 0xC8F7D0], speed: 0.5, up: 1.5, life: 0.6 }); }
   let speed = st.spd * (p.tailT > 0 ? 1.25 : 1); if(p.tailT > 0){ p.tailT -= dt; if(Math.random() < 0.3) parts.emit(p.x, 0.3, p.z, { n: 1, color: [0xBFF5C8, 0x8FE3A8], speed: 1.5, up: 1, life: 0.5 }); }
   // 입력 처리
   p.ultLock = Math.max(0, p.ultLock - dt); p.guardT = Math.max(0, p.guardT - dt);
@@ -685,6 +686,7 @@ function damageEnemy(e, amt, o = {}){
     if(bl('giantkill') && (e.elite || e.boss)) dmg *= 1.35;
     if(bl('flow')) dmg *= 1 + Math.min(0.35, p.hitCombo * 0.012) * bl('flow');
     if(e.stunVuln) dmg *= 1.5;
+    if(p.cloverT > 0) dmg *= 1.25;
   }
   // 방패 해골: 앞에서 맞으면 많이 막아요
   let guarded = false;
@@ -743,7 +745,7 @@ function killEnemy(e){
   }
   const coins = Math.round((e.def.coin + (e.elite ? 14 : 0)) * G.run.stats.greed * (0.7 + Math.random() * 0.6));
   dropCoins(e.x, e.z, coins);
-  if(!curse('famine') && Math.random() < (e.elite ? 0.5 : 0.045)) dropPickup(e.x, e.z, 'heart');
+  if(!curse('famine') && Math.random() < (e.elite ? 0.5 : 0.045) * (1 + bl('clover'))) dropPickup(e.x, e.z, 'heart');
   if(bl('leech')) healPlayer(bl('leech'), true);
   if(bl('meteor')){ r.metK = (r.metK || 0) + 1; if(r.metK % 15 === 0){ const tg = enemies.filter(o => !o.dead && o !== e && o.state !== 'spawn').sort((a, b) => dist(a, P) - dist(b, P))[0] || e; const tx = tg.x, tz = tg.z; tele.circle(tx, tz, 4, 0.6, { color: 0xB49CFF, onDone: () => meteorHit(tx, tz) }); FX.meteor(tx, tz, 0.6, 0xB49CFF); banner('', '☄️ 유성 부름', 0.8); } }
   if(bl('nova') && e.freeze > 0){ const R = 3 + bl('nova'); FX.shock(e.x, e.z, R, 0x9CE6FF, { dur: 0.45 }); for(const o of enemies){ if(o === e || o.dead || o.boss || o.freeze > 0) continue; if(Math.hypot(o.x - e.x, o.z - e.z) < R){ o.freeze = 1.2; freezeFx(o); } } }
@@ -1066,7 +1068,7 @@ function updatePickups(dt){
     if(dist(P, it) < 1.0 + (it.kind === 'shard' ? 0.6 : 0) && !P.dead){
       it.got = true; E.scene.remove(it.mesh);
       if(it.kind === 'coin'){ G.run.coins += it.val; G.run.coinsTotal += it.val; sfx.coin(); if(G.run.coinsTotal >= 600) unlock('rich'); }
-      else if(it.kind === 'heart'){ healPlayer(Math.round(P.maxHp * 0.15)); sfx.heart(); }
+      else if(it.kind === 'heart'){ healPlayer(Math.round(P.maxHp * 0.15)); sfx.heart(); if(bl('clover')){ P.cloverT = 4; statAdd('cloverHearts'); if((save.stats.cloverHearts || 0) >= 20) unlock('clover20'); floaters.add(P.x, 2.8, P.z, '🍀 행운! 공격 +25%', 'heal'); FX.shock(P.x, P.z, 2.2, 0x7BE495, { dur: 0.4 }); parts.emit(P.x, 1.2, P.z, { n: 16, color: [0x7BE495, 0xC8F7D0, 0xFFFFFF], speed: 4, up: 4, life: 0.7 }); } }
       else if(it.kind === 'shard'){ onShard(); }
     }
   }
