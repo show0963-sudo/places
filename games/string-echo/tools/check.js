@@ -6,7 +6,7 @@ function check(S, si){
   const res = [];
   const run = (abil) => {
     const A = abil.includes('A'), E = abil.includes('E'), DJ = abil.includes('DJ');
-    const solid = ch => ch === '#' || (ch === 'C' && !A) || (ch === 'B' && !E) || (ch === 'H' && false);
+    const solid = ch => ch === '#' || ch === 'V' || (ch === 'C' && !A) || (ch === 'B' && !E) || (ch === 'H' && false);
     const sup = ch => solid(ch) || ch === '=' || ch === 'g' || ch === 'd' || (ch === 'a' && A) || (ch === 'e' && E) || ch === 'H';
     const pass = (x, y) => { const c = at(x, y); return !solid(c) && c !== 'H'; };
     const stand = (x, y) => pass(x, y) && pass(x, y - 1) && at(x, y) !== '^' && sup(at(x, y + 1)) && at(x, y + 1) !== '^';
@@ -15,10 +15,10 @@ function check(S, si){
     const UP = DJ ? 5 : 3, DX = DJ ? 7 : 4;
     const clear = (x1, y1, x2, y2, U = UP) => { const top = Math.min(y1, y2); for(let ra = top; ra >= top - U; ra--){ let ok = true; for(let y = y1; y >= ra && ok; y--) ok = pass(x1, y) && pass(x1, y - 1); for(let x = Math.min(x1, x2); x <= Math.max(x1, x2) && ok; x++) ok = pass(x, ra) && pass(x, ra - 1); for(let y = ra; y <= y2 && ok; y++) ok = pass(x2, y) && pass(x2, y - 1); if(ok) return true; if(y1 - ra > U) break; } return false; };
     while(q.length){ const [x, y] = q.shift();
-      const bj = at(x, y) === 'J', up2 = bj ? UP + 5 : UP;
-      for(let dx = -DX - 3; dx <= DX + 3; dx++) for(let dy = -up2; dy <= 12; dy++){
+      const bj = at(x, y) === 'J', bv = at(x, y + 1) === 'V', up2 = bj ? UP + 5 : bv ? UP + 8 : UP, DXv = bv ? DX + 8 : DX;
+      for(let dx = -DXv - 3; dx <= DXv + 3; dx++) for(let dy = -up2; dy <= 12; dy++){
         const nx = x + dx, ny = y + dy; if(!stand(nx, ny) || seen.has(nx + ',' + ny)) continue;
-        const maxdx = DX + Math.max(0, Math.floor(dy / 2)); if(Math.abs(dx) > maxdx) continue;
+        const maxdx = DXv + Math.max(0, Math.floor(dy / 2)); if(Math.abs(dx) > maxdx) continue;
         if(!clear(x, y, nx, ny, up2)) continue;
         seen.add(nx + ',' + ny); q.push([nx, ny]); }
     }

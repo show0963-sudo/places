@@ -45,6 +45,8 @@ const ACH = [
   {id:'bloom30', name:'꽃잎 도약', desc:'공명 꽃을 누적 30번 밟아요'},
   {id:'skills3', name:'세 가지 현 기술', desc:'조율대에서 현 기술 셋을 모두 배워요'},
   {id:'toad5', name:'북소리 잠재우기', desc:'A현 공명으로 북 두꺼비를 다섯 번 뒤집어요'},
+  {id:'s8', name:'숨 쉬는 숲', desc:'보너스 스테이지 오르간 숲 입구를 지나요'},
+  {id:'wind60', name:'바람 타는 법', desc:'오르간 바람 기둥을 누적 60초 타요'},
 ];
 function grant(id){ if(save.ach[id]) return; save.ach[id] = Date.now(); persist(); toast(`업적 · ${ACH.find(a => a.id === id).name}`, true); sfx('ach'); }
 
@@ -132,6 +134,7 @@ function sfx(n, a){
     case 'door': tone(110, .6, 'sine', .2, t, 60); noise(.5, .1, 'lowpass', 400); break;
     case 'switch': tone(880, .15, 'square', .05); tone(1320, .2, 'triangle', .05, t + .08); break;
     case 'jump': tone(380, .08, 'sine', .03, t, 600); break;
+    case 'wind': tone(196, .7, 'sine', .035, t, 262); tone(294, .7, 'triangle', .02, t + .03, 392); break;
     case 'bloom': harm(784, .5, .05); harm(1175, .6, .035, sfxG, t + .05); tone(330, .2, 'sine', .12, t, 880); break;
     case 'land': noise(.06, .06, 'lowpass', 300); break;
     case 'relic': [196, 294, 440, 659, 880].forEach((f, i) => violin(f, 1.6, .07, sfxG, t + i * .12)); break;
@@ -183,7 +186,7 @@ let state = 'title', st = null, L = null, P = null, foes = [], items = [], fx = 
 let tileState = null; // 칸 상태: 수정·문·울림문
 const keys = {}, btn = {L:false, R:false};
 function tileAt(x, y){ if(x < 0 || x >= L.w) return '#'; if(y < 0 || y >= ROWS) return ' '; return L.g[y][x]; }
-function solidCh(ch){ return ch === '#' || ch === 'H' || ch === 'C' || ch === 'B' || ch === 'W'; }
+function solidCh(ch){ return ch === '#' || ch === 'V' || ch === 'H' || ch === 'C' || ch === 'B' || ch === 'W'; }
 function echoOn(ch){ return 'gdae'.includes(ch) && L.echo[ch] > 0; }
 function startStage(si, weekly){
   audio(); st = {si, def:STAGES[si], weekly:!!weekly, t:0, shards:0, sheets:[], deaths:0, hits:0, kills:[], done:false, bossHit:0};
@@ -207,6 +210,8 @@ function startStage(si, weekly){
     else clear = false;
     if(clear) L.g[y][x] = ' ';
   }
+  L.pipes = []; // 오르간 관: 맨 위 칸에서 바람 기둥이 7칸 위로 솟아요
+  for(let y = 0; y < ROWS; y++) for(let x = 0; x < L.w; x++) if(L.g[y][x] === 'V' && (y === 0 || L.g[y - 1][x] !== 'V')){ let top = y - 1, n = 0; while(top >= 0 && n < 7 && !solidCh(L.g[top][x])){ top--; n++; } L.pipes.push({x, y, top:top + 1, ph:(x * .37) % 3.2, on:0}); }
   const hp = 5 + save.up.hp;
   P = {x:start[0] + .5, y:start[1] + 1, vx:0, vy:0, face:1, onG:true, coyote:0, buf:0, jumps:0, hp:st.weekly ? 1 : hp, maxHp:st.weekly ? 1 : hp, inv:0, atkT:0, combo:0, comboT:0, cd:{G:0, A:0, E:0}, run:0, land:0, spawn:[start[0] + .5, start[1] + 1], safe:[start[0] + .5, start[1] + 1], dead:0, scarf:[]};
   for(let i = 0; i < 10; i++) P.scarf.push({x:P.x, y:P.y - 1.1, px:P.x, py:P.y - 1.1});
@@ -370,6 +375,15 @@ function stepPlayer(dt){
     save.stats.blooms = (save.stats.blooms || 0) + 1; if(save.stats.blooms >= 30) grant('bloom30');
   }
   P.bloomT = Math.max(0, (P.bloomT || 0) - dt);
+  P.inWind = false;
+  for(const pp of L.pipes){ // 숨 쉬는 오르간 관: 2.2초 내뿜고 1초 쉬어요
+    const c = (st.t + pp.ph) % 3.2, was = pp.on; pp.on = c < 2.2 ? 1 : 0; pp.warn = c > 2.9; if(pp.on && !was && Math.abs(pp.x + .5 - P.x) < 14) sfx('wind');
+    if(pp.on && Math.abs(P.x - (pp.x + .5)) < .85 && P.y <= pp.y + .05 && P.y > pp.top - .2){
+      P.inWind = true; P.vy = Math.max(-9.5, P.vy - 135 * dt); P.onG = false; P.coyote = 0; if(P.jumps > 1) P.jumps = 1; P.bloomT = .2;
+      if(Math.random() < dt * 10) burst(P.x + (Math.random() - .5) * .6, P.y, ['rgba(255,240,200,.85)'], 1, 2);
+    }
+  }
+  if(P.inWind){ save.stats.windT = (save.stats.windT || 0) + dt; if(save.stats.windT >= 60) grant('wind60'); }
   for(const k in L.bloom){ L.bloom[k] -= dt * 2.5; if(L.bloom[k] <= 0) delete L.bloom[k]; }
   if(P.onG){ P.coyote = .1; P.jumps = 0; if(!wasG){ P.land = .15; sfx('land'); burst(P.x, P.y, ['rgba(255,255,255,.6)'], 5, 1.5); } const fx0 = Math.floor(P.x); if(tileAt(fx0, Math.floor(P.y)) !== '=' && !echoOn(tileAt(fx0, Math.floor(P.y)))) P.safe = [P.x, P.y]; }
   else P.coyote -= dt;
@@ -452,6 +466,15 @@ function stepFoes(dt){
     if(!(solidCh(tileAt(tx, ty)) || tileAt(tx, ty) === '=') || solidCh(tileAt(tx, ty - 1))) q.life = 0;
     if(P.dead <= 0 && P.onG && Math.abs(P.x - q.x) < .45 && Math.abs(P.y - q.y) < .35){ hurtP(1, q.x - q.dir); q.life = 0; } }
   quakes = quakes.filter(q => q.life > 0);
+}
+function drawWind(){
+  if(!L.pipes || !L.pipes.length) return;
+  for(const pp of L.pipes){ if(!pp.on) continue; const [sx, sy] = world2screen(pp.x, pp.top), [, by] = world2screen(pp.x, pp.y); if(sx < -S * 2 || sx > W + S) continue;
+    const g = ctx.createLinearGradient(0, by, 0, sy); g.addColorStop(0, 'rgba(255,236,190,.38)'); g.addColorStop(1, 'rgba(255,236,190,0)');
+    ctx.fillStyle = g; ctx.fillRect(sx + S * .05, sy, S * .9, by - sy);
+    ctx.strokeStyle = 'rgba(255,250,235,.7)'; ctx.lineWidth = 1.5; ctx.lineCap = 'round';
+    for(let i = 0; i < 4; i++){ const k = ((T * 1.6 + i / 4 + pp.x * .13) % 1), yy = by - k * (by - sy), xx = sx + S * (.25 + i * .17) + Math.sin(T * 6 + i) * S * .05; ctx.globalAlpha = 1 - k; ctx.beginPath(); ctx.moveTo(xx, yy); ctx.lineTo(xx, yy - S * .7); ctx.stroke(); }
+    ctx.globalAlpha = 1; }
 }
 function drawQuakes(){
   for(const q of quakes){ const [x, y] = world2screen(q.x, q.y), a = Math.min(1, q.life / q.max * 2);
@@ -536,7 +559,7 @@ function endStage(win){
     for(const id of st.sheets) rec.sheets[id] = 1;
     score = Math.max(0, Math.round(20000 - secs * 40)) + st.shards * 20 + st.sheets.length * 1000 + (st.deaths === 0 ? 2000 : 0);
     if(!st.weekly){ if(!rec.best || secs < rec.best) rec.best = secs; if(score > (rec.bestScore || 0)) rec.bestScore = score; }
-    grant(['s1', 's2', 's3', 's4', 's5', 'boss', 's7'][si]);
+    grant(['s1', 's2', 's3', 's4', 's5', 'boss', 's7', 's8'][si]);
     if(st.deaths === 0) grant('nodeath'); if(si === 0 && secs <= 90) grant('fast1'); if(secs <= D.par) grant('par');
     if(D.boss && st.bossHit === 0) grant('nohitboss');
     const tot = totalSheets(); if(tot >= 1) grant('sheet1'); if(tot >= 9) grant('sheet9'); if(tot >= 18) grant('sheet18');
@@ -629,7 +652,7 @@ function draw(dt){
   for(const lp of L.lamps) drawLamp(lp);
   if(boss) drawBossFront();
   for(const f of foes) drawFoe(f);
-  drawQuakes();
+  drawQuakes(); drawWind();
   drawPlayer(D);
   drawFx(dt);
   drawNear(D);
@@ -677,6 +700,15 @@ function drawTiles(D){
         ctx.strokeStyle = 'rgba(255,255,255,.55)'; ctx.lineWidth = 1; ctx.beginPath(); for(let k = 0; k <= 8; k++){ const px = sx + k * S / 8, py = sy + S * .32 + Math.sin(T * 40 + k + x) * S * .04; k ? ctx.lineTo(px, py) : ctx.moveTo(px, py); } ctx.stroke(); }
       else { ctx.strokeStyle = hexA(c, .55 + Math.sin(T * 3 + x) * .2); ctx.lineWidth = 2; ctx.setLineDash([4, 4]); roundRect(sx + 2, sy + 1, S - 4, S * .24, S * .1); ctx.stroke(); ctx.setLineDash([]);
         if(tileAt(x - 1, y) !== ch){ ctx.fillStyle = c; ctx.font = `800 ${S * .32}px Pretendard Variable, sans-serif`; ctx.textAlign = 'center'; ctx.fillText(ch.toUpperCase(), sx + S * .5, sy - S * .2); } }
+    } else if(ch === 'V'){ // 오르간 관: 금빛 관 + 입 모양 구멍
+      const top = tileAt(x, y - 1) !== 'V', cx = sx + S / 2;
+      const gr = ctx.createLinearGradient(sx, 0, sx + S, 0); gr.addColorStop(0, '#8A5A1E'); gr.addColorStop(.35, '#F5D28A'); gr.addColorStop(.6, '#E0A84A'); gr.addColorStop(1, '#7A4A16');
+      ctx.fillStyle = gr; ctx.fillRect(sx + S * .14, sy + (top ? S * .18 : 0), S * .72, S - (top ? S * .18 : 0) + 1);
+      if(top){ ctx.fillStyle = '#F5D28A'; roundRect(sx + S * .06, sy + S * .08, S * .88, S * .18, S * .06); ctx.fill();
+        const pp = L.pipes.find(o => o.x === x && o.y === y), on = pp && pp.on;
+        ctx.fillStyle = on ? '#FFF4D6' : '#3A240C'; ctx.beginPath(); ctx.ellipse(cx, sy + S * .62, S * .2, S * (on ? .11 : .07), 0, 0, TAU); ctx.fill();
+        if(pp && pp.warn && Math.sin(T * 40) > 0) glow(cx, sy + S * .2, S * .8, 'rgba(255,220,140,.45)'); }
+      else { ctx.strokeStyle = 'rgba(60,36,12,.35)'; ctx.lineWidth = 1; ctx.beginPath(); ctx.moveTo(sx + S * .3, sy); ctx.lineTo(sx + S * .3, sy + S); ctx.stroke(); }
     } else if(ch === 'J'){ // 공명 꽃: 꽃잎 접시 + 가운데 현 무늬, 밟으면 꽃잎이 활짝
       const k = L.bloom[(x + .5) + ',' + y] || 0, cx = sx + S / 2, cy = sy + S * .55, br = 1 + Math.sin(T * 3 + x) * .04 + k * .35;
       glow(cx, cy, S * 1.2, 'rgba(200,107,255,.3)');
@@ -907,7 +939,7 @@ function hudTick(){
   updateGateHint(); tipCheck();
 }
 // 처음 만나는 것마다 한 번씩 알려 줘요
-const TIP_TXT = {k:'북 두꺼비가 배를 부풀리면 땅울림이 와요 · 뛰어서 넘거나 A현 공명으로 뒤집어요', J:'보라 공명 꽃을 밟으면 높이 튀어 올라요 · 공중에서 한 번 더 뛸 수 있어요', g:'G 글자가 새겨진 발판은 G현(활)을 켜면 3초 동안 밟을 수 있어요', d:'D 발판은 뛰면(D현) 잠깐 단단해져요', a:'A 발판은 A현 공명을 켜면 깨어나요', e:'E 발판은 E현 화살을 쏘면 깨어나요', C:'초록 수정은 A현 공명으로 깨요 · 가까이 가서 켜요', S:'푸른 과녁을 E현 화살로 맞히면 룬 문이 열려요', fall:'떨어지면 체력 1을 잃고 마지막으로 밟은 땅으로 돌아와요'};
+const TIP_TXT = {V:'금빛 오르간 관이 숨을 내쉬면 바람 기둥이 생겨요 · 위에 서면 높이 떠올라요 (2초 불고 1초 쉬어요)', k:'북 두꺼비가 배를 부풀리면 땅울림이 와요 · 뛰어서 넘거나 A현 공명으로 뒤집어요', J:'보라 공명 꽃을 밟으면 높이 튀어 올라요 · 공중에서 한 번 더 뛸 수 있어요', g:'G 글자가 새겨진 발판은 G현(활)을 켜면 3초 동안 밟을 수 있어요', d:'D 발판은 뛰면(D현) 잠깐 단단해져요', a:'A 발판은 A현 공명을 켜면 깨어나요', e:'E 발판은 E현 화살을 쏘면 깨어나요', C:'초록 수정은 A현 공명으로 깨요 · 가까이 가서 켜요', S:'푸른 과녁을 E현 화살로 맞히면 룬 문이 열려요', fall:'떨어지면 체력 1을 잃고 마지막으로 밟은 땅으로 돌아와요'};
 function tip(k){ if(save.seenTip[k] || toastBusy()) return false; save.seenTip[k] = 1; persist(); toast(TIP_TXT[k], true); return true; }
 function toastBusy(){ return $('toast').classList.contains('on') && $('toast').classList.contains('big'); }
 function tipCheck(){
@@ -916,7 +948,8 @@ function tipCheck(){
   for(let y = y0; y < ROWS; y++) for(let x = x0; x <= x1; x++){ const c = tileAt(x, y);
     if('gdae'.includes(c) && c !== ' ' && (c === 'd' || has(c.toUpperCase()))) { if(tip(c)) return; }
     else if(c === 'C' && has('A')){ if(tip('C')) return; }
-    else if(c === 'J'){ if(tip('J')) return; } }
+    else if(c === 'J'){ if(tip('J')) return; }
+    else if(c === 'V'){ if(tip('V')) return; } }
   for(const f of foes) if(f.k === 'k' && !f.dead && Math.abs(f.x - P.x) < 11 && Math.abs(f.y - P.y) < 6){ if(tip('k')) return; }
   if(has('E')) for(const it of items) if(it.k === 'S' && !it.lit && Math.abs(it.x - P.x) < 10 && Math.abs(it.y - P.y) < 6){ if(tip('S')) return; }
 }
