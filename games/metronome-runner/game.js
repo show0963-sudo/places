@@ -93,6 +93,7 @@ const ACH = [
   {id:'b5', name:'별을 잇다', desc:'별자리 지휘자 완주'},
   {id:'pass18', name:'천문대의 손님', desc:'18곡 모두 완주'},
   {id:'ghost50', name:'별빛 손끝', desc:'별빛 음표 50개를 완벽으로'},
+  {id:'bossBreak', name:'시계 멈추기', desc:'보스 곡에서 태엽 막대를 끝까지 풀어요'},
   {id:'fc', name:'한 번도 안 놓쳤어요', desc:'첫 풀 콤보'},
   {id:'fc10', name:'풀 콤보 열 번', desc:'풀 콤보 10번'},
   {id:'ap', name:'완벽한 연주', desc:'모든 음표를 완벽으로'},
@@ -388,7 +389,7 @@ function extendMarathon(T){
 /* ───────── 진행 상태 ───────── */
 let state = 'menu', T = null, mode = 'song', cur = null, startAt = 0, pausedAt = 0, useAudio = false, perfBase = 0;
 let pressed = [false, false], judge = null, life = 100, combo = 0, maxCombo = 0, counts = null, wsum = 0, judged = 0, pts = 0;
-let fever = 0, feverK = 0, ripples = [], pops = [], bossRage = 0;
+let fever = 0, feverK = 0, ripples = [], pops = [], bossRage = 0, bossHp = 0, bossBroken = false, bossHitT = 0, bossBrokeAt = 0;
 let fx = [], texts = [], hop = 0, land = 0, swing = 0, flash = [0, 0], shake = 0, missFlash = 0, auto = false, lastBeatInt = -99, tempoDevs = [];
 const WIN = {p:.055, g:.1, o:.15};
 function clock(){ return useAudio ? actx.currentTime : (performance.now() - perfBase) / 1000; }
@@ -426,7 +427,7 @@ function begin(track){
   useAudio = !!(actx && actx.state === 'running');
   perfBase = performance.now();
   startAt = clock() + .5;
-  life = 100; combo = 0; maxCombo = 0; counts = {p:0, g:0, o:0, m:0}; wsum = 0; judged = 0; pts = 0; fx = []; texts = []; tempoDevs = []; newAch = []; fever = 0; feverK = 0; ripples = []; pops = []; bossRage = 0;
+  life = 100; combo = 0; maxCombo = 0; counts = {p:0, g:0, o:0, m:0}; wsum = 0; judged = 0; pts = 0; fx = []; texts = []; tempoDevs = []; newAch = []; fever = 0; feverK = 0; ripples = []; pops = []; bossRage = 0; bossHp = cur.song.boss ? 1 : 0; bossBroken = false; bossHitT = 0;
   pressed = [false, false]; lastBeatInt = -99; missFlash = 0;
   state = 'play';
   SCREENS.forEach(s => $(s).classList.remove('on'));
@@ -467,8 +468,17 @@ function release(lane){ pressed[lane] = false; }
 const LABEL = {p:'완벽', g:'좋아요', o:'괜찮아요', m:'놓침'};
 const WEIGHT = {p:1, g:.7, o:.4, m:0};
 function flipLead(n){ return Math.max(.5, 60 / bpmAt(T, n.beat) * 1.5); }
+// 보스 곡: 맞힐 때마다 거대 시계의 태엽이 풀려요. 다 풀면 시계가 멈춰요
+function bossDamage(k){
+  if(!cur.song.boss || bossBroken || mode !== 'song') return;
+  bossHp -= ({p:1.3, g:.85, o:.35}[k] || 0) / Math.max(1, T.notes.length); bossHitT = .18;
+  if(bossHp <= 0){ bossHp = 0; bossBroken = true; bossBrokeAt = performance.now() / 1000; shake = Math.max(shake, .8); ripples.push({t:1.2, max:1.2, big:true}); sfx('fever'); vib(60);
+    pops.push({s:'시계를 멈췄어요!', t:2.2, max:2.2, big:true, boss:true});
+    for(let i = 0; i < 60; i++){ const a = Math.random() * TAU, sp = 120 + Math.random() * 380; fx.push({x:W * .66, y:groundY() * .55, vx:Math.cos(a) * sp, vy:Math.sin(a) * sp - 120, t:1.2, max:1.2, c:['#FFD23F', '#FF9F1C', '#FFFFFF', cur.stage.acc][i % 4], r:3 + Math.random() * 3}); }
+    save.stats.bossBreaks = (save.stats.bossBreaks || 0) + 1; grant('bossBreak'); }
+}
 function hit(n, k, dt){
-  counts[k]++; judged++; wsum += WEIGHT[k];
+  counts[k]++; judged++; wsum += WEIGHT[k]; bossDamage(k);
   combo++; maxCombo = Math.max(maxCombo, combo);
   const water = 1 + save.perk.water * .5;
   const tire = mode === 'marathon' ? Math.max(.3, 1 - maraPressure(n) * .035) : 1;
@@ -505,6 +515,7 @@ function restPass(rs){
   for(let i = 0; i < 6; i++){ const a = Math.random() * TAU; fx.push({x:hitX(), y:laneY(rs.lane), vx:Math.cos(a) * 60, vy:Math.sin(a) * 60 - 30, t:.4, max:.4, c:'rgba(160,165,175,.9)', r:2 + Math.random() * 2}); }
 }
 function miss(n, isTail){
+  if(cur.song.boss && !bossBroken && bossHp > 0) bossHp = Math.min(1, bossHp + .5 / Math.max(1, T.notes.length));
   counts.m++; judged++; combo = 0; missFlash = .35; if(fever) pops.push({s:'피버 끝', t:.6, max:.6, dim:true}); fever = 0;
   const shoe = 1 - save.perk.shoe * .12;
   const base = mode === 'tempo' ? 0 : isTail ? 5 : cur.diff === 0 ? 6 : cur.diff === 1 ? 9 : 11;
@@ -562,7 +573,7 @@ function update(dt){
   if(hop > 0 && hop - dt * 4.5 <= 0){ land = 1; for(let i = 0; i < 6; i++) fx.push({x:hitX() - 10 + Math.random() * 20, y:groundY() - 2, vx:(i < 3 ? -1 : 1) * (40 + Math.random() * 60), vy:-20 - Math.random() * 30, t:.35, max:.35, r:3 + Math.random() * 3, c:'rgba(255,255,255,.75)'}); }
   land = Math.max(0, land - dt * 6);
   hop = Math.max(0, hop - dt * 4.5); swing = Math.max(0, swing - dt * 5); flash[0] = Math.max(0, flash[0] - dt * 5); flash[1] = Math.max(0, flash[1] - dt * 5);
-  missFlash = Math.max(0, missFlash - dt); shake = Math.max(0, shake - dt * 3);
+  missFlash = Math.max(0, missFlash - dt); bossHitT = Math.max(0, bossHitT - dt); shake = Math.max(0, shake - dt * 3);
   updateHud();
 }
 let hudT = 0;
@@ -601,6 +612,7 @@ function end(pass){
       save.best[k] = rec;
       coins = Math.floor(score / 25000) + stars * 4 + (wasPassed ? 0 : 20) + (cur.song.boss ? 10 : 0);
       if(cur.song.boss) grant('b' + cur.si);
+      if(cur.song.boss && bossBroken){ coins += 15; unl.push('보스 시계를 멈췄어요 · 동전 +15'); }
       if(fc){ save.stats.fc++; grant('fc'); if(save.stats.fc >= 10) grant('fc10'); }
       if(ap) grant('ap');
       if(cur.diff === 2){ grant('hard'); if(ALL_SONGS.filter(s => save.best[songKey(s.id, 2)]?.pass).length >= 15) grant('hardAll'); }
@@ -749,13 +761,21 @@ function drawBg(now, beat, stage, sp){
   ctx.fillStyle = 'rgba(255,255,255,.35)'; ctx.beginPath(); ctx.moveTo(mx - mwid * .3, my - mh * .12); ctx.lineTo(mx - mwid * .1, my - mh * .9); ctx.lineTo(mx + mwid * .1, my - mh * .9); ctx.lineTo(mx + mwid * .3, my - mh * .12); ctx.closePath(); ctx.fill();
   ctx.strokeStyle = 'rgba(255,255,255,.55)'; ctx.lineWidth = 1.5; for(let k = 1; k < 9; k++){ const yy = my - mh * (.18 + k * .08), hw = mwid * (.08 + (1 - k / 9) * .1); ctx.beginPath(); ctx.moveTo(mx - hw, yy); ctx.lineTo(mx - hw + 6, yy); ctx.stroke(); }
   ctx.globalAlpha = boss ? .9 : .5; ctx.strokeStyle = '#fff'; ctx.lineWidth = 5; ctx.lineCap = 'round';
-  const ang = Math.sin(beat * Math.PI) * .55, px = mx, py = my - mh * .14, L = mh * .78;
+  const ang = (boss && bossBroken) ? Math.sin(performance.now() / 1000 * 9) * .12 * Math.max(0, 1 - (performance.now() / 1000 - bossBrokeAt) * .5) : Math.sin(beat * Math.PI) * .55, px = mx, py = my - mh * .14, L = mh * .78;
   ctx.beginPath(); ctx.moveTo(px, py); ctx.lineTo(px + Math.sin(ang) * L, py - Math.cos(ang) * L); ctx.stroke();
   ctx.fillStyle = '#fff'; roundRect(px + Math.sin(ang) * L * .62 - 10, py - Math.cos(ang) * L * .62 - 7, 20, 14, 4); ctx.fill();
-  if(boss){ const ey = my - mh * .42, rage = typeof bossRage !== 'undefined' ? bossRage : 0;
+  if(boss){ // 태엽 막대와 금
+    const bw = mwid * 1.5, bx = mx - bw / 2, by = my - mh - 30; ctx.save(); ctx.globalAlpha = 1;
+    ctx.fillStyle = 'rgba(23,23,25,.55)'; roundRect(bx - 4, by - 4, bw + 8, 16, 8); ctx.fill();
+    ctx.fillStyle = bossBroken ? '#FFD23F' : bossHitT > 0 ? '#FFFFFF' : '#E0352B'; roundRect(bx, by, Math.max(0, bw * bossHp), 8, 4); ctx.fill();
+    ctx.fillStyle = '#fff'; ctx.font = '800 12px Pretendard, sans-serif'; ctx.textAlign = 'center'; ctx.fillText(bossBroken ? '멈췄어요!' : '태엽 ' + Math.ceil(bossHp * 100) + '%', mx, by - 8);
+    const cr = bossBroken ? 3 : bossHp < .34 ? 2 : bossHp < .67 ? 1 : 0; ctx.strokeStyle = 'rgba(23,23,25,.75)'; ctx.lineWidth = 2;
+    for(let c = 0; c < cr; c++){ const cx0 = mx + (c - 1) * mwid * .18, cy0 = my - mh * (.55 + c * .1); ctx.beginPath(); ctx.moveTo(cx0, cy0); ctx.lineTo(cx0 + 8, cy0 + 14); ctx.lineTo(cx0 - 3, cy0 + 26); ctx.lineTo(cx0 + 6, cy0 + 40); ctx.stroke(); }
+    ctx.restore(); }
+  if(boss){ const ey = my - mh * .42, rage = (typeof bossRage !== 'undefined' ? bossRage : 0) && !bossBroken;
     if(rage){ const gl = ctx.createRadialGradient(mx, ey, 0, mx, ey, mwid * .6); gl.addColorStop(0, `rgba(255,60,60,${.35 + pulse * .3})`); gl.addColorStop(1, 'rgba(255,60,60,0)'); ctx.globalAlpha = 1; ctx.fillStyle = gl; ctx.fillRect(mx - mwid, ey - mwid, mwid * 2, mwid * 2); }
     ctx.globalAlpha = .85; ctx.fillStyle = rage ? '#E0352B' : '#171719';
-    for(const s of [-1, 1]){ ctx.beginPath(); ctx.arc(mx + s * mwid * .12, ey, 6 + pulse * 2, 0, TAU); ctx.fill();
+    for(const s of [-1, 1]){ if(bossBroken){ ctx.strokeStyle = '#171719'; ctx.lineWidth = 3; const ex = mx + s * mwid * .12; ctx.beginPath(); ctx.moveTo(ex - 6, ey - 6); ctx.lineTo(ex + 6, ey + 6); ctx.moveTo(ex + 6, ey - 6); ctx.lineTo(ex - 6, ey + 6); ctx.stroke(); continue; } ctx.beginPath(); ctx.arc(mx + s * mwid * .12, ey, 6 + pulse * 2, 0, TAU); ctx.fill();
       ctx.strokeStyle = '#171719'; ctx.lineWidth = 3; ctx.beginPath(); ctx.moveTo(mx + s * mwid * .2, ey - 14 - (rage ? 4 : 0)); ctx.lineTo(mx + s * mwid * .04, ey - 10 + (rage ? 4 : 0)); ctx.stroke(); }
     // 마디 첫 박마다 받침에서 충격파
     const bk2 = ((beat / 4) % 1 + 1) % 1; if(bk2 < .35){ const k3 = bk2 / .35; ctx.globalAlpha = (1 - k3) * .6; ctx.strokeStyle = rage ? '#E0352B' : stage.acc; ctx.lineWidth = 4 * (1 - k3) + 1; ctx.beginPath(); ctx.ellipse(mx, my, mwid * (.6 + k3 * 1.6), mwid * (.6 + k3 * 1.6) * .18, 0, 0, TAU); ctx.stroke(); }
@@ -1263,5 +1283,5 @@ requestAnimationFrame(loop);
 renderTitle();
 if(window.GameRank) GameRank.init('metronome').then(r => { if(!r) return; showScreen('scrRank'); if(r.error) toast(r.error); else toast(`랭킹에 올렸어요${r.rank ? ' · ' + r.rank + '위' : ''}`); });
 
-window.__mr = {get state(){ return state; }, get T(){ return T; }, get counts(){ return counts; }, get life(){ return life; }, set auto(v){ auto = v; }, startSong, startDaily, startMarathon, startTempo, press, release, songNow, get save(){ return save; }, currentScore, end, buildSong, STAGES, get pts(){ return pts; }};
+window.__mr = {get state(){ return state; }, get bossHp(){ return bossHp; }, get bossBroken(){ return bossBroken; }, get T(){ return T; }, get counts(){ return counts; }, get life(){ return life; }, set auto(v){ auto = v; }, startSong, startDaily, startMarathon, startTempo, press, release, songNow, get save(){ return save; }, currentScore, end, buildSong, STAGES, get pts(){ return pts; }};
 })();
