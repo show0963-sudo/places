@@ -1392,7 +1392,7 @@ function startPlay(){
   else if(run.floor % FLOORS_PER === 1 && run.floor <= TOTAL_FLOORS) setTimeout(() => toast(`${area().name}: 층마다 파란 계단을 찾아 내려가요. ${FLOORS_PER}층에 보스가 있어요`, true), 400);
   updateGoal();
 }
-function openMenu(){ if(state !== 'play') return; state = 'menu2'; $('menuInfo').textContent = `${run.floor}층 · 레벨 ${run.lv} · 처치 ${run.kills} · 점수 ${Math.max(0, runScore()).toLocaleString()}`; showScreen('scrMenu', true); }
+function openMenu(){ if(state !== 'play') return; state = 'menu2'; if(window.PauseKit) $('menuGoals').innerHTML = PauseKit.goals(ACH, save.ach); $('menuInfo').textContent = `${run.floor}층 · 레벨 ${run.lv} · 처치 ${run.kills} · 점수 ${Math.max(0, runScore()).toLocaleString()}`; showScreen('scrMenu', true); }
 function resume(){ $('scrMenu').classList.remove('on'); state = 'play'; }
 $('menuBtn').onclick = openMenu; $('resumeBtn').onclick = resume;
 $('saveQuitBtn').onclick = () => { persistRun(); save.run.hp = run.hp; persist(); state = 'menu'; setHud(false); showScreen('scrTitle'); };

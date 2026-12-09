@@ -1710,6 +1710,7 @@ function pause(){
   state = 'pause'; stick.on = false;
   $('pauseInfo').textContent = `${ST.name} · ${CH.name} · ${fmt(time)} · 레벨 ${P.lv} · ${kills}마리`;
   $('pauseBuild').innerHTML = buildHTML();
+  if(window.PauseKit) $('pauseGoals').innerHTML = PauseKit.goals(ACH, save.ach);
   $('pMusic').textContent = save.set.music ? '음악 켜짐' : '음악 꺼짐';
   $('pSfx').textContent = save.set.sfx ? '효과음 켜짐' : '효과음 꺼짐';
   showScreen('scrPause', true);

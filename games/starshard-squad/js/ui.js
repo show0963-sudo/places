@@ -95,6 +95,7 @@ export const UI = {
     openModal(`<h2>잠깐 멈춤</h2><p class="lead">${esc(HEROES[r.hero].name)} · ${r.diff === 'tower' ? `탑 ${r.floor + 1}층` : `${ISLANDS[r.island].name} ${r.room + 1}/5`} · ${mmss(r.time)}</p>
       <div class="res-grid"><div><small>공격력</small><b>${st.atk.toFixed(1)}</b></div><div><small>공격 속도</small><b>${Math.round(st.rate / HEROES[r.hero].rate * 100)}%</b></div><div><small>치명타</small><b>${Math.round(st.crit * 100)}%</b></div><div><small>이동</small><b>${st.spd.toFixed(1)}</b></div><div><small>쓰러뜨림</small><b>${fmt(r.kills)}</b></div><div><small>점수</small><b>${fmt(r.score)}</b></div></div>
       <div class="list">${Object.entries(r.bless).map(([id, n]) => { const b = BLESSINGS.find(x => x.id === id); return `<div class="lrow"><span class="ic">${b.icon}</span><div class="tx"><b>${esc(b.name)} ${n > 1 ? '×' + n : ''}</b><small>${esc(b.desc)}</small></div></div>`; }).join('') || '<div class="lrow"><div class="tx"><small>아직 받은 축복이 없어요</small></div></div>'}</div>
+      ${window.PauseKit ? PauseKit.goals(ACH, g.save.ach) : ''}
       <div class="foot"><button class="btn" id="pQuit">캠프로 돌아가기</button><button class="btn" id="pSet">설정</button><button class="btn primary" id="pGo">계속하기</button></div>`);
     $('pGo').onclick = UI.resume; $('pSet').onclick = () => openSettings(true);
     $('pQuit').onclick = () => { if($('pQuit').dataset.sure){ g.mode = 'run'; closeModal(); window.__endRun && window.__endRun(); g.quitToCamp(); } else { $('pQuit').dataset.sure = 1; $('pQuit').textContent = '정말 그만둘까요? (기록 없음)'; } };

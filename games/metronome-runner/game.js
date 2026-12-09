@@ -1064,7 +1064,10 @@ document.querySelectorAll('[data-go]').forEach(b => b.addEventListener('click', 
 $('playBtn').onclick = () => { audio(); sfx('ui'); selStage = clamp(save.lastStage || 0, 0, 4); if(!stageUnlocked(selStage)) selStage = 0; showScreen('scrStage'); };
 $('dailyBtn').onclick = () => { audio(); startDaily(); };
 $('marathonBtn').onclick = () => { audio(); startMarathon(); };
-function pause(){ if(state !== 'play') return; pausedAt = clock(); state = 'pause'; if(useAudio) actx.suspend(); $('pauseInfo').textContent = `${cur.song.name} · 콤보 ${combo} · 체력 ${Math.round(life)}`; showScreen('scrPause', true); }
+function pause(){ if(state !== 'play') return; if(window.PauseKit) $('pauseGoals').innerHTML = PauseKit.goals(ACH, save.ach); pauseSound(); pausedAt = clock(); state = 'pause'; if(useAudio) actx.suspend(); $('pauseInfo').textContent = `${cur.song.name} · 콤보 ${combo} · 체력 ${Math.round(life)}`; showScreen('scrPause', true); }
+function pauseSound(){ $('pMusic').textContent = save.set.music ? '음악 켜짐' : '음악 꺼짐'; $('pSfx').textContent = save.set.sfx ? '효과음 켜짐' : '효과음 꺼짐'; }
+$('pMusic').onclick = () => { save.set.music = !save.set.music; applyAudio(); persist(); pauseSound(); };
+$('pSfx').onclick = () => { save.set.sfx = !save.set.sfx; applyAudio(); persist(); pauseSound(); };
 function resume(){
   if(state !== 'pause') return; $('scrPause').classList.remove('on');
   const go = () => { if(!useAudio){ const gap = clock() - pausedAt; perfBase += gap * 1000; } state = 'play'; pressed = [false, false]; };
