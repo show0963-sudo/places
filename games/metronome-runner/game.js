@@ -124,7 +124,9 @@ const ACH = [
   {id:'steady', name:'정박 장인', desc:'평균 오차 ±10ms, 흔들림 35ms 안으로 곡을 완주해요'},
   {id:'tuneUp', name:'귀를 다듬어요', desc:'연주 분석을 보고 박자 보정을 적용해요'},
   {id:'practice', name:'구간 연습생', desc:'흔들린 구간만 골라 연습해요'},
-  {id:'practiceClean', name:'고친 구간', desc:'구간 연습에서 놓침 없이 95% 이상'}
+  {id:'practiceClean', name:'고친 구간', desc:'구간 연습에서 놓침 없이 95% 이상'},
+  {id:'chain1', name:'첫 별자리', desc:'별자리 음표 셋을 모두 좋아요 이상으로 이어요'},
+  {id:'chain30', name:'밤하늘 지도', desc:'별자리를 누적 30개 이어요'}
 ];
 let newAch = [];
 function grant(id){ if(save.ach[id]) return; save.ach[id] = Date.now(); newAch.push(id); const a = ACH.find(x => x.id === id); if(a && state === 'play') toast('업적: ' + a.name); persist(); }
@@ -345,6 +347,11 @@ function gimmicks(T, b0, energy, d){
       const m = {...n, lane:l, mate:n}; delete m.j; n.mate = m; T.notes.push(m); T.notes.sort((a, b) => a.t - b.t); T.pairs = (T.pairs || 0) + 1; break;
     }
   }
+  if(fe.stage >= 4 && r() < (d === 1 ? .22 : .32)){ // 별자리: 번호 붙은 음표 셋을 모두 좋아요 이상으로 이으면 큰 점수
+    const c = inBar.filter(n => !n.len && !n.flip && !n.ghost && !n.mate && !n.chain).sort((a, b) => a.t - b.t);
+    if(c.length >= 3){ const s0 = Math.floor(r() * (c.length - 2)), trio = c.slice(s0, s0 + 3);
+      if(trio[2].t - trio[0].t < 3){ const ch = {id:(T.chainN = (T.chainN || 0) + 1), m:trio}; trio.forEach((n, k) => { n.chain = ch; n.ck = k; }); } }
+  }
   if(fe.stage >= 1 && r() < (d === 1 ? .3 : .4)){
     const steps = [0, 4, 8, 12].sort(() => r() - .5), lanes = r() < .5 ? [0, 1] : [1, 0];
     for(const st of steps){
@@ -509,9 +516,35 @@ function bossDamage(k){
     for(let i = 0; i < 60; i++){ const a = Math.random() * TAU, sp = 120 + Math.random() * 380; fx.push({x:W * .66, y:groundY() * .55, vx:Math.cos(a) * sp, vy:Math.sin(a) * sp - 120, t:1.2, max:1.2, c:['#FFD23F', '#FF9F1C', '#FFFFFF', cur.stage.acc][i % 4], r:3 + Math.random() * 3}); }
     save.stats.bossBreaks = (save.stats.bossBreaks || 0) + 1; grant('bossBreak'); }
 }
+function chainBreak(ch){ if(ch.broken || ch.done) return; ch.broken = true; }
+function chainDone(ch){
+  ch.done = true; const bonus = Math.round(1200 * (1 + Math.min(combo, 200) / 200)); pts += bonus;
+  save.stats.chains = (save.stats.chains || 0) + 1; grant('chain1'); if(save.stats.chains >= 30) grant('chain30');
+  pops.push({s:`별자리 완성! +${bonus.toLocaleString()}`, t:1.1, max:1.1}); sfx('fever'); ripples.push({t:.6, max:.6});
+  const x = hitX(); for(let i = 0; i < 22; i++){ const a = Math.random() * TAU, sp = 90 + Math.random() * 260; fx.push({x, y:(laneY(0) + laneY(1)) / 2, vx:Math.cos(a) * sp, vy:Math.sin(a) * sp, t:.9, max:.9, c:['#FFE27A', '#FFFFFF', '#9DB0FF'][i % 3], r:2 + Math.random() * 3}); }
+}
+function chainY(n, gy){ return n.lane === 0 ? gy - 66 : laneY(1) - 36; }
+function drawChains(now, hx, sp, gy, ahead){
+  const seen = new Set();
+  for(let i = T.ni; i < T.notes.length; i++){ const n = T.notes[i]; if(n.t - now > ahead) break; if(!n.chain || seen.has(n.chain)) continue; const ch = n.chain; seen.add(ch); if(ch.broken || ch.done) continue;
+    const pts2 = ch.m.map(o => [hx + (o.t - now) * sp, chainY(o, gy), o]);
+    ctx.save(); ctx.lineCap = 'round';
+    for(let k = 0; k < 2; k++){ const [x1, y1] = pts2[k], [x2, y2] = pts2[k + 1]; const lit = pts2[k][2].okHit;
+      ctx.strokeStyle = lit ? 'rgba(255,226,122,.95)' : 'rgba(157,176,255,.7)'; ctx.lineWidth = lit ? 3.5 : 2; ctx.setLineDash(lit ? [] : [5, 6]); ctx.lineDashOffset = -now * 30;
+      ctx.beginPath(); ctx.moveTo(x1, y1); ctx.lineTo(x2, y2); ctx.stroke(); }
+    ctx.setLineDash([]);
+    for(const [x, y, o] of pts2){ const tw = 1 + Math.sin(now * 8 + o.ck) * .12, r = (o.okHit ? 17 : 15) * tw;
+      ctx.fillStyle = o.okHit ? '#FFD23F' : '#FFFFFF'; ctx.strokeStyle = o.okHit ? '#E0A800' : '#7D8BFF'; ctx.lineWidth = 2;
+      ctx.beginPath(); for(let j = 0; j < 10; j++){ const a = -Math.PI / 2 + j * Math.PI / 5, rr2 = j % 2 ? r * .45 : r; ctx.lineTo(x + Math.cos(a) * rr2, y + Math.sin(a) * rr2); } ctx.closePath(); ctx.fill(); ctx.stroke();
+      ctx.fillStyle = o.okHit ? '#5A3B00' : '#3D47B8'; ctx.font = '900 12px ' + FONT; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText(o.ck + 1, x, y + 1); ctx.textBaseline = 'alphabetic'; }
+    ctx.restore();
+    if(!T.chainTold && pts2[0][0] - hx < sp * 2.2){ T.chainTold = true; if(!save.stats.chainSeen){ save.stats.chainSeen = 1; pops.push({s:'번호 별자리 음표 셋을 모두 좋아요 이상으로 이어요', t:2.2, max:2.2}); } }
+  }
+}
 function hit(n, k, dt){
   counts[k]++; judged++; wsum += WEIGHT[k]; bossDamage(k); n.okHit = true; hitLog.push([n.t, dt, k]);
   if(n.mate && n.mate.okHit){ save.stats.pairs = (save.stats.pairs || 0) + 1; if(save.stats.pairs >= 30) grant('pair30'); pops.push({s:'쌍음!', t:.7, max:.7}); fx.push({ring:true, x:hitX(), y:(laneY(0) + laneY(1)) / 2, t:.35, max:.35, c:'#FFD23F'}); }
+  if(n.chain && !n.chain.broken){ if(k === 'o') chainBreak(n.chain); else if(n.chain.m.every(o => o.okHit)) chainDone(n.chain); }
   combo++; maxCombo = Math.max(maxCombo, combo);
   const water = 1 + save.perk.water * .5;
   const tire = mode === 'marathon' ? Math.max(.3, 1 - maraPressure(n) * .035) : 1;
@@ -587,7 +620,7 @@ function update(dt){
   // 놓친 것, 길게 누르기
   for(let i = T.ni; i < T.notes.length; i++){
     const n = T.notes[i]; if(n.t - now > WIN.o) break;
-    if(!n.j && now - n.t > WIN.o){ n.j = 'm'; miss(n); if(n.len){ n.tailDone = true; miss(n, true); } if(state !== 'play') return; }
+    if(!n.j && now - n.t > WIN.o){ n.j = 'm'; if(n.chain) chainBreak(n.chain); miss(n); if(n.len){ n.tailDone = true; miss(n, true); } if(state !== 'play') return; }
     if(n.holding){
       if(auto) pressed[n.lane] = true;
       if(now >= n.tl){ n.holding = false; n.tailDone = true; hit({...n, beat:n.beat}, 'p', 0); if(auto) pressed[n.lane] = false; }
@@ -940,6 +973,7 @@ function drawNotes(now, sp, stage){
     }
   }
   ctx.globalAlpha = 1;
+  drawChains(now, hx, sp, gy, ahead);
   for(let i = T.ri; i < T.rests.length; i++){
     const rs = T.rests[i]; if(rs.t - now > ahead) break; if(rs.done === 'hit') continue;
     drawRest(hx + (rs.t - now) * sp, rs, now, i);
