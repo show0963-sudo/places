@@ -43,6 +43,7 @@ const ACH = [
   {id:'weekly', name:'이번 주 악보', desc:'이번 주 도전을 끝내요'},
   {id:'s7', name:'여운을 건너', desc:'보너스 스테이지 여운의 다리를 지나요'},
   {id:'bloom30', name:'꽃잎 도약', desc:'공명 꽃을 누적 30번 밟아요'},
+  {id:'skills3', name:'세 가지 현 기술', desc:'조율대에서 현 기술 셋을 모두 배워요'},
 ];
 function grant(id){ if(save.ach[id]) return; save.ach[id] = Date.now(); persist(); toast(`업적 · ${ACH.find(a => a.id === id).name}`, true); sfx('ach'); }
 
@@ -247,7 +248,7 @@ function press(s){
   sfx('str', s); flashBtn(s);
   rings.push({x:P.x, y:P.y - .8, r:.2, c:COL[s], l:.6, max:.6, thin:true});
   // 메아리 발판 깨우기
-  const ek = s.toLowerCase(); if(hasEchoNear(ek)){ if(L.echo[ek] <= 0){ sfx('echo', s); save.stats.echoes++; if(save.stats.echoes >= 50) grant('echo50'); } L.echo[ek] = 3; }
+  const ek = s.toLowerCase(); if(hasEchoNear(ek)){ if(L.echo[ek] <= 0){ sfx('echo', s); save.stats.echoes++; if(save.stats.echoes >= 50) grant('echo50'); } L.echo[ek] = 3 + (save.up.echo || 0); }
   // 울림문
   for(const g of L.gates){ if(g.solved || Math.abs(g.x + .5 - P.x) > 4 || Math.abs(g.y - P.y) > 4) continue;
     if(g.seq[g.prog] === s){ g.prog++; if(g.prog >= g.seq.length){ g.solved = true; sfx('gate'); shake = .3; save.stats.gates++; if(save.stats.gates >= 10) grant('gate10'); toast('울림문이 열렸어요'); for(let k = 0; k < 3; k++) burst(g.x + .5, g.y - k + .5, g.seq.map(q => COL[q]), 14, 5); } }
@@ -279,6 +280,12 @@ function slash(){
   let hit = false;
   for(const f of foes){ if(f.dead) continue; if(f.x + f.w / 2 > box.x0 && f.x - f.w / 2 < box.x1 && f.y > box.y0 && f.y - f.h < box.y1){ hit = true; damage(f, dmg, P.face * (P.combo === 3 ? 7 : 4)); } }
   if(boss) hit = bossHit(box, dmg, 'G') || hit;
+  if(P.combo === 3 && save.up.fin){ // 마무리 울림: 3번째 활질이 앞으로 음파를 밀어내요
+    const r2 = 3.6, b2 = {x0:Math.min(hx, hx + P.face * r2), x1:Math.max(hx, hx + P.face * r2), y0:P.y - 1.9, y1:P.y + .2};
+    rings.push({x:P.x + P.face * 1.6, y:P.y - .7, r:.2, R:1.8, c:COL.G, l:.3, max:.3}); fx.push({slash:true, x:P.x + P.face * 1.8, y:P.y - .75, face:P.face, t:.25, max:.25, combo:3});
+    for(const f of foes){ if(f.dead) continue; if(f.x + f.w / 2 > b2.x0 && f.x - f.w / 2 < b2.x1 && f.y > b2.y0 && f.y - f.h < b2.y1){ hit = true; damage(f, 2, P.face * 9); } }
+    if(boss) hit = bossHit(b2, 2, 'G') || hit; sfx('wave');
+  }
   if(hit){ P.vx -= P.face * 1.5; }
 }
 function wave(){
@@ -442,7 +449,7 @@ function stepShots(dt){
     if(solidCh(tileAt(Math.floor(s.x), Math.floor(s.y)))){ s.life = 0; burst(s.x, s.y, [s.mine ? '#BFE0FF' : '#B98AFF'], 6, 2); continue; }
     if(s.mine){
       for(const it of items) if(it.k === 'S' && !it.lit && Math.hypot(it.x - s.x, it.y - s.y) < .6){ it.lit = true; s.life = 0; sfx('switch'); if(Math.abs(it.x - s.from) > 8) grant('snipe'); openDoors(); }
-      for(const f of foes) if(!f.dead && Math.abs(f.x - s.x) < f.w / 2 + .2 && s.y < f.y + .1 && s.y > f.y - f.h - .1){ if(f.shell && f.k === 't'){ sfx('clang'); texts.push({x:f.x, y:f.y - 1.2, s:'탱!', c:'#CDE', t:.5}); } else damage(f, s.dmg, Math.sign(s.vx) * 3); s.life = 0; break; }
+      for(const f of foes) if(!f.dead && f !== s.hitF && Math.abs(f.x - s.x) < f.w / 2 + .2 && s.y < f.y + .1 && s.y > f.y - f.h - .1){ if(f.shell && f.k === 't'){ sfx('clang'); texts.push({x:f.x, y:f.y - 1.2, s:'탱!', c:'#CDE', t:.5}); } else damage(f, s.dmg, Math.sign(s.vx) * 3); if(save.up.pierce && !s.pierced && !(f.shell && f.k === 't')){ s.pierced = true; s.hitF = f; continue; } s.life = 0; break; }
     } else if(P.dead <= 0 && Math.abs(s.x - P.x) < .4 && s.y > P.y - 1.3 && s.y < P.y){ hurtP(s.dmg, s.x); s.life = 0; }
   }
   shots = shots.filter(s => s.life > 0);
@@ -926,14 +933,19 @@ function renderMap(){
   });
   $('mapShard').textContent = save.shards.toLocaleString();
 }
-const UPS = [{k:'hp', n:'음표 체력', d:'최대 체력 +1', cost:[60, 140, 260]}, {k:'bow', n:'활 다듬기', d:'G현 활 피해 +1', cost:[50, 120, 240]}, {k:'wave', n:'넓은 공명', d:'A현 공명 범위 +0.5칸', cost:[70, 150, 280]}, {k:'arrow', n:'빠른 화살', d:'E현 화살 피해 +1, 더 자주', cost:[70, 150, 280]}];
+const UPS = [{k:'hp', n:'음표 체력', d:'최대 체력 +1', cost:[60, 140, 260]}, {k:'bow', n:'활 다듬기', d:'G현 활 피해 +1', cost:[50, 120, 240]}, {k:'wave', n:'넓은 공명', d:'A현 공명 범위 +0.5칸', cost:[70, 150, 280]}, {k:'arrow', n:'빠른 화살', d:'E현 화살 피해 +1, 더 자주', cost:[70, 150, 280]},
+  // 현 기술: 한 번만 배우는 새 기술
+  {k:'fin', n:'마무리 울림', d:'활 3번째 일격이 앞으로 음파를 밀어내요 (3.6칸)', cost:[220], skill:true},
+  {k:'echo', n:'긴 메아리', d:'메아리 발판이 1초 더 오래 단단해요', cost:[200], skill:true},
+  {k:'pierce', n:'꿰뚫는 화살', d:'E현 화살이 적 하나를 뚫고 지나가요', cost:[240], skill:true}];
 function renderTune(){
   $('tuneShard').textContent = save.shards.toLocaleString();
   const box = $('tuneList'); box.innerHTML = '';
-  for(const u of UPS){ const lv = save.up[u.k], max = lv >= 3, cost = u.cost[lv];
-    const d = document.createElement('div'); d.className = 'shop';
-    d.innerHTML = `<div class="tx"><b>${u.n}</b><span>${u.d}</span><div class="pips">${[0, 1, 2].map(i => `<i class="${i < lv ? 'on' : ''}"></i>`).join('')}</div></div><button class="buy" ${max || save.shards < cost ? 'disabled' : ''}>${max ? '최대' : `<span class="note"></span>${cost}`}</button>`;
-    d.querySelector('.buy').onclick = () => { if(max || save.shards < cost) return; save.shards -= cost; save.up[u.k]++; persist(); sfx('relic'); if(UPS.every(q => save.up[q.k] >= 3)) grant('upAll'); renderTune(); };
+  for(const u of UPS){ const lv = save.up[u.k] || 0, max = lv >= u.cost.length, cost = u.cost[lv];
+    if(u.skill && u === UPS.find(q => q.skill)){ const h = document.createElement('div'); h.className = 'tune-sec'; h.textContent = '현 기술 · 한 번 배우면 계속 써요'; box.appendChild(h); }
+    const d = document.createElement('div'); d.className = 'shop' + (u.skill ? ' skill' : '') + (u.skill && max ? ' learned' : '');
+    d.innerHTML = `<div class="tx"><b>${u.n}</b><span>${u.d}</span>${u.skill ? '' : `<div class="pips">${[0, 1, 2].map(i => `<i class="${i < lv ? 'on' : ''}"></i>`).join('')}</div>`}</div><button class="buy" ${max || save.shards < cost ? 'disabled' : ''}>${max ? (u.skill ? '배웠어요' : '최대') : `<span class="note"></span>${cost}`}</button>`;
+    d.querySelector('.buy').onclick = () => { if(max || save.shards < cost) return; save.shards -= cost; save.up[u.k] = (save.up[u.k] || 0) + 1; persist(); sfx('relic'); if(UPS.filter(q => !q.skill).every(q => save.up[q.k] >= 3)) grant('upAll'); if(UPS.filter(q => q.skill).every(q => save.up[q.k] >= 1)) grant('skills3'); renderTune(); };
     box.appendChild(d); }
 }
 function renderRecords(){
