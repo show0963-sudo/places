@@ -1,9 +1,9 @@
 // 캠페인 흐름 점검: 레벨·장비가 붙은 원정대로 9개 전장을 차례로 (AI 대 AI)
 import { Battle } from '../js/battle.js';
-import { MAPS, HEROES } from '../js/data.js';
+import { MAPS, HEROES, SKILLS } from '../js/data.js';
 import * as G from '../js/gear.js';
 const save = { heroes: {}, bag: [], unlocked: ['harin', 'isol', 'seoha', 'garam'], party: ['harin', 'isol', 'seoha', 'garam'] };
-for(const h of HEROES){ save.heroes[h.id] = { lv: 1, xp: 0, eq: {}, star: 1, sk: {} }; G.STARTER[h.id].forEach((b, i) => { if(!b) return; const it = G.makeItem(b, 0, 1); save.bag.push(it); save.heroes[h.id].eq[G.SLOTS[i].id] = it.uid; }); }
+for(const h of HEROES){ save.heroes[h.id] = { lv: 1, xp: 0, eq: {}, star: 1, br: {} }; G.STARTER[h.id].forEach((b, i) => { if(!b) return; const it = G.makeItem(b, 0, 1); save.bag.push(it); save.heroes[h.id].eq[G.SLOTS[i].id] = it.uid; }); }
 const equipBest = () => { for(const h of HEROES){ for(const s of G.SLOTS){ const c = save.bag.filter(it => it.slot === s.id && G.canWear(h, it) && !Object.entries(save.heroes).some(([id, p]) => id !== h.id && p.eq[s.id] === it.uid)).sort((a, b) => G.itemPower(b) - G.itemPower(a))[0]; if(c) save.heroes[h.id].eq[s.id] = c.uid; } } };
 const parties = { 0: ['harin', 'isol', 'seoha', 'garam'] };
 for(let i = 0; i < MAPS.length; i++){
@@ -19,7 +19,7 @@ for(let i = 0; i < MAPS.length; i++){
   console.log(m.id.padEnd(5), m.name.split(' · ')[1].padEnd(10), 'lv', lv.padEnd(12), 'win', String(win).padStart(2) + '/' + N, 'rounds', rounds.toFixed(1), 'dead', dead.toFixed(1));
   // 보상(이겼다고 치고, 별 2개 가정, 실패 재도전으로 1.5판 분량 경험치)
   const base = Math.round((50 + m.lv * 22) * 1.2) * 1.5;
-  for(const h of HEROES){ if(!save.unlocked.includes(h.id)) continue; const p = save.heroes[h.id]; p.xp += party.includes(h.id) ? base : base / 2; while(p.lv < G.lvCap(p.star) && p.xp >= G.xpNeed(p.lv)){ p.xp -= G.xpNeed(p.lv); p.lv++; } if(p.lv >= G.lvCap(p.star) && p.star < 4) p.star++; while(G.skillPoints(p) > 0){ const id = h.skills.find((x, i) => G.skillOpen(p, i) && (p.sk[x] || 1) < 3); if(!id) break; p.sk[id] = (p.sk[id] || 1) + 1; } }
-  save.bag.push(...G.rollLoot(m, 2, true));
+  for(const h of HEROES){ if(!save.unlocked.includes(h.id)) continue; const p = save.heroes[h.id]; p.xp += party.includes(h.id) ? base : base / 2; while(p.lv < G.lvCap(p.star) && p.xp >= G.xpNeed(p.lv)){ p.xp -= G.xpNeed(p.lv); p.lv++; } if(p.lv >= G.lvCap(p.star) && p.star < 4) p.star++; while(G.skillPoints(p) > 0){ const id = h.skills.find((x, i) => G.skillOpen(p, i) && (p.br[x] || []).length < 3); if(!id) break; const t = (p.br[id] || []).length; const o = G.branchOpts(SKILLS[id], t); p.br[id] = (p.br[id] || []).concat(o[Math.floor(Math.random() * o.length)].id); } }
+  save.bag.push(...G.rollLoot(m, 2, true, Math.random, { party, owned: save.bag.filter(i => i.ex).map(i => i.ex) }));
   if(m.reward && m.reward.hero){ save.unlocked.push(m.reward.hero); const avg = Math.round(save.party.reduce((a, id) => a + save.heroes[id].lv, 0) / 4); save.heroes[m.reward.hero].lv = Math.max(1, avg - 1); save.heroes[m.reward.hero].star = Math.ceil(save.heroes[m.reward.hero].lv / 5); }
 }

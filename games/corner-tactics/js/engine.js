@@ -6,6 +6,7 @@ import { GLTFLoader } from '../lib/addons/loaders/GLTFLoader.js';
 import { MeshoptDecoder } from '../lib/addons/libs/meshopt_decoder.module.js';
 import * as SkeletonUtils from '../lib/addons/utils/SkeletonUtils.js';
 import { key } from './hex.js';
+import { SETS, EXCL } from './gear.js';
 
 export { THREE };
 export const E = { parts: {}, modelParts: {}, glints: [], renderer: null, scene: null, camera: null, sun: null, hemi: null, models: {}, clips: {}, props: {}, low: false,
@@ -51,7 +52,7 @@ export function resize(){
 
 export async function loadAssets(onProgress){
   const loader = new GLTFLoader(); loader.setMeshoptDecoder(MeshoptDecoder);
-  const files = ['Knight', 'Barbarian', 'Mage', 'Rogue', 'Skeleton_Minion', 'Skeleton_Warrior', 'Skeleton_Rogue', 'Skeleton_Mage', 'anims', 'items', 'env_hex'];
+  const files = ['Knight', 'Barbarian', 'Mage', 'Rogue', 'Rogue_Hooded', 'Skeleton_Minion', 'Skeleton_Warrior', 'Skeleton_Rogue', 'Skeleton_Mage', 'anims', 'items', 'env_hex'];
   let done = 0;
   const out = await Promise.all(files.map(f => loader.loadAsync(`assets/${f}.glb`).then(g => { onProgress && onProgress(++done / files.length); return [f, g]; })));
   for(const [f, g] of out){
@@ -70,21 +71,21 @@ export async function loadAssets(onProgress){
 const TIER_HEX = [0x9aa0a6, 0x34c759, 0x2f8cff, 0xaf52de, 0xff9f0a];
 let _spark = null;
 function sparkTex(){ if(_spark) return _spark; const c = document.createElement('canvas'); c.width = c.height = 32; const g = c.getContext('2d'); const r = g.createRadialGradient(16, 16, 0, 16, 16, 16); r.addColorStop(0, 'rgba(255,255,255,1)'); r.addColorStop(.3, 'rgba(255,255,255,.6)'); r.addColorStop(1, 'rgba(255,255,255,0)'); g.fillStyle = r; g.fillRect(0, 0, 32, 32); _spark = new THREE.CanvasTexture(c); return _spark; }
-function tintPart(obj, tier, up, mats, strong){
-  const col = new THREE.Color(TIER_HEX[tier]);
+function tintPart(obj, tier, up, mats, strong, hex){
+  const col = new THREE.Color(hex !== undefined ? hex : TIER_HEX[tier]);
   obj.traverse(o => {
     if(!o.isMesh) return; o.material = o.material.clone(); mats.push(o.material); o.castShadow = true;
     if(tier > 0) o.material.color.lerp(col, strong ? 0.35 + tier * 0.1 : tier * 0.06);
     if(o.material.emissive){ o.material.emissive.copy(col); o.material.emissiveIntensity = [0, 0.1, 0.22, 0.38, 0.6][tier] * (strong ? 0.5 : 1) + up * 0.05; }
   });
 }
-function addGlint(host, tier, n, spread){
-  const g = new THREE.Group(); g.userData.tier = tier; host.add(g);
-  for(let i = 0; i < n; i++){ const s = new THREE.Sprite(new THREE.SpriteMaterial({ map: sparkTex(), color: TIER_HEX[tier], transparent: true, depthWrite: false, blending: THREE.AdditiveBlending })); s.userData.o = Math.random() * 6.28; s.userData.r = spread * (0.5 + Math.random() * 0.5); s.userData.h = Math.random(); g.add(s); }
+function addGlint(host, tier, n, spread, hex, rise){
+  const g = new THREE.Group(); g.userData.tier = tier; g.userData.rise = rise || 0.9; host.add(g);
+  for(let i = 0; i < n; i++){ const s = new THREE.Sprite(new THREE.SpriteMaterial({ map: sparkTex(), color: hex !== undefined ? hex : TIER_HEX[tier], transparent: true, depthWrite: false, blending: THREE.AdditiveBlending })); s.userData.o = Math.random() * 6.28; s.userData.r = spread * (0.5 + Math.random() * 0.5); s.userData.h = Math.random(); g.add(s); }
   E.glints.push(g); return g;
 }
 function dressGear(c, gear){
-  let best = 0;
+  let best = 0, legend = false;
   for(const it of gear){
     if(!it) continue; best = Math.max(best, it.tier);
     if(it.gem){ // 장신구: 어깨 위를 도는 보석
@@ -94,16 +95,52 @@ function dressGear(c, gear){
       continue;
     }
     const part = E.parts[it.mesh]; let obj = null;
-    if(part){ const bone = c.root.getObjectByName(part.bone); if(!bone) continue; obj = part.mesh.clone(true); bone.add(obj); }
+    if(part){ const bone = c.root.getObjectByName(part.bone); if(!bone) continue; obj = part.mesh.clone(true); bone.add(obj); if(c.look && c.bodyMap) obj.traverse(o => { if(o.isMesh && o.material.map && o.material.map.image === c.bodyMap.image){ o.material = o.material.clone(); o.material.map = lookTex(c.model, c.bodyMap, c.look); } }); }
     else if(E.props[it.mesh]){ obj = c.addItem(it.mesh, it.slot === 'off' ? c.slotL : c.slotR); if(!obj) continue; }
     else continue;
-    tintPart(obj, it.tier, it.up || 0, c.mats, it.slot === 'cape');
-    if(it.tier >= 3 && (it.slot === 'weapon' || it.slot === 'off')) addGlint(obj, it.tier, it.tier === 4 ? 6 : 4, 0.45);
+    const hex = it.ex && EXCL[it.ex] ? EXCL[it.ex].hex : it.set && SETS[it.set] ? SETS[it.set].hex : undefined;
+    const before = c.mats.length;
+    tintPart(obj, it.tier, it.up || 0, c.mats, it.slot === 'cape' || !!it.set, hex);
+    if(it.slot === 'weapon' && it.tier >= 4){ legendWeapon(c, obj, hex !== undefined ? hex : TIER_HEX[4], c.mats.slice(before), !!it.ex); legend = true; continue; }
+    if(it.tier >= 3 && (it.slot === 'weapon' || it.slot === 'off')) addGlint(obj, it.tier, it.tier === 4 ? 6 : 4, 0.45, hex);
   }
-  if(best >= 4){ // 전설: 발밑에 도는 빛
+  // 세트 4개: 세트 색 고리
+  const sc = {}; for(const it of gear) if(it && it.set) sc[it.set] = (sc[it.set] || 0) + 1;
+  for(const id in sc) if(sc[id] >= 4 && SETS[id]){ const r = new THREE.Mesh(new THREE.RingGeometry(0.7, 0.8, 6), new THREE.MeshBasicMaterial({ color: SETS[id].hex, transparent: true, opacity: 0.6, depthWrite: false, blending: THREE.AdditiveBlending })); r.rotation.x = -Math.PI / 2; r.position.y = 0.06; c.wrap.add(r); r.userData.pulse = true; E.glints.push(r); addGlint(c.wrap, 3, 5, 0.7, SETS[id].hex, 1.6); }
+  if(best >= 4 && !legend){ // 전설: 발밑에 도는 빛
     const aura = new THREE.Mesh(new THREE.RingGeometry(0.85, 1.05, 48), new THREE.MeshBasicMaterial({ color: TIER_HEX[4], transparent: true, opacity: 0.55, depthWrite: false, blending: THREE.AdditiveBlending }));
     aura.rotation.x = -Math.PI / 2; aura.position.y = 0.05; c.wrap.add(aura); aura.userData.pulse = true; E.glints.push(aura);
   }
+}
+/* 전설 무기: 들기만 해도 — 무기 빛 맥동, 칼끝 후광, 오르는 원소 불티, 발밑 룬 고리 두 겹(반대로 돎) */
+let _rune = null;
+function runeTex(){
+  if(_rune) return _rune; const c = document.createElement('canvas'); c.width = c.height = 256; const g = c.getContext('2d');
+  g.translate(128, 128); g.strokeStyle = '#fff'; g.fillStyle = '#fff'; g.lineCap = 'round';
+  g.lineWidth = 5; g.beginPath(); g.arc(0, 0, 118, 0, 7); g.stroke(); g.lineWidth = 2.5; g.beginPath(); g.arc(0, 0, 100, 0, 7); g.stroke();
+  g.beginPath(); g.arc(0, 0, 62, 0, 7); g.stroke();
+  for(let i = 0; i < 12; i++){ g.save(); g.rotate(i / 12 * Math.PI * 2); g.translate(0, -109); g.lineWidth = 3; g.beginPath();
+    const k = i % 4; if(k === 0){ g.moveTo(-6, -6); g.lineTo(0, 6); g.lineTo(6, -6); } else if(k === 1){ g.moveTo(0, -7); g.lineTo(0, 7); g.moveTo(-5, -2); g.lineTo(5, 2); } else if(k === 2){ g.arc(0, 0, 5, 0, 5); } else { g.moveTo(-6, 0); g.lineTo(6, 0); g.moveTo(0, -6); g.lineTo(-4, 6); }
+    g.stroke(); g.restore(); }
+  g.lineWidth = 2; for(let i = 0; i < 6; i++){ const a = i / 6 * Math.PI * 2, b = a + Math.PI * 2 / 3 * 2; g.beginPath(); g.moveTo(Math.cos(a) * 100, Math.sin(a) * 100); g.lineTo(Math.cos(b) * 100, Math.sin(b) * 100); g.stroke(); }
+  _rune = new THREE.CanvasTexture(c); _rune.colorSpace = THREE.SRGBColorSpace; return _rune;
+}
+function legendWeapon(c, obj, hex, mats, ex){
+  const col = new THREE.Color(hex);
+  for(const m of mats){ if(m.emissive){ m.emissive.copy(col); m.emissiveIntensity = 0.9; } m.color.lerp(col, 0.25); m.metalness = Math.max(m.metalness || 0, 0.5); m.roughness = Math.min(m.roughness ?? 1, 0.35); }
+  const fl = new THREE.Object3D(); fl.userData.flash = mats; obj.add(fl); E.glints.push(fl);
+  // 무기 둘레 후광
+  const halo = new THREE.Sprite(new THREE.SpriteMaterial({ map: sparkTex(), color: hex, transparent: true, opacity: 0.7, depthWrite: false, blending: THREE.AdditiveBlending }));
+  const box = new THREE.Box3().setFromObject(obj); const sz = box.getSize(new THREE.Vector3()).length();
+  halo.scale.setScalar(Math.max(0.6, sz * 1.1)); obj.add(halo); halo.userData.halo = true; halo.userData.base = halo.scale.x; E.glints.push(halo);
+  addGlint(obj, 4, ex ? 10 : 7, 0.5, hex, 1.2);
+  // 발밑 룬 고리
+  for(const [r, sp, op] of [[1.25, 0.5, 0.75], [0.85, -0.8, 0.55]]){
+    const m = new THREE.Mesh(new THREE.PlaneGeometry(r * 2, r * 2), new THREE.MeshBasicMaterial({ map: runeTex(), color: hex, transparent: true, opacity: op, depthWrite: false, blending: THREE.AdditiveBlending }));
+    m.rotation.x = -Math.PI / 2; m.position.y = 0.07; c.wrap.add(m); m.userData.rune = sp; m.userData.op = op; E.glints.push(m);
+  }
+  // 몸을 감싸며 오르는 원소 불티
+  addGlint(c.wrap, 4, ex ? 14 : 9, 0.75, hex, 2.2);
 }
 export function updateGlints(t){
   for(let i = E.glints.length - 1; i >= 0; i--){
@@ -111,8 +148,11 @@ export function updateGlints(t){
     let top = g; while(top.parent) top = top.parent;
     if(!top.isScene){ E.glints.splice(i, 1); continue; }
     if(g.userData.spin){ g.rotation.y = t * g.userData.spin; g.children[0].rotation.y = t * 3; g.position.y = 1.9 + Math.sin(t * 2) * 0.08; continue; }
+    if(g.userData.flash){ const k = 0.75 + Math.sin(t * 3.2) * 0.35; for(const m of g.userData.flash) if(m.emissive) m.emissiveIntensity = k; continue; }
+    if(g.userData.halo){ g.material.opacity = 0.45 + Math.sin(t * 3.2) * 0.25; g.scale.setScalar(g.userData.base * (1 + Math.sin(t * 2.4) * 0.12)); continue; }
+    if(g.userData.rune){ g.rotation.z = t * g.userData.rune; g.material.opacity = g.userData.op * (0.75 + Math.sin(t * 2) * 0.25); continue; }
     if(g.userData.pulse){ g.material.opacity = 0.35 + Math.sin(t * 3) * 0.2; g.scale.setScalar(1 + Math.sin(t * 1.5) * 0.05); continue; }
-    g.children.forEach(s => { const k = (t * 0.6 + s.userData.h) % 1; const a = s.userData.o + t * 1.8; s.position.set(Math.cos(a) * s.userData.r, k * 0.9 - 0.1, Math.sin(a) * s.userData.r); s.scale.setScalar(0.18 * (1 - Math.abs(k - 0.5) * 1.6)); s.material.opacity = 1 - k; });
+    g.children.forEach(s => { const k = (t * 0.6 + s.userData.h) % 1; const a = s.userData.o + t * 1.8; s.position.set(Math.cos(a) * s.userData.r, k * g.userData.rise - 0.1, Math.sin(a) * s.userData.r); s.scale.setScalar(0.18 * (1 - Math.abs(k - 0.5) * 1.6)); s.material.opacity = 1 - k; });
   }
 }
 // 외곽선: 뒷면만 그린 복사본을 법선 방향으로 살짝 부풀려요 (뼈대 애니메이션도 같이 따라가요)
@@ -121,7 +161,36 @@ function outlineMat(color, w){
   m.onBeforeCompile = sh => { sh.vertexShader = sh.vertexShader.replace('#include <begin_vertex>', `#include <begin_vertex>\n transformed += normalize(normal) * ${w.toFixed(3)};`); };
   return m;
 }
-export function makeUnit(model, { hide = [], tint = null, weapon = null, shield = null, scale = 1, outline = 0x241c2a, gear = null } = {}){
+/* 영웅마다 옷 색·피부색을 다르게: 색표 그림에서 옷 색(갈색·금색·피부 제외)만 색상을 돌리고, 피부는 따로 물들여요 */
+const _looks = new Map();
+function lookTex(model, tex, look){
+  const k = model + JSON.stringify(look); if(_looks.has(k)) return _looks.get(k);
+  const img = tex.image; const c = document.createElement('canvas'); c.width = img.width; c.height = img.height; const g = c.getContext('2d'); g.drawImage(img, 0, 0);
+  const d = g.getImageData(0, 0, c.width, c.height); const a = d.data; const col = new THREE.Color(); const hsl = {};
+  const skin = look.skin ? new THREE.Color(look.skin) : null;
+  for(let i = 0; i < a.length; i += 4){
+    col.setRGB(a[i] / 255, a[i + 1] / 255, a[i + 2] / 255); col.getHSL(hsl); const h = hsl.h * 360;
+    const isSkin = h > 8 && h < 40 && hsl.s > 0.25 && hsl.s < 0.9 && hsl.l > 0.62;
+    if(isSkin){ if(skin) col.multiply(skin); }
+    else if(look.hue !== undefined && hsl.s > 0.2 && !(h >= 5 && h <= 62)){ col.setHSL(((h + look.hue) % 360 + 360) % 360 / 360, Math.min(1, hsl.s * (look.sat || 1)), Math.min(0.95, hsl.l * (look.val || 1))); }
+    else if(look.leather && hsl.s > 0.2 && h >= 5 && h <= 40 && hsl.l <= 0.62){ col.offsetHSL(look.leather / 360, 0, 0); }
+    a[i] = col.r * 255; a[i + 1] = col.g * 255; a[i + 2] = col.b * 255;
+  }
+  g.putImageData(d, 0, 0);
+  const t = new THREE.CanvasTexture(c); t.colorSpace = tex.colorSpace; t.flipY = tex.flipY; t.magFilter = tex.magFilter; t.minFilter = tex.minFilter; t.wrapS = tex.wrapS; t.wrapT = tex.wrapT;
+  _looks.set(k, t); return t;
+}
+/* 장비 아이콘용: 입는 모습과 같은 3D 부품(티어·세트·전용 색 그대로) */
+export function gearObject(it){
+  if(it.gem){ return new THREE.Mesh(new THREE.OctahedronGeometry(0.3), new THREE.MeshStandardMaterial({ color: it.gem, emissive: it.gem, emissiveIntensity: 0.45 + it.tier * 0.1, roughness: 0.2, metalness: 0.4 })); }
+  const part = E.parts[it.mesh]; const src = part ? part.mesh : E.props[it.mesh]; if(!src) return null;
+  const obj = src.clone(true); obj.position.set(0, 0, 0); obj.rotation.set(0, 0, 0); obj.scale.set(1, 1, 1);
+  const hex = it.ex && EXCL[it.ex] ? EXCL[it.ex].hex : it.set && SETS[it.set] ? SETS[it.set].hex : undefined;
+  tintPart(obj, it.tier, it.up || 0, [], it.slot === 'cape' || !!it.set, hex);
+  if(it.tier >= 4 && it.slot === 'weapon') obj.traverse(o => { if(o.isMesh && o.material.emissive){ o.material.emissive.set(hex !== undefined ? hex : TIER_HEX[4]); o.material.emissiveIntensity = 0.7; } });
+  return obj;
+}
+export function makeUnit(model, { hide = [], tint = null, weapon = null, shield = null, scale = 1, outline = 0x241c2a, gear = null, look = null } = {}){
   const root = SkeletonUtils.clone(E.models[model]);
   if(gear) hide = hide.concat(E.modelParts[model] || []);
   const mats = []; const lines = [];
@@ -130,6 +199,7 @@ export function makeUnit(model, { hide = [], tint = null, weapon = null, shield 
     if(hide.includes(o.name)){ o.visible = false; return; }
     o.material = o.material.clone(); mats.push(o.material);
     if(tint && !/Eyes/.test(o.name)) o.material.color.multiply(new THREE.Color(tint));
+    if(look && o.isSkinnedMesh && o.material.map) o.material.map = lookTex(model, o.material.map, look);
     lines.push(o);
   });
   const ol = outlineMat(outline, 0.022);
@@ -143,7 +213,10 @@ export function makeUnit(model, { hide = [], tint = null, weapon = null, shield 
   const addItem = (name, slot) => { if(!name || !slot || !E.props[name]) return; const it = E.props[name].clone(true); it.traverse(o => { if(o.isMesh){ o.material = o.material.clone(); mats.push(o.material); o.castShadow = true; } }); slot.add(it); return it; };
   addItem(weapon, slotR); addItem(shield, slotL);
   const wrap = new THREE.Group(); wrap.add(root); root.scale.setScalar(scale * 0.92);
-  if(gear) dressGear({ root, wrap, mats, slotR, slotL, addItem }, gear);
+  if(look && look.body){ root.scale.x *= look.body[0]; root.scale.z *= look.body[0]; root.scale.y *= look.body[1]; }
+  if(look && look.head){ const hb = root.getObjectByName('head'); if(hb) hb.scale.setScalar(look.head); }
+  let bodyMap = null; root.traverse(o => { if(o.isSkinnedMesh && !bodyMap && E.models[model]) { const src = E.models[model].getObjectByName(o.name); bodyMap = src && src.material && src.material.map; } });
+  if(gear) dressGear({ root, wrap, mats, slotR, slotL, addItem, look, bodyMap, model }, gear);
   const mixer = new THREE.AnimationMixer(root); const actions = {};
   const act = n => { if(!actions[n]){ const c = E.clips[n]; if(!c) return null; actions[n] = mixer.clipAction(c); } return actions[n]; };
   mats.forEach(m => { if(m.emissive){ m.userData.be = m.emissive.clone(); m.userData.bi = m.emissiveIntensity; } });

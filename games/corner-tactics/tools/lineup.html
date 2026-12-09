@@ -1,0 +1,27 @@
+<!doctype html><html><head><meta charset="utf-8"><base href="../"><title>lineup</title>
+<script type="importmap">{"imports":{"three":"./lib/three.module.min.js"}}</script>
+<style>body{margin:0;background:#e9e4da}canvas{display:block}</style></head><body>
+<canvas id="c"></canvas>
+<script type="module">
+import { E, THREE, loadAssets, makeUnit, play, updateGlints } from './js/engine.js';
+import { HEROES } from './js/data.js';
+import * as G from './js/gear.js';
+E.parts = E.parts || {};
+const W = 1600, H = 600; const r = new THREE.WebGLRenderer({ canvas: document.getElementById('c'), antialias: true, preserveDrawingBuffer: true }); r.setSize(W, H); r.outputColorSpace = THREE.SRGBColorSpace; r.toneMapping = THREE.ACESFilmicToneMapping;
+const sc = new THREE.Scene(); sc.background = new THREE.Color(0xe9e4da);
+sc.add(new THREE.HemisphereLight(0xfff1e0, 0x6b5a4a, 1.7)); const k = new THREE.DirectionalLight(0xffd7a8, 2.6); k.position.set(3, 5, 6); sc.add(k);
+const cam = new THREE.PerspectiveCamera(22, W / H, 0.1, 100); cam.position.set(0, 3.2, 26); cam.lookAt(0, 1.1, 0);
+await loadAssets();
+const q = new URLSearchParams(location.search); const mode = q.get('mode') || 'starter';
+const chs = [];
+HEROES.forEach((h, i) => {
+  let gear = (G.STARTER[h.id] || []).map((b, j) => { if(!b) return null; const it = G.makeItem(b, mode === 'legend' ? 4 : 0, 1); const B = G.itemBase(it); return { slot: it.slot, mesh: B.mesh, gem: B.gem, tier: it.tier, up: 0 }; });
+  if(mode === 'legend'){ const ex = G.makeExclusive(h.id, 5); const B = G.itemBase(ex); gear[0] = { slot: 'weapon', mesh: B.mesh, tier: 4, ex: h.id }; const sets = Object.keys(G.SETS); const st = sets[i % 4]; gear = gear.map((g, j) => g && j > 0 ? Object.assign(g, { tier: 3, set: st }) : g); gear[4] = { slot: 'charm', gem: 0xffd23f, tier: 3, set: st }; }
+  const ch = makeUnit(h.model, { tint: h.tint, look: h.look, gear });
+  ch.ring && (ch.ring.visible = false); ch.disc && (ch.disc.visible = false);
+  ch.obj.position.set((i - 3.5) * 1.9, 0, 0); ch.obj.rotation.y = 0.35; sc.add(ch.obj); play(ch, 'Idle'); chs.push(ch);
+});
+let t = 0; window.step = dt => { t += dt; chs.forEach(c => c.mixer.update(dt)); updateGlints(t); r.render(sc, cam); };
+const f = q.get('focus'); if(f !== null){ const x = (+f - 3.5) * 1.9; cam.position.set(x + 1.2, 2.6, 6.5); cam.lookAt(x, 1.0, 0); sc.background = new THREE.Color(0x3a3f4a); }
+window.step(0.5); window.ready = true;
+</script></body></html>

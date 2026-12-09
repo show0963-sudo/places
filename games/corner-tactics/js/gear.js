@@ -76,6 +76,29 @@ const AFFIX = [
 ];
 const PREFIX = ['', '단단한', '잿불', '달빛', '왕관의'];
 const LEGEND = { weapon: '서약의', off: '불굴의', head: '왕관의', cape: '새벽의', charm: '별의' };
+// 세트 장비: 같은 세트 2개·4개를 입으면 효과가 열리고, 세트 색으로 겉모습이 맞춰져요
+export const SETS = {
+  ember: { name: '잿불 서약', color: '#FF6A2A', hex: 0xff6a2a, two: { elem: 0.10 }, twoT: '원소 피해 +10%', four: { fireB: 0.3 }, fourT: '불 기술 피해 +30%' },
+  tide:  { name: '밀물 수호', color: '#3FA9F5', hex: 0x3fa9f5, two: { hp: 10 }, twoT: '체력 +10', four: { regen: 4 }, fourT: '차례마다 체력 4 회복' },
+  shade: { name: '그믐 걸음', color: '#8E7CFF', hex: 0x8e7cff, two: { backB: 0.15 }, twoT: '등 뒤 피해 +15%', four: { mov: 1 }, fourT: '이동 +1칸' },
+  link:  { name: '별 사슬', color: '#FFD23F', hex: 0xffd23f, two: { chainB: 0.03 }, twoT: '연계 단계당 피해 +3%p', four: { startG: 300 }, fourT: '전투 시작 턴 게이지 +30%' },
+};
+// 영웅 전용 전설 무기: 그 영웅만 들 수 있고, 대표 기술이 달라져요. 들기만 해도 원소 빛이 둘러요
+export const EXCL = {
+  harin: { base: 'w_sword', name: '새벽맹세', fx: 'holy', hex: 0xffe08a, sk: { bash: { pushX: 1, pow: 3 } }, t: '방패 밀치기 밀치기 +1칸·위력 +3' },
+  doyun: { base: 'w_gaxe', name: '산울림 도끼', fx: 'earth', hex: 0xd88b3a, sk: { hook: { range: 1 }, leap: { pow: 4 } }, t: '사슬 끌기 사거리 +1, 도약 강타 위력 +4' },
+  isol:  { base: 'w_staff', name: '잿불 홀', fx: 'fire', hex: 0xff5a1f, sk: { fireball: { elemX: 1 }, chain: { pow: 3 } }, t: '화염구 원소 피해 +25%, 연쇄 번개 위력 +3' },
+  seoha: { base: 'w_dagger', name: '그믐 송곳니', fx: 'shadow', hex: 0x9b6bff, sk: { stab: { pierce: 1 }, shadow: { cd: 1 } }, t: '찌르기 방어 절반 무시, 그림자 걸음 대기 −1' },
+  garam: { base: 'w_cbow', name: '별사냥 석궁', fx: 'star', hex: 0x6fd6ff, sk: { shoot: { range: 1 }, markrain: { pow: 3 } }, t: '사격 사거리 +1, 표식 화살비 위력 +3' },
+  nuri:  { base: 'w_wand', name: '물안개 가지', fx: 'water', hex: 0x4fc3f7, sk: { splash: { pow: 3 }, flood: { heal: 6 } }, t: '물줄기 위력 +3, 치유의 밀물 회복 +6' },
+  taeo:  { base: 'w_axe', name: '해오름 도끼', fx: 'sun', hex: 0xffb020, sk: { shove: { pushX: 1 }, quake: { pow: 3 } }, t: '어깨 밀기 밀치기 +1칸, 지진 위력 +3' },
+  raon:  { base: 'w_staff', name: '달시계 지팡이', fx: 'moon', hex: 0xb9a6ff, sk: { starbolt: { echo: 200 }, timewarp: { cd: 1 } }, t: '별똥 화살 쓰면 게이지 +20%, 시간 비틀기 대기 −1' },
+};
+export function makeExclusive(hid, ilv){ const e = EXCL[hid]; const it = makeItem(e.base, 4, ilv); it.ex = hid; it.aff.push(['atk', 2]); return it; }
+export function setCount(gear){ const c = {}; for(const it of gear) if(it && it.set) c[it.set] = (c[it.set] || 0) + 1; return c; }
+export function setBonus(gear){ const c = setCount(gear); const out = {}; const lines = [];
+  for(const id in c){ const S = SETS[id]; if(!S) continue; if(c[id] >= 2){ for(const k in S.two) out[k] = (out[k] || 0) + S.two[k]; lines.push(`${S.name} 2: ${S.twoT}`); } if(c[id] >= 4){ for(const k in S.four) out[k] = (out[k] || 0) + S.four[k]; lines.push(`${S.name} 4: ${S.fourT}`); } }
+  return { stats: out, lines, count: c }; }
 export const statLine = (k, v) => (AFFIX.find(a => a.k === k) || { t: x => `${k} +${x}` }).t(v);
 
 let _rng = Math.random;
@@ -88,7 +111,7 @@ export function makeItem(baseId, tier, ilv = 1){
   const pool = AFFIX.slice(); for(let i = 0; i < n; i++){ const a = pool.splice(Math.floor(_rng() * pool.length), 1)[0]; it.aff.push([a.k, a.v[Math.min(3, tier - 1 + (ilv >= 6 ? 1 : 0))] || a.v[0]]); }
   return it;
 }
-export function itemName(it){ const b = baseOf(it.base); return `${it.tier === 4 ? LEGEND[it.slot] : PREFIX[it.tier]} ${b.name}`.trim() + (it.up ? ` +${it.up}` : ''); }
+export function itemName(it){ const b = baseOf(it.base); if(it.ex && EXCL[it.ex]) return EXCL[it.ex].name + (it.up ? ` +${it.up}` : ''); if(it.set && SETS[it.set]) return `${SETS[it.set].name} ${b.name}` + (it.up ? ` +${it.up}` : ''); return `${it.tier === 4 ? LEGEND[it.slot] : PREFIX[it.tier]} ${b.name}`.trim() + (it.up ? ` +${it.up}` : ''); }
 export function itemBase(it){ return baseOf(it.base); }
 // 기본 능력치(티어·레벨·강화 반영)
 export function itemStats(it){
@@ -102,9 +125,9 @@ export function itemStats(it){
   for(const [k, v] of it.aff) out[k] = (out[k] || 0) + v;
   return out;
 }
-export function itemLines(it){ return Object.entries(itemStats(it)).filter(([, v]) => v).map(([k, v]) => statLine(k, (k === 'elem' || k === 'chainB' || k === 'backB') ? Math.round(v * 100) / 100 : v).replace('+-', '−')); }
-export function itemPower(it){ const s = itemStats(it); return Math.round((s.atk || 0) * 4 + (s.def || 0) * 4 + (s.hp || 0) + (s.spd || 0) * 1.2 + (s.elem || 0) * 60 + (s.chainB || 0) * 300 + (s.backB || 0) * 40 + (s.healB || 0) * 2); }
-export const canWear = (h, it) => { const b = baseOf(it.base); if(it.slot === 'weapon') return b.cls === h.wclass; if(it.slot === 'off') return b.cls === h.oclass; return true; };
+export function itemLines(it){ const L = Object.entries(itemStats(it)).filter(([, v]) => v).map(([k, v]) => statLine(k, (k === 'elem' || k === 'chainB' || k === 'backB') ? Math.round(v * 100) / 100 : v).replace('+-', '−')); if(it.ex && EXCL[it.ex]) L.push(`전용: ${EXCL[it.ex].t}`); if(it.set && SETS[it.set]){ const S = SETS[it.set]; L.push(`세트 2: ${S.twoT}`, `세트 4: ${S.fourT}`); } return L; }
+export function itemPower(it){ const s = itemStats(it); return Math.round((s.atk || 0) * 4 + (s.def || 0) * 4 + (s.hp || 0) + (s.spd || 0) * 1.2 + (s.elem || 0) * 60 + (s.chainB || 0) * 300 + (s.backB || 0) * 40 + (s.healB || 0) * 2) + (it.ex ? 40 : 0) + (it.set ? 10 : 0); }
+export const canWear = (h, it) => { const b = baseOf(it.base); if(it.ex && it.ex !== h.id) return false; if(it.slot === 'weapon') return b.cls === h.wclass; if(it.slot === 'off') return b.cls === h.oclass; return true; };
 export const upCost = it => Math.round((it.up + 1) * 12 * (1 + it.tier * 0.6));
 export const MAX_UP = 5;
 
@@ -115,7 +138,7 @@ export const STARTER = {
   isol: ['w_staff', null, 'h_hat', 'c_mage'],
   seoha: ['w_knife', 'o_knife', null, 'c_rogue'],
   garam: ['w_cbow', null, null, 'c_rogue'],
-  nuri: ['w_wand', 'o_book', 'h_hat', 'c_mage'],
+  nuri: ['w_wand', 'o_book', null, 'c_mage'],
   taeo: ['w_axe', 'o_wood', 'h_fur', 'c_barb'],
   raon: ['w_staff', 'o_book', null, 'c_mage'],
 };
@@ -133,14 +156,50 @@ export const promoteCost = star => ({ ash: star * 60, stone: star * 3 });
 export const SKILL_GATE = [{ lv: 1 }, { lv: 2 }, { star: 2 }];
 export const gateText = (g) => g.star ? `★${g.star} 승급 때 풀림` : `Lv ${g.lv}에 풀림`;
 export const skillOpen = (prog, i) => { const g = SKILL_GATE[i]; return g.star ? (prog.star || 1) >= g.star : (prog.lv || 1) >= g.lv; };
-// 기술 강화 점수: Lv 4마다 1점, 승급마다 1점. 기술마다 최대 3단계
+// 기술 갈래: 기술마다 뿌리 → 줄기 → 꽃 3단계, 단계마다 길 하나를 골라요 (Lv 4마다, 승급마다 1점)
+export const BR_TIERS = ['뿌리', '줄기', '꽃'];
 export const SK_MAX = 3;
-export const skillPoints = prog => Math.floor((prog.lv || 1) / 4) + ((prog.star || 1) - 1) - Object.values(prog.sk || {}).reduce((a, n) => a + (n - 1), 0);
-export const skLvText = (s, n) => n >= 3 ? '위력·대기 턴 강화 완료' : n === 2 ? `다음: 대기 턴 −1` : `다음: ${s.heal ? '회복 +4' : s.pow !== undefined ? '위력 +2' : '대기 턴 −1'}`;
+export function branchOpts(s, tier){
+  const o = [];
+  const dmg = s.pow !== undefined && !s.heal;
+  if(tier === 0){
+    if(s.heal) o.push({ id: 'pow', name: '깊은 샘', icon: '💧', d: '회복 +6', m: { heal: 6 } });
+    else if(dmg) o.push({ id: 'pow', name: '날 세우기', icon: '🗡️', d: '위력 +3', m: { pow: 3 } });
+    if(s.target !== 'self' && (s.range[1] >= 2 || s.target === 'ally')) o.push({ id: 'range', name: '멀리 뻗기', icon: '🎯', d: '사거리 +1칸', m: { range: 1 } });
+    const st = s.status && Object.keys(s.status).length;
+    if(st) o.push({ id: 'ext', name: '오래 남기', icon: '⏳', d: '거는 상태 +1턴', m: { ext: 1 } });
+    else if(s.swap) o.push({ id: 'ext', name: '깊은 표식', icon: '⏳', d: '바꾼 적 표식 +1턴', m: { ext: 1 } });
+    if(s.push || s.pull) o.push({ id: 'pushX', name: s.pull ? '더 세게 끌기' : '더 세게 밀기', icon: '💨', d: (s.pull ? '끌기' : '밀치기') + ' +1칸', m: { pushX: 1 } });
+    if((s.gauge && s.gauge < 1000) || s.gaugeAll) o.push({ id: 'gaugeX', name: '북소리', icon: '🥁', d: '주는 턴 게이지 +15%', m: { gaugeX: 150 } });
+    if(dmg && ['fire', 'bolt', 'frost', 'quake'].includes(s.el)) o.push({ id: 'elemX', name: '원소 심화', icon: '✨', d: '원소 피해 +25%', m: { elemX: 1 } });
+  } else if(tier === 1){
+    if(s.cd) o.push({ id: 'cd', name: '숨 고르기', icon: '🔁', d: '대기 턴 −1', m: { cd: 1 } });
+    o.push({ id: 'echo', name: '메아리', icon: '〰️', d: '쓰고 나면 내 턴 게이지 +20%', m: { echo: 200 } });
+    if(dmg) o.push({ id: 'pierce', name: '꿰뚫기', icon: '📌', d: '방어·방패 절반 무시', m: { pierce: 1 } });
+    else if(s.heal) o.push({ id: 'ward', name: '보호막', icon: '🛡️', d: '회복한 아군 수호 1턴', m: { ward: 1 } });
+  } else {
+    if(dmg){ o.push({ id: 'chainX', name: '연계 불씨', icon: '🔗', d: '맞히면 연계 +1단 더', m: { chainX: 1 } }); o.push({ id: 'leech', name: '생명 흡수', icon: '❤️', d: '준 피해 30% 회복', m: { leech: 0.3 } }); }
+    o.push({ id: 'haste', name: '바람 타기', icon: '🌬️', d: '쓰고 나면 내가 가속 1턴', m: { haste: 1 } });
+    if(!dmg) o.push({ id: 'rally', name: '함성', icon: '📣', d: '주변 2칸 아군 턴 게이지 +10%', m: { rally: 100 } });
+  }
+  return o.slice(0, 3);
+}
+const brOf = (prog, sid) => ((prog.br || {})[sid]) || [];
+export const branchPicked = brOf;
+export const skillPoints = prog => Math.floor((prog.lv || 1) / 4) + ((prog.star || 1) - 1) - Object.values(prog.br || {}).reduce((a, b) => a + b.length, 0);
+export const RESPEC_ASH = 30;
+// 고른 갈래를 하나의 보정값으로
+export function skillMod(prog, sid){
+  const s = SKILLS[sid]; const m = {};
+  brOf(prog, sid).forEach((bid, t) => { const op = branchOpts(s, t).find(x => x.id === bid); if(op) for(const k in op.m) m[k] = (m[k] || 0) + op.m[k]; });
+  return m;
+}
+export const brText = (prog, sid) => brOf(prog, sid).map((bid, t) => (branchOpts(SKILLS[sid], t).find(x => x.id === bid) || {}).name).filter(Boolean).join(' → ');
 export function heroStats(h, prog, gear){
   const lv = prog.lv || 1; const k = 1 + ((prog.star || 1) - 1) * 0.1;
   const st = { hp: Math.round((h.hp + (lv - 1) * 4) * k), atk: Math.round((h.atk + Math.floor((lv - 1) * 0.8)) * k), def: Math.round((h.def + Math.floor((lv - 1) / 3)) * k), spd: h.spd + Math.floor((lv - 1) / 2) + ((prog.star || 1) - 1) * 2, mov: h.mov, elem: 0, chainB: 0, backB: 0, healB: 0 };
   for(const it of gear) if(it){ const s = itemStats(it); for(const k in s) st[k] = (st[k] || 0) + s[k]; }
+  const sb = setBonus(gear).stats; for(const k in sb) st[k] = (st[k] || 0) + sb[k];
   st.power = Math.round(st.hp + st.atk * 4 + st.def * 4 + st.spd * 0.6 + st.elem * 60 + st.chainB * 300 + st.backB * 40);
   return st;
 }
@@ -150,24 +209,34 @@ export function battleMods(save){
   const m = {};
   for(const h of HEROES){
     const p = save.heroes[h.id]; if(!p) continue;
-    const st = heroStats(h, p, gearOf(save, h.id));
-    m[h.id] = { hp: st.hp - h.hp, atk: st.atk - h.atk, def: st.def - h.def, spd: st.spd - h.spd, mov: 0, elem: st.elem, chainB: st.chainB, backB: st.backB, healB: st.healB, skills: heroSkills(h, p), skLv: Object.assign({}, p.sk || {}), star: p.star || 1 };
+    const gear = gearOf(save, h.id); const st = heroStats(h, p, gear);
+    const mods = {}; for(const sid of h.skills){ mods[sid] = skillMod(p, sid); }
+    for(const it of gear) if(it && it.ex === h.id) for(const sid in EXCL[h.id].sk){ const em = EXCL[h.id].sk[sid]; mods[sid] = mods[sid] || {}; for(const k in em) mods[sid][k] = (mods[sid][k] || 0) + em[k]; }
+    m[h.id] = { hp: st.hp - h.hp, atk: st.atk - h.atk, def: st.def - h.def, spd: st.spd - h.spd, elem: st.elem, chainB: st.chainB, backB: st.backB, healB: st.healB, skills: heroSkills(h, p), skMod: mods, star: p.star || 1, mov: st.mov - h.mov, regen: st.regen || 0, fireB: st.fireB || 0, startG: st.startG || 0 };
   }
   return m;
 }
 export const gearOf = (save, hid) => SLOTS.map(s => { const uid = (save.heroes[hid].eq || {})[s.id]; return uid ? save.bag.find(i => i.uid === uid) : null; });
 
 /* ---------- 보상 ---------- */
-export function rollLoot(map, starsGot, firstClear, rng = Math.random){
+export function rollLoot(map, starsGot, firstClear, rng = Math.random, ctx = {}){
   _rng = rng;
   const out = []; const n = 1 + (starsGot >= 2 ? 1 : 0) + (firstClear ? 1 : 0) + (map.boss ? 1 : 0);
   for(let i = 0; i < n; i++){
     const r = rng() * 100 + map.lv * 3 + starsGot * 4 + (map.boss ? 25 : 0);
     const tier = r > 128 ? 4 : r > 100 ? 3 : r > 72 ? 2 : r > 40 ? 1 : 0;
     const slot = pick(['weapon', 'weapon', 'off', 'head', 'cape', 'charm', 'charm']);
-    out.push(makeItem(pick(BASES[slot]).id, tier, map.lv));
+    const it = makeItem(pick(BASES[slot]).id, tier, map.lv);
+    if(tier >= 2 && map.lv >= 3 && rng() < (tier >= 4 ? 0.25 : 0.35)) it.set = pick(Object.keys(SETS));
+    out.push(it);
   }
   if(map.boss && firstClear && !out.some(i => i.tier === 4)) out[0] = makeItem(pick(BASES.weapon).id, 4, map.lv);
+  // 전용 무기: 보스 첫 승리면 꼭, 전설이 나오면 가끔 — 원정대 중 아직 없는 영웅 것
+  const need = (ctx.party || []).filter(id => EXCL[id] && !(ctx.owned || []).includes(id));
+  if(need.length){
+    const li = out.findIndex(i => i.tier === 4 && !i.set);
+    if((map.boss && firstClear) || (li >= 0 && rng() < 0.35)){ const ex = makeExclusive(pick(need), map.lv); if(li >= 0) out[li] = ex; else out.push(ex); }
+  }
   _rng = Math.random;
   return out;
 }
