@@ -52,6 +52,7 @@ const ACH = [
   {id:'pend20', name:'박자 사이로', desc:'메트로놈 진자 밑을 맞지 않고 누적 20번 지나가요'},
   {id:'pend10', name:'진자 멈추기', desc:'A현 공명으로 메트로놈 진자를 누적 10번 멈춰요'},
   {id:'hedge5', name:'가시 다듬기', desc:'가시 고슴도치를 누적 5마리 쓰러뜨려요'},
+  {id:'secret10', name:'숨은 울림', desc:'A현 공명으로 숨은 울림 상자를 누적 10개 찾아요'},
   {id:'hedgeBack', name:'등 뒤의 연주', desc:'공명 없이 뒤에서 쳐서 가시 고슴도치를 3마리 쓰러뜨려요'},
 ];
 function grant(id){ if(save.ach[id]) return; save.ach[id] = Date.now(); persist(); toast(`업적 · ${ACH.find(a => a.id === id).name}`, true); sfx('ach'); }
@@ -237,7 +238,7 @@ function startStage(si, weekly){
   }
   L.pipes = []; // 오르간 관: 맨 위 칸에서 바람 기둥이 7칸 위로 솟아요
   for(let y = 0; y < ROWS; y++) for(let x = 0; x < L.w; x++) if(L.g[y][x] === 'V' && (y === 0 || L.g[y - 1][x] !== 'V')){ let top = y - 1, n = 0; while(top >= 0 && n < 7 && !solidCh(L.g[top][x])){ top--; n++; } L.pipes.push({x, y, top:top + 1, ph:(x * .37) % 3.2, on:0}); }
-  placePendulums(si);
+  placePendulums(si); placeSecrets(si);
   const hp = 5 + save.up.hp;
   P = {x:start[0] + .5, y:start[1] + 1, vx:0, vy:0, face:1, onG:true, coyote:0, buf:0, jumps:0, hp:st.weekly ? 1 : hp, maxHp:st.weekly ? 1 : hp, inv:0, atkT:0, combo:0, comboT:0, cd:{G:0, A:0, E:0}, run:0, land:0, spawn:[start[0] + .5, start[1] + 1], safe:[start[0] + .5, start[1] + 1], dead:0, scarf:[]};
   for(let i = 0; i < 10; i++) P.scarf.push({x:P.x, y:P.y - 1.1, px:P.x, py:P.y - 1.1});
@@ -248,6 +249,19 @@ function startStage(si, weekly){
   const tips = [['move', IS_TOUCH ? '왼쪽 단추로 걷고, D(도약)로 뛰어요. G(활)로 적을 그어요.' : '← → 로 걷고 스페이스나 S로 뛰어요. A키가 G현(활)이에요.'], ['gate', '울림문 앞에서는 위에 보이는 순서대로 현을 켜요.']];
   if(si === 0 && !save.seenTip.move){ save.seenTip.move = 1; setTimeout(() => toast(tips[0][1], true), 600); }
   $('hStage').textContent = (st.weekly ? '이번 주 · ' : '') + D.name;
+}
+// 숨은 울림 상자: 2스테이지부터 땅 위 빈칸에 둘 숨어 있어요. A현 공명이 닿으면 드러나요
+function placeSecrets(si){
+  const D = STAGES[si]; if(si < 1) return; const n = 2;
+  const groundAt = x => { for(let y = 2; y < ROWS; y++) if(solidCh(tileAt(x, y))) return y; return -1; };
+  for(let k = 0; k < n; k++){
+    const a = Math.floor(L.w * (.08 + k * .45)), b = Math.floor(L.w * (.5 + k * .42)); let pickX = -1;
+    for(let t = 0; t < 200 && pickX < 0; t++){ const x = a + Math.floor(hash(si * 13 + k, t * 7 + 1) * (b - a)), g = groundAt(x); if(g < 4) continue;
+      if(groundAt(x - 1) !== g || groundAt(x + 1) !== g) continue; if(tileAt(x, g - 1) !== ' ' || tileAt(x, g - 2) !== ' ' || tileAt(x, g - 3) !== ' ') continue;
+      if(L.bossAt && x > L.bossAt - 4) continue; if(items.some(i => Math.abs(i.x - x) < 3 && Math.abs(i.y - g) < 4) || L.lamps.some(l => Math.abs(l.x - x) < 3) || foes.some(f => Math.abs(f.x - x) < 3)) continue;
+      if(L.pends && L.pends.some(p => Math.abs(p.x - x) < 5)) continue; pickX = x;
+      items.push({k:'Q', x:x + .5, y:g - .5, hid:true, rev:0, id:k}); }
+  }
 }
 // 메트로놈 진자: 3스테이지부터 평평한 땅 위 천장 없는 곳에 걸려 박자에 맞춰 흔들려요. A 공명으로 잠깐 멈춰요
 function placePendulums(si){
@@ -369,6 +383,7 @@ function wave(){
     if(tileAt(x, y) === 'C' && Math.hypot(x + .5 - P.x, y + .5 - (P.y - .7)) < R + 1){ L.g[y][x] = ' '; burst(x + .5, y + .5, ['#B8F5C8', '#34C759', '#FFFFFF'], 10, 5); fx.push({shardC:true, x:x + .5, y:y + .5, t:.6, max:.6}); sfx('crystal'); }
   }
   if(L.pends) for(const p of L.pends){ const [bx, by] = pendBob(p); if(Math.hypot(bx - P.x, by - (P.y - .7)) < R + 1.2 && !(p.stop > 0)){ p.stop = 2.6; save.stats.pendStop = (save.stats.pendStop || 0) + 1; if(save.stats.pendStop >= 10) grant('pend10'); texts.push({x:bx, y:by - 1, s:'진자 멈춤!', c:COL.A, t:.9}); burst(bx, by, ['#C9F5D5', '#FFE3A0'], 10, 4); } }
+  for(const it of items) if(it.k === 'Q' && it.hid && Math.hypot(it.x - P.x, it.y - (P.y - .7)) < R + 1.2){ it.hid = false; it.rev = 1; sfx('sheet'); burst(it.x, it.y, ['#C9F5D5', '#FFE08A', '#FFFFFF'], 18, 4); texts.push({x:it.x, y:it.y - 1, s:'숨은 울림 상자!', c:COL.A, t:1.1}); }
   if(boss) bossWave(R);
 }
 function arrow(){
@@ -484,6 +499,8 @@ function take(it){
   if(it.k === 'n'){ it.got = true; st.shards++; save.shards++; save.stats.shards++; if(save.stats.shards >= 500) grant('shard500'); sfx('shard'); burst(it.x, it.y, ['#FFE08A'], 4, 1.5); }
   else if(it.k === '*'){ if(it.taken) return; it.taken = true; it.got = true; st.sheets.push(it.id); sfx('sheet'); toast('잃어버린 악보를 찾았어요'); burst(it.x, it.y, ['#FFFFFF', '#FFE08A', '#FFB020'], 30, 5); }
   else if(it.k === 'h'){ it.got = true; P.hp = P.maxHp; sfx('lamp'); updateHud(); }
+  else if(it.k === 'Q'){ if(it.hid) return; it.got = true; st.shards += 5; save.shards += 5; save.stats.shards += 5; P.hp = Math.min(P.maxHp, P.hp + 1); st.secrets = (st.secrets || 0) + 1;
+    save.stats.secrets = (save.stats.secrets || 0) + 1; if(save.stats.secrets >= 10) grant('secret10'); sfx('relic'); shake = .25; burst(it.x, it.y, [COL.A, '#FFE08A', '#FFFFFF'], 34, 6); toast('숨은 울림 상자 · 울림 조각 +5, 체력 +1'); updateHud(); }
   else if(it.k === 'R'){ it.got = true; if(!save.abil.includes(it.abil)) save.abil.push(it.abil); persist(); sfx('relic'); shake = .5; vib([30, 40, 60]);
     burst(it.x, it.y, [COL.G, COL.D, COL.A, COL.E, '#FFFFFF'], 50, 7);
     const msg = {A:['A현 · 공명', '수정 벽과 딱정벌레 껍질을 깨요. 초록 메아리 발판도 깨워요.'], DJ:['D현의 메아리', '공중에서 한 번 더 뛰어요.'], E:['E현 · 화살', '가까운 과녁을 따라가는 고음 화살. 먼 스위치를 맞혀 룬 문을 열어요.']}[it.abil];
@@ -834,6 +851,14 @@ function drawItems(D){
     if(it.k === 'n'){ glow(sx, sy + bob, S * .55, 'rgba(255,214,120,.5)'); ctx.fillStyle = '#FFE08A'; ctx.beginPath(); ctx.ellipse(sx - S * .05, sy + bob + S * .08, S * .09, S * .07, -.4, 0, TAU); ctx.fill(); ctx.strokeStyle = '#FFE08A'; ctx.lineWidth = Math.max(1.5, S * .04); ctx.beginPath(); ctx.moveTo(sx + S * .03, sy + bob + S * .07); ctx.lineTo(sx + S * .03, sy + bob - S * .15); ctx.quadraticCurveTo(sx + S * .12, sy + bob - S * .1, sx + S * .14, sy + bob - S * .04); ctx.stroke(); }
     else if(it.k === '*'){ glow(sx, sy + bob, S * 1.3, it.got ? 'rgba(255,255,255,.18)' : 'rgba(255,240,200,.55)'); ctx.save(); ctx.translate(sx, sy + bob); ctx.rotate(Math.sin(T * 1.5) * .15); ctx.globalAlpha = it.got ? .35 : 1; ctx.fillStyle = '#FFF8E8'; roundRect(-S * .22, -S * .28, S * .44, S * .56, S * .05); ctx.fill(); ctx.strokeStyle = '#B5651D'; ctx.lineWidth = 1; for(let k = 0; k < 4; k++){ ctx.beginPath(); ctx.moveTo(-S * .16, -S * .16 + k * S * .09); ctx.lineTo(S * .16, -S * .16 + k * S * .09); ctx.stroke(); } ctx.fillStyle = '#B5651D'; ctx.beginPath(); ctx.arc(-S * .05, S * .03, S * .04, 0, TAU); ctx.arc(S * .07, -S * .06, S * .04, 0, TAU); ctx.fill(); ctx.restore(); ctx.globalAlpha = 1; }
     else if(it.k === 'h'){ glow(sx, sy + bob, S * .7, 'rgba(255,90,95,.5)'); heart(sx, sy + bob, S * .22, '#FF6B6B'); }
+    else if(it.k === 'Q'){
+      if(it.hid){ const ph = (T * .45 + it.id * .37) % 1; if(ph < .25){ const a = Math.sin(ph / .25 * Math.PI) * .5; ctx.save(); ctx.globalAlpha = a; ctx.strokeStyle = '#C9F5D5'; ctx.lineWidth = 1.5; ctx.beginPath(); ctx.arc(sx, sy, S * (.2 + ph * 1.6), 0, TAU); ctx.stroke(); ctx.restore(); } continue; }
+      it.rev = Math.max(0, it.rev - 1 / 60); const sc = 1 + it.rev * .5, w = S * .62 * sc, h = S * .44 * sc, cy = sy + S * .28 - h / 2;
+      glow(sx, cy, S * 1.5, 'rgba(52,199,89,' + (.35 + Math.sin(T * 4) * .12) + ')');
+      ctx.fillStyle = '#6B4424'; roundRect(sx - w / 2, cy - h / 2, w, h, S * .06); ctx.fill();
+      ctx.fillStyle = '#8A5A30'; roundRect(sx - w / 2, cy - h / 2 - S * .1 * sc, w, S * .18 * sc, S * .06); ctx.fill();
+      ctx.strokeStyle = '#FFE08A'; ctx.lineWidth = Math.max(1.5, S * .045); ctx.strokeRect(sx - w / 2 + 1, cy - h / 2 - S * .1 * sc, w - 2, h + S * .1 * sc);
+      ctx.fillStyle = COL.A; ctx.font = `900 ${Math.round(S * .3 * sc)}px Pretendard Variable, sans-serif`; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText('♪', sx, cy + S * .04); ctx.textBaseline = 'alphabetic'; }
     else if(it.k === 'R'){ const c = COL[it.abil === 'DJ' ? 'D' : it.abil]; glow(sx, sy + bob, S * 2.4, hexA(c, .5)); ctx.save(); ctx.translate(sx, sy + bob); ctx.rotate(T); for(let k = 0; k < 4; k++){ ctx.rotate(TAU / 4); ctx.fillStyle = hexA(c, .8); ctx.beginPath(); ctx.ellipse(S * .32, 0, S * .22, S * .06, 0, 0, TAU); ctx.fill(); } ctx.restore(); ctx.fillStyle = '#FFFFFF'; ctx.font = `900 ${S * .42}px Pretendard Variable, sans-serif`; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText(it.abil === 'DJ' ? 'D²' : it.abil, sx, sy + bob + 1); ctx.textBaseline = 'alphabetic'; }
     else if(it.k === 'S'){ const c = it.lit ? '#9CF0B0' : '#2F9BFF'; glow(sx, sy, S * (it.lit ? 1.4 : 1), hexA(c, it.lit ? .6 : .35 + Math.sin(T * 4) * .15)); ctx.fillStyle = INK; ctx.beginPath(); ctx.arc(sx, sy, S * .3, 0, TAU); ctx.fill(); ctx.strokeStyle = c; ctx.lineWidth = 2.5; ctx.beginPath(); ctx.arc(sx, sy, S * .2, 0, TAU); ctx.stroke(); ctx.beginPath(); ctx.arc(sx, sy, S * .07, 0, TAU); ctx.fillStyle = c; ctx.fill(); }
     else if(it.k === 'X'){ const h = S * 3.2; ctx.fillStyle = INK; ctx.beginPath(); ctx.moveTo(sx - S * .9, sy); ctx.lineTo(sx - S * .9, sy - h * .65); ctx.quadraticCurveTo(sx, sy - h * 1.1, sx + S * .9, sy - h * .65); ctx.lineTo(sx + S * .9, sy); ctx.lineTo(sx + S * .6, sy); ctx.lineTo(sx + S * .6, sy - h * .62); ctx.quadraticCurveTo(sx, sy - h * .95, sx - S * .6, sy - h * .62); ctx.lineTo(sx - S * .6, sy); ctx.fill();
@@ -1046,7 +1071,7 @@ function hudTick(){
   updateGateHint(); tipCheck();
 }
 // 처음 만나는 것마다 한 번씩 알려 줘요
-const TIP_TXT = {q:'가시 고슴도치는 앞을 가시 방패로 막아요 · 머리 위로 뛰어넘어 등 뒤를 치거나, A현 공명으로 가시를 풀어요', M:'메트로놈 진자가 박자에 맞춰 흔들려요 · 진자가 멀어질 때 지나가거나, A현 공명으로 잠깐 멈춰요', r:'현 거미는 실에 매달려 있다가 바로 밑을 지나가면 툭 떨어져요 · 눈이 하얘지면 비켜요, G현이나 E현 화살로 끊어요', V:'금빛 오르간 관이 숨을 내쉬면 바람 기둥이 생겨요 · 위에 서면 높이 떠올라요 (2초 불고 1초 쉬어요)', k:'북 두꺼비가 배를 부풀리면 땅울림이 와요 · 뛰어서 넘거나 A현 공명으로 뒤집어요', J:'보라 공명 꽃을 밟으면 높이 튀어 올라요 · 공중에서 한 번 더 뛸 수 있어요', g:'G 글자가 새겨진 발판은 G현(활)을 켜면 3초 동안 밟을 수 있어요', d:'D 발판은 뛰면(D현) 잠깐 단단해져요', a:'A 발판은 A현 공명을 켜면 깨어나요', e:'E 발판은 E현 화살을 쏘면 깨어나요', C:'초록 수정은 A현 공명으로 깨요 · 가까이 가서 켜요', S:'푸른 과녁을 E현 화살로 맞히면 룬 문이 열려요', fall:'떨어지면 체력 1을 잃고 마지막으로 밟은 땅으로 돌아와요'};
+const TIP_TXT = {Q:'반짝이는 고리가 보이면 그 근처에서 A현 공명을 켜 보세요 · 숨은 울림 상자가 드러나요', q:'가시 고슴도치는 앞을 가시 방패로 막아요 · 머리 위로 뛰어넘어 등 뒤를 치거나, A현 공명으로 가시를 풀어요', M:'메트로놈 진자가 박자에 맞춰 흔들려요 · 진자가 멀어질 때 지나가거나, A현 공명으로 잠깐 멈춰요', r:'현 거미는 실에 매달려 있다가 바로 밑을 지나가면 툭 떨어져요 · 눈이 하얘지면 비켜요, G현이나 E현 화살로 끊어요', V:'금빛 오르간 관이 숨을 내쉬면 바람 기둥이 생겨요 · 위에 서면 높이 떠올라요 (2초 불고 1초 쉬어요)', k:'북 두꺼비가 배를 부풀리면 땅울림이 와요 · 뛰어서 넘거나 A현 공명으로 뒤집어요', J:'보라 공명 꽃을 밟으면 높이 튀어 올라요 · 공중에서 한 번 더 뛸 수 있어요', g:'G 글자가 새겨진 발판은 G현(활)을 켜면 3초 동안 밟을 수 있어요', d:'D 발판은 뛰면(D현) 잠깐 단단해져요', a:'A 발판은 A현 공명을 켜면 깨어나요', e:'E 발판은 E현 화살을 쏘면 깨어나요', C:'초록 수정은 A현 공명으로 깨요 · 가까이 가서 켜요', S:'푸른 과녁을 E현 화살로 맞히면 룬 문이 열려요', fall:'떨어지면 체력 1을 잃고 마지막으로 밟은 땅으로 돌아와요'};
 function tip(k){ if(save.seenTip[k] || toastBusy()) return false; save.seenTip[k] = 1; persist(); toast(TIP_TXT[k], true); return true; }
 function toastBusy(){ return $('toast').classList.contains('on') && $('toast').classList.contains('big'); }
 function tipCheck(){
@@ -1057,6 +1082,7 @@ function tipCheck(){
     else if(c === 'C' && has('A')){ if(tip('C')) return; }
     else if(c === 'J'){ if(tip('J')) return; }
     else if(c === 'V'){ if(tip('V')) return; } }
+  if(has('A')) for(const it of items) if(it.k === 'Q' && it.hid && Math.abs(it.x - P.x) < 7 && Math.abs(it.y - P.y) < 5){ if(tip('Q')) return; }
   if(L.pends) for(const p of L.pends) if(p.x - P.x < 12 && p.x > P.x - 1){ if(tip('M')) return; }
   for(const f of foes) if(f.k === 'k' && !f.dead && Math.abs(f.x - P.x) < 11 && Math.abs(f.y - P.y) < 6){ if(tip('k')) return; }
   for(const f of foes) if(f.k === 'q' && !f.dead && Math.abs(f.x - P.x) < 10 && Math.abs(f.y - P.y) < 6){ if(tip('q')) return; }
