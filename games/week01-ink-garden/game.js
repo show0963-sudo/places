@@ -703,7 +703,7 @@ function update(dt){
   // 생성
   if(!boss){
     const t = time / 60;
-    const rate = 1 + t * 1.2 + t * t * .3;
+    const rate = (1 + t * 1.2 + t * t * .3) * (time < 60 ? 1.5 - time / 60 * .5 : 1); // 첫 1분은 심심하지 않게 더 자주
     spawnAcc += rate * dt;
     const cap = Math.min(340, 120 + t * 26);
     while(spawnAcc >= 1){
@@ -1653,6 +1653,8 @@ function startRun(){
   setTimeout(() => $('hint').style.opacity = 0, 7500);
   Music.mode = 'calm'; Music.intensity = 0; if(save.set.music) Music.start();
   sfx('level');
+  // 시작하자마자 화면 안에서 먹물 방울이 번져 나와요(첫 1초부터 할 일이 보이게)
+  setTimeout(() => { if(state !== 'play') return; const n = 6, r = Math.min(W, H) / zoom * .4; for(let i = 0; i < n; i++){ const a = -Math.PI * (.15 + i / (n - 1) * .7); bfx.push({mark:true, x:P.x + Math.cos(a) * r, y:P.y + Math.sin(a) * r, t:0, max:.7 + i * .06, kind:'blot'}); } }, 700);
 }
 function pause(){
   state = 'pause'; stick.on = false;
