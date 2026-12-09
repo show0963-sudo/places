@@ -133,14 +133,15 @@ export const UI = {
     tw.onclick = () => { sfx.click(); if(!s.unlocked.tower){ toast('섬 3을 깨면 열려요!'); return; } g.startRun('tower'); };
     document.querySelectorAll('[data-open]').forEach(b => b.onclick = () => { initAudio(); sfx.click(); ({ forge: openForge, ach: openAch, rank: openRank, help: openHelp, settings: () => openSettings(false) })[b.dataset.open](); });
   },
-  result({ win, r, dust, entries, towerScore }){
+  result({ win, r, dust, entries, towerScore, prevBest }){
     UI.showHud(false); $('camp').hidden = true;
     const tower = r.diff === 'tower';
     const reached = tower ? `${r.floor}층까지` : win ? '원정 성공' : `${ISLANDS[r.island].name} ${r.room + 1}/5`;
     openModal(`<h2>${win ? '🌟 별조각을 모두 되찾았어요!' : tower ? '🗼 탑 도전 끝' : '원정이 끝났어요'}</h2><p class="lead">${esc(HEROES[r.hero].name)} · ${reached} · ${mmss(r.time)}</p>
-      <div class="res-grid"><div><small>${tower ? '탑 점수' : '점수'}</small><b>${fmt(tower ? towerScore : r.score)}</b></div><div><small>쓰러뜨린 해골</small><b>${fmt(r.kills)}</b></div><div><small>정예·보스</small><b>${r.elites} · ${r.bosses}</b></div><div><small>받은 축복</small><b>${r.blessCount}</b></div><div><small>모은 동전</small><b>${fmt(r.coinsTotal)}</b></div><div><small>얻은 별가루</small><b>💎 ${fmt(dust)}</b></div></div>
+      <div class="res-grid" id="resGrid"><div><small>${tower ? '탑 점수' : '점수'}</small><b id="resScore">${fmt(tower ? towerScore : r.score)}</b></div><div><small>쓰러뜨린 해골</small><b>${fmt(r.kills)}</b></div><div><small>정예·보스</small><b>${r.elites} · ${r.bosses}</b></div><div><small>받은 축복</small><b>${r.blessCount}</b></div><div><small>모은 동전</small><b>${fmt(r.coinsTotal)}</b></div><div><small>얻은 별가루</small><b>💎 ${fmt(dust)}</b></div></div>
       <div id="rankSubmit"></div>
       <div class="foot"><button class="btn" id="rShare">결과 복사</button><button class="btn" id="rCamp">캠프로</button><button class="btn primary" id="rAgain">다시 떠나기</button></div>`);
+    if(window.ResultKit && !tower) ResultKit.show($('resScore'), r.score, prevBest, $('resGrid'));
     if(window.GameRank) GameRank.renderSubmit($('rankSubmit'), { entries, label: tower ? `탑 ${r.floor}층` : `점수 ${fmt(r.score)}` });
     $('rCamp').onclick = () => { G().quitToCamp(); };
     $('rAgain').onclick = () => { closeModal(); G().startRun(r.diff); };

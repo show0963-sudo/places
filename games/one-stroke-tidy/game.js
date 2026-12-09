@@ -433,6 +433,7 @@ function endTA(){
   $('taTitle').textContent = ta.score > best ? '새 최고 기록이에요' : '시간이 다 됐어요';
   $('taRSolved').textContent = ta.solved; $('taRCells').textContent = ta.cells; $('taRBest').textContent = (save.taBest || 0).toLocaleString();
   $('taRScore').textContent = ta.score.toLocaleString();
+  if(window.ResultKit) ResultKit.show($('taRScore'), ta.score, best);
   $('taUnlocks').innerHTML = unlockedNow.map(t => `<div>${t}</div>`).join('');
   if(window.GameRank && ta.score > 0) GameRank.renderSubmit($('taSubmit'), {entries:[{board:'ta', score:ta.score, detail:{n:ta.solved, c:ta.cells}}, {board:'ta-week:' + GameRank.weekKey(), score:ta.score, detail:{n:ta.solved, c:ta.cells}}], label:'점수 ' + ta.score.toLocaleString()});
   else $('taSubmit').innerHTML = '';
