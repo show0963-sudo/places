@@ -555,6 +555,7 @@ function hookThrow(e){
   e.state = 'cool'; e.t = 1.2; e.stunVuln = true; later(1.2, () => { e.stunVuln = false; }); play(e.ch, 'Hit_B', { loop: false, restart: true, speed: 0.5 });
 }
 // 거미줄: 내 자리에 보라 원 → 그물이 떨어져 6초 동안 끈적한 거미줄이 깔려요. 위에선 느려지고, 구르면 찢어요
+const OVERFLOW_R = 6;
 const DRUM_R = 7, DRUM_T = 3.5, DRUM_SPD = 1.45;
 let webTex = null;
 function webTexture(){ if(webTex) return webTex; const c = document.createElement('canvas'); c.width = c.height = 256; const g = c.getContext('2d'); g.translate(128, 128); g.strokeStyle = 'rgba(255,255,255,.95)'; g.lineWidth = 3;
@@ -823,7 +824,16 @@ function damageEnemy(e, amt, o = {}){
     // 맞으면 잠깐 움찔(정예·보스·공격 준비 중은 안 함)
     if(!e.boss && !e.elite && e.state === 'chase' && !guarded && Math.random() < 0.5){ e.state = 'hurt'; e.t = 0.22; play(e.ch, pick(['Hit_A', 'Hit_B']), { loop: false, restart: true, speed: 1.6 }); }
   }
-  if(e.hp <= 0){ if(e.boss) killBoss(e); else killEnemy(e); }
+  if(e.hp <= 0){ const over = !e.boss && bl('overflow') && !o.overflow ? -e.hp : 0; if(e.boss) killBoss(e); else killEnemy(e); if(over >= 1) overflowHit(e, over); }
+}
+// 넘치는 힘: 적을 쓰러뜨리고 남은 피해가 가장 가까운 적에게 별빛 줄기로 넘어가요(한 번만)
+function overflowHit(e, over){
+  let best = null, bd = OVERFLOW_R; for(const o of enemies){ if(o.dead || o === e || o.state === 'spawn') continue; const d = Math.hypot(o.x - e.x, o.z - e.z); if(d < bd){ bd = d; best = o; } }
+  if(!best) return; const dmg = over * (0.6 + 0.3 * bl('overflow'));
+  const n = 10; for(let i = 0; i <= n; i++){ const t = i / n; parts.emit(lerp(e.x, best.x, t), 1.2 + Math.sin(t * Math.PI) * 1.2, lerp(e.z, best.z, t), { n: 2, color: [0xFFD23F, 0xFFFFFF], speed: 1, up: 0.5, life: 0.35 }); }
+  FX.burst(best.x, 1.2, best.z, 0xFFD23F, 2); floaters.add(best.x, 3, best.z, '넘침!', 'crit');
+  statAdd('overflows'); if((save.stats.overflows || 0) >= 30) unlock('overflow30');
+  damageEnemy(best, dmg, { noProc: true, overflow: true });
 }
 function killEnemy(e){
   if(e.dead) return; e.dead = true; e.deadT = 1.6;
