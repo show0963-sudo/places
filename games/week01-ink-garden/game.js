@@ -879,7 +879,21 @@ function bossAI(e, dx, dy, d){
   if(phase2 && !e.p2){ e.p2 = true; e.cd = 1.2; shake = Math.max(shake, .8); sfx('boss'); toast('보스가 화났어요! 공격이 빨라져요', true);
     for(let i = 0; i < 3; i++) bfx.push({ring:true, x:e.x, y:e.y, t:-i * .18, max:.7, r:e.r * 5, col:'#E0352B', w:8}); return; }
   if(e.cd > 0) return;
-  e.pat = ((e.pat || 0) + 1) % 4;
+  e.pat = ((e.pat || 0) + 1) % (phase2 ? 5 : 4);
+  if(e.pat === 4){ // 필살기: 군주는 먹물 비, 여왕은 번짐 파도
+    if(e.kind === 'queen'){
+      toast('번짐 파도 · 물결의 빈틈으로 빠져나가요', true); sfx('elite');
+      const g0 = Math.atan2(P.y - e.y, P.x - e.x) + rnd(-1.2, 1.2);
+      sfx('wave'); for(let i = 0; i < 3; i++) bfx.push({wave:true, x:e.x, y:e.y, t:-.5 - i * 1.0, max:2.2, r0:e.r, r1:720, gap:g0 + i * 2.1, gw:.55, hit:false});
+      e.cd = 4.6;
+    } else {
+      toast('먹물 비 · 빨간 원 밖으로 피해요', true); sfx('elite');
+      for(let i = 0; i < 9; i++){ const lead = i * .28; bfx.push({drop:true, x:0, y:0, t:-lead, max:1.0, r:66, aim:true}); }
+      e.cd = 4.2;
+    }
+    for(let i = 0; i < 2; i++) bfx.push({ring:true, x:e.x, y:e.y, t:-i * .15, max:.6, r:e.r * 3.5, col:'#E0352B', w:6});
+    shake = Math.max(shake, .4); return;
+  }
   const a0 = Math.random() * TAU;
   if(e.pat === 0){ // 사방 탄: 먼저 먹물을 모으는 고리
     e.st = 'charge'; e.cd = .7; bfx.push({gather:true, x:e.x, y:e.y, t:0, max:.7, r:e.r * 3.4, follow:e});
@@ -905,7 +919,11 @@ function bossAI(e, dx, dy, d){
 // 보스 연출: 먹물 웅덩이, 퍼지는 고리, 모이는 고리, 소환 표시, 하얀 번쩍임
 function updateBossFx(dt){
   for(const f of bfx){ f.t += dt; if(f.follow){ f.x = f.follow.x; f.y = f.follow.y; }
-    if(f.mark && f.t >= f.max && !f.done){ f.done = true; makeEnemy(f.kind, f.x, f.y); puff(f.x, f.y, '#111216', 6, 120); } }
+    if(f.mark && f.t >= f.max && !f.done){ f.done = true; makeEnemy(f.kind, f.x, f.y); puff(f.x, f.y, '#111216', 6, 120); }
+    if(f.drop){ if(f.aim && f.t >= 0){ f.aim = false; f.x = P.x + (P.vx || 0) * .35 + rnd(-30, 30); f.y = P.y + (P.vy || 0) * .35 + rnd(-30, 30); }
+      if(f.t >= f.max && !f.done){ f.done = true; if(Math.hypot(P.x - f.x, P.y - f.y) < f.r + P.r * .5) hurtPlayer(20); puff(f.x, f.y, '#111216', 14, 260); addStain({x:f.x, y:f.y, r:f.r * .55, col:'#111216', boss:false}); shake = Math.max(shake, .3); sfx('stamp'); } }
+    if(f.wave && f.t >= 0 && !f.hit){ const k = f.t / f.max, wr = f.r0 + (f.r1 - f.r0) * (1 - Math.pow(1 - k, 1.6)), d = Math.hypot(P.x - f.x, P.y - f.y);
+      if(Math.abs(d - wr) < 16 + P.r){ let da = Math.atan2(P.y - f.y, P.x - f.x) - f.gap; da = Math.atan2(Math.sin(da), Math.cos(da)); if(Math.abs(da) > f.gw){ f.hit = true; hurtPlayer(18); } } } }
   bfx = bfx.filter(f => f.t < f.max);
 }
 function drawBossFx(){
@@ -916,6 +934,12 @@ function drawBossFx(){
     else if(f.gather){ const r = f.r * (1 - k * .65); ctx.strokeStyle = `rgba(17,18,22,${.3 + k * .6})`; ctx.lineWidth = 3 + k * 6; ctx.setLineDash([10, 8]); ctx.lineDashOffset = f.t * 60; ctx.beginPath(); ctx.arc(f.x, f.y, r, 0, TAU); ctx.stroke(); ctx.setLineDash([]);
       for(let i = 0; i < 8; i++){ const a = i / 8 * TAU + f.t * 2, rr = r * 1.2; ctx.fillStyle = '#111216'; ctx.beginPath(); ctx.arc(f.x + Math.cos(a) * rr, f.y + Math.sin(a) * rr, 4 + k * 3, 0, TAU); ctx.fill(); } }
     else if(f.mark){ ctx.strokeStyle = `rgba(224,53,43,${.4 + k * .5})`; ctx.lineWidth = 3; ctx.beginPath(); ctx.arc(f.x, f.y, 16 * (1.4 - k * .4), 0, TAU); ctx.stroke(); ctx.fillStyle = `rgba(17,18,22,${k * .6})`; ctx.beginPath(); ctx.arc(f.x, f.y, 14 * k, 0, TAU); ctx.fill(); }
+    else if(f.drop){ const ra = f.r * (f.aim ? 0 : 1); ctx.strokeStyle = `rgba(224,53,43,${.45 + k * .5})`; ctx.lineWidth = 3; ctx.setLineDash([12, 8]); ctx.lineDashOffset = -f.t * 40; ctx.beginPath(); ctx.arc(f.x, f.y, ra, 0, TAU); ctx.stroke(); ctx.setLineDash([]);
+      ctx.fillStyle = `rgba(224,53,43,${.08 + k * .16})`; ctx.beginPath(); ctx.arc(f.x, f.y, ra * k, 0, TAU); ctx.fill();
+      const fy = f.y - (1 - k) * 520, dr = 10 + k * 14; ctx.fillStyle = TH === 'night' ? '#3A2450' : '#111216'; ctx.beginPath(); ctx.moveTo(f.x, fy - dr * 2.2); ctx.quadraticCurveTo(f.x + dr, fy - dr * .2, f.x, fy + dr); ctx.quadraticCurveTo(f.x - dr, fy - dr * .2, f.x, fy - dr * 2.2); ctx.fill(); }
+    else if(f.wave){ const wr = f.r0 + (f.r1 - f.r0) * (1 - Math.pow(1 - k, 1.6)); ctx.globalAlpha = Math.min(1, (1 - k) * 2.5); ctx.strokeStyle = TH === 'night' ? '#6FA8FF' : '#2F5B8F'; ctx.lineWidth = 22 * (1 - k * .5); ctx.lineCap = 'round';
+      ctx.beginPath(); ctx.arc(f.x, f.y, wr, f.gap + f.gw, f.gap - f.gw + TAU); ctx.stroke(); ctx.strokeStyle = 'rgba(255,255,255,.55)'; ctx.lineWidth = 4; ctx.beginPath(); ctx.arc(f.x, f.y, wr - 6, f.gap + f.gw, f.gap - f.gw + TAU); ctx.stroke();
+      ctx.strokeStyle = 'rgba(52,199,89,.8)'; ctx.lineWidth = 3; ctx.setLineDash([6, 6]); ctx.beginPath(); ctx.arc(f.x, f.y, wr, f.gap - f.gw * .8, f.gap + f.gw * .8); ctx.stroke(); ctx.setLineDash([]); ctx.globalAlpha = 1; ctx.lineCap = 'butt'; }
     else if(f.flashW){ ctx.save(); ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.globalAlpha = (1 - k) * .7; ctx.fillStyle = '#fff'; ctx.fillRect(0, 0, ctx.canvas.width, ctx.canvas.height); ctx.restore(); }
   }
 }
@@ -1878,7 +1902,7 @@ setupDemo(); showScreen('scrTitle');
 requestAnimationFrame(loop);
 
 // 시험용 훅
-window.__ink = {sfx, makeEnemy, get goo(){ return goo; }, get state(){ return state; }, sizes:() => ({flowers:flowers.length, parts:parts.length, stains:stains.length, gems:gems.length, texts:texts.length, bullets:bullets.length, eshots:eshots.length, pools:pools.length, trail:(P.trail || []).length}), get gems(){ return gems; }, get P(){ return P; }, get enemies(){ return enemies; }, get save(){ return save; },
+window.__ink = {sfx, makeEnemy, get bfx(){ return bfx; }, get goo(){ return goo; }, get state(){ return state; }, sizes:() => ({flowers:flowers.length, parts:parts.length, stains:stains.length, gems:gems.length, texts:texts.length, bullets:bullets.length, eshots:eshots.length, pools:pools.length, trail:(P.trail || []).length}), get gems(){ return gems; }, get P(){ return P; }, get enemies(){ return enemies; }, get save(){ return save; },
   get time(){ return time; }, set time(v){ time = v; while(events.length && events[0].t < v - 1) events.shift(); },
   get boss(){ return boss; }, start:(c, s) => { selChar = c || 'blue'; selStage = s || 0; startRun(); }, give:(k, n) => { for(let i = 0; i < (n || 1); i++){ if(WEAPONS[k]) P.w[k] = Math.min(MAX_W, (P.w[k] || 0) + 1); else P.p[k] = Math.min(MAX_P, (P.p[k] || 0) + 1); } recalc(); renderSlots(); },
   chest:() => openChest(false), unlockAll:() => { ACH.forEach(a => save.ach[a.id] = 1); persist(); }};
