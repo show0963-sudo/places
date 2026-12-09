@@ -292,7 +292,7 @@ function renderDeco(){
 function roomCard(){
   const z=gymZone(), zt=zoneTier(), deco=studioHref();
   const decoBtn = deco ? `<a class="btn sm" href="${esc(deco)}" target="_blank" rel="noopener" data-tip="스튜디오에서 방을 꾸미고 운동 구역에 기구를 놓아요. 놓은 기구와 거울이 이 앱에 바로 이어져요.">${ico('cube')}꾸미기</a>` : '';
-  if(!z) return `<div class="card"><h2>내 운동방 ${tip('3D 스튜디오의 운동방 규모와 같은 단계예요. 기구를 더 들이면 여기서 바꾸면 운동이 그 기구에 맞게 바뀌어요.')}</h2>
+  if(!z) return `<div class="card pc-set"><h2>내 운동방 ${tip('3D 스튜디오의 운동방 규모와 같은 단계예요. 기구를 더 들이면 여기서 바꾸면 운동이 그 기구에 맞게 바뀌어요.')}</h2>
       <p class="sub" style="margin-top:0">${esc(tierName())}: ${esc(D.TIERS[settings.tier].has)}</p>
       <p class="small muted" style="margin:0 0 12px">스튜디오에서 내 방 바닥에 '운동방' 구역을 칠하면, 놓은 기구로 동작이 맞춰지고 거울을 놓으면 자세 거울이 켜져요.</p>
       <div class="row"><button class="btn sm" id="setupBtn">${ico('dumbbell')}기구·목표 바꾸기</button>${decoBtn}</div></div>`;
