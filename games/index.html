@@ -431,6 +431,8 @@ h3{font-size:17px;margin:30px 4px 12px}
       {g:'string-echo', t:'현 줄타기로 구덩이 1번 건너기', m:st('stringecho.v1', 'zips'), n:1},
       {g:'starshard', t:'정전기 번개로 적 5번 맞히기', m:st('starshard.save.v1', 'staticZaps'), n:5},
       {g:'string-echo', t:'울림 종으로 적 2마리 얼리기', m:st('stringecho.v1', 'bellStuns'), n:2},
+      {g:'starshard', t:'북 치기 전에 북 치는 해골 1마리 쓰러뜨리기', m:st('starshard.save.v1', 'drumQuick'), n:1},
+      {g:'string-echo', t:'쉼표 방패로 피해 1번 막기', m:st('stringecho.v1', 'wardBlocks'), n:1},
       {g:'ink-garden', t:'컴퍼스 펜 끝으로 얼룩 30번 맞히기', m:st('inkgarden.v2', 'compassHits'), n:30},
       {g:'metronome', t:'좁은 판정으로 1곡 완주', m:st('metrorun.v1', 'tightPasses'), n:1},
       {g:'metronome', t:'울렁 흐름으로 1곡 완주', m:st('metrorun.v1', 'wavePasses'), n:1},
@@ -564,6 +566,8 @@ h3{font-size:17px;margin:30px 4px 12px}
       {g:'string-echo', t:'현 줄타기로 구덩이 6번 건너기', m:st('stringecho.v1', 'zips'), n:6},
       {g:'starshard', t:'정전기 번개로 적 30번 맞히기', m:st('starshard.save.v1', 'staticZaps'), n:30},
       {g:'string-echo', t:'울림 종으로 적 12마리 얼리기', m:st('stringecho.v1', 'bellStuns'), n:12},
+      {g:'starshard', t:'북 치기 전에 북 치는 해골 4마리 쓰러뜨리기', m:st('starshard.save.v1', 'drumQuick'), n:4},
+      {g:'string-echo', t:'쉼표 방패로 피해 8번 막기', m:st('stringecho.v1', 'wardBlocks'), n:8},
       {g:'ink-garden', t:'컴퍼스 펜 끝으로 얼룩 200번 맞히기', m:st('inkgarden.v2', 'compassHits'), n:200},
       {g:'metronome', t:'좁은 판정으로 3곡 완주', m:st('metrorun.v1', 'tightPasses'), n:3},
       {g:'metronome', t:'울렁 흐름으로 3곡 완주', m:st('metrorun.v1', 'wavePasses'), n:3},
@@ -728,6 +732,8 @@ h3{font-size:17px;margin:30px 4px 12px}
   (function(){
     const box = document.getElementById('news'); if(!box) return;
     const NEWS = [
+      {id:259, g:'starshard', ic:'🥁', t:'새 적: 북 치는 해골', d:'뒤에서 북을 둥둥 울려 주변 해골을 빠르게 만들어요. 북을 치기 전에 먼저 쓰러뜨려요'},
+      {id:259, g:'string-echo', ic:'𝄽', t:'새 현 기술: 쉼표 방패', d:'12초마다 한 번, 맞을 피해를 쉼표 막이가 대신 막아 줘요. 다섯 기술을 다 배우면 새 업적'},
       {id:258, g:'workshop', ic:'🔥', t:'방 사건: 불 지핀 화로', d:'최대 체력의 25%를 바쳐 지금 든 연장을 +2 단련해요. 체력이 넉넉할 때 밟아요'},
       {id:258, g:'one-stroke', ic:'🪴', t:'창틀 소품', d:'서로 다른 방을 정리할수록 창틀에 화분·시계·책·램프·액자·고양이 인형이 하나씩 놓여요'},
       {id:257, g:'ink-garden', ic:'🐢', t:'새 적: 먹 등딱지 거북', d:'늘 나를 향해 천천히 몸을 돌려요. 앞에서 때리면 등딱지가 막고, 대시로 등 뒤를 잡으면 크게 들어가요'},

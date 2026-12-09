@@ -44,7 +44,9 @@ const ACH = [
   {id:'s7', name:'여운을 건너', desc:'보너스 스테이지 여운의 다리를 지나요'},
   {id:'bloom30', name:'꽃잎 도약', desc:'공명 꽃을 누적 30번 밟아요'},
   {id:'skills3', name:'세 가지 현 기술', desc:'조율대에서 현 기술을 셋 배워요'},
-  {id:'skills4', name:'네 가지 현 기술', desc:'조율대에서 현 기술 넷을 모두 배워요'},
+  {id:'skills4', name:'네 가지 현 기술', desc:'조율대에서 현 기술을 넷 배워요'},
+  {id:'skills5', name:'모든 현 기술', desc:'조율대에서 현 기술 다섯을 모두 배워요'},
+  {id:'ward20', name:'쉼표의 쉼', desc:'쉼표 방패로 피해를 누적 20번 막아요'},
   {id:'mend10', name:'치유의 선율', desc:'회복의 선율로 체력을 누적 10번 되찾아요'},
   {id:'toad5', name:'북소리 잠재우기', desc:'A현 공명으로 북 두꺼비를 다섯 번 뒤집어요'},
   {id:'s8', name:'숨 쉬는 숲', desc:'보너스 스테이지 오르간 숲 입구를 지나요'},
@@ -828,8 +830,12 @@ function mendHeal(){
   if(actx && save.set.sfx){ harm(659.25, .5, .05); harm(880, .6, .04, null, actx.currentTime + .1); }
   updateHud(); persist();
 }
-function hurtP(d, from){
+const WARD_CD = 12;
+function hurtP(d, from, noWard){
   if(P.inv > 0 || P.dead > 0) return;
+  if(save.up.ward && !st.weekly && !noWard && !(st.wardT > 0)){ st.wardT = WARD_CD; P.inv = .8; P.vx = (P.x < from ? -1 : 1) * 4; // 쉼표 방패: 한 번 막아 줘요
+    texts.push({x:P.x, y:P.y - 2.2, s:'𝄽 막았어요!', c:'#7FB8FF', t:.9}); rings.push({x:P.x, y:P.y - .7, r:.4, R:1.6, c:'#7FB8FF', l:.4, max:.4}); burst(P.x, P.y - .7, ['#CFE4FF', '#7FB8FF', '#FFFFFF'], 12, 4); sfx('land'); vib(20);
+    save.stats.wardBlocks = (save.stats.wardBlocks || 0) + 1; if(save.stats.wardBlocks >= 20) grant('ward20'); return; }
   P.hp -= d; P.inv = 1.1; st.hits++; if(boss) st.bossHit++;
   P.vx = (P.x < from ? -1 : 1) * 8; P.vy = -8; shake = .35; sfx('hurt'); vib(40); hurtFlash = .3;
   texts.push({x:P.x, y:P.y - 2, s:'-' + d, c:'#FF6B6B', t:.8});
@@ -868,6 +874,7 @@ function stepPlayer(dt){
   if(mv) P.vx = clamp(P.vx + mv * acc * dt, -max, max); else { const fr = (P.onG ? 60 : 18) * dt; P.vx = Math.abs(P.vx) < fr ? 0 : P.vx - Math.sign(P.vx) * fr; }
   if(Math.abs(P.vx) > max) P.vx -= Math.sign(P.vx) * 40 * dt;
   P.vy = Math.min(22, P.vy + 60 * dt);
+  if(st.wardT > 0) st.wardT -= dt;
   if(P.buf > 0){ if(!doJump()) P.buf -= dt; }
   P.x += P.vx * dt; collideX(P, .6, 1.3);
   const wasG = P.onG, py = P.y; P.y += P.vy * dt; collideY(P, .6, 1.3, py); stepHarps(dt, py); stepBeats(dt, py); stepBubbles(dt); stepEchoes(dt); stepPads(dt); stepCrumbs(dt); stepZips(dt); stepBells(dt);
@@ -908,8 +915,8 @@ function stepPlayer(dt){
   for(let i = 1; i < sc.length; i++){ const s = sc[i], vx = (s.x - s.px) * .88, vy = (s.y - s.py) * .88; s.px = s.x; s.py = s.y; s.x += vx - P.face * .004 - .002 + Math.sin(T * 3 + i) * .002; s.y += vy + .004 + Math.sin(T * 7 + i * .8) * .003;
     const p = sc[i - 1], dx = s.x - p.x, dy = s.y - p.y, d = Math.hypot(dx, dy) || 1, k = (d - .16) / d; s.x -= dx * k; s.y -= dy * k; }
 }
-function thorn(){ if(P.inv > 0 && P.hp > 0){ P.vy = -12; return; } hurtP(1, P.x - P.face); if(P.hp > 0){ P.x = P.safe[0]; P.y = P.safe[1]; P.vx = 0; P.vy = 0; } }
-function fall(){ if(P.dead > 0) return; P.inv = 0; hurtP(1, P.x); if(P.hp > 0) setTimeout(() => tip('fall'), 400); if(P.hp > 0){ P.x = P.safe[0] - P.face * .3; P.y = P.safe[1]; P.vx = 0; P.vy = 0; P.inv = 1.2; } else { P.y = P.safe[1]; } }
+function thorn(){ if(P.inv > 0 && P.hp > 0){ P.vy = -12; return; } hurtP(1, P.x - P.face, true); if(P.hp > 0){ P.x = P.safe[0]; P.y = P.safe[1]; P.vx = 0; P.vy = 0; } }
+function fall(){ if(P.dead > 0) return; P.inv = 0; hurtP(1, P.x, true); if(P.hp > 0) setTimeout(() => tip('fall'), 400); if(P.hp > 0){ P.x = P.safe[0] - P.face * .3; P.y = P.safe[1]; P.vx = 0; P.vy = 0; P.inv = 1.2; } else { P.y = P.safe[1]; } }
 function take(it){
   if(it.k === 'n'){ it.got = true; st.shards++; save.shards++; save.stats.shards++; if(save.stats.shards >= 500) grant('shard500'); sfx('shard'); burst(it.x, it.y, ['#FFE08A'], 4, 1.5); }
   else if(it.k === '*'){ if(it.taken) return; it.taken = true; it.got = true; st.sheets.push(it.id); sfx('sheet'); toast('잃어버린 악보를 찾았어요'); burst(it.x, it.y, ['#FFFFFF', '#FFE08A', '#FFB020'], 30, 5); }
@@ -1334,6 +1341,8 @@ function drawLamp(lp){
 function drawPlayer(D){
   if(P.dead > 0) return;
   const [sx, sy] = world2screen(P.x, P.y);
+  if(save.up.ward && !st.weekly){ const rd = !(st.wardT > 0); ctx.save(); ctx.globalAlpha = rd ? .55 + Math.sin(T * 3) * .12 : .25; ctx.strokeStyle = '#7FB8FF'; ctx.lineWidth = 2; ctx.beginPath();
+    if(rd) ctx.arc(sx, sy - S * .7, S * .95, 0, TAU); else ctx.arc(sx, sy - S * .7, S * .95, -Math.PI / 2, -Math.PI / 2 + TAU * (1 - st.wardT / WARD_CD)); ctx.stroke(); ctx.restore(); }
   if(P.inv > 0 && Math.sin(T * 40) > .3) ctx.globalAlpha = .45;
   // 목도리 (세상 좌표)
   ctx.strokeStyle = D.acc === '#FFB020' ? '#FFB020' : '#FFB020'; ctx.lineWidth = S * .16; ctx.lineCap = 'round'; ctx.lineJoin = 'round'; ctx.beginPath(); P.scarf.forEach((s, i) => { const [x, y] = world2screen(s.x, s.y); i ? ctx.lineTo(x, y) : ctx.moveTo(x, y); }); ctx.stroke();
@@ -1639,7 +1648,8 @@ const UPS = [{k:'hp', n:'음표 체력', d:'최대 체력 +1', cost:[60, 140, 26
   {k:'fin', n:'마무리 울림', d:'활 3번째 일격이 앞으로 음파를 밀어내요 (3.6칸)', cost:[220], skill:true},
   {k:'echo', n:'긴 메아리', d:'메아리 발판이 1초 더 오래 단단해요', cost:[200], skill:true},
   {k:'pierce', n:'꿰뚫는 화살', d:'E현 화살이 적 하나를 뚫고 지나가요', cost:[240], skill:true},
-  {k:'mend', n:'회복의 선율', d:'적을 8마리 물리칠 때마다 체력 +1 (꽉 차 있으면 울림 조각 +5)', cost:[260], skill:true}];
+  {k:'mend', n:'회복의 선율', d:'적을 8마리 물리칠 때마다 체력 +1 (꽉 차 있으면 울림 조각 +5)', cost:[260], skill:true},
+  {k:'ward', n:'쉼표 방패', d:'12초마다 한 번, 맞을 피해를 쉼표 막이 대신 막아 줘요 (가시·떨어짐은 빼고)', cost:[280], skill:true}];
 function renderTune(){
   $('tuneShard').textContent = save.shards.toLocaleString();
   const box = $('tuneList'); box.innerHTML = '';
@@ -1647,7 +1657,7 @@ function renderTune(){
     if(u.skill && u === UPS.find(q => q.skill)){ const h = document.createElement('div'); h.className = 'tune-sec'; h.textContent = '현 기술 · 한 번 배우면 계속 써요'; box.appendChild(h); }
     const d = document.createElement('div'); d.className = 'shop' + (u.skill ? ' skill' : '') + (u.skill && max ? ' learned' : '');
     d.innerHTML = `<div class="tx"><b>${u.n}</b><span>${u.d}</span>${u.skill ? '' : `<div class="pips">${[0, 1, 2].map(i => `<i class="${i < lv ? 'on' : ''}"></i>`).join('')}</div>`}</div><button class="buy" ${max || save.shards < cost ? 'disabled' : ''}>${max ? (u.skill ? '배웠어요' : '최대') : `<span class="note"></span>${cost}`}</button>`;
-    d.querySelector('.buy').onclick = () => { if(max || save.shards < cost) return; save.shards -= cost; save.up[u.k] = (save.up[u.k] || 0) + 1; persist(); sfx('relic'); if(UPS.filter(q => !q.skill).every(q => save.up[q.k] >= 3)) grant('upAll'); if(UPS.filter(q => q.skill && save.up[q.k] >= 1).length >= 3) grant('skills3'); if(UPS.filter(q => q.skill).every(q => save.up[q.k] >= 1)) grant('skills4'); renderTune(); };
+    d.querySelector('.buy').onclick = () => { if(max || save.shards < cost) return; save.shards -= cost; save.up[u.k] = (save.up[u.k] || 0) + 1; persist(); sfx('relic'); if(UPS.filter(q => !q.skill).every(q => save.up[q.k] >= 3)) grant('upAll'); if(UPS.filter(q => q.skill && save.up[q.k] >= 1).length >= 3) grant('skills3'); if(UPS.filter(q => q.skill && save.up[q.k] >= 1).length >= 4) grant('skills4'); if(UPS.filter(q => q.skill).every(q => save.up[q.k] >= 1)) grant('skills5'); renderTune(); };
     box.appendChild(d); }
 }
 function renderRecords(){
@@ -1672,5 +1682,5 @@ showScreen('scrTitle');
 requestAnimationFrame(loop);
 if(window.GameRank) GameRank.init('string-echo').then(r => { if(!r) return; showScreen('scrRank'); if(r.error) toast(r.error); else toast(`랭킹에 올렸어요${r.rank ? ' · ' + r.rank + '위' : ''}`); });
 // 점검용
-window.__se = {get bells(){ return L && L.bells; }, get zips(){ return L && L.zips; }, damage, get crumbs(){ return L && L.crumbs; }, beatOn, get bubs(){ return L && L.bubs; }, get pends(){ return L && L.pends; }, get state(){ return state; }, get P(){ return P; }, get st(){ return st; }, get L(){ return L; }, get foes(){ return foes; }, get items(){ return items; }, get boss(){ return boss; }, get shots(){ return shots; }, get save(){ return save; }, startStage, press, keys, endStage, sfx, STAGES, cam};
+window.__se = {hurtP, get bells(){ return L && L.bells; }, get zips(){ return L && L.zips; }, damage, get crumbs(){ return L && L.crumbs; }, beatOn, get bubs(){ return L && L.bubs; }, get pends(){ return L && L.pends; }, get state(){ return state; }, get P(){ return P; }, get st(){ return st; }, get L(){ return L; }, get foes(){ return foes; }, get items(){ return items; }, get boss(){ return boss; }, get shots(){ return shots; }, get save(){ return save; }, startStage, press, keys, endStage, sfx, STAGES, cam};
 })();
