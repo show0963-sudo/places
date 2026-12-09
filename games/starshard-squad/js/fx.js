@@ -21,6 +21,8 @@ function tex(name){
     g.strokeStyle = 'rgba(20,14,12,.6)'; g.lineWidth = 2.5;
     for(let i = 0; i < 9; i++){ let a = i / 9 * Math.PI * 2 + Math.random() * 0.4, x = c, y = c; g.beginPath(); g.moveTo(x, y); for(let k = 0; k < 5; k++){ a += (Math.random() - 0.5) * 0.7; const l = c * (0.12 + Math.random() * 0.14); x += Math.cos(a) * l; y += Math.sin(a) * l; g.lineTo(x, y); } g.stroke(); }
   });
+  if(name === 'cloud') TEX.cloud = canvasTex(256, 256, (g, w) => { // 구름 그림자: 부드러운 덩어리 몇 개
+    for(let i = 0; i < 7; i++){ const x = w * (0.25 + Math.random() * 0.5), y = w * (0.3 + Math.random() * 0.4), r = w * (0.16 + Math.random() * 0.14); const gr = g.createRadialGradient(x, y, 0, x, y, r); gr.addColorStop(0, 'rgba(0,0,0,.55)'); gr.addColorStop(1, 'rgba(0,0,0,0)'); g.fillStyle = gr; g.fillRect(0, 0, w, w); } });
   if(name === 'dot') TEX.dot = canvasTex(64, 64, (g, w) => { const r = g.createRadialGradient(w / 2, w / 2, 0, w / 2, w / 2, w / 2); r.addColorStop(0, 'rgba(255,255,255,1)'); r.addColorStop(0.4, 'rgba(255,255,255,.5)'); r.addColorStop(1, 'rgba(255,255,255,0)'); g.fillStyle = r; g.fillRect(0, 0, w, w); });
   return TEX[name];
 }
@@ -154,9 +156,29 @@ const AMB = {
   peak: { n: 90, color: [0xFFFFFF, 0xE8EEFF], size: 0.3, rise: -0.9, sway: 0.8, op: 0.9 },
   castle: { n: 80, color: [0xD8C6FF, 0xFFFFFF, 0xFFE27A], size: 0.34, rise: 0.35, sway: 0.5, op: 0.9 },
 };
+// 섬마다 빛 색이 달라요: 들판은 맑은 한낮, 강가는 시원한 아침, 호박 언덕은 노을, 산길은 차가운 고지대, 성은 보랏빛 달밤
+const LIGHT = {
+  meadow: { sky: 0xffffff, gnd: 0xB9C8E2, hemi: 1.15, sun: 0xFFF4E0, si: 1.9, exp: 1.0, cloud: 0.16, wind: [1.2, 0.5] },
+  river: { sky: 0xE8FFFB, gnd: 0xA8D4E0, hemi: 1.2, sun: 0xF2FBFF, si: 1.75, exp: 1.02, cloud: 0.13, wind: [0.8, 0.9] },
+  pumpkin: { sky: 0xFFE7C2, gnd: 0xC79A7A, hemi: 1.05, sun: 0xFFB36B, si: 2.1, exp: 0.98, cloud: 0.12, wind: [1.6, -0.4] },
+  peak: { sky: 0xEEF2FF, gnd: 0x9FAAC8, hemi: 1.25, sun: 0xE6EEFF, si: 1.7, exp: 1.04, cloud: 0.24, wind: [2.4, 0.8] },
+  castle: { sky: 0xD9CCFF, gnd: 0x6E5E9A, hemi: 1.0, sun: 0xC8B8FF, si: 1.45, exp: 0.94, cloud: 0, wind: [0, 0] },
+};
 export class Ambient {
   constructor(id, R){
     const cfg = AMB[id] || AMB.meadow; this.cfg = cfg; this.R = R + 6;
+    const L = LIGHT[id] || LIGHT.meadow; this.L = L;
+    if(E.hemi){ E.hemi.color.setHex(L.sky); E.hemi.groundColor.setHex(L.gnd); E.hemi.intensity = L.hemi; }
+    if(E.sun){ E.sun.color.setHex(L.sun); E.sun.intensity = L.si; }
+    if(E.renderer) E.renderer.toneMappingExposure = L.exp;
+    // 구름 그림자가 바람 따라 땅 위를 지나가요
+    this.clouds = [];
+    if(L.cloud > 0) for(let i = 0; i < (E.low ? 2 : 4); i++){
+      const m = new THREE.Mesh(new THREE.PlaneGeometry(1, 1), new THREE.MeshBasicMaterial({ map: tex('cloud'), transparent: true, opacity: L.cloud, depthWrite: false, fog: false }));
+      const sc = 16 + Math.random() * 12; m.scale.set(sc, sc * 0.7, 1); m.rotation.x = -Math.PI / 2; m.rotation.z = Math.random() * 6; m.renderOrder = 1;
+      const a = Math.random() * Math.PI * 2, d = Math.random() * this.R; m.position.set(Math.cos(a) * d, 0.06, Math.sin(a) * d);
+      E.scene.add(m); this.clouds.push(m);
+    }
     const n = E.low ? Math.round(cfg.n * 0.5) : cfg.n;
     const pos = new Float32Array(n * 3), col = new Float32Array(n * 3); this.ph = new Float32Array(n);
     const c = new THREE.Color();
@@ -180,6 +202,9 @@ export class Ambient {
       const dx = p[k] - cx, dz = p[k + 2] - cz; if(dx * dx + dz * dz > this.R * this.R){ const a = Math.random() * Math.PI * 2, d = this.R * (0.6 + Math.random() * 0.4); p[k] = cx + Math.cos(a) * d; p[k + 2] = cz + Math.sin(a) * d; }
     }
     this.pts.geometry.attributes.position.needsUpdate = true;
+    const [wx, wz] = this.L.wind, lim = this.R + 14;
+    for(const m of this.clouds){ m.position.x += wx * dt; m.position.z += wz * dt;
+      const dx = m.position.x - cx, dz = m.position.z - cz; if(dx * dx + dz * dz > lim * lim){ const back = Math.atan2(-wz, -wx) + (Math.random() - 0.5) * 1.6; m.position.x = cx + Math.cos(back) * (lim - 2); m.position.z = cz + Math.sin(back) * (lim - 2); } }
   }
-  dispose(){ E.scene.remove(this.pts); this.pts.geometry.dispose(); this.mat.dispose(); }
+  dispose(){ E.scene.remove(this.pts); this.pts.geometry.dispose(); this.mat.dispose(); for(const m of this.clouds){ E.scene.remove(m); m.geometry.dispose(); m.material.dispose(); } }
 }
