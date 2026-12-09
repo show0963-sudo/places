@@ -82,6 +82,7 @@ export const ENEMIES = {
   hooker: { model: 'Skeleton_Rogue', name: '갈고리 해골', hp: 40, dmg: 10, spd: 3.2, r: 0.72, reach: 9, cd: 4.2, wind: 0.75, coin: 4, score: 30, weapon: 'Skeleton_Blade', eye: 0x3DD6C9, tint: 0xC8F5EF, hook: true },
   seer: { model: 'Skeleton_Mage', name: '별똥 점성 해골', hp: 38, dmg: 12, spd: 2.9, r: 0.7, reach: 12, cd: 4.6, wind: 0.9, coin: 4, score: 30, weapon: 'Skeleton_Staff', eye: 0xFFD23D, tint: 0xFFF0C2, star: true },
   charger: { model: 'Skeleton_Warrior', name: '돌진 뿔 해골', hp: 62, dmg: 17, spd: 3.0, r: 0.82, reach: 12, cd: 4.4, wind: 0.85, coin: 5, score: 35, weapon: 'Skeleton_Axe', eye: 0xFF8A3D, tint: 0xFFD9B8, charge: true },
+  webber: { model: 'Skeleton_Rogue', name: '거미줄 해골', hp: 42, dmg: 7, spd: 3.1, r: 0.72, reach: 11, cd: 5.2, wind: 0.8, coin: 4, score: 30, weapon: 'Skeleton_Blade', eye: 0xB48CFF, tint: 0xE6DCFF, web: true },
   priest: { model: 'Skeleton_Mage', name: '등불 사제 해골', hp: 46, dmg: 6, spd: 2.6, r: 0.7, reach: 9, cd: 4.2, wind: 1.1, coin: 5, score: 35, weapon: 'Skeleton_Staff', eye: 0x8CFF6A, tint: 0xE4FFD8, priest: true },
 };
 
@@ -92,11 +93,11 @@ export const ISLANDS = [
   { id: 'river', name: '물빛 강가', sub: '물레방아와 연꽃이 있는 섬', sky: [0xA8E4F0, 0xF1FFFC], fog: 0xD5F3F3, ground: 'hex_grass', tint: 0x86D69A, outer: 0x74C88C, pack: 'hex', water: true,
     mix: { minion: 4, warrior: 2, rogue: 3, bomber: 2 }, boss: 'archer', music: 1 },
   { id: 'pumpkin', name: '호박 언덕', sub: '노란 단풍과 오래된 비석의 섬', sky: [0xFFD9A8, 0xFFF6E8], fog: 0xFFE9CC, ground: 'hex_grass', tint: 0xEDBB72, outer: 0xD99A55, pack: 'hal',
-    mix: { minion: 4, warrior: 2, rogue: 1, mage: 3, bomber: 2, priest: 1, spinner: 1, hooker: 1, seer: 1, charger: 1 }, boss: 'witch', music: 2 },
+    mix: { minion: 4, warrior: 2, rogue: 1, mage: 3, bomber: 2, priest: 1, spinner: 1, hooker: 1, seer: 1, charger: 1, webber: 1 }, boss: 'witch', music: 2 },
   { id: 'peak', name: '구름 산길', sub: '바위와 구름 사이 높은 섬', sky: [0xC9D6FF, 0xF7F8FF], fog: 0xE4E9FF, ground: 'hex_road_A', tint: 0xC9CAD8, outer: 0x9CCB80, pack: 'hex', rocky: true,
-    mix: { minion: 3, warrior: 3, rogue: 2, mage: 2, bomber: 2, priest: 1, digger: 2, spinner: 2, hooker: 2, seer: 2, charger: 2 }, boss: 'giant', music: 3 },
+    mix: { minion: 3, warrior: 3, rogue: 2, mage: 2, bomber: 2, priest: 1, digger: 2, spinner: 2, hooker: 2, seer: 2, charger: 2, webber: 2 }, boss: 'giant', music: 3 },
   { id: 'castle', name: '별빛 성', sub: '별조각을 훔친 해골왕의 성', sky: [0xC7B8FF, 0xFFF0FA], fog: 0xEADFFF, ground: 'floor', tint: 0xFFFFFF, pack: 'dun',
-    mix: { minion: 3, warrior: 3, rogue: 2, mage: 3, bomber: 2, priest: 2, digger: 2, spinner: 2, hooker: 2, seer: 2, charger: 2 }, boss: 'king', music: 4 },
+    mix: { minion: 3, warrior: 3, rogue: 2, mage: 3, bomber: 2, priest: 2, digger: 2, spinner: 2, hooker: 2, seer: 2, charger: 2, webber: 1 }, boss: 'king', music: 4 },
 ];
 export const ROOM_PLAN = ['battle', 'battle', 'fork', 'elite', 'boss'];
 
@@ -233,6 +234,8 @@ export const ACH = [
   { id: 'reflect15', name: '거울 기사', desc: '별빛 거울로 날아온 공격을 누적 15번 되돌려요' },
   { id: 'counter20', name: '불굴의 반격', desc: '되받아치기로 강해진 공격을 누적 20번 해요' },
   { id: 'dash25', name: '질풍 검객', desc: '질풍 일격으로 강해진 공격을 누적 25번 해요' },
+  { id: 'web10', name: '그물 빠져나가기', desc: '거미줄 해골이 던진 그물을 한 번도 안 걸리고 누적 10번 피해요' },
+  { id: 'tear15', name: '거미줄 찢기', desc: '바닥에 깔린 거미줄을 구르기로 15번 찢어요' },
   { id: 'star10', name: '별똥 비 읽기', desc: '별똥 점성 해골의 별똥 네 개를 한 번도 안 맞고 누적 10번 피해요' },
   { id: 'charge10', name: '투우사', desc: '돌진 뿔 해골의 돌진을 누적 10번 피해요' },
   { id: 'crash5', name: '벽에 쿵', desc: '벽이나 바위에 부딪혀 어지러운 돌진 뿔 해골을 누적 5마리 쓰러뜨려요' },

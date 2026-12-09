@@ -427,6 +427,8 @@ h3{font-size:17px;margin:30px 4px 12px}
       {g:'workshop', t:'권투 장갑으로 벽에 쾅 3번', m:st('workshop.v1', 'wallSlams'), n:3},
       {g:'starshard', t:'돌진 뿔 해골의 돌진 3번 피하기', m:st('starshard.save.v1', 'chargeDodge'), n:3},
       {g:'string-echo', t:'회복의 선율로 체력 1번 되찾기', m:st('stringecho.v1', 'mends'), n:1},
+      {g:'starshard', t:'거미줄 해골의 그물 2번 피하기', m:st('starshard.save.v1', 'webDodge'), n:2},
+      {g:'string-echo', t:'현 줄타기로 구덩이 1번 건너기', m:st('stringecho.v1', 'zips'), n:1},
       {g:'ink-garden', t:'컴퍼스 펜 끝으로 얼룩 30번 맞히기', m:st('inkgarden.v2', 'compassHits'), n:30},
       {g:'metronome', t:'좁은 판정으로 1곡 완주', m:st('metrorun.v1', 'tightPasses'), n:1},
       {g:'workshop', t:'숫돌로 간 날로 6번 때리기', m:st('workshop.v1', 'whetHits'), n:6},
@@ -549,6 +551,8 @@ h3{font-size:17px;margin:30px 4px 12px}
       {g:'one-stroke', t:'번개 배지 6개 모으기', m:st('onestroke.v1', 'fastRooms'), n:6},
       {g:'starshard', t:'벽에 부딪혀 어지러운 돌진 뿔 해골 3마리', m:st('starshard.save.v1', 'crashKills'), n:3},
       {g:'string-echo', t:'회복의 선율로 체력 6번 되찾기', m:st('stringecho.v1', 'mends'), n:6},
+      {g:'starshard', t:'바닥 거미줄 구르기로 5번 찢기', m:st('starshard.save.v1', 'webTear'), n:5},
+      {g:'string-echo', t:'현 줄타기로 구덩이 6번 건너기', m:st('stringecho.v1', 'zips'), n:6},
       {g:'ink-garden', t:'컴퍼스 펜 끝으로 얼룩 200번 맞히기', m:st('inkgarden.v2', 'compassHits'), n:200},
       {g:'metronome', t:'좁은 판정으로 3곡 완주', m:st('metrorun.v1', 'tightPasses'), n:3},
       {g:'workshop', t:'숫돌로 간 날로 30번 때리기', m:st('workshop.v1', 'whetHits'), n:30},
@@ -705,6 +709,8 @@ h3{font-size:17px;margin:30px 4px 12px}
   (function(){
     const box = document.getElementById('news'); if(!box) return;
     const NEWS = [
+      {id:253, g:'starshard', ic:'🕸️', t:'새 적: 거미줄 해골', d:'보라 원이 발밑에 깔리면 그물이 떨어져요. 걸리면 끈적한 거미줄 위에서 느려지고, 구르면 찢어져요'},
+      {id:253, g:'string-echo', ic:'🎻', t:'현 줄타기', d:'구덩이와 비탈 위에 비스듬한 현이 매여 있어요. 공중에서 손이 닿으면 매달려 주르륵 건너요'},
       {id:252, g:'workshop', ic:'🧨', t:'새 적: 폭죽 상자', d:'옆에 오면 심지에 불이 붙고 2턴 뒤 둘레 한 칸이 펑! 적들 옆으로 몰아 터뜨리면 한꺼번에 휩쓸어요'},
       {id:252, g:'one-stroke', ic:'🦋', t:'나비 손님', d:'안 지난 칸 사이로 나비가 팔랑팔랑 도망쳐요. 구석에 몰아 덮치고 끝까지 정리하면 도감에 쏙'},
       {id:251, g:'ink-garden', ic:'🩸', t:'새 적: 먹물 거머리', d:'닿으면 달라붙어 발이 느려지고 체력을 빨아요. 대시 한 번으로 탈탈 털어 내요'},
