@@ -144,28 +144,42 @@ function dailyLevel(){
 }
 
 /* ───────── 소리 ───────── */
-let actx = null, out = null, musicG = null;
-function audio(){ if(actx) return actx; try{ actx = new (window.AudioContext || window.webkitAudioContext)(); out = actx.createGain(); out.connect(actx.destination); musicG = actx.createGain(); musicG.gain.value = save.set.music ? .5 : 0; musicG.connect(out); }catch(e){} return actx; }
-function tone(f, d, type, v, dest, when){
+let actx = null, out = null, musicG = null, verb = null, noiseBuf = null;
+function audio(){ if(actx) return actx; try{
+  actx = new (window.AudioContext || window.webkitAudioContext)();
+  const comp = actx.createDynamicsCompressor(); comp.threshold.value = -16; comp.ratio.value = 3.5; comp.connect(actx.destination);
+  out = actx.createGain(); out.gain.value = 1.4; out.connect(comp);
+  // 밝은 방 울림
+  const n = Math.floor(actx.sampleRate * 1.8), ir = actx.createBuffer(2, n, actx.sampleRate);
+  for(let c = 0; c < 2; c++){ const d = ir.getChannelData(c); for(let i = 0; i < n; i++) d[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / n, 2.6); }
+  const cv = actx.createConvolver(); cv.buffer = ir; verb = actx.createGain(); verb.gain.value = .3; verb.connect(cv).connect(comp);
+  musicG = actx.createGain(); musicG.gain.value = save.set.music ? .5 : 0; musicG.connect(out); const mv = actx.createGain(); mv.gain.value = .6; musicG.connect(mv).connect(verb);
+  const nl = actx.sampleRate; noiseBuf = actx.createBuffer(1, nl, actx.sampleRate); const x = noiseBuf.getChannelData(0); for(let i = 0; i < nl; i++) x[i] = Math.random() * 2 - 1;
+}catch(e){} return actx; }
+function tone(f, d, type, v, dest, when, wet, slide){
   const a = audio(); if(!a) return; if(dest !== musicG && !save.set.sfx) return;
   const t = when || a.currentTime, o = a.createOscillator(), g = a.createGain();
-  o.type = type || 'sine'; o.frequency.value = f;
-  g.gain.setValueAtTime(.0001, t); g.gain.linearRampToValueAtTime(v || .05, t + .01); g.gain.exponentialRampToValueAtTime(.0001, t + d);
-  o.connect(g).connect(dest || out); o.start(t); o.stop(t + d + .05);
+  o.type = type || 'sine'; o.frequency.setValueAtTime(f, t); if(slide) o.frequency.exponentialRampToValueAtTime(slide, t + d);
+  g.gain.setValueAtTime(.0001, t); g.gain.linearRampToValueAtTime(v || .05, t + .005); g.gain.exponentialRampToValueAtTime(.0001, t + d);
+  o.connect(g).connect(dest || out); if(wet && verb && dest !== musicG){ const w = a.createGain(); w.gain.value = wet; g.connect(w).connect(verb); }
+  o.start(t); o.stop(t + d + .05);
 }
+function swish(d, v, f, f2, when){ const a = audio(); if(!a || !save.set.sfx) return; const t = when || a.currentTime, s = a.createBufferSource(), fl = a.createBiquadFilter(), g = a.createGain(); s.buffer = noiseBuf; fl.type = 'bandpass'; fl.Q.value = 1.4; fl.frequency.setValueAtTime(f, t); fl.frequency.exponentialRampToValueAtTime(f2, t + d); g.gain.setValueAtTime(.0001, t); g.gain.linearRampToValueAtTime(v, t + d * .3); g.gain.exponentialRampToValueAtTime(.0001, t + d); s.connect(fl).connect(g).connect(out); s.start(t, Math.random() * .5); s.stop(t + d + .03); }
 const SCALE = [0, 2, 4, 7, 9];
 const noteF = i => 440 * Math.pow(2, ((60 + SCALE[i % 5] + 12 * Math.floor(i / 5)) - 69) / 12);
-function stepSound(i){ tone(noteF(Math.min(i, 24)), .22, 'sine', .06); tone(noteF(Math.min(i, 24)) * 2, .1, 'triangle', .012); }
+// 마림바처럼: 몸통 + 빨리 사라지는 배음 + 나무 딸깍, 로봇 솔 쓱
+function stepSound(i){ const f = noteF(Math.min(i, 24)); tone(f, .35, 'sine', .055, null, null, .45); tone(f * 4, .05, 'sine', .014); tone(f * 10, .015, 'triangle', .01); swish(.09, .025, 1800, 3500); }
 function sfx(n){
-  const t = actx ? actx.currentTime : 0;
-  if(n === 'undo') tone(330, .08, 'triangle', .04);
-  if(n === 'bad'){ tone(160, .14, 'square', .03); tone(150, .14, 'square', .03, null, t + .08); }
-  if(n === 'portal'){ [784, 1047, 1319].forEach((f, i) => tone(f, .14, 'sine', .04, null, t + i * .04)); }
-  if(n === 'key'){ tone(1319, .25, 'triangle', .05); tone(1760, .3, 'sine', .04, null, t + .08); }
-  if(n === 'door') tone(220, .2, 'triangle', .06);
-  if(n === 'win'){ [523, 659, 784, 1047, 1319, 1568].forEach((f, i) => tone(f, .5, 'sine', .06, null, t + i * .08)); }
-  if(n === 'star') tone(1568, .3, 'triangle', .06);
-  if(n === 'ui') tone(740, .05, 'sine', .03);
+  if(!audio()) return;
+  const t = actx.currentTime;
+  if(n === 'undo'){ swish(.12, .03, 3000, 900); tone(330, .1, 'triangle', .035, null, null, .3, 260); }
+  if(n === 'bad'){ tone(170, .12, 'triangle', .07, null, null, 0, 130); tone(160, .14, 'triangle', .06, null, t + .1, 0, 120); }
+  if(n === 'portal'){ swish(.3, .05, 400, 4000); [784, 1047, 1319, 1568].forEach((f, i) => tone(f, .25, 'sine', .035, null, t + i * .04, .6)); }
+  if(n === 'key'){ tone(1319, .3, 'triangle', .05, null, null, .6); tone(1760, .4, 'sine', .04, null, t + .08, .7); tone(2637, .3, 'sine', .012, null, t + .1, .7); }
+  if(n === 'door'){ tone(196, .25, 'triangle', .07, null, null, .4, 150); swish(.25, .04, 600, 250); }
+  if(n === 'win'){ swish(.6, .05, 300, 6000); [523, 659, 784, 1047, 1319, 1568, 2093].forEach((f, i) => { tone(f, .6, 'triangle', .05, null, t + .15 + i * .07, .7); tone(f / 2, .5, 'sine', .025, null, t + .15 + i * .07); }); }
+  if(n === 'star'){ tone(1568, .45, 'triangle', .06, null, null, .7); tone(2349, .4, 'sine', .025, null, t + .05, .7); }
+  if(n === 'ui'){ tone(740, .04, 'sine', .028); tone(1110, .05, 'sine', .016, null, t + .025); }
 }
 const vib = ms => { if(save.set.vib && navigator.vibrate) try{ navigator.vibrate(ms); }catch(e){} };
 const Music = {
@@ -913,5 +927,5 @@ addEventListener('pointerdown', () => { audio(); if(actx && actx.state === 'susp
 demoSetup(); resize(); showOnly('scrTitle');
 if(window.GameRank) GameRank.init('one-stroke').then(r => { if(!r) return; showOnly('scrRank'); if(r.error) toastTip(r.error); });
 requestAnimationFrame(loop);
-window.__os = {get state(){ return state; }, canEnter, tryMove, headCell, get done(){ return stepsDone() >= totalNeeded(); }, get L(){ return L; }, get path(){ return path; }, get save(){ return save; }, start:(w, l, d) => startLevel(w, l, d), solve:() => { const sol = L.solution; for(let i = path.length; i < sol.length; i++){ if(L.cells.get(sol[i - 1]).portal !== undefined && L.cells.get(sol[i - 1]).pair === sol[i] && path[path.length - 1] === sol[i]) continue; tryMove(sol[i]); } }, gen:generate, getLevel, hint, completeFrom};
+window.__os = {sfx, stepSound, get state(){ return state; }, canEnter, tryMove, headCell, get done(){ return stepsDone() >= totalNeeded(); }, get L(){ return L; }, get path(){ return path; }, get save(){ return save; }, start:(w, l, d) => startLevel(w, l, d), solve:() => { const sol = L.solution; for(let i = path.length; i < sol.length; i++){ if(L.cells.get(sol[i - 1]).portal !== undefined && L.cells.get(sol[i - 1]).pair === sol[i] && path[path.length - 1] === sol[i]) continue; tryMove(sol[i]); } }, gen:generate, getLevel, hint, completeFrom};
 })();

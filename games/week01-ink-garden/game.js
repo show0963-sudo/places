@@ -145,58 +145,73 @@ ACH.find(a => a.id === 'clear0').reward = '형광, 신문지 거리, 끝없는 �
 const unlocked = key => !key || !!save.ach[key];
 
 /* ───────── 소리: 합성음과 배경 음악 ───────── */
-let actx = null, master = null, musicGain = null, sfxGain = null;
+let actx = null, master = null, musicGain = null, sfxGain = null, sfxVerb = null, noiseBuf = null;
 function audio(){
   if(actx) return actx;
   try{
     actx = new (window.AudioContext || window.webkitAudioContext)();
-    master = actx.createGain(); master.gain.value = .9; master.connect(actx.destination);
+    const comp = actx.createDynamicsCompressor(); comp.threshold.value = -15; comp.ratio.value = 4; comp.attack.value = .003; comp.release.value = .2; comp.connect(actx.destination);
+    master = actx.createGain(); master.gain.value = .9; master.connect(comp);
     musicGain = actx.createGain(); musicGain.gain.value = save.set.music ? .55 : 0; musicGain.connect(master);
     sfxGain = actx.createGain(); sfxGain.gain.value = save.set.sfx ? 1 : 0; sfxGain.connect(master);
+    // 효과음 울림(정원의 넓은 공기)
+    const n = Math.floor(actx.sampleRate * 1.6), ir = actx.createBuffer(2, n, actx.sampleRate);
+    for(let c = 0; c < 2; c++){ const d = ir.getChannelData(c); for(let i = 0; i < n; i++) d[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / n, 2.8); }
+    const cv = actx.createConvolver(); cv.buffer = ir; sfxVerb = actx.createGain(); sfxVerb.gain.value = .25; sfxVerb.connect(cv).connect(sfxGain);
+    const nl = actx.sampleRate * 2; noiseBuf = actx.createBuffer(1, nl, actx.sampleRate); const x = noiseBuf.getChannelData(0); for(let i = 0; i < nl; i++) x[i] = Math.random() * 2 - 1;
   }catch(e){ actx = null; }
   return actx;
 }
-function tone(freq, dur, type, vol, dest, when, slide){
+function tone(freq, dur, type, vol, dest, when, slide, wet){
   const a = audio(); if(!a) return;
   const t = when || a.currentTime, o = a.createOscillator(), g = a.createGain();
   o.type = type || 'sine'; o.frequency.setValueAtTime(freq, t);
   if(slide) o.frequency.exponentialRampToValueAtTime(slide, t + dur);
-  g.gain.setValueAtTime(0.0001, t); g.gain.linearRampToValueAtTime(vol || .05, t + .008); g.gain.exponentialRampToValueAtTime(.0001, t + dur);
-  o.connect(g).connect(dest || sfxGain); o.start(t); o.stop(t + dur + .02);
+  g.gain.setValueAtTime(0.0001, t); g.gain.linearRampToValueAtTime(vol || .05, t + .006); g.gain.exponentialRampToValueAtTime(.0001, t + dur);
+  o.connect(g).connect(dest || sfxGain); if(wet && sfxVerb && !dest){ const w = a.createGain(); w.gain.value = wet; g.connect(w).connect(sfxVerb); }
+  o.start(t); o.stop(t + dur + .02);
 }
-function noise(dur, vol, freq){
+// 붓·종이 느낌의 거른 소음 (f → f2 훑기)
+function noise(dur, vol, freq, type, f2, when, q, wet){
   const a = audio(); if(!a || !save.set.sfx) return;
-  const len = Math.floor(a.sampleRate * dur), buf = a.createBuffer(1, len, a.sampleRate), d = buf.getChannelData(0);
-  for(let i = 0; i < len; i++) d[i] = (Math.random() * 2 - 1) * (1 - i / len);
-  const s = a.createBufferSource(), f = a.createBiquadFilter(), g = a.createGain();
-  s.buffer = buf; f.type = 'lowpass'; f.frequency.value = freq || 900; g.gain.value = vol || .1;
-  s.connect(f).connect(g).connect(sfxGain); s.start();
+  const t = when || a.currentTime, s = a.createBufferSource(), f = a.createBiquadFilter(), g = a.createGain();
+  s.buffer = noiseBuf; f.type = type || 'lowpass'; f.frequency.setValueAtTime(freq || 900, t); if(f2) f.frequency.exponentialRampToValueAtTime(f2, t + dur); f.Q.value = q || 1;
+  g.gain.setValueAtTime(.0001, t); g.gain.linearRampToValueAtTime(vol || .1, t + .004); g.gain.exponentialRampToValueAtTime(.0001, t + dur);
+  s.connect(f).connect(g).connect(sfxGain); if(wet && sfxVerb){ const w = a.createGain(); w.gain.value = wet; g.connect(w).connect(sfxVerb); }
+  s.start(t, Math.random() * 1.5); s.stop(t + dur + .03);
 }
+const PENTA = [0, 2, 4, 7, 9, 12, 14, 16, 19, 21];
+const mtof = m => 440 * Math.pow(2, (m - 69) / 12);
+let pickStep = 0, pickT = 0;
 const lastSfx = {};
 function sfx(name){
   if(!save.set.sfx) return;
   const now = performance.now(); if(now - (lastSfx[name] || 0) < ({pick:40, hit:35, shoot:60, kill:45}[name] || 0)) return; lastSfx[name] = now;
+  if(!audio()) return;
+  const t = actx.currentTime, r = 1 + (Math.random() - .5) * .1;
   switch(name){
-    case 'pick':  tone(1000 + Math.random() * 300, .06, 'sine', .025); break;
-    case 'shoot': tone(620, .05, 'square', .012, null, null, 380); break;
-    case 'hit':   tone(240, .04, 'triangle', .02); break;
-    case 'kill':  tone(300 + Math.random() * 120, .07, 'triangle', .03, null, null, 160); break;
-    case 'hurt':  tone(180, .18, 'sawtooth', .05, null, null, 90); noise(.12, .06, 600); break;
-    case 'level': [523, 659, 784, 1047].forEach((f, i) => tone(f, .16, 'sine', .05, null, actx && actx.currentTime + i * .06)); break;
-    case 'pickup':tone(880, .12, 'sine', .05, null, null, 1320); break;
-    case 'wave':  tone(220, .35, 'sine', .04, null, null, 440); break;
-    case 'stamp': noise(.18, .14, 400); tone(90, .15, 'square', .03); break;
-    case 'laser': tone(1400, .2, 'sawtooth', .015, null, null, 700); break;
-    case 'swing': noise(.1, .05, 2500); break;
-    case 'chest': [392, 523, 659, 784, 1047, 1319].forEach((f, i) => tone(f, .22, 'triangle', .05, null, actx && actx.currentTime + i * .07)); break;
-    case 'evo':   [262, 330, 392, 523, 659, 784, 1047].forEach((f, i) => tone(f, .35, 'sine', .06, null, actx && actx.currentTime + i * .08)); break;
-    case 'elite': tone(110, .6, 'sawtooth', .05, null, null, 70); break;
-    case 'boss':  tone(82, 1.2, 'sawtooth', .07, null, null, 55); noise(.8, .08, 300); break;
-    case 'bigkill': noise(.4, .16, 700); tone(140, .5, 'triangle', .07, null, null, 50); break;
-    case 'win':   [523, 659, 784, 1047, 1319].forEach((f, i) => tone(f, .4, 'sine', .06, null, actx && actx.currentTime + i * .12)); break;
-    case 'lose':  [392, 330, 262, 196].forEach((f, i) => tone(f, .4, 'triangle', .06, null, actx && actx.currentTime + i * .16)); break;
-    case 'ui':    tone(740, .05, 'sine', .03); break;
-    case 'buy':   tone(660, .08, 'sine', .05); tone(990, .12, 'sine', .05, null, actx && actx.currentTime + .07); break;
+    case 'pick': { // 연달아 주우면 음이 올라가는 유리 종
+      pickStep = now - pickT < 400 ? Math.min(pickStep + 1, PENTA.length - 1) : 0; pickT = now;
+      const f = mtof(81 + PENTA[pickStep]); tone(f, .12, 'sine', .022, null, null, null, .5); tone(f * 2.01, .07, 'sine', .006); break; }
+    case 'shoot': noise(.06, .03, 2400 * r, 'bandpass', 1200, null, 2); tone(700 * r, .05, 'triangle', .008, null, null, 420); break;
+    case 'hit':   noise(.04, .04, 1600 * r, 'bandpass', 700, null, 1.5); tone(200 * r, .05, 'sine', .03, null, null, 90); break;
+    case 'kill':  noise(.12, .05, 3000 * r, 'bandpass', 800, null, 1.2, .3); tone((420 + Math.random() * 140), .09, 'sine', .028, null, null, 200, .3); break;
+    case 'hurt':  tone(150, .22, 'sine', .14, null, null, 50); noise(.16, .08, 900, 'lowpass', 200); tone(240, .14, 'sawtooth', .02, null, null, 110); break;
+    case 'level': [523, 659, 784, 1047, 1319].forEach((f, i) => { tone(f, .35, 'triangle', .04, null, t + i * .06, null, .6); tone(f * 2, .2, 'sine', .012, null, t + i * .06 + .01, null, .6); }); noise(.8, .03, 3000, 'highpass', 9000, t + .25, 1, .5); break;
+    case 'pickup':tone(880, .14, 'sine', .045, null, null, 1320, .5); tone(1760, .2, 'sine', .015, null, t + .08, null, .6); break;
+    case 'wave':  tone(220, .5, 'triangle', .04, null, null, 440, .6); noise(.5, .04, 300, 'bandpass', 2000, null, 2, .5); break;
+    case 'stamp': tone(110, .3, 'sine', .2, null, null, 40); noise(.25, .18, 1800, 'lowpass', 150, null, 1, .4); noise(.05, .06, 4000, 'highpass'); break;
+    case 'laser': tone(1400, .25, 'sawtooth', .012, null, null, 600, .4); noise(.25, .04, 5000, 'bandpass', 1500, null, 3); break;
+    case 'swing': noise(.16, .08, 400, 'bandpass', 3200, null, 1.8, .3); break;
+    case 'chest': [392, 523, 659, 784, 1047, 1319].forEach((f, i) => { tone(f, .3, 'triangle', .045, null, t + i * .07, null, .6); }); noise(.9, .03, 4000, 'highpass', 9000, t + .3, 1, .6); break;
+    case 'evo':   noise(.6, .06, 300, 'bandpass', 4000, null, 2, .5); [262, 330, 392, 523, 659, 784, 1047].forEach((f, i) => tone(f, .5, 'triangle', .05, null, t + .25 + i * .07, null, .7)); tone(65, 1, 'sine', .15, null, t + .25, 45); break;
+    case 'elite': tone(110, .7, 'sawtooth', .04, null, null, 70, .5); tone(55, .8, 'sine', .14, null, null, 40); break;
+    case 'boss':  tone(70, 1.4, 'sine', .28, null, null, 34); noise(1.1, .14, 1400, 'lowpass', 100, null, 1, .6); [98, 147, 185].forEach(f => tone(f, 1.6, 'sawtooth', .02, null, t + .03, f * .97, .7)); break;
+    case 'bigkill': tone(120, .45, 'sine', .22, null, null, 40); noise(.5, .16, 2000, 'lowpass', 120, null, 1, .5); [784, 988, 1175].forEach((f, i) => tone(f, .25, 'triangle', .025, null, t + .1 + i * .05, null, .6)); break;
+    case 'win':   [523, 659, 784, 1047, 1319].forEach((f, i) => { tone(f, .6, 'triangle', .05, null, t + i * .12, null, .7); tone(f / 2, .6, 'sine', .03, null, t + i * .12); }); break;
+    case 'lose':  [392, 330, 262, 196].forEach((f, i) => tone(f, .55, 'triangle', .05, null, t + i * .16, null, .6)); tone(65, 1, 'sine', .14, null, t + .64, 40); break;
+    case 'ui':    tone(740, .04, 'sine', .028); tone(1110, .05, 'sine', .016, null, t + .025); break;
+    case 'buy':   tone(660, .08, 'sine', .045, null, null, null, .4); tone(990, .16, 'sine', .045, null, t + .07, null, .5); break;
   }
 }
 // 배경 음악: 박자에 맞춰 스케줄링하는 짧은 루프
@@ -1712,7 +1727,7 @@ setupDemo(); showScreen('scrTitle');
 requestAnimationFrame(loop);
 
 // 시험용 훅
-window.__ink = {get state(){ return state; }, sizes:() => ({flowers:flowers.length, parts:parts.length, stains:stains.length, gems:gems.length, texts:texts.length, bullets:bullets.length, eshots:eshots.length, pools:pools.length, trail:(P.trail || []).length}), get gems(){ return gems; }, get P(){ return P; }, get enemies(){ return enemies; }, get save(){ return save; },
+window.__ink = {sfx, get state(){ return state; }, sizes:() => ({flowers:flowers.length, parts:parts.length, stains:stains.length, gems:gems.length, texts:texts.length, bullets:bullets.length, eshots:eshots.length, pools:pools.length, trail:(P.trail || []).length}), get gems(){ return gems; }, get P(){ return P; }, get enemies(){ return enemies; }, get save(){ return save; },
   get time(){ return time; }, set time(v){ time = v; while(events.length && events[0].t < v - 1) events.shift(); },
   get boss(){ return boss; }, start:(c, s) => { selChar = c || 'blue'; selStage = s || 0; startRun(); }, give:(k, n) => { for(let i = 0; i < (n || 1); i++){ if(WEAPONS[k]) P.w[k] = Math.min(MAX_W, (P.w[k] || 0) + 1); else P.p[k] = Math.min(MAX_P, (P.p[k] || 0) + 1); } recalc(); renderSlots(); },
   chest:() => openChest(false), unlockAll:() => { ACH.forEach(a => save.ach[a.id] = 1); persist(); }};
