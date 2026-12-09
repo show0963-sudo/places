@@ -52,6 +52,7 @@ const ICON = {
   rain:'<path d="M7 14a4 4 0 010-8 5 5 0 019.6-1A3.5 3.5 0 0117 14H7z" fill="currentColor"/><path d="M8 17l-1 3M12 17l-1 3M16 17l-1 3" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>',
   umbrella:'<path d="M3 12a9 9 0 0118 0H3z" fill="currentColor"/><path d="M12 12v6a2 2 0 004 0" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>',
   plane:'<path d="M3 11l18-7-6 17-3.5-6.5z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/><path d="M11.5 14.5L21 4" stroke="currentColor" stroke-width="1.6"/>',
+  shield:'<path d="M12 2l8 3v6c0 5-3.5 9-8 11-4.5-2-8-6-8-11V5z" fill="currentColor"/><circle cx="12" cy="11" r="3.2" fill="#fff" opacity=".85"/>',
   trail:'<ellipse cx="8" cy="15" rx="3" ry="4.5" fill="currentColor"/><ellipse cx="16" cy="8" rx="3" ry="4.5" fill="currentColor"/><circle cx="5" cy="9" r="1.3" fill="currentColor"/><circle cx="13" cy="2.6" r="1.3" fill="currentColor"/>',
   sharpen:'<path d="M4 20l3-7 9-9 4 4-9 9z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/><path d="M4 20l3-1.2L5.2 17z" fill="currentColor"/><path d="M14 6l4 4" stroke="currentColor" stroke-width="1.6"/>',
   bottle:'<path d="M10 3h4v4l3 3v9a2 2 0 01-2 2H9a2 2 0 01-2-2v-9l3-3z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/><path d="M7 14h10v5a2 2 0 01-2 2H9a2 2 0 01-2-2z" fill="currentColor"/>',
@@ -118,6 +119,7 @@ const PASSIVES = {
   glue:  {name:'물풀', desc:'얼룩 이동 속도 -5%'},
   wind:  {name:'순풍', desc:'날아가는 무기 속도 +12%, 이동 속도 +3%'},
   sharpen:{name:'연필깎이', desc:'얼룩을 지우면 가끔 연필밥이 터져 둘레 얼룩도 깎아요 (레벨마다 확률 +5%)'},
+  shield:{name:'인주 방패', desc:'몇 초마다 붉은 인주 막이 생겨 한 번 맞는 걸 막고, 둘레 얼룩을 밀쳐 내요 (레벨마다 더 자주)'},
   trail: {name:'먹물 발자국', desc:'대시한 자리에 먹 자국이 남아 밟은 얼룩을 지워요 (레벨마다 피해·크기 +)'}
 };
 const MAX_W = 5, MAX_P = 5, SLOTS_W = 4, SLOTS_P = 4;
@@ -176,6 +178,7 @@ const ACH = [
   {id:'fuse40', name:'불꽃놀이', desc:'먹물 폭죽 폭발로 얼룩을 누적 40마리 날려요', ink:60},
   {id:'fuseChain', name:'연쇄 폭죽', desc:'먹물 폭죽 한 번으로 얼룩 5마리를 한꺼번에 날려요', ink:60},
   {id:'thief5',   name:'자루 되찾기',     desc:'조각을 8개 넘게 담은 조각 도둑을 누적 5마리 잡아요', ink:60},
+  {id:'shield30', name:'붉은 인주', desc:'인주 방패로 공격을 누적 30번 막기'},
   {id:'trail300', name:'먹물 발자국', desc:'먹물 발자국으로 얼룩을 누적 300번 맞히기'},
   {id:'split60',  name:'갈래갈래', desc:'갈래 먹방울 조각을 누적 60개 지우기'},
   {id:'vortex15', name:'소용돌이 잠재우기', desc:'먹물 소용돌이를 누적 15마리 지우기'},
@@ -389,6 +392,7 @@ function doUlt(){
   sfx('bigkill'); shake = 1; hitstop = .12; vibrate([60, 40, 120]); toast('꽃폭풍', true);
 }
 function updateSkills(dt){
+  if(P.p.shield && !P.shieldOn){ P.shieldT = (P.shieldT || 0) + dt; if(P.shieldT >= 14 - P.p.shield * 1.6){ P.shieldOn = true; P.shieldT = 0; bfx.push({ring:true, x:P.x, y:P.y, t:0, max:.3, r:40, col:'#E0352B', w:3}); } }
   P.dashCd = Math.max(0, (P.dashCd || 0) - dt); P.skCd = Math.max(0, (P.skCd || 0) - dt); P.ultLock = Math.max(0, (P.ultLock || 0) - dt);
   if(P.dashT > 0){
     P.dashT -= dt; P.x += P.dvx * dt; P.y += P.dvy * dt;
@@ -680,6 +684,10 @@ function killEnemy(e){
 }
 function hurtPlayer(dmg){
   if(P.inv > 0 || state !== 'play') return;
+  if(P.shieldOn){ P.shieldOn = false; P.shieldT = 0; P.inv = .5; save.stats.shieldBlocks = (save.stats.shieldBlocks || 0) + 1; if(save.stats.shieldBlocks >= 30) grantAch('shield30');
+    bfx.push({ring:true, x:P.x, y:P.y, t:0, max:.45, r:130, col:'#E0352B', w:6}); puff(P.x, P.y, '#E0352B', 12, 240); texts.push({x:P.x, y:P.y - 30, v:'막았어요!', t:.8, crit:true}); sfx('stamp');
+    for(const e of enemies){ if(e.dead || e.boss) continue; const dx = e.x - P.x, dy = e.y - P.y, d = Math.hypot(dx, dy) || 1; if(d < 130 + e.r) damage(e, 12 + P.lv * 1.2, dx / d * 420, dy / d * 420, 'shield'); }
+    return; }
   dmg *= Math.pow(.92, P.p.umbrella || 0);
   P.hp -= dmg; P.inv = .6; lastHitAt = time;
   if(save.set.shake) shake = Math.max(shake, .25);
@@ -1713,6 +1721,7 @@ function draw(){
   for(const st of stains){ st.t -= 1 / 60; if(!vis(st.x, st.y, st.r * 2)) continue; ctx.globalAlpha = Math.min(.55, st.t / 8) * (st.col === '#2B2D33' || st.col === '#46474C' ? .6 : .75); if(TH === 'night'){ ctx.globalAlpha *= .35; ctx.globalCompositeOperation = 'lighter'; blit(glowSprite(st.col.length === 7 && st.col !== '#2B2D33' && st.col !== '#46474C' ? st.col : '#6A7CFF', 48), st.x, st.y, st.r / 30, st.r / 30, 0); ctx.globalCompositeOperation = 'source-over'; } else blit(stainSprite(TH === 'sumi' ? '#1E1E22' : st.col, st.r, st.v), st.x, st.y, 1, 1, st.a); }
   ctx.globalAlpha = 1; if(stains.length && stains[0].t <= 0) stains = stains.filter(s => s.t > 0);
   // 정령이 지나간 붓 자국
+  if(P.shieldOn){ ctx.save(); ctx.globalAlpha = .55 + Math.sin(time * 5) * .12; ctx.strokeStyle = '#E0352B'; ctx.lineWidth = 3; ctx.beginPath(); ctx.arc(P.x, P.y, P.r + 10, 0, TAU); ctx.stroke(); ctx.globalAlpha = .12; ctx.fillStyle = '#E0352B'; ctx.fill(); ctx.globalAlpha = .8; ctx.setLineDash([4, 6]); ctx.lineDashOffset = -time * 20; ctx.beginPath(); ctx.arc(P.x, P.y, P.r + 15, 0, TAU); ctx.stroke(); ctx.restore(); }
   if(P.trail && P.trail.length > 1){ ctx.lineCap = 'round'; ctx.lineJoin = 'round'; for(let i = 1; i < P.trail.length; i++){ const a = P.trail[i - 1], b = P.trail[i], k = i / P.trail.length; ctx.strokeStyle = CH.color; ctx.globalAlpha = .07 * k; ctx.lineWidth = P.r * (.3 + k * .7); ctx.beginPath(); ctx.moveTo(a[0], a[1]); ctx.lineTo(b[0], b[1]); ctx.stroke(); } ctx.globalAlpha = 1; ctx.lineCap = 'butt'; }
   if(!P.trail) P.trail = []; const lt = P.trail[P.trail.length - 1]; if(!lt || Math.hypot(lt[0] - P.x, lt[1] - P.y) > 6){ P.trail.push([P.x, P.y]); if(P.trail.length > 26) P.trail.shift(); }
   for(const f of flowers) if(vis(f.x, f.y, 12)) drawFlower(f);

@@ -82,9 +82,9 @@ export const UI = {
     if(boss){ const bk = Math.max(0, boss.hp / boss.maxHp); if(Math.abs((last.bk ?? -1) - bk) > 0.002){ last.bk = bk; $('bossFill').style.width = (bk * 100) + '%'; } }
     // 기술 칸: 쿨타임 부채꼴·숫자, 준비되면 반짝
     const cd = P.skillCd, max = P.hero.skill.cd * (1 - r.stats.cdr), ck = Math.round(cd * 20);
-    if(last.cd !== ck){ if(last.cd > 0 && ck === 0) popSlot('skill'); last.cd = ck; setSlot('skill', cd / max, cd > 0 ? Math.ceil(cd) + '' : ''); }
+    if(last.cd !== ck){ if(last.cd > 0 && ck === 0) popSlot('skill'); last.cd = ck; const c2 = ck === 0 ? 0 : cd; setSlot('skill', c2 / max, c2 > 0 ? Math.ceil(c2) + '' : ''); } // 반올림이 0이면 끝난 걸로: 0.02초 남은 채 멈춰 '1'과 부채꼴이 남던 문제
     const dmax = r.stats.dodgeCd || 1, dk = Math.round(P.dodgeCd * 20);
-    if(last.dk !== dk){ last.dk = dk; setSlot('dodge', P.dodgeCd / dmax); }
+    if(last.dk !== dk){ last.dk = dk; setSlot('dodge', dk === 0 ? 0 : P.dodgeCd / dmax); }
     const u = Math.floor(P.ult || 0);
     if(last.u !== u){ if(last.u < 100 && u >= 100) popSlot('ult'); last.u = u; setSlot('ult', u / 100, undefined, { ready: u >= 100 }); }
     const ch = Math.round((P.state === 'charge' ? P.charge : 0) * 40);
