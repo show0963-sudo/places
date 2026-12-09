@@ -166,6 +166,7 @@ const ACH = [
   {id:'crane',    name:'천 마리 종이학',   desc:'종이비행기를 종이학 떼로 진화시켜요', ink:80},
   {id:'eraser15', name:'지우개 줍기',      desc:'지우개 얼룩을 누적 15마리 잡아요', ink:40},
   {id:'eraserClean', name:'꽃 한 송이도 못 줘', desc:'꽃을 먹기 전에 지우개 얼룩을 누적 8마리 잡아요', ink:50},
+  {id:'awaken20', name:'정령 각성',       desc:'네 번째마다 오는 각성 기술을 누적 20번 써요', ink:60},
   {id:'gold5',    name:'금빛 날갯짓',      desc:'도망치는 금빛 나비를 누적 5마리 잡아요', ink:60},
   {id:'goo0',     name:'끈적이 피하기',    desc:'수채화 호수에서 끈적이를 한 번도 밟지 않고 5분 버텨요', ink:80},
 ];
@@ -326,7 +327,10 @@ function doDash(){
 }
 function doSkill(){
   if(state !== 'play' || P.skCd > 0) return;
-  const S = skScale(), id = CH.id; P.skCd = SKILL[id].cd * P.cdMul;
+  P.skN = (P.skN || 0) + 1; const aw = P.skN % 4 === 0; // 네 번째 기술마다 각성: 1.7배
+  const S = skScale() * (aw ? 1.7 : 1), id = CH.id; P.skCd = SKILL[id].cd * P.cdMul;
+  if(aw){ parts.push({ring:true, x:P.x, y:P.y, r:30, max:320 * P.areaMul, t:.5, col:'#FFC83D'}); parts.push({flash:true, x:P.x, y:P.y, r:260, t:.3, max:.3, col:'#FFE8A3'}); texts.push({x:P.x, y:P.y - 46, v:'각성!', t:1, crit:true}); shake = Math.max(shake, .3);
+    save.stats.awakens = (save.stats.awakens || 0) + 1; if(save.stats.awakens >= 20) grantAch('awaken20'); if(!save.stats.awakenSeen){ save.stats.awakenSeen = 1; toast('정령 기술 네 번째마다 각성해요 · 1.7배 세져요'); } }
   if(id === 'blue'){
     const wave = off => { for(let i = 0; i < 18; i++){ const a = i / 18 * TAU + off; bullets.push({x:P.x, y:P.y, vx:Math.cos(a) * 520, vy:Math.sin(a) * 520, t:1.1, dmg:13 * S, pierce:2, hitIds:[], homing:false, r:7}); } };
     wave(0); skQueue.push({t:.22, f:() => wave(TAU / 36)});
@@ -384,7 +388,8 @@ function skillHud(){
   const pop = id => { const el = $(id); el.classList.remove('pop'); void el.offsetWidth; el.classList.add('pop'); };
   const mk = SKILL[CH.id].cd * P.cdMul, sk = P.skCd / mk;
   if(skPrev.sk > 0 && sk === 0) pop('skMain'); skPrev.sk = sk;
-  set('skMain', sk, P.skCd > 0 ? Math.ceil(P.skCd) + '' : '');
+  set('skMain', sk, P.skCd > 0 ? Math.ceil(P.skCd) + '' : '', {aw:(P.skN || 0) % 4 === 3});
+  const pn = (P.skN || 0) % 4; if(skPrev.pn !== pn){ skPrev.pn = pn; const el = $('skMain').querySelector('.awp'); if(el) el.innerHTML = [0, 1, 2].map(i => `<b class="${i < pn ? 'on' : ''}"></b>`).join(''); }
   set('skDash', P.dashCd / (DASH_CD * P.cdMul));
   const u = Math.min(1, P.ult / ULT_NEED); if(skPrev.u < 1 && u >= 1) pop('skUlt'); skPrev.u = u;
   set('skUlt', u, '', {ready:u >= 1});
