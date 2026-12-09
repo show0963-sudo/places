@@ -235,3 +235,13 @@ input[type=range]{width:100%;accent-color:var(--accent);margin:4px 0 8px}
 .shop.on{box-shadow:inset 0 0 0 2px var(--accent)}
 .srow .no svg{width:20px;height:20px}
 @media (orientation:landscape) and (max-height:520px){.toast{top:calc(env(safe-area-inset-top) + 74px);font-size:13px;padding:7px 14px}.toast.big{font-size:14px}}
+
+/* 기록으로 여는 꼬리 */
+.unlocks .trail-unlock{display:flex;align-items:center;gap:10px;background:linear-gradient(120deg,#FFF6D6,#EEF1FF);color:var(--txt);animation:tuPop .5s cubic-bezier(.2,1.6,.4,1)}
+.trail-unlock canvas{width:120px;height:44px;border-radius:10px;background:rgba(20,20,60,.06)}
+.trail-unlock span{display:flex;flex-direction:column;flex:1}.trail-unlock small{font-size:11px;color:#B07800;font-weight:700}.trail-unlock b{font-size:15px}
+.trail-unlock .wear{border:0;border-radius:999px;padding:7px 12px;font:700 12px var(--font-sans,inherit);background:var(--accent,#007AFF);color:#fff;cursor:pointer}.trail-unlock .wear:disabled{opacity:.6}
+@keyframes tuPop{0%{transform:scale(.8);opacity:0}100%{transform:none;opacity:1}}
+.shop.locked{opacity:.6}
+.unlocks .trail-unlock{flex-basis:100%;width:100%;box-sizing:border-box;text-align:left}
+.trail-unlock canvas{flex-shrink:0;position:static;inset:auto}

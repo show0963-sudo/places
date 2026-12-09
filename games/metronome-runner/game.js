@@ -66,8 +66,15 @@ const SKINS = [
   {id:'gold', name:'금빛 후드', col:'#D4A017', cost:300}
 ];
 const TRAILS = [
-  {id:'none', name:'없음', cost:0}, {id:'note', name:'음표 꼬리', cost:60}, {id:'ring', name:'박자 고리', cost:100}, {id:'rainbow', name:'무지개 띠', cost:180}
+  {id:'none', name:'없음', cost:0}, {id:'note', name:'음표 꼬리', cost:60}, {id:'ring', name:'박자 고리', cost:100}, {id:'rainbow', name:'무지개 띠', cost:180},
+  // 사지 않고 기록으로 여는 꼬리
+  {id:'shooting', name:'별똥 꼬리', cost:0, req:{stars:60}, how:'별 60개 모으기'},
+  {id:'flame', name:'피버 불꽃', cost:0, req:{ach:'fev3'}, how:'피버 ×3 업적'},
+  {id:'comet', name:'혜성 꼬리', cost:0, req:{ach:'b5'}, how:'별자리 지휘자 완주'}
 ];
+function trailOpen(t){ if(!t.req) return true; if(t.req.stars) return totalStars() >= t.req.stars; if(t.req.ach) return !!save.ach[t.req.ach]; return false; }
+// 새로 열린 꼬리는 가방에 넣고 결과 화면에 알려 줘요
+function checkTrailUnlocks(){ const out = []; for(const t of TRAILS) if(t.req && trailOpen(t) && !save.owned.trail.includes(t.id)){ save.owned.trail.push(t.id); out.push(t); } if(out.length) persist(); return out; }
 const PERKS = [
   {id:'shoe', name:'튼튼한 운동화', desc:'놓칠 때 줄어드는 체력 -12%', cost:[50, 110, 200]},
   {id:'water', name:'물병', desc:'완벽할 때 차오르는 체력 +50%', cost:[50, 110, 200]}
@@ -639,7 +646,10 @@ function end(pass){
   $('rEarn').innerHTML = `<span class="coin"></span> 음표 조각 <b>+${coins}</b> · 최대 콤보 <b>${maxCombo}</b>`;
   $('rankSubmit').innerHTML = '';
   if(sub && window.GameRank) GameRank.renderSubmit($('rankSubmit'), sub);
-  $('rUnlocks').innerHTML = unl.concat(newAch.map(id => '업적: ' + ACH.find(a => a.id === id).name)).map(s => `<div>${s}</div>`).join('');
+  const newTrails = checkTrailUnlocks();
+  $('rUnlocks').innerHTML = unl.concat(newAch.map(id => '업적: ' + ACH.find(a => a.id === id).name)).map(s => `<div>${s}</div>`).join('')
+    + newTrails.map(t => `<div class="trail-unlock"><canvas width="120" height="44" data-trail="${t.id}"></canvas><span><small>새 꼬리 해금</small><b>${t.name}</b></span><button class="wear" data-trail="${t.id}">바로 달기</button></div>`).join('');
+  if(newTrails.length){ sfx('fever'); document.querySelectorAll('#rUnlocks canvas[data-trail]').forEach(c => trailPreview(c, c.dataset.trail)); document.querySelectorAll('#rUnlocks .wear').forEach(b => b.onclick = () => { save.trail = b.dataset.trail; persist(); b.textContent = '달았어요'; b.disabled = true; sfx('buy'); }); }
   const nx = mode === 'song' && pass ? nextSong() : null;
   $('nextBtn').hidden = !nx; $('nextBtn').textContent = nx ? '다음 곡 · ' + nx.name : '다음 곡';
   $('toStageBtn').textContent = mode === 'song' ? '곡 고르기' : '처음으로';
@@ -1021,6 +1031,7 @@ function render(dt){
     if(f.trail === 'note'){ ctx.fillStyle = cur.stage.acc; ctx.beginPath(); ctx.ellipse(f.x, f.y, 5, 4, -.4, 0, TAU); ctx.fill(); ctx.fillRect(f.x + 3, f.y - 12, 2, 12); }
     else if(f.trail === 'ring'){ ctx.strokeStyle = cur.stage.acc; ctx.lineWidth = 2; ctx.beginPath(); ctx.arc(f.x, f.y, 4 + (1 - k) * 10, 0, TAU); ctx.stroke(); }
     else if(f.trail === 'rainbow'){ ctx.fillStyle = `hsl(${f.hue},85%,62%)`; roundRect(f.x - 8, f.y - 4, 16, 8, 4); ctx.fill(); }
+    else if(f.trail) drawTrailBit(f, k);
     else { ctx.fillStyle = f.c; ctx.beginPath(); ctx.arc(f.x, f.y, f.r, 0, TAU); ctx.fill(); }
     ctx.globalAlpha = 1;
   }
@@ -1122,11 +1133,19 @@ function renderTempo(){ const v = +$('bpmRange').value; $('bpmTxt').textContent 
 $('bpmRange').oninput = renderTempo;
 document.querySelectorAll('[data-bpm]').forEach(b => b.onclick = () => { $('bpmRange').value = b.dataset.bpm; renderTempo(); sfx('ui'); });
 $('tempoStart').onclick = () => startTempo(+$('bpmRange').value);
+// 기록으로 여는 꼬리 그림(게임·결과 화면 미리 보기 같이 써요)
+function drawTrailBit(f, k, X = ctx){
+  if(f.trail === 'shooting'){ const r = 3 + k * 4; X.fillStyle = '#FFD23F'; X.beginPath(); for(let i = 0; i < 10; i++){ const a = -Math.PI / 2 + i * Math.PI / 5, rr = i % 2 ? r * .45 : r; X.lineTo(f.x + Math.cos(a + f.hue * .02) * rr, f.y + Math.sin(a + f.hue * .02) * rr); } X.closePath(); X.fill(); X.fillStyle = 'rgba(255,255,255,.8)'; X.beginPath(); X.arc(f.x, f.y, r * .3, 0, TAU); X.fill(); }
+  else if(f.trail === 'flame'){ const r = 4 + k * 7; const g = X.createRadialGradient(f.x, f.y, 0, f.x, f.y, r); g.addColorStop(0, '#FFF3B0'); g.addColorStop(.45, '#FF9F1C'); g.addColorStop(1, 'rgba(224,53,43,0)'); X.fillStyle = g; X.beginPath(); X.ellipse(f.x, f.y - r * .2, r * .8, r, 0, 0, TAU); X.fill(); }
+  else if(f.trail === 'comet'){ const r = 3 + k * 5; X.fillStyle = `rgba(61,90,254,${.25 * k})`; X.beginPath(); X.ellipse(f.x - r * 1.6, f.y, r * 2.4, r * .6, 0, 0, TAU); X.fill(); X.fillStyle = '#9DB0FF'; X.beginPath(); X.arc(f.x, f.y, r * .7, 0, TAU); X.fill(); X.fillStyle = '#fff'; X.beginPath(); X.arc(f.x + r * .15, f.y - r * .15, r * .3, 0, TAU); X.fill(); }
+}
+function trailPreview(c, id){ const g = c.getContext('2d'); let tt = 0; const draw = () => { if(!c.isConnected) return; g.clearRect(0, 0, c.width, c.height); for(let i = 0; i < 9; i++){ const k = 1 - i / 9; g.globalAlpha = k; drawTrailBit({trail:id, x:c.width - 14 - i * 12, y:c.height / 2 + Math.sin(tt * 6 - i * .7) * 6, hue:tt * 200 + i * 20}, k, g); } g.globalAlpha = 1; tt += 1 / 60; requestAnimationFrame(draw); }; draw(); }
 function renderShop(){
   $('shopCoin').textContent = save.coins.toLocaleString();
   const mk = (list, kind) => list.map(it => {
     const own = save.owned[kind].includes(it.id), on = save[kind] === it.id;
     const sw = kind === 'skin' ? `<div class="sw" style="background:${it.col}22">${skinThumb(it.id)}</div>` : `<div class="sw" style="background:var(--accent-soft)"><svg viewBox="0 0 24 24" width="22" height="22"><circle cx="8" cy="16" r="3.5" fill="#007AFF"/><path d="M11 16V5l7 2" stroke="#007AFF" stroke-width="2.2" fill="none"/></svg></div>`;
+    if(it.req && !own) return `<div class="shop locked">${sw}<div class="tx"><b>${it.name}</b><span>🔒 ${it.how}</span></div><button class="buy" disabled>잠김</button></div>`;
     return `<div class="shop${on ? ' on' : ''}">${sw}<div class="tx"><b>${it.name}</b><span>${on ? '입고 있어요' : own ? '가지고 있어요' : it.cost + '조각'}</span></div><button class="buy" data-k="${kind}" data-id="${it.id}" ${!own && save.coins < it.cost ? 'disabled' : ''}>${on ? '사용 중' : own ? '쓰기' : '사기'}</button></div>`;
   }).join('');
   $('shopSkin').innerHTML = mk(SKINS, 'skin'); $('shopTrail').innerHTML = mk(TRAILS, 'trail');
