@@ -51,6 +51,7 @@ const P = {
   share:'<circle cx="6" cy="12" r="2.5"/><circle cx="18" cy="6" r="2.5"/><circle cx="18" cy="18" r="2.5"/><path d="m8.2 10.8 7.6-3.6M8.2 13.2l7.6 3.6"/>',
   cube:'<path d="M12 3 4 7.5v9L12 21l8-4.5v-9L12 3z"/><path d="M4 7.5 12 12l8-4.5M12 12v9"/>',
   video:'<rect x="3" y="6" width="13" height="12" rx="3"/><path d="m16 10 5-3v10l-5-3"/>',
+  sport:'<circle cx="12" cy="12" r="8.5"/><path d="M5.5 6.5c3 2.5 3 8.5 0 11M18.5 6.5c-3 2.5-3 8.5 0 11"/>',
   flame:'<path d="M12 21a6 6 0 0 0 6-6c0-4-3-6-4-10-2 2-3 4-3 6-1-1-1.5-2-1.5-3C7 10 6 12.5 6 15a6 6 0 0 0 6 6z"/>'
 };
 const ico = (k, extra='') => `<svg class="i" viewBox="0 0 24 24" aria-hidden="true" ${extra}>${P[k]||''}</svg>`;
@@ -100,7 +101,7 @@ function dayTypeFor(date){
 }
 function todayType(){ // 이번 주 한 횟수를 기준으로 다음 날 종류(밀린 날이 있어도 순서대로)
   const t=today(), wd=parseYmd(t).getDay(); if(!settings.days.includes(wd)) return null;
-  const done=weekLogs(t).filter(l => l.type!=='mob' && l.date!==t).length, sp=split(); return sp[done % sp.length];
+  const done=weekLogs(t).filter(l => l.type!=='mob' && l.type!=='sport' && l.date!==t).length, sp=split(); return sp[done % sp.length];
 }
 function rx(e){ // 세트와 목표
   const g=G(), L=lvl();
@@ -142,14 +143,14 @@ function sessionStats(sess){ let vol=0, kcal=0;
 const e1rm = (kg, reps) => kg*(1+reps/30);
 
 /* ---------- 탭 ---------- */
-const TABS = [['today','오늘','today'],['moves','동작','moves'],['plan','일정','plan'],['food','식단','food'],['record','기록','record'],['link','연결','link']];
+const TABS = [['today','오늘','today'],['sport','종목','sport'],['moves','동작','moves'],['plan','일정','plan'],['food','식단','food'],['record','기록','record'],['link','연결','link']];
 function renderTabs(){
   $('#tabsTop').innerHTML = TABS.map(([k,n]) => `<button data-go="${k}" class="${S.tab===k?'on':''}">${n}</button>`).join('');
   $('#tabsBottom').innerHTML = TABS.map(([k,n,i]) => `<button data-go="${k}" class="${S.tab===k?'on':''}">${ico(i)}<span>${n}</span></button>`).join('');
 }
 function go(tab){ if(!TABS.some(t=>t[0]===tab)) tab='today'; S.tab=tab; $$('.view').forEach(v => v.classList.toggle('on', v.id==='v-'+tab)); renderTabs(); render(tab); if(location.hash!=='#'+tab) history.replaceState(null, '', '#'+tab); scrollTo({top:0}); }
 document.addEventListener('click', e => { const g=e.target.closest('[data-go]'); if(g){ e.preventDefault(); go(g.dataset.go); } });
-function render(tab=S.tab){ ({today:renderToday, moves:renderMoves, plan:renderPlan, food:renderFood, record:renderRecord, link:renderLink})[tab](); }
+function render(tab=S.tab){ ({today:renderToday, sport:renderSport, moves:renderMoves, plan:renderPlan, food:renderFood, record:renderRecord, link:renderLink})[tab](); }
 function renderTheme(){ const d=document.documentElement.dataset.theme==='dark'; $('#themeBtn').innerHTML = ico(d?'sun':'moon'); }
 $('#themeBtn').onclick = () => { const d=document.documentElement.dataset.theme==='dark'?'light':'dark'; document.documentElement.dataset.theme=d; try{localStorage.setItem('nook-theme', d)}catch(e){} renderTheme(); render(); };
 addEventListener('nook-theme', () => { renderTheme(); render(); }); // 기기 설정은 따르지 않고 누크 테마(기본 라이트)를 따라요
@@ -179,13 +180,14 @@ function renderToday(){
   </div><div>
     <div class="card"><div class="spread"><h2>오늘 먹은 것</h2><button class="btn sm" data-go="food">${ico('plus')}적기</button></div>
       ${macroBars(food, tg, true)}</div>
+    ${sportTodayCard()}
     ${linkTodayCard()}
     ${roomCard()}
   </div></div>`;
   bindRoomCard(v);
   $('#startBtn',v).onclick = () => startSession(plan);
   $('#camStart',v) && ($('#camStart',v).onclick = () => { startSession(plan); const i=S.session.items.findIndex(it => CAM.has(it.k) && EXK[it.k].u!=='min'); if(i>=0) followMove(S.session.items[i].k, i); });
-  $('#forceBtn',v) && ($('#forceBtn',v).onclick = () => { const sp=split(), n=weekLogs().filter(l => l.type!=='mob').length; startSession(buildPlan(sp[n % sp.length])); });
+  $('#forceBtn',v) && ($('#forceBtn',v).onclick = () => { const sp=split(), n=weekLogs().filter(l => l.type!=='mob' && l.type!=='sport').length; startSession(buildPlan(sp[n % sp.length])); });
   $('#setupBtn',v).onclick = openSetup;
   bindPlanButtons(v);
 }
@@ -415,6 +417,201 @@ function pickMoveSheet(cb){
     $('#pq',s).oninput=draw; $('#px',s).onclick=closeSheet; draw(); });
 }
 
+/* ---------- 종목: 골프·라켓·클라이밍·수영·러닝·복싱·야구 (sport/data.js, sport/analyze.js) ----------
+   기록은 gym.logs에 type:'sport'로 함께 쌓여요(누크 OS 통합 계획판이 그대로 읽어요). 카메라 분석 결과는 gym.sportCam, 기준 클립은 gym.sportBase. */
+const SP = window.GYM_SPORTS || {SPORTS:[], METRICS:{}}, SPK = Object.fromEntries(SP.SPORTS.map(s => [s.k, s]));
+const DRK = {}; SP.SPORTS.forEach(s => s.drills.forEach(d => DRK[d.k] = {...d, sport:s.k}));
+const SP_ICO = {
+  golf:'<path d="M7 21V3l9 4-9 4"/><path d="M4 21h10"/>',
+  tennis:'<circle cx="12" cy="12" r="8.5"/><path d="M5.5 6.5c3 2.5 3 8.5 0 11M18.5 6.5c-3 2.5-3 8.5 0 11"/>',
+  badminton:'<path d="M14.5 14.5 20 4l-6 2-2-2-2 6L4 12l10.5 2.5z"/><circle cx="6" cy="18" r="2.5"/><path d="m7.8 16.2 3-3"/>',
+  pingpong:'<circle cx="10" cy="10" r="6.5"/><path d="m14.6 14.6 5 5"/><circle cx="19" cy="6" r="1.6"/>',
+  climb:'<path d="M3 21 10 8l4 6 3-4 4 11z"/><circle cx="9" cy="4" r="1.4"/>',
+  swim:'<path d="M3 17c2 0 2-1.5 4.5-1.5S10 17 12 17s2-1.5 4.5-1.5S19 17 21 17"/><path d="M3 21c2 0 2-1.5 4.5-1.5S10 21 12 21s2-1.5 4.5-1.5S19 21 21 21"/><circle cx="16" cy="6" r="2"/><path d="m5 13 4-4 3 2 3-2"/>',
+  run:'<circle cx="14" cy="4.5" r="2"/><path d="m6 21 3.5-5 3 1.5L14 13l3 3h3M8.5 9.5 12 8l2.5 5M12 8l-4 1.5L6 12"/>',
+  boxing:'<path d="M6 10a5 5 0 0 1 5-5h3a4 4 0 0 1 4 4v4a4 4 0 0 1-4 4H9a3 3 0 0 1-3-3z"/><path d="M8 17v3h8v-3M10 10h5"/>',
+  baseball:'<path d="M4 20 16.5 7.5a2.5 2.5 0 0 1 3.5 3.5L7.5 23"/><circle cx="6.5" cy="6.5" r="2.5"/>'
+};
+const spIco = k => `<svg class="i" viewBox="0 0 24 24" aria-hidden="true">${SP_ICO[k]||P.moves}</svg>`;
+if(!settings.sports) settings.sports=['golf','tennis','badminton','pingpong','climb','swim'];
+if(!settings.sport || !SPK[settings.sport]) settings.sport=settings.sports[0]||'golf';
+if(!settings.hand) settings.hand='R';
+S.sportCam=LS.get('sportCam', []); S.sportAi=LS.get('sportAi', {}); S.spRank=null;
+const spLogs = k => S.logs.filter(l => l.type==='sport' && (!k || l.sport===k));
+const spMonth = () => today().slice(0,7);
+const MET = {golf:{'필드 라운드':4.8,'스크린 골프':3.5,'연습장':3.5}, tennis:7.3, badminton:5.5, pingpong:4, climb:5.8, swim:7, run:9, boxing:7.8, baseball:4};
+function parseSets(str){ // "6-4 3-6 7-5" → [{me,op}]
+  return String(str||'').split(/[\s,/]+/).map(x => x.match(/^(\d{1,2})[-:](\d{1,2})$/)).filter(Boolean).map(m => ({me:+m[1], op:+m[2]}));
+}
+function spSummaryLine(sp, o){ // 기록 한 줄(목록·OS에 보이는 글)
+  if(sp.k==='golf') return o.kind==='연습장' ? `연습장${o.balls?` ${o.balls}개`:''}` : `${o.holes||18}홀 ${o.score||'-'}타${o.score&&o.par?` (${o.score-o.par>=0?'+':''}${o.score-o.par})`:''}${o.putts?` · 퍼트 ${o.putts}`:''}`;
+  if(sp.sum==='racket'){ const s=parseSets(o.sets); if(!s.length) return o.kind||''; const w=s.filter(x => x.me>x.op).length, l=s.filter(x => x.me<x.op).length; return `${o.kind} ${w>l?'승':w<l?'패':'무'} ${s.map(x => x.me+'-'+x.op).join(' ')}${o.opp?` · ${o.opp}`:''}`; }
+  if(sp.k==='climb') return `${o.kind} 최고 ${o.grade||'-'}${o.sends?` · 완등 ${o.sends}`:''}${o.tries?`/${o.tries}`:''}`;
+  if(sp.k==='swim'){ const d=swimDist(o); return `${o.stroke} ${num(d)}m${d&&o.dur?` · 100m ${paceTxt(o.dur*60/d*100)}`:''}`; }
+  if(sp.k==='run') return `${o.kind} ${o.dist||0}km${o.dist&&o.dur?` · ${paceTxt(o.dur*60/o.dist)}/km`:''}`;
+  if(sp.k==='boxing') return `${o.kind} ${o.rounds||0}라운드`;
+  if(sp.k==='baseball') return `${o.kind}${o.swings?` ${o.hits||0}/${o.swings}`:''}`;
+  return '';
+}
+const swimDist = o => +o.dist || (+o.laps||0)*(+o.pool||25);
+const paceTxt = sec => { sec=Math.round(sec); return `${Math.floor(sec/60)}:${pad(sec%60)}`; };
+function spStats(sp){ // 종목 요약 숫자 3~4개
+  const L=spLogs(sp.k), mon=L.filter(l => l.date.slice(0,7)===spMonth()), o=l => l.sp||{};
+  if(sp.k==='golf'){ const r=L.filter(l => o(l).score && o(l).kind!=='연습장'), r5=r.slice(-5), avg=r5.length?Math.round(r5.reduce((a,l) => a+(+o(l).score)*(o(l).holes==='9'?2:1), 0)/r5.length):0;
+    const best=r.filter(l => o(l).holes!=='9').reduce((m,l) => Math.min(m, +o(l).score), 999), pu=r5.filter(l => o(l).putts);
+    return [['5라운드 평균', avg?`${avg}타`:'-'], ['18홀 최저', best<999?`${best}타`:'-'], ['평균 퍼트', pu.length?Math.round(pu.reduce((a,l) => a+(+o(l).putts), 0)/pu.length)+'개':'-'], ['이번 달', `${mon.length}번`]]; }
+  if(sp.sum==='racket'){ const g=L.filter(l => parseSets(o(l).sets).length), res=g.map(l => { const s=parseSets(o(l).sets), w=s.filter(x => x.me>x.op).length, ls=s.filter(x => x.me<x.op).length; return w>ls?1:w<ls?-1:0; });
+    const w=res.filter(x => x>0).length, l=res.filter(x => x<0).length; return [['승률', g.length?Math.round(w/Math.max(1,w+l)*100)+'%':'-'], ['전적', `${w}승 ${l}패`], ['최근 5경기', res.slice(-5).map(x => x>0?'승':x<0?'패':'무').join(' ')||'-'], ['이번 달', `${mon.length}번`]]; }
+  if(sp.k==='climb'){ const gi=g => SP.V.indexOf(g), best=L.reduce((m,l) => Math.max(m, gi(o(l).grade)), -1), mb=mon.reduce((m,l) => Math.max(m, gi(o(l).grade)), -1);
+    return [['최고 완등', best>=0?SP.V[best]:'-'], ['이번 달 최고', mb>=0?SP.V[mb]:'-'], ['이번 달 완등', `${mon.reduce((a,l) => a+(+o(l).sends||0), 0)}개`], ['이번 달', `${mon.length}번`]]; }
+  if(sp.k==='swim'){ const d=mon.reduce((a,l) => a+swimDist(o(l)), 0), pc=L.filter(l => swimDist(o(l)) && l.dur).slice(-5);
+    return [['이번 달 거리', `${num(d)}m`], ['평균 100m', pc.length?paceTxt(pc.reduce((a,l) => a+l.dur*60/swimDist(o(l))*100, 0)/pc.length):'-'], ['최장 거리', `${num(L.reduce((m,l) => Math.max(m, swimDist(o(l))), 0))}m`], ['이번 달', `${mon.length}번`]]; }
+  if(sp.k==='run'){ const km=mon.reduce((a,l) => a+(+o(l).dist||0), 0), pc=L.filter(l => +o(l).dist>=1 && l.dur).map(l => l.dur*60/o(l).dist);
+    return [['이번 달', `${Math.round(km*10)/10}km`], ['최고 페이스', pc.length?paceTxt(Math.min(...pc))+'/km':'-'], ['최장 거리', `${L.reduce((m,l) => Math.max(m, +o(l).dist||0), 0)}km`], ['횟수', `${mon.length}번`]]; }
+  if(sp.k==='boxing') return [['이번 달 라운드', `${mon.reduce((a,l) => a+(+o(l).rounds||0), 0)}R`], ['이번 달 시간', `${mon.reduce((a,l) => a+(l.dur||0), 0)}분`], ['이번 달', `${mon.length}번`]];
+  if(sp.k==='baseball'){ const sw=L.reduce((a,l) => a+(+o(l).swings||0), 0), h=L.reduce((a,l) => a+(+o(l).hits||0), 0); return [['좋은 타구 비율', sw?Math.round(h/sw*1000)/1000+'':'-'], ['누적 스윙', `${num(sw)}번`], ['이번 달', `${mon.length}번`]]; }
+  return [];
+}
+const camOf = (sk, dk) => S.sportCam.filter(c => c.sport===sk && (!dk || c.drill===dk));
+function spark(vals){ if(vals.length<2) return ''; const W=120, H=32, mn=Math.min(...vals, 50), mx=Math.max(...vals, 100), x=i => 4+i*(W-8)/(vals.length-1), y=v => H-4-(v-mn)/(mx-mn||1)*(H-8);
+  return `<svg class="spark" viewBox="0 0 ${W} ${H}" aria-hidden="true"><polyline points="${vals.map((v,i) => `${x(i)},${y(v)}`).join(' ')}"/><circle cx="${x(vals.length-1)}" cy="${y(vals[vals.length-1])}" r="3"/></svg>`; }
+function renderSport(){
+  const v=$('#v-sport'), sp=SPK[settings.sport]||SP.SPORTS[0], mine=settings.sports.map(k => SPK[k]).filter(Boolean);
+  const recent=spLogs(sp.k).slice(-6).reverse(), cams=camOf(sp.k), stats=spStats(sp);
+  if(S.spRank==null || !sp.drills.some(d => d.k===S.spRank)) S.spRank=sp.drills[0].k;
+  const getBase = k => { try { return (JSON.parse(localStorage.getItem('gym.sportBase')||'{}'))[k]||null; } catch(e){ return null; } };
+  v.innerHTML = `<div class="hello"><h1>종목</h1><p>헬스 말고 좋아하는 종목도 기록하고, 카메라로 스윙과 자세를 슬로모션으로 분석해요.</p></div>
+  <div class="sp-pick" role="tablist" aria-label="종목 고르기">${mine.map(s => `<button role="tab" aria-selected="${s.k===sp.k}" class="sp-chip ${s.k===sp.k?'on':''}" data-sp="${s.k}">${spIco(s.k)}<span>${esc(s.n)}</span></button>`).join('')}<button class="sp-chip add" id="spEdit" data-tip="내 종목을 더하거나 빼요.">${ico('plus')}<span>종목</span></button></div>
+  <div class="grid2"><div>
+    <div class="card sp-hero"><div class="spread"><div class="sp-title"><span class="sp-badge">${spIco(sp.k)}</span><div><h2 style="margin:0">${esc(sp.n)}</h2><small class="muted">${esc(sp.tagline)}</small></div></div>
+      <button class="btn primary sm" id="spRec">${ico('plus')}기록하기</button></div>
+      <div class="stats" style="margin-top:14px">${stats.map(([n,val]) => `<div class="stat"><small>${esc(n)}</small><b>${esc(val)}</b></div>`).join('')}</div></div>
+    <div class="card"><h2>카메라 자세 분석 ${tip('폰을 세워 두고 평소처럼 하면 관절을 찾아 한 번 한 번을 자동으로 잡아요. 슬로모션으로 다시 보고, 기준으로 정한 클립과 나란히 전후를 비교해요. 영상은 이 기기 밖으로 나가지 않아요.')}</h2>
+      ${sp.hand?`<div class="row" style="margin:0 0 10px"><span class="small muted">주로 쓰는 손</span><div class="seg" id="spHand">${[['R','오른손'],['L','왼손']].map(([k,n]) => `<button data-h="${k}" class="${settings.hand===k?'on':''}">${n}</button>`).join('')}</div></div>`:''}
+      <div class="drills">${sp.drills.map(d => { const b=getBase(d.k), cs=camOf(sp.k, d.k), last=cs[cs.length-1], bestM=cs.filter(c => c.date.slice(0,7)===spMonth()).reduce((m,c) => Math.max(m, c.best||c.score), 0);
+        return `<div class="drill"><div class="dr-thumb">${b&&b.thumb?`<img src="${b.thumb}" alt="" style="${b.mirror?'transform:scaleX(-1)':''}">`:spIco(sp.k)}</div>
+          <div class="grow"><b>${esc(d.n)}</b><small>${esc(d.cam)}</small>
+            <small>${last?`최근 ${last.score}점`:'아직 분석 전'}${bestM?` · 이번 달 최고 ${bestM}점`:''}${b?` · 기준 ${b.score}점(${esc(b.date)})`:''}</small>
+            <div class="mchips">${d.metrics.slice(0,5).map(k => `<span>${esc(SP.METRICS[k].n)}</span>`).join('')}</div></div>
+          <div class="dr-go">${spark(cs.slice(-8).map(c => c.score))}<button class="btn sm primary" data-drill="${d.k}">${ico('cam')}분석</button></div></div>`; }).join('')}</div>
+      <details class="sp-tips"><summary>${ico('moves')}이렇게 해 보세요</summary><ul>${sp.drills.flatMap(d => d.tips||[]).map(t => `<li>${esc(t)}</li>`).join('')}</ul></details>
+      <p class="small muted" style="margin:10px 0 0">카메라 한 대로 추정한 참고값이에요. 의료 조언이나 전문 코칭을 대신하지 않아요. 통증이 있으면 멈추고 전문가와 상의해요.</p></div>
+    <div class="card"><div class="spread"><h2>AI 코칭 요약 ${tip('최근 분석 점수와 기록을 보고 다음 연습에서 고칠 점 3가지를 짧게 정리해요. 구독자(PLUS) 전용이고 누크 AI 토큰이 조금 쓰여요. 영상이나 사진은 보내지 않고 숫자만 보내요.')}</h2>
+      <button class="btn sm" id="spAi" data-tier="plus" data-tier-what="종목 AI 코칭 요약">${ico('flame')}요약 받기</button></div>
+      ${S.sportAi[sp.k]?`<div class="ai-out">${esc(S.sportAi[sp.k].text).replace(/\n/g,'<br>')}</div><p class="small muted" style="margin:8px 0 0">${esc(S.sportAi[sp.k].date)} 정리 · <span id="spAiQ"></span></p>`:`<p class="small muted" style="margin:0">${cams.length?`분석 ${cams.length}번, 기록 ${spLogs(sp.k).length}번을 바탕으로 정리해요.`:'카메라 분석을 한두 번 하면 더 정확하게 정리해요.'}</p>`}</div>
+  </div><div>
+    <div class="card"><h2>최근 기록</h2>${recent.length?`<div class="list">${recent.map(l => `<div class="li"><div class="when"><b>${parseYmd(l.date).getDate()}</b><small>${WD[parseYmd(l.date).getDay()]}</small></div><div class="grow"><b>${esc(l.sub||l.name)}</b><small>${fmtDay(l.date)} · ${l.dur}분${l.sp&&l.sp.place?` · ${esc(l.sp.place)}`:''}${l.sp&&l.sp.memo?` · ${esc(l.sp.memo)}`:''}</small></div><button class="btn sm ghost" data-spdel="${l.id}" aria-label="지우기">${ico('trash')}</button></div>`).join('')}</div>`:`<div class="empty"><b>아직 ${esc(sp.n)} 기록이 없어요</b>기록하면 누크 OS 계획판과 이번 주 운동에 함께 들어가요.</div>`}</div>
+    <div class="card"><h2>분석 기록 ${tip('카메라 분석을 저장한 결과예요. 같은 연습을 여러 번 하면 점수 흐름이 보여요.')}</h2>${cams.length?`<div class="list">${cams.slice(-6).reverse().map(c => { const d=DRK[c.drill]; const low=(c.rows||[]).filter(r => r.s!=null && r.s<75).map(r => SP.METRICS[r.k]&&SP.METRICS[r.k].n).filter(Boolean).slice(0,2);
+        return `<div class="li"><span class="rankno ${c.score>=80?'top':''}">${c.score}</span><div class="grow"><b>${esc(d?d.n:c.drill)}${c.n>1?` · ${c.n}번 평균`:''}</b><small>${fmtDay(c.date)}${low.length?` · 다듬을 곳: ${esc(low.join(', '))}`:' · 고칠 곳 없이 깔끔'}</small></div></div>`; }).join('')}</div>`:'<div class="empty"><b>아직 분석 기록이 없어요</b>왼쪽에서 분석을 눌러 시작해요.</div>'}</div>
+    <div class="card"><div class="spread"><h2>${esc(sp.n)} 랭킹 ${tip('이번 달 카메라 분석 최고 점수 순서예요. 같은 연습끼리만 겨뤄요. 로그인하면 분석을 저장할 때 자동으로 올라가요.')}</h2></div>
+      <div class="seg" id="spRk">${sp.drills.map(d => `<button data-rk="${d.k}" class="${S.spRank===d.k?'on':''}">${esc(d.n)}</button>`).join('')}</div>
+      <div id="spRkBody" style="margin-top:12px"><p class="sub">불러오는 중이에요</p></div></div>
+  </div></div>`;
+  $$('[data-sp]',v).forEach(b => b.onclick = () => { settings.sport=b.dataset.sp; saveSettings(); renderSport(); });
+  $('#spEdit',v).onclick = editSports;
+  $('#spRec',v).onclick = () => recordSport(sp);
+  $$('[data-h]',v).forEach(b => b.onclick = () => { settings.hand=b.dataset.h; saveSettings(); renderSport(); });
+  $$('[data-drill]',v).forEach(b => b.onclick = () => startAnalyze(sp, DRK[b.dataset.drill]));
+  $$('[data-spdel]',v).forEach(b => b.onclick = () => { if(!confirmInline(b, '지울까요?')) return; S.logs=S.logs.filter(l => l.id!==b.dataset.spdel); saveLogs(); syncLink(); renderSport(); toast('지웠어요'); });
+  $$('[data-rk]',v).forEach(b => b.onclick = () => { S.spRank=b.dataset.rk; renderSport(); });
+  $('#spAi',v).onclick = () => sportAi(sp);
+  window.NookLock && NookLock.paint && NookLock.paint(v);
+  loadSportBoard();
+}
+function editSports(){
+  const sel=new Set(settings.sports);
+  openSheet(`<h2>내 종목</h2><p class="sub">자주 하는 종목을 골라요. 고른 순서대로 위에 보여요.</p>
+    <div class="sp-grid">${SP.SPORTS.map(s => `<button class="sp-opt ${sel.has(s.k)?'on':''}" data-k="${s.k}">${spIco(s.k)}<b>${esc(s.n)}</b><small>${esc(s.tagline)}</small></button>`).join('')}</div>
+    <div class="foot"><button class="btn ghost" id="ex">닫기</button><button class="btn primary" id="eok">저장</button></div>`, s => {
+    $$('[data-k]',s).forEach(b => b.onclick = () => { const k=b.dataset.k; sel.has(k)?sel.delete(k):sel.add(k); b.classList.toggle('on'); });
+    $('#ex',s).onclick=closeSheet;
+    $('#eok',s).onclick = () => { if(!sel.size) return toast('종목을 하나 이상 골라 주세요'); settings.sports=SP.SPORTS.map(x => x.k).filter(k => sel.has(k)); if(!sel.has(settings.sport)) settings.sport=settings.sports[0]; saveSettings(); closeSheet(); renderSport(); };
+  });
+}
+function recordSport(sp, preset){
+  const o={date:today()}; sp.rec.forEach(f => { if(f.def!=null) o[f.k]=f.def; }); Object.assign(o, preset||{});
+  const field = f => { if(f.show && !f.show(o)) return '';
+    const id='rf_'+f.k, lab=`<span class="lt">${esc(f.n)}${f.u?` <em>(${esc(f.u)})</em>`:''}</span>`;
+    if(f.t==='sel') return `<label class="f">${lab}<select id="${id}" data-f="${f.k}">${f.opts.map(x => `<option ${String(o[f.k])===String(x)?'selected':''}>${esc(x)}</option>`).join('')}</select>${f.hint?`<small class="muted">${esc(f.hint)}</small>`:''}</label>`;
+    if(f.t==='num') return `<label class="f">${lab}<input id="${id}" data-f="${f.k}" type="number" inputmode="decimal" min="${f.min??0}" max="${f.max??99999}" step="${f.step||1}" value="${esc(o[f.k]??'')}">${f.hint?`<small class="muted">${esc(f.hint)}</small>`:''}</label>`;
+    return `<label class="f ${f.t==='sets'?'wide':''}">${lab}<input id="${id}" data-f="${f.k}" type="text" maxlength="40" placeholder="${esc(f.ph||'')}" value="${esc(o[f.k]??'')}"></label>`; };
+  const draw = s => {
+    s.innerHTML = `<h2>${esc(sp.n)} 기록</h2><p class="sub">적은 기록은 이번 주 운동과 누크 OS 계획판에 함께 들어가요.</p>
+      <div class="fgrid"><label class="f"><span class="lt">날짜</span><input type="date" id="rfDate" value="${esc(o.date)}" max="${today()}"></label>${sp.rec.map(field).join('')}
+      <label class="f wide"><span class="lt">메모</span><input type="text" id="rfMemo" maxlength="80" placeholder="잘된 점·다음에 해 볼 것" value="${esc(o.memo||'')}"></label></div>
+      <p class="small muted" id="rfPrev" style="margin:10px 0 0"></p>
+      <div class="foot"><button class="btn ghost" id="rx">닫기</button><button class="btn primary" id="rok">${ico('check')}저장</button></div>`;
+    const prev = () => { $('#rfPrev',s).textContent = spSummaryLine(sp, o); };
+    $$('[data-f]',s).forEach(inp => inp.onchange = () => { const f=sp.rec.find(x => x.k===inp.dataset.f); o[f.k]=f.t==='num'?(inp.value===''?'':+inp.value):inp.value; if(f.t==='sel') draw(s); else prev(); });
+    $('#rfDate',s).onchange = e => o.date=e.target.value||today();
+    $('#rfMemo',s).onchange = e => o.memo=e.target.value.trim();
+    $('#rx',s).onclick=closeSheet; prev();
+    $('#rok',s).onclick = () => {
+      sp.rec.forEach(f => { if(f.show && !f.show(o)) delete o[f.k]; });
+      if(sp.sum==='racket' && o.sets && !parseSets(o.sets).length) return toast('세트 점수는 "6-4 3-6"처럼 적어 주세요');
+      const dur=Math.max(1, Math.min(600, +o.dur||60)), met=typeof MET[sp.k]==='object' ? (MET[sp.k][o.kind]||4) : sp.k==='run' && o.dist ? Math.max(6, (o.dist/(dur/60))*1.0) : (MET[sp.k]||5);
+      const d=o.date||today(), sub=spSummaryLine(sp, o), sp2={...o}; delete sp2.date; delete sp2.dur;
+      const end=parseYmd(d).getTime()+12*3600e3;
+      S.logs.push({id:uid(), date:d, type:'sport', sport:sp.k, name:`${sp.n}`, sub, start:end-dur*60000, end, dur, vol:0, kcal:Math.round(met*bw()*dur/60), items:[], sp:sp2});
+      S.logs.sort((a,b) => a.date<b.date?-1:a.date>b.date?1:0); saveLogs(); syncLink(); closeSheet(); renderSport(); toast(`${sp.n} 기록을 저장했어요`);
+    };
+  };
+  openSheet('', draw);
+}
+let sportMod=null;
+async function startAnalyze(sp, d){
+  try { sportMod = sportMod || await import('./sport/analyze.js'); }
+  catch(err){ console.warn(err); toast('자세 분석 화면을 불러오지 못했어요. 인터넷 연결을 확인해 주세요'); return; }
+  sportMod.openAnalyze({sport:sp, drill:d, metrics:SP.METRICS, hand:settings.hand, onClose:() => renderSport(), onSave:async res => {
+    S.sportCam.push({id:uid(), date:today(), ...res}); S.sportCam=S.sportCam.slice(-300); LS.set('sportCam', S.sportCam);
+    toast(`${d.n} ${res.score}점을 저장했어요`); renderSport();
+    if(settings.autoRank && await sbUser()) submitSportRank(d.k).then(() => loadSportBoard()).catch(() => {});
+  }});
+}
+const spBoard = dk => `month:${spMonth()}:sp-${dk}`;
+async function submitSportRank(dk){
+  const u=await sbUser(); if(!u) throw new Error('로그인이 필요해요');
+  const best=camOf(DRK[dk].sport, dk).filter(c => c.date.slice(0,7)===spMonth()).reduce((m,c) => Math.max(m, c.best||c.score), 0); if(!best) return;
+  await sbReq('/rest/v1/game_scores', {method:'POST', headers:{'Content-Type':'application/json', Prefer:'return=minimal'}, body:JSON.stringify([{game:'gym', board:spBoard(dk), nickname:nickOf(u), score:Math.min(100, best), detail:{sport:DRK[dk].sport}}])});
+}
+async function loadSportBoard(){
+  const body=$('#spRkBody'); if(!body) return; const dk=S.spRank;
+  if(!sbOn()){ body.innerHTML='<div class="empty"><b>랭킹을 준비하고 있어요</b></div>'; return; }
+  try {
+    const u=await sbUser(), rows=await sbReq(`/rest/v1/game_best?select=user_id,nickname,score,created_at&game=eq.gym&board=eq.${encodeURIComponent(spBoard(dk))}&order=score.desc,created_at.asc&limit=30`, {auth:false});
+    if(!$('#spRkBody') || S.spRank!==dk) return;
+    const mine=camOf(DRK[dk].sport, dk).some(c => c.date.slice(0,7)===spMonth());
+    body.innerHTML = (rows.length ? `<div class="list">${rows.map((r,i) => `<div class="li ${u&&r.user_id===u.id?'me':''}"><span class="rankno ${i<3?'top':''}">${i+1}</span><div class="grow"><b>${esc(r.nickname)}</b></div><b>${num(r.score)}점</b></div>`).join('')}</div>` : '<div class="empty"><b>이번 달 첫 기록을 올려 보세요</b>분석을 저장하면 최고 점수로 겨뤄요.</div>')
+      + (mine?`<button class="btn sm" id="spRkUp" style="margin-top:10px">${ico('upload')}내 최고 점수 올리기</button>`:'');
+    const up=$('#spRkUp'); if(up) up.onclick = async () => { if(!(await sbUser())){ toast('랭킹은 로그인하고 올릴 수 있어요'); return sbLogin(); } try{ await submitSportRank(dk); toast('올렸어요'); loadSportBoard(); } catch(e){ toast(e.message); } };
+  } catch(e){ body.innerHTML=`<div class="empty"><b>${esc(e instanceof TypeError?'랭킹을 불러오지 못했어요':e.message)}</b></div>`; }
+}
+/* AI 코칭 요약: 구독자만(서버가 등급·토큰 한도 확인). 영상·사진 없이 점수와 기록 숫자만 보내요 */
+const OS_API = location.hostname==='os.blessbannatt.com' ? '' : 'https://os.blessbannatt.com';
+function sessTok(){ let best=null; ['nook.sb','vp.sbSession','games.sb'].forEach(k => { try { const s=JSON.parse(localStorage.getItem(k)||'null'); if(s && s.access_token && (!best || (s.expires_at||0)>(best.expires_at||0))) best=s; } catch(e){} }); return best && (best.expires_at||0)>Date.now()/1000 ? best.access_token : ''; }
+async function sportAi(sp){
+  if(window.NookLock && !NookLock.gate('plus', '종목 AI 코칭 요약')) return;
+  await sbFresh(); const tok=sessTok(); if(!tok){ toast('누크 계정으로 로그인해 주세요'); return sbLogin(); }
+  const b=$('#spAi'); if(b){ b.disabled=true; b.lastChild.textContent='정리하는 중…'; }
+  const body={sport:sp.n, hand:sp.hand?(settings.hand==='L'?'왼손':'오른손'):'', level:lvl().n,
+    analyses:camOf(sp.k).slice(-12).map(c => ({date:c.date, drill:(DRK[c.drill]||{}).n||c.drill, score:c.score, n:c.n, values:(c.rows||[]).map(r => { const m=SP.METRICS[r.k]||{}; const rg=DRK[c.drill]?(DRK[c.drill].ranges||{})[r.k]||(r.k==='contactH'?DRK[c.drill].band:r.k==='elbow'?DRK[c.drill].elbowR:null)||[m.lo,m.hi]:[m.lo,m.hi]; return {name:m.n, value:r.v, unit:m.u, good:rg, score:r.s}; })})),
+    records:spLogs(sp.k).slice(-10).map(l => ({date:l.date, line:l.sub||'', min:l.dur, memo:(l.sp&&l.sp.memo||'').slice(0,80)}))};
+  try {
+    const r=await fetch(OS_API+'/api/gym/coach', {method:'POST', headers:{'Content-Type':'application/json', Authorization:'Bearer '+tok}, body:JSON.stringify(body)});
+    const j=await r.json().catch(() => ({}));
+    if(!r.ok) throw new Error(j.error==='plan'?'구독자 전용 기능이에요':j.error==='quota'?'이번 달 AI 토큰을 다 썼어요':j.error==='auth'?'로그인이 끝났어요. 다시 로그인해 주세요':j.error==='nokey'?'AI 연결을 준비하고 있어요':'AI 정리를 하지 못했어요');
+    S.sportAi[sp.k]={text:j.text||'', date:fmtDay(today())}; LS.set('sportAi', S.sportAi); renderSport();
+    const q=$('#spAiQ'); if(q && j.quota) q.textContent=`남은 토큰 ${num(+j.quota.left||0)}`;
+  } catch(e){ toast(e.message||'AI 정리를 하지 못했어요'); if(b){ b.disabled=false; b.lastChild.textContent='요약 받기'; } }
+}
+function sportTodayCard(){
+  const mine=settings.sports.map(k => SPK[k]).filter(Boolean).slice(0,6), last=spLogs().slice(-1)[0];
+  return `<div class="card"><div class="spread"><h2>내 종목</h2><button class="btn sm" data-go="sport">${ico('cam')}자세 분석</button></div>
+    <div class="sp-mini">${mine.map(s => `<button data-qsp="${s.k}">${spIco(s.k)}<span>${esc(s.n)}</span></button>`).join('')}</div>
+    ${last?`<p class="small muted" style="margin:10px 0 0">최근: ${esc(SPK[last.sport]?SPK[last.sport].n:'')} ${esc(last.sub||'')} · ${fmtDay(last.date)}</p>`:''}</div>`;
+}
+document.addEventListener('click', e => { const b=e.target.closest('[data-qsp]'); if(b){ settings.sport=b.dataset.qsp; saveSettings(); go('sport'); } });
+
 /* ---------- 일정 ---------- */
 function renderPlan(){
   const v=$('#v-plan'), t=today(), [Y,M]=S.calMonth.split('-').map(Number), first=new Date(Y,M-1,1), days=new Date(Y,M,0).getDate(), off=(first.getDay()+6)%7;
@@ -449,7 +646,7 @@ function renderPlan(){
 }
 function dayDetail(d){
   const L=S.logs.filter(l => l.date===d), ty=dayTypeFor(d);
-  openSheet(`<h2>${fmtDay(d)}</h2>${L.length?L.map(l => `<div class="li"><div class="grow"><b>${esc(l.name)}</b><small>${l.dur}분 · 운동량 ${num(l.vol)}kg · ${num(l.kcal)}kcal</small><small>${l.items.map(it => esc(EXK[it.k]?EXK[it.k].n:it.k)).join(', ')}</small></div><button class="btn sm danger" data-del="${l.id}">지우기</button></div>`).join(''):`<p class="sub">${ty?`${esc(D.DAYS[ty].n)} 운동을 할 날이에요.`:'운동 기록이 없어요.'}</p>`}
+  openSheet(`<h2>${fmtDay(d)}</h2>${L.length?L.map(l => `<div class="li"><div class="grow"><b>${esc(l.name)}</b><small>${l.dur}분 · ${l.type==='sport'?esc(l.sub||''):`운동량 ${num(l.vol)}kg`} · ${num(l.kcal)}kcal</small><small>${l.items.map(it => esc(EXK[it.k]?EXK[it.k].n:it.k)).join(', ')}</small></div><button class="btn sm danger" data-del="${l.id}">지우기</button></div>`).join(''):`<p class="sub">${ty?`${esc(D.DAYS[ty].n)} 운동을 할 날이에요.`:'운동 기록이 없어요.'}</p>`}
     <div class="foot"><button class="btn ghost" id="dx">닫기</button></div>`, s => { $('#dx',s).onclick=closeSheet;
     $$('[data-del]',s).forEach(b => b.onclick = () => { if(!confirmInline(b, '지울까요?')) return; S.logs=S.logs.filter(l => l.id!==b.dataset.del); saveLogs(); closeSheet(); render(); toast('지웠어요'); }); });
 }
@@ -540,7 +737,7 @@ function renderRecord(){
     <div class="card"><h2>8주 운동량 ${tip('주마다 들어 올린 무게 × 횟수의 합이에요. 막대 위에 손을 올리면 숫자가 보여요.')}</h2>
       <div class="bars8">${weeks.map((w,i) => `<div class="b8" data-tip="${parseYmd(w.d).getMonth()+1}/${parseYmd(w.d).getDate()} 주: ${num(w.vol)}kg, ${w.n}회, ${w.min}분"><i style="height:${Math.max(2, w.vol/mx*100)}%" class="${i===7?'now':''}"></i><small>${i===7?'이번 주':(parseYmd(w.d).getMonth()+1)+'/'+parseYmd(w.d).getDate()}</small></div>`).join('')}</div></div>
     <div class="card"><h2>최고 기록 ${tip('동작마다 가장 좋은 세트로 계산한 1회 최대 무게 추정치 순서예요.')}</h2>${prl.length?`<div class="list">${prl.map(([k,p]) => `<div class="li"><div class="grow"><b>${esc(EXK[k].n)}</b><small>${p.kg}kg × ${p.reps} · ${fmtDay(p.date)}</small></div><b>${Math.round(p.v)}kg</b></div>`).join('')}</div>`:'<div class="empty"><b>아직 무게 기록이 없어요</b>운동을 마치면 여기에 쌓여요.</div>'}</div>
-    <div class="card"><h2>최근 운동</h2>${S.logs.length?`<div class="list">${S.logs.slice(-8).reverse().map(l => `<button class="li" data-day="${l.date}"><div class="grow"><b>${esc(l.name)}</b><small>${fmtDay(l.date)} · ${l.dur}분 · ${num(l.vol)}kg</small></div></button>`).join('')}</div>`:'<div class="empty"><b>아직 기록이 없어요</b></div>'}</div>
+    <div class="card"><h2>최근 운동</h2>${S.logs.length?`<div class="list">${S.logs.slice(-8).reverse().map(l => `<button class="li" data-day="${l.date}"><div class="grow"><b>${esc(l.name)}</b><small>${fmtDay(l.date)} · ${l.dur}분 · ${l.type==='sport'?esc(l.sub||''):num(l.vol)+'kg'}</small></div></button>`).join('')}</div>`:'<div class="empty"><b>아직 기록이 없어요</b></div>'}</div>
   </div><div>
     <div class="card"><div class="spread"><h2>랭킹 ${tip('게임방과 같은 누크 공용 랭킹판이에요. 한 사람의 가장 높은 기록만 보여요. 운동량은 직접 적은 값이라 너무 큰 값은 운영자가 숨겨요.')}</h2><button class="btn sm" id="rkUp">${ico('upload')}내 기록 올리기</button></div>
       <div class="seg" id="rkSeg">${[['vol','주간 운동량'],['min','주간 운동 시간'],['form','바른 자세 횟수'],['days','이번 달 운동한 날']].map(([k,n]) => `<button data-r="${k}" class="${S.rankBoard===k?'on':''}">${n}</button>`).join('')}</div>
@@ -608,7 +805,7 @@ function syncLink(){ if(!NL) return;
   if(!settings.share){ NL.putEvents('gym', []); return; }
   const t=today(), ty=todayType(), did=S.logs.filter(l => l.date===t);
   NL.putEvents('gym', planEvents());
-  NL.publishToday('gym', {title:'운동방', line: did.length ? `오늘 운동 ${did.reduce((a,l) => a+l.dur, 0)}분 완료` : ty ? `오늘 ${D.DAYS[ty].n} ${settings.time}` : '오늘은 쉬는 날', href:'/places/gym/#today', sport:!!ty});
+  NL.publishToday('gym', {title:'운동방', line: did.length ? `오늘 ${did.some(l => l.type==='sport')?[...new Set(did.filter(l => l.type==='sport').map(l => (SPK[l.sport]||{}).n))].join('·')+' 포함 ':''}운동 ${did.reduce((a,l) => a+l.dur, 0)}분 완료` : ty ? `오늘 ${D.DAYS[ty].n} ${settings.time}` : '오늘은 쉬는 날', href:'/places/gym/#today', sport:!!ty});
   NL.setProfile({weightKg:+settings.weight||undefined});
 }
 function linkTodayCard(){ if(!NL) return ''; const t=NL.today(), others=Object.entries(t).filter(([k]) => k!=='gym'); const ev=NL.events().filter(e => e.room!=='gym' && (e.start||'').slice(0,10)===today());
@@ -639,7 +836,7 @@ function renderLink(){
   $('#lkIcs',v).onclick = exportICS; $('#lkIcsIn',v).onclick = () => $('#icsIn').click();
   $('#csvBtn',v).onclick = () => $('#csvIn').click();
   $('#shareWk',v).onclick = () => { const st=weekStats(); shareText(`블레스 누크 운동방 이번 주: ${st.n}회, ${st.min}분, 운동량 ${num(st.vol)}kg`); };
-  $('#bkOut',v).onclick = () => { const data={app:'nook-gym', v:1, at:new Date().toISOString(), settings, logs:S.logs, meals:S.meals, water:S.water, weights:S.weights, health:S.health}; NL.download(`운동방-백업-${today()}.json`, JSON.stringify(data), 'application/json'); };
+  $('#bkOut',v).onclick = () => { const data={app:'nook-gym', v:1, at:new Date().toISOString(), settings, logs:S.logs, meals:S.meals, water:S.water, weights:S.weights, health:S.health, sportCam:S.sportCam}; NL.download(`운동방-백업-${today()}.json`, JSON.stringify(data), 'application/json'); };
   $('#bkIn',v).onclick = () => $('#backupIn').click();
 }
 $('#csvIn').onchange = async e => { const f=e.target.files[0]; e.target.value=''; if(!f) return; const n=importCSV(await f.text()); toast(n?`${n}일치 건강 데이터를 가져왔어요`:'날짜 열을 찾지 못했어요. 첫 줄에 열 이름이 있는 CSV인지 봐 주세요'); render(); };
@@ -659,7 +856,7 @@ function importCSV(text){
 }
 function shareText(t){ if(navigator.share) navigator.share({text:t, url:'https://show0963-sudo.github.io/places/gym/'}).catch(() => {}); else (navigator.clipboard?navigator.clipboard.writeText(t):Promise.reject()).then(() => toast('복사했어요'), () => toast(t)); }
 $('#backupIn').onchange = async e => { const f=e.target.files[0]; e.target.value=''; if(!f) return; try { const d=JSON.parse(await f.text()); if(d.app!=='nook-gym') throw 0;
-  Object.assign(settings, d.settings||{}); saveSettings(); ['logs','meals','water','weights','health'].forEach(k => { if(d[k]){ S[k]=d[k]; LS.set(k, d[k]); } }); toast('백업을 불러왔어요'); render(); } catch(_){ toast('운동방 백업 파일이 아니에요'); } };
+  Object.assign(settings, d.settings||{}); saveSettings(); ['logs','meals','water','weights','health','sportCam'].forEach(k => { if(d[k]){ S[k]=d[k]; LS.set(k, d[k]); } }); toast('백업을 불러왔어요'); render(); } catch(_){ toast('운동방 백업 파일이 아니에요'); } };
 
 /* ---------- 처음 설정 ---------- */
 function openSetup(){
