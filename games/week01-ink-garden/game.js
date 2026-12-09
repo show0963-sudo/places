@@ -47,6 +47,8 @@ const ICON = {
   stamp:'<rect x="8" y="3" width="8" height="8" rx="2" fill="none" stroke="currentColor" stroke-width="2"/><path d="M10 11v2h4v-2" fill="none" stroke="currentColor" stroke-width="2"/><rect x="4" y="14" width="16" height="5" rx="1.5" fill="currentColor"/>',
   brush:'<path d="M20 4c-4 1-8 5-10 9l2 2c4-2 8-6 9-10z" fill="currentColor"/><path d="M9 14c-3 0-5 2-5 6 3 0 6-1 6-4" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/>',
   laser:'<path d="M3 21L15 9" stroke="currentColor" stroke-width="3" stroke-linecap="round"/><rect x="14" y="3" width="6" height="9" rx="1.5" transform="rotate(45 17 7.5)" fill="currentColor"/>',
+  rain:'<path d="M7 14a4 4 0 010-8 5 5 0 019.6-1A3.5 3.5 0 0117 14H7z" fill="currentColor"/><path d="M8 17l-1 3M12 17l-1 3M16 17l-1 3" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>',
+  umbrella:'<path d="M3 12a9 9 0 0118 0H3z" fill="currentColor"/><path d="M12 12v6a2 2 0 004 0" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>',
   clip:'<path d="M8 7v9a4 4 0 008 0V6a2.5 2.5 0 00-5 0v9a1 1 0 002 0V8" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>',
   power:'<path d="M12 3c3 4.5 6 7.6 6 11a6 6 0 01-12 0c0-3.4 3-6.5 6-11z" fill="currentColor"/>',
   heart:'<path d="M12 20s-7-4.3-8.8-8.5C2 8.5 4 5.2 7.2 5.2c1.9 0 3.3 1 4.8 2.8 1.5-1.8 2.9-2.8 4.8-2.8 3.2 0 5.2 3.3 4 6.3C19 15.7 12 20 12 20z" fill="currentColor"/>',
@@ -69,6 +71,7 @@ const CHARS = [
   {id:'blue',   name:'파랑', title:'만년필 정령', color:'#007AFF', weapon:'pen',   hp:100, speed:1.00, perk:'잉크탄 피해 +10%', desc:'자동으로 잉크탄을 쏴요. 처음 하기 좋아요.', unlock:null},
   {id:'eraser', name:'지우', title:'지우개 정령', color:'#FF2D55', weapon:'orbit', hp:135, speed:0.92, perk:'최대 체력 +35', desc:'몸 주변을 도는 지우개로 버텨요.', unlock:'survive3'},
   {id:'brush',  name:'붓결', title:'붓 정령',     color:'#34C759', weapon:'brush', hp:90,  speed:1.12, perk:'이동 속도 +12%', desc:'바라보는 쪽을 붓으로 크게 쓸어요.', unlock:'kills500'},
+  {id:'cloud',  name:'비구름', title:'먹구름 정령', color:'#5E5CE6', weapon:'rain', hp:105, speed:0.98, perk:'비 맞은 얼룩이 더 느려져요', desc:'얼룩 위로 먹구름을 띄워 비를 뿌려요.', unlock:'evolve'},
   {id:'marker', name:'형광', title:'형광펜 정령', color:'#FF9500', weapon:'laser', hp:100, speed:1.00, perk:'쿨타임 -8%', desc:'멀리 뻗는 형광 광선으로 줄을 그어요.', unlock:'clear0'}
 ];
 const STAGES = [
@@ -88,6 +91,7 @@ const WEAPONS = {
   stamp: {name:'도장 낙하', evo:'대형 직인', pair:'area', desc:['얼룩 위에 도장이 떨어져요','도장 +1','더 넓게','도장 +1','더 세고 자주'], evoDesc:'거대한 직인이 찍힌 자리에 잉크 웅덩이가 남아요'},
   brush: {name:'붓 휘두르기', evo:'회오리 붓', pair:'speed', desc:['바라보는 쪽을 붓으로 쓸어요','더 길게','뒤쪽도 쓸어요','더 세게','더 넓고 빠르게'], evoDesc:'붓이 온 사방을 휘감아요'},
   laser: {name:'형광 광선', evo:'형광 폭주', pair:'haste', desc:['가까운 얼룩 쪽으로 긴 광선을 그어요','더 굵게','반대쪽에도 한 줄','더 세게','세 줄로 그어요'], evoDesc:'광선 세 줄이 빙글빙글 돌아요'},
+  rain:  {name:'먹구름', evo:'장대비', pair:'umbrella', desc:['얼룩 위로 먹구름이 따라가며 비를 뿌려요','더 넓게','먹구름 +1','더 세고 자주','먹구름 +1'], evoDesc:'커다란 먹구름에서 번개가 내리쳐요'},
   clip:  {name:'종이 클립', evo:'클립 소용돌이', pair:'luck', desc:['던지면 돌아오는 클립','클립 +1','더 멀리','클립 +1','더 세고 빠르게'], evoDesc:'클립이 몸 주변을 휘돌며 돌아와요'}
 };
 const PASSIVES = {
@@ -97,7 +101,8 @@ const PASSIVES = {
   area:  {name:'넓은 붓끝', desc:'공격 범위 +10%'},
   speed: {name:'가벼운 발걸음', desc:'이동 속도 +10%'},
   haste: {name:'빠른 손', desc:'쿨타임 -8%'},
-  luck:  {name:'네잎 클로버', desc:'치명타와 상자 운 +'}
+  luck:  {name:'네잎 클로버', desc:'치명타와 상자 운 +'},
+  umbrella:{name:'종이 우산', desc:'받는 피해 -8%'}
 };
 const MAX_W = 5, MAX_P = 5, SLOTS_W = 4, SLOTS_P = 4;
 
@@ -117,7 +122,8 @@ const ACH = [
   {id:'first',    name:'첫 정원',          desc:'게임을 한 판 끝내요', ink:20},
   {id:'survive3', name:'3분의 정원사',      desc:'한 판에서 3분 버텨요', ink:40, reward:'지우 해금'},
   {id:'kills500', name:'잉크 청소부',       desc:'누적 500마리 처치', ink:50, reward:'붓결 해금'},
-  {id:'evolve',   name:'첫 진화',          desc:'무기를 진화시켜요', ink:60},
+  {id:'evolve',   name:'첫 진화',          desc:'무기를 진화시켜요', ink:60, reward:'비구름 해금'},
+  {id:'storm',    name:'장대비',            desc:'먹구름을 장대비로 진화시켜요', ink:80},
   {id:'lv25',     name:'무르익은 정령',     desc:'한 판에서 레벨 25', ink:60},
   {id:'run1000',  name:'천 송이 꽃',        desc:'한 판에서 1000마리 처치', ink:80},
   {id:'nohit',    name:'잉크 한 점 없이',   desc:'2분 동안 한 번도 안 맞아요', ink:60},
@@ -204,6 +210,7 @@ function sfx(name){
     case 'wave':  tone(220, .5, 'triangle', .04, null, null, 440, .6); noise(.5, .04, 300, 'bandpass', 2000, null, 2, .5); break;
     case 'stamp': tone(110, .3, 'sine', .2, null, null, 40); noise(.25, .18, 1800, 'lowpass', 150, null, 1, .4); noise(.05, .06, 4000, 'highpass'); break;
     case 'laser': tone(1400, .25, 'sawtooth', .012, null, null, 600, .4); noise(.25, .04, 5000, 'bandpass', 1500, null, 3); break;
+    case 'bolt': noise(.35, .12, 200, 'lowpass', 1400, null, 1, .6); tone(90, .3, 'sawtooth', .08, null, null, 40); break;
     case 'swing': noise(.16, .08, 400, 'bandpass', 3200, null, 1.8, .3); break;
     case 'chest': [392, 523, 659, 784, 1047, 1319].forEach((f, i) => { tone(f, .3, 'triangle', .045, null, t + i * .07, null, .6); }); noise(.9, .03, 4000, 'highpass', 9000, t + .3, 1, .6); break;
     case 'evo':   noise(.6, .06, 300, 'bandpass', 4000, null, 2, .5); [262, 330, 392, 523, 659, 784, 1047].forEach((f, i) => tone(f, .5, 'triangle', .05, null, t + .25 + i * .07, null, .7)); tone(65, 1, 'sine', .15, null, t + .25, 45); break;
@@ -280,7 +287,8 @@ const SKILL = {
   blue:  {name:'잉크 폭우', cd:9,  icon:'pen'},
   eraser:{name:'대청소',   cd:10, icon:'orbit'},
   brush: {name:'큰 붓질',  cd:8,  icon:'brush'},
-  marker:{name:'형광 십자', cd:9,  icon:'laser'}
+  marker:{name:'형광 십자', cd:9,  icon:'laser'},
+  cloud: {name:'소나기',   cd:10, icon:'rain'}
 };
 const DASH_CD = 2.6, ULT_NEED = 100;
 const skScale = () => { const t = time / 60; return 1 + t * .42 + t * t * .035; }; // 적 체력이 느는 만큼 기술도 세져요
@@ -315,6 +323,11 @@ function doSkill(){
     for(let i = 0; i < 3; i++) parts.push({ring:true, x:P.x, y:P.y, r:20 + i * 30, max:R0, t:.3 + i * .08, col:CH.color});
     swings.push({a:P.face, range:R0, arc:TAU, t:.32, max:.32, dmg:0, hit:new Set(enemies.map(e => e.id)), full:true, big:true});
     puff(P.x, P.y, CH.color, 30, 420); shake = Math.max(shake, .3);
+  } else if(id === 'cloud'){ // 소나기: 주변이 3초 동안 큰 비에 잠기고 번개 6번
+    const R0 = 230 * P.areaMul; let n = 0;
+    const tickRain = () => { if(!P) return; for(const e of enemies){ if(e.dead) continue; const d = Math.hypot(e.x - P.x, e.y - P.y); if(d < R0 + e.r){ damage(e, 7 * S, 0, 0, 'rain'); e.wet = 2.5; } } parts.push({ring:true, x:P.x, y:P.y, r:R0 * .3, max:R0, t:.3, col:CH.color}); if(++n % 2 === 0){ const vs = enemies.filter(e => !e.dead && Math.hypot(e.x - P.x, e.y - P.y) < R0 * 1.3); const e = vs[Math.floor(Math.random() * vs.length)]; if(e){ damage(e, 30 * S, 0, 0, 'rain'); parts.push({bolt:true, x:e.x, y:e.y, t:.22, max:.22, seed:Math.random() * 99}); sfx('bolt'); shake = Math.max(shake, .15); } } };
+    for(let k = 0; k < 12; k++) skQueue.push({t:k * .25, f:tickRain});
+    parts.push({flash:true, x:P.x, y:P.y, r:R0, t:.35, max:.35, col:CH.color});
   } else if(id === 'marker'){
     for(let k = 0; k < 4; k++) fireBeam(P.face + k * Math.PI / 2, 760, 30, 24 * S, .4);
     skQueue.push({t:.25, f:() => { for(let k = 0; k < 4; k++) fireBeam(P.face + Math.PI / 4 + k * Math.PI / 2, 760, 22, 16 * S, .35); }});
@@ -391,7 +404,7 @@ cv.addEventListener('pointerup', endStick); cv.addEventListener('pointercancel',
 
 /* ───────── 게임 상태 ───────── */
 let state = 'menu';
-let P, CH, ST, enemies, bullets, eshots, gems, parts, flowers, texts, pools, chests, beams, swings, clips, goo = [];
+let P, CH, ST, enemies, bullets, eshots, gems, parts, flowers, texts, pools, chests, beams, swings, clips, goo = [], rains = [];
 let bfx = [];
 let time, kills, spawnAcc, nextId, shake, hitstop, pendingLv, rerolls, events, boss, lastHitAt, run;
 
@@ -419,7 +432,7 @@ function newRun(charId, stageId){
        revive:save.shop.revive ? 1 : 0, moved:0};
   P.w[CH.weapon] = 1;
   recalc(); P.hp = P.maxHp;
-  critters = []; enemies = []; stains = []; splats = []; bullets = []; eshots = []; gems = []; parts = []; flowers = []; texts = []; pools = []; goo = []; chests = []; beams = []; swings = []; clips = [];
+  critters = []; enemies = []; stains = []; splats = []; bullets = []; eshots = []; gems = []; parts = []; flowers = []; texts = []; pools = []; goo = []; chests = []; beams = []; swings = []; clips = []; rains = [];
   time = 0; kills = 0; spawnAcc = 0; nextId = 1; shake = 0; hitstop = 0; pendingLv = 0; boss = null; lastHitAt = 0; bfx = [];
   rerolls = save.shop.reroll || 0;
   run = {charId:CH.id, stage:ST.id, evolved:0, noHitBest:0, win:false, chestsOpened:0, bosses:0};
@@ -563,6 +576,7 @@ function killEnemy(e){
 }
 function hurtPlayer(dmg){
   if(P.inv > 0 || state !== 'play') return;
+  dmg *= Math.pow(.92, P.p.umbrella || 0);
   P.hp -= dmg; P.inv = .6; lastHitAt = time;
   if(save.set.shake) shake = Math.max(shake, .25);
   sfx('hurt'); vibrate(30);
@@ -672,6 +686,48 @@ function weapons(dt){
     }
   }
 }
+// 먹구름: 가까운 얼룩 위로 떠가며 비를 뿌려요(맞은 얼룩은 젖어서 느려져요). 진화하면 번개
+function rainWeapon(dt){
+  if(!P.w.rain){ rains.length = 0; return; }
+  const l = P.w.rain, evo = P.evo.rain, A = P.areaMul;
+  const n = evo ? 4 : [0, 1, 1, 2, 2, 3][l], R = (evo ? 74 : 44 + (l >= 2 ? 12 : 0)) * A, tick = evo ? .22 : l >= 4 ? .28 : .34, dmg = evo ? 9 : 4 + l * 1.2;
+  while(rains.length < n){ const a = rains.length * 2.1; rains.push({x:P.x + Math.cos(a) * 60, y:P.y + Math.sin(a) * 60, tk:Math.random() * tick, bolt:1 + rains.length * .5, seed:Math.random() * 9}); }
+  rains.length = n;
+  const taken = new Set();
+  rains.forEach((c, i) => {
+    // 목표: 아직 다른 구름이 맡지 않은 가까운 얼룩, 없으면 주인 곁
+    let tgt = null, bd = 420 * 420; for(const e of enemies){ if(e.dead || taken.has(e.id)) continue; const d = (e.x - P.x) ** 2 + (e.y - P.y) ** 2; if(d < bd){ bd = d; tgt = e; } }
+    if(tgt) taken.add(tgt.id);
+    const tx = tgt ? tgt.x : P.x + Math.cos(time + i * 2.1) * 70, ty = tgt ? tgt.y : P.y + Math.sin(time + i * 2.1) * 50;
+    const sp = (evo ? 230 : 170) * dt; const dx = tx - c.x, dy = ty - c.y, d = Math.hypot(dx, dy); if(d > 1){ c.x += dx / d * Math.min(d, sp); c.y += dy / d * Math.min(d, sp); }
+    c.tk -= dt; if(c.tk <= 0){ c.tk = tick;
+      for(const e of enemies){ if(e.dead) continue; if((e.x - c.x) ** 2 + (e.y - c.y) ** 2 < (R + e.r) ** 2){ damage(e, dmg, 0, 0, 'rain'); e.wet = 1.5; } }
+      if(Math.random() < .5) parts.push({x:c.x + rnd(-R, R) * .7, y:c.y + rnd(-R, R) * .4, vx:0, vy:0, r:rnd(2, 4), t:.25, col:'rgba(94,92,230,.55)'});
+    }
+    if(evo){ c.bolt -= dt; if(c.bolt <= 0){ c.bolt = 2; const vs = enemies.filter(e => !e.dead && (e.x - c.x) ** 2 + (e.y - c.y) ** 2 < (R * 1.6) ** 2); const e = vs[Math.floor(Math.random() * vs.length)];
+      if(e){ damage(e, 42, 0, 0, 'rain'); e.wet = 2; parts.push({bolt:true, x:e.x, y:e.y, t:.22, max:.22, seed:Math.random() * 99}); parts.push({flash:true, x:e.x, y:e.y, r:70, t:.18, max:.18, col:'#B9B8FF'}); sfx('bolt'); shake = Math.max(shake, .12); } } }
+  });
+}
+function drawRains(){
+  for(const c of rains){
+    const R = (P.evo.rain ? 74 : 44 + ((P.w.rain || 0) >= 2 ? 12 : 0)) * P.areaMul, cy = c.y - 70, evo = P.evo.rain;
+    // 땅의 젖은 원
+    ctx.fillStyle = 'rgba(94,92,230,.08)'; ctx.beginPath(); ctx.ellipse(c.x, c.y, R, R * .55, 0, 0, TAU); ctx.fill();
+    ctx.strokeStyle = 'rgba(94,92,230,.22)'; ctx.lineWidth = 1.2; ctx.beginPath(); for(let k = 0; k < 3; k++){ const ph = (time * 1.6 + k / 3 + c.seed) % 1, rr = R * .25 + ph * R * .7; ctx.moveTo(c.x + rr, c.y); ctx.ellipse(c.x, c.y, rr, rr * .5, 0, 0, TAU); } ctx.stroke();
+    // 빗줄기
+    ctx.strokeStyle = 'rgba(70,72,170,.5)'; ctx.lineWidth = 1.6; ctx.lineCap = 'round'; ctx.beginPath();
+    for(let k = 0; k < (evo ? 22 : 12); k++){ const fx = ((k * 37.7 + c.seed * 50) % (R * 1.6)) - R * .8, ph = (time * 2.4 + k * .37 + c.seed) % 1, y1 = cy + 10 + ph * (c.y - cy - 4); ctx.moveTo(c.x + fx, y1); ctx.lineTo(c.x + fx - 2, y1 + 9); }
+    ctx.stroke(); ctx.lineCap = 'butt';
+    // 구름 (그림자 + 몽글몽글 덩어리 + 윤기)
+    const w = R * (evo ? 1.05 : .95), bob = Math.sin(time * 2 + c.seed) * 3;
+    ctx.fillStyle = 'rgba(40,40,80,.1)'; ctx.beginPath(); ctx.ellipse(c.x, cy + 18 + bob, w, 10, 0, 0, TAU); ctx.fill();
+    const g = ctx.createLinearGradient(0, cy - 26, 0, cy + 16); g.addColorStop(0, evo ? '#8E8CF0' : '#9DA3C8'); g.addColorStop(1, evo ? '#3C3A8A' : '#5A6088'); ctx.fillStyle = g;
+    ctx.beginPath(); for(const [ox, oy, rr] of [[-.55, .1, .38], [-.2, -.2, .48], [.25, -.12, .44], [.6, .12, .34], [0, .18, .5]]) { ctx.moveTo(c.x + ox * w + rr * w, cy + oy * w * .6 + bob); ctx.arc(c.x + ox * w, cy + oy * w * .6 + bob, rr * w, 0, TAU); } ctx.fill();
+    ctx.fillStyle = 'rgba(255,255,255,.35)'; ctx.beginPath(); ctx.ellipse(c.x - w * .25, cy - w * .2 + bob, w * .28, w * .1, -.3, 0, TAU); ctx.fill();
+    // 눈 (귀여운 졸린 눈)
+    ctx.strokeStyle = 'rgba(255,255,255,.85)'; ctx.lineWidth = 2; ctx.beginPath(); ctx.arc(c.x - 8, cy + 2 + bob, 3.5, .2, Math.PI - .2); ctx.moveTo(c.x + 11.5, cy + 2 + bob); ctx.arc(c.x + 8, cy + 2 + bob, 3.5, .2, Math.PI - .2); ctx.stroke();
+  }
+}
 function fireBeam(a, len, w, dmg, life){
   const x2 = P.x + Math.cos(a) * len, y2 = P.y + Math.sin(a) * len;
   beams.push({x1:P.x, y1:P.y, x2, y2, w, t:life, max:life});
@@ -735,7 +791,7 @@ function update(dt){
     spawnAcc += dt * 1.2; while(spawnAcc >= 1){ spawnAcc--; if(enemies.length < 60) spawnEnemy(Math.random() < .5 ? 'blot' : 'drop'); }
   }
 
-  weapons(dt);
+  weapons(dt); rainWeapon(dt);
   updateEnemies(dt);
   if(state !== 'play') return;
   updateProjectiles(dt); updateBossFx(dt);
@@ -760,7 +816,8 @@ function updateEnemies(dt){
     e.ohit -= dt; e.hit = Math.max(0, e.hit - dt); e.wob += dt * 4; e.cd -= dt;
     if(e.rise > 0){ e.rise -= dt; e.cd = Math.max(e.cd, .9); if(e.rise <= 0){ shake = Math.max(shake, .9); hitstop = Math.max(hitstop, .12); sfx('bigkill'); bfx.push({ring:true, x:e.x, y:e.y, t:0, max:.6, r:e.r * 6, col:'#111216', w:10}); puff(e.x, e.y, e.col, 30, 380); } continue; }
     const dx = P.x - e.x, dy = P.y - e.y, d = Math.hypot(dx, dy) || 1;
-    let vx = dx / d * e.spd, vy = dy / d * e.spd;
+    if(e.wet > 0) e.wet -= dt; const wk = e.wet > 0 ? (CH.id === 'cloud' ? .6 : .75) : 1;
+    let vx = dx / d * e.spd * wk, vy = dy / d * e.spd * wk;
     switch(e.kind){
       case 'drop': vx += Math.cos(e.wob * 1.3) * 34; vy += Math.sin(e.wob * 1.3) * 34; break;
       case 'mist': vx += Math.cos(e.wob * .8 + e.seed) * 60; vy += Math.sin(e.wob * .8 + e.seed) * 60; break;
@@ -932,7 +989,7 @@ function updateProjectiles(dt){
       if(p.pull) for(const g of gems){ if(Math.hypot(g.x - p.x, g.y - p.y) < p.r) g.pull = true; }
       if(p.r >= p.max) p.t = 0;
     } else if(p.ring){ p.r += dt * 700; }
-    else if(p.flash || p.ghost){ }
+    else if(p.flash || p.ghost || p.bolt){ }
     else if(p.star){ p.x += p.vx * dt; p.y += p.vy * dt; p.vx *= .97; p.vy *= .97; p.vy -= 20 * dt; p.rot = (p.rot || 0) + p.spin * dt; }
     else if(p.petal){ p.x += p.vx * dt; p.y += p.vy * dt; p.vx *= .985; p.vy *= .985; p.rot = (p.rot || 0) + p.spin * dt; }
     else { p.x += p.vx * dt; p.y += p.vy * dt; p.vx *= .9; p.vy *= .9; }
@@ -1048,7 +1105,7 @@ function openChest(big){
   // 진화 가능?
   const evoK = Object.keys(P.w).find(k => !P.evo[k] && P.w[k] >= MAX_W && P.p[WEAPONS[k].pair]);
   if(evoK){
-    P.evo[evoK] = true; run.evolved++; save.stats.evolves++;
+    P.evo[evoK] = true; run.evolved++; save.stats.evolves++; if(evoK === 'rain') grantAch('storm');
     sfx('evo'); shake = Math.max(shake, .4);
     $('chestEyebrow').textContent = '무기 진화';
     $('chestTitle').textContent = WEAPONS[evoK].evo;
@@ -1305,6 +1362,7 @@ function drawSpirit(x, y, r, color, face, t, kind, scale){
   if(kind === 'blue'){ ctx.beginPath(); ctx.moveTo(0, -r + bob); ctx.lineTo(-3, -r - 9 + bob); ctx.lineTo(3, -r - 9 + bob); ctx.closePath(); ctx.fill(); }
   else if(kind === 'eraser'){ ctx.fillStyle = '#fff'; ctx.fillRect(-r * .55, -r - 6 + bob, r * 1.1, 7); ctx.strokeStyle = color; ctx.strokeRect(-r * .55, -r - 6 + bob, r * 1.1, 7); }
   else if(kind === 'brush'){ ctx.beginPath(); ctx.moveTo(-2, -r + bob); ctx.quadraticCurveTo(-8, -r - 10 + bob, 2, -r - 14 + bob); ctx.quadraticCurveTo(4, -r - 6 + bob, 2, -r + bob); ctx.fill(); }
+  else if(kind === 'cloud'){ ctx.fillStyle = '#C9CBEA'; for(const [ox, oy, rr] of [[-5, -r - 4, 5], [1, -r - 8, 6.5], [7, -r - 4, 5]]){ ctx.beginPath(); ctx.arc(ox, oy + bob, rr, 0, TAU); ctx.fill(); } ctx.strokeStyle = '#5E5CE6'; ctx.lineWidth = 1.5; ctx.beginPath(); ctx.moveTo(-3, -r + 2 + bob); ctx.lineTo(-4, -r + 6 + bob); ctx.moveTo(4, -r + 2 + bob); ctx.lineTo(3, -r + 6 + bob); ctx.stroke(); }
   else if(kind === 'marker'){ ctx.fillStyle = '#FFE066'; ctx.fillRect(-4, -r - 10 + bob, 8, 10); ctx.fillStyle = '#171719'; ctx.fillRect(-4, -r - 12 + bob, 8, 3); }
   ctx.restore();
 }
@@ -1345,6 +1403,7 @@ function draw(){
       const [cr, cg, cb] = hexRGB(p.col.slice(0, 7)); const gr = ctx.createRadialGradient(p.x, p.y, Math.max(0, rr - band), p.x, p.y, rr + 3); gr.addColorStop(0, `rgba(${cr},${cg},${cb},0)`); gr.addColorStop(.8, `rgba(${cr},${cg},${cb},${.45 * Math.min(1, k)})`); gr.addColorStop(1, `rgba(255,255,255,0)`);
       ctx.fillStyle = gr; ctx.beginPath(); ctx.arc(p.x, p.y, rr + 3, 0, TAU); ctx.fill();
       ctx.strokeStyle = `rgba(255,255,255,${.8 * Math.min(1, k)})`; ctx.lineWidth = 2; ctx.beginPath(); ctx.arc(p.x, p.y, rr, 0, TAU); ctx.stroke(); ctx.globalCompositeOperation = 'source-over'; }
+    else if(p.bolt){ const k = p.t / p.max; ctx.strokeStyle = `rgba(185,184,255,${k})`; ctx.lineWidth = 7 * k + 2; ctx.lineJoin = 'round'; ctx.beginPath(); let bx = p.x, by = p.y - 150; ctx.moveTo(bx, by); for(let q = 1; q <= 6; q++){ bx = p.x + Math.sin(p.seed + q * 2.3) * 16 * (1 - q / 6); by = p.y - 150 + q * 25; ctx.lineTo(bx, by); } ctx.stroke(); ctx.strokeStyle = `rgba(255,255,255,${k})`; ctx.lineWidth = 2; ctx.stroke(); }
     else if(p.flash){ const k = p.t / p.max; const [cr, cg, cb] = hexRGB(p.col.slice(0, 7)); ctx.globalCompositeOperation = 'lighter'; const gr = ctx.createRadialGradient(p.x, p.y, 0, p.x, p.y, p.r); gr.addColorStop(0, `rgba(${cr},${cg},${cb},${.55 * k})`); gr.addColorStop(1, `rgba(${cr},${cg},${cb},0)`); ctx.fillStyle = gr; ctx.fillRect(p.x - p.r, p.y - p.r, p.r * 2, p.r * 2); ctx.globalCompositeOperation = 'source-over'; }
     else if(p.ghost){ ctx.globalAlpha = .35 * p.t / p.max; ctx.fillStyle = p.col; ctx.beginPath(); ctx.arc(p.x, p.y, p.r * (1 + (1 - p.t / p.max) * .3), 0, TAU); ctx.fill(); ctx.globalAlpha = 1; }
   }
@@ -1425,7 +1484,7 @@ function draw(){
     }
   }
   // 파편
-  for(const p of parts){ if(p.stamp || p.wave || p.ring || p.flash || p.ghost) continue; ctx.globalAlpha = Math.min(1, p.t * 2);
+  for(const p of parts){ if(p.stamp || p.wave || p.ring || p.flash || p.ghost || p.bolt) continue; ctx.globalAlpha = Math.min(1, p.t * 2);
     if(p.star){ const tw = .6 + .4 * Math.sin(time * 18 + p.x); ctx.globalCompositeOperation = 'lighter'; const g2 = glowSprite(p.col, 16); ctx.globalAlpha = Math.min(1, p.t * 1.6) * .8; ctx.drawImage(g2.c, p.x - p.r * 4, p.y - p.r * 4, p.r * 8, p.r * 8); ctx.globalCompositeOperation = 'source-over'; ctx.globalAlpha = Math.min(1, p.t * 1.6); ctx.fillStyle = TH === 'night' ? '#FFFBEA' : p.col; drawStar(p.x, p.y, p.r * 1.6 * tw, p.rot || 0); }
     else if(p.petal){ ctx.fillStyle = p.col; ctx.save(); ctx.translate(p.x, p.y); ctx.rotate(p.rot); ctx.beginPath(); ctx.ellipse(0, 0, p.r, p.r * .5, 0, 0, TAU); ctx.fill(); ctx.fillStyle = 'rgba(255,255,255,.5)'; ctx.beginPath(); ctx.ellipse(-p.r * .3, -p.r * .1, p.r * .4, p.r * .15, 0, 0, TAU); ctx.fill(); ctx.restore(); }
     else { ctx.fillStyle = p.col; ctx.beginPath(); ctx.arc(p.x, p.y, p.r, 0, TAU); ctx.fill(); } }
@@ -1472,6 +1531,7 @@ function draw(){
     ctx.fillStyle = '#007AFF'; ctx.beginPath(); ctx.moveTo(b.r + 5, 0); ctx.quadraticCurveTo(0, -b.r, -b.r, 0); ctx.quadraticCurveTo(0, b.r, b.r + 5, 0); ctx.fill();
     ctx.fillStyle = 'rgba(255,255,255,.8)'; ctx.beginPath(); ctx.ellipse(1, -b.r * .25, b.r * .5, b.r * .18, 0, 0, TAU); ctx.fill(); ctx.restore();
   }
+  drawRains();
   // 클립
   for(const c of clips){
     ctx.save(); ctx.translate(c.x, c.y); ctx.rotate(c.spin);
@@ -1538,7 +1598,7 @@ let demo = null;
 function setupDemo(){
   CH = CHARS.find(c => c.id === save.lastChar) || CHARS[0]; ST = STAGES[save.lastStage] || STAGES[0];
   P = {x:0, y:0, r:16, face:0, inv:0, orbs:[]};
-  enemies = []; bullets = []; eshots = []; gems = []; parts = []; texts = []; pools = []; goo = []; chests = []; beams = []; swings = []; clips = [];
+  enemies = []; bullets = []; eshots = []; gems = []; parts = []; texts = []; pools = []; goo = []; chests = []; beams = []; swings = []; clips = []; rains = [];
   flowers = []; time = 0;
   for(let i = 0; i < 140; i++){ const a = Math.random() * TAU, d = rnd(60, 520); flowers.push({x:Math.cos(a) * d, y:Math.sin(a) * d * .8, c:pick(flowersOf(ST)), s:rnd(3, 6), rot:Math.random() * TAU, g:1, petals:5}); }
   demo = {blobs:Array.from({length:18}, (_, i) => ({a:i / 18 * TAU, d:rnd(200, 360), r:rnd(10, 24), seed:i * 3.1}))};
