@@ -99,6 +99,7 @@ const ACH = [
   {id:'mirrorS', name:'뒤집힌 손끝', desc:'거울 악보를 켜고 S 등급'},
   {id:'hispeed1', name:'급류 타기', desc:'빠른 흐름을 켜고 곡을 완주해요'},
   {id:'hispeedS', name:'번개 눈썰미', desc:'빠른 흐름을 켜고 S 등급'},
+  {id:'comet20', name:'혜성 사냥꾼', desc:'혜성 음표 20개를 완벽으로'},
   {id:'fadeS', name:'보이지 않는 박자', desc:'사라지는 음표를 켜고 S 등급을 받아요'},
   {id:'pair30', name:'두 손 화음', desc:'쌍음을 30번 함께 맞혀요'},
   {id:'fc', name:'한 번도 안 놓쳤어요', desc:'첫 풀 콤보'},
@@ -377,6 +378,8 @@ function gimmicks(T, b0, energy, d){
   for(const n of inBar){ if(n.len || n.flip || n.ghost || n.mate || n.chain || n.gold) continue; const h = Math.sin(n.t * 91.7 + b0 * 13.3) * 43758.5453; if(h - Math.floor(h) < (d === 1 ? .05 : .07)) n.gold = true; }
   // 황금 마디: 가끔 한 마디가 금빛으로 빛나요. 그 안의 완벽은 점수 두 배, 모두 완벽이면 보너스
   if(b0 >= 16 && inBar.length >= 3 && (T.lastGB == null || b0 - T.lastGB >= 24)){ const h = Math.sin(b0 * 12.9898 + T.notes.length * .37) * 43758.5453; if(h - Math.floor(h) < .09){ T.lastGB = b0; const gb = {b0, t0:beatTime(T, b0), t1:beatTime(T, b0 + 4), n:inBar.length, p:0, miss:false}; (T.gbars = T.gbars || []).push(gb); inBar.forEach(n => n.gbar = gb); } }
+  // 혜성 음표: 멀리서 빠르게 날아오다 판정선 앞에서 확 느려져요. 눈에 속지 말고 박자대로
+  if(fe.stage >= 2){ for(const n of inBar){ if(n.len || n.flip || n.ghost || n.mate || n.chain || n.gold || n.heart || T.notes.some(o => o !== n && o.lane === n.lane && o.t > n.t && o.t - n.t < 1.3)) continue; const h = Math.sin(n.t * 37.3 + b0 * 5.1) * 31337.77; if(h - Math.floor(h) < (d === 1 ? .14 : .18)) n.comet = true; } }
   // 하트 음표: 좋아요 이상이면 체력이 차요. 금화처럼 난수 없이 정해져요
   for(const n of inBar){ if(n.len || n.flip || n.ghost || n.mate || n.chain || n.gold || n.heart) continue; const h = Math.sin(n.t * 53.1 + b0 * 7.9) * 24634.6345; if(h - Math.floor(h) < (d === 1 ? .035 : .028)) n.heart = true; }
 }
@@ -576,6 +579,7 @@ function hit(n, k, dt){
     if(!gb.miss && gb.p >= gb.n && !gb.done){ gb.done = true; const bonus = 2000; pts += bonus; save.stats.goldBars = (save.stats.goldBars || 0) + 1; if(save.stats.goldBars >= 10) grant('goldBar10'); pops.push({s:`황금 마디 완벽! +${bonus.toLocaleString()}`, t:1.1, max:1.1, big:true}); ripples.push({t:.7, max:.7, big:true}); sfx('fever'); } }
   if(n.heart && k !== 'o' && !n.healed){ n.healed = true; const was = life; life = Math.min(100, life + 18); heartC++; save.stats.hearts = (save.stats.hearts || 0) + 1; if(save.stats.hearts >= 25) grant('heart25'); if(was < 30){ save.stats.heartSaves = (save.stats.heartSaves || 0) + 1; grant('heartSave'); }
     pops.push({s:was < 100 ? `체력 +${Math.round(life - was)}` : '하트!', t:.7, max:.7}); fx.push({ring:true, x, y:(n.lane === 0 ? laneY(1) - 70 : y - 40), t:.4, max:.4, c:'#FF6B8A'}); for(let i = 0; i < 9; i++){ const a = -Math.PI * (.15 + Math.random() * .7), v = 120 + Math.random() * 150; fx.push({x, y:y - 46, vx:Math.cos(a) * v, vy:Math.sin(a) * v, t:.75, max:.75, c:i % 2 ? '#FF6B8A' : '#FFD0DA', r:3}); } }
+  if(n.comet && k === 'p'){ save.stats.cometP = (save.stats.cometP || 0) + 1; if(save.stats.cometP >= 20) grant('comet20'); pops.push({s:'혜성 명중!', t:.6, max:.6}); for(let i = 0; i < 10; i++){ const a = Math.random() * TAU; fx.push({x, y, vx:Math.cos(a) * 200, vy:Math.sin(a) * 200, t:.5, max:.5, c:i % 2 ? '#82C8FF' : '#FFFFFF', r:2.5}); } }
   if(n.ghost && k === 'p'){ save.stats.ghostP = (save.stats.ghostP || 0) + 1; if(save.stats.ghostP >= 50) grant('ghost50'); for(let i = 0; i < 6; i++){ const a = Math.random() * TAU; fx.push({x, y, vx:Math.cos(a) * 160, vy:Math.sin(a) * 160, t:.6, max:.6, c:'#9DB0FF', r:3}); } }
   for(let i = 0; i < (k === 'p' ? 14 : 8); i++){ const a = Math.random() * TAU, s = 80 + Math.random() * 220; fx.push({x, y, vx:Math.cos(a) * s, vy:Math.sin(a) * s - 60, t:.5, max:.5, c:n.lane ? '#FF9F1C' : cur.stage.acc, r:2 + Math.random() * 3}); }
   fx.push({ring:true, x, y, t:.3, max:.3, c:k === 'p' ? cur.stage.acc : '#9A9DA5'});
@@ -970,6 +974,15 @@ function modAlpha(n, now, ahead){
   if(modOn('fade')) a *= f < .2 ? 0 : f < .36 ? (f - .2) / .16 : 1;
   return a;
 }
+const COMET_K = .55, COMET_V = 2.4;
+function cometDt(n, dt){ return n.comet && dt > COMET_K ? COMET_K + (dt - COMET_K) * COMET_V : dt; }
+function drawCometTail(x, y, n, now, sp){ // 빠를수록 긴 꼬리
+  const dt = n.t - now, v = dt > COMET_K ? COMET_V : 1, len = 40 + (v - 1) * 90;
+  ctx.save(); const g = ctx.createLinearGradient(x, 0, x + len, 0); g.addColorStop(0, 'rgba(130,200,255,.8)'); g.addColorStop(1, 'rgba(130,200,255,0)');
+  ctx.fillStyle = g; ctx.beginPath(); ctx.moveTo(x, y - 14); ctx.lineTo(x + len, y - 3); ctx.lineTo(x + len, y + 3); ctx.lineTo(x, y + 14); ctx.closePath(); ctx.fill();
+  for(let k = 0; k < 4; k++){ const px = x + 10 + ((now * 260 + k * 37) % len), py = y + Math.sin(now * 20 + k * 2) * 8; ctx.fillStyle = 'rgba(255,255,255,' + (.8 - (px - x) / len * .8).toFixed(2) + ')'; ctx.beginPath(); ctx.arc(px, py, 2.2, 0, TAU); ctx.fill(); }
+  ctx.strokeStyle = 'rgba(90,170,255,.9)'; ctx.lineWidth = 2.5; ctx.beginPath(); ctx.arc(x, y, 27, 0, TAU); ctx.stroke(); ctx.restore();
+}
 function drawNotes(now, sp, stage){
   const hx = hitX(), gy = groundY(), ahead = (W - hx) / sp + .2;
   // 박자선
@@ -981,8 +994,9 @@ function drawNotes(now, sp, stage){
   for(let i = T.ni; i < T.notes.length; i++){
     const n = T.notes[i]; if(n.t - now > ahead) break;
     if(n.j && !n.holding && (!n.len || n.tailDone)) continue;
-    const x = hx + (n.t - now) * sp, y = laneY(n.lane);
+    const x = hx + cometDt(n, n.t - now) * sp, y = laneY(n.lane);
     if(n.hidden && !n.j) continue;
+    if(n.comet && x > W + 60) continue;
     const mA = n.holding ? 1 : modAlpha(n, now, ahead); if(mA <= .02 && !n.holding) continue; ctx.globalAlpha = mA;
     if(n.len){
       const x2 = hx + (n.tl - now) * sp, xs = n.holding ? hx : x;
@@ -1005,6 +1019,7 @@ function drawNotes(now, sp, stage){
       const gl = ctx.createRadialGradient(x, cy, 2, x, cy, 24); gl.addColorStop(0, 'rgba(255,107,138,.5)'); gl.addColorStop(1, 'rgba(255,107,138,0)'); ctx.fillStyle = gl; ctx.beginPath(); ctx.arc(x, cy, 24, 0, TAU); ctx.fill();
       ctx.translate(x, cy); ctx.scale(pu, pu); const hp = r => { ctx.beginPath(); ctx.moveTo(0, r * .9); ctx.bezierCurveTo(-r * 1.4, -r * .1, -r * .7, -r * 1.1, 0, -r * .45); ctx.bezierCurveTo(r * .7, -r * 1.1, r * 1.4, -r * .1, 0, r * .9); ctx.closePath(); };
       hp(16); ctx.fillStyle = '#D93D63'; ctx.fill(); ctx.translate(-1, -1); hp(14.5); ctx.fillStyle = '#FF6B8A'; ctx.fill(); ctx.fillStyle = 'rgba(255,255,255,.7)'; ctx.beginPath(); ctx.ellipse(-6, -6, 3.4, 2.3, -.6, 0, TAU); ctx.fill(); ctx.restore(); }
+    if(n.comet && !n.j) drawCometTail(x, n.lane === 0 ? groundY() - 22 : y, n, now, sp);
     if(n.flip && !n.flipped){ drawSeesaw(x, laneY(1 - n.lane), n, now, i); continue; }
     if(n.lane === 0){ // 박자 블록: 윗면·옆면이 있는 입체 상자
       ctx.fillStyle = 'rgba(20,20,40,.12)'; ctx.beginPath(); ctx.ellipse(x + 4, gy + 2, 25, 5, 0, 0, TAU); ctx.fill();
@@ -1035,7 +1050,7 @@ function drawNotes(now, sp, stage){
   }
   for(let i = T.ni; i < T.notes.length; i++){ const n = T.notes[i]; if(n.t - now > 2.6) break; if(n.ghost && !T.ghostTold){ T.ghostTold = true; if(!save.stats.ghostSeen){ save.stats.ghostSeen = 1; pops.push({s:'별빛 음표는 사라져도 박자대로 눌러요', t:2, max:2}); } } }
   for(let i = T.ni; i < T.notes.length; i++){ const n = T.notes[i]; if(n.t - now > 2.4) break; if(n.flip && !T.flipTold){ T.flipTold = true; if(!save.stats.flipSeen){ save.stats.flipSeen = 1; pops.push({s:'보라 시소 음표는 마지막에 반대 줄로 뒤집혀요', t:2, max:2}); } } }
-  for(let i = T.ni; i < T.notes.length; i++){ const n = T.notes[i]; if(n.t - now > 2.4) break; if(n.heart && !T.heartTold){ T.heartTold = true; if(!save.stats.heartSeen){ save.stats.heartSeen = 1; pops.push({s:'하트 음표를 좋아요 이상으로 누르면 체력이 차요', t:2, max:2}); } } if(n.mate && !T.pairTold){ T.pairTold = true; if(!save.stats.pairSeen){ save.stats.pairSeen = 1; pops.push({s:'금빛 현으로 이어진 쌍음은 두 줄을 함께 눌러요', t:2, max:2}); } } }
+  for(let i = T.ni; i < T.notes.length; i++){ const n = T.notes[i]; if(n.t - now > 2.4) break; if(n.comet && !T.cometTold){ T.cometTold = true; if(!save.stats.cometSeen){ save.stats.cometSeen = 1; pops.push({s:'혜성 음표는 빠르게 오다 확 느려져요 · 박자대로 눌러요', t:2.2, max:2.2}); } } if(n.heart && !T.heartTold){ T.heartTold = true; if(!save.stats.heartSeen){ save.stats.heartSeen = 1; pops.push({s:'하트 음표를 좋아요 이상으로 누르면 체력이 차요', t:2, max:2}); } } if(n.mate && !T.pairTold){ T.pairTold = true; if(!save.stats.pairSeen){ save.stats.pairSeen = 1; pops.push({s:'금빛 현으로 이어진 쌍음은 두 줄을 함께 눌러요', t:2, max:2}); } } }
 }
 // 별빛 음표: 1.3초 전부터 흐려져서 0.45초 전엔 거의 안 보여요(맞히는 순간 다시 반짝)
 function ghostA(n, now){ const left = n.t - now; return left > 1.3 ? 1 : left < .45 ? .1 : .1 + (left - .45) / .85 * .9; }

@@ -137,6 +137,10 @@ function generate(seed, n, gw, gh, doubles, portals, keys){
 function isPortalCell(ports, x, y){ return ports.some(p => p.some(c => c[0] === x && c[1] === y)); }
 
 const levelCache = {};
+// 거꾸로 청소: 방향이 정해진 칸(컨베이어·회전판·왁스·문·열쇠)이 없으면 끝에서 시작해 처음으로 돌아와도 풀려요
+function canReverse(L){ if(!L.end && !(L.solution && L.solution.length)) return false; for(const c of L.cells.values()) if(c.belt !== undefined || c.turn || c.wax || c.gate !== undefined || c.key !== undefined || c.door !== undefined) return false; return true; }
+function revLevel(L){ const sol = L.solution ? L.solution.slice().reverse() : null; return {...L, start:L.end || sol[0], end:L.end ? L.start : L.end, solution:sol || L.solution}; }
+function startRev(wi, li){ const L0 = getLevel(wi, li); startLevel(wi, li, false, {L:revLevel(L0), rev:true}); }
 function getLevel(wi, li){
   const id = wi + '-' + li; if(levelCache[id]) return levelCache[id];
   if(window.OSGen && window.OS_LEVELS) return levelCache[id] = OSGen.inflate(OS_LEVELS[wi][li]);
@@ -259,9 +263,9 @@ function startLevel(wi, li, daily, custom){
   startT = performance.now();
   state = 'play';
   showOnly(null); setHud(true);
-  $('lvWorld').textContent = custom ? (custom.guest ? '손님 방' : '나만의 방') : daily ? '오늘의 퍼즐' : WORLDS[wi].name;
-  $('lvName').textContent = custom ? L.w + '×' + L.h : daily ? todayKey().slice(5).replace('-', '월 ') + '일' : (wi + 1) + '-' + (li + 1);
-  if(custom){ $('tip').textContent = custom.guest ? '친구가 만든 방이에요. 모든 칸을 한 번씩 지나요.' : '내가 만든 방을 시험해요. 풀면 공유할 수 있어요.'; $('tip').hidden = false; layout(); updateHud(); Music.start(); return; }
+  $('lvWorld').textContent = custom ? (custom.rev ? '거꾸로 청소' : custom.guest ? '손님 방' : '나만의 방') : daily ? '오늘의 퍼즐' : WORLDS[wi].name;
+  $('lvName').textContent = custom ? (custom.rev ? (wi + 1) + '-' + (li + 1) + ' ↺' : L.w + '×' + L.h) : daily ? todayKey().slice(5).replace('-', '월 ') + '일' : (wi + 1) + '-' + (li + 1);
+  if(custom){ $('tip').textContent = custom.rev ? '끝 칸에서 출발해 처음 칸으로 돌아가요. 손이 기억한 길을 뒤집어요.' : custom.guest ? '친구가 만든 방이에요. 모든 칸을 한 번씩 지나요.' : '내가 만든 방을 시험해요. 풀면 공유할 수 있어요.'; $('tip').hidden = false; layout(); updateHud(); Music.start(); return; }
   if(!daily){ save.last = wi + '-' + li; persist(); }
   layout(); updateHud();
   const w = WORLDS[wi];
@@ -535,6 +539,7 @@ function win(){
   unlockedNow = [];
   if(cur.custom){
     const cc = cur.custom;
+    if(cc.rev){ const id = cur.wi + '-' + cur.li; save.revDone = save.revDone || {}; if(!save.revDone[id]){ save.revDone[id] = 1; const n = Object.keys(save.revDone).length; save.stats.revRooms = n; unlockedNow.push(`거꾸로 정리한 방 ${n}개`); if(n % 5 === 0){ save.hints++; unlockedNow.push('거꾸로 5방마다 힌트 +1'); } if(n >= 15) grant('rev15'); } grant('rev1'); persist(); setTimeout(() => showClear(secs, stars), 1100); return; }
     if(cc.cat !== undefined){ const dk = todayKey(); save.catDone = save.catDone && save.catDone.d === dk ? save.catDone : {d:dk, v:[0, 0, 0]}; if(!save.catDone.v[cc.cat]){ save.catDone.v[cc.cat] = 1; save.stats.catRooms = (save.stats.catRooms || 0) + 1; unlockedNow.push('공방 고양이가 꼬리를 흔들어요'); } if(save.catDone.v.every(Boolean)) grant('catDay'); }
     else if(cc.guest){ grant('guest'); unlockedNow.push('친구 방을 깨끗하게 정리했어요'); if(cc.code){ save.guests = (save.guests || []).filter(r => r.c !== cc.code); save.guests.unshift({c:cc.code, t:Date.now()}); save.guests.length = Math.min(save.guests.length, 12); } }
     else { grant('maker'); if(!cc.gal) makerState.solved = true; unlockedNow.push('직접 풀어 봤어요. 이제 공유할 수 있어요'); const code = cc.code || makerState.code; if(code){ save.rooms = (save.rooms || []).filter(r => r.c !== code); save.rooms.unshift({c:code, t:Date.now()}); save.rooms.length = Math.min(save.rooms.length, 12); unlockedNow.push('공방 갤러리에 걸어 두었어요'); if(save.rooms.length >= 5) grant('gallery5'); } }
@@ -609,7 +614,7 @@ function showClear(secs, stars){
   const box = $('clearStars'); box.innerHTML = '';
   for(let i = 0; i < 3; i++){ box.insertAdjacentHTML('beforeend', `<svg viewBox="0 0 24 24"><path d="M12 3l2.6 5.6 6 .7-4.5 4.1 1.2 6L12 16.4 6.7 19.4l1.2-6L3.4 9.3l6-.7z" fill="#FFB800"/></svg>`); }
   [...box.children].forEach((s, i) => { if(i < stars) setTimeout(() => { s.classList.add('on'); sfx('star'); }, 250 + i * 260); });
-  $('clearEyebrow').textContent = cur.custom ? (cur.custom.cat !== undefined ? '고양이 손님 방 정리 완료' : cur.custom.guest ? '손님 방 정리 완료' : '나만의 방 완성') : cur.daily ? '오늘의 퍼즐 완료' : `${WORLDS[cur.wi].name} ${cur.wi + 1}-${cur.li + 1}`;
+  $('clearEyebrow').textContent = cur.custom ? (cur.custom.rev ? '거꾸로 청소 완료' : cur.custom.cat !== undefined ? '고양이 손님 방 정리 완료' : cur.custom.guest ? '손님 방 정리 완료' : '나만의 방 완성') : cur.daily ? '오늘의 퍼즐 완료' : `${WORLDS[cur.wi].name} ${cur.wi + 1}-${cur.li + 1}`;
   $('clearTitle').textContent = stars === 3 ? '한 번에 깔끔하게!' : stars === 2 ? '방이 깨끗해졌어요' : '정리 완료';
   $('cTime').textContent = fmt(secs); $('cUndo').textContent = undos; $('cItems').textContent = L.cells.size;
   { const el = $('cStreak'), n = save.pStreak || 0, normal = !cur.daily && !cur.custom;
@@ -617,7 +622,7 @@ function showClear(secs, stars){
       el.className = 'streak' + (n && n % 5 === 0 ? ' gold' : '') + (n ? '' : ' lost'); el.innerHTML = n ? `<b>✦ 깔끔 연속 ${n}</b><span class="pips">${pips}</span><small>${n % 5 === 0 ? '힌트 +1 받았어요' : `${5 - n % 5}번 더 별 셋이면 힌트 +1`}</small>` : `<b>깔끔 연속 ${streakLost}에서 멈췄어요</b><small>별 셋으로 풀면 다시 이어져요</small>`; }
     else el.hidden = true; }
   $('cUnlocks').innerHTML = unlockedNow.map(t => `<div>${t}</div>`).join('');
-  if(path.length > 1 && !(cur && cur.ta)){ const nm = cur.custom ? (cur.custom.cat !== undefined ? '고양이 손님 방' : cur.custom.guest ? '친구 방' : '나만의 방') : cur.daily ? '오늘의 퍼즐 ' + todayKey() : `${WORLDS[cur.wi].name} ${cur.wi + 1}-${cur.li + 1}`;
+  if(path.length > 1 && !(cur && cur.ta)){ const nm = cur.custom ? (cur.custom.rev ? `${cur.wi + 1}-${cur.li + 1} 거꾸로` : cur.custom.cat !== undefined ? '고양이 손님 방' : cur.custom.guest ? '친구 방' : '나만의 방') : cur.daily ? '오늘의 퍼즐 ' + todayKey() : `${WORLDS[cur.wi].name} ${cur.wi + 1}-${cur.li + 1}`;
     rp = {path:path.slice(), cells:[...L.cells.keys()], tr:curTrail(), title:nm, sub:`한 붓 정리 · ${L.cells.size}칸 · ${fmt(secs)} · ${'★'.repeat(stars)}${'☆'.repeat(3 - stars)}`, file:cur.daily ? todayKey() : cur.custom ? 'room' : (cur.wi + 1) + '-' + (cur.li + 1)};
     $('cReplay').hidden = false; setTimeout(startReplay, 450); }
   else $('cReplay').hidden = true;
@@ -625,7 +630,8 @@ function showClear(secs, stars){
   else $('dailySubmit').innerHTML = '';
   const nx = nextLevel();
   $('nextBtn').hidden = cur.daily || cur.custom || !nx;
-  $('toLevelsBtn').textContent = cur.custom ? (cur.custom.gal ? '공방 갤러리' : '정리 공방') : cur.daily ? '처음으로' : '목록';
+  { const rb = $('revBtn'), ok = !cur.daily && (!cur.custom || cur.custom.rev) && canReverse(L), id = cur.wi + '-' + cur.li; rb.hidden = !ok; if(ok) rb.textContent = cur.custom ? '↺ 거꾸로 다시' : (save.revDone && save.revDone[id] ? '↺ 거꾸로 도전 ✓' : '↺ 거꾸로 도전'); }
+  $('toLevelsBtn').textContent = cur.custom && cur.custom.rev ? '목록' : cur.custom ? (cur.custom.gal ? '공방 갤러리' : '정리 공방') : cur.daily ? '처음으로' : '목록';
   showOnly('scrClear', true);
 }
 function nextLevel(){
@@ -648,6 +654,8 @@ function renderRank(){
 }
 /* ───────── 업적 ───────── */
 const ACH = [
+  {id:'rev1', name:'뒤로 걷기', desc:'다 푼 방을 거꾸로 청소하기'},
+  {id:'rev15', name:'거울 속 청소부', desc:'서로 다른 방 15개를 거꾸로 청소하기'},
   {id:'pathPic', name:'내 붓길 액자', desc:'다 푼 방의 붓길을 그림으로 저장하기'},
   {id:'first', name:'첫 정리', desc:'퍼즐 하나 풀기'},
   {id:'perfect5', name:'깔끔쟁이', desc:'되돌리기 없이 별 3개 5번'},
@@ -749,7 +757,7 @@ addEventListener('keydown', e => {
 $('undoBtn').onclick = () => undo();
 $('restartBtn').onclick = () => { if(state !== 'play' || path.length <= 1) return; if(ta && ta.mara && maraLoseHeart('처음부터 다시')) return; while(path.length > 1) undo(true); restarts++; undos = 0; rewinding = false; sfx('ui'); updateHud(); };
 $('hintBtn').onclick = () => hint();
-$('backBtn').onclick = () => { if(cur && cur.ta){ endTA(); return; } if(cur && cur.custom){ state = 'menu'; setHud(false); cur.custom.gal ? openGallery() : openMaker(); return; } state = 'menu'; setHud(false); cur && !cur.daily ? openLevels(cur.wi) : showOnly('scrTitle'); };
+$('backBtn').onclick = () => { if(cur && cur.ta){ endTA(); return; } if(cur && cur.custom && cur.custom.rev){ state = 'menu'; setHud(false); openLevels(cur.wi); return; } if(cur && cur.custom){ state = 'menu'; setHud(false); cur.custom.gal ? openGallery() : openMaker(); return; } state = 'menu'; setHud(false); cur && !cur.daily ? openLevels(cur.wi) : showOnly('scrTitle'); };
 
 /* ───────── 그리기 ───────── */
 /* 구운 그림 (3D로 만들어 위에서 찍은 물건, art/atlas.webp) */
@@ -1253,8 +1261,9 @@ function showRule(rule){
 }
 $('ruleOk').onclick = () => { if(ruleShown){ save.seenRule[ruleShown] = 1; persist(); } $('scrRule').classList.remove('on'); state = 'play'; sfx('ui'); };
 $('nextBtn').onclick = () => { const n = nextLevel(); if(n) startLevel(n[0], n[1]); };
-$('retryBtn').onclick = () => startLevel(cur.wi, cur.li, cur.daily);
-$('toLevelsBtn').onclick = () => { if(cur.custom){ state = 'menu'; cur.custom.gal ? openGallery() : openMaker(); return; } if(cur.daily){ state = 'menu'; showOnly('scrTitle'); } else openLevels(cur.wi); };
+$('retryBtn').onclick = () => cur.custom && cur.custom.rev ? startLevel(cur.wi, cur.li) : startLevel(cur.wi, cur.li, cur.daily);
+$('revBtn').onclick = () => startRev(cur.wi, cur.li);
+$('toLevelsBtn').onclick = () => { if(cur.custom && cur.custom.rev){ state = 'menu'; openLevels(cur.wi); return; } if(cur.custom){ state = 'menu'; cur.custom.gal ? openGallery() : openMaker(); return; } if(cur.daily){ state = 'menu'; showOnly('scrTitle'); } else openLevels(cur.wi); };
 
 /* ───────── 루프 ───────── */
 let last = performance.now();
@@ -1350,5 +1359,5 @@ $('mkGallery').onclick = () => { audio(); sfx('ui'); openGallery(); };
 { const q = new URLSearchParams(location.search).get('room'), d = q && mkDecode(q); if(d){ const Lv = mkLevel(d), sol = window.OSGen ? OSGen.solve(Lv, [Lv.start], 300000) : null; if(sol){ Lv.solution = [Lv.start].concat(sol); setTimeout(() => startLevel(0, 0, false, {L:Lv, guest:true, code:q}), 300); } } }
 if(window.GameRank) GameRank.init('one-stroke').then(r => { if(!r) return; showOnly('scrRank'); if(r.error) toastTip(r.error); });
 requestAnimationFrame(loop);
-window.__os = {get maker(){ return makerState; }, openMaker, openGallery, catRooms, playCode, mkDecode, sfx, stepSound, get state(){ return state; }, canEnter, tryMove, headCell, get done(){ return stepsDone() >= totalNeeded(); }, get L(){ return L; }, get stamps(){ return stamps; }, get ghost(){ return ghost; }, stampState, get path(){ return path; }, get save(){ return save; }, start:(w, l, d) => startLevel(w, l, d), solve:() => { const sol = L.solution; for(let i = path.length; i < sol.length; i++){ if(L.cells.get(sol[i - 1]).portal !== undefined && L.cells.get(sol[i - 1]).pair === sol[i] && path[path.length - 1] === sol[i]) continue; tryMove(sol[i]); } }, gen:generate, getLevel, hint, completeFrom};
+window.__os = {startRev, canReverse, get maker(){ return makerState; }, openMaker, openGallery, catRooms, playCode, mkDecode, sfx, stepSound, get state(){ return state; }, canEnter, tryMove, headCell, get done(){ return stepsDone() >= totalNeeded(); }, get L(){ return L; }, get stamps(){ return stamps; }, get ghost(){ return ghost; }, stampState, get path(){ return path; }, get save(){ return save; }, start:(w, l, d) => startLevel(w, l, d), solve:() => { const sol = L.solution; for(let i = path.length; i < sol.length; i++){ if(L.cells.get(sol[i - 1]).portal !== undefined && L.cells.get(sol[i - 1]).pair === sol[i] && path[path.length - 1] === sol[i]) continue; tryMove(sol[i]); } }, gen:generate, getLevel, hint, completeFrom};
 })();
