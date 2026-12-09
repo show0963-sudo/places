@@ -344,7 +344,7 @@ function extendMarathon(T){
 let state = 'menu', T = null, mode = 'song', cur = null, startAt = 0, pausedAt = 0, useAudio = false, perfBase = 0;
 let pressed = [false, false], judge = null, life = 100, combo = 0, maxCombo = 0, counts = null, wsum = 0, judged = 0, pts = 0;
 let fever = 0, feverK = 0, ripples = [], pops = [], bossRage = 0;
-let fx = [], texts = [], hop = 0, swing = 0, flash = [0, 0], shake = 0, missFlash = 0, auto = false, lastBeatInt = -99, tempoDevs = [];
+let fx = [], texts = [], hop = 0, land = 0, swing = 0, flash = [0, 0], shake = 0, missFlash = 0, auto = false, lastBeatInt = -99, tempoDevs = [];
 const WIN = {p:.055, g:.1, o:.15};
 function clock(){ return useAudio ? actx.currentTime : (performance.now() - perfBase) / 1000; }
 function songNow(){
@@ -493,6 +493,8 @@ function update(dt){
   const bi = Math.floor(timeBeat(T, Math.max(0, now)));
   if(bi !== lastBeatInt){ lastBeatInt = bi; if(mode === 'marathon'){ const bpm = bpmAt(T, bi); const pr = Math.max(0, maraChunk(bi) - 18); $('hDiff').textContent = 'BPM ' + bpm + (pr ? ' · 압박 ' + pr : ''); if(pr === 1 && !T.prToast){ T.prToast = 1; toast('최고 템포예요. 이제부터 압박이 쌓여요', true); } } }
   if(!T.endless && now > T.end) end(true);
+  if(hop > 0 && hop - dt * 4.5 <= 0){ land = 1; for(let i = 0; i < 6; i++) fx.push({x:hitX() - 10 + Math.random() * 20, y:groundY() - 2, vx:(i < 3 ? -1 : 1) * (40 + Math.random() * 60), vy:-20 - Math.random() * 30, t:.35, max:.35, r:3 + Math.random() * 3, c:'rgba(255,255,255,.75)'}); }
+  land = Math.max(0, land - dt * 6);
   hop = Math.max(0, hop - dt * 4.5); swing = Math.max(0, swing - dt * 5); flash[0] = Math.max(0, flash[0] - dt * 5); flash[1] = Math.max(0, flash[1] - dt * 5);
   missFlash = Math.max(0, missFlash - dt); shake = Math.max(0, shake - dt * 3);
   updateHud();
@@ -730,7 +732,16 @@ function drawRunner(x, gy, beat, skinId, scale = 1, jump = 0, sw = 0){
     if(state === 'play'){ ctx.strokeStyle = 'rgba(255,255,255,.7)'; ctx.lineWidth = 2; for(let i = 0; i < 3; i++){ const yy = gy - 70 * scale + i * 18 * scale + ((beat * 7 + i) % 1) * 4; ctx.globalAlpha = .5 - i * .12; ctx.beginPath(); ctx.moveTo(x - 30 * scale - i * 6, yy); ctx.lineTo(x - 50 * scale - i * 10, yy); ctx.stroke(); } ctx.globalAlpha = 1; }
     const f = sw > 0 ? `${id}_swing_${Math.min(2, Math.floor((1 - sw) * 3))}` : air ? `${id}_jump_${hop > .5 ? 0 : 1}` : `${id}_run_${Math.floor(((beat % 1) + 1) % 1 * 8)}`;
     const bob = air ? 0 : Math.abs(Math.sin(beat * Math.PI * 2)) * 2 * scale;
-    if(spr(f, x, gy - jump - bob, 90 * scale)){
+    // 몸 늘이기·찌그러짐: 도약 때 길게, 착지 때 납작, 휘두를 때 앞으로, 놓치면 비틀
+    let sx = 1, sy = 1, rot = 0, ox = 0;
+    if(air){ const p = 1 - hop; const st = p < .2 ? .2 - p : Math.abs(Math.cos(Math.min(1, hop) * Math.PI)) * .12; sy += st; sx -= st * .7; rot = (p - .5) * -.12; }
+    else { const step = Math.abs(Math.cos(beat * Math.PI * 2)); sy -= .04 * step; sx += .03 * step; }
+    if(land > 0){ const e = Math.sin(land * Math.PI * .5); sy -= .22 * e; sx += .2 * e; }
+    if(sw > 0){ const e = Math.sin(sw * Math.PI); rot += .16 * e; sx += .06 * e; ox += 6 * e * scale; }
+    if(state === 'play' && missFlash > 0){ const m = missFlash / .35; rot += Math.sin(missFlash * 46) * .16 * m - .1 * m; ox -= 8 * m * scale; }
+    ctx.save(); ctx.translate(x + ox, gy - jump - bob); ctx.rotate(rot); ctx.scale(sx, sy);
+    const okS = spr(f, 0, 0, 90 * scale); ctx.restore();
+    if(okS){
       if(sw > 0){ const tx = x + 26 * scale, ty = gy - jump - 70 * scale + (1 - sw) * 30 * scale; const gl = ctx.createRadialGradient(tx, ty, 0, tx, ty, 18 * scale); gl.addColorStop(0, `rgba(255,230,140,${.9 * sw})`); gl.addColorStop(1, 'rgba(255,230,140,0)'); ctx.fillStyle = gl; ctx.fillRect(tx - 18 * scale, ty - 18 * scale, 36 * scale, 36 * scale); }
       return;
     }
