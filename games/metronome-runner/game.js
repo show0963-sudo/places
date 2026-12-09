@@ -94,6 +94,7 @@ const ACH = [
   {id:'pass18', name:'천문대의 손님', desc:'18곡 모두 완주'},
   {id:'ghost50', name:'별빛 손끝', desc:'별빛 음표 50개를 완벽으로'},
   {id:'bossBreak', name:'시계 멈추기', desc:'보스 곡에서 태엽 막대를 끝까지 풀어요'},
+  {id:'pair30', name:'두 손 화음', desc:'쌍음을 30번 함께 맞혀요'},
   {id:'fc', name:'한 번도 안 놓쳤어요', desc:'첫 풀 콤보'},
   {id:'fc10', name:'풀 콤보 열 번', desc:'풀 콤보 10번'},
   {id:'ap', name:'완벽한 연주', desc:'모든 음표를 완벽으로'},
@@ -330,6 +331,14 @@ function gimmicks(T, b0, energy, d){
     const k = Math.min(c.length, d === 1 ? (r() < .55 ? 1 : 0) : 1 + Math.floor(r() * 2));
     for(let j = 0; j < k; j++){ const n = c.splice(Math.floor(r() * c.length), 1)[0]; if(n){ n.ghost = true; T.ghosts = (T.ghosts || 0) + 1; } }
   }
+  if(fe.stage >= 3 && r() < (d === 1 ? .28 : .42)){ // 쌍음: 두 줄을 한꺼번에 눌러요
+    const c = inBar.filter(n => !n.len && !n.flip && !n.ghost && !n.mate);
+    for(let tries = 0; tries < 4 && c.length; tries++){
+      const n = c.splice(Math.floor(r() * c.length), 1)[0], l = 1 - n.lane;
+      if(T.notes.some(o => o !== n && ((o.lane === l && Math.abs(o.t - n.t) < .38) || (o.len && o.t - .1 < n.t && o.tl + .1 > n.t) || (o.mate && Math.abs(o.t - n.t) < .8)))) continue;
+      const m = {...n, lane:l, mate:n}; delete m.j; n.mate = m; T.notes.push(m); T.notes.sort((a, b) => a.t - b.t); T.pairs = (T.pairs || 0) + 1; break;
+    }
+  }
   if(fe.stage >= 1 && r() < (d === 1 ? .3 : .4)){
     const steps = [0, 4, 8, 12].sort(() => r() - .5), lanes = r() < .5 ? [0, 1] : [1, 0];
     for(const st of steps){
@@ -478,7 +487,8 @@ function bossDamage(k){
     save.stats.bossBreaks = (save.stats.bossBreaks || 0) + 1; grant('bossBreak'); }
 }
 function hit(n, k, dt){
-  counts[k]++; judged++; wsum += WEIGHT[k]; bossDamage(k);
+  counts[k]++; judged++; wsum += WEIGHT[k]; bossDamage(k); n.okHit = true;
+  if(n.mate && n.mate.okHit){ save.stats.pairs = (save.stats.pairs || 0) + 1; if(save.stats.pairs >= 30) grant('pair30'); pops.push({s:'쌍음!', t:.7, max:.7}); fx.push({ring:true, x:hitX(), y:(laneY(0) + laneY(1)) / 2, t:.35, max:.35, c:'#FFD23F'}); }
   combo++; maxCombo = Math.max(maxCombo, combo);
   const water = 1 + save.perk.water * .5;
   const tire = mode === 'marathon' ? Math.max(.3, 1 - maraPressure(n) * .035) : 1;
@@ -813,6 +823,10 @@ function drawNotes(now, sp, stage){
       if(n.holding){ ctx.fillStyle = '#fff'; ctx.beginPath(); ctx.arc(hx, y, 12, 0, TAU); ctx.fill(); continue; }
     }
     if(n.j) continue;
+    if(n.mate && n.lane === 0 && !n.mate.j){ // 쌍음: 두 음표를 잇는 금빛 현
+      const y1 = laneY(1), wv = Math.sin(now * 30 + i) * 2; ctx.lineCap = 'round'; for(const [w, c] of [[11, 'rgba(255,200,60,.25)'], [5, 'rgba(255,196,40,.95)'], [1.6, 'rgba(255,255,230,.95)']]){ ctx.strokeStyle = c; ctx.lineWidth = w; ctx.beginPath(); ctx.moveTo(x, gy - 46); ctx.quadraticCurveTo(x + wv, (gy - 46 + y1) / 2, x, y1 + 20); ctx.stroke(); }
+      ctx.strokeStyle = 'rgba(255,196,40,.9)'; ctx.lineWidth = 3; ctx.beginPath(); ctx.ellipse(x, gy + 2, 30, 7, 0, 0, TAU); ctx.stroke();
+      ctx.fillStyle = '#FFD23F'; ctx.beginPath(); ctx.arc(x, (gy - 46 + y1) / 2, 7, 0, TAU); ctx.fill(); }
     ctx.globalAlpha = n.ghost ? ghostA(n, now) : 1;
     if(n.ghost) drawGhostSpark(x, y, n, now, i);
     if(n.flip && !n.flipped){ drawSeesaw(x, laneY(1 - n.lane), n, now, i); continue; }
@@ -844,6 +858,7 @@ function drawNotes(now, sp, stage){
   }
   for(let i = T.ni; i < T.notes.length; i++){ const n = T.notes[i]; if(n.t - now > 2.6) break; if(n.ghost && !T.ghostTold){ T.ghostTold = true; if(!save.stats.ghostSeen){ save.stats.ghostSeen = 1; pops.push({s:'별빛 음표는 사라져도 박자대로 눌러요', t:2, max:2}); } } }
   for(let i = T.ni; i < T.notes.length; i++){ const n = T.notes[i]; if(n.t - now > 2.4) break; if(n.flip && !T.flipTold){ T.flipTold = true; if(!save.stats.flipSeen){ save.stats.flipSeen = 1; pops.push({s:'보라 시소 음표는 마지막에 반대 줄로 뒤집혀요', t:2, max:2}); } } }
+  for(let i = T.ni; i < T.notes.length; i++){ const n = T.notes[i]; if(n.t - now > 2.4) break; if(n.mate && !T.pairTold){ T.pairTold = true; if(!save.stats.pairSeen){ save.stats.pairSeen = 1; pops.push({s:'금빛 현으로 이어진 쌍음은 두 줄을 함께 눌러요', t:2, max:2}); } } }
 }
 // 별빛 음표: 1.3초 전부터 흐려져서 0.45초 전엔 거의 안 보여요(맞히는 순간 다시 반짝)
 function ghostA(n, now){ const left = n.t - now; return left > 1.3 ? 1 : left < .45 ? .1 : .1 + (left - .45) / .85 * .9; }
