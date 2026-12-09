@@ -7,6 +7,13 @@ function rng(seed){ let a = seed >>> 0; return () => { a = (a + 0x6D2B79F5) >>> 
 const ITEMS = ['book', 'sock', 'cup', 'plant', 'ball', 'paper', 'shirt', 'toy'];
 const D4 = [[1, 0], [-1, 0], [0, 1], [0, -1]];
 const K = (x, y) => x + ',' + y, P = k => k.split(',').map(Number);
+// 컨베이어(belt: D4 방향)는 화살표 쪽으로, 왁스(wax)는 들어온 방향 그대로 다음 칸이 정해져요
+function forced(L, h, prev){
+  const c = L.cells.get(h); if(!c) return null; const [x, y] = P(h);
+  if(c.belt !== undefined){ const [a, b] = D4[c.belt]; return K(x + a, y + b); }
+  if(c.wax && prev){ const [px, py] = P(prev); if(Math.abs(px - x) + Math.abs(py - y) === 1) return K(2 * x - px, 2 * y - py); }
+  return null;
+}
 // 규칙: cells Map(k -> {cap, portal, pair, key, door}), start, end(없으면 아무 데서나 끝)
 function rules(L){
   return {
@@ -51,7 +58,8 @@ function solve(L, pth, budget){
     if(++nodes > budget) return false;
     if(!prune(h)) return false;
     const [x, y] = P(h);
-    const mv = D4.map(([a, b]) => K(x + a, y + b)).filter(k => k !== prev && R.ok(st, k));
+    const fz = forced(L, h, prev);
+    const mv = D4.map(([a, b]) => K(x + a, y + b)).filter(k => k !== prev && R.ok(st, k) && (!fz || k === fz));
     mv.sort((a, b) => avail(a, h) - avail(b, h));
     for(const k of mv){
       const k1 = add(k), c = L.cells.get(k); let r;
@@ -71,7 +79,7 @@ function greedyRate(L, tries, R){
   for(let t = 0; t < tries; t++){
     const st = initState(L, [L.start]); let h = L.start, prev = null;
     while(true){
-      const [x, y] = P(h); const mv = D4.map(([a, b]) => K(x + a, y + b)).filter(k => k !== prev && RL.ok(st, k));
+      const [x, y] = P(h), fz = forced(L, h, prev); const mv = D4.map(([a, b]) => K(x + a, y + b)).filter(k => k !== prev && RL.ok(st, k) && (!fz || k === fz));
       if(!mv.length) break;
       const sc = k => { const [x2, y2] = P(k); let n = 0; for(const [a, b] of D4){ const q = K(x2 + a, y2 + b); if(q !== h && RL.ok(st, q)) n++; } return n + R() * .9; };
       const k = t % 2 ? mv[Math.floor(R() * mv.length)] : mv.reduce((a, b) => sc(a) <= sc(b) ? a : b);
@@ -107,6 +115,8 @@ function make(seed, o){
     for(let i = 0; i < (o.doubles || 0); i++){ let k = null; for(let t = 0; t < 40 && !k; t++){ const q = pickFree(used); if(q && inner(q)) k = q; } if(!k) break; cells.get(k).cap = 2; used.add(k); }
     for(let i = 0; i < (o.portals || 0); i++){ const a = pickFree(used); used.add(a); const b = pickFree(used); used.add(b); if(!a || !b) break; const [ax, ay] = P(a), [bx, by] = P(b); if(Math.abs(ax - bx) + Math.abs(ay - by) < 3) continue; cells.get(a).portal = i; cells.get(a).pair = b; cells.get(b).portal = i; cells.get(b).pair = a; }
     for(let i = 0; i < (o.keys || 0); i++){ const a = pickFree(used); used.add(a); const b = pickFree(used); used.add(b); if(!a || !b) break; cells.get(a).key = i; cells.get(b).door = i; }
+    for(let i = 0; i < (o.belts || 0); i++){ for(let t = 0; t < 40; t++){ const q = pickFree(used); if(!q) break; const c = cells.get(q); if(c.cap !== 1) continue; const [x, y] = P(q), opts = [0, 1, 2, 3].filter(d => { const n = K(x + D4[d][0], y + D4[d][1]); return cells.has(n) && n !== start && cells.get(n).portal === undefined; }); if(!opts.length) continue; c.belt = opts[Math.floor(R() * opts.length)]; used.add(q); break; } }
+    for(let i = 0; i < (o.wax || 0); i++){ for(let t = 0; t < 40; t++){ const q = pickFree(used); if(!q || !inner(q) || cells.get(q).cap !== 1) continue; cells.get(q).wax = true; used.add(q); break; } }
     const L = {w:o.w, h:o.h, cells, blocks, start, end};
     const sol = solve(L, [start], o.budget || 60000);
     if(!sol) continue;
@@ -118,8 +128,8 @@ function make(seed, o){
   return null;
 }
 // 미리 만든 퍼즐(JSON)을 Map 형태로
-function inflate(j){ const cells = new Map(); for(const c of j.c){ const o = {x:c[0], y:c[1], cap:c[2] || 1, item:ITEMS[c[3] || 0], rot:(c[4] || 0) / 100}; if(c[5] !== undefined && c[5] !== null) { o.portal = c[5]; o.pair = c[6]; } if(c[7] !== undefined && c[7] !== null) o.key = c[7]; if(c[8] !== undefined && c[8] !== null) o.door = c[8]; cells.set(o.x + ',' + o.y, o); } return {w:j.w, h:j.h, cells, blocks:j.b, start:j.s, end:j.e || null, solution:j.sol}; }
-function deflate(L){ return {w:L.w, h:L.h, b:L.blocks, s:L.start, e:L.end, sol:L.solution, c:[...L.cells.values()].map(c => [c.x, c.y, c.cap, ITEMS.indexOf(c.item), Math.round(c.rot * 100), c.portal ?? null, c.pair ?? null, c.key ?? null, c.door ?? null])}; }
-const api = {make, solve, greedyRate, inflate, deflate, rng, ITEMS};
+function inflate(j){ const cells = new Map(); for(const c of j.c){ const o = {x:c[0], y:c[1], cap:c[2] || 1, item:ITEMS[c[3] || 0], rot:(c[4] || 0) / 100}; if(c[5] !== undefined && c[5] !== null) { o.portal = c[5]; o.pair = c[6]; } if(c[7] !== undefined && c[7] !== null) o.key = c[7]; if(c[8] !== undefined && c[8] !== null) o.door = c[8]; if(c[9] !== undefined && c[9] !== null) o.belt = c[9]; if(c[10]) o.wax = true; cells.set(o.x + ',' + o.y, o); } return {w:j.w, h:j.h, cells, blocks:j.b, start:j.s, end:j.e || null, solution:j.sol}; }
+function deflate(L){ return {w:L.w, h:L.h, b:L.blocks, s:L.start, e:L.end, sol:L.solution, c:[...L.cells.values()].map(c => [c.x, c.y, c.cap, ITEMS.indexOf(c.item), Math.round(c.rot * 100), c.portal ?? null, c.pair ?? null, c.key ?? null, c.door ?? null].concat(c.belt !== undefined || c.wax ? [c.belt ?? null, c.wax ? 1 : null] : []))}; }
+const api = {make, solve, forced, greedyRate, inflate, deflate, rng, ITEMS};
 if(typeof module !== 'undefined') module.exports = api; else root.OSGen = api;
 })(typeof window !== 'undefined' ? window : globalThis);
