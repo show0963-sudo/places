@@ -118,24 +118,38 @@ export const STARTER = {
   nuri: ['w_wand', 'o_book', 'h_hat', 'c_mage'],
 };
 
-/* ---------- 영웅 성장 ---------- */
-export const LV_CAP = 12; // 1막 최고 레벨
+/* ---------- 영웅 성장: 레벨 · 등급(★) · 기술 ---------- */
+// 등급마다 최고 레벨이 있어요. 최고 레벨에서 승급하면 다음 등급으로.
+export const STAR_MAX = 6;
+export const STAR_COL = ['#9AA0A6', '#34C759', '#2F8CFF', '#AF52DE', '#FF9F0A', '#FF3B30'];
+export const STAR_NAME = ['견습', '정예', '숙련', '영웅', '전설', '신화'];
+export const lvCap = star => star * 5;
+export const LV_CAP = lvCap(STAR_MAX);
 export const xpNeed = lv => Math.round(50 + lv * lv * 11);
+export const promoteCost = star => ({ ash: star * 60, stone: star * 3 });
+// 기술 3개: 기본기(처음), 기술(Lv 2), 필살기(★2 승급)
+export const SKILL_GATE = [{ lv: 1 }, { lv: 2 }, { star: 2 }];
+export const gateText = (g) => g.star ? `★${g.star} 승급 때 풀림` : `Lv ${g.lv}에 풀림`;
+export const skillOpen = (prog, i) => { const g = SKILL_GATE[i]; return g.star ? (prog.star || 1) >= g.star : (prog.lv || 1) >= g.lv; };
+// 기술 강화 점수: Lv 4마다 1점, 승급마다 1점. 기술마다 최대 3단계
+export const SK_MAX = 3;
+export const skillPoints = prog => Math.floor((prog.lv || 1) / 4) + ((prog.star || 1) - 1) - Object.values(prog.sk || {}).reduce((a, n) => a + (n - 1), 0);
+export const skLvText = (s, n) => n >= 3 ? '위력·대기 턴 강화 완료' : n === 2 ? `다음: 대기 턴 −1` : `다음: ${s.heal ? '회복 +4' : s.pow !== undefined ? '위력 +2' : '대기 턴 −1'}`;
 export function heroStats(h, prog, gear){
-  const lv = prog.lv || 1;
-  const st = { hp: h.hp + (lv - 1) * 4, atk: h.atk + Math.floor((lv - 1) * 0.8), def: h.def + Math.floor((lv - 1) / 3), spd: h.spd + Math.floor((lv - 1) / 2), mov: h.mov, elem: 0, chainB: 0, backB: 0, healB: 0 };
+  const lv = prog.lv || 1; const k = 1 + ((prog.star || 1) - 1) * 0.1;
+  const st = { hp: Math.round((h.hp + (lv - 1) * 4) * k), atk: Math.round((h.atk + Math.floor((lv - 1) * 0.8)) * k), def: Math.round((h.def + Math.floor((lv - 1) / 3)) * k), spd: h.spd + Math.floor((lv - 1) / 2) + ((prog.star || 1) - 1) * 2, mov: h.mov, elem: 0, chainB: 0, backB: 0, healB: 0 };
   for(const it of gear) if(it){ const s = itemStats(it); for(const k in s) st[k] = (st[k] || 0) + s[k]; }
   st.power = Math.round(st.hp + st.atk * 4 + st.def * 4 + st.spd * 0.6 + st.elem * 60 + st.chainB * 300 + st.backB * 40);
   return st;
 }
-export function heroSkills(h, prog){ const s = h.skills.slice(); if(h.unlock && (prog.lv || 1) >= h.unlock.lv) s.push(h.unlock.skill); return s; }
+export function heroSkills(h, prog){ return h.skills.filter((id, i) => skillOpen(prog, i)); }
 // 전투에 넘길 보정값
 export function battleMods(save){
   const m = {};
   for(const h of HEROES){
     const p = save.heroes[h.id]; if(!p) continue;
     const st = heroStats(h, p, gearOf(save, h.id));
-    m[h.id] = { hp: st.hp - h.hp, atk: st.atk - h.atk, def: st.def - h.def, spd: st.spd - h.spd, mov: 0, elem: st.elem, chainB: st.chainB, backB: st.backB, healB: st.healB, skills: heroSkills(h, p) };
+    m[h.id] = { hp: st.hp - h.hp, atk: st.atk - h.atk, def: st.def - h.def, spd: st.spd - h.spd, mov: 0, elem: st.elem, chainB: st.chainB, backB: st.backB, healB: st.healB, skills: heroSkills(h, p), skLv: Object.assign({}, p.sk || {}), star: p.star || 1 };
   }
   return m;
 }
