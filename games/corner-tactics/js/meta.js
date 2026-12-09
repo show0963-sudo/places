@@ -1,0 +1,331 @@
+// 모서리 전술기 바깥 화면: 저장, 세계 지도, 원정대(편성·장비·3D 미리보기), 보상, 업적, 랭킹
+import { E, THREE, makeUnit, play, updateGlints } from './engine.js';
+import { HEROES, MAPS, ACTS, SKILLS, CRESTS } from './data.js';
+import * as G from './gear.js';
+import { sfx } from './audio.js';
+
+const $ = id => document.getElementById(id);
+const fmt = n => Math.round(n || 0).toLocaleString('ko-KR');
+const SAVE_K = 'corner.save.v1';
+const START_HEROES = ['harin', 'isol', 'seoha', 'garam'];
+
+/* ---------- 저장 ---------- */
+export const save = load();
+function load(){
+  let raw = {}; try{ raw = JSON.parse(localStorage.getItem(SAVE_K) || '{}'); }catch(e){}
+  const s = Object.assign({ party: START_HEROES.slice(), stars: {} }, raw);
+  s.v = 2; s.best = s.best || {}; s.heroes = s.heroes || {}; s.bag = s.bag || []; s.ash = s.ash || 0;
+  s.unlocked = s.unlocked || START_HEROES.slice(); s.ach = s.ach || {};
+  s.stats = Object.assign({ wins: 0, battles: 0, booms: 0, maxChain: 0, shock: 0, freeze: 0, push: 0, back: 0, swap: 0, flawless: 0, items: 0, fast: 0, leaders: {}, tier: 0, maxUp: 0, duo: 0 }, s.stats || {});
+  for(const h of HEROES){
+    if(s.heroes[h.id]) continue;
+    s.heroes[h.id] = { lv: 1, xp: 0, eq: {} };
+    G.STARTER[h.id].forEach((b, i) => { if(!b) return; const it = G.makeItem(b, 0, 1); s.bag.push(it); s.heroes[h.id].eq[G.SLOTS[i].id] = it.uid; });
+  }
+  s.party = s.party.filter(id => s.unlocked.includes(id)).slice(0, 4); if(!s.party.length) s.party = START_HEROES.slice();
+  return s;
+}
+export const persist = () => { try{ localStorage.setItem(SAVE_K, JSON.stringify(save)); }catch(e){} };
+persist();
+export const totalStars = () => Object.values(save.stars).reduce((a, s) => a + s.filter(Boolean).length, 0);
+export const mapOpen = i => i === 0 || !!(save.stars[MAPS[i - 1].id] || [])[0];
+export const heroLv = id => save.heroes[id].lv;
+export function gearVisual(hid){ return G.gearOf(save, hid).map(it => it && { slot: it.slot, mesh: G.itemBase(it).mesh, gem: G.itemBase(it).gem, tier: it.tier, up: it.up }); }
+export const battleMods = () => G.battleMods(save);
+
+/* ---------- 업적 ---------- */
+const S_ = () => save.stats;
+export const ACH = [
+  { id: 'win1', n: '첫 승리', d: '전투에서 처음 이기기', ok: () => S_().wins >= 1 },
+  { id: 'clear3', n: '창고 정리', d: '기름 창고 이기기', ok: () => !!(save.stars['a1-3'] || [])[0] },
+  { id: 'clear6', n: '얼음 길', d: '얼어붙은 수로 이기기', ok: () => !!(save.stars['a1-6'] || [])[0] },
+  { id: 'act1', n: '잿빛 국경 돌파', d: '수문장을 쓰러뜨리고 1막 끝내기', ok: () => !!(save.stars['a1-9'] || [])[0] },
+  { id: 'star10', n: '별 열 개', d: '별 10개 모으기', ok: () => totalStars() >= 10 },
+  { id: 'star20', n: '별 스무 개', d: '별 20개 모으기', ok: () => totalStars() >= 20 },
+  { id: 'star27', n: '완벽한 국경', d: '1막 별 27개 모두 모으기', ok: () => totalStars() >= 27 },
+  { id: 'boom1', n: '불씨 하나', d: '기름 폭발로 적 쓰러뜨리기', ok: () => S_().booms >= 1 },
+  { id: 'boom30', n: '폭파 전문가', d: '폭발로 적 30마리 쓰러뜨리기', ok: () => S_().booms >= 30 },
+  { id: 'boom3', n: '한 번에 셋', d: '한 전투에서 폭발로 3마리 이상', ok: () => S_().boomBest >= 3 },
+  { id: 'chain3', n: '연계 시작', d: '연계 3단 잇기', ok: () => S_().maxChain >= 3 },
+  { id: 'chain5', n: '연계 장인', d: '연계 5단 잇기', ok: () => S_().maxChain >= 5 },
+  { id: 'chain7', n: '끝없는 연계', d: '연계 7단 잇기', ok: () => S_().maxChain >= 7 },
+  { id: 'shock10', n: '번개 낚시', d: '물 감전 10번', ok: () => S_().shock >= 10 },
+  { id: 'freeze10', n: '한겨울', d: '적을 10번 얼리기', ok: () => S_().freeze >= 10 },
+  { id: 'push30', n: '밀어내기', d: '적을 30번 밀치거나 끌어오기', ok: () => S_().push >= 30 },
+  { id: 'back30', n: '그림자', d: '등 뒤 공격 30번', ok: () => S_().back >= 30 },
+  { id: 'swap10', n: '바꿔치기 달인', d: '자리 바꾸기 10번', ok: () => S_().swap >= 10 },
+  { id: 'lv5', n: '성장', d: '영웅 하나 레벨 5', ok: () => HEROES.some(h => heroLv(h.id) >= 5) },
+  { id: 'lv10', n: '베테랑', d: '영웅 하나 레벨 10', ok: () => HEROES.some(h => heroLv(h.id) >= 10) },
+  { id: 'lvall5', n: '모두 함께', d: '영웅 여섯 모두 레벨 5', ok: () => HEROES.every(h => heroLv(h.id) >= 5) },
+  { id: 'six', n: '원정대 완성', d: '영웅 여섯 모두 합류', ok: () => save.unlocked.length >= 6 },
+  { id: 'rare', n: '푸른 빛', d: '희귀 장비 얻기', ok: () => S_().tier >= 2 },
+  { id: 'epic', n: '보랏빛', d: '영웅 장비 얻기', ok: () => S_().tier >= 3 },
+  { id: 'legend', n: '전설의 시작', d: '전설 장비 얻기', ok: () => S_().tier >= 4 },
+  { id: 'up5', n: '대장장이', d: '장비를 +5까지 강화', ok: () => S_().maxUp >= 5 },
+  { id: 'items50', n: '창고지기', d: '장비 50개 얻기', ok: () => S_().items >= 50 },
+  { id: 'flaw5', n: '아무도 쓰러지지 않게', d: '전원 생존 승리 5번', ok: () => S_().flawless >= 5 },
+  { id: 'fast', n: '번개 작전', d: '4라운드 안에 이기기', ok: () => S_().fast >= 1 },
+  { id: 'duo', n: '두 문장', d: '문장 시너지 둘을 켜고 이기기', ok: () => S_().duo >= 1 },
+  { id: 'leaders', n: '모두의 깃발', d: '여섯 영웅을 모두 리더로 세워 이기기', ok: () => Object.keys(S_().leaders).length >= 6 },
+];
+export function checkAch(){
+  const got = [];
+  for(const a of ACH) if(!save.ach[a.id] && a.ok()){ save.ach[a.id] = Date.now(); got.push(a); }
+  if(got.length) persist();
+  return got;
+}
+
+/* ---------- 전투 뒤 보상 ---------- */
+export function battleScore(B, map){
+  const alive = B.units.filter(u => u.side === 'ally' && u.alive).length; const st = B.stars().filter(Boolean).length;
+  return Math.round(map.lv * 100 + st * 150 + Math.max(0, map.roundLimit - B.round) * 40 + B.maxChain * 50 + B.boomKills * 30 + alive * 25);
+}
+export function afterBattle(B, mapIdx){
+  const map = MAPS[mapIdx]; const win = B.over === 'win';
+  const st = B.stars(); const prev = save.stars[map.id] || [false, false, false];
+  const first = win && !prev[0];
+  save.stars[map.id] = prev.map((x, i) => x || st[i]);
+  const S = save.stats; S.battles++;
+  S.booms += B.boomKills; S.boomBest = Math.max(S.boomBest || 0, B.boomKills); S.maxChain = Math.max(S.maxChain, B.maxChain);
+  for(const k of ['shock', 'freeze', 'push', 'back', 'swap']) S[k] += B.stat[k] || 0;
+  const out = { win, first, stars: st, xp: [], loot: [], ash: 0, score: 0, best: save.best[map.id] || 0, join: null };
+  const party = B.units.filter(u => u.side === 'ally');
+  if(win){
+    S.wins++; if(party.every(u => u.alive)) S.flawless++; if(B.round <= 4) S.fast++;
+    if(Object.values(B.crests).filter(Boolean).length >= 2) S.duo++;
+    if(party[0]) S.leaders[party[0].id] = 1;
+    out.score = battleScore(B, map); save.best[map.id] = Math.max(out.best, out.score);
+  }
+  // 경험치: 이기면 전부, 지면 1/3. 같이 안 간 영웅도 절반
+  const base = Math.round((50 + map.lv * 22) * (win ? 1 : 0.35) * (1 + st.filter(Boolean).length * 0.1));
+  for(const h of HEROES){
+    if(!save.unlocked.includes(h.id)) continue;
+    const went = party.some(u => u.id === h.id); const gain = went ? base : Math.round(base * 0.5);
+    const p = save.heroes[h.id]; const lv0 = p.lv; p.xp += gain;
+    while(p.lv < G.LV_CAP && p.xp >= G.xpNeed(p.lv)){ p.xp -= G.xpNeed(p.lv); p.lv++; }
+    if(p.lv >= G.LV_CAP) p.xp = Math.min(p.xp, G.xpNeed(p.lv));
+    out.xp.push({ id: h.id, went, gain, lv0, lv: p.lv, skill: h.unlock && lv0 < h.unlock.lv && p.lv >= h.unlock.lv ? h.unlock.skill : null });
+  }
+  if(win){
+    out.loot = G.rollLoot(map, st.filter(Boolean).length, first);
+    for(const it of out.loot){ save.bag.push(it); S.items++; S.tier = Math.max(S.tier, it.tier); }
+    out.ash = 10 + map.lv * 4 + (first ? 20 : 0); save.ash += out.ash;
+    if(first && map.reward && map.reward.hero && !save.unlocked.includes(map.reward.hero)){ save.unlocked.push(map.reward.hero); out.join = map.reward.hero; const jp = save.heroes[map.reward.hero]; const avg = Math.round(party.reduce((x, u) => x + save.heroes[u.id].lv, 0) / Math.max(1, party.length)); jp.lv = Math.max(jp.lv, avg - 1); jp.xp = 0; }
+  }
+  persist();
+  out.ach = checkAch();
+  return out;
+}
+export function rankEntries(map, out){
+  const total = Object.values(save.best).reduce((a, b) => a + b, 0);
+  const wk = window.GameRank ? GameRank.weekKey() : '';
+  return [
+    { board: 'score', score: total, detail: { stars: totalStars(), map: map.id } },
+    { board: 'week-' + wk, score: out.score, detail: { map: map.id, stars: out.stars.filter(Boolean).length } },
+    { board: 'chain', score: save.stats.maxChain, detail: { map: map.id } },
+  ];
+}
+
+/* ---------- 세계 지도 ---------- */
+let selMap = 0, cb = {};
+export function initMeta(callbacks){ cb = callbacks; }
+export function openWorld(focusIdx){
+  if(focusIdx !== undefined) selMap = focusIdx; else { selMap = 0; MAPS.forEach((m, i) => { if(mapOpen(i)) selMap = i; }); }
+  hideAll(); $('world').hidden = false; renderWorld();
+}
+function hideAll(){ for(const id of ['title', 'world', 'team', 'result']) $(id).hidden = true; closeModal(); stopPreview(); }
+function renderWorld(){
+  const pts = MAPS.map(m => [m.x, m.y]);
+  const seg = MAPS.slice(1).map((m, i) => { const a = MAPS[i]; const done = !!(save.stars[a.id] || [])[0]; return `<line x1="${a.x}" y1="${a.y}" x2="${m.x}" y2="${m.y}" class="${done ? 'done' : ''}"/>`; }).join('');
+  const nodes = MAPS.map((m, i) => {
+    const st = save.stars[m.id] || [false, false, false]; const open = mapOpen(i);
+    return `<button class="node ${open ? '' : 'lock'} ${st[0] ? 'clear' : ''} ${m.boss ? 'boss' : ''} ${i === selMap ? 'on' : ''}" style="left:${m.x}%;top:${m.y}%" data-i="${i}">
+      <span class="pin">${m.boss ? '👑' : open ? i + 1 : '🔒'}</span><span class="nst">${st.map(x => x ? '★' : '☆').join('')}</span></button>`;
+  }).join('');
+  $('world').innerHTML = `
+    <div class="w-top glass">
+      <div class="w-acts">${ACTS.map(a => `<button class="act ${a.open ? 'open' : 'lock'} ${a.id === 1 ? 'on' : ''}" style="--c:${a.color}" title="${a.desc}"><b>${a.name}</b><small>${a.open ? `별 ${totalStars()}/27` : '🔒 곧 열려요'}</small></button>`).join('')}</div>
+      <div class="w-res"><span title="잿가루: 장비 강화에 써요">💠 ${fmt(save.ash)}</span><button class="chip" id="wTeam">🛡️ 원정대</button><button class="chip" id="wAch">🏅 업적 ${Object.keys(save.ach).length}/${ACH.length}</button><button class="chip" id="wRank">🏆 랭킹</button></div>
+    </div>
+    <div class="w-body">
+      <div class="w-map">
+        <svg class="w-svg" viewBox="0 0 100 100" preserveAspectRatio="none">
+          <path class="river" d="M0,30 C18,36 22,50 30,58 S40,90 52,92 S70,74 100,80"/>
+          <path class="road" d="M${pts.map(p => p.join(',')).join(' L')}"/>
+          <g class="segs">${seg}</g>
+        </svg>
+        <div class="w-deco">${DECO}</div>
+        <div class="w-name">잿빛 국경</div>
+        ${nodes}
+        <div class="w-next">다음 지역 · 타는 모래길 →<small>곧 열려요</small></div>
+      </div>
+      <div class="w-side glass" id="wSide"></div>
+    </div>`;
+  $('world').querySelectorAll('.node').forEach(b => b.onclick = () => { const i = +b.dataset.i; if(!mapOpen(i)){ sfx.click(); toast('앞 전장을 이기면 열려요'); return; } selMap = i; sfx.click(); renderWorld(); });
+  $('wTeam').onclick = () => { sfx.click(); openTeam(); };
+  $('wAch').onclick = () => { sfx.click(); openAch(); };
+  $('wRank').onclick = () => { sfx.click(); openRank(); };
+  renderSide();
+}
+const DECO = (() => { // 지도 장식: 언덕·숲·초소 (그림은 전부 CSS 도형)
+  const items = [[8, 30, 't'], [11, 36, 't'], [20, 82, 't'], [33, 40, 'm'], [40, 30, 'm'], [44, 84, 't'], [52, 30, 't'], [62, 82, 't'], [70, 26, 'm'], [74, 80, 't'], [86, 66, 'm'], [96, 50, 't'], [30, 20, 't'], [60, 52, 'h'], [16, 50, 'h'], [88, 12, 'c']];
+  return items.map(([x, y, k]) => `<i class="dc ${k}" style="left:${x}%;top:${y}%"></i>`).join('');
+})();
+function renderSide(){
+  const m = MAPS[selMap]; const st = save.stars[m.id] || [false, false, false];
+  const avg = Math.round(save.party.reduce((a, id) => a + heroLv(id), 0) / Math.max(1, save.party.length));
+  const join = m.reward && m.reward.hero && !save.unlocked.includes(m.reward.hero) ? HEROES.find(h => h.id === m.reward.hero) : null;
+  $('wSide').innerHTML = `
+    <small class="kicker">${selMap + 1}번째 전장${m.boss ? ' · 보스' : ''}</small>
+    <h2>${m.name.split(' · ')[1]}</h2>
+    <p class="story">${m.story}</p>
+    <div class="goal">🎯 ${m.goal}</div>
+    <div class="lvline"><span>적 레벨 ${m.lv}</span><span class="${avg + 1 < m.lv ? 'warn' : ''}">원정대 평균 Lv ${avg}</span></div>
+    <ul class="sgoals">${m.stars.map((s, i) => `<li class="${st[i] ? 'on' : ''}">${st[i] ? '★' : '☆'} ${s}</li>`).join('')}</ul>
+    <div class="rew"><b>보상</b><span>경험치 ${50 + m.lv * 22}+</span><span>💠 ${10 + m.lv * 4}${st[0] ? '' : ' (+20 첫 승리)'}</span><span>장비 ${1 + (st[0] ? 0 : 1)}~${3 + (m.boss ? 1 : 0)}개</span>${join ? `<span class="join">${join.icon} ${join.name} 합류</span>` : ''}</div>
+    <div class="tipline">💡 ${m.tip}</div>
+    <div class="pmini">${save.party.map((id, i) => { const h = HEROES.find(x => x.id === id); return `<span>${i === 0 ? '<em>리더</em>' : ''}${h.icon}<b>${h.name}</b><small>Lv ${heroLv(id)}</small></span>`; }).join('')}</div>
+    <div class="w-btns"><button class="btn" id="wParty">원정대 · 장비</button><button class="btn primary big" id="wGo">출정</button></div>`;
+  $('wParty').onclick = () => { sfx.click(); openTeam(); };
+  $('wGo').onclick = () => { sfx.skill(); hideAll(); cb.startBattle(selMap); };
+}
+
+/* ---------- 원정대: 편성 + 장비 + 3D 미리보기 ---------- */
+let selHero = null, selSlot = 'weapon', selItem = null;
+export function openTeam(hid){
+  hideAll(); $('team').hidden = false;
+  selHero = hid || selHero || save.party[0]; selItem = null;
+  renderTeam(); startPreview();
+}
+function renderTeam(){
+  const P = save.party; const h = HEROES.find(x => x.id === selHero); const p = save.heroes[h.id];
+  const st = G.heroStats(h, p, G.gearOf(save, h.id)); const sks = G.heroSkills(h, p);
+  const cnt = {}; P.forEach(id => { const x = HEROES.find(y => y.id === id); cnt[x.crest] = (cnt[x.crest] || 0) + 1; });
+  const L = HEROES.find(x => x.id === P[0]);
+  const joinAt = id => { const i = MAPS.findIndex(m => m.reward && m.reward.hero === id); return i >= 0 ? `${i + 1}번째 전장 승리 후 합류` : ''; };
+  $('team').innerHTML = `
+    <div class="t-head glass"><button class="chip" id="tBack">← 세계 지도</button><b>원정대</b><span class="w-res"><span>💠 ${fmt(save.ash)}</span></span></div>
+    <div class="t-body">
+      <div class="t-list glass">
+        <div class="ph"><b>편성</b><small>4명까지 · 맨 앞이 리더. 아래 줄을 눌러 리더를 바꿔요.</small></div>
+        <div class="party-row">${[0, 1, 2, 3].map(i => { const x = HEROES.find(y => y.id === P[i]); return x ? `<button class="pslot" data-i="${i}">${i === 0 ? '<em>리더</em>' : ''}${x.icon}<b>${x.name}</b></button>` : '<div class="pslot empty">빈 자리</div>'; }).join('')}</div>
+        <div class="synergy">${Object.entries(CRESTS).map(([k, C]) => { const n = cnt[k] || 0; const lv = n >= 4 ? 4 : n >= 2 ? 2 : 0; return `<div class="syn ${lv ? 'on' : ''}" style="--c:${C.color}"><b>${C.icon} ${C.name} ${n}/2</b><small>${lv ? (lv === 4 ? C.four : C.two) : C.two}</small></div>`; }).join('')}</div>
+        <div class="leader-info">${L ? `리더 효과 · ${L.lead.name}: ${L.lead.desc}` : '리더를 골라 주세요'}</div>
+        <div class="hlist">${HEROES.map(x => { const own = save.unlocked.includes(x.id); const i = P.indexOf(x.id); const C = CRESTS[x.crest];
+          return `<div class="hrow ${x.id === selHero ? 'sel' : ''} ${own ? '' : 'lock'}" data-id="${x.id}"><span class="hico">${own ? x.icon : '🔒'}</span><div><b>${x.name} <small>Lv ${heroLv(x.id)}</small></b><small>${x.cls} · <span style="color:${C.color}">${C.icon}${C.name}</span>${own ? '' : ' · ' + joinAt(x.id)}</small></div>${own ? `<button class="chip ${i >= 0 ? 'on' : ''}" data-tog="${x.id}">${i === 0 ? '리더' : i > 0 ? '편성됨' : '편성'}</button>` : ''}</div>`; }).join('')}</div>
+      </div>
+      <div class="t-pv glass">
+        <canvas id="pv"></canvas>
+        <div class="pv-name"><b>${h.icon} ${h.name}</b><small>${h.cls} · ${h.role}</small></div>
+        <div class="pv-lv"><span>Lv ${p.lv}${p.lv >= G.LV_CAP ? ' (1막 최고)' : ''}</span><div class="bar"><i style="width:${Math.min(100, p.xp / G.xpNeed(p.lv) * 100)}%"></i></div><small>${fmt(p.xp)} / ${fmt(G.xpNeed(p.lv))}</small></div>
+        <div class="pv-stats"><span>체력 <b>${st.hp}</b></span><span>공격 <b>${st.atk}</b></span><span>방어 <b>${st.def}</b></span><span>속도 <b>${st.spd}</b></span><span>이동 <b>${st.mov}</b></span>${st.elem ? `<span>원소 <b>+${Math.round(st.elem * 100)}%</b></span>` : ''}${st.chainB ? `<span>연계 <b>+${Math.round(st.chainB * 100)}%p</b></span>` : ''}${st.backB ? `<span>등 뒤 <b>+${Math.round(st.backB * 100)}%</b></span>` : ''}${st.healB ? `<span>회복 <b>+${st.healB}</b></span>` : ''}<span class="pw">전투력 <b>${fmt(st.power)}</b></span></div>
+        <div class="pv-sk">${[...h.skills, h.unlock.skill].map(id => { const s = SKILLS[id]; const on = sks.includes(id); return `<span class="${on ? '' : 'lock'}" title="${s.desc}">${s.icon} ${s.name}${on ? '' : ` <small>Lv ${h.unlock.lv}</small>`}</span>`; }).join('')}</div>
+        <p class="pv-bio">${h.bio} <span>리더: ${h.lead.name} — ${h.lead.desc}</span></p>
+      </div>
+      <div class="t-gear glass">
+        <div class="slots">${G.SLOTS.map(s => { const it = G.gearOf(save, h.id)[G.SLOTS.indexOf(s)]; const T = it ? G.TIERS[it.tier] : null;
+          return `<button class="slot ${selSlot === s.id ? 'on' : ''}" data-s="${s.id}" style="--t:${T ? T.color : '#C7C7CC'}"><span class="si">${s.icon}</span><div><small>${s.name}</small><b>${it ? G.itemName(it) : '비어 있음'}</b></div></button>`; }).join('')}</div>
+        <div id="itemBox" class="itembox"></div>
+        <div class="bag-h"><b>가방 · ${G.SLOTS.find(s => s.id === selSlot).name}</b><small>입을 수 있는 장비만 보여요</small></div>
+        <div class="bag">${bagFor(h).map(it => { const T = G.TIERS[it.tier]; const who = wornBy(it.uid);
+          return `<button class="bi ${selItem === it.uid ? 'on' : ''}" data-u="${it.uid}" style="--t:${T.color}"><b>${G.itemName(it)}</b><small>${T.name} · 전투력 ${G.itemPower(it)}${who ? ` · ${HEROES.find(x => x.id === who).name} 착용` : ''}</small></button>`; }).join('') || '<div class="empty">이 칸에 맞는 장비가 없어요. 전투에서 얻어요.</div>'}</div>
+      </div>
+    </div>`;
+  $('tBack').onclick = () => { sfx.click(); openWorld(); };
+  $('team').querySelectorAll('.pslot[data-i]').forEach(b => b.onclick = () => { const i = +b.dataset.i; if(i > 0){ const [x] = P.splice(i, 1); P.unshift(x); persist(); sfx.click(); renderTeam(); } });
+  $('team').querySelectorAll('.hrow').forEach(r => r.onclick = e => {
+    const id = r.dataset.id; if(!save.unlocked.includes(id)){ toast(joinAt(id)); return; }
+    if(e.target.dataset.tog){ const i = P.indexOf(id); if(i >= 0){ if(P.length > 1) P.splice(i, 1); } else if(P.length < 4) P.push(id); else toast('4명까지 갈 수 있어요. 한 명을 빼 주세요'); persist(); sfx.click(); }
+    if(selHero !== id){ selHero = id; selItem = null; renderTeam(); refreshPreview(); if(innerWidth <= 980 && !e.target.dataset.tog) $('pv').scrollIntoView({ behavior: 'smooth', block: 'center' }); return; }
+    renderTeam();
+  });
+  $('team').querySelectorAll('.slot').forEach(b => b.onclick = () => { selSlot = b.dataset.s; selItem = (save.heroes[selHero].eq || {})[selSlot] || null; sfx.click(); renderTeam(); });
+  $('team').querySelectorAll('.bi').forEach(b => b.onclick = () => { selItem = b.dataset.u; sfx.click(); renderTeam(); });
+  renderItemBox(h);
+  if(pv.r) pv.r.domElement !== $('pv') && attachPreviewCanvas();
+}
+const wornBy = uid => Object.keys(save.heroes).find(id => Object.values(save.heroes[id].eq || {}).includes(uid));
+function bagFor(h){ return save.bag.filter(it => it.slot === selSlot && G.canWear(h, it)).sort((a, b) => b.tier - a.tier || G.itemPower(b) - G.itemPower(a)); }
+function renderItemBox(h){
+  const it = save.bag.find(i => i.uid === selItem); const box = $('itemBox');
+  if(!it){ box.innerHTML = '<div class="empty">장비를 고르면 자세히 보여요</div>'; return; }
+  const T = G.TIERS[it.tier]; const who = wornBy(it.uid); const mine = who === h.id;
+  const cur = G.gearOf(save, h.id)[G.SLOTS.findIndex(s => s.id === it.slot)];
+  const diff = cur && cur.uid !== it.uid ? G.itemPower(it) - G.itemPower(cur) : 0;
+  const cost = G.upCost(it);
+  box.innerHTML = `<div class="ib" style="--t:${T.color}"><b>${G.itemName(it)}</b><small>${T.name} · 아이템 레벨 ${it.ilv}${diff ? ` · <span class="${diff > 0 ? 'up' : 'down'}">${diff > 0 ? '▲' : '▼'} ${Math.abs(diff)}</span>` : ''}</small>
+    <ul>${G.itemLines(it).map(l => `<li>${l}</li>`).join('')}</ul>
+    <div class="ib-btns">${mine ? '<button class="btn" id="ibOff">벗기</button>' : '<button class="btn primary" id="ibOn">입기</button>'}
+    <button class="btn" id="ibUp" ${it.up >= G.MAX_UP ? 'disabled' : ''}>${it.up >= G.MAX_UP ? '강화 끝' : `강화 💠${cost}`}</button>
+    ${who ? '' : `<button class="btn ghost" id="ibSalv">분해 💠${T.ash + it.up * 6}</button>`}</div></div>`;
+  if($('ibOn')) $('ibOn').onclick = () => { if(who) delete save.heroes[who].eq[it.slot]; save.heroes[h.id].eq[it.slot] = it.uid; persist(); sfx.coin(); renderTeam(); refreshPreview(true); };
+  if($('ibOff')) $('ibOff').onclick = () => { delete save.heroes[h.id].eq[it.slot]; persist(); sfx.click(); renderTeam(); refreshPreview(); };
+  $('ibUp').onclick = () => { if(it.up >= G.MAX_UP) return; if(save.ash < cost){ toast(`잿가루가 ${cost - save.ash} 모자라요`); return; } save.ash -= cost; it.up++; save.stats.maxUp = Math.max(save.stats.maxUp, it.up); persist(); sfx.bless(); const got = checkAch(); got.forEach(a => achToast(a)); renderTeam(); if(wornBy(it.uid)) refreshPreview(true); };
+  if($('ibSalv')) $('ibSalv').onclick = () => { save.ash += T.ash + it.up * 6; save.bag = save.bag.filter(x => x.uid !== it.uid); selItem = null; persist(); sfx.coin(); renderTeam(); };
+}
+
+/* 3D 미리보기: 따로 작은 렌더러로 영웅이 입은 그대로 보여 줘요 */
+const pv = { r: null, scene: null, cam: null, ch: null, on: false, yaw: 0.5, drag: null };
+function startPreview(){
+  pv.on = true;
+  if(!pv.r){
+    pv.r = new THREE.WebGLRenderer({ antialias: true, alpha: true, preserveDrawingBuffer: /rec=1/.test(location.search) });
+    pv.r.setPixelRatio(Math.min(2, devicePixelRatio)); pv.r.outputColorSpace = THREE.SRGBColorSpace; pv.r.toneMapping = THREE.ACESFilmicToneMapping; pv.r.shadowMap.enabled = true;
+    pv.scene = new THREE.Scene(); pv.cam = new THREE.PerspectiveCamera(30, 1, 0.1, 50);
+    pv.scene.add(new THREE.HemisphereLight(0xfff1e0, 0x6b5a4a, 1.6));
+    const k = new THREE.DirectionalLight(0xffd7a8, 2.6); k.position.set(3, 6, 4); k.castShadow = true; k.shadow.mapSize.set(1024, 1024); pv.scene.add(k);
+    const rim = new THREE.DirectionalLight(0x9cc8ff, 1.8); rim.position.set(-4, 3, -4); pv.scene.add(rim);
+    const base = new THREE.Mesh(new THREE.CylinderGeometry(1.3, 1.45, 0.25, 6), new THREE.MeshStandardMaterial({ color: 0xa7c486, roughness: 0.9 }));
+    base.position.y = -0.125; base.receiveShadow = true; pv.scene.add(base);
+    const rimB = new THREE.Mesh(new THREE.CylinderGeometry(1.48, 1.6, 0.18, 6), new THREE.MeshStandardMaterial({ color: 0x7a5a3f, roughness: 0.8 })); rimB.position.y = -0.3; pv.scene.add(rimB);
+  }
+  attachPreviewCanvas(); refreshPreview();
+}
+function attachPreviewCanvas(){
+  const c = $('pv'); if(!c || !pv.r) return;
+  c.replaceWith(pv.r.domElement); pv.r.domElement.id = 'pv';
+  const el = pv.r.domElement;
+  el.onpointerdown = e => { pv.drag = { x: e.clientX, yaw: pv.yaw }; el.setPointerCapture(e.pointerId); };
+  el.onpointermove = e => { if(pv.drag) pv.yaw = pv.drag.yaw - (e.clientX - pv.drag.x) * 0.012; };
+  el.onpointerup = () => pv.drag = null;
+}
+function refreshPreview(cheer){
+  if(!pv.r) return;
+  if(pv.ch){ pv.scene.remove(pv.ch.obj); pv.ch = null; }
+  const h = HEROES.find(x => x.id === selHero);
+  pv.ch = makeUnit(h.model, { tint: h.tint, gear: gearVisual(h.id), outline: 0x1c2340 });
+  pv.ch.ring.visible = false; pv.ch.disc.visible = false;
+  pv.scene.add(pv.ch.obj); play(pv.ch, 'Idle');
+  if(cheer){ play(pv.ch, 'Cheer', { loop: false }); pv.cheerT = 1.6; }
+}
+function stopPreview(){ pv.on = false; }
+export function stepPreview(dt, t){
+  if(!pv.on || !pv.r || !pv.ch || $('team').hidden) return;
+  const el = pv.r.domElement; const w = el.clientWidth, h = el.clientHeight; if(!w || !h) return;
+  if(el.width !== Math.round(w * pv.r.getPixelRatio()) || el.height !== Math.round(h * pv.r.getPixelRatio())){ pv.r.setSize(w, h, false); pv.cam.aspect = w / h; pv.cam.updateProjectionMatrix(); }
+  if(pv.cheerT > 0){ pv.cheerT -= dt; if(pv.cheerT <= 0) play(pv.ch, 'Idle'); }
+  if(!pv.drag) pv.yaw += dt * 0.35;
+  pv.ch.mixer.update(dt); pv.ch.obj.rotation.y = pv.yaw;
+  const d = 6.2; pv.cam.position.set(0, 2.3, d); pv.cam.lookAt(0, 1.05, 0);
+  updateGlints(t);
+  pv.r.render(pv.scene, pv.cam);
+}
+
+/* ---------- 업적 · 랭킹 · 알림 ---------- */
+export function openModal(html){ $('modal').innerHTML = `<div class="m-card glass">${html}</div>`; $('modal').hidden = false; $('modal').onclick = e => { if(e.target === $('modal')) closeModal(); }; }
+export function closeModal(){ $('modal').hidden = true; $('modal').innerHTML = ''; }
+function openAch(){
+  const n = Object.keys(save.ach).length;
+  openModal(`<h2>🏅 업적 ${n}/${ACH.length}</h2><div class="achs">${ACH.map(a => `<div class="ach ${save.ach[a.id] ? 'on' : ''}"><span>${save.ach[a.id] ? '🏅' : '🔒'}</span><div><b>${a.n}</b><small>${a.d}</small></div></div>`).join('')}</div><div class="foot"><button class="btn primary" id="mClose">닫기</button></div>`);
+  $('mClose').onclick = closeModal;
+}
+function openRank(){
+  openModal(`<h2>🏆 랭킹</h2><p class="lead">전투를 이기면 결과 화면에서 기록을 올릴 수 있어요.</p><div id="rankBoard"></div><div class="foot"><button class="btn primary" id="mClose">닫기</button></div>`);
+  $('mClose').onclick = closeModal;
+  if(!window.GameRank){ $('rankBoard').innerHTML = '<div class="gr-empty">랭킹을 불러오지 못했어요</div>'; return; }
+  GameRank.renderBoard($('rankBoard'), { boards: [{ id: 'score', label: '원정 점수' }, { id: 'week-' + GameRank.weekKey(), label: '이번 주 한 판' }, { id: 'chain', label: '최고 연계' }],
+    fmt: row => { const d = row.detail || {}; return { score: row.board === 'chain' ? `${row.score}단` : fmt(row.score), sub: [d.stars !== undefined ? `별 ${d.stars}` : '', d.map ? MAPS.find(m => m.id === d.map)?.name.split(' · ')[1] || '' : ''].filter(Boolean).join(' · ') }; } });
+}
+let toastT = null;
+export function toast(t){ const e = $('toast'); e.textContent = t; e.hidden = false; clearTimeout(toastT); toastT = setTimeout(() => e.hidden = true, 1900); }
+export function achToast(a){ const e = document.createElement('div'); e.className = 'achpop glass'; e.innerHTML = `<span>🏅</span><div><small>업적 달성</small><b>${a.n}</b></div>`; document.body.appendChild(e); sfx.ach && sfx.ach(); setTimeout(() => e.classList.add('out'), 2600); setTimeout(() => e.remove(), 3200); }

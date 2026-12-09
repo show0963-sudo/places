@@ -1,5 +1,7 @@
 // 모서리 전술기: 화면 흐름(제목 → 편성 → 전투 → 결과)과 전투 연출
-import { E, THREE, initRenderer, loadAssets, makeUnit, play, clipLen, flash, unflash, buildBoard, hexPos, hexY, clearMarks, markHex, setSurf, updateSurf, updateCamera, pickHex, toScreen, S } from './engine.js';
+import { E, THREE, initRenderer, loadAssets, makeUnit, play, clipLen, flash, unflash, buildBoard, hexPos, hexY, clearMarks, markHex, setSurf, updateSurf, updateCamera, pickHex, toScreen, S, updateGlints } from './engine.js';
+import { save, persist, openWorld, openTeam, initMeta, stepPreview, gearVisual, battleMods, afterBattle, rankEntries, achToast, toast as mtoast } from './meta.js';
+import { TIERS, itemName, itemLines } from './gear.js';
 import { Battle } from './battle.js';
 import { HEROES, ENEMIES, SKILLS, MAPS, CRESTS, STATUS } from './data.js';
 import { key, dist } from './hex.js';
@@ -8,9 +10,6 @@ import { initAudio, sfx, playMusic } from './audio.js';
 
 const $ = id => document.getElementById(id);
 const REC = /rec=1/.test(location.search);
-const SAVE_K = 'corner.save.v1';
-const save = Object.assign({ party: ['harin', 'isol', 'garam', 'nuri'], stars: {} }, JSON.parse(localStorage.getItem(SAVE_K) || '{}'));
-const persist = () => localStorage.setItem(SAVE_K, JSON.stringify(save));
 
 /* ---------- 시간: 화면 연출은 모두 이 시계로 움직여요(녹화 때 한 장씩 넘기기 위해) ---------- */
 let NOW = 0; const timers = [];
@@ -37,58 +36,25 @@ function step(dt){
   NOW += dt;
   for(let i = timers.length - 1; i >= 0; i--) if(timers[i].at <= NOW){ const t = timers.splice(i, 1)[0]; t.res(); }
   for(let i = tweens.length - 1; i >= 0; i--){ const w = tweens[i]; w.t += dt; const k = Math.min(1, w.t / w.dur); w.fn(k); if(k >= 1){ tweens.splice(i, 1); w.res(); } }
-  if($('title').hidden === false || $('party').hidden === false) E.camYaw += dt * 0.04;
+  if($('hud').hidden) E.camYaw += dt * 0.04;
   for(const v of views.values()){ v.ch.mixer.update(dt); if(v.ch.flashT > 0){ v.ch.flashT -= dt; if(v.ch.flashT <= 0) unflash(v.ch); } }
   if(curU && views.get(curU.uid)){ const r = views.get(curU.uid).ch.ring; r.scale.setScalar(1 + Math.sin(NOW * 5) * 0.06); }
-  FX.updateFx(dt); updateSurf(NOW); updateCamera(dt);
+  FX.updateFx(dt); updateSurf(NOW); updateGlints(NOW); updateCamera(dt);
   E.renderer.render(E.scene, E.camera);
   drawBars();
+  stepPreview(dt, NOW);
 }
 window.step = dt => step(dt);
 
-/* ---------- 제목 · 편성 ---------- */
-$('goParty').onclick = () => { initAudio(); sfx.click(); playMusic(0); $('title').hidden = true; openParty(); };
-function openParty(){
-  $('party').hidden = false; $('hud').hidden = true;
-  renderParty();
-}
-function renderParty(){
-  const P = save.party;
-  $('heroGrid').innerHTML = HEROES.map(h => {
-    const i = P.indexOf(h.id); const C = CRESTS[h.crest];
-    return `<button class="hero ${i >= 0 ? 'on' : ''}" data-id="${h.id}">
-      ${i >= 0 ? `<span class="slot">${i === 0 ? '리더' : i + 1}</span>` : ''}
-      <span class="hico">${h.icon}</span><b>${h.name}</b><small>${h.cls}</small>
-      <span class="crest" style="--c:${C.color}">${C.icon} ${C.name}</span>
-      <span class="stats">체력 ${h.hp} · 공격 ${h.atk} · 속도 ${h.spd} · 이동 ${h.mov}</span>
-      <span class="sk">${h.skills.map(s => `<i title="${SKILLS[s].desc}">${SKILLS[s].icon} ${SKILLS[s].name}</i>`).join('')}</span>
-      <span class="lead">리더: ${h.lead.name} — ${h.lead.desc}</span>
-    </button>`;
-  }).join('');
-  $('heroGrid').querySelectorAll('.hero').forEach(b => b.onclick = () => {
-    sfx.click(); const id = b.dataset.id; const i = P.indexOf(id);
-    if(i >= 0){ if(i === 0 || P.length <= 1) P.splice(i, 1); else { P.splice(i, 1); } }
-    else if(P.length < 4) P.push(id); else { P.shift(); P.push(id); }
-    persist(); renderParty();
-  });
-  // 리더 바꾸기: 두 번째 칸을 길게 누르는 대신, 편성 줄에서 눌러 맨 앞으로
-  $('partyRow').innerHTML = [0, 1, 2, 3].map(i => { const h = HEROES.find(x => x.id === P[i]); return h ? `<button class="pslot" data-i="${i}">${i === 0 ? '<em>리더</em>' : ''}${h.icon}<b>${h.name}</b></button>` : `<div class="pslot empty">빈 자리</div>`; }).join('');
-  $('partyRow').querySelectorAll('.pslot[data-i]').forEach(b => b.onclick = () => { const i = +b.dataset.i; if(i > 0){ const [x] = P.splice(i, 1); P.unshift(x); persist(); renderParty(); sfx.click(); } });
-  const cnt = {}; P.forEach(id => { const h = HEROES.find(x => x.id === id); cnt[h.crest] = (cnt[h.crest] || 0) + 1; });
-  $('synergy').innerHTML = Object.entries(CRESTS).map(([k, C]) => { const n = cnt[k] || 0; const lv = n >= 4 ? 4 : n >= 2 ? 2 : 0; return `<div class="syn ${lv ? 'on' : ''}" style="--c:${C.color}"><b>${C.icon} ${C.name} ${n}/2</b><small>${lv ? (lv === 4 ? C.four : C.two) : '2명이면: ' + C.two}</small></div>`; }).join('');
-  const L = HEROES.find(x => x.id === P[0]);
-  $('leaderInfo').textContent = L ? `리더 효과 · ${L.lead.name}: ${L.lead.desc}` : '리더를 골라 주세요';
-  $('stageList').innerHTML = MAPS.map((m, i) => { const st = save.stars[m.id] || [false, false, false]; const open = i === 0 || (save.stars[MAPS[i - 1].id] || [])[0]; return `<button class="stage ${i === mapIdx ? 'on' : ''}" data-i="${i}" ${open ? '' : 'disabled'}><b>${i + 1}. ${m.name.split(' · ')[1]}</b><small>${open ? m.goal : '앞 전장을 이기면 열려요'}</small><span>${st.map(x => x ? '★' : '☆').join('')}</span></button>`; }).join('');
-  $('stageList').querySelectorAll('.stage').forEach(b => b.onclick = () => { mapIdx = +b.dataset.i; sfx.click(); renderParty(); });
-  $('startBattle').disabled = P.length < 1;
-}
-$('startBattle').onclick = () => { sfx.skill(); startBattle(mapIdx); };
+/* ---------- 제목 ---------- */
+$('goParty').onclick = () => { initAudio(); sfx.click(); playMusic(0); openWorld(); };
+initMeta({ startBattle: i => startBattle(i) });
 
 /* ---------- 전투 시작 ---------- */
 function startBattle(i, partyOverride){
-  mapIdx = i; const m = MAPS[i]; $('title').hidden = true;
-  $('party').hidden = true; $('result').hidden = true; $('hud').hidden = false; document.documentElement.classList.add('nr-hide');
-  B = new Battle(m, partyOverride || save.party, { seed: 11 + i });
+  mapIdx = i; const m = MAPS[i]; for(const id of ['title', 'world', 'team', 'result']) $(id).hidden = true;
+  $('hud').hidden = false; document.documentElement.classList.add('nr-hide');
+  B = new Battle(m, partyOverride || save.party, { seed: 11 + i, mods: battleMods(), elv: m.lv || 1 });
   for(const v of views.values()) E.scene.remove(v.ch.obj); views.clear();
   document.querySelectorAll('.ubar').forEach(e => e.remove());
   for(const ov of E.overlays.values()) E.scene.remove(ov); E.overlays.clear(); FX.clearFx(); clearMarks();
@@ -104,7 +70,7 @@ function startBattle(i, partyOverride){
 }
 function spawnView(u){
   const d = u.data;
-  const ch = makeUnit(d.model, { hide: d.hide || [], tint: d.tint, weapon: d.weapon, shield: d.shieldItem, scale: d.scale || 1, outline: u.side === 'ally' ? 0x1c2340 : 0x2a1418 });
+  const ch = makeUnit(d.model, { hide: d.hide || [], tint: d.tint, weapon: d.weapon, shield: d.shieldItem, scale: d.scale || 1, outline: u.side === 'ally' ? 0x1c2340 : 0x2a1418, gear: u.side === 'ally' ? gearVisual(u.id) : null });
   ch.ring.material.color.set(u.side === 'ally' ? 0x3d8bff : 0xff5a4e); ch.disc.material.color.set(u.side === 'ally' ? 0x3d8bff : 0xff5a4e);
   const { x, z } = hexPos(u.q, u.r); ch.obj.position.set(x, hexY(u.q, u.r), z); ch.obj.rotation.y = faceRot(u.face);
   E.scene.add(ch.obj); play(ch, 'Idle');
@@ -178,7 +144,7 @@ function showMoves(u){
 function renderSkillBar(u, hot){
   const bar = $('skills');
   const items = [{ id: 'move', name: u.moved ? '이동 끝' : '이동', icon: '👣', dis: u.moved }, ...u.skills.map(s => ({ id: s, name: SKILLS[s].name, icon: SKILLS[s].icon, dis: !B.canUse(u, s), cd: u.cds[s] || 0 })), { id: 'wait', name: '차례 끝', icon: '⏳' }];
-  bar.innerHTML = items.map((it, i) => `<button class="skb ${mode === it.id || hot === it.id ? 'on' : ''} ${it.dis ? 'dis' : ''}" data-id="${it.id}"><span class="i">${it.icon}</span><b>${it.name}</b>${it.cd ? `<em>${it.cd}</em>` : ''}${i > 0 && i <= 3 ? `<kbd>${i}</kbd>` : ''}</button>`).join('');
+  bar.innerHTML = items.map((it, i) => `<button class="skb ${mode === it.id || hot === it.id ? 'on' : ''} ${it.dis ? 'dis' : ''}" data-id="${it.id}"><span class="i">${it.icon}</span><b>${it.name}</b>${it.cd ? `<em>${it.cd}</em>` : ''}${i > 0 && i <= 4 ? `<kbd>${i}</kbd>` : ''}</button>`).join('');
   bar.querySelectorAll('.skb').forEach(b => b.onclick = () => pressSkill(b.dataset.id));
   bar.querySelectorAll('.skb').forEach(b => { const s = SKILLS[b.dataset.id]; if(s && s.desc) b.title = s.desc; });
 }
@@ -260,7 +226,7 @@ addEventListener('pointerup', e => { if(drag && !drag.moved && e.target === $('c
 $('cv').addEventListener('wheel', e => { E.camDist = Math.max(14, Math.min(40, E.camDist + e.deltaY * 0.02)); });
 addEventListener('keydown', e => {
   if(!curU || !turnDone) return;
-  const k = e.key; if(k >= '1' && k <= '3') pressSkill(curU.skills[+k - 1]);
+  const k = e.key; if(k >= '1' && k <= '4' && curU.skills[+k - 1]) pressSkill(curU.skills[+k - 1]);
   if(k === 'm' || k === 'M') pressSkill('move'); if(k === ' ' || k === 'Enter'){ if(pend && mode !== 'idle') confirmSkill(); else if(pend) onTapHex(pend); }
   if(k === 'e' || k === 'E') pressSkill('wait'); if(k === 'q') E.camYaw += 0.3; if(k === 'w' && e.shiftKey) E.camYaw -= 0.3;
 });
@@ -372,21 +338,30 @@ async function playOne(e){
 
 /* ---------- 결과 ---------- */
 function showResult(){
-  const st = B.stars(); const m = MAPS[mapIdx];
-  const prev = save.stars[m.id] || [false, false, false]; save.stars[m.id] = prev.map((x, i) => x || st[i]); persist();
+  const m = MAPS[mapIdx]; const out = afterBattle(B, mapIdx);
   $('result').hidden = false; $('hud').hidden = true; document.documentElement.classList.remove('nr-hide');
-  $('resTitle').textContent = B.over === 'win' ? '승리' : '패배';
-  $('resStars').innerHTML = m.stars.map((s, i) => `<div class="${st[i] ? 'on' : ''}">${st[i] ? '★' : '☆'} ${s}</div>`).join('');
-  $('resInfo').textContent = `${B.round}라운드 · 최대 연계 ${B.maxChain}단 · 폭발로 쓰러뜨림 ${B.boomKills}`;
-  $('resNext').hidden = !(B.over === 'win' && mapIdx < MAPS.length - 1);
-  B.over === 'win' ? sfx.clear() : sfx.lose(); playMusic(3);
+  $('resTitle').textContent = out.win ? (m.boss ? '1막 돌파!' : '승리') : '패배';
+  $('resStars').innerHTML = m.stars.map((s, i) => `<div class="${out.stars[i] ? 'on' : ''}">${out.stars[i] ? '★' : '☆'} ${s}</div>`).join('');
+  $('resInfo').innerHTML = `${B.round}라운드 · 최대 연계 ${B.maxChain}단 · 폭발로 쓰러뜨림 ${B.boomKills}${out.win ? ` · <b>점수 ${out.score.toLocaleString('ko-KR')}</b>${out.score > out.best ? ' <em class="newbest">새 기록</em>' : ''}` : ''}`;
+  const HN = id => HEROES.find(h => h.id === id);
+  $('resXp').innerHTML = out.xp.filter(x => x.went).map(x => { const h = HN(x.id); return `<div class="rx ${x.lv > x.lv0 ? 'up' : ''}"><span>${h.icon}</span><b>${h.name}</b><small>+${x.gain} 경험치</small>${x.lv > x.lv0 ? `<em>Lv ${x.lv0} → ${x.lv}</em>` : `<i>Lv ${x.lv}</i>`}${x.skill ? `<strong>새 기술 ${SKILLS[x.skill].icon} ${SKILLS[x.skill].name}</strong>` : ''}</div>`; }).join('');
+  const bench = out.xp.filter(x => !x.went && x.skill); bench.forEach(x => mtoast(`${HN(x.id).name}이(가) 새 기술 ${SKILLS[x.skill].name}을 배웠어요`));
+  $('resLoot').innerHTML = out.win ? `<div class="rl-h"><b>전리품</b><span>💠 +${out.ash}</span></div><div class="rl">${out.loot.map((it, k) => { const T = TIERS[it.tier]; return `<div class="loot t${it.tier}" style="--t:${T.color};--d:${k * 0.25}s"><small>${T.name}</small><b>${itemName(it)}</b><i>${itemLines(it).slice(0, 2).join(' · ')}</i></div>`; }).join('')}</div>${out.join ? `<div class="join">${HN(out.join).icon} <b>${HN(out.join).name}</b>이(가) 원정대에 합류했어요!</div>` : ''}` : '<p class="lose-tip">💡 원정대 화면에서 장비를 바꾸고, 레벨을 올려 다시 도전해 보세요. 진 전투도 경험치를 조금 받아요.</p>';
+  $('resNext').hidden = !(out.win && mapIdx < MAPS.length - 1);
+  $('rankSubmit').innerHTML = '';
+  if(out.win && window.GameRank) GameRank.renderSubmit($('rankSubmit'), { entries: rankEntries(m, out), label: `점수 ${out.score.toLocaleString('ko-KR')}` });
+  out.ach.forEach((a, k) => setTimeout(() => achToast(a), 900 + k * 700));
+  if(out.loot.some(it => it.tier >= 3)) setTimeout(() => sfx.legend && sfx.legend(), 700);
+  out.win ? sfx.clear() : sfx.lose(); playMusic(3);
 }
 $('resRetry').onclick = () => startBattle(mapIdx);
 $('resNext').onclick = () => startBattle(mapIdx + 1);
-$('resParty').onclick = () => { $('result').hidden = true; openParty(); };
+$('resParty').onclick = () => { openWorld(out_next()); };
+$('resGear').onclick = () => openTeam();
+const out_next = () => Math.min(mapIdx + ((save.stars[MAPS[mapIdx].id] || [])[0] ? 1 : 0), MAPS.length - 1);
 $('quit').onclick = () => { if(confirmQuit()) { endPlayerTurn(); B.over = 'lose'; } };
 function confirmQuit(){ return true; }
 
 // 녹화·점검용
-window.__ct = { get B(){ return B; }, startBattle, auto(v){ REC_AUTO = v; }, onTap, pressSkill, views, E };
+window.__ct = { get B(){ return B; }, save, persist, openWorld, openTeam, startBattle, auto(v){ REC_AUTO = v; }, onTap, pressSkill, views, E };
 boot();
