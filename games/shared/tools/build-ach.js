@@ -8,6 +8,7 @@ const SRC = {
   'onestroke.v1': 'one-stroke-tidy/game.js',
   'workshop.v1': 'workshop-quest/game.js',
   'metrorun.v1': 'metronome-runner/game.js',
+  'stringecho.v1': 'string-echo/game.js',
 };
 const out = {};
 for(const [key, f] of Object.entries(SRC)){
