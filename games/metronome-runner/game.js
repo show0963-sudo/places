@@ -328,6 +328,7 @@ function extendMarathon(T){
 /* ───────── 진행 상태 ───────── */
 let state = 'menu', T = null, mode = 'song', cur = null, startAt = 0, pausedAt = 0, useAudio = false, perfBase = 0;
 let pressed = [false, false], judge = null, life = 100, combo = 0, maxCombo = 0, counts = null, wsum = 0, judged = 0, pts = 0;
+let fever = 0, feverK = 0, ripples = [], pops = [];
 let fx = [], texts = [], hop = 0, swing = 0, flash = [0, 0], shake = 0, missFlash = 0, auto = false, lastBeatInt = -99, tempoDevs = [];
 const WIN = {p:.055, g:.1, o:.15};
 function clock(){ return useAudio ? actx.currentTime : (performance.now() - perfBase) / 1000; }
@@ -365,7 +366,7 @@ function begin(track){
   useAudio = !!(actx && actx.state === 'running');
   perfBase = performance.now();
   startAt = clock() + .5;
-  life = 100; combo = 0; maxCombo = 0; counts = {p:0, g:0, o:0, m:0}; wsum = 0; judged = 0; pts = 0; fx = []; texts = []; tempoDevs = []; newAch = [];
+  life = 100; combo = 0; maxCombo = 0; counts = {p:0, g:0, o:0, m:0}; wsum = 0; judged = 0; pts = 0; fx = []; texts = []; tempoDevs = []; newAch = []; fever = 0; feverK = 0; ripples = []; pops = [];
   pressed = [false, false]; lastBeatInt = -99; missFlash = 0;
   state = 'play';
   SCREENS.forEach(s => $(s).classList.remove('on'));
@@ -412,11 +413,20 @@ function hit(n, k, dt){
   const x = hitX(), y = laneY(n.lane);
   for(let i = 0; i < (k === 'p' ? 14 : 8); i++){ const a = Math.random() * TAU, s = 80 + Math.random() * 220; fx.push({x, y, vx:Math.cos(a) * s, vy:Math.sin(a) * s - 60, t:.5, max:.5, c:n.lane ? '#FF9F1C' : cur.stage.acc, r:2 + Math.random() * 3}); }
   fx.push({ring:true, x, y, t:.3, max:.3, c:k === 'p' ? cur.stage.acc : '#9A9DA5'});
+  if(k !== 'o') fx.push({star:true, x, y, t:.22, max:.22, c:n.lane ? '#FFB547' : cur.stage.acc, s:k === 'p' ? 1 : .7, rot:Math.random()});
+  if(n.lane === 0){ // 상자가 조각나 흩어져요
+    for(let i = 0; i < 7; i++){ const a = -Math.PI * (.15 + Math.random() * .7), s2 = 160 + Math.random() * 260; fx.push({shard:true, x:x + (Math.random() - .5) * 20, y:groundY() - 22 + (Math.random() - .5) * 26, vx:Math.cos(a) * s2 + 120, vy:Math.sin(a) * s2, t:.6, max:.6, c:i % 3 ? cur.stage.acc : '#FFFFFF', r:5 + Math.random() * 6, rot:Math.random() * 6, vr:(Math.random() - .5) * 18}); }
+  } else { // 풍선이 터지며 색종이
+    for(let i = 0; i < 10; i++){ const a = Math.random() * TAU, s2 = 120 + Math.random() * 220; fx.push({conf:true, x, y, vx:Math.cos(a) * s2, vy:Math.sin(a) * s2 - 80, t:.8, max:.8, c:['#FF9F1C', '#FFD27A', '#FF6B8B', cur.stage.acc, '#FFFFFF'][i % 5], rot:Math.random() * 6, vr:(Math.random() - .5) * 20}); }
+  }
+  const lv = combo >= 100 ? 3 : combo >= 60 ? 2 : combo >= 30 ? 1 : 0;
+  if(lv > fever && mode !== 'tempo'){ fever = lv; pops.push({s:['', '피버!', '피버 ×2', '피버 ×3'][lv], t:1.1, max:1.1, big:true}); shake = Math.max(shake, .25); ripples.push({t:.8, max:.8, big:true}); }
+  if(combo > 0 && combo % 25 === 0 && mode !== 'tempo'){ pops.push({s:combo + ' 콤보!', t:.9, max:.9}); ripples.push({t:.6, max:.6}); }
   texts.push({x, y:y - 46, s:LABEL[k] + (k !== 'p' && mode !== 'tempo' ? (dt < 0 ? ' · 빨라요' : ' · 늦어요') : ''), t:.55, c:k === 'p' ? cur.stage.acc : k === 'g' ? '#248A3D' : '#9A5800'});
   if(combo === 100) grant('c100'); if(combo === 300) grant('c300');
 }
 function miss(n, isTail){
-  counts.m++; judged++; combo = 0; missFlash = .35;
+  counts.m++; judged++; combo = 0; missFlash = .35; if(fever) pops.push({s:'피버 끝', t:.6, max:.6, dim:true}); fever = 0;
   const shoe = 1 - save.perk.shoe * .12;
   const base = mode === 'tempo' ? 0 : isTail ? 5 : cur.diff === 0 ? 6 : cur.diff === 1 ? 9 : 11;
   life -= base * shoe * (mode === 'marathon' ? 1 + maraPressure(n) * .08 : 1);
@@ -564,11 +574,14 @@ function drawBg(now, beat, stage, sp){
   const gy = groundY(), pulse = Math.pow(1 - (((beat % 1) + 1) % 1), 3);
   const g = ctx.createLinearGradient(0, 0, 0, gy); g.addColorStop(0, stage.wall[0]); g.addColorStop(1, stage.wall[1]);
   ctx.fillStyle = g; ctx.fillRect(0, 0, W, gy);
+  { // 무대 색을 진하게: 위쪽 색 번짐 + 지평선 빛
+    const ag = ctx.createLinearGradient(0, 0, 0, gy); ag.addColorStop(0, hexA(stage.acc, .2)); ag.addColorStop(.55, hexA(stage.acc, .03)); ag.addColorStop(1, hexA(stage.acc, .14)); ctx.fillStyle = ag; ctx.fillRect(0, 0, W, gy);
+    const hz = ctx.createRadialGradient(W * .62, gy, 0, W * .62, gy, W * .55); hz.addColorStop(0, hexA('#FFD9A8', .35 + pulse * .1)); hz.addColorStop(1, 'rgba(255,217,168,0)'); ctx.fillStyle = hz; ctx.fillRect(0, 0, W, gy); }
   { const lg = ctx.createRadialGradient(W * .3, gy * .15, 10, W * .3, gy * .15, Math.max(W, gy) * .8); lg.addColorStop(0, 'rgba(255,255,255,.55)'); lg.addColorStop(1, 'rgba(255,255,255,0)'); ctx.fillStyle = lg; ctx.fillRect(0, 0, W, gy); }
   { const wb = ctx.createLinearGradient(0, gy - 60, 0, gy); wb.addColorStop(0, 'rgba(20,20,60,0)'); wb.addColorStop(1, 'rgba(20,20,60,.07)'); ctx.fillStyle = wb; ctx.fillRect(0, gy - 60, W, 60); }
   const off = now * sp;
   ctx.save();
-  switch(stage.theme){
+  for(let pass = 0; pass < (stage.theme === 3 ? 1 : 2); pass++) switch(stage.theme){
     case 0: { // 연습실: 창문과 보면대
       for(let i = -1; i < W / 260 + 2; i++){ const x = i * 260 - (off * .2) % 260; ctx.fillStyle = 'rgba(255,255,255,.75)'; roundRect(x + 40, gy * .2, 130, gy * .42, 16); ctx.fill(); ctx.strokeStyle = 'rgba(0,122,255,.10)'; ctx.lineWidth = 3; ctx.beginPath(); ctx.moveTo(x + 105, gy * .2); ctx.lineTo(x + 105, gy * .62); ctx.moveTo(x + 40, gy * .41); ctx.lineTo(x + 170, gy * .41); ctx.stroke(); }
       for(let i = -1; i < W / 340 + 2; i++){ const x = i * 340 - (off * .5) % 340 + 120; ctx.strokeStyle = 'rgba(46,47,51,.13)'; ctx.lineWidth = 4; ctx.beginPath(); ctx.moveTo(x, gy); ctx.lineTo(x, gy - 90); ctx.moveTo(x - 22, gy); ctx.lineTo(x, gy - 30); ctx.lineTo(x + 22, gy); ctx.stroke(); ctx.fillStyle = 'rgba(46,47,51,.10)'; roundRect(x - 34, gy - 128, 68, 44, 6); ctx.fill(); }
@@ -609,6 +622,7 @@ function drawBg(now, beat, stage, sp){
   for(let i = 0; i < 26; i++){ const sx2 = ((i * 151.3 - off * (.15 + (i % 3) * .1)) % (W + 40) + W + 40) % (W + 40) - 20, sy2 = (i * 67.7 % (gy * .9)) + Math.sin(now * .7 + i) * 8; ctx.fillStyle = `rgba(255,255,255,${.35 + pulse * .45})`; ctx.beginPath(); ctx.arc(sx2, sy2, 1.2 + (i % 3) * .7, 0, TAU); ctx.fill(); }
   // 바닥: 원근 줄무늬 + 윤기 + 박자 빛
   const fgrd = ctx.createLinearGradient(0, gy, 0, H); fgrd.addColorStop(0, shadeC(stage.ground, .25)); fgrd.addColorStop(.25, stage.ground); fgrd.addColorStop(1, shadeC(stage.ground, -.12)); ctx.fillStyle = fgrd; ctx.fillRect(0, gy, W, H - gy);
+  { const fa = ctx.createLinearGradient(0, gy, 0, H); fa.addColorStop(0, hexA(stage.acc, .16)); fa.addColorStop(1, hexA(stage.acc, .04)); ctx.fillStyle = fa; ctx.fillRect(0, gy, W, H - gy); }
   ctx.fillStyle = 'rgba(255,255,255,.7)'; ctx.fillRect(0, gy, W, 2.5);
   ctx.fillStyle = 'rgba(20,20,40,.06)'; ctx.fillRect(0, gy + 2.5, W, 3);
   const vx = W * .62, depth = Math.min(H - gy, 120); ctx.strokeStyle = 'rgba(255,255,255,.45)'; ctx.lineWidth = 1.5; ctx.beginPath();
@@ -736,6 +750,39 @@ function drawRunnerFlat(x, gy, beat, skinId, scale = 1, jump = 0, sw = 0){
   ctx.restore();
 }
 let trailT = 0;
+// 판정 별빛: 네 갈래 반짝임
+function drawStarFx(x, y, c, s, k, rot){
+  ctx.save(); ctx.translate(x, y); ctx.rotate(rot * .5); ctx.globalAlpha = Math.min(1, k * 1.6);
+  const g = ctx.createRadialGradient(0, 0, 0, 0, 0, 46 * s); g.addColorStop(0, 'rgba(255,255,255,.95)'); g.addColorStop(.3, hexA(c, .5)); g.addColorStop(1, hexA(c, 0)); ctx.fillStyle = g; ctx.beginPath(); ctx.arc(0, 0, 46 * s, 0, TAU); ctx.fill();
+  ctx.fillStyle = '#fff'; for(let i = 0; i < 4; i++){ const L = (i % 2 ? 30 : 48) * s; ctx.rotate(Math.PI / 2); ctx.beginPath(); ctx.moveTo(0, -L); ctx.lineTo(3.2 * s, 0); ctx.lineTo(0, 6 * s); ctx.lineTo(-3.2 * s, 0); ctx.closePath(); ctx.fill(); }
+  ctx.restore();
+}
+// 무대 연출: 박자마다 바닥 물결, 마디마다 빛 지나감, 피버 띠와 속도선
+function drawStageFx(now, beat, stage, sp, dt){
+  const gy = groundY(), hx = hitX(), bf = ((beat % 1) + 1) % 1, bar = Math.floor(beat / 4);
+  feverK += ((fever ? 1 : 0) - feverK) * Math.min(1, dt * 4);
+  if(state === 'play' && now > 0){
+    if(drawStageFx.lb !== Math.floor(beat)){ drawStageFx.lb = Math.floor(beat); ripples.push({t:.5, max:.5, down:Math.floor(beat) % 4 === 0}); }
+  }
+  for(const r of ripples){ r.t -= dt; const k = 1 - r.t / r.max, rw = (r.big ? 520 : r.down ? 300 : 180) * k;
+    ctx.strokeStyle = hexA(stage.acc, (r.big ? .55 : r.down ? .35 : .18) * (1 - k)); ctx.lineWidth = r.big ? 4 : 2.5;
+    ctx.beginPath(); ctx.ellipse(hx, gy + 8, rw, rw * .16, 0, 0, TAU); ctx.stroke(); }
+  ripples = ripples.filter(r => r.t > 0);
+  // 마디 첫 박: 위에서 아래로 빛줄기가 훑고 지나가요
+  const bk = ((beat / 4) % 1 + 1) % 1;
+  if(bk < .25 && state === 'play'){ const a = (1 - bk / .25) * (.10 + feverK * .14), x = W * (1 - bk / .25 * 1.4) + 100;
+    const lg = ctx.createLinearGradient(x - 160, 0, x + 160, 0); lg.addColorStop(0, 'rgba(255,255,255,0)'); lg.addColorStop(.5, `rgba(255,255,255,${a * 3})`); lg.addColorStop(1, 'rgba(255,255,255,0)');
+    ctx.fillStyle = lg; ctx.beginPath(); ctx.moveTo(x - 100, 0); ctx.lineTo(x + 60, 0); ctx.lineTo(x - 40, gy); ctx.lineTo(x - 200, gy); ctx.fill(); }
+  if(feverK > .02){
+    // 무대 위아래 색 띠 + 박자 따라 커지는 막대(이퀄라이저)
+    const fb = ctx.createLinearGradient(0, 0, 0, gy); fb.addColorStop(0, hexA(stage.acc, .22 * feverK)); fb.addColorStop(.5, hexA(stage.acc, 0)); fb.addColorStop(1, hexA('#FF9F1C', .12 * feverK)); ctx.fillStyle = fb; ctx.fillRect(0, 0, W, gy);
+    const n = Math.ceil(W / 26), pulse = Math.pow(1 - bf, 2);
+    for(let i = 0; i < n; i++){ const h = (18 + (Math.sin(i * 1.7 + bar * 2.3) * .5 + .5) * 70) * (.45 + pulse * .55) * feverK; ctx.fillStyle = hexA(i % 2 ? stage.acc : '#FFFFFF', .34); roundRect(i * 26 + 4, gy - h, 16, h, 5); ctx.fill(); }
+    ctx.strokeStyle = `rgba(255,255,255,${.5 * feverK})`; ctx.lineWidth = 2;
+    ctx.beginPath(); for(let i = 0; i < 14; i++){ const y = (i * 53.7 % (gy - 30)) + 15, x = W - ((now * sp * 1.8 + i * 211) % (W + 300)); ctx.moveTo(x, y); ctx.lineTo(x + 60 + (i % 3) * 40, y); } ctx.stroke();
+  }
+  // 놓쳤을 때 붉은 숨결은 그대로(vig), 체력이 낮으면 박자에 맞춰 심장처럼
+}
 function render(dt){
   ctx.clearRect(0, 0, W, H);
   if(!T || state === 'menu'){ drawMenuScene(dt); return; }
@@ -743,6 +790,7 @@ function render(dt){
   const stage = cur.stage;
   ctx.save(); if(shake > 0) ctx.translate((Math.random() - .5) * shake * 10, (Math.random() - .5) * shake * 10);
   drawBg(now, beat, stage, sp);
+  drawStageFx(now, beat, stage, sp, dt);
   drawNotes(now, sp, stage);
   const gy = groundY(), hx = hitX();
   // 꼬리
@@ -750,7 +798,13 @@ function render(dt){
   if(save.trail !== 'none' && state === 'play' && trailT > .05){ trailT = 0; fx.push({trail:save.trail, x:hx - 16, y:gy - 40 - hop * 50, vx:-sp * .5, vy:(Math.random() - .5) * 30, t:.6, max:.6, hue:(now * 200) % 360}); }
   for(const f of fx){
     f.t -= dt; const k = f.t / f.max;
-    if(f.ring){ ctx.strokeStyle = f.c; ctx.globalAlpha = k; ctx.lineWidth = 3; ctx.beginPath(); ctx.arc(f.x, f.y, 24 + (1 - k) * 34, 0, TAU); ctx.stroke(); ctx.globalAlpha = 1; continue; }
+    if(f.ring){ ctx.strokeStyle = f.c; ctx.globalAlpha = k; ctx.lineWidth = 3; ctx.beginPath(); ctx.arc(f.x, f.y, 24 + (1 - k) * 34, 0, TAU); ctx.stroke(); ctx.lineWidth = 1.5; ctx.globalAlpha = k * .6; ctx.beginPath(); ctx.arc(f.x, f.y, 24 + (1 - k) * 60, 0, TAU); ctx.stroke(); ctx.globalAlpha = 1; continue; }
+    if(f.star){ drawStarFx(f.x, f.y, f.c, f.s * (1.2 - k * .4) * (k > .7 ? (1 - k) / .3 * 1 + .3 : 1), k, f.rot); continue; }
+    if(f.shard || f.conf){ f.x += f.vx * dt; f.y += f.vy * dt; f.vy += 900 * dt; f.vx *= .985; f.rot += f.vr * dt; if(f.shard && f.y > groundY() - 4){ f.y = groundY() - 4; f.vy *= -.35; f.vx *= .7; }
+      ctx.save(); ctx.translate(f.x, f.y); ctx.rotate(f.rot); ctx.globalAlpha = Math.min(1, k * 2.2); ctx.fillStyle = f.c;
+      if(f.shard){ ctx.beginPath(); ctx.moveTo(-f.r, -f.r * .6); ctx.lineTo(f.r * .8, -f.r); ctx.lineTo(f.r * .5, f.r * .8); ctx.closePath(); ctx.fill(); ctx.fillStyle = 'rgba(255,255,255,.45)'; ctx.fillRect(-f.r * .4, -f.r * .5, f.r * .5, f.r * .25); }
+      else { ctx.scale(1, Math.abs(Math.sin(f.rot * 1.7)) * .8 + .2); ctx.fillRect(-4, -2.5, 8, 5); }
+      ctx.restore(); continue; }
     f.x += f.vx * dt; f.y += f.vy * dt; if(!f.trail) f.vy += 500 * dt;
     ctx.globalAlpha = Math.max(0, k);
     if(f.trail === 'note'){ ctx.fillStyle = cur.stage.acc; ctx.beginPath(); ctx.ellipse(f.x, f.y, 5, 4, -.4, 0, TAU); ctx.fill(); ctx.fillRect(f.x + 3, f.y - 12, 2, 12); }
@@ -761,6 +815,11 @@ function render(dt){
   }
   fx = fx.filter(f => f.t > 0);
   const jump = Math.sin(Math.min(1, hop) * Math.PI) * 54;
+  if(feverK > .02){ // 피버: 주인공 뒤에서 빛나는 오라
+    const ax = hx, ay = gy - 50 - jump, ar = 70 + Math.sin(now * 10) * 6;
+    const ag = ctx.createRadialGradient(ax, ay, 0, ax, ay, ar); ag.addColorStop(0, hexA(stage.acc, .45 * feverK)); ag.addColorStop(.6, hexA('#FFD27A', .18 * feverK)); ag.addColorStop(1, hexA(stage.acc, 0));
+    ctx.fillStyle = ag; ctx.fillRect(ax - ar, ay - ar, ar * 2, ar * 2);
+  }
   drawRunner(hx, gy, beat, save.skin, W < 500 ? .95 : 1.1, jump, swing);
   // 세로 화면: 바닥 아래에 두 누름판
   ctx.textAlign = 'center';
@@ -779,6 +838,11 @@ function render(dt){
   // 판정 글자
   for(const t of texts){ t.t -= dt; const k = t.t / .55; ctx.globalAlpha = clamp(k * 2, 0, 1); ctx.fillStyle = t.c; ctx.font = '700 17px ' + FONT; ctx.fillText(t.s, t.x, t.y - (1 - k) * 18); ctx.globalAlpha = 1; }
   texts = texts.filter(t => t.t > 0);
+  for(const p of pops){ p.t -= dt; const k = 1 - p.t / p.max, sc = k < .15 ? .6 + k / .15 * .55 : k < .3 ? 1.15 - (k - .15) / .15 * .15 : 1;
+    ctx.save(); ctx.translate(W / 2, H * (p.big ? .2 : .22) - k * 16); ctx.scale(sc, sc); ctx.globalAlpha = k > .7 ? (1 - k) / .3 : 1;
+    ctx.font = '900 ' + (p.big ? (W < 500 ? 34 : 46) : (W < 500 ? 22 : 28)) + 'px ' + FONT; ctx.lineWidth = 6; ctx.strokeStyle = 'rgba(255,255,255,.9)'; ctx.strokeText(p.s, 0, 0);
+    ctx.fillStyle = p.dim ? 'rgba(55,56,60,.7)' : p.big ? stage.acc : '#FF9F1C'; ctx.fillText(p.s, 0, 0); ctx.restore(); }
+  pops = pops.filter(p => p.t > 0);
   // 콤보
   if(combo >= 5 && mode !== 'tempo'){ ctx.fillStyle = 'rgba(23,23,25,.82)'; ctx.font = '800 ' + (W < 500 ? 34 : 44) + 'px ' + FONT; ctx.fillText(combo, W / 2, H * .3); ctx.font = '600 13px ' + FONT; ctx.fillStyle = 'rgba(55,56,60,.7)'; ctx.fillText('콤보', W / 2, H * .3 + 20); }
   // 세기
