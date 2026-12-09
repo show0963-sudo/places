@@ -14,7 +14,7 @@
   'use strict';
   const KEY = 'nook.link.v1';
   const ROOMS = {
-    practice:{n:'연습실', href:'/places/violin/'}, closet:{n:'옷장', href:'/places/closet/'}, gym:{n:'운동방', href:'/places/gym/'}, kitchen:{n:'조리방', href:'/places/kitchen/'}, camp:{n:'캠핑', href:'/places/camp/'},
+    practice:{n:'연습실', href:'/places/violin/'}, closet:{n:'옷장', href:'/places/closet/'}, gym:{n:'운동방', href:'/places/gym/'}, kitchen:{n:'조리방', href:'/places/kitchen/'}, camp:{n:'캠핑', href:'/places/camp/'}, invest:{n:'투자방', href:'/places/invest/'},
     games:{n:'게임방', href:'/places/games/'}, os:{n:'누크 OS', href:'https://os.blessbannatt.com/'}
   };
   const read = () => { try { const v=JSON.parse(localStorage.getItem(KEY)); return v && typeof v==='object' ? v : {}; } catch(e){ return {}; } };
