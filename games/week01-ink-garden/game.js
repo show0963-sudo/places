@@ -41,6 +41,8 @@ function persist(){ try{ localStorage.setItem(SAVE_KEY, JSON.stringify(save)); }
 
 /* ───────── 아이콘 ───────── */
 const ICON = {
+  tape:'<circle cx="10" cy="12" r="6.5" fill="none" stroke="currentColor" stroke-width="2.5"/><circle cx="10" cy="12" r="2.5" fill="currentColor"/><path d="M16 12h5v4h-5" fill="currentColor"/>',
+  glue:'<path d="M9 3h6v4l2 3v10a1 1 0 01-1 1H8a1 1 0 01-1-1V10l2-3z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/><path d="M9 14h6" stroke="currentColor" stroke-width="2"/>',
   pen:'<path d="M4 20l4-1 11-11-3-3L5 16l-1 4z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/><path d="M14 6l3 3" stroke="currentColor" stroke-width="2"/>',
   orbit:'<circle cx="12" cy="12" r="7.5" fill="none" stroke="currentColor" stroke-width="2" stroke-dasharray="4 3"/><rect x="16" y="9.5" width="6" height="5" rx="1.5" fill="currentColor"/>',
   wave:'<circle cx="12" cy="12" r="3" fill="currentColor"/><circle cx="12" cy="12" r="7" fill="none" stroke="currentColor" stroke-width="2"/><circle cx="12" cy="12" r="10.5" fill="none" stroke="currentColor" stroke-width="1.4" opacity=".5"/>',
@@ -94,6 +96,7 @@ const WEAPONS = {
   brush: {name:'붓 휘두르기', evo:'회오리 붓', pair:'speed', desc:['바라보는 쪽을 붓으로 쓸어요','더 길게','뒤쪽도 쓸어요','더 세게','더 넓고 빠르게'], evoDesc:'붓이 온 사방을 휘감아요'},
   laser: {name:'형광 광선', evo:'형광 폭주', pair:'haste', desc:['가까운 얼룩 쪽으로 긴 광선을 그어요','더 굵게','반대쪽에도 한 줄','더 세게','세 줄로 그어요'], evoDesc:'광선 세 줄이 빙글빙글 돌아요'},
   rain:  {name:'먹구름', evo:'장대비', pair:'umbrella', desc:['얼룩 위로 먹구름이 따라가며 비를 뿌려요','더 넓게','먹구름 +1','더 세고 자주','먹구름 +1'], evoDesc:'커다란 먹구름에서 번개가 내리쳐요'},
+  tape:  {name:'마스킹 테이프', evo:'끈끈이 미로', pair:'glue', desc:['지나간 자리에 테이프를 붙여 얼룩을 붙잡아요','테이프가 더 오래 남아요','더 넓게','더 세게','테이프 두 줄'], evoDesc:'테이프가 오래 남고, 떨어질 때 톡 터져요'},
   clip:  {name:'종이 클립', evo:'클립 소용돌이', pair:'luck', desc:['던지면 돌아오는 클립','클립 +1','더 멀리','클립 +1','더 세고 빠르게'], evoDesc:'클립이 몸 주변을 휘돌며 돌아와요'}
 };
 const PASSIVES = {
@@ -104,7 +107,8 @@ const PASSIVES = {
   speed: {name:'가벼운 발걸음', desc:'이동 속도 +10%'},
   haste: {name:'빠른 손', desc:'쿨타임 -8%'},
   luck:  {name:'네잎 클로버', desc:'치명타와 상자 운 +'},
-  umbrella:{name:'종이 우산', desc:'받는 피해 -8%'}
+  umbrella:{name:'종이 우산', desc:'받는 피해 -8%'},
+  glue:  {name:'물풀', desc:'얼룩 이동 속도 -5%'}
 };
 const MAX_W = 5, MAX_P = 5, SLOTS_W = 4, SLOTS_P = 4;
 
@@ -126,6 +130,7 @@ const ACH = [
   {id:'kills500', name:'잉크 청소부',       desc:'누적 500마리 처치', ink:50, reward:'붓결 해금'},
   {id:'evolve',   name:'첫 진화',          desc:'무기를 진화시켜요', ink:60, reward:'비구름 해금'},
   {id:'storm',    name:'장대비',            desc:'먹구름을 장대비로 진화시켜요', ink:80},
+  {id:'maze',     name:'끈끈이 미로',       desc:'마스킹 테이프를 끈끈이 미로로 진화시켜요', ink:80},
   {id:'lv25',     name:'무르익은 정령',     desc:'한 판에서 레벨 25', ink:60},
   {id:'run1000',  name:'천 송이 꽃',        desc:'한 판에서 1000마리 처치', ink:80},
   {id:'nohit',    name:'잉크 한 점 없이',   desc:'2분 동안 한 번도 안 맞아요', ink:60},
@@ -407,6 +412,7 @@ cv.addEventListener('pointerup', endStick); cv.addEventListener('pointercancel',
 
 /* ───────── 게임 상태 ───────── */
 let state = 'menu';
+let tapes = [], tapeLast = null;
 let P, CH, ST, enemies, bullets, eshots, gems, parts, flowers, texts, pools, chests, beams, swings, clips, goo = [], rains = [];
 let bfx = [];
 let time, kills, spawnAcc, nextId, shake, hitstop, pendingLv, rerolls, events, boss, lastHitAt, run;
@@ -435,7 +441,7 @@ function newRun(charId, stageId){
        revive:save.shop.revive ? 1 : 0, moved:0};
   P.w[CH.weapon] = 1;
   recalc(); P.hp = P.maxHp;
-  critters = []; enemies = []; stains = []; splats = []; bullets = []; eshots = []; gems = []; parts = []; flowers = []; texts = []; pools = []; goo = []; chests = []; beams = []; swings = []; clips = []; rains = [];
+  critters = []; enemies = []; stains = []; splats = []; bullets = []; eshots = []; gems = []; parts = []; flowers = []; texts = []; pools = []; goo = []; tapes = []; tapeLast = null; chests = []; beams = []; swings = []; clips = []; rains = [];
   time = 0; kills = 0; spawnAcc = 0; nextId = 1; shake = 0; hitstop = 0; pendingLv = 0; boss = null; lastHitAt = 0; bfx = [];
   rerolls = save.shop.reroll || 0;
   run = {charId:CH.id, stage:ST.id, evolved:0, noHitBest:0, win:false, chestsOpened:0, bosses:0};
@@ -711,6 +717,30 @@ function rainWeapon(dt){
       if(e){ damage(e, 42, 0, 0, 'rain'); e.wet = 2; parts.push({bolt:true, x:e.x, y:e.y, t:.22, max:.22, seed:Math.random() * 99}); parts.push({flash:true, x:e.x, y:e.y, r:70, t:.18, max:.18, col:'#B9B8FF'}); sfx('bolt'); shake = Math.max(shake, .12); } } }
   });
 }
+function tapeWeapon(dt){
+  if(!P.w.tape){ tapes.length = 0; tapeLast = null; return; }
+  const l = P.w.tape, evo = P.evo.tape, A = P.areaMul, life = evo ? 5.5 : 2.4 + (l >= 2 ? 1 : 0), wd = (l >= 3 ? 13 : 9) * A, dmg = evo ? 9 : 3 + l * 1.4;
+  if(!tapeLast) tapeLast = {x:P.x, y:P.y};
+  const mv = Math.hypot(P.x - tapeLast.x, P.y - tapeLast.y);
+  if(mv > 16){ const nx = -(P.y - tapeLast.y) / mv, ny = (P.x - tapeLast.x) / mv, a = Math.atan2(P.y - tapeLast.y, P.x - tapeLast.x);
+    tapes.push({x1:tapeLast.x, y1:tapeLast.y, x2:P.x, y2:P.y, t:life, max:life, w:wd, a});
+    if(l >= 5 || evo){ const o = 16 * A; tapes.push({x1:tapeLast.x + nx * o, y1:tapeLast.y + ny * o, x2:P.x + nx * o, y2:P.y + ny * o, t:life, max:life, w:wd * .8, a, b:1}); }
+    tapeLast = {x:P.x, y:P.y}; if(tapes.length > 260) tapes.splice(0, tapes.length - 260); }
+  for(const e of enemies){ if(e.dead) continue; e.tapeT = (e.tapeT || 0) - dt;
+    let on = false; for(let i = tapes.length - 1; i >= 0 && !on; i--){ const g = tapes[i]; if(Math.abs(e.x - g.x1) > 60 || Math.abs(e.y - g.y1) > 60) continue; const vx = g.x2 - g.x1, vy = g.y2 - g.y1, L2 = vx * vx + vy * vy || 1; const k = Math.max(0, Math.min(1, ((e.x - g.x1) * vx + (e.y - g.y1) * vy) / L2)); const qx = g.x1 + vx * k - e.x, qy = g.y1 + vy * k - e.y; if(qx * qx + qy * qy < (g.w + e.r) ** 2) on = true; }
+    if(on){ if(!e.boss) e.sticky = .35; if(e.tapeT <= 0){ e.tapeT = .32; damage(e, dmg, 0, 0, 'tape'); run.taped = (run.taped || 0) + 1; } } }
+  for(let i = tapes.length - 1; i >= 0; i--){ const g = tapes[i]; g.t -= dt; if(g.t <= 0){ tapes.splice(i, 1);
+    if(evo && !g.b && Math.random() < .35){ const cx = (g.x1 + g.x2) / 2, cy = (g.y1 + g.y2) / 2, R = 38 * A; for(const e of enemies){ if(!e.dead && (e.x - cx) ** 2 + (e.y - cy) ** 2 < (R + e.r) ** 2) damage(e, 14, 0, 0, 'tape'); } parts.push({flash:true, x:cx, y:cy, r:R, t:.16, max:.16, col:'#FFD9A8'}); for(let k = 0; k < 4; k++) parts.push({x:cx, y:cy, vx:rnd(-90, 90), vy:rnd(-90, 90), r:rnd(2, 3.5), t:.3, col:'rgba(240,180,110,.8)'}); } } }
+}
+function drawTapes(){
+  if(!tapes.length) return;
+  ctx.save(); ctx.lineCap = 'butt'; const evo = P.evo.tape;
+  for(const g of tapes){ const al = .85 * Math.min(1, g.t / .5);
+    ctx.globalAlpha = al; ctx.strokeStyle = evo ? '#F5B979' : '#F3D9A4'; ctx.lineWidth = g.w * 1.5; ctx.beginPath(); ctx.moveTo(g.x1, g.y1); ctx.lineTo(g.x2, g.y2); ctx.stroke();
+    ctx.globalAlpha = al * .55; ctx.strokeStyle = 'rgba(160,110,50,.6)'; ctx.lineWidth = 1; const nx = -Math.sin(g.a) * g.w * .7, ny = Math.cos(g.a) * g.w * .7;
+    ctx.beginPath(); ctx.moveTo(g.x1 + nx, g.y1 + ny); ctx.lineTo(g.x2 + nx, g.y2 + ny); ctx.moveTo(g.x1 - nx, g.y1 - ny); ctx.lineTo(g.x2 - nx, g.y2 - ny); ctx.stroke(); }
+  ctx.restore();
+}
 function drawRains(){
   for(const c of rains){
     const R = (P.evo.rain ? 74 : 44 + ((P.w.rain || 0) >= 2 ? 12 : 0)) * P.areaMul, cy = c.y - 70, evo = P.evo.rain;
@@ -794,7 +824,7 @@ function update(dt){
     spawnAcc += dt * 1.2; while(spawnAcc >= 1){ spawnAcc--; if(enemies.length < 60) spawnEnemy(Math.random() < .5 ? 'blot' : 'drop'); }
   }
 
-  weapons(dt); rainWeapon(dt);
+  weapons(dt); rainWeapon(dt); tapeWeapon(dt);
   updateEnemies(dt);
   if(state !== 'play') return;
   updateProjectiles(dt); updateBossFx(dt);
@@ -819,7 +849,7 @@ function updateEnemies(dt){
     e.ohit -= dt; e.hit = Math.max(0, e.hit - dt); e.wob += dt * 4; e.cd -= dt;
     if(e.rise > 0){ e.rise -= dt; e.cd = Math.max(e.cd, .9); if(e.rise <= 0){ shake = Math.max(shake, .9); hitstop = Math.max(hitstop, .12); sfx('bigkill'); bfx.push({ring:true, x:e.x, y:e.y, t:0, max:.6, r:e.r * 6, col:'#111216', w:10}); puff(e.x, e.y, e.col, 30, 380); } continue; }
     const dx = P.x - e.x, dy = P.y - e.y, d = Math.hypot(dx, dy) || 1;
-    if(e.wet > 0) e.wet -= dt; const wk = e.wet > 0 ? (CH.id === 'cloud' ? .6 : .75) : 1;
+    if(e.wet > 0) e.wet -= dt; if(e.sticky > 0) e.sticky -= dt; const wk = (e.wet > 0 ? (CH.id === 'cloud' ? .6 : .75) : 1) * (e.sticky > 0 ? .5 : 1) * Math.pow(.95, P.p.glue || 0);
     let vx = dx / d * e.spd * wk, vy = dy / d * e.spd * wk;
     switch(e.kind){
       case 'drop': vx += Math.cos(e.wob * 1.3) * 34; vy += Math.sin(e.wob * 1.3) * 34; break;
@@ -1132,7 +1162,7 @@ function openChest(big){
   // 진화 가능?
   const evoK = Object.keys(P.w).find(k => !P.evo[k] && P.w[k] >= MAX_W && P.p[WEAPONS[k].pair]);
   if(evoK){
-    P.evo[evoK] = true; run.evolved++; save.stats.evolves++; if(evoK === 'rain') grantAch('storm');
+    P.evo[evoK] = true; run.evolved++; save.stats.evolves++; if(evoK === 'rain') grantAch('storm'); if(evoK === 'tape') grantAch('maze');
     sfx('evo'); shake = Math.max(shake, .4);
     $('chestEyebrow').textContent = '무기 진화';
     $('chestTitle').textContent = WEAPONS[evoK].evo;
@@ -1572,7 +1602,7 @@ function draw(){
     ctx.fillStyle = '#007AFF'; ctx.beginPath(); ctx.moveTo(b.r + 5, 0); ctx.quadraticCurveTo(0, -b.r, -b.r, 0); ctx.quadraticCurveTo(0, b.r, b.r + 5, 0); ctx.fill();
     ctx.fillStyle = 'rgba(255,255,255,.8)'; ctx.beginPath(); ctx.ellipse(1, -b.r * .25, b.r * .5, b.r * .18, 0, 0, TAU); ctx.fill(); ctx.restore();
   }
-  drawRains();
+  drawTapes(); drawRains();
   // 클립
   for(const c of clips){
     ctx.save(); ctx.translate(c.x, c.y); ctx.rotate(c.spin);
@@ -1639,7 +1669,7 @@ let demo = null;
 function setupDemo(){
   CH = CHARS.find(c => c.id === save.lastChar) || CHARS[0]; ST = STAGES[save.lastStage] || STAGES[0];
   P = {x:0, y:0, r:16, face:0, inv:0, orbs:[]};
-  enemies = []; bullets = []; eshots = []; gems = []; parts = []; texts = []; pools = []; goo = []; chests = []; beams = []; swings = []; clips = []; rains = [];
+  enemies = []; bullets = []; eshots = []; gems = []; parts = []; texts = []; pools = []; goo = []; tapes = []; tapeLast = null; chests = []; beams = []; swings = []; clips = []; rains = [];
   flowers = []; time = 0;
   for(let i = 0; i < 140; i++){ const a = Math.random() * TAU, d = rnd(60, 520); flowers.push({x:Math.cos(a) * d, y:Math.sin(a) * d * .8, c:pick(flowersOf(ST)), s:rnd(3, 6), rot:Math.random() * TAU, g:1, petals:5}); }
   demo = {blobs:Array.from({length:18}, (_, i) => ({a:i / 18 * TAU, d:rnd(200, 360), r:rnd(10, 24), seed:i * 3.1}))};
@@ -1919,7 +1949,7 @@ setupDemo(); showScreen('scrTitle');
 requestAnimationFrame(loop);
 
 // 시험용 훅
-window.__ink = {sfx, makeEnemy, get bfx(){ return bfx; }, get goo(){ return goo; }, get state(){ return state; }, sizes:() => ({flowers:flowers.length, parts:parts.length, stains:stains.length, gems:gems.length, texts:texts.length, bullets:bullets.length, eshots:eshots.length, pools:pools.length, trail:(P.trail || []).length}), get gems(){ return gems; }, get P(){ return P; }, get enemies(){ return enemies; }, get save(){ return save; },
+window.__ink = {sfx, makeEnemy, get tapes(){ return tapes; }, get bfx(){ return bfx; }, get goo(){ return goo; }, get state(){ return state; }, sizes:() => ({flowers:flowers.length, parts:parts.length, stains:stains.length, gems:gems.length, texts:texts.length, bullets:bullets.length, eshots:eshots.length, pools:pools.length, trail:(P.trail || []).length}), get gems(){ return gems; }, get P(){ return P; }, get enemies(){ return enemies; }, get save(){ return save; },
   get time(){ return time; }, set time(v){ time = v; while(events.length && events[0].t < v - 1) events.shift(); },
   get boss(){ return boss; }, start:(c, s) => { selChar = c || 'blue'; selStage = s || 0; startRun(); }, give:(k, n) => { for(let i = 0; i < (n || 1); i++){ if(WEAPONS[k]) P.w[k] = Math.min(MAX_W, (P.w[k] || 0) + 1); else P.p[k] = Math.min(MAX_P, (P.p[k] || 0) + 1); } recalc(); renderSlots(); },
   chest:() => openChest(false), unlockAll:() => { ACH.forEach(a => save.ach[a.id] = 1); persist(); }};
