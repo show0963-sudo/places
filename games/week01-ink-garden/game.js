@@ -728,7 +728,7 @@ function tapeWeapon(dt){
     tapeLast = {x:P.x, y:P.y}; if(tapes.length > 260) tapes.splice(0, tapes.length - 260); }
   for(const e of enemies){ if(e.dead) continue; e.tapeT = (e.tapeT || 0) - dt;
     let on = false; for(let i = tapes.length - 1; i >= 0 && !on; i--){ const g = tapes[i]; if(Math.abs(e.x - g.x1) > 60 || Math.abs(e.y - g.y1) > 60) continue; const vx = g.x2 - g.x1, vy = g.y2 - g.y1, L2 = vx * vx + vy * vy || 1; const k = Math.max(0, Math.min(1, ((e.x - g.x1) * vx + (e.y - g.y1) * vy) / L2)); const qx = g.x1 + vx * k - e.x, qy = g.y1 + vy * k - e.y; if(qx * qx + qy * qy < (g.w + e.r) ** 2) on = true; }
-    if(on){ if(!e.boss) e.sticky = .35; if(e.tapeT <= 0){ e.tapeT = .32; damage(e, dmg, 0, 0, 'tape'); run.taped = (run.taped || 0) + 1; } } }
+    if(on){ if(!e.boss) e.sticky = .35; if(e.tapeT <= 0){ e.tapeT = .32; damage(e, dmg, 0, 0, 'tape'); run.taped = (run.taped || 0) + 1; save.stats.tapeHits = (save.stats.tapeHits || 0) + 1; } } }
   for(let i = tapes.length - 1; i >= 0; i--){ const g = tapes[i]; g.t -= dt; if(g.t <= 0){ tapes.splice(i, 1);
     if(evo && !g.b && Math.random() < .35){ const cx = (g.x1 + g.x2) / 2, cy = (g.y1 + g.y2) / 2, R = 38 * A; for(const e of enemies){ if(!e.dead && (e.x - cx) ** 2 + (e.y - cy) ** 2 < (R + e.r) ** 2) damage(e, 14, 0, 0, 'tape'); } parts.push({flash:true, x:cx, y:cy, r:R, t:.16, max:.16, col:'#FFD9A8'}); for(let k = 0; k < 4; k++) parts.push({x:cx, y:cy, vx:rnd(-90, 90), vy:rnd(-90, 90), r:rnd(2, 3.5), t:.3, col:'rgba(240,180,110,.8)'}); } } }
 }
