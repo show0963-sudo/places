@@ -1046,6 +1046,9 @@ function updateProjs(dt){
       const d = Math.hypot(P.x - pr.x, P.z - pr.z);
       if(d < P.r + pr.r && !P.dead){
         if(P.iframe > 0){ if(!pr.dodged && P.state === 'dodge'){ pr.dodged = true; statAdd('dodges'); } }
+        else if(bl('reflect') && !pr.reflected && Math.random() < 0.05 + 0.2 * bl('reflect')){ // 별빛 거울: 쏜 쪽으로 되돌려 보내요
+          pr.reflected = true; pr.team = 'p'; pr.vx = -pr.vx * 1.3; pr.vz = -pr.vz * 1.3; pr.dmg = Math.max(pr.dmg * 2, G.run.stats.atk * 1.2); pr.life = 1.6; pr.pierce = 1; pr.hit = new Set(); pr.mesh.rotation.y += Math.PI;
+          statAdd('reflects'); if((save.stats.reflects || 0) >= 15) unlock('reflect15'); floaters.add(P.x, 2.6, P.z, '반사!', 'info'); FX.shock(P.x, P.z, 1.2, 0xBFE6FF, { dur: 0.25 }); parts.emit(pr.x, 1.1, pr.z, { n: 10, color: [0xBFE6FF, 0xFFFFFF, 0xFFE27A], speed: 4, up: 2, life: 0.4 }); sfx.parry ? sfx.parry() : sfx.magic(); }
         else { hurtPlayer(pr.dmg, pr); pr.life = 0; }
       }
       for(const o of arena.obstacles){ if(o.dead || !o.solid) continue; if(Math.hypot(o.x - pr.x, o.z - pr.z) < o.r + pr.r) pr.life = 0; }
