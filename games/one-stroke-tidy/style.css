@@ -145,6 +145,17 @@ h2{font-size:22px;margin:4px 0 6px;letter-spacing:-.01em}
 .results span{font-size:12px;color:var(--txt-3)}
 .earn{display:flex;align-items:center;justify-content:center;gap:6px;font-size:14px;color:var(--txt-2);margin-bottom:10px}
 .earn b{color:var(--accent);font-size:16px}
+.streak{display:grid;grid-template-columns:auto 1fr;align-items:center;gap:4px 10px;margin:0 0 10px;padding:10px 14px;border-radius:14px;background:linear-gradient(135deg,rgba(0,122,255,.10),rgba(175,82,222,.10));color:#1C1C1E;text-align:left}
+.streak[hidden]{display:none}
+.streak b{font-size:14px;font-weight:800;color:#007AFF}
+.streak .pips{display:flex;gap:5px;justify-content:flex-end}
+.streak .pips i{width:12px;height:12px;border-radius:50%;background:rgba(60,60,67,.14)}
+.streak .pips i.on{background:linear-gradient(135deg,#5AC8FA,#007AFF);box-shadow:0 0 0 3px rgba(0,122,255,.14);animation:stPop .4s both}
+.streak small{grid-column:1/-1;font-size:12px;color:rgba(60,60,67,.7)}
+.streak.gold{background:linear-gradient(135deg,rgba(255,184,0,.18),rgba(255,149,0,.12))}
+.streak.gold b{color:#C77C00}.streak.gold .pips i.on{background:linear-gradient(135deg,#FFD23F,#FF9500);box-shadow:0 0 0 3px rgba(255,184,0,.2)}
+.streak.lost{background:rgba(60,60,67,.06)}.streak.lost b{color:rgba(60,60,67,.75)}
+@keyframes stPop{from{transform:scale(.3);opacity:0}to{transform:scale(1);opacity:1}}
 .unlocks{display:grid;gap:6px;margin-bottom:10px}
 .unlocks div{background:var(--ok-bg);color:var(--ok);border-radius:12px;padding:9px 12px;font-size:13px;font-weight:600}
 .build{display:flex;flex-wrap:wrap;gap:6px;justify-content:center;margin:4px 0 14px}

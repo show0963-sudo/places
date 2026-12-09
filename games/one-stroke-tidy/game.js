@@ -492,8 +492,10 @@ $('taAgain').onclick = () => startTA(lastTaMara);
 $('taHome').onclick = () => { state = 'menu'; showOnly('scrTitle'); };
 $('skipBtn').onclick = () => { if(!ta) return; if(ta.mara){ if(!maraLoseHeart('넘겼어요')) nextTA(); return; } ta.end -= 10000; sfx('undo'); nextTA(); };
 
+let streakLost = 0;
 function win(){
   if(cur && cur.ta){ taSolved(); return; }
+  streakLost = 0;
   state = 'win'; winT = 0;
   const secs = (performance.now() - startT) / 1000;
   const stars = starsFor();
@@ -528,6 +530,9 @@ function win(){
     for(const w of WORLDS) if(w.need > beforeTotal && w.need <= after) unlockedNow.push(`새 방이 열렸어요: ${w.name}`);
     for(const k of SKINS) if(k.need > beforeTotal && k.need <= after) unlockedNow.push(`새 로봇 꾸미기가 열렸어요: ${k.name}`);
     for(const t of TRAILS) if(t.need > beforeTotal && t.need <= after) unlockedNow.push(`새 청소 자국이 열렸어요: ${t.name}`);
+    // 깔끔 연속: 별 셋으로 이어서 풀면 늘어요. 5번마다 힌트 +1
+    if(stars === 3){ save.pStreak = (save.pStreak || 0) + 1; save.stats.bestStreak = Math.max(save.stats.bestStreak || 0, save.pStreak); if(save.pStreak % 5 === 0){ save.hints++; unlockedNow.push(`깔끔 연속 ${save.pStreak}번! 힌트 +1`); } if(save.pStreak >= 5) grant('streak5'); if(save.pStreak >= 15) grant('streak15'); }
+    else { streakLost = save.pStreak || 0; save.pStreak = 0; }
   }
   checkAch(secs, stars);
   persist();
@@ -541,6 +546,10 @@ function showClear(secs, stars){
   $('clearEyebrow').textContent = cur.custom ? (cur.custom.cat !== undefined ? '고양이 손님 방 정리 완료' : cur.custom.guest ? '손님 방 정리 완료' : '나만의 방 완성') : cur.daily ? '오늘의 퍼즐 완료' : `${WORLDS[cur.wi].name} ${cur.wi + 1}-${cur.li + 1}`;
   $('clearTitle').textContent = stars === 3 ? '한 번에 깔끔하게!' : stars === 2 ? '방이 깨끗해졌어요' : '정리 완료';
   $('cTime').textContent = fmt(secs); $('cUndo').textContent = undos; $('cItems').textContent = L.cells.size;
+  { const el = $('cStreak'), n = save.pStreak || 0, normal = !cur.daily && !cur.custom;
+    if(normal && (n > 0 || streakLost >= 2)){ el.hidden = false; const pips = Array.from({length:5}, (_, i) => `<i class="${i < (n % 5 || (n ? 5 : 0)) ? 'on' : ''}"></i>`).join('');
+      el.className = 'streak' + (n && n % 5 === 0 ? ' gold' : '') + (n ? '' : ' lost'); el.innerHTML = n ? `<b>✦ 깔끔 연속 ${n}</b><span class="pips">${pips}</span><small>${n % 5 === 0 ? '힌트 +1 받았어요' : `${5 - n % 5}번 더 별 셋이면 힌트 +1`}</small>` : `<b>깔끔 연속 ${streakLost}에서 멈췄어요</b><small>별 셋으로 풀면 다시 이어져요</small>`; }
+    else el.hidden = true; }
   $('cUnlocks').innerHTML = unlockedNow.map(t => `<div>${t}</div>`).join('');
   if(cur.daily && window.GameRank){ const sc = Math.max(1, 100000 - Math.round(secs * 100) - undos * 500 - hintsUsed * 5000); GameRank.renderSubmit($('dailySubmit'), {entries:[{board:'daily:' + todayKey(), score:sc, detail:{t:Math.round(secs), u:undos}}], label:fmt(secs) + ' · 되돌리기 ' + undos}); }
   else $('dailySubmit').innerHTML = '';
@@ -584,6 +593,8 @@ const ACH = [
   {id:'turn50', name:'빙글빙글', desc:'회전판 50번 타기'},
   {id:'w7', name:'현관 정리 끝', desc:'현관 12개 모두 풀기'},
   {id:'skin', name:'새 옷 입기', desc:'로봇 꾸미기를 처음 바꾸기'},
+  {id:'streak5', name:'깔끔한 손길', desc:'별 셋으로 5판을 이어서 풀기'},
+  {id:'streak15', name:'청소의 달인', desc:'별 셋으로 15판을 이어서 풀기'},
   {id:'trail', name:'반짝이는 발자국', desc:'청소 자국을 새 것으로 바꿔 보기'},
   {id:'skinAll', name:'옷장 가득', desc:'로봇 꾸미기 일곱 가지를 모두 입어 보기'},
   {id:'gate50', name:'문턱 넘기', desc:'문턱 50번 넘기'},
