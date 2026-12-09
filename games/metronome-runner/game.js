@@ -163,6 +163,7 @@ function sfx(k, lane, j){
       if(fv >= 2) osc(B, 'square', mtof(root + 24), t, .08, .025);
       break; }
     case 'empty': noise(B, t, .03, .06, 'bandpass', lane ? 3000 : 900, 2); break;
+    case 'flip': osc(B, 'triangle', lane ? 520 : 780, t, .09, .07, lane ? 1040 : 390); break;
     case 'miss': osc(B, 'sawtooth', 150, t, .2, .08, 70); noise(B, t, .18, .1, 'lowpass', 500); break;
     case 'fever': { const ch = chordNow(t); noise(B, t, .5, .14, 'highpass', 6000); ch.concat(ch.map(n => n + 12)).forEach((n, i) => osc(B, 'triangle', mtof(n), t + i * .035, .4, .07)); osc(B, 'sine', 55, t, .4, .4, 40); break; }
     case 'combo': { const ch = chordNow(t); [0, 1, 2].forEach(i => osc(B, 'sine', mtof(ch[i % ch.length] + 24), t + i * .05, .25, .06)); break; }
@@ -187,12 +188,12 @@ const LEADS = [ // 두 마디(32칸) 리듬: [칸, 길이]
   [[0, 3], [3, 3], [6, 2], [8, 8], [16, 3], [19, 3], [22, 2], [24, 4], [28, 2], [30, 2]]
 ];
 function newTrack(o){
-  const T = {o, rnd:rng(o.seed), seg:[{beat:0, bpm:o.bpm, time:0}], events:[], notes:[], bars:0, ei:0, ni:0, last:[-9, -9], holdEnd:[-9, -9], heads:0, holds:0, deg:2};
+  const T = {o, rnd:rng(o.seed), seg:[{beat:0, bpm:o.bpm, time:0}], events:[], notes:[], rests:[], ri:0, bars:0, ei:0, ni:0, last:[-9, -9], holdEnd:[-9, -9], heads:0, holds:0, deg:2};
   const r = T.rnd, m = o.minor ? 'min' : 'maj';
   T.scale = SCALES[m]; T.prog = PROGS[m][Math.floor(r() * PROGS[m].length)];
   T.kickA = KICKS[Math.floor(r() * 3)]; T.kickB = KICKS[3 + Math.floor(r() * 5)]; T.snare = SNARES[Math.floor(r() * SNARES.length)];
   T.leadA = LEADS[Math.floor(r() * LEADS.length)]; T.leadB = LEADS[Math.floor(r() * LEADS.length)];
-  T.motif = null;
+  T.motif = null; T.frnd = rng(o.seed * 31 + 7); // 새 장애물용 난수(기존 악보는 그대로)
   return T;
 }
 function beatTime(T, b){ let s = T.seg[0]; for(const x of T.seg) if(x.beat <= b) s = x; else break; return s.time + (b - s.beat) * 60 / s.bpm; }
@@ -299,12 +300,34 @@ function chart(T, cands, b0, energy, d){
     T.heads++; if(len){ T.holds++; T.holdEnd[c.lane] = tl; }
     T.last[c.lane] = len ? tl : t; usedStep[c.s] = c.lane;
   }
+  gimmicks(T, b0, energy, d);
+}
+/* 새 장애물: 시소 음표(마지막 순간 줄이 바뀜, 옥상 정원부터), 쉼표(누르면 안 됨, 긴 복도부터) */
+function gimmicks(T, b0, energy, d){
+  const fe = T.feat; if(!fe || energy < 2 || d < 1) return;
+  const r = T.frnd, inBar = T.notes.filter(n => n.beat >= b0 && n.beat < b0 + 4);
+  if(fe.stage >= 2 && r() < (d === 1 ? .3 : .45)){
+    const c = inBar.filter(n => !n.len && !inBar.some(o => o !== n && Math.abs(o.t - n.t) < .2));
+    if(c.length){ const n = c[Math.floor(r() * c.length)]; n.flip = true; T.flips = (T.flips || 0) + 1; }
+  }
+  if(fe.stage >= 1 && r() < (d === 1 ? .3 : .4)){
+    const steps = [0, 4, 8, 12].sort(() => r() - .5), lanes = r() < .5 ? [0, 1] : [1, 0];
+    for(const st of steps){
+      const beat = b0 + st / 4, t = beatTime(T, beat); let done = false;
+      for(const l of lanes){
+        if(T.notes.some(n => (n.lane === l && Math.abs(n.t - t) < .38) || Math.abs(n.t - t) < .18 || (n.len && n.t - .1 < t && n.tl + .1 > t))) continue;
+        T.rests.push({beat, t, lane:l}); done = true; break;
+      }
+      if(done) break;
+    }
+  }
 }
 const SONG_SECS = [['A', 1, 8], ['B', 2, 8], ['A', 2, 8], ['C', 3, 8], ['E', 1, 4]];
 const SONG_LAYS = [SONG_SECS, [['A', 1, 4], ['B', 2, 8], ['C', 3, 8], ['B', 2, 8], ['C', 3, 8], ['E', 1, 4]], [['A', 1, 8], ['B', 2, 8], ['C', 3, 4], ['B', 2, 8], ['C', 3, 8], ['E', 1, 4]]];
 const BOSS_SECS = [['A', 1, 8], ['B', 2, 8], ['C', 3, 8], ['D', 3, 8], ['B', 2, 8], ['C', 3, 8], ['E', 1, 4]];
 function buildSong(song, diff, seed){
   const T = newTrack({seed, bpm:song.bpm, key:song.key, minor:song.minor, diff});
+  T.feat = {stage:parseInt(String(song.id || '').slice(1, 2)) || 0};
   T.style = song.style !== undefined ? song.style : seed % 5;
   addBar(T, 'count'); addBar(T, 'count');
   const secs = song.boss ? BOSS_SECS : SONG_LAYS[song.lay !== undefined ? song.lay : seed % 3];
@@ -409,7 +432,11 @@ function press(lane){
     if(n.lane !== lane || n.j) continue;
     const dd = Math.abs(n.t - now); if(dd <= WIN.o && dd < bd){ best = n; bd = dd; }
   }
-  if(!best){ sfx('empty', lane); return; }
+  if(!best){
+    const rs = T.rests.find(q => q.lane === lane && !q.done && Math.abs(q.t - now) <= WIN.g);
+    if(rs){ rs.done = 'hit'; restHit(rs); return; }
+    sfx('empty', lane); return;
+  }
   const dt = now - best.t;
   if(mode === 'tempo') tempoDevs.push(dt);
   const k = bd <= WIN.p ? 'p' : bd <= WIN.g ? 'g' : 'o';
@@ -420,6 +447,7 @@ function press(lane){
 function release(lane){ pressed[lane] = false; }
 const LABEL = {p:'완벽', g:'좋아요', o:'괜찮아요', m:'놓침'};
 const WEIGHT = {p:1, g:.7, o:.4, m:0};
+function flipLead(n){ return Math.max(.5, 60 / bpmAt(T, n.beat) * 1.5); }
 function hit(n, k, dt){
   counts[k]++; judged++; wsum += WEIGHT[k];
   combo++; maxCombo = Math.max(maxCombo, combo);
@@ -442,6 +470,19 @@ function hit(n, k, dt){
   if(combo > 0 && combo % 25 === 0 && mode !== 'tempo'){ if(lv <= fever) sfx('combo'); pops.push({s:combo + ' 콤보!', t:.9, max:.9}); ripples.push({t:.6, max:.6}); }
   texts.push({x, y:y - 46, s:LABEL[k] + (k !== 'p' && mode !== 'tempo' ? (dt < 0 ? ' · 빨라요' : ' · 늦어요') : ''), t:.55, c:k === 'p' ? cur.stage.acc : k === 'g' ? '#248A3D' : '#9A5800'});
   if(combo === 100) grant('c100'); if(combo === 300) grant('c300');
+}
+function restHit(rs){
+  combo = 0; missFlash = .3; if(fever) pops.push({s:'피버 끝', t:.6, max:.6, dim:true}); fever = 0;
+  life -= (cur.diff === 2 ? 6 : 4) * (1 - save.perk.shoe * .12);
+  if(learner() && life < 12) life = 12;
+  sfx('miss'); vib(30); shake = Math.max(shake, .15);
+  texts.push({x:hitX(), y:laneY(rs.lane) - 46, s:'쉼표예요!', t:.7, c:'#E0352B'});
+  if(life <= 0 && mode !== 'tempo'){ life = 0; end(false); }
+}
+function restPass(rs){
+  pts += 50; texts.push({x:hitX(), y:laneY(rs.lane) - 40, s:'쉿, 참았어요', t:.6, c:'#6E7380'});
+  save.stats.rests = (save.stats.rests || 0) + 1;
+  for(let i = 0; i < 6; i++){ const a = Math.random() * TAU; fx.push({x:hitX(), y:laneY(rs.lane), vx:Math.cos(a) * 60, vy:Math.sin(a) * 60 - 30, t:.4, max:.4, c:'rgba(160,165,175,.9)', r:2 + Math.random() * 2}); }
 }
 function miss(n, isTail){
   counts.m++; judged++; combo = 0; missFlash = .35; if(fever) pops.push({s:'피버 끝', t:.6, max:.6, dim:true}); fever = 0;
@@ -489,6 +530,8 @@ function update(dt){
       else if(!pressed[n.lane]){ n.holding = false; n.tailDone = true; hit({...n}, 'g', 0); }
     }
   }
+  while(T.ri < T.rests.length && now - T.rests[T.ri].t > WIN.g){ const rs = T.rests[T.ri++]; if(!rs.done){ rs.done = 'ok'; restPass(rs); } }
+  for(let i = T.ni; i < T.notes.length; i++){ const n = T.notes[i]; if(n.t - now > 3) break; if(n.flip && !n.flipped && n.t - now < flipLead(n)){ n.flipped = true; sfx('flip', n.lane); const x = hitX() + (n.t - now) * speedPx(); for(let k = 0; k < 8; k++){ const a = Math.random() * TAU; fx.push({x, y:(laneY(0) + laneY(1)) / 2, vx:Math.cos(a) * 120, vy:Math.sin(a) * 120, t:.35, max:.35, c:'#B79BFF', r:2 + Math.random() * 3}); } } }
   while(T.ni < T.notes.length && T.notes[T.ni].j && (!T.notes[T.ni].len || T.notes[T.ni].tailDone)) T.ni++;
   // 박자 변화 알림
   if(T.shiftAt && !T.shiftWarned && now > T.shiftAt - beatTime(T, 4) + beatTime(T, 0) - 2){ T.shiftWarned = true; toast('박자가 빨라져요', true); pops.push({s:'경고! 박자가 빨라져요', t:1.4, max:1.4, warn:true}); }
@@ -711,6 +754,7 @@ function drawNotes(now, sp, stage){
       if(n.holding){ ctx.fillStyle = '#fff'; ctx.beginPath(); ctx.arc(hx, y, 12, 0, TAU); ctx.fill(); continue; }
     }
     if(n.j) continue;
+    if(n.flip && !n.flipped){ drawSeesaw(x, laneY(1 - n.lane), n, now, i); continue; }
     if(n.lane === 0){ // 박자 블록: 윗면·옆면이 있는 입체 상자
       ctx.fillStyle = 'rgba(20,20,40,.12)'; ctx.beginPath(); ctx.ellipse(x + 4, gy + 2, 25, 5, 0, 0, TAU); ctx.fill();
       const d = 9, bw = 38, bh = 44, bx = x - bw / 2, by = gy - bh;
@@ -731,6 +775,61 @@ function drawNotes(now, sp, stage){
       ctx.fillStyle = '#fff'; ctx.beginPath(); ctx.ellipse(x - 1, by + 6, 6, 4.5, -.4, 0, TAU); ctx.fill();
     }
   }
+  for(let i = T.ri; i < T.rests.length; i++){
+    const rs = T.rests[i]; if(rs.t - now > ahead) break; if(rs.done === 'hit') continue;
+    drawRest(hx + (rs.t - now) * sp, rs, now, i);
+    if(!T.restTold && rs.t - now < 2.2){ T.restTold = true; if(!save.stats.restSeen){ save.stats.restSeen = 1; pops.push({s:'쉼표는 누르지 말고 지나가요', t:1.8, max:1.8}); } }
+  }
+  for(let i = T.ni; i < T.notes.length; i++){ const n = T.notes[i]; if(n.t - now > 2.4) break; if(n.flip && !T.flipTold){ T.flipTold = true; if(!save.stats.flipSeen){ save.stats.flipSeen = 1; pops.push({s:'보라 시소 음표는 마지막에 반대 줄로 뒤집혀요', t:2, max:2}); } } }
+}
+// 시소 음표: 지금 보이는 줄의 반대로 뒤집힐 음표. 받침대 위 판자가 반대쪽으로 기울어 있어요
+function drawSeesaw(x, y, n, now, i){
+  const left = n.t - now - flipLead(n), k = Math.max(0, Math.min(1, 1 - left / .6)), wob = Math.sin(now * (10 + k * 30)) * (1 + k * 3);
+  ctx.save(); ctx.translate(x + wob * .4, y);
+  const g = ctx.createLinearGradient(0, -22, 0, 22); g.addColorStop(0, '#CDB9FF'); g.addColorStop(1, '#7A5AF8');
+  ctx.shadowColor = 'rgba(122,90,248,.45)'; ctx.shadowBlur = 10 + k * 10;
+  ctx.fillStyle = g; roundRect(-20, -20, 40, 40, 12); ctx.fill(); ctx.shadowBlur = 0;
+  ctx.fillStyle = 'rgba(255,255,255,.5)'; roundRect(-14, -16, 28, 7, 3.5); ctx.fill();
+  // 위아래 화살표: 가야 할 쪽이 더 굵게 깜빡여요
+  const up = n.lane === 1, a = .6 + .4 * Math.sin(now * 12);
+  ctx.strokeStyle = '#fff'; ctx.lineCap = 'round'; ctx.lineJoin = 'round';
+  ctx.lineWidth = 3.5; ctx.beginPath(); ctx.moveTo(0, -11); ctx.lineTo(0, 11); ctx.stroke();
+  ctx.globalAlpha = up ? a : .55; ctx.lineWidth = up ? 4 : 3; ctx.beginPath(); ctx.moveTo(-7, -4); ctx.lineTo(0, -12); ctx.lineTo(7, -4); ctx.stroke();
+  ctx.globalAlpha = up ? .55 : a; ctx.lineWidth = up ? 3 : 4; ctx.beginPath(); ctx.moveTo(-7, 4); ctx.lineTo(0, 12); ctx.lineTo(7, 4); ctx.stroke();
+  ctx.globalAlpha = 1; ctx.lineCap = 'butt';
+  // 받침 판자
+  const tilt = (up ? -1 : 1) * (.18 + k * .2);
+  ctx.translate(0, 30); ctx.fillStyle = 'rgba(80,60,160,.35)'; ctx.beginPath(); ctx.moveTo(-6, 4); ctx.lineTo(6, 4); ctx.lineTo(0, -4); ctx.fill();
+  ctx.rotate(tilt); ctx.fillStyle = '#9C84FA'; roundRect(-22, -7, 44, 5, 2.5); ctx.fill();
+  ctx.restore();
+}
+// 쉼표: 누르면 안 되는 표지판 (땅 줄은 돌 표지, 위 줄은 회색 구름)
+function drawRest(x, rs, now, i){
+  const y = laneY(rs.lane), ok = rs.done === 'ok', fade = ok ? .35 : 1;
+  ctx.save(); ctx.globalAlpha = fade;
+  if(rs.lane === 0){
+    const gy = groundY();
+    ctx.fillStyle = 'rgba(20,20,40,.12)'; ctx.beginPath(); ctx.ellipse(x + 3, gy + 2, 20, 4.5, 0, 0, TAU); ctx.fill();
+    ctx.fillStyle = '#8E939E'; ctx.fillRect(x - 2.5, gy - 16, 5, 16);
+    const sg = ctx.createLinearGradient(0, gy - 60, 0, gy - 16); sg.addColorStop(0, '#FFFFFF'); sg.addColorStop(1, '#E3E6EC');
+    ctx.fillStyle = sg; roundRect(x - 19, gy - 60, 38, 44, 10); ctx.fill();
+    ctx.strokeStyle = '#E0352B'; ctx.lineWidth = 3; ctx.setLineDash([5, 4]); roundRect(x - 17.5, gy - 58.5, 35, 41, 9); ctx.stroke(); ctx.setLineDash([]);
+    restGlyph(x, gy - 38, 1);
+  } else {
+    const by = y + Math.sin(now * 3 + i) * 3;
+    ctx.fillStyle = 'rgba(232,234,240,.95)';
+    ctx.beginPath(); ctx.arc(x - 11, by + 3, 11, 0, TAU); ctx.arc(x + 11, by + 3, 11, 0, TAU); ctx.arc(x, by - 5, 15, 0, TAU); ctx.fill();
+    ctx.strokeStyle = 'rgba(224,53,43,.7)'; ctx.lineWidth = 2.5; ctx.setLineDash([4, 4]); ctx.beginPath(); ctx.arc(x, by, 23, 0, TAU); ctx.stroke(); ctx.setLineDash([]);
+    restGlyph(x, by - 1, .9);
+  }
+  if(!ok){ ctx.fillStyle = '#E0352B'; ctx.font = '800 12px ' + FONT; ctx.textAlign = 'center'; ctx.fillText('쉿', x, (rs.lane ? y - 28 : groundY() - 66)); }
+  ctx.restore();
+}
+function restGlyph(x, y, k){ // 4분 쉼표 모양 지그재그
+  ctx.strokeStyle = '#2E2F33'; ctx.lineWidth = 3.4 * k; ctx.lineCap = 'round'; ctx.lineJoin = 'round';
+  ctx.beginPath(); ctx.moveTo(x - 3 * k, y - 13 * k); ctx.lineTo(x + 5 * k, y - 5 * k); ctx.lineTo(x - 4 * k, y + 3 * k); ctx.lineTo(x + 4 * k, y + 9 * k); ctx.stroke();
+  ctx.beginPath(); ctx.moveTo(x + 4 * k, y + 9 * k); ctx.quadraticCurveTo(x - 6 * k, y + 6 * k, x - 1 * k, y + 15 * k); ctx.stroke();
+  ctx.lineCap = 'butt';
 }
 function hexA(h, a){ const n = parseInt(h.slice(1), 16); return `rgba(${n >> 16},${n >> 8 & 255},${n & 255},${a})`; }
 function shadeC(hex, p){ const n = parseInt(hex.slice(1), 16); const f = v => Math.max(0, Math.min(255, Math.round(v + (p > 0 ? (255 - v) * p : v * p)))); return `rgb(${f(n >> 16)},${f(n >> 8 & 255)},${f(n & 255)})`; }
