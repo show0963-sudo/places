@@ -863,7 +863,8 @@ async function lgLoad(){ const body=$('#lgBody'); if(!body) return;
   try{ const seen0=lgState().seen; await lgSettle(); if(lgState().seen!==seen0 && $('#lgCard')){ $('#lgCard').outerHTML=lgCardHtml(); return lgLoad(); }
     const s=lgState(), wk=isoWeek(today()); const rows=await lgFetch(wk, s.tier), g=lgGroup(rows, u.id, wk);
     if(g.idx<0){ body.innerHTML=`<p class="sub">이번 주는 아직 리그에 오르지 않았어요. 운동을 마치면 저절로 올라가요.</p>${lgScoreOf()>0?'<button class="btn sm primary" id="lgJoin">지금 점수로 참가하기</button>':''}`; $('#lgJoin') && ($('#lgJoin').onclick=async () => { try{ await submitRank(); toast('리그에 참가했어요'); lgLoad(); }catch(e){ toast(e.message); } }); return; }
-    const n=g.rows.length; $('#lgRank').innerHTML=`${g.idx+1}<em>/${n}</em>`;
+    const n=g.rows.length; try{ window.NookLink && NookLink.putWeek('gym', {wk, tier:LG_TIERS[s.tier], score:lgScoreOf(), rank:g.idx+1, n}); }catch(e){}
+    $('#lgRank').innerHTML=`${g.idx+1}<em>/${n}</em>`;
     const keep=i => n<=14 || i<LG_UP || Math.abs(i-g.idx)<=2 || i>=n-LG_DOWN; let gap=false;
     body.innerHTML=`<div class="list lg-list">${g.rows.map((r,i) => { if(!keep(i)){ if(gap) return ''; gap=true; return '<div class="li lg-gap"><small>⋯</small></div>'; } gap=false; const zone=i<LG_UP&&s.tier<LG_TIERS.length-1&&n>=2?'up':(n>=10&&i>=n-LG_DOWN&&s.tier>0?'down':''); return `<div class="li ${r.user_id===u.id?'me':''} ${zone}"><span class="rankno ${i<3?'tp':''}">${i+1}</span><div class="grow"><b>${esc(r.nickname)}</b>${zone==='up'?'<small>올라가는 자리</small>':zone==='down'?'<small>내려가는 자리</small>':''}</div><b>${num(r.score)}점</b></div>`; }).join('')}</div>${n<10?'<p class="small" style="margin-top:8px">조가 10명이 되기 전에는 내려가지 않아요.</p>':''}`;
   }catch(e){ body.innerHTML=`<p class="sub">${esc(e instanceof TypeError?'리그를 불러오지 못했어요':e.message)}</p>`; } }
@@ -876,6 +877,7 @@ function streakInfo(){ const did=new Set(S.logs.map(l => l.date)), t=today(), al
   for(let i=0;i<730;i++){ if(did.has(d)) n++; else { const w=wkOf(d); restUsed[w]=(restUsed[w]||0)+1; if(restUsed[w]>allow){ broke=true; break; } } d=addDays(d, -1); if(d<first) break; }
   const tw=weekStart(t); let usedNow=0; for(let i=0;i<7;i++){ const x=addDays(tw,i); if(x>=t) break; if(!did.has(x)) usedNow++; }
   const s=lgState(); if(n>(s.bestStreak||0)){ s.bestStreak=n; lgSave(s); }
+  try{ window.NookLink && NookLink.putWeek('gym', {wk:isoWeek(t), tier:LG_TIERS[s.tier], score:lgScoreOf(), streak:n}); }catch(e){}
   return {n, best:Math.max(n, s.bestStreak||0), allow, left:Math.max(0, allow-usedNow), doneToday:did.has(t)}; }
 function streakCardHtml(){ const k=streakInfo();
   return `<div class="card st-card"><div class="spread"><h2>연속 기록 ${tip(`운동한 날을 이어 세요. 한 주에 ${k.allow}번까지는 쉬어도 끊기지 않아요(계획한 날 수에 맞췄어요). 오늘 아직 안 했어도 끊기지 않아요.`)}</h2>${k.doneToday?`<span class="tag ok">${ico('check')}오늘 완료</span>`:''}</div>
