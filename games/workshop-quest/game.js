@@ -1074,7 +1074,7 @@ function draw(dt, t){
   if(bossIntro && boss){ bossIntro.t += dt; const k = bossIntro.t / bossIntro.max; if(k < .78){ ctx2 = boss.x + .5; cty = boss.y + .5; } if(bossIntro.t >= bossIntro.max) bossIntro = null; }
   cam.x += (ctx2 - cam.x) * Math.min(1, dt * (bossIntro ? 4 : 12)); cam.y += (cty - cam.y) * Math.min(1, dt * (bossIntro ? 4 : 12));
   let sx = 0, sy = 0; if(shake > 0){ sx = (Math.random() - .5) * shake * 16; sy = (Math.random() - .5) * shake * 16; shake = Math.max(0, shake - dt * 2); }
-  const ox = W / 2 - (cam.x + .5) * TS + sx, oy = H * .46 - (cam.y + .5) * TS + sy;
+  const ox = W / 2 - (cam.x + .5) * TS + sx, oy = camCY() - (cam.y + .5) * TS + sy;
   const x0 = Math.max(0, Math.floor(-ox / TS) - 1), y0 = Math.max(0, Math.floor(-oy / TS) - 1), x1 = Math.min(mw, Math.ceil((W - ox) / TS) + 1), y1 = Math.min(mh, Math.ceil((H - oy) / TS) + 1);
   { // 바깥 빈 곳: 설계도 모눈종이
     const g0 = TS, sx0 = ((ox % g0) + g0) % g0, sy0 = ((oy % g0) + g0) % g0;
@@ -1185,6 +1185,8 @@ function tutFinish(){
   save.tutV = 1; tut.on = 0; persist();
   setTimeout(() => toast(`첫 층 통과! ${FLOORS_PER}층마다 구역 보스가 있어요. 쓰러져도 모은 재료는 남아 작업대에서 영구 강화해요`, true), 500);
 }
+// 세로 폰은 위에 정보 칸이 많아 주인공을 조금 아래에 둬요
+const camCY = () => H > W * 1.2 ? H * .56 : H * .46;
 function updateGoal(){
   const g = $('goal'); if(!g || !run || !map) return;
   const bf = isBossFloor(run.floor), deep = run.floor > TOTAL_FLOORS;
@@ -1197,7 +1199,8 @@ function updateGoal(){
   $('goalTxt').textContent = main; $('goalSub').textContent = sub;
   $('goalDots').innerHTML = deep ? '' : Array.from({length:FLOORS_PER}, (_, i) => { const f = areaIdx() * FLOORS_PER + i + 1; return `<i class="${f < run.floor ? 'ok' : f === run.floor ? 'now' : ''}${i === FLOORS_PER - 1 ? ' bs' : ''}"></i>`; }).join('');
   const c = tutCurrent(), co = $('coach');
-  co.hidden = !c;
+  co.hidden = !c; document.body.classList.toggle('coaching', !!c);
+  document.querySelector('.pad')?.classList.toggle('tut-glow', !!c && c.n === 1);
   if(c){ $('coachTxt').textContent = c.t; $('coachStep').textContent = c.n ? `따라 하기 ${c.n}/5` : '따라 하기'; }
 }
 $('coachSkip').onclick = () => { save.tutV = 1; tut.on = 0; persist(); updateGoal(); };
@@ -1209,7 +1212,7 @@ function drawStairGuide(ox, oy, t){
   ctx.strokeStyle = `rgba(0,122,255,${.35 + pulse * .4})`; ctx.lineWidth = 3; ctx.beginPath(); ctx.ellipse(cx, cy + TS * .1, TS * (.55 + pulse * .12), TS * (.36 + pulse * .08), 0, 0, TAU); ctx.stroke();
   const m = 46, inView = cx > m && cx < W - m && cy > 150 && cy < H - (save.set.pad ? 230 : 90);
   if(inView) return;
-  const hx = W / 2, hy = H * .46, a = Math.atan2(cy - hy, cx - hx);
+  const hx = W / 2, hy = camCY(), a = Math.atan2(cy - hy, cx - hx);
   const ex = clamp(hx + Math.cos(a) * W, m, W - m), ey = clamp(hy + Math.sin(a) * H, 160, H - (save.set.pad ? 240 : 100));
   ctx.save(); ctx.translate(ex, ey); ctx.rotate(a);
   ctx.fillStyle = 'rgba(255,255,255,.92)'; ctx.beginPath(); ctx.arc(0, 0, 19, 0, TAU); ctx.fill();
@@ -1268,7 +1271,7 @@ cv.addEventListener('pointerup', e => {
   if(d > 24){ if(Math.abs(dx) > Math.abs(dy)) playerAct(Math.sign(dx), 0); else playerAct(0, Math.sign(dy)); }
   else if(performance.now() - sw.t < 250){
     // 탭: 내 주변 칸을 누르면 그쪽으로
-    const ox = W / 2 - (cam.x + .5) * TS, oy = H * .46 - (cam.y + .5) * TS;
+    const ox = W / 2 - (cam.x + .5) * TS, oy = camCY() - (cam.y + .5) * TS;
     const tx = Math.floor((e.clientX - ox) / TS), ty = Math.floor((e.clientY - oy) / TS);
     const ddx = tx - run.x, ddy = ty - run.y;
     if(Math.abs(ddx) + Math.abs(ddy) >= 1){ if(Math.abs(ddx) > Math.abs(ddy)) playerAct(Math.sign(ddx), 0); else playerAct(0, Math.sign(ddy)); }
