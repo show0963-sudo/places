@@ -268,3 +268,20 @@ h2{font-size:22px;margin:4px 0 6px;letter-spacing:-.01em}
 .howto{display:flex;gap:6px;justify-content:center;flex-wrap:wrap;margin-top:12px}
 .howto span{font-size:12.5px;font-weight:600;color:var(--txt-2);background:rgba(255,255,255,.7);border-radius:999px;padding:5px 10px 5px 5px;display:inline-flex;gap:6px;align-items:center;box-shadow:inset 0 0 0 1px rgba(0,0,0,.05)}
 .howto i{font-style:normal;width:18px;height:18px;border-radius:50%;background:var(--accent,#007AFF);color:#fff;font-size:11px;font-weight:800;display:grid;place-items:center}
+
+/* 가로로 눕힌 폰: 정보는 왼쪽 위 좁은 칸, 조작은 아래 양쪽 모서리, 가운데는 지도 */
+@media (orientation:landscape) and (max-height:520px){
+  .hud{max-width:290px;margin:0;padding:calc(env(safe-area-inset-top) + 8px) 0 0 calc(env(safe-area-inset-left) + 10px)}
+  .hud .panel{padding:7px 11px;border-radius:15px}
+  .icon-btn{width:40px}
+  .statline{margin-top:5px;padding:5px 10px;font-size:11px;gap:8px}
+  .goal{margin-top:5px;padding:5px 10px 5px 6px;max-width:290px}
+  .goal b{font-size:12.5px} .goal small{font-size:10.5px}
+  .log{display:none}
+  .coach{max-width:290px;font-size:12px}
+  .toast{top:auto;bottom:calc(env(safe-area-inset-bottom) + 12px);font-size:13px;max-width:calc(100vw - 420px);padding:7px 14px}
+  .toast.big{font-size:14px;padding:8px 16px}
+  .controls{padding:0 calc(env(safe-area-inset-right) + 10px) 0 calc(env(safe-area-inset-left) + 10px);bottom:calc(env(safe-area-inset-bottom) + 6px)}
+  .pad{transform:scale(.74);transform-origin:left bottom;margin-left:34px}
+  .acts{transform:scale(.8);transform-origin:right bottom}
+}
