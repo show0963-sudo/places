@@ -437,6 +437,8 @@ h3{font-size:17px;margin:30px 4px 12px}
       {g:'metronome', t:'흔들 판정선으로 1곡 완주', m:st('metrorun.v1', 'driftPasses'), n:1},
       {g:'workshop', t:'기름칠 전에 기름 깡통 1개 쓰러뜨리기', m:st('workshop.v1', 'oilQuick'), n:1},
       {g:'one-stroke', t:'불 끄고 방 1개 정리하기', m:st('onestroke.v1', 'darkRooms'), n:1},
+      {g:'starshard', t:'넘치는 힘으로 피해 3번 넘기기', m:st('starshard.save.v1', 'overflows'), n:3},
+      {g:'string-echo', t:'박자 가시를 안 찔리고 1번 지나가기', m:st('stringecho.v1', 'rspRuns'), n:1},
       {g:'ink-garden', t:'컴퍼스 펜 끝으로 얼룩 30번 맞히기', m:st('inkgarden.v2', 'compassHits'), n:30},
       {g:'metronome', t:'좁은 판정으로 1곡 완주', m:st('metrorun.v1', 'tightPasses'), n:1},
       {g:'metronome', t:'울렁 흐름으로 1곡 완주', m:st('metrorun.v1', 'wavePasses'), n:1},
@@ -576,6 +578,8 @@ h3{font-size:17px;margin:30px 4px 12px}
       {g:'metronome', t:'흔들 판정선으로 4곡 완주', m:st('metrorun.v1', 'driftPasses'), n:4},
       {g:'workshop', t:'기름 깡통 6개 쓰러뜨리기', m:st('workshop.v1', 'oilers'), n:6},
       {g:'one-stroke', t:'불 끄고 방 5개 정리하기', m:st('onestroke.v1', 'darkRooms'), n:5},
+      {g:'starshard', t:'넘치는 힘으로 피해 20번 넘기기', m:st('starshard.save.v1', 'overflows'), n:20},
+      {g:'string-echo', t:'박자 가시를 안 찔리고 5번 지나가기', m:st('stringecho.v1', 'rspRuns'), n:5},
       {g:'ink-garden', t:'컴퍼스 펜 끝으로 얼룩 200번 맞히기', m:st('inkgarden.v2', 'compassHits'), n:200},
       {g:'metronome', t:'좁은 판정으로 3곡 완주', m:st('metrorun.v1', 'tightPasses'), n:3},
       {g:'metronome', t:'울렁 흐름으로 3곡 완주', m:st('metrorun.v1', 'wavePasses'), n:3},
@@ -740,6 +744,8 @@ h3{font-size:17px;margin:30px 4px 12px}
   (function(){
     const box = document.getElementById('news'); if(!box) return;
     const NEWS = [
+      {id:262, g:'starshard', ic:'🌊', t:'새 축복: 넘치는 힘', d:'적을 쓰러뜨리고 남은 피해가 가장 가까운 적에게 별빛 줄기로 넘어가요'},
+      {id:262, g:'string-echo', ic:'♩', t:'박자 가시', d:'3·4스테이지 평지에 가시가 두 칸씩 번갈아 솟아요. 붉게 깜빡이면 곧 솟으니 박자를 보고 건너요'},
       {id:261, g:'workshop', ic:'🛢️', t:'새 적: 기름 깡통', d:'페인트실·다락 기계실에서 거리를 두고 다니며 다친 적을 기름칠해 고쳐요. 먼저 쫓아가 잠가요'},
       {id:261, g:'one-stroke', ic:'🔦', t:'불 끄고 청소', d:'다 푼 방을 불 끄고 다시 정리해요. 로봇 손전등 둘레만 보여요. 다섯 방마다 힌트 1개'},
       {id:260, g:'ink-garden', ic:'🎩', t:'새 적: 먹 요술사', d:'자기와 똑같은 분신 셋을 불러내고 자리를 바꿔요. 살짝 비치는 분신 사이에서 진짜를 찾아 지우면 분신이 한꺼번에 사라져요'},
