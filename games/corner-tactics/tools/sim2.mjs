@@ -3,23 +3,23 @@ import { Battle } from '../js/battle.js';
 import { MAPS, HEROES } from '../js/data.js';
 import * as G from '../js/gear.js';
 const save = { heroes: {}, bag: [], unlocked: ['harin', 'isol', 'seoha', 'garam'], party: ['harin', 'isol', 'seoha', 'garam'] };
-for(const h of HEROES){ save.heroes[h.id] = { lv: 1, xp: 0, eq: {} }; G.STARTER[h.id].forEach((b, i) => { if(!b) return; const it = G.makeItem(b, 0, 1); save.bag.push(it); save.heroes[h.id].eq[G.SLOTS[i].id] = it.uid; }); }
+for(const h of HEROES){ save.heroes[h.id] = { lv: 1, xp: 0, eq: {}, star: 1, sk: {} }; G.STARTER[h.id].forEach((b, i) => { if(!b) return; const it = G.makeItem(b, 0, 1); save.bag.push(it); save.heroes[h.id].eq[G.SLOTS[i].id] = it.uid; }); }
 const equipBest = () => { for(const h of HEROES){ for(const s of G.SLOTS){ const c = save.bag.filter(it => it.slot === s.id && G.canWear(h, it) && !Object.entries(save.heroes).some(([id, p]) => id !== h.id && p.eq[s.id] === it.uid)).sort((a, b) => G.itemPower(b) - G.itemPower(a))[0]; if(c) save.heroes[h.id].eq[s.id] = c.uid; } } };
 const parties = { 0: ['harin', 'isol', 'seoha', 'garam'] };
 for(let i = 0; i < MAPS.length; i++){
   const m = MAPS[i]; equipBest();
-  const party = save.unlocked.length >= 6 ? ['harin', 'isol', 'garam', 'nuri'] : save.unlocked.length >= 5 ? ['harin', 'doyun', 'isol', 'garam'] : save.party;
+  const party = save.unlocked.length >= 6 ? ['harin', 'isol', 'garam', 'nuri'] : save.unlocked.length >= 5 ? ['harin', 'doyun', 'isol', 'seoha'] : save.party;
   let win = 0, rounds = 0, dead = 0; const N = 12;
   for(let seed = 1; seed <= N; seed++){
     const b = new Battle(m, party, { seed, mods: G.battleMods(save), elv: m.lv }); let t = 0;
     while(!b.over && t < 500){ const u = b.nextTurn(); if(!u) break; t++; const pl = b.aiPlan(u); if(pl.move && (pl.move.q !== u.q || pl.move.r !== u.r)) b.move(u, pl.move.q, pl.move.r); if(pl.sid) b.use(u, pl.sid, pl.q, pl.r); b.endTurn(u); b.flush(); }
     if(b.over === 'win') win++; rounds += b.round / N; dead += b.units.filter(u => u.side === 'ally' && !u.alive).length / N;
   }
-  const lv = party.map(id => save.heroes[id].lv).join('/');
+  const lv = party.map(id => save.heroes[id].lv + '★' + save.heroes[id].star).join('/');
   console.log(m.id.padEnd(5), m.name.split(' · ')[1].padEnd(10), 'lv', lv.padEnd(12), 'win', String(win).padStart(2) + '/' + N, 'rounds', rounds.toFixed(1), 'dead', dead.toFixed(1));
   // 보상(이겼다고 치고, 별 2개 가정, 실패 재도전으로 1.5판 분량 경험치)
   const base = Math.round((50 + m.lv * 22) * 1.2) * 1.5;
-  for(const h of HEROES){ if(!save.unlocked.includes(h.id)) continue; const p = save.heroes[h.id]; p.xp += party.includes(h.id) ? base : base / 2; while(p.lv < G.LV_CAP && p.xp >= G.xpNeed(p.lv)){ p.xp -= G.xpNeed(p.lv); p.lv++; } }
+  for(const h of HEROES){ if(!save.unlocked.includes(h.id)) continue; const p = save.heroes[h.id]; p.xp += party.includes(h.id) ? base : base / 2; while(p.lv < G.lvCap(p.star) && p.xp >= G.xpNeed(p.lv)){ p.xp -= G.xpNeed(p.lv); p.lv++; } if(p.lv >= G.lvCap(p.star) && p.star < 3) p.star++; while(G.skillPoints(p) > 0){ const id = h.skills.find((x, i) => G.skillOpen(p, i) && (p.sk[x] || 1) < 3); if(!id) break; p.sk[id] = (p.sk[id] || 1) + 1; } }
   save.bag.push(...G.rollLoot(m, 2, true));
-  if(m.reward && m.reward.hero){ save.unlocked.push(m.reward.hero); const avg = Math.round(save.party.reduce((a, id) => a + save.heroes[id].lv, 0) / 4); save.heroes[m.reward.hero].lv = Math.max(1, avg - 1); }
+  if(m.reward && m.reward.hero){ save.unlocked.push(m.reward.hero); const avg = Math.round(save.party.reduce((a, id) => a + save.heroes[id].lv, 0) / 4); save.heroes[m.reward.hero].lv = Math.max(1, avg - 1); save.heroes[m.reward.hero].star = Math.ceil(save.heroes[m.reward.hero].lv / 5); }
 }

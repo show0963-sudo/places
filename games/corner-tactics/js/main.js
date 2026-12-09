@@ -75,7 +75,7 @@ function spawnView(u){
   const { x, z } = hexPos(u.q, u.r); ch.obj.position.set(x, hexY(u.q, u.r), z); ch.obj.rotation.y = faceRot(u.face);
   E.scene.add(ch.obj); play(ch, 'Idle');
   const bar = document.createElement('div'); bar.className = 'ubar ' + u.side + (u.boss ? ' boss' : '');
-  bar.innerHTML = `<div class="nm">${d.icon || ''} ${u.name}</div><div class="hp"><i></i></div><div class="st"></div>`;
+  bar.innerHTML = `<div class="nm">${d.icon || ''} ${u.name}${u.star > 1 ? ` <i class="ust">${'★'.repeat(u.star)}</i>` : ''}</div><div class="hp"><i></i></div><div class="st"></div>`;
   $('bars').appendChild(bar);
   views.set(u.uid, { ch, u, bar });
 }
@@ -143,14 +143,16 @@ function showMoves(u){
 }
 function renderSkillBar(u, hot){
   const bar = $('skills');
-  const items = [{ id: 'move', name: u.moved ? '이동 끝' : '이동', icon: '👣', dis: u.moved }, ...u.skills.map(s => ({ id: s, name: SKILLS[s].name, icon: SKILLS[s].icon, dis: !B.canUse(u, s), cd: u.cds[s] || 0 })), { id: 'wait', name: '차례 끝', icon: '⏳' }];
-  bar.innerHTML = items.map((it, i) => `<button class="skb ${mode === it.id || hot === it.id ? 'on' : ''} ${it.dis ? 'dis' : ''}" data-id="${it.id}"><span class="i">${it.icon}</span><b>${it.name}</b>${it.cd ? `<em>${it.cd}</em>` : ''}${i > 0 && i <= 4 ? `<kbd>${i}</kbd>` : ''}</button>`).join('');
+  const locked = u.side === 'ally' ? u.data.skills.filter(s => !u.skills.includes(s)).map((s, i) => ({ id: 'lock', name: SKILLS[s].name, icon: '🔒', dis: true, lockTxt: SKILLS[s].ult ? '★2' : 'Lv 2' })) : [];
+  const items = [{ id: 'move', name: u.moved ? '이동 끝' : '이동', icon: '👣', dis: u.moved }, ...u.skills.map(s => ({ id: s, name: SKILLS[s].name, icon: SKILLS[s].icon, dis: !B.canUse(u, s), cd: u.cds[s] || 0 })), ...locked, { id: 'wait', name: '차례 끝', icon: '⏳' }];
+  bar.innerHTML = items.map((it, i) => `<button class="skb ${mode === it.id || hot === it.id ? 'on' : ''} ${it.lockTxt ? 'locked' : it.dis ? 'dis' : ''} ${SKILLS[it.id] && SKILLS[it.id].ult ? 'ult' : ''}" data-id="${it.id}"><span class="i">${it.icon}</span><b>${it.name}</b>${it.cd ? `<em>${it.cd}</em>` : ''}${it.lockTxt ? `<em class="lk">${it.lockTxt}</em>` : ''}${i >= 1 && i <= 3 && !it.lockTxt && it.id !== 'wait' ? `<kbd>${i}</kbd>` : ''}</button>`).join('');
   bar.querySelectorAll('.skb').forEach(b => b.onclick = () => pressSkill(b.dataset.id));
   bar.querySelectorAll('.skb').forEach(b => { const s = SKILLS[b.dataset.id]; if(s && s.desc) b.title = s.desc; });
 }
 function pressSkill(id){
   const u = curU; if(!turnDone || !u) return;
   sfx.click();
+  if(id === 'lock'){ toast('레벨을 올리거나 승급하면 풀려요'); return; }
   if(id === 'wait'){ endPlayerTurn(); return; }
   if(id === 'move'){ mode = 'idle'; pend = null; showMoves(u); renderSkillBar(u); $('tip').hidden = true; return; }
   if(!B.canUse(u, id)){ toast(u.acted ? '이번 차례 행동은 끝났어요' : SKILLS[id].needMark ? '표식 걸린 적이 있어야 해요' : `${u.cds[id]}턴 뒤에 다시 쓸 수 있어요`); return; }
@@ -226,7 +228,7 @@ addEventListener('pointerup', e => { if(drag && !drag.moved && e.target === $('c
 $('cv').addEventListener('wheel', e => { E.camDist = Math.max(14, Math.min(40, E.camDist + e.deltaY * 0.02)); });
 addEventListener('keydown', e => {
   if(!curU || !turnDone) return;
-  const k = e.key; if(k >= '1' && k <= '4' && curU.skills[+k - 1]) pressSkill(curU.skills[+k - 1]);
+  const k = e.key; if(k >= '1' && k <= '3' && curU.skills[+k - 1]) pressSkill(curU.skills[+k - 1]);
   if(k === 'm' || k === 'M') pressSkill('move'); if(k === ' ' || k === 'Enter'){ if(pend && mode !== 'idle') confirmSkill(); else if(pend) onTapHex(pend); }
   if(k === 'e' || k === 'E') pressSkill('wait'); if(k === 'q') E.camYaw += 0.3; if(k === 'w' && e.shiftKey) E.camYaw -= 0.3;
 });
@@ -344,9 +346,9 @@ function showResult(){
   $('resStars').innerHTML = m.stars.map((s, i) => `<div class="${out.stars[i] ? 'on' : ''}">${out.stars[i] ? '★' : '☆'} ${s}</div>`).join('');
   $('resInfo').innerHTML = `${B.round}라운드 · 최대 연계 ${B.maxChain}단 · 폭발로 쓰러뜨림 ${B.boomKills}${out.win ? ` · <b>점수 ${out.score.toLocaleString('ko-KR')}</b>${out.score > out.best ? ' <em class="newbest">새 기록</em>' : ''}` : ''}`;
   const HN = id => HEROES.find(h => h.id === id);
-  $('resXp').innerHTML = out.xp.filter(x => x.went).map(x => { const h = HN(x.id); return `<div class="rx ${x.lv > x.lv0 ? 'up' : ''}"><span>${h.icon}</span><b>${h.name}</b><small>+${x.gain} 경험치</small>${x.lv > x.lv0 ? `<em>Lv ${x.lv0} → ${x.lv}</em>` : `<i>Lv ${x.lv}</i>`}${x.skill ? `<strong>새 기술 ${SKILLS[x.skill].icon} ${SKILLS[x.skill].name}</strong>` : ''}</div>`; }).join('');
+  $('resXp').innerHTML = out.xp.filter(x => x.went).map(x => { const h = HN(x.id); return `<div class="rx ${x.lv > x.lv0 ? 'up' : ''}"><span>${h.icon}</span><b>${h.name}</b><small>+${x.gain} 경험치</small>${x.lv > x.lv0 ? `<em>Lv ${x.lv0} → ${x.lv}</em>` : `<i>Lv ${x.lv}</i>`}${x.skill ? `<strong>새 기술 ${SKILLS[x.skill].icon} ${SKILLS[x.skill].name}</strong>` : x.capped ? '<strong class="cap">최고 레벨 · 원정대에서 승급</strong>' : ''}</div>`; }).join('');
   const bench = out.xp.filter(x => !x.went && x.skill); bench.forEach(x => mtoast(`${HN(x.id).name}이(가) 새 기술 ${SKILLS[x.skill].name}을 배웠어요`));
-  $('resLoot').innerHTML = out.win ? `<div class="rl-h"><b>전리품</b><span>💠 +${out.ash}</span></div><div class="rl">${out.loot.map((it, k) => { const T = TIERS[it.tier]; return `<div class="loot t${it.tier}" style="--t:${T.color};--d:${k * 0.25}s"><small>${T.name}</small><b>${itemName(it)}</b><i>${itemLines(it).slice(0, 2).join(' · ')}</i></div>`; }).join('')}</div>${out.join ? `<div class="join">${HN(out.join).icon} <b>${HN(out.join).name}</b>이(가) 원정대에 합류했어요!</div>` : ''}` : '<p class="lose-tip">💡 원정대 화면에서 장비를 바꾸고, 레벨을 올려 다시 도전해 보세요. 진 전투도 경험치를 조금 받아요.</p>';
+  $('resLoot').innerHTML = out.win ? `<div class="rl-h"><b>전리품</b><span>💠 +${out.ash} · 🔶 +${out.stone}</span></div><div class="rl">${out.loot.map((it, k) => { const T = TIERS[it.tier]; return `<div class="loot t${it.tier}" style="--t:${T.color};--d:${k * 0.25}s"><small>${T.name}</small><b>${itemName(it)}</b><i>${itemLines(it).slice(0, 2).join(' · ')}</i></div>`; }).join('')}</div>${out.join ? `<div class="join">${HN(out.join).icon} <b>${HN(out.join).name}</b>이(가) 원정대에 합류했어요!</div>` : ''}` : '<p class="lose-tip">💡 원정대 화면에서 장비를 바꾸고, 레벨을 올려 다시 도전해 보세요. 진 전투도 경험치를 조금 받아요.</p>';
   $('resNext').hidden = !(out.win && mapIdx < MAPS.length - 1);
   $('rankSubmit').innerHTML = '';
   if(out.win && window.GameRank) GameRank.renderSubmit($('rankSubmit'), { entries: rankEntries(m, out), label: `점수 ${out.score.toLocaleString('ko-KR')}` });

@@ -52,10 +52,10 @@ export class Battle {
     if(side === 'ally'){
       const m = this.mods[id];
       if(m){ u.maxhp = u.hp = d.hp + (m.hp || 0); u.atk += m.atk || 0; u.def += m.def || 0; u.spd += m.spd || 0; u.mov += m.mov || 0;
-        u.elemB = m.elem || 0; u.chainB = m.chainB || 0; u.backB = m.backB || 0; u.healB = m.healB || 0; if(m.skills) u.skills = m.skills.slice(); }
+        u.elemB = m.elem || 0; u.chainB = m.chainB || 0; u.backB = m.backB || 0; u.healB = m.healB || 0; u.skLv = m.skLv || {}; u.star = m.star || 1; if(m.skills) u.skills = m.skills.slice(); }
     } else if(opts_elv(this)){
       // 적 레벨: 원정대 장비(처음 장비 포함)를 감안해 1레벨부터 조금 단단하게
-      const L = this.elv - 1; u.maxhp = u.hp = Math.round(d.hp * (1.25 + 0.14 * L)); u.atk = Math.round(d.atk + 2 + 1.0 * L); u.def += Math.floor(L / 3);
+      const L = this.elv - 1; u.maxhp = u.hp = Math.round(d.hp * (1.1 + 0.16 * L + (L >= 4 ? 0.06 * (L - 3) : 0))); u.atk = Math.round(d.atk + 1 + 1.1 * L + (L >= 4 ? 0.4 * (L - 3) : 0)); u.def += Math.floor(L / 3);
     }
     this.units.push(u); return u;
   }
@@ -216,7 +216,7 @@ export class Battle {
   // 피해 계산 (결과가 늘 같아요 · 확률 없음)
   calc(att, tgt, s, opt = {}){
     const tags = [];
-    let base = (s.pow || 0) + att.atk * (att.st.rage ? 1.3 : 1);
+    let base = (s.pow || 0) + (att.skLv && att.skLv[s.id] >= 2 ? 2 : 0) + att.atk * (att.st.rage ? 1.3 : 1);
     let mult = 1;
     const from = opt.from || att;
     const melee = dist(from, tgt) <= 1 && !s.proj;
@@ -251,7 +251,7 @@ export class Battle {
     const from = s.jump ? { q, r } : s.blink ? this.behind(this.unitAt(q, r)) || u : u;
     for(const h of hexes){
       const v = this.unitAt(h.q, h.r); if(!v || v === u && s.aoe) continue;
-      if(s.heal){ if(v.side === u.side) hits.push({ u: v, heal: s.heal + (u.healB || 0), tags: [] }); else if(s.el) hits.push({ u: v, amt: 0, tags: ['젖음'] }); continue; }
+      if(s.heal){ if(v.side === u.side) hits.push({ u: v, heal: s.heal + (u.healB || 0) + (u.skLv && u.skLv[sid] >= 2 ? 4 : 0), tags: [] }); else if(s.el) hits.push({ u: v, amt: 0, tags: ['젖음'] }); continue; }
       if(s.gaugeAll){ if(v.side === u.side) hits.push({ u: v, amt: 0, tags: [`게이지 +${s.gaugeAll / 10}%`] }); continue; }
       if(s.swap){ hits.push({ u: v, amt: 0, tags: ['자리 바꾸기'] }); continue; }
       if(v.side === u.side && s.target !== 'ally' && !(s.target === 'any' && s.dmgEnemyOnly)) continue;
@@ -286,7 +286,7 @@ export class Battle {
   use(u, sid, q, r){
     const s = SKILLS[sid]; if(!this.canUse(u, sid)) return false;
     if(!this.targets(u, sid).some(h => h.q === q && h.r === r)) return false;
-    u.acted = true; if(s.cd) u.cds[sid] = s.cd + 1;
+    u.acted = true; if(s.cd) u.cds[sid] = s.cd + 1 - (u.skLv && u.skLv[sid] >= 3 ? 1 : 0);
     const tgtU = this.unitAt(q, r);
     if(!(q === u.q && r === u.r)) u.face = dirTo(u, { q, r });
     let landedHit = false;
@@ -305,6 +305,7 @@ export class Battle {
       if(tgtU.side !== u.side) this.setSt(tgtU, 'mark', 2);
       u.acted = true; this.checkEnd(); return true;
     }
+    if(s.selfStatus) for(const k in s.selfStatus) this.setSt(u, k, s.selfStatus[k]);
     if(s.gaugeAll){ for(const v of this.allies()) if(v !== u && dist(u, v) <= 2){ v.gauge += s.gaugeAll; this.emit({ t: 'text', uid: v.uid, txt: `게이지 +${s.gaugeAll / 10}%`, color: '#34C759' }); if(s.status) for(const k in s.status) this.setSt(v, k, s.status[k]); } this.checkEnd(); return true; }
     const hexes = this.aoeHexes(u, s, q, r);
     const victims = [];
@@ -313,7 +314,7 @@ export class Battle {
     if(s.target === 'ally' && tgtU) { if(!victims.includes(tgtU)) victims.push(tgtU); }
     for(const v of victims){
       if(!v.alive) continue;
-      if(s.heal){ if(v.side === u.side){ this.heal(v, s.heal + (u.healB || 0)); delete v.st.burn; } if(s.el) this.applyUnit(v, s.el, u); continue; }
+      if(s.heal){ if(v.side === u.side){ this.heal(v, s.heal + (u.healB || 0) + (u.skLv && u.skLv[sid] >= 2 ? 4 : 0)); delete v.st.burn; } if(s.el) this.applyUnit(v, s.el, u); continue; }
       const enemy = v.side !== u.side;
       if(enemy && s.pow !== undefined){
         const c = this.calc(u, v, s);
