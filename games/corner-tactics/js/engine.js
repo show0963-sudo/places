@@ -8,7 +8,7 @@ import * as SkeletonUtils from '../lib/addons/utils/SkeletonUtils.js';
 import { key } from './hex.js';
 
 export { THREE };
-export const E = { renderer: null, scene: null, camera: null, sun: null, hemi: null, models: {}, clips: {}, props: {}, low: false,
+export const E = { parts: {}, modelParts: {}, glints: [], renderer: null, scene: null, camera: null, sun: null, hemi: null, models: {}, clips: {}, props: {}, low: false,
   board: null, tileY: new Map(), overlays: new Map(), camT: new THREE.Vector3(), camYaw: -0.55, camDist: 23, camPitch: 0.92, shake: 0 };
 export const S = 1.25, HW = 2 * S, HZ = 1.5 * 1.1547 * S;
 export const ACT = {
@@ -56,18 +56,71 @@ export async function loadAssets(onProgress){
     if(f === 'items' || f.startsWith('env_')){ g.scene.children.forEach(c => { E.props[c.name] = c; c.updateMatrixWorld(true); }); continue; }
     g.scene.traverse(o => { if(o.isMesh){ o.castShadow = true; o.frustumCulled = false; } });
     E.models[f] = g.scene;
+    // 뼈에 붙은 부품(무기·방패·투구·망토)은 다른 영웅도 입을 수 있게 따로 모아 둬요
+    const parts = []; g.scene.traverse(o => { if(o.isMesh && !o.isSkinnedMesh && o.parent && !o.parent.isScene && o.parent.type === 'Bone'){ parts.push(o.name); E.parts[o.name] = { mesh: o, bone: o.parent.name }; } });
+    E.modelParts[f] = parts;
   }
 }
 
 /* ---------- 인물 ---------- */
+/* 장비 입히기: gear = [{ slot, mesh, tier, up, gem, color }] — 티어가 높을수록 빛나고, 영웅·전설은 반짝임과 발밑 빛이 생겨요 */
+const TIER_HEX = [0x9aa0a6, 0x34c759, 0x2f8cff, 0xaf52de, 0xff9f0a];
+let _spark = null;
+function sparkTex(){ if(_spark) return _spark; const c = document.createElement('canvas'); c.width = c.height = 32; const g = c.getContext('2d'); const r = g.createRadialGradient(16, 16, 0, 16, 16, 16); r.addColorStop(0, 'rgba(255,255,255,1)'); r.addColorStop(.3, 'rgba(255,255,255,.6)'); r.addColorStop(1, 'rgba(255,255,255,0)'); g.fillStyle = r; g.fillRect(0, 0, 32, 32); _spark = new THREE.CanvasTexture(c); return _spark; }
+function tintPart(obj, tier, up, mats, strong){
+  const col = new THREE.Color(TIER_HEX[tier]);
+  obj.traverse(o => {
+    if(!o.isMesh) return; o.material = o.material.clone(); mats.push(o.material); o.castShadow = true;
+    if(tier > 0) o.material.color.lerp(col, strong ? 0.35 + tier * 0.1 : tier * 0.06);
+    if(o.material.emissive){ o.material.emissive.copy(col); o.material.emissiveIntensity = [0, 0.1, 0.22, 0.38, 0.6][tier] * (strong ? 0.5 : 1) + up * 0.05; }
+  });
+}
+function addGlint(host, tier, n, spread){
+  const g = new THREE.Group(); g.userData.tier = tier; host.add(g);
+  for(let i = 0; i < n; i++){ const s = new THREE.Sprite(new THREE.SpriteMaterial({ map: sparkTex(), color: TIER_HEX[tier], transparent: true, depthWrite: false, blending: THREE.AdditiveBlending })); s.userData.o = Math.random() * 6.28; s.userData.r = spread * (0.5 + Math.random() * 0.5); s.userData.h = Math.random(); g.add(s); }
+  E.glints.push(g); return g;
+}
+function dressGear(c, gear){
+  let best = 0;
+  for(const it of gear){
+    if(!it) continue; best = Math.max(best, it.tier);
+    if(it.gem){ // 장신구: 어깨 위를 도는 보석
+      const gem = new THREE.Mesh(new THREE.OctahedronGeometry(0.13), new THREE.MeshStandardMaterial({ color: it.gem, emissive: it.gem, emissiveIntensity: 0.6 + it.tier * 0.15, roughness: 0.2, metalness: 0.4 }));
+      const piv = new THREE.Group(); piv.position.y = 1.9; piv.add(gem); gem.position.set(0.55, 0, 0); c.wrap.add(piv); piv.userData.spin = 1.4; E.glints.push(piv);
+      if(it.tier >= 2) addGlint(gem, it.tier, 3, 0.25);
+      continue;
+    }
+    const part = E.parts[it.mesh]; let obj = null;
+    if(part){ const bone = c.root.getObjectByName(part.bone); if(!bone) continue; obj = part.mesh.clone(true); bone.add(obj); }
+    else if(E.props[it.mesh]){ obj = c.addItem(it.mesh, it.slot === 'off' ? c.slotL : c.slotR); if(!obj) continue; }
+    else continue;
+    tintPart(obj, it.tier, it.up || 0, c.mats, it.slot === 'cape');
+    if(it.tier >= 3 && (it.slot === 'weapon' || it.slot === 'off')) addGlint(obj, it.tier, it.tier === 4 ? 6 : 4, 0.45);
+  }
+  if(best >= 4){ // 전설: 발밑에 도는 빛
+    const aura = new THREE.Mesh(new THREE.RingGeometry(0.85, 1.05, 48), new THREE.MeshBasicMaterial({ color: TIER_HEX[4], transparent: true, opacity: 0.55, depthWrite: false, blending: THREE.AdditiveBlending }));
+    aura.rotation.x = -Math.PI / 2; aura.position.y = 0.05; c.wrap.add(aura); aura.userData.pulse = true; E.glints.push(aura);
+  }
+}
+export function updateGlints(t){
+  for(let i = E.glints.length - 1; i >= 0; i--){
+    const g = E.glints[i];
+    let top = g; while(top.parent) top = top.parent;
+    if(!top.isScene){ E.glints.splice(i, 1); continue; }
+    if(g.userData.spin){ g.rotation.y = t * g.userData.spin; g.children[0].rotation.y = t * 3; g.position.y = 1.9 + Math.sin(t * 2) * 0.08; continue; }
+    if(g.userData.pulse){ g.material.opacity = 0.35 + Math.sin(t * 3) * 0.2; g.scale.setScalar(1 + Math.sin(t * 1.5) * 0.05); continue; }
+    g.children.forEach(s => { const k = (t * 0.6 + s.userData.h) % 1; const a = s.userData.o + t * 1.8; s.position.set(Math.cos(a) * s.userData.r, k * 0.9 - 0.1, Math.sin(a) * s.userData.r); s.scale.setScalar(0.18 * (1 - Math.abs(k - 0.5) * 1.6)); s.material.opacity = 1 - k; });
+  }
+}
 // 외곽선: 뒷면만 그린 복사본을 법선 방향으로 살짝 부풀려요 (뼈대 애니메이션도 같이 따라가요)
 function outlineMat(color, w){
   const m = new THREE.MeshBasicMaterial({ color, side: THREE.BackSide });
   m.onBeforeCompile = sh => { sh.vertexShader = sh.vertexShader.replace('#include <begin_vertex>', `#include <begin_vertex>\n transformed += normalize(normal) * ${w.toFixed(3)};`); };
   return m;
 }
-export function makeUnit(model, { hide = [], tint = null, weapon = null, shield = null, scale = 1, outline = 0x241c2a } = {}){
+export function makeUnit(model, { hide = [], tint = null, weapon = null, shield = null, scale = 1, outline = 0x241c2a, gear = null } = {}){
   const root = SkeletonUtils.clone(E.models[model]);
+  if(gear) hide = hide.concat(E.modelParts[model] || []);
   const mats = []; const lines = [];
   root.traverse(o => {
     if(!o.isMesh) return;
@@ -84,9 +137,10 @@ export function makeUnit(model, { hide = [], tint = null, weapon = null, shield 
     o.parent.add(c);
   }
   const slotR = root.getObjectByName('handslot.r'), slotL = root.getObjectByName('handslot.l');
-  const addItem = (name, slot) => { if(!name || !slot || !E.props[name]) return; const it = E.props[name].clone(true); it.traverse(o => { if(o.isMesh){ o.material = o.material.clone(); mats.push(o.material); o.castShadow = true; } }); slot.add(it); };
+  const addItem = (name, slot) => { if(!name || !slot || !E.props[name]) return; const it = E.props[name].clone(true); it.traverse(o => { if(o.isMesh){ o.material = o.material.clone(); mats.push(o.material); o.castShadow = true; } }); slot.add(it); return it; };
   addItem(weapon, slotR); addItem(shield, slotL);
   const wrap = new THREE.Group(); wrap.add(root); root.scale.setScalar(scale * 0.92);
+  if(gear) dressGear({ root, wrap, mats, slotR, slotL, addItem }, gear);
   const mixer = new THREE.AnimationMixer(root); const actions = {};
   const act = n => { if(!actions[n]){ const c = E.clips[n]; if(!c) return null; actions[n] = mixer.clipAction(c); } return actions[n]; };
   mats.forEach(m => { if(m.emissive){ m.userData.be = m.emissive.clone(); m.userData.bi = m.emissiveIntensity; } });

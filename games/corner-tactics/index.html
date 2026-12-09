@@ -21,30 +21,16 @@
 
 <div class="screen" id="title" hidden>
   <div class="title-card glass">
-    <small class="kicker">게임방 대표작 · 1막 잿빛 국경</small>
+    <small class="kicker">게임방 7호작 · 1막 잿빛 국경</small>
     <h1>모서리 전술기</h1>
     <p>한 칸의 선택이 판을 뒤집는 턴제 전술. 기름에 불을, 물에 번개를. 빠른 영웅으로 차례를 당겨 연계를 이어 가요.</p>
-    <ul class="feat"><li>🔥 원소 지형 연계</li><li>⚡ 속도 게이지 · 차례 당기기</li><li>☀️🌙⭐ 문장 시너지 · 리더 효과</li><li>🎯 결과가 늘 같은 피해 미리보기</li></ul>
-    <button class="btn primary big" id="goParty">출정 준비</button>
+    <ul class="feat"><li>🔥 원소 지형 연계</li><li>⚡ 속도 게이지 · 차례 당기기</li><li>☀️🌙⭐ 문장 시너지 · 리더 효과</li><li>🎯 결과가 늘 같은 피해 미리보기</li><li>🛡️ 입은 대로 보이는 장비 5칸 · 5등급</li><li>🗺️ 전장 9곳 · 막 단위로 열리는 세계</li></ul>
+    <button class="btn primary big" id="goParty">원정 시작</button>
   </div>
 </div>
 
-<div class="screen" id="party" hidden>
-  <div class="party-wrap">
-    <div class="party-main glass">
-      <div class="ph"><b>원정대 편성</b><small>영웅 4명을 고르세요. 맨 앞이 리더예요. 편성 줄에서 눌러 리더를 바꿔요.</small></div>
-      <div id="partyRow" class="party-row"></div>
-      <div id="synergy" class="synergy"></div>
-      <div id="leaderInfo" class="leader-info"></div>
-      <div id="heroGrid" class="hero-grid"></div>
-    </div>
-    <div class="party-side glass">
-      <b>1막 · 잿빛 국경</b>
-      <div id="stageList" class="stage-list"></div>
-      <button class="btn primary big" id="startBattle">전투 시작</button>
-    </div>
-  </div>
-</div>
+<div class="screen" id="world" hidden></div>
+<div class="screen" id="team" hidden></div>
 
 <div id="hud" hidden>
   <div class="top glass"><span id="round" class="round">1라운드</span><div id="timeline" class="timeline"></div></div>
@@ -57,13 +43,17 @@
 </div>
 <div id="banner" class="banner glass" hidden></div>
 <div id="toast" class="toast glass" hidden></div>
+<div class="screen dim" id="modal" hidden></div>
 
 <div class="screen dim" id="result" hidden>
   <div class="res-card glass"><h2 id="resTitle">승리</h2><div id="resStars" class="res-stars"></div><p id="resInfo"></p>
-    <div class="res-btns"><button class="btn" id="resParty">편성으로</button><button class="btn" id="resRetry">다시 하기</button><button class="btn primary" id="resNext">다음 전장</button></div></div>
+    <div id="resXp" class="res-xp"></div><div id="resLoot" class="res-loot"></div><div id="rankSubmit"></div>
+    <div class="res-btns"><button class="btn" id="resParty">세계 지도</button><button class="btn" id="resGear">원정대 · 장비</button><button class="btn" id="resRetry">다시 하기</button><button class="btn primary" id="resNext">다음 전장</button></div></div>
 </div>
 
 <script src="../shared/autoq.js"></script>
+<script src="../shared/rank.js"></script>
+<script>window.addEventListener("load",()=>{ if(window.GameRank) GameRank.init("corner").catch(()=>{}); });</script>
 <script type="module" src="js/main.js"></script>
 <script src="../../shared/nook-rail.js" data-mode="float" defer></script>
 <script src="../shared/fullscreen.js" data-pos="br"></script>
