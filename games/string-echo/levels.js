@@ -176,6 +176,26 @@ const STAGES = [];
   b.seg(['    X   ', '########']);
   STAGES.push(Object.assign(b.done(), {name:'여운의 다리', sub:'공명 꽃을 밟고 높이 튀어 올라요', sky:['#3A2E6B', '#8E7BD8', '#FFC3D8', '#FFE7C2'], hill:['#F3C6E0', '#C3A3E0', '#8A77C2', '#2E2752'], acc:'#C86BFF', abil:['G', 'D', 'A', 'E'], bonus:true, par:170}));
 })();
+// 8. 오르간 숲 입구 — 보너스: 오르간 관(V)이 숨을 쉬면 바람 기둥이 위로 밀어 올려요
+(function(){ const b = new Builder();
+  b.seg(['        ', '  P  n  ', '########']);
+  b.seg(['       *    ', '      ===   ', '            ', '            ', '            ', '     n      ', '            ', '  K  V   n  ', '############']);
+  b.seg(['   n  s  n  ', '############']);
+  b.seg(['  n   ', '    V ', '######']);
+  b.up(8).seg(['   n   n  ', '##########']);
+  b.seg(['  n  w  n   ', '############']);
+  b.down(8).seg(['   K  n   ', '##########']);
+  b.seg(['     n n    ', '            ', '    V       ', '#####      ']);
+  b.seg(['   n  t  n  ', '############']);
+  b.seg(['            *  ', '           === ', '               ', '               ', '               ', '               ', '               ', '               ', '  n   V   b  n ', '###############']);
+  b.gate(['A', 'G', 'D', 'E']).seg(['             ', '   H   n   K ', '#############']);
+  b.seg(['  n   ', '   V  ', '######']);
+  b.up(8).seg(['                 ', '  n  o    n    * ', '#################']);
+  b.down(8).seg(['   n   n   ', '  J  V  J  ', '###########']);
+  b.seg(['  C  n  w  n   ', '  C            ', '  C            ', '  C   k     n  ', '###############']);
+  b.seg(['    X   ', '########']);
+  STAGES.push(Object.assign(b.done(), {name:'오르간 숲 입구', sub:'오르간 관이 숨 쉴 때 바람을 타요', sky:['#10333A', '#1F5E66', '#5FA8A0', '#F2D7A6'], hill:['#7FB8A8', '#4E8C82', '#2C5E5A', '#0F2A2E'], acc:'#E0A84A', abil:['G', 'D', 'A', 'E'], bonus:true, par:100}));
+})();
 // 3번째 악보: 보스 스테이지는 진입로에 1개뿐이라 숨은 곳 2개를 더 둬요
 STAGES.forEach(s => { s.sheets = 0; for(const r of s.rows) for(const ch of r) if(ch === '*') s.sheets++; });
 const api = {STAGES, ROWS};
