@@ -127,6 +127,7 @@ const ACH = [
   {id:'practiceClean', name:'고친 구간', desc:'구간 연습에서 놓침 없이 95% 이상'},
   {id:'chain1', name:'첫 별자리', desc:'별자리 음표 셋을 모두 좋아요 이상으로 이어요'},
   {id:'chain30', name:'밤하늘 지도', desc:'별자리를 누적 30개 이어요'},
+  {id:'goldBar10', name:'황금 박자', desc:'황금 마디를 모두 완벽으로 누적 10번 연주해요'},
   {id:'heart25', name:'두근두근', desc:'하트 음표를 좋아요 이상으로 누적 25개 눌러요'},
   {id:'heartSave', name:'기사회생', desc:'체력이 30% 아래일 때 하트 음표로 살아나요'},
   {id:'gold30', name:'금화 연주', desc:'금화 음표를 완벽으로 누적 30개 눌러요'},
@@ -369,6 +370,8 @@ function gimmicks(T, b0, energy, d){
   }
   // 금화 음표: 난수를 쓰지 않아 악보가 그대로예요. 완벽으로 누르면 동전 +1
   for(const n of inBar){ if(n.len || n.flip || n.ghost || n.mate || n.chain || n.gold) continue; const h = Math.sin(n.t * 91.7 + b0 * 13.3) * 43758.5453; if(h - Math.floor(h) < (d === 1 ? .05 : .07)) n.gold = true; }
+  // 황금 마디: 가끔 한 마디가 금빛으로 빛나요. 그 안의 완벽은 점수 두 배, 모두 완벽이면 보너스
+  if(b0 >= 16 && inBar.length >= 3 && (T.lastGB == null || b0 - T.lastGB >= 24)){ const h = Math.sin(b0 * 12.9898 + T.notes.length * .37) * 43758.5453; if(h - Math.floor(h) < .09){ T.lastGB = b0; const gb = {b0, t0:beatTime(T, b0), t1:beatTime(T, b0 + 4), n:inBar.length, p:0, miss:false}; (T.gbars = T.gbars || []).push(gb); inBar.forEach(n => n.gbar = gb); } }
   // 하트 음표: 좋아요 이상이면 체력이 차요. 금화처럼 난수 없이 정해져요
   for(const n of inBar){ if(n.len || n.flip || n.ghost || n.mate || n.chain || n.gold || n.heart) continue; const h = Math.sin(n.t * 53.1 + b0 * 7.9) * 24634.6345; if(h - Math.floor(h) < (d === 1 ? .035 : .028)) n.heart = true; }
 }
@@ -562,6 +565,8 @@ function hit(n, k, dt){
   const x = hitX(), y = laneY(n.lane);
   if(n.gold && k === 'p'){ goldC++; save.stats.goldP = (save.stats.goldP || 0) + 1; if(save.stats.goldP >= 30) grant('gold30'); pops.push({s:'금화 +1', t:.6, max:.6}); for(let i = 0; i < 8; i++){ const a = -Math.PI * (.2 + Math.random() * .6), v = 160 + Math.random() * 160; fx.push({x, y:y - 46, vx:Math.cos(a) * v, vy:Math.sin(a) * v, t:.7, max:.7, c:i % 2 ? '#FFD23F' : '#FFF3B0', r:3}); } }
   else if(n.gold && !n.goldLost){ n.goldLost = true; }
+  if(n.gbar){ const gb = n.gbar; if(k === 'p'){ pts += Math.round(300 * (1 + Math.min(combo, 200) / 100)); gb.p++; save.stats.goldBarP = (save.stats.goldBarP || 0) + 1; fx.push({ring:true, x, y, t:.3, max:.3, c:'#FFD23F'}); } else gb.miss = true;
+    if(!gb.miss && gb.p >= gb.n && !gb.done){ gb.done = true; const bonus = 2000; pts += bonus; save.stats.goldBars = (save.stats.goldBars || 0) + 1; if(save.stats.goldBars >= 10) grant('goldBar10'); pops.push({s:`황금 마디 완벽! +${bonus.toLocaleString()}`, t:1.1, max:1.1, big:true}); ripples.push({t:.7, max:.7, big:true}); sfx('fever'); } }
   if(n.heart && k !== 'o' && !n.healed){ n.healed = true; const was = life; life = Math.min(100, life + 18); heartC++; save.stats.hearts = (save.stats.hearts || 0) + 1; if(save.stats.hearts >= 25) grant('heart25'); if(was < 30){ save.stats.heartSaves = (save.stats.heartSaves || 0) + 1; grant('heartSave'); }
     pops.push({s:was < 100 ? `체력 +${Math.round(life - was)}` : '하트!', t:.7, max:.7}); fx.push({ring:true, x, y:(n.lane === 0 ? laneY(1) - 70 : y - 40), t:.4, max:.4, c:'#FF6B8A'}); for(let i = 0; i < 9; i++){ const a = -Math.PI * (.15 + Math.random() * .7), v = 120 + Math.random() * 150; fx.push({x, y:y - 46, vx:Math.cos(a) * v, vy:Math.sin(a) * v, t:.75, max:.75, c:i % 2 ? '#FF6B8A' : '#FFD0DA', r:3}); } }
   if(n.ghost && k === 'p'){ save.stats.ghostP = (save.stats.ghostP || 0) + 1; if(save.stats.ghostP >= 50) grant('ghost50'); for(let i = 0; i < 6; i++){ const a = Math.random() * TAU; fx.push({x, y, vx:Math.cos(a) * 160, vy:Math.sin(a) * 160, t:.6, max:.6, c:'#9DB0FF', r:3}); } }
@@ -595,6 +600,7 @@ function restPass(rs){
 function miss(n, isTail){
   if(cur.song.boss && !bossBroken && bossHp > 0) bossHp = Math.min(1, bossHp + .5 / Math.max(1, T.notes.length));
   if(!isTail) hitLog.push([n.t, null, 'm']);
+  if(n.gbar) n.gbar.miss = true;
   counts.m++; judged++; combo = 0; missFlash = .35; if(fever) pops.push({s:'피버 끝', t:.6, max:.6, dim:true}); fever = 0;
   const shoe = 1 - save.perk.shoe * .12;
   const base = mode === 'tempo' ? 0 : isTail ? 5 : cur.diff === 0 ? 6 : cur.diff === 1 ? 9 : 11;
@@ -1196,6 +1202,12 @@ function drawStageFx(now, beat, stage, sp, dt){
   if(bk < .25 && state === 'play'){ const a = (1 - bk / .25) * (.10 + feverK * .14), x = W * (1 - bk / .25 * 1.4) + 100;
     const lg = ctx.createLinearGradient(x - 160, 0, x + 160, 0); lg.addColorStop(0, 'rgba(255,255,255,0)'); lg.addColorStop(.5, `rgba(255,255,255,${a * 3})`); lg.addColorStop(1, 'rgba(255,255,255,0)');
     ctx.fillStyle = lg; ctx.beginPath(); ctx.moveTo(x - 100, 0); ctx.lineTo(x + 60, 0); ctx.lineTo(x - 40, gy); ctx.lineTo(x - 200, gy); ctx.fill(); }
+  // 황금 마디: 무대가 금빛으로 물들고 위에 띠가 떠요
+  if(T && T.gbars && state === 'play'){ const g = T.gbars.find(g => now > g.t0 - .6 && now < g.t1 + .3); if(g){ const k = clamp(Math.min((now - g.t0 + .6) / .6, (g.t1 + .3 - now) / .3), 0, 1), ok = !g.miss;
+      const gg = ctx.createLinearGradient(0, 0, 0, gy); gg.addColorStop(0, `rgba(255,200,50,${.42 * k})`); gg.addColorStop(.6, `rgba(255,215,90,${.06 * k})`); gg.addColorStop(1, `rgba(255,185,30,${.32 * k})`); ctx.fillStyle = gg; ctx.fillRect(0, 0, W, gy);
+      for(let i = 0; i < 14; i++){ const sx = (i * 137 + now * 60) % W, sy = (i * 71 + now * 40 * (1 + i % 3)) % gy; ctx.fillStyle = `rgba(255,236,150,${.55 * k})`; ctx.beginPath(); ctx.arc(sx, gy - sy, 2 + i % 3, 0, TAU); ctx.fill(); }
+      ctx.save(); ctx.globalAlpha = k; ctx.font = '800 15px Pretendard, sans-serif'; ctx.textAlign = 'center'; const tx = W / 2, ty = 104, label = ok ? `✦ 황금 마디 · 완벽 ×2  ${g.p}/${g.n}` : '황금 마디 · 아쉬워요'; const tw = ctx.measureText(label).width + 30;
+      ctx.fillStyle = ok ? 'rgba(255,196,40,.92)' : 'rgba(120,120,130,.7)'; roundRect(tx - tw / 2, ty - 18, tw, 30, 15); ctx.fill(); ctx.fillStyle = ok ? '#5A3B00' : '#fff'; ctx.fillText(label, tx, ty + 2); ctx.restore(); } }
   if(feverK > .02){
     // 무대 위아래 색 띠 + 박자 따라 커지는 막대(이퀄라이저)
     const fb = ctx.createLinearGradient(0, 0, 0, gy); fb.addColorStop(0, hexA(stage.acc, .22 * feverK)); fb.addColorStop(.5, hexA(stage.acc, 0)); fb.addColorStop(1, hexA('#FF9F1C', .12 * feverK)); ctx.fillStyle = fb; ctx.fillRect(0, 0, W, gy);

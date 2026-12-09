@@ -81,7 +81,8 @@ const CHARMS = {
   spring: {name:'용수철', desc:'대청소 게이지가 50% 빨리 차요', col:'#FF9500'},
   thorn:  {name:'압정 팔찌', desc:'붙어서 때린 적에게 압정이 되돌려 찔러요', col:'#8E5BE0'},
   compass:{name:'작업실 나침반', desc:'층에 들어서면 계단과 방 사건 자리가 지도에 보여요', col:'#00A39A'},
-  plaster:{name:'반창고 뭉치', desc:'층마다 한 번, 쓰러질 피해를 받아도 체력 1로 버텨요', col:'#F2A96B'}
+  plaster:{name:'반창고 뭉치', desc:'층마다 한 번, 쓰러질 피해를 받아도 체력 1로 버텨요', col:'#F2A96B'},
+  piggy:  {name:'돼지 저금통', desc:'계단을 내려갈 때마다 가진 동전의 10%가 이자로 붙어요', col:'#FF8FB1'}
 };
 function revealCompass(){
   const mark = (x, y, r) => { for(let yy = y - r; yy <= y + r; yy++) for(let xx = x - r; xx <= x + r; xx++) if(inMap(xx, yy)) seen[yy * mw + xx] = 1; };
@@ -140,6 +141,7 @@ const ACH = [
   {id:'charm', name:'첫 부적', desc:'부적을 처음 차요'},
   {id:'mods4', name:'별별 날', desc:'정전·마감 날·창고 대방출·조용한 밤을 모두 겪어요'},
   {id:'charm5', name:'부적 수집가', desc:'부적 다섯 가지를 모두 차 봐요'},
+  {id:'piggy150', name:'티끌 모아 태산', desc:'돼지 저금통 이자로 동전을 누적 150개 받아요'},
   {id:'charmAll', name:'부적 상자 완성', desc:'부적 여덟 가지를 모두 차 봐요'},
   {id:'thorn10', name:'따끔한 손님', desc:'압정 팔찌로 적을 누적 10마리 쓰러뜨려요'},
   {id:'plaster3', name:'한 번만 더', desc:'반창고 뭉치로 쓰러질 뻔한 순간을 누적 3번 버텨요'},
@@ -980,6 +982,7 @@ function descend(){
   const ai = areaIdx();
   if(((run.floor - 1) % FLOORS_PER === 0 && run.floor <= TOTAL_FLOORS) || run.floor === TOTAL_FLOORS + 1) showAreaCard();
   else toast(`${run.floor}층`);
+  if(charmIs('piggy') && run.gold > 0){ const add = Math.min(30 + run.floor * 2, Math.max(1, Math.floor(run.gold * .1))); run.gold += add; save.stats.piggyGold = (save.stats.piggyGold || 0) + add; if(save.stats.piggyGold >= 150) grant('piggy150'); setTimeout(() => { texts.push({x:run.x + .5, y:run.y - .6, v:'저금통 +' + add, t:1.2, c:'#FF8FB1'}); for(let i = 0; i < 10; i++){ const a = -Math.PI * Math.random(); fx.push({x:run.x + .5, y:run.y + .2, vx:Math.cos(a) * 2, vy:Math.sin(a) * 2.6, t:.7, c:i % 2 ? '#FFD23F' : '#FF8FB1', r:3}); } sfx('gold'); updateHud(); }, 450); log(`돼지 저금통에서 이자 ${add}동전이 나왔어요`); }
   buildFloor();
   $('stairBtn').hidden = true;
   stairFade = 1;
