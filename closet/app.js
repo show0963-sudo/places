@@ -1439,7 +1439,7 @@ async function renderFit(){
       <div class="spread"><h2><span class="lt">사진으로 입어 보기 ${tip('내 전신 사진에 옷장 옷 사진을 입혀서 실제로 입은 모습을 만들어요. 내 사진과 결과는 이 기기에만 저장되고, 만들 때만 이미지 생성 서비스로 보내요(서버에 남기지 않아요).')}</span></h2><span class="small muted" id="fitLeft"></span></div>
       <div class="fit-pair">
         <div class="fit-me">${me ? `<img src="${me}" alt="내 사진">` : `<div class="fit-ph">${ico('user','style="width:40px;height:40px;opacity:.35"')}<b>내 전신 사진</b><span class="small muted">정면, 머리부터 발끝까지, 몸에 붙는 옷이면 더 정확해요</span></div>`}
-          <div class="fit-me-act"><button class="btn sm" id="meUp">${ico('camera')}${me?'바꾸기':'사진 올리기'}</button>${ok ? `<button class="btn sm ghost" id="meGen" data-tier="plus" data-tier-what="치수로 내 모델 만들기" data-tip="사진 대신 내 키·몸무게·둘레로 비슷한 체형의 모델 사진을 만들어요(900토큰).">${ico('palette')}치수로 만들기</button>` : ''}</div>
+          <div class="fit-me-act"><button class="btn sm primary" id="meCam" data-tip="자세를 맞추면 3초 뒤 저절로 찍혀요. 영상은 이 기기 안에서만 봐요.">${ico('camera')}카메라로 찍기</button><button class="btn sm" id="meUp">${ico('image')}${me?'다른 사진':'사진 올리기'}</button>${ok ? `<button class="btn sm ghost" id="meGen" data-tier="plus" data-tier-what="치수로 내 모델 만들기" data-tip="사진 대신 내 키·몸무게·둘레로 비슷한 체형의 모델 사진을 만들어요(900토큰).">${ico('palette')}치수로 만들기</button>` : ''}</div>
         </div>
         <div class="fit-out">${curUrl ? `<img src="${curUrl}" alt="입은 모습">` : `<div class="fit-ph">${ico('fit','style="width:40px;height:40px;opacity:.35"')}<b>입은 모습</b><span class="small muted">옷을 고르고 [입혀 보기]를 눌러요</span></div>`}
           <div class="fit-prog" id="fitProg" hidden><span class="spin"></span><span id="fitProgT">만드는 중이에요</span></div>
@@ -1468,6 +1468,11 @@ async function renderFit(){
   $$('[data-tlook]', v).forEach(bt => bt.onclick = () => { fitFromLook(recs.looks[+bt.dataset.tlook]); renderFit(); });
   $$('[data-pose]', v).forEach(bt => bt.onclick = () => { S.fitPose=bt.dataset.pose; $$('[data-pose]', v).forEach(x => x.classList.toggle('on', x===bt)); });
   $$('[data-rv]', v).forEach(bt => bt.onclick = () => { S.fitView=bt.dataset.rv; renderFit(); });
+  $('#meCam', v).onclick = async () => {
+    try { const m = await import('../shared/pose/capture.js');
+      m.openPoseCapture({ title:'입어 보기용 전신 사진', sub:'정면으로 서서 머리부터 발끝까지 보이면 3초 뒤 찍혀요', onShot:async blob => { const r=await shrink(new File([blob], 'me.jpg', {type:'image/jpeg'}), 1280); await DB.put('photos', r.blob, 'fit:me'); fitDrop('fit:me'); toast('내 전신 사진을 이 기기에 저장했어요'); renderFit(); } });
+    } catch(e){ toast('카메라 화면을 열지 못했어요. 사진 올리기로 넣어 주세요'); }
+  };
   $('#meUp', v).onclick = () => { const inp=document.createElement('input'); inp.type='file'; inp.accept='image/*'; inp.onchange = async () => { const f=inp.files[0]; if(!f) return; const r=await shrink(f, 1280); await DB.put('photos', r.blob, 'fit:me'); fitDrop('fit:me'); toast('내 사진을 이 기기에 저장했어요'); renderFit(); }; inp.click(); };
   const g=$('#meGen', v); g && (g.onclick = () => fitRun('model'));
   $('#fitGo', v).onclick = () => fitRun('tryon');
