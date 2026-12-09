@@ -154,6 +154,8 @@ h3{font-size:17px;margin:30px 4px 12px}
 .feed li a{display:grid;grid-template-columns:52px 1fr auto;gap:12px;align-items:center;padding:8px 10px;border-radius:14px;color:inherit;text-decoration:none}
 .feed li a:hover{background:var(--chip-bg)}
 .feed li img{width:52px;aspect-ratio:16/10;object-fit:cover;border-radius:8px}
+.aim-re{float:right;border:0;border-radius:999px;padding:5px 12px;font:600 12px/1.2 inherit;font-family:inherit;background:var(--chip-bg);color:inherit;cursor:pointer}
+.aim li .tg{font-size:11px;font-weight:700;color:var(--accent);background:var(--accent-soft);border-radius:999px;padding:3px 9px;white-space:nowrap}
 .feed li b{display:block;font-size:14px}.feed li small{font-size:12px;color:var(--txt-3)}
 .feed li .st{width:26px;height:26px;border-radius:50%;display:grid;place-items:center;font-size:13px;font-weight:800;background:linear-gradient(135deg,#FFE08A,#FFB800);color:#5A3B00}
 .feed li + li{border-top:1px solid var(--chip-bg)}
@@ -247,6 +249,8 @@ h3{font-size:17px;margin:30px 4px 12px}
   <section class="card mine" id="mine"></section>
   <h3 id="feedH" hidden>최근 받은 업적</h3>
   <section class="card feed" id="feed" hidden></section>
+  <h3 id="aimH" hidden>오늘 노려 볼 업적 <button type="button" class="aim-re" id="aimRe">다시 고르기</button></h3>
+  <section class="card feed aim" id="aim" hidden></section>
   <div id="roomSlot"></div>
 
   <h3>랭킹</h3>
@@ -275,7 +279,7 @@ h3{font-size:17px;margin:30px 4px 12px}
     {href:'starshard-squad/', id:'starshard', n:'별조각 원정대', media:'star', st:'업데이트', tags:['3D 액션 로그라이트', '6호작'], d:'꼬마 영웅 다섯이 해골 군단에게서 별조각을 되찾아요. 끌어서 조준하는 기술, 모아 치기, 영웅마다 다른 필살기. 섬 다섯 곳, 별똥을 떨어뜨리는 점성 해골, 보스 다섯, 축복 41종, 끝없는 탑 랭킹.', key:'starshard.save.v1', ach:54, played:s => (s.stats || {}).runs > 0, line:s => `최고 ${fmt((s.best || {}).score)}점 · 탑 ${(s.best || {}).tower || 0}층`, boards:[['week-' + wk, '이번 주'], ['score', '원정 점수']]},
     {href:'week01-ink-garden/', id:'ink-garden', n:'잉크 정원', media:'ink', st:'업데이트', tags:['로그라이트 서바이벌', '2호작'], d:'번지는 잉크를 지우면 꽃이 피는 10분 서바이벌. 종이 위에 수채화처럼 번지는 얼룩, 대시·정령 기술·꽃폭풍 필살기. 정령 5명, 무기 11종과 진화, 대시 자국을 남기는 먹물 발자국, 정원 4곳, 먹 서재의 보스 묵향 서예가, 끌어당기는 먹물 소용돌이, 가끔 날아드는 금빛 나비.', key:'inkgarden.v2', ach:51, played:s => (s.stats || {}).runs > 0, line:s => `${fmt(s.stats.runs)}판 · 처치 ${fmt(s.stats.kills)}`, boards:[['week:' + wk, '이번 주'], ['all:0', '종이 정원 최고']]},
     {href:'one-stroke-tidy/', id:'one-stroke', n:'한 붓 정리', media:'puzzle', st:'업데이트', tags:['퍼즐', '3호작'], d:'선 하나로 모든 칸을 지나 방을 정리해요. 손에 잡힐 듯한 물건들이 상자로 쏙 들어가요. 방 8곳 퍼즐 96개, 내 방을 만드는 정리 공방과 매일 바뀌는 고양이 손님 방, 순서 도장, 최고 기록 유령, 오늘의 퍼즐, 3분 타임어택 랭킹.', key:'onestroke.v1', ach:41, played:s => sum(s.stars) > 0, line:s => `별 ${sum(s.stars)}/288 · 푼 퍼즐 ${fmt((s.stats || {}).solved)}`, boards:[['ta-week:' + wk, '이번 주 타임어택'], ['stars', '모은 별']]},
-    {href:'workshop-quest/', id:'workshop', n:'작업실 탐험', media:'rpg', st:'업데이트', tags:['로그라이트 RPG', '4호작'], d:'집 아래 다섯 구역, 스무 층을 한 칸씩 내려가요. 회전 망치·돌진·대청소 기술, 보스 5종, 끌어당기는 자석 로봇, 따라 움직이는 그림자, 현상금 게시판, 피해를 절반으로 막는 수호 석상과 동전을 던지는 소원 우물, 작업대 영구 강화, 5층마다 창고지기가 나오는 깊은 창고 랭킹.', key:'workshop.v1', ach:54, played:s => (s.stats || {}).runs > 0, line:s => `가장 깊이 ${s.stats.deepest || 0}층 · 보스 ${fmt(s.stats.bosses)}`, boards:[['week:' + wk, '이번 주 탐험'], ['deep', '가장 깊이']]},
+    {href:'workshop-quest/', id:'workshop', n:'작업실 탐험', media:'rpg', st:'업데이트', tags:['로그라이트 RPG', '4호작'], d:'집 아래 다섯 구역, 스무 층을 한 칸씩 내려가요. 회전 망치·돌진·대청소 기술, 보스 5종, 끌어당기는 자석 로봇, 따라 움직이는 그림자, 땅속에서 솟는 뿅 두더지, 현상금 게시판, 피해를 절반으로 막는 수호 석상과 동전을 던지는 소원 우물, 작업대 영구 강화, 5층마다 창고지기가 나오는 깊은 창고 랭킹.', key:'workshop.v1', ach:55, played:s => (s.stats || {}).runs > 0, line:s => `가장 깊이 ${s.stats.deepest || 0}층 · 보스 ${fmt(s.stats.bosses)}`, boards:[['week:' + wk, '이번 주 탐험'], ['deep', '가장 깊이']]},
     {href:'metronome-runner/', id:'metronome', n:'메트로놈 러너', media:'rhythm', st:'업데이트', tags:['리듬', '5호작'], d:'박자에 맞춰 뛰고 음표를 터뜨려요. 여섯 무대 18곡 54개 악보, 템포가 바뀌는 보스 곡, 메트로놈 마라톤, 거울 악보·빠른 흐름 도전 옵션, 악기 연습 전 박자 훈련.', key:'metrorun.v1', ach:55, played:s => (s.stats || {}).plays > 0, line:s => `완주 ${fmt(s.stats.passed)}곡 · 마라톤 ${fmt(s.stats.maraBars)}마디`, boards:[['mara-week:' + wk, '이번 주 마라톤'], ['marathon', '마라톤 최고']]}
   ];
   const esc = t => String(t).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -394,6 +398,7 @@ h3{font-size:17px;margin:30px 4px 12px}
       {g:'string-echo', t:'높이 뜬 통통 북공 밑으로 2번 빠져나가기', m:st('stringecho.v1', 'bounceUnder'), n:2},
       {g:'one-stroke', t:'최고 기록 유령 1번 앞지르기', m:st('onestroke.v1', 'ghostWins'), n:1},
       {g:'workshop', t:'살금 덧신으로 기습 5번', m:st('workshop.v1', 'ambush'), n:5},
+      {g:'workshop', t:'솟은 뿅 두더지 바로 때리기 2번', m:st('workshop.v1', 'moleBonk'), n:2},
       {g:'workshop', t:'행운 주사위로 치명타 5번', m:st('workshop.v1', 'diceCrits'), n:5},
       {g:'starshard', t:'사냥 본능 다섯 겹 1번 쌓기', m:st('starshard.save.v1', 'huntMax'), n:1},
       {g:'string-echo', t:'메아리 그림자 1번 떨치기', m:st('stringecho.v1', 'echoBeat'), n:1},
@@ -492,6 +497,7 @@ h3{font-size:17px;margin:30px 4px 12px}
       {g:'string-echo', t:'통통 북공 6마리 쓰러뜨리기', m:st('stringecho.v1', 'bouncers'), n:6},
       {g:'one-stroke', t:'최고 기록 유령 4번 앞지르기', m:st('onestroke.v1', 'ghostWins'), n:4},
       {g:'starshard', t:'질풍 일격 20번', m:st('starshard.save.v1', 'dashStrikes'), n:20},
+      {g:'workshop', t:'뿅 두더지 8마리 쓰러뜨리기', m:st('workshop.v1', 'moles'), n:8},
       {g:'workshop', t:'행운 주사위로 치명타 25번', m:st('workshop.v1', 'diceCrits'), n:25},
       {g:'starshard', t:'사냥 본능 다섯 겹 4번 쌓기', m:st('starshard.save.v1', 'huntMax'), n:4},
       {g:'string-echo', t:'메아리 그림자 5번 떨치기', m:st('stringecho.v1', 'echoBeat'), n:5},
@@ -580,6 +586,20 @@ h3{font-size:17px;margin:30px 4px 12px}
     box.innerHTML = `<ul>${rows.slice(0, 8).map(r => `<li><a href="${esc(r.g.href)}"><img src="media/${r.g.media}.jpg" alt=""><div><b>${esc(r.n)}</b><small>${esc(r.g.n)} · ${esc(r.d)}</small></div><small>${ago(r.t)}</small></a></li>`).join('')}</ul>`;
     box.hidden = false; document.getElementById('feedH').hidden = false;
   })();
+  // 오늘 노려 볼 업적: 해 본 게임의 아직 못 받은 업적 셋을 날마다 골라 줘요(게임마다 하나씩)
+  (() => {
+    const box = document.getElementById('aim'), names = window.GAME_ACH || {}, K = 'games.aim.v1', day = new Date().toISOString().slice(0, 10);
+    let st = {}; try{ st = JSON.parse(localStorage.getItem(K)) || {}; }catch(e){} if(st.day !== day) st = {day, n:0};
+    const pool = G.filter(g => g.key && g.save && names[g.key]).map(g => ({g, left:names[g.key].filter(a => !((g.save.ach || {})[a[0]]))})).filter(x => x.left.length);
+    if(!pool.length) return;
+    const draw = () => {
+      let h = 0; for(const c of day + ':' + st.n) h = (h * 31 + c.charCodeAt(0)) >>> 0; const rnd = () => (h = (h * 1103515245 + 12345) >>> 0) / 4294967296;
+      const gs = pool.slice().sort(() => rnd() - .5).slice(0, 3), rows = gs.map(x => ({g:x.g, a:x.left[Math.floor(rnd() * x.left.length)], n:x.left.length}));
+      box.innerHTML = `<ul>${rows.map(r => `<li><a href="${esc(r.g.href)}"><img src="media/${r.g.media}.jpg" alt=""><div><b>${esc(r.a[1])}</b><small>${esc(r.g.n)} · ${esc(r.a[2])}</small></div><span class="tg">남은 ${r.n}</span></a></li>`).join('')}</ul>`;
+    };
+    draw(); box.hidden = false; document.getElementById('aimH').hidden = false;
+    document.getElementById('aimRe').onclick = () => { st.n++; try{ localStorage.setItem(K, JSON.stringify(st)); }catch(e){} box.style.opacity = .3; setTimeout(() => { draw(); box.style.opacity = ''; }, 160); };
+  })();
   const RG = G.filter(g => g.boards);
   // 종합: 모든 게임 업적 합계로 겨루는 게임방 랭킹
   RG.unshift({id:'hub', n:'종합 업적', boards:[['ach', '모은 업적']], hub:true});
@@ -615,6 +635,7 @@ h3{font-size:17px;margin:30px 4px 12px}
   (function(){
     const box = document.getElementById('news'); if(!box) return;
     const NEWS = [
+      {id:228, g:'workshop', ic:'🐹', t:'뿅 두더지', d:'타일방·페인트실에서 땅속으로 다가와 옆에서 솟아요. 솟은 바로 그 턴에 때리면 두 배 피해'},
       {id:227, g:'starshard', ic:'🐺', t:'사냥 본능 축복', d:'적을 연달아 쓰러뜨릴수록 공격·이동이 다섯 겹까지 쌓여요. 쇠뇌 해골 조준선도 짧고 또렷하게 바꿨어요'},
       {id:227, g:'workshop', ic:'🎲', t:'행운 주사위 부적', d:'치명타가 더 자주 터지고, 터지면 2.4배 피해를 줘요'},
       {id:226, g:'string-echo', ic:'👤', t:'메아리 그림자', d:'5번째 스테이지부터 지나간 자리에서 일어나 1.5초 늦게 내 발자취를 따라와요. 10초 버티거나 A현 공명으로 흩어요'},
