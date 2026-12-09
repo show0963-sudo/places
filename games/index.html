@@ -435,6 +435,8 @@ h3{font-size:17px;margin:30px 4px 12px}
       {g:'string-echo', t:'쉼표 방패로 피해 1번 막기', m:st('stringecho.v1', 'wardBlocks'), n:1},
       {g:'ink-garden', t:'분신이 남은 채로 먹 요술사 1마리 지우기', m:st('inkgarden.v2', 'trickWipes'), n:1},
       {g:'metronome', t:'흔들 판정선으로 1곡 완주', m:st('metrorun.v1', 'driftPasses'), n:1},
+      {g:'workshop', t:'기름칠 전에 기름 깡통 1개 쓰러뜨리기', m:st('workshop.v1', 'oilQuick'), n:1},
+      {g:'one-stroke', t:'불 끄고 방 1개 정리하기', m:st('onestroke.v1', 'darkRooms'), n:1},
       {g:'ink-garden', t:'컴퍼스 펜 끝으로 얼룩 30번 맞히기', m:st('inkgarden.v2', 'compassHits'), n:30},
       {g:'metronome', t:'좁은 판정으로 1곡 완주', m:st('metrorun.v1', 'tightPasses'), n:1},
       {g:'metronome', t:'울렁 흐름으로 1곡 완주', m:st('metrorun.v1', 'wavePasses'), n:1},
@@ -572,6 +574,8 @@ h3{font-size:17px;margin:30px 4px 12px}
       {g:'string-echo', t:'쉼표 방패로 피해 8번 막기', m:st('stringecho.v1', 'wardBlocks'), n:8},
       {g:'ink-garden', t:'먹 요술사 6마리 지우기', m:st('inkgarden.v2', 'tricks'), n:6},
       {g:'metronome', t:'흔들 판정선으로 4곡 완주', m:st('metrorun.v1', 'driftPasses'), n:4},
+      {g:'workshop', t:'기름 깡통 6개 쓰러뜨리기', m:st('workshop.v1', 'oilers'), n:6},
+      {g:'one-stroke', t:'불 끄고 방 5개 정리하기', m:st('onestroke.v1', 'darkRooms'), n:5},
       {g:'ink-garden', t:'컴퍼스 펜 끝으로 얼룩 200번 맞히기', m:st('inkgarden.v2', 'compassHits'), n:200},
       {g:'metronome', t:'좁은 판정으로 3곡 완주', m:st('metrorun.v1', 'tightPasses'), n:3},
       {g:'metronome', t:'울렁 흐름으로 3곡 완주', m:st('metrorun.v1', 'wavePasses'), n:3},
@@ -736,6 +740,8 @@ h3{font-size:17px;margin:30px 4px 12px}
   (function(){
     const box = document.getElementById('news'); if(!box) return;
     const NEWS = [
+      {id:261, g:'workshop', ic:'🛢️', t:'새 적: 기름 깡통', d:'페인트실·다락 기계실에서 거리를 두고 다니며 다친 적을 기름칠해 고쳐요. 먼저 쫓아가 잠가요'},
+      {id:261, g:'one-stroke', ic:'🔦', t:'불 끄고 청소', d:'다 푼 방을 불 끄고 다시 정리해요. 로봇 손전등 둘레만 보여요. 다섯 방마다 힌트 1개'},
       {id:260, g:'ink-garden', ic:'🎩', t:'새 적: 먹 요술사', d:'자기와 똑같은 분신 셋을 불러내고 자리를 바꿔요. 살짝 비치는 분신 사이에서 진짜를 찾아 지우면 분신이 한꺼번에 사라져요'},
       {id:260, g:'metronome', ic:'↔', t:'도전 옵션: 흔들 판정선', d:'판정선과 러너가 앞뒤로 천천히 오가요. 박자는 그대로, 눈이 따라가야 해요'},
       {id:259, g:'starshard', ic:'🥁', t:'새 적: 북 치는 해골', d:'뒤에서 북을 둥둥 울려 주변 해골을 빠르게 만들어요. 북을 치기 전에 먼저 쓰러뜨려요'},
