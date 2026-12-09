@@ -80,7 +80,9 @@ const STAGES = [
   {id:1, name:'신문지 거리', desc:'잉크를 뱉는 얼룩, 돌진하는 얼룩, 물방울을 낳는 잉크병', bg:'#F5F2EB', grid:'news', hp:1.55, boss:'king', unlock:'clear0',
    flowers:['#FF9F6B','#FFD45C','#69A5FF','#C59BFF'], kinds:['blot','drop','big','spit','dash','pot']},
   {id:2, name:'수채화 호수', desc:'번지며 갈라지는 물감, 끈적이를 남기는 달팽이와 여왕', bg:'#EEF4FA', grid:'wash', hp:2.2, boss:'queen', unlock:'clear1',
-   flowers:['#69A5FF','#7FE0E0','#C59BFF','#FF8FA8'], kinds:['blot','drop','big','spit','dash','mist','snail','pot']}
+   flowers:['#69A5FF','#7FE0E0','#C59BFF','#FF8FA8'], kinds:['blot','drop','big','spit','dash','mist','snail','pot']},
+  {id:3, name:'먹 서재', desc:'붓글씨가 살아 움직이는 한지 서재, 모든 얼룩과 화난 군주', bg:'#F4EFE4', grid:'hanji', hp:3.0, boss:'king', unlock:'clear2',
+   flowers:['#E0352B','#B05FD0','#FFB52B','#3A5BD9'], kinds:['blot','drop','big','spit','dash','mist','snail','pot']}
 ];
 const RUN_LEN = 600; // 10분 뒤 보스
 
@@ -129,7 +131,8 @@ const ACH = [
   {id:'nohit',    name:'잉크 한 점 없이',   desc:'2분 동안 한 번도 안 맞아요', ink:60},
   {id:'clear0',   name:'종이 정원 되찾기',  desc:'종이 정원 보스를 물리쳐요', ink:150, reward:'형광, 신문지 거리 해금'},
   {id:'clear1',   name:'신문지 거리 되찾기', desc:'신문지 거리 보스를 물리쳐요', ink:220, reward:'수채화 호수 해금'},
-  {id:'clear2',   name:'수채화 호수 되찾기', desc:'여왕을 물리쳐요', ink:320},
+  {id:'clear2',   name:'수채화 호수 되찾기', desc:'여왕을 물리쳐요', ink:320, reward:'먹 서재 해금'},
+  {id:'clear3',   name:'먹 서재 되찾기', desc:'먹 서재의 군주를 물리쳐요', ink:450},
   {id:'allchar',  name:'정령 친구들',       desc:'정령 4명을 모두 만나요', ink:100},
   {id:'rich',     name:'잉크 부자',         desc:'잉크 방울 2000개 모으기(누적)', ink:100},
   {id:'endless',  name:'끝없는 정원',       desc:'끝없는 정원 방식 열기', ink:30},
@@ -1267,6 +1270,20 @@ function drawGround(x0, y0, vw, vh){
       for(let i = 0; i < 12; i++) ctx.fillRect(gx + 14, gy + 40 + i * 18, cw - 28 - ((i * 37 + h * 100) % 40), 4);
       ctx.fillStyle = NT ? 'rgba(200,190,255,.05)' : 'rgba(60,50,40,.08)'; ctx.fillRect(gx + cw - 1, gy, 1, ch);
     }
+  } else if(ST.grid === 'hanji'){
+    // 한지 섬유와 흐린 붓글씨 획
+    const cs = 300;
+    for(let gx = Math.floor(x0 / cs) * cs; gx < x0 + vw + cs; gx += cs) for(let gy = Math.floor(y0 / cs) * cs; gy < y0 + vh + cs; gy += cs){
+      const h = Math.abs(Math.sin(gx * 12.9898 + gy * 78.233) * 43758.5453) % 1, h2 = (h * 7.31) % 1, h3 = (h * 13.7) % 1;
+      ctx.strokeStyle = NT ? 'rgba(220,210,255,.05)' : 'rgba(120,100,70,.10)'; ctx.lineWidth = 1;
+      for(let i = 0; i < 14; i++){ const a = (h + i * .37) * TAU, fx = gx + ((h * 977 + i * 53) % cs), fy = gy + ((h2 * 613 + i * 71) % cs); ctx.beginPath(); ctx.moveTo(fx, fy); ctx.quadraticCurveTo(fx + Math.cos(a) * 9, fy + Math.sin(a + 1) * 9, fx + Math.cos(a) * 18, fy + Math.sin(a) * 18); ctx.stroke(); }
+      if(h3 < .55){ const bx = gx + 40 + h * 140, by = gy + 50 + h2 * 140, ang = (h3 - .3) * 2.2, L = 90 + h * 80;
+        ctx.save(); ctx.translate(bx, by); ctx.rotate(ang); ctx.fillStyle = NT ? 'rgba(200,190,255,.06)' : 'rgba(30,30,40,.07)';
+        ctx.beginPath(); ctx.moveTo(0, -6); ctx.bezierCurveTo(L * .3, -14, L * .7, -10, L, -2); ctx.bezierCurveTo(L * .7, 6, L * .3, 8, 0, 9); ctx.quadraticCurveTo(-12, 2, 0, -6); ctx.fill();
+        if(h2 > .5){ ctx.beginPath(); ctx.moveTo(L * .45, -8); ctx.bezierCurveTo(L * .5, 30, L * .42, 70, L * .3, 96); ctx.lineTo(L * .36, 98); ctx.bezierCurveTo(L * .56, 70, L * .6, 30, L * .55, -8); ctx.fill(); }
+        ctx.restore(); }
+      if(h2 > .82){ const sx = gx + cs - 70, sy = gy + cs - 70; ctx.strokeStyle = NT ? 'rgba(255,90,90,.22)' : 'rgba(200,40,35,.32)'; ctx.lineWidth = 2.5; ctx.strokeRect(sx, sy, 26, 26); ctx.lineWidth = 2; ctx.beginPath(); ctx.moveTo(sx + 7, sy + 6); ctx.lineTo(sx + 7, sy + 20); ctx.moveTo(sx + 13, sy + 6); ctx.lineTo(sx + 19, sy + 6); ctx.lineTo(sx + 19, sy + 13); ctx.lineTo(sx + 13, sy + 13); ctx.moveTo(sx + 13, sy + 20); ctx.lineTo(sx + 19, sy + 20); ctx.stroke(); }
+    }
   } else {
     // 수채화 얼룩
     const cs = 260;
@@ -1290,7 +1307,7 @@ function flowerSprite(col, petals){
 let critters = [];
 function drawCritters(x0, y0, vw, vh){
   const dt = 1 / 60, sid = ST ? ST.id : 0, night = TH === 'night', ink = TH === 'sumi' ? '#2B2D33' : null;
-  const want = {crane:sid === 0 ? 3 : 0, ball:sid === 1 ? 2 : 0, pigeon:sid === 1 ? 2 : 0, fly:sid === 2 ? 3 : 0, bfly:Math.min(5, Math.floor(flowers.length / 6)), fire:night ? 10 : 0};
+  const want = {crane:sid === 0 || sid === 3 ? 3 : 0, ball:sid === 1 ? 2 : 0, pigeon:sid === 1 ? 2 : 0, fly:sid === 2 ? 3 : 0, bfly:Math.min(5, Math.floor(flowers.length / 6)), fire:night ? 10 : 0};
   const have = {}; for(const c of critters) have[c.k] = (have[c.k] || 0) + 1;
   for(const k in want) if((have[k] || 0) < want[k] && Math.random() < .02){
     const side = Math.random() < .5 ? -1 : 1, c = {k, t:0, ph:Math.random() * 9};
@@ -1719,7 +1736,7 @@ function renderSelect(){
     const ok = unlocked(s.unlock), best = save.best[s.id] && save.best[s.id].time !== undefined ? save.best[s.id] : null;
     const b = document.createElement('button');
     b.className = 'pick' + (selStage === s.id ? ' sel' : '') + (ok ? '' : ' locked');
-    const thumb = `background:${s.bg};box-shadow:inset 0 0 0 1px rgba(0,0,0,.05);background-image:${s.grid === 'dots' ? 'radial-gradient(rgba(112,115,124,.3) 1.2px,transparent 1.4px);background-size:14px 14px' : s.grid === 'news' ? 'repeating-linear-gradient(180deg,rgba(60,50,40,.12) 0 3px,transparent 3px 9px)' : 'radial-gradient(circle at 30% 40%,rgba(105,165,255,.3),transparent 40%),radial-gradient(circle at 75% 60%,rgba(127,224,224,.35),transparent 45%)'}`;
+    const thumb = `background:${s.bg};box-shadow:inset 0 0 0 1px rgba(0,0,0,.05);background-image:${s.grid === 'dots' ? 'radial-gradient(rgba(112,115,124,.3) 1.2px,transparent 1.4px);background-size:14px 14px' : s.grid === 'news' ? 'repeating-linear-gradient(180deg,rgba(60,50,40,.12) 0 3px,transparent 3px 9px)' : s.grid === 'hanji' ? 'linear-gradient(100deg,transparent 30%,rgba(30,30,40,.22) 31% 36%,transparent 37%),radial-gradient(circle at 82% 75%,rgba(224,53,43,.4) 0 6px,transparent 7px)' : 'radial-gradient(circle at 30% 40%,rgba(105,165,255,.3),transparent 40%),radial-gradient(circle at 75% 60%,rgba(127,224,224,.35),transparent 45%)'}`;
     b.innerHTML = `<div class="thumb" style="${thumb}"></div><b>${s.name}</b><span>${ok ? s.desc : (ACH.find(a => a.id === s.unlock)?.desc || '')}</span>${ok ? `<span class="tag">${best ? (best.win ? '되찾음 · ' : '') + '최고 ' + fmt(best.time) : '처음'}</span>` : '<span class="lock">잠김</span>'}`;
     b.onclick = () => { if(!ok){ sfx('hurt'); return; } selStage = s.id; sfx('ui'); renderSelect(); };
     sg.appendChild(b);
