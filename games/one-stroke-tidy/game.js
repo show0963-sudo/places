@@ -504,8 +504,10 @@ function win(){
   if(stars === 3) save.stats.perfect++;
   unlockedNow = [];
   if(cur.custom){
-    if(cur.custom.guest){ grant('guest'); unlockedNow.push('친구 방을 깨끗하게 정리했어요'); }
-    else { grant('maker'); makerState.solved = true; unlockedNow.push('직접 풀어 봤어요. 이제 공유할 수 있어요'); }
+    const cc = cur.custom;
+    if(cc.cat !== undefined){ const dk = todayKey(); save.catDone = save.catDone && save.catDone.d === dk ? save.catDone : {d:dk, v:[0, 0, 0]}; if(!save.catDone.v[cc.cat]){ save.catDone.v[cc.cat] = 1; save.stats.catRooms = (save.stats.catRooms || 0) + 1; unlockedNow.push('공방 고양이가 꼬리를 흔들어요'); } if(save.catDone.v.every(Boolean)) grant('catDay'); }
+    else if(cc.guest){ grant('guest'); unlockedNow.push('친구 방을 깨끗하게 정리했어요'); if(cc.code){ save.guests = (save.guests || []).filter(r => r.c !== cc.code); save.guests.unshift({c:cc.code, t:Date.now()}); save.guests.length = Math.min(save.guests.length, 12); } }
+    else { grant('maker'); if(!cc.gal) makerState.solved = true; unlockedNow.push('직접 풀어 봤어요. 이제 공유할 수 있어요'); const code = cc.code || makerState.code; if(code){ save.rooms = (save.rooms || []).filter(r => r.c !== code); save.rooms.unshift({c:code, t:Date.now()}); save.rooms.length = Math.min(save.rooms.length, 12); unlockedNow.push('공방 갤러리에 걸어 두었어요'); if(save.rooms.length >= 5) grant('gallery5'); } }
     persist(); setTimeout(() => showClear(secs, stars), 1100); return;
   }
   if(cur.daily){
@@ -535,7 +537,7 @@ function showClear(secs, stars){
   const box = $('clearStars'); box.innerHTML = '';
   for(let i = 0; i < 3; i++){ box.insertAdjacentHTML('beforeend', `<svg viewBox="0 0 24 24"><path d="M12 3l2.6 5.6 6 .7-4.5 4.1 1.2 6L12 16.4 6.7 19.4l1.2-6L3.4 9.3l6-.7z" fill="#FFB800"/></svg>`); }
   [...box.children].forEach((s, i) => { if(i < stars) setTimeout(() => { s.classList.add('on'); sfx('star'); }, 250 + i * 260); });
-  $('clearEyebrow').textContent = cur.custom ? (cur.custom.guest ? '손님 방 정리 완료' : '나만의 방 완성') : cur.daily ? '오늘의 퍼즐 완료' : `${WORLDS[cur.wi].name} ${cur.wi + 1}-${cur.li + 1}`;
+  $('clearEyebrow').textContent = cur.custom ? (cur.custom.cat !== undefined ? '고양이 손님 방 정리 완료' : cur.custom.guest ? '손님 방 정리 완료' : '나만의 방 완성') : cur.daily ? '오늘의 퍼즐 완료' : `${WORLDS[cur.wi].name} ${cur.wi + 1}-${cur.li + 1}`;
   $('clearTitle').textContent = stars === 3 ? '한 번에 깔끔하게!' : stars === 2 ? '방이 깨끗해졌어요' : '정리 완료';
   $('cTime').textContent = fmt(secs); $('cUndo').textContent = undos; $('cItems').textContent = L.cells.size;
   $('cUnlocks').innerHTML = unlockedNow.map(t => `<div>${t}</div>`).join('');
@@ -543,7 +545,7 @@ function showClear(secs, stars){
   else $('dailySubmit').innerHTML = '';
   const nx = nextLevel();
   $('nextBtn').hidden = cur.daily || cur.custom || !nx;
-  $('toLevelsBtn').textContent = cur.custom ? '정리 공방' : cur.daily ? '처음으로' : '목록';
+  $('toLevelsBtn').textContent = cur.custom ? (cur.custom.gal ? '공방 갤러리' : '정리 공방') : cur.daily ? '처음으로' : '목록';
   showOnly('scrClear', true);
 }
 function nextLevel(){
@@ -598,7 +600,9 @@ const ACH = [
   {id:'solved100', name:'백 번 정리', desc:'퍼즐 100번 풀기'},
   {id:'daily30', name:'한 달 개근', desc:'오늘의 퍼즐 30일 연속'},
   {id:'maker', name:'방 설계사', desc:'정리 공방에서 직접 만든 방을 확인하고 풀어요'},
-  {id:'guest', name:'손님 방 정리', desc:'친구가 공유한 방을 풀어요'}
+  {id:'guest', name:'손님 방 정리', desc:'친구가 공유한 방을 풀어요'},
+  {id:'catDay', name:'고양이 손님 맞이', desc:'하루에 공방 고양이의 손님 방 3개를 모두 정리해요'},
+  {id:'gallery5', name:'작은 전시회', desc:'풀 수 있는 내 방을 갤러리에 5개 모아요'}
 ];
 function grant(id){ if(save.ach[id]) return; save.ach[id] = Date.now(); save.hints++; unlockedNow.push(`업적: ${ACH.find(a => a.id === id).name} (힌트 +1)`); }
 function checkAch(secs, stars){
@@ -659,7 +663,7 @@ addEventListener('keydown', e => {
 $('undoBtn').onclick = () => undo();
 $('restartBtn').onclick = () => { if(state !== 'play' || path.length <= 1) return; if(ta && ta.mara && maraLoseHeart('처음부터 다시')) return; while(path.length > 1) undo(true); restarts++; undos = 0; rewinding = false; sfx('ui'); updateHud(); };
 $('hintBtn').onclick = () => hint();
-$('backBtn').onclick = () => { if(cur && cur.ta){ endTA(); return; } if(cur && cur.custom){ state = 'menu'; setHud(false); openMaker(); return; } state = 'menu'; setHud(false); cur && !cur.daily ? openLevels(cur.wi) : showOnly('scrTitle'); };
+$('backBtn').onclick = () => { if(cur && cur.ta){ endTA(); return; } if(cur && cur.custom){ state = 'menu'; setHud(false); cur.custom.gal ? openGallery() : openMaker(); return; } state = 'menu'; setHud(false); cur && !cur.daily ? openLevels(cur.wi) : showOnly('scrTitle'); };
 
 /* ───────── 그리기 ───────── */
 /* 구운 그림 (3D로 만들어 위에서 찍은 물건, art/atlas.webp) */
@@ -1020,7 +1024,7 @@ function drawDemo(dt){
 }
 
 /* ───────── 화면 ───────── */
-const SCREENS = ['scrMaker', 'scrSkins', 'scrTitle', 'scrWorlds', 'scrLevels', 'scrRecords', 'scrRank', 'scrSettings', 'scrRule', 'scrClear', 'scrTa'];
+const SCREENS = ['scrMaker', 'scrGallery', 'scrSkins', 'scrTitle', 'scrWorlds', 'scrLevels', 'scrRecords', 'scrRank', 'scrSettings', 'scrRule', 'scrClear', 'scrTa'];
 function showOnly(id, overlay){
   if(!overlay) SCREENS.forEach(s => $(s).classList.remove('on'));
   if(!id) return;
@@ -1132,7 +1136,7 @@ function showRule(rule){
 $('ruleOk').onclick = () => { if(ruleShown){ save.seenRule[ruleShown] = 1; persist(); } $('scrRule').classList.remove('on'); state = 'play'; sfx('ui'); };
 $('nextBtn').onclick = () => { const n = nextLevel(); if(n) startLevel(n[0], n[1]); };
 $('retryBtn').onclick = () => startLevel(cur.wi, cur.li, cur.daily);
-$('toLevelsBtn').onclick = () => { if(cur.custom){ state = 'menu'; openMaker(); return; } if(cur.daily){ state = 'menu'; showOnly('scrTitle'); } else openLevels(cur.wi); };
+$('toLevelsBtn').onclick = () => { if(cur.custom){ state = 'menu'; cur.custom.gal ? openGallery() : openMaker(); return; } if(cur.daily){ state = 'menu'; showOnly('scrTitle'); } else openLevels(cur.wi); };
 
 /* ───────── 루프 ───────── */
 let last = performance.now();
@@ -1188,8 +1192,45 @@ function renderMaker(){
 $('mkTest').onclick = () => { const r = mkCheck(); if(!r.ok){ $('mkMsg').textContent = r.msg; sfx('bad'); return; } makerState.code = mkEncode(); startLevel(0, 0, false, {L:r.L}); };
 $('mkShare').onclick = async () => { const url = location.origin + location.pathname + '?room=' + (makerState.code || mkEncode()); try{ if(navigator.share && matchMedia('(pointer:coarse)').matches) await navigator.share({title:'한 붓 정리 · 내가 만든 방', url}); else { await navigator.clipboard.writeText(url); $('mkMsg').textContent = '링크를 복사했어요'; } }catch(e){ $('mkMsg').textContent = url; } };
 $('makerBtn').onclick = () => { audio(); sfx('ui'); openMaker(); };
-{ const q = new URLSearchParams(location.search).get('room'), d = q && mkDecode(q); if(d){ const Lv = mkLevel(d), sol = window.OSGen ? OSGen.solve(Lv, [Lv.start], 300000) : null; if(sol){ Lv.solution = [Lv.start].concat(sol); setTimeout(() => startLevel(0, 0, false, {L:Lv, guest:true}), 300); } } }
+/* 공방 갤러리: 공방 고양이가 매일 내는 손님 방 3개, 내가 만든 방, 풀어 본 친구 방 */
+function galMsg(t){ const el = $('galMsg'); if(el){ el.textContent = t; el.hidden = false; } }
+function codeOf(Lv){
+  if(Lv.w < 3 || Lv.w > 7 || Lv.h < 3 || Lv.h > 7) return null; const g = [];
+  for(let y = 0; y < Lv.h; y++) for(let x = 0; x < Lv.w; x++){ const k = x + ',' + y, c = Lv.cells.get(k); if(c && (c.portal !== undefined || c.key !== undefined || c.door !== undefined || c.belt !== undefined || c.wax || c.turn || c.gate !== undefined)) return null; g.push(!c ? 'x' : c.cap === 2 ? 'd' : 'o'); }
+  const idx = k => { const [x, y] = k.split(',').map(Number); return y * Lv.w + x; };
+  return Lv.w + '' + Lv.h + '-' + g.join('') + '-' + idx(Lv.start).toString(36) + '-' + (Lv.end ? idx(Lv.end).toString(36) : 'n');
+}
+const CAT_OPT = [['한숨 돌리는 방', {w:4, h:4, blocks:1, doubles:0, dock:0}], ['꼬리 감기 방', {w:5, h:5, blocks:2, doubles:1, dock:1}], ['털실 미로 방', {w:6, h:6, blocks:3, doubles:2, dock:1, maxEasy:.2}]];
+let catCache = null;
+function catRooms(){
+  const dk = todayKey(); if(catCache && catCache.d === dk) return catCache.r;
+  let seed = 9173; for(const ch of dk) seed = (seed * 131 + ch.charCodeAt(0)) >>> 0;
+  const r = CAT_OPT.map(([nm, o], i) => { let code = null; if(window.OSGen) for(let t = 0; t < 30 && !code; t++){ const lv = OSGen.make(seed + i * 1000 + t, Object.assign({portals:0, keys:0, attempts:30}, o)); if(lv) code = codeOf(lv); } return {nm, code, lv:['쉬움', '보통', '어려움'][i]}; });
+  catCache = {d:dk, r}; return r;
+}
+function miniHTML(code){ const d = mkDecode(code); if(!d) return ''; return `<div class="gal-mini" style="grid-template-columns:repeat(${d.w},1fr)">${d.g.map((c, i) => `<i class="${i === d.s ? 's' : i === d.e ? 'e' : c === '#' ? 'b' : c === '2' ? 'd' : ''}"></i>`).join('')}</div>`; }
+function playCode(code, extra){ const d = mkDecode(code); if(!d) return; const Lv = mkLevel(d), sol = window.OSGen ? OSGen.solve(Lv, [Lv.start], 300000) : null; if(!sol){ galMsg('이 방은 풀 수 없어요'); return; } Lv.solution = [Lv.start].concat(sol); audio(); sfx('ui'); startLevel(0, 0, false, Object.assign({L:Lv, code, gal:true}, extra)); }
+function shareCode(code){ const url = location.origin + location.pathname + '?room=' + code; try{ if(navigator.share && matchMedia('(pointer:coarse)').matches) navigator.share({title:'한 붓 정리 · 손님 방', url}).catch(() => {}); else navigator.clipboard.writeText(url).then(() => galMsg('링크를 복사했어요'), () => galMsg(url)); }catch(e){ galMsg(url); } }
+function openGallery(){
+  showOnly('scrGallery'); const dk = todayKey(), done = save.catDone && save.catDone.d === dk ? save.catDone.v : [0, 0, 0];
+  const cats = catRooms(), mine = save.rooms || [], gs = save.guests || [];
+  const card = (code, title, sub, btns, cls = '') => `<div class="gal-card ${cls}">${miniHTML(code)}<div><b>${title}</b><br><small>${sub}</small></div><div class="gal-btns">${btns}</div></div>`;
+  $('galBody').innerHTML = `<div class="gal-h"><b>오늘의 손님 방</b><small>공방 고양이가 매일 새로 내요 · ${done.filter(Boolean).length}/3</small></div>
+    <div class="gal-grid">${cats.map((c, i) => c.code ? card(c.code, c.nm, `<span class="gal-cat">🐾 ${c.lv}</span>`, `<button class="go" data-a="cat" data-i="${i}">${done[i] ? '다시 풀기' : '정리하기'}</button>`, done[i] ? 'done' : '') : '').join('')}</div>
+    <div class="gal-h"><b>내가 만든 방</b><small>시험해서 풀면 여기 걸려요 · ${mine.length}/12</small></div>
+    ${mine.length ? `<div class="gal-grid">${mine.map((r, i) => card(r.c, `내 방 ${mine.length - i}호`, new Date(r.t).toLocaleDateString('ko-KR'), `<button class="go" data-a="mine" data-i="${i}">풀기</button><button data-a="edit" data-i="${i}">고치기</button><button data-a="share" data-c="${r.c}">공유</button>`)).join('')}</div>` : '<div class="gal-empty">아직 걸어 둔 방이 없어요. 정리 공방에서 방을 만들고 직접 풀어 보세요</div>'}
+    <div class="gal-h"><b>풀어 본 친구 방</b><small>링크로 받은 방이 모여요</small></div>
+    ${gs.length ? `<div class="gal-grid">${gs.map((r, i) => card(r.c, `손님 방 ${gs.length - i}`, new Date(r.t).toLocaleDateString('ko-KR'), `<button class="go" data-a="guest" data-i="${i}">다시 풀기</button><button data-a="share" data-c="${r.c}">공유</button>`, 'done')).join('')}</div>` : '<div class="gal-empty">친구가 보낸 방 링크를 열어 풀면 여기에 남아요</div>'}`;
+  $('galBody').querySelectorAll('button[data-a]').forEach(b => b.onclick = () => { const a = b.dataset.a, i = +b.dataset.i;
+    if(a === 'cat') playCode(cats[i].code, {guest:true, cat:i});
+    else if(a === 'mine') playCode(mine[i].c, {});
+    else if(a === 'guest') playCode(gs[i].c, {guest:true});
+    else if(a === 'share'){ sfx('ui'); shareCode(b.dataset.c); }
+    else if(a === 'edit'){ const d = mkDecode(mine[i].c); if(!d) return; Object.assign(makerState, d, {solved:false, code:''}); sfx('ui'); openMaker(); } });
+}
+$('mkGallery').onclick = () => { audio(); sfx('ui'); openGallery(); };
+{ const q = new URLSearchParams(location.search).get('room'), d = q && mkDecode(q); if(d){ const Lv = mkLevel(d), sol = window.OSGen ? OSGen.solve(Lv, [Lv.start], 300000) : null; if(sol){ Lv.solution = [Lv.start].concat(sol); setTimeout(() => startLevel(0, 0, false, {L:Lv, guest:true, code:q}), 300); } } }
 if(window.GameRank) GameRank.init('one-stroke').then(r => { if(!r) return; showOnly('scrRank'); if(r.error) toastTip(r.error); });
 requestAnimationFrame(loop);
-window.__os = {get maker(){ return makerState; }, openMaker, mkDecode, sfx, stepSound, get state(){ return state; }, canEnter, tryMove, headCell, get done(){ return stepsDone() >= totalNeeded(); }, get L(){ return L; }, get path(){ return path; }, get save(){ return save; }, start:(w, l, d) => startLevel(w, l, d), solve:() => { const sol = L.solution; for(let i = path.length; i < sol.length; i++){ if(L.cells.get(sol[i - 1]).portal !== undefined && L.cells.get(sol[i - 1]).pair === sol[i] && path[path.length - 1] === sol[i]) continue; tryMove(sol[i]); } }, gen:generate, getLevel, hint, completeFrom};
+window.__os = {get maker(){ return makerState; }, openMaker, openGallery, catRooms, playCode, mkDecode, sfx, stepSound, get state(){ return state; }, canEnter, tryMove, headCell, get done(){ return stepsDone() >= totalNeeded(); }, get L(){ return L; }, get path(){ return path; }, get save(){ return save; }, start:(w, l, d) => startLevel(w, l, d), solve:() => { const sol = L.solution; for(let i = path.length; i < sol.length; i++){ if(L.cells.get(sol[i - 1]).portal !== undefined && L.cells.get(sol[i - 1]).pair === sol[i] && path[path.length - 1] === sol[i]) continue; tryMove(sol[i]); } }, gen:generate, getLevel, hint, completeFrom};
 })();

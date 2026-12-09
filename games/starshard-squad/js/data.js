@@ -222,6 +222,8 @@ export const ACH = [
   { id: 'daily1', name: '오늘의 원정대', desc: '오늘의 원정을 끝까지 마쳐요' },
   { id: 'daily7', name: '매일 떠나는 원정', desc: '서로 다른 7일 동안 오늘의 원정을 마쳐요' },
   { id: 'dailynohit', name: '오늘은 완벽하게', desc: '한 번도 맞지 않고 오늘의 원정을 마쳐요' },
+  { id: 'trial', name: '모래시계 시련', desc: '갈림길의 모래시계 시련을 시간 안에 이겨요' },
+  { id: 'trialfast', name: '모래가 남았어요', desc: '모래시계 시련을 절반 넘는 시간을 남기고 이겨요' },
 ];
 
 export const TIPS = [

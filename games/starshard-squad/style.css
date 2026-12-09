@@ -264,3 +264,10 @@ body.cine #hud,body.cine .hud,body.cine .skills,body.cine #skills{opacity:0;tran
 .modes .btn.daily b{font-size:15px}
 .modes .btn.daily small{font-size:11.5px;opacity:.78;font-weight:500;line-height:1.3}
 .modes .btn.daily.locked{opacity:.6}
+
+/* 모래시계 시련 타이머 */
+#trialChip{position:fixed;top:max(14px,env(safe-area-inset-top));left:50%;transform:translateX(-50%);z-index:30;display:flex;align-items:baseline;gap:6px;padding:8px 16px 10px;border-radius:999px;background:rgba(255,255,255,.82);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);box-shadow:0 6px 20px rgba(40,30,0,.18);font-family:Pretendard Variable,Pretendard,sans-serif;color:#3A2A00;overflow:hidden;pointer-events:none}
+#trialChip b{font-size:20px;font-weight:900}#trialChip span{font-size:13px;font-weight:700}
+#trialChip i{position:absolute;left:0;bottom:0;height:4px;background:linear-gradient(90deg,#FFB800,#FFD95C);transition:width .9s linear}
+#trialChip.warn{color:#B3261E;animation:trialPulse .5s ease-in-out infinite alternate}#trialChip.warn i{background:#FF5A4E}
+@keyframes trialPulse{to{transform:translateX(-50%) scale(1.06)}}

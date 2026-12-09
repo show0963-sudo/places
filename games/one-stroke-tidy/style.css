@@ -238,3 +238,17 @@ body:has(#taBar:not([hidden])) #tip{margin-top:64px}
 .mk-cell.start{background:#007AFF}
 .mk-cell.end{background:#34C759;font-size:16px}
 #mkShare{margin-top:8px}
+
+/* 공방 갤러리 */
+.gal-h{display:flex;align-items:baseline;justify-content:space-between;margin:14px 2px 8px;font-size:15px}.gal-h small{font-size:12px;color:rgba(55,56,60,.6);font-weight:600}
+.gal-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px}
+.gal-card{background:#fff;border-radius:18px;padding:10px;box-shadow:0 1px 0 rgba(0,0,0,.04),0 6px 18px rgba(30,40,80,.06);display:flex;flex-direction:column;gap:8px;position:relative}
+.gal-card.done::after{content:'정리 완료';position:absolute;top:8px;right:8px;font-size:10px;font-weight:800;color:#fff;background:#34C759;padding:3px 7px;border-radius:999px}
+.gal-mini{display:grid;gap:2px;aspect-ratio:1;align-content:center;padding:6px;border-radius:12px;background:#F2F2F7}
+.gal-mini i{aspect-ratio:1;border-radius:3px;background:#fff}
+.gal-mini i.b{background:linear-gradient(160deg,#D8B48A,#B98B5E)}.gal-mini i.d{background:#FFE3A3}.gal-mini i.s{background:#007AFF}.gal-mini i.e{background:#34C759}
+.gal-card b{font-size:13px}.gal-card small{font-size:11px;color:rgba(55,56,60,.6)}
+.gal-btns{display:flex;gap:6px}.gal-btns button{flex:1;border:0;border-radius:10px;padding:7px 0;font:700 12px Pretendard Variable,Pretendard,sans-serif;background:#F2F2F7;color:#1C1C1E;cursor:pointer}
+.gal-btns button.go{background:#007AFF;color:#fff}
+.gal-empty{font-size:13px;color:rgba(55,56,60,.6);background:#F7F7FA;border-radius:14px;padding:14px;text-align:center}
+.gal-cat{display:inline-flex;align-items:center;gap:4px;font-size:11px;font-weight:800;padding:2px 8px;border-radius:999px;background:#FFF1D2;color:#9A6400;align-self:flex-start}
