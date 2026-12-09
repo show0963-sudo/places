@@ -138,6 +138,8 @@ function isPortalCell(ports, x, y){ return ports.some(p => p.some(c => c[0] === 
 
 const levelCache = {};
 // 거꾸로 청소: 방향이 정해진 칸(컨베이어·회전판·왁스·문·열쇠)이 없으면 끝에서 시작해 처음으로 돌아와도 풀려요
+// 번개 목표: 방 크기로 정한 목표 시간 안에 다 정리하면 ⚡ 배지
+function targetT(L){ return Math.round(L.cells.size * .7 + 4); }
 function canReverse(L){ if(!L.end && !(L.solution && L.solution.length)) return false; for(const c of L.cells.values()) if(c.belt !== undefined || c.turn || c.wax || c.gate !== undefined || c.key !== undefined || c.door !== undefined) return false; return true; }
 function revLevel(L){ const sol = L.solution ? L.solution.slice().reverse() : null; return {...L, start:L.end || sol[0], end:L.end ? L.start : L.end, solution:sol || L.solution}; }
 function startRev(wi, li){ const L0 = getLevel(wi, li); startLevel(wi, li, false, {L:revLevel(L0), rev:true}); }
@@ -264,7 +266,7 @@ function startLevel(wi, li, daily, custom){
   state = 'play';
   showOnly(null); setHud(true);
   $('lvWorld').textContent = custom ? (custom.rev ? '거꾸로 청소' : custom.guest ? '손님 방' : '나만의 방') : daily ? '오늘의 퍼즐' : WORLDS[wi].name;
-  $('lvName').textContent = custom ? (custom.rev ? (wi + 1) + '-' + (li + 1) + ' ↺' : L.w + '×' + L.h) : daily ? todayKey().slice(5).replace('-', '월 ') + '일' : (wi + 1) + '-' + (li + 1);
+  $('lvName').textContent = custom ? (custom.rev ? (wi + 1) + '-' + (li + 1) + ' ↺' : L.w + '×' + L.h) : daily ? todayKey().slice(5).replace('-', '월 ') + '일' : (wi + 1) + '-' + (li + 1) + (wi === 0 && li < 3 ? '' : ` · ⚡${targetT(L)}초${save.fast && save.fast[wi + '-' + li] ? ' ✓' : ''}`);
   if(custom){ $('tip').textContent = custom.rev ? '끝 칸에서 출발해 처음 칸으로 돌아가요. 손이 기억한 길을 뒤집어요.' : custom.guest ? '친구가 만든 방이에요. 모든 칸을 한 번씩 지나요.' : '내가 만든 방을 시험해요. 풀면 공유할 수 있어요.'; $('tip').hidden = false; layout(); updateHud(); Music.start(); return; }
   if(!daily){ save.last = wi + '-' + li; persist(); }
   layout(); updateHud();
@@ -558,6 +560,9 @@ function win(){
     const prev = save.stars[id] || 0;
     save.stars[id] = Math.max(prev, stars);
     const pb = save.best[id]; if(!pb || secs < pb) save.best[id] = Math.floor(secs);
+    if(!(cur.wi === 0 && cur.li < 3)){ const tg = targetT(L); save.fast = save.fast || {};
+      if(secs <= tg){ if(!save.fast[id]){ save.fast[id] = 1; const n = Object.keys(save.fast).length; save.stats.fastRooms = n; unlockedNow.push(`⚡ 번개 목표 ${tg}초 안에 정리! (${n}번째 배지)`); if(n % 6 === 0){ save.hints++; unlockedNow.push('번개 배지 6개마다 힌트 +1'); } if(n >= 20) grant('bolt20'); } }
+      else if(!save.fast[id]) unlockedNow.push(`⚡ 번개 목표 ${tg}초 · ${Math.ceil(secs - tg)}초 모자랐어요`); }
     { const old = save.ghosts && save.ghosts[id], oldT = old ? old.t[old.t.length - 1] / 10 : Infinity;
       if(old && secs < oldT - .05){ save.stats.ghostWins = (save.stats.ghostWins || 0) + 1; if(save.stats.ghostWins >= 5) grant('ghost5'); unlockedNow.push(`최고 기록 유령을 ${(oldT - secs).toFixed(1)}초 앞질렀어요`); }
       if(secs < oldT){ save.ghosts = save.ghosts || {}; pathT.length = path.length; save.ghosts[id] = {p:path.slice(), t:pathT.slice()}; } }
@@ -654,6 +659,7 @@ function renderRank(){
 }
 /* ───────── 업적 ───────── */
 const ACH = [
+  {id:'bolt20', name:'번개 청소부', desc:'번개 목표 시간 안에 방 20개 정리하기'},
   {id:'rev1', name:'뒤로 걷기', desc:'다 푼 방을 거꾸로 청소하기'},
   {id:'rev15', name:'거울 속 청소부', desc:'서로 다른 방 15개를 거꾸로 청소하기'},
   {id:'pathPic', name:'내 붓길 액자', desc:'다 푼 방의 붓길을 그림으로 저장하기'},
@@ -1213,7 +1219,7 @@ function openLevels(wi){
     const ok = levelUnlocked(wi, li), s = save.stars[wi + '-' + li] || 0;
     const b = document.createElement('button');
     b.className = 'lvl' + (s ? ' done' : '') + (ok ? '' : ' locked') + (save.last === wi + '-' + li ? ' cur' : '');
-    b.innerHTML = `${li + 1}<span class="st">${ok ? [0, 1, 2].map(i => i < s ? STAR : STAR_OFF).join('') : ''}</span>`;
+    b.innerHTML = `${save.fast && save.fast[wi + '-' + li] ? '<i class="bolt">⚡</i>' : ''}${li + 1}<span class="st">${ok ? [0, 1, 2].map(i => i < s ? STAR : STAR_OFF).join('') : ''}</span>`;
     b.onclick = () => { if(!ok){ sfx('bad'); return; } sfx('ui'); startLevel(wi, li); };
     box.appendChild(b);
   });
