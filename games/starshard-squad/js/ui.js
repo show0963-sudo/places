@@ -1,5 +1,6 @@
 // 화면 글자·창: 캠프, 전투 정보, 결과, 대장간, 업적, 랭킹, 설정
-import { HEROES, HERO_ORDER, ISLANDS, BLESSINGS, FORGE, ACH } from './data.js';
+import { HEROES, HERO_ORDER, ISLANDS, BLESSINGS, FAMILIES, FORGE, ACH } from './data.js';
+const famOf = bless => Object.keys(FAMILIES).map(f => ({ f, F: FAMILIES[f], n: BLESSINGS.filter(x => x.fam === f && bless[x.id]).length })).filter(o => o.n > 0);
 import { sfx, initAudio, setMusic, setSfx } from './audio.js';
 
 const $ = id => document.getElementById(id);
@@ -72,7 +73,7 @@ export const UI = {
   hint(text, sec){ const h = $('hintTxt'); h.textContent = text; h.hidden = false; clearTimeout(UI._ht); UI._ht = setTimeout(() => h.hidden = true, sec * 1000); },
   blessBar(){
     const r = G().run; if(!r) return;
-    $('blessBar').innerHTML = Object.entries(r.bless).map(([id, n]) => { const b = BLESSINGS.find(x => x.id === id); return `<span title="${esc(b.name)}: ${esc(b.desc)}">${b.icon}${n > 1 ? `<em>${n}</em>` : ''}</span>`; }).join('');
+    $('blessBar').innerHTML = famOf(r.bless).filter(o => o.n >= 3).map(o => `<span class="setchip" style="--fc:${o.F.col}" title="${esc(o.F.name)} 세트: ${esc(o.n >= 5 ? o.F.t5 : o.F.t3)}">${o.F.icon}<em>${o.n >= 5 ? 5 : 3}</em></span>`).join('') + Object.entries(r.bless).map(([id, n]) => { const b = BLESSINGS.find(x => x.id === id); return `<span title="${esc(b.name)}: ${esc(b.desc)}">${b.icon}${n > 1 ? `<em>${n}</em>` : ''}</span>`; }).join('');
   },
   hud(P, r, boss){
     const hp = Math.max(0, Math.ceil(P.hp)), k = hp / P.maxHp;
@@ -94,6 +95,7 @@ export const UI = {
     const r = g.run, st = r.stats;
     openModal(`<h2>잠깐 멈춤</h2><p class="lead">${esc(HEROES[r.hero].name)} · ${r.diff === 'tower' ? `탑 ${r.floor + 1}층` : `${ISLANDS[r.island].name} ${r.room + 1}/5`} · ${mmss(r.time)}</p>
       <div class="res-grid"><div><small>공격력</small><b>${st.atk.toFixed(1)}</b></div><div><small>공격 속도</small><b>${Math.round(st.rate / HEROES[r.hero].rate * 100)}%</b></div><div><small>치명타</small><b>${Math.round(st.crit * 100)}%</b></div><div><small>이동</small><b>${st.spd.toFixed(1)}</b></div><div><small>쓰러뜨림</small><b>${fmt(r.kills)}</b></div><div><small>점수</small><b>${fmt(r.score)}</b></div></div>
+      <div class="famrow">${famOf(r.bless).map(o => `<div class="famc${o.n >= 3 ? ' on' : ''}" style="--fc:${o.F.col}"><b>${o.F.icon} ${esc(o.F.name)} ${Math.min(o.n, 5)}/${o.n >= 3 ? 5 : 3}</b><small>${o.n >= 3 ? '켜짐: ' + esc(o.n >= 5 ? o.F.t5 : o.F.t3) : '3개면: ' + esc(o.F.t3)}${o.n >= 3 && o.n < 5 ? ' · 5개면: ' + esc(o.F.t5) : ''}</small></div>`).join('')}</div>
       <div class="list">${Object.entries(r.bless).map(([id, n]) => { const b = BLESSINGS.find(x => x.id === id); return `<div class="lrow"><span class="ic">${b.icon}</span><div class="tx"><b>${esc(b.name)} ${n > 1 ? '×' + n : ''}</b><small>${esc(b.desc)}</small></div></div>`; }).join('') || '<div class="lrow"><div class="tx"><small>아직 받은 축복이 없어요</small></div></div>'}</div>
       ${window.PauseKit ? PauseKit.goals(ACH, g.save.ach) : ''}
       <div class="foot"><button class="btn" id="pQuit">캠프로 돌아가기</button><button class="btn" id="pSet">설정</button><button class="btn primary" id="pGo">계속하기</button></div>`);

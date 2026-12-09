@@ -1,6 +1,6 @@
 // 별조각 원정대: 전투, 영웅, 해골, 보스, 원정 흐름
 import { E, THREE, initRenderer, loadAssets, makeCharacter, play, clipLen, flash, unflash, buildArena, Particles, Telegraphs, Floaters, screenToGround, worldToScreen, resize } from './engine.js';
-import { HEROES, HERO_ORDER, ENEMIES, ISLANDS, ROOM_PLAN, BOSSES, BLESSINGS, HEROUP_DESC, FORGE, ACH, TIPS } from './data.js';
+import { HEROES, HERO_ORDER, ENEMIES, ISLANDS, ROOM_PLAN, BOSSES, BLESSINGS, FAMILIES, HEROUP_DESC, FORGE, ACH, TIPS } from './data.js';
 import { initAudio, sfx, playMusic, setMusic, setSfx } from './audio.js';
 import { UI, openModal, closeModal, toast, banner } from './ui.js';
 import * as FX from './fx.js';
@@ -37,19 +37,22 @@ let waveQueue = [], waveCd = 0, roomActive = false, roomCleared = false, bossRef
 
 /* ---------- 계산 ---------- */
 function bl(id){ return G.run ? (G.run.bless[id] || 0) : 0; }
+// 갈래별 서로 다른 축복 수, 세트 단계(0·3·5)
+export function famCount(f, bless){ const b = bless || (G.run ? G.run.bless : {}); return BLESSINGS.filter(x => x.fam === f && b[x.id]).length; }
+function setLv(f){ const n = famCount(f); return n >= 5 ? 5 : n >= 3 ? 3 : 0; }
 function fg(id){ return save.forge[id] || 0; }
 function recompute(){
   const r = G.run, h = HEROES[r.hero], st = r.stats || (r.stats = {});
-  st.maxHp = Math.round(h.hp + fg('hp') * 8 + bl('hp') * 20 + (r.bonusHp || 0));
-  st.atk = h.atk * (1 + fg('atk') * 0.06 + bl('atk') * 0.15);
+  st.maxHp = Math.round(h.hp + fg('hp') * 8 + bl('hp') * 20 + (r.bonusHp || 0) + (setLv('guard') >= 5 ? 30 : 0));
+  st.atk = h.atk * (1 + fg('atk') * 0.06 + bl('atk') * 0.15) * (setLv('blade') ? 1.1 : 1);
   st.rate = h.rate * (1 + bl('rate') * 0.12);
-  st.spd = h.spd * (1 + fg('spd') * 0.04 + bl('spd') * 0.1);
+  st.spd = h.spd * (1 + fg('spd') * 0.04 + bl('spd') * 0.1 + (setLv('wind') ? 0.08 : 0));
   st.crit = (h.crit || 0.05) + fg('crit') * 0.03 + bl('crit') * 0.08;
-  st.critD = 1.7 + bl('critd') * 0.35;
+  st.critD = 1.7 + bl('critd') * 0.35 + (setLv('blade') >= 5 ? 0.5 : 0);
   st.range = h.range * (1 + bl('reach') * 0.18);
-  st.armor = Math.min(0.6, (h.armor || 0) + bl('armor') * 0.08);
-  st.cdr = (r.hero === 'mage' ? 0.2 : 0) + bl('cdr') * 0.15;
-  st.dodgeCd = (h.dodgeCd || 0.85) * (1 - bl('dodgecd') * 0.2);
+  st.armor = Math.min(0.6, (h.armor || 0) + bl('armor') * 0.08 + (setLv('guard') ? 0.1 : 0));
+  st.cdr = (r.hero === 'mage' ? 0.2 : 0) + bl('cdr') * 0.15 + (setLv('star') ? 0.1 : 0);
+  st.dodgeCd = (h.dodgeCd || 0.85) * (1 - bl('dodgecd') * 0.2) * (setLv('wind') ? 0.85 : 1);
   st.magnet = 3.2 * (1 + bl('magnet') * 0.6);
   st.greed = 1 + bl('greed') * 0.3;
   if(P){ P.maxHp = st.maxHp; P.hp = Math.min(P.hp, P.maxHp); }
@@ -131,8 +134,9 @@ function updatePlayer(dt){
   }
   input.dodge = false; input.skill = false; input.ult = false; input.atkPress = false; input.atkRelease = false; input.skillAim = null;
 
+  if(p.windT > 0) p.windT -= dt;
   if(p.state === 'attack'){
-    p.atkT -= dt * st.rate; const c = p.curAtk;
+    p.atkT -= dt * st.rate * ((p.windT || 0) > 0 ? 1.4 : 1); const c = p.curAtk;
     if(!p.atkHitDone && (c.t - p.atkT) >= c.hit){ p.atkHitDone = true; doAttackHit(c); }
     speed *= 0.35;
     if(p.atkT <= 0){ p.state = 'idle'; }
@@ -140,7 +144,7 @@ function updatePlayer(dt){
     p.dodgeT -= dt; const s = 15;
     p.vx = Math.sin(p.face) * s; p.vz = Math.cos(p.face) * s;
     if(bl('fireroll')){ p.fireT -= dt; if(p.fireT <= 0){ p.fireT = 0.07; addHazard(p.x, p.z, 1.2, 2.4, 10 + 8 * bl('fireroll'), 'fire', 'p'); } }
-    if(p.dodgeT <= 0){ p.state = 'idle'; p.vx *= 0.2; p.vz *= 0.2;
+    if(p.dodgeT <= 0){ p.state = 'idle'; p.vx *= 0.2; p.vz *= 0.2; if(setLv('wind') >= 5){ p.windT = 1.5; parts.emit(p.x, 0.8, p.z, { n: 10, color: 0x9AD7FF, speed: 4, up: 1.5 }); }
       if(bl('rollhit')){ areaHit(p.x, p.z, 3.2, 20 * bl('rollhit') + st.atk * 0.5, { push: 3, color: 0x9AD7FF }); parts.emit(p.x, 0.3, p.z, { n: 16, color: 0xCFE9FF, speed: 7, up: 1 }); } }
   } else if(p.state === 'skill'){
     updateSkill(dt);
@@ -607,8 +611,8 @@ function damageEnemy(e, amt, o = {}){
     if(p.ultLock <= 0 && !o.noUlt) p.ult = Math.min(100, (p.ult || 0) + (o.melee ? 1.6 : 1.1) * (e.elite || e.boss ? 1.5 : 1));
     if(!o.noProc){
       p.hitCombo++; p.hitComboT = 2.2; UI.combo(p.hitCombo); if(p.hitCombo >= 30) unlock('combo30');
-      if(bl('poison')){ e.poison = 3; e.poisonDps = st.atk * 0.35 * bl('poison'); }
-      if(bl('frost') && !e.boss && Math.random() < 0.12 * bl('frost')){ e.freeze = 1; freezeFx(e); }
+      if(bl('poison')){ e.poison = 3; e.poisonDps = st.atk * 0.35 * bl('poison') * (setLv('elem') ? 1.6 : 1); }
+      if(bl('frost') && !e.boss && Math.random() < 0.12 * bl('frost') + (setLv('elem') ? 0.08 : 0)){ e.freeze = 1; freezeFx(e); }
     }
     // 맞으면 잠깐 움찔(정예·보스·공격 준비 중은 안 함)
     if(!e.boss && !e.elite && e.state === 'chase' && !guarded && Math.random() < 0.5){ e.state = 'hurt'; e.t = 0.22; play(e.ch, pick(['Hit_A', 'Hit_B']), { loop: false, restart: true, speed: 1.6 }); }
@@ -636,6 +640,7 @@ function killEnemy(e){
   dropCoins(e.x, e.z, coins);
   if(Math.random() < (e.elite ? 0.5 : 0.045)) dropPickup(e.x, e.z, 'heart');
   if(bl('leech')) healPlayer(bl('leech'), true);
+  if(setLv('elem') >= 5 && e.poison > 0){ let n = 0; for(const o of enemies){ if(o === e || o.dead || o.hp <= 0 || n >= 4) continue; if(Math.hypot(o.x - e.x, o.z - e.z) < 4){ o.poison = 3; o.poisonDps = Math.max(o.poisonDps || 0, e.poisonDps || G.run.stats.atk * 0.4); n++; } } if(n) parts.emit(e.x, 0.6, e.z, { n: 14, color: [0xAF52DE, 0x7CFC9A], speed: 5, up: 1.5 }); }
   if(bl('boom') && Math.random() < 0.25 * bl('boom')){ later(0.15, () => { areaHit(e.x, e.z, 3.2, 25 + G.run.stats.atk, { push: 2, noProc: true }); parts.emit(e.x, 0.6, e.z, { n: 24, color: [0xFF9500, 0xFFD23F, 0xFFFFFF], speed: 8, up: 4, life: 0.6 }); ringFx(e.x, e.z, 3.2, 0xFF9500); sfx.boom(); }); }
 }
 
@@ -937,7 +942,7 @@ function collideWorld(a){
 
 /* ---------- 축복 효과(도는 별, 정령) ---------- */
 function updateOrbit(dt){
-  const n = bl('orbit') ? bl('orbit') + 1 : 0;
+  const n = (bl('orbit') ? bl('orbit') + 1 : 0) + (setLv('star') >= 5 ? 2 : 0);
   while(orbiters.length < n){ const m = new THREE.Mesh(geoStar, mat(0xFFE27A)); m.scale.setScalar(0.42); const gl = new THREE.Mesh(geoOrb, mat(0xFFF3B0, { transparent: true, opacity: 0.4, depthWrite: false })); gl.scale.setScalar(1.6); m.add(gl); E.scene.add(m); orbiters.push({ m, hit: new Map() }); }
   const t = elapsed * 3.2;
   orbiters.forEach((o, i) => {
@@ -1017,7 +1022,7 @@ function loadRoom(){
   ambient = new FX.Ambient(isl.id, arena.R);
   P.x = 0; P.z = arena.R - 4; P.face = Math.PI; P.vx = P.vz = P.kx = P.kz = 0; P.state = 'idle'; P.ch.obj.position.set(P.x, 0, P.z);
   E.camTarget.set(P.x, 0, P.z);
-  P.shieldUp = bl('shield') > 0; r.hitThisRoom = false; roomCleared = false; roomActive = true; waveQueue = []; waveCd = 1.2; portal = null;
+  P.shieldUp = bl('shield') > 0 || setLv('guard') >= 5; r.hitThisRoom = false; roomCleared = false; roomActive = true; waveQueue = []; waveCd = 1.2; portal = null;
   UI.place(); UI.rooms();
   playMusic(kind === 'boss' ? 6 : isl.music);
   const title = r.diff === 'tower' ? `끝없는 탑 ${r.floor + 1}층` : (r.room === 0 ? isl.name : (kind === 'boss' ? '보스 방' : kind === 'elite' ? '정예 방' : kind === 'fork' ? '갈림길' : '전투 방'));
@@ -1168,10 +1173,13 @@ function openPick(rich){
 function blessCard(b, i, price){
   const lv = bl(b.id), rar = ['일반', '희귀', '전설'][b.r];
   const desc = b.id === 'heroup' ? `${b.desc}: ${HEROUP_DESC[G.run.hero]}` : b.desc;
-  return `<button class="bcard r${b.r}" id="bc${i}" ${price && G.run.coins < price ? 'disabled' : ''}><span class="lv">${lv ? `${lv} → ${lv + 1}` : '새로'}</span><span class="ic">${b.icon}</span><span class="rar">${rar}</span><b>${b.name}</b><p>${desc}</p>${price ? `<span class="price">🪙 ${price}</span>` : ''}</button>`;
+  const F = b.fam && FAMILIES[b.fam], fc = F ? famCount(b.fam) : 0, fn = F ? fc + (bl(b.id) ? 0 : 1) : 0, hit = F && !bl(b.id) && (fn === 3 || fn === 5);
+  const famHtml = F ? `<span class="fam${hit ? ' hit' : ''}" style="--fc:${F.col}">${F.icon} ${F.name} ${Math.min(fn, 5)}/${fn > 3 ? 5 : 3}${hit ? ` · 세트! ${fn >= 5 ? F.t5 : F.t3}` : ''}</span>` : '';
+  return `<button class="bcard r${b.r}" id="bc${i}" ${price && G.run.coins < price ? 'disabled' : ''}><span class="lv">${lv ? `${lv} → ${lv + 1}` : '새로'}</span><span class="ic">${b.icon}</span><span class="rar">${rar}</span><b>${b.name}</b><p>${desc}</p>${famHtml}${price ? `<span class="price">🪙 ${price}</span>` : ''}</button>`;
 }
 function takeBlessing(b){
-  const r = G.run; r.bless[b.id] = (r.bless[b.id] || 0) + 1; r.blessCount++;
+  const r = G.run, fBefore = b.fam ? setLv(b.fam) : 0; r.bless[b.id] = (r.bless[b.id] || 0) + 1; r.blessCount++;
+  if(b.fam){ const fAfter = setLv(b.fam); if(fAfter > fBefore){ const F = FAMILIES[b.fam]; later(0.3, () => { toast(`${F.icon} ${F.name} 세트 ${fAfter}: ${fAfter >= 5 ? F.t5 : F.t3}`); sfx.legend(); if(P) parts.emit(P.x, 1.4, P.z, { n: 30, color: [parseInt(F.col.slice(1), 16), 0xFFFFFF], speed: 6, up: 3 }); }); unlock('set3'); if(fAfter >= 5) unlock('set5'); } }
   if(b.id === 'hp'){ recompute(); healPlayer(20); }
   if(b.id === 'revive') r.revives++;
   if(b.id === 'shield') P.shieldUp = true;
@@ -1414,5 +1422,5 @@ async function boot(){
 G.startRun = startRun; G.skipTut = skipTut; G.quitToCamp = quitToCamp; G.enterCamp = enterCamp; G.buildCampHeroes = buildCampHeroes; G.cheer = cheerSelected; G.unlock = unlock; G.statAdd = statAdd; G.input = input;
 G.recompute = () => recompute();
 G.debug = { get info(){ const r = E.renderer.info; return { calls: r.render.calls, tris: r.render.triangles, geos: r.memory.geometries, tex: r.memory.textures }; }, get st(){ return { roomActive, roomCleared, wq: waveQueue.length, waveCd, portal: !!portal, timers: timers.length }; }, get P(){ return P; }, get enemies(){ return enemies; }, get pickups(){ return pickups; }, get arena(){ return arena; }, killAll(){ enemies.forEach(e => { if(!e.boss) killEnemy(e); else e.hp = 0; }); waveQueue = []; }, skip(n){ for(let i = 0; i < n; i++){ G.run.room++; if(G.run.room >= 5){ G.run.room = 0; G.run.island++; } } loadRoom(); }, god(){ P.maxHp = 99999; P.hp = 99999; } };
-window.__G = G; Object.defineProperty(window, '__P', { get: () => P }); window.__dbg = { aimDir, moveVec, loadRoom, damageEnemy, spawnEnemy, get enemies(){ return enemies; }, input };
+window.__G = G; Object.defineProperty(window, '__P', { get: () => P }); window.__dbg = { aimDir, moveVec, loadRoom, damageEnemy, spawnEnemy, get enemies(){ return enemies; }, input, openPick, takeBlessing, setLv, get orbiters(){ return orbiters; } };
 boot();
