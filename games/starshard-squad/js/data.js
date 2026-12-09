@@ -226,6 +226,7 @@ export const ACH = [
   { id: 'dailynohit', name: '오늘은 완벽하게', desc: '한 번도 맞지 않고 오늘의 원정을 마쳐요' },
   { id: 'trial', name: '모래시계 시련', desc: '갈림길의 모래시계 시련을 시간 안에 이겨요' },
   { id: 'trialfast', name: '모래가 남았어요', desc: '모래시계 시련을 절반 넘는 시간을 남기고 이겨요' },
+  { id: 'dice6', name: '여섯 눈의 행운', desc: '점쟁이 해골의 주사위에서 6을 굴려요' },
 ];
 
 export const TIPS = [

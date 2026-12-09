@@ -1362,8 +1362,10 @@ function openFork(){
   if(!G.run.curse && (G.run.diff === 'tower' ? G.run.floor >= 4 : G.run.island >= 1) && Math.random() < 0.6) opts[Math.floor(Math.random() * 3)] = { id: 'altar', icon: '🔮', name: '운명의 제단', desc: '저주를 짊어지고 희귀·전설 축복을 받아요' };
   { const ok = G.run.diff === 'tower' ? G.run.floor >= 2 : G.run.island >= 1, free = [0, 1, 2].filter(i => opts[i].id !== 'altar');
     if(ok && Math.random() < 0.4) opts[free[Math.floor(Math.random() * free.length)]] = { id: 'trial', icon: '⏳', name: '모래시계 시련', desc: `${trialSecs()}초 안에 해골 무리를 모두 쓰러뜨리면 동전·회복·좋은 축복` }; }
+  { const free = [0, 1, 2].filter(i => opts[i].id !== 'altar' && opts[i].id !== 'trial');
+    if(free.length && Math.random() < 0.3) opts[free[Math.floor(Math.random() * free.length)]] = { id: 'dice', icon: '🎲', name: '점쟁이 해골', desc: '주사위 한 번 · 6이면 희귀 축복, 1이면 체력이 깎여요' }; }
   openModal(`<h2>갈림길</h2><p class="lead">어느 쪽으로 갈까요?</p><div class="cards">${opts.map((o, i) => `<button class="bcard" id="fk${i}"><span class="ic">${o.icon}</span><b>${o.name}</b><p>${o.desc}</p></button>`).join('')}</div>`);
-  opts.forEach((o, i) => $('fk' + i).onclick = () => { closeModal(); sfx.click(); if(o.id === 'shop') openShop(); else if(o.id === 'spring') openSpring(); else if(o.id === 'altar') openAltar(); else if(o.id === 'trial') startTrial(); else startTreasure(); });
+  opts.forEach((o, i) => $('fk' + i).onclick = () => { closeModal(); sfx.click(); if(o.id === 'shop') openShop(); else if(o.id === 'spring') openSpring(); else if(o.id === 'altar') openAltar(); else if(o.id === 'trial') startTrial(); else if(o.id === 'dice') openDice(); else startTreasure(); });
 }
 function openShop(){
   G.mode = 'pick';
@@ -1389,6 +1391,30 @@ function openSpring(){
     <button class="bcard r1" id="sp2"><span class="ic">🌠</span><b>소원 빌기</b><p>희귀·전설 축복 중에서 골라요</p></button></div>`);
   $('sp1').onclick = () => { healPlayer(P.maxHp); sfx.heart(); closeModal(); G.mode = 'run'; nextRoom(); };
   $('sp2').onclick = () => { closeModal(); openPick('rare'); };
+}
+// 점쟁이 해골: 주사위 한 번. 1 체력 -20% / 2·3 동전 / 4·5 축복 하나 / 6 희귀·전설 고르기
+const DICE_PIPS = [[4], [0, 8], [0, 4, 8], [0, 2, 6, 8], [0, 2, 4, 6, 8], [0, 2, 3, 5, 6, 8]];
+const diceHtml = n => Array.from({ length: 9 }, (_, i) => `<i class="${DICE_PIPS[n - 1].includes(i) ? 'on' : ''}"></i>`).join('');
+function openDice(forced){
+  G.mode = 'pick';
+  openModal(`<h2>점쟁이 해골</h2><p class="lead">"한 번 굴려 보겠나? 별이 무엇을 정할지…"</p>
+    <div class="dice-box"><span class="dice-face" id="dcFace">${diceHtml(5)}</span><p class="dice-odds">1 체력 −20% · 2·3 동전 · 4·5 축복 하나 · 6 희귀·전설 고르기</p></div>
+    <div class="foot"><button class="btn primary" id="dcRoll">주사위 굴리기</button><button class="btn" id="dcNo">그냥 지나가기</button></div>`);
+  $('dcNo').onclick = () => { closeModal(); sfx.click(); G.mode = 'run'; nextRoom(); };
+  $('dcRoll').onclick = () => {
+    $('dcRoll').disabled = true; $('dcNo').disabled = true; const r = G.run, n = forced || 1 + Math.floor(Math.random() * 6); let k = 0;
+    statAdd('dice');
+    const spin = setInterval(() => { const f = $('dcFace'); if(!f){ clearInterval(spin); return; } f.innerHTML = diceHtml(1 + (k++ * 4 + 3) % 6); f.classList.toggle('roll'); sfx.click(); if(k < 9) return; clearInterval(spin);
+      f.innerHTML = diceHtml(n); f.classList.add('land', 'n' + n); let msg = '';
+      if(n === 1){ const lose = Math.round(P.maxHp * 0.2); P.hp = Math.max(1, P.hp - lose); msg = `저주받은 눈… 체력 −${lose}`; if(UI.redFlash) UI.redFlash(); }
+      else if(n <= 3){ const c = Math.round((40 + r.island * 15) * r.stats.greed); r.coins += c; msg = `동전 🪙 +${c}`; sfx.heart(); }
+      else if(n <= 5){ const b = rollBlessings(1, true)[0]; if(b){ takeBlessing(b); msg = `${b.icon} ${b.name} 축복을 받았어요`; } else { r.coins += 40; msg = '동전 🪙 +40'; } sfx.legend(); }
+      else { unlock('dice6'); msg = '여섯 눈! 희귀·전설 축복을 골라요'; sfx.legend(); }
+      $('dcRoll').outerHTML = `<button class="btn primary" id="dcGo">${n === 6 ? '축복 고르기' : '다음 방으로'}</button>`; $('dcNo').remove();
+      document.querySelector('.dice-odds').innerHTML = `<b>${n}</b> · ${msg}`;
+      $('dcGo').onclick = () => { closeModal(); if(n === 6) openPick('rare'); else { G.mode = 'run'; nextRoom(); } };
+    }, 90);
+  };
 }
 // 모래시계 시련: 세 무리를 제한 시간 안에. 실패해도 계속 가지만 보상은 없어요
 function trialSecs(){ return 40 + Math.min(4, G.run.island) * 3; }
@@ -1617,5 +1643,5 @@ async function boot(){
 G.startRun = startRun; G.dailyDef = dailyDef; G.skipTut = skipTut; G.quitToCamp = quitToCamp; G.enterCamp = enterCamp; G.buildCampHeroes = buildCampHeroes; G.cheer = cheerSelected; G.unlock = unlock; G.statAdd = statAdd; G.input = input;
 G.recompute = () => recompute();
 G.debug = { get info(){ const r = E.renderer.info; return { calls: r.render.calls, tris: r.render.triangles, geos: r.memory.geometries, tex: r.memory.textures }; }, get st(){ return { roomActive, roomCleared, wq: waveQueue.length, waveCd, portal: !!portal, timers: timers.length }; }, get P(){ return P; }, get enemies(){ return enemies; }, get pickups(){ return pickups; }, get arena(){ return arena; }, killAll(){ enemies.forEach(e => { if(!e.boss) killEnemy(e); else e.hp = 0; }); waveQueue = []; }, skip(n){ for(let i = 0; i < n; i++){ G.run.room++; if(G.run.room >= 5){ G.run.room = 0; G.run.island++; } } loadRoom(); }, god(){ P.maxHp = 99999; P.hp = 99999; } };
-window.__G = G; Object.defineProperty(window, '__P', { get: () => P }); window.__dbg = { openAltar, openFork, startTrial, get roomActive(){ return roomActive; }, aimDir, moveVec, loadRoom, damageEnemy, hurtPlayer, spawnEnemy, get enemies(){ return enemies; }, input, openPick, takeBlessing, setLv, get orbiters(){ return orbiters; } };
+window.__G = G; Object.defineProperty(window, '__P', { get: () => P }); window.__dbg = { openDice, openAltar, openFork, startTrial, get roomActive(){ return roomActive; }, aimDir, moveVec, loadRoom, damageEnemy, hurtPlayer, spawnEnemy, get enemies(){ return enemies; }, input, openPick, takeBlessing, setLv, get orbiters(){ return orbiters; } };
 boot();
