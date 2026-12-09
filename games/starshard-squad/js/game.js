@@ -478,7 +478,7 @@ function spawnEnemy(type, x, z, { elite = false, affix } = {}){
   const s = elite ? 1.35 : 1; ch.obj.scale.setScalar(s);
   E.scene.add(ch.obj);
   const e = { ch, def: d, type, x, z, vx: 0, vz: 0, kx: 0, kz: 0, face: Math.atan2(P.x - x, P.z - z), r: d.r * s, hp: d.hp * sc.hp * (elite ? 3.2 : 1), maxHp: 0, dmg: d.dmg * sc.dmg * (elite ? 1.35 : 1),
-    spd: d.spd * (elite ? 1.08 : 1) * (0.92 + Math.random() * 0.16), state: 'spawn', t: 1.0, cd: 0.6 + Math.random(), elite, poison: 0, poisonDps: 0, burn: 0, freeze: 0, stun: 0, hitBy: new Map(), strafe: Math.random() < 0.5 ? 1 : -1, ward: 0, props };
+    spd: d.spd * (elite ? 1.08 : 1) * (0.92 + Math.random() * 0.16) * (curse('haste') ? 1.25 : 1), state: 'spawn', t: 1.0, cd: 0.6 + Math.random(), elite, poison: 0, poisonDps: 0, burn: 0, freeze: 0, stun: 0, hitBy: new Map(), strafe: Math.random() < 0.5 ? 1 : -1, ward: 0, props };
   e.maxHp = e.hp;
   firstMeet(type);
   play(ch, 'Spawn_Ground_Skeletons', { loop: false, speed: clipLen('Spawn_Ground_Skeletons') / 1.0 });
@@ -710,7 +710,7 @@ function killEnemy(e){
   }
   const coins = Math.round((e.def.coin + (e.elite ? 14 : 0)) * G.run.stats.greed * (0.7 + Math.random() * 0.6));
   dropCoins(e.x, e.z, coins);
-  if(Math.random() < (e.elite ? 0.5 : 0.045)) dropPickup(e.x, e.z, 'heart');
+  if(!curse('famine') && Math.random() < (e.elite ? 0.5 : 0.045)) dropPickup(e.x, e.z, 'heart');
   if(bl('leech')) healPlayer(bl('leech'), true);
   if(bl('meteor')){ r.metK = (r.metK || 0) + 1; if(r.metK % 15 === 0){ const tg = enemies.filter(o => !o.dead && o !== e && o.state !== 'spawn').sort((a, b) => dist(a, P) - dist(b, P))[0] || e; const tx = tg.x, tz = tg.z; tele.circle(tx, tz, 4, 0.6, { color: 0xB49CFF, onDone: () => meteorHit(tx, tz) }); FX.meteor(tx, tz, 0.6, 0xB49CFF); banner('', '☄️ 유성 부름', 0.8); } }
   if(bl('nova') && e.freeze > 0){ const R = 3 + bl('nova'); FX.shock(e.x, e.z, R, 0x9CE6FF, { dur: 0.45 }); for(const o of enemies){ if(o === e || o.dead || o.boss || o.freeze > 0) continue; if(Math.hypot(o.x - e.x, o.z - e.z) < R){ o.freeze = 1.2; freezeFx(o); } } }
@@ -910,6 +910,7 @@ function killBoss(b){
   r.bosses++; r.score += 1500 * (r.diff === 'tower' ? 1 : (r.island + 1));
   dropCoins(b.x, b.z, Math.round((40 + r.island * 20) * G.run.stats.greed));
   if(!r.bossHit) unlock('nohitboss');
+  if(r.curse){ const c = CURSES[r.curse]; r.curse = null; unlock('cursed'); later(1.8, () => banner('저주가 풀렸어요', c.icon + ' ' + c.name, 1.6)); }
   later(1.4, () => dropPickup(b.x, b.z, 'shard'));
 }
 
@@ -987,7 +988,7 @@ function hurtPlayer(amt, src){
   const p = P; if(p.dead || p.iframe > 0 || G.mode !== 'run') return;
   const r = G.run; r.hitThisRoom = true; if(bossRef) r.bossHit = true;
   if(p.shieldUp){ p.shieldUp = false; p.iframe = 0.6; floaters.add(p.x, 2.6, p.z, '막음!', 'info'); parts.emit(p.x, 1.2, p.z, { n: 16, color: 0x9CC8FF, speed: 5, up: 2 }); sfx.freeze(); return; }
-  const dmg = Math.max(1, Math.round(amt * (1 - r.stats.armor) * (p.guardT > 0 ? 0.4 : 1)));
+  const dmg = Math.max(1, Math.round(amt * (1 - r.stats.armor) * (p.guardT > 0 ? 0.4 : 1) * (curse('frail') ? 1.3 : 1)));
   p.hp -= dmg; p.iframe = 0.55; r.dmgTaken += dmg;
   floaters.add(p.x, 2.6, p.z, '-' + dmg, 'me'); flash(p.ch, 0xFF3B30, 1.2); sfx.hurt(); shake(0.3); hitstop = 0.04;
   if(src && src.x !== undefined){ const dx = p.x - src.x, dz = p.z - src.z, d = Math.hypot(dx, dz) || 1; p.kx += dx / d * 6; p.kz += dz / d * 6; }
@@ -1136,7 +1137,7 @@ function loadRoom(){
   UI.place(); UI.rooms();
   playMusic(kind === 'boss' ? 6 : isl.music);
   const title = r.diff === 'tower' ? `끝없는 탑 ${r.floor + 1}층` : (r.room === 0 ? isl.name : (kind === 'boss' ? '보스 방' : kind === 'elite' ? '정예 방' : kind === 'fork' ? '갈림길' : '전투 방'));
-  const sub = r.diff === 'tower' ? isl.name : (r.room === 0 ? isl.sub : `${isl.name} · ${r.room + 1}/5`);
+  const sub = (r.diff === 'tower' ? isl.name : (r.room === 0 ? isl.sub : `${isl.name} · ${r.room + 1}/5`)) + (r.curse ? ` · ${CURSES[r.curse].icon} ${CURSES[r.curse].name}` : '');
   banner(title, sub, 1.8);
   if(kind === 'fork'){ roomActive = false; later(0.9, () => openFork()); return; }
   if(kind === 'boss'){
@@ -1153,7 +1154,7 @@ function loadRoom(){
   const isl2 = r.diff === 'tower' ? Math.min(4, Math.floor(r.floor / 4)) : r.island;
   const waves = kind === 'elite' ? 3 : 2 + (isl2 >= 1 ? 1 : 0) + (r.diff === 'tower' && r.floor > 10 ? 1 : 0);
   for(let w = 0; w < waves; w++){
-    const n = Math.round(5 + isl2 * 1.4 + w * 1.5 + (r.diff === 'hard' ? 2 : 0) + (r.diff === 'tower' ? r.floor * 0.3 : 0));
+    const n = Math.round(5 + isl2 * 1.4 + w * 1.5 + (r.diff === 'hard' ? 2 : 0) + (r.diff === 'tower' ? r.floor * 0.3 : 0) + (curse('swarm') ? 2 : 0));
     const list = []; for(let i = 0; i < n; i++) list.push({ type: weighted(isl.mix), elite: false });
     if(kind === 'elite') list[0].elite = true, (w === waves - 1 && (list[1].elite = true));
     else if(isl2 >= 2 && w === waves - 1 && Math.random() < 0.5) list[0].elite = true;
@@ -1259,7 +1260,7 @@ function rollBlessings(n, rich){
   const r = G.run, pool = BLESSINGS.filter(b => (r.bless[b.id] || 0) < b.max);
   const out = [];
   for(let i = 0; i < n && pool.length; i++){
-    const wR = rich ? [40, 40, 20] : [64, 29, 7];
+    const wR = rich === 'rare' ? [0, 65, 35] : rich ? [40, 40, 20] : [64, 29, 7];
     let rr = Math.random() * 100, rar = rr < wR[0] ? 0 : rr < wR[0] + wR[1] ? 1 : 2;
     let cand = pool.filter(b => b.r === rar && !out.includes(b)); if(!cand.length) cand = pool.filter(b => !out.includes(b)); if(!cand.length) break;
     out.push(pick(cand));
@@ -1300,6 +1301,23 @@ function takeBlessing(b){
 }
 
 /* ---------- 갈림길·상점·샘·보물 ---------- */
+// 운명의 제단: 다음 보스를 잡을 때까지 저주를 짊어지고, 대신 희귀·전설 축복을 받아요
+const CURSES = {
+  haste: { icon: '💨', name: '서두르는 해골', desc: '적이 25% 빨라져요' },
+  frail: { icon: '🥚', name: '유리 몸', desc: '받는 피해가 30% 늘어요' },
+  famine: { icon: '🍂', name: '빈 바구니', desc: '적이 하트를 떨어뜨리지 않아요' },
+  swarm: { icon: '🐜', name: '해골 떼', desc: '웨이브마다 해골이 2마리 더 나와요' }
+};
+const curse = id => !!(G.run && G.run.curse === id);
+function openAltar(){
+  G.mode = 'pick';
+  const ks = Object.keys(CURSES).sort(() => Math.random() - 0.5).slice(0, 2);
+  openModal(`<h2>운명의 제단</h2><p class="lead">다음 보스를 쓰러뜨릴 때까지 저주를 짊어지면, 희귀·전설 축복을 골라요.</p><div class="cards">
+    ${ks.map((k, i) => `<button class="bcard curse" id="al${i}"><span class="ic">${CURSES[k].icon}</span><b>${CURSES[k].name}</b><p>${CURSES[k].desc}<br><em>보상 · 희귀·전설 축복 고르기</em></p></button>`).join('')}
+    <button class="bcard" id="alNo"><span class="ic">🚶</span><b>지나가기</b><p>저주 없이 다음 방으로</p></button></div>`);
+  ks.forEach((k, i) => $('al' + i).onclick = () => { const r = G.run; r.curse = k; closeModal(); sfx.legend(); banner(CURSES[k].icon + ' ' + CURSES[k].name, '보스를 쓰러뜨리면 풀려요', 1.6); FX.pillar(P.x, P.z, 1.4, 10, 0x8A6BFF, { dur: 1 }); statAdd('curses'); setTimeout(() => openPick('rare'), 700); });
+  $('alNo').onclick = () => { closeModal(); sfx.click(); G.mode = 'run'; nextRoom(); };
+}
 function openFork(){
   G.mode = 'pick';
   const opts = [
@@ -1307,8 +1325,9 @@ function openFork(){
     { id: 'spring', icon: '⛲', name: '별빛 샘', desc: '체력을 모두 채우거나 희귀 이상 축복을 받아요' },
     { id: 'treasure', icon: '🧰', name: '보물 방', desc: '정예 해골을 이기면 큰 상자를 열어요' },
   ];
+  if(!G.run.curse && (G.run.diff === 'tower' ? G.run.floor >= 4 : G.run.island >= 1) && Math.random() < 0.6) opts[Math.floor(Math.random() * 3)] = { id: 'altar', icon: '🔮', name: '운명의 제단', desc: '저주를 짊어지고 희귀·전설 축복을 받아요' };
   openModal(`<h2>갈림길</h2><p class="lead">어느 쪽으로 갈까요?</p><div class="cards">${opts.map((o, i) => `<button class="bcard" id="fk${i}"><span class="ic">${o.icon}</span><b>${o.name}</b><p>${o.desc}</p></button>`).join('')}</div>`);
-  opts.forEach((o, i) => $('fk' + i).onclick = () => { closeModal(); sfx.click(); if(o.id === 'shop') openShop(); else if(o.id === 'spring') openSpring(); else startTreasure(); });
+  opts.forEach((o, i) => $('fk' + i).onclick = () => { closeModal(); sfx.click(); if(o.id === 'shop') openShop(); else if(o.id === 'spring') openSpring(); else if(o.id === 'altar') openAltar(); else startTreasure(); });
 }
 function openShop(){
   G.mode = 'pick';
@@ -1333,7 +1352,7 @@ function openSpring(){
     <button class="bcard" id="sp1"><span class="ic">💧</span><b>모두 회복</b><p>체력을 가득 채워요 (${Math.round(P.hp)}/${P.maxHp})</p></button>
     <button class="bcard r1" id="sp2"><span class="ic">🌠</span><b>소원 빌기</b><p>희귀·전설 축복 중에서 골라요</p></button></div>`);
   $('sp1').onclick = () => { healPlayer(P.maxHp); sfx.heart(); closeModal(); G.mode = 'run'; nextRoom(); };
-  $('sp2').onclick = () => { closeModal(); openPick(true); };
+  $('sp2').onclick = () => { closeModal(); openPick('rare'); };
 }
 function startTreasure(){
   G.mode = 'run'; roomActive = true; roomCleared = false;
@@ -1532,5 +1551,5 @@ async function boot(){
 G.startRun = startRun; G.skipTut = skipTut; G.quitToCamp = quitToCamp; G.enterCamp = enterCamp; G.buildCampHeroes = buildCampHeroes; G.cheer = cheerSelected; G.unlock = unlock; G.statAdd = statAdd; G.input = input;
 G.recompute = () => recompute();
 G.debug = { get info(){ const r = E.renderer.info; return { calls: r.render.calls, tris: r.render.triangles, geos: r.memory.geometries, tex: r.memory.textures }; }, get st(){ return { roomActive, roomCleared, wq: waveQueue.length, waveCd, portal: !!portal, timers: timers.length }; }, get P(){ return P; }, get enemies(){ return enemies; }, get pickups(){ return pickups; }, get arena(){ return arena; }, killAll(){ enemies.forEach(e => { if(!e.boss) killEnemy(e); else e.hp = 0; }); waveQueue = []; }, skip(n){ for(let i = 0; i < n; i++){ G.run.room++; if(G.run.room >= 5){ G.run.room = 0; G.run.island++; } } loadRoom(); }, god(){ P.maxHp = 99999; P.hp = 99999; } };
-window.__G = G; Object.defineProperty(window, '__P', { get: () => P }); window.__dbg = { get roomActive(){ return roomActive; }, aimDir, moveVec, loadRoom, damageEnemy, hurtPlayer, spawnEnemy, get enemies(){ return enemies; }, input, openPick, takeBlessing, setLv, get orbiters(){ return orbiters; } };
+window.__G = G; Object.defineProperty(window, '__P', { get: () => P }); window.__dbg = { openAltar, openFork, get roomActive(){ return roomActive; }, aimDir, moveVec, loadRoom, damageEnemy, hurtPlayer, spawnEnemy, get enemies(){ return enemies; }, input, openPick, takeBlessing, setLv, get orbiters(){ return orbiters; } };
 boot();
