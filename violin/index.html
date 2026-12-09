@@ -1464,10 +1464,17 @@ const CHL_STR=['violin','viola','cello'];
 async function chlPick(){const{w}=chlWeek();const inst=settings.instrument;
   if(CHL_STR.includes(inst)){try{const cat=await osLoadCat();const pool=cat.filter(r=>r.s==='p'&&(r.i||'').split('+')[0]===inst&&r.k!=='concerto').sort((a,b)=>(b.r||0)-(a.r||0)||(a.id<b.id?-1:1)).slice(0,52);
     if(pool.length){const r=pool[(w*5)%pool.length];return{r,key:'os:p'+r.id,name:`${r.t} - ${r.c.split(',')[0]}`,sub:`${r.c} · ${osLabel(r)}`}}}catch(e){}}
-  return{sample:true,key:'sample:minuet:'+inst,name:SAMPLE_NAME(),sub:`${curInst().name} 기본 곡 · 다른 악기 도전곡은 차례로 늘어나요`}}
+  // 현악기 밖: 홀수 주는 기본 곡, 짝수 주는 주마다 바뀌는 연습곡(음계·아르페지오는 조가 돌아가요, 드럼은 루디먼트)
+  if(w%2===0){const DR=curInst().drum,T=DR?DRUM_EX:curInst().piano?PIANO_EX:EX_KIND,kinds=DR?['long','scale1','scale','arp']:['scale1','arp','scale'];const kind=kinds[Math.floor(w/2)%kinds.length];
+    const FIF=[0,1,-1,2,-2,3,-3,4],k={fifths:FIF[Math.floor(w/2/kinds.length)%FIF.length],mode:'major'};const[label]=T[kind]||T.scale;
+    const name=(settings.instrument==='violin'?'':curInst().name+' ')+(DR?`연습: ${label}`:`연습: ${keyName(k)} ${label}`);
+    return{ex:true,kind,k,key:'ex:'+inst+':'+name,name,sub:`${curInst().name} 연습곡 · 이번 주는 ${DR?label:keyName(k)+' '+label}`}}
+  return{sample:true,key:'sample:minuet:'+inst,name:SAMPLE_NAME(),sub:`${curInst().name} 기본 곡`}}
 async function rlyWeekPick(){const{w}=chlWeek();const cat=await osLoadCat();const pool=cat.filter(r=>r.s==='q').sort((a,b)=>a.id<b.id?-1:1);if(!pool.length)return null;
   const r=pool[(w*7)%pool.length];return{r,key:'os:q'+r.id,name:`${r.t} - ${r.c.split(',')[0]}`,sub:`${r.c} · 현악 4중주`}}
 async function chlRec(c){const all=await DB.all('scores');
+  if(c.ex){const DR=curInst().drum,T=DR?DRUM_EX:curInst().piano?PIANO_EX:EX_KIND;const xml=(T[c.kind]||T.scale)[1](c.k);let rec=all.find(r=>r.name===c.name);
+    if(!rec)rec=await addPiece(c.name,xml,'xml',{exercise:true,inst:settings.instrument});else if(rec.data!==xml){rec.data=xml;await DB.put('scores',rec)}return rec}
   if(c.sample){let rec=all.find(x=>x.sample===settings.instrument);if(!rec)rec=await addPiece(SAMPLE_NAME(),sampleXML(),'xml',{sample:settings.instrument});return rec}
   let rec=all.find(x=>x.source&&x.source.os===c.r.s+c.r.id);if(rec)return rec;
   const res=await fetch(osUrl(c.r));if(!res.ok)throw new Error('HTTP '+res.status);const u=new Uint8Array(await res.arrayBuffer());let bin='';for(let i=0;i<u.length;i+=8192)bin+=String.fromCharCode.apply(null,u.subarray(i,i+8192));
@@ -1479,7 +1486,7 @@ async function chlOpen(c,relay,btn){if(btn){btn.disabled=true;btn.textContent='�
     if(relay){ENS.on=true;$('#ensChk').checked=true;setTimeout(()=>{const el=$('#ensCard');if(el&&el.style.display!=='none')el.scrollIntoView({behavior:'smooth',block:'center'})},600);toast('합주실에서 다른 사람 파트를 고르고 내 파트를 녹음해요',3500)}
     else toast(`이번 주 도전: 1~${Math.min(16,n)}마디를 원템포로 쳐서 랭킹에 올려요`,3500)}
   catch(e){toast('악보를 받지 못했어요: '+e.message)}finally{if(btn){btn.disabled=false;btn.textContent=relay?'참여하기':'도전하기'}}}
-const chlSecOk=(c,r)=>r.section===((settings.chlSec||{})[c.key]||'1-16');
+const chlSecOk=(c,r)=>{const sec=(settings.chlSec||{})[c.key];return sec?r.section===sec:(c.ex||r.section==='1-16')};
 async function chlRows(c){const{start}=chlWeek();const rows=await sbGet(`scores?select=id,user_id,nickname,score,section,created_at,instrument,pitch_acc,time_acc,bpm,video_url,verified,audio_path&piece_key=eq.${encodeURIComponent(c.key)}&section=like.1-*&created_at=gte.${encodeURIComponent(new Date(start).toISOString())}&order=score.desc,created_at.asc&limit=300`);
   const seen=new Set();return rows.filter(r=>chlSecOk(c,r)&&!seen.has(r.user_id)&&seen.add(r.user_id))}
 function chlLeft(){const ms=chlWeek().end-Date.now();const d=Math.floor(ms/864e5),h=Math.floor(ms%864e5/36e5);return d?`${d}일 ${h}시간 남음`:`${h}시간 남음`}
