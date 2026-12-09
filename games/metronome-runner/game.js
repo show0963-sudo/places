@@ -99,7 +99,10 @@ const ACH = [
   {id:'n10k', name:'만 개의 박자', desc:'음표 10,000개 처리'},
   {id:'shop', name:'새 옷', desc:'꾸미기에서 처음 사기'},
   {id:'st60', name:'별 60개', desc:'별 60개 모으기'},
-  {id:'stAll', name:'별을 모두', desc:'별 135개 모두 모으기'}
+  {id:'stAll', name:'별을 모두', desc:'별 135개 모두 모으기'},
+  {id:'fev1', name:'첫 피버', desc:'30 콤보로 피버에 들어가기'},
+  {id:'fev3', name:'피버 ×3', desc:'100 콤보로 가장 높은 피버'},
+  {id:'fevBoss', name:'보스 앞의 축제', desc:'보스 곡에서 피버 ×3'}
 ];
 let newAch = [];
 function grant(id){ if(save.ach[id]) return; save.ach[id] = Date.now(); newAch.push(id); const a = ACH.find(x => x.id === id); if(a && state === 'play') toast('업적: ' + a.name); persist(); }
@@ -435,7 +438,7 @@ function hit(n, k, dt){
     for(let i = 0; i < 10; i++){ const a = Math.random() * TAU, s2 = 120 + Math.random() * 220; fx.push({conf:true, x, y, vx:Math.cos(a) * s2, vy:Math.sin(a) * s2 - 80, t:.8, max:.8, c:['#FF9F1C', '#FFD27A', '#FF6B8B', cur.stage.acc, '#FFFFFF'][i % 5], rot:Math.random() * 6, vr:(Math.random() - .5) * 20}); }
   }
   const lv = combo >= 100 ? 3 : combo >= 60 ? 2 : combo >= 30 ? 1 : 0;
-  if(lv > fever && mode !== 'tempo'){ fever = lv; sfx('fever'); pops.push({s:['', '피버!', '피버 ×2', '피버 ×3'][lv], t:1.1, max:1.1, big:true}); shake = Math.max(shake, .25); ripples.push({t:.8, max:.8, big:true}); }
+  if(lv > fever && mode !== 'tempo'){ fever = lv; grant('fev1'); if(lv >= 3){ grant('fev3'); if(cur && cur.song && cur.song.boss) grant('fevBoss'); } sfx('fever'); pops.push({s:['', '피버!', '피버 ×2', '피버 ×3'][lv], t:1.1, max:1.1, big:true}); shake = Math.max(shake, .25); ripples.push({t:.8, max:.8, big:true}); }
   if(combo > 0 && combo % 25 === 0 && mode !== 'tempo'){ if(lv <= fever) sfx('combo'); pops.push({s:combo + ' 콤보!', t:.9, max:.9}); ripples.push({t:.6, max:.6}); }
   texts.push({x, y:y - 46, s:LABEL[k] + (k !== 'p' && mode !== 'tempo' ? (dt < 0 ? ' · 빨라요' : ' · 늦어요') : ''), t:.55, c:k === 'p' ? cur.stage.acc : k === 'g' ? '#248A3D' : '#9A5800'});
   if(combo === 100) grant('c100'); if(combo === 300) grant('c300');
