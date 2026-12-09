@@ -503,7 +503,7 @@ function renderToday(){
     <div class="card">
       <div class="spread"><h2>날씨 ${tip('Open-Meteo 무료 예보를 써요. 체감 기온은 일정 시간에 맞춰 계산해요(아침·저녁은 더 낮게).')}</h2>
         <button class="btn ghost sm" id="placeBtn">${ico('pin')}${esc(S.place.name)}</button></div>
-      ${w.manual ? `<p class="sub">예보를 불러오지 못했어요. 기온을 직접 정하면 그 기준으로 골라요.</p><div class="row pc-set"><input type="number" id="manT" value="${settings.manualTemp??15}" style="width:90px"> <span>도</span><button class="btn sm" id="manBtn">적용</button><button class="btn sm ghost" id="wxRetry">${ico('refresh')}다시 불러오기</button></div>` : `
+      ${w.manual ? `<p class="sub">예보를 불러오지 못했어요. 기온을 직접 정하면 그 기준으로 골라요.</p><div class="row pc-set"><input type="number" id="manT" aria-label="직접 정하는 기온(도)" value="${settings.manualTemp??15}" style="width:90px"> <span>도</span><button class="btn sm" id="manBtn">적용</button><button class="btn sm ghost" id="wxRetry">${ico('refresh')}다시 불러오기</button></div>` : `
       <div class="wx"><div class="wx-ico">${ico(wi)}</div>
         <div><div class="wx-now">${Math.round(isToday && wx ? wx.cur.t : w.tmax)}°</div><div class="small muted">${wl} · 체감 ${rec.t}°</div></div>
         <div class="wx-meta"><span>최고 ${Math.round(w.tmax)}° · 최저 ${Math.round(w.tmin)}°</span><span>비 올 확률 ${w.pop}%</span><span>자외선 ${Math.round(w.uv)} · 바람 ${Math.round(w.wind)}km/h</span></div></div>`}
