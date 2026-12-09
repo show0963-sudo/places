@@ -635,6 +635,27 @@ function drawBg(now, beat, stage, sp){
       for(let i = 0; i < 3; i++){ const x = W * (.3 + i * .2); ctx.fillStyle = `rgba(255,214,120,${.10 + pulse * .12})`; ctx.beginPath(); ctx.moveTo(x - 10, 0); ctx.lineTo(x + 10, 0); ctx.lineTo(x + 90, gy); ctx.lineTo(x - 90, gy); ctx.fill(); }
       break; }
   }
+  // 박자에 맞춰 움직이는 무대 소품
+  { const bf = ((beat % 1) + 1) % 1, bi = Math.floor(beat), th = stage.theme;
+    if(th === 0){ // 보면대에서 음표가 박마다 하나씩 피어올라요
+      ctx.font = '800 28px Pretendard Variable, sans-serif'; ctx.textAlign = 'center';
+      for(let i = -1; i < W / 340 + 2; i++){ const x = i * 340 - (off * .5) % 340 + 120; for(let k = 0; k < 3; k++){ const ph = (bf + k) / 3; const y = gy - 100 - ph * 120, a = (1 - ph) * .75; ctx.fillStyle = hexA(stage.acc, a); ctx.fillText((bi - k + i) % 2 ? '♪' : '♩', x + Math.sin(ph * 6 + i) * 14, y); } } }
+    else if(th === 1){ // 박마다 문틈으로 빛이 새어 나와요
+      for(let i = -1; i < W / 200 + 2; i++){ const x = i * 200 - (off * .45) % 200; const on = (bi + i) % 4 === 0 ? pulse : pulse * .25; if(on < .02) continue;
+        const lg = ctx.createLinearGradient(x + 95, gy - 170, x + 95, gy); lg.addColorStop(0, `rgba(255,226,160,${on * .9})`); lg.addColorStop(1, 'rgba(255,236,190,0)');
+        ctx.fillStyle = lg; ctx.beginPath(); ctx.moveTo(x + 56, gy - 164); ctx.lineTo(x + 56 + on * 30, gy - 164); ctx.lineTo(x + 56 + on * 30 + 60, gy); ctx.lineTo(x + 40, gy); ctx.closePath(); ctx.fill(); } }
+    else if(th === 2){ // 나비가 박자에 맞춰 날갯짓해요
+      for(let i = 0; i < 3; i++){ const x = ((i * 0.37 + now * .03 * (1 + i * .3)) % 1.2 - .1) * W, y = gy * (.35 + i * .12) + Math.sin(now * 2 + i * 2) * 20, f = .25 + Math.abs(Math.cos(beat * Math.PI)) * .75;
+        ctx.save(); ctx.translate(x, y); ctx.fillStyle = ['rgba(255,159,28,.7)', 'rgba(255,107,139,.65)', 'rgba(31,158,138,.65)'][i];
+        for(const sg of [-1, 1]){ ctx.beginPath(); ctx.ellipse(sg * 7 * f, -3, 8 * f, 10, sg * .5, 0, TAU); ctx.fill(); ctx.beginPath(); ctx.ellipse(sg * 5 * f, 6, 5 * f, 6, sg * .3, 0, TAU); ctx.fill(); }
+        ctx.fillStyle = 'rgba(46,47,51,.6)'; ctx.fillRect(-1, -7, 2, 15); ctx.restore(); } }
+    else if(th === 3){ // 박마다 웅덩이에 파문이 퍼져요
+      ctx.lineWidth = 1.5;
+      for(let i = -1; i < W / 150 + 2; i++){ const x = i * 150 - (off * .9) % 150 + 40; for(let k = 0; k < 2; k++){ const ph = (bf + k) / 2, r = 6 + ph * 34; ctx.strokeStyle = `rgba(90,120,180,${(1 - ph) * .6})`; ctx.beginPath(); ctx.ellipse(x + (i % 2) * 50, gy - 3, r, r * .2, 0, Math.PI, TAU); ctx.stroke(); if(ph < .3){ ctx.fillStyle = `rgba(90,120,180,${(1 - ph / .3) * .6})`; for(const sg of [-1, 1]){ ctx.beginPath(); ctx.arc(x + (i % 2) * 50 + sg * (4 + ph * 30), gy - 4 - Math.sin(ph / .3 * Math.PI) * 12, 2, 0, TAU); ctx.fill(); } } } } }
+    else if(th === 4){ // 객석의 머리들이 박자에 맞춰 들썩여요
+      for(let i = 0; i < W / 26 + 1; i++){ const x = i * 26 + 6, hop = Math.max(0, Math.sin((beat + (i % 2) * .5) * Math.PI * 2)) * 6 * (cur.song.boss ? 1.6 : 1);
+        ctx.fillStyle = `rgba(60,30,50,${.16 + (i % 3) * .03})`; ctx.beginPath(); ctx.arc(x, gy - 6 - hop, 9, 0, TAU); ctx.fill(); ctx.fillRect(x - 11, gy - 2 - hop, 22, 12); if(i % 5 === 2 && hop > 3){ ctx.strokeStyle = 'rgba(60,30,50,.2)'; ctx.lineWidth = 4; ctx.beginPath(); ctx.moveTo(x + 6, gy - 8 - hop); ctx.lineTo(x + 14, gy - 26 - hop); ctx.stroke(); } } }
+  }
   ctx.restore();
   // 큰 메트로놈
   const boss = cur.song.boss, mx = W * .66, my = gy - 8, mh = Math.min(gy * .62, boss ? 300 : 230), mwid = mh * .5;
