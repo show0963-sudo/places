@@ -15,7 +15,7 @@ const pick = arr => arr[Math.floor(Math.random() * arr.length)];
 
 /* ---------- 저장 ---------- */
 const SAVE_KEY = 'starshard.save.v1';
-const defSave = () => ({ dust: 0, totalDust: 0, heroes: { knight: true }, hero: 'knight', forge: {}, ach: {}, stats: { kills: 0, elites: 0, barrels: 0, crits: 0, dodges: 0, skills: 0, forgeBuys: 0, runs: 0 },
+const defSave = () => ({ dust: 0, totalDust: 0, heroes: { knight: true }, hero: 'knight', forge: {}, ach: {}, stats: { kills: 0, elites: 0, barrels: 0, crits: 0, dodges: 0, skills: 0, forgeBuys: 0, runs: 0, sigDodge: 0 },
   best: { score: 0, tower: 0, island: 0, time: 0 }, cleared: { normal: false, hard: false }, unlocked: { tower: false }, settings: { music: true, sfx: true, low: null, shake: true, hints: true } });
 let save = defSave();
 try{ const s = JSON.parse(localStorage.getItem(SAVE_KEY)); if(s) save = Object.assign(defSave(), s, { stats: Object.assign(defSave().stats, s.stats || {}), settings: Object.assign(defSave().settings, s.settings || {}), best: Object.assign(defSave().best, s.best || {}) }); }catch(e){}
@@ -726,7 +726,42 @@ function bossMove(b){
   const list = b.phase === 2 ? b.bdef.p2 : b.bdef.moves; const mv = list[b.moveIdx % list.length]; b.moveIdx++;
   const p = P, bd = b.bdef, fast = b.phase === 2 ? 0.8 : 1, col = bd.color, sc = b.scale;
   const busy = (t, anim, opt) => { b.state = 'busy'; b.t = t; b.lockFace = true; if(anim) play(b.ch, anim, Object.assign({ loop: false, restart: true }, opt || {})); };
+  // 필살기: 이름을 크게 외치고, 끝날 때까지 안 맞으면 기록해요
+  const sigName = bd.sig && bd.sig[mv];
+  const sigDone = dur => { if(!sigName) return; const before = G.run.dmgTaken; btask(b, dur, () => { if(G.run.dmgTaken === before && !P.dead){ save.stats.sigDodge = (save.stats.sigDodge || 0) + 1; floaters.add(P.x, 3, P.z, '완벽히 피했어요!', 'info'); sfx.coin(); if(save.stats.sigDodge >= 5) unlock('sigdodge'); } }); };
+  if(sigName){ banner(sigName, '보스 필살기 · 표시를 잘 보고 피해요', 1.3); sfx.roar(); camFocus = { x: b.x, z: b.z, t: 0.7, zoom: 0.9 }; FX.pillar(b.x, b.z, 1.6, 9, col, { dur: 0.7 }); FX.shock(b.x, b.z, 5, col, { dur: 0.5 }); }
+  const lineHit = (x, z, a, len, w, dmg) => { const dx = P.x - x, dz = P.z - z, fwd = dx * Math.sin(a) + dz * Math.cos(a), side = Math.abs(dx * Math.cos(a) - dz * Math.sin(a)); if(fwd > -0.5 && fwd < len && side < w / 2 + P.r * 0.5) hurtPlayer(dmg, { x, z }); };
   switch(mv){
+    case 'bonecross': { // 뼈 십자 베기: 십자 → 엑스자로 두 번 땅을 갈라요
+      busy(3.0, '2H_Melee_Attack_Chop', { speed: 0.6 });
+      [0, 1].forEach(k => btask(b, 0.5 + k * 1.15, () => { const cx = b.x, cz = b.z; play(b.ch, '2H_Melee_Attack_Chop', { loop: false, restart: true, speed: 1.1 });
+        for(let i = 0; i < 4; i++){ const a = k * Math.PI / 4 + i * Math.PI / 2 + (k ? 0 : Math.atan2(P.x - cx, P.z - cz)); tele.rect(cx, cz, a, 24, 2.4, 0.95, { color: col, onDone: () => { lineHit(cx, cz, a, 24, 2.4, b.dmg * 1.1); for(let d = 2; d < 22; d += 2.5) parts.emit(cx + Math.sin(a) * d, 0.3, cz + Math.cos(a) * d, { n: 4, color: [0xE8DCC8, col], speed: 5, up: 4, life: 0.5 }); } }); }
+        btask(b, 0.95, () => { shake(0.5); sfx.boom(); FX.shock(cx, cz, 4, col, { dur: 0.4 }); }); }));
+      sigDone(2.9); break; }
+    case 'snipe': { // 안개 저격: 세 번 조준선을 긋고 아주 빠른 화살을 쏴요
+      busy(3.1, '2H_Ranged_Shoot', { speed: 0.5 });
+      for(let k = 0; k < 3; k++) btask(b, 0.3 + k * 0.85, () => { const a = Math.atan2(P.x - b.x, P.z - b.z), sx = b.x, sz = b.z;
+        tele.rect(sx, sz, a, 36, 1.3, 0.75, { color: 0x5FE0C8, onDone: () => { if(b.dead) return; shoot(sx, sz, a, { team: 'e', speed: 46, dmg: b.dmg * 1.15, r: 0.7, kind: 'arrow', life: 1, color: col, big: true }); FX.slash(sx, sz, a, 3, 40, col, { dur: 0.25 }); sfx.shoot(); shake(0.25); play(b.ch, '1H_Ranged_Shoot', { loop: false, restart: true, speed: 1.4 }); } }); sfx.warn(); });
+      sigDone(3.0); break; }
+    case 'pumpkins': { // 호박등 폭죽: 주위에 호박등을 깔고 터지면 불씨가 퍼져요
+      busy(2.4, 'Spellcast_Summon');
+      for(let i = 0; i < 5; i++){ const a = i / 5 * TAU + Math.random() * 0.6, d = i === 0 ? 0.5 : 3.5 + Math.random() * 3; const x = clamp(P.x + Math.cos(a) * d, -arena.R + 2, arena.R - 2), z = clamp(P.z + Math.sin(a) * d, -arena.R + 2, arena.R - 2);
+        btask(b, 0.3 + i * 0.18, () => { dropFx(x, z, 1.3, 0xFF8A2B); tele.circle(x, z, 2.4, 1.3, { color: 0xFF8A2B, onDone: () => { if(b.dead) return; areaHitPlayer(x, z, 2.4, b.dmg * 0.9); FX.burst(x, 0.8, z, 0xFFB13B, 4, 0.3); FX.scorch(x, z, 2.2, 3); parts.emit(x, 0.5, z, { n: 22, color: [0xFF8A2B, 0xFFE27A, 0x3B2A1A], speed: 8, up: 6, life: 0.7 }); sfx.boom();
+          for(let j = 0; j < 6; j++) shoot(x, z, j / 6 * TAU + i, { team: 'e', speed: 7, dmg: b.dmg * 0.5, r: 0.45, kind: 'orb', life: 1.4, color: 0xFFB13B, big: true }); } }); }); }
+      sigDone(2.8); break; }
+    case 'rockfall': { // 산사태: 플레이어 발자국을 따라 큰 바위가 연달아 떨어져요
+      busy(3.0, 'Spellcast_Raise', { speed: 0.6 });
+      for(let i = 0; i < 7; i++) btask(b, 0.3 + i * 0.32, () => { const x = clamp(P.x + P.vx * 0.25, -arena.R + 1.5, arena.R - 1.5), z = clamp(P.z + P.vz * 0.25, -arena.R + 1.5, arena.R - 1.5);
+        dropFx(x, z, 0.9, 0x9AA7C7); tele.circle(x, z, 2.6, 0.9, { color: 0xFF5A3D, onDone: () => { if(b.dead) return; areaHitPlayer(x, z, 2.6, b.dmg * 0.85); ringFx(x, z, 2.6, col); FX.scorch(x, z, 2.4, 3.5); parts.emit(x, 0.4, z, { n: 18, color: [0x8A8F9C, 0xC9B79C, 0xE8DCC8], speed: 8, up: 7, life: 0.8, size: 1.6 }); shake(0.35); sfx.boom(); } }); });
+      sigDone(3.5); break; }
+    case 'starjudge': { // 별조각 심판: 섬 전체에 별이 떨어져요. 초록 원 안만 안전해요
+      busy(3.4, 'Spellcast_Long', { speed: 0.7 });
+      const a = Math.random() * TAU, d = 5 + Math.random() * 3; const sx = clamp(P.x + Math.cos(a) * d, -arena.R + 4, arena.R - 4), sz = clamp(P.z + Math.sin(a) * d, -arena.R + 4, arena.R - 4), sr = 3.2;
+      tele.circle(b.x, b.z, arena.R * 1.2, 2.4, { color: 0xB48CFF });
+      tele.circle(sx, sz, sr, 2.4, { color: 0x34C759, onDone: () => { if(b.dead) return; if(Math.hypot(P.x - sx, P.z - sz) > sr + P.r * 0.3) hurtPlayer(b.dmg * 1.6, { x: sx, z: sz }); FX.shock(sx, sz, sr + 0.5, 0x34C759, { dur: 0.6 }); shake(0.8); sfx.boom(); UI.redFlash && UI.redFlash(); } });
+      for(let i = 0; i < 14; i++) btask(b, 0.6 + i * 0.12, () => { const aa = Math.random() * TAU, dd = Math.random() * arena.R * 0.9, x = Math.cos(aa) * dd, z = Math.sin(aa) * dd; if(Math.hypot(x - sx, z - sz) < sr + 1) return; dropFx(x, z, 2.4 - (0.6 + i * 0.12) + 0.3, 0xB48CFF); });
+      btask(b, 2.45, () => { for(let i = 0; i < 10; i++){ const aa = Math.random() * TAU, dd = 3 + Math.random() * arena.R * 0.8; parts.emit(Math.cos(aa) * dd, 0.4, Math.sin(aa) * dd, { n: 8, color: [0xB48CFF, 0xFFE27A, 0xFFFFFF], speed: 7, up: 6, life: 0.7 }); } });
+      sigDone(3.0); break; }
     case 'slam': {
       const tx = p.x, tz = p.z, r = 3.4 + sc * 0.3; busy(1.6 * fast + 0.4, '1H_Melee_Attack_Jump_Chop', { speed: 0.8 / fast });
       tele.circle(tx, tz, r, 1.05 * fast);
