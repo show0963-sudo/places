@@ -161,6 +161,7 @@ const ACH = [
   {id:'bountyFast', name:'번개 체포', desc:'수배서를 뜯고 12턴 안에 수배범을 잡아요'},
   {id:'shadow5', name:'그림자 몰이', desc:'벽에 막힌 따라쟁이 그림자를 누적 5마리 쓰러뜨려요'},
   {id:'ambush20', name:'발소리 없이', desc:'살금 덧신 기습 한 방으로 적을 누적 20마리 쓰러뜨려요'},
+  {id:'guard100', name:'돌의 가호', desc:'수호 석상의 가호로 피해를 누적 100 막아요'},
   {id:'spark10', name:'찌릿찌릿', desc:'튀는 전선 불꽃으로 적을 누적 10마리 쓰러뜨려요'},
   {id:'tmap5', name:'보물 사냥꾼', desc:'보물 지도의 붉은 X에서 보물을 누적 5번 파내요'},
   {id:'rollDodge8', name:'비켜 서기', desc:'페인트 롤러의 돌진을 누적 8번 피해요'},
@@ -362,9 +363,9 @@ function buildFloor(){
     for(let i = 0; i < 4; i++){ const r = pick(rooms), x = r.x + ri(0, r.w - 1), y = r.y + ri(0, r.h - 1); if(map[y * mw + x] === 1 && !itemAt(x, y)) items.push({x, y, k:'gold', v:Math.round((ri(3, 8) + run.floor) * (modIs('dark') ? 1.6 : 1))}); }
     // 방 사건: 커피 머신, 수상한 공구함, 도전의 종 (2층부터 한 층에 하나쯤)
     if(run.floor >= 3 && R() < .32){ for(let k = 0; k < 20; k++){ const r = pick(rooms.slice(1)); if(!r) break; const x = r.x + ri(1, Math.max(1, r.w - 2)), y = r.y + ri(1, Math.max(1, r.h - 2)); if(map[y * mw + x] === 1 && !itemAt(x, y) && !foeAt(x, y)){ items.push({x, y, k:'ev', ev:'shop'}); break; } } }
-    if(run.floor >= 2 && R() < .65){ const ev = pick(['machine', 'toolbox', 'bell', 'well', 'anvil', 'gacha', 'tmap', 'bounty']); for(let k = 0; k < 20; k++){ const r = pick(rooms.slice(1)); if(!r) break; const x = r.x + ri(1, Math.max(1, r.w - 2)), y = r.y + ri(1, Math.max(1, r.h - 2)); if(map[y * mw + x] === 1 && !itemAt(x, y) && !foeAt(x, y)){ items.push({x, y, k:'ev', ev}); break; } } }
+    if(run.floor >= 2 && R() < .65){ const ev = pick(['machine', 'toolbox', 'bell', 'well', 'anvil', 'gacha', 'tmap', 'bounty', 'statue']); for(let k = 0; k < 20; k++){ const r = pick(rooms.slice(1)); if(!r) break; const x = r.x + ri(1, Math.max(1, r.w - 2)), y = r.y + ri(1, Math.max(1, r.h - 2)); if(map[y * mw + x] === 1 && !itemAt(x, y) && !foeAt(x, y)){ items.push({x, y, k:'ev', ev}); break; } } }
   }
-  run.floorTurns = 0; run.stuck = 0; run.wellAtk = 0; run.plasterUsed = false; goo.clear();
+  run.floorTurns = 0; run.stuck = 0; run.wellAtk = 0; run.guardT = 0; run.plasterUsed = false; goo.clear();
   if(run.mod){ const m = FLOOR_MODS[run.mod]; setTimeout(() => toast(`${m.ic} ${run.floor}층 ${m.name} · ${m.desc}`, true), 900); save.stats.mods = save.stats.mods || {}; save.stats.mods[run.mod] = 1; save.stats.modFloors = (save.stats.modFloors || 0) + 1; if(Object.keys(save.stats.mods).length >= 4) grant('mods4'); }
   if(charmIs('compass')) revealCompass();
   computeVis();
@@ -639,6 +640,11 @@ function roomEvent(it){
     for(let i = 0; i < 14; i++){ const a = -Math.PI * Math.random(); fx.push({x:x + .5, y:y + .5, vx:Math.cos(a) * 2.6, vy:Math.sin(a) * 2.6, t:.7, c:i % 3 ? '#B5884F' : '#FFD23F', r:3}); }
     toast(`⛏️ 보물을 파냈어요! ${msg}${quick ? ' (빠른 탐험 보너스)' : ''}`, true); log('붉은 X 자리에서 보물을 파냈어요');
     save.stats.treasures = (save.stats.treasures || 0) + 1; if(save.stats.treasures >= 5) grant('tmap5'); persist(); updateHud(); return; }
+  if(it.ev === 'statue'){ // 수호 석상: 손을 얹으면 20턴 동안 받는 피해가 절반
+    items.splice(items.indexOf(it), 1); run.guardT = GUARD_T; sfx('gold');
+    for(let i = 0; i < 3; i++) fx.push({ring:true, x:x + .5, y:y + .5, t:.35 + i * .18, max:.35 + i * .18, c:'#E8B931'});
+    toast(`🗿 수호 석상 · ${GUARD_T}턴 동안 받는 피해가 절반이 돼요`, true); log('수호 석상에 손을 얹었어요 · 돌의 가호');
+    save.stats.statues = (save.stats.statues || 0) + 1; persist(); updateHud(); return; }
   if(it.ev === 'bounty'){ // 현상금 게시판: 이 층의 적 하나에 수배 딱지. 40턴 안에 잡으면 두둑한 현상금
     const cand = foes.filter(f => !f.dead && !f.boss && !f.mom); if(!cand.length){ if(!it.told){ it.told = true; toast('📜 현상금 게시판 · 오늘은 수배할 녀석이 없대요'); } return; }
     items.splice(items.indexOf(it), 1); const tgt = cand.sort((a, b) => (Math.abs(b.x - x) + Math.abs(b.y - y)) - (Math.abs(a.x - x) + Math.abs(a.y - y)))[Math.floor(Math.random() * Math.min(3, cand.length))];
@@ -747,6 +753,7 @@ const itemName = it => it.it ? (it.it.brand ? BRANDS[it.it.brand].name + '의 ' 
 
 function endTurn(){
   run.turns++; run.floorTurns++;
+  if(run.guardT > 0){ run.guardT--; if(!run.guardT) log('돌의 가호가 사라졌어요'); }
   if(run.cd) for(const k in run.cd) if(run.cd[k] > 0) run.cd[k]--;
   if(run.turns % 5 === 0 && run.hp < maxHp()) run.hp++;
   // 적 차례
@@ -900,10 +907,13 @@ function shoot(f){
 function foeHit(f){ f.lunge = .12; f.ldir = [Math.sign(run.x - f.x), Math.sign(run.y - f.y)]; hurt(Math.max(1, f.atk + ri(0, 2) - def()), f.name);
   if(charmIs('thorn') && state === 'play' && !f.dead){ const d = 3 + Math.floor(run.floor / 2); f.hp -= d; f.flash = .15; texts.push({x:f.x + (f.boss ? 1 : .5), y:f.y - .2, v:'따끔 ' + d, t:.8, c:CHARMS.thorn.col}); fx.push({ring:true, x:f.x + .5, y:f.y + .5, t:.25, max:.25, c:CHARMS.thorn.col});
     if(f.hp <= 0){ killFoe(f); save.stats.thornKills = (save.stats.thornKills || 0) + 1; if(save.stats.thornKills >= 10) grant('thorn10'); } } }
+const GUARD_T = 20;
 function hurt(d, who){
   if(setBrand() === 'paint' && Math.random() < .2){ texts.push({x:run.x + .5, y:run.y, v:'흘림!', t:.8, c:BRANDS.paint.col}); fx.push({ring:true, x:run.x + .5, y:run.y + .5, t:.3, max:.3, c:BRANDS.paint.col}); sfx('ui'); return; }
   if(run.hp - d <= 0 && run.hp > 1 && charmIs('plaster') && !run.plasterUsed){ run.plasterUsed = true; d = run.hp - 1; save.stats.plasterSaves = (save.stats.plasterSaves || 0) + 1; if(save.stats.plasterSaves >= 3) grant('plaster3');
     texts.push({x:run.x + .5, y:run.y - .5, v:'반창고!', t:1.1, c:CHARMS.plaster.col}); fx.push({ring:true, x:run.x + .5, y:run.y + .5, t:.5, max:.5, c:CHARMS.plaster.col}); log('반창고 뭉치 덕분에 체력 1로 버텼어요 · 이번 층엔 더 없어요'); }
+  if(run.guardT > 0 && d > 1){ const bl = Math.floor(d / 2); d -= bl; save.stats.guardBlock = (save.stats.guardBlock || 0) + bl; if(save.stats.guardBlock >= 100) grant('guard100');
+    texts.push({x:run.x + .5, y:run.y - .45, v:'가호 -' + bl, t:.9, c:'#C99A12'}); fx.push({ring:true, x:run.x + .5, y:run.y + .5, t:.3, max:.3, c:'#E8B931'}); }
   run.hp -= d; shake = Math.max(shake, .2); hurtFlash = .25;
   texts.push({x:run.x + .5, y:run.y, v:d, t:.8, c:'#E0352B'});
   sfx('hurt'); vib(30);
@@ -1407,6 +1417,13 @@ function drawItem(it, x, y, s){
     const tt = performance.now() / 1000, p = 1.3 + Math.sin(tt * 4) * .1; ctx.fillStyle = 'rgba(181,136,79,.35)'; ctx.beginPath(); ctx.ellipse(0, s * .1, s * .4, s * .2, 0, 0, TAU); ctx.fill();
     ctx.strokeStyle = '#E0352B'; ctx.lineWidth = s * .11; ctx.lineCap = 'round'; ctx.beginPath(); ctx.moveTo(-s * .2 * p, -s * .1 * p); ctx.lineTo(s * .2 * p, s * .22 * p); ctx.moveTo(s * .2 * p, -s * .1 * p); ctx.lineTo(-s * .2 * p, s * .22 * p); ctx.stroke();
     if((tt * 1.1) % 1 < .3){ ctx.fillStyle = '#FFD23F'; ctx.beginPath(); ctx.arc(s * .22, -s * .2, s * .04, 0, TAU); ctx.fill(); } }
+  else if(k === 'ev' && it.ev === 'statue'){ // 수호 석상: 돌 받침 + 방패 든 기사 흉상, 금빛 숨결
+    const tt = performance.now() / 1000; ctx.fillStyle = 'rgba(232,185,49,' + (.18 + Math.sin(tt * 2.4) * .08) + ')'; ctx.beginPath(); ctx.ellipse(0, s * .2, s * .36, s * .14, 0, 0, TAU); ctx.fill();
+    ctx.fillStyle = '#8E95A3'; rr(-s * .24, s * .06, s * .48, s * .16, s * .03); ctx.fill(); ctx.fillStyle = '#A9B0BD'; rr(-s * .2, -s * .02, s * .4, s * .1, s * .03); ctx.fill();
+    ctx.fillStyle = '#B9C0CC'; ctx.beginPath(); ctx.moveTo(-s * .15, 0); ctx.quadraticCurveTo(-s * .17, -s * .2, 0, -s * .22); ctx.quadraticCurveTo(s * .17, -s * .2, s * .15, 0); ctx.closePath(); ctx.fill();
+    ctx.fillStyle = '#C9CFD9'; ctx.beginPath(); ctx.arc(0, -s * .3, s * .1, 0, TAU); ctx.fill(); ctx.fillStyle = '#6E7584'; ctx.fillRect(-s * .07, -s * .32, s * .14, s * .025);
+    ctx.fillStyle = '#E8B931'; ctx.beginPath(); ctx.moveTo(-s * .09, -s * .16); ctx.lineTo(s * .09, -s * .16); ctx.lineTo(s * .09, -s * .06); ctx.quadraticCurveTo(0, s * .02, -s * .09, -s * .06); ctx.closePath(); ctx.fill(); ctx.strokeStyle = '#A37A0C'; ctx.lineWidth = 1.5; ctx.stroke();
+    ctx.fillStyle = '#FFF3C2'; const sp = (tt * .8) % 1; ctx.globalAlpha = 1 - sp; ctx.beginPath(); ctx.arc(s * .2 * Math.sin(tt * 3), -s * .3 - sp * s * .3, s * .025, 0, TAU); ctx.fill(); ctx.globalAlpha = 1; }
   else if(k === 'ev' && it.ev === 'bounty'){ // 현상금 게시판: 나무 판 + 핀으로 꽂은 수배서
     const tt = performance.now() / 1000; ctx.fillStyle = '#8A5A2B'; ctx.fillRect(-s * .2, -s * .02, s * .05, s * .3); ctx.fillRect(s * .15, -s * .02, s * .05, s * .3);
     ctx.fillStyle = '#B5884F'; rr(-s * .32, -s * .38, s * .64, s * .42, s * .04); ctx.fill(); ctx.strokeStyle = '#7A522A'; ctx.lineWidth = 2; ctx.stroke();
@@ -1529,7 +1546,9 @@ function drawWorld(dt, t, ox, oy, x0, y0, x1, y1, A){
   if(bumpT > 0){ bumpT -= dt; hx += bumpDir[0] * TS * .1; hy += bumpDir[1] * TS * .1; }
   heroAtk = Math.max(0, heroAtk - dt); heroWalk = Math.max(0, heroWalk - dt);
   const hq = heroWalk > .14 ? [.92, 1.1] : heroWalk > .02 && mv < .15 ? [1.08, .93] : hurtFlash > .1 ? [1.12, .9] : [1, 1];
-  put(heroR.y + .45, {z:3, f:() => { SQ = hq; drawHero(hx, hy, TS, run.face || 1, t); SQ = [1, 1]; }});
+  put(heroR.y + .45, {z:3, f:() => { SQ = hq; drawHero(hx, hy, TS, run.face || 1, t); SQ = [1, 1];
+    if(run.guardT > 0){ const k = run.guardT <= 3 ? (Math.sin(t * 12) > 0 ? .55 : .2) : .55; ctx.save(); ctx.globalAlpha = k; ctx.strokeStyle = '#E8B931'; ctx.lineWidth = 2.2; ctx.setLineDash([6, 4]); ctx.lineDashOffset = -t * 18; ctx.beginPath(); ctx.ellipse(hx, hy + TS * .05, TS * .5, TS * .46, 0, 0, TAU); ctx.stroke(); ctx.setLineDash([]);
+      ctx.globalAlpha = .9; ctx.fillStyle = '#E8B931'; ctx.font = `800 ${Math.round(TS * .2)}px Pretendard Variable, sans-serif`; ctx.textAlign = 'center'; ctx.fillText('가호 ' + run.guardT, hx, hy - TS * .8); ctx.restore(); } }});
   // 쓰러진 적: 납작하게 눌렸다가 하얗게 번쩍이며 사라져요
   for(const c of corpses){ c.t += dt; const k = c.t / .32; if(k >= 1) continue;
     const cx = ox + (c.x + .5) * TS, cy = oy + (c.y + .5) * TS;
