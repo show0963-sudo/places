@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="ko" data-theme="dark" data-room="kitchen">
+<html lang="ko" data-theme="dark" data-glass="light" data-room="kitchen">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
@@ -11,7 +11,7 @@
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css">
 <script>/* 깜빡임 없이 테마 먼저: 기기 설정을 따르고, 고른 값이 있으면 그걸로 (홈페이지·다른 방과 같은 키) */
-/* 누크 하나의 화면: 라이트·다크 없이 언제나 같은 유리 모양(어두운 유리). OS 안 창이면 배경을 비워 OS 방 사진이 비쳐요 */(function(){var d=document.documentElement,f=false;try{f=window.top!==window}catch(e){f=true}d.dataset.theme='dark';if(f)d.classList.add('nook-embed');try{localStorage.setItem('nook-theme','dark')}catch(e){}})();</script>
+/* 누크 하나의 화면: 밝은 유리판(기본)·어두운 판 두 가지, nook-glass로 OS와 같이. OS 안 창이면 배경을 비워 OS 방 사진이 비쳐요 */(function(){var d=document.documentElement,f=false;try{f=window.top!==window}catch(e){f=true}d.dataset.theme='dark';if(f)d.classList.add('nook-embed');var G=function(g){d.dataset.glass=g==='dark'?'dark':'light'};try{localStorage.setItem('nook-theme','dark');G(localStorage.getItem('nook-glass'))}catch(e){G('light')}addEventListener('storage',function(e){if(e.key==='nook-glass')G(e.newValue)});addEventListener('message',function(e){if(e.origin===location.origin&&e.data&&e.data.type==='nook:theme'&&e.data.glass)G(e.data.glass)})})();</script>
 <link rel="stylesheet" href="app.css">
 <link rel="stylesheet" href="../shared/layout.css">
 <link rel="stylesheet" href="../shared/nook-glass.css">
