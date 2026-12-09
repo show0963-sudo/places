@@ -452,7 +452,7 @@ function taSolved(){
   const secs = (performance.now() - startT) / 1000;
   const pts = L.cells.size * 10 + Math.max(0, Math.round(60 - secs)) * 5 + (undos === 0 ? 50 : 0);
   ta.solved++; ta.cells += L.cells.size; ta.score += pts;
-  if(ta.mara){ if(ta.solved % 5 === 0 && ta.hearts < 3){ ta.hearts++; toastTip('다섯 방 정리 · 하트 하나가 돌아왔어요'); } if(ta.solved >= 10) grant('mara10'); if(ta.solved >= 25) grant('mara25'); }
+  if(ta.mara){ save.stats.maraRooms = (save.stats.maraRooms || 0) + 1; persist(); if(ta.solved % 5 === 0 && ta.hearts < 3){ ta.hearts++; toastTip('다섯 방 정리 · 하트 하나가 돌아왔어요'); } if(ta.solved >= 10) grant('mara10'); if(ta.solved >= 25) grant('mara25'); }
   else ta.end += 4000; // 풀 때마다 4초 더
   sfx('win'); vib(20);
   for(let i = 0; i < 24; i++) sparks.push({x:W / 2 + (Math.random() - .5) * 200, y:H / 2, vx:(Math.random() - .5) * 300, vy:-Math.random() * 300 - 100, t:1, c:['#007AFF', '#FFB800', '#34C759'][i % 3], r:4});

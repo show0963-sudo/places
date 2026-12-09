@@ -260,6 +260,10 @@ h3{font-size:17px;margin:30px 4px 12px}
       {g:'string-echo', t:'현의 메아리 스테이지 1번 지나기', m:st('stringecho.v1', 'clears'), n:1},
       {g:'string-echo', t:'소리 숲 적 20마리 물리치기', m:st('stringecho.v1', 'kills'), n:20},
       {g:'string-echo', t:'메아리 발판 15번 깨우기', m:st('stringecho.v1', 'echoes'), n:15},
+      {g:'string-echo', t:'북 두꺼비 2번 뒤집기', m:st('stringecho.v1', 'toads'), n:2},
+      {g:'starshard', t:'보스 필살기 1번 완벽히 피하기', m:st('starshard.save.v1', 'sigDodge'), n:1},
+      {g:'workshop', t:'보스 필살기 1번 피하기', m:st('workshop.v1', 'sigDodge'), n:1},
+      {g:'one-stroke', t:'청소 마라톤에서 5방 정리하기', m:st('onestroke.v1', 'maraRooms'), n:5},
     ];
     const d = new Date(), day = `${d.getFullYear()}-${d.getMonth() + 1}-${d.getDate()}`;
     let seed = 0; for(const c of day) seed = (seed * 31 + c.charCodeAt(0)) >>> 0;
@@ -298,6 +302,9 @@ h3{font-size:17px;margin:30px 4px 12px}
       {g:'metronome', t:'음표 2,000개 맞히기', m:st('metrorun.v1', 'notes'), n:2000},
       {g:'string-echo', t:'현의 메아리 스테이지 5번 지나기', m:st('stringecho.v1', 'clears'), n:5},
       {g:'string-echo', t:'소리 숲 적 120마리 물리치기', m:st('stringecho.v1', 'kills'), n:120},
+      {g:'string-echo', t:'북 두꺼비 10번 뒤집기', m:st('stringecho.v1', 'toads'), n:10},
+      {g:'starshard', t:'보스 필살기 5번 완벽히 피하기', m:st('starshard.save.v1', 'sigDodge'), n:5},
+      {g:'one-stroke', t:'청소 마라톤에서 30방 정리하기', m:st('onestroke.v1', 'maraRooms'), n:30},
     ];
     // ISO 주차
     const d = new Date(), t0 = new Date(Date.UTC(d.getFullYear(), d.getMonth(), d.getDate())); const dn = t0.getUTCDay() || 7; t0.setUTCDate(t0.getUTCDate() + 4 - dn);
