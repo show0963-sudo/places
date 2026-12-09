@@ -73,13 +73,13 @@ const css = `
 .gr-row{display:flex;gap:8px;align-items:center}
 .gr-in{flex:1;min-width:0;border:0;border-radius:12px;background:#EFEFF4;padding:11px 12px;font:500 15px "Pretendard Variable",Pretendard,system-ui,sans-serif;color:#171719;outline:none}
 .gr-in:focus{box-shadow:inset 0 0 0 2px #007AFF}
-.gr-btn{border:0;border-radius:999px;padding:11px 16px;font:700 14px "Pretendard Variable",Pretendard,system-ui,sans-serif;background:#007AFF;color:#fff;cursor:pointer;white-space:nowrap}
+.gr-btn{border:0;border-radius:999px;padding:11px 16px;font:700 14px "Pretendard Variable",Pretendard,system-ui,sans-serif;background:#0070E8;color:#fff;cursor:pointer;white-space:nowrap}
 .gr-btn.g{background:#EFEFF4;color:#171719}.gr-btn:disabled{opacity:.5;cursor:default}
 .gr-google{display:flex;align-items:center;justify-content:center;gap:8px;width:100%}
 .gr-google svg{width:18px;height:18px}
 .gr-tabs{display:flex;gap:6px;overflow:auto;padding-bottom:4px;margin-bottom:8px;-webkit-overflow-scrolling:touch}
 .gr-tab{border:0;border-radius:999px;padding:7px 12px;font:600 13px "Pretendard Variable",Pretendard,system-ui,sans-serif;background:#EFEFF4;color:#171719;cursor:pointer;white-space:nowrap}
-.gr-tab.on{background:#007AFF;color:#fff}
+.gr-tab.on{background:#0070E8;color:#fff}
 .gr-list{display:grid;gap:6px}
 .gr-item{display:flex;align-items:center;gap:10px;background:#fff;border-radius:12px;padding:10px 12px;box-shadow:inset 0 0 0 1px rgba(112,115,124,.08);font-size:14px}
 .gr-item.me{box-shadow:inset 0 0 0 2px #007AFF}
