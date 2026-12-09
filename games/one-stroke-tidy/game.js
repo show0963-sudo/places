@@ -188,6 +188,7 @@ const applyAudio = () => { if(musicG) musicG.gain.value = save.set.music ? .5 : 
 function setHud(on){ $('hud').hidden = !on; $('hudTools').hidden = !on; }
 let state = 'menu', L = null, cur = null; // L: 퍼즐, cur: {wi, li, daily}
 let restarts = 0, rewinding = false, undoMax = Infinity;
+let stepFx = [];
 let path = [], visits = new Map(), keysHeld = new Set(), undos = 0, hintsUsed = 0, startT = 0, hintPath = null, shakeT = 0, winT = 0, flyers = [], sparks = [];
 let cell = 60, ox = 0, oy = 0;
 function layout(){
@@ -267,6 +268,7 @@ function push(k, viaPortal){
   if(c.key !== undefined && !keysHeld.has(c.key)){ keysHeld.add(c.key); sfx('key'); vib(20); }
   if(!viaPortal) stepSound(path.length - 1);
   if((visits.get(k) || 0) >= c.cap) flyItem(k);
+  stepFx.push({k, t:0, done:(visits.get(k) || 0) >= c.cap});
   hintPath = hintPath && hintPath[0] === k ? hintPath.slice(1) : hintPath && hintPath.length && hintPath[0] !== k ? null : hintPath;
   save.stats.steps++;
   updateHud();
@@ -604,6 +606,7 @@ function drawBoard(dt){
   // 부드러운 방 배경
   const g = ctx.createRadialGradient(W / 2, H * .45, 10, W / 2, H * .45, Math.max(W, H) * .7);
   g.addColorStop(0, w.tint); g.addColorStop(1, '#F2F2F7'); ctx.fillStyle = g; ctx.fillRect(0, 0, W, H);
+  drawRoomBack(w, performance.now() / 1000);
   const sk = shakeT > 0 ? Math.sin(shakeT * 60) * 5 * shakeT * 4 : 0; shakeT = Math.max(0, shakeT - dt);
   ctx.translate(sk, 0);
   const now = performance.now() / 1000;
@@ -678,16 +681,26 @@ function drawBoard(dt){
   ctx.strokeStyle = `rgba(0,122,255,${.16 + glow * .2})`; ctx.lineWidth = lw + 10;
   strokePath(pts); ctx.strokeStyle = '#007AFF'; ctx.lineWidth = lw; strokePath(pts);
   ctx.strokeStyle = 'rgba(255,255,255,.35)'; ctx.lineWidth = lw * .3; strokePath(pts);
+  if(pts.length > 1){ ctx.save(); ctx.setLineDash([cell * .12, cell * .5]); ctx.lineDashOffset = -now * cell * 1.6; ctx.strokeStyle = 'rgba(255,255,255,.85)'; ctx.lineWidth = lw * .22; strokePath(pts); ctx.restore(); }
+  // 칸을 지날 때 퍼지는 고리·별빛
+  for(const f of stepFx){ f.t += dt; const [cx2, cy2] = parse(f.k), X = ox + (cx2 + .5) * cell, Y = oy + (cy2 + .5) * cell, k2 = f.t / .45;
+    ctx.globalAlpha = Math.max(0, 1 - k2); ctx.strokeStyle = f.done ? '#34C759' : '#FFB800'; ctx.lineWidth = 3; roundRect(X - cell * (.3 + k2 * .22), Y - cell * (.3 + k2 * .22), cell * (.6 + k2 * .44), cell * (.6 + k2 * .44), cell * .2); ctx.stroke();
+    if(f.done && k2 < .7) star4(X + cell * .22, Y - cell * .22, cell * .22 * (k2 < .25 ? k2 * 4 : 1), '#FFE27A', k2);
+    ctx.globalAlpha = 1; }
+  stepFx = stepFx.filter(f => f.t < .45);
   // 시작점
   const [sx, sy] = pts[0]; ctx.fillStyle = '#0058BA'; ctx.beginPath(); ctx.arc(sx, sy, lw * .65, 0, TAU); ctx.fill();
   // 머리
   const [hx, hy] = pts[pts.length - 1];
-  ctx.fillStyle = '#fff'; ctx.beginPath(); ctx.arc(hx, hy, lw * .75 + Math.sin(now * 5) * 1.5, 0, TAU); ctx.fill();
-  ctx.strokeStyle = '#007AFF'; ctx.lineWidth = 4; ctx.stroke();
+  { const [qx, qy] = pts.length > 1 ? pts[pts.length - 2] : [hx - 1, hy]; drawBot(hx, hy, Math.atan2(hy - qy, hx - qx), lw, now); }
   // 다음에 갈 수 있는 칸 표시
   if(state === 'play' && path.length === 1){
     const [cx, cy] = parse(headCell());
     for(const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]){ const k = (cx + dx) + ',' + (cy + dy); if(canEnter(k) === 'ok'){ const a = .3 + Math.sin(now * 4) * .2; ctx.fillStyle = `rgba(0,122,255,${a})`; ctx.beginPath(); ctx.arc(ox + (cx + dx + .5) * cell, oy + (cy + dy + .5) * cell, cell * .08, 0, TAU); ctx.fill(); } }
+  }
+  if(state === 'win'){ winT += dt; // 길을 따라 빛이 한 번 훑고 지나가요
+    const n = pts.length, head = winT * n / .9;
+    for(let i = 0; i < n; i++){ const d = head - i; if(d < 0 || d > 4) continue; const a = (1 - d / 4) * .8, [X, Y] = pts[i]; const gl = ctx.createRadialGradient(X, Y, 0, X, Y, cell * .7); gl.addColorStop(0, `rgba(255,255,255,${a})`); gl.addColorStop(1, 'rgba(255,255,255,0)'); ctx.fillStyle = gl; ctx.fillRect(X - cell * .7, Y - cell * .7, cell * 1.4, cell * 1.4); }
   }
   ctx.setTransform(DPR, 0, 0, DPR, 0, 0);
   // 정리 상자와 날아가는 물건
@@ -705,6 +718,42 @@ function drawBoard(dt){
   // 반짝이
   for(const s of sparks){ s.t -= dt; s.vy += 600 * dt; s.x += s.vx * dt; s.y += s.vy * dt; ctx.globalAlpha = clamp(s.t, 0, 1); ctx.fillStyle = s.c; ctx.fillRect(s.x, s.y, s.r, s.r * 1.6); }
   ctx.globalAlpha = 1; sparks = sparks.filter(s => s.t > 0);
+}
+// 방 뒷벽: 창문 빛줄기, 선반, 걸레받이
+function drawRoomBack(w, now){
+  // 판 양옆 벽에 창문 두 개, 바닥으로 떨어지는 빛줄기
+  const side = ox, ww = Math.min(150, side * .5), wh = ww * 1.25;
+  if(ww > 60) for(const left of [true, false]){
+    const x = left ? side / 2 - ww / 2 : W - side / 2 - ww / 2, y = Math.max(90, oy + 10);
+    ctx.fillStyle = hexA2(w.wall, .5); roundRect(x - 10, y - 10, ww + 20, wh + 20, 18); ctx.fill();
+    const sky = ctx.createLinearGradient(0, y, 0, y + wh); sky.addColorStop(0, '#FFFFFF'); sky.addColorStop(1, hexA2(w.tint, 1)); ctx.fillStyle = sky; roundRect(x, y, ww, wh, 12); ctx.fill();
+    ctx.strokeStyle = shadeC(w.wall, -.18); ctx.lineWidth = 4; ctx.stroke();
+    ctx.beginPath(); ctx.moveTo(x + ww / 2, y); ctx.lineTo(x + ww / 2, y + wh); ctx.moveTo(x, y + wh * .45); ctx.lineTo(x + ww, y + wh * .45); ctx.stroke();
+    ctx.fillStyle = shadeC(w.wall, -.1); roundRect(x - 16, y + wh + 8, ww + 32, 9, 4); ctx.fill();
+    const sway = Math.sin(now * .4 + (left ? 0 : 2)) * 14, dir = left ? 1 : -1, bg = ctx.createLinearGradient(0, y, 0, H); bg.addColorStop(0, 'rgba(255,250,228,.42)'); bg.addColorStop(1, 'rgba(255,250,228,0)');
+    ctx.fillStyle = bg; ctx.beginPath(); ctx.moveTo(x + ww * .1, y + wh * .1); ctx.lineTo(x + ww * .9, y + wh * .1); ctx.lineTo(x + ww * .9 + dir * (side * .55) + sway, H); ctx.lineTo(x + ww * .1 + dir * (side * .35) + sway, H); ctx.closePath(); ctx.fill();
+  }
+  for(let i = 0; i < 22; i++){ const x = (i * 97.3 + now * 9 * (1 + i % 3)) % W, y = 80 + ((i * 61.7 + Math.sin(now * .6 + i) * 14) % (H - 80)); ctx.fillStyle = `rgba(255,255,255,${.45 + Math.sin(now * 2 + i) * .3})`; ctx.beginPath(); ctx.arc(x, y, 1.4 + i % 3 * .6, 0, TAU); ctx.fill(); }
+}
+function hexA2(h, a){ const n = parseInt(h.slice(1), 16); return `rgba(${n >> 16},${n >> 8 & 255},${n & 255},${a})`; }
+// 청소 로봇: 길 끝을 따라 다니는 주인공
+function drawBot(x, y, ang, lw, now){
+  const r = lw * .95;
+  ctx.fillStyle = 'rgba(0,30,80,.18)'; ctx.beginPath(); ctx.ellipse(x, y + r * .35, r * 1.05, r * .55, 0, 0, TAU); ctx.fill();
+  // 돌아가는 솔
+  ctx.save(); ctx.translate(x + Math.cos(ang + .9) * r * .8, y + Math.sin(ang + .9) * r * .8); ctx.rotate(now * 14); ctx.strokeStyle = 'rgba(80,90,110,.55)'; ctx.lineWidth = 1.5; for(let i = 0; i < 3; i++){ ctx.rotate(TAU / 3); ctx.beginPath(); ctx.moveTo(0, 0); ctx.lineTo(r * .45, 0); ctx.stroke(); } ctx.restore();
+  const bg = ctx.createRadialGradient(x - r * .35, y - r * .4, r * .1, x, y, r); bg.addColorStop(0, '#FFFFFF'); bg.addColorStop(1, '#DCE6F5'); ctx.fillStyle = bg; ctx.beginPath(); ctx.arc(x, y, r, 0, TAU); ctx.fill();
+  ctx.strokeStyle = '#007AFF'; ctx.lineWidth = Math.max(2.5, r * .16); ctx.beginPath(); ctx.arc(x, y, r * .92, ang - 1.1, ang + 1.1); ctx.stroke();
+  ctx.fillStyle = '#1C2A44'; const ex = Math.cos(ang) * r * .38, ey = Math.sin(ang) * r * .38, px2 = -Math.sin(ang) * r * .26, py2 = Math.cos(ang) * r * .26;
+  const blink = (now % 3.2) < .12 ? .25 : 1;
+  for(const sg of [-1, 1]){ ctx.beginPath(); ctx.ellipse(x + ex + px2 * sg, y + ey + py2 * sg, r * .11, r * .14 * blink, ang, 0, TAU); ctx.fill(); }
+  ctx.fillStyle = state === 'win' ? '#34C759' : '#007AFF'; ctx.beginPath(); ctx.arc(x - Math.cos(ang) * r * .45, y - Math.sin(ang) * r * .45, r * .1 * (1 + Math.sin(now * 6) * .3), 0, TAU); ctx.fill();
+}
+function star4(x, y, L, col, rot){
+  ctx.save(); ctx.translate(x, y); ctx.rotate(rot);
+  const g = ctx.createRadialGradient(0, 0, 0, 0, 0, L); g.addColorStop(0, 'rgba(255,255,255,.95)'); g.addColorStop(.4, col); g.addColorStop(1, 'rgba(255,255,255,0)'); ctx.fillStyle = g; ctx.beginPath(); ctx.arc(0, 0, L, 0, TAU); ctx.fill();
+  ctx.fillStyle = '#fff'; for(let i = 0; i < 4; i++){ const l = i % 2 ? L * .6 : L * 1.1; ctx.rotate(Math.PI / 2); ctx.beginPath(); ctx.moveTo(0, -l); ctx.lineTo(L * .1, 0); ctx.lineTo(0, L * .16); ctx.lineTo(-L * .1, 0); ctx.closePath(); ctx.fill(); }
+  ctx.restore();
 }
 function flyersPending(){ let n = 0; for(const c of L.cells.values()) if(!((visits.get(c.x + ',' + c.y) || 0) >= c.cap)) n++; return n; }
 function strokePath(pts){
