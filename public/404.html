@@ -25,6 +25,7 @@
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icons/icon.svg" type="image/svg+xml"><link rel="icon" href="icons/favicon-32.png" sizes="32x32">
 <link rel="apple-touch-icon" href="icons/apple-180.png">
+<link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin><link rel="dns-prefetch" href="https://i.ytimg.com">
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/pretendard@1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css">
 <style>
 /* VOICE everyday: 취미를 가진 사람에게 건네는 밝고 차분한 안내
@@ -176,6 +177,7 @@ footer a{color:var(--ink2)}
 .glist{display:grid;gap:10px;align-content:start}
 .gi{display:grid;grid-template-columns:132px minmax(0,1fr);gap:12px;align-items:center;text-decoration:none;color:inherit;padding:8px;border-radius:16px;background:var(--s1);box-shadow:inset 0 0 0 1px var(--soft);transition:transform .35s,box-shadow .35s}
 .gi:hover,.gi.on{transform:translateX(4px);box-shadow:inset 0 0 0 2px var(--ac)}
+picture{display:contents}
 .gi img{width:132px;aspect-ratio:16/9;object-fit:cover;border-radius:10px}
 .gi b{display:block;font-size:15px}
 .tags{display:flex;gap:6px;flex-wrap:wrap;margin-top:4px}
@@ -431,8 +433,8 @@ const ROOMS=[
  {id:'cook',name:'조리방',st:['ok','지금 열림'],desc:'카페 음료, 제과제빵, 집밥 요리를 단계별 타이머로 따라 하는 주방.',app:'조리방: 레시피 20가지 단계 연습, 여러 개 타이머, 배합·틀 크기 계산, 가진 장비로 할 수 있는 레시피, 업적과 주간 도전 랭킹',space:'일자 주방과 아일랜드 작업대, 오븐·에스프레소 머신 자리, 펜던트 조명',mat:'이케아 주방·아일랜드, 오븐·믹서·그라인더 실제 판매 상품',scr:'태블릿에 레시피 단계와 오븐 타이머',tier:'지금은 무료',cta:['조리방 들어가기','https://os.blessbannatt.com/#/room/kitchen']}
 ];
 const grid=document.getElementById('roomGrid');
-grid.innerHTML=ROOMS.map(r=>`<div class="room" tabindex="0" data-id="${r.id}" role="group" aria-label="${r.name}">
- ${r.noimg?`<div class="ph" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"><path d="M6 13.9A4 4 0 0 1 7.5 6a5 5 0 0 1 9 0A4 4 0 0 1 18 13.9V20H6z"/><path d="M6 17h12"/></svg><span>렌더 준비 중</span></div>`:`<img src="media/${r.id}.jpg" alt="${r.name} 렌더링" loading="lazy" decoding="async">
+grid.innerHTML=ROOMS.map((r,i)=>`<div class="room" tabindex="0" data-id="${r.id}" role="group" aria-label="${r.name}">
+ ${r.noimg?`<div class="ph" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"><path d="M6 13.9A4 4 0 0 1 7.5 6a5 5 0 0 1 9 0A4 4 0 0 1 18 13.9V20H6z"/><path d="M6 17h12"/></svg><span>렌더 준비 중</span></div>`:`<picture><source type="image/webp" srcset="media/w/${r.id}-800.webp 800w, media/w/${r.id}-1600.webp 1600w" sizes="${i===ROOMS.length-1?'(max-width:760px) 84vw, 100vw':'(max-width:760px) 84vw, 50vw'}"><img src="media/${r.id}.jpg" alt="${r.name} 렌더링" width="1600" height="1000" ${i<2?'fetchpriority="high"':'loading="lazy"'} decoding="async"></picture>
  <video src="media/${r.id}.mp4" muted loop playsinline preload="none" aria-hidden="true"></video>
  <span class="badge"><i></i>둘러보기</span>`}
  <div class="cap glass"><div class="top"><h3>${r.name}</h3><span class="chip ${r.st[0]}">${r.st[1]}</span>${r.cta?`<a class="enter" href="${r.cta[1]}" target="_blank" rel="noopener" aria-label="${r.cta[0]}">들어가기<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14M13 6l6 6-6 6"/></svg></a>`:`<span class="enter off">준비 중</span>`}</div><p class="line">${r.desc}</p>
@@ -464,7 +466,7 @@ $('clips').innerHTML=CL.map(c=>`<a class="clip" href="https://www.youtube.com/sh
 const GM=[{img:'oath',t:'재의 서약',g:['다크 액션 RPG','대표작'],s:'업데이트',d:'3D로 구워 낸 8방향 주인공이 잿빛 들판을 누벼요. 보스 등장 연출과 다듬은 난이도, 62개 장, 업적 40개와 주간 랭킹.',u:'https://show0963-sudo.github.io/oath-of-ashes/'},{img:'star',t:'별조각 원정대',g:['3D 액션 로그라이트','신작'],s:'새 게임',d:'꼬마 영웅 넷이 해골 군단에게서 별조각을 되찾아요. 섬 다섯 곳, 보스 다섯, 축복 32종, 끝없는 탑 랭킹.',u:'https://os.blessbannatt.com/#/room/games?starshard-squad%2F'},{img:'ink',t:'잉크 정원',g:['로그라이트','서바이벌'],s:'업데이트',d:'번지는 잉크를 지우면 꽃이 피는 10분 서바이벌. 오래 버틸수록 별조각 값이 올라 중반 성장이 더 시원해졌어요.',u:'https://os.blessbannatt.com/#/room/games?week01-ink-garden%2F'},{img:'puzzle',t:'한 붓 정리',g:['퍼즐'],s:'업데이트',d:'선 하나로 모든 칸을 지나 방을 정리해요. 퍼즐 60개, 오늘의 퍼즐, 3분 타임어택. 힌트가 내가 그린 선에서 이어져요.',u:'https://os.blessbannatt.com/#/room/games?one-stroke-tidy%2F'},{img:'rpg',t:'작업실 탐험',g:['로그라이트 RPG'],s:'업데이트',d:'다섯 구역 스무 층을 내려가요. 깊은 창고에는 5층마다 창고지기 보스가 나오고, 이기면 +2 장비를 줘요.',u:'https://os.blessbannatt.com/#/room/games?workshop-quest%2F'},{img:'rhythm',t:'메트로놈 러너',g:['리듬'],s:'업데이트',d:'박자에 맞춰 뛰고 음표를 터뜨려요. 곡마다 리듬 스타일이 달라지고, 마라톤은 최고 템포 뒤에 진짜 실력 싸움이 시작돼요.',u:'https://os.blessbannatt.com/#/room/games?metronome-runner%2F'}];
 const feat=$('feat');
 function showG(i){const g=GM[i];feat.href=g.u||'https://os.blessbannatt.com/#/room/games';feat.innerHTML=`<div class="art"><video src="media/games/${g.img}.mp4" poster="media/games/${g.img}.jpg" muted loop playsinline preload="metadata" aria-label="${g.t} 플레이 영상"></video></div><div class="info"><h3>${g.t}</h3><span class="chip ${g.u?'ok':''}">${g.s}</span><div class="tags">${g.g.map(x=>`<span>${x}</span>`).join('')}</div><span class="mut" style="flex:1 1 100%">${g.d}</span></div>`;document.querySelectorAll('.gi').forEach((e,k)=>e.classList.toggle('on',k===i))}
-$('glist').innerHTML=GM.map((g,i)=>`<a class="gi" href="${g.u||'#feed'}" ${g.u?'target="_blank" rel="noopener"':''} data-i="${i}"><img src="media/games/${g.img}.jpg" alt="" loading="lazy"><div><b>${g.t}</b><div class="tags"><span>${g.s}</span>${g.g.map(x=>`<span>${x}</span>`).join('')}</div></div></a>`).join('');
+$('glist').innerHTML=GM.map((g,i)=>`<a class="gi" href="${g.u||'#feed'}" ${g.u?'target="_blank" rel="noopener"':''} data-i="${i}"><picture><source type="image/webp" srcset="media/w/g-${g.img}-480.webp"><img src="media/games/${g.img}.jpg" alt="" width="960" height="540" loading="lazy" decoding="async"></picture><div><b>${g.t}</b><div class="tags"><span>${g.s}</span>${g.g.map(x=>`<span>${x}</span>`).join('')}</div></div></a>`).join('');
 document.querySelectorAll('.gi').forEach(e=>{e.addEventListener('mouseenter',()=>showG(+e.dataset.i));e.addEventListener('focus',()=>showG(+e.dataset.i));e.addEventListener('click',ev=>{if(!GM[+e.dataset.i].u){ev.preventDefault();showG(+e.dataset.i)}})});
 showG(0);
 
