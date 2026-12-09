@@ -115,7 +115,8 @@ function updatePlayer(dt){
   if(p.hookPull){ const h = p.hookPull; h.t += dt / 0.22; const k = Math.min(1, h.t), q = 1 - (1 - k) * (1 - k); p.x = h.fx + (h.tx - h.fx) * q; p.z = h.fz + (h.tz - h.fz) * q; if(Math.random() < 0.6) parts.emit(p.x, 1, p.z, { n: 1, color: 0x3DD6C9, speed: 0.5, up: 0.2, life: 0.3, grav: 0 }); if(k >= 1){ p.hookPull = null; collideWorld(p); } }
   if(p.dashBuff > 0){ p.dashBuff -= dt; if(Math.random() < dt * 22) parts.emit(p.x + (Math.random() - .5) * 1.1, 0.3 + Math.random() * 1.4, p.z + (Math.random() - .5) * 1.1, { n: 1, color: [0xBFF5E0, 0xFFFFFF], speed: 2.5, up: 0.4, life: 0.3 }); }
   if(p.cloverT > 0){ p.cloverT -= dt; if(Math.random() < dt * 14) parts.emit(p.x + (Math.random() - .5) * 1.2, 0.4 + Math.random() * 1.6, p.z + (Math.random() - .5) * 1.2, { n: 1, color: [0x7BE495, 0xC8F7D0], speed: 0.5, up: 1.5, life: 0.6 }); }
-  let speed = st.spd * (p.tailT > 0 ? 1.25 : 1); if(p.tailT > 0){ p.tailT -= dt; if(Math.random() < 0.3) parts.emit(p.x, 0.3, p.z, { n: 1, color: [0xBFF5C8, 0x8FE3A8], speed: 1.5, up: 1, life: 0.5 }); }
+  if(p.huntT > 0){ p.huntT -= dt; if(p.huntT <= 0) p.hunt = 0; else if(Math.random() < dt * 4 * p.hunt) parts.emit(p.x + (Math.random() - .5) * 1, 0.3 + Math.random() * 1.4, p.z + (Math.random() - .5) * 1, { n: 1, color: [0xFF5A5F, 0xFFB0A8], speed: 1, up: 1.5, life: 0.4 }); }
+  let speed = st.spd * (p.tailT > 0 ? 1.25 : 1) * (1 + 0.04 * (p.hunt || 0)); if(p.tailT > 0){ p.tailT -= dt; if(Math.random() < 0.3) parts.emit(p.x, 0.3, p.z, { n: 1, color: [0xBFF5C8, 0x8FE3A8], speed: 1.5, up: 1, life: 0.5 }); }
   // 입력 처리
   p.ultLock = Math.max(0, p.ultLock - dt); p.guardT = Math.max(0, p.guardT - dt);
   const free = p.state === 'idle' || p.state === 'move';
@@ -653,7 +654,7 @@ function updateEnemies(dt){
           if(Math.random() < dt * 0.3) e.strafe *= -1;
           e.face = lerpAngle(e.face, toP, 1 - Math.pow(0.001, dt));
           if(e.cd <= 0 && dp < d.reach + 3){ e.state = 'wind'; e.t = d.wind * (e.elite ? 0.8 : 1); e.aim = toP;
-            if(d.ranged === 'bolt') e.tg = tele.rect(e.x, e.z, toP, 14, 0.7, e.t, { color: 0xFF6A3D });
+            if(d.ranged === 'bolt') e.tg = tele.rect(e.x, e.z, toP, Math.min(14, dp + 3.5), 0.7, e.t, { color: 0xFF6A3D });
             play(e.ch, d.ranged === 'bolt' ? '1H_Ranged_Shoot' : 'Spellcast_Long', { loop: false, restart: true, speed: 0.6 });
           }
           want = 'Running_C'; wantSpeed = 0.9;
@@ -724,6 +725,7 @@ function damageEnemy(e, amt, o = {}){
     if(p.nextCrit || Math.random() < st.crit){ crit = true; dmg *= st.critD; p.nextCrit = false; statAdd('crits'); }
     if(p.hero.id === 'barbarian'){ dmg *= 1 + 0.4 * (1 - p.hp / p.maxHp); }
     if(bl('rage') && p.hp < p.maxHp * 0.5) dmg *= 1 + 0.3 * bl('rage');
+    if(p.hunt > 0) dmg *= 1 + 0.06 * p.hunt;
     if(bl('exec') && e.hp < e.maxHp * 0.3) dmg *= 1 + 0.45 * bl('exec');
     if(bl('giantkill') && (e.elite || e.boss)) dmg *= 1.35;
     if(bl('flow')) dmg *= 1 + Math.min(0.35, p.hitCombo * 0.012) * bl('flow');
@@ -779,6 +781,7 @@ function killEnemy(e){
   if(e.def.hook){ statAdd('hookers'); }
   if(e.def.star){ statAdd('seers'); if(e.state === 'wind') statAdd('seerBreak'); }
   if(e.def.spin){ statAdd('spinners'); if(e.state === 'dizzy'){ statAdd('spinDizzy'); if((save.stats.spinDizzy || 0) >= 10) unlock('spin10'); } }
+  if(bl('hunt')){ const was = P.hunt || 0; P.hunt = P.huntT > 0 ? Math.min(5, was + 1) : 1; P.huntT = 2.5 + bl('hunt'); if(P.hunt > was && P.hunt >= 2){ floaters.add(P.x, 2.7, P.z, '사냥 본능 ×' + P.hunt, P.hunt >= 5 ? 'crit' : 'info'); } if(P.hunt === 5 && was === 4){ statAdd('huntMax'); if((save.stats.huntMax || 0) >= 10) unlock('hunt10'); FX.shock(P.x, P.z, 1.6, 0xFF5A5F, { dur: 0.35 }); } }
   r.kills++; statAdd('kills'); if(P.ultLock <= 0) P.ult = Math.min(100, (P.ult || 0) + 2.5);
   r.score += (e.def.score + (e.elite ? 100 : 0));
   if(e.elite){ r.elites++; statAdd('elites'); }

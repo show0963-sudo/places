@@ -374,6 +374,9 @@ export class Telegraphs {
     const base = new THREE.Mesh(tgGeoP, new THREE.MeshBasicMaterial({ color, transparent: true, opacity: 0.14, depthWrite: false, fog: false }));
     const fill = new THREE.Mesh(tgGeoP, new THREE.MeshBasicMaterial({ color, transparent: true, opacity: 0.32, depthWrite: false, fog: false }));
     base.scale.set(w, 1, len); fill.scale.set(w, 1, 0.01);
+    // 테두리 두 줄: 반투명 띠만 있으면 화면 얼룩처럼 보여서, 경고 범위가 또렷하게 보이게 해요
+    const em = new THREE.MeshBasicMaterial({ color, transparent: true, opacity: 0.85, depthWrite: false, fog: false });
+    for(const sd of [-1, 1]){ const ed = new THREE.Mesh(tgGeoP, em); ed.scale.set(0.07, 1, len); ed.position.set(sd * (w / 2 - 0.035), 0.002, 0); grp.add(ed); }
     grp.add(base, fill); grp.position.set(x, 0.07, z); grp.rotation.y = ang; E.scene.add(grp);
     const it = { grp, fill, len, w, t, max: t, onDone, kind: 'r', x, z, ang }; this.list.push(it); return it;
   }
