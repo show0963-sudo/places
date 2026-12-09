@@ -43,7 +43,9 @@ const ACH = [
   {id:'weekly', name:'이번 주 악보', desc:'이번 주 도전을 끝내요'},
   {id:'s7', name:'여운을 건너', desc:'보너스 스테이지 여운의 다리를 지나요'},
   {id:'bloom30', name:'꽃잎 도약', desc:'공명 꽃을 누적 30번 밟아요'},
-  {id:'skills3', name:'세 가지 현 기술', desc:'조율대에서 현 기술 셋을 모두 배워요'},
+  {id:'skills3', name:'세 가지 현 기술', desc:'조율대에서 현 기술을 셋 배워요'},
+  {id:'skills4', name:'네 가지 현 기술', desc:'조율대에서 현 기술 넷을 모두 배워요'},
+  {id:'mend10', name:'치유의 선율', desc:'회복의 선율로 체력을 누적 10번 되찾아요'},
   {id:'toad5', name:'북소리 잠재우기', desc:'A현 공명으로 북 두꺼비를 다섯 번 뒤집어요'},
   {id:'s8', name:'숨 쉬는 숲', desc:'보너스 스테이지 오르간 숲 입구를 지나요'},
   {id:'wind60', name:'바람 타는 법', desc:'오르간 바람 기둥을 누적 60초 타요'},
@@ -717,8 +719,19 @@ function damage(f, d, kx){
     if(f.k === 'r'){ save.stats.spiders = (save.stats.spiders || 0) + 1; if(save.stats.spiders >= 5) grant('spider5'); }
     if(f.k === 'p'){ save.stats.birds = (save.stats.birds || 0) + 1; if(f.state === 'stuck'){ save.stats.birdStuck = (save.stats.birdStuck || 0) + 1; if(save.stats.birdStuck >= 5) grant('beak5'); } }
     if(f.k === 'q'){ save.stats.hedges = (save.stats.hedges || 0) + 1; if(save.stats.hedges >= 5) grant('hedge5'); if(f.back && !f.stunHit) { save.stats.hedgeBack = (save.stats.hedgeBack || 0) + 1; if(save.stats.hedgeBack >= 3) grant('hedgeBack'); } }
+    if(save.up.mend){ st.mendK = (st.mendK || 0) + 1; if(st.mendK >= MEND_N){ st.mendK = 0; mendHeal(); } }
     st.kills.push(st.t); st.kills = st.kills.filter(t => st.t - t < 2); if(st.kills.length >= 3) grant('trio');
     burst(f.x, f.y - f.h / 2, [COL.G, COL.D, COL.A, COL.E], 22, 6); const n = 2 + Math.floor(Math.random() * 3); for(let i = 0; i < n; i++) items.push({k:'n', x:f.x + (Math.random() - .5), y:f.y - .6, vy:-6 - Math.random() * 3, vx:(Math.random() - .5) * 4, drop:true}); }
+}
+// 회복의 선율(현 기술): 8마리마다 체력 +1, 꽉 차 있으면 울림 조각 +5
+const MEND_N = 8;
+function mendHeal(){
+  if(P.dead > 0) return;
+  if(P.hp < P.maxHp){ P.hp++; save.stats.mends = (save.stats.mends || 0) + 1; if(save.stats.mends >= 10) grant('mend10'); texts.push({x:P.x, y:P.y - 2, s:'♥ 회복의 선율 +1', c:'#7DE89A', t:1.1}); }
+  else { st.shards += 5; save.shards += 5; save.stats.shards += 5; texts.push({x:P.x, y:P.y - 2, s:'♪ 울림 조각 +5', c:'#7DE89A', t:1}); }
+  rings.push({x:P.x, y:P.y - .7, r:.3, R:1.6, c:'#7DE89A', l:.45, max:.45}); burst(P.x, P.y - .8, ['#7DE89A', '#FFFFFF', '#C9F5D5'], 14, 3);
+  if(actx && save.set.sfx){ harm(659.25, .5, .05); harm(880, .6, .04, null, actx.currentTime + .1); }
+  updateHud(); persist();
 }
 function hurtP(d, from){
   if(P.inv > 0 || P.dead > 0) return;
@@ -1516,7 +1529,8 @@ const UPS = [{k:'hp', n:'음표 체력', d:'최대 체력 +1', cost:[60, 140, 26
   // 현 기술: 한 번만 배우는 새 기술
   {k:'fin', n:'마무리 울림', d:'활 3번째 일격이 앞으로 음파를 밀어내요 (3.6칸)', cost:[220], skill:true},
   {k:'echo', n:'긴 메아리', d:'메아리 발판이 1초 더 오래 단단해요', cost:[200], skill:true},
-  {k:'pierce', n:'꿰뚫는 화살', d:'E현 화살이 적 하나를 뚫고 지나가요', cost:[240], skill:true}];
+  {k:'pierce', n:'꿰뚫는 화살', d:'E현 화살이 적 하나를 뚫고 지나가요', cost:[240], skill:true},
+  {k:'mend', n:'회복의 선율', d:'적을 8마리 물리칠 때마다 체력 +1 (꽉 차 있으면 울림 조각 +5)', cost:[260], skill:true}];
 function renderTune(){
   $('tuneShard').textContent = save.shards.toLocaleString();
   const box = $('tuneList'); box.innerHTML = '';
@@ -1524,7 +1538,7 @@ function renderTune(){
     if(u.skill && u === UPS.find(q => q.skill)){ const h = document.createElement('div'); h.className = 'tune-sec'; h.textContent = '현 기술 · 한 번 배우면 계속 써요'; box.appendChild(h); }
     const d = document.createElement('div'); d.className = 'shop' + (u.skill ? ' skill' : '') + (u.skill && max ? ' learned' : '');
     d.innerHTML = `<div class="tx"><b>${u.n}</b><span>${u.d}</span>${u.skill ? '' : `<div class="pips">${[0, 1, 2].map(i => `<i class="${i < lv ? 'on' : ''}"></i>`).join('')}</div>`}</div><button class="buy" ${max || save.shards < cost ? 'disabled' : ''}>${max ? (u.skill ? '배웠어요' : '최대') : `<span class="note"></span>${cost}`}</button>`;
-    d.querySelector('.buy').onclick = () => { if(max || save.shards < cost) return; save.shards -= cost; save.up[u.k] = (save.up[u.k] || 0) + 1; persist(); sfx('relic'); if(UPS.filter(q => !q.skill).every(q => save.up[q.k] >= 3)) grant('upAll'); if(UPS.filter(q => q.skill).every(q => save.up[q.k] >= 1)) grant('skills3'); renderTune(); };
+    d.querySelector('.buy').onclick = () => { if(max || save.shards < cost) return; save.shards -= cost; save.up[u.k] = (save.up[u.k] || 0) + 1; persist(); sfx('relic'); if(UPS.filter(q => !q.skill).every(q => save.up[q.k] >= 3)) grant('upAll'); if(UPS.filter(q => q.skill && save.up[q.k] >= 1).length >= 3) grant('skills3'); if(UPS.filter(q => q.skill).every(q => save.up[q.k] >= 1)) grant('skills4'); renderTune(); };
     box.appendChild(d); }
 }
 function renderRecords(){
