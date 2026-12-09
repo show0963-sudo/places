@@ -445,6 +445,7 @@ function miss(n, isTail){
   const shoe = 1 - save.perk.shoe * .12;
   const base = mode === 'tempo' ? 0 : isTail ? 5 : cur.diff === 0 ? 6 : cur.diff === 1 ? 9 : 11;
   life -= base * shoe * (mode === 'marathon' ? 1 + maraPressure(n) * .08 : 1);
+  if(learner() && life < 12){ life = 12; if(!cur.learnTold){ cur.learnTold = true; pops.push({s:'연습 판이라 실패하지 않아요', t:1.6, max:1.6, dim:true}); } }
   sfx('miss'); vib(30);
   texts.push({x:hitX(), y:laneY(n.lane) - 46, s:'놓침', t:.55, c:'#E0352B'});
   if(life <= 0 && mode !== 'tempo'){ life = 0; end(false); }
@@ -452,6 +453,14 @@ function miss(n, isTail){
 /* 마라톤: 템포가 끝까지 오른 뒤에는 '압박'이 쌓여 놓칠 때 더 아프고 회복이 줄어요 */
 function maraChunk(beat){ return Math.max(0, Math.floor((beat / 4 - 2) / 8)); }
 function maraPressure(n){ return Math.max(0, maraChunk(n.beat) - 18); }
+// 처음 두 판: 실패 없음 + 누를 때 알려 주기
+function learner(){ return (save.stats.plays || 0) < 2 && mode === 'song'; }
+function cueK(l){
+  if(!T || state !== 'play' || (save.stats.plays || 0) >= 3) return 0;
+  const now = songNow();
+  for(let i = T.ni; i < T.notes.length; i++){ const n = T.notes[i]; if(n.t - now > .7) break; if(n.lane !== l || n.j) continue; const d = n.t - now; if(d < -.12) continue; return d < .09 ? 1 : 1 - d / .7 * .8; }
+  return 0;
+}
 function hitX(){ return Math.max(90, Math.min(W * .24, 260)); }
 const IS_TOUCH = matchMedia('(pointer:coarse)').matches;
 function groundY(){ if(state === 'menu' && H > W * 1.15) return Math.round(H * .4); return Math.round(H * (H > W * 1.15 ? .6 : .7)); }
@@ -660,7 +669,8 @@ function drawNotes(now, sp, stage){
   const b0 = Math.ceil(timeBeat(T, Math.max(0, now - .3)));
   for(let b = b0; b < b0 + 32; b++){ const t = beatTime(T, b); if(t - now > ahead) break; const x = hx + (t - now) * sp; ctx.fillStyle = b % 4 === 0 ? 'rgba(46,47,51,.12)' : 'rgba(46,47,51,.05)'; ctx.fillRect(x - 1, gy - Math.min(190, H * .22), 2, Math.min(190, H * .22)); }
   // 판정 목표
-  for(const l of [0, 1]){ const y = laneY(l); ctx.strokeStyle = l ? 'rgba(255,159,28,.55)' : stage.acc; ctx.globalAlpha = .35 + flash[l] * .6; ctx.lineWidth = 3; ctx.beginPath(); ctx.arc(hx, y, 24 + flash[l] * 6, 0, TAU); ctx.stroke(); ctx.globalAlpha = 1; }
+  for(const l of [0, 1]){ const y = laneY(l), ck = cueK(l); ctx.strokeStyle = l ? 'rgba(255,159,28,.55)' : stage.acc; ctx.globalAlpha = .35 + Math.max(flash[l], ck) * .6; ctx.lineWidth = 3 + ck * 2; ctx.beginPath(); ctx.arc(hx, y, 24 + flash[l] * 6 + ck * 6, 0, TAU); ctx.stroke(); ctx.globalAlpha = 1;
+    if(ck >= 1 && !IS_TOUCH){ ctx.textAlign = 'center'; ctx.fillStyle = l ? '#E07A00' : stage.acc; ctx.font = '900 18px ' + FONT; ctx.fillText(l ? 'J!' : 'F!', hx, y - 34); } }
   for(let i = T.ni; i < T.notes.length; i++){
     const n = T.notes[i]; if(n.t - now > ahead) break;
     if(n.j && !n.holding && (!n.len || n.tailDone)) continue;
@@ -852,8 +862,9 @@ function render(dt){
     if(bh > 70) for(const l of [0, 1]){
       const x = 12 + l * (pw + 12);
       ctx.fillStyle = `rgba(255,255,255,${.5 + flash[l] * .4})`; roundRect(x, top, pw, bh, 22); ctx.fill();
-      ctx.strokeStyle = l ? hexA('#FF9F1C', .25 + flash[l] * .6) : hexA(stage.acc, .25 + flash[l] * .6); ctx.lineWidth = 2; ctx.stroke();
+      const ck = cueK(l); ctx.strokeStyle = l ? hexA('#FF9F1C', .25 + Math.max(flash[l], ck) * .6) : hexA(stage.acc, .25 + Math.max(flash[l], ck) * .6); ctx.lineWidth = 2 + ck * 4; ctx.stroke();
       const cx = x + pw / 2, cy = top + bh / 2 - 10;
+      if(ck >= 1){ ctx.fillStyle = l ? '#E07A00' : stage.acc; ctx.font = '900 22px ' + FONT; ctx.fillText('지금!', cx, top + 30); }
       if(l === 0){ ctx.fillStyle = stage.acc; roundRect(cx - 14, cy - 16, 28, 32, 8); ctx.fill(); }
       else { ctx.fillStyle = '#FF9F1C'; ctx.beginPath(); ctx.arc(cx, cy, 15, 0, TAU); ctx.fill(); }
       ctx.fillStyle = 'rgba(46,47,51,.75)'; ctx.font = '700 15px ' + FONT; ctx.fillText(l ? '터뜨리기' : '뛰기', cx, cy + 40);
@@ -865,7 +876,8 @@ function render(dt){
     for(const l of [0, 1]){
       const cx = l ? W - 22 - r : 76 + r;
       ctx.fillStyle = `rgba(255,255,255,${.42 + flash[l] * .45})`; ctx.beginPath(); ctx.arc(cx, y, r, 0, TAU); ctx.fill();
-      ctx.strokeStyle = l ? hexA('#FF9F1C', .35 + flash[l] * .6) : hexA(stage.acc, .35 + flash[l] * .6); ctx.lineWidth = 2.5; ctx.stroke();
+      const ck = cueK(l); ctx.strokeStyle = l ? hexA('#FF9F1C', .35 + Math.max(flash[l], ck) * .6) : hexA(stage.acc, .35 + Math.max(flash[l], ck) * .6); ctx.lineWidth = 2.5 + ck * 4; ctx.stroke();
+      if(ck >= 1){ ctx.fillStyle = l ? '#E07A00' : stage.acc; ctx.font = '900 18px ' + FONT; ctx.fillText('지금!', cx, y - r - 8); }
       if(l === 0){ ctx.fillStyle = stage.acc; roundRect(cx - 11, y - 20, 22, 25, 7); ctx.fill(); }
       else { ctx.fillStyle = '#FF9F1C'; ctx.beginPath(); ctx.arc(cx, y - 8, 12, 0, TAU); ctx.fill(); }
       ctx.fillStyle = 'rgba(46,47,51,.75)'; ctx.font = '700 13px ' + FONT; ctx.fillText(l ? '터뜨리기' : '뛰기', cx, y + 24);
@@ -910,7 +922,7 @@ let toastTimer = 0;
 function toast(msg, big){ const t = $('toast'); t.textContent = msg; t.classList.toggle('big', !!big); t.classList.add('on'); clearTimeout(toastTimer); toastTimer = setTimeout(() => t.classList.remove('on'), big ? 2400 : 1600); }
 function toMenu(){ state = 'menu'; T = null; $('hud').hidden = true; $('taps').hidden = true; }
 function renderTitle(){ $('coinTxt').textContent = save.coins.toLocaleString(); $('starTxt').textContent = totalStars(); }
-let selStage = save.lastStage || 0, selDiff = save.lastDiff ?? 1;
+let selStage = save.lastStage || 0, selDiff = save.stats.plays ? (save.lastDiff ?? 1) : 0; // 처음이면 쉬움부터
 const lockSvg = '<svg viewBox="0 0 24 24"><rect x="5" y="10.5" width="14" height="10" rx="2.5" fill="currentColor"/><path d="M8 10.5V8a4 4 0 018 0v2.5" fill="none" stroke="currentColor" stroke-width="2"/></svg>';
 function renderStage(){
   $('stageStars').textContent = `별 ${totalStars()}/135`;
