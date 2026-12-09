@@ -194,7 +194,9 @@ body.inking #inkBtn{background:var(--accent);color:var(--accent-ink);border-colo
 .chl-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin:0 0 12px}@media (max-width:860px){.chl-grid{grid-template-columns:1fr}}
 .chl .ttl{font-size:17px;font-weight:700;margin:2px 0 4px}.chl .sub{margin:0 0 10px}.chl ol{margin:8px 0 0;padding-left:20px}.chl ol li{margin:2px 0}.chl .me{color:var(--accent);font-weight:700}
 .chl .dday{font-variant-numeric:tabular-nums}
-.pl-card,.mr-card{margin-bottom:12px}.pl-tiers{display:flex;gap:4px;margin:10px 0 0}.pl-tiers span{flex:1;text-align:center;font-size:12px;padding:6px 0;border-radius:10px;background:rgba(120,120,128,.14);color:var(--sub)}.pl-tiers span.on{background:var(--accent);color:var(--accent-ink,#fff);font-weight:700}
+.pl-card,.mr-card{margin-bottom:12px}
+.rc-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:10px}.rc-item{padding:12px;border-radius:14px;background:rgba(120,120,128,.08);display:grid;gap:4px;min-width:0}
+.rc-item .t{font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.rc-item .m{display:flex;gap:6px;align-items:center;flex-wrap:wrap}.rc-item audio{width:100%;height:32px;margin-top:4px}.rc-item .sc{margin-left:auto;font-weight:800;font-variant-numeric:tabular-nums}.pl-tiers{display:flex;gap:4px;margin:10px 0 0}.pl-tiers span{flex:1;text-align:center;font-size:12px;padding:6px 0;border-radius:10px;background:rgba(120,120,128,.14);color:var(--sub)}.pl-tiers span.on{background:var(--accent);color:var(--accent-ink,#fff);font-weight:700}
 .pl-stats{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;margin-top:10px}.pl-stats>div{display:flex;flex-direction:column;gap:2px;padding:10px;border-radius:12px;background:rgba(120,120,128,.08)}.pl-stats b{font-size:18px;font-variant-numeric:tabular-nums}
 @media (max-width:560px){.pl-stats{grid-template-columns:repeat(2,minmax(0,1fr))}}
 .pl-rank tr.up td:first-child{box-shadow:inset 3px 0 0 var(--ok,#248A3D)}.pl-rank tr.down td:first-child{box-shadow:inset 3px 0 0 var(--warn,#FF9500)}.pl-rank tr.me td{background:rgba(0,122,255,.10)}.pl-rank td:first-child{width:44px}.pl-rank td:last-child{width:110px}
@@ -840,6 +842,10 @@ body:not(.inst-piano) .fx-piano{display:none}body:not(.inst-fret) .fx-fret{displ
     <div class="list" id="rankList" style="margin-top:12px"></div>
     <p class="hint" style="margin-top:12px" data-help="원템포(100% 이상)로 친 판만 올릴 수 있어요. 구글 로그인이 필요하고, 100점은 연주 영상 링크와 함께 올려요. 같은 구간에서 처음 100점을 낸 사람이 맨 위에 와요. 점수는 각자 기기에서 매기므로 운영자가 영상을 확인하면 인증 표시가 붙어요.">원템포로 친 판만 올릴 수 있어요.</p>
   </div>
+  <div class="card rc-card" id="rcCard" style="margin-top:12px"><div class="card-head"><h2>이달의 연주 발표회</h2><span class="hint" id="rcMonth"></span></div>
+    <p class="hint" style="margin:0 0 10px">이번 달 랭킹에 녹음과 함께 올라온 연주예요. 곡마다 한 사람의 가장 좋은 연주만 모았어요.</p>
+    <div class="seg" id="rcSeg" role="group"><button data-rc="all" class="on">전체</button><button data-rc="solo">독주</button><button data-rc="group">합주·릴레이</button></div>
+    <div class="rc-grid" id="rcList" style="margin-top:12px"><div class="hint">불러오는 중…</div></div></div>
   <div class="card" id="donateCard" style="margin-top:12px;display:none"></div>
 </section>
 
@@ -1438,6 +1444,19 @@ async function renderLeague(){const box=$('#plCard');if(!box)return;const s=plSt
     $('#plSend').onclick=async()=>{try{await plSubmit(u);toast('이번 주 점수를 올렸어요');renderLeague()}catch(e){toast(e.message)}}}
   catch(e){body.innerHTML=`<div class="notice">리그를 불러오지 못했어요: ${esc(e.message)}</div>`}}
 
+/* ---------- 이달의 연주 발표회: 이번 달 녹음과 함께 올라온 연주를 곡마다 한 사람 최고만 모아 듣기. 파트 녹음(rlp:)은 빼요 ---------- */
+let rcKind='all',rcRows=null,rcAt=0;
+async function renderRecital(){const L=$('#rcList');if(!L)return;const now=new Date(),ms=new Date(Date.UTC(now.getFullYear(),now.getMonth(),1)-9*3600e3);
+  $('#rcMonth').textContent=`${now.getMonth()+1}월`;if(!sbOn()){L.innerHTML='<div class="hint">랭킹 서버를 준비하고 있어요</div>';return}
+  try{if(!rcRows||Date.now()-rcAt>300000){L.innerHTML='<div class="hint">불러오는 중…</div>';rcRows=await sbGet(`scores?select=id,created_at,user_id,nickname,piece_key,piece_title,section,instrument,score,audio_path,video_url&audio_path=not.is.null&created_at=gte.${encodeURIComponent(ms.toISOString())}&order=score.desc,created_at.asc&limit=300`);rcAt=Date.now()}
+    const seen=new Set();let rows=rcRows.filter(r=>!/^rlp:/.test(r.piece_key)).filter(r=>{const k=r.user_id+'|'+r.piece_key+'|'+r.section;if(seen.has(k))return false;seen.add(k);return true});
+    const grp=r=>r.instrument==='ensemble'||r.instrument==='relay';if(rcKind==='solo')rows=rows.filter(r=>!grp(r));if(rcKind==='group')rows=rows.filter(grp);rows=rows.slice(0,30);
+    if(!rows.length){L.innerHTML='<div class="empty">이번 달 발표회에 올라온 연주가 아직 없어요.<br><span class="hint">결과에서 [이 판 녹음 같이 올리기]를 켜고 랭킹에 올리면 여기 나와요.</span></div>';return}
+    L.innerHTML=rows.map(r=>{const kind=r.instrument==='relay'?'릴레이':r.instrument==='ensemble'?'합주':(INST[r.instrument]?INST[r.instrument].name:'독주');
+      return`<div class="rc-item"><div class="t">${esc(r.piece_title.replace(/^(합주|릴레이): /,''))}</div><div class="m"><span class="pill">${esc(kind)}</span><span class="sc">${r.score}점</span></div><div class="hint">${esc(r.nickname)} · ${r.section.replace('-','~')}마디 · ${kst(r.created_at)}</div><audio controls preload="none" src="${esc(sbAudioUrl(r.audio_path))}"></audio>${r.video_url?`<a class="hint" href="${esc(r.video_url)}" target="_blank" rel="noopener noreferrer">영상 보기</a>`:''}</div>`}).join('');
+    $$('#rcList audio').forEach(a=>a.onplay=()=>$$('#rcList audio').forEach(b=>{if(b!==a)b.pause()}))}
+  catch(e){L.innerHTML=`<div class="notice">불러오지 못했어요: ${esc(e.message)}</div>`}}
+$$('#rcSeg button').forEach(b=>b.onclick=()=>{rcKind=b.dataset.rc;$$('#rcSeg button').forEach(x=>x.classList.toggle('on',x===b));renderRecital()});
 /* ---------- 이번 주 도전곡 · 릴레이 곡: 수요일 0시(한국 시각)에 바뀌어요. 모두 같은 곡·같은 1~16마디·원템포 이상 ---------- */
 const CHL_BASE=Date.UTC(2026,0,7)-9*3600e3,CHL_WK=7*864e5; // 2026-01-07(수) 0시 KST
 function chlWeek(now=Date.now()){const w=Math.floor((now-CHL_BASE)/CHL_WK);const start=CHL_BASE+w*CHL_WK;return{w,start,end:start+CHL_WK}}
@@ -2771,7 +2790,7 @@ function switchTab(t){if(t!=='tuner'&&LT.on)$('#ltBtn').click();if(st3dMod&&t!==
   $$('#tabs button').forEach(b=>b.classList.toggle('on',b.dataset.tab===t||!!(inG&&b.dataset.group)));
   $$('#subtabs button').forEach(b=>b.classList.toggle('on',b.dataset.sub===t));document.body.classList.toggle('in-practice',inG);document.body.classList.toggle('on-home',t==='home');if(t==='posture')stHome(false);
   $$('.tab').forEach(s=>s.classList.toggle('on',s.id==='tab-'+t));
-  if(t==='home'){renderHome();flowRender()}if(t==='coach')renderCoach();if(t==='rank'){renderRank();renderLeague()}if(t==='metro'&&$('#mrToday'))$('#mrToday').textContent=metroTodayLine();if(t==='plan')renderPlan();if(t==='library'){renderLibrary();exFill();if(!$('#osList').innerHTML)osSearch().catch(()=>{})}if(t==='metro')mRender();if(t==='posture')poRender();if(t!=='posture'&&PO.on)poStop();if(t==='more')renderMore();if(t==='board')renderBoard();
+  if(t==='home'){renderHome();flowRender()}if(t==='coach')renderCoach();if(t==='rank'){renderRank();renderLeague();renderRecital()}if(t==='metro'&&$('#mrToday'))$('#mrToday').textContent=metroTodayLine();if(t==='plan')renderPlan();if(t==='library'){renderLibrary();exFill();if(!$('#osList').innerHTML)osSearch().catch(()=>{})}if(t==='metro')mRender();if(t==='posture')poRender();if(t!=='posture'&&PO.on)poStop();if(t==='more')renderMore();if(t==='board')renderBoard();
   if(t==='practice')renderPlist();
   if(t==='practice')setTimeout(()=>{if(renderPending&&osmd&&osmd.Sheet&&scoreEl.clientWidth){renderScore();onSectionChange()}drawLane()},0);}
 $$('#tabs button').forEach(b=>b.onclick=()=>switchTab(b.dataset.group?lastSub:b.dataset.tab));
