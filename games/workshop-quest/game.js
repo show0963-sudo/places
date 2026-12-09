@@ -76,8 +76,16 @@ const CHARMS = {
   sponge: {name:'흡혈 스펀지', desc:'적을 쓰러뜨릴 때마다 체력 2 회복', col:'#34C759'},
   clock:  {name:'태엽 시계', desc:'회전 망치·돌진 대기 턴이 1 줄어요', col:'#5856D6'},
   lens:   {name:'돋보기 안경', desc:'시야가 2칸 넓어져요', col:'#00A6D6'},
-  spring: {name:'용수철', desc:'대청소 게이지가 50% 빨리 차요', col:'#FF9500'}
+  spring: {name:'용수철', desc:'대청소 게이지가 50% 빨리 차요', col:'#FF9500'},
+  thorn:  {name:'압정 팔찌', desc:'붙어서 때린 적에게 압정이 되돌려 찔러요', col:'#8E5BE0'},
+  compass:{name:'작업실 나침반', desc:'층에 들어서면 계단과 방 사건 자리가 지도에 보여요', col:'#00A39A'}
 };
+function revealCompass(){
+  const mark = (x, y, r) => { for(let yy = y - r; yy <= y + r; yy++) for(let xx = x - r; xx <= x + r; xx++) if(inMap(xx, yy)) seen[yy * mw + xx] = 1; };
+  if(run.stairs) mark(run.stairs[0], run.stairs[1], 1);
+  for(const it of items) if(it.k === 'ev') mark(it.x, it.y, 0);
+  fx.push({ring:true, x:run.x + .5, y:run.y + .5, t:.5, max:.5, c:CHARMS.compass.col});
+}
 const charmIs = id => run && run.charm === id;
 const USABLES = {
   band:  {name:'반창고', desc:'체력을 12 회복해요'},
@@ -129,6 +137,8 @@ const ACH = [
   {id:'charm', name:'첫 부적', desc:'부적을 처음 차요'},
   {id:'mods4', name:'별별 날', desc:'정전·마감 날·창고 대방출·조용한 밤을 모두 겪어요'},
   {id:'charm5', name:'부적 수집가', desc:'부적 다섯 가지를 모두 차 봐요'},
+  {id:'charmAll', name:'부적 상자 완성', desc:'부적 일곱 가지를 모두 차 봐요'},
+  {id:'thorn10', name:'따끔한 손님', desc:'압정 팔찌로 적을 누적 10마리 쓰러뜨려요'},
   {id:'sigdodge', name:'필살기 읽기', desc:'보스 필살기를 맞지 않고 3번 넘겨요'},
   {id:'shop1', name:'고양이 손님', desc:'떠돌이 고양이 상점에서 처음 사요'},
   {id:'shop10', name:'단골 손님', desc:'고양이 상점에서 누적 10번 사요'},
@@ -330,6 +340,7 @@ function buildFloor(){
   }
   run.floorTurns = 0; run.stuck = 0; goo.clear();
   if(run.mod){ const m = FLOOR_MODS[run.mod]; setTimeout(() => toast(`${m.ic} ${run.floor}층 ${m.name} · ${m.desc}`, true), 900); save.stats.mods = save.stats.mods || {}; save.stats.mods[run.mod] = 1; save.stats.modFloors = (save.stats.modFloors || 0) + 1; if(Object.keys(save.stats.mods).length >= 4) grant('mods4'); }
+  if(charmIs('compass')) revealCompass();
   computeVis();
   cam.x = run.x; cam.y = run.y;
   R = Math.random; // 전투 난수는 그때그때
@@ -740,7 +751,9 @@ function shoot(f){
   fx.push({shot:true, x:f.x + .5, y:f.y + .5, tx:run.x + .5, ty:run.y + .5, t:.25, max:.25, c:f.col});
   hurt(Math.max(1, Math.round(f.atk * .8) + ri(0, 1) - def()), f.name);
 }
-function foeHit(f){ f.lunge = .12; f.ldir = [Math.sign(run.x - f.x), Math.sign(run.y - f.y)]; hurt(Math.max(1, f.atk + ri(0, 2) - def()), f.name); }
+function foeHit(f){ f.lunge = .12; f.ldir = [Math.sign(run.x - f.x), Math.sign(run.y - f.y)]; hurt(Math.max(1, f.atk + ri(0, 2) - def()), f.name);
+  if(charmIs('thorn') && state === 'play' && !f.dead){ const d = 3 + Math.floor(run.floor / 2); f.hp -= d; f.flash = .15; texts.push({x:f.x + (f.boss ? 1 : .5), y:f.y - .2, v:'따끔 ' + d, t:.8, c:CHARMS.thorn.col}); fx.push({ring:true, x:f.x + .5, y:f.y + .5, t:.25, max:.25, c:CHARMS.thorn.col});
+    if(f.hp <= 0){ killFoe(f); save.stats.thornKills = (save.stats.thornKills || 0) + 1; if(save.stats.thornKills >= 10) grant('thorn10'); } } }
 function hurt(d, who){
   if(setBrand() === 'paint' && Math.random() < .2){ texts.push({x:run.x + .5, y:run.y, v:'흘림!', t:.8, c:BRANDS.paint.col}); fx.push({ring:true, x:run.x + .5, y:run.y + .5, t:.3, max:.3, c:BRANDS.paint.col}); sfx('ui'); return; }
   run.hp -= d; shake = Math.max(shake, .2); hurtFlash = .25;
@@ -843,7 +856,7 @@ function bossCoversAt(bx, by, x, y){ return x >= bx && x <= bx + 1 && y >= by &&
 /* ───────── 아이템 ───────── */
 function useItem(i){
   const it = run.bag[i]; if(!it) return;
-  if(it.k === 'charm'){ const old = run.charm; run.charm = it.it.charm; if(old) run.bag[i] = {k:'charm', it:{charm:old, name:CHARMS[old].name}}; else run.bag.splice(i, 1); log(`${J(CHARMS[run.charm].name, '을', '를')} 찼어요`); sfx('pick'); grant('charm'); save.stats.charms = save.stats.charms || {}; save.stats.charms[run.charm] = 1; if(Object.keys(save.stats.charms).length >= 5) grant('charm5'); computeVis(); updateHud(); return; }
+  if(it.k === 'charm'){ const old = run.charm; run.charm = it.it.charm; if(old) run.bag[i] = {k:'charm', it:{charm:old, name:CHARMS[old].name}}; else run.bag.splice(i, 1); log(`${J(CHARMS[run.charm].name, '을', '를')} 찼어요`); sfx('pick'); grant('charm'); save.stats.charms = save.stats.charms || {}; save.stats.charms[run.charm] = 1; if(Object.keys(save.stats.charms).length >= 5) grant('charm5'); if(Object.keys(save.stats.charms).length >= 7) grant('charmAll'); if(run.charm === 'compass') revealCompass(); computeVis(); updateHud(); return; }
   if(it.k === 'weapon'){ const old = run.weapon; run.weapon = it.it; run.bag[i] = {k:'weapon', it:old}; log(`${J(itemName({it:run.weapon}), '을', '를')} 들었어요`); sfx('pick'); checkSet(); }
   else if(it.k === 'armor'){ const old = run.armor; run.armor = it.it; run.bag[i] = {k:'armor', it:old}; log(`${J(itemName({it:run.armor}), '을', '를')} 입었어요`); sfx('pick'); checkSet(); }
   else {
@@ -1749,6 +1762,6 @@ addEventListener('pointerdown', () => { audio(); if(actx && actx.state === 'susp
 resize(); showScreen('scrTitle');
 if(window.GameRank) GameRank.init('workshop').then(r => { if(!r) return; showScreen('scrRank'); if(r.error) toast(r.error); else toast(`랭킹에 올렸어요${r.rank ? ' · ' + r.rank + '위' : ''}`); });
 requestAnimationFrame(loop);
-window.__wq = {buildFloorKeep, spawnFoe, endTurn, openShop, buyOffer, get shopAt(){ return shopAt; }, get state(){ return state; }, get run(){ return run; }, get foes(){ return foes; }, get map(){ return map; }, get mw(){ return mw; }, get items(){ return items; }, act:playerAct, descend, sfx, goo, Music, get save(){ return save; },
+window.__wq = {buildFloorKeep, spawnFoe, endTurn, get seen(){ return seen; }, openShop, buyOffer, get shopAt(){ return shopAt; }, get state(){ return state; }, get run(){ return run; }, get foes(){ return foes; }, get map(){ return map; }, get mw(){ return mw; }, get items(){ return items; }, act:playerAct, descend, sfx, goo, Music, get save(){ return save; },
   tp:() => { if(run.stairs){ run.x = run.stairs[0]; run.y = run.stairs[1]; computeVis(); updateHud(); } }, god:() => { run.baseHp = 9999; run.hp = 9999; run.baseAtk = 999; }, newRun, startPlay, spawnFoe, walk};
 })();
