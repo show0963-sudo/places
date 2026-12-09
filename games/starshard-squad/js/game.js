@@ -516,7 +516,7 @@ function addFoeProps(ch, d){
   ward.position.y = 1; ward.visible = false; ch.obj.add(ward); o.ward = ward;
   return o;
 }
-const FOE_INTRO = { bomber: '💣 폭탄 해골: 가까이 오면 심지에 불을 붙여요. 붉은 원 밖으로 굴러요. 무리 속에서 쓰러뜨리면 동료를 날려요', priest: '🏮 등불 사제 해골: 주변 해골을 고치고 초록 보호막을 씌워요. 먼저 쓰러뜨려요' };
+const FOE_INTRO = { digger: '⛏️ 굴착 해골: 땅속으로 파고들어 발밑에서 솟구쳐요. 흙이 들썩이는 갈색 원이 보이면 비켜요. 솟아오른 뒤가 기회예요', bomber: '💣 폭탄 해골: 가까이 오면 심지에 불을 붙여요. 붉은 원 밖으로 굴러요. 무리 속에서 쓰러뜨리면 동료를 날려요', priest: '🏮 등불 사제 해골: 주변 해골을 고치고 초록 보호막을 씌워요. 먼저 쓰러뜨려요' };
 function firstMeet(type){ if(!FOE_INTRO[type]) return; save.seenFoe = save.seenFoe || {}; if(save.seenFoe[type]) return; save.seenFoe[type] = 1; persist(); later(1.2, () => toast(FOE_INTRO[type])); }
 // 폭탄: 터지면 주변 해골은 크게, 직접 터뜨렸으면 플레이어도 다쳐요
 function bombBlast(e, byPlayer){
@@ -566,7 +566,21 @@ function updateEnemies(dt){
     }
     let mvx = 0, mvz = 0, want = 'Idle_Combat', wantSpeed = 1;
     switch(e.state){
-      case 'spawn': if(e.t <= 0){ e.state = 'chase'; } break;
+      case 'spawn':
+        if(e.dig === 'burrow'){ // 땅속: 보이지 않게 플레이어 쪽으로 파고들어요
+          mvx = Math.sin(toP); mvz = Math.cos(toP); e.x += mvx * e.spd * 1.5 * dt; e.z += mvz * e.spd * 1.5 * dt; collideWorld(e); want = null;
+          if(Math.random() < dt * 18) parts.emit(e.x, 0.15, e.z, { n: 2, color: [0x9C7A55, 0xC9A97C], speed: 2, up: 2.5, life: 0.5 });
+          if(dp < 2.2 || e.t <= 0){ e.dig = 'emerge'; e.t = 0.85; e.ex = P.x; e.ez = P.z; e.tg = tele.circle(P.x, P.z, 1.7, e.t, { color: 0xB0773A }); sfx.warn(); }
+          e.ch.obj.position.set(e.x, -3, e.z); continue; }
+        if(e.dig === 'emerge'){
+          want = null; if(Math.random() < dt * 30) parts.emit(e.ex + (Math.random() - .5) * 2.4, 0.1, e.ez + (Math.random() - .5) * 2.4, { n: 1, color: [0x9C7A55, 0xE0C9A0], speed: 1.5, up: 3, life: 0.4 });
+          if(e.t <= 0){ e.dig = null; e.tg = null; e.x = e.ex; e.z = e.ez; collideWorld(e); e.ch.obj.visible = true; e.state = 'cool'; e.t = 1.3; e.cd = 3.5 + Math.random();
+            const hit = Math.hypot(P.x - e.x, P.z - e.z) < 1.7 + P.r * 0.5; areaHitPlayer(e.x, e.z, 1.7, e.dmg * 1.2);
+            if(!hit && Math.hypot(P.x - e.x, P.z - e.z) < 4.5 && !P.dead){ statAdd('digDodge'); if((save.stats.digDodge || 0) >= 10) unlock('dig10'); floaters.add(P.x, 2.6, P.z, '비켰어요!', 'heal'); }
+            FX.shock(e.x, e.z, 1.9, 0xB0773A, { dur: 0.4 }); parts.emit(e.x, 0.4, e.z, { n: 28, color: [0x9C7A55, 0xC9A97C, 0x6B4E33], speed: 7, up: 7, life: 0.8, size: 1.3 }); shake(0.25); sfx.boom();
+            play(e.ch, 'Spawn_Ground_Skeletons', { loop: false, restart: true, speed: clipLen('Spawn_Ground_Skeletons') / 0.45 }); later(0.5, () => { if(!e.dead) play(e.ch, 'Idle_Combat', { restart: true }); }); e.stunVuln = true; later(1.6, () => { e.stunVuln = false; }); }
+          e.ch.obj.position.set(e.x, -3, e.z); continue; }
+        if(e.t <= 0){ e.state = 'chase'; } break;
       case 'chase': {
         if(!seen){ // 연막: 제자리에서 두리번
           e.face += dt * 1.5; want = 'Walking_D_Skeletons'; mvx = Math.sin(e.face) * 1; mvz = Math.cos(e.face) * 1; break; }
@@ -578,6 +592,8 @@ function updateEnemies(dt){
           if(e.cd <= 0 && allies.length){ e.state = 'wind'; e.t = d.wind; e.tg = tele.circle(e.x, e.z, 6.5, e.t, { color: 0x8CFF6A, follow: e }); play(e.ch, 'Spellcast_Long', { loop: false, restart: true, speed: 0.6 }); }
           else if(e.cd <= -2 && dp < d.reach){ e.state = 'wind'; e.t = 0.7; e.aim = toP; e.solo = true; play(e.ch, 'Spellcast_Long', { loop: false, restart: true, speed: 0.8 }); }
           want = 'Running_C'; wantSpeed = 0.8;
+        } else if(d.dig && e.cd <= 0 && dp > 3.5){ // 굴착: 쿨이 돌면 땅속으로 파고들어요
+          e.state = 'spawn'; e.dig = 'burrow'; e.t = 3.2; e.ch.obj.visible = false; parts.emit(e.x, 0.3, e.z, { n: 18, color: [0x9C7A55, 0xC9A97C], speed: 5, up: 5, life: 0.7 }); sfx.spawn(); break;
         } else if(d.bomb){ // 폭탄: 곧장 달려와 가까우면 심지에 불을 붙여요
           mvx = Math.sin(toP); mvz = Math.cos(toP); e.face = lerpAngle(e.face, toP, 1 - Math.pow(0.0005, dt)); want = 'Running_C'; wantSpeed = 1.3;
           if(dp < d.reach + P.r){ e.state = 'wind'; e.t = d.wind * (e.elite ? 0.85 : 1); e.tg = tele.circle(e.x, e.z, 2.9, e.t, { color: 0xFF5A3D, follow: e }); flash(e.ch, 0xFF3B30, 0.8); e.ch.flashT = e.t; sfx.warn(); play(e.ch, 'Taunt', { loop: false, restart: true, speed: 1.4 }); }
