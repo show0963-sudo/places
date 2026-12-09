@@ -31,7 +31,7 @@ input.touch = isTouch;
 let P = null;              // 플레이어
 let enemies = [], projs = [], hazards = [], pickups = [], lines = [], orbiters = [], timers = [];
 let arena = null, parts = null, tele = null, floaters = null, portal = null, spirit = null, campChars = [];
-let ambient = null, slashFlip = false;
+let ambient = null, slashFlip = false, camFocus = null;
 let hitstop = 0, slowmo = 0, clock = new THREE.Clock(), elapsed = 0;
 let waveQueue = [], waveCd = 0, roomActive = false, roomCleared = false, bossRef = null;
 
@@ -577,8 +577,22 @@ function spawnBoss(id, x, z){
   const e = { ch, def: { r: 0.7 * b.scale }, bdef: b, boss: true, id, x, z, kx: 0, kz: 0, face: Math.atan2(P.x - x, P.z - z), r: 0.62 * b.scale, scale: b.scale,
     hp: b.hp * sc.hp * towerMul, maxHp: 0, dmg: b.dmg * sc.dmg, spd: b.spd, state: 'intro', t: 2.2, tasks: [], moveIdx: 0, phase: 1, gap: 1, poison: 0, burn: 0, freeze: 0, stun: 0, hitBy: new Map(), contactCd: 0 };
   e.maxHp = e.hp; bossRef = e;
-  play(ch, 'Taunt', { loop: false, restart: true, speed: 0.8 });
-  enemies.push(e); UI.boss(b.name, 1); sfx.roar(); shake(0.4);
+  ch.obj.position.set(x, 13, z); e.dropT = 0.5; e.t = 2.6;
+  play(ch, 'Jump_Full_Short', { loop: false, restart: true, speed: 0.6 });
+  enemies.push(e); UI.boss(b.name, 1);
+  return e;
+}
+const BOSS_SUB = { bonecaptain: '들판을 지키는 뼈 대장', archer: '안개 속 쇠뇌 사수', witch: '등불을 든 호박 마녀', giant: '산길을 막아선 거인', king: '별조각을 훔친 해골왕' };
+function bossLand(e){
+  const b = e.bdef; e.ch.obj.position.y = 0;
+  play(e.ch, 'Taunt', { loop: false, restart: true, speed: 0.8 });
+  sfx.roar(); sfx.boom(); shake(1.0); hitstop = 0.12;
+  FX.shock(e.x, e.z, 7, b.color || 0xffffff, { dur: 0.7 }); FX.shock(e.x, e.z, 4, 0xffffff, { dur: 0.45 }); FX.scorch(e.x, e.z, 5, 5);
+  FX.burst(e.x, 1.2, e.z, b.color || 0xffffff, 7, 0.35);
+  parts.emit(e.x, 0.3, e.z, { n: 40, color: [0xE8DCC8, 0xC9B79C, b.color || 0xffffff], speed: 12, up: 4, life: 0.9, size: 1.8 });
+  areaHitPlayerRing(e.x, e.z, 0, 5);
+  UI.bossCard(b.name, BOSS_SUB[e.id] || '', '#' + (b.color || 0xffffff).toString(16).padStart(6, '0'));
+  later(1.9, () => { UI.cine(false); banner('', '구르기로 빨간 표시를 피해요', 1.6); });
   return e;
 }
 function btask(b, delay, fn){ b.tasks.push({ t: delay, fn }); }
@@ -593,7 +607,9 @@ function updateBoss(b, dt){
   if(dp < b.r + p.r + 0.2 && b.contactCd <= 0 && b.state !== 'intro'){ hurtPlayer(b.dmg * 0.5, b); b.contactCd = 0.8; }
   // 예약된 행동
   for(let i = b.tasks.length - 1; i >= 0; i--){ const t = b.tasks[i]; t.t -= dt; if(t.t <= 0){ b.tasks.splice(i, 1); t.fn(); if(b.dead) return; } }
-  if(b.state === 'intro'){ b.t -= dt; if(b.t <= 0){ b.state = 'idle'; b.gap = 0.6; } }
+  if(b.state === 'intro'){
+    if(b.dropT > 0){ b.dropT -= dt; const k = 1 - Math.max(0, b.dropT) / 0.5; b.ch.obj.position.y = 13 * (1 - k * k); if(Math.random() < 0.7) parts.emit(b.x, b.ch.obj.position.y + 1, b.z, { n: 1, color: b.bdef.color || 0xffffff, speed: 0.5, up: 2, life: 0.4, grav: -2 }); if(b.dropT <= 0) bossLand(b); }
+    b.t -= dt; if(b.t <= 0){ b.state = 'idle'; b.gap = 0.6; UI.cine(false); } }
   else if(b.state === 'idle'){
     b.gap -= dt; b.face = lerpAngle(b.face, toP, 1 - Math.pow(0.01, dt));
     if(dp > 4){ b.x += Math.sin(toP) * b.spd * 0.7 * dt; b.z += Math.cos(toP) * b.spd * 0.7 * dt; play(b.ch, 'Walking_D_Skeletons', { speed: 0.9 }); }
@@ -617,13 +633,15 @@ function updateBoss(b, dt){
   b.x += b.kx * dt; b.z += b.kz * dt; b.kx *= 0.9; b.kz *= 0.9;
   const R = arena.R - b.r; const l = Math.hypot(b.x, b.z); if(l > R){ b.x *= R / l; b.z *= R / l; }
   b.ch.obj.position.set(b.x, b.ch.obj.position.y, b.z); b.ch.obj.rotation.y = b.face;
+  if(b.state === 'intro' && b.dropT > 0) return;
   // 2단계
   if(b.phase === 1 && b.hp < b.maxHp * 0.5){
     b.phase = 2; b.tasks.length = 0; b.state = 'busy'; b.t = 1.6; sfx.roar(); shake(0.6);
     play(b.ch, 'Taunt', { loop: false, restart: true });
     banner('더 사나워졌어요!', '', 1.4);
     areaHitPlayerRing(b.x, b.z, 0, 4.5);
-    ringFx(b.x, b.z, 5, bd.color);
+    ringFx(b.x, b.z, 5, bd.color); FX.pillar(b.x, b.z, 2.2, 10, bd.color, { dur: 1 }); FX.shock(b.x, b.z, 8, 0xFF3B30, { dur: 0.7 }); FX.scorch(b.x, b.z, 4.5, 4);
+    camFocus = { x: b.x, z: b.z, t: 1.3, zoom: 0.85 }; UI.redFlash();
     b.ch.mats.forEach(m => { if(m.emissive && !m.userData.eyeLock){ m.userData.baseEmissive = new THREE.Color(bd.color).multiplyScalar(0.25); m.userData.baseInt = 1; } }); unflash(b.ch);
   }
 }
@@ -696,6 +714,10 @@ function killBoss(b){
   const r = G.run; if(b.dead) return;
   b.dead = true; b.deadT = 3; b.tasks.length = 0; play(b.ch, 'Death_A', { loop: false, restart: true, speed: 0.7 }); unflash(b.ch);
   UI.boss(null); sfx.roar(); shake(0.8); slowmo = 1.2; bossRef = null;
+  camFocus = { x: b.x, z: b.z, t: 2.2, zoom: 0.82 };
+  const bc = b.bdef.color || 0xffffff;
+  for(let i = 0; i < 6; i++) later(i * 0.14, () => { const a = Math.random() * TAU, d = Math.random() * 1.6; FX.burst(b.x + Math.cos(a) * d, 1 + Math.random() * 2 * b.scale / 2, b.z + Math.sin(a) * d, i % 2 ? 0xFFFFFF : bc, 3 + Math.random() * 2, 0.3); sfx.hit(true); });
+  later(0.9, () => { FX.pillar(b.x, b.z, 2.6, 16, 0xFFE27A, { dur: 1.4 }); FX.shock(b.x, b.z, 9, 0xFFE27A, { dur: 0.8 }); sfx.boom(); shake(0.5); });
   tele.clear(); projs.forEach(pr => { if(pr.team === 'e') pr.life = 0; });
   enemies.forEach(e => { if(!e.boss && !e.dead) killEnemy(e); });
   parts.emit(b.x, 2, b.z, { n: 80, color: [0xFFE27A, 0xFFFFFF, b.bdef.color, 0x9CC8FF], speed: 12, up: 8, life: 1.4, size: 1.8 });
@@ -932,7 +954,11 @@ function loadRoom(){
   if(kind === 'boss'){
     const ids = Object.keys(BOSSES);
     const bid = r.diff === 'tower' ? ids[Math.floor(r.floor / 5) % ids.length] : isl.boss;
-    later(1.6, () => { spawnBoss(bid, 0, -6); banner(BOSSES[bid].name, '구르기로 빨간 표시를 피해요', 2); });
+    const bc = BOSSES[bid].color || 0xB48CFF;
+    later(0.4, () => { camFocus = { x: 0, z: -6, t: 3.6, zoom: 0.84 }; UI.cine(true); sfx.skill(); });
+    [0.5, 0.8, 1.1].forEach((t, i) => later(t, () => { FX.shock(0, -6, 3 + i * 1.5, bc, { dur: 0.6 }); }));
+    later(0.6, () => { FX.scorch(0, -6, 4.5, 6); FX.pillar(0, -6, 1.6, 14, bc, { dur: 1.2 }); });
+    later(1.25, () => { spawnBoss(bid, 0, -6); });
     return;
   }
   // 웨이브 만들기
@@ -1130,7 +1156,7 @@ function clearWorld(all){
   hazards.forEach(h => E.scene.remove(h.mesh)); hazards = [];
   pickups.forEach(p => E.scene.remove(p.mesh)); pickups = [];
   lines.forEach(l => E.scene.remove(l.ln)); lines = [];
-  timers = []; bossRef = null; UI.boss(null);
+  timers = []; bossRef = null; camFocus = null; UI.boss(null); UI.cine && UI.cine(false);
   if(portal){ E.scene.remove(portal.g); portal = null; }
   tele && tele.clear(); parts && parts.clear(); floaters && floaters.clear(); FX.clearFx();
   if(ambient){ ambient.dispose(); ambient = null; }
@@ -1185,8 +1211,11 @@ function updateCamp(dt){
 
 /* ---------- 카메라·메인 루프 ---------- */
 function updateCamera(dt){
-  const zoom = (E.portrait ? 1.45 : 1) * (bossRef ? 1.12 : 1);
-  E.camTarget.x = lerp(E.camTarget.x, P.x, 1 - Math.pow(0.002, dt)); E.camTarget.z = lerp(E.camTarget.z, P.z, 1 - Math.pow(0.002, dt));
+  let zoom = (E.portrait ? 1.45 : 1) * (bossRef ? 1.12 : 1), tx = P.x, tz = P.z;
+  if(camFocus){ camFocus.t -= dt / Math.max(0.35, slowmo > 0 ? 0.35 : 1); tx = camFocus.x; tz = camFocus.z; E.camZoomK = lerp(E.camZoomK || 1, camFocus.zoom, 1 - Math.pow(0.02, dt)); if(camFocus.t <= 0) camFocus = null; }
+  else E.camZoomK = lerp(E.camZoomK || 1, 1, 1 - Math.pow(0.05, dt));
+  zoom *= E.camZoomK;
+  E.camTarget.x = lerp(E.camTarget.x, tx, 1 - Math.pow(0.002, dt)); E.camTarget.z = lerp(E.camTarget.z, tz, 1 - Math.pow(0.002, dt));
   const sh = E.camShake; E.camShake = Math.max(0, E.camShake - dt * 1.8);
   const sx = (Math.random() - 0.5) * sh * 0.8, sy = (Math.random() - 0.5) * sh * 0.8;
   E.camera.position.set(E.camTarget.x + sx, 21 * zoom + sy, E.camTarget.z + 15 * zoom);
@@ -1283,5 +1312,5 @@ async function boot(){
 G.startRun = startRun; G.quitToCamp = quitToCamp; G.enterCamp = enterCamp; G.buildCampHeroes = buildCampHeroes; G.cheer = cheerSelected; G.unlock = unlock; G.statAdd = statAdd; G.input = input;
 G.recompute = () => recompute();
 G.debug = { get info(){ const r = E.renderer.info; return { calls: r.render.calls, tris: r.render.triangles, geos: r.memory.geometries, tex: r.memory.textures }; }, get st(){ return { roomActive, roomCleared, wq: waveQueue.length, waveCd, portal: !!portal, timers: timers.length }; }, get P(){ return P; }, get enemies(){ return enemies; }, get pickups(){ return pickups; }, get arena(){ return arena; }, killAll(){ enemies.forEach(e => { if(!e.boss) killEnemy(e); else e.hp = 0; }); waveQueue = []; }, skip(n){ for(let i = 0; i < n; i++){ G.run.room++; if(G.run.room >= 5){ G.run.room = 0; G.run.island++; } } loadRoom(); }, god(){ P.maxHp = 99999; P.hp = 99999; } };
-window.__G = G; Object.defineProperty(window, '__P', { get: () => P }); window.__dbg = { aimDir, moveVec, get enemies(){ return enemies; }, input };
+window.__G = G; Object.defineProperty(window, '__P', { get: () => P }); window.__dbg = { aimDir, moveVec, loadRoom, damageEnemy, get enemies(){ return enemies; }, input };
 boot();
