@@ -82,11 +82,11 @@ const STAGES = [
   {id:0, name:'종이 정원', desc:'하얀 종이 위의 첫 정원', bg:'#F2F2F7', grid:'dots', hp:1.0, boss:'king', unlock:null,
    flowers:['#69A5FF','#FF8FA8','#FFD45C','#8FDDA5'], kinds:['blot','drop','big']},
   {id:1, name:'신문지 거리', desc:'잉크를 뱉는 얼룩, 돌진하는 얼룩, 물방울을 낳는 잉크병', bg:'#F5F2EB', grid:'news', hp:1.55, boss:'king', unlock:'clear0',
-   flowers:['#FF9F6B','#FFD45C','#69A5FF','#C59BFF'], kinds:['blot','drop','big','spit','dash','pot']},
+   flowers:['#FF9F6B','#FFD45C','#69A5FF','#C59BFF'], kinds:['blot','drop','big','spit','dash','pot','eraser']},
   {id:2, name:'수채화 호수', desc:'번지며 갈라지는 물감, 끈적이를 남기는 달팽이와 여왕', bg:'#EEF4FA', grid:'wash', hp:2.2, boss:'queen', unlock:'clear1',
-   flowers:['#69A5FF','#7FE0E0','#C59BFF','#FF8FA8'], kinds:['blot','drop','big','spit','dash','mist','snail','pot']},
+   flowers:['#69A5FF','#7FE0E0','#C59BFF','#FF8FA8'], kinds:['blot','drop','big','spit','dash','mist','snail','pot','eraser']},
   {id:3, name:'먹 서재', desc:'붓글씨가 살아 움직이는 한지 서재, 모든 얼룩과 붓을 든 서예가', bg:'#F4EFE4', grid:'hanji', hp:3.0, boss:'scribe', unlock:'clear2',
-   flowers:['#E0352B','#B05FD0','#FFB52B','#3A5BD9'], kinds:['blot','drop','big','spit','dash','mist','snail','pot','seal']}
+   flowers:['#E0352B','#B05FD0','#FFB52B','#3A5BD9'], kinds:['blot','drop','big','spit','dash','mist','snail','pot','seal','eraser']}
 ];
 const RUN_LEN = 600; // 10분 뒤 보스
 
@@ -164,6 +164,8 @@ const ACH = [
   {id:'pot20',    name:'잉크병 마개 따기', desc:'잉크병 얼룩을 누적 20개 깨요', ink:60},
   {id:'plane500', name:'종이 하늘',       desc:'종이비행기·종이학으로 얼룩을 누적 500번 맞혀요', ink:80},
   {id:'crane',    name:'천 마리 종이학',   desc:'종이비행기를 종이학 떼로 진화시켜요', ink:80},
+  {id:'eraser15', name:'지우개 줍기',      desc:'지우개 얼룩을 누적 15마리 잡아요', ink:40},
+  {id:'eraserClean', name:'꽃 한 송이도 못 줘', desc:'꽃을 먹기 전에 지우개 얼룩을 누적 8마리 잡아요', ink:50},
   {id:'goo0',     name:'끈적이 피하기',    desc:'수채화 호수에서 끈적이를 한 번도 밟지 않고 5분 버텨요', ink:80},
 ];
 ACH.find(a => a.id === 'clear0').reward = '형광, 신문지 거리, 끝없는 정원 해금';
@@ -485,12 +487,13 @@ const ENEMY = {
   snail: {r:17, hp:34, spd:46,  dmg:10, xp:3, col:'#23343F'},
   pot:   {r:20, hp:80, spd:30,  dmg:12, xp:6, col:'#1E3554'},
   seal:  {r:19, hp:60, spd:40,  dmg:10, xp:5, col:'#3B1715'},
+  eraser:{r:16, hp:36, spd:96,  dmg:8,  xp:4, col:'#5A2E3E'},
   elite: {r:34, hp:320, spd:64, dmg:22, xp:30, col:'#17181C', elite:true},
   king:  {r:62, hp:9000, spd:55, dmg:30, xp:0, col:'#111216', boss:true, name:'먹물 군주'},
   queen: {r:58, hp:9000, spd:62, dmg:30, xp:0, col:'#1D2F4A', boss:true, name:'번짐 여왕'},
   scribe:{r:60, hp:9000, spd:50, dmg:30, xp:0, col:'#1A1410', boss:true, name:'묵향 서예가'}
 };
-const FOE_TIP = {snail:'번짐 달팽이: 지나간 자리에 끈적한 잉크를 남겨요. 밟으면 느려져요', pot:'잉크병 얼룩: 멈춰 서서 물방울 얼룩을 낳아요. 먼저 깨요', seal:'낙관 도장: 붉은 원이 보이면 그 자리로 뛰어내려 찍어요. 원 밖으로 피해요'};
+const FOE_TIP = {eraser:'지우개 얼룩: 피운 꽃을 지우며 커져요. 꽃을 먹기 전에 잡으면 꽃이 돌아와요', snail:'번짐 달팽이: 지나간 자리에 끈적한 잉크를 남겨요. 밟으면 느려져요', pot:'잉크병 얼룩: 멈춰 서서 물방울 얼룩을 낳아요. 먼저 깨요', seal:'낙관 도장: 붉은 원이 보이면 그 자리로 뛰어내려 찍어요. 원 밖으로 피해요'};
 function makeEnemy(kind, x, y){
   const d = ENEMY[kind], t = time / 60;
   const hpScale = ST.hp * (1 + t * .42 + t * t * .035) * (d.boss ? 1 / (1 + t * .42 + t * t * .035) : 1);
@@ -558,7 +561,10 @@ function killEnemy(e){
   if(!e.boss && !(P.ultLock > 0)) P.ult = Math.min(ULT_NEED, (P.ult || 0) + (e.elite ? 5 : .4));
   puff(e.x, e.y, e.col, e.boss ? 60 : e.elite ? 26 : 7, e.boss ? 400 : 170);
   if(Math.random() < (e.elite || e.boss ? 1 : .55)) bloom(e.x, e.y, e.elite || e.boss);
-  if(e.kind === 'seal'){ save.stats.seals = (save.stats.stamps || 0) + 1; puff(e.x, e.y, '#E0352B', 12, 220); }
+  if(e.kind === 'eraser'){ save.stats.erasers = (save.stats.erasers || 0) + 1; if(save.stats.erasers >= 15) grantAch('eraser15'); const ate = e.ate || 0;
+    if(!ate){ save.stats.eraserClean = (save.stats.eraserClean || 0) + 1; if(save.stats.eraserClean >= 8) grantAch('eraserClean'); }
+    for(let i = 0; i < Math.min(4, 1 + Math.ceil(ate / 4)); i++) bloom(e.x + rnd(-20, 20), e.y + rnd(-20, 20), true); puff(e.x, e.y, '#FF9BB0', 12, 200); }
+  if(e.kind === 'seal'){ save.stats.seals = (save.stats.seals || 0) + 1; puff(e.x, e.y, '#E0352B', 12, 220); }
   if(e.kind === 'pot'){ run.pots = (run.pots || 0) + 1; save.stats.pots = (save.stats.pots || 0) + 1; if(save.stats.pots >= 20) grantAch('pot20'); bloom(e.x, e.y, true); puff(e.x, e.y, '#2F5C8F', 16, 260); goo.push({x:e.x, y:e.y, r:30, t:2.5, max:2.5, seed:e.seed, blue:true}); }
   if(e.kind === 'big'){ for(let i = 0; i < 2; i++){ const c = makeEnemy('blot', e.x + rnd(-10, 10), e.y + rnd(-10, 10)); c.kx = rnd(-140, 140); c.ky = rnd(-140, 140); } }
   if(e.kind === 'mist' && !e.child){ for(let i = 0; i < 2; i++){ const c = makeEnemy('mist', e.x + rnd(-8, 8), e.y + rnd(-8, 8)); c.r = 10; c.hp = c.maxHp = c.maxHp * .35; c.child = true; c.kx = rnd(-160, 160); c.ky = rnd(-160, 160); } }
@@ -842,6 +848,7 @@ function update(dt){
       else if(k.includes('pot') && time > 150 && r < .65) kind = 'pot';
       else if(k.includes('snail') && time > 60 && r < .71) kind = 'snail';
       else if(k.includes('seal') && time > 45 && r < .76) kind = 'seal';
+      else if(k.includes('eraser') && time > 80 && r < .8 && enemies.filter(o => o.kind === 'eraser').length < 4) kind = 'eraser';
       spawnEnemy(kind);
     }
   } else {
@@ -905,6 +912,14 @@ function updateEnemies(dt){
             bfx.push({ring:true, x:e.tx, y:e.ty, t:0, max:.45, r:R * 1.5, col:'#E0352B', w:6}); addStain({x:e.tx, y:e.ty, r:26, col:'#C8322A', boss:false});
             puff(e.tx, e.ty, '#C8322A', 10, 200); shake = Math.max(shake, .22); sfx('stamp'); } }
         break;
+      case 'eraser': { // 지우개 얼룩: 가까운 꽃으로 달려가 지워요. 먹을수록 커지고 단단해져요
+        if(e.cd <= 0){ e.cd = .3; let best = null, bd = 340; for(const f of flowers){ if(f.gone) continue; const fd = Math.hypot(f.x - e.x, f.y - e.y); if(fd < bd){ bd = fd; best = f; } } e.tgt = best; }
+        const f = e.tgt && !e.tgt.gone ? e.tgt : null;
+        if(f){ const fx = f.x - e.x, fy = f.y - e.y, fd = Math.hypot(fx, fy) || 1; vx = fx / fd * e.spd * wk; vy = fy / fd * e.spd * wk;
+          if(fd < e.r + 6){ f.gone = true; e.tgt = null; e.cd = 0; e.ate = (e.ate || 0) + 1; if(e.r < 30){ e.r += .9; e.maxHp += 5; e.hp += 5; } e.chew = .25; puff(f.x, f.y, f.c, 4, 90); if(Math.random() < .5) sfx('pick'); } }
+        else { vx *= .55; vy *= .55; }
+        if(e.chew > 0) e.chew -= dt;
+        break; }
       case 'elite':
         if(e.cd <= 0){ e.cd = 4; for(let i = 0; i < 10; i++){ const a = i / 10 * TAU + e.wob; eshots.push({x:e.x, y:e.y, vx:Math.cos(a) * 150, vy:Math.sin(a) * 150, r:7, t:4, dmg:10}); } }
         break;
@@ -1632,6 +1647,14 @@ function draw(){
       const sx = e.x - e.r * .15, sy = e.y - e.r * .55, sr = e.r * .62; ctx.fillStyle = TH === 'night' ? '#4C6A80' : '#5D7A8C'; ctx.beginPath(); ctx.arc(sx, sy, sr, 0, TAU); ctx.fill();
       ctx.strokeStyle = TH === 'night' ? '#BFE0FF' : '#E8F2F8'; ctx.lineWidth = 2; ctx.beginPath(); for(let k = 0; k < 40; k++){ const a = k * .32 + e.seed, rr = sr * .9 * (1 - k / 44); const px = sx + Math.cos(a) * rr, py = sy + Math.sin(a) * rr; k ? ctx.lineTo(px, py) : ctx.moveTo(px, py); } ctx.stroke();
       ctx.strokeStyle = e.col; ctx.lineWidth = 2.4; ctx.lineCap = 'round'; for(const s2 of [-1, 1]){ ctx.beginPath(); ctx.moveTo(e.x + s2 * e.r * .3, e.y - e.r * .7); ctx.quadraticCurveTo(e.x + s2 * e.r * .5, e.y - e.r * 1.3, e.x + s2 * e.r * .62 + Math.sin(time * 3 + s2) * 2, e.y - e.r * 1.5); ctx.stroke(); ctx.fillStyle = e.col; ctx.beginPath(); ctx.arc(e.x + s2 * e.r * .62 + Math.sin(time * 3 + s2) * 2, e.y - e.r * 1.5, 3, 0, TAU); ctx.fill(); } }
+    if(e.kind === 'eraser'){ // 머리에 얹은 분홍·파랑 지우개, 먹을 때 오물오물
+      const ch = e.chew > 0 ? Math.sin(time * 50) * 2 : 0, w = e.r * 1.3, h = e.r * .62; ctx.save(); ctx.translate(e.x, e.y - e.r * .82 + ch); ctx.rotate(-.18 + Math.sin(e.wob * .6) * .06);
+      ctx.fillStyle = TH === 'night' ? '#FF8FAE' : '#FF9BB0'; ctx.beginPath(); ctx.roundRect ? ctx.roundRect(-w / 2, -h / 2, w * .58, h, 4) : ctx.rect(-w / 2, -h / 2, w * .58, h); ctx.fill();
+      ctx.fillStyle = TH === 'night' ? '#6FA8FF' : '#3A6FD9'; ctx.beginPath(); ctx.roundRect ? ctx.roundRect(-w / 2 + w * .55, -h / 2, w * .45, h, 4) : ctx.rect(-w / 2 + w * .55, -h / 2, w * .45, h); ctx.fill();
+      ctx.fillStyle = 'rgba(255,255,255,.55)'; ctx.fillRect(-w / 2 + 3, -h / 2 + 2, w * .4, 2.5);
+      ctx.restore();
+      if(e.ate){ ctx.fillStyle = TH === 'night' ? '#FFD1DC' : '#D2557A'; ctx.font = `800 ${Math.round(9 + e.r * .25)}px Pretendard Variable, Pretendard, sans-serif`; ctx.textAlign = 'center'; ctx.fillText('🌸' + e.ate, e.x, e.y + e.r + 14); }
+      if(e.chew > 0) for(let i = 0; i < 2; i++){ ctx.fillStyle = '#FFC2CF'; ctx.beginPath(); ctx.arc(e.x + rnd(-e.r, e.r), e.y + e.r * .5 + rnd(0, 6), 2, 0, TAU); ctx.fill(); } }
     if(e.kind === 'seal'){ // 붉은 낙관: 네모난 인주 도장 면
       const z = (e.hopS || 1), w = e.r * 1.2 * z, sy = e.y - e.r * .2 * z; ctx.save(); ctx.translate(e.x, sy); ctx.rotate(Math.sin(e.wob * .5) * .08);
       ctx.fillStyle = '#D93A2E'; ctx.beginPath(); ctx.roundRect ? ctx.roundRect(-w / 2, -w / 2, w, w, 3) : ctx.rect(-w / 2, -w / 2, w, w); ctx.fill();
@@ -2061,7 +2084,7 @@ setupDemo(); showScreen('scrTitle');
 requestAnimationFrame(loop);
 
 // 시험용 훅
-window.__ink = {sfx, makeEnemy, get tapes(){ return tapes; }, get bfx(){ return bfx; }, get goo(){ return goo; }, get state(){ return state; }, sizes:() => ({flowers:flowers.length, parts:parts.length, stains:stains.length, gems:gems.length, texts:texts.length, bullets:bullets.length, eshots:eshots.length, pools:pools.length, trail:(P.trail || []).length}), get gems(){ return gems; }, get P(){ return P; }, get enemies(){ return enemies; }, get save(){ return save; },
+window.__ink = {sfx, makeEnemy, get flowers(){ return flowers; }, get tapes(){ return tapes; }, get bfx(){ return bfx; }, get goo(){ return goo; }, get state(){ return state; }, sizes:() => ({flowers:flowers.length, parts:parts.length, stains:stains.length, gems:gems.length, texts:texts.length, bullets:bullets.length, eshots:eshots.length, pools:pools.length, trail:(P.trail || []).length}), get gems(){ return gems; }, get P(){ return P; }, get enemies(){ return enemies; }, get save(){ return save; },
   get time(){ return time; }, set time(v){ time = v; while(events.length && events[0].t < v - 1) events.shift(); },
   get boss(){ return boss; }, start:(c, s) => { selChar = c || 'blue'; selStage = s || 0; startRun(); }, give:(k, n) => { for(let i = 0; i < (n || 1); i++){ if(WEAPONS[k]) P.w[k] = Math.min(MAX_W, (P.w[k] || 0) + 1); else P.p[k] = Math.min(MAX_P, (P.p[k] || 0) + 1); } recalc(); renderSlots(); },
   chest:() => openChest(false), unlockAll:() => { ACH.forEach(a => save.ach[a.id] = 1); persist(); }};
