@@ -139,6 +139,9 @@ h3{font-size:17px;margin:30px 4px 12px}
 .dm li .pb{height:5px;border-radius:99px;background:rgba(127,127,140,.18);overflow:hidden;margin-top:6px}.dm li .pb i{display:block;height:100%;width:var(--p);background:linear-gradient(90deg,#5AC8FA,var(--accent));transition:width .6s}
 .dm li .ck{width:30px;height:30px;border-radius:50%;display:grid;place-items:center;font-weight:800;font-size:14px;background:rgba(127,127,140,.18);color:var(--txt-3)}
 .dm li.ok .ck{background:linear-gradient(135deg,#7BE495,#34C759);color:#fff}.dm li.ok .pb i{background:linear-gradient(90deg,#7BE495,#34C759)}
+.wk .stars{display:flex;align-items:center;gap:4px;margin:-2px 0 10px}.wk .stars i{font-style:normal;font-size:20px;color:rgba(127,127,140,.3);transition:color .3s}.wk .stars i.on{color:#FFB800;text-shadow:0 0 10px rgba(255,184,0,.5)}.wk .stars span{margin-left:6px;font-size:12px;font-weight:700;color:var(--txt-3)}
+.wk .wkb{color:#7A4B00;background:#FFF1C2}
+.wk li .ck{width:auto;min-width:30px;padding:0 6px;border-radius:999px;font-size:11px}
 .dm .all{margin:10px 2px 0;font-size:13px;color:var(--txt-2)}.dm .all.ok{color:#1E7A3A;font-weight:700}
 .feed{padding:8px}.feed ul{list-style:none;margin:0;padding:0;display:grid}
 .feed li a{display:grid;grid-template-columns:52px 1fr auto;gap:12px;align-items:center;padding:8px 10px;border-radius:14px;color:inherit;text-decoration:none}
@@ -168,6 +171,9 @@ h3{font-size:17px;margin:30px 4px 12px}
 
   <h3>오늘의 미션</h3>
   <section class="card dm" id="daily"></section>
+
+  <h3>이번 주 도전</h3>
+  <section class="card dm wk" id="weekly"></section>
 
   <h3>게임 목록</h3>
   <div class="list" id="list"></div>
@@ -275,14 +281,53 @@ h3{font-size:17px;margin:30px 4px 12px}
       <ul>${rows.map(r => `<li class="${r.ok ? 'ok' : ''}"><a href="${esc(r.g.href || '#')}"><img src="media/${esc(r.g.media || 'ink')}.jpg" alt=""><div><b>${esc(r.x.t)}</b><small>${esc(r.g.n || '')} · ${Math.min(r.have, r.x.n)}/${r.x.n}</small><div class="pb" style="--p:${Math.min(100, Math.round(r.have / r.x.n * 100))}%"><i></i></div></div><span class="ck">${r.ok ? '✓' : ''}</span></a></li>`).join('')}</ul>
       <p class="all${all ? ' ok' : ''}">${all ? '오늘 미션을 모두 끝냈어요. 내일 새 미션이 열려요' : '세 가지를 모두 끝내면 연속 기록이 하루 늘어요. 오늘 이 화면을 연 뒤부터 세요'}</p>`;
   })();
+  // 이번 주 도전: 주마다 바뀌는 큰 목표 3개(서로 다른 게임), 이번 주 처음 들른 때의 기록과 비교해요. 다 끝내면 칭호 점수 +3
+  const WK = (() => {
+    const box = document.getElementById('weekly'); const KEY = 'games.weekly.v1'; let W = {}; try{ W = JSON.parse(localStorage.getItem(KEY)) || {}; }catch(e){}
+    if(!box) return W;
+    const st = (key, f) => () => { const v = read(key); return v && v.stats ? +v.stats[f] || 0 : 0; };
+    const POOL = [
+      {g:'starshard', t:'별조각 원정 5번 떠나기', m:st('starshard.save.v1', 'runs'), n:5},
+      {g:'starshard', t:'해골 500마리 쓰러뜨리기', m:st('starshard.save.v1', 'kills'), n:500},
+      {g:'ink-garden', t:'잉크 정원 5판 지키기', m:st('inkgarden.v2', 'runs'), n:5},
+      {g:'ink-garden', t:'잉크 얼룩 1,500개 지우기', m:st('inkgarden.v2', 'kills'), n:1500},
+      {g:'one-stroke', t:'퍼즐 15개 풀기', m:st('onestroke.v1', 'solved'), n:15},
+      {g:'workshop', t:'작업실 탐험 4번 하기', m:st('workshop.v1', 'runs'), n:4},
+      {g:'workshop', t:'먼지 괴물 150마리 치우기', m:st('workshop.v1', 'kills'), n:150},
+      {g:'metronome', t:'노래 10곡 달리기', m:st('metrorun.v1', 'plays'), n:10},
+      {g:'metronome', t:'음표 2,000개 맞히기', m:st('metrorun.v1', 'notes'), n:2000},
+      {g:'string-echo', t:'현의 메아리 스테이지 5번 지나기', m:st('stringecho.v1', 'clears'), n:5},
+      {g:'string-echo', t:'소리 숲 적 120마리 물리치기', m:st('stringecho.v1', 'kills'), n:120},
+    ];
+    // ISO 주차
+    const d = new Date(), t0 = new Date(Date.UTC(d.getFullYear(), d.getMonth(), d.getDate())); const dn = t0.getUTCDay() || 7; t0.setUTCDate(t0.getUTCDate() + 4 - dn);
+    const y0 = new Date(Date.UTC(t0.getUTCFullYear(), 0, 1)), wn = Math.ceil(((t0 - y0) / 864e5 + 1) / 7), week = `${t0.getUTCFullYear()}-W${wn}`;
+    let seed = 7; for(const c of week) seed = (seed * 131 + c.charCodeAt(0)) >>> 0;
+    const rnd = () => (seed = (seed * 1664525 + 1013904223) >>> 0) / 4294967296;
+    const order = POOL.map((x, i) => [rnd(), i]).sort((a, b) => a[0] - b[0]).map(x => POOL[x[1]]), pickM = [], used = new Set();
+    for(const x of order){ if(pickM.length >= 3) break; if(used.has(x.g)) continue; used.add(x.g); pickM.push(x); }
+    if(W.week !== week) W = {week, base:Object.fromEntries(pickM.map(x => [x.t, x.m()])), done:W.done || 0, doneWeek:W.doneWeek || ''};
+    const rows = pickM.map(x => { const g = G.find(y => y.id === x.g) || {}; const have = Math.max(0, x.m() - (W.base[x.t] ?? x.m())); return {x, g, have, ok:have >= x.n}; });
+    const all = rows.every(r => r.ok), nOk = rows.filter(r => r.ok).length;
+    if(all && W.doneWeek !== week){ W.doneWeek = week; W.done = (W.done || 0) + 1; }
+    try{ localStorage.setItem(KEY, JSON.stringify(W)); }catch(e){}
+    const mon = new Date(d); mon.setHours(0, 0, 0, 0); mon.setDate(mon.getDate() + ((8 - (mon.getDay() || 7)) % 7 || 7)); const dl = Math.ceil((mon - d) / 864e5);
+    const medal = n => n >= 10 ? '금 배지' : n >= 4 ? '은 배지' : n >= 1 ? '동 배지' : '';
+    box.innerHTML = `<div class="dh"><b>이번 주 큰 목표 3가지</b>${W.done ? `<span class="fire wkb">${medal(W.done)} · ${W.done}주 달성</span>` : ''}<small>${dl}일 남음</small></div>
+      <div class="stars">${[0, 1, 2].map(i => `<i class="${i < nOk ? 'on' : ''}">★</i>`).join('')}<span>${nOk}/3</span></div>
+      <ul>${rows.map(r => `<li class="${r.ok ? 'ok' : ''}"><a href="${esc(r.g.href || '#')}"><img src="media/${esc(r.g.media || 'ink')}.jpg" alt=""><div><b>${esc(r.x.t)}</b><small>${esc(r.g.n || '')} · ${Math.min(r.have, r.x.n).toLocaleString()}/${r.x.n.toLocaleString()}</small><div class="pb" style="--p:${Math.min(100, Math.round(r.have / r.x.n * 100))}%"><i></i></div></div><span class="ck">${r.ok ? '✓' : Math.min(99, Math.round(r.have / r.x.n * 100)) + '%'}</span></a></li>`).join('')}</ul>
+      <p class="all${all ? ' ok' : ''}">${all ? '이번 주 도전을 모두 끝냈어요. 칭호 점수 +3을 받았어요' : '세 가지를 모두 끝내면 칭호 점수 +3, 주를 거듭할수록 동·은·금 배지가 올라가요'}</p>`;
+    return W;
+  })();
   const mine = document.getElementById('mine');
   const p = total ? Math.round(got / total * 100) : 0;
   // 게임방 칭호: 모든 게임 업적을 합쳐 오르는 단계
   const TITLES = [[0, '처음 온 손님'], [5, '단골 손님'], [15, '게임방 탐험가'], [30, '업적 수집가'], [50, '게임방 베테랑'], [80, '전설의 단골'], [120, '게임방 주인']];
-  let ti = 0; for(let i = 0; i < TITLES.length; i++) if(got >= TITLES[i][0]) ti = i;
-  const nextT = TITLES[ti + 1], np = nextT ? Math.round((got - TITLES[ti][0]) / (nextT[0] - TITLES[ti][0]) * 100) : 100;
+  const tScore = got + (WK.done || 0) * 3; // 업적 + 이번 주 도전 보너스
+  let ti = 0; for(let i = 0; i < TITLES.length; i++) if(tScore >= TITLES[i][0]) ti = i;
+  const nextT = TITLES[ti + 1], np = nextT ? Math.round((tScore - TITLES[ti][0]) / (nextT[0] - TITLES[ti][0]) * 100) : 100;
   mine.innerHTML = `<div class="ringw" style="--p:${p}%"><b>${p}%</b></div><div><h4>모은 업적 ${got}/${total}</h4>
-    <div class="lvl"><span class="tt">Lv ${ti + 1} · ${TITLES[ti][1]}</span><small>${nextT ? `다음 칭호 "${nextT[1]}"까지 업적 ${nextT[0] - got}개` : '가장 높은 칭호예요'}</small></div>
+    <div class="lvl"><span class="tt">Lv ${ti + 1} · ${TITLES[ti][1]}</span><small>${nextT ? `다음 칭호 "${nextT[1]}"까지 ${nextT[0] - tScore}점` : '가장 높은 칭호예요'}${WK.done ? ` · 주간 도전 +${WK.done * 3}` : ''}</small></div>
     <div class="nx"><i style="--p:${np}%"></i></div>
     <div class="stats"><span>해 본 게임 <b>${played}/${G.length - 1}</b></span><span>기록은 이 기기에 저장돼요</span></div></div>
     <div class="badges">${G.filter(g => g.key).map(g => { const q = Math.round(g.got / g.ach * 100); return `<button type="button" class="bd${g.got >= g.ach ? ' done' : ''}" data-k="${esc(g.key)}" aria-label="${esc(g.n)} 업적 보기"><img src="media/${g.media}.jpg" alt=""><div><b>${esc(g.n)}</b><small>${g.on ? esc(g.line(g.save)) : '아직 안 해 봤어요'}</small></div><i class="r" style="--p:${q}%"><span>${g.got}</span></i></button>`; }).join('')}</div>`;
