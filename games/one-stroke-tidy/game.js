@@ -607,6 +607,7 @@ function win(){
       if(old && secs < oldT - .05){ save.stats.ghostWins = (save.stats.ghostWins || 0) + 1; if(save.stats.ghostWins >= 5) grant('ghost5'); unlockedNow.push(`최고 기록 유령을 ${(oldT - secs).toFixed(1)}초 앞질렀어요`); }
       if(secs < oldT){ save.ghosts = save.ghosts || {}; pathT.length = path.length; save.ghosts[id] = {p:path.slice(), t:pathT.slice()}; } }
     if(bfly && bfly.got){ const n = save.stats.butterflies = (save.stats.butterflies || 0) + 1; unlockedNow.push(`🦋 나비 손님을 잡았어요 (${n}마리째)`); grant('bfly1'); if(n % 8 === 0){ save.hints++; unlockedNow.push('나비 8마리마다 힌트 +1'); } if(n >= 20) grant('bfly20'); }
+    { const dn = decorCount(); if(dn > (save.decorN || 0)){ unlockedNow.push(`🪴 창틀에 새 소품: ${DECOR.slice(save.decorN || 0, dn).map(d => d.n).join(' · ')}`); save.decorN = dn; save.stats.decor = dn; grant('decor1'); if(dn >= DECOR.length) grant('decorAll'); } }
     if(!prev && (save.stats.solved % 3 === 0)){ save.hints++; unlockedNow.push('퍼즐 3개를 풀어서 힌트 1개를 받았어요'); }
     const after = totalStars();
     for(const w of WORLDS) if(w.need > beforeTotal && w.need <= after) unlockedNow.push(`새 방이 열렸어요: ${w.name}`);
@@ -730,6 +731,8 @@ function renderRank(){
 /* ───────── 업적 ───────── */
 const ACH = [
   {id:'flow10', name:'물 흐르듯', desc:'한 번도 멈추지 않고(칸 사이 1.6초 안) 되돌리기 없이 방 10개 정리하기'},
+  {id:'decor1', name:'첫 소품', desc:'방을 정리해 창틀에 첫 소품 놓기'},
+  {id:'decorAll', name:'아늑한 창가', desc:'창틀 소품 6가지를 모두 모으기'},
   {id:'orders1', name:'의뢰 도장', desc:'하루 청소 의뢰 셋을 모두 끝내기'},
   {id:'orders7', name:'단골 청소부', desc:'청소 의뢰를 모두 끝낸 날 7일 모으기'},
   {id:'bfly1', name:'나비 손님', desc:'방을 정리하며 나비 한 마리 잡기'},
@@ -1080,6 +1083,29 @@ function drawBoard(dt){
 }
 let idleT = 0, botP = null, botBump = {t:0, dx:0, dy:0};
 // 방 뒷벽: 창문 빛줄기, 선반, 걸레받이
+// 창틀 소품: 서로 다른 방을 정리할수록 창틀에 소품이 하나씩 늘어요(왼쪽: 화분·책·액자, 오른쪽: 시계·램프·고양이 인형)
+const DECOR = [{id:'plant', n:'화분', need:3}, {id:'clock', n:'탁상시계', need:6}, {id:'books', n:'책 더미', need:10}, {id:'lamp', n:'꼬마 램프', need:15}, {id:'frame', n:'사진 액자', need:21}, {id:'cat', n:'고양이 인형', need:28}];
+const decorCount = () => { const k = Object.keys(save.stars || {}).filter(id => save.stars[id] > 0).length; return DECOR.filter(d => k >= d.need).length; };
+function drawDecor(left, x, sy, ww, now){
+  const n = decorCount(); if(!n) return; const has = id => DECOR.findIndex(d => d.id === id) < n, u = ww / 150;
+  ctx.save();
+  const slots = left ? ['plant', 'books', 'frame'] : ['clock', 'lamp', 'cat'], xs = [x + ww * .16, x + ww * .5, x + ww * .84];
+  slots.forEach((id, i) => { if(!has(id)) return; const cx = xs[i], b = sy;
+    if(id === 'plant'){ ctx.fillStyle = '#D9774A'; ctx.beginPath(); ctx.moveTo(cx - 13 * u, b - 18 * u); ctx.lineTo(cx + 13 * u, b - 18 * u); ctx.lineTo(cx + 10 * u, b); ctx.lineTo(cx - 10 * u, b); ctx.fill(); ctx.fillStyle = '#C0613A'; ctx.fillRect(cx - 14 * u, b - 21 * u, 28 * u, 5 * u);
+      ctx.fillStyle = '#4CAF6A'; for(let k = 0; k < 5; k++){ const a = -Math.PI / 2 + (k - 2) * .45 + Math.sin(now * 1.3 + k) * .05; ctx.beginPath(); ctx.ellipse(cx + Math.cos(a) * 12 * u, b - 21 * u + Math.sin(a) * 12 * u, 4.5 * u, 10 * u, a + Math.PI / 2, 0, TAU); ctx.fill(); } }
+    else if(id === 'books'){ [['#5B8DEF', 30, 7], ['#F2B84B', 26, 6], ['#E66A6A', 32, 7]].forEach(([c, w2, h2], k) => { const yy = b - (k + 1) * 7 * u; ctx.fillStyle = c; roundRect(cx - w2 / 2 * u + (k % 2 ? 2 : -2) * u, yy, w2 * u, h2 * u, 1.5 * u); ctx.fill(); ctx.fillStyle = 'rgba(255,255,255,.6)'; ctx.fillRect(cx - w2 / 2 * u + (k % 2 ? 2 : -2) * u + 3 * u, yy + 2 * u, 2 * u, (h2 - 4) * u); }); }
+    else if(id === 'frame'){ ctx.fillStyle = '#B07A4A'; roundRect(cx - 12 * u, b - 30 * u, 24 * u, 28 * u, 3 * u); ctx.fill(); ctx.fillStyle = '#BFE3FF'; ctx.fillRect(cx - 8.5 * u, b - 26.5 * u, 17 * u, 21 * u); ctx.fillStyle = '#7CC47A'; ctx.beginPath(); ctx.moveTo(cx - 8.5 * u, b - 5.5 * u); ctx.lineTo(cx - 2 * u, b - 15 * u); ctx.lineTo(cx + 3 * u, b - 9 * u); ctx.lineTo(cx + 8.5 * u, b - 5.5 * u); ctx.fill(); ctx.fillStyle = '#FFD23F'; ctx.beginPath(); ctx.arc(cx + 4 * u, b - 21 * u, 2.6 * u, 0, TAU); ctx.fill(); }
+    else if(id === 'clock'){ ctx.fillStyle = '#FF7A6B'; ctx.beginPath(); ctx.arc(cx, b - 14 * u, 13 * u, 0, TAU); ctx.fill(); ctx.fillStyle = '#FFF8EE'; ctx.beginPath(); ctx.arc(cx, b - 14 * u, 10 * u, 0, TAU); ctx.fill(); ctx.strokeStyle = '#3A2A2A'; ctx.lineWidth = 1.6 * u; ctx.lineCap = 'round';
+      const hh = now / 60 * TAU, mm = now / 5 * TAU; ctx.beginPath(); ctx.moveTo(cx, b - 14 * u); ctx.lineTo(cx + Math.sin(hh) * 5 * u, b - 14 * u - Math.cos(hh) * 5 * u); ctx.moveTo(cx, b - 14 * u); ctx.lineTo(cx + Math.sin(mm) * 7.5 * u, b - 14 * u - Math.cos(mm) * 7.5 * u); ctx.stroke(); ctx.fillStyle = '#FF7A6B'; ctx.fillRect(cx - 9 * u, b - 3 * u, 4 * u, 3 * u); ctx.fillRect(cx + 5 * u, b - 3 * u, 4 * u, 3 * u); }
+    else if(id === 'lamp'){ const on = .55 + Math.sin(now * 2) * .08, gl = ctx.createRadialGradient(cx, b - 24 * u, 2, cx, b - 24 * u, 34 * u); gl.addColorStop(0, `rgba(255,214,120,${on})`); gl.addColorStop(1, 'rgba(255,214,120,0)'); ctx.fillStyle = gl; ctx.beginPath(); ctx.arc(cx, b - 24 * u, 34 * u, 0, TAU); ctx.fill();
+      ctx.fillStyle = '#6B6F7A'; ctx.fillRect(cx - 1.5 * u, b - 22 * u, 3 * u, 20 * u); ctx.fillRect(cx - 8 * u, b - 3 * u, 16 * u, 3 * u); ctx.fillStyle = '#FFE08A'; ctx.beginPath(); ctx.moveTo(cx - 6 * u, b - 32 * u); ctx.lineTo(cx + 6 * u, b - 32 * u); ctx.lineTo(cx + 12 * u, b - 21 * u); ctx.lineTo(cx - 12 * u, b - 21 * u); ctx.fill(); }
+    else if(id === 'cat'){ const bob = Math.sin(now * 1.5) * 1 * u; ctx.fillStyle = '#F2A65A'; ctx.beginPath(); ctx.ellipse(cx, b - 8 * u, 12 * u, 8 * u, 0, 0, TAU); ctx.fill(); ctx.beginPath(); ctx.arc(cx + 8 * u, b - 17 * u + bob, 7.5 * u, 0, TAU); ctx.fill();
+      ctx.beginPath(); ctx.moveTo(cx + 3 * u, b - 21 * u + bob); ctx.lineTo(cx + 4 * u, b - 28 * u + bob); ctx.lineTo(cx + 8 * u, b - 23 * u + bob); ctx.moveTo(cx + 9 * u, b - 23 * u + bob); ctx.lineTo(cx + 13 * u, b - 28 * u + bob); ctx.lineTo(cx + 14 * u, b - 20 * u + bob); ctx.fill();
+      ctx.strokeStyle = '#F2A65A'; ctx.lineWidth = 3.5 * u; ctx.lineCap = 'round'; ctx.beginPath(); ctx.moveTo(cx - 11 * u, b - 7 * u); ctx.quadraticCurveTo(cx - 20 * u, b - 14 * u + Math.sin(now * 2.2) * 3 * u, cx - 15 * u, b - 22 * u); ctx.stroke();
+      ctx.fillStyle = '#3A2A2A'; ctx.beginPath(); ctx.arc(cx + 6 * u, b - 18 * u + bob, 1.1 * u, 0, TAU); ctx.arc(cx + 11 * u, b - 18 * u + bob, 1.1 * u, 0, TAU); ctx.fill(); }
+  });
+  ctx.restore();
+}
 function drawRoomBack(w, now){
   // 판 양옆 벽에 창문 두 개, 바닥으로 떨어지는 빛줄기
   const side = ox, ww = Math.min(150, side * .5), wh = ww * 1.25;
@@ -1090,6 +1116,7 @@ function drawRoomBack(w, now){
     ctx.strokeStyle = shadeC(w.wall, -.18); ctx.lineWidth = 4; ctx.stroke();
     ctx.beginPath(); ctx.moveTo(x + ww / 2, y); ctx.lineTo(x + ww / 2, y + wh); ctx.moveTo(x, y + wh * .45); ctx.lineTo(x + ww, y + wh * .45); ctx.stroke();
     ctx.fillStyle = shadeC(w.wall, -.1); roundRect(x - 16, y + wh + 8, ww + 32, 9, 4); ctx.fill();
+    drawDecor(left, x, y + wh + 8, ww, now);
     const sway = Math.sin(now * .4 + (left ? 0 : 2)) * 14, dir = left ? 1 : -1, bg = ctx.createLinearGradient(0, y, 0, H); bg.addColorStop(0, 'rgba(255,250,228,.42)'); bg.addColorStop(1, 'rgba(255,250,228,0)');
     ctx.fillStyle = bg; ctx.beginPath(); ctx.moveTo(x + ww * .1, y + wh * .1); ctx.lineTo(x + ww * .9, y + wh * .1); ctx.lineTo(x + ww * .9 + dir * (side * .55) + sway, H); ctx.lineTo(x + ww * .1 + dir * (side * .35) + sway, H); ctx.closePath(); ctx.fill();
   }
