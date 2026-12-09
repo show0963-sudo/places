@@ -106,6 +106,9 @@ const ACH = [
   {id:'wave1', name:'출렁이는 무대', desc:'울렁 흐름을 켜고 곡을 완주해요'},
   {id:'drift1', name:'움직이는 결승선', desc:'흔들 판정선을 켜고 곡을 완주해요'},
   {id:'driftS', name:'어디서든 정확히', desc:'흔들 판정선을 켜고 S 등급을 받아요'},
+  {id:'req1', name:'신청곡 받습니다', desc:'관객 신청곡을 하나 들려줘요'},
+  {id:'reqAll', name:'오늘의 무대 완성', desc:'그날 신청곡을 모두 들려줘요'},
+  {id:'req30', name:'단골 연주자', desc:'관객 신청곡을 누적 30곡 들려줘요'},
   {id:'waveS', name:'멀미는 없어요', desc:'울렁 흐름을 켜고 S 등급을 받아요'},
   {id:'echo30', name:'메아리 받아치기', desc:'메아리 음표를 앞 음표와 함께 완벽으로 누적 30번 쳐요'},
   {id:'tight1', name:'바늘구멍', desc:'좁은 판정을 켜고 곡을 완주해요'},
@@ -758,6 +761,7 @@ function end(pass){
       if(score > old.score){ if(paceBest && old.score){ save.stats.paceWins = (save.stats.paceWins || 0) + 1; grant('paceWin'); unl.push('최고 기록 페이스를 넘어섰어요'); } try{ localStorage.setItem('metrorun.pace.' + k, JSON.stringify(paceRec.map(v => v == null ? null : v))); }catch(e){} }
       coins = Math.floor(score / 25000) + stars * 4 + (wasPassed ? 0 : 20) + (cur.song.boss ? 10 : 0);
       if(cur.song.boss) grant('b' + cur.si);
+      coins += checkReqs(grade, fc, unl);
       if(goldC){ coins += goldC; unl.push(`금화 음표 ${goldC}개 · 동전 +${goldC}`); }
       if(cur.song.boss && bossBroken){ coins += 15; unl.push('보스 시계를 멈췄어요 · 동전 +15'); }
       { const on = Object.keys(MODS).filter(modOn); if(on.length){ const mk = on.reduce((a, id) => a + MODS[id].k, 0), add = Math.round(coins * mk); coins += add; unl.push(`도전 옵션 · 동전 +${add}`); grant('modPass'); if(modOn('fade') && grade.startsWith('S')) grant('fadeS'); if(modOn('hispeed')){ save.stats.hispeedPasses = (save.stats.hispeedPasses || 0) + 1; grant('hispeed1'); if(grade.startsWith('S')) grant('hispeedS'); } if(modOn('drift')){ save.stats.driftPasses = (save.stats.driftPasses || 0) + 1; grant('drift1'); if(grade.startsWith('S')) grant('driftS'); } if(modOn('wave')){ save.stats.wavePasses = (save.stats.wavePasses || 0) + 1; grant('wave1'); if(grade.startsWith('S')) grant('waveS'); } if(modOn('tight')){ save.stats.tightPasses = (save.stats.tightPasses || 0) + 1; grant('tight1'); if(grade.startsWith('S')) grant('tightS'); } if(modOn('one')){ save.stats.onePasses = (save.stats.onePasses || 0) + 1; grant('one1'); if(cur.song && cur.song.boss) grant('oneBoss'); } if(modOn('mirror')){ save.stats.mirrorPasses = (save.stats.mirrorPasses || 0) + 1; grant('mirror1'); if(grade.startsWith('S')) grant('mirrorS'); } save.stats.modPasses = (save.stats.modPasses || 0) + 1; } }
@@ -1416,7 +1420,34 @@ function toMenu(){ state = 'menu'; T = null; $('hud').hidden = true; $('taps').h
 function renderTitle(){ $('coinTxt').textContent = save.coins.toLocaleString(); $('starTxt').textContent = totalStars(); }
 let selStage = save.lastStage || 0, selDiff = save.stats.plays ? (save.lastDiff ?? 1) : 0; // 처음이면 쉬움부터
 const lockSvg = '<svg viewBox="0 0 24 24"><rect x="5" y="10.5" width="14" height="10" rx="2.5" fill="currentColor"/><path d="M8 10.5V8a4 4 0 018 0v2.5" fill="none" stroke="currentColor" stroke-width="2"/></svg>';
+// 관객 신청곡: 날마다 연 곡 가운데 셋(열린 곡이 적으면 그만큼)을 조건과 함께 신청받아요. 하나마다 동전 +15, 모두 하면 +30 더
+const REQ_NEED = {pass:'완주', A:'A 이상', fc:'풀 콤보', mod:'도전 옵션 켜고 완주'}, REQ_COIN = 15;
+function ensureReqs(){
+  const dk = todayKey(); if(save.reqs && save.reqs.d === dk) return save.reqs;
+  const open = []; STAGES.forEach((st, si) => st.songs.forEach((g, gi) => { if(songUnlocked(si, gi)) open.push([si, gi]); }));
+  let h = 0; for(const c of dk) h = (h * 31 + c.charCodeAt(0)) >>> 0; const rnd = () => (h = (h * 1103515245 + 12345) >>> 0) / 4294967296;
+  const pool = open.slice(), list = [], needs = ['pass', 'A', 'fc', 'mod'];
+  while(pool.length && list.length < 3){ const [si, gi] = pool.splice(Math.floor(rnd() * pool.length), 1)[0]; let need = needs[Math.floor(rnd() * needs.length)]; if(need === 'mod' && totalStars() < 12) need = 'A';
+    list.push({si, gi, id:STAGES[si].songs[gi].id, diff:need === 'pass' ? 2 : Math.floor(rnd() * 2) + (need === 'fc' ? 0 : 1), need, done:false}); }
+  save.reqs = {d:dk, list}; persist(); return save.reqs;
+}
+function checkReqs(grade, fc, unl){ // 곡 완주 뒤에 불러요. 받은 동전을 돌려줘요
+  const R = save.reqs; if(!R || R.d !== todayKey() || mode !== 'song' || learner()) return 0; let add = 0;
+  for(const r of R.list){ if(r.done || r.id !== cur.song.id || r.diff !== cur.diff) continue;
+    const ok = r.need === 'pass' || (r.need === 'A' && starsOf(grade) >= 2) || (r.need === 'fc' && fc) || (r.need === 'mod' && Object.keys(MODS).some(modOn)); if(!ok) continue;
+    r.done = true; add += REQ_COIN; save.stats.requests = (save.stats.requests || 0) + 1; grant('req1'); if(save.stats.requests >= 30) grant('req30'); unl.push(`🎟 관객 신청곡 「${cur.song.name}」 ${REQ_NEED[r.need]} · 동전 +${REQ_COIN}`); }
+  if(add && R.list.every(r => r.done)){ add += 30; save.stats.reqDays = (save.stats.reqDays || 0) + 1; grant('reqAll'); unl.push(`🎟 오늘 신청곡 ${R.list.length}곡을 모두 들려줬어요 · 동전 +30`); }
+  return add;
+}
+function renderReqs(){
+  let box = $('reqBox'); if(!box){ box = document.createElement('div'); box.id = 'reqBox'; box.className = 'req-box'; $('songList').before(box); }
+  const R = ensureReqs(); if(!R.list.length){ box.hidden = true; return; } box.hidden = false; const n = R.list.filter(r => r.done).length;
+  box.innerHTML = `<div class="req-h"><b>🎟 오늘의 관객 신청곡</b><span>${n}/${R.list.length} · 하나마다 동전 +${REQ_COIN}</span></div>` + R.list.map((r, i) => { const g = STAGES[r.si].songs[r.gi];
+    return `<button class="req${r.done ? ' done' : ''}" data-r="${i}"><span class="rn" style="background:${STAGES[r.si].acc}">${r.si + 1}-${r.gi + 1}</span><span class="rt"><b>${g.name}</b><i>${DIFFS[r.diff]} · ${REQ_NEED[r.need]}</i></span><span class="rc">${r.done ? '✓' : '▶'}</span></button>`; }).join('');
+  box.querySelectorAll('.req').forEach(b => b.onclick = () => { const r = R.list[+b.dataset.r]; if(r.done){ toast('오늘 이 신청곡은 들려줬어요'); return; } sfx('ui'); selStage = r.si; selDiff = r.diff; save.lastStage = r.si; save.lastDiff = r.diff; startSong(r.si, r.gi, r.diff); });
+}
 function renderStage(){
+  renderReqs();
   $('stageStars').textContent = `별 ${totalStars()}/${ALL_SONGS.length * 9}`;
   $('stageTabs').innerHTML = STAGES.map((s, i) => `<button class="stab${i === selStage ? ' on' : ''}${stageUnlocked(i) ? '' : ' locked'}" data-s="${i}">${stageUnlocked(i) ? '' : lockSvg}${i + 1} ${s.name}</button>`).join('');
   $('stageTabs').querySelectorAll('.stab').forEach(b => b.onclick = () => { const i = +b.dataset.s; if(!stageUnlocked(i)){ toast('앞 무대의 보스 곡을 완주하면 열려요'); return; } selStage = i; save.lastStage = i; sfx('ui'); renderStage(); });

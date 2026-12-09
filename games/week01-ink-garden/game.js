@@ -54,6 +54,7 @@ const ICON = {
   plane:'<path d="M3 11l18-7-6 17-3.5-6.5z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/><path d="M11.5 14.5L21 4" stroke="currentColor" stroke-width="1.6"/>',
   thorn:'<circle cx="12" cy="12" r="4.2" fill="currentColor"/><path d="M12 2v5M12 17v5M2 12h5M17 12h5M5 5l3.5 3.5M15.5 15.5L19 19M19 5l-3.5 3.5M8.5 15.5L5 19" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>',
   shield:'<path d="M12 2l8 3v6c0 5-3.5 9-8 11-4.5-2-8-6-8-11V5z" fill="currentColor"/><circle cx="12" cy="11" r="3.2" fill="#fff" opacity=".85"/>',
+  still:'<circle cx="12" cy="12" r="3" fill="currentColor"/><circle cx="12" cy="12" r="6.5" fill="none" stroke="currentColor" stroke-width="1.6"/><circle cx="12" cy="12" r="10" fill="none" stroke="currentColor" stroke-width="1.2" opacity=".6"/>',
   trail:'<ellipse cx="8" cy="15" rx="3" ry="4.5" fill="currentColor"/><ellipse cx="16" cy="8" rx="3" ry="4.5" fill="currentColor"/><circle cx="5" cy="9" r="1.3" fill="currentColor"/><circle cx="13" cy="2.6" r="1.3" fill="currentColor"/>',
   sharpen:'<path d="M4 20l3-7 9-9 4 4-9 9z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/><path d="M4 20l3-1.2L5.2 17z" fill="currentColor"/><path d="M14 6l4 4" stroke="currentColor" stroke-width="1.6"/>',
   compass:'<circle cx="12" cy="4.5" r="1.8" fill="currentColor"/><path d="M12 6L6.5 20M12 6l5.5 14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/><path d="M4 15.5a9 9 0 0016 0" fill="none" stroke="currentColor" stroke-width="1.6" stroke-dasharray="2 2.4"/>',
@@ -124,6 +125,7 @@ const PASSIVES = {
   sharpen:{name:'연필깎이', desc:'얼룩을 지우면 가끔 연필밥이 터져 둘레 얼룩도 깎아요 (레벨마다 확률 +5%)'},
   shield:{name:'인주 방패', desc:'몇 초마다 붉은 인주 막이 생겨 한 번 맞는 걸 막고, 둘레 얼룩을 밀쳐 내요 (레벨마다 더 자주)'},
   thorn: {name:'먹물 가시', desc:'맞으면 몸에서 먹물 가시가 터져 둘레 얼룩을 되갚아 밀쳐 내요 (레벨마다 더 넓고 세게, 받은 피해만큼 더 아파요)'},
+  still: {name:'고요한 먹', desc:'잠깐 멈춰 서면 발밑에 먹물 샘이 번져 둘레 얼룩을 지우고 체력을 조금 채워요 (레벨마다 넓고 세게)'},
   trail: {name:'먹물 발자국', desc:'대시한 자리에 먹 자국이 남아 밟은 얼룩을 지워요 (레벨마다 피해·크기 +)'}
 };
 const MAX_W = 5, MAX_P = 5, SLOTS_W = 4, SLOTS_P = 4;
@@ -185,6 +187,8 @@ const ACH = [
   {id:'shield30', name:'붉은 인주', desc:'인주 방패로 공격을 누적 30번 막기'},
   {id:'shell12', name:'거북 사냥', desc:'먹 등딱지 거북을 누적 12마리 지우기'},
   {id:'shellBack60', name:'뒤로 돌아가기', desc:'먹 등딱지 거북의 등 뒤를 누적 60번 때리기'},
+  {id:'still200', name:'고요한 마음', desc:'고요한 먹 샘으로 얼룩을 누적 200번 지우기'},
+  {id:'stillHeal', name:'움직이지 않는 산', desc:'한 판에 고요한 먹으로 체력 30 채우기'},
   {id:'thorn150', name:'먹물 가시', desc:'먹물 가시로 얼룩을 누적 150번 되갚기'},
   {id:'thornBig', name:'고슴도치', desc:'먹물 가시 한 번에 얼룩 8마리 이상 맞히기'},
   {id:'trail300', name:'먹물 발자국', desc:'먹물 발자국으로 얼룩을 누적 300번 맞히기'},
@@ -603,6 +607,7 @@ function nearestEnemy(x, y, maxD){
   return best;
 }
 const SHELL_TURN = 1.25, SHELL_ARC = 1.05;
+const STILL_WAIT = .7, STILL_R0 = 70; // 고요한 먹: 0.7초 멈추면 샘이 번져요
 const TRICK_CD = 6.5, TRICK_N = 3, DECOY_LIFE = 9; // 먹 요술사: 분신 셋, 분신은 9초 뒤 사라짐
 function damage(e, amt, kx, ky, src){
   if(e.dead) return;
@@ -986,6 +991,12 @@ function update(dt){
   { const nl = enemies.filter(o => o.att && !o.dead).length; P.slowK = (stuck ? .58 : 1) * Math.pow(.8, nl); }
   P.x += mx * P.speed * P.slowK * dt; P.y += my * P.speed * P.slowK * dt;
   if(ml > .1){ P.face = Math.atan2(my, mx); P.moved += ml * P.speed * dt; }
+  if(P.p.still){ const lv = P.p.still; if(ml > .1 || P.dashT > 0){ P.stillT = 0; P.stillOn = false; } else { P.stillT = (P.stillT || 0) + dt; if(P.stillT >= STILL_WAIT && !P.stillOn){ P.stillOn = true; P.stillTick = 0; bfx.push({ring:true, x:P.x, y:P.y, t:0, max:.4, r:STILL_R0 + lv * 14, col:'#3A3F8F', w:4}); } }
+    if(P.stillOn){ P.stillTick -= dt; if(P.stillTick <= 0){ P.stillTick = .5; const R = STILL_R0 + lv * 14, d0 = 6 + lv * 4 + P.lv * .6; let n = 0;
+      for(const e of enemies){ if(e.dead) continue; const d = Math.hypot(e.x - P.x, e.y - P.y); if(d < R + e.r){ damage(e, e.boss ? d0 * .5 : d0, 0, 0, 'still'); n++; } }
+      if(P.hp < P.maxHp){ const h = Math.min(P.maxHp - P.hp, .5 + lv * .15); P.hp += h; run.stillHeal = (run.stillHeal || 0) + h; if(run.stillHeal >= 30) grantAch('stillHeal'); }
+      if(n){ save.stats.stillHits = (save.stats.stillHits || 0) + n; if(save.stats.stillHits >= 200) grantAch('still200'); }
+      bfx.push({ring:true, x:P.x, y:P.y, t:0, max:.5, r:R, col:'rgba(58,63,143,.55)', w:3}); } } }
   P.inv = Math.max(0, P.inv - dt);
   updateSkills(dt);
   P.regenT += dt; if(P.regenT >= 1){ P.regenT = 0; P.hp = Math.min(P.maxHp, P.hp + P.regen); }
@@ -1812,6 +1823,8 @@ function draw(){
   for(const st of stains){ st.t -= 1 / 60; if(!vis(st.x, st.y, st.r * 2)) continue; ctx.globalAlpha = Math.min(.55, st.t / 8) * (st.col === '#2B2D33' || st.col === '#46474C' ? .6 : .75); if(TH === 'night'){ ctx.globalAlpha *= .35; ctx.globalCompositeOperation = 'lighter'; blit(glowSprite(st.col.length === 7 && st.col !== '#2B2D33' && st.col !== '#46474C' ? st.col : '#6A7CFF', 48), st.x, st.y, st.r / 30, st.r / 30, 0); ctx.globalCompositeOperation = 'source-over'; } else blit(stainSprite(TH === 'sumi' ? '#1E1E22' : st.col, st.r, st.v), st.x, st.y, 1, 1, st.a); }
   ctx.globalAlpha = 1; if(stains.length && stains[0].t <= 0) stains = stains.filter(s => s.t > 0);
   // 정령이 지나간 붓 자국
+  if(P.stillOn){ ctx.save(); const R = STILL_R0 + (P.p.still || 1) * 14; const g = ctx.createRadialGradient(P.x, P.y, P.r, P.x, P.y, R); g.addColorStop(0, 'rgba(58,63,143,.28)'); g.addColorStop(1, 'rgba(58,63,143,0)'); ctx.fillStyle = g; ctx.beginPath(); ctx.arc(P.x, P.y, R, 0, TAU); ctx.fill();
+    ctx.strokeStyle = 'rgba(58,63,143,.45)'; ctx.lineWidth = 2; for(let i = 0; i < 2; i++){ const k = (time * .8 + i * .5) % 1; ctx.globalAlpha = 1 - k; ctx.beginPath(); ctx.arc(P.x, P.y, P.r + (R - P.r) * k, 0, TAU); ctx.stroke(); } ctx.restore(); }
   if(P.shieldOn){ ctx.save(); ctx.globalAlpha = .55 + Math.sin(time * 5) * .12; ctx.strokeStyle = '#E0352B'; ctx.lineWidth = 3; ctx.beginPath(); ctx.arc(P.x, P.y, P.r + 10, 0, TAU); ctx.stroke(); ctx.globalAlpha = .12; ctx.fillStyle = '#E0352B'; ctx.fill(); ctx.globalAlpha = .8; ctx.setLineDash([4, 6]); ctx.lineDashOffset = -time * 20; ctx.beginPath(); ctx.arc(P.x, P.y, P.r + 15, 0, TAU); ctx.stroke(); ctx.restore(); }
   if(P.trail && P.trail.length > 1){ ctx.lineCap = 'round'; ctx.lineJoin = 'round'; for(let i = 1; i < P.trail.length; i++){ const a = P.trail[i - 1], b = P.trail[i], k = i / P.trail.length; ctx.strokeStyle = CH.color; ctx.globalAlpha = .07 * k; ctx.lineWidth = P.r * (.3 + k * .7); ctx.beginPath(); ctx.moveTo(a[0], a[1]); ctx.lineTo(b[0], b[1]); ctx.stroke(); } ctx.globalAlpha = 1; ctx.lineCap = 'butt'; }
   if(!P.trail) P.trail = []; const lt = P.trail[P.trail.length - 1]; if(!lt || Math.hypot(lt[0] - P.x, lt[1] - P.y) > 6){ P.trail.push([P.x, P.y]); if(P.trail.length > 26) P.trail.shift(); }
