@@ -437,6 +437,8 @@ h3{font-size:17px;margin:30px 4px 12px}
       {g:'one-stroke', t:'멈추지 않고 방 1개 정리하기', m:st('onestroke.v1', 'flowRooms'), n:1},
       {g:'workshop', t:'폭죽 상자 터뜨려 적 1마리 휩쓸기', m:st('workshop.v1', 'fireKills'), n:1},
       {g:'one-stroke', t:'나비 손님 1마리 잡기', m:st('onestroke.v1', 'butterflies'), n:1},
+      {g:'workshop', t:'톱니 리듬 3칸으로 적 1마리 쓰러뜨리기', m:st('workshop.v1', 'gearKills'), n:1},
+      {g:'one-stroke', t:'청소 의뢰 1개 끝내기', m:st('onestroke.v1', 'orders'), n:1},
       {g:'starshard', t:'별빛 거울로 공격 2번 되돌리기', m:st('starshard.save.v1', 'reflects'), n:2},
       {g:'string-echo', t:'소리굽쇠 나비 2마리 떨어뜨리기', m:st('stringecho.v1', 'forks'), n:2},
       {g:'ink-garden', t:'달라붙은 먹물 거머리 대시로 3마리 털기', m:st('inkgarden.v2', 'leechShake'), n:3},
@@ -563,6 +565,8 @@ h3{font-size:17px;margin:30px 4px 12px}
       {g:'one-stroke', t:'멈추지 않고 방 5개 정리하기', m:st('onestroke.v1', 'flowRooms'), n:5},
       {g:'workshop', t:'폭죽 상자로 적 6마리 휩쓸기', m:st('workshop.v1', 'fireKills'), n:6},
       {g:'one-stroke', t:'나비 손님 5마리 잡기', m:st('onestroke.v1', 'butterflies'), n:5},
+      {g:'workshop', t:'톱니 리듬 3칸으로 적 8마리 쓰러뜨리기', m:st('workshop.v1', 'gearKills'), n:8},
+      {g:'one-stroke', t:'청소 의뢰 셋을 다 끝낸 날 2일', m:st('onestroke.v1', 'orderDays'), n:2},
       {g:'starshard', t:'별빛 거울로 공격 10번 되돌리기', m:st('starshard.save.v1', 'reflects'), n:10},
       {g:'string-echo', t:'소리굽쇠 나비 6마리 떨어뜨리기', m:st('stringecho.v1', 'forks'), n:6},
       {g:'ink-garden', t:'달라붙은 먹물 거머리 대시로 15마리 털기', m:st('inkgarden.v2', 'leechShake'), n:15},
@@ -713,6 +717,8 @@ h3{font-size:17px;margin:30px 4px 12px}
   (function(){
     const box = document.getElementById('news'); if(!box) return;
     const NEWS = [
+      {id:255, g:'workshop', ic:'⚙️', t:'새 부적: 톱니 리듬', d:'쓰러뜨릴 때마다 톱니가 한 칸 돌아 피해 +20%(최대 3칸). 4턴 안에 다음 적을 쓰러뜨려 리듬을 이어 가요'},
+      {id:255, g:'one-stroke', ic:'📋', t:'오늘의 청소 의뢰', d:'방 고르기 화면에 날마다 의뢰 셋이 와요. 하나 끝낼 때마다 힌트 +1, 셋 다 끝내면 의뢰 도장'},
       {id:254, g:'ink-garden', ic:'🦔', t:'새 보조: 먹물 가시', d:'맞을 때마다 몸에서 먹물 가시가 터져 둘레 얼룩을 되갚아요. 많이 맞을수록 더 아파요'},
       {id:254, g:'metronome', ic:'〰️', t:'도전 옵션: 울렁 흐름', d:'음표가 빨라졌다 느려졌다 출렁이며 와요. 판정은 그대로라 눈 말고 박자를 믿어요 · 동전 +25%'},
       {id:253, g:'starshard', ic:'🕸️', t:'새 적: 거미줄 해골', d:'보라 원이 발밑에 깔리면 그물이 떨어져요. 걸리면 끈적한 거미줄 위에서 느려지고, 구르면 찢어져요'},

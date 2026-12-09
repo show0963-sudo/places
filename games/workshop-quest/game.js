@@ -90,7 +90,8 @@ const CHARMS = {
   spark:  {name:'튀는 전선', desc:'적을 쓰러뜨리면 3칸 안 가장 가까운 적에게 불꽃이 튀어요', col:'#FFB800'},
   slipper:{name:'살금 덧신', desc:'잠든 적은 2배, 아직 안 다친 적은 1.5배 피해로 기습해요', col:'#7A8CFF'},
   dice:   {name:'행운 주사위', desc:'치명타가 15% 더 자주 터지고, 터지면 2.4배 피해를 줘요', col:'#E0352B'},
-  glove:  {name:'권투 장갑', desc:'때린 적을 한 칸 밀쳐요. 뒤가 벽이면 쾅! 60% 추가 피해', col:'#FF6B3D'}
+  glove:  {name:'권투 장갑', desc:'때린 적을 한 칸 밀쳐요. 뒤가 벽이면 쾅! 60% 추가 피해', col:'#FF6B3D'},
+  gear:   {name:'톱니 리듬', desc:'적을 쓰러뜨릴 때마다 톱니가 한 칸 돌아 피해 +20%(최대 3칸). 4턴 동안 못 쓰러뜨리면 멈춰요', col:'#C9A227'}
 };
 function revealCompass(){
   const mark = (x, y, r) => { for(let yy = y - r; yy <= y + r; yy++) for(let xx = x - r; xx <= x + r; xx++) if(inMap(xx, yy)) seen[yy * mw + xx] = 1; };
@@ -151,6 +152,7 @@ const ACH = [
   {id:'charm5', name:'부적 수집가', desc:'부적 다섯 가지를 모두 차 봐요'},
   {id:'dice40', name:'여섯 눈의 행운', desc:'행운 주사위를 지닌 채 치명타를 누적 40번 터뜨려요'},
   {id:'piggy150', name:'티끌 모아 태산', desc:'돼지 저금통 이자로 동전을 누적 150개 받아요'},
+  {id:'gear15', name:'맞물린 톱니', desc:'톱니 리듬이 3칸 다 돈 채로 적을 15번 더 쓰러뜨려요'},
   {id:'slam15', name:'코너로 몰아붙이기', desc:'권투 장갑으로 적을 벽에 15번 쾅 부딪혀요'},
   {id:'charmAll', name:'부적 상자 완성', desc:'부적 여덟 가지를 모두 차 봐요'},
   {id:'thorn10', name:'따끔한 손님', desc:'압정 팔찌로 적을 누적 10마리 쓰러뜨려요'},
@@ -452,6 +454,7 @@ function playerAct(dx, dy){
   endTurn();
 }
 let bumpT = 0, bumpDir = [0, 0], shake = 0;
+const GEAR_K = .2, GEAR_T = 4;
 function attack(f, mult = 1, pierce = false){
   if(f.ai === 'burrow' && f.under !== false){ texts.push({x:f.x + .5, y:f.y - .2, v:'땅속이에요', t:.7, c:'#8A6A4A'}); fx.push({ring:true, x:f.x + .5, y:f.y + .5, t:.2, max:.2, c:'#8A6A4A'}); sfx('ui'); return; }
   if(f.ai === 'burrow' && f.upT === 3){ mult *= 2; save.stats.moleBonk = (save.stats.moleBonk || 0) + 1; if(save.stats.moleBonk >= 10) grant('bonk10'); texts.push({x:f.x + .5, y:f.y - .45, v:'딱 맞췄어요!', t:.8, c:'#C98A5A'}); }
@@ -460,6 +463,7 @@ function attack(f, mult = 1, pierce = false){
   if(crit) dmg = Math.round(dmg * (lucky ? 2.4 : 1.8));
   if(crit && lucky){ save.stats.diceCrits = (save.stats.diceCrits || 0) + 1; if(save.stats.diceCrits >= 40) grant('dice40'); texts.push({x:f.x + .5, y:f.y - .45, v:'주사위 6!', t:.8, c:CHARMS.dice.col}); fx.push({ring:true, x:f.x + .5, y:f.y + .5, t:.3, max:.3, c:CHARMS.dice.col}); }
   if(run.sharpN > 0 && !attack.extra){ dmg = Math.round(dmg * WHET_K); run.sharpN--; save.stats.whetHits = (save.stats.whetHits || 0) + 1; if(save.stats.whetHits >= 40) grant('whet40'); fx.push({ring:true, x:f.x + .5, y:f.y + .5, t:.22, max:.22, c:'#9FD8FF'}); if(!run.sharpN){ log('숫돌로 간 날이 무뎌졌어요'); toast('🪨 날이 무뎌졌어요'); } }
+  if(charmIs('gear') && run.gearN > 0) dmg = Math.round(dmg * (1 + GEAR_K * run.gearN));
   let sneak = 0; if(charmIs('slipper') && !f.boss && (f.sleep || f.hp >= f.max)){ sneak = f.sleep ? 2 : 1.5; dmg = Math.round(dmg * sneak);
     texts.push({x:f.x + .5, y:f.y - .45, v:f.sleep ? '살금 기습!' : '기습!', t:.8, c:CHARMS.slipper.col}); fx.push({ring:true, x:f.x + .5, y:f.y + .5, t:.3, max:.3, c:CHARMS.slipper.col});
     save.stats.ambush = (save.stats.ambush || 0) + 1; if(f.hp - dmg <= 0){ save.stats.ambushKills = (save.stats.ambushKills || 0) + 1; if(save.stats.ambushKills >= 20) grant('ambush20'); } }
@@ -553,6 +557,8 @@ function killFoe(f){
   tut.kill = 1;
   if(!f.boss) corpses.push({k:f.kind, x:f.rx, y:f.ry, face:f.face || 1, size:f.size || 1, t:0});
   f.dead = true; run.kills++; save.stats.kills++;
+  if(charmIs('gear')){ const was = run.gearN || 0; if(was >= 3){ save.stats.gearKills = (save.stats.gearKills || 0) + 1; if(save.stats.gearKills >= 15) grant('gear15'); }
+    run.gearN = Math.min(3, was + 1); run.gearT = GEAR_T; if(run.gearN > was) texts.push({x:run.x + .5, y:run.y - .8, v:'⚙️ ×' + run.gearN, t:.7, c:CHARMS.gear.col}); if(run.gearN === 3 && was === 2){ save.stats.gearMax = (save.stats.gearMax || 0) + 1; fx.push({ring:true, x:run.x + .5, y:run.y + .5, t:.35, max:.35, c:CHARMS.gear.col}); } }
   if(run.freezeT > 0 && !f.boss){ save.stats.clockKills = (save.stats.clockKills || 0) + 1; if(save.stats.clockKills >= 10) grant('clock10'); texts.push({x:f.x + .5, y:f.y - .9, v:'멈춘 틈에!', t:.8, c:'#2F80ED'}); }
   if(charmIs('sponge') && run.hp < maxHp()){ run.hp = Math.min(maxHp(), run.hp + 2); texts.push({x:run.x + .5, y:run.y - .6, v:'+2', t:.7, c:'#34C759'}); }
   if(charmIs('spark') && !run.sparking){ let best = null, bd = 99; for(const o of foes){ if(o.dead || o === f) continue; const d = Math.max(Math.abs(o.x - f.x), Math.abs(o.y - f.y)); if(d <= 3 && d < bd){ bd = d; best = o; } }
@@ -787,6 +793,7 @@ const itemName = it => it.it ? (it.it.brand ? BRANDS[it.it.brand].name + '의 ' 
 
 function endTurn(){
   run.turns++; run.floorTurns++;
+  if(run.gearT > 0){ run.gearT--; if(!run.gearT && run.gearN){ run.gearN = 0; texts.push({x:run.x + .5, y:run.y - .6, v:'톱니 멈춤', t:.7, c:'#8A8F99'}); } }
   if(run.guardT > 0){ run.guardT--; if(!run.guardT) log('돌의 가호가 사라졌어요'); }
   if(run.cd) for(const k in run.cd) if(run.cd[k] > 0) run.cd[k]--;
   if(run.turns % 5 === 0 && run.hp < maxHp()) run.hp++;
@@ -1643,6 +1650,7 @@ function drawWorld(dt, t, ox, oy, x0, y0, x1, y1, A){
   put(heroR.y + .45, {z:3, f:() => { SQ = hq; drawHero(hx, hy, TS, run.face || 1, t); SQ = [1, 1];
     if(run.guardT > 0){ const k = run.guardT <= 3 ? (Math.sin(t * 12) > 0 ? .55 : .2) : .55; ctx.save(); ctx.globalAlpha = k; ctx.strokeStyle = '#E8B931'; ctx.lineWidth = 2.2; ctx.setLineDash([6, 4]); ctx.lineDashOffset = -t * 18; ctx.beginPath(); ctx.ellipse(hx, hy + TS * .05, TS * .5, TS * .46, 0, 0, TAU); ctx.stroke(); ctx.setLineDash([]);
       ctx.globalAlpha = .9; ctx.fillStyle = '#E8B931'; ctx.font = `800 ${Math.round(TS * .2)}px Pretendard Variable, sans-serif`; ctx.textAlign = 'center'; ctx.fillText('가호 ' + run.guardT, hx, hy - TS * .8); ctx.restore(); }
+    if(run.gearN > 0 && charmIs('gear')){ ctx.save(); ctx.fillStyle = CHARMS.gear.col; ctx.font = `800 ${Math.round(TS * .18)}px Pretendard Variable, sans-serif`; ctx.textAlign = 'center'; ctx.fillText('⚙️' + run.gearN + ' · ' + run.gearT, hx + TS * .62, hy - TS * .45); ctx.restore(); }
     if(run.sharpN > 0){ ctx.save(); ctx.fillStyle = '#3A8FC8'; ctx.font = `800 ${Math.round(TS * .18)}px Pretendard Variable, sans-serif`; ctx.textAlign = 'center'; ctx.fillText('🪨 날 ' + run.sharpN, hx - TS * .62, hy - TS * .45); ctx.restore(); }
     if(run.freezeT > 0){ ctx.save(); ctx.fillStyle = '#2F80ED'; ctx.font = `800 ${Math.round(TS * .2)}px Pretendard Variable, sans-serif`; ctx.textAlign = 'center'; ctx.fillText('🕰️ 멈춤 ' + run.freezeT, hx, hy - TS * (run.guardT > 0 ? 1.02 : .8)); ctx.restore(); } }});
   // 쓰러진 적: 납작하게 눌렸다가 하얗게 번쩍이며 사라져요

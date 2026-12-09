@@ -657,8 +657,35 @@ function saveReplay(){
   $('rpSave').textContent = '저장했어요 ✓'; setTimeout(() => { $('rpSave').textContent = '그림 저장'; }, 1600);
 }
 $('rpPlay').onclick = startReplay; $('rpSave').onclick = saveReplay;
+// 오늘의 청소 의뢰: 날마다 셋. 하나 끝낼 때마다 힌트 +1, 셋 다 끝내면 의뢰 도장
+const ORDERS = [
+  {k:'solved', n:3, t:n => `방 ${n}개 정리하기`},
+  {k:'perfect', n:2, t:n => `별 셋으로 방 ${n}개 정리하기`},
+  {k:'flowRooms', n:1, t:() => '멈추지 않고 방 하나 정리하기'},
+  {k:'butterflies', n:1, t:() => '나비 손님 한 마리 잡기'},
+  {k:'steps', n:150, t:n => `${n}칸 지나가기`},
+  {k:'stampSets', n:1, t:() => '도장 1·2·3 순서대로 찍고 정리하기'},
+  {k:'ghostWins', n:1, t:() => '최고 기록 유령 앞지르기'}
+];
+function ensureOrders(){
+  const dk = todayKey(); if(save.orders && save.orders.d === dk) return save.orders;
+  let h = 0; for(const c of dk) h = (h * 31 + c.charCodeAt(0)) >>> 0; const pool = ORDERS.map((_, i) => i), pick3 = [];
+  while(pick3.length < 3){ h = (h * 1103515245 + 12345) >>> 0; pick3.push(pool.splice(h % pool.length, 1)[0]); }
+  save.orders = {d:dk, ids:pick3, base:pick3.map(i => save.stats[ORDERS[i].k] || 0), done:[0, 0, 0]}; persist(); return save.orders;
+}
+function orderProg(o, j){ const q = ORDERS[o.ids[j]]; return Math.min(q.n, (save.stats[q.k] || 0) - o.base[j]); }
+function checkOrders(){
+  const o = ensureOrders(); let ch = false;
+  o.ids.forEach((id, j) => { if(o.done[j]) return; const q = ORDERS[id]; if(orderProg(o, j) >= q.n){ o.done[j] = 1; ch = true; save.hints++; save.stats.orders = (save.stats.orders || 0) + 1; unlockedNow.push(`📋 청소 의뢰 완료: ${q.t(q.n)} · 힌트 +1`); } });
+  if(ch && o.done.every(Boolean)){ save.stats.orderDays = (save.stats.orderDays || 0) + 1; grant('orders1'); if(save.stats.orderDays >= 7) grant('orders7'); unlockedNow.push('📋 오늘 의뢰 셋을 모두 끝냈어요!'); }
+  if(ch) persist();
+}
+function ordersHtml(){
+  const o = ensureOrders(), all = o.done.every(Boolean);
+  return `<div class="orders${all ? ' all' : ''}"><div class="oh"><b>📋 오늘의 청소 의뢰</b><span>${all ? '모두 끝냈어요 · 내일 새 의뢰가 와요' : '하나 끝낼 때마다 힌트 +1'}</span></div>` + o.ids.map((id, j) => { const q = ORDERS[id], p = Math.max(0, orderProg(o, j)); return `<div class="orow${o.done[j] ? ' ok' : ''}"><i>${o.done[j] ? '✓' : ''}</i><span>${q.t(q.n)}</span><em>${o.done[j] ? '완료' : p + '/' + q.n}</em></div>`; }).join('') + '</div>';
+}
 function showClear(secs, stars){
-  setHud(false);
+  setHud(false); if(!(cur && cur.ta)) checkOrders();
   const box = $('clearStars'); box.innerHTML = '';
   for(let i = 0; i < 3; i++){ box.insertAdjacentHTML('beforeend', `<svg viewBox="0 0 24 24"><path d="M12 3l2.6 5.6 6 .7-4.5 4.1 1.2 6L12 16.4 6.7 19.4l1.2-6L3.4 9.3l6-.7z" fill="#FFB800"/></svg>`); }
   [...box.children].forEach((s, i) => { if(i < stars) setTimeout(() => { s.classList.add('on'); sfx('star'); }, 250 + i * 260); });
@@ -703,6 +730,8 @@ function renderRank(){
 /* ───────── 업적 ───────── */
 const ACH = [
   {id:'flow10', name:'물 흐르듯', desc:'한 번도 멈추지 않고(칸 사이 1.6초 안) 되돌리기 없이 방 10개 정리하기'},
+  {id:'orders1', name:'의뢰 도장', desc:'하루 청소 의뢰 셋을 모두 끝내기'},
+  {id:'orders7', name:'단골 청소부', desc:'청소 의뢰를 모두 끝낸 날 7일 모으기'},
   {id:'bfly1', name:'나비 손님', desc:'방을 정리하며 나비 한 마리 잡기'},
   {id:'bfly20', name:'나비 박사', desc:'나비 손님 20마리 잡기'},
   {id:'bolt20', name:'번개 청소부', desc:'번개 목표 시간 안에 방 20개 정리하기'},
@@ -1237,7 +1266,7 @@ $('playBtn').onclick = () => {
 };
 $('dailyBtn').onclick = () => { audio(); sfx('ui'); startLevel(0, 0, true); };
 function renderWorlds(){
-  const box = $('worlds'); box.innerHTML = '';
+  const box = $('worlds'); box.innerHTML = ordersHtml();
   const ts = totalStars();
   WORLDS.forEach((w, wi) => {
     const ok = ts >= w.need, got = w.levels.reduce((s, _, li) => s + (save.stars[wi + '-' + li] || 0), 0);
