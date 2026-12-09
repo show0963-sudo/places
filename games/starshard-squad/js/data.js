@@ -152,6 +152,7 @@ export const BLESSINGS = [
   { id: 'tail', fam: 'wind', name: '순풍', r: 0, max: 2, icon: '🍃', desc: '방에 들어서면 6초 동안 이동 +25% (겹칠 때마다 +2초)' },
   { id: 'clover', fam: 'star', name: '행운 클로버', r: 1, max: 2, icon: '🍀', desc: '하트가 더 자주 떨어지고, 하트를 주우면 4초 동안 공격 +25% (겹치면 하트가 더 자주)' },
   { id: 'gust', fam: 'wind', name: '회오리 구르기', r: 1, max: 2, icon: '🌪️', desc: '구르면 출발한 자리에 회오리가 일어 주변 적을 밀치고 때려요 (겹칠 때마다 더 세게)' },
+  { id: 'dashstrike', fam: 'wind', name: '질풍 일격', r: 1, max: 2, icon: '💨', desc: '구른 뒤 1.6초 안의 첫 공격 피해 +50% (겹칠 때마다 +40%), 칼바람이 앞으로 뻗어요' },
   { id: 'brace', fam: 'guard', name: '버팀목', r: 1, max: 1, icon: '🪵', desc: '방마다 한 번, 체력이 30% 아래로 떨어지면 30% 회복' },
 ];
 // 축복 갈래: 서로 다른 축복을 3개·5개 모으면 세트 효과가 켜져요
@@ -223,6 +224,7 @@ export const ACH = [
   { id: 'chainboom', name: '펑 연쇄', desc: '폭탄 해골 한 번의 폭발로 해골 3마리를 쓰러뜨려요' },
   { id: 'priest20', name: '등불 끄기', desc: '등불 사제 해골 누적 20마리' },
   { id: 'clover20', name: '네잎의 행운', desc: '행운 클로버를 지닌 채 하트를 누적 20개 주워요' },
+  { id: 'dash25', name: '질풍 검객', desc: '질풍 일격으로 강해진 공격을 누적 25번 해요' },
   { id: 'hook10', name: '갈고리 피하기', desc: '갈고리 해골의 갈고리를 누적 10번 피해요' },
   { id: 'spin10', name: '어지러운 틈', desc: '돌다 지쳐 어지러운 팽이 도끼 해골을 누적 10마리 쓰러뜨려요' },
   { id: 'dig10', name: '땅울림 읽기', desc: '굴착 해골이 솟구치는 자리에서 10번 비켜요' },
