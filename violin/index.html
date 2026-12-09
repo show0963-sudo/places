@@ -194,7 +194,7 @@ body.inking #inkBtn{background:var(--accent);color:var(--accent-ink);border-colo
 .chl-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin:0 0 12px}@media (max-width:860px){.chl-grid{grid-template-columns:1fr}}
 .chl .ttl{font-size:17px;font-weight:700;margin:2px 0 4px}.chl .sub{margin:0 0 10px}.chl ol{margin:8px 0 0;padding-left:20px}.chl ol li{margin:2px 0}.chl .me{color:var(--accent);font-weight:700}
 .chl .dday{font-variant-numeric:tabular-nums}
-.pl-card{margin-bottom:12px}.pl-tiers{display:flex;gap:4px;margin:10px 0 0}.pl-tiers span{flex:1;text-align:center;font-size:12px;padding:6px 0;border-radius:10px;background:rgba(120,120,128,.14);color:var(--sub)}.pl-tiers span.on{background:var(--accent);color:var(--accent-ink,#fff);font-weight:700}
+.pl-card,.mr-card{margin-bottom:12px}.pl-tiers{display:flex;gap:4px;margin:10px 0 0}.pl-tiers span{flex:1;text-align:center;font-size:12px;padding:6px 0;border-radius:10px;background:rgba(120,120,128,.14);color:var(--sub)}.pl-tiers span.on{background:var(--accent);color:var(--accent-ink,#fff);font-weight:700}
 .pl-stats{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;margin-top:10px}.pl-stats>div{display:flex;flex-direction:column;gap:2px;padding:10px;border-radius:12px;background:rgba(120,120,128,.08)}.pl-stats b{font-size:18px;font-variant-numeric:tabular-nums}
 @media (max-width:560px){.pl-stats{grid-template-columns:repeat(2,minmax(0,1fr))}}
 .pl-rank tr.up td:first-child{box-shadow:inset 3px 0 0 var(--ok,#248A3D)}.pl-rank tr.down td:first-child{box-shadow:inset 3px 0 0 var(--warn,#FF9500)}.pl-rank tr.me td{background:rgba(0,122,255,.10)}.pl-rank td:first-child{width:44px}.pl-rank td:last-child{width:110px}
@@ -743,6 +743,7 @@ body:not(.inst-piano) .fx-piano{display:none}body:not(.inst-fret) .fx-fret{displ
 
 <!-- ================= 메트로놈 ================= -->
 <section id="tab-metro" class="tab">
+  <div class="card mr-card"><div class="card-head"><h2>게임으로 박자 연습</h2><span class="hint" id="mrToday"></span></div><p class="hint" style="margin:0 0 10px">게임방 메트로놈 러너를 하면 박자 연습으로 쳐서 연속 연습과 주간 리그 점수에 넣어 드려요.</p><a class="btn primary" href="../games/metronome-runner/">메트로놈 러너 하러 가기</a></div>
   <div class="card">
     <div class="mbpm"><span id="mBpm">100</span><span style="font-size:20px;color:var(--sub)"> BPM</span></div>
     <div class="mdots" id="mDots"></div>
@@ -1382,6 +1383,13 @@ async function rlySubmit(){const msg=$('#ensMsg'),nick=$('#ensNick').value.trim(
   catch(e){msg.textContent='올리지 못했어요: '+e.message;$('#ensSend').disabled=false}}
 $$('#ensMode button').forEach(b=>b.onclick=()=>{if(P.playing)return toast('연주를 멈춘 뒤 바꿔 주세요');settings.ensMode=b.dataset.em;saveSettings();ensLoad()});
 
+/* ---------- 게임방 메트로놈 러너 → 박자 연습으로 인정: 게임 저장(metrorun.v1)의 누적 수를 읽어 늘어난 만큼 오늘 기록(vp.metroLog)에 넣어요. 게임 파일은 건드리지 않아요 ---------- */
+function metroSync(){try{const g=JSON.parse(localStorage.getItem('metrorun.v1')||'null');if(!g||!g.stats)return;const st=g.stats,snap=LS.get('metroSnap',null),tk=todayKey();
+  if(snap){const dn=Math.max(0,(st.notes||0)-snap.notes),dp=Math.max(0,(st.perfect||0)-snap.perfect),dg=Math.max(0,(st.plays||0)-snap.plays);
+    if(dg||dn){const L=LS.get('metroLog',{});const d=L[tk]||(L[tk]={notes:0,perfect:0,plays:0});d.notes+=dn;d.perfect+=dp;d.plays+=dg;const ks=Object.keys(L).sort();while(ks.length>120)delete L[ks.shift()];LS.set('metroLog',L);if(dg)setTimeout(()=>{toast(`메트로놈 러너 ${dg}판을 박자 연습으로 넣었어요`,3000);plAuto()},800)}}
+  LS.set('metroSnap',{notes:st.notes||0,perfect:st.perfect||0,plays:st.plays||0,t:Date.now()})}catch(e){}}
+function metroTodayLine(){const d=LS.get('metroLog',{})[todayKey()];return d&&d.plays?`오늘 ${d.plays}판${d.notes?` · 정확 ${Math.round(d.perfect/d.notes*100)}%`:''}`:''}
+metroSync();document.addEventListener('visibilitychange',()=>{if(!document.hidden){metroSync();try{if($('#tab-home').classList.contains('on'))renderHome()}catch(e){}}});
 /* ---------- 주간 연습 리그: 운동방과 같은 방식(5단계, 같은 단계 30명씩 한 조, 위 5명 승급·아래 5명 강등, 조 10명 이상일 때만 강등) ----------
    리그 점수 = 연습한 분 + 채점한 판 수 × 2 + 연습한 날 × 10. 공용 game_scores(game='practice', board 'weeklg:YYYY-WW:t<단계>'), 단계는 이 기기에 저장. */
 const PL_TIERS=['브론즈','실버','골드','플래티넘','다이아'],PL_G=30,PL_UP=5,PL_DOWN=5;
@@ -1389,7 +1397,8 @@ const plState=()=>Object.assign({tier:0,seen:'',hist:[]},LS.get('league',{}));co
 function plWeekDays(off=0){const d=new Date();d.setHours(0,0,0,0);d.setDate(d.getDate()-((d.getDay()+6)%7)+off*7);return Array.from({length:7},(_,i)=>{const x=new Date(d);x.setDate(d.getDate()+i);return x})}
 function plIso(d){d=new Date(d.getFullYear(),d.getMonth(),d.getDate());d.setDate(d.getDate()+3-((d.getDay()+6)%7));const w1=new Date(d.getFullYear(),0,4);return d.getFullYear()+'-'+String(1+Math.round(((d-w1)/864e5-3+((w1.getDay()+6)%7))/7)).padStart(2,'0')}
 function plScore(){const ds=plWeekDays(),ks=ds.map(d=>todayKey(d)),sec=ks.reduce((a,k)=>a+(practiceLog[k]||0),0),days=ks.filter(k=>(practiceLog[k]||0)>=60).length;
-  const t0=ds[0].getTime(),n=takes.filter(t=>t.t>=t0).length;return{score:Math.round(sec/60+n*2+days*10),min:Math.round(sec/60),n,days}}
+  const t0=ds[0].getTime(),n=takes.filter(t=>t.t>=t0).length,ML=LS.get('metroLog',{}),mp=ks.reduce((a,k)=>a+((ML[k]&&ML[k].plays)||0),0),md=ks.filter(k=>(practiceLog[k]||0)<60&&ML[k]&&ML[k].plays>0).length;
+  return{score:Math.round(sec/60+n*2+(days+md)*10+Math.min(mp,20)*3),min:Math.round(sec/60),n,days:days+md,mp}}
 function plHash(s){let h=2166136261;for(let i=0;i<s.length;i++){h^=s.charCodeAt(i);h=Math.imul(h,16777619)}return h>>>0}
 function plGroup(rows,uid,wk){const so=[...rows].sort((a,b)=>plHash(a.user_id+wk)-plHash(b.user_id+wk)||(a.user_id<b.user_id?-1:1));const i=so.findIndex(r=>r.user_id===uid);if(i<0)return{rows:[],idx:-1};
   const g=Math.floor(i/PL_G),n=Math.ceil(so.length/PL_G);let from=g*PL_G;const to=Math.min(so.length,from+PL_G);if(g===n-1&&n>1&&to-from<10)from=(g-1)*PL_G;
@@ -1409,12 +1418,12 @@ function plLeft(){const end=plWeekDays(1)[0],ms=end-Date.now(),d=Math.floor(ms/8
 async function renderLeague(){const box=$('#plCard');if(!box)return;const s=plState(),sc=plScore();
   const last=s.last&&s.last.wk===plIso(plWeekDays(-1)[0])?s.last:null;
   box.innerHTML=`<div class="card-head"><h2>주간 연습 리그</h2><span class="pill accent">${PL_TIERS[s.tier]}</span></div>
-    <p class="hint" data-help="리그 점수 = 연습한 분 + 채점한 판 수 × 2 + 연습한 날 × 10이에요.
+    <p class="hint" data-help="리그 점수 = 연습한 분 + 채점한 판 수 × 2 + 연습한 날 × 10 + 메트로놈 러너 판 수 × 3(한 주 20판까지)이에요.
 같은 단계 사람들과 30명씩 한 조가 되고, 일요일 밤에 위 5명은 올라가고 아래 5명은 내려가요(조가 10명 이상일 때).
 실력보다 꾸준히 연습한 사람이 이겨요.">같은 단계 30명과 한 주씩 겨뤄요 · ${plLeft()}</p>
     <div class="pl-tiers">${PL_TIERS.map((n,i)=>`<span class="${i===s.tier?'on':''}">${n}</span>`).join('')}</div>
     ${last?`<p class="hint" style="margin:6px 0 0">지난주 ${last.n}명 중 ${last.rank}위 · ${last.move>0?`<b style="color:var(--ok,#248A3D)">${PL_TIERS[s.tier]}로 올라갔어요</b>`:last.move<0?`<b style="color:var(--warn,#9A5800)">${PL_TIERS[s.tier]}로 내려왔어요</b>`:'단계 그대로예요'}</p>`:''}
-    <div class="pl-stats"><div><span class="hint">이번 주 점수</span><b>${sc.score.toLocaleString('ko-KR')}</b></div><div><span class="hint">연습</span><b>${sc.min}분</b></div><div><span class="hint">채점</span><b>${sc.n}판</b></div><div><span class="hint">조 순위</span><b id="plRank">-</b></div></div>
+    <div class="pl-stats"><div><span class="hint">이번 주 점수</span><b>${sc.score.toLocaleString('ko-KR')}</b></div><div><span class="hint">연습</span><b>${sc.min}분</b></div><div><span class="hint">채점${sc.mp?' · 박자 게임':''}</span><b>${sc.n}판${sc.mp?` · ${sc.mp}판`:''}</b></div><div><span class="hint">조 순위</span><b id="plRank">-</b></div></div>
     <div id="plBody" style="margin-top:10px"><div class="hint">불러오는 중…</div></div>`;
   const body=$('#plBody');if(!sbOn()){body.innerHTML='<div class="hint">랭킹 서버를 준비하고 있어요</div>';return}
   const u=await sbUser();if(!u){body.innerHTML='<div class="hint">로그인하면 리그에 참가해요 <button id="plLogin">구글로 로그인하기</button></div>';$('#plLogin').onclick=sbLogin;return}
@@ -2219,8 +2228,8 @@ let timer={on:false,start:0,iv:0};
 $('#timerBtn').onclick=()=>{if(timer.on){timer.on=false;clearInterval(timer.iv);const s=(Date.now()-timer.start)/1000;addPractice(s);$('#timerBtn').textContent='연습 타이머 시작';$('#timerLbl').textContent=`${Math.round(s/60)}분 기록했어요`;renderPlan();return}
   timer={on:true,start:Date.now(),iv:setInterval(()=>{const s=Math.floor((Date.now()-timer.start)/1000);$('#timerLbl').textContent=`${Math.floor(s/60)}:${String(s%60).padStart(2,'0')}`},1000)};$('#timerBtn').textContent='■ 타이머 멈추고 기록'};
 // 연속 연습: 한 주(월~일)에 2번까지는 쉬어도 끊기지 않아요. 오늘은 아직 안 했어도 끊기지 않아요.
-function streakDays(){let n=0;const d=new Date();if(!(practiceLog[todayKey(d)]>=60))d.setDate(d.getDate()-1);const keys=Object.keys(practiceLog).filter(k=>practiceLog[k]>=60).sort();if(!keys.length)return 0;const first=keys[0],rest={};
-  for(let i=0;i<730;i++){const k=todayKey(d);if(k<first)break;if(practiceLog[k]>=60)n++;else{const m=new Date(d);m.setDate(m.getDate()-((m.getDay()+6)%7));const w=todayKey(m);rest[w]=(rest[w]||0)+1;if(rest[w]>2)break}d.setDate(d.getDate()-1)}return n}
+function streakDays(){let n=0;const d=new Date();const ML0=LS.get('metroLog',{}),t0=todayKey(d);if(!(practiceLog[t0]>=60||(ML0[t0]&&ML0[t0].plays>0)))d.setDate(d.getDate()-1);const ML=LS.get('metroLog',{}),did=k=>practiceLog[k]>=60||!!(ML[k]&&ML[k].plays>0);const keys=[...new Set(Object.keys(practiceLog).concat(Object.keys(ML)))].filter(did).sort();if(!keys.length)return 0;const first=keys[0],rest={};
+  for(let i=0;i<730;i++){const k=todayKey(d);if(k<first)break;if(did(k))n++;else{const m=new Date(d);m.setDate(m.getDate()-((m.getDay()+6)%7));const w=todayKey(m);rest[w]=(rest[w]||0)+1;if(rest[w]>2)break}d.setDate(d.getDate()-1)}return n}
 // 오늘의 연습 루틴: 목표 시간을 나눠 조율→롱톤→음계→약점→곡. 누르면 그 연습으로 바로 간다.
 let routineDone=LS.get('routineDone',{});
 function renderRoutine(){const tk=todayKey(),done=routineDone[tk]||{},G=settings.goalMin;const k=piece?getKey():{fifths:0,mode:'major'};
@@ -2762,7 +2771,7 @@ function switchTab(t){if(t!=='tuner'&&LT.on)$('#ltBtn').click();if(st3dMod&&t!==
   $$('#tabs button').forEach(b=>b.classList.toggle('on',b.dataset.tab===t||!!(inG&&b.dataset.group)));
   $$('#subtabs button').forEach(b=>b.classList.toggle('on',b.dataset.sub===t));document.body.classList.toggle('in-practice',inG);document.body.classList.toggle('on-home',t==='home');if(t==='posture')stHome(false);
   $$('.tab').forEach(s=>s.classList.toggle('on',s.id==='tab-'+t));
-  if(t==='home'){renderHome();flowRender()}if(t==='coach')renderCoach();if(t==='rank'){renderRank();renderLeague()}if(t==='plan')renderPlan();if(t==='library'){renderLibrary();exFill();if(!$('#osList').innerHTML)osSearch().catch(()=>{})}if(t==='metro')mRender();if(t==='posture')poRender();if(t!=='posture'&&PO.on)poStop();if(t==='more')renderMore();if(t==='board')renderBoard();
+  if(t==='home'){renderHome();flowRender()}if(t==='coach')renderCoach();if(t==='rank'){renderRank();renderLeague()}if(t==='metro'&&$('#mrToday'))$('#mrToday').textContent=metroTodayLine();if(t==='plan')renderPlan();if(t==='library'){renderLibrary();exFill();if(!$('#osList').innerHTML)osSearch().catch(()=>{})}if(t==='metro')mRender();if(t==='posture')poRender();if(t!=='posture'&&PO.on)poStop();if(t==='more')renderMore();if(t==='board')renderBoard();
   if(t==='practice')renderPlist();
   if(t==='practice')setTimeout(()=>{if(renderPending&&osmd&&osmd.Sheet&&scoreEl.clientWidth){renderScore();onSectionChange()}drawLane()},0);}
 $$('#tabs button').forEach(b=>b.onclick=()=>switchTab(b.dataset.group?lastSub:b.dataset.tab));
