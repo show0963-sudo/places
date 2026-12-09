@@ -151,7 +151,7 @@ const applyAudio = () => { if(musicG) musicG.gain.value = save.set.music ? .45 :
 
 /* ───────── 런 상태 ───────── */
 let state = 'menu', run = null, map = null, mw = 0, mh = 0, seen = null, vis = null, foes = [], items = [], fx = [], texts = [], boss = null;
-let anim = 0, turnLock = false, cam = {x:0, y:0};
+let anim = 0, turnLock = false, cam = {x:0, y:0}, bossIntro = null;
 const areaIdx = () => run ? Math.min(AREAS.length - 1, Math.floor((run.floor - 1) / FLOORS_PER)) : 0;
 const area = () => AREAS[areaIdx()];
 const DEEP_BOSS_EVERY = 5; // 깊은 창고는 5층마다 '창고 지기'가 지켜요
@@ -226,11 +226,11 @@ function buildFloor(){
       boss = spawnFoe(kind, Math.floor(mw / 2), 5, 1);
       boss.hp = boss.max = Math.round(M.hp * pw); boss.atk = Math.round(M.atk * (1 + (pw - 1) * .8)); boss.def = Math.round(M.def * (1 + (pw - 1) * .6)); boss.xp = Math.round(M.xp * (1 + (pw - 1) * .5));
       boss.name = '창고 지기 ' + FOES[kind].name; boss.deep = true;
-      toast(`${boss.name}${J(FOES[kind].name, '이', '가').slice(-1)} 지키고 있어요`, true); sfx('boss');
+      toast(`${boss.name}${J(FOES[kind].name, '이', '가').slice(-1)} 지키고 있어요`, true); sfx('boss'); bossIntro = {t:0, max:2.6, sub:'깊은 창고를 지키는 그림자'};
     } else {
       const kind = area().boss;
       boss = spawnFoe(kind, Math.floor(mw / 2), 5, (1 + (scale - 1) * .5) * wk);
-      toast(`${J(FOES[kind].name, '이', '가')} 지키고 있어요`, true); sfx('boss');
+      toast(`${J(FOES[kind].name, '이', '가')} 지키고 있어요`, true); sfx('boss'); bossIntro = {t:0, max:2.6, sub:area().name + '의 주인'};
     }
   } else {
     const n = 6 + Math.floor(run.floor * .8) + Math.floor(deep * .5);
@@ -303,7 +303,7 @@ function computeVis(){
 
 /* ───────── 턴 ───────── */
 function playerAct(dx, dy){
-  if(state !== 'play' || turnLock) return;
+  if(state !== 'play' || turnLock || bossIntro) return;
   if(dashArmed){ doDash(dx, dy); return; }
   if(dx === 0 && dy === 0){ endTurn(); log('한 턴 쉬었어요'); return; }
   const nx = run.x + dx, ny = run.y + dy;
@@ -401,6 +401,7 @@ function killFoe(f){
   f.dead = true; run.kills++; save.stats.kills++;
   if(!run.ultLock) run.ult = Math.min(ULT_NEED, (run.ult || 0) + (f.boss ? 30 : 6));
   sfx('kill');
+  if(f.boss){ shake = Math.max(shake, .8); fx.push({sweep:true, t:.7, max:.7}); for(let i = 0; i < 4; i++) fx.push({ring:true, x:f.x + 1, y:f.y + 1, t:.4 + i * .15, max:.4 + i * .15, c:i % 2 ? '#FFD23F' : '#FFFFFF'}); }
   for(let i = 0; i < (f.boss ? 9 : 4); i++){ const a = Math.random() * TAU; fx.push({puff:true, x:f.x + .5 + (f.boss ? .5 : 0) + Math.cos(a) * .2, y:f.y + .5 + (f.boss ? .5 : 0) + Math.sin(a) * .15, vx:Math.cos(a) * .9, vy:Math.sin(a) * .6 - .4, t:.55 + Math.random() * .2, max:.7, r:.22 + Math.random() * .14}); }
   for(let i = 0; i < (f.boss ? 40 : 10); i++){ const a = Math.random() * TAU, s = Math.random() * 3 + 1; fx.push({x:f.x + .5 + (f.boss ? .5 : 0), y:f.y + .5 + (f.boss ? .5 : 0), vx:Math.cos(a) * s, vy:Math.sin(a) * s, t:.6 + Math.random() * .3, c:f.col, r:3 + Math.random() * 4}); }
   gainXp(Math.round(f.xp * (1 + hubLv('xp') * .1)));
@@ -525,7 +526,7 @@ let hurtFlash = 0;
 function bossTurn(f){
   // 2×2 보스. 예고한 공격을 다음 턴에 실행해요
   const cx = f.x + .5, cy = f.y + .5, dx = run.x - cx, dy = run.y - cy, dist = Math.max(Math.abs(dx), Math.abs(dy));
-  const hpR = f.hp / f.max; if(hpR < .5 && !f.phase){ f.phase = 1; toast(`${J(f.name, '이', '가')} 화가 났어요`, true); sfx('boss'); }
+  const hpR = f.hp / f.max; if(hpR < .5 && !f.phase){ f.phase = 1; toast(`${J(f.name, '이', '가')} 화가 났어요`, true); sfx('boss'); shake = .6; for(let i = 0; i < 3; i++) fx.push({ring:true, x:f.x + 1, y:f.y + 1, t:.5 + i * .15, max:.5 + i * .15, c:'#E0352B'}); fx.push({star:true, x:f.x + 1, y:f.y + .6, t:.4, max:.4, c:'#FF5A4A', s:2.2}); }
   if(f.tele){
     const t = f.tele; f.tele = null;
     if(t.type === 'slam'){ shake = .5; sfx('bomb'); for(const [x, y] of t.cells) fx.push({ring:true, x:x + .5, y:y + .5, t:.35, max:.35, c:f.col}); if(t.cells.some(([x, y]) => x === run.x && y === run.y)) hurt(Math.max(2, Math.round(f.atk * 1.4) - def()), f.name); }
@@ -874,7 +875,12 @@ function drawWorldFlat(dt, t, ox, oy, x0, y0, x1, y1, A){
     if(!vis[i]){ ctx.fillStyle = 'rgba(233,234,239,.62)'; ctx.fillRect(px, py, TS + .5, TS + .5); }
   }
   // 보스 예고
-  for(const f of foes) if(f.tele){ const a = .25 + Math.sin(t * 10) * .12; ctx.fillStyle = `rgba(224,53,43,${a})`; for(const [x, y] of f.tele.cells) ctx.fillRect(ox + x * TS + 2, oy + y * TS + 2, TS - 4, TS - 4); }
+  for(const f of foes) if(f.tele){ const a = .22 + Math.sin(t * 10) * .1;
+    for(const [x, y] of f.tele.cells){ const px = ox + x * TS, py = oy + y * TS; ctx.fillStyle = `rgba(224,53,43,${a})`; ctx.fillRect(px + 2, py + 2, TS - 4, TS - 4);
+      ctx.save(); ctx.beginPath(); ctx.rect(px + 2, py + 2, TS - 4, TS - 4); ctx.clip(); ctx.strokeStyle = 'rgba(224,53,43,.35)'; ctx.lineWidth = TS * .12; const off = (t * TS * .8) % (TS * .5);
+      for(let d = -TS; d < TS * 2; d += TS * .5){ ctx.beginPath(); ctx.moveTo(px + d + off, py); ctx.lineTo(px + d + off - TS, py + TS); ctx.stroke(); } ctx.restore();
+      ctx.strokeStyle = 'rgba(224,53,43,.85)'; ctx.lineWidth = 2; ctx.strokeRect(px + 3, py + 3, TS - 6, TS - 6); }
+    const c0 = f.tele.cells[Math.floor(f.tele.cells.length / 2)]; if(c0){ const px = ox + (c0[0] + .5) * TS, py = oy + (c0[1] + .5) * TS - TS * (.1 + Math.abs(Math.sin(t * 6)) * .12); ctx.fillStyle = '#E0352B'; ctx.beginPath(); ctx.arc(px, py, TS * .2, 0, TAU); ctx.fill(); ctx.fillStyle = '#fff'; ctx.font = `900 ${TS * .28}px Pretendard Variable, sans-serif`; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText('!', px, py + 1); ctx.textBaseline = 'alphabetic'; } }
   // 물건
   for(const it of items){ if(!vis[it.y * mw + it.x] && !seen[it.y * mw + it.x]) continue; if(!vis[it.y * mw + it.x]) ctx.globalAlpha = .5; drawItem(it, ox + (it.x + .5) * TS, oy + (it.y + .5) * TS + Math.sin(t * 3 + it.x) * 2, TS); ctx.globalAlpha = 1; }
   // 적 (보간)
@@ -1032,7 +1038,9 @@ function draw(dt, t){
   ctx.fillStyle = '#E9EAEF'; ctx.fillRect(0, 0, W, H);
   if(!run || !map) return;
   // 카메라
-  cam.x += (run.x - cam.x) * Math.min(1, dt * 12); cam.y += (run.y - cam.y) * Math.min(1, dt * 12);
+  let ctx2 = run.x, cty = run.y;
+  if(bossIntro && boss){ bossIntro.t += dt; const k = bossIntro.t / bossIntro.max; if(k < .78){ ctx2 = boss.x + .5; cty = boss.y + .5; } if(bossIntro.t >= bossIntro.max) bossIntro = null; }
+  cam.x += (ctx2 - cam.x) * Math.min(1, dt * (bossIntro ? 4 : 12)); cam.y += (cty - cam.y) * Math.min(1, dt * (bossIntro ? 4 : 12));
   let sx = 0, sy = 0; if(shake > 0){ sx = (Math.random() - .5) * shake * 16; sy = (Math.random() - .5) * shake * 16; shake = Math.max(0, shake - dt * 2); }
   const ox = W / 2 - (cam.x + .5) * TS + sx, oy = H * .46 - (cam.y + .5) * TS + sy;
   const x0 = Math.max(0, Math.floor(-ox / TS) - 1), y0 = Math.max(0, Math.floor(-oy / TS) - 1), x1 = Math.min(mw, Math.ceil((W - ox) / TS) + 1), y1 = Math.min(mh, Math.ceil((H - oy) / TS) + 1);
@@ -1076,6 +1084,14 @@ function draw(dt, t){
   ctx.fillStyle = 'rgba(255,255,255,.7)'; rr(mmX - 6, mmY - 6, mw * mmS + 12, mh * mmS + 12, 10); ctx.fill();
   for(let y = 0; y < mh; y++) for(let x = 0; x < mw; x++){ const i = y * mw + x; if(!seen[i] || !map[i]) continue; ctx.fillStyle = map[i] === 2 ? '#007AFF' : vis[i] ? '#C9CDD6' : '#E1E3E8'; ctx.fillRect(mmX + x * mmS, mmY + y * mmS, mmS, mmS); }
   ctx.fillStyle = '#FF9500'; ctx.fillRect(mmX + run.x * mmS - 1, mmY + run.y * mmS - 1, mmS + 2, mmS + 2);
+  if(bossIntro && boss){ const k = bossIntro.t / bossIntro.max, bh = Math.min(1, k * 5, (1 - k) * 5) * H * .1;
+    ctx.fillStyle = '#16141F'; ctx.fillRect(0, 0, W, bh); ctx.fillRect(0, H - bh, W, bh);
+    const a = k < .2 ? (k - .08) / .12 : k > .8 ? (1 - k) / .2 : 1; if(a > 0){ ctx.save(); ctx.globalAlpha = Math.max(0, Math.min(1, a)); ctx.textAlign = 'center';
+      const y = H * .7, sc = k < .2 ? 1.15 - (k / .2) * .15 : 1; ctx.translate(W / 2, y); ctx.scale(sc, sc);
+      ctx.fillStyle = '#E0352B'; ctx.font = '800 13px Pretendard Variable, sans-serif'; ctx.fillText('보 스', 0, -44);
+      ctx.font = `900 ${Math.min(52, W * .09)}px Pretendard Variable, sans-serif`; ctx.lineWidth = 8; ctx.strokeStyle = 'rgba(255,255,255,.95)'; ctx.strokeText(boss.name, 0, 0); ctx.fillStyle = '#171719'; ctx.fillText(boss.name, 0, 0);
+      const lw = Math.min(380, W * .6) * Math.min(1, k * 4); const lg = ctx.createLinearGradient(-lw / 2, 0, lw / 2, 0); lg.addColorStop(0, 'rgba(224,53,43,0)'); lg.addColorStop(.5, '#E0352B'); lg.addColorStop(1, 'rgba(224,53,43,0)'); ctx.fillStyle = lg; ctx.fillRect(-lw / 2, 14, lw, 3);
+      ctx.font = '600 15px Pretendard Variable, sans-serif'; ctx.fillStyle = 'rgba(46,47,51,.9)'; ctx.strokeStyle = 'rgba(255,255,255,.9)'; ctx.lineWidth = 4; ctx.strokeText(bossIntro.sub, 0, 40); ctx.fillText(bossIntro.sub, 0, 40); ctx.restore(); } }
   // 피격 붉은 테
   if(hurtFlash > 0){ hurtFlash -= dt; ctx.fillStyle = `rgba(224,53,43,${hurtFlash * .6})`; ctx.fillRect(0, 0, W, H); }
   if(stairFade > 0){ stairFade -= dt * 1.6; ctx.fillStyle = `rgba(242,242,247,${Math.max(0, stairFade)})`; ctx.fillRect(0, 0, W, H); }
