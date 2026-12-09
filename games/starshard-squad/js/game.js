@@ -114,6 +114,8 @@ function updatePlayer(dt){
   const mv = moveVec(), moving = Math.hypot(mv.x, mv.z) > 0.15;
   if(p.hookPull){ const h = p.hookPull; h.t += dt / 0.22; const k = Math.min(1, h.t), q = 1 - (1 - k) * (1 - k); p.x = h.fx + (h.tx - h.fx) * q; p.z = h.fz + (h.tz - h.fz) * q; if(Math.random() < 0.6) parts.emit(p.x, 1, p.z, { n: 1, color: 0x3DD6C9, speed: 0.5, up: 0.2, life: 0.3, grav: 0 }); if(k >= 1){ p.hookPull = null; collideWorld(p); } }
   if(p.counterT > 0){ p.counterT -= dt; if(Math.random() < dt * 18) parts.emit(p.x + (Math.random() - .5) * 1.1, 0.4 + Math.random() * 1.4, p.z + (Math.random() - .5) * 1.1, { n: 1, color: [0xFF8A5C, 0xFFD27A], speed: 0.6, up: 1.2, life: 0.4 }); }
+  if(bl('static')){ const was = p.static || 0; p.static = Math.min(1, was + Math.hypot(p.vx || 0, p.vz || 0) * dt / 16); if(was < 1 && p.static >= 1){ floaters.add(p.x, 2.6, p.z, '찌릿!', 'info'); sfx.zap(); }
+    if(p.static >= 1 && Math.random() < dt * 16) parts.emit(p.x + (Math.random() - .5) * 1.2, 0.3 + Math.random() * 1.6, p.z + (Math.random() - .5) * 1.2, { n: 1, color: [0x9CE6FF, 0xFFFFFF, 0xFFE27A], speed: 3, up: 0.5, life: 0.18, grav: 0 }); }
   if(p.dashBuff > 0){ p.dashBuff -= dt; if(Math.random() < dt * 22) parts.emit(p.x + (Math.random() - .5) * 1.1, 0.3 + Math.random() * 1.4, p.z + (Math.random() - .5) * 1.1, { n: 1, color: [0xBFF5E0, 0xFFFFFF], speed: 2.5, up: 0.4, life: 0.3 }); }
   if(p.cloverT > 0){ p.cloverT -= dt; if(Math.random() < dt * 14) parts.emit(p.x + (Math.random() - .5) * 1.2, 0.4 + Math.random() * 1.6, p.z + (Math.random() - .5) * 1.2, { n: 1, color: [0x7BE495, 0xC8F7D0], speed: 0.5, up: 1.5, life: 0.6 }); }
   if(p.huntT > 0){ p.huntT -= dt; if(p.huntT <= 0) p.hunt = 0; else if(Math.random() < dt * 4 * p.hunt) parts.emit(p.x + (Math.random() - .5) * 1, 0.3 + Math.random() * 1.4, p.z + (Math.random() - .5) * 1, { n: 1, color: [0xFF5A5F, 0xFFB0A8], speed: 1, up: 1.5, life: 0.4 }); }
@@ -201,6 +203,9 @@ function doAttackHit(c){
   if(p.counterT > 0){ const lv = bl('counter'); p.counterT = 0; c = { ...c, mult: (c.mult || 1) * (1.4 + 0.4 * lv) };
     FX.shock(p.x, p.z, 2.6, 0xFF8A5C, { dur: 0.35 }); areaHit(p.x, p.z, 2.6, Math.round(st.atk * 0.4 * lv), { noProc: true, push: 3 });
     floaters.add(p.x, 2.8, p.z, '되받아치기!', 'crit'); statAdd('counters'); if((save.stats.counters || 0) >= 20) unlock('counter20'); }
+  // 정전기: 움직여 모은 전기가 가득 차면 이번 공격이 번개로 튀어요
+  if(p.static >= 1 && bl('static')){ const lv = bl('static'); p.static = 0; const n = chainLightning(p.x, p.z, 2 + lv, Math.round(12 + st.atk * (0.7 + 0.35 * lv)));
+    FX.shock(p.x, p.z, 1.4, 0x9CE6FF, { dur: 0.25 }); if(n){ statAdd('staticZaps', n); if((save.stats.staticZaps || 0) >= 40) unlock('static40'); floaters.add(p.x, 2.8, p.z, '정전기 ×' + n, 'crit'); } }
   const third = p.atkCount % 3 === 0;
   if(c.heavy){ heavyHit(); }
   else if(h.id === 'hunter'){
@@ -1216,6 +1221,7 @@ function chainLightning(x, z, n, dmg){
     if(!best) break; hit.add(best); damageEnemy(best, dmg, { noProc: true }); cx = best.x; cz = best.z; pts.push(new THREE.Vector3(cx, 1.2, cz));
   }
   if(pts.length > 1){ FX.bolt(zig(pts)); pts.slice(1).forEach(q => FX.burst(q.x, 1.2, q.z, 0x9CE6FF, 1.8)); sfx.zap(); }
+  return hit.size;
 }
 function zig(pts){ const out = []; for(let i = 0; i < pts.length - 1; i++){ const a = pts[i], b = pts[i + 1]; for(let k = 0; k < 6; k++){ const t = k / 6; out.push(new THREE.Vector3(lerp(a.x, b.x, t) + (k ? (Math.random() - 0.5) * 0.6 : 0), 1.2 + (k ? (Math.random() - 0.5) * 0.5 : 0), lerp(a.z, b.z, t) + (k ? (Math.random() - 0.5) * 0.6 : 0))); } } out.push(pts[pts.length - 1]); return out; }
 

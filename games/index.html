@@ -429,6 +429,8 @@ h3{font-size:17px;margin:30px 4px 12px}
       {g:'string-echo', t:'회복의 선율로 체력 1번 되찾기', m:st('stringecho.v1', 'mends'), n:1},
       {g:'starshard', t:'거미줄 해골의 그물 2번 피하기', m:st('starshard.save.v1', 'webDodge'), n:2},
       {g:'string-echo', t:'현 줄타기로 구덩이 1번 건너기', m:st('stringecho.v1', 'zips'), n:1},
+      {g:'starshard', t:'정전기 번개로 적 5번 맞히기', m:st('starshard.save.v1', 'staticZaps'), n:5},
+      {g:'string-echo', t:'울림 종으로 적 2마리 얼리기', m:st('stringecho.v1', 'bellStuns'), n:2},
       {g:'ink-garden', t:'컴퍼스 펜 끝으로 얼룩 30번 맞히기', m:st('inkgarden.v2', 'compassHits'), n:30},
       {g:'metronome', t:'좁은 판정으로 1곡 완주', m:st('metrorun.v1', 'tightPasses'), n:1},
       {g:'metronome', t:'울렁 흐름으로 1곡 완주', m:st('metrorun.v1', 'wavePasses'), n:1},
@@ -557,6 +559,8 @@ h3{font-size:17px;margin:30px 4px 12px}
       {g:'string-echo', t:'회복의 선율로 체력 6번 되찾기', m:st('stringecho.v1', 'mends'), n:6},
       {g:'starshard', t:'바닥 거미줄 구르기로 5번 찢기', m:st('starshard.save.v1', 'webTear'), n:5},
       {g:'string-echo', t:'현 줄타기로 구덩이 6번 건너기', m:st('stringecho.v1', 'zips'), n:6},
+      {g:'starshard', t:'정전기 번개로 적 30번 맞히기', m:st('starshard.save.v1', 'staticZaps'), n:30},
+      {g:'string-echo', t:'울림 종으로 적 12마리 얼리기', m:st('stringecho.v1', 'bellStuns'), n:12},
       {g:'ink-garden', t:'컴퍼스 펜 끝으로 얼룩 200번 맞히기', m:st('inkgarden.v2', 'compassHits'), n:200},
       {g:'metronome', t:'좁은 판정으로 3곡 완주', m:st('metrorun.v1', 'tightPasses'), n:3},
       {g:'metronome', t:'울렁 흐름으로 3곡 완주', m:st('metrorun.v1', 'wavePasses'), n:3},
@@ -717,6 +721,8 @@ h3{font-size:17px;margin:30px 4px 12px}
   (function(){
     const box = document.getElementById('news'); if(!box) return;
     const NEWS = [
+      {id:256, g:'starshard', ic:'⚡', t:'새 축복: 정전기', d:'움직이면 정전기가 모여요. 가득 차면 다음 공격이 번개가 되어 근처 적들에게 튀어요'},
+      {id:256, g:'string-echo', ic:'🔔', t:'울림 종', d:'적이 모인 곳 앞에 금빛 종이 서 있어요. 활이나 공명으로 치면 둘레 적이 2.5초 얼어붙어요'},
       {id:255, g:'workshop', ic:'⚙️', t:'새 부적: 톱니 리듬', d:'쓰러뜨릴 때마다 톱니가 한 칸 돌아 피해 +20%(최대 3칸). 4턴 안에 다음 적을 쓰러뜨려 리듬을 이어 가요'},
       {id:255, g:'one-stroke', ic:'📋', t:'오늘의 청소 의뢰', d:'방 고르기 화면에 날마다 의뢰 셋이 와요. 하나 끝낼 때마다 힌트 +1, 셋 다 끝내면 의뢰 도장'},
       {id:254, g:'ink-garden', ic:'🦔', t:'새 보조: 먹물 가시', d:'맞을 때마다 몸에서 먹물 가시가 터져 둘레 얼룩을 되갚아요. 많이 맞을수록 더 아파요'},
