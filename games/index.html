@@ -431,6 +431,8 @@ h3{font-size:17px;margin:30px 4px 12px}
       {g:'metronome', t:'좁은 판정으로 1곡 완주', m:st('metrorun.v1', 'tightPasses'), n:1},
       {g:'workshop', t:'숫돌로 간 날로 6번 때리기', m:st('workshop.v1', 'whetHits'), n:6},
       {g:'one-stroke', t:'멈추지 않고 방 1개 정리하기', m:st('onestroke.v1', 'flowRooms'), n:1},
+      {g:'starshard', t:'별빛 거울로 공격 2번 되돌리기', m:st('starshard.save.v1', 'reflects'), n:2},
+      {g:'string-echo', t:'소리굽쇠 나비 2마리 떨어뜨리기', m:st('stringecho.v1', 'forks'), n:2},
       {g:'one-stroke', t:'번개 배지 1개 받기', m:st('onestroke.v1', 'fastRooms'), n:1},
       {g:'starshard', t:'되받아치기 3번', m:st('starshard.save.v1', 'counters'), n:3},
       {g:'ink-garden', t:'풀칠 수선공 2마리 지우기', m:st('inkgarden.v2', 'menders'), n:2},
@@ -547,6 +549,8 @@ h3{font-size:17px;margin:30px 4px 12px}
       {g:'metronome', t:'좁은 판정으로 3곡 완주', m:st('metrorun.v1', 'tightPasses'), n:3},
       {g:'workshop', t:'숫돌로 간 날로 30번 때리기', m:st('workshop.v1', 'whetHits'), n:30},
       {g:'one-stroke', t:'멈추지 않고 방 5개 정리하기', m:st('onestroke.v1', 'flowRooms'), n:5},
+      {g:'starshard', t:'별빛 거울로 공격 10번 되돌리기', m:st('starshard.save.v1', 'reflects'), n:10},
+      {g:'string-echo', t:'소리굽쇠 나비 6마리 떨어뜨리기', m:st('stringecho.v1', 'forks'), n:6},
       {g:'starshard', t:'되받아치기 15번', m:st('starshard.save.v1', 'counters'), n:15},
       {g:'ink-garden', t:'풀칠 수선공 10마리 지우기', m:st('inkgarden.v2', 'menders'), n:10},
       {g:'workshop', t:'괘종시계 3번 감기', m:st('workshop.v1', 'clocks'), n:3},
@@ -693,6 +697,8 @@ h3{font-size:17px;margin:30px 4px 12px}
   (function(){
     const box = document.getElementById('news'); if(!box) return;
     const NEWS = [
+      {id:250, g:'starshard', ic:'🪞', t:'새 축복: 별빛 거울', d:'날아오는 화살·마법 구슬을 확률로 되돌려 보내요. 되돌린 건 2배로 아파요'},
+      {id:250, g:'string-echo', ic:'🦋', t:'새 적: 소리굽쇠 나비', d:'바로 위에서 굽쇠를 울려 불협 음표를 떨어뜨려요. 떨리면 옆으로! 화살 한 방이면 떨어져요'},
       {id:249, g:'workshop', ic:'🪨', t:'방 사건: 숫돌', d:'연장을 갈면 다음 공격 12번이 40% 더 아파요. 층을 내려가도 이어져요'},
       {id:249, g:'one-stroke', ic:'〰', t:'물 흐르듯 정리', d:'칸 사이 1.6초 안에 멈추지 않고 되돌리기 없이 끝내면 보너스. 5번마다 힌트 +1'},
       {id:248, g:'ink-garden', ic:'📐', t:'12번째 무기: 컴퍼스', d:'얼룩 무리 한가운데 바늘을 꽂고 커다란 원을 그려요. 먹물 발자국과 짝, 진화하면 두 겹 원으로 끌어모아요'},

@@ -156,6 +156,7 @@ export const BLESSINGS = [
   { id: 'gust', fam: 'wind', name: '회오리 구르기', r: 1, max: 2, icon: '🌪️', desc: '구르면 출발한 자리에 회오리가 일어 주변 적을 밀치고 때려요 (겹칠 때마다 더 세게)' },
   { id: 'dashstrike', fam: 'wind', name: '질풍 일격', r: 1, max: 2, icon: '💨', desc: '구른 뒤 1.6초 안의 첫 공격 피해 +50% (겹칠 때마다 +40%), 칼바람이 앞으로 뻗어요' },
   { id: 'hunt', fam: 'blade', name: '사냥 본능', r: 1, max: 2, icon: '🐺', desc: '적을 연달아 쓰러뜨릴수록 공격 +6%·이동 +4%가 쌓여요 (최대 5겹, 겹칠 때마다 유지 +1초)' },
+  { id: 'reflect', fam: 'star', name: '별빛 거울', r: 1, max: 2, icon: '🪞', desc: '날아오는 화살·마법 구슬을 25% 확률로 되돌려 보내요. 되돌린 건 2배로 아파요 (겹칠 때마다 확률 +20%)' },
   { id: 'counter', fam: 'guard', name: '되받아치기', r: 1, max: 2, icon: '🔥', desc: '맞은 뒤 2.5초 안의 첫 공격 피해 +80% (겹칠 때마다 +40%), 둘레 적을 밀쳐 내요' },
   { id: 'brace', fam: 'guard', name: '버팀목', r: 1, max: 1, icon: '🪵', desc: '방마다 한 번, 체력이 30% 아래로 떨어지면 30% 회복' },
 ];
@@ -229,6 +230,7 @@ export const ACH = [
   { id: 'priest20', name: '등불 끄기', desc: '등불 사제 해골 누적 20마리' },
   { id: 'clover20', name: '네잎의 행운', desc: '행운 클로버를 지닌 채 하트를 누적 20개 주워요' },
   { id: 'hunt10', name: '사냥꾼의 피', desc: '사냥 본능을 다섯 겹까지 누적 10번 쌓아요' },
+  { id: 'reflect15', name: '거울 기사', desc: '별빛 거울로 날아온 공격을 누적 15번 되돌려요' },
   { id: 'counter20', name: '불굴의 반격', desc: '되받아치기로 강해진 공격을 누적 20번 해요' },
   { id: 'dash25', name: '질풍 검객', desc: '질풍 일격으로 강해진 공격을 누적 25번 해요' },
   { id: 'star10', name: '별똥 비 읽기', desc: '별똥 점성 해골의 별똥 네 개를 한 번도 안 맞고 누적 10번 피해요' },
