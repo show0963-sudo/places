@@ -112,7 +112,7 @@ function updatePlayer(dt){
   p.comboT -= dt; if(p.comboT <= 0) p.combo = 0;
   p.hitComboT -= dt; if(p.hitComboT <= 0 && p.hitCombo){ p.hitCombo = 0; UI.combo(0); }
   const mv = moveVec(), moving = Math.hypot(mv.x, mv.z) > 0.15;
-  let speed = st.spd;
+  let speed = st.spd * (p.tailT > 0 ? 1.25 : 1); if(p.tailT > 0){ p.tailT -= dt; if(Math.random() < 0.3) parts.emit(p.x, 0.3, p.z, { n: 1, color: [0xBFF5C8, 0x8FE3A8], speed: 1.5, up: 1, life: 0.5 }); }
   // 입력 처리
   p.ultLock = Math.max(0, p.ultLock - dt); p.guardT = Math.max(0, p.guardT - dt);
   const free = p.state === 'idle' || p.state === 'move';
@@ -198,6 +198,7 @@ function doAttackHit(c){
     // 칼자국 효과
     slashFx(p.x, p.z, p.face, st.range, h.arc, h.id === 'barbarian' ? 0xFFC59A : 0xD6ECFF);
     if(hitAny && c.mult > 1.3){ hitstop = 0.06; shake(0.25); }
+    if(bl('echo') && Math.random() < 0.2 * bl('echo')){ const f0 = p.face, mult = 0.4 + 0.2 * bl('echo'); later(0.22, () => { if(p.dead) return; meleeArc(p.x, p.z, f0, st.range * 1.1, h.arc, st.atk * c.mult * mult, { push: 0.5 }); slashFx(p.x, p.z, f0, st.range * 1.1, h.arc, 0xB49CFF); sfx.swing(); }); }
   }
   if(bl('spark') && Math.random() < 0.2 * bl('spark') + 0.0){ shoot(p.x, p.z, p.face + (Math.random() - 0.5) * 0.4, { team: 'p', speed: 16, dmg: st.atk * 0.6, r: 0.35, kind: 'star', life: 0.9 }); }
   if(bl('chain') && third){ chainLightning(p.x, p.z, 3 + bl('chain') - 1, 18 * bl('chain') + st.atk * 0.5); }
@@ -640,6 +641,8 @@ function killEnemy(e){
   dropCoins(e.x, e.z, coins);
   if(Math.random() < (e.elite ? 0.5 : 0.045)) dropPickup(e.x, e.z, 'heart');
   if(bl('leech')) healPlayer(bl('leech'), true);
+  if(bl('meteor')){ r.metK = (r.metK || 0) + 1; if(r.metK % 15 === 0){ const tg = enemies.filter(o => !o.dead && o !== e && o.state !== 'spawn').sort((a, b) => dist(a, P) - dist(b, P))[0] || e; const tx = tg.x, tz = tg.z; tele.circle(tx, tz, 4, 0.6, { color: 0xB49CFF, onDone: () => meteorHit(tx, tz) }); FX.meteor(tx, tz, 0.6, 0xB49CFF); banner('', '☄️ 유성 부름', 0.8); } }
+  if(bl('nova') && e.freeze > 0){ const R = 3 + bl('nova'); FX.shock(e.x, e.z, R, 0x9CE6FF, { dur: 0.45 }); for(const o of enemies){ if(o === e || o.dead || o.boss || o.freeze > 0) continue; if(Math.hypot(o.x - e.x, o.z - e.z) < R){ o.freeze = 1.2; freezeFx(o); } } }
   if(setLv('elem') >= 5 && e.poison > 0){ let n = 0; for(const o of enemies){ if(o === e || o.dead || o.hp <= 0 || n >= 4) continue; if(Math.hypot(o.x - e.x, o.z - e.z) < 4){ o.poison = 3; o.poisonDps = Math.max(o.poisonDps || 0, e.poisonDps || G.run.stats.atk * 0.4); n++; } } if(n) parts.emit(e.x, 0.6, e.z, { n: 14, color: [0xAF52DE, 0x7CFC9A], speed: 5, up: 1.5 }); }
   if(bl('boom') && Math.random() < 0.25 * bl('boom')){ later(0.15, () => { areaHit(e.x, e.z, 3.2, 25 + G.run.stats.atk, { push: 2, noProc: true }); parts.emit(e.x, 0.6, e.z, { n: 24, color: [0xFF9500, 0xFFD23F, 0xFFFFFF], speed: 8, up: 4, life: 0.6 }); ringFx(e.x, e.z, 3.2, 0xFF9500); sfx.boom(); }); }
 }
@@ -920,6 +923,7 @@ function hurtPlayer(amt, src){
   if(bl('thorns')) areaHit(p.x, p.z, 3, 15 * bl('thorns'), { noProc: true, push: 2 });
   if(p.state === 'idle' || p.state === 'move'){ play(p.ch, 'Hit_A', { loop: false, restart: true, speed: 1.6 }); p.state = 'idle'; }
   p.hitCombo = 0; UI.combo(0);
+  if(bl('brace') && !p.braceUsed && p.hp > 0 && p.hp < p.maxHp * 0.3){ p.braceUsed = true; healPlayer(Math.round(p.maxHp * 0.3)); p.iframe = Math.max(p.iframe, 1); floaters.add(p.x, 3, p.z, '버팀목!', 'info'); parts.emit(p.x, 1, p.z, { n: 24, color: [0x8FE3A8, 0xFFFFFF], speed: 5, up: 3, life: 0.7 }); sfx.legend(); }
   if(p.hp <= 0){
     if(r.revives > 0){ r.revives--; p.hp = Math.round(p.maxHp * 0.5); p.iframe = 2.5; unlock('revived'); banner('다시 일어났어요!', '', 1.2); sfx.legend(); areaHit(p.x, p.z, 5, 999, { push: 5, noProc: true }); parts.emit(p.x, 1, p.z, { n: 60, color: [0xFFE27A, 0xFFFFFF], speed: 10, up: 6, life: 1.2 }); play(p.ch, 'Cheer', { loop: false, restart: true }); return; }
     p.hp = 0; p.dead = true; play(p.ch, 'Death_A', { loop: false, restart: true }); sfx.lose(); slowmo = 1.5;
@@ -1057,7 +1061,7 @@ function loadRoom(){
   ambient = new FX.Ambient(isl.id, arena.R);
   P.x = 0; P.z = arena.R - 4; P.face = Math.PI; P.vx = P.vz = P.kx = P.kz = 0; P.state = 'idle'; P.ch.obj.position.set(P.x, 0, P.z);
   E.camTarget.set(P.x, 0, P.z);
-  P.shieldUp = bl('shield') > 0 || setLv('guard') >= 5; r.hitThisRoom = false; roomCleared = false; roomActive = true; waveQueue = []; waveCd = 1.2; portal = null;
+  P.shieldUp = bl('shield') > 0 || setLv('guard') >= 5; P.braceUsed = false; P.tailT = bl('tail') ? 4 + bl('tail') * 2 : 0; r.hitThisRoom = false; roomCleared = false; roomActive = true; waveQueue = []; waveCd = 1.2; portal = null;
   UI.place(); UI.rooms();
   playMusic(kind === 'boss' ? 6 : isl.music);
   const title = r.diff === 'tower' ? `끝없는 탑 ${r.floor + 1}층` : (r.room === 0 ? isl.name : (kind === 'boss' ? '보스 방' : kind === 'elite' ? '정예 방' : kind === 'fork' ? '갈림길' : '전투 방'));
@@ -1457,5 +1461,5 @@ async function boot(){
 G.startRun = startRun; G.skipTut = skipTut; G.quitToCamp = quitToCamp; G.enterCamp = enterCamp; G.buildCampHeroes = buildCampHeroes; G.cheer = cheerSelected; G.unlock = unlock; G.statAdd = statAdd; G.input = input;
 G.recompute = () => recompute();
 G.debug = { get info(){ const r = E.renderer.info; return { calls: r.render.calls, tris: r.render.triangles, geos: r.memory.geometries, tex: r.memory.textures }; }, get st(){ return { roomActive, roomCleared, wq: waveQueue.length, waveCd, portal: !!portal, timers: timers.length }; }, get P(){ return P; }, get enemies(){ return enemies; }, get pickups(){ return pickups; }, get arena(){ return arena; }, killAll(){ enemies.forEach(e => { if(!e.boss) killEnemy(e); else e.hp = 0; }); waveQueue = []; }, skip(n){ for(let i = 0; i < n; i++){ G.run.room++; if(G.run.room >= 5){ G.run.room = 0; G.run.island++; } } loadRoom(); }, god(){ P.maxHp = 99999; P.hp = 99999; } };
-window.__G = G; Object.defineProperty(window, '__P', { get: () => P }); window.__dbg = { aimDir, moveVec, loadRoom, damageEnemy, spawnEnemy, get enemies(){ return enemies; }, input, openPick, takeBlessing, setLv, get orbiters(){ return orbiters; } };
+window.__G = G; Object.defineProperty(window, '__P', { get: () => P }); window.__dbg = { aimDir, moveVec, loadRoom, damageEnemy, hurtPlayer, spawnEnemy, get enemies(){ return enemies; }, input, openPick, takeBlessing, setLv, get orbiters(){ return orbiters; } };
 boot();

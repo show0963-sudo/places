@@ -129,6 +129,11 @@ export const BLESSINGS = [
   { id: 'giantkill', fam: 'star', name: '거인 사냥꾼', r: 2, max: 1, icon: '🏹', desc: '보스·정예에게 주는 피해 +35%' },
   { id: 'dodgecd', fam: 'wind', name: '날쌘 몸놀림', r: 0, max: 3, icon: '🐇', desc: '구르기 재사용 -20%' },
   { id: 'armor', fam: 'guard', name: '두꺼운 망토', r: 0, max: 3, icon: '🧥', desc: '받는 피해 -8%' },
+  { id: 'meteor', fam: 'star', name: '유성 부름', r: 2, max: 1, icon: '☄️', desc: '적을 15명 쓰러뜨릴 때마다 유성이 떨어져요' },
+  { id: 'echo', fam: 'blade', name: '메아리 베기', r: 1, max: 2, icon: '🔁', desc: '근접 공격이 20% 확률로 한 번 더 울려요 (피해 60%, 겹칠 때마다 +20%)' },
+  { id: 'nova', fam: 'elem', name: '서리 폭발', r: 1, max: 2, icon: '🧊', desc: '얼어 있던 적이 쓰러지면 주변 적을 얼려요' },
+  { id: 'tail', fam: 'wind', name: '순풍', r: 0, max: 2, icon: '🍃', desc: '방에 들어서면 6초 동안 이동 +25% (겹칠 때마다 +2초)' },
+  { id: 'brace', fam: 'guard', name: '버팀목', r: 1, max: 1, icon: '🪵', desc: '방마다 한 번, 체력이 30% 아래로 떨어지면 30% 회복' },
 ];
 // 축복 갈래: 서로 다른 축복을 3개·5개 모으면 세트 효과가 켜져요
 export const FAMILIES = {
