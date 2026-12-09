@@ -84,15 +84,15 @@ export const ROOM_PLAN = ['battle', 'battle', 'fork', 'elite', 'boss'];
 // 보스: 기본 모델, 크기, 체력, 기술 목록
 export const BOSSES = {
   bonecaptain: { name: '뼈다귀 대장', model: 'Skeleton_Warrior', weapon: 'Skeleton_Axe', shield: 'Skeleton_Shield_Small_A', scale: 2.2, hp: 900, dmg: 18, spd: 3.2, color: 0xFFB13B,
-    moves: ['slam', 'spin', 'charge', 'summon'], p2: ['slam', 'spin', 'charge', 'summon', 'quake'] },
+    moves: ['slam', 'spin', 'charge', 'summon'], p2: ['slam', 'bonecross', 'spin', 'charge', 'summon', 'quake', 'bonecross'], sig: { bonecross: '뼈 십자 베기' } },
   archer: { name: '물안개 쇠뇌수', model: 'Skeleton_Rogue', weapon: 'Skeleton_Crossbow', scale: 2.1, hp: 1100, dmg: 15, spd: 4.2, color: 0x5FE0C8,
-    moves: ['fan', 'dash', 'volley', 'fan'], p2: ['fan', 'dash', 'volley', 'ring', 'summon'] },
+    moves: ['fan', 'dash', 'volley', 'fan'], p2: ['fan', 'snipe', 'dash', 'volley', 'ring', 'summon', 'snipe'], sig: { snipe: '안개 저격' } },
   witch: { name: '호박 등불 마녀', model: 'Skeleton_Mage', weapon: 'Skeleton_Staff', scale: 2.2, hp: 1300, dmg: 16, spd: 3.0, color: 0xFF8A2B,
-    moves: ['ring', 'rain', 'blink', 'summon'], p2: ['ring', 'rain', 'blink', 'spiral', 'summon'] },
+    moves: ['ring', 'rain', 'blink', 'summon'], p2: ['ring', 'pumpkins', 'rain', 'blink', 'spiral', 'summon', 'pumpkins'], sig: { pumpkins: '호박등 폭죽' } },
   giant: { name: '바위 거인 해골', model: 'Skeleton_Minion', weapon: 'Skeleton_Blade', scale: 2.8, hp: 1700, dmg: 22, spd: 2.8, color: 0x9AA7C7,
-    moves: ['slam', 'rain', 'quake', 'charge'], p2: ['slam', 'rain', 'quake', 'charge', 'spin'] },
+    moves: ['slam', 'rain', 'quake', 'charge'], p2: ['slam', 'rockfall', 'rain', 'quake', 'charge', 'spin', 'rockfall'], sig: { rockfall: '산사태' } },
   king: { name: '별 도둑 해골왕', model: 'Skeleton_Mage', weapon: 'Skeleton_Staff', shield: 'Skeleton_Shield_Large_A', scale: 2.5, hp: 2400, dmg: 20, spd: 3.4, color: 0xB48CFF, crown: true,
-    moves: ['ring', 'slam', 'fan', 'rain', 'summon'], p2: ['spiral', 'quake', 'blink', 'volley', 'rain', 'summon', 'charge'] },
+    moves: ['ring', 'slam', 'fan', 'rain', 'summon'], p2: ['spiral', 'starjudge', 'quake', 'blink', 'volley', 'rain', 'starjudge', 'summon', 'charge'], sig: { starjudge: '별조각 심판' } },
 };
 
 // 축복 (r: 0 일반, 1 희귀, 2 전설). max: 최대 겹치기
@@ -176,6 +176,7 @@ export const ACH = [
   { id: 'h_rogue', name: '그림자 발걸음', desc: '도적으로 원정을 끝내요' },
   { id: 'nohit', name: '털끝 하나', desc: '한 번도 맞지 않고 전투 방을 깨요' },
   { id: 'nohitboss', name: '완벽한 춤', desc: '한 번도 맞지 않고 보스를 물리쳐요' },
+  { id: 'sigdodge', name: '필살기 읽기', desc: '보스 필살기를 맞지 않고 5번 넘겨요' },
   { id: 'combo30', name: '멈추지 않는 칼', desc: '연속 30번 맞혀요' },
   { id: 'crit500', name: '급소 전문가', desc: '치명타 누적 500번' },
   { id: 'rich', name: '두둑한 주머니', desc: '한 판에 동전 600개를 모아요' },
