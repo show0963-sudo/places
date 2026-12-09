@@ -128,6 +128,7 @@ const ACH = [
   {id:'chain1', name:'첫 별자리', desc:'별자리 음표 셋을 모두 좋아요 이상으로 이어요'},
   {id:'chain30', name:'밤하늘 지도', desc:'별자리를 누적 30개 이어요'},
   {id:'goldBar10', name:'황금 박자', desc:'황금 마디를 모두 완벽으로 누적 10번 연주해요'},
+  {id:'paceWin', name:'어제의 나를 넘어', desc:'최고 기록 페이스와 겨뤄 새 최고 기록을 세워요'},
   {id:'heart25', name:'두근두근', desc:'하트 음표를 좋아요 이상으로 누적 25개 눌러요'},
   {id:'heartSave', name:'기사회생', desc:'체력이 30% 아래일 때 하트 음표로 살아나요'},
   {id:'gold30', name:'금화 연주', desc:'금화 음표를 완벽으로 누적 30개 눌러요'},
@@ -463,6 +464,7 @@ function begin(track){
   startAt = clock() + .5;
   life = 100; combo = 0; maxCombo = 0; counts = {p:0, g:0, o:0, m:0}; wsum = 0; judged = 0; pts = 0; fx = []; texts = []; tempoDevs = []; hitLog = []; goldC = 0; heartC = 0; crowd = {hype:0, enc:false, jump:0}; newAch = []; fever = 0; feverK = 0; ripples = []; pops = []; bossRage = 0; bossHp = cur.song.boss ? 1 : 0; bossBroken = false; bossHitT = 0;
   pressed = [false, false]; lastBeatInt = -99; missFlash = 0;
+  paceRec = []; paceBest = null; paceShow = 0; paceTick.on = false; if(mode === 'song' && !learner()){ try{ paceBest = JSON.parse(localStorage.getItem('metrorun.pace.' + cur.key) || 'null'); }catch(e){} }
   state = 'play';
   SCREENS.forEach(s => $(s).classList.remove('on'));
   $('hud').hidden = false; $('taps').hidden = H > W * 1.15 || IS_TOUCH; $('taps').classList.remove('fade');
@@ -670,6 +672,19 @@ function updateHud(){
   $('vig').style.opacity = clamp(missFlash * 2, 0, 1) * .8 + (life < 25 && mode !== 'tempo' ? .35 : 0);
 }
 function totalJudge(){ return T.heads + T.holds; }
+// 최고 기록 페이스: 마디마다 점수를 남겨 두고, 다음 판에서 같은 마디의 내 최고 기록과 겨뤄요
+let paceRec = [], paceBest = null, paceShow = 0;
+function paceTick(beat, dt){
+  if(mode !== 'song' || state !== 'play' || !totalJudge()) return; const bi = Math.floor(beat / 4); if(bi < 0) return;
+  paceRec[bi] = Math.round(currentScore() / 100) * 100;
+  if(paceBest){ let j = Math.min(bi, paceBest.length - 1); while(j > 0 && paceBest[j] == null) j--; const b = paceBest[j]; if(b != null){ const d = paceRec[bi] - b; paceShow += (d - paceShow) * Math.min(1, dt * 6); paceTick.on = true; } }
+}
+function drawPace(){
+  if(!paceBest || !paceTick.on || state !== 'play') return; const d = Math.round(paceShow / 100) * 100, up = d >= 0;
+  const txt = `${up ? '▲' : '▼'} 최고 기록보다 ${up ? '+' : '−'}${Math.abs(d).toLocaleString()}`; ctx.font = '800 13px ' + FONT; const w = ctx.measureText(txt).width + 26, x = W - w - 16, y = 74;
+  ctx.fillStyle = up ? 'rgba(52,199,89,.14)' : 'rgba(224,53,43,.12)'; roundRect(x, y, w, 26, 13); ctx.fill(); ctx.strokeStyle = up ? 'rgba(52,199,89,.5)' : 'rgba(224,53,43,.45)'; ctx.lineWidth = 1.2; roundRect(x, y, w, 26, 13); ctx.stroke();
+  ctx.fillStyle = up ? '#1E8E3E' : '#C62D23'; ctx.textAlign = 'left'; ctx.textBaseline = 'middle'; ctx.fillText(txt, x + 13, y + 13.5); ctx.textBaseline = 'alphabetic'; ctx.textAlign = 'center';
+}
 function currentScore(){ const tot = totalJudge(); if(!tot) return 0; return Math.round(900000 * wsum / tot + 100000 * maxCombo / tot); }
 function tempoAcc(){ if(!tempoDevs.length) return 0; const avg = tempoDevs.reduce((a, b) => a + Math.abs(b), 0) / tempoDevs.length; const missRate = counts.m / Math.max(1, T.heads); return clamp(100 - avg * 1000 / 1.5 - missRate * 100, 0, 100); }
 function gradeOf(s){ return s >= 990000 ? 'S+' : s >= 950000 ? 'S' : s >= 900000 ? 'A' : s >= 800000 ? 'B' : s >= 700000 ? 'C' : 'D'; }
@@ -695,6 +710,7 @@ function end(pass){
       grant('first'); save.stats.passed++;
       const rec = {score:Math.max(old.score, score), stars:Math.max(old.stars || 0, stars), pass:true, fc:old.fc || fc, ap:old.ap || ap, grade:score >= old.score ? grade : old.grade};
       save.best[k] = rec;
+      if(score > old.score){ if(paceBest && old.score){ save.stats.paceWins = (save.stats.paceWins || 0) + 1; grant('paceWin'); unl.push('최고 기록 페이스를 넘어섰어요'); } try{ localStorage.setItem('metrorun.pace.' + k, JSON.stringify(paceRec.map(v => v == null ? null : v))); }catch(e){} }
       coins = Math.floor(score / 25000) + stars * 4 + (wasPassed ? 0 : 20) + (cur.song.boss ? 10 : 0);
       if(cur.song.boss) grant('b' + cur.si);
       if(goldC){ coins += goldC; unl.push(`금화 음표 ${goldC}개 · 동전 +${goldC}`); }
@@ -1226,7 +1242,7 @@ function render(dt){
   ctx.save(); if(shake > 0) ctx.translate((Math.random() - .5) * shake * 10, (Math.random() - .5) * shake * 10);
   drawBg(now, beat, stage, sp);
   drawStageFx(now, beat, stage, sp, dt);
-  drawNotes(now, sp, stage);
+  drawNotes(now, sp, stage); paceTick(beat, dt);
   drawCrowd(now, beat, stage, dt);
   const gy = groundY(), hx = hitX();
   // 꼬리
@@ -1294,6 +1310,7 @@ function render(dt){
     ctx.font = '900 ' + (p.big ? (W < 500 ? 34 : 46) : (W < 500 ? 22 : 28)) + 'px ' + FONT; ctx.lineWidth = 6; ctx.strokeStyle = 'rgba(255,255,255,.9)'; ctx.strokeText(p.s, 0, 0);
     ctx.fillStyle = p.dim ? 'rgba(55,56,60,.7)' : p.warn ? '#E0352B' : p.boss ? '#171719' : p.big ? stage.acc : '#FF9F1C'; ctx.fillText(p.s, 0, 0); ctx.restore(); }
   pops = pops.filter(p => p.t > 0);
+  drawPace();
   // 콤보
   if(combo >= 5 && mode !== 'tempo'){ ctx.fillStyle = 'rgba(23,23,25,.82)'; ctx.font = '800 ' + (W < 500 ? 34 : 44) + 'px ' + FONT; ctx.fillText(combo, W / 2, H * .3); ctx.font = '600 13px ' + FONT; ctx.fillStyle = 'rgba(55,56,60,.7)'; ctx.fillText('콤보', W / 2, H * .3 + 20); }
   // 세기
