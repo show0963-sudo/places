@@ -52,6 +52,7 @@ const ICON = {
   rain:'<path d="M7 14a4 4 0 010-8 5 5 0 019.6-1A3.5 3.5 0 0117 14H7z" fill="currentColor"/><path d="M8 17l-1 3M12 17l-1 3M16 17l-1 3" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>',
   umbrella:'<path d="M3 12a9 9 0 0118 0H3z" fill="currentColor"/><path d="M12 12v6a2 2 0 004 0" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>',
   plane:'<path d="M3 11l18-7-6 17-3.5-6.5z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/><path d="M11.5 14.5L21 4" stroke="currentColor" stroke-width="1.6"/>',
+  thorn:'<circle cx="12" cy="12" r="4.2" fill="currentColor"/><path d="M12 2v5M12 17v5M2 12h5M17 12h5M5 5l3.5 3.5M15.5 15.5L19 19M19 5l-3.5 3.5M8.5 15.5L5 19" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>',
   shield:'<path d="M12 2l8 3v6c0 5-3.5 9-8 11-4.5-2-8-6-8-11V5z" fill="currentColor"/><circle cx="12" cy="11" r="3.2" fill="#fff" opacity=".85"/>',
   trail:'<ellipse cx="8" cy="15" rx="3" ry="4.5" fill="currentColor"/><ellipse cx="16" cy="8" rx="3" ry="4.5" fill="currentColor"/><circle cx="5" cy="9" r="1.3" fill="currentColor"/><circle cx="13" cy="2.6" r="1.3" fill="currentColor"/>',
   sharpen:'<path d="M4 20l3-7 9-9 4 4-9 9z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/><path d="M4 20l3-1.2L5.2 17z" fill="currentColor"/><path d="M14 6l4 4" stroke="currentColor" stroke-width="1.6"/>',
@@ -122,6 +123,7 @@ const PASSIVES = {
   wind:  {name:'순풍', desc:'날아가는 무기 속도 +12%, 이동 속도 +3%'},
   sharpen:{name:'연필깎이', desc:'얼룩을 지우면 가끔 연필밥이 터져 둘레 얼룩도 깎아요 (레벨마다 확률 +5%)'},
   shield:{name:'인주 방패', desc:'몇 초마다 붉은 인주 막이 생겨 한 번 맞는 걸 막고, 둘레 얼룩을 밀쳐 내요 (레벨마다 더 자주)'},
+  thorn: {name:'먹물 가시', desc:'맞으면 몸에서 먹물 가시가 터져 둘레 얼룩을 되갚아 밀쳐 내요 (레벨마다 더 넓고 세게, 받은 피해만큼 더 아파요)'},
   trail: {name:'먹물 발자국', desc:'대시한 자리에 먹 자국이 남아 밟은 얼룩을 지워요 (레벨마다 피해·크기 +)'}
 };
 const MAX_W = 5, MAX_P = 5, SLOTS_W = 4, SLOTS_P = 4;
@@ -181,6 +183,8 @@ const ACH = [
   {id:'fuseChain', name:'연쇄 폭죽', desc:'먹물 폭죽 한 번으로 얼룩 5마리를 한꺼번에 날려요', ink:60},
   {id:'thief5',   name:'자루 되찾기',     desc:'조각을 8개 넘게 담은 조각 도둑을 누적 5마리 잡아요', ink:60},
   {id:'shield30', name:'붉은 인주', desc:'인주 방패로 공격을 누적 30번 막기'},
+  {id:'thorn150', name:'먹물 가시', desc:'먹물 가시로 얼룩을 누적 150번 되갚기'},
+  {id:'thornBig', name:'고슴도치', desc:'먹물 가시 한 번에 얼룩 8마리 이상 맞히기'},
   {id:'trail300', name:'먹물 발자국', desc:'먹물 발자국으로 얼룩을 누적 300번 맞히기'},
   {id:'split60',  name:'갈래갈래', desc:'갈래 먹방울 조각을 누적 60개 지우기'},
   {id:'mender15', name:'풀 떼기', desc:'풀칠 수선공을 누적 15마리 지우기'},
@@ -703,6 +707,11 @@ function hurtPlayer(dmg){
     return; }
   dmg *= Math.pow(.92, P.p.umbrella || 0);
   P.hp -= dmg; P.inv = .6; lastHitAt = time;
+  if(P.p.thorn && P.hp > 0){ const lv = P.p.thorn, R = 110 + lv * 14, td = 10 + lv * 8 + P.lv * 1.2 + dmg * .8; let n = 0; // 먹물 가시: 맞은 만큼 되갚아요
+    bfx.push({ring:true, x:P.x, y:P.y, t:0, max:.35, r:R, col:'#5A3FD0', w:5}); puff(P.x, P.y, '#5A3FD0', 10 + lv * 2, 300);
+    for(let i = 0; i < 12; i++){ const a = i / 12 * TAU; parts.push({x:P.x + Math.cos(a) * 14, y:P.y + Math.sin(a) * 14, vx:Math.cos(a) * R * 3.2, vy:Math.sin(a) * R * 3.2, t:.28, max:.28, col:'#5A3FD0', r:3.5}); }
+    for(const e of enemies){ if(e.dead) continue; const dx = e.x - P.x, dy = e.y - P.y, d = Math.hypot(dx, dy) || 1; if(d < R + e.r){ damage(e, e.boss ? td * .5 : td, dx / d * 360, dy / d * 360, 'thorn'); n++; } }
+    if(n){ save.stats.thornHits = (save.stats.thornHits || 0) + n; if(save.stats.thornHits >= 150) grantAch('thorn150'); if(n >= 8) grantAch('thornBig'); texts.push({x:P.x, y:P.y - 44, v:'가시 ×' + n, t:.8}); } }
   if(save.set.shake) shake = Math.max(shake, .25);
   sfx('hurt'); vibrate(30);
   if(P.hp <= 0){
@@ -2356,7 +2365,7 @@ setupDemo(); showScreen('scrTitle');
 requestAnimationFrame(loop);
 
 // 시험용 훅
-window.__ink = {sfx, makeEnemy, damage, killEnemy, get critters(){ return critters; }, get flowers(){ return flowers; }, get tapes(){ return tapes; }, get bfx(){ return bfx; }, get goo(){ return goo; }, get state(){ return state; }, sizes:() => ({flowers:flowers.length, parts:parts.length, stains:stains.length, gems:gems.length, texts:texts.length, bullets:bullets.length, eshots:eshots.length, pools:pools.length, trail:(P.trail || []).length}), get gems(){ return gems; }, get compasses(){ return compasses; }, get P(){ return P; }, get enemies(){ return enemies; }, get save(){ return save; },
+window.__ink = {hurtPlayer, sfx, makeEnemy, damage, killEnemy, get critters(){ return critters; }, get flowers(){ return flowers; }, get tapes(){ return tapes; }, get bfx(){ return bfx; }, get goo(){ return goo; }, get state(){ return state; }, sizes:() => ({flowers:flowers.length, parts:parts.length, stains:stains.length, gems:gems.length, texts:texts.length, bullets:bullets.length, eshots:eshots.length, pools:pools.length, trail:(P.trail || []).length}), get gems(){ return gems; }, get compasses(){ return compasses; }, get P(){ return P; }, get enemies(){ return enemies; }, get save(){ return save; },
   get time(){ return time; }, set time(v){ time = v; while(events.length && events[0].t < v - 1) events.shift(); },
   get boss(){ return boss; }, start:(c, s) => { selChar = c || 'blue'; selStage = s || 0; startRun(); }, give:(k, n) => { for(let i = 0; i < (n || 1); i++){ if(WEAPONS[k]) P.w[k] = Math.min(MAX_W, (P.w[k] || 0) + 1); else P.p[k] = Math.min(MAX_P, (P.p[k] || 0) + 1); } recalc(); renderSlots(); },
   chest:() => openChest(false), unlockAll:() => { ACH.forEach(a => save.ach[a.id] = 1); persist(); }};
