@@ -273,3 +273,26 @@ textarea{resize:vertical;min-height:72px}
 .tier{border:0;border-radius:16px;padding:12px;background:var(--chip-bg);text-align:left;cursor:pointer;display:flex;flex-direction:column;gap:2px}
 .tier small{color:var(--txt-3);font-size:12px}
 .tier.on{background:var(--accent);color:#fff}.tier.on small{color:rgba(255,255,255,.85)}
+/* 종목 검색 */
+.stk{position:relative;display:flex;flex-direction:column;gap:4px;font-size:13px;color:var(--txt-2);font-weight:600}
+.stk-box{position:relative}
+.stk-box>.i{position:absolute;left:11px;top:50%;transform:translateY(-50%);width:17px;height:17px;color:var(--txt-3);pointer-events:none}
+.stk-box input[type=search]{padding-left:34px;-webkit-appearance:none;appearance:none}
+.stk-box input[type=search]::-webkit-search-cancel-button{cursor:pointer}
+.stk-list{position:absolute;left:0;right:0;top:calc(100% + 4px);z-index:6;max-height:288px;overflow:auto;padding:6px;border-radius:16px;background:var(--bg-opaque,var(--bg-s1,#fff));box-shadow:0 0 0 1px var(--line-soft),0 14px 34px rgba(0,0,0,.16);-webkit-backdrop-filter:var(--gl-blur);backdrop-filter:var(--gl-blur)}
+.stk-it{display:grid;grid-template-columns:1fr auto;grid-template-areas:"n c" "m c";gap:1px 10px;width:100%;text-align:left;border:0;background:none;padding:9px 10px;border-radius:11px;cursor:pointer}
+.stk-it:hover,.stk-it.on{background:var(--accent-soft)}
+.stk-n{grid-area:n;font-size:14px;font-weight:700;color:var(--txt);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.stk-m{grid-area:m;font-size:12px;font-weight:500;color:var(--txt-3)}
+.stk-c{grid-area:c;align-self:center;font-size:11px;font-weight:700;color:var(--accent);background:var(--chip-bg);padding:3px 7px;border-radius:999px}
+.stk-empty{padding:12px 10px;font-size:13px;font-weight:500;color:var(--txt-3)}
+.stk-note{font-size:12px;font-weight:500;color:var(--txt-3);min-height:16px}
+.stk-note b{color:var(--txt);font-weight:700}
+.stk-note .up{color:var(--up)} .stk-note .down{color:var(--down)}
+.stk-in{position:relative;display:block}
+.stk-in input{padding-right:40px}
+.stk-q{position:absolute;right:4px;top:50%;transform:translateY(-50%);width:32px;height:32px;border:0;border-radius:9px;background:none;color:var(--accent);display:grid;place-items:center;cursor:pointer}
+.stk-q:hover{background:var(--accent-soft)}
+.stk-q .i{width:17px;height:17px}
+.stk-q.spin .i{animation:stkspin .8s linear infinite}
+@keyframes stkspin{to{transform:rotate(360deg)}}
