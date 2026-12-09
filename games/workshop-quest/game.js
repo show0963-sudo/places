@@ -156,6 +156,8 @@ const ACH = [
   {id:'gacha10', name:'뽑기 단골', desc:'캡슐 뽑기를 누적 10번 돌려요'},
   {id:'gachaJack', name:'대박 캡슐', desc:'캡슐 뽑기에서 장비 캡슐을 뽑아요'},
   {id:'anvil5', name:'떠돌이 대장장이', desc:'떠돌이 모루에서 장비를 누적 5번 두드려요'},
+  {id:'bounty5', name:'현상금 사냥꾼', desc:'현상수배된 적을 제때 누적 5마리 잡아요'},
+  {id:'bountyFast', name:'번개 체포', desc:'수배서를 뜯고 12턴 안에 수배범을 잡아요'},
   {id:'shadow5', name:'그림자 몰이', desc:'벽에 막힌 따라쟁이 그림자를 누적 5마리 쓰러뜨려요'},
   {id:'spark10', name:'찌릿찌릿', desc:'튀는 전선 불꽃으로 적을 누적 10마리 쓰러뜨려요'},
   {id:'tmap5', name:'보물 사냥꾼', desc:'보물 지도의 붉은 X에서 보물을 누적 5번 파내요'},
@@ -358,7 +360,7 @@ function buildFloor(){
     for(let i = 0; i < 4; i++){ const r = pick(rooms), x = r.x + ri(0, r.w - 1), y = r.y + ri(0, r.h - 1); if(map[y * mw + x] === 1 && !itemAt(x, y)) items.push({x, y, k:'gold', v:Math.round((ri(3, 8) + run.floor) * (modIs('dark') ? 1.6 : 1))}); }
     // 방 사건: 커피 머신, 수상한 공구함, 도전의 종 (2층부터 한 층에 하나쯤)
     if(run.floor >= 3 && R() < .32){ for(let k = 0; k < 20; k++){ const r = pick(rooms.slice(1)); if(!r) break; const x = r.x + ri(1, Math.max(1, r.w - 2)), y = r.y + ri(1, Math.max(1, r.h - 2)); if(map[y * mw + x] === 1 && !itemAt(x, y) && !foeAt(x, y)){ items.push({x, y, k:'ev', ev:'shop'}); break; } } }
-    if(run.floor >= 2 && R() < .65){ const ev = pick(['machine', 'toolbox', 'bell', 'well', 'anvil', 'gacha', 'tmap']); for(let k = 0; k < 20; k++){ const r = pick(rooms.slice(1)); if(!r) break; const x = r.x + ri(1, Math.max(1, r.w - 2)), y = r.y + ri(1, Math.max(1, r.h - 2)); if(map[y * mw + x] === 1 && !itemAt(x, y) && !foeAt(x, y)){ items.push({x, y, k:'ev', ev}); break; } } }
+    if(run.floor >= 2 && R() < .65){ const ev = pick(['machine', 'toolbox', 'bell', 'well', 'anvil', 'gacha', 'tmap', 'bounty']); for(let k = 0; k < 20; k++){ const r = pick(rooms.slice(1)); if(!r) break; const x = r.x + ri(1, Math.max(1, r.w - 2)), y = r.y + ri(1, Math.max(1, r.h - 2)); if(map[y * mw + x] === 1 && !itemAt(x, y) && !foeAt(x, y)){ items.push({x, y, k:'ev', ev}); break; } } }
   }
   run.floorTurns = 0; run.stuck = 0; run.wellAtk = 0; run.plasterUsed = false; goo.clear();
   if(run.mod){ const m = FLOOR_MODS[run.mod]; setTimeout(() => toast(`${m.ic} ${run.floor}층 ${m.name} · ${m.desc}`, true), 900); save.stats.mods = save.stats.mods || {}; save.stats.mods[run.mod] = 1; save.stats.modFloors = (save.stats.modFloors || 0) + 1; if(Object.keys(save.stats.mods).length >= 4) grant('mods4'); }
@@ -536,6 +538,11 @@ function killFoe(f){
   if(f.kind === 'shadow'){ save.stats.shadows = (save.stats.shadows || 0) + 1; if(f.blocked){ save.stats.shadowPin = (save.stats.shadowPin || 0) + 1; if(save.stats.shadowPin >= 5) grant('shadow5'); } }
   if(f.kind === 'roller'){ save.stats.rollers = (save.stats.rollers || 0) + 1; if(f.dizzy){ save.stats.rollDizzyK = (save.stats.rollDizzyK || 0) + 1; grant('rollDizzy'); } }
   if(f.kind === 'magnet'){ save.stats.magnetKills = (save.stats.magnetKills || 0) + 1; if(save.stats.magnetKills >= 10) grant('magnetK'); }
+  if(f.bounty && run.bounty && run.bounty.f === f){ const left = BOUNTY_T - ((run.floorTurns || 0) - run.bounty.t), ok = left >= 0, g = Math.round((30 + run.floor * 6) * (ok ? 1 : .4)); run.bounty = null;
+    run.gold += g; save.stats.gold += g; if(ok && !itemAt(f.x, f.y)) items.push(bestLoot(f.x, f.y)); sfx('gold'); shake = Math.max(shake, .3);
+    for(let i = 0; i < 3; i++) fx.push({ring:true, x:f.x + .5, y:f.y + .5, t:.35 + i * .15, max:.35 + i * .15, c:i % 2 ? '#E0352B' : '#FFD23F'});
+    toast(ok ? `📜 수배범을 잡았어요! 현상금 동전 ${g}개 + 반짝이는 장비 (${left}턴 남기고)` : `📜 늦었지만 잡았어요 · 현상금 절반도 안 되는 동전 ${g}개`, true);
+    if(ok){ save.stats.bounties = (save.stats.bounties || 0) + 1; if(save.stats.bounties >= 5) grant('bounty5'); if(left >= BOUNTY_T - 12) grant('bountyFast'); } }
   if(f.mimic){ grant('mimic'); const l = bestLoot(f.x, f.y); if(!itemAt(f.x, f.y)) items.push(l); }
   if(f.bell && run.bell){ run.bell.left--; if(run.bell.left <= 0){ const b = run.bell; run.bell = null; const l = bestLoot(b.x, b.y); items.push(l); items.push({x:b.x, y:b.y + (walk(b.x, b.y + 1) && !itemAt(b.x, b.y + 1) ? 1 : 0), k:'gold', v:20 + run.floor * 3}); save.stats.bells = (save.stats.bells || 0) + 1; if(save.stats.bells >= 3) grant('bell3'); toast('종의 시험을 이겼어요 · 금빛 상자가 열렸어요', true); sfx('gold'); for(let i = 0; i < 4; i++) fx.push({ring:true, x:b.x + .5, y:b.y + .5, t:.4 + i * .15, max:.4 + i * .15, c:i % 2 ? '#FFD23F' : '#FFFFFF'}); } }
   if(!run.ultLock) run.ult = Math.min(ULT_NEED, (run.ult || 0) + (f.boss ? 30 : 6) * (charmIs('spring') ? 1.5 : 1));
@@ -627,6 +634,14 @@ function roomEvent(it){
     for(let i = 0; i < 14; i++){ const a = -Math.PI * Math.random(); fx.push({x:x + .5, y:y + .5, vx:Math.cos(a) * 2.6, vy:Math.sin(a) * 2.6, t:.7, c:i % 3 ? '#B5884F' : '#FFD23F', r:3}); }
     toast(`⛏️ 보물을 파냈어요! ${msg}${quick ? ' (빠른 탐험 보너스)' : ''}`, true); log('붉은 X 자리에서 보물을 파냈어요');
     save.stats.treasures = (save.stats.treasures || 0) + 1; if(save.stats.treasures >= 5) grant('tmap5'); persist(); updateHud(); return; }
+  if(it.ev === 'bounty'){ // 현상금 게시판: 이 층의 적 하나에 수배 딱지. 40턴 안에 잡으면 두둑한 현상금
+    const cand = foes.filter(f => !f.dead && !f.boss && !f.mom); if(!cand.length){ if(!it.told){ it.told = true; toast('📜 현상금 게시판 · 오늘은 수배할 녀석이 없대요'); } return; }
+    items.splice(items.indexOf(it), 1); const tgt = cand.sort((a, b) => (Math.abs(b.x - x) + Math.abs(b.y - y)) - (Math.abs(a.x - x) + Math.abs(a.y - y)))[Math.floor(Math.random() * Math.min(3, cand.length))];
+    tgt.bounty = true; tgt.max = Math.round((tgt.max || tgt.hp) * 1.4); tgt.hp = tgt.max; tgt.sleep = false; run.bounty = {t:run.floorTurns || 0, f:tgt};
+    for(let yy = tgt.y - 1; yy <= tgt.y + 1; yy++) for(let xx = tgt.x - 1; xx <= tgt.x + 1; xx++) if(inMap(xx, yy)) seen[yy * mw + xx] = 1;
+    const dirs = (tgt.y < y ? '위' : tgt.y > y ? '아래' : '') + (tgt.x < x ? '왼' : tgt.x > x ? '오른' : '');
+    sfx('gold'); toast(`📜 현상수배! ${tgt.name || FOES[tgt.kind].name} · ${dirs ? dirs + '쪽에 있어요, ' : ''}${BOUNTY_T}턴 안에 잡으면 현상금`, true); log('현상금 게시판에서 수배서를 뜯었어요');
+    persist(); return; }
   if(it.ev === 'anvil'){ // 떠돌이 모루: 가장 많은 재료 5개로 무기와 옷을 함께 +1
     const m = Object.keys(run.mats).sort((a, b) => run.mats[b] - run.mats[a])[0], need = 5;
     if(!m || run.mats[m] < need){ if(!it.told){ it.told = true; toast(`떠돌이 모루 · 같은 재료 ${need}개가 있으면 무기와 옷을 함께 두드려 줘요`); } return; }
@@ -1211,7 +1226,18 @@ function drawHero(x, y, s, face, t){
   ctx.restore();
   ctx.restore();
 }
+// 현상수배 딱지: 머리 위 빨간 표적 + 남은 턴
+const BOUNTY_T = 40;
 function drawFoe(f, x, y, s, t){
+  drawFoe0(f, x, y, s, t);
+  if(!f.bounty || !run || !run.bounty || run.bounty.f !== f) return;
+  const left = BOUNTY_T - ((run.floorTurns || 0) - run.bounty.t), sz = s * (f.size || 1), cy = y - sz * .62 - Math.sin(t * 3) * 2, R = s * .17;
+  ctx.save(); ctx.fillStyle = left >= 0 ? '#E0352B' : '#8A8F99'; ctx.beginPath(); ctx.arc(x, cy, R, 0, TAU); ctx.fill(); ctx.strokeStyle = '#fff'; ctx.lineWidth = Math.max(1.5, s * .03); ctx.beginPath(); ctx.arc(x, cy, R * .62, 0, TAU); ctx.stroke();
+  ctx.beginPath(); ctx.moveTo(x - R * 1.15, cy); ctx.lineTo(x + R * 1.15, cy); ctx.moveTo(x, cy - R * 1.15); ctx.lineTo(x, cy + R * 1.15); ctx.strokeStyle = 'rgba(255,255,255,.8)'; ctx.lineWidth = Math.max(1, s * .02); ctx.stroke();
+  ctx.fillStyle = left >= 0 ? '#E0352B' : '#8A8F99'; ctx.font = `800 ${s * .2}px Pretendard Variable, sans-serif`; ctx.textAlign = 'center'; ctx.fillText(left >= 0 ? String(left) : '늦음', x + R * 2.2, cy + s * .07);
+  ctx.restore();
+}
+function drawFoe0(f, x, y, s, t){
   const k = f.kind, sz = s * f.size;
   if(ART.ok && ART.map['foes_' + k + '_0']){
     const big = f.boss, fr = Math.floor(t * (k === 'moth' || k === 'spark' ? 8 : 3) + (f.x || 0)) % 2;
@@ -1376,6 +1402,13 @@ function drawItem(it, x, y, s){
     const tt = performance.now() / 1000, p = 1.3 + Math.sin(tt * 4) * .1; ctx.fillStyle = 'rgba(181,136,79,.35)'; ctx.beginPath(); ctx.ellipse(0, s * .1, s * .4, s * .2, 0, 0, TAU); ctx.fill();
     ctx.strokeStyle = '#E0352B'; ctx.lineWidth = s * .11; ctx.lineCap = 'round'; ctx.beginPath(); ctx.moveTo(-s * .2 * p, -s * .1 * p); ctx.lineTo(s * .2 * p, s * .22 * p); ctx.moveTo(s * .2 * p, -s * .1 * p); ctx.lineTo(-s * .2 * p, s * .22 * p); ctx.stroke();
     if((tt * 1.1) % 1 < .3){ ctx.fillStyle = '#FFD23F'; ctx.beginPath(); ctx.arc(s * .22, -s * .2, s * .04, 0, TAU); ctx.fill(); } }
+  else if(k === 'ev' && it.ev === 'bounty'){ // 현상금 게시판: 나무 판 + 핀으로 꽂은 수배서
+    const tt = performance.now() / 1000; ctx.fillStyle = '#8A5A2B'; ctx.fillRect(-s * .2, -s * .02, s * .05, s * .3); ctx.fillRect(s * .15, -s * .02, s * .05, s * .3);
+    ctx.fillStyle = '#B5884F'; rr(-s * .32, -s * .38, s * .64, s * .42, s * .04); ctx.fill(); ctx.strokeStyle = '#7A522A'; ctx.lineWidth = 2; ctx.stroke();
+    ctx.save(); ctx.rotate(Math.sin(tt * 2) * .04); ctx.fillStyle = '#FFF6E0'; rr(-s * .17, -s * .34, s * .34, s * .34, s * .02); ctx.fill();
+    ctx.fillStyle = '#E0352B'; ctx.font = `800 ${s * .11}px Pretendard Variable, sans-serif`; ctx.textAlign = 'center'; ctx.fillText('수배', 0, -s * .23);
+    ctx.fillStyle = '#3A3550'; ctx.beginPath(); ctx.arc(0, -s * .13, s * .055, 0, TAU); ctx.fill(); ctx.fillRect(-s * .08, -s * .08, s * .16, s * .05); ctx.restore();
+    ctx.fillStyle = '#E0352B'; ctx.beginPath(); ctx.arc(0, -s * .35, s * .03, 0, TAU); ctx.fill(); }
   else if(k === 'ev' && it.ev === 'anvil'){ // 떠돌이 모루: 검은 쇠 모루 + 나무 받침 + 망치, 가끔 불똥
     const tt = performance.now() / 1000;
     ctx.fillStyle = '#8A5A2B'; ctx.fillRect(-s * .14, s * .02, s * .28, s * .2); ctx.fillStyle = '#6B4420'; ctx.fillRect(-s * .18, s * .18, s * .36, s * .06);
@@ -1957,6 +1990,6 @@ addEventListener('pointerdown', () => { audio(); if(actx && actx.state === 'susp
 resize(); showScreen('scrTitle');
 if(window.GameRank) GameRank.init('workshop').then(r => { if(!r) return; showScreen('scrRank'); if(r.error) toast(r.error); else toast(`랭킹에 올렸어요${r.rank ? ' · ' + r.rank + '위' : ''}`); });
 requestAnimationFrame(loop);
-window.__wq = {hurt, buildFloorKeep, spawnFoe, endTurn, get seen(){ return seen; }, openShop, buyOffer, get shopAt(){ return shopAt; }, get state(){ return state; }, get run(){ return run; }, get foes(){ return foes; }, get map(){ return map; }, get mw(){ return mw; }, get items(){ return items; }, act:playerAct, descend, sfx, goo, Music, get save(){ return save; },
+window.__wq = {hurt, buildFloorKeep, spawnFoe, endTurn, get seen(){ return seen; }, openShop, buyOffer, get shopAt(){ return shopAt; }, get state(){ return state; }, get run(){ return run; }, get foes(){ return foes; }, get map(){ return map; }, get mw(){ return mw; }, bounty(){ return run.bounty; }, get items(){ return items; }, act:playerAct, descend, sfx, goo, Music, get save(){ return save; },
   tp:() => { if(run.stairs){ run.x = run.stairs[0]; run.y = run.stairs[1]; computeVis(); updateHud(); } }, god:() => { run.baseHp = 9999; run.hp = 9999; run.baseAtk = 999; }, newRun, startPlay, spawnFoe, walk};
 })();
