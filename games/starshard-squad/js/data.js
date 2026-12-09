@@ -53,8 +53,22 @@ export const HEROES = {
       { anim: 'Throw', t: 0.42, hit: 0.18, mult: 1.0, throw: 3 },
     ],
   },
+  hunter: {
+    id: 'hunter', name: '사냥꾼', model: 'Rogue', color: '#E0A33A', price: 450, tint: 0xFFB45C,
+    desc: '쇠뇌로 멀리서 화살을 쏴요. 세 번째 화살은 세 갈래로 퍼지고, 덫으로 적을 묶어요.',
+    passive: '화살이 적을 한 번 꿰뚫어요',
+    ult: { name: '화살비', desc: '적들 위로 화살 소나기를 여덟 번 쏟아부어요.' },
+    skill: { name: '올가미 덫', cd: 7, desc: '덫을 던져 터지면 둘레 적을 1.6초 묶고 피해를 줘요.' },
+    hp: 98, atk: 10, spd: 6.4, range: 15, arc: 0, rate: 1.15, armor: 0, ranged: true,
+    hide: ['Knife_Offhand', 'Knife', '2H_Crossbow', 'Throwable'],
+    combo: [
+      { anim: '1H_Ranged_Shoot', t: 0.36, hit: 0.14, mult: 1.0 },
+      { anim: '1H_Ranged_Shoot', t: 0.36, hit: 0.14, mult: 1.0 },
+      { anim: '1H_Ranged_Shoot', t: 0.42, hit: 0.16, mult: 0.9, spread: 3 },
+    ],
+  },
 };
-export const HERO_ORDER = ['knight', 'barbarian', 'mage', 'rogue'];
+export const HERO_ORDER = ['knight', 'barbarian', 'mage', 'rogue', 'hunter'];
 
 // 적: hp, 피해, 속도, 반지름, 공격 사거리, 보상
 export const ENEMIES = {
@@ -193,7 +207,8 @@ export const ACH = [
   { id: 'dodge', name: '아슬아슬', desc: '탄을 구르기로 누적 100번 피해요' },
   { id: 'skill', name: '기술 연마', desc: '기술 누적 300번' },
   { id: 'forge', name: '대장간 단골', desc: '대장간 강화 10번' },
-  { id: 'allhero', name: '원정대 완성', desc: '영웅 4명을 모두 모아요' },
+  { id: 'allhero', name: '원정대 완성', desc: '영웅을 모두 모아요' },
+  { id: 'snare4', name: '한 그물 가득', desc: '사냥꾼의 덫 하나로 적 넷을 묶어요' },
   { id: 'tower10', name: '탑 10층', desc: '끝없는 탑 10층에 올라요' },
   { id: 'tower25', name: '탑 25층', desc: '끝없는 탑 25층에 올라요' },
   { id: 'fast', name: '번개 원정', desc: '35분 안에 원정을 끝내요' },

@@ -78,7 +78,7 @@ function statAdd(k, n = 1){
 /* ---------- 플레이어 ---------- */
 function makePlayer(heroId){
   const h = HEROES[heroId];
-  const ch = makeCharacter(h.model, { hide: h.hide || [] });
+  const ch = makeCharacter(h.model, { hide: h.hide || [], tint: h.tint || null });
   E.scene.add(ch.obj);
   const p = { ch, hero: h, x: 0, z: 0, vx: 0, vz: 0, face: Math.PI, r: 0.6, hp: 1, maxHp: 1, state: 'idle', t: 0,
     combo: 0, comboT: 0, atkT: 0, atkHitDone: false, dodgeT: 0, dodgeCd: 0, skillCd: 0, skillT: 0, iframe: 0, invis: 0, nextCrit: false,
@@ -181,14 +181,18 @@ function startAttack(){
   p.face = aimDir(h.ranged ? 16 : 7);
   p.curAtk = c; p.atkT = c.t; p.atkHitDone = false; p.state = 'attack';
   play(p.ch, c.anim, { loop: false, restart: true, speed: G.run.stats.rate * (clipLen(c.anim) / c.t) * 0.9, fade: 0.06 });
-  if(h.id === 'barbarian') sfx.heavy(); else if(h.id === 'mage') sfx.magic(); else sfx.swing();
+  if(h.id === 'barbarian') sfx.heavy(); else if(h.id === 'mage') sfx.magic(); else if(h.id === 'hunter') sfx.shoot(); else sfx.swing();
 }
 function doAttackHit(c){
   const p = P, st = G.run.stats, h = p.hero;
   p.atkCount++;
   const third = p.atkCount % 3 === 0;
   if(c.heavy){ heavyHit(); }
-  else if(h.ranged){
+  else if(h.id === 'hunter'){
+    const n = c.spread || 1;
+    for(let i = 0; i < n; i++) shoot(p.x, p.z, p.face + (i - (n - 1) / 2) * 0.2, { team: 'p', speed: 26, dmg: st.atk * c.mult, r: 0.4, kind: 'arrow', life: 0.65, pierce: 1 + (bl('heroup') ? 1 : 0) });
+    if(n > 1) parts.emit(p.x + Math.sin(p.face), 1.1, p.z + Math.cos(p.face), { n: 6, color: [0xFFE27A, 0xFFFFFF], speed: 4, up: 1, life: 0.3 });
+  } else if(h.ranged){
     shoot(p.x, p.z, p.face, { team: 'p', speed: 22, dmg: st.atk * c.mult, r: 0.45, kind: 'bolt', life: 0.8, pierce: bl('heroup') ? 1 : 0 });
   } else if(c.throw){
     for(let i = 0; i < c.throw; i++) shoot(p.x, p.z, p.face + (i - (c.throw - 1) / 2) * 0.22, { team: 'p', speed: 20, dmg: st.atk * 0.9, r: 0.4, kind: 'dagger', life: 0.55, pierce: 1 });
@@ -238,7 +242,10 @@ function startHeavy(){
 }
 function heavyHit(){
   const p = P, st = G.run.stats, h = p.hero;
-  if(h.ranged){
+  if(h.id === 'hunter'){
+    for(let i = 0; i < 7; i++) shoot(p.x, p.z, p.face + (i - 3) * 0.09, { team: 'p', speed: 30, dmg: st.atk * 1.7, r: 0.5, kind: 'arrow', life: 0.7, pierce: 3, big: true });
+    sfx.shoot(); ringFx(p.x, p.z, 2, 0xFFD27A); shake(0.15);
+  } else if(h.ranged){
     shoot(p.x, p.z, p.face, { team: 'p', speed: 24, dmg: st.atk * 3.2, r: 0.9, kind: 'star', life: 1.1, pierce: 99 });
     const pr = projs[projs.length - 1]; if(pr) pr.mesh.scale.setScalar(0.75);
     sfx.magic(); ringFx(p.x, p.z, 2.2, 0xB49CFF);
@@ -298,7 +305,15 @@ function startUlt(){
       sfx.swing(); hitstop = 0.04;
     }));
     if(!list.length) floaters.add(p.x, 2.6, p.z, '근처에 적이 없어요', 'info');
+  } else if(h.id === 'hunter'){
+    play(p.ch, '1H_Ranged_Shoot', { loop: false, restart: true, speed: 0.8 });
+    for(let i = 0; i < 8; i++) later(0.15 + i * 0.16, () => { const t = meteorTargets(1)[0]; if(!t) return; tele.circle(t.x, t.z, 2.8, 0.3, { color: 0xFFB13B, onDone: () => arrowRain(t.x, t.z, 2.8, st.atk * 2.6) }); });
   }
+}
+function arrowRain(x, z, r, dmg){
+  areaHit(x, z, r, dmg, { push: 0.8, stun: 0.3, noUlt: true });
+  for(let k = 0; k < 7; k++){ const a = Math.random() * Math.PI * 2, d = Math.random() * r * 0.8; FX.pillar(x + Math.sin(a) * d, z + Math.cos(a) * d, 0.12, 4, 0xFFE2A8, { dur: 0.25 }); }
+  parts.emit(x, 0.3, z, { n: 14, color: [0xC9B79C, 0xFFE2A8, 0xFFFFFF], speed: 5, up: 3, life: 0.5 }); ringFx(x, z, r, 0xFFB13B); shake(0.12); sfx.shoot();
 }
 
 /* ---------- 조준 표시: 터치로 기술 단추를 끌 때 바닥에 보여요 ---------- */
@@ -323,13 +338,13 @@ function updateAimFx(p){
   [aimFx.bar, aimFx.head, aimFx.disc, aimFx.ring].forEach(o => o.material.color.setHex(cool ? 0x9A9DA5 : 0x4C8DFF));
   aimFx.g.position.set(p.x, 0.08, p.z);
   const line = id === 'knight' || id === 'rogue';
-  aimFx.bar.visible = aimFx.head.visible = line; aimFx.disc.visible = aimFx.ring.visible = !line; aimFx.reach.visible = id === 'mage';
+  aimFx.bar.visible = aimFx.head.visible = line; aimFx.disc.visible = aimFx.ring.visible = !line; aimFx.reach.visible = id === 'mage' || id === 'hunter';
   if(line){
     const len = id === 'knight' ? 21 * 0.36 * (bl('heroup') ? 1.4 : 1) : 26 * 0.24;
     aimFx.bar.scale.set(1.4, 1, len); aimFx.bar.rotation.y = ang;
     aimFx.head.scale.setScalar(0.9); aimFx.head.position.set(Math.sin(ang) * len, 0, Math.cos(ang) * len); aimFx.head.rotation.y = ang;
-  } else if(id === 'mage'){
-    const d = aimDist(a.len); const r = 4;
+  } else if(id === 'mage' || id === 'hunter'){
+    const d = aimDist(a.len); const r = id === 'hunter' ? 3.2 * (bl('heroup') ? 1.3 : 1) : 4;
     aimFx.disc.scale.setScalar(r); aimFx.ring.scale.setScalar(r);
     aimFx.disc.position.set(Math.sin(ang) * d, 0, Math.cos(ang) * d); aimFx.ring.position.copy(aimFx.disc.position);
     aimFx.reach.scale.setScalar(14);
@@ -369,7 +384,22 @@ function startSkill(){
     if(up) addHazard(p.x, p.z, 3, 3.2, st.atk * 0.9, 'poison', 'p');
     play(p.ch, 'Dodge_Forward', { loop: false, restart: true, speed: 1.6 });
     enemies.forEach(e => { if(e.state === 'wind' && !e.boss){ e.state = 'cool'; e.t = 0.6; } });
+  } else if(h.id === 'hunter'){
+    p.skillT = 0.4; play(p.ch, 'Throw', { loop: false, restart: true, speed: clipLen('Throw') / 0.45 });
+    let pt = null;
+    if(aim) pt = { x: p.x + Math.sin(aim.ang) * aim.d, z: p.z + Math.cos(aim.ang) * aim.d };
+    else if(input.mouseAim && input.mouse && !input.touch){ const g = screenToGround(input.mouse.x, input.mouse.y); if(g) pt = { x: g.x, z: g.z }; }
+    if(!pt) pt = meteorTargets(1)[0];
+    { const dd = Math.hypot(pt.x - p.x, pt.z - p.z), mx = 14; if(dd > mx){ pt.x = p.x + (pt.x - p.x) / dd * mx; pt.z = p.z + (pt.z - p.z) / dd * mx; } }
+    const R = 3.2 * (up ? 1.3 : 1), spots = up ? [pt, { x: pt.x + 3, z: pt.z + 1.5 }] : [pt];
+    spots.forEach((t, i) => later(i * 0.2, () => { tele.circle(t.x, t.z, R, 0.45, { color: 0x8A5A2B, onDone: () => snareHit(t.x, t.z, R) }); dropFx(t.x, t.z, 0.45, 0xC9A27A); }));
   }
+}
+function snareHit(x, z, r){
+  const st = G.run.stats; let n = 0;
+  for(const e of enemies){ if(e.dead || e.state === 'spawn') continue; if(Math.hypot(e.x - x, e.z - z) <= r + e.r){ damageEnemy(e, st.atk * 1.8, { fx: x, fz: z, push: 0, stun: e.boss ? 0.4 : 1.6 }); if(!e.boss){ e.vx = e.vz = 0; } n++; } }
+  ringFx(x, z, r, 0xC9A27A); FX.shock(x, z, r, 0xE8C79C, { dur: 0.4 }); parts.emit(x, 0.4, z, { n: 20, color: [0x8A5A2B, 0xC9A27A, 0xFFE2A8], speed: 6, up: 2, life: 0.6 }); sfx.boom(); shake(0.2);
+  if(n >= 4){ save.stats.snare4 = (save.stats.snare4 || 0) + 1; unlock('snare4'); }
 }
 function updateSkill(dt){
   const p = P, h = p.hero, st = G.run.stats, up = bl('heroup');
@@ -388,7 +418,7 @@ function updateSkill(dt){
       if(up) enemies.forEach(e => { if(!e.dead && !e.boss && dist(p, e) < 7){ const d = dist(p, e) || 1; e.kx -= (e.x - p.x) / d * 4; e.kz -= (e.z - p.z) / d * 4; } });
     }
     if(p.skillT <= 0) p.state = 'idle';
-  } else if(h.id === 'mage'){
+  } else if(h.id === 'mage' || h.id === 'hunter'){
     p.vx = p.vz = 0; if(p.skillT <= 0) p.state = 'idle';
   } else if(h.id === 'rogue'){
     const s = 26; p.vx = Math.sin(p.face) * s; p.vz = Math.cos(p.face) * s;
@@ -1332,12 +1362,12 @@ export function enterCamp(){
   const light = new THREE.PointLight(0xFFA040, 18, 9, 1.6); light.position.set(0, 1.2, 0); arena.group.add(light); campFire.light = light;
   buildCampHeroes(); UI.camp(); playMusic(5);
 }
-const CAMP_SPOTS = { knight: [-2.6, 1.6, 2.2], barbarian: [2.7, 1.4, -2.1], mage: [-2.2, -2.2, 0.8], rogue: [2.4, -2.3, -0.8] };
+const CAMP_SPOTS = { knight: [-2.6, 1.6, 2.2], barbarian: [2.7, 1.4, -2.1], mage: [-2.2, -2.2, 0.8], rogue: [2.4, -2.3, -0.8], hunter: [0.2, -3.4, 0] };
 export function buildCampHeroes(){
   campChars.forEach(c => E.scene.remove(c.obj)); campChars = [];
   for(const id of HERO_ORDER){
     const h = HEROES[id], own = !!save.heroes[id], sel = save.hero === id;
-    const ch = makeCharacter(h.model, { hide: h.hide || [], tint: own ? null : 0x8A8F9C });
+    const ch = makeCharacter(h.model, { hide: h.hide || [], tint: own ? h.tint || null : 0x8A8F9C });
     const sp = CAMP_SPOTS[id];
     if(sel){ ch.obj.position.set(0, 0, 3.4); ch.obj.rotation.y = 0; play(ch, 'Idle'); ch.sel = true; }
     else { ch.obj.position.set(sp[0], 0, sp[1]); ch.obj.rotation.y = Math.atan2(-sp[0], -sp[1]); play(ch, own ? 'Sit_Floor_Idle' : 'Idle', { speed: 0.6 + Math.random() * 0.3 }); }
