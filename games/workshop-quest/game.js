@@ -99,36 +99,63 @@ const ACH = [
 ];
 
 /* ───────── 소리 ───────── */
-let actx = null, out = null, musicG = null;
-function audio(){ if(actx) return actx; try{ actx = new (window.AudioContext || window.webkitAudioContext)(); out = actx.createGain(); out.connect(actx.destination); musicG = actx.createGain(); musicG.gain.value = save.set.music ? .45 : 0; musicG.connect(out); }catch(e){} return actx; }
-function tone(f, d, type, v, dest, when, slide){
+let actx = null, out = null, musicG = null, verb = null;
+function audio(){ if(actx) return actx; try{
+  actx = new (window.AudioContext || window.webkitAudioContext)();
+  // 마스터: 압축기(소리 뭉침) + 작은 방 울림
+  const comp = actx.createDynamicsCompressor(); comp.threshold.value = -16; comp.ratio.value = 4; comp.attack.value = .004; comp.release.value = .18; comp.connect(actx.destination);
+  out = actx.createGain(); out.gain.value = .9; out.connect(comp);
+  const n = Math.floor(actx.sampleRate * 1.1), ir = actx.createBuffer(2, n, actx.sampleRate);
+  for(let c = 0; c < 2; c++){ const d = ir.getChannelData(c); for(let i = 0; i < n; i++) d[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / n, 3.2); }
+  const cv = actx.createConvolver(); cv.buffer = ir; verb = actx.createGain(); verb.gain.value = .22; verb.connect(cv).connect(comp);
+  musicG = actx.createGain(); musicG.gain.value = save.set.music ? .45 : 0; musicG.connect(out); const mv = actx.createGain(); mv.gain.value = .5; musicG.connect(mv).connect(verb);
+}catch(e){} return actx; }
+function tone(f, d, type, v, dest, when, slide, wet){
   const a = audio(); if(!a) return; if(dest !== musicG && !save.set.sfx) return;
   const t = when || a.currentTime, o = a.createOscillator(), g = a.createGain();
   o.type = type || 'sine'; o.frequency.setValueAtTime(f, t); if(slide) o.frequency.exponentialRampToValueAtTime(slide, t + d);
-  g.gain.setValueAtTime(.0001, t); g.gain.linearRampToValueAtTime(v || .05, t + .01); g.gain.exponentialRampToValueAtTime(.0001, t + d);
-  o.connect(g).connect(dest || out); o.start(t); o.stop(t + d + .05);
+  g.gain.setValueAtTime(.0001, t); g.gain.linearRampToValueAtTime(v || .05, t + .006); g.gain.exponentialRampToValueAtTime(.0001, t + d);
+  o.connect(g).connect(dest || out); if(wet && verb && dest !== musicG){ const w = a.createGain(); w.gain.value = wet; g.connect(w).connect(verb); }
+  o.start(t); o.stop(t + d + .05);
 }
-function noise(d, v, f){ const a = audio(); if(!a || !save.set.sfx) return; const n = Math.floor(a.sampleRate * d), b = a.createBuffer(1, n, a.sampleRate), x = b.getChannelData(0); for(let i = 0; i < n; i++) x[i] = (Math.random() * 2 - 1) * (1 - i / n); const s = a.createBufferSource(), fl = a.createBiquadFilter(), g = a.createGain(); s.buffer = b; fl.type = 'lowpass'; fl.frequency.value = f || 1200; g.gain.value = v || .1; s.connect(fl).connect(g).connect(out); s.start(); }
+let noiseBuf = null;
+// 거르는 소음: type lowpass/bandpass/highpass, f → f2 로 훑기
+function noise(d, v, f, type, f2, when, q, dest){
+  const a = audio(); if(!a || (dest !== musicG && !save.set.sfx)) return;
+  if(!noiseBuf){ const n = a.sampleRate * 2; noiseBuf = a.createBuffer(1, n, a.sampleRate); const x = noiseBuf.getChannelData(0); for(let i = 0; i < n; i++) x[i] = Math.random() * 2 - 1; }
+  const t = when || a.currentTime, s = a.createBufferSource(), fl = a.createBiquadFilter(), g = a.createGain();
+  s.buffer = noiseBuf; fl.type = type || 'lowpass'; fl.frequency.setValueAtTime(f || 1200, t); if(f2) fl.frequency.exponentialRampToValueAtTime(f2, t + d); fl.Q.value = q || 1;
+  g.gain.setValueAtTime(.0001, t); g.gain.linearRampToValueAtTime(v || .1, t + .005); g.gain.exponentialRampToValueAtTime(.0001, t + d);
+  s.connect(fl).connect(g).connect(dest || out); if(verb && dest !== musicG){ const w = a.createGain(); w.gain.value = .35; g.connect(w).connect(verb); }
+  s.start(t, Math.random() * 1.5); s.stop(t + d + .05);
+}
+const thump = (f, d, v, when) => tone(f, d, 'sine', v, null, when, Math.max(30, f * .32));
+const whoosh = (d, v, up, when) => noise(d, v, up ? 300 : 2600, 'bandpass', up ? 2600 : 300, when, 1.6);
 function sfx(n){
-  const t = actx ? actx.currentTime : 0;
+  if(!audio()) return;
+  const t = actx.currentTime, r = 1 + (Math.random() - .5) * .12;
   switch(n){
-    case 'step': tone(180 + Math.random() * 30, .04, 'triangle', .02); break;
-    case 'hit': noise(.07, .12, 1800); tone(220, .06, 'square', .02, null, null, 120); break;
-    case 'crit': noise(.12, .16, 2400); tone(660, .12, 'square', .03, null, null, 220); break;
-    case 'hurt': tone(150, .16, 'sawtooth', .05, null, null, 80); break;
-    case 'kill': tone(520, .08, 'triangle', .04, null, null, 260); tone(780, .1, 'sine', .03, null, t + .05); break;
-    case 'pick': tone(990, .07, 'sine', .04); tone(1320, .09, 'sine', .03, null, t + .05); break;
-    case 'gold': tone(1568, .08, 'triangle', .03); break;
-    case 'heal': [523, 659, 784].forEach((f, i) => tone(f, .18, 'sine', .04, null, t + i * .06)); break;
-    case 'level': [392, 523, 659, 784, 1047].forEach((f, i) => tone(f, .22, 'sine', .05, null, t + i * .07)); break;
-    case 'stairs': [784, 659, 523, 392].forEach((f, i) => tone(f, .16, 'triangle', .04, null, t + i * .07)); break;
-    case 'boss': tone(98, 1.2, 'sawtooth', .06, null, null, 65); noise(.6, .1, 400); break;
-    case 'bomb': noise(.5, .2, 600); tone(80, .4, 'triangle', .07, null, null, 40); break;
-    case 'win': [523, 659, 784, 1047, 1319, 1568].forEach((f, i) => tone(f, .5, 'sine', .06, null, t + i * .1)); break;
-    case 'lose': [392, 330, 262, 196].forEach((f, i) => tone(f, .4, 'triangle', .05, null, t + i * .15)); break;
-    case 'ui': tone(740, .05, 'sine', .03); break;
-    case 'bump': tone(120, .05, 'square', .02); break;
-    case 'shoot': tone(900, .1, 'sine', .03, null, null, 300); break;
+    case 'step': noise(.035, .025, 900 * r, 'bandpass', 500, null, 2); tone(140 * r, .03, 'triangle', .012); break;
+    case 'hit': noise(.05, .16, 3200 * r, 'bandpass', 900, null, 1.2); thump(170 * r, .12, .16); tone(420 * r, .05, 'square', .018, null, null, 180); break;
+    case 'crit': noise(.08, .2, 5000, 'bandpass', 1200, null, 1); thump(150, .2, .22); tone(1240 * r, .35, 'square', .014, null, t + .01, 1180, .5); tone(1870 * r, .3, 'sine', .02, null, t + .01, null, .5); whoosh(.18, .07, false); break;
+    case 'hurt': thump(120, .18, .2); noise(.12, .1, 700, 'lowpass', 200); tone(220, .16, 'sawtooth', .03, null, null, 90); break;
+    case 'kill': noise(.25, .12, 1800, 'bandpass', 400, null, .8); thump(110, .22, .14); [784, 1175].forEach((f, i) => tone(f * r, .14, 'triangle', .035, null, t + .04 + i * .05, null, .4)); break;
+    case 'pick': tone(988, .07, 'sine', .04, null, null, null, .4); tone(1319, .12, 'sine', .035, null, t + .05, null, .5); break;
+    case 'gold': tone(1568, .06, 'triangle', .03, null, null, null, .3); tone(2093, .12, 'sine', .025, null, t + .04, null, .5); break;
+    case 'heal': [523, 659, 784, 1047].forEach((f, i) => tone(f, .3, 'sine', .035, null, t + i * .05, null, .6)); noise(.4, .03, 3000, 'highpass', 6000); break;
+    case 'level': [392, 523, 659, 784, 1047].forEach((f, i) => { tone(f, .3, 'triangle', .04, null, t + i * .07, null, .6); tone(f * 2, .25, 'sine', .015, null, t + i * .07 + .01, null, .6); }); noise(.7, .04, 2000, 'highpass', 8000, t + .3); break;
+    case 'stairs': [784, 659, 523, 392].forEach((f, i) => { tone(f, .2, 'triangle', .035, null, t + i * .07, null, .5); noise(.04, .04, 1200, 'bandpass', 600, t + i * .07, 2); }); break;
+    case 'boss': thump(70, 1.2, .3); noise(1, .14, 1400, 'lowpass', 120); [98, 147, 196].forEach(f => tone(f, 1.4, 'sawtooth', .022, null, t + .02, f * .97, .7)); tone(49, 1.6, 'triangle', .1, null, t, 41); break;
+    case 'bomb': thump(90, .5, .3); noise(.6, .22, 2200, 'lowpass', 90); noise(.2, .08, 4000, 'highpass', 1500); break;
+    case 'whirl': whoosh(.32, .14, true); whoosh(.3, .1, false, t + .12); thump(130, .14, .12, t + .05); break;
+    case 'dash': whoosh(.22, .16, true); tone(300, .2, 'sine', .03, null, null, 900); break;
+    case 'ult': noise(.5, .1, 400, 'bandpass', 5000, null, 2); [523, 784, 1047].forEach((f, i) => tone(f, .9, 'triangle', .03, null, t + .3 + i * .03, null, .8)); thump(80, .7, .3, t + .32); noise(.9, .18, 3000, 'lowpass', 150, t + .32); break;
+    case 'warn': tone(880, .07, 'square', .018); tone(880, .07, 'square', .018, null, t + .12); break;
+    case 'win': [523, 659, 784, 1047, 1319, 1568].forEach((f, i) => { tone(f, .6, 'triangle', .045, null, t + i * .1, null, .7); tone(f / 2, .6, 'sine', .03, null, t + i * .1); }); break;
+    case 'lose': [392, 330, 262, 196].forEach((f, i) => tone(f, .5, 'triangle', .045, null, t + i * .16, null, .6)); thump(80, .8, .2, t + .64); break;
+    case 'ui': tone(740, .04, 'sine', .028); tone(1110, .05, 'sine', .016, null, t + .025); break;
+    case 'bump': thump(110, .08, .1); noise(.04, .05, 600, 'lowpass'); break;
+    case 'shoot': whoosh(.16, .07, false); tone(900, .12, 'sine', .025, null, null, 300); break;
   }
 }
 const vib = ms => { if(save.set.vib && navigator.vibrate) try{ navigator.vibrate(ms); }catch(e){} };
@@ -143,6 +170,10 @@ const Music = {
       if(b === 0) ch.forEach(n => tone(f(root + 12 + n), spb * 7.5, 'sine', .012, musicG, this.next));
       if(b % 4 === 0 || (boss && b % 2 === 0)) tone(f(root + ch[0] - 12), spb * 2, 'triangle', .05, musicG, this.next);
       if([0, 3, 5, 6].includes(b)) tone(f(root + 24 + ch[(b + Math.floor(s / 8)) % 3]), spb * .9, boss ? 'square' : 'sine', boss ? .008 : .014, musicG, this.next);
+      const T0 = this.next; // 부드러운 북: 큰북·찰랑
+      if(b === 0 || b === 4 || (boss && b === 6)){ tone(boss ? 70 : 62, .22, 'sine', boss ? .1 : .07, musicG, T0, 38); }
+      if(b % 2 === 1) noise(.035, boss ? .028 : .016, 7000, 'highpass', null, T0, 1, musicG);
+      if(boss && b === 4) noise(.12, .05, 1800, 'bandpass', 700, T0, 1.2, musicG);
       this.step++; this.next += spb;
     }
   }
@@ -345,7 +376,7 @@ function useSpin(){
   tut.spin = 1;
   run.cd = run.cd || {}; run.cd.spin = SPIN_CD;
   for(const f of hit) if(!f.dead) attack(f, .9);
-  spinFx = .35; fx.push({whirl:true, x:run.x + .5, y:run.y + .5, t:.45, max:.45}); shake = Math.max(shake, .25); sfx('crit'); vib(25);
+  spinFx = .35; fx.push({whirl:true, x:run.x + .5, y:run.y + .5, t:.45, max:.45}); shake = Math.max(shake, .25); sfx('whirl'); vib(25);
   log(`회전 망치로 ${hit.size}마리를 때렸어요`); endTurn();
 }
 function armDash(){
@@ -365,6 +396,7 @@ function doDash(dx, dy){
     run.x = nx; run.y = ny; moved++;
     const it = itemAt(nx, ny); if(it) pickUp(it);
   }
+  sfx('dash');
   if(moved) fx.push({streak:true, x:sx0 + .5, y:sy0 + .5, tx:run.x + .5, ty:run.y + .5, t:.4, max:.4, face:run.face});
   if(hitF){
     attack(hitF, 1.6 + moved * .2, true);
@@ -382,7 +414,7 @@ function useUlt(){
   run.ult = 0; run.ultLock = true;
   for(const f of targets) if(!f.dead) attack(f, f.boss ? 1.6 : 2.4, true);
   run.ultLock = false;
-  ultFx = .6; fx.push({sweep:true, t:.7, max:.7}); shake = .6; sfx('boss'); vib([40, 30, 80]); toast('대청소!', true);
+  ultFx = .6; fx.push({sweep:true, t:.7, max:.7}); shake = .6; sfx('ult'); vib([40, 30, 80]); toast('대청소!', true);
   log(`대청소로 보이는 적 ${targets.length}마리를 쓸었어요`); endTurn();
 }
 let spinFx = 0, ultFx = 0;
@@ -554,11 +586,11 @@ function bossTurn(f){
     if(kindIdx === 1 || (kindIdx === 4 && pat === 1)){ // 돌진 예고
       const dir = Math.abs(dx) > Math.abs(dy) ? [Math.sign(dx), 0] : [0, Math.sign(dy) || 1];
       const cells = []; for(let i = 1; i <= 8; i++) for(const [ox, oy] of [[0, 0], [1, 0], [0, 1], [1, 1]]){ const x = f.x + ox + dir[0] * i, y = f.y + oy + dir[1] * i; if(walk(x, y)) cells.push([x, y]); }
-      f.tele = {type:'charge', dir, cells}; log(`${J(f.name, '이', '가')} 돌진하려 해요. 옆으로 피해요`); return;
+      f.tele = {type:'charge', dir, cells}; sfx('warn'); log(`${J(f.name, '이', '가')} 돌진하려 해요. 옆으로 피해요`); return;
     }
     if(kindIdx === 2 || (kindIdx === 4 && pat === 2)){ // 내려찍기 (주변 2칸)
       const cells = []; for(let y = f.y - 2; y <= f.y + 3; y++) for(let x = f.x - 2; x <= f.x + 3; x++) if(walk(x, y) && !bossCovers(f, x, y)) cells.push([x, y]);
-      f.tele = {type:'slam', cells}; log(`${J(f.name, '이', '가')} 바닥을 내려찍으려 해요. 멀리 떨어져요`); return;
+      f.tele = {type:'slam', cells}; sfx('warn'); log(`${J(f.name, '이', '가')} 바닥을 내려찍으려 해요. 멀리 떨어져요`); return;
     }
     if(kindIdx === 3){ // 십자 물감
       const cells = []; for(let i = -9; i <= 9; i++) for(const o of [0, 1]){ if(walk(f.x + i, f.y + o)) cells.push([f.x + i, f.y + o]); if(walk(f.x + o, f.y + i)) cells.push([f.x + o, f.y + i]); }
@@ -1349,6 +1381,6 @@ addEventListener('pointerdown', () => { audio(); if(actx && actx.state === 'susp
 resize(); showScreen('scrTitle');
 if(window.GameRank) GameRank.init('workshop').then(r => { if(!r) return; showScreen('scrRank'); if(r.error) toast(r.error); else toast(`랭킹에 올렸어요${r.rank ? ' · ' + r.rank + '위' : ''}`); });
 requestAnimationFrame(loop);
-window.__wq = {get state(){ return state; }, get run(){ return run; }, get foes(){ return foes; }, get map(){ return map; }, get mw(){ return mw; }, get items(){ return items; }, act:playerAct, descend, get save(){ return save; },
+window.__wq = {get state(){ return state; }, get run(){ return run; }, get foes(){ return foes; }, get map(){ return map; }, get mw(){ return mw; }, get items(){ return items; }, act:playerAct, descend, sfx, Music, get save(){ return save; },
   tp:() => { if(run.stairs){ run.x = run.stairs[0]; run.y = run.stairs[1]; computeVis(); updateHud(); } }, god:() => { run.baseHp = 9999; run.hp = 9999; run.baseAtk = 999; }, newRun, startPlay, spawnFoe, walk};
 })();
