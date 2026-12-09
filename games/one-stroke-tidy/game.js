@@ -527,6 +527,7 @@ function win(){
     const after = totalStars();
     for(const w of WORLDS) if(w.need > beforeTotal && w.need <= after) unlockedNow.push(`새 방이 열렸어요: ${w.name}`);
     for(const k of SKINS) if(k.need > beforeTotal && k.need <= after) unlockedNow.push(`새 로봇 꾸미기가 열렸어요: ${k.name}`);
+    for(const t of TRAILS) if(t.need > beforeTotal && t.need <= after) unlockedNow.push(`새 청소 자국이 열렸어요: ${t.name}`);
   }
   checkAch(secs, stars);
   persist();
@@ -583,6 +584,7 @@ const ACH = [
   {id:'turn50', name:'빙글빙글', desc:'회전판 50번 타기'},
   {id:'w7', name:'현관 정리 끝', desc:'현관 12개 모두 풀기'},
   {id:'skin', name:'새 옷 입기', desc:'로봇 꾸미기를 처음 바꾸기'},
+  {id:'trail', name:'반짝이는 발자국', desc:'청소 자국을 새 것으로 바꿔 보기'},
   {id:'skinAll', name:'옷장 가득', desc:'로봇 꾸미기 일곱 가지를 모두 입어 보기'},
   {id:'gate50', name:'문턱 넘기', desc:'문턱 50번 넘기'},
   {id:'all', name:'완벽한 집', desc:'모든 퍼즐 별 3개'},
@@ -816,8 +818,10 @@ function drawBoard(dt){
   ctx.lineCap = 'round'; ctx.lineJoin = 'round';
   const glow = state === 'win' ? .5 + Math.sin(now * 8) * .3 : 0;
   ctx.save(); ctx.translate(0, cell * .06); ctx.strokeStyle = 'rgba(0,40,110,.16)'; ctx.lineWidth = lw + 2; strokePath(pts); ctx.restore();
-  ctx.strokeStyle = `rgba(0,122,255,${.16 + glow * .2})`; ctx.lineWidth = lw + 10;
-  strokePath(pts); ctx.strokeStyle = '#007AFF'; ctx.lineWidth = lw; strokePath(pts);
+  const TR = curTrail();
+  ctx.strokeStyle = `rgba(${TR.g},${.16 + glow * .2})`; ctx.lineWidth = lw + 10;
+  strokePath(pts); ctx.strokeStyle = TR.c; ctx.lineWidth = lw; strokePath(pts);
+  if(TR.rainbow) for(let i = 1; i < pts.length; i++){ ctx.strokeStyle = `hsl(${(i * 28 + now * 90) % 360},85%,58%)`; ctx.beginPath(); ctx.moveTo(pts[i - 1][0], pts[i - 1][1]); ctx.lineTo(pts[i][0], pts[i][1]); ctx.stroke(); }
   ctx.strokeStyle = 'rgba(255,255,255,.35)'; ctx.lineWidth = lw * .3; strokePath(pts);
   if(pts.length > 1){ ctx.save(); ctx.setLineDash([cell * .12, cell * .5]); ctx.lineDashOffset = -now * cell * 1.6; ctx.strokeStyle = 'rgba(255,255,255,.85)'; ctx.lineWidth = lw * .22; strokePath(pts); ctx.restore(); }
   // 칸을 지날 때 퍼지는 고리·별빛
@@ -826,6 +830,8 @@ function drawBoard(dt){
     if(f.done && k2 < .7) star4(X + cell * .22, Y - cell * .22, cell * .22 * (k2 < .25 ? k2 * 4 : 1), '#FFE27A', k2);
     ctx.globalAlpha = 1; }
   stepFx = stepFx.filter(f => f.t < .45);
+  if(TR.spark && pts.length > 1) for(let i = 0; i < pts.length; i += 2){ const ph = (now * .9 + i * .37) % 1; if(ph < .35) star4(pts[i][0] + Math.sin(i * 7) * cell * .12, pts[i][1] + Math.cos(i * 5) * cell * .12, cell * .14 * Math.sin(ph / .35 * Math.PI), '#FFE27A', i); }
+  if(TR.id === 'petal' && pts.length > 1) for(let i = 1; i < pts.length; i += 3){ const ph = (now * .5 + i * .23) % 1; ctx.save(); ctx.globalAlpha = 1 - ph; ctx.translate(pts[i][0] + Math.sin(i * 3 + now) * cell * .2, pts[i][1] - ph * cell * .3); ctx.rotate(now + i); ctx.fillStyle = '#FFC0D6'; ctx.beginPath(); ctx.ellipse(0, 0, cell * .07, cell * .04, 0, 0, TAU); ctx.fill(); ctx.restore(); }
   // 시작점
   const [sx, sy] = pts[0]; ctx.fillStyle = '#0058BA'; ctx.beginPath(); ctx.arc(sx, sy, lw * .65, 0, TAU); ctx.fill();
   // 머리
@@ -943,6 +949,19 @@ const SKINS = [
   {id:'crown', name:'왕관 로봇', need:200, b:['#FFFFFF', '#E3D9FF'], a:'#8E6BFF', x:'crown'},
   {id:'galaxy', name:'은하 로봇', need:260, b:['#5B6BA8', '#1C2147'], a:'#B49CFF', x:'galaxy'}
 ];
+const TRAILS = [
+  {id:'blue', name:'파란 물자국', need:0, c:'#007AFF', g:'0,122,255'},
+  {id:'mint', name:'민트 비눗물', need:40, c:'#16A87A', g:'22,168,122'},
+  {id:'petal', name:'벚꽃 자국', need:90, c:'#FF6FA3', g:'255,111,163'},
+  {id:'rainbow', name:'무지개 자국', need:170, c:'#8E6BFF', g:'142,107,255', rainbow:true},
+  {id:'gold', name:'별가루 자국', need:240, c:'#E8A800', g:'232,168,0', spark:true}
+];
+const curTrail = () => TRAILS.find(t => t.id === save.trail && totalStars() >= t.need) || TRAILS[0];
+function renderTrails(){
+  const ts = totalStars(), cur = curTrail().id;
+  $('trailRow').innerHTML = TRAILS.map(t => `<button class="trail${cur === t.id ? ' on' : ''}${ts < t.need ? ' locked' : ''}" data-t="${t.id}"><i style="background:${t.rainbow ? 'linear-gradient(90deg,#FF5A5F,#FFB800,#34C759,#007AFF,#8E6BFF)' : t.spark ? 'linear-gradient(90deg,#E8A800,#FFF3B0,#E8A800)' : t.c}"></i><b>${t.name}</b><span>${ts < t.need ? '별 ' + t.need + '개' : cur === t.id ? '쓰는 중' : '고르기'}</span></button>`).join('');
+  [...$('trailRow').children].forEach((el, i) => { const t = TRAILS[i]; el.onclick = () => { if(ts < t.need){ sfx('bump'); return; } save.trail = t.id; if(t.id !== 'blue') grant('trail'); persist(); sfx('star'); renderTrails(); }; });
+}
 let skinPreview = null;
 const curSkin = () => SKINS.find(k => k.id === (skinPreview || save.skin)) || SKINS[0];
 function drawBot(x, y, ang, lw, now, v = 0){
@@ -1035,7 +1054,7 @@ function showOnly(id, overlay){
   if(id === 'scrSettings') renderSettings();
   if(id === 'scrClear') state = 'clear';
   if(id === 'scrRank') renderRank();
-  if(id === 'scrSkins') renderSkins();
+  if(id === 'scrSkins'){ renderSkins(); renderTrails(); }
 }
 document.querySelectorAll('[data-go]').forEach(b => b.addEventListener('click', () => { audio(); sfx('ui'); state = 'menu'; setHud(false); showOnly(b.dataset.go); }));
 const STAR = '<svg viewBox="0 0 24 24"><path d="M12 3l2.6 5.6 6 .7-4.5 4.1 1.2 6L12 16.4 6.7 19.4l1.2-6L3.4 9.3l6-.7z" fill="#FFB800"/></svg>';
