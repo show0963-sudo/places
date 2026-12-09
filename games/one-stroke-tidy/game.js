@@ -305,6 +305,7 @@ function undo(force){
   sfx('undo'); hintPath = null; updateHud();
 }
 function bump(k, why){
+  { const [ax, ay] = parse(headCell()), [bx, by] = parse(k), d = Math.hypot(bx - ax, by - ay) || 1; botBump = {t:.32, dx:(bx - ax) / d, dy:(by - ay) / d}; }
   shakeT = .25; sfx('bad'); vib(25);
   if(why === 'locked') toastTip('먼저 같은 색 열쇠를 주워요');
   else if(why === 'full') toastTip('이미 다 지나간 칸이에요');
@@ -707,7 +708,16 @@ function drawBoard(dt){
   const [sx, sy] = pts[0]; ctx.fillStyle = '#0058BA'; ctx.beginPath(); ctx.arc(sx, sy, lw * .65, 0, TAU); ctx.fill();
   // 머리
   const [hx, hy] = pts[pts.length - 1];
-  { const [qx, qy] = pts.length > 1 ? pts[pts.length - 2] : [hx - 1, hy]; drawBot(hx, hy, Math.atan2(hy - qy, hx - qx), lw, now); }
+  { const [qx, qy] = pts.length > 1 ? pts[pts.length - 2] : [hx - 1, hy]; let ta = Math.atan2(hy - qy, hx - qx);
+    // 로봇이 칸 사이를 미끄러지듯 따라가요(순간이동·되돌리기 멀리 뛰면 바로)
+    if(!botP || Math.hypot(hx - botP.x, hy - botP.y) > cell * 1.6) botP = {x:hx, y:hy, a:ta, v:0};
+    const kk = 1 - Math.exp(-dt * 20), dx0 = (hx - botP.x) * kk, dy0 = (hy - botP.y) * kk;
+    botP.x += dx0; botP.y += dy0; botP.v = Math.min(1, Math.hypot(dx0, dy0) / Math.max(1, dt) / (cell * 9));
+    let da = ta - botP.a; while(da > Math.PI) da -= TAU; while(da < -Math.PI) da += TAU; botP.a += da * (1 - Math.exp(-dt * 16));
+    let bx2 = botP.x, by2 = botP.y, a2 = botP.a, sc = 1;
+    if(botBump.t > 0){ botBump.t = Math.max(0, botBump.t - dt); const e = botBump.t / .32, o = Math.sin(e * Math.PI) * cell * .16; bx2 += botBump.dx * o + Math.sin(now * 70) * cell * .02 * e; by2 += botBump.dy * o; a2 += Math.sin(now * 55) * .25 * e; }
+    if(state === 'win'){ const w = Math.min(1, winT / 1.4); a2 += (1 - Math.pow(1 - w, 3)) * TAU * 2; sc = 1 + Math.abs(Math.sin(winT * 9)) * .18 * Math.max(0, 1 - winT / 2.2); by2 -= Math.abs(Math.sin(winT * 9)) * cell * .12 * Math.max(0, 1 - winT / 2.2); }
+    drawBot(bx2, by2, a2, lw * sc, now, botP.v); }
   // 다음에 갈 수 있는 칸 표시
   if(state === 'play' && path.length === 1){
     const [cx, cy] = parse(headCell());
@@ -747,7 +757,7 @@ function drawBoard(dt){
       ctx.globalAlpha = 1; }
   }
 }
-let idleT = 0;
+let idleT = 0, botP = null, botBump = {t:0, dx:0, dy:0};
 // 방 뒷벽: 창문 빛줄기, 선반, 걸레받이
 function drawRoomBack(w, now){
   // 판 양옆 벽에 창문 두 개, 바닥으로 떨어지는 빛줄기
@@ -766,9 +776,12 @@ function drawRoomBack(w, now){
 }
 function hexA2(h, a){ const n = parseInt(h.slice(1), 16); return `rgba(${n >> 16},${n >> 8 & 255},${n & 255},${a})`; }
 // 청소 로봇: 길 끝을 따라 다니는 주인공
-function drawBot(x, y, ang, lw, now){
+function drawBot(x, y, ang, lw, now, v = 0){
   const r = lw * .95;
   ctx.fillStyle = 'rgba(0,30,80,.18)'; ctx.beginPath(); ctx.ellipse(x, y + r * .35, r * 1.05, r * .55, 0, 0, TAU); ctx.fill();
+  // 달릴 때 진행 방향으로 살짝 늘어나고, 뒤로 먼지 줄
+  if(v > .05){ ctx.strokeStyle = `rgba(0,122,255,${.25 * v})`; ctx.lineWidth = 2; ctx.lineCap = 'round'; for(const sg of [-1, 1]){ const px = -Math.sin(ang) * r * .5 * sg, py = Math.cos(ang) * r * .5 * sg; ctx.beginPath(); ctx.moveTo(x - Math.cos(ang) * r * 1.1 + px, y - Math.sin(ang) * r * 1.1 + py); ctx.lineTo(x - Math.cos(ang) * r * (1.1 + v * .9) + px, y - Math.sin(ang) * r * (1.1 + v * .9) + py); ctx.stroke(); } }
+  ctx.save(); ctx.translate(x, y); ctx.rotate(ang); ctx.scale(1 + v * .12, 1 - v * .08); ctx.rotate(-ang); ctx.translate(-x, -y);
   // 돌아가는 솔
   ctx.save(); ctx.translate(x + Math.cos(ang + .9) * r * .8, y + Math.sin(ang + .9) * r * .8); ctx.rotate(now * 14); ctx.strokeStyle = 'rgba(80,90,110,.55)'; ctx.lineWidth = 1.5; for(let i = 0; i < 3; i++){ ctx.rotate(TAU / 3); ctx.beginPath(); ctx.moveTo(0, 0); ctx.lineTo(r * .45, 0); ctx.stroke(); } ctx.restore();
   const bg = ctx.createRadialGradient(x - r * .35, y - r * .4, r * .1, x, y, r); bg.addColorStop(0, '#FFFFFF'); bg.addColorStop(1, '#DCE6F5'); ctx.fillStyle = bg; ctx.beginPath(); ctx.arc(x, y, r, 0, TAU); ctx.fill();
@@ -777,6 +790,7 @@ function drawBot(x, y, ang, lw, now){
   const blink = (now % 3.2) < .12 ? .25 : 1;
   for(const sg of [-1, 1]){ ctx.beginPath(); ctx.ellipse(x + ex + px2 * sg, y + ey + py2 * sg, r * .11, r * .14 * blink, ang, 0, TAU); ctx.fill(); }
   ctx.fillStyle = state === 'win' ? '#34C759' : '#007AFF'; ctx.beginPath(); ctx.arc(x - Math.cos(ang) * r * .45, y - Math.sin(ang) * r * .45, r * .1 * (1 + Math.sin(now * 6) * .3), 0, TAU); ctx.fill();
+  ctx.restore();
 }
 function star4(x, y, L, col, rot){
   ctx.save(); ctx.translate(x, y); ctx.rotate(rot);
