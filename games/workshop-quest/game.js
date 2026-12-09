@@ -128,7 +128,9 @@ const ACH = [
   {id:'charm', name:'첫 부적', desc:'부적을 처음 차요'},
   {id:'mods4', name:'별별 날', desc:'정전·마감 날·창고 대방출·조용한 밤을 모두 겪어요'},
   {id:'charm5', name:'부적 수집가', desc:'부적 다섯 가지를 모두 차 봐요'},
-  {id:'sigdodge', name:'필살기 읽기', desc:'보스 필살기를 맞지 않고 3번 넘겨요'}
+  {id:'sigdodge', name:'필살기 읽기', desc:'보스 필살기를 맞지 않고 3번 넘겨요'},
+  {id:'shop1', name:'고양이 손님', desc:'떠돌이 고양이 상점에서 처음 사요'},
+  {id:'shop10', name:'단골 손님', desc:'고양이 상점에서 누적 10번 사요'}
 ];
 
 /* ───────── 소리 ───────── */
@@ -320,6 +322,7 @@ function buildFloor(){
     for(let i = 0; i < ni; i++){ const r = pick(rooms), x = r.x + ri(0, r.w - 1), y = r.y + ri(0, r.h - 1); if(map[y * mw + x] === 1 && !itemAt(x, y)) items.push(rollItem(x, y)); }
     for(let i = 0; i < 4; i++){ const r = pick(rooms), x = r.x + ri(0, r.w - 1), y = r.y + ri(0, r.h - 1); if(map[y * mw + x] === 1 && !itemAt(x, y)) items.push({x, y, k:'gold', v:Math.round((ri(3, 8) + run.floor) * (modIs('dark') ? 1.6 : 1))}); }
     // 방 사건: 커피 머신, 수상한 공구함, 도전의 종 (2층부터 한 층에 하나쯤)
+    if(run.floor >= 3 && R() < .32){ for(let k = 0; k < 20; k++){ const r = pick(rooms.slice(1)); if(!r) break; const x = r.x + ri(1, Math.max(1, r.w - 2)), y = r.y + ri(1, Math.max(1, r.h - 2)); if(map[y * mw + x] === 1 && !itemAt(x, y) && !foeAt(x, y)){ items.push({x, y, k:'ev', ev:'shop'}); break; } } }
     if(run.floor >= 2 && R() < .65){ const ev = pick(['machine', 'toolbox', 'bell']); for(let k = 0; k < 20; k++){ const r = pick(rooms.slice(1)); if(!r) break; const x = r.x + ri(1, Math.max(1, r.w - 2)), y = r.y + ri(1, Math.max(1, r.h - 2)); if(map[y * mw + x] === 1 && !itemAt(x, y) && !foeAt(x, y)){ items.push({x, y, k:'ev', ev}); break; } } }
   }
   run.floorTurns = 0; run.stuck = 0; goo.clear();
@@ -534,6 +537,7 @@ function freeAround(x, y){ const out = []; for(const [dx, dy] of [[1, 0], [-1, 0
 function bestLoot(x, y){ const tier = clamp(Math.floor(run.floor / 3) + 1, 0, 99); return R() < .5 ? {x, y, k:'weapon', it:{...WEAPONS[clamp(tier, 0, WEAPONS.length - 1)], plus:2, brand:rollBrand(.5)}} : {x, y, k:'armor', it:{...ARMORS[clamp(tier, 0, ARMORS.length - 1)], plus:2, brand:rollBrand(.5)}}; }
 function roomEvent(it){
   const x = it.x, y = it.y, scale = 1 + (run.floor - 1) * .09;
+  if(it.ev === 'shop'){ setTimeout(() => { if(run && run.x === it.x && run.y === it.y) openShop(it); }, 200); return; }
   items.splice(items.indexOf(it), 1);
   if(it.ev === 'machine'){ heal(Math.ceil(maxHp() * .6)); toast('커피 머신이 따뜻한 커피를 내렸어요 · 체력 60% 회복'); log('커피 머신에서 커피를 마셨어요'); for(let i = 0; i < 6; i++) fx.push({puff:true, x:x + .5, y:y + .2, vx:(Math.random() - .5) * .4, vy:-.8 - Math.random() * .5, t:.9, max:.9, r:.18}); return; }
   if(it.ev === 'toolbox'){
@@ -548,6 +552,51 @@ function roomEvent(it){
     if(!spots.length){ run.bell = null; }
     return; }
 }
+// 떠돌이 고양이 상점: 모은 동전으로 물건을 사요. 동전은 점수에도 들어가니 고민해서 써요
+const SHOP_BASE = {band:18, coffee:46, bomb:30, glue:22, tape:14, whet:55, patch:55, gear:95, charm:70};
+function shopOffers(){
+  const kinds = ['band', 'coffee', 'bomb', 'glue', 'tape', 'whet', 'patch', 'gear', 'charm'].sort(() => Math.random() - .5);
+  const pickK = ['band'].concat(kinds.filter(k => k !== 'band')).slice(0, 4); pickK.sort(() => Math.random() - .5);
+  const mul = 1 + run.floor * .06;
+  return pickK.map(k => {
+    let item;
+    if(k === 'gear'){ item = bestLoot(0, 0); if(itemPower(item) <= (item.k === 'weapon' ? atkOf(run.weapon) : defOf(run.armor))){ item.it = {...item.it, plus:(item.it.plus || 0) + Math.max(1, (item.k === 'weapon' ? atkOf(run.weapon) : defOf(run.armor)) - itemPower(item) + 1)}; } }
+    else if(k === 'charm'){ const id = pick(Object.keys(CHARMS).filter(c => c !== run.charm)); item = {k:'charm', it:{charm:id, name:CHARMS[id].name}}; }
+    else item = {k};
+    return {item, price:Math.round(SHOP_BASE[k] * mul * (.9 + Math.random() * .2)), sold:false};
+  });
+}
+function offerDesc(o){ const it = o.item; if(it.k === 'weapon') return `공격 ${atkOf(it.it)} (지금 ${atkOf(run.weapon)})` + (it.it.brand ? ` · ${BRANDS[it.it.brand].name} 상표` : ''); if(it.k === 'armor') return `방어 ${defOf(it.it)} (지금 ${defOf(run.armor)})` + (it.it.brand ? ` · ${BRANDS[it.it.brand].name} 상표` : ''); if(it.k === 'charm') return CHARMS[it.it.charm].desc; return USABLES[it.k].desc; }
+let shopAt = null;
+function openShop(ev){
+  if(state !== 'play') return;
+  if(!ev.offers){ ev.offers = shopOffers(); log('떠돌이 고양이 상인을 만났어요'); }
+  shopAt = ev; state = 'shop'; sfx('gold'); renderShop(); showScreen('scrShop', true);
+}
+function renderShop(){
+  const ev = shopAt; $('shopCoins').textContent = run.gold; const box = $('shopCards'); box.innerHTML = '';
+  ev.offers.forEach(o => {
+    const b = document.createElement('button'); b.className = 'card shop-card' + (o.sold ? ' sold' : ''); const poor = run.gold < o.price;
+    b.disabled = o.sold || poor;
+    b.innerHTML = `<div class="ic"><canvas width="92" height="92"></canvas></div><div class="sc-main"><b>${itemName(o.item)}</b><span>${offerDesc(o)}</span></div><div class="price${poor && !o.sold ? ' poor' : ''}">${o.sold ? '팔렸어요' : '<i class="coin-dot"></i>' + o.price}</div>`;
+    const c = b.querySelector('canvas'), g = c.getContext('2d'), keep = ctx; ctx = g; g.setTransform(2, 0, 0, 2, 0, 0); try{ drawItem(o.item, 23, 25, 46); }catch(e){} ctx = keep;
+    b.onclick = () => buyOffer(o);
+    box.appendChild(b);
+  });
+  $('shopNote').textContent = ev.offers.every(o => o.sold) ? '다 팔렸어요. 고양이가 다음 층으로 떠날 채비를 해요' : '동전은 점수에도 들어가요. 꼭 필요한 것만 골라요';
+}
+function buyOffer(o){
+  if(o.sold || run.gold < o.price) return;
+  const it = o.item, usable = !it.it || it.k === 'charm';
+  if(usable && run.bag.length >= 12){ toast('가방이 가득 찼어요'); return; }
+  run.gold -= o.price; o.sold = true; sfx('pick'); vib(15);
+  if(it.k === 'weapon' || it.k === 'armor'){ const tmp = {x:run.x, y:run.y, k:it.k, it:it.it}; items.push(tmp); pickUp(tmp); }
+  else { run.bag.push(it.it ? {k:it.k, it:it.it} : {k:it.k}); log(`${J(itemName(it), '을', '를')} 샀어요`); }
+  save.stats.shopBuys = (save.stats.shopBuys || 0) + 1; grant('shop1'); if(save.stats.shopBuys >= 10) grant('shop10');
+  texts.push({x:run.x + .5, y:run.y, v:'-' + o.price, t:.8, c:'#E39A00'});
+  persist(); updateHud(); renderShop();
+}
+function closeShop(){ $('scrShop').classList.remove('on'); if(state === 'shop') state = 'play'; if(shopAt && shopAt.offers.every(o => o.sold)){ const i = items.indexOf(shopAt); if(i >= 0) items.splice(i, 1); for(let k = 0; k < 8; k++){ const a = Math.random() * TAU; fx.push({x:shopAt.x + .5, y:shopAt.y + .5, vx:Math.cos(a) * 2, vy:Math.sin(a) * 2, t:.5, c:'#FFD23F', r:3}); } } shopAt = null; updateHud(); }
 function attackMimicBite(){ const dmg = Math.max(1, Math.round(maxHp() * .12)); run.hp = Math.max(1, run.hp - dmg); texts.push({x:run.x + .5, y:run.y, v:'-' + dmg, t:.8, c:'#E0352B'}); sfx('hurt'); }
 function gainXp(n){
   run.xp += n;
@@ -1076,6 +1125,16 @@ function drawItem(it, x, y, s){
     ctx.fillStyle = '#E0352B'; rr(-s * .26, -s * .1, s * .52, s * .3, s * .05); ctx.fill(); ctx.fillStyle = '#B5241B'; rr(-s * .26, -s * .14, s * .52, s * .1, s * .04); ctx.fill();
     ctx.strokeStyle = '#3A3F4B'; ctx.lineWidth = s * .05; ctx.beginPath(); ctx.moveTo(-s * .1, -s * .14); ctx.lineTo(-s * .1, -s * .24); ctx.lineTo(s * .1, -s * .24); ctx.lineTo(s * .1, -s * .14); ctx.stroke();
     ctx.fillStyle = '#FFD45C'; ctx.fillRect(-s * .04, -s * .06, s * .08, s * .07); ctx.fillStyle = '#fff'; ctx.font = `800 ${s * .22}px Pretendard Variable, sans-serif`; ctx.textAlign = 'center'; ctx.fillText('?', 0, -s * .3); }
+  else if(k === 'ev' && it.ev === 'shop'){ // 떠돌이 고양이 상인: 줄무늬 차양 아래 고양이
+    const tt = performance.now() / 1000, bob = Math.sin(tt * 2.2) * s * .015;
+    ctx.fillStyle = '#C98B4F'; rr(-s * .34, s * .02, s * .68, s * .2, s * .04); ctx.fill(); ctx.fillStyle = '#A8723D'; ctx.fillRect(-s * .3, s * .2, s * .05, s * .1); ctx.fillRect(s * .25, s * .2, s * .05, s * .1);
+    ctx.fillStyle = '#8A5A2B'; ctx.fillRect(-s * .32, -s * .4, s * .04, s * .44); ctx.fillRect(s * .28, -s * .4, s * .04, s * .44);
+    for(let i = 0; i < 5; i++){ ctx.fillStyle = i % 2 ? '#FFFFFF' : '#FF5A7A'; ctx.beginPath(); const x0 = -s * .36 + i * s * .144; ctx.moveTo(x0, -s * .44); ctx.lineTo(x0 + s * .144, -s * .44); ctx.lineTo(x0 + s * .144, -s * .32); ctx.quadraticCurveTo(x0 + s * .072, -s * .26, x0, -s * .32); ctx.closePath(); ctx.fill(); }
+    ctx.translate(0, bob); ctx.fillStyle = '#FFB547'; ctx.beginPath(); ctx.ellipse(0, -s * .08, s * .15, s * .13, 0, 0, TAU); ctx.fill();
+    for(const sx of [-1, 1]){ ctx.beginPath(); ctx.moveTo(sx * s * .13, -s * .14); ctx.lineTo(sx * s * .15, -s * .27); ctx.lineTo(sx * s * .04, -s * .19); ctx.closePath(); ctx.fill(); }
+    ctx.fillStyle = '#3A2A1A'; for(const sx of [-1, 1]){ ctx.beginPath(); ctx.arc(sx * s * .055, -s * .09, s * .022, 0, TAU); ctx.fill(); }
+    ctx.fillStyle = '#FF8FA8'; ctx.beginPath(); ctx.arc(0, -s * .05, s * .016, 0, TAU); ctx.fill();
+    ctx.fillStyle = '#FFB800'; ctx.beginPath(); ctx.arc(s * .19, s * .0, s * .05, 0, TAU); ctx.fill(); ctx.fillStyle = '#FFE38A'; ctx.beginPath(); ctx.arc(s * .18, -s * .01, s * .02, 0, TAU); ctx.fill(); }
   else if(k === 'ev' && it.ev === 'bell'){ // 도전의 종
     const sw = Math.sin(performance.now() / 500) * .15; ctx.strokeStyle = '#8A5A2B'; ctx.lineWidth = s * .05; ctx.beginPath(); ctx.moveTo(-s * .22, s * .22); ctx.lineTo(-s * .22, -s * .32); ctx.lineTo(s * .22, -s * .32); ctx.lineTo(s * .22, s * .22); ctx.stroke();
     ctx.save(); ctx.translate(0, -s * .3); ctx.rotate(sw); const g = ctx.createLinearGradient(-s * .15, 0, s * .15, 0); g.addColorStop(0, '#E39A00'); g.addColorStop(.5, '#FFE38A'); g.addColorStop(1, '#C98400'); ctx.fillStyle = g;
@@ -1548,7 +1607,7 @@ addEventListener('keydown', e => {
 });
 
 /* ───────── 화면 ───────── */
-const SCREENS = ['scrTitle', 'scrStart', 'scrHub', 'scrBag', 'scrMenu', 'scrLevel', 'scrEnd', 'scrRank', 'scrRecords', 'scrSettings'];
+const SCREENS = ['scrTitle', 'scrStart', 'scrHub', 'scrBag', 'scrShop', 'scrMenu', 'scrLevel', 'scrEnd', 'scrRank', 'scrRecords', 'scrSettings'];
 function showScreen(id, overlay){
   if(!overlay) SCREENS.forEach(s => $(s).classList.remove('on'));
   $(id).classList.add('on');
@@ -1591,6 +1650,8 @@ $('saveQuitBtn').onclick = () => { persistRun(); save.run.hp = run.hp; persist()
 let giveArm = 0;
 $('giveUpBtn').onclick = () => { if(Date.now() - giveArm > 2500){ giveArm = Date.now(); $('giveUpBtn').textContent = '한 번 더 누르면 포기해요'; setTimeout(() => $('giveUpBtn').textContent = '탐험 포기하기', 2500); return; } $('scrMenu').classList.remove('on'); state = 'end'; finish('', true); };
 $('againBtn').onclick = () => { if(lastRunCfg.weekly) newRun(0, true); else newRun(Math.min(lastRunCfg.startArea, save.cleared)); startPlay(); };
+$('shopClose').onclick = () => { sfx('ui'); closeShop(); };
+$('shopLeave').onclick = () => { sfx('ui'); closeShop(); };
 $('toHubBtn').onclick = () => { state = 'menu'; showScreen('scrHub'); };
 $('toTitleBtn').onclick = () => { state = 'menu'; showScreen('scrTitle'); };
 function renderHub(){
@@ -1639,6 +1700,6 @@ addEventListener('pointerdown', () => { audio(); if(actx && actx.state === 'susp
 resize(); showScreen('scrTitle');
 if(window.GameRank) GameRank.init('workshop').then(r => { if(!r) return; showScreen('scrRank'); if(r.error) toast(r.error); else toast(`랭킹에 올렸어요${r.rank ? ' · ' + r.rank + '위' : ''}`); });
 requestAnimationFrame(loop);
-window.__wq = {buildFloorKeep, get state(){ return state; }, get run(){ return run; }, get foes(){ return foes; }, get map(){ return map; }, get mw(){ return mw; }, get items(){ return items; }, act:playerAct, descend, sfx, goo, Music, get save(){ return save; },
+window.__wq = {buildFloorKeep, openShop, buyOffer, get shopAt(){ return shopAt; }, get state(){ return state; }, get run(){ return run; }, get foes(){ return foes; }, get map(){ return map; }, get mw(){ return mw; }, get items(){ return items; }, act:playerAct, descend, sfx, goo, Music, get save(){ return save; },
   tp:() => { if(run.stairs){ run.x = run.stairs[0]; run.y = run.stairs[1]; computeVis(); updateHud(); } }, god:() => { run.baseHp = 9999; run.hp = 9999; run.baseAtk = 999; }, newRun, startPlay, spawnFoe, walk};
 })();

@@ -294,3 +294,15 @@ h2{font-size:22px;margin:4px 0 6px;letter-spacing:-.01em}
 .equip .brand{font-style:normal;font-size:11px;font-weight:700;margin-left:6px;padding:1px 7px;border-radius:999px;color:#fff;background:var(--bc)}
 .equip .setline{grid-column:1/-1;font-size:12px;color:var(--txt-3);padding:6px 10px;border-radius:12px;background:rgba(0,0,0,.035)}
 .equip .setline.on{color:#fff;background:var(--bc);font-weight:700}
+
+/* 떠돌이 고양이 상점 */
+.coin-dot{display:inline-block;width:11px;height:11px;border-radius:50%;background:radial-gradient(circle at 35% 35%,#FFE38A,#FFB800 60%,#E39A00);margin-right:4px;vertical-align:-1px}
+.shop-card{align-items:center}
+.shop-card .ic{background:#FFF6E5}
+.shop-card .ic canvas{width:46px;height:46px;position:static;display:block}
+.shop-card .sc-main{flex:1;min-width:0}
+.shop-card .price{flex:none;font-weight:800;font-size:15px;color:#9A5800;font-variant-numeric:tabular-nums}
+.shop-card .price.poor{color:var(--txt-3);opacity:.7}
+.shop-card:disabled{cursor:default;opacity:.55;box-shadow:none}
+.shop-card.sold .price{font-size:12px;color:var(--txt-3)}
+#scrShop .btn.ghost{margin-top:12px}
