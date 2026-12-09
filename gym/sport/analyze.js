@@ -3,25 +3,13 @@
    - 클립은 슬로모션으로 다시 보며 뼈대·손 궤적·핵심 순간(탑, 타점 등)을 겹쳐 보여 주고, 기준 클립과 나란히 전후를 비교해요.
    - 영상은 이 기기 메모리에만 잠깐 있고 저장·전송하지 않아요. 기준 클립은 관절 좌표와 작은 사진 한 장만 이 기기에 저장해요.
    쓰는 법: openAnalyze({sport, drill, hand:'R'|'L', onSave(result), onClose()}) */
+import { landmarker, openCamera, camErrorText } from '../coach/pose/mp.js';
 
-const MP_VER = '1.3.0';
-const MP = `https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@${MP_VER}`;
-const MODEL = new URL('../coach/pose/pose_landmarker_lite.task', import.meta.url).href;
 const D2R = Math.PI / 180;
 const clamp = (v, a, b) => Math.min(b, Math.max(a, v));
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&':'&amp;', '<':'&lt;', '>':'&gt;', '"':'&quot;', "'":'&#39;' }[c]));
 const BASE_KEY = 'gym.sportBase', VOICE_KEY = 'gym.camVoice', OK_KEY = 'gym.sportCamOk';
 
-let lmP = null;
-function landmarker(){
-  return lmP || (lmP = (async () => {
-    const { FilesetResolver, PoseLandmarker } = await import(/* @vite-ignore */ MP + '/vision_bundle.mjs');
-    const fs = await FilesetResolver.forVisionTasks(MP + '/wasm');
-    const opt = d => ({ baseOptions:{ modelAssetPath:MODEL, delegate:d }, runningMode:'VIDEO', numPoses:1, minPoseDetectionConfidence:.5, minPosePresenceConfidence:.5, minTrackingConfidence:.5 });
-    try { return await PoseLandmarker.createFromOptions(fs, opt('GPU')); }
-    catch(e){ return await PoseLandmarker.createFromOptions(fs, opt('CPU')); }
-  })().catch(e => { lmP = null; throw e; }));
-}
 
 /* ---------- 프레임: 꼭 필요한 13개 관절만 작게 담아요 ----------
    MediaPipe 번호 0 코, 11·12 어깨, 13·14 팔꿈치, 15·16 손목, 23·24 엉덩이, 25·26 무릎, 27·28 발목 (홀수=몸의 왼쪽) */
@@ -349,7 +337,7 @@ export async function openAnalyze(o){
   }
   async function startCam(){
     S.stream && S.stream.getTracks().forEach(t => t.stop());
-    S.stream = await navigator.mediaDevices.getUserMedia({ video:{ facingMode:S.facing, width:{ ideal:960 }, height:{ ideal:720 }, frameRate:{ ideal:60 } }, audio:false });
+    S.stream = await openCamera(S.facing);
     if(!S.alive){ S.stream.getTracks().forEach(t => t.stop()); return; }
     video.srcObject = S.stream; await video.play().catch(() => {});
     el.classList.toggle('back', S.facing !== 'user');
@@ -358,13 +346,11 @@ export async function openAnalyze(o){
   async function begin(){
     localStorage.setItem(OK_KEY, '1'); sheet.hidden = true; setMsg('<i class="fw-spin"></i>카메라와 자세 인식을 준비하고 있어요', true);
     try {
-      if(!navigator.mediaDevices?.getUserMedia) throw Object.assign(new Error('nocam'), { name:'NotSupported' });
-      await Promise.all([startCam(), landmarker()]);
+      await startCam();
+      await landmarker();
     } catch(e){
-      const deny = /NotAllowed|Permission/i.test(e.name || '');
-      setMsg(deny ? '카메라 허용이 꺼져 있어요. 주소창 왼쪽의 자물쇠(또는 설정)에서 <b>카메라 허용</b>으로 바꾼 뒤 다시 열어 주세요.'
-        : e.name === 'NotSupported' ? '이 브라우저에서는 카메라를 쓸 수 없어요. 크롬이나 사파리 최신 버전에서 열어 주세요.'
-        : '자세 인식을 불러오지 못했어요. 인터넷 연결을 확인하고 다시 열어 주세요.', true);
+      console.warn('카메라·자세 인식', e);
+      setMsg(camErrorText(e), true);
       return;
     }
     if(!S.alive) return;

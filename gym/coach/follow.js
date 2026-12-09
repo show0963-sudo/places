@@ -2,26 +2,14 @@
    - 3D 시범(coach.js)을 보면서 같이 움직이면, 앞 카메라로 내 몸 관절을 찾아 횟수를 세고 자세를 바로잡아 줘요.
    - 자세 인식은 MediaPipe Pose Landmarker(Apache 2.0)를 브라우저 안에서 돌려요. 카메라 영상은 저장하지도, 보내지도 않아요.
    - 동작마다 어느 관절 각도로 셀지(RULES)와 무엇을 고쳐 줄지(CHECKS)를 적어 두었어요. */
+import { landmarker, openCamera, camErrorText } from './pose/mp.js';
 import { createCoach } from './coach.js';
 
-const MP_VER = '1.3.0';
-const MP = `https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@${MP_VER}`;
-const MODEL = new URL('./pose/pose_landmarker_lite.task', import.meta.url).href;
 const D2R = Math.PI / 180;
 const clamp = (v, a, b) => Math.min(b, Math.max(a, v));
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&':'&amp;', '<':'&lt;', '>':'&gt;', '"':'&quot;', "'":'&#39;' }[c]));
 
 /* ---------- 자세 인식기 ---------- */
-let lmP = null;
-function landmarker(){
-  return lmP || (lmP = (async () => {
-    const { FilesetResolver, PoseLandmarker } = await import(/* @vite-ignore */ MP + '/vision_bundle.mjs');
-    const fs = await FilesetResolver.forVisionTasks(MP + '/wasm');
-    const opt = d => ({ baseOptions:{ modelAssetPath:MODEL, delegate:d }, runningMode:'VIDEO', numPoses:1, minPoseDetectionConfidence:.5, minPosePresenceConfidence:.5, minTrackingConfidence:.5 });
-    try { return await PoseLandmarker.createFromOptions(fs, opt('GPU')); }
-    catch(e){ return await PoseLandmarker.createFromOptions(fs, opt('CPU')); }
-  })().catch(e => { lmP = null; throw e; }));
-}
 
 /* ---------- 관절 계산 ---------- */
 // MediaPipe 번호: 0 코, 11·12 어깨, 13·14 팔꿈치, 15·16 손목, 23·24 엉덩이, 25·26 무릎, 27·28 발목
@@ -198,7 +186,7 @@ export async function openFollow(o){
   createCoach($('.fw-demo')).then(c => { if(!S.alive){ c.dispose(); return; } S.coach = c; c.play(o.k); }).catch(() => { $('.fw-demo').innerHTML = '<p class="fw-off">3D 시범을 불러오지 못했어요</p>'; });
 
   function close(result){
-    if(!S.alive) return; S.alive = false; cancelAnimationFrame(S.raf); clearTimeout(S.cueTm);
+    if(!S.alive) return; S.alive = false; cancelAnimationFrame(S.raf); clearTimeout(S.cueTm); clearInterval(S.autoT);
     S.stream && S.stream.getTracks().forEach(t => t.stop()); S.coach && S.coach.dispose();
     try { speechSynthesis.cancel(); } catch(e){}
     removeEventListener('keydown', onKey); el.remove(); document.body.style.overflow = ''; document.body.classList.remove('fw-open');
@@ -216,7 +204,7 @@ export async function openFollow(o){
     if(a === 'flip'){ S.facing = S.facing === 'user' ? 'environment' : 'user'; startCam(); }
     if(a === 'end') finish();
     if(a === 'go') begin();
-    if(a === 'again'){ S.counter = makeCounter(rule); S.sec = 0; S.cdShown = 0; sheet.hidden = true; cnt.textContent = '0'; sc.textContent = ''; S.state = 'frame'; S.visT = 0; loop(); }
+    if(a === 'again'){ clearInterval(S.autoT); S.counter = makeCounter(rule); S.sec = 0; S.cdShown = 0; sheet.hidden = true; cnt.textContent = '0'; sc.textContent = ''; S.state = 'frame'; S.visT = 0; loop(); }
     if(a === 'save') close(S.result);
   });
 
@@ -232,7 +220,7 @@ export async function openFollow(o){
   }
   async function startCam(){
     S.stream && S.stream.getTracks().forEach(t => t.stop());
-    S.stream = await navigator.mediaDevices.getUserMedia({ video:{ facingMode:S.facing, width:{ ideal:960 }, height:{ ideal:720 } }, audio:false });
+    S.stream = await openCamera(S.facing);
     if(!S.alive){ S.stream.getTracks().forEach(t => t.stop()); return; }
     video.srcObject = S.stream; await video.play().catch(() => {});
     el.classList.toggle('back', S.facing !== 'user');
@@ -241,13 +229,11 @@ export async function openFollow(o){
   async function begin(){
     localStorage.setItem(OK_KEY, '1'); sheet.hidden = true; setMsg('<i class="fw-spin"></i>카메라와 자세 인식을 준비하고 있어요', true);
     try {
-      if(!navigator.mediaDevices?.getUserMedia) throw Object.assign(new Error('nocam'), { name:'NotSupported' });
-      await Promise.all([startCam(), landmarker()]);
+      await startCam();
+      await landmarker();
     } catch(e){
-      const deny = /NotAllowed|Permission/i.test(e.name || '') ;
-      setMsg(deny ? '카메라 허용이 꺼져 있어요. 주소창 왼쪽의 자물쇠(또는 설정)에서 <b>카메라 허용</b>으로 바꾼 뒤 다시 열어 주세요.'
-        : e.name === 'NotSupported' ? '이 브라우저에서는 카메라를 쓸 수 없어요. 크롬이나 사파리 최신 버전에서 열어 주세요.'
-        : '자세 인식을 불러오지 못했어요. 인터넷 연결을 확인하고 다시 열어 주세요.', true);
+      console.warn('카메라·자세 인식', e);
+      setMsg(camErrorText(e), true);
       return;
     }
     if(!S.alive) return;
@@ -331,7 +317,11 @@ export async function openFollow(o){
     sheet.innerHTML = `<div class="fw-card"><h2>세트 끝, ${grade}</h2>
       <div class="fw-res"><div><small>${hold ? '버틴 시간' : '횟수'}</small><b>${reps}<em>${hold ? '초' : '회'}</em></b></div><div><small>자세 점수</small><b>${score}<em>점</em></b></div><div><small>${hold ? '바른 자세' : '바른 자세 횟수'}</small><b>${S.result.good}<em>${hold ? '초' : '회'}</em></b></div></div>
       ${top.length ? `<h3>다음 세트에서 고칠 점</h3><ul>${top.map(x => `<li>${ico('check')}<span>${esc(x.t)} <em>${hold ? '' : x.n + '회'}</em></span></li>`).join('')}</ul>` : '<p>고칠 점 없이 깔끔했어요.</p>'}
-      <div class="fw-row"><button class="fw-btn ghost" data-a="again">다시 하기</button><button class="fw-btn primary" data-a="save">${ico('check')}${esc(o.saveLabel || '기록하기')}</button></div></div>`;
+      <div class="fw-row"><button class="fw-btn ghost" data-a="again">다시 하기</button><button class="fw-btn primary" data-a="save">${ico('check')}<span>${esc(o.saveLabel || '기록하기')}</span></button></div></div>`;
+    // 자세 도우미로 이어서 할 때는 몇 초 뒤 저절로 저장하고 다음으로 넘어가요(다시 하기를 누르면 멈춰요)
+    if(o.auto){ let n = 4; const lab = sheet.querySelector('[data-a="save"] span'), base = lab.textContent;
+      const tickA = () => { lab.textContent = `${base} (${n})`; if(n-- <= 0){ clearInterval(S.autoT); close(S.result); } };
+      tickA(); S.autoT = setInterval(tickA, 1000); }
   }
 
   if(localStorage.getItem(OK_KEY) === '1') begin(); else intro();
