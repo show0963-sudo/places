@@ -148,6 +148,7 @@ const ACH = [
   {id:'shop10', name:'단골 손님', desc:'고양이 상점에서 누적 10번 사요'},
   {id:'magnet5', name:'끌려가지 않아', desc:'자석 로봇이 끌어당길 때 5번 줄에서 비켜요'},
   {id:'magnetK', name:'자력 해제', desc:'자석 로봇을 누적 10마리 쓰러뜨려요'},
+  {id:'anvil5', name:'떠돌이 대장장이', desc:'떠돌이 모루에서 장비를 누적 5번 두드려요'},
   {id:'nest5', name:'둥지 털이', desc:'먼지 둥지를 누적 5개 부숴요'}
 ];
 
@@ -345,7 +346,7 @@ function buildFloor(){
     for(let i = 0; i < 4; i++){ const r = pick(rooms), x = r.x + ri(0, r.w - 1), y = r.y + ri(0, r.h - 1); if(map[y * mw + x] === 1 && !itemAt(x, y)) items.push({x, y, k:'gold', v:Math.round((ri(3, 8) + run.floor) * (modIs('dark') ? 1.6 : 1))}); }
     // 방 사건: 커피 머신, 수상한 공구함, 도전의 종 (2층부터 한 층에 하나쯤)
     if(run.floor >= 3 && R() < .32){ for(let k = 0; k < 20; k++){ const r = pick(rooms.slice(1)); if(!r) break; const x = r.x + ri(1, Math.max(1, r.w - 2)), y = r.y + ri(1, Math.max(1, r.h - 2)); if(map[y * mw + x] === 1 && !itemAt(x, y) && !foeAt(x, y)){ items.push({x, y, k:'ev', ev:'shop'}); break; } } }
-    if(run.floor >= 2 && R() < .65){ const ev = pick(['machine', 'toolbox', 'bell', 'well']); for(let k = 0; k < 20; k++){ const r = pick(rooms.slice(1)); if(!r) break; const x = r.x + ri(1, Math.max(1, r.w - 2)), y = r.y + ri(1, Math.max(1, r.h - 2)); if(map[y * mw + x] === 1 && !itemAt(x, y) && !foeAt(x, y)){ items.push({x, y, k:'ev', ev}); break; } } }
+    if(run.floor >= 2 && R() < .65){ const ev = pick(['machine', 'toolbox', 'bell', 'well', 'anvil']); for(let k = 0; k < 20; k++){ const r = pick(rooms.slice(1)); if(!r) break; const x = r.x + ri(1, Math.max(1, r.w - 2)), y = r.y + ri(1, Math.max(1, r.h - 2)); if(map[y * mw + x] === 1 && !itemAt(x, y) && !foeAt(x, y)){ items.push({x, y, k:'ev', ev}); break; } } }
   }
   run.floorTurns = 0; run.stuck = 0; run.wellAtk = 0; run.plasterUsed = false; goo.clear();
   if(run.mod){ const m = FLOOR_MODS[run.mod]; setTimeout(() => toast(`${m.ic} ${run.floor}층 ${m.name} · ${m.desc}`, true), 900); save.stats.mods = save.stats.mods || {}; save.stats.mods[run.mod] = 1; save.stats.modFloors = (save.stats.modFloors || 0) + 1; if(Object.keys(save.stats.mods).length >= 4) grant('mods4'); }
@@ -575,6 +576,14 @@ function roomEvent(it){
     else { run.weapon.plus++; msg = `${run.weapon.name}이(가) 우물빛을 머금었어요 · 무기 +1`; }
     toast('🪙 ' + msg, true); log('소원 우물에 동전을 던졌어요');
     save.stats.wells = (save.stats.wells || 0) + 1; if(save.stats.wells >= 5) grant('well5'); persist(); updateHud(); return; }
+  if(it.ev === 'anvil'){ // 떠돌이 모루: 가장 많은 재료 5개로 무기와 옷을 함께 +1
+    const m = Object.keys(run.mats).sort((a, b) => run.mats[b] - run.mats[a])[0], need = 5;
+    if(!m || run.mats[m] < need){ if(!it.told){ it.told = true; toast(`떠돌이 모루 · 같은 재료 ${need}개가 있으면 무기와 옷을 함께 두드려 줘요`); } return; }
+    items.splice(items.indexOf(it), 1); run.mats[m] -= need; run.weapon.plus = (run.weapon.plus || 0) + 1; run.armor.plus = (run.armor.plus || 0) + 1;
+    sfx('hit'); shake = Math.max(shake, .3); for(let i = 0; i < 14; i++){ const a = -Math.PI * Math.random(); fx.push({x:x + .5, y:y + .3, vx:Math.cos(a) * 3, vy:Math.sin(a) * 3, t:.6, c:i % 2 ? '#FFB800' : '#FF6A3D', r:3}); }
+    fx.push({ring:true, x:x + .5, y:y + .5, t:.4, max:.4, c:'#FFB800'});
+    toast(`🔨 땅! 땅! ${MATS[m].name} ${need}개로 무기 +1, 옷 +1`, true); log('떠돌이 모루에서 장비를 두드렸어요');
+    save.stats.anvils = (save.stats.anvils || 0) + 1; if(save.stats.anvils >= 5) grant('anvil5'); persist(); updateHud(); return; }
   items.splice(items.indexOf(it), 1);
   if(it.ev === 'machine'){ heal(Math.ceil(maxHp() * .6)); toast('커피 머신이 따뜻한 커피를 내렸어요 · 체력 60% 회복'); log('커피 머신에서 커피를 마셨어요'); for(let i = 0; i < 6; i++) fx.push({puff:true, x:x + .5, y:y + .2, vx:(Math.random() - .5) * .4, vy:-.8 - Math.random() * .5, t:.9, max:.9, r:.18}); return; }
   if(it.ev === 'toolbox'){
@@ -1241,6 +1250,13 @@ function drawItem(it, x, y, s){
     ctx.fillStyle = '#3A2A1A'; for(const sx of [-1, 1]){ ctx.beginPath(); ctx.arc(sx * s * .055, -s * .09, s * .022, 0, TAU); ctx.fill(); }
     ctx.fillStyle = '#FF8FA8'; ctx.beginPath(); ctx.arc(0, -s * .05, s * .016, 0, TAU); ctx.fill();
     ctx.fillStyle = '#FFB800'; ctx.beginPath(); ctx.arc(s * .19, s * .0, s * .05, 0, TAU); ctx.fill(); ctx.fillStyle = '#FFE38A'; ctx.beginPath(); ctx.arc(s * .18, -s * .01, s * .02, 0, TAU); ctx.fill(); }
+  else if(k === 'ev' && it.ev === 'anvil'){ // 떠돌이 모루: 검은 쇠 모루 + 나무 받침 + 망치, 가끔 불똥
+    const tt = performance.now() / 1000;
+    ctx.fillStyle = '#8A5A2B'; ctx.fillRect(-s * .14, s * .02, s * .28, s * .2); ctx.fillStyle = '#6B4420'; ctx.fillRect(-s * .18, s * .18, s * .36, s * .06);
+    ctx.fillStyle = '#3A3F4B'; ctx.beginPath(); ctx.moveTo(-s * .32, -s * .12); ctx.lineTo(s * .22, -s * .12); ctx.quadraticCurveTo(s * .36, -s * .1, s * .38, -s * .02); ctx.lineTo(s * .1, -s * .02); ctx.lineTo(s * .08, s * .04); ctx.lineTo(-s * .12, s * .04); ctx.lineTo(-s * .16, -s * .02); ctx.lineTo(-s * .3, -s * .04); ctx.closePath(); ctx.fill();
+    ctx.fillStyle = 'rgba(255,255,255,.35)'; ctx.fillRect(-s * .3, -s * .12, s * .5, s * .025);
+    ctx.save(); ctx.translate(s * .12, -s * .2); ctx.rotate(-.6 + Math.sin(tt * 2) * .08); ctx.fillStyle = '#A0703F'; ctx.fillRect(-s * .02, -s * .2, s * .04, s * .22); ctx.fillStyle = '#6E7380'; ctx.fillRect(-s * .08, -s * .26, s * .16, s * .08); ctx.restore();
+    if((tt * 1.3) % 1 < .25){ ctx.fillStyle = '#FFB800'; for(let i = 0; i < 3; i++){ ctx.beginPath(); ctx.arc(-s * .05 + i * s * .06, -s * .18 - ((tt * 1.3) % 1) * s * .4 - i * s * .03, s * .018, 0, TAU); ctx.fill(); } } }
   else if(k === 'ev' && it.ev === 'well'){ // 소원 우물: 돌 테두리 + 반짝이는 물 + 작은 지붕
     const tt = performance.now() / 1000;
     ctx.fillStyle = '#9AA1AE'; ctx.beginPath(); ctx.ellipse(0, s * .08, s * .3, s * .17, 0, 0, TAU); ctx.fill();
