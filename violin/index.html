@@ -1383,7 +1383,7 @@ async function rlySubmit(){const msg=$('#ensMsg'),nick=$('#ensNick').value.trim(
 $$('#ensMode button').forEach(b=>b.onclick=()=>{if(P.playing)return toast('연주를 멈춘 뒤 바꿔 주세요');settings.ensMode=b.dataset.em;saveSettings();ensLoad()});
 
 /* ---------- 주간 연습 리그: 운동방과 같은 방식(5단계, 같은 단계 30명씩 한 조, 위 5명 승급·아래 5명 강등, 조 10명 이상일 때만 강등) ----------
-   리그 점수 = 연습한 분 + 채점한 판 수 × 2 + 연습한 날 × 10. 공용 game_scores(game='practice', board 'league:YYYY-WW:t<단계>'), 단계는 이 기기에 저장. */
+   리그 점수 = 연습한 분 + 채점한 판 수 × 2 + 연습한 날 × 10. 공용 game_scores(game='practice', board 'weeklg:YYYY-WW:t<단계>'), 단계는 이 기기에 저장. */
 const PL_TIERS=['브론즈','실버','골드','플래티넘','다이아'],PL_G=30,PL_UP=5,PL_DOWN=5;
 const plState=()=>Object.assign({tier:0,seen:'',hist:[]},LS.get('league',{}));const plSave=s=>LS.set('league',s);
 function plWeekDays(off=0){const d=new Date();d.setHours(0,0,0,0);d.setDate(d.getDate()-((d.getDay()+6)%7)+off*7);return Array.from({length:7},(_,i)=>{const x=new Date(d);x.setDate(d.getDate()+i);return x})}
@@ -1394,7 +1394,7 @@ function plHash(s){let h=2166136261;for(let i=0;i<s.length;i++){h^=s.charCodeAt(
 function plGroup(rows,uid,wk){const so=[...rows].sort((a,b)=>plHash(a.user_id+wk)-plHash(b.user_id+wk)||(a.user_id<b.user_id?-1:1));const i=so.findIndex(r=>r.user_id===uid);if(i<0)return{rows:[],idx:-1};
   const g=Math.floor(i/PL_G),n=Math.ceil(so.length/PL_G);let from=g*PL_G;const to=Math.min(so.length,from+PL_G);if(g===n-1&&n>1&&to-from<10)from=(g-1)*PL_G;
   const grp=so.slice(from,to).sort((a,b)=>b.score-a.score||(a.created_at<b.created_at?-1:1));return{rows:grp,idx:grp.findIndex(r=>r.user_id===uid)}}
-const plBoard=(wk,t)=>`league:${wk}:t${t}`;
+const plBoard=(wk,t)=>`weeklg:${wk}:t${t}`;// week로 시작해야 라운지 순위 소식이 따로 생기지 않아요
 const plFetch=(wk,t)=>sbGet(`game_best?select=user_id,nickname,score,created_at&game=eq.practice&board=eq.${encodeURIComponent(plBoard(wk,t))}&order=score.desc,created_at.asc&limit=1000`);
 async function plSettle(u){const s=plState(),wk=plIso(new Date()),prev=plIso(plWeekDays(-1)[0]);if(s.seen===wk)return false;
   if(s.joined===prev){try{const g=plGroup(await plFetch(prev,s.tier),u.id,prev);if(g.idx>=0){const n=g.rows.length,r=g.idx+1;let mv=0;if(r<=PL_UP&&s.tier<4&&n>=2)mv=1;else if(n>=10&&r>n-PL_DOWN&&s.tier>0)mv=-1;

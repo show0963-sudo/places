@@ -818,7 +818,7 @@ async function loadBoard(){
 /* ---------- 주간 리그 · 연속 기록 ----------
    리그 점수 = 운동 시간(분) + 카메라가 센 바른 자세 횟수 × 0.5 + 운동한 날 × 10. 무거운 무게보다 꾸준함이 이기게 했어요.
    단계 5개. 같은 단계 사람들을 주마다 섞어 30명씩 한 조, 위 5명 올라가고 아래 5명 내려가요(조가 10명 이상일 때만).
-   새 표 없이 game_scores(game='gym', board 'league:YYYY-WW:t<단계>')를 써요. 단계는 이 기기에 저장해요. */
+   새 표 없이 game_scores(game='gym', board 'weeklg:YYYY-WW:t<단계>')를 써요. 단계는 이 기기에 저장해요. */
 const LG_TIERS = ['브론즈','실버','골드','플래티넘','다이아'];
 const LG_GROUP = 30, LG_UP = 5, LG_DOWN = 5;
 function lgState(){ return Object.assign({tier:0, best:0, hist:[], seen:''}, LS.get('league', {})); }
@@ -826,7 +826,7 @@ function lgSave(s){ LS.set('league', s); }
 function lgScoreOf(s=today()){ const st=weekStats(s), ws=weekStart(s), we=addDays(ws, 6);
   const cam=S.cam.filter(c => c.date>=ws && c.date<=we).reduce((a,c) => a+(c.pts||0), 0);
   return Math.round(st.min + cam*0.5 + st.days*10); }
-const lgBoard = (wk, t) => `league:${wk}:t${t}`;
+const lgBoard = (wk, t) => `weeklg:${wk}:t${t}`; // week로 시작하면 라운지 순위 소식이 따로 생기지 않아요
 function lgHash(str){ let h=2166136261; for(let i=0;i<str.length;i++){ h^=str.charCodeAt(i); h=Math.imul(h, 16777619); } return h>>>0; }
 function lgGroup(rows, uid, wk){ // 같은 단계 안에서 주마다 섞어 30명씩
   const sorted=[...rows].sort((a,b) => lgHash(a.user_id+wk)-lgHash(b.user_id+wk) || (a.user_id<b.user_id?-1:1));
