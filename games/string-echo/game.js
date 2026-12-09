@@ -41,6 +41,8 @@ const ACH = [
   {id:'shard500', name:'울림 부자', desc:'울림 조각을 누적 500개 모아요'},
   {id:'upAll', name:'조율 완성', desc:'조율대 강화를 모두 최대로'},
   {id:'weekly', name:'이번 주 악보', desc:'이번 주 도전을 끝내요'},
+  {id:'s7', name:'여운을 건너', desc:'보너스 스테이지 여운의 다리를 지나요'},
+  {id:'bloom30', name:'꽃잎 도약', desc:'공명 꽃을 누적 30번 밟아요'},
 ];
 function grant(id){ if(save.ach[id]) return; save.ach[id] = Date.now(); persist(); toast(`업적 · ${ACH.find(a => a.id === id).name}`, true); sfx('ach'); }
 
@@ -128,6 +130,7 @@ function sfx(n, a){
     case 'door': tone(110, .6, 'sine', .2, t, 60); noise(.5, .1, 'lowpass', 400); break;
     case 'switch': tone(880, .15, 'square', .05); tone(1320, .2, 'triangle', .05, t + .08); break;
     case 'jump': tone(380, .08, 'sine', .03, t, 600); break;
+    case 'bloom': harm(784, .5, .05); harm(1175, .6, .035, sfxG, t + .05); tone(330, .2, 'sine', .12, t, 880); break;
     case 'land': noise(.06, .06, 'lowpass', 300); break;
     case 'relic': [196, 294, 440, 659, 880].forEach((f, i) => violin(f, 1.6, .07, sfxG, t + i * .12)); break;
     case 'lamp': violin(587, .8, .06); violin(880, .8, .04, sfxG, t + .1); break;
@@ -182,7 +185,7 @@ function echoOn(ch){ return 'gdae'.includes(ch) && L.echo[ch] > 0; }
 function startStage(si, weekly){
   audio(); st = {si, def:STAGES[si], weekly:!!weekly, t:0, shards:0, sheets:[], deaths:0, hits:0, kills:[], done:false, bossHit:0};
   const D = st.def;
-  L = {w:D.w, g:D.rows.map(r => r.split('')), echo:{g:0, d:0, a:0, e:0}, gates:D.gates.map(g => ({...g, prog:0, open:0, solved:false})), lamps:[], cave:!!D.cave, doorOpen:0};
+  L = {bloom:{}, w:D.w, g:D.rows.map(r => r.split('')), echo:{g:0, d:0, a:0, e:0}, gates:D.gates.map(g => ({...g, prog:0, open:0, solved:false})), lamps:[], cave:!!D.cave, doorOpen:0};
   if(L.cave) for(let x = 0; x < L.w; x++){ L.g[0][x] = '#'; if(Math.sin(x * .7) + Math.sin(x * .23) > .6) L.g[1][x] = '#'; }
   foes = []; items = []; fx = []; rings = []; shots = []; texts = []; boss = null;
   let start = [2, 10];
@@ -266,7 +269,7 @@ function doJump(){
   if(canDJ() && P.jumps < 2){ P.vy = -17; P.jumps = 2; P.buf = 0; sfx('jump'); burst(P.x, P.y - .2, ['#FFD27A', '#FFFFFF'], 12, 3); rings.push({x:P.x, y:P.y, r:.3, c:COL.D, l:.4, max:.4}); return true; }
   return false;
 }
-function releaseJump(){ if(P && P.vy < -6) P.vy *= .5; }
+function releaseJump(){ if(P && P.vy < -6 && !(P.bloomT > 0)) P.vy *= .5; }
 function slash(){
   if(P.cd.G > 0) return;
   P.combo = P.comboT > 0 ? (P.combo % 3) + 1 : 1; P.comboT = .45; P.cd.G = .24; P.atkT = .22;
@@ -352,6 +355,13 @@ function stepPlayer(dt){
   if(P.buf > 0){ if(!doJump()) P.buf -= dt; }
   P.x += P.vx * dt; collideX(P, .6, 1.3);
   const wasG = P.onG, py = P.y; P.y += P.vy * dt; collideY(P, .6, 1.3, py);
+  if(P.onG && tileAt(Math.floor(P.x), Math.floor(P.y) - 1) === 'J'){ // 공명 꽃: 밟으면 높이 튀어 올라요(공중에서 2단 뛰기 가능)
+    P.vy = -28; P.onG = false; P.coyote = 0; P.jumps = 1; P.bloomT = .5; P.squash = .2; sfx('bloom'); vib(18);
+    const bx = Math.floor(P.x) + .5, by = Math.floor(P.y) - 1; L.bloom[bx + ',' + by] = 1; burst(bx, by, ['#E7B3FF', '#FFFFFF', '#FFC3D8'], 16, 5); rings.push({x:bx, y:by, r:.4, c:'#C86BFF', l:.5, max:.5});
+    save.stats.blooms = (save.stats.blooms || 0) + 1; if(save.stats.blooms >= 30) grant('bloom30');
+  }
+  P.bloomT = Math.max(0, (P.bloomT || 0) - dt);
+  for(const k in L.bloom){ L.bloom[k] -= dt * 2.5; if(L.bloom[k] <= 0) delete L.bloom[k]; }
   if(P.onG){ P.coyote = .1; P.jumps = 0; if(!wasG){ P.land = .15; sfx('land'); burst(P.x, P.y, ['rgba(255,255,255,.6)'], 5, 1.5); } const fx0 = Math.floor(P.x); if(tileAt(fx0, Math.floor(P.y)) !== '=' && !echoOn(tileAt(fx0, Math.floor(P.y)))) P.safe = [P.x, P.y]; }
   else P.coyote -= dt;
   if(mv && P.onG) P.run += dt * 13; else P.run *= .85;
@@ -502,7 +512,7 @@ function endStage(win){
     for(const id of st.sheets) rec.sheets[id] = 1;
     score = Math.max(0, Math.round(20000 - secs * 40)) + st.shards * 20 + st.sheets.length * 1000 + (st.deaths === 0 ? 2000 : 0);
     if(!st.weekly){ if(!rec.best || secs < rec.best) rec.best = secs; if(score > (rec.bestScore || 0)) rec.bestScore = score; }
-    grant(['s1', 's2', 's3', 's4', 's5', 'boss'][si]);
+    grant(['s1', 's2', 's3', 's4', 's5', 'boss', 's7'][si]);
     if(st.deaths === 0) grant('nodeath'); if(si === 0 && secs <= 90) grant('fast1'); if(secs <= D.par) grant('par');
     if(D.boss && st.bossHit === 0) grant('nohitboss');
     const tot = totalSheets(); if(tot >= 1) grant('sheet1'); if(tot >= 9) grant('sheet9'); if(tot >= 18) grant('sheet18');
@@ -510,7 +520,7 @@ function endStage(win){
   }
   save.stats.time += st.t; persist();
   state = 'end'; setHud(false); Music.stop(); $('bossBar').hidden = true;
-  $('endEyebrow').textContent = st.weekly ? '이번 주 악보' : `1악장 · ${si + 1}`;
+  $('endEyebrow').textContent = st.weekly ? '이번 주 악보' : D.bonus ? '보너스 스테이지' : `1악장 · ${si + 1}`;
   $('endTitle').textContent = win ? (D.boss ? '침묵이 깨졌어요' : D.name + ' 통과') : '다시 도전해요';
   $('rTime').textContent = fmtT(secs); $('rShard').textContent = st.shards; $('rSheet').textContent = `${st.sheets.length + (win ? 0 : 0)}/${D.sheets}`; $('rDeath').textContent = st.deaths;
   $('rScore').textContent = score.toLocaleString();
@@ -642,6 +652,13 @@ function drawTiles(D){
         ctx.strokeStyle = 'rgba(255,255,255,.55)'; ctx.lineWidth = 1; ctx.beginPath(); for(let k = 0; k <= 8; k++){ const px = sx + k * S / 8, py = sy + S * .32 + Math.sin(T * 40 + k + x) * S * .04; k ? ctx.lineTo(px, py) : ctx.moveTo(px, py); } ctx.stroke(); }
       else { ctx.strokeStyle = hexA(c, .55 + Math.sin(T * 3 + x) * .2); ctx.lineWidth = 2; ctx.setLineDash([4, 4]); roundRect(sx + 2, sy + 1, S - 4, S * .24, S * .1); ctx.stroke(); ctx.setLineDash([]);
         if(tileAt(x - 1, y) !== ch){ ctx.fillStyle = c; ctx.font = `800 ${S * .32}px Pretendard Variable, sans-serif`; ctx.textAlign = 'center'; ctx.fillText(ch.toUpperCase(), sx + S * .5, sy - S * .2); } }
+    } else if(ch === 'J'){ // 공명 꽃: 꽃잎 접시 + 가운데 현 무늬, 밟으면 꽃잎이 활짝
+      const k = L.bloom[(x + .5) + ',' + y] || 0, cx = sx + S / 2, cy = sy + S * .55, br = 1 + Math.sin(T * 3 + x) * .04 + k * .35;
+      glow(cx, cy, S * 1.2, 'rgba(200,107,255,.3)');
+      ctx.fillStyle = INK; ctx.fillRect(cx - S * .06, cy, S * .12, S * .45);
+      for(let i = 0; i < 6; i++){ const an = -Math.PI / 2 + (i - 2.5) * .5 * br; ctx.save(); ctx.translate(cx, cy); ctx.rotate(an + Math.PI / 2); ctx.fillStyle = i % 2 ? '#E7B3FF' : '#C86BFF'; ctx.beginPath(); ctx.ellipse(0, -S * .26 * br, S * .12, S * .26 * br, 0, 0, TAU); ctx.fill(); ctx.restore(); }
+      ctx.fillStyle = '#FFE7C2'; ctx.beginPath(); ctx.ellipse(cx, cy - S * .05, S * .22, S * .1, 0, 0, TAU); ctx.fill();
+      ctx.strokeStyle = 'rgba(200,107,255,.9)'; ctx.lineWidth = 1.2; ctx.beginPath(); for(let q = -1; q <= 1; q++){ ctx.moveTo(cx - S * .16, cy - S * .05 + q * S * .03); ctx.lineTo(cx + S * .16, cy - S * .05 + q * S * .03); } ctx.stroke();
     } else if(ch === 'C'){
       glow(sx + S / 2, sy + S / 2, S, 'rgba(52,199,89,.22)');
       ctx.fillStyle = 'rgba(160,240,190,.55)'; ctx.beginPath(); ctx.moveTo(sx + S * .2, sy + S); ctx.lineTo(sx + S * .05, sy + S * .3); ctx.lineTo(sx + S * .4, sy); ctx.lineTo(sx + S * .75, sy + S * .1); ctx.lineTo(sx + S * .95, sy + S * .6); ctx.lineTo(sx + S * .8, sy + S); ctx.closePath(); ctx.fill();
@@ -855,7 +872,7 @@ function hudTick(){
   updateGateHint(); tipCheck();
 }
 // 처음 만나는 것마다 한 번씩 알려 줘요
-const TIP_TXT = {g:'G 글자가 새겨진 발판은 G현(활)을 켜면 3초 동안 밟을 수 있어요', d:'D 발판은 뛰면(D현) 잠깐 단단해져요', a:'A 발판은 A현 공명을 켜면 깨어나요', e:'E 발판은 E현 화살을 쏘면 깨어나요', C:'초록 수정은 A현 공명으로 깨요 · 가까이 가서 켜요', S:'푸른 과녁을 E현 화살로 맞히면 룬 문이 열려요', fall:'떨어지면 체력 1을 잃고 마지막으로 밟은 땅으로 돌아와요'};
+const TIP_TXT = {J:'보라 공명 꽃을 밟으면 높이 튀어 올라요 · 공중에서 한 번 더 뛸 수 있어요', g:'G 글자가 새겨진 발판은 G현(활)을 켜면 3초 동안 밟을 수 있어요', d:'D 발판은 뛰면(D현) 잠깐 단단해져요', a:'A 발판은 A현 공명을 켜면 깨어나요', e:'E 발판은 E현 화살을 쏘면 깨어나요', C:'초록 수정은 A현 공명으로 깨요 · 가까이 가서 켜요', S:'푸른 과녁을 E현 화살로 맞히면 룬 문이 열려요', fall:'떨어지면 체력 1을 잃고 마지막으로 밟은 땅으로 돌아와요'};
 function tip(k){ if(save.seenTip[k] || toastBusy()) return false; save.seenTip[k] = 1; persist(); toast(TIP_TXT[k], true); return true; }
 function toastBusy(){ return $('toast').classList.contains('on') && $('toast').classList.contains('big'); }
 function tipCheck(){
@@ -863,7 +880,8 @@ function tipCheck(){
   const x0 = Math.floor(P.x - 2), x1 = Math.ceil(P.x + 12), y0 = Math.max(0, Math.floor(P.y - 6));
   for(let y = y0; y < ROWS; y++) for(let x = x0; x <= x1; x++){ const c = tileAt(x, y);
     if('gdae'.includes(c) && c !== ' ' && (c === 'd' || has(c.toUpperCase()))) { if(tip(c)) return; }
-    else if(c === 'C' && has('A')){ if(tip('C')) return; } }
+    else if(c === 'C' && has('A')){ if(tip('C')) return; }
+    else if(c === 'J'){ if(tip('J')) return; } }
   if(has('E')) for(const it of items) if(it.k === 'S' && !it.lit && Math.abs(it.x - P.x) < 10 && Math.abs(it.y - P.y) < 6){ if(tip('S')) return; }
 }
 function updateGateHint(){
@@ -891,10 +909,10 @@ document.addEventListener('visibilitychange', () => { if(document.hidden) pause(
 $('playBtn').onclick = () => { audio(); sfx('ui'); showScreen('scrMap'); };
 $('weeklyBtn').onclick = () => { audio(); const ws = weeklyStage(); if(!unlocked(ws)){ toast(`${STAGES[ws].name}이 열리면 도전할 수 있어요`); return; } sfx('ui'); startStage(ws, true); };
 function renderTitle(){
-  $('shardTxt').textContent = save.shards.toLocaleString(); $('sheetTxt').textContent = `${totalSheets()}/18`;
+  $('shardTxt').textContent = save.shards.toLocaleString(); $('sheetTxt').textContent = `${totalSheets()}/${STAGES.length * 3}`;
   const ws = weeklyStage(), wb = save.week[weekKey()]; $('weeklySub').textContent = `${STAGES[ws].name} · 체력 1${wb ? ' · 내 기록 ' + fmtT(wb) : ''}`;
   const cont = STAGES.findIndex((_, i) => unlocked(i) && !(save.stages[i] && save.stages[i].clears)); $('playBtn').textContent = cont > 0 ? `이어서 · ${STAGES[cont].name}` : cont === 0 ? '여정 시작' : '스테이지 고르기';
-  menuStage = cont >= 0 ? cont : 5;
+  menuStage = cont >= 0 ? cont : STAGES.length - 1;
 }
 function renderMap(){
   const box = $('stageList'); box.innerHTML = '';
@@ -920,7 +938,7 @@ function renderTune(){
 }
 function renderRecords(){
   const s = save.stats, cleared = STAGES.filter((_, i) => save.stages[i] && save.stages[i].clears).length;
-  $('recStats').innerHTML = [[cleared + '/6', '지난 스테이지'], [totalSheets() + '/18', '찾은 악보'], [s.kills.toLocaleString(), '물리친 적'], [allBest() ? fmtT(allBest()) : '-', '악장 최고 합계']].map(([v, l]) => `<div><b>${v}</b><span>${l}</span></div>`).join('');
+  $('recStats').innerHTML = [[cleared + '/' + STAGES.length, '지난 스테이지'], [totalSheets() + '/' + STAGES.length * 3, '찾은 악보'], [s.kills.toLocaleString(), '물리친 적'], [allBest() ? fmtT(allBest()) : '-', '악장 최고 합계']].map(([v, l]) => `<div><b>${v}</b><span>${l}</span></div>`).join('');
   $('achCount').textContent = `${ACH.filter(a => save.ach[a.id]).length}/${ACH.length}`;
   $('achList').innerHTML = ACH.map(a => `<div class="ach${save.ach[a.id] ? ' done' : ''}"><div class="m">${save.ach[a.id] ? '✓' : '?'}</div><div><b>${a.name}</b><span>${a.desc}</span></div></div>`).join('');
 }
