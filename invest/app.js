@@ -1,7 +1,7 @@
 /* 블레스 누크 투자방: 환율·관심 종목 보기, 내 투자 기록과 수익률, 매매 일지, 목표, 환율 알림, 월 리뷰
    정보·기록 도구예요. 종목을 추천하거나 사고팔기를 권하지 않아요.
    기록은 이 기기(localStorage inv.*)에만 저장해요. 구독자는 누크 싱크로 백업돼요.
-   서버로 가는 것: 환율 요청(누크 OS /api/fx), 랭킹에 올린 "기록한 날 수"(금액·수익률은 안 감), AI 월 리뷰(구독자, 직접 누를 때만). */
+   서버로 가는 것: 환율 요청(누크 OS /api/fx), 종목 검색어·종목 코드(누크 OS /api/stock, 참고 시세용), 랭킹에 올린 "기록한 날 수"(금액·수익률은 안 감), AI 월 리뷰(구독자, 직접 누를 때만). */
 (function(){
 'use strict';
 const CFG = window.INV_CONFIG || {}, NL = window.NookLink, NH = window.NookHome || null;
@@ -58,6 +58,7 @@ const P = {
   trash:'<path d="M4 7h16M10 11v6M14 11v6M6 7l1 13h10l1-13M9 7V4h6v3"/>',
   ext:'<path d="M14 5h5v5M19 5l-8 8M18 14v4a1 1 0 0 1-1 1H6a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1h4"/>',
   reload:'<path d="M20 11a8 8 0 1 0-2.3 5.7M20 4v7h-7"/>',
+  search:'<circle cx="11" cy="11" r="7"/><path d="m20 20-3.6-3.6"/>',
   upload:'<path d="M12 16V4M7 9l5-5 5 5M4 20h16"/>',
   download:'<path d="M12 4v12M7 11l5 5 5-5M4 20h16"/>',
   target:'<circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5"/><circle cx="12" cy="12" r="1"/>',
@@ -288,11 +289,57 @@ function editAccount(a){
     $('#ad',s) && ($('#ad',s).onclick = e => { if(S.holdings.some(h => h.acc===a.id && +h.qty>0)) return toast('이 계좌에 종목이 있어요. 종목을 먼저 옮기거나 지워 주세요'); if(!confirmInline(e.currentTarget, '한 번 더 누르면 지워요')) return; S.accounts=S.accounts.filter(x => x.id!==a.id); save('accounts'); closeSheet(); render(); });
   });
 }
+/* ---------- 종목 검색·참고 시세 (누크 OS /api/stock: 네이버 증권 → 야후 파이낸스) ---------- */
+const STK_CACHE = {};
+async function stockSearch(q){ const k=q.toLowerCase(); if(STK_CACHE[k]) return STK_CACHE[k]; const r=await fetch(API+'/api/stock/search?q='+encodeURIComponent(q)); if(!r.ok) throw 0; const j=await r.json(); return STK_CACHE[k]=(j.items||[]); }
+async function stockQuote(x){ const p=new URLSearchParams({code:x.code||'', mkt:x.mkt||'', ref:x.ref||'', ex:x.ex||''}); const r=await fetch(API+'/api/stock/quote?'+p); if(!r.ok) throw 0; return r.json(); }
+const stkLine = x => [MKT[x.mkt]||'', x.ex||'', x.code||''].filter(Boolean).join(' · ');
+function stockPicker(s, h, priceSel){
+  const inp=$('#hn',s), list=$('#stkList',s), note=$('#stkNote',s), st=s._stk={ref:h.ref||'', ex:h.ex||''};
+  let items=[], act=-1, timer=0, seq=0;
+  const close = () => { list.hidden=true; inp.setAttribute('aria-expanded','false'); act=-1; };
+  const paint = () => {
+    list.innerHTML = items.length ? items.map((x,i) => `<button type="button" class="stk-it${i===act?' on':''}" role="option" data-i="${i}" aria-selected="${i===act}"><span class="stk-n">${esc(x.name)}</span><span class="stk-m">${esc(x.code)} · ${esc(x.ex||MKT[x.mkt]||'')}${x.mkt!=='KR'&&x.nat?' · '+esc(x.nat):''}</span><span class="stk-c">${esc(x.cur)}</span></button>`).join('') : '<div class="stk-empty">찾는 종목이 없어요. 이름만 써서 저장해도 돼요.</div>';
+    list.hidden=false; inp.setAttribute('aria-expanded','true');
+    $$('.stk-it',list).forEach(b => b.onmousedown = e => { e.preventDefault(); pick(items[+b.dataset.i]); });
+    const on=$('.stk-it.on',list); on && on.scrollIntoView({block:'nearest'});
+  };
+  const run = async () => {
+    const q=inp.value.trim(), my=++seq; if(!q){ close(); return; }
+    list.hidden=false; list.innerHTML='<div class="stk-empty">찾는 중…</div>';
+    try { const r=await stockSearch(q); if(my!==seq) return; items=r; act=items.length?0:-1; paint(); }
+    catch(e){ if(my!==seq) return; items=[]; list.innerHTML='<div class="stk-empty">지금은 검색이 안 돼요. 이름과 코드를 직접 넣어 주세요.</div>'; }
+  };
+  const fillPrice = async (x, quiet) => {
+    const pi=$(priceSel,s); if(!pi || !x.code) return; const btn=$('#hpq',s); btn && btn.classList.add('spin');
+    try { const q=await stockQuote(x); if(q.price!=null){ pi.value=String(q.price); const c=q.cur&&CUR[q.cur]?q.cur:($('#hcur',s)||{}).value||'KRW';
+        note.innerHTML=`${esc(stkLine(x))} · 참고 시세 <b>${esc(money(q.price, c))}</b>${q.chg!=null?` <span class="${q.chg>=0?'up':'down'}">${q.chg>0?'+':''}${q.chg}%</span>`:''} <span class="muted">${esc(q.src||'')}, 늦을 수 있어요</span>`; } }
+    catch(e){ if(!quiet) toast('지금은 시세를 못 불러와요. 직접 넣어 주세요'); }
+    btn && btn.classList.remove('spin');
+  };
+  const pick = x => {
+    if(!x) return; seq++; inp.value=x.name; $('#hm',s).value=MKT[x.mkt]?x.mkt:'ETC'; $('#hc',s).value=x.code; if(CUR[x.cur]) $('#hcur',s).value=x.cur;
+    st.ref=x.ref||''; st.ex=x.ex||''; close(); note.textContent=stkLine(x); fillPrice(x, true);
+    const nx=$('#hq',s)||$(priceSel,s); nx && nx.focus({preventScroll:true});
+  };
+  inp.addEventListener('input', () => { st.ref=''; st.ex=''; clearTimeout(timer); timer=setTimeout(run, 220); });
+  inp.addEventListener('keydown', e => {
+    if(e.isComposing || list.hidden || !items.length) return;
+    if(e.key==='ArrowDown'){ e.preventDefault(); act=(act+1)%items.length; paint(); }
+    else if(e.key==='ArrowUp'){ e.preventDefault(); act=(act-1+items.length)%items.length; paint(); }
+    else if(e.key==='Enter'){ e.preventDefault(); pick(items[act<0?0:act]); }
+    else if(e.key==='Escape'){ e.preventDefault(); e.stopPropagation(); close(); }
+  });
+  inp.addEventListener('focus', () => { if(items.length && inp.value.trim() && !st.ref) paint(); });
+  inp.addEventListener('blur', () => setTimeout(close, 150));
+  const qb=$('#hpq',s); qb && (qb.onclick = () => { const code=$('#hc',s).value.trim().toUpperCase(); if(!code) return toast('종목을 먼저 검색해서 골라 주세요'); fillPrice({code, mkt:$('#hm',s).value, ref:st.ref, ex:st.ex}); });
+}
 function holdingForm(h){
   return `<div class="fgrid">
-    <label class="f full"><span class="lt">종목 이름</span><input type="text" id="hn" maxlength="40" value="${esc(h.name||'')}" placeholder="예) 코스피200 ETF"></label>
+    <div class="f full stk"><label class="lt" for="hn">종목 검색</label><div class="stk-box">${ico('search')}<input type="search" id="hn" maxlength="40" value="${esc(h.name||'')}" placeholder="이름이나 코드 몇 글자 (예: 이노스페이스, 005930, TSLA)" autocomplete="off" enterkeyhint="search" role="combobox" aria-expanded="false" aria-controls="stkList" aria-autocomplete="list">
+      <div class="stk-list" id="stkList" role="listbox" hidden></div></div><small class="stk-note" id="stkNote">${h.code?esc([MKT[h.mkt]||'',h.ex||'',h.code].filter(Boolean).join(' · ')):'국내(코스피·코스닥)와 해외 종목을 찾아요. 없으면 이름만 써도 돼요.'}</small></div>
     <label class="f"><span class="lt">시장</span><select id="hm">${Object.entries(MKT).map(([k,n]) => `<option value="${k}" ${h.mkt===k?'selected':''}>${n}</option>`).join('')}</select></label>
-    <label class="f"><span class="lt">종목 코드 ${tip('국내는 6자리 숫자(예: 069500), 미국은 티커(예: QQQ). 시세 보기 링크에만 써요. 비워도 돼요.')}</span><input type="text" id="hc" maxlength="16" value="${esc(h.code||'')}" placeholder="선택"></label>
+    <label class="f"><span class="lt">종목 코드 ${tip('검색해서 고르면 저절로 채워져요. 국내는 6자리 숫자(예: 069500), 미국은 티커(예: QQQ).')}</span><input type="text" id="hc" maxlength="16" value="${esc(h.code||'')}" placeholder="선택"></label>
     <label class="f"><span class="lt">통화</span><select id="hcur">${curOpts(h.cur||'KRW')}</select></label>
     ${S.accounts.length>1?`<label class="f"><span class="lt">계좌</span><select id="ha">${accOpts(h.acc)}</select></label>`:''}`;
 }
@@ -302,15 +349,16 @@ function editHolding(h, acc){
     ${holdingForm(h)}
     <label class="f"><span class="lt">수량</span><input type="text" inputmode="decimal" id="hq" value="${h.qty}" placeholder="0"></label>
     <label class="f"><span class="lt">평균 단가</span><input type="text" inputmode="decimal" id="hv" value="${h.avg}" placeholder="0"></label>
-    <label class="f"><span class="lt">현재가 ${tip('증권사 앱에서 보고 넣어 주세요. 투자방은 시세를 자동으로 받지 않아요(무료 시세는 상업 이용이 막혀 있어요).')}</span><input type="text" inputmode="decimal" id="hp" value="${h.price}" placeholder="비우면 평균 단가"></label>
+    <label class="f"><span class="lt">현재가 ${tip('종목을 고르면 참고 시세가 채워져요(몇 분 늦을 수 있어요). 증권사 앱 가격과 다르면 고쳐 주세요.')}</span><span class="stk-in"><input type="text" inputmode="decimal" id="hp" value="${h.price}" placeholder="비우면 평균 단가"><button type="button" class="stk-q" id="hpq" title="참고 시세 불러오기" aria-label="참고 시세 불러오기">${ico('reload')}</button></span></label>
     <label class="f"><span class="lt">살 때 환율 ${tip('해외 종목만. 원화 기준 손익을 계산할 때 써요. 비우면 지금 환율로 계산해요.')}</span><input type="text" inputmode="decimal" id="hr" value="${h.buyRate||''}" placeholder="선택"></label>
     </div>
     ${!isNew&&priceLink(h)?`<p class="small" style="margin:12px 0 0"><a href="${esc(priceLink(h))}" target="_blank" rel="noopener">${ico('ext')} 시세 보러 가기</a></p>`:''}
     <div class="foot">${!isNew?'<button class="btn danger" id="hd">지우기</button>':''}<button class="btn ghost" id="hx">닫기</button><button class="btn primary" id="ho">저장</button></div>`, s => {
     $('#hx',s).onclick = closeSheet;
+    stockPicker(s, h, '#hp');
     $('#ho',s).onclick = () => { const n=$('#hn',s).value.trim(); if(!n) return toast('종목 이름을 넣어 주세요');
       const price=$('#hp',s).value.trim(), old=h.price;
-      Object.assign(h, {name:n, mkt:$('#hm',s).value, code:$('#hc',s).value.trim().toUpperCase(), cur:$('#hcur',s).value, qty:numIn($('#hq',s).value), avg:numIn($('#hv',s).value), price:price?numIn(price):'', buyRate:numIn($('#hr',s).value)||'', acc:$('#ha',s)?$('#ha',s).value:(h.acc||ensureAccount())});
+      Object.assign(h, {name:n, mkt:$('#hm',s).value, code:$('#hc',s).value.trim().toUpperCase(), cur:$('#hcur',s).value, ref:s._stk.ref||'', ex:s._stk.ex||'', qty:numIn($('#hq',s).value), avg:numIn($('#hv',s).value), price:price?numIn(price):'', buyRate:numIn($('#hr',s).value)||'', acc:$('#ha',s)?$('#ha',s).value:(h.acc||ensureAccount())});
       if(price && (isNew || numIn(price)!==+old || !h.priceAt)) h.priceAt=today();
       if(isNew) S.holdings.push(h); save('holdings'); closeSheet(); render(); toast('저장했어요'); };
     $('#hd',s) && ($('#hd',s).onclick = e => { if(!confirmInline(e.currentTarget, '한 번 더 누르면 지워요')) return; S.holdings=S.holdings.filter(x => x.id!==h.id); save('holdings'); closeSheet(); render(); });
@@ -333,8 +381,9 @@ function editWatch(w){
     <label class="f full"><span class="lt">메모</span><input type="text" id="wm" maxlength="80" value="${esc(w.memo||'')}" placeholder="예) 실적 발표 보고 판단"></label></div>
     <div class="foot">${!isNew?'<button class="btn danger" id="wd">지우기</button>':''}<button class="btn ghost" id="wx">닫기</button><button class="btn primary" id="wo">저장</button></div>`, s => {
     $('#wx',s).onclick = closeSheet;
+    stockPicker(s, w, '#wp');
     $('#wo',s).onclick = () => { const n=$('#hn',s).value.trim(); if(!n) return toast('종목 이름을 넣어 주세요');
-      Object.assign(w, {name:n, mkt:$('#hm',s).value, code:$('#hc',s).value.trim().toUpperCase(), cur:$('#hcur',s).value, price:numIn($('#wp',s).value)||'', memo:$('#wm',s).value.trim()}); delete w.acc;
+      Object.assign(w, {name:n, mkt:$('#hm',s).value, code:$('#hc',s).value.trim().toUpperCase(), cur:$('#hcur',s).value, ref:s._stk.ref||'', ex:s._stk.ex||'', price:numIn($('#wp',s).value)||'', memo:$('#wm',s).value.trim()}); delete w.acc;
       if(isNew) S.watch.push(w); save('watch'); closeSheet(); render(); };
     $('#wd',s) && ($('#wd',s).onclick = e => { if(!confirmInline(e.currentTarget, '한 번 더 누르면 지워요')) return; S.watch=S.watch.filter(x => x.id!==w.id); save('watch'); closeSheet(); render(); });
   });
