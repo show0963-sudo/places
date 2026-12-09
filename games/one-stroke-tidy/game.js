@@ -217,6 +217,19 @@ function setHud(on){ $('hud').hidden = !on; $('hudTools').hidden = !on; }
 let state = 'menu', L = null, cur = null; // L: 퍼즐, cur: {wi, li, daily}
 let restarts = 0, rewinding = false, undoMax = Infinity;
 let stepFx = [];
+// 순서 도장: 정답 붓길 위 세 칸에 1·2·3 도장. 순서대로 밟으면 보너스(되돌리면 다시 계산돼요)
+let stamps = null;
+function pickStamps(){
+  const sol = L.solution; if(!sol || sol.length < 9) return null;
+  const plain = k => { const c = L.cells.get(k); return c && c.cap === 1 && k !== L.start && k !== L.end && Object.keys(c).every(q => ['x', 'y', 'cap', 'item', 'rot'].includes(q)); };
+  const out = [];
+  for(const f of [.22, .5, .78]){ let i = Math.floor(sol.length * f); while(i < sol.length && (!plain(sol[i]) || out.includes(sol[i]))) i++; if(i >= sol.length) return null; out.push(sol[i]); }
+  return out;
+}
+function stampState(){ // {n 찍은 수, broken 순서 틀림}
+  if(!stamps) return null; const seen = stamps.map((k, i) => [path.indexOf(k), i]).filter(a => a[0] >= 0).sort((a, b) => a[0] - b[0]);
+  return {n:seen.length, broken:seen.some((a, j) => a[1] !== j)};
+}
 let slideFx = null, bumpN = 0, path = [], visits = new Map(), keysHeld = new Set(), undos = 0, hintsUsed = 0, startT = 0, hintPath = null, shakeT = 0, winT = 0, flyers = [], sparks = [];
 let cell = 60, ox = 0, oy = 0;
 function layout(){
@@ -231,6 +244,7 @@ function startLevel(wi, li, daily, custom){
   L = custom ? custom.L : daily ? dailyLevel() : getLevel(wi, li);
   path = [L.start]; visits = new Map([[L.start, 1]]); keysHeld = new Set(); undos = 0; bumpN = 0; hintsUsed = 0; hintPath = null; flyers = []; sparks = []; winT = 0;
   restarts = 0; rewinding = false; undoMax = (!daily && wi === 0 && li < 3) ? Infinity : 3 + Math.floor(L.cells.size / 15);
+  stamps = custom || (!daily && wi === 0 && li < 3) ? null : pickStamps();
   const c0 = L.cells.get(L.start); if(c0.key !== undefined) keysHeld.add(c0.key);
   startT = performance.now();
   state = 'play';
@@ -310,6 +324,10 @@ function push(k, viaPortal){
   stepFx.push({k, t:0, done:(visits.get(k) || 0) >= c.cap});
   hintPath = hintPath && hintPath[0] === k ? hintPath.slice(1) : hintPath && hintPath.length && hintPath[0] !== k ? null : hintPath;
   save.stats.steps++;
+  if(stamps && stamps.includes(k)){ const st = stampState(), i = stamps.indexOf(k);
+    if(!st.broken){ tone(660 * Math.pow(1.26, i), .25, 'triangle', .05); if(st.n === 3){ toastTip('도장 1·2·3 순서대로 꾹! 다 정리하면 보너스'); tone(1320, .4, 'sine', .04, null, null, .4); } else toastTip(`도장 ${i + 1} 꾹!`); }
+    else { tone(240, .2, 'square', .025); toastTip('도장 순서가 엇갈렸어요 · 되돌려서 다시 찍어도 돼요'); }
+    stepFx.push({k, t:0, done:true}); }
   if(c.gate !== undefined){ save.stats.gates = (save.stats.gates || 0) + 1; if(save.stats.gates >= 50) grant('gate50'); }
   updateHud();
 }
@@ -437,7 +455,7 @@ function maraLoseHeart(why){
 }
 function nextTA(){
   L = taLevel(ta.solved);
-  cur = {wi:taWorld(), li:0, ta:true};
+  cur = {wi:taWorld(), li:0, ta:true}; stamps = null;
   path = [L.start]; visits = new Map([[L.start, 1]]); keysHeld = new Set(); undos = 0; bumpN = 0; hintsUsed = 0; hintPath = null; flyers = []; winT = 0;
   restarts = 0; rewinding = false; undoMax = ta.mara ? 2 + Math.floor(L.cells.size / 15) : Infinity;
   const c0 = L.cells.get(L.start); if(c0.key !== undefined) keysHeld.add(c0.key);
@@ -534,6 +552,9 @@ function win(){
     if(stars === 3){ save.pStreak = (save.pStreak || 0) + 1; save.stats.bestStreak = Math.max(save.stats.bestStreak || 0, save.pStreak); if(save.pStreak % 5 === 0){ save.hints++; unlockedNow.push(`깔끔 연속 ${save.pStreak}번! 힌트 +1`); } if(save.pStreak >= 5) grant('streak5'); if(save.pStreak >= 15) grant('streak15'); }
     else { streakLost = save.pStreak || 0; save.pStreak = 0; }
   }
+  { const st = stampState(); if(st && st.n === 3 && !st.broken){ save.stats.stampSets = (save.stats.stampSets || 0) + 1; const n = save.stats.stampSets;
+      if(n % 4 === 0){ save.hints++; unlockedNow.push(`순서 도장 ${n}번째 완성! 힌트 +1`); } else unlockedNow.push(`순서 도장 완성 (${n}번째) · ${4 - n % 4}번 더 모으면 힌트 +1`);
+      if(n >= 10) grant('stamp10'); } }
   checkAch(secs, stars);
   persist();
   setTimeout(() => showClear(secs, stars), 1100);
@@ -652,7 +673,8 @@ const ACH = [
   {id:'maker', name:'방 설계사', desc:'정리 공방에서 직접 만든 방을 확인하고 풀어요'},
   {id:'guest', name:'손님 방 정리', desc:'친구가 공유한 방을 풀어요'},
   {id:'catDay', name:'고양이 손님 맞이', desc:'하루에 공방 고양이의 손님 방 3개를 모두 정리해요'},
-  {id:'gallery5', name:'작은 전시회', desc:'풀 수 있는 내 방을 갤러리에 5개 모아요'}
+  {id:'gallery5', name:'작은 전시회', desc:'풀 수 있는 내 방을 갤러리에 5개 모아요'},
+  {id:'stamp10', name:'도장 수집가', desc:'순서 도장 1·2·3을 차례대로 찍고 방을 정리하기 10번'}
 ];
 function grant(id){ if(save.ach[id]) return; save.ach[id] = Date.now(); save.hints++; unlockedNow.push(`업적: ${ACH.find(a => a.id === id).name} (힌트 +1)`); }
 function checkAch(secs, stars){
@@ -872,6 +894,16 @@ function drawBoard(dt){
   if(TR.rainbow) for(let i = 1; i < pts.length; i++){ ctx.strokeStyle = `hsl(${(i * 28 + now * 90) % 360},85%,58%)`; ctx.beginPath(); ctx.moveTo(pts[i - 1][0], pts[i - 1][1]); ctx.lineTo(pts[i][0], pts[i][1]); ctx.stroke(); }
   ctx.strokeStyle = 'rgba(255,255,255,.35)'; ctx.lineWidth = lw * .3; strokePath(pts);
   if(pts.length > 1){ ctx.save(); ctx.setLineDash([cell * .12, cell * .5]); ctx.lineDashOffset = -now * cell * 1.6; ctx.strokeStyle = 'rgba(255,255,255,.85)'; ctx.lineWidth = lw * .22; strokePath(pts); ctx.restore(); }
+  // 순서 도장: 아직이면 번호 도장, 찍으면 금빛(순서 맞음)·회색(엇갈림) 도장 자국
+  if(stamps){ const st = stampState(), seenOrd = stamps.map(k => path.indexOf(k)); ctx.save(); ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+    stamps.forEach((k, i) => { const [sx2, sy2] = parse(k), X = ox + (sx2 + .78) * cell, Y = oy + (sy2 + .24) * cell, R = cell * .15, hit = seenOrd[i] >= 0;
+      const ok = hit && !st.broken, bob = hit ? 0 : Math.sin(now * 3 + i) * cell * .02;
+      ctx.fillStyle = 'rgba(30,30,60,.15)'; ctx.beginPath(); ctx.arc(X + 1, Y + 2 + bob, R, 0, TAU); ctx.fill();
+      ctx.fillStyle = hit ? (ok ? '#FFB800' : '#AEB4C2') : '#fff'; ctx.beginPath(); ctx.arc(X, Y + bob, R, 0, TAU); ctx.fill();
+      ctx.strokeStyle = hit ? (ok ? '#C98500' : '#8A90A0') : '#FF5A7A'; ctx.lineWidth = Math.max(1.5, cell * .03); ctx.setLineDash(hit ? [] : [cell * .04, cell * .025]); ctx.stroke(); ctx.setLineDash([]);
+      ctx.fillStyle = hit ? '#fff' : '#FF3B63'; ctx.font = `800 ${cell * .17}px Pretendard Variable, sans-serif`; ctx.fillText(hit ? (ok ? '✓' : '×') : String(i + 1), X, Y + bob + cell * .01); });
+    if(st.n === 3 && !st.broken){ const g2 = (Math.sin(now * 4) + 1) / 2; for(const k of stamps){ const [a, b] = parse(k); star4(ox + (a + .78) * cell + cell * .14, oy + (b + .24) * cell - cell * .12, cell * (.06 + g2 * .05), '#FFE27A', now); } }
+    ctx.restore(); }
   // 칸을 지날 때 퍼지는 고리·별빛
   for(const f of stepFx){ f.t += dt; const [cx2, cy2] = parse(f.k), X = ox + (cx2 + .5) * cell, Y = oy + (cy2 + .5) * cell, k2 = f.t / .45;
     ctx.globalAlpha = Math.max(0, 1 - k2); ctx.strokeStyle = f.done ? '#34C759' : '#FFB800'; ctx.lineWidth = 3; roundRect(X - cell * (.3 + k2 * .22), Y - cell * (.3 + k2 * .22), cell * (.6 + k2 * .44), cell * (.6 + k2 * .44), cell * .2); ctx.stroke();
@@ -1299,5 +1331,5 @@ $('mkGallery').onclick = () => { audio(); sfx('ui'); openGallery(); };
 { const q = new URLSearchParams(location.search).get('room'), d = q && mkDecode(q); if(d){ const Lv = mkLevel(d), sol = window.OSGen ? OSGen.solve(Lv, [Lv.start], 300000) : null; if(sol){ Lv.solution = [Lv.start].concat(sol); setTimeout(() => startLevel(0, 0, false, {L:Lv, guest:true, code:q}), 300); } } }
 if(window.GameRank) GameRank.init('one-stroke').then(r => { if(!r) return; showOnly('scrRank'); if(r.error) toastTip(r.error); });
 requestAnimationFrame(loop);
-window.__os = {get maker(){ return makerState; }, openMaker, openGallery, catRooms, playCode, mkDecode, sfx, stepSound, get state(){ return state; }, canEnter, tryMove, headCell, get done(){ return stepsDone() >= totalNeeded(); }, get L(){ return L; }, get path(){ return path; }, get save(){ return save; }, start:(w, l, d) => startLevel(w, l, d), solve:() => { const sol = L.solution; for(let i = path.length; i < sol.length; i++){ if(L.cells.get(sol[i - 1]).portal !== undefined && L.cells.get(sol[i - 1]).pair === sol[i] && path[path.length - 1] === sol[i]) continue; tryMove(sol[i]); } }, gen:generate, getLevel, hint, completeFrom};
+window.__os = {get maker(){ return makerState; }, openMaker, openGallery, catRooms, playCode, mkDecode, sfx, stepSound, get state(){ return state; }, canEnter, tryMove, headCell, get done(){ return stepsDone() >= totalNeeded(); }, get L(){ return L; }, get stamps(){ return stamps; }, stampState, get path(){ return path; }, get save(){ return save; }, start:(w, l, d) => startLevel(w, l, d), solve:() => { const sol = L.solution; for(let i = path.length; i < sol.length; i++){ if(L.cells.get(sol[i - 1]).portal !== undefined && L.cells.get(sol[i - 1]).pair === sol[i] && path[path.length - 1] === sol[i]) continue; tryMove(sol[i]); } }, gen:generate, getLevel, hint, completeFrom};
 })();
