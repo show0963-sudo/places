@@ -325,6 +325,10 @@ function attack(f, mult = 1, pierce = false){
   texts.push({x:f.x + (f.boss ? 1 : .5), y:f.y, v:dmg, t:.8, c:crit ? '#FF9500' : '#0058BA', big:crit});
   sfx(crit ? 'crit' : 'hit'); vib(crit ? 25 : 10);
   lungeT = .12; heroAtk = .3; lungeDir = [Math.sign(f.x - run.x), Math.sign(f.y - run.y)];
+  { const cx = f.x + (f.boss ? 1 : .5), cy = f.y + (f.boss ? 1 : .5), ang = Math.atan2(cy - run.y - .5, cx - run.x - .5);
+    fx.push({slash:true, x:cx, y:cy, ang, t:.22, max:.22, c:crit ? '#FFB020' : '#7FB6FF', big:crit || mult > 1.2, flip:Math.random() < .5});
+    fx.push({star:true, x:cx + (Math.random() - .5) * .3, y:cy - .1 + (Math.random() - .5) * .3, t:.18, max:.18, c:crit ? '#FFD23F' : '#FFFFFF', s:crit ? 1.3 : .85});
+    for(let i = 0; i < (crit ? 8 : 4); i++){ const a = ang + (Math.random() - .5) * 1.4, sp = 2 + Math.random() * 3; fx.push({x:cx, y:cy, vx:Math.cos(a) * sp, vy:Math.sin(a) * sp, t:.35, c:crit ? '#FFD23F' : '#FFFFFF', r:2 + Math.random() * 2}); } }
   if(f.hp <= 0) killFoe(f);
 }
 let lungeT = 0, lungeDir = [0, 0], heroAtk = 0, heroWalk = 0;
@@ -341,7 +345,7 @@ function useSpin(){
   tut.spin = 1;
   run.cd = run.cd || {}; run.cd.spin = SPIN_CD;
   for(const f of hit) if(!f.dead) attack(f, .9);
-  spinFx = .35; shake = Math.max(shake, .25); sfx('crit'); vib(25);
+  spinFx = .35; fx.push({whirl:true, x:run.x + .5, y:run.y + .5, t:.45, max:.45}); shake = Math.max(shake, .25); sfx('crit'); vib(25);
   log(`회전 망치로 ${hit.size}마리를 때렸어요`); endTurn();
 }
 function armDash(){
@@ -353,7 +357,7 @@ function doDash(dx, dy){
   dashArmed = false; $('skDash').classList.remove('armed');
   if(!dx && !dy) return;
   run.cd = run.cd || {}; run.cd.dash = DASH_CD; run.face = dx || run.face;
-  let moved = 0, hitF = null;
+  let moved = 0, hitF = null; const sx0 = run.x, sy0 = run.y;
   for(let i = 0; i < 4; i++){
     const nx = run.x + dx, ny = run.y + dy, f = foeAt(nx, ny);
     if(f){ hitF = f; break; }
@@ -361,6 +365,7 @@ function doDash(dx, dy){
     run.x = nx; run.y = ny; moved++;
     const it = itemAt(nx, ny); if(it) pickUp(it);
   }
+  if(moved) fx.push({streak:true, x:sx0 + .5, y:sy0 + .5, tx:run.x + .5, ty:run.y + .5, t:.4, max:.4, face:run.face});
   if(hitF){
     attack(hitF, 1.6 + moved * .2, true);
     if(!hitF.dead && !hitF.boss){ const bx = hitF.x + dx, by = hitF.y + dy; if(walk(bx, by) && !foeAt(bx, by) && !(bx === run.x && by === run.y)){ hitF.x = bx; hitF.y = by; } hitF.held = Math.max(hitF.held || 0, 1); }
@@ -377,7 +382,7 @@ function useUlt(){
   run.ult = 0; run.ultLock = true;
   for(const f of targets) if(!f.dead) attack(f, f.boss ? 1.6 : 2.4, true);
   run.ultLock = false;
-  ultFx = .6; shake = .6; sfx('boss'); vib([40, 30, 80]); toast('대청소!', true);
+  ultFx = .6; fx.push({sweep:true, t:.7, max:.7}); shake = .6; sfx('boss'); vib([40, 30, 80]); toast('대청소!', true);
   log(`대청소로 보이는 적 ${targets.length}마리를 쓸었어요`); endTurn();
 }
 let spinFx = 0, ultFx = 0;
@@ -396,6 +401,7 @@ function killFoe(f){
   f.dead = true; run.kills++; save.stats.kills++;
   if(!run.ultLock) run.ult = Math.min(ULT_NEED, (run.ult || 0) + (f.boss ? 30 : 6));
   sfx('kill');
+  for(let i = 0; i < (f.boss ? 9 : 4); i++){ const a = Math.random() * TAU; fx.push({puff:true, x:f.x + .5 + (f.boss ? .5 : 0) + Math.cos(a) * .2, y:f.y + .5 + (f.boss ? .5 : 0) + Math.sin(a) * .15, vx:Math.cos(a) * .9, vy:Math.sin(a) * .6 - .4, t:.55 + Math.random() * .2, max:.7, r:.22 + Math.random() * .14}); }
   for(let i = 0; i < (f.boss ? 40 : 10); i++){ const a = Math.random() * TAU, s = Math.random() * 3 + 1; fx.push({x:f.x + .5 + (f.boss ? .5 : 0), y:f.y + .5 + (f.boss ? .5 : 0), vx:Math.cos(a) * s, vy:Math.sin(a) * s, t:.6 + Math.random() * .3, c:f.col, r:3 + Math.random() * 4}); }
   gainXp(Math.round(f.xp * (1 + hubLv('xp') * .1)));
   // 재료와 돈
@@ -968,6 +974,58 @@ function drawWorld(dt, t, ox, oy, x0, y0, x1, y1, A){
   ctx.globalCompositeOperation = 'lighter'; ctx.fillStyle = warm; ctx.fillRect(hx - TS * 3, hy - TS * 3, TS * 6, TS * 6); ctx.globalCompositeOperation = 'source-over';
 }
 let lastT = 0;
+// 타격 연출: 초승달 궤적, 별빛, 회오리, 잔상, 대청소 물결, 먼지 구름
+function crescent(cx, cy, r, a0, a1, w, col, glow){
+  ctx.save(); ctx.shadowColor = col; ctx.shadowBlur = glow; ctx.fillStyle = col;
+  ctx.beginPath(); ctx.arc(cx, cy, r, a0, a1); const n = 14; for(let i = n; i >= 0; i--){ const a = a0 + (a1 - a0) * i / n, ww = w * Math.sin(Math.PI * i / n); ctx.lineTo(cx + Math.cos(a) * (r - ww), cy + Math.sin(a) * (r - ww) * 1); } ctx.closePath(); ctx.fill();
+  ctx.shadowBlur = 0; ctx.fillStyle = 'rgba(255,255,255,.9)'; ctx.beginPath(); ctx.arc(cx, cy, r, a0 + (a1 - a0) * .25, a1); for(let i = 10; i >= 0; i--){ const a = a0 + (a1 - a0) * (.25 + .75 * i / 10), ww = w * .35 * Math.sin(Math.PI * i / 10); ctx.lineTo(cx + Math.cos(a) * (r - ww), cy + Math.sin(a) * (r - ww)); } ctx.closePath(); ctx.fill();
+  ctx.restore();
+}
+function star4(x, y, L, col, rot){
+  ctx.save(); ctx.translate(x, y); ctx.rotate(rot);
+  const g = ctx.createRadialGradient(0, 0, 0, 0, 0, L); g.addColorStop(0, 'rgba(255,255,255,.9)'); g.addColorStop(.35, col); g.addColorStop(1, 'rgba(255,255,255,0)'); ctx.globalAlpha *= .7; ctx.fillStyle = g; ctx.beginPath(); ctx.arc(0, 0, L, 0, TAU); ctx.fill(); ctx.globalAlpha /= .7;
+  ctx.fillStyle = '#fff'; for(let i = 0; i < 4; i++){ const l = i % 2 ? L * .6 : L; ctx.rotate(Math.PI / 2); ctx.beginPath(); ctx.moveTo(0, -l); ctx.lineTo(L * .08, 0); ctx.lineTo(0, L * .14); ctx.lineTo(-L * .08, 0); ctx.closePath(); ctx.fill(); }
+  ctx.restore();
+}
+function drawFx2(e, ox, oy, dt, t){
+  const k = 1 - Math.max(0, e.t) / e.max, X = ox + e.x * TS, Y = oy + e.y * TS;
+  if(e.slash){
+    const span = e.big ? 2.6 : 2.0, sweep = Math.min(1, k / .6), a0 = e.ang - span / 2 - .6, dir = e.flip ? -1 : 1;
+    const from = dir > 0 ? a0 : a0 + span, to = from + dir * span * (1 - Math.pow(1 - sweep, 3));
+    ctx.globalAlpha = k < .6 ? 1 : 1 - (k - .6) / .4;
+    crescent(X - Math.cos(e.ang) * TS * .25, Y - Math.sin(e.ang) * TS * .25, TS * (e.big ? .72 : .58), Math.min(from, to), Math.max(from, to), TS * (e.big ? .2 : .15), e.c, 14);
+    ctx.globalAlpha = 1;
+  } else if(e.star){
+    ctx.globalAlpha = k < .3 ? 1 : 1 - (k - .3) / .7; star4(X, Y, TS * .55 * e.s * (k < .3 ? .4 + k * 2 : 1), e.c, k * .6); ctx.globalAlpha = 1;
+  } else if(e.whirl){
+    ctx.globalAlpha = k < .5 ? 1 : 1 - (k - .5) / .5;
+    for(let i = 0; i < 3; i++){ const a = k * 9 + i * TAU / 3; crescent(X, Y + TS * .1, TS * (1.15 + k * .35), a, a + 1.5, TS * .22, '#5AA2FF', 16); }
+    ctx.globalAlpha = 1;
+    if(Math.random() < .6) fx.push({x:e.x + (Math.random() - .5) * 2.4, y:e.y + .3 + (Math.random() - .5) * 1.4, vx:(Math.random() - .5), vy:-.6, t:.4, c:'rgba(210,200,180,.8)', r:3});
+  } else if(e.streak){
+    const n = 5; for(let i = 0; i < n; i++){ const q = i / (n - 1), gx = e.x + (e.tx - e.x) * q, gy = e.y + (e.ty - e.y) * q;
+      ctx.globalAlpha = (1 - k) * (.12 + q * .3); drawHero(ox + gx * TS, oy + gy * TS, TS, e.face || 1, t); }
+    ctx.globalAlpha = (1 - k) * .7; ctx.strokeStyle = '#5AA2FF'; ctx.lineWidth = TS * .16; ctx.lineCap = 'round'; ctx.beginPath(); ctx.moveTo(X, Y + TS * .1); ctx.lineTo(ox + e.tx * TS, oy + e.ty * TS + TS * .1); ctx.stroke(); ctx.lineCap = 'butt'; ctx.globalAlpha = 1;
+  } else if(e.sweep){
+    // 화면을 가로지르는 빛 물결 + 반짝이
+    const x = -W * .3 + k * W * 1.6, g = ctx.createLinearGradient(x - 220, 0, x + 60, 0);
+    g.addColorStop(0, 'rgba(255,214,90,0)'); g.addColorStop(.75, `rgba(255,226,140,${.55 * (1 - k * .5)})`); g.addColorStop(.92, `rgba(255,255,255,${.85 * (1 - k * .5)})`); g.addColorStop(1, 'rgba(255,255,255,0)');
+    ctx.save(); ctx.globalCompositeOperation = 'lighter'; ctx.fillStyle = g; ctx.beginPath(); ctx.moveTo(x - 260, 0); ctx.lineTo(x + 60, 0); ctx.lineTo(x - 40, H); ctx.lineTo(x - 360, H); ctx.fill(); ctx.restore();
+    for(let i = 0; i < 4; i++){ const sy = Math.random() * H; ctx.globalAlpha = .9; star4(x - 60 - Math.random() * 160, sy, 6 + Math.random() * 10, '#FFE27A', Math.random()); } ctx.globalAlpha = 1;
+  } else if(e.puff){
+    e.x += e.vx * dt; e.y += e.vy * dt; e.vx *= .92; e.vy *= .92;
+    ctx.globalAlpha = (1 - k) * .75; ctx.fillStyle = '#F4F1EA'; ctx.beginPath(); ctx.arc(X, Y, TS * e.r * (1 + k * 1.2), 0, TAU); ctx.fill();
+    ctx.fillStyle = 'rgba(200,192,180,.5)'; ctx.beginPath(); ctx.arc(X + TS * .05, Y + TS * .06, TS * e.r * .8 * (1 + k), 0, TAU); ctx.fill(); ctx.globalAlpha = 1;
+  }
+}
+// 작업등 아래 떠다니는 먼지
+const motes = Array.from({length:34}, (_, i) => ({x:Math.random(), y:Math.random(), s:.5 + Math.random() * 1.6, p:Math.random() * 9}));
+function drawMotes(t, hx, hy){
+  ctx.save(); ctx.globalCompositeOperation = 'lighter';
+  for(const m of motes){ const x = ((m.x * W + Math.sin(t * .3 + m.p) * 30 + t * 6 * m.s) % W + W) % W, y = ((m.y * H - t * 8 * m.s) % H + H) % H;
+    const d = Math.hypot(x - hx, y - hy) / (TS * 4), a = Math.max(0, 1 - d) * .55 + .08; ctx.fillStyle = `rgba(255,230,180,${a})`; ctx.beginPath(); ctx.arc(x, y, m.s * 1.3, 0, TAU); ctx.fill(); }
+  ctx.restore();
+}
 function draw(dt, t){
   ctx.setTransform(DPR, 0, 0, DPR, 0, 0);
   const A = area();
@@ -978,16 +1036,25 @@ function draw(dt, t){
   let sx = 0, sy = 0; if(shake > 0){ sx = (Math.random() - .5) * shake * 16; sy = (Math.random() - .5) * shake * 16; shake = Math.max(0, shake - dt * 2); }
   const ox = W / 2 - (cam.x + .5) * TS + sx, oy = H * .46 - (cam.y + .5) * TS + sy;
   const x0 = Math.max(0, Math.floor(-ox / TS) - 1), y0 = Math.max(0, Math.floor(-oy / TS) - 1), x1 = Math.min(mw, Math.ceil((W - ox) / TS) + 1), y1 = Math.min(mh, Math.ceil((H - oy) / TS) + 1);
+  { // 바깥 빈 곳: 설계도 모눈종이
+    const g0 = TS, sx0 = ((ox % g0) + g0) % g0, sy0 = ((oy % g0) + g0) % g0;
+    ctx.strokeStyle = 'rgba(0,122,255,.06)'; ctx.lineWidth = 1; ctx.beginPath();
+    for(let x = sx0; x < W; x += g0){ ctx.moveTo(x, 0); ctx.lineTo(x, H); } for(let y = sy0; y < H; y += g0){ ctx.moveTo(0, y); ctx.lineTo(W, y); } ctx.stroke();
+    const g4 = TS * 4, sx4 = ((ox % g4) + g4) % g4, sy4 = ((oy % g4) + g4) % g4;
+    ctx.strokeStyle = 'rgba(0,122,255,.1)'; ctx.beginPath();
+    for(let x = sx4; x < W; x += g4){ ctx.moveTo(x, 0); ctx.lineTo(x, H); } for(let y = sy4; y < H; y += g4){ ctx.moveTo(0, y); ctx.lineTo(W, y); } ctx.stroke(); }
   if(ART.ok) drawWorld(dt, t, ox, oy, x0, y0, x1, y1, A);
   else drawWorldFlat(dt, t, ox, oy, x0, y0, x1, y1, A);
   drawStairGuide(ox, oy, t);
   let px = ox + (run.x + .5) * TS, py = oy + (run.y + .5) * TS;
-  if(spinFx > 0){ spinFx -= dt; const k = spinFx / .35; ctx.strokeStyle = `rgba(0,122,255,${k})`; ctx.lineWidth = 5; ctx.beginPath(); ctx.ellipse(px, py + TS * .2, TS * (1.7 - k * .8), TS * (1.7 - k * .8) * .62, 0, 0, TAU); ctx.stroke(); }
+  if(ART.ok) drawMotes(t, px, py);
+  if(spinFx > 0){ spinFx -= dt; const k = spinFx / .35; ctx.strokeStyle = `rgba(0,122,255,${k * .5})`; ctx.lineWidth = 3; ctx.beginPath(); ctx.ellipse(px, py + TS * .3, TS * (1.8 - k * .7), TS * (1.8 - k * .7) * .5, 0, 0, TAU); ctx.stroke(); }
   if(dashArmed){ ctx.strokeStyle = 'rgba(0,122,255,.55)'; ctx.setLineDash([6, 6]); ctx.lineWidth = 3; ctx.strokeRect(px - TS * 4.5, py - TS * .5, TS * 9, TS); ctx.strokeRect(px - TS * .5, py - TS * 4.5, TS, TS * 9); ctx.setLineDash([]); }
-  if(ultFx > 0){ ultFx -= dt; ctx.fillStyle = `rgba(255,210,63,${ultFx * .45})`; ctx.fillRect(0, 0, W, H); }
+  if(ultFx > 0){ ultFx -= dt; ctx.fillStyle = `rgba(255,236,170,${ultFx * .22})`; ctx.fillRect(0, 0, W, H); }
   // 효과
   for(const e of fx){
     e.t -= dt;
+    if(e.slash || e.star || e.whirl || e.streak || e.sweep || e.puff){ drawFx2(e, ox, oy, dt, t); continue; }
     if(e.shot){ const k = 1 - e.t / e.max; ctx.fillStyle = e.c; ctx.beginPath(); ctx.arc(ox + (e.x + (e.tx - e.x) * k) * TS, oy + (e.y + (e.ty - e.y) * k) * TS, TS * .1, 0, TAU); ctx.fill(); }
     else if(e.ring){ ctx.strokeStyle = e.c; ctx.globalAlpha = Math.max(0, e.t / e.max); ctx.lineWidth = 3; rr(ox + (e.x - .45) * TS, oy + (e.y - .45) * TS, TS * .9, TS * .9, TS * .2); ctx.stroke(); ctx.globalAlpha = 1; }
     else { e.x += e.vx * dt; e.y += e.vy * dt; e.vx *= .9; e.vy *= .9; ctx.globalAlpha = Math.min(1, e.t * 2); ctx.fillStyle = e.c; ctx.beginPath(); ctx.arc(ox + e.x * TS, oy + e.y * TS, e.r, 0, TAU); ctx.fill(); ctx.globalAlpha = 1; }
