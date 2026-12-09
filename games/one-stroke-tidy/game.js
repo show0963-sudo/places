@@ -770,7 +770,7 @@ function drawRoomBack(w, now){
   if(ww > 60) for(const left of [true, false]){
     const x = left ? side / 2 - ww / 2 : W - side / 2 - ww / 2, y = Math.max(90, oy + 10);
     ctx.fillStyle = hexA2(w.wall, .5); roundRect(x - 10, y - 10, ww + 20, wh + 20, 18); ctx.fill();
-    const sky = ctx.createLinearGradient(0, y, 0, y + wh); sky.addColorStop(0, '#FFFFFF'); sky.addColorStop(1, hexA2(w.tint, 1)); ctx.fillStyle = sky; roundRect(x, y, ww, wh, 12); ctx.fill();
+    ctx.save(); roundRect(x, y, ww, wh, 12); ctx.clip(); windowScene(x, y, ww, wh, w.id, now, left); ctx.restore(); roundRect(x, y, ww, wh, 12);
     ctx.strokeStyle = shadeC(w.wall, -.18); ctx.lineWidth = 4; ctx.stroke();
     ctx.beginPath(); ctx.moveTo(x + ww / 2, y); ctx.lineTo(x + ww / 2, y + wh); ctx.moveTo(x, y + wh * .45); ctx.lineTo(x + ww, y + wh * .45); ctx.stroke();
     ctx.fillStyle = shadeC(w.wall, -.1); roundRect(x - 16, y + wh + 8, ww + 32, 9, 4); ctx.fill();
@@ -778,6 +778,38 @@ function drawRoomBack(w, now){
     ctx.fillStyle = bg; ctx.beginPath(); ctx.moveTo(x + ww * .1, y + wh * .1); ctx.lineTo(x + ww * .9, y + wh * .1); ctx.lineTo(x + ww * .9 + dir * (side * .55) + sway, H); ctx.lineTo(x + ww * .1 + dir * (side * .35) + sway, H); ctx.closePath(); ctx.fill();
   }
   for(let i = 0; i < 22; i++){ const x = (i * 97.3 + now * 9 * (1 + i % 3)) % W, y = 80 + ((i * 61.7 + Math.sin(now * .6 + i) * 14) % (H - 80)); ctx.fillStyle = `rgba(255,255,255,${.45 + Math.sin(now * 2 + i) * .3})`; ctx.beginPath(); ctx.arc(x, y, 1.4 + i % 3 * .6, 0, TAU); ctx.fill(); }
+}
+// 창밖 풍경: 방마다 시간과 날씨가 달라요. 판을 풀면 창밖이 환해져요
+const SCENES = [
+  {top:'#9FD3FF', bot:'#E8F5FF', kind:'day'},     // 원룸: 맑은 한낮
+  {top:'#FFD9A0', bot:'#FFF6E6', kind:'morning'}, // 부엌: 아침 햇살
+  {top:'#FF9E7A', bot:'#FFE0B8', kind:'sunset'},  // 작업실: 노을
+  {top:'#1E2A55', bot:'#4A5A92', kind:'night'},   // 다락방: 별밤
+  {top:'#8EA6D8', bot:'#E6ECF8', kind:'snow'},    // 온 집: 눈 오는 저녁
+];
+function windowScene(x, y, w, h, id, now, left){
+  const S = SCENES[id] || SCENES[0];
+  const g = ctx.createLinearGradient(0, y, 0, y + h); g.addColorStop(0, S.top); g.addColorStop(1, S.bot); ctx.fillStyle = g; ctx.fillRect(x, y, w, h);
+  const sd = left ? 0 : 3.7;
+  if(S.kind === 'day' || S.kind === 'morning' || S.kind === 'sunset'){
+    const sx = x + w * (S.kind === 'sunset' ? .5 : .72), sy = y + h * (S.kind === 'sunset' ? .78 : S.kind === 'morning' ? .55 : .25), sr = w * (S.kind === 'sunset' ? .22 : .13);
+    const sg = ctx.createRadialGradient(sx, sy, 0, sx, sy, sr * 3); sg.addColorStop(0, S.kind === 'sunset' ? 'rgba(255,150,90,.7)' : 'rgba(255,240,180,.75)'); sg.addColorStop(1, 'rgba(255,240,180,0)'); ctx.fillStyle = sg; ctx.fillRect(x, y, w, h);
+    ctx.fillStyle = S.kind === 'sunset' ? '#FF7A4F' : '#FFE38A'; ctx.beginPath(); ctx.arc(sx, sy, sr, 0, TAU); ctx.fill();
+    for(let i = 0; i < 3; i++){ const cx = x + ((i * .43 + now * .012 + sd * .1) % 1.4 - .2) * w, cy = y + h * (.18 + i * .16), cw = w * (.32 + i * .06);
+      ctx.fillStyle = S.kind === 'sunset' ? 'rgba(255,200,190,.85)' : 'rgba(255,255,255,.9)'; ctx.beginPath(); ctx.ellipse(cx, cy, cw * .5, cw * .16, 0, 0, TAU); ctx.ellipse(cx - cw * .15, cy - cw * .1, cw * .2, cw * .14, 0, 0, TAU); ctx.ellipse(cx + cw * .12, cy - cw * .08, cw * .24, cw * .16, 0, 0, TAU); ctx.fill(); }
+    if(S.kind === 'morning') for(let i = 0; i < 3; i++){ const bx = x + ((now * .05 + i * .27 + sd * .2) % 1.2 - .1) * w, by = y + h * (.3 + i * .08) + Math.sin(now * 2 + i) * 4, f = Math.sin(now * 9 + i) * 3; ctx.strokeStyle = 'rgba(80,70,60,.6)'; ctx.lineWidth = 1.5; ctx.beginPath(); ctx.moveTo(bx - 5, by - f); ctx.quadraticCurveTo(bx - 2, by - 2, bx, by); ctx.quadraticCurveTo(bx + 2, by - 2, bx + 5, by - f); ctx.stroke(); }
+  }
+  if(S.kind === 'night'){
+    for(let i = 0; i < 22; i++){ const px = x + ((i * 37.7 + sd * 13) % 100) / 100 * w, py = y + ((i * 53.3 + sd * 7) % 100) / 100 * h * .85, tw = .4 + .6 * Math.abs(Math.sin(now * (1 + i % 3) + i)); ctx.fillStyle = `rgba(255,255,230,${tw})`; ctx.fillRect(px, py, 1.6 + (i % 4 === 0 ? 1 : 0), 1.6 + (i % 4 === 0 ? 1 : 0)); }
+    if(left){ const mx = x + w * .7, my = y + h * .25, mr = w * .12; ctx.fillStyle = 'rgba(255,248,210,.25)'; ctx.beginPath(); ctx.arc(mx, my, mr * 2, 0, TAU); ctx.fill(); ctx.fillStyle = '#FFF6CF'; ctx.beginPath(); ctx.arc(mx, my, mr, 0, TAU); ctx.fill(); ctx.fillStyle = 'rgba(220,210,170,.35)'; ctx.beginPath(); ctx.arc(mx - mr * .3, my + mr * .2, mr * .22, 0, TAU); ctx.arc(mx + mr * .25, my - mr * .3, mr * .15, 0, TAU); ctx.fill(); }
+    const ss = (now * .13 + sd) % 1; if(ss < .08){ const k = ss / .08, x0 = x + w * (.9 - k * .7), y0 = y + h * (.1 + k * .3); ctx.strokeStyle = `rgba(255,255,255,${1 - k})`; ctx.lineWidth = 1.5; ctx.beginPath(); ctx.moveTo(x0, y0); ctx.lineTo(x0 + w * .15, y0 - h * .06); ctx.stroke(); }
+  }
+  if(S.kind === 'snow'){
+    ctx.fillStyle = 'rgba(255,255,255,.85)'; ctx.fillRect(x, y + h * .86, w, h * .14);
+    for(let i = 0; i < 26; i++){ const px = x + (((i * 41.3 + Math.sin(now * .8 + i) * 6 + sd * 20) % 100) / 100) * w, py = y + (((i * 29.7 + now * (14 + i % 5 * 4)) % (h + 10)) - 5); ctx.fillStyle = 'rgba(255,255,255,.9)'; ctx.beginPath(); ctx.arc(px, py, 1.2 + i % 3 * .6, 0, TAU); ctx.fill(); }
+  }
+  // 판을 풀면 창밖이 환해져요
+  if(state === 'win'){ const k = Math.min(1, winT / .8); ctx.fillStyle = `rgba(255,250,225,${k * .35})`; ctx.fillRect(x, y, w, h); }
 }
 function hexA2(h, a){ const n = parseInt(h.slice(1), 16); return `rgba(${n >> 16},${n >> 8 & 255},${n & 255},${a})`; }
 // 청소 로봇: 길 끝을 따라 다니는 주인공
