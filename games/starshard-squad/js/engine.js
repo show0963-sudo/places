@@ -14,7 +14,7 @@ export const E = {
 export function initRenderer(canvas, low){
   E.low = low;
   const r = new THREE.WebGLRenderer({ canvas, antialias: !low, powerPreference: 'high-performance' });
-  r.setPixelRatio(Math.min(low ? 1.5 : 2, window.devicePixelRatio || 1));
+  r.setPixelRatio(Math.min(low ? 1.5 : 2, window.AutoQ ? AutoQ.cap('starshard') : 2, window.devicePixelRatio || 1));
   r.outputColorSpace = THREE.SRGBColorSpace;
   r.toneMapping = THREE.NeutralToneMapping; r.toneMappingExposure = 1.0;
   r.shadowMap.enabled = !low; r.shadowMap.type = THREE.PCFSoftShadowMap;

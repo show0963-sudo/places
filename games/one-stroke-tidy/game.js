@@ -5,7 +5,7 @@
 const $ = id => document.getElementById(id);
 const cv = $('cv'); let ctx = cv.getContext('2d');
 let W = 0, H = 0, DPR = 1;
-function resize(){ DPR = Math.min(devicePixelRatio || 1, 2); W = innerWidth; H = innerHeight; cv.width = Math.round(W * DPR); cv.height = Math.round(H * DPR); layout(); }
+function resize(){ DPR = Math.min(devicePixelRatio || 1, window.AutoQ ? AutoQ.cap('onestroke') : 2); W = innerWidth; H = innerHeight; cv.width = Math.round(W * DPR); cv.height = Math.round(H * DPR); layout(); }
 addEventListener('resize', () => resize());
 const TAU = Math.PI * 2, clamp = (v, a, b) => v < a ? a : v > b ? b : v;
 const fmt = s => Math.floor(s / 60) + ':' + String(Math.floor(s % 60)).padStart(2, '0');
@@ -951,6 +951,7 @@ $('toLevelsBtn').onclick = () => { if(cur.daily){ state = 'menu'; showOnly('scrT
 let last = performance.now();
 function loop(t){
   document.documentElement.classList.toggle('nr-hide', ['play'].includes(state));
+  if(window.AutoQ) AutoQ.frame('onestroke', t - last, resize);
   const dt = Math.min(.05, (t - last) / 1000); last = t;
   taTick();
   if(L && cur && (state === 'play' || state === 'win' || state === 'clear' || state === 'rule')) drawBoard(dt);

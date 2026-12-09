@@ -8,7 +8,7 @@ const $ = id => document.getElementById(id);
 const cv = $('cv'); let ctx = cv.getContext('2d');
 let W = 0, H = 0, DPR = 1, zoom = 1;
 function resize(){
-  DPR = Math.min(window.devicePixelRatio || 1, 2);
+  DPR = Math.min(window.devicePixelRatio || 1, window.AutoQ ? AutoQ.cap('ink') : 2);
   W = innerWidth; H = innerHeight;
   cv.width = Math.round(W * DPR); cv.height = Math.round(H * DPR);
   zoom = Math.max(0.76, Math.min(1, Math.min(W, H) / 560));
@@ -1628,6 +1628,7 @@ function grantAch(id){
 let last = performance.now();
 function loop(now){
   document.documentElement.classList.toggle('nr-hide', ['play','level','chest'].includes(state));
+  if(window.AutoQ) AutoQ.frame('ink', now - last, resize);
   const dt = Math.min(.05, (now - last) / 1000); last = now;
   if(state === 'menu') drawDemo(dt);
   else {
