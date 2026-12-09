@@ -166,6 +166,7 @@ const ACH = [
   {id:'crane',    name:'천 마리 종이학',   desc:'종이비행기를 종이학 떼로 진화시켜요', ink:80},
   {id:'eraser15', name:'지우개 줍기',      desc:'지우개 얼룩을 누적 15마리 잡아요', ink:40},
   {id:'eraserClean', name:'꽃 한 송이도 못 줘', desc:'꽃을 먹기 전에 지우개 얼룩을 누적 8마리 잡아요', ink:50},
+  {id:'gold5',    name:'금빛 날갯짓',      desc:'도망치는 금빛 나비를 누적 5마리 잡아요', ink:60},
   {id:'goo0',     name:'끈적이 피하기',    desc:'수채화 호수에서 끈적이를 한 번도 밟지 않고 5분 버텨요', ink:80},
 ];
 ACH.find(a => a.id === 'clear0').reward = '형광, 신문지 거리, 끝없는 정원 해금';
@@ -1440,6 +1441,11 @@ function drawCritters(x0, y0, vw, vh){
   const dt = 1 / 60, sid = ST ? ST.id : 0, night = TH === 'night', ink = TH === 'sumi' ? '#2B2D33' : null;
   const want = {crane:sid === 0 || sid === 3 ? 3 : 0, ball:sid === 1 ? 2 : 0, pigeon:sid === 1 ? 2 : 0, fly:sid === 2 ? 3 : 0, bfly:Math.min(5, Math.floor(flowers.length / 6)), fire:night ? 10 : 0};
   const have = {}; for(const c of critters) have[c.k] = (have[c.k] || 0) + 1;
+  // 금빛 나비: 가끔 나타나 플레이어를 피해 날아요. 닿으면 큰 보상
+  if(state === 'play' && time > 40 && !have.gold && !(ST && ST.boss && boss) && Math.random() < dt / 55){
+    const a = Math.random() * TAU; critters.push({k:'gold', t:0, ph:Math.random() * 9, x:P.x + Math.cos(a) * 260, y:P.y + Math.sin(a) * 260, vx:0, vy:0, life:9});
+    if(!save.stats.goldSeen){ save.stats.goldSeen = 1; toast('✨ 금빛 나비! 도망가기 전에 닿아 보세요'); } else toast('✨ 금빛 나비가 나타났어요');
+  }
   for(const k in want) if((have[k] || 0) < want[k] && Math.random() < .02){
     const side = Math.random() < .5 ? -1 : 1, c = {k, t:0, ph:Math.random() * 9};
     if(k === 'crane' || k === 'ball'){ c.x = side < 0 ? x0 - 40 : x0 + vw + 40; c.y = y0 + vh * (k === 'ball' ? .55 + Math.random() * .4 : .1 + Math.random() * .5); c.vx = -side * (k === 'crane' ? 55 : 70); c.vy = k === 'crane' ? -6 : 0; }
@@ -1452,6 +1458,14 @@ function drawCritters(x0, y0, vw, vh){
     if(c.k === 'bfly'){ if(!c.tg || !flowers.includes(c.tg)){ c.tg = flowers.length ? flowers[Math.floor(Math.random() * flowers.length)] : null; if(!c.tg){ c.dead = true; continue; } }
       const dx = c.tg.x - c.x, dy = c.tg.y - 10 - c.y, d = Math.hypot(dx, dy) || 1; if(d > 14){ c.vx += dx / d * 140 * dt; c.vy += dy / d * 140 * dt; } else if(Math.random() < .01) c.tg = null;
       c.vx *= .96; c.vy *= .96; c.vx += Math.sin(c.t * 7 + c.ph) * 8; c.vy += Math.cos(c.t * 5 + c.ph) * 8; }
+    else if(c.k === 'gold'){ if(state === 'play') c.life -= dt; const dx = c.x - P.x, dy = c.y - P.y, d = Math.hypot(dx, dy) || 1;
+      if(state === 'play' && d < 34){ catchGold(c); c.dead = true; continue; }
+      if(c.life <= 0){ c.vy -= 220 * dt; c.vx *= .98; if(c.life < -2.5) c.dead = true; }
+      else { const flee = d < 200 ? 330 : 60; c.vx += dx / d * flee * dt + Math.sin(c.t * 3 + c.ph) * 30 * dt * 10; c.vy += dy / d * flee * dt + Math.cos(c.t * 2.3 + c.ph) * 30 * dt * 10;
+        if(d > 340){ c.vx -= dx / d * 200 * dt; c.vy -= dy / d * 200 * dt; } // 너무 멀어지면 되돌아와요
+        const sp = Math.hypot(c.vx, c.vy), mx = (P.speed || 200) * .82; if(sp > mx){ c.vx *= mx / sp; c.vy *= mx / sp; } }
+      if(c.life > 0){ c.x += c.vx * dt; c.y += c.vy * dt; ctx.save(); ctx.translate(c.x, c.y); ctx.globalCompositeOperation = 'lighter'; const gs = glowSprite('#FFD45C', 30); ctx.globalAlpha = .55 + Math.sin(c.t * 6) * .2; ctx.drawImage(gs.c, -36, -36, 72, 72); ctx.restore();
+        if(Math.random() < .3) parts.push({x:c.x + rnd(-6, 6), y:c.y + rnd(-6, 6), vx:rnd(-20, 20), vy:rnd(10, 40), t:.6, col:'#FFD45C', r:2}); c.x -= c.vx * dt; c.y -= c.vy * dt; } }
     else if(c.k === 'fire'){ c.vx = Math.sin(c.t * .7 + c.ph) * 18; c.vy = Math.cos(c.t * .5 + c.ph * 1.3) * 14; }
     else if(c.k === 'fly'){ if(Math.random() < .02){ c.vx = rnd(-160, 160); c.vy = rnd(-100, 100); } c.vx *= .97; c.vy *= .97; }
     else if(c.k === 'pigeon'){ if(Math.hypot(P.x - c.x, P.y - c.y) < 90 && !c.fly){ c.fly = 1; c.vx = (c.x - P.x) * 3; c.vy = -160; } if(c.fly){ c.vy -= 30 * dt; } else if(Math.random() < .02){ c.hop = .25; c.vx = rnd(-40, 40); } if(c.hop > 0){ c.hop -= dt; } else if(!c.fly){ c.vx = 0; } }
@@ -1470,10 +1484,23 @@ function drawCritters(x0, y0, vw, vh){
     else if(c.k === 'bfly'){ const f = .25 + Math.abs(Math.sin(c.t * 14 + c.ph)) * .75; ctx.fillStyle = ink || c.col || '#FF9F6B'; ctx.globalAlpha = .9;
       for(const sg of [-1, 1]){ ctx.beginPath(); ctx.ellipse(sg * 5 * f, -2, 6 * f, 7, sg * .4, 0, TAU); ctx.fill(); ctx.beginPath(); ctx.ellipse(sg * 3.5 * f, 4, 3.5 * f, 4, sg * .3, 0, TAU); ctx.fill(); }
       ctx.fillStyle = 'rgba(40,40,50,.8)'; ctx.fillRect(-.8, -5, 1.6, 10); }
+    else if(c.k === 'gold'){ const f = .25 + Math.abs(Math.sin(c.t * 16 + c.ph)) * .75; ctx.scale(1.4, 1.4);
+      for(const sg of [-1, 1]){ const gr = ctx.createLinearGradient(0, -8, sg * 10, 6); gr.addColorStop(0, '#FFF3B0'); gr.addColorStop(1, '#F2A900'); ctx.fillStyle = gr;
+        ctx.beginPath(); ctx.ellipse(sg * 5 * f, -2, 6.5 * f, 7.5, sg * .4, 0, TAU); ctx.fill(); ctx.beginPath(); ctx.ellipse(sg * 3.5 * f, 4.5, 3.8 * f, 4.2, sg * .3, 0, TAU); ctx.fill();
+        ctx.strokeStyle = 'rgba(150,90,0,.6)'; ctx.lineWidth = .6; ctx.stroke(); }
+      ctx.fillStyle = '#5A3A00'; ctx.fillRect(-.9, -5.5, 1.8, 11);
+      if(c.life < 3 && c.life > 0){ ctx.globalAlpha = .5 + .5 * Math.sin(c.t * 18); } }
     else if(c.k === 'fire'){ const tw = .4 + .6 * Math.abs(Math.sin(c.t * 2 + c.ph)); ctx.globalCompositeOperation = 'lighter'; const gs = glowSprite('#D8FF8A', 16); ctx.globalAlpha = tw * .8; ctx.drawImage(gs.c, -12, -12, 24, 24); ctx.globalAlpha = tw; ctx.fillStyle = '#F4FFD0'; ctx.beginPath(); ctx.arc(0, 0, 1.8, 0, TAU); ctx.fill(); }
     ctx.restore();
   }
   if(critters.some(c => c.dead)) critters = critters.filter(c => !c.dead);
+}
+function catchGold(c){
+  for(let i = 0; i < 14; i++) gems.push({x:c.x + rnd(-50, 50), y:c.y + rnd(-50, 50), v:4, big:true});
+  P.hp = Math.min(P.maxHp, P.hp + 15); save.ink += 3;
+  for(let i = 0; i < 26; i++){ const a = Math.random() * TAU, v = rnd(60, 220); parts.push({x:c.x, y:c.y, vx:Math.cos(a) * v, vy:Math.sin(a) * v, t:.8, col:i % 2 ? '#FFD45C' : '#FFF3B0', r:3}); }
+  save.stats.goldBfly = (save.stats.goldBfly || 0) + 1; if(save.stats.goldBfly >= 5) grantAch('gold5');
+  toast('✨ 금빛 나비를 잡았어요! 먹물 +3, 체력 +15'); sfx('pickup');
 }
 function drawFlower(f){
   const s = f.s * f.g; if(s < .3) return;
@@ -2084,7 +2111,7 @@ setupDemo(); showScreen('scrTitle');
 requestAnimationFrame(loop);
 
 // 시험용 훅
-window.__ink = {sfx, makeEnemy, get flowers(){ return flowers; }, get tapes(){ return tapes; }, get bfx(){ return bfx; }, get goo(){ return goo; }, get state(){ return state; }, sizes:() => ({flowers:flowers.length, parts:parts.length, stains:stains.length, gems:gems.length, texts:texts.length, bullets:bullets.length, eshots:eshots.length, pools:pools.length, trail:(P.trail || []).length}), get gems(){ return gems; }, get P(){ return P; }, get enemies(){ return enemies; }, get save(){ return save; },
+window.__ink = {sfx, makeEnemy, get critters(){ return critters; }, get flowers(){ return flowers; }, get tapes(){ return tapes; }, get bfx(){ return bfx; }, get goo(){ return goo; }, get state(){ return state; }, sizes:() => ({flowers:flowers.length, parts:parts.length, stains:stains.length, gems:gems.length, texts:texts.length, bullets:bullets.length, eshots:eshots.length, pools:pools.length, trail:(P.trail || []).length}), get gems(){ return gems; }, get P(){ return P; }, get enemies(){ return enemies; }, get save(){ return save; },
   get time(){ return time; }, set time(v){ time = v; while(events.length && events[0].t < v - 1) events.shift(); },
   get boss(){ return boss; }, start:(c, s) => { selChar = c || 'blue'; selStage = s || 0; startRun(); }, give:(k, n) => { for(let i = 0; i < (n || 1); i++){ if(WEAPONS[k]) P.w[k] = Math.min(MAX_W, (P.w[k] || 0) + 1); else P.p[k] = Math.min(MAX_P, (P.p[k] || 0) + 1); } recalc(); renderSlots(); },
   chest:() => openChest(false), unlockAll:() => { ACH.forEach(a => save.ach[a.id] = 1); persist(); }};
