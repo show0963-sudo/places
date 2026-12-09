@@ -148,6 +148,8 @@ const ACH = [
   {id:'shop10', name:'단골 손님', desc:'고양이 상점에서 누적 10번 사요'},
   {id:'magnet5', name:'끌려가지 않아', desc:'자석 로봇이 끌어당길 때 5번 줄에서 비켜요'},
   {id:'magnetK', name:'자력 해제', desc:'자석 로봇을 누적 10마리 쓰러뜨려요'},
+  {id:'gacha10', name:'뽑기 단골', desc:'캡슐 뽑기를 누적 10번 돌려요'},
+  {id:'gachaJack', name:'대박 캡슐', desc:'캡슐 뽑기에서 장비 캡슐을 뽑아요'},
   {id:'anvil5', name:'떠돌이 대장장이', desc:'떠돌이 모루에서 장비를 누적 5번 두드려요'},
   {id:'nest5', name:'둥지 털이', desc:'먼지 둥지를 누적 5개 부숴요'}
 ];
@@ -346,7 +348,7 @@ function buildFloor(){
     for(let i = 0; i < 4; i++){ const r = pick(rooms), x = r.x + ri(0, r.w - 1), y = r.y + ri(0, r.h - 1); if(map[y * mw + x] === 1 && !itemAt(x, y)) items.push({x, y, k:'gold', v:Math.round((ri(3, 8) + run.floor) * (modIs('dark') ? 1.6 : 1))}); }
     // 방 사건: 커피 머신, 수상한 공구함, 도전의 종 (2층부터 한 층에 하나쯤)
     if(run.floor >= 3 && R() < .32){ for(let k = 0; k < 20; k++){ const r = pick(rooms.slice(1)); if(!r) break; const x = r.x + ri(1, Math.max(1, r.w - 2)), y = r.y + ri(1, Math.max(1, r.h - 2)); if(map[y * mw + x] === 1 && !itemAt(x, y) && !foeAt(x, y)){ items.push({x, y, k:'ev', ev:'shop'}); break; } } }
-    if(run.floor >= 2 && R() < .65){ const ev = pick(['machine', 'toolbox', 'bell', 'well', 'anvil']); for(let k = 0; k < 20; k++){ const r = pick(rooms.slice(1)); if(!r) break; const x = r.x + ri(1, Math.max(1, r.w - 2)), y = r.y + ri(1, Math.max(1, r.h - 2)); if(map[y * mw + x] === 1 && !itemAt(x, y) && !foeAt(x, y)){ items.push({x, y, k:'ev', ev}); break; } } }
+    if(run.floor >= 2 && R() < .65){ const ev = pick(['machine', 'toolbox', 'bell', 'well', 'anvil', 'gacha']); for(let k = 0; k < 20; k++){ const r = pick(rooms.slice(1)); if(!r) break; const x = r.x + ri(1, Math.max(1, r.w - 2)), y = r.y + ri(1, Math.max(1, r.h - 2)); if(map[y * mw + x] === 1 && !itemAt(x, y) && !foeAt(x, y)){ items.push({x, y, k:'ev', ev}); break; } } }
   }
   run.floorTurns = 0; run.stuck = 0; run.wellAtk = 0; run.plasterUsed = false; goo.clear();
   if(run.mod){ const m = FLOOR_MODS[run.mod]; setTimeout(() => toast(`${m.ic} ${run.floor}층 ${m.name} · ${m.desc}`, true), 900); save.stats.mods = save.stats.mods || {}; save.stats.mods[run.mod] = 1; save.stats.modFloors = (save.stats.modFloors || 0) + 1; if(Object.keys(save.stats.mods).length >= 4) grant('mods4'); }
@@ -576,6 +578,20 @@ function roomEvent(it){
     else { run.weapon.plus++; msg = `${run.weapon.name}이(가) 우물빛을 머금었어요 · 무기 +1`; }
     toast('🪙 ' + msg, true); log('소원 우물에 동전을 던졌어요');
     save.stats.wells = (save.stats.wells || 0) + 1; if(save.stats.wells >= 5) grant('well5'); persist(); updateHud(); return; }
+  if(it.ev === 'gacha'){ // 캡슐 뽑기: 동전을 넣고 손잡이를 돌려요. 세 번까지
+    const cost = 10 + run.floor * 2; if(it.left == null) it.left = 3;
+    if(run.gold < cost){ if(!it.told){ it.told = true; toast(`캡슐 뽑기 · 동전 ${cost}개로 한 번 돌릴 수 있어요 (세 번까지)`); } return; }
+    run.gold -= cost; it.left--; it.spin = 1; sfx('gold'); const cols = ['#FF6B8A', '#5AC8FA', '#FFD23F', '#7ED957'], c = pick(cols);
+    for(let i = 0; i < 10; i++){ const a = Math.random() * TAU; fx.push({x:x + .5, y:y + .3, vx:Math.cos(a) * 2.2, vy:Math.sin(a) * 2.2 - 1, t:.6, c:i % 2 ? c : '#FFFFFF', r:3}); }
+    const sp = freeAround(x, y)[0] || [x, y], r = Math.random(); let msg;
+    if(r < .12){ const l = bestLoot(sp[0], sp[1]); items.push(l); msg = '대박! 반짝이는 장비 캡슐이에요'; save.stats.gachaJack = (save.stats.gachaJack || 0) + 1; grant('gachaJack'); shake = Math.max(shake, .35); fx.push({ring:true, x:x + .5, y:y + .5, t:.5, max:.5, c:'#FFD23F'}); }
+    else if(r < .42){ items.push({x:sp[0], y:sp[1], k:'coffee'}); msg = '커피 캡슐이 굴러 나왔어요'; }
+    else if(r < .75){ const m = pick(Object.keys(MATS)), n = 3 + Math.floor(run.floor / 5); run.mats[m] += n; msg = `${MATS[m].name} ${n}개가 든 캡슐이에요`; }
+    else if(r < .9){ const back = Math.round(cost * 1.8); run.gold += back; msg = `동전 캡슐 · ${back}개가 쏟아져요`; }
+    else { heal(5); msg = '꽝! 사탕 하나 · 체력 +5'; }
+    toast('🎰 ' + msg + (it.left > 0 ? ` (남은 횟수 ${it.left})` : ''), true); log('캡슐 뽑기를 돌렸어요');
+    if(it.left <= 0) items.splice(items.indexOf(it), 1);
+    save.stats.gacha = (save.stats.gacha || 0) + 1; if(save.stats.gacha >= 10) grant('gacha10'); persist(); updateHud(); return; }
   if(it.ev === 'anvil'){ // 떠돌이 모루: 가장 많은 재료 5개로 무기와 옷을 함께 +1
     const m = Object.keys(run.mats).sort((a, b) => run.mats[b] - run.mats[a])[0], need = 5;
     if(!m || run.mats[m] < need){ if(!it.told){ it.told = true; toast(`떠돌이 모루 · 같은 재료 ${need}개가 있으면 무기와 옷을 함께 두드려 줘요`); } return; }
@@ -1250,6 +1266,18 @@ function drawItem(it, x, y, s){
     ctx.fillStyle = '#3A2A1A'; for(const sx of [-1, 1]){ ctx.beginPath(); ctx.arc(sx * s * .055, -s * .09, s * .022, 0, TAU); ctx.fill(); }
     ctx.fillStyle = '#FF8FA8'; ctx.beginPath(); ctx.arc(0, -s * .05, s * .016, 0, TAU); ctx.fill();
     ctx.fillStyle = '#FFB800'; ctx.beginPath(); ctx.arc(s * .19, s * .0, s * .05, 0, TAU); ctx.fill(); ctx.fillStyle = '#FFE38A'; ctx.beginPath(); ctx.arc(s * .18, -s * .01, s * .02, 0, TAU); ctx.fill(); }
+  else if(k === 'ev' && it.ev === 'gacha'){ // 캡슐 뽑기: 빨간 받침 + 유리 돔 안 캡슐 + 손잡이
+    const tt = performance.now() / 1000; if(it.spin) it.spin = Math.max(0, it.spin - .025); const sh = it.spin ? Math.sin(tt * 40) * s * .02 * it.spin : 0;
+    ctx.save(); ctx.translate(sh, s * .06); ctx.scale(1.55, 1.55);
+    ctx.fillStyle = 'rgba(0,0,0,.12)'; ctx.beginPath(); ctx.ellipse(0, s * .25, s * .24, s * .05, 0, 0, TAU); ctx.fill();
+    ctx.fillStyle = '#E74C3C'; ctx.beginPath(); ctx.arc(0, -s * .38, s * .04, 0, TAU); ctx.fill(); ctx.fillStyle = '#C0392B'; rr(-s * .22, -s * .02, s * .44, s * .26, s * .05); ctx.fill(); ctx.fillStyle = '#E74C3C'; rr(-s * .22, -s * .02, s * .44, s * .07, s * .04); ctx.fill();
+    ctx.fillStyle = '#2B2F3A'; rr(-s * .07, s * .12, s * .14, s * .08, s * .02); ctx.fill();
+    ctx.fillStyle = 'rgba(170,215,245,.7)'; ctx.beginPath(); ctx.arc(0, -s * .17, s * .2, 0, TAU); ctx.fill();
+    const cc = ['#FF6B8A', '#5AC8FA', '#FFD23F', '#7ED957', '#B388FF']; for(let i = 0; i < 7; i++){ const a = i * 2.1 + (it.spin ? tt * 8 : 0), rr0 = (i % 3) * s * .05 + s * .03; ctx.fillStyle = cc[i % 5]; ctx.beginPath(); ctx.arc(Math.cos(a) * rr0, -s * .12 + Math.sin(a) * rr0 * .6 - (i > 3 ? s * .06 : 0), s * .045, 0, TAU); ctx.fill(); }
+    ctx.strokeStyle = '#5E93C2'; ctx.lineWidth = 1.5; ctx.beginPath(); ctx.arc(0, -s * .17, s * .2, 0, TAU); ctx.stroke(); ctx.strokeStyle = 'rgba(255,255,255,.9)'; ctx.lineWidth = 2; ctx.beginPath(); ctx.arc(-s * .06, -s * .24, s * .07, 3.4, 4.4); ctx.stroke();
+    ctx.save(); ctx.translate(s * .12, s * .09); ctx.rotate(it.spin ? (1 - it.spin) * TAU : 0); ctx.fillStyle = '#FFD23F'; ctx.fillRect(-s * .06, -s * .015, s * .12, s * .03); ctx.beginPath(); ctx.arc(0, 0, s * .03, 0, TAU); ctx.fill(); ctx.restore();
+    { ctx.fillStyle = '#fff'; ctx.font = `800 ${Math.round(s * .14)}px Pretendard, sans-serif`; ctx.textAlign = 'center'; ctx.fillText('×' + (it.left ?? 3), -s * .12, s * .16); }
+    ctx.restore(); }
   else if(k === 'ev' && it.ev === 'anvil'){ // 떠돌이 모루: 검은 쇠 모루 + 나무 받침 + 망치, 가끔 불똥
     const tt = performance.now() / 1000;
     ctx.fillStyle = '#8A5A2B'; ctx.fillRect(-s * .14, s * .02, s * .28, s * .2); ctx.fillStyle = '#6B4420'; ctx.fillRect(-s * .18, s * .18, s * .36, s * .06);
