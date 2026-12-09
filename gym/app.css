@@ -383,7 +383,9 @@ a.icon-btn[hidden]{display:none}
 .fw-cd{display:block;font-size:64px;line-height:1;margin-bottom:6px;font-variant-numeric:tabular-nums}
 .fw-spin{display:inline-block;width:16px;height:16px;margin-right:8px;vertical-align:-2px;border-radius:50%;border:2px solid rgba(255,255,255,.35);border-top-color:#fff;animation:spin .8s linear infinite}
 .fw-cue{position:absolute;left:12px;right:calc(34% + 22px);top:12px;z-index:4;padding:10px 14px;border-radius:16px;font-size:15px;font-weight:700;color:#fff;animation:fade .2s}
-.fw-cue.warn{background:rgba(255,69,58,.88)}.fw-cue.ok{background:rgba(48,209,88,.88)}
+.fw-cue{background:rgba(28,30,40,.5);-webkit-backdrop-filter:blur(18px) saturate(1.5);backdrop-filter:blur(18px) saturate(1.5);border:1px solid rgba(255,255,255,.26);box-shadow:0 8px 24px rgba(0,0,0,.25);padding-left:34px}
+.fw-cue::before{content:"";position:absolute;left:14px;top:50%;width:10px;height:10px;margin-top:-5px;border-radius:50%}
+.fw-cue.warn::before{background:#FF9F0A;box-shadow:0 0 10px #FF9F0A}.fw-cue.ok::before{background:#30D158;box-shadow:0 0 10px #30D158}
 .follow.swap .fw-cue{right:calc(34% + 22px)}
 .fw-count{position:absolute;left:14px;bottom:14px;z-index:4;display:flex;align-items:baseline;gap:6px;flex-wrap:wrap;color:#fff;padding:8px 16px 10px;border-radius:22px;
   background:rgba(20,22,28,.5);-webkit-backdrop-filter:blur(12px);backdrop-filter:blur(12px)}

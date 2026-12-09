@@ -270,10 +270,10 @@ export async function openFollow(o){
     const f = frameOf(res);
     // any: 옆에서 찍을 때는 한쪽(왼쪽=홀수, 오른쪽=짝수 번호) 관절만 보여도 돼요
     const seen = f && (rule.any ? f.full(rule.need.filter(i => i % 2 === 1)) || f.full(rule.need.filter(i => i % 2 === 0)) : f.full(rule.need));
-    // 잠깐 가려지는 건(덤벨·팔이 겹침) 0.7초까지 봐줘요
+    // 잠깐 가려지는 건(덤벨·팔이 겹침) 0.7초(운동 중엔 1.5초)까지 봐줘요
     if(seen) S.lostT = 0; else if(!S.lostT) S.lostT = now;
     el.dataset.miss = f && !seen ? rule.need.filter(i => !(f.vis(i) > .5) || f.l[i].y > 1.1 || f.l[i].x < -.05 || f.l[i].x > 1.05).join(',') : ''; // 점검용
-    const visible = seen || (f && S.lostT && now - S.lostT < 700);
+    const visible = seen || (f && S.lostT && now - S.lostT < (S.state === 'go' ? 1500 : 700));
     if(S.state === 'frame' || S.state === 'count'){
       draw(f, []);
       if(!visible){ S.visT = 0; if(S.state === 'count'){ S.state = 'frame'; } setMsg(f ? '몸이 다 보이도록 조금 더 뒤로 가 주세요<small>' + esc(rule.tip) + '</small>' : '화면 안으로 들어와 주세요<small>' + esc(rule.tip) + '</small>', true); return; }
