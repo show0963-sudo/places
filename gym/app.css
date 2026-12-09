@@ -572,3 +572,7 @@ body.fw-open #nook-rail,body.fw-open #nook-handle,body.fw-open #nook-scrim{displ
 .st-row{display:flex;align-items:center;gap:16px;margin-top:6px}.st-big{display:flex;align-items:baseline;gap:4px;color:var(--warn)}.st-big .i{width:26px;height:26px;align-self:center}.st-big b{font-size:34px;line-height:1;color:var(--txt)}.st-big span{font-size:14px;color:var(--txt-3)}
 .st-shield{display:flex;gap:5px;margin-bottom:6px}.st-shield i{width:18px;height:8px;border-radius:4px;background:var(--bg-s3)}.st-shield i.on{background:var(--accent)}
 .lg-list .li.lg-gap{justify-content:center;padding:4px;color:var(--txt-3)}
+
+/* 이번 주 도전 동작 */
+.chl-row{display:flex;align-items:center;gap:12px;margin-top:6px}.chl-row .grow{flex:1;min-width:0}.chl-move{display:block;font-size:20px;margin-bottom:2px}.chl-row small{color:var(--txt-3)}.chl-row small b{color:var(--txt)}
+.chl-top{margin-top:8px}.chl-top .li.me{background:var(--accent-soft);border-radius:12px}
