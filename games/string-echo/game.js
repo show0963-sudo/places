@@ -9,7 +9,7 @@ const KEY = 'stringecho.v1';
 const COL = {G:'#FF5A5F', D:'#FFB020', A:'#34C759', E:'#2F9BFF'};
 const NAME = {G:'활', D:'도약', A:'공명', E:'화살'};
 const NOTE = {G:196, D:293.66, A:440, E:659.25};
-const DEF = () => ({stages:{}, shards:0, up:{hp:0, bow:0, wave:0, arrow:0}, abil:['G', 'D'], ach:{}, stats:{plays:0, kills:0, deaths:0, shards:0, gates:0, echoes:0, shells:0, sheets:0, time:0, clears:0, weekly:0}, set:{music:true, sfx:true, vib:true}, week:{}, seenTip:{}});
+const DEF = () => ({stages:{}, shards:0, up:{hp:0, bow:0, wave:0, arrow:0}, abil:['G', 'D'], ach:{}, stats:{plays:0, kills:0, deaths:0, shards:0, gates:0, echoes:0, shells:0, sheets:0, time:0, clears:0, weekly:0}, set:{music:true, sfx:true, vib:true, ghost:true}, week:{}, seenTip:{}});
 let save; try{ save = Object.assign(DEF(), JSON.parse(localStorage.getItem(KEY) || '{}')); }catch(e){ save = DEF(); }
 for(const k of ['up', 'stats', 'set']) save[k] = Object.assign(DEF()[k], save[k]);
 const persist = () => { try{ localStorage.setItem(KEY, JSON.stringify(save)); }catch(e){} };
@@ -47,6 +47,7 @@ const ACH = [
   {id:'toad5', name:'북소리 잠재우기', desc:'A현 공명으로 북 두꺼비를 다섯 번 뒤집어요'},
   {id:'s8', name:'숨 쉬는 숲', desc:'보너스 스테이지 오르간 숲 입구를 지나요'},
   {id:'wind60', name:'바람 타는 법', desc:'오르간 바람 기둥을 누적 60초 타요'},
+  {id:'ghost', name:'나를 넘어서', desc:'최고 기록 유령보다 빨리 스테이지를 지나요'},
   {id:'spider5', name:'거미줄 끊기', desc:'현 거미를 다섯 마리 잡아요'},
 ];
 function grant(id){ if(save.ach[id]) return; save.ach[id] = Date.now(); persist(); toast(`업적 · ${ACH.find(a => a.id === id).name}`, true); sfx('ach'); }
@@ -189,11 +190,29 @@ const keys = {}, btn = {L:false, R:false};
 function tileAt(x, y){ if(x < 0 || x >= L.w) return '#'; if(y < 0 || y >= ROWS) return ' '; return L.g[y][x]; }
 function solidCh(ch){ return ch === '#' || ch === 'V' || ch === 'H' || ch === 'C' || ch === 'B' || ch === 'W'; }
 function echoOn(ch){ return 'gdae'.includes(ch) && L.echo[ch] > 0; }
+// 최고 기록 유령: 가장 빨랐던 길을 반투명하게 함께 달려요
+const GHOST_KEY = si => 'stringecho.ghost.' + si;
+let ghost = null, ghostRec = null;
+function loadGhost(si){ try{ const g = JSON.parse(localStorage.getItem(GHOST_KEY(si)) || 'null'); return g && g.p && g.p.length ? g : null; }catch(e){ return null; } }
+function recordGhost(){ if(!ghostRec || st.t < ghostRec.next) return; ghostRec.next += 1 / 15; ghostRec.p.push(Math.round(P.x * 100) / 100, Math.round(P.y * 100) / 100, P.face); }
+function ghostAt(t){ if(!ghost) return null; const p = ghost.p, i = Math.floor(t * 15), n = p.length / 3; if(i >= n - 1) return null; const k = t * 15 - i, a = i * 3, b = a + 3; return {x:p[a] + (p[b] - p[a]) * k, y:p[a + 1] + (p[b + 1] - p[a + 1]) * k, f:p[a + 2]}; }
+function drawGhost(){
+  const g = ghostAt(st.t); if(!g) return; const [sx, sy] = world2screen(g.x, g.y);
+  if(sx < -S * 3 || sx > W + S * 3) return;
+  ctx.save(); ctx.globalAlpha = .42; glow(sx, sy - S * 1.1, S * 1.9, 'rgba(140,190,255,.45)');
+  ctx.translate(sx, sy); ctx.scale(g.f * S / 40, S / 40); ctx.fillStyle = '#7FB2FF';
+  ctx.beginPath(); ctx.moveTo(0, -46); ctx.quadraticCurveTo(14, -34, 15, -16); ctx.quadraticCurveTo(0, -12, -15, -17); ctx.quadraticCurveTo(-13, -34, 0, -46); ctx.fill();
+  ctx.beginPath(); ctx.arc(1, -50, 9.5, 0, TAU); ctx.fill(); ctx.beginPath(); ctx.moveTo(-8, -54); ctx.quadraticCurveTo(-4, -66, -14, -70); ctx.quadraticCurveTo(2, -66, 8, -56); ctx.fill();
+  ctx.fillRect(-5, -20, 3.5, 18); ctx.fillRect(2, -20, 3.5, 18);
+  ctx.restore();
+  ctx.save(); ctx.globalAlpha = .8; ctx.fillStyle = '#D6E6FF'; ctx.font = `600 ${Math.round(S * .32)}px Pretendard, sans-serif`; ctx.textAlign = 'center'; ctx.fillText('최고 기록', sx, sy - S * 2.05); ctx.restore();
+}
 function startStage(si, weekly){
   audio(); st = {si, def:STAGES[si], weekly:!!weekly, t:0, shards:0, sheets:[], deaths:0, hits:0, kills:[], done:false, bossHit:0};
   const D = st.def;
   L = {bloom:{}, w:D.w, g:D.rows.map(r => r.split('')), echo:{g:0, d:0, a:0, e:0}, gates:D.gates.map(g => ({...g, prog:0, open:0, solved:false})), lamps:[], cave:!!D.cave, doorOpen:0};
   if(L.cave) for(let x = 0; x < L.w; x++){ L.g[0][x] = '#'; if(Math.sin(x * .7) + Math.sin(x * .23) > .6) L.g[1][x] = '#'; }
+  ghost = !weekly && save.set.ghost ? loadGhost(si) : null; ghostRec = weekly ? null : {next:0, p:[]};
   foes = []; items = []; fx = []; rings = []; shots = []; quakes = []; texts = []; boss = null; let sN = 0, bN = 0;
   let start = [2, 10];
   for(let y = 0; y < ROWS; y++) for(let x = 0; x < L.w; x++){
@@ -568,6 +587,7 @@ function endStage(win){
     sfx('clear'); rec.clears++; save.stats.clears++;
     for(const id of st.sheets) rec.sheets[id] = 1;
     score = Math.max(0, Math.round(20000 - secs * 40)) + st.shards * 20 + st.sheets.length * 1000 + (st.deaths === 0 ? 2000 : 0);
+    if(!st.weekly && (!rec.best || secs < rec.best) && ghostRec && ghostRec.p.length){ if(ghost) grant('ghost'); try{ localStorage.setItem(GHOST_KEY(si), JSON.stringify({t:secs, p:ghostRec.p})); }catch(e){} }
     if(!st.weekly){ if(!rec.best || secs < rec.best) rec.best = secs; if(score > (rec.bestScore || 0)) rec.bestScore = score; }
     grant(['s1', 's2', 's3', 's4', 's5', 'boss', 's7', 's8'][si]);
     if(st.deaths === 0) grant('nodeath'); if(si === 0 && secs <= 90) grant('fast1'); if(secs <= D.par) grant('par');
@@ -663,6 +683,7 @@ function draw(dt){
   if(boss) drawBossFront();
   for(const f of foes) drawFoe(f);
   drawQuakes(); drawWind();
+  drawGhost();
   drawPlayer(D);
   drawFx(dt);
   drawNear(D);
@@ -909,7 +930,7 @@ function loop(now){
   const raw = now - last, dt = Math.min(raw / 1000, 1 / 30); last = now; T += dt;
   if(window.AutoQ && state === 'play') AutoQ.frame('echo', raw, () => resize());
   if(state === 'play'){
-    st.t += dt; shake = Math.max(0, shake - dt * 1.5); hurtFlash = Math.max(0, hurtFlash - dt);
+    st.t += dt; if(P && P.dead <= 0) recordGhost(); shake = Math.max(0, shake - dt * 1.5); hurtFlash = Math.max(0, hurtFlash - dt);
     for(const k in L.echo){ const was = L.echo[k]; L.echo[k] = Math.max(0, was - dt); for(const m of [.9, .6, .3]) if(was > m && L.echo[k] <= m) sfx('echoTick', k.toUpperCase()); }
     stepPlayer(dt); stepFoes(dt); stepShots(dt); if(boss) bossTick(dt);
     // 카메라: 바라보는 쪽을 조금 더 보여 줘요
@@ -1042,7 +1063,7 @@ function renderRank(){
   GameRank.renderBoard($('rankBoard'), {boards:[{id:'time', label:'악장 최단'}, {id:'week:' + weekKey(), label:'이번 주 악보'}].concat(STAGES.map((D, i) => ({id:'stage:' + i, label:D.name}))), fmt});
 }
 function renderSettings(){
-  for(const [id, k] of [['setMusic', 'music'], ['setSfx', 'sfx'], ['setVib', 'vib']]){ const el = $(id); el.checked = !!save.set[k]; el.onchange = () => { save.set[k] = el.checked; persist(); applyAudio(); }; }
+  for(const [id, k] of [['setMusic', 'music'], ['setSfx', 'sfx'], ['setVib', 'vib'], ['setGhost', 'ghost']]){ const el = $(id); el.checked = !!save.set[k]; el.onchange = () => { save.set[k] = el.checked; persist(); applyAudio(); }; }
 }
 let resetArm = 0;
 $('resetBtn').onclick = () => { if(Date.now() - resetArm > 3000){ resetArm = Date.now(); $('resetBtn').textContent = '한 번 더 누르면 지워져요'; setTimeout(() => $('resetBtn').textContent = '기록 모두 지우기', 3000); return; } const set = save.set; save = DEF(); save.set = set; persist(); $('resetBtn').textContent = '지웠어요'; };
