@@ -105,6 +105,7 @@ const ACH = [
   {id:'rollMad', name:'불타는 손목', desc:'연타 음표를 목표의 두 배 넘게 두드려요'},
   {id:'wave1', name:'출렁이는 무대', desc:'울렁 흐름을 켜고 곡을 완주해요'},
   {id:'waveS', name:'멀미는 없어요', desc:'울렁 흐름을 켜고 S 등급을 받아요'},
+  {id:'echo30', name:'메아리 받아치기', desc:'메아리 음표를 앞 음표와 함께 완벽으로 누적 30번 쳐요'},
   {id:'tight1', name:'바늘구멍', desc:'좁은 판정을 켜고 곡을 완주해요'},
   {id:'tightS', name:'정확한 손끝', desc:'좁은 판정을 켜고 S 등급'},
   {id:'comet20', name:'혜성 사냥꾼', desc:'혜성 음표 20개를 완벽으로'},
@@ -350,16 +351,16 @@ function gimmicks(T, b0, energy, d){
   const fe = T.feat; if(!fe || energy < 2 || d < 1) return;
   const r = T.frnd, inBar = T.notes.filter(n => n.beat >= b0 && n.beat < b0 + 4);
   if(fe.stage >= 2 && r() < (d === 1 ? .3 : .45)){
-    const c = inBar.filter(n => !n.len && !inBar.some(o => o !== n && Math.abs(o.t - n.t) < .2));
+    const c = inBar.filter(n => !n.len && !n.echoOf && !n.echoSrc && !inBar.some(o => o !== n && Math.abs(o.t - n.t) < .2));
     if(c.length){ const n = c[Math.floor(r() * c.length)]; n.flip = true; T.flips = (T.flips || 0) + 1; }
   }
   if(fe.stage >= 5){ // 별빛 음표: 다가올수록 희미해져요. 박자를 몸으로 기억해야 해요
-    const c = inBar.filter(n => !n.len && !n.flip);
+    const c = inBar.filter(n => !n.len && !n.flip && !n.echoOf);
     const k = Math.min(c.length, d === 1 ? (r() < .55 ? 1 : 0) : 1 + Math.floor(r() * 2));
     for(let j = 0; j < k; j++){ const n = c.splice(Math.floor(r() * c.length), 1)[0]; if(n){ n.ghost = true; T.ghosts = (T.ghosts || 0) + 1; } }
   }
   if(fe.stage >= 3 && r() < (d === 1 ? .28 : .42)){ // 쌍음: 두 줄을 한꺼번에 눌러요
-    const c = inBar.filter(n => !n.len && !n.flip && !n.ghost && !n.mate);
+    const c = inBar.filter(n => !n.len && !n.flip && !n.ghost && !n.mate && !n.echoOf && !n.echoSrc);
     for(let tries = 0; tries < 4 && c.length; tries++){
       const n = c.splice(Math.floor(r() * c.length), 1)[0], l = 1 - n.lane;
       if(T.notes.some(o => o !== n && ((o.lane === l && Math.abs(o.t - n.t) < .38) || (o.len && o.t - .1 < n.t && o.tl + .1 > n.t) || (o.mate && Math.abs(o.t - n.t) < .8)))) continue;
@@ -370,7 +371,7 @@ function gimmicks(T, b0, energy, d){
     for(const n of inBar){ if(n.len >= .75 && !n.roll && !n.mate && !n.flip){ const h = Math.abs(Math.sin(n.beat * 12.9898 + T.notes.length * .1) * 43758.5453) % 1; if(h < (d === 1 ? .3 : .42)){ n.roll = true; n.rollN = 0; n.rollNeed = Math.max(3, Math.round((n.tl - n.t) * 5)); T.rolls = (T.rolls || 0) + 1; } } }
   }
   if(fe.stage >= 4 && r() < (d === 1 ? .22 : .32)){ // 별자리: 번호 붙은 음표 셋을 모두 좋아요 이상으로 이으면 큰 점수
-    const c = inBar.filter(n => !n.len && !n.flip && !n.ghost && !n.mate && !n.chain).sort((a, b) => a.t - b.t);
+    const c = inBar.filter(n => !n.len && !n.flip && !n.ghost && !n.mate && !n.chain && !n.echoOf && !n.echoSrc).sort((a, b) => a.t - b.t);
     if(c.length >= 3){ const s0 = Math.floor(r() * (c.length - 2)), trio = c.slice(s0, s0 + 3);
       if(trio[2].t - trio[0].t < 3){ const ch = {id:(T.chainN = (T.chainN || 0) + 1), m:trio}; trio.forEach((n, k) => { n.chain = ch; n.ck = k; }); } }
   }
@@ -384,6 +385,12 @@ function gimmicks(T, b0, energy, d){
       }
       if(done) break;
     }
+  }
+  if(fe.stage >= 3){ // 메아리 음표: 앞 음표를 치는 순간에야 같은 줄 다음 음표가 모습을 드러내요(난수 안 씀)
+    const plain = n => !n.len && !n.flip && !n.ghost && !n.mate && !n.chain && !n.roll && !n.comet && !n.heart && !n.echoOf && !n.echoSrc;
+    for(const n of inBar){ if(!plain(n)) continue; const m = T.notes.find(o => o.lane === n.lane && o.t - n.t > .22 && o.t - n.t < .85); if(!m || !plain(m)) continue;
+      if(T.notes.some(o => o.lane === n.lane && o.t > n.t && o.t < m.t)) continue; const h = Math.abs(Math.sin(n.t * 57.3 + b0 * 7.1) * 43758.5453) % 1;
+      if(h < (d === 1 ? .12 : .18)){ m.echoOf = n; n.echoSrc = true; T.echoes = (T.echoes || 0) + 1; } }
   }
   // 금화 음표: 난수를 쓰지 않아 악보가 그대로예요. 완벽으로 누르면 동전 +1
   for(const n of inBar){ if(n.len || n.flip || n.ghost || n.mate || n.chain || n.gold) continue; const h = Math.sin(n.t * 91.7 + b0 * 13.3) * 43758.5453; if(h - Math.floor(h) < (d === 1 ? .05 : .07)) n.gold = true; }
@@ -579,6 +586,7 @@ function drawChains(now, hx, sp, gy, ahead){
 function hit(n, k, dt){
   counts[k]++; judged++; wsum += WEIGHT[k]; bossDamage(k); n.okHit = true; hitLog.push([n.t, dt, k]);
   if(n.mate && n.mate.okHit){ save.stats.pairs = (save.stats.pairs || 0) + 1; if(save.stats.pairs >= 30) grant('pair30'); pops.push({s:'쌍음!', t:.7, max:.7}); fx.push({ring:true, x:hitX(), y:(laneY(0) + laneY(1)) / 2, t:.35, max:.35, c:'#FFD23F'}); }
+  if(n.echoOf && k === 'p' && n.echoOf.j === 'p'){ pts += 300; save.stats.echoP = (save.stats.echoP || 0) + 1; if(save.stats.echoP >= 30) grant('echo30'); pops.push({s:'메아리! +300', t:.6, max:.6}); fx.push({ring:true, x:hitX(), y:laneY(n.lane), t:.35, max:.35, c:'#00B3A4'}); }
   if(n.chain && !n.chain.broken){ if(k === 'o') chainBreak(n.chain); else if(n.chain.m.every(o => o.okHit)) chainDone(n.chain); }
   combo++; maxCombo = Math.max(maxCombo, combo);
   const water = 1 + save.perk.water * .5;
@@ -1040,7 +1048,10 @@ function drawNotes(now, sp, stage){
       const y1 = laneY(1), wv = Math.sin(now * 30 + i) * 2; ctx.lineCap = 'round'; for(const [w, c] of [[11, 'rgba(255,200,60,.25)'], [5, 'rgba(255,196,40,.95)'], [1.6, 'rgba(255,255,230,.95)']]){ ctx.strokeStyle = c; ctx.lineWidth = w; ctx.beginPath(); ctx.moveTo(x, gy - 46); ctx.quadraticCurveTo(x + wv, (gy - 46 + y1) / 2, x, y1 + 20); ctx.stroke(); }
       ctx.strokeStyle = 'rgba(255,196,40,.9)'; ctx.lineWidth = 3; ctx.beginPath(); ctx.ellipse(x, gy + 2, 30, 7, 0, 0, TAU); ctx.stroke();
       ctx.fillStyle = '#FFD23F'; ctx.beginPath(); ctx.arc(x, (gy - 46 + y1) / 2, 7, 0, TAU); ctx.fill(); }
-    ctx.globalAlpha = (n.ghost ? ghostA(n, now) : 1) * mA;
+    let eA = 1; if(n.echoOf){ if(!n.echoOf.j) eA = .1; else { if(!n.echoRev){ n.echoRev = now; if(!save.stats.echoSeen){ save.stats.echoSeen = 1; persist(); pops.push({s:'메아리 음표 · 앞 음표를 치면 나타나요', t:1.4, max:1.4}); } } eA = Math.min(1, .3 + (now - n.echoRev) * 6); }
+      ctx.save(); ctx.globalAlpha = mA * (n.echoOf.j ? Math.max(0, 1 - (now - (n.echoRev || now)) * 2.2) : .55); ctx.strokeStyle = '#00B3A4'; ctx.lineWidth = 2.5; ctx.setLineDash([4, 5]); ctx.beginPath(); ctx.arc(x, y, 22 + (n.echoOf.j ? (now - n.echoRev) * 40 : Math.sin(now * 6 + i) * 2), 0, TAU); ctx.stroke(); ctx.setLineDash([]); ctx.restore(); }
+    if(n.echoSrc && !n.j){ ctx.save(); ctx.globalAlpha = mA * .85; ctx.strokeStyle = '#00B3A4'; ctx.lineWidth = 2; for(let q = 1; q <= 3; q++){ ctx.globalAlpha = mA * (.9 - q * .22); ctx.beginPath(); ctx.arc(x + 4, y, 10 + q * 5, -.7, .7); ctx.stroke(); } ctx.restore(); }
+    ctx.globalAlpha = (n.ghost ? ghostA(n, now) : 1) * mA * eA;
     if(n.ghost) drawGhostSpark(x, y, n, now, i);
     if(n.gold){ const cy = (n.lane === 0 ? gy - 70 : y - 40) + Math.sin(now * 5 + i) * 3, sq = Math.abs(Math.cos(now * 4 + i)); ctx.save(); ctx.globalAlpha *= .9;
       const gl = ctx.createRadialGradient(x, cy, 2, x, cy, 22); gl.addColorStop(0, 'rgba(255,220,90,.55)'); gl.addColorStop(1, 'rgba(255,220,90,0)'); ctx.fillStyle = gl; ctx.beginPath(); ctx.arc(x, cy, 22, 0, TAU); ctx.fill();
