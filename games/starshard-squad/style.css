@@ -271,3 +271,17 @@ body.cine #hud,body.cine .hud,body.cine .skills,body.cine #skills{opacity:0;tran
 #trialChip i{position:absolute;left:0;bottom:0;height:4px;background:linear-gradient(90deg,#FFB800,#FFD95C);transition:width .9s linear}
 #trialChip.warn{color:#B3261E;animation:trialPulse .5s ease-in-out infinite alternate}#trialChip.warn i{background:#FF5A4E}
 @keyframes trialPulse{to{transform:translateX(-50%) scale(1.06)}}
+
+/* 점쟁이 해골 주사위 */
+.dice-box{display:flex;flex-direction:column;align-items:center;gap:10px;margin:8px 0 14px}
+.dice-face{width:92px;height:92px;border-radius:20px;background:linear-gradient(160deg,#fff,#E9ECF5);box-shadow:0 8px 20px rgba(0,0,0,.18),inset 0 -4px 0 rgba(0,0,0,.08);display:grid;grid-template-columns:repeat(3,1fr);grid-template-rows:repeat(3,1fr);padding:14px;box-sizing:border-box;transition:transform .09s}
+.dice-face i{display:block;margin:auto;width:15px;height:15px;border-radius:50%}
+.dice-face i.on{background:#1C2A44}
+.dice-face.roll{transform:rotate(18deg) scale(1.08)}
+.dice-face.land{animation:diceLand .45s cubic-bezier(.2,1.6,.4,1)}
+.dice-face.n6{box-shadow:0 0 0 3px #FFC83D,0 0 26px rgba(255,200,60,.85)}
+.dice-face.n6 i.on{background:#E8A800}
+.dice-face.n1 i.on{background:#E0352B}
+.dice-odds{margin:0;font-size:14px;color:var(--txt-2,#555);text-align:center}
+.dice-odds b{font-size:18px;color:#007AFF;margin-right:4px}
+@keyframes diceLand{0%{transform:scale(1.25) rotate(-30deg)}100%{transform:scale(1) rotate(0)}}
