@@ -82,7 +82,8 @@ const CHARMS = {
   thorn:  {name:'압정 팔찌', desc:'붙어서 때린 적에게 압정이 되돌려 찔러요', col:'#8E5BE0'},
   compass:{name:'작업실 나침반', desc:'층에 들어서면 계단과 방 사건 자리가 지도에 보여요', col:'#00A39A'},
   plaster:{name:'반창고 뭉치', desc:'층마다 한 번, 쓰러질 피해를 받아도 체력 1로 버텨요', col:'#F2A96B'},
-  piggy:  {name:'돼지 저금통', desc:'계단을 내려갈 때마다 가진 동전의 10%가 이자로 붙어요', col:'#FF8FB1'}
+  piggy:  {name:'돼지 저금통', desc:'계단을 내려갈 때마다 가진 동전의 10%가 이자로 붙어요', col:'#FF8FB1'},
+  spark:  {name:'튀는 전선', desc:'적을 쓰러뜨리면 3칸 안 가장 가까운 적에게 불꽃이 튀어요', col:'#FFB800'}
 };
 function revealCompass(){
   const mark = (x, y, r) => { for(let yy = y - r; yy <= y + r; yy++) for(let xx = x - r; xx <= x + r; xx++) if(inMap(xx, yy)) seen[yy * mw + xx] = 1; };
@@ -154,6 +155,7 @@ const ACH = [
   {id:'gacha10', name:'뽑기 단골', desc:'캡슐 뽑기를 누적 10번 돌려요'},
   {id:'gachaJack', name:'대박 캡슐', desc:'캡슐 뽑기에서 장비 캡슐을 뽑아요'},
   {id:'anvil5', name:'떠돌이 대장장이', desc:'떠돌이 모루에서 장비를 누적 5번 두드려요'},
+  {id:'spark10', name:'찌릿찌릿', desc:'튀는 전선 불꽃으로 적을 누적 10마리 쓰러뜨려요'},
   {id:'tmap5', name:'보물 사냥꾼', desc:'보물 지도의 붉은 X에서 보물을 누적 5번 파내요'},
   {id:'rollDodge8', name:'비켜 서기', desc:'페인트 롤러의 돌진을 누적 8번 피해요'},
   {id:'rollDizzy', name:'어지러울 때 한 방', desc:'벽에 부딪혀 어지러운 페인트 롤러를 물리쳐요'},
@@ -522,6 +524,11 @@ function killFoe(f){
   if(!f.boss) corpses.push({k:f.kind, x:f.rx, y:f.ry, face:f.face || 1, size:f.size || 1, t:0});
   f.dead = true; run.kills++; save.stats.kills++;
   if(charmIs('sponge') && run.hp < maxHp()){ run.hp = Math.min(maxHp(), run.hp + 2); texts.push({x:run.x + .5, y:run.y - .6, v:'+2', t:.7, c:'#34C759'}); }
+  if(charmIs('spark') && !run.sparking){ let best = null, bd = 99; for(const o of foes){ if(o.dead || o === f) continue; const d = Math.max(Math.abs(o.x - f.x), Math.abs(o.y - f.y)); if(d <= 3 && d < bd){ bd = d; best = o; } }
+    if(best){ const d = Math.max(2, Math.round(atkOf(run.weapon) * .6)); best.hp -= d; best.flash = .15; best.sleep = false; texts.push({x:best.x + (best.boss ? 1 : .5), y:best.y - .2, v:'찌릿 ' + d, t:.8, c:CHARMS.spark.col});
+      const ax = f.x + .5, ay = f.y + .5, bx = best.x + (best.boss ? 1 : .5), by = best.y + (best.boss ? 1 : .5); for(let i = 0; i <= 14; i++){ const k = i / 14; fx.push({x:ax + (bx - ax) * k + (Math.random() - .5) * .3, y:ay + (by - ay) * k + (Math.random() - .5) * .3, vx:0, vy:0, t:.55, c:i % 2 ? '#FFE27A' : '#FFB800', r:7}); }
+      fx.push({ring:true, x:bx, y:by, t:.3, max:.3, c:'#FFB800'}); save.stats.sparks = (save.stats.sparks || 0) + 1;
+      if(best.hp <= 0){ run.sparking = true; killFoe(best); run.sparking = false; save.stats.sparkKills = (save.stats.sparkKills || 0) + 1; if(save.stats.sparkKills >= 10) grant('spark10'); } } }
   if(setBrand() === 'iron' && run.hp < maxHp()){ run.hp = Math.min(maxHp(), run.hp + 3); texts.push({x:run.x + .5, y:run.y - .3, v:'+3', t:.7, c:'#34C759'}); }
   if(f.kind === 'nest'){ save.stats.nests = (save.stats.nests || 0) + 1; if(save.stats.nests >= 5) grant('nest5'); for(const o of foes) if(o.mom === f && !o.dead){ o.mom = null; } }
   if(f.kind === 'roller'){ save.stats.rollers = (save.stats.rollers || 0) + 1; if(f.dizzy){ save.stats.rollDizzyK = (save.stats.rollDizzyK || 0) + 1; grant('rollDizzy'); } }
