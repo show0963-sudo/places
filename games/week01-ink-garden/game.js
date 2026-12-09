@@ -89,7 +89,7 @@ const STAGES = [
   {id:1, name:'신문지 거리', desc:'잉크를 뱉는 얼룩, 돌진하는 얼룩, 물방울을 낳는 잉크병', bg:'#F5F2EB', grid:'news', hp:1.55, boss:'king', unlock:'clear0',
    flowers:['#FF9F6B','#FFD45C','#69A5FF','#C59BFF'], kinds:['blot','drop','big','spit','dash','pot','eraser','thief']},
   {id:2, name:'수채화 호수', desc:'번지며 갈라지는 물감, 끈적이를 남기는 달팽이와 여왕', bg:'#EEF4FA', grid:'wash', hp:2.2, boss:'queen', unlock:'clear1',
-   flowers:['#69A5FF','#7FE0E0','#C59BFF','#FF8FA8'], kinds:['blot','drop','big','spit','dash','mist','snail','pot','eraser','thief','fuse','twin','split','vortex','mender']},
+   flowers:['#69A5FF','#7FE0E0','#C59BFF','#FF8FA8'], kinds:['blot','drop','big','spit','dash','mist','snail','pot','eraser','thief','fuse','twin','split','vortex','mender','leech']},
   {id:3, name:'먹 서재', desc:'붓글씨가 살아 움직이는 한지 서재, 모든 얼룩과 붓을 든 서예가', bg:'#F4EFE4', grid:'hanji', hp:3.0, boss:'scribe', unlock:'clear2',
    flowers:['#E0352B','#B05FD0','#FFB52B','#3A5BD9'], kinds:['blot','drop','big','spit','dash','mist','snail','pot','seal','eraser','thief','fuse','twin','split','vortex','mender']}
 ];
@@ -189,6 +189,8 @@ const ACH = [
   {id:'twin10',   name:'쌍둥이 한꺼번에', desc:'먹줄 쌍둥이를 1.5초 안에 둘 다 잡기를 누적 10번 해요', ink:60},
   {id:'shave100', name:'연필밥 소나기', desc:'연필깎이 연필밥으로 얼룩을 누적 100마리 지워요', ink:60},
   {id:'bottle400', name:'먹물 소나기', desc:'먹물병으로 얼룩을 누적 400번 맞혀요', ink:60},
+  {id:'shake20', name:'탈탈 털기', desc:'달라붙은 먹물 거머리를 대시로 누적 20마리 털어 내요', ink:50},
+  {id:'shake3', name:'한꺼번에 탈탈탈', desc:'먹물 거머리 셋을 한 번의 대시로 털어 내요', ink:40},
   {id:'compass300', name:'원 그리기 장인', desc:'컴퍼스 펜 끝으로 얼룩을 누적 300번 맞혀요', ink:60},
   {id:'circle', name:'완벽한 원', desc:'컴퍼스를 완벽한 원으로 진화시켜요', ink:80},
   {id:'lake', name:'먹물 호수', desc:'먹물병을 먹물 호수로 진화시켜요', ink:80},
@@ -347,6 +349,8 @@ function doDash(){
   if(stick.on){ const sx = stick.x - stick.ox, sy = stick.y - stick.oy; if(Math.hypot(sx, sy) > 6){ dx = sx; dy = sy; } }
   if(!dx && !dy){ dx = Math.cos(P.face); dy = Math.sin(P.face); }
   const l = Math.hypot(dx, dy); P.dvx = dx / l * 950; P.dvy = dy / l * 950;
+  { const att = enemies.filter(o => o.att && !o.dead); if(att.length){ for(const o of att){ const a = o.att.a; o.att = null; o.noAtt = time + 1.5; o.kx = Math.cos(a) * 520; o.ky = Math.sin(a) * 520; damage(o, 8 + P.lv, 0, 0, 'shake'); }
+      save.stats.leechShake = (save.stats.leechShake || 0) + att.length; if(save.stats.leechShake >= 20) grantAch('shake20'); if(att.length >= 3) grantAch('shake3'); texts.push({x:P.x, y:P.y - 34, v:att.length >= 3 ? '탈탈탈!' : '털어 냈어요!', t:.7, crit:att.length >= 3}); puff(P.x, P.y, '#5A1F3A', 10, 220); } }
   P.dashT = .16; P.inv = Math.max(P.inv, .34); P.dashCd = DASH_CD * P.cdMul; P.dashHit = new Set();
   sfx('swing'); vibrate(15);
 }
@@ -526,13 +530,14 @@ const ENEMY = {
   twin:  {r:14, hp:26, spd:80,  dmg:7,  xp:3, col:'#1F2A44'},
   split: {r:21, hp:34, spd:58,  dmg:9,  xp:2, col:'#24304A'},
   vortex:{r:21, hp:70, spd:36,  dmg:9,  xp:6, col:'#2A1F4A'},
+  leech: {r:12, hp:30, spd:104, dmg:3,  xp:4, col:'#5A1F3A'},
   mender:{r:15, hp:46, spd:62,  dmg:6,  xp:7, col:'#3F8F5A'},
   elite: {r:34, hp:320, spd:64, dmg:22, xp:30, col:'#17181C', elite:true},
   king:  {r:62, hp:9000, spd:55, dmg:30, xp:0, col:'#111216', boss:true, name:'먹물 군주'},
   queen: {r:58, hp:9000, spd:62, dmg:30, xp:0, col:'#1D2F4A', boss:true, name:'번짐 여왕'},
   scribe:{r:60, hp:9000, spd:50, dmg:30, xp:0, col:'#1A1410', boss:true, name:'묵향 서예가'}
 };
-const FOE_TIP = {mender:'풀칠 수선공: 멀찍이 떨어져 다친 얼룩을 풀로 붙여 고쳐 줘요. 초록 실이 보이면 먼저 쫓아가 지우세요', vortex:'먹물 소용돌이: 가까이 가면 빙글빙글 몸이 빨려 들어가요. 대시하면 끌림을 벗어나고, 쓰러뜨리면 주변 얼룩까지 휩쓸어요', split:'갈래 먹방울: 터뜨리면 두 갈래로 나뉘고, 한 번 더 나뉘어요. 일곱 조각을 5초 안에 모두 지우면 조각을 더 줘요', twin:'먹줄 쌍둥이: 둘이 먹줄로 이어져 다녀요. 줄에 닿으면 아파요. 대시로 줄을 끊거나, 1.5초 안에 둘 다 잡으면 조각을 더 줘요', fuse:'먹물 폭죽: 가까이 오면 심지에 불이 붙어 1초 뒤 터져요. 물러서거나, 먼저 터뜨려 둘레 얼룩을 함께 날려요', thief:'조각 도둑: 떨어진 조각을 주워 자루에 담고 도망쳐요. 잡으면 담은 조각을 1.5배로 돌려줘요', eraser:'지우개 얼룩: 피운 꽃을 지우며 커져요. 꽃을 먹기 전에 잡으면 꽃이 돌아와요', snail:'번짐 달팽이: 지나간 자리에 끈적한 잉크를 남겨요. 밟으면 느려져요', pot:'잉크병 얼룩: 멈춰 서서 물방울 얼룩을 낳아요. 먼저 깨요', seal:'낙관 도장: 붉은 원이 보이면 그 자리로 뛰어내려 찍어요. 원 밖으로 피해요'};
+const FOE_TIP = {leech:'먹물 거머리: 닿으면 몸에 달라붙어 발이 느려지고 체력을 조금씩 빨아요. 대시하면 한꺼번에 털어 내요', mender:'풀칠 수선공: 멀찍이 떨어져 다친 얼룩을 풀로 붙여 고쳐 줘요. 초록 실이 보이면 먼저 쫓아가 지우세요', vortex:'먹물 소용돌이: 가까이 가면 빙글빙글 몸이 빨려 들어가요. 대시하면 끌림을 벗어나고, 쓰러뜨리면 주변 얼룩까지 휩쓸어요', split:'갈래 먹방울: 터뜨리면 두 갈래로 나뉘고, 한 번 더 나뉘어요. 일곱 조각을 5초 안에 모두 지우면 조각을 더 줘요', twin:'먹줄 쌍둥이: 둘이 먹줄로 이어져 다녀요. 줄에 닿으면 아파요. 대시로 줄을 끊거나, 1.5초 안에 둘 다 잡으면 조각을 더 줘요', fuse:'먹물 폭죽: 가까이 오면 심지에 불이 붙어 1초 뒤 터져요. 물러서거나, 먼저 터뜨려 둘레 얼룩을 함께 날려요', thief:'조각 도둑: 떨어진 조각을 주워 자루에 담고 도망쳐요. 잡으면 담은 조각을 1.5배로 돌려줘요', eraser:'지우개 얼룩: 피운 꽃을 지우며 커져요. 꽃을 먹기 전에 잡으면 꽃이 돌아와요', snail:'번짐 달팽이: 지나간 자리에 끈적한 잉크를 남겨요. 밟으면 느려져요', pot:'잉크병 얼룩: 멈춰 서서 물방울 얼룩을 낳아요. 먼저 깨요', seal:'낙관 도장: 붉은 원이 보이면 그 자리로 뛰어내려 찍어요. 원 밖으로 피해요'};
 function makeEnemy(kind, x, y){
   const d = ENEMY[kind], t = time / 60;
   const hpScale = ST.hp * (1 + t * .42 + t * t * .035) * (d.boss ? 1 / (1 + t * .42 + t * t * .035) : 1);
@@ -638,6 +643,7 @@ function killEnemy(e){
   if(e.kind === 'eraser'){ save.stats.erasers = (save.stats.erasers || 0) + 1; if(save.stats.erasers >= 15) grantAch('eraser15'); const ate = e.ate || 0;
     if(!ate){ save.stats.eraserClean = (save.stats.eraserClean || 0) + 1; if(save.stats.eraserClean >= 8) grantAch('eraserClean'); }
     for(let i = 0; i < Math.min(4, 1 + Math.ceil(ate / 4)); i++) bloom(e.x + rnd(-20, 20), e.y + rnd(-20, 20), true); puff(e.x, e.y, '#FF9BB0', 12, 200); }
+  if(e.kind === 'leech'){ save.stats.leeches = (save.stats.leeches || 0) + 1; }
   if(e.kind === 'mender'){ save.stats.menders = (save.stats.menders || 0) + 1; if(save.stats.menders >= 15) grantAch('mender15'); if(!e.mended){ save.stats.menderQuick = (save.stats.menderQuick || 0) + 1; } }
   if(e.kind === 'vortex'){ save.stats.vortexes = (save.stats.vortexes || 0) + 1; if(save.stats.vortexes >= 15) grantAch('vortex15'); let n = 0;
     for(const o of enemies){ if(o === e || o.dead || o.boss || o.elite) continue; if(Math.hypot(o.x - e.x, o.y - e.y) < 150){ damage(o, 40 + P.lv * 2, (o.x - e.x) * 2, (o.y - e.y) * 2, 'vortex'); n++; } }
@@ -951,7 +957,7 @@ function update(dt){
   const ml = Math.hypot(mx, my); if(ml > 1){ mx /= ml; my /= ml; }
   let stuck = false; for(const g of goo){ if(!g.blue && (P.x - g.x) ** 2 + (P.y - g.y) ** 2 < (g.r + P.r * .4) ** 2){ stuck = true; break; } }
   if(stuck){ run.gooHit = true; if(Math.random() < dt * 8 && ml > .1) parts.push({x:P.x + rnd(-8, 8), y:P.y + P.r * .6, vx:rnd(-20, 20), vy:rnd(-30, -10), r:rnd(2, 4), t:.4, col:'#23343F'}); if(!save.seenGoo){ save.seenGoo = 1; toast('끈적한 잉크를 밟으면 느려져요. 달팽이 얼룩을 먼저 지워요'); } }
-  P.slowK = stuck ? .58 : 1;
+  { const nl = enemies.filter(o => o.att && !o.dead).length; P.slowK = (stuck ? .58 : 1) * Math.pow(.8, nl); }
   P.x += mx * P.speed * P.slowK * dt; P.y += my * P.speed * P.slowK * dt;
   if(ml > .1){ P.face = Math.atan2(my, mx); P.moved += ml * P.speed * dt; }
   P.inv = Math.max(0, P.inv - dt);
@@ -986,6 +992,7 @@ function update(dt){
       else if(k.includes('twin') && time > 65 && r < .855 && enemies.filter(o => o.kind === 'twin').length < 8) kind = 'twin';
       else if(k.includes('split') && time > 50 && r < .875 && enemies.filter(o => o.kind === 'split' && !o.gen).length < 4) kind = 'split';
       else if(k.includes('vortex') && time > 100 && r < .89 && enemies.filter(o => o.kind === 'vortex').length < 2) kind = 'vortex';
+      else if(k.includes('leech') && time > 90 && r < .92 && enemies.filter(o => o.kind === 'leech').length < 4) kind = 'leech';
       else if(k.includes('mender') && time > 75 && r < .905 && enemies.filter(o => o.kind === 'mender').length < 2) kind = 'mender';
       if(kind === 'twin'){ spawnTwins(); continue; }
       if(kind === 'split'){ const e = spawnEnemy('split'); e.gen = 0; e.fam = {left:7, t0:null}; continue; }
@@ -1114,9 +1121,14 @@ function updateEnemies(dt){
         }
       }
     }
+    if(e.kind === 'leech' && e.att){ // 먹물 거머리: 달라붙은 자리에서 따라다니며 조금씩 빨아요
+      e.x = P.x + Math.cos(e.att.a) * (P.r + e.r * .4); e.y = P.y + Math.sin(e.att.a) * (P.r + e.r * .4); e.att.t += dt;
+      if(e.att.t > .7){ e.att.t = 0; P.hp -= 2 * Math.pow(.92, P.p.umbrella || 0); texts.push({x:e.x, y:e.y - 18, v:'-2', t:.45}); if(P.hp <= 0){ P.hp = 0; hurtPlayer(1); } }
+      continue; }
     e.x += (vx + e.kx) * dt; e.y += (vy + e.ky) * dt;
     const damp = Math.pow(.015, dt); e.kx *= damp; e.ky *= damp;
-    if(d < e.r + P.r && e.st !== 2) hurtPlayer(e.dmg);
+    if(e.kind === 'leech' && d < e.r + P.r && !(e.noAtt > time) && !(P.dashT > 0) && !(P.inv > 0) && enemies.filter(o => o.att).length < 5){ e.att = {a:Math.atan2(e.y - P.y, e.x - P.x), t:0}; sfx('pick'); texts.push({x:P.x, y:P.y - 30, v:'찰싹!', t:.6}); continue; }
+    if(d < e.r + P.r && e.st !== 2 && e.kind !== 'leech') hurtPlayer(e.dmg);
     if(state !== 'play') return;
     if(d > far * 1.05 && !e.elite && !e.boss){
       const a = Math.atan2(-dy, -dx) + Math.PI + rnd(-.7, .7), r = far / 2 + 40;
@@ -1866,6 +1878,12 @@ function draw(){
       ctx.fillStyle = '#E0352B'; ctx.fillRect(e.x - e.r * .7, e.y - e.r * .15, e.r * 1.4, e.r * .3);
       ctx.strokeStyle = TH === 'night' ? '#E8D9C0' : '#7A5A3A'; ctx.lineWidth = 2.4; ctx.lineCap = 'round'; ctx.beginPath(); ctx.moveTo(e.x + e.r * .1, e.y - e.r * .8); ctx.quadraticCurveTo(e.x + e.r * .45, e.y - e.r * 1.0, tx, ty); ctx.stroke();
       const sp = lit ? 1.6 : 1; ctx.fillStyle = '#FFD23F'; for(let i = 0; i < 5; i++){ const a = time * 9 + i * 1.3; ctx.beginPath(); ctx.arc(tx + Math.cos(a) * 4 * sp, ty + Math.sin(a) * 4 * sp, 1.6 * sp, 0, TAU); ctx.fill(); } ctx.fillStyle = '#FF7A3D'; ctx.beginPath(); ctx.arc(tx, ty, 3 * sp, 0, TAU); ctx.fill(); }
+    if(e.kind === 'leech'){ // 먹물 거머리: 마디 고리 셋 + 둥근 빨판 입, 달라붙으면 분홍으로 맥동
+      const pul = e.att ? .5 + Math.sin(time * 10 + e.seed) * .5 : 0, a = e.att ? e.att.a + Math.PI : Math.atan2(P.y - e.y, P.x - e.x);
+      ctx.strokeStyle = e.att ? `rgba(255,120,170,${.6 + pul * .4})` : (TH === 'night' ? 'rgba(255,180,210,.55)' : 'rgba(90,31,58,.5)'); ctx.lineWidth = 1.8;
+      for(let i = 1; i <= 3; i++){ ctx.beginPath(); ctx.arc(e.x - Math.cos(a) * e.r * .35 * (i - 2), e.y - Math.sin(a) * e.r * .35 * (i - 2), e.r * (1.05 - i * .12), 0, TAU); ctx.stroke(); }
+      const mx = e.x + Math.cos(a) * e.r * .75, my = e.y + Math.sin(a) * e.r * .75; ctx.fillStyle = e.att ? '#FF7AAA' : '#C24A7A'; ctx.beginPath(); ctx.arc(mx, my, e.r * (.38 + pul * .1), 0, TAU); ctx.fill();
+      ctx.fillStyle = '#2A0E1C'; ctx.beginPath(); ctx.arc(mx, my, e.r * .18, 0, TAU); ctx.fill(); }
     if(e.kind === 'mender'){ // 풀칠 수선공: 머리에 풀통 + 고칠 때 초록 실이 이어져요
       ctx.strokeStyle = 'rgba(92,194,122,' + (.55 + Math.sin(time * 4 + e.seed) * .25) + ')'; ctx.lineWidth = 3; ctx.beginPath(); ctx.arc(e.x, e.y, e.r * 1.25, 0, TAU); ctx.stroke();
       const gx = e.x, gy = e.y - e.r * 1.05; ctx.fillStyle = '#F5F0D8'; ctx.fillRect(gx - e.r * .32, gy - e.r * .4, e.r * .64, e.r * .55); ctx.fillStyle = '#5CC27A'; ctx.fillRect(gx - e.r * .32, gy - e.r * .4, e.r * .64, e.r * .16); ctx.fillStyle = '#E0352B'; ctx.fillRect(gx - e.r * .12, gy - e.r * .62, e.r * .24, e.r * .22);
