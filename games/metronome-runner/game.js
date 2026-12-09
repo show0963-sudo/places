@@ -39,10 +39,14 @@ const STAGES = [
     {id:'s3a', style:3, lay:1, name:'빗방울 계단', bpm:140, key:63, minor:true},
     {id:'s3b', style:2, lay:2, name:'우산 셔플', bpm:146, key:65, minor:false},
     {id:'s3c', style:4, lay:0, name:'번개 템포', bpm:150, key:61, minor:true, boss:true, shift:168}]},
-  {name:'콘서트홀', desc:'마지막 무대. 거대 메트로놈이 기다려요.', acc:'#D6455D', soft:'#FCEBEE', wall:['#FFF8F2', '#F8EADF'], ground:'#EBD7C8', theme:4, songs:[
+  {name:'콘서트홀', desc:'큰 무대. 거대 메트로놈이 기다려요.', acc:'#D6455D', soft:'#FCEBEE', wall:['#FFF8F2', '#F8EADF'], ground:'#EBD7C8', theme:4, songs:[
     {id:'s4a', style:4, lay:1, name:'막이 오르면', bpm:156, key:62, minor:false},
     {id:'s4b', style:3, lay:1, name:'앙코르 러시', bpm:164, key:64, minor:true},
-    {id:'s4c', style:0, lay:0, name:'거대 메트로놈', bpm:168, key:60, minor:true, boss:true, shift:184}]}
+    {id:'s4c', style:0, lay:0, name:'거대 메트로놈', bpm:168, key:60, minor:true, boss:true, shift:184}]},
+  {name:'별빛 천문대', desc:'커튼콜 뒤의 비밀 무대. 별빛 음표는 다가올수록 희미해져요.', acc:'#3D5AFE', soft:'#E9EDFF', wall:['#EEF1FF', '#DCE2FA'], ground:'#CDD5F2', theme:5, songs:[
+    {id:'s5a', style:2, lay:2, name:'망원경 왈츠', bpm:172, key:66, minor:false},
+    {id:'s5b', style:1, lay:1, name:'유성 셔플', bpm:178, key:63, minor:true},
+    {id:'s5c', style:4, lay:0, name:'별자리 지휘자', bpm:180, key:61, minor:true, boss:true, shift:196}]}
 ];
 const DIFFS = ['쉬움', '보통', '어려움'];
 const ALL_SONGS = STAGES.flatMap((s, si) => s.songs.map((g, gi) => ({...g, si, gi})));
@@ -79,6 +83,9 @@ const ACH = [
   {id:'b2', name:'구름 위로', desc:'옥상 정원 보스 곡 완주'},
   {id:'b3', name:'번개보다 빠르게', desc:'비 오는 거리 보스 곡 완주'},
   {id:'b4', name:'커튼콜', desc:'거대 메트로놈 완주'},
+  {id:'b5', name:'별을 잇다', desc:'별자리 지휘자 완주'},
+  {id:'pass18', name:'천문대의 손님', desc:'18곡 모두 완주'},
+  {id:'ghost50', name:'별빛 손끝', desc:'별빛 음표 50개를 완벽으로'},
   {id:'fc', name:'한 번도 안 놓쳤어요', desc:'첫 풀 콤보'},
   {id:'fc10', name:'풀 콤보 열 번', desc:'풀 콤보 10번'},
   {id:'ap', name:'완벽한 연주', desc:'모든 음표를 완벽으로'},
@@ -310,6 +317,11 @@ function gimmicks(T, b0, energy, d){
     const c = inBar.filter(n => !n.len && !inBar.some(o => o !== n && Math.abs(o.t - n.t) < .2));
     if(c.length){ const n = c[Math.floor(r() * c.length)]; n.flip = true; T.flips = (T.flips || 0) + 1; }
   }
+  if(fe.stage >= 5){ // 별빛 음표: 다가올수록 희미해져요. 박자를 몸으로 기억해야 해요
+    const c = inBar.filter(n => !n.len && !n.flip);
+    const k = Math.min(c.length, d === 1 ? (r() < .55 ? 1 : 0) : 1 + Math.floor(r() * 2));
+    for(let j = 0; j < k; j++){ const n = c.splice(Math.floor(r() * c.length), 1)[0]; if(n){ n.ghost = true; T.ghosts = (T.ghosts || 0) + 1; } }
+  }
   if(fe.stage >= 1 && r() < (d === 1 ? .3 : .4)){
     const steps = [0, 4, 8, 12].sort(() => r() - .5), lanes = r() < .5 ? [0, 1] : [1, 0];
     for(const st of steps){
@@ -457,6 +469,7 @@ function hit(n, k, dt){
   pts += Math.round((k === 'p' ? 300 : k === 'g' ? 200 : 100) * (1 + Math.min(combo, 200) / 100) * (mode === 'marathon' ? bpmAt(T, n.beat) / 100 : 1));
   sfx('tap', n.lane, k); vib(k === 'p' ? 12 : 8);
   const x = hitX(), y = laneY(n.lane);
+  if(n.ghost && k === 'p'){ save.stats.ghostP = (save.stats.ghostP || 0) + 1; if(save.stats.ghostP >= 50) grant('ghost50'); for(let i = 0; i < 6; i++){ const a = Math.random() * TAU; fx.push({x, y, vx:Math.cos(a) * 160, vy:Math.sin(a) * 160, t:.6, max:.6, c:'#9DB0FF', r:3}); } }
   for(let i = 0; i < (k === 'p' ? 14 : 8); i++){ const a = Math.random() * TAU, s = 80 + Math.random() * 220; fx.push({x, y, vx:Math.cos(a) * s, vy:Math.sin(a) * s - 60, t:.5, max:.5, c:n.lane ? '#FF9F1C' : cur.stage.acc, r:2 + Math.random() * 3}); }
   fx.push({ring:true, x, y, t:.3, max:.3, c:k === 'p' ? cur.stage.acc : '#9A9DA5'});
   if(k !== 'o') fx.push({star:true, x, y, t:.22, max:.22, c:n.lane ? '#FFB547' : cur.stage.acc, s:k === 'p' ? 1 : .7, rot:Math.random()});
@@ -585,7 +598,7 @@ function end(pass){
       if(ap) grant('ap');
       if(cur.diff === 2){ grant('hard'); if(ALL_SONGS.filter(s => save.best[songKey(s.id, 2)]?.pass).length >= 15) grant('hardAll'); }
       if(grade.startsWith('S')){ grant('s1'); if(Object.values(save.best).filter(b => b.grade && b.grade.startsWith('S')).length >= 10) grant('s10'); }
-      const nPass = ALL_SONGS.filter(s => songPassed(s.id)).length; if(nPass >= 5) grant('pass5'); if(nPass >= 15) grant('pass15');
+      const nPass = ALL_SONGS.filter(s => songPassed(s.id)).length; if(nPass >= 5) grant('pass5'); if(nPass >= 15) grant('pass15'); if(nPass >= ALL_SONGS.length) grant('pass18');
       const ts = totalStars(); if(ts >= 60) grant('st60'); if(ts >= 135) grant('stAll');
       if(!wasPassed){ const nx = nextSong(); if(nx) unl.push(`${J(nx.name, '이', '가')} 열렸어요`); }
       head = score > old.score && old.score ? '새 최고 기록' : fc ? (ap ? '완벽한 연주' : '풀 콤보') : '완주';
@@ -675,6 +688,18 @@ function drawBg(now, beat, stage, sp){
       ctx.strokeStyle = 'rgba(80,110,160,.18)'; ctx.lineWidth = 1.5; const rt = now * 900; ctx.beginPath();
       for(let i = 0; i < 70; i++){ const x = ((i * 137.5 + rt * .2) % (W + 40)) - 20, y = ((i * 91.3 + rt) % (gy + 20)) - 20; ctx.moveTo(x, y); ctx.lineTo(x - 5, y + 16); }
       ctx.stroke(); break; }
+    case 5: { // 별빛 천문대: 둥근 지붕·망원경·별자리
+      if(pass === 0){ for(let i = 0; i < 46; i++){ const x = ((i * 97.3 - off * .05) % (W + 20) + W + 20) % (W + 20) - 10, y = (i * 53.1) % (gy * .6) + 10, tw = .35 + .45 * Math.abs(Math.sin(now * 1.3 + i * 1.7)) + pulse * .2;
+          ctx.fillStyle = `rgba(61,90,254,${tw * .5})`; ctx.beginPath(); ctx.arc(x, y, 1 + (i % 4) * .6, 0, TAU); ctx.fill(); }
+        ctx.strokeStyle = 'rgba(61,90,254,.16)'; ctx.lineWidth = 1.5;
+        for(let c = -1; c < W / 420 + 2; c++){ const ox = c * 420 - (off * .08) % 420; const pts = [[40, 50], [90, 30], [140, 70], [200, 45], [250, 90]]; ctx.beginPath(); pts.forEach(([a, b], k) => k ? ctx.lineTo(ox + a, b + 20) : ctx.moveTo(ox + a, b + 20)); ctx.stroke();
+          ctx.fillStyle = `rgba(61,90,254,${.35 + pulse * .3})`; for(const [a, b] of pts){ ctx.beginPath(); ctx.arc(ox + a, b + 20, 2.6, 0, TAU); ctx.fill(); } } }
+      else { for(let i = -1; i < W / 380 + 2; i++){ const x = i * 380 - (off * .4) % 380 + 90;
+          ctx.fillStyle = 'rgba(61,90,254,.10)'; ctx.beginPath(); ctx.arc(x, gy - 70, 70, Math.PI, TAU); ctx.fill(); ctx.fillRect(x - 70, gy - 70, 140, 70);
+          ctx.fillStyle = 'rgba(255,255,255,.6)'; ctx.fillRect(x - 8, gy - 138, 16, 50);
+          ctx.save(); ctx.translate(x + 120, gy - 54); ctx.rotate(-.55 + Math.sin(beat * Math.PI * .5) * .06); ctx.fillStyle = 'rgba(46,47,51,.16)'; roundRect(-6, -8, 70, 16, 6); ctx.fill(); ctx.fillStyle = 'rgba(61,90,254,.25)'; roundRect(56, -10, 14, 20, 4); ctx.fill(); ctx.restore();
+          ctx.strokeStyle = 'rgba(46,47,51,.14)'; ctx.lineWidth = 3; ctx.beginPath(); ctx.moveTo(x + 120, gy - 54); ctx.lineTo(x + 104, gy); ctx.moveTo(x + 120, gy - 54); ctx.lineTo(x + 138, gy); ctx.stroke(); } }
+      break; }
     case 4: { // 콘서트홀: 커튼과 조명
       ctx.fillStyle = 'rgba(214,69,93,.14)'; for(let i = 0; i < 9; i++){ const x = i * 26; ctx.beginPath(); ctx.ellipse(x, gy * .5, 14, gy * .6, 0, 0, TAU); ctx.fill(); ctx.beginPath(); ctx.ellipse(W - x, gy * .5, 14, gy * .6, 0, 0, TAU); ctx.fill(); }
       for(let i = 0; i < 3; i++){ const x = W * (.3 + i * .2); ctx.fillStyle = `rgba(255,214,120,${.10 + pulse * .12})`; ctx.beginPath(); ctx.moveTo(x - 10, 0); ctx.lineTo(x + 10, 0); ctx.lineTo(x + 90, gy); ctx.lineTo(x - 90, gy); ctx.fill(); }
@@ -697,6 +722,10 @@ function drawBg(now, beat, stage, sp){
     else if(th === 3){ // 박마다 웅덩이에 파문이 퍼져요
       ctx.lineWidth = 1.5;
       for(let i = -1; i < W / 150 + 2; i++){ const x = i * 150 - (off * .9) % 150 + 40; for(let k = 0; k < 2; k++){ const ph = (bf + k) / 2, r = 6 + ph * 34; ctx.strokeStyle = `rgba(90,120,180,${(1 - ph) * .6})`; ctx.beginPath(); ctx.ellipse(x + (i % 2) * 50, gy - 3, r, r * .2, 0, Math.PI, TAU); ctx.stroke(); if(ph < .3){ ctx.fillStyle = `rgba(90,120,180,${(1 - ph / .3) * .6})`; for(const sg of [-1, 1]){ ctx.beginPath(); ctx.arc(x + (i % 2) * 50 + sg * (4 + ph * 30), gy - 4 - Math.sin(ph / .3 * Math.PI) * 12, 2, 0, TAU); ctx.fill(); } } } } }
+    else if(th === 5){ // 마디마다 유성이 하나씩 떨어져요
+      const bk = ((beat / 2) % 1 + 1) % 1, sn = Math.floor(beat / 2); if(bk < .6){ const k = bk / .6, sx = W * (.2 + ((sn * 37) % 60) / 100), sy = gy * .08;
+        const x1 = sx + k * 180, y1 = sy + k * 110; const lg = ctx.createLinearGradient(x1 - 70, y1 - 43, x1, y1); lg.addColorStop(0, 'rgba(157,176,255,0)'); lg.addColorStop(1, `rgba(120,140,255,${(1 - k) * .9})`);
+        ctx.strokeStyle = lg; ctx.lineWidth = 3; ctx.lineCap = 'round'; ctx.beginPath(); ctx.moveTo(x1 - 70, y1 - 43); ctx.lineTo(x1, y1); ctx.stroke(); ctx.lineCap = 'butt'; ctx.fillStyle = `rgba(255,255,255,${1 - k})`; ctx.beginPath(); ctx.arc(x1, y1, 3, 0, TAU); ctx.fill(); } }
     else if(th === 4){ // 객석의 머리들이 박자에 맞춰 들썩여요
       for(let i = 0; i < W / 26 + 1; i++){ const x = i * 26 + 6, hop = Math.max(0, Math.sin((beat + (i % 2) * .5) * Math.PI * 2)) * 6 * (cur.song.boss ? 1.6 : 1);
         ctx.fillStyle = `rgba(60,30,50,${.16 + (i % 3) * .03})`; ctx.beginPath(); ctx.arc(x, gy - 6 - hop, 9, 0, TAU); ctx.fill(); ctx.fillRect(x - 11, gy - 2 - hop, 22, 12); if(i % 5 === 2 && hop > 3){ ctx.strokeStyle = 'rgba(60,30,50,.2)'; ctx.lineWidth = 4; ctx.beginPath(); ctx.moveTo(x + 6, gy - 8 - hop); ctx.lineTo(x + 14, gy - 26 - hop); ctx.stroke(); } } }
@@ -754,6 +783,8 @@ function drawNotes(now, sp, stage){
       if(n.holding){ ctx.fillStyle = '#fff'; ctx.beginPath(); ctx.arc(hx, y, 12, 0, TAU); ctx.fill(); continue; }
     }
     if(n.j) continue;
+    ctx.globalAlpha = n.ghost ? ghostA(n, now) : 1;
+    if(n.ghost) drawGhostSpark(x, y, n, now, i);
     if(n.flip && !n.flipped){ drawSeesaw(x, laneY(1 - n.lane), n, now, i); continue; }
     if(n.lane === 0){ // 박자 블록: 윗면·옆면이 있는 입체 상자
       ctx.fillStyle = 'rgba(20,20,40,.12)'; ctx.beginPath(); ctx.ellipse(x + 4, gy + 2, 25, 5, 0, 0, TAU); ctx.fill();
@@ -775,12 +806,22 @@ function drawNotes(now, sp, stage){
       ctx.fillStyle = '#fff'; ctx.beginPath(); ctx.ellipse(x - 1, by + 6, 6, 4.5, -.4, 0, TAU); ctx.fill();
     }
   }
+  ctx.globalAlpha = 1;
   for(let i = T.ri; i < T.rests.length; i++){
     const rs = T.rests[i]; if(rs.t - now > ahead) break; if(rs.done === 'hit') continue;
     drawRest(hx + (rs.t - now) * sp, rs, now, i);
     if(!T.restTold && rs.t - now < 2.2){ T.restTold = true; if(!save.stats.restSeen){ save.stats.restSeen = 1; pops.push({s:'쉼표는 누르지 말고 지나가요', t:1.8, max:1.8}); } }
   }
+  for(let i = T.ni; i < T.notes.length; i++){ const n = T.notes[i]; if(n.t - now > 2.6) break; if(n.ghost && !T.ghostTold){ T.ghostTold = true; if(!save.stats.ghostSeen){ save.stats.ghostSeen = 1; pops.push({s:'별빛 음표는 사라져도 박자대로 눌러요', t:2, max:2}); } } }
   for(let i = T.ni; i < T.notes.length; i++){ const n = T.notes[i]; if(n.t - now > 2.4) break; if(n.flip && !T.flipTold){ T.flipTold = true; if(!save.stats.flipSeen){ save.stats.flipSeen = 1; pops.push({s:'보라 시소 음표는 마지막에 반대 줄로 뒤집혀요', t:2, max:2}); } } }
+}
+// 별빛 음표: 1.3초 전부터 흐려져서 0.45초 전엔 거의 안 보여요(맞히는 순간 다시 반짝)
+function ghostA(n, now){ const left = n.t - now; return left > 1.3 ? 1 : left < .45 ? .1 : .1 + (left - .45) / .85 * .9; }
+function drawGhostSpark(x, y, n, now, i){
+  const a = ctx.globalAlpha; ctx.save(); ctx.globalAlpha = Math.max(.25, a);
+  ctx.fillStyle = '#9DB0FF'; ctx.font = '900 14px ' + FONT; ctx.textAlign = 'center';
+  for(let k = 0; k < 3; k++){ const an = now * 2 + k * 2.1 + i; ctx.fillText('✦', x + Math.cos(an) * 26, y - 6 + Math.sin(an) * 22); }
+  ctx.restore(); ctx.globalAlpha = a;
 }
 // 시소 음표: 지금 보이는 줄의 반대로 뒤집힐 음표. 받침대 위 판자가 반대쪽으로 기울어 있어요
 function drawSeesaw(x, y, n, now, i){
@@ -1061,7 +1102,7 @@ function renderTitle(){ $('coinTxt').textContent = save.coins.toLocaleString(); 
 let selStage = save.lastStage || 0, selDiff = save.stats.plays ? (save.lastDiff ?? 1) : 0; // 처음이면 쉬움부터
 const lockSvg = '<svg viewBox="0 0 24 24"><rect x="5" y="10.5" width="14" height="10" rx="2.5" fill="currentColor"/><path d="M8 10.5V8a4 4 0 018 0v2.5" fill="none" stroke="currentColor" stroke-width="2"/></svg>';
 function renderStage(){
-  $('stageStars').textContent = `별 ${totalStars()}/135`;
+  $('stageStars').textContent = `별 ${totalStars()}/${ALL_SONGS.length * 9}`;
   $('stageTabs').innerHTML = STAGES.map((s, i) => `<button class="stab${i === selStage ? ' on' : ''}${stageUnlocked(i) ? '' : ' locked'}" data-s="${i}">${stageUnlocked(i) ? '' : lockSvg}${i + 1} ${s.name}</button>`).join('');
   $('stageTabs').querySelectorAll('.stab').forEach(b => b.onclick = () => { const i = +b.dataset.s; if(!stageUnlocked(i)){ toast('앞 무대의 보스 곡을 완주하면 열려요'); return; } selStage = i; save.lastStage = i; sfx('ui'); renderStage(); });
   const st = STAGES[selStage];
@@ -1113,7 +1154,7 @@ function renderRank(){
 }
 function renderRecords(){
   const s = save.stats;
-  $('recStats').innerHTML = [[s.plays, '연주'], [ALL_SONGS.filter(g => songPassed(g.id)).length + '/15', '완주한 곡'], [totalStars() + '/135', '별'], [s.notes.toLocaleString(), '처리한 음표'], [s.maxCombo, '최대 콤보'], [s.maraBars + '마디', '마라톤 최고'], [s.dailyStreak + '일', '오늘의 곡 연속'], [s.tempoBest ? s.tempoBest.toFixed(1) + '%' : '-', '박자 훈련']].map(([v, l]) => `<div><b>${v}</b><span>${l}</span></div>`).join('');
+  $('recStats').innerHTML = [[s.plays, '연주'], [ALL_SONGS.filter(g => songPassed(g.id)).length + '/' + ALL_SONGS.length, '완주한 곡'], [totalStars() + '/' + ALL_SONGS.length * 9, '별'], [s.notes.toLocaleString(), '처리한 음표'], [s.maxCombo, '최대 콤보'], [s.maraBars + '마디', '마라톤 최고'], [s.dailyStreak + '일', '오늘의 곡 연속'], [s.tempoBest ? s.tempoBest.toFixed(1) + '%' : '-', '박자 훈련']].map(([v, l]) => `<div><b>${v}</b><span>${l}</span></div>`).join('');
   $('achCount').textContent = `${ACH.filter(a => save.ach[a.id]).length}/${ACH.length}`;
   const ck = '<svg viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7.5" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg>';
   $('achList').innerHTML = ACH.map(a => `<div class="ach${save.ach[a.id] ? ' done' : ''}"><div class="m">${save.ach[a.id] ? ck : lockSvg}</div><div><b>${a.name}</b><span>${a.desc}</span></div></div>`).join('');
@@ -1162,7 +1203,7 @@ $('calibClose').onclick = () => { clearTimeout(calib?.timer); calib = null; $('s
 
 /* 버튼 */
 document.querySelectorAll('[data-go]').forEach(b => b.addEventListener('click', () => { audio(); sfx('ui'); showScreen(b.dataset.go); }));
-$('playBtn').onclick = () => { audio(); sfx('ui'); selStage = clamp(save.lastStage || 0, 0, 4); if(!stageUnlocked(selStage)) selStage = 0; showScreen('scrStage'); };
+$('playBtn').onclick = () => { audio(); sfx('ui'); selStage = clamp(save.lastStage || 0, 0, STAGES.length - 1); if(!stageUnlocked(selStage)) selStage = 0; showScreen('scrStage'); };
 $('dailyBtn').onclick = () => { audio(); startDaily(); };
 $('marathonBtn').onclick = () => { audio(); startMarathon(); };
 function pause(){ if(state !== 'play') return; if(window.PauseKit) $('pauseGoals').innerHTML = PauseKit.goals(ACH, save.ach); pauseSound(); pausedAt = clock(); state = 'pause'; if(useAudio) actx.suspend(); $('pauseInfo').textContent = `${cur.song.name} · 콤보 ${combo} · 체력 ${Math.round(life)}`; showScreen('scrPause', true); }
