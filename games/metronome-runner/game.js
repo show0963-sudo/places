@@ -126,7 +126,8 @@ const ACH = [
   {id:'practice', name:'구간 연습생', desc:'흔들린 구간만 골라 연습해요'},
   {id:'practiceClean', name:'고친 구간', desc:'구간 연습에서 놓침 없이 95% 이상'},
   {id:'chain1', name:'첫 별자리', desc:'별자리 음표 셋을 모두 좋아요 이상으로 이어요'},
-  {id:'chain30', name:'밤하늘 지도', desc:'별자리를 누적 30개 이어요'}
+  {id:'chain30', name:'밤하늘 지도', desc:'별자리를 누적 30개 이어요'},
+  {id:'gold30', name:'금화 연주', desc:'금화 음표를 완벽으로 누적 30개 눌러요'}
 ];
 let newAch = [];
 function grant(id){ if(save.ach[id]) return; save.ach[id] = Date.now(); newAch.push(id); const a = ACH.find(x => x.id === id); if(a && state === 'play') toast('업적: ' + a.name); persist(); }
@@ -363,6 +364,8 @@ function gimmicks(T, b0, energy, d){
       if(done) break;
     }
   }
+  // 금화 음표: 난수를 쓰지 않아 악보가 그대로예요. 완벽으로 누르면 동전 +1
+  for(const n of inBar){ if(n.len || n.flip || n.ghost || n.mate || n.chain || n.gold) continue; const h = Math.sin(n.t * 91.7 + b0 * 13.3) * 43758.5453; if(h - Math.floor(h) < (d === 1 ? .05 : .07)) n.gold = true; }
 }
 const SONG_SECS = [['A', 1, 8], ['B', 2, 8], ['A', 2, 8], ['C', 3, 8], ['E', 1, 4]];
 const SONG_LAYS = [SONG_SECS, [['A', 1, 4], ['B', 2, 8], ['C', 3, 8], ['B', 2, 8], ['C', 3, 8], ['E', 1, 4]], [['A', 1, 8], ['B', 2, 8], ['C', 3, 4], ['B', 2, 8], ['C', 3, 8], ['E', 1, 4]]];
@@ -412,7 +415,7 @@ function extendMarathon(T){
 let state = 'menu', T = null, mode = 'song', cur = null, startAt = 0, pausedAt = 0, useAudio = false, perfBase = 0;
 let pressed = [false, false], judge = null, life = 100, combo = 0, maxCombo = 0, counts = null, wsum = 0, judged = 0, pts = 0;
 let fever = 0, feverK = 0, ripples = [], pops = [], bossRage = 0, bossHp = 0, bossBroken = false, bossHitT = 0, bossBrokeAt = 0;
-let hitLog = []; // 연주 분석: [음표 시각, 오차(초)|null, 판정]
+let hitLog = [], goldC = 0; // 연주 분석: [음표 시각, 오차(초)|null, 판정]
 let fx = [], texts = [], hop = 0, land = 0, swing = 0, flash = [0, 0], shake = 0, missFlash = 0, auto = false, lastBeatInt = -99, tempoDevs = [];
 const WIN = {p:.055, g:.1, o:.15};
 function clock(){ return useAudio ? actx.currentTime : (performance.now() - perfBase) / 1000; }
@@ -450,7 +453,7 @@ function begin(track){
   useAudio = !!(actx && actx.state === 'running');
   perfBase = performance.now();
   startAt = clock() + .5;
-  life = 100; combo = 0; maxCombo = 0; counts = {p:0, g:0, o:0, m:0}; wsum = 0; judged = 0; pts = 0; fx = []; texts = []; tempoDevs = []; hitLog = []; newAch = []; fever = 0; feverK = 0; ripples = []; pops = []; bossRage = 0; bossHp = cur.song.boss ? 1 : 0; bossBroken = false; bossHitT = 0;
+  life = 100; combo = 0; maxCombo = 0; counts = {p:0, g:0, o:0, m:0}; wsum = 0; judged = 0; pts = 0; fx = []; texts = []; tempoDevs = []; hitLog = []; goldC = 0; newAch = []; fever = 0; feverK = 0; ripples = []; pops = []; bossRage = 0; bossHp = cur.song.boss ? 1 : 0; bossBroken = false; bossHitT = 0;
   pressed = [false, false]; lastBeatInt = -99; missFlash = 0;
   state = 'play';
   SCREENS.forEach(s => $(s).classList.remove('on'));
@@ -552,6 +555,8 @@ function hit(n, k, dt){
   pts += Math.round((k === 'p' ? 300 : k === 'g' ? 200 : 100) * (1 + Math.min(combo, 200) / 100) * (mode === 'marathon' ? bpmAt(T, n.beat) / 100 : 1));
   sfx('tap', n.lane, k); vib(k === 'p' ? 12 : 8);
   const x = hitX(), y = laneY(n.lane);
+  if(n.gold && k === 'p'){ goldC++; save.stats.goldP = (save.stats.goldP || 0) + 1; if(save.stats.goldP >= 30) grant('gold30'); pops.push({s:'금화 +1', t:.6, max:.6}); for(let i = 0; i < 8; i++){ const a = -Math.PI * (.2 + Math.random() * .6), v = 160 + Math.random() * 160; fx.push({x, y:y - 46, vx:Math.cos(a) * v, vy:Math.sin(a) * v, t:.7, max:.7, c:i % 2 ? '#FFD23F' : '#FFF3B0', r:3}); } }
+  else if(n.gold && !n.goldLost){ n.goldLost = true; }
   if(n.ghost && k === 'p'){ save.stats.ghostP = (save.stats.ghostP || 0) + 1; if(save.stats.ghostP >= 50) grant('ghost50'); for(let i = 0; i < 6; i++){ const a = Math.random() * TAU; fx.push({x, y, vx:Math.cos(a) * 160, vy:Math.sin(a) * 160, t:.6, max:.6, c:'#9DB0FF', r:3}); } }
   for(let i = 0; i < (k === 'p' ? 14 : 8); i++){ const a = Math.random() * TAU, s = 80 + Math.random() * 220; fx.push({x, y, vx:Math.cos(a) * s, vy:Math.sin(a) * s - 60, t:.5, max:.5, c:n.lane ? '#FF9F1C' : cur.stage.acc, r:2 + Math.random() * 3}); }
   fx.push({ring:true, x, y, t:.3, max:.3, c:k === 'p' ? cur.stage.acc : '#9A9DA5'});
@@ -679,6 +684,7 @@ function end(pass){
       save.best[k] = rec;
       coins = Math.floor(score / 25000) + stars * 4 + (wasPassed ? 0 : 20) + (cur.song.boss ? 10 : 0);
       if(cur.song.boss) grant('b' + cur.si);
+      if(goldC){ coins += goldC; unl.push(`금화 음표 ${goldC}개 · 동전 +${goldC}`); }
       if(cur.song.boss && bossBroken){ coins += 15; unl.push('보스 시계를 멈췄어요 · 동전 +15'); }
       { const on = Object.keys(MODS).filter(modOn); if(on.length){ const mk = on.reduce((a, id) => a + MODS[id].k, 0), add = Math.round(coins * mk); coins += add; unl.push(`도전 옵션 · 동전 +${add}`); grant('modPass'); if(modOn('fade') && grade.startsWith('S')) grant('fadeS'); save.stats.modPasses = (save.stats.modPasses || 0) + 1; } }
       if(fc){ save.stats.fc++; grant('fc'); if(save.stats.fc >= 10) grant('fc10'); }
@@ -951,6 +957,10 @@ function drawNotes(now, sp, stage){
       ctx.fillStyle = '#FFD23F'; ctx.beginPath(); ctx.arc(x, (gy - 46 + y1) / 2, 7, 0, TAU); ctx.fill(); }
     ctx.globalAlpha = (n.ghost ? ghostA(n, now) : 1) * mA;
     if(n.ghost) drawGhostSpark(x, y, n, now, i);
+    if(n.gold){ const cy = (n.lane === 0 ? gy - 70 : y - 40) + Math.sin(now * 5 + i) * 3, sq = Math.abs(Math.cos(now * 4 + i)); ctx.save(); ctx.globalAlpha *= .9;
+      const gl = ctx.createRadialGradient(x, cy, 2, x, cy, 22); gl.addColorStop(0, 'rgba(255,220,90,.55)'); gl.addColorStop(1, 'rgba(255,220,90,0)'); ctx.fillStyle = gl; ctx.beginPath(); ctx.arc(x, cy, 22, 0, TAU); ctx.fill();
+      ctx.fillStyle = '#E8A800'; ctx.beginPath(); ctx.ellipse(x + 1.5, cy, 11 * Math.max(.18, sq), 11, 0, 0, TAU); ctx.fill(); ctx.fillStyle = '#FFD23F'; ctx.beginPath(); ctx.ellipse(x, cy, 11 * Math.max(.15, sq), 11, 0, 0, TAU); ctx.fill();
+      if(sq > .45){ ctx.fillStyle = '#B07A00'; ctx.font = '800 12px Pretendard, sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText('₩', x, cy + 1); ctx.textBaseline = 'alphabetic'; } ctx.restore(); }
     if(n.flip && !n.flipped){ drawSeesaw(x, laneY(1 - n.lane), n, now, i); continue; }
     if(n.lane === 0){ // 박자 블록: 윗면·옆면이 있는 입체 상자
       ctx.fillStyle = 'rgba(20,20,40,.12)'; ctx.beginPath(); ctx.ellipse(x + 4, gy + 2, 25, 5, 0, 0, TAU); ctx.fill();
