@@ -541,7 +541,7 @@ function addFoeProps(ch, d){
   ward.position.y = 1; ward.visible = false; ch.obj.add(ward); o.ward = ward;
   return o;
 }
-const FOE_INTRO = { webber: '🕸️ 거미줄 해골: 보라 원이 내 발밑에 깔리면 그물이 떨어져요. 원 밖으로 비키면 피하고, 걸리면 끈적한 거미줄 위에서 발이 느려져요. 거미줄 위에서 구르면 찢어져요', charger: '🐂 돌진 뿔 해골: 주황 띠가 길게 깔리면 그 줄을 따라 힘껏 돌진해요. 옆으로 비키거나 구르면 피하고, 바위나 벽 앞으로 유인하면 쿵 부딪혀 오래 어지러워해요', seer: '☄️ 별똥 점성 해골: 지팡이를 들면 별똥 네 개가 차례로 내가 있던 자리에 떨어져요. 노란 원이 보이면 멈추지 말고 계속 움직여요. 주문 중에 쓰러뜨리면 끊겨요', hooker: '🪝 갈고리 해골: 청록 띠가 보이면 갈고리를 던져 끌어당겨요. 띠 밖으로 비키거나 구르면 피해요. 던진 뒤엔 잠깐 빈틈이 생겨요', spinner: '🌀 팽이 도끼 해골: 분홍 원이 보이면 도끼를 휘두르며 빙글빙글 쫓아와요. 멀리 피했다가, 돌다 지쳐 어지러울 때 때려요', digger: '⛏️ 굴착 해골: 땅속으로 파고들어 발밑에서 솟구쳐요. 흙이 들썩이는 갈색 원이 보이면 비켜요. 솟아오른 뒤가 기회예요', bomber: '💣 폭탄 해골: 가까이 오면 심지에 불을 붙여요. 붉은 원 밖으로 굴러요. 무리 속에서 쓰러뜨리면 동료를 날려요', priest: '🏮 등불 사제 해골: 주변 해골을 고치고 초록 보호막을 씌워요. 먼저 쓰러뜨려요' };
+const FOE_INTRO = { drummer: '🥁 북 치는 해골: 뒤에 숨어 빨간 원을 그리며 북을 쳐요. 원 안 해골들이 3.5초 동안 빨라지고 공격도 잦아져요. 북을 치기 전에 먼저 쓰러뜨려요', webber: '🕸️ 거미줄 해골: 보라 원이 내 발밑에 깔리면 그물이 떨어져요. 원 밖으로 비키면 피하고, 걸리면 끈적한 거미줄 위에서 발이 느려져요. 거미줄 위에서 구르면 찢어져요', charger: '🐂 돌진 뿔 해골: 주황 띠가 길게 깔리면 그 줄을 따라 힘껏 돌진해요. 옆으로 비키거나 구르면 피하고, 바위나 벽 앞으로 유인하면 쿵 부딪혀 오래 어지러워해요', seer: '☄️ 별똥 점성 해골: 지팡이를 들면 별똥 네 개가 차례로 내가 있던 자리에 떨어져요. 노란 원이 보이면 멈추지 말고 계속 움직여요. 주문 중에 쓰러뜨리면 끊겨요', hooker: '🪝 갈고리 해골: 청록 띠가 보이면 갈고리를 던져 끌어당겨요. 띠 밖으로 비키거나 구르면 피해요. 던진 뒤엔 잠깐 빈틈이 생겨요', spinner: '🌀 팽이 도끼 해골: 분홍 원이 보이면 도끼를 휘두르며 빙글빙글 쫓아와요. 멀리 피했다가, 돌다 지쳐 어지러울 때 때려요', digger: '⛏️ 굴착 해골: 땅속으로 파고들어 발밑에서 솟구쳐요. 흙이 들썩이는 갈색 원이 보이면 비켜요. 솟아오른 뒤가 기회예요', bomber: '💣 폭탄 해골: 가까이 오면 심지에 불을 붙여요. 붉은 원 밖으로 굴러요. 무리 속에서 쓰러뜨리면 동료를 날려요', priest: '🏮 등불 사제 해골: 주변 해골을 고치고 초록 보호막을 씌워요. 먼저 쓰러뜨려요' };
 const CHARGE_LEN = 12, CHARGE_SPD = 17;
 function firstMeet(type){ if(!FOE_INTRO[type]) return; save.seenFoe = save.seenFoe || {}; if(save.seenFoe[type]) return; save.seenFoe[type] = 1; persist(); later(1.2, () => toast(FOE_INTRO[type])); }
 // 갈고리: 띠 안에 있으면 끌려와 맞아요. 띠 밖이나 구르는 중이면 피해요. 던진 뒤엔 1.2초 빈틈
@@ -555,6 +555,7 @@ function hookThrow(e){
   e.state = 'cool'; e.t = 1.2; e.stunVuln = true; later(1.2, () => { e.stunVuln = false; }); play(e.ch, 'Hit_B', { loop: false, restart: true, speed: 0.5 });
 }
 // 거미줄: 내 자리에 보라 원 → 그물이 떨어져 6초 동안 끈적한 거미줄이 깔려요. 위에선 느려지고, 구르면 찢어요
+const DRUM_R = 7, DRUM_T = 3.5, DRUM_SPD = 1.45;
 let webTex = null;
 function webTexture(){ if(webTex) return webTex; const c = document.createElement('canvas'); c.width = c.height = 256; const g = c.getContext('2d'); g.translate(128, 128); g.strokeStyle = 'rgba(255,255,255,.95)'; g.lineWidth = 3;
   for(let i = 0; i < 10; i++){ const a = i / 10 * Math.PI * 2; g.beginPath(); g.moveTo(0, 0); g.lineTo(Math.cos(a) * 124, Math.sin(a) * 124); g.stroke(); }
@@ -624,6 +625,7 @@ function updateEnemies(dt){
     const d = e.def, dp = dist(e, P), toP = Math.atan2(P.x - e.x, P.z - e.z);
     const seen = P.invis <= 0 && !P.dead;
     e.t -= dt; e.cd -= dt * (e.cdK || 1);
+    if(e.drumT > 0){ e.drumT -= dt; e.cd -= dt * 0.6; if(Math.random() < dt * 10) parts.emit(e.x + (Math.random() - .5) * e.r * 2, 0.3 + Math.random() * 1.6, e.z + (Math.random() - .5) * e.r * 2, { n: 1, color: [0xFF5A5F, 0xFFB0A8], speed: 1, up: 2.5, life: 0.35 }); }
     if(e.affix){
       if(e.tag) e.tag.material.opacity = 0.8 + 0.2 * Math.sin(performance.now() / 160);
       if(e.affix === 'swift' && e.state === 'chase' && Math.random() < dt * 14) parts.emit(e.x, 0.4, e.z, { n: 1, color: 0x9CE6FF, speed: 1, up: 0.5, life: 0.35 });
@@ -656,6 +658,12 @@ function updateEnemies(dt){
           mvx = Math.sin(toP) * dir + Math.sin(side) * 0.5; mvz = Math.cos(toP) * dir + Math.cos(side) * 0.5; if(Math.random() < dt * 0.3) e.strafe *= -1;
           e.face = lerpAngle(e.face, toP, 1 - Math.pow(0.001, dt)); want = 'Running_C'; wantSpeed = 0.8;
           if(e.cd <= 0 && dp < d.reach){ e.state = 'wind'; e.t = d.wind * (e.elite ? 0.85 : 1); e.aim = toP; e.tg = tele.circle(e.x, e.z, 1.2, e.t, { color: 0xFFD23D, follow: e }); flash(e.ch, 0xFFD23D, 0.6); e.ch.flashT = e.t; sfx.warn(); play(e.ch, 'Spellcast_Long', { loop: false, restart: true, speed: 0.7 }); }
+        } else if(d.drum){ // 북 치는 해골: 동료 뒤에 머물다 빨간 원을 그리며 북을 쳐 둘레 해골을 빠르게 해요
+          const ideal = 9.5, dir = dp > ideal + 2 ? 1 : dp < ideal - 2.5 ? -1 : 0, side = toP + Math.PI / 2 * e.strafe;
+          mvx = Math.sin(toP) * dir + Math.sin(side) * 0.4; mvz = Math.cos(toP) * dir + Math.cos(side) * 0.4; if(Math.random() < dt * 0.3) e.strafe *= -1;
+          e.face = lerpAngle(e.face, toP, 1 - Math.pow(0.001, dt)); want = 'Running_C'; wantSpeed = 0.75;
+          const allies = enemies.filter(o => o !== e && !o.dead && !o.boss && o.state !== 'spawn' && Math.hypot(o.x - e.x, o.z - e.z) < DRUM_R);
+          if(e.cd <= 0 && allies.length){ e.state = 'wind'; e.t = d.wind; e.tg = tele.circle(e.x, e.z, DRUM_R, e.t, { color: 0xFF5A5F, follow: e }); flash(e.ch, 0xFF5A5F, 0.6); e.ch.flashT = e.t; sfx.warn(); play(e.ch, 'Taunt', { loop: false, restart: true, speed: 1.1 }); }
         } else if(d.priest){ // 사제: 동료 뒤에 머물며 다친 동료가 있으면 등불을 켜요
           const ideal = 9, dir = dp > ideal + 2 ? 1 : dp < ideal - 2 ? -1 : 0, side = toP + Math.PI / 2 * e.strafe;
           mvx = Math.sin(toP) * dir + Math.sin(side) * 0.4; mvz = Math.cos(toP) * dir + Math.cos(side) * 0.4; if(Math.random() < dt * 0.3) e.strafe *= -1;
@@ -719,6 +727,8 @@ function updateEnemies(dt){
           if(d.bomb){ e.tg = null; bombBlast(e, false); e.selfBoom = true; e.hp = 0; killEnemy(e); break; }
           if(d.star){ e.tg = null; starfall(e); break; }
           if(d.web){ e.tg = null; netThrow(e); break; }
+          if(d.drum){ e.tg = null; e.drummed = true; let n = 0; for(const o of enemies){ if(o === e || o.dead || o.boss || Math.hypot(o.x - e.x, o.z - e.z) > DRUM_R) continue; o.drumT = DRUM_T; n++; parts.emit(o.x, 1.4, o.z, { n: 6, color: [0xFF5A5F, 0xFFD0C8], speed: 2.5, up: 3, life: 0.5 }); }
+            FX.shock(e.x, e.z, DRUM_R, 0xFF5A5F, { dur: 0.45 }); FX.shock(e.x, e.z, DRUM_R * 0.5, 0xFFB0A8, { dur: 0.3 }); sfx.boom(); shake(0.08); if(n) floaters.add(e.x, 2.8, e.z, '둥둥!', 'crit'); break; }
           if(d.priest){
             if(e.solo){ e.solo = false; shoot(e.x, e.z, e.aim, { team: 'e', speed: 6.5, dmg: e.dmg, r: 0.5, kind: 'orb', life: 2.6, color: d.eye }); sfx.magic(); }
             else { e.tg = null; for(const o of enemies){ if(o.dead || o.boss || Math.hypot(o.x - e.x, o.z - e.z) > 6.5) continue; o.hp = Math.min(o.maxHp, o.hp + o.maxHp * 0.25); if(o !== e) o.ward = 3.5; parts.emit(o.x, 1.2, o.z, { n: 8, color: [0x8CFF6A, 0xFFFFFF], speed: 2, up: 4, life: 0.6, grav: -3 }); }
@@ -758,7 +768,7 @@ function updateEnemies(dt){
     // 서로 밀어내기
     for(const o of enemies){ if(o === e || o.dead) continue; const dx = e.x - o.x, dz = e.z - o.z, dd = Math.hypot(dx, dz), m = e.r + o.r; if(dd < m && dd > 0.001){ const k = (m - dd) / dd * 0.5; e.x += dx * k; e.z += dz * k; } }
     const l = Math.hypot(mvx, mvz); if(l > 1){ mvx /= l; mvz /= l; }
-    const spd = e.state === 'chase' ? e.spd : 0;
+    const spd = e.state === 'chase' ? e.spd * (e.drumT > 0 ? DRUM_SPD : 1) : 0;
     e.x += mvx * spd * dt; e.z += mvz * spd * dt;
     collideWorld(e);
     if(want && e.state !== 'spawn') play(e.ch, l > 0.1 ? want : 'Idle_Combat', { speed: l > 0.1 ? wantSpeed : 1 });
@@ -832,6 +842,7 @@ function killEnemy(e){
   if(e.def.hook){ statAdd('hookers'); }
   if(e.def.charge){ statAdd('chargers'); if(e.state === 'dizzy' && e.crashed){ statAdd('crashKills'); if((save.stats.crashKills || 0) >= 5) unlock('crash5'); } }
   if(e.def.web) statAdd('webbers');
+  if(e.def.drum){ statAdd('drummers'); if(!e.drummed){ statAdd('drumQuick'); if((save.stats.drumQuick || 0) >= 5) unlock('drumQuick5'); } }
   if(e.def.star){ statAdd('seers'); if(e.state === 'wind') statAdd('seerBreak'); }
   if(e.def.spin){ statAdd('spinners'); if(e.state === 'dizzy'){ statAdd('spinDizzy'); if((save.stats.spinDizzy || 0) >= 10) unlock('spin10'); } }
   if(bl('hunt')){ const was = P.hunt || 0; P.hunt = P.huntT > 0 ? Math.min(5, was + 1) : 1; P.huntT = 2.5 + bl('hunt'); if(P.hunt > was && P.hunt >= 2){ floaters.add(P.x, 2.7, P.z, '사냥 본능 ×' + P.hunt, P.hunt >= 5 ? 'crit' : 'info'); } if(P.hunt === 5 && was === 4){ statAdd('huntMax'); if((save.stats.huntMax || 0) >= 10) unlock('hunt10'); FX.shock(P.x, P.z, 1.6, 0xFF5A5F, { dur: 0.35 }); } }
