@@ -425,6 +425,8 @@ h3{font-size:17px;margin:30px 4px 12px}
       {g:'one-stroke', t:'최고 기록 유령 1번 앞지르기', m:st('onestroke.v1', 'ghostWins'), n:1},
       {g:'workshop', t:'살금 덧신으로 기습 5번', m:st('workshop.v1', 'ambush'), n:5},
       {g:'workshop', t:'권투 장갑으로 벽에 쾅 3번', m:st('workshop.v1', 'wallSlams'), n:3},
+      {g:'starshard', t:'돌진 뿔 해골의 돌진 3번 피하기', m:st('starshard.save.v1', 'chargeDodge'), n:3},
+      {g:'string-echo', t:'회복의 선율로 체력 1번 되찾기', m:st('stringecho.v1', 'mends'), n:1},
       {g:'one-stroke', t:'번개 배지 1개 받기', m:st('onestroke.v1', 'fastRooms'), n:1},
       {g:'starshard', t:'되받아치기 3번', m:st('starshard.save.v1', 'counters'), n:3},
       {g:'ink-garden', t:'풀칠 수선공 2마리 지우기', m:st('inkgarden.v2', 'menders'), n:2},
@@ -535,6 +537,8 @@ h3{font-size:17px;margin:30px 4px 12px}
       {g:'starshard', t:'질풍 일격 20번', m:st('starshard.save.v1', 'dashStrikes'), n:20},
       {g:'metronome', t:'한 번에 끝으로 2곡 완주', m:st('metrorun.v1', 'onePasses'), n:2},
       {g:'one-stroke', t:'번개 배지 6개 모으기', m:st('onestroke.v1', 'fastRooms'), n:6},
+      {g:'starshard', t:'벽에 부딪혀 어지러운 돌진 뿔 해골 3마리', m:st('starshard.save.v1', 'crashKills'), n:3},
+      {g:'string-echo', t:'회복의 선율로 체력 6번 되찾기', m:st('stringecho.v1', 'mends'), n:6},
       {g:'starshard', t:'되받아치기 15번', m:st('starshard.save.v1', 'counters'), n:15},
       {g:'ink-garden', t:'풀칠 수선공 10마리 지우기', m:st('inkgarden.v2', 'menders'), n:10},
       {g:'workshop', t:'괘종시계 3번 감기', m:st('workshop.v1', 'clocks'), n:3},
@@ -681,6 +685,8 @@ h3{font-size:17px;margin:30px 4px 12px}
   (function(){
     const box = document.getElementById('news'); if(!box) return;
     const NEWS = [
+      {id:247, g:'starshard', ic:'🐂', t:'새 적: 돌진 뿔 해골', d:'주황 띠를 따라 힘껏 돌진해요. 바위·벽 앞으로 유인하면 쿵! 오래 어지러워해요'},
+      {id:247, g:'string-echo', ic:'💚', t:'현 기술: 회복의 선율', d:'조율대 네 번째 현 기술. 적 8마리마다 체력 +1, 꽉 차 있으면 울림 조각'},
       {id:246, g:'workshop', ic:'🥊', t:'권투 장갑', d:'13번째 부적. 때린 적을 한 칸 밀치고, 뒤가 벽이면 쾅! 추가 피해'},
       {id:245, g:'metronome', ic:'❶', t:'도전 옵션: 한 번에 끝', d:'하나라도 놓치면 바로 실패하는 숨막히는 옵션. 동전 +40%, 보스 곡 완주 업적'},
       {id:245, g:'one-stroke', ic:'⚡', t:'번개 목표 시간', d:'방마다 목표 시간이 생겼어요. 안에 정리하면 목록에 ⚡ 배지, 6개마다 힌트 +1'},
