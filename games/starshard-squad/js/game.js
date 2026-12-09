@@ -910,7 +910,7 @@ function killBoss(b){
   r.bosses++; r.score += 1500 * (r.diff === 'tower' ? 1 : (r.island + 1));
   dropCoins(b.x, b.z, Math.round((40 + r.island * 20) * G.run.stats.greed));
   if(!r.bossHit) unlock('nohitboss');
-  if(r.curse){ const c = CURSES[r.curse]; r.curse = null; unlock('cursed'); later(1.8, () => banner('저주가 풀렸어요', c.icon + ' ' + c.name, 1.6)); }
+  if(r.curse && r.diff !== 'daily'){ const c = CURSES[r.curse]; r.curse = null; unlock('cursed'); later(1.8, () => banner('저주가 풀렸어요', c.icon + ' ' + c.name, 1.6)); }
   later(1.4, () => dropPickup(b.x, b.z, 'shard'));
 }
 
@@ -1109,14 +1109,24 @@ function later(t, fn){ timers.push({ t, fn }); }
 function updateTimers(dt){ for(let i = timers.length - 1; i >= 0; i--){ const t = timers[i]; t.t -= dt; if(t.t <= 0){ timers.splice(i, 1); t.fn(); } } }
 
 /* ---------- 방 진행 ---------- */
+// 오늘의 원정: 날짜마다 영웅·출발 섬·저주·출발 축복이 정해진 두 섬 원정. 모두 같은 조건으로 오늘의 순위를 다퉈요
+export function dailyDef(){
+  const d = new Date(), key = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+  const n = Math.floor(new Date(d.getFullYear(), d.getMonth(), d.getDate()).getTime() / 864e5) + 3;
+  const ck = Object.keys(CURSES), rares = BLESSINGS.filter(b => b.r === 1);
+  return { key, hero: HERO_ORDER[n % HERO_ORDER.length], isl: n % 4, curse: ck[Math.floor(n / 5) % ck.length], bless: rares[(n * 7) % rares.length] };
+}
 export function startRun(diff){
   initAudio();
-  const r = G.run = { hero: save.hero, diff, island: 0, room: 0, floor: 0, bless: {}, blessCount: 0, coins: 30 * fg('coin'), coinsTotal: 0, kills: 0, elites: 0, bosses: 0, score: 0, time: 0,
+  const DD = diff === 'daily' ? dailyDef() : null;
+  const r = G.run = { hero: DD ? DD.hero : save.hero, diff, island: 0, room: 0, floor: 0, bless: {}, blessCount: 0, coins: 30 * fg('coin'), coinsTotal: 0, kills: 0, elites: 0, bosses: 0, score: 0, time: 0,
     dmgTaken: 0, hitThisRoom: false, bossHit: false, rerolls: fg('reroll'), revives: fg('revive'), skills: 0, roomsCleared: 0, dustBonus: 0, bonusHp: 0, startedAt: Date.now() };
   save.stats.runs++; persist();
   clearWorld(true);
+  if(DD){ r.island = DD.isl; r.dailyEnd = DD.isl + 1; r.curse = DD.curse; r.daily = DD.key; }
   P = makePlayer(r.hero); recompute(); P.hp = P.maxHp;
   G.mode = 'run'; UI.showHud(true);
+  if(DD){ takeBlessing(DD.bless); } if(DD) later(1.2, () => { banner('오늘의 원정', `${HEROES[r.hero].name} · ${CURSES[r.curse].icon} ${CURSES[r.curse].name} · ${DD.bless.icon} ${DD.bless.name}`, 2.6); });
   G.tut = (save.stats.runs === 1 && diff === 'normal' && save.settings.hints) ? { step: -1, t: 0 } : null;
   loadRoom();
 }
@@ -1224,7 +1234,10 @@ function onShard(){
   const r = G.run; sfx.legend(); parts.emit(P.x, 1.5, P.z, { n: 50, color: [0xFFE27A, 0xFFFFFF], speed: 8, up: 6, life: 1.2 });
   play(P.ch, 'Cheer', { loop: false, restart: true }); P.state = 'idle';
   roomCleared = true; roomActive = false;
-  if(r.diff !== 'tower'){
+  if(r.diff === 'daily'){
+    if(r.island >= r.dailyEnd){ later(1.6, () => endRun(true)); banner('오늘의 원정 완주!', '', 2.4); return; }
+    banner('별조각 1/2', `${ISLANDS[r.island].name}을 되찾았어요 · 한 섬 남았어요`, 2);
+  } else if(r.diff !== 'tower'){
     const islNo = r.island + 1; if(islNo <= 4) unlock('i' + islNo);
     if(islNo >= 3 && !save.unlocked.tower){ save.unlocked.tower = true; persist(); toast('🗼 끝없는 탑이 열렸어요'); }
     save.best.island = Math.max(save.best.island, islNo); persist();
@@ -1368,6 +1381,13 @@ function endRun(win){
   const mins = r.time / 60;
   if(win){
     r.score += 5000 + Math.max(0, Math.round((45 - mins) * 60 * 3));
+  }
+  if(win && r.diff === 'daily'){
+    save.dailyRec = save.dailyRec || { days: 0, last: '', best: {} };
+    const D = save.dailyRec, first = D.last !== r.daily; if(first){ D.days++; D.last = r.daily; r.dailyGift = 80; } D.best[r.daily] = Math.max(D.best[r.daily] || 0, r.score);
+    const ks = Object.keys(D.best).sort(); while(ks.length > 14) delete D.best[ks.shift()];
+    unlock('daily1'); if(D.days >= 7) unlock('daily7'); if(!r.dmgTaken) unlock('dailynohit');
+  } else if(win){
     unlock('clear'); unlock('h_' + r.hero); save.cleared.normal = true;
     if(r.diff === 'hard'){ unlock('hard'); save.cleared.hard = true; }
     if(mins < 35) unlock('fast');
@@ -1375,12 +1395,13 @@ function endRun(win){
   }
   const mult = r.diff === 'hard' ? 1.5 : 1; r.score = Math.round(r.score * mult);
   const towerScore = r.diff === 'tower' ? r.floor * 1000 + r.kills * 5 : 0;
-  const dust = Math.max(5, Math.round((r.diff === 'tower' ? towerScore : r.score) / 40 * (1 + fg('dust') * 0.1 + bl('dust') * 0.2)));
+  const dust = Math.max(5, Math.round((r.diff === 'tower' ? towerScore : r.score) / 40 * (1 + fg('dust') * 0.1 + bl('dust') * 0.2))) + (r.dailyGift || 0);
   save.dust += dust; save.totalDust += dust; if(save.totalDust >= 2000) unlock('dust2000');
   const prevBest = r.diff === 'tower' ? 0 : save.best.score || 0;
-  if(r.diff !== 'tower') save.best.score = Math.max(save.best.score, r.score);
+  if(r.diff !== 'tower' && r.diff !== 'daily') save.best.score = Math.max(save.best.score, r.score);
   persist();
-  const entries = r.diff === 'tower'
+  const entries = r.diff === 'daily' ? [{ board: 'daily-' + r.daily, score: r.score, detail: { hero: r.hero, win, time: Math.round(r.time) } }]
+    : r.diff === 'tower'
     ? [{ board: 'tower', score: towerScore, detail: { floor: r.floor, hero: r.hero, kills: r.kills } }]
     : [{ board: 'score', score: r.score, detail: { hero: r.hero, diff: r.diff, island: r.island + 1, room: r.room + 1, win, time: Math.round(r.time) } },
        { board: 'week-' + (window.GameRank ? GameRank.weekKey() : ''), score: r.score, detail: { hero: r.hero, diff: r.diff, win } }];
@@ -1548,7 +1569,7 @@ async function boot(){
   // 영웅 넷 모으기
   if(HERO_ORDER.every(h => save.heroes[h])) unlock('allhero');
 }
-G.startRun = startRun; G.skipTut = skipTut; G.quitToCamp = quitToCamp; G.enterCamp = enterCamp; G.buildCampHeroes = buildCampHeroes; G.cheer = cheerSelected; G.unlock = unlock; G.statAdd = statAdd; G.input = input;
+G.startRun = startRun; G.dailyDef = dailyDef; G.skipTut = skipTut; G.quitToCamp = quitToCamp; G.enterCamp = enterCamp; G.buildCampHeroes = buildCampHeroes; G.cheer = cheerSelected; G.unlock = unlock; G.statAdd = statAdd; G.input = input;
 G.recompute = () => recompute();
 G.debug = { get info(){ const r = E.renderer.info; return { calls: r.render.calls, tris: r.render.triangles, geos: r.memory.geometries, tex: r.memory.textures }; }, get st(){ return { roomActive, roomCleared, wq: waveQueue.length, waveCd, portal: !!portal, timers: timers.length }; }, get P(){ return P; }, get enemies(){ return enemies; }, get pickups(){ return pickups; }, get arena(){ return arena; }, killAll(){ enemies.forEach(e => { if(!e.boss) killEnemy(e); else e.hp = 0; }); waveQueue = []; }, skip(n){ for(let i = 0; i < n; i++){ G.run.room++; if(G.run.room >= 5){ G.run.room = 0; G.run.island++; } } loadRoom(); }, god(){ P.maxHp = 99999; P.hp = 99999; } };
 window.__G = G; Object.defineProperty(window, '__P', { get: () => P }); window.__dbg = { openAltar, openFork, get roomActive(){ return roomActive; }, aimDir, moveVec, loadRoom, damageEnemy, hurtPlayer, spawnEnemy, get enemies(){ return enemies; }, input, openPick, takeBlessing, setLv, get orbiters(){ return orbiters; } };

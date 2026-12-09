@@ -219,6 +219,9 @@ export const ACH = [
   { id: 'priest20', name: '등불 끄기', desc: '등불 사제 해골 누적 20마리' },
   { id: 'set3', name: '첫 조합', desc: '한 갈래 축복 3개를 모아 세트 효과를 켜요' },
   { id: 'set5', name: '완성된 조합', desc: '한 갈래 축복 5개를 모아 최고 세트 효과를 켜요' },
+  { id: 'daily1', name: '오늘의 원정대', desc: '오늘의 원정을 끝까지 마쳐요' },
+  { id: 'daily7', name: '매일 떠나는 원정', desc: '서로 다른 7일 동안 오늘의 원정을 마쳐요' },
+  { id: 'dailynohit', name: '오늘은 완벽하게', desc: '한 번도 맞지 않고 오늘의 원정을 마쳐요' },
 ];
 
 export const TIPS = [
