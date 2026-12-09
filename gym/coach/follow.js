@@ -2,8 +2,9 @@
    - 3D 시범(coach.js)을 보면서 같이 움직이면, 앞 카메라로 내 몸 관절을 찾아 횟수를 세고 자세를 바로잡아 줘요.
    - 자세 인식은 MediaPipe Pose Landmarker(Apache 2.0)를 브라우저 안에서 돌려요. 카메라 영상은 저장하지도, 보내지도 않아요.
    - 동작마다 어느 관절 각도로 셀지(RULES)와 무엇을 고쳐 줄지(CHECKS)를 적어 두었어요. */
-import { landmarker, openCamera, camErrorText } from './pose/mp.js';
+import { landmarker, openCamera, camErrorText } from '../../shared/pose/mp.js';
 import { createCoach } from './coach.js';
+import { drawSkeleton, drawOld } from '../../shared/pose/skin.js';
 
 const D2R = Math.PI / 180;
 const clamp = (v, a, b) => Math.min(b, Math.max(a, v));
@@ -50,34 +51,34 @@ function frameOf(res){
     valgus:() => { const kd = Math.abs(l[25].x - l[26].x), ad = Math.abs(l[27].x - l[28].x); return ad > .06 ? kd / ad : 1; },
     frontal:() => Math.abs(l[11].x - l[12].x) > .12,
     wristsUp:() => (l[15].y + l[16].y) / 2 < l[0].y,
-    full:need => need.every(i => vis(i) > .5 && l[i].x > -.02 && l[i].x < 1.02 && l[i].y > -.02 && l[i].y < 1.04)
+    full:need => need.every(i => vis(i) > .5 && l[i].x > -.05 && l[i].x < 1.05 && l[i].y > -.05 && l[i].y < 1.1)
   };
 }
 
 /* ---------- 동작별 규칙 ----------
    m: 셀 값(관절 각도), agg: 양쪽을 어떻게 합칠지, rest: 돌아왔다고 볼 값, peak: 끝까지 갔다고 볼 값, part: 반만 간 값
-   rest→peak→rest 한 번이 1회. hold: 시간(초)으로 세는 동작. need: 화면에 꼭 보여야 하는 관절 */
+   rest→peak→rest 한 번이 1회. good: 이만큼 가면 깊이 만점(못 가도 세고 '조금 더 깊게'로 안내). hold: 시간(초)으로 세는 동작. need: 화면에 꼭 보여야 하는 관절 */
 const LEG = [23, 24, 25, 26, 27, 28], ARM = [11, 12, 13, 14, 15, 16], BODY = [11, 12, 23, 24, 25, 26, 27, 28];
 const LOOSE = [11, 13, 15, 23, 25, 27, 12, 14, 16, 24, 26, 28];
 export const RULES = {
-  squat:{ m:'knee', rest:140, peak:102, part:122, need:LEG, checks:['valgus', 'leanSquat'], tip:'정면이나 비스듬히, 발끝까지 보이게 서요.' },
-  goblet:{ m:'knee', rest:140, peak:102, part:122, need:LEG, checks:['valgus', 'leanSquat'], tip:'정면이나 비스듬히, 발끝까지 보이게 서요.' },
-  squatbb:{ m:'knee', rest:140, peak:102, part:122, need:LEG, checks:['valgus', 'leanSquat'], tip:'비스듬히 옆에서 찍으면 깊이를 가장 잘 봐요.' },
-  lunge:{ m:'knee', agg:'min', rest:138, peak:105, part:122, need:LEG, checks:['leanLunge'], tip:'옆에서 찍어요. 횟수는 한쪽 기준이에요.' },
-  bulgarian:{ m:'knee', agg:'min', rest:138, peak:105, part:122, need:LEG, checks:['leanLunge'], tip:'옆에서 찍어요.' },
-  pushup:{ m:'elbow', rest:140, peak:100, part:120, need:[11, 13, 15, 23, 27, 12, 14, 16, 24, 28], any:true, checks:['line'], tip:'폰을 옆 바닥에 세워 몸 옆모습이 다 보이게 해요.' },
-  kneepush:{ m:'elbow', rest:140, peak:100, part:120, need:[11, 13, 15, 23, 25], any:true, checks:['lineKnee'], tip:'옆에서 찍어요. 무릎부터 머리까지 보이게요.' },
-  dbbench:{ m:'elbow', rest:140, peak:100, part:120, need:ARM, any:true, checks:[], tip:'옆이나 발 쪽에서 팔이 다 보이게 찍어요.' },
-  benchbb:{ m:'elbow', rest:140, peak:100, part:120, need:ARM, any:true, checks:[], tip:'옆이나 발 쪽에서 팔이 다 보이게 찍어요.' },
-  dbrow:{ m:'elbow', rest:145, peak:100, part:122, need:[12, 14, 16, 24], any:true, checks:[], tip:'옆에서, 당기는 팔이 보이게 찍어요.' },
-  pullup:{ m:'elbow', rest:145, peak:85, part:115, need:ARM, checks:[], tip:'정면에서 철봉까지 보이게 찍어요.' },
-  negpull:{ m:'elbow', rest:145, peak:85, part:115, need:ARM, checks:[], tip:'정면에서 철봉까지 보이게 찍어요.' },
-  dbpress:{ m:'elbow', rest:100, peak:155, part:130, need:ARM, checks:['arch'], tip:'정면에서 머리 위까지 보이게 찍어요.' },
-  ohp:{ m:'elbow', rest:100, peak:155, part:130, need:ARM, checks:['arch'], tip:'정면에서 머리 위까지 보이게 찍어요.' },
-  curl:{ m:'elbow', rest:145, peak:65, part:100, need:ARM.concat([23, 24]), checks:['drift'], tip:'정면이나 옆에서 팔과 허리가 보이게 찍어요.' },
-  bbcurl:{ m:'elbow', rest:145, peak:65, part:100, need:ARM.concat([23, 24]), checks:['drift'], tip:'정면이나 옆에서 팔과 허리가 보이게 찍어요.' },
+  squat:{ m:'knee', rest:140, peak:125, good:108, part:133, need:LEG, any:true, checks:['valgus', 'leanSquat'], tip:'정면이나 비스듬히, 발끝까지 보이게 서요.' },
+  goblet:{ m:'knee', rest:140, peak:125, good:108, part:133, need:LEG, any:true, checks:['valgus', 'leanSquat'], tip:'정면이나 비스듬히, 발끝까지 보이게 서요.' },
+  squatbb:{ m:'knee', rest:140, peak:125, good:108, part:133, need:LEG, any:true, checks:['valgus', 'leanSquat'], tip:'비스듬히 옆에서 찍으면 깊이를 가장 잘 봐요.' },
+  lunge:{ m:'knee', agg:'min', rest:145, peak:120, good:105, part:132, need:LEG, checks:['leanLunge'], tip:'옆에서 찍어요. 횟수는 한쪽 기준이에요.' },
+  bulgarian:{ m:'knee', agg:'min', rest:145, peak:120, good:105, part:132, need:LEG, checks:['leanLunge'], tip:'옆에서 찍어요.' },
+  pushup:{ m:'elbow', rest:145, peak:115, good:100, part:128, need:[11, 13, 15, 23, 12, 14, 16, 24], any:true, checks:['line'], tip:'폰을 옆 바닥에 세워 몸 옆모습이 다 보이게 해요.' },
+  kneepush:{ m:'elbow', rest:145, peak:115, good:100, part:128, need:[11, 13, 15, 23, 12, 14, 16, 24], any:true, checks:['lineKnee'], tip:'옆에서 찍어요. 무릎부터 머리까지 보이게요.' },
+  dbbench:{ m:'elbow', rest:145, peak:110, good:98, part:126, need:ARM, any:true, checks:[], tip:'옆이나 발 쪽에서 팔이 다 보이게 찍어요.' },
+  benchbb:{ m:'elbow', rest:145, peak:110, good:98, part:126, need:ARM, any:true, checks:[], tip:'옆이나 발 쪽에서 팔이 다 보이게 찍어요.' },
+  dbrow:{ m:'elbow', rest:145, peak:108, good:95, part:126, need:[12, 14, 16, 24], any:true, checks:[], tip:'옆에서, 당기는 팔이 보이게 찍어요.' },
+  pullup:{ m:'elbow', rest:145, peak:98, good:85, part:120, need:ARM, checks:[], tip:'정면에서 철봉까지 보이게 찍어요.' },
+  negpull:{ m:'elbow', rest:145, peak:98, good:85, part:120, need:ARM, checks:[], tip:'정면에서 철봉까지 보이게 찍어요.' },
+  dbpress:{ m:'elbow', rest:105, peak:148, good:160, part:130, need:ARM, checks:['arch'], tip:'정면에서 머리 위까지 보이게 찍어요.' },
+  ohp:{ m:'elbow', rest:105, peak:148, good:160, part:130, need:ARM, checks:['arch'], tip:'정면에서 머리 위까지 보이게 찍어요.' },
+  curl:{ m:'elbow', rest:140, peak:75, good:60, part:105, need:[11, 13, 15, 12, 14, 16], any:true, checks:['drift'], tip:'정면이나 옆에서 팔이 다 보이게 찍어요. 허리까지 보이면 팔꿈치 고정도 봐 줘요.' },
+  bbcurl:{ m:'elbow', rest:140, peak:75, good:60, part:105, need:[11, 13, 15, 12, 14, 16], any:true, checks:['drift'], tip:'정면이나 옆에서 팔이 다 보이게 찍어요. 허리까지 보이면 팔꿈치 고정도 봐 줘요.' },
   triext:{ m:'elbow', rest:80, peak:150, part:120, need:ARM, checks:[], tip:'옆에서 팔이 다 보이게 찍어요.' },
-  lateral:{ m:'abd', rest:30, peak:75, part:55, need:ARM.concat([23, 24]), checks:['tooHigh'], tip:'정면에서 두 팔 끝까지 보이게 찍어요.' },
+  lateral:{ m:'abd', rest:32, peak:68, good:78, part:52, need:ARM.concat([23, 24]), checks:['tooHigh'], tip:'정면에서 두 팔 끝까지 보이게 찍어요.' },
   jack:{ m:'abd', rest:45, peak:125, part:95, need:BODY.concat([13, 14, 15, 16]), checks:[], tip:'정면에서 팔을 올려도 손끝까지 보이게 2~3m 떨어져요.' },
   rdl:{ m:'hip', rest:160, peak:120, part:140, need:BODY, any:true, checks:['kneeBend'], tip:'옆에서 찍어요.' },
   deadlift:{ m:'hip', rest:160, peak:110, part:135, need:BODY, any:true, checks:[], tip:'옆에서 찍어요.' },
@@ -99,11 +100,11 @@ const CHECK = {
   valgus:(f, ph) => ph === 'down' && f.frontal() && f.valgus() < .78 ? 'valgus' : null,
   leanSquat:(f, ph) => ph === 'down' && f.lean() > 55 ? 'leanSquat' : null,
   leanLunge:(f, ph) => ph === 'down' && f.lean() > 28 ? 'leanLunge' : null,
-  line:f => f.line(false) < 158 ? (f.sag(false) > 0 ? 'sag' : 'pike') : null,
+  line:f => { const kn = f.vis(J.an[f.best]) < .5; return f.line(kn) < (kn ? 155 : 158) ? (f.sag(kn) > 0 ? 'sag' : 'pike') : null; },
   lineKnee:f => f.line(true) < 155 ? (f.sag(true) > 0 ? 'sag' : 'pike') : null,
   arch:f => f.lean() > 18 ? 'arch' : null,
-  drift:f => f.drift() > 38 ? 'drift' : null,
-  tooHigh:f => f.abd('max') > 108 ? 'tooHigh' : null,
+  drift:f => f.vis(J.hip[f.best]) > .5 && f.drift() > 38 ? 'drift' : null,
+  tooHigh:f => f.abd('max') > 125 ? 'tooHigh' : null,
   kneeBend:(f, ph) => ph === 'down' && f.knee() < 128 ? 'kneeBend' : null
 };
 
@@ -136,6 +137,7 @@ function makeCounter(rule){
         st.phase = 'up';
         if(!reached){ const r = half ? 'partial' : null; st.cur.clear(); return r; }
         if(dur < .9) st.cur.add('fast');
+        if(rule.good != null && !pp(st.ext, rule.good)) st.cur.add('depth');
         const iss = [...st.cur]; st.cur.clear();
         const score = clamp(100 - iss.length * 15, 40, 100);
         st.reps++; st.scores.push(score); if(score >= 70) st.good++;
@@ -250,11 +252,12 @@ export async function openFollow(o){
     const mirror = S.facing === 'user';
     const P = i => { const p = f.l[i]; let x = ox + p.x * vw * s; if(mirror) x = W - x; return [x, oy + p.y * vh * s]; };
     const badJ = new Set(); bad.forEach(k => ({ valgus:[25, 26], leanSquat:[11, 12, 23, 24], leanLunge:[11, 12, 23, 24], sag:[23, 24], pike:[23, 24], arch:[11, 12, 23, 24], drift:[13, 14], tooHigh:[13, 14, 15, 16], kneeBend:[25, 26] }[k] || []).forEach(j => badJ.add(j)));
-    ctx.lineCap = 'round'; ctx.lineWidth = Math.max(3, W / 160);
-    for(const [a, b] of BONES){ if(f.vis(a) < .4 || f.vis(b) < .4) continue; const [x1, y1] = P(a), [x2, y2] = P(b);
-      ctx.strokeStyle = badJ.has(a) && badJ.has(b) ? 'rgba(255,69,58,.95)' : 'rgba(255,255,255,.92)'; ctx.beginPath(); ctx.moveTo(x1, y1); ctx.lineTo(x2, y2); ctx.stroke(); }
-    for(const i of [11, 12, 13, 14, 15, 16, 23, 24, 25, 26, 27, 28]){ if(f.vis(i) < .4) continue; const [x, y] = P(i);
-      ctx.fillStyle = badJ.has(i) ? '#FF453A' : '#0A84FF'; ctx.beginPath(); ctx.arc(x, y, ctx.lineWidth * 1.5, 0, 7); ctx.fill(); ctx.strokeStyle = '#fff'; ctx.lineWidth = Math.max(2, W / 260); ctx.stroke(); ctx.lineWidth = Math.max(3, W / 160); }
+    const o = { P, vis:f.vis, bones:BONES, joints:[11, 12, 13, 14, 15, 16, 23, 24, 25, 26, 27, 28], warn:badJ, head:0 };
+    if(/[?&]skin=old/.test(location.search)) return drawOld(ctx, o);
+    // 세는 관절 옆에 지금 각도를 유리 칩으로
+    const at = { knee:J.kn, elbow:J.el, hip:J.hip, abd:J.sh }[rule.m];
+    if(at && !rule.hold){ try { o.chip = { at:at[f.best], text:Math.round(f[rule.m](rule.agg)) + '°', warn:bad.length > 0 }; } catch(e){} }
+    drawSkeleton(ctx, o);
   }
 
   async function loop(){
@@ -266,7 +269,11 @@ export async function openFollow(o){
     let res; try { res = lm.detectForVideo(video, now); } catch(e){ return; }
     const f = frameOf(res);
     // any: 옆에서 찍을 때는 한쪽(왼쪽=홀수, 오른쪽=짝수 번호) 관절만 보여도 돼요
-    const visible = f && (rule.any ? f.full(rule.need.filter(i => i % 2 === 1)) || f.full(rule.need.filter(i => i % 2 === 0)) : f.full(rule.need));
+    const seen = f && (rule.any ? f.full(rule.need.filter(i => i % 2 === 1)) || f.full(rule.need.filter(i => i % 2 === 0)) : f.full(rule.need));
+    // 잠깐 가려지는 건(덤벨·팔이 겹침) 0.7초까지 봐줘요
+    if(seen) S.lostT = 0; else if(!S.lostT) S.lostT = now;
+    el.dataset.miss = f && !seen ? rule.need.filter(i => !(f.vis(i) > .5) || f.l[i].y > 1.1 || f.l[i].x < -.05 || f.l[i].x > 1.05).join(',') : ''; // 점검용
+    const visible = seen || (f && S.lostT && now - S.lostT < 700);
     if(S.state === 'frame' || S.state === 'count'){
       draw(f, []);
       if(!visible){ S.visT = 0; if(S.state === 'count'){ S.state = 'frame'; } setMsg(f ? '몸이 다 보이도록 조금 더 뒤로 가 주세요<small>' + esc(rule.tip) + '</small>' : '화면 안으로 들어와 주세요<small>' + esc(rule.tip) + '</small>', true); return; }
@@ -295,7 +302,7 @@ export async function openFollow(o){
     if(r === 'partial'){ showCue('depth'); }
     else if(r){
       const n = S.counter.st.reps; cnt.textContent = n; cnt.parentNode.classList.remove('pop'); void cnt.offsetWidth; cnt.parentNode.classList.add('pop');
-      say(NUM[n] || String(n)); if(!r.iss.length && n % 3 === 0) showCue('좋아요, 그대로!', true);
+      say(NUM[n] || String(n)); if(r.iss.includes('depth')) showCue('depth'); else if(!r.iss.length && n % 3 === 0) showCue('좋아요, 그대로!', true);
       const avg = Math.round(S.counter.st.scores.reduce((a, b) => a + b, 0) / n); sc.textContent = `자세 ${avg}점`;
       navigator.vibrate && navigator.vibrate(25);
       if(n >= target) setTimeout(finish, 500);
