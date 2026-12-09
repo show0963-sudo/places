@@ -73,7 +73,9 @@
   <div class="sheet glass">
     <h2>잠깐 멈췄어요</h2>
     <p class="desc" id="pauseInfo"></p>
+    <div id="pauseGoals"></div>
     <button class="btn primary" id="resumeBtn">계속하기</button>
+    <div class="pk-row" style="display:flex;gap:8px"><button class="btn ghost" id="pMusic" style="flex:1">음악</button><button class="btn ghost" id="pSfx" style="flex:1">효과음</button></div>
     <button class="btn ghost" id="retryBtn">처음부터</button>
     <button class="btn ghost" id="quitBtn">그만하기</button>
   </div>
@@ -177,6 +179,7 @@
 </section>
 
 <script src="../shared/autoq.js"></script>
+<script src="../shared/pausekit.js"></script>
 <script src="../shared/rank.js"></script>
 <script src="game.js"></script>
 <script src="../../shared/nook-rail.js" data-mode="float" defer></script>
