@@ -431,6 +431,8 @@ h3{font-size:17px;margin:30px 4px 12px}
       {g:'string-echo', t:'현 줄타기로 구덩이 1번 건너기', m:st('stringecho.v1', 'zips'), n:1},
       {g:'ink-garden', t:'컴퍼스 펜 끝으로 얼룩 30번 맞히기', m:st('inkgarden.v2', 'compassHits'), n:30},
       {g:'metronome', t:'좁은 판정으로 1곡 완주', m:st('metrorun.v1', 'tightPasses'), n:1},
+      {g:'metronome', t:'울렁 흐름으로 1곡 완주', m:st('metrorun.v1', 'wavePasses'), n:1},
+      {g:'ink-garden', t:'먹물 가시로 얼룩 10번 되갚기', m:st('inkgarden.v2', 'thornHits'), n:10},
       {g:'workshop', t:'숫돌로 간 날로 6번 때리기', m:st('workshop.v1', 'whetHits'), n:6},
       {g:'one-stroke', t:'멈추지 않고 방 1개 정리하기', m:st('onestroke.v1', 'flowRooms'), n:1},
       {g:'workshop', t:'폭죽 상자 터뜨려 적 1마리 휩쓸기', m:st('workshop.v1', 'fireKills'), n:1},
@@ -555,6 +557,8 @@ h3{font-size:17px;margin:30px 4px 12px}
       {g:'string-echo', t:'현 줄타기로 구덩이 6번 건너기', m:st('stringecho.v1', 'zips'), n:6},
       {g:'ink-garden', t:'컴퍼스 펜 끝으로 얼룩 200번 맞히기', m:st('inkgarden.v2', 'compassHits'), n:200},
       {g:'metronome', t:'좁은 판정으로 3곡 완주', m:st('metrorun.v1', 'tightPasses'), n:3},
+      {g:'metronome', t:'울렁 흐름으로 3곡 완주', m:st('metrorun.v1', 'wavePasses'), n:3},
+      {g:'ink-garden', t:'먹물 가시로 얼룩 80번 되갚기', m:st('inkgarden.v2', 'thornHits'), n:80},
       {g:'workshop', t:'숫돌로 간 날로 30번 때리기', m:st('workshop.v1', 'whetHits'), n:30},
       {g:'one-stroke', t:'멈추지 않고 방 5개 정리하기', m:st('onestroke.v1', 'flowRooms'), n:5},
       {g:'workshop', t:'폭죽 상자로 적 6마리 휩쓸기', m:st('workshop.v1', 'fireKills'), n:6},
@@ -709,6 +713,8 @@ h3{font-size:17px;margin:30px 4px 12px}
   (function(){
     const box = document.getElementById('news'); if(!box) return;
     const NEWS = [
+      {id:254, g:'ink-garden', ic:'🦔', t:'새 보조: 먹물 가시', d:'맞을 때마다 몸에서 먹물 가시가 터져 둘레 얼룩을 되갚아요. 많이 맞을수록 더 아파요'},
+      {id:254, g:'metronome', ic:'〰️', t:'도전 옵션: 울렁 흐름', d:'음표가 빨라졌다 느려졌다 출렁이며 와요. 판정은 그대로라 눈 말고 박자를 믿어요 · 동전 +25%'},
       {id:253, g:'starshard', ic:'🕸️', t:'새 적: 거미줄 해골', d:'보라 원이 발밑에 깔리면 그물이 떨어져요. 걸리면 끈적한 거미줄 위에서 느려지고, 구르면 찢어져요'},
       {id:253, g:'string-echo', ic:'🎻', t:'현 줄타기', d:'구덩이와 비탈 위에 비스듬한 현이 매여 있어요. 공중에서 손이 닿으면 매달려 주르륵 건너요'},
       {id:252, g:'workshop', ic:'🧨', t:'새 적: 폭죽 상자', d:'옆에 오면 심지에 불이 붙고 2턴 뒤 둘레 한 칸이 펑! 적들 옆으로 몰아 터뜨리면 한꺼번에 휩쓸어요'},
