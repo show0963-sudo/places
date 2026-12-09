@@ -1,6 +1,6 @@
 <!DOCTYPE html>
-<html lang="ko" data-skin="lglass" data-theme="dark" data-room="practice">
-<script>/* 누크 하나의 화면: 라이트·다크 없이 언제나 같은 유리 모양(어두운 유리). OS 안 창이면 배경을 비워 OS 방 사진이 비쳐요 */(function(){var d=document.documentElement,f=false;try{f=window.top!==window}catch(e){f=true}d.dataset.theme='dark';if(f)d.classList.add('nook-embed');try{localStorage.setItem('nook-theme','dark')}catch(e){}})();</script>
+<html lang="ko" data-skin="lglass" data-theme="dark" data-glass="light" data-room="practice">
+<script>/* 누크 하나의 화면: 밝은 유리판(기본)·어두운 판 두 가지, nook-glass로 OS와 같이. OS 안 창이면 배경을 비워 OS 방 사진이 비쳐요 */(function(){var d=document.documentElement,f=false;try{f=window.top!==window}catch(e){f=true}d.dataset.theme='dark';if(f)d.classList.add('nook-embed');var G=function(g){d.dataset.glass=g==='dark'?'dark':'light'};try{localStorage.setItem('nook-theme','dark');G(localStorage.getItem('nook-glass'))}catch(e){G('light')}addEventListener('storage',function(e){if(e.key==='nook-glass')G(e.newValue)});addEventListener('message',function(e){if(e.origin===location.origin&&e.data&&e.data.type==='nook:theme'&&e.data.glass)G(e.data.glass)})})();</script>
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">

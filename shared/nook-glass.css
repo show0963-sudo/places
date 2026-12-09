@@ -1,5 +1,7 @@
-/* 누크 하나의 화면(12-09): 모든 방 앱이 누크 OS와 같은 모양 하나만 써요.
-   고른 방 사진 + 파랑 물감 + 투명 유리 카드. 라이트·다크 구분 없음(html data-theme="dark" 고정).
+/* 누크 하나의 화면(12-09): 모든 방 앱이 누크 OS와 같은 모양을 써요.
+   고른 방 사진 + 파랑 물감 + 유리 카드. 글자는 늘 흰색(html data-theme="dark" 고정).
+   유리는 두 가지: data-glass="light" 밝은 유리판(기본) / "dark" 어두운 판. localStorage nook-glass, OS가 nook:theme의 glass로도 알려 줘요.
+   한 화면엔 한 가지 유리만: 카드 안 칸은 같은 유리의 옅은 칸(--g-in)이고, 판 위에 다른 판을 겹치지 않아요.
    OS 안 창(html.nook-embed)에서는 배경을 비워 OS의 방 사진이 그대로 비쳐요.
    값은 누크 OS public/app.css 끝 "하나의 화면" 블록과 같아요. 바꿀 땐 둘 다 바꾸기.
    각 방 index.html: <html data-room="<사진 id>"> + 머리 스크립트(data-theme=dark) + </head> 바로 앞에 이 파일. */
@@ -54,3 +56,20 @@ html[data-theme=dark] #scoreWrap{background:#FFFFFF!important;color:#171719}
 html[data-theme=dark] .room-hero:not(.baked){background:var(--gls-bg)!important;-webkit-backdrop-filter:var(--gls-fx);backdrop-filter:var(--gls-fx);box-shadow:var(--gls-rim)}
 html[data-theme=dark] .room-hero::after{background:linear-gradient(180deg,transparent,rgba(10,14,30,.45))}
 html[data-theme=dark] .room-hero.baked::before{background:linear-gradient(180deg,rgba(10,14,30,.55),rgba(10,14,30,.2) 45%,rgba(10,14,30,.5))}
+
+/* ───── 밝은 유리판(기본) ───── */
+:root[data-theme=dark]:not([data-glass=dark]){
+  --gls-bg:linear-gradient(160deg,rgba(255,255,255,.17),rgba(255,255,255,.07)); --gls-fx:blur(22px) saturate(1.5);
+  --gls-rim:inset 0 1px 0 rgba(255,255,255,.3),inset 0 0 0 1px rgba(255,255,255,.16),0 14px 34px -20px rgba(0,0,0,.45);
+  --gl-bg:rgba(255,255,255,.17); --gl-bg-2:rgba(255,255,255,.07); --gl-rim:rgba(255,255,255,.3); --gl-edge:rgba(255,255,255,.16); --gl-blur:blur(22px) saturate(1.5);
+  --card:rgba(255,255,255,.12); --card-2:rgba(255,255,255,.1); --bg-s1:rgba(255,255,255,.1); --bg-s2:rgba(255,255,255,.1); --bg-s3:rgba(255,255,255,.16); --chip-bg:rgba(255,255,255,.14);
+  --line-soft:rgba(255,255,255,.12); --line-1:rgba(255,255,255,.16); --line-2:rgba(255,255,255,.22);
+  --txt-2:rgba(255,255,255,.92); --txt-3:rgba(255,255,255,.8); --g-input:rgba(255,255,255,.14)}
+:root[data-theme=dark][data-glass=dark]{--g-input:rgba(255,255,255,.08); --bg-s2:rgba(255,255,255,.06); --card-2:rgba(255,255,255,.06)}
+html:not([data-glass=dark]):not(.nook-embed) body::before{background:linear-gradient(180deg,rgba(10,14,30,.52),rgba(10,14,30,.46) 40%,rgba(10,14,30,.62)),var(--nook-room) center/cover no-repeat,#0b0d14}
+html[data-glass=dark]:not(.nook-embed) body::before{background:linear-gradient(rgba(10,14,30,.64),rgba(10,14,30,.64)),var(--nook-room) center/cover no-repeat,#0b0d14}
+html[data-theme=dark] :is(input,select,textarea):not([type=checkbox]):not([type=radio]):not([type=range]){background-color:var(--g-input)}
+html:not([data-glass=dark]) :is(.card,.glass,.room-hero){text-shadow:0 1px 2px rgba(0,0,0,.35)}
+html:not([data-glass=dark]) .sheet{background:linear-gradient(160deg,rgba(40,44,58,.82),rgba(30,34,46,.78))!important}
+/* 판 안에 또 판 겹치지 않기: 카드 안의 카드는 옅은 칸으로 */
+html[data-theme=dark] .card .card{background:var(--bg-s2)!important;-webkit-backdrop-filter:none;backdrop-filter:none;box-shadow:inset 0 0 0 1px var(--line-soft)!important}
