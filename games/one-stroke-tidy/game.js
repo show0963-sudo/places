@@ -229,6 +229,41 @@ let stamps = null;
 let pathT = [0], ghost = null;
 // 물 흐르듯: 첫 걸음부터 끝까지 한 칸 사이를 1.6초 넘게 멈추지 않고, 되돌리기 없이 정리하면 보너스
 const FLOW_GAP = 1.6; let flow = {ok:true, last:0};
+// 나비 손님: 아직 안 지난 칸 사이를 팔랑팔랑 옮겨 다녀요. 구석에 몰아 머리로 덮치면 잡혀요. 갇히거나 시간이 지나면 날아가요
+const BFLY_HOP = 1.15, BFLY_TRAP = 2.4; let bfly = null;
+function spawnBfly(){
+  const [sx, sy] = parse(L.start); const opts = [...L.cells.keys()].filter(k => k !== L.start && k !== L.end).map(k => { const [x, y] = parse(k); return [k, Math.abs(x - sx) + Math.abs(y - sy)]; });
+  if(opts.length < 6) return null; opts.sort((a, b) => b[1] - a[1]); const k = opts[Math.floor(Math.random() * Math.max(1, Math.floor(opts.length / 3)))][0];
+  return {k, pk:k, mt:1, t:BFLY_HOP + .6, trap:0, life:Math.max(14, L.cells.size * .7), got:false, gone:0};
+}
+function bflyOpen(k){ const c = L.cells.get(k); return c && k !== L.end && (visits.get(k) || 0) < c.cap && k !== headCell(); }
+function stepBfly(dt){
+  const b = bfly; if(!b || b.got) return; if(b.gone){ b.gone += dt; return; }
+  b.mt = Math.min(1, b.mt + dt * 4); b.life -= dt;
+  if(b.life <= 0){ b.gone = .001; toastTip('나비가 창밖으로 날아갔어요'); return; }
+  const [x, y] = parse(b.k), [hx, hy] = parse(headCell()), near = Math.abs(x - hx) + Math.abs(y - hy) <= 1;
+  const nb = [[1, 0], [-1, 0], [0, 1], [0, -1]].map(([dx, dy]) => (x + dx) + ',' + (y + dy)).filter(bflyOpen);
+  if(!nb.length){ b.trap += dt; if(b.trap > BFLY_TRAP){ b.gone = .001; toastTip('갇힌 나비가 훌쩍 날아갔어요 · 더 빨리 덮쳐요'); } return; }
+  b.trap = 0; b.t -= dt * (near ? 2.6 : 1); if(b.t > 0) return;
+  nb.sort((a, c) => { const [ax, ay] = parse(a), [cx, cy] = parse(c); return (Math.abs(cx - hx) + Math.abs(cy - hy)) - (Math.abs(ax - hx) + Math.abs(ay - hy)) + (Math.random() - .5) * 1.5; });
+  b.pk = b.k; b.k = nb[0]; b.mt = 0; b.t = BFLY_HOP + Math.random() * .5;
+  if(!save.stats.bflySeen){ save.stats.bflySeen = 1; persist(); toastTip('🦋 나비 손님! 안 지난 칸으로 도망쳐요 · 구석에 몰아 덮치면 잡혀요'); }
+}
+function drawBfly(now){
+  const b = bfly; if(!b || b.got && b.gone > 1) return; const [x0, y0] = parse(b.pk), [x1, y1] = parse(b.k), e = b.mt * b.mt * (3 - 2 * b.mt);
+  let X = ox + (x0 + (x1 - x0) * e + .5) * cell, Y = oy + (y0 + (y1 - y0) * e + .5) * cell - Math.sin(e * Math.PI) * cell * .25 + Math.sin(now * 3) * cell * .05, a = 1;
+  if(b.gone){ X += b.gone * cell * 2.2; Y -= b.gone * cell * 3; a = Math.max(0, 1 - b.gone); if(a <= 0) return; }
+  const fl = Math.abs(Math.sin(now * (b.gone ? 26 : 13))), s = cell * .26, trapA = b.trap > 0 && !b.gone ? .5 + .5 * Math.sin(now * 20) : 1;
+  ctx.save(); ctx.globalAlpha = a * trapA; ctx.translate(X, Y); { const hg = ctx.createRadialGradient(0, 0, 0, 0, 0, s * 1.6); hg.addColorStop(0, 'rgba(255,255,255,.85)'); hg.addColorStop(1, 'rgba(255,255,255,0)'); ctx.fillStyle = hg; ctx.beginPath(); ctx.arc(0, 0, s * 1.6, 0, TAU); ctx.fill(); }
+  for(const sd of [-1, 1]){ ctx.save(); ctx.scale(sd * (.25 + fl * .75), 1);
+    ctx.fillStyle = '#FF7AB6'; ctx.beginPath(); ctx.ellipse(s * .55, -s * .35, s * .62, s * .5, -.5, 0, TAU); ctx.fill();
+    ctx.fillStyle = '#FFB547'; ctx.beginPath(); ctx.ellipse(s * .45, s * .35, s * .42, s * .34, .5, 0, TAU); ctx.fill();
+    ctx.fillStyle = 'rgba(255,255,255,.85)'; ctx.beginPath(); ctx.arc(s * .62, -s * .42, s * .14, 0, TAU); ctx.fill(); ctx.restore(); }
+  ctx.fillStyle = '#3A2A4A'; ctx.beginPath(); ctx.ellipse(0, 0, s * .12, s * .5, 0, 0, TAU); ctx.fill();
+  ctx.strokeStyle = '#3A2A4A'; ctx.lineWidth = 1.5; ctx.beginPath(); ctx.moveTo(-s * .05, -s * .45); ctx.quadraticCurveTo(-s * .3, -s * .9, -s * .4, -s * .85); ctx.moveTo(s * .05, -s * .45); ctx.quadraticCurveTo(s * .3, -s * .9, s * .4, -s * .85); ctx.stroke();
+  if(!b.gone && b.life < 4){ ctx.fillStyle = '#FF2D55'; ctx.font = `800 ${Math.max(10, cell * .16)}px Pretendard Variable, sans-serif`; ctx.textAlign = 'center'; ctx.fillText(Math.ceil(b.life), 0, -s * 1.3); }
+  ctx.restore();
+}
 function ghostAt(el){ // el 초 → 화면 좌표(칸 사이는 부드럽게)
   const g = ghost; if(!g) return null; const T = g.t; let i = 0; while(i + 1 < T.length && T[i + 1] / 10 <= el) i++;
   const [a, b] = parse(g.p[i]); let x = a, y = b, done = i >= T.length - 1;
@@ -261,7 +296,7 @@ function startLevel(wi, li, daily, custom){
   path = [L.start]; visits = new Map([[L.start, 1]]); keysHeld = new Set(); undos = 0; bumpN = 0; hintsUsed = 0; hintPath = null; flyers = []; sparks = []; winT = 0;
   restarts = 0; rewinding = false; undoMax = (!daily && wi === 0 && li < 3) ? Infinity : 3 + Math.floor(L.cells.size / 15);
   stamps = custom || (!daily && wi === 0 && li < 3) ? null : pickStamps();
-  flow = {ok:true, last:0}; pathT = [0]; ghost = !custom && !daily && save.ghosts && save.ghosts[wi + '-' + li] || null; if(ghost && ghost.p[0] !== L.start) ghost = null;
+  flow = {ok:true, last:0}; pathT = [0]; bfly = !custom && !daily && !(wi === 0 && li < 3) && L.cells.size >= 10 ? spawnBfly() : null; ghost = !custom && !daily && save.ghosts && save.ghosts[wi + '-' + li] || null; if(ghost && ghost.p[0] !== L.start) ghost = null;
   if(ghost && !save.stats.ghostSeen){ save.stats.ghostSeen = 1; setTimeout(() => toastTip('반투명 로봇은 이 방의 최고 기록이에요 · 따라잡아 보세요'), 900); }
   const c0 = L.cells.get(L.start); if(c0.key !== undefined) keysHeld.add(c0.key);
   startT = performance.now();
@@ -344,6 +379,7 @@ function push(k, viaPortal){
   stepFx.push({k, t:0, done:(visits.get(k) || 0) >= c.cap});
   hintPath = hintPath && hintPath[0] === k ? hintPath.slice(1) : hintPath && hintPath.length && hintPath[0] !== k ? null : hintPath;
   save.stats.steps++;
+  if(bfly && !bfly.got && !bfly.gone && k === bfly.k){ bfly.got = true; bfly.gone = .001; tone(1175, .18, 'sine', .05); tone(1568, .25, 'sine', .04, null, null, .12); vib(25); toastTip('🦋 나비를 잡았어요! 끝까지 정리하면 도감에 들어가요'); stepFx.push({k, t:0, done:true}); }
   if(stamps && stamps.includes(k)){ const st = stampState(), i = stamps.indexOf(k);
     if(!st.broken){ tone(660 * Math.pow(1.26, i), .25, 'triangle', .05); if(st.n === 3){ toastTip('도장 1·2·3 순서대로 꾹! 다 정리하면 보너스'); tone(1320, .4, 'sine', .04, null, null, .4); } else toastTip(`도장 ${i + 1} 꾹!`); }
     else { tone(240, .2, 'square', .025); toastTip('도장 순서가 엇갈렸어요 · 되돌려서 다시 찍어도 돼요'); }
@@ -570,6 +606,7 @@ function win(){
     { const old = save.ghosts && save.ghosts[id], oldT = old ? old.t[old.t.length - 1] / 10 : Infinity;
       if(old && secs < oldT - .05){ save.stats.ghostWins = (save.stats.ghostWins || 0) + 1; if(save.stats.ghostWins >= 5) grant('ghost5'); unlockedNow.push(`최고 기록 유령을 ${(oldT - secs).toFixed(1)}초 앞질렀어요`); }
       if(secs < oldT){ save.ghosts = save.ghosts || {}; pathT.length = path.length; save.ghosts[id] = {p:path.slice(), t:pathT.slice()}; } }
+    if(bfly && bfly.got){ const n = save.stats.butterflies = (save.stats.butterflies || 0) + 1; unlockedNow.push(`🦋 나비 손님을 잡았어요 (${n}마리째)`); grant('bfly1'); if(n % 8 === 0){ save.hints++; unlockedNow.push('나비 8마리마다 힌트 +1'); } if(n >= 20) grant('bfly20'); }
     if(!prev && (save.stats.solved % 3 === 0)){ save.hints++; unlockedNow.push('퍼즐 3개를 풀어서 힌트 1개를 받았어요'); }
     const after = totalStars();
     for(const w of WORLDS) if(w.need > beforeTotal && w.need <= after) unlockedNow.push(`새 방이 열렸어요: ${w.name}`);
@@ -666,6 +703,8 @@ function renderRank(){
 /* ───────── 업적 ───────── */
 const ACH = [
   {id:'flow10', name:'물 흐르듯', desc:'한 번도 멈추지 않고(칸 사이 1.6초 안) 되돌리기 없이 방 10개 정리하기'},
+  {id:'bfly1', name:'나비 손님', desc:'방을 정리하며 나비 한 마리 잡기'},
+  {id:'bfly20', name:'나비 박사', desc:'나비 손님 20마리 잡기'},
   {id:'bolt20', name:'번개 청소부', desc:'번개 목표 시간 안에 방 20개 정리하기'},
   {id:'rev1', name:'뒤로 걷기', desc:'다 푼 방을 거꾸로 청소하기'},
   {id:'rev15', name:'거울 속 청소부', desc:'서로 다른 방 15개를 거꾸로 청소하기'},
@@ -954,6 +993,7 @@ function drawBoard(dt){
     if(gp){ ctx.save(); ctx.globalAlpha = .55; ctx.fillStyle = '#FFFFFF'; ctx.beginPath(); ctx.arc(gp.x, gp.y, lw * .95, 0, TAU); ctx.fill(); ctx.strokeStyle = '#AF52DE'; ctx.lineWidth = 2; ctx.setLineDash([4, 4]); ctx.stroke(); ctx.setLineDash([]); ctx.globalAlpha = .5; const [gx0, gy0] = parse(ghost.p[Math.max(0, gp.i - 1)]); drawBot(gp.x, gp.y, Math.atan2(gp.y - (oy + (gy0 + .5) * cell), gp.x - (ox + (gx0 + .5) * cell)) || 0, lw * .9, now, 0); ctx.restore();
       ctx.save(); const tx = gp.done ? '최고 기록 도착' : '최고 기록'; ctx.font = `700 ${Math.max(10, cell * .15)}px Pretendard Variable, sans-serif`; const tw = ctx.measureText(tx).width + 14, th = Math.max(16, cell * .24), ty = gp.y - cell * .5;
       ctx.globalAlpha = .92; ctx.fillStyle = '#F3E8FF'; roundRect(gp.x - tw / 2, ty - th / 2, tw, th, th / 2); ctx.fill(); ctx.fillStyle = '#8E3FC0'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText(tx, gp.x, ty + 1); ctx.restore(); } }
+  if(state === 'play') stepBfly(dt); else if(bfly && bfly.gone) bfly.gone += dt; drawBfly(now);
   // 머리
   const [hx, hy] = pts[pts.length - 1];
   { const [qx, qy] = pts.length > 1 ? pts[pts.length - 2] : [hx - 1, hy]; let ta = Math.atan2(hy - qy, hx - qx);
@@ -1376,5 +1416,5 @@ $('mkGallery').onclick = () => { audio(); sfx('ui'); openGallery(); };
 { const q = new URLSearchParams(location.search).get('room'), d = q && mkDecode(q); if(d){ const Lv = mkLevel(d), sol = window.OSGen ? OSGen.solve(Lv, [Lv.start], 300000) : null; if(sol){ Lv.solution = [Lv.start].concat(sol); setTimeout(() => startLevel(0, 0, false, {L:Lv, guest:true, code:q}), 300); } } }
 if(window.GameRank) GameRank.init('one-stroke').then(r => { if(!r) return; showOnly('scrRank'); if(r.error) toastTip(r.error); });
 requestAnimationFrame(loop);
-window.__os = {startRev, canReverse, get maker(){ return makerState; }, openMaker, openGallery, catRooms, playCode, mkDecode, sfx, stepSound, get state(){ return state; }, canEnter, tryMove, headCell, get done(){ return stepsDone() >= totalNeeded(); }, get L(){ return L; }, get stamps(){ return stamps; }, get ghost(){ return ghost; }, stampState, get path(){ return path; }, get save(){ return save; }, start:(w, l, d) => startLevel(w, l, d), solve:() => { const sol = L.solution; for(let i = path.length; i < sol.length; i++){ if(L.cells.get(sol[i - 1]).portal !== undefined && L.cells.get(sol[i - 1]).pair === sol[i] && path[path.length - 1] === sol[i]) continue; tryMove(sol[i]); } }, gen:generate, getLevel, hint, completeFrom};
+window.__os = {get bfly(){ return bfly; }, startRev, canReverse, get maker(){ return makerState; }, openMaker, openGallery, catRooms, playCode, mkDecode, sfx, stepSound, get state(){ return state; }, canEnter, tryMove, headCell, get done(){ return stepsDone() >= totalNeeded(); }, get L(){ return L; }, get stamps(){ return stamps; }, get ghost(){ return ghost; }, stampState, get path(){ return path; }, get save(){ return save; }, start:(w, l, d) => startLevel(w, l, d), solve:() => { const sol = L.solution; for(let i = path.length; i < sol.length; i++){ if(L.cells.get(sol[i - 1]).portal !== undefined && L.cells.get(sol[i - 1]).pair === sol[i] && path[path.length - 1] === sol[i]) continue; tryMove(sol[i]); } }, gen:generate, getLevel, hint, completeFrom};
 })();

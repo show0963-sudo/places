@@ -24,10 +24,10 @@ const persist = () => { try{ localStorage.setItem(KEY, JSON.stringify(save)); }c
 const MATS = {wood:{name:'목재', c:'#C98B4F'}, tile:{name:'타일', c:'#69A5FF'}, paint:{name:'페인트', c:'#FF7A9A'}, bolt:{name:'나사', c:'#8E939E'}, gear:{name:'톱니', c:'#FFB800'}};
 const AREAS = [
   {name:'창고 입구', desc:'먼지와 녹슨 못이 굴러다녀요', floor:'#FFFFFF', alt:'#F6F7FA', wall:'#D9DCE4', mat:'bolt', foes:['dust', 'nail', 'moth'], boss:'dustking'},
-  {name:'목공방', desc:'나무좀과 톱밥 유령이 살아요', floor:'#FFF9F1', alt:'#FBF1E2', wall:'#E7D3B8', mat:'wood', foes:['nail', 'worm', 'sawdust', 'moth', 'tape', 'shadow'], boss:'sawbot'},
+  {name:'목공방', desc:'나무좀과 톱밥 유령이 살아요', floor:'#FFF9F1', alt:'#FBF1E2', wall:'#E7D3B8', mat:'wood', foes:['nail', 'worm', 'sawdust', 'fire', 'moth', 'tape', 'shadow'], boss:'sawbot'},
   {name:'타일방', desc:'깨진 타일 조각이 몰려다녀요', floor:'#F5FAFF', alt:'#E8F2FE', wall:'#C9DCF2', mat:'tile', foes:['shard', 'worm', 'slime', 'sawdust', 'mole', 'glue', 'shadow'], boss:'golem'},
   {name:'페인트실', desc:'물감 방울이 튀고 번져요', floor:'#FFF6F8', alt:'#FDE8EE', wall:'#F2CCD8', mat:'paint', foes:['drop', 'slime', 'shard', 'robo', 'mole', 'glue', 'magnet', 'roller'], boss:'octo'},
-  {name:'다락 기계실', desc:'고장 난 기계들이 깨어나요', floor:'#F8F7FF', alt:'#EEEBFD', wall:'#D8D2F2', mat:'gear', foes:['robo', 'drop', 'sawdust', 'spark', 'tape', 'magnet', 'roller'], boss:'mainbot'}
+  {name:'다락 기계실', desc:'고장 난 기계들이 깨어나요', floor:'#F8F7FF', alt:'#EEEBFD', wall:'#D8D2F2', mat:'gear', foes:['robo', 'drop', 'fire', 'sawdust', 'spark', 'tape', 'magnet', 'roller'], boss:'mainbot'}
 ];
 const FLOORS_PER = 4, TOTAL_FLOORS = AREAS.length * FLOORS_PER;
 // 적: hp, atk, def, xp, 행동(chase/ranged/split/wander/fast/lunge/glue/pull), 색
@@ -48,6 +48,7 @@ const FOES = {
   roller: {name:'페인트 롤러', hp:18, atk:8, def:2, xp:10, ai:'roll', col:'#FF7A9A'},
   shadow: {name:'따라쟁이 그림자', hp:16, atk:6, def:1, xp:9, ai:'copy', col:'#3A3550'},
   mole:   {name:'뿅 두더지', hp:15, atk:7, def:1, xp:9, ai:'burrow', col:'#9A6B4A'},
+  fire:   {name:'폭죽 상자', hp:12, atk:9, def:1, xp:8, ai:'fuse', col:'#E0352B'},
   nest:   {name:'먼지 둥지', hp:16, atk:0, def:2, xp:9, ai:'nest', col:'#A88A64'},
   dustking:{name:'먼지 군주', hp:72, atk:7, def:2, xp:60, ai:'boss', col:'#7D808A', boss:true, size:1.9},
   sawbot: {name:'톱날 기계', hp:150, atk:12, def:4, xp:90, ai:'boss', col:'#B0712F', boss:true, size:1.9},
@@ -168,6 +169,8 @@ const ACH = [
   {id:'shadow5', name:'그림자 몰이', desc:'벽에 막힌 따라쟁이 그림자를 누적 5마리 쓰러뜨려요'},
   {id:'ambush20', name:'발소리 없이', desc:'살금 덧신 기습 한 방으로 적을 누적 20마리 쓰러뜨려요'},
   {id:'whet40', name:'날 선 연장', desc:'숫돌로 간 날로 누적 40번 때려요'},
+  {id:'fire8', name:'불꽃 연출가', desc:'폭죽 상자 폭발로 다른 적을 누적 8마리 쓰러뜨려요'},
+  {id:'fire2', name:'불꽃놀이', desc:'폭죽 상자 한 번의 폭발로 적 둘을 함께 쓰러뜨려요'},
   {id:'clock10', name:'멈춘 시간의 사냥꾼', desc:'괘종시계로 멈춘 적을 10마리 쓰러뜨려요'},
   {id:'guard100', name:'돌의 가호', desc:'수호 석상의 가호로 피해를 누적 100 막아요'},
   {id:'spark10', name:'찌릿찌릿', desc:'튀는 전선 불꽃으로 적을 누적 10마리 쓰러뜨려요'},
@@ -559,6 +562,7 @@ function killFoe(f){
       if(best.hp <= 0){ run.sparking = true; killFoe(best); run.sparking = false; save.stats.sparkKills = (save.stats.sparkKills || 0) + 1; if(save.stats.sparkKills >= 10) grant('spark10'); } } }
   if(setBrand() === 'iron' && run.hp < maxHp()){ run.hp = Math.min(maxHp(), run.hp + 3); texts.push({x:run.x + .5, y:run.y - .3, v:'+3', t:.7, c:'#34C759'}); }
   if(f.kind === 'nest'){ save.stats.nests = (save.stats.nests || 0) + 1; if(save.stats.nests >= 5) grant('nest5'); for(const o of foes) if(o.mom === f && !o.dead){ o.mom = null; } }
+  if(f.kind === 'fire'){ save.stats.fires = (save.stats.fires || 0) + 1; if(!f.blasted && f.fuseT > 0){ save.stats.fireDefuse = (save.stats.fireDefuse || 0) + 1; texts.push({x:f.x + .5, y:f.y - .6, v:'불 껐어요', t:.8, c:'#5AC8FA'}); } }
   if(f.kind === 'mole') save.stats.moles = (save.stats.moles || 0) + 1;
   if(f.kind === 'shadow'){ save.stats.shadows = (save.stats.shadows || 0) + 1; if(f.blocked){ save.stats.shadowPin = (save.stats.shadowPin || 0) + 1; if(save.stats.shadowPin >= 5) grant('shadow5'); } }
   if(f.kind === 'roller'){ save.stats.rollers = (save.stats.rollers || 0) + 1; if(f.dizzy){ save.stats.rollDizzyK = (save.stats.rollDizzyK || 0) + 1; grant('rollDizzy'); } }
@@ -798,6 +802,16 @@ function endTurn(){
   if(pendingLv > 0){ pendingLv--; openLevel(); }
   updateHud();
 }
+function fireBlast(f){
+  if(f.dead) return; const cx = f.x, cy = f.y; f.hp = 0; f.blasted = true; killFoe(f);
+  shake = Math.max(shake, .35); sfx('crit'); fx.push({ring:true, x:cx + .5, y:cy + .5, t:.45, max:.45, c:'#FF9500'}); fx.push({ring:true, x:cx + .5, y:cy + .5, t:.3, max:.3, c:'#FFD23F'});
+  for(let i = 0; i < 18; i++){ const a = Math.random() * TAU, sp = 2 + Math.random() * 3; fx.push({x:cx + .5, y:cy + .5, vx:Math.cos(a) * sp, vy:Math.sin(a) * sp, t:.6, c:['#E0352B', '#FFD23F', '#FF9500', '#5AC8FA'][i % 4], r:3}); }
+  if(Math.abs(run.x - cx) <= 1 && Math.abs(run.y - cy) <= 1) hurt(Math.max(2, Math.round(f.atk * 1.6) - def()), f.name);
+  let n = 0; const d2 = 18 + run.floor * 3;
+  for(const o of foes){ if(o.dead || o === f || Math.abs(o.x - cx) > 1 || Math.abs(o.y - cy) > 1) continue; o.hp -= d2; o.flash = .2; texts.push({x:o.x + .5, y:o.y, v:d2, t:.8, c:'#FF9500'}); if(o.hp <= 0){ killFoe(o); n++; } }
+  if(n){ save.stats.fireKills = (save.stats.fireKills || 0) + n; if(save.stats.fireKills >= 8) grant('fire8'); if(n >= 2) grant('fire2'); texts.push({x:cx + .5, y:cy - .6, v:n >= 2 ? '불꽃놀이!' : '펑!', t:1, c:'#FF9500', big:n >= 2}); }
+  log(n ? `폭죽 상자가 터져 적 ${n}마리를 휩쓸었어요` : '폭죽 상자가 펑 터졌어요'); updateHud();
+}
 function foeTurn(f){
   if(f.held > 0){ f.held--; return; }
   const dx = run.x - f.x, dy = run.y - f.y, dist = Math.abs(dx) + Math.abs(dy);
@@ -807,6 +821,12 @@ function foeTurn(f){
   if(f.ai === 'lunge' && lungeTurn(f, dx, dy, dist, seesMe)) return;
   if(f.ai === 'pull' && pullTurn(f, dx, dy, dist, seesMe)) return;
   if(f.ai === 'roll' && rollTurn(f, dx, dy, dist, seesMe)) return;
+  if(f.ai === 'fuse'){ // 폭죽 상자: 느릿느릿 다가와 옆에 오면 심지에 불이 붙고 2턴 뒤 펑! 둘레 8칸 모두(다른 적도) 다쳐요
+    if(f.fuseT > 0){ f.fuseT--; if(f.fuseT <= 0) fireBlast(f); return; }
+    if(dist <= 1 || (Math.abs(dx) <= 1 && Math.abs(dy) <= 1)){ f.fuseT = 2; sfx('ui'); texts.push({x:f.x + .5, y:f.y - .4, v:'치익…', t:.8, c:'#E0352B'}); fx.push({ring:true, x:f.x + .5, y:f.y + .5, t:.35, max:.35, c:'#FF9500'});
+      if(!save.stats.fireSeen){ save.stats.fireSeen = 1; toast('폭죽 상자에 불이 붙었어요 · 2턴 뒤 둘레 한 칸이 펑! 떨어지거나 적을 옆에 몰아 두세요', true); persist(); } return; }
+    f.slow = !f.slow; if(f.slow) return; if(!seesMe){ wander(f); return; } stepFoe(f); return;
+  }
   if(f.ai === 'nest'){ // 움직이지 않아요. 가까이 오면 네 턴마다 먼지 뭉치를 하나 낳아요(한 번에 셋까지)
     if(dist > 9 && !seesMe) return;
     f.cd--; if(f.cd > 0) return; f.cd = 4;
@@ -1365,6 +1385,15 @@ function drawFoe0(f, x, y, s, t){
         ctx.fillStyle = '#fff'; ctx.beginPath(); ctx.arc(bx - sz * .03, by - sz * .01, sz * .025, 0, TAU); ctx.arc(bx + sz * .03, by - sz * .01, sz * .025, 0, TAU); ctx.fill(); }
       ctx.strokeStyle = '#7A5E3C'; ctx.beginPath(); ctx.ellipse(0, sz * .1, sz * .42, sz * .12, 0, 0, Math.PI); ctx.stroke(); ctx.restore();
       if(f.cd === 1){ ctx.fillStyle = '#E0352B'; ctx.font = `800 ${sz * .26}px Pretendard Variable, sans-serif`; ctx.textAlign = 'center'; ctx.fillText('!', 0, -sz * .3); }
+      break; }
+    case 'fire': { // 폭죽 상자: 빨간 상자 + 노란 띠 + 심지, 불붙으면 불꽃과 남은 턴
+      const lit = f.fuseT > 0, sh = lit ? Math.sin(t * 40) * sz * .02 : 0; ctx.translate(sh, 0);
+      ctx.fillStyle = f.flash > 0 ? '#fff' : '#E0352B'; rr(-sz * .26, -sz * .2 + wob, sz * .52, sz * .46, sz * .06); ctx.fill(); ctx.fillStyle = '#FFD23F'; ctx.fillRect(-sz * .26, -sz * .02 + wob, sz * .52, sz * .08);
+      ctx.fillStyle = '#FFFFFF'; ctx.font = `900 ${sz * .16}px Pretendard Variable, sans-serif`; ctx.textAlign = 'center'; ctx.fillText('★', 0, sz * .2 + wob);
+      ctx.strokeStyle = '#5A3A20'; ctx.lineWidth = sz * .035; ctx.beginPath(); ctx.moveTo(0, -sz * .2 + wob); ctx.quadraticCurveTo(sz * .1, -sz * .32 + wob, sz * .04, -sz * .4 + wob); ctx.stroke();
+      if(lit){ const fl = .5 + Math.random() * .5; ctx.fillStyle = '#FFD23F'; ctx.beginPath(); ctx.arc(sz * .04, -sz * .42 + wob, sz * .06 * (1 + fl), 0, TAU); ctx.fill(); ctx.fillStyle = '#FF5A1F'; ctx.beginPath(); ctx.arc(sz * .04, -sz * .42 + wob, sz * .035, 0, TAU); ctx.fill();
+        ctx.strokeStyle = 'rgba(224,53,43,.55)'; ctx.lineWidth = 2; ctx.setLineDash([5, 4]); ctx.strokeRect(-s * 1.5 + s * .5 - s * .5, -s * 1.5 + s * .5 - s * .5, s * 3, s * 3); ctx.setLineDash([]);
+        ctx.fillStyle = '#E0352B'; ctx.font = `900 ${sz * .3}px Pretendard Variable, sans-serif`; ctx.fillText(String(f.fuseT), 0, -sz * .55); }
       break; }
     case 'mole': { // 뿅 두더지: 숨으면 흙더미만 꿈틀, 솟으면 갈색 몸 + 분홍 코 + 안전모
       if(f.under !== false){ ctx.fillStyle = '#B08A62'; ctx.beginPath(); ctx.ellipse(0, sz * .22, sz * .34, sz * .16, 0, Math.PI, 0); ctx.fill(); ctx.fillStyle = '#8A6A4A'; for(let i = 0; i < 4; i++){ ctx.beginPath(); ctx.arc(-sz * .2 + i * sz * .13, sz * .14 + Math.sin(t * 7 + i) * sz * .03, sz * .045, 0, TAU); ctx.fill(); } break; }
