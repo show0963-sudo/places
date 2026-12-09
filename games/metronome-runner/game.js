@@ -526,10 +526,11 @@ function end(pass){
   if(save.stats.notes >= 1000) grant('n1k'); if(save.stats.notes >= 10000) grant('n10k');
   const score = currentScore(), grade = gradeOf(score);
   const unl = [];
+  let resPrev = 0;
   let coins = 0, sub = null, head = '', title = cur.song.name, gradeTxt = grade, failed = !pass;
   const fc = pass && counts.m === 0, ap = fc && counts.g === 0 && counts.o === 0;
   if(mode === 'song'){
-    const k = cur.key, old = save.best[k] || {score:0, stars:0};
+    const k = cur.key, old = save.best[k] || {score:0, stars:0}; resPrev = old.score || 0;
     const stars = pass ? starsOf(grade) : 0, wasPassed = songPassed(cur.song.id);
     if(pass){
       grant('first'); save.stats.passed++;
@@ -556,7 +557,7 @@ function end(pass){
       if(window.GameRank) sub = {entries:[{board:'daily:' + cur.daily, score, detail:{g:grade, c:maxCombo}}], label:`오늘의 곡 · ${score.toLocaleString()}`};
     } else head = '다시 해 봐요';
   } else if(mode === 'marathon'){
-    failed = false; const now = songNow(); const bars = Math.max(0, Math.floor(timeBeat(T, Math.max(0, now)) / 4) - 2), bpm = bpmAt(T, timeBeat(T, Math.max(0, now)));
+    failed = false; resPrev = save.stats.maraScore || 0; const now = songNow(); const bars = Math.max(0, Math.floor(timeBeat(T, Math.max(0, now)) / 4) - 2), bpm = bpmAt(T, timeBeat(T, Math.max(0, now)));
     save.stats.maraBars = Math.max(save.stats.maraBars, bars); save.stats.maraBpm = Math.max(save.stats.maraBpm, bpm); save.stats.maraScore = Math.max(save.stats.maraScore, pts);
     if(bars >= 16) grant('m16'); if(bars >= 64) grant('m64'); if(bpm >= 180) grant('m180');
     coins = Math.floor(bars / 2) + Math.floor(pts / 20000);
@@ -577,6 +578,7 @@ function end(pass){
   const g = $('endGrade'); g.textContent = failed ? 'F' : gradeTxt; g.classList.toggle('fail', failed);
   g.style.fontSize = gradeTxt.length > 3 ? '48px' : '';
   $('rScore').textContent = (mode === 'marathon' ? pts : mode === 'tempo' ? Math.round(tempoAcc() * 100) : score).toLocaleString();
+  if(window.ResultKit && (mode === 'song' || mode === 'marathon')) ResultKit.show($('rScore'), mode === 'marathon' ? pts : score, resPrev); else { const o = document.querySelector('.rk-cmp'); if(o) o.hidden = true; }
   $('rP').textContent = counts.p; $('rG').textContent = counts.g; $('rO').textContent = counts.o; $('rM').textContent = counts.m;
   $('rEarn').innerHTML = `<span class="coin"></span> 음표 조각 <b>+${coins}</b> · 최대 콤보 <b>${maxCombo}</b>`;
   $('rankSubmit').innerHTML = '';

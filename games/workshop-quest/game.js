@@ -713,6 +713,7 @@ function finish(title, quit){
   if(totalM >= 100) grant('rich');
   if(save.stats.kills >= 100) grant('kill100'); if(save.stats.kills >= 1000) grant('kill1000');
   grant('first');
+  const prevBest = save.best || 0;
   if(score > save.best) save.best = score;
   const r = run; save.run = null; persist();
   setHud(false);
@@ -720,6 +721,7 @@ function finish(title, quit){
   $('endTitle').textContent = quit ? '탐험을 그만뒀어요' : title;
   $('rFloor').textContent = r.floor; $('rKills').textContent = r.kills; $('rLv').textContent = r.lv;
   $('rScore').textContent = score.toLocaleString();
+  if(window.ResultKit && !r.weekly) ResultKit.show($('rScore'), score, prevBest);
   $('rMats').innerHTML = Object.keys(MATS).filter(k => r.mats[k]).map(k => `<span><i style="background:${MATS[k].c}"></i>${MATS[k].name} +${r.mats[k]}</span>`).join('') || '<span>재료 없음</span>';
   $('rUnlocks').innerHTML = unlocks.map(t => `<div>${t}</div>`).join('');
   const detail = {f:r.floor, k:r.kills, lv:r.lv, s:r.startArea};
