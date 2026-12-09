@@ -85,7 +85,8 @@ const CHARMS = {
   plaster:{name:'반창고 뭉치', desc:'층마다 한 번, 쓰러질 피해를 받아도 체력 1로 버텨요', col:'#F2A96B'},
   piggy:  {name:'돼지 저금통', desc:'계단을 내려갈 때마다 가진 동전의 10%가 이자로 붙어요', col:'#FF8FB1'},
   spark:  {name:'튀는 전선', desc:'적을 쓰러뜨리면 3칸 안 가장 가까운 적에게 불꽃이 튀어요', col:'#FFB800'},
-  slipper:{name:'살금 덧신', desc:'잠든 적은 2배, 아직 안 다친 적은 1.5배 피해로 기습해요', col:'#7A8CFF'}
+  slipper:{name:'살금 덧신', desc:'잠든 적은 2배, 아직 안 다친 적은 1.5배 피해로 기습해요', col:'#7A8CFF'},
+  dice:   {name:'행운 주사위', desc:'치명타가 15% 더 자주 터지고, 터지면 2.4배 피해를 줘요', col:'#E0352B'}
 };
 function revealCompass(){
   const mark = (x, y, r) => { for(let yy = y - r; yy <= y + r; yy++) for(let xx = x - r; xx <= x + r; xx++) if(inMap(xx, yy)) seen[yy * mw + xx] = 1; };
@@ -144,6 +145,7 @@ const ACH = [
   {id:'charm', name:'첫 부적', desc:'부적을 처음 차요'},
   {id:'mods4', name:'별별 날', desc:'정전·마감 날·창고 대방출·조용한 밤을 모두 겪어요'},
   {id:'charm5', name:'부적 수집가', desc:'부적 다섯 가지를 모두 차 봐요'},
+  {id:'dice40', name:'여섯 눈의 행운', desc:'행운 주사위를 지닌 채 치명타를 누적 40번 터뜨려요'},
   {id:'piggy150', name:'티끌 모아 태산', desc:'돼지 저금통 이자로 동전을 누적 150개 받아요'},
   {id:'charmAll', name:'부적 상자 완성', desc:'부적 여덟 가지를 모두 차 봐요'},
   {id:'thorn10', name:'따끔한 손님', desc:'압정 팔찌로 적을 누적 10마리 쓰러뜨려요'},
@@ -441,9 +443,10 @@ function playerAct(dx, dy){
 }
 let bumpT = 0, bumpDir = [0, 0], shake = 0;
 function attack(f, mult = 1, pierce = false){
-  const crit = Math.random() < .1 + hubLv('luck') * .02;
+  const lucky = charmIs('dice'), crit = Math.random() < .1 + hubLv('luck') * .02 + (lucky ? .15 : 0);
   let dmg = Math.max(1, Math.round((atk() + ri(0, 2) - (pierce ? 0 : f.def)) * mult));
-  if(crit) dmg = Math.round(dmg * 1.8);
+  if(crit) dmg = Math.round(dmg * (lucky ? 2.4 : 1.8));
+  if(crit && lucky){ save.stats.diceCrits = (save.stats.diceCrits || 0) + 1; if(save.stats.diceCrits >= 40) grant('dice40'); texts.push({x:f.x + .5, y:f.y - .45, v:'주사위 6!', t:.8, c:CHARMS.dice.col}); fx.push({ring:true, x:f.x + .5, y:f.y + .5, t:.3, max:.3, c:CHARMS.dice.col}); }
   let sneak = 0; if(charmIs('slipper') && !f.boss && (f.sleep || f.hp >= f.max)){ sneak = f.sleep ? 2 : 1.5; dmg = Math.round(dmg * sneak);
     texts.push({x:f.x + .5, y:f.y - .45, v:f.sleep ? '살금 기습!' : '기습!', t:.8, c:CHARMS.slipper.col}); fx.push({ring:true, x:f.x + .5, y:f.y + .5, t:.3, max:.3, c:CHARMS.slipper.col});
     save.stats.ambush = (save.stats.ambush || 0) + 1; if(f.hp - dmg <= 0){ save.stats.ambushKills = (save.stats.ambushKills || 0) + 1; if(save.stats.ambushKills >= 20) grant('ambush20'); } }
