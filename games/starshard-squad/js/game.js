@@ -433,6 +433,11 @@ function updateEnemies(dt){
   const sc = G.run;
   for(const e of enemies){
     if(e.dead){ e.deadT -= dt; e.ch.mixer.update(dt);
+      // 마지막 한 방: 뒤로 튕겨 날아가며 빙글 돌고 땅에 떨어져요
+      if(e.fly && e.fly.vy !== null){ const f = e.fly; f.vy -= 22 * dt; f.y += f.vy * dt; e.x += f.vx * dt; e.z += f.vz * dt; f.vx *= 1 - dt * 2; f.vz *= 1 - dt * 2; e.ch.obj.rotation.y += f.spin * dt * (f.y > 0 ? 1 : 0);
+        if(f.y <= 0 && f.vy < 0){ f.y = 0; f.vy = null; parts.emit(e.x, 0.3, e.z, { n: 8, color: [0xC9B79C, 0xE8DCC8], speed: 3, up: 2, life: 0.5 }); }
+        if(arena && Math.hypot(e.x, e.z) > arena.R - 1.2){ const a = Math.atan2(e.z, e.x); e.x = Math.cos(a) * (arena.R - 1.2); e.z = Math.sin(a) * (arena.R - 1.2); }
+        e.ch.obj.position.set(e.x, Math.max(0, f.y || 0), e.z); }
       if(e.deadT < 0.6){ e.ch.obj.position.y = -(0.6 - e.deadT) * 1.5; }
       if(e.deadT <= 0){ E.scene.remove(e.ch.obj); e.gone = true; }
       continue; }
@@ -504,6 +509,8 @@ function updateEnemies(dt){
     collideWorld(e);
     if(want && e.state !== 'spawn') play(e.ch, l > 0.1 ? want : 'Idle_Combat', { speed: l > 0.1 ? wantSpeed : 1 });
     e.ch.obj.position.set(e.x, 0, e.z); e.ch.obj.rotation.y = e.face;
+    // 맞으면 움찔: 옆으로 퍼지고 아래로 눌렸다가 탱 돌아와요
+    if(e.punch > 0){ e.punch = Math.max(0, e.punch - dt * 7); const k = Math.sin(e.punch * Math.PI) * 0.22 * Math.min(1.3, e.punch + .3), b0 = e.elite ? 1.35 : 1; e.ch.obj.scale.set(b0 * (1 + k), b0 * (1 - k * 0.9), b0 * (1 + k)); if(e.punch === 0) e.ch.obj.scale.setScalar(b0); }
   }
   enemies = enemies.filter(e => !e.gone);
 }
@@ -525,7 +532,7 @@ function damageEnemy(e, amt, o = {}){
   if(e.def && e.def.guard && o.fx !== undefined && e.stun <= 0 && e.freeze <= 0 && e.state !== 'wind'){
     const from = Math.atan2(o.fx - e.x, o.fz - e.z); if(Math.abs(angDiff(from, e.face)) < 0.9){ dmg *= 0.3; guarded = true; }
   }
-  e.hp -= dmg;
+  e.hp -= dmg; if(!o.dot && !e.boss) e.punch = crit ? 1.3 : 1;
   floaters.add(e.x, 2.4 * (e.boss ? e.scale * 0.8 : 1), e.z, Math.max(1, Math.round(dmg)) + '', guarded ? 'guard' : crit ? 'crit' : o.dot ? 'heal' : '');
   if(!o.dot){
     flash(e.ch, crit ? 0xFFE27A : 0xffffff, crit ? 1.4 : 1);
@@ -551,6 +558,7 @@ function damageEnemy(e, amt, o = {}){
 }
 function killEnemy(e){
   if(e.dead) return; e.dead = true; e.deadT = 1.6;
+  if(!e.boss){ const dx = e.x - P.x, dz = e.z - P.z, d = Math.hypot(dx, dz) || 1; e.fly = { vx: dx / d * 7, vz: dz / d * 7, vy: 5.5, y: 0, spin: (Math.random() < .5 ? -1 : 1) * 9 }; e.ch.obj.scale.setScalar(e.elite ? 1.35 : 1); }
   if(e.tg && tele.list.includes(e.tg)){ tele.remove(e.tg); tele.list.splice(tele.list.indexOf(e.tg), 1); }
   if(e.ring){ e.ch.obj.remove(e.ring); }
   unflash(e.ch);
