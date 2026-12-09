@@ -130,6 +130,16 @@ h3{font-size:17px;margin:30px 4px 12px}
 /* 화면 3종: 패드 761~1199 · PC ≥1200 에서 창을 넓게 */
 @media (min-width:1200px){.show{display:grid;grid-template-columns:minmax(0,1.9fr) minmax(320px,1fr);align-items:stretch}.show .stage{height:auto;min-height:420px;aspect-ratio:16/9}.show .info{padding:28px 28px 24px;align-self:center}.bar,main{max-width:min(1600px,100%)}main{padding:12px 32px 48px}.top{padding-left:32px;padding-right:32px}.list{grid-template-columns:repeat(3,minmax(0,1fr))}.hero{grid-template-columns:1.5fr 1fr}.hero .art{min-height:340px}}
 @media (min-width:761px) and (max-width:1199px){.bar,main{max-width:100%}main{padding:12px 24px 40px}.top{padding-left:24px;padding-right:24px}}
+.dm{padding:16px 18px}.dm .dh{display:flex;align-items:center;gap:10px;margin-bottom:10px}.dm .dh b{font-size:16px}.dm .dh small{margin-left:auto;font-size:12px;color:var(--txt-3)}
+.dm .fire{font-size:12px;font-weight:700;color:#C2410C;background:#FFEDD5;border-radius:999px;padding:3px 9px}
+.dm ul{list-style:none;margin:0;padding:0;display:grid;gap:8px}
+.dm li a{display:grid;grid-template-columns:64px 1fr auto;gap:12px;align-items:center;padding:8px 10px 8px 8px;border-radius:14px;background:var(--chip-bg);color:inherit;text-decoration:none}
+.dm li img{width:64px;aspect-ratio:16/10;object-fit:cover;border-radius:9px}
+.dm li b{display:block;font-size:14px}.dm li small{font-size:12px;color:var(--txt-3)}
+.dm li .pb{height:5px;border-radius:99px;background:rgba(127,127,140,.18);overflow:hidden;margin-top:6px}.dm li .pb i{display:block;height:100%;width:var(--p);background:linear-gradient(90deg,#5AC8FA,var(--accent));transition:width .6s}
+.dm li .ck{width:30px;height:30px;border-radius:50%;display:grid;place-items:center;font-weight:800;font-size:14px;background:rgba(127,127,140,.18);color:var(--txt-3)}
+.dm li.ok .ck{background:linear-gradient(135deg,#7BE495,#34C759);color:#fff}.dm li.ok .pb i{background:linear-gradient(90deg,#7BE495,#34C759)}
+.dm .all{margin:10px 2px 0;font-size:13px;color:var(--txt-2)}.dm .all.ok{color:#1E7A3A;font-weight:700}
 </style>
 <link rel="stylesheet" href="../shared/nook-glass.css">
 </head>
@@ -148,6 +158,9 @@ h3{font-size:17px;margin:30px 4px 12px}
       <div class="act"><a class="btn" id="shPlay" href="#">바로 하기</a><small id="shRec"></small></div>
     </div>
   </section>
+
+  <h3>오늘의 미션</h3>
+  <section class="card dm" id="daily"></section>
 
   <h3>게임 목록</h3>
   <div class="list" id="list"></div>
@@ -210,6 +223,44 @@ h3{font-size:17px;margin:30px 4px 12px}
   const want = new URLSearchParams(location.search).get('g') || (() => { try{ return localStorage.getItem('games.hub.sel'); }catch(e){ return null; } })();
   const start = G.findIndex(g => g.media === want || g.href === want || g.href === want + '/');
   pick(start >= 0 ? start : 0, false);
+  // 오늘의 미션: 날짜로 고른 3개, 오늘 처음 들른 때의 기록과 비교해서 세요
+  (() => {
+    const box = document.getElementById('daily'); if(!box) return;
+    const st = (key, f) => () => { const v = read(key); return v && v.stats ? +v.stats[f] || 0 : 0; };
+    const POOL = [
+      {g:'starshard', t:'별조각 원정 1번 떠나기', m:st('starshard.save.v1', 'runs'), n:1},
+      {g:'starshard', t:'해골 60마리 쓰러뜨리기', m:st('starshard.save.v1', 'kills'), n:60},
+      {g:'starshard', t:'구르기로 10번 피하기', m:st('starshard.save.v1', 'dodges'), n:10},
+      {g:'ink-garden', t:'잉크 정원 1판 지키기', m:st('inkgarden.v2', 'runs'), n:1},
+      {g:'ink-garden', t:'잉크 얼룩 150개 지우기', m:st('inkgarden.v2', 'kills'), n:150},
+      {g:'one-stroke', t:'퍼즐 3개 풀기', m:st('onestroke.v1', 'solved'), n:3},
+      {g:'one-stroke', t:'청소 로봇으로 200칸 지나기', m:st('onestroke.v1', 'steps'), n:200},
+      {g:'workshop', t:'작업실 탐험 1번 하기', m:st('workshop.v1', 'runs'), n:1},
+      {g:'workshop', t:'먼지 괴물 25마리 치우기', m:st('workshop.v1', 'kills'), n:25},
+      {g:'metronome', t:'노래 2곡 달리기', m:st('metrorun.v1', 'plays'), n:2},
+      {g:'metronome', t:'음표 300개 맞히기', m:st('metrorun.v1', 'notes'), n:300},
+      {g:'metronome', t:'완벽 판정 120번', m:st('metrorun.v1', 'perfect'), n:120},
+    ];
+    const d = new Date(), day = `${d.getFullYear()}-${d.getMonth() + 1}-${d.getDate()}`;
+    let seed = 0; for(const c of day) seed = (seed * 31 + c.charCodeAt(0)) >>> 0;
+    const rnd = () => (seed = (seed * 1664525 + 1013904223) >>> 0) / 4294967296;
+    const order = POOL.map((x, i) => [rnd(), i]).sort((a, b) => a[0] - b[0]).map(x => POOL[x[1]]), pickM = [], used = new Set();
+    for(const x of order){ if(pickM.length >= 3) break; if(used.has(x.g)) continue; used.add(x.g); pickM.push(x); } // 서로 다른 게임 3개
+    const KEY = 'games.daily.v1'; let D = {}; try{ D = JSON.parse(localStorage.getItem(KEY)) || {}; }catch(e){}
+    if(D.day !== day){
+      const y = new Date(d - 864e5), yd = `${y.getFullYear()}-${y.getMonth() + 1}-${y.getDate()}`;
+      const streak = D.allDay === yd ? D.streak || 0 : 0;
+      D = {day, base:Object.fromEntries(pickM.map(x => [x.t, x.m()])), streak, allDay:D.allDay || ''};
+    }
+    const rows = pickM.map(x => { const g = G.find(y => y.id === x.g) || {}; const have = Math.max(0, x.m() - (D.base[x.t] ?? x.m())); return {x, g, have, ok:have >= x.n}; });
+    const all = rows.every(r => r.ok);
+    if(all && D.allDay !== day){ D.allDay = day; D.streak = (D.streak || 0) + 1; }
+    try{ localStorage.setItem(KEY, JSON.stringify(D)); }catch(e){}
+    const left = (() => { const n = new Date(d); n.setHours(24, 0, 0, 0); const h = Math.floor((n - d) / 36e5), m = Math.floor((n - d) / 6e4) % 60; return h ? `${h}시간 ${m}분 남음` : `${m}분 남음`; })();
+    box.innerHTML = `<div class="dh"><b>오늘 할 일 3가지</b>${D.streak ? `<span class="fire">${D.streak}일 연속</span>` : ''}<small>${left}</small></div>
+      <ul>${rows.map(r => `<li class="${r.ok ? 'ok' : ''}"><a href="${esc(r.g.href || '#')}"><img src="media/${esc(r.g.media || 'ink')}.jpg" alt=""><div><b>${esc(r.x.t)}</b><small>${esc(r.g.n || '')} · ${Math.min(r.have, r.x.n)}/${r.x.n}</small><div class="pb" style="--p:${Math.min(100, Math.round(r.have / r.x.n * 100))}%"><i></i></div></div><span class="ck">${r.ok ? '✓' : ''}</span></a></li>`).join('')}</ul>
+      <p class="all${all ? ' ok' : ''}">${all ? '오늘 미션을 모두 끝냈어요. 내일 새 미션이 열려요' : '세 가지를 모두 끝내면 연속 기록이 하루 늘어요. 오늘 이 화면을 연 뒤부터 세요'}</p>`;
+  })();
   const mine = document.getElementById('mine');
   const p = total ? Math.round(got / total * 100) : 0;
   // 게임방 칭호: 모든 게임 업적을 합쳐 오르는 단계
