@@ -142,6 +142,9 @@ const levelCache = {};
 function targetT(L){ return Math.round(L.cells.size * .7 + 4); }
 function canReverse(L){ if(!L.end && !(L.solution && L.solution.length)) return false; for(const c of L.cells.values()) if(c.belt !== undefined || c.turn || c.wax || c.gate !== undefined || c.key !== undefined || c.door !== undefined) return false; return true; }
 function revLevel(L){ const sol = L.solution ? L.solution.slice().reverse() : null; return {...L, start:L.end || sol[0], end:L.end ? L.start : L.end, solution:sol || L.solution}; }
+const DARK_R = 1.75; // 불 끄고 청소: 로봇 둘레 1.75칸만 보여요
+function startDark(wi, li){ startLevel(wi, li); cur.dark = true; ghost = null; $('lvName').textContent += ' · 🔦'; $('tip').textContent = '불이 꺼졌어요. 로봇 손전등 둘레만 보여요. 길을 기억하며 모든 칸을 지나요.';
+  if(!save.stats.darkSeen){ save.stats.darkSeen = 1; persist(); setTimeout(() => toastTip('불 끄고 청소: 손전등 둘레만 보여요 · 다섯 방마다 힌트 1개'), 600); } }
 function startRev(wi, li){ const L0 = getLevel(wi, li); startLevel(wi, li, false, {L:revLevel(L0), rev:true}); }
 function getLevel(wi, li){
   const id = wi + '-' + li; if(levelCache[id]) return levelCache[id];
@@ -606,6 +609,7 @@ function win(){
     { const old = save.ghosts && save.ghosts[id], oldT = old ? old.t[old.t.length - 1] / 10 : Infinity;
       if(old && secs < oldT - .05){ save.stats.ghostWins = (save.stats.ghostWins || 0) + 1; if(save.stats.ghostWins >= 5) grant('ghost5'); unlockedNow.push(`최고 기록 유령을 ${(oldT - secs).toFixed(1)}초 앞질렀어요`); }
       if(secs < oldT){ save.ghosts = save.ghosts || {}; pathT.length = path.length; save.ghosts[id] = {p:path.slice(), t:pathT.slice()}; } }
+    if(cur.dark){ save.darkDone = save.darkDone || {}; if(!save.darkDone[id]){ save.darkDone[id] = 1; const n = Object.keys(save.darkDone).length; save.stats.darkRooms = n; unlockedNow.push(`🔦 불 끄고 정리한 방 ${n}개`); grant('dark1'); if(n >= 12) grant('dark12'); if(n % 5 === 0){ save.hints++; unlockedNow.push('불 끄고 다섯 방 · 힌트 1개'); } } }
     if(bfly && bfly.got){ const n = save.stats.butterflies = (save.stats.butterflies || 0) + 1; unlockedNow.push(`🦋 나비 손님을 잡았어요 (${n}마리째)`); grant('bfly1'); if(n % 8 === 0){ save.hints++; unlockedNow.push('나비 8마리마다 힌트 +1'); } if(n >= 20) grant('bfly20'); }
     { const dn = decorCount(); if(dn > (save.decorN || 0)){ unlockedNow.push(`🪴 창틀에 새 소품: ${DECOR.slice(save.decorN || 0, dn).map(d => d.n).join(' · ')}`); save.decorN = dn; save.stats.decor = dn; grant('decor1'); if(dn >= DECOR.length) grant('decorAll'); } }
     if(!prev && (save.stats.solved % 3 === 0)){ save.hints++; unlockedNow.push('퍼즐 3개를 풀어서 힌트 1개를 받았어요'); }
@@ -707,6 +711,7 @@ function showClear(secs, stars){
   const nx = nextLevel();
   $('nextBtn').hidden = cur.daily || cur.custom || !nx;
   { const rb = $('revBtn'), ok = !cur.daily && (!cur.custom || cur.custom.rev) && canReverse(L), id = cur.wi + '-' + cur.li; rb.hidden = !ok; if(ok) rb.textContent = cur.custom ? '↺ 거꾸로 다시' : (save.revDone && save.revDone[id] ? '↺ 거꾸로 도전 ✓' : '↺ 거꾸로 도전'); }
+  { const db = $('darkBtn'), id = cur.wi + '-' + cur.li, ok = !cur.daily && !cur.custom && !(cur.wi === 0 && cur.li < 3) && !!save.stars[id]; db.hidden = !ok; if(ok) db.textContent = cur.dark ? '🔦 불 끄고 다시' : (save.darkDone && save.darkDone[id] ? '🔦 불 끄고 도전 ✓' : '🔦 불 끄고 도전'); }
   $('toLevelsBtn').textContent = cur.custom && cur.custom.rev ? '목록' : cur.custom ? (cur.custom.gal ? '공방 갤러리' : '정리 공방') : cur.daily ? '처음으로' : '목록';
   showOnly('scrClear', true);
 }
@@ -739,6 +744,8 @@ const ACH = [
   {id:'bfly20', name:'나비 박사', desc:'나비 손님 20마리 잡기'},
   {id:'bolt20', name:'번개 청소부', desc:'번개 목표 시간 안에 방 20개 정리하기'},
   {id:'rev1', name:'뒤로 걷기', desc:'다 푼 방을 거꾸로 청소하기'},
+  {id:'dark1', name:'손전등 청소부', desc:'다 푼 방을 불 끄고 정리하기'},
+  {id:'dark12', name:'어둠 속 지도', desc:'서로 다른 방 12개를 불 끄고 정리하기'},
   {id:'rev15', name:'거울 속 청소부', desc:'서로 다른 방 15개를 거꾸로 청소하기'},
   {id:'pathPic', name:'내 붓길 액자', desc:'다 푼 방의 붓길을 그림으로 저장하기'},
   {id:'first', name:'첫 정리', desc:'퍼즐 하나 풀기'},
@@ -1042,6 +1049,10 @@ function drawBoard(dt){
     if(state === 'play' && flow.ok && flow.last && path.length > 1 && path.length < 300){ const left = 1 - (performance.now() - flow.last) / (FLOW_GAP * 1000);
       if(left > 0){ ctx.save(); ctx.strokeStyle = left < .3 ? '#FF9500' : '#00B3A4'; ctx.globalAlpha = .75; ctx.lineWidth = Math.max(2, cell * .045); ctx.lineCap = 'round'; ctx.beginPath(); ctx.arc(bx2, by2, cell * .46, -Math.PI / 2, -Math.PI / 2 + TAU * left); ctx.stroke(); ctx.restore(); }
       else if(flow.ok){ flow.ok = false; if(!save.stats.flowTip && path.length >= 4){ save.stats.flowTip = 1; persist(); toastTip('청록 고리는 흐름이에요 · 멈추지 않고 끝까지 그리면 보너스예요'); } } } }
+  // 불 끄고 청소: 손전등 둘레만 밝아요
+  if(cur && cur.dark && state === 'play' && botP){ ctx.save(); const r0 = cell * DARK_R * .6, r1 = cell * DARK_R, g = ctx.createRadialGradient(botP.x, botP.y, r0, botP.x, botP.y, r1);
+    g.addColorStop(0, 'rgba(18,20,36,0)'); g.addColorStop(1, 'rgba(18,20,36,.96)'); ctx.fillStyle = g; ctx.fillRect(0, 0, W, H);
+    ctx.strokeStyle = 'rgba(255,226,122,.55)'; ctx.lineWidth = 2; ctx.setLineDash([3, 6]); ctx.beginPath(); ctx.arc(botP.x, botP.y, r1 * .82, 0, TAU); ctx.stroke(); ctx.setLineDash([]); ctx.restore(); }
   // 다음에 갈 수 있는 칸 표시
   if(state === 'play' && path.length === 1){
     const [cx, cy] = parse(headCell());
@@ -1374,7 +1385,8 @@ function showRule(rule){
 }
 $('ruleOk').onclick = () => { if(ruleShown){ save.seenRule[ruleShown] = 1; persist(); } $('scrRule').classList.remove('on'); state = 'play'; sfx('ui'); };
 $('nextBtn').onclick = () => { const n = nextLevel(); if(n) startLevel(n[0], n[1]); };
-$('retryBtn').onclick = () => cur.custom && cur.custom.rev ? startLevel(cur.wi, cur.li) : startLevel(cur.wi, cur.li, cur.daily);
+$('retryBtn').onclick = () => cur.custom && cur.custom.rev ? startLevel(cur.wi, cur.li) : cur.dark ? startDark(cur.wi, cur.li) : startLevel(cur.wi, cur.li, cur.daily);
+$('darkBtn').onclick = () => startDark(cur.wi, cur.li);
 $('revBtn').onclick = () => startRev(cur.wi, cur.li);
 $('toLevelsBtn').onclick = () => { if(cur.custom && cur.custom.rev){ state = 'menu'; openLevels(cur.wi); return; } if(cur.custom){ state = 'menu'; cur.custom.gal ? openGallery() : openMaker(); return; } if(cur.daily){ state = 'menu'; showOnly('scrTitle'); } else openLevels(cur.wi); };
 
@@ -1472,5 +1484,5 @@ $('mkGallery').onclick = () => { audio(); sfx('ui'); openGallery(); };
 { const q = new URLSearchParams(location.search).get('room'), d = q && mkDecode(q); if(d){ const Lv = mkLevel(d), sol = window.OSGen ? OSGen.solve(Lv, [Lv.start], 300000) : null; if(sol){ Lv.solution = [Lv.start].concat(sol); setTimeout(() => startLevel(0, 0, false, {L:Lv, guest:true, code:q}), 300); } } }
 if(window.GameRank) GameRank.init('one-stroke').then(r => { if(!r) return; showOnly('scrRank'); if(r.error) toastTip(r.error); });
 requestAnimationFrame(loop);
-window.__os = {get bfly(){ return bfly; }, startRev, canReverse, get maker(){ return makerState; }, openMaker, openGallery, catRooms, playCode, mkDecode, sfx, stepSound, get state(){ return state; }, canEnter, tryMove, headCell, get done(){ return stepsDone() >= totalNeeded(); }, get L(){ return L; }, get stamps(){ return stamps; }, get ghost(){ return ghost; }, stampState, get path(){ return path; }, get save(){ return save; }, start:(w, l, d) => startLevel(w, l, d), solve:() => { const sol = L.solution; for(let i = path.length; i < sol.length; i++){ if(L.cells.get(sol[i - 1]).portal !== undefined && L.cells.get(sol[i - 1]).pair === sol[i] && path[path.length - 1] === sol[i]) continue; tryMove(sol[i]); } }, gen:generate, getLevel, hint, completeFrom};
+window.__os = {get bfly(){ return bfly; }, startRev, startDark, canReverse, get maker(){ return makerState; }, openMaker, openGallery, catRooms, playCode, mkDecode, sfx, stepSound, get state(){ return state; }, canEnter, tryMove, headCell, get done(){ return stepsDone() >= totalNeeded(); }, get L(){ return L; }, get stamps(){ return stamps; }, get ghost(){ return ghost; }, stampState, get path(){ return path; }, get save(){ return save; }, start:(w, l, d) => startLevel(w, l, d), solve:() => { const sol = L.solution; for(let i = path.length; i < sol.length; i++){ if(L.cells.get(sol[i - 1]).portal !== undefined && L.cells.get(sol[i - 1]).pair === sol[i] && path[path.length - 1] === sol[i]) continue; tryMove(sol[i]); } }, gen:generate, getLevel, hint, completeFrom};
 })();

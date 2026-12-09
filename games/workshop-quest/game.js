@@ -26,8 +26,8 @@ const AREAS = [
   {name:'창고 입구', desc:'먼지와 녹슨 못이 굴러다녀요', floor:'#FFFFFF', alt:'#F6F7FA', wall:'#D9DCE4', mat:'bolt', foes:['dust', 'nail', 'moth'], boss:'dustking'},
   {name:'목공방', desc:'나무좀과 톱밥 유령이 살아요', floor:'#FFF9F1', alt:'#FBF1E2', wall:'#E7D3B8', mat:'wood', foes:['nail', 'worm', 'sawdust', 'fire', 'moth', 'tape', 'shadow'], boss:'sawbot'},
   {name:'타일방', desc:'깨진 타일 조각이 몰려다녀요', floor:'#F5FAFF', alt:'#E8F2FE', wall:'#C9DCF2', mat:'tile', foes:['shard', 'worm', 'slime', 'sawdust', 'mole', 'glue', 'shadow'], boss:'golem'},
-  {name:'페인트실', desc:'물감 방울이 튀고 번져요', floor:'#FFF6F8', alt:'#FDE8EE', wall:'#F2CCD8', mat:'paint', foes:['drop', 'slime', 'shard', 'robo', 'mole', 'glue', 'magnet', 'roller'], boss:'octo'},
-  {name:'다락 기계실', desc:'고장 난 기계들이 깨어나요', floor:'#F8F7FF', alt:'#EEEBFD', wall:'#D8D2F2', mat:'gear', foes:['robo', 'drop', 'fire', 'sawdust', 'spark', 'tape', 'magnet', 'roller'], boss:'mainbot'}
+  {name:'페인트실', desc:'물감 방울이 튀고 번져요', floor:'#FFF6F8', alt:'#FDE8EE', wall:'#F2CCD8', mat:'paint', foes:['drop', 'slime', 'oil', 'shard', 'robo', 'mole', 'glue', 'magnet', 'roller'], boss:'octo'},
+  {name:'다락 기계실', desc:'고장 난 기계들이 깨어나요', floor:'#F8F7FF', alt:'#EEEBFD', wall:'#D8D2F2', mat:'gear', foes:['robo', 'drop', 'oil', 'fire', 'sawdust', 'spark', 'tape', 'magnet', 'roller'], boss:'mainbot'}
 ];
 const FLOORS_PER = 4, TOTAL_FLOORS = AREAS.length * FLOORS_PER;
 // 적: hp, atk, def, xp, 행동(chase/ranged/split/wander/fast/lunge/glue/pull), 색
@@ -49,6 +49,7 @@ const FOES = {
   shadow: {name:'따라쟁이 그림자', hp:16, atk:6, def:1, xp:9, ai:'copy', col:'#3A3550'},
   mole:   {name:'뿅 두더지', hp:15, atk:7, def:1, xp:9, ai:'burrow', col:'#9A6B4A'},
   fire:   {name:'폭죽 상자', hp:12, atk:9, def:1, xp:8, ai:'fuse', col:'#E0352B'},
+  oil:    {name:'기름 깡통', hp:14, atk:4, def:2, xp:10, ai:'oiler', col:'#5B6B7A'},
   nest:   {name:'먼지 둥지', hp:16, atk:0, def:2, xp:9, ai:'nest', col:'#A88A64'},
   dustking:{name:'먼지 군주', hp:72, atk:7, def:2, xp:60, ai:'boss', col:'#7D808A', boss:true, size:1.9},
   sawbot: {name:'톱날 기계', hp:150, atk:12, def:4, xp:90, ai:'boss', col:'#B0712F', boss:true, size:1.9},
@@ -182,7 +183,9 @@ const ACH = [
   {id:'rollDodge8', name:'비켜 서기', desc:'페인트 롤러의 돌진을 누적 8번 피해요'},
   {id:'rollDizzy', name:'어지러울 때 한 방', desc:'벽에 부딪혀 어지러운 페인트 롤러를 물리쳐요'},
   {id:'bonk10', name:'두더지 잡기 명수', desc:'뿅 두더지가 솟은 바로 그 턴에 누적 10번 때려요'},
-  {id:'nest5', name:'둥지 털이', desc:'먼지 둥지를 누적 5개 부숴요'}
+  {id:'nest5', name:'둥지 털이', desc:'먼지 둥지를 누적 5개 부숴요'},
+  {id:'oil8', name:'기름 잠그기', desc:'기름 깡통을 누적 8개 쓰러뜨려요'},
+  {id:'oilQuick5', name:'한 방울도 못 줘', desc:'한 번도 기름칠을 못 한 기름 깡통을 누적 5개 쓰러뜨려요'}
 ];
 
 /* ───────── 소리 ───────── */
@@ -571,6 +574,7 @@ function killFoe(f){
   if(setBrand() === 'iron' && run.hp < maxHp()){ run.hp = Math.min(maxHp(), run.hp + 3); texts.push({x:run.x + .5, y:run.y - .3, v:'+3', t:.7, c:'#34C759'}); }
   if(f.kind === 'nest'){ save.stats.nests = (save.stats.nests || 0) + 1; if(save.stats.nests >= 5) grant('nest5'); for(const o of foes) if(o.mom === f && !o.dead){ o.mom = null; } }
   if(f.kind === 'fire'){ save.stats.fires = (save.stats.fires || 0) + 1; if(!f.blasted && f.fuseT > 0){ save.stats.fireDefuse = (save.stats.fireDefuse || 0) + 1; texts.push({x:f.x + .5, y:f.y - .6, v:'불 껐어요', t:.8, c:'#5AC8FA'}); } }
+  if(f.kind === 'oil'){ save.stats.oilers = (save.stats.oilers || 0) + 1; if(save.stats.oilers >= 8) grant('oil8'); if(!f.oiled){ save.stats.oilQuick = (save.stats.oilQuick || 0) + 1; if(save.stats.oilQuick >= 5) grant('oilQuick5'); texts.push({x:f.x + .5, y:f.y - .6, v:'기름 잠갔어요', t:.8, c:'#5B6B7A'}); } }
   if(f.kind === 'mole') save.stats.moles = (save.stats.moles || 0) + 1;
   if(f.kind === 'shadow'){ save.stats.shadows = (save.stats.shadows || 0) + 1; if(f.blocked){ save.stats.shadowPin = (save.stats.shadowPin || 0) + 1; if(save.stats.shadowPin >= 5) grant('shadow5'); } }
   if(f.kind === 'roller'){ save.stats.rollers = (save.stats.rollers || 0) + 1; if(f.dizzy){ save.stats.rollDizzyK = (save.stats.rollDizzyK || 0) + 1; grant('rollDizzy'); } }
@@ -844,6 +848,17 @@ function foeTurn(f){
       if(!save.stats.fireSeen){ save.stats.fireSeen = 1; toast('폭죽 상자에 불이 붙었어요 · 2턴 뒤 둘레 한 칸이 펑! 떨어지거나 적을 옆에 몰아 두세요', true); persist(); } return; }
     f.slow = !f.slow; if(f.slow) return; if(!seesMe){ wander(f); return; } stepFoe(f); return;
   }
+  if(f.ai === 'oiler'){ // 기름 깡통: 두세 칸 거리를 두고 다니며 세 턴마다 둘레 3칸 안 다친 적을 기름칠해 30% 고쳐요
+    if(dist === 1){ foeHit(f); return; }
+    if(!seesMe && dist > 8){ wander(f); return; }
+    f.cd--; if(f.cd <= 0){ let best = null, bk = 1; for(const o of foes){ if(o.dead || o === f || o.boss || o.hp >= o.max || Math.max(Math.abs(o.x - f.x), Math.abs(o.y - f.y)) > OIL_R) continue; const k = o.hp / o.max; if(k < bk){ bk = k; best = o; } }
+      if(best){ const h = Math.max(2, Math.ceil(best.max * OIL_K)); best.hp = Math.min(best.max, best.hp + h); f.cd = OIL_CD; f.oiled = true; save.stats.oilHeals = (save.stats.oilHeals || 0) + 1; sfx('ui');
+        texts.push({x:best.x + .5, y:best.y - .4, v:'+' + h, t:.8, c:'#34C759'}); fx.push({ring:true, x:best.x + .5, y:best.y + .5, t:.35, max:.35, c:'#F2C14E'});
+        const ax = f.x + .5, ay = f.y + .5, bx = best.x + .5, by = best.y + .5; for(let i = 0; i <= 8; i++){ const k = i / 8; fx.push({x:ax + (bx - ax) * k, y:ay + (by - ay) * k - Math.sin(k * Math.PI) * .6, vx:0, vy:.3, t:.45, c:'#F2C14E', r:2.5}); }
+        if(!save.stats.oilSeen){ save.stats.oilSeen = 1; toast('기름 깡통이 다친 적을 고쳐요 · 먼저 쫓아가 쓰러뜨려요', true); persist(); } return; } }
+    if(dist <= 2){ let bx = f.x, by = f.y, bd = dist; for(const [mx, my] of [[1, 0], [-1, 0], [0, 1], [0, -1]]){ const nx = f.x + mx, ny = f.y + my; if(!walk(nx, ny) || foeAt(nx, ny) || (nx === run.x && ny === run.y)) continue; const d = Math.abs(run.x - nx) + Math.abs(run.y - ny); if(d > bd){ bd = d; bx = nx; by = ny; } } f.x = bx; f.y = by; return; }
+    if(dist > 4) stepFoe(f); return;
+  }
   if(f.ai === 'nest'){ // 움직이지 않아요. 가까이 오면 네 턴마다 먼지 뭉치를 하나 낳아요(한 번에 셋까지)
     if(dist > 9 && !seesMe) return;
     f.cd--; if(f.cd > 0) return; f.cd = 4;
@@ -984,6 +999,7 @@ function foeHit(f){ f.lunge = .12; f.ldir = [Math.sign(run.x - f.x), Math.sign(r
   if(charmIs('thorn') && state === 'play' && !f.dead){ const d = 3 + Math.floor(run.floor / 2); f.hp -= d; f.flash = .15; texts.push({x:f.x + (f.boss ? 1 : .5), y:f.y - .2, v:'따끔 ' + d, t:.8, c:CHARMS.thorn.col}); fx.push({ring:true, x:f.x + .5, y:f.y + .5, t:.25, max:.25, c:CHARMS.thorn.col});
     if(f.hp <= 0){ killFoe(f); save.stats.thornKills = (save.stats.thornKills || 0) + 1; if(save.stats.thornKills >= 10) grant('thorn10'); } } }
 const GUARD_T = 20, CLOCK_T = 4;
+const OIL_R = 3, OIL_K = .3, OIL_CD = 3; // 기름 깡통: 3칸 안, 30% 고침, 3턴마다
 function hurt(d, who){
   if(setBrand() === 'paint' && Math.random() < .2){ texts.push({x:run.x + .5, y:run.y, v:'흘림!', t:.8, c:BRANDS.paint.col}); fx.push({ring:true, x:run.x + .5, y:run.y + .5, t:.3, max:.3, c:BRANDS.paint.col}); sfx('ui'); return; }
   if(run.hp - d <= 0 && run.hp > 1 && charmIs('plaster') && !run.plasterUsed){ run.plasterUsed = true; d = run.hp - 1; save.stats.plasterSaves = (save.stats.plasterSaves || 0) + 1; if(save.stats.plasterSaves >= 3) grant('plaster3');
@@ -1393,6 +1409,13 @@ function drawFoe0(f, x, y, s, t){
       ctx.strokeStyle = 'rgba(214,190,130,.9)'; ctx.lineWidth = sz * .035; ctx.lineCap = 'round';
       for(let i = 0; i < 3; i++){ const bx = -sz * .22 + i * sz * .22, l = sz * (.08 + .06 * (.5 + .5 * Math.sin(t * 2 + i * 2))); ctx.beginPath(); ctx.moveTo(bx, sz * .25); ctx.lineTo(bx, sz * .25 + l); ctx.stroke(); ctx.fillStyle = 'rgba(214,190,130,.9)'; ctx.beginPath(); ctx.arc(bx, sz * .25 + l, sz * .03, 0, TAU); ctx.fill(); }
       break; }
+    case 'oil': { // 기름 깡통: 회색 깡통 + 빨간 띠 + 긴 주둥이, 기름칠 직전엔 주둥이 끝에 노란 방울
+      ctx.fillStyle = f.flash > 0 ? '#FFFFFF' : '#7A8A99'; rr(-sz * .24, -sz * .2 + wob, sz * .48, sz * .44, sz * .06); ctx.fill(); ctx.strokeStyle = '#3E4A55'; ctx.lineWidth = Math.max(1.2, sz * .03); ctx.stroke();
+      ctx.fillStyle = '#E0352B'; ctx.fillRect(-sz * .24, -sz * .02 + wob, sz * .48, sz * .1);
+      ctx.strokeStyle = '#3E4A55'; ctx.lineWidth = Math.max(2, sz * .05); ctx.lineCap = 'round'; ctx.beginPath(); ctx.moveTo(sz * .12, -sz * .2 + wob); ctx.lineTo(sz * .38, -sz * .42 + wob); ctx.stroke();
+      ctx.beginPath(); ctx.arc(-sz * .04, -sz * .26 + wob, sz * .1, Math.PI, 0); ctx.stroke();
+      if(f.cd <= 1){ ctx.fillStyle = '#F2C14E'; ctx.beginPath(); ctx.arc(sz * .4, -sz * .36 + wob + Math.abs(Math.sin(t * 6)) * sz * .06, sz * .06, 0, TAU); ctx.fill(); }
+      ctx.fillStyle = 'rgba(255,255,255,.45)'; rr(-sz * .19, -sz * .16 + wob, sz * .06, sz * .3, sz * .03); ctx.fill(); break; }
     case 'nest': { // 엮은 지푸라기 둥지 + 안에 먼지 뭉치 셋, 낳기 직전엔 들썩
       const pul = f.cd === 1 ? Math.abs(Math.sin(t * 12)) * .08 : 0; ctx.save(); ctx.scale(1 + pul, 1 - pul * .6);
       ctx.fillStyle = f.flash > 0 ? '#FFFFFF' : '#A88A64'; ctx.beginPath(); ctx.ellipse(0, sz * .14, sz * .42, sz * .22, 0, 0, TAU); ctx.fill();
