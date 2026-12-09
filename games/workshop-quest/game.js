@@ -152,6 +152,8 @@ const ACH = [
   {id:'charm5', name:'부적 수집가', desc:'부적 다섯 가지를 모두 차 봐요'},
   {id:'dice40', name:'여섯 눈의 행운', desc:'행운 주사위를 지닌 채 치명타를 누적 40번 터뜨려요'},
   {id:'piggy150', name:'티끌 모아 태산', desc:'돼지 저금통 이자로 동전을 누적 150개 받아요'},
+  {id:'forge5', name:'대장장이 손', desc:'불 지핀 화로에서 연장을 누적 5번 단련해요'},
+  {id:'forgeRisk', name:'아슬아슬한 담금질', desc:'화로에서 단련한 뒤 체력이 20% 이하로 남아요'},
   {id:'gear15', name:'맞물린 톱니', desc:'톱니 리듬이 3칸 다 돈 채로 적을 15번 더 쓰러뜨려요'},
   {id:'slam15', name:'코너로 몰아붙이기', desc:'권투 장갑으로 적을 벽에 15번 쾅 부딪혀요'},
   {id:'charmAll', name:'부적 상자 완성', desc:'부적 여덟 가지를 모두 차 봐요'},
@@ -377,7 +379,7 @@ function buildFloor(){
     for(let i = 0; i < 4; i++){ const r = pick(rooms), x = r.x + ri(0, r.w - 1), y = r.y + ri(0, r.h - 1); if(map[y * mw + x] === 1 && !itemAt(x, y)) items.push({x, y, k:'gold', v:Math.round((ri(3, 8) + run.floor) * (modIs('dark') ? 1.6 : 1))}); }
     // 방 사건: 커피 머신, 수상한 공구함, 도전의 종 (2층부터 한 층에 하나쯤)
     if(run.floor >= 3 && R() < .32){ for(let k = 0; k < 20; k++){ const r = pick(rooms.slice(1)); if(!r) break; const x = r.x + ri(1, Math.max(1, r.w - 2)), y = r.y + ri(1, Math.max(1, r.h - 2)); if(map[y * mw + x] === 1 && !itemAt(x, y) && !foeAt(x, y)){ items.push({x, y, k:'ev', ev:'shop'}); break; } } }
-    if(run.floor >= 2 && R() < .65){ const ev = pick(['machine', 'toolbox', 'bell', 'well', 'anvil', 'gacha', 'tmap', 'bounty', 'statue', 'clock', 'whet']); for(let k = 0; k < 20; k++){ const r = pick(rooms.slice(1)); if(!r) break; const x = r.x + ri(1, Math.max(1, r.w - 2)), y = r.y + ri(1, Math.max(1, r.h - 2)); if(map[y * mw + x] === 1 && !itemAt(x, y) && !foeAt(x, y)){ items.push({x, y, k:'ev', ev}); break; } } }
+    if(run.floor >= 2 && R() < .65){ const ev = pick(['machine', 'toolbox', 'bell', 'well', 'anvil', 'gacha', 'tmap', 'bounty', 'statue', 'clock', 'whet', 'forge']); for(let k = 0; k < 20; k++){ const r = pick(rooms.slice(1)); if(!r) break; const x = r.x + ri(1, Math.max(1, r.w - 2)), y = r.y + ri(1, Math.max(1, r.h - 2)); if(map[y * mw + x] === 1 && !itemAt(x, y) && !foeAt(x, y)){ items.push({x, y, k:'ev', ev}); break; } } }
   }
   run.floorTurns = 0; run.stuck = 0; run.wellAtk = 0; run.guardT = 0; run.freezeT = 0; run.plasterUsed = false; goo.clear();
   if(run.mod){ const m = FLOOR_MODS[run.mod]; setTimeout(() => toast(`${m.ic} ${run.floor}층 ${m.name} · ${m.desc}`, true), 900); save.stats.mods = save.stats.mods || {}; save.stats.mods[run.mod] = 1; save.stats.modFloors = (save.stats.modFloors || 0) + 1; if(Object.keys(save.stats.mods).length >= 4) grant('mods4'); }
@@ -454,7 +456,7 @@ function playerAct(dx, dy){
   endTurn();
 }
 let bumpT = 0, bumpDir = [0, 0], shake = 0;
-const GEAR_K = .2, GEAR_T = 4;
+const GEAR_K = .2, GEAR_T = 4, FORGE_COST = .25, FORGE_PLUS = 2;
 function attack(f, mult = 1, pierce = false){
   if(f.ai === 'burrow' && f.under !== false){ texts.push({x:f.x + .5, y:f.y - .2, v:'땅속이에요', t:.7, c:'#8A6A4A'}); fx.push({ring:true, x:f.x + .5, y:f.y + .5, t:.2, max:.2, c:'#8A6A4A'}); sfx('ui'); return; }
   if(f.ai === 'burrow' && f.upT === 3){ mult *= 2; save.stats.moleBonk = (save.stats.moleBonk || 0) + 1; if(save.stats.moleBonk >= 10) grant('bonk10'); texts.push({x:f.x + .5, y:f.y - .45, v:'딱 맞췄어요!', t:.8, c:'#C98A5A'}); }
@@ -675,6 +677,14 @@ function roomEvent(it){
     const n = foes.filter(f => !f.dead && !f.boss).length;
     toast(`🕰️ 낡은 괘종시계 · 째깍! ${n ? `적 ${n}마리가 ${CLOCK_T}턴 동안 멈췄어요` : '멈출 적이 없지만 시간이 느려졌어요'}`, true); log('괘종시계 태엽을 감았어요 · 시간이 멈춰요');
     save.stats.clocks = (save.stats.clocks || 0) + 1; persist(); updateHud(); return; }
+  if(it.ev === 'forge'){ // 불 지핀 화로: 최대 체력 25%를 땀으로 바쳐 지금 든 연장을 +2 단련해요(체력이 모자라면 못 써요)
+    const cost = Math.max(2, Math.ceil(maxHp() * FORGE_COST));
+    if(run.hp <= cost){ if(!it.warned){ it.warned = 1; toast(`🔥 불 지핀 화로 · 체력이 ${cost + 1} 넘어야 연장을 달굴 수 있어요`, true); } return; }
+    items.splice(items.indexOf(it), 1); run.hp -= cost; run.weapon.plus = (run.weapon.plus || 0) + FORGE_PLUS; sfx('crit'); shake = Math.max(shake, .3);
+    texts.push({x:x + .5, y:y - .2, v:'-' + cost, t:.8, c:'#E0352B'}); texts.push({x:x + .5, y:y - .7, v:'공격 +' + FORGE_PLUS, t:1, c:'#FF9500', big:true});
+    for(let i = 0; i < 16; i++){ const a = -Math.PI * (.1 + Math.random() * .8); fx.push({x:x + .5, y:y + .4, vx:Math.cos(a) * 4, vy:Math.sin(a) * 4, t:.6, c:['#FF9500', '#FFD23F', '#E0352B'][i % 3], r:2.4}); }
+    toast(`🔥 불 지핀 화로 · 땅! 땅! ${J(run.weapon.name, '이', '가')} 단련되어 공격 +${FORGE_PLUS} (체력 -${cost})`, true); log(`화로에서 ${J(run.weapon.name, '을', '를')} 달궈 두드렸어요`);
+    save.stats.forges = (save.stats.forges || 0) + 1; if(save.stats.forges >= 5) grant('forge5'); if(run.hp <= Math.ceil(maxHp() * .2)) grant('forgeRisk'); persist(); updateHud(); return; }
   if(it.ev === 'whet'){ // 숫돌: 연장을 갈면 다음 공격 12번이 40% 더 아파요(층을 내려가도 이어져요)
     items.splice(items.indexOf(it), 1); run.sharpN = (run.sharpN || 0) + WHET_N; sfx('gold'); shake = Math.max(shake, .15);
     for(let i = 0; i < 10; i++){ const a = -Math.PI * (.2 + Math.random() * .6); fx.push({x:x + .5, y:y + .4, vx:Math.cos(a) * 3, vy:Math.sin(a) * 3, t:.5, c:i % 2 ? '#FFD23F' : '#FFFFFF', r:2}); }
@@ -1512,6 +1522,15 @@ function drawItem(it, x, y, s){
     ctx.fillStyle = '#FFF8E8'; ctx.beginPath(); ctx.arc(0, -s * .24, s * .12, 0, TAU); ctx.fill(); ctx.strokeStyle = '#C9A04A'; ctx.lineWidth = 2; ctx.stroke();
     ctx.strokeStyle = '#3A2A1A'; ctx.lineWidth = 1.6; ctx.beginPath(); ctx.moveTo(0, -s * .24); ctx.lineTo(Math.sin(tt) * s * .08, -s * .24 - Math.cos(tt) * s * .08); ctx.moveTo(0, -s * .24); ctx.lineTo(s * .06, -s * .22); ctx.stroke();
     const sw = Math.sin(tt * 3.2) * .45; ctx.save(); ctx.translate(0, -s * .04); ctx.rotate(sw); ctx.strokeStyle = '#C9A04A'; ctx.lineWidth = 2; ctx.beginPath(); ctx.moveTo(0, 0); ctx.lineTo(0, s * .19); ctx.stroke(); ctx.fillStyle = '#E8B931'; ctx.beginPath(); ctx.arc(0, s * .2, s * .045, 0, TAU); ctx.fill(); ctx.restore(); }
+  else if(k === 'ev' && it.ev === 'forge'){ // 불 지핀 화로: 벽돌 아궁이 + 일렁이는 불 + 모루 위 망치
+    const tt = performance.now() / 1000, fl = .8 + Math.sin(tt * 9) * .12 + Math.sin(tt * 23) * .06;
+    ctx.fillStyle = 'rgba(255,149,0,' + (.18 + Math.sin(tt * 4) * .06) + ')'; ctx.beginPath(); ctx.ellipse(0, s * .2, s * .4, s * .14, 0, 0, TAU); ctx.fill();
+    ctx.fillStyle = '#9C4A2E'; rr(-s * .3, -s * .18, s * .6, s * .42, s * .06); ctx.fill(); ctx.strokeStyle = '#7A3520'; ctx.lineWidth = 1.2; for(const yy of [-.04, .1]){ ctx.beginPath(); ctx.moveTo(-s * .3, s * yy); ctx.lineTo(s * .3, s * yy); ctx.stroke(); }
+    ctx.fillStyle = '#2A1410'; ctx.beginPath(); ctx.arc(0, s * .12, s * .15, Math.PI, 0); ctx.lineTo(s * .15, s * .2); ctx.lineTo(-s * .15, s * .2); ctx.fill();
+    ctx.fillStyle = '#FF9500'; ctx.beginPath(); ctx.moveTo(-s * .11, s * .2); ctx.quadraticCurveTo(-s * .08, s * .02 * fl, 0, -s * .08 * fl); ctx.quadraticCurveTo(s * .08, s * .02 * fl, s * .11, s * .2); ctx.fill();
+    ctx.fillStyle = '#FFD23F'; ctx.beginPath(); ctx.moveTo(-s * .05, s * .2); ctx.quadraticCurveTo(-s * .03, s * .1, 0, s * .02 * fl); ctx.quadraticCurveTo(s * .03, s * .1, s * .05, s * .2); ctx.fill();
+    ctx.fillStyle = '#5A5F6A'; rr(-s * .2, -s * .3, s * .4, s * .1, s * .03); ctx.fill(); ctx.save(); ctx.translate(s * .12, -s * .36); ctx.rotate(-.5 + Math.sin(tt * 3) * .15); ctx.fillStyle = '#8A5A2B'; ctx.fillRect(-s * .02, 0, s * .04, s * .16); ctx.fillStyle = '#C9CED6'; rr(-s * .08, -s * .04, s * .16, s * .07, s * .02); ctx.fill(); ctx.restore();
+    if((tt * 2) % 1 < .3){ ctx.fillStyle = '#FFD23F'; ctx.beginPath(); ctx.arc(-s * .1, -s * .34 - ((tt * 2) % 1) * s * .2, s * .025, 0, TAU); ctx.fill(); } }
   else if(k === 'ev' && it.ev === 'whet'){ // 숫돌: 나무 받침 위 회색 숫돌 + 물방울 + 반짝임
     const tt = performance.now() / 1000; ctx.fillStyle = 'rgba(159,216,255,' + (.16 + Math.sin(tt * 2.2) * .06) + ')'; ctx.beginPath(); ctx.ellipse(0, s * .22, s * .34, s * .12, 0, 0, TAU); ctx.fill();
     ctx.fillStyle = '#8A5A2B'; rr(-s * .3, s * .02, s * .6, s * .16, s * .03); ctx.fill(); ctx.fillStyle = '#6B4420'; ctx.fillRect(-s * .26, s * .16, s * .06, s * .1); ctx.fillRect(s * .2, s * .16, s * .06, s * .1);
