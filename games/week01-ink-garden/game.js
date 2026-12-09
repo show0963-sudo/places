@@ -90,9 +90,9 @@ const STAGES = [
   {id:1, name:'신문지 거리', desc:'잉크를 뱉는 얼룩, 돌진하는 얼룩, 물방울을 낳는 잉크병', bg:'#F5F2EB', grid:'news', hp:1.55, boss:'king', unlock:'clear0',
    flowers:['#FF9F6B','#FFD45C','#69A5FF','#C59BFF'], kinds:['blot','drop','big','spit','dash','pot','eraser','thief']},
   {id:2, name:'수채화 호수', desc:'번지며 갈라지는 물감, 끈적이를 남기는 달팽이와 여왕', bg:'#EEF4FA', grid:'wash', hp:2.2, boss:'queen', unlock:'clear1',
-   flowers:['#69A5FF','#7FE0E0','#C59BFF','#FF8FA8'], kinds:['blot','drop','big','spit','dash','mist','snail','pot','eraser','thief','fuse','twin','split','vortex','mender','leech','shell']},
+   flowers:['#69A5FF','#7FE0E0','#C59BFF','#FF8FA8'], kinds:['blot','drop','big','spit','dash','mist','snail','pot','eraser','thief','fuse','twin','split','vortex','mender','leech','shell','trick']},
   {id:3, name:'먹 서재', desc:'붓글씨가 살아 움직이는 한지 서재, 모든 얼룩과 붓을 든 서예가', bg:'#F4EFE4', grid:'hanji', hp:3.0, boss:'scribe', unlock:'clear2',
-   flowers:['#E0352B','#B05FD0','#FFB52B','#3A5BD9'], kinds:['blot','drop','big','spit','dash','mist','snail','pot','seal','eraser','thief','fuse','twin','split','vortex','mender','shell']}
+   flowers:['#E0352B','#B05FD0','#FFB52B','#3A5BD9'], kinds:['blot','drop','big','spit','dash','mist','snail','pot','seal','eraser','thief','fuse','twin','split','vortex','mender','shell','trick']}
 ];
 const RUN_LEN = 600; // 10분 뒤 보스
 
@@ -189,6 +189,8 @@ const ACH = [
   {id:'thornBig', name:'고슴도치', desc:'먹물 가시 한 번에 얼룩 8마리 이상 맞히기'},
   {id:'trail300', name:'먹물 발자국', desc:'먹물 발자국으로 얼룩을 누적 300번 맞히기'},
   {id:'split60',  name:'갈래갈래', desc:'갈래 먹방울 조각을 누적 60개 지우기'},
+  {id:'trick12', name:'요술 끝', desc:'먹 요술사를 누적 12마리 지우기'},
+  {id:'trickWipe10', name:'진짜는 너', desc:'분신이 둘 이상 남은 채로 먹 요술사를 누적 10번 지우기'},
   {id:'mender15', name:'풀 떼기', desc:'풀칠 수선공을 누적 15마리 지우기'},
   {id:'vortex15', name:'소용돌이 잠재우기', desc:'먹물 소용돌이를 누적 15마리 지우기'},
   {id:'splitWipe5', name:'한 가족 정리', desc:'갈래 먹방울 한 가족 일곱 조각을 5초 안에 모두 지우기 5번'},
@@ -539,12 +541,14 @@ const ENEMY = {
   leech: {r:12, hp:30, spd:104, dmg:3,  xp:4, col:'#5A1F3A'},
   shell: {r:18, hp:95, spd:58, dmg:9, xp:8, col:'#2F4A3A'},
   mender:{r:15, hp:46, spd:62,  dmg:6,  xp:7, col:'#3F8F5A'},
+  trick: {r:16, hp:58, spd:70,  dmg:7,  xp:9, col:'#3A2A5A'},
+  decoy: {r:16, hp:1,  spd:96,  dmg:5,  xp:0, col:'#3A2A5A'},
   elite: {r:34, hp:320, spd:64, dmg:22, xp:30, col:'#17181C', elite:true},
   king:  {r:62, hp:9000, spd:55, dmg:30, xp:0, col:'#111216', boss:true, name:'먹물 군주'},
   queen: {r:58, hp:9000, spd:62, dmg:30, xp:0, col:'#1D2F4A', boss:true, name:'번짐 여왕'},
   scribe:{r:60, hp:9000, spd:50, dmg:30, xp:0, col:'#1A1410', boss:true, name:'묵향 서예가'}
 };
-const FOE_TIP = {shell:'먹 등딱지 거북: 늘 나를 향해 몸을 돌려요. 앞에서 때리면 등딱지가 막아 "팅!" 하고, 등 뒤로 돌아가면 크게 들어가요. 대시로 빙 돌아가요', leech:'먹물 거머리: 닿으면 몸에 달라붙어 발이 느려지고 체력을 조금씩 빨아요. 대시하면 한꺼번에 털어 내요', mender:'풀칠 수선공: 멀찍이 떨어져 다친 얼룩을 풀로 붙여 고쳐 줘요. 초록 실이 보이면 먼저 쫓아가 지우세요', vortex:'먹물 소용돌이: 가까이 가면 빙글빙글 몸이 빨려 들어가요. 대시하면 끌림을 벗어나고, 쓰러뜨리면 주변 얼룩까지 휩쓸어요', split:'갈래 먹방울: 터뜨리면 두 갈래로 나뉘고, 한 번 더 나뉘어요. 일곱 조각을 5초 안에 모두 지우면 조각을 더 줘요', twin:'먹줄 쌍둥이: 둘이 먹줄로 이어져 다녀요. 줄에 닿으면 아파요. 대시로 줄을 끊거나, 1.5초 안에 둘 다 잡으면 조각을 더 줘요', fuse:'먹물 폭죽: 가까이 오면 심지에 불이 붙어 1초 뒤 터져요. 물러서거나, 먼저 터뜨려 둘레 얼룩을 함께 날려요', thief:'조각 도둑: 떨어진 조각을 주워 자루에 담고 도망쳐요. 잡으면 담은 조각을 1.5배로 돌려줘요', eraser:'지우개 얼룩: 피운 꽃을 지우며 커져요. 꽃을 먹기 전에 잡으면 꽃이 돌아와요', snail:'번짐 달팽이: 지나간 자리에 끈적한 잉크를 남겨요. 밟으면 느려져요', pot:'잉크병 얼룩: 멈춰 서서 물방울 얼룩을 낳아요. 먼저 깨요', seal:'낙관 도장: 붉은 원이 보이면 그 자리로 뛰어내려 찍어요. 원 밖으로 피해요'};
+const FOE_TIP = {trick:'먹 요술사: 멀찍이 맴돌며 자기와 똑같은 분신을 셋 불러내요. 분신은 살짝 비쳐 보이고 한 대면 사라져요. 진짜를 잡으면 분신이 한꺼번에 사라져요', shell:'먹 등딱지 거북: 늘 나를 향해 몸을 돌려요. 앞에서 때리면 등딱지가 막아 "팅!" 하고, 등 뒤로 돌아가면 크게 들어가요. 대시로 빙 돌아가요', leech:'먹물 거머리: 닿으면 몸에 달라붙어 발이 느려지고 체력을 조금씩 빨아요. 대시하면 한꺼번에 털어 내요', mender:'풀칠 수선공: 멀찍이 떨어져 다친 얼룩을 풀로 붙여 고쳐 줘요. 초록 실이 보이면 먼저 쫓아가 지우세요', vortex:'먹물 소용돌이: 가까이 가면 빙글빙글 몸이 빨려 들어가요. 대시하면 끌림을 벗어나고, 쓰러뜨리면 주변 얼룩까지 휩쓸어요', split:'갈래 먹방울: 터뜨리면 두 갈래로 나뉘고, 한 번 더 나뉘어요. 일곱 조각을 5초 안에 모두 지우면 조각을 더 줘요', twin:'먹줄 쌍둥이: 둘이 먹줄로 이어져 다녀요. 줄에 닿으면 아파요. 대시로 줄을 끊거나, 1.5초 안에 둘 다 잡으면 조각을 더 줘요', fuse:'먹물 폭죽: 가까이 오면 심지에 불이 붙어 1초 뒤 터져요. 물러서거나, 먼저 터뜨려 둘레 얼룩을 함께 날려요', thief:'조각 도둑: 떨어진 조각을 주워 자루에 담고 도망쳐요. 잡으면 담은 조각을 1.5배로 돌려줘요', eraser:'지우개 얼룩: 피운 꽃을 지우며 커져요. 꽃을 먹기 전에 잡으면 꽃이 돌아와요', snail:'번짐 달팽이: 지나간 자리에 끈적한 잉크를 남겨요. 밟으면 느려져요', pot:'잉크병 얼룩: 멈춰 서서 물방울 얼룩을 낳아요. 먼저 깨요', seal:'낙관 도장: 붉은 원이 보이면 그 자리로 뛰어내려 찍어요. 원 밖으로 피해요'};
 function makeEnemy(kind, x, y){
   const d = ENEMY[kind], t = time / 60;
   const hpScale = ST.hp * (1 + t * .42 + t * t * .035) * (d.boss ? 1 / (1 + t * .42 + t * t * .035) : 1);
@@ -599,6 +603,7 @@ function nearestEnemy(x, y, maxD){
   return best;
 }
 const SHELL_TURN = 1.25, SHELL_ARC = 1.05;
+const TRICK_CD = 6.5, TRICK_N = 3, DECOY_LIFE = 9; // 먹 요술사: 분신 셋, 분신은 9초 뒤 사라짐
 function damage(e, amt, kx, ky, src){
   if(e.dead) return;
   if(e.kind === 'shell' && e.face != null){ let da = Math.atan2(P.y - e.y, P.x - e.x) - e.face; while(da > Math.PI) da -= TAU; while(da < -Math.PI) da += TAU;
@@ -646,6 +651,7 @@ function shave(e){
   shaving--;
 }
 function killEnemy(e){
+  if(e.kind === 'decoy'){ e.dead = true; puff(e.x, e.y, '#B49BFF', 6, 140); return; } // 분신은 보상 없이 사라져요
   e.dead = true; kills++; addStain(e);
   if(!e.boss && splats.length < 50) splats.push({x:e.x, y:e.y, r:e.r, col:e.col, seed:e.seed, t0:time});
   if(!e.boss && !(P.ultLock > 0)) P.ult = Math.min(ULT_NEED, (P.ult || 0) + (e.elite ? 5 : .4));
@@ -654,6 +660,9 @@ function killEnemy(e){
   if(e.kind === 'eraser'){ save.stats.erasers = (save.stats.erasers || 0) + 1; if(save.stats.erasers >= 15) grantAch('eraser15'); const ate = e.ate || 0;
     if(!ate){ save.stats.eraserClean = (save.stats.eraserClean || 0) + 1; if(save.stats.eraserClean >= 8) grantAch('eraserClean'); }
     for(let i = 0; i < Math.min(4, 1 + Math.ceil(ate / 4)); i++) bloom(e.x + rnd(-20, 20), e.y + rnd(-20, 20), true); puff(e.x, e.y, '#FF9BB0', 12, 200); }
+  if(e.kind === 'trick'){ save.stats.tricks = (save.stats.tricks || 0) + 1; if(save.stats.tricks >= 12) grantAch('trick12'); let n = 0;
+    for(const o of enemies){ if(o.dead || o.kind !== 'decoy' || o.master !== e) continue; o.dead = true; n++; puff(o.x, o.y, '#B49BFF', 10, 200); bfx.push({ring:true, x:o.x, y:o.y, t:0, max:.35, r:34, col:'#B49BFF', w:4}); }
+    if(n >= 2){ save.stats.trickWipes = (save.stats.trickWipes || 0) + 1; if(save.stats.trickWipes >= 10) grantAch('trickWipe10'); texts.push({x:e.x, y:e.y - e.r - 10, v:'진짜를 찾았다! ×' + n, t:1, crit:true}); for(let i = 0; i < n; i++) gems.push({x:e.x + rnd(-24, 24), y:e.y + rnd(-24, 24), v:3, big:true}); } }
   if(e.kind === 'shell'){ save.stats.shells = (save.stats.shells || 0) + 1; if(save.stats.shells >= 12) grantAch('shell12'); }
   if(e.kind === 'leech'){ save.stats.leeches = (save.stats.leeches || 0) + 1; }
   if(e.kind === 'mender'){ save.stats.menders = (save.stats.menders || 0) + 1; if(save.stats.menders >= 15) grantAch('mender15'); if(!e.mended){ save.stats.menderQuick = (save.stats.menderQuick || 0) + 1; } }
@@ -1011,6 +1020,7 @@ function update(dt){
       else if(k.includes('vortex') && time > 100 && r < .89 && enemies.filter(o => o.kind === 'vortex').length < 2) kind = 'vortex';
       else if(k.includes('leech') && time > 90 && r < .92 && enemies.filter(o => o.kind === 'leech').length < 4) kind = 'leech';
       else if(k.includes('shell') && time > 85 && r < .935 && enemies.filter(o => o.kind === 'shell').length < 3) kind = 'shell';
+      else if(k.includes('trick') && time > 80 && r < .95 && enemies.filter(o => o.kind === 'trick').length < 2) kind = 'trick';
       else if(k.includes('mender') && time > 75 && r < .905 && enemies.filter(o => o.kind === 'mender').length < 2) kind = 'mender';
       if(kind === 'twin'){ spawnTwins(); continue; }
       if(kind === 'split'){ const e = spawnEnemy('split'); e.gen = 0; e.fam = {left:7, t0:null}; continue; }
@@ -1070,6 +1080,17 @@ function updateEnemies(dt){
         e.pour = Math.max(0, (e.pour || 0) - dt);
         if(e.cd <= .6 && !e.pourWarn){ e.pourWarn = true; e.pour = .6; }
         if(e.cd <= 0){ e.cd = rnd(3.2, 4.2); e.pourWarn = false; if(enemies.length < 330){ for(let i = 0; i < 3; i++){ const a = Math.random() * TAU, c = makeEnemy('drop', e.x + Math.cos(a) * 22, e.y + Math.sin(a) * 22); c.kx = Math.cos(a) * 160; c.ky = Math.sin(a) * 160; } puff(e.x, e.y - e.r, '#2F5C8F', 8, 120); } }
+        break;
+      case 'trick': { // 먹 요술사: 260쯤 거리를 두고 맴돌다 분신 셋을 불러내요
+        const sd = (e.seed || 1) > 50 ? 1 : -1; if(d < 230){ vx = -dx / d * e.spd * wk; vy = -dy / d * e.spd * wk; } else if(d < 360){ vx = -dy / d * e.spd * sd * wk; vy = dx / d * e.spd * sd * wk; }
+        e.cast = Math.max(0, (e.cast || 0) - dt);
+        if(e.cd <= 0 && d < 520 && enemies.length < 320){ e.cd = TRICK_CD; e.cast = .5; const a0 = Math.random() * TAU;
+          for(let i = 0; i < TRICK_N; i++){ const a = a0 + i / TRICK_N * TAU, c = makeEnemy('decoy', e.x + Math.cos(a) * 46, e.y + Math.sin(a) * 46); c.master = e; c.seed = e.seed; c.life = DECOY_LIFE; c.alpha = .62; c.kx = Math.cos(a) * 200; c.ky = Math.sin(a) * 200; c.hp = c.maxHp = 1; c.xp = 0; }
+          const ox = e.x, oy = e.y, sw = Math.floor(Math.random() * (TRICK_N + 1)); if(sw < TRICK_N){ const c = enemies[enemies.length - TRICK_N + sw]; e.x = c.x; e.y = c.y; c.x = ox; c.y = oy; } // 자리를 바꿔 헷갈리게
+          puff(e.x, e.y, '#B49BFF', 14, 220); texts.push({x:e.x, y:e.y - e.r - 8, v:'분신술!', t:.7}); }
+        break; }
+      case 'decoy': // 분신: 빠르게 다가오고 9초 뒤 연기처럼 사라져요
+        e.life -= dt; if(e.life <= 0 || !e.master || e.master.dead){ e.dead = true; puff(e.x, e.y, '#B49BFF', 6, 140); }
         break;
       case 'mender': { // 풀칠 수선공: 거리를 두고 맴돌다 2.6초마다 둘레 다친 얼룩을 풀로 고쳐요
         const far2 = 340, near = 230, sd = (e.seed || 1) > .5 ? 1 : -1;
@@ -1905,6 +1926,11 @@ function draw(){
       ctx.strokeStyle = TH === 'night' ? 'rgba(200,255,215,.7)' : 'rgba(255,255,255,.55)'; ctx.lineWidth = 1.6; for(let i = -2; i <= 2; i++){ const a = f + i * SHELL_ARC / 2.5; ctx.beginPath(); ctx.moveTo(e.x + Math.cos(a) * e.r * .82, e.y + Math.sin(a) * e.r * .82); ctx.lineTo(e.x + Math.cos(a) * e.r * 1.2, e.y + Math.sin(a) * e.r * 1.2); ctx.stroke(); }
       ctx.fillStyle = '#FF9DB8'; ctx.beginPath(); ctx.arc(e.x - Math.cos(f) * e.r * .95, e.y - Math.sin(f) * e.r * .95, e.r * .26, 0, TAU); ctx.fill();
       ctx.fillStyle = '#FFFFFF'; for(const sd of [-1, 1]){ const a = f + sd * .45; ctx.beginPath(); ctx.arc(e.x + Math.cos(a) * e.r * .55, e.y + Math.sin(a) * e.r * .55, e.r * .15, 0, TAU); ctx.fill(); } }
+    if(e.kind === 'trick' || e.kind === 'decoy'){ // 먹 요술사·분신: 별 달린 고깔모자, 분신은 비쳐 보이고 아래가 연기처럼 흩어져요
+      const hx = e.x, hy = e.y - e.r * .8; ctx.fillStyle = '#6A4FC8'; ctx.beginPath(); ctx.moveTo(hx - e.r * .62, hy + 2); ctx.lineTo(hx + e.r * .2, hy - e.r * 1.25); ctx.lineTo(hx + e.r * .62, hy + 2); ctx.closePath(); ctx.fill();
+      ctx.fillStyle = '#FFD45C'; ctx.beginPath(); for(let i = 0; i < 10; i++){ const a = -Math.PI / 2 + i * Math.PI / 5, rr = i % 2 ? 2 : 4.5; ctx.lineTo(hx + e.r * .2 + Math.cos(a) * rr, hy - e.r * 1.25 + Math.sin(a) * rr); } ctx.closePath(); ctx.fill();
+      if(e.kind === 'decoy'){ ctx.fillStyle = 'rgba(180,155,255,.35)'; for(let i = 0; i < 3; i++){ const a = time * 3 + i * 2.1 + e.seed; ctx.beginPath(); ctx.arc(e.x + Math.cos(a) * e.r * .7, e.y + e.r * .7 + Math.sin(a * 1.3) * 3, 4, 0, TAU); ctx.fill(); } }
+      else if(e.cast > 0){ ctx.strokeStyle = `rgba(180,155,255,${e.cast * 1.6})`; ctx.lineWidth = 3; ctx.beginPath(); ctx.arc(e.x, e.y, e.r * (1.2 + (.5 - e.cast) * 3), 0, TAU); ctx.stroke(); } }
     if(e.kind === 'leech'){ // 먹물 거머리: 마디 고리 셋 + 둥근 빨판 입, 달라붙으면 분홍으로 맥동
       const pul = e.att ? .5 + Math.sin(time * 10 + e.seed) * .5 : 0, a = e.att ? e.att.a + Math.PI : Math.atan2(P.y - e.y, P.x - e.x);
       ctx.strokeStyle = e.att ? `rgba(255,120,170,${.6 + pul * .4})` : (TH === 'night' ? 'rgba(255,180,210,.55)' : 'rgba(90,31,58,.5)'); ctx.lineWidth = 1.8;
