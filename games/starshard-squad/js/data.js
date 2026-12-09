@@ -209,6 +209,7 @@ export const ACH = [
   { id: 'forge', name: '대장간 단골', desc: '대장간 강화 10번' },
   { id: 'allhero', name: '원정대 완성', desc: '영웅을 모두 모아요' },
   { id: 'snare4', name: '한 그물 가득', desc: '사냥꾼의 덫 하나로 적 넷을 묶어요' },
+  { id: 'affix4', name: '정예 사냥 도감', desc: '질주·가시·분열·분노 정예를 모두 쓰러뜨려요' },
   { id: 'tower10', name: '탑 10층', desc: '끝없는 탑 10층에 올라요' },
   { id: 'tower25', name: '탑 25층', desc: '끝없는 탑 25층에 올라요' },
   { id: 'fast', name: '번개 원정', desc: '35분 안에 원정을 끝내요' },

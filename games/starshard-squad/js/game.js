@@ -451,7 +451,27 @@ function scaleFor(){
   const hard = r.diff === 'hard';
   return { hp: (1 + r.island * 0.42 + r.room * 0.06) * (hard ? 1.6 : 1), dmg: (1 + r.island * 0.17) * (hard ? 1.4 : 1) };
 }
-function spawnEnemy(type, x, z, { elite = false } = {}){
+// 정예 특성: 2섬(탑 5층)부터 정예마다 하나씩 붙어요. 머리 위 이름표와 고리 색으로 알려 줘요
+const AFFIX = {
+  swift: { name: '질주', ic: '💨', col: 0x5AC8FA, css: '#2B9BD8', tip: '질주 정예는 빠르게 달려와요. 구르기를 아껴 두세요' },
+  thorns: { name: '가시', ic: '🌵', col: 0xFF9500, css: '#E07B00', tip: '가시 정예를 가까이서 때리면 가시가 튀어요. 기술이나 원거리로 상대해요' },
+  split: { name: '분열', ic: '🧬', col: 0x34C759, css: '#1E9E46', tip: '분열 정예는 쓰러지면 둘로 갈라져요' },
+  frenzy: { name: '분노', ic: '🔥', col: 0xFF3B30, css: '#D92D22', tip: '분노 정예는 체력이 절반 아래면 빨라져요. 한 번에 몰아쳐요' }
+};
+function affixTag(a){
+  const c = document.createElement('canvas'); c.width = 256; c.height = 72; const g = c.getContext('2d');
+  g.fillStyle = 'rgba(255,255,255,.92)'; g.beginPath(); g.roundRect(4, 8, 248, 56, 28); g.fill();
+  g.lineWidth = 5; g.strokeStyle = a.css; g.stroke();
+  g.fillStyle = a.css; g.font = '700 34px Pretendard, sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(a.ic + ' ' + a.name, 128, 38);
+  const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace;
+  const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: t, transparent: true, depthWrite: false, depthTest: false })); sp.scale.set(2.7, 0.76, 1); sp.position.y = 2.9; sp.renderOrder = 6; return sp;
+}
+function rollAffix(){
+  const r = G.run; if(!r) return null;
+  if(r.diff === 'tower' ? r.floor < 4 : r.island < 1) return null;
+  const k = Object.keys(AFFIX); return k[Math.floor(Math.random() * k.length)];
+}
+function spawnEnemy(type, x, z, { elite = false, affix } = {}){
   const d = ENEMIES[type], sc = scaleFor();
   const ch = makeCharacter(d.model, { weapon: d.weapon, shield: d.shield, eye: elite ? 0xFFD23F : d.eye, tint: elite ? 0xFFF1C2 : d.tint || null });
   const props = addFoeProps(ch, d);
@@ -464,6 +484,14 @@ function spawnEnemy(type, x, z, { elite = false } = {}){
   play(ch, 'Spawn_Ground_Skeletons', { loop: false, speed: clipLen('Spawn_Ground_Skeletons') / 1.0 });
   parts.emit(x, 0.2, z, { n: 14, color: [0xC9B79C, 0xE8DCC8], speed: 3, up: 3, life: 0.7 });
   if(elite){ const ring = new THREE.Mesh(new THREE.RingGeometry(1.0, 1.25, 32).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ color: 0xFFC83D, transparent: true, opacity: 0.7, depthWrite: false })); ring.position.y = 0.05; ch.obj.add(ring); e.ring = ring; }
+  if(elite && affix === undefined) affix = rollAffix();
+  if(elite && affix && AFFIX[affix]){
+    const a = AFFIX[affix]; e.affix = affix; e.ring.material.color.setHex(a.col);
+    e.tag = affixTag(a); e.tag.scale.multiplyScalar(1 / s); e.tag.position.y = 2.9 / s; ch.obj.add(e.tag);
+    if(affix === 'swift'){ e.spd *= 1.4; e.cdK = 1.25; }
+    if(!save.seenAffix) save.seenAffix = {};
+    if(!save.seenAffix[affix]){ save.seenAffix[affix] = 1; persist(); later(1.1, () => toast(a.ic + ' ' + a.tip)); }
+  }
   sfx.spawn();
   enemies.push(e); return e;
 }
@@ -529,7 +557,13 @@ function updateEnemies(dt){
     if(tsc === 0){ collideWorld(e); e.ch.obj.position.set(e.x, e.ch.obj.position.y, e.z); continue; }
     const d = e.def, dp = dist(e, P), toP = Math.atan2(P.x - e.x, P.z - e.z);
     const seen = P.invis <= 0 && !P.dead;
-    e.t -= dt; e.cd -= dt;
+    e.t -= dt; e.cd -= dt * (e.cdK || 1);
+    if(e.affix){
+      if(e.tag) e.tag.material.opacity = 0.8 + 0.2 * Math.sin(performance.now() / 160);
+      if(e.affix === 'swift' && e.state === 'chase' && Math.random() < dt * 14) parts.emit(e.x, 0.4, e.z, { n: 1, color: 0x9CE6FF, speed: 1, up: 0.5, life: 0.35 });
+      if(e.affix === 'frenzy' && e.raged && Math.random() < dt * 10) parts.emit(e.x, 1.4, e.z, { n: 1, color: [0xFF3B30, 0xFF9500], speed: 1.5, up: 2.5, life: 0.5 });
+      if(e.thornCd > 0) e.thornCd -= dt;
+    }
     let mvx = 0, mvz = 0, want = 'Idle_Combat', wantSpeed = 1;
     switch(e.state){
       case 'spawn': if(e.t <= 0){ e.state = 'chase'; } break;
@@ -627,6 +661,8 @@ function damageEnemy(e, amt, o = {}){
   }
   if(e.ward > 0){ dmg *= 0.55; guarded = true; }
   e.hp -= dmg; if(!o.dot && !e.boss) e.punch = crit ? 1.3 : 1;
+  if(e.affix === 'thorns' && o.melee && !(e.thornCd > 0) && e.hp > 0){ e.thornCd = 0.9; hurtPlayer(Math.max(4, e.dmg * 0.35), e); parts.emit(P.x, 1.2, P.z, { n: 8, color: [0xFF9500, 0xFFD23F], speed: 6, up: 2, life: 0.35 }); floaters.add(e.x, 3.2, e.z, '가시!', 'info'); }
+  if(e.affix === 'frenzy' && !e.raged && e.hp > 0 && e.hp < e.maxHp * 0.5){ e.raged = true; e.spd *= 1.3; e.cdK = 1.6; flash(e.ch, 0xFF3B30, 1.6); e.ch.flashT = 0.5; floaters.add(e.x, 3.2, e.z, '분노!', 'crit'); FX.shock(e.x, e.z, 2.6, 0xFF3B30, { dur: 0.35 }); sfx.warn(); }
   floaters.add(e.x, 2.4 * (e.boss ? e.scale * 0.8 : 1), e.z, Math.max(1, Math.round(dmg)) + '', guarded ? 'guard' : crit ? 'crit' : o.dot ? 'heal' : '');
   if(!o.dot){
     flash(e.ch, crit ? 0xFFE27A : 0xffffff, crit ? 1.4 : 1);
@@ -667,6 +703,11 @@ function killEnemy(e){
   r.kills++; statAdd('kills'); if(P.ultLock <= 0) P.ult = Math.min(100, (P.ult || 0) + 2.5);
   r.score += (e.def.score + (e.elite ? 100 : 0));
   if(e.elite){ r.elites++; statAdd('elites'); }
+  if(e.affix){
+    statAdd('affixKills'); if(!save.affixKilled) save.affixKilled = {}; save.affixKilled[e.affix] = 1;
+    if(Object.keys(AFFIX).every(k => save.affixKilled[k])) unlock('affix4');
+    if(e.affix === 'split' && roomActive){ const ex = e.x, ez = e.z, ty = e.type; r.splitWait = (r.splitWait || 0) + 1; later(0.25, () => { r.splitWait--; if(!roomActive) return; for(const sd of [-1, 1]){ const a = Math.random() * Math.PI; const m = spawnEnemy(ty, ex + Math.cos(a) * sd * 1.1, ez + Math.sin(a) * sd * 1.1); m.state = 'chase'; m.t = 0; m.hp = m.maxHp = m.maxHp * 0.6; m.kx = Math.cos(a) * sd * 6; m.kz = Math.sin(a) * sd * 6; } parts.emit(ex, 1, ez, { n: 22, color: [0x34C759, 0xB8F5C8], speed: 6, up: 3, life: 0.6 }); }); }
+  }
   const coins = Math.round((e.def.coin + (e.elite ? 14 : 0)) * G.run.stats.greed * (0.7 + Math.random() * 0.6));
   dropCoins(e.x, e.z, coins);
   if(Math.random() < (e.elite ? 0.5 : 0.045)) dropPickup(e.x, e.z, 'heart');
@@ -1158,7 +1199,7 @@ function updateRoom(dt){
     list.forEach((s, i) => later(i * 0.18, () => { const pt = spawnPoint(); portalFx(pt.x, pt.z); later(0.35, () => spawnEnemy(s.type, pt.x, pt.z, { elite: s.elite })); }));
     if(save.settings.hints && !G.tutDone && G.run.island === 0 && G.run.room === 0 && waveQueue.length === G.run.wavesTotal - 1) UI.hint(input.touch ? '왼쪽을 끌어 움직이고, 공격 단추를 눌러요' : 'WASD로 움직이고 J나 클릭으로 공격해요', 4);
   }
-  if(!waveQueue.length && alive === 0 && waveCd < 1.5) clearRoom();
+  if(!waveQueue.length && alive === 0 && waveCd < 1.5 && !(G.run.splitWait > 0)) clearRoom();
 }
 function spawnPoint(){
   for(let k = 0; k < 20; k++){ const a = Math.random() * TAU, d = 5 + Math.random() * (arena.R - 6); const x = Math.cos(a) * d, z = Math.sin(a) * d;
@@ -1491,5 +1532,5 @@ async function boot(){
 G.startRun = startRun; G.skipTut = skipTut; G.quitToCamp = quitToCamp; G.enterCamp = enterCamp; G.buildCampHeroes = buildCampHeroes; G.cheer = cheerSelected; G.unlock = unlock; G.statAdd = statAdd; G.input = input;
 G.recompute = () => recompute();
 G.debug = { get info(){ const r = E.renderer.info; return { calls: r.render.calls, tris: r.render.triangles, geos: r.memory.geometries, tex: r.memory.textures }; }, get st(){ return { roomActive, roomCleared, wq: waveQueue.length, waveCd, portal: !!portal, timers: timers.length }; }, get P(){ return P; }, get enemies(){ return enemies; }, get pickups(){ return pickups; }, get arena(){ return arena; }, killAll(){ enemies.forEach(e => { if(!e.boss) killEnemy(e); else e.hp = 0; }); waveQueue = []; }, skip(n){ for(let i = 0; i < n; i++){ G.run.room++; if(G.run.room >= 5){ G.run.room = 0; G.run.island++; } } loadRoom(); }, god(){ P.maxHp = 99999; P.hp = 99999; } };
-window.__G = G; Object.defineProperty(window, '__P', { get: () => P }); window.__dbg = { aimDir, moveVec, loadRoom, damageEnemy, hurtPlayer, spawnEnemy, get enemies(){ return enemies; }, input, openPick, takeBlessing, setLv, get orbiters(){ return orbiters; } };
+window.__G = G; Object.defineProperty(window, '__P', { get: () => P }); window.__dbg = { get roomActive(){ return roomActive; }, aimDir, moveVec, loadRoom, damageEnemy, hurtPlayer, spawnEnemy, get enemies(){ return enemies; }, input, openPick, takeBlessing, setLv, get orbiters(){ return orbiters; } };
 boot();
