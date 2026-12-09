@@ -140,6 +140,13 @@ h3{font-size:17px;margin:30px 4px 12px}
 .dm li .ck{width:30px;height:30px;border-radius:50%;display:grid;place-items:center;font-weight:800;font-size:14px;background:rgba(127,127,140,.18);color:var(--txt-3)}
 .dm li.ok .ck{background:linear-gradient(135deg,#7BE495,#34C759);color:#fff}.dm li.ok .pb i{background:linear-gradient(90deg,#7BE495,#34C759)}
 .dm .all{margin:10px 2px 0;font-size:13px;color:var(--txt-2)}.dm .all.ok{color:#1E7A3A;font-weight:700}
+.feed{padding:8px}.feed ul{list-style:none;margin:0;padding:0;display:grid}
+.feed li a{display:grid;grid-template-columns:52px 1fr auto;gap:12px;align-items:center;padding:8px 10px;border-radius:14px;color:inherit;text-decoration:none}
+.feed li a:hover{background:var(--chip-bg)}
+.feed li img{width:52px;aspect-ratio:16/10;object-fit:cover;border-radius:8px}
+.feed li b{display:block;font-size:14px}.feed li small{font-size:12px;color:var(--txt-3)}
+.feed li .st{width:26px;height:26px;border-radius:50%;display:grid;place-items:center;font-size:13px;font-weight:800;background:linear-gradient(135deg,#FFE08A,#FFB800);color:#5A3B00}
+.feed li + li{border-top:1px solid var(--chip-bg)}
 </style>
 <link rel="stylesheet" href="../shared/nook-glass.css">
 </head>
@@ -167,6 +174,8 @@ h3{font-size:17px;margin:30px 4px 12px}
 
   <h3>내 기록</h3>
   <section class="card mine" id="mine"></section>
+  <h3 id="feedH" hidden>최근 받은 업적</h3>
+  <section class="card feed" id="feed" hidden></section>
   <div id="roomSlot"></div>
 
   <h3>랭킹</h3>
@@ -286,6 +295,17 @@ h3{font-size:17px;margin:30px 4px 12px}
       <a class="go" href="${esc(g.href)}">${g.on ? '이어서 하기' : '처음 해 보기'}</a>`;
     dlg.showModal(); dlg.scrollTop = 0;
   });
+  // 최근 받은 업적: 게임마다 저장된 받은 시각을 모아 최근 8개
+  (() => {
+    const box = document.getElementById('feed'), names = window.GAME_ACH || {}, rows = [];
+    for(const g of G){ if(!g.key || !g.save || !g.save.ach) continue; const list = names[g.key] || [];
+      for(const [id, t] of Object.entries(g.save.ach)){ if(typeof t !== 'number' || t < 1e11) continue; const a = list.find(x => x[0] === id); if(a) rows.push({g, n:a[1], d:a[2], t}); } }
+    if(!rows.length) return;
+    rows.sort((a, b) => b.t - a.t);
+    const ago = t => { const m = Math.floor((Date.now() - t) / 6e4); if(m < 1) return '방금'; if(m < 60) return m + '분 전'; const h = Math.floor(m / 60); if(h < 24) return h + '시간 전'; const d = Math.floor(h / 24); return d < 7 ? d + '일 전' : `${new Date(t).getMonth() + 1}.${new Date(t).getDate()}`; };
+    box.innerHTML = `<ul>${rows.slice(0, 8).map(r => `<li><a href="${esc(r.g.href)}"><img src="media/${r.g.media}.jpg" alt=""><div><b>${esc(r.n)}</b><small>${esc(r.g.n)} · ${esc(r.d)}</small></div><small>${ago(r.t)}</small></a></li>`).join('')}</ul>`;
+    box.hidden = false; document.getElementById('feedH').hidden = false;
+  })();
   const RG = G.filter(g => g.boards);
   // 종합: 모든 게임 업적 합계로 겨루는 게임방 랭킹
   RG.unshift({id:'hub', n:'종합 업적', boards:[['ach', '모은 업적']], hub:true});
