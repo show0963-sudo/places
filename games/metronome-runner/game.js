@@ -328,7 +328,7 @@ function extendMarathon(T){
 /* ───────── 진행 상태 ───────── */
 let state = 'menu', T = null, mode = 'song', cur = null, startAt = 0, pausedAt = 0, useAudio = false, perfBase = 0;
 let pressed = [false, false], judge = null, life = 100, combo = 0, maxCombo = 0, counts = null, wsum = 0, judged = 0, pts = 0;
-let fever = 0, feverK = 0, ripples = [], pops = [];
+let fever = 0, feverK = 0, ripples = [], pops = [], bossRage = 0;
 let fx = [], texts = [], hop = 0, swing = 0, flash = [0, 0], shake = 0, missFlash = 0, auto = false, lastBeatInt = -99, tempoDevs = [];
 const WIN = {p:.055, g:.1, o:.15};
 function clock(){ return useAudio ? actx.currentTime : (performance.now() - perfBase) / 1000; }
@@ -366,14 +366,14 @@ function begin(track){
   useAudio = !!(actx && actx.state === 'running');
   perfBase = performance.now();
   startAt = clock() + .5;
-  life = 100; combo = 0; maxCombo = 0; counts = {p:0, g:0, o:0, m:0}; wsum = 0; judged = 0; pts = 0; fx = []; texts = []; tempoDevs = []; newAch = []; fever = 0; feverK = 0; ripples = []; pops = [];
+  life = 100; combo = 0; maxCombo = 0; counts = {p:0, g:0, o:0, m:0}; wsum = 0; judged = 0; pts = 0; fx = []; texts = []; tempoDevs = []; newAch = []; fever = 0; feverK = 0; ripples = []; pops = []; bossRage = 0;
   pressed = [false, false]; lastBeatInt = -99; missFlash = 0;
   state = 'play';
   SCREENS.forEach(s => $(s).classList.remove('on'));
   $('hud').hidden = false; $('taps').hidden = H > W * 1.15; $('taps').classList.remove('fade');
   setTimeout(() => $('taps').classList.add('fade'), 4500);
   $('hSong').textContent = cur.song.name; $('hDiff').textContent = mode === 'song' ? DIFFS[cur.diff] : mode === 'marathon' ? 'BPM 100' : mode === 'daily' ? '보통' : '';
-  if(cur.song.boss) toast('보스 곡이에요. 중간에 박자가 빨라져요', true);
+  if(cur.song.boss){ toast('보스 곡이에요. 중간에 박자가 빨라져요', true); pops.push({s:'보스 곡 · ' + cur.song.name, t:2.4, max:2.4, big:true, boss:true}); }
   updateHud();
 }
 function hashStr(s){ let h = 2166136261; for(const c of s) h = Math.imul(h ^ c.charCodeAt(0), 16777619); return h >>> 0; }
@@ -463,7 +463,8 @@ function update(dt){
   }
   while(T.ni < T.notes.length && T.notes[T.ni].j && (!T.notes[T.ni].len || T.notes[T.ni].tailDone)) T.ni++;
   // 박자 변화 알림
-  if(T.shiftAt && !T.shiftWarned && now > T.shiftAt - beatTime(T, 4) + beatTime(T, 0) - 2){ T.shiftWarned = true; toast('박자가 빨라져요', true); }
+  if(T.shiftAt && !T.shiftWarned && now > T.shiftAt - beatTime(T, 4) + beatTime(T, 0) - 2){ T.shiftWarned = true; toast('박자가 빨라져요', true); pops.push({s:'경고! 박자가 빨라져요', t:1.4, max:1.4, warn:true}); }
+  if(T.shiftAt && !T.shiftHit && now >= T.shiftAt){ T.shiftHit = true; shake = Math.max(shake, .6); ripples.push({t:1, max:1, big:true}); pops.push({s:'BPM ' + cur.song.bpm + ' → ' + cur.song.shift, t:1.6, max:1.6, big:true}); bossRage = 1; }
   const bi = Math.floor(timeBeat(T, Math.max(0, now)));
   if(bi !== lastBeatInt){ lastBeatInt = bi; if(mode === 'marathon'){ const bpm = bpmAt(T, bi); const pr = Math.max(0, maraChunk(bi) - 18); $('hDiff').textContent = 'BPM ' + bpm + (pr ? ' · 압박 ' + pr : ''); if(pr === 1 && !T.prToast){ T.prToast = 1; toast('최고 템포예요. 이제부터 압박이 쌓여요', true); } } }
   if(!T.endless && now > T.end) end(true);
@@ -607,7 +608,7 @@ function drawBg(now, beat, stage, sp){
   ctx.restore();
   // 큰 메트로놈
   const boss = cur.song.boss, mx = W * .66, my = gy - 8, mh = Math.min(gy * .62, boss ? 300 : 230), mwid = mh * .5;
-  ctx.save(); ctx.globalAlpha = boss ? .5 : .22;
+  ctx.save(); ctx.globalAlpha = boss ? .78 : .22;
   { const mg = ctx.createLinearGradient(mx - mwid / 2, 0, mx + mwid / 2, 0); mg.addColorStop(0, shadeC(stage.acc, .25)); mg.addColorStop(.5, stage.acc); mg.addColorStop(1, shadeC(stage.acc, -.3)); ctx.fillStyle = mg; }
   ctx.beginPath(); ctx.moveTo(mx - mwid / 2, my); ctx.lineTo(mx - mwid * .16, my - mh); ctx.lineTo(mx + mwid * .16, my - mh); ctx.lineTo(mx + mwid / 2, my); ctx.closePath(); ctx.fill();
   ctx.fillStyle = 'rgba(255,255,255,.35)'; ctx.beginPath(); ctx.moveTo(mx - mwid * .3, my - mh * .12); ctx.lineTo(mx - mwid * .1, my - mh * .9); ctx.lineTo(mx + mwid * .1, my - mh * .9); ctx.lineTo(mx + mwid * .3, my - mh * .12); ctx.closePath(); ctx.fill();
@@ -616,7 +617,14 @@ function drawBg(now, beat, stage, sp){
   const ang = Math.sin(beat * Math.PI) * .55, px = mx, py = my - mh * .14, L = mh * .78;
   ctx.beginPath(); ctx.moveTo(px, py); ctx.lineTo(px + Math.sin(ang) * L, py - Math.cos(ang) * L); ctx.stroke();
   ctx.fillStyle = '#fff'; roundRect(px + Math.sin(ang) * L * .62 - 10, py - Math.cos(ang) * L * .62 - 7, 20, 14, 4); ctx.fill();
-  if(boss){ ctx.fillStyle = '#171719'; ctx.globalAlpha = .7; const ey = my - mh * .42; for(const s of [-1, 1]){ ctx.beginPath(); ctx.arc(mx + s * mwid * .12, ey, 6 + pulse * 2, 0, TAU); ctx.fill(); } }
+  if(boss){ const ey = my - mh * .42, rage = typeof bossRage !== 'undefined' ? bossRage : 0;
+    if(rage){ const gl = ctx.createRadialGradient(mx, ey, 0, mx, ey, mwid * .6); gl.addColorStop(0, `rgba(255,60,60,${.35 + pulse * .3})`); gl.addColorStop(1, 'rgba(255,60,60,0)'); ctx.globalAlpha = 1; ctx.fillStyle = gl; ctx.fillRect(mx - mwid, ey - mwid, mwid * 2, mwid * 2); }
+    ctx.globalAlpha = .85; ctx.fillStyle = rage ? '#E0352B' : '#171719';
+    for(const s of [-1, 1]){ ctx.beginPath(); ctx.arc(mx + s * mwid * .12, ey, 6 + pulse * 2, 0, TAU); ctx.fill();
+      ctx.strokeStyle = '#171719'; ctx.lineWidth = 3; ctx.beginPath(); ctx.moveTo(mx + s * mwid * .2, ey - 14 - (rage ? 4 : 0)); ctx.lineTo(mx + s * mwid * .04, ey - 10 + (rage ? 4 : 0)); ctx.stroke(); }
+    // 마디 첫 박마다 받침에서 충격파
+    const bk2 = ((beat / 4) % 1 + 1) % 1; if(bk2 < .35){ const k3 = bk2 / .35; ctx.globalAlpha = (1 - k3) * .6; ctx.strokeStyle = rage ? '#E0352B' : stage.acc; ctx.lineWidth = 4 * (1 - k3) + 1; ctx.beginPath(); ctx.ellipse(mx, my, mwid * (.6 + k3 * 1.6), mwid * (.6 + k3 * 1.6) * .18, 0, 0, TAU); ctx.stroke(); }
+  }
   ctx.restore();
   // 떠다니는 먼지 (박자에 반짝)
   for(let i = 0; i < 26; i++){ const sx2 = ((i * 151.3 - off * (.15 + (i % 3) * .1)) % (W + 40) + W + 40) % (W + 40) - 20, sy2 = (i * 67.7 % (gy * .9)) + Math.sin(now * .7 + i) * 8; ctx.fillStyle = `rgba(255,255,255,${.35 + pulse * .45})`; ctx.beginPath(); ctx.arc(sx2, sy2, 1.2 + (i % 3) * .7, 0, TAU); ctx.fill(); }
@@ -841,7 +849,7 @@ function render(dt){
   for(const p of pops){ p.t -= dt; const k = 1 - p.t / p.max, sc = k < .15 ? .6 + k / .15 * .55 : k < .3 ? 1.15 - (k - .15) / .15 * .15 : 1;
     ctx.save(); ctx.translate(W / 2, H * (p.big ? .2 : .22) - k * 16); ctx.scale(sc, sc); ctx.globalAlpha = k > .7 ? (1 - k) / .3 : 1;
     ctx.font = '900 ' + (p.big ? (W < 500 ? 34 : 46) : (W < 500 ? 22 : 28)) + 'px ' + FONT; ctx.lineWidth = 6; ctx.strokeStyle = 'rgba(255,255,255,.9)'; ctx.strokeText(p.s, 0, 0);
-    ctx.fillStyle = p.dim ? 'rgba(55,56,60,.7)' : p.big ? stage.acc : '#FF9F1C'; ctx.fillText(p.s, 0, 0); ctx.restore(); }
+    ctx.fillStyle = p.dim ? 'rgba(55,56,60,.7)' : p.warn ? '#E0352B' : p.boss ? '#171719' : p.big ? stage.acc : '#FF9F1C'; ctx.fillText(p.s, 0, 0); ctx.restore(); }
   pops = pops.filter(p => p.t > 0);
   // 콤보
   if(combo >= 5 && mode !== 'tempo'){ ctx.fillStyle = 'rgba(23,23,25,.82)'; ctx.font = '800 ' + (W < 500 ? 34 : 44) + 'px ' + FONT; ctx.fillText(combo, W / 2, H * .3); ctx.font = '600 13px ' + FONT; ctx.fillStyle = 'rgba(55,56,60,.7)'; ctx.fillText('콤보', W / 2, H * .3 + 20); }
