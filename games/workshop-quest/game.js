@@ -362,7 +362,7 @@ function attack(f, mult = 1, pierce = false){
     for(let i = 0; i < (crit ? 8 : 4); i++){ const a = ang + (Math.random() - .5) * 1.4, sp = 2 + Math.random() * 3; fx.push({x:cx, y:cy, vx:Math.cos(a) * sp, vy:Math.sin(a) * sp, t:.35, c:crit ? '#FFD23F' : '#FFFFFF', r:2 + Math.random() * 2}); } }
   if(f.hp <= 0) killFoe(f);
 }
-let lungeT = 0, lungeDir = [0, 0], heroAtk = 0, heroWalk = 0;
+let lungeT = 0, lungeDir = [0, 0], heroAtk = 0, heroWalk = 0, corpses = [], heroR = null;
 
 /* ───────── 기술: 턴마다 줄어드는 재사용 대기 ───────── */
 const SPIN_CD = 6, DASH_CD = 8, ULT_NEED = 100;
@@ -430,6 +430,7 @@ function skillHud(){
 }
 function killFoe(f){
   tut.kill = 1;
+  if(!f.boss) corpses.push({k:f.kind, x:f.rx, y:f.ry, face:f.face || 1, size:f.size || 1, t:0});
   f.dead = true; run.kills++; save.stats.kills++;
   if(!run.ultLock) run.ult = Math.min(ULT_NEED, (run.ult || 0) + (f.boss ? 30 : 6));
   sfx('kill');
@@ -732,12 +733,13 @@ const ART = {img:null, map:null, ok:false, white:{}};
 (() => { const im = new Image(); im.decoding = 'async'; im.src = 'art/atlas.webp';
   fetch('art/art.json').then(r => r.json()).then(j => { ART.map = j; im.decode ? im.decode().then(() => { ART.img = im; ART.ok = true; }).catch(() => {}) : (im.onload = () => { ART.img = im; ART.ok = true; }); }).catch(() => {}); })();
 // 한 칸 그림 그리기: 바닥점(gx, gy)을 (x, y)에 맞추고, 1칸 = u 픽셀
+let SQ = [1, 1]; // 찌그러짐(가로, 세로): 발밑 기준으로 눌리고 늘어나요
 function spr(name, x, y, u, flip, white){
   const m = ART.map && ART.map[name]; if(!m) return false;
   const [sx, sy, w, h, gx, gy, ppu] = m, k = u / ppu;
   let src = ART.img, ox = sx, oy = sy;
   if(white){ src = whiteOf(name, m); ox = 0; oy = 0; }
-  ctx.save(); ctx.translate(x, y); if(flip) ctx.scale(-1, 1);
+  ctx.save(); ctx.translate(x, y); if(SQ[0] !== 1 || SQ[1] !== 1) ctx.scale(SQ[0], SQ[1]); if(flip) ctx.scale(-1, 1);
   ctx.drawImage(src, ox, oy, w, h, -gx * k, -gy * k, w * k, h * k);
   ctx.restore(); return true;
 }
@@ -840,8 +842,15 @@ function drawFoe(f, x, y, s, t){
     const big = f.boss, fr = Math.floor(t * (k === 'moth' || k === 'spark' ? 8 : 3) + (f.x || 0)) % 2;
     const sc = big ? s * f.size / 2 * 1.05 : s * (f.size || 1) * 1.25;
     if(f.ghost) ctx.globalAlpha = .82;
-    const hop = Math.abs(Math.sin(t * 5 + (f.x || 0))) * s * .03;
-    spr('foes_' + k + '_' + fr, x, y + (big ? sz * .42 : sz * .3) - hop, sc, (f.face || 0) < 0, f.flash > 0);
+    const ph = Math.sin(t * 5 + (f.x || 0)), hop = Math.abs(ph) * s * .03;
+    // 통통: 땅에 닿을 때 눌리고 뜰 때 늘어나요 · 맞으면 납작 · 공격 예고 중엔 부풀며 떨어요
+    let qx = 1 + (1 - Math.abs(ph)) * .06 - Math.abs(ph) * .03, qy = 2 - qx;
+    const moving = Math.abs(f.x - f.rx) + Math.abs(f.y - f.ry); if(moving > .05){ qx = .9; qy = 1.12; }
+    if(f.flash > 0){ const k2 = f.flash / .15; qx = 1 + .22 * k2; qy = 1 - .2 * k2; }
+    let jx = 0; if(f.tele){ const w = .5 + .5 * Math.sin(t * 30); qx = 1.08 + w * .04; qy = 1.08 - w * .04; jx = Math.sin(t * 60) * s * .02; }
+    SQ = big ? [1 + (qx - 1) * .5, 1 + (qy - 1) * .5] : [qx, qy];
+    spr('foes_' + k + '_' + fr, x + jx, y + (big ? sz * .42 : sz * .3) - hop, sc, (f.face || 0) < 0, f.flash > 0);
+    SQ = [1, 1];
     ctx.globalAlpha = 1;
     if(f.sleep){ ctx.fillStyle = '#6E7380'; ctx.font = `800 ${s * .26}px Pretendard Variable, sans-serif`; ctx.fillText('z', x + sz * .25, y - sz * .38 - Math.sin(t * 2) * 3); }
     if(f.held > 0){ ctx.strokeStyle = '#FFB800'; ctx.lineWidth = 3; ctx.setLineDash([4, 3]); ctx.beginPath(); ctx.ellipse(x, y + sz * .28, sz * .42, sz * .2, 0, 0, TAU); ctx.stroke(); ctx.setLineDash([]); }
@@ -966,11 +975,21 @@ function drawWorld(dt, t, ox, oy, x0, y0, x1, y1, A){
       if(!f.boss && f.hp < f.max){ const bw = TS * .6, by = cy - TS * .62; ctx.fillStyle = 'rgba(255,255,255,.85)'; rr(cx - bw / 2 - 2, by - 2, bw + 4, 8, 4); ctx.fill(); ctx.fillStyle = '#E0352B'; rr(cx - bw / 2, by, bw * f.hp / f.max, 4, 2); ctx.fill(); }
     }});
   }
-  let hx = ox + (run.x + .5) * TS, hy = oy + (run.y + .5) * TS;
+  // 주인공: 칸 사이를 부드럽게 미끄러지며 살짝 뛰어요(멀리 순간이동하면 바로 옮겨요)
+  if(!heroR || Math.abs(heroR.x - run.x) + Math.abs(heroR.y - run.y) > 4) heroR = {x:run.x, y:run.y};
+  heroR.x += (run.x - heroR.x) * Math.min(1, dt * 18); heroR.y += (run.y - heroR.y) * Math.min(1, dt * 18);
+  const mv = Math.min(1, Math.abs(run.x - heroR.x) + Math.abs(run.y - heroR.y));
+  let hx = ox + (heroR.x + .5) * TS, hy = oy + (heroR.y + .5) * TS - Math.sin(mv * Math.PI) * TS * .12;
   if(lungeT > 0){ lungeT -= dt; hx += lungeDir[0] * TS * .3 * (lungeT / .12); hy += lungeDir[1] * TS * .3 * (lungeT / .12); }
   if(bumpT > 0){ bumpT -= dt; hx += bumpDir[0] * TS * .1; hy += bumpDir[1] * TS * .1; }
   heroAtk = Math.max(0, heroAtk - dt); heroWalk = Math.max(0, heroWalk - dt);
-  put(run.y + .45, {z:3, f:() => drawHero(hx, hy, TS, run.face || 1, t)});
+  const hq = heroWalk > .14 ? [.92, 1.1] : heroWalk > .02 && mv < .15 ? [1.08, .93] : hurtFlash > .1 ? [1.12, .9] : [1, 1];
+  put(heroR.y + .45, {z:3, f:() => { SQ = hq; drawHero(hx, hy, TS, run.face || 1, t); SQ = [1, 1]; }});
+  // 쓰러진 적: 납작하게 눌렸다가 하얗게 번쩍이며 사라져요
+  for(const c of corpses){ c.t += dt; const k = c.t / .32; if(k >= 1) continue;
+    const cx = ox + (c.x + .5) * TS, cy = oy + (c.y + .5) * TS;
+    put(c.y + .4, {z:2, f:() => { const sc = TS * c.size * 1.25; ctx.globalAlpha = 1 - k * k; SQ = [1 + k * .5, Math.max(.05, 1 - k * .9)]; spr('foes_' + c.k + '_0', cx, cy + TS * c.size * .3, sc, c.face < 0, k < .5); SQ = [1, 1]; ctx.globalAlpha = 1; }}); }
+  corpses = corpses.filter(c => c.t < .32);
   // 줄마다: 벽(그 줄) → 그 줄의 물건·적·일꾼
   for(let y = y0; y < y1; y++){
     for(let x = x0; x < x1; x++){
