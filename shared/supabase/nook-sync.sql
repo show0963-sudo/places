@@ -20,6 +20,10 @@ drop policy if exists "own entitlement read" on public.nook_entitlements;
 create policy "own entitlement read" on public.nook_entitlements for select to authenticated using (user_id = auth.uid());
 -- insert/update/delete 정책은 일부러 없음: 브라우저(로그인한 사람 포함)는 등급을 바꿀 수 없어요.
 revoke insert, update, delete on public.nook_entitlements from anon, authenticated;
+-- 이 프로젝트는 새 표에 기본 권한이 없어요 → 읽기 권한을 직접 줘요(RLS가 본인 줄만 허용). 12-09 빠져 있어 백업이 멈췄던 원인
+grant select on public.nook_entitlements to authenticated;
+-- truncate는 RLS를 건너뛰므로 브라우저 역할에서 빼요
+revoke truncate, trigger, references on public.nook_entitlements from anon, authenticated;
 
 create or replace function public.nook_can_sync() returns boolean
 language sql stable security definer set search_path = public as $$
@@ -51,6 +55,7 @@ create policy "own sync rows" on public.nook_sync for all to authenticated
   with check (user_id = auth.uid() and public.nook_can_sync());
 revoke all on public.nook_sync from anon;
 grant select, insert, update, delete on public.nook_sync to authenticated;
+revoke truncate, trigger, references on public.nook_sync from authenticated;
 
 -- 올리기: 같은 키는 시각(m)이 더 늦을 때만 덮어써요(오래된 기기가 새 기록을 덮지 않게).
 create or replace function public.nook_sync_push(rows jsonb) returns integer

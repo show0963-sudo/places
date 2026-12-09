@@ -25,6 +25,7 @@
   const BUCKET = 'nook-backup';
   const STATE_KEY = 'nook.sync.v1';
   const SESS_KEYS = ['vp.sbSession', 'games.sb', 'nook.sb'];
+  const SB_STD = 'sb-boudnoaiqamxvuqkhdtz-auth-token';   // 라운지(supabase 표준 칸): 읽기만, 새로 고침은 그쪽 코드가 해요
   const LS_IN  = /^(vp\.|cl\.|gym\.|kit\.|camp\.|inv\.|games\.|nook\.link\.|nook\.home\.|bless-os-v1$|onestroke\.|metrorun\.|workshop\.|inkgarden\.)/;
   const LS_OUT = /^(vp\.sbSession|vp\.ytKey|vp\.plistFold|games\.sb|games\.pending|nook\.sb)$|\.wx$/;
   const IDB = [
@@ -58,21 +59,35 @@
   const device = (() => { let d = jget('nook.sync.device', null); if (!d) { d = (/Mobi|Android|iPhone|iPad/.test(navigator.userAgent) ? 'phone-' : 'pc-') + Math.random().toString(36).slice(2, 8); jset('nook.sync.device', d); } return d; })();
 
   /* ---------- 로그인(연습실·옷장·운동방·게임방이 쓰는 세션을 같이 써요) ---------- */
-  function session(){
-    let best = null, bestKey = null;
-    SESS_KEYS.forEach(k => { const s = jget(k, null); if (s && s.access_token && (!best || (s.expires_at || 0) > (best.expires_at || 0))) { best = s; bestKey = k; } });
-    return best ? {s:best, key:bestKey} : null;
+  /* 세션 칸 여러 개 중 가장 오래 남은 것부터. 1시간짜리 토큰이 끝나면 refresh_token으로 새로 받아 같은 칸에 다시 써요.
+     하나가 실패해도(다른 기기에서 로그아웃 등) 다음 칸으로 넘어가서, 한 번 로그인하면 계속 이어져요. */
+  function sessions(){
+    const list = [];
+    SESS_KEYS.concat(SB_STD).forEach(k => { const s = jget(k, null); if (s && s.access_token) list.push({s, key:k}); });
+    return list.sort((a, b) => (b.s.expires_at || 0) - (a.s.expires_at || 0));
   }
+  function session(){ return sessions()[0] || null; }
+  let refreshing = null;
   async function fresh(){
-    const cur = session(); if (!cur) return null;
-    if ((cur.s.expires_at || 0) - 60 > Date.now() / 1000) return cur.s;
-    try {
-      const r = await fetch(`${SB.url}/auth/v1/token?grant_type=refresh_token`, {method:'POST', headers:{apikey:SB.key, 'Content-Type':'application/json'}, body:JSON.stringify({refresh_token:cur.s.refresh_token})});
-      if (!r.ok) throw 0;
-      const j = await r.json();
-      const n = {access_token:j.access_token, refresh_token:j.refresh_token, expires_at:Math.floor(Date.now() / 1000) + (j.expires_in || 3600)};
-      jset(cur.key, n); return n;
-    } catch(e) { return null; }
+    const list = sessions(); if (!list.length) return null;
+    if ((list[0].s.expires_at || 0) - 60 > Date.now() / 1000) return list[0].s;
+    if (refreshing) return refreshing;
+    refreshing = (async () => {
+      for (const cur of list) {
+        if (cur.key === SB_STD || !cur.s.refresh_token) continue;
+        try {
+          const r = await fetch(`${SB.url}/auth/v1/token?grant_type=refresh_token`, {method:'POST', headers:{apikey:SB.key, 'Content-Type':'application/json'}, body:JSON.stringify({refresh_token:cur.s.refresh_token})});
+          if (!r.ok) continue;
+          const j = await r.json(); if (!j.access_token) continue;
+          const n = Object.assign({}, cur.s, {access_token:j.access_token, refresh_token:j.refresh_token, expires_at:j.expires_at || Math.floor(Date.now() / 1000) + (j.expires_in || 3600)});
+          jset(cur.key, n);
+          try { dispatchEvent(new CustomEvent('nook-auth', {detail:{key:cur.key}})); } catch(e) {}   // 같은 탭의 잠금 딱지·앱이 바로 알아채게
+          return n;
+        } catch(e) {}
+      }
+      return null;
+    })().finally(() => { refreshing = null; });
+    return refreshing;
   }
   const H = (s, extra) => Object.assign({apikey:SB.key, Authorization:'Bearer ' + s.access_token}, extra || {});
   async function api(s, path, opt){
@@ -135,14 +150,34 @@
   async function getBin(s, ref){
     if (!ref || !ref.$bin) return undefined;
     const b = await (await api(s, `/storage/v1/object/authenticated/${BUCKET}/${ref.$bin}`, {})).blob();
+    if (ref.str) return strOf(new Uint8Array(await b.arrayBuffer()), ref.str);
     const typed = ref.type ? new Blob([b], {type:ref.type}) : b;
     return ref.ab ? typed.arrayBuffer() : typed;
   }
+  /* 글자 안에 \u0000(악보 파일을 글자로 담은 것 등)이 있으면 DB(jsonb)가 못 받아요 → 파일로 올려요 */
+  const hasNul = x => typeof x === 'string' && x.indexOf('\u0000') >= 0;
+  function bytesOf(str){
+    for (let i = 0; i < str.length; i++) if (str.charCodeAt(i) > 255) return {b:new TextEncoder().encode(str), enc:'u8'};
+    const b = new Uint8Array(str.length); for (let i = 0; i < str.length; i++) b[i] = str.charCodeAt(i);
+    return {b, enc:'l1'};
+  }
+  function strOf(b, enc){
+    if (enc === 'u8') return new TextDecoder().decode(b);
+    let s = ''; for (let i = 0; i < b.length; i += 8192) s += String.fromCharCode.apply(null, b.subarray(i, i + 8192));
+    return s;
+  }
+  async function putStr(s, uid, k, field, str){
+    const {b, enc} = bytesOf(str);
+    const ref = await putBin(s, uid, k, field, b);
+    if (ref.skip) return ref;
+    ref.ab = false; ref.str = enc; return ref;
+  }
   async function pack(s, uid, k, val){
     if (isBin(val)) return {$v:await putBin(s, uid, k, '', val)};
+    if (hasNul(val)) return {$v:await putStr(s, uid, k, '', val)};
     if (val && typeof val === 'object' && !Array.isArray(val)) {
       const o = {}; let had = false;
-      for (const f of Object.keys(val)) { if (isBin(val[f])) { o[f] = await putBin(s, uid, k, f, val[f]); had = true; } else o[f] = val[f]; }
+      for (const f of Object.keys(val)) { if (isBin(val[f])) { o[f] = await putBin(s, uid, k, f, val[f]); had = true; } else if (hasNul(val[f])) { o[f] = await putStr(s, uid, k, f, val[f]); had = true; } else o[f] = val[f]; }
       return had ? {$o:o} : val;
     }
     return val;
@@ -158,7 +193,7 @@
     const k = row.k;
     if (!k.startsWith('idb:')) {
       if (row.deleted) { localStorage.removeItem(k); return null; }
-      const raw = typeof row.v === 'string' ? row.v : JSON.stringify(row.v);   // 보통은 글자 그대로 와요
+      const raw = typeof row.v === 'string' ? row.v : row.v && typeof row.v.$ls === 'string' ? row.v.$ls.replace(/\uE000\uE001/g, '\u0000') : JSON.stringify(row.v);   // 보통은 글자 그대로 와요
       try { localStorage.setItem(k, raw); } catch(e) { return undefined; }
       return fnv(raw);
     }
@@ -187,8 +222,16 @@
       try {
         if (!uidCache) uidCache = (await (await api(s, '/auth/v1/user', {})).json()).id;
         if (!o.keepPlan || Date.now() - planAt > 10 * 60000) {
-          const rows = await (await api(s, '/rest/v1/nook_entitlements?select=plan,until', {})).json();
-          const e = rows[0], ok = !!(e && (e.plan === 'plus' || e.plan === 'pro') && (!e.until || new Date(e.until) > new Date()));
+          let e = null, ok = false;
+          try {
+            const rows = await (await api(s, '/rest/v1/nook_entitlements?select=plan,until', {})).json();
+            e = rows[0]; ok = !!(e && (e.plan === 'plus' || e.plan === 'pro') && (!e.until || new Date(e.until) > new Date()));
+          } catch(er) {
+            if (er && er.status === 401) throw er;
+            // 표를 못 읽어도(권한 설정 등) 서버 함수로 백업 등급만 확인해요
+            ok = await (await api(s, '/rest/v1/rpc/nook_can_sync', {method:'POST', headers:{'Content-Type':'application/json'}, body:'{}'})).json() === true;
+            if (ok) e = {plan:ST.plan === 'pro' ? 'pro' : 'plus'};
+          }
           planAt = Date.now();
           if (!ok) { setState({mode:'free', plan:(e && e.plan) || 'free'}); return; }
           ST.plan = e.plan;
@@ -231,7 +274,7 @@
           if (!changedHere(k)) continue;
           if (first && st.h[k]) continue;   // 처음 켠 기기: 클라우드에 이미 있던 키는 받은 쪽을 따라요
           let v;
-          if ('raw' in sn) v = sn.raw;   // localStorage 값은 글자 그대로 올려요
+          if ('raw' in sn) v = hasNul(sn.raw) ? {$ls:sn.raw.replace(/\u0000/g, '\uE000\uE001')} : sn.raw;   // localStorage 값은 글자 그대로 올려요
           else v = await pack(s, uid, k, sn.val);
           const row = {k, v, m:now, dev:device}, size = JSON.stringify(row).length;
           if (size > 1900000) continue;
@@ -248,13 +291,13 @@
 
         st.cursor = cursor || st.cursor || new Date(0).toISOString();
         jset(STATE_KEY, st);
-        setState({mode:'on', last:Date.now(), msg:deferred ? 'pending' : ''});
+        setState({mode:'on', last:Date.now(), msg:deferred ? 'pending' : '', why:''});
         if (applied.some(mine) && (o.initial || o.allowReload)) reloadOnce();
       } catch(e) {
         if (e && (e.status === 401 || /JWT/.test(e.message))) setState({mode:'off'});
         else if (e && /nook_sync_not_allowed|row-level/.test(e.message)) setState({mode:'free'});
         else if (e && /42P01|does not exist|PGRST20/.test(e.message)) setState({mode:'free'});   // 서버 준비 전
-        else setState({mode:'err', msg:String(e && e.message || e).slice(0, 80)});
+        else setState({mode:'err', msg:String(e && e.message || e).slice(0, 80), why:!navigator.onLine || e instanceof TypeError ? 'net' : 'server', failAt:Date.now()});
       }
     })().finally(() => { running = null; });
     return running;
@@ -290,7 +333,7 @@
   function label(){
     if (ST.mode === 'on' || (ST.mode === 'busy' && ST.last)) return {i:ICON_CLOUD, t:'클라우드 백업', tip:`구독 백업 켜짐 · ${ago(ST.last) || '맞추는 중'} 맞춤`, cls:'on'};
     if (ST.mode === 'busy') return {i:ICON_WAIT, t:'백업 확인 중', tip:'백업 상태를 확인하고 있어요', cls:''};
-    if (ST.mode === 'err') return {i:ICON_WAIT, t:'백업 대기', tip:'인터넷이 연결되면 다시 맞춰요', cls:'wait'};
+    if (ST.mode === 'err') return {i:ICON_WAIT, t:'백업 대기', tip:ST.why === 'net' ? '인터넷이 연결되면 다시 맞춰요' : '서버에 올리지 못했어요. 30초마다 다시 해 봐요', cls:'wait'};
     if (ST.mode === 'free') return {i:ICON_LOCAL, t:'이 기기에만 저장', tip:'무료 이용은 기록이 이 기기에만 저장돼요', cls:'local'};
     return {i:ICON_LOCAL, t:'이 기기에만 저장', tip:'로그인 전이라 기록이 이 기기에만 저장돼요', cls:'local'};
   }
@@ -332,7 +375,7 @@
     let h;
     if (m === 'on' || (m === 'busy' && ST.last)) h = `<b>클라우드 백업 켜짐</b><p>PC와 폰이 자동으로 맞춰져요. ${ago(ST.last)} 맞춤.</p><div class="row"><button type="button" data-a="now">지금 맞추기</button>${ST.msg === 'pending' ? '<button type="button" class="gh" data-a="reload">새 기록 보기</button>' : ''}</div>`;
     else if (m === 'free') h = `<b>이 기기에만 저장돼요</b><p>구독하면 PC와 폰에 자동 백업돼요.</p><div class="row"><small>구독 준비 중</small></div>`;
-    else if (m === 'err') h = `<b>백업 대기 중</b><p>연결되면 바뀐 기록만 다시 올려요.</p><div class="row"><button type="button" data-a="now">다시 시도</button></div>`;
+    else if (m === 'err') h = `<b>백업 대기 중</b><p>${ST.why === 'net' ? '인터넷이 끊겨 있어요. 연결되면 바뀐 기록만 자동으로 올려요.' : '서버에 올리지 못했어요. 기록은 이 기기에 그대로 있고, 30초마다 다시 해 봐요.'}</p><div class="row"><button type="button" data-a="now">다시 시도</button></div>`;
     else if (m === 'busy') h = `<b>백업 확인 중</b><p>잠시만요.</p>`;
     else h = `<b>이 기기에만 저장돼요</b><p>구독 계정으로 로그인하면 백업돼요.</p><div class="row"><button type="button" data-a="login">구글로 로그인</button></div>`;
     pop.innerHTML = h;
@@ -350,7 +393,7 @@
     pop.style.top = Math.max(10, Math.min(innerHeight - pop.offsetHeight - 10, r.top - 8)) + 'px';
   }
 
-  window.NookSync = {state:() => ST, now:() => sync({keepPlan:false}), pull:() => sync({keepPlan:false, allowReload:true}), onState:fn => subs.push(fn), login};
+  window.NookSync = {fresh, state:() => ST, now:() => sync({keepPlan:false}), pull:() => sync({keepPlan:false, allowReload:true}), onState:fn => subs.push(fn), login};
   const go = () => { render(); start(); };
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', go); else go();
 })();
