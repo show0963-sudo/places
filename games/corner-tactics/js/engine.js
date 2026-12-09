@@ -12,7 +12,10 @@ export const E = { parts: {}, modelParts: {}, glints: [], renderer: null, scene:
   board: null, tileY: new Map(), overlays: new Map(), camT: new THREE.Vector3(), camYaw: -0.55, camDist: 23, camPitch: 0.92, shake: 0 };
 export const S = 1.25, HW = 2 * S, HZ = 1.5 * 1.1547 * S;
 export const ACT = {
-  1: { name: '잿빛 국경', grass: 0xa7c486, grass2: 0x94b377, sky: [0x2f3b5c, 0xe9b98f], fog: 0xc9a98f, key: 0xffcf9a, fill: 0x8aa2d8, table: 0x2a1d18, edge: 0xe8dcc3 },
+  1: { name: '잿빛 국경', grass: 0xa7c486, grass2: 0x94b377, sky: [0x2f3b5c, 0xe9b98f], fog: 0xc9a98f, key: 0xffcf9a, fill: 0x8aa2d8, table: 0x2a1d18, edge: 0xe8dcc3, outer: 0x7d8a6a, tree: null, quick: 0x8a6a40,
+       decor: ['building_home_A_blue', 'building_destroyed', 'building_tower_A_red', 'tent'], treeK: 0.28 },
+  2: { name: '타는 모래길', grass: 0xe2c38a, grass2: 0xd3ae72, sky: [0x3b2c4e, 0xf4a85e], fog: 0xe9b47c, key: 0xffd49a, fill: 0xb08ad8, table: 0x2e1d14, edge: 0xf0dcb8, outer: 0xc49a62, tree: 0x9c8a4a, quick: 0x7a5530,
+       decor: ['tent', 'building_destroyed', 'sack', 'crate_A_big', 'flag_red'], treeK: 0.08 },
 };
 
 export function hexPos(q, r){ return { x: HW * (q + r / 2), z: HZ * r }; }
@@ -221,10 +224,11 @@ export function buildBoard(battle, actNo = 1, seed = 3){
     let y = 0;
     if(t.t === 'deep'){ B.add('hex_water', x, -0.25, z, 0, S); y = -0.25; }
     else if(t.t === 'shallow'){ B.add('hex_water', x, -0.08, z, 0, S); y = -0.08; }
+    else if(t.t === 'quick'){ B.add('hex_grass', x, -0.06, z, 0, S, A.quick); y = -0.06; }
     else if(t.t === 'hill'){ B.add('hex_grass', x, 0, z, 0, S, tint); B.add('hex_grass', x, HILL, z, 0, S, tint); y = HILL; }
     else { B.add('hex_grass', x, 0, z, 0, S, tint); }
     E.tileY.set(key(t.q, t.r), y + TOP);
-    if(t.t === 'forest') B.add(rand() < 0.5 ? 'trees_A_medium' : 'trees_B_medium', x, y + TOP * 0.2, z, rand() * 6, S * 0.85, A.grass);
+    if(t.t === 'forest') B.add(rand() < 0.5 ? 'trees_A_medium' : 'trees_B_medium', x, y + TOP * 0.2, z, rand() * 6, S * 0.85, A.tree || A.grass);
     if(t.t === 'rock') B.add(rand() < 0.5 ? 'mountain_C_grass' : 'mountain_B', x, y, z, rand() * 6, S * 0.75, A.grass);
     if(t.t === 'shallow' && rand() < 0.3) B.add('waterlily_A', x, -0.08, z, rand() * 6, S);
   }
@@ -236,12 +240,12 @@ export function buildBoard(battle, actNo = 1, seed = 3){
     const { x, z } = hexPos(q, r);
     const dx = Math.max(minX - x, 0, x - maxX), dz = Math.max(minZ - z, 0, z - maxZ); const d = Math.hypot(dx, dz);
     if(d > 6.5 || d < 0.5 && false) continue;
-    B.add('hex_grass', x, -0.35, z, 0, S, 0x7d8a6a);
+    B.add('hex_grass', x, -0.35, z, 0, S, A.outer);
     const k = rand();
     if(d > 1.5){
-      if(k < 0.28) B.add(rand() < 0.5 ? 'trees_A_large' : 'trees_B_large', x, -0.35, z, rand() * 6, S * 1.0, 0x7d8a6a);
-      else if(k < 0.36) B.add(['mountain_A_grass_trees', 'mountain_C_grass', 'hills_A_trees'][Math.floor(rand() * 3)], x, -0.35, z, rand() * 6, S * 0.9, 0x7d8a6a);
-      else if(k < 0.4) B.add(['building_home_A_blue', 'building_destroyed', 'building_tower_A_red', 'tent'][Math.floor(rand() * 4)], x, -0.35, z, Math.floor(rand() * 6) * Math.PI / 3, S * 1.0);
+      if(k < A.treeK) B.add(rand() < 0.5 ? 'trees_A_large' : 'trees_B_large', x, -0.35, z, rand() * 6, S * 1.0, A.tree || A.outer);
+      else if(k < A.treeK + 0.1) B.add(actNo === 2 ? ['mountain_B', 'rock_single_A', 'hill_single_A', 'rock_single_E'][Math.floor(rand() * 4)] : ['mountain_A_grass_trees', 'mountain_C_grass', 'hills_A_trees'][Math.floor(rand() * 3)], x, -0.35, z, rand() * 6, S * 0.9, A.outer);
+      else if(k < A.treeK + 0.15) B.add(A.decor[Math.floor(rand() * A.decor.length)], x, -0.35, z, Math.floor(rand() * 6) * Math.PI / 3, S * 1.0);
     }
   }
   B.build(g);
@@ -332,3 +336,4 @@ export function pickHex(px, py, battle){
   return best;
 }
 export function toScreen(v){ const p = v.clone().project(E.camera); return { x: (p.x * 0.5 + 0.5) * innerWidth, y: (-p.y * 0.5 + 0.5) * innerHeight, vis: p.z < 1 }; }
+export { Batch, recolor, rng };

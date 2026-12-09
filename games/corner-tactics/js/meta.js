@@ -1,8 +1,9 @@
 // 모서리 전술기 바깥 화면: 저장, 세계 지도, 원정대(편성·장비·3D 미리보기), 보상, 업적, 랭킹
 import { E, THREE, makeUnit, play, updateGlints } from './engine.js';
-import { HEROES, MAPS, ACTS, SKILLS, CRESTS } from './data.js';
+import { HEROES, MAPS, ACTS, SKILLS, CRESTS, DUOS, ENEMIES, rangeText } from './data.js';
 import * as G from './gear.js';
 import { sfx } from './audio.js';
+import { buildWorld, hideWorld, selectNode, updateWorld, nodeScreen, W } from './world.js';
 
 const $ = id => document.getElementById(id);
 const fmt = n => Math.round(n || 0).toLocaleString('ko-KR');
@@ -29,6 +30,8 @@ function load(){
 }
 export const persist = () => { try{ localStorage.setItem(SAVE_K, JSON.stringify(save)); }catch(e){} };
 persist();
+export const actStars = act => MAPS.filter(m => m.act === act).reduce((a, m) => a + (save.stars[m.id] || []).filter(Boolean).length, 0);
+export const actMax = act => MAPS.filter(m => m.act === act).length * 3;
 export const totalStars = () => Object.values(save.stars).reduce((a, s) => a + s.filter(Boolean).length, 0);
 export const mapOpen = i => i === 0 || !!(save.stars[MAPS[i - 1].id] || [])[0];
 export const heroLv = id => save.heroes[id].lv;
@@ -44,7 +47,13 @@ export const ACH = [
   { id: 'act1', n: '잿빛 국경 돌파', d: '수문장을 쓰러뜨리고 1막 끝내기', ok: () => !!(save.stars['a1-9'] || [])[0] },
   { id: 'star10', n: '별 열 개', d: '별 10개 모으기', ok: () => totalStars() >= 10 },
   { id: 'star20', n: '별 스무 개', d: '별 20개 모으기', ok: () => totalStars() >= 20 },
-  { id: 'star27', n: '완벽한 국경', d: '1막 별 27개 모두 모으기', ok: () => totalStars() >= 27 },
+  { id: 'star27', n: '완벽한 국경', d: '1막 별 27개 모두 모으기', ok: () => actStars(1) >= 27 },
+  { id: 'act2', n: '모래 군주 격파', d: '2막 보스 모래 군주 쓰러뜨리기', ok: () => !!(save.stars['a2-7'] || [])[0] },
+  { id: 'act2star', n: '사막의 별', d: '2막 별 21개 모두 모으기', ok: () => actStars(2) >= 21 },
+  { id: 'storm', n: '폭풍을 타고', d: '모래 폭풍이 부는 전장 이기기', ok: () => S_().stormWin >= 1 },
+  { id: 'duos2', n: '찰떡 호흡', d: '합동 효과 둘을 켜고 이기기', ok: () => S_().duos2 >= 1 },
+  { id: 'eight', n: '여덟 영웅', d: '영웅 여덟 모두 합류', ok: () => save.unlocked.length >= 8 },
+  { id: 'star3', n: '숙련 등급', d: '영웅 하나를 ★3으로 승급', ok: () => HEROES.some(h => (save.heroes[h.id].star || 1) >= 3) },
   { id: 'boom1', n: '불씨 하나', d: '기름 폭발로 적 쓰러뜨리기', ok: () => S_().booms >= 1 },
   { id: 'boom30', n: '폭파 전문가', d: '폭발로 적 30마리 쓰러뜨리기', ok: () => S_().booms >= 30 },
   { id: 'boom3', n: '한 번에 셋', d: '한 전투에서 폭발로 3마리 이상', ok: () => S_().boomBest >= 3 },
@@ -99,6 +108,8 @@ export function afterBattle(B, mapIdx){
   if(win){
     S.wins++; if(party.every(u => u.alive)) S.flawless++; if(B.round <= 4) S.fast++;
     if(Object.values(B.crests).filter(Boolean).length >= 2) S.duo++;
+    if(Object.keys(B.duos || {}).length >= 2) S.duos2 = (S.duos2 || 0) + 1;
+    if(map.wind !== undefined) S.stormWin = (S.stormWin || 0) + 1;
     if(party[0]) S.leaders[party[0].id] = 1;
     out.score = battleScore(B, map); save.best[map.id] = Math.max(out.best, out.score);
   }
@@ -136,45 +147,56 @@ export function rankEntries(map, out){
 }
 
 /* ---------- 세계 지도 ---------- */
-let selMap = 0, cb = {};
+let selMap = 0, selAct = 1, cb = {};
+const actOpen = id => id === 1 || (ACTS.find(a => a.id === id).open && !!(save.stars[MAPS.filter(m => m.act === id - 1).slice(-1)[0].id] || [])[0]);
 export function initMeta(callbacks){ cb = callbacks; }
 export function openWorld(focusIdx){
   if(focusIdx !== undefined) selMap = focusIdx; else { selMap = 0; MAPS.forEach((m, i) => { if(mapOpen(i)) selMap = i; }); }
-  hideAll(); $('world').hidden = false; renderWorld();
+  selAct = MAPS[selMap].act; hideAll(); $('world').hidden = false; renderWorld();
 }
-function hideAll(){ for(const id of ['title', 'world', 'team', 'result']) $(id).hidden = true; closeModal(); stopPreview(); }
+function hideAll(){ for(const id of ['title', 'world', 'team', 'result']) $(id).hidden = true; closeModal(); stopPreview(); if(W.group){ hideWorld(); builtAct = 0; } }
+let builtAct = 0, builtSig = '';
+const ACT_ART = {
+  1: { river: 'M0,30 C18,36 22,50 30,58 S40,90 52,92 S70,74 100,80', name: '잿빛 국경', next: '다음 지역 · 타는 모래길 →' },
+  2: { river: 'M0,88 C20,84 34,92 50,86 S78,70 100,74', name: '타는 모래길', next: '다음 지역 · 가라앉은 왕도 →' },
+};
 function renderWorld(){
-  const pts = MAPS.map(m => [m.x, m.y]);
-  const seg = MAPS.slice(1).map((m, i) => { const a = MAPS[i]; const done = !!(save.stars[a.id] || [])[0]; return `<line x1="${a.x}" y1="${a.y}" x2="${m.x}" y2="${m.y}" class="${done ? 'done' : ''}"/>`; }).join('');
-  const nodes = MAPS.map((m, i) => {
+  const AM = MAPS.map((m, i) => ({ m, i })).filter(o => o.m.act === selAct); const art = ACT_ART[selAct] || ACT_ART[1];
+  const pts = AM.map(o => [o.m.x, o.m.y]);
+  const seg = AM.slice(1).map((o, k) => { const m = o.m; const a = AM[k].m; const done = !!(save.stars[a.id] || [])[0]; return `<line x1="${a.x}" y1="${a.y}" x2="${m.x}" y2="${m.y}" class="${done ? 'done' : ''}"/>`; }).join('');
+  const nodes = AM.map(({ m, i }) => {
     const st = save.stars[m.id] || [false, false, false]; const open = mapOpen(i);
-    return `<button class="node ${open ? '' : 'lock'} ${st[0] ? 'clear' : ''} ${m.boss ? 'boss' : ''} ${i === selMap ? 'on' : ''}" style="left:${m.x}%;top:${m.y}%" data-i="${i}">
-      <span class="pin">${m.boss ? '👑' : open ? i + 1 : '🔒'}</span><span class="nst">${st.map(x => x ? '★' : '☆').join('')}</span></button>`;
+    return `<button class="node ${open ? '' : 'lock'} ${st[0] ? 'clear' : ''} ${m.boss ? 'boss' : ''} ${i === selMap ? 'on' : ''}" data-i="${i}">
+      <span class="pin">${m.boss ? '👑' : open ? m.id.split('-')[1] : '🔒'}</span><span class="nst">${st.map(x => x ? '★' : '☆').join('')}</span></button>`;
   }).join('');
   $('world').innerHTML = `
     <div class="w-top glass">
-      <div class="w-acts">${ACTS.map(a => `<button class="act ${a.open ? 'open' : 'lock'} ${a.id === 1 ? 'on' : ''}" style="--c:${a.color}" title="${a.desc}"><b>${a.name}</b><small>${a.open ? `별 ${totalStars()}/27` : '🔒 곧 열려요'}</small></button>`).join('')}</div>
+      <div class="w-acts">${ACTS.map(a => { const op = actOpen(a.id); return `<button class="act ${op ? 'open' : 'lock'} ${a.id === selAct ? 'on' : ''}" data-act="${a.id}" style="--c:${a.color}" title="${a.desc}"><b>${a.name}</b><small>${op ? `별 ${actStars(a.id)}/${actMax(a.id)}` : a.open ? '🔒 앞 막 보스를 이기면 열려요' : '🔒 곧 열려요'}</small></button>`; }).join('')}</div>
       <div class="w-res"><span title="잿가루: 장비 강화·승급에 써요">💠 ${fmt(save.ash)}</span><span title="문장석: 영웅 승급에 써요">🔶 ${fmt(save.stone)}</span><button class="chip" id="wTeam">🛡️ 원정대</button><button class="chip" id="wAch">🏅 업적 ${Object.keys(save.ach).length}/${ACH.length}</button><button class="chip" id="wRank">🏆 랭킹</button></div>
     </div>
     <div class="w-body">
-      <div class="w-map">
-        <svg class="w-svg" viewBox="0 0 100 100" preserveAspectRatio="none">
-          <path class="river" d="M0,30 C18,36 22,50 30,58 S40,90 52,92 S70,74 100,80"/>
-          <path class="road" d="M${pts.map(p => p.join(',')).join(' L')}"/>
-          <g class="segs">${seg}</g>
-        </svg>
-        <div class="w-deco">${DECO}</div>
-        <div class="w-name">잿빛 국경</div>
-        ${nodes}
-        <div class="w-next">다음 지역 · 타는 모래길 →<small>곧 열려요</small></div>
+      <div class="w-map act${selAct}">
+        <div class="w-name">${art.name}</div>
+        <div class="w-next">${art.next}<small>${actOpen(selAct + 1) ? '열렸어요' : '곧 열려요'}</small></div>
       </div>
       <div class="w-side glass" id="wSide"></div>
-    </div>`;
+    </div>
+    <div class="w-labels">${nodes}</div>`;
+  const sig = selAct + ':' + AM.map(o => nodeState(o.i)).join('');
+  if(builtAct !== selAct || builtSig !== sig){ buildWorld(selAct, AM.map(o => ({ x: o.m.x, y: o.m.y, boss: o.m.boss, state: nodeState(o.i) })), art); builtAct = selAct; builtSig = sig; }
+  selectNode(AM.findIndex(o => o.i === selMap)); W.idx = AM.map(o => o.i);
   $('world').querySelectorAll('.node').forEach(b => b.onclick = () => { const i = +b.dataset.i; if(!mapOpen(i)){ sfx.click(); toast('앞 전장을 이기면 열려요'); return; } selMap = i; sfx.click(); renderWorld(); });
+  $('world').querySelectorAll('.act').forEach(b => b.onclick = () => { const id = +b.dataset.act; if(!actOpen(id)){ sfx.click(); toast(ACTS.find(a => a.id === id).open ? '앞 막의 보스를 이기면 열려요' : '곧 열려요. 꾸준히 업데이트할게요'); return; } selAct = id; const list = MAPS.map((m, i) => ({ m, i })).filter(o => o.m.act === id && mapOpen(o.i)); selMap = list.length ? list[list.length - 1].i : MAPS.findIndex(m => m.act === id); sfx.click(); renderWorld(); });
   $('wTeam').onclick = () => { sfx.click(); openTeam(); };
   $('wAch').onclick = () => { sfx.click(); openAch(); };
   $('wRank').onclick = () => { sfx.click(); openRank(); };
   renderSide();
+}
+const nodeState = i => !mapOpen(i) ? 'lock' : (save.stars[MAPS[i].id] || [])[0] ? 'clear' : 'open';
+export function stepWorld(dt){
+  if($('world').hidden || !W.group) return;
+  const narrow = innerWidth <= 980; updateWorld(dt, narrow ? 0 : 340 + 28, narrow ? 0.42 : 0);
+  $('world').querySelectorAll('.node').forEach((b, k) => { const p = nodeScreen(k); if(p) b.style.transform = `translate(${p.x}px, ${p.y}px) translate(-50%, -100%)`; });
 }
 const DECO = (() => { // 지도 장식: 언덕·숲·초소 (그림은 전부 CSS 도형)
   const items = [[8, 30, 't'], [11, 36, 't'], [20, 82, 't'], [33, 40, 'm'], [40, 30, 'm'], [44, 84, 't'], [52, 30, 't'], [62, 82, 't'], [70, 26, 'm'], [74, 80, 't'], [86, 66, 'm'], [96, 50, 't'], [30, 20, 't'], [60, 52, 'h'], [16, 50, 'h'], [88, 12, 'c']];
@@ -185,7 +207,7 @@ function renderSide(){
   const avg = Math.round(save.party.reduce((a, id) => a + heroLv(id), 0) / Math.max(1, save.party.length));
   const join = m.reward && m.reward.hero && !save.unlocked.includes(m.reward.hero) ? HEROES.find(h => h.id === m.reward.hero) : null;
   $('wSide').innerHTML = `
-    <small class="kicker">${selMap + 1}번째 전장${m.boss ? ' · 보스' : ''}</small>
+    <small class="kicker">${m.act}막 ${m.id.split('-')[1]}번째 전장${m.boss ? ' · 보스' : ''}${m.wind !== undefined ? ' · 🌬️ 모래 폭풍' : ''}</small>
     <h2>${m.name.split(' · ')[1]}</h2>
     <p class="story">${m.story}</p>
     <div class="goal">🎯 ${m.goal}</div>
@@ -193,7 +215,7 @@ function renderSide(){
     <ul class="sgoals">${m.stars.map((s, i) => `<li class="${st[i] ? 'on' : ''}">${st[i] ? '★' : '☆'} ${s}</li>`).join('')}</ul>
     <div class="rew"><b>보상</b><span>경험치 ${50 + m.lv * 22}+</span><span>💠 ${10 + m.lv * 4}${st[0] ? '' : ' (+20 첫 승리)'}</span><span>장비 ${1 + (st[0] ? 0 : 1)}~${3 + (m.boss ? 1 : 0)}개</span><span>🔶 1~${st[0] ? 2 : 3 + (m.boss ? 3 : 0)}</span>${join ? `<span class="join">${join.icon} ${join.name} 합류</span>` : ''}</div>
     <div class="tipline">💡 ${m.tip}</div>
-    <div class="pmini">${save.party.map((id, i) => { const h = HEROES.find(x => x.id === id); return `<span>${i === 0 ? '<em>리더</em>' : ''}${h.icon}<b>${h.name}</b><small>Lv ${heroLv(id)}</small></span>`; }).join('')}</div>
+    <div class="pmini">${save.party.map((id, i) => { const h = HEROES.find(x => x.id === id); return `<span style="--cc:${CRESTS[h.crest].color}">${i === 0 ? '<em>리더</em>' : ''}${porImg(id)}<b>${h.name}</b><small>Lv ${heroLv(id)} ${'★'.repeat(save.heroes[id].star || 1)}</small></span>`; }).join('')}</div>
     <div class="w-btns"><button class="btn" id="wParty">원정대 · 장비</button><button class="btn primary big" id="wGo">출정</button></div>`;
   $('wParty').onclick = () => { sfx.click(); openTeam(); };
   $('wGo').onclick = () => { sfx.skill(); hideAll(); cb.startBattle(selMap); };
@@ -211,17 +233,18 @@ function renderTeam(){
   const st = G.heroStats(h, p, G.gearOf(save, h.id)); const sks = G.heroSkills(h, p);
   const cnt = {}; P.forEach(id => { const x = HEROES.find(y => y.id === id); cnt[x.crest] = (cnt[x.crest] || 0) + 1; });
   const L = HEROES.find(x => x.id === P[0]);
-  const joinAt = id => { const i = MAPS.findIndex(m => m.reward && m.reward.hero === id); return i >= 0 ? `${i + 1}번째 전장 승리 후 합류` : ''; };
+  const joinAt = id => { const m = MAPS.find(m => m.reward && m.reward.hero === id); return m ? `${m.act}막 ${m.name.split(' · ')[1]} 승리 후 합류` : ''; };
   $('team').innerHTML = `
     <div class="t-head glass"><button class="chip" id="tBack">← 세계 지도</button><b>원정대</b><span class="w-res"><span>💠 ${fmt(save.ash)}</span><span>🔶 ${fmt(save.stone)}</span></span></div>
     <div class="t-body">
       <div class="t-list glass">
         <div class="ph"><b>편성</b><small>4명까지 · 맨 앞이 리더. 아래 줄을 눌러 리더를 바꿔요.</small></div>
-        <div class="party-row">${[0, 1, 2, 3].map(i => { const x = HEROES.find(y => y.id === P[i]); return x ? `<button class="pslot" data-i="${i}">${i === 0 ? '<em>리더</em>' : ''}${x.icon}<b>${x.name}</b></button>` : '<div class="pslot empty">빈 자리</div>'; }).join('')}</div>
+        <div class="party-row">${[0, 1, 2, 3].map(i => { const x = HEROES.find(y => y.id === P[i]); return x ? `<button class="pslot" data-i="${i}" style="--cc:${CRESTS[x.crest].color}">${i === 0 ? '<em>리더</em>' : ''}${porImg(x.id, false, 'big')}<b>${x.name}</b></button>` : '<div class="pslot empty">빈 자리</div>'; }).join('')}</div>
         <div class="synergy">${Object.entries(CRESTS).map(([k, C]) => { const n = cnt[k] || 0; const lv = n >= 4 ? 4 : n >= 2 ? 2 : 0; return `<div class="syn ${lv ? 'on' : ''}" style="--c:${C.color}"><b>${C.icon} ${C.name} ${n}/2</b><small>${lv ? (lv === 4 ? C.four : C.two) : C.two}</small></div>`; }).join('')}</div>
         <div class="leader-info">${L ? `리더 효과 · ${L.lead.name}: ${L.lead.desc}` : '리더를 골라 주세요'}</div>
+        <div class="duos">${DUOS.filter(d => d.pair.every(x => save.unlocked.includes(x))).map(d => { const on = d.pair.every(x => P.includes(x)); return `<span class="duo ${on ? 'on' : ''}" title="${d.desc}">${d.pair.map(x => HEROES.find(h => h.id === x).icon).join('')} <b>${d.name}</b> <small>${d.desc}</small></span>`; }).join('') || '<small class="sp">영웅이 늘면 두 영웅이 함께 갈 때 켜지는 합동 효과가 생겨요</small>'}</div>
         <div class="hlist">${HEROES.map(x => { const own = save.unlocked.includes(x.id); const i = P.indexOf(x.id); const C = CRESTS[x.crest];
-          return `<div class="hrow ${x.id === selHero ? 'sel' : ''} ${own ? '' : 'lock'}" data-id="${x.id}"><span class="hico">${own ? x.icon : '🔒'}</span><div><b>${x.name} <small>Lv ${heroLv(x.id)}</small> <i class="stars" style="--sc:${G.STAR_COL[(save.heroes[x.id].star || 1) - 1]}">${'★'.repeat(save.heroes[x.id].star || 1)}</i></b><small>${x.cls} · <span style="color:${C.color}">${C.icon}${C.name}</span>${own ? '' : ' · ' + joinAt(x.id)}</small></div>${own ? `<button class="chip ${i >= 0 ? 'on' : ''}" data-tog="${x.id}">${i === 0 ? '리더' : i > 0 ? '편성됨' : '편성'}</button>` : ''}</div>`; }).join('')}</div>
+          return `<div class="hrow ${x.id === selHero ? 'sel' : ''} ${own ? '' : 'lock'}" data-id="${x.id}"><span class="hico" style="--cc:${C.color}">${own ? porImg(x.id) : `<span class="lockp">${porImg(x.id)}<i>🔒</i></span>`}</span><div><b>${x.name} <small>Lv ${heroLv(x.id)}</small> <i class="stars" style="--sc:${G.STAR_COL[(save.heroes[x.id].star || 1) - 1]}">${'★'.repeat(save.heroes[x.id].star || 1)}</i></b><small>${x.cls} · <span style="color:${C.color}">${C.icon}${C.name}</span>${own ? '' : ' · ' + joinAt(x.id)}</small></div>${own ? `<button class="chip ${i >= 0 ? 'on' : ''}" data-tog="${x.id}">${i === 0 ? '리더' : i > 0 ? '편성됨' : '편성'}</button>` : ''}</div>`; }).join('')}</div>
       </div>
       <div class="t-pv glass">
         <canvas id="pv"></canvas>
@@ -229,7 +252,7 @@ function renderTeam(){
         <div class="pv-grade" style="--sc:${G.STAR_COL[p.star - 1]}"><span class="gstars">${'★'.repeat(p.star)}<i>${'★'.repeat(G.STAR_MAX - p.star)}</i></span><b>${G.STAR_NAME[p.star - 1]} 등급</b><small>최고 Lv ${G.lvCap(p.star)}</small>${promoteBtn(p)}</div>
         <div class="pv-lv"><span>Lv ${p.lv}${p.lv >= G.lvCap(p.star) ? ' (최고)' : ''}</span><div class="bar"><i style="width:${Math.min(100, p.xp / G.xpNeed(p.lv) * 100)}%"></i></div><small>${fmt(p.xp)} / ${fmt(G.xpNeed(p.lv))}</small></div>
         <div class="pv-stats"><span>체력 <b>${st.hp}</b></span><span>공격 <b>${st.atk}</b></span><span>방어 <b>${st.def}</b></span><span>속도 <b>${st.spd}</b></span><span>이동 <b>${st.mov}</b></span>${st.elem ? `<span>원소 <b>+${Math.round(st.elem * 100)}%</b></span>` : ''}${st.chainB ? `<span>연계 <b>+${Math.round(st.chainB * 100)}%p</b></span>` : ''}${st.backB ? `<span>등 뒤 <b>+${Math.round(st.backB * 100)}%</b></span>` : ''}${st.healB ? `<span>회복 <b>+${st.healB}</b></span>` : ''}<span class="pw">전투력 <b>${fmt(st.power)}</b></span></div>
-        <div class="pv-sk2">${h.skills.map((id, i) => { const sk = SKILLS[id]; const open = G.skillOpen(p, i); const n = p.sk[id] || 1; return `<div class="skc ${open ? '' : 'lock'} ${sk.ult ? 'ult' : ''}" title="${sk.desc}"><span class="si">${sk.icon}</span><div><b>${sk.name} <small>${['기본기', '기술', '필살기'][i]}</small></b><small>${open ? sk.desc : G.gateText(G.SKILL_GATE[i])}</small>${open ? `<em>${'●'.repeat(n)}${'○'.repeat(G.SK_MAX - n)} · ${G.skLvText(sk, n)}</em>` : ''}</div>${open && n < G.SK_MAX ? `<button class="chip" data-sk="${id}" ${G.skillPoints(p) > 0 ? '' : 'disabled'}>강화</button>` : ''}</div>`; }).join('')}<small class="sp">기술 강화 점수 ${G.skillPoints(p)} · Lv 4마다, 승급마다 1점</small></div>
+        <div class="pv-sk2">${h.skills.map((id, i) => { const sk = SKILLS[id]; const open = G.skillOpen(p, i); const n = p.sk[id] || 1; return `<div class="skc ${open ? '' : 'lock'} ${sk.ult ? 'ult' : ''}" title="${sk.desc}"><span class="si">${sk.icon}</span><div><b>${sk.name} <small>${['기본기', '기술', '필살기'][i]} · ${rangeText(sk)}${sk.cd ? ` · 대기 ${sk.cd}턴` : ''}</small></b><small>${open ? sk.desc : G.gateText(G.SKILL_GATE[i])}</small>${open ? `<em>${'●'.repeat(n)}${'○'.repeat(G.SK_MAX - n)} · ${G.skLvText(sk, n)}</em>` : ''}</div>${open && n < G.SK_MAX ? `<button class="chip" data-sk="${id}" ${G.skillPoints(p) > 0 ? '' : 'disabled'}>강화</button>` : ''}</div>`; }).join('')}<small class="sp">기술 강화 점수 ${G.skillPoints(p)} · Lv 4마다, 승급마다 1점</small></div>
         <p class="pv-bio">${h.bio} <span>리더: ${h.lead.name} — ${h.lead.desc}</span></p>
       </div>
       <div class="t-gear glass">
@@ -338,6 +361,35 @@ export function stepPreview(dt, t){
   updateGlints(t);
   pv.r.render(pv.scene, pv.cam);
 }
+
+/* ---------- 얼굴 초상: 입은 장비 그대로 3D로 찍어 둬요 ---------- */
+const por = { r: null, scene: null, cam: null, cache: new Map() };
+export function portrait(id, enemy){
+  const h = enemy ? ENEMIES[id] : HEROES.find(x => x.id === id); if(!h || !E.models[h.model]) return '';
+  const gear = enemy ? null : gearVisual(id);
+  const sig = id + (enemy ? ':e' : ':' + JSON.stringify(gear) + (save.heroes[id].star || 1));
+  if(por.cache.has(sig)) return por.cache.get(sig);
+  if(!por.r){
+    por.r = new THREE.WebGLRenderer({ antialias: true, alpha: true, preserveDrawingBuffer: true }); por.r.setSize(192, 192, false); por.r.setPixelRatio(1);
+    por.r.outputColorSpace = THREE.SRGBColorSpace; por.r.toneMapping = THREE.ACESFilmicToneMapping;
+    por.scene = new THREE.Scene(); por.cam = new THREE.PerspectiveCamera(24, 1, 0.1, 20);
+    por.scene.add(new THREE.HemisphereLight(0xfff1e0, 0x6b5a4a, 1.7));
+    const k = new THREE.DirectionalLight(0xffd7a8, 2.8); k.position.set(2.5, 3, 4); por.scene.add(k);
+    const rim = new THREE.DirectionalLight(0x9cc8ff, 2.2); rim.position.set(-3, 2.5, -2); por.scene.add(rim);
+  }
+  const ch = makeUnit(h.model, { tint: h.tint, gear, weapon: enemy ? h.weapon : null, shield: enemy ? h.shieldItem : null, outline: enemy ? 0x2a1418 : 0x1c2340 });
+  ch.ring.visible = false; ch.disc.visible = false;
+  por.scene.add(ch.obj); play(ch, 'Idle'); ch.mixer.update(0.6); ch.obj.rotation.y = 0.35; ch.obj.updateMatrixWorld(true);
+  const head = ch.model.getObjectByName('head'); const hp = new THREE.Vector3(0, 1.5, 0); if(head) head.getWorldPosition(hp);
+  const hatTall = gear && gear[2] && /Mage_Hat/.test(gear[2].mesh); const top = hp.y + (hatTall ? 1.0 : gear && gear[2] ? 0.62 : 0.5), bot = hp.y - 0.5;
+  const cy = (top + bot) / 2, d = (top - bot) * 0.56 / Math.tan(12 * Math.PI / 180);
+  por.cam.position.set(hp.x + d * 0.12, cy + 0.08, hp.z + d); por.cam.lookAt(hp.x, cy, hp.z);
+  por.r.render(por.scene, por.cam);
+  const url = por.r.domElement.toDataURL('image/png');
+  por.scene.remove(ch.obj);
+  por.cache.set(sig, url); return url;
+}
+export const porImg = (id, enemy, cls = '') => { const u = portrait(id, enemy); return u ? `<img class="por ${cls}" src="${u}" alt="">` : (enemy ? ENEMIES[id].icon : HEROES.find(x => x.id === id).icon); };
 
 /* ---------- 업적 · 랭킹 · 알림 ---------- */
 export function openModal(html){ $('modal').innerHTML = `<div class="m-card glass">${html}</div>`; $('modal').hidden = false; $('modal').onclick = e => { if(e.target === $('modal')) closeModal(); }; }

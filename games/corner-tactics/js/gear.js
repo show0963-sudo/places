@@ -116,6 +116,8 @@ export const STARTER = {
   seoha: ['w_knife', 'o_knife', null, 'c_rogue'],
   garam: ['w_cbow', null, null, 'c_rogue'],
   nuri: ['w_wand', 'o_book', 'h_hat', 'c_mage'],
+  taeo: ['w_axe', 'o_wood', 'h_fur', 'c_barb'],
+  raon: ['w_staff', 'o_book', null, 'c_mage'],
 };
 
 /* ---------- 영웅 성장: 레벨 · 등급(★) · 기술 ---------- */

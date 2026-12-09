@@ -1,9 +1,10 @@
 // 모서리 전술기: 화면 흐름(제목 → 편성 → 전투 → 결과)과 전투 연출
 import { E, THREE, initRenderer, loadAssets, makeUnit, play, clipLen, flash, unflash, buildBoard, hexPos, hexY, clearMarks, markHex, setSurf, updateSurf, updateCamera, pickHex, toScreen, S, updateGlints } from './engine.js';
-import { save, persist, openWorld, openTeam, initMeta, stepPreview, gearVisual, battleMods, afterBattle, rankEntries, achToast, toast as mtoast } from './meta.js';
+import { hideWorld } from './world.js';
+import { porImg, stepWorld, save, persist, openWorld, openTeam, initMeta, stepPreview, gearVisual, battleMods, afterBattle, rankEntries, achToast, toast as mtoast } from './meta.js';
 import { TIERS, itemName, itemLines } from './gear.js';
 import { Battle } from './battle.js';
-import { HEROES, ENEMIES, SKILLS, MAPS, CRESTS, STATUS } from './data.js';
+import { HEROES, ENEMIES, SKILLS, MAPS, CRESTS, STATUS, DUOS, rangeText } from './data.js';
 import { key, dist } from './hex.js';
 import * as FX from './fx.js';
 import { initAudio, sfx, playMusic } from './audio.js';
@@ -36,9 +37,10 @@ function step(dt){
   NOW += dt;
   for(let i = timers.length - 1; i >= 0; i--) if(timers[i].at <= NOW){ const t = timers.splice(i, 1)[0]; t.res(); }
   for(let i = tweens.length - 1; i >= 0; i--){ const w = tweens[i]; w.t += dt; const k = Math.min(1, w.t / w.dur); w.fn(k); if(k >= 1){ tweens.splice(i, 1); w.res(); } }
-  if($('hud').hidden) E.camYaw += dt * 0.04;
+  if(!$('title').hidden || !$('team').hidden || !$('result').hidden) E.camYaw += dt * 0.04;
   for(const v of views.values()){ v.ch.mixer.update(dt); if(v.ch.flashT > 0){ v.ch.flashT -= dt; if(v.ch.flashT <= 0) unflash(v.ch); } }
   if(curU && views.get(curU.uid)){ const r = views.get(curU.uid).ch.ring; r.scale.setScalar(1 + Math.sin(NOW * 5) * 0.06); }
+  stepWorld(dt);
   FX.updateFx(dt); updateSurf(NOW); updateGlints(NOW); updateCamera(dt);
   E.renderer.render(E.scene, E.camera);
   drawBars();
@@ -53,6 +55,7 @@ initMeta({ startBattle: i => startBattle(i) });
 /* ---------- 전투 시작 ---------- */
 function startBattle(i, partyOverride){
   mapIdx = i; const m = MAPS[i]; for(const id of ['title', 'world', 'team', 'result']) $(id).hidden = true;
+  hideWorld();
   $('hud').hidden = false; document.documentElement.classList.add('nr-hide');
   B = new Battle(m, partyOverride || save.party, { seed: 11 + i, mods: battleMods(), elv: m.lv || 1 });
   for(const v of views.values()) E.scene.remove(v.ch.obj); views.clear();
@@ -64,6 +67,9 @@ function startBattle(i, partyOverride){
   E.camYaw = -0.5; E.camPitch = 0.9;
   $('mName').textContent = m.name; $('mGoal').textContent = m.goal;
   $('mStars').innerHTML = m.stars.map(s => `<span>☆ ${s}</span>`).join('');
+  const dn = ['오른쪽', '오른쪽 위', '왼쪽 위', '왼쪽', '왼쪽 아래', '오른쪽 아래'];
+  if(m.wind !== undefined) $('mStars').innerHTML += `<span class="wind">🌬️ 3라운드마다 모래 폭풍 · ${dn[m.wind]}으로</span>`;
+  const duos = Object.keys(B.duos || {}); if(duos.length) $('mStars').innerHTML += duos.map(id => `<span class="wind">🤝 ${DUOS.find(d => d.id === id).name}</span>`).join('');
   playMusic(B.units.some(u => u.boss) ? 2 : 1);
   showBanner(m.name, m.tip, 2.6);
   run();
@@ -145,9 +151,17 @@ function renderSkillBar(u, hot){
   const bar = $('skills');
   const locked = u.side === 'ally' ? u.data.skills.filter(s => !u.skills.includes(s)).map((s, i) => ({ id: 'lock', name: SKILLS[s].name, icon: '🔒', dis: true, lockTxt: SKILLS[s].ult ? '★2' : 'Lv 2' })) : [];
   const items = [{ id: 'move', name: u.moved ? '이동 끝' : '이동', icon: '👣', dis: u.moved }, ...u.skills.map(s => ({ id: s, name: SKILLS[s].name, icon: SKILLS[s].icon, dis: !B.canUse(u, s), cd: u.cds[s] || 0 })), ...locked, { id: 'wait', name: '차례 끝', icon: '⏳' }];
-  bar.innerHTML = items.map((it, i) => `<button class="skb ${mode === it.id || hot === it.id ? 'on' : ''} ${it.lockTxt ? 'locked' : it.dis ? 'dis' : ''} ${SKILLS[it.id] && SKILLS[it.id].ult ? 'ult' : ''}" data-id="${it.id}"><span class="i">${it.icon}</span><b>${it.name}</b>${it.cd ? `<em>${it.cd}</em>` : ''}${it.lockTxt ? `<em class="lk">${it.lockTxt}</em>` : ''}${i >= 1 && i <= 3 && !it.lockTxt && it.id !== 'wait' ? `<kbd>${i}</kbd>` : ''}</button>`).join('');
+  bar.innerHTML = items.map((it, i) => `<button class="skb ${mode === it.id || hot === it.id ? 'on' : ''} ${it.lockTxt ? 'locked' : it.dis ? 'dis' : ''} ${SKILLS[it.id] && SKILLS[it.id].ult ? 'ult' : ''}" data-id="${it.id}"><span class="i">${it.icon}</span><b>${it.name}</b>${SKILLS[it.id] && SKILLS[it.id].range && !it.lockTxt ? `<small class="rg">${rangeShort(u, SKILLS[it.id])}</small>` : ''}${it.cd ? `<em>${it.cd}</em>` : ''}${it.lockTxt ? `<em class="lk">${it.lockTxt}</em>` : ''}${i >= 1 && i <= 3 && !it.lockTxt && it.id !== 'wait' ? `<kbd>${i}</kbd>` : ''}</button>`).join('');
   bar.querySelectorAll('.skb').forEach(b => b.onclick = () => pressSkill(b.dataset.id));
   bar.querySelectorAll('.skb').forEach(b => { const s = SKILLS[b.dataset.id]; if(s && s.desc) b.title = s.desc; });
+}
+const rangeShort = (u, s) => { const [a, b] = B ? B.rangeOf(u, s) : s.range; if(s.target === 'self') return s.aoe === 'self2' ? '주변2' : s.aoe === 'ring1' ? '둘레1' : '자신'; return (a === b ? b : a + '~' + b) + '칸'; };
+// 사거리 칸 모두 옅게 칠하기
+function markRange(u, id){
+  const s = SKILLS[id]; if(!s || !s.range) return;
+  if(s.target === 'self'){ for(const h of B.aoeHexes(u, s, u.q, u.r)) markHex(h.q, h.r, 0xffd27a, 0.2, false); return; }
+  const [a, b] = B.rangeOf(u, s);
+  for(const t of B.tiles.values()){ const d = dist(u, t); if(d >= a && d <= b && t.t !== 'rock') markHex(t.q, t.r, 0xffe9b0, 0.16, false); }
 }
 function pressSkill(id){
   const u = curU; if(!turnDone || !u) return;
@@ -157,24 +171,24 @@ function pressSkill(id){
   if(id === 'move'){ mode = 'idle'; pend = null; showMoves(u); renderSkillBar(u); $('tip').hidden = true; return; }
   if(!B.canUse(u, id)){ toast(u.acted ? '이번 차례 행동은 끝났어요' : SKILLS[id].needMark ? '표식 걸린 적이 있어야 해요' : `${u.cds[id]}턴 뒤에 다시 쓸 수 있어요`); return; }
   mode = id; pend = null; renderSkillBar(u);
-  clearMarks(); const ts = B.targets(u, id);
-  for(const h of ts) markHex(h.q, h.r, 0xffb020, 0.3);
+  clearMarks(); markRange(u, id); const ts = B.targets(u, id);
+  for(const h of ts) markHex(h.q, h.r, 0xffb020, 0.38);
   showSkillTip(u, id, ts.length);
   if(SKILLS[id].target === 'self'){ pend = { q: u.q, r: u.r }; markPreview(u, id, u.q, u.r, B.preview(u, id, u.q, u.r)); }
 }
 function showSkillTip(u, id, n){
   const s = SKILLS[id];
   $('tip').hidden = false;
-  $('tip').innerHTML = `<b>${s.icon} ${s.name}</b><p>${s.desc || ''}</p><small>${n ? (s.target === 'self' ? '한 번 더 누르거나 [실행]' : '노란 칸을 눌러 대상 고르기') : '지금 고를 수 있는 대상이 없어요'}</small>`;
+  $('tip').innerHTML = `<b>${s.icon} ${s.name} <em class="rgt">${rangeText(s, B.rangeOf(u, s)[1] - s.range[1])}${s.cd ? ` · 대기 ${s.cd}턴` : ''}</em></b><p>${s.desc || ''}</p><small>${n ? (s.target === 'self' ? '한 번 더 누르거나 [실행]' : '노란 칸을 눌러 대상 고르기') : '지금 고를 수 있는 대상이 없어요'}</small>`;
 }
 function markPreview(u, id, q, r, pv){
-  clearMarks(); const s = SKILLS[id];
-  for(const h of B.targets(u, id)) markHex(h.q, h.r, 0xffb020, 0.16, false);
+  clearMarks(); const s = SKILLS[id]; markRange(u, id);
+  for(const h of B.targets(u, id)) markHex(h.q, h.r, 0xffb020, 0.2, false);
   for(const h of pv.hexes) markHex(h.q, h.r, 0xff5a4e, 0.42);
   markHex(q, r, 0xffffff, 0.25);
   $('tip').hidden = false;
   const rows = pv.hits.map(h => `<li class="${h.u.side}"><span>${h.u.data.icon || ''} ${h.u.name}</span>${h.heal ? `<b class="heal">+${h.heal}</b>` : h.amt ? `<b>${h.amt}${h.amt >= h.u.hp ? ' 쓰러뜨림' : ''}</b>` : ''}<i>${(h.tags || []).join(' · ')}</i></li>`).join('');
-  $('tip').innerHTML = `<b>${s.icon} ${s.name}</b>${pv.notes.length ? `<div class="notes">${pv.notes.map(n => `<span>${n}</span>`).join('')}</div>` : ''}<ul>${rows || '<li>맞는 대상 없음</li>'}</ul><button class="btn primary" id="doIt">실행</button><small>같은 칸을 한 번 더 눌러도 실행돼요</small>`;
+  $('tip').innerHTML = `<b>${s.icon} ${s.name} <em class="rgt">${rangeText(s, B.rangeOf(u, s)[1] - s.range[1])}</em></b>${pv.notes.length ? `<div class="notes">${pv.notes.map(n => `<span>${n}</span>`).join('')}</div>` : ''}<ul>${rows || '<li>맞는 대상 없음</li>'}</ul><button class="btn primary" id="doIt">실행</button><small>같은 칸을 한 번 더 눌러도 실행돼요</small>`;
   $('doIt').onclick = () => confirmSkill();
 }
 async function confirmSkill(){
@@ -236,14 +250,14 @@ addEventListener('keydown', e => {
 /* ---------- 화면 정보 ---------- */
 function renderTimeline(){
   const list = [curU, ...B.forecast(7)];
-  $('timeline').innerHTML = list.map((u, i) => `<div class="tl ${u.side} ${i === 0 ? 'now' : ''}" title="${u.name}"><span>${u.data.icon || '?'}</span>${i === 0 ? '<em>지금</em>' : ''}</div>`).join('');
+  $('timeline').innerHTML = list.map((u, i) => `<div class="tl ${u.side} ${i === 0 ? 'now' : ''}" title="${u.name}"><span>${porImg(u.id, u.side !== 'ally')}</span>${i === 0 ? '<em>지금</em>' : ''}</div>`).join('');
   $('round').textContent = `${B.round}라운드`;
   $('chain').hidden = B.chain < 1; $('chain').innerHTML = `연계 <b>${B.chain + 1}단</b> 준비 · 피해 +${B.chain * 10}%`;
 }
 function renderUnit(u){
   const d = u.data; const C = d.crest ? CRESTS[d.crest] : null;
   $('ucard').className = 'ucard glass ' + u.side;
-  $('ucard').innerHTML = `<div class="uh"><span class="big">${d.icon || ''}</span><div><b>${u.name}</b><small>${d.cls || (u.boss ? '보스' : '적')}${C ? ` · ${C.icon} ${C.name}` : ''}</small></div></div>
+  $('ucard').innerHTML = `<div class="uh"><span class="big">${porImg(u.id, u.side !== 'ally')}</span><div><b>${u.name}</b><small>${d.cls || (u.boss ? '보스' : '적')}${C ? ` · ${C.icon} ${C.name}` : ''}</small></div></div>
     <div class="hpline"><span>체력</span><span>${u.hp} / ${u.maxhp}</span></div><div class="bar"><i style="width:${u.hp / u.maxhp * 100}%"></i></div>
     <div class="meta">공격 ${u.atk} · 방어 ${u.def} · 속도 ${Math.round(B.effSpd(u))} · 이동 ${u.mov}${d.front ? ` · 정면 피해 −${d.front * 100}%` : ''}</div>
     <div class="sts">${Object.keys(u.st).map(k => STATUS[k] ? `<span style="--c:${STATUS[k].color}" title="${STATUS[k].desc}">${STATUS[k].icon} ${STATUS[k].name}</span>` : '').join('')}</div>`;
@@ -333,11 +347,15 @@ async function playOne(e){
     case 'shock': { const pts = e.hexes.map(h => P3(h.q, h.r, 0.3)); if(pts.length > 1) FX.bolt(pts, 0x9ce6ff, 0.35); for(const p of pts) FX.glow(p.x, p.y, p.z, 0x9ce6ff, 1.8, 0.3); sfx.zap(); await wait(0.2); break; }
     case 'steam': { const p = P3(e.q, e.r, 0.5); FX.glow(p.x, p.y, p.z, 0xe8eef5, 2.6, 0.7); break; }
     case 'combo': { $('combo').innerHTML = `연계 <b>${e.lv}단!</b>`; $('combo').hidden = false; $('combo').classList.remove('go'); void $('combo').offsetWidth; $('combo').classList.add('go'); sfx.bless(); timers.push({ at: NOW + 1.2, res: () => $('combo').hidden = true }); break; }
+    case 'storm': { E.shake = 0.5; sfx.roar ? sfx.roar() : sfx.heavy(); sandStorm(e.d); await showBanner('🌬️ 모래 폭풍!', '모두 바람 방향으로 1칸 밀려요', 1.1); break; }
     case 'chainEnd': break;
     case 'end': break;
   }
 }
 
+function sandStorm(d){
+  const el = document.createElement('div'); el.className = 'sandstorm d' + d; document.body.appendChild(el); setTimeout(() => el.remove(), 1800);
+}
 /* ---------- 결과 ---------- */
 function showResult(){
   const m = MAPS[mapIdx]; const out = afterBattle(B, mapIdx);
@@ -346,7 +364,7 @@ function showResult(){
   $('resStars').innerHTML = m.stars.map((s, i) => `<div class="${out.stars[i] ? 'on' : ''}">${out.stars[i] ? '★' : '☆'} ${s}</div>`).join('');
   $('resInfo').innerHTML = `${B.round}라운드 · 최대 연계 ${B.maxChain}단 · 폭발로 쓰러뜨림 ${B.boomKills}${out.win ? ` · <b>점수 ${out.score.toLocaleString('ko-KR')}</b>${out.score > out.best ? ' <em class="newbest">새 기록</em>' : ''}` : ''}`;
   const HN = id => HEROES.find(h => h.id === id);
-  $('resXp').innerHTML = out.xp.filter(x => x.went).map(x => { const h = HN(x.id); return `<div class="rx ${x.lv > x.lv0 ? 'up' : ''}"><span>${h.icon}</span><b>${h.name}</b><small>+${x.gain} 경험치</small>${x.lv > x.lv0 ? `<em>Lv ${x.lv0} → ${x.lv}</em>` : `<i>Lv ${x.lv}</i>`}${x.skill ? `<strong>새 기술 ${SKILLS[x.skill].icon} ${SKILLS[x.skill].name}</strong>` : x.capped ? '<strong class="cap">최고 레벨 · 원정대에서 승급</strong>' : ''}</div>`; }).join('');
+  $('resXp').innerHTML = out.xp.filter(x => x.went).map(x => { const h = HN(x.id); return `<div class="rx ${x.lv > x.lv0 ? 'up' : ''}"><span>${porImg(h.id)}</span><b>${h.name}</b><small>+${x.gain} 경험치</small>${x.lv > x.lv0 ? `<em>Lv ${x.lv0} → ${x.lv}</em>` : `<i>Lv ${x.lv}</i>`}${x.skill ? `<strong>새 기술 ${SKILLS[x.skill].icon} ${SKILLS[x.skill].name}</strong>` : x.capped ? '<strong class="cap">최고 레벨 · 원정대에서 승급</strong>' : ''}</div>`; }).join('');
   const bench = out.xp.filter(x => !x.went && x.skill); bench.forEach(x => mtoast(`${HN(x.id).name}이(가) 새 기술 ${SKILLS[x.skill].name}을 배웠어요`));
   $('resLoot').innerHTML = out.win ? `<div class="rl-h"><b>전리품</b><span>💠 +${out.ash} · 🔶 +${out.stone}</span></div><div class="rl">${out.loot.map((it, k) => { const T = TIERS[it.tier]; return `<div class="loot t${it.tier}" style="--t:${T.color};--d:${k * 0.25}s"><small>${T.name}</small><b>${itemName(it)}</b><i>${itemLines(it).slice(0, 2).join(' · ')}</i></div>`; }).join('')}</div>${out.join ? `<div class="join">${HN(out.join).icon} <b>${HN(out.join).name}</b>이(가) 원정대에 합류했어요!</div>` : ''}` : '<p class="lose-tip">💡 원정대 화면에서 장비를 바꾸고, 레벨을 올려 다시 도전해 보세요. 진 전투도 경험치를 조금 받아요.</p>';
   $('resNext').hidden = !(out.win && mapIdx < MAPS.length - 1);

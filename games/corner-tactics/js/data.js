@@ -28,6 +28,15 @@ export const SURF = {
 };
 
 const S = (o) => o; // 기술 정의 표시용
+// 사거리·범위 글: 기술 단추와 설명에 써요
+export function rangeText(s, extra = 0){
+  if(!s || !s.range) return '';
+  const [a, b0] = s.range; const b = b0 + extra; let t;
+  if(s.target === 'self') t = s.aoe === 'self2' ? '주변 2칸' : s.aoe === 'ring1' ? '둘레 1칸' : '자신';
+  else t = a === b ? `사거리 ${b}칸` : `사거리 ${a}~${b}칸`;
+  if(s.aoe === 1) t += ' · 반경 1칸'; if(s.aoe === 'line') t += ' · 줄';
+  return t;
+}
 export const SKILLS = {
   // 공용
   move:   S({ id: 'move', name: '이동', icon: '👣' }),
@@ -55,6 +64,16 @@ export const SKILLS = {
   // 물의 사제 누리
   splash: S({ id: 'splash', name: '물줄기', icon: '💧', range: [1, 4], target: 'any', pow: 0, el: 'water', anim: 'Spellcast_Shoot', proj: 'water', desc: '젖게 하고 불을 꺼요. 칸에 물웅덩이.', dmgEnemyOnly: true }),
   rain:   S({ id: 'rain', name: '치유의 비', icon: '🌧️', range: [0, 3], target: 'hex', aoe: 1, heal: 12, el: 'water', cd: 3, anim: 'Spellcast_Summon', desc: '반경 1칸 아군 12 회복, 화상 제거. 적도 젖어요.' }),
+  // 2막 영웅 기술
+  shove:  S({ id: 'shove', name: '어깨 밀기', icon: '🤜', range: [1, 1], target: 'enemy', pow: 1, push: 1, anim: '1H_Melee_Attack_Chop', desc: '붙은 적을 치고 1칸 밀어요. 모래 늪·물·불로 밀어 넣어요.' }),
+  quake:  S({ id: 'quake', name: '지진 내려찍기', icon: '🌋', ult: true, range: [0, 0], target: 'self', aoe: 'self2', pow: 3, push: 1, el: 'quake', cd: 4, anim: '2H_Melee_Attack_Spin', desc: '둘레 2칸 적 모두를 치고 1칸씩 밀어내요. 얼음은 깨져요.' }),
+  starbolt:S({ id: 'starbolt', name: '별똥 화살', icon: '🌠', range: [1, 4], target: 'enemy', pow: 2, anim: 'Spellcast_Shoot', proj: 'bolt', desc: '별빛을 쏘아요. 표식 걸린 적에겐 더 아파요.' }),
+  timewarp:S({ id: 'timewarp', name: '시간 비틀기', icon: '⏳', ult: true, range: [1, 6], target: 'ally', cd: 5, gauge: 1000, status: { haste: 2 }, anim: 'Spellcast_Raise', desc: '아군 하나가 곧바로 한 번 더 움직여요(턴 게이지 100%)와 가속.' }),
+  // 2막 적
+  e_ambush:S({ id: 'e_ambush', name: '모래 숨기', icon: '🌪️', range: [1, 4], target: 'enemy', pow: 2, cd: 2, blink: true, anim: 'Dualwield_Melee_Attack_Slice' }),
+  e_fireball:S({ id: 'e_fireball', name: '타는 구슬', icon: '☄️', range: [2, 4], target: 'hex', aoe: 1, pow: 2, el: 'fire', cd: 2, anim: 'Spellcast_Long', proj: 'fireball' }),
+  e_bash2:S({ id: 'e_bash2', name: '바위 주먹', icon: '🪨', range: [1, 1], target: 'enemy', pow: 3, push: 2, anim: '2H_Melee_Attack_Chop' }),
+  e_storm:S({ id: 'e_storm', name: '모래 회오리', icon: '🌪️', range: [0, 0], target: 'self', aoe: 'self2', pow: 3, push: 1, cd: 3, anim: 'Spellcast_Summon' }),
   // 필살기(★2 승급 때 풀려요)
   banner: S({ id: 'banner', name: '불굴의 깃발', icon: '🚩', ult: true, range: [0, 0], target: 'self', aoe: 'self2', gaugeAll: 200, status: { rage: 2 }, selfStatus: { guard: 2 }, taunt: 2, cd: 4, anim: 'Cheer', desc: '나는 수호 태세(피해 −40%, 반격)로 적을 끌고, 주변 2칸 아군은 턴 게이지 +20%와 분노.' }),
   markrain:S({ id: 'markrain', name: '표식 화살비', icon: '☔', ult: true, range: [2, 5], target: 'hex', aoe: 1, pow: 2, status: { mark: 2 }, cd: 4, anim: '1H_Ranged_Shoot', proj: 'arrow', desc: '반경 1칸에 화살비를 퍼붓고 모두에게 표식(받는 피해 +30%).' }),
@@ -76,6 +95,18 @@ export const SKILLS = {
   e_cleave:S({ id: 'e_cleave', name: '대검 휩쓸기', icon: '🌀', range: [0, 0], target: 'self', aoe: 'ring1', pow: 3, cd: 2, push: 1, anim: '2H_Melee_Attack_Spin' }),
   e_slam: S({ id: 'e_slam', name: '땅 울리기', icon: '💥', range: [2, 4], target: 'hex', aoe: 1, pow: 4, cd: 3, anim: '1H_Melee_Attack_Jump_Chop', jump: true }),
 };
+
+// 합동 효과: 두 영웅이 같이 가면 켜져요
+export const DUOS = [
+  { id: 'oilfire', pair: ['isol', 'seoha'], name: '기름과 불씨', desc: '폭발 피해 +30%' },
+  { id: 'shieldaxe', pair: ['harin', 'doyun'], name: '방패와 도끼', desc: '밀쳐서 부딪힌 피해 6 → 10' },
+  { id: 'wettarget', pair: ['garam', 'nuri'], name: '젖은 표적', desc: '젖은 적에게 아군 피해 +15%' },
+  { id: 'steam', pair: ['isol', 'nuri'], name: '물과 번개', desc: '물 감전 피해 5 → 9' },
+  { id: 'phalanx', pair: ['taeo', 'harin'], name: '밀어내기 대열', desc: '아군 밀치기 거리 +1' },
+  { id: 'starsignal', pair: ['raon', 'garam'], name: '별의 신호', desc: '턴 게이지 올리기 효과 1.5배' },
+  { id: 'shadowswap', pair: ['raon', 'seoha'], name: '그림자 교환', desc: '바꿔치기 대기 턴 −1' },
+  { id: 'sandfist', pair: ['taeo', 'doyun'], name: '모래 주먹 형제', desc: '밀쳐서 부딪힌 피해 6 → 10' },
+];
 
 // 영웅: model은 KayKit 캐릭터, hide는 숨길 부품, tint는 색 바꾸기
 export const HEROES = [
@@ -103,6 +134,14 @@ export const HEROES = [
     hp: 36, atk: 8, def: 3, spd: 98, mov: 3, wclass: 'staff', oclass: 'book', skills: ['splash', 'frost', 'flood'],
     lead: { name: '맑은 샘', desc: '아군 전원 차례마다 체력 2 회복', all: true, regen: 2 },
     bio: '물로 치유하고, 젖은 적을 얼려 멈춰요.' },
+  { id: 'taeo', name: '태오', cls: '사막 용병', crest: 'sun', role: '밀치기', model: 'Barbarian', icon: '🤜', tint: 0xf3d2a0,
+    hp: 52, atk: 11, def: 4, spd: 90, mov: 3, wclass: 'axe', oclass: 'shield', skills: ['shove', 'whirl', 'quake'],
+    lead: { name: '모래 바람 대열', desc: '해 문장 아군 체력 회복 차례마다 2', crest: 'sun', regen: 2 },
+    bio: '모래 폭풍을 등에 업고 싸우는 용병. 적을 밀어 넣는 데 선수예요.' },
+  { id: 'raon', name: '라온', cls: '별빛 점술가', crest: 'moon', role: '차례 조작', model: 'Mage', icon: '🌠', tint: 0xffe7a8,
+    hp: 30, atk: 10, def: 2, spd: 112, mov: 3, wclass: 'staff', oclass: 'book', skills: ['starbolt', 'swap', 'timewarp'],
+    lead: { name: '별자리 읽기', desc: '아군 전원 속도 +6', all: true, spd: 6 },
+    bio: '별의 흐름을 읽는 점술가. 아군의 차례를 당기고 적과 자리를 바꿔요.' },
 ];
 
 export const ENEMIES = {
@@ -110,7 +149,11 @@ export const ENEMIES = {
   shield:  { name: '해골 방패병', model: 'Skeleton_Warrior', hp: 38, atk: 9, def: 4, spd: 80, mov: 2, skills: ['e_shield', 'e_hit'], icon: '🛡️', front: 0.5, weapon: 'Skeleton_Axe', shieldItem: 'Skeleton_Shield_Large_A' },
   archer:  { name: '해골 석궁수', model: 'Skeleton_Rogue', hp: 22, atk: 10, def: 1, spd: 102, mov: 3, skills: ['e_bolt'], icon: '🏹', ranged: true, weapon: 'Skeleton_Crossbow' },
   caster:  { name: '해골 술사', model: 'Skeleton_Mage', hp: 26, atk: 10, def: 1, spd: 98, mov: 2, skills: ['e_fire', 'e_raise'], icon: '🧙', ranged: true, weapon: 'Skeleton_Staff' },
-  warden:  { name: '잿빛 수문장', model: 'Skeleton_Warrior', hp: 220, atk: 14, def: 5, spd: 92, mov: 3, skills: ['e_cleave', 'e_slam', 'e_hit'], icon: '👑', boss: true, scale: 1.6, front: 0.3, weapon: 'Skeleton_Axe', shieldItem: 'Skeleton_Shield_Small_A' },
+  wraith:  { name: '모래 망령', model: 'Skeleton_Rogue', tint: 0xe6c288, hp: 24, atk: 11, def: 1, spd: 116, mov: 4, skills: ['e_ambush', 'e_hit'], icon: '👻', weapon: 'Skeleton_Blade' },
+  pyro:    { name: '불꽃 술사', model: 'Skeleton_Mage', tint: 0xffa070, hp: 24, atk: 10, def: 1, spd: 94, mov: 2, skills: ['e_fireball', 'e_fire'], icon: '🔥', ranged: true, weapon: 'Skeleton_Staff' },
+  brute:   { name: '모래 거한', model: 'Skeleton_Warrior', tint: 0xd8b07a, hp: 58, atk: 12, def: 3, spd: 72, mov: 2, skills: ['e_bash2'], icon: '🗿', scale: 1.25, front: 0.25, weapon: 'Skeleton_Axe' },
+  sandking:{ name: '모래 군주', model: 'Skeleton_Mage', tint: 0xffd27a, hp: 330, atk: 13, def: 5, spd: 96, mov: 3, skills: ['e_storm', 'e_fireball', 'e_raise', 'e_fire'], icon: '👑', boss: true, scale: 1.7, weapon: 'Skeleton_Staff' },
+  warden:  { name: '잿빛 수문장', model: 'Skeleton_Warrior', hp: 300, atk: 14, def: 5, spd: 92, mov: 3, skills: ['e_cleave', 'e_slam', 'e_hit'], icon: '👑', boss: true, scale: 1.6, front: 0.3, weapon: 'Skeleton_Axe', shieldItem: 'Skeleton_Shield_Small_A' },
 };
 
 // 전장 지도: 홀수 줄이 반 칸 밀린 육각 격자
@@ -240,12 +283,107 @@ export const MAPS = [
       'r.........mr',
       'rr..h..c..h.rr',
     ] },
+  // ---------- 2막 · 타는 모래길 ----------
+  { id: 'a2-1', act: 2, lv: 9, x: 12, y: 68, name: '타는 모래길 · 모래 관문', goal: '관문을 지키는 해골 몰아내기',
+    story: '수문장을 넘자 끝없는 사막이 펼쳐졌어요. 관문 앞 모래는 발을 붙잡아요.',
+    stars: ['승리', '아군 전원 생존', '8라운드 안에'], roundLimit: 8, reward: { hero: 'taeo' },
+    tip: '모래 늪(어두운 칸)에 들어서면 멈추고 둔화. 적을 밀어 넣으면 기절해요.',
+    rows: [
+      '..h....qq...',
+      '.A...q....m.',
+      'A..qq..h..x.',
+      '.A..q..hh.m.',
+      'A......q..s.',
+      '..r..qq...g.',
+      '.....q....m.',
+      '..h......x..',
+    ] },
+  { id: 'a2-2', act: 2, lv: 10, x: 24, y: 48, name: '타는 모래길 · 오아시스', goal: '샘을 차지한 망령들 쫓아내기',
+    story: '사막 한가운데 오아시스. 모래 망령들이 등 뒤로 숨어들어요.',
+    stars: ['승리', '물 감전 4번 이상', '8라운드 안에'], roundLimit: 8, reward: { hero: 'raon' },
+    tip: '망령은 순간이동해 등을 찔러요. 물가로 끌어들여 번개로 한 번에.',
+    rows: [
+      '..f.....f...',
+      '.A...www..g.',
+      'A...wwWww.x.',
+      '.A..wwWw..g.',
+      'A....www..m.',
+      '..q...w...g.',
+      '.qq.....x...',
+      '..f....f....',
+    ] },
+  { id: 'a2-3', act: 2, lv: 10, x: 36, y: 70, name: '타는 모래길 · 타르 구덩이', goal: '불꽃 술사들 막기',
+    story: '검은 타르가 고인 구덩이. 불꽃 술사가 불을 던지면 우리 쪽이 먼저 터질 수도 있어요.',
+    stars: ['승리', '기름 폭발로 4마리 이상', '9라운드 안에'], roundLimit: 9,
+    tip: '타르(기름) 위에 서 있지 마세요. 적을 바꿔치기·밀치기로 타르 위에 올려 터뜨려요.',
+    rows: [
+      '..h.....b...',
+      '.A...oo..p..',
+      'A...ooo.m...',
+      '.A..oob..s..',
+      'A....o..m.p.',
+      '..q....oo...',
+      '.qq...ooo.x.',
+      '......b.....',
+    ] },
+  { id: 'a2-4', act: 2, lv: 11, x: 48, y: 46, wind: 0, name: '타는 모래길 · 바람 계곡', goal: '바람을 타고 오는 무리 막기',
+    story: '계곡에 동쪽으로 부는 모래 바람. 세 라운드마다 모두가 한 칸씩 밀려나요.',
+    stars: ['승리', '밀치기 5번 이상', '아군 전원 생존'], roundLimit: 10,
+    tip: '3라운드마다 모래 폭풍이 모두를 오른쪽으로 1칸 밀어요. 적 뒤의 늪·물을 노려요.',
+    rows: [
+      'rr.....h..WW',
+      'r.A...k...qW',
+      '..A...m..qqW',
+      '.A..h...m.qW',
+      '..A...k...qW',
+      'r....g...qqW',
+      'rr.....h..WW',
+    ] },
+  { id: 'a2-5', act: 2, lv: 12, x: 60, y: 66, name: '타는 모래길 · 무너진 신전', goal: '신전을 지키는 거한 쓰러뜨리기',
+    story: '모래에 반쯤 묻힌 신전. 거한들은 느리지만 한 방에 두 칸씩 날려 보내요.',
+    stars: ['승리', '등 뒤 공격 4번 이상', '연계 5단 이상'], roundLimit: 9,
+    tip: '거한은 느려요. 빠른 영웅으로 등 뒤를 잡고, 시간 비틀기로 연계를 이어요.',
+    rows: [
+      'r..r....r..r',
+      '.A....k....r',
+      'A..h.....s..',
+      '.A...rr.k...',
+      'A..h.....s..',
+      '..q...k..c.r',
+      'r..r....r..r',
+    ] },
+  { id: 'a2-6', act: 2, lv: 13, x: 72, y: 42, wind: 3, name: '타는 모래길 · 폭풍의 언덕', goal: '언덕 위 진지 무너뜨리기',
+    story: '서쪽으로 부는 폭풍이 우리를 계속 밀어내요. 언덕 위 석궁수들이 기다리고 있어요.',
+    stars: ['승리', '9라운드 안에', '연계 5단 이상'], roundLimit: 9,
+    tip: '폭풍은 왼쪽(우리 쪽)으로 불어요. 깊은 물가를 피해 자리 잡아요.',
+    rows: [
+      'WW.....hhh..',
+      'W.A...p.hx..',
+      'Wq..A...hh..',
+      'W..A..g..x..',
+      'Wq.A....hh..',
+      'W.....p.hx..',
+      'WW.....hhh..',
+    ] },
+  { id: 'a2-7', act: 2, lv: 14, x: 86, y: 24, boss: true, wind: 0, name: '타는 모래길 · 모래 군주', goal: '모래 군주 쓰러뜨리기',
+    story: '사막의 주인, 모래 군주. 회오리로 주변을 밀어내고 쓰러진 해골을 일으켜요.',
+    stars: ['승리', '아군 전원 생존', '연계 6단 이상'], roundLimit: 11,
+    tip: '군주는 둘레 2칸을 밀어내요. 붙지 말고 원거리·표식으로 깎고, 폭풍을 이용해 졸개를 늪에 빠뜨려요.',
+    rows: [
+      'rr...h...qrr',
+      'r.A......q.r',
+      '..A..oo.p.q.',
+      '.A...o.K..q.',
+      '..A..oo.p.q.',
+      'r....g....qr',
+      'rr...h...qrr',
+    ] },
 ];
 
 // 세계 지도: 막(지역) 단위로 계속 열려요. 지금은 1막만 열려 있어요.
 export const ACTS = [
   { id: 1, name: '1막 · 잿빛 국경', color: '#9BB57A', open: true, desc: '잿더미가 내려앉은 국경 초원. 해골 군단의 첫 물결을 막아요.' },
-  { id: 2, name: '2막 · 타는 모래길', color: '#E0A35A', open: false, desc: '모래 폭풍과 불의 정령. 곧 열려요.' },
+  { id: 2, name: '2막 · 타는 모래길', color: '#E0A35A', open: true, desc: '모래 폭풍과 불꽃 술사, 그리고 모래 군주.' },
   { id: 3, name: '3막 · 가라앉은 왕도', color: '#5FA8C8', open: false, desc: '물에 잠긴 옛 수도와 번개 사제단. 곧 열려요.' },
   { id: 4, name: '4막 · 별의 첨탑', color: '#9A86E8', open: false, desc: '하늘에 걸린 탑과 별의 기사. 곧 열려요.' },
 ];
