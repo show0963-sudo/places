@@ -303,6 +303,12 @@ footer .fbrand{display:flex;gap:10px;align-items:baseline;flex-wrap:wrap}footer 
 .nf h3{margin:0 0 2px;font-size:16px}.nf p{margin:0;font-size:14px;color:var(--ink2);line-height:1.5}
 @media(max-width:900px){.nfgrid{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media(max-width:560px){.nfgrid{gap:10px}.nf{grid-template-columns:minmax(0,1fr);gap:8px;padding:14px}.nfi{width:36px;height:36px;border-radius:12px}.nf h3{font-size:15px}.nf p{font-size:13px}}
+.phones{display:flex;justify-content:center;gap:28px;margin:26px 0 8px}.phones figure{margin:0;text-align:center}
+.phone{width:210px;aspect-ratio:390/844;border-radius:38px;padding:8px;background:linear-gradient(160deg,#2c2c2e,#0b0b0d);box-shadow:0 30px 60px -28px rgba(0,40,100,.5),inset 0 0 0 1px rgba(255,255,255,.12)}
+.phone img{width:100%;height:100%;object-fit:cover;border-radius:30px;display:block}
+.phones figcaption{margin-top:10px;font-size:13px;font-weight:600;color:var(--ink2)}
+.phones figure:nth-child(2){transform:translateY(24px)}
+@media(max-width:560px){.phones{gap:14px}.phone{width:44vw;border-radius:30px;padding:6px}.phone img{border-radius:24px}}
 /* mobile polish 12-08 */
 html{overflow-x:hidden}
 .bgfx{inset:0!important;transform-origin:center}
@@ -351,6 +357,7 @@ html{overflow-x:hidden}
 <section class="band wrap" id="how">
   <h2>누크 OS 하나로, 하루와 취미를 한 곳에서</h2>
   <p class="lead"><span class="ll">일정과 메일부터 취미 활동과 기록까지 한 화면에서 챙겨요.</span><span class="ls">일정, 취미, 기록까지 한 곳에서.</span></p>
+  <div class="phones" aria-label="누크 OS 폰 화면"><figure><div class="phone"><img src="media/os-today.jpg" alt="누크 OS 오늘 화면" loading="lazy"></div><figcaption>오늘</figcaption></figure><figure><div class="phone"><img src="media/os-calendar.jpg" alt="누크 OS 일정 화면" loading="lazy"></div><figcaption>일정</figcaption></figure></div>
   <div class="route" id="route"><span class="track" aria-hidden="true"></span>
     <div class="stop card" style="--i:0"><span class="num">1</span><div class="dot"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="8" height="8" rx="2"/><rect x="13" y="3" width="8" height="5" rx="2"/><rect x="13" y="10" width="8" height="11" rx="2"/><rect x="3" y="13" width="8" height="8" rx="2"/></svg></div><h3>누크 OS 홈 <span class="tipi" tabindex="0" aria-label="구글 캘린더와 지메일을 연결하면 오늘 일정, 답할 메일, 이번 달 정산이 한 화면에 모여요. 할 일과 취미 시간도 같이 잡아요." data-tip="구글 캘린더와 지메일을 연결하면 오늘 일정, 답할 메일, 이번 달 정산이 한 화면에 모여요. 할 일과 취미 시간도 같이 잡아요.">i</span></h3><p>일정, 메일, 정산을 한 화면에서 챙겨요.</p><div class="mini"><span>일정</span><span>메일</span><span>정산</span><span>소식</span></div></div>
     <div class="stop card" style="--i:1"><span class="num">2</span><div class="dot"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 21V5l9-2 9 2v16"/><path d="M9 21v-8h6v8"/><circle cx="13.5" cy="17" r=".6" fill="currentColor"/></svg></div><h3>취미방 <span class="tipi" tabindex="0" aria-label="방마다 전용 앱이 있어요. 연습실은 악보 채점, 옷장은 오늘 코디, 운동방은 루틴 기록, 조리방은 단계별 타이머를 해 줘요." data-tip="방마다 전용 앱이 있어요. 연습실은 악보 채점, 옷장은 오늘 코디, 운동방은 루틴 기록, 조리방은 단계별 타이머를 해 줘요.">i</span></h3><p>하루 일정 사이에 취미방으로 바로 들어가요.</p><div class="mini"><span>연습</span><span>옷장</span><span>운동</span><span>게임</span><span>조리</span></div></div>
