@@ -64,6 +64,7 @@ function statAdd(k, n = 1){
   save.stats[k] = (save.stats[k] || 0) + n; const v = save.stats[k];
   if(k === 'kills'){ if(v >= 1) unlock('first'); if(v >= 100) unlock('k100'); if(v >= 1000) unlock('k1000'); if(v >= 5000) unlock('k5000'); }
   if(k === 'elites' && v >= 50) unlock('elite50');
+  if(k === 'priests' && v >= 20) unlock('priest20');
   if(k === 'barrels' && v >= 60) unlock('barrel');
   if(k === 'crits' && v >= 500) unlock('crit500');
   if(k === 'dodges' && v >= 100) unlock('dodge');
@@ -417,17 +418,53 @@ function scaleFor(){
 }
 function spawnEnemy(type, x, z, { elite = false } = {}){
   const d = ENEMIES[type], sc = scaleFor();
-  const ch = makeCharacter(d.model, { weapon: d.weapon, shield: d.shield, eye: elite ? 0xFFD23F : d.eye, tint: elite ? 0xFFF1C2 : null });
+  const ch = makeCharacter(d.model, { weapon: d.weapon, shield: d.shield, eye: elite ? 0xFFD23F : d.eye, tint: elite ? 0xFFF1C2 : d.tint || null });
+  const props = addFoeProps(ch, d);
   const s = elite ? 1.35 : 1; ch.obj.scale.setScalar(s);
   E.scene.add(ch.obj);
   const e = { ch, def: d, type, x, z, vx: 0, vz: 0, kx: 0, kz: 0, face: Math.atan2(P.x - x, P.z - z), r: d.r * s, hp: d.hp * sc.hp * (elite ? 3.2 : 1), maxHp: 0, dmg: d.dmg * sc.dmg * (elite ? 1.35 : 1),
-    spd: d.spd * (elite ? 1.08 : 1) * (0.92 + Math.random() * 0.16), state: 'spawn', t: 1.0, cd: 0.6 + Math.random(), elite, poison: 0, poisonDps: 0, burn: 0, freeze: 0, stun: 0, hitBy: new Map(), strafe: Math.random() < 0.5 ? 1 : -1 };
+    spd: d.spd * (elite ? 1.08 : 1) * (0.92 + Math.random() * 0.16), state: 'spawn', t: 1.0, cd: 0.6 + Math.random(), elite, poison: 0, poisonDps: 0, burn: 0, freeze: 0, stun: 0, hitBy: new Map(), strafe: Math.random() < 0.5 ? 1 : -1, ward: 0, props };
   e.maxHp = e.hp;
+  firstMeet(type);
   play(ch, 'Spawn_Ground_Skeletons', { loop: false, speed: clipLen('Spawn_Ground_Skeletons') / 1.0 });
   parts.emit(x, 0.2, z, { n: 14, color: [0xC9B79C, 0xE8DCC8], speed: 3, up: 3, life: 0.7 });
   if(elite){ const ring = new THREE.Mesh(new THREE.RingGeometry(1.0, 1.25, 32).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ color: 0xFFC83D, transparent: true, opacity: 0.7, depthWrite: false })); ring.position.y = 0.05; ch.obj.add(ring); e.ring = ring; }
   sfx.spawn();
   enemies.push(e); return e;
+}
+// 새 적 소품: 폭탄 해골은 등에 둥근 폭탄과 불붙는 심지, 사제는 머리 위 초록 등불
+function addFoeProps(ch, d){
+  const o = {};
+  if(d.bomb){
+    const bomb = new THREE.Mesh(new THREE.SphereGeometry(0.5, 18, 14), new THREE.MeshStandardMaterial({ color: 0x2A2A33, roughness: 0.35, metalness: 0.3 }));
+    bomb.position.set(0, 1.1, -0.45); ch.obj.add(bomb);
+    const band = new THREE.Mesh(new THREE.TorusGeometry(0.5, 0.06, 6, 20), new THREE.MeshStandardMaterial({ color: 0xFFB13B, roughness: 0.4 })); band.rotation.x = Math.PI / 2; bomb.add(band);
+    const fuse = new THREE.Mesh(new THREE.CylinderGeometry(0.04, 0.04, 0.3, 6), new THREE.MeshStandardMaterial({ color: 0x8A6A4A })); fuse.position.set(0, 0.6, 0); bomb.add(fuse);
+    const spark = new THREE.Mesh(new THREE.SphereGeometry(0.09, 8, 6), new THREE.MeshBasicMaterial({ color: 0xFFD23F })); spark.position.set(0, 0.8, 0); bomb.add(spark);
+    o.bomb = bomb; o.spark = spark;
+  }
+  if(d.priest){
+    const lamp = new THREE.Group();
+    const glass = new THREE.Mesh(new THREE.OctahedronGeometry(0.22, 0), new THREE.MeshStandardMaterial({ color: 0xC8FFB0, emissive: 0x6CFF4A, emissiveIntensity: 1.6, transparent: true, opacity: 0.9 }));
+    const halo = new THREE.Mesh(new THREE.RingGeometry(0.34, 0.42, 24), new THREE.MeshBasicMaterial({ color: 0x8CFF6A, transparent: true, opacity: 0.6, side: THREE.DoubleSide, depthWrite: false }));
+    lamp.add(glass, halo); lamp.position.set(0, 2.35, 0); ch.obj.add(lamp); o.lamp = lamp; o.glass = glass;
+  }
+  const ward = new THREE.Mesh(new THREE.SphereGeometry(1.05, 20, 14), new THREE.MeshBasicMaterial({ color: 0x8CFF6A, transparent: true, opacity: 0.16, depthWrite: false }));
+  ward.position.y = 1; ward.visible = false; ch.obj.add(ward); o.ward = ward;
+  return o;
+}
+const FOE_INTRO = { bomber: '💣 폭탄 해골: 가까이 오면 심지에 불을 붙여요. 붉은 원 밖으로 굴러요. 무리 속에서 쓰러뜨리면 동료를 날려요', priest: '🏮 등불 사제 해골: 주변 해골을 고치고 초록 보호막을 씌워요. 먼저 쓰러뜨려요' };
+function firstMeet(type){ if(!FOE_INTRO[type]) return; save.seenFoe = save.seenFoe || {}; if(save.seenFoe[type]) return; save.seenFoe[type] = 1; persist(); later(1.2, () => toast(FOE_INTRO[type])); }
+// 폭탄: 터지면 주변 해골은 크게, 직접 터뜨렸으면 플레이어도 다쳐요
+function bombBlast(e, byPlayer){
+  const x = e.x, z = e.z, R = 2.9; let killed = 0;
+  for(const o of enemies){ if(o === e || o.dead || o.boss && !byPlayer) continue; if(Math.hypot(o.x - x, o.z - z) < R + o.r){ const was = o.dead; damageEnemy(o, (byPlayer ? 60 : 20) * scaleFor().hp * 0.6 + G.run.stats.atk * (byPlayer ? 2 : 0), { push: 2.2, fx: x, fz: z, noProc: true, noUlt: true }); if(!was && o.dead) killed++; } }
+  if(!byPlayer) areaHitPlayer(x, z, R, e.dmg);
+  FX.burst(x, 1, z, 0xFF9A3D, 6, 0.3); FX.shock(x, z, R, 0xFF7A2B, { dur: 0.45 }); FX.scorch(x, z, 2.6);
+  parts.emit(x, 0.8, z, { n: 36, color: [0xFF9A3D, 0xFFD23F, 0x3A3A44, 0xFFFFFF], speed: 10, up: 5, life: 0.8, size: 1.5 });
+  shake(0.4); sfx.boom(); hitstop = Math.max(hitstop, 0.04);
+  if(byPlayer && killed >= 3) unlock('chainboom');
+  if(byPlayer && killed >= 2) floaters.add(x, 3, z, `연쇄 ${killed}!`, 'crit');
 }
 function updateEnemies(dt){
   const sc = G.run;
@@ -449,6 +486,9 @@ function updateEnemies(dt){
     if(e.freeze > 0){ e.freeze -= dt; tsc = 0; if(e.freeze <= 0) unfreezeFx(e); }
     if(e.stun > 0){ e.stun -= dt; tsc = 0.0; if(e.stun <= 0 && e.state !== 'spawn'){ e.state = 'chase'; } }
     e.ch.mixer.update(dt * (tsc === 0 && e.stun > 0 ? 0.25 : tsc));
+    if(e.ward > 0){ e.ward -= dt; e.props.ward.visible = true; e.props.ward.material.opacity = 0.1 + 0.08 * Math.sin(performance.now() / 120) + (e.ward < 0.8 ? -0.06 : 0); if(e.ward <= 0) e.props.ward.visible = false; }
+    if(e.props.spark){ const lit = e.state === 'wind'; e.props.spark.scale.setScalar(lit ? 1.6 + Math.sin(performance.now() / 40) * 0.8 : 1); e.props.spark.material.color.setHex(lit && (performance.now() / 90 | 0) % 2 ? 0xFF3B30 : 0xFFD23F); if(lit && Math.random() < dt * 30){ const p = e.props.spark.getWorldPosition(new THREE.Vector3()); parts.emit(p.x, p.y, p.z, { n: 1, color: [0xFFD23F, 0xFF7A2B], speed: 2, up: 2, life: 0.3 }); } }
+    if(e.props.lamp){ e.props.lamp.rotation.y += dt * 2; e.props.lamp.position.y = 2.35 + Math.sin(performance.now() / 300) * 0.08; e.props.glass.material.emissiveIntensity = e.state === 'wind' ? 3.5 : 1.6; }
     if(e.ch.flashT > 0){ e.ch.flashT -= dt; if(e.ch.flashT <= 0) unflash(e.ch); }
     e.x += e.kx * dt; e.z += e.kz * dt; e.kx *= Math.pow(0.003, dt); e.kz *= Math.pow(0.003, dt);
     if(tsc === 0){ collideWorld(e); e.ch.obj.position.set(e.x, e.ch.obj.position.y, e.z); continue; }
@@ -461,7 +501,18 @@ function updateEnemies(dt){
       case 'chase': {
         if(!seen){ // 연막: 제자리에서 두리번
           e.face += dt * 1.5; want = 'Walking_D_Skeletons'; mvx = Math.sin(e.face) * 1; mvz = Math.cos(e.face) * 1; break; }
-        if(d.ranged){
+        if(d.priest){ // 사제: 동료 뒤에 머물며 다친 동료가 있으면 등불을 켜요
+          const ideal = 9, dir = dp > ideal + 2 ? 1 : dp < ideal - 2 ? -1 : 0, side = toP + Math.PI / 2 * e.strafe;
+          mvx = Math.sin(toP) * dir + Math.sin(side) * 0.4; mvz = Math.cos(toP) * dir + Math.cos(side) * 0.4; if(Math.random() < dt * 0.3) e.strafe *= -1;
+          e.face = lerpAngle(e.face, toP, 1 - Math.pow(0.001, dt));
+          const allies = enemies.filter(o => o !== e && !o.dead && !o.boss && Math.hypot(o.x - e.x, o.z - e.z) < 6.5);
+          if(e.cd <= 0 && allies.length){ e.state = 'wind'; e.t = d.wind; e.tg = tele.circle(e.x, e.z, 6.5, e.t, { color: 0x8CFF6A, follow: e }); play(e.ch, 'Spellcast_Long', { loop: false, restart: true, speed: 0.6 }); }
+          else if(e.cd <= -2 && dp < d.reach){ e.state = 'wind'; e.t = 0.7; e.aim = toP; e.solo = true; play(e.ch, 'Spellcast_Long', { loop: false, restart: true, speed: 0.8 }); }
+          want = 'Running_C'; wantSpeed = 0.8;
+        } else if(d.bomb){ // 폭탄: 곧장 달려와 가까우면 심지에 불을 붙여요
+          mvx = Math.sin(toP); mvz = Math.cos(toP); e.face = lerpAngle(e.face, toP, 1 - Math.pow(0.0005, dt)); want = 'Running_C'; wantSpeed = 1.3;
+          if(dp < d.reach + P.r){ e.state = 'wind'; e.t = d.wind * (e.elite ? 0.85 : 1); e.tg = tele.circle(e.x, e.z, 2.9, e.t, { color: 0xFF5A3D, follow: e }); flash(e.ch, 0xFF3B30, 0.8); e.ch.flashT = e.t; sfx.warn(); play(e.ch, 'Taunt', { loop: false, restart: true, speed: 1.4 }); }
+        } else if(d.ranged){
           const ideal = d.ranged === 'bolt' ? 8 : 9;
           let dir = dp > ideal + 1.5 ? 1 : dp < ideal - 2.5 ? -1 : 0;
           const side = toP + Math.PI / 2 * e.strafe;
@@ -488,6 +539,13 @@ function updateEnemies(dt){
         want = null;
         if(e.t <= 0){
           e.state = 'cool'; e.t = 0.5; e.cd = d.cd * (0.8 + Math.random() * 0.4) * (e.elite ? 0.75 : 1);
+          if(d.bomb){ e.tg = null; bombBlast(e, false); e.selfBoom = true; e.hp = 0; killEnemy(e); break; }
+          if(d.priest){
+            if(e.solo){ e.solo = false; shoot(e.x, e.z, e.aim, { team: 'e', speed: 6.5, dmg: e.dmg, r: 0.5, kind: 'orb', life: 2.6, color: d.eye }); sfx.magic(); }
+            else { e.tg = null; for(const o of enemies){ if(o.dead || o.boss || Math.hypot(o.x - e.x, o.z - e.z) > 6.5) continue; o.hp = Math.min(o.maxHp, o.hp + o.maxHp * 0.25); if(o !== e) o.ward = 3.5; parts.emit(o.x, 1.2, o.z, { n: 8, color: [0x8CFF6A, 0xFFFFFF], speed: 2, up: 4, life: 0.6, grav: -3 }); }
+              FX.shock(e.x, e.z, 6.5, 0x8CFF6A, { dur: 0.5 }); sfx.heart(); }
+            break;
+          }
           if(d.ranged === 'bolt'){ shoot(e.x, e.z, e.aim, { team: 'e', speed: 20, dmg: e.dmg, r: 0.4, kind: 'arrow', life: 1.2 }); if(e.elite){ shoot(e.x, e.z, e.aim + 0.25, { team: 'e', speed: 20, dmg: e.dmg, r: 0.4, kind: 'arrow', life: 1.2 }); shoot(e.x, e.z, e.aim - 0.25, { team: 'e', speed: 20, dmg: e.dmg, r: 0.4, kind: 'arrow', life: 1.2 }); } sfx.shoot(); }
           else if(d.ranged === 'orb'){ const n = e.elite ? 5 : 3; for(let i = 0; i < n; i++) shoot(e.x, e.z, toP + (i - (n - 1) / 2) * 0.32, { team: 'e', speed: 7.5, dmg: e.dmg, r: 0.5, kind: 'orb', life: 2.4, color: d.eye }); sfx.magic(); }
           else {
@@ -532,6 +590,7 @@ function damageEnemy(e, amt, o = {}){
   if(e.def && e.def.guard && o.fx !== undefined && e.stun <= 0 && e.freeze <= 0 && e.state !== 'wind'){
     const from = Math.atan2(o.fx - e.x, o.fz - e.z); if(Math.abs(angDiff(from, e.face)) < 0.9){ dmg *= 0.3; guarded = true; }
   }
+  if(e.ward > 0){ dmg *= 0.55; guarded = true; }
   e.hp -= dmg; if(!o.dot && !e.boss) e.punch = crit ? 1.3 : 1;
   floaters.add(e.x, 2.4 * (e.boss ? e.scale * 0.8 : 1), e.z, Math.max(1, Math.round(dmg)) + '', guarded ? 'guard' : crit ? 'crit' : o.dot ? 'heal' : '');
   if(!o.dot){
@@ -565,6 +624,11 @@ function killEnemy(e){
   play(e.ch, e.boss ? 'Death_A' : 'Death_C_Skeletons', { loop: false, restart: true, speed: 1.1 });
   sfx.bone(); FX.glow(e.x, 1, e.z, e.elite ? 0xFFD23F : 0xFFF4DC, e.elite ? 5 : 3, 0.35); parts.emit(e.x, 1, e.z, { n: e.elite ? 24 : 12, color: [0xF4EEDF, 0xE0D4BC, 0xFFFFFF], speed: 5, up: 4, life: 0.8, size: 1.3 });
   const r = G.run; if(e.boss) return; // 보스는 따로
+  if(e.props && e.props.ward) e.props.ward.visible = false;
+  if(e.def.bomb && !e.selfBoom){ e.fly = null; later(0.18, () => bombBlast(e, true)); }
+  if(e.def.bomb && e.props.bomb) later(0.18, () => { e.props.bomb.visible = false; });
+  if(e.selfBoom){ e.props.bomb.visible = false; e.fly = null; e.deadT = 0.7; return; }
+  if(e.def.priest) statAdd('priests');
   r.kills++; statAdd('kills'); if(P.ultLock <= 0) P.ult = Math.min(100, (P.ult || 0) + 2.5);
   r.score += (e.def.score + (e.elite ? 100 : 0));
   if(e.elite){ r.elites++; statAdd('elites'); }
@@ -1350,5 +1414,5 @@ async function boot(){
 G.startRun = startRun; G.skipTut = skipTut; G.quitToCamp = quitToCamp; G.enterCamp = enterCamp; G.buildCampHeroes = buildCampHeroes; G.cheer = cheerSelected; G.unlock = unlock; G.statAdd = statAdd; G.input = input;
 G.recompute = () => recompute();
 G.debug = { get info(){ const r = E.renderer.info; return { calls: r.render.calls, tris: r.render.triangles, geos: r.memory.geometries, tex: r.memory.textures }; }, get st(){ return { roomActive, roomCleared, wq: waveQueue.length, waveCd, portal: !!portal, timers: timers.length }; }, get P(){ return P; }, get enemies(){ return enemies; }, get pickups(){ return pickups; }, get arena(){ return arena; }, killAll(){ enemies.forEach(e => { if(!e.boss) killEnemy(e); else e.hp = 0; }); waveQueue = []; }, skip(n){ for(let i = 0; i < n; i++){ G.run.room++; if(G.run.room >= 5){ G.run.room = 0; G.run.island++; } } loadRoom(); }, god(){ P.maxHp = 99999; P.hp = 99999; } };
-window.__G = G; Object.defineProperty(window, '__P', { get: () => P }); window.__dbg = { aimDir, moveVec, loadRoom, damageEnemy, get enemies(){ return enemies; }, input };
+window.__G = G; Object.defineProperty(window, '__P', { get: () => P }); window.__dbg = { aimDir, moveVec, loadRoom, damageEnemy, spawnEnemy, get enemies(){ return enemies; }, input };
 boot();

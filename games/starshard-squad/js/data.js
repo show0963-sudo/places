@@ -62,6 +62,8 @@ export const ENEMIES = {
   warrior: { model: 'Skeleton_Warrior', name: '방패 해골', hp: 70, dmg: 15, spd: 2.7, r: 0.85, reach: 2.2, cd: 1.9, wind: 0.75, coin: 4, score: 25, weapon: 'Skeleton_Axe', shield: 'Skeleton_Shield_Large_A', eye: 0xFFB13B, guard: true },
   rogue: { model: 'Skeleton_Rogue', name: '쇠뇌 해골', hp: 34, dmg: 10, spd: 4.0, r: 0.7, reach: 10, cd: 2.3, wind: 0.7, coin: 3, score: 20, weapon: 'Skeleton_Crossbow', eye: 0x7CFF9B, ranged: 'bolt' },
   mage: { model: 'Skeleton_Mage', name: '주문 해골', hp: 40, dmg: 11, spd: 3.0, r: 0.7, reach: 11, cd: 2.8, wind: 0.8, coin: 4, score: 25, weapon: 'Skeleton_Staff', eye: 0xE07CFF, ranged: 'orb' },
+  bomber: { model: 'Skeleton_Minion', name: '폭탄 해골', hp: 26, dmg: 22, spd: 4.7, r: 0.7, reach: 2.3, cd: 1, wind: 1.05, coin: 3, score: 20, weapon: null, eye: 0xFF5A3D, tint: 0xFFD2B0, bomb: true },
+  priest: { model: 'Skeleton_Mage', name: '등불 사제 해골', hp: 46, dmg: 6, spd: 2.6, r: 0.7, reach: 9, cd: 4.2, wind: 1.1, coin: 5, score: 35, weapon: 'Skeleton_Staff', eye: 0x8CFF6A, tint: 0xE4FFD8, priest: true },
 };
 
 // 섬 5곳. 방 구성: battle, battle, fork, elite, boss
@@ -69,13 +71,13 @@ export const ISLANDS = [
   { id: 'meadow', name: '햇살 들판', sub: '바람개비가 도는 첫 번째 섬', sky: [0xBFE6FF, 0xF4FBFF], fog: 0xDFF1FF, ground: 'hex_grass', tint: 0x8FD46A, outer: 0x7CC45C, pack: 'hex',
     mix: { minion: 6, warrior: 1, rogue: 1 }, boss: 'bonecaptain', music: 0 },
   { id: 'river', name: '물빛 강가', sub: '물레방아와 연꽃이 있는 섬', sky: [0xA8E4F0, 0xF1FFFC], fog: 0xD5F3F3, ground: 'hex_grass', tint: 0x86D69A, outer: 0x74C88C, pack: 'hex', water: true,
-    mix: { minion: 4, warrior: 2, rogue: 3 }, boss: 'archer', music: 1 },
+    mix: { minion: 4, warrior: 2, rogue: 3, bomber: 2 }, boss: 'archer', music: 1 },
   { id: 'pumpkin', name: '호박 언덕', sub: '노란 단풍과 오래된 비석의 섬', sky: [0xFFD9A8, 0xFFF6E8], fog: 0xFFE9CC, ground: 'hex_grass', tint: 0xEDBB72, outer: 0xD99A55, pack: 'hal',
-    mix: { minion: 4, warrior: 2, rogue: 1, mage: 3 }, boss: 'witch', music: 2 },
+    mix: { minion: 4, warrior: 2, rogue: 1, mage: 3, bomber: 2, priest: 1 }, boss: 'witch', music: 2 },
   { id: 'peak', name: '구름 산길', sub: '바위와 구름 사이 높은 섬', sky: [0xC9D6FF, 0xF7F8FF], fog: 0xE4E9FF, ground: 'hex_road_A', tint: 0xC9CAD8, outer: 0x9CCB80, pack: 'hex', rocky: true,
-    mix: { minion: 3, warrior: 3, rogue: 2, mage: 2 }, boss: 'giant', music: 3 },
+    mix: { minion: 3, warrior: 3, rogue: 2, mage: 2, bomber: 2, priest: 1 }, boss: 'giant', music: 3 },
   { id: 'castle', name: '별빛 성', sub: '별조각을 훔친 해골왕의 성', sky: [0xC7B8FF, 0xFFF0FA], fog: 0xEADFFF, ground: 'floor', tint: 0xFFFFFF, pack: 'dun',
-    mix: { minion: 3, warrior: 3, rogue: 2, mage: 3 }, boss: 'king', music: 4 },
+    mix: { minion: 3, warrior: 3, rogue: 2, mage: 3, bomber: 2, priest: 2 }, boss: 'king', music: 4 },
 ];
 export const ROOM_PLAN = ['battle', 'battle', 'fork', 'elite', 'boss'];
 
@@ -182,6 +184,8 @@ export const ACH = [
   { id: 'tower25', name: '탑 25층', desc: '끝없는 탑 25층에 올라요' },
   { id: 'fast', name: '번개 원정', desc: '35분 안에 원정을 끝내요' },
   { id: 'dust2000', name: '별가루 부자', desc: '별가루 누적 2,000' },
+  { id: 'chainboom', name: '펑 연쇄', desc: '폭탄 해골 한 번의 폭발로 해골 3마리를 쓰러뜨려요' },
+  { id: 'priest20', name: '등불 끄기', desc: '등불 사제 해골 누적 20마리' },
 ];
 
 export const TIPS = [
@@ -192,4 +196,6 @@ export const TIPS = [
   '갈림길에서 상점을 고르면 동전으로 축복과 회복을 살 수 있어요.',
   '별가루는 판이 끝나면 쌓여요. 캠프 대장간에서 영구 강화를 사요.',
   '정예 해골은 금빛으로 빛나요. 쓰러뜨리면 동전을 많이 줘요.',
+  '폭탄 해골은 무리 한가운데에서 쓰러뜨리면 주변 해골까지 날려 버려요.',
+  '등불 사제 해골은 동료를 고쳐 줘요. 먼저 쓰러뜨려요.',
 ];
