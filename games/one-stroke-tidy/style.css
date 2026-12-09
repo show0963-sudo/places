@@ -202,3 +202,6 @@ body{background:#F2F2F7}
 .score-line{font-size:14px;color:var(--txt-2);margin:0 0 8px}.score-line b{font-size:22px;color:var(--txt);margin-left:4px;font-variant-numeric:tabular-nums}
 .bar{height:8px;border-radius:999px;background:rgba(112,115,124,.16);overflow:hidden}
 .bar i{display:block;height:100%;width:0;border-radius:999px}
+/* 타임어택·마라톤 막대 아래로 안내를 내려요 */
+body:has(#taBar:not([hidden])) #tip{margin-top:64px}
+.ta-bar.mara .bar i{background:linear-gradient(90deg,#FF5A7A,#FF8FA3)}
