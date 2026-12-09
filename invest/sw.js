@@ -1,5 +1,5 @@
 // 오프라인용: 앱 파일은 네트워크 먼저(새 버전 반영), 안 되면 캐시
-const CACHE = 'invest-v2';
+const CACHE = 'invest-v3';
 const CORE = ['./', './index.html', './app.css', './app.js', './config.js', '../shared/nook-link.js', '../shared/nook-home.js', '../shared/layout.css', './manifest.webmanifest', './icon.svg', './icon-192.png', './icon-512.png', './apple-touch-icon.png'];
 self.addEventListener('install', e => { e.waitUntil(caches.open(CACHE).then(c => c.addAll(CORE))); self.skipWaiting(); });
 self.addEventListener('activate', e => { e.waitUntil(caches.keys().then(ks => Promise.all(ks.filter(k => k.startsWith('invest-') && k !== CACHE).map(k => caches.delete(k)))).then(() => self.clients.claim())); });
