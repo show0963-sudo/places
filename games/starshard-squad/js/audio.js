@@ -1,5 +1,5 @@
 // 소리: 효과음과 섬마다 다른 짧은 배경 음악을 Web Audio로 직접 만들어요
-let ac = null, master = null, sfxBus = null, musBus = null, noiseBuf = null;
+let ac = null, master = null, sfxBus = null, musBus = null, noiseBuf = null, verb = null;
 let musicOn = true, sfxOn = true, musicTimer = null, musicIdx = -1, nextBeat = 0, step = 0;
 const last = {};
 
@@ -12,7 +12,13 @@ export function initAudio(){
   master.connect(comp); comp.connect(ac.destination);
   sfxBus = ac.createGain(); sfxBus.gain.value = sfxOn ? 0.7 : 0; sfxBus.connect(master);
   musBus = ac.createGain(); musBus.gain.value = musicOn ? 0.32 : 0; musBus.connect(master);
-  noiseBuf = ac.createBuffer(1, ac.sampleRate * 0.6, ac.sampleRate);
+  // 울림: 효과음·음악이 같은 공간에 있는 것처럼
+  const n = Math.floor(ac.sampleRate * 1.4), ir = ac.createBuffer(2, n, ac.sampleRate);
+  for(let c = 0; c < 2; c++){ const x = ir.getChannelData(c); for(let i = 0; i < n; i++) x[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / n, 3); }
+  const cv = ac.createConvolver(); cv.buffer = ir; verb = ac.createGain(); verb.gain.value = 0.28; verb.connect(cv); cv.connect(master);
+  const sv = ac.createGain(); sv.gain.value = 0.35; sfxBus.connect(sv); sv.connect(verb);
+  const mv = ac.createGain(); mv.gain.value = 0.5; musBus.connect(mv); mv.connect(verb);
+  noiseBuf = ac.createBuffer(1, ac.sampleRate * 2, ac.sampleRate);
   const d = noiseBuf.getChannelData(0); for(let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
 }
 export function setMusic(on){ musicOn = on; if(musBus) musBus.gain.setTargetAtTime(on ? 0.32 : 0, ac.currentTime, 0.1); }
@@ -21,7 +27,7 @@ export function setSfx(on){ sfxOn = on; if(sfxBus) sfxBus.gain.setTargetAtTime(o
 function tone(freq, dur, { type = 'sine', vol = 0.3, slide = 0, at = 0, bus = sfxBus, attack = 0.005 } = {}){
   if(!ac) return; const t = ac.currentTime + at;
   const o = ac.createOscillator(), g = ac.createGain();
-  o.type = type; o.frequency.setValueAtTime(freq, t); if(slide) o.frequency.exponentialRampToValueAtTime(Math.max(30, freq * slide), t + dur);
+  o.type = type; o.frequency.setValueAtTime(freq, t); if(bus === sfxBus) o.detune.value = (Math.random() - .5) * 120; if(slide) o.frequency.exponentialRampToValueAtTime(Math.max(30, freq * slide), t + dur);
   g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(vol, t + attack); g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
   o.connect(g); g.connect(bus); o.start(t); o.stop(t + dur + 0.02);
 }
@@ -31,30 +37,33 @@ function noise(dur, { vol = 0.3, freq = 1200, q = 1, type = 'bandpass', at = 0, 
   const f = ac.createBiquadFilter(); f.type = type; f.frequency.setValueAtTime(freq, t); f.Q.value = q;
   if(slide) f.frequency.exponentialRampToValueAtTime(freq * slide, t + dur);
   const g = ac.createGain(); g.gain.setValueAtTime(vol, t); g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
-  s.connect(f); f.connect(g); g.connect(bus); s.start(t); s.stop(t + dur);
+  s.connect(f); f.connect(g); g.connect(bus); s.start(t, Math.random() * 1.3); s.stop(t + dur);
 }
 // 같은 소리가 너무 겹치지 않게
+// 묵직한 몸통 소리(음높이가 뚝 떨어지는 사인)
+const thump = (f, d, v, at = 0) => tone(f, d, { type: 'sine', vol: v, slide: 0.3, at, attack: 0.003 });
 function gate(k, ms){ const n = performance.now(); if(last[k] && n - last[k] < ms) return false; last[k] = n; return true; }
 
 export const sfx = {
+  _ac(){ return ac; },
   swing(){ if(gate('sw', 40)) noise(0.16, { vol: 0.25, freq: 900, slide: 2.5, q: 0.8 }); },
-  heavy(){ if(gate('hv', 60)) { noise(0.26, { vol: 0.32, freq: 500, slide: 2, q: 0.7 }); } },
-  hit(crit){ if(!gate('hit', 30)) return; noise(0.08, { vol: 0.35, freq: crit ? 3000 : 1800, q: 1.5 }); tone(crit ? 520 : 300, 0.09, { type: 'square', vol: 0.12, slide: 0.5 }); },
+  heavy(){ if(gate('hv', 60)) { noise(0.28, { vol: 0.34, freq: 420, slide: 3, q: 0.9 }); thump(110, 0.2, 0.2, 0.08); } },
+  hit(crit){ if(!gate('hit', 30)) return; noise(0.07, { vol: 0.35, freq: crit ? 3200 : 1900, q: 1.3, slide: 0.45 }); thump(crit ? 190 : 160, crit ? 0.18 : 0.12, crit ? 0.42 : 0.3); tone(crit ? 520 : 300, 0.08, { type: 'square', vol: 0.08, slide: 0.5 }); if(crit){ tone(1500, 0.3, { type: 'square', vol: 0.03, at: 0.01 }); tone(2250, 0.25, { vol: 0.05, at: 0.01 }); } },
   bone(){ if(!gate('bone', 50)) return; for(let i = 0; i < 3; i++) noise(0.05, { vol: 0.22, freq: 2400 + i * 500, q: 6, at: i * 0.045 }); },
-  hurt(){ if(!gate('hurt', 120)) return; tone(220, 0.22, { type: 'sawtooth', vol: 0.18, slide: 0.5 }); noise(0.12, { vol: 0.2, freq: 600 }); },
+  hurt(){ if(!gate('hurt', 120)) return; thump(130, 0.25, 0.45); tone(220, 0.2, { type: 'sawtooth', vol: 0.12, slide: 0.5 }); noise(0.14, { vol: 0.22, freq: 700, type: 'lowpass', slide: 0.3 }); },
   roll(){ noise(0.22, { vol: 0.16, freq: 400, slide: 0.5, type: 'lowpass' }); },
   coin(){ if(!gate('coin', 45)) return; tone(1320, 0.07, { type: 'square', vol: 0.06 }); tone(1760, 0.12, { type: 'square', vol: 0.06, at: 0.05 }); },
   heart(){ tone(660, 0.1, { vol: 0.15 }); tone(990, 0.2, { vol: 0.15, at: 0.08 }); },
   magic(){ if(!gate('mg', 50)) return; tone(880, 0.18, { type: 'triangle', vol: 0.14, slide: 1.8 }); tone(1320, 0.12, { type: 'sine', vol: 0.08, at: 0.03 }); },
   shoot(){ if(gate('sh', 60)) { noise(0.1, { vol: 0.18, freq: 2600, slide: 0.5, q: 2 }); } },
-  boom(){ if(!gate('boom', 70)) return; noise(0.5, { vol: 0.5, freq: 300, slide: 0.3, type: 'lowpass' }); tone(90, 0.4, { type: 'sine', vol: 0.4, slide: 0.4 }); },
-  skill(){ tone(392, 0.12, { type: 'triangle', vol: 0.18 }); tone(587, 0.18, { type: 'triangle', vol: 0.18, at: 0.06 }); noise(0.3, { vol: 0.2, freq: 1000, slide: 3 }); },
+  boom(){ if(!gate('boom', 70)) return; noise(0.7, { vol: 0.55, freq: 2200, slide: 0.05, type: 'lowpass' }); thump(95, 0.6, 0.6); tone(48, 0.8, { type: 'sine', vol: 0.35, slide: 0.7 }); noise(0.15, { vol: 0.15, freq: 5000, type: 'highpass' }); },
+  skill(){ noise(0.35, { vol: 0.24, freq: 350, slide: 8, q: 1.6 }); tone(392, 0.16, { type: 'triangle', vol: 0.16 }); tone(587, 0.24, { type: 'triangle', vol: 0.16, at: 0.06 }); tone(784, 0.3, { vol: 0.08, at: 0.1 }); thump(140, 0.18, 0.25, 0.04); },
   spawn(){ if(gate('sp', 90)) noise(0.4, { vol: 0.12, freq: 200, slide: 3, type: 'lowpass' }); },
   warn(){ if(gate('warn', 150)) tone(740, 0.12, { type: 'square', vol: 0.06 }); },
   bless(){ [523, 659, 784, 1047].forEach((f, i) => tone(f, 0.25, { type: 'triangle', vol: 0.14, at: i * 0.07 })); },
   legend(){ [523, 659, 784, 1047, 1319, 1568].forEach((f, i) => tone(f, 0.4, { type: 'triangle', vol: 0.15, at: i * 0.06 })); },
   clear(){ [392, 523, 659, 784].forEach((f, i) => tone(f, 0.3, { type: 'square', vol: 0.07, at: i * 0.09 })); },
-  roar(){ tone(110, 0.9, { type: 'sawtooth', vol: 0.25, slide: 0.6 }); noise(0.9, { vol: 0.25, freq: 300, slide: 0.5, type: 'lowpass' }); },
+  roar(){ thump(70, 1.2, 0.6); [110, 165, 208].forEach(f => tone(f, 1.3, { type: 'sawtooth', vol: 0.09, slide: 0.85, attack: 0.08 })); noise(1.1, { vol: 0.3, freq: 1500, slide: 0.12, type: 'lowpass' }); },
   click(){ tone(900, 0.04, { type: 'square', vol: 0.05 }); },
   ach(){ [784, 988, 1175, 1568].forEach((f, i) => tone(f, 0.3, { type: 'sine', vol: 0.12, at: i * 0.08 })); },
   lose(){ [392, 330, 262, 196].forEach((f, i) => tone(f, 0.4, { type: 'triangle', vol: 0.14, at: i * 0.16 })); },
