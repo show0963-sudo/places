@@ -49,7 +49,7 @@ function popSlot(name){ for(const el of slots()[name] || []){ el.classList.remov
 let last = {};
 export const UI = {
   showHud(on){
-    $('hud').hidden = !on; $('camp').hidden = on;
+    $('hud').hidden = !on; $('camp').hidden = on; if(!on && $('coach')){ $('coach').hidden = true; UI.tutGlow && UI.tutGlow(null); }
     const touch = G().input.touch; $('touch').hidden = !on || !touch; $('keys').hidden = !on || touch;
     if(on){ last = {}; const h = HEROES[G().run.hero]; UI.skillIcons(h); const f = $('hudFace'); f.textContent = h.name[0]; f.style.background = h.color; UI.blessBar(); }
   },
@@ -204,3 +204,6 @@ function openSettings(fromPause){
 UI.cine = on => { document.body.classList.toggle('cine', !!on); };
 UI.bossCard = (name, sub, col) => { const el = $('bossCard'); if(!el) return; el.style.setProperty('--bc', col); $('bcName').textContent = name; $('bcSub').textContent = sub; el.classList.remove('on'); void el.offsetWidth; el.classList.add('on'); clearTimeout(UI._bcT); UI._bcT = setTimeout(() => el.classList.remove('on'), 2300); };
 UI.redFlash = () => { const el = $('redFlash'); if(!el) return; el.classList.remove('on'); void el.offsetWidth; el.classList.add('on'); };
+// 처음 하는 사람 안내 카드
+UI.coach = (n, text) => { const el = $('coach'); if(!el) return; if(!text){ el.hidden = true; return; } $('coachN').textContent = n; $('coachT').textContent = text; el.hidden = false; el.classList.remove('pop'); void el.offsetWidth; el.classList.add('pop'); $('coachSkip').onclick = () => { sfx.click(); G().skipTut(); }; };
+UI.tutGlow = id => { document.querySelectorAll('.tut-glow').forEach(e => e.classList.remove('tut-glow')); const el = id && $(id); if(el) el.classList.add('tut-glow'); };

@@ -929,6 +929,7 @@ export function startRun(diff){
   clearWorld(true);
   P = makePlayer(r.hero); recompute(); P.hp = P.maxHp;
   G.mode = 'run'; UI.showHud(true);
+  G.tut = (save.stats.runs === 1 && diff === 'normal' && save.settings.hints) ? { step: -1, t: 0 } : null;
   loadRoom();
 }
 function roomKind(){
@@ -973,16 +974,43 @@ function loadRoom(){
   }
   r.wavesTotal = waveQueue.length;
 }
+// 처음 하는 사람: 움직이기 → 공격 → 기술 → 구르기를 하나씩 해 보고 진짜 전투로
+const TUT = [
+  { t: ['왼쪽 아래 막대를 끌어 움직여요', 'WASD나 방향키로 움직여요'], el: ['stick', null] },
+  { t: ['칼 단추를 눌러 연습 해골 셋을 쓰러뜨려요', 'J나 마우스 클릭으로 연습 해골 셋을 쓰러뜨려요'], el: ['tAtk', null] },
+  { t: ['반짝이는 방패 단추로 기술을 써 봐요', 'L이나 오른쪽 클릭으로 기술을 써 봐요'], el: ['tSkill', null] },
+  { t: ['반짝이는 단추로 굴러서 피해요', 'Space로 굴러서 피해요'], el: ['tDodge', null] },
+];
+function tutShow(){ const k = G.tut.step; UI.tutGlow(k < TUT.length ? TUT[k].el[input.touch ? 0 : 1] : null); UI.coach(k < TUT.length ? `${k + 1}/${TUT.length}` : '', k < TUT.length ? TUT[k].t[input.touch ? 0 : 1] : ''); }
+function tutNext(){
+  const T = G.tut; T.step++; T.t = 0; T.x0 = P.x; T.z0 = P.z;
+  if(T.step > 0) { sfx.bless(); floaters.add(P.x, 3, P.z, '좋아요!', 'crit'); }
+  if(T.step === 1){ for(let i = 0; i < 3; i++){ const x = (i - 1) * 3.2, z = P.z - 7; later(i * 0.25, () => { portalFx(x, z); later(0.35, () => { const e = spawnEnemy('minion', x, z, {}); if(e){ e.hp = e.maxHp = Math.min(e.maxHp, 14); e.dmg *= 0.4; e.spd *= 0.6; e.tutDummy = true; } }); }); } }
+  if(T.step >= TUT.length){ G.tut = null; G.tutDone = true; UI.coach('', ''); UI.tutGlow(null); waveCd = 1.6; banner('이제 진짜 전투!', '적을 모두 정리하면 다음 방이 열려요', 2); return; }
+  tutShow();
+}
+function updateTut(dt){
+  const T = G.tut; T.t += dt;
+  if(T.step === -1){ if(T.t > 1.6) tutNext(); return; }
+  const done = T.step === 0 ? Math.hypot(P.x - T.x0, P.z - T.z0) > 3
+    : T.step === 1 ? (T.t > 1.5 && !enemies.some(e => !e.dead))
+    : T.step === 2 ? G.run.skills > 0
+    : P.state === 'dodge';
+  if(done && T.t > 0.4) tutNext();
+  else if(T.t > 30 && T.step !== 1) tutNext(); // 막히지 않게 30초면 넘어가요
+}
+export function skipTut(){ if(!G.tut) return; G.tut.step = TUT.length - 1; tutNext(); }
 function weighted(mix){ const tot = Object.values(mix).reduce((a, b) => a + b, 0); let k = Math.random() * tot; for(const [t, w] of Object.entries(mix)){ k -= w; if(k <= 0) return t; } return 'minion'; }
 function updateRoom(dt){
   if(!roomActive || roomCleared) return;
+  if(G.tut){ updateTut(dt); if(G.tut) return; }
   const alive = enemies.filter(e => !e.dead).length;
   if(roomKind() === 'boss'){ if(bossRef === null && G.run.bosses > 0 && !enemies.some(e => e.boss && !e.dead) && !roomCleared && G.run._bossSpawned){ /* 별조각 기다림 */ } return; }
   waveCd -= dt;
   if(waveQueue.length && (alive <= 2 || waveCd <= -14) && waveCd <= 0){
     const list = waveQueue.shift(); waveCd = 2.5;
     list.forEach((s, i) => later(i * 0.18, () => { const pt = spawnPoint(); portalFx(pt.x, pt.z); later(0.35, () => spawnEnemy(s.type, pt.x, pt.z, { elite: s.elite })); }));
-    if(save.settings.hints && G.run.island === 0 && G.run.room === 0 && waveQueue.length === G.run.wavesTotal - 1) UI.hint(input.touch ? '왼쪽을 끌어 움직이고, 공격 단추를 눌러요' : 'WASD로 움직이고 J나 클릭으로 공격해요', 4);
+    if(save.settings.hints && !G.tutDone && G.run.island === 0 && G.run.room === 0 && waveQueue.length === G.run.wavesTotal - 1) UI.hint(input.touch ? '왼쪽을 끌어 움직이고, 공격 단추를 눌러요' : 'WASD로 움직이고 J나 클릭으로 공격해요', 4);
   }
   if(!waveQueue.length && alive === 0 && waveCd < 1.5) clearRoom();
 }
@@ -1309,7 +1337,7 @@ async function boot(){
   // 영웅 넷 모으기
   if(HERO_ORDER.every(h => save.heroes[h])) unlock('allhero');
 }
-G.startRun = startRun; G.quitToCamp = quitToCamp; G.enterCamp = enterCamp; G.buildCampHeroes = buildCampHeroes; G.cheer = cheerSelected; G.unlock = unlock; G.statAdd = statAdd; G.input = input;
+G.startRun = startRun; G.skipTut = skipTut; G.quitToCamp = quitToCamp; G.enterCamp = enterCamp; G.buildCampHeroes = buildCampHeroes; G.cheer = cheerSelected; G.unlock = unlock; G.statAdd = statAdd; G.input = input;
 G.recompute = () => recompute();
 G.debug = { get info(){ const r = E.renderer.info; return { calls: r.render.calls, tris: r.render.triangles, geos: r.memory.geometries, tex: r.memory.textures }; }, get st(){ return { roomActive, roomCleared, wq: waveQueue.length, waveCd, portal: !!portal, timers: timers.length }; }, get P(){ return P; }, get enemies(){ return enemies; }, get pickups(){ return pickups; }, get arena(){ return arena; }, killAll(){ enemies.forEach(e => { if(!e.boss) killEnemy(e); else e.hp = 0; }); waveQueue = []; }, skip(n){ for(let i = 0; i < n; i++){ G.run.room++; if(G.run.room >= 5){ G.run.room = 0; G.run.island++; } } loadRoom(); }, god(){ P.maxHp = 99999; P.hp = 99999; } };
 window.__G = G; Object.defineProperty(window, '__P', { get: () => P }); window.__dbg = { aimDir, moveVec, loadRoom, damageEnemy, get enemies(){ return enemies; }, input };
