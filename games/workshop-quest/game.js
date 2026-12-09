@@ -69,6 +69,15 @@ const rollBrand = (ch) => R() < ch ? pick(Object.keys(BRANDS)) : null;
 const setBrand = () => run && run.weapon.brand && run.weapon.brand === run.armor.brand ? run.weapon.brand : null;
 let lastSet = null;
 function checkSet(){ const b = setBrand(); if(b && b !== lastSet){ setTimeout(() => toast(`${BRANDS[b].name} 한 벌! ${BRANDS[b].set}`, true), 900); sfx('level'); grant('set'); fx.push({ring:true, x:run.x + .5, y:run.y + .5, t:.5, max:.5, c:BRANDS[b].col}); } lastSet = b; }
+// 부적: 무기·옷 말고 하나 더 차는 작은 장신구. 2층부터 나와요
+const CHARMS = {
+  magnet: {name:'자석 나사', desc:'주운 돈이 50% 늘어요', col:'#FF5A7A'},
+  sponge: {name:'흡혈 스펀지', desc:'적을 쓰러뜨릴 때마다 체력 2 회복', col:'#34C759'},
+  clock:  {name:'태엽 시계', desc:'회전 망치·돌진 대기 턴이 1 줄어요', col:'#5856D6'},
+  lens:   {name:'돋보기 안경', desc:'시야가 2칸 넓어져요', col:'#00A6D6'},
+  spring: {name:'용수철', desc:'대청소 게이지가 50% 빨리 차요', col:'#FF9500'}
+};
+const charmIs = id => run && run.charm === id;
 const USABLES = {
   band:  {name:'반창고', desc:'체력을 12 회복해요'},
   coffee:{name:'커피', desc:'체력을 모두 회복해요'},
@@ -116,6 +125,8 @@ const ACH = [
   {id:'bell3', name:'종지기', desc:'도전의 종 시험을 누적 3번 이겨요'},
   {id:'mimic', name:'뚜껑 닫기', desc:'공구함 미믹을 쓰러뜨려요'},
   {id:'set', name:'한 벌 맞춤', desc:'같은 상표의 무기와 옷을 함께 입어요'},
+  {id:'charm', name:'첫 부적', desc:'부적을 처음 차요'},
+  {id:'charm5', name:'부적 수집가', desc:'부적 다섯 가지를 모두 차 봐요'},
   {id:'sigdodge', name:'필살기 읽기', desc:'보스 필살기를 맞지 않고 3번 넘겨요'}
 ];
 
@@ -327,6 +338,7 @@ function rollItem(x, y){
   if(r < .40) return {x, y, k:'coffee'};
   if(r < .48) return {x, y, k:pick(['glue', 'tape', 'bomb'])};
   if(r < .55) return {x, y, k:pick(['whet', 'patch'])};
+  if(fl >= 2 && r < .61){ const id = pick(Object.keys(CHARMS)); return {x, y, k:'charm', it:{charm:id, name:CHARMS[id].name}}; }
   const tier = clamp(Math.floor(fl / 3) + (R() < .2 + luck * .06 ? 1 : 0) - (R() < .3 ? 1 : 0), 0, 99);
   const br = fl >= 2 ? rollBrand(.3) : null;
   if(r < .78) { const w = WEAPONS[clamp(tier, 0, WEAPONS.length - 1)]; return {x, y, k:'weapon', it:{...w, plus:R() < .25 + luck * .05 ? ri(1, 2) : 0, brand:br}}; }
@@ -342,7 +354,7 @@ const itemAt = (x, y) => items.find(i => i.x === x && i.y === y);
 /* 시야: 둘레 칸까지 직선을 그어 벽에 막히면 멈춰요 */
 function computeVis(){
   vis.fill(0);
-  const r = run.sight + (isBossFloor(run.floor) ? 6 : 0);
+  const r = run.sight + (isBossFloor(run.floor) ? 6 : 0) + (charmIs('lens') ? 2 : 0);
   for(let a = 0; a < 360; a += 2){
     const dx = Math.cos(a * Math.PI / 180), dy = Math.sin(a * Math.PI / 180);
     let x = run.x + .5, y = run.y + .5;
@@ -402,7 +414,7 @@ function useSpin(){
   for(const [dx, dy] of [[1,0],[-1,0],[0,1],[0,-1],[1,1],[1,-1],[-1,1],[-1,-1]]){ const f = foeAt(run.x + dx, run.y + dy); if(f && !f.dead) hit.add(f); }
   if(!hit.size){ toast('둘레에 적이 없어요'); return; }
   tut.spin = 1;
-  run.cd = run.cd || {}; run.cd.spin = SPIN_CD;
+  run.cd = run.cd || {}; run.cd.spin = SPIN_CD - (charmIs('clock') ? 1 : 0);
   for(const f of hit) if(!f.dead) attack(f, .9);
   if(hit.size >= 4) grant('spin4');
   spinFx = .35; fx.push({whirl:true, x:run.x + .5, y:run.y + .5, t:.45, max:.45}); shake = Math.max(shake, .25); sfx('whirl'); vib(25);
@@ -416,7 +428,7 @@ function armDash(){
 function doDash(dx, dy){
   dashArmed = false; $('skDash').classList.remove('armed');
   if(!dx && !dy) return;
-  run.cd = run.cd || {}; run.cd.dash = DASH_CD; run.face = dx || run.face;
+  run.cd = run.cd || {}; run.cd.dash = DASH_CD - (charmIs('clock') ? 1 : 0); run.face = dx || run.face;
   let moved = 0, hitF = null; const sx0 = run.x, sy0 = run.y;
   for(let i = 0; i < 4; i++){
     const nx = run.x + dx, ny = run.y + dy, f = foeAt(nx, ny);
@@ -463,10 +475,11 @@ function killFoe(f){
   tut.kill = 1;
   if(!f.boss) corpses.push({k:f.kind, x:f.rx, y:f.ry, face:f.face || 1, size:f.size || 1, t:0});
   f.dead = true; run.kills++; save.stats.kills++;
+  if(charmIs('sponge') && run.hp < maxHp()){ run.hp = Math.min(maxHp(), run.hp + 2); texts.push({x:run.x + .5, y:run.y - .6, v:'+2', t:.7, c:'#34C759'}); }
   if(setBrand() === 'iron' && run.hp < maxHp()){ run.hp = Math.min(maxHp(), run.hp + 3); texts.push({x:run.x + .5, y:run.y - .3, v:'+3', t:.7, c:'#34C759'}); }
   if(f.mimic){ grant('mimic'); const l = bestLoot(f.x, f.y); if(!itemAt(f.x, f.y)) items.push(l); }
   if(f.bell && run.bell){ run.bell.left--; if(run.bell.left <= 0){ const b = run.bell; run.bell = null; const l = bestLoot(b.x, b.y); items.push(l); items.push({x:b.x, y:b.y + (walk(b.x, b.y + 1) && !itemAt(b.x, b.y + 1) ? 1 : 0), k:'gold', v:20 + run.floor * 3}); save.stats.bells = (save.stats.bells || 0) + 1; if(save.stats.bells >= 3) grant('bell3'); toast('종의 시험을 이겼어요 · 금빛 상자가 열렸어요', true); sfx('gold'); for(let i = 0; i < 4; i++) fx.push({ring:true, x:b.x + .5, y:b.y + .5, t:.4 + i * .15, max:.4 + i * .15, c:i % 2 ? '#FFD23F' : '#FFFFFF'}); } }
-  if(!run.ultLock) run.ult = Math.min(ULT_NEED, (run.ult || 0) + (f.boss ? 30 : 6));
+  if(!run.ultLock) run.ult = Math.min(ULT_NEED, (run.ult || 0) + (f.boss ? 30 : 6) * (charmIs('spring') ? 1.5 : 1));
   sfx('kill');
   if(f.boss){ shake = Math.max(shake, .8); fx.push({sweep:true, t:.7, max:.7}); for(let i = 0; i < 4; i++) fx.push({ring:true, x:f.x + 1, y:f.y + 1, t:.4 + i * .15, max:.4 + i * .15, c:i % 2 ? '#FFD23F' : '#FFFFFF'}); }
   for(let i = 0; i < (f.boss ? 9 : 4); i++){ const a = Math.random() * TAU; fx.push({puff:true, x:f.x + .5 + (f.boss ? .5 : 0) + Math.cos(a) * .2, y:f.y + .5 + (f.boss ? .5 : 0) + Math.sin(a) * .15, vx:Math.cos(a) * .9, vy:Math.sin(a) * .6 - .4, t:.55 + Math.random() * .2, max:.7, r:.22 + Math.random() * .14}); }
@@ -533,6 +546,7 @@ let pendingLv = 0;
 function pickUp(it){
   if(it.k === 'ev'){ roomEvent(it); return; }
   tut.loot = 1;
+  if(it.k === 'gold' && charmIs('magnet') && !it.mag){ it.v = Math.round(it.v * 1.5); it.mag = 1; }
   if(it.k === 'gold'){ run.gold += it.v; save.stats.gold += it.v; items.splice(items.indexOf(it), 1); sfx('gold'); texts.push({x:it.x + .5, y:it.y, v:'+' + it.v, t:.7, c:'#E39A00'}); return; }
   if((it.k === 'weapon' && itemPower(it) <= atkOf(run.weapon)) || (it.k === 'armor' && itemPower(it) <= defOf(run.armor))){
     items.splice(items.indexOf(it), 1); const n = 1 + (it.it.plus || 0); run.mats.bolt += n; sfx('gold');
@@ -732,6 +746,7 @@ function bossCoversAt(bx, by, x, y){ return x >= bx && x <= bx + 1 && y >= by &&
 /* ───────── 아이템 ───────── */
 function useItem(i){
   const it = run.bag[i]; if(!it) return;
+  if(it.k === 'charm'){ const old = run.charm; run.charm = it.it.charm; if(old) run.bag[i] = {k:'charm', it:{charm:old, name:CHARMS[old].name}}; else run.bag.splice(i, 1); log(`${J(CHARMS[run.charm].name, '을', '를')} 찼어요`); sfx('pick'); grant('charm'); save.stats.charms = save.stats.charms || {}; save.stats.charms[run.charm] = 1; if(Object.keys(save.stats.charms).length >= 5) grant('charm5'); computeVis(); updateHud(); return; }
   if(it.k === 'weapon'){ const old = run.weapon; run.weapon = it.it; run.bag[i] = {k:'weapon', it:old}; log(`${J(itemName({it:run.weapon}), '을', '를')} 들었어요`); sfx('pick'); checkSet(); }
   else if(it.k === 'armor'){ const old = run.armor; run.armor = it.it; run.bag[i] = {k:'armor', it:old}; log(`${J(itemName({it:run.armor}), '을', '를')} 입었어요`); sfx('pick'); checkSet(); }
   else {
@@ -1033,6 +1048,9 @@ function drawItem(it, x, y, s){
   ctx.save(); ctx.translate(x, y);
   const k = it.k;
   if(k === 'gold'){ ctx.fillStyle = '#FFB800'; ctx.beginPath(); ctx.arc(0, 0, s * .14, 0, TAU); ctx.fill(); ctx.fillStyle = '#FFE38A'; ctx.beginPath(); ctx.arc(-s * .03, -s * .03, s * .06, 0, TAU); ctx.fill(); }
+  else if(k === 'charm'){ const c = CHARMS[it.it.charm].col; ctx.strokeStyle = '#B0B4BE'; ctx.lineWidth = s * .03; ctx.beginPath(); ctx.arc(0, -s * .12, s * .12, Math.PI * 1.1, Math.PI * 1.9); ctx.stroke();
+    ctx.fillStyle = c; ctx.beginPath(); ctx.moveTo(0, -s * .2); ctx.lineTo(s * .17, -s * .02); ctx.lineTo(0, s * .22); ctx.lineTo(-s * .17, -s * .02); ctx.closePath(); ctx.fill();
+    ctx.fillStyle = 'rgba(255,255,255,.55)'; ctx.beginPath(); ctx.moveTo(0, -s * .14); ctx.lineTo(s * .08, -s * .03); ctx.lineTo(0, s * .02); ctx.lineTo(-s * .06, -s * .04); ctx.closePath(); ctx.fill(); }
   else if(k === 'band'){ ctx.rotate(-.5); ctx.fillStyle = '#F5C9A5'; rr(-s * .26, -s * .09, s * .52, s * .18, s * .09); ctx.fill(); ctx.fillStyle = '#E8A87C'; ctx.fillRect(-s * .08, -s * .09, s * .16, s * .18); }
   else if(k === 'coffee'){ ctx.fillStyle = '#8A5A2B'; rr(-s * .16, -s * .18, s * .28, s * .34, s * .05); ctx.fill(); ctx.strokeStyle = '#8A5A2B'; ctx.lineWidth = s * .05; ctx.beginPath(); ctx.arc(s * .14, 0, s * .08, -1.4, 1.4); ctx.stroke(); ctx.fillStyle = '#fff'; ctx.fillRect(-s * .16, -s * .06, s * .28, s * .06); }
   else if(k === 'glue'){ ctx.fillStyle = '#FFB800'; rr(-s * .1, -s * .2, s * .2, s * .34, s * .05); ctx.fill(); ctx.fillStyle = '#fff'; ctx.fillRect(-s * .04, -s * .28, s * .08, s * .1); }
@@ -1447,7 +1465,7 @@ function openBag(){ if(state !== 'play') return; state = 'bag'; bagSel = -1; ren
 function renderBag(){
   $('bagCount').textContent = run.bag.length + '/12';
   { const sb = setBrand(), wb = run.weapon.brand, ab = run.armor.brand, tag = b => b ? `<i class="brand" style="--bc:${BRANDS[b].col}">${BRANDS[b].name}</i>` : '';
-    $('equip').innerHTML = `<div class="eq"><small>무기</small><b>${itemName({it:run.weapon})}</b>${tag(wb)} · 공격 ${atkOf(run.weapon)}</div><div class="eq"><small>옷</small><b>${itemName({it:run.armor})}</b>${tag(ab)} · 방어 ${defOf(run.armor)}</div>`
+    $('equip').innerHTML = `<div class="eq"><small>무기</small><b>${itemName({it:run.weapon})}</b>${tag(wb)} · 공격 ${atkOf(run.weapon)}</div><div class="eq"><small>옷</small><b>${itemName({it:run.armor})}</b>${tag(ab)} · 방어 ${defOf(run.armor)}</div><div class="eq"><small>부적</small><b>${run.charm ? CHARMS[run.charm].name : '없음'}</b>${run.charm ? ' · ' + CHARMS[run.charm].desc : ' · 2층부터 주울 수 있어요'}</div>`
       + (sb ? `<div class="setline on" style="--bc:${BRANDS[sb].col}">${BRANDS[sb].name} 한 벌 · ${BRANDS[sb].set}</div>` : (wb || ab) ? `<div class="setline">${BRANDS[wb || ab].name} 상표를 ${wb ? '옷' : '무기'}에도 맞추면: ${BRANDS[wb || ab].set}</div>` : `<div class="setline">무기와 옷의 상표를 맞추면 한 벌 효과가 켜져요</div>`); }
   const box = $('bag'); box.innerHTML = '';
   for(let i = 0; i < 12; i++){
@@ -1466,9 +1484,10 @@ function renderBag(){
   let desc = '', act = '쓰기';
   if(it.k === 'weapon'){ desc = `공격 ${atkOf(it.it)} (지금 ${atkOf(run.weapon)})`; act = '들기'; }
   else if(it.k === 'armor'){ desc = `방어 ${defOf(it.it)} (지금 ${defOf(run.armor)})`; act = '입기'; }
+  else if(it.k === 'charm'){ desc = CHARMS[it.it.charm].desc + (run.charm ? ` (지금: ${CHARMS[run.charm].name})` : ''); act = '차기'; }
   else desc = USABLES[it.k].desc;
   d.innerHTML = `<b>${itemName(it)}</b><p>${desc}</p><div class="menu-row"><button class="btn primary" id="useBtn">${act}</button><button class="btn ghost" id="dropBtn">버리기</button></div>`;
-  $('useBtn').onclick = () => { const k = it.k; useItem(bagSel); if(['weapon', 'armor'].includes(k)){ renderBag(); } else closeBag(); };
+  $('useBtn').onclick = () => { const k = it.k; useItem(bagSel); if(['weapon', 'armor', 'charm'].includes(k)){ renderBag(); } else closeBag(); };
   $('dropBtn').onclick = () => { run.bag.splice(bagSel, 1); bagSel = -1; sfx('ui'); renderBag(); updateHud(); };
 }
 function closeBag(){ $('scrBag').classList.remove('on'); if(state === 'bag') state = 'play'; updateHud(); }
