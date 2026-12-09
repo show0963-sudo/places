@@ -82,11 +82,11 @@ const STAGES = [
   {id:0, name:'종이 정원', desc:'하얀 종이 위의 첫 정원', bg:'#F2F2F7', grid:'dots', hp:1.0, boss:'king', unlock:null,
    flowers:['#69A5FF','#FF8FA8','#FFD45C','#8FDDA5'], kinds:['blot','drop','big']},
   {id:1, name:'신문지 거리', desc:'잉크를 뱉는 얼룩, 돌진하는 얼룩, 물방울을 낳는 잉크병', bg:'#F5F2EB', grid:'news', hp:1.55, boss:'king', unlock:'clear0',
-   flowers:['#FF9F6B','#FFD45C','#69A5FF','#C59BFF'], kinds:['blot','drop','big','spit','dash','pot','eraser']},
+   flowers:['#FF9F6B','#FFD45C','#69A5FF','#C59BFF'], kinds:['blot','drop','big','spit','dash','pot','eraser','thief']},
   {id:2, name:'수채화 호수', desc:'번지며 갈라지는 물감, 끈적이를 남기는 달팽이와 여왕', bg:'#EEF4FA', grid:'wash', hp:2.2, boss:'queen', unlock:'clear1',
-   flowers:['#69A5FF','#7FE0E0','#C59BFF','#FF8FA8'], kinds:['blot','drop','big','spit','dash','mist','snail','pot','eraser']},
+   flowers:['#69A5FF','#7FE0E0','#C59BFF','#FF8FA8'], kinds:['blot','drop','big','spit','dash','mist','snail','pot','eraser','thief']},
   {id:3, name:'먹 서재', desc:'붓글씨가 살아 움직이는 한지 서재, 모든 얼룩과 붓을 든 서예가', bg:'#F4EFE4', grid:'hanji', hp:3.0, boss:'scribe', unlock:'clear2',
-   flowers:['#E0352B','#B05FD0','#FFB52B','#3A5BD9'], kinds:['blot','drop','big','spit','dash','mist','snail','pot','seal','eraser']}
+   flowers:['#E0352B','#B05FD0','#FFB52B','#3A5BD9'], kinds:['blot','drop','big','spit','dash','mist','snail','pot','seal','eraser','thief']}
 ];
 const RUN_LEN = 600; // 10분 뒤 보스
 
@@ -167,6 +167,7 @@ const ACH = [
   {id:'eraser15', name:'지우개 줍기',      desc:'지우개 얼룩을 누적 15마리 잡아요', ink:40},
   {id:'eraserClean', name:'꽃 한 송이도 못 줘', desc:'꽃을 먹기 전에 지우개 얼룩을 누적 8마리 잡아요', ink:50},
   {id:'awaken20', name:'정령 각성',       desc:'네 번째마다 오는 각성 기술을 누적 20번 써요', ink:60},
+  {id:'thief5',   name:'자루 되찾기',     desc:'조각을 8개 넘게 담은 조각 도둑을 누적 5마리 잡아요', ink:60},
   {id:'gold5',    name:'금빛 날갯짓',      desc:'도망치는 금빛 나비를 누적 5마리 잡아요', ink:60},
   {id:'goo0',     name:'끈적이 피하기',    desc:'수채화 호수에서 끈적이를 한 번도 밟지 않고 5분 버텨요', ink:80},
 ];
@@ -494,12 +495,13 @@ const ENEMY = {
   pot:   {r:20, hp:80, spd:30,  dmg:12, xp:6, col:'#1E3554'},
   seal:  {r:19, hp:60, spd:40,  dmg:10, xp:5, col:'#3B1715'},
   eraser:{r:16, hp:36, spd:96,  dmg:8,  xp:4, col:'#5A2E3E'},
+  thief: {r:16, hp:26, spd:118, dmg:6,  xp:3, col:'#2B2440'},
   elite: {r:34, hp:320, spd:64, dmg:22, xp:30, col:'#17181C', elite:true},
   king:  {r:62, hp:9000, spd:55, dmg:30, xp:0, col:'#111216', boss:true, name:'먹물 군주'},
   queen: {r:58, hp:9000, spd:62, dmg:30, xp:0, col:'#1D2F4A', boss:true, name:'번짐 여왕'},
   scribe:{r:60, hp:9000, spd:50, dmg:30, xp:0, col:'#1A1410', boss:true, name:'묵향 서예가'}
 };
-const FOE_TIP = {eraser:'지우개 얼룩: 피운 꽃을 지우며 커져요. 꽃을 먹기 전에 잡으면 꽃이 돌아와요', snail:'번짐 달팽이: 지나간 자리에 끈적한 잉크를 남겨요. 밟으면 느려져요', pot:'잉크병 얼룩: 멈춰 서서 물방울 얼룩을 낳아요. 먼저 깨요', seal:'낙관 도장: 붉은 원이 보이면 그 자리로 뛰어내려 찍어요. 원 밖으로 피해요'};
+const FOE_TIP = {thief:'조각 도둑: 떨어진 조각을 주워 자루에 담고 도망쳐요. 잡으면 담은 조각을 1.5배로 돌려줘요', eraser:'지우개 얼룩: 피운 꽃을 지우며 커져요. 꽃을 먹기 전에 잡으면 꽃이 돌아와요', snail:'번짐 달팽이: 지나간 자리에 끈적한 잉크를 남겨요. 밟으면 느려져요', pot:'잉크병 얼룩: 멈춰 서서 물방울 얼룩을 낳아요. 먼저 깨요', seal:'낙관 도장: 붉은 원이 보이면 그 자리로 뛰어내려 찍어요. 원 밖으로 피해요'};
 function makeEnemy(kind, x, y){
   const d = ENEMY[kind], t = time / 60;
   const hpScale = ST.hp * (1 + t * .42 + t * t * .035) * (d.boss ? 1 / (1 + t * .42 + t * t * .035) : 1);
@@ -570,6 +572,8 @@ function killEnemy(e){
   if(e.kind === 'eraser'){ save.stats.erasers = (save.stats.erasers || 0) + 1; if(save.stats.erasers >= 15) grantAch('eraser15'); const ate = e.ate || 0;
     if(!ate){ save.stats.eraserClean = (save.stats.eraserClean || 0) + 1; if(save.stats.eraserClean >= 8) grantAch('eraserClean'); }
     for(let i = 0; i < Math.min(4, 1 + Math.ceil(ate / 4)); i++) bloom(e.x + rnd(-20, 20), e.y + rnd(-20, 20), true); puff(e.x, e.y, '#FF9BB0', 12, 200); }
+  if(e.kind === 'thief'){ save.stats.thieves = (save.stats.thieves || 0) + 1; if((e.loot || 0) >= 8){ save.stats.thiefRich = (save.stats.thiefRich || 0) + 1; if(save.stats.thiefRich >= 5) grantAch('thief5'); }
+    const back = Math.ceil((e.loot || 0) * 1.5); for(let i = 0; i < Math.min(12, back); i++) gems.push({x:e.x + rnd(-30, 30), y:e.y + rnd(-30, 30), v:Math.ceil(back / Math.min(12, back)), big:true}); if(back) texts.push({x:e.x, y:e.y - e.r - 10, v:'조각 ×1.5', t:.9, crit:true}); puff(e.x, e.y, '#8E7BD0', 10, 200); }
   if(e.kind === 'seal'){ save.stats.seals = (save.stats.seals || 0) + 1; puff(e.x, e.y, '#E0352B', 12, 220); }
   if(e.kind === 'pot'){ run.pots = (run.pots || 0) + 1; save.stats.pots = (save.stats.pots || 0) + 1; if(save.stats.pots >= 20) grantAch('pot20'); bloom(e.x, e.y, true); puff(e.x, e.y, '#2F5C8F', 16, 260); goo.push({x:e.x, y:e.y, r:30, t:2.5, max:2.5, seed:e.seed, blue:true}); }
   if(e.kind === 'big'){ for(let i = 0; i < 2; i++){ const c = makeEnemy('blot', e.x + rnd(-10, 10), e.y + rnd(-10, 10)); c.kx = rnd(-140, 140); c.ky = rnd(-140, 140); } }
@@ -855,6 +859,7 @@ function update(dt){
       else if(k.includes('snail') && time > 60 && r < .71) kind = 'snail';
       else if(k.includes('seal') && time > 45 && r < .76) kind = 'seal';
       else if(k.includes('eraser') && time > 80 && r < .8 && enemies.filter(o => o.kind === 'eraser').length < 4) kind = 'eraser';
+      else if(k.includes('thief') && time > 60 && r < .835 && enemies.filter(o => o.kind === 'thief').length < 3) kind = 'thief';
       spawnEnemy(kind);
     }
   } else {
@@ -925,6 +930,16 @@ function updateEnemies(dt){
           if(fd < e.r + 6){ f.gone = true; e.tgt = null; e.cd = 0; e.ate = (e.ate || 0) + 1; if(e.r < 30){ e.r += .9; e.maxHp += 5; e.hp += 5; } e.chew = .25; puff(f.x, f.y, f.c, 4, 90); if(Math.random() < .5) sfx('pick'); } }
         else { vx *= .55; vy *= .55; }
         if(e.chew > 0) e.chew -= dt;
+        break; }
+      case 'thief': { // 조각 도둑: 떨어진 조각을 주워 담고, 자루가 차면 플레이어에게서 도망쳐요
+        e.loot = e.loot || 0;
+        if(e.loot >= 8 && d < 320){ vx = -dx / (d || 1) * e.spd * 1.25 * wk; vy = -dy / (d || 1) * e.spd * 1.25 * wk; e.flee = true; break; }
+        e.flee = false;
+        if(e.cd <= 0){ e.cd = .35; let best = null, bd = 380; for(const g of gems){ if(g.got || g.heal || g.mag || g.bomb || g.pull) continue; const gd = Math.hypot(g.x - e.x, g.y - e.y); if(gd < bd){ bd = gd; best = g; } } e.tgt = best; }
+        const g = e.tgt && !e.tgt.got && !e.tgt.pull ? e.tgt : null;
+        if(g){ const gx = g.x - e.x, gy = g.y - e.y, gd = Math.hypot(gx, gy) || 1; vx = gx / gd * e.spd * wk; vy = gy / gd * e.spd * wk;
+          if(gd < e.r + 6){ e.loot += Math.max(1, Math.round(g.v || 1)); g.got = true; g.v = 0; e.tgt = null; e.cd = 0; e.grab = .2; } }
+        if(e.grab > 0) e.grab -= dt;
         break; }
       case 'elite':
         if(e.cd <= 0){ e.cd = 4; for(let i = 0; i < 10; i++){ const a = i / 10 * TAU + e.wob; eshots.push({x:e.x, y:e.y, vx:Math.cos(a) * 150, vy:Math.sin(a) * 150, r:7, t:4, dmg:10}); } }
@@ -1679,6 +1694,13 @@ function draw(){
       const sx = e.x - e.r * .15, sy = e.y - e.r * .55, sr = e.r * .62; ctx.fillStyle = TH === 'night' ? '#4C6A80' : '#5D7A8C'; ctx.beginPath(); ctx.arc(sx, sy, sr, 0, TAU); ctx.fill();
       ctx.strokeStyle = TH === 'night' ? '#BFE0FF' : '#E8F2F8'; ctx.lineWidth = 2; ctx.beginPath(); for(let k = 0; k < 40; k++){ const a = k * .32 + e.seed, rr = sr * .9 * (1 - k / 44); const px = sx + Math.cos(a) * rr, py = sy + Math.sin(a) * rr; k ? ctx.lineTo(px, py) : ctx.moveTo(px, py); } ctx.stroke();
       ctx.strokeStyle = e.col; ctx.lineWidth = 2.4; ctx.lineCap = 'round'; for(const s2 of [-1, 1]){ ctx.beginPath(); ctx.moveTo(e.x + s2 * e.r * .3, e.y - e.r * .7); ctx.quadraticCurveTo(e.x + s2 * e.r * .5, e.y - e.r * 1.3, e.x + s2 * e.r * .62 + Math.sin(time * 3 + s2) * 2, e.y - e.r * 1.5); ctx.stroke(); ctx.fillStyle = e.col; ctx.beginPath(); ctx.arc(e.x + s2 * e.r * .62 + Math.sin(time * 3 + s2) * 2, e.y - e.r * 1.5, 3, 0, TAU); ctx.fill(); } }
+    if(e.kind === 'thief'){ // 눈가리개 띠 + 등에 멘 조각 자루(담은 만큼 커져요)
+      const lo = e.loot || 0, br = Math.min(2, 1 + lo * .07), bx = e.x - (e.flee ? Math.sign(P.x - e.x) : -1) * e.r * .2, by = e.y - e.r * .9;
+      ctx.fillStyle = TH === 'night' ? '#C9B8FF' : '#8E7BD0'; ctx.beginPath(); ctx.ellipse(bx, by, e.r * .55 * br, e.r * .5 * br, 0, 0, TAU); ctx.fill();
+      ctx.strokeStyle = TH === 'night' ? '#EDE6FF' : '#5A4A99'; ctx.lineWidth = 2; ctx.beginPath(); ctx.moveTo(bx - e.r * .2, by - e.r * .45 * br); ctx.lineTo(bx + e.r * .2, by - e.r * .45 * br); ctx.stroke();
+      if(lo){ ctx.fillStyle = '#FFE27A'; ctx.font = `800 ${Math.round(10 + br * 3)}px Pretendard Variable, Pretendard, sans-serif`; ctx.textAlign = 'center'; ctx.fillText(lo, bx, by + 4); }
+      ctx.fillStyle = TH === 'night' ? 'rgba(201,184,255,.55)' : 'rgba(10,10,20,.5)'; ctx.fillRect(e.x - e.r * 1.05, e.y - e.r * .3, e.r * 2.1, e.r * .4);
+      if(e.flee && Math.sin(time * 20) > 0){ ctx.fillStyle = '#FFE27A'; ctx.font = '800 12px Pretendard, sans-serif'; ctx.textAlign = 'center'; ctx.fillText('도망!', e.x, e.y + e.r + 14); } }
     if(e.kind === 'eraser'){ // 머리에 얹은 분홍·파랑 지우개, 먹을 때 오물오물
       const ch = e.chew > 0 ? Math.sin(time * 50) * 2 : 0, w = e.r * 1.3, h = e.r * .62; ctx.save(); ctx.translate(e.x, e.y - e.r * .82 + ch); ctx.rotate(-.18 + Math.sin(e.wob * .6) * .06);
       ctx.fillStyle = TH === 'night' ? '#FF8FAE' : '#FF9BB0'; ctx.beginPath(); ctx.roundRect ? ctx.roundRect(-w / 2, -h / 2, w * .58, h, 4) : ctx.rect(-w / 2, -h / 2, w * .58, h); ctx.fill();
