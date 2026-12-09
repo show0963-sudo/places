@@ -66,6 +66,23 @@ h3{font-size:17px;margin:30px 4px 12px}
 .mine .bd .r{margin-left:auto;flex:none;width:32px;height:32px;position:relative;display:grid;place-items:center;font-size:11px;font-weight:700}
 .mine .bd .r::before{content:"";position:absolute;inset:0;border-radius:50%;background:conic-gradient(var(--accent) var(--p,0%),rgba(127,127,140,.28) 0);-webkit-mask:radial-gradient(circle,transparent 56%,#000 58%);mask:radial-gradient(circle,transparent 56%,#000 58%)}.mine .bd .r span{position:relative}
 .mine .bd.done .r::before{background:#FFB800}
+.mine .bd{border:0;cursor:pointer;text-align:left;font-family:inherit;color:inherit;width:100%}
+.mine .bd:hover{background:var(--bg-s1)}
+.achd{border:0;padding:0;border-radius:22px;width:min(520px,calc(100vw - 24px));max-height:min(80vh,720px);background:var(--bg-s1);color:var(--txt);box-shadow:0 30px 80px -20px rgba(0,0,0,.45)}
+.achd::backdrop{background:rgba(20,20,30,.35);-webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px)}
+.achd .ah{display:flex;align-items:center;gap:12px;padding:16px 18px 10px;position:sticky;top:0;background:var(--bg-s1);z-index:1}
+.achd .ah img{width:56px;height:36px;object-fit:cover;border-radius:9px}.achd .ah b{font-size:17px;display:block}.achd .ah small{font-size:12px;color:var(--txt-3)}
+.achd .ah .x{margin-left:auto;border:0;background:var(--chip-bg);width:34px;height:34px;border-radius:50%;font-size:18px;cursor:pointer;color:var(--txt)}
+.achd .abar{height:6px;margin:0 18px 10px;border-radius:99px;background:var(--chip-bg);overflow:hidden}.achd .abar i{display:block;height:100%;width:var(--p);background:linear-gradient(90deg,#FFD23F,#FF9500)}
+.achd ul{list-style:none;margin:0;padding:0 12px 12px;display:grid;gap:6px}
+.achd li{display:flex;gap:10px;align-items:center;padding:10px 12px;border-radius:14px;background:var(--chip-bg)}
+.achd li .m{flex:none;width:30px;height:30px;border-radius:50%;display:grid;place-items:center;font-size:14px;font-weight:800;background:rgba(127,127,140,.18);color:var(--txt-3)}
+.achd li.ok .m{background:linear-gradient(135deg,#FFE08A,#FFB800);color:#5A3B00}
+.achd li b{font-size:14px;display:block}.achd li small{font-size:12px;color:var(--txt-3)}
+.achd li:not(.ok) b{color:var(--txt-2)}
+.achd li .dt{margin-left:auto;flex:none;font-size:11px;color:var(--txt-3)}
+.achd .go{display:block;margin:4px 18px 18px;text-align:center;padding:13px;border-radius:999px;background:var(--accent);color:#fff;font-weight:700;text-decoration:none}
+
 .rankbox .gr-empty,.rankbox .gr-me,.rankbox .gr-sub{color:var(--txt-3)}.rankbox .gr-card .gr-h,.rankbox .gr-card .gr-sub{color:rgba(55,56,60,.72)}
 .rankbox{padding:14px 16px}
 .rtabs{display:flex;gap:6px;overflow-x:auto;margin-bottom:10px;scrollbar-width:none}
@@ -149,6 +166,7 @@ h3{font-size:17px;margin:30px 4px 12px}
   <p class="note">예정 게임은 바뀔 수 있어요. 게임 기록은 이 기기 브라우저에만 저장돼요.</p>
 </main>
 <script src="shared/rank.js"></script>
+<script src="shared/ach-list.js"></script>
 <script src="../shared/nook-home.js"></script>
 <script>
 /* 내 기록: 각 게임이 이 기기에 저장한 기록을 읽어 카드마다 업적 진행과 한 줄 기록을 보여 줘요 */
@@ -202,7 +220,21 @@ h3{font-size:17px;margin:30px 4px 12px}
     <div class="lvl"><span class="tt">Lv ${ti + 1} · ${TITLES[ti][1]}</span><small>${nextT ? `다음 칭호 "${nextT[1]}"까지 업적 ${nextT[0] - got}개` : '가장 높은 칭호예요'}</small></div>
     <div class="nx"><i style="--p:${np}%"></i></div>
     <div class="stats"><span>해 본 게임 <b>${played}/${G.length - 1}</b></span><span>기록은 이 기기에 저장돼요</span></div></div>
-    <div class="badges">${G.filter(g => g.key).map(g => { const q = Math.round(g.got / g.ach * 100); return `<a class="bd${g.got >= g.ach ? ' done' : ''}" href="${esc(g.href)}"><img src="media/${g.media}.jpg" alt=""><div><b>${esc(g.n)}</b><small>${g.on ? esc(g.line(g.save)) : '아직 안 해 봤어요'}</small></div><i class="r" style="--p:${q}%"><span>${g.got}</span></i></a>`; }).join('')}</div>`;
+    <div class="badges">${G.filter(g => g.key).map(g => { const q = Math.round(g.got / g.ach * 100); return `<button type="button" class="bd${g.got >= g.ach ? ' done' : ''}" data-k="${esc(g.key)}" aria-label="${esc(g.n)} 업적 보기"><img src="media/${g.media}.jpg" alt=""><div><b>${esc(g.n)}</b><small>${g.on ? esc(g.line(g.save)) : '아직 안 해 봤어요'}</small></div><i class="r" style="--p:${q}%"><span>${g.got}</span></i></button>`; }).join('')}</div>`;
+  // 업적 고리를 누르면 그 게임의 업적 목록(받은 것·남은 것)을 보여 줘요
+  const dlg = document.createElement('dialog'); dlg.className = 'achd'; document.body.appendChild(dlg);
+  dlg.addEventListener('click', e => { if(e.target === dlg || e.target.closest('.x')) dlg.close(); });
+  mine.addEventListener('click', e => {
+    const b = e.target.closest('.bd'); if(!b) return; const g = G.find(x => x.key === b.dataset.k); if(!g) return;
+    const list = (window.GAME_ACH || {})[g.key] || [], have = (g.save && g.save.ach) || {};
+    const rows = list.map(([id, n, d]) => ({id, n, d, t:have[id]})).sort((a, b) => (b.t ? 1 : 0) - (a.t ? 1 : 0));
+    const day = t => { const x = new Date(typeof t === 'number' && t > 1e11 ? t : NaN); return isNaN(x) ? '' : `${x.getMonth() + 1}.${x.getDate()}`; };
+    dlg.innerHTML = `<div class="ah"><img src="media/${g.media}.jpg" alt=""><div><b>${esc(g.n)}</b><small>업적 ${g.got}/${g.ach}</small></div><button class="x" aria-label="닫기">×</button></div>
+      <div class="abar" style="--p:${Math.round(g.got / g.ach * 100)}%"><i></i></div>
+      <ul>${rows.map(r => `<li class="${r.t ? 'ok' : ''}"><span class="m">${r.t ? '★' : '?'}</span><div><b>${esc(r.n)}</b><small>${esc(r.d)}</small></div>${r.t ? `<span class="dt">${day(r.t)}</span>` : ''}</li>`).join('') || '<li><div><small>업적 목록을 불러오지 못했어요</small></div></li>'}</ul>
+      <a class="go" href="${esc(g.href)}">${g.on ? '이어서 하기' : '처음 해 보기'}</a>`;
+    dlg.showModal(); dlg.scrollTop = 0;
+  });
   const RG = G.filter(g => g.boards);
   // 종합: 모든 게임 업적 합계로 겨루는 게임방 랭킹
   RG.unshift({id:'hub', n:'종합 업적', boards:[['ach', '모은 업적']], hub:true});
