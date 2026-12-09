@@ -267,6 +267,9 @@ h3{font-size:17px;margin:30px 4px 12px}
       {g:'one-stroke', t:'현관 문턱 10번 넘기', m:st('onestroke.v1', 'gates'), n:10},
       {g:'string-echo', t:'오르간 바람 기둥 20초 타기', m:st('stringecho.v1', 'windT'), n:20},
       {g:'ink-garden', t:'마스킹 테이프로 얼룩 60번 붙잡기', m:st('inkgarden.v2', 'tapeHits'), n:60},
+      {g:'starshard', t:'특성 정예 2마리 쓰러뜨리기', m:st('starshard.save.v1', 'affixKills'), n:2},
+      {g:'metronome', t:'금빛 쌍음 10번 함께 맞히기', m:st('metrorun.v1', 'pairs'), n:10},
+      {g:'string-echo', t:'현 거미 3마리 물리치기', m:st('stringecho.v1', 'spiders'), n:3},
     ];
     const d = new Date(), day = `${d.getFullYear()}-${d.getMonth() + 1}-${d.getDate()}`;
     let seed = 0; for(const c of day) seed = (seed * 31 + c.charCodeAt(0)) >>> 0;
@@ -311,6 +314,9 @@ h3{font-size:17px;margin:30px 4px 12px}
       {g:'one-stroke', t:'현관 문턱 60번 넘기', m:st('onestroke.v1', 'gates'), n:60},
       {g:'string-echo', t:'오르간 바람 기둥 2분 타기', m:st('stringecho.v1', 'windT'), n:120},
       {g:'ink-garden', t:'마스킹 테이프로 얼룩 400번 붙잡기', m:st('inkgarden.v2', 'tapeHits'), n:400},
+      {g:'starshard', t:'특성 정예 12마리 쓰러뜨리기', m:st('starshard.save.v1', 'affixKills'), n:12},
+      {g:'metronome', t:'금빛 쌍음 60번 함께 맞히기', m:st('metrorun.v1', 'pairs'), n:60},
+      {g:'string-echo', t:'현 거미 20마리 물리치기', m:st('stringecho.v1', 'spiders'), n:20},
     ];
     // ISO 주차
     const d = new Date(), t0 = new Date(Date.UTC(d.getFullYear(), d.getMonth(), d.getDate())); const dn = t0.getUTCDay() || 7; t0.setUTCDate(t0.getUTCDate() + 4 - dn);
