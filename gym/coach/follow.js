@@ -85,6 +85,13 @@ export const RULES = {
   kbswing:{ m:'hip', rest:160, peak:120, part:140, need:BODY, any:true, checks:[], tip:'옆에서 찍어요.' },
   bridge:{ m:'hip', rest:145, peak:162, part:153, need:[11, 23, 25, 27, 12, 24, 26, 28], any:true, checks:[], tip:'옆에서, 누운 몸 전체가 보이게 찍어요.' },
   crunch:{ m:'hip', rel:14, need:[11, 23, 25, 12, 24, 26], any:true, checks:[], tip:'옆에서 상체와 무릎이 보이게 찍어요.' },
+  // 3D 시범이 아직 없는 기구 동작도 같은 관절 규칙으로 세요
+  smithsq:{ m:'knee', rest:140, peak:125, good:108, part:133, need:LEG, any:true, checks:['valgus', 'leanSquat'], tip:'비스듬히 옆에서 발끝까지 보이게 찍어요.' },
+  chestpress:{ m:'elbow', rest:145, peak:110, good:98, part:126, need:ARM, any:true, checks:[], tip:'옆에서 미는 팔이 다 보이게 찍어요.' },
+  bbrow:{ m:'elbow', rest:145, peak:108, good:95, part:126, need:[11, 13, 15, 23, 12, 14, 16, 24], any:true, checks:[], tip:'옆에서 당기는 팔과 허리가 보이게 찍어요.' },
+  legext:{ m:'knee', agg:'max', rest:115, peak:150, good:162, part:135, need:LEG, any:true, checks:[], tip:'옆에서 무릎과 발목이 보이게 찍어요.' },
+  legcurl:{ m:'knee', agg:'min', rest:150, peak:105, good:90, part:128, need:LEG, any:true, checks:[], tip:'옆에서 무릎과 발목이 보이게 찍어요.' },
+  kneeraise:{ m:'hip', rest:160, peak:115, good:100, part:140, need:[11, 23, 25, 12, 24, 26], any:true, checks:[], tip:'정면이나 옆에서 어깨부터 무릎까지 보이게 찍어요.' },
   plank:{ hold:true, need:[11, 23, 27, 12, 24, 28], any:true, checks:['line'], tip:'옆 바닥에 폰을 세워 몸 옆모습이 다 보이게 해요.' },
   sideplank:{ hold:true, need:[11, 23, 27, 12, 24, 28], any:true, checks:[], tip:'정면에서 몸 전체가 보이게 해요.' }
 };
@@ -185,7 +192,7 @@ export async function openFollow(o){
   const showCue = (k, good) => { const now = performance.now(); if(k === S.cueK && now - S.cueT < 2500) return; S.cueK = k; S.cueT = now; cue.hidden = false; cue.className = 'fw-cue ' + (good ? 'ok' : 'warn'); cue.textContent = good ? k : CUES[k]; clearTimeout(S.cueTm); S.cueTm = setTimeout(() => cue.hidden = true, 2200); if(!good) say(CUES[k]); };
 
   // 3D 시범(작은 창)
-  createCoach($('.fw-demo')).then(c => { if(!S.alive){ c.dispose(); return; } S.coach = c; c.play(o.k); }).catch(() => { $('.fw-demo').innerHTML = '<p class="fw-off">3D 시범을 불러오지 못했어요</p>'; });
+  createCoach($('.fw-demo')).then(c => { if(!S.alive){ c.dispose(); return; } S.coach = c; if(!c.play(o.k)){ c.dispose(); S.coach = null; $('.fw-demo').innerHTML = `<p class="fw-off"><b>${esc(o.name)}</b>3D 시범은 준비 중이에요. 카메라가 횟수와 자세를 봐 줘요.</p>`; } }).catch(() => { $('.fw-demo').innerHTML = '<p class="fw-off">3D 시범을 불러오지 못했어요</p>'; });
 
   function close(result){
     if(!S.alive) return; S.alive = false; cancelAnimationFrame(S.raf); clearTimeout(S.cueTm); clearInterval(S.autoT);

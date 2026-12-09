@@ -552,7 +552,7 @@ body.fw-open #nook-rail,body.fw-open #nook-handle,body.fw-open #nook-scrim{displ
 .tnext span{font-size:13px;color:var(--txt-2)}
 .tnext .btn{margin-left:auto}
 .guide-bar{display:flex;align-items:center;gap:12px;border:1px solid var(--accent);background:var(--accent-soft)}
-.guide-bar .grow{display:flex;flex-direction:column}.guide-bar small{color:var(--txt-3)}
+.guide-bar .grow{display:flex;flex-direction:column;flex:1;min-width:0}.guide-bar small{color:var(--txt-3)}
 .pn.sp{background:var(--accent-soft);color:var(--accent)}.pn.sp .i{width:15px;height:15px}
 .chip.sm{padding:5px 10px;font-size:12.5px}
 .sp-days{gap:8px;align-items:center}
@@ -560,3 +560,5 @@ body.fw-open #nook-rail,body.fw-open #nook-handle,body.fw-open #nook-scrim{displ
 .timer.big .tnext{order:2}
 .timer.big:not([hidden])~.toast{bottom:calc(300px + env(safe-area-inset-bottom))}
 @media (min-width:861px){.timer.big:not([hidden])~.toast{bottom:230px}}
+.fw-demo .fw-off{display:grid;place-content:center;height:100%;text-align:center;font-size:13px;line-height:1.5;color:rgba(255,255,255,.75);padding:16px}
+.fw-demo .fw-off b{display:block;font-size:15px;color:#fff;margin-bottom:6px}

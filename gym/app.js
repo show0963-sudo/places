@@ -211,8 +211,9 @@ function startSession(plan){
 }
 function renderSession(v){
   const s=S.session, st=sessionStats(s);
-  v.innerHTML = `<div class="hello"><h1>${esc(s.name)}</h1><p>${s.guided?'자세 도우미가 동작마다 시범과 카메라를 열고, 횟수를 세고, 쉬는 시간 뒤 다음 세트로 넘어가요.':'세트를 마치면 체크를 눌러요. 쉬는 시간 타이머가 자동으로 켜져요.'}</p></div>
+  v.innerHTML = `<div class="hello"><h1>${esc(s.name)}</h1><p>${s.guided?'자세 도우미가 동작마다 시범과 카메라를 열고, 횟수를 세고, 쉬는 시간 뒤 다음 세트로 넘어가요.':'"이어서 하기"를 누르면 시범과 카메라가 세트마다 횟수를 세고 저절로 기록해요. 직접 체크해도 돼요.'}</p></div>
   ${s.guided&&tmr.id==null?`<div class="card guide-bar"><div class="grow"><b>${s.paused?'잠깐 멈췄어요':'자세 도우미'}</b><small>${(() => { const n=nextStep(); if(n){ const it=s.items[n.i]; return `다음: ${esc(EXK[it.k].n)} ${n.j+1}/${it.sets.length}세트`; } return (s.sports||[]).some(x => !x.done)?'다음: 종목 카메라 연습':'모든 세트를 마쳤어요'; })()}</small></div><button class="btn primary" id="resumeBtn">${ico('play')}${s.paused?'이어서 하기':'다음 하기'}</button></div>`:''}
+  ${!s.guided&&tmr.id==null&&nextStep()?`<div class="card guide-bar"><div class="grow"><b>자세 도우미로 하기</b><small>남은 세트를 시범과 카메라로 이어 하고, 횟수와 기록은 저절로 남아요</small></div><button class="btn primary" id="resumeBtn">${ico('play')}이어서 하기</button></div>`:''}
   <div class="card sticky-sum"><div class="stats"><div class="stat"><small>시간</small><b id="liveDur">${st.dur}<em>분</em></b></div><div class="stat"><small>세트</small><b>${st.sets}</b></div><div class="stat"><small>운동량</small><b>${num(st.vol)}<em>kg</em></b></div><div class="stat"><small>열량</small><b>${num(st.kcal)}<em>kcal</em></b></div></div></div>
   ${s.items.map((it,i) => { const e=EXK[it.k], r=rx(e); const unit=e.u==='min'?'분':e.u==='sec'?'초':'회';
     return `<div class="card ex ${it.sets.every(x => x.done)?'done':''}"><div class="spread"><div><h2 style="margin:0">${esc(e.n)} ${tip(exTip(e))}</h2><small class="muted">${D.GROUPS[e.g]} · 목표 ${r.lo?`${r.lo}~`:''}${r.target}${r.unit}${e.w&&suggestKg(e)?` · 추천 ${suggestKg(e)}kg`:''}</small></div><div class="row" style="gap:6px;flex-wrap:nowrap">${CAM.has(e.k)&&e.u!=='min'&&!it.sets.every(x => x.done)?`<button class="btn sm primary" data-follow="${i}" data-tip="시범을 보며 같이 하면 카메라가 횟수와 자세를 봐 주고 이 세트에 기록해요.">${ico('cam')}따라 하기</button>`:''}<button class="btn sm ghost" data-move="${e.k}">${ico('moves')}동작</button></div></div>
@@ -371,8 +372,8 @@ async function toggleMirror(s, btn){
 // coach/moves.js에 자세표가 있는 동작이에요. 새 동작을 넣으면 여기에도 더해요.
 const DEMO = new Set('squat goblet pushup kneepush lunge bridge plank crunch jack pullup kbswing dbbench benchbb dbrow dbpress lateral curl bbcurl rdl deadlift squatbb ohp'.split(' '));
 /* ---------- 카메라로 따라 하기 (coach/follow.js) ---------- */
-// 3D 시범이 있는 동작은 카메라로 횟수와 자세를 봐 줘요. 영상은 기기 밖으로 나가지 않아요.
-const CAM = DEMO;
+// 3D 시범이 있는 동작과 기구 동작(시범 준비 중)은 카메라로 횟수와 자세를 봐 줘요. 영상은 기기 밖으로 나가지 않아요.
+const CAM = new Set([...DEMO, 'smithsq', 'chestpress', 'bbrow', 'legext', 'legcurl', 'kneeraise']);
 let followMod=null;
 async function followMove(k, i, opt={}){
   const e=EXK[k], r=rx(e); let j=-1, target=r.target, setLabel='한 세트 따라 하기';
