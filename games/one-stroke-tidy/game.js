@@ -31,13 +31,16 @@ const WORLDS = [
   {id:4, name:'온 집', desc:'모든 규칙이 한꺼번에 나오는 큰 집이에요.', need:80, floor:'#FFFFFF', tint:'#FFE9EF', wall:'#F7D3DD', rule:null,
    levels:[[30,6,6,2,1,1],[32,7,6,2,1,1],[34,7,6,3,1,1],[36,7,7,3,1,2],[38,7,7,3,2,2],[40,8,7,3,2,2],[42,8,7,4,2,2],[44,8,8,4,2,2],[46,8,8,4,2,3],[48,8,8,5,2,3],[50,9,8,5,3,3],[54,9,8,5,3,3]]},
   {id:5, name:'세탁실', desc:'컨베이어와 미끄러운 왁스 바닥이 로봇을 밀어요.', need:110, floor:'#FAFDFF', tint:'#E2F4FB', wall:'#C9E6F2', rule:'belt', rule2:['wax', 6],
-   levels:[[12,4,3],[15,4,4],[19,5,4],[18,5,4],[23,5,5],[27,6,5,1],[16,4,4],[19,5,4],[23,5,5],[27,6,5],[33,6,6],[38,7,6,1]]}
+   levels:[[12,4,3],[15,4,4],[19,5,4],[18,5,4],[23,5,5],[27,6,5,1],[16,4,4],[19,5,4],[23,5,5],[27,6,5],[33,6,6],[38,7,6,1]]},
+  {id:6, name:'놀이방', desc:'장난감 회전판이 로봇을 오른쪽·왼쪽으로 홱 돌려요.', need:140, floor:'#FFFDFB', tint:'#FFF0E0', wall:'#F6DCC2', rule:'turn',
+   levels:[[9,3,3],[12,4,3],[15,4,4],[19,5,4],[18,5,4],[23,5,5],[27,6,5,1],[23,5,5],[27,6,5],[33,6,6],[32,6,6],[38,7,6,1]]}
 ];
 const RULES = {
   double:{title:'두 번 밟는 깔개', desc:'점이 두 개 있는 깔개는 꼭 두 번 지나가야 해요. 한 번 지나가면 점이 하나 줄어요.'},
   portal:{title:'옷장 문', desc:'같은 색 옷장 문을 밟으면 짝이 되는 문으로 바로 나와요. 두 문 모두 지나간 칸으로 쳐요.'},
   key:{title:'열쇠와 문', desc:'잠긴 문은 같은 색 열쇠를 먼저 주워야 지나갈 수 있어요.'},
   belt:{title:'컨베이어', desc:'화살표 칸에 올라서면 로봇이 화살표 쪽 칸으로 저절로 옮겨져요. 그 칸이 막혀 있으면 되돌아가야 해요.'},
+  turn:{title:'회전판', desc:'둥근 회전판에 올라서면 화살표 쪽으로 꺾여 나가요. 주황은 오른쪽, 초록은 왼쪽으로 돌아요.'},
   wax:{title:'왁스 바닥', desc:'반짝이는 왁스 칸은 미끄러워요. 들어온 방향 그대로 한 칸 더 미끄러져 나가요.'}
 };
 // 컨베이어·왁스: 이 칸에서 다음에 꼭 가야 하는 칸
@@ -180,6 +183,7 @@ function sfx(n){
   const t = actx.currentTime;
   if(n === 'undo'){ swish(.12, .03, 3000, 900); tone(330, .1, 'triangle', .035, null, null, .3, 260); }
   if(n === 'bad'){ tone(170, .12, 'triangle', .07, null, null, 0, 130); tone(160, .14, 'triangle', .06, null, t + .1, 0, 120); }
+  if(n === 'turn'){ swish(.18, .03, 600, 1800); tone(659, .07, 'triangle', .03, null, null, .3, 880); tone(988, .09, 'sine', .02, null, null, .35); }
   if(n === 'belt'){ swish(.14, .035, 900, 2600); tone(523, .08, 'triangle', .03, null, null, .3, 660); }
   if(n === 'portal'){ swish(.3, .05, 400, 4000); [784, 1047, 1319, 1568].forEach((f, i) => tone(f, .25, 'sine', .035, null, t + i * .04, .6)); }
   if(n === 'key'){ tone(1319, .3, 'triangle', .05, null, null, .6); tone(1760, .4, 'sine', .04, null, t + .08, .7); tone(2637, .3, 'sine', .012, null, t + .1, .7); }
@@ -286,7 +290,7 @@ function tryMove(k){
   for(let g = 0; g < 40; g++){
     const hh = headCell(), fz = forcedNext(hh, path[path.length - 2]); if(!fz) break;
     if(canEnter(fz) !== 'ok'){ bump(fz, 'belt'); break; }
-    push(fz); slideFx = {t:.35, k:hh}; sfx('belt');
+    push(fz); slideFx = {t:.35, k:hh}; const tc = L.cells.get(hh); if(tc && tc.turn){ sfx('turn'); save.stats.turns = (save.stats.turns || 0) + 1; if(save.stats.turns >= 50) grant('turn50'); } else sfx('belt');
   }
   checkEnd();
   return true;
@@ -327,7 +331,7 @@ function bump(k, why){
   if(why === 'locked') toastTip('먼저 같은 색 열쇠를 주워요');
   else if(why === 'full') toastTip('이미 다 지나간 칸이에요');
   else if(why === 'dock') toastTip('충전기는 물건을 다 담은 뒤 마지막에 들어가요');
-  else if(why === 'belt') toastTip('컨베이어·왁스 칸은 정해진 쪽으로만 나가요. 막히면 되돌아가요');
+  else if(why === 'belt') toastTip('컨베이어·왁스·회전판 칸은 정해진 쪽으로만 나가요. 막히면 되돌아가요');
   else if(why === 'noundo') toastTip('되돌리기를 다 썼어요. 처음부터 다시 해 봐요');
 }
 let tipTimer = null;
@@ -543,6 +547,8 @@ const ACH = [
   {id:'daily3', name:'꾸준한 정리', desc:'오늘의 퍼즐 3일 연속'},
   {id:'w4', name:'온 집 정리 끝', desc:'온 집 12개 모두 풀기'},
   {id:'w5', name:'세탁실 정리 끝', desc:'세탁실 12개 모두 풀기'},
+  {id:'w6', name:'놀이방 정리 끝', desc:'놀이방 12개 모두 풀기'},
+  {id:'turn50', name:'빙글빙글', desc:'회전판 50번 타기'},
   {id:'all', name:'완벽한 집', desc:'모든 퍼즐 별 3개'},
   {id:'ta5', name:'바쁜 손', desc:'타임어택에서 5개 풀기'},
   {id:'ta10', name:'정리 기계', desc:'타임어택에서 10개 풀기'},
@@ -715,6 +721,22 @@ function drawBoard(dt){
       ctx.globalAlpha = 1; ctx.restore();
       if(save.set.cb){ ctx.fillStyle = '#171719'; ctx.font = `700 ${cell * .16}px Pretendard Variable, sans-serif`; ctx.textAlign = 'center'; ctx.fillText('→↓←↑'[[0, 2, 1, 3][c.belt]] || '', x + cell * .82, y + cell * .24); }
     }
+    if(c.turn){ // 회전판: 둥근 장난감 판이 천천히 돌고, 꺾이는 화살표가 있어요
+      const cx = x + cell * .5, cy = y + cell * .5, col = c.turn > 0 ? '#FF9500' : '#34C759', r = cell * .36;
+      ctx.save(); ctx.translate(cx, cy);
+      ctx.fillStyle = done ? 'rgba(200,200,210,.25)' : col + '33'; ctx.beginPath(); ctx.arc(0, 0, r, 0, TAU); ctx.fill();
+      ctx.rotate(done ? 0 : now * 1.2 * c.turn);
+      ctx.strokeStyle = done ? 'rgba(160,160,170,.5)' : col; ctx.lineWidth = Math.max(2, cell * .05); ctx.beginPath(); ctx.arc(0, 0, r, 0, TAU); ctx.stroke();
+      for(let i = 0; i < 4; i++){ ctx.rotate(TAU / 4); ctx.fillStyle = done ? 'rgba(160,160,170,.35)' : col; ctx.beginPath(); ctx.arc(r * .78, 0, cell * .035, 0, TAU); ctx.fill(); }
+      ctx.restore();
+      // 꺾이는 화살표(돌지 않아요)
+      ctx.save(); ctx.translate(cx, cy); if(c.turn < 0) ctx.scale(-1, 1);
+      ctx.strokeStyle = done ? 'rgba(255,255,255,.7)' : '#fff'; ctx.lineWidth = Math.max(2.5, cell * .075); ctx.lineCap = 'round'; ctx.lineJoin = 'round';
+      ctx.beginPath(); ctx.moveTo(-cell * .16, cell * .14); ctx.lineTo(-cell * .16, -cell * .02); ctx.quadraticCurveTo(-cell * .16, -cell * .14, -cell * .02, -cell * .14); ctx.lineTo(cell * .14, -cell * .14); ctx.stroke();
+      ctx.beginPath(); ctx.moveTo(cell * .06, -cell * .22); ctx.lineTo(cell * .15, -cell * .14); ctx.lineTo(cell * .06, -cell * .06); ctx.stroke();
+      ctx.restore();
+      if(save.set.cb){ ctx.fillStyle = '#171719'; ctx.font = `700 ${cell * .16}px Pretendard Variable, sans-serif`; ctx.textAlign = 'center'; ctx.fillText(c.turn > 0 ? 'R' : 'L', x + cell * .82, y + cell * .24); }
+    }
     if(c.wax){ // 왁스: 하늘색 윤기와 반짝임
       const sh = (Math.sin(now * 1.6 + c.x + c.y) + 1) / 2;
       const gg = ctx.createLinearGradient(x, y, x + cell, y + cell); gg.addColorStop(0, done ? 'rgba(140,210,240,.12)' : 'rgba(120,205,240,.38)'); gg.addColorStop(.5 + sh * .2, 'rgba(255,255,255,.75)'); gg.addColorStop(1, done ? 'rgba(140,210,240,.12)' : 'rgba(90,190,235,.42)');
@@ -731,7 +753,7 @@ function drawBoard(dt){
       ctx.strokeStyle = ready ? '#34C759' : '#007AFF'; ctx.lineWidth = Math.max(2, cell * .05); ctx.beginPath(); ctx.arc(cx, cy, cell * .27, 0, TAU); ctx.stroke();
       ctx.fillStyle = ready ? '#34C759' : '#007AFF'; ctx.beginPath(); const z = cell * .16; ctx.moveTo(cx + z * .2, cy - z); ctx.lineTo(cx - z * .55, cy + z * .1); ctx.lineTo(cx - z * .05, cy + z * .1); ctx.lineTo(cx - z * .2, cy + z); ctx.lineTo(cx + z * .55, cy - z * .1); ctx.lineTo(cx + z * .05, cy - z * .1); ctx.closePath(); ctx.fill(); }
     // 물건 (아직 정리 안 된 것만)
-    else if(!done && c.portal === undefined && c.door === undefined && c.key === undefined && c.belt === undefined && !c.wax) drawItem(c.item, x + cell * .5, y + cell * .52, cell * .5, c.rot);
+    else if(!done && c.portal === undefined && c.door === undefined && c.key === undefined && c.belt === undefined && !c.wax && !c.turn) drawItem(c.item, x + cell * .5, y + cell * .52, cell * .5, c.rot);
   }
   // 힌트
   if(hintPath) hintPath.forEach((k, i) => { const [cx, cy] = parse(k); ctx.strokeStyle = `rgba(255,184,0,${.9 - i * .18})`; ctx.lineWidth = 3; roundRect(ox + cx * cell + cell * .1, oy + cy * cell + cell * .1, cell * .8, cell * .8, cell * .18); ctx.stroke(); });
@@ -829,6 +851,7 @@ const SCENES = [
   {top:'#1E2A55', bot:'#4A5A92', kind:'night'},   // 다락방: 별밤
   {top:'#8EA6D8', bot:'#E6ECF8', kind:'snow'},    // 온 집: 눈 오는 저녁
   {top:'#7FC8E8', bot:'#EAF7FD', kind:'day'},     // 세탁실: 빨래 마르는 오후
+  {top:'#FFC27A', bot:'#FFF1DD', kind:'morning'}, // 놀이방: 주말 아침
 ];
 function windowScene(x, y, w, h, id, now, left){
   const S = SCENES[id] || SCENES[0];
@@ -1005,8 +1028,9 @@ $('resetBtn').onclick = () => {
   if(Date.now() - resetArm > 3000){ resetArm = Date.now(); $('resetBtn').textContent = '한 번 더 누르면 지워져요'; setTimeout(() => $('resetBtn').textContent = '기록 모두 지우기', 3000); return; }
   const set = save.set; save = DEF(); save.set = set; persist(); $('resetBtn').textContent = '지웠어요';
 };
+let ruleShown = null;
 function showRule(rule){
-  state = 'rule';
+  state = 'rule'; ruleShown = rule;
   $('ruleTitle').textContent = RULES[rule].title; $('ruleDesc').textContent = RULES[rule].desc;
   const c2 = $('ruleArt'), keep = ctx; ctx = c2.getContext('2d'); ctx.clearRect(0, 0, 240, 140);
   const cs = 52, x0 = 16, y0 = 44;
@@ -1014,12 +1038,15 @@ function showRule(rule){
   if(rule === 'double'){ ctx.fillStyle = 'rgba(255,184,0,.3)'; roundRect(x0 + cs + 8, y0 + 8, cs - 16, cs - 16, 8); ctx.fill(); ctx.fillStyle = '#E39A00'; ctx.beginPath(); ctx.arc(x0 + cs * 1.7, y0 + 12, 3, 0, TAU); ctx.arc(x0 + cs * 1.58, y0 + 12, 3, 0, TAU); ctx.fill(); }
   if(rule === 'portal'){ for(const i of [0, 3]){ ctx.fillStyle = '#34C75955'; roundRect(x0 + i * cs + 11, y0 + 7, cs - 22, cs - 14, 6); ctx.fill(); ctx.strokeStyle = '#34C759'; ctx.lineWidth = 2.5; ctx.stroke(); } ctx.setLineDash([2, 12]); ctx.lineCap = 'round'; ctx.strokeStyle = '#007AFF'; ctx.lineWidth = 6; ctx.beginPath(); ctx.moveTo(x0 + cs * .5, y0 + 10); ctx.quadraticCurveTo(x0 + cs * 2, y0 - 40, x0 + cs * 3.5, y0 + 10); ctx.stroke(); ctx.setLineDash([]); }
   if(rule === 'belt'){ for(const i of [1, 2]){ ctx.fillStyle = '#8E96A8'; roundRect(x0 + i * cs + 6, y0 + 12, cs - 12, cs - 24, 6); ctx.fill(); ctx.strokeStyle = '#fff'; ctx.lineWidth = 3; ctx.lineCap = 'round'; ctx.beginPath(); ctx.moveTo(x0 + i * cs + 20, y0 + 18); ctx.lineTo(x0 + i * cs + 30, y0 + 26); ctx.lineTo(x0 + i * cs + 20, y0 + 34); ctx.stroke(); } ctx.setLineDash([2, 10]); ctx.strokeStyle = '#007AFF'; ctx.lineWidth = 6; ctx.beginPath(); ctx.moveTo(x0 + cs * .5, y0 + cs * .5); ctx.lineTo(x0 + cs * 3.5, y0 + cs * .5); ctx.stroke(); ctx.setLineDash([]); }
+  if(rule === 'turn'){ const cx = x0 + cs * 1.5, cy = y0 + cs * .5; ctx.fillStyle = '#FF950033'; ctx.beginPath(); ctx.arc(cx, cy, 19, 0, TAU); ctx.fill(); ctx.strokeStyle = '#FF9500'; ctx.lineWidth = 3; ctx.stroke();
+    ctx.strokeStyle = '#007AFF'; ctx.lineWidth = 4; ctx.lineCap = 'round'; ctx.lineJoin = 'round'; ctx.setLineDash([2, 7]); ctx.beginPath(); ctx.moveTo(x0 + cs * .5, cy); ctx.lineTo(cx, cy); ctx.lineTo(cx, y0 + cs * 1.4); ctx.stroke(); ctx.setLineDash([]);
+    ctx.fillStyle = '#007AFF'; ctx.beginPath(); ctx.moveTo(cx - 8, y0 + cs * 1.3); ctx.lineTo(cx + 8, y0 + cs * 1.3); ctx.lineTo(cx, y0 + cs * 1.5); ctx.fill(); }
   if(rule === 'wax'){ ctx.fillStyle = 'rgba(120,205,240,.45)'; roundRect(x0 + cs + 6, y0 + 6, cs - 12, cs - 12, 8); ctx.fill(); ctx.strokeStyle = '#fff'; ctx.lineWidth = 2.5; for(let i = 0; i < 3; i++){ ctx.beginPath(); ctx.moveTo(x0 + cs + 14 + i * 9, y0 + cs - 12); ctx.lineTo(x0 + cs + 22 + i * 9, y0 + cs - 22); ctx.stroke(); } ctx.setLineDash([2, 10]); ctx.lineCap = 'round'; ctx.strokeStyle = '#007AFF'; ctx.lineWidth = 6; ctx.beginPath(); ctx.moveTo(x0 + cs * .5, y0 + cs * .5); ctx.lineTo(x0 + cs * 2.5, y0 + cs * .5); ctx.stroke(); ctx.setLineDash([]); }
   if(rule === 'key'){ ctx.strokeStyle = '#FF9500'; ctx.lineWidth = 4; ctx.beginPath(); ctx.arc(x0 + cs * .4, y0 + cs * .5, 6, 0, TAU); ctx.moveTo(x0 + cs * .5, y0 + cs * .5); ctx.lineTo(x0 + cs * .75, y0 + cs * .5); ctx.stroke(); ctx.fillStyle = '#FF9500'; roundRect(x0 + cs * 3 + 10, y0 + 10, cs - 20, cs - 20, 6); ctx.fill(); }
   ctx = keep;
   showOnly('scrRule', true);
 }
-$('ruleOk').onclick = () => { const w = WORLDS[cur.wi]; if(w.rule){ save.seenRule[w.rule] = 1; persist(); } $('scrRule').classList.remove('on'); state = 'play'; sfx('ui'); };
+$('ruleOk').onclick = () => { if(ruleShown){ save.seenRule[ruleShown] = 1; persist(); } $('scrRule').classList.remove('on'); state = 'play'; sfx('ui'); };
 $('nextBtn').onclick = () => { const n = nextLevel(); if(n) startLevel(n[0], n[1]); };
 $('retryBtn').onclick = () => startLevel(cur.wi, cur.li, cur.daily);
 $('toLevelsBtn').onclick = () => { if(cur.daily){ state = 'menu'; showOnly('scrTitle'); } else openLevels(cur.wi); };

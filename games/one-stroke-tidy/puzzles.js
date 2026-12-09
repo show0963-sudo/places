@@ -11,6 +11,7 @@ const K = (x, y) => x + ',' + y, P = k => k.split(',').map(Number);
 function forced(L, h, prev){
   const c = L.cells.get(h); if(!c) return null; const [x, y] = P(h);
   if(c.belt !== undefined){ const [a, b] = D4[c.belt]; return K(x + a, y + b); }
+  if(c.turn && prev){ const [px, py] = P(prev); const dx = x - px, dy = y - py; if(Math.abs(dx) + Math.abs(dy) === 1) return c.turn > 0 ? K(x - dy, y + dx) : K(x + dy, y - dx); }
   if(c.wax && prev){ const [px, py] = P(prev); if(Math.abs(px - x) + Math.abs(py - y) === 1) return K(2 * x - px, 2 * y - py); }
   return null;
 }
@@ -117,6 +118,7 @@ function make(seed, o){
     for(let i = 0; i < (o.keys || 0); i++){ const a = pickFree(used); used.add(a); const b = pickFree(used); used.add(b); if(!a || !b) break; cells.get(a).key = i; cells.get(b).door = i; }
     for(let i = 0; i < (o.belts || 0); i++){ for(let t = 0; t < 40; t++){ const q = pickFree(used); if(!q) break; const c = cells.get(q); if(c.cap !== 1) continue; const [x, y] = P(q), opts = [0, 1, 2, 3].filter(d => { const n = K(x + D4[d][0], y + D4[d][1]); return cells.has(n) && n !== start && cells.get(n).portal === undefined; }); if(!opts.length) continue; c.belt = opts[Math.floor(R() * opts.length)]; used.add(q); break; } }
     for(let i = 0; i < (o.wax || 0); i++){ for(let t = 0; t < 40; t++){ const q = pickFree(used); if(!q || !inner(q) || cells.get(q).cap !== 1) continue; cells.get(q).wax = true; used.add(q); break; } }
+    for(let i = 0; i < (o.turns || 0); i++){ for(let t = 0; t < 40; t++){ const q = pickFree(used); if(!q || cells.get(q).cap !== 1) continue; cells.get(q).turn = R() < .5 ? 1 : -1; used.add(q); break; } }
     const L = {w:o.w, h:o.h, cells, blocks, start, end};
     const sol = solve(L, [start], o.budget || 60000);
     if(!sol) continue;
@@ -128,8 +130,8 @@ function make(seed, o){
   return null;
 }
 // 미리 만든 퍼즐(JSON)을 Map 형태로
-function inflate(j){ const cells = new Map(); for(const c of j.c){ const o = {x:c[0], y:c[1], cap:c[2] || 1, item:ITEMS[c[3] || 0], rot:(c[4] || 0) / 100}; if(c[5] !== undefined && c[5] !== null) { o.portal = c[5]; o.pair = c[6]; } if(c[7] !== undefined && c[7] !== null) o.key = c[7]; if(c[8] !== undefined && c[8] !== null) o.door = c[8]; if(c[9] !== undefined && c[9] !== null) o.belt = c[9]; if(c[10]) o.wax = true; cells.set(o.x + ',' + o.y, o); } return {w:j.w, h:j.h, cells, blocks:j.b, start:j.s, end:j.e || null, solution:j.sol}; }
-function deflate(L){ return {w:L.w, h:L.h, b:L.blocks, s:L.start, e:L.end, sol:L.solution, c:[...L.cells.values()].map(c => [c.x, c.y, c.cap, ITEMS.indexOf(c.item), Math.round(c.rot * 100), c.portal ?? null, c.pair ?? null, c.key ?? null, c.door ?? null].concat(c.belt !== undefined || c.wax ? [c.belt ?? null, c.wax ? 1 : null] : []))}; }
+function inflate(j){ const cells = new Map(); for(const c of j.c){ const o = {x:c[0], y:c[1], cap:c[2] || 1, item:ITEMS[c[3] || 0], rot:(c[4] || 0) / 100}; if(c[5] !== undefined && c[5] !== null) { o.portal = c[5]; o.pair = c[6]; } if(c[7] !== undefined && c[7] !== null) o.key = c[7]; if(c[8] !== undefined && c[8] !== null) o.door = c[8]; if(c[9] !== undefined && c[9] !== null) o.belt = c[9]; if(c[10]) o.wax = true; if(c[11]) o.turn = c[11]; cells.set(o.x + ',' + o.y, o); } return {w:j.w, h:j.h, cells, blocks:j.b, start:j.s, end:j.e || null, solution:j.sol}; }
+function deflate(L){ return {w:L.w, h:L.h, b:L.blocks, s:L.start, e:L.end, sol:L.solution, c:[...L.cells.values()].map(c => [c.x, c.y, c.cap, ITEMS.indexOf(c.item), Math.round(c.rot * 100), c.portal ?? null, c.pair ?? null, c.key ?? null, c.door ?? null].concat(c.belt !== undefined || c.wax || c.turn ? [c.belt ?? null, c.wax ? 1 : null] : []).concat(c.turn ? [c.turn] : []))}; }
 const api = {make, solve, forced, greedyRate, inflate, deflate, rng, ITEMS};
 if(typeof module !== 'undefined') module.exports = api; else root.OSGen = api;
 })(typeof window !== 'undefined' ? window : globalThis);
