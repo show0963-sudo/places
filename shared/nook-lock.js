@@ -8,7 +8,8 @@
 (function () {
   if (window.NookLock) return;
   var CACHE = 'nook.plan', TTL = 10 * 60000, RANK = { free: 0, plus: 1, pro: 2 };
-  var SESS_KEYS = ['nook.sb', 'vp.sbSession', 'games.sb'];
+  var SESS_KEYS = ['nook.sb', 'vp.sbSession', 'games.sb', 'sb-boudnoaiqamxvuqkhdtz-auth-token'];
+  var SB = 'https://boudnoaiqamxvuqkhdtz.supabase.co', SB_KEY = 'sb_publishable_rj67wKjPGB8N8v9RNQAHog_CFZAC28U';
   var API = location.hostname === 'os.blessbannatt.com' ? '' : 'https://os.blessbannatt.com';
   var SITE = 'https://blessbannatt.com';
   var jget = function (k) { try { return JSON.parse(localStorage.getItem(k) || 'null'); } catch (e) { return null; } };
@@ -35,9 +36,32 @@
     SESS_KEYS.forEach(function (k) { var s = jget(k); if (s && s.access_token && (!best || (s.expires_at || 0) > (best.expires_at || 0))) best = s; });
     return best && (best.expires_at || 0) > Date.now() / 1000 ? best : null;
   }
+  /* 1시간짜리 토큰이 끝났으면 새로 받아요(백업 모듈이 있으면 그쪽에 맡겨 한 번만). 그래서 다시 와도 로그인이 이어져요 */
+  var renewing = null;
+  function renew() {
+    if (renewing) return renewing;
+    if (window.NookSync && NookSync.fresh) renewing = NookSync.fresh();
+    else {
+      var cands = SESS_KEYS.slice(0, 3).map(function (k) { return { k: k, s: jget(k) }; }).filter(function (c) { return c.s && c.s.refresh_token; })
+        .sort(function (a, b) { return (b.s.expires_at || 0) - (a.s.expires_at || 0); });
+      renewing = cands.reduce(function (p, c) {
+        return p.then(function (done) {
+          if (done) return done;
+          return fetch(SB + '/auth/v1/token?grant_type=refresh_token', { method: 'POST', headers: { apikey: SB_KEY, 'Content-Type': 'application/json' }, body: JSON.stringify({ refresh_token: c.s.refresh_token }) })
+            .then(function (r) { return r.ok ? r.json() : null; })
+            .then(function (j) { if (!j || !j.access_token) return null; var n = Object.assign({}, c.s, { access_token: j.access_token, refresh_token: j.refresh_token, expires_at: j.expires_at || Math.floor(Date.now() / 1000) + (j.expires_in || 3600) }); jset(c.k, n); try { dispatchEvent(new CustomEvent('nook-auth', { detail: { key: c.k } })); } catch (e) {} return n; })
+            .catch(function () { return null; });
+        });
+      }, Promise.resolve(null));
+    }
+    renewing = Promise.resolve(renewing).then(function (x) { renewing = null; return x; }, function () { renewing = null; return null; });
+    return renewing;
+  }
+  function hasRefreshable() { return SESS_KEYS.slice(0, 3).some(function (k) { var s = jget(k); return s && s.refresh_token; }); }
   var busy = false;
   function refresh(force) {
     var s = session();
+    if (!s && hasRefreshable()) { renew().then(function (n) { if (n) refresh(true); else if (st.src.sb) set('sb', null); }); return; }
     if (!s) { if (st.src.sb) set('sb', null); return; }
     if (busy || (!force && st.src.sb && Date.now() - st.at < TTL)) return;
     busy = true;
@@ -133,8 +157,9 @@
       for (var i = 0; i < ms.length; i++) for (var j = 0; j < ms[i].addedNodes.length; j++) { var n = ms[i].addedNodes[j]; if (n.nodeType === 1 && n.className !== 'nl-badge') { paint(); return; } }
     }).observe(document.body, { childList: true, subtree: true });
     addEventListener('focus', function () { refresh(); });
+    addEventListener('nook-auth', function () { refresh(true); });
   }
   if (document.body) start(); else document.addEventListener('DOMContentLoaded', start);
 
-  window.NookLock = { ok: ok, gate: gate, set: set, refresh: refresh, paint: paint, state: eff };
+  window.NookLock = { ok: ok, gate: gate, set: set, refresh: refresh, paint: paint, state: eff, renew: renew, session: session };
 })();
