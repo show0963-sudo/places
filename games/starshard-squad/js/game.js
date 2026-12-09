@@ -1,5 +1,5 @@
 // 별조각 원정대: 전투, 영웅, 해골, 보스, 원정 흐름
-import { E, THREE, initRenderer, loadAssets, makeCharacter, play, clipLen, flash, unflash, buildArena, Particles, Telegraphs, Floaters, screenToGround, worldToScreen } from './engine.js';
+import { E, THREE, initRenderer, loadAssets, makeCharacter, play, clipLen, flash, unflash, buildArena, Particles, Telegraphs, Floaters, screenToGround, worldToScreen, resize } from './engine.js';
 import { HEROES, HERO_ORDER, ENEMIES, ISLANDS, ROOM_PLAN, BOSSES, BLESSINGS, HEROUP_DESC, FORGE, ACH, TIPS } from './data.js';
 import { initAudio, sfx, playMusic, setMusic, setSfx } from './audio.js';
 import { UI, openModal, closeModal, toast, banner } from './ui.js';
@@ -1261,6 +1261,7 @@ function updateCamera(dt){
 function loop(){
   requestAnimationFrame(loop);
   let dt = Math.min(0.05, clock.getDelta());
+  if(window.AutoQ) AutoQ.frame('starshard', dt * 1000, cap => { E.renderer.setPixelRatio(Math.min(cap, E.low ? 1.5 : 2, window.devicePixelRatio || 1)); resize(); });
   if(G.mode === 'camp'){ updateCamp(dt); parts.update(dt); FX.updateFx(dt); if(ambient) ambient.update(dt); updateTimers(dt); E.renderer.render(E.scene, E.camera); return; }
   if(G.mode === 'loading' || !P){ E.renderer.render(E.scene, E.camera); return; }
   if(G.mode === 'pause' || G.mode === 'pick' || G.mode === 'result'){

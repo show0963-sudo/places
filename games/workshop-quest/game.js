@@ -5,7 +5,7 @@
 const $ = id => document.getElementById(id);
 const cv = $('cv'); let ctx = cv.getContext('2d');
 let W = 0, H = 0, DPR = 1, TS = 48;
-function resize(){ DPR = Math.min(devicePixelRatio || 1, 2); W = innerWidth; H = innerHeight; cv.width = Math.round(W * DPR); cv.height = Math.round(H * DPR); TS = Math.round(clamp(W > H * 1.4 && H < 520 ? H / 8.5 : Math.min(W / 9.5, H / 15), 34, 64)); }
+function resize(){ DPR = Math.min(devicePixelRatio || 1, window.AutoQ ? AutoQ.cap('workshop') : 2); W = innerWidth; H = innerHeight; cv.width = Math.round(W * DPR); cv.height = Math.round(H * DPR); TS = Math.round(clamp(W > H * 1.4 && H < 520 ? H / 8.5 : Math.min(W / 9.5, H / 15), 34, 64)); }
 addEventListener('resize', resize);
 const TAU = Math.PI * 2, clamp = (v, a, b) => v < a ? a : v > b ? b : v;
 function rng(seed){ let a = seed >>> 0; return () => { a = (a + 0x6D2B79F5) >>> 0; let t = a; t = Math.imul(t ^ t >>> 15, t | 1); t ^= t + Math.imul(t ^ t >>> 7, t | 61); return ((t ^ t >>> 14) >>> 0) / 4294967296; }; }
@@ -1401,6 +1401,7 @@ $('resetBtn').onclick = () => { if(Date.now() - resetArm > 3000){ resetArm = Dat
 let last = performance.now();
 function loop(now){
   document.documentElement.classList.toggle('nr-hide', ['play','bag','level'].includes(state));
+  if(window.AutoQ) AutoQ.frame('workshop', now - last, resize);
   const dt = Math.min(.05, (now - last) / 1000); last = now; const t = now / 1000;
   if(run && map && state !== 'menu') draw(dt, t); else drawDemo(dt, t);
   requestAnimationFrame(loop);
