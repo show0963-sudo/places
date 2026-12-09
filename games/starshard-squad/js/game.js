@@ -520,7 +520,7 @@ function addFoeProps(ch, d){
   ward.position.y = 1; ward.visible = false; ch.obj.add(ward); o.ward = ward;
   return o;
 }
-const FOE_INTRO = { digger: '⛏️ 굴착 해골: 땅속으로 파고들어 발밑에서 솟구쳐요. 흙이 들썩이는 갈색 원이 보이면 비켜요. 솟아오른 뒤가 기회예요', bomber: '💣 폭탄 해골: 가까이 오면 심지에 불을 붙여요. 붉은 원 밖으로 굴러요. 무리 속에서 쓰러뜨리면 동료를 날려요', priest: '🏮 등불 사제 해골: 주변 해골을 고치고 초록 보호막을 씌워요. 먼저 쓰러뜨려요' };
+const FOE_INTRO = { spinner: '🌀 팽이 도끼 해골: 분홍 원이 보이면 도끼를 휘두르며 빙글빙글 쫓아와요. 멀리 피했다가, 돌다 지쳐 어지러울 때 때려요', digger: '⛏️ 굴착 해골: 땅속으로 파고들어 발밑에서 솟구쳐요. 흙이 들썩이는 갈색 원이 보이면 비켜요. 솟아오른 뒤가 기회예요', bomber: '💣 폭탄 해골: 가까이 오면 심지에 불을 붙여요. 붉은 원 밖으로 굴러요. 무리 속에서 쓰러뜨리면 동료를 날려요', priest: '🏮 등불 사제 해골: 주변 해골을 고치고 초록 보호막을 씌워요. 먼저 쓰러뜨려요' };
 function firstMeet(type){ if(!FOE_INTRO[type]) return; save.seenFoe = save.seenFoe || {}; if(save.seenFoe[type]) return; save.seenFoe[type] = 1; persist(); later(1.2, () => toast(FOE_INTRO[type])); }
 // 폭탄: 터지면 주변 해골은 크게, 직접 터뜨렸으면 플레이어도 다쳐요
 function bombBlast(e, byPlayer){
@@ -586,6 +586,7 @@ function updateEnemies(dt){
           e.ch.obj.position.set(e.x, -3, e.z); continue; }
         if(e.t <= 0){ e.state = 'chase'; } break;
       case 'chase': {
+        if(d.spin) e.stunVuln = false;
         if(!seen){ // 연막: 제자리에서 두리번
           e.face += dt * 1.5; want = 'Walking_D_Skeletons'; mvx = Math.sin(e.face) * 1; mvz = Math.cos(e.face) * 1; break; }
         if(d.priest){ // 사제: 동료 뒤에 머물며 다친 동료가 있으면 등불을 켜요
@@ -598,6 +599,8 @@ function updateEnemies(dt){
           want = 'Running_C'; wantSpeed = 0.8;
         } else if(d.dig && e.cd <= 0 && dp > 3.5){ // 굴착: 쿨이 돌면 땅속으로 파고들어요
           e.state = 'spawn'; e.dig = 'burrow'; e.t = 3.2; e.ch.obj.visible = false; parts.emit(e.x, 0.3, e.z, { n: 18, color: [0x9C7A55, 0xC9A97C], speed: 5, up: 5, life: 0.7 }); sfx.spawn(); break;
+        } else if(d.spin && e.cd <= 0 && dp < d.reach){ // 팽이: 분홍 원으로 예고하고 빙글빙글 돌며 쫓아와요
+          e.state = 'wind'; e.t = d.wind; e.tg = tele.circle(e.x, e.z, 2.1, e.t, { color: 0xFF7AD9, follow: e }); flash(e.ch, 0xFF7AD9, 0.6); e.ch.flashT = e.t; sfx.warn(); play(e.ch, 'Taunt', { loop: false, restart: true, speed: 1.3 });
         } else if(d.bomb){ // 폭탄: 곧장 달려와 가까우면 심지에 불을 붙여요
           mvx = Math.sin(toP); mvz = Math.cos(toP); e.face = lerpAngle(e.face, toP, 1 - Math.pow(0.0005, dt)); want = 'Running_C'; wantSpeed = 1.3;
           if(dp < d.reach + P.r){ e.state = 'wind'; e.t = d.wind * (e.elite ? 0.85 : 1); e.tg = tele.circle(e.x, e.z, 2.9, e.t, { color: 0xFF5A3D, follow: e }); flash(e.ch, 0xFF3B30, 0.8); e.ch.flashT = e.t; sfx.warn(); play(e.ch, 'Taunt', { loop: false, restart: true, speed: 1.4 }); }
@@ -628,6 +631,7 @@ function updateEnemies(dt){
         want = null;
         if(e.t <= 0){
           e.state = 'cool'; e.t = 0.5; e.cd = d.cd * (0.8 + Math.random() * 0.4) * (e.elite ? 0.75 : 1);
+          if(d.spin){ e.tg = null; e.state = 'spin'; e.t = 2.2; e.spinTick = 0; e.spinHit = false; play(e.ch, '2H_Melee_Attack_Spinning', { loop: true, restart: true, speed: 1.4 }); break; }
           if(d.bomb){ e.tg = null; bombBlast(e, false); e.selfBoom = true; e.hp = 0; killEnemy(e); break; }
           if(d.priest){
             if(e.solo){ e.solo = false; shoot(e.x, e.z, e.aim, { team: 'e', speed: 6.5, dmg: e.dmg, r: 0.5, kind: 'orb', life: 2.6, color: d.eye }); sfx.magic(); }
@@ -645,6 +649,14 @@ function updateEnemies(dt){
           }
         }
         break; }
+      case 'spin': { // 빙글빙글: 천천히 쫓아오며 0.4초마다 둘레를 베어요. 끝나면 어지러워요
+        want = null; const sp = e.spd * (e.elite ? 1 : 0.85); e.x += Math.sin(toP) * sp * dt; e.z += Math.cos(toP) * sp * dt; e.face += dt * 22;
+        e.spinTick -= dt; if(e.spinTick <= 0){ e.spinTick = 0.4; if(Math.hypot(P.x - e.x, P.z - e.z) < 2.1 + P.r * 0.5 && !P.dead){ e.spinHit = true; hurtPlayer(e.dmg, e); } FX.shock(e.x, e.z, 2.1, 0xFF4FC8, { dur: 0.38 }); }
+        for(let q = 0; q < 2; q++){ const a2 = e.face + q * Math.PI; parts.emit(e.x + Math.sin(a2) * 1.8, 0.7, e.z + Math.cos(a2) * 1.8, { n: 1, color: [0xFF7AD9, 0xFFB8EC, 0xFFFFFF], speed: 1.2, up: 0.6, life: 0.45, size: 1.5 }); }
+        if(e.t <= 0){ e.state = 'dizzy'; e.t = 1.7; e.stunVuln = true; e.cd = d.cd * (0.8 + Math.random() * 0.4); play(e.ch, 'Hit_B', { loop: false, restart: true, speed: 0.35 }); floaters.add(e.x, 2.8, e.z, '어질어질', 'heal');
+          if(!e.spinHit && Math.hypot(P.x - e.x, P.z - e.z) < 7 && !P.dead) statAdd('spinDodge'); }
+        break; }
+      case 'dizzy': want = null; if(Math.random() < dt * 8) parts.emit(e.x + Math.sin(performance.now() / 150) * 0.6, 2.5, e.z + Math.cos(performance.now() / 150) * 0.6, { n: 1, color: 0xFFE27A, speed: 0.3, up: 0.2, life: 0.4, grav: 0 }); if(e.t <= 0){ e.state = 'chase'; e.stunVuln = false; } break;
       case 'cool': want = null; if(e.t <= 0) e.state = 'chase'; break;
       case 'hurt': want = null; if(e.t <= 0) e.state = 'chase'; break;
     }
@@ -720,6 +732,7 @@ function killEnemy(e){
   if(e.def.bomb && e.props.bomb) later(0.18, () => { e.props.bomb.visible = false; });
   if(e.selfBoom){ e.props.bomb.visible = false; e.fly = null; e.deadT = 0.7; return; }
   if(e.def.priest) statAdd('priests');
+  if(e.def.spin){ statAdd('spinners'); if(e.state === 'dizzy'){ statAdd('spinDizzy'); if((save.stats.spinDizzy || 0) >= 10) unlock('spin10'); } }
   r.kills++; statAdd('kills'); if(P.ultLock <= 0) P.ult = Math.min(100, (P.ult || 0) + 2.5);
   r.score += (e.def.score + (e.elite ? 100 : 0));
   if(e.elite){ r.elites++; statAdd('elites'); }
