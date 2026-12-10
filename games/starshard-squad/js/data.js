@@ -96,6 +96,7 @@ export const ENEMIES = {
   aimer: { model: 'Skeleton_Rogue', name: '조준 해골', hp: 38, dmg: 14, spd: 3.0, r: 0.7, reach: 16, cd: 5.5, wind: 1.5, coin: 5, score: 35, weapon: 'Skeleton_Crossbow', eye: 0xFF2D55, tint: 0xFFD6DE, scope: true },
   hush: { model: 'Skeleton_Mage', name: '침묵 해골', hp: 40, dmg: 6, spd: 3.0, r: 0.72, reach: 11, cd: 6.5, wind: 1.1, coin: 5, score: 35, weapon: 'Skeleton_Staff', eye: 0x8E8EF0, tint: 0xE0E0FF, hush: true },
   vortex: { model: 'Skeleton_Mage', name: '회오리 해골', hp: 42, dmg: 7, spd: 3.0, r: 0.72, reach: 11, cd: 7, wind: 1.1, coin: 5, score: 35, weapon: 'Skeleton_Staff', eye: 0x2FD8A8, tint: 0xD2FFF0, vortex: true },
+  leech: { model: 'Skeleton_Mage', name: '흡혈 사슬 해골', hp: 44, dmg: 8, spd: 3.0, r: 0.72, reach: 7, cd: 6, wind: 0.9, coin: 5, score: 35, weapon: 'Skeleton_Staff', eye: 0xE0304A, tint: 0xFFD6DC, leech: true },
   warper: { model: 'Skeleton_Rogue', name: '순간이동 해골', hp: 40, dmg: 13, spd: 3.2, r: 0.72, reach: 12, cd: 5, wind: 0.8, coin: 5, score: 35, weapon: 'Skeleton_Blade', eye: 0xB06BFF, tint: 0xE2D2FF, warp: true },
   priest: { model: 'Skeleton_Mage', name: '등불 사제 해골', hp: 46, dmg: 6, spd: 2.6, r: 0.7, reach: 9, cd: 4.2, wind: 1.1, coin: 5, score: 35, weapon: 'Skeleton_Staff', eye: 0x8CFF6A, tint: 0xE4FFD8, priest: true },
 };
@@ -107,11 +108,11 @@ export const ISLANDS = [
   { id: 'river', name: '물빛 강가', sub: '물레방아와 연꽃이 있는 섬', sky: [0xA8E4F0, 0xF1FFFC], fog: 0xD5F3F3, ground: 'hex_grass', tint: 0x86D69A, outer: 0x74C88C, pack: 'hex', water: true,
     mix: { minion: 4, warrior: 2, rogue: 3, bomber: 2 }, boss: 'archer', music: 1 },
   { id: 'pumpkin', name: '호박 언덕', sub: '노란 단풍과 오래된 비석의 섬', sky: [0xFFD9A8, 0xFFF6E8], fog: 0xFFE9CC, ground: 'hex_grass', tint: 0xEDBB72, outer: 0xD99A55, pack: 'hal',
-    mix: { minion: 4, warrior: 2, rogue: 1, mage: 3, bomber: 2, priest: 1, spinner: 1, hooker: 1, seer: 1, charger: 1, webber: 1, drummer: 1, boomer: 1, miner: 1, raiser: 1, frost: 1, thief: 1, splitter: 1, pylon: 1, warper: 1, jailer: 1, mirage: 1, aimer: 1, hush: 1, vortex: 1 }, boss: 'witch', music: 2 },
+    mix: { minion: 4, warrior: 2, rogue: 1, mage: 3, bomber: 2, priest: 1, spinner: 1, hooker: 1, seer: 1, charger: 1, webber: 1, drummer: 1, boomer: 1, miner: 1, raiser: 1, frost: 1, thief: 1, splitter: 1, pylon: 1, warper: 1, jailer: 1, mirage: 1, aimer: 1, hush: 1, vortex: 1, leech: 1 }, boss: 'witch', music: 2 },
   { id: 'peak', name: '구름 산길', sub: '바위와 구름 사이 높은 섬', sky: [0xC9D6FF, 0xF7F8FF], fog: 0xE4E9FF, ground: 'hex_road_A', tint: 0xC9CAD8, outer: 0x9CCB80, pack: 'hex', rocky: true,
-    mix: { minion: 3, warrior: 3, rogue: 2, mage: 2, bomber: 2, priest: 1, digger: 2, spinner: 2, hooker: 2, seer: 2, charger: 2, webber: 2, drummer: 1, boomer: 2, miner: 2, raiser: 1, frost: 1, thief: 1, splitter: 1, pylon: 1, warper: 1, jailer: 1, mirage: 1, aimer: 1, hush: 1, vortex: 1 }, boss: 'giant', music: 3 },
+    mix: { minion: 3, warrior: 3, rogue: 2, mage: 2, bomber: 2, priest: 1, digger: 2, spinner: 2, hooker: 2, seer: 2, charger: 2, webber: 2, drummer: 1, boomer: 2, miner: 2, raiser: 1, frost: 1, thief: 1, splitter: 1, pylon: 1, warper: 1, jailer: 1, mirage: 1, aimer: 1, hush: 1, vortex: 1, leech: 1 }, boss: 'giant', music: 3 },
   { id: 'castle', name: '별빛 성', sub: '별조각을 훔친 해골왕의 성', sky: [0xC7B8FF, 0xFFF0FA], fog: 0xEADFFF, ground: 'floor', tint: 0xFFFFFF, pack: 'dun',
-    mix: { minion: 3, warrior: 3, rogue: 2, mage: 3, bomber: 2, priest: 2, digger: 2, spinner: 2, hooker: 2, seer: 2, charger: 2, webber: 1, drummer: 2, boomer: 1, miner: 2, raiser: 2, frost: 2, thief: 1, splitter: 1, pylon: 1, warper: 1, jailer: 1, mirage: 1, aimer: 1, hush: 1, vortex: 1 }, boss: 'king', music: 4 },
+    mix: { minion: 3, warrior: 3, rogue: 2, mage: 3, bomber: 2, priest: 2, digger: 2, spinner: 2, hooker: 2, seer: 2, charger: 2, webber: 1, drummer: 2, boomer: 1, miner: 2, raiser: 2, frost: 2, thief: 1, splitter: 1, pylon: 1, warper: 1, jailer: 1, mirage: 1, aimer: 1, hush: 1, vortex: 1, leech: 1 }, boss: 'king', music: 4 },
 ];
 export const ROOM_PLAN = ['battle', 'battle', 'fork', 'elite', 'boss'];
 
@@ -276,6 +277,8 @@ export const ACH = [
   { id: 'warpDodge15', name: '뒤통수 조심', desc: '순간이동 해골이 내 뒤로 나타나 내리치는 보라 원을 누적 15번 빠져나가요' },
   { id: 'mirage10', name: '진짜를 찾아라', desc: '환영 해골을 누적 10마리 쓰러뜨려요' },
   { id: 'husher10', name: '목소리를 되찾아', desc: '침묵 해골을 누적 10마리 쓰러뜨려요' },
+  { id: 'leech10', name: '사슬 끊는 손', desc: '흡혈 사슬 해골을 누적 10마리 쓰러뜨려요' },
+  { id: 'leechBreak15', name: '피 사슬 끊기', desc: '흡혈 사슬이 이어진 동안 구르거나 멀리 달아나 누적 15번 끊어요' },
   { id: 'vortex10', name: '바람을 잠재워', desc: '회오리 해골을 누적 10마리 쓰러뜨려요' },
   { id: 'vortexEsc15', name: '소용돌이 탈출', desc: '회오리에 빨려 들어가고도 가운데에 닿지 않고 누적 15번 버텨요' },
   { id: 'hushDodge15', name: '조용한 원 밖으로', desc: '침묵 해골의 남보라 원에서 제때 빠져나가 누적 15번 피해요' },
