@@ -626,6 +626,8 @@ h3{font-size:17px;margin:30px 4px 12px}
       {g:'string-echo', t:'다운보우 박쥐의 내리꽂는 음표 3번 피하기', m:st('stringecho.v1', 'dbowDodge'), n:3},
       {g:'ink-garden', t:'아침 이슬이 켜진 채 40번 때리기', m:st('inkgarden.v2', 'dewHits'), n:40},
       {g:'metronome', t:'흑백 악보를 켜고 1곡 완주', m:st('metrorun.v1', 'grayPasses'), n:1},
+      {g:'workshop', t:'무릎 보호대로 피해 10 막기', m:st('workshop.v1', 'kneeBlock'), n:10},
+      {g:'one-stroke', t:'정리 습관 2일 이어 가기', m:st('onestroke.v1', 'habitBest'), n:2},
       {g:'string-echo', t:'높은음자리표 자석 2번 밟기', m:st('stringecho.v1', 'clefs'), n:2},
       {g:'one-stroke', t:'예전 방 다시 정리해 별 1번 올리기', m:st('onestroke.v1', 'starUps'), n:1},
       {g:'metronome', t:'깨지는 콤보 켜고 곡 1번 완주하기', m:st('metrorun.v1', 'brittlePasses'), n:1},
@@ -828,6 +830,8 @@ h3{font-size:17px;margin:30px 4px 12px}
       {g:'string-echo', t:'다운보우 박쥐 6마리 처치', m:st('stringecho.v1', 'dbats'), n:6},
       {g:'ink-garden', t:'아침 이슬이 켜진 채 얼룩 60마리 지우기', m:st('inkgarden.v2', 'dewKills'), n:60},
       {g:'metronome', t:'흑백 악보를 켜고 3곡 완주', m:st('metrorun.v1', 'grayPasses'), n:3},
+      {g:'workshop', t:'적 3마리에게 둘러싸인 채 무릎 보호대로 5번 버티기', m:st('workshop.v1', 'kneeMob'), n:5},
+      {g:'one-stroke', t:'정리 습관 7일 이어 가기', m:st('onestroke.v1', 'habitBest'), n:7},
       {g:'one-stroke', t:'먼지 다시 쌓인 방 6개 털기', m:st('onestroke.v1', 'dustRooms'), n:6},
       {g:'workshop', t:'어지러운 용수철 인형 4개 쓰러뜨리기', m:st('workshop.v1', 'springDizzyK'), n:4},
       {g:'starshard', t:'불에 타는 피해로 적 20마리 쓰러뜨리기', m:st('starshard.save.v1', 'burnKills'), n:20},
@@ -1153,6 +1157,8 @@ h3{font-size:17px;margin:30px 4px 12px}
   (function(){
     const box = document.getElementById('news'); if(!box) return;
     const NEWS = [
+      {id:461, g:'one-stroke', ic:'🔥', t:'새 기능: 정리 습관', d:'하루도 빠짐없이 방을 하나 이상 정리하면 날이 이어져요. 3·7·14일째엔 힌트 1개, 30·60·100일째엔 힌트 2개를 받아요.'},
+      {id:460, g:'workshop', ic:'🦵', t:'새 부적: 무릎 보호대', d:'둘레에 적이 2마리 이상 붙으면 받는 피해가 25%, 3마리 이상이면 40% 줄어요. 둘러싸여도 버티는 28번째 부적이에요.'},
       {id:459, g:'metronome', ic:'🎞', t:'새 도전 옵션: 흑백 악보', d:'음표 띠의 색이 모두 빠져 흑백으로 다가와요. 상자와 풍선, 특별 음표를 모양과 높이로 알아봐야 해요. 완주하면 동전 +15%.'},
       {id:458, g:'ink-garden', ic:'💧', t:'새 보조: 아침 이슬', d:'조각을 주우면 2초 동안 모든 공격 피해가 20% 세져요. 주울 때마다 다시 2초라서 조각을 쓸어 담으며 싸우면 계속 켜져요.'},
       {id:457, g:'string-echo', ic:'🦇', t:'새 적: 다운보우 박쥐', d:'머리 위를 따라다니다 바로 위에 오면 ⊓ 표시와 점선을 띄우고 음표를 내리꽂아요. 점선이 보이면 옆으로 비켜요.'},

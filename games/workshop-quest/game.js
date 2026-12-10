@@ -118,6 +118,7 @@ const CHARMS = {
   vise:   {name:'바이스 집게', desc:'때린 적을 25% 확률로 꽉 물어 한 턴 묶어요. 묶인 적은 30% 더 아프게 맞아요. 붙잡고 몰아치는 장인을 위한 부적', col:'#4A6FA5'},
   sand:   {name:'사포 블록', desc:'때릴 때마다 적의 방어를 1씩 갈아내요(적마다 최대 3). 방어가 다 갈린 적은 15% 더 아프게 맞아요. 단단한 적과 보스에게 좋아요', col:'#C99A5B'},
   belt:   {name:'공구 벨트', desc:'적을 쓰러뜨릴 때 30% 확률로 그 구역 재료를 하나 더 챙겨요. 장비 고치고 만드는 장인을 위한 부적', col:'#8A5A2B'},
+  knee:   {name:'무릎 보호대', desc:'둘레 8칸에 적이 2마리 이상 붙으면 받는 피해 -25%, 3마리 이상이면 -40%. 둘러싸여도 버티는 장인을 위한 부적', col:'#5A6B7D'},
   wallet: {name:'동전 방패 지갑', desc:'맞을 때 피해의 절반을 동전으로 대신 내요(피해 1당 동전 2). 동전이 모자라면 그만큼만 막아요', col:'#D9A400'},
 };
 function revealCompass(){
@@ -131,6 +132,8 @@ const THERMOS_K = .25, THERMOS_LOW = .35; // 따끈한 보온병: 계단을 내�
 const charmIs = id => run && run.charm === id;
 const TAPE_K = .15, TAPE_MAX = 4; // 노란 줄자: 같은 적 연속 타격
 const SK_N = 3, SK_FAR = 6, SK_K = 1.5, SK_K2 = 1.8; // 롤러스케이트: 같은 방향 3칸+ 달려와 부딪히면 ×1.5, 6칸+ ×1.8
+const KNEE_K2 = .25, KNEE_K3 = .4; // 무릎 보호대: 둘레 8칸 적 2마리+ 피해 -25%, 3마리+ -40%
+function kneeMob(){ let n = 0; for(const [dx, dy] of [[1,0],[-1,0],[0,1],[0,-1],[1,1],[1,-1],[-1,1],[-1,-1]]){ const f = foeAt(run.x + dx, run.y + dy); if(f && !f.dead) n++; } return n; }
 const WAL_COST = 2; // 동전 방패 지갑: 피해 절반까지, 피해 1당 동전 2
 const ALARM_K = 1.6; const alarmOn = () => charmIs('alarm') && run.hp > 0 && run.hp <= maxHp() / 3; // 빨간 비상등: 체력 1/3 이하면 켜져요
 const USABLES = {
@@ -221,6 +224,8 @@ const ACH = [
   {id:'sandKill20', name:'매끈하게 마무리', desc:'사포로 간 적을 누적 20마리 쓰러뜨려요'},
   {id:'belt30', name:'벨트가 묵직해', desc:'공구 벨트로 재료를 누적 30개 더 챙겨요'},
   {id:'beltRun', name:'한 판 공구 수집가', desc:'한 판에 공구 벨트로 재료를 15개 더 챙겨요'},
+  {id:'knee60', name:'버티는 무릎', desc:'무릎 보호대로 피해를 누적 60 막아요'},
+  {id:'kneeMob', name:'포위도 문제없어', desc:'적 3마리 이상에게 둘러싸인 채 무릎 보호대로 15번 버텨요'},
   {id:'wallet60', name:'돈으로 막는 장인', desc:'동전 방패 지갑으로 피해를 누적 60 막아요'},
   {id:'walletBig', name:'큰돈 방패', desc:'동전 방패 지갑으로 한 번에 피해 6 이상을 막아요'},
   {id:'battFull', name:'완충 한 방', desc:'배터리 3칸을 가득 채운 공격으로 적을 쓰러뜨려요'},
@@ -1405,6 +1410,8 @@ function hurt(d, who){
   if(setBrand() === 'paint' && Math.random() < .2){ texts.push({x:run.x + .5, y:run.y, v:'흘림!', t:.8, c:BRANDS.paint.col}); fx.push({ring:true, x:run.x + .5, y:run.y + .5, t:.3, max:.3, c:BRANDS.paint.col}); sfx('ui'); return; }
   if(d > 0 && charmIs('helmet') && !run.helmetUsed){ run.helmetUsed = true; save.stats.helmetBlocks = (save.stats.helmetBlocks || 0) + 1; if(save.stats.helmetBlocks >= 10) grant('helmet10'); if(d >= 8) grant('helmetBig');
     texts.push({x:run.x + .5, y:run.y - .5, v:'안전모 팅! -' + d, t:1, c:CHARMS.helmet.col}); fx.push({ring:true, x:run.x + .5, y:run.y + .5, t:.4, max:.4, c:CHARMS.helmet.col}); sfx('ui'); log('노란 안전모가 피해를 막았어요 · 이번 층엔 더 없어요'); return; }
+  if(d > 1 && charmIs('knee')){ const n = kneeMob(); if(n >= 2){ const cut = Math.max(1, Math.round(d * (n >= 3 ? KNEE_K3 : KNEE_K2))); d -= cut; save.stats.kneeBlock = (save.stats.kneeBlock || 0) + cut; if(save.stats.kneeBlock >= 60) grant('knee60'); if(n >= 3){ save.stats.kneeMob = (save.stats.kneeMob || 0) + 1; if(save.stats.kneeMob >= 15) grant('kneeMob'); }
+    texts.push({x:run.x + .5, y:run.y - .85, v:`🦵 -${cut}`, t:.9, c:CHARMS.knee.col}); fx.push({ring:true, x:run.x + .5, y:run.y + .5, t:.3, max:.3, c:CHARMS.knee.col}); } }
   if(d > 1 && charmIs('wallet') && run.gold >= WAL_COST){ const cut = Math.min(Math.floor(d / 2), Math.floor(run.gold / WAL_COST)); if(cut > 0){ d -= cut; run.gold -= cut * WAL_COST; save.stats.walletBlock = (save.stats.walletBlock || 0) + cut; save.stats.walletGold = (save.stats.walletGold || 0) + cut * WAL_COST; if(save.stats.walletBlock >= 60) grant('wallet60'); if(cut >= 6) grant('walletBig');
     texts.push({x:run.x + .5, y:run.y - .75, v:`💰 -${cut * WAL_COST} 막음 ${cut}`, t:.9, c:CHARMS.wallet.col}); fx.push({ring:true, x:run.x + .5, y:run.y + .5, t:.3, max:.3, c:CHARMS.wallet.col}); sfx('gold'); } }
   if(run.hp - d <= 0 && run.hp > 1 && charmIs('plaster') && !run.plasterUsed){ run.plasterUsed = true; d = run.hp - 1; save.stats.plasterSaves = (save.stats.plasterSaves || 0) + 1; if(save.stats.plasterSaves >= 3) grant('plaster3');
