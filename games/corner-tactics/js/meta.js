@@ -425,7 +425,7 @@ export function portrait(id, enemy){
     const k = new THREE.DirectionalLight(0xffd7a8, 2.8); k.position.set(2.5, 3, 4); por.scene.add(k);
     const rim = new THREE.DirectionalLight(0x9cc8ff, 2.2); rim.position.set(-3, 2.5, -2); por.scene.add(rim);
   }
-  const ch = makeUnit(h.model, { tint: h.tint, look: enemy ? null : h.look, gear, weapon: enemy ? h.weapon : null, shield: enemy ? h.shieldItem : null, outline: enemy ? 0x2a1418 : 0x1c2340 });
+  const ch = makeUnit(h.model, { kit: enemy ? h.kit : null, hide: (h.hide || []).concat(enemy && h.boss && h.model === 'Skeleton_Mage' ? ['Skeleton_Mage_Hat'] : []), tint: h.tint, look: enemy ? null : h.look, gear, weapon: enemy ? h.weapon : null, shield: enemy ? h.shieldItem : null, outline: enemy ? 0x2a1418 : 0x1c2340 });
   ch.ring.visible = false; ch.disc.visible = false;
   por.scene.add(ch.obj); play(ch, 'Idle'); ch.mixer.update(0.6); ch.obj.rotation.y = 0.35; ch.obj.updateMatrixWorld(true);
   const head = ch.model.getObjectByName('head'); const hp = new THREE.Vector3(0, 1.5, 0); if(head) head.getWorldPosition(hp);

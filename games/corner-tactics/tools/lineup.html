@@ -4,7 +4,9 @@
 <canvas id="c"></canvas>
 <script type="module">
 import { E, THREE, loadAssets, makeUnit, play, updateGlints } from './js/engine.js';
-import { HEROES } from './js/data.js';
+import { HEROES as HH, ENEMIES } from './js/data.js';
+const FOES = new URLSearchParams(location.search).get('foes');
+const HEROES = FOES ? Object.entries(ENEMIES).filter(([k, e]) => !e.boss).map(([k, e]) => Object.assign({ id: k, foe: true }, e)) : HH;
 import * as G from './js/gear.js';
 E.parts = E.parts || {};
 const W = 1600, H = 600; const r = new THREE.WebGLRenderer({ canvas: document.getElementById('c'), antialias: true, preserveDrawingBuffer: true }); r.setSize(W, H); r.outputColorSpace = THREE.SRGBColorSpace; r.toneMapping = THREE.ACESFilmicToneMapping;
@@ -17,11 +19,11 @@ const chs = [];
 HEROES.forEach((h, i) => {
   let gear = (G.STARTER[h.id] || []).map((b, j) => { if(!b) return null; const it = G.makeItem(b, mode === 'legend' ? 4 : 0, 1); const B = G.itemBase(it); return { slot: it.slot, mesh: B.mesh, gem: B.gem, tier: it.tier, up: 0 }; });
   if(mode === 'legend'){ const ex = G.makeExclusive(h.id, 5); const B = G.itemBase(ex); gear[0] = { slot: 'weapon', mesh: B.mesh, tier: 4, ex: h.id }; const sets = Object.keys(G.SETS); const st = sets[i % 4]; gear = gear.map((g, j) => g && j > 0 ? Object.assign(g, { tier: 3, set: st }) : g); gear[4] = { slot: 'charm', gem: 0xffd23f, tier: 3, set: st }; }
-  const ch = makeUnit(h.model, { tint: h.tint, look: h.look, gear });
+  const ch = h.foe ? makeUnit(h.model, { tint: h.tint, kit: h.kit, hide: h.hide || [], weapon: h.weapon, shield: h.shieldItem, scale: Math.min(h.scale || 1, 1.15) }) : makeUnit(h.model, { tint: h.tint, look: h.look, gear });
   ch.ring && (ch.ring.visible = false); ch.disc && (ch.disc.visible = false);
   if(q.get('cal')){ const sp = (c, b, x, y, z) => { const bn = ch.model.getObjectByName(b); if(!bn) return; const m = new THREE.Mesh(new THREE.SphereGeometry(0.06), new THREE.MeshBasicMaterial({ color: c })); m.position.set(x, y, z); bn.add(m); };
     [0, 0.3, 0.6, 0.9].forEach((y, j) => sp([0xff0000, 0xffaa00, 0xffff00, 0x00ff00][j], 'head', 0, y, 0)); sp(0x00ffff, 'head', 0, 0.3, 0.5); sp(0x0000ff, 'head', 0.5, 0.3, 0); sp(0xff00ff, 'chest', 0.45, 0.3, 0); sp(0xffffff, 'chest', 0, 0.6, 0); sp(0x00ff00, 'chest', 0, 0.2, -0.5); sp(0xff0000, 'chest', 0.45, 0.6, 0); sp(0x000000, 'upperarm.l', 0, 0.3, 0); sp(0xffff00, 'upperarm.l', 0, 0, 0.3); }
-  ch.obj.position.set((i - (HEROES.length - 1) / 2) * 1.75, 0, 0); ch.obj.rotation.y = 0.35; sc.add(ch.obj); play(ch, 'Idle'); chs.push(ch);
+  ch.obj.position.set((i - (HEROES.length - 1) / 2) * (FOES ? 1.45 : 1.75), 0, 0); ch.obj.rotation.y = 0.35; sc.add(ch.obj); play(ch, 'Idle'); chs.push(ch);
 });
 let t = 0; window.step = dt => { t += dt; chs.forEach(c => c.mixer.update(dt)); updateGlints(t); r.render(sc, cam); };
 const f = q.get('focus'); if(f !== null){ const x = (+f - (HEROES.length - 1) / 2) * 1.75; cam.position.set(x + 1.2, 2.6, 6.5); cam.lookAt(x, 1.0, 0); sc.background = new THREE.Color(0x3a3f4a); }

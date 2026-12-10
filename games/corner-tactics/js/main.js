@@ -79,7 +79,7 @@ function startBattle(i, partyOverride){
 }
 function spawnView(u){
   const d = u.data;
-  const ch = makeUnit(d.model, { hide: (d.hide || []).concat(u.boss && d.model === 'Skeleton_Mage' ? ['Skeleton_Mage_Hat'] : []), tint: d.tint, look: d.look, weapon: d.weapon, shield: d.shieldItem, scale: d.scale || 1, outline: u.side === 'ally' ? 0x1c2340 : 0x2a1418, gear: u.side === 'ally' ? gearVisual(u.id) : null });
+  const ch = makeUnit(d.model, { kit: d.kit, hide: (d.hide || []).concat(u.boss && d.model === 'Skeleton_Mage' ? ['Skeleton_Mage_Hat'] : []), tint: d.tint, look: d.look, weapon: d.weapon, shield: d.shieldItem, scale: d.scale || 1, outline: u.side === 'ally' ? 0x1c2340 : 0x2a1418, gear: u.side === 'ally' ? gearVisual(u.id) : null });
   ch.ring.material.color.set(u.side === 'ally' ? 0x3d8bff : 0xff5a4e); ch.disc.material.color.set(u.side === 'ally' ? 0x3d8bff : 0xff5a4e);
   const { x, z } = hexPos(u.q, u.r); ch.obj.position.set(x, hexY(u.q, u.r), z); ch.obj.rotation.y = faceRot(u.face);
   E.scene.add(ch.obj); play(ch, 'Idle');
