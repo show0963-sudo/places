@@ -756,7 +756,10 @@ function renderFood(){
     <div class="card"><h2>물 ${tip('하루 8잔(약 2L)을 목표로 해요. 운동한 날은 1~2잔 더 마셔요.')}</h2><div class="cups">${Array.from({length:10}, (_,i) => `<button class="cup ${i<cups?'on':''}" data-cup="${i+1}" aria-label="물 ${i+1}잔">${ico('drop')}</button>`).join('')}</div><p class="small muted" style="margin:8px 0 0">${cups}잔, 약 ${(cups*.25).toFixed(1)}L</p></div>
     <div class="card"><div class="spread"><h2>몸무게</h2><div class="row"><input type="number" id="wIn" step="0.1" inputmode="decimal" placeholder="${esc(settings.weight)}" style="width:96px"><button class="btn sm primary" id="wSave">적기</button></div></div>
       ${ws.length>1?weightChart(ws):'<p class="small muted" style="margin:6px 0 0">두 번 이상 적으면 변화 그래프가 보여요.</p>'}</div>
+    <div class="card ph-card"><div class="spread"><h2>몸 변화 사진 ${tip('같은 자리, 같은 조명에서 2~4주마다 찍으면 변화가 잘 보여요. 사진은 이 기기에만 저장되고 어디에도 올라가지 않아요.')}</h2><label class="btn sm primary">${ico('cam')}사진 넣기<input type="file" accept="image/*" id="phIn" hidden></label></div>
+      <div id="phBody"><p class="small muted">불러오는 중이에요</p></div></div>
   </div></div>`;
+  phLoad(v);
   $$('[data-fd]',v).forEach(b => b.onclick = () => { S.foodDay=addDays(S.foodDay, +b.dataset.fd); if(S.foodDay>today()) S.foodDay=today(); renderFood(); });
   $$('[data-addf]',v).forEach(b => b.onclick = () => addFoodSheet(b.dataset.addf));
   $$('[data-delf]',v).forEach(b => b.onclick = () => { S.meals[d].splice(+b.dataset.delf, 1); saveMeals(); renderFood(); });
@@ -765,6 +768,40 @@ function renderFood(){
   $('#wSave',v).onclick = () => { const w=parseFloat($('#wIn',v).value); if(!(w>20&&w<300)) return toast('몸무게를 kg으로 적어 주세요'); S.weights=S.weights.filter(x => x.date!==d).concat({date:d, kg:w}).sort((a,b) => a.date<b.date?-1:1); LS.set('weights', S.weights); if(d===today()){ settings.weight=w; saveSettings(); } toast('적었어요'); renderFood(); };
   $('#bodyBtn',v).onclick = openBody;
 }
+/* ---------- 몸 변화 사진: IndexedDB(gym-photos)에만 저장, 긴 변 1000px JPEG로 줄여요. 처음↔최근 밀어서 비교 ---------- */
+const PH={db:null};
+function phDb(){ if(PH.db) return Promise.resolve(PH.db); return new Promise((ok, no) => { const r=indexedDB.open('gym-photos', 1); r.onupgradeneeded=() => r.result.createObjectStore('p', {keyPath:'id'}); r.onsuccess=() => { PH.db=r.result; ok(PH.db); }; r.onerror=() => no(r.error); }); }
+async function phAll(){ const db=await phDb(); return new Promise((ok, no) => { const q=db.transaction('p').objectStore('p').getAll(); q.onsuccess=() => ok(q.result.sort((a,b) => a.id<b.id?-1:1)); q.onerror=() => no(q.error); }); }
+async function phPut(o){ const db=await phDb(); return new Promise((ok, no) => { const t=db.transaction('p', 'readwrite'); t.objectStore('p').put(o); t.oncomplete=ok; t.onerror=() => no(t.error); }); }
+async function phDel(id){ const db=await phDb(); return new Promise((ok, no) => { const t=db.transaction('p', 'readwrite'); t.objectStore('p').delete(id); t.oncomplete=ok; t.onerror=() => no(t.error); }); }
+async function phShrink(file){ const url=URL.createObjectURL(file); try{ const im=await new Promise((ok, no) => { const i=new Image(); i.onload=() => ok(i); i.onerror=no; i.src=url; });
+    const k=Math.min(1, 1000/Math.max(im.naturalWidth, im.naturalHeight)), c=document.createElement('canvas'); c.width=Math.round(im.naturalWidth*k); c.height=Math.round(im.naturalHeight*k);
+    c.getContext('2d').drawImage(im, 0, 0, c.width, c.height); return await new Promise(r => c.toBlob(r, 'image/jpeg', .85)); } finally { URL.revokeObjectURL(url); } }
+const phKg = d => { const w=S.weights.filter(x => x.date<=d).slice(-1)[0]; return w?w.kg:null; };
+const phUrls=[]; function phUrl(b){ const u=URL.createObjectURL(b); phUrls.push(u); return u; }
+async function phLoad(v){ const body=$('#phBody', v), inp=$('#phIn', v); if(!body) return;
+  inp && (inp.onchange = async () => { const f=inp.files&&inp.files[0]; if(!f) return; try{ const b=await phShrink(f); const d=today(); await phPut({id:d+'-'+Date.now(), date:d, blob:b, kg:phKg(d)}); toast('사진을 넣었어요'); phLoad(v); }catch(e){ toast('사진을 넣지 못했어요'); } inp.value=''; });
+  let L=[]; try{ L=await phAll(); }catch(e){ body.innerHTML='<p class="small muted">이 브라우저에서는 사진을 저장할 수 없어요.</p>'; return; }
+  while(phUrls.length) URL.revokeObjectURL(phUrls.pop());
+  if(!L.length){ body.innerHTML='<div class="empty"><b>첫 사진을 넣어 보세요</b>두 장부터 처음과 지금을 밀어서 비교할 수 있어요.</div>'; return; }
+  const a=L[0], z=L[L.length-1], days=Math.round((parseYmd(z.date)-parseYmd(a.date))/864e5);
+  body.innerHTML=`<div class="ph-grid">${L.slice(-6).reverse().map(x => `<button class="ph-th" data-ph="${x.id}"><img src="${phUrl(x.blob)}" alt=""><small>${fmtDay(x.date).replace(/ \(.\)$/, '')}${x.kg?` · ${x.kg}kg`:''}</small></button>`).join('')}</div>
+    ${L.length>1?`<button class="btn sm" id="phCmp" style="margin-top:10px">처음과 지금 비교 · ${days}일 사이</button>`:''}<p class="small muted" style="margin:8px 0 0">${L.length}장 · 이 기기에만 저장돼요</p>`;
+  $$('[data-ph]', body).forEach(b => b.onclick = () => phView(L, L.findIndex(x => x.id===b.dataset.ph), v));
+  $('#phCmp', body) && ($('#phCmp', body).onclick = () => phCompare(a, z));
+}
+function phView(L, i, v){ const x=L[i]; openSheet(`<h2>${fmtDay(x.date)}</h2>${x.kg?`<p class="sub">몸무게 ${x.kg}kg</p>`:''}<img class="ph-big" src="${phUrl(x.blob)}" alt="">
+  <div class="foot"><button class="btn" id="phDel">지우기</button>${L.length>1&&i>0?'<button class="btn" id="phVs">처음과 비교</button>':''}<button class="btn primary" id="phOk">닫기</button></div>`, sh => {
+  $('#phOk', sh).onclick=closeSheet; $('#phVs', sh) && ($('#phVs', sh).onclick=() => phCompare(L[0], x));
+  $('#phDel', sh).onclick=async () => { if($('#phDel', sh).dataset.sure!=='1'){ $('#phDel', sh).dataset.sure='1'; $('#phDel', sh).textContent='한 번 더 누르면 지워요'; return; } await phDel(x.id); closeSheet(); toast('사진을 지웠어요'); phLoad(v); }; }); }
+function phCompare(a, z){ const dk=a.kg&&z.kg?Math.round((z.kg-a.kg)*10)/10:null;
+  openSheet(`<h2>처음과 지금</h2><p class="sub">${fmtDay(a.date)} → ${fmtDay(z.date)}${dk!=null?` · 몸무게 ${dk>0?'+':''}${dk}kg`:''}</p>
+    <div class="ph-cmp" id="phBox"><img src="${phUrl(a.blob)}" alt="처음"><div class="ph-top" id="phTop"><img src="${phUrl(z.blob)}" alt="지금"></div><i class="ph-bar" id="phBar"></i><span class="ph-l">처음</span><span class="ph-r">지금</span></div>
+    <input type="range" id="phR" min="0" max="100" value="50" aria-label="비교 위치" style="width:100%;margin-top:10px">
+    <div class="foot"><button class="btn primary" id="phOk">닫기</button></div>`, sh => {
+    const set=p => { $('#phTop', sh).style.clipPath=`inset(0 0 0 ${p}%)`; $('#phBar', sh).style.left=p+'%'; };
+    $('#phR', sh).oninput=e => set(+e.target.value); set(50); $('#phOk', sh).onclick=closeSheet;
+    const box=$('#phBox', sh); box.onpointerdown=e => { const mv=ev => { const r=box.getBoundingClientRect(), p=Math.max(0, Math.min(100, (ev.clientX-r.left)/r.width*100)); $('#phR', sh).value=p; set(p); }; mv(e); box.setPointerCapture(e.pointerId); box.onpointermove=mv; box.onpointerup=() => { box.onpointermove=null; }; }; }); }
 function weightChart(ws){ const W=320, H=110, xs=ws.map((_,i) => 10+i*(W-20)/Math.max(1,ws.length-1)), ks=ws.map(w => w.kg), mn=Math.min(...ks)-.5, mx=Math.max(...ks)+.5, y=k => H-14-(k-mn)/(mx-mn)*(H-28);
   const pts=xs.map((x,i) => `${x.toFixed(1)},${y(ks[i]).toFixed(1)}`).join(' '), last=ws[ws.length-1], diff=last.kg-ws[0].kg;
   return `<svg viewBox="0 0 ${W} ${H}" class="wchart" role="img" aria-label="몸무게 변화"><polyline points="${pts}" fill="none" stroke="var(--chart-1)" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round"/>${xs.map((x,i) => `<circle cx="${x.toFixed(1)}" cy="${y(ks[i]).toFixed(1)}" r="${i===xs.length-1?4:2.5}" fill="var(--chart-1)"><title>${ws[i].date} ${ws[i].kg}kg</title></circle>`).join('')}</svg>
@@ -1117,6 +1154,6 @@ function start(){
   NL && NL.onChange(() => { if(S.tab==='today'||S.tab==='link') render(); });
   if('serviceWorker' in navigator && location.protocol==='https:') navigator.serviceWorker.register('sw.js').catch(() => {});
 }
-window.__gym = {S, settings, buildPlan, todayType, targets, isoWeek, importCSV, sessionStats, demo:() => coach, go, addDays, weekStart, today, streakInfo, lgState, lgScoreOf, chlMove, chlMine, formTrend, monthImage, recovery, coolDown, finishSession, startSession};   // 점검용
+window.__gym = {S, settings, buildPlan, todayType, targets, isoWeek, importCSV, sessionStats, demo:() => coach, go, addDays, weekStart, today, streakInfo, lgState, lgScoreOf, chlMove, chlMine, formTrend, monthImage, recovery, coolDown, finishSession, startSession, phAll};   // 점검용
 start();
 })();
