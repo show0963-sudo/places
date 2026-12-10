@@ -931,6 +931,7 @@ function recBody(f, back){ const c=g => `fill="${recColor(f[g])}" fill-opacity="
     <rect x="44" y="127" width="14" height="80" rx="7" ${c('legs')}/><rect x="62" y="127" width="14" height="80" rx="7" ${c('legs')}/></svg>`; }
 function recoveryCardHtml(plan){ const f=recovery(), any=Object.values(f).some(v => v>0);
   const tired=REC_G.filter(g => f[g]>=.6), fresh=REC_G.filter(g => f[g]<.25);
+  try{ window.NookLink && NookLink.putWeek('gym', {rec:{d:today(), tired:tired.map(g => D.GROUPS[g]), fresh:fresh.map(g => D.GROUPS[g])}}); }catch(e){}
   const planG=[...new Set(((plan&&plan.items)||[]).map(x => EXK[x.k] && EXK[x.k].g))].filter(g => tired.includes(g));
   const msg=!any?'최근 4일 기록이 없어서 모든 부위가 개운해요. 오늘 짜 둔 운동을 마음껏 해 보세요.'
     : planG.length?`오늘 짜 둔 ${planG.map(g => D.GROUPS[g]).join('·')} 운동은 아직 피로가 남아 있어요. 무게를 조금 낮추거나 마지막 세트를 줄여 보세요.`
