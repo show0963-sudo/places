@@ -694,6 +694,21 @@ const B = {
   ruff: (k) => { const g = new THREE.Group(); const m = M(k.c || 0xffffff, { roughness: 0.6 }); const m2 = M(k.c2 || 0xffd8f0, { roughness: 0.6 });
     for(let i = 0; i < 14; i++){ const a = i / 14 * Math.PI * 2; g.add(mesh(new THREE.ConeGeometry(0.11, 0.28, 5), i % 2 ? m : m2, Math.cos(a) * 0.44, 0, Math.sin(a) * 0.44, 0, -a, Math.PI / 2)); }
     g.position.set(0, -0.17, 0.02); g.scale.setScalar(k.big ? 1.3 : k.small ? 0.8 : 1); return { bone: 'head', obj: g }; },
+  // 비 모자: 뒤가 길게 내려온 둥근 방수 모자(사우웨스터)
+  raincap: (k) => { const g = new THREE.Group(); const m = M(k.c || 0xffd040, { roughness: 0.35 }); m.side = THREE.DoubleSide;
+    g.add(mesh(new THREE.SphereGeometry(0.64, 14, 8, 0, Math.PI * 2, 0, Math.PI / 2), m, 0, 0.72, 0, 0, 0, 0, [1, 0.62, 1]));
+    g.add(mesh(new THREE.RingGeometry(0.5, 0.92, 20), m, 0, 0.71, -0.1, -Math.PI / 2 + 0.12, 0, 0, [1, 1.2, 1]));
+    g.add(mesh(new THREE.TorusGeometry(0.65, 0.04, 5, 18), M(0x2a2a2a, { roughness: 0.6 }), 0, 0.73, 0, Math.PI / 2, 0, 0));
+    g.scale.setScalar(k.big ? 1.15 : k.small ? 0.9 : 1); return { bone: 'head', obj: g }; },
+  // 어깨에 멘 펼친 우산(줄무늬 갓, 휜 손잡이), 빗방울이 갓 끝에서 떨어져요
+  umbrella: (k) => { const g = new THREE.Group(); const a = M(k.c || 0x4a8ad8, { roughness: 0.5 }); a.side = THREE.DoubleSide; const b = M(k.c2 || 0xfff4e8, { roughness: 0.5 }); b.side = THREE.DoubleSide; const stick = M(0x5a3a2a, { roughness: 0.6 });
+    const u = new THREE.Group(); u.position.set(-0.45, 0.2, -0.35); u.rotation.set(-0.35, 0, 0.3); g.add(u);
+    u.add(mesh(new THREE.CylinderGeometry(0.03, 0.03, 1.6, 6), stick, 0, 0.8, 0));
+    for(let i = 0; i < 8; i++) u.add(mesh(new THREE.ConeGeometry(0.85, 0.4, 8, 1, true, i * Math.PI / 4, Math.PI / 4), i % 2 ? a : b, 0, 1.6, 0));
+    u.add(mesh(new THREE.SphereGeometry(0.05, 6, 4), M(0xffd040, { metalness: 0.5 }), 0, 1.82, 0));
+    const drops = []; const dm = glowM(0xc8e8ff); for(let i = 0; i < 3; i++){ const d = mesh(new THREE.SphereGeometry(0.035, 5, 4), dm, Math.cos(i * 2.1) * 0.8, 1.4, Math.sin(i * 2.1) * 0.8); u.add(d); drops.push(d); }
+    g.userData.efx = t => { drops.forEach((d, i) => { d.position.y = 1.4 - ((t * 0.9 + i * 0.33) % 1) * 1.0; }); u.rotation.y = Math.sin(t * 0.7) * 0.15; };
+    if(k.big) g.scale.setScalar(1.25); return { bone: 'chest', obj: g, glint: true }; },
 };
 
 // 영웅 고유 모자·관이 있는지: 있으면 머리 장비 겉모습은 숨겨 개성을 지켜요(능력치는 그대로)
