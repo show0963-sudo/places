@@ -513,6 +513,8 @@ h3{font-size:17px;margin:30px 4px 12px}
       {g:'metronome', t:'출렁 음표로 1곡 완주하기', m:st('metrorun.v1', 'bobPasses'), n:1},
       {g:'workshop', t:'도망 저금통 1마리 붙잡기', m:st('workshop.v1', 'piggies'), n:1},
       {g:'starshard', t:'신속 정리로 방 2개 빠르게 정리하기', m:st('starshard.save.v1', 'swiftClears'), n:2},
+      {g:'ink-garden', t:'동심원 얼룩의 물결 3번 넘기기', m:st('inkgarden.v2', 'ripDodge'), n:3},
+      {g:'metronome', t:'달팽이 음표 3번 완벽으로 누르기', m:st('metrorun.v1', 'snailP'), n:3},
       {g:'string-echo', t:'조옮김 포털 1번 지나기', m:st('stringecho.v1', 'warps'), n:1},
       {g:'one-stroke', t:'이틀 넘게 안 들른 방 다시 정리하기', m:st('onestroke.v1', 'revisits'), n:1},
       {g:'string-echo', t:'템포 지휘봉 요정 1마리 쓰러뜨리기', m:st('stringecho.v1', 'conductors'), n:1},
@@ -734,6 +736,8 @@ h3{font-size:17px;margin:30px 4px 12px}
       {g:'metronome', t:'출렁 음표로 4곡 완주하기', m:st('metrorun.v1', 'bobPasses'), n:4},
       {g:'workshop', t:'도망 저금통 4마리 붙잡기', m:st('workshop.v1', 'piggies'), n:4},
       {g:'starshard', t:'신속 정리로 방 12개 빠르게 정리하기', m:st('starshard.save.v1', 'swiftClears'), n:12},
+      {g:'ink-garden', t:'동심원 얼룩 8마리 지우기', m:st('inkgarden.v2', 'ripples'), n:8},
+      {g:'metronome', t:'달팽이 음표 20번 완벽으로 누르기', m:st('metrorun.v1', 'snailP'), n:20},
       {g:'string-echo', t:'조옮김 포털 5번 지나기', m:st('stringecho.v1', 'warps'), n:5},
       {g:'one-stroke', t:'다시 반짝 5번 하기', m:st('onestroke.v1', 'revisits'), n:5},
       {g:'string-echo', t:'템포 지휘봉 요정 5마리 쓰러뜨리기', m:st('stringecho.v1', 'conductors'), n:5},
@@ -903,6 +907,8 @@ h3{font-size:17px;margin:30px 4px 12px}
   (function(){
     const box = document.getElementById('news'); if(!box) return;
     const NEWS = [
+      {id:333, g:'metronome', ic:'🐌', t:'새 음표: 달팽이 음표', d:'멀리서는 느릿느릿 오다가 판정선 앞에서 확 빨라져요. 혜성 음표의 반대, 눈에 속지 말고 박자대로'},
+      {id:332, g:'ink-garden', ic:'🌊', t:'새 적: 동심원 얼룩', d:'멈춰서 파란 원을 그린 뒤 둥근 물결을 퍼뜨려요. 고리가 지날 때 대시로 넘어요'},
       {id:331, g:'string-echo', ic:'♯', t:'새 장치: 조옮김 포털', d:'보라 포털(♯)에 들어가면 앞쪽 높은 발판의 출구(♮)로 휙! 처음 나오면 조각 +4'},
       {id:330, g:'starshard', ic:'⏩', t:'새 축복: 신속 정리', d:'방을 25초(겹치면 35초) 안에 정리하면 체력 8% 회복과 동전 한 줌. 축복 52종'},
       {id:329, g:'one-stroke', ic:'✨', t:'다시 반짝', d:'정리한 지 이틀 넘은 방을 다시 정리하면 반짝 도장. 5번마다 힌트 +1'},
