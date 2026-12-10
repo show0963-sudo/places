@@ -114,6 +114,8 @@ function updatePlayer(dt){
   const mv = moveVec(), moving = Math.hypot(mv.x, mv.z) > 0.15;
   if(p.hookPull){ const h = p.hookPull; h.t += dt / 0.22; const k = Math.min(1, h.t), q = 1 - (1 - k) * (1 - k); p.x = h.fx + (h.tx - h.fx) * q; p.z = h.fz + (h.tz - h.fz) * q; if(Math.random() < 0.6) parts.emit(p.x, 1, p.z, { n: 1, color: 0x3DD6C9, speed: 0.5, up: 0.2, life: 0.3, grav: 0 }); if(k >= 1){ p.hookPull = null; collideWorld(p); } }
   if(p.counterT > 0){ p.counterT -= dt; if(Math.random() < dt * 18) parts.emit(p.x + (Math.random() - .5) * 1.1, 0.4 + Math.random() * 1.4, p.z + (Math.random() - .5) * 1.1, { n: 1, color: [0xFF8A5C, 0xFFD27A], speed: 0.6, up: 1.2, life: 0.4 }); }
+  if(bl('momentum')){ const was = (p.runT || 0) >= MOM_T; p.runT = moving ? (p.runT || 0) + dt : 0; const now = p.runT >= MOM_T; if(now && !was) FX.shock(p.x, p.z, 1.4, 0x4CD9A0, { dur: 0.25 });
+    if(now && Math.random() < dt * 16) parts.emit(p.x - Math.sin(p.face || 0) * 0.6, 0.25, p.z - Math.cos(p.face || 0) * 0.6, { n: 1, color: [0x4CD9A0, 0xC8FFE6], speed: 0.4, up: 0.3, life: 0.35, grav: 0 }); }
   if(bl('poise')){ const was = (p.stillT || 0) >= POISE_T; p.stillT = moving || p.state === 'dodge' ? 0 : (p.stillT || 0) + dt; const now = p.stillT >= POISE_T;
     if(now && !was){ FX.shock(p.x, p.z, 1.6, 0xFFD23F, { dur: 0.3 }); }
     if(now && Math.random() < dt * 14){ const a = Math.random() * Math.PI * 2; parts.emit(p.x + Math.cos(a) * 0.9, 0.12, p.z + Math.sin(a) * 0.9, { n: 1, color: [0xFFD23F, 0xFFF3B0], speed: 0.1, up: 0.4, life: 0.45, grav: 0 }); } }
@@ -934,6 +936,7 @@ function damageEnemy(e, amt, o = {}){
     if(bl('flow')) dmg *= 1 + Math.min(0.35, p.hitCombo * 0.012) * bl('flow');
     if(e.stunVuln) dmg *= 1.5;
     if(p.cloverT > 0) dmg *= 1.25;
+    if(bl('momentum') && (p.runT || 0) >= MOM_T && !o.noProc){ dmg *= 1 + MOM_K + 0.2 * (bl('momentum') - 1); o.momHit = true; statAdd('momentumHits'); if((save.stats.momentumHits || 0) >= 150) unlock('momentum150'); }
     if(bl('poise') && (p.stillT || 0) >= POISE_T && !o.noProc){ dmg *= 1 + POISE_K + 0.25 * (bl('poise') - 1); o.poiseHit = true; statAdd('poiseHits'); if((save.stats.poiseHits || 0) >= 150) unlock('poise150'); }
     if(bl('first') && e.hp >= e.maxHp && !o.noProc){ dmg *= 1 + FIRST_K + 0.3 * (bl('first') - 1); o.firstHit = true; statAdd('firstHits'); if((save.stats.firstHits || 0) >= 200) unlock('first200'); }
     if(bl('crowd')){ const n = crowdN(); if(n){ dmg *= 1 + n * (CROWD_K + 0.03 * (bl('crowd') - 1)); o.crowdN = n; if(n >= 3){ statAdd('crowdHits'); if((save.stats.crowdHits || 0) >= 300) unlock('crowd300'); } } }
@@ -977,6 +980,7 @@ function damageEnemy(e, amt, o = {}){
   if(e.hp <= 0 && o.dot === 'burn'){ statAdd('burnKills'); if((save.stats.burnKills || 0) >= 60) unlock('burn60'); }
   if(e.hp <= 0 && !e.boss && e.burn > 0 && bl('ember')) emberSpread(e);
   if(e.hp <= 0 && o.poiseHit && e.boss) unlock('poiseBoss');
+  if(e.hp <= 0 && o.momHit){ statAdd('momentumKills'); if(e.boss) unlock('momentumBoss'); }
   if(e.hp <= 0 && o.firstHit && e.elite) unlock('firstOne');
   if(e.hp <= 0 && o.sevHit && (e.elite || e.boss)) unlock('sevenElite');
   if(e.hp <= 0 && o.crowdN >= CROWD_MAX){ unlock('crowd5'); statAdd('crowdFull'); }
@@ -986,6 +990,7 @@ function damageEnemy(e, amt, o = {}){
   if(e.hp <= 0){ const over = !e.boss && bl('overflow') && !o.overflow ? -e.hp : 0; if(e.boss) killBoss(e); else killEnemy(e); if(over >= 1) overflowHit(e, over); }
 }
 // 넘치는 힘: 적을 쓰러뜨리고 남은 피해가 가장 가까운 적에게 별빛 줄기로 넘어가요(한 번만)
+const MOM_T = 1.2, MOM_K = 0.25; // 달리는 힘: 1.2초 넘게 움직이면 피해 +25%(겹치면 +45%)
 const POISE_T = 0.8, POISE_K = 0.35; // 흔들림 없는 자세: 0.8초 멈추면 피해 +35%(겹치면 +60%)
 const SPLIT_N = 2, SPLIT_HP = 0.6, SPLIT_FAST = 4; // 쪼개지는 뼈 해골: 조각 2, 체력 60%, 4초 안에 모두 처치하면 깔끔
 const SWIFT_T = 25, SWIFT_HEAL = 0.08; // 신속 정리: 25초(겹치면 35초) 안에 방을 정리하면 체력 8% + 동전
