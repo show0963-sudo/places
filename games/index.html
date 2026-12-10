@@ -458,6 +458,8 @@ h3{font-size:17px;margin:30px 4px 12px}
       {g:'string-echo', t:'다 카포 꽃 1송이 꺾기', m:st('stringecho.v1', 'dacapos'), n:1},
       {g:'ink-garden', t:'스탠드 불빛 안에서 100번 때리기', m:st('inkgarden.v2', 'lampHits'), n:100},
       {g:'metronome', t:'글리산도 음표 1번 이어 가기', m:st('metrorun.v1', 'glisses'), n:1},
+      {g:'one-stroke', t:'먼지 다시 쌓인 방 1개 털기', m:st('onestroke.v1', 'dustRooms'), n:1},
+      {g:'workshop', t:'용수철 인형 뛰어내림 2번 비켜나기', m:st('workshop.v1', 'springDodge'), n:2},
       {g:'ink-garden', t:'컴퍼스 펜 끝으로 얼룩 30번 맞히기', m:st('inkgarden.v2', 'compassHits'), n:30},
       {g:'metronome', t:'좁은 판정으로 1곡 완주', m:st('metrorun.v1', 'tightPasses'), n:1},
       {g:'metronome', t:'울렁 흐름으로 1곡 완주', m:st('metrorun.v1', 'wavePasses'), n:1},
@@ -618,6 +620,8 @@ h3{font-size:17px;margin:30px 4px 12px}
       {g:'string-echo', t:'되살리기 전에 다 카포 꽃 3송이 꺾기', m:st('stringecho.v1', 'dcQuick'), n:3},
       {g:'ink-garden', t:'스탠드 불빛 안에서 600번 때리기', m:st('inkgarden.v2', 'lampHits'), n:600},
       {g:'metronome', t:'글리산도 음표 5번 이어 가기', m:st('metrorun.v1', 'glisses'), n:5},
+      {g:'one-stroke', t:'먼지 다시 쌓인 방 6개 털기', m:st('onestroke.v1', 'dustRooms'), n:6},
+      {g:'workshop', t:'어지러운 용수철 인형 4개 쓰러뜨리기', m:st('workshop.v1', 'springDizzyK'), n:4},
       {g:'one-stroke', t:'이번 주 대청소 큰 방 정리하기', m:st('onestroke.v1', 'weeklyRooms'), n:1},
       {g:'ink-garden', t:'컴퍼스 펜 끝으로 얼룩 200번 맞히기', m:st('inkgarden.v2', 'compassHits'), n:200},
       {g:'metronome', t:'좁은 판정으로 3곡 완주', m:st('metrorun.v1', 'tightPasses'), n:3},
@@ -783,6 +787,8 @@ h3{font-size:17px;margin:30px 4px 12px}
   (function(){
     const box = document.getElementById('news'); if(!box) return;
     const NEWS = [
+      {id:273, g:'one-stroke', ic:'🪶', t:'먼지 다시 쌓인 방', d:'날마다 이미 정리한 방 셋에 먼지가 다시 쌓여요. 힌트 없이 다시 정리하면 하나마다 힌트 +1'},
+      {id:273, g:'workshop', ic:'🌀', t:'새 적: 용수철 인형', d:'타일방·다락 기계실에서 몸을 움츠렸다 빨간 칸으로 쿵 뛰어내려요. 비켜나면 어지러워해서 1.5배로 맞아요'},
       {id:272, g:'ink-garden', ic:'💡', t:'새 보조: 스탠드 불빛', d:'주인공 둘레를 따뜻하게 비춰요. 불빛 안 적은 더 아프게 맞고, 막 쓰러지면 꽃이 더 피어요'},
       {id:272, g:'metronome', ic:'〰️', t:'새 음표: 글리산도', d:'4번 곡부터 긴 음표가 중간에 다른 줄로 미끄러져요. 누른 채 손을 옮겨 끝까지 이어 가요'},
       {id:271, g:'starshard', ic:'💣', t:'새 적: 지뢰 해골', d:'멀찍이 돌며 발밑에 뼈 지뢰를 깔아요. 밟으면 빨간 원이 생기니 0.5초 안에 빠져나가요'},

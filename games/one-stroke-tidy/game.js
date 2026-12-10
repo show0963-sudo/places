@@ -631,6 +631,7 @@ function win(){
     { const old = save.ghosts && save.ghosts[id], oldT = old ? old.t[old.t.length - 1] / 10 : Infinity;
       if(old && secs < oldT - .05){ save.stats.ghostWins = (save.stats.ghostWins || 0) + 1; if(save.stats.ghostWins >= 5) grant('ghost5'); unlockedNow.push(`최고 기록 유령을 ${(oldT - secs).toFixed(1)}초 앞질렀어요`); }
       if(secs < oldT){ save.ghosts = save.ghosts || {}; pathT.length = path.length; save.ghosts[id] = {p:path.slice(), t:pathT.slice()}; } }
+    checkDust(id);
     if(cur.dark){ save.darkDone = save.darkDone || {}; if(!save.darkDone[id]){ save.darkDone[id] = 1; const n = Object.keys(save.darkDone).length; save.stats.darkRooms = n; unlockedNow.push(`🔦 불 끄고 정리한 방 ${n}개`); grant('dark1'); if(n >= 12) grant('dark12'); if(n % 5 === 0){ save.hints++; unlockedNow.push('불 끄고 다섯 방 · 힌트 1개'); } } }
     if(bendGoal !== null){ const bn = bendsOf(path);
       if(bn <= bendGoal){ save.straight = save.straight || {}; if(!save.straight[id]){ save.straight[id] = 1; const n = Object.keys(save.straight).length; save.stats.straightRooms = n; unlockedNow.push(`↱ 곧은 길 배지! 꺾임 ${bn}번 (${n}번째)`); grant('straight1'); if(n >= 15) grant('straight15'); if(n % 5 === 0){ save.hints++; unlockedNow.push('곧은 길 배지 5개마다 힌트 +1'); } }
@@ -713,6 +714,25 @@ function checkOrders(){
   if(ch && o.done.every(Boolean)){ save.stats.orderDays = (save.stats.orderDays || 0) + 1; grant('orders1'); if(save.stats.orderDays >= 7) grant('orders7'); unlockedNow.push('📋 오늘 의뢰 셋을 모두 끝냈어요!'); }
   if(ch) persist();
 }
+// 먼지 다시 쌓인 방: 날마다 이미 정리한 방 셋에 먼지가 다시 쌓여요. 힌트 없이 다시 정리하면 하나마다 힌트 +1
+const DUST_N = 3;
+function ensureDust(){
+  const dk = todayKey(); if(save.dust && save.dust.d === dk) return save.dust;
+  const ids = Object.keys(save.stars || {}).filter(id => /^\d+-\d+$/.test(id) && save.stars[id] > 0 && !/^0-[0-2]$/.test(id) && WORLDS[+id.split('-')[0]] && WORLDS[+id.split('-')[0]].levels[+id.split('-')[1]]).sort();
+  let h = 7; for(const c of dk) h = (h * 33 + c.charCodeAt(0)) >>> 0; const pick = [];
+  while(pick.length < DUST_N && ids.length){ h = (h * 1103515245 + 12345) >>> 0; pick.push(ids.splice(h % ids.length, 1)[0]); }
+  save.dust = {d:dk, ids:pick.length >= DUST_N ? pick : [], done:[]}; persist(); return save.dust;
+}
+function dustHtml(){
+  const o = ensureDust(); if(!o.ids.length) return ''; const all = o.ids.every(id => o.done.includes(id));
+  return `<div class="dusty${all ? ' all' : ''}"><div class="oh"><b>🪶 먼지 다시 쌓인 방</b><span>${all ? '오늘 먼지는 다 털었어요' : '힌트 없이 다시 정리하면 하나마다 힌트 +1'}</span></div><div class="drow">` + o.ids.map(id => { const [wi, li] = id.split('-').map(Number), ok = o.done.includes(id); return `<button class="dchip${ok ? ' ok' : ''}" data-id="${id}">${ok ? '✓ ' : '🪶 '}${wi + 1}-${li + 1} <small>${WORLDS[wi].name}</small></button>`; }).join('') + '</div></div>';
+}
+function checkDust(id){
+  const o = ensureDust(); if(!o.ids.includes(id) || o.done.includes(id)) return;
+  if(hintsUsed > 0){ unlockedNow.push('🪶 먼지 쌓인 방은 힌트 없이 정리해야 털려요'); return; }
+  o.done.push(id); save.hints++; const n = save.stats.dustRooms = (save.stats.dustRooms || 0) + 1; unlockedNow.push(`🪶 먼지 다시 털었어요 · 힌트 +1 (${o.done.length}/${o.ids.length})`); grant('dust1'); if(n >= 30) grant('dust30');
+  if(o.done.length >= o.ids.length){ save.stats.dustDays = (save.stats.dustDays || 0) + 1; grant('dustAll'); unlockedNow.push('🪶 오늘 먼지 쌓인 방을 모두 털었어요!'); }
+}
 function ordersHtml(){
   const o = ensureOrders(), all = o.done.every(Boolean);
   return `<div class="orders${all ? ' all' : ''}"><div class="oh"><b>📋 오늘의 청소 의뢰</b><span>${all ? '모두 끝냈어요 · 내일 새 의뢰가 와요' : '하나 끝낼 때마다 힌트 +1'}</span></div>` + o.ids.map((id, j) => { const q = ORDERS[id], p = Math.max(0, orderProg(o, j)); return `<div class="orow${o.done[j] ? ' ok' : ''}"><i>${o.done[j] ? '✓' : ''}</i><span>${q.t(q.n)}</span><em>${o.done[j] ? '완료' : p + '/' + q.n}</em></div>`; }).join('') + '</div>';
@@ -781,6 +801,9 @@ const ACH = [
   {id:'straighter', name:'지름길 발견', desc:'정답 길보다 덜 꺾어서 방 정리하기'},
   {id:'master1', name:'완벽한 정리', desc:'한 방에서 별 셋·번개·곧은 길·불 끄고 배지를 모두 모으기'},
   {id:'master5', name:'청소의 왕', desc:'완벽 정리한 방 5개 만들기'},
+  {id:'dust1', name:'먼지 털이', desc:'먼지 다시 쌓인 방을 힌트 없이 다시 정리하기'},
+  {id:'dustAll', name:'오늘 먼지 끝', desc:'하루에 먼지 쌓인 방 셋을 모두 털기'},
+  {id:'dust30', name:'부지런한 손', desc:'먼지 다시 쌓인 방 30개 털기'},
   {id:'diary10', name:'추억 넘겨 보기', desc:'청소 일기에서 서로 다른 방 10개의 붓길 다시 보기'},
   {id:'rev15', name:'거울 속 청소부', desc:'서로 다른 방 15개를 거꾸로 청소하기'},
   {id:'pathPic', name:'내 붓길 액자', desc:'다 푼 방의 붓길을 그림으로 저장하기'},
@@ -1340,7 +1363,8 @@ $('playBtn').onclick = () => {
 };
 $('dailyBtn').onclick = () => { audio(); sfx('ui'); startLevel(0, 0, true); };
 function renderWorlds(){
-  const box = $('worlds'); box.innerHTML = ordersHtml() + weeklyHtml(); $('weeklyBtn').onclick = startWeekly;
+  const box = $('worlds'); box.innerHTML = ordersHtml() + weeklyHtml() + dustHtml(); $('weeklyBtn').onclick = startWeekly;
+  box.querySelectorAll('.dchip').forEach(b => b.onclick = () => { const [wi, li] = b.dataset.id.split('-').map(Number); if(!levelUnlocked(wi, li)){ sfx('bad'); return; } sfx('ui'); startLevel(wi, li); });
   const ts = totalStars();
   WORLDS.forEach((w, wi) => {
     const ok = ts >= w.need, got = w.levels.reduce((s, _, li) => s + (save.stars[wi + '-' + li] || 0), 0);
@@ -1373,7 +1397,8 @@ function openLevels(wi){
     const ok = levelUnlocked(wi, li), s = save.stars[wi + '-' + li] || 0;
     const b = document.createElement('button');
     b.className = 'lvl' + (s ? ' done' : '') + (ok ? '' : ' locked') + (save.last === wi + '-' + li ? ' cur' : '');
-    b.innerHTML = `${save.fast && save.fast[wi + '-' + li] ? '<i class="bolt">⚡</i>' : ''}${li + 1}<span class="st">${ok ? [0, 1, 2].map(i => i < s ? STAR : STAR_OFF).join('') : ''}</span>`;
+    const dz = save.dust && save.dust.d === todayKey() && save.dust.ids.includes(wi + '-' + li) && !save.dust.done.includes(wi + '-' + li);
+    b.innerHTML = `${dz ? '<i class="dustb">🪶</i>' : ''}${save.fast && save.fast[wi + '-' + li] ? '<i class="bolt">⚡</i>' : ''}${li + 1}<span class="st">${ok ? [0, 1, 2].map(i => i < s ? STAR : STAR_OFF).join('') : ''}</span>`;
     b.onclick = () => { if(!ok){ sfx('bad'); return; } sfx('ui'); startLevel(wi, li); };
     box.appendChild(b);
   });
