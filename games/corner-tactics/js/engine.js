@@ -22,6 +22,9 @@ export const ACT = {
   3: { name: '가라앉은 왕도', grass: 0x9cc4b0, grass2: 0x86b2a0, sky: [0x1f2f4e, 0x7fb6d0], fog: 0x9ab8c8, key: 0xe6f0ff, fill: 0x6a8ad8, table: 0x1e2228, edge: 0xd8e4ea, outer: 0x5f8a86, tree: 0x5f9a7a, quick: 0x5a6a60,
        decor: ['building_destroyed', 'building_castle_blue', 'building_home_A_blue', 'building_well_blue', 'flag_blue'], treeK: 0.18,
        tuft: [0x5f9a80, 0x78b098], bloom: [0xff8a9a, 0x9fe8ff, 0xfff0c0], mote: { col: 0x9ff4ff, rise: 0.18, drift: 0.2, n: 55, size: 0.13, blink: true }, hemi: [0xd8ecff, 0x405a60, 1.15], rimC: 0x7fd8ff, exp: 1.0 },
+  5: { name: '잿불 화산', grass: 0x8a7a6a, grass2: 0x7a6a5c, sky: [0x1a0e0c, 0xc8502a], fog: 0x8a4a34, key: 0xffc08a, fill: 0x8a5ad8, table: 0x140c0a, edge: 0xd8b8a0, outer: 0x3a1e16, tree: 0x5a5a3a, quick: 0x4a3020,
+       decor: ['building_destroyed', 'building_tower_A_red', 'flag_red', 'tent', 'barrel'], treeK: 0.06,
+       tuft: [0x6a5a40, 0x8a6a40], bloom: [0xff6a2a, 0xffb040, 0x4a3a30], mote: { col: 0xff8a3a, rise: 0.55, drift: 0.2, n: 90, size: 0.12, blink: true }, hemi: [0xffd8c0, 0x4a2418, 1.1], rimC: 0xff7a3a, exp: 1.05 },
   4: { name: '별의 첨탑', grass: 0xa8b2cf, grass2: 0x949dbf, sky: [0x150f30, 0x6a5aa8], fog: 0x6a6098, key: 0xece4ff, fill: 0x8a6ad8, table: 0x120e1c, edge: 0xd8d0f0, outer: 0x2e2a52, tree: 0x6a7ab0, quick: 0x4a4a6a,
        decor: ['building_tower_A_red', 'building_castle_blue', 'flag_blue', 'building_church_red', 'building_destroyed'], treeK: 0.12,
        tuft: [0x8a90c0, 0xa8b0d8], bloom: [0xe8dcff, 0x9fe8ff, 0xffd27a], mote: { col: 0xd8ccff, rise: 0.25, drift: 0.15, n: 80, size: 0.12, blink: true }, hemi: [0xe0d8ff, 0x3a3060, 1.15], rimC: 0xb89cff, exp: 1.0 },
@@ -103,7 +106,7 @@ function dressGear(c, gear){
       continue;
     }
     const part = E.parts[it.mesh]; let obj = null;
-    if(part){ const bone = c.root.getObjectByName(part.bone); if(!bone) continue; obj = part.mesh.clone(true); bone.add(obj); if(c.look && c.bodyMap) obj.traverse(o => { if(o.isMesh && o.material.map && o.material.map.image === c.bodyMap.image){ o.material = o.material.clone(); o.material.map = lookTex(c.model, c.bodyMap, c.look); } }); }
+    if(part){ const bone = c.root.getObjectByName(part.bone); if(!bone) continue; obj = part.mesh.clone(true); bone.add(obj); if(c.look && c.bodyMap) obj.traverse(o => { if(o.isMesh && o.material.map && o.material.map.image === c.bodyMap.image){ o.material = o.material.clone(); o.material.map = lookTex(c.model, c.bodyMap, c.look); } else if(o.isMesh && o.material.map && it.slot === 'cape'){ o.material = o.material.clone(); o.material.map = lookTex(c.model + '#' + o.material.map.uuid, o.material.map, c.look); } }); }
     else if(E.props[it.mesh]){ obj = c.addItem(it.mesh, it.slot === 'off' ? c.slotL : c.slotR); if(!obj) continue; }
     else continue;
     const hex = it.ex && EXCL[it.ex] ? EXCL[it.ex].hex : it.set && SETS[it.set] ? SETS[it.set].hex : undefined;
@@ -311,7 +314,7 @@ export function buildBoard(battle, actNo = 1, seed = 3){
     else { B.add('hex_grass', x, 0, z, 0, S, tint); }
     E.tileY.set(key(t.q, t.r), y + TOP);
     if(t.t === 'forest') B.add(rand() < 0.5 ? 'trees_A_medium' : 'trees_B_medium', x, y + TOP * 0.2, z, rand() * 6, S * 0.85, A.tree || A.grass);
-    if(t.t === 'rock') B.add(rand() < 0.5 ? 'mountain_C_grass' : 'mountain_B', x, y, z, rand() * 6, S * 0.75, A.grass);
+    if(t.t === 'rock' && !t.vent) B.add(rand() < 0.5 ? 'mountain_C_grass' : 'mountain_B', x, y, z, rand() * 6, S * 0.75, A.grass);
     if(t.t === 'shallow' && rand() < 0.3) B.add('waterlily_A', x, -0.08, z, rand() * 6, S);
   }
   // 칸 가장자리 풀 무더기·꽃·조약돌 (칸 가운데는 비워 둬요)
@@ -438,6 +441,25 @@ function updateFlyers(){ for(let i = flyers.length - 1; i >= 0; i--){ const f = 
   if(k >= 1){ E.scene.remove(f.gem); for(const sp of f.trail){ E.scene.remove(sp); sp.material.dispose(); } flyers.splice(i, 1); } } }
 function updateStars(t){ updateFlyers(); for(const g of starG.children){ const k = g.userData; k.gem.rotation.y = t * 1.6 + k.ph; k.gem.position.y = 1.05 + Math.sin(t * 2 + k.ph) * 0.12; k.fill.material.opacity = 0.45 + Math.sin(t * 3 + k.ph) * 0.12; if(k.pil){ k.pil.material.opacity = 0.5 + Math.sin(t * 2.2 + k.ph) * 0.2; k.pil.scale.set(1, 0.9 + Math.sin(t * 1.7 + k.ph) * 0.1, 1); }
   if(k.pop !== undefined && k.pop < 0){ k.pop += 0.016; g.scale.setScalar(0.01); } else if(k.pop !== undefined){ k.pop += 0.016; const p = Math.max(0, Math.min(1, k.pop * 2.5)); g.scale.setScalar(0.3 + 0.7 * p + Math.sin(p * Math.PI) * 0.3); if(p >= 1) delete k.pop; } } }
+// 분화구: 검은 돌 원뿔 + 붉은 분화구, 달아오르면 둘레 칸이 주황으로 깜빡여요
+const ventG = new THREE.Group(); const ventHotG = new THREE.Group(); let ventHotT = 0;
+const ventRock = new THREE.MeshStandardMaterial({ color: 0x2a2220, roughness: 0.9, flatShading: true });
+const ventLava = new THREE.MeshStandardMaterial({ color: 0xc83a08, emissive: 0xff3a00, emissiveIntensity: 0.8 });
+export function setVents(list){
+  if(!ventG.parent) E.scene.add(ventG); if(!ventHotG.parent) E.scene.add(ventHotG);
+  while(ventG.children.length) ventG.remove(ventG.children[0]); while(ventHotG.children.length){ const c = ventHotG.children.pop(); c.material.dispose(); }
+  for(const h of list || []){ const { x, z } = hexPos(h.q, h.r); const y = hexY(h.q, h.r); const g = new THREE.Group(); g.position.set(x, y, z);
+    const cone = new THREE.Mesh(new THREE.CylinderGeometry(0.32, 0.82, 0.75, 7, 1), ventRock); cone.position.y = 0.37; cone.castShadow = true; g.add(cone);
+    const lava = new THREE.Mesh(new THREE.CircleGeometry(0.3, 12), ventLava); lava.rotation.x = -Math.PI / 2; lava.position.y = 0.76; g.add(lava);
+    const pl = new THREE.PointLight(0xff6a2a, 3, 4, 1.6); pl.position.y = 1.0; g.add(pl); g.userData.pl = pl;
+    ventG.add(g); }
+}
+export function setVentHot(hexes){
+  while(ventHotG.children.length){ const c = ventHotG.children.pop(); c.material.dispose(); }
+  for(const h of hexes || []){ const { x, z } = hexPos(h.q, h.r); const m = new THREE.Mesh(hexGeo, new THREE.MeshBasicMaterial({ color: 0xff2a00, transparent: true, opacity: 0.5, depthWrite: false })); m.position.set(x, hexY(h.q, h.r) + 0.05, z); ventHotG.add(m); const l = new THREE.Line(hexLine, new THREE.LineBasicMaterial({ color: 0xfff0c0, transparent: true, opacity: 0.95 })); l.position.set(x, hexY(h.q, h.r) + 0.07, z); ventHotG.add(l); }
+}
+function updateVents(t){ const hot = ventHotG.children.length > 0; for(const g of ventG.children){ g.userData.pl.intensity = hot ? 6 + Math.sin(t * 14) * 3 : 2.5 + Math.sin(t * 2 + g.position.x) * 0.6; g.position.y = g.userData.y0 === undefined ? (g.userData.y0 = g.position.y) : g.userData.y0 + (hot ? Math.sin(t * 40) * 0.02 : 0); }
+  ventLava.emissiveIntensity = hot ? 1.4 + Math.sin(t * 10) * 0.5 : 0.75; for(const m of ventHotG.children) m.material.opacity = m.isLine ? 0.6 + Math.sin(t * 7) * 0.35 : 0.42 + Math.sin(t * 7) * 0.18; }
 // 보스 표시: 떠 있는 왕관 + 후광 고리 + 발밑 문양
 const bossDecos = [];
 export function bossDeco(ch, color = 0xffd27a, head = 1.75){
@@ -453,7 +475,7 @@ export function bossDeco(ch, color = 0xffd27a, head = 1.75){
   bossDecos.push({ g, halo, sig, ch });
 }
 function updateBossDecos(t){ for(let i = bossDecos.length - 1; i >= 0; i--){ const d = bossDecos[i]; if(!d.ch.obj.parent){ bossDecos.splice(i, 1); continue; } d.g.rotation.y = t * 0.8; d.g.position.y = d.g.userData.top + Math.sin(t * 2) * 0.05; d.halo.material.opacity = 0.6 + Math.sin(t * 3) * 0.25; d.sig.rotation.z = t * 0.4; d.sig.material.opacity = 0.35 + Math.sin(t * 2.4) * 0.15; } }
-export function updateTele(t){ updateStars(t); updateBossDecos(t); if(!teleG.children.length) return; const k = (t * 1.2) % 1; for(const c of teleG.children){ if(c.userData.shrink){ c.scale.setScalar(1.1 - k * 0.55); c.material.opacity = 0.3 + k * 0.7; } else c.material.opacity = 0.5 + Math.sin(t * 6) * 0.15; } }
+export function updateTele(t){ updateStars(t); updateBossDecos(t); updateVents(t); if(!teleG.children.length) return; const k = (t * 1.2) % 1; for(const c of teleG.children){ if(c.userData.shrink){ c.scale.setScalar(1.1 - k * 0.55); c.material.opacity = 0.3 + k * 0.7; } else c.material.opacity = 0.5 + Math.sin(t * 6) * 0.15; } }
 const surfMats = {
   oil: new THREE.MeshStandardMaterial({ color: 0x6b4a22, roughness: 0.08, metalness: 0.45, transparent: true, opacity: 0.72 }),
   water: new THREE.MeshStandardMaterial({ color: 0x58b7e8, roughness: 0.1, metalness: 0.1, transparent: true, opacity: 0.7 }),
