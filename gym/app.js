@@ -1375,7 +1375,7 @@ function renderPlan(){
       <div class="chips">${[1,2,3,4,5,6,0].map(d => `<button class="chip ${settings.days.includes(d)?'on':''}" data-wd="${d}">${WD[d]}</button>`).join('')}</div>
       <div class="fgrid" style="margin-top:12px"><label class="f"><span class="lt">시작 시간</span><input type="time" id="ptime" value="${esc(settings.time)}"></label>
       <label class="f"><span class="lt">한 번에</span><select id="pmin">${[20,30,45,60,75,90].map(m => `<option value="${m}" ${settings.minutes===m?'selected':''}>${m}분</option>`).join('')}</select></label></div>
-      <h3>다음 7일</h3><div class="list">${next.map(d => { const ty=d===t?todayType():dayTypeFor(d), bz=busyOn(d); return `<div class="li"><div class="when"><b>${parseYmd(d).getDate()}</b><small>${WD[parseYmd(d).getDay()]}</small></div><div class="grow"><b>${ty?esc(D.DAYS[ty].n):'쉬는 날'}</b><small>${ty?`${esc(settings.time)}, ${settings.minutes}분`:'가벼운 스트레칭 추천'}${bz.length?` · 겹치는 일정: ${bz.map(b => esc(b.title)).join(', ')}`:''}</small></div>${ty?'<span class="tag acc">운동</span>':''}</div>`; }).join('')}</div>
+      <h3>다음 7일</h3><div class="list">${next.map(d => { const ty=d===t?todayType():dayTypeFor(d), bz=busyOn(d); return `<div class="li"><div class="when"><b>${parseYmd(d).getDate()}</b><small>${WD[parseYmd(d).getDay()]}</small></div><div class="grow"><b>${ty?esc(D.DAYS[ty].n):'쉬는 날'}</b><small>${ty?`${esc(settings.time)}, ${settings.minutes}분`:'가벼운 스트레칭 추천'}${bz.length?` · 겹치는 일정: ${bz.map(b => esc(b.title)).join(', ')}`:''}</small></div>${ty?`<button class="btn sm ghost pv-go" data-pv="${d}" aria-label="${fmtDay(d)} 운동 미리 보기">미리 보기 ›</button>`:''}</div>`; }).join('')}</div>
     </div>
   </div><div>
     <div class="card"><div class="spread"><h2>${Y}년 ${M}월</h2><div class="row"><button class="btn sm ghost" data-cm="-1" aria-label="이전 달">이전</button><button class="btn sm ghost" data-cm="1" aria-label="다음 달">다음</button></div></div>
@@ -1391,12 +1391,24 @@ function renderPlan(){
   $('#pmin',v).onchange = e => { settings.minutes=+e.target.value; saveSettings(); renderPlan(); };
   $$('[data-cm]',v).forEach(b => b.onclick = () => { const d=new Date(Y, M-1+(+b.dataset.cm), 1); S.calMonth=`${d.getFullYear()}-${pad(d.getMonth()+1)}`; renderPlan(); });
   $$('[data-day]',v).forEach(b => b.onclick = () => dayDetail(b.dataset.day));
+  $$('[data-pv]',v).forEach(b => b.onclick = () => dayDetail(b.dataset.pv));
   $('#icsOut',v).onclick = exportICS; $('#icsIn2',v).onclick = () => $('#icsIn').click();
   $('#busyClr',v) && ($('#busyClr',v).onclick = () => { S.busy=[]; LS.set('busy', S.busy); renderPlan(); });
 }
+/* ---------- 운동 미리 보기: 앞으로 할 날의 동작·세트·추천 무게를 미리 보여 줘요(오늘 기록 기준) */
+function planPreviewHtml(d){ const t=today(), ty=d===t?todayType():dayTypeFor(d); if(!ty) return '';
+  const P=buildPlan(ty,d); if(!P.items.length) return `<p class="sub">${esc(D.DAYS[ty].n)} 운동을 할 날이에요.</p>`;
+  let sets=0; const gs=[]; prHint.n=0;
+  const rows=P.items.map((x,j) => { const e=EXK[x.k], r=rx(e), kg=suggestKg(e); sets+=r.sets||1; if(!gs.includes(e.g)) gs.push(e.g);
+    const ls=lastSets(x.k), last=ls&&ls.length?ls.reduce((a,b) => ((b.kg||0)*100+(b.reps||0))>((a.kg||0)*100+(a.reps||0))?b:a):null;
+    return `<li><span class="pn">${j+1}</span><div class="grow"><b>${esc(e.n)}</b><small>${D.GROUPS[e.g]} · ${r.sets>1?`${r.sets}세트 × `:''}${r.lo?`${r.lo}~`:''}${r.target}${r.unit}${kg?` · ${kg}kg`:''}${x.fin?' · 마무리':''}${r.pg?` · <span class="pg-tag">프로그램 ${r.pg}주차</span>`:''}${prHint(e,kg,r)}</small>${last?`<small class="muted">지난번 ${last.kg?`${last.kg}kg × `:''}${last.reps}${e.u==='sec'?'초':e.u==='min'?'분':'회'}</small>`:`<small class="muted">처음 해 보는 동작이에요</small>`}</div></li>`; }).join('');
+  const days=Math.round((parseYmd(d)-parseYmd(t))/864e5), when=days===0?'오늘':days===1?'내일':`${days}일 뒤`;
+  return `<p class="sub">${when} <b>${esc(P.name)}</b> · ${P.items.length}동작 ${sets}세트 · 약 ${P.min}분 · ${gs.map(g => D.GROUPS[g]).join('·')}</p>
+    <ol class="plan pv-plan">${rows}</ol><p class="small muted" style="margin:8px 0 0">추천 무게는 지금까지 기록으로 계산했어요. 그 사이 운동하면 저절로 바뀌어요.</p>`; }
+window.planPreviewHtml=planPreviewHtml;
 function dayDetail(d){
   const L=S.logs.filter(l => l.date===d), ty=dayTypeFor(d);
-  openSheet(`<h2>${fmtDay(d)}</h2>${L.length?L.map(l => `<div class="li"><div class="grow"><b>${esc(l.name)}</b><small>${l.dur}분 · ${l.type==='sport'?esc(l.sub||''):`운동량 ${num(l.vol)}kg`} · ${num(l.kcal)}kcal</small><small>${l.items.map(it => esc(EXK[it.k]?EXK[it.k].n:it.k)).join(', ')}</small>${l.mood||l.note?`<small>${l.mood?moodOf(l.mood)[1]+' '+moodOf(l.mood)[2]:''}${l.mood&&l.note?' · ':''}${l.note?'“'+esc(l.note)+'”':''}</small>`:''}</div><button class="btn sm danger" data-del="${l.id}">지우기</button></div>`).join(''):`<p class="sub">${ty?`${esc(D.DAYS[ty].n)} 운동을 할 날이에요.`:'운동 기록이 없어요.'}</p>`}
+  openSheet(`<h2>${fmtDay(d)}</h2>${L.length?L.map(l => `<div class="li"><div class="grow"><b>${esc(l.name)}</b><small>${l.dur}분 · ${l.type==='sport'?esc(l.sub||''):`운동량 ${num(l.vol)}kg`} · ${num(l.kcal)}kcal</small><small>${l.items.map(it => esc(EXK[it.k]?EXK[it.k].n:it.k)).join(', ')}</small>${l.mood||l.note?`<small>${l.mood?moodOf(l.mood)[1]+' '+moodOf(l.mood)[2]:''}${l.mood&&l.note?' · ':''}${l.note?'“'+esc(l.note)+'”':''}</small>`:''}</div><button class="btn sm danger" data-del="${l.id}">지우기</button></div>`).join(''):(ty&&d>=today()?planPreviewHtml(d):`<p class="sub">${ty?`${esc(D.DAYS[ty].n)} 운동을 할 날이에요.`:'운동 기록이 없어요.'}</p>`)}
     <div class="foot"><button class="btn ghost" id="dx">닫기</button></div>`, s => { $('#dx',s).onclick=closeSheet;
     $$('[data-del]',s).forEach(b => b.onclick = () => { if(!confirmInline(b, '지울까요?')) return; S.logs=S.logs.filter(l => l.id!==b.dataset.del); saveLogs(); closeSheet(); render(); toast('지웠어요'); }); });
 }
