@@ -72,6 +72,7 @@ export const sfx = {
   icewall(){ [1568, 2093, 2637].forEach((f, i) => tone(f, 0.5, { type: 'sine', vol: 0.09, at: i * 0.04 })); noise(0.25, { vol: 0.22, freq: 5200, q: 3, slide: 0.6 }); thump(180, 0.2, 0.2); },
   shatter(){ for(let i = 0; i < 6; i++) tone(1800 + Math.random() * 2200, 0.18, { type: 'triangle', vol: 0.06, at: i * 0.025 }); noise(0.35, { vol: 0.3, freq: 4200, q: 1.2, slide: 0.4 }); thump(120, 0.25, 0.35); },
   crystal(){ [880, 1109, 1319, 1760, 2217].forEach((f, i) => tone(f, 0.9, { type: 'sine', vol: 0.07, at: i * 0.06, attack: 0.02 })); tone(440, 1.0, { type: 'triangle', vol: 0.05, attack: 0.1 }); },
+  dawn(){ [523, 659, 784, 1047].forEach((f, i) => tone(f, 0.9, { type: 'sine', vol: 0.06, at: i * 0.12 })); noise(1.0, { vol: 0.05, freq: 5000, type: 'highpass', at: 0.1 }); },
   ember(){ noise(0.9, { vol: 0.18, freq: 2400, type: 'bandpass', q: 0.8, slide: 0.5 }); for(let i = 0; i < 6; i++) noise(0.04, { vol: 0.1, freq: 3000 + i * 400, q: 6, at: 0.1 + i * 0.11 }); tone(220, 0.6, { type: 'sawtooth', vol: 0.04, slide: 0.6 }); },
   flag(){ noise(0.35, { vol: 0.14, freq: 1200, type: 'bandpass', q: 1.2, slide: 1.4 }); [392, 523, 659].forEach((f, i) => tone(f, 0.35, { type: 'triangle', vol: 0.07, at: 0.08 + i * 0.07 })); thump(80, 0.3, 0.3); },
   rumble(){ noise(1.3, { vol: 0.35, freq: 90, type: 'lowpass', slide: 1.5 }); thump(55, 1.0, 0.35); for(let i = 0; i < 4; i++) noise(0.06, { vol: 0.12, freq: 1600, q: 4, at: 0.2 + i * 0.18 }); },
