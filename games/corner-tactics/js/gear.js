@@ -92,6 +92,7 @@ export const EXCL = {
   garam: { base: 'w_cbow', name: '별사냥 석궁', fx: 'star', hex: 0x6fd6ff, sk: { shoot: { range: 1 }, markrain: { pow: 3 } }, t: '사격 사거리 +1, 표식 화살비 위력 +3' },
   nuri:  { base: 'w_wand', name: '물안개 가지', fx: 'water', hex: 0x4fc3f7, sk: { splash: { pow: 3 }, flood: { heal: 6 } }, t: '물줄기 위력 +3, 치유의 밀물 회복 +6' },
   taeo:  { base: 'w_axe', name: '해오름 도끼', fx: 'sun', hex: 0xffb020, sk: { shove: { pushX: 1 }, quake: { pow: 3 } }, t: '어깨 밀기 밀치기 +1칸, 지진 위력 +3' },
+  haneul:{ base: 'w_sword', name: '뇌운 검', fx: 'storm', hex: 0x7fd8ff, sk: { jolt: { pow: 3 }, tempest: { range: 1 } }, t: '번개 베기 위력 +3, 폭풍 낙뢰 사거리 +1' },
   raon:  { base: 'w_staff', name: '달시계 지팡이', fx: 'moon', hex: 0xb9a6ff, sk: { starbolt: { echo: 200 }, timewarp: { cd: 1 } }, t: '별똥 화살 쓰면 게이지 +20%, 시간 비틀기 대기 −1' },
 };
 export function makeExclusive(hid, ilv){ const e = EXCL[hid]; const it = makeItem(e.base, 4, ilv); it.ex = hid; it.aff.push(['atk', 2]); return it; }
@@ -141,6 +142,7 @@ export const STARTER = {
   nuri: ['w_wand', 'o_book', null, 'c_mage'],
   taeo: ['w_axe', 'o_wood', 'h_fur', 'c_barb'],
   raon: ['w_staff', 'o_book', null, 'c_mage'],
+  haneul: ['w_sword', 'o_knife', 'h_helm', 'c_knight'],
 };
 
 /* ---------- 영웅 성장: 레벨 · 등급(★) · 기술 ---------- */

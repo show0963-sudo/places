@@ -247,18 +247,31 @@ async function finishSession(){
   s.end=Date.now(); const st=sessionStats(s);
   const prs=[]; s.items.forEach(it => { const e=EXK[it.k]; if(!e.w) return; it.sets.filter(x => x.done && +x.kg>0).forEach(x => { const v1=e1rm(+x.kg, +x.reps); const best=bestE1(it.k); if(v1>best+0.01 && !prs.some(p => p.k===it.k)) prs.push({k:it.k, kg:+x.kg, reps:+x.reps}); }); });
   const log={id:s.id, date:s.date, type:s.type, name:s.name, start:s.start, end:s.end, dur:Math.max(1,st.dur), vol:st.vol, kcal:st.kcal, items:s.items.map(it => ({k:it.k, sets:it.sets.filter(x => x.done).map(x => ({kg:+x.kg||0, reps:+x.reps||0, done:true}))})).filter(it => it.sets.length)};
+  const lg0=lgScoreOf(), st0=streakInfo().n;
   S.logs.push(log); saveLogs(); S.session=null; saveSession(); stopTimer(); wakeLock && wakeLock.release().catch(()=>{});
   syncLink();
+  const lg1=lgScoreOf(), st1=streakInfo().n, cool=coolDown(log), wg=[...new Set(log.items.map(it => EXK[it.k] && EXK[it.k].g).filter(g => REC_G.includes(g)))];
   let ranked=''; if(settings.autoRank && await sbUser()) ranked = await submitRank().then(() => '이번 주 기록을 랭킹에 올렸어요.').catch(e => '랭킹 올리기: '+e.message);
   openSheet(`<h2>수고했어요</h2><p class="sub">${esc(log.name)}, ${fmtDay(log.date)}</p>
     <div class="stats"><div class="stat"><small>시간</small><b>${log.dur}<em>분</em></b></div><div class="stat"><small>운동량</small><b>${num(log.vol)}<em>kg</em></b></div><div class="stat"><small>열량</small><b>${num(log.kcal)}<em>kcal</em></b></div></div>
     ${prs.length?`<h3>새 최고 기록</h3><div class="chips">${prs.map(p => `<span class="tag ok">${esc(EXK[p.k].n)} ${p.kg}kg × ${p.reps}</span>`).join('')}</div>`:''}
+    <div class="fin-lines"><div><b>리그 점수 +${num(Math.max(0, Math.round(lg1-lg0)))}</b><small>이번 주 ${num(Math.round(lg1))}점 · ${esc(LG_TIERS[lgState().tier])}</small></div>${st1>st0?`<div><b>연속 ${st1}일</b><small>${st1>=7?'한 주를 꽉 채웠어요':'내일도 이어 가요'}</small></div>`:''}</div>
+    ${wg.length?`<p class="small" style="margin:10px 0 0">${josa(wg.map(g => D.GROUPS[g]).join('·'),'은','는')} 하루이틀 쉬어 가면 더 좋아요. 다음 운동은 다른 부위가 개운해요.</p>`:''}
+    ${cool.length?`<h3>마무리 스트레칭</h3><div class="list">${cool.map(e => `<div class="li"><div class="grow"><b>${esc(e.n)}</b><small>${esc((e.cue||[])[0]||'')}</small></div><small class="muted">${e.u==='sec'?'30초':'10회'}</small></div>`).join('')}</div>`:''}
     <p class="small muted">${ranked || (sbOn()?'로그인하면 이번 주 운동량이 랭킹에 올라가요.':'')}</p>
-    <div class="foot"><button class="btn" id="shareRes">${ico('share')}나누기</button><button class="btn primary" id="okRes">확인</button></div>`, sh => {
+    <div class="foot"><button class="btn" id="imgRes">이미지</button><button class="btn" id="shareRes">${ico('share')}나누기</button><button class="btn primary" id="okRes">확인</button></div>`, sh => {
     $('#okRes',sh).onclick = () => { closeSheet(); renderToday(); };
+    $('#imgRes',sh).onclick = async () => { if(!window.NookShare) return toast('잠시 뒤 다시 눌러 주세요'); try{
+      const r=await NookShare.save({room:'운동방', title:log.name, sub:`${fmtDay(log.date)} · ${LG_TIERS[lgState().tier]} 리그`, file:`gym-${log.date}`,
+        stats:[['시간', log.dur+'분', ''], ['운동량', num(log.vol)+'kg', ''], ['열량', num(log.kcal)+'kcal', ''], ['리그 점수', '+'+num(Math.max(0, Math.round(lg1-lg0))), `이번 주 ${num(Math.round(lg1))}점`]],
+        rowsTitle: prs.length?'새 최고 기록':'오늘 한 동작', rows: prs.length? prs.map(p => [EXK[p.k].n, `${p.kg}kg × ${p.reps}`, '새 기록']) : log.items.slice(0,3).map(it => [EXK[it.k].n, `${it.sets.length}세트 · ${it.sets.reduce((a,x) => a+(+x.reps||0), 0)}${EXK[it.k].u==='sec'?'초':'회'}${it.sets.some(x => +x.kg>0)?` · 최고 ${Math.max(...it.sets.map(x => +x.kg||0))}kg`:''}`, ''])});
+      if(r==='saved') toast('이미지를 저장했어요'); }catch(e){ toast(e.message); } };
     $('#shareRes',sh).onclick = () => shareText(`블레스 누크 운동방: ${log.name} ${log.dur}분, 운동량 ${num(log.vol)}kg${prs.length?`, 새 기록 ${prs.map(p => EXK[p.k].n+' '+p.kg+'kg').join(', ')}`:''}`);
   });
 }
+function coolDown(log){ const M=D.EX.filter(e => e.g==='mobility'), by=Object.fromEntries(M.map(e => [e.k, e])), want=[];
+  const gs=new Set(log.items.map(it => EXK[it.k] && EXK[it.k].g)); if(gs.has('legs')||gs.has('glute')) want.push('hamstretch','hipopen'); if(gs.has('back')||gs.has('core')||gs.has('chest')||gs.has('shoulder')||gs.has('arm')) want.push('catcow');
+  return [...new Set(want)].map(k => by[k]).filter(Boolean).slice(0,2); }
 function bestE1(k, excludeId){ let b=0; S.logs.forEach(l => { if(l.id===excludeId) return; l.items.forEach(it => { if(it.k===k) it.sets.forEach(s => { if(+s.kg>0) b=Math.max(b, e1rm(+s.kg, +s.reps)); }); }); }); return b; }
 
 /* ---------- 자세 도우미: 오늘 운동을 한 흐름으로 (시범+카메라 → 저절로 저장 → 쉬는 시간 → 다음 세트·동작 → 종목 연습 → 기록) ---------- */
@@ -921,6 +934,7 @@ function recovery(t=today()){ const f=Object.fromEntries(REC_G.map(g => [g, 0]))
     (l.items||[]).forEach(it => { const e=EXK[it.k]; if(!e) return; const n=(it.sets||[]).length*W[d]; const add=(g,m) => { if(g in f) f[g]+=n*m; };
       add(e.g, 1); if(e.p==='push'){ add('shoulder', .4); add('arm', .3); } if(e.p==='pull') add('arm', .4); if(['squat','hinge','lunge'].includes(e.p)){ add('glute', .6); add('legs', e.g==='glute'?.6:0); } if(e.p==='hinge') add('back', .3); }); });
   for(const g in f) f[g]=Math.min(1, f[g]/8); return f; }
+const josa=(w,a,b) => { const c=w.charCodeAt(w.length-1)-0xAC00; return w+(c>=0&&c<11172&&c%28?a:b); };
 function recColor(v){ return v>=.6?'var(--danger)':v>=.25?'var(--warn)':'var(--ok)'; }
 function recBody(f, back){ const c=g => `fill="${recColor(f[g])}" fill-opacity="${(.22+f[g]*.6).toFixed(2)}" data-g="${g}"`;
   return `<svg viewBox="0 0 120 214" class="rec-body" aria-hidden="true"><circle cx="60" cy="22" r="14" class="rb-n"/>
@@ -935,8 +949,8 @@ function recoveryCardHtml(plan){ const f=recovery(), any=Object.values(f).some(v
   const planG=[...new Set(((plan&&plan.items)||[]).map(x => EXK[x.k] && EXK[x.k].g))].filter(g => tired.includes(g));
   const msg=!any?'최근 4일 기록이 없어서 모든 부위가 개운해요. 오늘 짜 둔 운동을 마음껏 해 보세요.'
     : planG.length?`오늘 짜 둔 ${planG.map(g => D.GROUPS[g]).join('·')} 운동은 아직 피로가 남아 있어요. 무게를 조금 낮추거나 마지막 세트를 줄여 보세요.`
-    : tired.length?`${tired.map(g => D.GROUPS[g]).join('·')}는 쉬어 가는 중이에요. ${fresh.length?`${fresh.slice(0,3).map(g => D.GROUPS[g]).join('·')}는 개운해요.`:''}`
-    : `모든 부위가 괜찮아요. ${fresh.length?`특히 ${fresh.slice(0,3).map(g => D.GROUPS[g]).join('·')}가 개운해요.`:''}`;
+    : tired.length?`${josa(tired.map(g => D.GROUPS[g]).join('·'),'은','는')} 쉬어 가는 중이에요. ${fresh.length?`${josa(fresh.slice(0,3).map(g => D.GROUPS[g]).join('·'),'은','는')} 개운해요.`:''}`
+    : `모든 부위가 괜찮아요. ${fresh.length?`특히 ${josa(fresh.slice(0,3).map(g => D.GROUPS[g]).join('·'),'이','가')} 개운해요.`:''}`;
   return `<div class="card rec-card"><h2>부위별 회복 ${tip('최근 4일 동안 마친 세트를 부위마다 더했어요. 어제 한 세트는 오늘의 65%, 사흘 전은 15%만 셉니다. 빨강은 쉬어 가요, 주황은 회복 중, 초록은 개운해요.')}</h2>
     <div class="rec-wrap"><figure>${recBody(f,false)}<figcaption>앞</figcaption></figure><figure>${recBody(f,true)}<figcaption>뒤</figcaption></figure>
       <ul class="rec-list">${REC_G.map(g => `<li><i style="background:${recColor(f[g])};opacity:${(.35+f[g]*.65).toFixed(2)}"></i>${D.GROUPS[g]}<b>${f[g]>=.6?'쉬어 가요':f[g]>=.25?'회복 중':'개운해요'}</b></li>`).join('')}</ul></div>
@@ -1103,6 +1117,6 @@ function start(){
   NL && NL.onChange(() => { if(S.tab==='today'||S.tab==='link') render(); });
   if('serviceWorker' in navigator && location.protocol==='https:') navigator.serviceWorker.register('sw.js').catch(() => {});
 }
-window.__gym = {S, settings, buildPlan, todayType, targets, isoWeek, importCSV, sessionStats, demo:() => coach, go, addDays, weekStart, today, streakInfo, lgState, lgScoreOf, chlMove, chlMine, formTrend, monthImage, recovery};   // 점검용
+window.__gym = {S, settings, buildPlan, todayType, targets, isoWeek, importCSV, sessionStats, demo:() => coach, go, addDays, weekStart, today, streakInfo, lgState, lgScoreOf, chlMove, chlMine, formTrend, monthImage, recovery, coolDown, finishSession, startSession};   // 점검용
 start();
 })();

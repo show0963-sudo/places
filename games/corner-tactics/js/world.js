@@ -82,16 +82,16 @@ export function buildWorld(act, maps, art){
     const free = around.map(([dc, dr]) => ({ c: n.c + dc, r: n.r + dr })).filter(p => { const t = tiles.find(t => t.c === p.c && t.r === p.r); return t && t.kind !== 'water' && t.dd > CW * 0.7; });
     const pick = () => free.splice(Math.floor(R() * free.length), 1)[0];
     const put = (name, s = 1, tint) => { const p = pick(); if(!p) return; const q = pos(p.c, p.r); const t = tiles.find(t => t.c === p.c && t.r === p.r); if(t) t.kind = 'built'; B.add(name, q.x, TOPY, q.z, Math.floor(R() * 6) * Math.PI / 3, WS * s, tint); };
-    if(n.m.boss){ put(act === 2 ? 'building_tower_A_top_red' : 'building_castle_blue', 1.1); put('building_tower_A_top_red', 1); put('flag_red', 1); }
+    if(n.m.boss){ put(act === 2 ? 'building_tower_A_top_red' : 'building_castle_blue', 1.1); if(act === 3) put('flag_blue', 1.1); put('building_tower_A_top_red', 1); put('flag_red', 1); }
     else if(i % 3 === 0){ put('building_home_A_blue'); put('building_well_blue'); put('fence_wood_straight'); }
     else if(i % 3 === 1){ put('tent'); put('tent'); put('crate_A_big'); put('flag_red'); }
-    else { put(act === 2 ? 'building_destroyed' : 'building_windmill_top_fan_yellow'); put('building_home_B_red'); put('sack'); }
+    else { put(act >= 2 ? 'building_destroyed' : 'building_windmill_top_fan_yellow'); put('building_home_B_red'); put('sack'); }
   });
   B.build(g);
   // 길(흙길) · 다리
-  const road = ribbon(roadPts, CW * 0.26, p => near(rivS, p.x, p.z) < CW * 1.0 ? TOPY + 0.12 : TOPY + 0.015, act === 2 ? 0xb88a58 : 0xb99467, { map: dirtTex() });
+  const road = ribbon(roadPts, CW * 0.26, p => near(rivS, p.x, p.z) < CW * 1.0 ? TOPY + 0.12 : TOPY + 0.015, act === 2 ? 0xb88a58 : act === 3 ? 0xa8b0b4 : 0xb99467, { map: dirtTex() });
   g.add(road);
-  const edgeL = ribbon(roadPts, CW * 0.32, TOPY + 0.008, act === 2 ? 0x8a6a40 : 0x7d6a48); g.add(edgeL);
+  const edgeL = ribbon(roadPts, CW * 0.32, TOPY + 0.008, act === 2 ? 0x8a6a40 : act === 3 ? 0x6a7478 : 0x7d6a48); g.add(edgeL);
   // 다리 난간
   for(const p of roadS){ if(near(rivS, p.x, p.z) < CW * 0.8 && R() < 0.35){ const b = new THREE.Mesh(new THREE.BoxGeometry(0.18, 0.12, 0.18), new THREE.MeshStandardMaterial({ color: 0x6b4a2a })); b.position.set(p.x + (R() - 0.5) * CW * 0.5, TOPY + 0.2, p.z); b.castShadow = true; g.add(b); } }
   // 거점: 받침·깃발·고리
