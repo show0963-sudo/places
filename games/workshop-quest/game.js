@@ -92,6 +92,7 @@ const CHARMS = {
   slipper:{name:'살금 덧신', desc:'잠든 적은 2배, 아직 안 다친 적은 1.5배 피해로 기습해요', col:'#7A8CFF'},
   dice:   {name:'행운 주사위', desc:'치명타가 15% 더 자주 터지고, 터지면 2.4배 피해를 줘요', col:'#E0352B'},
   glove:  {name:'권투 장갑', desc:'때린 적을 한 칸 밀쳐요. 뒤가 벽이면 쾅! 60% 추가 피해', col:'#FF6B3D'},
+  drill:  {name:'전동 드릴', desc:'때리면 바로 뒤 칸의 적도 꿰뚫어 60% 피해를 줘요', col:'#4A6FA5'},
   gear:   {name:'톱니 리듬', desc:'적을 쓰러뜨릴 때마다 톱니가 한 칸 돌아 피해 +20%(최대 3칸). 4턴 동안 못 쓰러뜨리면 멈춰요', col:'#C9A227'}
 };
 function revealCompass(){
@@ -155,6 +156,8 @@ const ACH = [
   {id:'piggy150', name:'티끌 모아 태산', desc:'돼지 저금통 이자로 동전을 누적 150개 받아요'},
   {id:'forge5', name:'대장장이 손', desc:'불 지핀 화로에서 연장을 누적 5번 단련해요'},
   {id:'forgeRisk', name:'아슬아슬한 담금질', desc:'화로에서 단련한 뒤 체력이 20% 이하로 남아요'},
+  {id:'drill30', name:'드르륵 드르륵', desc:'전동 드릴로 뒤에 선 적을 누적 30번 꿰뚫어요'},
+  {id:'drill2', name:'한 줄 꿰뚫기', desc:'전동 드릴 한 번에 앞뒤 두 적을 함께 쓰러뜨려요'},
   {id:'gear15', name:'맞물린 톱니', desc:'톱니 리듬이 3칸 다 돈 채로 적을 15번 더 쓰러뜨려요'},
   {id:'slam15', name:'코너로 몰아붙이기', desc:'권투 장갑으로 적을 벽에 15번 쾅 부딪혀요'},
   {id:'charmAll', name:'부적 상자 완성', desc:'부적 여덟 가지를 모두 차 봐요'},
@@ -482,6 +485,11 @@ function attack(f, mult = 1, pierce = false){
     fx.push({star:true, x:cx + (Math.random() - .5) * .3, y:cy - .1 + (Math.random() - .5) * .3, t:.18, max:.18, c:crit ? '#FFD23F' : '#FFFFFF', s:crit ? 1.3 : .85});
     for(let i = 0; i < (crit ? 8 : 4); i++){ const a = ang + (Math.random() - .5) * 1.4, sp = 2 + Math.random() * 3; fx.push({x:cx, y:cy, vx:Math.cos(a) * sp, vy:Math.sin(a) * sp, t:.35, c:crit ? '#FFD23F' : '#FFFFFF', r:2 + Math.random() * 2}); } }
   if(f.hp <= 0) killFoe(f);
+  if(!attack.extra && charmIs('drill')){ const gx = Math.sign(f.x - run.x), gy = Math.sign(f.y - run.y), b = (gx || gy) ? foes.find(o => !o.dead && o !== f && !o.boss && o.x === f.x + gx && o.y === f.y + gy && !(o.ai === 'burrow' && o.under !== false)) : null; // 전동 드릴: 바로 뒤 칸 적도 꿰뚫어요
+    if(b){ const d4 = Math.max(1, Math.round(dmg * DRILL_K)); b.hp -= d4; b.flash = .2; b.sleep = false; texts.push({x:b.x + .5, y:b.y - .3, v:'드르륵 ' + d4, t:.8, c:CHARMS.drill.col});
+      for(let i = 0; i < 6; i++){ const k = i / 5; fx.push({x:f.x + .5 + gx * k, y:f.y + .5 + gy * k, vx:(Math.random() - .5) * 1.5, vy:(Math.random() - .5) * 1.5, t:.35, c:i % 2 ? '#8A93A0' : CHARMS.drill.col, r:2.5}); }
+      save.stats.drillHits = (save.stats.drillHits || 0) + 1; if(save.stats.drillHits >= 30) grant('drill30');
+      if(b.hp <= 0){ killFoe(b); if(f.dead || f.hp <= 0){ save.stats.drillDouble = (save.stats.drillDouble || 0) + 1; grant('drill2'); texts.push({x:f.x + .5, y:f.y - .8, v:'한 줄 꿰뚫기!', t:1, c:CHARMS.drill.col, big:true}); } } } }
   if(!f.dead && !f.boss && !attack.extra && charmIs('glove')){ const gx = Math.sign(f.x - run.x), gy = Math.sign(f.y - run.y), tx = f.x + gx, ty = f.y + gy;
     if(gx || gy){ if(!walk(tx, ty)){ const d3 = Math.max(1, Math.round(dmg * .6)); f.hp -= d3; f.flash = .2; shake = Math.max(shake, .2); texts.push({x:f.x + .5, y:f.y - .55, v:'쾅! ' + d3, t:.8, c:CHARMS.glove.col}); fx.push({ring:true, x:tx + .5 - gx * .5, y:ty + .5 - gy * .5, t:.3, max:.3, c:CHARMS.glove.col});
         save.stats.wallSlams = (save.stats.wallSlams || 0) + 1; if(save.stats.wallSlams >= 15) grant('slam15'); if(f.hp <= 0) killFoe(f); }
@@ -999,6 +1007,7 @@ function foeHit(f){ f.lunge = .12; f.ldir = [Math.sign(run.x - f.x), Math.sign(r
   if(charmIs('thorn') && state === 'play' && !f.dead){ const d = 3 + Math.floor(run.floor / 2); f.hp -= d; f.flash = .15; texts.push({x:f.x + (f.boss ? 1 : .5), y:f.y - .2, v:'따끔 ' + d, t:.8, c:CHARMS.thorn.col}); fx.push({ring:true, x:f.x + .5, y:f.y + .5, t:.25, max:.25, c:CHARMS.thorn.col});
     if(f.hp <= 0){ killFoe(f); save.stats.thornKills = (save.stats.thornKills || 0) + 1; if(save.stats.thornKills >= 10) grant('thorn10'); } } }
 const GUARD_T = 20, CLOCK_T = 4;
+const DRILL_K = .6;
 const OIL_R = 3, OIL_K = .3, OIL_CD = 3; // 기름 깡통: 3칸 안, 30% 고침, 3턴마다
 function hurt(d, who){
   if(setBrand() === 'paint' && Math.random() < .2){ texts.push({x:run.x + .5, y:run.y, v:'흘림!', t:.8, c:BRANDS.paint.col}); fx.push({ring:true, x:run.x + .5, y:run.y + .5, t:.3, max:.3, c:BRANDS.paint.col}); sfx('ui'); return; }

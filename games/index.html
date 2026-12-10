@@ -441,6 +441,7 @@ h3{font-size:17px;margin:30px 4px 12px}
       {g:'string-echo', t:'박자 가시를 안 찔리고 1번 지나가기', m:st('stringecho.v1', 'rspRuns'), n:1},
       {g:'ink-garden', t:'고요한 먹 샘으로 얼룩 20번 지우기', m:st('inkgarden.v2', 'stillHits'), n:20},
       {g:'metronome', t:'관객 신청곡 1곡 들려주기', m:st('metrorun.v1', 'requests'), n:1},
+      {g:'workshop', t:'전동 드릴로 뒤에 선 적 3번 꿰뚫기', m:st('workshop.v1', 'drillHits'), n:3},
       {g:'ink-garden', t:'컴퍼스 펜 끝으로 얼룩 30번 맞히기', m:st('inkgarden.v2', 'compassHits'), n:30},
       {g:'metronome', t:'좁은 판정으로 1곡 완주', m:st('metrorun.v1', 'tightPasses'), n:1},
       {g:'metronome', t:'울렁 흐름으로 1곡 완주', m:st('metrorun.v1', 'wavePasses'), n:1},
@@ -584,6 +585,8 @@ h3{font-size:17px;margin:30px 4px 12px}
       {g:'string-echo', t:'박자 가시를 안 찔리고 5번 지나가기', m:st('stringecho.v1', 'rspRuns'), n:5},
       {g:'ink-garden', t:'고요한 먹 샘으로 얼룩 150번 지우기', m:st('inkgarden.v2', 'stillHits'), n:150},
       {g:'metronome', t:'관객 신청곡 8곡 들려주기', m:st('metrorun.v1', 'requests'), n:8},
+      {g:'workshop', t:'전동 드릴로 뒤에 선 적 20번 꿰뚫기', m:st('workshop.v1', 'drillHits'), n:20},
+      {g:'one-stroke', t:'이번 주 대청소 큰 방 정리하기', m:st('onestroke.v1', 'weeklyRooms'), n:1},
       {g:'ink-garden', t:'컴퍼스 펜 끝으로 얼룩 200번 맞히기', m:st('inkgarden.v2', 'compassHits'), n:200},
       {g:'metronome', t:'좁은 판정으로 3곡 완주', m:st('metrorun.v1', 'tightPasses'), n:3},
       {g:'metronome', t:'울렁 흐름으로 3곡 완주', m:st('metrorun.v1', 'wavePasses'), n:3},
@@ -748,6 +751,8 @@ h3{font-size:17px;margin:30px 4px 12px}
   (function(){
     const box = document.getElementById('news'); if(!box) return;
     const NEWS = [
+      {id:264, g:'workshop', ic:'🔩', t:'15번째 부적: 전동 드릴', d:'때린 적 바로 뒤 칸의 적도 꿰뚫어 60% 피해를 줘요. 한 줄로 선 둘을 함께 쓰러뜨려 보세요'},
+      {id:264, g:'one-stroke', ic:'🧹', t:'이번 주 대청소', d:'월요일마다 바뀌는 8칸짜리 큰 방. 처음 정리하면 힌트 +3, 다시 풀어 이번 주 기록을 줄여요'},
       {id:263, g:'ink-garden', ic:'🌀', t:'새 보조: 고요한 먹', d:'잠깐 멈춰 서면 발밑에 먹물 샘이 번져 둘레 얼룩을 지우고 체력을 조금 채워요'},
       {id:263, g:'metronome', ic:'🎟', t:'오늘의 관객 신청곡', d:'날마다 곡 셋을 조건과 함께 신청받아요. 들려줄 때마다 동전 +15, 모두 들려주면 +30'},
       {id:262, g:'starshard', ic:'🌊', t:'새 축복: 넘치는 힘', d:'적을 쓰러뜨리고 남은 피해가 가장 가까운 적에게 별빛 줄기로 넘어가요'},
