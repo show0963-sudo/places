@@ -240,7 +240,7 @@ export function buildWorld(act, maps, art){
       const pool = new THREE.Mesh(new THREE.CircleGeometry(1.3, 20), new THREE.MeshBasicMaterial({ color: 0x8ad8ff, transparent: true, opacity: 0.5, depthWrite: false })); pool.rotation.x = -Math.PI / 2; pool.position.set(2.2, 0.05, 1.2); gg.add(pool);
       gg.position.set(spot.x, TOPY, spot.z); g.add(gg); W.glassspire = { pool }; }
   }
-  W.dlh = null; W.lcf = []; W.wil = []; W.sund = null; W.tlh = null; W.dtr = null; W.upf = []; W.giz = [];
+  W.dlh = null; W.lcf = []; W.wil = []; W.sund = null; W.tlh = null; W.dtr = null; W.upf = []; W.giz = []; W.carou = null;
   if(act === 32){ // 꿈꾸는 등대 섬: 길에서 먼 곳에 줄무늬 등대, 꼭대기 빛이 빙글빙글 돌아요
     const spot = tiles.filter(t => !t.edge && t.c >= 6 && t.c <= COLS - 11 && t.r >= 4 && t.r <= ROWS - 5 && (t.kind === 'grass' || t.kind === 'meadow') && !nodes.some(n => Math.abs(n.c - t.c) + Math.abs(n.r - t.r) <= 1)).sort((a, b) => b.dd - a.dd)[0];
     if(spot){ spot.kind = 'built'; const gg = new THREE.Group(); const wh = new THREE.MeshStandardMaterial({ color: 0xf4eef4, roughness: 0.7, flatShading: true }); const rd = new THREE.MeshStandardMaterial({ color: 0xc86a8a, roughness: 0.7, flatShading: true });
@@ -311,6 +311,15 @@ export function buildWorld(act, maps, art){
       const tr = new THREE.Mesh(new THREE.ConeGeometry(0.3, 0.8, 6), new THREE.MeshStandardMaterial({ color: 0x4a8a3a, flatShading: true })); tr.position.set(0.3, 2.1, -0.2); gg.add(tr);
       for(let i = 0; i < 6; i++){ const d = new THREE.Mesh(new THREE.SphereGeometry(0.06, 6, 4), new THREE.MeshBasicMaterial({ color: 0xfff4b0, transparent: true })); d.userData = { ph: i / 6 }; gg.add(d); W.giz.push(d); }
       gg.position.set(spot.x, TOPY, spot.z); g.add(gg); }
+  }
+  if(act === 40){ // 빛바랜 오르골 마을: 길에서 먼 곳에 도는 작은 회전목마
+    const spot = tiles.filter(t => !t.edge && t.c >= 6 && t.c <= COLS - 11 && t.r >= 4 && t.r <= ROWS - 5 && (t.kind === 'grass' || t.kind === 'meadow') && !nodes.some(n => Math.abs(n.c - t.c) + Math.abs(n.r - t.r) <= 1)).sort((a, b) => b.dd - a.dd)[0];
+    if(spot){ spot.kind = 'built'; const gg = new THREE.Group(); const gold = new THREE.MeshStandardMaterial({ color: 0xe8c860, metalness: 0.5, roughness: 0.35 });
+      const base = new THREE.Mesh(new THREE.CylinderGeometry(1.1, 1.2, 0.25, 14), new THREE.MeshStandardMaterial({ color: 0xf4ece4 })); base.position.y = 0.12; gg.add(base);
+      const spin = new THREE.Group(); gg.add(spin); const pole = new THREE.Mesh(new THREE.CylinderGeometry(0.1, 0.1, 1.8, 8), gold); pole.position.y = 1.0; gg.add(pole);
+      const roof = new THREE.Mesh(new THREE.ConeGeometry(1.3, 0.8, 14), new THREE.MeshStandardMaterial({ color: 0xd88aa8, flatShading: true })); roof.position.y = 2.2; spin.add(roof);
+      for(let i = 0; i < 4; i++){ const a = i * Math.PI / 2; const h = new THREE.Mesh(new THREE.CapsuleGeometry(0.13, 0.32, 3, 6), new THREE.MeshStandardMaterial({ color: [0xffffff, 0xf8d8e8, 0xd8e8ff, 0xfff0c0][i] })); h.rotation.z = Math.PI / 2; h.position.set(Math.cos(a) * 0.8, 0.8, Math.sin(a) * 0.8); h.rotation.y = -a; spin.add(h); }
+      W.carou = spin; gg.position.set(spot.x, TOPY, spot.z); g.add(gg); }
   }
   W.obs = null;
   if(act === 31){ // 유성우 천문대: 길에서 먼 곳에 둥근 돔 천문대, 위로 별똥별이 지나가요
@@ -573,6 +582,7 @@ export function updateWorld(dt, sideW, botFrac = 0){
   if(W.sund) W.sund.rotation.y = -W.t * 0.25;
   if(W.tlh) W.tlh.rotation.y = W.t * 0.6;
   if(W.dtr) W.dtr.rotation.y = -W.t * 0.5;
+  if(W.carou) W.carou.rotation.y = W.t * 0.6;
   for(const d of W.giz){ const k = (W.t * 0.25 + d.userData.ph) % 1; d.position.set(-0.6 + k * 0.9 + Math.sin(k * 9 + d.userData.ph * 6) * 0.15, 1.8 + k * 2.4, 0.6); d.material.opacity = Math.sin(k * Math.PI); }
   for(const d of W.upf){ const k = (W.t * 0.4 + d.userData.ph) % 1; d.position.set(Math.cos(d.userData.ph * 6.28) * 0.35, k * 3.6, Math.sin(d.userData.ph * 6.28) * 0.35); d.material.opacity = 1 - k; }
   for(const d of W.wil) d.material.opacity = Math.max(0, Math.sin(W.t * d.userData.sp + d.userData.ph));
