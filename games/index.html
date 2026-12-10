@@ -482,6 +482,7 @@ h3{font-size:17px;margin:30px 4px 12px}
       {g:'string-echo', t:'쉼표 유령 1마리 쓰러뜨리기', m:st('stringecho.v1', 'ghosts'), n:1},
       {g:'ink-garden', t:'흑연 두더지가 솟는 자리 3번 피하기', m:st('inkgarden.v2', 'leadDodge'), n:3},
       {g:'metronome', t:'블라인드로 1곡 완주하기', m:st('metrorun.v1', 'blindPasses'), n:1},
+      {g:'workshop', t:'도미노 길목 밟아 적 2번 맞히기', m:st('workshop.v1', 'dominoHits'), n:2},
       {g:'ink-garden', t:'컴퍼스 펜 끝으로 얼룩 30번 맞히기', m:st('inkgarden.v2', 'compassHits'), n:30},
       {g:'metronome', t:'좁은 판정으로 1곡 완주', m:st('metrorun.v1', 'tightPasses'), n:1},
       {g:'metronome', t:'울렁 흐름으로 1곡 완주', m:st('metrorun.v1', 'wavePasses'), n:1},
@@ -666,6 +667,8 @@ h3{font-size:17px;margin:30px 4px 12px}
       {g:'string-echo', t:'쉼표 유령을 정박에 8번 때리기', m:st('stringecho.v1', 'restOn'), n:8},
       {g:'ink-garden', t:'흑연 두더지 10마리 지우기', m:st('inkgarden.v2', 'leads'), n:10},
       {g:'metronome', t:'블라인드로 4곡 완주하기', m:st('metrorun.v1', 'blindPasses'), n:4},
+      {g:'workshop', t:'도미노 길목 3번 쓰러뜨리기', m:st('workshop.v1', 'dominos'), n:3},
+      {g:'one-stroke', t:'도전 로봇 옷 하나 열기', m:st('onestroke.v1', 'reqSkins'), n:1},
       {g:'one-stroke', t:'이번 주 대청소 큰 방 정리하기', m:st('onestroke.v1', 'weeklyRooms'), n:1},
       {g:'ink-garden', t:'컴퍼스 펜 끝으로 얼룩 200번 맞히기', m:st('inkgarden.v2', 'compassHits'), n:200},
       {g:'metronome', t:'좁은 판정으로 3곡 완주', m:st('metrorun.v1', 'tightPasses'), n:3},
@@ -831,6 +834,8 @@ h3{font-size:17px;margin:30px 4px 12px}
   (function(){
     const box = document.getElementById('news'); if(!box) return;
     const NEWS = [
+      {id:299, g:'workshop', ic:'🀱', t:'새 이벤트: 도미노 길목', d:'층 어딘가의 도미노를 밟으면 걸어온 방향으로 8칸이 와르르 쓰러지며 줄 위 적을 모두 때려요'},
+      {id:298, g:'one-stroke', ic:'🔦', t:'도전 로봇 옷 2벌', d:'한 획 정리 8방이면 깃펜 로봇, 불 끄고 정리 6방이면 손전등 로봇이 열려요. 별로는 못 사요'},
       {id:294, g:'ink-garden', ic:'⛏️', t:'새 적: 흑연 두더지', d:'정원 2·3에서 땅속으로 다가와 발밑에 빨간 원을 그리고 솟아올라요. 비키면 한동안 땅 위에 머무르니 그때 지워요'},
       {id:294, g:'metronome', ic:'▤', t:'도전 옵션: 블라인드', d:'음표가 블라인드 틈으로만 보여요. 판정선 바로 앞은 보여요 · 동전 +25%'},
       {id:290, g:'starshard', ic:'❄️', t:'새 적: 서리 고리 해골', d:'3~5섬에서 둥글게 퍼지는 서리 고리를 쏴요. 맞으면 잠깐 느려지고, 고리가 닿는 순간 구르면 뚫고 지나가요'},
