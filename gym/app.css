@@ -931,3 +931,8 @@ body.fw-open #nook-rail,body.fw-open #nook-handle,body.fw-open #nook-scrim{displ
 .am-mini{width:96px;height:28px;flex:none}.am-mini polyline{fill:none;stroke:var(--accent);stroke-width:2;stroke-linejoin:round;stroke-linecap:round}.am-mini circle{fill:var(--accent)}
 .pg-tag{display:inline-block;font-size:11px;font-weight:700;padding:1px 7px;border-radius:999px;background:var(--accent-soft);color:var(--accent-on-soft,var(--accent))}
 button.pg-tag.due{display:block;margin-top:4px;border:0;cursor:pointer;background:color-mix(in srgb,var(--warn) 18%,transparent);color:var(--warn);font:inherit;font-size:12px;font-weight:700;padding:3px 9px}
+
+.nt-gs{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:8px}
+.nt-g{display:inline-flex;gap:6px;align-items:center;padding:4px 10px;border-radius:999px;background:rgba(0,122,255,.08);font-size:12px}
+.nt-g b{color:#007AFF}
+.nt-mv{display:flex;flex-wrap:wrap;gap:6px;align-items:center}
