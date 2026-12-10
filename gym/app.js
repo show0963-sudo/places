@@ -1221,7 +1221,7 @@ function renderFood(){
       ${sugg.length?`<p class="small" style="margin:12px 0 6px">단백질이 ${num(needP)}g 모자라요. 이런 걸 더해 보세요.</p><div class="chips">${sugg.map(f => `<button class="chip" data-quick="${f.k}">${esc(f.n)}</button>`).join('')}</div>`:''}</div>
     <div class="card"><h2>물 ${tip('하루 8잔(약 2L)을 목표로 해요. 운동한 날은 1~2잔 더 마셔요.')}</h2><div class="cups">${Array.from({length:10}, (_,i) => `<button class="cup ${i<cups?'on':''}" data-cup="${i+1}" aria-label="물 ${i+1}잔">${ico('drop')}</button>`).join('')}</div><p class="small muted" style="margin:8px 0 0">${cups}잔, 약 ${(cups*.25).toFixed(1)}L</p></div>
     <div class="card"><div class="spread"><h2>몸무게</h2><div class="row"><input type="number" id="wIn" step="0.1" inputmode="decimal" placeholder="${esc(settings.weight)}" style="width:96px"><button class="btn sm primary" id="wSave">적기</button></div></div>
-      ${ws.length>1?weightChart(ws):'<p class="small muted" style="margin:6px 0 0">두 번 이상 적으면 변화 그래프가 보여요.</p>'}</div>
+      ${ws.length>1?weightChart(ws):'<p class="small muted" style="margin:6px 0 0">두 번 이상 적으면 변화 그래프가 보여요.</p>'}${wgoalHtml()}</div>
     ${balanceCardHtml()}
     ${measureCardHtml()}
     <div class="card ph-card"><div class="spread"><h2>몸 변화 사진 ${tip('같은 자리, 같은 조명에서 2~4주마다 찍으면 변화가 잘 보여요. 사진은 이 기기에만 저장되고 어디에도 올라가지 않아요.')}</h2><label class="btn sm primary">${ico('cam')}사진 넣기<input type="file" accept="image/*" id="phIn" hidden></label></div>
@@ -1233,6 +1233,7 @@ function renderFood(){
   $$('[data-delf]',v).forEach(b => b.onclick = () => { S.meals[d].splice(+b.dataset.delf, 1); saveMeals(); renderFood(); });
   $$('[data-quick]',v).forEach(b => b.onclick = () => { (S.meals[d]=S.meals[d]||[]).push({slot:'s', k:b.dataset.quick, q:1}); saveMeals(); renderFood(); toast('간식에 넣었어요'); });
   $$('[data-cup]',v).forEach(b => b.onclick = () => { const n=+b.dataset.cup; S.water[d] = (S.water[d]===n ? n-1 : n); LS.set('water', S.water); renderFood(); });
+  bindWgoal(v);
   $('#wSave',v).onclick = () => { const w=parseFloat($('#wIn',v).value); if(!(w>20&&w<300)) return toast('몸무게를 kg으로 적어 주세요'); S.weights=S.weights.filter(x => x.date!==d).concat({date:d, kg:w}).sort((a,b) => a.date<b.date?-1:1); LS.set('weights', S.weights); if(d===today()){ settings.weight=w; saveSettings(); } toast('적었어요'); renderFood(); };
   $('#bodyBtn',v).onclick = openBody;
   $('#msAdd',v) && ($('#msAdd',v).onclick = measureSheet);
@@ -1463,6 +1464,32 @@ function awaySheet(kind){ const A=AWAY[kind];
     $('#awX',sh).onclick=closeSheet;
     $('#awOk',sh).onclick=() => { settings.away={kind, until:addDays(today(), n-1)}; saveSettings(); LS.set('awayN', (LS.get('awayN',0)||0)+1); closeSheet(); render(); toast(`${A.n} 동작으로 오늘의 운동을 다시 짰어요`); }; }); }
 function bindAway(v){ $$('[data-away]',v).forEach(b => b.onclick=() => awaySheet(b.dataset.away)); const o=$('#awayOff',v); if(o) o.onclick=() => { delete settings.away; saveSettings(); render(); toast('집 기구로 돌아왔어요'); }; }
+
+/* ---------- 목표 몸무게: settings.wGoal {kg, from, start}. 최근 28일 직선 추세로 도달 예상일, 주당 변화가 안전 범위(몸무게의 0.25~1%)인지 ---------- */
+function wTrend(days=28){ const t=today(), W=(S.weights||[]).filter(w => w.date>=addDays(t,-days)); if(W.length<3) return null;
+  const xs=W.map(w => (parseYmd(w.date)-parseYmd(t))/864e5), ys=W.map(w => +w.kg), mx=xs.reduce((a,b) => a+b,0)/xs.length, my=ys.reduce((a,b) => a+b,0)/ys.length, sxx=xs.reduce((s,x) => s+(x-mx)**2,0);
+  if(!(sxx>0) || xs[xs.length-1]-xs[0]<7) return null; const k=xs.reduce((s,x,i) => s+(x-mx)*(ys[i]-my),0)/sxx; return {perWeek:k*7, now:my+k*(0-mx)}; }
+function wgoalHtml(){ const g=settings.wGoal, last=S.weights[S.weights.length-1];
+  if(!g) return `<div class="wg-none"><span class="small muted">목표 몸무게를 정하면 지금 빠르기로 언제쯤 닿을지 알려 줘요.</span><button class="btn sm" id="wgSet">${ico('plus')}목표 정하기</button></div>`;
+  const tr=wTrend(), cur=tr?tr.now:(last?+last.kg:+settings.weight), dir=Math.sign(g.kg-g.from)||-1, left=(g.kg-cur)*dir, done=(cur-g.from)*dir, tot=Math.abs(g.kg-g.from)||1, pct=Math.max(0,Math.min(100,done/tot*100));
+  const wk=tr?tr.perWeek:null, rate=wk!=null?wk*dir:null, safeHi=cur*.01, safeLo=cur*.0025;
+  let eta='', note='';
+  if(left<=0.1) note='🎉 목표에 닿았어요! 이제 유지하거나 새 목표를 정해 봐요.';
+  else if(rate==null) note='3번 넘게, 1주 이상 적으면 도달 예상일을 계산해요.';
+  else if(rate<=0.02) note=dir<0?'최근 4주는 거의 그대로이거나 늘었어요. 식단 탭 열량 수지를 함께 봐요.':'최근 4주는 거의 그대로이거나 줄었어요. 조금 더 먹어 봐요.';
+  else { const d=Math.ceil(left/rate*7); eta=addDays(today(), d); note=dir<0&&rate>safeHi?'빠르게 빠지고 있어요. 근육을 지키려면 주에 몸무게의 1% 안쪽이 좋아요.':rate<safeLo?'천천히 가고 있어요. 꾸준히 하면 닿아요.':'알맞은 빠르기예요.'; }
+  return `<div class="wg"><div class="spread"><b>목표 ${g.kg}kg</b><button class="btn sm ghost" id="wgSet">바꾸기</button></div>
+    <div class="wg-bar"><i style="width:${pct}%"></i></div>
+    <div class="wg-row"><span>시작 ${g.from}kg</span><span>지금 ${cur.toFixed(1)}kg${tr?' (추세)':''}</span><span>${left>0.1?`${left.toFixed(1)}kg 남음`:'도착'}</span></div>
+    <p class="small" style="margin:6px 0 0">${wk!=null?`최근 4주 주당 ${wk>0?'+':''}${wk.toFixed(2)}kg · `:''}${eta?`이대로면 <b>${parseYmd(eta).getFullYear()!==parseYmd(today()).getFullYear()?parseYmd(eta).getFullYear()+'년 ':''}${parseYmd(eta).getMonth()+1}월 ${parseYmd(eta).getDate()}일</b>쯤 · `:''}${note}</p></div>`; }
+function wgoalSheet(){ const last=S.weights[S.weights.length-1], tr=wTrend(), cur=tr?Math.round(tr.now*10)/10:last?+last.kg:+settings.weight, g=settings.wGoal;
+  openSheet(`<h2>목표 몸무게</h2><p class="sub">지금 ${cur}kg 기준이에요. 빼는 목표라면 한 주에 몸무게의 0.5~1%(약 ${(cur*.005).toFixed(1)}~${(cur*.01).toFixed(1)}kg)가 알맞아요.</p>
+    <label class="f"><span class="lt">목표 (kg)</span><input id="wgKg" type="number" step="0.1" inputmode="decimal" min="30" max="250" value="${g?g.kg:''}" placeholder="${(cur*.95).toFixed(1)}"></label>
+    <div class="foot">${g?'<button class="btn ghost" id="wgDel">목표 지우기</button>':''}<button class="btn ghost" id="wgX">닫기</button><button class="btn primary" id="wgOk">${ico('check')}저장</button></div>`, sh => {
+    $('#wgX',sh).onclick=closeSheet; $('#wgDel',sh) && ($('#wgDel',sh).onclick=() => { delete settings.wGoal; saveSettings(); closeSheet(); renderFood(); });
+    $('#wgOk',sh).onclick=() => { const kg=parseFloat($('#wgKg',sh).value); if(!(kg>=30&&kg<=250)) return toast('목표를 kg으로 적어 주세요'); if(Math.abs(kg-cur)<0.3) return toast('지금 몸무게와 거의 같아요');
+      settings.wGoal={kg:Math.round(kg*10)/10, from:g&&Math.sign(g.kg-g.from)===Math.sign(kg-cur)?g.from:cur, start:g?g.start:today()}; saveSettings(); closeSheet(); renderFood(); toast('목표 몸무게를 정했어요'); }; }); }
+function bindWgoal(v){ const b=$('#wgSet',v); if(b) b.onclick=wgoalSheet; }
 /* ---------- 몸 변화 사진: IndexedDB(gym-photos)에만 저장, 긴 변 1000px JPEG로 줄여요. 처음↔최근 밀어서 비교 ---------- */
 const PH={db:null};
 function phDb(){ if(PH.db) return Promise.resolve(PH.db); return new Promise((ok, no) => { const r=indexedDB.open('gym-photos', 1); r.onupgradeneeded=() => r.result.createObjectStore('p', {keyPath:'id'}); r.onsuccess=() => { PH.db=r.result; ok(PH.db); }; r.onerror=() => no(r.error); }); }

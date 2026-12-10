@@ -537,6 +537,7 @@ body:not(.inst-piano) .fx-piano{display:none}body:not(.inst-fret) .fx-fret{displ
 .dc-slots{display:flex;gap:6px;justify-content:center;flex-wrap:wrap;margin:6px 0}.dc-slots span{min-width:44px;padding:6px 8px;border-radius:10px;text-align:center;font-weight:700;background:rgba(120,120,128,.16);display:flex;flex-direction:column;line-height:1.15}.dc-slots span.cur{outline:2px solid var(--accent,#007AFF)}.dc-slots span.ok{background:rgba(52,199,89,.22)}.dc-slots span.no{background:rgba(255,59,48,.2)}.dc-slots small{font-size:11px;font-weight:600;color:#34C759}
 .dc-staff{display:block;width:100%;max-width:420px;margin:2px auto;height:auto;color:var(--txt-1,currentColor)}.dc-keys{display:grid;grid-template-columns:repeat(8,1fr);gap:6px;margin-top:6px}.dc-keys button{min-height:46px;padding:4px 0;font-weight:700;display:flex;flex-direction:column;align-items:center;line-height:1.1}.dc-keys small{font-size:10px;font-weight:500;opacity:.7}
 #sqAns{grid-template-columns:repeat(auto-fill,minmax(130px,1fr))}#sqAns button{word-break:keep-all}
+.ts-val{text-align:center;margin:6px 0}.ts-val b{font-size:40px;font-variant-numeric:tabular-nums}.ts-val small{font-size:13px;opacity:.7;margin-left:4px}#tsRange{width:100%}#tsTerm{display:block;margin-top:2px}
 .iv-ans button.ok{background:rgba(52,199,89,.22)!important}.iv-ans button.no{background:rgba(255,59,48,.2)!important}
 .rhy-play{margin:4px 0 10px;padding:14px;border:1px solid var(--line);border-radius:16px;background:var(--bg)}
 .rhy-svg{width:100%;height:70px;display:block;margin:6px 0;color:var(--sub)}
@@ -1166,6 +1167,18 @@ body:not(.inst-piano) .fx-piano{display:none}body:not(.inst-fret) .fx-fret{displ
     </div>
     <div class="row"><select id="gapBpm" aria-label="빠르기"><option value="60">느리게 60</option><option value="80" selected>보통 80</option><option value="100">빠르게 100</option></select><button id="gapBtn" class="primary">시작</button><span id="gapInfo" class="hint"></span></div>
     <div class="tiles" id="gapStats" style="margin-top:10px"></div>
+  </div>
+  <div class="card" style="margin-top:12px" id="tsCard">
+    <h2>템포 감각</h2>
+    <p class="hint" data-help="'듣고 맞히기'는 메트로놈 8박을 들려주면 빠르기(BPM)를 막대로 골라요. '보고 만들기'는 숫자로 적힌 빠르기를 보고 소리 없이 8번 두드려요. 오차가 작을수록 점수가 높아요. 곡 첫머리에 메트로놈 없이 바른 빠르기로 시작하는 힘을 길러요.">메트로놈 없이 빠르기를 느끼는 연습이에요. 6문제예요.</p>
+    <div class="ear-play" id="tsPlay" hidden>
+      <div class="ear-q"><span id="tsN">1 / 6</span><b id="tsScore">0점</b></div>
+      <div id="tsGuess"><div class="ts-val"><b id="tsVal">100</b><small>BPM</small> <span id="tsTerm" class="hint"></span></div><input type="range" id="tsRange" min="40" max="200" step="1" value="100" aria-label="빠르기"><div class="row" style="justify-content:center;margin-top:8px"><button id="tsAgain">↻ 다시 듣기</button><button id="tsOk" class="primary">이 빠르기예요</button></div></div>
+      <div id="tsMake" hidden><div class="ts-val"><b id="tsTarget">♩ = 92</b></div><button class="rhy-pad" id="tsPad" type="button">이 빠르기로 8번 두드려요</button></div>
+      <p class="hint" id="tsInfo" style="text-align:center;margin:8px 0 0"></p>
+    </div>
+    <div class="row"><select id="tsMode" aria-label="방식"><option value="guess">듣고 맞히기</option><option value="make">보고 만들기</option></select><button id="tsBtn" class="primary">시작</button></div>
+    <div class="tiles" id="tsStats" style="margin-top:10px"></div>
   </div>
   <div class="card" style="margin-top:12px" id="pbCard">
     <h2>연주로 박 맞추기</h2>
@@ -3144,6 +3157,34 @@ $('#gapBtn').onclick=()=>{if(GAP.on){gapStopUi();$('#gapBtn').textContent='시�
 $('#gapPad').addEventListener('pointerdown',e=>{e.preventDefault();gapTap()});
 document.addEventListener('keydown',e=>{if(!GAP.on||e.code!=='Space'||/INPUT|SELECT|TEXTAREA/.test(document.activeElement?.tagName||''))return;e.preventDefault();if(!e.repeat)gapTap()});
 gapShow();
+/* ---------- 템포 감각: 듣고 BPM 맞히기 / 숫자 보고 소리 없이 두드리기. vp.tsense {best{guess,make}, hist, days, bias{guess,make}} ---------- */
+const TS={on:false,n:0,mode:'guess',q:0,sc:[],errs:[],taps:[],tm:[],lock:false};
+const tsTerm=b=>b<60?'Largo 아주 느리게':b<73?'Adagio 느리게':b<86?'Andante 걷는 빠르기':b<109?'Moderato 보통 빠르기':b<132?'Allegretto 조금 빠르게':b<168?'Allegro 빠르게':'Presto 매우 빠르게';
+function tsPlayQ(){const a=ensureAudio(),t=a.currentTime+.15,spb=60/TS.q;for(let i=0;i<8;i++)rhyClick(t+i*spb,i%4===0,.32);TS.lock=true;TS.tm.push(setTimeout(()=>{TS.lock=false},Math.min(1500,8*spb*1000)))}
+function tsNext(){TS.n++;if(TS.n>6)return tsEnd();$('#tsN').textContent=`${TS.n} / 6`;$('#tsInfo').textContent='';
+  if(TS.mode==='guess'){let q;do{q=50+Math.floor(Math.random()*131)}while(Math.abs(q-(TS.q||0))<12);TS.q=q;$('#tsRange').value=100;tsShowVal();tsPlayQ()}
+  else{let q;do{q=[56,60,66,72,76,84,92,100,108,116,126,138,152][Math.floor(Math.random()*13)]}while(q===TS.q);TS.q=q;TS.taps=[];$('#tsTarget').textContent=`♩ = ${q}`;$('#tsPad').textContent='이 빠르기로 8번 두드려요';$('#tsPad').classList.remove('go')}}
+function tsShowVal(){const v=+$('#tsRange').value;$('#tsVal').textContent=v;$('#tsTerm').textContent=tsTerm(v)}
+function tsJudge(got){const err=(got-TS.q)/TS.q*100,sc=Math.max(0,Math.round(100-Math.abs(err)*5));TS.sc.push(sc);TS.errs.push(err);
+  $('#tsScore').textContent=`${Math.round(TS.sc.reduce((a,b)=>a+b,0)/TS.sc.length)}점`;
+  $('#tsInfo').textContent=`정답 ${TS.q} · ${TS.mode==='guess'?'고른 값':'두드린 빠르기'} ${Math.round(got)} (${err>0?'+':''}${Math.round(err)}%) · ${sc}점`;TS.tm.push(setTimeout(tsNext,TS.mode==='guess'?2000:2300))}
+function tsTap(){if(!TS.on||TS.mode!=='make'||TS.taps.length>=8)return;const now=performance.now();TS.taps.push(now);$('#tsPad').classList.add('go');$('#tsPad').textContent=`${TS.taps.length} / 8`;
+  if(TS.taps.length===8){const g=[];for(let i=1;i<8;i++)g.push(TS.taps[i]-TS.taps[i-1]);g.sort((a,b)=>a-b);const md=g[3];tsJudge(60000/md)}}
+function tsEnd(){TS.on=false;TS.tm.forEach(clearTimeout);$('#tsPlay').hidden=true;$('#tsBtn').textContent='다시 하기';const sc=Math.round(TS.sc.reduce((a,b)=>a+b,0)/TS.sc.length),bias=TS.errs.reduce((a,b)=>a+b,0)/TS.errs.length;
+  const h=LS.get('tsense',{best:{},hist:[],days:{},bias:{}}),tk=todayKey(new Date()),first=!h.days[tk],prev=h.best[TS.mode]||0,better=sc>prev;h.days[tk]=1;h.bias=h.bias||{};h.bias[TS.mode]=Math.round(bias*10)/10;
+  h.hist=[{t:Date.now(),mode:TS.mode,sc},...h.hist].slice(0,20);if(better)h.best[TS.mode]=sc;LS.set('tsense',h);const pts=first?nookAddPoints(3):0;
+  toast(`${sc}점${better&&prev>0?' · 새 기록!':''}${Math.abs(bias)>=4?(TS.mode==='guess'?(bias>0?' · 실제보다 빠르게 느끼는 편이에요':' · 실제보다 느리게 느끼는 편이에요'):(bias>0?' · 실제보다 빨라지는 버릇':' · 실제보다 느려지는 버릇')):''}${pts?' · 누크 포인트 +3':''}`,3800);tsShow();vpBadges()}
+function tsShow(){const h=LS.get('tsense',{best:{},hist:[]});if(!h.hist.length){$('#tsStats').innerHTML='';return}const l=h.hist[0],N={guess:'듣고 맞히기',make:'보고 만들기'};
+  $('#tsStats').innerHTML=`<div class="tile"><b>${l.sc}점</b><span>지난 결과 · ${N[l.mode]}</span></div>`+Object.entries(h.best).map(([k,v])=>`<div class="tile"><b>${v}점</b><span>최고 · ${N[k]}</span></div>`).join('')+
+    Object.entries(h.bias||{}).filter(([,v])=>Math.abs(v)>=4).map(([k,v])=>`<div class="tile"><b>${v>0?'+':''}${v}%</b><span>${N[k]} 버릇 · ${v>0?'빠르게':'느리게'}</span></div>`).join('')}
+function tsStop(){TS.on=false;TS.tm.forEach(clearTimeout);TS.tm=[];$('#tsPlay').hidden=true;$('#tsBtn').textContent='시작'}
+$('#tsBtn').onclick=()=>{if(TS.on)return tsStop();if(typeof GAP!=='undefined'&&GAP.on)$('#gapBtn').click();ensureAudio();Object.assign(TS,{on:true,n:0,q:0,sc:[],errs:[],mode:$('#tsMode').value});
+  $('#tsGuess').hidden=TS.mode!=='guess';$('#tsMake').hidden=TS.mode!=='make';$('#tsScore').textContent='0점';$('#tsPlay').hidden=false;$('#tsBtn').textContent='■ 그만하기';tsNext()};
+$('#tsRange').oninput=tsShowVal;$('#tsAgain').onclick=()=>{if(TS.on&&TS.mode==='guess'&&!TS.lock)tsPlayQ()};
+$('#tsOk').onclick=()=>{if(!TS.on||TS.mode!=='guess'||TS.sc.length>=TS.n)return;tsJudge(+$('#tsRange').value)};
+$('#tsPad').addEventListener('pointerdown',e=>{e.preventDefault();tsTap()});
+document.addEventListener('keydown',e=>{if(!TS.on||TS.mode!=='make'||e.code!=='Space'||/INPUT|SELECT|TEXTAREA/.test(document.activeElement?.tagName||''))return;e.preventDefault();if(!e.repeat)tsTap()});
+tsShow();window.__ts=TS;
 
 /* ---------- 연주로 박 맞추기: '칙' 메트로놈 + 마이크로 음 시작 잡기 ---------- */
 const PB={on:false,raf:0,tm:[],t0:0,spb:.75,N:32,ons:[],last:null,lastT:0,cand:null,sil:0,rmsAvg:0};
@@ -3961,6 +4002,7 @@ const VP_BADGES=[
   {id:'scq90',g:'♮',n:'음계 감별사',d:'음계 종류 맞히기 단음계 3가지 이상 90점',ok:()=>{const b=LS.get('scq',{best:{}}).best||{};return (b.mid||0)>=90||(b.all||0)>=90}},
   {id:'ch100',g:'화',n:'화음 귀',d:'화음 맞히기 7화음 100점',ok:()=>(LS.get('earCh',{best:{}}).best||{}).sev>=100},
   {id:'pb85',g:'♪',n:'박을 타는 연주',d:'연주로 박 맞추기 85점',ok:()=>LS.get('pb',{}).best>=85},
+  {id:'tsn90',g:'♩',n:'템포 감각',d:'템포 감각 한 판 90점',ok:()=>Object.values(LS.get('tsense',{best:{}}).best||{}).some(v=>v>=90)},
   {id:'gap90',g:'♩',n:'몸속 메트로놈',d:'속박자 지키기 평균 90점',ok:()=>LS.get('gap',{}).best>=90},
   {id:'shift90',g:'↗',n:'정확한 착지',d:'포지션 이동 보통 이상 90점',ok:()=>{const b=LS.get('shift',{best:{}}).best||{};return(b.mid||0)>=90||(b.hard||0)>=90}},
   {id:'dyn85',g:'f',n:'셈여림 장인',d:'셈여림 따라 하기 85점',ok:()=>LS.get('dyn',{}).best>=85},
