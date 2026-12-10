@@ -366,6 +366,22 @@ window.sessEta=sessEta;
 /* 운동 후 기분(log.mood 1 힘듦·2 괜찮음·3 개운함)과 한 줄 메모(log.note): 마무리 화면에서 고르고, 기록 탭에서 모아 봐요 */
 const MOODS=[[1,'😮‍💨','힘들었어요'],[2,'🙂','괜찮았어요'],[3,'😄','개운해요']];
 const moodOf = v => MOODS.find(m => m[0]===v) || MOODS[1];
+/* 세트 버티기: 같은 무게로 3세트+ 한 날의 첫 세트 대비 마지막 세트 횟수 감소율(최근 5번 평균). 25%+ 떨어지면 쉬는 시간 늘리기(gym.restAdj {k:초}), 8% 미만이면 무게 올려 보기 */
+function dropScan(){ const by={};
+  S.logs.forEach(l => (l.items||[]).forEach(it => { const e=EXK[it.k]; if(!e||e.u!=='reps') return; const st=(it.sets||[]).filter(x => +x.reps>0); if(st.length<3) return;
+    const kg0=+st[0].kg||0; if(!st.every(x => (+x.kg||0)===kg0)) return; const a=+st[0].reps, z=+st[st.length-1].reps; if(a<3) return;
+    (by[it.k]||(by[it.k]=[])).push({d:l.date, drop:Math.max(0,1-z/a), a, z, kg:kg0, n:st.length}); }));
+  return Object.entries(by).filter(([,v]) => v.length>=3).map(([k,v]) => { v.sort((x,y) => x.d<y.d?-1:1); const r=v.slice(-5), avg=r.reduce((t,x) => t+x.drop,0)/r.length, last=r[r.length-1]; return {k,e:EXK[k],avg,last,n:v.length}; }); }
+function dropCardHtml(){ const R=dropScan(); if(!R.length) return ''; const adj=LS.get('restAdj',{})||{};
+  const bad=R.filter(x => x.avg>=.25).sort((a,b) => b.avg-a.avg).slice(0,3), good=R.filter(x => x.avg<.08).sort((a,b) => a.avg-b.avg).slice(0,2);
+  const row=x => `<div class="dr-r"><span class="grow"><b>${esc(x.e.n)}</b><small>${x.last.kg?x.last.kg+'kg · ':''}${x.last.a}회 → ${x.last.z}회 (${x.last.n}세트)</small></span><span class="dr-p ${x.avg>=.25?'bad':x.avg<.08?'ok':''}">${Math.round(x.avg*100)?'−'+Math.round(x.avg*100):0}%</span>`;
+  return `<div class="card dr-card"><h2>세트 버티기 ${tip('같은 무게로 3세트 넘게 한 날, 첫 세트보다 마지막 세트 횟수가 얼마나 줄었는지 최근 5번 평균이에요. 많이 줄면 쉬는 시간이 짧거나 무게가 무거운 거예요.')}</h2>
+    ${bad.length?`<p class="small" style="margin:0 0 6px">마지막 세트에서 횟수가 많이 떨어지는 동작이에요. 쉬는 시간을 늘리면 끝까지 같은 횟수를 지킬 수 있어요.</p>${bad.map(x => `${row(x)}<button class="btn sm ${adj[x.k]?'':'primary'}" data-radj="${x.k}">${adj[x.k]?`+${adj[x.k]}초 적용 중 · 되돌리기`:'쉬기 +30초'}</button></div>`).join('')}`:''}
+    ${good.length?`<p class="small" style="margin:${bad.length?'10px':'0'} 0 6px">끝까지 거의 같은 횟수를 지켰어요. 다음엔 무게나 횟수를 조금 올려 봐요.</p>${good.map(x => `${row(x)}</div>`).join('')}`:''}
+    ${!bad.length&&!good.length?`<p class="small" style="margin:0">세트마다 횟수가 알맞게 줄고 있어요(평균 ${Math.round(R.reduce((t,x) => t+x.avg,0)/R.length*100)}%). 지금 쉬는 시간이 잘 맞아요.</p>`:''}</div>`; }
+window.dropScan=dropScan;
+document.addEventListener('click', ev => { const b=ev.target.closest('[data-radj]'); if(!b) return; const k=b.dataset.radj, a=LS.get('restAdj',{})||{};
+  if(a[k]){ delete a[k]; toast(`${EXK[k].n} 쉬는 시간을 원래대로 했어요`); } else { a[k]=30; toast(`${EXK[k].n} 쉬는 시간을 30초 늘렸어요`); } LS.set('restAdj',a); render(); });
 function moodCardHtml(){
   const L=S.logs.filter(l => l.mood && l.type!=='sport').slice(-60); if(L.length<3) return '';
   const by=MOODS.map(([v,em,n]) => { const a=L.filter(l => l.mood===v); return {v,em,n,c:a.length, dur:a.length?Math.round(a.reduce((s,l) => s+(+l.dur||0),0)/a.length):0, sets:a.length?Math.round(a.reduce((s,l) => s+(l.items||[]).reduce((t,it) => t+it.sets.length,0),0)/a.length):0}; });
@@ -565,6 +581,7 @@ function restThen(i){ { const it0=S.session.items[i]; let jj=-1; it0.sets.forEac
 function restKind(e){ if(e.w && ['squat','hinge'].includes(e.p)) return [1.6,'큰 동작']; if(e.w && ['push','pull','lunge'].includes(e.p)) return [1.25,'']; if(e.g==='core') return [.6,'코어'];
   if(['arm'].includes(e.p) || e.g==='arm' || e.k==='lateral' || e.p==='mob') return [.75,'작은 동작']; if(!e.w) return [.85,'']; return [1,'']; }
 function restFor(k, x){ const e=EXK[k], base=G().rest; if(!e || settings.restAuto===false) return {sec:base, why:''}; const [m,w]=restKind(e); let sec=base*m, why=w;
+  const adj=(LS.get('restAdj',{})||{})[k]||0; if(adj){ sec+=adj; why=(why?why+' · ':'')+`내가 정한 ${adj>0?'+':''}${adj}초`; }
   if(x && x.rpe===3){ sec+=30; why='힘들었으니 +30초'; } else if(x && x.rpe===1){ sec-=15; why='쉬웠으니 짧게'; }
   return {sec:Math.max(30, Math.min(240, Math.round(sec/15)*15)), why}; }
 const fmtRest = sec => `${Math.floor(sec/60)}:${String(sec%60).padStart(2,'0')}`;
@@ -2743,6 +2760,7 @@ function renderRecord(){
     ${streakCardHtml()}
     ${condCardHtml()}
     ${moodCardHtml()}
+    ${dropCardHtml()}
     ${hourCardHtml()}
     ${sleepCardHtml()}
     ${formCardHtml()}

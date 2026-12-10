@@ -976,3 +976,6 @@ button.pg-tag.due{display:block;margin-top:4px;border:0;cursor:pointer;backgroun
 .eta{margin-top:10px;display:grid;gap:6px}.eta .progress{height:6px}.eta small{font-size:12px;color:var(--txt-2)}.eta b{color:var(--txt-1)}
 
 .lf-lines{display:grid;gap:4px;margin-top:10px}.lf-lines p{margin:0;font-size:14px}.lf-ms{margin-top:12px}.lf-ms .progress{height:6px}
+
+.dr-r{display:flex;align-items:center;gap:8px;padding:8px 0;border-top:1px solid var(--line,rgba(120,120,128,.2))}.dr-r .grow{flex:1;display:grid;gap:2px;min-width:0}.dr-r small{color:var(--txt-3);font-size:12px}
+.dr-p{font-weight:700;font-variant-numeric:tabular-nums;font-size:14px}.dr-p.bad{color:#C93400}.dr-p.ok{color:#248A3D}
