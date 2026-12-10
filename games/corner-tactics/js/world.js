@@ -240,6 +240,15 @@ export function buildWorld(act, maps, art){
       const pool = new THREE.Mesh(new THREE.CircleGeometry(1.3, 20), new THREE.MeshBasicMaterial({ color: 0x8ad8ff, transparent: true, opacity: 0.5, depthWrite: false })); pool.rotation.x = -Math.PI / 2; pool.position.set(2.2, 0.05, 1.2); gg.add(pool);
       gg.position.set(spot.x, TOPY, spot.z); g.add(gg); W.glassspire = { pool }; }
   }
+  W.dlh = null;
+  if(act === 32){ // 꿈꾸는 등대 섬: 길에서 먼 곳에 줄무늬 등대, 꼭대기 빛이 빙글빙글 돌아요
+    const spot = tiles.filter(t => !t.edge && t.c >= 6 && t.c <= COLS - 11 && t.r >= 4 && t.r <= ROWS - 5 && (t.kind === 'grass' || t.kind === 'meadow') && !nodes.some(n => Math.abs(n.c - t.c) + Math.abs(n.r - t.r) <= 1)).sort((a, b) => b.dd - a.dd)[0];
+    if(spot){ spot.kind = 'built'; const gg = new THREE.Group(); const wh = new THREE.MeshStandardMaterial({ color: 0xf4eef4, roughness: 0.7, flatShading: true }); const rd = new THREE.MeshStandardMaterial({ color: 0xc86a8a, roughness: 0.7, flatShading: true });
+      for(let i = 0; i < 4; i++){ const c = new THREE.Mesh(new THREE.CylinderGeometry(0.62 - (i + 1) * 0.07, 0.62 - i * 0.07, 0.8, 12), i % 2 ? rd : wh); c.position.y = 0.4 + i * 0.8; c.castShadow = true; gg.add(c); }
+      const lt = new THREE.Mesh(new THREE.CylinderGeometry(0.35, 0.35, 0.45, 10), new THREE.MeshStandardMaterial({ color: 0xffe8b0, emissive: 0xffd27a, emissiveIntensity: 1.2 })); lt.position.y = 3.42; gg.add(lt); const cap = new THREE.Mesh(new THREE.ConeGeometry(0.45, 0.45, 10), rd); cap.position.y = 3.87; gg.add(cap);
+      const beam = new THREE.Group(); beam.position.y = 3.42; gg.add(beam); const cn = new THREE.Mesh(new THREE.ConeGeometry(0.6, 4, 12, 1, true), new THREE.MeshBasicMaterial({ color: 0xfff0c0, transparent: true, opacity: 0.25, side: THREE.DoubleSide, depthWrite: false })); cn.rotation.z = Math.PI / 2; cn.position.x = 2; beam.add(cn);
+      gg.position.set(spot.x, TOPY, spot.z); g.add(gg); W.dlh = { beam }; }
+  }
   W.obs = null;
   if(act === 31){ // 유성우 천문대: 길에서 먼 곳에 둥근 돔 천문대, 위로 별똥별이 지나가요
     const spot = tiles.filter(t => !t.edge && t.c >= 6 && t.c <= COLS - 11 && t.r >= 4 && t.r <= ROWS - 5 && (t.kind === 'grass' || t.kind === 'meadow') && !nodes.some(n => Math.abs(n.c - t.c) + Math.abs(n.r - t.r) <= 1)).sort((a, b) => b.dd - a.dd)[0];
@@ -496,6 +505,7 @@ export function updateWorld(dt, sideW, botFrac = 0){
   if(W.lh) W.lh.rotation.y = W.t * 0.6;
   if(W.mir){ W.mir.gl.emissiveIntensity = 0.35 + Math.sin(W.t * 1.5) * 0.15; W.mir.top.rotation.y = W.t; for(const s of W.mir.shards){ const u = s.userData; const a = u.a + W.t * 0.3; s.position.set(Math.cos(a) * u.r, u.y + Math.sin(W.t * 1.2 + u.a) * 0.15, Math.sin(a) * u.r); s.rotation.y = W.t * 2; } }
   if(W.dome){ W.dome.glow.material.opacity = 0.55 + Math.sin(W.t * 1.2) * 0.15; W.dome.fls.forEach((f, i) => { f.scale.setScalar(1 + Math.sin(W.t * 2 + i) * 0.2); }); }
+  if(W.dlh) W.dlh.beam.rotation.y = W.t * 0.8;
   if(W.obs){ W.obs.dome.rotation.y = Math.sin(W.t * 0.3) * 0.8; for(const S2 of W.obs.streaks){ S2.k += 0.012; if(S2.k > 1) S2.k = -0.6 - Math.random(); const k = Math.max(0, S2.k); S2.m.position.set(-3 + k * 6, 5 - k * 2.5, -1.5); S2.m.material.opacity = S2.k < 0 ? 0 : Math.sin(k * Math.PI) * 0.9; } }
   if(W.aurora) for(const R of W.aurora.ribbons){ const pa = R.rb.geometry.attributes.position; for(let i = 0; i < pa.count; i++){ const x = R.base[i * 3]; pa.array[i * 3 + 2] = R.base[i * 3 + 2] + Math.sin(x * 0.8 + W.t * 1.2 + R.ph) * 0.6; pa.array[i * 3 + 1] = R.base[i * 3 + 1] + Math.sin(x * 0.5 + W.t * 0.7 + R.ph) * 0.25; } pa.needsUpdate = true; R.rb.material.opacity = 0.5 + Math.sin(W.t * 0.9 + R.ph) * 0.15; }
   if(W.glassspire){ W.glassspire.pool.material.opacity = 0.3 + Math.sin(W.t * 1.5) * 0.2; W.glassspire.pool.scale.setScalar(1 + Math.sin(W.t * 2) * 0.05); }

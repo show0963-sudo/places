@@ -101,6 +101,8 @@ export const sfx = {
   wave(){ noise(0.9, { vol: 0.18, freq: 600, type: 'lowpass', slide: 2 }); noise(0.6, { vol: 0.08, freq: 2400, at: 0.3 }); },
   gear(){ for(let i = 0; i < 4; i++){ noise(0.05, { vol: 0.16, freq: 2600 - i * 200, q: 3, at: i * 0.11 }); tone(380 - i * 30, 0.06, { type: 'square', vol: 0.04, at: i * 0.11 }); } thump(110, 0.25, 0.25, 0.42); },
   tick(){ noise(0.04, { vol: 0.12, freq: 3200, q: 4 }); tone(1200, 0.04, { type: 'square', vol: 0.03, at: 0.25 }); noise(0.04, { vol: 0.1, freq: 2600, q: 4, at: 0.25 }); },
+  lamp(){ tone(784, 0.3, { type: 'sine', vol: 0.05 }); tone(1175, 0.4, { type: 'sine', vol: 0.035, at: 0.08 }); noise(0.1, { vol: 0.04, freq: 4000, q: 2 }); },
+  dreamtide(){ for(const [i, f] of [523, 659, 784, 659, 523].entries()) tone(f, 0.9, { type: 'sine', vol: 0.045, at: i * 0.16 }); noise(1.2, { vol: 0.05, freq: 900, type: 'lowpass', slide: 0.6 }); },
   meteor(){ noise(0.9, { vol: 0.14, freq: 4000, slide: 0.15, q: 0.7 }); tone(1500, 0.6, { type: 'sine', vol: 0.03, slide: 0.3 }); thump(70, 0.5, 0.35, 0.75); noise(0.5, { vol: 0.18, freq: 700, type: 'lowpass', at: 0.75 }); },
   scope(){ tone(660, 0.12, { type: 'triangle', vol: 0.05 }); tone(990, 0.18, { type: 'triangle', vol: 0.04, at: 0.1 }); noise(0.08, { vol: 0.06, freq: 3000, q: 3, at: 0.05 }); },
   crack(){ noise(0.08, { vol: 0.22, freq: 3200, q: 2 }); noise(0.15, { vol: 0.12, freq: 1600, q: 1.5, at: 0.06 }); tone(220, 0.12, { type: 'square', vol: 0.03, at: 0.02 }); },
