@@ -593,6 +593,7 @@ body:not(.inst-piano) .fx-piano{display:none}body:not(.inst-fret) .fx-fret{displ
 .lf-bar{height:8px;border-radius:4px;background:rgba(120,120,128,.18);overflow:hidden;margin-top:6px}.lf-bar i{display:block;height:100%;background:var(--accent,#007AFF);border-radius:4px}
 .ad-wd{display:grid;grid-template-columns:repeat(7,1fr);gap:4px}.ad-wd span{display:flex;flex-direction:column;align-items:center;gap:2px;padding:6px 0;border-radius:10px;background:rgba(120,120,128,.12);opacity:.6}.ad-wd span.on{opacity:1}.ad-wd b{font-size:13px}.ad-wd i{font-style:normal;font-size:11px;font-variant-numeric:tabular-nums}.ad-wd .ok{background:rgba(52,199,89,.24)}.ad-wd .mid{background:rgba(255,159,10,.24)}.ad-wd .bad{background:rgba(255,59,48,.22)}
 .ad-wk{display:flex;align-items:flex-end;gap:4px;height:36px;margin-top:10px}.ad-wk i{flex:1;border-radius:3px;background:var(--accent,#007AFF);opacity:.5}.ad-wk i.full{opacity:1}
+.tg-q{display:flex;align-items:center;gap:8px;margin:8px 0 0}.tg-q input{flex:1;min-width:0}.tg-q .hint{white-space:nowrap;margin:0}
 .im-bar{display:flex;height:12px;border-radius:6px;overflow:hidden;background:rgba(120,120,128,.15);margin-top:10px}.im-bar i{display:block;height:100%}.im-bar .ct{background:#34C759}.im-bar .sc{background:#0A84FF}.im-bar .out{background:#FF9500}
 .iv-ans button.ok{background:rgba(52,199,89,.22)!important}.iv-ans button.no{background:rgba(255,59,48,.2)!important}
 .rhy-play{margin:4px 0 10px;padding:14px;border:1px solid var(--line);border-radius:16px;background:var(--bg)}
@@ -857,6 +858,7 @@ body:not(.inst-piano) .fx-piano{display:none}body:not(.inst-fret) .fx-fret{displ
   <div class="card d3-card" style="margin-top:12px" id="d3Card"></div>
   <div class="card sk-card" style="margin-top:12px" id="skCard"></div>
   <div class="tg-bar" id="tgBar" role="tablist" aria-label="연습 갈래"></div>
+  <div class="tg-q"><input id="tgQ" type="search" placeholder="연습 찾기 (예: 화음, 비브라토, 조표)" aria-label="연습 찾기" autocomplete="off"><span id="tgQn" class="hint"></span></div>
   <div class="card" style="margin-top:12px" id="etCard">
     <h2>귀로 조율하기</h2>
     <p class="hint" data-help="기준음과 내 음을 같이 들려줘요. 두 음이 조금 어긋나면 소리가 '와왕와왕' 흔들려요(맥놀이). 막대를 밀어 흔들림이 사라지는 곳을 찾아 [맞췄어요]를 눌러요. 5도 조율은 실제로 현을 맞출 때처럼 옆 현과 순정 5도(또는 4도)를 맞춰요. 번갈아 듣기는 맥놀이 없이 귀로만 맞추는 어려운 단계예요.">튜너 없이 귀로 맞춰요. 두 음을 들으며 막대를 밀어 '와왕' 흔들림이 사라지는 곳을 찾아요. 6문제.</p>
@@ -3729,10 +3731,18 @@ const TG_N={all:'전체',tune:'조율·소리',ear:'귀 훈련',read:'악보·�
 const TG_MAP={toneCard:'tune',etCard:'tune',careCard:'tune',oscCard:'tune',rngCard:'tune',jiCard:'tune',hbCard:'tune',dsCard:'tune',sclCard:'tune',ladCard:'tech',earCard:'ear',pmCard:'ear',imCard:'ear',ecCard:'ear',rmCard:'ear',rdCard:'ear',mdCard:'ear',cpCard:'ear',nrCard:'read',tmCard:'read',nvCard:'read',svCard:'read',fgCard:'read',fbCard:'read',dynCard:'tech',atkCard:'tech',xcCard:'tech',lgCard:'tech',trlCard:'tech',vibCard:'tech',bowCard:'tech',shCard:'tech',hmCard:'tech'};
 function tgCards(){const sec=$('#tab-tuner');if(!sec)return [];return [...sec.children].filter(c=>c.classList.contains('card')&&!c.classList.contains('tuner')&&c.id!=='skCard').map(c=>{let g=TG_MAP[c.id];if(!g){const h=c.querySelector('h2');g=h&&/롱톤/.test(h.textContent)?'tech':'tune'}c.dataset.tg=g;return c})}
 function tgSet(g){if(!TG_N[g])g='all';settings.tunerGrp=g;saveSettings();tgApply()}
-function tgApply(){const g=TG_N[settings.tunerGrp]?settings.tunerGrp:'all',L=tgCards(),cnt={all:L.length};L.forEach(c=>{cnt[c.dataset.tg]=(cnt[c.dataset.tg]||0)+1;c.classList.toggle('tg-off',g!=='all'&&c.dataset.tg!==g)});
+/* 연습 찾기: 카드 제목·작은 제목(h3)·설명 글에 검색어가 있으면 갈래와 상관없이 보여 줘요. Enter면 처음 맞는 곳으로 */
+const tgNorm=t=>String(t||'').toLowerCase().replace(/\s+/g,'');
+function tgText(c){if(!c._tgt)c._tgt=tgNorm([...c.querySelectorAll('h2,h3,.hint,p')].map(x=>x.textContent+' '+(x.dataset.help||'')).join(' '));return c._tgt}
+function tgApply(){const g=TG_N[settings.tunerGrp]?settings.tunerGrp:'all',L=tgCards(),cnt={all:L.length},qi=$('#tgQ'),q=tgNorm(qi&&qi.value);let hit=0;
+  L.forEach(c=>{cnt[c.dataset.tg]=(cnt[c.dataset.tg]||0)+1;const off=q?!tgText(c).includes(q):(g!=='all'&&c.dataset.tg!==g);if(q&&!off)hit++;c.classList.toggle('tg-off',off)});
+  const qn=$('#tgQn');if(qn)qn.textContent=q?(hit?`${hit}개 찾았어요`:'찾는 연습이 없어요'):'';
   const bar=$('#tgBar');if(bar)bar.innerHTML=Object.entries(TG_N).map(([k,n])=>`<button role="tab" aria-selected="${k===g}" class="${k===g?'on':''}" data-tg="${k}">${n}<small>${cnt[k]||0}</small></button>`).join('')}
-$('#tgBar').addEventListener('click',e=>{const b=e.target.closest('[data-tg]');if(b)tgSet(b.dataset.tg)});
-{const siv=Element.prototype.scrollIntoView;Element.prototype.scrollIntoView=function(...a){try{if(this.closest&&this.closest('.tg-off'))tgSet('all')}catch(e){}return siv.apply(this,a)}}
+$('#tgBar').addEventListener('click',e=>{const b=e.target.closest('[data-tg]');if(b){const qi=$('#tgQ');if(qi)qi.value='';tgSet(b.dataset.tg)}});
+$('#tgQ').addEventListener('input',()=>tgApply());
+$('#tgQ').addEventListener('keydown',e=>{if(e.key!=='Enter')return;e.preventDefault();const q=tgNorm(e.target.value);if(!q)return;const c=tgCards().find(c=>!c.classList.contains('tg-off'));if(!c)return;
+  const h=[...c.querySelectorAll('h2,h3')].find(x=>tgNorm(x.textContent+' '+(x.nextElementSibling?x.nextElementSibling.textContent:'')).includes(q))||c;e.target.blur();h.scrollIntoView({behavior:'smooth',block:'center'})});
+{const siv=Element.prototype.scrollIntoView;Element.prototype.scrollIntoView=function(...a){try{if(this.closest&&this.closest('.tg-off')){const qi=document.getElementById('tgQ');if(qi)qi.value='';tgSet('all')}}catch(e){}return siv.apply(this,a)}}
 tgApply();
 /* ---------- 첫 소리 깨끗이: 소리 시작(rms) → 첫 음 높이 → ±15¢ 안에 자리 잡는 시간·처음 어긋남(스쿠프). 8음. vp.atk {best,hist[{t,inst,sc,st,sn,dv}],days} ---------- */
 const ATK={on:false,raf:0,ph:'quiet',q0:0,ts:0,tp:0,fr:[],res:[],n:8};const ATK_WIN=800,ATK_TOL=.15;
