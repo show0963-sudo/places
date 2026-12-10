@@ -455,6 +455,7 @@ export function buildBoard(battle, actNo = 1, seed = 3){ hubs.clear(); spinCogs 
     else if(t.t === 'forest' && A.whale){ cloudBush(g, x, y + TOP, z, rand); }
     else if(t.t === 'forest' && A.castle){ castlePillar(g, x, y + TOP, z, rand); }
     else if(t.t === 'forest' && (A.rail || A.glacier)){ snowPine(g, x, y + TOP, z, rand); }
+    else if(t.t === 'forest' && A.circus){ circusProps(g, x, y + TOP, z, rand); }
     else if(t.t === 'forest' && A.paper){ paperScreen(g, x, y + TOP, z, rand); }
     else if(t.t === 'forest') B.add(rand() < 0.5 ? 'trees_A_medium' : 'trees_B_medium', x, y + TOP * 0.2, z, rand() * 6, S * 0.85, A.tree || A.grass);
     if(t.t === 'rock' && t.light) B.add('rock_single_A', x, y, z, rand() * 6, S * 0.9, 0x8a8a90);
@@ -463,7 +464,8 @@ export function buildBoard(battle, actNo = 1, seed = 3){ hubs.clear(); spinCogs 
     if(t.statue) frozenStatue(g, x, y + TOP, z, rand);
     if(t.hub) gearHub(g, t, x, y, z);
     if(t.t === 'rock' && A.clock && !t.hub) clockPillar(g, x, y, z, rand);
-    if(t.t === 'rock' && A.library && !t.vent && !t.crystal && !t.light && !t.throne && !t.mirror) bookshelf(g, x, y + TOP, z, rand);
+    if(t.t === 'rock' && A.circus) circusDrum(g, x, y + TOP, z, rand);
+    else if(t.t === 'rock' && A.library && !t.vent && !t.crystal && !t.light && !t.throne && !t.mirror) bookshelf(g, x, y + TOP, z, rand);
     else if(t.t === 'rock' && !t.vent && !t.crystal && !t.light && !t.throne && !t.hub && !A.clock) B.add(rand() < 0.5 && !A.dreamsea && !A.prism ? 'mountain_C_grass' : 'mountain_B', x, y, z, rand() * 6, S * 0.75, A.rockT || A.grass);
     if(t.t === 'shallow' && rand() < 0.3) B.add('waterlily_A', x, -0.08, z, rand() * 6, S);
   }
@@ -488,9 +490,10 @@ export function buildBoard(battle, actNo = 1, seed = 3){ hubs.clear(); spinCogs 
     const k = rand();
     if(d > 1.5){
       if(k < A.treeK && A.paper) mapleTree(g, x, -0.35 + TOP, z, rand);
+      else if(k < A.treeK && A.circus) circusProps(g, x, -0.35 + TOP, z, rand);
       else if(k < A.treeK && (A.rail || A.glacier)) snowPine(g, x, -0.35 + TOP, z, rand);
       else if(k < A.treeK) B.add(rand() < 0.5 ? 'trees_A_large' : 'trees_B_large', x, -0.35, z, rand() * 6, S * 1.0, A.tree || A.outer);
-      else if(k < A.treeK + 0.1) B.add(actNo === 2 || A.dreamsea || A.clock || A.prism || A.forge || A.paper || A.rail || A.castle || A.cave || A.fest || A.glassdune || A.glacier || A.observatory || A.dreamisle || A.lakecastle || A.marsh || A.coral || A.desertrail || A.upfall ? ['mountain_B', 'rock_single_A', 'hill_single_A', 'rock_single_E'][Math.floor(rand() * 4)] : ['mountain_A_grass_trees', 'mountain_C_grass', 'hills_A_trees'][Math.floor(rand() * 3)], x, -0.35, z, rand() * 6, S * 0.9, A.outer);
+      else if(k < A.treeK + 0.1) B.add(actNo === 2 || A.dreamsea || A.clock || A.prism || A.forge || A.paper || A.rail || A.castle || A.cave || A.fest || A.glassdune || A.glacier || A.observatory || A.dreamisle || A.lakecastle || A.marsh || A.coral || A.desertrail || A.upfall || A.circus ? ['mountain_B', 'rock_single_A', 'hill_single_A', 'rock_single_E'][Math.floor(rand() * 4)] : ['mountain_A_grass_trees', 'mountain_C_grass', 'hills_A_trees'][Math.floor(rand() * 3)], x, -0.35, z, rand() * 6, S * 0.9, A.outer);
       else if(k < A.treeK + 0.15) B.add(A.decor[Math.floor(rand() * A.decor.length)], x, -0.35, z, Math.floor(rand() * 6) * Math.PI / 3, S * 1.0);
     }
   }
@@ -1427,10 +1430,34 @@ function bigTop(g, minX, maxX, minZ){ const o = new THREE.Group(); o.position.se
     const r = new THREE.Mesh(new THREE.ConeGeometry(R + 0.4, 4.2, 16, 1, true, i * Math.PI / 8, Math.PI / 8), new THREE.MeshStandardMaterial({ color: i % 2 ? 0xfff4f0 : 0xd83a4a, roughness: 0.7, side: THREE.DoubleSide })); r.position.y = 6.6; o.add(r); }
   const pole = new THREE.Mesh(new THREE.CylinderGeometry(0.15, 0.15, 2.2, 6), new THREE.MeshStandardMaterial({ color: 0xffd040, metalness: 0.5, roughness: 0.3 })); pole.position.y = 9.4; o.add(pole);
   const flags = []; const fl = new THREE.Mesh(new THREE.PlaneGeometry(1.0, 0.6), new THREE.MeshStandardMaterial({ color: 0xffd040, side: THREE.DoubleSide, emissive: 0x6a5010, emissiveIntensity: 0.3 })); fl.position.set(0.5, 10.1, 0); o.add(fl); flags.push(fl);
-  const door = new THREE.Mesh(new THREE.PlaneGeometry(2.4, 3.2), new THREE.MeshBasicMaterial({ color: 0xffe8a0, toneMapped: false })); door.position.set(0, 1.6, R + 0.02); o.add(door);
+  const dsh = new THREE.Shape(); dsh.moveTo(-1.4, 0); dsh.lineTo(-1.4, 3.2); dsh.absarc(0, 3.2, 1.4, Math.PI, 0, true); dsh.lineTo(1.4, 0); dsh.lineTo(-1.4, 0);
+  const door = new THREE.Mesh(new THREE.ShapeGeometry(dsh, 10), new THREE.MeshBasicMaterial({ color: 0x4a1a2a, toneMapped: false })); door.position.set(0, 0, R + 0.03); o.add(door);
+  const glow = new THREE.Mesh(new THREE.ShapeGeometry(dsh, 10), new THREE.MeshBasicMaterial({ color: 0xffc070, transparent: true, opacity: 0.35, toneMapped: false, depthWrite: false })); glow.scale.set(0.7, 0.8, 1); glow.position.set(0, 0, R + 0.05); o.add(glow);
+  const frame = new THREE.Mesh(new THREE.TorusGeometry(1.45, 0.09, 6, 16, Math.PI), new THREE.MeshStandardMaterial({ color: 0xffd040, metalness: 0.6, roughness: 0.3 })); frame.position.set(0, 3.2, R + 0.06); o.add(frame);
+  for(const sx of [-1, 1]){ const fs = new THREE.Shape(); fs.moveTo(0, 0); fs.lineTo(0, 4.6); fs.lineTo(sx * 1.2, 0.2); fs.lineTo(0, 0); const flap = new THREE.Mesh(new THREE.ShapeGeometry(fs), new THREE.MeshStandardMaterial({ color: sx < 0 ? 0xd83a4a : 0xfff4f0, roughness: 0.7, side: THREE.DoubleSide })); flap.position.set(sx * 1.45, 0, R + 0.08); o.add(flap);
+    const post = new THREE.Mesh(new THREE.CylinderGeometry(0.08, 0.08, 4.4, 6), new THREE.MeshStandardMaterial({ color: 0xffd040, metalness: 0.5 })); post.position.set(sx * 1.5, 2.2, R + 0.1); o.add(post); }
   const bulbs = []; for(let i = 0; i < 24; i++){ const a = -Math.PI * 0.9 + i / 23 * Math.PI * 0.8 + Math.PI / 2; const b = new THREE.Mesh(new THREE.SphereGeometry(0.12, 6, 4), new THREE.MeshBasicMaterial({ color: 0xffd040, toneMapped: false })); b.position.set(Math.cos(a) * (R + 0.2), 4.4 - Math.abs(i - 11.5) * 0.04, Math.sin(a) * (R + 0.2)); o.add(b); bulbs.push(b); }
   for(const x of [-10, 11]){ const pf = new THREE.Mesh(new THREE.CylinderGeometry(0.1, 0.1, 6, 6), new THREE.MeshStandardMaterial({ color: 0xffd040, metalness: 0.5 })); pf.position.set(x, 3, 3); o.add(pf); const f = new THREE.Mesh(new THREE.PlaneGeometry(0.9, 0.5), new THREE.MeshStandardMaterial({ color: x < 0 ? 0x8ad8ff : 0xff8ab8, side: THREE.DoubleSide })); f.position.set(x + 0.45, 5.7, 3); o.add(f); flags.push(f); }
   o.userData = { bulbs, flags }; }
+// 별빛 서커스: 숲 칸 = 소품 상자 더미 + 풍선 다발
+function circusProps(g, x, y, z, rand){ const p = new THREE.Group(); p.position.set(x, y, z); p.rotation.y = rand() * Math.PI * 2; g.add(p);
+  const cols = [0xd83a4a, 0x3a5ad8, 0xffd040, 0xff8ab8, 0x8ad8ff]; const trim = new THREE.MeshStandardMaterial({ color: 0xfff4f0, roughness: 0.6 });
+  const boxes = [[-0.25, 0, 0.1, 0.5], [0.3, 0, -0.15, 0.42], [-0.05, 0.5, 0, 0.36]];
+  for(const [bx, by, bz, sz] of boxes){ const b = new THREE.Mesh(new THREE.BoxGeometry(sz, sz, sz), new THREE.MeshStandardMaterial({ color: cols[Math.floor(rand() * cols.length)], roughness: 0.5 })); b.position.set(bx, by + sz / 2, bz); b.rotation.y = rand(); p.add(b);
+    const st = new THREE.Mesh(new THREE.BoxGeometry(sz * 1.02, sz * 0.14, sz * 1.02), trim); st.position.copy(b.position); st.rotation.y = b.rotation.y; p.add(st); }
+  const n = 3 + Math.floor(rand() * 3); const strM = new THREE.LineBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.7 });
+  for(let i = 0; i < n; i++){ const a = i / n * Math.PI * 2 + rand(), r = 0.15 + rand() * 0.2, h = 1.5 + rand() * 0.5; const top = new THREE.Vector3(0.35 + Math.cos(a) * r, h, Math.sin(a) * r);
+    const bl = new THREE.Mesh(new THREE.SphereGeometry(0.17, 10, 8), new THREE.MeshStandardMaterial({ color: cols[i % cols.length], roughness: 0.25, emissive: cols[i % cols.length], emissiveIntensity: 0.15 })); bl.scale.y = 1.2; bl.position.copy(top); p.add(bl);
+    p.add(new THREE.Line(new THREE.BufferGeometry().setFromPoints([new THREE.Vector3(0.35, 0.45, 0), top.clone().setY(h - 0.2)]), strM)); } }
+// 별빛 서커스: 바위 칸 = 줄무늬 곡예 받침대(북 두 단 + 별 공)
+function circusDrum(g, x, y, z, rand){ const p = new THREE.Group(); p.position.set(x, y, z); p.rotation.y = rand() * Math.PI * 2; g.add(p);
+  const gold = new THREE.MeshStandardMaterial({ color: 0xffd040, metalness: 0.6, roughness: 0.3 });
+  const tiers = [[0.62, 0.55, 0xd83a4a, 0xfff4f0], [0.46, 0.45, 0x3a5ad8, 0xffd040]]; let h = 0;
+  for(const [r, ht, c1, c2] of tiers){ for(let i = 0; i < 12; i++){ const m = new THREE.Mesh(new THREE.CylinderGeometry(r, r, ht, 12, 1, true, i * Math.PI / 6, Math.PI / 6), new THREE.MeshStandardMaterial({ color: i % 2 ? c1 : c2, roughness: 0.6, side: THREE.DoubleSide })); m.position.y = h + ht / 2; p.add(m); }
+    const lid = new THREE.Mesh(new THREE.CircleGeometry(r, 12), new THREE.MeshStandardMaterial({ color: 0xfff4f0, roughness: 0.6 })); lid.rotation.x = -Math.PI / 2; lid.position.y = h + ht; p.add(lid);
+    for(const yy of [h + 0.03, h + ht - 0.03]){ const t = new THREE.Mesh(new THREE.TorusGeometry(r, 0.04, 5, 16), gold); t.rotation.x = Math.PI / 2; t.position.y = yy; p.add(t); } h += ht; }
+  const ball = new THREE.Mesh(new THREE.SphereGeometry(0.28, 12, 8), new THREE.MeshStandardMaterial({ color: [0xff8ab8, 0x8ad8ff, 0xffd040][Math.floor(rand() * 3)], roughness: 0.35 })); ball.position.y = h + 0.28; p.add(ball);
+  const band = new THREE.Mesh(new THREE.TorusGeometry(0.28, 0.035, 5, 16), new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.4 })); band.position.y = h + 0.28; band.rotation.x = 0.4; p.add(band); }
 // 빛바랜 오르골 마을: 칸 구석 받침 위 오르골 상자(뚜껑 열림, 발레 인형), 태엽 칸 3개(금빛 점), 칸 테두리는 감긴 만큼 회색→금빛. 판 뒤 파스텔 집들과 도는 회전목마
 const orgelG = new THREE.Group(); let orgelObjs = []; let carouselO = null;
 const orgBoxM = new THREE.MeshStandardMaterial({ color: 0xd88aa8, roughness: 0.45, flatShading: true }); const orgGoldM = new THREE.MeshStandardMaterial({ color: 0xe8c860, metalness: 0.6, roughness: 0.3 }); const orgPostM = new THREE.MeshStandardMaterial({ color: 0xf4ece4, roughness: 0.6, flatShading: true });
