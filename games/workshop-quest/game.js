@@ -108,6 +108,7 @@ const CHARMS = {
   whistle:{name:'현장 호루라기', desc:'8턴마다 호루라기가 삑! 둘레 3칸 적이 깜짝 놀라 한 턴 멈춰요', col:'#2FA36B'},
   skate:  {name:'롤러스케이트', desc:'같은 방향으로 3칸 이상 달려와 부딪혀 때리면 +50%, 6칸 이상이면 +80% 세게 들어가요', col:'#00B4D8'},
   alarm:  {name:'빨간 비상등', desc:'체력이 1/3 이하면 비상등이 켜져 피해 +60%. 켜진 채 쓰러뜨리면 체력 3 회복', col:'#E0352B'},
+  thermos:{name:'따끈한 보온병', desc:'계단을 내려갈 때마다 따끈한 차 한 모금으로 체력 25%를 채워요. 위급할 때(1/3 이하) 마시면 35%', col:'#C0563A'},
   wallet: {name:'동전 방패 지갑', desc:'맞을 때 피해의 절반을 동전으로 대신 내요(피해 1당 동전 2). 동전이 모자라면 그만큼만 막아요', col:'#D9A400'},
 };
 function revealCompass(){
@@ -116,6 +117,7 @@ function revealCompass(){
   for(const it of items) if(it.k === 'ev') mark(it.x, it.y, 0);
   fx.push({ring:true, x:run.x + .5, y:run.y + .5, t:.5, max:.5, c:CHARMS.compass.col});
 }
+const THERMOS_K = .25, THERMOS_LOW = .35; // 따끈한 보온병: 계단을 내려가면 체력 25%(1/3 이하면 35%)
 const charmIs = id => run && run.charm === id;
 const TAPE_K = .15, TAPE_MAX = 4; // 노란 줄자: 같은 적 연속 타격
 const SK_N = 3, SK_FAR = 6, SK_K = 1.5, SK_K2 = 1.8; // 롤러스케이트: 같은 방향 3칸+ 달려와 부딪히면 ×1.5, 6칸+ ×1.8
@@ -193,6 +195,8 @@ const ACH = [
   {id:'batt20', name:'충전 완료', desc:'보조 배터리로 충전한 공격을 누적 20번 해요'},
   {id:'alarm25', name:'위기의 장인', desc:'빨간 비상등이 켜진 채 누적 25번 때려요'},
   {id:'alarmBoss', name:'벼랑 끝 역전', desc:'빨간 비상등이 켜진 채 보스를 쓰러뜨려요'},
+  {id:'thermos100', name:'한 모금의 여유', desc:'따끈한 보온병으로 체력을 누적 100 채워요'},
+  {id:'thermosSave', name:'마지막 한 모금', desc:'체력 1/3 이하로 계단을 내려가 보온병으로 버텨요'},
   {id:'wallet60', name:'돈으로 막는 장인', desc:'동전 방패 지갑으로 피해를 누적 60 막아요'},
   {id:'walletBig', name:'큰돈 방패', desc:'동전 방패 지갑으로 한 번에 피해 6 이상을 막아요'},
   {id:'battFull', name:'완충 한 방', desc:'배터리 3칸을 가득 채운 공격으로 적을 쓰러뜨려요'},
@@ -1400,6 +1404,7 @@ function descend(){
   const ai = areaIdx();
   if(((run.floor - 1) % FLOORS_PER === 0 && run.floor <= TOTAL_FLOORS) || run.floor === TOTAL_FLOORS + 1) showAreaCard();
   else toast(`${run.floor}층`);
+  if(charmIs('thermos') && run.hp < maxHp()){ const low = run.hp <= maxHp() / 3, before = run.hp; run.hp = Math.min(maxHp(), run.hp + Math.max(1, Math.round(maxHp() * (low ? THERMOS_LOW : THERMOS_K)))); const got = run.hp - before; save.stats.thermosHeal = (save.stats.thermosHeal || 0) + got; save.stats.thermosSips = (save.stats.thermosSips || 0) + 1; if(save.stats.thermosHeal >= 100) grant('thermos100'); if(low) grant('thermosSave'); sfx('heal'); setTimeout(() => { texts.push({x:run.x + .5, y:run.y - .6, v:`☕ +${got}`, t:1, c:CHARMS.thermos.col, big:low}); }, 400); log(`보온병 한 모금 · 체력 +${got}`); }
   if(charmIs('piggy') && run.gold > 0){ const add = Math.min(30 + run.floor * 2, Math.max(1, Math.floor(run.gold * .1))); run.gold += add; save.stats.piggyGold = (save.stats.piggyGold || 0) + add; if(save.stats.piggyGold >= 150) grant('piggy150'); setTimeout(() => { texts.push({x:run.x + .5, y:run.y - .6, v:'저금통 +' + add, t:1.2, c:'#FF8FB1'}); for(let i = 0; i < 10; i++){ const a = -Math.PI * Math.random(); fx.push({x:run.x + .5, y:run.y + .2, vx:Math.cos(a) * 2, vy:Math.sin(a) * 2.6, t:.7, c:i % 2 ? '#FFD23F' : '#FF8FB1', r:3}); } sfx('gold'); updateHud(); }, 450); log(`돼지 저금통에서 이자 ${add}동전이 나왔어요`); }
   buildFloor();
   $('stairBtn').hidden = true;
