@@ -902,3 +902,13 @@ body.fw-open #nook-rail,body.fw-open #nook-handle,body.fw-open #nook-scrim{displ
 .am-res{text-align:center;margin:10px 0 14px}.am-res b{display:block;font-size:44px}.am-res small{color:var(--txt-2)}
 .am-up{color:var(--ok);font-weight:700}.am-dn{color:var(--warn);font-weight:700}
 .am-tbl{width:100%;border-collapse:collapse;font-size:14px}.am-tbl td{padding:7px 4px;border-bottom:1px solid var(--line-soft)}.am-tbl td:nth-child(2){text-align:right}.am-tbl td:last-child{text-align:right;font-size:12px}
+
+/* 근력 균형 */
+.rt-row{padding:10px 0;border-top:1px solid var(--line-soft)}.rt-row:first-of-type{border-top:0}
+.rt-row>.spread span{font-size:14px;font-weight:600}.rt-row b{font-size:15px;font-variant-numeric:tabular-nums}
+.rt-row.none{display:flex;justify-content:space-between;gap:8px;font-size:13px;color:var(--txt-2)}
+.rt-bar{position:relative;height:8px;border-radius:999px;background:var(--line-1);margin:8px 0 6px}
+.rt-band{position:absolute;top:0;bottom:0;border-radius:999px;background:color-mix(in srgb,var(--ok) 35%,transparent)}
+.rt-bar i{position:absolute;top:50%;width:14px;height:14px;margin:-7px 0 0 -7px;border-radius:50%;background:var(--accent);box-shadow:0 0 0 3px var(--bg-s1)}
+.rt-row.low .rt-bar i,.rt-row.high .rt-bar i{background:var(--warn)}
+.rt-weak{color:var(--warn);font-weight:600}.rt-good{color:var(--ok);margin:10px 0 0}
