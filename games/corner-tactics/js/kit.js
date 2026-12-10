@@ -497,7 +497,21 @@ const B = {
   shellhorn: (k) => { const g = new THREE.Group(); const m = M(k.c || 0xf0dcc4, { roughness: 0.5 }); const p = M(k.c2 || 0xe89a8a, { roughness: 0.4 });
     const sh = mesh(new THREE.ConeGeometry(0.12, 0.38, 8), m, 0, 0, 0, 0, 0, Math.PI / 2); g.add(sh); g.add(mesh(new THREE.TorusGeometry(0.11, 0.035, 6, 12), p, -0.19, 0, 0, 0, Math.PI / 2, 0));
     for(let i = 0; i < 3; i++) g.add(mesh(new THREE.TorusGeometry(0.1 - i * 0.025, 0.018, 4, 10), p, 0.02 + i * 0.07, 0, 0, 0, Math.PI / 2, 0));
-    g.position.set(0.44, -0.08, 0.12); g.rotation.y = 0.5; g.scale.setScalar(k.big ? 1.5 : k.small ? 0.7 : 1); return { bone: 'hips', obj: g }; },
+    g.position.set(0.44, -0.08, 0.12); g.rotation.y = 0.5; g.scale.setScalar(k.big ? 1.5 : k.small ? 0.7 : 1); return { bone: 'hips', obj: g }; },  // 회중시계: 허리에 사슬로 매단 금빛 시계, 바늘이 거꾸로 돌아요
+  pocketwatch: (k) => { const g = new THREE.Group(); const m = M(k.c || 0xd8b060, { metalness: 0.75, roughness: 0.3 }); const face = M(k.c2 || 0xf8f0dc, { roughness: 0.4 }); const ink = M(0x2a2430);
+    g.add(mesh(new THREE.CylinderGeometry(0.2, 0.2, 0.07, 18), m, 0, 0, 0, Math.PI / 2)); g.add(mesh(new THREE.CylinderGeometry(0.17, 0.17, 0.075, 18), face, 0, 0, 0.005, Math.PI / 2));
+    g.add(mesh(new THREE.TorusGeometry(0.05, 0.018, 6, 10), m, 0, 0.24, 0)); g.add(mesh(new THREE.CylinderGeometry(0.03, 0.03, 0.05, 6), m, 0, 0.21, 0));
+    for(let i = 0; i < 12; i++){ const a = i / 12 * Math.PI * 2; g.add(mesh(new THREE.BoxGeometry(0.015, i % 3 ? 0.025 : 0.045, 0.01), ink, Math.sin(a) * 0.14, Math.cos(a) * 0.14, 0.045, 0, 0, -a)); }
+    const hh = new THREE.Group(), mh = new THREE.Group(); hh.add(mesh(new THREE.BoxGeometry(0.022, 0.09, 0.01), ink, 0, 0.045, 0)); mh.add(mesh(new THREE.BoxGeometry(0.016, 0.13, 0.01), ink, 0, 0.065, 0)); hh.position.z = mh.position.z = 0.05; g.add(hh, mh);
+    for(let i = 0; i < 5; i++) g.add(mesh(new THREE.TorusGeometry(0.03, 0.009, 4, 8), m, -0.04 - i * 0.05, 0.3 + i * 0.03, 0, 0, i % 2 ? Math.PI / 2 : 0, 0));
+    g.position.set(0.44, -0.1, 0.16); g.rotation.y = 0.45; g.scale.setScalar(k.big ? 1.7 : k.small ? 0.75 : 1);
+    g.userData.efx = t => { mh.rotation.z = t * 1.6; hh.rotation.z = t * 0.14; }; return { bone: 'hips', obj: g, glint: true }; },
+  // 시계 바늘: 등 뒤에 크게 교차한 두 바늘과 문자판 고리, 천천히 거꾸로 돌아요
+  clockhands: (k) => { const g = new THREE.Group(); const m = M(k.c || 0x3a3440, { metalness: 0.6, roughness: 0.35 }); const gd = M(k.c2 || 0xd8b060, { metalness: 0.75, roughness: 0.3 });
+    g.add(mesh(new THREE.TorusGeometry(0.46, 0.035, 6, 32), gd)); for(let i = 0; i < 12; i++){ const a = i / 12 * Math.PI * 2; g.add(mesh(new THREE.SphereGeometry(i % 3 ? 0.03 : 0.055, 6, 5), gd, Math.sin(a) * 0.46, Math.cos(a) * 0.46, 0)); }
+    const hand = (len, w) => { const h = new THREE.Group(); h.add(mesh(new THREE.BoxGeometry(w, len, 0.04), m, 0, len / 2, 0)); h.add(mesh(new THREE.ConeGeometry(w * 1.3, w * 2.6, 4), gd, 0, len + w, 0)); return h; };
+    const H = hand(0.36, 0.07), Mn = hand(0.52, 0.05); H.position.z = 0.03; Mn.position.z = 0.06; H.rotation.z = 0.9; g.add(H, Mn); g.add(mesh(new THREE.CylinderGeometry(0.07, 0.07, 0.1, 10), gd, 0, 0, 0.05, Math.PI / 2));
+    g.position.set(0, 0.2, -0.5); g.scale.setScalar(k.big ? 1.3 : 1); g.userData.efx = t => { Mn.rotation.z = -t * 0.8; H.rotation.z = 0.9 - t * 0.07; }; return { bone: 'chest', obj: g, glint: true }; },
 };
 
 // 영웅 고유 모자·관이 있는지: 있으면 머리 장비 겉모습은 숨겨 개성을 지켜요(능력치는 그대로)
