@@ -590,6 +590,7 @@ body:not(.inst-piano) .fx-piano{display:none}body:not(.inst-fret) .fx-fret{displ
 .ch-acc{display:flex;flex-direction:column;gap:5px;margin-top:8px}.ch-ar{display:grid;grid-template-columns:5.5em 1fr 4.6em;gap:8px;align-items:center;font-size:13px}.ch-ar i{display:block;height:8px;border-radius:4px;background:rgba(120,120,128,.18);overflow:hidden}.ch-ar i b{display:block;height:100%;border-radius:4px}.ch-ar em{font-style:normal;text-align:right;font-weight:600}.ch-ar em small{font-weight:400;opacity:.6}
 .ks-map{display:grid;grid-template-columns:repeat(15,1fr);gap:2px;margin-top:10px}.ks-map span{display:flex;flex-direction:column;align-items:center;padding:4px 0;border-radius:6px;background:rgba(120,120,128,.14);font-size:10px;line-height:1.2}.ks-map b{font-size:11px}.ks-map i{font-style:normal;opacity:.75;font-variant-numeric:tabular-nums}.ks-map .ok{background:rgba(52,199,89,.28)}.ks-map .mid{background:rgba(255,159,10,.28)}.ks-map .bad{background:rgba(255,59,48,.26)}
 .sq-cmp{margin-top:10px}.sq-cmp .chip small{opacity:.6;margin-left:4px}
+.lf-bar{height:8px;border-radius:4px;background:rgba(120,120,128,.18);overflow:hidden;margin-top:6px}.lf-bar i{display:block;height:100%;background:var(--accent,#007AFF);border-radius:4px}
 .im-bar{display:flex;height:12px;border-radius:6px;overflow:hidden;background:rgba(120,120,128,.15);margin-top:10px}.im-bar i{display:block;height:100%}.im-bar .ct{background:#34C759}.im-bar .sc{background:#0A84FF}.im-bar .out{background:#FF9500}
 .iv-ans button.ok{background:rgba(52,199,89,.22)!important}.iv-ans button.no{background:rgba(255,59,48,.2)!important}
 .rhy-play{margin:4px 0 10px;padding:14px;border:1px solid var(--line);border-radius:16px;background:var(--bg)}
@@ -1523,6 +1524,7 @@ body:not(.inst-piano) .fx-piano{display:none}body:not(.inst-fret) .fx-fret{displ
     </div>
   </div>
   <div class="card mo-card" id="moCard" style="margin-top:12px"></div>
+  <div class="card lf-card" id="lfCard" style="margin-top:12px"></div>
   <div class="card yr-card" id="yrCard" style="margin-top:12px"></div>
   <div class="card" style="margin-top:12px"><h2>배지</h2><div id="nbBody"></div></div>
   <div class="card" style="margin-top:12px">
@@ -5426,6 +5428,23 @@ const VP_BADGES=[
 ];
 function vpBadges(){try{skShow()}catch(e){}if(!window.NookBadges)return;const f=NookBadges.check('vp.badges',VP_BADGES);if(f.length)toast(f.length>1?`배지 ${f.length}개를 받았어요: ${f.map(b=>b.n).join(', ')}`:`배지를 받았어요: ${f[0].n}`,3500);const b=$('#nbBody');if(b)b.innerHTML=NookBadges.html('vp.badges',VP_BADGES)}
 /* ---------- 1년 연습 지도: practiceLog(초)로 53주 잔디, 요일별 평균, 가장 긴 연속 ---------- */
+/* ---------- 지금까지 나의 연습: practiceLog 전체 합계·처음 연습한 날·채점 연주·배지, 연습 시간 이정표(1·5·10·25…·1만 시간) ---------- */
+const LF_H=[1,5,10,25,50,100,200,300,500,1000,2000,5000,10000];
+function lifeData(){const ks=Object.keys(practiceLog).filter(k=>practiceLog[k]>0).sort(),sec=ks.reduce((a,k)=>a+practiceLog[k],0),first=ks[0]||null;
+  const since=first?Math.round((new Date().setHours(0,0,0,0)-new Date(first.replace(/-/g,'/')).getTime())/864e5)+1:0;let bd=0;try{bd=Object.keys(JSON.parse(localStorage.getItem('vp.badges')||'{}')).length}catch(e){}
+  return{sec,h:sec/3600,days:ks.length,first,since,takes:takes.length,best:takes.length?Math.max(...takes.map(t=>t.score||0)):0,bd,avg:ks.length?Math.round(sec/60/ks.length):0}}
+function renderLife(){const box=$('#lfCard');if(!box)return;const d=lifeData();if(d.days<2){box.hidden=true;return}box.hidden=false;
+  const nx=LF_H.find(x=>x>d.h),pr=LF_H.filter(x=>x<=d.h).pop()||0,pct=nx?Math.round((d.h-pr)/(nx-pr)*100):100,mins=Math.round(d.sec/60),ht=mins>=60?`${Math.floor(mins/60)}시간${mins%60?` ${mins%60}분`:''}`:`${mins}분`;
+  const [y,m,dd]=d.first.split('-').map(Number),fd=`${y}년 ${m}월 ${dd}일`;
+  box.innerHTML=`<div class="row" style="justify-content:space-between;align-items:center"><h2 style="margin:0">지금까지 나의 연습</h2><button id="lfImg">이미지로 저장</button></div>
+    <p class="hint" style="margin:4px 0 10px">${fd}에 시작해서 ${d.since}일째예요. 연습한 날 하루 평균 ${d.avg}분.</p>
+    <div class="tiles"><div class="tile"><b>${ht}</b><span>모든 연습 시간</span></div><div class="tile"><b>${d.days}일</b><span>연습한 날</span></div><div class="tile"><b>${d.takes>=400?'400+':d.takes}번</b><span>채점한 연주${d.best?` · 최고 ${d.best}점`:''}</span></div><div class="tile"><b>${d.bd}개</b><span>받은 배지</span></div></div>
+    <p style="margin:10px 0 0;font-size:14px">🎵 4분짜리 곡으로 치면 <b>${Math.floor(mins/4)}곡</b>을 끝까지 연주한 시간이에요.</p>
+    ${nx?`<div style="margin-top:12px"><div class="row hint" style="justify-content:space-between"><span>다음 이정표: <b>${nx>=10000?'1만':nx}시간</b></span><span>${Math.max(1,Math.ceil((nx-d.h)*60))>=60?`${Math.ceil(nx-d.h)}시간`:`${Math.ceil((nx-d.h)*60)}분`} 남음</span></div><div class="lf-bar"><i style="width:${pct}%"></i></div></div>`:''}`;
+  $('#lfImg',box).onclick=async()=>{if(!window.NookShare)return toast('잠시 뒤 다시 눌러 주세요');const ms=[];for(let i=5;i>=0;i--){const t=new Date();t.setDate(1);t.setMonth(t.getMonth()-i);const pre=`${t.getFullYear()}-${String(t.getMonth()+1).padStart(2,'0')}`;let sc=0;for(const k in practiceLog)if(k.startsWith(pre))sc+=practiceLog[k];ms.push([`${t.getMonth()+1}월`,Math.round(sc/60)])}
+    try{const r=await NookShare.save({room:'연습실',title:'지금까지 나의 연습',sub:`${fd}부터 ${d.since}일째`,file:'practice-lifetime',stats:[['연습 시간',ht,''],['연습한 날',d.days+'일',''],['채점 연주',(d.takes>=400?'400+':d.takes)+'번',d.best?`최고 ${d.best}점`:''],['배지',d.bd+'개','']],
+      rowsTitle:'이정표',rows:nx?[[`${nx>=10000?'1만':nx}시간까지`,`${pct}%`,'']]:[],barsTitle:'달마다 연습한 분',bars:ms});if(r==='saved')toast('이미지를 저장했어요')}catch(e){toast(e.message)}}}
+window.lifeData=lifeData;
 function renderYear(){const box=$('#yrCard');if(!box)return;const now=new Date();now.setHours(0,0,0,0);const end=new Date(now),start=new Date(now);start.setDate(start.getDate()-364-((start.getDay()+6)%7));
   const days=[];for(const d=new Date(start);d<=end;d.setDate(d.getDate()+1))days.push({k:todayKey(new Date(d)),dow:(d.getDay()+6)%7,m:d.getMonth(),dd:d.getDate(),min:Math.round((practiceLog[todayKey(new Date(d))]||0)/60)});
   const lv=m=>m<=0?0:m<10?1:m<30?2:m<60?3:4,C=13,X0=26,Y0=16;let cells='',mon='',lastM=-1,run=0,best=0,act=0,tot=0;const dsum=[0,0,0,0,0,0,0],dcnt=[0,0,0,0,0,0,0];
@@ -5444,6 +5463,7 @@ function renderYear(){const box=$('#yrCard');if(!box)return;const now=new Date()
   const w=$('.yr-wrap',box);w.scrollLeft=w.scrollWidth;
   $$('[data-yd]',box).forEach(r=>r.addEventListener('click',()=>{calSel=r.dataset.yd;$$('[data-cd]').forEach(x=>x.classList.toggle('sel',x.dataset.cd===calSel));renderCalDay();$('#calDay').scrollIntoView({behavior:'smooth',block:'center'})}))}
 function renderPlan(){
+  try{renderLife()}catch(e){console.warn('life',e)}
   try{renderYear()}catch(e){console.warn('year',e)}
   renderRoutine();try{vpBadges()}catch(e){console.warn('badges',e)}try{renderMonth()}catch(e){console.warn('month',e)}
   const tk=todayKey(),min=Math.round((practiceLog[tk]||0)/60);$('#todayMin').textContent=min+'분';$('#goalMin').value=settings.goalMin;
