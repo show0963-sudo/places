@@ -61,6 +61,7 @@ const ICON = {
   compass:'<circle cx="12" cy="4.5" r="1.8" fill="currentColor"/><path d="M12 6L6.5 20M12 6l5.5 14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/><path d="M4 15.5a9 9 0 0016 0" fill="none" stroke="currentColor" stroke-width="1.6" stroke-dasharray="2 2.4"/>',
   bottle:'<path d="M10 3h4v4l3 3v9a2 2 0 01-2 2H9a2 2 0 01-2-2v-9l3-3z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/><path d="M7 14h10v5a2 2 0 01-2 2H9a2 2 0 01-2-2z" fill="currentColor"/>',
   wind:'<path d="M3 8h11a3 3 0 10-3-3M3 12h15a3 3 0 11-3 3M3 16h7" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>',
+  ruler:'<rect x="3" y="8" width="18" height="8" rx="1.5" fill="none" stroke="currentColor" stroke-width="2"/><path d="M7 8v3M11 8v4M15 8v3M19 8v2" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/>',
   staple:'<path d="M4 9h13a3 3 0 013 3v1H4z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/><path d="M4 16h16M7 13v3" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>',
   clip:'<path d="M8 7v9a4 4 0 008 0V6a2.5 2.5 0 00-5 0v9a1 1 0 002 0V8" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>',
   power:'<path d="M12 3c3 4.5 6 7.6 6 11a6 6 0 01-12 0c0-3.4 3-6.5 6-11z" fill="currentColor"/>',
@@ -112,6 +113,7 @@ const WEAPONS = {
   bottle:{name:'먹물병', evo:'먹물 호수', pair:'sharpen', desc:['얼룩 무리에 먹물병을 던져 깨뜨리고 웅덩이를 남겨요','더 세게','병 +1','웅덩이가 더 넓고 오래가요','병 +1, 더 자주'], evoDesc:'웅덩이가 크게 번져 얼룩을 느리게 하며 계속 지워요'},
   compass:{name:'컴퍼스', evo:'완벽한 원', pair:'trail', desc:['얼룩 무리 한가운데에 바늘을 꽂고 펜 끝으로 커다란 원을 그려요','더 세게','원이 더 커져요','원 +1','더 세고 자주'], evoDesc:'안팎 두 겹 원을 그리고, 원이 닫히면 안쪽 얼룩을 한가운데로 끌어모아요'},
   staple:{name:'스테이플러', evo:'철심 비', pair:'still', desc:['가까운 얼룩 쪽으로 철심 3발을 부채꼴로 박아 잠깐 꼼짝 못 하게 해요','철심 +2','더 오래 묶어요','얼룩 하나를 뚫고 지나가요','더 세고 빠르게'], evoDesc:'철심 9발이 사방으로 쏟아지고 1.2초 묶어요'},
+  ruler: {name:'30cm 자', evo:'각도기 쓸기', pair:'lamp', desc:['가까운 얼룩 쪽으로 긴 자를 탁! 내리쳐 한 줄을 모두 때려요','더 길게','더 세게','반대쪽에도 한 번','더 세고 자주'], evoDesc:'네 방향으로 커다란 자를 한꺼번에 내리쳐요'},
   clip:  {name:'종이 클립', evo:'클립 소용돌이', pair:'luck', desc:['던지면 돌아오는 클립','클립 +1','더 멀리','클립 +1','더 세고 빠르게'], evoDesc:'클립이 몸 주변을 휘돌며 돌아와요'}
 };
 const PASSIVES = {
@@ -217,6 +219,9 @@ const ACH = [
   {id:'staple400', name:'철컥철컥', desc:'스테이플러 철심으로 얼룩을 누적 400번 맞혀요', ink:60},
   {id:'pin60', name:'꼼짝 마', desc:'철심에 묶인 얼룩을 누적 60마리 지워요', ink:60},
   {id:'stapleEvo', name:'철심 비', desc:'스테이플러를 철심 비로 진화시켜요', ink:80},
+  {id:'ruler400', name:'반듯하게 탁!', desc:'30cm 자로 얼룩을 누적 400번 때려요', ink:60},
+  {id:'ruler6', name:'한 줄 정리', desc:'자를 한 번 내리쳐 얼룩 6개를 한꺼번에 맞혀요', ink:60},
+  {id:'rulerEvo', name:'각도기 쓸기', desc:'30cm 자를 각도기 쓸기로 진화시켜요', ink:80},
   {id:'circle', name:'완벽한 원', desc:'컴퍼스를 완벽한 원으로 진화시켜요', ink:80},
   {id:'lake', name:'먹물 호수', desc:'먹물병을 먹물 호수로 진화시켜요', ink:80},
   {id:'gold5',    name:'금빛 날갯짓',      desc:'도망치는 금빛 나비를 누적 5마리 잡아요', ink:60},
@@ -486,7 +491,7 @@ cv.addEventListener('pointerup', endStick); cv.addEventListener('pointercancel',
 /* ───────── 게임 상태 ───────── */
 let state = 'menu';
 let tapes = [], tapeLast = null;
-let P, CH, ST, enemies, bullets, eshots, gems, parts, flowers, texts, pools, chests, beams, swings, clips, goo = [], rains = [], planes = [], bottles = [], compasses = [], staples = [];
+let P, CH, ST, enemies, bullets, eshots, gems, parts, flowers, texts, pools, chests, beams, swings, clips, goo = [], rains = [], planes = [], bottles = [], compasses = [], staples = [], rulers = [];
 let bfx = [];
 let time, kills, spawnAcc, nextId, shake, hitstop, pendingLv, rerolls, events, boss, lastHitAt, run;
 
@@ -515,7 +520,7 @@ function newRun(charId, stageId){
        revive:save.shop.revive ? 1 : 0, moved:0};
   P.w[CH.weapon] = 1;
   recalc(); P.hp = P.maxHp;
-  critters = []; enemies = []; stains = []; splats = []; bullets = []; eshots = []; gems = []; parts = []; flowers = []; texts = []; pools = []; goo = []; tapes = []; tapeLast = null; chests = []; bottles = []; staples = []; compasses = []; beams = []; swings = []; clips = []; rains = []; planes = [];
+  critters = []; enemies = []; stains = []; splats = []; bullets = []; eshots = []; gems = []; parts = []; flowers = []; texts = []; pools = []; goo = []; tapes = []; tapeLast = null; chests = []; bottles = []; staples = []; rulers = []; compasses = []; beams = []; swings = []; clips = []; rains = []; planes = [];
   time = 0; kills = 0; spawnAcc = 0; nextId = 1; shake = 0; hitstop = 0; pendingLv = 0; boss = null; lastHitAt = 0; bfx = [];
   rerolls = save.shop.reroll || 0;
   run = {charId:CH.id, stage:ST.id, evolved:0, noHitBest:0, win:false, chestsOpened:0, bosses:0};
@@ -907,6 +912,33 @@ function stapleWeapon(){
     staples.push({x:P.x, y:P.y, vx:Math.cos(a) * v, vy:Math.sin(a) * v, a, t:STAPLE_LIFE, dmg:evo ? 22 : 8 + l * 3 + (l >= 5 ? 5 : 0), pin:evo ? 1.2 : l >= 3 ? .85 : .6, pierce:evo ? 3 : l >= 4 ? 1 : 0, hit:new Set()}); }
   sfx('pick');
 }
+// 30cm 자: 가까운 얼룩 쪽에 그림자가 비치고 .18초 뒤 탁! 한 줄(길이 len, 폭 RULER_W)을 모두 때려요
+const RULER_W = 36, RULER_DROP = .18;
+function rulerWeapon(){
+  if(!P.w.ruler) return; const l = P.w.ruler, evo = P.evo.ruler;
+  if(!cdReady('ruler', evo ? 1.6 : [0, 2.4, 2.2, 2.0, 1.9, 1.7][l])) return;
+  const tgt = nearestEnemy(P.x, P.y, 420); if(!tgt && !evo) return; const base = tgt ? Math.atan2(tgt.y - P.y, tgt.x - P.x) : P.face;
+  const dirs = evo ? [0, 1, 2, 3].map(i => base + i * Math.PI / 2) : l >= 4 ? [base, base + Math.PI] : [base];
+  const len = (evo ? 320 : 220 + (l >= 2 ? 50 : 0) + l * 8) * (P.areaMul || 1), dmg = evo ? 32 : 14 + (l >= 3 ? 8 : 0) + l * 3 + (l >= 5 ? 6 : 0);
+  for(const a of dirs) rulers.push({x:P.x, y:P.y, a, len, dmg, t:RULER_DROP + .3, hitDone:false});
+}
+function stepRulers(dt){
+  for(const r of rulers){ r.t -= dt; if(r.t <= 0){ r.done = true; continue; }
+    if(!r.hitDone && r.t <= .3){ r.hitDone = true; const ca = Math.cos(r.a), sa = Math.sin(r.a); let n = 0;
+      for(const e of enemies){ if(e.dead) continue; const px = e.x - r.x, py = e.y - r.y, t = px * ca + py * sa, side = -px * sa + py * ca; if(t < -e.r || t > r.len + e.r || Math.abs(side) > RULER_W / 2 + e.r) continue;
+        const sg = side >= 0 ? 1 : -1; damage(e, r.dmg, -sa * sg * 70, ca * sg * 70, 'ruler'); n++; }
+      if(n){ save.stats.rulerHits = (save.stats.rulerHits || 0) + n; if(save.stats.rulerHits >= 400) grantAch('ruler400'); if(n >= 6){ grantAch('ruler6'); texts.push({x:r.x + ca * r.len / 2, y:r.y + sa * r.len / 2 - 20, v:'한 줄 정리! ×' + n, t:.8, crit:true}); } }
+      shake = Math.max(shake, .25); sfx('stamp'); for(let i = 0; i < 6; i++){ const k = Math.random(); puff(r.x + ca * r.len * k, r.y + sa * r.len * k, '#E8C46A', 2, 90); } } }
+  rulers = rulers.filter(r => !r.done);
+}
+function drawRulers(){
+  for(const r of rulers){ ctx.save(); ctx.translate(r.x, r.y); ctx.rotate(r.a); const drop = r.t > .3, k = drop ? 1 - (r.t - .3) / RULER_DROP : 1, fade = drop ? 1 : r.t / .3;
+    if(drop){ ctx.fillStyle = `rgba(30,30,40,${.12 + .18 * k})`; ctx.fillRect(0, -RULER_W / 2, r.len, RULER_W); }
+    const lift = drop ? (1 - k) * 26 : 0; ctx.globalAlpha = drop ? .35 + .65 * k : fade; ctx.translate(0, -lift);
+    ctx.fillStyle = TH === 'night' ? '#D9B85C' : '#F2CC66'; ctx.fillRect(0, -RULER_W / 2, r.len, RULER_W); ctx.strokeStyle = '#9A7420'; ctx.lineWidth = 2; ctx.strokeRect(0, -RULER_W / 2, r.len, RULER_W);
+    ctx.strokeStyle = 'rgba(80,58,16,.75)'; ctx.lineWidth = 1.4; ctx.beginPath(); for(let x = 8, i = 0; x < r.len - 4; x += 10, i++){ const h = i % 5 === 0 ? 12 : 6; ctx.moveTo(x, -RULER_W / 2); ctx.lineTo(x, -RULER_W / 2 + h); } ctx.stroke();
+    ctx.restore(); }
+}
 function stepStaples(dt){
   for(const s of staples){ s.t -= dt; s.x += s.vx * dt; s.y += s.vy * dt; if(s.t <= 0){ s.done = true; continue; }
     for(const e of enemies){ if(e.dead || s.hit.has(e.id)) continue; if((e.x - s.x) ** 2 + (e.y - s.y) ** 2 < (e.r + 6) ** 2){ s.hit.add(e.id); const was = e.pinT > 0; e.pinT = Math.max(e.pinT || 0, e.boss ? s.pin * .35 : s.pin); damage(e, s.dmg, s.vx * .04, s.vy * .04, 'staple');
@@ -1085,7 +1117,7 @@ function update(dt){
     spawnAcc += dt * 1.2; while(spawnAcc >= 1){ spawnAcc--; if(enemies.length < 60) spawnEnemy(Math.random() < .5 ? 'blot' : 'drop'); }
   }
 
-  weapons(dt); rainWeapon(dt); tapeWeapon(dt); bottleWeapon(); stepBottles(dt); compassWeapon(); stepCompasses(dt); stapleWeapon(); stepStaples(dt);
+  weapons(dt); rainWeapon(dt); tapeWeapon(dt); bottleWeapon(); stepBottles(dt); compassWeapon(); stepCompasses(dt); stapleWeapon(); stepStaples(dt); rulerWeapon(); stepRulers(dt);
   updateEnemies(dt);
   if(state !== 'play') return;
   updateProjectiles(dt); updateBossFx(dt);
@@ -1560,7 +1592,7 @@ function openChest(big){
   // 진화 가능?
   const evoK = Object.keys(P.w).find(k => !P.evo[k] && P.w[k] >= MAX_W && P.p[WEAPONS[k].pair]);
   if(evoK){
-    P.evo[evoK] = true; run.evolved++; save.stats.evolves++; if(evoK === 'rain') grantAch('storm'); if(evoK === 'tape') grantAch('maze'); if(evoK === 'plane') grantAch('crane'); if(evoK === 'bottle') grantAch('lake'); if(evoK === 'compass') grantAch('circle'); if(evoK === 'staple') grantAch('stapleEvo');
+    P.evo[evoK] = true; run.evolved++; save.stats.evolves++; if(evoK === 'rain') grantAch('storm'); if(evoK === 'tape') grantAch('maze'); if(evoK === 'plane') grantAch('crane'); if(evoK === 'bottle') grantAch('lake'); if(evoK === 'compass') grantAch('circle'); if(evoK === 'staple') grantAch('stapleEvo'); if(evoK === 'ruler') grantAch('rulerEvo');
     sfx('evo'); shake = Math.max(shake, .4);
     $('chestEyebrow').textContent = '무기 진화';
     $('chestTitle').textContent = WEAPONS[evoK].evo;
@@ -2119,6 +2151,7 @@ function draw(){
   }
   drawTapes(); drawRains();
   // 컴퍼스: 바늘·다리 두 개·그려지는 원
+  drawRulers();
   for(const s of staples){ ctx.save(); ctx.translate(s.x, s.y); ctx.rotate(s.a); ctx.strokeStyle = TH === 'night' ? '#E6EAF2' : '#7D8794'; ctx.lineWidth = 2.6; ctx.lineCap = 'round'; ctx.beginPath(); ctx.moveTo(-6, -4); ctx.lineTo(5, -4); ctx.lineTo(5, 4); ctx.lineTo(-6, 4); ctx.stroke(); ctx.globalAlpha = .35; ctx.beginPath(); ctx.moveTo(-6, 0); ctx.lineTo(-18, 0); ctx.stroke(); ctx.restore(); }
   for(const e of enemies){ if(e.dead || !(e.pinT > 0)) continue; ctx.save(); ctx.globalAlpha = Math.min(1, e.pinT * 3); ctx.strokeStyle = TH === 'night' ? '#E6EAF2' : '#5E6774'; ctx.lineWidth = 2.4; ctx.lineCap = 'round'; for(const sx of [-1, 1]){ ctx.beginPath(); ctx.moveTo(e.x + sx * e.r * .55 - 5, e.y - e.r * .2); ctx.lineTo(e.x + sx * e.r * .55 - 5, e.y - e.r * .2 - 6); ctx.lineTo(e.x + sx * e.r * .55 + 5, e.y - e.r * .2 - 6); ctx.lineTo(e.x + sx * e.r * .55 + 5, e.y - e.r * .2); ctx.stroke(); } ctx.restore(); }
   for(const c of compasses){ if(c.t < 0) continue; const k = Math.min(1, c.t / c.max), a = c.a0 + k * TAU, al = c.done ? Math.max(0, c.fade / .35) : 1, col = c.evo ? (TH === 'night' ? '#FFC94D' : '#E89A12') : (TH === 'night' ? '#8FB0FF' : '#3A5BD9');
@@ -2210,7 +2243,7 @@ let demo = null;
 function setupDemo(){
   CH = CHARS.find(c => c.id === save.lastChar) || CHARS[0]; ST = STAGES[save.lastStage] || STAGES[0];
   P = {x:0, y:0, r:16, face:0, inv:0, orbs:[]};
-  enemies = []; bullets = []; eshots = []; gems = []; parts = []; texts = []; pools = []; goo = []; tapes = []; tapeLast = null; chests = []; bottles = []; staples = []; compasses = []; beams = []; swings = []; clips = []; rains = []; planes = [];
+  enemies = []; bullets = []; eshots = []; gems = []; parts = []; texts = []; pools = []; goo = []; tapes = []; tapeLast = null; chests = []; bottles = []; staples = []; rulers = []; compasses = []; beams = []; swings = []; clips = []; rains = []; planes = [];
   flowers = []; time = 0;
   for(let i = 0; i < 140; i++){ const a = Math.random() * TAU, d = rnd(60, 520); flowers.push({x:Math.cos(a) * d, y:Math.sin(a) * d * .8, c:pick(flowersOf(ST)), s:rnd(3, 6), rot:Math.random() * TAU, g:1, petals:5}); }
   demo = {blobs:Array.from({length:18}, (_, i) => ({a:i / 18 * TAU, d:rnd(200, 360), r:rnd(10, 24), seed:i * 3.1}))};
@@ -2490,7 +2523,7 @@ setupDemo(); showScreen('scrTitle');
 requestAnimationFrame(loop);
 
 // 시험용 훅
-window.__ink = {get staples(){ return staples; }, hurtPlayer, sfx, makeEnemy, damage, killEnemy, get critters(){ return critters; }, get flowers(){ return flowers; }, get tapes(){ return tapes; }, get bfx(){ return bfx; }, get goo(){ return goo; }, get state(){ return state; }, sizes:() => ({flowers:flowers.length, parts:parts.length, stains:stains.length, gems:gems.length, texts:texts.length, bullets:bullets.length, eshots:eshots.length, pools:pools.length, trail:(P.trail || []).length}), get gems(){ return gems; }, get compasses(){ return compasses; }, get P(){ return P; }, get enemies(){ return enemies; }, get save(){ return save; },
+window.__ink = {get staples(){ return staples; }, get rulers(){ return rulers; }, hurtPlayer, sfx, makeEnemy, damage, killEnemy, get critters(){ return critters; }, get flowers(){ return flowers; }, get tapes(){ return tapes; }, get bfx(){ return bfx; }, get goo(){ return goo; }, get state(){ return state; }, sizes:() => ({flowers:flowers.length, parts:parts.length, stains:stains.length, gems:gems.length, texts:texts.length, bullets:bullets.length, eshots:eshots.length, pools:pools.length, trail:(P.trail || []).length}), get gems(){ return gems; }, get compasses(){ return compasses; }, get P(){ return P; }, get enemies(){ return enemies; }, get save(){ return save; },
   get time(){ return time; }, set time(v){ time = v; while(events.length && events[0].t < v - 1) events.shift(); },
   get boss(){ return boss; }, start:(c, s) => { selChar = c || 'blue'; selStage = s || 0; startRun(); }, give:(k, n) => { for(let i = 0; i < (n || 1); i++){ if(WEAPONS[k]) P.w[k] = Math.min(MAX_W, (P.w[k] || 0) + 1); else P.p[k] = Math.min(MAX_P, (P.p[k] || 0) + 1); } recalc(); renderSlots(); },
   chest:() => openChest(false), unlockAll:() => { ACH.forEach(a => save.ach[a.id] = 1); persist(); }};
