@@ -290,7 +290,7 @@ function renderSession(v){
   <div class="card sticky-sum"><div class="stats"><div class="stat"><small>시간</small><b id="liveDur">${st.dur}<em>분</em></b></div><div class="stat"><small>세트</small><b>${st.sets}</b></div><div class="stat"><small>운동량</small><b>${num(st.vol)}<em>kg</em></b></div><div class="stat"><small>열량</small><b>${num(st.kcal)}<em>kcal</em></b></div></div></div>
   ${s.items.map((it,i) => { const e=EXK[it.k], r=rx(e); const unit=e.u==='min'?'분':e.u==='sec'?'초':'회';
     return `<div class="card ex ${it.sets.every(x => x.done)?'done':''} ${it.ss?'ss':''}"><div class="spread"><div><h2 style="margin:0">${esc(e.n)} ${tip(exTip(e))}</h2><small class="muted">${D.GROUPS[e.g]} · 목표 ${r.lo?`${r.lo}~`:''}${r.target}${r.unit}${e.w&&suggestKg(e)?` · 추천 ${suggestKg(e)}kg`:''}${e.u!=='min'&&settings.restAuto!==false?` · 쉬기 ${fmtRest(restFor(e.k).sec)}`:''}</small>${mnote(e.k)?`<div class="mn-chip" data-move="${e.k}" title="내 메모 · 눌러서 고치기">📝 ${esc(mnote(e.k))}</div>`:''}</div><div class="row" style="gap:6px;flex-wrap:nowrap">${CAM.has(e.k)&&e.u!=='min'&&!it.sets.every(x => x.done)?`<button class="btn sm primary" data-follow="${i}" data-tip="시범을 보며 같이 하면 카메라가 횟수와 자세를 봐 주고 이 세트에 기록해요.">${ico('cam')}따라 하기</button>`:''}${DEMO.has(e.k)&&e.u!=='min'&&!it.sets.every(x => x.done)?`<button class="btn sm" data-pace="${i}" data-tip="카메라 없이 3D 시범과 같은 빠르기로 같이 해요. 횟수를 소리로 세 주고, 다 하면 이 세트에 기록해요.">${ico('play')}같이 하기</button>`:''}<button class="btn sm ghost" data-move="${e.k}">${ico('moves')}동작</button></div></div>
-      ${wuHtml(it,i)}<div class="sets">${it.sets.map((x,j) => `<div class="setrow ${x.done?'on':''}"><span class="sn">${j+1}</span>
+      ${wuHtml(it,i)}${e.u!=='sec'&&e.u!=='min'&&!it.sets.every(x => x.done)?`<button class="tp-chip" data-tempo="${i}" data-tip="내리기·멈춤·올리기 박자를 소리로 불러 줘요. 천천히 버티는 시간이 늘어 근육에 더 자극이 가요.">⏱ 템포로 하기 · ${esc(settings.tempo||'3-1-1-0')}</button>`:''}<div class="sets">${it.sets.map((x,j) => `<div class="setrow ${x.done?'on':''}"><span class="sn">${j+1}</span>
         ${e.w?`<span class="kgs" title="지난 기록으로 정한 무게예요. +/−로 바꿔요"><button data-kgd="${i}:${j}:-1" aria-label="${j+1}세트 무게 줄이기" ${x.done?'disabled':''}>−</button><b>${x.kg||0}kg</b><button data-kgd="${i}:${j}:1" aria-label="${j+1}세트 무게 늘리기" ${x.done?'disabled':''}>+</button></span>`:'<span class="mini muted">맨몸</span>'}
         <label class="mini"><input type="number" inputmode="numeric" min="0" value="${esc(x.reps)}" data-reps="${i}:${j}" aria-label="${j+1}세트 ${unit}"><em>${unit}</em></label>
         ${x.pr?'<span class="tag ok" title="이 세트로 신기록을 세웠어요">🏆</span>':''}${x.form?`<span class="tag ${x.form>=75?'ok':'warn'}" title="카메라 자세 점수">${x.form}점</span>`:''}<button class="chk ${x.done?'on':''}" data-done="${i}:${j}" aria-label="${j+1}세트 마침" aria-pressed="${x.done}">${ico('check')}</button></div>`).join('')}</div>
@@ -304,7 +304,7 @@ function renderSession(v){
   $$('[data-addset]',v).forEach(b => b.onclick = () => { const it=s.items[+b.dataset.addset], l=it.sets[it.sets.length-1]; it.sets.push({kg:l?l.kg:'', reps:l?l.reps:10, done:false}); saveSession(); renderSession(v); });
   $$('[data-move]',v).forEach(b => b.onclick = () => openMove(b.dataset.move));
   $$('[data-follow]',v).forEach(b => b.onclick = () => followMove(s.items[+b.dataset.follow].k, +b.dataset.follow));
-  $$('[data-pace]',v).forEach(b => b.onclick = () => paceMove(s.items[+b.dataset.pace].k, +b.dataset.pace));
+  $$('[data-pace]',v).forEach(b => b.onclick = () => paceMove(s.items[+b.dataset.pace].k, +b.dataset.pace)); $$('[data-tempo]',v).forEach(b => b.onclick = () => tempoRun(+b.dataset.tempo));
   $$('[data-wu]',v).forEach(b => b.onclick = () => { const [i,n]=b.dataset.wu.split(':').map(Number), it=s.items[i]; it.wu=it.wu||[]; const p=it.wu.indexOf(n); if(p>=0) it.wu.splice(p,1); else { it.wu.push(n); navigator.vibrate && navigator.vibrate(20); }
     const plan=wuPlan(it.k, wuTop(it)); if(p<0 && plan.length && it.wu.length>=plan.length){ toast('준비 세트 끝! 이제 본 세트예요'); const c=LS.get('wu',0)+1; LS.set('wu', c); } saveSession(); renderSession(v); });
   $('#restAutoT',v) && ($('#restAutoT',v).onclick = () => { settings.restAuto = settings.restAuto===false; saveSettings(); renderSession(v); });
@@ -1595,6 +1595,36 @@ function bindSupp(v, d){ const save=S2 => { LS.set('supp', S2); try{ gymBadges()
       $$('[data-pp]',sh).forEach(b => b.onclick=() => { const [n,ds]=b.dataset.pp.split('|'); $('#spN',sh).value=n; $('#spD',sh).value=ds; });
       $('#spX',sh).onclick=closeSheet; $('#spOk',sh).onclick=() => { const n=$('#spN',sh).value.trim(); if(!n) return toast('이름을 적어 주세요'); const ds=$('#spD',sh).value.trim(); closeSheet(); add(n, ds); }; })); }
 function suppFullDays(){ const S2=suppData(); if(!S2.items.length) return 0; const ids=S2.items.map(x => x.id); let n=0, d=today(); if(!ids.every(id => (S2.log[d]||[]).includes(id))) d=addDays(d,-1); while(ids.every(id => (S2.log[d]||[]).includes(id))){ n++; d=addDays(d,-1); } return n; }
+/* ---------- 템포 반복 코치: 내리기-아래 멈춤-올리기-위 멈춤 초를 소리·음성으로. 세트에 x.tempo 저장, gym.tempo {n, tut} ---------- */
+const TEMPO_PRE=[['3-1-1-0','근육 키우기','천천히 내리고 아래서 1초'],['2-0-1-0','기본','부드럽게 리듬 있게'],['4-2-1-1','느린 통제','자세 익히기·부상 뒤'],['2-1-X-0','힘 기르기','올릴 때 최대한 빠르게']];
+let tempoState=null;
+function tempoTick(hi){ try{ actx=actx||new (window.AudioContext||window.webkitAudioContext)(); const o=actx.createOscillator(), g=actx.createGain(), t=actx.currentTime; o.frequency.value=hi?1320:760; g.gain.setValueAtTime(0,t); g.gain.linearRampToValueAtTime(hi?.22:.12,t+.005); g.gain.exponentialRampToValueAtTime(.001,t+.09); o.connect(g); g.connect(actx.destination); o.start(t); o.stop(t+.1); }catch(e){} }
+function tempoRun(i){ if(tempoState||!S.session) return; const it=S.session.items[i]; if(!it) return; const e=EXK[it.k], j=it.sets.findIndex(x => !x.done); if(j<0) return toast('이 동작은 세트를 다 했어요');
+  const set=it.sets[j], target=+set.reps||rx(e).target||10; let tp=settings.tempo||'3-1-1-0';
+  const parse=t => t.split('-').map(x => x==='X'?0.6:+x), PH=['내려요','멈춰요','올려요','위에서'];
+  const el=document.createElement('div'); el.className='ivl tempo'; el.setAttribute('role','dialog'); el.setAttribute('aria-label', e.n+' 템포');
+  document.body.appendChild(el); document.documentElement.classList.add('nr-hide');
+  const st=tempoState={el, i, j, n:0, ph:-1, left:0, tut:0, id:0, run:false, paused:false, t0:0};
+  const close=() => { clearInterval(st.id); el.remove(); tempoState=null; document.documentElement.classList.remove('nr-hide'); try{ speechSynthesis.cancel(); }catch(er){} };
+  const draw=() => { const T=parse(tp), ph=st.ph<0?null:st.ph, cyc=T.reduce((a,b) => a+b,0);
+    el.innerHTML=`<header class="ivl-top"><button class="icon-btn" data-tq="x" aria-label="닫기">✕</button><b>${esc(e.n)}</b><span class="ivl-tot">${j+1}세트 / ${it.sets.length}${set.kg?` · ${set.kg}kg`:''}</span></header>
+      ${st.run?'':`<div class="tq-pre">${TEMPO_PRE.map(([k,n,d]) => `<button data-tp="${k}" class="${k===tp?'on':''}"><b>${k}</b><small>${n} · ${d}</small></button>`).join('')}</div><p class="tq-note">숫자는 초예요: 내리기 - 아래 멈춤 - 올리기 - 위 멈춤. X는 최대한 빠르게. 한 번에 약 ${Math.round(cyc*10)/10}초, ${target}회면 버티는 시간 ${Math.round(cyc*target)}초예요.</p>`}
+      <div class="tq-main"><div class="tq-ring ph${ph??'n'}"><span>${st.run?(ph==null?'준비':PH[ph]):'시작을 눌러요'}</span><b>${st.run&&ph!=null?Math.ceil(st.left):''}</b></div>
+        <div class="tq-steps">${T.map((x,k) => `<span class="${k===ph?'on':''}">${PH[k]} ${tp.split('-')[k]}</span>`).join('')}</div>
+        <div class="tq-n"><b>${st.n}</b> / ${target}회 <small>· 버틴 시간 ${Math.round(st.tut)}초</small></div></div>
+      <div class="ivl-foot">${st.run?`<button class="btn" data-tq="pause">${st.paused?'이어서':'잠깐 멈춤'}</button><button class="btn primary" data-tq="done">${ico('check')}여기까지 저장</button>`:`<button class="btn primary" data-tq="go">${ico('play')}시작</button>`}</div>`; };
+  const save=() => { const n=Math.max(1, st.n); close(); set.reps=n; set.done=true; set.tempo=tp; saveSession(); const g=LS.get('tempo',{n:0,tut:0}); g.n++; g.tut=Math.round(g.tut+st.tut); LS.set('tempo', g);
+    try{ gymBadges(); }catch(er){} restThen(i); renderToday(); toast(`${j+1}세트 ${n}회 · 템포 ${tp} · 버틴 시간 ${Math.round(st.tut)}초`); };
+  const step=() => { const T=parse(tp); let k=st.ph; do{ k=(k+1)%4; if(k===0 && st.ph>=0){ st.n++; if(st.n>=target){ ivSay('끝! 잘했어요'); navigator.vibrate&&navigator.vibrate([120,60,120]); clearInterval(st.id); draw(); setTimeout(() => { if(tempoState===st) save(); }, 900); return false; } ivSay(KO_NUM[st.n]||String(st.n)); } }while(!T[k]);
+    st.ph=k; st.left=T[k]; tempoTick(true); if(st.n===0||k!==0) setTimeout(() => { if(tempoState===st && st.ph===k) ivSay(PH[k].replace('위에서','위')); }, st.n===0&&k===0?0:30); return true; };
+  el.addEventListener('click', ev => { const p=ev.target.closest('[data-tp]'); if(p && !st.run){ tp=p.dataset.tp; settings.tempo=tp; saveSettings(); draw(); return; }
+    const b=ev.target.closest('[data-tq]'); if(!b) return; const a=b.dataset.tq;
+    if(a==='x') return close();
+    if(a==='pause'){ st.paused=!st.paused; draw(); return; }
+    if(a==='done'){ if(st.n<1) return toast('아직 1회도 안 했어요'); return save(); }
+    if(a==='go'){ st.run=true; draw(); let c=3; ivSay('셋'); const cd=setInterval(() => { if(tempoState!==st) return clearInterval(cd); c--; if(c>0){ ivSay(c===2?'둘':'하나'); tempoTick(false); return; } clearInterval(cd); st.t0=Date.now(); step(); draw();
+        st.id=setInterval(() => { if(st.paused||tempoState!==st) return; st.left-=.25; if(st.ph===0||st.ph===1||st.ph===2) st.tut+=.25; if(st.left<=0){ if(!step()) return; } else if(Math.abs(st.left-Math.round(st.left))<.01) tempoTick(false); draw(); }, 250); }, 1000); } });
+  draw(); }
 /* ---------- 몸 변화 사진: IndexedDB(gym-photos)에만 저장, 긴 변 1000px JPEG로 줄여요. 처음↔최근 밀어서 비교 ---------- */
 const PH={db:null};
 function phDb(){ if(PH.db) return Promise.resolve(PH.db); return new Promise((ok, no) => { const r=indexedDB.open('gym-photos', 1); r.onupgradeneeded=() => r.result.createObjectStore('p', {keyPath:'id'}); r.onsuccess=() => { PH.db=r.result; ok(PH.db); }; r.onerror=() => no(r.error); }); }
@@ -1665,6 +1695,7 @@ const GYM_BADGES=[
   {id:'breath10', g:'숨', n:'숨 고르기', d:'호흡 코치 10번', ok:() => Object.values(LS.get('breath',{n:{}}).n||{}).reduce((a,b) => a+b,0)>=10, p:() => [Object.values(LS.get('breath',{n:{}}).n||{}).reduce((a,b) => a+b,0), 10]},
   {id:'gps5', g:'길', n:'바깥 러너', d:'GPS로 5번 달리기·걷기', ok:() => (LS.get('gpsRuns',{n:0}).n||0)>=5, p:() => [LS.get('gpsRuns',{n:0}).n||0, 5]},
   {id:'supp14', g:'약', n:'꼬박꼬박', d:'영양제 모두 14일 연속 챙기기', ok:() => suppFullDays()>=14, p:() => [suppFullDays(), 14]},
+  {id:'tempo10', g:'박', n:'느리게 강하게', d:'템포로 10세트', ok:() => (LS.get('tempo',{n:0}).n||0)>=10, p:() => [LS.get('tempo',{n:0}).n||0, 10]},
   {id:'mob10', g:'풀', n:'유연한 하루', d:'몸 풀기 코스 10번', ok:() => Object.values(LS.get('mob',{})).reduce((a,b) => a+b,0)>=10, p:() => [Object.values(LS.get('mob',{})).reduce((a,b) => a+b,0), 10]},
   {id:'lvmid', g:'중', n:'중급 근력', d:'근력 수준에서 중급 하나 이상', ok:() => Object.keys(LV_STD).some(k => { const x=lvFor(k); return x&&!x.none&&x.i>=2; })},
   {id:'flex3', g:'유', n:'유연성 점검 3번', d:'유연성 점검을 세 날 기록', ok:() => LS.get('flex',[]).length>=3, p:() => [LS.get('flex',[]).length, 3]},
