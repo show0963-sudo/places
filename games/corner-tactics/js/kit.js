@@ -750,6 +750,19 @@ const B = {
     g.add(mesh(new THREE.SphereGeometry(0.36, 12, 10), m, 0, 0.1, -0.5, 0, 0, 0, [1, 1.1, 0.8])); g.add(mesh(new THREE.TorusGeometry(0.14, 0.04, 5, 10), M(0xc8a060), 0, 0.5, -0.5, Math.PI / 2, 0, 0));
     for(let i = 0; i < 5; i++) g.add(mesh(new THREE.CylinderGeometry(0.06, 0.06, 0.02, 10), coin, -0.08 + i * 0.04, 0.55 + (i % 2) * 0.03, -0.5 + (i % 3 - 1) * 0.04, 0.4 * (i - 2), 0, 0.3));
     if(k.small) g.scale.setScalar(0.8); return { bone: 'chest', obj: g }; },
+  // 제과장 모자: 띠 + 부풀어 오른 윗부분(구름 뭉치), 앞에 별사탕 배지
+  chefhat: (k) => { const g = new THREE.Group(); const m = M(k.c || 0xfff8f4, { roughness: 0.85 }); const band = M(k.c2 || 0xff7ab8, { roughness: 0.6 });
+    g.add(mesh(new THREE.CylinderGeometry(0.5, 0.52, 0.26, 16), m, 0, 0, 0)); g.add(mesh(new THREE.CylinderGeometry(0.525, 0.53, 0.08, 16), band, 0, -0.09, 0));
+    g.add(mesh(new THREE.SphereGeometry(0.42, 12, 10), m, 0, 0.36, 0, 0, 0, 0, [1.15, 0.8, 1.15]));
+    for(let i = 0; i < 6; i++){ const a = i / 6 * Math.PI * 2; g.add(mesh(new THREE.SphereGeometry(0.24, 10, 8), m, Math.cos(a) * 0.34, 0.3 + (i % 2) * 0.05, Math.sin(a) * 0.34)); }
+    g.add(mesh(new THREE.OctahedronGeometry(0.09, 0), glowM(0xffd040), 0, 0.02, 0.53));
+    g.position.set(0, 0.92, 0); g.scale.setScalar(k.small ? 0.8 : 1); return { bone: 'head', obj: g }; },
+  // 지팡이 사탕: 등에 비스듬히 멘 빨강·흰 줄무늬 사탕(위는 갈고리)
+  candycane: (k) => { const g = new THREE.Group(); const w = M(k.c || 0xffffff, { roughness: 0.35 }); const r = M(k.c2 || 0xff3a5a, { roughness: 0.35 });
+    const c = new THREE.Group(); c.position.set(0.35, 0.1, -0.42); c.rotation.set(-0.2, 0, -0.35); g.add(c);
+    for(let i = 0; i < 9; i++) c.add(mesh(new THREE.CylinderGeometry(0.07, 0.07, 0.15, 8), i % 2 ? r : w, 0, i * 0.15, 0));
+    for(let i = 0; i < 6; i++){ const a = i / 5 * Math.PI; c.add(mesh(new THREE.SphereGeometry(0.075, 8, 6), i % 2 ? r : w, -0.2 + Math.cos(a) * 0.2, 1.3 + Math.sin(a) * 0.2, 0)); }
+    return { bone: 'chest', obj: g }; },
 };
 
 // 영웅 고유 모자·관이 있는지: 있으면 머리 장비 겉모습은 숨겨 개성을 지켜요(능력치는 그대로)
