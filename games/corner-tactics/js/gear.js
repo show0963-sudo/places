@@ -104,6 +104,7 @@ export const EXCL = {
   bomi: { base: 'w_axe', name: '별씨 호미', fx: 'star', hex: 0xffe070, sk: { seedshot: { pow: 3 }, vinebloom: { cd: 1 } }, t: '별씨 뿌리기 위력 +3, 덩굴 퍼뜨리기 대기 −1' },
   sori: { base: 'w_dagger', name: '메아리 현 단검', fx: 'moon', hex: 0x8ad8ff, sk: { echostrum: { pow: 3 }, echostone: { cd: 1 } }, t: '메아리 퉁기기 위력 +3, 울림돌 세우기 대기 −1' },
   chorong: { base: 'w_staff', name: '천 개의 등불 장대', fx: 'fire', hex: 0xff8a3a, sk: { sparkthrow: { pow: 3 }, hanglantern: { cd: 1 } }, t: '불꽃 던지기 위력 +3, 등불 걸기 대기 −1' },
+  mirinae: { base: 'w_wand', name: '별자리 지휘봉', fx: 'star', hex: 0xffd870, sk: { meteorbolt: { pow: 3 }, placescope: { cd: 1 } }, t: '별똥 화살 위력 +3, 망원경 세우기 대기 −1' },
   hanbit: { base: 'w_gaxe', name: '극광 빙하 도끼', fx: 'star', hex: 0x7affc8, sk: { iceshatter: { pow: 3 }, laythinice: { cd: 1 } }, t: '빙하 쪼개기 위력 +3, 살얼음 깔기 대기 −1' },
   daon: { base: 'w_staff', name: '햇살 모은 유리 지팡이', fx: 'sun', hex: 0xfff0a0, sk: { glintshot: { pow: 3 }, raisemirage: { cd: 1 } }, t: '반짝 화살 위력 +3, 신기루 피우기 대기 −1' },
   saegil: { base: 'w_bcbow', name: '북극성 신호 쇠뇌', fx: 'water', hex: 0x9fe0ff, sk: { railshot: { pow: 3 }, railswitch: { cd: 1 } }, t: '신호탄 쇠뇌 위력 +3, 선로 전환기 대기 −1' },
@@ -197,6 +198,7 @@ export const STARTER = {
   chorong: ['w_staff', null, null, 'c_knight'],
   daon: ['w_staff', null, null, 'c_mage'],
   hanbit: ['w_gaxe', null, null, 'c_barb'],
+  mirinae: ['w_wand', null, null, 'c_knight'],
 };
 
 /* ---------- 영웅 성장: 레벨 · 등급(★) · 기술 ---------- */

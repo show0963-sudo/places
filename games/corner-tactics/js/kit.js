@@ -567,6 +567,18 @@ const B = {
     const tails = []; for(const sx of [-1, 1]){ const tl = new THREE.Group(); tl.position.set(sx * 0.14, 0.8, -0.6); const rb = mesh(new THREE.BoxGeometry(0.13, 0.5, 0.025), band, 0, -0.25, 0); tl.add(rb); tl.rotation.set(-0.25, 0, sx * 0.18); g.add(tl); tails.push(tl); }
     const gems = []; for(let i = 0; i < 3; i++){ const a = Math.PI / 2 + (i - 1) * 0.5; const gm = mesh(new THREE.OctahedronGeometry(0.06), glowM(0xb8f0ff), Math.cos(a) * 1.08, 0.66, Math.sin(a) * 1.08); g.add(gm); gems.push(gm); }
     g.userData.efx = t => { gems.forEach((gm, i) => { gm.position.y = 0.62 + Math.sin(t * 3 + i) * 0.03; }); tails.forEach((tl, i) => { tl.rotation.x = -0.3 + Math.sin(t * 2.2 + i * 1.7) * 0.12; }); }; if(k.big) g.scale.setScalar(1.15); return { bone: 'head', obj: g, glint: true }; },
+  // 별지기 모자: 둥근 남색 모자에 금빛 별 띠·앞에 초승달 배지, 오른눈에 놋쇠 외눈 렌즈
+  stargazer: (k) => { const g = new THREE.Group(); const m = M(k.c || 0x2a3060); const gd = M(k.c2 || 0xffd870, { metalness: 0.6, roughness: 0.3 });
+    g.add(mesh(new THREE.CylinderGeometry(0.95, 1.0, 0.06, 20), m, 0, 0.74, 0)); g.add(mesh(new THREE.SphereGeometry(0.6, 16, 10, 0, Math.PI * 2, 0, Math.PI / 2), m, 0, 0.74, 0, 0, 0, 0, [1, 0.75, 1])); g.add(mesh(new THREE.CylinderGeometry(0.62, 0.62, 0.09, 18), gd, 0, 0.8, 0));
+    const st = []; for(let i = 0; i < 6; i++){ const a = i / 6 * Math.PI * 2; const s2 = mesh(new THREE.OctahedronGeometry(0.06), glowM(0xfff0b0), Math.cos(a) * 0.64, 0.8, Math.sin(a) * 0.64); g.add(s2); st.push(s2); }
+    const moon = new THREE.Mesh(new THREE.TorusGeometry(0.11, 0.035, 6, 14, Math.PI * 1.3), gd); moon.position.set(0, 0.98, 0.5); moon.rotation.z = 0.8; g.add(moon);
+    if(!k.big){ g.add(mesh(new THREE.TorusGeometry(0.11, 0.025, 6, 16), gd, 0.22, 0.3, 0.6)); g.add(mesh(new THREE.CircleGeometry(0.1, 14), new THREE.MeshStandardMaterial({ color: 0x9ad8ff, transparent: true, opacity: 0.45, roughness: 0.1 }), 0.22, 0.3, 0.61)); }
+    g.userData.efx = t => { st.forEach((s2, i) => { s2.scale.setScalar(0.7 + Math.max(0, Math.sin(t * 3 + i * 1.3)) * 0.6); }); }; if(k.big) g.scale.setScalar(1.15); return { bone: 'head', obj: g, glint: true }; },
+  // 망원경 등짐: 등에 비스듬히 멘 놋쇠 망원경과 접은 삼각대
+  scopepack: (k) => { const g = new THREE.Group(); const br = M(k.c || 0xc8963a, { metalness: 0.65, roughness: 0.3 }); const wd = M(0x5a3a2a); const tube = new THREE.Group(); tube.rotation.z = 0.7;
+    tube.add(mesh(new THREE.CylinderGeometry(0.09, 0.12, 0.9, 10), br, 0, 0, 0)); tube.add(mesh(new THREE.CylinderGeometry(0.13, 0.13, 0.08, 10), M(0x2a3060), 0, 0.2, 0)); tube.add(mesh(new THREE.CylinderGeometry(0.06, 0.08, 0.3, 8), br, 0, -0.55, 0)); tube.add(mesh(new THREE.CircleGeometry(0.11, 12), glowM(0x9ad8ff), 0, 0.451, 0, -Math.PI / 2)); g.add(tube);
+    for(const sx of [-0.12, 0, 0.12]) g.add(mesh(new THREE.CylinderGeometry(0.018, 0.018, 0.75, 5), wd, sx, -0.05, -0.08, 0, 0, sx));
+    g.position.set(0, 0.25, -0.5); if(k.big) g.scale.setScalar(1.3); return { bone: 'chest', obj: g }; },
   // 오로라 화관: 머리에 두른 얼음 결정 고리와 뒤로 흐르는 초록·보랏빛 오로라 띠 두 가닥
   aurorawreath: (k) => { const g = new THREE.Group(); const im = new THREE.MeshStandardMaterial({ color: k.c || 0xd8f4ff, emissive: 0x6ac8e8, emissiveIntensity: 0.35, roughness: 0.15, transparent: true, opacity: 0.92, flatShading: true });
     if(k.cap !== 0){ const fur = M(k.cap || 0xf2f6fa, { roughness: 1 }); g.add(mesh(new THREE.SphereGeometry(0.66, 14, 8, 0, Math.PI * 2, 0, Math.PI / 2), fur, 0, 0.6, -0.02, 0, 0, 0, [1, 0.85, 1])); for(const sx of [-1, 1]) g.add(mesh(new THREE.SphereGeometry(0.26, 10, 8), fur, sx * 0.6, 0.38, -0.05, 0, 0, 0, [0.6, 1.1, 0.9])); }
