@@ -604,7 +604,7 @@ function win(){
   save.stats.solved++; save.stats.time += Math.floor(secs);
   if(stars === 3) save.stats.perfect++;
   unlockedNow = [];
-  addAlbum(); addCal(); addCombo(); addRank(); addMatch(); addTod(); addGrow();
+  addAlbum(); addCal(); addDayT(secs); addCombo(); addRank(); addMatch(); addTod(); addGrow();
   if(cur.custom){
     const cc = cur.custom;
     if(cc.rev){ const id = cur.wi + '-' + cur.li; save.revDone = save.revDone || {}; if(!save.revDone[id]){ save.revDone[id] = 1; const n = Object.keys(save.revDone).length; save.stats.revRooms = n; unlockedNow.push(`거꾸로 정리한 방 ${n}개`); if(n % 5 === 0){ save.hints++; unlockedNow.push('거꾸로 5방마다 힌트 +1'); } if(n >= 15) grant('rev15'); } grant('rev1'); persist(); setTimeout(() => showClear(secs, stars), 1100); return; }
@@ -818,6 +818,8 @@ const ACH = [
   {id:'wsum10', name:'초를 깎는 장인', desc:'세계 전체 기록을 누적 10번 줄여요'},
   {id:'dice1', name:'운에 맡겨요', desc:'주사위 방을 처음으로 정리해요'},
   {id:'dice10', name:'주사위 단골', desc:'주사위 방을 누적 10번 정리해요'},
+  {id:'dayGoal1', name:'오늘의 5분', desc:'하루에 방 정리 시간 5분을 채워요'},
+  {id:'dayGoal10', name:'5분의 습관', desc:'정리 시간 5분을 채운 날이 10일이 돼요'},
   {id:'todAll', name:'하루 네 때', desc:'아침·낮·저녁·밤에 각각 한 번 이상 방을 정리해요'},
   {id:'tod40', name:'언제든 깔끔하게', desc:'아침·낮·저녁·밤마다 방을 10번 이상씩 정리해요'},
   {id:'pure1', name:'단숨에 한 획', desc:'되돌리기·힌트·다시하기 없이 방 정리하기'},
@@ -1531,6 +1533,15 @@ function addTod(){ const k = todNow(), t = TOD.find(q => q[0] === k); save.tod =
   const dk = todayKey(); if(!save.todDay || save.todDay.d !== dk) save.todDay = {d:dk, s:[]};
   if(!save.todDay.s.includes(k)){ save.todDay.s.push(k); save.stats.todSpread = (save.stats.todSpread || 0) + 1; if(save.todDay.s.length >= 2) unlockedNow.push(`${t[2]} 오늘 ${save.todDay.s.length}번째 때에 정리했어요`); }
   if(TOD.every(q => (save.tod[q[0]] || 0) >= 1)) grant('todAll'); if(TOD.every(q => (save.tod[q[0]] || 0) >= 10)) grant('tod40'); }
+// 오늘의 정리 시간: 하루에 방을 정리한 시간을 더해 DAYT_GOAL초(5분)를 채우면 힌트 +1. 한 방은 최대 DAYT_CAP초까지만 세요
+const DAYT_GOAL = 300, DAYT_CAP = 120;
+function dayTState(){ const dk = todayKey(); if(!save.dayT || save.dayT.d !== dk) save.dayT = {d:dk, s:0, done:false}; return save.dayT; }
+function addDayT(secs){ const d = dayTState(); d.s += Math.min(DAYT_CAP, Math.max(0, Math.round(secs)));
+  if(!d.done && d.s >= DAYT_GOAL){ d.done = true; save.hints++; const n = save.stats.dayGoals = (save.stats.dayGoals || 0) + 1; unlockedNow.push(`⏳ 오늘의 정리 시간 5분 채움! 힌트 +1 (${n}일째)`); grant('dayGoal1'); if(n >= 10) grant('dayGoal10'); }
+  else if(!d.done) unlockedNow.push(`⏳ 오늘 정리 시간 ${fmtSum(d.s)} / 5:00`); }
+function renderDayT(){ const box = $('dayT'); if(!box) return; const d = dayTState(), pct = Math.min(100, Math.round(d.s / DAYT_GOAL * 100));
+  box.innerHTML = `<div class="dt${d.done ? ' done' : ''}"><i style="width:${pct}%"></i></div><b>${fmtSum(Math.min(d.s, 5999))}</b>`;
+  $('dayTTxt').textContent = d.done ? `· 오늘 달성! 힌트 +1 받았어요 (모두 ${save.stats.dayGoals || 0}일)` : `· ${fmtSum(DAYT_GOAL - d.s)} 더 정리하면 힌트 +1`; }
 // 주간 성장: 지난주보다 방을 더 많이 정리하면 그 주에 한 번 힌트 +1
 function prevWeekKey(){ const d = new Date(); d.setHours(0, 0, 0, 0); d.setDate(d.getDate() - (d.getDay() + 6) % 7 - 7); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`; }
 function growState(){ const wk = weekKey(); let g = save.grow; if(!g || g.w !== wk){ const last = g && g.w === prevWeekKey() ? g.n : 0; g = save.grow = {w:wk, n:0, last, up:false}; } return g; }
@@ -1591,7 +1602,7 @@ function renderDiary(){
       save.diarySeen = save.diarySeen || {}; if(!save.diarySeen[id]){ save.diarySeen[id] = 1; const n = Object.keys(save.diarySeen).length; save.stats.diaryViews = n; if(n >= 10) grant('diary10'); persist(); } }; });
 }
 function renderRecords(){
-  renderCleanRank(); renderTod(); renderGrow(); renderCal(); renderAlbum(); renderDiary();
+  renderCleanRank(); renderTod(); renderDayT(); renderGrow(); renderCal(); renderAlbum(); renderDiary();
   const s = save.stats;
   $('recStats').innerHTML = [[s.solved, '푼 퍼즐'], [totalStars(), '모은 별'], [s.perfect, '한 번에 별 3개'], [save.streak + '일', '오늘의 퍼즐 연속']].map(([v, l]) => `<div><b>${v}</b><span>${l}</span></div>`).join('');
   $('achCount').textContent = `${ACH.filter(a => save.ach[a.id]).length}/${ACH.length}`;
