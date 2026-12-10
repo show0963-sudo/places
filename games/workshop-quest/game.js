@@ -214,6 +214,8 @@ const ACH = [
   {id:'genChain', name:'다섯 고리 번개', desc:'휴대용 발전기 한 번에 번개가 적 5마리를 이어 맞혀요'},
   {id:'press8', name:'꾸욱 눌러', desc:'유압 프레스를 누적 8번 내려요'},
   {id:'hoist8', name:'끌어올려 쿵', desc:'체인 호이스트를 누적 8번 써요'},
+  {id:'ringsaw8', name:'톱날이 돈다', desc:'원형 톱 레일을 누적 8번 써요'},
+  {id:'ringsawBig', name:'바깥 고리 청소', desc:'원형 톱 레일 한 번에 적 4마리 이상을 베어요'},
   {id:'hoistBoss', name:'보스도 번쩍', desc:'체인 호이스트로 보스를 들어 올렸다 떨어뜨려요'},
   {id:'pressBig', name:'한꺼번에 납작', desc:'유압 프레스 한 번에 적 3마리 이상을 눌러요'},
   {id:'emag8', name:'철커덕', desc:'대형 전자석을 누적 8번 켜요'},
@@ -534,7 +536,7 @@ function buildFloor(){
     for(let i = 0; i < 4; i++){ const r = pick(rooms), x = r.x + ri(0, r.w - 1), y = r.y + ri(0, r.h - 1); if(map[y * mw + x] === 1 && !itemAt(x, y)) items.push({x, y, k:'gold', v:Math.round((ri(3, 8) + run.floor) * (modIs('dark') ? 1.6 : 1))}); }
     // 방 사건: 커피 머신, 수상한 공구함, 도전의 종 (2층부터 한 층에 하나쯤)
     if(run.floor >= 3 && R() < .32){ for(let k = 0; k < 20; k++){ const r = pick(rooms.slice(1)); if(!r) break; const x = r.x + ri(1, Math.max(1, r.w - 2)), y = r.y + ri(1, Math.max(1, r.h - 2)); if(map[y * mw + x] === 1 && !itemAt(x, y) && !foeAt(x, y)){ items.push({x, y, k:'ev', ev:'shop'}); break; } } }
-    if(run.floor >= 2 && R() < .65){ const ev = pick(['machine', 'toolbox', 'bell', 'well', 'anvil', 'gacha', 'tmap', 'bounty', 'statue', 'clock', 'whet', 'forge', 'lock', 'domino', 'fan', 'sprink', 'vac', 'flood', 'breaker', 'scale', 'air', 'nailgun', 'epoxy', 'emag', 'gen', 'press', 'hoist']); for(let k = 0; k < 20; k++){ const r = pick(rooms.slice(1)); if(!r) break; const x = r.x + ri(1, Math.max(1, r.w - 2)), y = r.y + ri(1, Math.max(1, r.h - 2)); if(map[y * mw + x] === 1 && !itemAt(x, y) && !foeAt(x, y)){ items.push({x, y, k:'ev', ev}); break; } } }
+    if(run.floor >= 2 && R() < .65){ const ev = pick(['machine', 'toolbox', 'bell', 'well', 'anvil', 'gacha', 'tmap', 'bounty', 'statue', 'clock', 'whet', 'forge', 'lock', 'domino', 'fan', 'sprink', 'vac', 'flood', 'breaker', 'scale', 'air', 'nailgun', 'epoxy', 'emag', 'gen', 'press', 'hoist', 'ringsaw']); for(let k = 0; k < 20; k++){ const r = pick(rooms.slice(1)); if(!r) break; const x = r.x + ri(1, Math.max(1, r.w - 2)), y = r.y + ri(1, Math.max(1, r.h - 2)); if(map[y * mw + x] === 1 && !itemAt(x, y) && !foeAt(x, y)){ items.push({x, y, k:'ev', ev}); break; } } }
   }
   run.floorTurns = 0; run.stuck = 0; run.wellAtk = 0; run.guardT = 0; run.freezeT = 0; run.plasterUsed = false; run.helmetUsed = false; run.lockBox = null; goo.clear();
   if(run.mod){ const m = FLOOR_MODS[run.mod]; setTimeout(() => toast(`${m.ic} ${run.floor}층 ${m.name} · ${m.desc}`, true), 900); save.stats.mods = save.stats.mods || {}; save.stats.mods[run.mod] = 1; save.stats.modFloors = (save.stats.modFloors || 0) + 1; if(Object.keys(save.stats.mods).length >= 4) grant('mods4'); }
@@ -614,6 +616,7 @@ function playerAct(dx, dy){
 let bumpT = 0, bumpDir = [0, 0], shake = 0;
 const EPOXY_R = 2, EPOXY_T = 3, EPOXY_G = 10; // 에폭시 통: 둘레 2칸(체비셰프) 비보스 적을 3턴 굳혀요. 아무도 없으면 동전 10
 const NAIL_LEN = 8; // 못 박는 기계: 네 방향으로 벽까지(최대 8칸) 못을 쏴 줄의 적마다 피해
+const RSAW_IN = 2, RSAW_OUT = 4; // 원형 톱 레일: 체비셰프 2~4칸 고리 위 적만 베어요(바로 옆은 안전), 피해 9+층×2
 const HOIST_R = 6; // 체인 호이스트: 6칸 안에서 체력이 가장 많은 적(보스 포함) 하나를 들어 올렸다 떨어뜨려 큰 피해(10+층×2.5) + 한 턴 묶음
 const PRESS_R = 2, PRESS_DEF = 1; // 유압 프레스: 둘레 2칸 적(보스 포함)을 꾸욱 눌러 피해, 방어가 남은 적은 방어 -1(0까지)
 const GEN_R = 6, GEN_HOP = 3, GEN_N = 5; // 휴대용 발전기: 6칸 안 가장 가까운 적부터 번개가 3칸 안 다음 적으로 최대 5마리까지 튀어요
@@ -924,6 +927,13 @@ function roomEvent(it){
     save.stats.nailguns = (save.stats.nailguns || 0) + 1; save.stats.nailHits = (save.stats.nailHits || 0) + hitN; save.stats.nailKills = (save.stats.nailKills || 0) + killN; if(save.stats.nailguns >= 8) grant('nail8'); if(hitN >= 3) grant('nailBig');
     sfx('hit'); shake = Math.max(shake, .18); fx.push({ring:true, x:run.x + .5, y:run.y + .5, t:.35, max:.35, c:'#9AA8B6'});
     toast(`🔩 못 박는 기계 · 탕탕탕탕! ${hitN ? `적 ${hitN}번 맞혀 ${dmg}씩 피해${killN ? ` · ${killN}마리 쓰러뜨림` : ''}` : '네 방향 모두 빗나갔어요'}`, true); log(`못 박는 기계로 적 ${hitN}번 맞혔어요`); persist(); updateHud(); return; }
+  if(it.ev === 'ringsaw'){ // 원형 톱 레일: 내 둘레 2~4칸 고리를 톱날이 한 바퀴 돌며 그 위 적을 모두 베어요. 바로 옆 적은 안 닿아요
+    items.splice(items.indexOf(it), 1); const dmg = Math.round(9 + run.floor * 2); let hitN = 0, killN = 0;
+    for(const f of foes.slice()){ if(f.dead) continue; const d = Math.max(Math.abs(f.x - run.x), Math.abs(f.y - run.y)); if(d < RSAW_IN || d > RSAW_OUT) continue; f.hp -= dmg; f.flash = .2; f.sleep = false; hitN++; texts.push({x:f.x + .5, y:f.y - .2, v:'위잉 ' + dmg, t:.8, c:'#D14B2E'}); if(f.hp <= 0){ killN++; killFoe(f); } }
+    for(let i = 0; i < 16; i++){ const a = i / 16 * TAU, r = 3; fx.push({x:run.x + .5 + Math.cos(a) * r, y:run.y + .5 + Math.sin(a) * r, vx:-Math.sin(a) * 6, vy:Math.cos(a) * 6, t:.3, c:i % 2 ? '#D14B2E' : '#C9D3DD', r:2.5}); }
+    save.stats.ringsaws = (save.stats.ringsaws || 0) + 1; save.stats.ringsawHits = (save.stats.ringsawHits || 0) + hitN; save.stats.ringsawKills = (save.stats.ringsawKills || 0) + killN; if(save.stats.ringsaws >= 8) grant('ringsaw8'); if(hitN >= 4) grant('ringsawBig');
+    sfx(hitN ? 'hit' : 'ui'); shake = Math.max(shake, hitN ? .2 : .05); fx.push({ring:true, x:run.x + .5, y:run.y + .5, t:.4, max:.4, c:'#D14B2E'});
+    toast(`🪚 원형 톱 레일 · 위이잉! ${hitN ? `2~4칸 고리의 적 ${hitN}마리에게 ${dmg} 피해${killN ? ` · ${killN}마리 쓰러뜨림` : ''}` : '고리 위에 적이 없었어요'}`, true); log(hitN ? `원형 톱 레일로 적 ${hitN}마리 베었어요` : '원형 톱 레일이 헛돌았어요'); persist(); updateHud(); return; }
   if(it.ev === 'hoist'){ // 체인 호이스트: 6칸 안 가장 튼튼한 적 하나를 번쩍 들어 쿵!
     items.splice(items.indexOf(it), 1); const dmg = Math.round(10 + run.floor * 2.5); let tg = null;
     for(const f of foes){ if(f.dead || Math.max(Math.abs(f.x - run.x), Math.abs(f.y - run.y)) > HOIST_R) continue; if(!tg || f.hp > tg.hp) tg = f; }
@@ -2286,6 +2296,10 @@ function drawItem(it, x, y, s){
     ctx.strokeStyle = '#3A3F48'; ctx.lineWidth = s * .04; ctx.beginPath(); ctx.moveTo(-s * .2, -s * .12); ctx.lineTo(-s * .2, -s * .24); ctx.lineTo(s * .2, -s * .24); ctx.lineTo(s * .2, -s * .12); ctx.stroke();
     ctx.fillStyle = '#F2B705'; rr(-s * .26, -s * .12, s * .52, s * .36, s * .05); ctx.fill(); ctx.fillStyle = '#3A3F48'; rr(-s * .18, -s * .04, s * .2, s * .2, s * .03); ctx.fill(); ctx.fillStyle = '#C9D3DD'; ctx.beginPath(); ctx.arc(s * .13, s * .06, s * .06, 0, TAU); ctx.fill();
     ctx.strokeStyle = '#FFD23F'; ctx.lineWidth = s * .03; for(let i = 0; i < 2; i++){ const a = tt * 3 + i * Math.PI, r0 = s * .32; ctx.globalAlpha = .5 + .5 * Math.sin(tt * 9 + i); ctx.beginPath(); ctx.moveTo(Math.cos(a) * r0, -s * .1 + Math.sin(a) * r0 * .5); ctx.lineTo(Math.cos(a) * r0 * 1.2 + s * .04, -s * .1 + Math.sin(a) * r0 * .5 - s * .05); ctx.lineTo(Math.cos(a) * r0 * 1.3, -s * .1 + Math.sin(a) * r0 * .5 + s * .02); ctx.stroke(); } ctx.globalAlpha = 1; }
+  else if(k === 'ev' && it.ev === 'ringsaw'){ // 원형 톱 레일: 둥근 레일 + 도는 빨간 톱날
+    const tt = performance.now() / 1000; ctx.fillStyle = 'rgba(209,75,46,.2)'; ctx.beginPath(); ctx.ellipse(0, s * .3, s * .32, s * .08, 0, 0, TAU); ctx.fill();
+    ctx.strokeStyle = '#8A93A0'; ctx.lineWidth = s * .04; ctx.beginPath(); ctx.arc(0, 0, s * .27, 0, TAU); ctx.stroke();
+    ctx.save(); ctx.rotate(tt * 5); ctx.fillStyle = '#D14B2E'; ctx.beginPath(); for(let i = 0; i < 16; i++){ const a = i / 16 * TAU, r = i % 2 ? s * .12 : s * .17; ctx.lineTo(Math.cos(a) * r, Math.sin(a) * r); } ctx.closePath(); ctx.fill(); ctx.fillStyle = '#C9D3DD'; ctx.beginPath(); ctx.arc(0, 0, s * .05, 0, TAU); ctx.fill(); ctx.restore(); }
   else if(k === 'ev' && it.ev === 'hoist'){ // 체인 호이스트: 위 가로대 + 늘어진 체인 + 흔들리는 갈고리
     const tt = performance.now() / 1000, sw = Math.sin(tt * 2.2) * s * .05; ctx.fillStyle = 'rgba(199,119,43,.22)'; ctx.beginPath(); ctx.ellipse(0, s * .3, s * .3, s * .08, 0, 0, TAU); ctx.fill();
     ctx.fillStyle = '#F2B705'; rr(-s * .32, -s * .38, s * .64, s * .08, s * .02); ctx.fill(); ctx.fillStyle = '#3A3F48'; ctx.fillRect(-s * .3, -s * .36, s * .6, s * .02); ctx.fillStyle = '#C7772B'; rr(-s * .1, -s * .3, s * .2, s * .12, s * .03); ctx.fill();

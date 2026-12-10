@@ -718,6 +718,8 @@ h3{font-size:17px;margin:30px 4px 12px}
       {g:'string-echo', t:'레가토 문어의 이음줄 2번 버티기', m:st('stringecho.v1', 'legDodge'), n:2},
       {g:'ink-garden', t:'정원 일기장 5장 넘게 쌓고 30번 때리기', m:st('inkgarden.v2', 'diaryHits'), n:30},
       {g:'metronome', t:'느린 흐름으로 곡 1번 완주하기', m:st('metrorun.v1', 'lowspeedPasses'), n:1},
+      {g:'workshop', t:'원형 톱 레일로 적 3마리 베기', m:st('workshop.v1', 'ringsawHits'), n:3},
+      {g:'one-stroke', t:'숨 고르고 정리 1판 하기', m:st('onestroke.v1', 'thinks'), n:1},
       {g:'string-echo', t:'오스티나토 딱정벌레의 음표 셋 다 넘기 1번', m:st('stringecho.v1', 'ostDodge'), n:1},
       {g:'one-stroke', t:'처음부터 다시 3번 넘게 하고도 방 1개 끝내기', m:st('onestroke.v1', 'grits'), n:1},
       {g:'string-echo', t:'높은음자리표 자석 2번 밟기', m:st('stringecho.v1', 'clefs'), n:2},
@@ -1016,6 +1018,8 @@ h3{font-size:17px;margin:30px 4px 12px}
       {g:'string-echo', t:'레가토 문어 6마리 물리치기', m:st('stringecho.v1', 'legatos'), n:6},
       {g:'ink-garden', t:'정원 일기장 10장 꽉 채우고 얼룩 30마리 지우기', m:st('inkgarden.v2', 'diaryKills'), n:30},
       {g:'metronome', t:'느린 흐름으로 곡 3번 완주하기', m:st('metrorun.v1', 'lowspeedPasses'), n:3},
+      {g:'workshop', t:'원형 톱 레일 3번 쓰기', m:st('workshop.v1', 'ringsaws'), n:3},
+      {g:'one-stroke', t:'숨 고르고 정리 3판 하기', m:st('onestroke.v1', 'thinks'), n:3},
       {g:'string-echo', t:'오스티나토 딱정벌레 5마리 쓰러뜨리기', m:st('stringecho.v1', 'osts'), n:5},
       {g:'one-stroke', t:'끈기로 방 3개 끝내기', m:st('onestroke.v1', 'grits'), n:3},
       {g:'one-stroke', t:'먼지 다시 쌓인 방 6개 털기', m:st('onestroke.v1', 'dustRooms'), n:6},
@@ -1343,6 +1347,8 @@ h3{font-size:17px;margin:30px 4px 12px}
   (function(){
     const box = document.getElementById('news'); if(!box) return;
     const NEWS = [
+      {id:557, g:'workshop', ic:'🪚', t:'새 사건: 원형 톱 레일', d:'밟으면 내 둘레 2~4칸 고리를 톱날이 한 바퀴 돌며 그 위 적을 모두 베어요. 바로 옆 적은 안 닿으니 적을 조금 떨어뜨려 놓고 밟아요.'},
+      {id:556, g:'one-stroke', ic:'🤔', t:'새 기록: 숨 고르고 정리', d:'길 중간에 4초 넘게 멈춰 생각한 뒤 되돌리기 없이 끝까지 정리하면 기록돼요. 3판마다 힌트 +1.'},
       {id:555, g:'metronome', ic:'≪', t:'새 도전 옵션: 느린 흐름', d:'음표가 0.65배로 느리게 흘러와 간격이 좁아지고 빽빽하게 붙어 보여요. 빠른 흐름의 반대예요. 동전 +15%.'},
       {id:554, g:'ink-garden', ic:'📔', t:'새 보조: 정원 일기장', d:'이번 판을 버틴 1분마다 일기가 한 장씩 쌓여요. 장마다 모든 공격 피해 +2%, 10장까지 쌓여요. 오래 버틸수록 세져요.'},
       {id:553, g:'string-echo', ic:'🐙', t:'새 적: 레가토 문어', d:'legato ⌒ 하고 분홍 이음줄을 걸면 1.6초 동안 나를 끌어당겨요. 반대쪽으로 달려 버티거나 멀리 달아나 줄을 끊어요. 붙잡히면 찔려요.'},
