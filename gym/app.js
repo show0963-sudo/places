@@ -990,6 +990,7 @@ function openBody(){ const s=settings;
 const gDays=() => new Set(S.logs.map(l => l.date)).size, gGood=() => S.cam.reduce((a,c) => a+(c.good||0), 0), gVol=() => S.logs.reduce((a,l) => a+(l.vol||0), 0);
 const gHour=f => S.logs.some(l => l.start && f(new Date(l.start).getHours()));
 const GYM_BADGES=[
+  {id:'lvmid', g:'중', n:'중급 근력', d:'근력 수준에서 중급 하나 이상', ok:() => Object.keys(LV_STD).some(k => { const x=lvFor(k); return x&&!x.none&&x.i>=2; })},
   {id:'goal1', g:'🎯', n:'목표 달성', d:'동작 목표 하나 이루기', ok:() => Object.values(S.goals||{}).some(G => G.done)},
   {id:'first', g:'1', n:'첫 운동', d:'운동을 한 번 마쳐요', ok:() => S.logs.length>0},
   {id:'d10', g:'10', n:'열흘 운동', d:'운동한 날 10일', ok:() => gDays()>=10, p:() => [gDays(), 10]},
@@ -1026,6 +1027,7 @@ function renderRecord(){
   </div><div>
     ${lgCardHtml()}
     ${goalsCardHtml()}
+    ${levelCardHtml()}
     ${weekSetsCardHtml()}
     ${streakCardHtml()}
     ${formCardHtml()}
@@ -1177,6 +1179,30 @@ function recoveryCardHtml(plan){ const f=recovery(), any=Object.values(f).some(v
     <div class="rec-wrap"><figure>${recBody(f,false)}<figcaption>앞</figcaption></figure><figure>${recBody(f,true)}<figcaption>뒤</figcaption></figure>
       <ul class="rec-list">${REC_G.map(g => `<li><i style="background:${recColor(f[g])};opacity:${(.35+f[g]*.65).toFixed(2)}"></i>${D.GROUPS[g]}<b>${f[g]>=.6?'쉬어 가요':f[g]>=.25?'회복 중':'개운해요'}</b></li>`).join('')}</ul></div>
     <p class="small rec-msg">${esc(msg)}</p></div>`; }
+
+/* ---------- 근력 수준: 몸무게 대비 추정 1RM(바벨)·한 세트 최고 횟수(맨몸)를 흔히 쓰는 대략적 기준 5단계와 비교 ---------- */
+const LV_N=['입문','초급','중급','상급','최상급'];
+const LV_STD={ // [남 기준 5개, 여 기준 5개], 바벨은 몸무게 배수, 맨몸은 횟수
+  squatbb:{m:[.75,1.25,1.5,2,2.5], f:[.5,.75,1.1,1.5,1.9]}, benchbb:{m:[.5,.75,1,1.5,1.9], f:[.25,.5,.7,1,1.3]},
+  deadlift:{m:[1,1.5,2,2.5,3], f:[.6,1,1.35,1.75,2.2]}, ohp:{m:[.35,.55,.75,1,1.25], f:[.2,.35,.5,.7,.9]},
+  pushup:{m:[5,15,30,45,60], f:[1,5,15,25,35], reps:true}, pullup:{m:[1,5,10,16,22], f:[0,1,4,8,12], reps:true}};
+function bodyKg(){ const w=S.weights.slice(-1)[0]; return w?w.kg:(+settings.weight||70); }
+function lvFor(k){ const st=LV_STD[k], e=EXK[k]; if(!st||!e) return null; const sx=settings.sex==='f'?'f':'m', th=st[sx], bw=bodyKg();
+  let v=0; if(st.reps){ S.logs.forEach(l => (l.items||[]).forEach(it => { if(it.k!==k) return; it.sets.forEach(x => { if(x.done!==false) v=Math.max(v, +x.reps||0); }); })); }
+  else v=bestE1(k)||0; if(!v) return {k, n:e.n, none:true, reps:!!st.reps};
+  const r=st.reps?v:v/bw; let i=-1; th.forEach((t,j) => { if(r>=t) i=j; });
+  const nxt=th[i+1], prev=i>=0?th[i]:0, frac=nxt==null?1:Math.max(0, Math.min(1, (r-prev)/(nxt-prev)));
+  const need=nxt==null?null:st.reps?Math.ceil(nxt):Math.ceil(nxt*bw/2.5)*2.5;
+  return {k, n:e.n, reps:!!st.reps, v:Math.round(v), r, i, frac, need, bw}; }
+function levelCardHtml(){ const L=Object.keys(LV_STD).map(lvFor).filter(Boolean), have=L.filter(x => !x.none);
+  if(!have.length) return '';
+  const row=x => { if(x.none) return `<div class="lv-row none"><span class="lv-n">${esc(x.n)}</span><span class="small muted">기록이 쌓이면 보여요</span></div>`;
+    const w=Math.min(100, (x.i+1+(x.need==null?0:x.frac))/LV_N.length*100);
+    return `<div class="lv-row"><div class="spread"><span class="lv-n">${esc(x.n)}</span><b class="lv-tag l${Math.max(0,x.i)}">${x.i<0?'시작 단계':LV_N[x.i]}</b></div>
+      <div class="lv-bar">${LV_N.map((_,j) => `<span style="left:${(j+1)/LV_N.length*100}%"></span>`).join('')}<i style="width:${w.toFixed(1)}%"></i></div>
+      <small class="muted">${x.reps?`한 세트 최고 ${x.v}회`:`추정 1회 최대 ${x.v}kg (몸무게 ${x.r.toFixed(2)}배)`}${x.need!=null?` · 다음 ${LV_N[x.i+1]}까지 <b>${x.need}${x.reps?'회':'kg'}</b>`:' · 최상급이에요!'}</small></div>`; };
+  return `<div class="card lv-card"><h2>내 근력 수준 ${tip(`몸무게(${bodyKg()}kg)와 성별 설정으로 흔히 쓰이는 대략적인 기준과 비교했어요. 바벨은 추정 1회 최대 무게가 몸무게의 몇 배인지, 맨몸은 한 세트에 몇 회 했는지로 봐요. 나이·키·경력에 따라 다르니 참고만 하세요.`)}</h2>
+    <div class="lv-scale">${LV_N.map((n,j) => `<span style="left:${(j+1)/LV_N.length*100}%">${n}</span>`).join('')}</div>${L.map(row).join('')}</div>`; }
 
 /* ---------- 이번 주 부위별 세트: 근육마다 주 10~20세트가 알맞다는 흔한 기준과 비교. 주 근육 1세트, 보조 근육 0.5세트 ---------- */
 const WS_G=['chest','back','shoulder','arm','legs','glute','core'], WS_LO=10, WS_HI=20;
@@ -1367,6 +1393,6 @@ function start(){
   NL && NL.onChange(() => { if(S.tab==='today'||S.tab==='link') render(); });
   if('serviceWorker' in navigator && location.protocol==='https:') navigator.serviceWorker.register('sw.js').catch(() => {});
 }
-window.__gym = {weekSets, goalEta, goalCheck, S, settings, buildPlan, todayType, targets, isoWeek, importCSV, sessionStats, demo:() => coach, go, addDays, weekStart, today, streakInfo, lgState, lgScoreOf, chlMove, chlMine, formTrend, monthImage, recovery, coolDown, finishSession, startSession, phAll, gymBadges, warmPlan, warmUp, openMove, moveGrowth, platesFor, intervalPlan, tabataPlan, openInterval, iv:() => ivState};   // 점검용
+window.__gym = {weekSets, lvFor, goalEta, goalCheck, S, settings, buildPlan, todayType, targets, isoWeek, importCSV, sessionStats, demo:() => coach, go, addDays, weekStart, today, streakInfo, lgState, lgScoreOf, chlMove, chlMine, formTrend, monthImage, recovery, coolDown, finishSession, startSession, phAll, gymBadges, warmPlan, warmUp, openMove, moveGrowth, platesFor, intervalPlan, tabataPlan, openInterval, iv:() => ivState};   // 점검용
 start();
 })();
