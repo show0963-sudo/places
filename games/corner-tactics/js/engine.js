@@ -413,6 +413,9 @@ const _crackGeo = (() => { const parts = []; let px = 0, pz = 0; for(let i = 0; 
   const pos = []; for(const p of parts) pos.push(...p.attributes.position.array); const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.translate(-px / 2, 0, -pz / 2); g.userData.flat = true; return g; })();
 const _ashGeo = (() => { const g = new THREE.DodecahedronGeometry(0.14, 0); g.scale(1.4, 0.4, 1.2); g.translate(0, 0.03, 0); g.userData.flat = true; return g; })();
 const _shardGeo = (() => { const g = new THREE.ConeGeometry(0.07, 0.42, 3); g.translate(0, 0.16, 0); g.scale(1, 1, 0.3); return g; })();
+const _paperGeo = (() => { const g = new THREE.PlaneGeometry(0.16, 0.21); g.rotateX(-Math.PI / 2); g.translate(0, 0.012, 0); g.userData.flat = true; return g; })();
+const _inkGeo = (() => { const g = new THREE.CircleGeometry(0.13, 9); const a = g.attributes.position; for(let i = 1; i < a.count; i++){ const k = 0.7 + ((i * 37) % 11) / 18; a.setX(i, a.getX(i) * k); a.setY(i, a.getY(i) * k); } g.rotateX(-Math.PI / 2); g.translate(0, 0.01, 0); g.userData.flat = true; return g; })();
+const _glyphTex = []; function glyphTex(i){ if(_glyphTex[i]) return _glyphTex[i]; const ch = '가나다라마바사아자ㄱㄴㅎ✦☾ΩΣ'[i % 16]; const c = document.createElement('canvas'); c.width = c.height = 64; const g = c.getContext('2d'); g.fillStyle = '#fff'; g.font = 'bold 44px Pretendard, sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.shadowColor = '#9fd8ff'; g.shadowBlur = 10; g.fillText(ch, 32, 34); return (_glyphTex[i] = new THREE.CanvasTexture(c)); }
 let _mote = null;
 function moteTex(){ if(_mote) return _mote; const c = document.createElement('canvas'); c.width = c.height = 32; const g = c.getContext('2d'); const r = g.createRadialGradient(16, 16, 0, 16, 16, 16); r.addColorStop(0, 'rgba(255,255,255,1)'); r.addColorStop(.35, 'rgba(255,255,255,.55)'); r.addColorStop(1, 'rgba(255,255,255,0)'); g.fillStyle = r; g.fillRect(0, 0, 32, 32); _mote = new THREE.CanvasTexture(c); return _mote; }
 function boardLife(g, A, tufts, blooms, pebs, minX, maxX, minZ, maxZ){
@@ -432,6 +435,12 @@ function boardLife(g, A, tufts, blooms, pebs, minX, maxX, minZ, maxZ){
     inst(_ashGeo, tufts.filter((_, i) => i % 2 === 1), new THREE.MeshStandardMaterial({ roughness: 1, flatShading: true }), [0x2a2426, 0x3a3234, 0x4a4244], 1.3);
     inst(_pebGeo, pebs, new THREE.MeshStandardMaterial({ roughness: 0.9, emissive: 0xff4a10, emissiveIntensity: 0.35, flatShading: true }), [0x1a1416, 0x2a2022], 1.3);
   }
+  E.glyphs = null;
+  if(A.library){ // 구름 위 도서관: 흩어진 종이·잉크 얼룩·떠다니는 빛나는 글자
+    inst(_paperGeo, tufts.filter((_, i) => i % 3 === 0), new THREE.MeshStandardMaterial({ roughness: 0.9, side: THREE.DoubleSide }), [0xfff8e8, 0xf4ecd8, 0xe8dcc8], 1.1);
+    inst(_inkGeo, pebs.filter((_, i) => i % 2 === 0), new THREE.MeshStandardMaterial({ roughness: 0.2, metalness: 0.3, transparent: true, opacity: 0.85 }), [0x1a2440, 0x2a2a5a, 0x1a1a2a], 1.2);
+    E.glyphs = []; for(let i = 0; i < 18; i++){ const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: glyphTex(i), color: i % 3 ? 0xcfe8ff : 0xfff0c8, transparent: true, opacity: 0.8, depthWrite: false, blending: THREE.AdditiveBlending }));
+      sp.userData = { x: minX + Math.random() * (maxX - minX), z: minZ + Math.random() * (maxZ - minZ), y0: 0.8 + Math.random() * 2.2, ph: Math.random() * 6, sp: 0.15 + Math.random() * 0.2 }; sp.scale.setScalar(0.32); g.add(sp); E.glyphs.push(sp); } }
   if(A.glass){ // 거울 숲: 은빛 이끼 방석·유리 꽃·땅에 꽂힌 거울 조각
     const moss = tufts.filter((_, i) => i % 2 === 0).map(([x, y, z, r]) => [x, y + 0.01, z, r]);
     inst(_mossGeo, moss, new THREE.MeshStandardMaterial({ roughness: 0.5, metalness: 0.2, emissive: 0x30384a, flatShading: true }), [0xdce8ee, 0xc8dcdc, 0xeef2f8, 0xbcd4d0], 1.3);
@@ -455,6 +464,7 @@ export function updateBoardLife(t, dt){
   if(!E.motes || !E.board || !E.board.visible) return;
   if(E.crackMat) E.crackMat.color.setRGB(1, 0.32 + Math.sin(t * 2.1) * 0.1, 0.05);
   if(E.glassMat) E.glassMat.emissiveIntensity = 0.55 + Math.sin(t * 1.7) * 0.25;
+  if(E.glyphs) for(const sp of E.glyphs){ const u = sp.userData; const k = ((t * u.sp + u.ph) % 1); sp.position.set(u.x + Math.sin(t * 0.5 + u.ph) * 0.4, u.y0 + k * 1.6, u.z + Math.cos(t * 0.4 + u.ph) * 0.3); sp.material.opacity = 0.8 * Math.sin(k * Math.PI); }
   for(const sp of E.motes){ const u = sp.userData, M = u.M;
     const bz = 1 + (E.blizz || 0) * 4; u.y += M.rise * dt * bz; u.x += M.drift * dt * bz + Math.sin(t * 0.7 + u.ph) * 0.15 * dt; u.z += Math.cos(t * 0.5 + u.ph) * 0.12 * dt;
     if(u.y > 4) u.y = 0.2; if(u.y < 0.12) u.y = 4; if(u.x > u.span[1]) u.x = u.span[0];
