@@ -603,7 +603,7 @@ function win(){
   save.stats.solved++; save.stats.time += Math.floor(secs);
   if(stars === 3) save.stats.perfect++;
   unlockedNow = [];
-  addAlbum(); addCal(); addCombo();
+  addAlbum(); addCal(); addCombo(); addRank();
   if(cur.custom){
     const cc = cur.custom;
     if(cc.rev){ const id = cur.wi + '-' + cur.li; save.revDone = save.revDone || {}; if(!save.revDone[id]){ save.revDone[id] = 1; const n = Object.keys(save.revDone).length; save.stats.revRooms = n; unlockedNow.push(`거꾸로 정리한 방 ${n}개`); if(n % 5 === 0){ save.hints++; unlockedNow.push('거꾸로 5방마다 힌트 +1'); } if(n >= 15) grant('rev15'); } grant('rev1'); persist(); setTimeout(() => showClear(secs, stars), 1100); return; }
@@ -842,6 +842,8 @@ const ACH = [
   {id:'reqSkin', name:'도전 로봇', desc:'배지를 모아 도전 로봇 하나 열기'},
   {id:'reqSkinWear', name:'자랑스러운 옷', desc:'도전 로봇을 입혀 보기'},
   {id:'lucky1', name:'오늘의 행운', desc:'오늘의 행운 물건을 하루에 12개 치우기'},
+  {id:'rank3', name:'정리 장인', desc:'청소부 등급 "정리 장인"(방 60개)에 올라요'},
+  {id:'rank5', name:'전설의 청소부', desc:'청소부 등급 "전설의 청소부"(방 160개)에 올라요'},
   {id:'combo5', name:'손이 멈추지 않아', desc:'방을 90초 안에 이어서 5번 연속 정리하기'},
   {id:'combo10', name:'청소 폭주', desc:'방을 90초 안에 이어서 10번 연속 정리하기'},
   {id:'lucky7', name:'네잎클로버 수집가', desc:'오늘의 행운 물건을 서로 다른 7일 동안 채우기'},
@@ -1473,6 +1475,15 @@ function addCal(){
   CAL_GOALS.forEach(([n, h], i) => { if(days >= n && got <= i){ save.calRw[m] = i + 1; save.hints += h; unlockedNow.push(`📅 청소 달력: 이번 달 ${n}일 · 힌트 +${h}`); grant(i ? 'cal20' : 'cal7'); } });
   if(days < 7 && !CAL_GOALS.some(([n]) => n === days)) unlockedNow.push(`📅 청소 달력 도장 · 이번 달 ${days}일째`);
 }
+// 청소부 등급: 정리한 방 수로 등급이 올라요. 오를 때마다 힌트 +1
+const RANKS = [[0, '견습 청소부', '🧽'], [10, '꼼꼼 청소부', '🧹'], [30, '반짝 청소부', '✨'], [60, '정리 장인', '🪣'], [100, '정리 달인', '🏅'], [160, '전설의 청소부', '👑']];
+function rankIdx(n){ let r = 0; RANKS.forEach(([m], i) => { if(n >= m) r = i; }); return r; }
+function addRank(){ const r = rankIdx(save.stats.solved || 0), had = save.rankN || 0; if(r <= had){ save.rankN = Math.max(had, r); return; }
+  save.rankN = r; save.hints += r - had; save.stats.rankUps = (save.stats.rankUps || 0) + (r - had); unlockedNow.push(`${RANKS[r][2]} 청소부 등급 업! "${RANKS[r][1]}" · 힌트 +${r - had}`); if(r >= 3) grant('rank3'); if(r >= 5) grant('rank5'); }
+function renderRank(){ const box = $('rank'); if(!box) return; const n = save.stats.solved || 0, r = rankIdx(n), nx = RANKS[r + 1];
+  const pct = nx ? Math.round((n - RANKS[r][0]) / (nx[0] - RANKS[r][0]) * 100) : 100;
+  $('rankTxt').textContent = nx ? `다음 "${nx[1]}"까지 ${nx[0] - n}방` : '최고 등급';
+  box.innerHTML = `<div class="rank-ic">${RANKS[r][2]}</div><div class="rank-body"><b>${RANKS[r][1]}</b><span>정리한 방 ${n}개</span><div class="rank-bar"><i style="width:${pct}%"></i></div></div>`; }
 function renderCal(){
   const box = $('cal'); if(!box) return; const now = new Date(), y = now.getFullYear(), mo = now.getMonth(), m = y + '-' + String(mo + 1).padStart(2, '0');
   const cal = save.cal || {}, first = (new Date(y, mo, 1).getDay() + 6) % 7, nd = new Date(y, mo + 1, 0).getDate(), today = now.getDate();
@@ -1505,7 +1516,7 @@ function renderDiary(){
       save.diarySeen = save.diarySeen || {}; if(!save.diarySeen[id]){ save.diarySeen[id] = 1; const n = Object.keys(save.diarySeen).length; save.stats.diaryViews = n; if(n >= 10) grant('diary10'); persist(); } }; });
 }
 function renderRecords(){
-  renderCal(); renderAlbum(); renderDiary();
+  renderRank(); renderCal(); renderAlbum(); renderDiary();
   const s = save.stats;
   $('recStats').innerHTML = [[s.solved, '푼 퍼즐'], [totalStars(), '모은 별'], [s.perfect, '한 번에 별 3개'], [save.streak + '일', '오늘의 퍼즐 연속']].map(([v, l]) => `<div><b>${v}</b><span>${l}</span></div>`).join('');
   $('achCount').textContent = `${ACH.filter(a => save.ach[a.id]).length}/${ACH.length}`;
