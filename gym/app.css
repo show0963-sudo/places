@@ -604,7 +604,7 @@ body.fw-open #nook-rail,body.fw-open #nook-handle,body.fw-open #nook-scrim{displ
 .wu-list{margin:12px 0 0;padding-left:20px;display:grid;gap:3px;font-size:13px;color:var(--txt-3)}.wu-list li.on{color:var(--txt);font-weight:700}.wu-list li.done{text-decoration:line-through}
 
 /* 동작별 성장 그래프 */
-.gr-card{border:1px solid var(--line,rgba(0,0,0,.08));border-radius:16px;padding:12px 14px;background:var(--card2,rgba(120,120,128,.06))}
+.gr-card{border:1px solid var(--line-1,rgba(0,0,0,.08));border-radius:16px;padding:12px 14px;background:var(--card-2,rgba(120,120,128,.06))}
 .gr-top{display:flex;align-items:baseline;gap:10px;flex-wrap:wrap}
 .gr-now{font-size:26px;font-weight:800;letter-spacing:-.02em}.gr-now em{font-style:normal;font-size:14px;font-weight:600;margin-left:2px;opacity:.7}
 .gr-svg{width:100%;height:96px;display:block;margin:6px 0 4px;overflow:visible}
@@ -615,3 +615,17 @@ body.fw-open #nook-rail,body.fw-open #nook-handle,body.fw-open #nook-scrim{displ
 .gr-chip{font-size:12px;font-weight:700;padding:3px 8px;border-radius:999px}.gr-chip.up{background:rgba(52,199,89,.14);color:#1F9D47}.gr-chip.down{background:rgba(255,149,0,.14);color:#C46A00}
 [data-theme=dark] .gr-chip.up{color:#5BE07F}[data-theme=dark] .gr-chip.down{color:#FFB34D}
 .gr-next{font-size:13px;margin-left:auto}
+
+/* 인터벌 코치 */
+.ivl{position:fixed;inset:0;z-index:90;display:flex;flex-direction:column;background:rgba(12,14,20,.94);-webkit-backdrop-filter:blur(18px);backdrop-filter:blur(18px);color:#fff;--iv:#34C759}
+.ivl-top{display:flex;align-items:center;gap:10px;padding:max(10px,env(safe-area-inset-top)) 14px 6px}.ivl-top b{flex:1;font-size:17px}.ivl-tot{font-variant-numeric:tabular-nums;opacity:.7;font-size:13px}
+.ivl-stage{flex:1;min-height:180px;position:relative}
+.ivl-now{text-align:center;padding:6px 14px}
+.ivl-kind{display:inline-block;color:#fff;font-weight:800;font-size:17px;padding:6px 16px;border-radius:999px;transition:background .3s}
+.ivl-t{display:block;font-size:min(22vw,120px);font-weight:800;line-height:1.05;font-variant-numeric:tabular-nums;letter-spacing:-.03em;color:var(--iv);transition:color .3s}
+.ivl-now small{opacity:.75}
+.ivl-bar{position:relative;display:flex;gap:2px;height:12px;margin:10px 16px;border-radius:6px;overflow:hidden}.ivl-bar i{opacity:.55}
+.ivl-bar em{position:absolute;top:-3px;bottom:-3px;width:3px;margin-left:-1px;background:#fff;border-radius:2px;transition:left .2s linear}
+.ivl-foot{display:flex;gap:8px;justify-content:center;flex-wrap:wrap;padding:8px 14px max(14px,env(safe-area-inset-bottom))}
+.ivl-pick{display:grid;grid-template-columns:1fr auto;gap:2px 10px;align-items:center;margin:10px 0;padding:12px 14px;border-radius:16px;border:1px solid var(--line-1,rgba(0,0,0,.08));background:var(--card-2)}
+.ivl-pick small{grid-column:1;opacity:.75}.ivl-pick .btn{grid-row:1/3;grid-column:2}
