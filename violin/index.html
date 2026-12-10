@@ -560,6 +560,7 @@ body:not(.inst-piano) .fx-piano{display:none}body:not(.inst-fret) .fx-fret{displ
 .ptm-row{margin-top:8px;gap:10px;flex-wrap:wrap}.ptm-chk{display:flex;align-items:center;gap:6px;font-size:14px;color:var(--txt-2,#8e8e93)}.ptm-dot{font-size:13px;font-weight:700;color:var(--txt-2,#8e8e93);font-variant-numeric:tabular-nums}.ptm-dot::before{content:'';display:inline-block;width:9px;height:9px;border-radius:50%;background:#8e8e93;margin-right:6px;vertical-align:1px}.ptm-dot.on{color:var(--ok,#34C759)}.ptm-dot.on::before{background:#34C759;box-shadow:0 0 8px #34C759}.ptm-stats:empty{display:none}.ptm-stats{margin-top:10px}.ptm-bars{display:flex;gap:6px;align-items:flex-end;height:74px}.ptm-bars i{flex:1;max-width:38px;height:100%;display:flex;flex-direction:column;justify-content:flex-end;align-items:center;gap:2px}.ptm-bars u{width:100%;border-radius:6px 6px 3px 3px;background:var(--accent,#007AFF);opacity:.85}.ptm-bars u.g{background:#34C759}.ptm-bars u.r{background:#FF9500}.ptm-bars small{font-size:10px;color:var(--txt-2,#8e8e93)}
 .osc-meter{position:relative;height:34px;margin:12px 6px 0;border-radius:17px;background:linear-gradient(90deg,rgba(255,59,48,.25),rgba(255,204,0,.2) 35%,rgba(52,199,89,.3) 45%,rgba(52,199,89,.3) 55%,rgba(255,204,0,.2) 65%,rgba(255,59,48,.25))}.osc-mid{position:absolute;left:50%;top:4px;bottom:4px;width:2px;background:var(--txt-2,#8e8e93)}.osc-meter b{position:absolute;top:3px;width:12px;height:28px;margin-left:-6px;border-radius:6px;background:var(--txt-2,#8e8e93);left:50%;transition:left .08s}.osc-meter b.ok{background:#34C759}.osc-meter b.mid{background:#FFCC00}.osc-meter b.bad{background:#FF3B30}.osc-res{display:flex;flex-direction:column;gap:6px;margin:4px 0 0}.osc-row{display:grid;grid-template-columns:28px 1fr 56px;align-items:center;gap:8px}.osc-row span{text-align:right;font-weight:700;font-variant-numeric:tabular-nums}.osc-bar{position:relative;height:10px;border-radius:5px;background:rgba(127,127,127,.18)}.osc-bar::after{content:'';position:absolute;left:50%;top:-3px;bottom:-3px;width:2px;background:var(--txt-2,#8e8e93)}.osc-bar u{position:absolute;top:0;bottom:0;border-radius:5px}.osc-bar u.ok{background:#34C759}.osc-bar u.mid{background:#FFCC00}.osc-bar u.bad{background:#FF3B30}.osc-row span.ok{color:var(--ok,#34C759)}.osc-row span.mid{color:var(--warn,#FF9500)}.osc-row span.bad{color:#FF453A}.osc-tip{margin:6px 0 10px;font-size:14px;line-height:1.5}
 .rng-wrap{overflow-x:auto;margin:6px 0 0;padding-bottom:4px;-webkit-overflow-scrolling:touch}.rng-svg{display:block;height:86px}.rk.w{fill:#f4f4f6;stroke:rgba(0,0,0,.25)}.rk.b{fill:#2c2c30;stroke:rgba(0,0,0,.4)}.rk.w.g{fill:#7ddc8f}.rk.b.g{fill:#1f9e45}.rk.w.y{fill:#ffe680}.rk.b.y{fill:#c9a400}.rk.w.o{fill:#ffc08a}.rk.b.o{fill:#c46a1c}.rk.cur{stroke:#007AFF;stroke-width:3}.rk-t{font-size:9px;text-anchor:middle;fill:#555}.rng-live[hidden]{display:none}.rng-live{display:flex;align-items:baseline;gap:10px;justify-content:center;margin:6px 0}.rng-live b{font-size:34px;font-weight:800}.rng-live small{color:var(--txt-2,#8e8e93);font-size:14px}
+.tone-live[hidden]{display:none}.tone-live{display:flex;flex-direction:column;align-items:center;gap:6px;margin:8px 0}.tone-live b{font-size:34px;font-weight:800}.tone-live small{color:var(--txt-2,#8e8e93)}.tone-lv{height:8px;border-radius:4px;background:rgba(127,127,127,.2);overflow:hidden;width:100%}.tone-lv i{display:block;height:100%;background:var(--accent,#007AFF);transition:width .1s}.tone-res{display:flex;flex-direction:column;gap:8px;margin-top:4px}.tone-row{display:grid;grid-template-columns:84px 1fr 92px;align-items:center;gap:8px;font-size:14px}.tone-row b{text-align:right;font-size:13px}.tone-bar{height:10px;border-radius:5px;background:rgba(127,127,127,.18);overflow:hidden}.tone-bar u{display:block;height:100%;border-radius:5px}.tone-bar u.g{background:#34C759}.tone-bar u.y{background:#FFCC00}.tone-bar u.r{background:#FF3B30}.tone-bar u.b{background:#5AC8FA}.tone-tip{margin:6px 0 4px;font-size:14px;line-height:1.5}
 .iv-ans button.ok{background:rgba(52,199,89,.22)!important}.iv-ans button.no{background:rgba(255,59,48,.2)!important}
 .rhy-play{margin:4px 0 10px;padding:14px;border:1px solid var(--line);border-radius:16px;background:var(--bg)}
 .rhy-svg{width:100%;height:70px;display:block;margin:6px 0;color:var(--sub)}
@@ -811,6 +812,13 @@ body:not(.inst-piano) .fx-piano{display:none}body:not(.inst-fret) .fx-fret{displ
     <canvas id="ltCanvas" style="width:100%;height:140px;display:block;margin-top:10px;background:var(--bg);border:1px solid var(--line);border-radius:12px"></canvas>
     <div class="tiles" id="ltStats" style="margin-top:10px"></div>
     <div class="list" id="ltHist" style="margin-top:8px"></div>
+  </div>
+  <div class="card" style="margin-top:12px" id="toneCard">
+    <div class="card-head"><h2>소리 맑기 거울</h2><span class="hint" id="toneSum"></span></div>
+    <p class="hint" data-help="한 음을 5초 동안 같은 세기로 길게 내면, 소리의 '맑기'(배음에 실린 소리 비율 — 긁히거나 바람 새는 소리가 적을수록 높아요), '크기 고르기'(세기가 흔들리지 않는지), '밝기'(높은 배음이 얼마나 실렸는지)를 재요. 활을 쓰는 악기는 활 속도·무게·소리점(브리지와 지판 사이 한 곳)을 바꿔 가며 가장 맑은 소리를 찾아보세요. 마이크·방 울림에 따라 값이 달라지니 같은 곳에서 비교해요.">한 음을 5초 길게 내면 소리가 얼마나 맑고 고른지 보여 줘요.</p>
+    <div class="tone-live" id="toneLive" hidden><b id="toneNote">-</b><div class="tone-lv"><i id="toneP" style="width:0%"></i></div><small id="toneMsg">음을 길게 내요</small></div>
+    <div id="toneRes"></div>
+    <div class="row" style="margin-top:8px"><button id="toneBtn" class="primary">재기 시작</button><span id="toneInfo" class="hint"></span></div>
   </div>
   <div class="card sk-card" style="margin-top:12px" id="skCard"></div>
   <div class="card" style="margin-top:12px" id="etCard">
@@ -3416,6 +3424,39 @@ function rngEnd(){if(!RNG.on)return;RNG.on=false;cancelAnimationFrame(RNG.raf);$
 $('#rngBtn').onclick=()=>{if(RNG.on)return rngEnd();rngStart()};
 function rngInst(){if(RNG.on)rngEnd();$('#rngBtn').disabled=!rngOk();$('#rngInfo').textContent=rngOk()?'':'피아노·드럼은 음 높이가 정해져 있어 쓰지 않아요';rngDraw(null)}
 $('#instSel')&&$('#instSel').addEventListener('change',()=>setTimeout(rngInst,0));rngInst();window.__rng=RNG;
+/* ---------- 소리 맑기 거울: 5초 긴 음의 배음 비율(맑기)·세기 흔들림·스펙트럼 무게중심/기본음(밝기). vp.tone {hist[{t,inst,n,cl,sd,br,sc}],best{악기}} ---------- */
+const TONE={on:false,raf:0,fr:[],t0:0,m:null,fb:null};const TONE_SEC=5;
+function toneOk(){const I=curInst();return !I.drum}
+function toneFrame(f0){const an=analyser,N=an.frequencyBinCount,sr=ac.sampleRate,bw=sr/an.fftSize;if(!TONE.fb||TONE.fb.length!==N)TONE.fb=new Float32Array(N);an.getFloatFrequencyData(TONE.fb);
+  const top=Math.min(N-1,Math.floor(Math.min(8000,f0*16)/bw));let tot=0,har=0,cen=0;
+  for(let i=Math.max(1,Math.floor(f0*.5/bw));i<=top;i++){const m=Math.pow(10,TONE.fb[i]/20),p=m*m;tot+=p;cen+=p*i*bw;const h=i*bw/f0,dh=Math.abs(h-Math.round(h))*f0;if(Math.round(h)>=1&&dh<=Math.max(bw*1.6,f0*.06))har+=p}
+  return tot>0?{cl:har/tot,br:cen/tot/f0}:null}
+function toneScore(cl,sd){return Math.max(0,Math.min(100,Math.round(100-(1-cl)*140-Math.max(0,sd-1)*9)))}
+function toneStart(){if(!toneOk())return;ensureMic().then(ok=>{if(!ok){toast('마이크를 쓸 수 없어요');return}Object.assign(TONE,{on:true,fr:[],t0:0,m:null});$('#toneLive').hidden=false;$('#toneBtn').textContent='■ 그만하기';$('#toneInfo').textContent='';$('#toneMsg').textContent='음을 길게 내요';$('#toneP').style.width='0%';cancelAnimationFrame(TONE.raf);TONE.raf=requestAnimationFrame(toneLoop)})}
+function toneLoop(){if(!TONE.on)return;let r=null;try{r=readPitch()}catch(e){}const now=performance.now();
+  if(r&&r.f>0&&(r.cl||0)>.7){const m=Math.round(freqToMidi(r.f));if(TONE.m==null||Math.abs(m-TONE.m)>1){TONE.m=m;TONE.fr=[];TONE.t0=now}
+    const fr=toneFrame(r.f);if(fr){fr.db=20*Math.log10(Math.max(1e-6,r.rms||0));TONE.fr.push(fr)}
+    $('#toneNote').textContent=noteName(TONE.m).replace('#','♯');const p=(now-TONE.t0)/1000;$('#toneP').style.width=Math.min(100,p/TONE_SEC*100)+'%';$('#toneMsg').textContent=`그대로 같은 세기로… ${Math.max(0,Math.ceil(TONE_SEC-p))}초`;
+    if(p>=TONE_SEC&&TONE.fr.length>=20)return toneEnd(true)}
+  else if(TONE.t0&&now-TONE.t0<TONE_SEC*1000){if(!TONE.gap)TONE.gap=now;if(now-TONE.gap>350){TONE.t0=0;TONE.m=null;TONE.fr=[];$('#toneP').style.width='0%';$('#toneMsg').textContent='소리가 끊겼어요. 다시 길게 내요'}}
+  if(r&&r.f>0)TONE.gap=0;TONE.raf=requestAnimationFrame(toneLoop)}
+function toneEnd(done){TONE.on=false;cancelAnimationFrame(TONE.raf);$('#toneLive').hidden=true;$('#toneBtn').textContent='재기 시작';if(!done){toneShow();return}
+  const F=TONE.fr.slice(Math.floor(TONE.fr.length*.1)),avg=a=>a.reduce((x,y)=>x+y,0)/a.length,cl=avg(F.map(x=>x.cl)),br=avg(F.map(x=>x.br)),dbs=F.map(x=>x.db),md=avg(dbs),sd=Math.sqrt(avg(dbs.map(x=>(x-md)*(x-md)))),sc=toneScore(cl,sd);
+  const h=LS.get('tone',{hist:[],best:{}}),inst=settings.instrument,prev=h.hist.find(x=>x.inst===inst),better=sc>(h.best[inst]||0);if(better)h.best[inst]=sc;
+  h.hist=[{t:Date.now(),inst,n:noteName(TONE.m),cl:+cl.toFixed(3),sd:+sd.toFixed(2),br:+br.toFixed(2),sc},...h.hist].slice(0,40);LS.set('tone',h);
+  $('#toneInfo').textContent=`${sc}점${prev?` · 지난번 ${prev.sc}점`:''}${better&&prev?' · 새 기록!':''}`;toneShow();vpBadges()}
+function toneShow(){const box=$('#toneRes');if(!box)return;const h=LS.get('tone',{hist:[],best:{}}),inst=settings.instrument,L=h.hist.filter(x=>x.inst===inst);$('#toneBtn').disabled=!toneOk();
+  $('#toneSum').textContent=L.length?`최고 ${h.best[inst]||0}점 · ${L.length}번`:'';if(!L.length||!toneOk()){box.innerHTML=toneOk()?'':'<p class="hint">드럼은 쓰지 않아요</p>';return}
+  const l=L[0],bow=!(curInst().piano||curInst().wind||curInst().fret),clP=Math.round(l.cl*100),sdT=l.sd<1.2?'아주 고름':l.sd<2.5?'고름':l.sd<4?'조금 흔들림':'많이 흔들림',brT=l.br<2.2?'부드러움':l.br<3.6?'보통':'밝음';
+  const bar=(lab,val,pct,cls)=>`<div class="tone-row"><span>${lab}</span><i class="tone-bar"><u class="${cls}" style="width:${Math.max(4,Math.min(100,pct))}%"></u></i><b>${val}</b></div>`;
+  const tips=[];if(l.cl<.9)tips.push(bow?'배음이 아닌 잡소리가 많아요. 활 무게를 조금 줄이거나 활 속도를 늘려 보고, 소리점을 한 곳에 고정해 보세요.':curInst().wind?'바람 새는 소리가 섞여요. 입술 모양을 조금 좁히고 숨을 고르게 보내 보세요.':'잡소리가 섞여요. 줄을 누르는 힘과 손가락 위치를 살펴보세요.');
+  if(l.sd>=2.5)tips.push(bow?'세기가 흔들려요. 활 끝으로 갈수록 무게를 조금씩 더 실어 같은 세기를 지켜요.':'세기가 흔들려요. 같은 세기로 끝까지 버텨 보세요.');
+  if(!tips.length)tips.push('맑고 고른 소리예요! 다른 줄·높은 음에서도 같은 소리를 찾아보세요.');
+  const trend=L.slice(0,8).reverse().map(x=>x.sc);
+  box.innerHTML=`<div class="tone-res">${bar('맑기',clP+'%',(l.cl-.5)/.5*100,l.cl>=.9?'g':l.cl>=.8?'y':'r')}${bar('크기 고르기',sdT,100-l.sd*16,l.sd<2.5?'g':l.sd<4?'y':'r')}${bar('밝기',brT,l.br/5*100,'b')}</div>
+    <p class="hint" style="margin:8px 0 0">지난 결과 · ${esc(l.n.replace('#','♯'))} · ${l.sc}점${trend.length>1?` · 흐름 ${trend.join(' → ')}`:''}</p><p class="tone-tip">${esc(tips.join(' '))}</p>`}
+$('#toneBtn').onclick=()=>{if(TONE.on)return toneEnd(false);toneStart()};
+$('#instSel')&&$('#instSel').addEventListener('change',()=>setTimeout(()=>{if(TONE.on)toneEnd(false);toneShow()},0));toneShow();window.__tone=TONE;
 function jiOk(){const I=curInst();return !(I.drum||I.piano||I.fret)}
 function jiFill(){const I=curInst(),sel=$('#jiRoot');if(!sel)return;sel.innerHTML=I.str.map(([n,m])=>`<option value="${m}">드론 ${n.replace(/\d/,'')}${I.tr?' (실음)':''}</option>`).join('');const ok=jiOk();$('#jiBtn').disabled=!ok;$('#jiNa').textContent=ok?'':'피아노·기타·드럼은 음 높이가 정해져 있어 이 연습이 맞지 않아요'}
 function jiDroneOn(m){jiDroneOff();const a=ensureAudio(),g=a.createGain(),lp=a.createBiquadFilter(),f=midiToFreq(m);lp.type='lowpass';lp.frequency.value=900;g.gain.setValueAtTime(0,a.currentTime);g.gain.linearRampToValueAtTime(.09,a.currentTime+.4);
@@ -4462,6 +4503,7 @@ const VP_BADGES=[
   {id:'ptm70',g:'⏱',n:'알찬 연습',d:'20분 넘는 타이머에서 실제 연주 70% 넘기기',ok:()=>(LS.get('ptm',{hist:[]}).hist||[]).some(x=>x.sec>=1200&&x.play/x.sec>=.7)},
   {id:'osc10',g:'🎻',n:'줄 지킴이',d:'줄 풀림 점검 10번',ok:()=>(LS.get('osc',{hist:[]}).hist||[]).length>=10},
   {id:'rng3',g:'🎼',n:'세 옥타브',d:'음역 지도에서 가장 낮은 음과 높은 음이 3옥타브 넘게',ok:()=>Object.values(LS.get('rng',{})).some(d=>{const k=Object.keys(d.notes||{}).map(Number);return k.length&&Math.max(...k)-Math.min(...k)>=36})},
+  {id:'tone85',g:'✨',n:'맑은 소리',d:'소리 맑기 거울 85점',ok:()=>Object.values(LS.get('tone',{best:{}}).best||{}).some(v=>v>=85)},
   {id:'gap90',g:'♩',n:'몸속 메트로놈',d:'속박자 지키기 평균 90점',ok:()=>LS.get('gap',{}).best>=90},
   {id:'shift90',g:'↗',n:'정확한 착지',d:'포지션 이동 보통 이상 90점',ok:()=>{const b=LS.get('shift',{best:{}}).best||{};return(b.mid||0)>=90||(b.hard||0)>=90}},
   {id:'dyn85',g:'f',n:'셈여림 장인',d:'셈여림 따라 하기 85점',ok:()=>LS.get('dyn',{}).best>=85},
