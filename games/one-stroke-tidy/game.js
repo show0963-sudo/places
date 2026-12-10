@@ -604,7 +604,7 @@ function win(){
   save.stats.solved++; save.stats.time += Math.floor(secs);
   if(stars === 3) save.stats.perfect++;
   unlockedNow = [];
-  addAlbum(); addCal(); addDayT(secs); addPedo(); addCombo(); addRank(); addMatch(); addTod(); addGrow();
+  addAlbum(); addCal(); addDayT(secs); addPedo(); addCombo(); addRank(); addMatch(); addTod(); addGrow(); addClock();
   if(cur.custom){
     const cc = cur.custom;
     if(cc.rev){ const id = cur.wi + '-' + cur.li; save.revDone = save.revDone || {}; if(!save.revDone[id]){ save.revDone[id] = 1; const n = Object.keys(save.revDone).length; save.stats.revRooms = n; unlockedNow.push(`거꾸로 정리한 방 ${n}개`); if(n % 5 === 0){ save.hints++; unlockedNow.push('거꾸로 5방마다 힌트 +1'); } if(n >= 15) grant('rev15'); } grant('rev1'); persist(); setTimeout(() => showClear(secs, stars), 1100); return; }
@@ -831,6 +831,8 @@ const ACH = [
   {id:'speed1', name:'속도계를 켜요', desc:'15칸 넘는 방을 정리해 정리 속도계 첫 기록을 남겨요'},
   {id:'speed3', name:'번개 빗자루', desc:'15칸 넘는 방을 1초에 3칸 넘는 속도로 정리해요'},
   {id:'s3run5', name:'별이 줄줄이', desc:'방을 별 셋으로 5번 이어서 정리해요'},
+  {id:'clock1', name:'첫 10분', desc:'방을 정리한 시간을 모두 더해 10분을 채워요'},
+  {id:'clock5', name:'네 시간의 정리', desc:'방을 정리한 시간을 모두 더해 4시간을 채워요'},
   {id:'s3run20', name:'흠 하나 없는 하루', desc:'방을 별 셋으로 20번 이어서 정리해요'},
   {id:'big1', name:'넓은 방도 척척', desc:'32칸이 넘는 넓은 방을 처음으로 정리해요'},
   {id:'big12', name:'대저택 청소부', desc:'서로 다른 넓은 방(32칸 이상)을 12개 정리해요'},
@@ -1567,6 +1569,10 @@ function renderPedo(){ const box = $('pedo'); if(!box) return; const st = save.s
 // 넓은 방 정리: 칸이 BIG_CELLS 이상인 넓은 방을 처음 정리할 때마다 세어, BIG_HINT방마다 힌트 +1
 // 정리 속도계: 15칸 이상 방에서 1초에 정리한 칸 수(칸/초)의 최고 기록. 기록을 넘을 때마다 세어 SPD_HINT번마다 힌트 +1
 const SPD_MIN = 15, SPD_HINT = 3;
+// 정리 시간 적립: 방을 정리한 시간(초)을 모두 더해 눈금(분)을 넘을 때마다 힌트 +1
+const CLOCK_MARKS = [10, 30, 60, 120, 240, 480, 720, 1200];
+function addClock(){ const m = (save.stats.time || 0) / 60, i = CLOCK_MARKS.filter(n => m >= n).length, was = save.clockN || 0; if(i <= was) return; save.clockN = i; save.hints += i - was; save.stats.clockMarks = i; grant('clock1'); if(i >= 5) grant('clock5');
+  const fmt = n => n >= 60 ? `${n / 60}시간` : `${n}분`; unlockedNow.push(`⏰ 정리 시간 ${fmt(CLOCK_MARKS[i - 1])} 적립! 힌트 +${i - was}${i < CLOCK_MARKS.length ? ` · 다음 ${fmt(CLOCK_MARKS[i])}` : ' · 모든 눈금을 넘었어요'}`); }
 // 별 셋 연속: 일반 방을 별 셋으로 이어서 정리한 횟수. S3_N번 이을 때마다 힌트 +1, 별 둘 이하면 처음부터
 const S3_N = 5;
 function addS3(stars){ const o = save.s3run = save.s3run || {n:0, best:0};

@@ -602,6 +602,7 @@ h3{font-size:17px;margin:30px 4px 12px}
       {g:'workshop', t:'바이스 집게로 적 3번 묶기', m:st('workshop.v1', 'viseHolds'), n:3},
       {g:'starshard', t:'부채질로 불타거나 독에 걸린 적 15번 때리기', m:st('starshard.save.v1', 'fanHits'), n:15},
       {g:'ink-garden', t:'십자 먹줄 2번 안 맞고 피하기', m:st('inkgarden.v2', 'crossDodge'), n:2},
+      {g:'workshop', t:'에어 컴프레서로 적 2마리 날리기', m:st('workshop.v1', 'airPush'), n:2},
       {g:'metronome', t:'열쇠 음표 완벽으로 1번 줍기', m:st('metrorun.v1', 'keyNotes'), n:1},
       {g:'string-echo', t:'아첼레란도 기호 2번 밟기', m:st('stringecho.v1', 'accels'), n:2},
       {g:'string-echo', t:'서스테인 페달 1번 밟기', m:st('stringecho.v1', 'pedals'), n:1},
@@ -923,6 +924,8 @@ h3{font-size:17px;margin:30px 4px 12px}
       {g:'string-echo', t:'아첼레란도로 빨라진 채 적 6마리 쓰러뜨리기', m:st('stringecho.v1', 'accKills'), n:6},
       {g:'ink-garden', t:'십자 먹줄 얼룩 6마리 지우기', m:st('inkgarden.v2', 'crosses'), n:6},
       {g:'metronome', t:'자물쇠 음표 3번 열기', m:st('metrorun.v1', 'keyOpens'), n:3},
+      {g:'workshop', t:'에어 컴프레서로 적 4마리 벽에 부딪치기', m:st('workshop.v1', 'airSlam'), n:4},
+      {g:'one-stroke', t:'정리 시간 눈금 1개 넘기기', m:st('onestroke.v1', 'clockMarks'), n:1},
       {g:'string-echo', t:'페달 메아리 활질로 적 25번 때리기', m:st('stringecho.v1', 'susHits'), n:25},
       {g:'one-stroke', t:'방 최고 기록 5번 줄이기', m:st('onestroke.v1', 'pbCuts'), n:5},
       {g:'metronome', t:'기울어진 무대를 켜고 곡 4개 완주하기', m:st('metrorun.v1', 'tiltPasses'), n:4},
@@ -1096,6 +1099,8 @@ h3{font-size:17px;margin:30px 4px 12px}
   (function(){
     const box = document.getElementById('news'); if(!box) return;
     const NEWS = [
+      {id:431, g:'one-stroke', ic:'⏰', t:'새 기록: 정리 시간 적립', d:'방을 정리한 시간을 모두 더해 10분·30분·1시간… 눈금을 넘을 때마다 힌트를 받아요. 마지막 눈금은 20시간이에요.'},
+      {id:430, g:'workshop', ic:'💨', t:'새 방 사건: 에어 컴프레서', d:'틀면 둘레 3칸 적을 바깥으로 2칸 날려요. 벽이나 다른 적에 막히면 쾅! 피해를 입고 한 턴 어질해요. 적에게 둘러싸였을 때 아껴 두세요.'},
       {id:429, g:'metronome', ic:'🔑', t:'새 음표: 열쇠와 자물쇠', d:'열쇠 음표를 완벽으로 누르면 세 음표 뒤 자물쇠가 금빛으로 바뀌어요. 자물쇠도 완벽이면 +1,500점.'},
       {id:428, g:'ink-garden', ic:'✚', t:'새 적: 십자 먹줄 얼룩', d:'멈춰서 내 자리에 가로·세로 점선 십자를 그은 뒤 먹줄을 탁 튕겨요. 점선이 보이면 줄 사이 빈 칸으로 비스듬히 빠지세요. 정원 2·3에 나와요.'},
       {id:427, g:'string-echo', ic:'»', t:'새 장치: 아첼레란도 기호', d:'떠 있는 주황 » 표에 닿으면 6초 동안 달리기가 1.35배 빨라져요. 빨라진 채 적을 몰아 쓰러뜨려 보세요.'},
