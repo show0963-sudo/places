@@ -67,16 +67,24 @@ export function buildWorld(act, maps, art){
     if(water) kind = 'water';
     else if(edge) kind = n > 0.55 ? 'mount' : 'forest';
     else if(dd > CW * 1.2 && !nodeNear){ if(n > 0.74) kind = 'mount'; else if(n > 0.58) kind = 'forest'; else if(n < 0.3) kind = 'meadow'; }
+    if(act === 9 && water) kind = 'sandriver';
     if(act === 8 && (water || edge || (dd > CW * 2.3 && !nodeNear && n < 0.62))) kind = 'void';
     tiles.push({ c, r, x, z, kind, n, dr, dd, edge });
   }
+  if(act === 9 && nodes[2]){ // 오아시스: 세 번째 거점 옆 길에서 떨어진 곳에 작은 연못과 야자
+    const n = nodes[2]; const cand = tiles.filter(t => !t.edge && t.kind !== 'sandriver' && t.dd > CW * 1.3 && Math.abs(t.c - n.c) + Math.abs(t.r - n.r) <= 4 && Math.abs(t.c - n.c) + Math.abs(t.r - n.r) >= 2).sort((a, b) => b.dd - a.dd);
+    const o = cand[0]; if(o){ for(const t of tiles){ const d = Math.abs(t.c - o.c) + Math.abs(t.r - o.r); if(d <= 1) t.kind = 'oasis'; else if(d === 2 && t.kind !== 'sandriver' && R() < 0.7){ t.kind = 'meadow'; t.palm = true; } } W.oasis = o; } }
   for(const t of tiles){
     const { x, z } = t; const tint = R() < 0.35 ? A.grass2 : A.grass;
     if(t.kind === 'void') continue;
+    if(t.kind === 'sandriver'){ B.add('hex_grass', x, -0.07, z, 0, WS, R() < 0.5 ? 0xc89050 : 0xb88046); if(R() < 0.06) B.add('rock_single_A', x, -0.07 + TOPY, z, R() * 6, WS * 0.6, 0xa07040); continue; }
+    if(t.kind === 'oasis'){ B.add('hex_water', x, -0.1, z, 0, WS); continue; }
     if(t.kind === 'water'){ B.add('hex_water', x, -0.1, z, 0, WS); if(act < 5 && R() < 0.18) B.add('waterlily_A', x, -0.1, z, R() * 6, WS); continue; }
     const hy = t.kind === 'mount' ? 0.25 : 0; B.add('hex_grass', x, hy - (t.edge ? 0.12 : 0), z, 0, WS, t.edge ? A.outer : tint);
-    if(t.kind === 'forest'){ const k = R(); B.add(k < 0.4 ? 'trees_A_large' : k < 0.75 ? 'trees_B_large' : 'trees_A_medium', x, TOPY, z, R() * 6, WS * (0.9 + R() * 0.3), A.tree || A.grass); }
+    if(t.kind === 'forest' && act === 9){ const k = R(); if(k < 0.35) B.add(k < 0.15 ? 'hill_single_A' : 'rock_single_C', x, TOPY, z, R() * 6, WS * (0.8 + R() * 0.4), 0xd8a868); else if(k < 0.45) B.add('tree_single_A', x, TOPY, z, R() * 6, WS, 0x7a9a40); }
+    else if(t.kind === 'forest'){ const k = R(); B.add(k < 0.4 ? 'trees_A_large' : k < 0.75 ? 'trees_B_large' : 'trees_A_medium', x, TOPY, z, R() * 6, WS * (0.9 + R() * 0.3), A.tree || A.grass); }
     else if(t.kind === 'mount'){ const k = R(); B.add(k < 0.35 ? 'mountain_A_grass_trees' : k < 0.6 ? 'mountain_C_grass' : k < 0.8 ? 'mountain_B' : 'hills_A_trees', x, hy + TOPY * 0.5, z, R() * 6, WS * (0.95 + R() * 0.35), A.tree || A.grass); }
+    else if(t.palm){ B.add('tree_single_A', x + (R() - 0.5) * 0.3, TOPY, z, R() * 6, WS * 1.2, 0x6aa040); }
     else if(t.kind === 'meadow' && R() < 0.25){ B.add(R() < 0.5 ? 'tree_single_A' : 'tree_single_B', x + (R() - 0.5) * 0.4, TOPY, z, R() * 6, WS, A.tree || A.grass); }
     else if(t.kind === 'grass' && !t.edge && t.dd > CW * 0.8 && R() < 0.06){ B.add(['rock_single_A', 'rock_single_C', 'tree_single_A'][Math.floor(R() * 3)], x, TOPY, z, R() * 6, WS, A.tree || A.grass); }
   }
@@ -97,7 +105,7 @@ export function buildWorld(act, maps, art){
   const HOUSE = /home|tavern|market|church|lumbermill|watermill|windmill/;
   nodes.forEach((n, i) => {
     const ring2 = []; for(let dr = -2; dr <= 2; dr++) for(let dc = -2; dc <= 2; dc++){ if(!dc && !dr) continue; ring2.push({ c: n.c + dc, r: n.r + dr, d: Math.abs(dc) + Math.abs(dr) }); }
-    const free = ring2.filter(p => { const t = tiles.find(t => t.c === p.c && t.r === p.r); return t && t.kind !== 'water' && t.kind !== 'void' && t.kind !== 'built' && t.dd > CW * 0.55; }).sort((a, b) => a.d - b.d + (R() - 0.5) * 1.5);
+    const free = ring2.filter(p => { const t = tiles.find(t => t.c === p.c && t.r === p.r); return t && t.kind !== 'water' && t.kind !== 'void' && t.kind !== 'sandriver' && t.kind !== 'oasis' && t.kind !== 'built' && t.dd > CW * 0.55; }).sort((a, b) => a.d - b.d + (R() - 0.5) * 1.5);
     const pick = () => free.shift();
     const put = (name, s = 1, tint) => { const p = pick(); if(!p) return; const q = pos(p.c, p.r); const t = tiles.find(t => t.c === p.c && t.r === p.r); if(t){ if(t.kind === 'forest' || t.kind === 'mount') return; t.kind = 'built'; }
       const jx = (R() - 0.5) * 0.25, jz = (R() - 0.5) * 0.25; B.add(name, q.x + jx, TOPY, q.z + jz, Math.floor(R() * 6) * Math.PI / 3, WS * s, tint); if(HOUSE.test(name)) houses.push({ x: q.x + jx, z: q.z + jz, s }); };
@@ -161,6 +169,16 @@ export function buildWorld(act, maps, art){
   for(let i = 0; i < 4; i++){ const c = E.props[R() < 0.5 ? 'cloud_big' : 'cloud_small']; if(!c) break; const o = c.clone(true); o.traverse(m => { if(m.isMesh){ m.material = m.material.clone(); m.material.transparent = true; m.material.opacity = 0.85; m.castShadow = true; } });
     o.scale.setScalar(WS * (1.4 + R())); o.position.set((R() - 0.5) * COLS * CW, 7 + R() * 2, (R() - 0.5) * ROWS * RH); o.userData.v = 0.3 + R() * 0.4; g.add(o); W.clouds.push(o); }
   // 바닥 양피지 · 탁자 (전투판과 같은 세계관)
+  if(act === 9){ // 거대 모래시계: 길에서 가장 먼 모래 언덕 위 랜드마크
+    const far = tiles.filter(t => !t.edge && t.kind !== 'sandriver' && t.kind !== 'oasis' && !t.palm && t.c > 4 && t.c < COLS - 4 && t.r > 3 && t.r < ROWS - 3).sort((a, b) => b.dd - a.dd)[0];
+    if(far){ const hg = new THREE.Group(); const fr = new THREE.MeshStandardMaterial({ color: 0xc89838, metalness: 0.5, roughness: 0.4 }); const gl = new THREE.MeshStandardMaterial({ color: 0xe8f4ff, transparent: true, opacity: 0.4, roughness: 0.05 }); const sd = new THREE.MeshStandardMaterial({ color: 0xf0d080, emissive: 0x6a4a10, emissiveIntensity: 0.3 });
+      for(const y of [0, 2.4]){ const p = new THREE.Mesh(new THREE.CylinderGeometry(0.95, 1.0, 0.22, 8), fr); p.position.y = y; p.castShadow = true; hg.add(p); }
+      for(let i = 0; i < 4; i++){ const a = i / 4 * Math.PI * 2 + 0.4; const c = new THREE.Mesh(new THREE.CylinderGeometry(0.07, 0.07, 2.4, 6), fr); c.position.set(Math.cos(a) * 0.85, 1.2, Math.sin(a) * 0.85); c.castShadow = true; hg.add(c); }
+      const g1 = new THREE.Mesh(new THREE.ConeGeometry(0.7, 1.1, 12), gl); g1.rotation.x = Math.PI; g1.position.y = 1.75; hg.add(g1); const g2 = new THREE.Mesh(new THREE.ConeGeometry(0.7, 1.1, 12), gl); g2.position.y = 0.65; hg.add(g2);
+      const s1 = new THREE.Mesh(new THREE.ConeGeometry(0.42, 0.5, 12), sd); s1.rotation.x = Math.PI; s1.position.y = 1.55; hg.add(s1); const s2 = new THREE.Mesh(new THREE.ConeGeometry(0.62, 0.55, 12), sd); s2.position.y = 0.4; hg.add(s2);
+      const st = new THREE.Mesh(new THREE.CylinderGeometry(0.03, 0.03, 0.9, 5), sd); st.position.y = 0.95; hg.add(st);
+      hg.position.set(far.x, TOPY, far.z); hg.rotation.z = 0.08; g.add(hg); W.glass = { s1, s2 }; }
+  } else W.glass = null;
   if(act === 8){ // 하늘 정원: 떠 있는 섬 지도 — 땅 칸 아래 바위 뿌리, 아래 구름 바다, 하늘
     const land = tiles.filter(t => t.kind !== 'void'); const geo = new THREE.CylinderGeometry(WS * 0.9, WS * 0.2, 1, 6); geo.translate(0, -0.5, 0);
     const im = new THREE.InstancedMesh(geo, new THREE.MeshStandardMaterial({ color: 0x8a7a6a, roughness: 0.95, flatShading: true }), land.length); const m4 = new THREE.Matrix4(); const qq = new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 1, 0), Math.PI / 6); const col = new THREE.Color();
@@ -202,6 +220,7 @@ export function updateWorld(dt, sideW, botFrac = 0){
   if(W.spark) for(const sp of W.spark){ const v = Math.sin(W.t * sp.userData.v + sp.userData.o); sp.material.opacity = Math.max(0, v - 0.6) * 1.8; }
   if(W.lamps) for(const [j, h] of W.lamps.entries()) h.material.opacity = 0.45 + Math.sin(W.t * 3 + j * 1.7) * 0.08;
   if(W.birds) for(const f of W.birds){ const u = f.userData; u.a += u.v * dt; f.position.set(u.cx + Math.cos(u.a) * u.r, u.y + Math.sin(u.a * 2) * 0.3, u.cz + Math.sin(u.a) * u.r * 0.6); f.rotation.y = Math.atan2(-Math.sin(u.a) * u.v, Math.cos(u.a) * u.v * 0.6) + (u.v > 0 ? 0 : 0); f.lookAt(u.cx + Math.cos(u.a + u.v) * u.r, u.y, u.cz + Math.sin(u.a + u.v) * u.r * 0.6); for(const b of f.children){ const fl = Math.sin(W.t * 9 + b.userData.ph) * 0.5; const a = b.geometry.attributes.position; a.array[4] = fl * 0.18; a.array[13] = fl * 0.18; a.needsUpdate = true; } }
+  if(W.glass){ const k = (W.t * 0.08) % 1; W.glass.s1.scale.setScalar(Math.max(0.05, 1 - k)); W.glass.s2.scale.setScalar(0.35 + k * 0.65); }
   if(W.puffs) for(const p of W.puffs){ p.position.x += p.userData.v * dt; if(p.position.x > (COLS + 14) * CW * 0.5) p.position.x -= (COLS + 14) * CW; }
   for(const c of W.clouds){ c.position.x += c.userData.v * dt; if(c.position.x > COLS * CW * 0.6) c.position.x = -COLS * CW * 0.6; }
   const s = W.nodes[W.sel];

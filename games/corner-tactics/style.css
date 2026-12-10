@@ -475,3 +475,5 @@ body.cine .ubar,body.cine .mission,body.cine #timeline,body.cine .tl{opacity:0;t
 .cx b{font-size:13px}.cx small{font-size:11px;color:var(--txt-3)}.cx .cx-st{font-size:11px;color:var(--txt-2)}.cx .cx-act{font-size:10.5px;font-weight:800;color:var(--accent)}
 .cx.unseen{opacity:.55}.cx.unseen .por{background:#ece8f2;filter:brightness(0) opacity(.4)}.cx.unseen .por{background:none}
 @media (max-width:640px){.codex{grid-template-columns:repeat(2,minmax(0,1fr))}}
+
+.rally{margin-top:8px;padding:8px 12px;border-radius:12px;background:rgba(255,159,10,.14);color:#B25E00;font-weight:700;font-size:13px}
