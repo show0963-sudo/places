@@ -634,6 +634,8 @@ h3{font-size:17px;margin:30px 4px 12px}
       {g:'metronome', t:'등불 음표 1번 완벽으로 켜기', m:st('metrorun.v1', 'lanternNotes'), n:1},
       {g:'workshop', t:'에폭시 통으로 적 3마리 굳히기', m:st('workshop.v1', 'epoxyFoes'), n:3},
       {g:'one-stroke', t:'오늘 첫 방을 별 셋으로 끝내기', m:st('onestroke.v1', 'firstBtn'), n:1},
+      {g:'starshard', t:'핀볼 해골의 구슬 2번 흘려보내기', m:st('starshard.save.v1', 'pinballDodge'), n:2},
+      {g:'string-echo', t:'크레셴도 고슴도치의 가시 비 2번 피하기', m:st('stringecho.v1', 'crescDodge'), n:2},
       {g:'string-echo', t:'높은음자리표 자석 2번 밟기', m:st('stringecho.v1', 'clefs'), n:2},
       {g:'one-stroke', t:'예전 방 다시 정리해 별 1번 올리기', m:st('onestroke.v1', 'starUps'), n:1},
       {g:'metronome', t:'깨지는 콤보 켜고 곡 1번 완주하기', m:st('metrorun.v1', 'brittlePasses'), n:1},
@@ -844,6 +846,8 @@ h3{font-size:17px;margin:30px 4px 12px}
       {g:'metronome', t:'등불 덕분에 완벽 8번 받기', m:st('metrorun.v1', 'lanternSaves'), n:8},
       {g:'workshop', t:'에폭시 통 3번 쓰기', m:st('workshop.v1', 'epoxies'), n:3},
       {g:'one-stroke', t:'첫 방을 별 셋으로 끝낸 날 3일 모으기', m:st('onestroke.v1', 'firstBtn'), n:3},
+      {g:'starshard', t:'핀볼 해골 6마리 처치', m:st('starshard.save.v1', 'pinballers'), n:6},
+      {g:'string-echo', t:'크레셴도 고슴도치 6마리 처치', m:st('stringecho.v1', 'hedges'), n:6},
       {g:'one-stroke', t:'먼지 다시 쌓인 방 6개 털기', m:st('onestroke.v1', 'dustRooms'), n:6},
       {g:'workshop', t:'어지러운 용수철 인형 4개 쓰러뜨리기', m:st('workshop.v1', 'springDizzyK'), n:4},
       {g:'starshard', t:'불에 타는 피해로 적 20마리 쓰러뜨리기', m:st('starshard.save.v1', 'burnKills'), n:20},
@@ -1169,6 +1173,8 @@ h3{font-size:17px;margin:30px 4px 12px}
   (function(){
     const box = document.getElementById('news'); if(!box) return;
     const NEWS = [
+      {id:469, g:'string-echo', ic:'🦔', t:'새 적: 크레셴도 고슴도치', d:'땅을 천천히 걷다 가까워지면 cresc. < 하며 점점 부풀어요. 다 부풀면 가시 다섯 개를 분수처럼 위로 흩뿌리니 멀리 물러나거나 가시 사이 빈틈에 서요.'},
+      {id:468, g:'starshard', ic:'🔵', t:'새 적: 핀볼 해골', d:'하늘색 줄로 겨눈 뒤 구슬을 쏴요. 구슬은 아레나 벽에 세 번까지 튕겨 다시 날아오니, 벽에 붙어 서지 말고 튕기는 길을 보고 비켜요.'},
       {id:467, g:'one-stroke', ic:'👔', t:'새 기능: 첫 단추', d:'그날 처음 정리한 방을 별 셋으로 끝내면 힌트 1개를 받아요. 하루 첫 판만 기회라서 첫 방은 차분하게 정리해요.'},
       {id:466, g:'workshop', ic:'🍯', t:'새 방 사건: 에폭시 통', d:'주우면 둘레 2칸의 적이 끈적한 수지에 3턴 동안 굳어 꼼짝 못 해요. 둘레에 적이 없으면 통을 팔아 동전 10개를 받아요.'},
       {id:465, g:'metronome', ic:'🏮', t:'새 음표: 등불 음표', d:'빨간 등불이 달린 음표를 완벽으로 맞히면 다음 8개 음표 동안 판정 폭이 1.3배 넉넉해져요. 어려운 구간 앞에서 켜 두면 든든해요.'},
