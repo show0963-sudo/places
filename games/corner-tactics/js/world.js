@@ -232,6 +232,17 @@ export function buildWorld(act, maps, art){
       const pl = new THREE.PointLight(0xb8c8ff, 5, 9, 1.4); pl.position.y = 1.5; gg.add(pl);
       gg.position.set(spot.x, TOPY, spot.z); g.add(gg); W.dome = { glow, fls }; }
   }
+  W.cavesong = null;
+  if(act === 27){ // 노래하는 동굴: 길에서 먼 곳에 입을 벌린 바위 동굴, 입구 앞 수정 파이프와 떠도는 음표
+    const spot = tiles.filter(t => !t.edge && t.c >= 6 && t.c <= COLS - 11 && t.r >= 4 && t.r <= ROWS - 5 && (t.kind === 'grass' || t.kind === 'meadow') && !nodes.some(n => Math.abs(n.c - t.c) + Math.abs(n.r - t.r) <= 1)).sort((a, b) => b.dd - a.dd)[0];
+    if(spot){ spot.kind = 'built'; const gg = new THREE.Group(); const rk = new THREE.MeshStandardMaterial({ color: 0x5a6a78, roughness: 0.9, flatShading: true }), dk = new THREE.MeshBasicMaterial({ color: 0x0a1218 });
+      const cry = new THREE.MeshStandardMaterial({ color: 0x8ad8ff, emissive: 0x3aa8d8, emissiveIntensity: 1.1, roughness: 0.25, flatShading: true });
+      const hill = new THREE.Mesh(new THREE.DodecahedronGeometry(1.9, 0), rk); hill.scale.set(1.3, 1.0, 1.0); hill.position.y = 1.2; hill.castShadow = true; gg.add(hill);
+      const mouth = new THREE.Mesh(new THREE.CircleGeometry(0.8, 14, 0, Math.PI), dk); mouth.position.set(0, 0.35, 1.72); gg.add(mouth);
+      for(let i = 0; i < 5; i++){ const h = 0.8 + Math.sin(i / 4 * Math.PI) * 1.2; const p = new THREE.Mesh(new THREE.CylinderGeometry(0.12, 0.14, h, 6), cry); p.position.set((i - 2) * 0.32, h / 2, 2.3); gg.add(p); }
+      const notes = []; for(let i = 0; i < 7; i++){ const n = new THREE.Sprite(new THREE.SpriteMaterial({ map: softTex(), color: i % 2 ? 0xc8f0ff : 0x8ad8ff, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending })); n.scale.setScalar(0.45); n.userData = { a: i / 7 * 6.28, y: 2.2 + (i % 3) * 0.5 }; gg.add(n); notes.push(n); }
+      gg.position.set(spot.x, TOPY, spot.z); g.add(gg); W.cavesong = { notes }; }
+  }
   W.startree = null;
   if(act === 26){ // 별이 자라는 들판: 길에서 먼 빈터에 별 꽃봉오리가 맺힌 거대한 새싹 나무, 둘레 반딧불
     const spot = tiles.filter(t => !t.edge && t.c >= 6 && t.c <= COLS - 11 && t.r >= 4 && t.r <= ROWS - 5 && (t.kind === 'grass' || t.kind === 'meadow') && !nodes.some(n => Math.abs(n.c - t.c) + Math.abs(n.r - t.r) <= 1)).sort((a, b) => b.dd - a.dd)[0];
@@ -452,6 +463,7 @@ export function updateWorld(dt, sideW, botFrac = 0){
   if(W.lh) W.lh.rotation.y = W.t * 0.6;
   if(W.mir){ W.mir.gl.emissiveIntensity = 0.35 + Math.sin(W.t * 1.5) * 0.15; W.mir.top.rotation.y = W.t; for(const s of W.mir.shards){ const u = s.userData; const a = u.a + W.t * 0.3; s.position.set(Math.cos(a) * u.r, u.y + Math.sin(W.t * 1.2 + u.a) * 0.15, Math.sin(a) * u.r); s.rotation.y = W.t * 2; } }
   if(W.dome){ W.dome.glow.material.opacity = 0.55 + Math.sin(W.t * 1.2) * 0.15; W.dome.fls.forEach((f, i) => { f.scale.setScalar(1 + Math.sin(W.t * 2 + i) * 0.2); }); }
+  if(W.cavesong){ for(const n of W.cavesong.notes){ const u = n.userData; const k = (W.t * 0.25 + u.a / 6.28) % 1; n.position.set(Math.cos(u.a + W.t * 0.5) * (0.6 + k * 1.6), u.y + k * 1.8, 2.0 + Math.sin(u.a + W.t * 0.5) * 0.6); n.material.opacity = Math.sin(k * Math.PI); } }
   if(W.startree){ const T = W.startree; T.bud.rotation.y = W.t * 0.8; T.glow.material.opacity = 0.55 + Math.sin(W.t * 2) * 0.15; for(const f of T.flies){ const u = f.userData; f.position.set(Math.cos(u.a + W.t * 0.4) * u.r, u.y + Math.sin(W.t * 1.3 + u.a) * 0.3, Math.sin(u.a + W.t * 0.4) * u.r); f.material.opacity = 0.5 + Math.sin(W.t * 3 + u.a * 3) * 0.4; } }
   if(W.fclock){ const C = W.fclock; C.clk.position.y = 6.2 + Math.sin(W.t * 0.7) * 0.25; C.clk.rotation.y = Math.sin(W.t * 0.3) * 0.5; C.mh.rotation.z = Math.floor(W.t * 0.5) % 2 ? -0.05 : 0.05; for(const b of C.bits){ const u = b.userData; b.position.set(Math.cos(u.a) * u.r, 6.2 + u.y + Math.sin(W.t + u.a) * 0.1, Math.sin(u.a) * u.r); b.rotation.set(u.a, u.a * 2, 0); } }
   if(W.whale){ const H = W.whale; const a = W.t * 0.12; H.gg.position.set(H.cx + Math.cos(a) * 9, TOPY + 4.5 + Math.sin(W.t * 0.8) * 0.4, H.cz + Math.sin(a) * 5); H.gg.rotation.y = -a - Math.PI / 2; H.tail.rotation.z = Math.sin(W.t * 1.6) * 0.25; const k = (W.t * 0.5) % 1; H.spout.scale.set(1 + k, 0.4 + k, 1 + k); H.spout.material.opacity = 0.7 * (1 - k); }
