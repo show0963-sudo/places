@@ -401,7 +401,7 @@ function guideStep(i, j){ const k=S.session.items[i].k, e=EXK[k];
   if(CAM.has(k) && e.u!=='min') followMove(k, i, {auto:true, onClose:pauseGuide}); else stepSheet(i, j); }
 function pauseGuide(){ const s=S.session; if(!s) return; s.paused=true; saveSession(); tmr.onEnd=null; stopTimer(); renderToday(); toast('잠깐 멈췄어요. "이어서 하기"를 누르면 다시 시작해요'); }
 function resumeGuide(){ if(!S.session) return; S.session.guided=true; guidedNext(); }
-function restThen(i){ { const it0=S.session.items[i]; let jj=-1; it0.sets.forEach((x,j) => { if(x.done) jj=j; }); if(jj>=0) try{ checkLivePR(i, jj); }catch(err){ console.warn(err); } }
+function restThen(i){ { const it0=S.session.items[i]; let jj=-1; it0.sets.forEach((x,j) => { if(x.done) jj=j; }); if(jj>=0) try{ checkLivePR(i, jj); checkGrad(i); }catch(err){ console.warn(err); } }
   const s=S.session, it=s.items[i], g=ssGroup(i), dn=k => s.items[k].sets.filter(x => x.done).length;
   const toMate=g.length>1 && g.some(k => k!==i && s.items[k].sets.some(x => !x.done) && dn(k)<dn(i)), last=!toMate && g.every(k => s.items[k].sets.every(x => x.done)), sec=toMate?15:last?Math.max(60,G().rest):G().rest;
   let jd=-1; it.sets.forEach((x,j) => { if(x.done) jd=j; }); const rpe=EXK[it.k].u==='reps' && jd>=0 ? {i, j:jd} : null;
@@ -733,6 +733,23 @@ function plateauScan(){ const t=today(), out=[];
   out.forEach(x => { if(x.flat && !F[x.k]){ F[x.k]=x.bd; ch=true; } else if(!x.flat && F[x.k] && x.bd>F[x.k]){ delete F[x.k]; br++; ch=true; toast(`${x.e.n} 정체기를 넘었어요! 🎉`); } });
   if(ch){ LS.set('plat', F); LS.set('platBreak', br); }
   return out; }
+/* 맨몸 단계: 쉬운 동작 → 어려운 동작 사다리. 기준 횟수(초)를 2세트 넘기면 다음 단계 */
+const PROG=[{n:'밀기', s:[['kneepush',15],['pushup',25]]}, {n:'당기기', s:[['superman',20],['negpull',6],['pullup',8]]},
+  {n:'하체', s:[['squat',25],['lunge',15],['bulgarian',12]]}, {n:'코어', s:[['crunch',20],['deadbug',16],['legraise',15],['kneeraise',12]]}, {n:'버티기', s:[['plank',60],['sideplank',45]]}];
+function progBest(k){ for(let i=S.logs.length-1;i>=0;i--){ const it=S.logs[i].items.find(x => x.k===k); if(it){ const r=it.sets.filter(x => x.done!==false && !(+x.kg>0)).map(x => +x.reps||0).sort((a,b) => b-a); if(r.length) return {top:r[0], second:r[1]||0, date:S.logs[i].date}; } } return null; }
+function progState(c){ let cur=-1; c.s.forEach(([k],i) => { if(progBest(k) && EXK[k] && EXK[k].t<=settings.tier) cur=i; }); if(cur<0) return {cur:-1};
+  const [k,th]=c.s[cur], b=progBest(k), ready=b.second>=th, next=c.s.slice(cur+1).find(([q]) => EXK[q] && EXK[q].t<=settings.tier);
+  return {cur, k, th, b, ready, next:next&&next[0], pct:Math.min(1, b.second/th)}; }
+function checkGrad(i){ const it=S.session&&S.session.items[i]; if(!it) return; const c=PROG.find(c => c.s.some(([k]) => k===it.k)); if(!c) return;
+  const idx=c.s.findIndex(([k]) => k===it.k), th=c.s[idx][1], ok=it.sets.filter(x => x.done && +(x.reps||0)>=th).length; if(ok!==2) return;
+  const next=c.s.slice(idx+1).find(([q]) => EXK[q] && EXK[q].t<=settings.tier); const G=LS.get('grad',{}); if(G[it.k]) return; G[it.k]=today(); LS.set('grad', G);
+  toast(next?`${EXK[it.k].n} ${th}${EXK[it.k].u==='sec'?'초':'회'} 2세트 달성! 다음 단계 "${EXK[next[0]].n}"에 도전할 때예요`:`${EXK[it.k].n} 기준 달성! 이 사다리 끝까지 왔어요`, 4200); }
+function progCardHtml(){ const L=PROG.map(c => ({c, st:progState(c)})).filter(x => x.st.cur>=0); if(!L.length) return '';
+  return `<div class="card pg-card"><h2>맨몸 단계 ${tip('쉬운 동작에서 어려운 동작으로 올라가는 사다리예요. 지금 단계의 기준 횟수(초)를 한 번 운동에서 2세트 넘기면 다음 단계로 올라갈 때예요. 막대는 최근 두 번째로 좋은 세트 기준이에요.')}</h2>
+    ${L.map(({c, st}) => `<div class="pg-row"><div class="pg-top"><b>${c.n}</b>${st.ready&&st.next?'<span class="tag ok">올라갈 때!</span>':''}</div>
+      <div class="pg-steps">${c.s.map(([k],i) => { const ok=EXK[k] && EXK[k].t<=settings.tier; return `<button class="pg-s ${i<st.cur?'done':i===st.cur?'cur':''} ${ok?'':'lock'}" data-move="${k}" ${ok?'':'disabled'} title="${ok?'':'지금 기구 단계로는 못 해요'}">${esc(EXK[k]?EXK[k].n:k)}</button>`; }).join('<i>›</i>')}</div>
+      <div class="pg-bar"><i style="width:${Math.round(st.pct*100)}%"></i></div>
+      <small class="muted">${esc(EXK[st.k].n)} 기준 ${st.th}${EXK[st.k].u==='sec'?'초':'회'} × 2세트 · 최근 ${st.b.top}${st.b.second?`·${st.b.second}`:''}${EXK[st.k].u==='sec'?'초':'회'}${st.ready&&st.next?` · 이제 <b>${esc(josa(EXK[st.next].n,'을','를'))}</b> 해 봐요`:st.ready?' · 사다리 끝!':` · ${Math.max(0, st.th-st.b.second)} 남음`}</small></div>`).join('')}</div>`; }
 function plateauCardHtml(){ const L=plateauScan(); if(!L.length) return '';
   const flat=L.filter(x => x.flat).sort((a,b) => b.weeks-a.weeks).slice(0,3), up=L.filter(x => x.up), dl=LS.get('deload',{});
   const alt=e => D.EX.filter(o => o.k!==e.k && o.p===e.p && o.t<=settings.tier).sort((x,y) => (y.w-x.w)||((y.g===e.g)-(x.g===e.g))).slice(0,2);
@@ -1273,6 +1290,7 @@ function renderRecord(){
     ${loadCardHtml()}
     ${goalsCardHtml()}
     ${levelCardHtml()}
+    ${progCardHtml()}
     ${plateauCardHtml()}
     ${weekSetsCardHtml()}
     ${streakCardHtml()}
@@ -1297,6 +1315,7 @@ function renderRecord(){
   $$('.gl-card [data-move]',v).forEach(b => b.onclick = () => openMove(b.dataset.move));
   $$('.ws-card [data-move]',v).forEach(b => b.onclick = () => openMove(b.dataset.move));
   $$('.plat-card [data-move]',v).forEach(b => b.onclick = () => openMove(b.dataset.move));
+  $$('.pg-card [data-move]',v).forEach(b => b.onclick = () => openMove(b.dataset.move));
   $$('[data-dl]',v).forEach(b => b.onclick = () => { const d=LS.get('deload',{}); d[b.dataset.dl]=addDays(today(), 6); LS.set('deload', d); toast('일주일 동안 추천 무게를 10% 낮출게요'); renderRecord(); });
   $$('[data-dlx]',v).forEach(b => b.onclick = () => { const d=LS.get('deload',{}); delete d[b.dataset.dlx]; LS.set('deload', d); renderRecord(); });
 }
