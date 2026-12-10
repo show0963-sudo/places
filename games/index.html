@@ -487,6 +487,7 @@ h3{font-size:17px;margin:30px 4px 12px}
       {g:'string-echo', t:'스타카토 메뚜기를 공중에서 1번 때리기', m:st('stringecho.v1', 'hopAir'), n:1},
       {g:'ink-garden', t:'압지로 먹물 탄 10발 빨아들이기', m:st('inkgarden.v2', 'blotShots'), n:10},
       {g:'metronome', t:'번쩍 조명으로 1곡 완주하기', m:st('metrorun.v1', 'strobePasses'), n:1},
+      {g:'workshop', t:'노란 줄자로 이어 때리기 4번', m:st('workshop.v1', 'tapeHits'), n:4},
       {g:'ink-garden', t:'컴퍼스 펜 끝으로 얼룩 30번 맞히기', m:st('inkgarden.v2', 'compassHits'), n:30},
       {g:'metronome', t:'좁은 판정으로 1곡 완주', m:st('metrorun.v1', 'tightPasses'), n:1},
       {g:'metronome', t:'울렁 흐름으로 1곡 완주', m:st('metrorun.v1', 'wavePasses'), n:1},
@@ -677,6 +678,8 @@ h3{font-size:17px;margin:30px 4px 12px}
       {g:'string-echo', t:'스타카토 메뚜기 4마리 쓰러뜨리기', m:st('stringecho.v1', 'hoppers'), n:4},
       {g:'ink-garden', t:'압지로 먹물 탄 60발 빨아들이기', m:st('inkgarden.v2', 'blotShots'), n:60},
       {g:'metronome', t:'번쩍 조명으로 4곡 완주하기', m:st('metrorun.v1', 'strobePasses'), n:4},
+      {g:'workshop', t:'노란 줄자로 이어 때리기 20번', m:st('workshop.v1', 'tapeHits'), n:20},
+      {g:'one-stroke', t:'도전 청소 자국 하나 열기', m:st('onestroke.v1', 'reqTrails'), n:1},
       {g:'one-stroke', t:'이번 주 대청소 큰 방 정리하기', m:st('onestroke.v1', 'weeklyRooms'), n:1},
       {g:'ink-garden', t:'컴퍼스 펜 끝으로 얼룩 200번 맞히기', m:st('inkgarden.v2', 'compassHits'), n:200},
       {g:'metronome', t:'좁은 판정으로 3곡 완주', m:st('metrorun.v1', 'tightPasses'), n:3},
@@ -842,6 +845,8 @@ h3{font-size:17px;margin:30px 4px 12px}
   (function(){
     const box = document.getElementById('news'); if(!box) return;
     const NEWS = [
+      {id:305, g:'one-stroke', ic:'✏️', t:'도전 청소 자국 2가지', d:'곧은 길 10방이면 반듯한 연필선, 완벽 정리 3방이면 왕관 금박 자국이 열려요'},
+      {id:304, g:'workshop', ic:'📏', t:'19번째 부적: 노란 줄자', d:'같은 적을 이어서 때릴수록 한 번에 +15%씩, 최대 +60%까지 세져요'},
       {id:303, g:'metronome', ic:'✺', t:'도전 옵션: 번쩍 조명', d:'조명이 번쩍일 때만 음표가 보여요. 판정선 바로 앞은 늘 보여요 · 동전 +25%'},
       {id:302, g:'ink-garden', ic:'🧻', t:'새 보조: 압지', d:'몇 초마다 둘레로 날아오는 먹물 탄을 한꺼번에 빨아들이고, 탄마다 체력을 조금 채워요'},
       {id:301, g:'string-echo', ic:'🦗', t:'새 적: 스타카토 메뚜기', d:'웅크렸다가 내 쪽으로 톡 뛰어올라요. 옆으로 비키고, 공중에 떠 있을 때 치면 한 대 더 아파요'},
