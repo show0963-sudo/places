@@ -1900,7 +1900,7 @@ function ppgRun(onDone){ if(ppgState) return; const el=document.createElement('d
   el.addEventListener('click', ev => { const b=ev.target.closest('[data-pq]'); if(!b) return; if(b.dataset.pq==='x') return close(); if(b.dataset.pq==='go'){ b.disabled=true; start(); } }); }
 window.__ppg={bpm:ppgBpm, st:() => ppgState};
 /* ---------- 폰 도구함: 폰 센서·마이크로 하는 도구 5가지를 한 카드에 모아 고르기(settings.toolTab) ---------- */
-const TOOLS=[['sn','📱','횟수 세기',() => snCardHtml()],['rp','🪢','줄넘기',() => rpCardHtml()],['bs','🦩','균형',() => bsCardHtml()],['ag','👣','민첩성',() => agCardHtml()],['jp','⤒','점프',() => jpCardHtml()],['pk','🧱','플랭크',() => pkCardHtml()],['gt','🚶','걸음 리듬',() => gtCardHtml()],['rom','📐','가동 범위',() => romCardHtml()],['hrr','💓','심박 회복',() => hrrCardHtml()]];
+const TOOLS=[['sn','📱','횟수 세기',() => snCardHtml()],['rp','🪢','줄넘기',() => rpCardHtml()],['bs','🦩','균형',() => bsCardHtml()],['ag','👣','민첩성',() => agCardHtml()],['jp','⤒','점프',() => jpCardHtml()],['pk','🧱','플랭크',() => pkCardHtml()],['gt','🚶','걸음 리듬',() => gtCardHtml()],['rom','📐','가동 범위',() => romCardHtml()],['hrr','💓','심박 회복',() => hrrCardHtml()],['pos','🧍','옆모습 자세',() => posCardHtml()]];
 function toolsHtml(){ const k=TOOLS.some(t => t[0]===settings.toolTab)?settings.toolTab:'sn', cur=TOOLS.find(t => t[0]===k);
   let inner=''; try{ inner=cur[3]()||''; }catch(er){ inner=''; }
   inner=inner.replace(/^<div class="card /, '<div class="tool-body ');
@@ -2115,6 +2115,68 @@ function hrrRun(){ if(hrrState) return; const el=document.createElement('div'); 
   draw(); }
 document.addEventListener('click', ev => { const b=ev.target.closest('[data-hrr]'); if(b) hrrRun(); });
 window.__hrr={st:() => hrrState};
+/* ---------- 옆모습 자세 점검: 앞 카메라로 옆으로 선 모습을 자세 인식기로 잡아 목 각도(귀-어깨, 거북목)·어깨-골반·골반-발목 앞뒤 어긋남. 사진은 저장 안 함. gym.posture {hist[{d,cva,sh,hip,side}]} ---------- */
+const POS_L={l:[7,11,23,25,27], r:[8,12,24,26,28]};
+const posCvaLv=v => v>=52?['좋아요','ok']:v>=45?['조금 앞으로','mid']:['머리가 많이 앞으로','low'];
+const posOffLv=(v,a,b) => Math.abs(v)<8?['곧아요','ok']:v>0?[a,'mid']:[b,'mid'];
+function posMeasure(lm, W, H){ if(!lm||lm.length<29) return null; const vis=i => lm[i].visibility==null?1:lm[i].visibility;
+  const sv=k => POS_L[k].reduce((a,i) => a+vis(i),0)/5, side=sv('l')>=sv('r')?'l':'r'; if(sv(side)<.5) return null;
+  const P=i => ({x:lm[i].x*W, y:lm[i].y*H}), [ear,sh,hip,knee,ank]=POS_L[side].map(P), nose=P(0), fwd=Math.sign(nose.x-ear.x)||1;
+  const torso=Math.hypot(sh.x-hip.x, sh.y-hip.y), leg=Math.hypot(hip.x-ank.x, hip.y-ank.y); if(torso<20||leg<20) return null;
+  const width=Math.abs(lm[11].x-lm[12].x)*W/torso; const dx=(ear.x-sh.x)*fwd, cva=dx<=0?90:Math.atan2(sh.y-ear.y, dx)*180/Math.PI;
+  const ang=(a,b,c) => { const v1=[a.x-b.x,a.y-b.y], v2=[c.x-b.x,c.y-b.y]; return Math.acos(Math.max(-1,Math.min(1,(v1[0]*v2[0]+v1[1]*v2[1])/(Math.hypot(...v1)*Math.hypot(...v2)||1))))*180/Math.PI; };
+  return {side, cva, knee:ang(hip,knee,ank), sh:(sh.x-hip.x)*fwd/torso*100, hip:(hip.x-ank.x)*fwd/leg*100, width, pts:{ear,sh,hip,knee,ank,nose}}; }
+function posCardHtml(){ const H=(LS.get('posture',{hist:[]}).hist||[]), l=H[0];
+  const row=(n,v,lv,u) => `<div class="pos-row"><span>${n}</span><b class="hrr-${lv[1]}">${lv[0]}</b><small>${v}${u}</small></div>`;
+  return `<div class="card pos-card"><h2>옆모습 자세 ${tip('폰을 허리 높이에 세워 두고 2~3m 떨어져 옆으로 서면, 자세 인식기가 귀·어깨·골반·발목을 찾아 목이 앞으로 나왔는지(목 각도: 귀와 어깨를 이은 선이 수평과 이루는 각, 클수록 바름), 어깨·골반이 앞뒤로 어긋났는지 재요. 사진은 저장하지 않고 숫자만 이 기기에 남겨요. 의료 진단이 아니라 참고용이에요.')}</h2>
+    ${l?`<div class="pos-list">${row('목 각도', Math.round(l.cva), posCvaLv(l.cva), '°')}${row('어깨-골반', (l.sh>0?'+':'')+Math.round(l.sh), posOffLv(l.sh,'어깨가 앞으로','상체가 뒤로'), '%')}${row('골반-발목', (l.hip>0?'+':'')+Math.round(l.hip), posOffLv(l.hip,'골반이 앞으로','골반이 뒤로'), '%')}</div>
+      ${H.length>1?`<p class="small muted" style="margin:6px 0 8px">목 각도 흐름 ${H.slice(0,6).reverse().map(x => Math.round(x.cva)+'°').join(' → ')}</p>`:''}`:'<p class="sub" style="margin:-4px 0 10px">폰을 세워 두고 옆으로 서면 거북목·굽은 등을 살펴봐요</p>'}
+    <button class="btn primary" data-pos="go">${ico('play')}카메라로 점검</button></div>`; }
+let posState=null;
+function posTips(r){ const t=[]; if(r.cva<52) t.push('머리가 어깨보다 앞에 있어요. 턱을 뒤로 당기는 "턱 당기기"를 10번씩 자주 하고, 화면을 눈높이로 올려요.');
+  if(r.sh>8) t.push('어깨·등이 앞으로 굽었어요. 가슴 펴기 스트레칭과 등 운동(로우·풀어파트)을 늘려요.'); else if(r.sh<-8) t.push('상체가 뒤로 젖혀졌어요. 배에 살짝 힘을 주고 갈비뼈를 내려요.');
+  if(r.hip>8) t.push('골반이 발목보다 앞으로 나왔어요. 엉덩이 근육 운동(브리지·힙 힌지)과 엉덩이 앞쪽 늘리기를 해 보세요.'); else if(r.hip<-8) t.push('골반이 뒤로 빠졌어요. 무릎을 살짝 풀고 몸무게를 발 가운데로 옮겨요.');
+  return t.length?t.join(' '):'옆에서 본 몸이 곧게 서 있어요!'; }
+async function posRun(){ if(posState) return; const el=document.createElement('div'); el.className='ivl pos'; el.setAttribute('role','dialog'); el.setAttribute('aria-label','옆모습 자세 점검'); document.body.appendChild(el); document.documentElement.classList.add('nr-hide');
+  const st=posState={el, stream:null, lmk:null, raf:0, buf:[], okT:0, res:null, on:true, lastSay:0};
+  const close=() => { st.on=false; cancelAnimationFrame(st.raf); try{ st.stream && st.stream.getTracks().forEach(t => t.stop()); }catch(er){} el.remove(); posState=null; document.documentElement.classList.remove('nr-hide'); try{ speechSynthesis.cancel(); }catch(er){} };
+  el.innerHTML=`<header class="ivl-top"><button class="icon-btn" data-po="x" aria-label="닫기">✕</button><b>옆모습 자세</b><span class="ivl-tot" id="posT"></span></header>
+    <div class="pos-stage"><video id="posV" playsinline muted></video><canvas id="posC"></canvas></div><p class="pos-msg" id="posMsg">카메라를 켜는 중…</p><div class="pos-res" id="posR"></div>
+    <div class="ivl-foot" id="posF"></div>`;
+  el.addEventListener('click', ev => { const b=ev.target.closest('[data-po]'); if(!b) return; const a=b.dataset.po; if(a==='x') return close();
+    if(a==='save'&&st.res){ const r=st.res, g=LS.get('posture',{hist:[]}); g.hist=[{d:today(), cva:+r.cva.toFixed(1), sh:+r.sh.toFixed(1), hip:+r.hip.toFixed(1), side:r.side}, ...(g.hist||[])].slice(0,30); LS.set('posture', g); try{ gymBadges(); }catch(er){} close(); render(); toast(`목 각도 ${Math.round(r.cva)}° 기록했어요`); }
+    if(a==='again'){ st.res=null; st.buf=[]; st.okT=0; $('#posR',el).innerHTML=''; $('#posF',el).innerHTML=''; $('#posV',el).style.visibility='visible'; loop(); } });
+  const msg=t => { const m=$('#posMsg',el); m && (m.innerHTML=t); };
+  let mp; try{ mp=await import('../shared/pose/mp.js'); st.stream=await mp.openCamera('user'); }catch(er){ msg(mp?mp.camErrorText(er):'카메라를 켜지 못했어요'); return; }
+  if(!st.on){ st.stream.getTracks().forEach(t => t.stop()); return; }
+  const v=$('#posV',el), c=$('#posC',el), g=c.getContext('2d'); v.srcObject=st.stream; try{ await v.play(); }catch(er){}
+  msg('자세 인식기를 불러오는 중…'); try{ st.lmk=await mp.landmarker(); }catch(er){ msg(mp.camErrorText(er)); return; }
+  try{ ivSay('폰에서 두세 걸음 떨어져 옆으로 서세요'); }catch(er){}
+  const say=t => { const n=Date.now(); if(n-st.lastSay>4000){ st.lastSay=n; try{ ivSay(t); }catch(er){} } };
+  const draw=(r, W, H) => { c.width=W; c.height=H; g.clearRect(0,0,W,H); if(!r) return; const p=r.pts, L=[[p.ear,p.sh],[p.sh,p.hip],[p.hip,p.knee],[p.knee,p.ank]];
+    g.lineWidth=Math.max(3,W/160); g.strokeStyle='rgba(120,190,255,.95)'; L.forEach(([a,b]) => { g.beginPath(); g.moveTo(a.x,a.y); g.lineTo(b.x,b.y); g.stroke(); });
+    g.setLineDash([8,6]); g.strokeStyle='rgba(255,255,255,.7)'; g.beginPath(); g.moveTo(p.ank.x, p.ank.y); g.lineTo(p.ank.x, p.ear.y-20); g.stroke(); g.beginPath(); g.moveTo(p.sh.x-60, p.sh.y); g.lineTo(p.sh.x+60, p.sh.y); g.stroke(); g.setLineDash([]);
+    [p.ear,p.sh,p.hip,p.knee,p.ank].forEach(q => { g.fillStyle='#fff'; g.beginPath(); g.arc(q.x,q.y,Math.max(5,W/110),0,7); g.fill(); }); };
+  const finish=() => { const B=st.buf.slice(-12), av=k => B.reduce((a,x) => a+x[k],0)/B.length, last=B[B.length-1];
+    const r={...last, cva:av('cva'), sh:av('sh'), hip:av('hip')}; st.res=r; cancelAnimationFrame(st.raf);
+    const W=v.videoWidth, H=v.videoHeight; draw(r,W,H); g.globalCompositeOperation='destination-over'; g.drawImage(v,0,0,W,H); g.globalCompositeOperation='source-over'; v.style.visibility='hidden';
+    try{ ivSay('찍었어요'); }catch(er){} beep(); msg('찍었어요. 결과를 확인해요');
+    const lv=posCvaLv(r.cva), a=posOffLv(r.sh,'어깨가 앞으로','상체가 뒤로'), b=posOffLv(r.hip,'골반이 앞으로','골반이 뒤로');
+    $('#posR',el).innerHTML=`<div class="stats pos-stats"><div class="stat"><small>목 각도</small><b>${Math.round(r.cva)}<em>°</em></b><small class="hrr-${lv[1]}">${lv[0]}</small></div><div class="stat"><small>어깨-골반</small><b>${r.sh>0?'+':''}${Math.round(r.sh)}<em>%</em></b><small class="hrr-${a[1]}">${a[0]}</small></div><div class="stat"><small>골반-발목</small><b>${r.hip>0?'+':''}${Math.round(r.hip)}<em>%</em></b><small class="hrr-${b[1]}">${b[0]}</small></div></div><p class="small gt-tip">${esc(posTips(r))}</p>`;
+    $('#posF',el).innerHTML=`<button class="btn" data-po="again">다시 찍기</button><button class="btn primary" data-po="save">${ico('check')}숫자 저장</button>`; };
+  const loop=() => { if(!st.on||st.res) return; st.raf=requestAnimationFrame(loop); if(v.readyState<2) return; const W=v.videoWidth, H=v.videoHeight; let lm=null;
+    try{ const out=st.lmk.detectForVideo(v, performance.now()); lm=out&&out.landmarks&&out.landmarks[0]; }catch(er){}
+    const r=lm?posMeasure(lm, W, H):null; draw(r, W, H); const now=performance.now(), T=$('#posT',el);
+    if(!r){ st.okT=0; st.buf=[]; msg('몸 전체(머리~발)가 화면에 들어오게 서요'); say('머리부터 발까지 보이게 서세요'); T && (T.textContent=''); return; }
+    if(r.width>.45){ st.okT=0; st.buf=[]; msg('<b>옆으로</b> 돌아서요 (어깨가 화면과 직각이 되게)'); say('옆으로 돌아서세요'); return; }
+    if(Math.abs(r.sh)>45||r.knee<150){ st.okT=0; st.buf=[]; msg('허리와 무릎을 펴고 <b>똑바로 편하게</b> 서요'); say('똑바로 편하게 서세요'); return; }
+    const prev=st.buf[st.buf.length-1]; st.buf.push(r); if(st.buf.length>30) st.buf.shift();
+    if(prev && Math.hypot(r.pts.sh.x-prev.pts.sh.x, r.pts.sh.y-prev.pts.sh.y)>W*.02){ st.okT=now; }
+    if(!st.okT) st.okT=now; const left=2-(now-st.okT)/1000; msg(`좋아요, 평소처럼 편하게 서 있어요… <b>${Math.max(0,Math.ceil(left))}</b>`); T && (T.textContent=`${Math.max(0,Math.ceil(left))}초`);
+    if(left<=0 && st.buf.length>=8) finish(); };
+  loop(); }
+document.addEventListener('click', ev => { const b=ev.target.closest('[data-pos]'); if(b) posRun(); });
+window.__pos={st:() => posState, measure:posMeasure};
 /* ---------- 몸 변화 사진: IndexedDB(gym-photos)에만 저장, 긴 변 1000px JPEG로 줄여요. 처음↔최근 밀어서 비교 ---------- */
 const PH={db:null};
 function phDb(){ if(PH.db) return Promise.resolve(PH.db); return new Promise((ok, no) => { const r=indexedDB.open('gym-photos', 1); r.onupgradeneeded=() => r.result.createObjectStore('p', {keyPath:'id'}); r.onsuccess=() => { PH.db=r.result; ok(PH.db); }; r.onerror=() => no(r.error); }); }
@@ -2196,6 +2258,7 @@ const GYM_BADGES=[
   {id:'rom5', g:'각', n:'몸 구석구석', d:'가동 범위 다섯 가지를 양쪽 모두 재기', ok:() => { const r=LS.get('rom',{}); return ['shf','sha','slr','knf','ank'].every(k => r[k]&&r[k].L!=null&&r[k].R!=null); }, p:() => { const r=LS.get('rom',{}); return [['shf','sha','slr','knf','ank'].filter(k => r[k]&&r[k].L!=null&&r[k].R!=null).length, 5]; }},
   {id:'fit7', g:'체', n:'온몸 점검', d:'7가지 체력 지도를 모두 채우기', ok:() => { try{ return fitxScores().filter(x => x.v!=null).length>=7; }catch(er){ return false; } }},
   {id:'hrr20', g:'회', n:'빨리 돌아오는 심장', d:'운동 뒤 1분 만에 심박이 20회 넘게 내려가기', ok:() => (LS.get('hrr',{hist:[]}).hist||[]).some(x => x.drop>=20)},
+  {id:'pos3', g:'목', n:'바른 옆모습', d:'옆모습 자세 점검을 3번 하기', ok:() => (LS.get('posture',{hist:[]}).hist||[]).length>=3, p:() => [Math.min(3,(LS.get('posture',{hist:[]}).hist||[]).length),3]},
   {id:'plank120', g:'판', n:'흔들림 없는 판자', d:'폰 플랭크 코치로 2분 버티기', ok:() => (LS.get('plankc',{best:0}).best||0)>=120, p:() => [Math.min(120, LS.get('plankc',{best:0}).best||0), 120]},
   {id:'mob10', g:'풀', n:'유연한 하루', d:'몸 풀기 코스 10번', ok:() => Object.values(LS.get('mob',{})).reduce((a,b) => a+b,0)>=10, p:() => [Object.values(LS.get('mob',{})).reduce((a,b) => a+b,0), 10]},
   {id:'lvmid', g:'중', n:'중급 근력', d:'근력 수준에서 중급 하나 이상', ok:() => Object.keys(LV_STD).some(k => { const x=lvFor(k); return x&&!x.none&&x.i>=2; })},
