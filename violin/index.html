@@ -1079,6 +1079,17 @@ body:not(.inst-piano) .fx-piano{display:none}body:not(.inst-fret) .fx-fret{displ
     <div class="row"><select id="mtrLv" aria-label="수준"><option value="easy">기초 3/4·4/4</option><option value="all">전체 2/4·3/4·4/4·6/8</option></select><button id="mtrBtn" class="primary">시작</button><span id="mtrInfo" class="hint"></span></div>
     <div class="tiles" id="mtrStats" style="margin-top:10px"></div>
   </div>
+  <div class="card" style="margin-top:12px" id="artCard">
+    <h2>레가토·스타카토</h2>
+    <p class="hint" data-help="메트로놈 한 박에 한 음씩 8번 내요(같은 음이어도 돼요). 레가토는 음과 음 사이를 끊지 않고 박을 꽉 채우고, 스타카토는 박의 앞쪽 3분의 1 정도만 짧게 내고 띄워요. 마이크로 소리가 나는 길이와 시작 박자를 재서 점수를 매겨요. 섞기는 레가토 둘, 스타카토 둘을 번갈아 해요.">한 박에 한 음씩, 길게 이어(레가토) 또는 짧게 끊어(스타카토) 내요. 소리 길이와 박자를 재요.</p>
+    <div class="rhy-play" id="artPlay" hidden>
+      <div class="ear-q"><span id="artN">준비</span><b id="artPh">-</b></div>
+      <svg class="rhy-svg" id="artSvg" viewBox="0 0 320 70" aria-hidden="true" style="height:84px"></svg>
+      <div class="hint" id="artMsg" style="text-align:center;min-height:18px"></div>
+    </div>
+    <div class="row"><select id="artMode" aria-label="방식"><option value="leg">레가토</option><option value="sta">스타카토</option><option value="mix">섞기 (레가토 둘·스타카토 둘)</option></select><select id="artBpm" aria-label="빠르기"><option value="60">60 BPM</option><option value="72" selected>72 BPM</option><option value="90">90 BPM</option></select><button id="artBtn" class="primary">시작</button><span id="artInfo" class="hint"></span></div>
+    <div class="tiles" id="artStats" style="margin-top:10px"></div>
+  </div>
   <div class="card" style="margin-top:12px" id="gapCard">
     <h2>속박자 지키기</h2>
     <p class="hint" data-help="메트로놈이 두 마디 울리다가 소리가 사라져요. 소리가 없는 동안에도 박마다 화면이나 스페이스바를 두드려요. 다시 소리가 돌아오면 얼마나 박자를 지켰는지 보여 줘요. 5판, 갈수록 조용한 구간이 길어져요.">메트로놈이 꺼진 동안에도 박자를 지켜 두드려요.</p>
@@ -3297,6 +3308,42 @@ $('#mtrBtn').onclick=()=>{if(MQ.on){mtrStop();$('#mtrInfo').textContent='';retur
 $('#mtrAgain').onclick=()=>{if(!MQ.on||!MQ.q||MQ.q.done)return;MQ.q.again++;mtrPlayQ()};
 document.addEventListener('keydown',e=>{if(!MQ.on||!/^Digit[1-4]$/.test(e.code)||/INPUT|SELECT|TEXTAREA/.test(document.activeElement?.tagName||''))return;const i=+e.code.slice(5)-1;if(MQ.q&&i<MQ.q.pool.length){e.preventDefault();mtrPick(i)}});
 window.__mtr=MQ;
+/* ---------- 레가토·스타카토: 박마다 소리 길이(채운 비율)와 시작 박자 ---------- */
+const ART={on:false,raf:0,fr:[],t0:0,spb:1,nb:0,kinds:[],res:null};
+function artKinds(m){return Array.from({length:8},(_,i)=>m==='mix'?(i%4<2?'L':'S'):m==='leg'?'L':'S')}
+function artDraw(res,now){const W=320,x=b=>10+b/8*(W-20),bw=(W-20)/8;let h='';
+  ART.kinds.forEach((k,i)=>{const x0=x(i);h+=`<rect x="${x0+2}" y="14" width="${(k==='L'?.95:.35)*bw-4}" height="14" rx="4" fill="var(--accent,#007AFF)" opacity=".22"/><text x="${x0+bw/2}" y="10" text-anchor="middle" font-size="9" fill="currentColor" opacity=".6">${k==='L'?'이어서':'짧게'}</text><line x1="${x0}" y1="12" x2="${x0}" y2="64" stroke="currentColor" opacity="${i%4?.15:.35}"/>`});
+  const fr=ART.fr,mx=fr.length?Math.max(...fr.map(f=>f.db)):-60;fr.forEach(f=>{if(f.t<-.1*ART.spb||f.t>8*ART.spb)return;const on=f.db>mx-20&&f.db>-55;if(!on)return;h+=`<rect x="${x(f.t/ART.spb)}" y="36" width="1.6" height="14" fill="${res?'#34C759':'#FF9500'}" opacity=".85"/>`});
+  if(res)res.forEach((r,i)=>{h+=`<text x="${x(i)+bw/2}" y="64" text-anchor="middle" font-size="10" font-weight="700" fill="${r.sc>=80?'#34C759':r.sc>=50?'#FF9500':'#FF3B30'}">${r.sc}</text>`});
+  if(now!=null&&now>=0&&now<=8)h+=`<line x1="${x(now)}" y1="12" x2="${x(now)}" y2="54" stroke="currentColor" opacity=".45"/>`;
+  $('#artSvg').innerHTML=h}
+function artJudge(){const spb=ART.spb,fr=ART.fr,mx=fr.length?Math.max(...fr.map(f=>f.db)):-99;
+  return ART.kinds.map((k,i)=>{const a=(i-.15)*spb,b=(i+.85)*spb,F=fr.filter(f=>f.t>=a&&f.t<b);if(!F.length)return{k,sc:0,frac:0,on:null};
+    const isOn=f=>f.db>mx-20&&f.db>-55;let first=null;for(let j=0;j<F.length;j++){const pv=j?F[j-1]:fr[fr.indexOf(F[0])-1];if(isOn(F[j])&&(!pv||!isOn(pv))){first=F[j];break}}
+    const inB=fr.filter(f=>f.t>=i*spb&&f.t<(i+1)*spb);if(!first){if(inB.length&&isOn(inB[0]))first={t:i*spb};else return{k,sc:0,frac:0,on:null,miss:1}}
+    const onset=first.t-i*spb,inBeat=fr.filter(f=>f.t>=i*spb&&f.t<(i+1)*spb),frac=inBeat.length?inBeat.filter(isOn).length/inBeat.length:0;
+    const shape=k==='L'?clamp((frac-.5)/.4,0,1)*100:clamp(100-Math.abs(frac-.35)*250,0,100),ms=Math.abs(onset)*1000,tim=Math.max(0,ms-60)/4;
+    return{k,frac:+frac.toFixed(2),on:Math.round(onset*1000),sc:Math.max(0,Math.round(shape-tim))}})}
+function artLoop(){if(!ART.on)return;ART.raf=requestAnimationFrame(artLoop);const a=ensureAudio();
+  while(ART.nb<12){const tb=ART.t0+(ART.nb-4)*ART.spb;if(tb>a.currentTime+.15)break;if(tb>a.currentTime-.02)rhyClick(tb,ART.nb%4===0,ART.nb<4?.3:.16);ART.nb++}
+  const t=a.currentTime-ART.t0-(settings.latencyMs||0)/1000*.5;if(t<-.2*ART.spb){$('#artN').textContent=`준비 ${Math.ceil(-t/ART.spb)}`;return}
+  if(t>8.05*ART.spb)return artEnd();const bi=Math.max(0,Math.floor(t/ART.spb));$('#artN').textContent=`${Math.min(8,bi+1)} / 8`;$('#artPh').textContent=ART.kinds[Math.min(7,bi)]==='L'?'이어서 길게':'짧게 끊어';
+  const r=readPitch();ART.fr.push({t,db:r.rms>0?20*Math.log10(r.rms):-99});if(ART.fr.length%3===0)artDraw(null,t/ART.spb)}
+function artEnd(){ART.on=false;cancelAnimationFrame(ART.raf);const R=artJudge();ART.res=R;artDraw(R);$('#artBtn').textContent='다시 하기';const sc=Math.round(R.reduce((a,x)=>a+x.sc,0)/R.length);
+  const L=R.filter(r=>r.k==='L'&&r.on!=null),S2=R.filter(r=>r.k==='S'&&r.on!=null),avg=(A,f)=>A.length?A.reduce((a,x)=>a+f(x),0)/A.length:null,lf=avg(L,r=>r.frac),sf=avg(S2,r=>r.frac),on=avg(R.filter(r=>r.on!=null),r=>r.on);
+  const miss=R.filter(r=>r.on==null).length,tips=[];if(miss)tips.push(`${miss}박에서 소리를 못 찾았어요`);if(lf!=null&&lf<.75)tips.push('레가토 음 사이가 끊겨요. 활(숨)을 바꿀 때도 소리를 이어요');if(sf!=null&&sf>.55)tips.push('스타카토가 길어요. 더 짧게 띄워요');if(sf!=null&&sf<.15)tips.push('스타카토가 너무 짧아 소리가 덜 나요');if(on!=null&&on>60)tips.push('조금씩 늦게 시작해요');if(on!=null&&on<-60)tips.push('조금씩 서둘러요');
+  $('#artMsg').textContent=`${sc}점 · ${tips.length?tips.join(' · '):'길이와 박자가 아주 좋아요'}`;
+  const mode=$('#artMode').value,h=LS.get('art',{best:{},hist:[],days:{}}),tk=todayKey(new Date()),first=!h.days[tk],better=sc>(h.best[mode]||0);
+  if(sc>0){h.days[tk]=1;if(better)h.best[mode]=sc;h.hist=[{t:Date.now(),sc,mode,bpm:Math.round(60/ART.spb),lf:lf==null?null:+lf.toFixed(2),sf:sf==null?null:+sf.toFixed(2),on:on==null?null:Math.round(on)},...h.hist].slice(0,20);LS.set('art',h)}
+  const pts=first&&sc>0?nookAddPoints(3):0;$('#artInfo').textContent=`${sc}점${better&&sc>0&&h.hist.length>1?' · 새 기록!':''}${pts?' · 누크 포인트 +3':''}`;artShow();vpBadges()}
+function artStop(){ART.on=false;cancelAnimationFrame(ART.raf);$('#artPlay').hidden=true;$('#artBtn').textContent='시작'}
+function artShow(){const h=LS.get('art',{best:{},hist:[]});if(!h.hist.length){$('#artStats').innerHTML='';return}const l=h.hist[0],b=h.best||{},MN={leg:'레가토',sta:'스타카토',mix:'섞기'};
+  $('#artStats').innerHTML=`<div class="tile"><b>${l.sc}점</b><span>지난 결과 · ${MN[l.mode]} · ${l.bpm}</span></div><div class="tile"><b>${b.leg||0} / ${b.sta||0} / ${b.mix||0}</b><span>최고 레가토 / 스타카토 / 섞기</span></div><div class="tile"><b>${l.lf!=null?Math.round(l.lf*100)+'%':'-'} · ${l.sf!=null?Math.round(l.sf*100)+'%':'-'}</b><span>지난 소리 길이 (레가토 · 스타카토, 박 대비)</span></div>`}
+$('#artBtn').onclick=async()=>{if(ART.on){artStop();$('#artInfo').textContent='';return}if(curInst().drum)return toast('드럼은 소리 길이를 바꿀 수 없어서 이 연습을 쓸 수 없어요');if(!(await ensureMic()))return;
+  const a=ensureAudio(),spb=60/+$('#artBpm').value;Object.assign(ART,{on:true,fr:[],spb,nb:0,t0:a.currentTime+.4+4*spb,kinds:artKinds($('#artMode').value),res:null});
+  $('#artPlay').hidden=false;$('#artBtn').textContent='■ 그만하기';$('#artInfo').textContent='';$('#artMsg').textContent='박 소리 네 번 뒤에 한 박에 한 음씩 시작해요';artDraw(null);ART.raf=requestAnimationFrame(artLoop)};
+window.__art=ART;
+artShow();
 mtrShow();
 
 /* ---------- 템포 올리기 계획: 지금 BPM → 목표 BPM, 날짜에 맞춰 오늘의 템포. 빼먹으면 남은 날로 다시 나눔 ---------- */
@@ -3650,6 +3697,7 @@ const VP_BADGES=[
   {id:'term25',g:'𝆑',n:'악보 용어 박사',d:'악보 용어 맞히기 전체 범위 1분에 25개',ok:()=>(LS.get('term',{best:{}}).best||{}).all>=25},
   {id:'refl7',g:'📝',n:'돌아보는 연주자',d:'오늘 연습 돌아보기 7일',ok:()=>Object.keys(LS.get('refl',{})).length>=7},
   {id:'tp1',g:'⏫',n:'템포 정복',d:'템포 올리기 계획 하나 달성',ok:()=>(LS.get('tpDone',0)||0)>=1},
+  {id:'art85',g:'⌒',n:'말하듯 연주',d:'레가토·스타카토 섞기 85점',ok:()=>((LS.get('art',{}).best||{}).mix||0)>=85},
   {id:'et90',g:'≈',n:'귀 조율사',d:'귀로 조율하기 평균 90점',ok:()=>Object.values(LS.get('etune',{}).best||{}).some(v=>v>=90)},
   {id:'vib85',g:'〰',n:'박자 비브라토',d:'박자 비브라토 85점 (한 박 3번 이상)',ok:()=>Object.entries(LS.get('vib',{}).best||{}).some(([k,v])=>v>=85&&+k.split(':')[1]>=3)},
   {id:'bow85',g:'⊓',n:'고른 활',d:'활 나누기 평균 85점',ok:()=>Object.values(LS.get('bow',{}).best||{}).some(v=>v>=85)},
