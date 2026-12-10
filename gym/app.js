@@ -2689,6 +2689,30 @@ async function wkShare(){ if(!window.NookShare) return toast('잠시 뒤 다시 
     rowsTitle:'많이 한 동작', rows:w.top.map(([k,n]) => [EXK[k].n, `${n}세트`, '']), barsTitle:'요일별 운동 시간(분)', bars:w.days.map((d,i) => [WDK[i], w.min[i]]).filter((_,i) => w.days[i]<=today())});
     if(r==='saved') toast('이미지를 저장했어요'); }catch(e){ toast(e.message); } }
 window.wkShare=wkShare;
+/* 지금까지 나의 운동: 전체 기록 합계(횟수·시간·들어 올린 무게·횟수·열량)를 친숙한 비유로, 다음 이정표까지 */
+const LF_KG=[['🚗 승용차',1500,'대'],['🐘 코끼리',6000,'마리'],['🚌 버스',12000,'대'],['✈️ 여객기',80000,'대'],['🐋 대왕고래',150000,'마리']];
+const LF_MS=[1,10,25,50,100,150,200,300,365,500,750,1000];
+function lifeData(){ const L=S.logs.filter(l => l.type!=='test');
+  const n=L.length, days=new Set(L.map(l => l.date)).size, min=L.reduce((a,l) => a+(+l.dur||0),0), vol=L.reduce((a,l) => a+(+l.vol||0),0), kcal=L.reduce((a,l) => a+(+l.kcal||0),0);
+  let reps=0, sets=0; L.forEach(l => (l.items||[]).forEach(it => { const e=EXK[it.k]; (it.sets||[]).forEach(x => { sets++; if(!e||e.u==='reps') reps+=+x.reps||0; }); }));
+  const first=L.map(l => l.date).sort()[0]||null, since=first?Math.round((parseYmd(today())-parseYmd(first))/864e5)+1:0;
+  return {n, days, min, vol, kcal, reps, sets, first, since}; }
+function lifeKg(vol){ const big=LF_KG.filter(x => vol>=x[1]).pop(); if(!big) return vol>0?`${num(Math.round(vol))}kg, 승용차(1.5t)까지 ${num(Math.round(1500-vol))}kg`:''; const k=vol/big[1]; return `${big[0]} ${k>=10?Math.round(k):Math.round(k*10)/10}${big[2]}만큼`; }
+function lifeCardHtml(){ const d=lifeData(); if(d.n<3) return '';
+  const nx=LF_MS.find(m => m>d.days), pr=LF_MS.filter(m => m<=d.days).pop()||0, pct=nx?Math.round((d.days-pr)/(nx-pr)*100):100;
+  const hr=d.min>=60?`${Math.floor(d.min/60)}시간${d.min%60?` ${d.min%60}분`:''}`:`${d.min}분`;
+  return `<div class="card lf-card"><div class="spread"><h2>지금까지 나의 운동 ${tip('처음 기록한 날부터 지금까지 모든 운동을 더했어요. 운동량은 무게 × 횟수의 합이에요.')}</h2><button class="btn sm ghost" id="lfImg" data-tip="지금까지 기록을 한 장짜리 이미지로 저장해요.">이미지로 저장</button></div>
+    <p class="small muted" style="margin:0 0 8px">${fmtDay(d.first)}에 시작해서 ${num(d.since)}일째예요.</p>
+    <div class="stats"><div class="stat"><small>운동한 날</small><b>${num(d.days)}<em>일</em></b></div><div class="stat"><small>시간</small><b style="font-size:20px">${hr}</b></div><div class="stat"><small>세트</small><b>${num(d.sets)}</b></div><div class="stat"><small>열량</small><b>${num(Math.round(d.kcal))}<em>kcal</em></b></div></div>
+    <div class="lf-lines">${d.vol>0?`<p>🏋️ 들어 올린 무게 <b>${num(Math.round(d.vol))}kg</b> · ${lifeKg(d.vol)}</p>`:''}${d.reps?`<p>🔁 반복 <b>${num(d.reps)}회</b></p>`:''}${d.kcal>=500?`<p>🍜 라면 <b>${num(Math.floor(d.kcal/500))}그릇</b>만큼 태웠어요</p>`:''}</div>
+    ${nx?`<div class="lf-ms"><div class="spread small"><span>다음 이정표: 운동한 날 <b>${nx}일</b></span><span class="muted">${nx-d.days}일 남음</span></div><div class="progress" style="margin-top:6px"><i style="width:${pct}%"></i></div></div>`:''}</div>`; }
+async function lifeShare(){ if(!window.NookShare) return toast('잠시 뒤 다시 눌러 주세요'); const d=lifeData();
+  const ms=[]; for(let i=5;i>=0;i--){ const dt=new Date(); dt.setDate(1); dt.setMonth(dt.getMonth()-i); const ym=ymd(dt).slice(0,7); ms.push([`${+ym.slice(5)}월`, new Set(S.logs.filter(l => l.type!=='test' && l.date.slice(0,7)===ym).map(l => l.date)).size]); }
+  try{ const r=await NookShare.save({room:'운동방', title:'지금까지 나의 운동', sub:`${fmtDay(d.first)}부터 ${num(d.since)}일째`, file:'gym-lifetime',
+    stats:[['운동한 날', num(d.days)+'일', ''], ['시간', Math.round(d.min/60)+'시간', ''], ['세트', num(d.sets), ''], ['열량', num(Math.round(d.kcal))+'kcal', '']],
+    rowsTitle:'기록', rows:[d.vol>0?['들어 올린 무게', num(Math.round(d.vol))+'kg', lifeKg(d.vol)]:null, d.reps?['반복', num(d.reps)+'회', '']:null].filter(Boolean), barsTitle:'달마다 운동한 날', bars:ms});
+    if(r==='saved') toast('이미지를 저장했어요'); }catch(e){ toast(e.message); } }
+window.lifeShare=lifeShare; window.lifeData=lifeData;
 function renderRecord(){
   try{ gymBadges(); }catch(e){}
   const v=$('#v-record'), st=weekStats(), weeks=[7,6,5,4,3,2,1,0].map(i => { const d=addDays(weekStart(today()), -7*i); return {d, ...weekStats(d)}; }), mx=Math.max(1, ...weeks.map(w => w.vol));
@@ -2706,6 +2730,7 @@ function renderRecord(){
   </div><div>
     ${lgCardHtml()}
     ${loadCardHtml()}
+    ${lifeCardHtml()}
     ${goalsCardHtml()}${prTlCardHtml()}
     ${levelCardHtml()}${ratioCardHtml()}${amLogCardHtml()}
     ${fitCardHtml()}
@@ -3291,4 +3316,4 @@ window.__gym = {weekSets, mobRun, acwr, rtPlan, lvFor, goalEta, goalCheck, S, se
 start();
 })();
 
-document.addEventListener('click', ev => { if(ev.target.closest('#wkImg')) window.wkShare(); });
+document.addEventListener('click', ev => { if(ev.target.closest('#wkImg')) window.wkShare(); if(ev.target.closest('#lfImg')) window.lifeShare(); });
