@@ -404,3 +404,18 @@ img.ico{width:44px;height:44px;object-fit:contain;flex:none;filter:drop-shadow(0
 @keyframes ciBand{0%{transform:rotate(-7deg) translateX(-110%)}22%{transform:rotate(-7deg) translateX(0)}78%{transform:rotate(-7deg) translateX(3%)}100%{transform:rotate(-7deg) translateX(115%)}}
 @keyframes ciStreak{from{transform:translateX(-60%);opacity:0}to{transform:translateX(160%);opacity:.9}}
 @media (max-width:640px){.cutin .ci-band{height:104px;padding-left:6%;gap:12px;top:38%}.cutin .ci-por{width:120px;height:120px}.cutin .ci-txt b{font-size:28px}.cutin .ci-txt small{font-size:12px}}
+
+/* v0.8 결과 화면: 별 메달이 하나씩 찍혀요 */
+.res-stars{flex-direction:row;justify-content:center;gap:14px;margin:4px 0 12px;text-align:center}
+.res-stars .rs{flex:1 1 0;max-width:170px;background:none!important;padding:0;display:flex;flex-direction:column;align-items:center;gap:6px;color:var(--txt-3)}
+.res-stars .rs i{font-style:normal;font-size:44px;line-height:1;width:76px;height:76px;display:grid;place-items:center;border-radius:50%;background:radial-gradient(circle at 40% 35%,#fff,#e9e4da);color:#cfc8bb;box-shadow:inset 0 0 0 3px #e2dbcf,0 4px 10px rgba(0,0,0,.08)}
+.res-stars .rs small{font-size:12px;font-weight:700;line-height:1.3}
+.res-stars .rs.on small{color:#9A5800}
+.res-stars .rs.on i{color:#fff;background:radial-gradient(circle at 38% 30%,#fff6c8,#ffcf3a 45%,#f09a00);box-shadow:inset 0 0 0 3px #fff3c0,0 0 0 3px #f5b400,0 8px 22px rgba(240,154,0,.45);animation:starPop .55s var(--d) cubic-bezier(.2,1.6,.4,1) both;text-shadow:0 2px 4px rgba(160,90,0,.45)}
+.res-stars .rs:nth-child(2) i{width:88px;height:88px;font-size:52px}
+@keyframes starPop{0%{transform:scale(0) rotate(-40deg);opacity:0}70%{transform:scale(1.18) rotate(6deg);opacity:1}100%{transform:scale(1) rotate(0)}}
+.res-card h2{font-size:40px;letter-spacing:-.02em;background:linear-gradient(180deg,#ffcf3a,#e07a00);-webkit-background-clip:text;background-clip:text;color:transparent;animation:titleIn .6s cubic-bezier(.2,1.4,.4,1) both}
+#result.lose .res-card h2{background:linear-gradient(180deg,#8e8e93,#48484a);-webkit-background-clip:text;background-clip:text}
+@keyframes titleIn{from{transform:translateY(-14px) scale(.85);opacity:0}to{transform:none;opacity:1}}
+.res-btns{background:linear-gradient(transparent,rgba(255,255,255,.96) 30%)!important;padding-top:18px!important}
+#rankSubmit{margin-bottom:8px}

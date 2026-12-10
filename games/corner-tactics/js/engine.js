@@ -14,11 +14,14 @@ export const E = { parts: {}, modelParts: {}, glints: [], renderer: null, scene:
 export const S = 1.25, HW = 2 * S, HZ = 1.5 * 1.1547 * S;
 export const ACT = {
   1: { name: '잿빛 국경', grass: 0xa7c486, grass2: 0x94b377, sky: [0x2f3b5c, 0xe9b98f], fog: 0xc9a98f, key: 0xffcf9a, fill: 0x8aa2d8, table: 0x2a1d18, edge: 0xe8dcc3, outer: 0x7d8a6a, tree: null, quick: 0x8a6a40,
-       decor: ['building_home_A_blue', 'building_destroyed', 'building_tower_A_red', 'tent'], treeK: 0.28 },
+       decor: ['building_home_A_blue', 'building_destroyed', 'building_tower_A_red', 'tent'], treeK: 0.28,
+       tuft: [0x7fa860, 0x9cbf6e], bloom: [0xffe27a, 0xffffff, 0xff9aa8], mote: { col: 0xffa04a, rise: 0.35, drift: 0.1, n: 46, size: 0.16 }, hemi: [0xffe6cc, 0x5a5048, 1.1], rimC: 0xffb37a, exp: 1.02 },
   2: { name: '타는 모래길', grass: 0xe2c38a, grass2: 0xd3ae72, sky: [0x3b2c4e, 0xf4a85e], fog: 0xe9b47c, key: 0xffd49a, fill: 0xb08ad8, table: 0x2e1d14, edge: 0xf0dcb8, outer: 0xc49a62, tree: 0x9c8a4a, quick: 0x7a5530,
-       decor: ['tent', 'building_destroyed', 'sack', 'crate_A_big', 'flag_red'], treeK: 0.08 },
+       decor: ['tent', 'building_destroyed', 'sack', 'crate_A_big', 'flag_red'], treeK: 0.08,
+       tuft: [0xc8a860, 0xb09048], bloom: [0xd8604a, 0xf0d080], mote: { col: 0xf6deb0, rise: 0.02, drift: 1.1, n: 70, size: 0.1 }, hemi: [0xfff0d8, 0x7a5a40, 1.15], rimC: 0xff9a5a, exp: 1.05 },
   3: { name: '가라앉은 왕도', grass: 0x9cc4b0, grass2: 0x86b2a0, sky: [0x1f2f4e, 0x7fb6d0], fog: 0x9ab8c8, key: 0xe6f0ff, fill: 0x6a8ad8, table: 0x1e2228, edge: 0xd8e4ea, outer: 0x5f8a86, tree: 0x5f9a7a, quick: 0x5a6a60,
-       decor: ['building_destroyed', 'building_castle_blue', 'building_home_A_blue', 'building_well_blue', 'flag_blue'], treeK: 0.18 },
+       decor: ['building_destroyed', 'building_castle_blue', 'building_home_A_blue', 'building_well_blue', 'flag_blue'], treeK: 0.18,
+       tuft: [0x5f9a80, 0x78b098], bloom: [0xff8a9a, 0x9fe8ff, 0xfff0c0], mote: { col: 0x9ff4ff, rise: 0.18, drift: 0.2, n: 55, size: 0.13, blink: true }, hemi: [0xd8ecff, 0x405a60, 1.15], rimC: 0x7fd8ff, exp: 1.0 },
 };
 
 export function hexPos(q, r){ return { x: HW * (q + r / 2), z: HZ * r }; }
@@ -44,7 +47,7 @@ export function initRenderer(canvas){
   const sun = new THREE.DirectionalLight(0xffcf9a, 2.5); sun.position.set(-16, 22, 12); sun.castShadow = true;
   sun.shadow.mapSize.set(low ? 1024 : 2048, low ? 1024 : 2048); Object.assign(sun.shadow.camera, { left: -24, right: 24, top: 24, bottom: -24, near: 1, far: 80 });
   sun.shadow.bias = -0.0004; sun.shadow.normalBias = 0.03; E.scene.add(sun); E.scene.add(sun.target); E.sun = sun;
-  const rim = new THREE.DirectionalLight(0x8aa2d8, 0.7); rim.position.set(14, 10, -16); E.scene.add(rim);
+  const rim = new THREE.DirectionalLight(0x8aa2d8, 0.7); rim.position.set(14, 10, -16); E.scene.add(rim); E.rim = rim;
   resize(); addEventListener('resize', resize);
 }
 export function resize(){
@@ -308,6 +311,14 @@ export function buildBoard(battle, actNo = 1, seed = 3){
     if(t.t === 'rock') B.add(rand() < 0.5 ? 'mountain_C_grass' : 'mountain_B', x, y, z, rand() * 6, S * 0.75, A.grass);
     if(t.t === 'shallow' && rand() < 0.3) B.add('waterlily_A', x, -0.08, z, rand() * 6, S);
   }
+  // 칸 가장자리 풀 무더기·꽃·조약돌 (칸 가운데는 비워 둬요)
+  const tufts = [], blooms = [], pebs = [];
+  for(const t of battle.tiles.values()){
+    if(t.t !== 'grass' && t.t !== 'hill' && t.t !== 'road') continue; const { x, z } = hexPos(t.q, t.r); const y = E.tileY.get(key(t.q, t.r));
+    const n = 2 + Math.floor(rand() * 3);
+    for(let i = 0; i < n; i++){ const a = rand() * Math.PI * 2, r = S * (0.62 + rand() * 0.28); const px = x + Math.cos(a) * r, pz = z + Math.sin(a) * r;
+      const k = rand(); if(k < 0.62) tufts.push([px, y, pz, rand()]); else if(k < 0.82) blooms.push([px, y, pz, rand()]); else pebs.push([px, y, pz, rand()]); }
+  }
   // 판 밖: 한 바퀴 낮은 땅과 소품(판의 경계가 보이게)
   const cx = (minX + maxX) / 2, cz = (minZ + maxZ) / 2;
   E.boardCenter = new THREE.Vector3(cx, 0, cz); E.boardSize = Math.max(maxX - minX, maxZ - minZ);
@@ -325,6 +336,7 @@ export function buildBoard(battle, actNo = 1, seed = 3){
     }
   }
   B.build(g);
+  boardLife(g, A, tufts, blooms, pebs, minX, maxX, minZ, maxZ);
   // 기름통
   E.barrels = new Map();
   for(const t of battle.tiles.values()) if(t.barrel){ const b = E.props.barrel.clone(true); const { x, z } = hexPos(t.q, t.r); b.position.set(x, E.tileY.get(key(t.q, t.r)), z); b.scale.setScalar(4.2); b.traverse(o => { if(o.isMesh){ o.castShadow = true; o.material = o.material.clone(); o.material.color.multiply(new THREE.Color(0xd06a3a)); } }); g.add(b); E.barrels.set(key(t.q, t.r), b); }
@@ -339,6 +351,37 @@ export function buildBoard(battle, actNo = 1, seed = 3){
   E.camDist = Math.max(20, E.boardSize * 1.05);
   E.sun.target.position.copy(E.boardCenter); E.sun.position.set(cx - 16, 22, cz + 12);
   return g;
+}
+/* 판의 생기: 풀 무더기(인스턴스), 꽃, 조약돌, 막별 떠다니는 입자(불티·모래 먼지·반딧불), 막별 빛 */
+const _tuftGeo = (() => { const g = new THREE.ConeGeometry(0.07, 0.26, 4, 1); g.translate(0, 0.13, 0); return g; })();
+const _bloomGeo = (() => { const g = new THREE.IcosahedronGeometry(0.06, 0); g.translate(0, 0.16, 0); return g; })();
+const _pebGeo = new THREE.DodecahedronGeometry(0.08, 0);
+let _mote = null;
+function moteTex(){ if(_mote) return _mote; const c = document.createElement('canvas'); c.width = c.height = 32; const g = c.getContext('2d'); const r = g.createRadialGradient(16, 16, 0, 16, 16, 16); r.addColorStop(0, 'rgba(255,255,255,1)'); r.addColorStop(.35, 'rgba(255,255,255,.55)'); r.addColorStop(1, 'rgba(255,255,255,0)'); g.fillStyle = r; g.fillRect(0, 0, 32, 32); _mote = new THREE.CanvasTexture(c); return _mote; }
+function boardLife(g, A, tufts, blooms, pebs, minX, maxX, minZ, maxZ){
+  const m4 = new THREE.Matrix4(), q = new THREE.Quaternion(), sc = new THREE.Vector3(), p = new THREE.Vector3(), col = new THREE.Color();
+  const inst = (geo, list, mat, colors, scale) => { if(!list.length) return; const im = new THREE.InstancedMesh(geo, mat, list.length * (geo === _tuftGeo ? 3 : 1)); let k = 0;
+    for(const [x, y, z, r] of list){ const reps = geo === _tuftGeo ? 3 : 1; for(let j = 0; j < reps; j++){ const a = j * 2.1 + r * 6; p.set(x + Math.cos(a) * 0.06 * j, y, z + Math.sin(a) * 0.06 * j); q.setFromEuler(new THREE.Euler((r - 0.5) * 0.5 + (j - 1) * 0.25, a, (j - 1) * 0.3)); const s2 = scale * (0.7 + r * 0.6) * (j ? 0.8 : 1); sc.set(s2, s2 * (0.8 + r * 0.5), s2); m4.compose(p, q, sc); im.setMatrixAt(k, m4); col.setHex(colors[(Math.floor(r * 97) + j) % colors.length]); im.setColorAt(k, col); k++; } }
+    im.count = k; im.castShadow = false; im.receiveShadow = true; g.add(im); };
+  inst(_tuftGeo, tufts, new THREE.MeshStandardMaterial({ roughness: 0.9, flatShading: true }), A.tuft || [0x7fa860], 1);
+  inst(_bloomGeo, blooms, new THREE.MeshStandardMaterial({ roughness: 0.6, emissive: 0x222222, flatShading: true }), A.bloom || [0xffffff], 1);
+  inst(_pebGeo, pebs, new THREE.MeshStandardMaterial({ roughness: 0.95, flatShading: true }), [0x9a958c, 0x8a857c, 0xb0aaa0], 1);
+  // 떠다니는 입자
+  const M = A.mote; E.motes = [];
+  if(M){ for(let i = 0; i < M.n; i++){ const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: moteTex(), color: M.col, transparent: true, opacity: 0.7, depthWrite: false, blending: THREE.AdditiveBlending }));
+    sp.userData = { x: minX - 3 + Math.random() * (maxX - minX + 6), z: minZ - 3 + Math.random() * (maxZ - minZ + 6), y: 0.3 + Math.random() * 3, ph: Math.random() * 6.28, M, span: [minX - 4, maxX + 4] }; sp.scale.setScalar(M.size); g.add(sp); E.motes.push(sp); } }
+  // 막별 빛
+  if(A.hemi && E.hemi){ E.hemi.color.setHex(A.hemi[0]); E.hemi.groundColor.setHex(A.hemi[1]); E.hemi.intensity = A.hemi[2]; }
+  if(A.rimC && E.rim){ E.rim.color.setHex(A.rimC); E.rim.intensity = 1.1; }
+  if(A.exp && E.renderer) E.renderer.toneMappingExposure = A.exp;
+}
+export function updateBoardLife(t, dt){
+  if(!E.motes || !E.board || !E.board.visible) return;
+  for(const sp of E.motes){ const u = sp.userData, M = u.M;
+    u.y += M.rise * dt; u.x += M.drift * dt + Math.sin(t * 0.7 + u.ph) * 0.15 * dt; u.z += Math.cos(t * 0.5 + u.ph) * 0.12 * dt;
+    if(u.y > 4) u.y = 0.2; if(u.x > u.span[1]) u.x = u.span[0];
+    sp.position.set(u.x, u.y + Math.sin(t * 1.3 + u.ph) * 0.1, u.z);
+    sp.material.opacity = M.blink ? Math.max(0, Math.sin(t * 2 + u.ph * 3)) * 0.9 : 0.35 + Math.sin(t * 2 + u.ph) * 0.2 + (u.y < 0.6 ? (u.y - 0.2) : 0); }
 }
 export const hexY = (q, r) => E.tileY.get(key(q, r)) ?? TOP;
 
