@@ -568,6 +568,17 @@ const B = {
     const gems = []; for(let i = 0; i < 3; i++){ const a = Math.PI / 2 + (i - 1) * 0.5; const gm = mesh(new THREE.OctahedronGeometry(0.06), glowM(0xb8f0ff), Math.cos(a) * 1.08, 0.66, Math.sin(a) * 1.08); g.add(gm); gems.push(gm); }
     g.userData.efx = t => { gems.forEach((gm, i) => { gm.position.y = 0.62 + Math.sin(t * 3 + i) * 0.03; }); tails.forEach((tl, i) => { tl.rotation.x = -0.3 + Math.sin(t * 2.2 + i * 1.7) * 0.12; }); }; if(k.big) g.scale.setScalar(1.15); return { bone: 'head', obj: g, glint: true }; },
   // 잠꼬대 모자: 줄무늬가 감긴 길고 늘어진 수면 모자, 끝에 반짝이는 별 방울
+  lotushat: (k) => { const g = new THREE.Group(); const lf = M(k.c || 0x4aa88a, { roughness: 0.7 }); lf.side = THREE.DoubleSide; const dk = M(0x2a6a54, { roughness: 0.8 }); const pk = M(k.c2 || 0xffb8d0, { roughness: 0.6 }); pk.side = THREE.DoubleSide;
+    g.add(mesh(new THREE.TorusGeometry(0.6, 0.07, 6, 20), dk, 0, 0.72, 0, Math.PI / 2));
+    const leaf = new THREE.Group(); leaf.position.y = 0.92; leaf.rotation.x = 0.32; leaf.rotation.z = 0.08; g.add(leaf);
+    leaf.add(mesh(new THREE.CylinderGeometry(1.0, 0.92, 0.09, 26, 1, false, 0.3, Math.PI * 2 - 0.6), lf, 0, 0, 0));
+    leaf.add(mesh(new THREE.CylinderGeometry(0.62, 0.66, 0.14, 20), lf, 0, 0.08, 0));
+    for(let i = 0; i < 7; i++){ const a = 0.3 + (i + 0.5) / 7 * (Math.PI * 2 - 0.6); const v = mesh(new THREE.BoxGeometry(0.62, 0.012, 0.03), dk, Math.sin(a) * 0.52, 0.035, Math.cos(a) * 0.52); v.rotation.y = a + Math.PI / 2; leaf.add(v); }
+    const fl = new THREE.Group(); fl.position.set(0.2, 0.12, 0.1); leaf.add(fl); const petals = [];
+    for(let i = 0; i < 6; i++){ const a = i / 6 * Math.PI * 2; const pt = mesh(new THREE.SphereGeometry(0.19, 8, 6), pk, Math.cos(a) * 0.14, 0.14, Math.sin(a) * 0.14); pt.scale.set(0.55, 1.2, 0.4); pt.rotation.set(Math.sin(a) * 0.5, -a, -Math.cos(a) * 0.5); fl.add(pt); petals.push(pt); }
+    fl.add(mesh(new THREE.SphereGeometry(0.09, 8, 6), glowM(0xffe08a), 0, 0.16, 0));
+    g.userData.efx = t => { fl.rotation.y = Math.sin(t * 0.8) * 0.3; leaf.rotation.z = 0.08 + Math.sin(t * 1.1) * 0.025; };
+    g.scale.setScalar(k.small ? 0.72 : k.big ? 1.0 : 0.86); return { bone: 'head', obj: g, glint: true }; },
   nightcap: (k) => { const g = new THREE.Group(); const m = M(k.c || 0x5a6ad8, { roughness: 0.95 }); const w = M(0xf8f4ec, { roughness: 1 }); g.add(mesh(new THREE.TorusGeometry(0.6, 0.11, 8, 22), w, 0, 0.66, 0, Math.PI / 2 - 0.1));
     const segs = []; let par = g; let y0 = 0.7; for(let i = 0; i < 5; i++){ const r0 = 0.58 * (1 - i / 5.2), r1 = 0.58 * (1 - (i + 1) / 5.2); const sg = new THREE.Group(); sg.position.y = i === 0 ? y0 : 0.24; const cy = mesh(new THREE.CylinderGeometry(r1, r0, 0.26, 14), i % 2 ? w : m, 0, 0.12, 0); sg.add(cy); par.add(sg); segs.push(sg); par = sg; sg.rotation.z = i === 0 ? -0.15 : -0.5; sg.rotation.x = -0.08; }
     const pom = mesh(new THREE.IcosahedronGeometry(0.15, 1), glowM(k.c2 || 0xfff0b0), 0, 0.3, 0); par.add(pom);
