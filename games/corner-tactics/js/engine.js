@@ -51,6 +51,9 @@ export const ACT = {
   21: { name: '달빛 온실', grass: 0x5e8e86, grass2: 0x4e7c76, sky: [0x0e1630, 0x8ab0e0], fog: 0x7a90b8, key: 0xe8f0ff, fill: 0x8a9aff, table: 0x1e2a34, edge: 0x3e5a5a, outer: 0x3a5a54, tree: 0x4a8a6a, quick: 0x5a7a6a, rockT: 0x8a9aa8,
        decor: ['building_home_A_blue', 'building_well_blue', 'flag_blue', 'barrel'], treeK: 0.1,
        tuft: [0x5a9a7a, 0x7ab89a, 0x4a8a6a], bloom: [0xd8e4ff, 0xfff4a0, 0xc8b8ff, 0xffffff], mote: { col: 0xd8e8ff, rise: 0.06, drift: 0.08, n: 100, size: 0.11, blink: true }, hemi: [0xe0e8ff, 0x2a3a4a, 1.0], rimC: 0xc8d8ff, exp: 1.02, greenhouse: true },
+  27: { name: '노래하는 동굴', grass: 0x5e7a88, grass2: 0x4c6876, sky: [0x061620, 0x2a6a7a], fog: 0x24505e, key: 0xd8f4ff, fill: 0x5ab4e8, table: 0x0e161c, edge: 0x2e3e4c, outer: 0x2a3a46, tree: 0x3a5a6a, quick: 0x4a5a66, rockT: 0x6a7a88,
+       decor: ['rock_single_E', 'rock_single_A', 'barrel'], treeK: 0,
+       tuft: [0x4a7a8a, 0x5a8a9a, 0x3a6a7a], bloom: [0x8ad8ff, 0xc8f0ff, 0xb8a8ff, 0xffffff], mote: { col: 0x9ae4ff, rise: 0.18, drift: 0.12, n: 110, size: 0.1, blink: true }, hemi: [0xc8ecff, 0x1a2a34, 1.0], rimC: 0x8ad8ff, exp: 1.02, cave: true },
   26: { name: '별이 자라는 들판', grass: 0x6a8a52, grass2: 0x55744a, sky: [0x1a2452, 0x7a6a9a], fog: 0x46507a, key: 0xdfe4ff, fill: 0x7a8ad8, table: 0x1e2418, edge: 0x3a4a2e, outer: 0x4a6038, tree: 0x3a5a3a, quick: 0x7a6a4a, rockT: 0x6a6a72,
        decor: ['building_windmill_yellow', 'building_home_A_red', 'building_well_blue', 'barrel'], treeK: 0.16,
        tuft: [0x7aa05a, 0x8ab868, 0x5a8a4a], bloom: [0xffe070, 0xfff4b0, 0xbfd8ff, 0xffd0e8], mote: { col: 0xfff0a0, rise: 0.12, drift: 0.5, n: 110, size: 0.11 }, hemi: [0xd8e0ff, 0x3a4a3a, 1.05], rimC: 0xffe8a0, exp: 1.02, sprout: true },
@@ -370,7 +373,7 @@ class Batch {
 }
 export const TOP = 0.2 * S; // 칸 윗면 높이
 export const HILL = 0.55;
-export function buildBoard(battle, actNo = 1, seed = 3){ hubs.clear(); spinCogs = []; recolorAll = (ACT[actNo] || {}).skyloom ? true : (ACT[actNo] || {}).prism ? 0xc8704a : (ACT[actNo] || {}).wildwood ? 0x6a5038 : (ACT[actNo] || {}).forge ? 0x4a3a34 : (ACT[actNo] || {}).greenhouse ? 0x3e5a5a : (ACT[actNo] || {}).paper ? 0x8a6a4a : (ACT[actNo] || {}).rail ? 0x5a6a7a : (ACT[actNo] || {}).whale ? 0x4a5e7a : (ACT[actNo] || {}).castle ? 0x4a3e3a : (ACT[actNo] || {}).sprout ? 0x3a4a2e : false;
+export function buildBoard(battle, actNo = 1, seed = 3){ hubs.clear(); spinCogs = []; recolorAll = (ACT[actNo] || {}).skyloom ? true : (ACT[actNo] || {}).prism ? 0xc8704a : (ACT[actNo] || {}).wildwood ? 0x6a5038 : (ACT[actNo] || {}).forge ? 0x4a3a34 : (ACT[actNo] || {}).greenhouse ? 0x3e5a5a : (ACT[actNo] || {}).paper ? 0x8a6a4a : (ACT[actNo] || {}).rail ? 0x5a6a7a : (ACT[actNo] || {}).whale ? 0x4a5e7a : (ACT[actNo] || {}).castle ? 0x4a3e3a : (ACT[actNo] || {}).sprout ? 0x3a4a2e : (ACT[actNo] || {}).cave ? 0x2e3e4c : false;
   flames.length = 0; smokes.length = 0;
   if(E.board){ E.scene.remove(E.board); }
   const A = ACT[actNo]; const g = new THREE.Group(); const B = new Batch(); const rand = rng(seed);
@@ -443,7 +446,7 @@ export function buildBoard(battle, actNo = 1, seed = 3){ hubs.clear(); spinCogs 
       if(k < A.treeK && A.paper) mapleTree(g, x, -0.35 + TOP, z, rand);
       else if(k < A.treeK && A.rail) snowPine(g, x, -0.35 + TOP, z, rand);
       else if(k < A.treeK) B.add(rand() < 0.5 ? 'trees_A_large' : 'trees_B_large', x, -0.35, z, rand() * 6, S * 1.0, A.tree || A.outer);
-      else if(k < A.treeK + 0.1) B.add(actNo === 2 || A.dreamsea || A.clock || A.prism || A.forge || A.paper || A.rail || A.castle ? ['mountain_B', 'rock_single_A', 'hill_single_A', 'rock_single_E'][Math.floor(rand() * 4)] : ['mountain_A_grass_trees', 'mountain_C_grass', 'hills_A_trees'][Math.floor(rand() * 3)], x, -0.35, z, rand() * 6, S * 0.9, A.outer);
+      else if(k < A.treeK + 0.1) B.add(actNo === 2 || A.dreamsea || A.clock || A.prism || A.forge || A.paper || A.rail || A.castle || A.cave ? ['mountain_B', 'rock_single_A', 'hill_single_A', 'rock_single_E'][Math.floor(rand() * 4)] : ['mountain_A_grass_trees', 'mountain_C_grass', 'hills_A_trees'][Math.floor(rand() * 3)], x, -0.35, z, rand() * 6, S * 0.9, A.outer);
       else if(k < A.treeK + 0.15) B.add(A.decor[Math.floor(rand() * A.decor.length)], x, -0.35, z, Math.floor(rand() * 6) * Math.PI / 3, S * 1.0);
     }
   }
@@ -454,6 +457,7 @@ export function buildBoard(battle, actNo = 1, seed = 3){ hubs.clear(); spinCogs 
   if(A.whale) whaleBody(g, minX, maxX, minZ, maxZ);
   if(A.castle) castleKeep(g, rand, minX, maxX, minZ, maxZ);
   if(A.sprout) starBarn(g, rand, minX, maxX, minZ, maxZ);
+  if(A.cave) caveOrgan(g, rand, minX, maxX, minZ, maxZ);
   if(A.forge) forgeRing(g, rand, minX, maxX, minZ, maxZ);
   if(A.greenhouse) glassHouse(g, rand, minX, maxX, minZ, maxZ);
   if(A.paper) lanternLines(g, rand, minX, maxX, minZ, maxZ);
@@ -467,7 +471,7 @@ export function buildBoard(battle, actNo = 1, seed = 3){ hubs.clear(); spinCogs 
   parch.position.set(cx, -0.62, cz); parch.receiveShadow = true; if(!A.sky8) g.add(parch);
   const table = new THREE.Mesh(new THREE.BoxGeometry(w + 18, 1.6, d2 + 18), new THREE.MeshStandardMaterial({ color: A.table, roughness: 0.8 }));
   table.position.set(cx, -1.6, cz); table.receiveShadow = true; if(!A.sky8) g.add(table);
-  cloudG.clear(); cloudMap.clear(); cloudWarnG.clear(); setTimes(battle.timeList ? battle.timeList() : []); setBeams(battle.lightState ? { lights: battle.lightState(), lit: battle.litList() } : null, true); setBeamWarn(null); setMirrors(battle.mirrorList ? battle.mirrorList() : []); setEmbers(null); setFlags([]); initGears(battle); setDreams(battle.dreamList ? battle.dreamList() : [], { init: true }); setPaints(battle.map.prism ? { tiles: battle.paintList() } : { tiles: [] }); setFruits(battle.map.wildwood ? battle.fruitList() : [], { init: true }); setAnvils(battle.map.forge ? battle.anvilList() : [], { init: true }); setFlowers(battle.map.greenhouse ? battle.flowerList() : [], { init: true }); setCranes(battle.map.paper ? battle.cranePairs() : [], { init: true }); setTrainWarn(null); setSpouts(battle.map.whale ? battle.holeList() : []); setTollMarks(null); vineG.clear(); vineMap.clear(); setVines(battle.map.sprout ? battle.vineList() : [], null); setHarvestWarn(false); setAnchors(battle.map.skyloom ? { list: battle.anchorList(), pairs: battle.threadPairs().map(([a, b]) => ({ a: { q: a.q, r: a.r }, b: { q: b.q, r: b.r } })), live: battle.threadLines().map(L => ({ a: L.a, b: L.b, side: L.side })) } : null); initDawn(battle); setBooks(battle.bookList ? battle.bookList() : [], { init: true }); setMirrorWarn(null); seaStars = null; if(A.harbor) seaSparkle(g, battle, rand); if(battle.map && battle.map.sky) setClouds(battle.cloudList(), true);
+  cloudG.clear(); cloudMap.clear(); cloudWarnG.clear(); setTimes(battle.timeList ? battle.timeList() : []); setBeams(battle.lightState ? { lights: battle.lightState(), lit: battle.litList() } : null, true); setBeamWarn(null); setMirrors(battle.mirrorList ? battle.mirrorList() : []); setEmbers(null); setFlags([]); initGears(battle); setDreams(battle.dreamList ? battle.dreamList() : [], { init: true }); setPaints(battle.map.prism ? { tiles: battle.paintList() } : { tiles: [] }); setFruits(battle.map.wildwood ? battle.fruitList() : [], { init: true }); setAnvils(battle.map.forge ? battle.anvilList() : [], { init: true }); setFlowers(battle.map.greenhouse ? battle.flowerList() : [], { init: true }); setCranes(battle.map.paper ? battle.cranePairs() : [], { init: true }); setTrainWarn(null); setSpouts(battle.map.whale ? battle.holeList() : []); setTollMarks(null); vineG.clear(); vineMap.clear(); setVines(battle.map.sprout ? battle.vineList() : [], null); setHarvestWarn(false); setAnchors(battle.map.skyloom ? { list: battle.anchorList(), pairs: battle.threadPairs().map(([a, b]) => ({ a: { q: a.q, r: a.r }, b: { q: b.q, r: b.r } })), live: battle.threadLines().map(L => ({ a: L.a, b: L.b, side: L.side })) } : null); initDawn(battle); setBooks(battle.bookList ? battle.bookList() : [], { init: true }); setMirrorWarn(null); setEchoes(battle.echoList ? battle.echoList() : []); setSongWarn(null); seaStars = null; if(A.harbor) seaSparkle(g, battle, rand); if(battle.map && battle.map.sky) setClouds(battle.cloudList(), true);
   E.board = g; E.scene.add(g);
   E.camT.copy(E.boardCenter);
   E.camDist = Math.max(20, E.boardSize * 1.05);
@@ -1041,6 +1045,40 @@ function starBarn(g, rand, minX, maxX, minZ, maxZ){ const red = CM(0x9a3a32), wo
 function updateVines(t){ for(const o of vineMap.values()){ const u = o.userData; u.bud.rotation.y = t * 1.2 + u.ph; u.bud.scale.setScalar(1 + Math.sin(t * 3 + u.ph) * 0.15 + (harvestOn ? 0.5 + Math.sin(t * 10) * 0.25 : 0)); if(u.pop !== undefined){ u.pop += 0.06; const p = Math.min(1, u.pop); o.scale.setScalar(p + Math.sin(p * Math.PI) * 0.25); if(p >= 1) delete u.pop; } }
   vineFillM.opacity = harvestOn ? 0.3 + Math.sin(t * 8) * 0.15 : 0.18; vineFillM.color.setHex(harvestOn ? 0xffe070 : 0x9ae87a); }
 const tollG = new THREE.Group(); let tollObjs = [];
+// 27막 노래하는 동굴: 울림돌(작은 선돌+떠도는 소리 고리), 노래 예고 칸, 판 뒤 수정 파이프 오르간
+const echoG = new THREE.Group(); const echoMap = new Map(); let songOn = false; const songG = new THREE.Group();
+const echoStoneM = new THREE.MeshStandardMaterial({ color: 0x7a8a9a, roughness: 0.7, flatShading: true, emissive: 0x1a3a4a, emissiveIntensity: 0.6 });
+const echoRuneM = new THREE.MeshBasicMaterial({ color: 0x8ad8ff, toneMapped: false });
+const echoRingM = new THREE.MeshBasicMaterial({ color: 0x8ad8ff, transparent: true, opacity: 0.7, depthWrite: false, toneMapped: false, blending: THREE.AdditiveBlending, side: THREE.DoubleSide });
+const echoFillM = new THREE.MeshBasicMaterial({ color: 0x8ad8ff, transparent: true, opacity: 0.16, depthWrite: false, toneMapped: false });
+const songFillM = new THREE.MeshBasicMaterial({ color: 0x8ad8ff, transparent: true, opacity: 0.3, depthWrite: false, toneMapped: false, blending: THREE.AdditiveBlending });
+const _echoRingG = new THREE.TorusGeometry(0.34, 0.025, 4, 24); const _echoStoneG = (() => { const g = new THREE.CylinderGeometry(0.12, 0.2, 0.75, 6); g.translate(0, 0.375, 0); return g; })();
+export function setEchoes(list, born){ if(!echoG.parent) E.scene.add(echoG); const want = new Set((list || []).map(h => key(h.q, h.r)));
+  for(const [k, o] of echoMap) if(!want.has(k)){ echoG.remove(o); echoMap.delete(k); }
+  for(const h of list || []){ const k = key(h.q, h.r); if(echoMap.has(k)) continue; const { x, z } = hexPos(h.q, h.r); const y = E.tileY.get(k) || TOP; const o = new THREE.Group(); o.position.set(x, y + 0.02, z);
+    const fill = new THREE.Mesh(new THREE.CircleGeometry(S * 0.82, 6), echoFillM); fill.rotation.x = -Math.PI / 2; fill.rotation.z = Math.PI / 6; o.add(fill);
+    const ring0 = new THREE.Mesh(new THREE.RingGeometry(S * 0.7, S * 0.8, 6), echoRuneM); ring0.rotation.x = -Math.PI / 2; ring0.rotation.z = Math.PI / 6; ring0.position.y = 0.01; o.add(ring0);
+    const st = new THREE.Group(); st.position.set(-S * 0.5, 0, -S * 0.32); o.add(st);
+    const stone = new THREE.Mesh(_echoStoneG, echoStoneM); stone.castShadow = true; st.add(stone); const st2 = new THREE.Mesh(_echoStoneG, echoStoneM); st2.scale.set(0.7, 0.6, 0.7); st2.position.set(0.22, 0, 0.1); st2.rotation.z = -0.2; st.add(st2);
+    for(let i = 0; i < 3; i++){ const rn = new THREE.Mesh(new THREE.BoxGeometry(0.05, 0.12, 0.02), echoRuneM); rn.position.set(0, 0.2 + i * 0.18, 0.15); st.add(rn); }
+    const tip = new THREE.Mesh(new THREE.OctahedronGeometry(0.11), echoRuneM); tip.scale.y = 1.8; tip.position.y = 0.92; st.add(tip); st.scale.setScalar(1.8);
+    const rings = []; for(let i = 0; i < 3; i++){ const rg = new THREE.Mesh(_echoRingG, echoRingM); rg.rotation.x = Math.PI / 2; rg.position.y = 0.4; st.add(rg); rings.push(rg); }
+    o.userData = { rings, ph: (h.q * 1.3 + h.r * 0.7) % 6.28, pop: born && born.some(b => b.q === h.q && b.r === h.r) ? 0 : undefined };
+    echoG.add(o); echoMap.set(k, o); } }
+export function setSongWarn(hexes){ songOn = !!(hexes && hexes.length); if(!songG.parent) E.scene.add(songG); while(songG.children.length){ const c = songG.children.pop(); c.geometry.dispose(); }
+  for(const h of hexes || []){ const { x, z } = hexPos(h.q, h.r); const y = E.tileY.get(key(h.q, h.r)) || TOP; const m = new THREE.Mesh(new THREE.CircleGeometry(S * 0.86, 6), songFillM); m.rotation.x = -Math.PI / 2; m.rotation.z = Math.PI / 6; m.position.set(x, y + 0.04, z); songG.add(m); } }
+function updateEchoes(t){ for(const o of echoMap.values()){ const u = o.userData; const sp = songOn ? 2.2 : 0.8;
+    u.rings.forEach((rg, i) => { const k = ((t * sp * 0.5 + i / 3 + u.ph) % 1); rg.scale.setScalar(0.6 + k * (songOn ? 3.2 : 2.0)); rg.position.y = 0.3 + k * 0.35; });
+    if(u.pop !== undefined){ u.pop = Math.min(1, u.pop + 1 / 30); o.scale.setScalar(0.3 + 0.7 * u.pop); if(u.pop >= 1) u.pop = undefined; } }
+  echoRingM.opacity = songOn ? 0.75 + Math.sin(t * 10) * 0.2 : 0.55; echoFillM.opacity = songOn ? 0.28 + Math.sin(t * 8) * 0.1 : 0.16; songFillM.opacity = 0.22 + Math.sin(t * 9) * 0.12; }
+function caveOrgan(g, rand, minX, maxX, minZ, maxZ){ const rk = CM(0x3a4a58), rk2 = CM(0x4e5e6c); const cry = new THREE.MeshStandardMaterial({ color: 0x8ad8ff, emissive: 0x3aa8d8, emissiveIntensity: 1.1, roughness: 0.25, flatShading: true, transparent: true, opacity: 0.9 });
+  const O = new THREE.Group(); O.position.set((minX + maxX) / 2 + 1.5, -0.35, minZ - 3.4); O.rotation.y = -0.2; g.add(O);
+  const back = new THREE.Mesh(new THREE.DodecahedronGeometry(3.2, 0), rk); back.scale.set(2.4, 1.1, 0.7); back.position.set(0, 1.4, -1.2); O.add(back);
+  for(let i = 0; i < 9; i++){ const h = 1.6 + Math.sin(i / 8 * Math.PI) * 3.0; const p = new THREE.Mesh(new THREE.CylinderGeometry(0.22, 0.26, h, 6), cry); p.position.set((i - 4) * 0.62, h / 2, 0.3); O.add(p); const cap = new THREE.Mesh(new THREE.ConeGeometry(0.24, 0.4, 6), cry); cap.position.set((i - 4) * 0.62, h + 0.2, 0.3); O.add(cap); const mo = new THREE.Mesh(new THREE.BoxGeometry(0.22, 0.08, 0.05), echoRuneM); mo.position.set((i - 4) * 0.62, 0.6, 0.56); O.add(mo); }
+  E.organGlow = []; for(let i = 0; i < 3; i++){ const gl = new THREE.Sprite(new THREE.SpriteMaterial({ map: moteTex(), color: 0x8ad8ff, transparent: true, opacity: 0.45, depthWrite: false, blending: THREE.AdditiveBlending })); gl.scale.set(5, 5, 1); gl.position.set((i - 1) * 2, 2.6, 0.6); O.add(gl); E.organGlow.push(gl); }
+  for(let k = 0; k < 10; k++){ const side = k % 2 ? 1 : -1; const x = side > 0 ? maxX + 1.6 + rand() * 2.2 : minX - 1.6 - rand() * 2.2; const z = minZ + (maxZ - minZ) * rand(); const h = 0.8 + rand() * 1.8;
+    const sm = new THREE.Mesh(new THREE.ConeGeometry(0.35 + rand() * 0.3, h, 6), rand() < 0.5 ? rk : rk2); sm.position.set(x, -0.35 + h / 2, z); sm.castShadow = true; g.add(sm);
+    if(rand() < 0.6){ const c = new THREE.Mesh(new THREE.OctahedronGeometry(0.22 + rand() * 0.2), cry); c.scale.y = 2; c.position.set(x + 0.4, -0.1, z + 0.3); c.rotation.z = (rand() - 0.5) * 0.6; g.add(c); } } }
 export function setTollMarks(marks){ if(!tollG.parent) E.scene.add(tollG); while(tollG.children.length){ const c = tollG.children.pop(); c.traverse(o => { if(o.material) o.material.dispose(); }); } tollObjs = [];
   for(const m of marks || []){ const { x, z } = hexPos(m.q, m.r); const y = E.tileY.get(key(m.q, m.r)) || TOP; const col = m.side === 'ally' ? 0xffd870 : 0xff7a6a; const o = new THREE.Group(); o.position.set(x, y + 0.04, z); tollG.add(o);
     const ring = new THREE.Mesh(new THREE.RingGeometry(S * 0.55, S * 0.72, 6), new THREE.MeshBasicMaterial({ color: col, transparent: true, opacity: 0.6, depthWrite: false, toneMapped: false, side: THREE.DoubleSide })); ring.rotation.x = -Math.PI / 2; ring.rotation.z = Math.PI / 6; o.add(ring);
@@ -1265,7 +1303,7 @@ export function bossDeco(ch, color = 0xffd27a, head = 1.75){
   bossDecos.push({ g, halo, sig, ch });
 }
 function updateBossDecos(t){ for(let i = bossDecos.length - 1; i >= 0; i--){ const d = bossDecos[i]; if(!d.ch.obj.parent){ bossDecos.splice(i, 1); continue; } d.g.rotation.y = t * 0.8; d.g.position.y = d.g.userData.top + Math.sin(t * 2) * 0.05; d.halo.material.opacity = 0.6 + Math.sin(t * 3) * 0.25; d.sig.rotation.z = t * 0.4; d.sig.material.opacity = 0.35 + Math.sin(t * 2.4) * 0.15; } }
-export function updateTele(t){ updateSky(t, 1 / 60); updateAsh(t); updateBooks(t); updateGears(t); updateDreams(t); updateAnchors(t); updatePaints(t); updateFruits(t); updateAnvils(t); updateFlowers(t); updateTrainWarn(t); updateSpouts(t); updateToll(t); updateVines(t); updateCranes(t); updateTimes(t); updateBeams(t); updateChains(); updateMirrors(t); updateStars(t); updateBossDecos(t); updateVents(t); updateWalls(t); updateCrystals(t); if(!teleG.children.length) return; const k = (t * 1.2) % 1; for(const c of teleG.children){ if(c.userData.wave){ const u = c.userData; c.position.y = u.y0 + Math.sin(t * 2.4 + u.ph) * 0.12 + (u.foam ? 0 : -0.05); if(!u.foam) c.scale.y = 0.85 + Math.sin(t * 2.4 + u.ph) * 0.2; else c.material.opacity = 0.4 + Math.sin(t * 3 + u.ph) * 0.25; continue; } if(c.userData.shrink){ c.scale.setScalar(1.1 - k * 0.55); c.material.opacity = 0.3 + k * 0.7; } else c.material.opacity = 0.5 + Math.sin(t * 6) * 0.15; } }
+export function updateTele(t){ updateSky(t, 1 / 60); updateAsh(t); updateBooks(t); updateGears(t); updateDreams(t); updateAnchors(t); updatePaints(t); updateFruits(t); updateAnvils(t); updateFlowers(t); updateTrainWarn(t); updateSpouts(t); updateToll(t); updateVines(t); updateEchoes(t); updateCranes(t); updateTimes(t); updateBeams(t); updateChains(); updateMirrors(t); updateStars(t); updateBossDecos(t); updateVents(t); updateWalls(t); updateCrystals(t); if(!teleG.children.length) return; const k = (t * 1.2) % 1; for(const c of teleG.children){ if(c.userData.wave){ const u = c.userData; c.position.y = u.y0 + Math.sin(t * 2.4 + u.ph) * 0.12 + (u.foam ? 0 : -0.05); if(!u.foam) c.scale.y = 0.85 + Math.sin(t * 2.4 + u.ph) * 0.2; else c.material.opacity = 0.4 + Math.sin(t * 3 + u.ph) * 0.25; continue; } if(c.userData.shrink){ c.scale.setScalar(1.1 - k * 0.55); c.material.opacity = 0.3 + k * 0.7; } else c.material.opacity = 0.5 + Math.sin(t * 6) * 0.15; } }
 const surfMats = {
   oil: new THREE.MeshStandardMaterial({ color: 0x6b4a22, roughness: 0.08, metalness: 0.45, transparent: true, opacity: 0.72 }),
   water: new THREE.MeshStandardMaterial({ color: 0x58b7e8, roughness: 0.1, metalness: 0.1, transparent: true, opacity: 0.7 }),

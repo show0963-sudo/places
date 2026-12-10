@@ -528,6 +528,32 @@ const B = {
     g.add(mesh(new THREE.CylinderGeometry(0.035, 0.035, 1.5, 6), wd)); g.add(mesh(new THREE.BoxGeometry(0.32, 0.08, 0.04), mt, 0.12, 0.76, 0, 0, 0, -0.3));
     const star = mesh(new THREE.OctahedronGeometry(0.11), glowM(k.c2 || 0xffe070), 0.3, 0.86, 0); g.add(star); g.userData.efx = t => { star.rotation.y = t * 2; };
     g.position.set(0.05, 0.1, -0.42); g.rotation.set(0.1, 0, 0.55); if(k.big) g.scale.setScalar(1.5); return { bone: 'chest', obj: g, glint: true }; },
+  // 음유시인 모자: 한쪽으로 늘어진 부드러운 고깔 + 긴 흰 깃털
+  bardcap: (k) => { const g = new THREE.Group(); const m = M(k.c || 0x2a5a8a); const fe = M(k.c2 || 0xf4f0e8); fe.side = THREE.DoubleSide; const band = M(0xd8b060, { metalness: 0.5 });
+    g.add(mesh(new THREE.SphereGeometry(0.66, 16, 10, 0, Math.PI * 2, 0, Math.PI / 2), m, 0, 0.66, -0.02, 0, 0, 0, [1, 0.62, 1.04]));
+    g.add(mesh(new THREE.TorusGeometry(0.66, 0.06, 6, 22), band, 0, 0.7, -0.02, Math.PI / 2));
+    const tip = new THREE.Group(); tip.position.set(0, 1.02, -0.08); tip.rotation.set(-1.0, 0, 0.3); tip.add(mesh(new THREE.ConeGeometry(0.3, 0.8, 10), m, 0, 0.4, 0)); tip.add(mesh(new THREE.SphereGeometry(0.08, 6, 5), band, 0, 0.82, 0)); g.add(tip);
+    const f = new THREE.Group(); f.position.set(-0.5, 0.86, -0.1); f.rotation.set(-0.5, 0, 0.55); f.add(mesh(new THREE.SphereGeometry(0.14, 8, 6), fe, 0, 0.45, 0, 0, 0, 0, [0.4, 3.4, 0.12])); f.add(mesh(new THREE.CylinderGeometry(0.01, 0.01, 0.95, 4), band, 0, 0.45, 0.01)); g.add(f);
+    if(k.big) g.scale.setScalar(1.15); return { bone: 'head', obj: g }; },
+  // 류트: 등에 비스듬히 멘 둥근 몸통의 현악기, 울림구멍에서 푸른빛
+  lute: (k) => { const g = new THREE.Group(); const wd = M(k.c || 0xb87a3a); const dk = M(0x4a2a1a); const str = M(0xf0e8d8, { metalness: 0.4 });
+    g.add(mesh(new THREE.SphereGeometry(0.34, 14, 10), wd, 0, 0, 0, 0, 0, 0, [1, 1.25, 0.45]));
+    g.add(mesh(new THREE.CircleGeometry(0.1, 12), glowM(k.c2 || 0x7ad8ff), 0, 0.06, 0.16));
+    g.add(mesh(new THREE.BoxGeometry(0.11, 0.7, 0.06), dk, 0, 0.72, 0.04)); g.add(mesh(new THREE.BoxGeometry(0.14, 0.22, 0.05), dk, 0, 1.12, -0.02, -0.5, 0, 0));
+    for(let i = 0; i < 4; i++) g.add(mesh(new THREE.CylinderGeometry(0.006, 0.006, 1.05, 3), str, (i - 1.5) * 0.025, 0.5, 0.15));
+    g.position.set(0.12, -0.02, -0.46); g.rotation.set(0.15, 0, -1.05); if(k.big) g.scale.setScalar(1.4); return { bone: 'chest', obj: g }; },
+  // 떠도는 음표: 머리 위를 천천히 도는 빛나는 음표들
+  notesorbit: (k) => { const piv = new THREE.Group(); piv.position.y = k.y || 1.4; const n = k.n || 4; const gm = glowM(k.c || 0x8ad8ff); const notes = [];
+    for(let i = 0; i < n; i++){ const a = i / n * Math.PI * 2; const c = new THREE.Group(); c.position.set(Math.cos(a) * (k.r || 0.75), 0, Math.sin(a) * (k.r || 0.75));
+      c.add(mesh(new THREE.SphereGeometry(0.06, 8, 6), gm, 0, 0, 0, 0, 0, 0.5, [1.3, 0.9, 0.8])); c.add(mesh(new THREE.BoxGeometry(0.016, 0.22, 0.016), gm, 0.065, 0.11, 0));
+      if(i % 2) c.add(mesh(new THREE.BoxGeometry(0.09, 0.03, 0.016), gm, 0.1, 0.21, 0, 0, 0, -0.4)); else { c.add(mesh(new THREE.SphereGeometry(0.06, 8, 6), gm, 0.16, 0.04, 0, 0, 0, 0.5, [1.3, 0.9, 0.8])); c.add(mesh(new THREE.BoxGeometry(0.016, 0.22, 0.016), gm, 0.225, 0.15, 0)); c.add(mesh(new THREE.BoxGeometry(0.17, 0.03, 0.016), gm, 0.145, 0.25, 0)); }
+      piv.add(c); notes.push(c); }
+    if(k.big) piv.scale.setScalar(1.6); piv.userData.efx = t => { piv.rotation.y = t * 0.6; notes.forEach((c, i) => { c.position.y = Math.sin(t * 2 + i * 1.7) * 0.12; c.rotation.y = -piv.rotation.y; }); }; return { wrap: true, obj: piv, glint: true }; },
+  // 종 모자: 머리에 거꾸로 얹은 놋쇠 종과 흔들리는 추
+  chimebell: (k) => { const g = new THREE.Group(); const br = M(k.c || 0xd8b860, { metalness: 0.6, roughness: 0.35 });
+    const pts = []; for(let i = 0; i <= 8; i++){ const y = i / 8; pts.push(new THREE.Vector2(0.18 + Math.pow(y, 2.2) * 0.5, 0.75 - y * 0.75)); } const bell = new THREE.Mesh(new THREE.LatheGeometry(pts, 16), br); bell.material.side = THREE.DoubleSide; bell.position.y = 0.5; bell.castShadow = true; g.add(bell);
+    g.add(mesh(new THREE.TorusGeometry(0.08, 0.025, 5, 10), br, 0, 1.3, 0)); const cl = mesh(new THREE.SphereGeometry(0.07, 8, 6), glowM(k.c2 || 0x8ad8ff), 0.56, 0.44, 0.3); g.add(cl);
+    g.userData.efx = t => { cl.position.y = 0.4 + Math.abs(Math.sin(t * 4)) * 0.06; }; if(k.big) g.scale.setScalar(1.2); return { bone: 'head', obj: g, glint: true }; },
 };
 
 // 영웅 고유 모자·관이 있는지: 있으면 머리 장비 겉모습은 숨겨 개성을 지켜요(능력치는 그대로)
