@@ -232,6 +232,14 @@ export function buildWorld(act, maps, art){
       const pl = new THREE.PointLight(0xb8c8ff, 5, 9, 1.4); pl.position.y = 1.5; gg.add(pl);
       gg.position.set(spot.x, TOPY, spot.z); g.add(gg); W.dome = { glow, fls }; }
   }
+  W.glassspire = null;
+  if(act === 29){ // 유리 사막의 신기루: 길에서 먼 곳에 빛나는 유리 첨탑 무리, 둘레에 아른거리는 가짜 오아시스
+    const spot = tiles.filter(t => !t.edge && t.c >= 6 && t.c <= COLS - 11 && t.r >= 4 && t.r <= ROWS - 5 && (t.kind === 'grass' || t.kind === 'meadow') && !nodes.some(n => Math.abs(n.c - t.c) + Math.abs(n.r - t.r) <= 1)).sort((a, b) => b.dd - a.dd)[0];
+    if(spot){ spot.kind = 'built'; const gg = new THREE.Group(); const gm = new THREE.MeshStandardMaterial({ color: 0xc8f4ff, emissive: 0x4ab0d8, emissiveIntensity: 0.5, roughness: 0.1, transparent: true, opacity: 0.8, flatShading: true });
+      for(let i = 0; i < 7; i++){ const h = 2 + (i % 3) * 1.4 + (i === 3 ? 2 : 0); const c = new THREE.Mesh(new THREE.CylinderGeometry(0.05, 0.4, h, 6), gm); const a = i / 7 * 6.28; c.position.set(i === 3 ? 0 : Math.cos(a) * 0.9, h / 2, i === 3 ? 0 : Math.sin(a) * 0.9); c.castShadow = true; gg.add(c); }
+      const pool = new THREE.Mesh(new THREE.CircleGeometry(1.3, 20), new THREE.MeshBasicMaterial({ color: 0x8ad8ff, transparent: true, opacity: 0.5, depthWrite: false })); pool.rotation.x = -Math.PI / 2; pool.position.set(2.2, 0.05, 1.2); gg.add(pool);
+      gg.position.set(spot.x, TOPY, spot.z); g.add(gg); W.glassspire = { pool }; }
+  }
   W.festlan = null;
   if(act === 28){ // 등불 축제 거리: 길에서 먼 곳에 붉은 등불 누각, 하늘로 천천히 떠오르는 풍등
     const spot = tiles.filter(t => !t.edge && t.c >= 6 && t.c <= COLS - 11 && t.r >= 4 && t.r <= ROWS - 5 && (t.kind === 'grass' || t.kind === 'meadow') && !nodes.some(n => Math.abs(n.c - t.c) + Math.abs(n.r - t.r) <= 1)).sort((a, b) => b.dd - a.dd)[0];
@@ -472,6 +480,7 @@ export function updateWorld(dt, sideW, botFrac = 0){
   if(W.lh) W.lh.rotation.y = W.t * 0.6;
   if(W.mir){ W.mir.gl.emissiveIntensity = 0.35 + Math.sin(W.t * 1.5) * 0.15; W.mir.top.rotation.y = W.t; for(const s of W.mir.shards){ const u = s.userData; const a = u.a + W.t * 0.3; s.position.set(Math.cos(a) * u.r, u.y + Math.sin(W.t * 1.2 + u.a) * 0.15, Math.sin(a) * u.r); s.rotation.y = W.t * 2; } }
   if(W.dome){ W.dome.glow.material.opacity = 0.55 + Math.sin(W.t * 1.2) * 0.15; W.dome.fls.forEach((f, i) => { f.scale.setScalar(1 + Math.sin(W.t * 2 + i) * 0.2); }); }
+  if(W.glassspire){ W.glassspire.pool.material.opacity = 0.3 + Math.sin(W.t * 1.5) * 0.2; W.glassspire.pool.scale.setScalar(1 + Math.sin(W.t * 2) * 0.05); }
   if(W.festlan){ for(const n of W.festlan.lans){ const u = n.userData; const k = (W.t * 0.08 + u.a / 6.28) % 1; n.position.set(Math.cos(u.a + W.t * 0.2) * u.r, 3.5 + k * 6, Math.sin(u.a + W.t * 0.2) * u.r); n.material.opacity = Math.sin(k * Math.PI); } }
   if(W.cavesong){ for(const n of W.cavesong.notes){ const u = n.userData; const k = (W.t * 0.25 + u.a / 6.28) % 1; n.position.set(Math.cos(u.a + W.t * 0.5) * (0.6 + k * 1.6), u.y + k * 1.8, 2.0 + Math.sin(u.a + W.t * 0.5) * 0.6); n.material.opacity = Math.sin(k * Math.PI); } }
   if(W.startree){ const T = W.startree; T.bud.rotation.y = W.t * 0.8; T.glow.material.opacity = 0.55 + Math.sin(W.t * 2) * 0.15; for(const f of T.flies){ const u = f.userData; f.position.set(Math.cos(u.a + W.t * 0.4) * u.r, u.y + Math.sin(W.t * 1.3 + u.a) * 0.3, Math.sin(u.a + W.t * 0.4) * u.r); f.material.opacity = 0.5 + Math.sin(W.t * 3 + u.a * 3) * 0.4; } }

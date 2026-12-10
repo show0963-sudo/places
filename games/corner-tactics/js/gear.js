@@ -104,6 +104,7 @@ export const EXCL = {
   bomi: { base: 'w_axe', name: '별씨 호미', fx: 'star', hex: 0xffe070, sk: { seedshot: { pow: 3 }, vinebloom: { cd: 1 } }, t: '별씨 뿌리기 위력 +3, 덩굴 퍼뜨리기 대기 −1' },
   sori: { base: 'w_dagger', name: '메아리 현 단검', fx: 'moon', hex: 0x8ad8ff, sk: { echostrum: { pow: 3 }, echostone: { cd: 1 } }, t: '메아리 퉁기기 위력 +3, 울림돌 세우기 대기 −1' },
   chorong: { base: 'w_staff', name: '천 개의 등불 장대', fx: 'fire', hex: 0xff8a3a, sk: { sparkthrow: { pow: 3 }, hanglantern: { cd: 1 } }, t: '불꽃 던지기 위력 +3, 등불 걸기 대기 −1' },
+  daon: { base: 'w_staff', name: '햇살 모은 유리 지팡이', fx: 'sun', hex: 0xfff0a0, sk: { glintshot: { pow: 3 }, raisemirage: { cd: 1 } }, t: '반짝 화살 위력 +3, 신기루 피우기 대기 −1' },
   saegil: { base: 'w_bcbow', name: '북극성 신호 쇠뇌', fx: 'water', hex: 0x9fe0ff, sk: { railshot: { pow: 3 }, railswitch: { cd: 1 } }, t: '신호탄 쇠뇌 위력 +3, 선로 전환기 대기 −1' },
   hanui: { base: 'w_knife', name: '천 겹 종이칼', fx: 'storm', hex: 0xff8a6a, sk: { fanslash: { pow: 3 }, foldcrane: { cd: 1 } }, t: '부채 바람 위력 +3, 종이학 접기 대기 −1' },
   danbi: { base: 'w_staff', name: '보름달 물뿌리개 지팡이', fx: 'moon', hex: 0xc8d8ff, sk: { dewdrop: { pow: 3 }, plantbloom: { cd: 1 } }, t: '이슬 방울 위력 +3, 달꽃 심기 대기 −1' },
@@ -193,6 +194,7 @@ export const STARTER = {
   bomi: ['w_axe', null, null, 'c_barb'],
   sori: ['w_dagger', null, null, 'c_rogue'],
   chorong: ['w_staff', null, null, 'c_knight'],
+  daon: ['w_staff', null, null, 'c_mage'],
 };
 
 /* ---------- 영웅 성장: 레벨 · 등급(★) · 기술 ---------- */
