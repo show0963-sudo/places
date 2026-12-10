@@ -593,6 +593,8 @@ h3{font-size:17px;margin:30px 4px 12px}
       {g:'string-echo', t:'아르페지오 기호로 갈래 화살 5번 쏘기', m:st('stringecho.v1', 'arpShots'), n:5},
       {g:'ink-garden', t:'박격 얼룩의 포탄 세 발 2번 다 피하기', m:st('inkgarden.v2', 'mortarDodge'), n:2},
       {g:'metronome', t:'주사위 음표 3번 완벽으로 누르기', m:st('metrorun.v1', 'diceNotes'), n:3},
+      {g:'workshop', t:'용접 토치의 십자 불꽃 2번 비키기', m:st('workshop.v1', 'torchDodge'), n:2},
+      {g:'one-stroke', t:'정리 속도 신기록 1번 세우기', m:st('onestroke.v1', 'speedUps'), n:1},
       {g:'string-echo', t:'서스테인 페달 1번 밟기', m:st('stringecho.v1', 'pedals'), n:1},
       {g:'one-stroke', t:'정리했던 방의 최고 기록 1번 줄이기', m:st('onestroke.v1', 'pbCuts'), n:1},
       {g:'metronome', t:'기울어진 무대를 켜고 곡 1개 완주하기', m:st('metrorun.v1', 'tiltPasses'), n:1},
@@ -900,6 +902,8 @@ h3{font-size:17px;margin:30px 4px 12px}
       {g:'string-echo', t:'아르페지오 갈래 화살로 적 5마리 쓰러뜨리기', m:st('stringecho.v1', 'arpKills'), n:5},
       {g:'ink-garden', t:'박격 얼룩 8마리 지우기', m:st('inkgarden.v2', 'mortars'), n:8},
       {g:'metronome', t:'주사위 음표 12번 완벽으로 누르기', m:st('metrorun.v1', 'diceNotes'), n:12},
+      {g:'workshop', t:'용접 토치 5대 부수기', m:st('workshop.v1', 'torches'), n:5},
+      {g:'one-stroke', t:'정리 속도 신기록 3번 세우기', m:st('onestroke.v1', 'speedUps'), n:3},
       {g:'string-echo', t:'페달 메아리 활질로 적 25번 때리기', m:st('stringecho.v1', 'susHits'), n:25},
       {g:'one-stroke', t:'방 최고 기록 5번 줄이기', m:st('onestroke.v1', 'pbCuts'), n:5},
       {g:'metronome', t:'기울어진 무대를 켜고 곡 4개 완주하기', m:st('metrorun.v1', 'tiltPasses'), n:4},
@@ -1073,6 +1077,8 @@ h3{font-size:17px;margin:30px 4px 12px}
   (function(){
     const box = document.getElementById('news'); if(!box) return;
     const NEWS = [
+      {id:419, g:'workshop', ic:'🔥', t:'새 적: 용접 토치', d:'가까우면 십자 모양을 그리고 다음 턴 가로·세로 2칸에 불꽃을 뿜어요. 대각선 칸으로 비키면 안전해요'},
+      {id:418, g:'one-stroke', ic:'🏎️', t:'새 기록: 정리 속도계', d:'15칸 넘는 방을 1초에 몇 칸 정리했는지 최고 기록을 남겨요. 신기록 3번마다 힌트 +1'},
       {id:417, g:'metronome', ic:'🎲', t:'새 음표: 주사위 음표', d:'완벽으로 누르면 주사위를 굴려 점수 +200, 체력 +5, 콤보 +3 중 하나를 받아요. 6이 나오면 +1000'},
       {id:416, g:'ink-garden', ic:'💣', t:'새 적: 박격 얼룩', d:'몸을 떨다 먹물 포탄 세 발을 쏘아 올려요. 내가 가는 쪽을 앞질러 떨어지니 바닥 원이 보이면 방향을 확 꺾어요'},
       {id:415, g:'string-echo', ic:'🎼', t:'새 장치: 아르페지오 기호', d:'닿으면 8초 동안 E현 화살이 세 갈래로 펼쳐져요. 갈래 화살은 1 약하지만 위아래 적도 함께 노려요'},
