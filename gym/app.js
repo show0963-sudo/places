@@ -2579,6 +2579,24 @@ const GYM_BADGES=[
   {id:'night', g:'밤', n:'밤 운동', d:'밤 10시 넘어 운동 시작', ok:() => gHour(h => h>=22)}
 ];
 function gymBadges(){ if(!window.NookBadges) return; const f=NookBadges.check('gym.badges', GYM_BADGES); if(f.length){ toast(f.length>1?`배지 ${f.length}개를 받았어요: ${f.map(b => b.n).join(', ')}`:`배지를 받았어요: ${f[0].n}`); const b=$('#nbBody'); b && (b.innerHTML=NookBadges.html('gym.badges', GYM_BADGES)); } }
+/* 이번 주 돌아보기: 요일별 분 막대, 지난주 대비, 이번 주 신기록·많이 한 동작, 이미지 저장 */
+function wkData(){ const t=today(), mon=addDays(t, -((parseYmd(t).getDay()+6)%7)), days=Array.from({length:7}, (_,i) => addDays(mon,i));
+  const L=S.logs.filter(l => l.date>=mon && l.date<=t), min=days.map(d => L.filter(l => l.date===d).reduce((a,l) => a+(+l.dur||0),0));
+  const prev=weekStats(addDays(mon,-1)), cur=weekStats(t), prN=prEvents().filter(x => x.d>=mon).length;
+  const cnt={}; L.forEach(l => (l.items||[]).forEach(it => { if(EXK[it.k]) cnt[it.k]=(cnt[it.k]||0)+it.sets.length; }));
+  const top=Object.entries(cnt).sort((a,b) => b[1]-a[1]).slice(0,3);
+  return {mon, days, min, prev, cur, prN, top}; }
+function wkReviewHtml(){ const w=wkData(); if(!w.cur.n && !w.prev.n) return ''; const mx=Math.max(30,...w.min), WDK=['월','화','수','목','금','토','일'];
+  const dv=(a,b,u) => !b ? '' : a===b ? '같음' : `<span class="${a>b?'am-up':'am-dn'}">${a>b?'+':''}${num(a-b)}${u}</span>`;
+  return `<div class="wk-bars">${w.days.map((d,i) => `<span class="${d===today()?'now':''} ${d>today()?'fut':''}"><i style="height:${Math.max(3,Math.round(w.min[i]/mx*46))}px"></i><small>${WDK[i]}</small></span>`).join('')}</div>
+    <p class="small" style="margin:8px 0 0">${w.prev.n?`지난주보다 시간 ${dv(w.cur.min,w.prev.min,'분')} · 운동 ${dv(w.cur.n,w.prev.n,'회')}`:'지난주 기록이 없어요.'}${w.prN?` · 🏆 신기록 ${w.prN}번`:''}</p>
+    ${w.top.length?`<p class="small muted" style="margin:4px 0 0">많이 한 동작: ${w.top.map(([k,n]) => `${esc(EXK[k].n)} ${n}세트`).join(' · ')}</p>`:''}`; }
+async function wkShare(){ if(!window.NookShare) return toast('잠시 뒤 다시 눌러 주세요'); const w=wkData(), WDK=['월','화','수','목','금','토','일'];
+  try{ const r=await NookShare.save({room:'운동방', title:'이번 주 운동', sub:`${fmtDay(w.mon)}부터 · ${LG_TIERS[lgState().tier]} 리그`, file:`gym-week-${w.mon}`,
+    stats:[['운동', w.cur.n+'회', w.prev.n?`지난주 ${w.prev.n}회`:''], ['시간', w.cur.min+'분', w.prev.n?`지난주 ${w.prev.min}분`:''], ['운동량', num(w.cur.vol)+'kg', ''], ['신기록', w.prN+'번', '']],
+    rowsTitle:'많이 한 동작', rows:w.top.map(([k,n]) => [EXK[k].n, `${n}세트`, '']), barsTitle:'요일별 운동 시간(분)', bars:w.days.map((d,i) => [WDK[i], w.min[i]]).filter((_,i) => w.days[i]<=today())});
+    if(r==='saved') toast('이미지를 저장했어요'); }catch(e){ toast(e.message); } }
+window.wkShare=wkShare;
 function renderRecord(){
   try{ gymBadges(); }catch(e){}
   const v=$('#v-record'), st=weekStats(), weeks=[7,6,5,4,3,2,1,0].map(i => { const d=addDays(weekStart(today()), -7*i); return {d, ...weekStats(d)}; }), mx=Math.max(1, ...weeks.map(w => w.vol));
@@ -2586,7 +2604,7 @@ function renderRecord(){
   const prl=Object.entries(prs).sort((a,b) => b[1].v-a[1].v).slice(0,8);
   v.innerHTML = `<div class="hello"><h1>기록과 랭킹</h1><p>내 운동 기록은 이 기기에, 주간 합계만 랭킹에 올라가요.</p></div>
   <div class="grid2"><div>
-    <div class="card"><h2>이번 주</h2><div class="stats"><div class="stat"><small>운동</small><b>${st.n}<em>회</em></b></div><div class="stat"><small>시간</small><b>${st.min}<em>분</em></b></div><div class="stat"><small>운동량</small><b>${num(st.vol)}<em>kg</em></b></div><div class="stat"><small>열량</small><b>${num(st.kcal)}<em>kcal</em></b></div></div></div>
+    <div class="card"><div class="spread"><h2>이번 주</h2>${st.n?'<button class="btn sm ghost" id="wkImg" data-tip="이번 주 운동을 한 장짜리 이미지로 저장해요.">이미지로 저장</button>':''}</div><div class="stats"><div class="stat"><small>운동</small><b>${st.n}<em>회</em></b></div><div class="stat"><small>시간</small><b>${st.min}<em>분</em></b></div><div class="stat"><small>운동량</small><b>${num(st.vol)}<em>kg</em></b></div><div class="stat"><small>열량</small><b>${num(st.kcal)}<em>kcal</em></b></div></div>${wkReviewHtml()}</div>
     ${monthCardHtml()}
     ${yearCardHtml()}
     <div class="card"><h2>8주 운동량 ${tip('주마다 들어 올린 무게 × 횟수의 합이에요. 막대 위에 손을 올리면 숫자가 보여요.')}</h2>
@@ -3179,3 +3197,5 @@ function start(){
 window.__gym = {weekSets, mobRun, acwr, rtPlan, lvFor, goalEta, goalCheck, S, settings, buildPlan, todayType, targets, isoWeek, importCSV, sessionStats, demo:() => coach, go, addDays, weekStart, today, streakInfo, lgState, lgScoreOf, chlMove, chlMine, formTrend, monthImage, recovery, coolDown, finishSession, startSession, phAll, gymBadges, warmPlan, warmUp, openMove, moveGrowth, platesFor, intervalPlan, tabataPlan, openInterval, iv:() => ivState};   // 점검용
 start();
 })();
+
+document.addEventListener('click', ev => { if(ev.target.closest('#wkImg')) window.wkShare(); });
