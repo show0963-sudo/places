@@ -687,6 +687,8 @@ h3{font-size:17px;margin:30px 4px 12px}
       {g:'one-stroke', t:'점점 큰 방 4판 이어 정리하기 1번', m:st('onestroke.v1', 'climbs'), n:1},
       {g:'starshard', t:'아껴 둔 힘으로 기술이 준비된 채 30번 때리기', m:st('starshard.save.v1', 'reserveHits'), n:30},
       {g:'string-echo', t:'숨표 표지에 1번 닿기', m:st('stringecho.v1', 'breaths'), n:1},
+      {g:'ink-garden', t:'밀물 얼룩의 먹물 파도 1번 비키기', m:st('inkgarden.v2', 'tideDodge'), n:1},
+      {g:'metronome', t:'시계 음표 1번 완벽으로 맞히기', m:st('metrorun.v1', 'clockNotes'), n:1},
       {g:'one-stroke', t:'처음부터 다시 3번 넘게 하고도 방 1개 끝내기', m:st('onestroke.v1', 'grits'), n:1},
       {g:'string-echo', t:'높은음자리표 자석 2번 밟기', m:st('stringecho.v1', 'clefs'), n:2},
       {g:'one-stroke', t:'예전 방 다시 정리해 별 1번 올리기', m:st('onestroke.v1', 'starUps'), n:1},
@@ -953,6 +955,8 @@ h3{font-size:17px;margin:30px 4px 12px}
       {g:'one-stroke', t:'점점 큰 방 4판 잇기 3번 해내기', m:st('onestroke.v1', 'climbs'), n:3},
       {g:'starshard', t:'아껴 둔 힘 한 방으로 적 15마리 쓰러뜨리기', m:st('starshard.save.v1', 'reserveKills'), n:15},
       {g:'string-echo', t:'숨표가 켜진 동안 A현 공명 10번 켜기', m:st('stringecho.v1', 'breathWaves'), n:10},
+      {g:'ink-garden', t:'밀물 얼룩 5마리 지우기', m:st('inkgarden.v2', 'tides'), n:5},
+      {g:'metronome', t:'시계 음표로 점수 3,000 모으기', m:st('metrorun.v1', 'clockPts'), n:3000},
       {g:'one-stroke', t:'끈기로 방 3개 끝내기', m:st('onestroke.v1', 'grits'), n:3},
       {g:'one-stroke', t:'먼지 다시 쌓인 방 6개 털기', m:st('onestroke.v1', 'dustRooms'), n:6},
       {g:'workshop', t:'어지러운 용수철 인형 4개 쓰러뜨리기', m:st('workshop.v1', 'springDizzyK'), n:4},
@@ -1279,6 +1283,8 @@ h3{font-size:17px;margin:30px 4px 12px}
   (function(){
     const box = document.getElementById('news'); if(!box) return;
     const NEWS = [
+      {id:525, g:'metronome', ic:'⏰', t:'새 음표: 시계 음표', d:'작은 시계가 달린 음표를 완벽으로 맞히면 곡이 흘러간 만큼 점수를 받아요. 곡 끝에 가까울수록 커져 최대 1,500점이에요.'},
+      {id:524, g:'ink-garden', ic:'🌊', t:'새 적: 밀물 얼룩', d:'나를 향해 점선 띠를 그린 뒤 폭 넓은 먹물 파도를 밀어 보내요. 파도 끝은 정해져 있으니 옆으로 크게 비키거나 대시로 뚫고 지나가요. 정원 2·3에 나와요.'},
       {id:523, g:'string-echo', ic:'’', t:'새 장치: 숨표 표지', d:'하늘색 ’ 숨표에 닿으면 10초 동안 A현 공명을 두 배 빨리 다시 켤 수 있어요. 닿는 순간 대기도 바로 풀려요. 무대 1~4에 있어요.'},
       {id:522, g:'starshard', ic:'🔋', t:'새 축복: 아껴 둔 힘', d:'기술이 준비된 동안(재사용 대기 없음) 주는 피해 +25%, 겹치면 +45%. 기술을 아껴 두고 칼로 버티는 손을 위한 축복이에요. 이제 축복 68종.'},
       {id:521, g:'workshop', ic:'🗜️', t:'새 이벤트: 유압 프레스', d:'밟으면 쿵! 둘레 2칸 적을 모두 눌러 피해(8+층×2)를 주고, 방어가 남은 적은 납작해져 방어가 1 줄어요. 보스도 눌려요.'},
