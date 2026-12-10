@@ -544,6 +544,8 @@ h3{font-size:17px;margin:30px 4px 12px}
       {g:'string-echo', t:'카논 개구리 1마리 쓰러뜨리기', m:st('stringecho.v1', 'canons'), n:1},
       {g:'ink-garden', t:'종이 날개를 펼친 채 대시 5번 하기', m:st('inkgarden.v2', 'wingDashes'), n:5},
       {g:'metronome', t:'쿵쿵 무대를 켜고 곡 1개 완주하기', m:st('metrorun.v1', 'quakePasses'), n:1},
+      {g:'workshop', t:'고무망치 로봇을 헛치게 만들기 2번', m:st('workshop.v1', 'malletDodge'), n:2},
+      {g:'one-stroke', t:'주사위 방 2번 정리하기', m:st('onestroke.v1', 'diceWins'), n:2},
       {g:'one-stroke', t:'이틀 넘게 안 들른 방 다시 정리하기', m:st('onestroke.v1', 'revisits'), n:1},
       {g:'string-echo', t:'템포 지휘봉 요정 1마리 쓰러뜨리기', m:st('stringecho.v1', 'conductors'), n:1},
       {g:'one-stroke', t:'오늘의 행운 물건 12개 치우기', m:st('onestroke.v1', 'luckyDays'), n:1},
@@ -797,6 +799,8 @@ h3{font-size:17px;margin:30px 4px 12px}
       {g:'string-echo', t:'카논 개구리의 쿵 착지 5번 피하기', m:st('stringecho.v1', 'canonDodge'), n:5},
       {g:'ink-garden', t:'종이 날개를 펼친 채 대시 25번 하기', m:st('inkgarden.v2', 'wingDashes'), n:25},
       {g:'metronome', t:'쿵쿵 무대를 켜고 곡 4개 완주하기', m:st('metrorun.v1', 'quakePasses'), n:4},
+      {g:'workshop', t:'고무망치 로봇 6대 부수기', m:st('workshop.v1', 'mallets'), n:6},
+      {g:'one-stroke', t:'주사위 방 8번 정리하기', m:st('onestroke.v1', 'diceWins'), n:8},
       {g:'one-stroke', t:'다시 반짝 5번 하기', m:st('onestroke.v1', 'revisits'), n:5},
       {g:'string-echo', t:'템포 지휘봉 요정 5마리 쓰러뜨리기', m:st('stringecho.v1', 'conductors'), n:5},
       {g:'one-stroke', t:'오늘의 행운 물건을 서로 다른 3일 채우기', m:st('onestroke.v1', 'luckyDays'), n:3},
@@ -965,6 +969,8 @@ h3{font-size:17px;margin:30px 4px 12px}
   (function(){
     const box = document.getElementById('news'); if(!box) return;
     const NEWS = [
+      {id:365, g:'one-stroke', ic:'🎲', t:'새 기능: 주사위 방', d:'방 고르기에서 주사위를 굴리면 아직 별 셋이 아닌 방 하나로 데려가요 · 5번 정리마다 힌트 +1'},
+      {id:364, g:'workshop', ic:'🔨', t:'새 적: 고무망치 로봇', d:'옆에서 망치를 번쩍 들면 다음 턴 쾅! 2칸 날려요 · 비켜서면 헛치고 휘청'},
       {id:363, g:'metronome', ic:'🫨', t:'새 도전 옵션: 쿵쿵 무대', d:'박자마다 무대가 쿵 흔들려 음표와 판정선이 함께 들썩여요 · 동전 +15%'},
       {id:362, g:'ink-garden', ic:'🪽', t:'새 보조: 종이 날개', d:'체력이 40% 아래면 날개가 펼쳐져 이동 +16%, 대시 대기 -25%'},
       {id:361, g:'string-echo', ic:'🐸', t:'새 적: 카논 개구리', d:'내가 뛰면 0.5초 늦게 똑같이 내 쪽으로 뛰어 쿵 내려앉아요. 뛴 뒤엔 내려앉을 자리에서 비켜요'},

@@ -311,6 +311,7 @@ function layout(){
   ox = Math.round((W - cell * L.w) / 2); oy = Math.round(topPad + (ah - cell * L.h) / 2);
 }
 function startLevel(wi, li, daily, custom){
+  if(daily || custom || diceId !== wi + '-' + li) diceId = null;
   cur = {wi, li, daily:!!daily, custom:custom || null};
   L = custom ? custom.L : daily ? dailyLevel() : getLevel(wi, li);
   path = [L.start]; visits = new Map([[L.start, 1]]); keysHeld = new Set(); undos = 0; bumpN = 0; hintsUsed = 0; hintPath = null; flyers = []; sparks = []; winT = 0;
@@ -324,7 +325,7 @@ function startLevel(wi, li, daily, custom){
   startT = performance.now();
   state = 'play';
   showOnly(null); setHud(true);
-  $('lvWorld').textContent = custom ? (custom.weekly ? '이번 주 대청소' : custom.rev ? '거꾸로 청소' : custom.guest ? '손님 방' : '나만의 방') : daily ? '오늘의 퍼즐' : WORLDS[wi].name;
+  $('lvWorld').textContent = custom ? (custom.weekly ? '이번 주 대청소' : custom.rev ? '거꾸로 청소' : custom.guest ? '손님 방' : '나만의 방') : daily ? '오늘의 퍼즐' : (diceId === wi + '-' + li ? '🎲 ' : '') + WORLDS[wi].name;
   $('lvName').textContent = custom ? (custom.rev ? (wi + 1) + '-' + (li + 1) + ' ↺' : L.w + '×' + L.h) : daily ? todayKey().slice(5).replace('-', '월 ') + '일' : (wi + 1) + '-' + (li + 1) + (wi === 0 && li < 3 ? '' : ` · ⚡${targetT(L)}초${save.fast && save.fast[wi + '-' + li] ? ' ✓' : ''}`);
   if(custom){ $('tip').textContent = custom.weekly ? '이번 주에만 열리는 큰 방이에요. 월요일마다 새 방으로 바뀌어요.' : custom.rev ? '끝 칸에서 출발해 처음 칸으로 돌아가요. 손이 기억한 길을 뒤집어요.' : custom.guest ? '친구가 만든 방이에요. 모든 칸을 한 번씩 지나요.' : '내가 만든 방을 시험해요. 풀면 공유할 수 있어요.'; $('tip').hidden = false; layout(); updateHud(); Music.start(); return; }
   if(!daily){ save.last = wi + '-' + li; persist(); }
@@ -629,6 +630,7 @@ function win(){
     addMedal(cur.wi);
     const pb = save.best[id]; if(!pb || secs < pb) save.best[id] = Math.floor(secs);
     addRevisit(id);
+    if(diceId === id) addDice();
     if(save.fav && save.fav[id]){ save.stats.favReplays = (save.stats.favReplays || 0) + 1; if(save.stats.favReplays >= 10) grant('favReplay10'); unlockedNow.push(`♥ 즐겨찾는 방을 또 정리했어요 (${save.stats.favReplays}번째)`); }
     if(!(cur.wi === 0 && cur.li < 3)){ const tg = targetT(L); save.fast = save.fast || {};
       if(secs <= tg){ if(!save.fast[id]){ save.fast[id] = 1; const n = Object.keys(save.fast).length; save.stats.fastRooms = n; unlockedNow.push(`⚡ 번개 목표 ${tg}초 안에 정리! (${n}번째 배지)`); if(n % 6 === 0){ save.hints++; unlockedNow.push('번개 배지 6개마다 힌트 +1'); } if(n >= 20) grant('bolt20'); } }
@@ -811,6 +813,8 @@ const ACH = [
   {id:'grow4', name:'쑥쑥 자라는 청소부', desc:'지난주보다 더 많이 정리한 주를 누적 4번 만들어요'},
   {id:'medal1', name:'완벽 메달', desc:'한 세계의 모든 방을 별 3개로 정리해 완벽 메달을 받아요'},
   {id:'medal3', name:'메달 수집가', desc:'완벽 메달을 3개 모아요'},
+  {id:'dice1', name:'운에 맡겨요', desc:'주사위 방을 처음으로 정리해요'},
+  {id:'dice10', name:'주사위 단골', desc:'주사위 방을 누적 10번 정리해요'},
   {id:'todAll', name:'하루 네 때', desc:'아침·낮·저녁·밤에 각각 한 번 이상 방을 정리해요'},
   {id:'tod40', name:'언제든 깔끔하게', desc:'아침·낮·저녁·밤마다 방을 10번 이상씩 정리해요'},
   {id:'pure1', name:'단숨에 한 획', desc:'되돌리기·힌트·다시하기 없이 방 정리하기'},
@@ -1414,8 +1418,16 @@ $('playBtn').onclick = () => {
   const [wi, li] = save.last.split('-').map(Number); startLevel(wi, li);
 };
 $('dailyBtn').onclick = () => { audio(); sfx('ui'); startLevel(0, 0, true); };
+// 주사위 방: 아직 별 셋이 아닌 열린 방 하나로 데려가요. 주사위로 고른 방을 DICE_N번 정리할 때마다 힌트 +1
+const DICE_N = 5; let diceId = null;
+function dicePool(){ const ts = totalStars(), out = []; WORLDS.forEach((w, wi) => { if(ts < w.need) return; w.levels.forEach((_, li) => { const id = wi + '-' + li; if(levelUnlocked(wi, li) && (save.stars[id] || 0) < 3) out.push(id); }); }); return out; }
+function diceHtml(){ const n = dicePool().length, d = save.stats.diceWins || 0;
+  return `<button class="dice${n ? '' : ' none'}" id="diceBtn"><b>🎲 주사위 방</b><span>${n ? `아직 별 셋이 아닌 방 ${n}개 중 하나로 데려가요 · ${DICE_N - d % DICE_N}번 더 정리하면 힌트 +1` : '열린 방이 모두 별 셋이에요 · 새 방이 열리면 다시 굴려요'}</span><i>${d % DICE_N}/${DICE_N}</i></button>`; }
+function rollDice(){ let pool = dicePool(); if(!pool.length){ sfx('bad'); return; } if(pool.length > 1) pool = pool.filter(id => id !== save.last); const id = pool[Math.floor(Math.random() * pool.length)]; diceId = id; sfx('ui'); const [wi, li] = id.split('-').map(Number); startLevel(wi, li); }
+function addDice(){ diceId = null; save.stats.diceWins = (save.stats.diceWins || 0) + 1; const d = save.stats.diceWins; grant('dice1'); if(d >= 10) grant('dice10');
+  if(d % DICE_N === 0){ save.hints++; unlockedNow.push(`🎲 주사위 방 ${d}번째 정리! 힌트 +1`); } else unlockedNow.push(`🎲 주사위 방 정리 (${d % DICE_N}/${DICE_N})`); }
 function renderWorlds(){
-  const box = $('worlds'); box.innerHTML = ordersHtml() + weeklyHtml() + dustHtml(); $('weeklyBtn').onclick = startWeekly;
+  const box = $('worlds'); box.innerHTML = ordersHtml() + weeklyHtml() + dustHtml() + diceHtml(); $('weeklyBtn').onclick = startWeekly; if($('diceBtn')) $('diceBtn').onclick = rollDice;
   box.querySelectorAll('.dchip').forEach(b => b.onclick = () => { const [wi, li] = b.dataset.id.split('-').map(Number); if(!levelUnlocked(wi, li)){ sfx('bad'); return; } sfx('ui'); startLevel(wi, li); });
   const ts = totalStars();
   WORLDS.forEach((w, wi) => {

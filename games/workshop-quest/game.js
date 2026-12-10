@@ -24,10 +24,10 @@ const persist = () => { try{ localStorage.setItem(KEY, JSON.stringify(save)); }c
 const MATS = {wood:{name:'목재', c:'#C98B4F'}, tile:{name:'타일', c:'#69A5FF'}, paint:{name:'페인트', c:'#FF7A9A'}, bolt:{name:'나사', c:'#8E939E'}, gear:{name:'톱니', c:'#FFB800'}};
 const AREAS = [
   {name:'창고 입구', desc:'먼지와 녹슨 못이 굴러다녀요', floor:'#FFFFFF', alt:'#F6F7FA', wall:'#D9DCE4', mat:'bolt', foes:['dust', 'nail', 'moth'], boss:'dustking'},
-  {name:'목공방', desc:'나무좀과 톱밥 유령이 살아요', floor:'#FFF9F1', alt:'#FBF1E2', wall:'#E7D3B8', mat:'wood', foes:['nail', 'worm', 'sawdust', 'fire', 'moth', 'lid', 'tape', 'shadow'], boss:'sawbot'},
+  {name:'목공방', desc:'나무좀과 톱밥 유령이 살아요', floor:'#FFF9F1', alt:'#FBF1E2', wall:'#E7D3B8', mat:'wood', foes:['nail', 'worm', 'sawdust', 'fire', 'moth', 'lid', 'tape', 'shadow', 'mallet'], boss:'sawbot'},
   {name:'타일방', desc:'깨진 타일 조각이 몰려다녀요', floor:'#F5FAFF', alt:'#E8F2FE', wall:'#C9DCF2', mat:'tile', foes:['shard', 'worm', 'slime', 'spring', 'sawdust', 'mole', 'glue', 'shadow', 'piggy', 'swap'], boss:'golem'},
   {name:'페인트실', desc:'물감 방울이 튀고 번져요', floor:'#FFF6F8', alt:'#FDE8EE', wall:'#F2CCD8', mat:'paint', foes:['drop', 'slime', 'oil', 'shard', 'robo', 'lid', 'mole', 'glue', 'magnet', 'roller', 'clockbot', 'piggy'], boss:'octo'},
-  {name:'다락 기계실', desc:'고장 난 기계들이 깨어나요', floor:'#F8F7FF', alt:'#EEEBFD', wall:'#D8D2F2', mat:'gear', foes:['robo', 'drop', 'oil', 'fire', 'spring', 'sawdust', 'spark', 'tape', 'magnet', 'roller', 'clockbot', 'swap'], boss:'mainbot'}
+  {name:'다락 기계실', desc:'고장 난 기계들이 깨어나요', floor:'#F8F7FF', alt:'#EEEBFD', wall:'#D8D2F2', mat:'gear', foes:['robo', 'drop', 'oil', 'fire', 'spring', 'sawdust', 'spark', 'tape', 'magnet', 'roller', 'clockbot', 'swap', 'mallet'], boss:'mainbot'}
 ];
 const FLOORS_PER = 4, TOTAL_FLOORS = AREAS.length * FLOORS_PER;
 // 적: hp, atk, def, xp, 행동(chase/ranged/split/wander/fast/lunge/glue/pull), 색
@@ -54,6 +54,7 @@ const FOES = {
   clockbot:{name:'자명종 로봇', hp:14, atk:5, def:1, xp:9, ai:'ring', col:'#E8A317'},
   piggy:  {name:'도망 저금통', hp:12, atk:2, def:1, xp:6, ai:'flee', col:'#FF9DB8'},
   swap:   {name:'뒤바뀜 요술 상자', hp:16, atk:6, def:1, xp:9, ai:'swap', col:'#8E5CE0'},
+  mallet: {name:'고무망치 로봇', hp:20, atk:7, def:2, xp:10, ai:'smash', col:'#2F9BD6'},
   lid:    {name:'냄비뚜껑 기사', hp:18, atk:7, def:2, xp:10, ai:'guard', col:'#8C98A8'},
   nest:   {name:'먼지 둥지', hp:16, atk:0, def:2, xp:9, ai:'nest', col:'#A88A64'},
   dustking:{name:'먼지 군주', hp:72, atk:7, def:2, xp:60, ai:'boss', col:'#7D808A', boss:true, size:1.9},
@@ -234,6 +235,8 @@ const ACH = [
   {id:'clockQuiet8', name:'알람 끄기', desc:'자명종 로봇이 울리기 전에 누적 8대 쓰러뜨려요'},
   {id:'swapper10', name:'요술 상자 수집가', desc:'뒤바뀜 요술 상자를 누적 10개 부숴요'},
   {id:'swapStop8', name:'속임수 간파', desc:'뒤바뀜 요술 상자가 자리를 바꾸기 직전(?!)에 누적 8번 부숴요'},
+  {id:'mallet10', name:'망치 압수', desc:'고무망치 로봇을 누적 10대 부숴요'},
+  {id:'malletDodge10', name:'헛방 유도', desc:'고무망치 로봇이 망치를 들었을 때 비켜서 누적 10번 헛치게 해요'},
   {id:'piggy10', name:'저금통 사냥꾼', desc:'도망 저금통을 누적 10마리 붙잡아요'},
   {id:'pigLast', name:'아슬아슬 붙잡기', desc:'사라지기 2턴 전 도망 저금통을 붙잡아요'},
   {id:'clockbot12', name:'늦잠 지킴이', desc:'자명종 로봇을 누적 12대 쓰러뜨려요'},
@@ -654,6 +657,7 @@ function killFoe(f){
   if(f.kind === 'nest'){ save.stats.nests = (save.stats.nests || 0) + 1; if(save.stats.nests >= 5) grant('nest5'); for(const o of foes) if(o.mom === f && !o.dead){ o.mom = null; } }
   if(f.kind === 'fire'){ save.stats.fires = (save.stats.fires || 0) + 1; if(!f.blasted && f.fuseT > 0){ save.stats.fireDefuse = (save.stats.fireDefuse || 0) + 1; texts.push({x:f.x + .5, y:f.y - .6, v:'불 껐어요', t:.8, c:'#5AC8FA'}); } }
   if(f.kind === 'oil'){ save.stats.oilers = (save.stats.oilers || 0) + 1; if(save.stats.oilers >= 8) grant('oil8'); if(!f.oiled){ save.stats.oilQuick = (save.stats.oilQuick || 0) + 1; if(save.stats.oilQuick >= 5) grant('oilQuick5'); texts.push({x:f.x + .5, y:f.y - .6, v:'기름 잠갔어요', t:.8, c:'#5B6B7A'}); } }
+  if(f.kind === 'mallet'){ save.stats.mallets = (save.stats.mallets || 0) + 1; if(save.stats.mallets >= 10) grant('mallet10'); if(f.windT > 0){ save.stats.malletStop = (save.stats.malletStop || 0) + 1; texts.push({x:f.x + .5, y:f.y - .6, v:'망치 내려놔!', t:.8, c:'#2F9BD6'}); } }
   if(f.kind === 'swap'){ save.stats.swappers = (save.stats.swappers || 0) + 1; if(save.stats.swappers >= 10) grant('swapper10'); if(f.swapT > 0){ save.stats.swapStop = (save.stats.swapStop || 0) + 1; if(save.stats.swapStop >= 8) grant('swapStop8'); texts.push({x:f.x + .5, y:f.y - .6, v:'요술 끝!', t:.8, c:'#8E5CE0'}); } }
   if(f.kind === 'piggy'){ const g = PIG_GOLD + run.floor * 3; run.gold += g; save.stats.gold += g; save.stats.piggies = (save.stats.piggies || 0) + 1; save.stats.pigGold = (save.stats.pigGold || 0) + g; if(save.stats.piggies >= 10) grant('piggy10'); if((f.seenT || 0) >= PIG_T - 2) grant('pigLast');
     texts.push({x:f.x + .5, y:f.y - .6, v:'동전 +' + g, t:1, c:'#E8A317'}); for(let i = 0; i < 10; i++){ const a = -Math.PI * Math.random(); fx.push({x:f.x + .5, y:f.y + .5, vx:Math.cos(a) * 2.4, vy:Math.sin(a) * 2.4, t:.6, c:'#FFD23F', r:3}); } sfx('gold'); }
@@ -982,6 +986,22 @@ function foeTurn(f){
     if(seesMe || f.tick < RING_T){ f.tick--; if(f.tick <= 0){ ringAlarm(f); f.tick = RING_T + 1; return; } if(f.tick <= 2) texts.push({x:f.x + .5, y:f.y - .55, v:'째깍 ' + f.tick, t:.6, c:'#E0352B'});
       if(!save.stats.ringSeen){ save.stats.ringSeen = 1; toast('자명종 로봇의 숫자가 0이 되면 따르릉! 둘레 적이 깨어나 화가 나요 · 울리기 전에 쓰러뜨려요', true); persist(); } }
   }
+  if(f.ai === 'smash'){ // 고무망치 로봇: 옆에 오면 망치를 번쩍(한 턴 예고), 다음 턴 아직 옆이면 쾅! 날려 보내요. 비켜서면 헛치고 한 턴 휘청
+    if(f.windT > 0){ f.windT = 0; f.cd = MAL_CD;
+      if(dist === 1){ const ddx = Math.sign(dx), ddy = Math.sign(dy); f.lunge = .18; f.ldir = [ddx, ddy]; sfx('crit'); shake = Math.max(shake, .3);
+        hurt(Math.max(1, Math.round((f.atk + ri(0, 2)) * MAL_K) - def()), f.name); if(state !== 'play') return;
+        let moved = 0, slam = false; for(let i = 0; i < MAL_PUSH; i++){ const nx = run.x + ddx, ny = run.y + ddy; if(walk(nx, ny) && !foeAt(nx, ny)){ run.x = nx; run.y = ny; moved++; } else { slam = true; break; } }
+        save.stats.malletHits = (save.stats.malletHits || 0) + 1; texts.push({x:run.x + .5, y:run.y - .6, v:slam ? '쾅! 쿵' : '쾅!', t:.9, c:'#2F9BD6', big:slam}); fx.push({ring:true, x:run.x + .5, y:run.y + .5, t:.35, max:.35, c:'#2F9BD6'});
+        if(slam){ hurt(Math.max(1, Math.round(f.atk * MAL_SLAM)), f.name); if(state !== 'play') return; }
+        if(goo.has(run.y * mw + run.x)) run.stuck = 1; log(moved ? `고무망치에 맞아 ${moved}칸 날아갔어요` : '고무망치에 맞아 벽에 쿵 부딪혔어요'); computeVis(); return; }
+      f.held = 1; save.stats.malletDodge = (save.stats.malletDodge || 0) + 1; if(save.stats.malletDodge >= 10) grant('malletDodge10'); sfx('bump');
+      texts.push({x:f.x + .5, y:f.y - .55, v:'헛방! 휘청', t:.9, c:'#2F9BD6'}); fx.push({ring:true, x:f.x + .5, y:f.y + .7, t:.3, max:.3, c:'#9ED4F2'}); log('고무망치가 바닥을 쳤어요 · 한 턴 휘청해요'); return; }
+    if(f.cd > 0) f.cd--;
+    if(dist === 1){ if(!(f.cd > 0)){ f.windT = 1; sfx('ui'); texts.push({x:f.x + .5, y:f.y - .6, v:'망치 번쩍!', t:.9, c:'#2F9BD6'});
+        if(!save.stats.malletSeen){ save.stats.malletSeen = 1; toast('고무망치 로봇이 망치를 들면 다음 턴 쾅! 2칸 날려요 · 옆에서 비켜서면 헛치고 휘청해요', true); persist(); } return; }
+      foeHit(f); return; }
+    if(!seesMe){ wander(f); return; } stepFoe(f); return;
+  }
   if(f.ai === 'swap'){ // 뒤바뀜 요술 상자: 거리를 두고 다니다 보라 '?!'로 한 턴 예고, 다음 턴 나와 자리를 휙 바꾸고 한 턴 어질어질
     if(f.swapT > 0){ f.swapT = 0; if(seesMe && dist >= 2 && !f.dead){ const ox = f.x, oy = f.y; f.x = run.x; f.y = run.y; run.x = ox; run.y = oy; f.rx = f.x; f.ry = f.y; f.held = Math.max(f.held || 0, 1); f.swapped = true; f.cd = SWAP_CD;
         save.stats.swaps = (save.stats.swaps || 0) + 1; sfx('whirl'); shake = Math.max(shake, .2); for(const [px, py] of [[ox, oy], [f.x, f.y]]) fx.push({ring:true, x:px + .5, y:py + .5, t:.35, max:.35, c:'#8E5CE0'});
@@ -1194,6 +1214,7 @@ function foeHit(f){ f.lunge = .12; f.ldir = [Math.sign(run.x - f.x), Math.sign(r
     if(f.hp <= 0){ killFoe(f); save.stats.thornKills = (save.stats.thornKills || 0) + 1; if(save.stats.thornKills >= 10) grant('thorn10'); } } }
 const GUARD_T = 20, CLOCK_T = 4;
 const WH_N = 8, WH_R = 3; // 현장 호루라기: 8턴마다 둘레 3칸 적 한 턴 멈춤
+const MAL_CD = 3, MAL_K = 1.3, MAL_PUSH = 2, MAL_SLAM = .6; // 고무망치 로봇: 옆에서 한 턴 망치를 들고, 다음 턴 그대로 옆이면 1.3배로 쾅! 2칸 날려 벽·적에 부딪히면 0.6배 더
 const SWAP_CD = 5, SWAP_MIN = 3, SWAP_MAX = 7; // 뒤바뀜 요술 상자: 5턴마다, 3~7칸 거리에서 한 턴 예고 뒤 나와 자리를 바꿔요
 const PIG_T = 10, PIG_GOLD = 14; // 도망 저금통: 나를 본 지 10턴이면 사라져요, 잡으면 동전 14+층×3
 const RING_T = 5, RING_R = 6, RING_RAGE = 3, RING_RAGE_K = 1.3; // 자명종 로봇: 5턴 째깍, 6칸 안 적 깨우고 3턴 화남(공격 ×1.3)
@@ -1625,6 +1646,15 @@ function drawFoe0(f, x, y, s, t){
       ctx.fillStyle = '#E87A9A'; for(const sd of [-1, 1]) for(const fz of [-1, 1]) ctx.fillRect(sd * sz * .14 - sz * .03, sz * .12 + (fz > 0 ? 0 : -sz * .02), sz * .06, sz * .12);
       ctx.fillStyle = col; ctx.beginPath(); ctx.ellipse(0, 0, sz * .3, sz * .22, 0, 0, TAU); ctx.fill(); ctx.beginPath(); ctx.moveTo(-sz * .14, -sz * .16); ctx.lineTo(-sz * .08, -sz * .3); ctx.lineTo(-sz * .02, -sz * .18); ctx.fill();
       ctx.fillStyle = '#E87A9A'; ctx.beginPath(); ctx.ellipse(sz * .28, sz * .02, sz * .07, sz * .06, 0, 0, TAU); ctx.fill(); ctx.fillStyle = '#2A2C33'; ctx.fillRect(-sz * .07, -sz * .2, sz * .14, sz * .03); ctx.beginPath(); ctx.arc(sz * .14, -sz * .05, sz * .03, 0, TAU); ctx.fill();
+      ctx.restore(); break; }
+    case 'mallet': { // 고무망치 로봇: 하늘색 몸 + 고무망치, 예고 중엔 망치를 머리 위로
+      ctx.save(); ctx.translate(0, wob); const up = f.windT > 0;
+      ctx.fillStyle = '#1F6F9E'; ctx.fillRect(-sz * .2, sz * .14, sz * .1, sz * .12); ctx.fillRect(sz * .1, sz * .14, sz * .1, sz * .12);
+      ctx.fillStyle = col; ctx.beginPath(); ctx.roundRect(-sz * .25, -sz * .2, sz * .5, sz * .38, sz * .08); ctx.fill();
+      ctx.fillStyle = '#E6F4FC'; ctx.fillRect(-sz * .17, -sz * .12, sz * .34, sz * .12); ctx.fillStyle = '#2A2C33'; ctx.fillRect(-sz * .11, -sz * .09, sz * .06, sz * .06); ctx.fillRect(sz * .05, -sz * .09, sz * .06, sz * .06);
+      ctx.save(); ctx.translate(sz * .24, -sz * .02); ctx.rotate(up ? -.35 + Math.sin(t * 30) * .08 : 1.9);
+      ctx.fillStyle = '#C98B4F'; ctx.fillRect(-sz * .025, -sz * .34, sz * .05, sz * .34); ctx.fillStyle = up ? '#E0352B' : '#3A3D45'; ctx.beginPath(); ctx.roundRect(-sz * .12, -sz * .44, sz * .24, sz * .12, sz * .04); ctx.fill(); ctx.restore();
+      if(up){ ctx.font = `900 ${sz * .26}px Pretendard Variable, sans-serif`; ctx.textAlign = 'center'; ctx.fillStyle = '#E0352B'; ctx.fillText('!', -sz * .02, -sz * .3); }
       ctx.restore(); break; }
     case 'swap': { // 뒤바뀜 요술 상자: 보라 상자 + 노란 물음표, 예고 중엔 떨며 ?!
       const sh = f.swapT > 0 ? Math.sin(t * 40) * sz * .03 : 0; ctx.save(); ctx.translate(sh, wob);
