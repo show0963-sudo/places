@@ -950,6 +950,7 @@ function damageEnemy(e, amt, o = {}){
     if(bl('flow')) dmg *= 1 + Math.min(0.35, p.hitCombo * 0.012) * bl('flow');
     if(e.stunVuln) dmg *= 1.5;
     if(p.cloverT > 0) dmg *= 1.25;
+    if(bl('brawl') && !o.noProc && Math.hypot(e.x - p.x, e.z - p.z) < BRAWL_R + (e.r || 0.7)){ dmg *= 1 + BRAWL_K + 0.15 * (bl('brawl') - 1); o.brawlHit = true; statAdd('brawlHits'); if((save.stats.brawlHits || 0) >= 300) unlock('brawl300'); }
     if(bl('momentum') && (p.runT || 0) >= MOM_T && !o.noProc){ dmg *= 1 + MOM_K + 0.2 * (bl('momentum') - 1); o.momHit = true; statAdd('momentumHits'); if((save.stats.momentumHits || 0) >= 150) unlock('momentum150'); }
     if(bl('poise') && (p.stillT || 0) >= POISE_T && !o.noProc){ dmg *= 1 + POISE_K + 0.25 * (bl('poise') - 1); o.poiseHit = true; statAdd('poiseHits'); if((save.stats.poiseHits || 0) >= 150) unlock('poise150'); }
     if(bl('first') && e.hp >= e.maxHp && !o.noProc){ dmg *= 1 + FIRST_K + 0.3 * (bl('first') - 1); o.firstHit = true; statAdd('firstHits'); if((save.stats.firstHits || 0) >= 200) unlock('first200'); }
@@ -994,6 +995,7 @@ function damageEnemy(e, amt, o = {}){
   if(e.hp <= 0 && o.dot === 'burn'){ statAdd('burnKills'); if((save.stats.burnKills || 0) >= 60) unlock('burn60'); }
   if(e.hp <= 0 && !e.boss && e.burn > 0 && bl('ember')) emberSpread(e);
   if(e.hp <= 0 && o.poiseHit && e.boss) unlock('poiseBoss');
+  if(e.hp <= 0 && o.brawlHit){ statAdd('brawlKills'); if((save.stats.brawlKills || 0) >= 100) unlock('brawlKill'); }
   if(e.hp <= 0 && o.momHit){ statAdd('momentumKills'); if(e.boss) unlock('momentumBoss'); }
   if(e.hp <= 0 && o.firstHit && e.elite) unlock('firstOne');
   if(e.hp <= 0 && o.sevHit && (e.elite || e.boss)) unlock('sevenElite');
@@ -1004,6 +1006,7 @@ function damageEnemy(e, amt, o = {}){
   if(e.hp <= 0){ const over = !e.boss && bl('overflow') && !o.overflow ? -e.hp : 0; if(e.boss) killBoss(e); else killEnemy(e); if(over >= 1) overflowHit(e, over); }
 }
 // 넘치는 힘: 적을 쓰러뜨리고 남은 피해가 가장 가까운 적에게 별빛 줄기로 넘어가요(한 번만)
+const BRAWL_R = 2.6, BRAWL_K = 0.22; // 맞붙기: 바로 곁 적에게 피해 +22%(겹치면 +37%)
 const MOM_T = 1.2, MOM_K = 0.25; // 달리는 힘: 1.2초 넘게 움직이면 피해 +25%(겹치면 +45%)
 const POISE_T = 0.8, POISE_K = 0.35; // 흔들림 없는 자세: 0.8초 멈추면 피해 +35%(겹치면 +60%)
 const SPLIT_N = 2, SPLIT_HP = 0.6, SPLIT_FAST = 4; // 쪼개지는 뼈 해골: 조각 2, 체력 60%, 4초 안에 모두 처치하면 깔끔
