@@ -485,6 +485,8 @@ h3{font-size:17px;margin:30px 4px 12px}
       {g:'workshop', t:'도미노 길목 밟아 적 2번 맞히기', m:st('workshop.v1', 'dominoHits'), n:2},
       {g:'starshard', t:'흔들림 없는 자세로 강해진 공격 20번', m:st('starshard.save.v1', 'poiseHits'), n:20},
       {g:'string-echo', t:'스타카토 메뚜기를 공중에서 1번 때리기', m:st('stringecho.v1', 'hopAir'), n:1},
+      {g:'ink-garden', t:'압지로 먹물 탄 10발 빨아들이기', m:st('inkgarden.v2', 'blotShots'), n:10},
+      {g:'metronome', t:'번쩍 조명으로 1곡 완주하기', m:st('metrorun.v1', 'strobePasses'), n:1},
       {g:'ink-garden', t:'컴퍼스 펜 끝으로 얼룩 30번 맞히기', m:st('inkgarden.v2', 'compassHits'), n:30},
       {g:'metronome', t:'좁은 판정으로 1곡 완주', m:st('metrorun.v1', 'tightPasses'), n:1},
       {g:'metronome', t:'울렁 흐름으로 1곡 완주', m:st('metrorun.v1', 'wavePasses'), n:1},
@@ -673,6 +675,8 @@ h3{font-size:17px;margin:30px 4px 12px}
       {g:'one-stroke', t:'도전 로봇 옷 하나 열기', m:st('onestroke.v1', 'reqSkins'), n:1},
       {g:'starshard', t:'흔들림 없는 자세로 강해진 공격 100번', m:st('starshard.save.v1', 'poiseHits'), n:100},
       {g:'string-echo', t:'스타카토 메뚜기 4마리 쓰러뜨리기', m:st('stringecho.v1', 'hoppers'), n:4},
+      {g:'ink-garden', t:'압지로 먹물 탄 60발 빨아들이기', m:st('inkgarden.v2', 'blotShots'), n:60},
+      {g:'metronome', t:'번쩍 조명으로 4곡 완주하기', m:st('metrorun.v1', 'strobePasses'), n:4},
       {g:'one-stroke', t:'이번 주 대청소 큰 방 정리하기', m:st('onestroke.v1', 'weeklyRooms'), n:1},
       {g:'ink-garden', t:'컴퍼스 펜 끝으로 얼룩 200번 맞히기', m:st('inkgarden.v2', 'compassHits'), n:200},
       {g:'metronome', t:'좁은 판정으로 3곡 완주', m:st('metrorun.v1', 'tightPasses'), n:3},
@@ -838,6 +842,8 @@ h3{font-size:17px;margin:30px 4px 12px}
   (function(){
     const box = document.getElementById('news'); if(!box) return;
     const NEWS = [
+      {id:303, g:'metronome', ic:'✺', t:'도전 옵션: 번쩍 조명', d:'조명이 번쩍일 때만 음표가 보여요. 판정선 바로 앞은 늘 보여요 · 동전 +25%'},
+      {id:302, g:'ink-garden', ic:'🧻', t:'새 보조: 압지', d:'몇 초마다 둘레로 날아오는 먹물 탄을 한꺼번에 빨아들이고, 탄마다 체력을 조금 채워요'},
       {id:301, g:'string-echo', ic:'🦗', t:'새 적: 스타카토 메뚜기', d:'웅크렸다가 내 쪽으로 톡 뛰어올라요. 옆으로 비키고, 공중에 떠 있을 때 치면 한 대 더 아파요'},
       {id:300, g:'starshard', ic:'🗿', t:'새 축복: 흔들림 없는 자세', d:'0.8초 넘게 멈춰 서면 발밑에 금빛 고리가 생기고 공격 피해가 +35%(겹치면 +60%)'},
       {id:299, g:'workshop', ic:'🀱', t:'새 이벤트: 도미노 길목', d:'층 어딘가의 도미노를 밟으면 걸어온 방향으로 8칸이 와르르 쓰러지며 줄 위 적을 모두 때려요'},
