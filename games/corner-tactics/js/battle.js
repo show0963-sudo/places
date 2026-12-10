@@ -327,7 +327,7 @@ export class Battle {
     // 순간이동·도약
     if(s.blink){ const b = this.behind(tgtU); if(b){ u.q = b.q; u.r = b.r; u.face = dirTo(u, tgtU); this.emit({ t: 'blink', uid: u.uid, q: b.q, r: b.r, face: u.face }); } }
     if(s.jump){ const from = { q: u.q, r: u.r }; u.q = q; u.r = r; this.emit({ t: 'jump', uid: u.uid, from, q, r }); }
-    this.emit({ t: 'anim', uid: u.uid, name: s.anim, face: u.face, sid });
+    this.emit({ t: 'anim', uid: u.uid, name: s.anim, face: u.face, sid, tq: q, tr: r });
     if(s.proj) this.emit({ t: 'proj', from: { q: u.q, r: u.r }, to: { q, r }, kind: s.proj });
     if(s.raise){ this.raise(u); }
     if(s.gauge && tgtU){ const gg = Math.round((s.gauge + (MOD(u, sid).gaugeX || 0)) * (this.duos.starsignal && u.side === 'ally' ? 1.5 : 1)); tgtU.gauge += gg; this.emit({ t: 'text', uid: tgtU.uid, txt: `게이지 +${Math.round(gg / 10)}%`, color: '#34C759' }); }
