@@ -6,7 +6,7 @@ import { GLTFLoader } from '../lib/addons/loaders/GLTFLoader.js';
 import { MeshoptDecoder } from '../lib/addons/libs/meshopt_decoder.module.js';
 import * as SkeletonUtils from '../lib/addons/utils/SkeletonUtils.js';
 import { key, DIRS } from './hex.js';
-import { addKit } from './kit.js';
+import { addKit, kitHasHead } from './kit.js';
 import { addElemFx } from './elemfx.js';
 import { SETS, EXCL } from './gear.js';
 
@@ -48,7 +48,7 @@ export const ACT = {
   20: { name: '별빛 대장간', grass: 0x8e786a, grass2: 0x6a5850, sky: [0x1c1424, 0xf0a868], fog: 0x8a6a5c, key: 0xffe2c4, fill: 0x8a7ac8, table: 0x2a1e1a, edge: 0x4a3a34, outer: 0x5a4640, tree: 0x6a5a50, quick: 0x6a5048, rockT: 0x5a4a48,
        decor: ['building_tower_A_red', 'barrel', 'building_home_A_red', 'sack'], treeK: 0,
        tuft: [0x6a5a50, 0x8a7a6a, 0x5a4a44], bloom: [0xffa040, 0xffd060, 0xff6a30], mote: { col: 0xffa040, rise: 0.35, drift: 0.05, n: 110, size: 0.1, blink: true }, hemi: [0xffe8d8, 0x4a3030, 1.0], rimC: 0xffa060, exp: 1.02, forge: true },
-  21: { name: '달빛 온실', grass: 0x6a9a8c, grass2: 0x5c8a7e, sky: [0x0e1630, 0x8ab0e0], fog: 0x7a90b8, key: 0xe8f0ff, fill: 0x8a9aff, table: 0x1e2a34, edge: 0x3e5a5a, outer: 0x3a5a54, tree: 0x4a8a6a, quick: 0x5a7a6a, rockT: 0x8a9aa8,
+  21: { name: '달빛 온실', grass: 0x5e8e86, grass2: 0x4e7c76, sky: [0x0e1630, 0x8ab0e0], fog: 0x7a90b8, key: 0xe8f0ff, fill: 0x8a9aff, table: 0x1e2a34, edge: 0x3e5a5a, outer: 0x3a5a54, tree: 0x4a8a6a, quick: 0x5a7a6a, rockT: 0x8a9aa8,
        decor: ['building_home_A_blue', 'building_well_blue', 'flag_blue', 'barrel'], treeK: 0.1,
        tuft: [0x5a9a7a, 0x7ab89a, 0x4a8a6a], bloom: [0xd8e4ff, 0xfff4a0, 0xc8b8ff, 0xffffff], mote: { col: 0xd8e8ff, rise: 0.06, drift: 0.08, n: 100, size: 0.11, blink: true }, hemi: [0xe0e8ff, 0x2a3a4a, 1.0], rimC: 0xc8d8ff, exp: 1.02, greenhouse: true },
   11: { name: '거울 숲', grass: 0x84b29e, grass2: 0x74a490, sky: [0x2a2a5a, 0xd8c8f0], fog: 0xc8c0e8, key: 0xf4f0ff, fill: 0x9a8ae0, table: 0x1c1a2a, edge: 0xe8e4f4, outer: 0x6a6a90, tree: 0x9ab8c8, quick: 0x7a8a8a,
@@ -155,6 +155,7 @@ function dressGear(c, gear){
       if(it.tier >= 2) addGlint(gem, it.tier, 3, 0.25);
       continue;
     }
+    if(it.slot === 'head' && c.look && kitHasHead(c.look.kit)) continue;
     const part = E.parts[it.mesh]; let obj = null;
     if(part){ const bone = c.root.getObjectByName(part.bone); if(!bone) continue; obj = part.mesh.clone(true); bone.add(obj); if(c.look && c.bodyMap) obj.traverse(o => { if(o.isMesh && o.material.map && o.material.map.image === c.bodyMap.image){ o.material = o.material.clone(); o.material.map = lookTex(c.model, c.bodyMap, c.look); } else if(o.isMesh && o.material.map && it.slot === 'cape'){ o.material = o.material.clone(); o.material.map = lookTex(c.model + '#' + o.material.map.uuid, o.material.map, c.look); } }); }
     else if(E.props[it.mesh]){ obj = c.addItem(it.mesh, it.slot === 'off' ? c.slotL : c.slotR); if(!obj) continue; }
@@ -539,6 +540,10 @@ function boardLife(g, A, tufts, blooms, pebs, minX, maxX, minZ, maxZ, battle){
     inst(moss, tufts.filter((_, i) => i % 3 === 0), new THREE.MeshStandardMaterial({ roughness: 1 }), [0x3e6a5a, 0x4a7a6a, 0x355e50], 1.4);
     const pet = new THREE.CircleGeometry(0.05, 5); pet.rotateX(-Math.PI / 2); pet.translate(0, 0.014, 0); pet.userData.flat = true;
     inst(pet, [...tufts.filter((_, i) => i % 3 === 1), ...pebs], new THREE.MeshStandardMaterial({ roughness: 0.6, emissive: 0x30304a }), [0xe8e4ff, 0xfff4f8, 0xc8d8ff], 1.3);
+    const rm = new THREE.MeshBasicMaterial({ map: rayTex(), color: 0xc8d8ff, transparent: true, opacity: 0.3, depthWrite: false, blending: THREE.AdditiveBlending, side: THREE.DoubleSide }); // 유리 지붕 사이로 드는 달빛 줄기
+    E.rays = []; for(let i = 0; i < 5; i++){ const ry = new THREE.Mesh(new THREE.PlaneGeometry(1.8 + Math.random() * 1.4, 9), rm.clone()); ry.position.set(minX + (0.15 + 0.7 * Math.random()) * (maxX - minX), TOP + 4.2, minZ + (0.15 + 0.7 * Math.random()) * (maxZ - minZ)); ry.rotation.set(0, 0, -0.25); ry.userData = { ph: Math.random() * 6.28, o: 0.22 + Math.random() * 0.14 }; g.add(ry); E.rays.push(ry); }
+    const pool = new THREE.CircleGeometry(0.7, 20); pool.rotateX(-Math.PI / 2); pool.translate(0, 0.016, 0); pool.userData.flat = true;
+    inst(pool, tufts.filter((_, i) => i % 11 === 5), new THREE.MeshBasicMaterial({ color: 0x8aa0d8, transparent: true, opacity: 0.22, depthWrite: false, blending: THREE.AdditiveBlending }), [0xffffff], 1);
   }
   if(A.glass){ // 거울 숲: 은빛 이끼 방석·유리 꽃·땅에 꽂힌 거울 조각
     const moss = tufts.filter((_, i) => i % 2 === 0).map(([x, y, z, r]) => [x, y + 0.01, z, r]);
