@@ -297,8 +297,8 @@ const B = {
     if(k.big) g.scale.setScalar(1.3); g.userData.efx = t => { tents.forEach(x => { x.rotation.x = Math.sin(t * 2 + x.userData.ph) * 0.3; x.rotation.z = Math.cos(t * 1.7 + x.userData.ph) * 0.25; }); bell.scale.y = 0.85 + Math.sin(t * 2) * 0.05; }; return { bone: 'head', obj: g, glint: true }; },
   // 비행 모자: 귀덮개 달린 가죽 모자와 턱끈, 이마의 날개 휘장
   windcap: (k) => { const g = new THREE.Group(); const m = M(k.c || 0x8a5a3a, { roughness: 0.85 }); const m2 = M(k.c2 || 0xffc8a0); const gd = M(0xe8c060, { metalness: 0.6, roughness: 0.3 });
-    const cap = mesh(new THREE.SphereGeometry(0.66, 18, 10, 0, Math.PI * 2, 0, Math.PI * 0.5), m, 0, 0.42, -0.04); cap.scale.set(1, 0.95, 1.05); g.add(cap);
-    for(const sd of [-1, 1]){ const flap = mesh(new THREE.BoxGeometry(0.12, 0.42, 0.34), m, sd * 0.6, 0.25, 0.02, 0, 0, sd * 0.12); g.add(flap); g.add(mesh(new THREE.CylinderGeometry(0.11, 0.11, 0.04, 10), m2, sd * 0.67, 0.28, 0.02, 0, 0, Math.PI / 2)); }
+    const cap = mesh(new THREE.SphereGeometry(0.66, 18, 10, 0, Math.PI * 2, 0, Math.PI * 0.42), m, 0, 0.5, -0.06); cap.scale.set(1, 0.9, 1.05); g.add(cap); const fea = mesh(new THREE.SphereGeometry(0.1, 8, 6), M(0xffffff), -0.45, 0.95, -0.25, -0.5, 0, 0.6, [0.35, 2.4, 0.6]); g.add(fea); const fea2 = mesh(new THREE.SphereGeometry(0.08, 8, 6), M(k.c2 || 0xffc8a0), -0.38, 0.9, -0.3, -0.5, 0, 0.4, [0.3, 1.8, 0.5]); g.add(fea2);
+    for(const sd of [-1, 1]){ const flap = mesh(new THREE.BoxGeometry(0.1, 0.36, 0.3), m, sd * 0.6, 0.22, 0.02, 0, 0, sd * 0.18); g.add(flap); g.add(mesh(new THREE.CylinderGeometry(0.11, 0.11, 0.04, 10), m2, sd * 0.67, 0.28, 0.02, 0, 0, Math.PI / 2)); }
     g.add(mesh(new THREE.TorusGeometry(0.62, 0.05, 5, 22, Math.PI), m2, 0, 0.47, 0.05, 0, 0, 0)); 
     const badge = new THREE.Group(); badge.add(mesh(new THREE.OctahedronGeometry(0.07, 0), gd)); for(const sd of [-1, 1]) badge.add(mesh(new THREE.BoxGeometry(0.22, 0.04, 0.02), gd, sd * 0.13, 0.02, 0, 0, 0, sd * -0.25)); badge.position.set(0, 0.72, 0.5); badge.rotation.x = -0.5; g.add(badge);
     return { bone: 'head', obj: g }; },
