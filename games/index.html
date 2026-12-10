@@ -441,6 +441,8 @@ h3{font-size:17px;margin:30px 4px 12px}
       {g:'string-echo', t:'박자 가시를 안 찔리고 1번 지나가기', m:st('stringecho.v1', 'rspRuns'), n:1},
       {g:'ink-garden', t:'고요한 먹 샘으로 얼룩 20번 지우기', m:st('inkgarden.v2', 'stillHits'), n:20},
       {g:'metronome', t:'관객 신청곡 1곡 들려주기', m:st('metrorun.v1', 'requests'), n:1},
+      {g:'ink-garden', t:'먹물 풍선 3개 터뜨리기', m:st('inkgarden.v2', 'balloons'), n:3},
+      {g:'metronome', t:'트릴 음표 1번 끝까지 번갈아 두드리기', m:st('metrorun.v1', 'trills'), n:1},
       {g:'workshop', t:'전동 드릴로 뒤에 선 적 3번 꿰뚫기', m:st('workshop.v1', 'drillHits'), n:3},
       {g:'starshard', t:'부메랑을 가고 오는 길 모두 1번 피하기', m:st('starshard.save.v1', 'boomDodge'), n:1},
       {g:'string-echo', t:'활 발판으로 구덩이 1번 건너기', m:st('stringecho.v1', 'liftRides'), n:1},
@@ -587,6 +589,8 @@ h3{font-size:17px;margin:30px 4px 12px}
       {g:'string-echo', t:'박자 가시를 안 찔리고 5번 지나가기', m:st('stringecho.v1', 'rspRuns'), n:5},
       {g:'ink-garden', t:'고요한 먹 샘으로 얼룩 150번 지우기', m:st('inkgarden.v2', 'stillHits'), n:150},
       {g:'metronome', t:'관객 신청곡 8곡 들려주기', m:st('metrorun.v1', 'requests'), n:8},
+      {g:'ink-garden', t:'먹물 풍선을 멀리서 10개 터뜨리기', m:st('inkgarden.v2', 'balloonFar'), n:10},
+      {g:'metronome', t:'트릴 음표 5번 해내기', m:st('metrorun.v1', 'trills'), n:5},
       {g:'workshop', t:'전동 드릴로 뒤에 선 적 20번 꿰뚫기', m:st('workshop.v1', 'drillHits'), n:20},
       {g:'starshard', t:'부메랑 해골 6마리 쓰러뜨리기', m:st('starshard.save.v1', 'boomers'), n:6},
       {g:'string-echo', t:'활 발판으로 구덩이 5번 건너기', m:st('stringecho.v1', 'liftRides'), n:5},
@@ -755,6 +759,8 @@ h3{font-size:17px;margin:30px 4px 12px}
   (function(){
     const box = document.getElementById('news'); if(!box) return;
     const NEWS = [
+      {id:266, g:'ink-garden', ic:'🎈', t:'새 적: 먹물 풍선', d:'정원 2~4에 둥실 떠다니는 풍선이 나와요. 터지면 먹물 방울 8개가 사방으로 튀니 멀리서 터뜨려요'},
+      {id:266, g:'metronome', ic:'🎼', t:'트릴 음표', d:'4스테이지부터 보라 띠 트릴이 나와요. 두 줄을 번갈아 두드려 채우면 성공이에요'},
       {id:265, g:'starshard', ic:'🪃', t:'새 적: 부메랑 해골', d:'파란 띠를 따라 부메랑을 던져요. 갔다가 되돌아오니 두 번 피해요. 별빛 거울로 되돌리면 던진 해골이 맞아요'},
       {id:265, g:'string-echo', ic:'🎻', t:'활 발판', d:'2~5스테이지 넓은 구덩이 위를 나무 활 발판이 오가요. 올라타면 함께 실려 가요'},
       {id:264, g:'workshop', ic:'🔩', t:'15번째 부적: 전동 드릴', d:'때린 적 바로 뒤 칸의 적도 꿰뚫어 60% 피해를 줘요. 한 줄로 선 둘을 함께 쓰러뜨려 보세요'},
