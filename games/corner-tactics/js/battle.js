@@ -758,7 +758,7 @@ export class Battle {
   echoList(){ return [...this.tiles.values()].filter(t => t.echo).map(t => ({ q: t.q, r: t.r })); }
   echoFlush(){ const list = this.echoQ || []; this.echoQ = []; const hit = list.map(e => ({ e, v: this.units.find(x => x.uid === e.uid) })).filter(o => o.v && o.v.alive); if(!hit.length) return;
     this.emit({ t: 'echo', hexes: hit.map(o => ({ q: o.v.q, r: o.v.r })) });
-    for(const { e, v } of hit){ if(!v.alive) continue; this.damage(v, e.amt, ['메아리'], null); if(e.ally) this.stat.echoHit = (this.stat.echoHit || 0) + 1; } this.checkEnd(); }
+    for(const { e, v } of hit){ if(!v.alive) continue; this.emit({ t: 'text', uid: v.uid, txt: '🔔 메아리', color: '#8AD8FF' }); this.damage(v, e.amt, ['메아리'], null); if(e.ally) this.stat.echoHit = (this.stat.echoHit || 0) + 1; } this.checkEnd(); }
   songHexes(){ const out = new Map(); const ech = [...this.tiles.values()].filter(t => t.echo); for(const t of this.tiles.values()) if(!BLOCK(t.t) && ech.some(e => dist(e, t) <= 1)) out.set(key(t.q, t.r), { q: t.q, r: t.r }); return [...out.values()]; }
   songWarn(){ const hs = this.songHexes(); this.songAt = new Set(hs.map(h => key(h.q, h.r))); this.emit({ t: 'songWarn', hexes: hs }); }
   song(why = 'song'){ this.songAt = null; const X = this.echoX || 1; const hs = this.songHexes(); this.emit({ t: 'song', hexes: hs, stones: this.echoList(), why });

@@ -1047,11 +1047,11 @@ function updateVines(t){ for(const o of vineMap.values()){ const u = o.userData;
 const tollG = new THREE.Group(); let tollObjs = [];
 // 27막 노래하는 동굴: 울림돌(작은 선돌+떠도는 소리 고리), 노래 예고 칸, 판 뒤 수정 파이프 오르간
 const echoG = new THREE.Group(); const echoMap = new Map(); let songOn = false; const songG = new THREE.Group();
-const echoStoneM = new THREE.MeshStandardMaterial({ color: 0x7a8a9a, roughness: 0.7, flatShading: true, emissive: 0x1a3a4a, emissiveIntensity: 0.6 });
+const echoStoneM = new THREE.MeshStandardMaterial({ color: 0xa8bccc, roughness: 0.6, flatShading: true, emissive: 0x2a6a8a, emissiveIntensity: 0.55 });
 const echoRuneM = new THREE.MeshBasicMaterial({ color: 0x8ad8ff, toneMapped: false });
-const echoRingM = new THREE.MeshBasicMaterial({ color: 0x8ad8ff, transparent: true, opacity: 0.7, depthWrite: false, toneMapped: false, blending: THREE.AdditiveBlending, side: THREE.DoubleSide });
+const echoRingM = new THREE.MeshBasicMaterial({ color: 0x4ac0f0, transparent: true, opacity: 0.8, depthWrite: false, toneMapped: false, side: THREE.DoubleSide });
 const echoFillM = new THREE.MeshBasicMaterial({ color: 0x8ad8ff, transparent: true, opacity: 0.16, depthWrite: false, toneMapped: false });
-const songFillM = new THREE.MeshBasicMaterial({ color: 0x8ad8ff, transparent: true, opacity: 0.3, depthWrite: false, toneMapped: false, blending: THREE.AdditiveBlending });
+const songFillM = new THREE.MeshBasicMaterial({ color: 0x1a8ad8, transparent: true, opacity: 0.35, depthWrite: false, toneMapped: false });
 const _echoRingG = new THREE.TorusGeometry(0.34, 0.025, 4, 24); const _echoStoneG = (() => { const g = new THREE.CylinderGeometry(0.12, 0.2, 0.75, 6); g.translate(0, 0.375, 0); return g; })();
 export function setEchoes(list, born){ if(!echoG.parent) E.scene.add(echoG); const want = new Set((list || []).map(h => key(h.q, h.r)));
   for(const [k, o] of echoMap) if(!want.has(k)){ echoG.remove(o); echoMap.delete(k); }
@@ -1061,16 +1061,16 @@ export function setEchoes(list, born){ if(!echoG.parent) E.scene.add(echoG); con
     const st = new THREE.Group(); st.position.set(-S * 0.5, 0, -S * 0.32); o.add(st);
     const stone = new THREE.Mesh(_echoStoneG, echoStoneM); stone.castShadow = true; st.add(stone); const st2 = new THREE.Mesh(_echoStoneG, echoStoneM); st2.scale.set(0.7, 0.6, 0.7); st2.position.set(0.22, 0, 0.1); st2.rotation.z = -0.2; st.add(st2);
     for(let i = 0; i < 3; i++){ const rn = new THREE.Mesh(new THREE.BoxGeometry(0.05, 0.12, 0.02), echoRuneM); rn.position.set(0, 0.2 + i * 0.18, 0.15); st.add(rn); }
-    const tip = new THREE.Mesh(new THREE.OctahedronGeometry(0.11), echoRuneM); tip.scale.y = 1.8; tip.position.y = 0.92; st.add(tip); st.scale.setScalar(1.8);
+    const tip = new THREE.Mesh(new THREE.OctahedronGeometry(0.11), echoRuneM); tip.scale.set(1.4, 2.2, 1.4); tip.position.y = 0.98; st.add(tip); const band = new THREE.Mesh(new THREE.TorusGeometry(0.17, 0.035, 5, 12), echoRuneM); band.rotation.x = Math.PI / 2; band.position.y = 0.5; st.add(band); st.scale.setScalar(2.3);
     const rings = []; for(let i = 0; i < 3; i++){ const rg = new THREE.Mesh(_echoRingG, echoRingM); rg.rotation.x = Math.PI / 2; rg.position.y = 0.4; st.add(rg); rings.push(rg); }
     o.userData = { rings, ph: (h.q * 1.3 + h.r * 0.7) % 6.28, pop: born && born.some(b => b.q === h.q && b.r === h.r) ? 0 : undefined };
     echoG.add(o); echoMap.set(k, o); } }
 export function setSongWarn(hexes){ songOn = !!(hexes && hexes.length); if(!songG.parent) E.scene.add(songG); while(songG.children.length){ const c = songG.children.pop(); c.geometry.dispose(); }
-  for(const h of hexes || []){ const { x, z } = hexPos(h.q, h.r); const y = E.tileY.get(key(h.q, h.r)) || TOP; const m = new THREE.Mesh(new THREE.CircleGeometry(S * 0.86, 6), songFillM); m.rotation.x = -Math.PI / 2; m.rotation.z = Math.PI / 6; m.position.set(x, y + 0.04, z); songG.add(m); } }
+  for(const h of hexes || []){ const { x, z } = hexPos(h.q, h.r); const y = E.tileY.get(key(h.q, h.r)) || TOP; const m = new THREE.Mesh(new THREE.CircleGeometry(S * 0.86, 6), songFillM); m.rotation.x = -Math.PI / 2; m.rotation.z = Math.PI / 6; m.position.set(x, y + 0.12, z); m.renderOrder = 3; songG.add(m); } }
 function updateEchoes(t){ for(const o of echoMap.values()){ const u = o.userData; const sp = songOn ? 2.2 : 0.8;
     u.rings.forEach((rg, i) => { const k = ((t * sp * 0.5 + i / 3 + u.ph) % 1); rg.scale.setScalar(0.6 + k * (songOn ? 3.2 : 2.0)); rg.position.y = 0.3 + k * 0.35; });
     if(u.pop !== undefined){ u.pop = Math.min(1, u.pop + 1 / 30); o.scale.setScalar(0.3 + 0.7 * u.pop); if(u.pop >= 1) u.pop = undefined; } }
-  echoRingM.opacity = songOn ? 0.75 + Math.sin(t * 10) * 0.2 : 0.55; echoFillM.opacity = songOn ? 0.28 + Math.sin(t * 8) * 0.1 : 0.16; songFillM.opacity = 0.22 + Math.sin(t * 9) * 0.12; }
+  echoRingM.opacity = songOn ? 0.75 + Math.sin(t * 10) * 0.2 : 0.55; echoFillM.opacity = songOn ? 0.28 + Math.sin(t * 8) * 0.1 : 0.16; songFillM.opacity = 0.42 + Math.sin(t * 9) * 0.15; }
 function caveOrgan(g, rand, minX, maxX, minZ, maxZ){ const rk = CM(0x3a4a58), rk2 = CM(0x4e5e6c); const cry = new THREE.MeshStandardMaterial({ color: 0x8ad8ff, emissive: 0x3aa8d8, emissiveIntensity: 1.1, roughness: 0.25, flatShading: true, transparent: true, opacity: 0.9 });
   const O = new THREE.Group(); O.position.set((minX + maxX) / 2 + 1.5, -0.35, minZ - 3.4); O.rotation.y = -0.2; g.add(O);
   const back = new THREE.Mesh(new THREE.DodecahedronGeometry(3.2, 0), rk); back.scale.set(2.4, 1.1, 0.7); back.position.set(0, 1.4, -1.2); O.add(back);
@@ -1078,7 +1078,17 @@ function caveOrgan(g, rand, minX, maxX, minZ, maxZ){ const rk = CM(0x3a4a58), rk
   E.organGlow = []; for(let i = 0; i < 3; i++){ const gl = new THREE.Sprite(new THREE.SpriteMaterial({ map: moteTex(), color: 0x8ad8ff, transparent: true, opacity: 0.45, depthWrite: false, blending: THREE.AdditiveBlending })); gl.scale.set(5, 5, 1); gl.position.set((i - 1) * 2, 2.6, 0.6); O.add(gl); E.organGlow.push(gl); }
   for(let k = 0; k < 10; k++){ const side = k % 2 ? 1 : -1; const x = side > 0 ? maxX + 1.6 + rand() * 2.2 : minX - 1.6 - rand() * 2.2; const z = minZ + (maxZ - minZ) * rand(); const h = 0.8 + rand() * 1.8;
     const sm = new THREE.Mesh(new THREE.ConeGeometry(0.35 + rand() * 0.3, h, 6), rand() < 0.5 ? rk : rk2); sm.position.set(x, -0.35 + h / 2, z); sm.castShadow = true; g.add(sm);
-    if(rand() < 0.6){ const c = new THREE.Mesh(new THREE.OctahedronGeometry(0.22 + rand() * 0.2), cry); c.scale.y = 2; c.position.set(x + 0.4, -0.1, z + 0.3); c.rotation.z = (rand() - 0.5) * 0.6; g.add(c); } } }
+    if(rand() < 0.6){ const c = new THREE.Mesh(new THREE.OctahedronGeometry(0.22 + rand() * 0.2), cry); c.scale.y = 2; c.position.set(x + 0.4, -0.1, z + 0.3); c.rotation.z = (rand() - 0.5) * 0.6; g.add(c); } }
+  // 빛 버섯 무리: 판 둘레 바깥 땅에 푸른·보랏빛 갓
+  const stemM = CM(0xd8e4ec), capA = new THREE.MeshBasicMaterial({ color: 0x5ad0f0, toneMapped: false }), capB = new THREE.MeshBasicMaterial({ color: 0xb08cff, toneMapped: false });
+  for(let k = 0; k < 16; k++){ const a = k / 16 * Math.PI * 2 + rand() * 0.3; const cx = (minX + maxX) / 2 + Math.cos(a) * ((maxX - minX) / 2 + 2.2 + rand() * 1.5); const cz = (minZ + maxZ) / 2 + Math.sin(a) * ((maxZ - minZ) / 2 + 2.0 + rand() * 1.2);
+    const n = 2 + Math.floor(rand() * 3); for(let i = 0; i < n; i++){ const h = 0.25 + rand() * 0.45; const x = cx + (rand() - 0.5) * 0.8, z = cz + (rand() - 0.5) * 0.8;
+      const stem = new THREE.Mesh(new THREE.CylinderGeometry(0.04, 0.06, h, 5), stemM); stem.position.set(x, -0.35 + h / 2, z); g.add(stem);
+      const cap = new THREE.Mesh(new THREE.SphereGeometry(0.13 + rand() * 0.12, 8, 5, 0, Math.PI * 2, 0, Math.PI / 2), k % 3 ? capA : capB); cap.scale.y = 0.7; cap.position.set(x, -0.35 + h, z); g.add(cap); } }
+  // 천장에서 내려온 종유석: 판 뒤쪽 가장자리 위
+  for(let k = 0; k < 7; k++){ const x = minX - 2 + (maxX - minX + 4) * (k + rand() * 0.6) / 7; const h = 1.5 + rand() * 2.5; const sc = new THREE.Mesh(new THREE.ConeGeometry(0.3 + rand() * 0.25, h, 6), rk2); sc.rotation.x = Math.PI; sc.position.set(x, 7.5 - h / 2, minZ - 4.5 - rand() * 2); g.add(sc);
+    const drop = new THREE.Mesh(new THREE.OctahedronGeometry(0.08), capA); drop.position.set(x, 7.5 - h - 0.12, sc.position.z); g.add(drop); }
+}
 export function setTollMarks(marks){ if(!tollG.parent) E.scene.add(tollG); while(tollG.children.length){ const c = tollG.children.pop(); c.traverse(o => { if(o.material) o.material.dispose(); }); } tollObjs = [];
   for(const m of marks || []){ const { x, z } = hexPos(m.q, m.r); const y = E.tileY.get(key(m.q, m.r)) || TOP; const col = m.side === 'ally' ? 0xffd870 : 0xff7a6a; const o = new THREE.Group(); o.position.set(x, y + 0.04, z); tollG.add(o);
     const ring = new THREE.Mesh(new THREE.RingGeometry(S * 0.55, S * 0.72, 6), new THREE.MeshBasicMaterial({ color: col, transparent: true, opacity: 0.6, depthWrite: false, toneMapped: false, side: THREE.DoubleSide })); ring.rotation.x = -Math.PI / 2; ring.rotation.z = Math.PI / 6; o.add(ring);
