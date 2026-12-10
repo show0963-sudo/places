@@ -102,6 +102,7 @@ const CHARMS = {
   level:  {name:'수평계', desc:'체력이 꽉 차 있으면 피해 +35%. 다치지 않고 싸우는 장인을 위한 부적', col:'#2FB86E'},
   tape:   {name:'노란 줄자', desc:'같은 적을 이어서 때릴수록 한 번에 +15%씩 세져요(최대 +60%). 다른 적을 때리면 처음부터', col:'#F5B800'},
   helmet: {name:'노란 안전모', desc:'층마다 처음 받는 피해 한 번을 완전히 막아요. 다음 층에서 다시 써요', col:'#F2A900'},
+  whistle:{name:'현장 호루라기', desc:'8턴마다 호루라기가 삑! 둘레 3칸 적이 깜짝 놀라 한 턴 멈춰요', col:'#2FA36B'},
   alarm:  {name:'빨간 비상등', desc:'체력이 1/3 이하면 비상등이 켜져 피해 +60%. 켜진 채 쓰러뜨리면 체력 3 회복', col:'#E0352B'},
 };
 function revealCompass(){
@@ -185,6 +186,8 @@ const ACH = [
   {id:'slam15', name:'코너로 몰아붙이기', desc:'권투 장갑으로 적을 벽에 15번 쾅 부딪혀요'},
   {id:'tape30', name:'눈금 읽기', desc:'노란 줄자로 이어 때린 공격을 누적 30번 해요'},
   {id:'tapeMax', name:'끝까지 잰 줄자', desc:'노란 줄자를 +60%까지 늘린 일격으로 적을 쓰러뜨려요'},
+  {id:'whistle40', name:'현장 반장', desc:'현장 호루라기로 적을 누적 40번 멈춰 세워요'},
+  {id:'whistle3', name:'모두 주목!', desc:'호루라기 한 번에 적 3마리 이상을 멈춰 세워요'},
   {id:'helmet10', name:'안전 제일', desc:'노란 안전모로 피해를 누적 10번 막아요'},
   {id:'helmetBig', name:'단단한 머리', desc:'노란 안전모로 한 번에 8 이상의 피해를 막아요'},
   {id:'charmAll', name:'부적 상자 완성', desc:'부적 여덟 가지를 모두 차 봐요'},
@@ -903,6 +906,9 @@ function endTurn(){
   if(run.gearT > 0){ run.gearT--; if(!run.gearT && run.gearN){ run.gearN = 0; texts.push({x:run.x + .5, y:run.y - .6, v:'톱니 멈춤', t:.7, c:'#8A8F99'}); } }
   if(run.guardT > 0){ run.guardT--; if(!run.guardT) log('돌의 가호가 사라졌어요'); }
   if(run.cd) for(const k in run.cd) if(run.cd[k] > 0) run.cd[k]--;
+  if(charmIs('whistle')){ run.whN = (run.whN || 0) + 1; if(run.whN >= WH_N){ run.whN = 0; let n = 0; for(const f of foes){ if(f.dead || f.boss || f.sleep) continue; if(Math.max(Math.abs(f.x - run.x), Math.abs(f.y - run.y)) > WH_R) continue; f.held = Math.max(f.held || 0, 1); f.whAt = run.turns; n++; texts.push({x:f.x + .5, y:f.y - .4, v:'!?', t:.7, c:CHARMS.whistle.col}); }
+    for(let i = 0; i < 2; i++) fx.push({ring:true, x:run.x + .5, y:run.y + .5, t:.3 + i * .15, max:.3 + i * .15, c:CHARMS.whistle.col}); sfx('ui'); texts.push({x:run.x + .5, y:run.y - .7, v:'삑!', t:.7, c:CHARMS.whistle.col});
+    if(n){ save.stats.whistleStuns = (save.stats.whistleStuns || 0) + n; if(save.stats.whistleStuns >= 40) grant('whistle40'); if(n >= 3) grant('whistle3'); } } }
   if(run.turns % 5 === 0 && run.hp < maxHp()) run.hp++;
   // 적 차례
   for(const f of foes){ if(f.dead) continue; if(run.freezeT > 0 && !f.boss) continue; foeTurn(f); if(state !== 'play') return; }
@@ -1142,6 +1148,7 @@ function foeHit(f){ f.lunge = .12; f.ldir = [Math.sign(run.x - f.x), Math.sign(r
   if(charmIs('thorn') && state === 'play' && !f.dead){ const d = 3 + Math.floor(run.floor / 2); f.hp -= d; f.flash = .15; texts.push({x:f.x + (f.boss ? 1 : .5), y:f.y - .2, v:'따끔 ' + d, t:.8, c:CHARMS.thorn.col}); fx.push({ring:true, x:f.x + .5, y:f.y + .5, t:.25, max:.25, c:CHARMS.thorn.col});
     if(f.hp <= 0){ killFoe(f); save.stats.thornKills = (save.stats.thornKills || 0) + 1; if(save.stats.thornKills >= 10) grant('thorn10'); } } }
 const GUARD_T = 20, CLOCK_T = 4;
+const WH_N = 8, WH_R = 3; // 현장 호루라기: 8턴마다 둘레 3칸 적 한 턴 멈춤
 const PIG_T = 10, PIG_GOLD = 14; // 도망 저금통: 나를 본 지 10턴이면 사라져요, 잡으면 동전 14+층×3
 const RING_T = 5, RING_R = 6, RING_RAGE = 3, RING_RAGE_K = 1.3; // 자명종 로봇: 5턴 째깍, 6칸 안 적 깨우고 3턴 화남(공격 ×1.3)
 function ringAlarm(f){
@@ -1911,6 +1918,7 @@ function drawWorld(dt, t, ox, oy, x0, y0, x1, y1, A){
     if(charmIs('level')){ const full = run.hp >= maxHp(); ctx.save(); ctx.globalAlpha = full ? 1 : .35; ctx.fillStyle = full ? CHARMS.level.col : '#8E939E'; rr(hx - TS * .26, hy - TS * .62, TS * .52, TS * .12, TS * .06); ctx.fill(); ctx.fillStyle = '#E8FFF0'; ctx.beginPath(); ctx.arc(hx + (full ? 0 : TS * .14), hy - TS * .56, TS * .04, 0, TAU); ctx.fill(); ctx.restore(); }
     if(run.gearN > 0 && charmIs('gear')){ ctx.save(); ctx.fillStyle = CHARMS.gear.col; ctx.font = `800 ${Math.round(TS * .18)}px Pretendard Variable, sans-serif`; ctx.textAlign = 'center'; ctx.fillText('⚙️' + run.gearN + ' · ' + run.gearT, hx + TS * .62, hy - TS * .45); ctx.restore(); }
     if(charmIs('alarm')){ const on = alarmOn(); ctx.save(); const bx = hx, by = hy - TS * .62; if(on){ const g = ctx.createRadialGradient(bx, by, 0, bx, by, TS * .5); g.addColorStop(0, `rgba(255,60,48,${.35 + .25 * Math.sin(t * 12)})`); g.addColorStop(1, 'rgba(255,60,48,0)'); ctx.fillStyle = g; ctx.beginPath(); ctx.arc(bx, by, TS * .5, 0, TAU); ctx.fill(); } ctx.fillStyle = '#5B6573'; rr(bx - TS * .1, by + TS * .04, TS * .2, TS * .06, TS * .02); ctx.fill(); ctx.fillStyle = on ? (Math.sin(t * 12) > 0 ? '#FF3B30' : '#FF8A80') : '#B9BEC7'; ctx.beginPath(); ctx.arc(bx, by + TS * .04, TS * .09, Math.PI, 0); ctx.fill(); ctx.restore(); }
+    if(charmIs('whistle')){ const left = WH_N - (run.whN || 0); ctx.save(); ctx.fillStyle = left <= 1 ? CHARMS.whistle.col : 'rgba(47,163,107,.6)'; ctx.font = `800 ${Math.round(TS * .18)}px Pretendard Variable, sans-serif`; ctx.textAlign = 'center'; ctx.fillText('📯 ' + left, hx + TS * .42, hy - TS * .5); ctx.restore(); }
     if(charmIs('helmet') && !run.helmetUsed){ ctx.save(); ctx.fillStyle = CHARMS.helmet.col; ctx.beginPath(); ctx.arc(hx, hy - TS * .5, TS * .17, Math.PI, 0); ctx.fill(); ctx.fillRect(hx - TS * .22, hy - TS * .51, TS * .44, TS * .05); ctx.fillStyle = 'rgba(255,255,255,.6)'; ctx.fillRect(hx - TS * .02, hy - TS * .66, TS * .04, TS * .14); ctx.restore(); }
     if(charmIs('batt')){ const n = run.batN || 0; ctx.save(); const bx = hx - TS * .2, by = hy - TS * .66, bw = TS * .4, bh = TS * .14; ctx.fillStyle = 'rgba(255,255,255,.85)'; rr(bx, by, bw, bh, TS * .03); ctx.fill(); ctx.strokeStyle = CHARMS.batt.col; ctx.lineWidth = 1.6; ctx.stroke(); ctx.fillStyle = CHARMS.batt.col; ctx.fillRect(bx + bw, by + bh * .3, TS * .03, bh * .4);
       for(let i = 0; i < BATT_MAX; i++){ ctx.globalAlpha = i < n ? (n >= BATT_MAX ? .7 + .3 * Math.sin(t * 10) : 1) : .15; ctx.fillRect(bx + 2 + i * (bw - 4) / BATT_MAX, by + 2, (bw - 4) / BATT_MAX - 2, bh - 4); } ctx.restore(); }
