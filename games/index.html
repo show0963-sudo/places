@@ -537,6 +537,8 @@ h3{font-size:17px;margin:30px 4px 12px}
       {g:'workshop', t:'롤러스케이트로 달려와 부딪혀 2번 때리기', m:st('workshop.v1', 'skateHits'), n:2},
       {g:'starshard', t:'포위 돌파로 둘러싸인 채 10번 때리기', m:st('starshard.save.v1', 'crowdHits'), n:10},
       {g:'string-echo', t:'쉼표 의자에서 1번 쉬어 가기', m:st('stringecho.v1', 'benches'), n:1},
+      {g:'ink-garden', t:'부메랑 얼룩의 부메랑 1번 피하기', m:st('inkgarden.v2', 'boomDodge'), n:1},
+      {g:'metronome', t:'번개 음표 3개를 완벽으로 누르기', m:st('metrorun.v1', 'boltNotes'), n:3},
       {g:'one-stroke', t:'이틀 넘게 안 들른 방 다시 정리하기', m:st('onestroke.v1', 'revisits'), n:1},
       {g:'string-echo', t:'템포 지휘봉 요정 1마리 쓰러뜨리기', m:st('stringecho.v1', 'conductors'), n:1},
       {g:'one-stroke', t:'오늘의 행운 물건 12개 치우기', m:st('onestroke.v1', 'luckyDays'), n:1},
@@ -782,6 +784,8 @@ h3{font-size:17px;margin:30px 4px 12px}
       {g:'one-stroke', t:'지난주보다 방을 더 많이 정리하기', m:st('onestroke.v1', 'weekUps'), n:1},
       {g:'starshard', t:'포위 돌파로 둘러싸인 채 60번 때리기', m:st('starshard.save.v1', 'crowdHits'), n:60},
       {g:'string-echo', t:'쉼표 의자에서 4번 쉬어 가기', m:st('stringecho.v1', 'benches'), n:4},
+      {g:'ink-garden', t:'부메랑 얼룩 6마리 지우기', m:st('inkgarden.v2', 'boomers'), n:6},
+      {g:'metronome', t:'번개 음표 15개를 완벽으로 누르기', m:st('metrorun.v1', 'boltNotes'), n:15},
       {g:'one-stroke', t:'다시 반짝 5번 하기', m:st('onestroke.v1', 'revisits'), n:5},
       {g:'string-echo', t:'템포 지휘봉 요정 5마리 쓰러뜨리기', m:st('stringecho.v1', 'conductors'), n:5},
       {g:'one-stroke', t:'오늘의 행운 물건을 서로 다른 3일 채우기', m:st('onestroke.v1', 'luckyDays'), n:3},
@@ -950,6 +954,8 @@ h3{font-size:17px;margin:30px 4px 12px}
   (function(){
     const box = document.getElementById('news'); if(!box) return;
     const NEWS = [
+      {id:357, g:'metronome', ic:'⚡', t:'새 음표: 번개 음표', d:'노란 번개가 붙은 음표를 완벽으로 누르면 콤보가 한 번에 +5 올라요'},
+      {id:356, g:'ink-garden', ic:'🪃', t:'새 적: 부메랑 얼룩', d:'초록 점선을 그린 뒤 먹물 부메랑을 던져요. 끝까지 갔다 되돌아오니 두 번 피해요'},
       {id:355, g:'string-echo', ic:'🪑', t:'새 장치: 쉼표 의자', d:'적 없는 평지의 의자에 1.5초 가만히 서 있으면 쉬어 가요. 체력 +1, 꽉 차 있으면 조각 +3'},
       {id:354, g:'starshard', ic:'🛡️', t:'새 축복: 포위 돌파', d:'내 둘레 적 하나마다 공격 피해 +6%(최대 5마리, 겹치면 +9%). 축복 54종'},
       {id:353, g:'one-stroke', ic:'📈', t:'주간 성장', d:'지난주보다 방을 더 많이 정리하면 그 주에 힌트 +1. 기록 화면에서 지난주와 이번 주를 나란히 비교해요'},
