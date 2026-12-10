@@ -984,6 +984,32 @@ function macroBars(t, tg, compact){
     ${burned?`<p class="small muted" style="margin:6px 0 0">운동으로 ${num(burned)}kcal를 써서 그만큼 목표에 더했어요.</p>`:''}`;
 }
 const SLOTS=[['b','아침'],['l','점심'],['d','저녁'],['s','간식']];
+/* ---------- 최근 7일 열량 수지: 먹은 열량 vs 쓴 열량(기초대사×1.2 + 운동), 몸무게 실제 변화와 비교 ---------- */
+function balanceData(){ const tg=targets(), base=Math.round(tg.bmr*1.2), t=today(), days=[];
+  for(let i=6;i>=0;i--){ const d=addDays(t,-i), ft=foodTotals(d), ex=S.logs.filter(l => l.date===d).reduce((s,l) => s+(+l.kcal||0), 0), logged=mealsOf(d).length>0;
+    days.push({d, in:Math.round(ft.kcal), out:base+Math.round(ex), ex:Math.round(ex), logged, part:logged && ft.kcal<base*.5}); }
+  const L=days.filter(x => x.logged && !x.part), net=L.length?Math.round(L.reduce((s,x) => s+x.in-x.out, 0)/L.length):null;
+  // 실제 몸무게: 최근 21일 직선 추세(kg/주)
+  const W=(S.weights||[]).filter(w => w.date>=addDays(t,-21)); let real=null;
+  if(W.length>=3){ const xs=W.map(w => (parseYmd(w.date)-parseYmd(t))/864e5), ys=W.map(w => +w.kg), mx=xs.reduce((a,b) => a+b,0)/xs.length, my=ys.reduce((a,b) => a+b,0)/ys.length;
+    const sxx=xs.reduce((s,x) => s+(x-mx)**2, 0); if(sxx>0 && xs[xs.length-1]-xs[0]>=7) real=xs.reduce((s,x,i) => s+(x-mx)*(ys[i]-my), 0)/sxx*7; }
+  return {days, L, net, base, real, pred:net==null?null:net*7/7700}; }
+function balanceCardHtml(){ const B=balanceData(); if(!B.L.length) return '';
+  const mx=Math.max(...B.days.map(x => Math.max(x.in, x.out)), 1), H=90, bw=13;
+  const bars=B.days.map((x,i) => { const X=12+i*44, hi=x.in/mx*H, ho=x.out/mx*H, dd=parseYmd(x.d);
+    return `<g><rect x="${X}" y="${H-hi+6}" width="${bw}" height="${Math.max(1,hi)}" rx="3" class="${!x.logged?'bl-none':x.part?'bl-part':'bl-in'}"><title>먹음 ${num(x.in)}kcal${!x.logged?' (기록 없음)':x.part?' (일부만 적은 듯)':''}</title></rect>
+      <rect x="${X+bw+2}" y="${H-ho+6}" width="${bw}" height="${ho}" rx="3" class="bl-out"><title>씀 ${num(x.out)}kcal (운동 ${num(x.ex)})</title></rect>
+      <text x="${X+bw+1}" y="${H+20}" text-anchor="middle" class="bl-d">${'일월화수목금토'[dd.getDay()]}</text></g>`; }).join('');
+  const sign=v => (v>0?'+':v<0?'−':'')+num(Math.abs(Math.round(v))), kg=v => (v>0?'+':v<0?'−':'')+Math.abs(v).toFixed(2)+'kg';
+  const goal=settings.goal, msg = B.net<-150 ? (goal==='muscle'||goal==='strength' ? '근육을 늘리는 목표에는 조금 모자라요. 하루 한 끼 단백질 간식을 더해 보세요.' : '줄이는 흐름이에요. 이 속도가 무리 없는 범위예요.')
+    : B.net>150 ? (goal==='lose' ? '쓴 것보다 많이 먹고 있어요. 저녁 간식부터 줄여 봐요.' : '남는 흐름이에요. 운동과 함께라면 근육을 붙이기 좋아요.') : '먹은 만큼 쓰고 있어요. 몸무게가 거의 그대로일 거예요.';
+  let cmp=''; if(B.real!=null && B.pred!=null){ const gap=B.real-B.pred;
+    cmp=`<p class="small" style="margin:8px 0 0">실제 몸무게 변화는 주 <b>${kg(B.real)}</b>이에요. ${Math.abs(gap)<.25?'기록과 잘 맞아요 👍':gap>0?'기록보다 늘고 있어요. 적지 못한 음식이 있거나 실제 소모가 적을 수 있어요.':'기록보다 줄고 있어요. 먹은 양을 넉넉히 적었거나 활동이 더 많을 수 있어요.'}</p>`; }
+  return `<div class="card bl-card"><h2>최근 7일 열량 수지 ${tip(`먹은 열량은 식단 기록, 쓴 열량은 기초대사량(${num(Math.round(B.base/1.2))}kcal)×1.2에 그날 운동 열량을 더했어요. 식단을 적은 날만 계산하고, 기초대사량의 절반도 안 적은 날은 빼요. 7,700kcal ≈ 몸무게 1kg으로 짐작해요.`)}</h2>
+    <div class="row bl-leg"><span><i class="bl-in"></i>먹음</span><span><i class="bl-out"></i>씀</span><span class="muted small">${B.L.length}일 기록</span></div>
+    <svg viewBox="0 0 320 ${H+26}" class="bl-svg">${bars}</svg>
+    <div class="stats"><div class="stat"><small>하루 평균</small><b>${sign(B.net)}<em>kcal</em></b></div><div class="stat"><small>이대로 한 주</small><b>${kg(B.pred)}</b></div><div class="stat"><small>이대로 한 달</small><b>${kg(B.pred*30/7)}</b></div></div>
+    <p class="small" style="margin:10px 0 0">${msg}</p>${cmp}</div>`; }
 function renderFood(){
   const v=$('#v-food'), d=S.foodDay, t=foodTotals(d), tg=targets(), cups=S.water[d]||0, ws=S.weights.slice(-30);
   const needP=Math.max(0, tg.p-t.p), sugg=needP>10 ? D.FOODS.filter(f => f.cat==='단백질'||f.cat==='유제품').sort((a,b) => (b.p/b.kcal)-(a.p/a.kcal)).slice(0,3) : [];
@@ -999,6 +1025,7 @@ function renderFood(){
     <div class="card"><h2>물 ${tip('하루 8잔(약 2L)을 목표로 해요. 운동한 날은 1~2잔 더 마셔요.')}</h2><div class="cups">${Array.from({length:10}, (_,i) => `<button class="cup ${i<cups?'on':''}" data-cup="${i+1}" aria-label="물 ${i+1}잔">${ico('drop')}</button>`).join('')}</div><p class="small muted" style="margin:8px 0 0">${cups}잔, 약 ${(cups*.25).toFixed(1)}L</p></div>
     <div class="card"><div class="spread"><h2>몸무게</h2><div class="row"><input type="number" id="wIn" step="0.1" inputmode="decimal" placeholder="${esc(settings.weight)}" style="width:96px"><button class="btn sm primary" id="wSave">적기</button></div></div>
       ${ws.length>1?weightChart(ws):'<p class="small muted" style="margin:6px 0 0">두 번 이상 적으면 변화 그래프가 보여요.</p>'}</div>
+    ${balanceCardHtml()}
     ${measureCardHtml()}
     <div class="card ph-card"><div class="spread"><h2>몸 변화 사진 ${tip('같은 자리, 같은 조명에서 2~4주마다 찍으면 변화가 잘 보여요. 사진은 이 기기에만 저장되고 어디에도 올라가지 않아요.')}</h2><label class="btn sm primary">${ico('cam')}사진 넣기<input type="file" accept="image/*" id="phIn" hidden></label></div>
       <div id="phBody"><p class="small muted">불러오는 중이에요</p></div></div>
