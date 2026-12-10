@@ -1029,3 +1029,9 @@ button.pg-tag.due{display:block;margin-top:4px;border:0;cursor:pointer;backgroun
 .pq-ops .btn.pq-ok{background:var(--ok);color:#fff;border-color:transparent;opacity:1}.pq-ops .btn.pq-no{background:var(--danger);color:#fff;border-color:transparent;opacity:1}
 .pq-body{display:flex;justify-content:center;gap:18px;margin:10px 0 4px}.pq-body figure{margin:0;text-align:center}.pq-body svg{width:64px;height:114px}.pq-body .rb-n{fill:var(--bg-s3)}.pq-body figcaption{font-size:12px;color:var(--muted)}
 .pq-res{display:flex;align-items:center;gap:12px;margin:8px 0}.pq-res b{font-size:30px}
+
+/* 바깥 운동 날씨 */
+.wx-top{display:flex;flex-direction:column;gap:2px;padding:10px 12px;border-radius:14px;margin:8px 0}.wx-top b{font-size:16px}.wx-top span{font-size:13px;opacity:.8}
+.wx-top.ok{background:rgba(52,199,89,.14)}.wx-top.warn{background:rgba(255,149,0,.15)}.wx-top.bad{background:rgba(255,59,48,.14)}
+.wx-g{display:grid;grid-template-columns:repeat(4,1fr);gap:6px}.wx-g span{display:flex;flex-direction:column;align-items:center;padding:6px 2px;border-radius:12px;background:var(--bg-s3,rgba(127,127,127,.1))}.wx-g small{font-size:11px;color:var(--muted)}.wx-g b{font-size:15px}
+.wx-g b.pm0{color:var(--ok)}.wx-g b.pm2,.wx-g b.pm3{color:var(--danger)}.wx-best{margin:4px 0 0}
