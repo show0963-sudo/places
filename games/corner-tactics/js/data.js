@@ -280,7 +280,7 @@ export const HEROES = [
     hp: 44, atk: 12, def: 3, spd: 104, mov: 3, wclass: 'bow', oclass: 'knife', skills: ['harpoon', 'anchordrop', 'beacon'],
     lead: { name: '등대지기의 눈', desc: '아군 전원 등대 빛줄기에 맞지 않고, 공격 +1', all: true, noBeam: true, atk: 1 },
     bio: '별바다 항구의 마지막 등대지기. 작살로 적을 끌어오고, 닻으로 묶고, 등대 불꽃으로 바다에 빠뜨려요.' },
-  { id: 'narae', name: '나래', cls: '하늘 연지기', crest: 'sun', role: '하늘 닻·실 잇기', model: 'Knight', icon: '🪁', look: { hue: 330, sat: 0.8, val: 1.0, skin: 0xf4d0b8, kit: [{ t: 'windcap', c: 0x8a5a3a, c2: 0xffc8a0 }, { t: 'kite', c: 0xff7aa8, c2: 0x7ad8ff }, { t: 'scarf', c: 0xfff0d8 }] },
+  { id: 'narae', name: '나래', cls: '하늘 연지기', crest: 'sun', role: '하늘 닻·실 잇기', model: 'Knight', icon: '🪁', look: { hue: 330, sat: 0.8, val: 1.0, skin: 0xf4d0b8, kit: [{ t: 'windcap', c: 0xe0b080, c2: 0xff9ac0 }, { t: 'kite', c: 0xff7aa8, c2: 0x7ad8ff }, { t: 'scarf', c: 0xfff0d8 }] },
     hp: 46, atk: 12, def: 4, spd: 104, mov: 3, wclass: 'staff', oclass: null, skills: ['kitecut', 'skyanchor', 'skyweave'],
     lead: { name: '연지기', desc: '아군 하늘 실 피해 +5', all: true, threadX: 5 },
     bio: '깨어난 하늘에서 연을 날리며 바람길을 읽는 연지기. 하늘 닻을 꽂고 연줄로 적을 실 위로 몰아넣어요.' },
