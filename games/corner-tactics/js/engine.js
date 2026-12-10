@@ -453,6 +453,7 @@ export function buildBoard(battle, actNo = 1, seed = 3){ hubs.clear(); spinCogs 
   boardLife(g, A, tufts, blooms, pebs, minX, maxX, minZ, maxZ, battle);
   if(A.whale) whaleBody(g, minX, maxX, minZ, maxZ);
   if(A.castle) castleKeep(g, rand, minX, maxX, minZ, maxZ);
+  if(A.sprout) starBarn(g, rand, minX, maxX, minZ, maxZ);
   if(A.forge) forgeRing(g, rand, minX, maxX, minZ, maxZ);
   if(A.greenhouse) glassHouse(g, rand, minX, maxX, minZ, maxZ);
   if(A.paper) lanternLines(g, rand, minX, maxX, minZ, maxZ);
@@ -1011,7 +1012,7 @@ function castleKeep(g0, rand, minX, maxX, minZ, maxZ){ const g = new THREE.Group
   const K = 0.72, pv = new THREE.Vector3(cx, -0.35, zb), to = new THREE.Vector3(cx + (maxX - minX) * 0.1, -0.35, minZ - 2.6); g.scale.setScalar(K); g.position.copy(to).addScaledVector(pv, -K); g0.add(g); }
 // 별이 자라는 들판: 별 씨앗과 칸마다 뻗은 별 덩굴(빛나는 잎·별 꽃), 수확 예고 깜박임
 const vineG = new THREE.Group(); const vineMap = new Map(); let harvestOn = false;
-const _vineLeafG = (() => { const g = new THREE.SphereGeometry(0.14, 6, 4); g.scale(1, 0.25, 0.55); return g; })(); const _vineStemG = new THREE.TorusGeometry(0.3, 0.035, 4, 10, Math.PI * 1.4);
+const _vineLeafG = (() => { const g = new THREE.SphereGeometry(0.14, 6, 4); g.scale(1, 0.25, 0.55); return g; })(); const _vineStemG = new THREE.TorusGeometry(0.3, 0.035, 4, 10, Math.PI * 1.4); const _vineFlG = new THREE.OctahedronGeometry(0.06); const _vineCurlG = new THREE.TorusGeometry(0.15, 0.03, 4, 10, Math.PI * 1.6);
 const vineLeafM = new THREE.MeshStandardMaterial({ color: 0x7ad86a, emissive: 0x2a6a2a, emissiveIntensity: 0.5, roughness: 0.6, flatShading: true }); const vineStemM = new THREE.MeshStandardMaterial({ color: 0x4a8a3a, roughness: 0.7, flatShading: true });
 const vineFillM = new THREE.MeshBasicMaterial({ color: 0x9ae87a, transparent: true, opacity: 0.18, depthWrite: false, toneMapped: false }); const vineBudM = new THREE.MeshBasicMaterial({ color: 0xffe070, toneMapped: false });
 export function setVines(list, born){ if(!vineG.parent) E.scene.add(vineG); const want = new Set((list || []).map(h => key(h.q, h.r)));
@@ -1019,11 +1020,24 @@ export function setVines(list, born){ if(!vineG.parent) E.scene.add(vineG); cons
   for(const h of list || []){ const k = key(h.q, h.r); if(vineMap.has(k)) continue; const { x, z } = hexPos(h.q, h.r); const y = E.tileY.get(k) || TOP; const o = new THREE.Group(); o.position.set(x, y + 0.02, z); o.rotation.y = (h.q * 1.7 + h.r * 0.9) % 6;
     const fill = new THREE.Mesh(new THREE.CircleGeometry(S * 0.8, 6), vineFillM); fill.rotation.x = -Math.PI / 2; fill.rotation.z = Math.PI / 6 - o.rotation.y; o.add(fill);
     for(let i = 0; i < 3; i++){ const st = new THREE.Mesh(_vineStemG, vineStemM); st.rotation.set(Math.PI / 2, 0, i * 2.1); st.position.set(Math.cos(i * 2.1) * 0.35, 0.05, Math.sin(i * 2.1) * 0.35); o.add(st);
-      for(let j = 0; j < 2; j++){ const lf = new THREE.Mesh(_vineLeafG, vineLeafM); const a = i * 2.1 + j * 0.9; lf.position.set(Math.cos(a) * 0.55, 0.07 + j * 0.03, Math.sin(a) * 0.55); lf.rotation.y = -a; o.add(lf); } }
+      for(let j = 0; j < 3; j++){ const lf = new THREE.Mesh(_vineLeafG, vineLeafM); const a = i * 2.1 + j * 0.7; const rr = 0.35 + j * 0.2; lf.position.set(Math.cos(a) * rr, 0.07 + j * 0.04, Math.sin(a) * rr); lf.rotation.set(0, -a, 0.3); lf.scale.setScalar(0.8 + j * 0.2); o.add(lf); }
+      const fl = new THREE.Mesh(_vineFlG, vineBudM); fl.position.set(Math.cos(i * 2.1 + 1) * 0.62, 0.14, Math.sin(i * 2.1 + 1) * 0.62); o.add(fl); }
+    const curl = new THREE.Mesh(_vineCurlG, vineStemM); curl.position.y = 0.05; curl.rotation.x = Math.PI / 2; o.add(curl);
     const bud = new THREE.Mesh(new THREE.OctahedronGeometry(h.seed ? 0.2 : 0.1), vineBudM); bud.position.y = h.seed ? 0.5 : 0.22; o.add(bud); if(h.seed){ const sp = new THREE.Mesh(new THREE.CylinderGeometry(0.03, 0.05, 0.45, 5), vineStemM); sp.position.y = 0.22; o.add(sp); }
     o.userData = { bud, fill, ph: (h.q + h.r) * 0.7, seed: h.seed }; if(born && born.some(b => b.q === h.q && b.r === h.r)){ o.userData.pop = 0; o.scale.setScalar(0.01); }
     vineG.add(o); vineMap.set(k, o); } }
 export function setHarvestWarn(on){ harvestOn = on; }
+function starBarn(g, rand, minX, maxX, minZ, maxZ){ const red = CM(0x9a3a32), wood = CM(0x6a4a30), roof = CM(0x3a3a4a), straw = CM(0xd8b860), cloth = CM(0x6a5a8a), win = new THREE.MeshBasicMaterial({ color: 0xffd890, toneMapped: false });
+  const B = new THREE.Group(); B.position.set(maxX - (maxX - minX) * 0.15, -0.35, minZ - 3.0); B.rotation.y = -0.25; g.add(B);
+  const body = new THREE.Mesh(new THREE.BoxGeometry(4.2, 2.6, 3), red); body.position.y = 1.3; body.castShadow = true; B.add(body);
+  for(const sd of [-1, 1]){ const r = new THREE.Mesh(new THREE.BoxGeometry(4.5, 0.15, 2.0), roof); r.position.set(0, 3.1, sd * 0.78); r.rotation.x = sd * 0.62; B.add(r); }
+  const door = new THREE.Mesh(new THREE.PlaneGeometry(1.3, 1.7), wood); door.position.set(0, 0.85, 1.51); B.add(door); const x1 = new THREE.Mesh(new THREE.BoxGeometry(1.5, 0.08, 0.04), CM(0xf0e8d8)); x1.rotation.z = 0.9; x1.position.set(0, 0.85, 1.53); B.add(x1); const x2 = x1.clone(); x2.rotation.z = -0.9; B.add(x2);
+  const lw = new THREE.Mesh(new THREE.PlaneGeometry(0.6, 0.5), win); lw.position.set(0, 2.2, 1.51); B.add(lw);
+  for(let i = 0; i < 3; i++){ const hb = new THREE.Mesh(new THREE.CylinderGeometry(0.45, 0.45, 0.8, 10), straw); hb.rotation.z = Math.PI / 2; hb.position.set(-2.8 + i * 0.6, 0.4, 1.4 - i * 0.5); B.add(hb); }
+  for(let k = 0; k < 2; k++){ const S2 = new THREE.Group(); S2.position.set(minX + (maxX - minX) * (0.2 + k * 0.35), -0.35, minZ - 2.0 - k * 0.6); S2.rotation.y = (rand() - 0.5) * 0.5; g.add(S2);
+    const pole = new THREE.Mesh(new THREE.CylinderGeometry(0.06, 0.06, 2.4, 5), wood); pole.position.y = 1.2; S2.add(pole); const arm = new THREE.Mesh(new THREE.CylinderGeometry(0.05, 0.05, 1.6, 5), wood); arm.rotation.z = Math.PI / 2; arm.position.y = 1.7; S2.add(arm);
+    const shirt = new THREE.Mesh(new THREE.BoxGeometry(0.8, 0.8, 0.35), cloth); shirt.position.y = 1.55; S2.add(shirt); const hd = new THREE.Mesh(new THREE.SphereGeometry(0.28, 8, 6), straw); hd.position.y = 2.25; S2.add(hd);
+    const hat = new THREE.Mesh(new THREE.ConeGeometry(0.45, 0.4, 8), straw); hat.position.y = 2.6; S2.add(hat); for(const sd of [-1, 1]){ const tf = new THREE.Mesh(new THREE.ConeGeometry(0.1, 0.3, 4), straw); tf.position.set(sd * 0.85, 1.7, 0); tf.rotation.z = sd * Math.PI / 2; S2.add(tf); } } }
 function updateVines(t){ for(const o of vineMap.values()){ const u = o.userData; u.bud.rotation.y = t * 1.2 + u.ph; u.bud.scale.setScalar(1 + Math.sin(t * 3 + u.ph) * 0.15 + (harvestOn ? 0.5 + Math.sin(t * 10) * 0.25 : 0)); if(u.pop !== undefined){ u.pop += 0.06; const p = Math.min(1, u.pop); o.scale.setScalar(p + Math.sin(p * Math.PI) * 0.25); if(p >= 1) delete u.pop; } }
   vineFillM.opacity = harvestOn ? 0.3 + Math.sin(t * 8) * 0.15 : 0.18; vineFillM.color.setHex(harvestOn ? 0xffe070 : 0x9ae87a); }
 const tollG = new THREE.Group(); let tollObjs = [];

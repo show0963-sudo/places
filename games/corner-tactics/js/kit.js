@@ -522,7 +522,7 @@ const B = {
   seedpouch: (k) => { const g = new THREE.Group(); const m = M(k.c || 0x9a6a3a); const rope = M(0xd8c090);
     g.add(mesh(new THREE.SphereGeometry(0.2, 10, 8), m, 0, 0, 0, 0, 0, 0, [1, 1.1, 0.8])); g.add(mesh(new THREE.TorusGeometry(0.09, 0.025, 5, 10), rope, 0, 0.18, 0, Math.PI / 2));
     for(let i = 0; i < 3; i++) g.add(mesh(new THREE.OctahedronGeometry(0.045), glowM(k.c2 || 0xffe070), (i - 1) * 0.06, 0.24 + (i % 2) * 0.03, 0.02));
-    g.position.set(-0.44, -0.1, 0.12); g.rotation.z = 0.2; g.scale.setScalar(k.big ? 1.6 : k.small ? 0.7 : 1); return { bone: 'hips', obj: g }; },
+    g.position.set(0.46, -0.05, 0.22); g.rotation.z = -0.2; g.scale.setScalar(k.big ? 1.8 : k.small ? 0.8 : 1.3); return { bone: 'hips', obj: g }; },
   // 별 괭이: 등에 비스듬히 멘 긴 괭이, 날 끝에 별
   starhoe: (k) => { const g = new THREE.Group(); const wd = M(k.c || 0x8a5a3a); const mt = M(0xb8b8c0, { metalness: 0.6, roughness: 0.35 });
     g.add(mesh(new THREE.CylinderGeometry(0.035, 0.035, 1.5, 6), wd)); g.add(mesh(new THREE.BoxGeometry(0.32, 0.08, 0.04), mt, 0.12, 0.76, 0, 0, 0, -0.3));
