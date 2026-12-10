@@ -407,7 +407,7 @@ function renderSession(v){
   <div class="card sticky-sum"><div class="stats"><div class="stat"><small>시간</small><b id="liveDur">${st.dur}<em>분</em></b></div><div class="stat"><small>세트</small><b>${st.sets}</b></div><div class="stat"><small>운동량</small><b>${num(st.vol)}<em>kg</em></b></div><div class="stat"><small>열량</small><b>${num(st.kcal)}<em>kcal</em></b></div></div><div id="etaLine">${etaHtml(s)}</div></div>
   ${s.items.map((it,i) => { const e=EXK[it.k], r=rx(e); const unit=e.u==='min'?'분':e.u==='sec'?'초':'회';
     return `<div class="card ex ${it.sets.every(x => x.done)?'done':''} ${it.ss?'ss':''}"><div class="spread"><div><h2 style="margin:0">${esc(e.n)} ${tip(exTip(e))}</h2><small class="muted">${D.GROUPS[e.g]} · 목표 ${r.lo?`${r.lo}~`:''}${r.target}${r.unit}${e.w&&suggestKg(e)?` · 추천 ${suggestKg(e)}kg`:''}${e.u!=='min'&&settings.restAuto!==false?` · 쉬기 ${fmtRest(restFor(e.k).sec)}`:''}${it.sets.every(x => !x.done)&&dpInfo(e)?`<br>${dpHint(e)}`:''}</small>${mnote(e.k)?`<div class="mn-chip" data-move="${e.k}" title="내 메모 · 눌러서 고치기">📝 ${esc(mnote(e.k))}</div>`:''}</div><div class="row" style="gap:6px;flex-wrap:nowrap">${CAM.has(e.k)&&e.u!=='min'&&!it.sets.every(x => x.done)?`<button class="btn sm primary" data-follow="${i}" data-tip="시범을 보며 같이 하면 카메라가 횟수와 자세를 봐 주고 이 세트에 기록해요.">${ico('cam')}따라 하기</button>`:''}${DEMO.has(e.k)&&e.u!=='min'&&!it.sets.every(x => x.done)?`<button class="btn sm" data-pace="${i}" data-tip="카메라 없이 3D 시범과 같은 빠르기로 같이 해요. 횟수를 소리로 세 주고, 다 하면 이 세트에 기록해요.">${ico('play')}같이 하기</button>`:''}<button class="btn sm ghost" data-move="${e.k}">${ico('moves')}동작</button></div></div>
-      ${wuHtml(it,i)}${plChip(it)}${e.u!=='sec'&&e.u!=='min'&&!it.sets.every(x => x.done)?`<button class="tp-chip" data-tempo="${i}" data-tip="내리기·멈춤·올리기 박자를 소리로 불러 줘요. 천천히 버티는 시간이 늘어 근육에 더 자극이 가요.">⏱ 템포로 하기 · ${esc(settings.tempo||'3-1-1-0')}</button>`:''}<div class="sets">${it.sets.map((x,j) => `<div class="setrow ${x.done?'on':''}"><span class="sn${x.drop?' dp':''}"${x.drop?' title="드롭 세트"':''}>${x.drop?'D':j+1}</span>
+      ${mfChip(it)}${wuHtml(it,i)}${plChip(it)}${e.u!=='sec'&&e.u!=='min'&&!it.sets.every(x => x.done)?`<button class="tp-chip" data-tempo="${i}" data-tip="내리기·멈춤·올리기 박자를 소리로 불러 줘요. 천천히 버티는 시간이 늘어 근육에 더 자극이 가요.">⏱ 템포로 하기 · ${esc(settings.tempo||'3-1-1-0')}</button>`:''}<div class="sets">${it.sets.map((x,j) => `<div class="setrow ${x.done?'on':''}"><span class="sn${x.drop?' dp':''}"${x.drop?' title="드롭 세트"':''}>${x.drop?'D':j+1}</span>
         ${e.w?`<span class="kgs" title="지난 기록으로 정한 무게예요. +/−로 바꿔요"><button data-kgd="${i}:${j}:-1" aria-label="${j+1}세트 무게 줄이기" ${x.done?'disabled':''}>−</button><b>${x.kg||0}kg</b><button data-kgd="${i}:${j}:1" aria-label="${j+1}세트 무게 늘리기" ${x.done?'disabled':''}>+</button></span>`:'<span class="mini muted">맨몸</span>'}
         <label class="mini"><input type="number" inputmode="numeric" min="0" value="${esc(x.reps)}" data-reps="${i}:${j}" aria-label="${j+1}세트 ${unit}"><em>${unit}</em></label>
         ${x.pr?'<span class="tag ok" title="이 세트로 신기록을 세웠어요">🏆</span>':''}${x.form?`<span class="tag ${x.form>=75?'ok':'warn'}" title="카메라 자세 점수">${x.form}점</span>`:''}<button class="chk ${x.done?'on':''}" data-done="${i}:${j}" aria-label="${j+1}세트 마침" aria-pressed="${x.done}">${ico('check')}</button></div>`).join('')}</div>
@@ -1292,6 +1292,34 @@ function mountPlate(s){ const box=$('.pl-card',s); if(!box) return; const draw =
 /* 동작별 내 메모(gym.mnote {k:글}): 의자 높이·핀 칸·손잡이 너비처럼 기구 맞춤값을 적어 두고 세트 카드에서 보기 */
 const mnote = k => (LS.get('mnote',{})[k]||'');
 const MN_HINT = e => e.t>=3 ? '예: 의자 4칸, 등받이 2칸, 핀 7' : e.w ? '예: 그립 어깨너비+주먹 하나, 벤치 각도 30°' : '예: 발 간격 어깨너비, 무릎 아프면 범위 줄이기';
+/* ---------- 흔한 실수 점검: 동작 화면에 흔한 실수 3가지와 고치는 법, "나도 그래요"를 누르면 운동 중 그 동작 카드에 "오늘 신경 쓸 점". gym.mfix {k:[i]} ---------- */
+const MF_SQ=[['무릎이 안으로 모여요','무릎을 두 번째 발가락 방향으로 밀어 벌린다는 느낌으로 앉고 일어나요.'],['뒤꿈치가 들려요','체중을 발 가운데~뒤꿈치에 싣고, 발목이 뻣뻣하면 발 너비를 조금 넓혀요.'],['앉을수록 허리가 둥글게 말려요','숨을 들이마셔 배에 힘을 주고, 허리가 말리기 직전까지만 앉아요.']];
+const MF_PU=[['엉덩이가 처지거나 솟아요','머리부터 발끝까지 한 줄로, 엉덩이와 배에 힘을 줘요.'],['팔꿈치가 옆으로 활짝 벌어져요','팔꿈치를 몸통 쪽으로 45° 정도 붙여 어깨를 지켜요.'],['반만 내려가요','가슴이 바닥에서 주먹 하나 높이까지 내려가요. 힘들면 무릎을 대도 좋아요.']];
+const MF_LG=[['앞 무릎이 안쪽으로 쏠려요','앞 무릎을 두 번째 발가락 방향으로 유지해요.'],['상체가 앞으로 쏠려요','상체를 세우고 뒤 무릎을 바닥 쪽으로 똑바로 내려요.'],['보폭이 좁아 앞발 뒤꿈치가 들려요','보폭을 넓히고 앞발 뒤꿈치로 바닥을 밀며 일어나요.']];
+const MF_DL=[['허리가 둥글게 말려요','바를 몸에 붙이고 겨드랑이를 조여 등을 평평하게 유지해요.'],['바가 몸에서 멀어져요','바가 정강이와 허벅지를 스치듯 지나가게 해요.'],['다 일어나서 허리를 뒤로 젖혀요','엉덩이를 앞으로 밀어 똑바로 서면 끝이에요. 더 젖히지 않아요.']];
+const MF_BP=[['엉덩이가 벤치에서 떠요','엉덩이와 어깨를 붙인 채 발로 바닥을 밀어요.'],['팔꿈치가 90°로 벌어져요','팔꿈치를 몸통과 45~70°로 두면 어깨가 편해요.'],['가슴에서 튕겨 올려요','가슴에 살짝 닿으면 잠깐 멈췄다가 밀어 올려요.']];
+const MF_OP=[['허리를 뒤로 크게 젖혀요','엉덩이와 배를 조여 갈비뼈를 내리고 밀어요.'],['무게가 얼굴 앞으로 돌아 나가요','바(덤벨)가 수직으로 올라가게 하고, 다 올라가면 머리를 팔 사이로 넣어요.'],['팔을 끝까지 안 펴요','머리 위에서 팔을 다 펴고 잠깐 멈춰요.']];
+const MF_PL=[['반동을 써요','몸을 고정하고 천천히 올라가요. 안 되면 네거티브부터 해요.'],['반만 올라가고 반만 내려와요','팔을 다 편 데서 시작해 턱이 바 위로 오게 해요.'],['어깨가 귀 쪽으로 솟아요','먼저 어깨를 내리고 날개뼈를 아래로 당긴 뒤 올라가요.']];
+const MF_RW=[['상체가 들리거나 비틀려요','몸통을 고정하고 팔만 움직여요.'],['팔로만 당겨요','팔꿈치를 엉덩이 쪽으로 당기며 날개뼈를 모아요.'],['허리가 말려요','가슴을 펴고 등을 평평하게 유지해요.']];
+const MF_CU=[['몸을 흔들어 올려요','무게를 낮추고 몸은 가만히, 팔만 움직여요.'],['팔꿈치가 앞으로 나가요','팔꿈치를 옆구리에 붙여 고정해요.'],['내릴 때 툭 떨어뜨려요','2초 동안 천천히 내려요.']];
+const MF={squat:MF_SQ,goblet:MF_SQ,squatbb:MF_SQ,smithsq:MF_SQ,pushup:MF_PU,kneepush:MF_PU,lunge:MF_LG,bulgarian:MF_LG,deadlift:MF_DL,rdl:MF_DL,benchbb:MF_BP,dbbench:MF_BP,chestpress:MF_BP,ohp:MF_OP,dbpress:MF_OP,pullup:MF_PL,negpull:MF_PL,dbrow:MF_RW,bbrow:MF_RW,curl:MF_CU,bbcurl:MF_CU,
+  plank:[['엉덩이가 처져요','엉덩이를 조이고 배꼽을 등 쪽으로 당겨요.'],['엉덩이가 너무 높아요','어깨·엉덩이·발목이 한 줄이 되게 낮춰요.'],['숨을 참아요','짧게라도 계속 숨을 쉬어요.']],
+  bridge:[['허리를 젖혀서 올려요','갈비뼈를 내리고 엉덩이를 조여서 올려요.'],['발이 멀어 허벅지 뒤에 쥐가 나요','발을 엉덩이 쪽으로 한 뼘 당겨요.'],['위에서 바로 내려와요','맨 위에서 1초 멈추고 엉덩이를 꽉 조여요.']],
+  lateral:[['반동으로 던지듯 올려요','무게를 낮추고 천천히 올려요.'],['어깨가 으쓱 올라가요','어깨를 내리고 팔꿈치로 든다는 느낌으로 올려요.'],['너무 높이 올려요','어깨 높이까지면 충분해요.']],
+  kbswing:[['스쿼트처럼 앉아요','무릎보다 엉덩이를 뒤로 접는 힌지로 해요.'],['팔로 들어 올려요','엉덩이를 앞으로 튕기는 힘으로 올라가게 하고 팔은 줄처럼 둬요.'],['위에서 허리를 젖혀요','엉덩이와 배를 조여 똑바로 서면 끝이에요.']],
+  crunch:[['손으로 목을 당겨요','손은 귀 옆에 가볍게, 턱과 가슴 사이에 주먹 하나를 둬요.'],['반동으로 올라와요','배로 말아 올리고 천천히 내려요.'],['너무 높이 일어나요','날개뼈가 바닥에서 떨어질 만큼만 올라와요.']],
+  legraise:[['허리가 바닥에서 떠요','허리를 바닥에 누르고, 힘들면 무릎을 굽혀요.'],['다리를 툭 떨어뜨려요','내릴 때 천천히, 바닥에 닿기 전에 멈춰요.'],['반동을 써요','다리를 흔들지 말고 배 힘으로 올려요.']],
+  burpee:[['엎드릴 때 허리가 처져요','바닥에서는 플랭크 자세를 유지해요.'],['착지할 때 쿵 소리가 나요','무릎을 굽혀 부드럽게 착지해요.'],['서두르다 자세가 무너져요','속도보다 한 번 한 번 바른 자세가 먼저예요.']]};
+const mfMine=k => (LS.get('mfix',{})[k]||[]);
+function mfHtml(k){ const L=MF[k]; if(!L) return ''; const mine=mfMine(k);
+  return `<h3>흔한 실수 ${tip('이 동작에서 많이 하는 실수예요. 나도 그런 것 같으면 "나도 그래요"를 눌러요. 운동할 때 그 동작 카드에 고치는 법이 떠요. 고쳐지면 다시 눌러 지워요.')}</h3>
+    <div class="mf-list" id="mfList">${L.map((x,i) => { const on=mine.includes(i); return `<div class="mf-it ${on?'on':''}"><div class="grow"><b>${esc(x[0])}</b><small>${esc(x[1])}</small></div><button class="btn sm ${on?'primary':'ghost'}" data-mf="${k}:${i}" aria-pressed="${on}">${on?'신경 쓰는 중':'나도 그래요'}</button></div>`; }).join('')}</div>`; }
+function mfChip(it){ const L=MF[it.k], mine=mfMine(it.k); if(!L||!mine.length||it.sets.every(x => x.done)) return ''; const i=mine[exSeed(today()+it.k)%mine.length], x=L[i]; if(!x) return '';
+  return `<div class="mf-chip">🎯 <b>오늘 신경 쓸 점</b> ${esc(x[1])}</div>`; }
+document.addEventListener('click', ev => { const b=ev.target.closest('[data-mf]'); if(!b) return; const [k,i]=b.dataset.mf.split(':'), n=+i, A=LS.get('mfix',{}), l=A[k]||[];
+  if(l.includes(n)){ A[k]=l.filter(x => x!==n); LS.set('mfixDone', (LS.get('mfixDone',0)||0)+1); toast('고쳤군요! 지웠어요'); } else { A[k]=l.concat(n); toast('운동할 때 이 동작 카드에 알려 드릴게요'); }
+  if(!A[k].length) delete A[k]; LS.set('mfix', A); const box=document.getElementById('mfList'); if(box) box.outerHTML=mfHtml(k).replace(/^[\s\S]*?(<div class="mf-list")/,'$1'); });
+window.__mf={html:mfHtml, chip:mfChip, MF};
 function mnoteHtml(k){ const e=EXK[k], t=mnote(k);
   return `<div class="mn-box" id="mnBox"><div class="spread"><h3 style="margin:0">내 메모 ${tip('기구 맞춤값(의자 높이, 핀 칸, 손잡이 너비)이나 나에게 맞는 자세 요령을 적어 두면 운동할 때 세트 카드에 보여요. 이 기기에만 저장돼요.')}</h3>${t?'<button class="btn sm ghost" id="mnEdit">고치기</button>':''}</div>
     ${t?`<p class="mn-text">${esc(t)}</p>`:`<button class="btn sm" id="mnEdit" style="margin-top:6px">${ico('plus')}메모 적기</button>`}
@@ -1312,6 +1340,7 @@ function openMove(k){
     <div class="pf-row" id="pfRow">${prefRowHtml(k)}</div>
     ${demoHTML(k)}<ol class="steps">${e.cue.map(c => `<li>${esc(c)}</li>`).join('')}</ol>
     <div class="note warn">${esc(e.warn)}</div>
+    ${mfHtml(k)}
     ${mnoteHtml(k)}
     ${best?`<h3>내 최고 ${tip('가장 좋은 세트의 무게와 횟수로 계산한 1회 최대 무게 추정치예요(무게 × (1 + 횟수 ÷ 30)).')}</h3><p style="margin:0"><b>${Math.round(best)}kg</b> <span class="muted small">추정 1회 최대</span></p>`:''}
     ${gh}
