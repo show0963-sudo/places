@@ -407,7 +407,8 @@ async function toggleMirror(s, btn){
 const DEMO = new Set('squat goblet pushup kneepush lunge bridge plank crunch jack pullup kbswing dbbench benchbb dbrow dbpress lateral curl bbcurl rdl deadlift squatbb ohp sideplank deadbug legraise burpee climber negpull superman catcow hipopen hamstretch triext bbrow bulgarian kneeraise smithsq legext legcurl chestpress hipkick tread bike row'.split(' '));
 /* ---------- 카메라로 따라 하기 (coach/follow.js) ---------- */
 // 3D 시범이 있는 동작과 기구 동작(시범 준비 중)은 카메라로 횟수와 자세를 봐 줘요. 영상은 기기 밖으로 나가지 않아요.
-const CAM = new Set([...DEMO, 'smithsq', 'chestpress', 'bbrow', 'legext', 'legcurl', 'kneeraise']);
+// 카메라로 셀 수 있는 동작(coach/follow.js RULES와 같게 유지)
+const CAM = new Set('squat goblet squatbb lunge bulgarian pushup kneepush dbbench benchbb dbrow pullup negpull dbpress ohp curl bbcurl triext lateral jack rdl deadlift kbswing bridge crunch smithsq chestpress bbrow legext legcurl kneeraise plank sideplank legraise deadbug burpee superman climber hipopen hamstretch'.split(' '));
 let followMod=null;
 async function followMove(k, i, opt={}){
   const e=EXK[k], r=rx(e); let j=-1, target=r.target, setLabel='한 세트 따라 하기';
