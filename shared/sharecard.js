@@ -21,8 +21,8 @@
         g.fillStyle=C.sub;g.font=F(600,26);g.fillText(fit(g,s[0],tw-60),cx+30,cy+50);g.fillStyle=C.ink;g.font=F(800,58);g.fillText(fit(g,s[1],tw-60),cx+30,cy+108);
         if(s[2]){g.fillStyle=/^-/.test(s[2])?C.sub:C.ok;g.font=F(700,24);g.fillText(s[2],cx+30,cy+136)}});
       y+=Math.ceil(st.length/cols)*(th+gap)+16}
-    const rows=(o.rows||[]).slice(0,3);if(rows.length){g.fillStyle=C.ink;g.font=F(700,32);g.fillText(o.rowsTitle||'',X,y+10);y+=40;
-      rows.forEach(r=>{if(o.bars&&o.bars.length&&y+96>H-420)return;g.strokeStyle=C.line;g.lineWidth=2;g.beginPath();g.moveTo(X,y);g.lineTo(X+IW,y);g.stroke();
+    const rows=(o.rows||[]).slice(0,Math.min(8,o.rowsMax||3));if(rows.length){g.fillStyle=C.ink;g.font=F(700,32);g.fillText(o.rowsTitle||'',X,y+10);y+=40;
+      rows.forEach(r=>{if(o.bars&&o.bars.length&&y+96>H-420)return;if(y+96>H-150)return;g.strokeStyle=C.line;g.lineWidth=2;g.beginPath();g.moveTo(X,y);g.lineTo(X+IW,y);g.stroke();
         let bw=0;if(r[2]){g.font=F(700,26);bw=g.measureText(r[2]).width+36;rr(g,X+IW-bw,y+24,bw,46,23);g.fillStyle='rgba(52,199,89,.16)';g.fill();g.fillStyle=C.ok;g.fillText(r[2],X+IW-bw+18,y+56)}
         g.fillStyle=C.ink;g.font=F(700,32);g.fillText(fit(g,r[0],IW-bw-30),X,y+46);g.fillStyle=C.sub;g.font=F(500,24);g.fillText(fit(g,r[1]||'',IW-bw-30),X,y+80);y+=96});
       y+=20}
