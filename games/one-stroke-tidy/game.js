@@ -633,6 +633,7 @@ function win(){
     addRevisit(id);
     if(diceId === id) addDice();
     addTour(cur.wi);
+    addFocus(cur.wi);
     if(save.fav && save.fav[id]){ save.stats.favReplays = (save.stats.favReplays || 0) + 1; if(save.stats.favReplays >= 10) grant('favReplay10'); unlockedNow.push(`♥ 즐겨찾는 방을 또 정리했어요 (${save.stats.favReplays}번째)`); }
     if(!(cur.wi === 0 && cur.li < 3)){ const tg = targetT(L); save.fast = save.fast || {};
       if(secs <= tg){ if(!save.fast[id]){ save.fast[id] = 1; const n = Object.keys(save.fast).length; save.stats.fastRooms = n; unlockedNow.push(`⚡ 번개 목표 ${tg}초 안에 정리! (${n}번째 배지)`); if(n % 6 === 0){ save.hints++; unlockedNow.push('번개 배지 6개마다 힌트 +1'); } if(n >= 20) grant('bolt20'); } }
@@ -821,6 +822,8 @@ const ACH = [
   {id:'dice10', name:'주사위 단골', desc:'주사위 방을 누적 10번 정리해요'},
   {id:'pedo1', name:'첫 만보기 도장', desc:'청소 로봇 만보기의 첫 눈금(500칸)을 넘겨요'},
   {id:'pedo6', name:'부지런한 바퀴', desc:'만보기 눈금을 6개 넘겨요(5,000칸)'},
+  {id:'focus1', name:'한 세계 집중', desc:'같은 방 세계에서 방 5개를 잇달아 정리해요'},
+  {id:'focus10', name:'몰입의 달인', desc:'한 세계 집중을 누적 10번 해내요'},
   {id:'tour1', name:'하루 여행', desc:'하루에 서로 다른 방 세계 3곳에서 방을 정리해요'},
   {id:'tour7', name:'집 안 여행가', desc:'하루 여행을 7일 채워요'},
   {id:'dayGoal1', name:'오늘의 5분', desc:'하루에 방 정리 시간 5분을 채워요'},
@@ -1451,7 +1454,7 @@ function renderWorlds(){
   WORLDS.forEach((w, wi) => {
     const ok = ts >= w.need, got = w.levels.reduce((s, _, li) => s + (save.stars[wi + '-' + li] || 0), 0);
     const b = document.createElement('button'); b.className = 'world' + (ok ? '' : ' locked');
-    b.innerHTML = `<canvas width="600" height="240"></canvas><div class="wb"><b>${wi + 1}. ${w.name}</b><span>${w.desc}</span><div class="meta">${ok ? `<i>별 ${got}/${w.levels.length * 3}</i>${save.medal && save.medal[wi] ? '<i class="medal">🏅 완벽 메달</i>' : ''}${save.wsum && save.wsum[wi] != null ? `<i class="wsum">⏱ 전체 ${fmtSum(save.wsum[wi])}</i>` : ''}${w.rule ? `<i>${RULES[w.rule].title}</i>` : ''}` : `<i class="lock">별 ${w.need}개가 있으면 열려요</i>`}</div></div>`;
+    b.innerHTML = `<canvas width="600" height="240"></canvas><div class="wb"><b>${wi + 1}. ${w.name}</b><span>${w.desc}</span><div class="meta">${ok ? `<i>별 ${got}/${w.levels.length * 3}</i>${save.medal && save.medal[wi] ? '<i class="medal">🏅 완벽 메달</i>' : ''}${save.wsum && save.wsum[wi] != null ? `<i class="wsum">⏱ 전체 ${fmtSum(save.wsum[wi])}</i>` : ''}${save.focus && save.focus.w === wi && save.focus.n > 0 ? `<i class="focus">🎯 집중 ${save.focus.n}/${FOCUS_N}</i>` : ''}${w.rule ? `<i>${RULES[w.rule].title}</i>` : ''}` : `<i class="lock">별 ${w.need}개가 있으면 열려요</i>`}</div></div>`;
     b.onclick = () => { if(!ok){ sfx('bad'); return; } sfx('ui'); openLevels(wi); };
     box.appendChild(b);
     paintWorldThumb(b.querySelector('canvas'), wi, ok);
@@ -1546,6 +1549,11 @@ function addPedo(){ const i = pedoIdx(), was = save.pedoN || 0; if(i <= was) ret
 function renderPedo(){ const box = $('pedo'); if(!box) return; const st = save.stats.steps || 0, i = pedoIdx(), lo = i ? PEDO[i - 1] : 0, hi = PEDO[Math.min(i, PEDO.length - 1)], pct = i >= PEDO.length ? 100 : Math.round((st - lo) / (hi - lo) * 100);
   box.innerHTML = `<div class="dt"><i style="width:${pct}%"></i></div><b>${st.toLocaleString()}</b>`;
   $('pedoTxt').textContent = i >= PEDO.length ? `· 모든 눈금 완료 (${PEDO.length}/${PEDO.length})` : `· 다음 눈금 ${hi.toLocaleString()}칸 · ${(hi - st).toLocaleString()}칸 남음 (${i}/${PEDO.length})`; }
+// 한 세계 집중: 다른 세계로 넘어가지 않고 같은 세계 방을 FOCUS_N개 잇달아 정리하면 힌트 +1 (다른 세계 방을 정리하면 처음부터)
+const FOCUS_N = 5;
+function addFocus(wi){ const f = save.focus = save.focus && save.focus.w === wi ? save.focus : {w:wi, n:0}; f.n++;
+  if(f.n >= FOCUS_N){ f.n = 0; save.hints++; const n = save.stats.focusRuns = (save.stats.focusRuns || 0) + 1; unlockedNow.push(`🎯 한 세계 집중! ${WORLDS[wi].name}에서 ${FOCUS_N}방 잇달아 · 힌트 +1 (${n}번째)`); grant('focus1'); if(n >= 10) grant('focus10'); }
+  else if(f.n >= 2) unlockedNow.push(`🎯 집중 ${f.n}/${FOCUS_N} · ${WORLDS[wi].name}에서 ${FOCUS_N - f.n}방 더`); }
 // 오늘의 여행: 하루에 서로 다른 세계 TOUR_N곳에서 방을 정리하면 힌트 +1
 const TOUR_N = 3;
 function tourState(){ const dk = todayKey(); if(!save.tour || save.tour.d !== dk) save.tour = {d:dk, w:[], done:false}; return save.tour; }
