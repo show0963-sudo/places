@@ -560,7 +560,7 @@ export const HEROES = [
     hp: 50, atk: 15, def: 3, spd: 104, mov: 4, wclass: 'dagger', oclass: null, skills: ['knifetoss', 'placetramp', 'grandleap'],
     lead: { name: '별빛 도약', desc: '공중제비 피해 1.5배', all: true, leapX: 1.5 },
     bio: '밤마다 별빛 천막에서 줄을 타던 곡예사. 트램펄린을 펼쳐 동료를 적 한가운데로 튕겨 보내요.' },
-  { id: 'boseul', name: '보슬', cls: '우산 숲 비지기', crest: 'star', role: '큰 우산 세우기·소나기', model: 'Knight', icon: '☂️', look: { hue: 100, sat: 0.8, val: 1.0, skin: 0xf0d0b8, kit: [{ t: 'raincap', c: 0xffd040 }, { t: 'umbrella', c: 0x4a8ad8, c2: 0xfff4e8 }, { t: 'pouch' }] },
+  { id: 'boseul', name: '보슬', cls: '우산 숲 비지기', crest: 'star', role: '큰 우산 세우기·소나기', model: 'Knight', icon: '☂️', look: { hue: 100, sat: 0.8, val: 1.0, skin: 0xf0d0b8, kit: [{ t: 'raincap', c: 0xffd040 }, { t: 'raincoat', c: 0xffd040 }, { t: 'umbrella', c: 0x4a8ad8, c2: 0xfff4e8 }] },
     hp: 52, atk: 13, def: 4, spd: 100, mov: 3, wclass: 'staff', oclass: null, skills: ['puddlesplash', 'openumb', 'monsoon'],
     lead: { name: '단비 부르기', desc: '소나기 피해 1.5배', all: true, rainX: 1.5 },
     bio: '비가 그치지 않는 숲에서 우산을 지켜 온 비지기. 동료에게 우산을 씌우고 적에게만 소나기를 쏟아요.' },

@@ -1429,6 +1429,8 @@ function umbObj(i){ const o = new THREE.Group(); const [c1, c2] = UMB_COL[i % UM
   const tip = new THREE.Mesh(new THREE.SphereGeometry(0.08, 6, 4), new THREE.MeshStandardMaterial({ color: 0xffd040, metalness: 0.5 })); tip.position.y = 2.5; body.add(tip);
   const ringM = new THREE.MeshBasicMaterial({ color: 0xc8e8ff, transparent: true, opacity: 0.5, depthWrite: false, toneMapped: false, side: THREE.DoubleSide });
   const ring = new THREE.Mesh(new THREE.RingGeometry(S * 1.5, S * 1.62, 6), ringM); ring.rotation.x = -Math.PI / 2; ring.position.y = 0.05; o.add(ring);
+  const dryM = new THREE.MeshBasicMaterial({ color: 0xf0e0b0, transparent: true, opacity: 0.16, depthWrite: false, toneMapped: false }); const dryD = new THREE.Mesh(new THREE.CircleGeometry(S * 1.5, 6), dryM); dryD.rotation.x = -Math.PI / 2; dryD.rotation.z = Math.PI / 6; dryD.position.y = 0.045; o.add(dryD);
+  const shade = new THREE.Mesh(new THREE.CircleGeometry(0.85, 16), new THREE.MeshBasicMaterial({ color: 0x0a1a14, transparent: true, opacity: 0.28, depthWrite: false })); shade.rotation.x = -Math.PI / 2; shade.position.y = 0.06; o.add(shade);
   o.userData = { body, ring, ringM, spin: 0 }; return o; }
 export function setUmbs(list, ev, reset){ if(!umbG.parent) E.scene.add(umbG); if(reset){ for(const f of umbObjs) umbG.remove(f.o); umbObjs = []; }
   const want = new Map((list || []).map(h => [key(h.q, h.r), h])); umbObjs = umbObjs.filter(f => { if(want.has(key(f.q, f.r))) return true; umbG.remove(f.o); return false; });

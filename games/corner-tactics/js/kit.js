@@ -700,6 +700,12 @@ const B = {
     g.add(mesh(new THREE.RingGeometry(0.5, 0.92, 20), m, 0, 0.71, -0.1, -Math.PI / 2 + 0.12, 0, 0, [1, 1.2, 1]));
     g.add(mesh(new THREE.TorusGeometry(0.65, 0.04, 5, 18), M(0x2a2a2a, { roughness: 0.6 }), 0, 0.73, 0, Math.PI / 2, 0, 0));
     g.scale.setScalar(k.big ? 1.15 : k.small ? 0.9 : 1); return { bone: 'head', obj: g }; },
+  // 비옷: 어깨부터 허리까지 덮는 반짝이는 판초, 앞 단추와 테두리
+  raincoat: (k) => { const g = new THREE.Group(); const m = M(k.c || 0xffd040, { roughness: 0.25, metalness: 0.05 }); m.side = THREE.DoubleSide; const tr = M(k.c2 || 0xffffff, { roughness: 0.4 });
+    g.add(mesh(new THREE.CylinderGeometry(0.42, 0.66, 0.55, 18, 1, true), m, 0, (k.y || 0) - 0.02, 0));
+    g.add(mesh(new THREE.TorusGeometry(0.66, 0.035, 5, 24), tr, 0, (k.y || 0) - 0.29, 0, Math.PI / 2, 0, 0));
+    for(let i = 0; i < 3; i++) g.add(mesh(new THREE.SphereGeometry(0.04, 6, 4), tr, 0, (k.y || 0) + 0.14 - i * 0.15, 0.47 + i * 0.06));
+    return { bone: 'chest', obj: g }; },
   // 어깨에 멘 펼친 우산(줄무늬 갓, 휜 손잡이), 빗방울이 갓 끝에서 떨어져요
   umbrella: (k) => { const g = new THREE.Group(); const a = M(k.c || 0x4a8ad8, { roughness: 0.5 }); a.side = THREE.DoubleSide; const b = M(k.c2 || 0xfff4e8, { roughness: 0.5 }); b.side = THREE.DoubleSide; const stick = M(0x5a3a2a, { roughness: 0.6 });
     const u = new THREE.Group(); u.position.set(-0.45, 0.2, -0.35); u.rotation.set(-0.35, 0, 0.3); g.add(u);
