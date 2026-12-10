@@ -1900,7 +1900,7 @@ function ppgRun(onDone){ if(ppgState) return; const el=document.createElement('d
   el.addEventListener('click', ev => { const b=ev.target.closest('[data-pq]'); if(!b) return; if(b.dataset.pq==='x') return close(); if(b.dataset.pq==='go'){ b.disabled=true; start(); } }); }
 window.__ppg={bpm:ppgBpm, st:() => ppgState};
 /* ---------- 폰 도구함: 폰 센서·마이크로 하는 도구 5가지를 한 카드에 모아 고르기(settings.toolTab) ---------- */
-const TOOLS=[['sn','📱','횟수 세기',() => snCardHtml()],['rp','🪢','줄넘기',() => rpCardHtml()],['bs','🦩','균형',() => bsCardHtml()],['ag','👣','민첩성',() => agCardHtml()],['jp','⤒','점프',() => jpCardHtml()],['pk','🧱','플랭크',() => pkCardHtml()],['gt','🚶','걸음 리듬',() => gtCardHtml()],['rom','📐','가동 범위',() => romCardHtml()]];
+const TOOLS=[['sn','📱','횟수 세기',() => snCardHtml()],['rp','🪢','줄넘기',() => rpCardHtml()],['bs','🦩','균형',() => bsCardHtml()],['ag','👣','민첩성',() => agCardHtml()],['jp','⤒','점프',() => jpCardHtml()],['pk','🧱','플랭크',() => pkCardHtml()],['gt','🚶','걸음 리듬',() => gtCardHtml()],['rom','📐','가동 범위',() => romCardHtml()],['hrr','💓','심박 회복',() => hrrCardHtml()]];
 function toolsHtml(){ const k=TOOLS.some(t => t[0]===settings.toolTab)?settings.toolTab:'sn', cur=TOOLS.find(t => t[0]===k);
   let inner=''; try{ inner=cur[3]()||''; }catch(er){ inner=''; }
   inner=inner.replace(/^<div class="card /, '<div class="tool-body ');
@@ -2085,6 +2085,36 @@ document.addEventListener('click', ev => { const b=ev.target.closest('[data-fit]
   if(k==='save'){ const L=fitxScores(), v={}; L.forEach(x => { if(x.v!=null) v[x.k]=x.v; }); const H=LS.get('fitx',[]).filter(x => x.d!==today()); H.push({d:today(), v}); LS.set('fitx', H.slice(-24)); try{ gymBadges(); }catch(er){} render(); toast('이번 달 체력 점검을 남겼어요'); return; }
   if(k==='rt') return rtRun(); if(k==='hr') return rhrSheet(); if(k==='lv'){ toast('오늘 탭에서 스쿼트·벤치프레스·푸시업 같은 운동을 기록하면 채워져요'); return; }
   settings.toolTab=k; saveSettings(); go('today'); setTimeout(() => { const c=$('.tools-card'); c && c.scrollIntoView({behavior:'smooth', block:'start'}); }, 120); });
+/* ---------- 심박 회복: 힘든 운동 직후 카메라 심박 → 1분 쉬고 → 다시 재서 떨어진 정도(HRR). gym.hrr {hist[{d,b1,b2,drop,gap}]} ---------- */
+const HRR_WAIT=60;
+const hrrLv=d => d>=20?['좋아요','ok']:d>=12?['보통','mid']:['낮아요','low'];
+function hrrCardHtml(){ const g=LS.get('hrr',{hist:[]}), H=g.hist||[], l=H[0], best=H.length?Math.max(...H.map(x => x.drop)):0;
+  const trend=H.slice(0,8).reverse();
+  return `<div class="card hrr-card"><h2>심박 회복 ${tip('인터벌·계단 오르기처럼 숨이 찬 운동을 막 끝냈을 때 카메라로 심박을 재고, 1분 동안 가만히 쉰 뒤 다시 재요. 1분 동안 심박이 얼마나 내려갔는지(심박 회복)는 심폐 체력이 좋아질수록 커져요. 대략 20회 넘게 내려가면 좋고, 12회 아래면 낮은 편이에요. 몸이 아프거나 어지러우면 바로 쉬세요.')}</h2>
+    ${l?`<div class="stats" style="margin-bottom:8px"><div class="stat"><small>지난번 · ${l.d.slice(5).replace('-','/')}</small><b>−${l.drop}<em>회/1분</em></b></div><div class="stat"><small>${l.b1} → ${l.b2}회/분</small><b class="hrr-${hrrLv(l.drop)[1]}">${hrrLv(l.drop)[0]}</b></div></div>
+      ${trend.length>1?`<div class="hrr-trend">${trend.map(x => `<i style="height:${Math.max(8,Math.min(100,x.drop/35*100))}%" class="hrr-${hrrLv(x.drop)[1]}" title="${x.d} −${x.drop}"></i>`).join('')}</div><p class="small muted" style="margin:4px 0 8px">최근 ${trend.length}번 · 최고 −${best}회</p>`:''}`
+      :'<p class="sub" style="margin:-4px 0 10px">숨이 찬 운동을 끝낸 바로 그때 눌러요</p>'}
+    <button class="btn primary" data-hrr="go">${ico('play')}지금 재기 (운동 직후)</button></div>`; }
+let hrrState=null;
+function hrrRun(){ if(hrrState) return; const el=document.createElement('div'); el.className='ivl sn hrr'; el.setAttribute('role','dialog'); el.setAttribute('aria-label','심박 회복 재기'); document.body.appendChild(el); document.documentElement.classList.add('nr-hide');
+  const st=hrrState={el, ph:'b1', b1:0, b2:0, t1:0, iv:0};
+  const close=() => { clearInterval(st.iv); el.remove(); hrrState=null; document.documentElement.classList.remove('nr-hide'); };
+  const draw=() => { const res=st.ph==='done', drop=st.b1-st.b2, lv=hrrLv(drop);
+    el.innerHTML=`<header class="ivl-top"><button class="icon-btn" data-hq="x" aria-label="닫기">✕</button><b>심박 회복</b><span class="ivl-tot">${st.ph==='b1'?'1/2':st.ph==='done'?'끝':'2/2'}</span></header>
+      <div class="sn-main">${st.ph==='b1'?`<p class="sn-hold">운동을 막 끝냈다면 바로 첫 심박을 재요. 카메라에 검지를 대고 20초예요.</p><div class="ppg-heart">♥</div>`
+        :st.ph==='wait'?`<p class="sn-hold">첫 심박 <b>${st.b1}회/분</b>. 이제 앉거나 선 채로 가만히 숨을 고르세요.</p><b class="sn-n" id="hrrT">${HRR_WAIT}</b><small>초 뒤에 다시 재요</small><div class="sn-lv"><i id="hrrP" style="width:0%"></i></div>`
+        :st.ph==='b2'?`<p class="sn-hold">1분이 지났어요. 다시 카메라에 검지를 대요.</p><div class="ppg-heart">♥</div>`
+        :`<p class="sn-hold">${st.b1} → ${st.b2}회/분</p><b class="sn-n">−${drop}</b><small>1분 동안 내려간 심박</small><p class="hrr-big hrr-${lv[1]}">${lv[0]}</p><p class="small gt-tip">${drop>=20?'심장이 빨리 돌아와요. 지금 운동 강도를 잘 견디고 있어요.':drop>=12?'보통이에요. 일주일에 2~3번 숨찬 운동(인터벌)을 꾸준히 하면 더 빨리 돌아와요.':'회복이 느린 편이에요. 잠이 모자라거나 피곤해도 그래요. 가벼운 유산소를 자주 하고, 계속 낮으면 무리하지 마세요.'}</p>`}</div>
+      <div class="ivl-foot">${st.ph==='b1'?`<button class="btn primary" data-hq="cam">${ico('play')}첫 심박 재기</button>`:st.ph==='b2'?`<button class="btn primary" data-hq="cam">${ico('play')}두 번째 재기</button>`:st.ph==='done'?`<button class="btn primary" data-hq="x">${ico('check')}닫기</button>`:''}</div>`; };
+  const wait=() => { st.ph='wait'; st.t1=Date.now(); draw(); try{ ivSay('가만히 숨을 고르세요'); }catch(er){}
+    st.iv=setInterval(() => { if(hrrState!==st) return clearInterval(st.iv); const e=(Date.now()-st.t1)/1000, T=$('#hrrT',el), P=$('#hrrP',el); T && (T.textContent=Math.max(0,Math.ceil(HRR_WAIT-e))); P && (P.style.width=Math.min(100,e/HRR_WAIT*100)+'%');
+      if(e>=HRR_WAIT){ clearInterval(st.iv); st.ph='b2'; beep(); navigator.vibrate && navigator.vibrate([150,80,150]); try{ ivSay('다시 재요'); }catch(er){} draw(); } }, 250); };
+  const done=() => { const drop=st.b1-st.b2; st.ph='done'; const g=LS.get('hrr',{hist:[]}); g.hist=[{d:today(), b1:st.b1, b2:st.b2, drop, gap:Math.round((Date.now()-st.t1)/1000)}, ...(g.hist||[])].slice(0,30); LS.set('hrr', g); try{ gymBadges(); }catch(er){} draw(); render(); };
+  el.addEventListener('click', ev => { const b=ev.target.closest('[data-hq]'); if(!b) return; const a=b.dataset.hq; if(a==='x') return close();
+    if(a==='cam'){ const ph=st.ph; ppgRun(bpm => { if(hrrState!==st||!bpm) return; if(ph==='b1'){ st.b1=bpm; wait(); } else { st.b2=bpm; done(); } }); } });
+  draw(); }
+document.addEventListener('click', ev => { const b=ev.target.closest('[data-hrr]'); if(b) hrrRun(); });
+window.__hrr={st:() => hrrState};
 /* ---------- 몸 변화 사진: IndexedDB(gym-photos)에만 저장, 긴 변 1000px JPEG로 줄여요. 처음↔최근 밀어서 비교 ---------- */
 const PH={db:null};
 function phDb(){ if(PH.db) return Promise.resolve(PH.db); return new Promise((ok, no) => { const r=indexedDB.open('gym-photos', 1); r.onupgradeneeded=() => r.result.createObjectStore('p', {keyPath:'id'}); r.onsuccess=() => { PH.db=r.result; ok(PH.db); }; r.onerror=() => no(r.error); }); }
@@ -2165,6 +2195,7 @@ const GYM_BADGES=[
   {id:'gait5', g:'걸', n:'리듬 있는 걸음', d:'걸음 리듬을 5번 재기', ok:() => (LS.get('gait',{n:0}).n||0)>=5, p:() => [Math.min(5, LS.get('gait',{n:0}).n||0), 5]},
   {id:'rom5', g:'각', n:'몸 구석구석', d:'가동 범위 다섯 가지를 양쪽 모두 재기', ok:() => { const r=LS.get('rom',{}); return ['shf','sha','slr','knf','ank'].every(k => r[k]&&r[k].L!=null&&r[k].R!=null); }, p:() => { const r=LS.get('rom',{}); return [['shf','sha','slr','knf','ank'].filter(k => r[k]&&r[k].L!=null&&r[k].R!=null).length, 5]; }},
   {id:'fit7', g:'체', n:'온몸 점검', d:'7가지 체력 지도를 모두 채우기', ok:() => { try{ return fitxScores().filter(x => x.v!=null).length>=7; }catch(er){ return false; } }},
+  {id:'hrr20', g:'회', n:'빨리 돌아오는 심장', d:'운동 뒤 1분 만에 심박이 20회 넘게 내려가기', ok:() => (LS.get('hrr',{hist:[]}).hist||[]).some(x => x.drop>=20)},
   {id:'plank120', g:'판', n:'흔들림 없는 판자', d:'폰 플랭크 코치로 2분 버티기', ok:() => (LS.get('plankc',{best:0}).best||0)>=120, p:() => [Math.min(120, LS.get('plankc',{best:0}).best||0), 120]},
   {id:'mob10', g:'풀', n:'유연한 하루', d:'몸 풀기 코스 10번', ok:() => Object.values(LS.get('mob',{})).reduce((a,b) => a+b,0)>=10, p:() => [Object.values(LS.get('mob',{})).reduce((a,b) => a+b,0), 10]},
   {id:'lvmid', g:'중', n:'중급 근력', d:'근력 수준에서 중급 하나 이상', ok:() => Object.keys(LV_STD).some(k => { const x=lvFor(k); return x&&!x.none&&x.i>=2; })},
