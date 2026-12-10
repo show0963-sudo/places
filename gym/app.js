@@ -1312,8 +1312,21 @@ function rhrCardHtml(){ const L=S.rhr, r=rhrStat(), mx=hrMax();
       ${msSpark(L.slice(-30).map(x => x.bpm)).replace('<svg ','<svg preserveAspectRatio="none" ')}
       ${r.high?'<p class="small" style="margin:6px 0 0;color:var(--warn)">오늘은 평소보다 높아요. 무리하지 말아요.</p>':''}
       <div class="hr-z"><div class="small muted" style="margin:10px 0 6px">내 심박 구간 · 최대 심박 약 ${mx}회 (나이 ${+settings.age||30}세 기준)</div>${HRZ.map(z => `<div class="hr-zr"><i style="background:${z[4]}"></i><b>${z[0]} ${z[1]}</b><span>${Math.round(rest+res*z[2])}~${Math.round(rest+res*z[3])}회</span></div>`).join('')}
-        <p class="small muted" style="margin:6px 0 0">인터벌의 빠른 구간은 4구간, 천천히 구간은 2구간이 알맞아요.</p></div>`
+        <p class="small muted" style="margin:6px 0 0">인터벌의 빠른 구간은 4구간, 천천히 구간은 2구간이 알맞아요.</p></div>${vo2Html(rest)}`
       :'<p class="small muted" style="margin:6px 0 0">20초 동안 맥박에 맞춰 화면을 두드리면 쉬는 심박을 재 줘요. 재 두면 내 몸에 맞는 운동 심박 구간도 알려 줘요.</p>'}</div>`; }
+/* ---------- 심폐 나이: 최대 산소 섭취량 추정(Uth: 15.3×최대 심박/쉬는 심박) → 같은 나이 평균과 비교해 '심폐 나이'. 달마다 쉬는 심박 평균으로 흐름 ---------- */
+const vo2Of=rest => rest?15.3*hrMax()/rest:null;
+const vo2Avg=age => settings.sex==='f'?47-.33*age:56-.4*age;
+const vo2Age=v => Math.round(Math.max(18, Math.min(85, settings.sex==='f'?(47-v)/.33:(56-v)/.4)));
+function vo2Months(){ const by={}; S.rhr.forEach(x => { const m=x.date.slice(0,7); (by[m]=by[m]||[]).push(x.bpm); }); return Object.keys(by).sort().slice(-6).map(m => { const v=by[m], r=v.reduce((a,b) => a+b,0)/v.length; return {m, rest:r, age:vo2Age(vo2Of(r))}; }); }
+function vo2Html(rest){ if(!rest) return ''; const age=+settings.age||30, v=vo2Of(rest), fa=vo2Age(v), d=fa-age, M=vo2Months();
+  const goalRest=Math.max(45, rest-5), gfa=vo2Age(vo2Of(goalRest));
+  const word=d<=-5?['또래보다 젊어요','ok']:d<=2?['또래와 비슷해요','mid']:['또래보다 높아요','low'];
+  const mx=Math.max(...M.map(x => x.age), age)+3, mn=Math.min(...M.map(x => x.age), age)-3;
+  return `<div class="vo2"><div class="small muted" style="margin:12px 0 6px">심폐 나이 ${tip('쉬는 심박과 나이로 최대 산소 섭취량(VO₂max, 심폐 체력의 대표 값)을 어림하고, 같은 나이·성별 평균과 견줘서 몇 살 몸과 비슷한지 보여 줘요. 공식 하나로 어림한 값이라 몇 살 정도 오차가 있어요. 쉬는 심박이 내려갈수록 젊어져요. 의료용이 아니에요.')}</div>
+    <div class="stats"><div class="stat"><small>심폐 나이</small><b class="vo2-${word[1]}">${fa}<em>세</em></b><small>${word[0]} (실제 ${age}세)</small></div><div class="stat"><small>최대 산소 섭취량 어림</small><b>${v.toFixed(1)}<em>ml/kg/분</em></b><small>${settings.sex==='f'?'여성':'남성'} ${age}세 평균 ${vo2Avg(age).toFixed(0)}</small></div></div>
+    ${M.length>1?`<div class="vo2-tr">${M.map(x => `<div><i style="height:${Math.round(6+(mx-x.age)/(mx-mn||1)*54)}px" class="vo2-${x.age-age<=-5?'ok':x.age-age<=2?'mid':'low'}"></i><b>${x.age}</b><small>${+x.m.slice(5)}월</small></div>`).join('')}</div><p class="small muted" style="margin:2px 0 0">막대가 높을수록 젊은 심장이에요 · 달마다 쉬는 심박 평균으로 계산</p>`:''}
+    ${gfa<fa?`<p class="small" style="margin:8px 0 0">쉬는 심박을 ${goalRest}회까지 내리면 심폐 나이가 약 <b>${gfa<=18?'18세 이하':gfa+'세'}</b>가 돼요. 주 3번 30분씩 2구간(편하게 대화할 수 있는 빠르기) 유산소가 가장 효과적이에요.</p>`:''}</div>`; }
 function rhrSave(bpm){ const d=today(); S.rhr=S.rhr.filter(x => x.date!==d).concat({date:d, bpm}).sort((a,b) => a.date<b.date?-1:1); LS.set('rhr', S.rhr); }
 function rhrSheet(){ const st={taps:[], t0:0, iv:null, dur:20};
   openSheet(`<h2>쉬는 심박 재기</h2><p class="sub">앉아서 1분 쉰 뒤, 손목 안쪽(엄지 쪽)이나 목 옆에 두 손가락을 대요. 맥박이 뛸 때마다 아래 동그라미를 두드려요.</p>
@@ -2271,6 +2284,7 @@ const GYM_BADGES=[
   {id:'fit7', g:'체', n:'온몸 점검', d:'7가지 체력 지도를 모두 채우기', ok:() => { try{ return fitxScores().filter(x => x.v!=null).length>=7; }catch(er){ return false; } }},
   {id:'hrr20', g:'회', n:'빨리 돌아오는 심장', d:'운동 뒤 1분 만에 심박이 20회 넘게 내려가기', ok:() => (LS.get('hrr',{hist:[]}).hist||[]).some(x => x.drop>=20)},
   {id:'pos3', g:'목', n:'바른 옆모습', d:'옆모습 자세 점검을 3번 하기', ok:() => (LS.get('posture',{hist:[]}).hist||[]).length>=3, p:() => [Math.min(3,(LS.get('posture',{hist:[]}).hist||[]).length),3]},
+  {id:'young5', g:'♥', n:'젊은 심장', d:'심폐 나이가 실제 나이보다 5살 이상 젊기', ok:() => { const r=rhrStat(); const rest=r?Math.round(r.now7||r.last.bpm):0; return !!rest&&vo2Age(vo2Of(rest))<=(+settings.age||30)-5; }},
   {id:'plank120', g:'판', n:'흔들림 없는 판자', d:'폰 플랭크 코치로 2분 버티기', ok:() => (LS.get('plankc',{best:0}).best||0)>=120, p:() => [Math.min(120, LS.get('plankc',{best:0}).best||0), 120]},
   {id:'mob10', g:'풀', n:'유연한 하루', d:'몸 풀기 코스 10번', ok:() => Object.values(LS.get('mob',{})).reduce((a,b) => a+b,0)>=10, p:() => [Object.values(LS.get('mob',{})).reduce((a,b) => a+b,0), 10]},
   {id:'lvmid', g:'중', n:'중급 근력', d:'근력 수준에서 중급 하나 이상', ok:() => Object.keys(LV_STD).some(k => { const x=lvFor(k); return x&&!x.none&&x.i>=2; })},
