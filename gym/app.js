@@ -2185,6 +2185,24 @@ function stepRun(){ if(stepState) return; const el=document.createElement('div')
   draw(); }
 document.addEventListener('click', ev => { const b=ev.target.closest('[data-stp]'); if(b) stepRun(); });
 window.__step={st:() => stepState, lv:stepLv};
+/* ---------- 좌우·자세 점검 모음: 가동 범위 좌우 차이, 한 발 균형 좌우, 걸음 좌우 차이, 옆모습 목 각도를 한곳에. 찾은 것마다 바로 해 볼 동작 ---------- */
+const BC_FIX={shf:['catcow','superman'], sha:['lateral','catcow'], slr:['hamstretch','rdl'], knf:['lunge','hipopen'], ank:['goblet','lunge'], bal:['bulgarian','lunge'], gait:['lunge','bridge'], neck:['superman','catcow'], low:['hipopen','hamstretch']};
+function bcFind(){ const out=[], r=LS.get('rom',{});
+  ROM.forEach(t => { const d=r[t.k]; if(!d) return; const L=d.L, R=d.R;
+    if(L!=null&&R!=null&&Math.abs(L-R)>=10){ const weak=L<R?'L':'R', df=Math.abs(L-R); out.push({lv:df>=20?2:1, t:`${romSide(weak)} ${t.n} ${df}° 덜 돼요`, s:`${L}° / ${R}° · 좌우 차이가 크면 한쪽에 부담이 몰려요. 약한 쪽을 한 번 더 늘려요.`, fix:BC_FIX[t.k]}); }
+    else { const lo=[L,R].filter(v => v!=null&&v<t.ok); if(lo.length) out.push({lv:1, t:`${t.n} 범위가 좁아요`, s:`${Math.min(...lo)}° (기준 ${t.ok}°↑) · ${t.tip||''}`, fix:BC_FIX[t.k]}); } });
+  const b=(LS.get('bsway',{}).last)||{}; if(b.oneL&&b.oneR&&Math.abs(b.oneL.sc-b.oneR.sc)>=12){ const df=Math.abs(b.oneL.sc-b.oneR.sc); out.push({lv:df>=25?2:1, t:`${b.oneL.sc<b.oneR.sc?'왼발':'오른발'}로 설 때 더 흔들려요`, s:`한 발 균형 ${b.oneL.sc} / ${b.oneR.sc}점 · 발목·엉덩이 옆 근육이 약하면 생겨요.`, fix:BC_FIX.bal}); }
+  const g=((LS.get('gait',{}).hist)||[]).find(x => x.mode==='walk'); if(g&&g.asym>6) out.push({lv:g.asym>10?2:1, t:`걸을 때 양발 리듬이 ${g.asym}% 달라요`, s:'한쪽 다리가 약하거나 불편할 때 생겨요. 아픈 곳이 있으면 먼저 쉬어요.', fix:BC_FIX.gait});
+  const p=((LS.get('posture',{}).hist)||[])[0]; if(p&&p.cva<52) out.push({lv:p.cva<45?2:1, t:`머리가 앞으로 나와 있어요(목 각도 ${Math.round(p.cva)}°)`, s:'52° 아래면 거북목 쪽이에요. 턱 당기기와 등 펴기 운동을 자주 해요.', fix:BC_FIX.neck});
+  return out.sort((a,b) => b.lv-a.lv); }
+function bcCardHtml(){ const have=['rom','bsway','gait','posture'].filter(k => { const v=LS.get(k,null); return v&&(v.hist?v.hist.length:Object.keys(v).length); }); if(!have.length) return '';
+  const F=bcFind(), miss=[['rom','가동 범위'],['bsway','균형'],['gait','걸음 리듬'],['posture','옆모습 자세']].filter(([k]) => !have.includes(k));
+  return `<div class="card bc-card"><h2>좌우·자세 점검 ${tip('폰 도구함의 가동 범위, 균형(한 발), 걸음 리듬, 옆모습 자세 기록에서 좌우 차이와 자세 문제를 모아 보여 줘요. 차이가 크면(빨강) 먼저 챙겨요. 동작 이름을 누르면 시범을 볼 수 있어요. 통증이 있으면 운동보다 쉬기와 전문가 상담이 먼저예요.')}</h2>
+    ${F.length?F.slice(0,5).map(x => `<div class="bc-row bc-${x.lv}"><i></i><div class="grow"><b>${esc(x.t)}</b><small>${esc(x.s)}</small>${x.fix?`<div class="bc-fix">${x.fix.filter(k => EXK[k]).map(k => `<button class="chip" data-bc="${k}">${esc(EXK[k].n)}</button>`).join('')}</div>`:''}</div></div>`).join(''):`<p class="small" style="color:var(--ok);margin:0 0 6px">${ico('check')} 잰 것 중에서는 좌우 차이와 자세 문제가 보이지 않아요.</p>`}
+    ${miss.length?`<p class="small muted" style="margin:8px 0 0">아직 안 잰 것: ${miss.map(([k,n]) => `<button class="chip" data-bcgo="${k==='bsway'?'bs':k==='gait'?'gt':k==='posture'?'pos':'rom'}">${n}</button>`).join(' ')}</p>`:''}</div>`; }
+document.addEventListener('click', ev => { const b=ev.target.closest('[data-bc]'); if(b) return openMove(b.dataset.bc); const g=ev.target.closest('[data-bcgo]'); if(!g) return;
+  settings.toolTab=g.dataset.bcgo; saveSettings(); go('today'); setTimeout(() => { const c=$('.tools-card'); c && c.scrollIntoView({behavior:'smooth', block:'start'}); }, 120); });
+window.__bc=bcFind;
 /* ---------- 옆모습 자세 점검: 앞 카메라로 옆으로 선 모습을 자세 인식기로 잡아 목 각도(귀-어깨, 거북목)·어깨-골반·골반-발목 앞뒤 어긋남. 사진은 저장 안 함. gym.posture {hist[{d,cva,sh,hip,side}]} ---------- */
 const POS_L={l:[7,11,23,25,27], r:[8,12,24,26,28]};
 const posCvaLv=v => v>=52?['좋아요','ok']:v>=45?['조금 앞으로','mid']:['머리가 많이 앞으로','low'];
@@ -2332,6 +2350,7 @@ const GYM_BADGES=[
   {id:'young5', g:'♥', n:'젊은 심장', d:'심폐 나이가 실제 나이보다 5살 이상 젊기', ok:() => { const r=rhrStat(); const rest=r?Math.round(r.now7||r.last.bpm):0; return !!rest&&vo2Age(vo2Of(rest))<=(+settings.age||30)-5; }},
   {id:'step1', g:'계', n:'계단 위의 심장', d:'3분 스텝 테스트에서 \'좋음\' 이상', ok:() => ((LS.get('step',{hist:[]}).hist)||[]).some(x => x.lv<=1)},
   {id:'ready7', g:'준', n:'준비된 몸', d:'오늘 준비도 7일 기록하기', ok:() => Object.keys(LS.get('ready',{})).length>=7, p:() => [Math.min(7, Object.keys(LS.get('ready',{})).length), 7]},
+  {id:'bal0', g:'⚖', n:'좌우 고른 몸', d:'가동 범위·균형·걸음·자세를 모두 재고 좌우·자세 점검이 깨끗하기', ok:() => ['rom','bsway','gait','posture'].every(k => { const v=LS.get(k,null); return v&&(v.hist?v.hist.length:Object.keys(v).length); }) && !bcFind().length},
   {id:'plank120', g:'판', n:'흔들림 없는 판자', d:'폰 플랭크 코치로 2분 버티기', ok:() => (LS.get('plankc',{best:0}).best||0)>=120, p:() => [Math.min(120, LS.get('plankc',{best:0}).best||0), 120]},
   {id:'mob10', g:'풀', n:'유연한 하루', d:'몸 풀기 코스 10번', ok:() => Object.values(LS.get('mob',{})).reduce((a,b) => a+b,0)>=10, p:() => [Object.values(LS.get('mob',{})).reduce((a,b) => a+b,0), 10]},
   {id:'lvmid', g:'중', n:'중급 근력', d:'근력 수준에서 중급 하나 이상', ok:() => Object.keys(LV_STD).some(k => { const x=lvFor(k); return x&&!x.none&&x.i>=2; })},
@@ -2380,6 +2399,7 @@ function renderRecord(){
     ${goalsCardHtml()}
     ${levelCardHtml()}
     ${fitCardHtml()}
+    ${bcCardHtml()}
     ${flexCardHtml()}
     ${rhrCardHtml()}
     ${progCardHtml()}
