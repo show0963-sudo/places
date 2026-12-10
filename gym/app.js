@@ -2527,7 +2527,7 @@ function renderRecord(){
     ${lgCardHtml()}
     ${loadCardHtml()}
     ${goalsCardHtml()}
-    ${levelCardHtml()}${ratioCardHtml()}
+    ${levelCardHtml()}${ratioCardHtml()}${amLogCardHtml()}
     ${fitCardHtml()}
     ${bcCardHtml()}
     ${flexCardHtml()}
@@ -2764,6 +2764,23 @@ function ratioCardHtml(){ const R=ratioScan(), have=R.filter(x => !x.none); if(!
   return `<div class="card rt-card"><h2>근력 균형 ${tip('큰 동작끼리 추정 1회 최대 무게의 비율을 흔히 쓰는 기준과 비교해요. 초록 띠(기준 ±15%) 안이면 균형이 좋아요. 한쪽이 많이 약하면 자세가 무너지거나 다치기 쉬워서, 약한 동작을 먼저 키우면 좋아요. 기록이 적은 동작은 값이 흔들릴 수 있어요.')}</h2>
     ${R.map(row).join('')}
     ${ws.length?`<p class="small" style="margin:10px 0 6px">먼저 키울 동작</p><div class="bc-fix">${ws.filter(w => w.k&&EXK[w.k]).map(w => `<button class="chip" data-bc="${w.k}">${esc(EXK[w.k].n)}</button>`).join('')}</div>`:have.length>=2?'<p class="small rt-good">큰 동작들이 고르게 강해요. 지금처럼 같이 키워요.</p>':''}</div>`; }
+/* ---------- 근력 측정 기록: 동작별 최대 반복 측정 흐름·4주 프로그램 상태·다시 잴 때, 아직 안 잰 자주 하는 무게 동작 ---------- */
+function amMini(vals){ if(vals.length<2) return ''; const W=96, H=28, mn=Math.min(...vals), mx=Math.max(...vals), x=i => 3+i*(W-6)/(vals.length-1), y=v => H-4-(v-mn)/((mx-mn)||1)*(H-8);
+  return `<svg class="am-mini" viewBox="0 0 ${W} ${H}" aria-hidden="true"><polyline points="${vals.map((v,i) => `${x(i).toFixed(1)},${y(v).toFixed(1)}`).join(' ')}"/><circle cx="${x(vals.length-1).toFixed(1)}" cy="${y(vals[vals.length-1]).toFixed(1)}" r="2.6"/></svg>`; }
+function amLogCardHtml(){
+  const all=LS.get('amrap',[]), by={}; all.forEach(x => { if(EXK[x.k]) (by[x.k]||(by[x.k]=[])).push(x); });
+  const cnt={}; S.logs.forEach(l => { if(l.type==='test') return; (l.items||[]).forEach(it => { const e=EXK[it.k]; if(e && e.w && e.u==='reps' && e.t<=settings.tier && it.sets.some(x => x.done!==false && +x.kg>0)) cnt[it.k]=(cnt[it.k]||0)+1; }); });
+  const untested=Object.entries(cnt).filter(([k,n]) => n>=3 && !by[k]).sort((a,b) => b[1]-a[1]).slice(0,4).map(([k]) => k);
+  const ks=Object.keys(by); if(!ks.length && !untested.length) return '';
+  const rows=ks.map(k => { const e=EXK[k], L=by[k], last=L[L.length-1], first=L[0], v=x => e.w ? x.e1 : x.reps, d=v(last)-v(first), days=Math.round((parseYmd(today())-parseYmd(last.d))/864e5), pg=e.w?pgNow(k):null;
+    const chip=pg?`<span class="tag acc">프로그램 ${pg.wk+1}주차</span>`:days>=AM_DUE?'<span class="tag warn">다시 잴 때</span>':'';
+    return {k, days, html:`<button class="am-lrow" data-bc="${k}"><span class="grow"><b>${esc(e.n)}</b><small>${e.w?`추정 1회 최대 ${Math.round(last.e1)}kg`:`최대 ${last.reps}회`} · ${fmtDay(last.d)}${L.length>1?` · 처음보다 <span class="${d>=0?'am-up':'am-dn'}">${d>=0?'+':''}${Math.round(d*10)/10}${e.w?'kg':'회'}</span>`:''}</small></span>${amMini(L.map(v))}${chip}</button>`}; })
+    .sort((a,b) => b.days-a.days);
+  const due=rows.filter(r => r.days>=AM_DUE).length;
+  return `<div class="card am-log"><h2>근력 측정 기록 ${tip('동작 화면의 "최대 반복 측정" 결과를 모아 봐요. 6주가 지나면 다시 재 보라고 알려 주고, 4주 프로그램 중이면 몇 주차인지 보여 줘요.')}</h2>
+    ${ks.length?`<p class="small muted" style="margin:0 0 8px">${ks.length}개 동작 측정${due?` · <span class="am-due">${due}개는 다시 잴 때예요</span>`:''}</p><div class="am-lrows">${rows.map(r => r.html).join('')}</div>`:'<p class="small muted" style="margin:0 0 8px">아직 측정한 동작이 없어요.</p>'}
+    ${untested.length?`<p class="small" style="margin:12px 0 6px">자주 하는데 아직 안 잰 동작</p><div class="bc-fix">${untested.map(k => `<button class="chip" data-bc="${k}">${esc(EXK[k].n)}</button>`).join('')}</div>`:''}</div>`;
+}
 /* ---------- 1년 운동 지도: 날마다 운동 시간(분)을 53주 칸으로, 종목은 주황, 요일별 횟수 ---------- */
 function yearCardHtml(){ const t=today(), end=parseYmd(t), start=parseYmd(t); start.setDate(start.getDate()-364-((start.getDay()+6)%7));
   const by={}; S.logs.forEach(l => { const o=by[l.date]||(by[l.date]={min:0, sp:false, n:0}); o.min+=l.dur||0; o.n++; if(l.type==='sport') o.sp=true; });
