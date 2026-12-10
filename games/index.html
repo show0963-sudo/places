@@ -566,6 +566,10 @@ h3{font-size:17px;margin:30px 4px 12px}
       {g:'one-stroke', t:'오늘의 여행 완료하기(세계 3곳)', m:st('onestroke.v1', 'tourDays'), n:1},
       {g:'starshard', t:'조준 해골의 빨간 줄에서 2번 비키기', m:st('starshard.save.v1', 'aimDodge'), n:2},
       {g:'string-echo', t:'스포르찬도 폭탄벌레 2마리 쓰러뜨리기', m:st('stringecho.v1', 'sfzs'), n:2},
+      {g:'ink-garden', t:'망원경으로 멀리 있는 얼룩 40번 때리기', m:st('inkgarden.v2', 'spyHits'), n:40},
+      {g:'metronome', t:'유리 몸을 켜고 곡 1개 완주하기', m:st('metrorun.v1', 'glassPasses'), n:1},
+      {g:'workshop', t:'따끈한 보온병으로 계단 2번 내려가며 마시기', m:st('workshop.v1', 'thermosSips'), n:2},
+      {g:'one-stroke', t:'청소 로봇으로 300칸 지나기(만보기)', m:st('onestroke.v1', 'steps'), n:300},
       {g:'one-stroke', t:'이틀 넘게 안 들른 방 다시 정리하기', m:st('onestroke.v1', 'revisits'), n:1},
       {g:'string-echo', t:'템포 지휘봉 요정 1마리 쓰러뜨리기', m:st('stringecho.v1', 'conductors'), n:1},
       {g:'one-stroke', t:'오늘의 행운 물건 12개 치우기', m:st('onestroke.v1', 'luckyDays'), n:1},
@@ -841,6 +845,10 @@ h3{font-size:17px;margin:30px 4px 12px}
       {g:'one-stroke', t:'오늘의 여행 3일 완료하기', m:st('onestroke.v1', 'tourDays'), n:3},
       {g:'starshard', t:'조준 해골 8마리 쓰러뜨리기', m:st('starshard.save.v1', 'aimers'), n:8},
       {g:'string-echo', t:'스포르찬도 폭탄벌레 폭발 5번 피하기', m:st('stringecho.v1', 'sfzDodge'), n:5},
+      {g:'ink-garden', t:'망원경으로 멀리 있는 얼룩 60마리 지우기', m:st('inkgarden.v2', 'spyKills'), n:60},
+      {g:'metronome', t:'유리 몸을 켜고 곡 4개 완주하기', m:st('metrorun.v1', 'glassPasses'), n:4},
+      {g:'workshop', t:'따끈한 보온병으로 체력 60 채우기', m:st('workshop.v1', 'thermosHeal'), n:60},
+      {g:'one-stroke', t:'만보기 눈금 1개 더 넘기기', m:st('onestroke.v1', 'pedoMarks'), n:1},
       {g:'one-stroke', t:'다시 반짝 5번 하기', m:st('onestroke.v1', 'revisits'), n:5},
       {g:'string-echo', t:'템포 지휘봉 요정 5마리 쓰러뜨리기', m:st('stringecho.v1', 'conductors'), n:5},
       {g:'one-stroke', t:'오늘의 행운 물건을 서로 다른 3일 채우기', m:st('onestroke.v1', 'luckyDays'), n:3},
@@ -1009,6 +1017,10 @@ h3{font-size:17px;margin:30px 4px 12px}
   (function(){
     const box = document.getElementById('news'); if(!box) return;
     const NEWS = [
+      {id:389, g:'one-stroke', ic:'👣', t:'새 기록: 만보기', d:'청소 로봇이 지나간 칸이 500·1,000·2,000… 눈금을 넘을 때마다 힌트 +1'},
+      {id:388, g:'workshop', ic:'☕', t:'새 부적: 따끈한 보온병', d:'계단을 내려갈 때마다 체력 25% 회복 · 1/3 이하로 위급하면 35%'},
+      {id:387, g:'metronome', ic:'💎', t:'새 도전 옵션: 유리 몸', d:'놓칠 때 깎이는 체력이 두 배예요 · 동전 +20%'},
+      {id:386, g:'ink-garden', ic:'🔭', t:'새 보조: 망원경', d:'멀리(220 넘게) 있는 얼룩에게 피해 +14%(레벨마다 +6%) · 멀리서 지우면 가끔 조각 하나 더'},
       {id:385, g:'string-echo', ic:'💥', t:'새 적: 스포르찬도 폭탄벌레', d:'가까이 오면 빨갛게 부풀다 쾅 터져요 · 얼른 물러서거나 먼저 쓰러뜨려요'},
       {id:384, g:'starshard', ic:'🎯', t:'새 적: 조준 해골', d:'빨간 줄로 나를 따라 겨누다 줄이 멈추면 아주 빠른 화살을 쏴요 · 섬 3·4·5'},
       {id:383, g:'one-stroke', ic:'🧳', t:'새 기록: 오늘의 여행', d:'하루에 서로 다른 세계 3곳에서 방을 정리하면 힌트 +1'},

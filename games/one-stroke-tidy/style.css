@@ -350,6 +350,8 @@ body:has(#taBar:not([hidden])) #tip{margin-top:64px}
 .dayt .dt i{display:block;height:100%;min-width:4px;border-radius:7px;background:#FF9500}
 .dayt .dt.done i{background:#34C759}
 .dayt b{text-align:right;color:#1C1C1E;font-size:14px}
+.pedo .dt i{background:#5856D6}
+.dayt.pedo{grid-template-columns:1fr 64px}
 .tour{display:flex;flex-wrap:wrap;gap:6px;max-width:420px;margin-bottom:14px}
 .tour i{font-style:normal;font-size:12px;padding:5px 10px;border-radius:999px;background:rgba(60,60,67,.08);color:#6E6E73}
 .tour i.on{background:#E8F7EE;color:#1E8E4A;font-weight:700}

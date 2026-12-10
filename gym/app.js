@@ -1349,6 +1349,45 @@ function bindRun(v){ const out=$('#rcOut',v); if(!out) return;
     const T=p.reduce((a,x) => a*60+x,0); if(!(T>0)){ out.textContent=''; return; } const pc=T/d, kmh=d/(T/3600);
     out.innerHTML=`1km마다 <b>${paceTxt(pc)}</b> · 러닝머신 <b>${kmh.toFixed(1)}km/h</b> · 400m ${paceTxt(pc*.4)}${d>=10?` · 5km 지점 ${hms(pc*5)}`:''}`; };
   ['#rcD','#rcKm','#rcT'].forEach(q => $(q,v).addEventListener('input', calc)); calc(); }
+
+/* ---------- 기초 체력 측정: 근지구력·코어·하체·균형 4가지를 4~6주마다. gym.fit [{date, pu, pl, sts, bal}] · 기준은 나이·성별로 조정한 대략값 ---------- */
+const FIT=[
+  {k:'pu', n:'팔굽혀펴기', u:'회', how:'쉬지 않고 바른 자세로 할 수 있는 만큼. 힘들면 무릎 대고 해도 돼요(그날은 같은 방식으로 계속).', tm:null, max:150, ref:a => (settings.sex==='f'?.55:1)*Math.max(12, 36-(a-20)*.45), part:'상체 근지구력', mv:['pushup','kneepush']},
+  {k:'pl', n:'플랭크 버티기', u:'초', how:'팔꿈치를 어깨 아래, 몸을 일직선으로. 허리가 처지면 멈춰요.', tm:'up', max:900, ref:a => Math.max(50, 130-(a-20)*1.1), part:'코어', mv:['plank','deadbug']},
+  {k:'sts', n:'30초 앉았다 일어서기', u:'회', how:'의자에 팔짱 끼고 앉았다가 무릎을 다 펴고 일어서기를 30초 동안 몇 번 하는지 세요.', tm:'down30', max:60, ref:a => Math.max(12, 22-(a-20)*.16), part:'하체', mv:['squat','lunge']},
+  {k:'bal', n:'한 발 서기 (눈 감고)', u:'초', how:'손을 허리에, 한 발을 들고 눈을 감아요. 발이 움직이거나 눈을 뜨면 멈춰요. 잘 안 되는 쪽으로 재요.', tm:'up', max:300, ref:a => Math.max(6, 32-(a-20)*.55), part:'균형', mv:['lunge','bulgarian']},
+];
+S.fit=LS.get('fit', []);
+const fitAge=() => +settings.age||30;
+const fitPct=(f,v) => Math.max(0, Math.min(130, Math.round(v/f.ref(fitAge())*100)));
+function fitScore(r){ const L=FIT.filter(f => r[f.k]!=null); return L.length?Math.round(L.reduce((a,f) => a+Math.min(100,fitPct(f,r[f.k])),0)/L.length):null; }
+function fitCardHtml(){ const L=S.fit, last=L[L.length-1];
+  const lv=p => p>=100?['좋아요','l2']:p>=70?['보통','l1']:['더 키워요','l0'];
+  const rows=FIT.map(f => { const vs=L.map(x => x[f.k]).filter(x => x!=null), cur=vs[vs.length-1]; if(cur==null) return `<div class="ft-row"><span>${f.n}</span><b>-</b><i class="ft-bar"></i><small></small></div>`;
+    const p=fitPct(f,cur), d=vs.length>1?cur-vs[0]:null, [w,c]=lv(p);
+    return `<div class="ft-row"><span>${f.n}</span><b>${cur}<em>${f.u}</em></b><i class="ft-bar"><u style="width:${Math.min(100,p/1.3)}%" class="${c}"></u><s style="left:${100/1.3}%"></s></i><small class="${d==null||!d?'':d>0?'dn':'up'}">${d==null||!d?w:(d>0?'+':'')+d+f.u}</small></div>`; }).join('');
+  const sc=last?fitScore(last):null, prev=L.length>1?fitScore(L[L.length-2]):null, age=last?Math.round((parseYmd(today())-parseYmd(last.date))/864e5):0;
+  const weak=last?FIT.filter(f => last[f.k]!=null).map(f => ({f, p:fitPct(f,last[f.k])})).filter(x => x.p<100).sort((a,b) => a.p-b.p).slice(0,2):[];
+  return `<div class="card ft-card"><div class="spread"><h2>기초 체력 측정 ${tip('도구 없이 하는 4가지 측정이에요. 막대의 세로 선이 내 나이·성별에 맞춘 대략적인 "좋음" 기준이에요(정식 체력 검사 기준은 아니에요). 4~6주마다 같은 방법으로 재면 변화가 보여요. 아프면 멈추고, 이 기기에만 저장돼요.')}</h2><button class="btn sm primary" id="ftAdd">${ico('plus')}재기</button></div>
+    ${L.length?`${sc!=null?`<div class="ft-sc"><b>${sc}<em>점</em></b><span>${fmtDay(last.date)}${prev!=null?` · 지난번 ${prev}점 ${sc>prev?'▲':sc<prev?'▼':''}`:''}${age>=42?' · <b>다시 잴 때가 됐어요</b>':''}</span></div>`:''}<div class="ft-rows">${rows}</div>
+      ${weak.length?`<div class="fx-weak">${weak.map(w => `<div class="fx-w"><b>${w.f.part}</b><span>${w.f.mv.filter(k => EXK[k]).map(k => `<button class="chip" data-move="${k}">${esc(EXK[k].n)}</button>`).join('')}</span></div>`).join('')}</div>`:''}`
+      :'<p class="small muted" style="margin:6px 0 0">10분이면 재요. 타이머가 함께 있어요. 재 두면 어느 쪽을 더 키우면 좋을지 알려 주고, 다음부터 변화를 보여 줘요.</p>'}</div>`; }
+function fitSheet(){ const d=today(), st={iv:null};
+  openSheet(`<h2>기초 체력 측정</h2><p class="sub">${fmtDay(d)} · 몸을 3~5분 데운 뒤, 측정 사이에 1~2분 쉬어요. 못 한 칸은 비워 둬요</p><div class="fx-form">${FIT.map(f => { const r=[...S.fit].reverse().find(x => x[f.k]!=null);
+    return `<label class="f"><span class="lt">${f.n} (${f.u})</span><small class="muted">${f.how}</small><span class="ft-in"><input type="number" inputmode="numeric" min="0" max="${f.max}" data-ft="${f.k}" placeholder="${r?'지난번 '+r[f.k]:''}">${f.tm?`<button type="button" class="btn sm" data-ftt="${f.k}">${ico('timer')}${f.tm==='down30'?'30초':'재기'}</button>`:''}</span></label>`; }).join('')}</div>
+    <div class="foot"><button class="btn ghost" id="ftX">닫기</button><button class="btn primary" id="ftOk">${ico('check')}저장</button></div>`, sh => {
+    const stop=() => { clearInterval(st.iv); st.iv=null; $$('[data-ftt]',sh).forEach(b => { b.classList.remove('on'); b.innerHTML=`${ico('timer')}${FIT.find(f => f.k===b.dataset.ftt).tm==='down30'?'30초':'재기'}`; }); };
+    $$('[data-ftt]',sh).forEach(b => b.onclick = () => { const f=FIT.find(x => x.k===b.dataset.ftt), inp=$(`[data-ft="${f.k}"]`,sh);
+      if(st.iv&&st.k===f.k){ const sec=Math.round((Date.now()-st.t0)/1000); stop(); if(f.tm==='up') inp.value=sec; return; }
+      stop(); st.k=f.k; st.t0=Date.now(); b.classList.add('on'); navigator.vibrate&&navigator.vibrate(30);
+      st.iv=setInterval(() => { const e=(Date.now()-st.t0)/1000;
+        if(f.tm==='down30'){ const left=Math.max(0, 30-e); b.textContent=`${Math.ceil(left)}초 · 멈춤`; if(left<=0){ stop(); navigator.vibrate&&navigator.vibrate([80,60,80]); toast('30초 끝! 센 횟수를 적어 주세요'); inp.focus(); } }
+        else { b.textContent=`${Math.floor(e)}초 · 멈춤`; inp.value=Math.floor(e); } }, 200); });
+    $('#ftX',sh).onclick=() => { stop(); closeSheet(); };
+    $('#ftOk',sh).onclick=() => { const o={date:d}; let any=false; $$('[data-ft]',sh).forEach(i => { if(i.value==='') return; const f=FIT.find(x => x.k===i.dataset.ft), v=Math.round(+i.value); if(v>=0&&v<=f.max){ o[f.k]=v; any=true; } });
+      if(!any) return toast('한 칸 이상 적어 주세요'); stop(); const prev=S.fit.find(x => x.date===d); S.fit=S.fit.filter(x => x.date!==d).concat(prev?{...prev, ...o}:o).sort((a,b) => a.date<b.date?-1:1); LS.set('fit', S.fit);
+      closeSheet(); renderRecord(); gymBadges(); toast('기초 체력을 적었어요'); }; }); }
+function bindFit(v){ const b=$('#ftAdd',v); if(b) b.onclick=fitSheet; $$('.ft-card [data-move]',v).forEach(x => x.onclick = () => openMove(x.dataset.move)); }
 /* ---------- 몸 변화 사진: IndexedDB(gym-photos)에만 저장, 긴 변 1000px JPEG로 줄여요. 처음↔최근 밀어서 비교 ---------- */
 const PH={db:null};
 function phDb(){ if(PH.db) return Promise.resolve(PH.db); return new Promise((ok, no) => { const r=indexedDB.open('gym-photos', 1); r.onupgradeneeded=() => r.result.createObjectStore('p', {keyPath:'id'}); r.onsuccess=() => { PH.db=r.result; ok(PH.db); }; r.onerror=() => no(r.error); }); }
@@ -1420,6 +1459,7 @@ const GYM_BADGES=[
   {id:'lvmid', g:'중', n:'중급 근력', d:'근력 수준에서 중급 하나 이상', ok:() => Object.keys(LV_STD).some(k => { const x=lvFor(k); return x&&!x.none&&x.i>=2; })},
   {id:'flex3', g:'유', n:'유연성 점검 3번', d:'유연성 점검을 세 날 기록', ok:() => LS.get('flex',[]).length>=3, p:() => [LS.get('flex',[]).length, 3]},
   {id:'rhr7', g:'♥', n:'내 심장 알기', d:'쉬는 심박 7일 재기', ok:() => LS.get('rhr',[]).length>=7, p:() => [LS.get('rhr',[]).length, 7]},
+  {id:'fit3', g:'력', n:'체력 측정 3번', d:'기초 체력 측정을 세 날 기록', ok:() => LS.get('fit',[]).length>=3, p:() => [LS.get('fit',[]).length, 3]},
   {id:'plat1', g:'↗', n:'정체기 돌파', d:'제자리였던 동작에서 다시 신기록', ok:() => LS.get('platBreak',0)>=1},
   {id:'goal1', g:'🎯', n:'목표 달성', d:'동작 목표 하나 이루기', ok:() => Object.values(S.goals||{}).some(G => G.done)},
   {id:'first', g:'1', n:'첫 운동', d:'운동을 한 번 마쳐요', ok:() => S.logs.length>0},
@@ -1460,6 +1500,7 @@ function renderRecord(){
     ${loadCardHtml()}
     ${goalsCardHtml()}
     ${levelCardHtml()}
+    ${fitCardHtml()}
     ${flexCardHtml()}
     ${rhrCardHtml()}
     ${progCardHtml()}
@@ -1488,7 +1529,7 @@ function renderRecord(){
   $$('.gl-card [data-move]',v).forEach(b => b.onclick = () => openMove(b.dataset.move));
   $$('.ws-card [data-move]',v).forEach(b => b.onclick = () => openMove(b.dataset.move));
   $$('.plat-card [data-move]',v).forEach(b => b.onclick = () => openMove(b.dataset.move));
-  bindFlex(v); bindRhr(v);
+  bindFlex(v); bindRhr(v); bindFit(v);
   $$('.pg-card [data-move]',v).forEach(b => b.onclick = () => openMove(b.dataset.move));
   $$('[data-dl]',v).forEach(b => b.onclick = () => { const d=LS.get('deload',{}); d[b.dataset.dl]=addDays(today(), 6); LS.set('deload', d); toast('일주일 동안 추천 무게를 10% 낮출게요'); renderRecord(); });
   $$('[data-dlx]',v).forEach(b => b.onclick = () => { const d=LS.get('deload',{}); delete d[b.dataset.dlx]; LS.set('deload', d); renderRecord(); });
@@ -1875,7 +1916,7 @@ function renderLink(){
   $('#lkIcs',v).onclick = exportICS; $('#lkIcsIn',v).onclick = () => $('#icsIn').click();
   $('#csvBtn',v).onclick = () => $('#csvIn').click();
   $('#shareWk',v).onclick = () => { const st=weekStats(); shareText(`블레스 누크 운동방 이번 주: ${st.n}회, ${st.min}분, 운동량 ${num(st.vol)}kg`); };
-  $('#bkOut',v).onclick = () => { const data={app:'nook-gym', v:1, at:new Date().toISOString(), settings, rhr:S.rhr, flex:S.flex, logs:S.logs, meals:S.meals, water:S.water, weights:S.weights, health:S.health, sportCam:S.sportCam}; NL.download(`운동방-백업-${today()}.json`, JSON.stringify(data), 'application/json'); };
+  $('#bkOut',v).onclick = () => { const data={app:'nook-gym', v:1, at:new Date().toISOString(), settings, rhr:S.rhr, flex:S.flex, fit:S.fit, logs:S.logs, meals:S.meals, water:S.water, weights:S.weights, health:S.health, sportCam:S.sportCam}; NL.download(`운동방-백업-${today()}.json`, JSON.stringify(data), 'application/json'); };
   $('#bkIn',v).onclick = () => $('#backupIn').click();
   $('#csvSets',v).onclick = () => exportSetsCSV();
   $('#csvWeeks',v).onclick = () => exportWeeksCSV();
@@ -1909,7 +1950,7 @@ function importCSV(text){
 }
 function shareText(t){ if(navigator.share) navigator.share({text:t, url:'https://show0963-sudo.github.io/places/gym/'}).catch(() => {}); else (navigator.clipboard?navigator.clipboard.writeText(t):Promise.reject()).then(() => toast('복사했어요'), () => toast(t)); }
 $('#backupIn').onchange = async e => { const f=e.target.files[0]; e.target.value=''; if(!f) return; try { const d=JSON.parse(await f.text()); if(d.app!=='nook-gym') throw 0;
-  Object.assign(settings, d.settings||{}); saveSettings(); ['logs','meals','water','weights','health','sportCam','rhr','flex'].forEach(k => { if(d[k]){ S[k]=d[k]; LS.set(k, d[k]); } }); toast('백업을 불러왔어요'); render(); } catch(_){ toast('운동방 백업 파일이 아니에요'); } };
+  Object.assign(settings, d.settings||{}); saveSettings(); ['logs','meals','water','weights','health','sportCam','rhr','flex','fit'].forEach(k => { if(d[k]){ S[k]=d[k]; LS.set(k, d[k]); } }); toast('백업을 불러왔어요'); render(); } catch(_){ toast('운동방 백업 파일이 아니에요'); } };
 
 /* ---------- 처음 설정 ---------- */
 function openSetup(){
