@@ -702,6 +702,8 @@ h3{font-size:17px;margin:30px 4px 12px}
       {g:'metronome', t:'눈덩이 음표 2번 완벽으로 맞히기', m:st('metrorun.v1', 'snowNotes'), n:2},
       {g:'workshop', t:'체인 호이스트 1번 쓰기', m:st('workshop.v1', 'hoists'), n:1},
       {g:'one-stroke', t:'제자리 한 바퀴로 방 1곳 정리하기', m:st('onestroke.v1', 'loopRooms'), n:1},
+      {g:'starshard', t:'돌풍 해골의 돌풍 3번 비켜 가기', m:st('starshard.save.v1', 'galeDodge'), n:3},
+      {g:'string-echo', t:'페르마타 올빼미 앞에서 1번 꼼짝 않고 버티기', m:st('stringecho.v1', 'fermStill'), n:1},
       {g:'string-echo', t:'오스티나토 딱정벌레의 음표 셋 다 넘기 1번', m:st('stringecho.v1', 'ostDodge'), n:1},
       {g:'one-stroke', t:'처음부터 다시 3번 넘게 하고도 방 1개 끝내기', m:st('onestroke.v1', 'grits'), n:1},
       {g:'string-echo', t:'높은음자리표 자석 2번 밟기', m:st('stringecho.v1', 'clefs'), n:2},
@@ -984,6 +986,8 @@ h3{font-size:17px;margin:30px 4px 12px}
       {g:'metronome', t:'눈덩이 음표로 5,000점 모으기', m:st('metrorun.v1', 'snowPts'), n:5000},
       {g:'workshop', t:'체인 호이스트로 피해 60 주기', m:st('workshop.v1', 'hoistDmg'), n:60},
       {g:'one-stroke', t:'제자리 한 바퀴로 방 3곳 정리하기', m:st('onestroke.v1', 'loopRooms'), n:3},
+      {g:'starshard', t:'돌풍 해골 5마리 쓰러뜨리기', m:st('starshard.save.v1', 'gales'), n:5},
+      {g:'string-echo', t:'페르마타 올빼미 3마리 쓰러뜨리기', m:st('stringecho.v1', 'ferms'), n:3},
       {g:'string-echo', t:'오스티나토 딱정벌레 5마리 쓰러뜨리기', m:st('stringecho.v1', 'osts'), n:5},
       {g:'one-stroke', t:'끈기로 방 3개 끝내기', m:st('onestroke.v1', 'grits'), n:3},
       {g:'one-stroke', t:'먼지 다시 쌓인 방 6개 털기', m:st('onestroke.v1', 'dustRooms'), n:6},
@@ -1311,6 +1315,8 @@ h3{font-size:17px;margin:30px 4px 12px}
   (function(){
     const box = document.getElementById('news'); if(!box) return;
     const NEWS = [
+      {id:541, g:'string-echo', ic:'🦉', t:'새 적: 페르마타 올빼미', d:'무대 1·2·3에 나와요. ferm. 하고 눈을 크게 뜨면 1.3초 동안 지켜보는데, 그동안 움직이면 찔려요. 꼼짝 말고 서 있거나 눈 뜨기 전에 쓰러뜨려요.'},
+      {id:540, g:'starshard', ic:'💨', t:'새 적: 돌풍 해골', d:'섬 3·4·5에 나와요. 지팡이 앞으로 넓은 하늘색 띠를 그린 뒤 그 띠를 따라 돌풍을 불어 나를 멀리 날려 보내요. 띠가 넓으니 옆으로 크게 비켜요.'},
       {id:539, g:'workshop', ic:'⛓️', t:'새 이벤트: 체인 호이스트', d:'2층부터 나오는 방 이벤트예요. 주우면 6칸 안에서 체력이 가장 많은 적 하나(보스 포함)를 번쩍 들었다가 떨어뜨려 큰 피해를 주고, 보스가 아니면 한 턴 묶어 둬요.'},
       {id:538, g:'one-stroke', ic:'🔁', t:'새 기록: 제자리 한 바퀴', d:'끝 칸이 정해지지 않은 방을 출발 칸 바로 옆 칸에서 끝내면 그 방에 🔁 기록이 남아요. 서로 다른 방 3곳마다 힌트 +1. 정답 길과 다른 길을 찾아야 할 때가 많아요.'},
       {id:537, g:'metronome', ic:'⛄', t:'새 음표: 눈덩이', d:'눈사람이 올라탄 음표예요. 한 곡에서 눈덩이를 완벽으로 이어 맞힐수록 300, 600, 900…점으로 불어나요. 완벽이 아니거나 놓치면 다시 처음부터예요.'},
