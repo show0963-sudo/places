@@ -295,6 +295,32 @@ const B = {
     const bell = mesh(new THREE.SphereGeometry(0.78, 18, 10, 0, Math.PI * 2, 0, Math.PI * 0.55), bm, 0, 0.55, -0.02); bell.scale.y = 0.85; g.add(bell); g.add(mesh(new THREE.TorusGeometry(0.66, 0.05, 6, 24), glowM(k.c2 || 0x9fe0ff), 0, 0.55, -0.02, Math.PI / 2, 0, 0));
     const tents = []; for(let i = 0; i < 8; i++){ const a = i / 8 * Math.PI * 2; const t = new THREE.Group(); t.position.set(Math.cos(a) * 0.62, 0.52, Math.sin(a) * 0.62 - 0.02); const seg = mesh(new THREE.CylinderGeometry(0.035, 0.012, 0.75, 5), bm, 0, -0.38, 0); t.add(seg); t.userData.ph = i; g.add(t); tents.push(t); }
     if(k.big) g.scale.setScalar(1.3); g.userData.efx = t => { tents.forEach(x => { x.rotation.x = Math.sin(t * 2 + x.userData.ph) * 0.3; x.rotation.z = Math.cos(t * 1.7 + x.userData.ph) * 0.25; }); bell.scale.y = 0.85 + Math.sin(t * 2) * 0.05; }; return { bone: 'head', obj: g, glint: true }; },
+  // 비행 모자: 귀덮개 달린 가죽 모자와 턱끈, 이마의 날개 휘장
+  windcap: (k) => { const g = new THREE.Group(); const m = M(k.c || 0x8a5a3a, { roughness: 0.85 }); const m2 = M(k.c2 || 0xffc8a0); const gd = M(0xe8c060, { metalness: 0.6, roughness: 0.3 });
+    const cap = mesh(new THREE.SphereGeometry(0.66, 18, 10, 0, Math.PI * 2, 0, Math.PI * 0.5), m, 0, 0.42, -0.04); cap.scale.set(1, 0.95, 1.05); g.add(cap);
+    for(const sd of [-1, 1]){ const flap = mesh(new THREE.BoxGeometry(0.12, 0.42, 0.34), m, sd * 0.6, 0.25, 0.02, 0, 0, sd * 0.12); g.add(flap); g.add(mesh(new THREE.CylinderGeometry(0.11, 0.11, 0.04, 10), m2, sd * 0.67, 0.28, 0.02, 0, 0, Math.PI / 2)); }
+    g.add(mesh(new THREE.TorusGeometry(0.62, 0.05, 5, 22, Math.PI), m2, 0, 0.47, 0.05, 0, 0, 0)); 
+    const badge = new THREE.Group(); badge.add(mesh(new THREE.OctahedronGeometry(0.07, 0), gd)); for(const sd of [-1, 1]) badge.add(mesh(new THREE.BoxGeometry(0.22, 0.04, 0.02), gd, sd * 0.13, 0.02, 0, 0, 0, sd * -0.25)); badge.position.set(0, 0.72, 0.5); badge.rotation.x = -0.5; g.add(badge);
+    return { bone: 'head', obj: g }; },
+  // 연: 등 뒤 하늘에 떠 있는 마름모 연과 나풀대는 꼬리 리본(작게 옵션)
+  kite: (k) => { const g = new THREE.Group(); const a = M(k.c || 0xff7aa8, { roughness: 0.6 }); a.side = THREE.DoubleSide; const b = M(k.c2 || 0x7ad8ff, { roughness: 0.6 }); b.side = THREE.DoubleSide; const stick = M(0x8a6a4a);
+    const kite = new THREE.Group(); const tri = (x1, y1, x2, y2, m) => { const sh = new THREE.Shape(); sh.moveTo(0, 0); sh.lineTo(x1, y1); sh.lineTo(x2, y2); sh.lineTo(0, 0); return new THREE.Mesh(new THREE.ShapeGeometry(sh), m); };
+    kite.add(tri(0, 0.55, -0.38, 0, a)); kite.add(tri(0, 0.55, 0.38, 0, b)); kite.add(tri(-0.38, 0, 0, -0.75, b)); kite.add(tri(0.38, 0, 0, -0.75, a));
+    kite.add(mesh(new THREE.CylinderGeometry(0.015, 0.015, 1.3, 4), stick, 0, -0.1, 0.01)); kite.add(mesh(new THREE.CylinderGeometry(0.015, 0.015, 0.76, 4), stick, 0, 0, 0.01, 0, 0, Math.PI / 2));
+    const tail = []; for(let i = 0; i < 4; i++){ const bow = new THREE.Group(); bow.add(mesh(new THREE.ConeGeometry(0.06, 0.12, 3), i % 2 ? a : b, -0.05, 0, 0, 0, 0, Math.PI / 2)); bow.add(mesh(new THREE.ConeGeometry(0.06, 0.12, 3), i % 2 ? a : b, 0.05, 0, 0, 0, 0, -Math.PI / 2)); bow.position.set(0, -0.85 - i * 0.18, 0); kite.add(bow); tail.push(bow); }
+    kite.position.set(0.72, 1.45, -0.4); kite.rotation.set(-0.2, -0.35, -0.35); kite.scale.setScalar(1.15); g.add(kite);
+    const strM = new THREE.LineBasicMaterial({ color: 0xfff8f0, transparent: true, opacity: 0.8 }); const str = new THREE.Line(new THREE.BufferGeometry().setFromPoints([new THREE.Vector3(0.7, 0.85, -0.4), new THREE.Vector3(0.3, -0.2, -0.2)]), strM); g.add(str);
+    g.add(mesh(new THREE.CylinderGeometry(0.07, 0.07, 0.12, 8), M(0xc89a5a), 0.3, -0.2, -0.2, 0, 0, Math.PI / 2));
+    if(k.small){ g.scale.setScalar(0.75); }
+    g.userData.efx = t => { kite.position.y = 1.45 + Math.sin(t * 1.3) * 0.08; kite.rotation.z = -0.35 + Math.sin(t * 0.9) * 0.15; tail.forEach((x, i) => { x.position.x = Math.sin(t * 3 + i * 0.8) * 0.06 * (i + 1); }); };
+    return { bone: 'chest', obj: g, glint: true }; },
+  // 번개 구름: 머리 위 뭉게구름과 아래로 번쩍이는 번개(작게·크게 옵션)
+  stormcloud: (k) => { const g = new THREE.Group(); const cm = M(k.c || 0xe8ecf4, { roughness: 0.9 }); const bolt = glowM(k.c2 || 0xffe060);
+    for(const [x, y, z, r] of [[0, 1.15, 0, 0.32], [0.3, 1.08, 0.05, 0.24], [-0.3, 1.08, -0.02, 0.26], [0.1, 1.3, -0.08, 0.22], [-0.12, 1.05, 0.22, 0.2]]) g.add(mesh(new THREE.IcosahedronGeometry(r, 0), cm, x, y, z));
+    const bl = new THREE.Group(); const sh = new THREE.Shape(); sh.moveTo(0, 0); sh.lineTo(0.12, -0.18); sh.lineTo(0.04, -0.18); sh.lineTo(0.14, -0.4); sh.lineTo(-0.04, -0.14); sh.lineTo(0.04, -0.14); sh.lineTo(-0.04, 0); const bm = new THREE.Mesh(new THREE.ExtrudeGeometry(sh, { depth: 0.04, bevelEnabled: false }), bolt); bl.add(bm); bl.position.set(0.32, 0.92, 0.12); g.add(bl);
+    if(k.small) g.scale.setScalar(0.8); if(k.big) g.scale.setScalar(1.25);
+    g.userData.efx = t => { const f = Math.sin(t * 7) > 0.6 || Math.sin(t * 2.3) > 0.95; bl.visible = f; g.position.y = Math.sin(t * 1.5) * 0.04; };
+    return { bone: 'head', obj: g, glint: true }; },
   // 고글: 이마 위로 올린 두 렌즈와 머리끈
   goggles: (k) => { const g = new THREE.Group(); const m = M(k.c || 0x8a6a3a, { metalness: 0.5, roughness: 0.4 }); const strap = M(0x3a2a22);
     const st = mesh(new THREE.TorusGeometry(0.6, 0.07, 6, 24), strap, 0, 0.62, -0.04, Math.PI / 2 - 0.3, 0, 0); g.add(st);
