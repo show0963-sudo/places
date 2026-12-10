@@ -105,6 +105,8 @@ const ACH = [
   {id:'oneBoss', name:'숨 참고 끝까지', desc:'한 번에 끝을 켜고 보스 곡을 완주해요'},
   {id:'hispeed1', name:'급류 타기', desc:'빠른 흐름을 켜고 곡을 완주해요'},
   {id:'hispeedS', name:'번개 눈썰미', desc:'빠른 흐름을 켜고 S 등급'},
+  {id:'release20', name:'깔끔한 손끝', desc:'떼기 음표를 박자에 맞춰 떼기 누적 20번'},
+  {id:'release8', name:'떼는 것도 연주', desc:'한 곡에서 떼기 음표 8번을 박자에 맞춰 떼기'},
   {id:'gliss10', name:'미끄러지는 활', desc:'글리산도 음표를 끝까지 이어 누르기 누적 10번'},
   {id:'sof15', name:'흐름을 타는 귀', desc:'변속 구간을 놓침 없이 누적 15번 지나요'},
   {id:'trill10', name:'떨리는 손끝', desc:'트릴 음표를 목표만큼 번갈아 두드리기 누적 10번'},
@@ -386,6 +388,8 @@ function gimmicks(T, b0, energy, d){
   }
   if(fe.stage >= 4) for(const n of inBar){ if(!n.len || n.len < 1 || n.roll || n.mate || n.flip || n.gliss || n.echoOf || n.echoSrc) continue; const h = Math.abs(Math.sin(n.beat * 53.17 + 7.7) * 43758.5453) % 1; if(h >= (d === 1 ? .3 : .42)) continue; // 글리산도: 긴 음표가 가운데서 반대 줄로 미끄러져요(r() 안 씀)
     const gt = n.t + (n.tl - n.t) * .5, gl = 1 - n.lane; if(T.notes.some(o => o !== n && o.lane === gl && o.t > gt - .35 && o.t < n.tl + .3) || T.notes.some(o => o !== n && o.lane === n.lane && o.t > n.t && o.t < n.tl + .3)) continue; n.gliss = true; n.gt = gt; n.glane = gl; }
+  if(fe.stage >= 3) for(const n of inBar){ if(!n.len || n.len < .5 || n.roll || n.mate || n.flip || n.gliss || n.echoOf || n.echoSrc) continue; const h = Math.abs(Math.sin(n.beat * 71.31 + 2.9) * 43758.5453) % 1; if(h >= (d === 1 ? .28 : .4)) continue; // 떼기 음표: 긴 음표 끝을 박자에 맞춰 손을 떼요(r() 안 씀)
+    if(T.notes.some(o => o !== n && o.lane === n.lane && o.t > n.tl - .05 && o.t < n.tl + .35)) continue; n.rel = true; }
   if(fe.stage >= 3 && b0 >= 8 && b0 % 8 === 0){ const h = Math.abs(Math.sin(b0 * 31.71 + 5.3) * 43758.5453) % 1; // 변속 구간: 네 박 동안 흐름만 느려지거나 빨라져요(판정 시간은 그대로, r() 안 씀)
     if(h < (d === 1 ? .3 : .42) && !(T.sofs || []).some(z => z.b0 > b0 - 12)){ (T.sofs = T.sofs || []).push({b0, t0:beatTime(T, b0), t1:beatTime(T, b0 + 4), k:h < (d === 1 ? .15 : .21) ? SOF_SLOW : SOF_FAST}); } }
   if(fe.stage >= 4 && r() < (d === 1 ? .22 : .32)){ // 별자리: 번호 붙은 음표 셋을 모두 좋아요 이상으로 이으면 큰 점수
@@ -500,6 +504,7 @@ function startTempo(bpm){
   cur = {si:0, gi:-1, diff:0, song:{name:'박자 훈련 · ' + bpm + ' BPM', bpm}, stage:STAGES[0], bpm};
   mode = 'tempo'; begin(buildTempo(bpm));
 }
+const REL_WIN = .15; // 떼기 음표 허용 폭(초)
 function begin(track){
   audio(); T = track; T.ei = 0; T.ni = 0;
   { const tk = modOn('tight') ? TIGHT_K : 1; WIN.p = .055 * tk; WIN.g = .1 * tk; WIN.o = .15 * tk; } // 좁은 판정: 판정 폭 0.7배
@@ -699,6 +704,13 @@ function update(dt){
       if(now >= n.tl){ n.holding = false; n.tailDone = true; const ok = n.rollN >= n.rollNeed; hit({...n}, ok ? 'p' : 'g', 0);
         if(ok){ pts += 500; save.stats.rolls = (save.stats.rolls || 0) + 1; if(save.stats.rolls >= 15) grant('roll15'); if(n.rollN >= n.rollNeed * 2) grant('rollMad'); if(n.trill){ save.stats.trills = (save.stats.trills || 0) + 1; if(save.stats.trills >= 10) grant('trill10'); } pops.push({s:`${n.trill ? '트릴' : '연타'} ${n.rollN}번 · +500`, t:.9, max:.9}); }
         else pops.push({s:`연타 ${n.rollN}/${n.rollNeed}`, t:.7, max:.7}); }
+      continue; }
+    if(n.holding && n.rel){ // 떼기 음표: 끝 박자 ±REL_WIN 안에 떼면 완벽 떼기, 너무 일찍 떼면 놓침, 끝까지 붙들면 좋아요
+      let held = pressed[n.lane]; if(auto){ held = now < n.tl; pressed[n.lane] = held; }
+      if(!held){ n.holding = false; n.tailDone = true;
+        if(now < n.tl - REL_WIN){ miss(n, true); if(state !== 'play') return; }
+        else { hit({...n, beat:n.beat}, 'p', 0); pts += 300; save.stats.releases = (save.stats.releases || 0) + 1; if(save.stats.releases >= 20) grant('release20'); T.relN = (T.relN || 0) + 1; if(T.relN >= 8) grant('release8'); pops.push({s:'깔끔한 떼기! +300', t:.7, max:.7}); fx.push({ring:true, x:hitX(), y:laneY(n.lane), t:.35, max:.35, c:'#34C759'}); } }
+      else if(now >= n.tl + REL_WIN){ n.holding = false; n.tailDone = true; hit({...n}, 'g', 0); pops.push({s:'조금 늦게 뗐어요', t:.6, max:.6}); }
       continue; }
     if(n.holding){
       const cl = n.gliss && now >= n.gt ? n.glane : n.lane, held = pressed[cl] || (n.gliss && now >= n.gt && now < n.gt + GLISS_GRACE && pressed[n.lane]) || (n.gliss && now < n.gt && now > n.gt - GLISS_GRACE && pressed[n.glane]);
@@ -1092,6 +1104,7 @@ function drawNotes(now, sp, stage){
       const x2 = hx + flowDt(n.tl - now) * sp, xs = n.holding ? hx : x;
       ctx.fillStyle = n.lane ? 'rgba(255,159,28,.35)' : hexA(stage.acc, .3); roundRect(xs, y - 9, Math.max(0, x2 - xs), 18, 9); ctx.fill();
       ctx.fillStyle = n.lane ? '#FF9F1C' : stage.acc; ctx.beginPath(); ctx.arc(x2, y, 9, 0, TAU); ctx.fill();
+      if(n.rel){ ctx.fillStyle = '#fff'; ctx.strokeStyle = '#34C759'; ctx.lineWidth = 3; ctx.beginPath(); ctx.arc(x2, y, 12, 0, TAU); ctx.fill(); ctx.stroke(); ctx.strokeStyle = '#1E8E3E'; ctx.lineWidth = 2.6; ctx.lineCap = 'round'; ctx.beginPath(); ctx.moveTo(x2, y + 5); ctx.lineTo(x2, y - 5); ctx.moveTo(x2 - 4, y - 1); ctx.lineTo(x2, y - 5); ctx.lineTo(x2 + 4, y - 1); ctx.stroke(); }
       if(n.holding){ ctx.fillStyle = '#fff'; ctx.beginPath(); ctx.arc(hx, y, 12, 0, TAU); ctx.fill(); continue; }
     }
     if(n.j) continue;
@@ -1143,7 +1156,7 @@ function drawNotes(now, sp, stage){
   }
   for(let i = T.ni; i < T.notes.length; i++){ const n = T.notes[i]; if(n.t - now > 2.6) break; if(n.ghost && !T.ghostTold){ T.ghostTold = true; if(!save.stats.ghostSeen){ save.stats.ghostSeen = 1; pops.push({s:'별빛 음표는 사라져도 박자대로 눌러요', t:2, max:2}); } } }
   for(let i = T.ni; i < T.notes.length; i++){ const n = T.notes[i]; if(n.t - now > 2.4) break; if(n.flip && !T.flipTold){ T.flipTold = true; if(!save.stats.flipSeen){ save.stats.flipSeen = 1; pops.push({s:'보라 시소 음표는 마지막에 반대 줄로 뒤집혀요', t:2, max:2}); } } }
-  for(let i = T.ni; i < T.notes.length; i++){ const n = T.notes[i]; if(n.t - now > 2.4) break; if(n.roll && !T.rollTold){ T.rollTold = true; if(!save.stats.rollSeen){ save.stats.rollSeen = 1; pops.push({s:'빨간 띠는 연타 음표예요 · 끝날 때까지 여러 번 두드려요', t:2.4, max:2.4}); } } if(n.gliss && !T.glissTold){ T.glissTold = true; if(!save.stats.glissSeen){ save.stats.glissSeen = 1; pops.push({s:'파란 비스듬한 띠는 글리산도예요 · 누르고 있다가 꺾이는 곳에서 반대 줄로 옮겨 눌러요', t:2.6, max:2.6}); } } if(n.trill && !T.trillTold){ T.trillTold = true; if(!save.stats.trillSeen){ save.stats.trillSeen = 1; pops.push({s:'보라 띠는 트릴이에요 · 두 줄을 번갈아 두드려요', t:2.4, max:2.4}); } } if(n.comet && !T.cometTold){ T.cometTold = true; if(!save.stats.cometSeen){ save.stats.cometSeen = 1; pops.push({s:'혜성 음표는 빠르게 오다 확 느려져요 · 박자대로 눌러요', t:2.2, max:2.2}); } } if(n.heart && !T.heartTold){ T.heartTold = true; if(!save.stats.heartSeen){ save.stats.heartSeen = 1; pops.push({s:'하트 음표를 좋아요 이상으로 누르면 체력이 차요', t:2, max:2}); } } if(n.mate && !T.pairTold){ T.pairTold = true; if(!save.stats.pairSeen){ save.stats.pairSeen = 1; pops.push({s:'금빛 현으로 이어진 쌍음은 두 줄을 함께 눌러요', t:2, max:2}); } } }
+  for(let i = T.ni; i < T.notes.length; i++){ const n = T.notes[i]; if(n.t - now > 2.4) break; if(n.roll && !T.rollTold){ T.rollTold = true; if(!save.stats.rollSeen){ save.stats.rollSeen = 1; pops.push({s:'빨간 띠는 연타 음표예요 · 끝날 때까지 여러 번 두드려요', t:2.4, max:2.4}); } } if(n.rel && !T.relTold){ T.relTold = true; if(!save.stats.relSeen){ save.stats.relSeen = 1; pops.push({s:'초록 화살표 끝은 떼기 음표예요 · 끝 박자에 맞춰 손을 떼요', t:2.4, max:2.4}); } } if(n.gliss && !T.glissTold){ T.glissTold = true; if(!save.stats.glissSeen){ save.stats.glissSeen = 1; pops.push({s:'파란 비스듬한 띠는 글리산도예요 · 누르고 있다가 꺾이는 곳에서 반대 줄로 옮겨 눌러요', t:2.6, max:2.6}); } } if(n.trill && !T.trillTold){ T.trillTold = true; if(!save.stats.trillSeen){ save.stats.trillSeen = 1; pops.push({s:'보라 띠는 트릴이에요 · 두 줄을 번갈아 두드려요', t:2.4, max:2.4}); } } if(n.comet && !T.cometTold){ T.cometTold = true; if(!save.stats.cometSeen){ save.stats.cometSeen = 1; pops.push({s:'혜성 음표는 빠르게 오다 확 느려져요 · 박자대로 눌러요', t:2.2, max:2.2}); } } if(n.heart && !T.heartTold){ T.heartTold = true; if(!save.stats.heartSeen){ save.stats.heartSeen = 1; pops.push({s:'하트 음표를 좋아요 이상으로 누르면 체력이 차요', t:2, max:2}); } } if(n.mate && !T.pairTold){ T.pairTold = true; if(!save.stats.pairSeen){ save.stats.pairSeen = 1; pops.push({s:'금빛 현으로 이어진 쌍음은 두 줄을 함께 눌러요', t:2, max:2}); } } }
 }
 // 별빛 음표: 1.3초 전부터 흐려져서 0.45초 전엔 거의 안 보여요(맞히는 순간 다시 반짝)
 function ghostA(n, now){ const left = n.t - now; return left > 1.3 ? 1 : left < .45 ? .1 : .1 + (left - .45) / .85 * .9; }

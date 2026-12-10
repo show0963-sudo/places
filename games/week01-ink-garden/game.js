@@ -55,6 +55,7 @@ const ICON = {
   thorn:'<circle cx="12" cy="12" r="4.2" fill="currentColor"/><path d="M12 2v5M12 17v5M2 12h5M17 12h5M5 5l3.5 3.5M15.5 15.5L19 19M19 5l-3.5 3.5M8.5 15.5L5 19" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>',
   shield:'<path d="M12 2l8 3v6c0 5-3.5 9-8 11-4.5-2-8-6-8-11V5z" fill="currentColor"/><circle cx="12" cy="11" r="3.2" fill="#fff" opacity=".85"/>',
   still:'<circle cx="12" cy="12" r="3" fill="currentColor"/><circle cx="12" cy="12" r="6.5" fill="none" stroke="currentColor" stroke-width="1.6"/><circle cx="12" cy="12" r="10" fill="none" stroke="currentColor" stroke-width="1.2" opacity=".6"/>',
+  palette:'<path d="M12 3a9 9 0 1 0 0 18c1.4 0 2-1 1.6-2.1-.5-1.3.4-2.4 1.7-2.4H18a3 3 0 0 0 3-3c0-5.5-4-10.5-9-10.5z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/><circle cx="7.5" cy="11" r="1.4" fill="currentColor"/><circle cx="10.5" cy="7" r="1.4" fill="currentColor"/><circle cx="15" cy="7.5" r="1.4" fill="currentColor"/>',
   lamp:'<path d="M9 3h6l3 8H6z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/><path d="M12 11v7M8 21h8" stroke="currentColor" stroke-width="2" stroke-linecap="round"/><path d="M7 14l-2 2M17 14l2 2" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/>',
   trail:'<ellipse cx="8" cy="15" rx="3" ry="4.5" fill="currentColor"/><ellipse cx="16" cy="8" rx="3" ry="4.5" fill="currentColor"/><circle cx="5" cy="9" r="1.3" fill="currentColor"/><circle cx="13" cy="2.6" r="1.3" fill="currentColor"/>',
   sharpen:'<path d="M4 20l3-7 9-9 4 4-9 9z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/><path d="M4 20l3-1.2L5.2 17z" fill="currentColor"/><path d="M14 6l4 4" stroke="currentColor" stroke-width="1.6"/>',
@@ -132,6 +133,7 @@ const PASSIVES = {
   thorn: {name:'먹물 가시', desc:'맞으면 몸에서 먹물 가시가 터져 둘레 얼룩을 되갚아 밀쳐 내요 (레벨마다 더 넓고 세게, 받은 피해만큼 더 아파요)'},
   still: {name:'고요한 먹', desc:'잠깐 멈춰 서면 발밑에 먹물 샘이 번져 둘레 얼룩을 지우고 체력을 조금 채워요 (레벨마다 넓고 세게)'},
   trail: {name:'먹물 발자국', desc:'대시한 자리에 먹 자국이 남아 밟은 얼룩을 지워요 (레벨마다 피해·크기 +)'},
+  palette:{name:'물감 팔레트', desc:'조각을 주울 때마다 팔레트가 차요. 가득 차면 둘레에 무지개 물감 파동이 퍼져 얼룩을 지우고 밀쳐 내요 (레벨마다 빨리 차고 더 세게)'},
   lamp:  {name:'스탠드 불빛', desc:'가까이 비춘 얼룩이 받는 피해 +10%, 레벨마다 +6% · 불빛 안에서 지운 얼룩은 조각을 조금 더 떨어뜨려요'},
 };
 const MAX_W = 5, MAX_P = 5, SLOTS_W = 4, SLOTS_P = 4;
@@ -195,6 +197,8 @@ const ACH = [
   {id:'shellBack60', name:'뒤로 돌아가기', desc:'먹 등딱지 거북의 등 뒤를 누적 60번 때리기'},
   {id:'lamp1500', name:'밤샘 작업등', desc:'스탠드 불빛 안의 얼룩을 누적 1500번 때려요', ink:60},
   {id:'lampKill', name:'불빛 아래 대청소', desc:'한 판에 스탠드 불빛 안에서 얼룩 150마리를 지워요', ink:80},
+  {id:'palette40', name:'무지개 화가', desc:'물감 팔레트 파동을 누적 40번 퍼뜨려요', ink:60},
+  {id:'palBig', name:'한 폭의 그림', desc:'물감 팔레트 파동 한 번에 얼룩 12마리 이상 맞히기', ink:80},
   {id:'still200', name:'고요한 마음', desc:'고요한 먹 샘으로 얼룩을 누적 200번 지우기'},
   {id:'stillHeal', name:'움직이지 않는 산', desc:'한 판에 고요한 먹으로 체력 30 채우기'},
   {id:'thorn150', name:'먹물 가시', desc:'먹물 가시로 얼룩을 누적 150번 되갚기'},
@@ -678,6 +682,19 @@ function shave(e){
   for(let i = 0; i < 12; i++){ const a = Math.random() * TAU, sp = 120 + Math.random() * 160; parts.push({x:e.x, y:e.y, vx:Math.cos(a) * sp, vy:Math.sin(a) * sp, t:.5, max:.5, col:i % 3 ? '#D99A3E' : '#F7E2B5', r:rnd(3, 6)}); }
   save.stats.shaves = (save.stats.shaves || 0) + 1; if(n){ save.stats.shaveKills = (save.stats.shaveKills || 0) + n; if(save.stats.shaveKills >= 100) grantAch('shave100'); }
   shaving--;
+}
+// 물감 팔레트: 조각을 주우면 팔레트가 차고, 가득 차면 무지개 파동
+const PAL_COL = ['#FF5A7A', '#FFB52B', '#FFE14D', '#4CD08A', '#3FA7FF', '#9B6BFF'];
+const palNeed = () => Math.max(14, 34 - (P.p.palette || 0) * 4);
+function palFill(v){
+  P.pal = (P.pal || 0) + Math.min(3, v || 1); if(P.pal < palNeed()) return; P.pal = 0;
+  const lv = P.p.palette, R = (150 + lv * 12) * (P.areaMul || 1), dmg = 14 + lv * 8 + P.lv * 1.2; let n = 0;
+  PAL_COL.forEach((c, i) => bfx.push({ring:true, x:P.x, y:P.y, t:-i * .04, max:.5, r:R * (.6 + i * .08), col:c, w:5}));
+  for(let i = 0; i < 18; i++){ const a = i / 18 * TAU; parts.push({x:P.x, y:P.y, vx:Math.cos(a) * R * 2.6, vy:Math.sin(a) * R * 2.6, t:.35, max:.35, col:PAL_COL[i % 6], r:4}); }
+  for(const e of enemies){ if(e.dead) continue; const dx = e.x - P.x, dy = e.y - P.y, d = Math.hypot(dx, dy) || 1; if(d < R + e.r){ damage(e, e.boss ? dmg * .5 : dmg, dx / d * 380, dy / d * 380, 'palette'); n++; } }
+  save.stats.palWaves = (save.stats.palWaves || 0) + 1; if(save.stats.palWaves >= 40) grantAch('palette40');
+  if(n){ save.stats.palHits = (save.stats.palHits || 0) + n; if(n >= 12) grantAch('palBig'); }
+  texts.push({x:P.x, y:P.y - 40, v:n ? '무지개 ×' + n : '무지개!', t:.8, crit:n >= 8}); sfx('pickup');
 }
 function killEnemy(e){
   if(e.kind === 'decoy'){ e.dead = true; puff(e.x, e.y, '#B49BFF', 6, 140); return; } // 분신은 보상 없이 사라져요
@@ -1509,7 +1526,7 @@ function updatePickups(dt){
         for(const e of enemies) if(!e.boss && !e.elite && Math.hypot(e.x - P.x, e.y - P.y) < 600) damage(e, 9999);
         toast('먹지 폭탄이 터졌어요');
       }
-      else { P.xp += g.v * P.xpMul; sfx('pick'); }
+      else { P.xp += g.v * P.xpMul; sfx('pick'); if(P.p && P.p.palette) palFill(g.v); }
     }
   }
   gems = gems.filter(g => !g.got);
@@ -1910,6 +1927,7 @@ function draw(){
   for(const st of stains){ st.t -= 1 / 60; if(!vis(st.x, st.y, st.r * 2)) continue; ctx.globalAlpha = Math.min(.55, st.t / 8) * (st.col === '#2B2D33' || st.col === '#46474C' ? .6 : .75); if(TH === 'night'){ ctx.globalAlpha *= .35; ctx.globalCompositeOperation = 'lighter'; blit(glowSprite(st.col.length === 7 && st.col !== '#2B2D33' && st.col !== '#46474C' ? st.col : '#6A7CFF', 48), st.x, st.y, st.r / 30, st.r / 30, 0); ctx.globalCompositeOperation = 'source-over'; } else blit(stainSprite(TH === 'sumi' ? '#1E1E22' : st.col, st.r, st.v), st.x, st.y, 1, 1, st.a); }
   ctx.globalAlpha = 1; if(stains.length && stains[0].t <= 0) stains = stains.filter(s => s.t > 0);
   // 정령이 지나간 붓 자국
+  if(P.p && P.p.palette){ const k = Math.min(1, (P.pal || 0) / palNeed()); ctx.save(); ctx.lineWidth = 4; ctx.lineCap = 'round'; ctx.globalAlpha = .85; ctx.strokeStyle = 'rgba(0,0,0,.08)'; ctx.beginPath(); ctx.arc(P.x, P.y, 30, 0, TAU); ctx.stroke(); for(let i = 0; i < 6; i++){ const a0 = -Math.PI / 2 + i / 6 * TAU * k, a1 = -Math.PI / 2 + (i + 1) / 6 * TAU * k; ctx.strokeStyle = PAL_COL[i]; ctx.beginPath(); ctx.arc(P.x, P.y, 30, a0, a1); ctx.stroke(); } ctx.restore(); }
   if(P.p && P.p.lamp){ ctx.save(); const R = lampR(), g = ctx.createRadialGradient(P.x, P.y - 20, 10, P.x, P.y, R); g.addColorStop(0, TH === 'night' ? 'rgba(255,214,120,.16)' : 'rgba(255,196,80,.12)'); g.addColorStop(.75, TH === 'night' ? 'rgba(255,214,120,.06)' : 'rgba(255,196,80,.04)'); g.addColorStop(1, 'rgba(255,196,80,0)'); ctx.fillStyle = g; ctx.beginPath(); ctx.arc(P.x, P.y, R, 0, TAU); ctx.fill(); ctx.restore(); }
   if(P.stillOn){ ctx.save(); const R = STILL_R0 + (P.p.still || 1) * 14; const g = ctx.createRadialGradient(P.x, P.y, P.r, P.x, P.y, R); g.addColorStop(0, 'rgba(58,63,143,.28)'); g.addColorStop(1, 'rgba(58,63,143,0)'); ctx.fillStyle = g; ctx.beginPath(); ctx.arc(P.x, P.y, R, 0, TAU); ctx.fill();
     ctx.strokeStyle = 'rgba(58,63,143,.45)'; ctx.lineWidth = 2; for(let i = 0; i < 2; i++){ const k = (time * .8 + i * .5) % 1; ctx.globalAlpha = 1 - k; ctx.beginPath(); ctx.arc(P.x, P.y, P.r + (R - P.r) * k, 0, TAU); ctx.stroke(); } ctx.restore(); }
