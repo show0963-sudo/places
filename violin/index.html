@@ -640,6 +640,10 @@ body:not(.inst-piano) .fx-piano{display:none}body:not(.inst-fret) .fx-fret{displ
 .qt-set{display:flex;flex-wrap:wrap;gap:6px 10px;align-items:center;font-size:13px;margin:6px 0}.qt-set select{width:auto!important;padding:4px 6px}
 .qt-go{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-top:6px}.qt-go button{text-align:left;padding:8px 10px;border-radius:12px;border:0;background:var(--line);color:inherit;font:inherit;font-size:13px;cursor:pointer}.qt-go small{display:block;font-size:11px;opacity:.65}
 .qt-day{display:flex;gap:2px;height:14px;margin:4px 0 2px}.qt-day i{flex:1;border-radius:2px;background:rgba(52,199,89,.35)}.qt-day i.q{background:rgba(94,92,230,.45)}.qt-day i.now{outline:1.5px solid currentColor}
+.cn-in{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin:8px 0}.cn-in>*{min-width:0;width:100%;box-sizing:border-box}.cn-in #cnT,.cn-in #cnG{grid-column:1/-1}.cn-in button{grid-column:1/-1}
+.cn-it{padding:9px 11px;border-radius:14px;background:var(--line);margin-top:6px}.cn-it .top{display:flex;gap:8px;align-items:center}.cn-it .dd{font-size:12px;font-weight:700;padding:2px 8px;border-radius:999px;background:rgba(0,122,255,.2);white-space:nowrap}.cn-it .dd.soon{background:rgba(255,149,0,.28)}.cn-it .nm{font-weight:600;flex:1;min-width:0}
+.cn-it .meta{font-size:12px;opacity:.7;margin-top:2px}.cn-it .acts{display:flex;gap:6px;flex-wrap:wrap;margin-top:6px}.cn-it .acts button,.cn-it .acts a{font-size:12px;padding:3px 10px;border-radius:999px;background:rgba(127,127,127,.18);border:0;color:inherit;text-decoration:none;cursor:pointer}
+.cn-star{display:inline-flex;gap:2px}.cn-star button{background:none!important;border:0!important;box-shadow:none!important;width:auto!important;height:auto!important;min-width:0!important;min-height:0!important;border-radius:0!important;padding:0 2px!important;font-size:20px!important;line-height:1;color:#FFCC00;opacity:.3}.cn-star button.on{opacity:1}.cn-it input.cn-memo{width:100%;box-sizing:border-box;margin-top:6px;font-size:13px;border-radius:10px}.cn-it.ask{outline:1.5px solid rgba(255,149,0,.6)}
 .im-bar{display:flex;height:12px;border-radius:6px;overflow:hidden;background:rgba(120,120,128,.15);margin-top:10px}.im-bar i{display:block;height:100%}.im-bar .ct{background:#34C759}.im-bar .sc{background:#0A84FF}.im-bar .out{background:#FF9500}
 .iv-ans button.ok{background:rgba(52,199,89,.22)!important}.iv-ans button.no{background:rgba(255,59,48,.2)!important}
 .rhy-play{margin:4px 0 10px;padding:14px;border:1px solid var(--line);border-radius:16px;background:var(--bg)}
@@ -1635,6 +1639,11 @@ body:not(.inst-piano) .fx-piano{display:none}body:not(.inst-fret) .fx-fret{displ
   <div class="card qt-card" id="qtCard" style="margin-top:12px"><div class="card-head"><h2>조용한 시간 연습</h2><span class="hint" id="qtSum"></span></div>
     <p class="hint" data-help="이웃이 쉬는 밤·이른 아침을 '조용한 시간'으로 정해 두면, 지금 소리 내도 되는지 알려 주고 그 시간엔 소리 없이 할 수 있는 연습(악보 읽기·용어·운지·곡 구간 나누기)으로 바로 데려가요. 조용한 시간에 채점을 시작하면 하루 한 번 약음기를 챙겼는지 물어봐요.">밤·이른 아침엔 소리 없이 할 수 있는 연습으로 바꿔요.</p>
     <div id="qtBody"></div>
+  </div>
+  <div class="card cn-card" id="cnCard" style="margin-top:12px"><div class="card-head"><h2>연주회 다이어리</h2><span class="hint" id="cnSum"></span></div>
+    <p class="hint" data-help="가 볼 연주회를 적어 두면 며칠 남았는지 세고 캘린더(.ics)에 넣을 수 있어요. 프로그램 곡을 미리 들어 두면 훨씬 재미있어요. 다녀온 뒤엔 별점과 한 줄 느낌을 남기고, 마음에 든 곡은 '배우고 싶은 곡'에 바로 담을 수 있어요.">가 볼 연주회와 다녀온 연주회를 모아 둬요.</p>
+    <div class="cn-in"><input type="date" id="cnD" aria-label="날짜"><input type="time" id="cnTm" aria-label="시작 시각(선택)"><input type="text" id="cnT" maxlength="40" placeholder="공연 이름(예: 신년 음악회)" aria-label="공연 이름"><input type="text" id="cnW" maxlength="30" placeholder="연주자(선택)" aria-label="연주자"><input type="text" id="cnP" maxlength="30" placeholder="장소(선택)" aria-label="장소"><input type="text" id="cnG" maxlength="120" placeholder="곡, 쉼표로 나눠서(선택)" aria-label="프로그램 곡"><button id="cnAdd">추가</button></div>
+    <div id="cnBody"></div>
   </div>
   <div class="card cost-card" id="costCard" style="margin-top:12px"><div class="card-head"><h2>취미 지출</h2><span class="hint" id="costSum"></span></div>
     <p class="hint" data-help="레슨비·현·송진·악보·수리처럼 악기에 쓴 돈을 적으면 달마다 합계와 갈래별 비율, 연습 1시간에 든 돈을 보여 줘요. 이 기기에만 저장돼요.">레슨비·현·악보처럼 악기에 쓴 돈을 적어 둬요.</p>
@@ -3517,6 +3526,44 @@ $('#pnList').addEventListener('click',e=>{if(!piece)return;const ck=e.target.clo
   else if(dl){pnSave(piece.id,pnList(piece.id).filter(y=>y.id!==dl.dataset.pndel));pnRender()}
   else if(mm){const m=+mm.dataset.pnm,mx=(measures&&measures.length)||m;$('#secStart').value=m;$('#secEnd').value=Math.min(mx,m+3);onSectionChange();toast(`${m}~${Math.min(mx,m+3)}마디로 잡았어요`)}});
 window.__pn={render:pnRender,list:pnList};
+/* ---------- 연주회 다이어리: 가 볼·다녀온 연주회(vp.concerts [{id,d,tm,t,who,place,prog,star,memo}] 100개), D-n·캘린더(.ics)·미리 듣기, 다녀온 뒤 별점·한 줄·곡을 배우고 싶은 곡에 담기 ---------- */
+let CN_DEL=null;
+function cnList(){return LS.get('concerts',[])}
+function cnSave(L){LS.set('concerts',L.slice(-100));cnShow()}
+function cnDays(d){const a=new Date(todayKey()+'T00:00'),b=new Date(d+'T00:00');return Math.round((b-a)/864e5)}
+function cnYt(x){const q=(x.prog&&x.prog.length?x.prog.slice(0,2).join(' '):x.t)+(x.who?' '+x.who:'');return 'https://www.youtube.com/results?search_query='+encodeURIComponent(q)}
+function cnIcs(x){const pad=n=>String(n).padStart(2,'0'),dd=x.d.replace(/-/g,''),stamp=new Date().toISOString().replace(/[-:]/g,'').replace(/\.\d+/,'');
+  let st,en;if(x.tm){const[h,m]=x.tm.split(':').map(Number);st=`DTSTART:${dd}T${pad(h)}${pad(m)}00`;const e=new Date(`${x.d}T${x.tm}`);e.setMinutes(e.getMinutes()+120);en=`DTEND:${e.getFullYear()}${pad(e.getMonth()+1)}${pad(e.getDate())}T${pad(e.getHours())}${pad(e.getMinutes())}00`}
+  else{st=`DTSTART;VALUE=DATE:${dd}`;const e=new Date(x.d+'T00:00');e.setDate(e.getDate()+1);en=`DTEND;VALUE=DATE:${e.getFullYear()}${pad(e.getMonth()+1)}${pad(e.getDate())}`}
+  const desc=[x.who&&'연주: '+x.who,x.prog&&x.prog.length&&'곡: '+x.prog.join(', ')].filter(Boolean).join('\n');
+  return['BEGIN:VCALENDAR','VERSION:2.0','PRODID:-//Bless Nook//Practice//KO','CALSCALE:GREGORIAN','BEGIN:VEVENT',`UID:vp-cn-${x.id}@bless-nook`,`DTSTAMP:${stamp}`,st,en,`SUMMARY:${icsEsc('🎻 '+x.t)}`,x.place?`LOCATION:${icsEsc(x.place)}`:'',desc?`DESCRIPTION:${icsEsc(desc)}`:'',x.tm?'BEGIN:VALARM\r\nTRIGGER:-PT3H\r\nACTION:DISPLAY\r\nDESCRIPTION:연주회\r\nEND:VALARM':'','END:VEVENT','END:VCALENDAR'].filter(Boolean).join('\r\n')}
+function cnShow(){const box=$('#cnBody');if(!box)return;const L=cnList(),t=todayKey(),up=L.filter(x=>x.d>=t).sort((a,b)=>(a.d+(a.tm||'')<b.d+(b.tm||'')?-1:1)),past=L.filter(x=>x.d<t).sort((a,b)=>a.d<b.d?1:-1);
+  const yr=t.slice(0,4),py=past.filter(x=>x.d.startsWith(yr)),rated=past.filter(x=>x.star),avg=rated.length?rated.reduce((a,x)=>a+x.star,0)/rated.length:0;
+  $('#cnSum').textContent=up.length?`다음 공연 ${cnDays(up[0].d)?'D-'+cnDays(up[0].d):'오늘'}`:py.length?`올해 ${py.length}번 다녀옴`:'';
+  const wish=new Set(LS.get('wish',[]).map(w=>w.t));
+  const meta=x=>[x.tm,x.who,x.place].filter(Boolean).map(esc).join(' · ');
+  const del=x=>`<button data-cnx="${x.id}">${CN_DEL===x.id?'한 번 더 누르면 지워요':'지우기'}</button>`;
+  box.innerHTML=(up.length?`<h3 style="margin:10px 0 0">다가오는 공연</h3>${up.map(x=>{const n=cnDays(x.d);return`<div class="cn-it"><div class="top"><span class="dd${n<=7?' soon':''}">${n?'D-'+n:'오늘'}</span><span class="nm">${esc(x.t)}</span><span class="hint" style="font-size:12px">${+x.d.slice(5,7)}/${+x.d.slice(8)}</span></div>${meta(x)?`<div class="meta">${meta(x)}</div>`:''}${x.prog&&x.prog.length?`<div class="meta">🎼 ${x.prog.map(esc).join(', ')}</div>`:''}
+      <div class="acts"><button data-cnics="${x.id}">📅 캘린더에 넣기</button><a href="${cnYt(x)}" target="_blank" rel="noopener">🎧 미리 듣기</a>${del(x)}</div></div>`}).join('')}`:'')
+   +(past.length?`<h3 style="margin:12px 0 0">다녀온 공연 <span class="hint" style="font-size:12px;font-weight:400">올해 ${py.length}번${rated.length?` · 평균 ★${avg.toFixed(1)}`:''}</span></h3>${past.slice(0,8).map(x=>{const ws=(x.prog||[]).filter(p=>!wish.has(p));return`<div class="cn-it${!x.star&&cnDays(x.d)>=-14?' ask':''}"><div class="top"><span class="nm">${esc(x.t)}</span><span class="hint" style="font-size:12px">${x.d.slice(0,4)!==yr?x.d.slice(2,4)+'.':''}${+x.d.slice(5,7)}/${+x.d.slice(8)}</span></div>${meta(x)?`<div class="meta">${meta(x)}</div>`:''}
+      <div class="top" style="margin-top:4px"><span class="cn-star" role="group" aria-label="별점">${[1,2,3,4,5].map(v=>`<button class="${(x.star||0)>=v?'on':''}" data-cnstar="${x.id}:${v}" aria-label="별 ${v}개">★</button>`).join('')}</span>${!x.star?'<span class="hint" style="font-size:12px">어땠어요?</span>':''}</div>
+      <input class="cn-memo" data-cnmemo="${x.id}" maxlength="80" placeholder="한 줄 느낌·배운 점 (예: 2악장 활 쓰는 법이 인상적)" value="${esc(x.memo||'')}" aria-label="한 줄 느낌">
+      <div class="acts">${ws.length?`<button data-cnwish="${x.id}">🎻 곡 ${ws.length}개 배우고 싶은 곡에 담기</button>`:(x.prog&&x.prog.length?'<span class="hint" style="font-size:12px">곡은 모두 배우고 싶은 곡에 있어요</span>':'')}${del(x)}</div></div>`}).join('')}`:'')
+   +(!L.length?'<p class="hint" style="font-size:13px;margin:8px 0 0">아직 적은 공연이 없어요. 가 볼 연주회를 적어 두면 날짜를 세 드려요.</p>':'');}
+$('#cnAdd').onclick=()=>{const d=$('#cnD').value,t=$('#cnT').value.trim();if(!d)return toast('날짜를 골라 주세요');if(!t)return toast('공연 이름을 적어 주세요');
+  const prog=$('#cnG').value.split(/[,，]/).map(x=>x.trim()).filter(Boolean).slice(0,8);const L=cnList();
+  L.push({id:'c'+Date.now().toString(36),d,tm:$('#cnTm').value||'',t,who:$('#cnW').value.trim(),place:$('#cnP').value.trim(),prog,star:0,memo:''});['cnT','cnW','cnP','cnG','cnTm'].forEach(k=>$('#'+k).value='');
+  toast(d>=todayKey()?`"${t}" ${cnDays(d)?cnDays(d)+'일 남았어요':'오늘이에요'}`:`"${t}" 다녀온 공연에 넣었어요`);cnSave(L)};
+$('#cnBody').addEventListener('click',e=>{const L=cnList(),f=k=>L.find(x=>x.id===k);
+  const st=e.target.closest('[data-cnstar]'),ic=e.target.closest('[data-cnics]'),ws=e.target.closest('[data-cnwish]'),dx=e.target.closest('[data-cnx]');
+  if(st){const[id,v]=st.dataset.cnstar.split(':'),x=f(id);if(!x)return;x.star=x.star===+v?0:+v;return cnSave(L)}
+  if(ic){const x=f(ic.dataset.cnics);if(!x)return;const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([cnIcs(x)],{type:'text/calendar'}));a.download='concert.ics';document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),5000);return toast('캘린더 파일을 받았어요. 열면 일정에 들어가요')}
+  if(ws){const x=f(ws.dataset.cnwish);if(!x)return;const W=LS.get('wish',[]),have=new Set(W.map(w=>w.t));let n=0;(x.prog||[]).forEach(p=>{if(have.has(p)||W.length>=100)return;W.push({id:Date.now().toString(36)+n,t:p.slice(0,40),c:'',lv:2,st:W.some(y=>y.st==='next')?'some':'next',ln:1,at:Date.now()});n++});
+    LS.set('wish',W.slice(-100));try{renderWish()}catch(_){}toast(n?`배우고 싶은 곡에 ${n}곡 담았어요 (들은 횟수 1번)`:'이미 다 담겨 있어요');return cnShow()}
+  if(dx){const id=dx.dataset.cnx;if(CN_DEL!==id){CN_DEL=id;setTimeout(()=>{if(CN_DEL===id){CN_DEL=null;cnShow()}},2500);return cnShow()}CN_DEL=null;return cnSave(L.filter(x=>x.id!==id))}});
+$('#cnBody').addEventListener('change',e=>{const m=e.target.closest('[data-cnmemo]');if(!m)return;const L=cnList(),x=L.find(y=>y.id===m.dataset.cnmemo);if(x){x.memo=m.value.trim().slice(0,80);LS.set('concerts',L);toast('느낌을 남겼어요')}});
+$('#cnT').addEventListener('keydown',e=>{if(e.key==='Enter')$('#cnAdd').click()});
+window.__cn={list:cnList,show:cnShow,ics:cnIcs,days:cnDays};
 /* ---------- 조용한 시간 연습: 평일·주말 조용한 시간(vp.quiet {wd:[시작,끝],we:[시작,끝],mute,ask}) → 지금 소리 내도 되는지, 소리 없는 연습으로 이동, 최근 30일 조용한 시간 채점, 채점 시작 때 하루 한 번 약음기 알림 ---------- */
 const QT_DEF={wd:[22,8],we:[22,9],mute:false,ask:true};
 const QT_MUTE={str:['약음기','연습용 고무·금속 약음기를 끼우면 소리가 크게 줄어요.'],fret:['헤드폰 앰프','전자 기타는 헤드폰, 통기타는 줄 사이에 수건을 끼우면 줄어요.'],piano:['헤드폰','디지털 피아노는 헤드폰, 어쿠스틱은 약음 페달을 써요.'],
@@ -6155,6 +6202,7 @@ function renderPlan(){
   try{renderCost()}catch(e){console.warn('cost',e)}
   try{renderWish()}catch(e){console.warn('wish',e)}
   try{qtShow()}catch(e){console.warn('qt',e)}
+  try{cnShow()}catch(e){console.warn('cn',e)}
   try{plNav()}catch(e){console.warn('plnav',e)}
   // 곡별 진행
   DB.all('scores').then(all=>{const out=[];for(const r of all){const tk=takes.filter(t=>t.pid===r.id&&!t.wait);const ks=Object.entries(secState).filter(([k])=>k.startsWith(r.id+':'));if(!ks.length&&!tk.length)continue;
