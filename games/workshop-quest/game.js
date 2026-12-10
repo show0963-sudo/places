@@ -93,7 +93,8 @@ const CHARMS = {
   dice:   {name:'행운 주사위', desc:'치명타가 15% 더 자주 터지고, 터지면 2.4배 피해를 줘요', col:'#E0352B'},
   glove:  {name:'권투 장갑', desc:'때린 적을 한 칸 밀쳐요. 뒤가 벽이면 쾅! 60% 추가 피해', col:'#FF6B3D'},
   drill:  {name:'전동 드릴', desc:'때리면 바로 뒤 칸의 적도 꿰뚫어 60% 피해를 줘요', col:'#4A6FA5'},
-  gear:   {name:'톱니 리듬', desc:'적을 쓰러뜨릴 때마다 톱니가 한 칸 돌아 피해 +20%(최대 3칸). 4턴 동안 못 쓰러뜨리면 멈춰요', col:'#C9A227'}
+  gear:   {name:'톱니 리듬', desc:'적을 쓰러뜨릴 때마다 톱니가 한 칸 돌아 피해 +20%(최대 3칸). 4턴 동안 못 쓰러뜨리면 멈춰요', col:'#C9A227'},
+  level:  {name:'수평계', desc:'체력이 꽉 차 있으면 피해 +35%. 다치지 않고 싸우는 장인을 위한 부적', col:'#2FB86E'},
 };
 function revealCompass(){
   const mark = (x, y, r) => { for(let yy = y - r; yy <= y + r; yy++) for(let xx = x - r; xx <= x + r; xx++) if(inMap(xx, yy)) seen[yy * mw + xx] = 1; };
@@ -159,6 +160,8 @@ const ACH = [
   {id:'lockFast', name:'번개 같은 열쇠', desc:'자물쇠를 깨운 뒤 30턴 안에 공구 상자를 열어요'},
   {id:'forgeRisk', name:'아슬아슬한 담금질', desc:'화로에서 단련한 뒤 체력이 20% 이하로 남아요'},
   {id:'drill30', name:'드르륵 드르륵', desc:'전동 드릴로 뒤에 선 적을 누적 30번 꿰뚫어요'},
+  {id:'level40', name:'수평 잡기', desc:'수평계를 차고 체력이 꽉 찬 채로 누적 40번 때려요'},
+  {id:'levelBoss', name:'흔들림 없는 장인', desc:'수평계를 차고 체력이 꽉 찬 채로 보스를 쓰러뜨려요'},
   {id:'drill2', name:'한 줄 꿰뚫기', desc:'전동 드릴 한 번에 앞뒤 두 적을 함께 쓰러뜨려요'},
   {id:'gear15', name:'맞물린 톱니', desc:'톱니 리듬이 3칸 다 돈 채로 적을 15번 더 쓰러뜨려요'},
   {id:'slam15', name:'코너로 몰아붙이기', desc:'권투 장갑으로 적을 벽에 15번 쾅 부딪혀요'},
@@ -474,6 +477,7 @@ function attack(f, mult = 1, pierce = false){
   if(crit && lucky){ save.stats.diceCrits = (save.stats.diceCrits || 0) + 1; if(save.stats.diceCrits >= 40) grant('dice40'); texts.push({x:f.x + .5, y:f.y - .45, v:'주사위 6!', t:.8, c:CHARMS.dice.col}); fx.push({ring:true, x:f.x + .5, y:f.y + .5, t:.3, max:.3, c:CHARMS.dice.col}); }
   if(run.sharpN > 0 && !attack.extra){ dmg = Math.round(dmg * WHET_K); run.sharpN--; save.stats.whetHits = (save.stats.whetHits || 0) + 1; if(save.stats.whetHits >= 40) grant('whet40'); fx.push({ring:true, x:f.x + .5, y:f.y + .5, t:.22, max:.22, c:'#9FD8FF'}); if(!run.sharpN){ log('숫돌로 간 날이 무뎌졌어요'); toast('🪨 날이 무뎌졌어요'); } }
   if(charmIs('gear') && run.gearN > 0) dmg = Math.round(dmg * (1 + GEAR_K * run.gearN));
+  if(charmIs('level') && run.hp >= maxHp()){ dmg = Math.round(dmg * LEVEL_K); save.stats.levelHits = (save.stats.levelHits || 0) + 1; if(save.stats.levelHits >= 40) grant('level40'); fx.push({ring:true, x:f.x + .5, y:f.y + .5, t:.2, max:.2, c:CHARMS.level.col}); }
   let sneak = 0; if(charmIs('slipper') && !f.boss && (f.sleep || f.hp >= f.max)){ sneak = f.sleep ? 2 : 1.5; dmg = Math.round(dmg * sneak);
     texts.push({x:f.x + .5, y:f.y - .45, v:f.sleep ? '살금 기습!' : '기습!', t:.8, c:CHARMS.slipper.col}); fx.push({ring:true, x:f.x + .5, y:f.y + .5, t:.3, max:.3, c:CHARMS.slipper.col});
     save.stats.ambush = (save.stats.ambush || 0) + 1; if(f.hp - dmg <= 0){ save.stats.ambushKills = (save.stats.ambushKills || 0) + 1; if(save.stats.ambushKills >= 20) grant('ambush20'); } }
@@ -576,6 +580,7 @@ function killFoe(f){
     run.gearN = Math.min(3, was + 1); run.gearT = GEAR_T; if(run.gearN > was) texts.push({x:run.x + .5, y:run.y - .8, v:'⚙️ ×' + run.gearN, t:.7, c:CHARMS.gear.col}); if(run.gearN === 3 && was === 2){ save.stats.gearMax = (save.stats.gearMax || 0) + 1; fx.push({ring:true, x:run.x + .5, y:run.y + .5, t:.35, max:.35, c:CHARMS.gear.col}); } }
   if(run.lockBox && !run.lockBox.open && !f.boss){ const lb = run.lockBox; lb.n++; texts.push({x:lb.x + .5, y:lb.y - .5, v:'🔒 ' + lb.n + '/' + lb.need, t:.8, c:'#B8860B'});
     if(lb.n >= lb.need){ lb.open = 1; lb.openAt = run.floorTurns || 0; sfx('level'); for(let i = 0; i < 3; i++) fx.push({ring:true, x:lb.x + .5, y:lb.y + .5, t:.35 + i * .2, max:.35 + i * .2, c:'#FFD23F'}); toast('🔓 철컥! 공구 상자가 열렸어요 · 가서 꺼내 와요', true); } }
+  if(f.boss && charmIs('level') && run.hp >= maxHp()) grant('levelBoss');
   if(run.freezeT > 0 && !f.boss){ save.stats.clockKills = (save.stats.clockKills || 0) + 1; if(save.stats.clockKills >= 10) grant('clock10'); texts.push({x:f.x + .5, y:f.y - .9, v:'멈춘 틈에!', t:.8, c:'#2F80ED'}); }
   if(charmIs('sponge') && run.hp < maxHp()){ run.hp = Math.min(maxHp(), run.hp + 2); texts.push({x:run.x + .5, y:run.y - .6, v:'+2', t:.7, c:'#34C759'}); }
   if(charmIs('spark') && !run.sparking){ let best = null, bd = 99; for(const o of foes){ if(o.dead || o === f) continue; const d = Math.max(Math.abs(o.x - f.x), Math.abs(o.y - f.y)); if(d <= 3 && d < bd){ bd = d; best = o; } }
@@ -1024,7 +1029,7 @@ function foeHit(f){ f.lunge = .12; f.ldir = [Math.sign(run.x - f.x), Math.sign(r
     if(f.hp <= 0){ killFoe(f); save.stats.thornKills = (save.stats.thornKills || 0) + 1; if(save.stats.thornKills >= 10) grant('thorn10'); } } }
 const GUARD_T = 20, CLOCK_T = 4;
 const LOCK_N = 5, LOCK_FAST = 30; // 잠긴 공구 상자: 적 5마리 쓰러뜨리면 열림, 30턴 안이면 빠른 열기
-const DRILL_K = .6;
+const DRILL_K = .6, LEVEL_K = 1.35; // 수평계: 체력 꽉 찼을 때 피해 ×1.35
 const OIL_R = 3, OIL_K = .3, OIL_CD = 3; // 기름 깡통: 3칸 안, 30% 고침, 3턴마다
 function hurt(d, who){
   if(setBrand() === 'paint' && Math.random() < .2){ texts.push({x:run.x + .5, y:run.y, v:'흘림!', t:.8, c:BRANDS.paint.col}); fx.push({ring:true, x:run.x + .5, y:run.y + .5, t:.3, max:.3, c:BRANDS.paint.col}); sfx('ui'); return; }
@@ -1726,6 +1731,7 @@ function drawWorld(dt, t, ox, oy, x0, y0, x1, y1, A){
   put(heroR.y + .45, {z:3, f:() => { SQ = hq; drawHero(hx, hy, TS, run.face || 1, t); SQ = [1, 1];
     if(run.guardT > 0){ const k = run.guardT <= 3 ? (Math.sin(t * 12) > 0 ? .55 : .2) : .55; ctx.save(); ctx.globalAlpha = k; ctx.strokeStyle = '#E8B931'; ctx.lineWidth = 2.2; ctx.setLineDash([6, 4]); ctx.lineDashOffset = -t * 18; ctx.beginPath(); ctx.ellipse(hx, hy + TS * .05, TS * .5, TS * .46, 0, 0, TAU); ctx.stroke(); ctx.setLineDash([]);
       ctx.globalAlpha = .9; ctx.fillStyle = '#E8B931'; ctx.font = `800 ${Math.round(TS * .2)}px Pretendard Variable, sans-serif`; ctx.textAlign = 'center'; ctx.fillText('가호 ' + run.guardT, hx, hy - TS * .8); ctx.restore(); }
+    if(charmIs('level')){ const full = run.hp >= maxHp(); ctx.save(); ctx.globalAlpha = full ? 1 : .35; ctx.fillStyle = full ? CHARMS.level.col : '#8E939E'; rr(hx - TS * .26, hy - TS * .62, TS * .52, TS * .12, TS * .06); ctx.fill(); ctx.fillStyle = '#E8FFF0'; ctx.beginPath(); ctx.arc(hx + (full ? 0 : TS * .14), hy - TS * .56, TS * .04, 0, TAU); ctx.fill(); ctx.restore(); }
     if(run.gearN > 0 && charmIs('gear')){ ctx.save(); ctx.fillStyle = CHARMS.gear.col; ctx.font = `800 ${Math.round(TS * .18)}px Pretendard Variable, sans-serif`; ctx.textAlign = 'center'; ctx.fillText('⚙️' + run.gearN + ' · ' + run.gearT, hx + TS * .62, hy - TS * .45); ctx.restore(); }
     if(run.sharpN > 0){ ctx.save(); ctx.fillStyle = '#3A8FC8'; ctx.font = `800 ${Math.round(TS * .18)}px Pretendard Variable, sans-serif`; ctx.textAlign = 'center'; ctx.fillText('🪨 날 ' + run.sharpN, hx - TS * .62, hy - TS * .45); ctx.restore(); }
     if(run.freezeT > 0){ ctx.save(); ctx.fillStyle = '#2F80ED'; ctx.font = `800 ${Math.round(TS * .2)}px Pretendard Variable, sans-serif`; ctx.textAlign = 'center'; ctx.fillText('🕰️ 멈춤 ' + run.freezeT, hx, hy - TS * (run.guardT > 0 ? 1.02 : .8)); ctx.restore(); } }});

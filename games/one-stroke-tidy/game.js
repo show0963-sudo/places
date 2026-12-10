@@ -638,6 +638,7 @@ function win(){
       else if(!save.straight || !save.straight[id]) unlockedNow.push(`↱ 곧은 길 목표 꺾임 ${bendGoal}번 · 이번엔 ${bn}번`); }
     if(bfly && bfly.got){ const n = save.stats.butterflies = (save.stats.butterflies || 0) + 1; unlockedNow.push(`🦋 나비 손님을 잡았어요 (${n}마리째)`); grant('bfly1'); if(n % 8 === 0){ save.hints++; unlockedNow.push('나비 8마리마다 힌트 +1'); } if(n >= 20) grant('bfly20'); }
     { const dn = decorCount(); if(dn > (save.decorN || 0)){ unlockedNow.push(`🪴 창틀에 새 소품: ${DECOR.slice(save.decorN || 0, dn).map(d => d.n).join(' · ')}`); save.decorN = dn; save.stats.decor = dn; grant('decor1'); if(dn >= DECOR.length) grant('decorAll'); } }
+    { const mn = masterIds().length; if(mn > (save.stats.masterRooms || 0)){ save.stats.masterRooms = mn; save.hints += MASTER_HINTS; unlockedNow.push(`👑 완벽 정리! 별 셋·번개·곧은 길·불 끄고 배지 넷을 모았어요 (${mn}번째 방 · 힌트 +${MASTER_HINTS})`); grant('master1'); if(mn >= 5) grant('master5'); } }
     if(!prev && (save.stats.solved % 3 === 0)){ save.hints++; unlockedNow.push('퍼즐 3개를 풀어서 힌트 1개를 받았어요'); }
     const after = totalStars();
     for(const w of WORLDS) if(w.need > beforeTotal && w.need <= after) unlockedNow.push(`새 방이 열렸어요: ${w.name}`);
@@ -778,6 +779,9 @@ const ACH = [
   {id:'straight1', name:'반듯한 붓질', desc:'곧은 길 목표만큼만 꺾어서 방 정리하기'},
   {id:'straight15', name:'자로 잰 듯', desc:'서로 다른 방 15개에서 곧은 길 배지 받기'},
   {id:'straighter', name:'지름길 발견', desc:'정답 길보다 덜 꺾어서 방 정리하기'},
+  {id:'master1', name:'완벽한 정리', desc:'한 방에서 별 셋·번개·곧은 길·불 끄고 배지를 모두 모으기'},
+  {id:'master5', name:'청소의 왕', desc:'완벽 정리한 방 5개 만들기'},
+  {id:'diary10', name:'추억 넘겨 보기', desc:'청소 일기에서 서로 다른 방 10개의 붓길 다시 보기'},
   {id:'rev15', name:'거울 속 청소부', desc:'서로 다른 방 15개를 거꾸로 청소하기'},
   {id:'pathPic', name:'내 붓길 액자', desc:'다 푼 방의 붓길을 그림으로 저장하기'},
   {id:'first', name:'첫 정리', desc:'퍼즐 하나 풀기'},
@@ -1375,7 +1379,23 @@ function openLevels(wi){
   });
   showOnly('scrLevels');
 }
+// 청소 일기: 가장 빨랐던 붓길(유령 기록)을 방마다 작은 그림으로 모아 봐요. 배지 넷을 다 모은 방엔 왕관
+const MASTER_HINTS = 2;
+function masterIds(){ return Object.keys(save.stars || {}).filter(id => save.stars[id] >= 3 && save.fast && save.fast[id] && save.straight && save.straight[id] && save.darkDone && save.darkDone[id]); }
+function renderDiary(){
+  const box = $('diary'); if(!box) return; const ids = Object.keys(save.ghosts || {}).filter(id => /^\d+-\d+$/.test(id)).sort((a, b) => { const [a1, a2] = a.split('-').map(Number), [b1, b2] = b.split('-').map(Number); return a1 - b1 || a2 - b2; });
+  const ms = new Set(masterIds()); $('diaryCount').textContent = `${ids.length}방 · 👑 ${ms.size}`;
+  if(!ids.length){ box.innerHTML = '<p class="diary-empty">방을 정리하면 가장 빨랐던 붓길이 여기에 그림으로 남아요.</p>'; return; }
+  box.innerHTML = ids.map(id => { const b = [[(save.stars[id] || 0) >= 3, '★'], [save.fast && save.fast[id], '⚡'], [save.straight && save.straight[id], '↱'], [save.darkDone && save.darkDone[id], '🔦']];
+    return `<button class="diary-card${ms.has(id) ? ' master' : ''}" data-id="${id}"><canvas width="160" height="160"></canvas><b>${ms.has(id) ? '👑 ' : ''}${id.split('-').map(v => +v + 1).join('-')}</b><span>${b.map(([on, t]) => `<i class="${on ? 'on' : ''}">${t}</i>`).join('')}</span></button>`; }).join('');
+  const tr = curTrail();
+  box.querySelectorAll('.diary-card').forEach(el => { const id = el.dataset.id, [wi, li] = id.split('-').map(Number), g = save.ghosts[id]; let Lv; try{ Lv = getLevel(wi, li); }catch(e){ return; } if(!Lv || !g) return;
+    const R = {path:g.p, cells:[...Lv.cells.keys()], tr, title:id, sub:''}, cv = el.querySelector('canvas'), c = cv.getContext('2d'); try{ pathArt(c, cv.width, cv.height, R, 1, false); }catch(e){ return; }
+    el.onclick = () => { sfx('ui'); const t0 = performance.now(), dur = Math.min(4, Math.max(1.4, g.p.length * .1)) * 1000; const tick = now => { const k = Math.min(1, (now - t0) / dur); pathArt(c, cv.width, cv.height, R, k * (2 - k), false); if(k < 1 && $('scrRecords').classList.contains('on')) requestAnimationFrame(tick); }; requestAnimationFrame(tick);
+      save.diarySeen = save.diarySeen || {}; if(!save.diarySeen[id]){ save.diarySeen[id] = 1; const n = Object.keys(save.diarySeen).length; save.stats.diaryViews = n; if(n >= 10) grant('diary10'); persist(); } }; });
+}
 function renderRecords(){
+  renderDiary();
   const s = save.stats;
   $('recStats').innerHTML = [[s.solved, '푼 퍼즐'], [totalStars(), '모은 별'], [s.perfect, '한 번에 별 3개'], [save.streak + '일', '오늘의 퍼즐 연속']].map(([v, l]) => `<div><b>${v}</b><span>${l}</span></div>`).join('');
   $('achCount').textContent = `${ACH.filter(a => save.ach[a.id]).length}/${ACH.length}`;
