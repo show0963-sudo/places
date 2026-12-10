@@ -101,6 +101,8 @@ export const sfx = {
   wave(){ noise(0.9, { vol: 0.18, freq: 600, type: 'lowpass', slide: 2 }); noise(0.6, { vol: 0.08, freq: 2400, at: 0.3 }); },
   gear(){ for(let i = 0; i < 4; i++){ noise(0.05, { vol: 0.16, freq: 2600 - i * 200, q: 3, at: i * 0.11 }); tone(380 - i * 30, 0.06, { type: 'square', vol: 0.04, at: i * 0.11 }); } thump(110, 0.25, 0.25, 0.42); },
   tick(){ noise(0.04, { vol: 0.12, freq: 3200, q: 4 }); tone(1200, 0.04, { type: 'square', vol: 0.03, at: 0.25 }); noise(0.04, { vol: 0.1, freq: 2600, q: 4, at: 0.25 }); },
+  whistle(){ tone(880, 0.5, { type: 'square', vol: 0.05 }); tone(1108, 0.5, { type: 'square', vol: 0.04 }); tone(880, 0.35, { type: 'square', vol: 0.05, at: 0.6 }); tone(1108, 0.35, { type: 'square', vol: 0.04, at: 0.6 }); },
+  train(){ for(let i = 0; i < 6; i++) noise(0.12, { vol: 0.14, freq: 500, q: 0.8, at: i * 0.16 }); noise(1.0, { vol: 0.08, freq: 300, slide: 0.5, q: 0.5 }); tone(740, 0.4, { type: 'square', vol: 0.04 }); },
   gust(){ noise(0.5, { vol: 0.16, freq: 900, slide: 2.4, q: 0.6 }); noise(0.3, { vol: 0.08, freq: 2600, slide: 0.6, q: 0.8, at: 0.15 }); },
   page(){ noise(0.18, { vol: 0.12, freq: 3000, slide: 0.5, q: 0.7 }); tone(660, 0.12, { type: 'triangle', vol: 0.07, at: 0.05 }); },
   zap(){ if(gate('zap', 60)) noise(0.12, { vol: 0.2, freq: 4000, q: 0.5 }); },
