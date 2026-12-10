@@ -1041,6 +1041,7 @@ function damageEnemy(e, amt, o = {}){
     if(p.cloverT > 0) dmg *= 1.25;
     if(bl('daze') && !o.dot && e.stun > 0){ dmg *= 1 + DAZE_K + 0.25 * (bl('daze') - 1); o.dazeHit = true; statAdd('dazeHits'); if((save.stats.dazeHits || 0) >= 200) unlock('daze200'); }
     if(bl('backstab') && !o.dot && !e.boss && e.face != null && Math.abs(angDiff(Math.atan2(p.x - e.x, p.z - e.z), e.face)) > BACK_A){ dmg *= 1 + BACK_K + 0.25 * (bl('backstab') - 1); o.backHit = true; statAdd('backHits'); if((save.stats.backHits || 0) >= 150) unlock('back150'); }
+    if(bl('cutin') && !o.dot && !e.boss && e.state === 'wind'){ dmg *= 1 + CUTIN_K + 0.25 * (bl('cutin') - 1); o.cutHit = true; statAdd('cutinHits'); if((save.stats.cutinHits || 0) >= 200) unlock('cutin200'); }
     if(bl('surge') && !o.dot && p.surgeT > 0){ dmg *= 1 + SURGE_K + 0.2 * (bl('surge') - 1); o.surgeHit = true; statAdd('surgeHits'); if((save.stats.surgeHits || 0) >= 200) unlock('surge200'); }
     if(bl('fan') && !o.dot && (e.burn > 0 || e.poison > 0)){ dmg *= 1 + FAN_K + 0.2 * (bl('fan') - 1); o.fanHit = true; statAdd('fanHits'); if((save.stats.fanHits || 0) >= 200) unlock('fan200'); }
     if(bl('farshot') && !o.noProc && Math.hypot(e.x - p.x, e.z - p.z) > FAR_R + (e.r || 0.7)){ dmg *= 1 + FAR_K + 0.2 * (bl('farshot') - 1); o.farHit = true; statAdd('farHits'); if((save.stats.farHits || 0) >= 300) unlock('far300'); }
@@ -1090,6 +1091,7 @@ function damageEnemy(e, amt, o = {}){
   if(e.hp <= 0 && !e.boss && e.burn > 0 && bl('ember')) emberSpread(e);
   if(e.hp <= 0 && o.poiseHit && e.boss) unlock('poiseBoss');
   if(e.hp <= 0 && o.dazeHit){ statAdd('dazeKills'); if((save.stats.dazeKills || 0) >= 60) unlock('dazeKill'); floaters.add(e.x, 3.4, e.z, '빈틈!', 'crit'); }
+  if(e.hp <= 0 && o.cutHit){ statAdd('cutinKills'); if((save.stats.cutinKills || 0) >= 50) unlock('cutinKill'); floaters.add(e.x, 3.4, e.z, '✂️ 끊었다!', 'crit'); }
   if(e.hp <= 0 && o.surgeHit){ statAdd('surgeKills'); if((save.stats.surgeKills || 0) >= 60) unlock('surgeKill'); }
   if(e.hp <= 0 && o.backHit){ statAdd('backKills'); if((save.stats.backKills || 0) >= 50) unlock('backKill'); floaters.add(e.x, 3.4, e.z, '뒤를 잡았어요!', 'crit'); }
   if(e.hp <= 0 && o.fanHit){ statAdd('fanKills'); if((save.stats.fanKills || 0) >= 60) unlock('fanKill'); floaters.add(e.x, 3.4, e.z, '활활!', 'crit'); }
@@ -1106,6 +1108,7 @@ function damageEnemy(e, amt, o = {}){
 }
 // 넘치는 힘: 적을 쓰러뜨리고 남은 피해가 가장 가까운 적에게 별빛 줄기로 넘어가요(한 번만)
 const DAZE_K = 0.35; // 빈틈 노리기: 기절한 적에게 피해 +35%(겹치면 +60%)
+const CUTIN_K = 0.35; // 주문 끊기: 예고(wind) 중인 비보스 적에게 피해 +35%(겹치면 +60%)
 const SURGE_T = 3, SURGE_K = 0.3; // 기술 여운: 영웅 기술 뒤 3초 동안 피해 +30%(겹치면 +50%)
 const BACK_K = 0.4, BACK_A = 1.9; // 등 뒤 찌르기: 나를 향한 방향과 몸 방향이 1.9라디안(약 110°) 넘게 벌어지면 피해 +40%(겹치면 +65%), 보스 제외
 const FAN_K = 0.3; // 부채질: 불타거나 독에 걸린 적에게 피해 +30%(겹치면 +50%)
