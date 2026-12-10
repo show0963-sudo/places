@@ -556,6 +556,7 @@ body:not(.inst-piano) .fx-piano{display:none}body:not(.inst-fret) .fx-fret{displ
 .ji-meter{position:relative;height:18px;border-radius:9px;background:var(--line);margin:10px 6px 2px}.ji-zone{position:absolute;left:41.7%;width:16.6%;top:0;bottom:0;border-radius:9px;background:rgba(52,199,89,.3)}.ji-et{position:absolute;top:-4px;bottom:-4px;width:2px;margin-left:-1px;background:var(--txt-2,#8e8e93);opacity:.8}
 .ji-meter i{position:absolute;top:-5px;width:6px;height:28px;margin-left:-3px;border-radius:3px;background:#8e8e93;left:50%;transition:left .08s}.ji-meter i.ok{background:#34C759}.ji-meter i.mid{background:#FF9F0A}
 .ji-scale{display:flex;justify-content:space-between;font-size:11px;color:var(--txt-2,inherit);opacity:.8;margin:0 6px}
+.pr-wrap{display:flex;align-items:center;gap:16px;margin:6px 0 10px}.pr-svg{width:150px;height:150px;flex:none}.pr-side{min-width:0}.pr-side b{display:block;font-size:22px;margin-bottom:4px}.pr-ring{fill:none;stroke:var(--line,#d1d1d6);stroke-width:2}.pr-h{fill:#FF9500}.pr-l{fill:var(--accent,#007AFF)}.pr-svg [data-l]{transform-box:fill-box;transform-origin:center;transition:transform .08s}.pr-svg [data-l].on{transform:scale(1.55)}.pr-svg .ok{fill:#34C759}.pr-svg .mid{fill:#FFCC00}.pr-svg .bad{fill:#FF3B30}.pr-svg .miss{fill:transparent;stroke:#FF3B30;stroke-width:2.5}.pr-hand{stroke:var(--txt-2,#8e8e93);stroke-width:2.5;stroke-linecap:round}.pr-hub{fill:var(--txt-2,#8e8e93)}.pr-pads{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:10px}.pr-pad{min-height:84px}.pr-pad small{display:block;font-size:12px;opacity:.6;font-weight:600;margin-top:2px}
 .iv-ans button.ok{background:rgba(52,199,89,.22)!important}.iv-ans button.no{background:rgba(255,59,48,.2)!important}
 .rhy-play{margin:4px 0 10px;padding:14px;border:1px solid var(--line);border-radius:16px;background:var(--bg)}
 .rhy-svg{width:100%;height:70px;display:block;margin:6px 0;color:var(--sub)}
@@ -1219,6 +1220,15 @@ body:not(.inst-piano) .fx-piano{display:none}body:not(.inst-fret) .fx-fret{displ
     </div>
     <div class="row"><select id="gapBpm" aria-label="빠르기"><option value="60">느리게 60</option><option value="80" selected>보통 80</option><option value="100">빠르게 100</option></select><button id="gapBtn" class="primary">시작</button><span id="gapInfo" class="hint"></span></div>
     <div class="tiles" id="gapStats" style="margin-top:10px"></div>
+  </div>
+  <div class="card" style="margin-top:12px" id="prCard">
+    <h2>폴리리듬 두 손 치기</h2>
+    <p class="hint" data-help="높은 소리와 낮은 소리가 한 마디 안에서 서로 다른 박 수로 울려요(예: 3:2는 높은 소리 3번, 낮은 소리 2번). 두 마디 듣고, 이어지는 네 마디 동안 왼손(F)은 낮은 소리, 오른손(J)은 높은 소리 박에 맞춰 두드려요. '한쪽만'을 고르면 다른 쪽은 계속 들려줘요. 원 위 점이 한 마디 안의 박 자리예요. 셋잇단·리듬 겹침이 많은 곡의 기초가 돼요.">두 박자가 겹치는 리듬(3:2·4:3)을 두 손으로 나눠 쳐요.</p>
+    <div class="pr-wrap"><svg id="prSvg" class="pr-svg" viewBox="0 0 180 180" aria-hidden="true"></svg><div class="pr-side"><b id="prPh">준비</b><span id="prSub" class="hint">높은 소리 ● 주황 · 낮은 소리 ● 파랑</span></div></div>
+    <div class="pr-pads"><button class="rhy-pad pr-pad" id="prLo" type="button">왼손 · 낮은 음<small>F</small></button><button class="rhy-pad pr-pad" id="prHi" type="button">오른손 · 높은 음<small>J</small></button></div>
+    <div class="row"><select id="prRatio" aria-label="리듬"><option value="3:2" selected>3:2 (기본)</option><option value="4:3">4:3</option><option value="5:4">5:4 (어려움)</option></select><select id="prMode" aria-label="치는 손"><option value="both" selected>두 손 모두</option><option value="hi">오른손(높은 소리)만</option><option value="lo">왼손(낮은 소리)만</option></select><select id="prSpd" aria-label="빠르기"><option value="2.6">느리게</option><option value="2.1" selected>보통</option><option value="1.6">빠르게</option></select><button id="prBtn" class="primary">시작</button></div>
+    <p id="prInfo" class="hint" style="margin:8px 0 0"></p>
+    <div class="tiles" id="prStats" style="margin-top:10px"></div>
   </div>
   <div class="card" style="margin-top:12px" id="tsCard">
     <h2>템포 감각</h2>
@@ -3399,6 +3409,47 @@ function gapShow(){const h=LS.get('gap',{best:0,hist:[]});if(!h.hist.length){$('
   $('#gapStats').innerHTML=`<div class="tile"><b>${l.sc}점</b><span>지난 결과 · ${l.bpm} BPM</span></div><div class="tile"><b>${h.best}점</b><span>내 최고</span></div><div class="tile"><b>${Math.abs(l.dr)<25?'고름':l.dr>0?'끌림':'서두름'}</b><span>지난 판 버릇 · ${h.hist.slice(0,6).reverse().map(x=>x.sc).join(' → ')}</span></div>`}
 $('#gapBtn').onclick=()=>{if(GAP.on){gapStopUi();$('#gapBtn').textContent='시작';return}if(RHY.on)rhyStop();ensureAudio();Object.assign(GAP,{on:true,n:0,res:[],tm:[]});$('#gapPlay').hidden=false;$('#gapBtn').textContent='■ 그만하기';$('#gapInfo').textContent='';gapRound()};
 $('#gapPad').addEventListener('pointerdown',e=>{e.preventDefault();gapTap()});
+/* ---------- 폴리리듬 두 손 치기: 한 마디에 높은 소리 a번·낮은 소리 b번. 2마디 듣고 4마디 두드리기. vp.poly {best{'3:2:both'},hist,days} ---------- */
+const PR={on:false,tm:[],taps:[[],[]],t0:0,bar:2.1,a:3,b:2,mode:'both',raf:0,lastK:-9,res:null};const PR_LIS=2,PR_TAP=4;
+function prClick(t,hi,vol){const a=ensureAudio(),o=a.createOscillator(),g=a.createGain();o.type='triangle';o.frequency.value=hi?1320:520;g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(vol,t+.002);g.gain.exponentialRampToValueAtTime(.001,t+(hi?.07:.12));o.connect(g);g.connect(a.destination);o.start(t);o.stop(t+.15)}
+function prParse(){const [a,b]=$('#prRatio').value.split(':').map(Number);return {a,b}}
+function prSvg(res){const {a,b}=PR.on?PR:prParse(),pt=(i,n,r)=>{const an=(i/n)*2*Math.PI-Math.PI/2;return [90+r*Math.cos(an),90+r*Math.sin(an)]},cls=(L,i)=>{if(!res||!res[L])return '';const e=res[L][i];return e==null?'':e<0?' miss':e<45?' ok':e<90?' mid':' bad'};
+  $('#prSvg').innerHTML=`<circle class="pr-ring" cx="90" cy="90" r="74"/><circle class="pr-ring" cx="90" cy="90" r="50"/>`+Array.from({length:a},(_,i)=>{const [x,y]=pt(i,a,74);return `<circle class="pr-h${cls(0,i)}" data-l="0" data-i="${i}" cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="8"/>`}).join('')+Array.from({length:b},(_,i)=>{const [x,y]=pt(i,b,50);return `<circle class="pr-l${cls(1,i)}" data-l="1" data-i="${i}" cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="8"/>`}).join('')+`<line id="prHand" x1="90" y1="90" x2="90" y2="10" class="pr-hand"/><circle cx="90" cy="90" r="4" class="pr-hub"/>`}
+function prWants(L){return PR.mode==='both'||(PR.mode==='hi'&&L===0)||(PR.mode==='lo'&&L===1)}
+function prStart(){const a=ensureAudio();if(typeof RHY!=='undefined'&&RHY.on)rhyStop();if(typeof GAP!=='undefined'&&GAP.on)gapStopUi();const r=prParse();Object.assign(PR,{on:true,tm:[],taps:[[],[]],a:r.a,b:r.b,mode:$('#prMode').value,bar:+$('#prSpd').value,lastK:-9,res:null});PR.t0=a.currentTime+.5;
+  for(let k=0;k<PR_LIS+PR_TAP;k++){const tb=PR.t0+k*PR.bar,lis=k<PR_LIS;
+    for(let i=0;i<PR.a;i++)if(lis||!prWants(0))prClick(tb+i*PR.bar/PR.a,true,lis?.32:.26);
+    for(let i=0;i<PR.b;i++)if(lis||!prWants(1))prClick(tb+i*PR.bar/PR.b,false,lis?.4:.34);
+    if(!lis&&PR.mode==='both')rhyClick(tb,true,.1)}
+  $('#prBtn').textContent='■ 그만하기';$('#prInfo').textContent='';prSvg(null);$('#prLo').classList.toggle('go',prWants(1));$('#prHi').classList.toggle('go',prWants(0));
+  PR.tm.push(setTimeout(prJudge,((PR.t0-a.currentTime)+(PR_LIS+PR_TAP)*PR.bar+PR.bar*.35)*1000));cancelAnimationFrame(PR.raf);PR.raf=requestAnimationFrame(prLoop)}
+function prLoop(){if(!PR.on)return;const a=ensureAudio(),pos=(a.currentTime-PR.t0)/PR.bar;if(pos>=0){const fr=pos%1,k=Math.floor(pos),h=$('#prHand');h&&h.setAttribute('transform',`rotate(${(fr*360).toFixed(1)} 90 90)`);
+    if(k!==PR.lastK){PR.lastK=k;$('#prPh').textContent=k<PR_LIS?`듣기 ${k+1} / ${PR_LIS}`:k<PR_LIS+PR_TAP?`두드려요 ${k-PR_LIS+1} / ${PR_TAP}`:'채점 중…';$('#prSub').textContent=k<PR_LIS?'점이 울리는 자리를 눈과 귀로 익혀요':k<PR_LIS+PR_TAP?(PR.mode==='both'?'소리 없이 두 손으로! 마디 첫 박만 작게 울려요':'빠진 쪽 박을 채워요'):''}
+    $$('#prSvg [data-l]').forEach(c=>{const n=c.dataset.l==='0'?PR.a:PR.b,d=(fr-(+c.dataset.i)/n+1)%1;c.classList.toggle('on',d<.07)})}
+  PR.raf=requestAnimationFrame(prLoop)}
+function prTap(L){if(!PR.on)return;const a=ensureAudio();PR.taps[L].push(a.currentTime-PR.t0-(settings.latencyMs||0)/1000*.5);const p=L?$('#prLo'):$('#prHi');p.classList.remove('hit');void p.offsetWidth;p.classList.add('hit')}
+function prJudge(){if(!PR.on)return;PR.on=false;cancelAnimationFrame(PR.raf);$('#prLo').classList.remove('go');$('#prHi').classList.remove('go');$('#prBtn').textContent='다시 하기';
+  const out={sc:0,errs:[[],[]],miss:0,extra:0,pos:[[],[]],mean:[0,0]};let sum=0,cnt=0;
+  for(const L of [0,1]){const n=L?PR.b:PR.a,gap=PR.bar/n,taps=PR.taps[L],used=new Set(),perPos=Array.from({length:n},()=>[]);
+    if(!prWants(L)){out.extra+=taps.length;continue}
+    for(let k=PR_LIS;k<PR_LIS+PR_TAP;k++)for(let i=0;i<n;i++){const tt=(k+i/n)*PR.bar;let bi=-1,bd=1e9;taps.forEach((t,j)=>{if(used.has(j))return;const d=Math.abs(t-tt);if(d<bd){bd=d;bi=j}});
+      cnt++;if(bi>=0&&bd<gap*.45){used.add(bi);const e=(taps[bi]-tt)*1000;out.errs[L].push(e);perPos[i].push(Math.abs(e));sum+=Math.max(0,100-Math.max(0,Math.abs(e)-15)*.9)}else{out.miss++;perPos[i].push(-1)}}
+    out.extra+=taps.filter(t=>t>(PR_LIS-.25)*PR.bar).length-used.size;out.pos[L]=perPos.map(v=>v.includes(-1)&&v.filter(x=>x>=0).length<v.length/2?-1:v.filter(x=>x>=0).reduce((a,x)=>a+x,0)/Math.max(1,v.filter(x=>x>=0).length));
+    out.mean[L]=out.errs[L].length?out.errs[L].reduce((a,x)=>a+Math.abs(x),0)/out.errs[L].length:0}
+  out.extra=Math.max(0,out.extra);out.sc=Math.max(0,Math.min(100,Math.round(sum/Math.max(1,cnt)-out.extra*3)));PR.res=out;prSvg(out.pos);
+  const key=`${PR.a}:${PR.b}:${PR.mode}`,h=LS.get('poly',{best:{},hist:[],days:{}}),tk=todayKey(new Date()),first=!h.days[tk],better=out.sc>(h.best[key]||0);h.days[tk]=1;if(better)h.best[key]=out.sc;
+  h.hist=[{t:Date.now(),r:`${PR.a}:${PR.b}`,m:PR.mode,sc:out.sc,eh:Math.round(out.mean[0]),el:Math.round(out.mean[1])},...h.hist].slice(0,30);LS.set('poly',h);
+  const pts=first&&out.sc>0?nookAddPoints(3):0,both=PR.mode==='both',worse=both&&out.errs[0].length&&out.errs[1].length?(out.mean[0]>out.mean[1]+20?'오른손(높은 소리)이 더 흔들려요':out.mean[1]>out.mean[0]+20?'왼손(낮은 소리)이 더 흔들려요':'두 손이 고르게 맞았어요'):'';
+  $('#prPh').textContent=`${out.sc}점`;$('#prSub').textContent=out.miss||out.extra?`놓침 ${out.miss} · 더 친 박 ${out.extra}`:'놓친 박 없이 쳤어요';
+  $('#prInfo').textContent=`${both?`높은 소리 ${out.errs[0].length?`${Math.round(out.mean[0])}ms 어긋남`:'못 맞힘'} · 낮은 소리 ${out.errs[1].length?`${Math.round(out.mean[1])}ms 어긋남`:'못 맞힘'}${worse?' · '+worse:''}`:`평균 ${Math.round(out.mean[PR.mode==='hi'?0:1])}ms 어긋남`}${better&&h.hist.length>1?' · 새 기록!':''}${out.sc>=90&&both&&PR.bar>1.8?' · 빠르게로 올려 봐요':''}${pts?' · 누크 포인트 +3':''}`;prShow();vpBadges()}
+function prStop(){PR.on=false;PR.tm.forEach(clearTimeout);PR.tm=[];cancelAnimationFrame(PR.raf);$('#prBtn').textContent='시작';$('#prPh').textContent='준비';$('#prLo').classList.remove('go');$('#prHi').classList.remove('go');prSvg(null)}
+function prShow(){const h=LS.get('poly',{best:{},hist:[]});if(!h.hist.length){$('#prStats').innerHTML='';return}const l=h.hist[0],bb=Object.entries(h.best).filter(([k])=>k.endsWith(':both')).sort((x,y)=>y[1]-x[1])[0];
+  $('#prStats').innerHTML=`<div class="tile"><b>${l.sc}점</b><span>지난 결과 · ${l.r} ${l.m==='both'?'두 손':'한 손'}</span></div><div class="tile"><b>${bb?bb[1]+'점':'-'}</b><span>두 손 최고${bb?' · '+bb[0].split(':').slice(0,2).join(':'):''}</span></div><div class="tile"><b>${h.hist.length}판</b><span>최근 ${h.hist.slice(0,6).reverse().map(x=>x.sc).join(' → ')}</span></div>`}
+$('#prBtn').onclick=()=>{if(PR.on){prStop();return}prStart()};
+$('#prLo').addEventListener('pointerdown',e=>{e.preventDefault();prTap(1)});$('#prHi').addEventListener('pointerdown',e=>{e.preventDefault();prTap(0)});
+document.addEventListener('keydown',e=>{if(!PR.on||/INPUT|SELECT|TEXTAREA/.test(document.activeElement?.tagName||''))return;const k=e.key.toLowerCase();if(k==='f'){e.preventDefault();prTap(1)}else if(k==='j'){e.preventDefault();prTap(0)}});
+$('#prRatio').onchange=()=>{if(!PR.on)prSvg(null)};prSvg(null);prShow();window.__pr=PR;
+
 document.addEventListener('keydown',e=>{if(!GAP.on||e.code!=='Space'||/INPUT|SELECT|TEXTAREA/.test(document.activeElement?.tagName||''))return;e.preventDefault();if(!e.repeat)gapTap()});
 gapShow();
 /* ---------- 템포 감각: 듣고 BPM 맞히기 / 숫자 보고 소리 없이 두드리기. vp.tsense {best{guess,make}, hist, days, bias{guess,make}} ---------- */
@@ -4305,6 +4356,7 @@ const VP_BADGES=[
   {id:'cad90',g:'𝄂',n:'끝맺음 귀',d:'종지 맞히기 전체 90점',ok:()=>(LS.get('cad',{best:{}}).best||{}).all>=90},
   {id:'run10',g:'🎻',n:'끝까지 연주',d:'발표회 준비에서 통으로 연주 10일',ok:()=>{const r=LS.get('recital',{runs:{},hist:[]});return Object.keys(r.runs||{}).length+(r.hist||[]).reduce((a,h)=>a+(h.runs||0),0)>=10}},
   {id:'ji90',g:'♮',n:'맑은 울림',d:'드론 위 순정 음정 모두 90점',ok:()=>(LS.get('ji',{best:{}}).best||{}).all>=90},
+  {id:'poly90',g:'⚇',n:'두 손 따로',d:'폴리리듬 두 손 치기 90점',ok:()=>Object.entries(LS.get('poly',{best:{}}).best||{}).some(([k,v])=>k.endsWith(':both')&&v>=90)},
   {id:'gap90',g:'♩',n:'몸속 메트로놈',d:'속박자 지키기 평균 90점',ok:()=>LS.get('gap',{}).best>=90},
   {id:'shift90',g:'↗',n:'정확한 착지',d:'포지션 이동 보통 이상 90점',ok:()=>{const b=LS.get('shift',{best:{}}).best||{};return(b.mid||0)>=90||(b.hard||0)>=90}},
   {id:'dyn85',g:'f',n:'셈여림 장인',d:'셈여림 따라 하기 85점',ok:()=>LS.get('dyn',{}).best>=85},
