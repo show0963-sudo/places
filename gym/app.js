@@ -1570,6 +1570,42 @@ function adhData(){ const t=today(), did=new Set(S.logs.filter(l => l.type!=='te
   for(let d=start; d<t; d=addDays(d,1)){ const w=parseYmd(d).getDay(), plan=settings.days.includes(w), done=did.has(d), wk=isoWeek(d);
     const W=weeks[wk]||(weeks[wk]={p:0,d:0}); if(plan){ wd[w].p++; W.p++; if(done){ wd[w].d++; W.d++; } } else if(done) wd[w].extra++; }
   const P=wd.reduce((a,x) => a+x.p,0), Dn=wd.reduce((a,x) => a+x.d,0); return {wd, weeks:Object.entries(weeks).slice(-8), P, Dn, rate:P?Dn/P:null}; }
+/* ---------- D-데이 목표: 대회·등산·촬영 같은 날을 정하면 남은 주에 맞춰 단계(기초→본격→조절→그 주)와 이번 주 목표, 이번 주 한 만큼. gym.ev {t,date,name,start} ---------- */
+const EV_T={run5:{n:'5km 달리기',km:5,peak:20,ico:'🏃'},run10:{n:'10km 달리기',km:10,peak:30,ico:'🏃'},half:{n:'하프 마라톤',km:21.1,peak:40,ico:'🏅'},full:{n:'풀 마라톤',km:42.2,peak:55,ico:'🏅'},
+  hike:{n:'등산·트레킹',ico:'⛰️'},body:{n:'바디프로필·촬영',ico:'📸'},trip:{n:'여행·행사 체력',ico:'🧳'}};
+function evWeekKm(st){ const en=addDays(st,6); return spLogs('run').filter(l => l.date>=st&&l.date<=en&&!(l.sp||{}).walk).reduce((a,l) => a+(+(l.sp||{}).dist||0),0); }
+function evPlan(ev){ const T=EV_T[ev.t]; if(!T) return null; const td=today(), days=Math.round((parseYmd(ev.date)-parseYmd(td))/864e5), wl=Math.floor(days/7);
+  const ph=days<0?'done':days<7?'week':wl<2?'taper':wl<=8?'build':'base';
+  const PH={base:['기초 쌓기','몸이 운동에 익숙해지는 때예요. 무리하지 말고 꾸준히 해요.'],build:['본격 훈련','양을 조금씩 늘려 가는 때예요. 한 주에 10%보다 많이 늘리지 않아요.'],taper:['컨디션 조절','양을 줄여 몸을 회복시키는 때예요. 강도는 조금 남기고 양만 줄여요.'],week:['그 주','새로운 건 하지 말고 가볍게 몸만 풀어요. 잠을 충분히 자요.'],done:['지났어요','수고했어요! 다음 목표를 정해 보세요.']}[ph];
+  const ws=weekStart(td), wkLogs=S.logs.filter(l => l.date>=ws && l.date<=addDays(ws,6) && l.type!=='mob'), n=wkLogs.length, legs=wkLogs.filter(l => (l.items||[]).some(it => EXK[it.k] && ['legs','glute'].includes(EXK[it.k].g)) || l.sport==='run' || l.sport==='climb').length;
+  let goals=[];
+  if(T.km){ const f=ph==='base'?.6:ph==='build'?Math.min(1,.7+(8-wl)*.04):ph==='taper'?.6:ph==='week'?.35:0, km=Math.round(T.peak*f), lr=ph==='week'?0:Math.round(Math.min(T.km>=40?32:T.km*(T.km<=10?1:.8), km*.45)*10)/10;
+    goals=[{n:'이번 주 달리기',v:Math.round(evWeekKm(ws)*10)/10,t:km,u:'km'}]; if(lr>0) goals.push({n:'가장 긴 한 번',v:Math.round(Math.max(0,...spLogs('run').filter(l => l.date>=ws).map(l => +(l.sp||{}).dist||0))*10)/10,t:lr,u:'km'}); }
+  else if(ev.t==='body'){ goals=[{n:'이번 주 운동',v:n,t:ph==='week'?2:Math.max(4,settings.days.length),u:'번'}]; }
+  else { goals=[{n:'이번 주 운동',v:n,t:ph==='week'?2:3,u:'번'},{n:'하체·유산소 들어간 날',v:legs,t:ph==='week'?1:2,u:'번'}]; }
+  const tip2=T.km?(ph==='taper'||ph==='week'?'마지막 긴 달리기는 대회 2주 전까지만 해요.':'일주일에 한 번은 천천히 길게, 나머지는 편하게 이야기할 수 있는 빠르기로 달려요.')
+    :ev.t==='body'?'촬영 직전 무리한 굶기·물 끊기는 위험해요. 식단은 몇 주에 걸쳐 천천히 조절하고, 걱정되면 전문가와 상의하세요.'
+    :ev.t==='hike'?'계단 오르기·런지·스쿼트로 다리를 키우고, 주말에 가까운 산으로 미리 걸어 봐요.':'오래 걷는 날이 많다면 주말에 1시간 이상 걸어 보며 신발도 미리 길들여요.';
+  return {T,days,wl,ph,PH,goals,tip:tip2}; }
+function evCardHtml(){ const ev=LS.get('ev',null);
+  if(!ev || !EV_T[ev.t]) return `<div class="card ev-card"><div class="spread"><h2>D-데이 목표 ${tip('대회·등산·촬영처럼 날짜가 정해진 목표를 정하면, 남은 주에 맞춰 이번 주에 얼마나 하면 좋을지 알려 줘요.')}</h2></div>
+    <p class="small" style="margin:6px 0 8px">날짜가 정해진 목표가 있나요? 고르고 날짜를 넣어 주세요.</p>
+    <div class="chips">${Object.entries(EV_T).map(([k,x]) => `<button class="chip" data-evt="${k}">${x.ico} ${x.n}</button>`).join('')}</div>
+    <div class="ev-form" id="evForm" hidden><input type="text" id="evName" maxlength="30" placeholder="이름(예: 봄 마라톤)"><input type="date" id="evDate"><button class="btn sm primary" id="evSave">정하기</button></div></div>`;
+  const P=evPlan(ev), dd=P.days, tot=Math.max(1,Math.round((parseYmd(ev.date)-parseYmd(ev.start))/864e5)), pct=Math.min(100,Math.max(0,Math.round((tot-Math.max(0,dd))/tot*100)));
+  return `<div class="card ev-card"><div class="spread"><h2>${P.T.ico} ${esc(ev.name||P.T.n)}</h2><b class="ev-d ${dd<0?'past':''}">${dd>0?`D-${dd}`:dd===0?'D-DAY':`D+${-dd}`}</b></div>
+    <p class="small muted" style="margin:2px 0 6px">${fmtDay(ev.date)} · ${esc(P.T.n)}</p>
+    <div class="progress"><i style="width:${pct}%"></i></div>
+    <div class="ev-ph"><span class="tag">${P.PH[0]}</span><span class="small">${P.PH[1]}</span></div>
+    ${P.ph!=='done'?`<div class="ev-goals">${P.goals.map(g => { const ok=g.v>=g.t; return `<div class="ev-g ${ok?'ok':''}"><small>${g.n}</small><b>${g.v}<em>/${g.t}${g.u}</em></b><div class="progress"><i style="width:${Math.min(100,Math.round(g.v/Math.max(1,g.t)*100))}%"></i></div></div>`; }).join('')}</div>
+    <p class="small" style="margin:8px 0 0">${esc(P.tip)}</p>`:''}
+    <div class="row" style="gap:8px;margin-top:10px"><button class="btn sm ghost" data-evx="1">${P.ph==='done'?'새 목표 정하기':'목표 바꾸기'}</button></div></div>`; }
+let EV_PICK=null;
+document.addEventListener('click', ev => { const t=ev.target.closest('[data-evt]'), sv=ev.target.closest('#evSave'), x=ev.target.closest('[data-evx]'); if(!t&&!sv&&!x) return;
+  if(t){ EV_PICK=t.dataset.evt; $$('[data-evt]').forEach(b => b.classList.toggle('on', b===t)); const f=$('#evForm'); if(f){ f.hidden=false; const d=$('#evDate'); d.min=addDays(today(),1); if(!d.value) d.value=addDays(today(), EV_T[EV_PICK].km>=21?84:EV_T[EV_PICK].km?42:28); $('#evName').placeholder=`이름(예: ${EV_T[EV_PICK].n})`; } return; }
+  if(sv){ const d=$('#evDate').value; if(!EV_PICK) return toast('목표 종류를 골라 주세요'); if(!d || d<=today()) return toast('오늘 다음 날짜로 골라 주세요'); LS.set('ev', {t:EV_PICK, date:d, name:$('#evName').value.trim(), start:today()}); EV_PICK=null; toast('목표를 정했어요. 매주 할 만큼 알려 드릴게요'); return renderPlan(); }
+  if(x){ const old=LS.get('ev',null); if(old && evPlan(old).ph==='done'){ const h=LS.get('evHist',[]); h.push(old); LS.set('evHist', h.slice(-20)); } LS.set('ev', null); renderPlan(); } });
+window.__ev={plan:evPlan};
 function adhCardHtml(){ const A=adhData(); if(!A||A.P<6) return '';
   const worst=[0,1,2,3,4,5,6].filter(w => A.wd[w].p>=3).sort((a,b) => A.wd[a].d/A.wd[a].p-A.wd[b].d/A.wd[b].p)[0], wr=worst!=null?A.wd[worst].d/A.wd[worst].p:1;
   const alt=[0,1,2,3,4,5,6].filter(w => !settings.days.includes(w) && A.wd[w].extra>=2).sort((a,b) => A.wd[b].extra-A.wd[a].extra)[0];
@@ -1589,7 +1625,7 @@ function renderPlan(){
     cells.push(`<button class="cd ${did.length?'did':''} ${ty?'pl':''} ${ds===t?'now':''}" data-day="${ds}" aria-label="${fmtDay(ds)}"><b>${d}</b>${did.length?ico('check'):ty?'<i></i>':''}${bz?'<em></em>':''}</button>`); }
   const next=[0,1,2,3,4,5,6].map(i => addDays(t,i));
   v.innerHTML = `<div class="hello"><h1>내 운동 일정</h1><p>운동할 요일과 시간을 정하면 오늘의 운동 순서가 맞춰지고, 캘린더 앱이나 누크 OS로 보낼 수 있어요.</p></div>
-  ${adhCardHtml()}
+  ${evCardHtml()}${adhCardHtml()}
   <div class="grid2"><div>
     <div class="card"><h2>운동하는 요일 ${tip('요일 수에 따라 나누는 법이 바뀌어요. 2~3일은 전신, 4일은 상체·하체, 5일은 밀기·당기기·하체·상체·유산소, 6일은 밀기·당기기·하체 두 번이에요.')}</h2>
       <div class="chips">${[1,2,3,4,5,6,0].map(d => `<button class="chip ${settings.days.includes(d)?'on':''}" data-wd="${d}">${WD[d]}</button>`).join('')}</div>
