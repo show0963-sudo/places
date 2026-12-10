@@ -97,6 +97,11 @@ export const ACH = [
   { id: 'act11star', n: '거울 속의 별', d: '11막 별 21개 모두 모으기', ok: () => actStars(11) >= 21 },
   { id: 'reflector', n: '되받아치기', d: '거울 칸에서 원거리 공격을 20번 반사하기', ok: () => (S_().reflect || 0) >= 20 },
   { id: 'mirrorwalk', n: '거울 건너기', d: '거울로 30번 자리 옮기기', ok: () => (S_().mirrorMove || 0) >= 30 },
+  { id: 'eighteen', n: '꺼지지 않는 깃발', d: '잿불 기수 화윤 합류', ok: () => save.unlocked.includes('hwayun') },
+  { id: 'act12', n: '왕좌가 식다', d: '12막 보스 잿빛 왕 쓰러뜨리기', ok: () => !!(save.stars['a12-7'] || [])[0] },
+  { id: 'act12star', n: '재 속의 별', d: '12막 별 21개 모두 모으기', ok: () => actStars(12) >= 21 },
+  { id: 'shelter', n: '왕좌의 그늘', d: '불씨 비가 내릴 때 그늘에서 30번 버티기', ok: () => (S_().shelter || 0) >= 30 },
+  { id: 'emberer', n: '불씨 몰이꾼', d: '불씨 비로 적을 20번 맞히기', ok: () => (S_().emberHit || 0) >= 20 },
   { id: 'drowner', n: '깊은 바다로', d: '적을 바다에 20번 빠뜨리기', ok: () => (S_().drown || 0) >= 20 },
   { id: 'eruptuse', n: '화산을 부리다', d: '분화로 적을 10번 맞히기', ok: () => (S_().eruptHit || 0) >= 10 },
   { id: 'tide', n: '밀물 위에서', d: '밀물이 차오르는 전장 5번 이기기', ok: () => (S_().tideWin || 0) >= 5 },
@@ -149,7 +154,7 @@ export function afterBattle(B, mapIdx){
   save.stars[map.id] = prev.map((x, i) => x || st[i]);
   const S = save.stats; S.battles++;
   S.booms += B.boomKills; S.boomBest = Math.max(S.boomBest || 0, B.boomKills); S.maxChain = Math.max(S.maxChain, B.maxChain);
-  for(const k of ['shock', 'freeze', 'push', 'back', 'swap']) S[k] += B.stat[k] || 0; S.dodge = (S.dodge || 0) + (B.stat.dodge || 0); S.starHit = (S.starHit || 0) + (B.stat.starHit || 0); S.gravKill = (S.gravKill || 0) + (B.stat.gravKill || 0); S.eruptHit = (S.eruptHit || 0) + (B.stat.eruptHit || 0); S.wallHit = (S.wallHit || 0) + (B.stat.wallHit || 0); S.snowHit = (S.snowHit || 0) + (B.stat.snowHit || 0); S.crystals = (S.crystals || 0) + (B.stat.crystals || 0); S.litHit = (S.litHit || 0) + (B.stat.litHit || 0); S.fallHit = (S.fallHit || 0) + (B.stat.fallHit || 0); S.beamHit = (S.beamHit || 0) + (B.stat.beamHit || 0); S.drown = (S.drown || 0) + (B.stat.drown || 0); S.reflect = (S.reflect || 0) + (B.stat.reflect || 0); S.mirrorMove = (S.mirrorMove || 0) + (B.stat.mirrorMove || 0); S.cloudFall = (S.cloudFall || 0) + (B.stat.cloudFall || 0); S.timeFast = (S.timeFast || 0) + (B.stat.timeFast || 0); S.timeFlip = (S.timeFlip || 0) + (B.stat.timeFlip || 0);
+  for(const k of ['shock', 'freeze', 'push', 'back', 'swap']) S[k] += B.stat[k] || 0; S.dodge = (S.dodge || 0) + (B.stat.dodge || 0); S.starHit = (S.starHit || 0) + (B.stat.starHit || 0); S.gravKill = (S.gravKill || 0) + (B.stat.gravKill || 0); S.eruptHit = (S.eruptHit || 0) + (B.stat.eruptHit || 0); S.wallHit = (S.wallHit || 0) + (B.stat.wallHit || 0); S.snowHit = (S.snowHit || 0) + (B.stat.snowHit || 0); S.crystals = (S.crystals || 0) + (B.stat.crystals || 0); S.litHit = (S.litHit || 0) + (B.stat.litHit || 0); S.fallHit = (S.fallHit || 0) + (B.stat.fallHit || 0); S.beamHit = (S.beamHit || 0) + (B.stat.beamHit || 0); S.drown = (S.drown || 0) + (B.stat.drown || 0); S.reflect = (S.reflect || 0) + (B.stat.reflect || 0); S.shelter = (S.shelter || 0) + (B.stat.shelter || 0); S.emberHit = (S.emberHit || 0) + (B.stat.emberHit || 0); S.mirrorMove = (S.mirrorMove || 0) + (B.stat.mirrorMove || 0); S.cloudFall = (S.cloudFall || 0) + (B.stat.cloudFall || 0); S.timeFast = (S.timeFast || 0) + (B.stat.timeFast || 0); S.timeFlip = (S.timeFlip || 0) + (B.stat.timeFlip || 0);
   save.rally = save.rally || {}; if(map.boss){ if(win) delete save.rally[map.id]; else save.rally[map.id] = Math.min(3, (save.rally[map.id] || 0) + 1); }
   const out = { win, first, stars: st, xp: [], loot: [], ash: 0, score: 0, best: save.best[map.id] || 0, join: null };
   const party = B.units.filter(u => u.side === 'ally');
@@ -217,7 +222,8 @@ const ACT_ART = {
   8: { river: 'M0,50 C14,30 26,30 38,52 S58,80 70,60 S86,20 100,22', name: '하늘 정원', next: '다음 지역 · 시간의 사막 →' },
   9: { river: 'M0,70 C16,76 26,52 38,50 S58,74 70,72 S86,44 100,40', name: '시간의 사막', next: '다음 지역 · 별바다 항구 →' },
   10: { river: 'M0,36 C14,30 26,56 40,60 S58,30 70,34 S86,66 100,62', name: '별바다 항구', next: '다음 지역 · 거울 숲 →' },
-  11: { river: 'M0,58 C16,40 28,40 40,56 S60,76 72,58 S88,34 100,40', name: '거울 숲', next: '다음 지역 · 잿빛 왕좌 (곧 열려요)' },
+  11: { river: 'M0,58 C16,40 28,40 40,56 S60,76 72,58 S88,34 100,40', name: '거울 숲', next: '다음 지역 · 잿빛 왕좌 →' },
+  12: { river: 'M0,40 C14,52 26,72 40,66 S58,36 70,40 S86,72 100,64', name: '잿빛 왕좌', next: '다음 지역 · 새벽의 문 (곧 열려요)' },
 };
 function renderWorld(){
   const AM = MAPS.map((m, i) => ({ m, i })).filter(o => o.m.act === selAct); const art = ACT_ART[selAct] || ACT_ART[1];
