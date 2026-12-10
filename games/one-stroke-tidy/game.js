@@ -626,6 +626,7 @@ function win(){
     const id = cur.wi + '-' + cur.li;
     const prev = save.stars[id] || 0;
     save.stars[id] = Math.max(prev, stars);
+    addMedal(cur.wi);
     const pb = save.best[id]; if(!pb || secs < pb) save.best[id] = Math.floor(secs);
     addRevisit(id);
     if(save.fav && save.fav[id]){ save.stats.favReplays = (save.stats.favReplays || 0) + 1; if(save.stats.favReplays >= 10) grant('favReplay10'); unlockedNow.push(`♥ 즐겨찾는 방을 또 정리했어요 (${save.stats.favReplays}번째)`); }
@@ -808,6 +809,8 @@ const ACH = [
   {id:'favReplay10', name:'단골 손님', desc:'즐겨찾는 방을 누적 10번 다시 정리해요'},
   {id:'grow1', name:'한 뼘 성장', desc:'지난주보다 방을 더 많이 정리해요'},
   {id:'grow4', name:'쑥쑥 자라는 청소부', desc:'지난주보다 더 많이 정리한 주를 누적 4번 만들어요'},
+  {id:'medal1', name:'완벽 메달', desc:'한 세계의 모든 방을 별 3개로 정리해 완벽 메달을 받아요'},
+  {id:'medal3', name:'메달 수집가', desc:'완벽 메달을 3개 모아요'},
   {id:'todAll', name:'하루 네 때', desc:'아침·낮·저녁·밤에 각각 한 번 이상 방을 정리해요'},
   {id:'tod40', name:'언제든 깔끔하게', desc:'아침·낮·저녁·밤마다 방을 10번 이상씩 정리해요'},
   {id:'pure1', name:'단숨에 한 획', desc:'되돌리기·힌트·다시하기 없이 방 정리하기'},
@@ -1418,7 +1421,7 @@ function renderWorlds(){
   WORLDS.forEach((w, wi) => {
     const ok = ts >= w.need, got = w.levels.reduce((s, _, li) => s + (save.stars[wi + '-' + li] || 0), 0);
     const b = document.createElement('button'); b.className = 'world' + (ok ? '' : ' locked');
-    b.innerHTML = `<canvas width="600" height="240"></canvas><div class="wb"><b>${wi + 1}. ${w.name}</b><span>${w.desc}</span><div class="meta">${ok ? `<i>별 ${got}/${w.levels.length * 3}</i>${w.rule ? `<i>${RULES[w.rule].title}</i>` : ''}` : `<i class="lock">별 ${w.need}개가 있으면 열려요</i>`}</div></div>`;
+    b.innerHTML = `<canvas width="600" height="240"></canvas><div class="wb"><b>${wi + 1}. ${w.name}</b><span>${w.desc}</span><div class="meta">${ok ? `<i>별 ${got}/${w.levels.length * 3}</i>${save.medal && save.medal[wi] ? '<i class="medal">🏅 완벽 메달</i>' : ''}${w.rule ? `<i>${RULES[w.rule].title}</i>` : ''}` : `<i class="lock">별 ${w.need}개가 있으면 열려요</i>`}</div></div>`;
     b.onclick = () => { if(!ok){ sfx('bad'); return; } sfx('ui'); openLevels(wi); };
     box.appendChild(b);
     paintWorldThumb(b.querySelector('canvas'), wi, ok);
@@ -1508,6 +1511,10 @@ function addTod(){ const k = todNow(), t = TOD.find(q => q[0] === k); save.tod =
 // 주간 성장: 지난주보다 방을 더 많이 정리하면 그 주에 한 번 힌트 +1
 function prevWeekKey(){ const d = new Date(); d.setHours(0, 0, 0, 0); d.setDate(d.getDate() - (d.getDay() + 6) % 7 - 7); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`; }
 function growState(){ const wk = weekKey(); let g = save.grow; if(!g || g.w !== wk){ const last = g && g.w === prevWeekKey() ? g.n : 0; g = save.grow = {w:wk, n:0, last, up:false}; } return g; }
+// 완벽 메달: 한 세계의 모든 방을 별 3개로 정리하면 메달과 힌트 +2
+function medalProg(wi){ const w = WORLDS[wi]; return [w.levels.filter((_, j) => (save.stars[wi + '-' + j] || 0) >= 3).length, w.levels.length]; }
+function addMedal(wi){ save.medal = save.medal || {}; if(save.medal[wi]) return; const [a, n] = medalProg(wi); if(a < n) { if(n - a <= 2 && a > 0) unlockedNow.push(`🏅 ${WORLDS[wi].name} 완벽 메달까지 별 3개 방 ${n - a}개 남았어요`); return; }
+  save.medal[wi] = 1; save.hints += 2; const m = save.stats.medals = Object.keys(save.medal).length; unlockedNow.push(`🏅 ${WORLDS[wi].name} 완벽 메달! 모든 방을 별 3개로 · 힌트 +2`); grant('medal1'); if(m >= 3) grant('medal3'); }
 function addGrow(){ const g = growState(); g.n++;
   if(!g.up && g.last > 0 && g.n > g.last){ g.up = true; save.hints++; const n = save.stats.weekUps = (save.stats.weekUps || 0) + 1; unlockedNow.push(`📈 지난주(${g.last}방)보다 더 많이 정리했어요 · 힌트 +1`); grant('grow1'); if(n >= 4) grant('grow4'); }
   else if(!g.up && g.last > 0 && g.last - g.n + 1 <= 3) unlockedNow.push(`📈 지난주 기록까지 ${g.last - g.n + 1}방 남았어요`); }

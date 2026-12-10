@@ -539,6 +539,7 @@ h3{font-size:17px;margin:30px 4px 12px}
       {g:'string-echo', t:'쉼표 의자에서 1번 쉬어 가기', m:st('stringecho.v1', 'benches'), n:1},
       {g:'ink-garden', t:'부메랑 얼룩의 부메랑 1번 피하기', m:st('inkgarden.v2', 'boomDodge'), n:1},
       {g:'metronome', t:'번개 음표 3개를 완벽으로 누르기', m:st('metrorun.v1', 'boltNotes'), n:3},
+      {g:'workshop', t:'업소용 청소기로 동전 더미 2개 빨아들이기', m:st('workshop.v1', 'vacPiles'), n:2},
       {g:'one-stroke', t:'이틀 넘게 안 들른 방 다시 정리하기', m:st('onestroke.v1', 'revisits'), n:1},
       {g:'string-echo', t:'템포 지휘봉 요정 1마리 쓰러뜨리기', m:st('stringecho.v1', 'conductors'), n:1},
       {g:'one-stroke', t:'오늘의 행운 물건 12개 치우기', m:st('onestroke.v1', 'luckyDays'), n:1},
@@ -786,6 +787,8 @@ h3{font-size:17px;margin:30px 4px 12px}
       {g:'string-echo', t:'쉼표 의자에서 4번 쉬어 가기', m:st('stringecho.v1', 'benches'), n:4},
       {g:'ink-garden', t:'부메랑 얼룩 6마리 지우기', m:st('inkgarden.v2', 'boomers'), n:6},
       {g:'metronome', t:'번개 음표 15개를 완벽으로 누르기', m:st('metrorun.v1', 'boltNotes'), n:15},
+      {g:'workshop', t:'업소용 청소기로 동전 더미 10개 빨아들이기', m:st('workshop.v1', 'vacPiles'), n:10},
+      {g:'one-stroke', t:'완벽 메달 1개 받기', m:st('onestroke.v1', 'medals'), n:1},
       {g:'one-stroke', t:'다시 반짝 5번 하기', m:st('onestroke.v1', 'revisits'), n:5},
       {g:'string-echo', t:'템포 지휘봉 요정 5마리 쓰러뜨리기', m:st('stringecho.v1', 'conductors'), n:5},
       {g:'one-stroke', t:'오늘의 행운 물건을 서로 다른 3일 채우기', m:st('onestroke.v1', 'luckyDays'), n:3},
@@ -954,6 +957,8 @@ h3{font-size:17px;margin:30px 4px 12px}
   (function(){
     const box = document.getElementById('news'); if(!box) return;
     const NEWS = [
+      {id:359, g:'one-stroke', ic:'🏅', t:'완벽 메달', d:'한 세계의 모든 방을 별 3개로 정리하면 메달과 힌트 +2. 방 고르기 카드에 메달이 붙어요'},
+      {id:358, g:'workshop', ic:'🌀', t:'새 방 사건: 업소용 청소기', d:'켜면 층에 흩어진 동전 더미를 모두 빨아들여요. 더미마다 동전 +3 보너스'},
       {id:357, g:'metronome', ic:'⚡', t:'새 음표: 번개 음표', d:'노란 번개가 붙은 음표를 완벽으로 누르면 콤보가 한 번에 +5 올라요'},
       {id:356, g:'ink-garden', ic:'🪃', t:'새 적: 부메랑 얼룩', d:'초록 점선을 그린 뒤 먹물 부메랑을 던져요. 끝까지 갔다 되돌아오니 두 번 피해요'},
       {id:355, g:'string-echo', ic:'🪑', t:'새 장치: 쉼표 의자', d:'적 없는 평지의 의자에 1.5초 가만히 서 있으면 쉬어 가요. 체력 +1, 꽉 차 있으면 조각 +3'},
