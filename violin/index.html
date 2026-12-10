@@ -629,6 +629,9 @@ body:not(.inst-piano) .fx-piano{display:none}body:not(.inst-fret) .fx-fret{displ
 .lsn-set{flex-wrap:wrap;gap:8px}.lsn-set label{display:flex;align-items:center;gap:6px}.lsn-ul{margin:4px 0 0;padding-left:18px;font-size:14px;line-height:1.55}.lsn-ul b{margin-right:4px}
 .tsb-sym{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}.tsb-sym button{font-size:13px;padding:7px 11px}.tsb-sym button.on{background:var(--accent,#007AFF);color:#fff}
 .tsb-box{margin-top:10px;padding:10px 12px;border-radius:14px;background:rgba(127,127,127,.08)}.tsb-box h3{margin:4px 0}.tsb-box ul,.tsb-box ol{margin:2px 0 6px;padding-left:20px;font-size:14px;line-height:1.55}
+.cost-in{flex-wrap:wrap;gap:6px}.cost-in input[type=number]{width:120px}.cost-in input[type=text]{flex:1;min-width:110px}.cost-nav{justify-content:center;gap:14px;margin:10px 0 4px}.cost-nav button{min-width:36px}
+.cost-bar{display:flex;height:12px;border-radius:6px;overflow:hidden;margin:10px 0 6px;background:rgba(127,127,127,.15)}.cost-leg{display:flex;flex-wrap:wrap;gap:4px 12px;font-size:12px}.cost-leg i,.cost-dot{display:inline-block;width:9px;height:9px;border-radius:50%;margin-right:4px}.cost-dot{flex:0 0 auto;width:10px;height:10px;margin:0}
+.cost-x{min-width:34px;padding:4px 8px;font-size:12px}.cost-x.warn{background:rgba(255,59,48,.18)}
 .im-bar{display:flex;height:12px;border-radius:6px;overflow:hidden;background:rgba(120,120,128,.15);margin-top:10px}.im-bar i{display:block;height:100%}.im-bar .ct{background:#34C759}.im-bar .sc{background:#0A84FF}.im-bar .out{background:#FF9500}
 .iv-ans button.ok{background:rgba(52,199,89,.22)!important}.iv-ans button.no{background:rgba(255,59,48,.2)!important}
 .rhy-play{margin:4px 0 10px;padding:14px;border:1px solid var(--line);border-radius:16px;background:var(--bg)}
@@ -1609,6 +1612,11 @@ body:not(.inst-piano) .fx-piano{display:none}body:not(.inst-fret) .fx-fret{displ
     <p class="hint" data-help="지난 레슨 다음 날부터 오늘까지 연습한 날·시간, 곡마다 채점 점수가 얼마나 올랐는지, 아직 못 고친 곡 메모, 연습 일지를 한 장으로 모아요. 레슨 가기 전에 복사해서 선생님께 보내거나 이미지로 저장해 보여 드리세요. 레슨을 받은 날 '오늘 레슨 받았어요'를 누르면 그날부터 다시 모아요.">지난 레슨 뒤 연습을 한 장으로 모아 선생님께 보여 드려요.</p>
     <div class="row lsn-set"><label class="hint">레슨 요일 <select id="lsnWd" aria-label="레슨 요일"><option value="-1">정하지 않음</option><option value="0">일요일</option><option value="1">월요일</option><option value="2">화요일</option><option value="3">수요일</option><option value="4">목요일</option><option value="5">금요일</option><option value="6">토요일</option></select></label><label class="hint">지난 레슨 <input type="date" id="lsnLast" aria-label="지난 레슨 날"></label><button id="lsnDone">오늘 레슨 받았어요</button></div>
     <div id="lsnBody"></div>
+  </div>
+  <div class="card cost-card" id="costCard" style="margin-top:12px"><div class="card-head"><h2>취미 지출</h2><span class="hint" id="costSum"></span></div>
+    <p class="hint" data-help="레슨비·현·송진·악보·수리처럼 악기에 쓴 돈을 적으면 달마다 합계와 갈래별 비율, 연습 1시간에 든 돈을 보여 줘요. 이 기기에만 저장돼요.">레슨비·현·악보처럼 악기에 쓴 돈을 적어 둬요.</p>
+    <div class="row cost-in"><select id="costC" aria-label="갈래"><option value="lesson">레슨비</option><option value="parts">현·소모품</option><option value="score">악보·책</option><option value="repair">수리·관리</option><option value="gear">악기·장비</option><option value="event">공연·대회</option><option value="etc">기타</option></select><input type="number" id="costA" min="0" step="1000" inputmode="numeric" placeholder="금액(원)" aria-label="금액"><input type="text" id="costM" maxlength="30" placeholder="메모(선택)" aria-label="메모"><input type="date" id="costD" aria-label="날짜"><button id="costAdd" class="primary">적기</button></div>
+    <div id="costBody"></div>
   </div>
   <div class="card nbk-card" id="nbkCard" style="margin-top:12px" hidden><div class="card-head"><h2>메모 모아 보기</h2><span class="hint" id="nbkSum"></span></div>
     <div class="row"><div class="seg" id="nbkSeg" role="group"><button data-nbk="day" class="on">연습 일지</button><button data-nbk="piece">곡 메모</button></div><input type="search" id="nbkQ" placeholder="찾기: 활, 4번 손가락…" style="flex:1;min-width:140px" aria-label="메모 찾기"></div>
@@ -5905,6 +5913,29 @@ function renderYear(){const box=$('#yrCard');if(!box)return;const now=new Date()
 /* ---------- 메모 모아 보기: 날마다 쓴 연습 일지(vp.notes)와 곡 메모(vp.pnotes)를 한곳에서 찾기. 일지를 누르면 그날 달력으로, 곡 메모를 누르면 그 곡을 열어요 */
 let NBK='day';
 function nbkHi(t,q){const e=esc(t);if(!q)return e;const qe=esc(q).toLowerCase();let out='',i=0;const lo=e.toLowerCase();for(;;){const j=lo.indexOf(qe,i);if(j<0||!qe){out+=e.slice(i);break}out+=e.slice(i,j)+'<mark>'+e.slice(j,j+qe.length)+'</mark>';i=j+qe.length}return out}
+/* ---------- 취미 지출: 악기에 쓴 돈(vp.spend [{id,d,c,a,m}]) 달마다 합계·갈래 비율·6달 막대·연습 1시간당, 최근 내역(두 번 눌러 지우기) ---------- */
+const COST_C={lesson:['레슨비','#007AFF'],parts:['현·소모품','#34C759'],score:['악보·책','#AF52DE'],repair:['수리·관리','#FF9500'],gear:['악기·장비','#FF3B30'],event:['공연·대회','#5AC8FA'],etc:['기타','#8E8E93']};
+let COST_YM=null,COST_DEL=null;
+const costWon=n=>Math.round(n).toLocaleString('ko-KR')+'원';const costShort=n=>n>=10000?(Math.round(n/1000)/10).toLocaleString('ko-KR')+'만원':costWon(n);
+function costMonthSec(y,m){let s=0;const nd=new Date(y,m+1,0).getDate();for(let d=1;d<=nd;d++)s+=practiceLog[todayKey(new Date(y,m,d))]||0;return s}
+function renderCost(){const box=$('#costBody');if(!box)return;const L=LS.get('spend',[]),now=new Date();if(!$('#costD').value)$('#costD').value=todayKey(now);$('#costD').max=todayKey(now);
+  if(!COST_YM)COST_YM=todayKey(now).slice(0,7);const [y,m]=COST_YM.split('-').map(Number),ML=L.filter(x=>x.d.slice(0,7)===COST_YM),tot=ML.reduce((a,x)=>a+x.a,0);
+  const by={};ML.forEach(x=>by[x.c]=(by[x.c]||0)+x.a);const cats=Object.entries(by).sort((a,b)=>b[1]-a[1]);
+  const hrs=costMonthSec(y,m-1)/3600,per=hrs>=1&&tot?tot/hrs:0;
+  const six=[];for(let i=5;i>=0;i--){const d=new Date(y,m-1-i,1),k=todayKey(d).slice(0,7);six.push({k,lb:(d.getMonth()+1)+'월',v:L.filter(x=>x.d.slice(0,7)===k).reduce((a,x)=>a+x.a,0)})}const mx=Math.max(1,...six.map(x=>x.v));
+  const yr=String(y),ytot=L.filter(x=>x.d.slice(0,4)===yr).reduce((a,x)=>a+x.a,0);
+  $('#costSum').textContent=L.length?`올해 ${costWon(ytot)}`:'';
+  box.innerHTML=!L.length?'<p class="hint" style="margin-top:8px">아직 적은 지출이 없어요.</p>':`<div class="row cost-nav"><button data-costm="-1" aria-label="이전 달">‹</button><b>${y}년 ${m}월</b><button data-costm="1" aria-label="다음 달" ${COST_YM>=todayKey(now).slice(0,7)?'disabled':''}>›</button></div>
+    <div class="stats"><div class="stat"><b>${costShort(tot)}</b><span>이달 지출 · ${ML.length}건</span></div><div class="stat"><b>${Math.round(hrs*10)/10}시간</b><span>이달 연습</span></div><div class="stat"><b>${per?costShort(per):'-'}</b><span>연습 1시간에 든 돈</span></div></div>
+    ${tot?`<div class="cost-bar">${cats.map(([c,v])=>`<i style="width:${(v/tot*100).toFixed(1)}%;background:${COST_C[c][1]}" title="${COST_C[c][0]} ${costWon(v)}"></i>`).join('')}</div><div class="cost-leg">${cats.map(([c,v])=>`<span><i style="background:${COST_C[c][1]}"></i>${COST_C[c][0]} ${Math.round(v/tot*100)}%</span>`).join('')}</div>`:''}
+    <h3>6달 흐름</h3><div class="mo-bars">${six.map(x=>`<div class="${x.k===COST_YM?'now':''}" title="${x.lb} ${costWon(x.v)}"><b>${x.v?Math.round(x.v/1000)+'천':''}</b><i style="height:${Math.max(3,x.v/mx*58)}px"></i>${x.lb}</div>`).join('')}</div>
+    ${ML.length?`<h3>이달 내역</h3><div class="list">${ML.slice().sort((a,b)=>a.d<b.d?1:-1).slice(0,30).map(x=>`<div class="item"><span class="cost-dot" style="background:${COST_C[x.c][1]}"></span><div class="grow"><div class="name">${COST_C[x.c][0]}${x.m?` · ${esc(x.m)}`:''}</div><div class="meta">${+x.d.slice(5,7)}/${+x.d.slice(8)}</div></div><b>${costWon(x.a)}</b><button class="cost-x ${COST_DEL===x.id?'warn':''}" data-costx="${x.id}" aria-label="지우기">${COST_DEL===x.id?'지울까요?':'✕'}</button></div>`).join('')}</div>`:''}`}
+$('#costAdd').onclick=()=>{const a=Math.round(+$('#costA').value),d=$('#costD').value||todayKey();if(!(a>0))return toast('금액을 적어 주세요');if(d>todayKey())return toast('오늘까지의 날짜로 골라 주세요');
+  const L=LS.get('spend',[]);L.push({id:Date.now().toString(36),d,c:$('#costC').value,a,m:$('#costM').value.trim()});LS.set('spend',L.slice(-500));$('#costA').value='';$('#costM').value='';COST_YM=d.slice(0,7);toast(`${COST_C[$('#costC').value][0]} ${costWon(a)} 적었어요`);renderCost()};
+$('#costBody').addEventListener('click',e=>{const n=e.target.closest('[data-costm]'),x=e.target.closest('[data-costx]');
+  if(n){const [y,m]=COST_YM.split('-').map(Number),d=new Date(y,m-1+(+n.dataset.costm),1);COST_YM=todayKey(d).slice(0,7);COST_DEL=null;return renderCost()}
+  if(x){const id=x.dataset.costx;if(COST_DEL!==id){COST_DEL=id;return renderCost()}LS.set('spend',LS.get('spend',[]).filter(y=>y.id!==id));COST_DEL=null;toast('지웠어요');renderCost()}});
+window.__cost={render:renderCost};
 async function renderNbk(){const box=$('#nbkCard');if(!box)return;const N=Object.entries(NOTES).filter(([,v])=>v&&v.trim()),PN=LS.get('pnotes',{}),pc=Object.values(PN).reduce((a,l)=>a+l.length,0);
   box.hidden=!N.length&&!pc;if(box.hidden)return;$('#nbkSum').textContent=`일지 ${N.length}일 · 곡 메모 ${pc}개`;
   $$('[data-nbk]',box).forEach(b=>b.classList.toggle('on',b.dataset.nbk===NBK));const q=$('#nbkQ').value.trim().toLowerCase(),L=$('#nbkList');
@@ -6006,6 +6037,7 @@ function renderPlan(){
   $('#cal').innerHTML=cal;$$('[data-cd]').forEach(c=>c.onclick=()=>{calSel=c.dataset.cd;$$('[data-cd]').forEach(x=>x.classList.toggle('sel',x===c));renderCalDay()});renderCalDay();
   try{renderNbk()}catch(e){console.warn('nbk',e)}
   try{renderLsn()}catch(e){console.warn('lsn',e)}
+  try{renderCost()}catch(e){console.warn('cost',e)}
   try{plNav()}catch(e){console.warn('plnav',e)}
   // 곡별 진행
   DB.all('scores').then(all=>{const out=[];for(const r of all){const tk=takes.filter(t=>t.pid===r.id&&!t.wait);const ks=Object.entries(secState).filter(([k])=>k.startsWith(r.id+':'));if(!ks.length&&!tk.length)continue;
