@@ -210,13 +210,14 @@ function renderToday(){
     ${chalCardHtml()}
     ${mobCardHtml()}
     ${brCardHtml()}
+    ${snCardHtml()}
     ${chlCardHtml()}
     ${streakCardHtml()}
     ${sportTodayCard()}
     ${linkTodayCard()}
     ${roomCard()}
   </div></div>`;
-  bindRoomCard(v); chlLoad(); bindRoutines(v, plan); $$('[data-mob]',v).forEach(b => b.onclick = () => mobRun(b.dataset.mob)); $$('[data-br]',v).forEach(b => b.onclick = () => brRun(b.dataset.br)); bindChal(v);
+  bindRoomCard(v); chlLoad(); bindRoutines(v, plan); $$('[data-mob]',v).forEach(b => b.onclick = () => mobRun(b.dataset.mob)); $$('[data-br]',v).forEach(b => b.onclick = () => brRun(b.dataset.br)); $$('[data-sn]',v).forEach(b => b.onclick = () => snRun(b.dataset.sn)); bindChal(v);
   $('#startBtn',v).onclick = () => startSession(plan);
   $('#emomBtn',v) && ($('#emomBtn',v).onclick = openEmom);
   $('#warmBtn',v) && ($('#warmBtn',v).onclick = () => warmUp(plan, () => ($('#goBtn')||$('#startBtn')).click()));
@@ -1625,6 +1626,51 @@ function tempoRun(i){ if(tempoState||!S.session) return; const it=S.session.item
     if(a==='go'){ st.run=true; draw(); let c=3; ivSay('셋'); const cd=setInterval(() => { if(tempoState!==st) return clearInterval(cd); c--; if(c>0){ ivSay(c===2?'둘':'하나'); tempoTick(false); return; } clearInterval(cd); st.t0=Date.now(); step(); draw();
         st.id=setInterval(() => { if(st.paused||tempoState!==st) return; st.left-=.25; if(st.ph===0||st.ph===1||st.ph===2) st.tut+=.25; if(st.left<=0){ if(!step()) return; } else if(Math.abs(st.left-Math.round(st.left))<.01) tempoTick(false); draw(); }, 250); }, 1000); } });
   draw(); }
+/* ---------- 폰으로 횟수 세기: 가속도(devicemotion)로 크게 움직인 봉우리를 셈. 기기에만, gym.sensor {n, reps} ---------- */
+const SN={
+  squat:{ico:'🦵', hold:'폰을 두 손으로 가슴에 붙이고', thr:1.3, gap:900},
+  lunge:{ico:'🚶', hold:'폰을 가슴에 붙이고 양쪽 번갈아', thr:1.2, gap:1000},
+  burpee:{ico:'🔥', hold:'폰을 바지 주머니에 깊이 넣고', thr:3.2, gap:1800},
+  jack:{ico:'⭐', hold:'폰을 바지 주머니에 넣고', thr:4.0, gap:330}};
+function snCardHtml(){ const g=LS.get('sensor',{n:0,reps:0}), ok=Object.keys(SN).filter(k => EXK[k]);
+  if(!ok.length) return '';
+  return `<div class="card sn-card"><h2>폰으로 횟수 세기 ${tip('카메라 없이 폰의 움직임 센서로 횟수를 세요. 폰을 단단히 붙이거나 주머니에 넣고 크게 움직여요. 잘 안 세지면 민감도를 바꿔 보세요. 참고용이라 실제와 한두 번 다를 수 있어요. 움직임 값은 이 기기 밖으로 나가지 않아요.')}</h2>
+    <p class="sub" style="margin:-4px 0 10px">${g.n?`지금까지 ${g.n}번 · ${num(g.reps)}회 셌어요`:'화면을 보지 않아도 소리로 세 줘요'}</p>
+    <div class="mob-grid">${ok.map(k => `<button class="mob-b" data-sn="${k}"><span class="mob-i">${SN[k].ico}</span><b>${esc(EXK[k].n)}</b><small>${SN[k].hold}</small></button>`).join('')}</div></div>`; }
+function snDetector(cfg){ // 반환: feed(x,y,z,tMs) → 셌으면 true
+  const st={base:null, sm:0, armed:true, last:-1e9, peak:0, k:cfg.k||1};
+  st.feed=(x,y,z,t) => { const m=Math.sqrt(x*x+y*y+z*z); if(st.base==null) st.base=m; st.base+=(m-st.base)*.02; const d=Math.max(0, m-st.base); st.sm+=(d-st.sm)*.35; st.peak=Math.max(st.peak*.97, st.sm);
+    const thr=cfg.thr*st.k; if(!st.armed && st.sm<thr*.35) st.armed=true;
+    if(st.armed && st.sm>thr && t-st.last>=cfg.gap){ st.armed=false; st.last=t; return true; } return false; };
+  return st; }
+let snState=null;
+function snRun(k){ if(snState) return; const e=EXK[k], c=SN[k]; if(!e||!c) return; const sec=e.u==='sec';
+  const el=document.createElement('div'); el.className='ivl sn'; el.setAttribute('role','dialog'); el.setAttribute('aria-label', e.n+' 폰으로 세기'); document.body.appendChild(el); document.documentElement.classList.add('nr-hide');
+  const st=snState={el, k, n:0, on:false, t0:0, det:snDetector({...c, k:settings.snK&&settings.snK[k]||1}), lastEv:0, wl:null, h:null, lv:0, iv:0};
+  const close=() => { st.on=false; clearInterval(st.iv); st.h && window.removeEventListener('devicemotion', st.h); st.wl && st.wl.release().catch(()=>{}); el.remove(); snState=null; document.documentElement.classList.remove('nr-hide'); try{ speechSynthesis.cancel(); }catch(er){} };
+  const kTxt=() => { const v=st.det.k; return v<.8?'민감하게':v>1.25?'둔하게':'보통'; };
+  const draw=() => { const el2=(Date.now()-st.t0)/1000;
+    el.innerHTML=`<header class="ivl-top"><button class="icon-btn" data-sq="x" aria-label="닫기">✕</button><b>${esc(e.n)}</b><span class="ivl-tot">폰으로 세기</span></header>
+      <div class="sn-main"><p class="sn-hold">${c.hold} ${st.on?'움직여요':'시작을 누른 뒤 3초 안에 자세를 잡아요'}</p>
+        <b class="sn-n" id="snN">${st.n}</b><small>${st.on?`${sec?'번 · ':'회 · '}${hms(el2)}`:'회'}</small>
+        <div class="sn-lv"><i id="snLv" style="width:0%"></i><em style="left:${Math.min(95, 100/2.4)}%"></em></div><p class="sn-tip">막대가 세로선을 넘을 때마다 1회예요</p>
+        <div class="seg sn-k">${[['.65','민감하게'],['1','보통'],['1.4','둔하게']].map(([v,n]) => `<button data-snk="${v}" class="${n===kTxt()?'on':''}">${n}</button>`).join('')}</div></div>
+      <div class="ivl-foot">${st.on?`<button class="btn primary" data-sq="save">${ico('check')}끝내고 저장</button>`:`<button class="btn primary" data-sq="go">${ico('play')}시작</button>`}</div>`; };
+  const onCount=() => { st.n++; const n=$('#snN',el); n && (n.textContent=st.n, n.classList.remove('pop'), void n.offsetWidth, n.classList.add('pop')); ivSay(KO_NUM[st.n]||String(st.n)); navigator.vibrate&&navigator.vibrate(25); };
+  const save=() => { const n=st.n, secs=Math.max(1, Math.round((Date.now()-st.t0)/1000)); if(n<1){ toast('아직 1회도 못 셌어요'); return; } close();
+    const reps=sec?secs:n, now=Date.now(), item={k, sets:[{kg:0, reps, done:true, sensor:1, ...(sec?{cnt:n}:{})}]}, ss=sessionStats({start:st.t0, end:now, items:[item]});
+    S.logs.push({id:uid(), date:today(), type:'pace', name:`${e.n} 폰으로 세기`, start:st.t0, end:now, dur:Math.max(1, Math.round(secs/60)), vol:ss.vol, kcal:ss.kcal, items:[item]}); saveLogs();
+    const g=LS.get('sensor',{n:0,reps:0}); g.n++; g.reps+=n; LS.set('sensor', g); try{ syncLink(); }catch(er){} try{ gymBadges(); }catch(er){} render(); toast(`${e.n} ${n}${sec?`번 (${secs}초)`:'회'} 기록했어요`); };
+  const start=async () => { try{ if(window.DeviceMotionEvent && typeof DeviceMotionEvent.requestPermission==='function'){ const r=await Promise.race([DeviceMotionEvent.requestPermission(), new Promise(ok => setTimeout(() => ok('granted'), 2500))]); if(r==='denied'){ toast('움직임 센서 권한이 꺼져 있어요. 브라우저 설정에서 허용해 주세요'); $$('[data-sq="go"]',el).forEach(x => x.disabled=false); return; } } }catch(er){}
+    st.h=ev => { const a=ev.accelerationIncludingGravity||ev.acceleration; if(!a||a.x==null) return; st.lastEv=Date.now(); const hit=st.det.feed(a.x,a.y||0,a.z||0, ev.timeStamp||performance.now()); if(!st.on) return;
+      const lv=$('#snLv',el); lv && (lv.style.width=Math.min(100, st.det.sm/(SN[k].thr*st.det.k)/2.4*100)+'%'); if(hit) onCount(); };
+    window.addEventListener('devicemotion', st.h); try{ navigator.wakeLock && navigator.wakeLock.request('screen').then(w => st.wl=w).catch(()=>{}); }catch(er){}
+    let cd=3; ivSay('셋'); const t=setInterval(() => { if(snState!==st) return clearInterval(t); cd--; if(cd>0){ ivSay(cd===2?'둘':'하나'); return; } clearInterval(t); st.on=true; st.t0=Date.now(); st.det.last=-1e9; st.det.armed=true; ivSay('시작'); draw();
+      st.iv=setInterval(() => { if(snState!==st) return clearInterval(st.iv); const sm=$('.sn-main small',el); sm && (sm.textContent=`${sec?'번 · ':'회 · '}${hms((Date.now()-st.t0)/1000)}`); if(Date.now()-st.lastEv>3000 && Date.now()-st.t0>3000){ const h=$('.sn-hold',el); h && (h.textContent='움직임 센서 신호가 없어요. 폰에서 열어 주세요'); } }, 1000); }, 1000); };
+  el.addEventListener('click', ev => { const kb=ev.target.closest('[data-snk]'); if(kb){ st.det.k=+kb.dataset.snk; settings.snK=settings.snK||{}; settings.snK[k]=st.det.k; saveSettings(); $$('[data-snk]',el).forEach(x => x.classList.toggle('on', x===kb)); return; }
+    const b=ev.target.closest('[data-sq]'); if(!b) return; const a=b.dataset.sq; if(a==='x') return close(); if(a==='save') return save(); if(a==='go'){ b.disabled=true; start(); } });
+  draw(); }
+window.__sn={det:snDetector, st:() => snState};
 /* ---------- 몸 변화 사진: IndexedDB(gym-photos)에만 저장, 긴 변 1000px JPEG로 줄여요. 처음↔최근 밀어서 비교 ---------- */
 const PH={db:null};
 function phDb(){ if(PH.db) return Promise.resolve(PH.db); return new Promise((ok, no) => { const r=indexedDB.open('gym-photos', 1); r.onupgradeneeded=() => r.result.createObjectStore('p', {keyPath:'id'}); r.onsuccess=() => { PH.db=r.result; ok(PH.db); }; r.onerror=() => no(r.error); }); }
@@ -1696,6 +1742,7 @@ const GYM_BADGES=[
   {id:'gps5', g:'길', n:'바깥 러너', d:'GPS로 5번 달리기·걷기', ok:() => (LS.get('gpsRuns',{n:0}).n||0)>=5, p:() => [LS.get('gpsRuns',{n:0}).n||0, 5]},
   {id:'supp14', g:'약', n:'꼬박꼬박', d:'영양제 모두 14일 연속 챙기기', ok:() => suppFullDays()>=14, p:() => [suppFullDays(), 14]},
   {id:'tempo10', g:'박', n:'느리게 강하게', d:'템포로 10세트', ok:() => (LS.get('tempo',{n:0}).n||0)>=10, p:() => [LS.get('tempo',{n:0}).n||0, 10]},
+  {id:'sensor100', g:'폰', n:'주머니 코치', d:'폰으로 100회 세기', ok:() => (LS.get('sensor',{reps:0}).reps||0)>=100, p:() => [Math.min(100, LS.get('sensor',{reps:0}).reps||0), 100]},
   {id:'mob10', g:'풀', n:'유연한 하루', d:'몸 풀기 코스 10번', ok:() => Object.values(LS.get('mob',{})).reduce((a,b) => a+b,0)>=10, p:() => [Object.values(LS.get('mob',{})).reduce((a,b) => a+b,0), 10]},
   {id:'lvmid', g:'중', n:'중급 근력', d:'근력 수준에서 중급 하나 이상', ok:() => Object.keys(LV_STD).some(k => { const x=lvFor(k); return x&&!x.none&&x.i>=2; })},
   {id:'flex3', g:'유', n:'유연성 점검 3번', d:'유연성 점검을 세 날 기록', ok:() => LS.get('flex',[]).length>=3, p:() => [LS.get('flex',[]).length, 3]},
