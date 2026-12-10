@@ -530,6 +530,15 @@ body:not(.inst-piano) .fx-piano{display:none}body:not(.inst-fret) .fx-fret{displ
 .ear-dots{display:flex;gap:14px;justify-content:center;margin:10px 0 12px}.ear-dots i{width:16px;height:16px;border-radius:50%;background:var(--line);transition:transform .15s,background .15s}
 .ear-dots i.on{background:var(--accent,#007AFF);transform:scale(1.35)}
 .ear-btns{display:grid;grid-template-columns:1fr auto 1fr;gap:8px}.ear-btns button{min-height:48px}.ear-ans{font-weight:700}.ear-ans.ok{background:rgba(52,199,89,.2)!important}.ear-ans.no{background:rgba(255,59,48,.18)!important}
+.iv-ans{display:grid;grid-template-columns:repeat(auto-fill,minmax(84px,1fr));gap:8px;margin-top:10px}.iv-ans button{min-height:44px;font-weight:700}
+.iv-ans button.ok{background:rgba(52,199,89,.22)!important}.iv-ans button.no{background:rgba(255,59,48,.2)!important}
+.rhy-play{margin:4px 0 10px;padding:14px;border:1px solid var(--line);border-radius:16px;background:var(--bg)}
+.rhy-svg{width:100%;height:70px;display:block;margin:6px 0;color:var(--sub)}
+.nr-svg{display:block;width:100%;max-width:420px;height:auto;margin:6px auto 4px;color:var(--txt,#1c1c1e)}
+.nr-ans{display:grid;grid-template-columns:repeat(7,1fr);gap:6px;margin-top:6px}.nr-ans button{min-height:52px;padding:4px 0;font-weight:700;display:flex;flex-direction:column;align-items:center;justify-content:center;line-height:1.1}
+.nr-ans button small{font-size:11px;font-weight:500;opacity:.7}.nr-ans button.ok{background:rgba(52,199,89,.22)!important}.nr-ans button.no{background:rgba(255,59,48,.2)!important}
+.rhy-pad{width:100%;min-height:96px;font-size:17px;font-weight:700;border-radius:16px;touch-action:manipulation;transition:background .15s,transform .06s;user-select:none;-webkit-user-select:none}
+.rhy-pad.go{background:rgba(0,122,255,.22)!important;border-color:var(--accent,#007AFF)!important}.rhy-pad.hit{transform:scale(.97)}
 </style>
 <link rel="stylesheet" href="../shared/nook-glass.css">
 </head>
@@ -739,8 +748,8 @@ body:not(.inst-piano) .fx-piano{display:none}body:not(.inst-fret) .fx-fret{displ
     <div class="list" id="ltHist" style="margin-top:8px"></div>
   </div>
   <div class="card" style="margin-top:12px" id="earCard">
-    <h2>귀 훈련 · 음정 구별</h2>
-    <p class="hint" data-help="두 음을 차례로 들려줘요. 두 번째 음이 높은지 낮은지 고르면, 맞힐수록 차이를 줄여 내 귀가 몇 센트(¢)까지 구별하는지 재요. 이어폰을 끼면 더 정확해요.">두 번째 음이 높은지 낮은지 골라요. 맞힐수록 차이가 작아져요.</p>
+    <h2>귀 훈련</h2>
+    <h3 style="margin:4px 0 4px">음정 구별</h3><p class="hint" data-help="두 음을 차례로 들려줘요. 두 번째 음이 높은지 낮은지 고르면, 맞힐수록 차이를 줄여 내 귀가 몇 센트(¢)까지 구별하는지 재요. 이어폰을 끼면 더 정확해요.">두 번째 음이 높은지 낮은지 골라요. 맞힐수록 차이가 작아져요.</p>
     <div class="ear-play" id="earPlay" hidden>
       <div class="ear-q"><span id="earN">1 / 24</span><b id="earC">40¢</b></div>
       <div class="ear-dots" id="earDots" aria-hidden="true"><i></i><i></i></div>
@@ -748,6 +757,27 @@ body:not(.inst-piano) .fx-piano{display:none}body:not(.inst-fret) .fx-fret{displ
     </div>
     <div class="row"><button id="earBtn" class="primary">귀 훈련 시작</button><span id="earInfo" class="hint"></span></div>
     <div class="tiles" id="earStats" style="margin-top:10px"></div>
+    <h3 style="margin:16px 0 4px">음정 이름 맞히기</h3>
+    <p class="hint">두 음 사이가 몇 도인지 골라요. 10문제예요. 기초는 장3도·완전4도·완전5도·옥타브예요.</p>
+    <div class="ear-play" id="ivPlay" hidden>
+      <div class="ear-q"><span id="ivN">1 / 10</span><b id="ivScore">0점</b></div>
+      <div class="iv-ans" id="ivAns"></div>
+      <div class="row" style="justify-content:center;margin-top:8px"><button id="ivAgain">↻ 다시 듣기</button><span class="hint" id="ivInfo"></span></div>
+    </div>
+    <div class="row"><select id="ivLvl" aria-label="난이도"><option value="basic">기초 4가지</option><option value="mid">중급 8가지</option><option value="all">전체 12가지</option></select><select id="ivDir" aria-label="소리 방식"><option value="up">위로</option><option value="down">아래로</option><option value="harm">동시에</option></select><button id="ivBtn" class="primary">시작</button></div>
+    <div class="tiles" id="ivStats" style="margin-top:10px"></div>
+  </div>
+  <div class="card" style="margin-top:12px" id="nrCard">
+    <h2>음표 읽기</h2>
+    <p class="hint" data-help="오선 위 음표를 보고 계이름을 골라요. 1분 동안 몇 개 맞히는지 재요. 틀리면 2초가 줄어요. 키보드는 C D E F G A B 또는 1~7로 고를 수 있어요. 음자리표는 지금 고른 악기를 따라가요.">1분 동안 오선 음표를 보고 계이름을 빨리 골라요.</p>
+    <div class="ear-play" id="nrPlay" hidden>
+      <div class="ear-q"><span id="nrT">60초</span><b id="nrScore">0개</b></div>
+      <svg id="nrSvg" class="nr-svg" viewBox="0 0 300 150" aria-label="오선 음표"></svg>
+      <div class="nr-ans" id="nrAns"></div>
+    </div>
+    <div class="row"><select id="nrClef" aria-label="음자리표"><option value="auto">내 악기 음자리표</option><option value="G">높은음자리표</option><option value="C">가온음자리표</option><option value="F">낮은음자리표</option></select><select id="nrLvl" aria-label="범위"><option value="staff">오선 안</option><option value="ledger">덧줄까지</option></select><button id="nrBtn" class="primary">시작</button><span id="nrInfo" class="hint"></span></div>
+    <div class="tiles" id="nrStats" style="margin-top:10px"></div>
+    <div class="hint" id="nrWeak" style="margin-top:6px"></div>
   </div>
 </section>
 
@@ -808,6 +838,17 @@ body:not(.inst-piano) .fx-piano{display:none}body:not(.inst-fret) .fx-fret{displ
       <button id="mTap" class="big">탭</button>
     </div>
     <p class="hint" style="text-align:center" data-help="메트로놈을 켜 둔 시간도 연습 시간에 들어가요. 소리 크기는 연습 탭의 메트로놈 볼륨과 같아요."></p>
+  </div>
+  <div class="card" style="margin-top:12px" id="rhyCard">
+    <h2>리듬 따라 치기</h2>
+    <p class="hint">한 마디 리듬을 듣고, 이어지는 마디에 똑같이 두드려요. 화면을 누르거나 스페이스바를 눌러요. 8문제, 갈수록 어려워져요.</p>
+    <div class="rhy-play" id="rhyPlay" hidden>
+      <div class="ear-q"><span id="rhyN">1 / 8</span><b id="rhyPh">듣기</b></div>
+      <svg class="rhy-svg" id="rhySvg" viewBox="0 0 320 70" aria-hidden="true"></svg>
+      <button id="rhyPad" class="rhy-pad">여기를 두드려요</button>
+    </div>
+    <div class="row"><select id="rhyBpm" aria-label="빠르기"><option value="70">느리게 70</option><option value="85" selected>보통 85</option><option value="100">빠르게 100</option></select><button id="rhyBtn" class="primary">시작</button><span id="rhyInfo" class="hint"></span></div>
+    <div class="tiles" id="rhyStats" style="margin-top:10px"></div>
   </div>
 </section>
 
@@ -2405,6 +2446,104 @@ $('#earBtn').onclick=()=>{if(EAR.on){EAR.on=false;$('#earPlay').hidden=true;$('#
 $('#earLow').onclick=()=>earAnswer(-1);$('#earHigh').onclick=()=>earAnswer(1);$('#earAgain').onclick=()=>{if(EAR.on&&EAR.q)earPlayQ()};
 document.addEventListener('keydown',e=>{if(!EAR.on||/INPUT|SELECT|TEXTAREA/.test(document.activeElement?.tagName||''))return;if(e.key==='ArrowUp'){e.preventDefault();earAnswer(1)}else if(e.key==='ArrowDown'){e.preventDefault();earAnswer(-1)}});
 earShow();
+/* ---------- 음정 이름 맞히기 ---------- */
+const IVN=[[1,'단2도'],[2,'장2도'],[3,'단3도'],[4,'장3도'],[5,'완전4도'],[6,'증4도'],[7,'완전5도'],[8,'단6도'],[9,'장6도'],[10,'단7도'],[11,'장7도'],[12,'옥타브']];
+const IVL={basic:[4,5,7,12],mid:[2,3,4,5,7,9,12,10],all:[1,2,3,4,5,6,7,8,9,10,11,12]};
+const IVQ={on:false,n:0,ok:0,q:null,lock:false,lv:'basic',dir:'up',wrong:{}};
+function ivPlayQ(){const q=IVQ.q;if(!q)return;const a=ensureAudio(),t=a.currentTime+.08,f=m=>settings.aRef*Math.pow(2,(m-69)/12);
+  const lo=q.root,hi=q.root+q.iv;if(IVQ.dir==='harm'){earTone(f(lo),t,1.3);earTone(f(hi),t,1.3)}else if(IVQ.dir==='down'){earTone(f(hi),t,.75);earTone(f(lo),t+.9,.85)}else{earTone(f(lo),t,.75);earTone(f(hi),t+.9,.85)}
+  IVQ.lock=true;setTimeout(()=>{IVQ.lock=false},700)}
+function ivNext(){IVQ.n++;if(IVQ.n>10)return ivEnd();const set=IVL[IVQ.lv];let iv;do{iv=set[Math.floor(Math.random()*set.length)]}while(IVQ.q&&iv===IVQ.q.iv&&set.length>2);
+  IVQ.q={iv,root:55+Math.floor(Math.random()*14)};$('#ivN').textContent=`${IVQ.n} / 10`;$('#ivInfo').textContent='';
+  $$('#ivAns button').forEach(b=>b.classList.remove('ok','no'));ivPlayQ()}
+function ivAnswer(v){if(!IVQ.on||!IVQ.q||IVQ.lock)return;const q=IVQ.q,right=v===q.iv;IVQ.q=null;
+  const b=document.querySelector(`#ivAns [data-iv="${v}"]`),rb=document.querySelector(`#ivAns [data-iv="${q.iv}"]`);b&&b.classList.add(right?'ok':'no');if(!right&&rb)rb.classList.add('ok');
+  if(right)IVQ.ok++;else IVQ.wrong[q.iv]=(IVQ.wrong[q.iv]||0)+1;$('#ivScore').textContent=`${IVQ.ok*10}점`;
+  $('#ivInfo').textContent=right?'맞았어요':`정답은 ${IVN[q.iv-1][1]}`;IVQ.q={...q,done:true};setTimeout(()=>{IVQ.q=null;ivNext()},right?650:1300)}
+function ivEnd(){IVQ.on=false;$('#ivPlay').hidden=true;$('#ivBtn').textContent='다시 하기';const sc=IVQ.ok*10,key=IVQ.lv+':'+IVQ.dir;
+  const h=LS.get('earIv',{best:{},hist:[],days:{}}),tk=todayKey(new Date()),first=!h.days[tk],better=sc>(h.best[key]||0);
+  h.days[tk]=1;h.hist=[{t:Date.now(),lv:IVQ.lv,dir:IVQ.dir,sc},...h.hist].slice(0,20);if(better)h.best[key]=sc;LS.set('earIv',h);
+  const pts=first?nookAddPoints(3):0,weak=Object.entries(IVQ.wrong).sort((a,b)=>b[1]-a[1]).slice(0,2).map(([k])=>IVN[k-1][1]);
+  $('#ivInfo').textContent='';toast(`${sc}점${better&&h.hist.length>1?' · 새 기록!':''}${weak.length?` · 다시 들어 볼 음정: ${weak.join(', ')}`:''}${pts?' · 누크 포인트 +3':''}`);ivShow();vpBadges()}
+const IVLN={basic:'기초',mid:'중급',all:'전체'},IVDN={up:'위로',down:'아래로',harm:'동시에'};
+function ivShow(){const h=LS.get('earIv',{best:{},hist:[]});if(!h.hist.length){$('#ivStats').innerHTML='';return}const last=h.hist[0];
+  const bests=Object.entries(h.best).sort((a,b)=>b[1]-a[1]).slice(0,2).map(([k,v])=>{const[l,d]=k.split(':');return`<div class="tile"><b>${v}점</b><span>최고 · ${IVLN[l]} ${IVDN[d]}</span></div>`}).join('');
+  $('#ivStats').innerHTML=`<div class="tile"><b>${last.sc}점</b><span>지난 결과 · ${IVLN[last.lv]} ${IVDN[last.dir]}</span></div>${bests}`}
+$('#ivBtn').onclick=()=>{if(IVQ.on){IVQ.on=false;$('#ivPlay').hidden=true;$('#ivBtn').textContent='시작';return}
+  ensureAudio();Object.assign(IVQ,{on:true,n:0,ok:0,q:null,lock:false,lv:$('#ivLvl').value,dir:$('#ivDir').value,wrong:{}});
+  $('#ivAns').innerHTML=IVL[IVQ.lv].slice().sort((a,b)=>a-b).map(v=>`<button data-iv="${v}">${IVN[v-1][1]}</button>`).join('');
+  $$('#ivAns button').forEach(b=>b.onclick=()=>ivAnswer(+b.dataset.iv));$('#ivScore').textContent='0점';$('#ivPlay').hidden=false;$('#ivBtn').textContent='■ 그만하기';ivNext()};
+$('#ivAgain').onclick=()=>{if(IVQ.on&&IVQ.q&&!IVQ.q.done)ivPlayQ()};
+ivShow();
+/* ---------- 리듬 따라 치기: 한 마디 듣고 다음 마디에 두드리기 ---------- */
+// 박 단위(4/4 한 마디 = 4박) 시작 위치 목록. 뒤로 갈수록 어려워요
+const RHY_SET=[[0,1,2,3],[0,1,2,2.5,3],[0,.5,1,2,3],[0,1,1.5,2,3,3.5],[0,1.5,2,3],[0,.5,1,1.5,2,3],[0,.75,1,2,2.75,3],[0,2/3,4/3,2,3],[0,1,1.5,2.5,3],[0,.5,1.5,2,3,3.5],[.5,1,2,2.5,3.5],[0,.25,.5,1,2,2.25,2.5,3]];
+const RHY={on:false,n:0,taps:[],pat:null,t0:0,ph:'',scores:[],tm:[]};
+function rhyClick(t,acc,vol=.35){const a=ensureAudio(),o=a.createOscillator(),g=a.createGain();o.frequency.value=acc?1500:1000;g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(vol,t+.002);g.gain.exponentialRampToValueAtTime(.001,t+.06);o.connect(g);g.connect(a.destination);o.start(t);o.stop(t+.08)}
+function rhyNote(t){const a=ensureAudio(),o=a.createOscillator(),g=a.createGain(),f=a.createBiquadFilter();o.type='triangle';o.frequency.value=659;f.type='lowpass';f.frequency.value=2200;g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(.32,t+.01);g.gain.exponentialRampToValueAtTime(.001,t+.22);o.connect(f);f.connect(g);g.connect(a.destination);o.start(t);o.stop(t+.25)}
+function rhyDraw(pat,taps,spb){const W=320,x=b=>14+b/4*(W-28);let h='';for(let b=0;b<=4;b++)h+=`<line x1="${x(b)}" y1="12" x2="${x(b)}" y2="58" stroke="currentColor" opacity="${b%4?.18:.4}"/>`;
+  h+=pat.map(b=>`<circle cx="${x(b)}" cy="26" r="7" fill="var(--accent,#007AFF)"/>`).join('');
+  if(taps)h+=taps.map(t=>{const b=t/spb,ok=pat.some(p=>Math.abs(p-b)*spb<.12);return b>=-.3&&b<=4.3?`<rect x="${x(b)-3}" y="40" width="6" height="16" rx="3" fill="${ok?'#34C759':'#FF9500'}"/>`:''}).join('');
+  $('#rhySvg').innerHTML=h}
+function rhyRound(){RHY.n++;if(RHY.n>8)return rhyEnd();const lv=Math.min(RHY_SET.length-1,Math.floor((RHY.n-1)*1.4+Math.random()*2)),pat=RHY_SET[lv];RHY.pat=pat;RHY.taps=[];
+  const bpm=+$('#rhyBpm').value,spb=60/bpm,a=ensureAudio(),t0=a.currentTime+.3;RHY.spb=spb;$('#rhyN').textContent=`${RHY.n} / 8`;rhyDraw(pat,null,spb);
+  for(let b=0;b<8;b++)rhyClick(t0+b*spb,b%4===0,b<4?.3:.18);pat.forEach(b=>rhyNote(t0+b*spb));
+  RHY.ph='listen';$('#rhyPh').textContent='듣기';$('#rhyPad').classList.remove('go');
+  RHY.tStart=t0+4*spb;const ms=(t0-a.currentTime)*1000;
+  RHY.tm.push(setTimeout(()=>{RHY.ph='tap';$('#rhyPh').textContent='지금 두드려요';$('#rhyPad').classList.add('go')},ms+4*spb*1000-spb*500));
+  RHY.tm.push(setTimeout(()=>rhyJudge(),ms+8*spb*1000+spb*400))}
+function rhyTap(){if(!RHY.on||RHY.ph!=='tap')return;const a=ensureAudio(),t=a.currentTime-RHY.tStart-(settings.latencyMs||0)/1000*.5;RHY.taps.push(t);rhyNote(a.currentTime);
+  const p=$('#rhyPad');p.classList.remove('hit');void p.offsetWidth;p.classList.add('hit')}
+function rhyJudge(){RHY.ph='judge';$('#rhyPad').classList.remove('go');const spb=RHY.spb,pat=RHY.pat,used=new Set();let err=0,hit=0;
+  pat.forEach(b=>{let bi=-1,bd=1e9;RHY.taps.forEach((t,i)=>{if(used.has(i))return;const d=Math.abs(t-b*spb);if(d<bd){bd=d;bi=i}});if(bi>=0&&bd<.2){used.add(bi);hit++;err+=bd}});
+  const extra=RHY.taps.length-used.size,acc=hit?err/hit*1000:999,sc=Math.max(0,Math.round(100*hit/pat.length-extra*12-Math.max(0,acc-30)*.35));
+  RHY.scores.push(sc);rhyDraw(pat,RHY.taps,spb);$('#rhyPh').textContent=`${sc}점`;
+  $('#rhyInfo').textContent=hit<pat.length?`${pat.length-hit}개 놓쳤어요`:extra?'더 두드렸어요':acc<45?`아주 정확해요 (평균 ${Math.round(acc)}ms)`:`평균 ${Math.round(acc)}ms 어긋났어요`;
+  RHY.tm.push(setTimeout(rhyRound,1600))}
+function rhyEnd(){RHY.on=false;$('#rhyPlay').hidden=true;$('#rhyBtn').textContent='다시 하기';const sc=Math.round(RHY.scores.reduce((a,x)=>a+x,0)/RHY.scores.length);
+  const h=LS.get('rhy',{best:0,hist:[],days:{}}),tk=todayKey(new Date()),first=!h.days[tk],better=sc>(h.best||0);h.days[tk]=1;h.hist=[{t:Date.now(),sc,bpm:+$('#rhyBpm').value},...h.hist].slice(0,20);if(better)h.best=sc;LS.set('rhy',h);
+  const pts=first?nookAddPoints(3):0;$('#rhyInfo').textContent=`평균 ${sc}점${better&&h.hist.length>1?' · 새 기록!':''}${pts?' · 누크 포인트 +3':''}`;rhyShow();vpBadges()}
+function rhyShow(){const h=LS.get('rhy',{best:0,hist:[]});if(!h.hist.length){$('#rhyStats').innerHTML='';return}const l=h.hist[0];
+  $('#rhyStats').innerHTML=`<div class="tile"><b>${l.sc}점</b><span>지난 결과 · ${l.bpm} BPM</span></div><div class="tile"><b>${h.best}점</b><span>내 최고</span></div><div class="tile"><b>${h.hist.length}번</b><span>${h.hist.slice(0,6).reverse().map(x=>x.sc).join(' → ')}</span></div>`}
+function rhyStop(){RHY.on=false;RHY.tm.forEach(clearTimeout);RHY.tm=[];$('#rhyPlay').hidden=true;$('#rhyBtn').textContent='시작'}
+$('#rhyBtn').onclick=()=>{if(RHY.on){rhyStop();$('#rhyInfo').textContent='';return}ensureAudio();Object.assign(RHY,{on:true,n:0,scores:[],tm:[]});$('#rhyPlay').hidden=false;$('#rhyBtn').textContent='■ 그만하기';$('#rhyInfo').textContent='';rhyRound()};
+$('#rhyPad').addEventListener('pointerdown',e=>{e.preventDefault();rhyTap()});
+document.addEventListener('keydown',e=>{if(!RHY.on||e.code!=='Space'||/INPUT|SELECT|TEXTAREA/.test(document.activeElement?.tagName||''))return;e.preventDefault();if(!e.repeat)rhyTap()});
+rhyShow();
+/* ---------- 음표 읽기: 1분 동안 오선 음표 계이름 맞히기. p=0은 아랫줄, 8은 윗줄 ---------- */
+const NR_KO=['도','레','미','파','솔','라','시'],NR_EN='CDEFGAB',NR_BOT={G:30,C:24,F:18},NR_NM={G:'높은음자리표',C:'가온음자리표',F:'낮은음자리표'};
+const NR={on:false,t:0,score:0,miss:0,cur:null,lock:false,tm:0,wrong:{},rt:[]};
+function nrClef(){const v=$('#nrClef').value;if(v!=='auto')return v;const c=curInst().clef||'';return /<sign>C/.test(c)?'C':/<sign>F/.test(c)?'F':'G'}
+function nrDraw(clef,p,mark){const Y=q=>100-q*7,L=[0,2,4,6,8].map(q=>`<line x1="20" y1="${Y(q)}" x2="290" y2="${Y(q)}" stroke="currentColor" stroke-width="1.4" opacity=".55"/>`).join('');
+  let led='';if(p!=null){for(let q=-2;q>=p;q-=2)led+=`<line x1="158" y1="${Y(q)}" x2="198" y2="${Y(q)}" stroke="currentColor" stroke-width="1.6"/>`;for(let q=10;q<=p;q+=2)led+=`<line x1="158" y1="${Y(q)}" x2="198" y2="${Y(q)}" stroke="currentColor" stroke-width="1.6"/>`}
+  const cl=clef==='G'?`<text x="26" y="${Y(2)+18}" font-size="64" font-family="'Noto Music','Bravura','Segoe UI Symbol',serif" fill="currentColor">𝄞</text>`:clef==='F'?`<text x="28" y="${Y(6)+18}" font-size="52" font-family="'Noto Music','Bravura','Segoe UI Symbol',serif" fill="currentColor">𝄢</text>`:`<text x="28" y="${Y(4)+18}" font-size="52" font-family="'Noto Music','Bravura','Segoe UI Symbol',serif" fill="currentColor">𝄡</text>`;
+  const col=mark==='ok'?'#34C759':mark==='no'?'#FF3B30':'currentColor';
+  const nt=p==null?'':`${led}<ellipse cx="178" cy="${Y(p)}" rx="8.5" ry="6" transform="rotate(-20 178 ${Y(p)})" fill="${col}"/><line x1="${p>=4?169.8:186.2}" y1="${Y(p)}" x2="${p>=4?169.8:186.2}" y2="${Y(p)+(p>=4?44:-44)}" stroke="${col}" stroke-width="1.8"/>`;
+  $('#nrSvg').innerHTML=`<text x="20" y="16" font-size="11" fill="currentColor" opacity=".55">${NR_NM[clef]}</text>${L}${cl}${nt}`}
+function nrTone(d){const a=ensureAudio(),o=a.createOscillator(),g=a.createGain(),st=[0,2,4,5,7,9,11][d%7],m=12*(Math.floor(d/7)+1)+st,f=(settings.aRef||440)*Math.pow(2,(m-69)/12),t=a.currentTime;
+  o.type='triangle';o.frequency.value=f;g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(.22,t+.01);g.gain.exponentialRampToValueAtTime(.001,t+.45);o.connect(g);g.connect(a.destination);o.start(t);o.stop(t+.5)}
+function nrNext(){const clef=NR.clef,lv=$('#nrLvl').value,lo=lv==='ledger'?-4:-1,hi=lv==='ledger'?12:9;let p;do{p=lo+Math.floor(Math.random()*(hi-lo+1))}while(NR.cur&&p===NR.cur.p);
+  NR.cur={p,d:NR_BOT[clef]+p,t0:performance.now()};NR.lock=false;$$('#nrAns button').forEach(b=>b.className='');nrDraw(clef,p)}
+function nrAnswer(i){if(!NR.on||NR.lock||!NR.cur)return;const c=NR.cur,ok=c.d%7===i,b=$(`#nrAns [data-i="${i}"]`);NR.lock=true;nrTone(c.d);
+  if(ok){NR.score++;NR.rt.push(performance.now()-c.t0);b&&b.classList.add('ok');nrDraw(NR.clef,c.p,'ok')}
+  else{NR.miss++;NR.t-=2;const k=NR_EN[c.d%7]+Math.floor(c.d/7)+'('+NR_KO[c.d%7]+')';NR.wrong[k]=(NR.wrong[k]||0)+1;b&&b.classList.add('no');const r=$(`#nrAns [data-i="${c.d%7}"]`);r&&r.classList.add('ok');nrDraw(NR.clef,c.p,'no')}
+  $('#nrScore').textContent=`${NR.score}개`;setTimeout(()=>{if(NR.on)nrNext()},ok?220:750)}
+function nrTick(){if(!NR.on)return;NR.t-=.1;$('#nrT').textContent=`${Math.max(0,Math.ceil(NR.t))}초`;if(NR.t<=0)return nrEnd();NR.tm=setTimeout(nrTick,100)}
+function nrEnd(){NR.on=false;clearTimeout(NR.tm);$('#nrPlay').hidden=true;$('#nrBtn').textContent='다시 하기';const key=NR.clef+':'+$('#nrLvl').value;
+  const h=LS.get('nr',{best:{},hist:[],days:{},wrong:{}}),tk=todayKey(new Date()),first=!h.days[tk],prev=h.best[key]||0,better=NR.score>prev;h.days[tk]=1;if(better)h.best[key]=NR.score;
+  const rt=NR.rt.length?Math.round(NR.rt.reduce((a,x)=>a+x,0)/NR.rt.length):0;h.hist=[{t:Date.now(),k:key,n:NR.score,miss:NR.miss,rt},...h.hist].slice(0,30);
+  for(const [k,v] of Object.entries(NR.wrong))h.wrong[k]=(h.wrong[k]||0)+v;LS.set('nr',h);const pts=first&&NR.score>0?nookAddPoints(3):0;
+  $('#nrInfo').textContent=`${NR.score}개 맞혔어요${NR.miss?` · ${NR.miss}개 틀림`:''}${better&&prev?' · 새 기록!':''}${pts?' · 누크 포인트 +3':''}`;nrShow();vpBadges()}
+function nrShow(){const h=LS.get('nr',{best:{},hist:[],wrong:{}});if(!h.hist.length){$('#nrStats').innerHTML='';$('#nrWeak').textContent='';return}const l=h.hist[0],[c,lv]=l.k.split(':');
+  const mine=h.hist.filter(x=>x.k===l.k).slice(0,6).reverse().map(x=>x.n);
+  $('#nrStats').innerHTML=`<div class="tile"><b>${l.n}개</b><span>지난 결과 · ${NR_NM[c]} ${lv==='ledger'?'덧줄':'오선'}</span></div><div class="tile"><b>${h.best[l.k]||0}개</b><span>이 범위 내 최고</span></div><div class="tile"><b>${l.rt?(l.rt/1000).toFixed(2)+'초':'-'}</b><span>한 음 평균 · ${mine.join(' → ')}</span></div>`;
+  const w=Object.entries(h.wrong||{}).sort((a,b)=>b[1]-a[1]).slice(0,3);$('#nrWeak').textContent=w.length?`자주 틀리는 음: ${w.map(([k,v])=>`${k.replace('(',' ').replace(')','')} ${v}번`).join(', ')}`:''}
+$('#nrAns').innerHTML=NR_KO.map((k,i)=>`<button data-i="${i}">${k}<small>${NR_EN[i]}</small></button>`).join('');
+$('#nrAns').addEventListener('pointerdown',e=>{const b=e.target.closest('button');if(!b)return;e.preventDefault();nrAnswer(+b.dataset.i)});
+$('#nrBtn').onclick=()=>{if(NR.on){NR.on=false;clearTimeout(NR.tm);$('#nrPlay').hidden=true;$('#nrBtn').textContent='시작';return}ensureAudio();
+  Object.assign(NR,{on:true,t:60,score:0,miss:0,cur:null,wrong:{},rt:[],clef:nrClef()});$('#nrPlay').hidden=false;$('#nrBtn').textContent='■ 그만하기';$('#nrInfo').textContent='';$('#nrScore').textContent='0개';nrNext();nrTick()};
+document.addEventListener('keydown',e=>{if(!NR.on||e.repeat||/INPUT|SELECT|TEXTAREA/.test(document.activeElement?.tagName||''))return;const k=e.key.toUpperCase();let i=NR_EN.indexOf(k);if(i<0&&/^[1-7]$/.test(e.key))i=+e.key-1;if(i>=0&&k.length===1){e.preventDefault();nrAnswer(i)}});
+nrShow();
 const VP_BADGES=[
   {id:'first',g:'1',n:'첫 채점',d:'채점 연주 한 판',ok:()=>takes.length>0},
   {id:'t50',g:'50',n:'50판',d:'채점 연주 50판',ok:()=>takes.length>=50,p:()=>[takes.length,50]},
@@ -2424,6 +2563,9 @@ const VP_BADGES=[
   {id:'note',g:'메',n:'연습 일지',d:'메모 남긴 날 5일',ok:()=>Object.keys(LS.get('notes',{})).length>=5,p:()=>[Object.keys(LS.get('notes',{})).length,5]},
   {id:'rep1',g:'완',n:'첫 완성곡',d:'원템포 90점·마디 90% 넘긴 곡',ok:()=>LS.get('repDone',0)>=1},
   {id:'ear10',g:'귀',n:'예민한 귀',d:'귀 훈련 10¢ 이하',ok:()=>{const b=LS.get('ear',{}).best;return b>0&&b<=10}},
+  {id:'iv100',g:'도',n:'음정 박사',d:'음정 이름 맞히기 전체 100점',ok:()=>Object.entries(LS.get('earIv',{best:{}}).best||{}).some(([k,v])=>k.startsWith('all')&&v>=100)},
+  {id:'nr30',g:'음',n:'악보 술술',d:'음표 읽기 1분에 30개',ok:()=>Object.values(LS.get('nr',{best:{}}).best||{}).some(v=>v>=30),p:()=>[Math.max(0,...Object.values(LS.get('nr',{best:{}}).best||{})),30]},
+  {id:'rhy90',g:'♪',n:'리듬 감각',d:'리듬 따라 치기 평균 90점',ok:()=>LS.get('rhy',{}).best>=90},
   {id:'lgup',g:'↑',n:'승급',d:'연습 리그에서 한 단계 올라가요',ok:()=>(plState().hist||[]).some(h=>h.move>0)}
 ];
 function vpBadges(){if(!window.NookBadges)return;const f=NookBadges.check('vp.badges',VP_BADGES);if(f.length)toast(f.length>1?`배지 ${f.length}개를 받았어요: ${f.map(b=>b.n).join(', ')}`:`배지를 받았어요: ${f[0].n}`,3500);const b=$('#nbBody');if(b)b.innerHTML=NookBadges.html('vp.badges',VP_BADGES)}

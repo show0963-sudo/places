@@ -56,6 +56,7 @@ const ICON = {
   shield:'<path d="M12 2l8 3v6c0 5-3.5 9-8 11-4.5-2-8-6-8-11V5z" fill="currentColor"/><circle cx="12" cy="11" r="3.2" fill="#fff" opacity=".85"/>',
   still:'<circle cx="12" cy="12" r="3" fill="currentColor"/><circle cx="12" cy="12" r="6.5" fill="none" stroke="currentColor" stroke-width="1.6"/><circle cx="12" cy="12" r="10" fill="none" stroke="currentColor" stroke-width="1.2" opacity=".6"/>',
   palette:'<path d="M12 3a9 9 0 1 0 0 18c1.4 0 2-1 1.6-2.1-.5-1.3.4-2.4 1.7-2.4H18a3 3 0 0 0 3-3c0-5.5-4-10.5-9-10.5z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/><circle cx="7.5" cy="11" r="1.4" fill="currentColor"/><circle cx="10.5" cy="7" r="1.4" fill="currentColor"/><circle cx="15" cy="7.5" r="1.4" fill="currentColor"/>',
+  bookmark:'<path d="M7 3h10v18l-5-4-5 4z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/>',
   blotter:'<rect x="4" y="8" width="16" height="9" rx="4.5" fill="none" stroke="currentColor" stroke-width="2"/><path d="M12 8V4M9 4h6" stroke="currentColor" stroke-width="2" stroke-linecap="round"/><path d="M8 12.5h8" stroke="currentColor" stroke-width="1.6" stroke-dasharray="2 2"/>',
   lamp:'<path d="M9 3h6l3 8H6z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/><path d="M12 11v7M8 21h8" stroke="currentColor" stroke-width="2" stroke-linecap="round"/><path d="M7 14l-2 2M17 14l2 2" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/>',
   trail:'<ellipse cx="8" cy="15" rx="3" ry="4.5" fill="currentColor"/><ellipse cx="16" cy="8" rx="3" ry="4.5" fill="currentColor"/><circle cx="5" cy="9" r="1.3" fill="currentColor"/><circle cx="13" cy="2.6" r="1.3" fill="currentColor"/>',
@@ -135,6 +136,7 @@ const PASSIVES = {
   still: {name:'고요한 먹', desc:'잠깐 멈춰 서면 발밑에 먹물 샘이 번져 둘레 얼룩을 지우고 체력을 조금 채워요 (레벨마다 넓고 세게)'},
   trail: {name:'먹물 발자국', desc:'대시한 자리에 먹 자국이 남아 밟은 얼룩을 지워요 (레벨마다 피해·크기 +)'},
   palette:{name:'물감 팔레트', desc:'조각을 주울 때마다 팔레트가 차요. 가득 차면 둘레에 무지개 물감 파동이 퍼져 얼룩을 지우고 밀쳐 내요 (레벨마다 빨리 차고 더 세게)'},
+  bookmark:{name:'빨간 책갈피', desc:'체력이 25% 아래로 떨어지면 책갈피가 끼워져 체력 25%를 채우고 둘레 얼룩을 밀쳐 내요 (90초마다, 레벨마다 더 자주·더 많이)'},
   blotter:{name:'압지', desc:'몇 초마다 둘레로 날아오는 먹물 탄을 한꺼번에 빨아들여요. 빨아들인 탄마다 체력을 조금 채워요 (레벨마다 더 넓고 자주)'},
   lamp:  {name:'스탠드 불빛', desc:'가까이 비춘 얼룩이 받는 피해 +10%, 레벨마다 +6% · 불빛 안에서 지운 얼룩은 조각을 조금 더 떨어뜨려요'},
 };
@@ -200,6 +202,8 @@ const ACH = [
   {id:'lamp1500', name:'밤샘 작업등', desc:'스탠드 불빛 안의 얼룩을 누적 1500번 때려요', ink:60},
   {id:'lampKill', name:'불빛 아래 대청소', desc:'한 판에 스탠드 불빛 안에서 얼룩 150마리를 지워요', ink:80},
   {id:'palette40', name:'무지개 화가', desc:'물감 팔레트 파동을 누적 40번 퍼뜨려요', ink:60},
+  {id:'bookmark5', name:'읽던 곳 기억하기', desc:'빨간 책갈피로 위기를 누적 5번 버텨요', ink:60},
+  {id:'bookmark3', name:'세 번 끼운 책갈피', desc:'한 판에 빨간 책갈피로 3번 버텨요', ink:80},
   {id:'blot100', name:'잉크 한 방울도 안 남게', desc:'압지로 먹물 탄을 누적 100발 빨아들여요', ink:60},
   {id:'blotBig', name:'한 장 가득', desc:'압지 한 번에 먹물 탄 6발 이상 빨아들여요', ink:80},
   {id:'palBig', name:'한 폭의 그림', desc:'물감 팔레트 파동 한 번에 얼룩 12마리 이상 맞히기', ink:80},
@@ -641,6 +645,7 @@ function nearestEnemy(x, y, maxD){
   return best;
 }
 const SHELL_TURN = 1.25, SHELL_ARC = 1.05;
+const BM_LOW = .25, BM_CD0 = 90; // 책갈피: 체력 25% 아래로 떨어지면 버팀(90초, 레벨마다 -12초)
 const BLOT_R0 = 90, BLOT_CD0 = 5; // 압지: 둘레 먹물 탄 흡수
 function blotR(){ return (BLOT_R0 + (P.p.blotter || 1) * 12) * (P.areaMul || 1); }
 const STILL_WAIT = .7, STILL_R0 = 70; // 고요한 먹: 0.7초 멈추면 샘이 번져요
@@ -794,6 +799,10 @@ function hurtPlayer(dmg){
     return; }
   dmg *= Math.pow(.92, P.p.umbrella || 0);
   P.hp -= dmg; P.inv = .6; lastHitAt = time;
+  if(P.p.bookmark && P.hp < P.maxHp * BM_LOW && (P.bmCd || 0) <= 0){ const lv = P.p.bookmark; P.hp = Math.max(0, P.hp) + P.maxHp * (.2 + .05 * lv); P.inv = 1.5; P.bmCd = BM_CD0 - 12 * lv; // 책갈피: 위험할 때 한 번 버텨요
+    bfx.push({ring:true, x:P.x, y:P.y, t:0, max:.5, r:160, col:'#E0352B', w:5}); texts.push({x:P.x, y:P.y - 40, v:'책갈피!', t:1, crit:true}); sfx('evo');
+    for(const e of enemies){ if(e.dead || e.boss) continue; const dx = e.x - P.x, dy = e.y - P.y, d = Math.hypot(dx, dy) || 1; if(d < 160){ e.kx += dx / d * 600; e.ky += dy / d * 600; } }
+    save.stats.bookmarkSaves = (save.stats.bookmarkSaves || 0) + 1; if(save.stats.bookmarkSaves >= 5) grantAch('bookmark5'); run.bmSaves = (run.bmSaves || 0) + 1; if(run.bmSaves >= 3) grantAch('bookmark3'); }
   if(P.p.thorn && P.hp > 0){ const lv = P.p.thorn, R = 110 + lv * 14, td = 10 + lv * 8 + P.lv * 1.2 + dmg * .8; let n = 0; // 먹물 가시: 맞은 만큼 되갚아요
     bfx.push({ring:true, x:P.x, y:P.y, t:0, max:.35, r:R, col:'#5A3FD0', w:5}); puff(P.x, P.y, '#5A3FD0', 10 + lv * 2, 300);
     for(let i = 0; i < 12; i++){ const a = i / 12 * TAU; parts.push({x:P.x + Math.cos(a) * 14, y:P.y + Math.sin(a) * 14, vx:Math.cos(a) * R * 3.2, vy:Math.sin(a) * R * 3.2, t:.28, max:.28, col:'#5A3FD0', r:3.5}); }
@@ -1467,6 +1476,7 @@ function updateProjectiles(dt){
     s.x += s.vx * dt; s.y += s.vy * dt; s.t -= dt;
     if((s.x - P.x) ** 2 + (s.y - P.y) ** 2 < (s.r + P.r - 3) ** 2){ s.t = 0; hurtPlayer(s.dmg); if(state !== 'play') return; }
   }
+  if(P.bmCd > 0) P.bmCd -= dt;
   if(P.p.blotter){ P.blotCd = (P.blotCd || 0) - dt; if(P.blotCd <= 0){ const lv = P.p.blotter, R = blotR(); let n = 0;
     for(const s of eshots){ if(s.t > 0 && (s.x - P.x) ** 2 + (s.y - P.y) ** 2 < R * R){ s.t = 0; n++; parts.push({x:s.x, y:s.y, vx:(P.x - s.x) * 3, vy:(P.y - s.y) * 3, r:3, t:.3, col:'#C9B48A'}); } }
     if(n){ P.blotCd = BLOT_CD0 - lv * .6; P.hp = Math.min(P.maxHp, P.hp + n * (.6 + lv * .2)); bfx.push({ring:true, x:P.x, y:P.y, t:0, max:.35, r:R, col:'#B89A62', w:4}); texts.push({x:P.x, y:P.y - 34, v:'압지 흡수 ×' + n, t:.8});
@@ -1971,6 +1981,7 @@ function draw(){
   // 정령이 지나간 붓 자국
   if(P.p && P.p.palette){ const k = Math.min(1, (P.pal || 0) / palNeed()); ctx.save(); ctx.lineWidth = 4; ctx.lineCap = 'round'; ctx.globalAlpha = .85; ctx.strokeStyle = 'rgba(0,0,0,.08)'; ctx.beginPath(); ctx.arc(P.x, P.y, 30, 0, TAU); ctx.stroke(); for(let i = 0; i < 6; i++){ const a0 = -Math.PI / 2 + i / 6 * TAU * k, a1 = -Math.PI / 2 + (i + 1) / 6 * TAU * k; ctx.strokeStyle = PAL_COL[i]; ctx.beginPath(); ctx.arc(P.x, P.y, 30, a0, a1); ctx.stroke(); } ctx.restore(); }
   if(P.p && P.p.lamp){ ctx.save(); const R = lampR(), g = ctx.createRadialGradient(P.x, P.y - 20, 10, P.x, P.y, R); g.addColorStop(0, TH === 'night' ? 'rgba(255,214,120,.16)' : 'rgba(255,196,80,.12)'); g.addColorStop(.75, TH === 'night' ? 'rgba(255,214,120,.06)' : 'rgba(255,196,80,.04)'); g.addColorStop(1, 'rgba(255,196,80,0)'); ctx.fillStyle = g; ctx.beginPath(); ctx.arc(P.x, P.y, R, 0, TAU); ctx.fill(); ctx.restore(); }
+  if(P.p && P.p.bookmark && (P.bmCd || 0) <= 0){ ctx.save(); const bx = P.x + P.r * .7, by = P.y - P.r * 1.6; ctx.fillStyle = '#E0352B'; ctx.beginPath(); ctx.moveTo(bx - 4, by - 8); ctx.lineTo(bx + 4, by - 8); ctx.lineTo(bx + 4, by + 8); ctx.lineTo(bx, by + 4); ctx.lineTo(bx - 4, by + 8); ctx.closePath(); ctx.fill(); ctx.restore(); }
   if(P.p && P.p.blotter && (P.blotCd || 0) <= 0){ ctx.save(); ctx.strokeStyle = 'rgba(184,154,98,.35)'; ctx.lineWidth = 2; ctx.setLineDash([6, 8]); ctx.lineDashOffset = -time * 20; ctx.beginPath(); ctx.arc(P.x, P.y, blotR(), 0, TAU); ctx.stroke(); ctx.restore(); }
   if(P.stillOn){ ctx.save(); const R = STILL_R0 + (P.p.still || 1) * 14; const g = ctx.createRadialGradient(P.x, P.y, P.r, P.x, P.y, R); g.addColorStop(0, 'rgba(58,63,143,.28)'); g.addColorStop(1, 'rgba(58,63,143,0)'); ctx.fillStyle = g; ctx.beginPath(); ctx.arc(P.x, P.y, R, 0, TAU); ctx.fill();
     ctx.strokeStyle = 'rgba(58,63,143,.45)'; ctx.lineWidth = 2; for(let i = 0; i < 2; i++){ const k = (time * .8 + i * .5) % 1; ctx.globalAlpha = 1 - k; ctx.beginPath(); ctx.arc(P.x, P.y, P.r + (R - P.r) * k, 0, TAU); ctx.stroke(); } ctx.restore(); }
