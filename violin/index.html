@@ -534,6 +534,8 @@ body:not(.inst-piano) .fx-piano{display:none}body:not(.inst-fret) .fx-fret{displ
 .ear-btns{display:grid;grid-template-columns:1fr auto 1fr;gap:8px}.ear-btns button{min-height:48px}.ear-ans{font-weight:700}.ear-ans.ok{background:rgba(52,199,89,.2)!important}.ear-ans.no{background:rgba(255,59,48,.18)!important}
 .iv-ans{display:grid;grid-template-columns:repeat(auto-fill,minmax(84px,1fr));gap:8px;margin-top:10px}.iv-ans button{min-height:44px;font-weight:700}
 .iv-ans .ap-b{display:flex;flex-direction:column;align-items:center;gap:1px;line-height:1.1}.iv-ans .ap-b small{font-size:11px;font-weight:500;opacity:.7}
+.dc-slots{display:flex;gap:6px;justify-content:center;flex-wrap:wrap;margin:6px 0}.dc-slots span{min-width:44px;padding:6px 8px;border-radius:10px;text-align:center;font-weight:700;background:rgba(120,120,128,.16);display:flex;flex-direction:column;line-height:1.15}.dc-slots span.cur{outline:2px solid var(--accent,#007AFF)}.dc-slots span.ok{background:rgba(52,199,89,.22)}.dc-slots span.no{background:rgba(255,59,48,.2)}.dc-slots small{font-size:11px;font-weight:600;color:#34C759}
+.dc-staff{display:block;width:100%;max-width:420px;margin:2px auto;height:auto;color:var(--txt-1,currentColor)}.dc-keys{display:grid;grid-template-columns:repeat(8,1fr);gap:6px;margin-top:6px}.dc-keys button{min-height:46px;padding:4px 0;font-weight:700;display:flex;flex-direction:column;align-items:center;line-height:1.1}.dc-keys small{font-size:10px;font-weight:500;opacity:.7}
 .iv-ans button.ok{background:rgba(52,199,89,.22)!important}.iv-ans button.no{background:rgba(255,59,48,.2)!important}
 .rhy-play{margin:4px 0 10px;padding:14px;border:1px solid var(--line);border-radius:16px;background:var(--bg)}
 .rhy-svg{width:100%;height:70px;display:block;margin:6px 0;color:var(--sub)}
@@ -836,6 +838,17 @@ body:not(.inst-piano) .fx-piano{display:none}body:not(.inst-fret) .fx-fret{displ
     </div>
     <div class="row"><button id="apBtn" class="primary">시작</button><span id="apPool" class="hint"></span></div>
     <div class="tiles" id="apStats" style="margin-top:10px"></div>
+    <h3 style="margin:16px 0 4px">선율 받아쓰기</h3>
+    <p class="hint" data-help="먼저 도·미·솔·도로 조를 알려 준 뒤 짧은 선율을 들려줘요. 첫 음은 늘 '도'예요. 나머지 음을 계이름 단추로 차례대로 고르면 악보에 정답과 함께 보여 줘요. 다시 듣기는 한 번에 10점씩 깎여요.">짧은 선율을 듣고 계이름으로 받아 적어요. 첫 음은 도, 8문제예요.</p>
+    <div class="ear-play" id="dcPlay" hidden>
+      <div class="ear-q"><span id="dcN">1 / 8</span><b id="dcScore">0점</b></div>
+      <div class="dc-slots" id="dcSlots"></div>
+      <svg class="dc-staff" id="dcStaff" viewBox="0 0 320 84" aria-hidden="true"></svg>
+      <div class="dc-keys" id="dcKeys"></div>
+      <div class="row" style="justify-content:center;margin-top:8px"><button id="dcAgain">↻ 다시 듣기</button><button id="dcBack">⌫ 지우기</button><span class="hint" id="dcInfo"></span></div>
+    </div>
+    <div class="row"><select id="dcLvl" aria-label="난이도"><option value="easy">4음 · 이웃 음</option><option value="mid" selected>5음 · 3도까지</option><option value="hard">6음 · 넓은 도약</option></select><button id="dcBtn" class="primary">시작</button></div>
+    <div class="tiles" id="dcStats" style="margin-top:10px"></div>
   </div>
   <div class="card" style="margin-top:12px" id="careCard">
     <div class="card-head"><h2>악기 관리</h2><span class="hint" id="careSum"></span></div>
@@ -2797,6 +2810,44 @@ $('#apBtn').onclick=()=>{if(AP.on)return apStop();ensureAudio();const h=apLoad()
   $$('#apAns button').forEach(b=>b.onclick=()=>apAnswer(+b.dataset.pc));$('#apScore').textContent='0점';$('#apPlay').hidden=false;$('#apBtn').textContent='■ 그만하기';apNext()};
 $('#apAgain').onclick=()=>{if(AP.on&&AP.q&&!AP.q.done&&!AP.lock)apPlayQ(false)};
 apShow();window.__ap=AP;
+/* ---------- 선율 받아쓰기: 조 알려 주기(도미솔도) → 선율 → 계이름으로 받아 적기. vp.dict {best[lv], hist, days, wrong{도수}} ---------- */
+const DC_LV={easy:{n:4,step:1},mid:{n:5,step:2},hard:{n:6,step:5}},DC_SOL=['도','레','미','파','솔','라','시','도'],DC_MAJ=[0,2,4,5,7,9,11,12];
+const DC={on:false,n:0,q:null,ans:[],sc:[],again:0,lv:'mid',tm:[],lock:false};
+function dcMake(L){let d=0;const o=[0];while(o.length<L.n){let q,k=0;do{const st=1+Math.floor(Math.random()*L.step);q=d+(Math.random()<.5?-st:st);k++}while((q<0||q>7||q===d)&&k<50);if(q<0||q>7||q===d)q=d<7?d+1:d-1;o.push(q);d=q}return o}
+function dcPlay(full){const q=DC.q;if(!q)return;const a=ensureAudio(),f=d=>settings.aRef*Math.pow(2,(q.t+DC_MAJ[d]-69)/12);let t=a.currentTime+.1;
+  if(full){[0,2,4,7].forEach((d,i)=>earTone(f(d),t+i*.22,.3));earTone(f(0),t+.95,.5);earTone(f(2),t+.95,.5);earTone(f(4),t+.95,.5);t+=2.1}
+  q.mel.forEach((d,i)=>earTone(f(d),t+i*.62,.55));DC.lock=true;DC.tm.push(setTimeout(()=>{DC.lock=false},(t-a.currentTime+q.mel.length*.62)*1000))}
+function dcStaff(mel,ans,show){const y=d=>62-d*5,x=i=>78+i*(228/Math.max(5,mel.length-1));let h='';for(let k=0;k<5;k++)h+=`<line x1="8" y1="${22+k*10}" x2="312" y2="${22+k*10}" stroke="currentColor" opacity=".35"/>`;
+  h+=`<text x="12" y="60" font-size="44" fill="currentColor" opacity=".65">𝄞</text>`;
+  const note=(i,d,c,op)=>{const X=x(i),Y=y(d);let s='';if(d<=0)s+=`<line x1="${X-10}" y1="72" x2="${X+10}" y2="72" stroke="${c}" opacity="${op}"/>`;s+=`<ellipse cx="${X}" cy="${Y+10}" rx="6.4" ry="4.6" transform="rotate(-20 ${X} ${Y+10})" fill="${c}" opacity="${op}"/>`;return s};
+  mel.forEach((d,i)=>{if(i===0){h+=note(i,d,'currentColor',1);return}const a=ans[i];if(show){if(a!==d)h+=note(i,d,'#34C759',.9);if(a!=null)h+=note(i,a,a===d?'#34C759':'#FF3B30',1)}else if(a!=null)h+=note(i,a,'currentColor',.9)});
+  return h}
+function dcDraw(show){const q=DC.q;$('#dcSlots').innerHTML=q.mel.map((d,i)=>{const a=i?DC.ans[i]:0,cls=show&&i?(a===d?'ok':'no'):(i===DC.ans.length&&!show?'cur':'');return`<span class="${cls}">${a!=null?DC_SOL[a]:'?'}${show&&i&&a!==d?`<small>${DC_SOL[d]}</small>`:''}</span>`}).join('');
+  $('#dcStaff').innerHTML=dcStaff(q.mel,DC.ans,show)}
+function dcNext(){DC.n++;if(DC.n>8)return dcEnd();const L=DC_LV[DC.lv];DC.q={mel:dcMake(L),t:55+[0,2,4,5,7][Math.floor(Math.random()*5)]};DC.ans=[0];DC.again=0;
+  $('#dcN').textContent=`${DC.n} / 8`;$('#dcInfo').textContent='';dcDraw(false);dcPlay(true)}
+function dcKey(d){if(!DC.on||!DC.q||DC.q.done)return;DC.ans.push(d);dcDraw(false);const a=ensureAudio();earTone(settings.aRef*Math.pow(2,(DC.q.t+DC_MAJ[d]-69)/12),a.currentTime+.02,.35);
+  if(DC.ans.length>=DC.q.mel.length)dcJudge()}
+function dcJudge(){const q=DC.q;q.done=true;let ok=0;for(let i=1;i<q.mel.length;i++){if(DC.ans[i]===q.mel[i])ok++;else DC.wrong[q.mel[i]]=(DC.wrong[q.mel[i]]||0)+1}
+  const sc=Math.max(0,Math.round(ok/(q.mel.length-1)*100)-DC.again*10);DC.sc.push(sc);dcDraw(true);
+  $('#dcScore').textContent=`${Math.round(DC.sc.reduce((a,b)=>a+b,0)/DC.sc.length)}점`;$('#dcInfo').textContent=ok===q.mel.length-1?`다 맞았어요 · ${sc}점`:`${ok}/${q.mel.length-1} 맞음 · 초록이 정답이에요`;
+  DC.tm.push(setTimeout(()=>dcPlay(false),500));DC.tm.push(setTimeout(dcNext,ok===q.mel.length-1?2300:3600))}
+function dcEnd(){DC.on=false;$('#dcPlay').hidden=true;$('#dcBtn').textContent='다시 하기';const sc=Math.round(DC.sc.reduce((a,b)=>a+b,0)/DC.sc.length);
+  const h=LS.get('dict',{best:{},hist:[],days:{},wrong:{}}),tk=todayKey(new Date()),first=!h.days[tk],better=sc>(h.best[DC.lv]||0);h.days[tk]=1;
+  h.hist=[{t:Date.now(),lv:DC.lv,sc},...h.hist].slice(0,20);if(better)h.best[DC.lv]=sc;Object.entries(DC.wrong).forEach(([k,v])=>{h.wrong[k]=(h.wrong[k]||0)+v});LS.set('dict',h);
+  const pts=first?nookAddPoints(3):0,weak=Object.entries(DC.wrong).sort((a,b)=>b[1]-a[1]).slice(0,2).map(([k])=>DC_SOL[k]+(k==7?'(높은)':''));
+  toast(`${sc}점${better&&h.hist.length>1?' · 새 기록!':''}${weak.length?` · 자주 틀린 음: ${weak.join(', ')}`:''}${pts?' · 누크 포인트 +3':''}`,3500);dcShow();vpBadges()}
+const DC_LN={easy:'4음',mid:'5음',hard:'6음'};
+function dcShow(){const h=LS.get('dict',{best:{},hist:[],wrong:{}});if(!h.hist.length){$('#dcStats').innerHTML='';return}const last=h.hist[0],w=Object.entries(h.wrong||{}).sort((a,b)=>b[1]-a[1])[0];
+  $('#dcStats').innerHTML=`<div class="tile"><b>${last.sc}점</b><span>지난 결과 · ${DC_LN[last.lv]}</span></div>`+Object.entries(h.best).map(([k,v])=>`<div class="tile"><b>${v}점</b><span>최고 · ${DC_LN[k]}</span></div>`).join('')+(w?`<div class="tile"><b>${DC_SOL[w[0]]}</b><span>자주 놓치는 음 · ${w[1]}번</span></div>`:'')}
+function dcStop(){DC.on=false;DC.tm.forEach(clearTimeout);DC.tm=[];$('#dcPlay').hidden=true;$('#dcBtn').textContent='시작'}
+$('#dcKeys').innerHTML=DC_SOL.map((n,i)=>`<button data-dc="${i}" type="button">${n}${i===7?'<small>높은</small>':''}</button>`).join('');
+$$('#dcKeys [data-dc]').forEach(b=>b.onclick=()=>dcKey(+b.dataset.dc));
+$('#dcBtn').onclick=()=>{if(DC.on)return dcStop();ensureAudio();Object.assign(DC,{on:true,n:0,sc:[],wrong:{},lv:$('#dcLvl').value});$('#dcScore').textContent='0점';$('#dcPlay').hidden=false;$('#dcBtn').textContent='■ 그만하기';dcNext()};
+$('#dcAgain').onclick=()=>{if(!DC.on||!DC.q||DC.q.done||DC.lock)return;DC.again++;$('#dcInfo').textContent=`다시 듣기 ${DC.again}번 (−${DC.again*10}점)`;dcPlay(false)};
+$('#dcBack').onclick=()=>{if(!DC.on||!DC.q||DC.q.done||DC.ans.length<=1)return;DC.ans.pop();dcDraw(false)};
+document.addEventListener('keydown',e=>{if(!DC.on||/INPUT|SELECT|TEXTAREA/.test(document.activeElement?.tagName||''))return;if(/^[1-8]$/.test(e.key))dcKey(+e.key-1);else if(e.key==='Backspace'){e.preventDefault();$('#dcBack').click()}});
+dcShow();window.__dc=DC;
 /* ---------- 리듬 따라 치기: 한 마디 듣고 다음 마디에 두드리기 ---------- */
 // 박 단위(4/4 한 마디 = 4박) 시작 위치 목록. 뒤로 갈수록 어려워요
 const RHY_SET=[[0,1,2,3],[0,1,2,2.5,3],[0,.5,1,2,3],[0,1,1.5,2,3,3.5],[0,1.5,2,3],[0,.5,1,1.5,2,3],[0,.75,1,2,2.75,3],[0,2/3,4/3,2,3],[0,1,1.5,2.5,3],[0,.5,1.5,2,3,3.5],[.5,1,2,2.5,3.5],[0,.25,.5,1,2,2.25,2.5,3]];
@@ -3778,6 +3829,7 @@ const VP_BADGES=[
   {id:'nr30',g:'음',n:'악보 술술',d:'음표 읽기 1분에 30개',ok:()=>Object.values(LS.get('nr',{best:{}}).best||{}).some(v=>v>=30),p:()=>[Math.max(0,...Object.values(LS.get('nr',{best:{}}).best||{})),30]},
   {id:'pm90',g:'♬',n:'귀와 손',d:'듣고 따라 연주 평균 90점',ok:()=>LS.get('pm',{}).best>=90},
   {id:'abs6',g:'♮',n:'음 이름 기억',d:'음 이름 기억에서 음 6개 열기',ok:()=>(LS.get('abs',{}).maxPool||0)>=6,p:()=>[Math.min(6,LS.get('abs',{}).maxPool||0),6]},
+  {id:'dict90',g:'✎',n:'귀로 받아쓰기',d:'선율 받아쓰기 5음 이상 90점',ok:()=>{const b=LS.get('dict',{best:{}}).best||{};return (b.mid||0)>=90||(b.hard||0)>=90}},
   {id:'ch100',g:'화',n:'화음 귀',d:'화음 맞히기 7화음 100점',ok:()=>(LS.get('earCh',{best:{}}).best||{}).sev>=100},
   {id:'pb85',g:'♪',n:'박을 타는 연주',d:'연주로 박 맞추기 85점',ok:()=>LS.get('pb',{}).best>=85},
   {id:'gap90',g:'♩',n:'몸속 메트로놈',d:'속박자 지키기 평균 90점',ok:()=>LS.get('gap',{}).best>=90},
