@@ -298,16 +298,16 @@ export function unflash(ch){ for(const m of ch.mats){ if(m.userData.be){ m.emiss
 function rng(seed){ let s = seed >>> 0 || 1; return () => (s = (s * 1664525 + 1013904223) >>> 0) / 4294967296; }
 const recolorCache = {}; let recolorAll = false;
 function recolor(base, hex){
-  const all = recolorAll; const k = base.uuid + hex + (all ? 'a' : ''); if(recolorCache[k]) return recolorCache[k];
-  const m = base.clone(); const target = new THREE.Color(hex);
+  const all = recolorAll; const side = typeof all === 'number' ? all : hex; const k = base.uuid + hex + (all ? 'a' + side : ''); if(recolorCache[k]) return recolorCache[k];
+  const m = base.clone(); const target = new THREE.Color(hex); const sideC = new THREE.Color(side);
   m.onBeforeCompile = sh => {
-    sh.uniforms.reTarget = { value: target };
-    sh.fragmentShader = 'uniform vec3 reTarget;\n' + sh.fragmentShader.replace('#include <map_fragment>', `#include <map_fragment>
+    sh.uniforms.reTarget = { value: target }; sh.uniforms.reSide = { value: sideC };
+    sh.fragmentShader = 'uniform vec3 reTarget;\nuniform vec3 reSide;\n' + sh.fragmentShader.replace('#include <map_fragment>', `#include <map_fragment>
       { vec3 olive = vec3(0.51, 0.54, 0.035); float k = 1.0 - smoothstep(0.06, 0.2, distance(sampledDiffuseColor.rgb, olive));
-        ${all ? 'vec3 sc = sampledDiffuseColor.rgb; if(sc.g > sc.b * 2.2 && sc.r > sc.b * 1.6) k = max(k, 0.92);' : ''}
-        float shade = dot(sampledDiffuseColor.rgb, vec3(0.33)) / 0.36; diffuseColor.rgb = mix(diffuseColor.rgb, reTarget * ${all ? 'clamp(shade, 0.75, 1.15)' : 'shade'}, k); }`);
+        float shade = dot(sampledDiffuseColor.rgb, vec3(0.33)) / 0.36; diffuseColor.rgb = mix(diffuseColor.rgb, reTarget * ${all ? 'clamp(shade, 0.75, 1.15)' : 'shade'}, k);
+        ${all ? 'vec3 sc = sampledDiffuseColor.rgb; if(k < 0.5 && sc.g > sc.b * 2.2 && sc.r > sc.b * 1.6) diffuseColor.rgb = reSide * clamp(shade, 0.7, 1.2);' : ''} }`);
   };
-  m.customProgramCacheKey = () => 'rc' + hex + (all ? 'a' : '');
+  m.customProgramCacheKey = () => 'rc' + hex + (all ? 'a' + side : '');
   return (recolorCache[k] = m);
 }
 class Batch {
@@ -335,7 +335,7 @@ class Batch {
 }
 export const TOP = 0.2 * S; // 칸 윗면 높이
 export const HILL = 0.55;
-export function buildBoard(battle, actNo = 1, seed = 3){ hubs.clear(); spinCogs = []; recolorAll = !!(ACT[actNo] || {}).skyloom;
+export function buildBoard(battle, actNo = 1, seed = 3){ hubs.clear(); spinCogs = []; recolorAll = (ACT[actNo] || {}).skyloom ? true : (ACT[actNo] || {}).prism ? 0xc8704a : false;
   flames.length = 0; smokes.length = 0;
   if(E.board){ E.scene.remove(E.board); }
   const A = ACT[actNo]; const g = new THREE.Group(); const B = new Batch(); const rand = rng(seed);
@@ -398,7 +398,7 @@ export function buildBoard(battle, actNo = 1, seed = 3){ hubs.clear(); spinCogs 
     const k = rand();
     if(d > 1.5){
       if(k < A.treeK) B.add(rand() < 0.5 ? 'trees_A_large' : 'trees_B_large', x, -0.35, z, rand() * 6, S * 1.0, A.tree || A.outer);
-      else if(k < A.treeK + 0.1) B.add(actNo === 2 || A.dreamsea || A.clock ? ['mountain_B', 'rock_single_A', 'hill_single_A', 'rock_single_E'][Math.floor(rand() * 4)] : ['mountain_A_grass_trees', 'mountain_C_grass', 'hills_A_trees'][Math.floor(rand() * 3)], x, -0.35, z, rand() * 6, S * 0.9, A.outer);
+      else if(k < A.treeK + 0.1) B.add(actNo === 2 || A.dreamsea || A.clock || A.prism ? ['mountain_B', 'rock_single_A', 'hill_single_A', 'rock_single_E'][Math.floor(rand() * 4)] : ['mountain_A_grass_trees', 'mountain_C_grass', 'hills_A_trees'][Math.floor(rand() * 3)], x, -0.35, z, rand() * 6, S * 0.9, A.outer);
       else if(k < A.treeK + 0.15) B.add(A.decor[Math.floor(rand() * A.decor.length)], x, -0.35, z, Math.floor(rand() * 6) * Math.PI / 3, S * 1.0);
     }
   }
@@ -485,6 +485,15 @@ function boardLife(g, A, tufts, blooms, pebs, minX, maxX, minZ, maxZ, battle){
     E.plank = []; const shore = [...battle.tiles.values()].filter(t => t.t === 'shallow' || t.t === 'deep');
     for(let i = 0; i < Math.min(140, shore.length * 6); i++){ const t = shore[i % shore.length]; const p = hexPos(t.q, t.r); const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: moteTex(), color: i % 4 ? 0x6ae8ff : 0xb8fff0, transparent: true, opacity: 0.8, depthWrite: false, blending: THREE.AdditiveBlending }));
       sp.userData = { x: p.x + (Math.random() - 0.5) * 1.6, z: p.z + (Math.random() - 0.5) * 1.6, y: (t.t === 'deep' ? -0.2 : -0.04) + 0.05, ph: Math.random() * 6.28, sp: 0.6 + Math.random() * 1.4 }; sp.scale.setScalar(0.12 + Math.random() * 0.1); g.add(sp); E.plank.push(sp); } }
+  E.prismMotes = null;
+  if(A.prism){ // 무지개 협곡: 물감 방울 자국·붓 자국·떠다니는 무지개 빛 알갱이
+    const blot = new THREE.CircleGeometry(0.11, 9); blot.rotateX(-Math.PI / 2); blot.translate(0, 0.014, 0); blot.userData.flat = true;
+    const pc = [0xff4a5a, 0xffc830, 0x3a7aff, 0x5ad06a, 0xb05aff, 0xff8a3a];
+    inst(blot, [...pebs.filter((_, i) => i % 2 === 0), ...tufts.filter((_, i) => i % 6 === 0)], new THREE.MeshStandardMaterial({ roughness: 0.25, metalness: 0.1, emissive: 0x201010 }), pc, 1.15);
+    const stroke = new THREE.PlaneGeometry(0.34, 0.1); stroke.rotateX(-Math.PI / 2); stroke.translate(0, 0.016, 0); stroke.userData.flat = true;
+    inst(stroke, tufts.filter((_, i) => i % 9 === 2), new THREE.MeshStandardMaterial({ roughness: 0.4, side: THREE.DoubleSide, emissive: 0x181010 }), pc, 1.2);
+    E.prismMotes = []; for(let i = 0; i < 40; i++){ const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: moteTex(), color: pc[i % pc.length], transparent: true, opacity: 0.8, depthWrite: false, blending: THREE.AdditiveBlending }));
+      sp.userData = { x: minX + Math.random() * (maxX - minX), z: minZ + Math.random() * (maxZ - minZ), y0: 0.4 + Math.random() * 2.4, ph: Math.random() * 6.28, sp: 0.1 + Math.random() * 0.15 }; sp.scale.setScalar(0.16 + Math.random() * 0.1); g.add(sp); E.prismMotes.push(sp); } }
   if(A.glass){ // 거울 숲: 은빛 이끼 방석·유리 꽃·땅에 꽂힌 거울 조각
     const moss = tufts.filter((_, i) => i % 2 === 0).map(([x, y, z, r]) => [x, y + 0.01, z, r]);
     inst(_mossGeo, moss, new THREE.MeshStandardMaterial({ roughness: 0.5, metalness: 0.2, emissive: 0x30384a, flatShading: true }), [0xdce8ee, 0xc8dcdc, 0xeef2f8, 0xbcd4d0], 1.3);
@@ -511,6 +520,7 @@ export function updateBoardLife(t, dt){
   if(E.constMat) E.constMat.opacity = 0.4 + Math.sin(t * 1.3) * 0.15;
   if(E.winds) for(const w of E.winds){ const u = w.userData; const k = (t * u.sp + u.ph) % 1; w.position.set(u.x0 + (u.x1 - u.x0) * k, u.y + Math.sin(k * 9) * 0.15, u.z + Math.sin(k * 5 + u.ph * 6) * 0.3); w.material.opacity = Math.sin(k * Math.PI) * 0.55; w.lookAt(E.camera ? E.camera.position.x : w.position.x, w.position.y, E.camera ? E.camera.position.z : w.position.z + 1); }
   if(E.plank) for(const sp of E.plank){ const u = sp.userData; sp.position.set(u.x + Math.sin(t * 0.3 + u.ph) * 0.15, u.y + Math.sin(t * 1.2 + u.ph) * 0.02, u.z + Math.cos(t * 0.25 + u.ph) * 0.15); sp.material.opacity = 0.25 + 0.65 * Math.max(0, Math.sin(t * u.sp + u.ph)); }
+  if(E.prismMotes) for(const sp of E.prismMotes){ const u = sp.userData; const k = (t * u.sp + u.ph) % 1; sp.position.set(u.x + Math.sin(t * 0.6 + u.ph) * 0.5, u.y0 + Math.sin(t * 0.9 + u.ph) * 0.3, u.z + Math.cos(t * 0.5 + u.ph) * 0.4); sp.material.opacity = 0.3 + 0.6 * Math.abs(Math.sin(t * 1.5 + u.ph)); }
   if(E.glyphs) for(const sp of E.glyphs){ const u = sp.userData; const k = ((t * u.sp + u.ph) % 1); sp.position.set(u.x + Math.sin(t * 0.5 + u.ph) * 0.4, u.y0 + k * 1.6, u.z + Math.cos(t * 0.4 + u.ph) * 0.3); sp.material.opacity = 0.8 * Math.sin(k * Math.PI); }
   for(const sp of E.motes){ const u = sp.userData, M = u.M;
     const bz = 1 + (E.blizz || 0) * 4; u.y += M.rise * dt * bz; u.x += M.drift * dt * bz + Math.sin(t * 0.7 + u.ph) * 0.15 * dt; u.z += Math.cos(t * 0.5 + u.ph) * 0.12 * dt;
