@@ -98,6 +98,7 @@ const CHARMS = {
   gear:   {name:'톱니 리듬', desc:'적을 쓰러뜨릴 때마다 톱니가 한 칸 돌아 피해 +20%(최대 3칸). 4턴 동안 못 쓰러뜨리면 멈춰요', col:'#C9A227'},
   batt:   {name:'보조 배터리', desc:'한 턴 쉴 때마다 1칸 충전(최대 3칸). 다음 공격이 칸마다 +50% 세게 들어가요', col:'#2FB86A'},
   level:  {name:'수평계', desc:'체력이 꽉 차 있으면 피해 +35%. 다치지 않고 싸우는 장인을 위한 부적', col:'#2FB86E'},
+  alarm:  {name:'빨간 비상등', desc:'체력이 1/3 이하면 비상등이 켜져 피해 +60%. 켜진 채 쓰러뜨리면 체력 3 회복', col:'#E0352B'},
 };
 function revealCompass(){
   const mark = (x, y, r) => { for(let yy = y - r; yy <= y + r; yy++) for(let xx = x - r; xx <= x + r; xx++) if(inMap(xx, yy)) seen[yy * mw + xx] = 1; };
@@ -106,6 +107,7 @@ function revealCompass(){
   fx.push({ring:true, x:run.x + .5, y:run.y + .5, t:.5, max:.5, c:CHARMS.compass.col});
 }
 const charmIs = id => run && run.charm === id;
+const ALARM_K = 1.6; const alarmOn = () => charmIs('alarm') && run.hp > 0 && run.hp <= maxHp() / 3; // 빨간 비상등: 체력 1/3 이하면 켜져요
 const USABLES = {
   band:  {name:'반창고', desc:'체력을 12 회복해요'},
   coffee:{name:'커피', desc:'체력을 모두 회복해요'},
@@ -166,6 +168,8 @@ const ACH = [
   {id:'level40', name:'수평 잡기', desc:'수평계를 차고 체력이 꽉 찬 채로 누적 40번 때려요'},
   {id:'levelBoss', name:'흔들림 없는 장인', desc:'수평계를 차고 체력이 꽉 찬 채로 보스를 쓰러뜨려요'},
   {id:'batt20', name:'충전 완료', desc:'보조 배터리로 충전한 공격을 누적 20번 해요'},
+  {id:'alarm25', name:'위기의 장인', desc:'빨간 비상등이 켜진 채 누적 25번 때려요'},
+  {id:'alarmBoss', name:'벼랑 끝 역전', desc:'빨간 비상등이 켜진 채 보스를 쓰러뜨려요'},
   {id:'battFull', name:'완충 한 방', desc:'배터리 3칸을 가득 채운 공격으로 적을 쓰러뜨려요'},
   {id:'drill2', name:'한 줄 꿰뚫기', desc:'전동 드릴 한 번에 앞뒤 두 적을 함께 쓰러뜨려요'},
   {id:'gear15', name:'맞물린 톱니', desc:'톱니 리듬이 3칸 다 돈 채로 적을 15번 더 쓰러뜨려요'},
@@ -490,6 +494,7 @@ function attack(f, mult = 1, pierce = false){
   if(run.sharpN > 0 && !attack.extra){ dmg = Math.round(dmg * WHET_K); run.sharpN--; save.stats.whetHits = (save.stats.whetHits || 0) + 1; if(save.stats.whetHits >= 40) grant('whet40'); fx.push({ring:true, x:f.x + .5, y:f.y + .5, t:.22, max:.22, c:'#9FD8FF'}); if(!run.sharpN){ log('숫돌로 간 날이 무뎌졌어요'); toast('🪨 날이 무뎌졌어요'); } }
   if(charmIs('gear') && run.gearN > 0) dmg = Math.round(dmg * (1 + GEAR_K * run.gearN));
   let battFull = false; if(charmIs('batt') && run.batN > 0 && !attack.extra){ battFull = run.batN >= BATT_MAX; dmg = Math.round(dmg * (1 + BATT_K * run.batN)); texts.push({x:f.x + .5, y:f.y - .45, v:battFull ? '완충 방전!' : '방전 ×' + run.batN, t:.8, c:CHARMS.batt.col}); fx.push({ring:true, x:f.x + .5, y:f.y + .5, t:.3, max:.3, c:CHARMS.batt.col}); run.batN = 0; save.stats.battHits = (save.stats.battHits || 0) + 1; if(save.stats.battHits >= 20) grant('batt20'); }
+  if(alarmOn() && !attack.extra){ dmg = Math.round(dmg * ALARM_K); save.stats.alarmHits = (save.stats.alarmHits || 0) + 1; if(save.stats.alarmHits >= 25) grant('alarm25'); fx.push({ring:true, x:f.x + .5, y:f.y + .5, t:.22, max:.22, c:CHARMS.alarm.col}); }
   if(charmIs('level') && run.hp >= maxHp()){ dmg = Math.round(dmg * LEVEL_K); save.stats.levelHits = (save.stats.levelHits || 0) + 1; if(save.stats.levelHits >= 40) grant('level40'); fx.push({ring:true, x:f.x + .5, y:f.y + .5, t:.2, max:.2, c:CHARMS.level.col}); }
   let sneak = 0; if(charmIs('slipper') && !f.boss && (f.sleep || f.hp >= f.max)){ sneak = f.sleep ? 2 : 1.5; dmg = Math.round(dmg * sneak);
     texts.push({x:f.x + .5, y:f.y - .45, v:f.sleep ? '살금 기습!' : '기습!', t:.8, c:CHARMS.slipper.col}); fx.push({ring:true, x:f.x + .5, y:f.y + .5, t:.3, max:.3, c:CHARMS.slipper.col});
@@ -594,6 +599,7 @@ function killFoe(f){
   if(run.lockBox && !run.lockBox.open && !f.boss){ const lb = run.lockBox; lb.n++; texts.push({x:lb.x + .5, y:lb.y - .5, v:'🔒 ' + lb.n + '/' + lb.need, t:.8, c:'#B8860B'});
     if(lb.n >= lb.need){ lb.open = 1; lb.openAt = run.floorTurns || 0; sfx('level'); for(let i = 0; i < 3; i++) fx.push({ring:true, x:lb.x + .5, y:lb.y + .5, t:.35 + i * .2, max:.35 + i * .2, c:'#FFD23F'}); toast('🔓 철컥! 공구 상자가 열렸어요 · 가서 꺼내 와요', true); } }
   if(f.boss && charmIs('level') && run.hp >= maxHp()) grant('levelBoss');
+  if(alarmOn()){ if(f.boss) grant('alarmBoss'); save.stats.alarmKills = (save.stats.alarmKills || 0) + 1; run.hp = Math.min(maxHp(), run.hp + 3); texts.push({x:run.x + .5, y:run.y - .6, v:'🚨 +3', t:.7, c:'#34C759'}); }
   if(run.freezeT > 0 && !f.boss){ save.stats.clockKills = (save.stats.clockKills || 0) + 1; if(save.stats.clockKills >= 10) grant('clock10'); texts.push({x:f.x + .5, y:f.y - .9, v:'멈춘 틈에!', t:.8, c:'#2F80ED'}); }
   if(charmIs('sponge') && run.hp < maxHp()){ run.hp = Math.min(maxHp(), run.hp + 2); texts.push({x:run.x + .5, y:run.y - .6, v:'+2', t:.7, c:'#34C759'}); }
   if(charmIs('spark') && !run.sparking){ let best = null, bd = 99; for(const o of foes){ if(o.dead || o === f) continue; const d = Math.max(Math.abs(o.x - f.x), Math.abs(o.y - f.y)); if(d <= 3 && d < bd){ bd = d; best = o; } }
@@ -1812,6 +1818,7 @@ function drawWorld(dt, t, ox, oy, x0, y0, x1, y1, A){
       ctx.globalAlpha = .9; ctx.fillStyle = '#E8B931'; ctx.font = `800 ${Math.round(TS * .2)}px Pretendard Variable, sans-serif`; ctx.textAlign = 'center'; ctx.fillText('가호 ' + run.guardT, hx, hy - TS * .8); ctx.restore(); }
     if(charmIs('level')){ const full = run.hp >= maxHp(); ctx.save(); ctx.globalAlpha = full ? 1 : .35; ctx.fillStyle = full ? CHARMS.level.col : '#8E939E'; rr(hx - TS * .26, hy - TS * .62, TS * .52, TS * .12, TS * .06); ctx.fill(); ctx.fillStyle = '#E8FFF0'; ctx.beginPath(); ctx.arc(hx + (full ? 0 : TS * .14), hy - TS * .56, TS * .04, 0, TAU); ctx.fill(); ctx.restore(); }
     if(run.gearN > 0 && charmIs('gear')){ ctx.save(); ctx.fillStyle = CHARMS.gear.col; ctx.font = `800 ${Math.round(TS * .18)}px Pretendard Variable, sans-serif`; ctx.textAlign = 'center'; ctx.fillText('⚙️' + run.gearN + ' · ' + run.gearT, hx + TS * .62, hy - TS * .45); ctx.restore(); }
+    if(charmIs('alarm')){ const on = alarmOn(); ctx.save(); const bx = hx, by = hy - TS * .62; if(on){ const g = ctx.createRadialGradient(bx, by, 0, bx, by, TS * .5); g.addColorStop(0, `rgba(255,60,48,${.35 + .25 * Math.sin(t * 12)})`); g.addColorStop(1, 'rgba(255,60,48,0)'); ctx.fillStyle = g; ctx.beginPath(); ctx.arc(bx, by, TS * .5, 0, TAU); ctx.fill(); } ctx.fillStyle = '#5B6573'; rr(bx - TS * .1, by + TS * .04, TS * .2, TS * .06, TS * .02); ctx.fill(); ctx.fillStyle = on ? (Math.sin(t * 12) > 0 ? '#FF3B30' : '#FF8A80') : '#B9BEC7'; ctx.beginPath(); ctx.arc(bx, by + TS * .04, TS * .09, Math.PI, 0); ctx.fill(); ctx.restore(); }
     if(charmIs('batt')){ const n = run.batN || 0; ctx.save(); const bx = hx - TS * .2, by = hy - TS * .66, bw = TS * .4, bh = TS * .14; ctx.fillStyle = 'rgba(255,255,255,.85)'; rr(bx, by, bw, bh, TS * .03); ctx.fill(); ctx.strokeStyle = CHARMS.batt.col; ctx.lineWidth = 1.6; ctx.stroke(); ctx.fillStyle = CHARMS.batt.col; ctx.fillRect(bx + bw, by + bh * .3, TS * .03, bh * .4);
       for(let i = 0; i < BATT_MAX; i++){ ctx.globalAlpha = i < n ? (n >= BATT_MAX ? .7 + .3 * Math.sin(t * 10) : 1) : .15; ctx.fillRect(bx + 2 + i * (bw - 4) / BATT_MAX, by + 2, (bw - 4) / BATT_MAX - 2, bh - 4); } ctx.restore(); }
     if(run.sharpN > 0){ ctx.save(); ctx.fillStyle = '#3A8FC8'; ctx.font = `800 ${Math.round(TS * .18)}px Pretendard Variable, sans-serif`; ctx.textAlign = 'center'; ctx.fillText('🪨 날 ' + run.sharpN, hx - TS * .62, hy - TS * .45); ctx.restore(); }

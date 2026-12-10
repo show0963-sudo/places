@@ -2875,6 +2875,7 @@ function renderGoals(){const box=$('#wgCard');if(!box)return;const s=wgState();l
     return`<div class="wg-row${ok?' ok':''}"><span class="wg-ic">${ok?'✓':g.kind==='days'?'일':g.kind==='min'?'분':g.kind==='takes'?'판':'점'}</span><div class="grow"><div class="name">${esc(wgLabel(g))}</div><div class="goalbar"><i style="width:${Math.min(100,v/g.target*100)}%"></i></div><div class="meta">${ok?'채웠어요 · 포인트 +10':g.kind==='score'&&!v?'이번 주에는 아직 안 쳤어요':`${v}${unit} / ${g.target}${unit}`}${g.kind==='score'&&!ok?` · 지난 최고 ${g.from}점`:''}</div></div>${g.kind==='score'&&!ok?`<button data-wgo="1">연습</button>`:''}</div>`}).join('');
   const all=s.goals.every(g=>s.claimed[g.id]);if(all&&!s.bonus){s.bonus=true;nookAddPoints(20);got+=20;LS.set('wgWeeks',LS.get('wgWeeks',0)+1)}
   LS.set('wgoals',s);if(got)toast(all&&got>=20?`이번 주 목표를 모두 채웠어요! 누크 포인트 +${got}`:`목표를 채웠어요! 누크 포인트 +${got}`,3500);
+  try{const nx=s.goals.find(g=>!s.claimed[g.id]);window.NookLink&&NookLink.putWeek('practice',{wgw:s.wk,wg:{done:s.goals.filter(g=>s.claimed[g.id]).length,total:s.goals.length,next:nx?wgLabel(nx):''}})}catch(e){}
   const wks=LS.get('wgWeeks',0),left=7-((new Date().getDay()+6)%7);
   box.innerHTML=`<div class="card-head"><h2>이번 주 내 목표</h2><span class="hint">${all?'<span class="wg-done">모두 채웠어요 · 보너스 +20</span>':`${left}일 남음`}${wks?` · 완주 ${wks}주`:''}</span></div>${rows}`;
   const b=box.querySelector('[data-wgo]');if(b)b.onclick=async()=>{const g=s.goals.find(x=>x.kind==='score');ensureAudio();
