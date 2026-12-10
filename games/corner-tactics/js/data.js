@@ -381,7 +381,7 @@ export const HEROES = [
     lead: { name: '되감는 손', desc: '시간 역류(되감기) 피해 1.5배', all: true, rewX: 1.5 },
     bio: '시계가 모두 멈춘 성의 마지막 시계지기. 움직인 적을 라운드 처음 자리로 되감고, 회중시계로 한순간을 멈춰요.' },
   { id: 'bomi', name: '보미', cls: '별 들판 농부', crest: 'sun', role: '별 덩굴 키우기·수확', model: 'Barbarian', hide: ['1H_Axe_Offhand', 'Barbarian_Round_Shield', '1H_Axe', 'Mug', '2H_Axe'], icon: '🌾', look: { hue: 200, sat: 0.55, val: 1.1, skin: 0xe8c4a4, kit: [{ t: 'sprouthat', c: 0x8a9a5a, c2: 0x9ae87a }, { t: 'seedpouch', c: 0x9a6a3a, c2: 0xffe070 }, { t: 'starhoe', c: 0x8a5a3a, c2: 0xffe070 }] },
-    hp: 52, atk: 13, def: 5, spd: 100, mov: 3, wclass: 'staff', oclass: null, skills: ['seedshot', 'vinebloom', 'starharvest'],
+    hp: 52, atk: 13, def: 5, spd: 100, mov: 3, wclass: 'axe', oclass: null, skills: ['seedshot', 'vinebloom', 'starharvest'],
     lead: { name: '풍년', desc: '별 덩굴·별 수확 피해 1.5배', all: true, vineX: 1.5 },
     bio: '밤마다 별이 싹트는 들판의 농부. 별씨를 뿌려 덩굴을 키우고, 다 자라면 한꺼번에 거둬 적을 묶어요.' },
   { id: 'chaei', name: '채이', cls: '무지개 화가', crest: 'star', role: '색 맞추기·물감 칠하기', model: 'Rogue', icon: '🎨', look: { hue: 120, sat: 0.6, val: 1.1, skin: 0xf2cfb4, kit: [{ t: 'beret', c: 0xd84a5a, c2: 0x3a3a48 }, { t: 'palette', c: 0xe8d0a8 }, { t: 'pouch', c: 0x6a5a8a }] },

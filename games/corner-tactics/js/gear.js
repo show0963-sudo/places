@@ -101,7 +101,7 @@ export const EXCL = {
   yunseul: { base: 'w_gcbow', name: '별바다 작살포', fx: 'water', hex: 0x7fd0ff, sk: { harpoon: { pow: 3 }, anchordrop: { cd: 1 } }, t: '작살 쏘기 위력 +3, 닻 내리기 대기 −1' },
   goun: { base: 'w_gsword', name: '구름 고래 뼈 대검', fx: 'water', hex: 0x8ac8ff, sk: { tailsweep: { pow: 3 }, whalesong: { cd: 1 } }, t: '꼬리 쓸기 위력 +3, 고래 노래 대기 −1' },
   siu: { base: 'w_dagger', name: '거꾸로 도는 초침 단검', fx: 'moon', hex: 0xe8c060, sk: { secondhand: { pow: 3 }, rewindstab: { cd: 1 } }, t: '초침 찌르기 위력 +3, 되감기 베기 대기 −1' },
-  bomi: { base: 'w_staff', name: '별씨 괭이', fx: 'star', hex: 0xffe070, sk: { seedshot: { pow: 3 }, vinebloom: { cd: 1 } }, t: '별씨 뿌리기 위력 +3, 덩굴 퍼뜨리기 대기 −1' },
+  bomi: { base: 'w_axe', name: '별씨 호미', fx: 'star', hex: 0xffe070, sk: { seedshot: { pow: 3 }, vinebloom: { cd: 1 } }, t: '별씨 뿌리기 위력 +3, 덩굴 퍼뜨리기 대기 −1' },
   saegil: { base: 'w_bcbow', name: '북극성 신호 쇠뇌', fx: 'water', hex: 0x9fe0ff, sk: { railshot: { pow: 3 }, railswitch: { cd: 1 } }, t: '신호탄 쇠뇌 위력 +3, 선로 전환기 대기 −1' },
   hanui: { base: 'w_knife', name: '천 겹 종이칼', fx: 'storm', hex: 0xff8a6a, sk: { fanslash: { pow: 3 }, foldcrane: { cd: 1 } }, t: '부채 바람 위력 +3, 종이학 접기 대기 −1' },
   danbi: { base: 'w_staff', name: '보름달 물뿌리개 지팡이', fx: 'moon', hex: 0xc8d8ff, sk: { dewdrop: { pow: 3 }, plantbloom: { cd: 1 } }, t: '이슬 방울 위력 +3, 달꽃 심기 대기 −1' },
@@ -188,7 +188,7 @@ export const STARTER = {
   saegil: ['w_bcbow', null, null, 'c_barb'],
   goun: ['w_gsword', null, null, 'c_knight'],
   siu: ['w_dagger', null, null, 'c_rogue'],
-  bomi: ['w_staff', null, null, 'c_barb'],
+  bomi: ['w_axe', null, null, 'c_barb'],
 };
 
 /* ---------- 영웅 성장: 레벨 · 등급(★) · 기술 ---------- */
