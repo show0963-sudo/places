@@ -318,7 +318,7 @@ function renderSession(v){
   v.innerHTML = `<div class="hello"><h1>${esc(s.name)}</h1><p>${s.guided?'자세 도우미가 동작마다 시범과 카메라를 열고, 횟수를 세고, 쉬는 시간 뒤 다음 세트로 넘어가요.':'"이어서 하기"를 누르면 시범과 카메라가 세트마다 횟수를 세고 저절로 기록해요. 직접 체크해도 돼요.'}</p></div>
   ${s.guided&&tmr.id==null?`<div class="card guide-bar"><div class="grow"><b>${s.paused?'잠깐 멈췄어요':'자세 도우미'}</b><small>${(() => { const n=nextStep(); if(n){ const it=s.items[n.i]; return `다음: ${esc(EXK[it.k].n)} ${n.j+1}/${it.sets.length}세트`; } return (s.sports||[]).some(x => !x.done)?'다음: 종목 카메라 연습':'모든 세트를 마쳤어요'; })()}</small></div><button class="btn primary" id="resumeBtn">${ico('play')}${s.paused?'이어서 하기':'다음 하기'}</button></div>`:''}
   ${!s.guided&&tmr.id==null&&nextStep()?`<div class="card guide-bar"><div class="grow"><b>자세 도우미로 하기</b><small>남은 세트를 시범과 카메라로 이어 하고, 횟수와 기록은 저절로 남아요</small></div><button class="btn primary" id="resumeBtn">${ico('play')}이어서 하기</button></div>`:''}
-  <div class="card sticky-sum"><div class="stats"><div class="stat"><small>시간</small><b id="liveDur">${st.dur}<em>분</em></b></div><div class="stat"><small>세트</small><b>${st.sets}</b></div><div class="stat"><small>운동량</small><b>${num(st.vol)}<em>kg</em></b></div><div class="stat"><small>열량</small><b>${num(st.kcal)}<em>kcal</em></b></div></div></div>
+  <div class="card sticky-sum"><div class="stats"><div class="stat"><small>시간</small><b id="liveDur">${st.dur}<em>분</em></b></div><div class="stat"><small>세트</small><b>${st.sets}</b></div><div class="stat"><small>운동량</small><b>${num(st.vol)}<em>kg</em></b></div><div class="stat"><small>열량</small><b>${num(st.kcal)}<em>kcal</em></b></div></div><div id="etaLine">${etaHtml(s)}</div></div>
   ${s.items.map((it,i) => { const e=EXK[it.k], r=rx(e); const unit=e.u==='min'?'분':e.u==='sec'?'초':'회';
     return `<div class="card ex ${it.sets.every(x => x.done)?'done':''} ${it.ss?'ss':''}"><div class="spread"><div><h2 style="margin:0">${esc(e.n)} ${tip(exTip(e))}</h2><small class="muted">${D.GROUPS[e.g]} · 목표 ${r.lo?`${r.lo}~`:''}${r.target}${r.unit}${e.w&&suggestKg(e)?` · 추천 ${suggestKg(e)}kg`:''}${e.u!=='min'&&settings.restAuto!==false?` · 쉬기 ${fmtRest(restFor(e.k).sec)}`:''}</small>${mnote(e.k)?`<div class="mn-chip" data-move="${e.k}" title="내 메모 · 눌러서 고치기">📝 ${esc(mnote(e.k))}</div>`:''}</div><div class="row" style="gap:6px;flex-wrap:nowrap">${CAM.has(e.k)&&e.u!=='min'&&!it.sets.every(x => x.done)?`<button class="btn sm primary" data-follow="${i}" data-tip="시범을 보며 같이 하면 카메라가 횟수와 자세를 봐 주고 이 세트에 기록해요.">${ico('cam')}따라 하기</button>`:''}${DEMO.has(e.k)&&e.u!=='min'&&!it.sets.every(x => x.done)?`<button class="btn sm" data-pace="${i}" data-tip="카메라 없이 3D 시범과 같은 빠르기로 같이 해요. 횟수를 소리로 세 주고, 다 하면 이 세트에 기록해요.">${ico('play')}같이 하기</button>`:''}<button class="btn sm ghost" data-move="${e.k}">${ico('moves')}동작</button></div></div>
       ${wuHtml(it,i)}${e.u!=='sec'&&e.u!=='min'&&!it.sets.every(x => x.done)?`<button class="tp-chip" data-tempo="${i}" data-tip="내리기·멈춤·올리기 박자를 소리로 불러 줘요. 천천히 버티는 시간이 늘어 근육에 더 자극이 가요.">⏱ 템포로 하기 · ${esc(settings.tempo||'3-1-1-0')}</button>`:''}<div class="sets">${it.sets.map((x,j) => `<div class="setrow ${x.done?'on':''}"><span class="sn">${j+1}</span>
@@ -347,7 +347,22 @@ function renderSession(v){
   $('#finBtn',v).onclick = finishSession;
   $('#resumeBtn',v) && ($('#resumeBtn',v).onclick = resumeGuide);
 }
-setInterval(() => { const el=$('#liveDur'); if(el && S.session) el.innerHTML=`${Math.round((Date.now()-S.session.start)/60000)}<em>분</em>`; }, 20000);
+setInterval(() => { const el=$('#liveDur'); if(el && S.session) el.innerHTML=`${Math.round((Date.now()-S.session.start)/60000)}<em>분</em>`; const et=$('#etaLine'); if(et && S.session) et.innerHTML=etaHtml(S.session); }, 20000);
+/* 남은 시간 예측: 마친 세트가 3개 넘으면 지금까지 세트당 걸린 시간(1.2~6분), 아니면 동작별 대략(횟수 동작 40초+쉬기, 초 동작 목표초+쉬기), 분 동작은 목표 분 그대로 */
+function sessEta(s){
+  const all=[]; (s.items||[]).forEach(it => { const e=EXK[it.k]; if(!e) return; it.sets.forEach(x => all.push({e,k:it.k,x})); });
+  const done=all.filter(o => o.x.done), left=all.filter(o => !o.x.done); if(!all.length) return null;
+  const el=(Date.now()-s.start)/60000, doneNonMin=done.filter(o => o.e.u!=='min').length;
+  const per=doneNonMin>=3 ? Math.min(6, Math.max(1.2, (el-done.filter(o => o.e.u==='min').reduce((a,o) => a+(+o.x.reps||0),0))/doneNonMin)) : null;
+  const est=o => o.e.u==='min' ? (+o.x.reps||10) : per!=null ? per : ((o.e.u==='sec'?(+o.x.reps||30):40)+restFor(o.k).sec)/60;
+  const min=Math.round(left.reduce((a,o) => a+est(o),0));
+  return {done:done.length, total:all.length, left:left.length, min, end:new Date(Date.now()+min*60000), learned:per!=null};
+}
+function etaHtml(s){ const r=sessEta(s); if(!r) return ''; const pct=Math.round(r.done/r.total*100);
+  if(!r.left) return `<div class="eta"><div class="progress"><i style="width:100%"></i></div><small>모든 세트를 마쳤어요. [운동 마치기]를 눌러 기록해요.</small></div>`;
+  const hh=r.end.getHours(), mm=String(r.end.getMinutes()).padStart(2,'0');
+  return `<div class="eta"><div class="progress"><i style="width:${pct}%"></i></div><small>${r.done}/${r.total}세트 · 남은 ${r.left}세트 약 <b>${Math.max(1,r.min)}분</b> · ${hh}:${mm}쯤 끝나요${r.learned?'':' (몇 세트 하면 내 속도로 맞춰요)'}</small></div>`; }
+window.sessEta=sessEta;
 /* 운동 후 기분(log.mood 1 힘듦·2 괜찮음·3 개운함)과 한 줄 메모(log.note): 마무리 화면에서 고르고, 기록 탭에서 모아 봐요 */
 const MOODS=[[1,'😮‍💨','힘들었어요'],[2,'🙂','괜찮았어요'],[3,'😄','개운해요']];
 const moodOf = v => MOODS.find(m => m[0]===v) || MOODS[1];
