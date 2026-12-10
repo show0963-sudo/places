@@ -655,6 +655,13 @@ body:not(.inst-piano) .fx-piano{display:none}body:not(.inst-fret) .fx-fret{displ
 .wkr-bars{display:flex;gap:6px;align-items:flex-end;height:86px;margin-top:10px}.wkr-bars>div{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;height:100%;gap:3px;font-size:11px}.wkr-bars i{display:block;width:70%;border-radius:6px 6px 2px 2px;background:rgba(10,132,255,.45);position:relative}.wkr-bars .td i{background:#0A84FF}.wkr-bars u{position:absolute;left:-15%;right:-15%;border-top:2px dashed rgba(255,255,255,.35);text-decoration:none}.wkr-bars small{opacity:.65}.wkr-bars b{font-size:10px;font-weight:600;opacity:.8}
 .wkr-st{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin-top:10px;text-align:center}.wkr-st div{padding:8px 4px;border-radius:12px;background:var(--line)}.wkr-st b{display:block;font-size:18px}.wkr-st small{font-size:11px;opacity:.7}.wkr-st em{display:block;font-style:normal;font-size:11px;margin-top:2px}.wkr-st em.up{color:#30D158}.wkr-st em.dn{color:#FF9F0A}
 .wkr-li{font-size:13px;margin-top:8px}.wkr-li div{display:flex;gap:8px;padding:5px 0;border-bottom:1px solid var(--line)}.wkr-li div span:first-child{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.wkr-li .up{color:#30D158;font-weight:700}
+.hk-form{display:grid;gap:8px}.hk-form label{display:grid;grid-template-columns:52px 1fr;gap:4px 8px;align-items:center;font-size:13px}.hk-form label input{grid-column:2}.hk-form select,.hk-form input{min-width:0;width:100%}
+.hk-plan{display:flex;flex-wrap:wrap;align-items:center;gap:6px;padding:10px 12px;border-radius:14px;background:rgba(0,122,255,.12);font-size:14px}.hk-plan b{color:#0A84FF}.hk-plan small{opacity:.7}.hk-plan button{margin-left:auto;font-size:12px;padding:4px 10px}
+.hk-today{margin:8px 0 6px;font-size:13px;font-weight:600;opacity:.85}.hk-today.ok{color:#30D158;opacity:1}
+.hk-dots{display:grid;grid-template-columns:repeat(28,1fr);gap:3px}.hk-dots i{aspect-ratio:1;border-radius:4px;background:rgba(128,128,128,.25)}.hk-dots i.ok{background:#30D158}.hk-dots i.no{background:rgba(255,69,58,.45)}.hk-dots i.td{outline:2px dashed rgba(128,128,128,.6);outline-offset:-2px;background:none}.hk-dots i.pre{background:none;border:1px dashed rgba(128,128,128,.25)}
+.hk-tip{font-size:12.5px;margin:8px 0 0;padding:8px 10px;border-radius:10px;background:rgba(255,159,10,.14)}
+.hk-ob{margin-top:10px;font-size:13px}.hk-ob summary{cursor:pointer;font-weight:600}.hk-or{display:flex;align-items:center;gap:6px;margin:6px 0;padding:6px 8px;border-radius:10px;background:rgba(128,128,128,.12)}.hk-or b{opacity:.6}.hk-or span{min-width:0}.hk-or button{margin-left:auto;padding:2px 8px;font-size:12px}
+.hk-sug{display:flex;flex-wrap:wrap;gap:6px;margin:6px 0}.hk-sug button{font-size:12px;padding:4px 10px}.hk-oin{gap:6px;flex-wrap:nowrap}.hk-oin input{min-width:0;flex:1}
 .im-bar{display:flex;height:12px;border-radius:6px;overflow:hidden;background:rgba(120,120,128,.15);margin-top:10px}.im-bar i{display:block;height:100%}.im-bar .ct{background:#34C759}.im-bar .sc{background:#0A84FF}.im-bar .out{background:#FF9500}
 .iv-ans button.ok{background:rgba(52,199,89,.22)!important}.iv-ans button.no{background:rgba(255,59,48,.2)!important}
 .rhy-play{margin:4px 0 10px;padding:14px;border:1px solid var(--line);border-radius:16px;background:var(--bg)}
@@ -1671,6 +1678,10 @@ body:not(.inst-piano) .fx-piano{display:none}body:not(.inst-fret) .fx-fret{displ
     <p class="hint" data-help="가 볼 연주회를 적어 두면 며칠 남았는지 세고 캘린더(.ics)에 넣을 수 있어요. 프로그램 곡을 미리 들어 두면 훨씬 재미있어요. 다녀온 뒤엔 별점과 한 줄 느낌을 남기고, 마음에 든 곡은 '배우고 싶은 곡'에 바로 담을 수 있어요.">가 볼 연주회와 다녀온 연주회를 모아 둬요.</p>
     <div class="cn-in"><input type="date" id="cnD" aria-label="날짜"><input type="time" id="cnTm" aria-label="시작 시각(선택)"><input type="text" id="cnT" maxlength="40" placeholder="공연 이름(예: 신년 음악회)" aria-label="공연 이름"><input type="text" id="cnW" maxlength="30" placeholder="연주자(선택)" aria-label="연주자"><input type="text" id="cnP" maxlength="30" placeholder="장소(선택)" aria-label="장소"><input type="text" id="cnG" maxlength="120" placeholder="곡, 쉼표로 나눠서(선택)" aria-label="프로그램 곡"><button id="cnAdd">추가</button></div>
     <div id="cnBody"></div>
+  </div>
+  <div class="card hk-card" id="hkCard" style="margin-top:12px"><div class="card-head"><h2>연습 습관 만들기</h2><span class="hint" id="hkSum"></span></div>
+    <p class="hint" data-help="'언제 → 무엇을'을 미리 정해 두면(예: 저녁 먹은 뒤 → 악기 꺼내 롱톤 2분) 마음먹지 않아도 연습이 시작돼요. 최소 시간만 채우면 성공이라 피곤한 날도 이어 갈 수 있어요. 연습 시간은 연습 기록에서 자동으로 세요. 막히는 이유와 대책도 적어 두면 좋아요.">'언제 → 무엇을'을 정해 두고 아주 작게 시작해요.</p>
+    <div id="hkBody"></div>
   </div>
   <div class="card cost-card" id="costCard" style="margin-top:12px"><div class="card-head"><h2>취미 지출</h2><span class="hint" id="costSum"></span></div>
     <p class="hint" data-help="레슨비·현·송진·악보·수리처럼 악기에 쓴 돈을 적으면 달마다 합계와 갈래별 비율, 연습 1시간에 든 돈을 보여 줘요. 이 기기에만 저장돼요.">레슨비·현·악보처럼 악기에 쓴 돈을 적어 둬요.</p>
@@ -3698,6 +3709,51 @@ $('#qtCard').addEventListener('click',e=>{const g=e.target.closest('[data-qtgo]'
 function qtRemind(){const c=qtCfg();if(!c.ask||!qtIsQuiet())return;const k=todayKey();if(LS.get('quietAsk','')===k)return;LS.set('quietAsk',k);
   const M=QT_MUTE[careKind()]||QT_MUTE.str;setTimeout(()=>toast(c.mute?`🌙 조용한 시간이에요. ${qtJ(M[0],'을','를')} 챙겼나요?`:`🌙 조용한 시간이에요. 이웃을 위해 ${qtJ(M[0],'을','를')} 쓰거나 소리 없는 연습도 좋아요`,4200),600)}
 window.__qt={isQuiet:qtIsQuiet,next:qtNext,show:qtShow,cfg:qtCfg};
+
+/* ---------- 연습 습관 만들기: '언제(신호) → 무엇을(작은 행동)'을 정하고 최소 분을 채운 날을 practiceLog로 자동 체크, 28일 점·연속·성공률, 너무 쉽거나 어려우면 조절 안내, 방해 요소 → 대책. vp.hook {cue,act,min,start,obst[{b,f}]} ---------- */
+const HK_CUE=['저녁 먹은 뒤','씻고 나서','퇴근해서 집에 오면','아침 커피 마신 뒤','학교 다녀와서','자기 전 30분'];
+const HK_ACT=['악기 꺼내 개방현 1분','롱톤 2분','음계 한 번','어제 곡 첫 줄','연습곡 한 번'];
+const HK_OB=[['악기 꺼내기가 귀찮아요','악기를 케이스 밖 보면대 옆에 두기'],['너무 피곤해요','2분만 하고 멈춰도 성공으로 치기'],['시간이 없어요','아침 5분으로 옮기거나 최소 시간 줄이기'],['소음이 걱정돼요','약음기 쓰기, 조용한 시간 카드 보기'],['휴대폰을 보다가 잊어요','연습할 때 휴대폰은 다른 방에 두기']];
+function hkCfg(){return LS.get('hook',null)}
+function hkDays(c){const out=[],now=new Date();now.setHours(12,0,0,0);const st=c.start||todayKey();
+  for(let i=27;i>=0;i--){const d=new Date(now-i*864e5),k=todayKey(d);if(k<st){out.push({k,pre:1});continue}const m=(practiceLog[k]||0)/60;out.push({k,m,ok:m>=c.min,today:i===0})}return out}
+function hkStats(c){const D=hkDays(c).filter(x=>!x.pre),past=D.filter(x=>!x.today||x.ok);let st=0;for(let i=D.length-1;i>=0;i--){const x=D[i];if(x.ok)st++;else if(x.today)continue;else break}
+  const r14=past.slice(-14),ok14=r14.filter(x=>x.ok).length;return{D,streak:st,n:past.length,ok:past.filter(x=>x.ok).length,r14:r14.length,ok14,rate:r14.length?ok14/r14.length:0,today:D.length?D[D.length-1]:null}}
+let HK_EDIT=false;
+function hkForm(c){c=c||{cue:HK_CUE[0],act:HK_ACT[1],min:5};const o=(L,v)=>L.map(x=>`<option${x===v?' selected':''}>${esc(x)}</option>`).join('')+`<option value=""${L.includes(v)?'':' selected'}>직접 적기</option>`;
+  return`<div class="hk-form"><label>언제<select id="hkCueS">${o(HK_CUE,c.cue)}</select><input type="text" id="hkCueT" maxlength="24" placeholder="예: 점심 먹고 돌아와서" value="${HK_CUE.includes(c.cue)?'':esc(c.cue||'')}"${HK_CUE.includes(c.cue)?' hidden':''}></label>
+    <label>무엇을<select id="hkActS">${o(HK_ACT,c.act)}</select><input type="text" id="hkActT" maxlength="24" placeholder="예: 활 긋기 30번" value="${HK_ACT.includes(c.act)?'':esc(c.act||'')}"${HK_ACT.includes(c.act)?' hidden':''}></label>
+    <label>최소<select id="hkMin">${[2,5,10,15,20].map(m=>`<option value="${m}"${m===c.min?' selected':''}>${m}분</option>`).join('')}</select></label>
+    <div class="row" style="gap:6px;justify-content:flex-end"><button id="hkSave" class="primary">${hkCfg()?'바꾸기':'시작하기'}</button>${hkCfg()?'<button id="hkCancel">취소</button>':''}</div>
+    <p class="hint" style="font-size:12px;margin:0">처음엔 "너무 쉬워서 안 할 수 없는" 크기로 정해요. 하다 보면 저절로 더 하게 돼요.</p></div>`}
+function hkShow(){const box=$('#hkBody');if(!box)return;const c=hkCfg();
+  if(!c||HK_EDIT){$('#hkSum').textContent=c?'고치는 중':'';box.innerHTML=hkForm(c);return}
+  const S=hkStats(c),t=S.today;$('#hkSum').textContent=S.streak?`${S.streak}일 연속`:'';
+  const dots=hkDays(c).map(x=>`<i class="${x.pre?'pre':x.ok?'ok':x.today?'td':'no'}" title="${x.k}${x.pre?'':` · ${Math.round(x.m)}분`}"></i>`).join('');
+  let tip='';if(S.r14>=7&&S.rate<.5)tip=`최근 ${S.r14}일 중 ${S.ok14}일 성공했어요. 최소 시간을 ${c.min>2?`${[2,5,10,15,20].filter(m=>m<c.min).pop()}분으로 줄이거나`:''} 신호를 더 자주 있는 일로 바꿔 보세요.`;
+  else if(S.r14>=10&&S.rate>=.85&&c.min<20)tip=`최근 ${S.r14}일 중 ${S.ok14}일 성공! 이제 최소 시간을 ${[2,5,10,15,20].find(m=>m>c.min)}분으로 늘려도 좋아요.`;
+  else if(S.n<7)tip='처음 2주가 가장 중요해요. 시간보다 "매일 시작하기"에만 집중하세요.';
+  const ob=c.obst||[];
+  box.innerHTML=`<div class="hk-plan"><span>${esc(c.cue)}</span><b>→</b><span>${esc(c.act)}</span><small>최소 ${c.min}분</small><button data-hked="1" aria-label="습관 고치기">고치기</button></div>
+    <div class="hk-today ${t&&t.ok?'ok':''}">${t&&t.ok?`✓ 오늘 성공 (${Math.round(t.m)}분)`:`오늘 ${t?Math.round(t.m):0}/${c.min}분 · ${esc(c.cue)} 잊지 마세요`}</div>
+    <div class="hk-dots" aria-label="최근 28일">${dots}</div>
+    <div class="hint" style="font-size:12px;display:flex;justify-content:space-between"><span>28일 전</span><span>성공 ${S.ok}/${S.n}일${S.n?` · ${Math.round(S.ok/S.n*100)}%`:''}</span><span>오늘</span></div>
+    ${tip?`<p class="hk-tip">${tip}</p>`:''}
+    <details class="hk-ob"${ob.length?'':''}><summary>막히는 이유 → 대책 ${ob.length?`(${ob.length})`:''}</summary>
+      ${ob.map((o,i)=>`<div class="hk-or"><span>${esc(o.b)}</span><b>→</b><span>${esc(o.f)}</span><button data-hkx="${i}" aria-label="지우기">✕</button></div>`).join('')}
+      <div class="hk-sug">${HK_OB.filter(o=>!ob.some(x=>x.b===o[0])).slice(0,3).map(o=>`<button data-hkob="${HK_OB.indexOf(o)}">+ ${esc(o[0])}</button>`).join('')}</div>
+      ${ob.length<6?`<div class="row hk-oin"><input type="text" id="hkObB" maxlength="30" placeholder="막히는 이유" aria-label="막히는 이유"><input type="text" id="hkObF" maxlength="40" placeholder="대책" aria-label="대책"><button id="hkObAdd">더하기</button></div>`:''}</details>`}
+$('#hkCard').addEventListener('change',e=>{const id=e.target.id;if(id==='hkCueS'){$('#hkCueT').hidden=!!e.target.value;if(!e.target.value)$('#hkCueT').focus()}if(id==='hkActS'){$('#hkActT').hidden=!!e.target.value;if(!e.target.value)$('#hkActT').focus()}});
+$('#hkCard').addEventListener('click',e=>{const c=hkCfg();
+  if(e.target.closest('#hkSave')){const cue=($('#hkCueS').value||$('#hkCueT').value).trim(),act=($('#hkActS').value||$('#hkActT').value).trim();if(!cue||!act)return toast('언제·무엇을 모두 적어 주세요');
+    const n=Object.assign({obst:[]},c||{},{cue,act,min:+$('#hkMin').value});if(!c)n.start=todayKey();LS.set('hook',n);HK_EDIT=false;hkShow();return toast('습관을 정했어요. 작게, 매일!')}
+  if(e.target.closest('#hkCancel')){HK_EDIT=false;return hkShow()}
+  if(e.target.closest('[data-hked]')){HK_EDIT=true;return hkShow()}
+  if(!c)return;const keepOpen=()=>{hkShow();const d=$('#hkCard .hk-ob');if(d)d.open=true};
+  const sg=e.target.closest('[data-hkob]');if(sg){const o=HK_OB[+sg.dataset.hkob];c.obst=(c.obst||[]).concat([{b:o[0],f:o[1]}]).slice(0,6);LS.set('hook',c);return keepOpen()}
+  const x=e.target.closest('[data-hkx]');if(x){c.obst.splice(+x.dataset.hkx,1);LS.set('hook',c);return keepOpen()}
+  if(e.target.closest('#hkObAdd')){const b=$('#hkObB').value.trim(),f=$('#hkObF').value.trim();if(!b||!f)return toast('이유와 대책을 모두 적어 주세요');c.obst=(c.obst||[]).concat([{b,f}]).slice(0,6);LS.set('hook',c);return keepOpen()}});
+window.__hk={cfg:hkCfg,stats:hkStats,show:hkShow};
 /* ---------- 곡 구간 나누기: 곡을 A·B·발전부 같은 구간으로 나눠 이름 붙이고, 구간마다 마디 정확도·채점 판 수를 보고 ▶로 그 구간 연습. vp.form {pid:[{id,n,s,e}]} (마디는 1부터) ---------- */
 const FM_COL=['#007AFF','#AF52DE','#34C759','#FF9500','#FF2D55','#5AC8FA','#FFCC00','#8E8E93'];
 function fmAll(){return LS.get('form',{})}
@@ -6327,6 +6383,7 @@ function renderPlan(){
   try{renderWish()}catch(e){console.warn('wish',e)}
   try{qtShow()}catch(e){console.warn('qt',e)}
   try{cnShow()}catch(e){console.warn('cn',e)}
+  try{hkShow()}catch(e){console.warn('hk',e)}
   try{plNav()}catch(e){console.warn('plnav',e)}
   // 곡별 진행
   DB.all('scores').then(all=>{const out=[];for(const r of all){const tk=takes.filter(t=>t.pid===r.id&&!t.wait);const ks=Object.entries(secState).filter(([k])=>k.startsWith(r.id+':'));if(!ks.length&&!tk.length)continue;
