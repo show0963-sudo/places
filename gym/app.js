@@ -968,6 +968,7 @@ function renderFood(){
     <div class="card"><h2>물 ${tip('하루 8잔(약 2L)을 목표로 해요. 운동한 날은 1~2잔 더 마셔요.')}</h2><div class="cups">${Array.from({length:10}, (_,i) => `<button class="cup ${i<cups?'on':''}" data-cup="${i+1}" aria-label="물 ${i+1}잔">${ico('drop')}</button>`).join('')}</div><p class="small muted" style="margin:8px 0 0">${cups}잔, 약 ${(cups*.25).toFixed(1)}L</p></div>
     <div class="card"><div class="spread"><h2>몸무게</h2><div class="row"><input type="number" id="wIn" step="0.1" inputmode="decimal" placeholder="${esc(settings.weight)}" style="width:96px"><button class="btn sm primary" id="wSave">적기</button></div></div>
       ${ws.length>1?weightChart(ws):'<p class="small muted" style="margin:6px 0 0">두 번 이상 적으면 변화 그래프가 보여요.</p>'}</div>
+    ${measureCardHtml()}
     <div class="card ph-card"><div class="spread"><h2>몸 변화 사진 ${tip('같은 자리, 같은 조명에서 2~4주마다 찍으면 변화가 잘 보여요. 사진은 이 기기에만 저장되고 어디에도 올라가지 않아요.')}</h2><label class="btn sm primary">${ico('cam')}사진 넣기<input type="file" accept="image/*" id="phIn" hidden></label></div>
       <div id="phBody"><p class="small muted">불러오는 중이에요</p></div></div>
   </div></div>`;
@@ -979,7 +980,27 @@ function renderFood(){
   $$('[data-cup]',v).forEach(b => b.onclick = () => { const n=+b.dataset.cup; S.water[d] = (S.water[d]===n ? n-1 : n); LS.set('water', S.water); renderFood(); });
   $('#wSave',v).onclick = () => { const w=parseFloat($('#wIn',v).value); if(!(w>20&&w<300)) return toast('몸무게를 kg으로 적어 주세요'); S.weights=S.weights.filter(x => x.date!==d).concat({date:d, kg:w}).sort((a,b) => a.date<b.date?-1:1); LS.set('weights', S.weights); if(d===today()){ settings.weight=w; saveSettings(); } toast('적었어요'); renderFood(); };
   $('#bodyBtn',v).onclick = openBody;
+  $('#msAdd',v) && ($('#msAdd',v).onclick = measureSheet);
 }
+/* ---------- 몸 치수: 허리·엉덩이·가슴·팔·허벅지 둘레(cm). gym.measure [{date, waist, hip, chest, arm, thigh}] ---------- */
+const MS_K=[['waist','허리'],['hip','엉덩이'],['chest','가슴'],['arm','팔'],['thigh','허벅지']];
+S.measure=LS.get('measure', []);
+function msSpark(vals){ const v=vals.filter(x => x!=null); if(v.length<2) return ''; const W=80, H=22, mn=Math.min(...v), mx=Math.max(...v), sp=(mx-mn)||1;
+  return `<svg class="ms-sp" viewBox="0 0 ${W} ${H}" aria-hidden="true"><polyline points="${v.map((x,i) => `${(i*(W-4)/(v.length-1)+2).toFixed(1)},${(H-2-(x-mn)/sp*(H-4)).toFixed(1)}`).join(' ')}"/></svg>`; }
+function measureCardHtml(){ const L=S.measure, last=L[L.length-1], first=L[0], ht=+settings.height||0;
+  const lv=k => { for(let i=L.length-1;i>=0;i--) if(L[i][k]!=null) return L[i][k]; return null; }, wa=lv('waist'), hp=lv('hip'), whr=wa&&hp?wa/hp:null, whtr=wa&&ht?wa/ht:null;
+  const rows=MS_K.map(([k,n]) => { const vs=L.map(x => x[k]).filter(x => x!=null), cur=vs[vs.length-1], d=vs.length>1?Math.round((cur-vs[0])*10)/10:null;
+    return `<div class="ms-row"><span>${n}</span><b>${cur!=null?cur+'<em>cm</em>':'-'}</b>${msSpark(L.map(x => x[k]))}<small class="${d==null||!d?'':(['waist','hip'].includes(k)?d<0:d>0)?'dn':'up'}">${d==null?'':(d>0?'+':'')+d+'cm'}</small></div>`; }).join('');
+  return `<div class="card ms-card"><div class="spread"><h2>몸 치수 ${tip('줄자로 같은 자리를 2~4주마다 재면 몸무게로는 안 보이는 변화가 보여요. 허리는 배꼽 높이, 엉덩이는 가장 넓은 곳, 팔·허벅지는 가장 굵은 곳을 재요. 이 기기에만 저장돼요.')}</h2><button class="btn sm primary" id="msAdd">${ico('plus')}재기</button></div>
+    ${L.length?`<div class="ms-rows">${rows}</div>
+      <p class="small muted" style="margin:8px 0 0">${fmtDay(last.date)} 기록${first!==last?` · 처음(${fmtDay(first.date)})과 비교`:''}${whtr?` · 허리/키 ${whtr.toFixed(2)} ${whtr<.5?'(건강 범위)':'(0.5 아래가 좋아요)'}`:''}${whr?` · 허리/엉덩이 ${whr.toFixed(2)}`:''}</p>`
+      :'<p class="small muted" style="margin:6px 0 0">처음 한 번 재 두면 다음부터 얼마나 변했는지 보여 줘요.</p>'}</div>`; }
+function measureSheet(){ const last=S.measure[S.measure.length-1]||{}, d=today();
+  openSheet(`<h2>몸 치수 재기</h2><p class="sub">${fmtDay(d)} · 모르는 칸은 비워 둬도 돼요</p><div class="ms-form">${MS_K.map(([k,n]) => `<label class="f"><span class="lt">${n} cm</span><input type="number" inputmode="decimal" step="0.1" min="10" max="250" data-ms="${k}" placeholder="${last[k]!=null?last[k]:''}"></label>`).join('')}</div>
+    <div class="foot"><button class="btn ghost" id="msX">닫기</button><button class="btn primary" id="msOk">${ico('check')}저장</button></div>`, sh => {
+    $('#msX',sh).onclick=closeSheet;
+    $('#msOk',sh).onclick=() => { const o={date:d}; let any=false; $$('[data-ms]',sh).forEach(i => { const v=parseFloat(i.value); if(v>=10&&v<=250){ o[i.dataset.ms]=Math.round(v*10)/10; any=true; } });
+      if(!any) return toast('한 칸 이상 적어 주세요'); const prev=S.measure.find(x => x.date===d); S.measure=S.measure.filter(x => x.date!==d).concat(prev?{...prev, ...o}:o).sort((a,b) => a.date<b.date?-1:1); LS.set('measure', S.measure); closeSheet(); renderFood(); toast('몸 치수를 적었어요'); }; }); }
 /* ---------- 몸 변화 사진: IndexedDB(gym-photos)에만 저장, 긴 변 1000px JPEG로 줄여요. 처음↔최근 밀어서 비교 ---------- */
 const PH={db:null};
 function phDb(){ if(PH.db) return Promise.resolve(PH.db); return new Promise((ok, no) => { const r=indexedDB.open('gym-photos', 1); r.onupgradeneeded=() => r.result.createObjectStore('p', {keyPath:'id'}); r.onsuccess=() => { PH.db=r.result; ok(PH.db); }; r.onerror=() => no(r.error); }); }
