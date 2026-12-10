@@ -583,6 +583,8 @@ h3{font-size:17px;margin:30px 4px 12px}
       {g:'metronome', t:'장미 음표 3번 완벽으로 누르기', m:st('metrorun.v1', 'roseP'), n:3},
       {g:'workshop', t:'공구 벨트로 재료 5개 더 챙기기', m:st('workshop.v1', 'beltMats'), n:5},
       {g:'one-stroke', t:'주말 정리 보너스 1번 받기', m:st('onestroke.v1', 'wkendDone'), n:1},
+      {g:'starshard', t:'회오리에 빨려 들어가고도 3번 버티기', m:st('starshard.save.v1', 'vortexEscape'), n:3},
+      {g:'string-echo', t:'방패 요정의 분홍 거품 3번 터뜨리기', m:st('stringecho.v1', 'ppPops'), n:3},
       {g:'string-echo', t:'서스테인 페달 1번 밟기', m:st('stringecho.v1', 'pedals'), n:1},
       {g:'one-stroke', t:'정리했던 방의 최고 기록 1번 줄이기', m:st('onestroke.v1', 'pbCuts'), n:1},
       {g:'metronome', t:'기울어진 무대를 켜고 곡 1개 완주하기', m:st('metrorun.v1', 'tiltPasses'), n:1},
@@ -880,6 +882,8 @@ h3{font-size:17px;margin:30px 4px 12px}
       {g:'metronome', t:'장미 음표 12번 완벽으로 누르기', m:st('metrorun.v1', 'roseP'), n:12},
       {g:'workshop', t:'공구 벨트로 재료 20개 더 챙기기', m:st('workshop.v1', 'beltMats'), n:20},
       {g:'one-stroke', t:'주말 정리 보너스 2번 받기', m:st('onestroke.v1', 'wkendDone'), n:2},
+      {g:'starshard', t:'회오리 해골 6마리 쓰러뜨리기', m:st('starshard.save.v1', 'vortexers'), n:6},
+      {g:'string-echo', t:'피아니시모 방패 요정 6마리 쓰러뜨리기', m:st('stringecho.v1', 'pps'), n:6},
       {g:'string-echo', t:'페달 메아리 활질로 적 25번 때리기', m:st('stringecho.v1', 'susHits'), n:25},
       {g:'one-stroke', t:'방 최고 기록 5번 줄이기', m:st('onestroke.v1', 'pbCuts'), n:5},
       {g:'metronome', t:'기울어진 무대를 켜고 곡 4개 완주하기', m:st('metrorun.v1', 'tiltPasses'), n:4},
@@ -1053,6 +1057,8 @@ h3{font-size:17px;margin:30px 4px 12px}
   (function(){
     const box = document.getElementById('news'); if(!box) return;
     const NEWS = [
+      {id:409, g:'string-echo', ic:'🫧', t:'새 적: 피아니시모 방패 요정', d:'가까운 적 하나에 분홍 거품을 씌워 공격을 막아요. A현 공명으로 거품을 터뜨리거나 E현 화살로 요정부터 쓰러뜨려요'},
+      {id:408, g:'starshard', ic:'🌪️', t:'새 적: 회오리 해골', d:'내 자리에 청록 원을 그리고 3초 동안 회오리로 가운데로 끌어당겨요. 바깥으로 버티거나 구르면 끌려가지 않아요'},
       {id:407, g:'workshop', ic:'🧰', t:'새 부적: 공구 벨트', d:'적을 쓰러뜨릴 때 30% 확률로 그 구역 재료를 하나 더 챙겨요. 보스는 빼고요'},
       {id:406, g:'one-stroke', ic:'☀️', t:'새 기록: 주말 정리 보너스', d:'토요일이나 일요일에 방 3개를 정리하면 그 주 한 번 힌트 +2'},
       {id:405, g:'metronome', ic:'🌹', t:'새 음표: 장미 음표', d:'완벽으로 누르면 +400, 좋아요 이하로 누르면 가시에 찔려 체력이 6 줄어요. 콤보는 그대로'},
