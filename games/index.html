@@ -630,6 +630,8 @@ h3{font-size:17px;margin:30px 4px 12px}
       {g:'one-stroke', t:'정리 습관 2일 이어 가기', m:st('onestroke.v1', 'habitBest'), n:2},
       {g:'starshard', t:'기술 여운이 켜진 채 15번 때리기', m:st('starshard.save.v1', 'surgeHits'), n:15},
       {g:'string-echo', t:'스타카토 점 2번 켜기', m:st('stringecho.v1', 'staccs'), n:2},
+      {g:'ink-garden', t:'부채꼴 얼룩의 먹물 부채 2번 피하기', m:st('inkgarden.v2', 'coneDodge'), n:2},
+      {g:'metronome', t:'등불 음표 1번 완벽으로 켜기', m:st('metrorun.v1', 'lanternNotes'), n:1},
       {g:'string-echo', t:'높은음자리표 자석 2번 밟기', m:st('stringecho.v1', 'clefs'), n:2},
       {g:'one-stroke', t:'예전 방 다시 정리해 별 1번 올리기', m:st('onestroke.v1', 'starUps'), n:1},
       {g:'metronome', t:'깨지는 콤보 켜고 곡 1번 완주하기', m:st('metrorun.v1', 'brittlePasses'), n:1},
@@ -836,6 +838,8 @@ h3{font-size:17px;margin:30px 4px 12px}
       {g:'one-stroke', t:'정리 습관 7일 이어 가기', m:st('onestroke.v1', 'habitBest'), n:7},
       {g:'starshard', t:'기술 여운이 켜진 채 적 25마리 쓰러뜨리기', m:st('starshard.save.v1', 'surgeKills'), n:25},
       {g:'string-echo', t:'스타카토가 켜진 채 적 10마리 쓰러뜨리기', m:st('stringecho.v1', 'stcKills'), n:10},
+      {g:'ink-garden', t:'부채꼴 얼룩 6마리 지우기', m:st('inkgarden.v2', 'cones'), n:6},
+      {g:'metronome', t:'등불 덕분에 완벽 8번 받기', m:st('metrorun.v1', 'lanternSaves'), n:8},
       {g:'one-stroke', t:'먼지 다시 쌓인 방 6개 털기', m:st('onestroke.v1', 'dustRooms'), n:6},
       {g:'workshop', t:'어지러운 용수철 인형 4개 쓰러뜨리기', m:st('workshop.v1', 'springDizzyK'), n:4},
       {g:'starshard', t:'불에 타는 피해로 적 20마리 쓰러뜨리기', m:st('starshard.save.v1', 'burnKills'), n:20},
@@ -1161,6 +1165,8 @@ h3{font-size:17px;margin:30px 4px 12px}
   (function(){
     const box = document.getElementById('news'); if(!box) return;
     const NEWS = [
+      {id:465, g:'metronome', ic:'🏮', t:'새 음표: 등불 음표', d:'빨간 등불이 달린 음표를 완벽으로 맞히면 다음 8개 음표 동안 판정 폭이 1.3배 넉넉해져요. 어려운 구간 앞에서 켜 두면 든든해요.'},
+      {id:464, g:'ink-garden', ic:'🔻', t:'새 적: 부채꼴 얼룩', d:'멈춰서 나를 향해 부채꼴 점선을 펼친 뒤 먹물을 확 뿜어요. 가까울수록 부채가 좁으니 옆으로 크게 돌아 빠져요.'},
       {id:463, g:'string-echo', ic:'🎵', t:'새 장치: 스타카토 점', d:'남색 스타카토 점에 닿으면 8초 동안 활 긋기 대기가 거의 절반으로 짧아져요. 짧게 끊어 톡톡 연타해서 몰려오는 적을 정리해요.'},
       {id:462, g:'starshard', ic:'🌠', t:'새 축복: 기술 여운', d:'영웅 기술을 쓴 뒤 3초 동안 모든 공격 피해가 30% 세져요(겹치면 50%). 이제 축복이 63종이에요.'},
       {id:461, g:'one-stroke', ic:'🔥', t:'새 기능: 정리 습관', d:'하루도 빠짐없이 방을 하나 이상 정리하면 날이 이어져요. 3·7·14일째엔 힌트 1개, 30·60·100일째엔 힌트 2개를 받아요.'},
