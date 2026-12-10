@@ -1433,13 +1433,13 @@ function upCliff(g, minX, maxX, minZ){ const o = new THREE.Group(); o.position.s
 const sawG = new THREE.Group(); let sawObjs = []; let playO = null;
 const sawWoodM = new THREE.MeshStandardMaterial({ color: 0xd8a060, roughness: 0.7 }); const sawRedM = new THREE.MeshStandardMaterial({ color: 0xd84a3a, roughness: 0.5 }); const sawYelM = new THREE.MeshStandardMaterial({ color: 0xffd040, roughness: 0.4, metalness: 0.2 }); const sawBlueM = new THREE.MeshStandardMaterial({ color: 0x4a8ad8, roughness: 0.5 });
 function sawObj(pa, pb){ const o = new THREE.Group(); const mid = pa.clone().add(pb).multiplyScalar(0.5); o.position.copy(mid); const len = pa.distanceTo(pb); const yaw = Math.atan2(pb.x - pa.x, pb.z - pa.z); o.rotation.y = yaw;
-  const ful = new THREE.Mesh(new THREE.CylinderGeometry(0.0, 0.32, 0.5, 3), sawRedM); ful.position.y = 0.25; ful.rotation.y = Math.PI / 2; o.add(ful);
-  const plank = new THREE.Group(); plank.position.y = 0.52; o.add(plank);
-  plank.add(new THREE.Mesh(new THREE.BoxGeometry(0.28, 0.07, len + 0.6), sawWoodM));
-  for(const sd of [-1, 1]){ const seat = new THREE.Mesh(new THREE.BoxGeometry(0.4, 0.06, 0.4), sd < 0 ? sawBlueM : sawRedM); seat.position.set(0, 0.06, sd * (len / 2)); plank.add(seat);
-    const h = new THREE.Mesh(new THREE.TorusGeometry(0.13, 0.03, 5, 10, Math.PI), sawYelM); h.position.set(0, 0.12, sd * (len / 2 - 0.32)); plank.add(h); }
-  const ringM = new THREE.MeshBasicMaterial({ color: 0xffd040, transparent: true, opacity: 0.5, depthWrite: false, toneMapped: false, side: THREE.DoubleSide });
-  for(const p of [pa, pb]){ const r = new THREE.Mesh(new THREE.RingGeometry(S * 0.62, S * 0.74, 6), ringM); r.rotation.x = -Math.PI / 2; r.rotation.z = Math.PI / 6; const lp = p.clone().sub(mid); lp.applyAxisAngle(new THREE.Vector3(0, 1, 0), -yaw); r.position.set(lp.x, lp.y + 0.04 - 0.0, lp.z); o.add(r); }
+  const ful = new THREE.Mesh(new THREE.CylinderGeometry(0.0, 0.45, 0.6, 3), sawRedM); ful.position.y = 0.3; ful.rotation.y = Math.PI / 2; o.add(ful);
+  const plank = new THREE.Group(); plank.position.y = 0.62; o.add(plank);
+  plank.add(new THREE.Mesh(new THREE.BoxGeometry(0.5, 0.12, len + 0.7), sawWoodM)); for(const sd of [-1, 1]){ const st = new THREE.Mesh(new THREE.BoxGeometry(0.52, 0.13, 0.08), sawYelM); st.position.z = sd * len * 0.22; plank.add(st); }
+  for(const sd of [-1, 1]){ const seat = new THREE.Mesh(new THREE.BoxGeometry(0.62, 0.1, 0.55), sd < 0 ? sawBlueM : sawRedM); seat.position.set(0, 0.1, sd * (len / 2)); plank.add(seat);
+    const h = new THREE.Mesh(new THREE.TorusGeometry(0.2, 0.045, 6, 12, Math.PI), sawYelM); h.position.set(0, 0.16, sd * (len / 2 - 0.42)); plank.add(h); }
+  const ringM = new THREE.MeshBasicMaterial({ color: 0xffd040, transparent: true, opacity: 0.6, depthWrite: false, toneMapped: false, side: THREE.DoubleSide });
+  for(const p of [pa, pb]){ const r = new THREE.Mesh(new THREE.RingGeometry(S * 0.8, S * 0.95, 6), ringM); r.rotation.x = -Math.PI / 2; r.rotation.z = Math.PI / 6; const lp = p.clone().sub(mid); lp.applyAxisAngle(new THREE.Vector3(0, 1, 0), -yaw); r.position.set(lp.x, lp.y + 0.04 - 0.0, lp.z); o.add(r); }
   o.userData = { plank, tilt: 0, want: 0, ringM, len }; return o; }
 export function setSaws(list, ev, reset){ if(!sawG.parent) E.scene.add(sawG); if(reset){ for(const f of sawObjs) sawG.remove(f.o); sawObjs = []; }
   for(const s2 of list || []){ const k = key(s2.a.q, s2.a.r); let f = sawObjs.find(f => f.k === k); if(!f){ const o = sawObj(flyPos(s2.a.q, s2.a.r), flyPos(s2.b.q, s2.b.r)); sawG.add(o); f = { o, k, a: s2.a, b: s2.b }; sawObjs.push(f); } }
