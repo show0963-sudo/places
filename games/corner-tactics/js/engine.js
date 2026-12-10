@@ -490,6 +490,7 @@ const _mossGeo = (() => { const g = new THREE.CylinderGeometry(0.2, 0.24, 0.05, 
 const _stemGeo = (() => { const g = new THREE.CylinderGeometry(0.012, 0.016, 0.34, 4); g.translate(0, 0.17, 0); return g; })();
 const _glassFlGeo = (() => { const parts = []; for(let i = 0; i < 5; i++){ const a = i / 5 * Math.PI * 2; const o = new THREE.OctahedronGeometry(0.07, 0); o.scale(0.5, 1.4, 0.5); o.rotateZ(0.9); o.rotateY(a); o.translate(Math.cos(a) * 0.06, 0.36, -Math.sin(a) * 0.06); parts.push(o.toNonIndexed()); } const c = new THREE.OctahedronGeometry(0.05, 0).toNonIndexed(); c.translate(0, 0.38, 0); parts.push(c);
   const pos = []; for(const p of parts) pos.push(...p.attributes.position.array); const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.computeVertexNormals(); return g; })();
+const _cobbleGeo = (() => { const g = new THREE.CylinderGeometry(0.2, 0.22, 0.05, 6); g.userData.flat = true; return g; })();
 const _crackGeo = (() => { const parts = []; let px = 0, pz = 0; for(let i = 0; i < 4; i++){ const a = (i % 2 ? 0.6 : -0.5) + i * 0.3; const L = 0.18 + i * 0.03; const b = new THREE.BoxGeometry(0.03, 0.01, L); b.rotateY(a); b.translate(px + Math.sin(a) * L / 2, 0, pz + Math.cos(a) * L / 2); parts.push(b.toNonIndexed()); px += Math.sin(a) * L; pz += Math.cos(a) * L; }
   const pos = []; for(const p of parts) pos.push(...p.attributes.position.array); const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.translate(-px / 2, 0, -pz / 2); g.userData.flat = true; return g; })();
 const _ashGeo = (() => { const g = new THREE.DodecahedronGeometry(0.14, 0); g.scale(1.4, 0.4, 1.2); g.translate(0, 0.03, 0); g.userData.flat = true; return g; })();
@@ -511,6 +512,10 @@ function boardLife(g, A, tufts, blooms, pebs, minX, maxX, minZ, maxZ, battle){
   inst(_pebGeo, pebs, new THREE.MeshStandardMaterial({ roughness: 0.95, flatShading: true }), [0x9a958c, 0x8a857c, 0xb0aaa0], 1);
   E.glassMat = null;
   E.crackMat = null; E.constMat = null;
+  if(A.fest && battle){ // 등불 축제 거리: 칸마다 납작한 돌 포장 조각
+    const stones = []; let n = 0; for(const t of battle.tiles.values()){ if(t.t === 'rock' || t.t === 'deep' || t.t === 'void') continue; const { x, z } = hexPos(t.q, t.r); const y = E.tileY.get(key(t.q, t.r)) || TOP;
+      for(let i = 0; i < 7; i++){ n++; const a = i / 7 * Math.PI * 2 + (t.q * 0.7 + t.r * 1.3); const rr = i === 0 ? 0 : S * (0.38 + ((n * 37) % 10) / 40); stones.push([x + Math.cos(a) * rr, y + 0.005, z + Math.sin(a) * rr, ((n * 13) % 17) / 17]); } }
+    inst(_cobbleGeo, stones, new THREE.MeshStandardMaterial({ roughness: 0.85, flatShading: true }), [0xa8968a, 0x8a786c, 0xb8a698, 0x7a685e], 1); }
   if(A.ashen){ // 잿빛 왕좌: 빛나는 갈라진 틈, 검은 재 더미, 타다 남은 숯
     const cm = new THREE.MeshBasicMaterial({ color: 0xff6a1a, toneMapped: false }); E.crackMat = cm;
     const cracks = tufts.filter((_, i) => i % 2 === 0).map(([x, y, z, r]) => [x, y + 0.012, z, r]);
@@ -1112,10 +1117,10 @@ export function setStalls(list, born){ if(!stallG.parent) E.scene.add(stallG); c
     o.userData.lan.userData.body.material = h.lit ? lanRedM : lanDimM; o.userData.lan.visible = true; o.userData.ring.visible = !!h.lit; } }
 export function setFestWarn(plans){ if(!festG.parent) E.scene.add(festG); while(festG.children.length){ const c = festG.children.pop(); c.geometry.dispose(); }
   for(const p of plans || []) for(const h of p.hexes){ const { x, z } = hexPos(h.q, h.r); const y = E.tileY.get(key(h.q, h.r)) || TOP; const m = new THREE.Mesh(new THREE.CircleGeometry(S * 0.84, 6), p.side === 'ally' ? festFillA : festFillE); m.rotation.x = -Math.PI / 2; m.rotation.z = Math.PI / 6; m.position.set(x, y + 0.12, z); m.renderOrder = 3; festG.add(m); } }
-export function addCarryLantern(obj, alive){ const g = paperLantern(true, 1.1); g.position.set(0.5, 2.15, 0); obj.add(g); carried.push({ g, obj, alive, ph: Math.random() * 6 }); }
+export function addCarryLantern(obj, alive){ const g = paperLantern(true, 1.7); g.position.set(0.75, 2.5, 0); const gl = new THREE.Sprite(new THREE.SpriteMaterial({ map: moteTex(), color: 0xff9a40, transparent: true, opacity: 0.8, depthWrite: false, blending: THREE.AdditiveBlending })); gl.scale.setScalar(0.9); g.add(gl); obj.add(g); carried.push({ g, obj, alive, ph: Math.random() * 6 }); }
 function updateStalls(t){ for(const o of stallMap.values()){ const u = o.userData; u.lan.rotation.z = Math.sin(t * 1.6 + u.ph) * 0.12; if(u.pop !== undefined){ u.pop = Math.min(1, u.pop + 1 / 30); o.scale.setScalar(0.3 + 0.7 * u.pop); if(u.pop >= 1) u.pop = undefined; } }
   festFillA.opacity = festFillE.opacity = 0.35 + Math.sin(t * 8) * 0.15;
-  for(let i = carried.length - 1; i >= 0; i--){ const c = carried[i]; if(!c.alive() || !c.obj.parent){ c.obj.remove(c.g); carried.splice(i, 1); continue; } c.g.scale.setScalar(1.1 / (c.obj.scale.x || 1)); c.g.position.y = 2.15 + Math.sin(t * 2.4 + c.ph) * 0.08; c.g.rotation.z = Math.sin(t * 1.8 + c.ph) * 0.15; }
+  for(let i = carried.length - 1; i >= 0; i--){ const c = carried[i]; if(!c.alive() || !c.obj.parent){ c.obj.remove(c.g); carried.splice(i, 1); continue; } c.g.scale.setScalar(1.7 / (c.obj.scale.x || 1)); c.g.position.y = 2.5 + Math.sin(t * 2.4 + c.ph) * 0.08; c.g.rotation.z = Math.sin(t * 1.8 + c.ph) * 0.15; }
   if(E.skyLan) for(const L of E.skyLan){ const u = L.userData; const k = (t * u.sp + u.ph) % 1; L.position.set(u.x + Math.sin(t * 0.5 + u.ph * 6) * 0.6, -0.5 + k * 14, u.z); L.material.opacity = Math.min(1, Math.sin(k * Math.PI) * 1.6); } }
 function festStreet(g, rand, minX, maxX, minZ, maxZ){
   for(let k = 0; k < 5; k++){ const B = new THREE.Group(); B.position.set(minX - 1 + (maxX - minX + 2) * (k + 0.5) / 5, -0.35, minZ - 2.6 - (k % 2) * 0.8); B.rotation.y = (rand() - 0.5) * 0.3; g.add(B);
