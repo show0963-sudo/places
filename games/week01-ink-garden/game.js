@@ -58,6 +58,7 @@ const ICON = {
   palette:'<path d="M12 3a9 9 0 1 0 0 18c1.4 0 2-1 1.6-2.1-.5-1.3.4-2.4 1.7-2.4H18a3 3 0 0 0 3-3c0-5.5-4-10.5-9-10.5z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/><circle cx="7.5" cy="11" r="1.4" fill="currentColor"/><circle cx="10.5" cy="7" r="1.4" fill="currentColor"/><circle cx="15" cy="7.5" r="1.4" fill="currentColor"/>',
   hourglass:'<path d="M7 3h10M7 21h10M8 3c0 5 8 6 8 9s-8 4-8 9M16 3c0 5-8 6-8 9s8 4 8 9" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>',
   bookmark:'<path d="M7 3h10v18l-5-4-5 4z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/>',
+  seep:'<path d="M12 3c3 5 6 8 6 11a6 6 0 0 1-12 0c0-3 3-6 6-11z" fill="none" stroke="currentColor" stroke-width="2.2"/><circle cx="9" cy="20.5" r="1.3" fill="currentColor"/><circle cx="15" cy="21" r="1" fill="currentColor"/>',
   flowb:'<path d="M4 18c3-1 4-6 7-6s3 4 6 3 3-6 3-8" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/><circle cx="4" cy="18" r="1.8" fill="currentColor"/>',
   blotter:'<rect x="4" y="8" width="16" height="9" rx="4.5" fill="none" stroke="currentColor" stroke-width="2"/><path d="M12 8V4M9 4h6" stroke="currentColor" stroke-width="2" stroke-linecap="round"/><path d="M8 12.5h8" stroke="currentColor" stroke-width="1.6" stroke-dasharray="2 2"/>',
   lamp:'<path d="M9 3h6l3 8H6z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/><path d="M12 11v7M8 21h8" stroke="currentColor" stroke-width="2" stroke-linecap="round"/><path d="M7 14l-2 2M17 14l2 2" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/>',
@@ -140,6 +141,7 @@ const PASSIVES = {
   palette:{name:'물감 팔레트', desc:'조각을 주울 때마다 팔레트가 차요. 가득 차면 둘레에 무지개 물감 파동이 퍼져 얼룩을 지우고 밀쳐 내요 (레벨마다 빨리 차고 더 세게)'},
   hourglass:{name:'모래시계', desc:'얼룩을 지울 때마다 모래가 쌓여요. 가득 차면 2.5초 동안 모든 얼룩이 절반 속도로 느려져요 (레벨마다 더 빨리 차고 더 오래)'},
   bookmark:{name:'빨간 책갈피', desc:'체력이 25% 아래로 떨어지면 책갈피가 끼워져 체력 25%를 채우고 둘레 얼룩을 밀쳐 내요 (90초마다, 레벨마다 더 자주·더 많이)'},
+  seep:{name:'스미는 먹', desc:'때릴 때 가끔 먹이 얼룩 속으로 스며들어요. 스민 얼룩은 3초 동안 0.5초마다 조금씩 지워져요 (확률 10%, 레벨마다 확률 +3%·더 아프게)'},
   flowb:{name:'흐르는 붓', desc:'얼룩을 쉬지 않고 이어 지우면 붓에 탄력이 붙어요. 1.2초 안에 이어 지울 때마다 피해 +1% (최대 20%, 레벨마다 최대 +5%)'},
   blotter:{name:'압지', desc:'몇 초마다 둘레로 날아오는 먹물 탄을 한꺼번에 빨아들여요. 빨아들인 탄마다 체력을 조금 채워요 (레벨마다 더 넓고 자주)'},
   lamp:  {name:'스탠드 불빛', desc:'가까이 비춘 얼룩이 받는 피해 +10%, 레벨마다 +6% · 불빛 안에서 지운 얼룩은 조각을 조금 더 떨어뜨려요'},
@@ -206,6 +208,8 @@ const ACH = [
   {id:'lamp1500', name:'밤샘 작업등', desc:'스탠드 불빛 안의 얼룩을 누적 1500번 때려요', ink:60},
   {id:'lampKill', name:'불빛 아래 대청소', desc:'한 판에 스탠드 불빛 안에서 얼룩 150마리를 지워요', ink:80},
   {id:'palette40', name:'무지개 화가', desc:'물감 팔레트 파동을 누적 40번 퍼뜨려요', ink:60},
+  {id:'seep300', name:'번지는 먹물', desc:'스미는 먹으로 얼룩을 누적 300번 조금씩 지워요', ink:60},
+  {id:'seepKill60', name:'스며 지우기', desc:'스미는 먹의 마지막 한 방울로 얼룩을 누적 60마리 지워요', ink:80},
   {id:'flowPeak10', name:'멈추지 않는 붓', desc:'흐르는 붓으로 50번 이어 지우기를 누적 10번 해요', ink:60},
   {id:'flow150', name:'한 호흡 150', desc:'흐르는 붓으로 한 번에 150번 이어 지워요', ink:80},
   {id:'hourglass30', name:'모래 시간', desc:'모래시계로 얼룩을 누적 30번 느리게 해요', ink:60},
@@ -665,6 +669,7 @@ function nearestEnemy(x, y, maxD){
 const SHELL_TURN = 1.25, SHELL_ARC = 1.05;
 const HG_N0 = 22, HG_T0 = 2.5, HG_SLOW = .5; // 모래시계: 22마리(레벨마다 -3)마다 2.5초(레벨마다 +.5) 얼룩 절반 속도
 const FLOWB_GAP = 1.2, FLOWB_CAP0 = 15, FLOWB_PEAK = 50; // 흐르는 붓: 1.2초 안에 이어 지우면 +1%씩(최대 15+5×레벨%), 50 이으면 한 번 셈
+const SEEP_P0 = .07, SEEP_T = 3, SEEP_TICK = .5, SEEP_DMG0 = 3; // 스미는 먹: 맞힐 때 (7+3×레벨)% 확률로 3초 동안 0.5초마다 (3+레벨) 피해
 const flowbOn = () => P.p && P.p.flowb && P.flowN > 0 && time - P.flowAt <= FLOWB_GAP;
 const BM_LOW = .25, BM_CD0 = 90; // 책갈피: 체력 25% 아래로 떨어지면 버팀(90초, 레벨마다 -12초)
 const BLOT_R0 = 90, BLOT_CD0 = 5; // 압지: 둘레 먹물 탄 흡수
@@ -690,6 +695,8 @@ function damage(e, amt, kx, ky, src){
   amt *= P.dmgMul * (crit ? 2 : 1) * (src === 'pen' && CH.id === 'blue' ? 1.1 : 1);
   if(flowbOn()){ amt *= 1 + Math.min(P.flowN, FLOWB_CAP0 + 5 * P.p.flowb) / 100; if(P.flowN >= 5){ save.stats.flowHits = (save.stats.flowHits || 0) + 1; } }
   if(P.p && P.p.lamp && (e.x - P.x) ** 2 + (e.y - P.y) ** 2 < lampR() ** 2){ amt *= 1.04 + .06 * P.p.lamp; e.lit = time; save.stats.lampHits = (save.stats.lampHits || 0) + 1; if(save.stats.lampHits >= 1500) grantAch('lamp1500'); }
+  if(P.p && P.p.seep && src !== 'seep' && !(e.seepT > 0) && Math.random() < SEEP_P0 + .03 * P.p.seep){ e.seepT = SEEP_T; e.seepAcc = 0; save.stats.seeps = (save.stats.seeps || 0) + 1; }
+  if(src === 'seep'){ save.stats.seepTicks = (save.stats.seepTicks || 0) + 1; if(save.stats.seepTicks >= 300) grantAch('seep300'); if(e.hp - amt <= 0){ save.stats.seepKills = (save.stats.seepKills || 0) + 1; if(save.stats.seepKills >= 60) grantAch('seepKill60'); } }
   e.hp -= amt; e.hit = .08;
   if(kx || ky){ const k = e.boss ? .05 : e.elite ? .25 : 1; e.kx += kx * k; e.ky += ky * k; }
   if(save.set.nums && (crit || Math.random() < .3 || e.boss || e.elite)) texts.push({x:e.x + rnd(-8, 8), y:e.y - e.r, v:Math.round(amt), t:.7, crit});
@@ -1222,6 +1229,7 @@ function updateEnemies(dt){
   for(const e of enemies){
     if(e.dead) continue;
     e.ohit -= dt; e.hit = Math.max(0, e.hit - dt); e.wob += dt * 4; e.cd -= dt;
+    if(e.seepT > 0){ e.seepT -= dt; e.seepAcc = (e.seepAcc || 0) + dt; if(e.seepAcc >= SEEP_TICK){ e.seepAcc -= SEEP_TICK; damage(e, SEEP_DMG0 + (P.p.seep || 1), 0, 0, 'seep'); if(e.dead) continue; } }
     if(e.rise > 0){ e.rise -= dt; e.cd = Math.max(e.cd, .9); if(e.rise <= 0){ shake = Math.max(shake, .9); hitstop = Math.max(hitstop, .12); sfx('bigkill'); bfx.push({ring:true, x:e.x, y:e.y, t:0, max:.6, r:e.r * 6, col:'#111216', w:10}); puff(e.x, e.y, e.col, 30, 380); } continue; }
     const dx = P.x - e.x, dy = P.y - e.y, d = Math.hypot(dx, dy) || 1;
     if(e.wet > 0) e.wet -= dt; if(e.sticky > 0) e.sticky -= dt; if(e.pinT > 0) e.pinT -= dt; const wk = (e.wet > 0 ? (CH.id === 'cloud' ? .6 : .75) : 1) * (e.sticky > 0 ? .5 : 1) * (e.pinT > 0 ? .06 : 1) * Math.pow(.95, P.p.glue || 0) * (P.hgT > 0 && !e.boss ? HG_SLOW : 1);
@@ -2130,6 +2138,7 @@ function draw(){
     if(e.boss && e.p2){ const pr = e.r * (1.6 + Math.sin(time * 8) * .08), ag = ctx.createRadialGradient(e.x, e.y, e.r * .8, e.x, e.y, pr); ag.addColorStop(0, 'rgba(224,53,43,.35)'); ag.addColorStop(1, 'rgba(224,53,43,0)'); ctx.fillStyle = ag; ctx.beginPath(); ctx.arc(e.x, e.y, pr, 0, TAU); ctx.fill(); }
     { const hk = e.hit > 0 ? e.hit / .08 : 0, sq = Math.sin(e.wob * 1.3) * .06 + hk * .2, rk = e.rise > 0 ? 1 - e.rise / e.riseMax : 1, rs = (e.rise > 0 ? Math.max(.05, rk < .8 ? rk / .8 * 1.15 : 1.15 - (rk - .8) / .2 * .15) : 1) * (e.hopS || 1); if(e.rise > 0) ctx.globalAlpha = Math.min(1, rk * 2);
       blit(enemySprite(e.col, e.r, Math.floor(e.seed) % 3, e.hit > 0), e.x, e.y - (e.rise > 0 ? (1 - rk) * e.r * .6 : 0), (1 + sq) * rs, (1 - sq) * rs, (e.seed % 6) + Math.sin(e.wob * .4) * .08); }
+    if(e.seepT > 0 && !(e.rise > 0)){ ctx.save(); ctx.fillStyle = TH === 'night' ? 'rgba(190,150,255,.9)' : 'rgba(74,48,110,.75)'; for(let i = 0; i < 3; i++){ const a = e.seed + i * 2.1 + time * .7, ph = (time * 1.4 + i / 3) % 1; ctx.globalAlpha = (1 - ph) * .8; ctx.beginPath(); ctx.arc(e.x + Math.cos(a) * e.r * .55, e.y + e.r * .2 + ph * e.r * .9, 3 + e.r * .14, 0, TAU); ctx.fill(); } ctx.restore(); }
     if(e.boss){ // 머리 장식: 왕관 또는 베일
       const hy = e.y - e.r * .95, k = e.rise > 0 ? Math.min(1, (1 - e.rise / e.riseMax) * 1.4) : 1; ctx.save(); ctx.globalAlpha *= k;
       if(e.kind === 'king'){ ctx.fillStyle = '#E8B33A'; ctx.strokeStyle = '#8A5A00'; ctx.lineWidth = 2; ctx.beginPath(); const cw = e.r * .9; ctx.moveTo(e.x - cw / 2, hy + 10); for(let i = 0; i <= 4; i++){ const xx = e.x - cw / 2 + cw * i / 4; ctx.lineTo(xx, hy - (i % 2 ? 2 : 18)); ctx.lineTo(xx + (i < 4 ? cw / 8 : 0), hy + 2); } ctx.lineTo(e.x + cw / 2, hy + 10); ctx.closePath(); ctx.fill(); ctx.stroke(); ctx.fillStyle = '#E0352B'; ctx.beginPath(); ctx.arc(e.x, hy - 4, 4, 0, TAU); ctx.fill(); }

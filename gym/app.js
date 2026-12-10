@@ -134,7 +134,10 @@ function buildPlan(type, date=today()){
 function lastSets(k){ for(let i=S.logs.length-1;i>=0;i--){ const it=S.logs[i].items.find(x => x.k===k && x.sets.some(s => s.done)); if(it) return it.sets.filter(s => s.done); } return null; }
 function suggestKg(e){ const ls=lastSets(e.k); if(!ls || !e.w) return ''; const r=rx(e), kg=Math.max(...ls.map(s => +s.kg||0)); if(!kg) return '';
   if(isDeload(e.k) || condToday()===1){ const st=kg>=20?2.5:1; return Math.max(st, +(Math.round(kg*.9/st)*st).toFixed(1)); }
-  const hit=ls.length>=r.sets && ls.every(s => (+s.reps||0) >= r.target); return hit ? +(kg + (kg>=20?2.5:1)).toFixed(1) : kg; }
+  const hit=ls.length>=r.sets && ls.every(s => (+s.reps||0) >= r.target), st=kg>=20?2.5:1, fl=ls.map(s => s.rpe).filter(Boolean);
+  if(hit && fl.length && fl.includes(3)) return kg; // 다 했지만 힘들었으면 한 번 더 같은 무게
+  if(hit && fl.length>=2 && fl.every(v => v===1)) return +(kg + st*2).toFixed(1); // 다 쉬웠으면 두 칸
+  return hit ? +(kg + st).toFixed(1) : kg; }
 /* 가볍게 하는 주(디로드): gym.deload {k: 끝나는 날} */
 const isDeload = k => { const d=LS.get('deload',{})[k]; return !!d && d>=today(); };
 const bw = () => +settings.weight || 65;
@@ -374,9 +377,10 @@ function guideStep(i, j){ const k=S.session.items[i].k, e=EXK[k];
 function pauseGuide(){ const s=S.session; if(!s) return; s.paused=true; saveSession(); tmr.onEnd=null; stopTimer(); renderToday(); toast('잠깐 멈췄어요. "이어서 하기"를 누르면 다시 시작해요'); }
 function resumeGuide(){ if(!S.session) return; S.session.guided=true; guidedNext(); }
 function restThen(i){ const s=S.session, it=s.items[i], last=it.sets.every(x => x.done), sec=last?Math.max(60,G().rest):G().rest;
-  if(!s.guided || s.paused) return startTimer(sec, last?'다음 동작 준비':'쉬는 시간');
+  let jd=-1; it.sets.forEach((x,j) => { if(x.done) jd=j; }); const rpe=EXK[it.k].u==='reps' && jd>=0 ? {i, j:jd} : null;
+  if(!s.guided || s.paused) return startTimer(sec, last?'다음 동작 준비':'쉬는 시간', {rpe});
   const n=nextStep(); if(!n && !(s.sports||[]).some(x => !x.done)) return guidedNext();
-  startTimer(n?sec:20, n?(last?'다음 동작 준비':'쉬는 시간'):'잠깐 숨 고르기', {next:n, onEnd:guidedNext}); }
+  startTimer(n?sec:20, n?(last?'다음 동작 준비':'쉬는 시간'):'잠깐 숨 고르기', {next:n, onEnd:guidedNext, rpe}); }
 function stepSheet(i, j){ const it=S.session.items[i], e=EXK[it.k], x=it.sets[j], timed=e.u!=='reps', unit=e.u==='min'?'분':e.u==='sec'?'초':'회';
   openSheet(`<h2>${esc(e.n)}</h2><p class="sub">${j+1}세트 / ${it.sets.length}세트 · 목표 ${x.reps}${unit}${e.w?` · ${x.kg||0}kg`:''}</p>${demoHTML(it.k)}<ol class="steps">${e.cue.map(c => `<li>${esc(c)}</li>`).join('')}</ol>
     <p class="small muted">${timed?'시작을 누르면 타이머가 끝날 때 저절로 다음으로 넘어가요.':'이 동작은 아직 카메라로 세지 못해요. 끝나면 눌러 주세요.'}</p>
@@ -486,7 +490,16 @@ const todaySports = (d=today()) => { const wd=parseYmd(d).getDay(); return Objec
 /* ---------- 쉬는 시간 타이머 ---------- */
 let tmr={left:0, total:0, id:null, label:''}, actx=null;
 function beep(){ try { actx=actx||new (window.AudioContext||window.webkitAudioContext)(); [0,.25,.5].forEach(t => { const o=actx.createOscillator(), g=actx.createGain(); o.frequency.value=880; g.gain.setValueAtTime(.0001, actx.currentTime+t); g.gain.exponentialRampToValueAtTime(.25, actx.currentTime+t+.02); g.gain.exponentialRampToValueAtTime(.0001, actx.currentTime+t+.18); o.connect(g).connect(actx.destination); o.start(actx.currentTime+t); o.stop(actx.currentTime+t+.2); }); } catch(e){} }
-function startTimer(sec, label, opt={}){ tmr={left:sec, total:sec, label, id:tmr.id, end:Date.now()+sec*1000, next:opt.next||null, onEnd:opt.onEnd||null, doing:!!opt.doing}; clearInterval(tmr.id); tmr.id=setInterval(tick, 250); drawTimer(); }
+function startTimer(sec, label, opt={}){ tmr={left:sec, total:sec, label, id:tmr.id, end:Date.now()+sec*1000, next:opt.next||null, onEnd:opt.onEnd||null, doing:!!opt.doing, rpe:opt.rpe||null}; clearInterval(tmr.id); tmr.id=setInterval(tick, 250); drawTimer(); }
+/* 세트 느낌(쉬움·딱 좋음·힘듦) 한 번 누르면 다음 세트 무게·횟수를 저절로 맞추고, 다음 운동 추천 무게에도 씀 */
+function setFeel(i, j, v){ const it=S.session&&S.session.items[i]; if(!it) return; const x=it.sets[j], e=EXK[it.k], was=x.rpe; if(was===v) return; x.rpe=v;
+  const nj=it.sets.findIndex((y,jj) => jj>j && !y.done); let msg='';
+  const f=q => q===1?1:q===3?-1:0, d=f(v)-f(was||2);
+  if(nj>=0 && d){ const y=it.sets[nj];
+    if(e.w && +y.kg>0){ const before=+y.kg; for(let k=0;k<Math.abs(d);k++) stepKg(i, nj, Math.sign(d)); const after=+it.sets[nj].kg; if(after!==before) msg=`다음 세트 ${after}kg (${after>before?'+':''}${+(after-before).toFixed(1)}kg)`; }
+    else if(!e.w){ const r0=+y.reps||0; if(r0){ y.reps=String(Math.max(1, r0+d*2)); msg=`다음 세트 ${y.reps}회`; } } }
+  if(!msg) msg=v===1?'좋아요! 다음엔 조금 더 올려 볼게요':v===3?'다음 운동은 같은 무게로 한 번 더 다질게요':'딱 좋은 무게예요';
+  saveSession(); LS.set('feel', LS.get('feel',0)+(was?0:1)); toast(msg); drawTimer(); S.session && S.tab==='today' && renderToday(); }
 function stopTimer(){ clearInterval(tmr.id); tmr.id=null; $('#timer').hidden=true; }
 function tick(){ tmr.left=Math.max(0, Math.round((tmr.end-Date.now())/1000)); if(tmr.left<=0){ beep(); navigator.vibrate && navigator.vibrate([200,100,200]); const f=tmr.onEnd; stopTimer(); if(f) f(); else toast('쉬는 시간이 끝났어요. 다음 세트 해요'); return; } drawTimer(); }
 function drawTimer(){ const t=$('#timer'), k=tmr.left/tmr.total, C=2*Math.PI*22; t.hidden=false; t.classList.toggle('big', !!(tmr.next||tmr.onEnd));
@@ -495,6 +508,9 @@ function drawTimer(){ const t=$('#timer'), k=tmr.left/tmr.total, C=2*Math.PI*22;
     <div class="tm"><small>${esc(tmr.label)}</small><b>${Math.floor(tmr.left/60)}:${pad(tmr.left%60)}</b></div>
     <button class="btn sm" data-t="-15">-15초</button><button class="btn sm" data-t="15">+15초</button><button class="btn sm primary" data-t="0">${tmr.doing?'끝냈어요':tmr.onEnd?'바로 시작':'건너뛰기'}</button>
     ${ne?`<div class="tnext"><small>다음</small><b>${esc(ne.n)}</b><span>${nx.j+1}/${nit.sets.length}세트 · ${ns.reps}${ne.u==='sec'?'초':ne.u==='min'?'분':'회'}</span>${ne.w?`<span class="kgs"><button data-nkg="-1" aria-label="무게 줄이기">−</button><b>${ns.kg||0}kg</b><button data-nkg="1" aria-label="무게 늘리기">+</button></span>`:''}<button class="btn sm ghost" data-t="pause">멈추기</button></div>`:tmr.onEnd&&!tmr.doing?`<div class="tnext"><small>다음</small><b>${S.session&&(S.session.sports||[]).some(x => !x.done)?'종목 카메라 연습':'운동 마무리·기록 저장'}</b><button class="btn sm ghost" data-t="pause">멈추기</button></div>`:''}`;
+  const rp=tmr.rpe, rit=rp&&S.session&&S.session.items[rp.i], rx0=rit&&rit.sets[rp.j];
+  if(rx0){ const d=document.createElement('div'); d.className='tfeel'; d.innerHTML=`<small>${rp.j+1}세트 느낌</small>${[[1,'쉬움'],[2,'딱 좋음'],[3,'힘듦']].map(([v,n]) => `<button class="chip ${rx0.rpe===v?'on':''}" data-feel="${v}">${n}</button>`).join('')}`; t.appendChild(d);
+    $$('[data-feel]',d).forEach(b => b.onclick = () => setFeel(rp.i, rp.j, +b.dataset.feel)); }
   $$('[data-nkg]',t).forEach(b => b.onclick = () => { stepKg(nx.i, nx.j, +b.dataset.nkg); drawTimer(); });
   $$('[data-t]',t).forEach(b => b.onclick = () => { if(b.dataset.t==='pause') return pauseGuide(); const d=+b.dataset.t; if(!d){ const f=tmr.onEnd; stopTimer(); return f&&f(); } tmr.end+=d*1000; tmr.total=Math.max(tmr.total, Math.round((tmr.end-Date.now())/1000)); tick(); }); }
 

@@ -532,6 +532,8 @@ h3{font-size:17px;margin:30px 4px 12px}
       {g:'one-stroke', t:'오늘 두 때(아침·낮·저녁·밤)에 방 정리하기', m:st('onestroke.v1', 'todSpread'), n:2},
       {g:'starshard', t:'순간이동 해골의 보라 원 1번 빠져나가기', m:st('starshard.save.v1', 'warpDodge'), n:1},
       {g:'string-echo', t:'약음기 나방 1마리 쓰러뜨리기', m:st('stringecho.v1', 'moths'), n:1},
+      {g:'ink-garden', t:'스미는 먹으로 얼룩 20번 조금씩 지우기', m:st('inkgarden.v2', 'seepTicks'), n:20},
+      {g:'metronome', t:'두근 흐름을 켜고 곡 1개 완주하기', m:st('metrorun.v1', 'pulsePasses'), n:1},
       {g:'one-stroke', t:'이틀 넘게 안 들른 방 다시 정리하기', m:st('onestroke.v1', 'revisits'), n:1},
       {g:'string-echo', t:'템포 지휘봉 요정 1마리 쓰러뜨리기', m:st('stringecho.v1', 'conductors'), n:1},
       {g:'one-stroke', t:'오늘의 행운 물건 12개 치우기', m:st('onestroke.v1', 'luckyDays'), n:1},
@@ -771,6 +773,8 @@ h3{font-size:17px;margin:30px 4px 12px}
       {g:'one-stroke', t:'하루 네 때 칸 8번 채우기', m:st('onestroke.v1', 'todSpread'), n:8},
       {g:'starshard', t:'순간이동 해골 6마리 쓰러뜨리기', m:st('starshard.save.v1', 'warpers'), n:6},
       {g:'string-echo', t:'약음기 나방의 가루 고리 5번 빠져나가기', m:st('stringecho.v1', 'muteDodge'), n:5},
+      {g:'ink-garden', t:'스미는 먹의 마지막 한 방울로 얼룩 15마리 지우기', m:st('inkgarden.v2', 'seepKills'), n:15},
+      {g:'metronome', t:'두근 흐름을 켜고 곡 4개 완주하기', m:st('metrorun.v1', 'pulsePasses'), n:4},
       {g:'one-stroke', t:'다시 반짝 5번 하기', m:st('onestroke.v1', 'revisits'), n:5},
       {g:'string-echo', t:'템포 지휘봉 요정 5마리 쓰러뜨리기', m:st('stringecho.v1', 'conductors'), n:5},
       {g:'one-stroke', t:'오늘의 행운 물건을 서로 다른 3일 채우기', m:st('onestroke.v1', 'luckyDays'), n:3},
@@ -939,6 +943,8 @@ h3{font-size:17px;margin:30px 4px 12px}
   (function(){
     const box = document.getElementById('news'); if(!box) return;
     const NEWS = [
+      {id:351, g:'metronome', ic:'💓', t:'새 도전 옵션: 두근 흐름', d:'박자마다 음표 줄이 두근 늘어났다 돌아와요. 판정선 바로 앞에선 제자리예요 · 동전 +20%'},
+      {id:350, g:'ink-garden', ic:'💧', t:'새 보조: 스미는 먹', d:'때릴 때 가끔 먹이 얼룩 속으로 스며 3초 동안 0.5초마다 조금씩 지워요'},
       {id:349, g:'string-echo', ic:'🦋', t:'새 적: 약음기 나방', d:'회색 고리를 그리다 가루를 뿜어요. 고리 안에 있으면 3초 동안 G·A·E현이 막혀요. 물러서거나 먼저 쳐요'},
       {id:348, g:'starshard', ic:'🌀', t:'새 적: 순간이동 해골', d:'내 등 뒤에 보라 원을 그리고 0.8초 뒤 그 자리로 순간이동해 내리쳐요. 원 밖으로 비켜요'},
       {id:347, g:'one-stroke', ic:'🌅', t:'하루 네 때', d:'아침·낮·저녁·밤마다 정리한 방을 기록 화면에 세어 줘요. 한 때가 10·20·30번이면 힌트 +1'},
