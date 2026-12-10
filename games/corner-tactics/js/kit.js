@@ -448,6 +448,9 @@ const B = {
     g.position.set(0.44, -0.1, 0.16); g.rotation.y = 0.5; g.userData.efx = t => { dew.position.y = 0.2 - ((t * 0.7) % 1) * 0.3; dew.scale.setScalar(1 - ((t * 0.7) % 1) * 0.5); }; return { bone: 'hips', obj: g, glint: true }; },
 };
 
+// 영웅 고유 모자·관이 있는지: 있으면 머리 장비 겉모습은 숨겨 개성을 지켜요(능력치는 그대로)
+const _headK = {};
+export function kitHasHead(kit){ return (kit || []).some(k => { if(!(k.t in _headK)){ const f = B[k.t]; let r = f ? f(k) : []; if(!Array.isArray(r)) r = [r]; _headK[k.t] = r.some(it => it.bone === 'head'); } return _headK[k.t]; }); }
 export function addKit(root, wrap, kit, glints){
   for(const k of kit || []){ const f = B[k.t]; if(!f) continue; let r = f(k); if(!Array.isArray(r)) r = [r];
     for(const it of r){ if(it.wrap){ wrap.add(it.obj); if(it.glint && glints) glints.push(it.obj); continue; } const bone = root.getObjectByName(it.bone); if(bone){ bone.add(it.obj); if(it.glint && glints) glints.push(it.obj); } } }
