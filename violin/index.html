@@ -557,6 +557,7 @@ body:not(.inst-piano) .fx-piano{display:none}body:not(.inst-fret) .fx-fret{displ
 .scl-row{display:flex;flex-wrap:wrap;gap:4px;justify-content:center;margin:6px 0 2px}.scl-row span{min-width:34px;padding:4px 6px;border-radius:8px;background:var(--line);font-size:12px;text-align:center;font-weight:600}
 .scl-row span.cur{background:var(--accent,#007AFF);color:#fff}.scl-row span.ok{background:rgba(52,199,89,.25)}.scl-row span.mid{background:rgba(255,149,0,.28)}.scl-row span.bad{background:rgba(255,59,48,.28)}.scl-row span.miss{opacity:.45;text-decoration:line-through}
 .scl-svg{display:block;width:100%;max-width:440px;height:auto;margin:10px auto 0;color:var(--txt,#1c1c1e)}
+.dyn-svg{display:block;width:100%;max-width:440px;height:auto;margin:4px auto;color:var(--txt,#1c1c1e)}
 .nr-svg{display:block;width:100%;max-width:420px;height:auto;margin:6px auto 4px;color:var(--txt,#1c1c1e)}
 .nr-ans{display:grid;grid-template-columns:repeat(7,1fr);gap:6px;margin-top:6px}.nr-ans button{min-height:52px;padding:4px 0;font-weight:700;display:flex;flex-direction:column;align-items:center;justify-content:center;line-height:1.1}
 .nr-ans button small{font-size:11px;font-weight:500;opacity:.7}.nr-ans button.ok{background:rgba(52,199,89,.22)!important}.nr-ans button.no{background:rgba(255,59,48,.2)!important}
@@ -866,6 +867,17 @@ body:not(.inst-piano) .fx-piano{display:none}body:not(.inst-fret) .fx-fret{displ
     <div class="row"><select id="sclKey" aria-label="음계"></select><select id="sclOct" aria-label="옥타브"><option value="1">1옥타브</option><option value="2">2옥타브</option></select><button id="sclBtn" class="primary">시작</button><span id="sclInfo" class="hint"></span></div>
     <div id="sclRes"></div>
     <div class="tiles" id="sclStats" style="margin-top:10px"></div>
+  </div>
+  <div class="card" style="margin-top:12px" id="dynCard">
+    <h2>셈여림 따라 하기</h2>
+    <p class="hint" data-help="한 음을 길게 내면서 파란 선처럼 소리 크기를 바꿔요. 크기는 내 소리의 가장 작은 소리~가장 큰 소리를 기준으로 맞춰 보니 마이크 거리와 상관없어요. 모양이 비슷할수록 점수가 높아요. 활(숨)을 아껴 끝까지 이어 가는 게 요령이에요.">한 음을 길게 내며 소리를 점점 크게, 점점 작게 바꿔요. 3가지 모양이에요.</p>
+    <div class="ear-play" id="dynPlay" hidden>
+      <div class="ear-q"><span id="dynN">1 / 3</span><b id="dynName">-</b></div>
+      <svg class="dyn-svg" id="dynSvg" viewBox="0 0 320 120" aria-label="셈여림 곡선"></svg>
+      <div class="hint" id="dynMsg" style="text-align:center;min-height:18px"></div>
+    </div>
+    <div class="row"><select id="dynLen" aria-label="길이"><option value="6">짧게 6초</option><option value="8" selected>보통 8초</option><option value="12">길게 12초</option></select><button id="dynBtn" class="primary">시작</button><span id="dynInfo" class="hint"></span></div>
+    <div class="tiles" id="dynStats" style="margin-top:10px"></div>
   </div>
 </section>
 
@@ -2926,6 +2938,41 @@ $('#sclSkip').onclick=()=>{if(SCL.on&&SCL.seq[SCL.i])sclNext('miss')};
 $('#instSel')&&$('#instSel').addEventListener('change',()=>setTimeout(sclFill,50));
 window.__scl=SCL;
 sclFill();sclShow();
+
+/* ---------- 셈여림 따라 하기: 한 음을 길게, 목표 곡선대로 소리 크기 바꾸기(내 소리 범위로 맞춤) ---------- */
+const DYN_PAT=[['cresc','점점 크게 <',u=>u],['dim','점점 작게 >',u=>1-u],['hair','크게 갔다 작게 <>',u=>u<.5?u*2:2-u*2],['swell','두 번 부풀리기 <><>',u=>.5-.5*Math.cos(u*4*Math.PI)],['step','여리게 → 세게(갑자기)',u=>u<.5?.15:.9]];
+const DYN={on:false,n:0,pats:[],ph:'idle',t0:0,len:8,pts:[],raf:0,tm:0,scores:[]};
+function dynPick(){const p=[...DYN_PAT];for(let i=p.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[p[i],p[j]]=[p[j],p[i]]}return p.slice(0,3)}
+function dynNorm(P){const v=P.filter(p=>p.db!=null).map(p=>p.db).sort((x,y)=>x-y);if(v.length<5)return null;const lo=v[Math.floor(v.length*.05)],hi=v[Math.floor(v.length*.95)];return hi-lo<3?null:{lo,hi}}
+function dynDraw(fin){const W=320,H=120,x=u=>12+u*(W-24),y=q=>H-12-q*(H-28),pat=DYN.pats[DYN.n-1];let s='';
+  for(const q of[0,.5,1])s+=`<line x1="12" y1="${y(q)}" x2="${W-12}" y2="${y(q)}" stroke="currentColor" opacity=".1"/>`;
+  s+=`<text x="12" y="12" font-size="9" fill="currentColor" opacity=".55">f 세게</text><text x="12" y="${H-2}" font-size="9" fill="currentColor" opacity=".55">p 여리게</text>`;
+  let d='';for(let i=0;i<=60;i++){const u=i/60;d+=(i?'L':'M')+x(u).toFixed(1)+' '+y(pat[2](u)).toFixed(1)}s+=`<path d="${d}" fill="none" stroke="var(--accent,#007AFF)" stroke-width="3" opacity=".55" stroke-linecap="round"/>`;
+  const N=dynNorm(DYN.pts);if(N){let e='',pen=false,sm=null;DYN.pts.forEach(p=>{if(p.db==null){pen=false;sm=null;return}const q0=clamp((p.db-N.lo)/(N.hi-N.lo),0,1),q=sm=sm==null?q0:sm*.75+q0*.25;e+=(pen?'L':'M')+x(p.u).toFixed(1)+' '+y(q).toFixed(1);pen=true});s+=`<path d="${e}" fill="none" stroke="${fin?'#34C759':'#FF9500'}" stroke-width="2.4" stroke-linejoin="round"/>`}
+  if(!fin&&DYN.ph==='play'){const u=clamp((performance.now()-DYN.t0)/1000/DYN.len,0,1);s+=`<line x1="${x(u)}" y1="10" x2="${x(u)}" y2="${H-10}" stroke="currentColor" opacity=".35"/>`}
+  $('#dynSvg').innerHTML=s}
+function dynRound(){DYN.n++;if(DYN.n>3)return dynEnd();const pat=DYN.pats[DYN.n-1];Object.assign(DYN,{ph:'ready',pts:[],len:+$('#dynLen').value});
+  $('#dynN').textContent=`${DYN.n} / 3`;$('#dynName').textContent=pat[1];$('#dynMsg').textContent='음을 내기 시작하면 바로 재요';dynDraw(false)}
+function dynLoop(){if(!DYN.on)return;DYN.raf=requestAnimationFrame(dynLoop);if(DYN.ph!=='ready'&&DYN.ph!=='play')return;const r=readPitch(),snd=r.f>0&&r.cl>=.8&&r.rms>0,db=snd?20*Math.log10(Math.max(1e-6,r.rms)):null;
+  if(DYN.ph==='ready'){if(snd){DYN.ph='play';DYN.t0=performance.now();$('#dynMsg').textContent='파란 선을 따라가요'}else return}
+  const u=(performance.now()-DYN.t0)/1000/DYN.len;if(u>=1){DYN.ph='done';return dynJudge()}DYN.pts.push({u,db});if(DYN.pts.length%3===0)dynDraw(false)}
+function dynJudge(){const pat=DYN.pats[DYN.n-1],N=dynNorm(DYN.pts),P=DYN.pts,gap=P.filter(p=>p.db==null).length/Math.max(1,P.length);let sc=0,msg;
+  if(!N){msg=P.filter(p=>p.db!=null).length<5?'소리가 거의 안 잡혔어요':'소리 크기 차이가 거의 없어요. 더 크게, 더 작게 바꿔 봐요'}
+  else{const B=Array.from({length:20},()=>[]);P.forEach(p=>{if(p.db!=null)B[Math.min(19,Math.floor(p.u*20))].push(clamp((p.db-N.lo)/(N.hi-N.lo),0,1))});
+    let err=0,k=0,late=0;B.forEach((v,i)=>{if(!v.length)return;const m=v.reduce((a,x)=>a+x,0)/v.length,t=pat[2]((i+.5)/20);err+=Math.abs(m-t);k++;if(i>=15)late+=m-t});err/=Math.max(1,k);
+    const rng=N.hi-N.lo;sc=Math.max(0,Math.round(100-err*160-gap*60-(rng<10?(10-rng)*3:0)));
+    msg=`${sc}점 · 크기 폭 ${Math.round(rng)}dB${gap>.15?' · 중간에 소리가 끊겼어요':''}${rng<10?' · 크기 차이를 더 크게':''}${err>.2&&late/5<-.15?' · 끝에서 힘이 빠졌어요':''}`}
+  DYN.scores.push(sc);dynDraw(true);$('#dynMsg').textContent=msg;DYN.tm=setTimeout(()=>{if(DYN.on)dynRound()},2200)}
+function dynEnd(){DYN.on=false;cancelAnimationFrame(DYN.raf);clearTimeout(DYN.tm);$('#dynPlay').hidden=true;$('#dynBtn').textContent='다시 하기';const sc=Math.round(DYN.scores.reduce((a,x)=>a+x,0)/Math.max(1,DYN.scores.length));
+  const h=LS.get('dyn',{best:0,hist:[],days:{}}),tk=todayKey(new Date()),first=!h.days[tk],better=sc>(h.best||0);if(sc>0){h.days[tk]=1;if(better)h.best=sc;h.hist=[{t:Date.now(),sc,len:+$('#dynLen').value,pats:DYN.pats.map(p=>p[0])},...h.hist].slice(0,20);LS.set('dyn',h)}
+  const pts=first&&sc>0?nookAddPoints(3):0;$('#dynInfo').textContent=`평균 ${sc}점${better&&sc>0&&h.hist.length>1?' · 새 기록!':''}${pts?' · 누크 포인트 +3':''}`;dynShow();vpBadges()}
+function dynStop(){DYN.on=false;cancelAnimationFrame(DYN.raf);clearTimeout(DYN.tm);$('#dynPlay').hidden=true;$('#dynBtn').textContent='시작'}
+function dynShow(){const h=LS.get('dyn',{best:0,hist:[]});if(!h.hist.length){$('#dynStats').innerHTML='';return}const l=h.hist[0];
+  $('#dynStats').innerHTML=`<div class="tile"><b>${l.sc}점</b><span>지난 결과 · ${l.len}초</span></div><div class="tile"><b>${h.best}점</b><span>내 최고</span></div><div class="tile"><b>${h.hist.length}번</b><span>${h.hist.slice(0,6).reverse().map(x=>x.sc).join(' → ')}</span></div>`}
+$('#dynBtn').onclick=async()=>{if(DYN.on){dynStop();return}if(curInst().drum){toast('드럼은 한 음을 길게 낼 수 없어서 이 연습을 쓸 수 없어요');return}if(curInst().piano||curInst().fret){toast('피아노·기타는 누른 뒤 소리 크기를 바꿀 수 없어서, 현악기·관악기용 연습이에요');return}if(!(await ensureMic()))return;
+  Object.assign(DYN,{on:true,n:0,pats:dynPick(),scores:[]});$('#dynPlay').hidden=false;$('#dynBtn').textContent='■ 그만하기';$('#dynInfo').textContent='';dynRound();dynLoop()};
+window.__dyn=DYN;
+dynShow();
 setTimeout(()=>{try{skShow()}catch(e){}},0);
 /* ---------- 기초 실력 지도: 귀·박자·악보 연습 8가지를 0~100으로 모아 레이더로, 오늘 할 연습 추천 ---------- */
 const SK=[
@@ -2977,6 +3024,7 @@ const VP_BADGES=[
   {id:'ch100',g:'화',n:'화음 귀',d:'화음 맞히기 7화음 100점',ok:()=>(LS.get('earCh',{best:{}}).best||{}).sev>=100},
   {id:'pb85',g:'♪',n:'박을 타는 연주',d:'연주로 박 맞추기 85점',ok:()=>LS.get('pb',{}).best>=85},
   {id:'gap90',g:'♩',n:'몸속 메트로놈',d:'속박자 지키기 평균 90점',ok:()=>LS.get('gap',{}).best>=90},
+  {id:'dyn85',g:'f',n:'셈여림 장인',d:'셈여림 따라 하기 85점',ok:()=>LS.get('dyn',{}).best>=85},
   {id:'scl90',g:'♯',n:'고른 음계',d:'음계 음정 점검 90점',ok:()=>Object.values(LS.get('scl',{best:{}}).best||{}).some(v=>v>=90)},
   {id:'sv90',g:'♩',n:'초견 연주가',d:'초견 연주 보통 이상 90점',ok:()=>{const b=LS.get('sv',{best:{}}).best||{};return(b.mid||0)>=90||(b.hard||0)>=90}},
   {id:'ks100',g:'♯',n:'조표 척척',d:'조표 맞히기 장조·단조 100점',ok:()=>(LS.get('ks',{best:{}}).best||{}).mn>=100},
