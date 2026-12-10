@@ -415,6 +415,26 @@ const B = {
     for(let i = 0; i < 4; i++){ g.add(mesh(new THREE.BoxGeometry(0.48 - i * 0.04, 0.12, 0.34), M(cols[i]), (i % 2 ? 0.03 : -0.03), -0.2 + i * 0.13, 0)); g.add(mesh(new THREE.BoxGeometry(0.44 - i * 0.04, 0.1, 0.3), M(0xf2e8d4), (i % 2 ? 0.05 : -0.01), -0.2 + i * 0.13, 0.025)); }
     g.add(mesh(new THREE.BoxGeometry(0.05, 0.62, 0.38), M(0x5a3a22), 0, 0.0, 0)); const q = mesh(new THREE.ConeGeometry(0.04, 0.5, 5), M(k.c || 0xf4f0e8), 0.18, 0.4, 0.05, 0, 0, -0.3); g.add(q);
     g.position.set(0, 0.05, -0.42); return { bone: 'chest', obj: g }; },
+  // 용접 가면: 이마 위로 젖혀 올린 쇠 가면, 가운데 빛나는 눈 틈과 가죽 머리띠
+  weldmask: (k) => { const g = new THREE.Group(); const m = M(k.c || 0x4a4a54, { metalness: 0.6, roughness: 0.35 }); const strap = M(0x5a3a26);
+    g.add(mesh(new THREE.TorusGeometry(0.62, 0.06, 6, 24), strap, 0, 0.6, -0.04, Math.PI / 2 - 0.15, 0, 0));
+    const v = new THREE.Group(); v.position.set(0, 0.88, 0.1); v.rotation.x = -0.55; v.scale.setScalar(1.12); g.add(v);
+    const shell = mesh(new THREE.SphereGeometry(0.5, 14, 8, -Math.PI * 0.42, Math.PI * 0.84, Math.PI * 0.22, Math.PI * 0.5), m); shell.material.side = THREE.DoubleSide; v.add(shell);
+    v.add(mesh(new THREE.BoxGeometry(0.42, 0.08, 0.04), glowM(k.c2 || 0xffa040), 0, 0.02, 0.47));
+    for(const sd of [-1, 1]) g.add(mesh(new THREE.CylinderGeometry(0.07, 0.07, 0.06, 8), m, sd * 0.6, 0.62, 0.08, 0, 0, Math.PI / 2));
+    if(k.big) g.scale.setScalar(1.12); return { bone: 'head', obj: g }; },
+  // 가죽 앞치마: 가슴부터 무릎까지 덮는 두꺼운 앞치마, 놋쇠 고리와 앞주머니
+  apron: (k) => { const g = new THREE.Group(); const m = M(k.c || 0x7a4a2a, { roughness: 0.9 }); const b = M(k.c2 || 0xc8a060, { metalness: 0.6, roughness: 0.35 });
+    g.add(mesh(new THREE.BoxGeometry(0.62, 0.42, 0.05), m, 0, 0.05, 0.42, -0.08, 0, 0)); g.add(mesh(new THREE.BoxGeometry(0.7, 0.5, 0.05), m, 0, -0.38, 0.46, 0.06, 0, 0));
+    g.add(mesh(new THREE.BoxGeometry(0.36, 0.16, 0.04), M(0x5a3420), 0, -0.36, 0.5, 0.06, 0, 0));
+    for(const sd of [-1, 1]){ g.add(mesh(new THREE.TorusGeometry(0.045, 0.015, 6, 10), b, sd * 0.27, 0.24, 0.44)); g.add(mesh(new THREE.BoxGeometry(0.05, 0.05, 0.6), m, sd * 0.26, 0.32, 0.12, -0.5, 0, 0)); }
+    return { bone: 'chest', obj: g }; },
+  // 등 망치: 등에 비스듬히 멘 큰 대장장이 망치, 머리에 박힌 별쇠가 빛나요
+  smithhammer: (k) => { const g = new THREE.Group(); const m = M(k.c || 0x5a5a64, { metalness: 0.75, roughness: 0.3 }); const wood = M(0x6a4a32);
+    g.add(mesh(new THREE.CylinderGeometry(0.04, 0.05, 1.1, 6), wood, 0, 0, 0)); g.add(mesh(new THREE.BoxGeometry(0.46, 0.24, 0.24), m, 0, 0.56, 0));
+    g.add(mesh(new THREE.BoxGeometry(0.08, 0.28, 0.28), M(0x3a3a42, { metalness: 0.7 }), 0.25, 0.56, 0)); g.add(mesh(new THREE.BoxGeometry(0.08, 0.28, 0.28), M(0x3a3a42, { metalness: 0.7 }), -0.25, 0.56, 0));
+    const star = mesh(new THREE.OctahedronGeometry(0.09), glowM(k.c2 || 0xffb050), 0, 0.56, 0.13); g.add(star);
+    g.position.set(0.05, 0.1, -0.46); g.rotation.set(0.1, 0, 0.6); if(k.big) g.scale.setScalar(1.4); g.userData.efx = t => { star.rotation.z = t * 2; star.scale.setScalar(1 + Math.sin(t * 4) * 0.15); }; return { bone: 'chest', obj: g, glint: true }; },
 };
 
 export function addKit(root, wrap, kit, glints){

@@ -71,7 +71,7 @@ export function buildWorld(act, maps, art){
     else if(edge) kind = n > 0.55 ? 'mount' : 'forest';
     else if(dd > CW * 1.2 && !nodeNear){ if(n > 0.74) kind = 'mount'; else if(n > 0.58) kind = 'forest'; else if(n < 0.3) kind = 'meadow'; }
     if(act === 9 && water) kind = 'sandriver';
-    if(act === 12 && water) kind = 'lava';
+    if((act === 12 || act === 20) && water) kind = 'lava';
     if((act === 10 || act === 16) && edge && (r < 0 || r >= ROWS) && !nodeNear) kind = 'water';
     if((act === 8 || act === 14 || act === 17) && (water || edge || (dd > CW * 2.3 && !nodeNear && n < 0.62))) kind = 'void';
     tiles.push({ c, r, x, z, kind, n, dr, dd, edge });
@@ -88,7 +88,8 @@ export function buildWorld(act, maps, art){
     if(t.kind === 'oasis'){ B.add('hex_water', x, -0.1, z, 0, WS); continue; }
     if(t.kind === 'water'){ B.add('hex_water', x, -0.1, z, 0, WS); if(act < 5 && R() < 0.18) B.add('waterlily_A', x, -0.1, z, R() * 6, WS); continue; }
     const hy = t.kind === 'mount' ? 0.25 : 0; B.add('hex_grass', x, hy - (t.edge ? 0.12 : 0), z, 0, WS, t.edge ? A.outer : tint);
-    if(t.kind === 'forest' && act === 12){ const k = R(); if(k < 0.55) B.add(['rock_single_A', 'rock_single_C', 'rock_single_E', 'mountain_B'][Math.floor(R() * 4)], x, TOPY, z, R() * 6, WS * (0.7 + R() * 0.5), 0x5a5050); else if(k < 0.62) B.add('building_destroyed', x, TOPY, z, Math.floor(R() * 6) * Math.PI / 3, WS * 0.9); }
+    if(t.kind === 'forest' && act === 20){ const k = R(); if(k < 0.5) B.add(['rock_single_A', 'rock_single_C', 'rock_single_E', 'mountain_B'][Math.floor(R() * 4)], x, TOPY, z, R() * 6, WS * (0.7 + R() * 0.5), [0x5a4a48, 0x6a5650, 0x4a3c3a][Math.floor(R() * 3)]); else if(k < 0.58) B.add('building_tower_A_red', x, TOPY, z, Math.floor(R() * 6) * Math.PI / 3, WS * 0.6); }
+    else if(t.kind === 'forest' && act === 12){ const k = R(); if(k < 0.55) B.add(['rock_single_A', 'rock_single_C', 'rock_single_E', 'mountain_B'][Math.floor(R() * 4)], x, TOPY, z, R() * 6, WS * (0.7 + R() * 0.5), 0x5a5050); else if(k < 0.62) B.add('building_destroyed', x, TOPY, z, Math.floor(R() * 6) * Math.PI / 3, WS * 0.9); }
     else if(t.kind === 'forest' && act === 15){ const k = R(); if(k < 0.25) B.add('building_tower_A_blue', x, TOPY, z, Math.floor(R() * 6) * Math.PI / 3, WS * 0.65); else if(k < 0.6) B.add(['rock_single_A', 'rock_single_C'][Math.floor(R() * 2)], x, TOPY, z, R() * 6, WS * 0.8, 0x6a6a88); else if(k < 0.75) B.add('tree_single_A', x, TOPY, z, R() * 6, WS, 0x6a7aa0); }
     else if(t.kind === 'forest' && act === 18){ const k = R(); if(k < 0.5) B.add(['rock_single_A', 'rock_single_C', 'mountain_B'][Math.floor(R() * 3)], x, TOPY, z, R() * 6, WS * (0.7 + R() * 0.5), [0xd0805a, 0xe0a070, 0xc86a50][Math.floor(R() * 3)]); else if(k < 0.6) B.add('windmill_yellow', x, TOPY, z, Math.floor(R() * 6) * Math.PI / 3, WS * 0.7); }
     else if(t.kind === 'forest' && act === 17){ const k = R(); if(k < 0.55){ const tr = blossom(R); tr.position.set(x + (R() - 0.5) * 0.3, TOPY, z + (R() - 0.5) * 0.3); tr.scale.setScalar(WS * (0.8 + R() * 0.4)); g.add(tr); } else if(k < 0.62) B.add('windmill_yellow', x, TOPY, z, Math.floor(R() * 6) * Math.PI / 3, WS * 0.7); }
@@ -216,6 +217,20 @@ export function buildWorld(act, maps, art){
       const rays = new THREE.Group(); rays.position.set(0, 2.2, 0.02); for(let i = 0; i < 10; i++){ const r = new THREE.Mesh(new THREE.PlaneGeometry(0.1, 1.6), new THREE.MeshBasicMaterial({ color: 0xffe0a0, transparent: true, opacity: 0.5, depthWrite: false, blending: THREE.AdditiveBlending, side: THREE.DoubleSide })); r.rotation.z = i / 10 * Math.PI * 2; r.position.set(Math.sin(-r.rotation.z) * 1.0, Math.cos(r.rotation.z) * 1.0, 0); rays.add(r); } gg.add(rays);
       const pl = new THREE.PointLight(0xffc070, 6, 9, 1.4); pl.position.set(0, 2.2, 1); gg.add(pl);
       gg.position.set(spot.x, TOPY, spot.z); gg.rotation.y = -0.3; g.add(gg); W.gate = { sun, rays, glow }; }
+  }
+  W.forge = null;
+  if(act === 20){ // 별빛 대장간: 길에서 먼 빈터에 거대한 모루와 화덕 굴뚝, 굴뚝 위로 별똥별 불꽃
+    const spot = tiles.filter(t => !t.edge && t.c >= 6 && t.c <= COLS - 11 && t.r >= 4 && t.r <= ROWS - 5 && (t.kind === 'grass' || t.kind === 'meadow') && !nodes.some(n => Math.abs(n.c - t.c) + Math.abs(n.r - t.r) <= 1)).sort((a, b) => b.dd - a.dd)[0];
+    if(spot){ spot.kind = 'built'; const gg = new THREE.Group(); const iron = new THREE.MeshStandardMaterial({ color: 0x3a3a44, metalness: 0.75, roughness: 0.35, flatShading: true }); const brick = new THREE.MeshStandardMaterial({ color: 0x8a4a3a, roughness: 0.9, flatShading: true });
+      const hot = new THREE.MeshStandardMaterial({ color: 0x5a4a4a, metalness: 0.7, roughness: 0.3, emissive: 0xff7a20, emissiveIntensity: 0.6, flatShading: true });
+      const add = (geo, m, x, y, z) => { const o = new THREE.Mesh(geo, m); o.position.set(x, y, z); o.castShadow = true; gg.add(o); return o; };
+      add(new THREE.BoxGeometry(1.6, 0.4, 1.1), iron, 0, 0.2, 0); add(new THREE.BoxGeometry(0.8, 0.7, 0.7), iron, 0, 0.75, 0); add(new THREE.BoxGeometry(2.2, 0.45, 1.0), hot, 0, 1.32, 0);
+      const horn = add(new THREE.ConeGeometry(0.45, 1.2, 6), hot, 1.7, 1.36, 0); horn.rotation.z = Math.PI / 2;
+      const ch = add(new THREE.CylinderGeometry(0.45, 0.6, 3.4, 8), brick, -1.6, 1.7, -0.9); add(new THREE.CylinderGeometry(0.55, 0.55, 0.2, 8), iron, -1.6, 3.45, -0.9);
+      const glow = new THREE.Sprite(new THREE.SpriteMaterial({ map: softTex(), color: 0xff9a40, transparent: true, opacity: 0.8, depthWrite: false, blending: THREE.AdditiveBlending })); glow.scale.setScalar(3.4); glow.position.set(0, 1.6, 0.2); gg.add(glow);
+      const sparks = []; for(let i = 0; i < 14; i++){ const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: softTex(), color: i % 3 ? 0xffb050 : 0xfff0a0, transparent: true, opacity: 0.9, depthWrite: false, blending: THREE.AdditiveBlending })); sp.scale.setScalar(0.25); sp.userData.ph = i / 14; gg.add(sp); sparks.push(sp); }
+      const pl = new THREE.PointLight(0xff9a40, 6, 9, 1.4); pl.position.set(0, 2.2, 1); gg.add(pl);
+      gg.position.set(spot.x, TOPY, spot.z); gg.rotation.y = -0.4; g.add(gg); W.forge = { glow, sparks, pl }; }
   }
   W.hang = null;
   if(act === 19){ // 거꾸로 숲: 하늘에 거꾸로 떠 있는 거대한 나무 섬(뿌리는 위, 잎은 아래)과 매달린 빛나는 열매
@@ -365,6 +380,7 @@ export function updateWorld(dt, sideW, botFrac = 0){
   for(const b of W.boats || []){ b.position.y = b.userData.y + Math.sin(W.t * 1.4 + b.userData.ph) * 0.04; b.rotation.z = Math.sin(W.t * 1.1 + b.userData.ph) * 0.06; }
   if(W.lh) W.lh.rotation.y = W.t * 0.6;
   if(W.mir){ W.mir.gl.emissiveIntensity = 0.35 + Math.sin(W.t * 1.5) * 0.15; W.mir.top.rotation.y = W.t; for(const s of W.mir.shards){ const u = s.userData; const a = u.a + W.t * 0.3; s.position.set(Math.cos(a) * u.r, u.y + Math.sin(W.t * 1.2 + u.a) * 0.15, Math.sin(a) * u.r); s.rotation.y = W.t * 2; } }
+  if(W.forge){ const f = W.forge; f.glow.material.opacity = 0.6 + Math.sin(W.t * 3) * 0.2; f.pl.intensity = 5 + Math.sin(W.t * 7) * 1.5; f.sparks.forEach(sp => { const k = (W.t * 0.35 + sp.userData.ph) % 1; const a = sp.userData.ph * 30; sp.position.set(-1.6 + Math.cos(a) * k * 0.9, 3.6 + k * 3, -0.9 + Math.sin(a) * k * 0.9); sp.material.opacity = (1 - k) * 0.9; }); }
   if(W.hang){ W.hang.g.rotation.y = W.t * 0.06; W.hang.g.position.y += Math.sin(W.t * 0.8) * 0.002; W.hang.frs.forEach((f, i) => { f.position.y = -1.7 - (i % 3) * 0.3 + Math.sin(W.t * 1.4 + i) * 0.08; }); }
   if(W.rainbow) W.rainbow.children.forEach((m, i) => { m.material.opacity = 0.45 + Math.sin(W.t * 1.2 + i * 0.5) * 0.12; });
   if(W.kite){ const k = W.kite.kite; k.position.x = Math.sin(W.t * 0.5) * 0.8; k.position.y = 5.5 + Math.sin(W.t * 0.8) * 0.4; k.rotation.z = Math.sin(W.t * 0.6) * 0.25; W.kite.tail.forEach((b, i) => { b.position.x = Math.sin(W.t * 2.4 + i * 0.7) * 0.12 * (i + 1); }); const p = W.kite.str.geometry.attributes.position; p.setXYZ(1, k.position.x, k.position.y - 0.8, 0); p.needsUpdate = true; }
