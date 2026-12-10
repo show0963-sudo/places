@@ -646,6 +646,8 @@ h3{font-size:17px;margin:30px 4px 12px}
       {g:'metronome', t:'풍경 음표 2번 완벽으로 울리기', m:st('metrorun.v1', 'chimeNotes'), n:2},
       {g:'workshop', t:'윤활 스프레이로 공격 2번 피하기', m:st('workshop.v1', 'lubeDodge'), n:2},
       {g:'one-stroke', t:'힌트 없이 방 5판 잇달아 정리하기', m:st('onestroke.v1', 'soloBest'), n:5},
+      {g:'starshard', t:'불길 해골의 돌진·불길을 2번 피하기', m:st('starshard.save.v1', 'flamerDodge'), n:2},
+      {g:'string-echo', t:'마르카토 덩굴의 가시 2번 비켜 피하기', m:st('stringecho.v1', 'marcDodge'), n:2},
       {g:'string-echo', t:'높은음자리표 자석 2번 밟기', m:st('stringecho.v1', 'clefs'), n:2},
       {g:'one-stroke', t:'예전 방 다시 정리해 별 1번 올리기', m:st('onestroke.v1', 'starUps'), n:1},
       {g:'metronome', t:'깨지는 콤보 켜고 곡 1번 완주하기', m:st('metrorun.v1', 'brittlePasses'), n:1},
@@ -868,6 +870,8 @@ h3{font-size:17px;margin:30px 4px 12px}
       {g:'metronome', t:'풍경 음표로 점수 5,000 모으기', m:st('metrorun.v1', 'chimePts'), n:5000},
       {g:'workshop', t:'윤활 스프레이로 피한 뒤 반격 6번', m:st('workshop.v1', 'lubeCounter'), n:6},
       {g:'one-stroke', t:'혼자 힘으로 10판 1번 채우기', m:st('onestroke.v1', 'soloSets'), n:1},
+      {g:'starshard', t:'불길 해골 6마리 쓰러뜨리기', m:st('starshard.save.v1', 'flamers'), n:6},
+      {g:'string-echo', t:'마르카토 덩굴 6개 걷어 내기', m:st('stringecho.v1', 'marcs'), n:6},
       {g:'one-stroke', t:'먼지 다시 쌓인 방 6개 털기', m:st('onestroke.v1', 'dustRooms'), n:6},
       {g:'workshop', t:'어지러운 용수철 인형 4개 쓰러뜨리기', m:st('workshop.v1', 'springDizzyK'), n:4},
       {g:'starshard', t:'불에 타는 피해로 적 20마리 쓰러뜨리기', m:st('starshard.save.v1', 'burnKills'), n:20},
@@ -1193,6 +1197,8 @@ h3{font-size:17px;margin:30px 4px 12px}
   (function(){
     const box = document.getElementById('news'); if(!box) return;
     const NEWS = [
+      {id:481, g:'string-echo', ic:'🌿', t:'새 적: 마르카토 덩굴', d:'제자리에 선 초록 덩굴이 가까이 오면 내 발밑에 ^ 표시를 찍어요. 0.8초 뒤 그 자리에 가시가 솟으니 표시를 보면 얼른 옆으로 비켜요.'},
+      {id:480, g:'starshard', ic:'🔥', t:'새 적: 불길 해골', d:'주황 줄로 길을 그린 뒤 그 줄을 따라 쏜살같이 돌진하며 3초 동안 남는 불길 자국을 깔아요. 줄에서 비키고 불길은 밟지 말아요.'},
       {id:479, g:'one-stroke', ic:'🧭', t:'새 기능: 혼자 힘으로', d:'힌트 없이 일반 방을 잇달아 정리하면 10판마다 힌트 1개를 받아요. 힌트를 쓰면 처음부터 다시 세요. 최고 기록도 남아요.'},
       {id:478, g:'workshop', ic:'🧴', t:'새 부적: 윤활 스프레이', d:'29번째 부적이에요. 맞을 때 12% 확률로 피해를 통째로 피하고, 피한 뒤 첫 공격은 40% 세게 반격해요.'},
       {id:477, g:'metronome', ic:'🎐', t:'새 음표: 풍경', d:'풍경 음표를 완벽으로 치면 바로 앞 8개 판정 중 완벽 수 × 150점이 울려요. 8개를 모두 완벽으로 이어 왔다면 맑은 울림 업적도 받아요.'},
