@@ -1,5 +1,5 @@
 // 모서리 전술기: 화면 흐름(제목 → 편성 → 전투 → 결과)과 전투 연출
-import { E, THREE, initRenderer, loadAssets, makeUnit, play, clipLen, flash, unflash, buildBoard, hexPos, hexY, clearMarks as clearMarksE, markHex, setSurf, updateSurf, updateCamera, pickHex, toScreen, S, updateGlints, updateBoardLife, setTele, clearTele, setStars, bossDeco, updateTele } from './engine.js';
+import { E, THREE, initRenderer, loadAssets, makeUnit, play, clipLen, flash, unflash, buildBoard, hexPos, hexY, clearMarks as clearMarksE, markHex, setSurf, updateSurf, updateCamera, pickHex, toScreen, S, updateGlints, updateBoardLife, setTele, clearTele, setStars, bossDeco, setVents, setVentHot, updateTele } from './engine.js';
 import { hideWorld } from './world.js';
 import { porImg, icoImg, stepWorld, save, persist, openWorld, openTeam, initMeta, stepPreview, gearVisual, battleMods, afterBattle, rankEntries, achToast, toast as mtoast } from './meta.js';
 import { TIERS, itemName, itemLines, branchPicked, branchOpts, BR_TIERS, STAR_COL } from './gear.js';
@@ -64,6 +64,7 @@ function startBattle(i, partyOverride){
   buildBoard(B, m.act || 1, 5 + i);
   for(const t of B.tiles.values()) if(t.surf) setSurf(t.q, t.r, t.surf, t.t === 'shallow');
   setStars(B.starList());
+  setVents(B.ventList()); setVentHot(null);
   for(const u of B.units) spawnView(u);
   E.camYaw = -0.5; E.camPitch = 0.9;
   $('mName').textContent = m.name; $('mGoal').textContent = m.goal;
@@ -379,6 +380,8 @@ async function playOne(e){
     case 'steam': { const p = P3(e.q, e.r, 0.5); FX.glow(p.x, p.y, p.z, 0xe8eef5, 2.6, 0.7); break; }
     case 'combo': { $('combo').innerHTML = `연계 <b>${e.lv}단!</b>`; $('combo').hidden = false; $('combo').classList.remove('go'); void $('combo').offsetWidth; $('combo').classList.add('go'); sfx.bless(); timers.push({ at: NOW + 1.2, res: () => $('combo').hidden = true }); break; }
     case 'storm': { E.shake = 0.5; sfx.roar ? sfx.roar() : sfx.heavy(); sandStorm(e.d); await showBanner('🌬️ 모래 폭풍!', '모두 바람 방향으로 1칸 밀려요', 1.1); break; }
+    case 'rumble': { setVentHot(e.hexes); sfx.warn(); E.shake = 0.25; await showBanner('🌋 분화구가 달아올라요!', '다음 라운드에 주황 칸으로 용암이 뿜어져요', 1.3); break; }
+    case 'erupt': { setVentHot(null); E.shake = 0.8; sfx.boom(); for(const v of e.vents){ const p = hexPos(v.q, v.r); const y = hexY(v.q, v.r); FX.pillar(p.x, p.z, 0.5, 4, 0xff6a1a); FX.glow(p.x, y + 1, p.z, 0xff8a3a, 4, 0.6); FX.shock(p.x, p.z, 2.2, 0xff5a1a); } await showBanner('🌋 분화!', '둘레 칸에 용암이 쏟아졌어요', 0.9); break; }
     case 'stars': { setStars(e.list, e.born, e.moves); if(e.shift){ sfx.spawn(); await showBanner('✨ 별자리 이동!', '별빛 칸이 자리를 옮겼어요. 먼저 차지하세요!', 1.3); } else { sfx.heavy ? sfx.heavy() : 0; } break; }
     case 'tide': { if(!e.n) break; sfx.spawn(); await showBanner('🌊 밀물!', '물가 칸이 물웅덩이가 됐어요. 젖은 적에게 번개를!', 1.3); break; }
     case 'phase': { E.shake = 0.7; sfx.roar ? sfx.roar() : sfx.heavy(); const p = v.ch.obj.position; FX.shock(p.x, p.z, 4.5, 0xff3b30, { dur: 0.8 }); FX.pillar(p.x, p.z, 1.2, 6, 0xff5a2a, { dur: 1.0 }); flash(v.ch, 0xff3b30, 1.6); play(v.ch, 'Cheer', { loop: false });

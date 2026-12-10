@@ -9,7 +9,7 @@ const EVC = {};
 const parties = { 0: ['harin', 'isol', 'seoha', 'garam'] };
 for(let i = 0; i < MAPS.length; i++){
   const m = MAPS[i]; equipBest();
-  const party = save.unlocked.length >= 10 ? ['seran', 'taeo', 'haneul', 'nuri'] : save.unlocked.length >= 9 ? ['haneul', 'nuri', 'isol', 'harin'] : save.unlocked.length >= 8 ? ['harin', 'raon', 'isol', 'taeo'] : save.unlocked.length >= 6 ? ['harin', 'isol', 'garam', 'nuri'] : save.unlocked.length >= 5 ? ['harin', 'doyun', 'isol', 'seoha'] : save.party;
+  const party = save.unlocked.length >= 11 ? ['seola', 'isol', 'seran', 'nuri'] : save.unlocked.length >= 10 ? ['seran', 'taeo', 'haneul', 'nuri'] : save.unlocked.length >= 9 ? ['haneul', 'nuri', 'isol', 'harin'] : save.unlocked.length >= 8 ? ['harin', 'raon', 'isol', 'taeo'] : save.unlocked.length >= 6 ? ['harin', 'isol', 'garam', 'nuri'] : save.unlocked.length >= 5 ? ['harin', 'doyun', 'isol', 'seoha'] : save.party;
   let win = 0, rounds = 0, dead = 0; const N = 12;
   for(let seed = 1; seed <= N; seed++){
     const b = new Battle(m, party, { seed, mods: G.battleMods(save), elv: m.lv }); let t = 0;

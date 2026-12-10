@@ -1,0 +1,74 @@
+// 영웅 고유 장식(키트): 같은 옷이라도 역할에 맞는 실루엣이 나오게 뼈에 붙이는 작은 3D 소품
+// 머리 뼈 기준: y 0.3 ≈ 코 높이, 얼굴 정면 +z, 머리 반지름 ≈ 0.6, 정수리 ≈ y 1.0
+import * as THREE from 'three';
+
+const M = (c, o = {}) => new THREE.MeshStandardMaterial(Object.assign({ color: c, roughness: 0.75, metalness: 0.05, flatShading: true }, o));
+const glowM = c => new THREE.MeshStandardMaterial({ color: c, emissive: c, emissiveIntensity: 0.9, roughness: 0.3 });
+const mesh = (g, m, x = 0, y = 0, z = 0, rx = 0, ry = 0, rz = 0, s = null) => { const o = new THREE.Mesh(g, m); o.position.set(x, y, z); o.rotation.set(rx, ry, rz); if(s) o.scale.set(...s); o.castShadow = true; return o; };
+
+const B = {
+  // 입가리개: 얼굴 아래쪽을 감싸는 천
+  mask: (k) => { const g = new THREE.Group(); const m = M(k.c || 0x2a2a36); m.side = THREE.DoubleSide;
+    g.add(mesh(new THREE.CylinderGeometry(0.6, 0.55, 0.24, 18, 1, true, -1.75, 3.5), m, 0, 0.04, 0.02));
+    g.add(mesh(new THREE.ConeGeometry(0.1, 0.32, 4), m, -0.42, -0.02, -0.34, 0.6, 0, 0.5)); return { bone: 'head', obj: g }; },
+  // 깃털: 두건 옆에 꽂은 긴 깃털
+  feather: (k) => { const g = new THREE.Group(); const m = M(k.c || 0xd8402a); const m2 = M(k.c2 || 0xf4f0e0);
+    g.add(mesh(new THREE.SphereGeometry(0.16, 8, 6), m, 0, 0, 0, 0, 0, 0, [0.35, 1.9, 0.6])); g.add(mesh(new THREE.SphereGeometry(0.1, 8, 6), m2, 0, 0.18, -0.02, 0, 0, 0, [0.3, 1.3, 0.5]));
+    g.scale.setScalar(1.6); g.position.set(0.5, 0.85, -0.15); g.rotation.set(-0.6, 0, -0.5); return { bone: 'head', obj: g }; },
+  // 화살통: 등 뒤에 비스듬히
+  quiver: (k) => { const g = new THREE.Group(); const lea = M(k.c || 0x7a4a2a); const shaft = M(0xc8a878); const fl = M(k.c2 || 0xf0f0f0);
+    g.add(mesh(new THREE.CylinderGeometry(0.15, 0.13, 0.72, 10), lea)); g.add(mesh(new THREE.TorusGeometry(0.15, 0.03, 6, 14), M(0xd8b060, { metalness: 0.6 }), 0, 0.3, 0, Math.PI / 2));
+    for(let i = 0; i < 4; i++){ const a = i * 1.6; const x = Math.cos(a) * 0.06, z = Math.sin(a) * 0.06; g.add(mesh(new THREE.CylinderGeometry(0.015, 0.015, 0.4, 5), shaft, x, 0.52, z)); g.add(mesh(new THREE.ConeGeometry(0.05, 0.14, 3), fl, x, 0.72, z)); }
+    g.position.set(0.12, 0.25, -0.42); g.rotation.set(0.15, 0, -0.45); return { bone: 'chest', obj: g }; },
+  // 터번: 감아올린 천과 이마 보석
+  turban: (k) => { const g = new THREE.Group(); const m = M(k.c || 0xe8d8b0);
+    g.add(mesh(new THREE.TorusGeometry(0.56, 0.17, 8, 20), m, 0, 0.66, 0, Math.PI / 2 + 0.12)); g.add(mesh(new THREE.TorusGeometry(0.42, 0.15, 8, 18), m, 0, 0.84, -0.03, Math.PI / 2 + 0.12));
+    g.add(mesh(new THREE.SphereGeometry(0.36, 10, 8), m, 0, 0.88, -0.05, 0, 0, 0, [1, 0.6, 1])); g.add(mesh(new THREE.OctahedronGeometry(0.1), glowM(k.c2 || 0xff8a2a), 0, 0.7, 0.66));
+    g.add(mesh(new THREE.BoxGeometry(0.16, 0.5, 0.05), m, 0.18, 0.4, -0.6, 0.3, 0, 0.2)); return { bone: 'head', obj: g }; },
+  // 목도리: 목에 두르고 뒤로 늘어진 천
+  scarf: (k) => { const g = new THREE.Group(); const m = M(k.c || 0xc83a2a); m.side = THREE.DoubleSide;
+    g.add(mesh(new THREE.TorusGeometry(0.42, 0.13, 8, 18), m, 0, -0.12, 0, Math.PI / 2)); g.add(mesh(new THREE.BoxGeometry(0.2, 0.55, 0.06), m, -0.22, -0.35, -0.42, 0.35, 0, 0.25));
+    return { bone: 'head', obj: g }; },
+  // 털 망토 깃: 목둘레 복슬한 털
+  furcollar: (k) => { const g = new THREE.Group(); const m = M(k.c || 0xf4f6fa, { roughness: 1 });
+    for(let i = 0; i < 12; i++){ const a = i / 12 * Math.PI * 2; g.add(mesh(new THREE.IcosahedronGeometry(0.17, 0), m, Math.sin(a) * 0.46, -0.14 + (i % 2) * 0.04, Math.cos(a) * 0.46)); }
+    return { bone: 'head', obj: g }; },
+  // 뿔: 털모자 양옆으로 솟은 뿔
+  horns: (k) => { const g = new THREE.Group(); const m = M(k.c || 0xf0e6d0);
+    for(const s of [-1, 1]){ const h = new THREE.Group(); h.add(mesh(new THREE.ConeGeometry(0.12, 0.5, 8), m, 0, 0.25, 0)); h.add(mesh(new THREE.ConeGeometry(0.08, 0.28, 8), m, 0, 0.58, 0.06, 0.5)); h.position.set(s * 0.5, 0.85, 0); h.rotation.set(0, 0, -s * 0.6); g.add(h); }
+    return { bone: 'head', obj: g }; },
+  // 어깨 갑옷: 양 어깨에 덧댄 판(털·가시·금속)
+  pauldron: (k) => { const out = []; const m = M(k.c || 0x8a8a96, { metalness: k.metal ? 0.6 : 0.05, roughness: k.metal ? 0.35 : 0.8 });
+    for(const sd of [-1, 1]){ const b = 'chest'; const g = new THREE.Group(); g.position.set(sd * 0.36, 0.1, 0); g.rotation.set(0, 0, -sd * 0.55); g.add(mesh(new THREE.SphereGeometry(0.22, 10, 6, 0, Math.PI * 2, 0, Math.PI / 2), m, 0, 0, 0, 0, 0, 0, [1.05, 0.85, 1.15])); g.add(mesh(new THREE.TorusGeometry(0.21, 0.035, 6, 16), M(k.c2 || 0xd8b060, { metalness: 0.6, roughness: 0.3 }), 0, 0.01, 0, Math.PI / 2, 0, 0, [1.05, 1.15, 1]));
+      if(k.spikes) for(let i = 0; i < 3; i++) g.add(mesh(new THREE.ConeGeometry(0.05, 0.22, 5), M(k.c2 || 0xd8d0f0, { metalness: 0.5 }), (i - 1) * 0.1, 0.22, 0, 0, 0, (i - 1) * -0.4));
+      out.push({ bone: b, obj: g }); } return out; },
+  // 머리띠: 이마를 두르는 가는 관과 보석
+  circlet: (k) => { const g = new THREE.Group(); const m = M(k.c || 0xd8c070, { metalness: 0.7, roughness: 0.3 });
+    g.add(mesh(new THREE.TorusGeometry(0.6, 0.035, 6, 28), m, 0, 0.66, 0, Math.PI / 2 - 0.12)); g.add(mesh(new THREE.OctahedronGeometry(0.11), glowM(k.c2 || 0x4fc3f7), 0, 0.62, 0.62, 0, 0, 0, [0.8, 1.3, 0.6])); return { bone: 'head', obj: g }; },
+  // 투구 날개: 투구 옆에 펼친 작은 날개
+  wings: (k) => { const g = new THREE.Group(); const m = M(k.c || 0xf2f4ff, { metalness: 0.3 }); m.side = THREE.DoubleSide;
+    const sh = new THREE.Shape(); sh.moveTo(0, 0); sh.quadraticCurveTo(0.1, 0.45, 0.05, 0.62); sh.lineTo(-0.08, 0.38); sh.lineTo(-0.12, 0.44); sh.lineTo(-0.18, 0.2); sh.lineTo(-0.24, 0.24); sh.lineTo(-0.22, 0.02); sh.lineTo(0, 0);
+    const geo = new THREE.ExtrudeGeometry(sh, { depth: 0.04, bevelEnabled: false });
+    for(const s of [-1, 1]){ const w = mesh(geo, m); w.position.set(s * 0.66, 0.62, -0.05); w.rotation.set(0, s * -1.35, s * -0.25); w.scale.set(s, 1, 1); g.add(w); }
+    return { bone: 'head', obj: g }; },
+  // 투구 깃털 장식
+  plume: (k) => { const g = new THREE.Group(); const m = M(k.c || 0xd8302a);
+    for(let i = 0; i < 5; i++) g.add(mesh(new THREE.SphereGeometry(0.2, 8, 6), m, 0, 1.1 + Math.sin(i * 0.7) * 0.1, 0.2 - i * 0.16, 0, 0, 0, [0.4, 0.8, 0.9]));
+    return { bone: 'head', obj: g }; },
+  // 둘레를 도는 구슬(별·불씨·얼음·중력)
+  orbs: (k) => { const piv = new THREE.Group(); piv.position.y = k.y || 1.25; const n = k.n || 3;
+    for(let i = 0; i < n; i++){ const a = i / n * Math.PI * 2; const geo = k.shape === 'star' ? new THREE.OctahedronGeometry(0.09) : k.shape === 'shard' ? new THREE.ConeGeometry(0.06, 0.24, 4) : new THREE.IcosahedronGeometry(0.1, 1);
+      const o = mesh(geo, k.dark ? M(k.c, { emissive: k.c2 || 0x6a4aff, emissiveIntensity: 0.6, roughness: 0.2 }) : glowM(k.c), Math.cos(a) * (k.r || 0.7), Math.sin(i * 2.1) * 0.12, Math.sin(a) * (k.r || 0.7)); piv.add(o); }
+    piv.userData.spin = k.spin || 1.1; return { wrap: true, obj: piv, glint: true }; },
+  // 허리 주머니·두루마리 등 작은 소품
+  pouch: (k) => { const g = new THREE.Group(); const m = M(k.c || 0x6a4a2a);
+    g.add(mesh(new THREE.BoxGeometry(0.2, 0.2, 0.14), m, 0.38, -0.05, 0.12, 0, 0.4)); g.add(mesh(new THREE.BoxGeometry(0.16, 0.16, 0.12), m, -0.38, -0.05, 0.1, 0, -0.4)); return { bone: 'hips', obj: g }; },
+  // 등에 멘 두루마리 통
+  scroll: (k) => { const g = new THREE.Group(); g.add(mesh(new THREE.CylinderGeometry(0.1, 0.1, 0.62, 10), M(k.c || 0xe8dcc0), 0, 0, 0, 0, 0, Math.PI / 2 - 0.5)); g.add(mesh(new THREE.CylinderGeometry(0.12, 0.12, 0.06, 10), M(0x8a5a2a), 0.27, 0.15, 0, 0, 0, Math.PI / 2 - 0.5)); g.add(mesh(new THREE.CylinderGeometry(0.12, 0.12, 0.06, 10), M(0x8a5a2a), -0.27, -0.15, 0, 0, 0, Math.PI / 2 - 0.5));
+    g.position.set(0, 0.2, -0.4); return { bone: 'chest', obj: g }; },
+};
+
+export function addKit(root, wrap, kit, glints){
+  for(const k of kit || []){ const f = B[k.t]; if(!f) continue; let r = f(k); if(!Array.isArray(r)) r = [r];
+    for(const it of r){ if(it.wrap){ wrap.add(it.obj); if(it.glint && glints) glints.push(it.obj); continue; } const bone = root.getObjectByName(it.bone); if(bone) bone.add(it.obj); } }
+}

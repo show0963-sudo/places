@@ -19,6 +19,8 @@ HEROES.forEach((h, i) => {
   if(mode === 'legend'){ const ex = G.makeExclusive(h.id, 5); const B = G.itemBase(ex); gear[0] = { slot: 'weapon', mesh: B.mesh, tier: 4, ex: h.id }; const sets = Object.keys(G.SETS); const st = sets[i % 4]; gear = gear.map((g, j) => g && j > 0 ? Object.assign(g, { tier: 3, set: st }) : g); gear[4] = { slot: 'charm', gem: 0xffd23f, tier: 3, set: st }; }
   const ch = makeUnit(h.model, { tint: h.tint, look: h.look, gear });
   ch.ring && (ch.ring.visible = false); ch.disc && (ch.disc.visible = false);
+  if(q.get('cal')){ const sp = (c, b, x, y, z) => { const bn = ch.model.getObjectByName(b); if(!bn) return; const m = new THREE.Mesh(new THREE.SphereGeometry(0.06), new THREE.MeshBasicMaterial({ color: c })); m.position.set(x, y, z); bn.add(m); };
+    [0, 0.3, 0.6, 0.9].forEach((y, j) => sp([0xff0000, 0xffaa00, 0xffff00, 0x00ff00][j], 'head', 0, y, 0)); sp(0x00ffff, 'head', 0, 0.3, 0.5); sp(0x0000ff, 'head', 0.5, 0.3, 0); sp(0xff00ff, 'chest', 0.45, 0.3, 0); sp(0xffffff, 'chest', 0, 0.6, 0); sp(0x00ff00, 'chest', 0, 0.2, -0.5); sp(0xff0000, 'chest', 0.45, 0.6, 0); sp(0x000000, 'upperarm.l', 0, 0.3, 0); sp(0xffff00, 'upperarm.l', 0, 0, 0.3); }
   ch.obj.position.set((i - (HEROES.length - 1) / 2) * 1.75, 0, 0); ch.obj.rotation.y = 0.35; sc.add(ch.obj); play(ch, 'Idle'); chs.push(ch);
 });
 let t = 0; window.step = dt => { t += dt; chs.forEach(c => c.mixer.update(dt)); updateGlints(t); r.render(sc, cam); };

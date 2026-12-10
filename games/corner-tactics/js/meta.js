@@ -51,7 +51,7 @@ export const ACH = [
   { id: 'act2', n: '모래 군주 격파', d: '2막 보스 모래 군주 쓰러뜨리기', ok: () => !!(save.stars['a2-7'] || [])[0] },
   { id: 'act2star', n: '사막의 별', d: '2막 별 21개 모두 모으기', ok: () => actStars(2) >= 21 },
   { id: 'sigdodge', n: '붉은 칸 읽기', d: '보스 필살기를 아무도 맞지 않게 피하기', ok: () => (S_().dodge || 0) >= 1 },
-  { id: 'phase2', n: '분노를 꺾다', d: '2단계가 된 보스 넷 모두 쓰러뜨리기', ok: () => ['a1-9', 'a2-7', 'a3-7', 'a4-7'].every(id => (save.stars[id] || []).some(Boolean)) },
+  { id: 'phase2', n: '분노를 꺾다', d: '2단계가 된 보스 다섯 모두 쓰러뜨리기', ok: () => ['a1-9', 'a2-7', 'a3-7', 'a4-7', 'a5-7'].every(id => (save.stars[id] || []).some(Boolean)) },
   { id: 'storm', n: '폭풍을 타고', d: '모래 폭풍이 부는 전장 이기기', ok: () => S_().stormWin >= 1 },
   { id: 'duos2', n: '찰떡 호흡', d: '합동 효과 둘을 켜고 이기기', ok: () => S_().duos2 >= 1 },
   { id: 'eight', n: '여덟 영웅', d: '영웅 여덟 모두 합류', ok: () => save.unlocked.length >= 8 },
@@ -63,6 +63,10 @@ export const ACH = [
   { id: 'act4star', n: '첨탑의 별', d: '4막 별 21개 모두 모으기', ok: () => actStars(4) >= 21 },
   { id: 'starlit', n: '별빛 사냥꾼', d: '별빛 칸의 힘으로 30번 공격', ok: () => (S_().starHit || 0) >= 30 },
   { id: 'vortex', n: '한데 모아', d: '끌어오거나 빨아들인 적을 부딪혀 쓰러뜨리기', ok: () => (S_().gravKill || 0) >= 1 },
+  { id: 'eleven', n: '설산의 화살', d: '서리 저격수 설아 합류', ok: () => save.unlocked.includes('seola') },
+  { id: 'act5', n: '칼데라의 끝', d: '5막 보스 잿불 군주 쓰러뜨리기', ok: () => !!(save.stars['a5-7'] || [])[0] },
+  { id: 'act5star', n: '화산의 별', d: '5막 별 21개 모두 모으기', ok: () => actStars(5) >= 21 },
+  { id: 'eruptuse', n: '화산을 부리다', d: '분화로 적을 10번 맞히기', ok: () => (S_().eruptHit || 0) >= 10 },
   { id: 'tide', n: '밀물 위에서', d: '밀물이 차오르는 전장 5번 이기기', ok: () => (S_().tideWin || 0) >= 5 },
   { id: 'star3', n: '숙련 등급', d: '영웅 하나를 ★3으로 승급', ok: () => HEROES.some(h => (save.heroes[h.id].star || 1) >= 3) },
   { id: 'boom1', n: '불씨 하나', d: '기름 폭발로 적 쓰러뜨리기', ok: () => S_().booms >= 1 },
@@ -113,7 +117,7 @@ export function afterBattle(B, mapIdx){
   save.stars[map.id] = prev.map((x, i) => x || st[i]);
   const S = save.stats; S.battles++;
   S.booms += B.boomKills; S.boomBest = Math.max(S.boomBest || 0, B.boomKills); S.maxChain = Math.max(S.maxChain, B.maxChain);
-  for(const k of ['shock', 'freeze', 'push', 'back', 'swap']) S[k] += B.stat[k] || 0; S.dodge = (S.dodge || 0) + (B.stat.dodge || 0); S.starHit = (S.starHit || 0) + (B.stat.starHit || 0); S.gravKill = (S.gravKill || 0) + (B.stat.gravKill || 0);
+  for(const k of ['shock', 'freeze', 'push', 'back', 'swap']) S[k] += B.stat[k] || 0; S.dodge = (S.dodge || 0) + (B.stat.dodge || 0); S.starHit = (S.starHit || 0) + (B.stat.starHit || 0); S.gravKill = (S.gravKill || 0) + (B.stat.gravKill || 0); S.eruptHit = (S.eruptHit || 0) + (B.stat.eruptHit || 0);
   const out = { win, first, stars: st, xp: [], loot: [], ash: 0, score: 0, best: save.best[map.id] || 0, join: null };
   const party = B.units.filter(u => u.side === 'ally');
   if(win){
@@ -172,7 +176,8 @@ const ACT_ART = {
   1: { river: 'M0,30 C18,36 22,50 30,58 S40,90 52,92 S70,74 100,80', name: '잿빛 국경', next: '다음 지역 · 타는 모래길 →' },
   2: { river: 'M0,88 C20,84 34,92 50,86 S78,70 100,74', name: '타는 모래길', next: '다음 지역 · 가라앉은 왕도 →' },
   3: { river: 'M0,60 C14,58 22,40 34,36 S52,58 64,56 S84,30 100,34', name: '가라앉은 왕도', next: '다음 지역 · 별의 첨탑 →' },
-  4: { river: 'M0,84 C16,80 26,64 38,62 S58,78 70,70 S86,40 100,28', name: '별의 첨탑', next: '다음 지역 · 잿불 화산 (곧 열려요)' },
+  4: { river: 'M0,84 C16,80 26,64 38,62 S58,78 70,70 S86,40 100,28', name: '별의 첨탑', next: '다음 지역 · 잿불 화산 →' },
+  5: { river: 'M0,40 C18,46 26,70 40,72 S60,50 72,54 S88,80 100,76', name: '잿불 화산', next: '다음 지역 · 서리 왕관 (곧 열려요)' },
 };
 function renderWorld(){
   const AM = MAPS.map((m, i) => ({ m, i })).filter(o => o.m.act === selAct); const art = ACT_ART[selAct] || ACT_ART[1];
@@ -424,7 +429,7 @@ export function portrait(id, enemy){
   ch.ring.visible = false; ch.disc.visible = false;
   por.scene.add(ch.obj); play(ch, 'Idle'); ch.mixer.update(0.6); ch.obj.rotation.y = 0.35; ch.obj.updateMatrixWorld(true);
   const head = ch.model.getObjectByName('head'); const hp = new THREE.Vector3(0, 1.5, 0); if(head) head.getWorldPosition(hp);
-  const hatTall = gear && gear[2] && /Mage_Hat/.test(gear[2].mesh); const top = hp.y + (hatTall ? 1.0 : gear && gear[2] ? 0.62 : 0.5), bot = hp.y - 0.5;
+  const top = hp.y + (enemy ? 0.75 : 1.05), bot = hp.y - 0.55; // 모든 영웅 같은 틀(모자 높이까지)로 찍어 크기를 맞춰요
   const cy = (top + bot) / 2, d = (top - bot) * 0.56 / Math.tan(12 * Math.PI / 180);
   por.cam.position.set(hp.x + d * 0.12, cy + 0.08, hp.z + d); por.cam.lookAt(hp.x, cy, hp.z);
   por.r.render(por.scene, por.cam);
