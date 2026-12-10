@@ -99,6 +99,7 @@ export const EXCL = {
   dasom: { base: 'w_axe', name: '심연 수정 곡괭이', fx: 'earth', hex: 0xb08cff, sk: { pickaxe: { pow: 3 }, crystal: { cd: 1 } }, t: '곡괭이 찍기 위력 +3, 빛 수정 심기 대기 −1' },
   saebyeok: { base: 'w_sword', name: '거꾸로 흐르는 모래검', fx: 'sun', hex: 0xf0c040, sk: { sandcut: { pow: 3 }, timestop: { cd: 1 } }, t: '모래 베기 위력 +3, 시간 멈춤 대기 −1' },
   yunseul: { base: 'w_gcbow', name: '별바다 작살포', fx: 'water', hex: 0x7fd0ff, sk: { harpoon: { pow: 3 }, anchordrop: { cd: 1 } }, t: '작살 쏘기 위력 +3, 닻 내리기 대기 −1' },
+  hanui: { base: 'w_knife', name: '천 겹 종이칼', fx: 'storm', hex: 0xff8a6a, sk: { fanslash: { pow: 3 }, foldcrane: { cd: 1 } }, t: '부채 바람 위력 +3, 종이학 접기 대기 −1' },
   danbi: { base: 'w_staff', name: '보름달 물뿌리개 지팡이', fx: 'moon', hex: 0xc8d8ff, sk: { dewdrop: { pow: 3 }, plantbloom: { cd: 1 } }, t: '이슬 방울 위력 +3, 달꽃 심기 대기 −1' },
   dodam: { base: 'w_axe', name: '별쇠 망치도끼', fx: 'fire', hex: 0xffa040, sk: { anvilblow: { pow: 3 }, castanvil: { cd: 1 } }, t: '모루 망치 위력 +3, 모루 놓기 대기 −1' },
   darae: { base: 'w_baxe', name: '거꾸로 가지 낫', fx: 'earth', hex: 0x8ad05a, sk: { vinewhip: { pow: 3 }, growfruit: { cd: 1 } }, t: '덩굴 채찍 위력 +3, 열매 맺기 대기 −1' },
@@ -179,6 +180,7 @@ export const STARTER = {
   darae: ['w_baxe', null, null, 'c_barb'],
   dodam: ['w_axe', 'o_wood', null, 'c_knight'],
   danbi: ['w_staff', null, null, 'c_mage'],
+  hanui: ['w_knife', null, null, 'c_rogue'],
 };
 
 /* ---------- 영웅 성장: 레벨 · 등급(★) · 기술 ---------- */
