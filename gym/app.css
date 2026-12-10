@@ -75,7 +75,7 @@ main{max-width:1180px;margin:0 auto;padding:18px 14px 30px}
 .sub{color:var(--txt-3);font-size:13px;margin:0 0 12px}
 .grid2{display:grid;grid-template-columns:minmax(0,1.35fr) minmax(0,1fr);gap:14px;align-items:start}
 .grid2>div>.card:last-child{margin-bottom:0}
-@media (max-width:860px){.grid2{grid-template-columns:1fr}}
+@media (max-width:860px){.grid2{grid-template-columns:minmax(0,1fr)}}
 .row{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
 .spread{display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap}
 .muted{color:var(--txt-3)}
