@@ -1035,3 +1035,8 @@ button.pg-tag.due{display:block;margin-top:4px;border:0;cursor:pointer;backgroun
 .wx-top.ok{background:rgba(52,199,89,.14)}.wx-top.warn{background:rgba(255,149,0,.15)}.wx-top.bad{background:rgba(255,59,48,.14)}
 .wx-g{display:grid;grid-template-columns:repeat(4,1fr);gap:6px}.wx-g span{display:flex;flex-direction:column;align-items:center;padding:6px 2px;border-radius:12px;background:var(--bg-s3,rgba(127,127,127,.1))}.wx-g small{font-size:11px;color:var(--muted)}.wx-g b{font-size:15px}
 .wx-g b.pm0{color:var(--ok)}.wx-g b.pm2,.wx-g b.pm3{color:var(--danger)}.wx-best{margin:4px 0 0}
+
+/* 움직임 간식 */
+.snk-dots{display:flex;align-items:center;gap:6px;margin-top:6px}.snk-dots i{width:14px;height:14px;border-radius:50%;background:rgba(127,127,127,.22)}.snk-dots i.on{background:var(--ok)}
+.snk-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:6px}.snk-b{display:flex;flex-direction:column;align-items:center;gap:2px;padding:8px 4px;border-radius:14px;border:1px solid var(--line,rgba(127,127,127,.2));background:transparent;color:inherit;font:inherit;cursor:pointer}.snk-b span{font-size:20px}.snk-b b{font-size:12px;text-align:center;line-height:1.25}.snk-b small{font-size:11px;color:var(--muted)}
+.snk-wk{display:flex;gap:6px;margin-top:10px;height:46px;align-items:flex-end}.snk-wk span{flex:1;display:flex;flex-direction:column;align-items:center;height:100%;justify-content:flex-end}.snk-wk i{width:16px;min-height:3px;border-radius:4px;background:rgba(52,199,89,.45)}.snk-wk i.full{background:var(--ok)}.snk-wk small{font-size:10px;color:var(--muted)}
