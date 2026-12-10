@@ -602,6 +602,7 @@ function win(){
   save.stats.solved++; save.stats.time += Math.floor(secs);
   if(stars === 3) save.stats.perfect++;
   unlockedNow = [];
+  addAlbum();
   if(cur.custom){
     const cc = cur.custom;
     if(cc.rev){ const id = cur.wi + '-' + cur.li; save.revDone = save.revDone || {}; if(!save.revDone[id]){ save.revDone[id] = 1; const n = Object.keys(save.revDone).length; save.stats.revRooms = n; unlockedNow.push(`거꾸로 정리한 방 ${n}개`); if(n % 5 === 0){ save.hints++; unlockedNow.push('거꾸로 5방마다 힌트 +1'); } if(n >= 15) grant('rev15'); } grant('rev1'); persist(); setTimeout(() => showClear(secs, stars), 1100); return; }
@@ -801,6 +802,9 @@ const ACH = [
   {id:'straighter', name:'지름길 발견', desc:'정답 길보다 덜 꺾어서 방 정리하기'},
   {id:'master1', name:'완벽한 정리', desc:'한 방에서 별 셋·번개·곧은 길·불 끄고 배지를 모두 모으기'},
   {id:'master5', name:'청소의 왕', desc:'완벽 정리한 방 5개 만들기'},
+  {id:'album1', name:'도감 첫 메달', desc:'물건 도감에서 첫 메달 받기'},
+  {id:'albumGold', name:'금빛 물건', desc:'물건 하나를 500개 정리해 금메달 받기'},
+  {id:'albumSilver', name:'은빛 도감', desc:'물건 여덟 가지 모두 은메달 받기'},
   {id:'dust1', name:'먼지 털이', desc:'먼지 다시 쌓인 방을 힌트 없이 다시 정리하기'},
   {id:'dustAll', name:'오늘 먼지 끝', desc:'하루에 먼지 쌓인 방 셋을 모두 털기'},
   {id:'dust30', name:'부지런한 손', desc:'먼지 다시 쌓인 방 30개 털기'},
@@ -1404,6 +1408,22 @@ function openLevels(wi){
   });
   showOnly('scrLevels');
 }
+// 물건 도감: 정리한 물건을 종류별로 세요. 30·150·500개마다 동·은·금 메달(은·금은 힌트 +1)
+const ITEM_KO = {book:'책', sock:'양말', cup:'컵', plant:'화분', ball:'공', paper:'종이', shirt:'셔츠', toy:'장난감'}, ALBUM_T = [30, 150, 500], MEDAL = ['🥉', '🥈', '🥇'];
+const albumTier = n => ALBUM_T.filter(t => n >= t).length;
+function addAlbum(){
+  save.album = save.album || {}; const cnt = {};
+  for(const c of L.cells.values()) if(c.item && ITEM_KO[c.item]) cnt[c.item] = (cnt[c.item] || 0) + 1;
+  for(const k in cnt){ const was = albumTier(save.album[k] || 0); save.album[k] = (save.album[k] || 0) + cnt[k]; const now = albumTier(save.album[k]);
+    if(now > was){ save.stats.albumMedals = ITEMS.reduce((a, it) => a + albumTier(save.album[it] || 0), 0); if(now >= 2) save.hints++; unlockedNow.push(`📒 물건 도감: ${ITEM_KO[k]} ${MEDAL[now - 1]} 메달${now >= 2 ? ' · 힌트 +1' : ''}`); grant('album1'); if(now >= 3) grant('albumGold');
+      if(ITEMS.every(it => albumTier(save.album[it] || 0) >= 2)) grant('albumSilver'); } }
+}
+function renderAlbum(){
+  const box = $('album'); if(!box) return; const al = save.album || {};
+  $('albumCount').textContent = `메달 ${ITEMS.reduce((a, it) => a + albumTier(al[it] || 0), 0)}/${ITEMS.length * 3}`;
+  box.innerHTML = ITEMS.map(it => { const n = al[it] || 0, t = albumTier(n), next = ALBUM_T[t]; return `<div class="album-card${t ? ' t' + t : ''}"><canvas width="96" height="96" data-it="${it}"></canvas><b>${ITEM_KO[it]} ${t ? MEDAL[t - 1] : ''}</b><span>${n}${next ? ' / ' + next : ' · 완성'}</span><i style="width:${next ? Math.min(100, n / next * 100) : 100}%"></i></div>`; }).join('');
+  box.querySelectorAll('canvas').forEach(c2 => { const keep = ctx; ctx = c2.getContext('2d'); ctx.clearRect(0, 0, 96, 96); if(!(al[c2.dataset.it] > 0)) ctx.globalAlpha = .25; drawItem(c2.dataset.it, 48, 46, 40, 0); ctx.globalAlpha = 1; ctx = keep; });
+}
 // 청소 일기: 가장 빨랐던 붓길(유령 기록)을 방마다 작은 그림으로 모아 봐요. 배지 넷을 다 모은 방엔 왕관
 const MASTER_HINTS = 2;
 function masterIds(){ return Object.keys(save.stars || {}).filter(id => save.stars[id] >= 3 && save.fast && save.fast[id] && save.straight && save.straight[id] && save.darkDone && save.darkDone[id]); }
@@ -1420,7 +1440,7 @@ function renderDiary(){
       save.diarySeen = save.diarySeen || {}; if(!save.diarySeen[id]){ save.diarySeen[id] = 1; const n = Object.keys(save.diarySeen).length; save.stats.diaryViews = n; if(n >= 10) grant('diary10'); persist(); } }; });
 }
 function renderRecords(){
-  renderDiary();
+  renderAlbum(); renderDiary();
   const s = save.stats;
   $('recStats').innerHTML = [[s.solved, '푼 퍼즐'], [totalStars(), '모은 별'], [s.perfect, '한 번에 별 3개'], [save.streak + '일', '오늘의 퍼즐 연속']].map(([v, l]) => `<div><b>${v}</b><span>${l}</span></div>`).join('');
   $('achCount').textContent = `${ACH.filter(a => save.ach[a.id]).length}/${ACH.length}`;
