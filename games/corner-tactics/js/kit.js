@@ -561,6 +561,16 @@ const B = {
     g.add(mesh(new THREE.CylinderGeometry(0.4, 0.5, 0.1, 14), gd, 0, 0.58, 0)); g.add(mesh(new THREE.CylinderGeometry(0.22, 0.3, 0.12, 12), gd, 0, 1.3, 0));
     const ts = new THREE.Group(); ts.position.set(0.5, 0.62, 0); ts.add(mesh(new THREE.CylinderGeometry(0.02, 0.05, 0.35, 5), gd, 0, -0.18, 0)); g.add(ts);
     g.userData.efx = t => { ts.rotation.z = Math.sin(t * 2) * 0.25; pm.emissiveIntensity = 0.4 + Math.sin(t * 3) * 0.1; }; g.scale.setScalar(k.big ? 1.2 : k.small ? 0.9 : 1); return { bone: 'head', obj: g, glint: true }; },
+  // 사막 차양 모자: 넓은 챙과 뒤로 늘어진 목가리개 천, 챙 끝 유리 구슬
+  sunshade: (k) => { const g = new THREE.Group(); const m = M(k.c || 0xf0e0c0); m.side = THREE.DoubleSide; const band = M(k.c2 || 0x5ab4c8);
+    g.add(mesh(new THREE.CylinderGeometry(1.08, 1.12, 0.05, 22), m, 0, 0.74, 0)); g.add(mesh(new THREE.CylinderGeometry(0.48, 0.62, 0.42, 16), m, 0, 0.96, 0)); g.add(mesh(new THREE.CylinderGeometry(0.63, 0.63, 0.1, 16), band, 0, 0.82, 0));
+    g.add(mesh(new THREE.CylinderGeometry(0.66, 0.6, 0.62, 16, 1, true, Math.PI * 0.6, Math.PI * 0.8), m, 0, 0.42, -0.04));
+    const gems = []; for(let i = 0; i < 3; i++){ const a = Math.PI / 2 + (i - 1) * 0.5; const gm = mesh(new THREE.OctahedronGeometry(0.06), glowM(0xb8f0ff), Math.cos(a) * 1.08, 0.66, Math.sin(a) * 1.08); g.add(gm); gems.push(gm); }
+    g.userData.efx = t => { gems.forEach((gm, i) => { gm.position.y = 0.62 + Math.sin(t * 3 + i) * 0.03; }); }; if(k.big) g.scale.setScalar(1.15); return { bone: 'head', obj: g, glint: true }; },
+  // 유리 조각 고리: 머리 위를 도는 빛나는 유리 조각들
+  shardhalo: (k) => { const piv = new THREE.Group(); piv.position.y = k.y || 1.35; const n = k.n || 6; const gm = new THREE.MeshStandardMaterial({ color: k.c || 0xb8f0ff, emissive: k.c || 0xb8f0ff, emissiveIntensity: 0.6, roughness: 0.1, transparent: true, opacity: 0.85, flatShading: true }); const sh = [];
+    for(let i = 0; i < n; i++){ const a = i / n * Math.PI * 2; const c = mesh(new THREE.OctahedronGeometry(0.09 + (i % 2) * 0.04), gm, Math.cos(a) * (k.r || 0.8), 0, Math.sin(a) * (k.r || 0.8), 0, 0, 0, [0.6, 1.8, 0.6]); piv.add(c); sh.push(c); }
+    piv.scale.setScalar(k.big ? 1.6 : k.small ? 0.75 : 1); piv.userData.efx = t => { piv.rotation.y = -t * 0.8; sh.forEach((c, i) => { c.position.y = Math.sin(t * 2 + i * 1.3) * 0.1; c.rotation.y = t * 2 + i; }); }; return { wrap: true, obj: piv, glint: true }; },
   // 등불 장대: 등에 멘 긴 장대와 가로대에 매단 작은 초롱 둘
   lanternpole: (k) => { const g = new THREE.Group(); const wd = M(k.c || 0x6a3a2a); const lm = glowM(k.c2 || 0xff6a3a); const gd = M(0xd8a040, { metalness: 0.5 });
     g.add(mesh(new THREE.CylinderGeometry(0.035, 0.035, 1.9, 6), wd, 0, 0.3, 0)); g.add(mesh(new THREE.CylinderGeometry(0.025, 0.025, 0.8, 5), wd, 0, 1.2, 0, 0, 0, Math.PI / 2));
