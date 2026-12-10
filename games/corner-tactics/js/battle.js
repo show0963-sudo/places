@@ -425,7 +425,8 @@ export class Battle {
     const P = u.data.phase; const hexes = this.sigHexes(u);
     if(!hexes.length){ u.sigCd = 1; return; }
     u.tele = { hexes }; this.tele = u.tele;
-    this.emit({ t: 'tele', uid: u.uid, hexes, name: P.sig, color: P.color || 0xff3b30 });
+    const ends = P.shape === 'chain' ? this.units.filter(x => x.alive && x.side !== u.side && dist(x, u) <= 9).map(f => ({ q: u.q + Math.round((f.q - u.q) * 1.3), r: u.r + Math.round((f.r - u.r) * 1.3) })) : null;
+    this.emit({ t: 'tele', uid: u.uid, hexes, name: P.sig, color: P.color || 0xff3b30, ends });
   }
   teleHit(u){
     const P = u.data.phase; const T = u.tele; u.tele = null; this.tele = null; u.sigCd = P.every || 3;

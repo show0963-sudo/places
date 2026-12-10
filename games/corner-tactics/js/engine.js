@@ -544,7 +544,7 @@ export function bossDeco(ch, color = 0xffd27a, head = 1.75){
   bossDecos.push({ g, halo, sig, ch });
 }
 function updateBossDecos(t){ for(let i = bossDecos.length - 1; i >= 0; i--){ const d = bossDecos[i]; if(!d.ch.obj.parent){ bossDecos.splice(i, 1); continue; } d.g.rotation.y = t * 0.8; d.g.position.y = d.g.userData.top + Math.sin(t * 2) * 0.05; d.halo.material.opacity = 0.6 + Math.sin(t * 3) * 0.25; d.sig.rotation.z = t * 0.4; d.sig.material.opacity = 0.35 + Math.sin(t * 2.4) * 0.15; } }
-export function updateTele(t){ updateSky(t, 1 / 60); updateTimes(t); updateBeams(t); updateStars(t); updateBossDecos(t); updateVents(t); updateWalls(t); updateCrystals(t); if(!teleG.children.length) return; const k = (t * 1.2) % 1; for(const c of teleG.children){ if(c.userData.shrink){ c.scale.setScalar(1.1 - k * 0.55); c.material.opacity = 0.3 + k * 0.7; } else c.material.opacity = 0.5 + Math.sin(t * 6) * 0.15; } }
+export function updateTele(t){ updateSky(t, 1 / 60); updateTimes(t); updateBeams(t); updateChains(); updateStars(t); updateBossDecos(t); updateVents(t); updateWalls(t); updateCrystals(t); if(!teleG.children.length) return; const k = (t * 1.2) % 1; for(const c of teleG.children){ if(c.userData.shrink){ c.scale.setScalar(1.1 - k * 0.55); c.material.opacity = 0.3 + k * 0.7; } else c.material.opacity = 0.5 + Math.sin(t * 6) * 0.15; } }
 const surfMats = {
   oil: new THREE.MeshStandardMaterial({ color: 0x6b4a22, roughness: 0.08, metalness: 0.45, transparent: true, opacity: 0.72 }),
   water: new THREE.MeshStandardMaterial({ color: 0x58b7e8, roughness: 0.1, metalness: 0.1, transparent: true, opacity: 0.7 }),
@@ -715,3 +715,22 @@ export function updateBeams(t){
   if(seaStars) seaStars.material.opacity = 0.65 + Math.sin(t * 1.7) * 0.25;
   for(const c of beamWarnG.children) c.material.opacity = c.isLine ? 0.55 + Math.sin(t * 7) * 0.4 : 0.32 + Math.sin(t * 7) * 0.15;
 }
+
+/* 닻 사슬: 보스에게서 대상 쪽으로 뻗는 쇠사슬(예고 때 자라고, 맞을 때 감겨 들어가요) */
+const chainG = new THREE.Group(); let chainMode = 0, chainK = 0;
+const linkGeo = new THREE.TorusGeometry(0.11, 0.03, 5, 10);
+export function setChains(from, ends, color = 0x4aa8ff){
+  if(!chainG.parent) E.scene.add(chainG); clearChains(); if(!ends || !ends.length) return;
+  const mat = new THREE.MeshStandardMaterial({ color: 0x8a96a8, metalness: 0.8, roughness: 0.3, emissive: color, emissiveIntensity: 0.5 });
+  const fp = hexPos(from.q, from.r); const a = new THREE.Vector3(fp.x, hexY(from.q, from.r) + 1.0, fp.z);
+  for(const e of ends){ const ep = hexPos(e.q, e.r); const ey = E.tileY.has(key(e.q, e.r)) ? hexY(e.q, e.r) : TOP; const b = new THREE.Vector3(ep.x, ey + 0.25, ep.z);
+    const len = a.distanceTo(b); const n = Math.max(4, Math.floor(len / 0.19)); const dir = b.clone().sub(a).normalize(); const line = new THREE.Group(); line.userData.links = [];
+    for(let i = 0; i < n; i++){ const l = new THREE.Mesh(linkGeo, mat); l.position.copy(a).addScaledVector(dir, (i + 0.5) * len / n); l.quaternion.setFromUnitVectors(new THREE.Vector3(1, 0, 0), dir); l.rotateX(i % 2 ? Math.PI / 2 : 0); l.userData.f = i / n; l.visible = false; line.add(l); line.userData.links.push(l); }
+    const hook = new THREE.Mesh(new THREE.ConeGeometry(0.16, 0.34, 5), mat); hook.position.copy(b); hook.quaternion.setFromUnitVectors(new THREE.Vector3(0, -1, 0), dir); hook.userData.f = 1; hook.visible = false; line.add(hook); line.userData.links.push(hook);
+    chainG.add(line); }
+  chainMode = 1; chainK = 0;
+}
+export function pullChains(){ if(chainG.children.length) chainMode = 2; }
+export function clearChains(){ while(chainG.children.length){ const c = chainG.children.pop(); c.traverse(o => { if(o.material && o.material.dispose && o !== c) {} }); } chainMode = 0; }
+function updateChains(){ if(!chainMode) return; if(chainMode === 1) chainK = Math.min(1, chainK + 0.03); else { chainK -= 0.06; if(chainK <= 0){ clearChains(); return; } }
+  for(const line of chainG.children) for(const l of line.userData.links) l.visible = l.userData.f <= chainK; }
