@@ -209,13 +209,14 @@ function renderToday(){
     ${routinesCardHtml()}
     ${chalCardHtml()}
     ${mobCardHtml()}
+    ${brCardHtml()}
     ${chlCardHtml()}
     ${streakCardHtml()}
     ${sportTodayCard()}
     ${linkTodayCard()}
     ${roomCard()}
   </div></div>`;
-  bindRoomCard(v); chlLoad(); bindRoutines(v, plan); $$('[data-mob]',v).forEach(b => b.onclick = () => mobRun(b.dataset.mob)); bindChal(v);
+  bindRoomCard(v); chlLoad(); bindRoutines(v, plan); $$('[data-mob]',v).forEach(b => b.onclick = () => mobRun(b.dataset.mob)); $$('[data-br]',v).forEach(b => b.onclick = () => brRun(b.dataset.br)); bindChal(v);
   $('#startBtn',v).onclick = () => startSession(plan);
   $('#emomBtn',v) && ($('#emomBtn',v).onclick = openEmom);
   $('#warmBtn',v) && ($('#warmBtn',v).onclick = () => warmUp(plan, () => ($('#goBtn')||$('#startBtn')).click()));
@@ -1490,6 +1491,34 @@ function wgoalSheet(){ const last=S.weights[S.weights.length-1], tr=wTrend(), cu
     $('#wgOk',sh).onclick=() => { const kg=parseFloat($('#wgKg',sh).value); if(!(kg>=30&&kg<=250)) return toast('목표를 kg으로 적어 주세요'); if(Math.abs(kg-cur)<0.3) return toast('지금 몸무게와 거의 같아요');
       settings.wGoal={kg:Math.round(kg*10)/10, from:g&&Math.sign(g.kg-g.from)===Math.sign(kg-cur)?g.from:cur, start:g?g.start:today()}; saveSettings(); closeSheet(); renderFood(); toast('목표 몸무게를 정했어요'); }; }); }
 function bindWgoal(v){ const b=$('#wgSet',v); if(b) b.onclick=wgoalSheet; }
+/* ---------- 호흡 코치: 원이 커지고 작아지는 박자에 맞춰 숨쉬기 (기기에만 저장 gym.breath) ---------- */
+const BR={
+  box:{n:'박스 호흡', ico:'🧘', d:'운동 전 집중·긴장 풀기', P:[['들이쉬기',4,1],['참기',4,1],['내쉬기',4,0],['참기',4,0]]},
+  calm:{n:'4-7-8 호흡', ico:'🌙', d:'자기 전·마음 가라앉히기', P:[['들이쉬기',4,1],['참기',7,1],['내쉬기',8,0]]},
+  rec:{n:'회복 호흡', ico:'💚', d:'운동 뒤 심박 내리기', P:[['들이쉬기',4,1],['내쉬기',6,0]]}};
+function brWeek(){ const b=LS.get('breath',{days:{}}), d0=addDays(today(),-6); return Object.entries(b.days||{}).filter(([d]) => d>=d0).reduce((a,[,m]) => a+m,0); }
+function brCardHtml(){ const b=LS.get('breath',{n:{},days:{}}), wk=brWeek(), cnt=b.n||{};
+  return `<div class="card br-card"><h2>호흡 코치 ${tip('원이 커질 때 코로 들이쉬고, 작아질 때 입으로 천천히 내쉬어요. 박스 호흡은 운동 전 긴장을 풀 때, 4-7-8은 잠들기 전, 회복 호흡은 내쉬는 숨을 길게 해서 운동 뒤 심박을 빨리 내릴 때 좋아요. 어지러우면 바로 멈추고 평소처럼 숨쉬어요.')}</h2>
+    <p class="sub" style="margin:-4px 0 10px">${wk?`이번 주 ${Math.round(wk*10)/10}분 숨 골랐어요`:'2~6분이면 충분해요'}</p>
+    <div class="mob-grid">${Object.entries(BR).map(([k,c]) => `<button class="mob-b" data-br="${k}"><span class="mob-i">${c.ico}</span><b>${c.n}</b><small>${c.P.map(p => p[1]).join('-')}초 · ${c.d}${cnt[k]?` · ${cnt[k]}번`:''}</small></button>`).join('')}</div></div>`; }
+function brRun(k){ const c=BR[k], cyc=c.P.reduce((a,p) => a+p[1],0); let mins=settings.brMin||(k==='calm'?2:3), iv=null, t0=0, pi=0, left=0, done=0;
+  openSheet(`<h2>${c.ico} ${c.n}</h2><p class="sub">${c.d}</p>
+    <div class="br-stage"><div class="br-ring" id="brRing"><div class="br-dot" id="brDot"></div></div><div class="br-txt"><b id="brPh">준비</b><span id="brS"></span></div></div>
+    <div class="br-pat">${c.P.map((p,j) => `<span data-bp="${j}">${p[0]} ${p[1]}초</span>`).join('')}</div>
+    <div class="seg br-min" id="brMin" role="group">${[2,4,6].map(m => `<button data-bm="${m}" class="${m===mins?'on':''}">${m}분</button>`).join('')}</div>
+    <p class="sub" id="brLeft" style="text-align:center;margin:8px 0 0">한 바퀴 ${cyc}초 · 약 ${Math.round(mins*60/cyc)}바퀴</p>
+    <div class="foot"><button class="btn" id="brClose">닫기</button><button class="btn primary" id="brGo">${ico('play')}시작</button></div>`, sh => {
+    const ring=$('#brRing',sh), phase=j => { pi=j; const p=c.P[j]; left=p[1]; $('#brPh',sh).textContent=p[0]; $('#brS',sh).textContent=left;
+      ring.style.transitionDuration=p[1]+'s'; ring.classList.toggle('big', !!p[2]); ring.classList.toggle('hold', p[0]==='참기');
+      $$('[data-bp]',sh).forEach(x => x.classList.toggle('on', +x.dataset.bp===j)); navigator.vibrate && navigator.vibrate(p[0]==='참기'?[20]:[40]); };
+    const finish=full => { clearInterval(iv); iv=null; const sec=(Date.now()-t0)/1000; if(t0 && sec>=60){ const b=LS.get('breath',{n:{},days:{}}); b.n=b.n||{}; b.days=b.days||{}; b.n[k]=(b.n[k]||0)+1; const m=Math.round(sec/6)/10; b.days[today()]=Math.round(((b.days[today()]||0)+m)*10)/10; LS.set('breath', b);
+        try{ gymBadges(); }catch(e){} toast(full?`${c.n} ${Math.round(sec/60)}분 끝! 수고했어요`:`${Math.round(sec/60)}분 기록했어요`); } else if(t0) toast('1분 넘게 하면 기록에 넣어 드려요'); };
+    $$('[data-bm]',sh).forEach(b => b.onclick=() => { if(iv) return; mins=+b.dataset.bm; settings.brMin=mins; saveSettings(); $$('[data-bm]',sh).forEach(x => x.classList.toggle('on', x===b)); $('#brLeft',sh).textContent=`한 바퀴 ${cyc}초 · 약 ${Math.round(mins*60/cyc)}바퀴`; });
+    $('#brClose',sh).onclick=() => { const was=!!iv; finish(false); closeSheet(); if(was||t0) renderToday(); };
+    $('#brGo',sh).onclick=() => { if(iv){ finish(false); closeSheet(); renderToday(); return; } t0=Date.now(); done=0; $('#brGo',sh).innerHTML='■ 그만하기'; $('#brMin',sh).hidden=true; phase(0);
+      iv=setInterval(() => { if(!document.body.contains(ring)){ clearInterval(iv); iv=null; return; } left--; const el=Math.round((Date.now()-t0)/1000), rem=Math.max(0, mins*60-el);
+        $('#brLeft',sh).textContent=`남은 시간 ${Math.floor(rem/60)}:${String(rem%60).padStart(2,'0')}`;
+        if(left<=0){ const nx=(pi+1)%c.P.length; if(nx===0){ done++; if(el>=mins*60){ finish(true); closeSheet(); renderToday(); return; } } phase(nx); } else $('#brS',sh).textContent=left; }, 1000); }; }); }
 /* ---------- 몸 변화 사진: IndexedDB(gym-photos)에만 저장, 긴 변 1000px JPEG로 줄여요. 처음↔최근 밀어서 비교 ---------- */
 const PH={db:null};
 function phDb(){ if(PH.db) return Promise.resolve(PH.db); return new Promise((ok, no) => { const r=indexedDB.open('gym-photos', 1); r.onupgradeneeded=() => r.result.createObjectStore('p', {keyPath:'id'}); r.onsuccess=() => { PH.db=r.result; ok(PH.db); }; r.onerror=() => no(r.error); }); }
@@ -1557,6 +1586,7 @@ function openBody(){ const s=settings;
 const gDays=() => new Set(S.logs.map(l => l.date)).size, gGood=() => S.cam.reduce((a,c) => a+(c.good||0), 0), gVol=() => S.logs.reduce((a,l) => a+(l.vol||0), 0);
 const gHour=f => S.logs.some(l => l.start && f(new Date(l.start).getHours()));
 const GYM_BADGES=[
+  {id:'breath10', g:'숨', n:'숨 고르기', d:'호흡 코치 10번', ok:() => Object.values(LS.get('breath',{n:{}}).n||{}).reduce((a,b) => a+b,0)>=10, p:() => [Object.values(LS.get('breath',{n:{}}).n||{}).reduce((a,b) => a+b,0), 10]},
   {id:'mob10', g:'풀', n:'유연한 하루', d:'몸 풀기 코스 10번', ok:() => Object.values(LS.get('mob',{})).reduce((a,b) => a+b,0)>=10, p:() => [Object.values(LS.get('mob',{})).reduce((a,b) => a+b,0), 10]},
   {id:'lvmid', g:'중', n:'중급 근력', d:'근력 수준에서 중급 하나 이상', ok:() => Object.keys(LV_STD).some(k => { const x=lvFor(k); return x&&!x.none&&x.i>=2; })},
   {id:'flex3', g:'유', n:'유연성 점검 3번', d:'유연성 점검을 세 날 기록', ok:() => LS.get('flex',[]).length>=3, p:() => [LS.get('flex',[]).length, 3]},
