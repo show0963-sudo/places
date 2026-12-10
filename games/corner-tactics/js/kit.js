@@ -267,6 +267,28 @@ const B = {
     const sun = mesh(new THREE.IcosahedronGeometry(0.16, 1), glowM(0xffd060), 0.62, 0, 0); const moon = mesh(new THREE.TorusGeometry(0.13, 0.05, 6, 14, Math.PI * 1.3), glowM(0x9ab0ff), -0.62, 0, 0); r.add(sun); r.add(moon);
     g.position.set(0, 0.5, -0.62); if(k.big) g.scale.setScalar(1.5);
     g.userData.efx = t => { r.rotation.z = t * 0.35; sun.scale.setScalar(1 + Math.sin(t * 3) * 0.15); }; return { bone: 'chest', obj: g, glint: true }; },
+  // 동그란 안경: 금테 두 알과 코받침
+  glasses: (k) => { const g = new THREE.Group(); const m = M(k.c || 0xd8b060, { metalness: 0.7, roughness: 0.3 }); const gl = new THREE.MeshStandardMaterial({ color: 0xdff0ff, transparent: true, opacity: 0.35, roughness: 0.05, metalness: 0.2 });
+    if(k.half){ for(const sd of [-1, 1]){ g.add(mesh(new THREE.BoxGeometry(0.2, 0.02, 0.02), m, sd * 0.15, 0.39, 0.6)); g.add(mesh(new THREE.BoxGeometry(0.2, 0.02, 0.02), m, sd * 0.15, 0.3, 0.6)); g.add(mesh(new THREE.BoxGeometry(0.02, 0.1, 0.02), m, sd * 0.25, 0.345, 0.6)); g.add(mesh(new THREE.PlaneGeometry(0.19, 0.08), gl, sd * 0.15, 0.345, 0.602)); g.add(mesh(new THREE.BoxGeometry(0.02, 0.02, 0.42), m, sd * 0.27, 0.39, 0.39, 0, sd * 0.3, 0)); }
+      g.add(mesh(new THREE.BoxGeometry(0.1, 0.02, 0.02), m, 0, 0.37, 0.61)); const ch = mesh(new THREE.TorusGeometry(0.42, 0.006, 3, 20, Math.PI), M(0xd8b060), 0, 0.12, 0.3); ch.rotation.x = 0.4; ch.rotation.z = Math.PI; g.add(ch); return { bone: 'head', obj: g }; }
+    for(const sd of [-1, 1]){ g.add(mesh(new THREE.TorusGeometry(0.11, 0.018, 5, 16), m, sd * 0.16, 0.42, 0.58)); g.add(mesh(new THREE.CircleGeometry(0.1, 14), gl, sd * 0.16, 0.42, 0.585)); g.add(mesh(new THREE.BoxGeometry(0.02, 0.02, 0.4), m, sd * 0.28, 0.43, 0.38, 0, sd * 0.35, 0)); }
+    g.add(mesh(new THREE.TorusGeometry(0.04, 0.015, 4, 8, Math.PI), m, 0, 0.44, 0.6)); return { bone: 'head', obj: g }; },
+  // 학자 모자: 머리를 덮는 둥근 모자 위 네모 판, 금빛 술
+  scholarcap: (k) => { const g = new THREE.Group(); const m = M(k.c || 0x2a3a6a, { roughness: 0.8 }); const t = M(k.c2 || 0xe8b840, { metalness: 0.5, roughness: 0.4 });
+    const dome = mesh(new THREE.SphereGeometry(0.66, 16, 8, 0, Math.PI * 2, 0, Math.PI * 0.5), m, 0, 0.6, -0.04); dome.scale.set(1, 0.58, 1.02); g.add(dome); g.add(mesh(new THREE.CylinderGeometry(0.67, 0.67, 0.12, 16), m, 0, 0.62, -0.04));
+    const board = mesh(new THREE.BoxGeometry(1.2, 0.06, 1.2), m, 0, 1.0, -0.04, 0, Math.PI / 4, 0); g.add(board); g.add(mesh(new THREE.CylinderGeometry(0.06, 0.06, 0.05, 8), t, 0, 1.05, -0.04));
+    const cord = mesh(new THREE.BoxGeometry(0.02, 0.02, 0.6), t, 0.2, 1.04, 0.18, 0, -Math.PI / 4, 0); g.add(cord); const tas = mesh(new THREE.ConeGeometry(0.06, 0.3, 6), t, 0.42, 0.87, 0.38); tas.rotation.x = Math.PI; g.add(tas); return { bone: 'head', obj: g }; },
+  // 떠도는 책: 몸 둘레를 천천히 도는 펼친 책들, 책장이 팔락여요
+  bookorbit: (k) => { const piv = new THREE.Group(); piv.position.y = k.y || 1.3; const n = k.n || 3; const books = []; const cols = k.cols || [0x8a3a3a, 0x3a5a8a, 0x4a7a4a, 0x8a6a2a];
+    for(let i = 0; i < n; i++){ const a = i / n * Math.PI * 2; const b = new THREE.Group(); b.position.set(Math.cos(a) * (k.r || 0.75), 0, Math.sin(a) * (k.r || 0.75));
+      const cv = M(cols[i % cols.length]); const pg = M(0xf6eedc); for(const sd of [-1, 1]){ const h = new THREE.Group(); h.rotation.z = sd * 0.35; h.add(mesh(new THREE.BoxGeometry(0.2, 0.02, 0.28), cv, sd * 0.1, 0, 0)); h.add(mesh(new THREE.BoxGeometry(0.18, 0.03, 0.26), pg, sd * 0.09, 0.02, 0)); b.add(h); }
+      const leaf = mesh(new THREE.PlaneGeometry(0.17, 0.25), pg, 0, 0.04, 0, -Math.PI / 2); leaf.material.side = THREE.DoubleSide; b.add(leaf); b.userData.leaf = leaf; piv.add(b); books.push(b); }
+    if(k.big) piv.scale.setScalar(1.5); piv.userData.efx = t => { piv.rotation.y = t * (k.spin || 0.6); books.forEach((b, i) => { b.position.y = Math.sin(t * 1.6 + i * 2) * 0.08; b.rotation.y = -piv.rotation.y; b.userData.leaf.rotation.z = Math.sin(t * 3 + i) * 1.4; }); }; return { wrap: true, obj: piv, glint: true }; },
+  // 책 배낭: 등에 끈으로 묶은 두꺼운 책 더미와 깃펜
+  bookpack: (k) => { const g = new THREE.Group(); const cols = [0x7a2a2a, 0x2a4a7a, 0x3a6a3a, 0x8a6a2a];
+    for(let i = 0; i < 4; i++){ g.add(mesh(new THREE.BoxGeometry(0.48 - i * 0.04, 0.12, 0.34), M(cols[i]), (i % 2 ? 0.03 : -0.03), -0.2 + i * 0.13, 0)); g.add(mesh(new THREE.BoxGeometry(0.44 - i * 0.04, 0.1, 0.3), M(0xf2e8d4), (i % 2 ? 0.05 : -0.01), -0.2 + i * 0.13, 0.025)); }
+    g.add(mesh(new THREE.BoxGeometry(0.05, 0.62, 0.38), M(0x5a3a22), 0, 0.0, 0)); const q = mesh(new THREE.ConeGeometry(0.04, 0.5, 5), M(k.c || 0xf4f0e8), 0.18, 0.4, 0.05, 0, 0, -0.3); g.add(q);
+    g.position.set(0, 0.05, -0.42); return { bone: 'chest', obj: g }; },
 };
 
 export function addKit(root, wrap, kit, glints){
