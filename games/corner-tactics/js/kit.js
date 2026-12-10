@@ -282,14 +282,14 @@ const B = {
   // 별 그물: 등에 둘러멘 그물 자루, 안에서 작은 별들이 반짝여요
   starnet: (k) => { const g = new THREE.Group(); const m = M(k.c || 0x9ab8d8, { roughness: 0.9 }); m.wireframe = true; const sack = mesh(new THREE.SphereGeometry(0.34, 8, 6), m, 0, -0.05, 0); sack.scale.set(1, 1.2, 0.8); g.add(sack);
     const stars = []; for(let i = 0; i < 5; i++){ const st = mesh(new THREE.OctahedronGeometry(0.07, 0), glowM(k.c2 || 0xfff0a0), (Math.random() - 0.5) * 0.35, -0.05 + (Math.random() - 0.5) * 0.4, (Math.random() - 0.5) * 0.2); g.add(st); stars.push(st); }
-    g.add(mesh(new THREE.CylinderGeometry(0.03, 0.03, 0.9, 5), M(0x6a4a2a), 0.12, 0.25, 0.05, 0, 0, -0.4)); g.position.set(0, 0.05, -0.48);
+    g.add(mesh(new THREE.CylinderGeometry(0.03, 0.03, 0.9, 5), M(0x6a4a2a), 0.12, 0.25, 0.05, 0, 0, -0.4)); g.position.set(0.3, 0.12, -0.46); g.rotation.z = -0.25; g.scale.setScalar(1.2);
     g.userData.efx = t => { stars.forEach((s, i) => { s.rotation.y = t * 2 + i; s.scale.setScalar(0.8 + Math.sin(t * 3 + i * 1.7) * 0.3); }); }; return { bone: 'chest', obj: g, glint: true }; },
   // 지느러미 볏: 머리 위 물고기 지느러미(작게 옵션)
   finhead: (k) => { const g = new THREE.Group(); const m = M(k.c || 0x3a7a9a, { roughness: 0.5 }); m.side = THREE.DoubleSide; const m2 = M(k.c2 || 0x9fe0ff, { emissive: k.c2 || 0x9fe0ff, emissiveIntensity: 0.3 }); m2.side = THREE.DoubleSide;
     const sh = new THREE.Shape(); sh.moveTo(-0.45, 0); sh.quadraticCurveTo(-0.3, 0.7, 0.35, 0.62); sh.quadraticCurveTo(0.2, 0.3, 0.45, 0); sh.lineTo(-0.45, 0); const fin = mesh(new THREE.ShapeGeometry(sh), m, 0, 0.92, -0.05, 0, Math.PI / 2, 0); g.add(fin);
     for(let i = 0; i < 4; i++){ g.add(mesh(new THREE.BoxGeometry(0.02, 0.4 - i * 0.06, 0.02), m2, 0.01, 1.1, -0.3 + i * 0.2, (i - 1.5) * 0.25, 0, 0)); }
     for(const sd of [-1, 1]){ const side = mesh(new THREE.ShapeGeometry(sh), m, sd * 0.58, 0.35, -0.1, 0, sd * Math.PI / 2 + sd * 0.4, sd * 0.2); side.scale.setScalar(0.45); g.add(side); }
-    if(k.small) g.scale.setScalar(0.8); return { bone: 'head', obj: g }; },
+    if(k.small) g.scale.setScalar(0.8); if(k.big){ g.scale.setScalar(1.3); g.position.y = -0.12; } return { bone: 'head', obj: g }; },
   // 해파리 갓: 머리를 덮는 반투명 해파리 종, 늘어진 촉수가 흔들려요
   jellybell: (k) => { const g = new THREE.Group(); const bm = new THREE.MeshStandardMaterial({ color: k.c || 0xd8a8ff, emissive: k.c || 0xd8a8ff, emissiveIntensity: 0.35, transparent: true, opacity: 0.6, roughness: 0.2, side: THREE.DoubleSide });
     const bell = mesh(new THREE.SphereGeometry(0.78, 18, 10, 0, Math.PI * 2, 0, Math.PI * 0.55), bm, 0, 0.55, -0.02); bell.scale.y = 0.85; g.add(bell); g.add(mesh(new THREE.TorusGeometry(0.66, 0.05, 6, 24), glowM(k.c2 || 0x9fe0ff), 0, 0.55, -0.02, Math.PI / 2, 0, 0));
