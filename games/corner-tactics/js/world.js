@@ -240,6 +240,14 @@ export function buildWorld(act, maps, art){
       const pool = new THREE.Mesh(new THREE.CircleGeometry(1.3, 20), new THREE.MeshBasicMaterial({ color: 0x8ad8ff, transparent: true, opacity: 0.5, depthWrite: false })); pool.rotation.x = -Math.PI / 2; pool.position.set(2.2, 0.05, 1.2); gg.add(pool);
       gg.position.set(spot.x, TOPY, spot.z); g.add(gg); W.glassspire = { pool }; }
   }
+  W.obs = null;
+  if(act === 31){ // 유성우 천문대: 길에서 먼 곳에 둥근 돔 천문대, 위로 별똥별이 지나가요
+    const spot = tiles.filter(t => !t.edge && t.c >= 6 && t.c <= COLS - 11 && t.r >= 4 && t.r <= ROWS - 5 && (t.kind === 'grass' || t.kind === 'meadow') && !nodes.some(n => Math.abs(n.c - t.c) + Math.abs(n.r - t.r) <= 1)).sort((a, b) => b.dd - a.dd)[0];
+    if(spot){ spot.kind = 'built'; const gg = new THREE.Group(); const st = new THREE.MeshStandardMaterial({ color: 0xd8d4e4, roughness: 0.8, flatShading: true }); const dm = new THREE.MeshStandardMaterial({ color: 0x6a6a9a, roughness: 0.5, metalness: 0.3, flatShading: true }); const br = new THREE.MeshStandardMaterial({ color: 0xc8963a, metalness: 0.6, roughness: 0.3 });
+      const c = new THREE.Mesh(new THREE.CylinderGeometry(1.3, 1.4, 1.6, 14), st); c.position.y = 0.8; c.castShadow = true; gg.add(c); const dome = new THREE.Group(); dome.position.y = 1.6; gg.add(dome); dome.add(new THREE.Mesh(new THREE.SphereGeometry(1.3, 16, 8, 0.3, Math.PI * 2 - 0.6, 0, Math.PI / 2), dm)); const tb = new THREE.Mesh(new THREE.CylinderGeometry(0.15, 0.25, 2, 10), br); tb.position.set(0, 0.8, 0.5); tb.rotation.x = 0.7; dome.add(tb);
+      const streaks = []; for(let i = 0; i < 3; i++){ const m = new THREE.Mesh(new THREE.CylinderGeometry(0, 0.06, 1.8, 5), new THREE.MeshBasicMaterial({ color: 0xfff0b0, transparent: true, opacity: 0, depthWrite: false })); m.rotation.z = Math.PI / 2 + 0.5; gg.add(m); streaks.push({ m, k: -i * 0.7 }); }
+      gg.position.set(spot.x, TOPY, spot.z); g.add(gg); W.obs = { dome, streaks }; }
+  }
   W.aurora = null;
   if(act === 30){ // 오로라 빙하 정상: 길에서 먼 곳에 하얀 빙하 봉우리, 위로 흐르는 초록·보랏빛 오로라 띠
     const spot = tiles.filter(t => !t.edge && t.c >= 6 && t.c <= COLS - 11 && t.r >= 4 && t.r <= ROWS - 5 && (t.kind === 'grass' || t.kind === 'meadow') && !nodes.some(n => Math.abs(n.c - t.c) + Math.abs(n.r - t.r) <= 1)).sort((a, b) => b.dd - a.dd)[0];
@@ -488,6 +496,7 @@ export function updateWorld(dt, sideW, botFrac = 0){
   if(W.lh) W.lh.rotation.y = W.t * 0.6;
   if(W.mir){ W.mir.gl.emissiveIntensity = 0.35 + Math.sin(W.t * 1.5) * 0.15; W.mir.top.rotation.y = W.t; for(const s of W.mir.shards){ const u = s.userData; const a = u.a + W.t * 0.3; s.position.set(Math.cos(a) * u.r, u.y + Math.sin(W.t * 1.2 + u.a) * 0.15, Math.sin(a) * u.r); s.rotation.y = W.t * 2; } }
   if(W.dome){ W.dome.glow.material.opacity = 0.55 + Math.sin(W.t * 1.2) * 0.15; W.dome.fls.forEach((f, i) => { f.scale.setScalar(1 + Math.sin(W.t * 2 + i) * 0.2); }); }
+  if(W.obs){ W.obs.dome.rotation.y = Math.sin(W.t * 0.3) * 0.8; for(const S2 of W.obs.streaks){ S2.k += 0.012; if(S2.k > 1) S2.k = -0.6 - Math.random(); const k = Math.max(0, S2.k); S2.m.position.set(-3 + k * 6, 5 - k * 2.5, -1.5); S2.m.material.opacity = S2.k < 0 ? 0 : Math.sin(k * Math.PI) * 0.9; } }
   if(W.aurora) for(const R of W.aurora.ribbons){ const pa = R.rb.geometry.attributes.position; for(let i = 0; i < pa.count; i++){ const x = R.base[i * 3]; pa.array[i * 3 + 2] = R.base[i * 3 + 2] + Math.sin(x * 0.8 + W.t * 1.2 + R.ph) * 0.6; pa.array[i * 3 + 1] = R.base[i * 3 + 1] + Math.sin(x * 0.5 + W.t * 0.7 + R.ph) * 0.25; } pa.needsUpdate = true; R.rb.material.opacity = 0.5 + Math.sin(W.t * 0.9 + R.ph) * 0.15; }
   if(W.glassspire){ W.glassspire.pool.material.opacity = 0.3 + Math.sin(W.t * 1.5) * 0.2; W.glassspire.pool.scale.setScalar(1 + Math.sin(W.t * 2) * 0.05); }
   if(W.festlan){ for(const n of W.festlan.lans){ const u = n.userData; const k = (W.t * 0.08 + u.a / 6.28) % 1; n.position.set(Math.cos(u.a + W.t * 0.2) * u.r, 3.5 + k * 6, Math.sin(u.a + W.t * 0.2) * u.r); n.material.opacity = Math.sin(k * Math.PI); } }
