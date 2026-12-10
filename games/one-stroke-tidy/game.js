@@ -641,6 +641,7 @@ function win(){
     addStarUp(prev, stars);
     addUbank();
     addSeq(cur.wi, cur.li);
+    addEye(prev, stars);
     if(save.fav && save.fav[id]){ save.stats.favReplays = (save.stats.favReplays || 0) + 1; if(save.stats.favReplays >= 10) grant('favReplay10'); unlockedNow.push(`♥ 즐겨찾는 방을 또 정리했어요 (${save.stats.favReplays}번째)`); }
     if(!(cur.wi === 0 && cur.li < 3)){ const tg = targetT(L); save.fast = save.fast || {};
       if(secs <= tg){ if(!save.fast[id]){ save.fast[id] = 1; const n = Object.keys(save.fast).length; save.stats.fastRooms = n; unlockedNow.push(`⚡ 번개 목표 ${tg}초 안에 정리! (${n}번째 배지)`); if(n % 6 === 0){ save.hints++; unlockedNow.push('번개 배지 6개마다 힌트 +1'); } if(n >= 20) grant('bolt20'); } }
@@ -838,6 +839,8 @@ const ACH = [
   {id:'clock5', name:'네 시간의 정리', desc:'방을 정리한 시간을 모두 더해 4시간을 채워요'},
   {id:'starUp1', name:'다시 해 볼래요', desc:'예전에 정리한 방을 다시 해서 별을 늘려요'},
   {id:'starUp20', name:'별 모으는 완벽주의', desc:'다시 정리해 별을 늘린 방이 누적 20번이에요'},
+  {id:'eye1', name:'첫눈에 반짝', desc:'처음 정리하는 방을 단번에 별 셋으로 끝내요'},
+  {id:'eye30', name:'보자마자 정리', desc:'처음 정리하는 방을 별 셋으로 끝낸 게 누적 30번이에요'},
   {id:'seq1', name:'차례차례', desc:'한 세계의 방을 번호 순서대로 4개 이어서 정리해요'},
   {id:'seq10', name:'한 줄로 쭉', desc:'차례차례 정리를 누적 10번 마쳐요'},
   {id:'ubank1', name:'첫 저금', desc:'되돌리기를 남긴 채 방을 정리해 저금통에 넣어요'},
@@ -1586,6 +1589,10 @@ function addClock(){ const m = (save.stats.time || 0) / 60, i = CLOCK_MARKS.filt
 const STARUP_N = 4;
 function addStarUp(prev, stars){ if(!prev || stars <= prev) return; const n = save.stats.starUps = (save.stats.starUps || 0) + 1; grant('starUp1'); if(n >= 20) grant('starUp20');
   if(n % STARUP_N === 0){ save.hints++; unlockedNow.push(`🌟 별 올리기 ${prev} → ${stars} · ${n}번째라 힌트 +1`); } else unlockedNow.push(`🌟 별 올리기 ${prev} → ${stars} (힌트까지 ${STARUP_N - n % STARUP_N}번)`); }
+// 첫눈에 별 셋: 처음 깨는 일반 방을 별 셋으로 끝내면 하나씩. EYE_N번마다 힌트 +1
+const EYE_N = 5;
+function addEye(prev, stars){ if(prev || stars < 3) return; const n = save.stats.firstSight = (save.stats.firstSight || 0) + 1; grant('eye1'); if(n >= 30) grant('eye30');
+  if(n % EYE_N === 0){ save.hints++; unlockedNow.push(`👀 첫눈에 별 셋 ${n}번째! 힌트 +1`); } else unlockedNow.push(`👀 첫눈에 별 셋 (힌트까지 ${EYE_N - n % EYE_N}번)`); }
 // 차례차례: 같은 세계의 방을 바로 다음 번호로 이어서 정리. SEQ_N개 이으면 힌트 +1
 const SEQ_N = 4;
 function addSeq(wi, li){ const q = save.seq && save.seq.w === wi && save.seq.li === li - 1 ? save.seq : {w:wi, li, n:0}; q.li = li; q.n++; save.seq = q;
