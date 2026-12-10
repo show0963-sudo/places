@@ -654,6 +654,7 @@ function win(){
     addGrit();
     addClimb();
     addCalm();
+    addSeven(secs);
     if(save.fav && save.fav[id]){ save.stats.favReplays = (save.stats.favReplays || 0) + 1; if(save.stats.favReplays >= 10) grant('favReplay10'); unlockedNow.push(`♥ 즐겨찾는 방을 또 정리했어요 (${save.stats.favReplays}번째)`); }
     if(!(cur.wi === 0 && cur.li < 3)){ const tg = targetT(L); save.fast = save.fast || {};
       if(secs <= tg){ if(!save.fast[id]){ save.fast[id] = 1; const n = Object.keys(save.fast).length; save.stats.fastRooms = n; unlockedNow.push(`⚡ 번개 목표 ${tg}초 안에 정리! (${n}번째 배지)`); if(n % 6 === 0){ save.hints++; unlockedNow.push('번개 배지 6개마다 힌트 +1'); } if(n >= 20) grant('bolt20'); } }
@@ -862,6 +863,8 @@ const ACH = [
   {id:'route1', name:'다른 길도 있어요', desc:'정리해 본 방을 지난 최고 기록과 다른 길로 정리해요'},
   {id:'route20', name:'길 찾기 탐험가', desc:'새 길로 정리한 방이 20개예요'},
   {id:'grit1', name:'다시 해 보자', desc:'처음부터 다시를 3번 넘게 누르고도 끝내 방을 정리해요'},
+  {id:'seven1', name:'행운의 7초', desc:'정리 시간이 7초, 17초, 27초…처럼 끝자리 7초로 끝나요'},
+  {id:'seven21', name:'일곱 빛깔 행운', desc:'끝자리 7초 정리를 누적 21번 해요'},
   {id:'calm1', name:'사뿐사뿐', desc:'벽이나 막힌 칸에 한 번도 안 부딪히고 5판 이어 정리해요'},
   {id:'calm25', name:'고양이 걸음', desc:'부딪히지 않고 이어 정리한 판이 한 번에 25판'},
   {id:'climb1', name:'한 계단씩', desc:'점점 큰 방을 4판 이어서 정리해요'},
@@ -1652,6 +1655,9 @@ function addRoute(id){ const old = save.ghosts && save.ghosts[id]; if(!old || !o
 const GRIT_MIN = 3, GRIT_N = 3; // 끈기: 처음부터 다시를 3번 이상 누르고도 끝내 정리한 판. 3판마다 힌트 +1
 function addGrit(){ if(restarts < GRIT_MIN) return; const n = save.stats.grits = (save.stats.grits || 0) + 1; save.stats.gritBest = Math.max(save.stats.gritBest || 0, restarts); grant('grit1'); if(n >= 15) grant('grit15');
   if(n % GRIT_N === 0){ save.hints++; unlockedNow.push(`💪 끈기! ${restarts}번 다시 하고 끝내 정리했어요 · 힌트 +1 (${n}판째)`); } else unlockedNow.push(`💪 끈기! ${restarts}번 다시 하고 끝내 정리했어요 (힌트까지 ${GRIT_N - n % GRIT_N}판)`); }
+const SEVEN_N = 3; // 행운의 7초: 정리 시간(초)의 끝자리가 7이면 행운 한 장. 3장마다 힌트 +1
+function addSeven(secs){ const s = Math.floor(secs); if(s % 10 !== 7) return; const n = save.stats.sevens = (save.stats.sevens || 0) + 1; grant('seven1'); if(n >= 21) grant('seven21');
+  if(n % SEVEN_N === 0){ save.hints++; unlockedNow.push(`🍀 행운의 7초! ${s}초에 정리했어요 · 힌트 +1 (${n}번째)`); } else unlockedNow.push(`🍀 행운의 7초! ${s}초에 정리했어요 (힌트까지 ${SEVEN_N - n % SEVEN_N}번)`); }
 const CALM_N = 5; // 조심 걸음: 막힌 칸·벽에 한 번도 안 부딪히고 정리한 판을 이어 가요. 5판마다 힌트 +1, 부딪히면 처음부터
 function addCalm(){ const q = save.calm = save.calm || {n:0, best:0};
   if(bumpN > 0){ if(q.n >= 3) unlockedNow.push(`🐾 조심 걸음이 ${q.n}판에서 끊겼어요 (부딪힘 ${bumpN}번)`); q.n = 0; return; }
@@ -1953,5 +1959,5 @@ $('mkGallery').onclick = () => { audio(); sfx('ui'); openGallery(); };
 { const q = new URLSearchParams(location.search).get('room'), d = q && mkDecode(q); if(d){ const Lv = mkLevel(d), sol = window.OSGen ? OSGen.solve(Lv, [Lv.start], 300000) : null; if(sol){ Lv.solution = [Lv.start].concat(sol); setTimeout(() => startLevel(0, 0, false, {L:Lv, guest:true, code:q}), 300); } } }
 if(window.GameRank) GameRank.init('one-stroke').then(r => { if(!r) return; showOnly('scrRank'); if(r.error) toastTip(r.error); });
 requestAnimationFrame(loop);
-window.__os = {get bfly(){ return bfly; }, startRev, startDark, startWeekly, weeklyLevel, canReverse, get maker(){ return makerState; }, openMaker, openGallery, catRooms, playCode, mkDecode, sfx, stepSound, get state(){ return state; }, canEnter, tryMove, headCell, get done(){ return stepsDone() >= totalNeeded(); }, get L(){ return L; }, get stamps(){ return stamps; }, get ghost(){ return ghost; }, stampState, get path(){ return path; }, get save(){ return save; }, start:(w, l, d) => startLevel(w, l, d), solve:() => { const sol = L.solution; for(let i = path.length; i < sol.length; i++){ if(L.cells.get(sol[i - 1]).portal !== undefined && L.cells.get(sol[i - 1]).pair === sol[i] && path[path.length - 1] === sol[i]) continue; tryMove(sol[i]); } }, gen:generate, getLevel, hint, completeFrom};
+window.__os = {setStart(v){ startT = v; }, get bfly(){ return bfly; }, startRev, startDark, startWeekly, weeklyLevel, canReverse, get maker(){ return makerState; }, openMaker, openGallery, catRooms, playCode, mkDecode, sfx, stepSound, get state(){ return state; }, canEnter, tryMove, headCell, get done(){ return stepsDone() >= totalNeeded(); }, get L(){ return L; }, get stamps(){ return stamps; }, get ghost(){ return ghost; }, stampState, get path(){ return path; }, get save(){ return save; }, start:(w, l, d) => startLevel(w, l, d), solve:() => { const sol = L.solution; for(let i = path.length; i < sol.length; i++){ if(L.cells.get(sol[i - 1]).portal !== undefined && L.cells.get(sol[i - 1]).pair === sol[i] && path[path.length - 1] === sol[i]) continue; tryMove(sol[i]); } }, gen:generate, getLevel, hint, completeFrom};
 })();
