@@ -1382,7 +1382,7 @@ function fitCardHtml(){ const L=S.fit, last=L[L.length-1];
   return `<div class="card ft-card"><div class="spread"><h2>기초 체력 측정 ${tip('도구 없이 하는 4가지 측정이에요. 막대의 세로 선이 내 나이·성별에 맞춘 대략적인 "좋음" 기준이에요(정식 체력 검사 기준은 아니에요). 4~6주마다 같은 방법으로 재면 변화가 보여요. 아프면 멈추고, 이 기기에만 저장돼요.')}</h2><button class="btn sm primary" id="ftAdd">${ico('plus')}재기</button></div>
     ${L.length?`${sc!=null?`<div class="ft-sc"><b>${sc}<em>점</em></b><span>${fmtDay(last.date)}${prev!=null?` · 지난번 ${prev}점 ${sc>prev?'▲':sc<prev?'▼':''}`:''}${age>=42?' · <b>다시 잴 때가 됐어요</b>':''}</span></div>`:''}<div class="ft-rows">${rows}</div>
       ${weak.length?`<div class="fx-weak">${weak.map(w => `<div class="fx-w"><b>${w.f.part}</b><span>${w.f.mv.filter(k => EXK[k]).map(k => `<button class="chip" data-move="${k}">${esc(EXK[k].n)}</button>`).join('')}</span></div>`).join('')}</div>`:''}`
-      :'<p class="small muted" style="margin:6px 0 0">10분이면 재요. 타이머가 함께 있어요. 재 두면 어느 쪽을 더 키우면 좋을지 알려 주고, 다음부터 변화를 보여 줘요.</p>'}</div>`; }
+      :'<p class="small muted" style="margin:6px 0 0">10분이면 재요. 타이머가 함께 있어요. 재 두면 어느 쪽을 더 키우면 좋을지 알려 주고, 다음부터 변화를 보여 줘요.</p>'}${fitxHtml()}</div>`; }
 function fitSheet(){ const d=today(), st={iv:null};
   openSheet(`<h2>기초 체력 측정</h2><p class="sub">${fmtDay(d)} · 몸을 3~5분 데운 뒤, 측정 사이에 1~2분 쉬어요. 못 한 칸은 비워 둬요</p><div class="fx-form">${FIT.map(f => { const r=[...S.fit].reverse().find(x => x[f.k]!=null);
     return `<label class="f"><span class="lt">${f.n} (${f.u})</span><small class="muted">${f.how}</small><span class="ft-in"><input type="number" inputmode="numeric" min="0" max="${f.max}" data-ft="${f.k}" placeholder="${r?'지난번 '+r[f.k]:''}">${f.tm?`<button type="button" class="btn sm" data-ftt="${f.k}">${ico('timer')}${f.tm==='down30'?'30초':'재기'}</button>`:''}</span></label>`; }).join('')}</div>
@@ -2052,6 +2052,39 @@ function romRun(k, side){ if(romState) return; const T=ROM.find(t => t.k===k); i
   draw(); }
 function romArcD(a0, R, a1, full){ full=full||a1; const sc=270/Math.max(full,1), p=d => { const t=(-225+d*sc)*Math.PI/180; return `${(R*Math.cos(t)).toFixed(1)} ${(R*Math.sin(t)).toFixed(1)}`; }; if(a1-a0<.5) return ''; return `M ${p(a0)} A ${R} ${R} 0 ${(a1-a0)*sc>180?1:0} 1 ${p(a1)}`; }
 window.__rom={st:() => romState};
+/* ---------- 7가지 체력 지도(기초 체력 측정 카드 안): 폰 도구·기록에 흩어진 값을 7가지(근력·순발력·균형·코어·유연성·반응·심폐)로 0~100 환산, 레이더+달마다 남기기. gym.fit [{d, v{k:점수}}] ---------- */
+const FITX=[['str','근력'],['pow','순발력'],['bal','균형'],['core','코어'],['flex','유연성'],['rea','반응'],['car','심폐']];
+const fitxC=v => Math.max(0, Math.min(100, Math.round(v)));
+function fitxScores(){ const f=settings.sex==='f', out={};
+  const L=Object.keys(LV_STD).map(lvFor).filter(x => x&&!x.none); const man=k => { const r=[...S.fit].reverse().find(x => x[k]!=null); return r?{v:r[k], p:Math.min(100, fitPct(FIT.find(f => f.k===k), r[k]))}:null; };
+  const pu=man('pu'); out.str=L.length?{v:fitxC(L.reduce((a,x) => a+((x.i+1)+x.frac)/5*100,0)/L.length), t:`${L.length}가지 동작 수준`}:pu?{v:pu.p, t:`팔굽혀펴기 ${pu.v}회`}:{go:'lv', t:'팔굽혀펴기 측정이나 스쿼트·벤치 기록으로 채워져요'};
+  const j=LS.get('jump',{best:0}); out.pow=j.best?{v:fitxC(((j.best/(f?.75:1))-10)/50*100), t:`제자리 점프 ${j.best}cm`}:{go:'jp', t:'폰 점프로 재요'};
+  const b=LS.get('bsway',{best:{}}), bv=Object.values(b.best||{}); const mb=man('bal'); out.bal=bv.length?{v:fitxC(bv.reduce((a,x) => a+x,0)/bv.length), t:`폰 균형 ${bv.length}가지 자세 평균`}:mb?{v:mb.p, t:`눈 감고 한 발 ${mb.v}초`}:{go:'bs', t:'폰 균형 재기로 재요'};
+  const p=LS.get('plankc',{best:0}), mp=man('pl'), ps=Math.max(p.best||0, mp?mp.v:0); out.core=ps?{v:fitxC(ps/120*100), t:`플랭크 ${hms(ps)}`}:{go:'pk', t:'폰 플랭크 코치로 재요'};
+  const r=LS.get('rom',{}), rv=[]; ROM.forEach(t => { const d=r[t.k]; if(!d) return; ['L','R'].forEach(sd => { if(d[sd]!=null) rv.push(Math.min(1, d[sd]/t.norm)*100); }); });
+  out.flex=rv.length?{v:fitxC(rv.reduce((a,x) => a+x,0)/rv.length), t:`가동 범위 ${rv.length}곳`}:{go:'rom', t:'폰 가동 범위로 재요'};
+  const q=LS.get('react',{best:0}); out.rea=q.best?{v:fitxC((400-q.best)/2), t:`반응 ${q.best}ms`}:{go:'rt', t:'반응 속도 재기로 재요'};
+  const h=rhrStat(), bpm=h?Math.round(h.now7||h.last.bpm):0; out.car=bpm?{v:fitxC((90-bpm)*2.5), t:`쉬는 심박 ${bpm}회/분`}:{go:'hr', t:'쉬는 심박을 재요'};
+  return FITX.map(([k,n]) => Object.assign({k,n}, out[k])); }
+function fitxRadar(A, B){ const N=A.length, R=74, pt=(i,v) => { const a=-Math.PI/2+i*2*Math.PI/N, rr=R*(v||0)/100; return `${(rr*Math.cos(a)).toFixed(1)},${(rr*Math.sin(a)).toFixed(1)}`; };
+  const ring=[25,50,75,100].map(v => `<polygon points="${A.map((_,i) => pt(i,v)).join(' ')}" fill="none" stroke="var(--line-soft)" stroke-width="1"/>`).join('');
+  const lab=A.map((x,i) => { const a=-Math.PI/2+i*2*Math.PI/N; return `<text x="${(92*Math.cos(a)).toFixed(1)}" y="${(92*Math.sin(a)+4).toFixed(1)}" text-anchor="middle" font-size="11" fill="var(--txt-2)">${x.n}</text>`; }).join('');
+  const poly=(L,cls) => `<polygon class="${cls}" points="${L.map((x,i) => pt(i,x.v==null?0:x.v)).join(' ')}"/>`;
+  return `<svg class="fit-radar" viewBox="-110 -105 220 210" aria-hidden="true">${ring}${B?poly(B,'fit-old'):''}${poly(A,'fit-now')}${lab}</svg>`; }
+function fitxHtml(){ let L; try{ L=fitxScores(); }catch(er){ return ''; } const have=L.filter(x => x.v!=null); if(!have.length) return '';
+  const all=Math.round(have.reduce((a,x) => a+x.v,0)/have.length), H=LS.get('fitx',[]), prev=H.length?H[H.length-1]:null, prevL=prev?L.map(x => ({n:x.n, v:prev.v[x.k]})):null;
+  const lowest=have.slice().sort((a,b) => a.v-b.v)[0], due=!prev||(Date.now()-parseYmd(prev.d).getTime())/864e5>=28;
+  const rows=L.map(x => { const d=prev&&prev.v[x.k]!=null&&x.v!=null?x.v-prev.v[x.k]:null;
+    return `<div class="fit-row"><span>${x.n}</span>${x.v!=null?`<i class="fit-bar"><u style="width:${Math.max(3,x.v)}%"></u></i><b>${x.v}${d?`<em class="${d>0?'up':'dn'}">${d>0?'+':''}${d}</em>`:''}</b>`:`<button class="chip fit-go" data-fit="${x.go}">재기</button>`}<small>${esc(x.t)}</small></div>`; }).join('');
+  return `<div class="fit-card"><h3 class="fit-h">7가지 체력 지도 ${tip('폰 도구와 운동 기록에 있는 값을 일곱 가지 체력으로 모아 0~100으로 보여 줘요. 기준은 일반 성인을 위한 대략적인 참고값이라 순위가 아니라 나의 변화를 보는 데 써요. 위 측정값과 폰 도구(점프·균형·플랭크·가동 범위·반응·심박) 값을 함께 써요. 4주마다 [이번 달 남기기]를 누르면 지난번과 비교돼요.')}</h3>
+    <div class="fit-top">${fitxRadar(L, prevL)}<div class="fit-sum"><b>${all}</b><small>채운 ${have.length}/7가지 평균</small>${prev?`<small class="muted">점선 = ${prev.d.slice(5).replace('-','/')} 기록</small>`:''}</div></div>
+    <div class="fit-list">${rows}</div>
+    <p class="small muted" style="margin-top:8px">${lowest?`가장 키울 곳: <b>${lowest.n}</b>. `:''}${due?'이번 달 점검을 남겨 두면 다음 달에 얼마나 늘었는지 보여 줘요.':`다음 점검은 ${addDays(prev.d,28).slice(5).replace('-','/')} 쯤이에요.`}</p>
+    <div class="row" style="margin-top:8px"><button class="btn ${due?'primary':''}" data-fit="save">${ico('check')}이번 달 남기기</button></div></div>`; }
+document.addEventListener('click', ev => { const b=ev.target.closest('[data-fit]'); if(!b) return; const k=b.dataset.fit;
+  if(k==='save'){ const L=fitxScores(), v={}; L.forEach(x => { if(x.v!=null) v[x.k]=x.v; }); const H=LS.get('fitx',[]).filter(x => x.d!==today()); H.push({d:today(), v}); LS.set('fitx', H.slice(-24)); try{ gymBadges(); }catch(er){} render(); toast('이번 달 체력 점검을 남겼어요'); return; }
+  if(k==='rt') return rtRun(); if(k==='hr') return rhrSheet(); if(k==='lv'){ toast('오늘 탭에서 스쿼트·벤치프레스·푸시업 같은 운동을 기록하면 채워져요'); return; }
+  settings.toolTab=k; saveSettings(); go('today'); setTimeout(() => { const c=$('.tools-card'); c && c.scrollIntoView({behavior:'smooth', block:'start'}); }, 120); });
 /* ---------- 몸 변화 사진: IndexedDB(gym-photos)에만 저장, 긴 변 1000px JPEG로 줄여요. 처음↔최근 밀어서 비교 ---------- */
 const PH={db:null};
 function phDb(){ if(PH.db) return Promise.resolve(PH.db); return new Promise((ok, no) => { const r=indexedDB.open('gym-photos', 1); r.onupgradeneeded=() => r.result.createObjectStore('p', {keyPath:'id'}); r.onsuccess=() => { PH.db=r.result; ok(PH.db); }; r.onerror=() => no(r.error); }); }
@@ -2131,6 +2164,7 @@ const GYM_BADGES=[
   {id:'ppg5', g:'맥', n:'손끝 심박', d:'카메라로 심박 5번 재기', ok:() => (LS.get('ppg',{n:0}).n||0)>=5, p:() => [Math.min(5, LS.get('ppg',{n:0}).n||0), 5]},
   {id:'gait5', g:'걸', n:'리듬 있는 걸음', d:'걸음 리듬을 5번 재기', ok:() => (LS.get('gait',{n:0}).n||0)>=5, p:() => [Math.min(5, LS.get('gait',{n:0}).n||0), 5]},
   {id:'rom5', g:'각', n:'몸 구석구석', d:'가동 범위 다섯 가지를 양쪽 모두 재기', ok:() => { const r=LS.get('rom',{}); return ['shf','sha','slr','knf','ank'].every(k => r[k]&&r[k].L!=null&&r[k].R!=null); }, p:() => { const r=LS.get('rom',{}); return [['shf','sha','slr','knf','ank'].filter(k => r[k]&&r[k].L!=null&&r[k].R!=null).length, 5]; }},
+  {id:'fit7', g:'체', n:'온몸 점검', d:'7가지 체력 지도를 모두 채우기', ok:() => { try{ return fitxScores().filter(x => x.v!=null).length>=7; }catch(er){ return false; } }},
   {id:'plank120', g:'판', n:'흔들림 없는 판자', d:'폰 플랭크 코치로 2분 버티기', ok:() => (LS.get('plankc',{best:0}).best||0)>=120, p:() => [Math.min(120, LS.get('plankc',{best:0}).best||0), 120]},
   {id:'mob10', g:'풀', n:'유연한 하루', d:'몸 풀기 코스 10번', ok:() => Object.values(LS.get('mob',{})).reduce((a,b) => a+b,0)>=10, p:() => [Object.values(LS.get('mob',{})).reduce((a,b) => a+b,0), 10]},
   {id:'lvmid', g:'중', n:'중급 근력', d:'근력 수준에서 중급 하나 이상', ok:() => Object.keys(LV_STD).some(k => { const x=lvFor(k); return x&&!x.none&&x.i>=2; })},
