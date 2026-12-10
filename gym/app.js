@@ -1223,6 +1223,8 @@ function renderFood(){
     <div class="card"><h2>물 ${tip('하루 8잔(약 2L)을 목표로 해요. 운동한 날은 1~2잔 더 마셔요.')}</h2><div class="cups">${Array.from({length:10}, (_,i) => `<button class="cup ${i<cups?'on':''}" data-cup="${i+1}" aria-label="물 ${i+1}잔">${ico('drop')}</button>`).join('')}</div><p class="small muted" style="margin:8px 0 0">${cups}잔, 약 ${(cups*.25).toFixed(1)}L</p></div>
     <div class="card"><div class="spread"><h2>몸무게</h2><div class="row"><input type="number" id="wIn" step="0.1" inputmode="decimal" placeholder="${esc(settings.weight)}" style="width:96px"><button class="btn sm primary" id="wSave">적기</button></div></div>
       ${ws.length>1?weightChart(ws):'<p class="small muted" style="margin:6px 0 0">두 번 이상 적으면 변화 그래프가 보여요.</p>'}${wgoalHtml()}</div>
+    ${protSplitHtml(d)}
+    ${suppCardHtml(d)}
     ${balanceCardHtml()}
     ${measureCardHtml()}
     <div class="card ph-card"><div class="spread"><h2>몸 변화 사진 ${tip('같은 자리, 같은 조명에서 2~4주마다 찍으면 변화가 잘 보여요. 사진은 이 기기에만 저장되고 어디에도 올라가지 않아요.')}</h2><label class="btn sm primary">${ico('cam')}사진 넣기<input type="file" accept="image/*" id="phIn" hidden></label></div>
@@ -1234,7 +1236,7 @@ function renderFood(){
   $$('[data-delf]',v).forEach(b => b.onclick = () => { S.meals[d].splice(+b.dataset.delf, 1); saveMeals(); renderFood(); });
   $$('[data-quick]',v).forEach(b => b.onclick = () => { (S.meals[d]=S.meals[d]||[]).push({slot:'s', k:b.dataset.quick, q:1}); saveMeals(); renderFood(); toast('간식에 넣었어요'); });
   $$('[data-cup]',v).forEach(b => b.onclick = () => { const n=+b.dataset.cup; S.water[d] = (S.water[d]===n ? n-1 : n); LS.set('water', S.water); renderFood(); });
-  bindWgoal(v);
+  bindWgoal(v); bindSupp(v, d);
   $('#wSave',v).onclick = () => { const w=parseFloat($('#wIn',v).value); if(!(w>20&&w<300)) return toast('몸무게를 kg으로 적어 주세요'); S.weights=S.weights.filter(x => x.date!==d).concat({date:d, kg:w}).sort((a,b) => a.date<b.date?-1:1); LS.set('weights', S.weights); if(d===today()){ settings.weight=w; saveSettings(); } toast('적었어요'); renderFood(); };
   $('#bodyBtn',v).onclick = openBody;
   $('#msAdd',v) && ($('#msAdd',v).onclick = measureSheet);
@@ -1564,6 +1566,35 @@ function gpsRun(){ if(gpsState) return; if(!navigator.geolocation){ toast('이 �
     {enableHighAccuracy:true, maximumAge:0, timeout:20000});
   st.iv=setInterval(() => { if(!document.body.contains(el)) return clearInterval(st.iv); if(st.started) draw(); }, 1000); draw(); }
 window.__gps={add:gpsAdd, dist:gpsDist, st:() => gpsState};
+/* ---------- 단백질 나눠 먹기: 끼니마다 몸무게×0.4g 안팎이면 근육 만들기에 좋다는 연구 기준으로 끼니별 막대 ---------- */
+function protSplitHtml(d){ const per=Math.round(bw()*.4), by=SLOTS.map(([k,n]) => [n, Math.round(mealsOf(d).filter(m => m.slot===k).reduce((a,m) => a+((foodOf(m)||{}).p||0)*(m.q||1),0))]), tot=by.reduce((a,x) => a+x[1],0);
+  if(!tot) return ''; const ok=by.filter(x => x[1]>=per*.8).length, mx=Math.max(per*1.6,...by.map(x => x[1]));
+  const msg=ok>=3?'끼니마다 고르게 잘 나눠 먹었어요':by.some(x => x[1]>per*2)?'한 끼에 몰려 있어요. 조금 덜어 다른 끼니로 옮기면 더 좋아요':`${by.filter(x => x[1]<per*.8&&x[0]!=='간식').map(x => x[0]).join('·')||'다른 끼니'}에 단백질을 조금 더해 보세요`;
+  return `<div class="card ps-card"><h2>단백질 나눠 먹기 ${tip(`한 번에 많이 먹는 것보다 끼니마다 몸무게 1kg당 0.4g쯤(지금 ${per}g) 나눠 먹으면 근육 만드는 데 더 도움이 된다는 연구가 많아요. 하루 3~4번이 흔한 방법이에요.`)}</h2>
+    <div class="ps-bars">${by.map(([n,p]) => `<div class="ps-b"><small>${n}</small><div class="ps-t"><i style="width:${Math.min(100,p/mx*100)}%" class="${p>=per*.8?'ok':''}"></i><em style="left:${per/mx*100}%"></em></div><b>${p}g</b></div>`).join('')}</div>
+    <p class="small muted" style="margin:8px 0 0">${msg} · 끼니 기준선 ${per}g</p></div>`; }
+/* ---------- 영양제·보충제 체크: gym.supp {items[{id,n,dose}], log{날짜:[id]}} 기기에만 ---------- */
+const SUPP_PRE=[['크레아틴','5g'],['단백질 보충제','1스쿱'],['비타민 D','1정'],['오메가3','1정'],['마그네슘','1정'],['종합비타민','1정']];
+function suppData(){ return LS.get('supp',{items:[],log:{}}); }
+function suppStreak(S2, id){ let n=0, d=today(); if(!(S2.log[d]||[]).includes(id)) d=addDays(d,-1); while((S2.log[d]||[]).includes(id)){ n++; d=addDays(d,-1); } return n; }
+function suppCardHtml(d){ const S2=suppData(), took=S2.log[d]||[], days=Array.from({length:14},(_,i) => addDays(today(), i-13));
+  return `<div class="card sp-card2"><div class="spread"><h2>영양제·보충제 ${tip('먹는 영양제를 넣어 두고 매일 눌러 체크해요. 빠뜨린 날이 한눈에 보여요. 무엇을 얼마나 먹을지는 의사·약사와 상의해요. 이 기록은 이 기기에만 저장돼요.')}</h2><button class="btn sm" id="suppAdd">${ico('plus')}추가</button></div>
+    ${S2.items.length?`<div class="supp-list">${S2.items.map(it => { const on=took.includes(it.id), st=suppStreak(S2, it.id);
+        return `<div class="supp-row"><button class="supp-chk ${on?'on':''}" data-supp="${it.id}" aria-pressed="${on}">${on?'✓':''}</button><div class="grow"><b>${esc(it.n)}</b><small>${esc(it.dose||'')}${st>1?` · ${st}일 연속`:''}</small></div>
+          <div class="supp-dots" aria-hidden="true">${days.map(x => `<i class="${(S2.log[x]||[]).includes(it.id)?'on':''}${x===d?' cur':''}"></i>`).join('')}</div><button class="link" data-suppdel="${it.id}" aria-label="${esc(it.n)} 빼기">빼기</button></div>`; }).join('')}</div>
+      <p class="small muted" style="margin:8px 0 0">점은 최근 14일이에요${took.length===S2.items.length?' · 오늘 모두 챙겼어요':''}</p>`
+      :`<p class="small muted" style="margin:6px 0 10px">자주 먹는 걸 눌러 넣어요.</p><div class="chips">${SUPP_PRE.map(([n,ds]) => `<button class="chip" data-supppre="${esc(n)}|${esc(ds)}">${esc(n)}</button>`).join('')}</div>`}</div>`; }
+function bindSupp(v, d){ const save=S2 => { LS.set('supp', S2); try{ gymBadges(); }catch(e){} renderFood(); };
+  $$('[data-supp]',v).forEach(b => b.onclick=() => { const S2=suppData(), L=S2.log[d]=S2.log[d]||[], id=b.dataset.supp, i=L.indexOf(id); if(i>=0) L.splice(i,1); else { L.push(id); navigator.vibrate&&navigator.vibrate(15); } if(!L.length) delete S2.log[d]; save(S2); });
+  $$('[data-suppdel]',v).forEach(b => b.onclick=() => { const S2=suppData(); S2.items=S2.items.filter(x => x.id!==b.dataset.suppdel); save(S2); });
+  const add=(n,ds) => { const S2=suppData(); if(S2.items.length>=10) return toast('10개까지 넣을 수 있어요'); if(S2.items.some(x => x.n===n)) return toast('이미 있어요'); S2.items.push({id:'s'+Date.now().toString(36)+S2.items.length, n:n.slice(0,20), dose:(ds||'').slice(0,20)}); save(S2); };
+  $$('[data-supppre]',v).forEach(b => b.onclick=() => { const [n,ds]=b.dataset.supppre.split('|'); add(n,ds); });
+  $('#suppAdd',v) && ($('#suppAdd',v).onclick=() => openSheet(`<h2>영양제·보충제 추가</h2><div class="fgrid"><label class="f"><span class="lt">이름</span><input id="spN" type="text" maxlength="20" placeholder="예: 비타민 C"></label><label class="f"><span class="lt">먹는 양(선택)</span><input id="spD" type="text" maxlength="20" placeholder="예: 1정, 아침"></label></div>
+      <div class="chips" style="margin-top:10px">${SUPP_PRE.map(([n,ds]) => `<button class="chip" data-pp="${esc(n)}|${esc(ds)}">${esc(n)}</button>`).join('')}</div>
+      <div class="foot"><button class="btn ghost" id="spX">닫기</button><button class="btn primary" id="spOk">${ico('check')}넣기</button></div>`, sh => {
+      $$('[data-pp]',sh).forEach(b => b.onclick=() => { const [n,ds]=b.dataset.pp.split('|'); $('#spN',sh).value=n; $('#spD',sh).value=ds; });
+      $('#spX',sh).onclick=closeSheet; $('#spOk',sh).onclick=() => { const n=$('#spN',sh).value.trim(); if(!n) return toast('이름을 적어 주세요'); const ds=$('#spD',sh).value.trim(); closeSheet(); add(n, ds); }; })); }
+function suppFullDays(){ const S2=suppData(); if(!S2.items.length) return 0; const ids=S2.items.map(x => x.id); let n=0, d=today(); if(!ids.every(id => (S2.log[d]||[]).includes(id))) d=addDays(d,-1); while(ids.every(id => (S2.log[d]||[]).includes(id))){ n++; d=addDays(d,-1); } return n; }
 /* ---------- 몸 변화 사진: IndexedDB(gym-photos)에만 저장, 긴 변 1000px JPEG로 줄여요. 처음↔최근 밀어서 비교 ---------- */
 const PH={db:null};
 function phDb(){ if(PH.db) return Promise.resolve(PH.db); return new Promise((ok, no) => { const r=indexedDB.open('gym-photos', 1); r.onupgradeneeded=() => r.result.createObjectStore('p', {keyPath:'id'}); r.onsuccess=() => { PH.db=r.result; ok(PH.db); }; r.onerror=() => no(r.error); }); }
@@ -1633,6 +1664,7 @@ const gHour=f => S.logs.some(l => l.start && f(new Date(l.start).getHours()));
 const GYM_BADGES=[
   {id:'breath10', g:'숨', n:'숨 고르기', d:'호흡 코치 10번', ok:() => Object.values(LS.get('breath',{n:{}}).n||{}).reduce((a,b) => a+b,0)>=10, p:() => [Object.values(LS.get('breath',{n:{}}).n||{}).reduce((a,b) => a+b,0), 10]},
   {id:'gps5', g:'길', n:'바깥 러너', d:'GPS로 5번 달리기·걷기', ok:() => (LS.get('gpsRuns',{n:0}).n||0)>=5, p:() => [LS.get('gpsRuns',{n:0}).n||0, 5]},
+  {id:'supp14', g:'약', n:'꼬박꼬박', d:'영양제 모두 14일 연속 챙기기', ok:() => suppFullDays()>=14, p:() => [suppFullDays(), 14]},
   {id:'mob10', g:'풀', n:'유연한 하루', d:'몸 풀기 코스 10번', ok:() => Object.values(LS.get('mob',{})).reduce((a,b) => a+b,0)>=10, p:() => [Object.values(LS.get('mob',{})).reduce((a,b) => a+b,0), 10]},
   {id:'lvmid', g:'중', n:'중급 근력', d:'근력 수준에서 중급 하나 이상', ok:() => Object.keys(LV_STD).some(k => { const x=lvFor(k); return x&&!x.none&&x.i>=2; })},
   {id:'flex3', g:'유', n:'유연성 점검 3번', d:'유연성 점검을 세 날 기록', ok:() => LS.get('flex',[]).length>=3, p:() => [LS.get('flex',[]).length, 3]},
@@ -2095,7 +2127,7 @@ function renderLink(){
   $('#lkIcs',v).onclick = exportICS; $('#lkIcsIn',v).onclick = () => $('#icsIn').click();
   $('#csvBtn',v).onclick = () => $('#csvIn').click();
   $('#shareWk',v).onclick = () => { const st=weekStats(); shareText(`블레스 누크 운동방 이번 주: ${st.n}회, ${st.min}분, 운동량 ${num(st.vol)}kg`); };
-  $('#bkOut',v).onclick = () => { const data={app:'nook-gym', v:1, at:new Date().toISOString(), settings, rhr:S.rhr, flex:S.flex, fit:S.fit, logs:S.logs, meals:S.meals, water:S.water, weights:S.weights, health:S.health, sportCam:S.sportCam}; NL.download(`운동방-백업-${today()}.json`, JSON.stringify(data), 'application/json'); };
+  $('#bkOut',v).onclick = () => { const data={app:'nook-gym', v:1, at:new Date().toISOString(), settings, rhr:S.rhr, flex:S.flex, fit:S.fit, supp:LS.get('supp',null), logs:S.logs, meals:S.meals, water:S.water, weights:S.weights, health:S.health, sportCam:S.sportCam}; NL.download(`운동방-백업-${today()}.json`, JSON.stringify(data), 'application/json'); };
   $('#bkIn',v).onclick = () => $('#backupIn').click();
   $('#csvSets',v).onclick = () => exportSetsCSV();
   $('#csvWeeks',v).onclick = () => exportWeeksCSV();
@@ -2129,7 +2161,7 @@ function importCSV(text){
 }
 function shareText(t){ if(navigator.share) navigator.share({text:t, url:'https://show0963-sudo.github.io/places/gym/'}).catch(() => {}); else (navigator.clipboard?navigator.clipboard.writeText(t):Promise.reject()).then(() => toast('복사했어요'), () => toast(t)); }
 $('#backupIn').onchange = async e => { const f=e.target.files[0]; e.target.value=''; if(!f) return; try { const d=JSON.parse(await f.text()); if(d.app!=='nook-gym') throw 0;
-  Object.assign(settings, d.settings||{}); saveSettings(); ['logs','meals','water','weights','health','sportCam','rhr','flex','fit'].forEach(k => { if(d[k]){ S[k]=d[k]; LS.set(k, d[k]); } }); toast('백업을 불러왔어요'); render(); } catch(_){ toast('운동방 백업 파일이 아니에요'); } };
+  Object.assign(settings, d.settings||{}); saveSettings(); ['logs','meals','water','weights','health','sportCam','rhr','flex','fit','supp'].forEach(k => { if(d[k]){ S[k]=d[k]; LS.set(k, d[k]); } }); toast('백업을 불러왔어요'); render(); } catch(_){ toast('운동방 백업 파일이 아니에요'); } };
 
 /* ---------- 처음 설정 ---------- */
 function openSetup(){
