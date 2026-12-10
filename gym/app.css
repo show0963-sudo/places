@@ -913,3 +913,12 @@ body.fw-open #nook-rail,body.fw-open #nook-handle,body.fw-open #nook-scrim{displ
 .rt-row.low .rt-bar i,.rt-row.high .rt-bar i{background:var(--warn)}
 .rt-weak{color:var(--warn);font-weight:600}.rt-good{color:var(--ok);margin:10px 0 0}
 .am-wu{margin:-6px 0 6px;min-height:16px}.am-next{margin:10px 0 6px;padding:10px 12px;border-radius:14px;background:var(--accent-soft);font-size:14px}
+
+/* 4주 근력 프로그램 */
+.pg-box{margin-top:10px;padding:10px 12px;border-radius:14px;background:var(--accent-soft)}
+.pg-box .spread>span{display:flex;flex-direction:column;gap:2px}.pg-box small{color:var(--txt-2);font-size:12px}
+.pg-box.done{background:color-mix(in srgb,var(--ok) 16%,transparent)}
+.pg-wks{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin-top:8px}
+.pg-w{padding:7px 6px;border-radius:12px;background:var(--bg-s1);text-align:center;display:flex;flex-direction:column;gap:2px}
+.pg-w b{font-size:15px}.pg-w span{font-size:12px;color:var(--txt-2)}.pg-w small{font-size:11px}
+.pg-w.on{box-shadow:inset 0 0 0 2px var(--accent)}.pg-w.past{opacity:.55}
