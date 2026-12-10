@@ -57,6 +57,7 @@ const ICON = {
   still:'<circle cx="12" cy="12" r="3" fill="currentColor"/><circle cx="12" cy="12" r="6.5" fill="none" stroke="currentColor" stroke-width="1.6"/><circle cx="12" cy="12" r="10" fill="none" stroke="currentColor" stroke-width="1.2" opacity=".6"/>',
   palette:'<path d="M12 3a9 9 0 1 0 0 18c1.4 0 2-1 1.6-2.1-.5-1.3.4-2.4 1.7-2.4H18a3 3 0 0 0 3-3c0-5.5-4-10.5-9-10.5z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/><circle cx="7.5" cy="11" r="1.4" fill="currentColor"/><circle cx="10.5" cy="7" r="1.4" fill="currentColor"/><circle cx="15" cy="7.5" r="1.4" fill="currentColor"/>',
   hourglass:'<path d="M7 3h10M7 21h10M8 3c0 5 8 6 8 9s-8 4-8 9M16 3c0 5-8 6-8 9s8 4 8 9" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>',
+  wing:'<path d="M12 13C9 6 5 4 2 5c1 4 4 8 10 8zM12 13c3-7 7-9 10-8-1 4-4 8-10 8z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/><path d="M12 13v7" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>',
   bookmark:'<path d="M7 3h10v18l-5-4-5 4z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/>',
   seep:'<path d="M12 3c3 5 6 8 6 11a6 6 0 0 1-12 0c0-3 3-6 6-11z" fill="none" stroke="currentColor" stroke-width="2.2"/><circle cx="9" cy="20.5" r="1.3" fill="currentColor"/><circle cx="15" cy="21" r="1" fill="currentColor"/>',
   flowb:'<path d="M4 18c3-1 4-6 7-6s3 4 6 3 3-6 3-8" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/><circle cx="4" cy="18" r="1.8" fill="currentColor"/>',
@@ -140,6 +141,7 @@ const PASSIVES = {
   trail: {name:'먹물 발자국', desc:'대시한 자리에 먹 자국이 남아 밟은 얼룩을 지워요 (레벨마다 피해·크기 +)'},
   palette:{name:'물감 팔레트', desc:'조각을 주울 때마다 팔레트가 차요. 가득 차면 둘레에 무지개 물감 파동이 퍼져 얼룩을 지우고 밀쳐 내요 (레벨마다 빨리 차고 더 세게)'},
   hourglass:{name:'모래시계', desc:'얼룩을 지울 때마다 모래가 쌓여요. 가득 차면 2.5초 동안 모든 얼룩이 절반 속도로 느려져요 (레벨마다 더 빨리 차고 더 오래)'},
+  wing:{name:'종이 날개', desc:'체력이 40% 아래면 종이 날개가 펼쳐져 이동 속도 +16%, 대시 대기 -25% (레벨마다 이동 +4%)'},
   bookmark:{name:'빨간 책갈피', desc:'체력이 25% 아래로 떨어지면 책갈피가 끼워져 체력 25%를 채우고 둘레 얼룩을 밀쳐 내요 (90초마다, 레벨마다 더 자주·더 많이)'},
   seep:{name:'스미는 먹', desc:'때릴 때 가끔 먹이 얼룩 속으로 스며들어요. 스민 얼룩은 3초 동안 0.5초마다 조금씩 지워져요 (확률 10%, 레벨마다 확률 +3%·더 아프게)'},
   flowb:{name:'흐르는 붓', desc:'얼룩을 쉬지 않고 이어 지우면 붓에 탄력이 붙어요. 1.2초 안에 이어 지울 때마다 피해 +1% (최대 20%, 레벨마다 최대 +5%)'},
@@ -214,6 +216,8 @@ const ACH = [
   {id:'flow150', name:'한 호흡 150', desc:'흐르는 붓으로 한 번에 150번 이어 지워요', ink:80},
   {id:'hourglass30', name:'모래 시간', desc:'모래시계로 얼룩을 누적 30번 느리게 해요', ink:60},
   {id:'hgKills300', name:'느린 세상의 붓', desc:'모래시계로 느려진 동안 얼룩을 누적 300마리 지워요', ink:80},
+  {id:'wing50', name:'종이 비행', desc:'종이 날개가 펼쳐진 채 대시를 누적 50번 해요', ink:60},
+  {id:'wing60', name:'벼랑 끝 날갯짓', desc:'한 판에 종이 날개를 펼친 채 60초 동안 날아다녀요', ink:80},
   {id:'bookmark5', name:'읽던 곳 기억하기', desc:'빨간 책갈피로 위기를 누적 5번 버텨요', ink:60},
   {id:'bookmark3', name:'세 번 끼운 책갈피', desc:'한 판에 빨간 책갈피로 3번 버텨요', ink:80},
   {id:'blot100', name:'잉크 한 방울도 안 남게', desc:'압지로 먹물 탄을 누적 100발 빨아들여요', ink:60},
@@ -405,6 +409,8 @@ const SKILL = {
   marker:{name:'형광 십자', cd:9,  icon:'laser'},
   cloud: {name:'소나기',   cd:10, icon:'rain'}
 };
+const WING_LOW = .4, WING_SPD0 = .12, WING_CD = .75; // 종이 날개: 체력 40% 아래면 이동 +(12+4×레벨)%, 대시 대기 ×0.75
+const wingOn = () => P.p && P.p.wing && state === 'play' && P.hp > 0 && P.hp < P.maxHp * WING_LOW;
 const DASH_CD = 2.6, ULT_NEED = 100;
 const skScale = () => { const t = time / 60; return 1 + t * .42 + t * t * .035; }; // 적 체력이 느는 만큼 기술도 세져요
 let skQueue = [];
@@ -418,7 +424,8 @@ function doDash(){
   const l = Math.hypot(dx, dy); P.dvx = dx / l * 950; P.dvy = dy / l * 950;
   { const att = enemies.filter(o => o.att && !o.dead); if(att.length){ for(const o of att){ const a = o.att.a; o.att = null; o.noAtt = time + 1.5; o.kx = Math.cos(a) * 520; o.ky = Math.sin(a) * 520; damage(o, 8 + P.lv, 0, 0, 'shake'); }
       save.stats.leechShake = (save.stats.leechShake || 0) + att.length; if(save.stats.leechShake >= 20) grantAch('shake20'); if(att.length >= 3) grantAch('shake3'); texts.push({x:P.x, y:P.y - 34, v:att.length >= 3 ? '탈탈탈!' : '털어 냈어요!', t:.7, crit:att.length >= 3}); puff(P.x, P.y, '#5A1F3A', 10, 220); } }
-  P.dashT = .16; P.inv = Math.max(P.inv, .34); P.dashCd = DASH_CD * P.cdMul; P.dashHit = new Set();
+  P.dashT = .16; P.inv = Math.max(P.inv, .34); P.dashCd = DASH_CD * P.cdMul * (wingOn() ? WING_CD : 1); P.dashHit = new Set();
+  if(wingOn()){ save.stats.wingDashes = (save.stats.wingDashes || 0) + 1; if(save.stats.wingDashes >= 50) grantAch('wing50'); }
   sfx('swing'); vibrate(15);
 }
 function doSkill(){
@@ -1153,7 +1160,7 @@ function update(dt){
   let stuck = false; for(const g of goo){ if(!g.blue && (P.x - g.x) ** 2 + (P.y - g.y) ** 2 < (g.r + P.r * .4) ** 2){ stuck = true; break; } }
   if(stuck){ run.gooHit = true; if(Math.random() < dt * 8 && ml > .1) parts.push({x:P.x + rnd(-8, 8), y:P.y + P.r * .6, vx:rnd(-20, 20), vy:rnd(-30, -10), r:rnd(2, 4), t:.4, col:'#23343F'}); if(!save.seenGoo){ save.seenGoo = 1; toast('끈적한 잉크를 밟으면 느려져요. 달팽이 얼룩을 먼저 지워요'); } }
   { const nl = enemies.filter(o => o.att && !o.dead).length; P.slowK = (stuck ? .58 : 1) * Math.pow(.8, nl); }
-  P.x += mx * P.speed * P.slowK * dt; P.y += my * P.speed * P.slowK * dt;
+  { const wk = wingOn() ? 1 + WING_SPD0 + .04 * P.p.wing : 1; if(wk > 1 && ml > .1){ run.wingT = (run.wingT || 0) + dt; if(run.wingT >= 60) grantAch('wing60'); } P.x += mx * P.speed * P.slowK * wk * dt; P.y += my * P.speed * P.slowK * wk * dt; }
   if(ml > .1){ P.face = Math.atan2(my, mx); P.moved += ml * P.speed * dt; }
   if(P.p.still){ const lv = P.p.still; if(ml > .1 || P.dashT > 0){ P.stillT = 0; P.stillOn = false; } else { P.stillT = (P.stillT || 0) + dt; if(P.stillT >= STILL_WAIT && !P.stillOn){ P.stillOn = true; P.stillTick = 0; bfx.push({ring:true, x:P.x, y:P.y, t:0, max:.4, r:STILL_R0 + lv * 14, col:'#3A3F8F', w:4}); } }
     if(P.stillOn){ P.stillTick -= dt; if(P.stillTick <= 0){ P.stillTick = .5; const R = STILL_R0 + lv * 14, d0 = 6 + lv * 4 + P.lv * .6; let n = 0;
@@ -2070,6 +2077,7 @@ function draw(){
   // 정령이 지나간 붓 자국
   if(P.p && P.p.palette){ const k = Math.min(1, (P.pal || 0) / palNeed()); ctx.save(); ctx.lineWidth = 4; ctx.lineCap = 'round'; ctx.globalAlpha = .85; ctx.strokeStyle = 'rgba(0,0,0,.08)'; ctx.beginPath(); ctx.arc(P.x, P.y, 30, 0, TAU); ctx.stroke(); for(let i = 0; i < 6; i++){ const a0 = -Math.PI / 2 + i / 6 * TAU * k, a1 = -Math.PI / 2 + (i + 1) / 6 * TAU * k; ctx.strokeStyle = PAL_COL[i]; ctx.beginPath(); ctx.arc(P.x, P.y, 30, a0, a1); ctx.stroke(); } ctx.restore(); }
   if(P.p && P.p.lamp){ ctx.save(); const R = lampR(), g = ctx.createRadialGradient(P.x, P.y - 20, 10, P.x, P.y, R); g.addColorStop(0, TH === 'night' ? 'rgba(255,214,120,.16)' : 'rgba(255,196,80,.12)'); g.addColorStop(.75, TH === 'night' ? 'rgba(255,214,120,.06)' : 'rgba(255,196,80,.04)'); g.addColorStop(1, 'rgba(255,196,80,0)'); ctx.fillStyle = g; ctx.beginPath(); ctx.arc(P.x, P.y, R, 0, TAU); ctx.fill(); ctx.restore(); }
+  if(wingOn()){ ctx.save(); const fl = Math.sin(time * 14) * .35, wy = P.y - P.r * .2; ctx.fillStyle = 'rgba(255,255,255,.92)'; ctx.strokeStyle = 'rgba(120,130,150,.8)'; ctx.lineWidth = 1.4; for(const sd of [-1, 1]){ ctx.save(); ctx.translate(P.x + sd * P.r * .55, wy); ctx.rotate(sd * (-.5 + fl)); ctx.beginPath(); ctx.moveTo(0, 0); ctx.lineTo(sd * P.r * 1.3, -P.r * .9); ctx.lineTo(sd * P.r * 1.1, P.r * .1); ctx.closePath(); ctx.fill(); ctx.stroke(); ctx.beginPath(); ctx.moveTo(0, 0); ctx.lineTo(sd * P.r * 1.2, -P.r * .4); ctx.stroke(); ctx.restore(); } ctx.restore(); }
   if(P.p && P.p.bookmark && (P.bmCd || 0) <= 0){ ctx.save(); const bx = P.x + P.r * .7, by = P.y - P.r * 1.6; ctx.fillStyle = '#E0352B'; ctx.beginPath(); ctx.moveTo(bx - 4, by - 8); ctx.lineTo(bx + 4, by - 8); ctx.lineTo(bx + 4, by + 8); ctx.lineTo(bx, by + 4); ctx.lineTo(bx - 4, by + 8); ctx.closePath(); ctx.fill(); ctx.restore(); }
   if(flowbOn() && P.flowN >= 3){ const k = Math.min(1, P.flowN / (FLOWB_CAP0 + 5 * P.p.flowb)), left = 1 - (time - P.flowAt) / FLOWB_GAP; ctx.save(); ctx.textAlign = 'center'; ctx.font = '800 13px Pretendard, sans-serif'; ctx.fillStyle = k >= 1 ? '#D9822B' : '#B87A3A'; ctx.globalAlpha = .55 + .45 * left; ctx.fillText('〰 ' + P.flowN, P.x, P.y + P.r + 18); ctx.strokeStyle = '#D9822B'; ctx.lineWidth = 2.5; ctx.lineCap = 'round'; ctx.beginPath(); ctx.moveTo(P.x - 14, P.y + P.r + 23); ctx.lineTo(P.x - 14 + 28 * left, P.y + P.r + 23); ctx.stroke(); ctx.restore(); }
   if(P.p && P.p.hourglass){ const need = Math.max(8, HG_N0 - 3 * P.p.hourglass), k = P.hgT > 0 ? 1 : (P.hgN || 0) / need, hx = P.x - P.r * 1.1, hy = P.y - P.r * 1.7; ctx.save(); ctx.strokeStyle = '#8A6420'; ctx.lineWidth = 1.6; ctx.beginPath(); ctx.moveTo(hx - 5, hy - 8); ctx.lineTo(hx + 5, hy - 8); ctx.lineTo(hx - 5, hy + 8); ctx.lineTo(hx + 5, hy + 8); ctx.closePath(); ctx.stroke(); ctx.fillStyle = '#E8B931'; ctx.beginPath(); ctx.moveTo(hx - 5 * k, hy + 8 - 7 * k); ctx.lineTo(hx + 5 * k, hy + 8 - 7 * k); ctx.lineTo(hx + 5, hy + 8); ctx.lineTo(hx - 5, hy + 8); ctx.closePath(); ctx.fill();

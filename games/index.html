@@ -542,6 +542,8 @@ h3{font-size:17px;margin:30px 4px 12px}
       {g:'workshop', t:'업소용 청소기로 동전 더미 2개 빨아들이기', m:st('workshop.v1', 'vacPiles'), n:2},
       {g:'starshard', t:'감옥 해골의 창살을 구르기로 1번 빠져나가기', m:st('starshard.save.v1', 'cageSlip'), n:1},
       {g:'string-echo', t:'카논 개구리 1마리 쓰러뜨리기', m:st('stringecho.v1', 'canons'), n:1},
+      {g:'ink-garden', t:'종이 날개를 펼친 채 대시 5번 하기', m:st('inkgarden.v2', 'wingDashes'), n:5},
+      {g:'metronome', t:'쿵쿵 무대를 켜고 곡 1개 완주하기', m:st('metrorun.v1', 'quakePasses'), n:1},
       {g:'one-stroke', t:'이틀 넘게 안 들른 방 다시 정리하기', m:st('onestroke.v1', 'revisits'), n:1},
       {g:'string-echo', t:'템포 지휘봉 요정 1마리 쓰러뜨리기', m:st('stringecho.v1', 'conductors'), n:1},
       {g:'one-stroke', t:'오늘의 행운 물건 12개 치우기', m:st('onestroke.v1', 'luckyDays'), n:1},
@@ -793,6 +795,8 @@ h3{font-size:17px;margin:30px 4px 12px}
       {g:'one-stroke', t:'완벽 메달 1개 받기', m:st('onestroke.v1', 'medals'), n:1},
       {g:'starshard', t:'감옥 해골 6마리 쓰러뜨리기', m:st('starshard.save.v1', 'jailers'), n:6},
       {g:'string-echo', t:'카논 개구리의 쿵 착지 5번 피하기', m:st('stringecho.v1', 'canonDodge'), n:5},
+      {g:'ink-garden', t:'종이 날개를 펼친 채 대시 25번 하기', m:st('inkgarden.v2', 'wingDashes'), n:25},
+      {g:'metronome', t:'쿵쿵 무대를 켜고 곡 4개 완주하기', m:st('metrorun.v1', 'quakePasses'), n:4},
       {g:'one-stroke', t:'다시 반짝 5번 하기', m:st('onestroke.v1', 'revisits'), n:5},
       {g:'string-echo', t:'템포 지휘봉 요정 5마리 쓰러뜨리기', m:st('stringecho.v1', 'conductors'), n:5},
       {g:'one-stroke', t:'오늘의 행운 물건을 서로 다른 3일 채우기', m:st('onestroke.v1', 'luckyDays'), n:3},
@@ -961,6 +965,8 @@ h3{font-size:17px;margin:30px 4px 12px}
   (function(){
     const box = document.getElementById('news'); if(!box) return;
     const NEWS = [
+      {id:363, g:'metronome', ic:'🫨', t:'새 도전 옵션: 쿵쿵 무대', d:'박자마다 무대가 쿵 흔들려 음표와 판정선이 함께 들썩여요 · 동전 +15%'},
+      {id:362, g:'ink-garden', ic:'🪽', t:'새 보조: 종이 날개', d:'체력이 40% 아래면 날개가 펼쳐져 이동 +16%, 대시 대기 -25%'},
       {id:361, g:'string-echo', ic:'🐸', t:'새 적: 카논 개구리', d:'내가 뛰면 0.5초 늦게 똑같이 내 쪽으로 뛰어 쿵 내려앉아요. 뛴 뒤엔 내려앉을 자리에서 비켜요'},
       {id:360, g:'starshard', ic:'⛓️', t:'새 적: 감옥 해골', d:'내 둘레에 4초 동안 창살 감옥을 세워요. 부딪히면 아프니 구르기로 탈옥하거나 해골을 쓰러뜨려요'},
       {id:359, g:'one-stroke', ic:'🏅', t:'완벽 메달', d:'한 세계의 모든 방을 별 3개로 정리하면 메달과 힌트 +2. 방 고르기 카드에 메달이 붙어요'},
