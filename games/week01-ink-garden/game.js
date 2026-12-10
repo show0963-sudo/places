@@ -67,6 +67,7 @@ const ICON = {
   loupe:'<circle cx="10" cy="10" r="6" fill="none" stroke="currentColor" stroke-width="2"/><path d="M14.5 14.5L20 20" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round"/><path d="M7.5 8a3 3 0 0 1 3-2" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" opacity=".6"/>',
   spyglass:'<path d="M3 15l11-6 2 4-11 6z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/><path d="M15 8.5l4-2 1.5 3-4 2M8 18l-1 3M10 17l2 4" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>',
   starch:'<rect x="5" y="4" width="14" height="16" rx="1.5" fill="none" stroke="currentColor" stroke-width="2"/><path d="M8 9h8M8 13h8" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" opacity=".6"/><path d="M17 2l1 2 2 1-2 1-1 2-1-2-2-1 2-1z" fill="currentColor"/>',
+  comb:'<path d="M4 7h16v4H4z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/><path d="M6 11v7M9 11v7M12 11v7M15 11v7M18 11v7" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>',
   dew:'<path d="M12 3c3 5 6 8 6 12a6 6 0 0 1-12 0c0-4 3-7 6-12z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/><path d="M9.5 15a2.5 2.5 0 0 0 2.5 2.5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>',
   tally:'<path d="M5 5h14M12 5v14M12 12h5M7 11v8M4 19h16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>',
   fresh:'<path d="M6 3h9l4 4v14H6z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/><path d="M15 3v4h4" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/><path d="M10 12l1.2 2.4L14 15l-2.8.6L10 18l-1.2-2.4L6 15l2.8-.6z" fill="currentColor" opacity=".7"/>',
@@ -159,6 +160,7 @@ const PASSIVES = {
   loupe:{name:'돋보기', desc:'큰 얼룩(정예·보스)에게 주는 피해 +17%, 레벨마다 +7% · 큰 얼룩을 지우면 조각이 하나 더 피어나요'},
   spyglass:{name:'망원경', desc:'멀리(220 넘게) 있는 얼룩에게 주는 피해 +14%, 레벨마다 +6% · 멀리서 지운 얼룩은 가끔 조각을 하나 더 떨어뜨려요'},
   starch:{name:'풀 먹인 종이', desc:'내 체력이 90% 넘게 남아 있으면 모든 공격 피해 +18%, 레벨마다 +6% · 맞지 않고 싸우는 손을 위한 빳빳한 보조'},
+  comb:{name:'참빗', desc:'둘레(150 안)에 얼룩이 많을수록 세져요. 한 마리마다 피해 +3%, 레벨마다 +1% (최대 8마리) · 얼룩 떼 한가운데서 빗질하는 손을 위한 보조'},
   dew:{name:'아침 이슬', desc:'조각을 주우면 2초 동안 모든 공격 피해 +20%, 레벨마다 +6% · 주울 때마다 다시 2초 · 조각을 쓸어 담으며 싸우는 손을 위한 보조'},
   tally:{name:'바를 정', desc:'때릴 때마다 正 자를 한 획씩 긋고, 다섯 번째 획마다 그 한 방이 피해 ×1.65(레벨마다 +0.15) · 꾸준히 몰아치는 손을 위한 셈 보조'},
   fresh:{name:'새 종이', desc:'아직 한 번도 안 맞은(체력이 가득한) 얼룩에게 주는 피해 +20%, 레벨마다 +7% · 첫 획 한 번에 지우면 조각이 반짝 피어나요'},
@@ -231,6 +233,8 @@ const ACH = [
   {id:'spy800', name:'먼 곳까지 또렷이', desc:'망원경으로 멀리 있는 얼룩을 누적 800번 때려요', ink:60},
   {id:'starch800', name:'빳빳하게', desc:'풀 먹인 종이로 누적 800번 때려요', ink:60},
   {id:'starchKill', name:'구김 없는 판', desc:'한 판에 풀 먹인 종이로 얼룩 200마리를 지워요', ink:80},
+  {id:'comb600', name:'촘촘한 빗질', desc:'참빗이 6마리 이상 둘러싸인 채 누적 600번 때려요', ink:60},
+  {id:'combKill', name:'한가운데서', desc:'한 판에 참빗이 8마리 꽉 찬 채 얼룩 80마리를 지워요', ink:80},
   {id:'dew500', name:'이슬 맺힌 붓', desc:'아침 이슬이 켜진 채 누적 500번 때려요', ink:60},
   {id:'dewKill', name:'이슬 머금은 정원', desc:'한 판에 아침 이슬이 켜진 채 얼룩 120마리를 지워요', ink:80},
   {id:'tally300', name:'正正正', desc:'바를 정 다섯째 획으로 누적 300번 때려요', ink:60},
@@ -460,6 +464,8 @@ const SKILL = {
   marker:{name:'형광 십자', cd:9,  icon:'laser'},
   cloud: {name:'소나기',   cd:10, icon:'rain'}
 };
+const COMB_R = 150, COMB_MAX = 8, COMB_K0 = .02; // 참빗: 둘레 150 안 얼룩 한 마리마다 피해 +(2+1×레벨)% (최대 8마리)
+function combN(){ if(P.combAt !== time){ P.combAt = time; let n = 0; const r2 = COMB_R * COMB_R; for(const o of enemies){ if(o.dead) continue; const dx = o.x - P.x, dy = o.y - P.y; if(dx * dx + dy * dy < r2 && ++n >= COMB_MAX) break; } P.combN = n; } return P.combN; }
 const DEW_T = 2, DEW_K0 = .14; // 아침 이슬: 조각 주운 뒤 2초 동안 피해 +(14+6×레벨)%
 const dewOn = () => P.p && P.p.dew && P.dewT > 0;
 const QUILL_T = 1.5, QUILL_K0 = .17; // 깃털 펜: 대시 뒤 1.5초 동안 피해 +(17+8×레벨)%
@@ -793,6 +799,7 @@ function damage(e, amt, kx, ky, src){
   let crit = Math.random() < P.crit;
   amt *= P.dmgMul * (crit ? 2 : 1) * (src === 'pen' && CH.id === 'blue' ? 1.1 : 1);
   if(flowbOn()){ amt *= 1 + Math.min(P.flowN, FLOWB_CAP0 + 5 * P.p.flowb) / 100; if(P.flowN >= 5){ save.stats.flowHits = (save.stats.flowHits || 0) + 1; } }
+  if(P.p && P.p.comb){ const n = combN(); if(n){ amt *= 1 + n * (COMB_K0 + .01 * P.p.comb); if(n >= 6){ save.stats.combHits = (save.stats.combHits || 0) + 1; if(save.stats.combHits >= 600) grantAch('comb600'); } if(n >= COMB_MAX) e.combAt = time; } }
   if(dewOn()){ amt *= 1 + DEW_K0 + .06 * P.p.dew; e.dewAt = time; save.stats.dewHits = (save.stats.dewHits || 0) + 1; if(save.stats.dewHits >= 500) grantAch('dew500'); }
   if(quillOn()){ amt *= 1 + QUILL_K0 + .08 * P.p.quill; e.quillAt = time; save.stats.quillHits = (save.stats.quillHits || 0) + 1; if(save.stats.quillHits >= 500) grantAch('quill500'); }
   if(P.p && P.p.period && e.maxHp && e.hp < e.maxHp * PERIOD_LOW){ amt *= 1.2 + .08 * P.p.period; e.perAt = time; save.stats.periodHits = (save.stats.periodHits || 0) + 1; if(save.stats.periodHits >= 600) grantAch('period600'); }
@@ -868,6 +875,7 @@ function killEnemy(e){
   if(!e.boss && !(P.ultLock > 0)) P.ult = Math.min(ULT_NEED, (P.ult || 0) + (e.elite ? 5 : .4));
   puff(e.x, e.y, e.col, e.boss ? 60 : e.elite ? 26 : 7, e.boss ? 400 : 170);
   if(Math.random() < (e.elite || e.boss ? 1 : .55)) bloom(e.x, e.y, e.elite || e.boss);
+  if(P.p && P.p.comb && e.combAt > time - .3){ run.combKills = (run.combKills || 0) + 1; save.stats.combKills = (save.stats.combKills || 0) + 1; if(run.combKills >= 80) grantAch('combKill'); }
   if(P.p && P.p.dew && e.dewAt > time - .3 && dewOn()){ run.dewKills = (run.dewKills || 0) + 1; save.stats.dewKills = (save.stats.dewKills || 0) + 1; if(run.dewKills >= 120) grantAch('dewKill'); }
   if(P.p && P.p.quill && e.quillAt > time - .3 && quillOn()){ run.quillKills = (run.quillKills || 0) + 1; save.stats.quillKills = (save.stats.quillKills || 0) + 1; if(run.quillKills >= 60) grantAch('quillKill'); }
   if(P.p && P.p.starch && e.starchAt > time - .3){ run.starchKills = (run.starchKills || 0) + 1; save.stats.starchKills = (save.stats.starchKills || 0) + 1; if(run.starchKills >= 200) grantAch('starchKill'); }
@@ -2280,6 +2288,7 @@ function draw(){
   if(P.p && P.p.loupe){ ctx.save(); ctx.strokeStyle = TH === 'night' ? 'rgba(255,230,150,.55)' : 'rgba(150,110,30,.45)'; ctx.lineWidth = 2; for(const e of enemies){ if(e.dead || !(e.elite || e.boss)) continue; const rr = e.r + 7 + Math.sin(time * 3) * 1.5; ctx.beginPath(); ctx.arc(e.x, e.y, rr, 0, TAU); ctx.stroke(); ctx.beginPath(); ctx.moveTo(e.x + rr * .71, e.y + rr * .71); ctx.lineTo(e.x + rr * .71 + 7, e.y + rr * .71 + 7); ctx.stroke(); } ctx.restore(); }
   if(P.p && P.p.spyglass){ ctx.save(); ctx.strokeStyle = TH === 'night' ? 'rgba(170,200,255,.16)' : 'rgba(60,90,160,.12)'; ctx.lineWidth = 1.5; ctx.setLineDash([3, 9]); ctx.lineDashOffset = -time * 12; ctx.beginPath(); ctx.arc(P.x, P.y, SPY_R, 0, TAU); ctx.stroke(); ctx.setLineDash([]); ctx.restore(); }
   if(P.p && P.p.lamp){ ctx.save(); const R = lampR(), g = ctx.createRadialGradient(P.x, P.y - 20, 10, P.x, P.y, R); g.addColorStop(0, TH === 'night' ? 'rgba(255,214,120,.16)' : 'rgba(255,196,80,.12)'); g.addColorStop(.75, TH === 'night' ? 'rgba(255,214,120,.06)' : 'rgba(255,196,80,.04)'); g.addColorStop(1, 'rgba(255,196,80,0)'); ctx.fillStyle = g; ctx.beginPath(); ctx.arc(P.x, P.y, R, 0, TAU); ctx.fill(); ctx.restore(); }
+  if(P.p && P.p.comb && state === 'play'){ const n = combN(); if(n >= 2){ ctx.save(); ctx.strokeStyle = TH === 'night' ? '#E8D2A8' : '#8A6A3A'; ctx.globalAlpha = .25 + .07 * n; ctx.lineWidth = 2; ctx.lineCap = 'round'; const w = 18, y = P.y - P.r - 16; ctx.beginPath(); ctx.moveTo(P.x - w / 2, y); ctx.lineTo(P.x + w / 2, y); for(let i = 0; i < n; i++){ const x = P.x - w / 2 + (i + .5) * w / COMB_MAX; ctx.moveTo(x, y); ctx.lineTo(x, y + 6); } ctx.stroke(); ctx.restore(); } }
   if(dewOn()){ ctx.save(); const k = P.dewT / DEW_T; ctx.globalAlpha = .35 + .5 * k; ctx.fillStyle = TH === 'night' ? '#9FE3FF' : '#4FB6E8'; for(let i = 0; i < 3; i++){ const a = time * 2.2 + i * TAU / 3, x = P.x + Math.cos(a) * (P.r + 9), y = P.y + Math.sin(a) * (P.r + 9); ctx.beginPath(); ctx.moveTo(x, y - 5); ctx.quadraticCurveTo(x + 3.5, y + 1, x, y + 3); ctx.quadraticCurveTo(x - 3.5, y + 1, x, y - 5); ctx.fill(); } ctx.restore(); }
   if(quillOn()){ ctx.save(); const k = P.quillT / QUILL_T, a = time * 5; ctx.translate(P.x + Math.cos(a) * (P.r + 10), P.y - P.r - 6 + Math.sin(a) * 4); ctx.rotate(-.7); ctx.globalAlpha = .45 + .55 * k; ctx.fillStyle = TH === 'night' ? '#E8E0FF' : '#5B4FC9'; ctx.beginPath(); ctx.ellipse(0, 0, 3.2, 10, 0, 0, TAU); ctx.fill(); ctx.strokeStyle = TH === 'night' ? '#9D8CFF' : '#FFFFFF'; ctx.lineWidth = 1; ctx.beginPath(); ctx.moveTo(0, -9); ctx.lineTo(0, 11); ctx.stroke(); ctx.restore(); }
   if(wingOn()){ ctx.save(); const fl = Math.sin(time * 14) * .35, wy = P.y - P.r * .2; ctx.fillStyle = 'rgba(255,255,255,.92)'; ctx.strokeStyle = 'rgba(120,130,150,.8)'; ctx.lineWidth = 1.4; for(const sd of [-1, 1]){ ctx.save(); ctx.translate(P.x + sd * P.r * .55, wy); ctx.rotate(sd * (-.5 + fl)); ctx.beginPath(); ctx.moveTo(0, 0); ctx.lineTo(sd * P.r * 1.3, -P.r * .9); ctx.lineTo(sd * P.r * 1.1, P.r * .1); ctx.closePath(); ctx.fill(); ctx.stroke(); ctx.beginPath(); ctx.moveTo(0, 0); ctx.lineTo(sd * P.r * 1.2, -P.r * .4); ctx.stroke(); ctx.restore(); } ctx.restore(); }
