@@ -110,6 +110,7 @@ const CHARMS = {
   skate:  {name:'롤러스케이트', desc:'같은 방향으로 3칸 이상 달려와 부딪혀 때리면 +50%, 6칸 이상이면 +80% 세게 들어가요', col:'#00B4D8'},
   alarm:  {name:'빨간 비상등', desc:'체력이 1/3 이하면 비상등이 켜져 피해 +60%. 켜진 채 쓰러뜨리면 체력 3 회복', col:'#E0352B'},
   thermos:{name:'따끈한 보온병', desc:'계단을 내려갈 때마다 따끈한 차 한 모금으로 체력 25%를 채워요. 위급할 때(1/3 이하) 마시면 35%', col:'#C0563A'},
+  belt:   {name:'공구 벨트', desc:'적을 쓰러뜨릴 때 30% 확률로 그 구역 재료를 하나 더 챙겨요. 장비 고치고 만드는 장인을 위한 부적', col:'#8A5A2B'},
   wallet: {name:'동전 방패 지갑', desc:'맞을 때 피해의 절반을 동전으로 대신 내요(피해 1당 동전 2). 동전이 모자라면 그만큼만 막아요', col:'#D9A400'},
 };
 function revealCompass(){
@@ -118,6 +119,7 @@ function revealCompass(){
   for(const it of items) if(it.k === 'ev') mark(it.x, it.y, 0);
   fx.push({ring:true, x:run.x + .5, y:run.y + .5, t:.5, max:.5, c:CHARMS.compass.col});
 }
+const BELT_P = .3; // 공구 벨트: 처치할 때 30% 확률로 재료 +1
 const THERMOS_K = .25, THERMOS_LOW = .35; // 따끈한 보온병: 계단을 내려가면 체력 25%(1/3 이하면 35%)
 const charmIs = id => run && run.charm === id;
 const TAPE_K = .15, TAPE_MAX = 4; // 노란 줄자: 같은 적 연속 타격
@@ -200,6 +202,8 @@ const ACH = [
   {id:'alarmBoss', name:'벼랑 끝 역전', desc:'빨간 비상등이 켜진 채 보스를 쓰러뜨려요'},
   {id:'thermos100', name:'한 모금의 여유', desc:'따끈한 보온병으로 체력을 누적 100 채워요'},
   {id:'thermosSave', name:'마지막 한 모금', desc:'체력 1/3 이하로 계단을 내려가 보온병으로 버텨요'},
+  {id:'belt30', name:'벨트가 묵직해', desc:'공구 벨트로 재료를 누적 30개 더 챙겨요'},
+  {id:'beltRun', name:'한 판 공구 수집가', desc:'한 판에 공구 벨트로 재료를 15개 더 챙겨요'},
   {id:'wallet60', name:'돈으로 막는 장인', desc:'동전 방패 지갑으로 피해를 누적 60 막아요'},
   {id:'walletBig', name:'큰돈 방패', desc:'동전 방패 지갑으로 한 번에 피해 6 이상을 막아요'},
   {id:'battFull', name:'완충 한 방', desc:'배터리 3칸을 가득 채운 공격으로 적을 쓰러뜨려요'},
@@ -709,6 +713,7 @@ function killFoe(f){
   const am = area().mat, deep = run.floor > TOTAL_FLOORS;
   if(Math.random() < .55 || f.boss){ const n = f.boss ? 12 + areaIdx() * 4 : 1 + (Math.random() < .3 ? 1 : 0); const m = deep ? pick(Object.keys(MATS)) : am; run.mats[m] += n; log(`${MATS[m].name} ${n}개를 얻었어요`); }
   if(Math.random() < .12) run.mats.bolt++;
+  if(charmIs('belt') && !f.boss && Math.random() < BELT_P){ const m = deep ? pick(Object.keys(MATS)) : am; run.mats[m]++; run.beltN = (run.beltN || 0) + 1; save.stats.beltMats = (save.stats.beltMats || 0) + 1; if(save.stats.beltMats >= 30) grant('belt30'); if(run.beltN >= 15) grant('beltRun'); texts.push({x:f.x + .5, y:f.y - .9, v:`🧰 +1 ${MATS[m].name}`, t:.8, c:CHARMS.belt.col}); }
   if(Math.random() < .25){ const it = rollItem(f.x, f.y); if(!itemAt(f.x, f.y) && walk(f.x, f.y)) items.push(it); }
   if(f.ai === 'split' && !f.small){ for(const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]){ const x = f.x + dx, y = f.y + dy; if(walk(x, y) && !foeAt(x, y) && !(x === run.x && y === run.y)){ const s = spawnFoe('slime', x, y, 1 + (run.floor - 1) * .05); s.hp = s.max = Math.round(f.max * .35); s.small = true; s.size = .7; if(foes.filter(o => o.small && !o.dead).length > 12) break; } } }
   if(f.boss){
