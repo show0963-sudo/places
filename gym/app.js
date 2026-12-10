@@ -200,7 +200,7 @@ function renderToday(){
       ${awayHtml()}
       ${loadTodayLine()}${rhrTodayLine()}
       ${done.length?`<p class="small" style="margin:0 0 10px;color:var(--ok)">${ico('check')} 오늘 ${done.length}번 운동했어요. 더 해도 좋아요.</p>`:''}
-      <ol class="plan">${plan.items.map((x,j) => { const e=EXK[x.k], r=rx(e), kg=suggestKg(e); return `<li><span class="pn">${j+1}</span><div class="grow"><b>${esc(e.n)}</b><small>${D.GROUPS[e.g]} · ${r.sets>1?`${r.sets}세트 × `:''}${r.lo?`${r.lo}~`:''}${r.target}${r.unit}${kg?` · ${kg}kg 추천${isDeload(x.k)||condToday()===1?' (가볍게)':''}`:''}${x.fin?' · 마무리':''}</small></div>
+      <ol class="plan">${plan.items.map((x,j) => { const e=EXK[x.k], r=rx(e), kg=suggestKg(e); return `<li><span class="pn">${j+1}</span><div class="grow"><b>${esc(e.n)}</b><small>${D.GROUPS[e.g]} · ${r.sets>1?`${r.sets}세트 × `:''}${r.lo?`${r.lo}~`:''}${r.target}${r.unit}${kg?` · ${kg}kg 추천${isDeload(x.k)||condToday()===1?' (가볍게)':''}`:''}${x.fin?' · 마무리':''}${r.pg?` · <span class="pg-tag">프로그램 ${r.pg}주차</span>`:''}</small>${amDueToday(x.k)?`<button class="pg-tag due" data-amnow="${x.k}">${amList(x.k).length?'다시 재 볼 때예요':'오늘 실력 재 보기'} ›</button>`:''}</div>
         <button class="btn sm ghost" data-swap="${x.i}" data-k="${x.k}" data-slot="${x.slot}" data-tip="같은 부위의 다른 동작으로 바꿔요." aria-label="${esc(e.n)} 다른 동작으로 바꾸기">${ico('swap')}</button><button class="btn sm ghost" data-move="${x.k}" aria-label="${esc(e.n)} 동작 보기">${ico('moves')}</button></li>`; }).join('')}${tsp.map(k => { const sp=SPK[k]; return `<li><span class="pn sp">${spIco(k)}</span><div class="grow"><b>${esc(sp.n)} 연습</b><small>${esc(sp.drills[0].n)} · 카메라 자세 분석</small></div><button class="btn sm ghost" data-qsp="${k}" aria-label="${esc(sp.n)} 보기">${ico('cam')}</button></li>`; }).join('')}</ol>
       <div class="row" style="margin-top:14px">${type||tsp.length?`<button class="btn primary" id="goBtn" data-tip="시범을 보며 카메라로 따라 하면 횟수를 세고, 세트가 끝나면 쉬는 시간 뒤 다음 세트로 저절로 넘어가요. 끝나면 기록도 저절로 저장돼요.">${ico('play')}오늘 운동하기</button>`:''}<button class="btn ${type||tsp.length?'':'primary'}" id="startBtn" data-tip="카메라 없이 세트마다 직접 체크하며 해요.">${ico('check')}직접 체크하며 하기</button>${type?`<button class="btn" id="warmBtn" data-tip="오늘 운동에 맞춘 3분 준비 운동을 따라 해요. 끝나면 바로 오늘 운동으로 이어져요.">${ico('flame')}준비 운동 3분</button>`:''}<button class="btn" id="emomBtn" data-tip="맨몸 동작 2~4개를 1분마다 바꿔 가며, 매 분 정한 횟수를 하고 남은 시간은 쉬어요. 시간 없는 날 짧고 굵게.">${ico('flame')}서킷 EMOM</button><button class="btn" data-go="plan">${ico('plan')}일정 바꾸기</button>${!type?`<button class="btn ghost" id="forceBtn" data-tip="쉬는 날이지만 운동하고 싶을 때 눌러요. 이번 주 순서의 다음 운동을 보여 줘요.">그래도 운동하기</button>`:''}</div>
     </div>
@@ -2269,6 +2269,10 @@ function amHtml(k){
     : `지난 측정 ${fmtDay(last.d)} · 쉬지 않고 <b>${last.reps}회</b>${days>=AM_DUE?` · <span class="am-due">${days}일 지났어요. 다시 재 볼 때예요</span>`:''}`;
   return `<div class="am-card"><div class="spread"><b>최대 반복 측정</b><button class="btn sm ${last&&days<AM_DUE?'':'primary'}" id="amGo">${ico('flame')}측정하기</button></div><p class="small" style="margin:6px 0 0">${lastTxt}</p>${e.w&&last?pgHtml(k):''}</div>`;
 }
+/* 오늘 계획에서 재 볼 동작: 측정한 지 6주 넘었거나 프로그램을 마친 무게 동작(프로그램 중이면 빼요) */
+function amDueToday(k){ const e=EXK[k]; if(!e || !e.w || e.u!=='reps' || pgNow(k)) return false; const l=amList(k), last=l[l.length-1], p=pgRaw(k);
+  if(p && pgWeek(p)>=PG_W.length) return true; if(!last) return false; return (parseYmd(today())-parseYmd(last.d))/864e5>=AM_DUE; }
+document.addEventListener('click', ev => { const b=ev.target.closest('[data-amnow]'); if(b){ ev.preventDefault(); amSheet(b.dataset.amnow); } });
 /* ---------- 4주 근력 프로그램: 최대 반복 측정의 트레이닝 기준(추정 1회 최대 × 0.9)으로 주마다 무게·횟수를 바꿔요. gym.prog {k:{tm,start,e1}} ---------- */
 const PG_W=[[.70,8,3,'쌓기'],[.75,6,3,'올리기'],[.82,4,3,'최고'],[.60,8,2,'쉬어 가기']];
 function pgRaw(k){ return LS.get('prog',{})[k]||null; }
