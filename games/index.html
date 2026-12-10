@@ -552,6 +552,8 @@ h3{font-size:17px;margin:30px 4px 12px}
       {g:'metronome', t:'불꽃 음표 2개 완벽으로 누르기', m:st('metrorun.v1', 'blazeNotes'), n:2},
       {g:'workshop', t:'동전 방패 지갑으로 피해 6 막기', m:st('workshop.v1', 'walletBlock'), n:6},
       {g:'one-stroke', t:'세계 전체 기록 1번 줄이기', m:st('onestroke.v1', 'wsumUps'), n:1},
+      {g:'starshard', t:'환영 해골 2마리 쓰러뜨리기', m:st('starshard.save.v1', 'mirages'), n:2},
+      {g:'string-echo', t:'붙임줄 쌍둥이 1쌍 끊기', m:st('stringecho.v1', 'ties'), n:1},
       {g:'one-stroke', t:'이틀 넘게 안 들른 방 다시 정리하기', m:st('onestroke.v1', 'revisits'), n:1},
       {g:'string-echo', t:'템포 지휘봉 요정 1마리 쓰러뜨리기', m:st('stringecho.v1', 'conductors'), n:1},
       {g:'one-stroke', t:'오늘의 행운 물건 12개 치우기', m:st('onestroke.v1', 'luckyDays'), n:1},
@@ -813,6 +815,8 @@ h3{font-size:17px;margin:30px 4px 12px}
       {g:'metronome', t:'불꽃 두 배로 40번 맞히기', m:st('metrorun.v1', 'blazeHits'), n:40},
       {g:'workshop', t:'동전 방패 지갑으로 피해 30 막기', m:st('workshop.v1', 'walletBlock'), n:30},
       {g:'one-stroke', t:'세계 전체 기록 4번 줄이기', m:st('onestroke.v1', 'wsumUps'), n:4},
+      {g:'starshard', t:'환영이 남은 채 진짜 환영 해골 3번 찾아내기', m:st('starshard.save.v1', 'mirageTrue'), n:3},
+      {g:'string-echo', t:'붙임줄 쌍둥이 6쌍 끊기', m:st('stringecho.v1', 'ties'), n:6},
       {g:'one-stroke', t:'다시 반짝 5번 하기', m:st('onestroke.v1', 'revisits'), n:5},
       {g:'string-echo', t:'템포 지휘봉 요정 5마리 쓰러뜨리기', m:st('stringecho.v1', 'conductors'), n:5},
       {g:'one-stroke', t:'오늘의 행운 물건을 서로 다른 3일 채우기', m:st('onestroke.v1', 'luckyDays'), n:3},
@@ -981,6 +985,8 @@ h3{font-size:17px;margin:30px 4px 12px}
   (function(){
     const box = document.getElementById('news'); if(!box) return;
     const NEWS = [
+      {id:373, g:'string-echo', ic:'🎶', t:'새 적: 붙임줄 쌍둥이', d:'둘이 붙어 다니는 음표 · 하나를 쓰러뜨리면 3초 안에 나머지도 쓰러뜨려야 해요. 늦으면 짝이 돌아와요'},
+      {id:372, g:'starshard', ic:'🪞', t:'새 적: 환영 해골', d:'분홍 원 뒤 환영 둘을 만들어 셋이 자리를 섞어요 · 진짜만 구슬을 쏘고 환영은 한 대에 사라져요'},
       {id:371, g:'one-stroke', ic:'⏱️', t:'새 기능: 세계 전체 기록', d:'한 세계의 모든 방 최고 기록을 더한 시간이 카드에 떠요 · 줄일 때마다 기록, 3번마다 힌트 +1'},
       {id:370, g:'workshop', ic:'💰', t:'새 부적: 동전 방패 지갑', d:'맞을 때 피해의 절반을 동전으로 대신 내요(피해 1당 동전 2)'},
       {id:369, g:'metronome', ic:'🔥', t:'새 음표: 불꽃 음표', d:'주황 불꽃 음표를 완벽으로 누르면 다음 8번 맞힐 때 점수가 두 배'},
