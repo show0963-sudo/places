@@ -588,6 +588,7 @@ body:not(.inst-piano) .fx-piano{display:none}body:not(.inst-fret) .fx-fret{displ
 .im-rec{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-top:10px}.im-rec a.btn{display:inline-flex;align-items:center;padding:8px 14px;border-radius:999px;text-decoration:none;color:inherit;background:rgba(120,120,128,.12);font-size:14px}
 .im-dgw{margin-top:12px}.im-dgs{display:grid;grid-template-columns:repeat(12,1fr);gap:3px;margin-top:6px}.im-dg{display:flex;flex-direction:column;align-items:center;padding:5px 0 4px;border-radius:8px;font-size:11px;line-height:1.15;background:rgba(120,120,128,.08)}.im-dg.in{background:rgba(10,132,255,var(--a))}.im-dg.in b,.im-dg.in em{color:inherit}.im-dg.out{opacity:.55}.im-dg.zero{outline:1.5px dashed #FF9500;outline-offset:-2px;background:transparent}.im-dg small{opacity:.7;font-size:10px}.im-dg em{font-style:normal;font-size:10px;min-height:12px}
 .ch-acc{display:flex;flex-direction:column;gap:5px;margin-top:8px}.ch-ar{display:grid;grid-template-columns:5.5em 1fr 4.6em;gap:8px;align-items:center;font-size:13px}.ch-ar i{display:block;height:8px;border-radius:4px;background:rgba(120,120,128,.18);overflow:hidden}.ch-ar i b{display:block;height:100%;border-radius:4px}.ch-ar em{font-style:normal;text-align:right;font-weight:600}.ch-ar em small{font-weight:400;opacity:.6}
+.ks-map{display:grid;grid-template-columns:repeat(15,1fr);gap:2px;margin-top:10px}.ks-map span{display:flex;flex-direction:column;align-items:center;padding:4px 0;border-radius:6px;background:rgba(120,120,128,.14);font-size:10px;line-height:1.2}.ks-map b{font-size:11px}.ks-map i{font-style:normal;opacity:.75;font-variant-numeric:tabular-nums}.ks-map .ok{background:rgba(52,199,89,.28)}.ks-map .mid{background:rgba(255,159,10,.28)}.ks-map .bad{background:rgba(255,59,48,.26)}
 .im-bar{display:flex;height:12px;border-radius:6px;overflow:hidden;background:rgba(120,120,128,.15);margin-top:10px}.im-bar i{display:block;height:100%}.im-bar .ct{background:#34C759}.im-bar .sc{background:#0A84FF}.im-bar .out{background:#FF9500}
 .iv-ans button.ok{background:rgba(52,199,89,.22)!important}.iv-ans button.no{background:rgba(255,59,48,.2)!important}
 .rhy-play{margin:4px 0 10px;padding:14px;border:1px solid var(--line);border-radius:16px;background:var(--bg)}
@@ -1127,6 +1128,7 @@ body:not(.inst-piano) .fx-piano{display:none}body:not(.inst-fret) .fx-fret{displ
     </div>
     <div class="row"><select id="ksLvl" aria-label="범위"><option value="3">장조 · ♯♭ 3개까지</option><option value="7">장조 · ♯♭ 7개까지</option><option value="mn">장조·단조 섞어서</option></select><button id="ksBtn" class="primary">시작</button></div>
     <div class="tiles" id="ksStats" style="margin-top:10px"></div>
+    <div id="ksMap"></div>
     <h3 style="margin:16px 0 4px">음정 보고 읽기</h3>
     <p class="hint" data-help="오선 위 두 음 사이가 몇 도인지 읽어요. 아래 음을 1도로 치고 줄·칸을 하나씩 세요. 줄→줄, 칸→칸이면 3·5·7도, 줄→칸이면 2·4·6·8도예요. '장·단·완전까지'에서는 ♯·♭도 붙어요. 1·4·5·8도는 완전, 2·3·6·7도는 장·단으로 나뉘고, 반음 하나 넓으면 증, 좁으면 감이에요. 맞히면 두 음을 들려줘요.">악보의 두 음을 보고 음정을 골라요. 10문제예요.</p>
     <div class="ear-play" id="irPlay" hidden>
@@ -4461,13 +4463,23 @@ pbShow();
 const KS_SP=[8,5,9,6,3,7,4],KS_FP=[4,7,3,6,2,5,1];
 const KS_MAJ={s:['C 다장조','G 사장조','D 라장조','A 가장조','E 마장조','B 나장조','F♯ 올림바장조','C♯ 올림다장조'],f:['C 다장조','F 바장조','B♭ 내림나장조','E♭ 내림마장조','A♭ 내림가장조','D♭ 내림라장조','G♭ 내림사장조','C♭ 내림다장조']};
 const KS_MIN={s:['a 가단조','e 마단조','b 나단조','f♯ 올림바단조','c♯ 올림다단조','g♯ 올림사단조','d♯ 올림라단조','a♯ 올림가단조'],f:['a 가단조','d 라단조','g 사단조','c 다단조','f 바단조','b♭ 내림나단조','e♭ 내림마단조','a♭ 내림가단조']};
-const KSQ={on:false,n:0,ok:0,q:null,lv:'3',wrong:{}};
+const KSQ={on:false,n:0,ok:0,q:null,lv:'3',wrong:{},res:[]};
+window.__ks=KSQ;
 function ksName(q){return (q.min?KS_MIN:KS_MAJ)[q.t][q.c]}
+/* 조표별 정답률 vp.ks.acc{'s3'|'f2'|'s0':[맞음,전체]} → 약한 조표 더 자주 + 조표 지도 */
+const ksKey=q=>q.c?q.t+q.c:'s0';
+function ksPickSig(mx){const acc=(LS.get('ks',{}).acc)||{},c=[];for(const t of['s','f'])for(let k=t==='f'?1:0;k<=mx;k++)c.push({t,c:k});
+  const w=c.map(x=>{const r=acc[ksKey(x)];return .6+(r&&r[1]>=2?1-r[0]/r[1]:.3)}),tot=w.reduce((a,b)=>a+b,0);let r=Math.random()*tot;for(let i=0;i<c.length;i++){r-=w[i];if(r<=0)return c[i]}return c[c.length-1]}
+function ksRule(q){return !q.c?'♯·♭이 없으면 다장조(나란한 단조는 가단조)':q.t==='s'?'마지막 ♯ 바로 위 음이 장조 으뜸음':q.c>=2?'끝에서 두 번째 ♭이 장조 으뜸음':'♭ 하나는 바장조(F)'}
+function ksMapHtml(h){const acc=h.acc||{},cells=[];for(let k=7;k>=1;k--)cells.push(['f'+k,'♭'+k]);cells.push(['s0','0']);for(let k=1;k<=7;k++)cells.push(['s'+k,'♯'+k]);
+  const R=cells.map(([k,n])=>{const r=acc[k];return{k,n,r:r&&r[1]?r[0]/r[1]:null,c:r?r[1]:0}}),tried=R.filter(x=>x.c>=2).sort((a,b)=>a.r-b.r);if(!R.some(x=>x.c))return'';
+  return `<div class="ks-map" aria-label="조표별 정답률">${R.map(x=>`<span class="${x.r==null?'':x.r<.6?'bad':x.r<.85?'mid':'ok'}" title="${x.n} ${x.r==null?'아직 안 나옴':Math.round(x.r*100)+'% ('+x.c+'번)'}"><b>${x.n}</b><i>${x.r==null?'·':Math.round(x.r*100)}</i></span>`).join('')}</div>`+
+    (tried.length&&tried[0].r<.85?`<p class="hint" style="margin:4px 0 0">가장 약한 조표: <b>${tried[0].n}</b> ${Math.round(tried[0].r*100)}% · 더 자주 나와요</p>`:'')}
 function ksDraw(q){const Y=p=>100-p*7;let h=[0,2,4,6,8].map(p=>`<line x1="20" y1="${Y(p)}" x2="290" y2="${Y(p)}" stroke="currentColor" stroke-width="1.4" opacity=".55"/>`).join('');
   h+=`<text x="26" y="${Y(2)+18}" font-size="64" font-family="'Noto Music','Bravura','Segoe UI Symbol',serif" fill="currentColor">𝄞</text>`;
   const P=q.t==='s'?KS_SP:KS_FP;for(let i=0;i<q.c;i++)h+=`<text x="${86+i*20}" y="${Y(P[i])+(q.t==='s'?8:5)}" font-size="${q.t==='s'?24:26}" text-anchor="middle" fill="currentColor">${q.t==='s'?'♯':'♭'}</text>`;
   if(!q.c)h+=`<text x="120" y="${Y(4)+5}" font-size="13" fill="currentColor" opacity=".6">♯·♭ 없음</text>`;$('#ksSvg').innerHTML=h}
-function ksNext(){KSQ.n++;if(KSQ.n>10)return ksEnd();const mx=KSQ.lv==='3'?3:7;let q;do{q={t:Math.random()<.5?'s':'f',c:Math.floor(Math.random()*(mx+1)),min:KSQ.lv==='mn'&&Math.random()<.5};if(!q.c)q.t='s'}while(KSQ.q&&ksName(q)===ksName(KSQ.q));
+function ksNext(){KSQ.n++;if(KSQ.n>10)return ksEnd();const mx=KSQ.lv==='3'?3:7;let q,tr=0;do{q={...ksPickSig(mx),min:KSQ.lv==='mn'&&Math.random()<.5};if(!q.c)q.t='s'}while(KSQ.q&&ksName(q)===ksName(KSQ.q)&&++tr<20);
   const right=ksName(q),pool=new Set([right]);const all=[];for(const t of['s','f'])for(let c=0;c<=mx;c++){all.push(ksName({t,c,min:q.min}));if(KSQ.lv==='mn')all.push(ksName({t,c,min:!q.min}))}
   const near=all.filter(n=>n!==right).sort(()=>Math.random()-.5);
   // 헷갈리기 쉬운 보기: 같은 개수의 반대 기호, 하나 많거나 적은 것, 나란한조
@@ -4476,16 +4488,16 @@ function ksNext(){KSQ.n++;if(KSQ.n>10)return ksEnd();const mx=KSQ.lv==='3'?3:7;l
   KSQ.q={...q,right,opts:[...pool].sort(()=>Math.random()-.5)};$('#ksN').textContent=`${KSQ.n} / 10`;$('#ksInfo').textContent='';ksDraw(q);
   $('#ksAns').innerHTML=KSQ.q.opts.map(n=>`<button data-ks="${n}">${n}</button>`).join('');$$('#ksAns button').forEach(b=>b.onclick=()=>ksAnswer(b.dataset.ks))}
 function ksAnswer(v){const q=KSQ.q;if(!KSQ.on||!q||q.done)return;q.done=true;const ok=v===q.right;$$('#ksAns button').forEach(b=>{if(b.dataset.ks===q.right)b.classList.add('ok');else if(b.dataset.ks===v)b.classList.add('no')});
-  if(ok)KSQ.ok++;else KSQ.wrong[q.right]=(KSQ.wrong[q.right]||0)+1;$('#ksScore').textContent=`${KSQ.ok*10}점`;
-  $('#ksInfo').textContent=ok?'맞았어요':`정답은 ${q.right} · ${q.c?`${q.t==='s'?'♯':'♭'} ${q.c}개`:'♯·♭ 없음'}${q.min?' (단조)':''}`;setTimeout(()=>{if(KSQ.on)ksNext()},ok?700:1700)}
+  if(ok)KSQ.ok++;else KSQ.wrong[q.right]=(KSQ.wrong[q.right]||0)+1;KSQ.res.push([ksKey(q),ok?1:0]);$('#ksScore').textContent=`${KSQ.ok*10}점`;
+  $('#ksInfo').textContent=ok?'맞았어요':`정답은 ${q.right} · ${q.c?`${q.t==='s'?'♯':'♭'} ${q.c}개`:'♯·♭ 없음'}${q.min?' (단조)':''} · ${ksRule(q)}`;setTimeout(()=>{if(KSQ.on)ksNext()},ok?700:2300)}
 function ksEnd(){KSQ.on=false;$('#ksPlay').hidden=true;$('#ksBtn').textContent='다시 하기';const sc=KSQ.ok*10,key=KSQ.lv;
-  const h=LS.get('ks',{best:{},hist:[],days:{}}),tk=todayKey(new Date()),first=!h.days[tk],better=sc>(h.best[key]||0);h.days[tk]=1;h.hist=[{t:Date.now(),lv:key,sc},...h.hist].slice(0,20);if(better)h.best[key]=sc;LS.set('ks',h);
+  const h=LS.get('ks',{best:{},hist:[],days:{}}),tk=todayKey(new Date()),first=!h.days[tk],better=sc>(h.best[key]||0);h.acc=h.acc||{};(KSQ.res||[]).forEach(([k,o])=>{const r=h.acc[k]||[0,0];r[0]+=o;r[1]++;h.acc[k]=r});h.days[tk]=1;h.hist=[{t:Date.now(),lv:key,sc},...h.hist].slice(0,20);if(better)h.best[key]=sc;LS.set('ks',h);
   const pts=first?nookAddPoints(3):0,weak=Object.entries(KSQ.wrong).sort((a,b)=>b[1]-a[1]).slice(0,2).map(([k])=>k);
   toast(`${sc}점${better&&h.hist.length>1?' · 새 기록!':''}${weak.length?` · 다시 볼 조: ${weak.join(', ')}`:''}${pts?' · 누크 포인트 +3':''}`);ksShow();vpBadges()}
 const KSLN={'3':'장조 3개까지','7':'장조 7개까지',mn:'장조·단조'};
-function ksShow(){const h=LS.get('ks',{best:{},hist:[]});if(!h.hist.length){$('#ksStats').innerHTML='';return}const l=h.hist[0];
+function ksShow(){const h=LS.get('ks',{best:{},hist:[]});const mp=$('#ksMap');if(mp)mp.innerHTML=ksMapHtml(h);if(!h.hist.length){$('#ksStats').innerHTML='';return}const l=h.hist[0];
   $('#ksStats').innerHTML=`<div class="tile"><b>${l.sc}점</b><span>지난 결과 · ${KSLN[l.lv]}</span></div>`+Object.entries(h.best).sort((a,b)=>b[1]-a[1]).slice(0,2).map(([k,v])=>`<div class="tile"><b>${v}점</b><span>최고 · ${KSLN[k]}</span></div>`).join('')}
-$('#ksBtn').onclick=()=>{if(KSQ.on){KSQ.on=false;$('#ksPlay').hidden=true;$('#ksBtn').textContent='시작';return}Object.assign(KSQ,{on:true,n:0,ok:0,q:null,lv:$('#ksLvl').value,wrong:{}});$('#ksScore').textContent='0점';$('#ksPlay').hidden=false;$('#ksBtn').textContent='■ 그만하기';ksNext()};
+$('#ksBtn').onclick=()=>{if(KSQ.on){KSQ.on=false;$('#ksPlay').hidden=true;$('#ksBtn').textContent='시작';return}Object.assign(KSQ,{on:true,n:0,ok:0,q:null,lv:$('#ksLvl').value,wrong:{},res:[]});$('#ksScore').textContent='0점';$('#ksPlay').hidden=false;$('#ksBtn').textContent='■ 그만하기';ksNext()};
 ksShow();
 /* ---------- 음정 보고 읽기: 오선 두 음의 음정(도수·장단완전) 맞히기 ---------- */
 const IR={on:false,n:0,ok:0,q:null,lv:'num',wrong:{},tm:0};
