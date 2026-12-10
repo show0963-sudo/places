@@ -492,6 +492,8 @@ h3{font-size:17px;margin:30px 4px 12px}
       {g:'string-echo', t:'포르테 기호로 세진 공격 3번', m:st('stringecho.v1', 'forteHits'), n:3},
       {g:'ink-garden', t:'가위 얼룩의 싹둑 십자 3번 피하기', m:st('inkgarden.v2', 'snipDodge'), n:3},
       {g:'metronome', t:'강세 음표 5번 완벽으로', m:st('metrorun.v1', 'accents'), n:5},
+      {g:'workshop', t:'자명종 로봇을 울리기 전에 1대 쓰러뜨리기', m:st('workshop.v1', 'clockQuiet'), n:1},
+      {g:'one-stroke', t:'오늘의 행운 물건 12개 치우기', m:st('onestroke.v1', 'luckyDays'), n:1},
       {g:'ink-garden', t:'컴퍼스 펜 끝으로 얼룩 30번 맞히기', m:st('inkgarden.v2', 'compassHits'), n:30},
       {g:'metronome', t:'좁은 판정으로 1곡 완주', m:st('metrorun.v1', 'tightPasses'), n:1},
       {g:'metronome', t:'울렁 흐름으로 1곡 완주', m:st('metrorun.v1', 'wavePasses'), n:1},
@@ -688,6 +690,8 @@ h3{font-size:17px;margin:30px 4px 12px}
       {g:'string-echo', t:'포르테 기호로 세진 공격 15번', m:st('stringecho.v1', 'forteHits'), n:15},
       {g:'ink-garden', t:'가위 얼룩 8마리 지우기', m:st('inkgarden.v2', 'snips'), n:8},
       {g:'metronome', t:'강세 음표 30번 완벽으로', m:st('metrorun.v1', 'accents'), n:30},
+      {g:'workshop', t:'자명종 로봇 6대 쓰러뜨리기', m:st('workshop.v1', 'clockbots'), n:6},
+      {g:'one-stroke', t:'오늘의 행운 물건을 서로 다른 3일 채우기', m:st('onestroke.v1', 'luckyDays'), n:3},
       {g:'one-stroke', t:'이번 주 대청소 큰 방 정리하기', m:st('onestroke.v1', 'weeklyRooms'), n:1},
       {g:'ink-garden', t:'컴퍼스 펜 끝으로 얼룩 200번 맞히기', m:st('inkgarden.v2', 'compassHits'), n:200},
       {g:'metronome', t:'좁은 판정으로 3곡 완주', m:st('metrorun.v1', 'tightPasses'), n:3},
@@ -853,6 +857,8 @@ h3{font-size:17px;margin:30px 4px 12px}
   (function(){
     const box = document.getElementById('news'); if(!box) return;
     const NEWS = [
+      {id:311, g:'one-stroke', ic:'🍀', t:'오늘의 행운 물건', d:'날마다 물건 하나가 행운 물건이 돼요. 그날 12개를 치우면 힌트 +1, 도감 카드에 네잎클로버 표시'},
+      {id:310, g:'workshop', ic:'⏰', t:'새 적: 자명종 로봇', d:'페인트실·다락 기계실에서 나를 보면 숫자가 줄어요. 0이 되면 따르릉! 둘레 적이 깨어나 3턴 동안 화가 나요'},
       {id:309, g:'metronome', ic:'>', t:'강세 음표', d:'2번째 무대부터 마디 첫 박 일부에 주황 > 표시가 붙어요. 완벽으로 누르면 +200점'},
       {id:308, g:'ink-garden', ic:'✂️', t:'새 적: 가위 얼룩', d:'정원 2·3에서 가까이 와 나를 지나는 빨간 십자를 그리고 0.7초 뒤 싹둑! 줄 밖으로 비키면 피해요'},
       {id:307, g:'string-echo', ic:'𝆑', t:'새 장치: 포르테 기호', d:'적이 몰린 곳 앞 주황 ff에 닿으면 8초 동안 다음 공격 세 번이 1씩 더 아파요'},
