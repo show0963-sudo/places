@@ -241,7 +241,7 @@ const saveRoutines = () => LS.set('routines', S.routines);
 function rtPlan(r){ return {type:'custom', name:r.name, items:r.items.filter(k => EXK[k]).map(k => ({k}))}; }
 function rtMin(r){ return Math.round(r.items.filter(k => EXK[k]).reduce((a,k) => { const e=EXK[k], x=rx(e); return a+(e.u==='min'?x.target:x.sets*(e.u==='sec'?1.2:1.6)+ (x.sets-1)*1.3); }, 0)); }
 function routinesCardHtml(){ const L=[...S.routines].sort((a,b) => (b.last||'').localeCompare(a.last||'') || (b.used||0)-(a.used||0));
-  return `<div class="card rt-card"><div class="spread"><h2>내 루틴 ${tip('자주 하는 동작 묶음을 저장해 두면 한 번에 시작해요. 무게와 횟수는 지난 기록을 보고 저절로 제안해요.')}</h2><button class="btn sm" id="rtNew">${ico('plus')}만들기</button></div>
+  return `<div class="card rt-card"><div class="spread"><h2>내 루틴 ${tip('자주 하는 동작 묶음을 저장해 두면 한 번에 시작해요. 무게와 횟수는 지난 기록을 보고 저절로 제안해요.')}</h2><div class="row" style="gap:6px"><button class="btn sm ghost" id="rtImp" data-tip="친구가 보낸 루틴 코드를 붙여 넣어 가져와요.">코드로 가져오기</button><button class="btn sm" id="rtNew">${ico('plus')}만들기</button></div></div>
     ${L.length?`<div class="list">${L.map(r => `<div class="li rt-li"><div class="grow"><b>${esc(r.name)}</b><small>${r.items.filter(k => EXK[k]).length}동작 · 약 ${rtMin(r)}분${r.used?` · ${r.used}번 함`:''}</small><small class="rt-mv">${r.items.filter(k => EXK[k]).map(k => esc(EXK[k].n)).join(' · ')}</small></div>
       <button class="btn sm primary" data-rtgo="${r.id}" aria-label="${esc(r.name)} 시작">${ico('play')}</button><button class="btn sm ghost" data-rted="${r.id}" aria-label="${esc(r.name)} 고치기">고치기</button></div>`).join('')}</div>`
     :`<p class="small muted" style="margin:0 0 10px">자주 하는 동작을 묶어 두면 버튼 하나로 시작해요.</p><div class="row" style="gap:6px"><button class="btn sm" id="rtToday">오늘의 운동 저장</button>${S.logs.some(l => l.type!=='sport'&&(l.items||[]).length)?'<button class="btn sm" id="rtLast">최근 운동 저장</button>':''}</div>`}</div>`; }
@@ -249,20 +249,41 @@ function rtEdit(r0, draft){ const r=draft||{id:r0?r0.id:uid(), name:r0?r0.name:'
   openSheet(`<h2>${r0?'루틴 고치기':'루틴 만들기'}</h2><input type="text" id="rtName" maxlength="24" placeholder="예: 월요일 상체" value="${esc(r.name)}" aria-label="루틴 이름">
     <div class="list rt-ed" style="margin-top:10px">${r.items.length?r.items.map((k,i) => `<div class="li"><span class="pn">${i+1}</span><div class="grow"><b>${esc(EXK[k]?EXK[k].n:k)}</b><small>${EXK[k]?D.GROUPS[EXK[k].g]:''}</small></div><button class="btn sm ghost" data-up="${i}" ${i?'':'disabled'} aria-label="위로">↑</button><button class="btn sm ghost" data-dn="${i}" ${i<r.items.length-1?'':'disabled'} aria-label="아래로">↓</button><button class="btn sm ghost" data-rm="${i}" aria-label="빼기">✕</button></div>`).join(''):'<div class="empty"><b>동작을 더해 주세요</b></div>'}</div>
     <button class="btn" id="rtAdd" style="margin-top:10px">${ico('plus')}동작 더하기</button>
-    <div class="foot">${r0?'<button class="btn ghost" id="rtDel">지우기</button>':''}<button class="btn ghost" id="rtX">닫기</button><button class="btn primary" id="rtSave">${ico('check')}저장</button></div>`, sh => {
+    <div class="foot">${r0?'<button class="btn ghost" id="rtDel">지우기</button>':''}${r.items.length?'<button class="btn ghost" id="rtShare" data-tip="동작 목록과 루틴 코드를 보내요. 받은 사람은 내 루틴의 [코드로 가져오기]에 붙여 넣으면 돼요.">공유</button>':''}<button class="btn ghost" id="rtX">닫기</button><button class="btn primary" id="rtSave">${ico('check')}저장</button></div>`, sh => {
     const keep = () => { r.name=$('#rtName',sh).value.trim(); };
     $$('[data-up]',sh).forEach(b => b.onclick = () => { keep(); const i=+b.dataset.up; [r.items[i-1], r.items[i]]=[r.items[i], r.items[i-1]]; rtEdit(r0, r); });
     $$('[data-dn]',sh).forEach(b => b.onclick = () => { keep(); const i=+b.dataset.dn; [r.items[i+1], r.items[i]]=[r.items[i], r.items[i+1]]; rtEdit(r0, r); });
     $$('[data-rm]',sh).forEach(b => b.onclick = () => { keep(); r.items.splice(+b.dataset.rm, 1); rtEdit(r0, r); });
     $('#rtAdd',sh).onclick = () => { keep(); pickMoveSheet(k => { if(!r.items.includes(k)) r.items.push(k); rtEdit(r0, r); }); };
     $('#rtX',sh).onclick = closeSheet;
+    $('#rtShare',sh) && ($('#rtShare',sh).onclick = () => { keep(); shareText(rtShareText(r)); });
     $('#rtDel',sh) && ($('#rtDel',sh).onclick = e => { if(!confirmInline(e.currentTarget, '정말 지울까요?')) return; S.routines=S.routines.filter(x => x.id!==r.id); saveRoutines(); closeSheet(); renderToday(); toast('루틴을 지웠어요'); });
     $('#rtSave',sh).onclick = () => { keep(); if(!r.items.length) return toast('동작을 하나 넘게 더해 주세요'); if(!r.name) r.name=`내 루틴 ${S.routines.length+1}`;
       const i=S.routines.findIndex(x => x.id===r.id); if(i>=0) S.routines[i]=r; else S.routines.push(r); saveRoutines(); closeSheet(); renderToday(); toast('루틴을 저장했어요'); };
   }); }
+/* 루틴 코드: '누크루틴:' + base64url(JSON {n 이름, i 동작 키}) — 친구에게 보내고 붙여 넣어 가져오기 */
+const RT_TAG='누크루틴:';
+function rtCode(r){ const j=JSON.stringify({n:r.name||'', i:r.items.filter(k => EXK[k])}); return RT_TAG+btoa(String.fromCharCode(...new TextEncoder().encode(j))).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,''); }
+function rtDecode(t){ const m=String(t||'').match(/누크루틴:([A-Za-z0-9_-]+)/); if(!m) return null;
+  try{ const b=m[1].replace(/-/g,'+').replace(/_/g,'/'), bin=atob(b+'==='.slice((b.length+3)%4)), o=JSON.parse(new TextDecoder().decode(Uint8Array.from(bin, c => c.charCodeAt(0))));
+    const items=[...new Set((o.i||[]).filter(k => typeof k==='string' && EXK[k]))]; return items.length?{name:String(o.n||'').slice(0,24), items}:null; }catch(e){ return null; } }
+function rtShareText(r){ const L=r.items.filter(k => EXK[k]); return `운동방 루틴 "${r.name||'내 루틴'}" (${L.length}동작)\n${L.map((k,i) => `${i+1}. ${EXK[k].n}`).join('\n')}\n\n운동방 > 오늘 > 내 루틴 > 코드로 가져오기에 붙여 넣어요\n${rtCode(r)}`; }
+function rtImport(){
+  openSheet(`<h2>루틴 코드로 가져오기</h2><p class="sub">받은 메시지를 통째로 붙여 넣어도 돼요. '누크루틴:'으로 시작하는 코드만 찾아 읽어요.</p>
+    <textarea id="rtCodeIn" rows="4" style="width:100%" placeholder="누크루틴:…" aria-label="루틴 코드"></textarea><div id="rtPrev" style="margin-top:10px"></div>
+    <div class="foot"><button class="btn ghost" id="rtIx">닫기</button><button class="btn primary" id="rtIgo" disabled>${ico('check')}가져와서 고치기</button></div>`, sh => {
+    let got=null; const ta=$('#rtCodeIn',sh);
+    const upd = () => { got=rtDecode(ta.value); $('#rtIgo',sh).disabled=!got;
+      $('#rtPrev',sh).innerHTML = !ta.value.trim() ? '' : !got ? '<p class="small muted">코드를 읽지 못했어요. 끝까지 다 붙여 넣었는지 봐 주세요.</p>'
+        : `<b>${esc(got.name||'이름 없는 루틴')}</b><small class="muted"> · ${got.items.length}동작</small><div class="list" style="margin-top:6px">${got.items.map((k,i) => `<div class="li"><span class="pn">${i+1}</span><div class="grow"><b>${esc(EXK[k].n)}</b><small>${D.GROUPS[EXK[k].g]}${EXK[k].t>settings.tier?' · <span class="am-dn">지금 기구로는 어려워요</span>':''}</small></div></div>`).join('')}</div>`; };
+    ta.oninput=upd; $('#rtIx',sh).onclick=closeSheet;
+    $('#rtIgo',sh).onclick = () => { if(got) rtEdit(null, {id:uid(), name:got.name, items:got.items, used:0, last:null}); };
+    setTimeout(() => ta.focus(), 50);
+  }); }
 function rtFrom(items, name){ rtEdit(null, {id:uid(), name, items:[...new Set(items.filter(k => EXK[k]))], used:0, last:null}); }
 function bindRoutines(v, plan){
   $('#rtNew',v) && ($('#rtNew',v).onclick = () => rtEdit(null));
+  $('#rtImp',v) && ($('#rtImp',v).onclick = rtImport);
   $('#rtToday',v) && ($('#rtToday',v).onclick = () => rtFrom(plan.items.map(x => x.k), plan.name||''));
   $('#rtLast',v) && ($('#rtLast',v).onclick = () => { const l=[...S.logs].reverse().find(l => l.type!=='sport'&&(l.items||[]).length); rtFrom(l.items.map(it => it.k), l.name||''); });
   $$('[data-rted]',v).forEach(b => b.onclick = () => rtEdit(S.routines.find(r => r.id===b.dataset.rted)));
