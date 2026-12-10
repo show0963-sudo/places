@@ -161,6 +161,8 @@ const ACH = [
   {id:'dice40', name:'여섯 눈의 행운', desc:'행운 주사위를 지닌 채 치명타를 누적 40번 터뜨려요'},
   {id:'piggy150', name:'티끌 모아 태산', desc:'돼지 저금통 이자로 동전을 누적 150개 받아요'},
   {id:'forge5', name:'대장장이 손', desc:'불 지핀 화로에서 연장을 누적 5번 단련해요'},
+  {id:'domino3', name:'와르르 도미노', desc:'도미노 한 줄로 적 3마리 이상을 한꺼번에 맞혀요'},
+  {id:'domino20', name:'도미노 설계자', desc:'도미노로 적을 누적 20번 맞혀요'},
   {id:'lock5', name:'자물쇠 장인', desc:'잠긴 공구 상자를 누적 5번 열어요'},
   {id:'lockFast', name:'번개 같은 열쇠', desc:'자물쇠를 깨운 뒤 30턴 안에 공구 상자를 열어요'},
   {id:'forgeRisk', name:'아슬아슬한 담금질', desc:'화로에서 단련한 뒤 체력이 20% 이하로 남아요'},
@@ -403,7 +405,7 @@ function buildFloor(){
     for(let i = 0; i < 4; i++){ const r = pick(rooms), x = r.x + ri(0, r.w - 1), y = r.y + ri(0, r.h - 1); if(map[y * mw + x] === 1 && !itemAt(x, y)) items.push({x, y, k:'gold', v:Math.round((ri(3, 8) + run.floor) * (modIs('dark') ? 1.6 : 1))}); }
     // 방 사건: 커피 머신, 수상한 공구함, 도전의 종 (2층부터 한 층에 하나쯤)
     if(run.floor >= 3 && R() < .32){ for(let k = 0; k < 20; k++){ const r = pick(rooms.slice(1)); if(!r) break; const x = r.x + ri(1, Math.max(1, r.w - 2)), y = r.y + ri(1, Math.max(1, r.h - 2)); if(map[y * mw + x] === 1 && !itemAt(x, y) && !foeAt(x, y)){ items.push({x, y, k:'ev', ev:'shop'}); break; } } }
-    if(run.floor >= 2 && R() < .65){ const ev = pick(['machine', 'toolbox', 'bell', 'well', 'anvil', 'gacha', 'tmap', 'bounty', 'statue', 'clock', 'whet', 'forge', 'lock']); for(let k = 0; k < 20; k++){ const r = pick(rooms.slice(1)); if(!r) break; const x = r.x + ri(1, Math.max(1, r.w - 2)), y = r.y + ri(1, Math.max(1, r.h - 2)); if(map[y * mw + x] === 1 && !itemAt(x, y) && !foeAt(x, y)){ items.push({x, y, k:'ev', ev}); break; } } }
+    if(run.floor >= 2 && R() < .65){ const ev = pick(['machine', 'toolbox', 'bell', 'well', 'anvil', 'gacha', 'tmap', 'bounty', 'statue', 'clock', 'whet', 'forge', 'lock', 'domino']); for(let k = 0; k < 20; k++){ const r = pick(rooms.slice(1)); if(!r) break; const x = r.x + ri(1, Math.max(1, r.w - 2)), y = r.y + ri(1, Math.max(1, r.h - 2)); if(map[y * mw + x] === 1 && !itemAt(x, y) && !foeAt(x, y)){ items.push({x, y, k:'ev', ev}); break; } } }
   }
   run.floorTurns = 0; run.stuck = 0; run.wellAtk = 0; run.guardT = 0; run.freezeT = 0; run.plasterUsed = false; run.lockBox = null; goo.clear();
   if(run.mod){ const m = FLOOR_MODS[run.mod]; setTimeout(() => toast(`${m.ic} ${run.floor}층 ${m.name} · ${m.desc}`, true), 900); save.stats.mods = save.stats.mods || {}; save.stats.mods[run.mod] = 1; save.stats.modFloors = (save.stats.modFloors || 0) + 1; if(Object.keys(save.stats.mods).length >= 4) grant('mods4'); }
@@ -480,6 +482,7 @@ function playerAct(dx, dy){
   endTurn();
 }
 let bumpT = 0, bumpDir = [0, 0], shake = 0;
+const DOMINO_LEN = 8;
 const GEAR_K = .2, GEAR_T = 4, FORGE_COST = .25, FORGE_PLUS = 2;
 function attack(f, mult = 1, pierce = false){
   if(f.ai === 'burrow' && f.under !== false){ texts.push({x:f.x + .5, y:f.y - .2, v:'땅속이에요', t:.7, c:'#8A6A4A'}); fx.push({ring:true, x:f.x + .5, y:f.y + .5, t:.2, max:.2, c:'#8A6A4A'}); sfx('ui'); return; }
@@ -713,6 +716,14 @@ function roomEvent(it){
     for(let i = 0; i < 14; i++){ const a = -Math.PI * Math.random(); fx.push({x:x + .5, y:y + .5, vx:Math.cos(a) * 2.6, vy:Math.sin(a) * 2.6, t:.7, c:i % 3 ? '#B5884F' : '#FFD23F', r:3}); }
     toast(`⛏️ 보물을 파냈어요! ${msg}${quick ? ' (빠른 탐험 보너스)' : ''}`, true); log('붉은 X 자리에서 보물을 파냈어요');
     save.stats.treasures = (save.stats.treasures || 0) + 1; if(save.stats.treasures >= 5) grant('tmap5'); persist(); updateHud(); return; }
+  if(it.ev === 'domino'){ // 도미노 줄: 밟고 지나간 방향으로 8칸 와르르 쓰러지며 그 줄의 적을 모두 때려요
+    const mv = run.lastMv || [run.face || 1, 0]; items.splice(items.indexOf(it), 1); const dmg = Math.round(atk() * 1.6 + run.floor * 2); let n = 0, k = 1;
+    for(; k <= DOMINO_LEN; k++){ const cx = x + mv[0] * k, cy = y + mv[1] * k; if(!walk(cx, cy)) break;
+      fx.push({ring:true, x:cx + .5, y:cy + .5, t:.15 + k * .07, max:.15 + k * .07, c:'#E0352B'}); fx.push({x:cx + .5, y:cy + .6, vx:mv[0] * 1.5, vy:-1, t:.3 + k * .05, c:'#2A2C33', r:4});
+      const f = foeAt(cx, cy); if(f && !f.dead){ const d = f.boss ? Math.round(dmg * .5) : dmg; f.hp -= d; f.flash = .2; f.sleep = false; texts.push({x:f.x + .5, y:f.y - .2, v:d, t:.8, c:'#E0352B'}); n++; if(f.hp <= 0) killFoe(f); } }
+    sfx('whirl'); shake = Math.max(shake, .25 + n * .05);
+    if(n){ save.stats.dominoHits = (save.stats.dominoHits || 0) + n; if(save.stats.dominoHits >= 20) grant('domino20'); if(n >= 3) grant('domino3'); }
+    toast(`도미노가 ${k - 1}칸 와르르! ${n ? `적 ${n}마리를 맞혔어요` : '아무도 없었어요'}`, true); log(`도미노를 밀었어요${n ? ` · 적 ${n}마리 명중` : ''}`); save.stats.dominos = (save.stats.dominos || 0) + 1; persist(); updateHud(); return; }
   if(it.ev === 'clock'){ // 낡은 괘종시계: 태엽을 감으면 이 층의 적이 4턴 동안 멈춰요(보스는 빼고)
     items.splice(items.indexOf(it), 1); run.freezeT = CLOCK_T; sfx('gold'); shake = Math.max(shake, .25);
     for(let i = 0; i < 4; i++) fx.push({ring:true, x:x + .5, y:y + .5, t:.3 + i * .2, max:.3 + i * .2, c:'#5AA9FF'});
@@ -1654,6 +1665,10 @@ function drawItem(it, x, y, s){
     const tt = performance.now() / 1000, p = 1.3 + Math.sin(tt * 4) * .1; ctx.fillStyle = 'rgba(181,136,79,.35)'; ctx.beginPath(); ctx.ellipse(0, s * .1, s * .4, s * .2, 0, 0, TAU); ctx.fill();
     ctx.strokeStyle = '#E0352B'; ctx.lineWidth = s * .11; ctx.lineCap = 'round'; ctx.beginPath(); ctx.moveTo(-s * .2 * p, -s * .1 * p); ctx.lineTo(s * .2 * p, s * .22 * p); ctx.moveTo(s * .2 * p, -s * .1 * p); ctx.lineTo(-s * .2 * p, s * .22 * p); ctx.stroke();
     if((tt * 1.1) % 1 < .3){ ctx.fillStyle = '#FFD23F'; ctx.beginPath(); ctx.arc(s * .22, -s * .2, s * .04, 0, TAU); ctx.fill(); } }
+  else if(k === 'ev' && it.ev === 'domino'){ // 도미노 줄: 비스듬히 선 검은 도미노 넷 + 흰 점, 살짝 흔들
+    const tt = performance.now() / 1000; ctx.fillStyle = 'rgba(224,53,43,.12)'; ctx.beginPath(); ctx.ellipse(0, s * .28, s * .38, s * .1, 0, 0, TAU); ctx.fill();
+    for(let i = 0; i < 4; i++){ const bx = -s * .27 + i * s * .18; ctx.save(); ctx.translate(bx, s * .26); ctx.rotate(.12 + Math.sin(tt * 3 + i * .7) * .05); ctx.fillStyle = '#2A2C33'; rr(-s * .055, -s * .4, s * .11, s * .4, s * .025); ctx.fill(); ctx.strokeStyle = '#FFFFFF'; ctx.lineWidth = 1; ctx.beginPath(); ctx.moveTo(-s * .04, -s * .2); ctx.lineTo(s * .04, -s * .2); ctx.stroke(); ctx.fillStyle = '#FFFFFF'; for(const dy of [-.31, -.1]){ ctx.beginPath(); ctx.arc(0, s * dy, s * .018, 0, TAU); ctx.fill(); } ctx.restore(); }
+    ctx.fillStyle = '#E0352B'; ctx.font = `900 ${s * .2}px sans-serif`; ctx.textAlign = 'center'; ctx.fillText('→', 0, -s * .3 + Math.sin(tt * 4) * s * .03); }
   else if(k === 'ev' && it.ev === 'clock'){ // 낡은 괘종시계: 나무 몸통 + 흔들리는 추 + 시계판
     const tt = performance.now() / 1000; ctx.fillStyle = 'rgba(90,169,255,' + (.16 + Math.sin(tt * 2) * .06) + ')'; ctx.beginPath(); ctx.ellipse(0, s * .26, s * .3, s * .1, 0, 0, TAU); ctx.fill();
     ctx.fillStyle = '#7A4E2A'; rr(-s * .17, -s * .42, s * .34, s * .7, s * .05); ctx.fill(); ctx.fillStyle = '#9A6838'; rr(-s * .13, -s * .05, s * .26, s * .28, s * .03); ctx.fill();

@@ -659,7 +659,7 @@ function win(){
   { const st = stampState(); if(st && st.n === 3 && !st.broken){ save.stats.stampSets = (save.stats.stampSets || 0) + 1; const n = save.stats.stampSets;
       if(n % 4 === 0){ save.hints++; unlockedNow.push(`순서 도장 ${n}번째 완성! 힌트 +1`); } else unlockedNow.push(`순서 도장 완성 (${n}번째) · ${4 - n % 4}번 더 모으면 힌트 +1`);
       if(n >= 10) grant('stamp10'); } }
-  checkAch(secs, stars);
+  checkAch(secs, stars); checkSkinReq();
   persist();
   setTimeout(() => showClear(secs, stars), 1100);
 }
@@ -839,6 +839,8 @@ const ACH = [
   {id:'streak5', name:'깔끔한 손길', desc:'별 셋으로 5판을 이어서 풀기'},
   {id:'streak15', name:'청소의 달인', desc:'별 셋으로 15판을 이어서 풀기'},
   {id:'trail', name:'반짝이는 발자국', desc:'청소 자국을 새 것으로 바꿔 보기'},
+  {id:'reqSkin', name:'도전 로봇', desc:'배지를 모아 도전 로봇 하나 열기'},
+  {id:'reqSkinWear', name:'자랑스러운 옷', desc:'도전 로봇을 입혀 보기'},
   {id:'skinAll', name:'옷장 가득', desc:'로봇 꾸미기 일곱 가지를 모두 입어 보기'},
   {id:'gate50', name:'문턱 넘기', desc:'문턱 50번 넘기'},
   {id:'all', name:'완벽한 집', desc:'모든 퍼즐 별 3개'},
@@ -1251,8 +1253,12 @@ const SKINS = [
   {id:'chef', name:'요리사 로봇', need:100, b:['#FFFFFF', '#F1E7DA'], a:'#E0352B', x:'chef'},
   {id:'bee', name:'꿀벌 로봇', need:150, b:['#FFF6C9', '#FFD23F'], a:'#1C2A44', x:'bee'},
   {id:'crown', name:'왕관 로봇', need:200, b:['#FFFFFF', '#E3D9FF'], a:'#8E6BFF', x:'crown'},
-  {id:'galaxy', name:'은하 로봇', need:260, b:['#5B6BA8', '#1C2147'], a:'#B49CFF', x:'galaxy'}
+  {id:'galaxy', name:'은하 로봇', need:260, b:['#5B6BA8', '#1C2147'], a:'#B49CFF', x:'galaxy'},
+  {id:'quill', name:'깃펜 로봇', need:0, req:{stat:'pureRooms', n:8, t:'✍️ 한 획 정리 8방'}, b:['#FFFFFF', '#E6F0FF'], a:'#3A5BD9', x:'quill'},
+  {id:'lamp', name:'손전등 로봇', need:0, req:{stat:'darkRooms', n:6, t:'🔦 불 끄고 정리 6방'}, b:['#FFF8E1', '#FFE08A'], a:'#B07A00', x:'lamp'}
 ];
+const skinOpen = k => k.req ? (save.stats[k.req.stat] || 0) >= k.req.n : totalStars() >= k.need; // 도전 로봇은 별 대신 배지 수로 열려요
+function checkSkinReq(){ save.skinNote = save.skinNote || {}; for(const k of SKINS) if(k.req && skinOpen(k) && !save.skinNote[k.id]){ save.skinNote[k.id] = 1; unlockedNow.push(`새 도전 로봇이 열렸어요: ${k.name}`); save.stats.reqSkins = SKINS.filter(q => q.req && skinOpen(q)).length; grant('reqSkin'); } }
 const TRAILS = [
   {id:'blue', name:'파란 물자국', need:0, c:'#007AFF', g:'0,122,255'},
   {id:'mint', name:'민트 비눗물', need:40, c:'#16A87A', g:'22,168,122'},
@@ -1286,6 +1292,10 @@ function drawBot(x, y, ang, lw, now, v = 0){
   const blink = (now % 3.2) < .12 ? .25 : 1;
   for(const sg of [-1, 1]){ ctx.beginPath(); ctx.ellipse(x + ex + px2 * sg, y + ey + py2 * sg, r * .11, r * .14 * blink, ang, 0, TAU); ctx.fill(); }
   ctx.fillStyle = state === 'win' ? '#34C759' : SK.a; ctx.beginPath(); ctx.arc(x - Math.cos(ang) * r * .45, y - Math.sin(ang) * r * .45, r * .1 * (1 + Math.sin(now * 6) * .3), 0, TAU); ctx.fill();
+  if(SK.x === 'lamp'){ const lx = x + Math.cos(ang) * r * .7, ly = y + Math.sin(ang) * r * .7, cg = ctx.createRadialGradient(lx, ly, 0, lx, ly, r * 2.4); cg.addColorStop(0, 'rgba(255,230,140,.55)'); cg.addColorStop(1, 'rgba(255,230,140,0)'); ctx.fillStyle = cg; ctx.beginPath(); ctx.moveTo(lx, ly); ctx.arc(lx, ly, r * 2.4, ang - .45, ang + .45); ctx.closePath(); ctx.fill();
+    ctx.fillStyle = '#5B4A1E'; ctx.beginPath(); ctx.arc(lx, ly, r * .2, 0, TAU); ctx.fill(); ctx.fillStyle = '#FFF4C2'; ctx.beginPath(); ctx.arc(lx, ly, r * .12, 0, TAU); ctx.fill(); }
+  if(SK.x === 'quill'){ const qx = x - Math.cos(ang) * r * .2, qy = y - Math.sin(ang) * r * .2, qa = ang + Math.PI + .5 + Math.sin(now * 3) * .08; ctx.save(); ctx.translate(qx, qy); ctx.rotate(qa); const fg = ctx.createLinearGradient(0, 0, r * 1.6, 0); fg.addColorStop(0, '#3A5BD9'); fg.addColorStop(1, '#BFD0FF'); ctx.fillStyle = fg;
+    ctx.beginPath(); ctx.moveTo(0, 0); ctx.quadraticCurveTo(r * .8, -r * .45, r * 1.6, -r * .05); ctx.quadraticCurveTo(r * .8, r * .3, 0, 0); ctx.fill(); ctx.strokeStyle = 'rgba(255,255,255,.85)'; ctx.lineWidth = 1.2; ctx.beginPath(); ctx.moveTo(0, 0); ctx.lineTo(r * 1.5, -r * .05); ctx.stroke(); ctx.restore(); }
   if(SK.x === 'chef'){ const hx = x - Math.cos(ang) * r * .1, hy = y - Math.sin(ang) * r * .1; ctx.fillStyle = '#FFFFFF'; ctx.strokeStyle = 'rgba(28,42,68,.18)'; ctx.lineWidth = 1.2; for(let i = 0; i < 5; i++){ const a = i / 5 * TAU + .3; ctx.beginPath(); ctx.arc(hx + Math.cos(a) * r * .26, hy + Math.sin(a) * r * .26, r * .26, 0, TAU); ctx.fill(); ctx.stroke(); } ctx.beginPath(); ctx.arc(hx, hy, r * .3, 0, TAU); ctx.fill(); }
   if(SK.x === 'crown'){ const hx = x - Math.cos(ang) * r * .08, hy = y - Math.sin(ang) * r * .08; ctx.fillStyle = '#FFC83D'; ctx.strokeStyle = '#B07A00'; ctx.lineWidth = 1.4; ctx.beginPath(); for(let i = 0; i < 10; i++){ const a = i / 10 * TAU + now * .6, rr = r * (i % 2 ? .2 : .4); i ? ctx.lineTo(hx + Math.cos(a) * rr, hy + Math.sin(a) * rr) : ctx.moveTo(hx + Math.cos(a) * rr, hy + Math.sin(a) * rr); } ctx.closePath(); ctx.fill(); ctx.stroke(); ctx.fillStyle = '#E0352B'; ctx.beginPath(); ctx.arc(hx, hy, r * .08, 0, TAU); ctx.fill(); }
   ctx.restore();
@@ -1293,12 +1303,12 @@ function drawBot(x, y, ang, lw, now, v = 0){
 function renderSkins(){
   const ts = totalStars();
   $('skinStars').textContent = ts;
-  $('skinGrid').innerHTML = SKINS.map(k => `<button class="skin${(save.skin || 'basic') === k.id ? ' on' : ''}${ts < k.need ? ' locked' : ''}" data-skin="${k.id}"><canvas width="168" height="168"></canvas><b>${k.name}</b><span>${ts < k.need ? '별 ' + k.need + '개' : (save.skin || 'basic') === k.id ? '입고 있어요' : '입히기'}</span></button>`).join('');
+  $('skinGrid').innerHTML = SKINS.map(k => `<button class="skin${(save.skin || 'basic') === k.id ? ' on' : ''}${!skinOpen(k) ? ' locked' : ''}" data-skin="${k.id}"><canvas width="168" height="168"></canvas><b>${k.name}</b><span>${!skinOpen(k) ? (k.req ? `${k.req.t} · ${Math.min(k.req.n, save.stats[k.req.stat] || 0)}/${k.req.n}` : '별 ' + k.need + '개') : (save.skin || 'basic') === k.id ? '입고 있어요' : '입히기'}</span></button>`).join('');
   [...$('skinGrid').children].forEach((el, i) => {
     const k = SKINS[i], c = el.querySelector('canvas'), g = c.getContext('2d'), keep = ctx, st0 = state;
     ctx = g; skinPreview = k.id; state = 'menu'; g.fillStyle = 'rgba(0,122,255,.06)'; g.beginPath(); g.arc(84, 84, 80, 0, TAU); g.fill(); drawBot(84, 80, -Math.PI / 2 + .35, 44, 1); ctx = keep; skinPreview = null; state = st0;
-    if(ts < k.need){ g.fillStyle = 'rgba(242,242,247,.55)'; g.fillRect(0, 0, 168, 168); }
-    el.onclick = () => { if(ts < k.need){ sfx('bump'); el.classList.remove('shake'); void el.offsetWidth; el.classList.add('shake'); return; } save.skin = k.id; save.skinUsed = save.skinUsed || {}; save.skinUsed[k.id] = 1; if(k.id !== 'basic') grant('skin'); if(SKINS.every(q => save.skinUsed[q.id] || q.id === 'basic')) grant('skinAll'); persist(); sfx('star'); renderSkins(); };
+    if(!skinOpen(k)){ g.fillStyle = 'rgba(242,242,247,.55)'; g.fillRect(0, 0, 168, 168); }
+    el.onclick = () => { if(!skinOpen(k)){ sfx('bump'); el.classList.remove('shake'); void el.offsetWidth; el.classList.add('shake'); return; } save.skin = k.id; save.skinUsed = save.skinUsed || {}; save.skinUsed[k.id] = 1; if(k.id !== 'basic') grant('skin'); if(SKINS.every(q => save.skinUsed[q.id] || q.id === 'basic' || q.req)) grant('skinAll'); if(k.req) grant('reqSkinWear'); persist(); sfx('star'); renderSkins(); };
   });
 }
 function star4(x, y, L, col, rot){
