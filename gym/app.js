@@ -168,6 +168,7 @@ function renderToday(){
   <div class="grid2"><div>
     <div class="card">
       <div class="spread"><h2>${type?'오늘의 운동':'가벼운 스트레칭'} ${tip(`목표 "${G().n}", 수준 "${lvl().n}", 기구 "${tierName()}", 운동 시간 ${settings.minutes}분에 맞춰 골랐어요. 같은 주에는 같은 동작이 나오고, 지난번 기록을 보고 무게를 조금씩 올려 드려요.`)}</h2><span class="tag acc">${plan.min}분</span></div>
+      ${loadTodayLine()}
       ${done.length?`<p class="small" style="margin:0 0 10px;color:var(--ok)">${ico('check')} 오늘 ${done.length}번 운동했어요. 더 해도 좋아요.</p>`:''}
       <ol class="plan">${plan.items.map((x,j) => { const e=EXK[x.k], r=rx(e), kg=suggestKg(e); return `<li><span class="pn">${j+1}</span><div class="grow"><b>${esc(e.n)}</b><small>${D.GROUPS[e.g]} · ${r.sets>1?`${r.sets}세트 × `:''}${r.lo?`${r.lo}~`:''}${r.target}${r.unit}${kg?` · ${kg}kg 추천`:''}${x.fin?' · 마무리':''}</small></div>
         <button class="btn sm ghost" data-swap="${x.i}" data-k="${x.k}" data-slot="${x.slot}" data-tip="같은 부위의 다른 동작으로 바꿔요." aria-label="${esc(e.n)} 다른 동작으로 바꾸기">${ico('swap')}</button><button class="btn sm ghost" data-move="${x.k}" aria-label="${esc(e.n)} 동작 보기">${ico('moves')}</button></li>`; }).join('')}${tsp.map(k => { const sp=SPK[k]; return `<li><span class="pn sp">${spIco(k)}</span><div class="grow"><b>${esc(sp.n)} 연습</b><small>${esc(sp.drills[0].n)} · 카메라 자세 분석</small></div><button class="btn sm ghost" data-qsp="${k}" aria-label="${esc(sp.n)} 보기">${ico('cam')}</button></li>`; }).join('')}</ol>
@@ -1061,6 +1062,7 @@ function renderRecord(){
     <div class="card"><h2>최근 운동</h2>${S.logs.length?`<div class="list">${S.logs.slice(-8).reverse().map(l => `<button class="li" data-day="${l.date}"><div class="grow"><b>${esc(l.name)}</b><small>${fmtDay(l.date)} · ${l.dur}분 · ${l.type==='sport'?esc(l.sub||''):num(l.vol)+'kg'}</small></div></button>`).join('')}</div>`:'<div class="empty"><b>아직 기록이 없어요</b></div>'}</div>
   </div><div>
     ${lgCardHtml()}
+    ${loadCardHtml()}
     ${goalsCardHtml()}
     ${levelCardHtml()}
     ${weekSetsCardHtml()}
@@ -1256,6 +1258,23 @@ function yearCardHtml(){ const t=today(), end=parseYmd(t), start=parseYmd(t); st
     <div class="gy-wrap"><svg class="gy-svg" viewBox="0 0 ${W} ${H}" role="img" aria-label="최근 1년 운동한 날">${mon}${lab}${cells}</svg></div>
     <div class="gy-dow">${dc.map((v,i) => `<div class="${i===top&&v?'top':''}"><span>${v}</span><i style="height:${Math.max(2, v/mx*36)}px"></i>${DN[i]}</div>`).join('')}</div>
     <p class="small muted" style="margin:6px 0 0">${act?`${DN[top]}요일에 가장 자주 운동해요.`:'운동을 마치면 날마다 한 칸씩 채워져요.'}</p></div>`; }
+/* ---------- 훈련 부하: 최근 7일 운동 시간 ÷ 최근 28일 주 평균(급성:만성 비율). 0.8~1.3 알맞음, 1.5 넘으면 다칠 위험 ↑ ---------- */
+function loadOn(d){ return S.logs.filter(l => l.date===d).reduce((a,l) => a+(l.dur||0), 0); }
+function acwr(t=today()){ let a=0, c=0; for(let i=0;i<28;i++){ const v=loadOn(addDays(t, -i)); if(i<7) a+=v; c+=v; } const ch=c/4, first=S.logs.reduce((m,l) => l.date<m?l.date:m, '9999'), enough=first<=addDays(t, -21); return {acute:a, chronic:Math.round(ch), r:ch>0&&enough?a/ch:null}; }
+function acwrZone(r){ return r==null?{k:'na', n:'기록 쌓는 중'}:r<.8?{k:'low', n:'가벼운 주'}:r<=1.3?{k:'ok', n:'알맞아요'}:r<=1.5?{k:'warn', n:'조금 많아요'}:{k:'high', n:'너무 갑자기 늘었어요'}; }
+function loadCardHtml(){ const cur=acwr(), z=acwrZone(cur.r), weeks=[7,6,5,4,3,2,1,0].map(i => acwr(addDays(today(), -7*i)).r);
+  if(S.logs.length<3) return '';
+  const W=300, H=70, P=8, y=r => H-P-Math.min(2, r)/2*(H-2*P), x=i => P+i*(W-2*P)/7;
+  const pts=weeks.map((r,i) => r==null?null:`${x(i).toFixed(1)},${y(r).toFixed(1)}`).filter(Boolean).join(' ');
+  const pos=cur.r==null?0:Math.min(100, cur.r/2*100);
+  const msg=z.k==='na'?'4주 넘게 기록이 쌓이면 더 정확해져요.':z.k==='low'?'평소보다 적게 했어요. 쉬어 가는 주라면 괜찮고, 아니라면 조금씩 늘려 봐요.':z.k==='ok'?'평소 하던 만큼 꾸준히 하고 있어요. 다치지 않고 늘기 좋은 범위예요.':z.k==='warn'?'평소보다 꽤 많이 했어요. 잠을 충분히 자고, 다음 운동은 강도를 조금 낮춰도 좋아요.':'한 주 사이에 운동량이 크게 늘었어요. 이럴 때 다치기 쉬워요. 하루이틀 쉬거나 가볍게 해요.';
+  return `<div class="card ld-card"><div class="spread"><h2>훈련 부하 ${tip('최근 7일 운동 시간을 최근 4주 주 평균과 비교해요(급성:만성 비율). 0.8~1.3이면 알맞고, 1.5를 넘으면 갑자기 늘어 다치기 쉬운 구간이에요. 종목 연습도 함께 셉니다.')}</h2><b class="ld-tag ${z.k}">${z.n}</b></div>
+    <div class="ld-gauge"><span class="z1"></span><span class="z2"></span><span class="z3"></span><span class="z4"></span>${cur.r!=null?`<i style="left:${pos.toFixed(1)}%"></i>`:''}</div>
+    <div class="ld-ax"><span>0</span><span style="left:40%">0.8</span><span style="left:65%">1.3</span><span style="left:75%">1.5</span><span style="left:100%">2</span></div>
+    <p class="small" style="margin:10px 0 6px"><b>${cur.r==null?'-':cur.r.toFixed(2)}</b> · 최근 7일 ${cur.acute}분 / 4주 주 평균 ${cur.chronic}분</p>
+    <p class="small muted" style="margin:0">${esc(msg)}</p>
+    ${pts?`<svg class="ld-svg" viewBox="0 0 ${W} ${H}" preserveAspectRatio="none" aria-label="8주 훈련 부하 흐름"><rect x="0" y="${y(1.3)}" width="${W}" height="${y(.8)-y(1.3)}" class="ld-ok"/><polyline points="${pts}"/>${weeks.map((r,i) => r==null?'':`<circle cx="${x(i).toFixed(1)}" cy="${y(r).toFixed(1)}" r="${i===7?4:2.5}" class="${acwrZone(r).k}"><title>${r.toFixed(2)}</title></circle>`).join('')}</svg><small class="muted">8주 흐름 · 초록 띠가 알맞은 범위</small>`:''}</div>`; }
+function loadTodayLine(){ const c=acwr(); if(S.logs.length<6||c.r==null||c.r<=1.3) return ''; return `<p class="small ld-line ${c.r>1.5?'high':'warn'}">⚠ 최근 7일 운동량이 평소의 ${c.r.toFixed(1)}배예요. ${c.r>1.5?'오늘은 가볍게 하거나 쉬어 가요.':'강도를 조금 낮춰도 좋아요.'}</p>`; }
 /* ---------- 이번 주 부위별 세트: 근육마다 주 10~20세트가 알맞다는 흔한 기준과 비교. 주 근육 1세트, 보조 근육 0.5세트 ---------- */
 const WS_G=['chest','back','shoulder','arm','legs','glute','core'], WS_LO=10, WS_HI=20;
 function weekSets(s=today()){ const f=Object.fromEntries(WS_G.map(g => [g, 0])), pp={push:0, pull:0};
@@ -1445,6 +1464,6 @@ function start(){
   NL && NL.onChange(() => { if(S.tab==='today'||S.tab==='link') render(); });
   if('serviceWorker' in navigator && location.protocol==='https:') navigator.serviceWorker.register('sw.js').catch(() => {});
 }
-window.__gym = {weekSets, rtPlan, lvFor, goalEta, goalCheck, S, settings, buildPlan, todayType, targets, isoWeek, importCSV, sessionStats, demo:() => coach, go, addDays, weekStart, today, streakInfo, lgState, lgScoreOf, chlMove, chlMine, formTrend, monthImage, recovery, coolDown, finishSession, startSession, phAll, gymBadges, warmPlan, warmUp, openMove, moveGrowth, platesFor, intervalPlan, tabataPlan, openInterval, iv:() => ivState};   // 점검용
+window.__gym = {weekSets, acwr, rtPlan, lvFor, goalEta, goalCheck, S, settings, buildPlan, todayType, targets, isoWeek, importCSV, sessionStats, demo:() => coach, go, addDays, weekStart, today, streakInfo, lgState, lgScoreOf, chlMove, chlMine, formTrend, monthImage, recovery, coolDown, finishSession, startSession, phAll, gymBadges, warmPlan, warmUp, openMove, moveGrowth, platesFor, intervalPlan, tabataPlan, openInterval, iv:() => ivState};   // 점검용
 start();
 })();
