@@ -153,6 +153,39 @@ const B = {
     for(const sd of [-1, 1]) g.add(mesh(new THREE.SphereGeometry(0.4, 12, 8, 0, Math.PI), m, sd * 0.2, 0, -0.12, 0, sd * 0.2 + Math.PI / 2 * (sd > 0 ? 1 : -1) * 0, 0, [0.6, 1.25, 0.9]));
     g.add(mesh(new THREE.BoxGeometry(0.04, 0.9, 0.05), gold, 0, 0, -0.42)); g.add(mesh(new THREE.ConeGeometry(0.07, 0.45, 6), gold, 0, 0.6, -0.2, -0.5, 0, 0));
     g.position.set(0, 0.1, -0.3); g.rotation.y = Math.PI; return { bone: 'chest', obj: g }; },
+  // 삼각 모자: 세 귀퉁이가 말려 올라간 선장 모자와 금테, 깃털
+  tricorn: (k) => { const g = new THREE.Group(); const m = M(k.c || 0x1e2a4a); const gold = M(k.c2 || 0xe8c060, { metalness: 0.6, roughness: 0.35 }); m.side = THREE.DoubleSide;
+    g.add(mesh(new THREE.CylinderGeometry(0.5, 0.6, 0.26, 14), m, 0, 0.8, -0.02));
+    g.add(mesh(new THREE.SphereGeometry(0.5, 14, 8, 0, Math.PI * 2, 0, Math.PI / 2), m, 0, 0.92, -0.02, 0, 0, 0, [1, 0.35, 1]));
+    for(let i = 0; i < 3; i++){ const a = i / 3 * Math.PI * 2; const w = new THREE.Group(); w.rotation.y = a; const flap = mesh(new THREE.BoxGeometry(1.0, 0.3, 0.06), m, 0, 0.82, 0.62, -0.55, 0, 0); w.add(flap); w.add(mesh(new THREE.BoxGeometry(1.02, 0.05, 0.08), gold, 0, 0.96, 0.55, -0.55, 0, 0)); g.add(w); }
+    g.add(mesh(new THREE.CylinderGeometry(0.78, 0.78, 0.05, 3), m, 0, 0.68, 0.02, 0, Math.PI / 6, 0));
+    if(k.plume){ const pl = M(k.plume); g.add(mesh(new THREE.SphereGeometry(0.13, 8, 6), pl, -0.45, 0.98, -0.3, -1.1, 0, 0.5, [0.45, 2.4, 0.7])); }
+    g.add(mesh(new THREE.OctahedronGeometry(0.08), glowM(k.c2 || 0xe8c060), 0, 0.9, 0.72));
+    if(k.big) g.scale.setScalar(1.12); return { bone: 'head', obj: g }; },
+  // 닻: 등에 비스듬히 멘 큰 쇠 닻(고리에 별빛)
+  anchor: (k) => { const g = new THREE.Group(); const m = M(k.c || 0x4a5462, { metalness: 0.7, roughness: 0.35 });
+    g.add(mesh(new THREE.CylinderGeometry(0.05, 0.05, 1.1, 8), m, 0, 0, 0)); g.add(mesh(new THREE.BoxGeometry(0.52, 0.07, 0.07), m, 0, 0.38, 0));
+    g.add(mesh(new THREE.TorusGeometry(0.1, 0.03, 6, 12), m, 0, 0.62, 0));
+    g.add(mesh(new THREE.TorusGeometry(0.36, 0.05, 6, 16, Math.PI), m, 0, -0.32, 0, 0, 0, Math.PI));
+    for(const sd of [-1, 1]) g.add(mesh(new THREE.ConeGeometry(0.1, 0.2, 4), m, sd * 0.36, -0.3, 0, 0, 0, sd * -0.5));
+    const star = mesh(new THREE.OctahedronGeometry(0.08), glowM(k.c2 || 0x9fd8ff), 0, 0.62, 0); g.add(star);
+    g.position.set(0.05, 0.05, -0.5); g.rotation.set(0.1, 0, 0.55); if(k.big) g.scale.setScalar(1.5);
+    g.userData.efx = t => { star.rotation.y = t * 2; star.scale.setScalar(1 + Math.sin(t * 4) * 0.25); }; return { bone: 'chest', obj: g, glint: true }; },
+  // 망원경: 허리에 찬 놋쇠 망원경
+  spyglass: (k) => { const g = new THREE.Group(); const b = M(k.c || 0xd8a848, { metalness: 0.75, roughness: 0.3 }); const lea = M(0x5a3a22);
+    g.add(mesh(new THREE.CylinderGeometry(0.07, 0.07, 0.3, 10), b, 0, 0.15, 0)); g.add(mesh(new THREE.CylinderGeometry(0.055, 0.055, 0.22, 10), lea, 0, -0.08, 0)); g.add(mesh(new THREE.CylinderGeometry(0.045, 0.045, 0.16, 10), b, 0, -0.26, 0));
+    g.add(mesh(new THREE.CylinderGeometry(0.08, 0.08, 0.03, 10), b, 0, 0.3, 0));
+    g.position.set(-0.44, -0.08, 0.1); g.rotation.set(0.2, 0, 0.7); return { bone: 'hips', obj: g }; },
+  // 반다나: 머리에 묶은 천과 뒤로 늘어진 매듭
+  bandana: (k) => { const g = new THREE.Group(); const m = M(k.c || 0xc8302a); m.side = THREE.DoubleSide;
+    g.add(mesh(new THREE.SphereGeometry(0.64, 14, 8, 0, Math.PI * 2, 0, Math.PI / 2.8), m, 0, 0.5, -0.04, 0, 0, 0, [1, 0.95, 1.05]));
+    g.add(mesh(new THREE.SphereGeometry(0.09, 6, 5), m, 0, 0.55, -0.6)); for(const sd of [-1, 1]) g.add(mesh(new THREE.BoxGeometry(0.12, 0.38, 0.04), m, sd * 0.08, 0.36, -0.64, 0.3, 0, sd * 0.35));
+    return { bone: 'head', obj: g }; },
+  // 산호 왕관: 머리 위로 뻗은 분홍 산호 가지
+  coral: (k) => { const g = new THREE.Group(); const m = M(k.c || 0xff7a8a, { roughness: 0.5 });
+    for(let i = 0; i < 7; i++){ const a = i / 7 * Math.PI * 2; const x = Math.cos(a) * 0.42, z = Math.sin(a) * 0.42; const h = 0.35 + (i % 3) * 0.12; g.add(mesh(new THREE.ConeGeometry(0.06, h, 5), m, x, 0.85 + h / 2, z, Math.sin(a) * 0.35, 0, -Math.cos(a) * 0.35));
+      if(i % 2 === 0) g.add(mesh(new THREE.ConeGeometry(0.04, 0.2, 4), m, x * 1.25, 0.95 + h * 0.6, z * 1.25, Math.sin(a) * 0.9, 0, -Math.cos(a) * 0.9)); }
+    g.add(mesh(new THREE.TorusGeometry(0.46, 0.05, 6, 18), M(0xf0e0c8), 0, 0.8, 0, Math.PI / 2)); return { bone: 'head', obj: g }; },
 };
 
 export function addKit(root, wrap, kit, glints){
