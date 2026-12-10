@@ -429,7 +429,7 @@ export function portrait(id, enemy){
   ch.ring.visible = false; ch.disc.visible = false;
   por.scene.add(ch.obj); play(ch, 'Idle'); ch.mixer.update(0.6); ch.obj.rotation.y = 0.35; ch.obj.updateMatrixWorld(true);
   const head = ch.model.getObjectByName('head'); const hp = new THREE.Vector3(0, 1.5, 0); if(head) head.getWorldPosition(hp);
-  const hatTall = gear && gear[2] && /Mage_Hat/.test(gear[2].mesh); const top = hp.y + (hatTall ? 1.0 : gear && gear[2] ? 0.62 : 0.5), bot = hp.y - 0.5;
+  const top = hp.y + (enemy ? 0.75 : 1.05), bot = hp.y - 0.55; // 모든 영웅 같은 틀(모자 높이까지)로 찍어 크기를 맞춰요
   const cy = (top + bot) / 2, d = (top - bot) * 0.56 / Math.tan(12 * Math.PI / 180);
   por.cam.position.set(hp.x + d * 0.12, cy + 0.08, hp.z + d); por.cam.lookAt(hp.x, cy, hp.z);
   por.r.render(por.scene, por.cam);

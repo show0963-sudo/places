@@ -6,6 +6,7 @@ import { GLTFLoader } from '../lib/addons/loaders/GLTFLoader.js';
 import { MeshoptDecoder } from '../lib/addons/libs/meshopt_decoder.module.js';
 import * as SkeletonUtils from '../lib/addons/utils/SkeletonUtils.js';
 import { key } from './hex.js';
+import { addKit } from './kit.js';
 import { SETS, EXCL } from './gear.js';
 
 export { THREE };
@@ -229,6 +230,7 @@ export function makeUnit(model, { hide = [], tint = null, weapon = null, shield 
   if(look && look.head){ const hb = root.getObjectByName('head'); if(hb) hb.scale.setScalar(look.head); }
   let bodyMap = null; root.traverse(o => { if(o.isSkinnedMesh && !bodyMap && E.models[model]) { const src = E.models[model].getObjectByName(o.name); bodyMap = src && src.material && src.material.map; } });
   if(gear) dressGear({ root, wrap, mats, slotR, slotL, addItem, look, bodyMap, model }, gear);
+  if(look && look.kit) addKit(root, wrap, look.kit, E.glints);
   const mixer = new THREE.AnimationMixer(root); const actions = {};
   const act = n => { if(!actions[n]){ const c = E.clips[n]; if(!c) return null; actions[n] = mixer.clipAction(c); } return actions[n]; };
   mats.forEach(m => { if(m.emissive){ m.userData.be = m.emissive.clone(); m.userData.bi = m.emissiveIntensity; } });

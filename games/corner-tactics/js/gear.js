@@ -146,7 +146,7 @@ export const STARTER = {
   raon: ['w_staff', 'o_book', null, 'c_mage'],
   haneul: ['w_sword', 'o_knife', 'h_helm', 'c_knight'],
   seran: ['w_gsword', null, 'h_helm', 'c_mage'],
-  seola: ['w_cbow', 'o_knife', null, 'c_rogue'],
+  seola: ['w_gcbow', null, null, 'c_rogue'],
 };
 
 /* ---------- 영웅 성장: 레벨 · 등급(★) · 기술 ---------- */
