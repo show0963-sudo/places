@@ -450,6 +450,11 @@ export async function createCoach(host, opts = {}){
     if(st.playing) st.t += dt * st.speed;
     const { pose, i, t } = poseAt(m, st.t);
     if(pose.gr === undefined) pose.gr = gripOf(m);
+    // 숨쉬기: 3.6초에 한 번 가슴·어깨가 살짝 오르내리고 고개가 따라 움직여요(멈춰 있어도 살아 있게)
+    st.clock = (st.clock || 0) + dt;
+    if(m.breath !== false && !opts.capture){ const br = Math.sin(st.clock * 2 * Math.PI / 3.6), sp = pose.sp || [0, 0, 0];
+      pose.sp = [sp[0] - br * 1.4, sp[1], sp[2]]; pose.nk = (pose.nk || 0) + br * .9;
+      for(const s of ['l', 'r']) pose['cv' + s] = (pose['cv' + s] ?? pose.cv ?? 0) + (br + 1) * .9; }
     const grips = applyPose(rig, pose);
     placeProps(m, grips);
     const cyc = Math.floor(st.t / m.dur); if(cyc !== st.lastCycle){ st.lastCycle = cyc; st.reps++; }
