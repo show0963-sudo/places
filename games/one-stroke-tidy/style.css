@@ -316,3 +316,10 @@ body:has(#taBar:not([hidden])) #tip{margin-top:64px}
 .dchip{border:0;cursor:pointer;font-family:var(--font-sans);font-size:13px;font-weight:700;color:#7A5A3A;background:rgba(255,255,255,.85);border-radius:12px;padding:7px 11px;box-shadow:inset 0 0 0 1px rgba(176,138,98,.3)}
 .dchip small{font-weight:500;color:var(--txt-2,#8a8d94);margin-left:2px}.dchip.ok{color:#1F8A4C;box-shadow:inset 0 0 0 1px rgba(52,199,89,.45)}
 .lvl .dustb{position:absolute;left:6px;top:4px;font-style:normal;font-size:13px}
+
+.album{display:grid;grid-template-columns:repeat(auto-fill,minmax(92px,1fr));gap:8px;margin-bottom:14px}
+.album-card{position:relative;overflow:hidden;display:flex;flex-direction:column;align-items:center;gap:2px;padding:8px 6px 10px;border-radius:var(--r-inner);background:var(--bg-s1);box-shadow:inset 0 0 0 1px var(--line-soft)}
+.album-card canvas{position:static;display:block;width:56px;height:56px}
+.album-card b{font-size:13px}.album-card span{font-size:11px;color:var(--txt-2,#6b6f76)}
+.album-card i{position:absolute;left:0;bottom:0;height:3px;background:#007AFF;border-radius:0 2px 2px 0}
+.album-card.t1{box-shadow:inset 0 0 0 1.5px rgba(205,127,50,.55)}.album-card.t2{box-shadow:inset 0 0 0 1.5px rgba(160,170,185,.8)}.album-card.t3{box-shadow:inset 0 0 0 1.5px rgba(232,168,0,.75);background:linear-gradient(160deg,#FFFBEA,var(--bg-s1))}
