@@ -2064,7 +2064,9 @@ function fitxScores(){ const f=settings.sex==='f', out={};
   const r=LS.get('rom',{}), rv=[]; ROM.forEach(t => { const d=r[t.k]; if(!d) return; ['L','R'].forEach(sd => { if(d[sd]!=null) rv.push(Math.min(1, d[sd]/t.norm)*100); }); });
   out.flex=rv.length?{v:fitxC(rv.reduce((a,x) => a+x,0)/rv.length), t:`가동 범위 ${rv.length}곳`}:{go:'rom', t:'폰 가동 범위로 재요'};
   const q=LS.get('react',{best:0}); out.rea=q.best?{v:fitxC((400-q.best)/2), t:`반응 ${q.best}ms`}:{go:'rt', t:'반응 속도 재기로 재요'};
-  const h=rhrStat(), bpm=h?Math.round(h.now7||h.last.bpm):0; out.car=bpm?{v:fitxC((90-bpm)*2.5), t:`쉬는 심박 ${bpm}회/분`}:{go:'hr', t:'쉬는 심박을 재요'};
+  const h=rhrStat(), bpm=h?Math.round(h.now7||h.last.bpm):0, hr=(LS.get('hrr',{hist:[]}).hist||[]).slice(0,3), hd=hr.length?Math.round(hr.reduce((a,x) => a+x.drop,0)/hr.length):0;
+  const cs=[], ct=[]; if(bpm){ cs.push(fitxC((90-bpm)*2.5)); ct.push(`쉬는 심박 ${bpm}회/분`); } if(hd){ cs.push(fitxC((hd-5)/25*100)); ct.push(`심박 회복 −${hd}회`); }
+  out.car=cs.length?{v:Math.round(cs.reduce((a,x) => a+x,0)/cs.length), t:ct.join(' · ')+(cs.length<2?(bpm?' (심박 회복도 재면 더 정확해요)':' (쉬는 심박도 재면 더 정확해요)'):'')}:{go:'hr', t:'쉬는 심박이나 심박 회복을 재요'};
   return FITX.map(([k,n]) => Object.assign({k,n}, out[k])); }
 function fitxRadar(A, B){ const N=A.length, R=74, pt=(i,v) => { const a=-Math.PI/2+i*2*Math.PI/N, rr=R*(v||0)/100; return `${(rr*Math.cos(a)).toFixed(1)},${(rr*Math.sin(a)).toFixed(1)}`; };
   const ring=[25,50,75,100].map(v => `<polygon points="${A.map((_,i) => pt(i,v)).join(' ')}" fill="none" stroke="var(--line-soft)" stroke-width="1"/>`).join('');
@@ -2080,10 +2082,20 @@ function fitxHtml(){ let L; try{ L=fitxScores(); }catch(er){ return ''; } const 
     <div class="fit-top">${fitxRadar(L, prevL)}<div class="fit-sum"><b>${all}</b><small>채운 ${have.length}/7가지 평균</small>${prev?`<small class="muted">점선 = ${prev.d.slice(5).replace('-','/')} 기록</small>`:''}</div></div>
     <div class="fit-list">${rows}</div>
     <p class="small muted" style="margin-top:8px">${lowest?`가장 키울 곳: <b>${lowest.n}</b>. `:''}${due?'이번 달 점검을 남겨 두면 다음 달에 얼마나 늘었는지 보여 줘요.':`다음 점검은 ${addDays(prev.d,28).slice(5).replace('-','/')} 쯤이에요.`}</p>
-    <div class="row" style="margin-top:8px"><button class="btn ${due?'primary':''}" data-fit="save">${ico('check')}이번 달 남기기</button></div></div>`; }
+    <div class="row" style="margin-top:8px"><button class="btn ${due?'primary':''}" data-fit="save">${ico('check')}이번 달 남기기</button><button class="btn" data-fit="share">${ico('share')}이미지로 저장</button></div></div>`; }
+async function fitxShare(){ const L=fitxScores(), have=L.filter(x => x.v!=null); if(!have.length) return toast('먼저 한 가지 이상 재 주세요');
+  const all=Math.round(have.reduce((a,x) => a+x.v,0)/have.length), H=LS.get('fitx',[]), prev=H.length?H[H.length-1]:null;
+  const pa=prev?(() => { const v=Object.values(prev.v); return v.length?Math.round(v.reduce((a,x) => a+x,0)/v.length):null; })():null;
+  const srt=have.slice().sort((a,b) => b.v-a.v), lo=srt[srt.length-1];
+  const ups=prev?have.filter(x => prev.v[x.k]!=null).map(x => [x, x.v-prev.v[x.k]]).sort((a,b) => b[1]-a[1]):[];
+  const rows=(ups.length?ups.slice(0,3).map(([x,d]) => [x.n, x.t, `${x.v}점 ${d>=0?'+':''}${d}`]):srt.slice(0,3).map(x => [x.n, x.t, `${x.v}점`]));
+  try{ const r=await NookShare.save({room:'운동방', title:'7가지 체력 지도', sub:`${today().replace(/-/g,'.')} · 채운 ${have.length}/7가지`, file:`gym-fitmap-${today()}`,
+    stats:[['종합', all+'점', pa!=null?`${all-pa>=0?'+':''}${all-pa}점`:''], ['가장 강한 곳', srt[0].n, srt[0].v+'점'], ['키울 곳', lo.n, lo.v+'점'], ['점검 횟수', H.length+'번', '']],
+    rowsTitle: ups.length?'지난 점검보다':'잘하는 체력', rows, barsTitle:'체력별 점수(0~100)', bars: srt.slice(0,6).map(x => [x.n, x.v])});
+    if(r==='saved') toast('이미지를 저장했어요'); }catch(e){ toast(e.message); } }
 document.addEventListener('click', ev => { const b=ev.target.closest('[data-fit]'); if(!b) return; const k=b.dataset.fit;
   if(k==='save'){ const L=fitxScores(), v={}; L.forEach(x => { if(x.v!=null) v[x.k]=x.v; }); const H=LS.get('fitx',[]).filter(x => x.d!==today()); H.push({d:today(), v}); LS.set('fitx', H.slice(-24)); try{ gymBadges(); }catch(er){} render(); toast('이번 달 체력 점검을 남겼어요'); return; }
-  if(k==='rt') return rtRun(); if(k==='hr') return rhrSheet(); if(k==='lv'){ toast('오늘 탭에서 스쿼트·벤치프레스·푸시업 같은 운동을 기록하면 채워져요'); return; }
+  if(k==='share') return fitxShare(); if(k==='rt') return rtRun(); if(k==='hr') return rhrSheet(); if(k==='lv'){ toast('오늘 탭에서 스쿼트·벤치프레스·푸시업 같은 운동을 기록하면 채워져요'); return; }
   settings.toolTab=k; saveSettings(); go('today'); setTimeout(() => { const c=$('.tools-card'); c && c.scrollIntoView({behavior:'smooth', block:'start'}); }, 120); });
 /* ---------- 심박 회복: 힘든 운동 직후 카메라 심박 → 1분 쉬고 → 다시 재서 떨어진 정도(HRR). gym.hrr {hist[{d,b1,b2,drop,gap}]} ---------- */
 const HRR_WAIT=60;
