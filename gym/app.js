@@ -183,13 +183,14 @@ function renderToday(){
     <div class="card"><div class="spread"><h2>오늘 먹은 것</h2><button class="btn sm" data-go="food">${ico('plus')}적기</button></div>
       ${macroBars(food, tg, true)}</div>
     ${routinesCardHtml()}
+    ${mobCardHtml()}
     ${chlCardHtml()}
     ${streakCardHtml()}
     ${sportTodayCard()}
     ${linkTodayCard()}
     ${roomCard()}
   </div></div>`;
-  bindRoomCard(v); chlLoad(); bindRoutines(v, plan);
+  bindRoomCard(v); chlLoad(); bindRoutines(v, plan); $$('[data-mob]',v).forEach(b => b.onclick = () => mobRun(b.dataset.mob));
   $('#startBtn',v).onclick = () => startSession(plan);
   $('#warmBtn',v) && ($('#warmBtn',v).onclick = () => warmUp(plan, () => ($('#goBtn')||$('#startBtn')).click()));
   $('#goBtn',v) && ($('#goBtn',v).onclick = () => startGuided(type?plan:{type:'sport', name:tsp.map(k => SPK[k].n).join('·')+' 연습', items:[]}, tsp));
@@ -322,6 +323,27 @@ function warmUp(plan, then){ const L=warmPlan(plan), T=30; let i=0, t=T, iv=null
     const end=done => { clearInterval(iv); iv=null; closeSheet(); if(done){ LS.set('warm', (LS.get('warm',0)||0)+1); toast('몸이 풀렸어요. 오늘 운동을 시작해요'); then && setTimeout(then, 300); } };
     draw(); $('#wuSkip',sh).onclick=() => end(false);
     $('#wuGo',sh).onclick=() => { if(iv) return; $('#wuGo',sh).hidden=true; iv=setInterval(() => { if(!document.body.contains($('#wuS',sh))){ clearInterval(iv); return; } t--; if(t<=0){ i++; t=T; navigator.vibrate && navigator.vibrate(60); try{ beep(); }catch(e){} if(i>=L.length) return end(true); } draw(); }, 1000); }; }); }
+/* ---------- 몸 풀기 코스: 아침·책상·자기 전 정해진 스트레칭을 타이머로 안내, 끝나면 기록(type 'mob') ---------- */
+const MOB={
+  morning:{n:'아침 깨우기', ico:'☀️', d:'굳은 몸을 깨워요', L:[['목 천천히 돌리기','한쪽으로 다섯 번, 반대로 다섯 번 크게 돌려요.',30],['어깨 으쓱·돌리기','어깨를 귀까지 올렸다가 뒤로 크게 돌려 내려요.',30],['고양이·소 자세','네발로 엎드려 등을 둥글게 말았다가 천천히 펴요.',40],['옆구리 늘리기','두 팔을 위로 뻗고 한쪽으로 기울여요. 20초씩 번갈아요.',40],['고관절 돌리기','손을 허리에 얹고 골반으로 큰 원을 그려요.',40],['앞으로 숙이기','무릎을 살짝 굽힌 채 상체를 늘어뜨려 허벅지 뒤를 늘려요.',40],['종아리 늘리기','벽을 짚고 한 발을 뒤로 빼 뒤꿈치를 눌러요. 15초씩.',30],['깊게 숨쉬기','코로 4초 들이쉬고 입으로 6초 내쉬어요.',30]]},
+  desk:{n:'책상 휴식', ico:'💻', d:'앉아 있다 쉬는 3분', L:[['목 옆 늘리기','한 손으로 머리를 살짝 당겨 귀를 어깨 쪽으로. 15초씩.',30],['가슴 펴기','손을 등 뒤로 깍지 끼고 가슴을 앞으로 내밀어요.',30],['손목 늘리기','팔을 앞으로 뻗어 손가락을 몸 쪽으로 당겨요. 15초씩.',30],['앉아서 비틀기','의자 등받이를 잡고 상체를 천천히 돌려요. 15초씩.',30],['4자 엉덩이 늘리기','발목을 반대 무릎에 올리고 상체를 앞으로 숙여요. 15초씩.',30],['일어나 까치발','일어나서 뒤꿈치를 천천히 올렸다 내려요.',30]]},
+  night:{n:'자기 전 이완', ico:'🌙', d:'몸을 풀고 잠들 준비', L:[['아기 자세','무릎 꿇고 엉덩이를 뒤꿈치에, 팔은 앞으로 길게 뻗어요.',60],['무릎 가슴으로 당기기','누워서 두 무릎을 안고 좌우로 살살 흔들어요.',45],['누워서 비틀기','누운 채 한쪽 무릎을 반대편으로 넘겨요. 30초씩.',60],['90/90 고관절','앉아서 두 다리를 90도로 접고 앞다리 쪽으로 숙여요. 30초씩.',60],['다리 벽에 올리기','벽에 엉덩이를 붙이고 다리를 올린 채 쉬어요.',90],['4-7-8 호흡','4초 들이쉬고, 7초 참고, 8초 내쉬어요.',45]]}};
+function mobCardHtml(){ const cnt=LS.get('mob',{});
+  return `<div class="card mob-card"><h2>몸 풀기 코스 ${tip('정해진 스트레칭을 소리·진동과 함께 차례로 안내해요. 끝나면 가벼운 운동으로 기록되고 연속 기록에도 들어가요.')}</h2>
+    <div class="mob-grid">${Object.entries(MOB).map(([k,c]) => { const sec=c.L.reduce((a,x) => a+x[2],0); return `<button class="mob-b" data-mob="${k}"><span class="mob-i">${c.ico}</span><b>${c.n}</b><small>${Math.round(sec/60)}분 · ${c.d}${cnt[k]?` · ${cnt[k]}번`:''}</small></button>`; }).join('')}</div></div>`; }
+function mobRun(k){ const c=MOB[k], L=c.L; let i=0, t=L[0][2], iv=null; const t0=Date.now();
+  openSheet(`<h2>${c.ico} ${c.n}</h2><p class="sub">${L.length}가지 · 약 ${Math.round(L.reduce((a,x) => a+x[2],0)/60)}분</p>
+    <div class="wu-now"><small id="wuN">1 / ${L.length}</small><b id="wuT">${esc(L[0][0])}</b><p id="wuD">${esc(L[0][1])}</p><div class="wu-ring"><svg viewBox="0 0 52 52"><circle cx="26" cy="26" r="22"/><circle cx="26" cy="26" r="22" class="on" id="wuC"/></svg><span id="wuS">${t}</span></div></div>
+    <ol class="wu-list">${L.map((x,j) => `<li data-wu="${j}">${esc(x[0])}</li>`).join('')}</ol>
+    <div class="foot"><button class="btn" id="wuSkip">닫기</button><button class="btn" id="wuNext" hidden>다음 ›</button><button class="btn primary" id="wuGo">${ico('play')}시작</button></div>`, sh => {
+    const C=2*Math.PI*22, draw=() => { const T=L[i][2]; $('#wuN',sh).textContent=`${i+1} / ${L.length}`; $('#wuT',sh).textContent=L[i][0]; $('#wuD',sh).textContent=L[i][1]; $('#wuS',sh).textContent=t;
+      $('#wuC',sh).style.strokeDasharray=C; $('#wuC',sh).style.strokeDashoffset=C*(1-t/T); $$('[data-wu]',sh).forEach(li => li.className=+li.dataset.wu<i?'done':+li.dataset.wu===i?'on':''); };
+    const step=() => { i++; navigator.vibrate && navigator.vibrate(60); try{ beep(); }catch(e){} if(i>=L.length) return end(true); t=L[i][2]; draw(); };
+    const end=done => { clearInterval(iv); iv=null; closeSheet(); if(!done) return; if((Date.now()-t0)/1000 < L.reduce((a,x) => a+x[2],0)*.5){ toast('절반 넘게 하면 기록에 넣어 드려요'); return; } const cnt=LS.get('mob',{}); cnt[k]=(cnt[k]||0)+1; LS.set('mob', cnt);
+      const dur=Math.max(1, Math.round((Date.now()-t0)/60000)); S.logs.push({id:uid(), date:today(), start:t0, end:Date.now(), name:c.n, type:'mob', dur, vol:0, kcal:Math.round(dur*2.5), items:[]}); saveLogs();
+      try{ gymBadges(); }catch(e){} try{ syncLink(); }catch(e){} toast(`${c.n} 끝! 기록에 넣었어요`); renderToday(); };
+    draw(); $('#wuSkip',sh).onclick=() => end(false); $('#wuNext',sh).onclick=() => { if(iv) step(); };
+    $('#wuGo',sh).onclick=() => { if(iv) return; $('#wuGo',sh).hidden=true; $('#wuNext',sh).hidden=false; iv=setInterval(() => { if(!document.body.contains($('#wuS',sh))){ clearInterval(iv); return; } t--; if(t<=0) return step(); draw(); }, 1000); }; }); }
 function coolDown(log){ const M=D.EX.filter(e => e.g==='mobility'), by=Object.fromEntries(M.map(e => [e.k, e])), want=[];
   const gs=new Set(log.items.map(it => EXK[it.k] && EXK[it.k].g)); if(gs.has('legs')||gs.has('glute')) want.push('hamstretch','hipopen'); if(gs.has('back')||gs.has('core')||gs.has('chest')||gs.has('shoulder')||gs.has('arm')) want.push('catcow');
   return [...new Set(want)].map(k => by[k]).filter(Boolean).slice(0,2); }
@@ -1025,6 +1047,7 @@ function openBody(){ const s=settings;
 const gDays=() => new Set(S.logs.map(l => l.date)).size, gGood=() => S.cam.reduce((a,c) => a+(c.good||0), 0), gVol=() => S.logs.reduce((a,l) => a+(l.vol||0), 0);
 const gHour=f => S.logs.some(l => l.start && f(new Date(l.start).getHours()));
 const GYM_BADGES=[
+  {id:'mob10', g:'풀', n:'유연한 하루', d:'몸 풀기 코스 10번', ok:() => Object.values(LS.get('mob',{})).reduce((a,b) => a+b,0)>=10, p:() => [Object.values(LS.get('mob',{})).reduce((a,b) => a+b,0), 10]},
   {id:'lvmid', g:'중', n:'중급 근력', d:'근력 수준에서 중급 하나 이상', ok:() => Object.keys(LV_STD).some(k => { const x=lvFor(k); return x&&!x.none&&x.i>=2; })},
   {id:'goal1', g:'🎯', n:'목표 달성', d:'동작 목표 하나 이루기', ok:() => Object.values(S.goals||{}).some(G => G.done)},
   {id:'first', g:'1', n:'첫 운동', d:'운동을 한 번 마쳐요', ok:() => S.logs.length>0},
@@ -1464,6 +1487,6 @@ function start(){
   NL && NL.onChange(() => { if(S.tab==='today'||S.tab==='link') render(); });
   if('serviceWorker' in navigator && location.protocol==='https:') navigator.serviceWorker.register('sw.js').catch(() => {});
 }
-window.__gym = {weekSets, acwr, rtPlan, lvFor, goalEta, goalCheck, S, settings, buildPlan, todayType, targets, isoWeek, importCSV, sessionStats, demo:() => coach, go, addDays, weekStart, today, streakInfo, lgState, lgScoreOf, chlMove, chlMine, formTrend, monthImage, recovery, coolDown, finishSession, startSession, phAll, gymBadges, warmPlan, warmUp, openMove, moveGrowth, platesFor, intervalPlan, tabataPlan, openInterval, iv:() => ivState};   // 점검용
+window.__gym = {weekSets, mobRun, acwr, rtPlan, lvFor, goalEta, goalCheck, S, settings, buildPlan, todayType, targets, isoWeek, importCSV, sessionStats, demo:() => coach, go, addDays, weekStart, today, streakInfo, lgState, lgScoreOf, chlMove, chlMine, formTrend, monthImage, recovery, coolDown, finishSession, startSession, phAll, gymBadges, warmPlan, warmUp, openMove, moveGrowth, platesFor, intervalPlan, tabataPlan, openInterval, iv:() => ivState};   // 점검용
 start();
 })();
