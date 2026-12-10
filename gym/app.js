@@ -137,7 +137,7 @@ function buildPlan(type, date=today()){
 }
 function lastSets(k){ for(let i=S.logs.length-1;i>=0;i--){ const it=S.logs[i].items.find(x => x.k===k && x.sets.some(s => s.done)); if(it) return it.sets.filter(s => s.done); } return null; }
 function suggestKg(e){ const ls=lastSets(e.k); if(!ls || !e.w) return ''; const r=rx(e), kg=Math.max(...ls.map(s => +s.kg||0)); if(!kg) return '';
-  if(isDeload(e.k) || condToday()===1){ const st=kg>=20?2.5:1; return Math.max(st, +(Math.round(kg*.9/st)*st).toFixed(1)); }
+  if(isDeload(e.k) || condToday()===1 || soreToday()[e.g]===2){ const st=kg>=20?2.5:1; return Math.max(st, +(Math.round(kg*.9/st)*st).toFixed(1)); }
   const hit=ls.length>=r.sets && ls.every(s => (+s.reps||0) >= r.target), st=kg>=20?2.5:1, fl=ls.map(s => s.rpe).filter(Boolean);
   if(hit && fl.length && fl.includes(3)) return kg; // 다 했지만 힘들었으면 한 번 더 같은 무게
   if(hit && fl.length>=2 && fl.every(v => v===1)) return +(kg + st*2).toFixed(1); // 다 쉬웠으면 두 칸
@@ -1449,7 +1449,11 @@ function recovery(t=today()){ const f=Object.fromEntries(REC_G.map(g => [g, 0]))
   S.logs.forEach(l => { const d=Math.round((parseYmd(t)-parseYmd(l.date))/864e5); if(d<0||d>3) return;
     (l.items||[]).forEach(it => { const e=EXK[it.k]; if(!e) return; const n=(it.sets||[]).length*W[d]; const add=(g,m) => { if(g in f) f[g]+=n*m; };
       add(e.g, 1); if(e.p==='push'){ add('shoulder', .4); add('arm', .3); } if(e.p==='pull') add('arm', .4); if(['squat','hinge','lunge'].includes(e.p)){ add('glute', .6); add('legs', e.g==='glute'?.6:0); } if(e.p==='hinge') add('back', .3); }); });
-  for(const g in f) f[g]=Math.min(1, f[g]/8); return f; }
+  for(const g in f) f[g]=Math.min(1, f[g]/8);
+  // 내가 알려 준 뻐근함(gym.sore {날짜:{부위:1 조금|2 많이}}): 오늘 그대로, 어제 것은 절반만
+  const SO=LS.get('sore',{}), sd=SO[t]||{}, sy=SO[addDays(t,-1)]||{}; for(const g in f){ const v=Math.max(sd[g]===2?.85:sd[g]===1?.45:0, sy[g]===2?.4:sy[g]===1?.2:0); if(v>f[g]) f[g]=v; }
+  return f; }
+const soreToday = () => (LS.get('sore',{})[today()]||{});
 const josa=(w,a,b) => { const c=w.charCodeAt(w.length-1)-0xAC00; return w+(c>=0&&c<11172&&c%28?a:b); };
 function recColor(v){ return v>=.6?'var(--danger)':v>=.25?'var(--warn)':'var(--ok)'; }
 function recBody(f, back){ const c=g => `fill="${recColor(f[g])}" fill-opacity="${(.22+f[g]*.6).toFixed(2)}" data-g="${g}"`;
@@ -1470,7 +1474,9 @@ function recoveryCardHtml(plan){ const f=recovery(), any=Object.values(f).some(v
   return `<div class="card rec-card"><h2>부위별 회복 ${tip('최근 4일 동안 마친 세트를 부위마다 더했어요. 어제 한 세트는 오늘의 65%, 사흘 전은 15%만 셉니다. 빨강은 쉬어 가요, 주황은 회복 중, 초록은 개운해요.')}</h2>
     <div class="rec-wrap"><figure>${recBody(f,false)}<figcaption>앞</figcaption></figure><figure>${recBody(f,true)}<figcaption>뒤</figcaption></figure>
       <ul class="rec-list">${REC_G.map(g => `<li data-rg="${g}" role="button" tabindex="0" aria-label="${D.GROUPS[g]} 운동 고르기"><i style="background:${recColor(f[g])};opacity:${(.35+f[g]*.65).toFixed(2)}"></i>${D.GROUPS[g]}<b>${f[g]>=.6?'쉬어 가요':f[g]>=.25?'회복 중':'개운해요'}</b></li>`).join('')}</ul></div>
-    <p class="small rec-msg">${esc(msg)}</p><p class="small muted rec-hint">부위를 누르면 그 부위 짧은 운동을 바로 시작할 수 있어요.</p></div>`; }
+    <p class="small rec-msg">${esc(msg)}</p>${soreHtml()}<p class="small muted rec-hint">부위를 누르면 그 부위 짧은 운동을 바로 시작할 수 있어요.</p></div>`; }
+function soreHtml(){ const so=soreToday(), n=Object.keys(so).length;
+  return `<div class="sore"><span class="small muted">뻐근한 곳 ${tip('근육이 뻐근하거나 당기는 곳을 눌러 알려 주세요. 한 번 누르면 조금, 두 번 누르면 많이, 세 번이면 지워요. 회복 지도와 오늘 추천 무게에 반영되고, 어제 알려 준 것은 오늘 절반만 셉니다.')}</span><div class="chips">${REC_G.map(g => `<button class="chip ${so[g]?'on':''} ${so[g]===2?'sore2':''}" data-sore="${g}">${D.GROUPS[g]}${so[g]===2?' 많이':so[g]?' 조금':''}</button>`).join('')}</div>${n?`<p class="small muted" style="margin:6px 0 0">알려 준 곳은 회복 지도에 빨강·주황으로 반영돼요.${Object.values(so).includes(2)?' 많이 뻐근한 부위 동작은 추천 무게를 10% 낮췄어요.':''}</p>`:''}</div>`; }
 /* 회복 지도에서 부위를 누르면: 내 기구로 되는 그 부위 동작 3개를 골라 짧은 운동으로 시작 */
 function partMoves(g){ const P={chest:['push'], back:['pull','hinge'], legs:['squat','lunge'], glute:['hinge','squat','lunge']};
   return D.EX.filter(e => e.t<=settings.tier && e.u!=='min' && e.p!=='mob' && e.g!=='mobility' && e.g!=='cardio' && (e.g===g || (g==='glute' && e.g==='legs' && ['hinge','lunge'].includes(e.p)) || (g==='legs' && e.g==='glute')))
@@ -1486,6 +1492,7 @@ function openPartSheet(g){ if(S.session) return toast('지금 하는 운동을 �
     draw(sh); const plan = () => ({type:'custom', name:`${D.GROUPS[g]} 짧은 운동`, items:[...pick].map(k => ({k}))});
     $('#ptGo',sh).onclick = () => { closeSheet(); LS.set('part', LS.get('part',0)+1); startGuided(plan()); };
     $('#ptGo2',sh).onclick = () => { closeSheet(); LS.set('part', LS.get('part',0)+1); startSession(plan()); }; }); }
+document.addEventListener('click', ev => { const so=ev.target.closest('[data-sore]'); if(so){ const SO=LS.get('sore',{}), t=today(), g=so.dataset.sore; Object.keys(SO).forEach(d => { if(d<addDays(t,-7)) delete SO[d]; }); const m=SO[t]||{}; m[g]=((m[g]||0)+1)%3; if(!m[g]) delete m[g]; SO[t]=m; LS.set('sore', SO); LS.set('soreN', (LS.get('soreN',0)||0)+1); return render(); } });
 document.addEventListener('click', ev => { const t=ev.target.closest('.rec-card [data-g], .rec-card [data-rg]'); if(!t) return; openPartSheet(t.dataset.g||t.dataset.rg); });
 document.addEventListener('keydown', ev => { if(ev.key!=='Enter') return; const t=ev.target.closest && ev.target.closest('.rec-card [data-rg]'); if(t) openPartSheet(t.dataset.rg); });
 
