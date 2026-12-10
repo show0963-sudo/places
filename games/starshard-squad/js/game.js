@@ -924,6 +924,7 @@ function damageEnemy(e, amt, o = {}){
     if(bl('first') && e.hp >= e.maxHp && !o.noProc){ dmg *= 1 + FIRST_K + 0.3 * (bl('first') - 1); o.firstHit = true; statAdd('firstHits'); if((save.stats.firstHits || 0) >= 200) unlock('first200'); }
     if(bl('crowd')){ const n = crowdN(); if(n){ dmg *= 1 + n * (CROWD_K + 0.03 * (bl('crowd') - 1)); o.crowdN = n; if(n >= 3){ statAdd('crowdHits'); if((save.stats.crowdHits || 0) >= 300) unlock('crowd300'); } } }
     if(bl('lone') && !o.noProc && loneUp()){ dmg *= 1 + LONE_K + 0.3 * (bl('lone') - 1); o.loneHit = true; statAdd('loneHits'); if((save.stats.loneHits || 0) >= 150) unlock('lone150'); if(!e.loneShown){ e.loneShown = true; floaters.add(e.x, 3.5, e.z, '마지막 한 놈!', 'crit'); parts.emit(e.x, 1.6, e.z, { n: 12, color: [0xFF6B6B, 0xFFD23F], speed: 5, up: 3, life: 0.5 }); } }
+    if(bl('shatter') && e.freeze > 0){ dmg *= 1 + SHAT_K + 0.3 * (bl('shatter') - 1); o.shatHit = true; statAdd('shatterHits'); if((save.stats.shatterHits || 0) >= 100) unlock('shatter100'); parts.emit(e.x, 1.4, e.z, { n: 8, color: [0x9CE6FF, 0xFFFFFF], speed: 6, up: 3, life: 0.4 }); }
     if(e.marked && !o.noProc){ e.marked = false; o.markHit = true; dmg *= MARK_K + 0.3 * bl('mark'); P.markCd = MARK_CD - 1.5 * (bl('mark') - 1);
       FX.shock(e.x, e.z, 2.2, 0xFFD23F, { dur: 0.35 }); parts.emit(e.x, 1.6, e.z, { n: 16, color: [0xFFD23F, 0xFFF3B0, 0xFFFFFF], speed: 7, up: 3, life: 0.5 }); floaters.add(e.x, 3.3, e.z, '표식!', 'crit');
       statAdd('marks'); if((save.stats.marks || 0) >= 30) unlock('mark30'); }
@@ -954,7 +955,7 @@ function damageEnemy(e, amt, o = {}){
       p.hitCombo++; p.hitComboT = 2.2; UI.combo(p.hitCombo); if(p.hitCombo >= 30) unlock('combo30');
       if(bl('ember') && crit){ const was = e.burn > 0; e.burn = Math.max(e.burn, EMBER_T + bl('ember')); if(!was){ statAdd('emberLit'); parts.emit(e.x, 1.2, e.z, { n: 8, color: [0xFF9500, 0xFFD23F], speed: 3, up: 3, life: 0.5, grav: -2 }); } }
       if(bl('poison')){ e.poison = 3; e.poisonDps = st.atk * 0.35 * bl('poison') * (setLv('elem') ? 1.6 : 1); }
-      if(bl('frost') && !e.boss && Math.random() < 0.12 * bl('frost') + (setLv('elem') ? 0.08 : 0)){ e.freeze = 1; freezeFx(e); }
+      if(bl('frost') && !e.boss && Math.random() < 0.12 * bl('frost') + (setLv('elem') ? 0.08 : 0) + (bl('shatter') ? 0.04 : 0)){ e.freeze = 1; freezeFx(e); }
     }
     // 맞으면 잠깐 움찔(정예·보스·공격 준비 중은 안 함)
     if(!e.boss && !e.elite && e.state === 'chase' && !guarded && Math.random() < 0.5){ e.state = 'hurt'; e.t = 0.22; play(e.ch, pick(['Hit_A', 'Hit_B']), { loop: false, restart: true, speed: 1.6 }); }
@@ -965,6 +966,7 @@ function damageEnemy(e, amt, o = {}){
   if(e.hp <= 0 && o.firstHit && e.elite) unlock('firstOne');
   if(e.hp <= 0 && o.sevHit && (e.elite || e.boss)) unlock('sevenElite');
   if(e.hp <= 0 && o.crowdN >= CROWD_MAX){ unlock('crowd5'); statAdd('crowdFull'); }
+  if(e.hp <= 0 && o.shatHit){ statAdd('shatterKills'); if((save.stats.shatterKills || 0) >= 25) unlock('shatter25'); floaters.add(e.x, 3.4, e.z, '산산조각!', 'crit'); FX.shock(e.x, e.z, 1.8, 0x9CE6FF, { dur: 0.3 }); }
   if(e.hp <= 0 && o.loneHit){ statAdd('loneKills'); if((save.stats.loneKills || 0) >= 30) unlock('lone30'); }
   if(e.hp <= 0 && o.markHit){ statAdd('markKills'); if((save.stats.markKills || 0) >= 15) unlock('markKill15'); }
   if(e.hp <= 0){ const over = !e.boss && bl('overflow') && !o.overflow ? -e.hp : 0; if(e.boss) killBoss(e); else killEnemy(e); if(over >= 1) overflowHit(e, over); }
@@ -975,6 +977,7 @@ const SPLIT_N = 2, SPLIT_HP = 0.6, SPLIT_FAST = 4; // 쪼개지는 뼈 해골: �
 const SWIFT_T = 25, SWIFT_HEAL = 0.08; // 신속 정리: 25초(겹치면 35초) 안에 방을 정리하면 체력 8% + 동전
 const CROWD_R = 4.5, CROWD_MAX = 5, CROWD_K = 0.06; // 포위 돌파: 둘레 적 하나마다 +6%(겹치면 +9%), 최대 5마리
 function crowdN(){ let n = 0; for(const o of enemies){ if(o.dead || o.state === 'spawn') continue; if(Math.hypot(o.x - P.x, o.z - P.z) < CROWD_R + (o.r || 0)) n++; } return Math.min(CROWD_MAX, n); }
+const SHAT_K = 0.6; // 얼음 깨기: 얼어 있는 적에게 피해 +60%(겹치면 +90%)
 const LONE_K = 0.4; // 마지막 한 놈: 살아 있는 적이 하나뿐이면 피해 +40%(겹치면 +70%)
 function loneUp(){ let n = 0; for(const o of enemies){ if(o.dead) continue; if(++n > 1) return false; } return n === 1; }
 const MIR_N = 2, MIR_T = 9, MIR_D = 3.2; // 환영 해골: 환영 2, 9초, 3.2 떨어진 자리
