@@ -639,6 +639,7 @@ function win(){
     addSpeed(secs);
     addS3(stars);
     addStarUp(prev, stars);
+    addUbank();
     if(save.fav && save.fav[id]){ save.stats.favReplays = (save.stats.favReplays || 0) + 1; if(save.stats.favReplays >= 10) grant('favReplay10'); unlockedNow.push(`♥ 즐겨찾는 방을 또 정리했어요 (${save.stats.favReplays}번째)`); }
     if(!(cur.wi === 0 && cur.li < 3)){ const tg = targetT(L); save.fast = save.fast || {};
       if(secs <= tg){ if(!save.fast[id]){ save.fast[id] = 1; const n = Object.keys(save.fast).length; save.stats.fastRooms = n; unlockedNow.push(`⚡ 번개 목표 ${tg}초 안에 정리! (${n}번째 배지)`); if(n % 6 === 0){ save.hints++; unlockedNow.push('번개 배지 6개마다 힌트 +1'); } if(n >= 20) grant('bolt20'); } }
@@ -836,6 +837,8 @@ const ACH = [
   {id:'clock5', name:'네 시간의 정리', desc:'방을 정리한 시간을 모두 더해 4시간을 채워요'},
   {id:'starUp1', name:'다시 해 볼래요', desc:'예전에 정리한 방을 다시 해서 별을 늘려요'},
   {id:'starUp20', name:'별 모으는 완벽주의', desc:'다시 정리해 별을 늘린 방이 누적 20번이에요'},
+  {id:'ubank1', name:'첫 저금', desc:'되돌리기를 남긴 채 방을 정리해 저금통에 넣어요'},
+  {id:'ubank200', name:'두둑한 저금통', desc:'아껴 둔 되돌리기가 누적 200번이에요'},
   {id:'s3run20', name:'흠 하나 없는 하루', desc:'방을 별 셋으로 20번 이어서 정리해요'},
   {id:'big1', name:'넓은 방도 척척', desc:'32칸이 넘는 넓은 방을 처음으로 정리해요'},
   {id:'big12', name:'대저택 청소부', desc:'서로 다른 넓은 방(32칸 이상)을 12개 정리해요'},
@@ -1580,6 +1583,10 @@ function addClock(){ const m = (save.stats.time || 0) / 60, i = CLOCK_MARKS.filt
 const STARUP_N = 4;
 function addStarUp(prev, stars){ if(!prev || stars <= prev) return; const n = save.stats.starUps = (save.stats.starUps || 0) + 1; grant('starUp1'); if(n >= 20) grant('starUp20');
   if(n % STARUP_N === 0){ save.hints++; unlockedNow.push(`🌟 별 올리기 ${prev} → ${stars} · ${n}번째라 힌트 +1`); } else unlockedNow.push(`🌟 별 올리기 ${prev} → ${stars} (힌트까지 ${STARUP_N - n % STARUP_N}번)`); }
+// 되돌리기 저금통: 횟수 제한이 있는 일반 방에서 남긴 되돌리기를 모아 UBANK_N번마다 힌트 +1
+const UBANK_N = 40;
+function addUbank(){ if(undoMax === Infinity) return; const left = Math.max(0, undoMax - undos); if(!left) return; const was = save.stats.undoBank || 0, n = save.stats.undoBank = was + left; grant('ubank1'); if(n >= 200) grant('ubank200');
+  const k = Math.floor(n / UBANK_N) - Math.floor(was / UBANK_N); if(k > 0){ save.hints += k; save.stats.ubankHints = (save.stats.ubankHints || 0) + k; unlockedNow.push(`🐷 되돌리기 저금통 ${n}번 · 힌트 +${k}`); } else unlockedNow.push(`🐷 되돌리기 ${left}번 아껴 저금통에 넣었어요 (힌트까지 ${UBANK_N - n % UBANK_N}번)`); }
 // 별 셋 연속: 일반 방을 별 셋으로 이어서 정리한 횟수. S3_N번 이을 때마다 힌트 +1, 별 둘 이하면 처음부터
 const S3_N = 5;
 function addS3(stars){ const o = save.s3run = save.s3run || {n:0, best:0};

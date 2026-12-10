@@ -88,6 +88,7 @@ let lastSet = null;
 function checkSet(){ const b = setBrand(); if(b && b !== lastSet){ setTimeout(() => toast(`${BRANDS[b].name} 한 벌! ${BRANDS[b].set}`, true), 900); sfx('level'); grant('set'); fx.push({ring:true, x:run.x + .5, y:run.y + .5, t:.5, max:.5, c:BRANDS[b].col}); } lastSet = b; }
 // 부적: 무기·옷 말고 하나 더 차는 작은 장신구. 2층부터 나와요
 const WHET_N = 12, WHET_K = 1.4;
+const SAND_MAX = 3, SAND_K = 1.15; // 사포 블록: 때릴 때마다 적 방어 1씩 갈기(적마다 최대 3), 다 간 적은 ×1.15
 const VISE_P = .25, VISE_K = 1.3; // 바이스 집게: 때린 적을 25% 확률로 한 턴 묶고, 묶인 적은 ×1.3
 const CHARMS = {
   magnet: {name:'자석 나사', desc:'주운 돈이 50% 늘어요', col:'#FF5A7A'},
@@ -114,6 +115,7 @@ const CHARMS = {
   alarm:  {name:'빨간 비상등', desc:'체력이 1/3 이하면 비상등이 켜져 피해 +60%. 켜진 채 쓰러뜨리면 체력 3 회복', col:'#E0352B'},
   thermos:{name:'따끈한 보온병', desc:'계단을 내려갈 때마다 따끈한 차 한 모금으로 체력 25%를 채워요. 위급할 때(1/3 이하) 마시면 35%', col:'#C0563A'},
   vise:   {name:'바이스 집게', desc:'때린 적을 25% 확률로 꽉 물어 한 턴 묶어요. 묶인 적은 30% 더 아프게 맞아요. 붙잡고 몰아치는 장인을 위한 부적', col:'#4A6FA5'},
+  sand:   {name:'사포 블록', desc:'때릴 때마다 적의 방어를 1씩 갈아내요(적마다 최대 3). 방어가 다 갈린 적은 15% 더 아프게 맞아요. 단단한 적과 보스에게 좋아요', col:'#C99A5B'},
   belt:   {name:'공구 벨트', desc:'적을 쓰러뜨릴 때 30% 확률로 그 구역 재료를 하나 더 챙겨요. 장비 고치고 만드는 장인을 위한 부적', col:'#8A5A2B'},
   wallet: {name:'동전 방패 지갑', desc:'맞을 때 피해의 절반을 동전으로 대신 내요(피해 1당 동전 2). 동전이 모자라면 그만큼만 막아요', col:'#D9A400'},
 };
@@ -212,6 +214,8 @@ const ACH = [
   {id:'thermosSave', name:'마지막 한 모금', desc:'체력 1/3 이하로 계단을 내려가 보온병으로 버텨요'},
   {id:'vise30', name:'꽉 물었다', desc:'바이스 집게로 적을 누적 30번 묶어요'},
   {id:'viseHit40', name:'꼼짝 마!', desc:'바이스 집게로 묶인 적을 누적 40번 때려요'},
+  {id:'sand40', name:'슥삭슥삭', desc:'사포 블록으로 적의 방어를 누적 40번 갈아내요'},
+  {id:'sandKill20', name:'매끈하게 마무리', desc:'사포로 간 적을 누적 20마리 쓰러뜨려요'},
   {id:'belt30', name:'벨트가 묵직해', desc:'공구 벨트로 재료를 누적 30개 더 챙겨요'},
   {id:'beltRun', name:'한 판 공구 수집가', desc:'한 판에 공구 벨트로 재료를 15개 더 챙겨요'},
   {id:'wallet60', name:'돈으로 막는 장인', desc:'동전 방패 지갑으로 피해를 누적 60 막아요'},
@@ -583,6 +587,8 @@ function attack(f, mult = 1, pierce = false){
   let sneak = 0; if(charmIs('slipper') && !f.boss && (f.sleep || f.hp >= f.max)){ sneak = f.sleep ? 2 : 1.5; dmg = Math.round(dmg * sneak);
     texts.push({x:f.x + .5, y:f.y - .45, v:f.sleep ? '살금 기습!' : '기습!', t:.8, c:CHARMS.slipper.col}); fx.push({ring:true, x:f.x + .5, y:f.y + .5, t:.3, max:.3, c:CHARMS.slipper.col});
     save.stats.ambush = (save.stats.ambush || 0) + 1; if(f.hp - dmg <= 0){ save.stats.ambushKills = (save.stats.ambushKills || 0) + 1; if(save.stats.ambushKills >= 20) grant('ambush20'); } }
+  const sandOn = charmIs('sand') && !attack.extra;
+  if(sandOn && f.sanded > 0 && f.def <= 0){ dmg = Math.round(dmg * SAND_K); save.stats.sandSmooth = (save.stats.sandSmooth || 0) + 1; }
   const viseWas = charmIs('vise') && !attack.extra && f.held > 0;
   if(viseWas){ dmg = Math.round(dmg * VISE_K); save.stats.viseHits = (save.stats.viseHits || 0) + 1; if(save.stats.viseHits >= 40) grant('viseHit40'); }
   if(f.ai === 'shine'){ if(f.shine){ const back = Math.max(1, Math.round(dmg * MIRR_BACK)); save.stats.mirrorBack = (save.stats.mirrorBack || 0) + 1; texts.push({x:f.x + .5, y:f.y - .7, v:'반사! -' + back, t:.8, c:'#5A7A98'}); fx.push({ring:true, x:run.x + .5, y:run.y + .5, t:.3, max:.3, c:'#CFE3F5'}); hurt(back, f.name); }
@@ -590,6 +596,8 @@ function attack(f, mult = 1, pierce = false){
   if(!run.ultLock) run.ult = Math.min(ULT_NEED, (run.ult || 0) + 4);
   f.hp -= dmg; f.flash = .15; f.sleep = false;
   if(charmIs('vise') && !attack.extra && !f.boss && f.hp > 0 && !viseWas && !(f.held > 0) && Math.random() < VISE_P){ f.held = 1; save.stats.viseHolds = (save.stats.viseHolds || 0) + 1; if(save.stats.viseHolds >= 30) grant('vise30'); texts.push({x:f.x + .5, y:f.y - .7, v:'🗜 꽉!', t:.7, c:CHARMS.vise.col}); }
+  if(sandOn){ if(f.hp > 0 && f.def > 0 && (f.sanded || 0) < SAND_MAX){ f.def--; f.sanded = (f.sanded || 0) + 1; save.stats.sandGrind = (save.stats.sandGrind || 0) + 1; if(save.stats.sandGrind >= 40) grant('sand40'); texts.push({x:f.x + .5, y:f.y - .9, v:'슥삭 방어 -1', t:.7, c:CHARMS.sand.col}); fx.push({ring:true, x:f.x + .5, y:f.y + .5, t:.2, max:.2, c:CHARMS.sand.col}); }
+    else if(f.hp <= 0 && f.sanded > 0){ save.stats.sandKills = (save.stats.sandKills || 0) + 1; if(save.stats.sandKills >= 20) grant('sandKill20'); } }
   if(battFull && f.hp <= 0){ save.stats.battKills = (save.stats.battKills || 0) + 1; grant('battFull'); }
   texts.push({x:f.x + (f.boss ? 1 : .5), y:f.y, v:dmg, t:.8, c:crit ? '#FF9500' : '#0058BA', big:crit});
   sfx(crit ? 'crit' : 'hit'); vib(crit ? 25 : 10);

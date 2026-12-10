@@ -609,6 +609,8 @@ h3{font-size:17px;margin:30px 4px 12px}
       {g:'starshard', t:'빈틈 노리기로 기절한 적 15번 때리기', m:st('starshard.save.v1', 'dazeHits'), n:15},
       {g:'ink-garden', t:'휘두름 얼룩의 먹선 2번 피하기', m:st('inkgarden.v2', 'sweepDodge'), n:2},
       {g:'metronome', t:'왕관 음표로 왕관 1번 쓰기', m:st('metrorun.v1', 'crownNotes'), n:1},
+      {g:'workshop', t:'사포 블록으로 적 방어 5번 갈기', m:st('workshop.v1', 'sandGrind'), n:5},
+      {g:'one-stroke', t:'되돌리기를 아껴 저금통에 10번 넣기', m:st('onestroke.v1', 'undoBank'), n:10},
       {g:'string-echo', t:'높은음자리표 자석 2번 밟기', m:st('stringecho.v1', 'clefs'), n:2},
       {g:'one-stroke', t:'예전 방 다시 정리해 별 1번 올리기', m:st('onestroke.v1', 'starUps'), n:1},
       {g:'metronome', t:'깨지는 콤보 켜고 곡 1번 완주하기', m:st('metrorun.v1', 'brittlePasses'), n:1},
@@ -794,6 +796,8 @@ h3{font-size:17px;margin:30px 4px 12px}
       {g:'string-echo', t:'음자리표 자석으로 조각 20개 끌어오기', m:st('stringecho.v1', 'clefShards'), n:20},
       {g:'ink-garden', t:'휘두름 얼룩 6마리 지우기', m:st('inkgarden.v2', 'sweepers'), n:6},
       {g:'metronome', t:'왕관 쓰고 완벽으로 2,000점 모으기', m:st('metrorun.v1', 'crownPts'), n:2000},
+      {g:'workshop', t:'사포로 간 적 8마리 쓰러뜨리기', m:st('workshop.v1', 'sandKills'), n:8},
+      {g:'one-stroke', t:'되돌리기 저금통으로 힌트 1개 받기', m:st('onestroke.v1', 'ubankHints'), n:1},
       {g:'one-stroke', t:'먼지 다시 쌓인 방 6개 털기', m:st('onestroke.v1', 'dustRooms'), n:6},
       {g:'workshop', t:'어지러운 용수철 인형 4개 쓰러뜨리기', m:st('workshop.v1', 'springDizzyK'), n:4},
       {g:'starshard', t:'불에 타는 피해로 적 20마리 쓰러뜨리기', m:st('starshard.save.v1', 'burnKills'), n:20},
@@ -1119,6 +1123,8 @@ h3{font-size:17px;margin:30px 4px 12px}
   (function(){
     const box = document.getElementById('news'); if(!box) return;
     const NEWS = [
+      {id:443, g:'one-stroke', ic:'🐷', t:'새 기능: 되돌리기 저금통', d:'되돌리기 횟수가 정해진 방을 정리하면 남은 되돌리기가 저금통에 쌓여요. 40번 모일 때마다 힌트 1개를 받아요.'},
+      {id:442, g:'workshop', ic:'🪵', t:'새 부적: 사포 블록', d:'때릴 때마다 적의 방어를 1씩 갈아내요(적마다 최대 3). 방어가 다 갈린 적은 15% 더 아프게 맞아요. 단단한 적과 보스에게 좋아요.'},
       {id:441, g:'metronome', ic:'👑', t:'새 음표: 왕관', d:'왕관 음표를 완벽으로 누르면 왕관을 써요. 쓰고 있는 동안 완벽마다 +100점, 좋아요 이하가 나오거나 놓치면 왕관이 떨어져요.'},
       {id:440, g:'ink-garden', ic:'🖌️', t:'새 적: 휘두름 얼룩', d:'멈춰서 반원 점선을 그린 뒤 긴 먹선을 반 바퀴 휘둘러요. 점선 반원 밖으로 물러나거나, 먹선이 지나간 쪽으로 돌아 들어가세요. 정원 2·3에 나와요.'},
       {id:439, g:'string-echo', ic:'𝄞', t:'새 장치: 높은음자리표 자석', d:'떠 있는 금빛 𝄞에 닿으면 10초 동안 둘레 9칸 안 음표 조각이 저절로 빨려 와요.'},
