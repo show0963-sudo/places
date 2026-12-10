@@ -607,6 +607,8 @@ h3{font-size:17px;margin:30px 4px 12px}
       {g:'ink-garden', t:'풀 먹인 종이로 50번 때리기', m:st('inkgarden.v2', 'starchHits'), n:50},
       {g:'workshop', t:'타카 총 철심 2번 비켜 서기', m:st('workshop.v1', 'tackDodge'), n:2},
       {g:'starshard', t:'빈틈 노리기로 기절한 적 15번 때리기', m:st('starshard.save.v1', 'dazeHits'), n:15},
+      {g:'ink-garden', t:'휘두름 얼룩의 먹선 2번 피하기', m:st('inkgarden.v2', 'sweepDodge'), n:2},
+      {g:'metronome', t:'왕관 음표로 왕관 1번 쓰기', m:st('metrorun.v1', 'crownNotes'), n:1},
       {g:'string-echo', t:'높은음자리표 자석 2번 밟기', m:st('stringecho.v1', 'clefs'), n:2},
       {g:'one-stroke', t:'예전 방 다시 정리해 별 1번 올리기', m:st('onestroke.v1', 'starUps'), n:1},
       {g:'metronome', t:'깨지는 콤보 켜고 곡 1번 완주하기', m:st('metrorun.v1', 'brittlePasses'), n:1},
@@ -790,6 +792,8 @@ h3{font-size:17px;margin:30px 4px 12px}
       {g:'one-stroke', t:'예전 방 다시 정리해 별 4번 올리기', m:st('onestroke.v1', 'starUps'), n:4},
       {g:'starshard', t:'빈틈 노리기 한 방으로 적 8마리 쓰러뜨리기', m:st('starshard.save.v1', 'dazeKills'), n:8},
       {g:'string-echo', t:'음자리표 자석으로 조각 20개 끌어오기', m:st('stringecho.v1', 'clefShards'), n:20},
+      {g:'ink-garden', t:'휘두름 얼룩 6마리 지우기', m:st('inkgarden.v2', 'sweepers'), n:6},
+      {g:'metronome', t:'왕관 쓰고 완벽으로 2,000점 모으기', m:st('metrorun.v1', 'crownPts'), n:2000},
       {g:'one-stroke', t:'먼지 다시 쌓인 방 6개 털기', m:st('onestroke.v1', 'dustRooms'), n:6},
       {g:'workshop', t:'어지러운 용수철 인형 4개 쓰러뜨리기', m:st('workshop.v1', 'springDizzyK'), n:4},
       {g:'starshard', t:'불에 타는 피해로 적 20마리 쓰러뜨리기', m:st('starshard.save.v1', 'burnKills'), n:20},
@@ -1115,6 +1119,8 @@ h3{font-size:17px;margin:30px 4px 12px}
   (function(){
     const box = document.getElementById('news'); if(!box) return;
     const NEWS = [
+      {id:441, g:'metronome', ic:'👑', t:'새 음표: 왕관', d:'왕관 음표를 완벽으로 누르면 왕관을 써요. 쓰고 있는 동안 완벽마다 +100점, 좋아요 이하가 나오거나 놓치면 왕관이 떨어져요.'},
+      {id:440, g:'ink-garden', ic:'🖌️', t:'새 적: 휘두름 얼룩', d:'멈춰서 반원 점선을 그린 뒤 긴 먹선을 반 바퀴 휘둘러요. 점선 반원 밖으로 물러나거나, 먹선이 지나간 쪽으로 돌아 들어가세요. 정원 2·3에 나와요.'},
       {id:439, g:'string-echo', ic:'𝄞', t:'새 장치: 높은음자리표 자석', d:'떠 있는 금빛 𝄞에 닿으면 10초 동안 둘레 9칸 안 음표 조각이 저절로 빨려 와요.'},
       {id:438, g:'starshard', ic:'💫', t:'새 축복: 빈틈 노리기', d:'기절해 비틀거리는 적에게 주는 피해 +35%(겹치면 +60%). 망치·밀치기로 기절시키고 몰아치세요. 이제 축복 61종이에요.'},
       {id:437, g:'one-stroke', ic:'🌟', t:'새 기록: 별 올리기', d:'예전에 별 하나·둘로 정리한 방을 다시 해서 별을 늘릴 때마다 세어요. 4번마다 힌트 +1.'},
