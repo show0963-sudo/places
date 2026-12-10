@@ -1,5 +1,5 @@
 // 오프라인용: 앱 파일과 악보 엔진(OSMD)을 캐시한다. 앱 파일은 네트워크 먼저(새 버전 반영), 안 되면 캐시.
-const CACHE = 'vp-v93';
+const CACHE = 'vp-v95';
 const CORE = ['./', './index.html', './config.js', './manifest.webmanifest', './icon-192.png', './icon-512.png', './apple-touch-icon.png', './donate-toss.png'];
 const OSMD = 'https://cdn.jsdelivr.net/npm/opensheetmusicdisplay@1.8.9/build/opensheetmusicdisplay.min.js';
 

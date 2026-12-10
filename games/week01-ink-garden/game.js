@@ -64,6 +64,7 @@ const ICON = {
   flowb:'<path d="M4 18c3-1 4-6 7-6s3 4 6 3 3-6 3-8" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/><circle cx="4" cy="18" r="1.8" fill="currentColor"/>',
   blotter:'<rect x="4" y="8" width="16" height="9" rx="4.5" fill="none" stroke="currentColor" stroke-width="2"/><path d="M12 8V4M9 4h6" stroke="currentColor" stroke-width="2" stroke-linecap="round"/><path d="M8 12.5h8" stroke="currentColor" stroke-width="1.6" stroke-dasharray="2 2"/>',
   spyglass:'<path d="M3 15l11-6 2 4-11 6z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/><path d="M15 8.5l4-2 1.5 3-4 2M8 18l-1 3M10 17l2 4" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>',
+  period:'<circle cx="12" cy="15" r="4" fill="currentColor"/><path d="M5 6h14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" opacity=".5"/>',
   lamp:'<path d="M9 3h6l3 8H6z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/><path d="M12 11v7M8 21h8" stroke="currentColor" stroke-width="2" stroke-linecap="round"/><path d="M7 14l-2 2M17 14l2 2" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/>',
   trail:'<ellipse cx="8" cy="15" rx="3" ry="4.5" fill="currentColor"/><ellipse cx="16" cy="8" rx="3" ry="4.5" fill="currentColor"/><circle cx="5" cy="9" r="1.3" fill="currentColor"/><circle cx="13" cy="2.6" r="1.3" fill="currentColor"/>',
   sharpen:'<path d="M4 20l3-7 9-9 4 4-9 9z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/><path d="M4 20l3-1.2L5.2 17z" fill="currentColor"/><path d="M14 6l4 4" stroke="currentColor" stroke-width="1.6"/>',
@@ -150,6 +151,7 @@ const PASSIVES = {
   blotter:{name:'압지', desc:'몇 초마다 둘레로 날아오는 먹물 탄을 한꺼번에 빨아들여요. 빨아들인 탄마다 체력을 조금 채워요 (레벨마다 더 넓고 자주)'},
   quill: {name:'깃털 펜', desc:'대시한 뒤 1.5초 동안 모든 공격 피해 +25% (레벨마다 +8%) · 대시로 파고들어 몰아치는 손을 위한 보조'},
   spyglass:{name:'망원경', desc:'멀리(220 넘게) 있는 얼룩에게 주는 피해 +14%, 레벨마다 +6% · 멀리서 지운 얼룩은 가끔 조각을 하나 더 떨어뜨려요'},
+  period:{name:'마침표', desc:'체력이 4분의 1 아래로 남은 얼룩에게 주는 피해 +28%, 레벨마다 +8% · 다 쓴 문장에 콕 찍는 마무리'},
   lamp:  {name:'스탠드 불빛', desc:'가까이 비춘 얼룩이 받는 피해 +10%, 레벨마다 +6% · 불빛 안에서 지운 얼룩은 조각을 조금 더 떨어뜨려요'},
 };
 const MAX_W = 5, MAX_P = 5, SLOTS_W = 4, SLOTS_P = 4;
@@ -211,6 +213,8 @@ const ACH = [
   {id:'shield30', name:'붉은 인주', desc:'인주 방패로 공격을 누적 30번 막기'},
   {id:'shell12', name:'거북 사냥', desc:'먹 등딱지 거북을 누적 12마리 지우기'},
   {id:'shellBack60', name:'뒤로 돌아가기', desc:'먹 등딱지 거북의 등 뒤를 누적 60번 때리기'},
+  {id:'period600', name:'또박또박 마무리', desc:'마침표로 거의 지워진 얼룩을 누적 600번 때려요', ink:60},
+  {id:'periodKill', name:'문장 끝', desc:'한 판에 마침표로 얼룩 150마리를 마무리해요', ink:80},
   {id:'spy800', name:'먼 곳까지 또렷이', desc:'망원경으로 멀리 있는 얼룩을 누적 800번 때려요', ink:60},
   {id:'spyKill', name:'저 멀리 대청소', desc:'한 판에 망원경으로 멀리 있는 얼룩 100마리를 지워요', ink:80},
   {id:'lamp1500', name:'밤샘 작업등', desc:'스탠드 불빛 안의 얼룩을 누적 1500번 때려요', ink:60},
@@ -720,6 +724,7 @@ const boomPos = e => { const k = Math.sin(Math.PI * Math.min(1, e.bt)); return [
 const PRISM_CD = 5.5, PRISM_NEAR = 260, PRISM_WARN = .7, PRISM_T = 2.6, PRISM_SPIN = 2.6, PRISM_LEN = 270, PRISM_HW = 9, PRISM_DMG = 12, PRISM_HITCD = .8; // 프리즘 얼룩: 2.6초 동안 빛줄기 한 바퀴(약 2.6rad/s)
 const RIP_CD = 4.6, RIP_NEAR = 240, RIP_WARN = .6, RIP_T = .7, RIP_R = 230, RIP_W = 16, RIP_DMG = 12; // 동심원 얼룩
 const NIB_CD = 4.6, NIB_AIM = 1, NIB_LOCK = .35, NIB_LEN = 760, NIB_W = 9, NIB_DMG = 16; // 펜촉 저격수
+const PERIOD_LOW = .25; // 마침표: 체력이 이 비율 아래인 얼룩에게 피해 +(20+8×레벨)%
 const SPY_R = 220; // 망원경: 이보다 먼 얼룩에게 피해 +(8+6×레벨)%
 const LAMP_R0 = 130; const lampR = () => (LAMP_R0 + (P.p.lamp || 0) * 12) * (P.areaMul || 1); // 스탠드 불빛: 플레이어 둘레 따뜻한 빛
 const LEAD_WARN = .75, LEAD_R = 52, LEAD_DMG = 15, LEAD_UP = 2.4;
@@ -734,6 +739,7 @@ function damage(e, amt, kx, ky, src){
   amt *= P.dmgMul * (crit ? 2 : 1) * (src === 'pen' && CH.id === 'blue' ? 1.1 : 1);
   if(flowbOn()){ amt *= 1 + Math.min(P.flowN, FLOWB_CAP0 + 5 * P.p.flowb) / 100; if(P.flowN >= 5){ save.stats.flowHits = (save.stats.flowHits || 0) + 1; } }
   if(quillOn()){ amt *= 1 + QUILL_K0 + .08 * P.p.quill; e.quillAt = time; save.stats.quillHits = (save.stats.quillHits || 0) + 1; if(save.stats.quillHits >= 500) grantAch('quill500'); }
+  if(P.p && P.p.period && e.maxHp && e.hp < e.maxHp * PERIOD_LOW){ amt *= 1.2 + .08 * P.p.period; e.perAt = time; save.stats.periodHits = (save.stats.periodHits || 0) + 1; if(save.stats.periodHits >= 600) grantAch('period600'); }
   if(P.p && P.p.spyglass && (e.x - P.x) ** 2 + (e.y - P.y) ** 2 > SPY_R ** 2){ amt *= 1.08 + .06 * P.p.spyglass; e.spyAt = time; save.stats.spyHits = (save.stats.spyHits || 0) + 1; if(save.stats.spyHits >= 800) grantAch('spy800'); }
   if(P.p && P.p.lamp && (e.x - P.x) ** 2 + (e.y - P.y) ** 2 < lampR() ** 2){ amt *= 1.04 + .06 * P.p.lamp; e.lit = time; save.stats.lampHits = (save.stats.lampHits || 0) + 1; if(save.stats.lampHits >= 1500) grantAch('lamp1500'); }
   if(P.p && P.p.seep && src !== 'seep' && !(e.seepT > 0) && Math.random() < SEEP_P0 + .03 * P.p.seep){ e.seepT = SEEP_T; e.seepAcc = 0; save.stats.seeps = (save.stats.seeps || 0) + 1; }
@@ -803,6 +809,7 @@ function killEnemy(e){
   puff(e.x, e.y, e.col, e.boss ? 60 : e.elite ? 26 : 7, e.boss ? 400 : 170);
   if(Math.random() < (e.elite || e.boss ? 1 : .55)) bloom(e.x, e.y, e.elite || e.boss);
   if(P.p && P.p.quill && e.quillAt > time - .3 && quillOn()){ run.quillKills = (run.quillKills || 0) + 1; save.stats.quillKills = (save.stats.quillKills || 0) + 1; if(run.quillKills >= 60) grantAch('quillKill'); }
+  if(P.p && P.p.period && e.perAt > time - .6){ run.periodKills = (run.periodKills || 0) + 1; save.stats.periodKills = (save.stats.periodKills || 0) + 1; if(run.periodKills >= 150) grantAch('periodKill'); }
   if(P.p && P.p.spyglass && e.spyAt > time - .6){ run.spyKills = (run.spyKills || 0) + 1; save.stats.spyKills = (save.stats.spyKills || 0) + 1; if(run.spyKills >= 100) grantAch('spyKill'); if(Math.random() < .1 + .03 * P.p.spyglass) bloom(e.x + rnd(-14, 14), e.y + rnd(-14, 14), false); }
   if(P.p && P.p.lamp && e.lit > time - .6){ run.lampKills = (run.lampKills || 0) + 1; if(run.lampKills >= 150) grantAch('lampKill'); if(Math.random() < .12 + .04 * P.p.lamp) bloom(e.x + rnd(-14, 14), e.y + rnd(-14, 14), false); }
   if(e.kind === 'eraser'){ save.stats.erasers = (save.stats.erasers || 0) + 1; if(save.stats.erasers >= 15) grantAch('eraser15'); const ate = e.ate || 0;
@@ -2142,6 +2149,7 @@ function draw(){
   ctx.globalAlpha = 1; if(stains.length && stains[0].t <= 0) stains = stains.filter(s => s.t > 0);
   // 정령이 지나간 붓 자국
   if(P.p && P.p.palette){ const k = Math.min(1, (P.pal || 0) / palNeed()); ctx.save(); ctx.lineWidth = 4; ctx.lineCap = 'round'; ctx.globalAlpha = .85; ctx.strokeStyle = 'rgba(0,0,0,.08)'; ctx.beginPath(); ctx.arc(P.x, P.y, 30, 0, TAU); ctx.stroke(); for(let i = 0; i < 6; i++){ const a0 = -Math.PI / 2 + i / 6 * TAU * k, a1 = -Math.PI / 2 + (i + 1) / 6 * TAU * k; ctx.strokeStyle = PAL_COL[i]; ctx.beginPath(); ctx.arc(P.x, P.y, 30, a0, a1); ctx.stroke(); } ctx.restore(); }
+  if(P.p && P.p.period){ ctx.save(); ctx.fillStyle = TH === 'night' ? 'rgba(255,255,255,.75)' : 'rgba(30,30,40,.7)'; for(const e of enemies){ if(e.dead || !e.maxHp || e.hp >= e.maxHp * PERIOD_LOW) continue; ctx.beginPath(); ctx.arc(e.x + e.r * .9, e.y - e.r - 4, 2.6, 0, TAU); ctx.fill(); } ctx.restore(); }
   if(P.p && P.p.spyglass){ ctx.save(); ctx.strokeStyle = TH === 'night' ? 'rgba(170,200,255,.16)' : 'rgba(60,90,160,.12)'; ctx.lineWidth = 1.5; ctx.setLineDash([3, 9]); ctx.lineDashOffset = -time * 12; ctx.beginPath(); ctx.arc(P.x, P.y, SPY_R, 0, TAU); ctx.stroke(); ctx.setLineDash([]); ctx.restore(); }
   if(P.p && P.p.lamp){ ctx.save(); const R = lampR(), g = ctx.createRadialGradient(P.x, P.y - 20, 10, P.x, P.y, R); g.addColorStop(0, TH === 'night' ? 'rgba(255,214,120,.16)' : 'rgba(255,196,80,.12)'); g.addColorStop(.75, TH === 'night' ? 'rgba(255,214,120,.06)' : 'rgba(255,196,80,.04)'); g.addColorStop(1, 'rgba(255,196,80,0)'); ctx.fillStyle = g; ctx.beginPath(); ctx.arc(P.x, P.y, R, 0, TAU); ctx.fill(); ctx.restore(); }
   if(quillOn()){ ctx.save(); const k = P.quillT / QUILL_T, a = time * 5; ctx.translate(P.x + Math.cos(a) * (P.r + 10), P.y - P.r - 6 + Math.sin(a) * 4); ctx.rotate(-.7); ctx.globalAlpha = .45 + .55 * k; ctx.fillStyle = TH === 'night' ? '#E8E0FF' : '#5B4FC9'; ctx.beginPath(); ctx.ellipse(0, 0, 3.2, 10, 0, 0, TAU); ctx.fill(); ctx.strokeStyle = TH === 'night' ? '#9D8CFF' : '#FFFFFF'; ctx.lineWidth = 1; ctx.beginPath(); ctx.moveTo(0, -9); ctx.lineTo(0, 11); ctx.stroke(); ctx.restore(); }

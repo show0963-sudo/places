@@ -209,13 +209,14 @@ function renderToday(){
     ${routinesCardHtml()}
     ${chalCardHtml()}
     ${mobCardHtml()}
+    ${brCardHtml()}
     ${chlCardHtml()}
     ${streakCardHtml()}
     ${sportTodayCard()}
     ${linkTodayCard()}
     ${roomCard()}
   </div></div>`;
-  bindRoomCard(v); chlLoad(); bindRoutines(v, plan); $$('[data-mob]',v).forEach(b => b.onclick = () => mobRun(b.dataset.mob)); bindChal(v);
+  bindRoomCard(v); chlLoad(); bindRoutines(v, plan); $$('[data-mob]',v).forEach(b => b.onclick = () => mobRun(b.dataset.mob)); $$('[data-br]',v).forEach(b => b.onclick = () => brRun(b.dataset.br)); bindChal(v);
   $('#startBtn',v).onclick = () => startSession(plan);
   $('#emomBtn',v) && ($('#emomBtn',v).onclick = openEmom);
   $('#warmBtn',v) && ($('#warmBtn',v).onclick = () => warmUp(plan, () => ($('#goBtn')||$('#startBtn')).click()));
@@ -1330,12 +1331,13 @@ function bindRhr(v){ const b=$('#hrAdd',v); if(b) b.onclick=rhrSheet; }
 /* ---------- 러닝: 최근 8주 가장 좋은 달리기로 기록 예측(리겔 공식 T2=T1×(D2/D1)^1.06)·훈련 페이스·8주 거리·페이스 계산기 ---------- */
 const RUN_D=[[5,'5km'],[10,'10km'],[21.0975,'하프'],[42.195,'풀코스']];
 const hms=sec => { sec=Math.round(sec); const h=Math.floor(sec/3600), m=Math.floor(sec%3600/60), x=sec%60; return h?`${h}:${pad(m)}:${pad(x)}`:`${m}:${pad(x)}`; };
-function runBase(){ const t=today(), L=spLogs('run').filter(l => l.date>addDays(t,-56) && +(l.sp||{}).dist>=1.5 && l.dur>0);
+function runBase(){ const t=today(), L=spLogs('run').filter(l => !(l.sp||{}).walk && l.date>addDays(t,-56) && +(l.sp||{}).dist>=1.5 && l.dur>0);
   let best=null; L.forEach(l => { const d=+l.sp.dist, T=l.dur*60, t5=T*Math.pow(5/d,1.06); if(!best||t5<best.t5) best={d, T, t5, date:l.date}; }); return best; }
-function runCardHtml(){ const b=runBase(), t=today(), wk=[]; for(let i=7;i>=0;i--){ const st=addDays(t,-((parseYmd(t).getDay()+6)%7)-i*7), en=addDays(st,6); wk.push({st, km:spLogs('run').filter(l => l.date>=st&&l.date<=en).reduce((a,l) => a+(+(l.sp||{}).dist||0),0)}); }
+function runCardHtml(){ const b=runBase(), t=today(), wk=[]; for(let i=7;i>=0;i--){ const st=addDays(t,-((parseYmd(t).getDay()+6)%7)-i*7), en=addDays(st,6); wk.push({st, km:spLogs('run').filter(l => l.date>=st&&l.date<=en&&!(l.sp||{}).walk).reduce((a,l) => a+(+(l.sp||{}).dist||0),0)}); }
   const mx=Math.max(5,...wk.map(w => w.km)), p5=b?b.t5/5:0, p10=b?b.t5*Math.pow(2,1.06)/10:0;
   const zones=b?[['쉬운 달리기','대화할 수 있는 빠르기',p5+60,p5+90],['템포','조금 힘든, 20~30분 버틸 빠르기',p10+5,p10+15],['인터벌','400m~1km 빠르게',p5-10,p5-3]]:[];
   return `<div class="card run-card"><h2>기록 예측과 훈련 페이스 ${tip('최근 8주 달리기 중 가장 좋은 기록으로 다른 거리 기록을 어림해요(리겔 공식). 그 거리를 위해 훈련했을 때 기준이라, 먼 거리일수록 실제보다 빠르게 나올 수 있어요.')}</h2>
+    <div class="gps-go"><button class="btn primary" id="gpsGo">${ico('play')}GPS로 달리기·걷기</button><small class="muted">폰을 들고 밖에서 달리면 거리·페이스·1km 구간을 저절로 재서 기록해요${(() => { const g=LS.get('gpsRuns',{n:0}); return g.n?` · ${g.n}번 함께 달림`:''; })()}</small></div>
     ${b?`<p class="small muted" style="margin:0 0 8px">기준: ${fmtDay(b.date)} ${b.d}km ${hms(b.T)} (${paceTxt(b.T/b.d)}/km)</p>
       <div class="run-pr">${RUN_D.map(([d,n]) => { const T=b.T*Math.pow(d/b.d,1.06); return `<div><small>${n}</small><b>${hms(T)}</b><span>${paceTxt(T/d)}/km</span></div>`; }).join('')}</div>
       <div class="run-z">${zones.map(z => `<div class="run-zr"><b>${z[0]}</b><small>${z[1]}</small><span>${paceTxt(z[2])}~${paceTxt(z[3])}<em>/km</em></span></div>`).join('')}</div>`
@@ -1347,7 +1349,7 @@ function runCardHtml(){ const b=runBase(), t=today(), wk=[]; for(let i=7;i>=0;i-
         <label class="f" id="rcKmW" hidden><span class="lt">km</span><input id="rcKm" type="number" inputmode="decimal" step="0.1" min="0.4" max="100" value="3"></label>
         <label class="f"><span class="lt">목표 시간 (시:분:초 또는 분:초)</span><input id="rcT" type="text" inputmode="numeric" placeholder="${b?hms(b.t5):'30:00'}" value="${b?hms(b.t5):'30:00'}"></label></div>
       <p class="run-out" id="rcOut"></p></details></div>`; }
-function bindRun(v){ const out=$('#rcOut',v); if(!out) return;
+function bindRun(v){ const gb=$('#gpsGo',v); if(gb) gb.onclick=() => gpsRun(); const out=$('#rcOut',v); if(!out) return;
   const calc=() => { const sel=+$('#rcD',v).value; $('#rcKmW',v).hidden=sel!==0; const d=sel||+$('#rcKm',v).value; const p=$('#rcT',v).value.trim().split(':').map(Number);
     if(!(d>0)||p.some(x => !isFinite(x))||!p.length||p.length>3){ out.textContent='시간을 30:00이나 1:45:00처럼 적어 주세요'; return; }
     const T=p.reduce((a,x) => a*60+x,0); if(!(T>0)){ out.textContent=''; return; } const pc=T/d, kmh=d/(T/3600);
@@ -1490,6 +1492,78 @@ function wgoalSheet(){ const last=S.weights[S.weights.length-1], tr=wTrend(), cu
     $('#wgOk',sh).onclick=() => { const kg=parseFloat($('#wgKg',sh).value); if(!(kg>=30&&kg<=250)) return toast('목표를 kg으로 적어 주세요'); if(Math.abs(kg-cur)<0.3) return toast('지금 몸무게와 거의 같아요');
       settings.wGoal={kg:Math.round(kg*10)/10, from:g&&Math.sign(g.kg-g.from)===Math.sign(kg-cur)?g.from:cur, start:g?g.start:today()}; saveSettings(); closeSheet(); renderFood(); toast('목표 몸무게를 정했어요'); }; }); }
 function bindWgoal(v){ const b=$('#wgSet',v); if(b) b.onclick=wgoalSheet; }
+/* ---------- 호흡 코치: 원이 커지고 작아지는 박자에 맞춰 숨쉬기 (기기에만 저장 gym.breath) ---------- */
+const BR={
+  box:{n:'박스 호흡', ico:'🧘', d:'운동 전 집중·긴장 풀기', P:[['들이쉬기',4,1],['참기',4,1],['내쉬기',4,0],['참기',4,0]]},
+  calm:{n:'4-7-8 호흡', ico:'🌙', d:'자기 전·마음 가라앉히기', P:[['들이쉬기',4,1],['참기',7,1],['내쉬기',8,0]]},
+  rec:{n:'회복 호흡', ico:'💚', d:'운동 뒤 심박 내리기', P:[['들이쉬기',4,1],['내쉬기',6,0]]}};
+function brWeek(){ const b=LS.get('breath',{days:{}}), d0=addDays(today(),-6); return Object.entries(b.days||{}).filter(([d]) => d>=d0).reduce((a,[,m]) => a+m,0); }
+function brCardHtml(){ const b=LS.get('breath',{n:{},days:{}}), wk=brWeek(), cnt=b.n||{};
+  return `<div class="card br-card"><h2>호흡 코치 ${tip('원이 커질 때 코로 들이쉬고, 작아질 때 입으로 천천히 내쉬어요. 박스 호흡은 운동 전 긴장을 풀 때, 4-7-8은 잠들기 전, 회복 호흡은 내쉬는 숨을 길게 해서 운동 뒤 심박을 빨리 내릴 때 좋아요. 어지러우면 바로 멈추고 평소처럼 숨쉬어요.')}</h2>
+    <p class="sub" style="margin:-4px 0 10px">${wk?`이번 주 ${Math.round(wk*10)/10}분 숨 골랐어요`:'2~6분이면 충분해요'}</p>
+    <div class="mob-grid">${Object.entries(BR).map(([k,c]) => `<button class="mob-b" data-br="${k}"><span class="mob-i">${c.ico}</span><b>${c.n}</b><small>${c.P.map(p => p[1]).join('-')}초 · ${c.d}${cnt[k]?` · ${cnt[k]}번`:''}</small></button>`).join('')}</div></div>`; }
+function brRun(k){ const c=BR[k], cyc=c.P.reduce((a,p) => a+p[1],0); let mins=settings.brMin||(k==='calm'?2:3), iv=null, t0=0, pi=0, left=0, done=0;
+  openSheet(`<h2>${c.ico} ${c.n}</h2><p class="sub">${c.d}</p>
+    <div class="br-stage"><div class="br-ring" id="brRing"><div class="br-dot" id="brDot"></div></div><div class="br-txt"><b id="brPh">준비</b><span id="brS"></span></div></div>
+    <div class="br-pat">${c.P.map((p,j) => `<span data-bp="${j}">${p[0]} ${p[1]}초</span>`).join('')}</div>
+    <div class="seg br-min" id="brMin" role="group">${[2,4,6].map(m => `<button data-bm="${m}" class="${m===mins?'on':''}">${m}분</button>`).join('')}</div>
+    <p class="sub" id="brLeft" style="text-align:center;margin:8px 0 0">한 바퀴 ${cyc}초 · 약 ${Math.round(mins*60/cyc)}바퀴</p>
+    <div class="foot"><button class="btn" id="brClose">닫기</button><button class="btn primary" id="brGo">${ico('play')}시작</button></div>`, sh => {
+    const ring=$('#brRing',sh), phase=j => { pi=j; const p=c.P[j]; left=p[1]; $('#brPh',sh).textContent=p[0]; $('#brS',sh).textContent=left;
+      ring.style.transitionDuration=p[1]+'s'; ring.classList.toggle('big', !!p[2]); ring.classList.toggle('hold', p[0]==='참기');
+      $$('[data-bp]',sh).forEach(x => x.classList.toggle('on', +x.dataset.bp===j)); navigator.vibrate && navigator.vibrate(p[0]==='참기'?[20]:[40]); };
+    const finish=full => { clearInterval(iv); iv=null; const sec=(Date.now()-t0)/1000; if(t0 && sec>=60){ const b=LS.get('breath',{n:{},days:{}}); b.n=b.n||{}; b.days=b.days||{}; b.n[k]=(b.n[k]||0)+1; const m=Math.round(sec/6)/10; b.days[today()]=Math.round(((b.days[today()]||0)+m)*10)/10; LS.set('breath', b);
+        try{ gymBadges(); }catch(e){} toast(full?`${c.n} ${Math.round(sec/60)}분 끝! 수고했어요`:`${Math.round(sec/60)}분 기록했어요`); } else if(t0) toast('1분 넘게 하면 기록에 넣어 드려요'); };
+    $$('[data-bm]',sh).forEach(b => b.onclick=() => { if(iv) return; mins=+b.dataset.bm; settings.brMin=mins; saveSettings(); $$('[data-bm]',sh).forEach(x => x.classList.toggle('on', x===b)); $('#brLeft',sh).textContent=`한 바퀴 ${cyc}초 · 약 ${Math.round(mins*60/cyc)}바퀴`; });
+    $('#brClose',sh).onclick=() => { const was=!!iv; finish(false); closeSheet(); if(was||t0) renderToday(); };
+    $('#brGo',sh).onclick=() => { if(iv){ finish(false); closeSheet(); renderToday(); return; } t0=Date.now(); done=0; $('#brGo',sh).innerHTML='■ 그만하기'; $('#brMin',sh).hidden=true; phase(0);
+      iv=setInterval(() => { if(!document.body.contains(ring)){ clearInterval(iv); iv=null; return; } left--; const el=Math.round((Date.now()-t0)/1000), rem=Math.max(0, mins*60-el);
+        $('#brLeft',sh).textContent=`남은 시간 ${Math.floor(rem/60)}:${String(rem%60).padStart(2,'0')}`;
+        if(left<=0){ const nx=(pi+1)%c.P.length; if(nx===0){ done++; if(el>=mins*60){ finish(true); closeSheet(); renderToday(); return; } } phase(nx); } else $('#brS',sh).textContent=left; }, 1000); }; }); }
+/* ---------- GPS 달리기: watchPosition으로 거리·페이스·1km 구간. 정확도 35m 넘는 점·순간 이동(초속 12m 넘음)은 버림. 위치는 기기 밖으로 안 나감 ---------- */
+let gpsState=null;
+function gpsDist(a,b){ const R=6371000, r=x => x*Math.PI/180, dLa=r(b.la-a.la), dLo=r(b.lo-a.lo), h=Math.sin(dLa/2)**2+Math.cos(r(a.la))*Math.cos(r(b.la))*Math.sin(dLo/2)**2; return 2*R*Math.asin(Math.sqrt(h)); }
+function gpsAdd(st, p){ // p {la,lo,acc,t} → 거리 누적, 반환: 쓴 점이면 true
+  if(p.acc>35) return false; const last=st.pts[st.pts.length-1]; if(!last){ st.pts.push(p); return true; }
+  const d=gpsDist(last,p), dt=(p.t-last.t)/1000; if(dt<=0) return false; if(d/dt>12) return false; if(d<Math.max(3, p.acc*.25)) return false;
+  st.pts.push(p); if(!st.paused){ st.m+=d; st.trail.push({m:st.m, t:st.run()}); } return true; }
+function gpsPaceNow(st){ const tr=st.trail, now=st.run(); for(let i=tr.length-1;i>=0;i--){ if(st.m-tr[i].m>=250 || now-tr[i].t>=60){ const dm=st.m-tr[i].m, dt=now-tr[i].t; return dm>30?dt/(dm/1000):0; } } return 0; }
+function gpsRun(){ if(gpsState) return; if(!navigator.geolocation){ toast('이 기기는 위치를 쓸 수 없어요'); return; }
+  const el=document.createElement('div'); el.className='ivl gps'; document.body.appendChild(el); document.documentElement.classList.add('nr-hide');
+  const st=gpsState={el, pts:[], trail:[], m:0, acc:null, t0:0, pauseAt:0, paused:false, pausedMs:0, kind:'달리기', splits:[], wid:null, iv:null, wl:null, started:false,
+    run:() => st.started ? ((st.paused?st.pauseAt:Date.now())-st.t0-st.pausedMs)/1000 : 0};
+  const draw=() => { const sec=st.run(), km=st.m/1000, avg=km>.05?sec/km:0, now=gpsPaceNow(st), accTxt=st.acc==null?'위치 찾는 중…':st.acc<=15?'GPS 좋음':st.acc<=35?'GPS 보통':'GPS 약함 · 하늘이 트인 곳으로';
+    el.innerHTML=`<div class="gps-top"><span class="gps-acc ${st.acc!=null&&st.acc<=15?'ok':st.acc!=null&&st.acc<=35?'mid':'bad'}">● ${accTxt}${st.acc!=null?` (±${Math.round(st.acc)}m)`:''}</span>
+        <div class="seg gps-kind">${['달리기','걷기'].map(k => `<button data-gk="${k}" class="${st.kind===k?'on':''}" ${st.started?'disabled':''}>${k}</button>`).join('')}</div></div>
+      <div class="gps-main"><small>거리</small><b>${km.toFixed(2)}<em>km</em></b></div>
+      <div class="gps-row"><div><small>시간</small><b>${hms(sec)}</b></div><div><small>평균 페이스</small><b>${avg?paceTxt(avg):'-:--'}</b></div><div><small>지금 페이스</small><b>${now?paceTxt(now):'-:--'}</b></div></div>
+      <div class="gps-splits">${st.splits.length?st.splits.map((x,i) => `<div><span>${i+1}km</span><b>${paceTxt(x)}</b><i style="width:${Math.min(100, Math.round(Math.min(...st.splits)/x*100))}%"></i></div>`).reverse().join(''):`<p class="muted">${st.started?'1km마다 구간 기록이 여기 쌓여요':'GPS가 "좋음·보통"이 되면 시작해요. 화면은 켜 둔 채로 두면 더 정확해요.'}</p>`}</div>
+      <div class="gps-foot">${!st.started?`<button class="btn ghost" data-g="x">닫기</button><button class="btn primary" data-g="go" ${st.acc==null?'disabled':''}>${ico('play')}시작</button>`
+        :`<button class="btn ghost" data-g="pause">${st.paused?'계속':'잠깐 멈춤'}</button><button class="btn primary" data-g="end">끝내고 저장</button>`}</div>
+      ${st.paused?'<div class="gps-paused">멈춤 중이에요</div>':''}`; };
+  const close=() => { clearInterval(st.iv); if(st.wid!=null) navigator.geolocation.clearWatch(st.wid); st.wl && st.wl.release().catch(()=>{}); el.remove(); gpsState=null; document.documentElement.classList.remove('nr-hide'); try{ speechSynthesis.cancel(); }catch(e){} };
+  const save=() => { const sec=st.run(), km=Math.round(st.m/10)/100; if(km<.2||sec<60){ if(!confirmLite('200m·1분이 안 돼서 저장하지 않아요. 그래도 닫을까요?')) return; close(); return; }
+    const dur=Math.max(1, Math.round(sec/60)), walk=st.kind==='걷기', kmh=km/(sec/3600), met=walk?Math.max(2.8, kmh*.75):Math.max(6, kmh);
+    const sp2={kind:'야외', dist:Math.round(km*100)/100, gps:1, splits:st.splits.map(x => Math.round(x)), memo:walk?'GPS 걷기':'GPS 기록', ...(walk?{walk:1}:{})}, o={...sp2, dur}, SPR=SPK.run;
+    const sub=walk?`GPS 걷기 · ${sp2.dist}km · ${hms(sec)}`:(SPR?spSummaryLine(SPR, o):`러닝 ${sp2.dist}km`)+' · GPS';
+    S.logs.push({id:uid(), date:today(), type:'sport', sport:'run', name:walk?'걷기':'러닝', sub, start:st.t0, end:Date.now(), dur, vol:0, kcal:Math.round(met*bw()*sec/3600), items:[], sp:sp2});
+    saveLogs(); const g=LS.get('gpsRuns',{n:0,km:0,best1k:0}); g.n++; g.km=Math.round((g.km+km)*100)/100; if(st.splits.length&&!walk){ const b=Math.min(...st.splits); if(!g.best1k||b<g.best1k) g.best1k=Math.round(b); } LS.set('gpsRuns', g);
+    try{ syncLink(); }catch(e){} try{ gymBadges(); }catch(e){} close(); toast(`${walk?'걷기':'달리기'} ${sp2.dist}km 저장했어요`); try{ renderSport(); }catch(e){} };
+  const confirmLite=msg => { if(st.ask && Date.now()-st.ask<4000) return true; st.ask=Date.now(); toast(msg+' (한 번 더 누르면 닫혀요)'); return false; };
+  el.addEventListener('click', e => { const g=e.target.closest('[data-g]'), k=e.target.closest('[data-gk]');
+    if(k && !st.started){ st.kind=k.dataset.gk; draw(); return; } if(!g) return; const a=g.dataset.g;
+    if(a==='x') return close();
+    if(a==='go'){ st.started=true; st.t0=Date.now(); st.m=0; st.trail=[{m:0,t:0}]; st.pts=st.pts.slice(-1); try{ navigator.wakeLock && navigator.wakeLock.request('screen').then(w => st.wl=w).catch(()=>{}); }catch(e){} ivSay(st.kind==='걷기'?'걷기를 시작해요':'달리기를 시작해요'); navigator.vibrate&&navigator.vibrate(80); draw(); return; }
+    if(a==='pause'){ if(st.paused){ st.pausedMs+=Date.now()-st.pauseAt; st.paused=false; st.pts=st.pts.slice(-1); ivSay('다시 시작해요'); } else { st.pauseAt=Date.now(); st.paused=true; ivSay('잠깐 멈춰요'); } draw(); return; }
+    if(a==='end') return save(); });
+  st.wid=navigator.geolocation.watchPosition(pos => { const c=pos.coords; st.acc=c.accuracy; const before=st.m; gpsAdd(st, {la:c.latitude, lo:c.longitude, acc:c.accuracy, t:Date.now()});
+      if(st.started && !st.paused){ const k=Math.floor(st.m/1000); while(st.splits.length<k){ const tr=st.trail, sec=st.run(), prevT=st.splits.reduce((a,x) => a+x,0); const sp=sec-prevT; st.splits.push(sp);
+          navigator.vibrate&&navigator.vibrate([100,80,100]); ivSay(`${st.splits.length}킬로미터. 이번 구간 ${Math.floor(sp/60)}분 ${Math.round(sp%60)}초`); } }
+      if(st.m!==before || !st.started) draw(); },
+    err => { st.acc=null; toast(err.code===1?'위치 권한이 꺼져 있어요. 브라우저 설정에서 위치를 허용해 주세요':'위치를 아직 못 찾았어요. 밖으로 나가 잠시 기다려 주세요'); draw(); },
+    {enableHighAccuracy:true, maximumAge:0, timeout:20000});
+  st.iv=setInterval(() => { if(!document.body.contains(el)) return clearInterval(st.iv); if(st.started) draw(); }, 1000); draw(); }
+window.__gps={add:gpsAdd, dist:gpsDist, st:() => gpsState};
 /* ---------- 몸 변화 사진: IndexedDB(gym-photos)에만 저장, 긴 변 1000px JPEG로 줄여요. 처음↔최근 밀어서 비교 ---------- */
 const PH={db:null};
 function phDb(){ if(PH.db) return Promise.resolve(PH.db); return new Promise((ok, no) => { const r=indexedDB.open('gym-photos', 1); r.onupgradeneeded=() => r.result.createObjectStore('p', {keyPath:'id'}); r.onsuccess=() => { PH.db=r.result; ok(PH.db); }; r.onerror=() => no(r.error); }); }
@@ -1557,6 +1631,8 @@ function openBody(){ const s=settings;
 const gDays=() => new Set(S.logs.map(l => l.date)).size, gGood=() => S.cam.reduce((a,c) => a+(c.good||0), 0), gVol=() => S.logs.reduce((a,l) => a+(l.vol||0), 0);
 const gHour=f => S.logs.some(l => l.start && f(new Date(l.start).getHours()));
 const GYM_BADGES=[
+  {id:'breath10', g:'숨', n:'숨 고르기', d:'호흡 코치 10번', ok:() => Object.values(LS.get('breath',{n:{}}).n||{}).reduce((a,b) => a+b,0)>=10, p:() => [Object.values(LS.get('breath',{n:{}}).n||{}).reduce((a,b) => a+b,0), 10]},
+  {id:'gps5', g:'길', n:'바깥 러너', d:'GPS로 5번 달리기·걷기', ok:() => (LS.get('gpsRuns',{n:0}).n||0)>=5, p:() => [LS.get('gpsRuns',{n:0}).n||0, 5]},
   {id:'mob10', g:'풀', n:'유연한 하루', d:'몸 풀기 코스 10번', ok:() => Object.values(LS.get('mob',{})).reduce((a,b) => a+b,0)>=10, p:() => [Object.values(LS.get('mob',{})).reduce((a,b) => a+b,0), 10]},
   {id:'lvmid', g:'중', n:'중급 근력', d:'근력 수준에서 중급 하나 이상', ok:() => Object.keys(LV_STD).some(k => { const x=lvFor(k); return x&&!x.none&&x.i>=2; })},
   {id:'flex3', g:'유', n:'유연성 점검 3번', d:'유연성 점검을 세 날 기록', ok:() => LS.get('flex',[]).length>=3, p:() => [LS.get('flex',[]).length, 3]},
