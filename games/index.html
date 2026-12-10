@@ -611,6 +611,8 @@ h3{font-size:17px;margin:30px 4px 12px}
       {g:'metronome', t:'왕관 음표로 왕관 1번 쓰기', m:st('metrorun.v1', 'crownNotes'), n:1},
       {g:'workshop', t:'사포 블록으로 적 방어 5번 갈기', m:st('workshop.v1', 'sandGrind'), n:5},
       {g:'one-stroke', t:'되돌리기를 아껴 저금통에 10번 넣기', m:st('onestroke.v1', 'undoBank'), n:10},
+      {g:'starshard', t:'별똥 해골의 별똥 세 개 다 피하기 2번', m:st('starshard.save.v1', 'cometDodge'), n:2},
+      {g:'string-echo', t:'피치카토 다람쥐의 도토리 3번 피하기', m:st('stringecho.v1', 'acornDodge'), n:3},
       {g:'string-echo', t:'높은음자리표 자석 2번 밟기', m:st('stringecho.v1', 'clefs'), n:2},
       {g:'one-stroke', t:'예전 방 다시 정리해 별 1번 올리기', m:st('onestroke.v1', 'starUps'), n:1},
       {g:'metronome', t:'깨지는 콤보 켜고 곡 1번 완주하기', m:st('metrorun.v1', 'brittlePasses'), n:1},
@@ -798,6 +800,8 @@ h3{font-size:17px;margin:30px 4px 12px}
       {g:'metronome', t:'왕관 쓰고 완벽으로 2,000점 모으기', m:st('metrorun.v1', 'crownPts'), n:2000},
       {g:'workshop', t:'사포로 간 적 8마리 쓰러뜨리기', m:st('workshop.v1', 'sandKills'), n:8},
       {g:'one-stroke', t:'되돌리기 저금통으로 힌트 1개 받기', m:st('onestroke.v1', 'ubankHints'), n:1},
+      {g:'starshard', t:'별똥 해골 8마리 쓰러뜨리기', m:st('starshard.save.v1', 'comets'), n:8},
+      {g:'string-echo', t:'피치카토 다람쥐 8마리 쓰러뜨리기', m:st('stringecho.v1', 'squirrels'), n:8},
       {g:'one-stroke', t:'먼지 다시 쌓인 방 6개 털기', m:st('onestroke.v1', 'dustRooms'), n:6},
       {g:'workshop', t:'어지러운 용수철 인형 4개 쓰러뜨리기', m:st('workshop.v1', 'springDizzyK'), n:4},
       {g:'starshard', t:'불에 타는 피해로 적 20마리 쓰러뜨리기', m:st('starshard.save.v1', 'burnKills'), n:20},
@@ -1123,6 +1127,8 @@ h3{font-size:17px;margin:30px 4px 12px}
   (function(){
     const box = document.getElementById('news'); if(!box) return;
     const NEWS = [
+      {id:445, g:'string-echo', ic:'🐿️', t:'새 적: 피치카토 다람쥐', d:'꼬리를 세우고 pizz. 하면 내 자리로 도토리를 포물선으로 던져요. 던지는 순간 옆으로 비켜 피하고, 꼬리를 세운 사이에 쓰러뜨리면 던지기를 끊을 수 있어요.'},
+      {id:444, g:'starshard', ic:'☄️', t:'새 적: 별똥 해골', d:'멀리서 노란 원을 그린 뒤 내 자리에 별똥 세 개를 차례로 떨어뜨려요. 멈추지 말고 계속 움직이거나 구르기로 피해요. 섬 3·4·5에 나와요.'},
       {id:443, g:'one-stroke', ic:'🐷', t:'새 기능: 되돌리기 저금통', d:'되돌리기 횟수가 정해진 방을 정리하면 남은 되돌리기가 저금통에 쌓여요. 40번 모일 때마다 힌트 1개를 받아요.'},
       {id:442, g:'workshop', ic:'🪵', t:'새 부적: 사포 블록', d:'때릴 때마다 적의 방어를 1씩 갈아내요(적마다 최대 3). 방어가 다 갈린 적은 15% 더 아프게 맞아요. 단단한 적과 보스에게 좋아요.'},
       {id:441, g:'metronome', ic:'👑', t:'새 음표: 왕관', d:'왕관 음표를 완벽으로 누르면 왕관을 써요. 쓰고 있는 동안 완벽마다 +100점, 좋아요 이하가 나오거나 놓치면 왕관이 떨어져요.'},
