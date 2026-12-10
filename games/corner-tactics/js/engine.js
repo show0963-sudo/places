@@ -51,8 +51,8 @@ export const ACT = {
   21: { name: '달빛 온실', grass: 0x5e8e86, grass2: 0x4e7c76, sky: [0x0e1630, 0x8ab0e0], fog: 0x7a90b8, key: 0xe8f0ff, fill: 0x8a9aff, table: 0x1e2a34, edge: 0x3e5a5a, outer: 0x3a5a54, tree: 0x4a8a6a, quick: 0x5a7a6a, rockT: 0x8a9aa8,
        decor: ['building_home_A_blue', 'building_well_blue', 'flag_blue', 'barrel'], treeK: 0.1,
        tuft: [0x5a9a7a, 0x7ab89a, 0x4a8a6a], bloom: [0xd8e4ff, 0xfff4a0, 0xc8b8ff, 0xffffff], mote: { col: 0xd8e8ff, rise: 0.06, drift: 0.08, n: 100, size: 0.11, blink: true }, hemi: [0xe0e8ff, 0x2a3a4a, 1.0], rimC: 0xc8d8ff, exp: 1.02, greenhouse: true },
-  22: { name: '종이 바람 마을', grass: 0xd8c8a4, grass2: 0xc8b692, sky: [0x6aa8e0, 0xfff0e0], fog: 0xe8dcc8, key: 0xfff4e4, fill: 0x9ab8e8, table: 0x4a3428, edge: 0x8a6a4a, outer: 0x9a7a58, tree: 0x7aa86a, quick: 0xa89070, rockT: 0x9a9088,
-       decor: ['building_home_A_red', 'windmill_yellow', 'flag_red', 'building_home_A_yellow'], treeK: 0.12,
+  22: { name: '종이 바람 마을', grass: 0xc4a982, grass2: 0xa88e68, sky: [0x6aa8e0, 0xfff0e0], fog: 0xe8dcc8, key: 0xfff4e4, fill: 0x9ab8e8, table: 0x4a3428, edge: 0x8a6a4a, outer: 0x8a6a4c, tree: 0xd8603a, quick: 0xa89070, rockT: 0x9a9088,
+       decor: ['building_home_A_red', 'windmill_yellow', 'flag_red', 'building_home_A_yellow'], treeK: 0.2,
        tuft: [0xc8b890, 0xb8a880, 0xd8c8a0], bloom: [0xd84a4a, 0xfff4e8, 0xffd060, 0x4a7ad8], mote: { col: 0xfff4e8, rise: 0.05, drift: 0.6, n: 70, size: 0.12 }, hemi: [0xfff8f0, 0x8a7a6a, 1.15], rimC: 0xffe0c0, exp: 1.04, paper: true },
   11: { name: '거울 숲', grass: 0x84b29e, grass2: 0x74a490, sky: [0x2a2a5a, 0xd8c8f0], fog: 0xc8c0e8, key: 0xf4f0ff, fill: 0x9a8ae0, table: 0x1c1a2a, edge: 0xe8e4f4, outer: 0x6a6a90, tree: 0x9ab8c8, quick: 0x7a8a8a,
        decor: ['building_church_red', 'building_tower_A_red', 'flag_blue', 'building_home_A_blue', 'building_well_blue'], treeK: 0.22,
@@ -414,8 +414,9 @@ export function buildBoard(battle, actNo = 1, seed = 3){ hubs.clear(); spinCogs 
     B.add('hex_grass', x, -0.35, z, 0, S, A.outer);
     const k = rand();
     if(d > 1.5){
-      if(k < A.treeK) B.add(rand() < 0.5 ? 'trees_A_large' : 'trees_B_large', x, -0.35, z, rand() * 6, S * 1.0, A.tree || A.outer);
-      else if(k < A.treeK + 0.1) B.add(actNo === 2 || A.dreamsea || A.clock || A.prism || A.forge ? ['mountain_B', 'rock_single_A', 'hill_single_A', 'rock_single_E'][Math.floor(rand() * 4)] : ['mountain_A_grass_trees', 'mountain_C_grass', 'hills_A_trees'][Math.floor(rand() * 3)], x, -0.35, z, rand() * 6, S * 0.9, A.outer);
+      if(k < A.treeK && A.paper) mapleTree(g, x, -0.35 + TOP, z, rand);
+      else if(k < A.treeK) B.add(rand() < 0.5 ? 'trees_A_large' : 'trees_B_large', x, -0.35, z, rand() * 6, S * 1.0, A.tree || A.outer);
+      else if(k < A.treeK + 0.1) B.add(actNo === 2 || A.dreamsea || A.clock || A.prism || A.forge || A.paper ? ['mountain_B', 'rock_single_A', 'hill_single_A', 'rock_single_E'][Math.floor(rand() * 4)] : ['mountain_A_grass_trees', 'mountain_C_grass', 'hills_A_trees'][Math.floor(rand() * 3)], x, -0.35, z, rand() * 6, S * 0.9, A.outer);
       else if(k < A.treeK + 0.15) B.add(A.decor[Math.floor(rand() * A.decor.length)], x, -0.35, z, Math.floor(rand() * 6) * Math.PI / 3, S * 1.0);
     }
   }
@@ -552,9 +553,9 @@ function boardLife(g, A, tufts, blooms, pebs, minX, maxX, minZ, maxZ, battle){
   }
   if(A.paper){ // 종이 바람 마을: 흩어진 종이 조각·작은 종이배
     const sc = new THREE.PlaneGeometry(0.16, 0.11); sc.rotateX(-Math.PI / 2); sc.translate(0, 0.012, 0); sc.userData.flat = true;
-    inst(sc, tufts.filter((_, i) => i % 2 === 0), new THREE.MeshStandardMaterial({ roughness: 0.9, side: THREE.DoubleSide }), [0xfff8ec, 0xf4e8d4, 0xd84a4a, 0x8ab0e0], 1.3);
+    inst(sc, tufts.filter((_, i) => i % 6 === 0), new THREE.MeshStandardMaterial({ roughness: 0.9, side: THREE.DoubleSide }), [0xfff8ec, 0xf4e8d4, 0xd84a4a, 0x8ab0e0], 1.3);
     const boat = new THREE.ConeGeometry(0.08, 0.1, 3); boat.rotateZ(Math.PI); boat.scale(1.6, 1, 0.7); boat.translate(0, 0.06, 0);
-    inst(boat, pebs, new THREE.MeshStandardMaterial({ roughness: 0.8, flatShading: true }), [0xfff8ec, 0xffe0a0, 0xd84a4a], 1.2);
+    inst(boat, pebs.filter((_, i) => i % 2 === 0), new THREE.MeshStandardMaterial({ roughness: 0.8, flatShading: true }), [0xfff8ec, 0xffe0a0, 0xd84a4a], 1.2);
   }
   if(A.glass){ // 거울 숲: 은빛 이끼 방석·유리 꽃·땅에 꽂힌 거울 조각
     const moss = tufts.filter((_, i) => i % 2 === 0).map(([x, y, z, r]) => [x, y + 0.01, z, r]);
@@ -878,6 +879,10 @@ export function setMoonWarn(on){ moonWarnOn = on; }
 function updateFlowers(t){ for(const o of flowerMap.values()){ const u = o.userData; if(u.grow < 1){ u.grow = Math.min(1, u.grow + 0.03); } o.scale.setScalar(1.5 * (0.2 + 0.8 * u.grow));
     const target = moonWarnOn ? 1 : 0.3; u.open += (target - u.open) * 0.06; u.petals.forEach(pv => { pv.rotation.x = -(1 - u.open) * 1.1 - 0.15; }); u.head.rotation.y = t * 0.3 + u.ph;
     const pulse = moonWarnOn ? Math.max(0, Math.sin(t * 6 + u.ph)) : 0; u.pm.emissiveIntensity = 0.3 + u.open * 0.5 + pulse * 0.4; u.glow.material.opacity = 0.3 + u.open * 0.35 + pulse * 0.3; u.ring.material.opacity = moonWarnOn ? 0.45 + pulse * 0.45 : 0.22; } }
+const _mapleM = {}; function mapleTree(g, x, y, z, rand){ // 종이 바람 마을: 판 밖 단풍나무(붉은·주황·노란 잎 뭉치)
+  const M = c => _mapleM[c] || (_mapleM[c] = new THREE.MeshStandardMaterial({ color: c, roughness: 0.85, flatShading: true })); const t = new THREE.Group(); t.position.set(x, y, z); const sc = 0.8 + rand() * 0.6; t.scale.setScalar(sc); g.add(t);
+  const tr = new THREE.Mesh(new THREE.CylinderGeometry(0.07, 0.11, 0.9, 6), M(0x5a3a26)); tr.position.y = 0.45; tr.castShadow = true; t.add(tr); const cols = [0xd8503a, 0xe8843a, 0xf0b84a, 0xc8402e];
+  for(let i = 0; i < 4; i++){ const b = new THREE.Mesh(new THREE.IcosahedronGeometry(0.34 + rand() * 0.14, 0), M(cols[Math.floor(rand() * 4)])); const a = i / 4 * 6.28 + rand(); b.position.set(i ? Math.cos(a) * 0.26 : 0, i ? 0.95 + rand() * 0.2 : 1.3, i ? Math.sin(a) * 0.26 : 0); b.castShadow = true; t.add(b); } }
 function paperScreen(g, x, y, z, rand){ const p = new THREE.Group(); p.position.set(x, y, z); p.rotation.y = rand() * 6.28; g.add(p); // 종이 바람 마을: 접힌 병풍(나무 틀+종이, 붉은 해 그림)
   const wood = new THREE.MeshStandardMaterial({ color: 0x6a4a32, roughness: 0.8, flatShading: true }); const paper = new THREE.MeshStandardMaterial({ color: 0xfff4e4, roughness: 0.9, side: THREE.DoubleSide, emissive: 0x302820, emissiveIntensity: 0.3 }); const sun = new THREE.MeshBasicMaterial({ color: 0xd84a4a, side: THREE.DoubleSide });
   for(let i = 0; i < 4; i++){ const pn = new THREE.Group(); const ang = (i % 2 ? -0.5 : 0.5); pn.position.set((i - 1.5) * 0.3, 0, (i % 2) * 0.12); pn.rotation.y = ang;
@@ -899,7 +904,7 @@ function craneMesh(col){ const g = new THREE.Group(); const m = new THREE.MeshSt
 export function setCranes(pairs, e = {}){ if(!craneG.parent) E.scene.add(craneG); craneG.clear(); craneObjs = []; if(e.init) craneWarnOn = false;
   (pairs || []).forEach((pr, i) => { const col = CRANE_COLS[i % CRANE_COLS.length]; const ends = [pr.a, pr.b].map(h => { const { x, z } = hexPos(h.q, h.r); return new THREE.Vector3(x, hexY(h.q, h.r), z); });
     for(const p of ends){ const c = craneMesh(col); c.position.set(p.x, p.y + 0.9, p.z); c.scale.setScalar(1.6); craneG.add(c);
-      const ring = new THREE.Mesh(new THREE.RingGeometry(S * 0.62, S * 0.8, 6), new THREE.MeshBasicMaterial({ color: col, transparent: true, opacity: 0.4, depthWrite: false, toneMapped: false })); ring.rotation.x = -Math.PI / 2; ring.rotation.z = Math.PI / 6; ring.position.set(p.x, p.y + 0.03, p.z); craneG.add(ring);
+      const ring = new THREE.Mesh(new THREE.RingGeometry(S * 0.62, S * 0.8, 6), new THREE.MeshBasicMaterial({ color: col, transparent: true, opacity: 0.75, depthWrite: false, toneMapped: false })); ring.rotation.x = -Math.PI / 2; ring.rotation.z = Math.PI / 6; ring.position.set(p.x, p.y + 0.03, p.z); craneG.add(ring); const fill = new THREE.Mesh(new THREE.CircleGeometry(S * 0.62, 6), new THREE.MeshBasicMaterial({ color: col, transparent: true, opacity: 0.2, depthWrite: false, toneMapped: false })); fill.rotation.x = -Math.PI / 2; fill.rotation.z = Math.PI / 6; fill.position.set(p.x, p.y + 0.025, p.z); craneG.add(fill);
       craneObjs.push({ c, ring, p, ph: i * 1.3 + (p === ends[1] ? 0.7 : 0) }); }
     const mid = ends[0].clone().add(ends[1]).multiplyScalar(0.5); mid.y += 1.6 + ends[0].distanceTo(ends[1]) * 0.18; const curve = new THREE.QuadraticBezierCurve3(ends[0].clone().setY(ends[0].y + 0.9), mid, ends[1].clone().setY(ends[1].y + 0.9));
     const pts = curve.getPoints(40); const geo = new THREE.BufferGeometry().setFromPoints(pts); const line = new THREE.Line(geo, new THREE.LineDashedMaterial({ color: col, dashSize: 0.18, gapSize: 0.12, transparent: true, opacity: 0.55 })); line.computeLineDistances(); craneG.add(line); craneObjs.push({ line }); }); }
