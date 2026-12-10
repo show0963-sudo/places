@@ -1050,3 +1050,9 @@ button.pg-tag.due{display:block;margin-top:4px;border:0;cursor:pointer;backgroun
 .ev-d{font-size:22px;color:var(--accent,#007AFF)}.ev-d.past{color:var(--muted)}.ev-ph{display:flex;align-items:center;gap:8px;margin:10px 0 8px;flex-wrap:wrap}
 .ev-goals{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:8px}.ev-g{padding:8px 10px;border-radius:12px;background:var(--bg-s3,rgba(127,127,127,.1))}.ev-g small{color:var(--muted);font-size:12px}.ev-g b{display:block;font-size:18px;margin:2px 0 4px}.ev-g b em{font-style:normal;font-size:12px;color:var(--muted);margin-left:2px}.ev-g.ok b{color:var(--ok)}
 .ev-form{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}.ev-form input{flex:1;min-width:120px}
+
+/* 러닝화 수명 */
+.shoe-r{display:flex;align-items:flex-start;gap:10px;padding:10px 0;border-top:1px solid var(--line,rgba(127,127,127,.18))}.shoe-r:first-of-type{border-top:0}.shoe-r .grow{display:flex;flex-direction:column;gap:3px}.shoe-r small{color:var(--muted)}.shoe-r.old{opacity:.7}
+.shoe-p{margin:4px 0 2px}.shoe-p.warn i{background:var(--warn)}.shoe-p.bad i{background:var(--danger)}.shoe-m.warn{color:var(--warn)}.shoe-m.bad{color:var(--danger)}
+.shoe-form{display:flex;flex-wrap:wrap;gap:8px;align-items:flex-end;margin:10px 0}.shoe-form #shoeN{flex:1 1 100%}.shoe-form .f{flex:1;min-width:120px}
+.shoe-old summary{cursor:pointer;margin-top:8px}
