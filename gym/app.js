@@ -1420,6 +1420,18 @@ function renderPlan(){
   $('#icsOut',v).onclick = exportICS; $('#icsIn2',v).onclick = () => $('#icsIn').click();
   $('#busyClr',v) && ($('#busyClr',v).onclick = () => { S.busy=[]; LS.set('busy', S.busy); renderPlan(); });
 }
+/* ---------- 지난 운동 다시 하기: 기록 시트에서 그날 동작·세트 수 그대로 새 운동을 열고(무게는 지금 기록으로 다시 추천), 루틴으로도 저장 */
+const rpKs = l => [...new Set((l.items||[]).filter(it => EXK[it.k] && (it.sets||[]).some(x => x.done!==false)).map(it => it.k))];
+const rpOk = l => !['sport','test','mob','ivl','pace'].includes(l.type) && rpKs(l).length>0;
+function rpGo(id){ const l=S.logs.find(x => x.id===id); if(!l) return; if(S.session && S.session.items.some(it => it.sets.some(x => x.done))) return toast('지금 하는 운동을 먼저 마쳐요');
+  const ks=rpKs(l), n=k => { const it=l.items.find(x => x.k===k); return Math.max(1, Math.min(8, it.sets.filter(x => x.done!==false).length)); };
+  closeSheet(); go('today'); startSession({type:'custom', name:`${l.name} 다시`, items:ks.map(k => ({k}))});
+  S.session.items.forEach(it => { const want=n(it.k); while(it.sets.length<want){ const z=it.sets[it.sets.length-1]||{kg:'',reps:10}; it.sets.push({kg:z.kg, reps:z.reps, done:false}); } it.sets.length=want; });
+  saveSession(); LS.set('rpN', (LS.get('rpN',0)||0)+1); renderToday(); toast(`${fmtDay(l.date)} 운동을 다시 열었어요. 무게는 지금 기록으로 맞췄어요`); }
+function rpSave(id, b){ const l=S.logs.find(x => x.id===id); if(!l) return; const ks=rpKs(l), key=ks.join(',');
+  if(S.routines.some(r => r.items.join(',')===key)) return toast('같은 루틴이 이미 있어요');
+  S.routines.push({id:uid(), name:(l.name||'내 루틴').slice(0,20), items:ks, used:0}); saveRoutines(); b.disabled=true; b.textContent='저장했어요'; toast('오늘 탭 "내 루틴"에 넣었어요'); }
+window.rpGo=rpGo;
 /* ---------- 지난 운동 세트 자세히: 기록 시트에서 동작마다 세트(무게×횟수·느낌·신기록)와 운동량, 쉬는 시간 */
 function ddSetsHtml(l){ const its=(l.items||[]).filter(it => (it.sets||[]).some(x => x.done!==false && (x.reps||x.kg))); if(!its.length || l.type==='sport') return '';
   const unit = e => e&&e.u==='sec'?'초':e&&e.u==='min'?'분':'회', FEEL={1:'쉬움',2:'딱 좋음',3:'힘듦'};
@@ -1443,8 +1455,10 @@ function planPreviewHtml(d){ const t=today(), ty=d===t?todayType():dayTypeFor(d)
 window.planPreviewHtml=planPreviewHtml;
 function dayDetail(d){
   const L=S.logs.filter(l => l.date===d), ty=dayTypeFor(d);
-  openSheet(`<h2>${fmtDay(d)}</h2>${L.length?L.map(l => `<div class="li dd-li"><div class="grow"><b>${esc(l.name)}</b><small>${l.dur}분 · ${l.type==='sport'?esc(l.sub||''):`운동량 ${num(l.vol)}kg`} · ${num(l.kcal)}kcal</small><small>${l.items.map(it => esc(EXK[it.k]?EXK[it.k].n:it.k)).join(', ')}</small>${l.mood||l.note?`<small>${l.mood?moodOf(l.mood)[1]+' '+moodOf(l.mood)[2]:''}${l.mood&&l.note?' · ':''}${l.note?'“'+esc(l.note)+'”':''}</small>`:''}${ddSetsHtml(l)}</div><button class="btn sm danger" data-del="${l.id}">지우기</button></div>`).join(''):(ty&&d>=today()?planPreviewHtml(d):`<p class="sub">${ty?`${esc(D.DAYS[ty].n)} 운동을 할 날이에요.`:'운동 기록이 없어요.'}</p>`)}
+  openSheet(`<h2>${fmtDay(d)}</h2>${L.length?L.map(l => `<div class="li dd-li"><div class="grow"><b>${esc(l.name)}</b><small>${l.dur}분 · ${l.type==='sport'?esc(l.sub||''):`운동량 ${num(l.vol)}kg`} · ${num(l.kcal)}kcal</small><small>${l.items.map(it => esc(EXK[it.k]?EXK[it.k].n:it.k)).join(', ')}</small>${l.mood||l.note?`<small>${l.mood?moodOf(l.mood)[1]+' '+moodOf(l.mood)[2]:''}${l.mood&&l.note?' · ':''}${l.note?'“'+esc(l.note)+'”':''}</small>`:''}${ddSetsHtml(l)}${rpOk(l)?`<div class="row rp-row"><button class="btn sm primary" data-rpgo="${l.id}">${ico('play')}이대로 다시 하기</button><button class="btn sm ghost" data-rpsave="${l.id}">${ico('plus')}루틴으로 저장</button></div>`:''}</div><button class="btn sm danger" data-del="${l.id}">지우기</button></div>`).join(''):(ty&&d>=today()?planPreviewHtml(d):`<p class="sub">${ty?`${esc(D.DAYS[ty].n)} 운동을 할 날이에요.`:'운동 기록이 없어요.'}</p>`)}
     <div class="foot"><button class="btn ghost" id="dx">닫기</button></div>`, s => { $('#dx',s).onclick=closeSheet;
+    $$('[data-rpgo]',s).forEach(b => b.onclick = () => rpGo(b.dataset.rpgo));
+    $$('[data-rpsave]',s).forEach(b => b.onclick = () => rpSave(b.dataset.rpsave, b));
     $$('[data-del]',s).forEach(b => b.onclick = () => { if(!confirmInline(b, '지울까요?')) return; S.logs=S.logs.filter(l => l.id!==b.dataset.del); saveLogs(); closeSheet(); render(); toast('지웠어요'); }); });
 }
 function planEvents(){ // 앞으로 운동 일정(요일 반복) → 누크 링크·.ics
