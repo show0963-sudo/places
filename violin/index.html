@@ -898,6 +898,7 @@ body:not(.inst-piano) .fx-piano{display:none}body:not(.inst-fret) .fx-fret{displ
     <div class="row"><select id="chLvl" aria-label="난이도"><option value="basic">장·단 2가지</option><option value="tri">세 음 화음 4가지</option><option value="sev">7화음까지 7가지</option></select><select id="chMode" aria-label="소리 방식"><option value="both">함께 → 펼쳐서</option><option value="block">함께만</option><option value="arp">펼쳐서만</option></select><label class="hint" style="display:inline-flex;gap:4px;align-items:center"><input type="checkbox" id="chFocus"> 약한 화음 더 자주</label><button id="chBtn" class="primary">시작</button></div>
     <div class="tiles" id="chStats" style="margin-top:10px"></div>
     <div id="chAcc"></div>
+    <div id="chCmp"></div>
     <h3 style="margin:16px 0 4px">장조·단조 맞히기</h3>
     <p class="hint" data-help="짧은 화음 진행이나 선율을 듣고 밝은 장조인지, 어두운 단조인지 골라요. 쉬움은 화음 세 개(으뜸–버금딸림–딸림–으뜸), 보통은 화음 없이 선율만, 어려움은 같은 으뜸음에서 장조와 단조가 번갈아 나와서 3음 하나 차이로 가려야 해요.">곡의 느낌이 장조인지 단조인지 골라요. 10문제예요.</p>
     <div class="ear-play" id="mmPlay" hidden>
@@ -3534,8 +3535,8 @@ function chNext(){CHQ.n++;if(CHQ.n>10)return chEnd();const set=CHL[CHQ.lv];let c
   CHQ.q={c,root:52+Math.floor(Math.random()*12)};$('#chN').textContent=`${CHQ.n} / 10`;$('#chInfo').textContent='';$$('#chAns button').forEach(b=>b.classList.remove('ok','no'));chPlayQ()}
 function chAnswer(v){if(!CHQ.on||!CHQ.q||CHQ.q.done||CHQ.lock)return;const q=CHQ.q,right=v===q.c;
   const b=$(`#chAns [data-ch="${v}"]`),rb=$(`#chAns [data-ch="${q.c}"]`);b&&b.classList.add(right?'ok':'no');if(!right&&rb)rb.classList.add('ok');
-  if(right)CHQ.ok++;else CHQ.wrong[q.c]=(CHQ.wrong[q.c]||0)+1;chAcc(q.c,right,v);$('#chScore').textContent=`${CHQ.ok*10}점`;$('#chInfo').textContent=right?'맞았어요':`정답은 ${CHD[q.c][0]}`;
-  CHQ.q={...q,done:true};setTimeout(()=>{if(CHQ.on){CHQ.q=null;chNext()}},right?700:1500)}
+  if(right)CHQ.ok++;else CHQ.wrong[q.c]=(CHQ.wrong[q.c]||0)+1;chAcc(q.c,right,v);$('#chScore').textContent=`${CHQ.ok*10}점`;$('#chInfo').textContent=right?'맞았어요':`정답은 ${CHD[q.c][0]} · 고른 화음과 다른 음: ${chDiff(q.c,v)}`;
+  CHQ.q={...q,done:true};setTimeout(()=>{if(CHQ.on){CHQ.q=null;chNext()}},right?700:2400)}
 function chEnd(){CHQ.on=false;$('#chPlay').hidden=true;$('#chBtn').textContent='다시 하기';const sc=CHQ.ok*10,key=CHQ.lv;
   const h=LS.get('earCh',{best:{},hist:[],days:{}}),tk=todayKey(new Date()),first=!h.days[tk],better=sc>(h.best[key]||0);h.days[tk]=1;h.hist=[{t:Date.now(),lv:CHQ.lv,sc},...h.hist].slice(0,20);if(better)h.best[key]=sc;LS.set('earCh',h);
   const pts=first?nookAddPoints(3):0,weak=Object.entries(CHQ.wrong).sort((a,b)=>b[1]-a[1]).slice(0,2).map(([k])=>CHD[k][0]);
@@ -3546,7 +3547,15 @@ function chWeighted(set){const A=(LS.get('earCh',{}).acc)||{},w=set.map(c=>{cons
 function chAccShow(h){const box=$('#chAcc');if(!box)return;const A=h.acc||{},ks=Object.keys(CHD).filter(c=>A[c]&&A[c][1]>=2);if(!ks.length){box.innerHTML='';return}
   const C=Object.entries(h.conf||{}).sort((a,b)=>b[1]-a[1])[0];
   box.innerHTML=`<div class="ch-acc">${ks.map(c=>{const p=Math.round(A[c][0]/A[c][1]*100);return`<div class="ch-ar"><span>${CHD[c][0]}</span><i><b style="width:${p}%;background:${p>=85?'#34C759':p>=60?'#FF9F0A':'#FF453A'}"></b></i><em>${p}% <small>(${A[c][1]})</small></em></div>`}).join('')}</div>${C&&C[1]>=2?`<p class="hint" style="margin-top:6px">자주 헷갈린 것: ${CHD[C[0].split('>')[0]][0]}을 ${CHD[C[0].split('>')[1]][0]}으로 ${C[1]}번</p>`:''}`}
-function chShow(){const h=LS.get('earCh',{best:{},hist:[]});chAccShow(h);if(!h.hist.length){$('#chStats').innerHTML='';return}const l=h.hist[0];
+/* 헷갈린 두 화음 비교 듣기: 같은 밑음에서 A(함께→펼쳐서) → B, 다른 음 알려 주기 */
+const CH_IV={0:'밑음',3:'단3도',4:'장3도',6:'감5도',7:'완전5도',8:'증5도',10:'단7도',11:'장7도'},CH_POS=['밑음','3음','5음','7음'];
+function chDiff(a,b){const A=CHD[a][1],B=CHD[b][1],o=[];for(let i=1;i<Math.max(A.length,B.length);i++){if(A[i]!==B[i])o.push(`${CH_POS[i]}(${A[i]!=null?CH_IV[A[i]]:'없음'}↔${B[i]!=null?CH_IV[B[i]]:'없음'})`)}return o.join(', ')}
+function chCompare(a,b){if(CHQ.on)return;const ac2=ensureAudio(),root=52+Math.floor(Math.random()*12),f=m=>settings.aRef*Math.pow(2,(m-69)/12);let t=ac2.currentTime+.1;
+  [a,b].forEach(c=>{const ns=CHD[c][1].map(x=>root+x);ns.forEach(m=>earTone(f(m),t,1.2));t+=1.3;ns.forEach((m,i)=>earTone(f(m),t+i*.4,.5));t+=ns.length*.4+.7});
+  const el=$('#chCmpInfo');if(el)el.textContent=`${CHD[a][0]} → ${CHD[b][0]} · 다른 음: ${chDiff(a,b)}`}
+function chCmpHtml(h){const U={};Object.entries(h.conf||{}).forEach(([c,n])=>{const k=c.split('>').sort().join('>');U[k]=(U[k]||0)+n});const P=Object.entries(U).sort((x,y)=>y[1]-x[1]).slice(0,3);if(!P.length)return'';
+  return `<div class="sq-cmp"><b class="hint">헷갈린 짝 비교해 듣기</b><div class="row" style="flex-wrap:wrap;gap:6px;margin-top:6px">${P.map(([c,n])=>{const[a,b]=c.split('>');return `<button class="chip" data-chc="${a}>${b}">🔊 ${CHD[a][0]} ↔ ${CHD[b][0]} <small>${n}번</small></button>`}).join('')}</div><p class="hint" id="chCmpInfo" style="margin:6px 0 0"></p></div>`}
+function chShow(){const h=LS.get('earCh',{best:{},hist:[]});chAccShow(h);const cm=$('#chCmp');if(cm){cm.innerHTML=chCmpHtml(h);$$('[data-chc]',cm).forEach(b=>b.onclick=()=>{const[a,c]=b.dataset.chc.split('>');chCompare(a,c)})}if(!h.hist.length){$('#chStats').innerHTML='';return}const l=h.hist[0];
   $('#chStats').innerHTML=`<div class="tile"><b>${l.sc}점</b><span>지난 결과 · ${CHLN[l.lv]}</span></div>`+Object.entries(h.best).sort((a,b)=>b[1]-a[1]).slice(0,2).map(([k,v])=>`<div class="tile"><b>${v}점</b><span>최고 · ${CHLN[k]}</span></div>`).join('')}
 $('#chBtn').onclick=()=>{if(CHQ.on){CHQ.on=false;$('#chPlay').hidden=true;$('#chBtn').textContent='시작';return}ensureAudio();
   Object.assign(CHQ,{on:true,n:0,ok:0,q:null,lock:false,lv:$('#chLvl').value,mode:$('#chMode').value,wrong:{},focus:$('#chFocus').checked});settings.chFocus=CHQ.focus;saveSettings();
