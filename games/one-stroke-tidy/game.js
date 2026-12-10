@@ -139,6 +139,9 @@ function isPortalCell(ports, x, y){ return ports.some(p => p.some(c => c[0] === 
 const levelCache = {};
 // 거꾸로 청소: 방향이 정해진 칸(컨베이어·회전판·왁스·문·열쇠)이 없으면 끝에서 시작해 처음으로 돌아와도 풀려요
 // 번개 목표: 방 크기로 정한 목표 시간 안에 다 정리하면 ⚡ 배지
+// 곧은 길: 붓길이 꺾인 횟수. 정답 길보다 적거나 같게 꺾으면 곧은 길 배지
+function bendsOf(p){ let b = 0, d = null; for(let i = 1; i < p.length; i++){ const [ax, ay] = parse(p[i - 1]), [bx, by] = parse(p[i]), dx = bx - ax, dy = by - ay; if(Math.abs(dx) + Math.abs(dy) !== 1){ d = null; continue; } const nd = dx + ',' + dy; if(d && nd !== d) b++; d = nd; } return b; }
+let bendGoal = null;
 function targetT(L){ return Math.round(L.cells.size * .7 + 4); }
 function canReverse(L){ if(!L.end && !(L.solution && L.solution.length)) return false; for(const c of L.cells.values()) if(c.belt !== undefined || c.turn || c.wax || c.gate !== undefined || c.key !== undefined || c.door !== undefined) return false; return true; }
 function revLevel(L){ const sol = L.solution ? L.solution.slice().reverse() : null; return {...L, start:L.end || sol[0], end:L.end ? L.start : L.end, solution:sol || L.solution}; }
@@ -313,7 +316,9 @@ function startLevel(wi, li, daily, custom){
   path = [L.start]; visits = new Map([[L.start, 1]]); keysHeld = new Set(); undos = 0; bumpN = 0; hintsUsed = 0; hintPath = null; flyers = []; sparks = []; winT = 0;
   restarts = 0; rewinding = false; undoMax = (!daily && wi === 0 && li < 3) ? Infinity : 3 + Math.floor(L.cells.size / 15);
   stamps = custom || (!daily && wi === 0 && li < 3) ? null : pickStamps();
+  bendGoal = !custom && !daily && !(wi === 0 && li < 3) && L.solution ? bendsOf(L.solution) : null;
   flow = {ok:true, last:0}; pathT = [0]; bfly = !custom && !daily && !(wi === 0 && li < 3) && L.cells.size >= 10 ? spawnBfly() : null; ghost = !custom && !daily && save.ghosts && save.ghosts[wi + '-' + li] || null; if(ghost && ghost.p[0] !== L.start) ghost = null;
+  if(bendGoal !== null && !save.stats.bendSeen){ save.stats.bendSeen = 1; setTimeout(() => toastTip('↱ 꺾임을 목표 안으로 지키면 곧은 길 배지예요'), ghost ? 3200 : 900); }
   if(ghost && !save.stats.ghostSeen){ save.stats.ghostSeen = 1; setTimeout(() => toastTip('반투명 로봇은 이 방의 최고 기록이에요 · 따라잡아 보세요'), 900); }
   const c0 = L.cells.get(L.start); if(c0.key !== undefined) keysHeld.add(c0.key);
   startT = performance.now();
@@ -345,6 +350,7 @@ function updateHud(){
   $('undoBtn').disabled = path.length <= 1;
   { const u = $('undoBtn').querySelector('span'); if(u) u.textContent = undoMax === Infinity ? '되돌리기' : `되돌리기 ${Math.max(0, undoMax - undos)}`; }
   $('hintBtn').disabled = save.hints <= 0;
+  { const bp = $('bendPanel'); if(bp){ bp.hidden = bendGoal === null || !!(cur && cur.ta); if(!bp.hidden){ const b = bendsOf(path); $('bendCount').textContent = b + '/' + bendGoal; bp.classList.toggle('over', b > bendGoal); bp.classList.toggle('done', !!(save.straight && cur && save.straight[cur.wi + '-' + cur.li])); } } }
 }
 const parse = k => k.split(',').map(Number);
 function canEnter(k){
@@ -626,6 +632,10 @@ function win(){
       if(old && secs < oldT - .05){ save.stats.ghostWins = (save.stats.ghostWins || 0) + 1; if(save.stats.ghostWins >= 5) grant('ghost5'); unlockedNow.push(`최고 기록 유령을 ${(oldT - secs).toFixed(1)}초 앞질렀어요`); }
       if(secs < oldT){ save.ghosts = save.ghosts || {}; pathT.length = path.length; save.ghosts[id] = {p:path.slice(), t:pathT.slice()}; } }
     if(cur.dark){ save.darkDone = save.darkDone || {}; if(!save.darkDone[id]){ save.darkDone[id] = 1; const n = Object.keys(save.darkDone).length; save.stats.darkRooms = n; unlockedNow.push(`🔦 불 끄고 정리한 방 ${n}개`); grant('dark1'); if(n >= 12) grant('dark12'); if(n % 5 === 0){ save.hints++; unlockedNow.push('불 끄고 다섯 방 · 힌트 1개'); } } }
+    if(bendGoal !== null){ const bn = bendsOf(path);
+      if(bn <= bendGoal){ save.straight = save.straight || {}; if(!save.straight[id]){ save.straight[id] = 1; const n = Object.keys(save.straight).length; save.stats.straightRooms = n; unlockedNow.push(`↱ 곧은 길 배지! 꺾임 ${bn}번 (${n}번째)`); grant('straight1'); if(n >= 15) grant('straight15'); if(n % 5 === 0){ save.hints++; unlockedNow.push('곧은 길 배지 5개마다 힌트 +1'); } }
+        if(bn < bendGoal){ save.stats.straighter = (save.stats.straighter || 0) + 1; grant('straighter'); unlockedNow.push(`정답 길보다 ${bendGoal - bn}번 덜 꺾었어요`); } }
+      else if(!save.straight || !save.straight[id]) unlockedNow.push(`↱ 곧은 길 목표 꺾임 ${bendGoal}번 · 이번엔 ${bn}번`); }
     if(bfly && bfly.got){ const n = save.stats.butterflies = (save.stats.butterflies || 0) + 1; unlockedNow.push(`🦋 나비 손님을 잡았어요 (${n}마리째)`); grant('bfly1'); if(n % 8 === 0){ save.hints++; unlockedNow.push('나비 8마리마다 힌트 +1'); } if(n >= 20) grant('bfly20'); }
     { const dn = decorCount(); if(dn > (save.decorN || 0)){ unlockedNow.push(`🪴 창틀에 새 소품: ${DECOR.slice(save.decorN || 0, dn).map(d => d.n).join(' · ')}`); save.decorN = dn; save.stats.decor = dn; grant('decor1'); if(dn >= DECOR.length) grant('decorAll'); } }
     if(!prev && (save.stats.solved % 3 === 0)){ save.hints++; unlockedNow.push('퍼즐 3개를 풀어서 힌트 1개를 받았어요'); }
@@ -686,7 +696,8 @@ const ORDERS = [
   {k:'butterflies', n:1, t:() => '나비 손님 한 마리 잡기'},
   {k:'steps', n:150, t:n => `${n}칸 지나가기`},
   {k:'stampSets', n:1, t:() => '도장 1·2·3 순서대로 찍고 정리하기'},
-  {k:'ghostWins', n:1, t:() => '최고 기록 유령 앞지르기'}
+  {k:'ghostWins', n:1, t:() => '최고 기록 유령 앞지르기'},
+  {k:'straightRooms', n:1, t:() => '곧은 길 배지 하나 받기'}
 ];
 function ensureOrders(){
   const dk = todayKey(); if(save.orders && save.orders.d === dk) return save.orders;
@@ -764,6 +775,9 @@ const ACH = [
   {id:'weekly1', name:'주말 대청소', desc:'이번 주 대청소 큰 방을 정리하기'},
   {id:'weekly4', name:'한 달 내내 반짝', desc:'서로 다른 4주의 대청소 방을 정리하기'},
   {id:'dark12', name:'어둠 속 지도', desc:'서로 다른 방 12개를 불 끄고 정리하기'},
+  {id:'straight1', name:'반듯한 붓질', desc:'곧은 길 목표만큼만 꺾어서 방 정리하기'},
+  {id:'straight15', name:'자로 잰 듯', desc:'서로 다른 방 15개에서 곧은 길 배지 받기'},
+  {id:'straighter', name:'지름길 발견', desc:'정답 길보다 덜 꺾어서 방 정리하기'},
   {id:'rev15', name:'거울 속 청소부', desc:'서로 다른 방 15개를 거꾸로 청소하기'},
   {id:'pathPic', name:'내 붓길 액자', desc:'다 푼 방의 붓길을 그림으로 저장하기'},
   {id:'first', name:'첫 정리', desc:'퍼즐 하나 풀기'},
