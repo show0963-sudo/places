@@ -58,6 +58,7 @@ const ICON = {
   palette:'<path d="M12 3a9 9 0 1 0 0 18c1.4 0 2-1 1.6-2.1-.5-1.3.4-2.4 1.7-2.4H18a3 3 0 0 0 3-3c0-5.5-4-10.5-9-10.5z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/><circle cx="7.5" cy="11" r="1.4" fill="currentColor"/><circle cx="10.5" cy="7" r="1.4" fill="currentColor"/><circle cx="15" cy="7.5" r="1.4" fill="currentColor"/>',
   hourglass:'<path d="M7 3h10M7 21h10M8 3c0 5 8 6 8 9s-8 4-8 9M16 3c0 5-8 6-8 9s8 4 8 9" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>',
   bookmark:'<path d="M7 3h10v18l-5-4-5 4z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/>',
+  flowb:'<path d="M4 18c3-1 4-6 7-6s3 4 6 3 3-6 3-8" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/><circle cx="4" cy="18" r="1.8" fill="currentColor"/>',
   blotter:'<rect x="4" y="8" width="16" height="9" rx="4.5" fill="none" stroke="currentColor" stroke-width="2"/><path d="M12 8V4M9 4h6" stroke="currentColor" stroke-width="2" stroke-linecap="round"/><path d="M8 12.5h8" stroke="currentColor" stroke-width="1.6" stroke-dasharray="2 2"/>',
   lamp:'<path d="M9 3h6l3 8H6z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/><path d="M12 11v7M8 21h8" stroke="currentColor" stroke-width="2" stroke-linecap="round"/><path d="M7 14l-2 2M17 14l2 2" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/>',
   trail:'<ellipse cx="8" cy="15" rx="3" ry="4.5" fill="currentColor"/><ellipse cx="16" cy="8" rx="3" ry="4.5" fill="currentColor"/><circle cx="5" cy="9" r="1.3" fill="currentColor"/><circle cx="13" cy="2.6" r="1.3" fill="currentColor"/>',
@@ -139,6 +140,7 @@ const PASSIVES = {
   palette:{name:'물감 팔레트', desc:'조각을 주울 때마다 팔레트가 차요. 가득 차면 둘레에 무지개 물감 파동이 퍼져 얼룩을 지우고 밀쳐 내요 (레벨마다 빨리 차고 더 세게)'},
   hourglass:{name:'모래시계', desc:'얼룩을 지울 때마다 모래가 쌓여요. 가득 차면 2.5초 동안 모든 얼룩이 절반 속도로 느려져요 (레벨마다 더 빨리 차고 더 오래)'},
   bookmark:{name:'빨간 책갈피', desc:'체력이 25% 아래로 떨어지면 책갈피가 끼워져 체력 25%를 채우고 둘레 얼룩을 밀쳐 내요 (90초마다, 레벨마다 더 자주·더 많이)'},
+  flowb:{name:'흐르는 붓', desc:'얼룩을 쉬지 않고 이어 지우면 붓에 탄력이 붙어요. 1.2초 안에 이어 지울 때마다 피해 +1% (최대 20%, 레벨마다 최대 +5%)'},
   blotter:{name:'압지', desc:'몇 초마다 둘레로 날아오는 먹물 탄을 한꺼번에 빨아들여요. 빨아들인 탄마다 체력을 조금 채워요 (레벨마다 더 넓고 자주)'},
   lamp:  {name:'스탠드 불빛', desc:'가까이 비춘 얼룩이 받는 피해 +10%, 레벨마다 +6% · 불빛 안에서 지운 얼룩은 조각을 조금 더 떨어뜨려요'},
 };
@@ -204,6 +206,8 @@ const ACH = [
   {id:'lamp1500', name:'밤샘 작업등', desc:'스탠드 불빛 안의 얼룩을 누적 1500번 때려요', ink:60},
   {id:'lampKill', name:'불빛 아래 대청소', desc:'한 판에 스탠드 불빛 안에서 얼룩 150마리를 지워요', ink:80},
   {id:'palette40', name:'무지개 화가', desc:'물감 팔레트 파동을 누적 40번 퍼뜨려요', ink:60},
+  {id:'flowPeak10', name:'멈추지 않는 붓', desc:'흐르는 붓으로 50번 이어 지우기를 누적 10번 해요', ink:60},
+  {id:'flow150', name:'한 호흡 150', desc:'흐르는 붓으로 한 번에 150번 이어 지워요', ink:80},
   {id:'hourglass30', name:'모래 시간', desc:'모래시계로 얼룩을 누적 30번 느리게 해요', ink:60},
   {id:'hgKills300', name:'느린 세상의 붓', desc:'모래시계로 느려진 동안 얼룩을 누적 300마리 지워요', ink:80},
   {id:'bookmark5', name:'읽던 곳 기억하기', desc:'빨간 책갈피로 위기를 누적 5번 버텨요', ink:60},
@@ -657,6 +661,8 @@ function nearestEnemy(x, y, maxD){
 }
 const SHELL_TURN = 1.25, SHELL_ARC = 1.05;
 const HG_N0 = 22, HG_T0 = 2.5, HG_SLOW = .5; // 모래시계: 22마리(레벨마다 -3)마다 2.5초(레벨마다 +.5) 얼룩 절반 속도
+const FLOWB_GAP = 1.2, FLOWB_CAP0 = 15, FLOWB_PEAK = 50; // 흐르는 붓: 1.2초 안에 이어 지우면 +1%씩(최대 15+5×레벨%), 50 이으면 한 번 셈
+const flowbOn = () => P.p && P.p.flowb && P.flowN > 0 && time - P.flowAt <= FLOWB_GAP;
 const BM_LOW = .25, BM_CD0 = 90; // 책갈피: 체력 25% 아래로 떨어지면 버팀(90초, 레벨마다 -12초)
 const BLOT_R0 = 90, BLOT_CD0 = 5; // 압지: 둘레 먹물 탄 흡수
 function blotR(){ return (BLOT_R0 + (P.p.blotter || 1) * 12) * (P.areaMul || 1); }
@@ -678,6 +684,7 @@ function damage(e, amt, kx, ky, src){
     else if(Math.abs(da) > Math.PI - 1.2){ amt *= 1.6; save.stats.shellBack = (save.stats.shellBack || 0) + 1; if(save.stats.shellBack >= 60) grantAch('shellBack60'); if(!(e.tink > time)){ e.tink = time + .5; texts.push({x:e.x, y:e.y - e.r - 6, v:'등 뒤!', t:.5, crit:true}); } } }
   let crit = Math.random() < P.crit;
   amt *= P.dmgMul * (crit ? 2 : 1) * (src === 'pen' && CH.id === 'blue' ? 1.1 : 1);
+  if(flowbOn()){ amt *= 1 + Math.min(P.flowN, FLOWB_CAP0 + 5 * P.p.flowb) / 100; if(P.flowN >= 5){ save.stats.flowHits = (save.stats.flowHits || 0) + 1; } }
   if(P.p && P.p.lamp && (e.x - P.x) ** 2 + (e.y - P.y) ** 2 < lampR() ** 2){ amt *= 1.04 + .06 * P.p.lamp; e.lit = time; save.stats.lampHits = (save.stats.lampHits || 0) + 1; if(save.stats.lampHits >= 1500) grantAch('lamp1500'); }
   e.hp -= amt; e.hit = .08;
   if(kx || ky){ const k = e.boss ? .05 : e.elite ? .25 : 1; e.kx += kx * k; e.ky += ky * k; }
@@ -734,6 +741,9 @@ function palFill(v){
 function killEnemy(e){
   if(e.kind === 'decoy'){ e.dead = true; puff(e.x, e.y, '#B49BFF', 6, 140); return; } // 분신은 보상 없이 사라져요
   e.dead = true; kills++; addStain(e);
+  if(P.p.flowb){ P.flowN = time - (P.flowAt ?? -9) <= FLOWB_GAP ? (P.flowN || 0) + 1 : 1; P.flowAt = time; if(P.flowN > (P.flowMax || 0)) P.flowMax = P.flowN;
+    if(P.flowN === FLOWB_PEAK){ save.stats.flowPeaks = (save.stats.flowPeaks || 0) + 1; if(save.stats.flowPeaks >= 10) grantAch('flowPeak10'); texts.push({x:P.x, y:P.y - 44, v:'붓놀림 50!', t:.9, c:'#D9822B'}); sfx('pickup'); }
+    if(P.flowN >= 150) grantAch('flow150'); }
   if(P.p.hourglass){ if(P.hgT > 0){ save.stats.hgKills = (save.stats.hgKills || 0) + 1; if(save.stats.hgKills >= 300) grantAch('hgKills300'); }
     else { P.hgN = (P.hgN || 0) + 1; const need = Math.max(8, HG_N0 - 3 * P.p.hourglass); if(P.hgN >= need){ P.hgN = 0; P.hgT = HG_T0 + .5 * (P.p.hourglass - 1); sfx('warn'); texts.push({x:P.x, y:P.y - 40, v:'모래시계! 느려져요', t:.9, c:'#B8862E'}); save.stats.hgSlows = (save.stats.hgSlows || 0) + 1; if(save.stats.hgSlows >= 30) grantAch('hourglass30'); } } }
   if(!e.boss && splats.length < 50) splats.push({x:e.x, y:e.y, r:e.r, col:e.col, seed:e.seed, t0:time});
@@ -2022,6 +2032,7 @@ function draw(){
   if(P.p && P.p.palette){ const k = Math.min(1, (P.pal || 0) / palNeed()); ctx.save(); ctx.lineWidth = 4; ctx.lineCap = 'round'; ctx.globalAlpha = .85; ctx.strokeStyle = 'rgba(0,0,0,.08)'; ctx.beginPath(); ctx.arc(P.x, P.y, 30, 0, TAU); ctx.stroke(); for(let i = 0; i < 6; i++){ const a0 = -Math.PI / 2 + i / 6 * TAU * k, a1 = -Math.PI / 2 + (i + 1) / 6 * TAU * k; ctx.strokeStyle = PAL_COL[i]; ctx.beginPath(); ctx.arc(P.x, P.y, 30, a0, a1); ctx.stroke(); } ctx.restore(); }
   if(P.p && P.p.lamp){ ctx.save(); const R = lampR(), g = ctx.createRadialGradient(P.x, P.y - 20, 10, P.x, P.y, R); g.addColorStop(0, TH === 'night' ? 'rgba(255,214,120,.16)' : 'rgba(255,196,80,.12)'); g.addColorStop(.75, TH === 'night' ? 'rgba(255,214,120,.06)' : 'rgba(255,196,80,.04)'); g.addColorStop(1, 'rgba(255,196,80,0)'); ctx.fillStyle = g; ctx.beginPath(); ctx.arc(P.x, P.y, R, 0, TAU); ctx.fill(); ctx.restore(); }
   if(P.p && P.p.bookmark && (P.bmCd || 0) <= 0){ ctx.save(); const bx = P.x + P.r * .7, by = P.y - P.r * 1.6; ctx.fillStyle = '#E0352B'; ctx.beginPath(); ctx.moveTo(bx - 4, by - 8); ctx.lineTo(bx + 4, by - 8); ctx.lineTo(bx + 4, by + 8); ctx.lineTo(bx, by + 4); ctx.lineTo(bx - 4, by + 8); ctx.closePath(); ctx.fill(); ctx.restore(); }
+  if(flowbOn() && P.flowN >= 3){ const k = Math.min(1, P.flowN / (FLOWB_CAP0 + 5 * P.p.flowb)), left = 1 - (time - P.flowAt) / FLOWB_GAP; ctx.save(); ctx.textAlign = 'center'; ctx.font = '800 13px Pretendard, sans-serif'; ctx.fillStyle = k >= 1 ? '#D9822B' : '#B87A3A'; ctx.globalAlpha = .55 + .45 * left; ctx.fillText('〰 ' + P.flowN, P.x, P.y + P.r + 18); ctx.strokeStyle = '#D9822B'; ctx.lineWidth = 2.5; ctx.lineCap = 'round'; ctx.beginPath(); ctx.moveTo(P.x - 14, P.y + P.r + 23); ctx.lineTo(P.x - 14 + 28 * left, P.y + P.r + 23); ctx.stroke(); ctx.restore(); }
   if(P.p && P.p.hourglass){ const need = Math.max(8, HG_N0 - 3 * P.p.hourglass), k = P.hgT > 0 ? 1 : (P.hgN || 0) / need, hx = P.x - P.r * 1.1, hy = P.y - P.r * 1.7; ctx.save(); ctx.strokeStyle = '#8A6420'; ctx.lineWidth = 1.6; ctx.beginPath(); ctx.moveTo(hx - 5, hy - 8); ctx.lineTo(hx + 5, hy - 8); ctx.lineTo(hx - 5, hy + 8); ctx.lineTo(hx + 5, hy + 8); ctx.closePath(); ctx.stroke(); ctx.fillStyle = '#E8B931'; ctx.beginPath(); ctx.moveTo(hx - 5 * k, hy + 8 - 7 * k); ctx.lineTo(hx + 5 * k, hy + 8 - 7 * k); ctx.lineTo(hx + 5, hy + 8); ctx.lineTo(hx - 5, hy + 8); ctx.closePath(); ctx.fill();
     if(P.hgT > 0){ ctx.globalAlpha = .25; ctx.strokeStyle = '#E8B931'; ctx.lineWidth = 3; ctx.setLineDash([4, 10]); ctx.lineDashOffset = time * 30; ctx.beginPath(); ctx.arc(P.x, P.y, P.r * 3.2, 0, TAU); ctx.stroke(); } ctx.restore(); }
   if(P.p && P.p.blotter && (P.blotCd || 0) <= 0){ ctx.save(); ctx.strokeStyle = 'rgba(184,154,98,.35)'; ctx.lineWidth = 2; ctx.setLineDash([6, 8]); ctx.lineDashOffset = -time * 20; ctx.beginPath(); ctx.arc(P.x, P.y, blotR(), 0, TAU); ctx.stroke(); ctx.restore(); }
