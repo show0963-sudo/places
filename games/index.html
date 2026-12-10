@@ -642,6 +642,8 @@ h3{font-size:17px;margin:30px 4px 12px}
       {g:'one-stroke', t:'같은 방 세 번 잇달아 정리하기', m:st('onestroke.v1', 'pracDays'), n:1},
       {g:'starshard', t:'주문 끊기로 기술 준비하는 적 15번 때리기', m:st('starshard.save.v1', 'cutinHits'), n:15},
       {g:'string-echo', t:'트레몰로 표지 2번 켜기', m:st('stringecho.v1', 'trems'), n:2},
+      {g:'ink-garden', t:'양산 얼룩의 먹비 2번 피하기', m:st('inkgarden.v2', 'parasolDodge'), n:2},
+      {g:'metronome', t:'풍경 음표 2번 완벽으로 울리기', m:st('metrorun.v1', 'chimeNotes'), n:2},
       {g:'string-echo', t:'높은음자리표 자석 2번 밟기', m:st('stringecho.v1', 'clefs'), n:2},
       {g:'one-stroke', t:'예전 방 다시 정리해 별 1번 올리기', m:st('onestroke.v1', 'starUps'), n:1},
       {g:'metronome', t:'깨지는 콤보 켜고 곡 1번 완주하기', m:st('metrorun.v1', 'brittlePasses'), n:1},
@@ -860,6 +862,8 @@ h3{font-size:17px;margin:30px 4px 12px}
       {g:'one-stroke', t:'반복 연습을 끝낸 날 3일 모으기', m:st('onestroke.v1', 'pracDays'), n:3},
       {g:'starshard', t:'주문 끊기 한 방으로 적 15마리 쓰러뜨리기', m:st('starshard.save.v1', 'cutinKills'), n:15},
       {g:'string-echo', t:'트레몰로 화살 60발 쏘기', m:st('stringecho.v1', 'tremShots'), n:60},
+      {g:'ink-garden', t:'양산 얼룩 6마리 지우기', m:st('inkgarden.v2', 'parasols'), n:6},
+      {g:'metronome', t:'풍경 음표로 점수 5,000 모으기', m:st('metrorun.v1', 'chimePts'), n:5000},
       {g:'one-stroke', t:'먼지 다시 쌓인 방 6개 털기', m:st('onestroke.v1', 'dustRooms'), n:6},
       {g:'workshop', t:'어지러운 용수철 인형 4개 쓰러뜨리기', m:st('workshop.v1', 'springDizzyK'), n:4},
       {g:'starshard', t:'불에 타는 피해로 적 20마리 쓰러뜨리기', m:st('starshard.save.v1', 'burnKills'), n:20},
@@ -1185,6 +1189,8 @@ h3{font-size:17px;margin:30px 4px 12px}
   (function(){
     const box = document.getElementById('news'); if(!box) return;
     const NEWS = [
+      {id:477, g:'metronome', ic:'🎐', t:'새 음표: 풍경', d:'풍경 음표를 완벽으로 치면 바로 앞 8개 판정 중 완벽 수 × 150점이 울려요. 8개를 모두 완벽으로 이어 왔다면 맑은 울림 업적도 받아요.'},
+      {id:476, g:'ink-garden', ic:'☂️', t:'새 적: 양산 얼룩', d:'양산을 펴면 둘레 넓은 고리 안에 1초 뒤 먹비가 쏟아져요. 양산 바로 밑 작은 원만 안전해요. 멀리 빠지거나 품으로 파고들어 피해요.'},
       {id:475, g:'string-echo', ic:'≋', t:'새 장치: 트레몰로 표지', d:'청록 트레몰로 표지에 닿으면 8초 동안 앞쪽 12칸 안에 적이 있을 때 E현 화살이 0.4초마다 저절로 나가요. 화살은 약하지만 쉬지 않아요.'},
       {id:474, g:'starshard', ic:'✂️', t:'새 축복: 주문 끊기', d:'기술을 준비하며 빨간 예고를 띄운 적에게 주는 피해가 35% 늘어요(겹치면 60%). 64번째 축복이에요. 예고를 보면 피하지 말고 파고들어 끊어요.'},
       {id:473, g:'one-stroke', ic:'🎼', t:'새 기능: 반복 연습', d:'같은 방을 하루에 세 번 잇달아 정리하면 하루 한 번 힌트 1개를 받아요. 처음보다 빨라지면 몇 초 줄였는지도 알려 줘요.'},
