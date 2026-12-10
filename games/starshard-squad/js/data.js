@@ -166,6 +166,7 @@ export const BLESSINGS = [
   { id: 'overflow', fam: 'blade', name: '넘치는 힘', r: 1, max: 2, icon: '🌊', desc: '적을 쓰러뜨리고 남은 피해의 90%(겹치면 120%)가 가장 가까운 적에게 넘어가요' },
   { id: 'mark', fam: 'star', name: '사냥 표식', r: 1, max: 2, icon: '🎯', desc: '6초마다 가장 가까운 적에게 금빛 표식. 표식 난 적을 때리면 피해 ×1.8 (겹치면 ×2.1·4.5초)' },
   { id: 'brace', fam: 'guard', name: '버팀목', r: 1, max: 1, icon: '🪵', desc: '방마다 한 번, 체력이 30% 아래로 떨어지면 30% 회복' },
+  { id: 'ember', fam: 'elem', name: '불씨', r: 1, max: 2, icon: '🕯️', desc: '치명타가 적에게 불을 붙여요(2.5초, 겹치면 3.5초). 불붙은 적이 쓰러지면 가까운 적에게 옮겨붙어요' },
 ];
 // 축복 갈래: 서로 다른 축복을 3개·5개 모으면 세트 효과가 켜져요
 export const FAMILIES = {
@@ -240,6 +241,8 @@ export const ACH = [
   { id: 'reflect15', name: '거울 기사', desc: '별빛 거울로 날아온 공격을 누적 15번 되돌려요' },
   { id: 'mark30', name: '금빛 과녁', desc: '사냥 표식 난 적을 누적 30번 때려요' },
   { id: 'markKill15', name: '한 방 사냥꾼', desc: '표식 일격으로 적을 누적 15번 쓰러뜨려요' },
+  { id: 'ember30', name: '번지는 불씨', desc: '불씨가 쓰러진 적에게서 옆 적으로 누적 30번 옮겨붙어요' },
+  { id: 'burn60', name: '잿더미', desc: '불에 타는 피해로 적을 누적 60번 쓰러뜨려요' },
   { id: 'overflow30', name: '넘쳐흐르는 힘', desc: '넘치는 힘으로 남은 피해를 누적 30번 넘겨요' },
   { id: 'boom10', name: '돌아오는 것까지', desc: '부메랑 해골의 부메랑을 가고 오는 길 모두 누적 10번 피해요' },
   { id: 'static40', name: '찌릿찌릿', desc: '정전기 번개로 적을 누적 40번 맞혀요' },

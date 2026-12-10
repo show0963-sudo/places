@@ -853,17 +853,28 @@ function damageEnemy(e, amt, o = {}){
     if(p.ultLock <= 0 && !o.noUlt) p.ult = Math.min(100, (p.ult || 0) + (o.melee ? 1.6 : 1.1) * (e.elite || e.boss ? 1.5 : 1));
     if(!o.noProc){
       p.hitCombo++; p.hitComboT = 2.2; UI.combo(p.hitCombo); if(p.hitCombo >= 30) unlock('combo30');
+      if(bl('ember') && crit){ const was = e.burn > 0; e.burn = Math.max(e.burn, EMBER_T + bl('ember')); if(!was){ statAdd('emberLit'); parts.emit(e.x, 1.2, e.z, { n: 8, color: [0xFF9500, 0xFFD23F], speed: 3, up: 3, life: 0.5, grav: -2 }); } }
       if(bl('poison')){ e.poison = 3; e.poisonDps = st.atk * 0.35 * bl('poison') * (setLv('elem') ? 1.6 : 1); }
       if(bl('frost') && !e.boss && Math.random() < 0.12 * bl('frost') + (setLv('elem') ? 0.08 : 0)){ e.freeze = 1; freezeFx(e); }
     }
     // 맞으면 잠깐 움찔(정예·보스·공격 준비 중은 안 함)
     if(!e.boss && !e.elite && e.state === 'chase' && !guarded && Math.random() < 0.5){ e.state = 'hurt'; e.t = 0.22; play(e.ch, pick(['Hit_A', 'Hit_B']), { loop: false, restart: true, speed: 1.6 }); }
   }
+  if(e.hp <= 0 && o.dot === 'burn'){ statAdd('burnKills'); if((save.stats.burnKills || 0) >= 60) unlock('burn60'); }
+  if(e.hp <= 0 && !e.boss && e.burn > 0 && bl('ember')) emberSpread(e);
   if(e.hp <= 0 && o.markHit){ statAdd('markKills'); if((save.stats.markKills || 0) >= 15) unlock('markKill15'); }
   if(e.hp <= 0){ const over = !e.boss && bl('overflow') && !o.overflow ? -e.hp : 0; if(e.boss) killBoss(e); else killEnemy(e); if(over >= 1) overflowHit(e, over); }
 }
 // 넘치는 힘: 적을 쓰러뜨리고 남은 피해가 가장 가까운 적에게 별빛 줄기로 넘어가요(한 번만)
 const MARK_R = 12, MARK_CD = 6, MARK_K = 1.5; // 사냥 표식: 12 안, 6초(겹치면 4.5초), 피해 ×1.8(겹치면 2.1)
+// 불씨: 불붙은 채 쓰러지면 EMBER_R 안 가장 가까운 안 타는 적에게 옮겨붙어요
+const EMBER_T = 1.5, EMBER_R = 5;
+function emberSpread(e){
+  let best = null, bd = EMBER_R; for(const o of enemies){ if(o.dead || o === e || o.state === 'spawn' || o.burn > 0) continue; const d = Math.hypot(o.x - e.x, o.z - e.z); if(d < bd){ bd = d; best = o; } }
+  if(!best) return; best.burn = Math.max(best.burn, EMBER_T + bl('ember'));
+  const n = 8; for(let i = 0; i <= n; i++){ const t = i / n; parts.emit(lerp(e.x, best.x, t), 0.8 + Math.sin(t * Math.PI) * 1.4, lerp(e.z, best.z, t), { n: 2, color: [0xFF9500, 0xFF5A1F, 0xFFD23F], speed: 1, up: 1, life: 0.4, grav: -1 }); }
+  floaters.add(best.x, 2.4, best.z, '옮겨붙음!', 'crit'); statAdd('emberSpread'); if((save.stats.emberSpread || 0) >= 30) unlock('ember30');
+}
 function overflowHit(e, over){
   let best = null, bd = OVERFLOW_R; for(const o of enemies){ if(o.dead || o === e || o.state === 'spawn') continue; const d = Math.hypot(o.x - e.x, o.z - e.z); if(d < bd){ bd = d; best = o; } }
   if(!best) return; const dmg = over * (0.6 + 0.3 * bl('overflow'));
