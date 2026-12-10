@@ -637,6 +637,7 @@ function win(){
     addWkend();
     addBig(id);
     addSpeed(secs);
+    addS3(stars);
     if(save.fav && save.fav[id]){ save.stats.favReplays = (save.stats.favReplays || 0) + 1; if(save.stats.favReplays >= 10) grant('favReplay10'); unlockedNow.push(`♥ 즐겨찾는 방을 또 정리했어요 (${save.stats.favReplays}번째)`); }
     if(!(cur.wi === 0 && cur.li < 3)){ const tg = targetT(L); save.fast = save.fast || {};
       if(secs <= tg){ if(!save.fast[id]){ save.fast[id] = 1; const n = Object.keys(save.fast).length; save.stats.fastRooms = n; unlockedNow.push(`⚡ 번개 목표 ${tg}초 안에 정리! (${n}번째 배지)`); if(n % 6 === 0){ save.hints++; unlockedNow.push('번개 배지 6개마다 힌트 +1'); } if(n >= 20) grant('bolt20'); } }
@@ -829,6 +830,8 @@ const ACH = [
   {id:'focus10', name:'몰입의 달인', desc:'한 세계 집중을 누적 10번 해내요'},
   {id:'speed1', name:'속도계를 켜요', desc:'15칸 넘는 방을 정리해 정리 속도계 첫 기록을 남겨요'},
   {id:'speed3', name:'번개 빗자루', desc:'15칸 넘는 방을 1초에 3칸 넘는 속도로 정리해요'},
+  {id:'s3run5', name:'별이 줄줄이', desc:'방을 별 셋으로 5번 이어서 정리해요'},
+  {id:'s3run20', name:'흠 하나 없는 하루', desc:'방을 별 셋으로 20번 이어서 정리해요'},
   {id:'big1', name:'넓은 방도 척척', desc:'32칸이 넘는 넓은 방을 처음으로 정리해요'},
   {id:'big12', name:'대저택 청소부', desc:'서로 다른 넓은 방(32칸 이상)을 12개 정리해요'},
   {id:'wkend1', name:'느긋한 토요일 청소', desc:'주말(토·일)에 방 3개를 정리해 주말 보너스를 받아요'},
@@ -1564,6 +1567,13 @@ function renderPedo(){ const box = $('pedo'); if(!box) return; const st = save.s
 // 넓은 방 정리: 칸이 BIG_CELLS 이상인 넓은 방을 처음 정리할 때마다 세어, BIG_HINT방마다 힌트 +1
 // 정리 속도계: 15칸 이상 방에서 1초에 정리한 칸 수(칸/초)의 최고 기록. 기록을 넘을 때마다 세어 SPD_HINT번마다 힌트 +1
 const SPD_MIN = 15, SPD_HINT = 3;
+// 별 셋 연속: 일반 방을 별 셋으로 이어서 정리한 횟수. S3_N번 이을 때마다 힌트 +1, 별 둘 이하면 처음부터
+const S3_N = 5;
+function addS3(stars){ const o = save.s3run = save.s3run || {n:0, best:0};
+  if(stars < 3){ if(o.n >= 3) unlockedNow.push(`⭐ 별 셋 연속이 ${o.n}번에서 끊겼어요 · 최고 ${o.best}번`); o.n = 0; return; }
+  o.n++; if(o.n > o.best){ o.best = o.n; save.stats.s3Best = o.best; } if(o.n >= 20) grant('s3run20');
+  if(o.n % S3_N === 0){ save.hints++; save.stats.s3Sets = (save.stats.s3Sets || 0) + 1; grant('s3run5'); unlockedNow.push(`⭐ 별 셋 ${o.n}번 연속! 힌트 +1`); }
+  else if(o.n >= 2) unlockedNow.push(`⭐ 별 셋 ${o.n}번 연속 (힌트까지 ${S3_N - o.n % S3_N}번)`); }
 function addSpeed(secs){ if(L.cells.size < SPD_MIN || !(secs > 0)) return; const v = Math.round(L.cells.size / Math.max(secs, 1) * 10) / 10, old = save.spd || 0; if(v >= 3) grant('speed3'); if(v <= old) return; save.spd = v;
   if(!old){ grant('speed1'); unlockedNow.push(`🏎️ 정리 속도계 첫 기록 · 1초에 ${v}칸`); return; }
   const n = save.stats.speedUps = (save.stats.speedUps || 0) + 1;
