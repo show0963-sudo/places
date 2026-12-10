@@ -467,6 +467,7 @@ export function buildBoard(battle, actNo = 1, seed = 3){ hubs.clear(); spinCogs 
     else if(t.t === 'forest' && A.whale){ cloudBush(g, x, y + TOP, z, rand); }
     else if(t.t === 'forest' && A.castle){ castlePillar(g, x, y + TOP, z, rand); }
     else if(t.t === 'forest' && (A.rail || A.glacier)){ snowPine(g, x, y + TOP, z, rand); }
+    else if(t.t === 'forest' && A.hoard){ gemCluster(g, x, y + TOP, z, rand); }
     else if(t.t === 'forest' && A.balloonsky){ blossomTree(g, x, y + TOP, z, rand); }
     else if(t.t === 'forest' && A.circus){ circusProps(g, x, y + TOP, z, rand); }
     else if(t.t === 'forest' && A.paper){ paperScreen(g, x, y + TOP, z, rand); }
@@ -506,10 +507,11 @@ export function buildBoard(battle, actNo = 1, seed = 3){ hubs.clear(); spinCogs 
     if(d > 1.5){
       if(k < A.treeK && A.paper) mapleTree(g, x, -0.35 + TOP, z, rand);
       else if(k < A.treeK && A.circus) circusProps(g, x, -0.35 + TOP, z, rand);
+      else if(k < A.treeK && A.hoard) gemCluster(g, x, -0.35 + TOP, z, rand);
       else if(k < A.treeK && A.balloonsky) blossomTree(g, x, -0.35 + TOP, z, rand);
       else if(k < A.treeK && (A.rail || A.glacier)) snowPine(g, x, -0.35 + TOP, z, rand);
       else if(k < A.treeK) B.add(rand() < 0.5 ? 'trees_A_large' : 'trees_B_large', x, -0.35, z, rand() * 6, S * 1.0, A.tree || A.outer);
-      else if(k < A.treeK + 0.1) B.add(actNo === 2 || A.dreamsea || A.clock || A.prism || A.forge || A.paper || A.rail || A.castle || A.cave || A.fest || A.glassdune || A.glacier || A.observatory || A.dreamisle || A.lakecastle || A.marsh || A.coral || A.desertrail || A.upfall || A.circus || A.balloonsky ? ['mountain_B', 'rock_single_A', 'hill_single_A', 'rock_single_E'][Math.floor(rand() * 4)] : ['mountain_A_grass_trees', 'mountain_C_grass', 'hills_A_trees'][Math.floor(rand() * 3)], x, -0.35, z, rand() * 6, S * 0.9, A.outer);
+      else if(k < A.treeK + 0.1) B.add(actNo === 2 || A.dreamsea || A.clock || A.prism || A.forge || A.paper || A.rail || A.castle || A.cave || A.fest || A.glassdune || A.glacier || A.observatory || A.dreamisle || A.lakecastle || A.marsh || A.coral || A.desertrail || A.upfall || A.circus || A.balloonsky || A.hoard ? ['mountain_B', 'rock_single_A', 'hill_single_A', 'rock_single_E'][Math.floor(rand() * 4)] : ['mountain_A_grass_trees', 'mountain_C_grass', 'hills_A_trees'][Math.floor(rand() * 3)], x, -0.35, z, rand() * 6, S * 0.9, A.outer);
       else if(k < A.treeK + 0.15) B.add(A.decor[Math.floor(rand() * A.decor.length)], x, -0.35, z, Math.floor(rand() * 6) * Math.PI / 3, S * 1.0);
     }
   }
@@ -1489,6 +1491,18 @@ function sleepingDragon(g, minX, maxX, minZ){ const o = new THREE.Group(); o.pos
   const eye = new THREE.Mesh(new THREE.SphereGeometry(0.28, 8, 6), new THREE.MeshBasicMaterial({ color: 0xffd040, toneMapped: false })); eye.position.set(-0.6, 0.35, 1.02); eye.scale.y = 0.08; head.add(eye);
   const pile = new THREE.Mesh(new THREE.ConeGeometry(9, 2.2, 14), hoardM); pile.position.set(0, -0.2, 2); o.add(pile);
   o.userData = { belly, head, nost, eye }; }
+// 잠든 용의 보물 창고: 숲 칸 = 빛나는 보석 무더기 + 종유석(석순)
+const GEM_COL = [0xff4a6a, 0x4aa8ff, 0x5ae08a, 0xb86aff, 0xffd040];
+function gemCluster(g, x, y, z, rand){ const p = new THREE.Group(); p.position.set(x, y, z); p.rotation.y = rand() * 6.28; g.add(p); p.scale.setScalar(1.3);
+  const stoneM = new THREE.MeshStandardMaterial({ color: 0x6a5446, roughness: 0.95, flatShading: true });
+  for(let i = 0; i < 3; i++){ const a = i / 3 * 6.28 + rand() * 0.8, r = 0.32 + rand() * 0.12, h = 0.7 + rand() * 0.7; const st = new THREE.Mesh(new THREE.ConeGeometry(0.13 + rand() * 0.06, h, 6), stoneM); st.position.set(Math.cos(a) * r, h / 2, Math.sin(a) * r); st.rotation.set((rand() - 0.5) * 0.2, 0, (rand() - 0.5) * 0.2); p.add(st); }
+  const base = new THREE.Mesh(new THREE.DodecahedronGeometry(0.3, 0), stoneM); base.scale.set(1.3, 0.5, 1.1); base.position.y = 0.1; p.add(base);
+  const c0 = GEM_COL[Math.floor(rand() * GEM_COL.length)];
+  for(let i = 0; i < 6; i++){ const c = i < 4 ? c0 : GEM_COL[Math.floor(rand() * GEM_COL.length)]; const h = 0.35 + rand() * 0.45;
+    const m = new THREE.MeshStandardMaterial({ color: c, emissive: c, emissiveIntensity: 0.55, roughness: 0.15, metalness: 0.1, flatShading: true, transparent: true, opacity: 0.92 });
+    const gm = new THREE.Mesh(new THREE.OctahedronGeometry(0.16, 0), m); gm.scale.set(1, h / 0.3, 1); const a = rand() * 6.28, r = rand() * 0.22;
+    gm.position.set(Math.cos(a) * r, 0.15 + h / 2, Math.sin(a) * r); gm.rotation.set((rand() - 0.5) * 0.8, rand() * 3, (rand() - 0.5) * 0.8); p.add(gm); }
+  for(let i = 0; i < 3; i++){ const c = new THREE.Mesh(new THREE.CylinderGeometry(0.06, 0.06, 0.02, 10), hoardM); const a = rand() * 6.28; c.position.set(Math.cos(a) * 0.45, 0.01, Math.sin(a) * 0.45); c.rotation.x = (rand() - 0.5) * 0.6; p.add(c); } }
 // 꽃잎 열기구 하늘길: 숲 칸 = 분홍 꽃나무(갈색 줄기 + 꽃 뭉치 + 흰 꽃송이)
 function blossomTree(g, x, y, z, rand){ const p = new THREE.Group(); p.position.set(x, y, z); p.rotation.y = rand() * 6.28; g.add(p);
   const tr = new THREE.Mesh(new THREE.CylinderGeometry(0.07, 0.12, 0.9, 6), new THREE.MeshStandardMaterial({ color: 0x6a4a3a, roughness: 0.9 })); tr.position.y = 0.45; p.add(tr);
