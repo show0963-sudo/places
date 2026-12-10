@@ -211,6 +211,7 @@ function renderWorld(){
   if(builtAct !== selAct || builtSig !== sig){ buildWorld(selAct, AM.map(o => ({ x: o.m.x, y: o.m.y, boss: o.m.boss, state: nodeState(o.i) })), art); builtAct = selAct; builtSig = sig; }
   selectNode(AM.findIndex(o => o.i === selMap)); W.idx = AM.map(o => o.i);
   $('world').querySelectorAll('.node').forEach(b => b.onclick = () => { const i = +b.dataset.i; if(!mapOpen(i)){ sfx.click(); toast('앞 전장을 이기면 열려요'); return; } selMap = i; sfx.click(); renderWorld(); });
+  { const wa = $('world').querySelector('.w-acts'), on = wa && wa.querySelector('.act.on'); if(on && wa.scrollWidth > wa.clientWidth) wa.scrollLeft = Math.max(0, on.offsetLeft - wa.offsetLeft - (wa.clientWidth - on.offsetWidth) / 2); }
   $('world').querySelectorAll('.act').forEach(b => b.onclick = () => { const id = +b.dataset.act; if(!actOpen(id)){ sfx.click(); toast(ACTS.find(a => a.id === id).open ? '앞 막의 보스를 이기면 열려요' : '곧 열려요. 꾸준히 업데이트할게요'); return; } selAct = id; const list = MAPS.map((m, i) => ({ m, i })).filter(o => o.m.act === id && mapOpen(o.i)); selMap = list.length ? list[list.length - 1].i : MAPS.findIndex(m => m.act === id); sfx.click(); renderWorld(); });
   $('wTeam').onclick = () => { sfx.click(); openTeam(); };
   $('wAch').onclick = () => { sfx.click(); openAch(); };

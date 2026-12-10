@@ -7,6 +7,7 @@ import { MeshoptDecoder } from '../lib/addons/libs/meshopt_decoder.module.js';
 import * as SkeletonUtils from '../lib/addons/utils/SkeletonUtils.js';
 import { key } from './hex.js';
 import { addKit } from './kit.js';
+import { addElemFx } from './elemfx.js';
 import { SETS, EXCL } from './gear.js';
 
 export { THREE };
@@ -116,6 +117,7 @@ function dressGear(c, gear){
     const hex = it.ex && EXCL[it.ex] ? EXCL[it.ex].hex : it.set && SETS[it.set] ? SETS[it.set].hex : undefined;
     const before = c.mats.length;
     tintPart(obj, it.tier, it.up || 0, c.mats, it.slot === 'cape' || !!it.set, hex);
+    if(it.slot === 'weapon' && (it.ex || it.tier >= 4)) addElemFx(c.wrap, it.ex && EXCL[it.ex] ? EXCL[it.ex].fx : 'sun', hex !== undefined ? hex : TIER_HEX[4], E.glints);
     if(it.slot === 'weapon' && it.tier >= 4){ legendWeapon(c, obj, hex !== undefined ? hex : TIER_HEX[4], c.mats.slice(before), !!it.ex); legend = true; continue; }
     if(it.tier >= 3 && (it.slot === 'weapon' || it.slot === 'off')) addGlint(obj, it.tier, it.tier === 4 ? 6 : 4, 0.45, hex);
   }
@@ -162,6 +164,7 @@ export function updateGlints(t){
     const g = E.glints[i];
     let top = g; while(top.parent) top = top.parent;
     if(!top.isScene){ E.glints.splice(i, 1); continue; }
+    if(g.userData.efx){ g.userData.efx(t); continue; }
     if(g.userData.spin){ g.rotation.y = t * g.userData.spin; g.children[0].rotation.y = t * 3; g.position.y = 1.9 + Math.sin(t * 2) * 0.08; continue; }
     if(g.userData.flash){ const k = 0.75 + Math.sin(t * 3.2) * 0.35; for(const m of g.userData.flash) if(m.emissive) m.emissiveIntensity = k; continue; }
     if(g.userData.halo){ g.material.opacity = 0.45 + Math.sin(t * 3.2) * 0.25; g.scale.setScalar(g.userData.base * (1 + Math.sin(t * 2.4) * 0.12)); continue; }
@@ -538,11 +541,11 @@ export function updateCamera(dt){
   const c = E.camera; const dist = E.camDist * (E.portrait ? 1.45 : 1);
   const tx = E.camT.x, tz = E.camT.z;
   const off = new THREE.Vector3(Math.sin(E.camYaw) * Math.cos(E.camPitch), Math.sin(E.camPitch), Math.cos(E.camYaw) * Math.cos(E.camPitch)).multiplyScalar(dist);
-  const want = new THREE.Vector3(tx, 0, tz).add(off);
+  const ty = E.camT.y || 0; const want = new THREE.Vector3(tx, ty, tz).add(off);
   E._cp = E._cp || want.clone(); E._cp.lerp(want, Math.min(1, dt * 4));
   c.position.copy(E._cp);
   if(E.shake > 0){ E.shake = Math.max(0, E.shake - dt); c.position.x += (Math.random() - 0.5) * E.shake * 1.2; c.position.y += (Math.random() - 0.5) * E.shake * 1.2; }
-  E._lk = E._lk || new THREE.Vector3(tx, 0, tz); E._lk.lerp(new THREE.Vector3(tx, 0, tz), Math.min(1, dt * 4));
+  E._lk = E._lk || new THREE.Vector3(tx, ty, tz); E._lk.lerp(new THREE.Vector3(tx, ty, tz), Math.min(1, dt * 4));
   c.lookAt(E._lk);
 }
 // 화면 좌표 → 칸

@@ -44,6 +44,7 @@ function step(dt){
   FX.updateFx(dt); updateSurf(NOW); updateGlints(NOW); updateTele(NOW); updateBoardLife(NOW, dt); updateCamera(dt);
   E.renderer.render(E.scene, E.camera);
   drawBars();
+  if(REC) for(const id of ['cutin', 'bossin', 'banner']){ const el = $(id); if(el.hidden || el._v0 === undefined) continue; for(const a of el.getAnimations({ subtree: true })){ a.pause(); a.currentTime = (NOW - el._v0) * 1000; } }
   stepPreview(dt, NOW);
 }
 window.step = dt => step(dt);
@@ -74,7 +75,7 @@ function startBattle(i, partyOverride){
   { const bossU = B.units.find(x => x.boss); if(bossU && bossU.data.phase) $('mStars').innerHTML += `<span class="wind">👑 ${bossU.data.name}: 체력 절반에서 2단계 · 「${bossU.data.phase.sig}」 붉은 칸 예고 → 다음 차례에 떨어져요</span>`; }
   const duos = Object.keys(B.duos || {}); if(duos.length) $('mStars').innerHTML += duos.map(id => `<span class="wind">🤝 ${DUOS.find(d => d.id === id).name}</span>`).join('');
   playMusic(B.units.some(u => u.boss) ? 2 : 1);
-  showBanner(m.name, m.tip, 2.6);
+  if(!B.units.some(u => u.boss)) showBanner(m.name, m.tip, 2.6);
   run();
 }
 function spawnView(u){
@@ -118,6 +119,7 @@ function hpPreview(hits){
 /* ---------- 전투 흐름 ---------- */
 async function run(){
   await play_(B.flush());
+  const boss = B.units.find(u => u.boss && u.alive); if(boss){ await bossIntro(views.get(boss.uid)); showBanner(B.map.name, B.map.tip, 2.6); }
   while(!B.over){
     const u = B.nextTurn();
     const evs = B.flush();
@@ -137,12 +139,25 @@ async function run(){
 }
 let REC_AUTO = false;
 /* 필살기 연출: 화면을 어둡게, 대각선 띠에 큰 얼굴 초상과 기술 이름, 카메라를 영웅 쪽으로 당겨요 */
+// 보스 등장: 위아래 검은 띠 + 카메라가 보스에게 다가가고 이름 카드가 떠요
+async function bossIntro(v){
+  if(!v) return; const u = v.u; const d = u.data; const m = MAPS.find(x => x === B.map) || B.map; const col = d.phase ? '#' + new THREE.Color(d.phase.color).getHexString() : '#FFD27A';
+  const el = $('bossin'); el.style.setProperty('--bc', col);
+  el.innerHTML = `<i class="bi-bar t"></i><i class="bi-bar b"></i><div class="bi-card"><div class="bi-por">${porImg(u.id, true, 'bi')}</div><div class="bi-txt"><small>👑 ${m.act || 1}막 보스</small><b>${d.name}</b><p>${d.phase ? `체력 절반에서 「${d.phase.name}」 · ${d.phase.sig}` : '쓰러뜨리면 다음 막이 열려요'}</p></div></div>`;
+  el.hidden = false; el.classList.remove('go'); void el.offsetWidth; el.classList.add('go'); el._v0 = NOW; document.body.classList.add('cine');
+  const keep = { d: E.camDist, t: E.camT.clone(), p: E.camPitch, y: E.camYaw }; const p = v.ch.obj.position;
+  E.camT.set(p.x, 1.2, p.z); E.camDist = keep.d * 0.46; E.camPitch = 0.42; E.camYaw = -1.3;
+  play(v.ch, 'Cheer', { loop: false }); flash(v.ch, new THREE.Color(col).getHex(), 1.1); E.shake = 0.35; sfx.roar ? sfx.roar() : sfx.heavy();
+  FX.shock(p.x, p.z, 3.2, new THREE.Color(col).getHex(), { dur: 0.9 }); FX.glow(p.x, 1.4, p.z, new THREE.Color(col).getHex(), 4, 1.0);
+  await wait(2.1);
+  play(v.ch, 'Idle'); el.classList.remove('go'); el.hidden = true; document.body.classList.remove('cine'); E.camDist = keep.d; E.camT.copy(keep.t); E.camPitch = keep.p; E.camYaw = keep.y;
+}
 async function cutIn(v, sk){
   const u = v.u; const ally = u.side === 'ally'; const H = ally ? HEROES.find(h => h.id === u.id) : null;
   const col = ally ? CRESTS[H.crest].color : '#E0352B';
   const el = $('cutin'); el.style.setProperty('--cc', col);
   el.innerHTML = `<div class="ci-dim"></div><div class="ci-band"><div class="ci-por">${porImg(u.id, !ally, 'ci')}</div><div class="ci-txt"><small>${ally ? H.name + ' · 필살기' : u.data.name}</small><b>${sk.icon} ${sk.name}</b></div><i class="ci-streak"></i><i class="ci-streak s2"></i></div>`;
-  el.hidden = false; el.classList.remove('go'); void el.offsetWidth; el.classList.add('go');
+  el.hidden = false; el.classList.remove('go'); void el.offsetWidth; el.classList.add('go'); el._v0 = NOW;
   const keep = { d: E.camDist, t: E.camT.clone() }; E.camDist = keep.d * 0.72; const p = v.ch.obj.position; E.camT.set(p.x, 0, p.z);
   sfx.legend ? sfx.legend() : sfx.skill(); FX.glow(p.x, 1.2, p.z, new THREE.Color(col).getHex(), 3.5, 0.9);
   await wait(1.05);
@@ -294,7 +309,7 @@ function renderUnit(u){
 }
 let toastT = null;
 function toast(t){ const e = $('toast'); e.textContent = t; e.hidden = false; clearTimeout(toastT); toastT = setTimeout(() => e.hidden = true, 1800); }
-async function showBanner(t, sub, s = 1.6){ const e = $('banner'); e.innerHTML = `<b>${t}</b>${sub ? `<small>${sub}</small>` : ''}`; e.hidden = false; e.classList.remove('go'); void e.offsetWidth; e.classList.add('go'); await wait(s); e.hidden = true; }
+async function showBanner(t, sub, s = 1.6){ const e = $('banner'); e.innerHTML = `<b>${t}</b>${sub ? `<small>${sub}</small>` : ''}`; e.hidden = false; e.classList.remove('go'); void e.offsetWidth; e.classList.add('go'); e._v0 = NOW; await wait(s); e.hidden = true; }
 function floatText(u, txt, cls, tags){
   const v = views.get(u.uid); if(!v) return;
   const p = v.ch.obj.position.clone(); p.y += 2.2 * (u.data.scale || 1); const s = toScreen(p);
