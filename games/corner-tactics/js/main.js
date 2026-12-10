@@ -1,5 +1,5 @@
 // 모서리 전술기: 화면 흐름(제목 → 편성 → 전투 → 결과)과 전투 연출
-import { E, THREE, initRenderer, loadAssets, makeUnit, play, clipLen, flash, unflash, buildBoard, hexPos, hexY, clearMarks as clearMarksE, markHex, setSurf, updateSurf, updateCamera, pickHex, toScreen, S, updateGlints, updateBoardLife, setTele, clearTele, setStars, bossDeco, setVents, setVentHot, setWall, clearWalls, setSnow, setCrystals, setDrip, updateTele } from './engine.js';
+import { E, THREE, initRenderer, loadAssets, makeUnit, play, clipLen, flash, unflash, buildBoard, hexPos, hexY, clearMarks as clearMarksE, markHex, setSurf, updateSurf, updateCamera, pickHex, toScreen, S, updateGlints, updateBoardLife, setTele, clearTele, setStars, bossDeco, setVents, setVentHot, setClouds, setCloudWarn, setWall, clearWalls, setSnow, setCrystals, setDrip, updateTele } from './engine.js';
 import { hideWorld } from './world.js';
 import { porImg, icoImg, stepWorld, save, persist, openWorld, openTeam, initMeta, stepPreview, gearVisual, battleMods, afterBattle, rankEntries, achToast, toast as mtoast } from './meta.js';
 import { TIERS, itemName, itemLines, branchPicked, branchOpts, BR_TIERS, STAR_COL } from './gear.js';
@@ -65,7 +65,7 @@ function startBattle(i, partyOverride){
   buildBoard(B, m.act || 1, 5 + i);
   for(const t of B.tiles.values()) if(t.surf) setSurf(t.q, t.r, t.surf, t.t === 'shallow');
   setStars(B.starList());
-  setVents(B.ventList()); setVentHot(null); clearWalls(); setSnow(null); setCrystals(B.crystalList()); setDrip(null);
+  setVents(B.ventList()); setVentHot(null); clearWalls(); setSnow(null); setCrystals(B.crystalList()); setDrip(null); setCloudWarn(null);
   for(const u of B.units) spawnView(u);
   E.camYaw = -0.5; E.camPitch = 0.9;
   $('mName').textContent = m.name; $('mGoal').textContent = m.goal;
@@ -147,14 +147,16 @@ const MECH = {
   stars: { t: '별빛 칸', i: '✨', d: '별빛 칸에 서면 그 차례 피해 +30%. 3라운드마다 별빛 칸이 자리를 옮겨요.', svg: { c: 0x9a86e8, dots: 1 } },
   vents: { t: '분화구', i: '🌋', d: '분화구가 붉게 달아오르면 다음 라운드에 둘레 1칸으로 용암이 뿜어져요.', svg: { c: 0xff6a2a, ring: 1 } },
   snow: { t: '눈보라', i: '🌨️', d: '파란 두 줄이 예고되면 다음 라운드에 눈보라가 몰아쳐요(피해·둔화, 젖으면 빙결). 적도 맞아요.', svg: { c: 0x3f7bff, rows: 1 } },
+  sky: { t: '구름 정원과 낭떠러지', i: '☁️', d: '빈 하늘이나 판 끝으로 밀리면 추락(12 피해+기절). 구름 칸은 3라운드마다 사라지고 반대쪽 구름이 나타나요(빨강 예고).', svg: { c: 0x5ad0ff, sky: 1 } },
   abyss: { t: '빛 수정과 어둠', i: '💎', d: '빛 수정 곁은 피해 +25%. 수정에서 멀리 떨어진 어둠엔 종유석이 떨어져요(주황 예고).', svg: { c: 0x9a7aff, crystal: 1 } },
 };
-function mechOf(m){ return m.wind !== undefined ? 'storm' : m.tide ? 'tide' : m.starfield ? 'stars' : m.vents ? 'vents' : m.blizzard ? 'snow' : m.abyss ? 'abyss' : null; }
+function mechOf(m){ return m.wind !== undefined ? 'storm' : m.tide ? 'tide' : m.starfield ? 'stars' : m.vents ? 'vents' : m.blizzard ? 'snow' : m.abyss ? 'abyss' : m.sky ? 'sky' : null; }
 function mechSvg(o){ const hex = (cx, cy, fill, st = '#fff') => { let p = ''; for(let i = 0; i < 6; i++){ const a = Math.PI / 6 + i * Math.PI / 3; p += (cx + Math.cos(a) * 15).toFixed(1) + ',' + (cy + Math.sin(a) * 15).toFixed(1) + ' '; } return `<polygon points="${p}" fill="${fill}" stroke="${st}" stroke-width="1.5"/>`; };
   const col = '#' + o.c.toString(16).padStart(6, '0'); let s = '';
   for(let r = 0; r < 4; r++) for(let q = 0; q < 6; q++){ const cx = 22 + q * 26 + (r % 2) * 13, cy = 20 + r * 22; let f = '#E8E4DC';
     if(o.rows && (r === 1 || r === 2)) f = col; if(o.edge && (q === 0 || q === 5)) f = col; if(o.dots && (q + r * 2) % 5 === 0) f = col;
     if(o.ring && Math.abs(q - 2.5) <= 1.5 && r >= 1 && r <= 2 && !(q === 2 && r === 1)) f = col; if(o.ring && q === 2 && r === 1) f = '#2a2220';
+    if(o.sky){ f = (q === 0 || q === 5) ? '#BFE6FF' : (q === 2 && r % 2 === 0) ? '#FF8A8A' : (q === 3 && r % 2 === 1) ? '#FFFFFF' : '#9AD27E'; }
     if(o.crystal){ const d = Math.hypot(q - 2, (r - 1.5) * 1.1); f = d < 0.6 ? col : d < 1.7 ? '#D8CCFF' : (q + r) % 3 === 0 ? '#FF8A4A' : '#5C5878'; }
     s += hex(cx, cy, f); }
   if(o.arrow) s += `<path d="M30 52 H150" stroke="#8a5a20" stroke-width="5" stroke-linecap="round"/><path d="M140 42 L156 52 L140 62" fill="none" stroke="#8a5a20" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/>`;
@@ -303,7 +305,7 @@ async function onTap(px, py){
   markPreview(u, mode, h.q, h.r, B.preview(u, mode, h.q, h.r));
 }
 function onTapHex(h){ const p = toScreen(new THREE.Vector3(hexPos(h.q, h.r).x, hexY(h.q, h.r), hexPos(h.q, h.r).z)); onTap(p.x, p.y); }
-function tileNote(h){ const t = B.tile(h.q, h.r); const n = []; if(t.star) n.push('별빛 칸: 이번 차례 피해 +30%'); if(t.t === 'hill') n.push('언덕: 원거리 사거리 +1, 피해 +20%'); if(t.t === 'forest') n.push('숲: 원거리 피해 −25%'); if(t.surf === 'water') n.push('물: 들어서면 젖음'); if(t.surf === 'oil') n.push('기름: 불이 닿으면 폭발'); if(t.surf === 'fire') n.push('불길: 들어서면 화상'); if(t.surf === 'ice') n.push('얼음: 미끄러져 멈춤'); if(B.map.abyss) n.push(B.litAt(h.q, h.r) ? '수정빛: 이번 차례 피해 +25%' : B.darkAt(h.q, h.r) ? '어둠: 종유석이 떨어질 수 있어요' : '희미한 빛: 종유석 안전'); if(B.snow && B.snow.has(key(h.q, h.r))) n.push('눈보라 예고 칸: 다음 라운드에 6 피해·둔화'); return n.join(' · ') || '평지'; }
+function tileNote(h){ const t = B.tile(h.q, h.r); const n = []; if(t.cloud) n.push(B.fade && B.fade.has(h.q + ',' + h.r) ? '사라질 구름: 다음 라운드에 추락해요!' : '구름 칸: 3라운드마다 사라지거나 생겨요'); if(t.star) n.push('별빛 칸: 이번 차례 피해 +30%'); if(t.t === 'hill') n.push('언덕: 원거리 사거리 +1, 피해 +20%'); if(t.t === 'forest') n.push('숲: 원거리 피해 −25%'); if(t.surf === 'water') n.push('물: 들어서면 젖음'); if(t.surf === 'oil') n.push('기름: 불이 닿으면 폭발'); if(t.surf === 'fire') n.push('불길: 들어서면 화상'); if(t.surf === 'ice') n.push('얼음: 미끄러져 멈춤'); if(B.map.abyss) n.push(B.litAt(h.q, h.r) ? '수정빛: 이번 차례 피해 +25%' : B.darkAt(h.q, h.r) ? '어둠: 종유석이 떨어질 수 있어요' : '희미한 빛: 종유석 안전'); if(B.snow && B.snow.has(key(h.q, h.r))) n.push('눈보라 예고 칸: 다음 라운드에 6 피해·둔화'); return n.join(' · ') || '평지'; }
 
 // 화면 누르기(끌면 카메라 돌리기)
 let drag = null;
@@ -430,6 +432,9 @@ async function playOne(e){
     case 'snowWarn': { setSnow(e.hexes); sfx.warn(); sfx.blizzard(); await showBanner('🌨️ 눈보라가 몰려와요!', '다음 라운드에 파란 두 줄로 눈보라가 몰아쳐요', 1.3); break; }
     case 'snowHit': { setSnow(null); E.shake = 0.5; sfx.blizzard(); sfx.freeze(); E.blizz = 2; for(const h of e.hexes){ const p = hexPos(h.q, h.r); if(Math.random() < 0.5) FX.burst(p.x, hexY(h.q, h.r) + 0.6, p.z, 0xffffff, 1.8, 0.35); } await showBanner('🌨️ 눈보라!', '파란 줄에 선 모두가 얼어붙는 바람을 맞았어요', 0.9); E.blizz = 0; break; }
     case 'stars': { setStars(e.list, e.born, e.moves); if(e.shift){ sfx.spawn(); await showBanner('✨ 별자리 이동!', '별빛 칸이 자리를 옮겼어요. 먼저 차지하세요!', 1.3); } else { sfx.heavy ? sfx.heavy() : 0; } break; }
+    case 'fall': { const o = v.ch.obj; const y0 = o.position.y; sfx.fall(); FX.burst(o.position.x, y0 + 0.4, o.position.z, 0xe8f6ff, 2, 0.35); await tween(0.22, k => o.position.y = y0 - Math.sin(k * Math.PI) * 1.1); o.position.y = y0; E.shake = 0.3; break; }
+    case 'cloudWarn': { setCloudWarn(e.off, e.on); sfx.warn(); sfx.wind(); await showBanner('☁️ 구름이 흔들려요!', '다음 라운드에 빨간 구름은 사라지고, 파란 칸에 새 구름이 생겨요', 1.3); break; }
+    case 'clouds': { setClouds(e.list); sfx.cloud(); await showBanner('☁️ 구름 다리가 바뀌었어요!', '사라진 구름 위에 있던 이는 추락했어요', 1.0); break; }
     case 'tide': { if(!e.n) break; sfx.spawn(); await showBanner('🌊 밀물!', '물가 칸이 물웅덩이가 됐어요. 젖은 적에게 번개를!', 1.3); break; }
     case 'phase': { E.shake = 0.7; sfx.roar ? sfx.roar() : sfx.heavy(); const p = v.ch.obj.position; FX.shock(p.x, p.z, 4.5, 0xff3b30, { dur: 0.8 }); FX.pillar(p.x, p.z, 1.2, 6, 0xff5a2a, { dur: 1.0 }); flash(v.ch, 0xff3b30, 1.6); play(v.ch, 'Cheer', { loop: false });
       v.ch.obj.scale.multiplyScalar(1.12); const aura = new THREE.Mesh(new THREE.RingGeometry(1.1, 1.45, 40), new THREE.MeshBasicMaterial({ color: 0xff3b30, transparent: true, opacity: 0.7, depthWrite: false, blending: THREE.AdditiveBlending })); aura.rotation.x = -Math.PI / 2; aura.position.y = 0.08; aura.userData.pulse = true; v.ch.obj.add(aura); E.glints.push(aura);

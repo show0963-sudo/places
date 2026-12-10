@@ -78,6 +78,11 @@ export const ACH = [
   { id: 'act7star', n: '심연의 별', d: '7막 별 21개 모두 모으기', ok: () => actStars(7) >= 21 },
   { id: 'crystaluse', n: '빛을 심는 손', d: '빛 수정을 10번 심기', ok: () => (S_().crystals || 0) >= 10 },
   { id: 'litstrike', n: '수정빛 일격', d: '수정빛 상태로 30번 공격하기', ok: () => (S_().litHit || 0) >= 30 },
+  { id: 'fourteen', n: '바람개비 정원사', d: '바람 정원사 하랑 합류', ok: () => save.unlocked.includes('harang') },
+  { id: 'act8', n: '하늘을 되찾다', d: '8막 보스 하늘 정원의 군주 쓰러뜨리기', ok: () => !!(save.stars['a8-7'] || [])[0] },
+  { id: 'act8star', n: '구름 위의 별', d: '8막 별 21개 모두 모으기', ok: () => actStars(8) >= 21 },
+  { id: 'skydrop', n: '구름 끝 너머로', d: '적을 30번 추락시키기', ok: () => (S_().fallHit || 0) >= 30 },
+  { id: 'cloudtrap', n: '사라진 다리', d: '사라지는 구름으로 적 5번 떨어뜨리기', ok: () => (S_().cloudFall || 0) >= 5 },
   { id: 'eruptuse', n: '화산을 부리다', d: '분화로 적을 10번 맞히기', ok: () => (S_().eruptHit || 0) >= 10 },
   { id: 'tide', n: '밀물 위에서', d: '밀물이 차오르는 전장 5번 이기기', ok: () => (S_().tideWin || 0) >= 5 },
   { id: 'star3', n: '숙련 등급', d: '영웅 하나를 ★3으로 승급', ok: () => HEROES.some(h => (save.heroes[h.id].star || 1) >= 3) },
@@ -129,7 +134,7 @@ export function afterBattle(B, mapIdx){
   save.stars[map.id] = prev.map((x, i) => x || st[i]);
   const S = save.stats; S.battles++;
   S.booms += B.boomKills; S.boomBest = Math.max(S.boomBest || 0, B.boomKills); S.maxChain = Math.max(S.maxChain, B.maxChain);
-  for(const k of ['shock', 'freeze', 'push', 'back', 'swap']) S[k] += B.stat[k] || 0; S.dodge = (S.dodge || 0) + (B.stat.dodge || 0); S.starHit = (S.starHit || 0) + (B.stat.starHit || 0); S.gravKill = (S.gravKill || 0) + (B.stat.gravKill || 0); S.eruptHit = (S.eruptHit || 0) + (B.stat.eruptHit || 0); S.wallHit = (S.wallHit || 0) + (B.stat.wallHit || 0); S.snowHit = (S.snowHit || 0) + (B.stat.snowHit || 0); S.crystals = (S.crystals || 0) + (B.stat.crystals || 0); S.litHit = (S.litHit || 0) + (B.stat.litHit || 0);
+  for(const k of ['shock', 'freeze', 'push', 'back', 'swap']) S[k] += B.stat[k] || 0; S.dodge = (S.dodge || 0) + (B.stat.dodge || 0); S.starHit = (S.starHit || 0) + (B.stat.starHit || 0); S.gravKill = (S.gravKill || 0) + (B.stat.gravKill || 0); S.eruptHit = (S.eruptHit || 0) + (B.stat.eruptHit || 0); S.wallHit = (S.wallHit || 0) + (B.stat.wallHit || 0); S.snowHit = (S.snowHit || 0) + (B.stat.snowHit || 0); S.crystals = (S.crystals || 0) + (B.stat.crystals || 0); S.litHit = (S.litHit || 0) + (B.stat.litHit || 0); S.fallHit = (S.fallHit || 0) + (B.stat.fallHit || 0); S.cloudFall = (S.cloudFall || 0) + (B.stat.cloudFall || 0);
   const out = { win, first, stars: st, xp: [], loot: [], ash: 0, score: 0, best: save.best[map.id] || 0, join: null };
   const party = B.units.filter(u => u.side === 'ally');
   for(const u of B.units){ if(u.side !== 'enemy' || !ENEMIES[u.id]) continue; const f = save.foes[u.id] || (save.foes[u.id] = { k: 0 }); if(!u.alive) f.k++; }
@@ -192,7 +197,8 @@ const ACT_ART = {
   4: { river: 'M0,84 C16,80 26,64 38,62 S58,78 70,70 S86,40 100,28', name: '별의 첨탑', next: '다음 지역 · 잿불 화산 →' },
   5: { river: 'M0,40 C18,46 26,70 40,72 S60,50 72,54 S88,80 100,76', name: '잿불 화산', next: '다음 지역 · 서리 왕관 →' },
   6: { river: 'M0,66 C14,60 24,44 36,46 S56,74 68,66 S86,34 100,24', name: '서리 왕관', next: '다음 지역 · 잠든 심연 →' },
-  7: { river: 'M0,30 C16,40 22,66 36,70 S54,40 66,44 S84,78 100,70', name: '잠든 심연', next: '다음 지역 · 하늘 정원 (곧 열려요)' },
+  7: { river: 'M0,30 C16,40 22,66 36,70 S54,40 66,44 S84,78 100,70', name: '잠든 심연', next: '다음 지역 · 하늘 정원 →' },
+  8: { river: 'M0,50 C14,30 26,30 38,52 S58,80 70,60 S86,20 100,22', name: '하늘 정원', next: '다음 지역 · 시간의 사막 (곧 열려요)' },
 };
 function renderWorld(){
   const AM = MAPS.map((m, i) => ({ m, i })).filter(o => o.m.act === selAct); const art = ACT_ART[selAct] || ACT_ART[1];

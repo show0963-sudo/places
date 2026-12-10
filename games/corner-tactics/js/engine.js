@@ -33,6 +33,9 @@ export const ACT = {
   7: { name: '잠든 심연', grass: 0x6a6a86, grass2: 0x5c5c78, sky: [0x07060e, 0x2a2048], fog: 0x24203a, key: 0xb8a8ff, fill: 0x4a6ad8, table: 0x0a0a12, edge: 0xa8a0d0, outer: 0x1a1828, tree: 0x3a4a5a, quick: 0x3a3448,
        decor: ['building_destroyed', 'building_tower_A_red', 'rock_single_E', 'barrel', 'tent'], treeK: 0.05,
        tuft: [0x4a4a6a, 0x6a5a8a], bloom: [0xb08cff, 0x6fe0ff, 0xffffff], mote: { col: 0xb08cff, rise: 0.12, drift: 0.05, n: 90, size: 0.1, blink: true }, hemi: [0xb8b0ff, 0x1a1428, 0.75], rimC: 0x9a7aff, exp: 0.95 },
+  8: { name: '하늘 정원', grass: 0xa8d890, grass2: 0x94c87e, sky: [0x3a7ad8, 0xdff2ff], fog: 0xcfe6f8, key: 0xfff6e0, fill: 0x8ab8f0, table: 0x000000, edge: 0xffffff, outer: 0xffffff, tree: 0x6ab878, quick: 0x7a9a6a,
+       decor: ['windmill_yellow', 'building_home_A_blue', 'flag_blue', 'building_tower_A_red'], treeK: 0.1,
+       tuft: [0x7fc870, 0x9ad880], bloom: [0xff8aa8, 0xfff07a, 0xffffff, 0x9ad8ff], mote: { col: 0xffffff, rise: 0.06, drift: 0.6, n: 70, size: 0.14 }, hemi: [0xf4fbff, 0x7aa0c8, 1.25], rimC: 0xfff0c8, exp: 1.05, sky8: true },
   4: { name: '별의 첨탑', grass: 0xa8b2cf, grass2: 0x949dbf, sky: [0x150f30, 0x6a5aa8], fog: 0x6a6098, key: 0xece4ff, fill: 0x8a6ad8, table: 0x120e1c, edge: 0xd8d0f0, outer: 0x2e2a52, tree: 0x6a7ab0, quick: 0x4a4a6a,
        decor: ['building_tower_A_red', 'building_castle_blue', 'flag_blue', 'building_church_red', 'building_destroyed'], treeK: 0.12,
        tuft: [0x8a90c0, 0xa8b0d8], bloom: [0xe8dcff, 0x9fe8ff, 0xffd27a], mote: { col: 0xd8ccff, rise: 0.25, drift: 0.15, n: 80, size: 0.12, blink: true }, hemi: [0xe0d8ff, 0x3a3060, 1.15], rimC: 0xb89cff, exp: 1.0 },
@@ -318,6 +321,7 @@ export function buildBoard(battle, actNo = 1, seed = 3){
     const { x, z } = hexPos(t.q, t.r); minX = Math.min(minX, x); maxX = Math.max(maxX, x); minZ = Math.min(minZ, z); maxZ = Math.max(maxZ, z);
     const tint = rand() < 0.4 ? A.grass2 : A.grass;
     let y = 0;
+    if(t.t === 'void' || t.cloud){ E.tileY.set(key(t.q, t.r), (t.cloud ? 0 : -3) + TOP); continue; }
     if(t.t === 'deep'){ B.add('hex_water', x, -0.25, z, 0, S); y = -0.25; }
     else if(t.t === 'shallow'){ B.add('hex_water', x, -0.08, z, 0, S); y = -0.08; }
     else if(t.t === 'quick'){ B.add('hex_grass', x, -0.06, z, 0, S, A.quick); y = -0.06; }
@@ -341,6 +345,7 @@ export function buildBoard(battle, actNo = 1, seed = 3){
   E.boardCenter = new THREE.Vector3(cx, 0, cz); E.boardSize = Math.max(maxX - minX, maxZ - minZ);
   for(let q = -14; q <= 26; q++) for(let r = -6; r <= 16; r++){
     if(battle.tile(q, r)) continue;
+    if(A.sky8) continue;
     const { x, z } = hexPos(q, r);
     const dx = Math.max(minX - x, 0, x - maxX), dz = Math.max(minZ - z, 0, z - maxZ); const d = Math.hypot(dx, dz);
     if(d > 6.5 || d < 0.5 && false) continue;
@@ -353,6 +358,7 @@ export function buildBoard(battle, actNo = 1, seed = 3){
     }
   }
   B.build(g);
+  if(A.sky8) skyIslands(g, battle, rand, cx, cz);
   boardLife(g, A, tufts, blooms, pebs, minX, maxX, minZ, maxZ);
   // 기름통
   E.barrels = new Map();
@@ -360,9 +366,10 @@ export function buildBoard(battle, actNo = 1, seed = 3){
   // 전술 탁자: 판 아래 두꺼운 나무와 양피지 테두리
   const w = maxX - minX + HW * 3.2, d2 = maxZ - minZ + HZ * 3.4;
   const parch = new THREE.Mesh(new THREE.BoxGeometry(w + 14, 0.3, d2 + 14), new THREE.MeshStandardMaterial({ color: A.edge, roughness: 0.95 }));
-  parch.position.set(cx, -0.62, cz); parch.receiveShadow = true; g.add(parch);
+  parch.position.set(cx, -0.62, cz); parch.receiveShadow = true; if(!A.sky8) g.add(parch);
   const table = new THREE.Mesh(new THREE.BoxGeometry(w + 18, 1.6, d2 + 18), new THREE.MeshStandardMaterial({ color: A.table, roughness: 0.8 }));
-  table.position.set(cx, -1.6, cz); table.receiveShadow = true; g.add(table);
+  table.position.set(cx, -1.6, cz); table.receiveShadow = true; if(!A.sky8) g.add(table);
+  cloudG.clear(); cloudMap.clear(); cloudWarnG.clear(); if(battle.map && battle.map.sky) setClouds(battle.cloudList(), true);
   E.board = g; E.scene.add(g);
   E.camT.copy(E.boardCenter);
   E.camDist = Math.max(20, E.boardSize * 1.05);
@@ -529,7 +536,7 @@ export function bossDeco(ch, color = 0xffd27a, head = 1.75){
   bossDecos.push({ g, halo, sig, ch });
 }
 function updateBossDecos(t){ for(let i = bossDecos.length - 1; i >= 0; i--){ const d = bossDecos[i]; if(!d.ch.obj.parent){ bossDecos.splice(i, 1); continue; } d.g.rotation.y = t * 0.8; d.g.position.y = d.g.userData.top + Math.sin(t * 2) * 0.05; d.halo.material.opacity = 0.6 + Math.sin(t * 3) * 0.25; d.sig.rotation.z = t * 0.4; d.sig.material.opacity = 0.35 + Math.sin(t * 2.4) * 0.15; } }
-export function updateTele(t){ updateStars(t); updateBossDecos(t); updateVents(t); updateWalls(t); updateCrystals(t); if(!teleG.children.length) return; const k = (t * 1.2) % 1; for(const c of teleG.children){ if(c.userData.shrink){ c.scale.setScalar(1.1 - k * 0.55); c.material.opacity = 0.3 + k * 0.7; } else c.material.opacity = 0.5 + Math.sin(t * 6) * 0.15; } }
+export function updateTele(t){ updateSky(t, 1 / 60); updateStars(t); updateBossDecos(t); updateVents(t); updateWalls(t); updateCrystals(t); if(!teleG.children.length) return; const k = (t * 1.2) % 1; for(const c of teleG.children){ if(c.userData.shrink){ c.scale.setScalar(1.1 - k * 0.55); c.material.opacity = 0.3 + k * 0.7; } else c.material.opacity = 0.5 + Math.sin(t * 6) * 0.15; } }
 const surfMats = {
   oil: new THREE.MeshStandardMaterial({ color: 0x6b4a22, roughness: 0.08, metalness: 0.45, transparent: true, opacity: 0.72 }),
   water: new THREE.MeshStandardMaterial({ color: 0x58b7e8, roughness: 0.1, metalness: 0.1, transparent: true, opacity: 0.7 }),
@@ -589,3 +596,42 @@ export function pickHex(px, py, battle){
 }
 export function toScreen(v){ const p = v.clone().project(E.camera); return { x: (p.x * 0.5 + 0.5) * innerWidth, y: (-p.y * 0.5 + 0.5) * innerHeight, vis: p.z < 1 }; }
 export { Batch, recolor, rng };
+
+/* 하늘 정원: 떠 있는 섬(칸 아래 바위 뿌리), 아래로 흘러가는 구름 바다, 사라졌다 나타나는 구름 칸 */
+const cloudG = new THREE.Group(); const cloudWarnG = new THREE.Group(); const cloudMap = new Map();
+const cloudM = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.9, emissive: 0xdfefff, emissiveIntensity: 0.25, transparent: true, opacity: 0.96, flatShading: true });
+function skyIslands(g, battle, rand, cx, cz){
+  const rockM = new THREE.MeshStandardMaterial({ color: 0x8a7a6a, roughness: 0.95, flatShading: true }); const dirtM = new THREE.MeshStandardMaterial({ color: 0x6a5a48, roughness: 1, flatShading: true });
+  const geo = new THREE.CylinderGeometry(S * 0.86, S * 0.22, 1, 6); geo.translate(0, -0.5, 0);
+  const solid = [...battle.tiles.values()].filter(t => t.t !== 'void' && !t.cloud);
+  const im = new THREE.InstancedMesh(geo, rockM, solid.length); const m4 = new THREE.Matrix4(); const qq = new THREE.Quaternion(); const col = new THREE.Color();
+  solid.forEach((t, i) => { const { x, z } = hexPos(t.q, t.r); const h = 1.6 + rand() * 2.4 + (t.t === 'hill' ? 0.6 : 0); qq.setFromAxisAngle(new THREE.Vector3(0, 1, 0), Math.PI / 6); m4.compose(new THREE.Vector3(x, -0.04, z), qq, new THREE.Vector3(1, h, 1)); im.setMatrixAt(i, m4); im.setColorAt(i, col.set(rand() < 0.5 ? 0x8a7a6a : 0x7a6a5c)); });
+  im.castShadow = true; im.receiveShadow = true; g.add(im);
+  // 멀리 떠 있는 작은 섬들
+  for(let i = 0; i < 9; i++){ const a = rand() * Math.PI * 2, d = 22 + rand() * 22; const isl = new THREE.Group(); const top = new THREE.Mesh(new THREE.CylinderGeometry(1.6 + rand() * 1.6, 1.4, 0.4, 7), new THREE.MeshStandardMaterial({ color: 0x9ad080, flatShading: true })); isl.add(top); const bot = new THREE.Mesh(new THREE.ConeGeometry(1.6, 2.8 + rand() * 2, 7), dirtM); bot.rotation.x = Math.PI; bot.position.y = -1.6; isl.add(bot);
+    if(rand() < 0.6){ const tr = new THREE.Mesh(new THREE.ConeGeometry(0.6, 1.6, 6), new THREE.MeshStandardMaterial({ color: 0x5aa868, flatShading: true })); tr.position.set(0.3, 1, 0); isl.add(tr); }
+    isl.position.set(cx + Math.cos(a) * d, -2 - rand() * 6 + (rand() < 0.3 ? 5 : 0), cz + Math.sin(a) * d); isl.userData.bob = rand() * 6; g.add(isl); E.skyBits.push(isl); }
+  // 아래 구름 바다
+  const puffM = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 1, flatShading: true, emissive: 0xcfe4ff, emissiveIntensity: 0.35 });
+  for(let i = 0; i < 70; i++){ const a = rand() * Math.PI * 2, d = rand() * 40; const p = new THREE.Mesh(new THREE.IcosahedronGeometry(1.5 + rand() * 2.5, 1), puffM); p.scale.y = 0.45; p.position.set(cx + Math.cos(a) * d, -9 - rand() * 4, cz + Math.sin(a) * d); p.userData.drift = 0.3 + rand() * 0.5; p.userData.cx = cx; g.add(p); E.skyBits.push(p); }
+}
+E.skyBits = [];
+function cloudTile(){ const g = new THREE.Group(); const base = new THREE.Mesh(new THREE.CylinderGeometry(S * 0.92, S * 0.8, 0.28, 6), cloudM); base.rotation.y = Math.PI / 6; base.position.y = TOP - 0.14; base.receiveShadow = true; g.add(base);
+  for(let i = 0; i < 6; i++){ const a = i / 6 * Math.PI * 2 + 0.3; const p = new THREE.Mesh(new THREE.IcosahedronGeometry(0.42 + (i % 3) * 0.08, 1), cloudM); p.position.set(Math.cos(a) * S * 0.7, TOP - 0.22, Math.sin(a) * S * 0.7); p.scale.y = 0.6; g.add(p); }
+  const under = new THREE.Mesh(new THREE.IcosahedronGeometry(S * 0.7, 1), cloudM); under.scale.y = 0.4; under.position.y = -0.2; g.add(under); return g; }
+export function setClouds(list, instant){
+  if(!cloudG.parent) E.scene.add(cloudG);
+  for(const h of list || []){ const k = key(h.q, h.r); let g = cloudMap.get(k); if(!g){ g = cloudTile(); const { x, z } = hexPos(h.q, h.r); g.position.set(x, 0, z); cloudG.add(g); cloudMap.set(k, g); g.userData.v = h.on ? 1 : 0; }
+    g.userData.on = h.on; if(instant) g.userData.v = h.on ? 1 : 0; }
+  setCloudWarn(null);
+}
+export function setCloudWarn(off, on){
+  if(!cloudWarnG.parent) E.scene.add(cloudWarnG); while(cloudWarnG.children.length){ const c = cloudWarnG.children.pop(); c.material.dispose(); }
+  const put = (h, c) => { const { x, z } = hexPos(h.q, h.r); const m = new THREE.Mesh(hexGeo, new THREE.MeshBasicMaterial({ color: c, transparent: true, opacity: 0.5, depthWrite: false })); m.position.set(x, TOP + 0.06, z); cloudWarnG.add(m); const l = new THREE.Line(hexLine, new THREE.LineBasicMaterial({ color: c, transparent: true, opacity: 0.9 })); l.position.set(x, TOP + 0.08, z); cloudWarnG.add(l); };
+  for(const h of off || []) put(h, 0xff5a5a); for(const h of on || []) put(h, 0x5ad0ff);
+}
+export function updateSky(t, dt){
+  for(const g of cloudMap.values()){ const u = g.userData; const tgt = u.on ? 1 : 0; u.v += (tgt - u.v) * Math.min(1, dt * 3); const v = u.v; g.visible = v > 0.02; g.scale.setScalar(0.3 + v * 0.7); g.position.y = (1 - v) * -2.2 + Math.sin(t * 1.3 + g.position.x) * 0.03 * v; }
+  for(const c of cloudWarnG.children) c.material.opacity = c.isLine ? 0.55 + Math.sin(t * 7) * 0.4 : 0.32 + Math.sin(t * 7) * 0.15;
+  for(let i = E.skyBits.length - 1; i >= 0; i--){ const b = E.skyBits[i]; let top = b; while(top.parent) top = top.parent; if(!top.isScene){ E.skyBits.splice(i, 1); continue; } if(b.userData.drift){ b.position.x += b.userData.drift * dt; if(b.position.x > b.userData.cx + 40) b.position.x -= 80; } else b.position.y += Math.sin(t * 0.6 + b.userData.bob) * 0.004; }
+}
