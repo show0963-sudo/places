@@ -556,6 +556,8 @@ h3{font-size:17px;margin:30px 4px 12px}
       {g:'string-echo', t:'붙임줄 쌍둥이 1쌍 끊기', m:st('stringecho.v1', 'ties'), n:1},
       {g:'ink-garden', t:'깃털 펜이 켜진 채 40번 때리기', m:st('inkgarden.v2', 'quillHits'), n:40},
       {g:'metronome', t:'목마른 달리기를 켜고 곡 1개 완주하기', m:st('metrorun.v1', 'dryPasses'), n:1},
+      {g:'workshop', t:'투광 작업등으로 잠든 적 2마리 깨우기', m:st('workshop.v1', 'floodWake'), n:2},
+      {g:'one-stroke', t:'오늘의 정리 시간 5분 채우기', m:st('onestroke.v1', 'dayGoals'), n:1},
       {g:'one-stroke', t:'이틀 넘게 안 들른 방 다시 정리하기', m:st('onestroke.v1', 'revisits'), n:1},
       {g:'string-echo', t:'템포 지휘봉 요정 1마리 쓰러뜨리기', m:st('stringecho.v1', 'conductors'), n:1},
       {g:'one-stroke', t:'오늘의 행운 물건 12개 치우기', m:st('onestroke.v1', 'luckyDays'), n:1},
@@ -821,6 +823,8 @@ h3{font-size:17px;margin:30px 4px 12px}
       {g:'string-echo', t:'붙임줄 쌍둥이 6쌍 끊기', m:st('stringecho.v1', 'ties'), n:6},
       {g:'ink-garden', t:'깃털 펜이 켜진 채 얼룩 40마리 지우기', m:st('inkgarden.v2', 'quillKills'), n:40},
       {g:'metronome', t:'목마른 달리기를 켜고 곡 4개 완주하기', m:st('metrorun.v1', 'dryPasses'), n:4},
+      {g:'workshop', t:'투광 작업등 3번 켜기', m:st('workshop.v1', 'floods'), n:3},
+      {g:'one-stroke', t:'정리 시간 5분을 3일 채우기', m:st('onestroke.v1', 'dayGoals'), n:3},
       {g:'one-stroke', t:'다시 반짝 5번 하기', m:st('onestroke.v1', 'revisits'), n:5},
       {g:'string-echo', t:'템포 지휘봉 요정 5마리 쓰러뜨리기', m:st('stringecho.v1', 'conductors'), n:5},
       {g:'one-stroke', t:'오늘의 행운 물건을 서로 다른 3일 채우기', m:st('onestroke.v1', 'luckyDays'), n:3},
@@ -989,6 +993,8 @@ h3{font-size:17px;margin:30px 4px 12px}
   (function(){
     const box = document.getElementById('news'); if(!box) return;
     const NEWS = [
+      {id:377, g:'one-stroke', ic:'⏳', t:'새 기록: 오늘의 정리 시간', d:'하루 정리 시간 5분을 채우면 힌트 +1 · 기록 화면에 오늘 막대가 생겨요'},
+      {id:376, g:'workshop', ic:'💡', t:'새 방 사건: 투광 작업등', d:'층 전체가 환히 보이고 잠든 적이 모두 깨요 · 깨운 적마다 동전 +4'},
       {id:375, g:'metronome', ic:'🏜️', t:'새 도전 옵션: 목마른 달리기', d:'잘 맞혀도 체력이 다시 차지 않아요 · 하트 음표만 채워 줘요 · 동전 +20%'},
       {id:374, g:'ink-garden', ic:'🪶', t:'새 보조: 깃털 펜', d:'대시한 뒤 1.5초 동안 모든 공격 피해 +25%(레벨마다 +8%)'},
       {id:373, g:'string-echo', ic:'🎶', t:'새 적: 붙임줄 쌍둥이', d:'둘이 붙어 다니는 음표 · 하나를 쓰러뜨리면 3초 안에 나머지도 쓰러뜨려야 해요. 늦으면 짝이 돌아와요'},

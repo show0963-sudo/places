@@ -175,6 +175,8 @@ const ACH = [
   {id:'forge5', name:'대장장이 손', desc:'불 지핀 화로에서 연장을 누적 5번 단련해요'},
   {id:'wet30', name:'물에 빠진 생쥐', desc:'스프링클러에 젖은 적을 누적 30번 때려요'},
   {id:'vac4', name:'한 번에 싹', desc:'업소용 청소기 한 번으로 동전 더미 4개 이상을 빨아들여요'},
+  {id:'flood8', name:'불 켜고 일하기', desc:'투광 작업등을 누적 8번 켜요'},
+  {id:'floodBig', name:'다 일어나!', desc:'투광 작업등 한 번으로 잠든 적 5마리 이상을 깨워요'},
   {id:'vac30', name:'먼지 한 톨 없이', desc:'업소용 청소기로 동전 더미를 누적 30개 빨아들여요'},
   {id:'sprinkBig', name:'한여름 물놀이', desc:'스프링클러 한 번으로 적 6마리 이상을 적셔요'},
   {id:'fanSlam15', name:'강풍 주의', desc:'대형 선풍기로 날린 적을 벽에 누적 15번 쿵 부딪혀요'},
@@ -441,7 +443,7 @@ function buildFloor(){
     for(let i = 0; i < 4; i++){ const r = pick(rooms), x = r.x + ri(0, r.w - 1), y = r.y + ri(0, r.h - 1); if(map[y * mw + x] === 1 && !itemAt(x, y)) items.push({x, y, k:'gold', v:Math.round((ri(3, 8) + run.floor) * (modIs('dark') ? 1.6 : 1))}); }
     // 방 사건: 커피 머신, 수상한 공구함, 도전의 종 (2층부터 한 층에 하나쯤)
     if(run.floor >= 3 && R() < .32){ for(let k = 0; k < 20; k++){ const r = pick(rooms.slice(1)); if(!r) break; const x = r.x + ri(1, Math.max(1, r.w - 2)), y = r.y + ri(1, Math.max(1, r.h - 2)); if(map[y * mw + x] === 1 && !itemAt(x, y) && !foeAt(x, y)){ items.push({x, y, k:'ev', ev:'shop'}); break; } } }
-    if(run.floor >= 2 && R() < .65){ const ev = pick(['machine', 'toolbox', 'bell', 'well', 'anvil', 'gacha', 'tmap', 'bounty', 'statue', 'clock', 'whet', 'forge', 'lock', 'domino', 'fan', 'sprink', 'vac']); for(let k = 0; k < 20; k++){ const r = pick(rooms.slice(1)); if(!r) break; const x = r.x + ri(1, Math.max(1, r.w - 2)), y = r.y + ri(1, Math.max(1, r.h - 2)); if(map[y * mw + x] === 1 && !itemAt(x, y) && !foeAt(x, y)){ items.push({x, y, k:'ev', ev}); break; } } }
+    if(run.floor >= 2 && R() < .65){ const ev = pick(['machine', 'toolbox', 'bell', 'well', 'anvil', 'gacha', 'tmap', 'bounty', 'statue', 'clock', 'whet', 'forge', 'lock', 'domino', 'fan', 'sprink', 'vac', 'flood']); for(let k = 0; k < 20; k++){ const r = pick(rooms.slice(1)); if(!r) break; const x = r.x + ri(1, Math.max(1, r.w - 2)), y = r.y + ri(1, Math.max(1, r.h - 2)); if(map[y * mw + x] === 1 && !itemAt(x, y) && !foeAt(x, y)){ items.push({x, y, k:'ev', ev}); break; } } }
   }
   run.floorTurns = 0; run.stuck = 0; run.wellAtk = 0; run.guardT = 0; run.freezeT = 0; run.plasterUsed = false; run.helmetUsed = false; run.lockBox = null; goo.clear();
   if(run.mod){ const m = FLOOR_MODS[run.mod]; setTimeout(() => toast(`${m.ic} ${run.floor}층 ${m.name} · ${m.desc}`, true), 900); save.stats.mods = save.stats.mods || {}; save.stats.mods[run.mod] = 1; save.stats.modFloors = (save.stats.modFloors || 0) + 1; if(Object.keys(save.stats.mods).length >= 4) grant('mods4'); }
@@ -519,6 +521,7 @@ function playerAct(dx, dy){
   endTurn();
 }
 let bumpT = 0, bumpDir = [0, 0], shake = 0;
+const FLOOD_G = 4; // 투광 작업등: 층 전체를 밝히고, 깨운 적마다 동전 +4
 const VAC_B = 3; // 업소용 청소기: 더미마다 동전 +3
 const SPR_R = 4, SPR_T = 8, SPR_K = 1.4; // 스프링클러: 둘레 4칸 적이 8턴 동안 흠뻑 젖어 받는 피해 ×1.4
 function wetDrops(x, y, sz){ const tt = performance.now() / 1000; ctx.fillStyle = '#3AA0FF'; for(let i = 0; i < 3; i++){ const ph = (tt * 1.3 + i / 3) % 1, dx = (i - 1) * sz * .22, dy = -sz * .42 + ph * sz * .5; ctx.globalAlpha = 1 - ph; ctx.beginPath(); ctx.moveTo(x + dx, y + dy - sz * .07); ctx.quadraticCurveTo(x + dx + sz * .05, y + dy, x + dx, y + dy + sz * .03); ctx.quadraticCurveTo(x + dx - sz * .05, y + dy, x + dx, y + dy - sz * .07); ctx.fill(); } ctx.globalAlpha = 1; }
@@ -768,6 +771,13 @@ function roomEvent(it){
     for(let i = 0; i < 14; i++){ const a = -Math.PI * Math.random(); fx.push({x:x + .5, y:y + .5, vx:Math.cos(a) * 2.6, vy:Math.sin(a) * 2.6, t:.7, c:i % 3 ? '#B5884F' : '#FFD23F', r:3}); }
     toast(`⛏️ 보물을 파냈어요! ${msg}${quick ? ' (빠른 탐험 보너스)' : ''}`, true); log('붉은 X 자리에서 보물을 파냈어요');
     save.stats.treasures = (save.stats.treasures || 0) + 1; if(save.stats.treasures >= 5) grant('tmap5'); persist(); updateHud(); return; }
+  if(it.ev === 'flood'){ // 투광 작업등: 층 전체 지도를 밝혀요. 대신 잠든 적이 모두 깨어나고, 깨운 적마다 동전 +FLOOD_G
+    items.splice(items.indexOf(it), 1); seen.fill(1); let n = 0;
+    for(const f of foes){ if(f.dead || !f.sleep) continue; f.sleep = false; n++; texts.push({x:f.x + .5, y:f.y - .5, v:'!', t:.9, c:'#FFB800'}); }
+    const g = n * FLOOD_G; if(g){ run.gold += g; save.stats.gold += g; }
+    for(let i = 0; i < 3; i++) fx.push({ring:true, x:x + .5, y:y + .5, t:.35 + i * .2, max:.35 + i * .2, c:'#FFD23F'}); sfx('ui'); shake = Math.max(shake, .12);
+    save.stats.floods = (save.stats.floods || 0) + 1; save.stats.floodWake = (save.stats.floodWake || 0) + n; if(save.stats.floods >= 8) grant('flood8'); if(n >= 5) grant('floodBig');
+    toast(`💡 투광 작업등 · 층 전체가 환해졌어요!${n ? ` 잠든 적 ${n}마리가 깼어요 · 동전 +${g}` : ' 잠든 적은 없었어요'}`, true); log(`작업등을 켰어요${n ? ` · 적 ${n}마리가 깨어남` : ''}`); computeVis(); persist(); updateHud(); return; }
   if(it.ev === 'vac'){ // 업소용 청소기: 층에 흩어진 동전 더미를 모두 빨아들여요. 더미마다 먼지 보너스 +VAC_B
     items.splice(items.indexOf(it), 1); const piles = items.filter(o => o.k === 'gold'); let g = 0;
     for(const o of piles){ if(charmIs('magnet') && !o.mag){ o.v = Math.round(o.v * 1.5); o.mag = 1; } g += o.v + VAC_B; items.splice(items.indexOf(o), 1); fx.push({x:o.x + .5, y:o.y + .5, vx:(x - o.x) * 1.2, vy:(y - o.y) * 1.2, t:.6, c:'#FFD23F', r:3}); }
@@ -1839,6 +1849,11 @@ function drawItem(it, x, y, s){
     for(let i = 0; i < 4; i++){ ctx.rotate(Math.PI / 2); ctx.fillStyle = '#5AA9FF'; ctx.beginPath(); ctx.ellipse(s * .12, 0, s * .11, s * .05, 0, 0, TAU); ctx.fill(); }
     ctx.fillStyle = '#FFFFFF'; ctx.beginPath(); ctx.arc(0, 0, s * .04, 0, TAU); ctx.fill(); ctx.restore();
     ctx.strokeStyle = 'rgba(90,169,255,.5)'; ctx.lineWidth = s * .025; for(let i = 0; i < 2; i++){ const o = ((tt * .8 + i * .5) % 1) * s * .2; ctx.beginPath(); ctx.moveTo(s * .3 + o, -s * .22 + i * s * .14); ctx.lineTo(s * .42 + o, -s * .22 + i * s * .14); ctx.stroke(); } }
+  else if(k === 'ev' && it.ev === 'flood'){ // 투광 작업등: 세발 받침 + 노란 등 + 깜빡이는 빛줄기
+    const tt = performance.now() / 1000; ctx.fillStyle = `rgba(255,210,63,${.18 + .08 * Math.sin(tt * 3)})`; ctx.beginPath(); ctx.moveTo(s * .02, -s * .12); ctx.lineTo(s * .42, s * .3); ctx.lineTo(-s * .2, s * .3); ctx.closePath(); ctx.fill();
+    ctx.strokeStyle = '#4A5160'; ctx.lineWidth = s * .035; ctx.lineCap = 'round'; ctx.beginPath(); ctx.moveTo(0, -s * .05); ctx.lineTo(-s * .16, s * .26); ctx.moveTo(0, -s * .05); ctx.lineTo(s * .14, s * .26); ctx.moveTo(0, -s * .05); ctx.lineTo(0, s * .28); ctx.stroke();
+    ctx.fillStyle = '#3A3F4B'; rr(-s * .17, -s * .3, s * .3, s * .2, s * .04); ctx.fill(); ctx.fillStyle = '#FFE38A'; rr(-s * .13, -s * .26, s * .22, s * .12, s * .03); ctx.fill();
+    ctx.strokeStyle = 'rgba(255,255,255,.8)'; ctx.lineWidth = s * .015; for(let i = 0; i < 3; i++){ ctx.beginPath(); ctx.moveTo(-s * .09 + i * s * .07, -s * .26); ctx.lineTo(-s * .09 + i * s * .07, -s * .14); ctx.stroke(); } }
   else if(k === 'ev' && it.ev === 'vac'){ // 업소용 청소기: 회색 몸통 + 바퀴 + 호스 + 빨려 드는 먼지
     const tt = performance.now() / 1000; ctx.fillStyle = 'rgba(154,163,181,.22)'; ctx.beginPath(); ctx.ellipse(0, s * .26, s * .34, s * .1, 0, 0, TAU); ctx.fill();
     ctx.fillStyle = '#9AA3B5'; rr(-s * .2, -s * .12, s * .3, s * .34, s * .08); ctx.fill(); ctx.fillStyle = '#E0352B'; rr(-s * .16, -s * .08, s * .22, s * .07, s * .03); ctx.fill();
