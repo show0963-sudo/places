@@ -97,6 +97,8 @@ const ACH = [
   {id:'modPass', name:'눈보다 귀', desc:'도전 옵션을 켜고 곡을 완주해요'},
   {id:'mirror1', name:'거울 속 박자', desc:'거울 악보를 켜고 곡을 완주해요'},
   {id:'mirrorS', name:'뒤집힌 손끝', desc:'거울 악보를 켜고 S 등급'},
+  {id:'gaps1', name:'마음속 메트로놈', desc:'구멍 난 반주를 켜고 곡을 완주해요'},
+  {id:'gapsS', name:'고요 속의 박자', desc:'구멍 난 반주를 켜고 S 등급을 받아요'},
   {id:'shuffle1', name:'뒤죽박죽', desc:'섞인 악보를 켜고 곡을 완주해요'},
   {id:'shuffleS', name:'섞여도 정확하게', desc:'섞인 악보를 켜고 S 등급을 받아요'},
   {id:'one1', name:'외줄 타기', desc:'한 번에 끝을 켜고 곡을 완주해요'},
@@ -175,7 +177,7 @@ function audio(){
   }catch(e){ actx = null; }
   return actx;
 }
-function applyAudio(){ if(!actx) return; musicBus.gain.value = save.set.music ? .9 : 0; sfxBus.gain.value = save.set.sfx ? .7 : 0; }
+function applyAudio(){ if(!actx) return; if(T) T.gapMute = null; musicBus.gain.value = save.set.music ? .9 : 0; sfxBus.gain.value = save.set.sfx ? .7 : 0; }
 const mtof = m => 440 * Math.pow(2, (m - 69) / 12);
 function osc(bus, type, f, t, d, v, f2){
   const o = actx.createOscillator(), g = actx.createGain(); o.type = type; o.frequency.setValueAtTime(f, t); if(f2) o.frequency.exponentialRampToValueAtTime(f2, t + d);
@@ -738,7 +740,7 @@ function paceTick(beat, dt){
   paceRec[bi] = Math.round(currentScore() / 100) * 100;
   if(paceBest){ let j = Math.min(bi, paceBest.length - 1); while(j > 0 && paceBest[j] == null) j--; const b = paceBest[j]; if(b != null){ const d = paceRec[bi] - b; paceShow += (d - paceShow) * Math.min(1, dt * 6); paceTick.on = true; } }
 }
-const MOD_CHIPS = [['mirror', '⇅ 거울 악보', 'rgba(175,82,222,.13)', 'rgba(175,82,222,.5)', '#8E3FC0'], ['hispeed', '≫ 빠른 흐름 ×1.5', 'rgba(255,149,0,.13)', 'rgba(255,149,0,.55)', '#C46A00'], ['one', '❶ 한 번에 끝 · 놓치면 실패', 'rgba(224,53,43,.12)', 'rgba(224,53,43,.5)', '#C0281F'], ['tight', '◎ 좁은 판정 ×0.7', 'rgba(0,150,136,.12)', 'rgba(0,150,136,.5)', '#00796B'], ['wave', '〰 울렁 흐름', 'rgba(47,128,237,.12)', 'rgba(47,128,237,.5)', '#1F5FB8'], ['drift', '↔ 흔들 판정선', 'rgba(52,199,89,.13)', 'rgba(52,199,89,.55)', '#1E8E3E'], ['shuffle', '⤨ 섞인 악보', 'rgba(255,45,85,.11)', 'rgba(255,45,85,.45)', '#C2185B']];
+const MOD_CHIPS = [['mirror', '⇅ 거울 악보', 'rgba(175,82,222,.13)', 'rgba(175,82,222,.5)', '#8E3FC0'], ['hispeed', '≫ 빠른 흐름 ×1.5', 'rgba(255,149,0,.13)', 'rgba(255,149,0,.55)', '#C46A00'], ['one', '❶ 한 번에 끝 · 놓치면 실패', 'rgba(224,53,43,.12)', 'rgba(224,53,43,.5)', '#C0281F'], ['tight', '◎ 좁은 판정 ×0.7', 'rgba(0,150,136,.12)', 'rgba(0,150,136,.5)', '#00796B'], ['wave', '〰 울렁 흐름', 'rgba(47,128,237,.12)', 'rgba(47,128,237,.5)', '#1F5FB8'], ['drift', '↔ 흔들 판정선', 'rgba(52,199,89,.13)', 'rgba(52,199,89,.55)', '#1E8E3E'], ['shuffle', '⤨ 섞인 악보', 'rgba(255,45,85,.11)', 'rgba(255,45,85,.45)', '#C2185B'], ['gaps', '🔇 구멍 난 반주', 'rgba(90,100,120,.12)', 'rgba(90,100,120,.45)', '#4A5568']];
 function drawPace(){
   if(state === 'play'){ let y = 74; // 켠 도전 옵션 칩을 왼쪽 위에 차례로 쌓아요
     for(const [id, txt, bg, ln, fg] of MOD_CHIPS){ if(!modOn(id)) continue; ctx.font = '800 13px ' + FONT; const w = ctx.measureText(txt).width + 26, x = 16;
@@ -780,7 +782,7 @@ function end(pass){
       coins += checkReqs(grade, fc, unl);
       if(goldC){ coins += goldC; unl.push(`금화 음표 ${goldC}개 · 동전 +${goldC}`); }
       if(cur.song.boss && bossBroken){ coins += 15; unl.push('보스 시계를 멈췄어요 · 동전 +15'); }
-      { const on = Object.keys(MODS).filter(modOn); if(on.length){ const mk = on.reduce((a, id) => a + MODS[id].k, 0), add = Math.round(coins * mk); coins += add; unl.push(`도전 옵션 · 동전 +${add}`); grant('modPass'); if(modOn('fade') && grade.startsWith('S')) grant('fadeS'); if(modOn('hispeed')){ save.stats.hispeedPasses = (save.stats.hispeedPasses || 0) + 1; grant('hispeed1'); if(grade.startsWith('S')) grant('hispeedS'); } if(modOn('drift')){ save.stats.driftPasses = (save.stats.driftPasses || 0) + 1; grant('drift1'); if(grade.startsWith('S')) grant('driftS'); } if(modOn('wave')){ save.stats.wavePasses = (save.stats.wavePasses || 0) + 1; grant('wave1'); if(grade.startsWith('S')) grant('waveS'); } if(modOn('tight')){ save.stats.tightPasses = (save.stats.tightPasses || 0) + 1; grant('tight1'); if(grade.startsWith('S')) grant('tightS'); } if(modOn('one')){ save.stats.onePasses = (save.stats.onePasses || 0) + 1; grant('one1'); if(cur.song && cur.song.boss) grant('oneBoss'); } if(modOn('shuffle')){ save.stats.shufflePasses = (save.stats.shufflePasses || 0) + 1; grant('shuffle1'); if(grade.startsWith('S')) grant('shuffleS'); } if(modOn('mirror')){ save.stats.mirrorPasses = (save.stats.mirrorPasses || 0) + 1; grant('mirror1'); if(grade.startsWith('S')) grant('mirrorS'); } save.stats.modPasses = (save.stats.modPasses || 0) + 1; } }
+      { const on = Object.keys(MODS).filter(modOn); if(on.length){ const mk = on.reduce((a, id) => a + MODS[id].k, 0), add = Math.round(coins * mk); coins += add; unl.push(`도전 옵션 · 동전 +${add}`); grant('modPass'); if(modOn('fade') && grade.startsWith('S')) grant('fadeS'); if(modOn('hispeed')){ save.stats.hispeedPasses = (save.stats.hispeedPasses || 0) + 1; grant('hispeed1'); if(grade.startsWith('S')) grant('hispeedS'); } if(modOn('drift')){ save.stats.driftPasses = (save.stats.driftPasses || 0) + 1; grant('drift1'); if(grade.startsWith('S')) grant('driftS'); } if(modOn('wave')){ save.stats.wavePasses = (save.stats.wavePasses || 0) + 1; grant('wave1'); if(grade.startsWith('S')) grant('waveS'); } if(modOn('tight')){ save.stats.tightPasses = (save.stats.tightPasses || 0) + 1; grant('tight1'); if(grade.startsWith('S')) grant('tightS'); } if(modOn('one')){ save.stats.onePasses = (save.stats.onePasses || 0) + 1; grant('one1'); if(cur.song && cur.song.boss) grant('oneBoss'); } if(modOn('gaps')){ save.stats.gapPasses = (save.stats.gapPasses || 0) + 1; grant('gaps1'); if(grade.startsWith('S')) grant('gapsS'); } if(modOn('shuffle')){ save.stats.shufflePasses = (save.stats.shufflePasses || 0) + 1; grant('shuffle1'); if(grade.startsWith('S')) grant('shuffleS'); } if(modOn('mirror')){ save.stats.mirrorPasses = (save.stats.mirrorPasses || 0) + 1; grant('mirror1'); if(grade.startsWith('S')) grant('mirrorS'); } save.stats.modPasses = (save.stats.modPasses || 0) + 1; } }
       if(fc){ save.stats.fc++; grant('fc'); if(save.stats.fc >= 10) grant('fc10'); }
       if(ap) grant('ap');
       if(cur.diff === 2){ grant('hard'); if(ALL_SONGS.filter(s => save.best[songKey(s.id, 2)]?.pass).length >= 15) grant('hardAll'); }
@@ -1016,7 +1018,7 @@ function drawBg(now, beat, stage, sp){
   { const bx = hitX(), bg2 = ctx.createRadialGradient(bx, gy + 6, 0, bx, gy + 6, 90 + pulse * 30); bg2.addColorStop(0, hexA(stage.acc, .18 + pulse * .25)); bg2.addColorStop(1, hexA(stage.acc, 0)); ctx.fillStyle = bg2; ctx.fillRect(bx - 130, gy + 2, 260, 130); }
 }
 // 도전 옵션: 음표가 늦게 나타나거나(갑자기), 선 앞에서 사라져요(사라지는). 점수는 그대로, 동전이 더 붙어요
-const MODS = {sudden:{name:'갑자기 음표', d:'음표가 화면 가운데쯤에서 나타나요 · 동전 +20%', k:.2}, fade:{name:'사라지는 음표', d:'음표가 선에 닿기 전에 사라져요 · 동전 +30%', k:.3}, mirror:{name:'거울 악보', d:'파란 상자와 주황 풍선이 서로 바뀌어요 · 손이 기억한 악보를 뒤집어요 · 동전 +25%', k:.25}, one:{name:'한 번에 끝', d:'하나라도 놓치면 바로 실패해요 · 괜찮아까지는 버텨요 · 동전 +40%', k:.4}, shuffle:{name:'섞인 악보', d:'마디마다 절반쯤 뛰기·터뜨리기 줄이 서로 바뀌어요 · 외운 악보 대신 눈을 믿어요 · 동전 +25%', k:.25}, hispeed:{name:'빠른 흐름', d:'음표가 1.5배 빠르게 흘러와요 · 간격이 넓어져 눈이 바빠져요 · 동전 +15%', k:.15}, tight:{name:'좁은 판정', d:'완벽·좋아요·괜찮아요 판정 폭이 0.7배로 좁아져요 · 동전 +30%', k:.3}, drift:{name:'흔들 판정선', d:'판정선과 러너가 앞뒤로 천천히 오가요 · 음표는 선에 닿을 때 누르면 그대로예요 · 동전 +20%', k:.2}, wave:{name:'울렁 흐름', d:'음표가 빨라졌다 느려졌다 출렁이며 흘러와요 · 눈 말고 박자를 믿어요 · 동전 +25%', k:.25}};
+const MODS = {sudden:{name:'갑자기 음표', d:'음표가 화면 가운데쯤에서 나타나요 · 동전 +20%', k:.2}, fade:{name:'사라지는 음표', d:'음표가 선에 닿기 전에 사라져요 · 동전 +30%', k:.3}, mirror:{name:'거울 악보', d:'파란 상자와 주황 풍선이 서로 바뀌어요 · 손이 기억한 악보를 뒤집어요 · 동전 +25%', k:.25}, one:{name:'한 번에 끝', d:'하나라도 놓치면 바로 실패해요 · 괜찮아까지는 버텨요 · 동전 +40%', k:.4}, gaps:{name:'구멍 난 반주', d:'다섯째 마디부터 네 마디마다 두 마디씩 반주가 뚝 끊겨요 · 머릿속 박자로 이어 가요 · 동전 +20%', k:.2}, shuffle:{name:'섞인 악보', d:'마디마다 절반쯤 뛰기·터뜨리기 줄이 서로 바뀌어요 · 외운 악보 대신 눈을 믿어요 · 동전 +25%', k:.25}, hispeed:{name:'빠른 흐름', d:'음표가 1.5배 빠르게 흘러와요 · 간격이 넓어져 눈이 바빠져요 · 동전 +15%', k:.15}, tight:{name:'좁은 판정', d:'완벽·좋아요·괜찮아요 판정 폭이 0.7배로 좁아져요 · 동전 +30%', k:.3}, drift:{name:'흔들 판정선', d:'판정선과 러너가 앞뒤로 천천히 오가요 · 음표는 선에 닿을 때 누르면 그대로예요 · 동전 +20%', k:.2}, wave:{name:'울렁 흐름', d:'음표가 빨라졌다 느려졌다 출렁이며 흘러와요 · 눈 말고 박자를 믿어요 · 동전 +25%', k:.25}};
 const modOn = id => mode === 'song' && !!(save.mods && save.mods[id]);
 function modAlpha(n, now, ahead){
   const f = (n.t - now) / ahead; let a = 1;
@@ -1031,6 +1033,13 @@ function flowDt(dt){ let d = dt;
   if(state === 'play' && T && T.sofs && T.sofs.length){ const lo = Math.min(frameNow, frameNow + dt), hi = Math.max(frameNow, frameNow + dt); for(const z of T.sofs){ const ov = Math.min(hi, z.t1) - Math.max(lo, z.t0); if(ov > 0) d += Math.sign(dt) * ov * (z.k - 1); } }
   return state === 'play' && modOn('wave') ? d + WAVE_A * Math.sin(d * WAVE_W) : d; }
 const SOF_SLOW = .55, SOF_FAST = 1.6, GLISS_GRACE = .16; let frameNow = 0;
+// 구멍 난 반주: 다섯째 마디부터 네 마디마다 뒤쪽 두 마디는 반주가 쉬어요. 음표는 그대로 와요
+function gapTick(){
+  if(!T || state !== 'play' || !modOn('gaps') || !useAudio || !actx || !save.set.music) return;
+  const n = T.notes[Math.max(0, T.ni - 1)], bar = n ? Math.floor((n.beat || 0) / 4) : 0, mute = bar >= 4 && bar % 4 >= 2;
+  if(mute !== T.gapMute){ T.gapMute = mute; musicBus.gain.setTargetAtTime(mute ? 0 : .9, actx.currentTime, .06);
+    if(mute && !T.gapTold){ T.gapTold = true; pops.push({s:'🔇 반주가 쉬어요 · 박자는 그대로!', t:1.6, max:1.6}); } }
+}
 function sofTick(now){ if(!T || !T.sofs || state !== 'play') return; // 변속 구간을 놓침 없이 지나면 기록
   for(const z of T.sofs){ if(!z.told && z.t0 - now < 2.2){ z.told = true; if(!save.stats.sofSeen){ save.stats.sofSeen = 1; pops.push({s:'🐢🐇 띠는 변속 구간이에요 · 흐름만 바뀌고 박자는 그대로예요', t:2.4, max:2.4}); } }
     if(!z.done && now > z.t1 + .25){ z.done = true; const ns = T.notes.filter(n => n.t >= z.t0 - .01 && n.t < z.t1); if(ns.length && ns.every(n => n.j && n.j !== 'm')){ save.stats.sofZones = (save.stats.sofZones || 0) + 1; if(save.stats.sofZones >= 15) grant('sof15'); pops.push({s:z.k < 1 ? '느린 흐름 통과!' : '빠른 흐름 통과!', t:.7, max:.7}); } } } }
@@ -1348,7 +1357,7 @@ function render(dt){
   ctx.clearRect(0, 0, W, H);
   if(!T || state === 'menu'){ drawMenuScene(dt); return; }
   const now = songNow(), sp = speedPx(), beat = timeBeat(T, Math.max(0, now)) + Math.min(0, now) * T.o.bpm / 60;
-  const stage = cur.stage; frameNow = now; sofTick(now);
+  const stage = cur.stage; frameNow = now; sofTick(now); gapTick();
   ctx.save(); if(shake > 0) ctx.translate((Math.random() - .5) * shake * 10, (Math.random() - .5) * shake * 10);
   drawBg(now, beat, stage, sp);
   drawStageFx(now, beat, stage, sp, dt);
