@@ -98,6 +98,7 @@ export const ENEMIES = {
   vortex: { model: 'Skeleton_Mage', name: '회오리 해골', hp: 42, dmg: 7, spd: 3.0, r: 0.72, reach: 11, cd: 7, wind: 1.1, coin: 5, score: 35, weapon: 'Skeleton_Staff', eye: 0x2FD8A8, tint: 0xD2FFF0, vortex: true },
   ripple: { model: 'Skeleton_Warrior', name: '땅울림 해골', hp: 64, dmg: 10, spd: 2.9, r: 0.85, reach: 6, cd: 5.5, wind: 0.9, coin: 5, score: 35, weapon: 'Skeleton_Axe', eye: 0xFFB020, tint: 0xFFE7B8, ripple: true },
   beacon: { model: 'Skeleton_Mage', name: '등대 해골', hp: 52, dmg: 11, spd: 2.8, r: 0.75, reach: 8, cd: 6, wind: 0.8, coin: 5, score: 35, weapon: 'Skeleton_Staff', eye: 0xFFF07A, tint: 0xFFF8D0, beacon: true },
+  flamer: { model: 'Skeleton_Rogue', name: '불길 해골', hp: 50, dmg: 10, spd: 3.0, r: 0.75, reach: 9, cd: 4.4, wind: 0.7, coin: 5, score: 35, weapon: 'Skeleton_Blade', eye: 0xFF6A1A, tint: 0xFFE2CC, flamer: true },
   pinball: { model: 'Skeleton_Mage', name: '핀볼 해골', hp: 46, dmg: 10, spd: 2.9, r: 0.75, reach: 13, cd: 4.6, wind: 0.7, coin: 5, score: 35, weapon: 'Skeleton_Staff', eye: 0x3AE0FF, tint: 0xD8F8FF, pinball: true },
   comet: { model: 'Skeleton_Mage', name: '별똥 해골', hp: 46, dmg: 9, spd: 2.9, r: 0.72, reach: 14, cd: 6, wind: 0.8, coin: 5, score: 35, weapon: 'Skeleton_Staff', eye: 0xFFD23F, tint: 0xFFF3C4, comet: true },
   leech: { model: 'Skeleton_Mage', name: '흡혈 사슬 해골', hp: 44, dmg: 8, spd: 3.0, r: 0.72, reach: 7, cd: 6, wind: 0.9, coin: 5, score: 35, weapon: 'Skeleton_Staff', eye: 0xE0304A, tint: 0xFFD6DC, leech: true },
@@ -112,11 +113,11 @@ export const ISLANDS = [
   { id: 'river', name: '물빛 강가', sub: '물레방아와 연꽃이 있는 섬', sky: [0xA8E4F0, 0xF1FFFC], fog: 0xD5F3F3, ground: 'hex_grass', tint: 0x86D69A, outer: 0x74C88C, pack: 'hex', water: true,
     mix: { minion: 4, warrior: 2, rogue: 3, bomber: 2 }, boss: 'archer', music: 1 },
   { id: 'pumpkin', name: '호박 언덕', sub: '노란 단풍과 오래된 비석의 섬', sky: [0xFFD9A8, 0xFFF6E8], fog: 0xFFE9CC, ground: 'hex_grass', tint: 0xEDBB72, outer: 0xD99A55, pack: 'hal',
-    mix: { minion: 4, warrior: 2, rogue: 1, mage: 3, bomber: 2, priest: 1, spinner: 1, hooker: 1, seer: 1, charger: 1, webber: 1, drummer: 1, boomer: 1, miner: 1, raiser: 1, frost: 1, thief: 1, splitter: 1, pylon: 1, warper: 1, jailer: 1, mirage: 1, aimer: 1, hush: 1, vortex: 1, leech: 1, ripple: 1, comet: 1, beacon: 1, pinball: 1 }, boss: 'witch', music: 2 },
+    mix: { minion: 4, warrior: 2, rogue: 1, mage: 3, bomber: 2, priest: 1, spinner: 1, hooker: 1, seer: 1, charger: 1, webber: 1, drummer: 1, boomer: 1, miner: 1, raiser: 1, frost: 1, thief: 1, splitter: 1, pylon: 1, warper: 1, jailer: 1, mirage: 1, aimer: 1, hush: 1, vortex: 1, leech: 1, ripple: 1, comet: 1, beacon: 1, pinball: 1, flamer: 1 }, boss: 'witch', music: 2 },
   { id: 'peak', name: '구름 산길', sub: '바위와 구름 사이 높은 섬', sky: [0xC9D6FF, 0xF7F8FF], fog: 0xE4E9FF, ground: 'hex_road_A', tint: 0xC9CAD8, outer: 0x9CCB80, pack: 'hex', rocky: true,
-    mix: { minion: 3, warrior: 3, rogue: 2, mage: 2, bomber: 2, priest: 1, digger: 2, spinner: 2, hooker: 2, seer: 2, charger: 2, webber: 2, drummer: 1, boomer: 2, miner: 2, raiser: 1, frost: 1, thief: 1, splitter: 1, pylon: 1, warper: 1, jailer: 1, mirage: 1, aimer: 1, hush: 1, vortex: 1, leech: 1, ripple: 1, comet: 1, beacon: 1, pinball: 1 }, boss: 'giant', music: 3 },
+    mix: { minion: 3, warrior: 3, rogue: 2, mage: 2, bomber: 2, priest: 1, digger: 2, spinner: 2, hooker: 2, seer: 2, charger: 2, webber: 2, drummer: 1, boomer: 2, miner: 2, raiser: 1, frost: 1, thief: 1, splitter: 1, pylon: 1, warper: 1, jailer: 1, mirage: 1, aimer: 1, hush: 1, vortex: 1, leech: 1, ripple: 1, comet: 1, beacon: 1, pinball: 1, flamer: 1 }, boss: 'giant', music: 3 },
   { id: 'castle', name: '별빛 성', sub: '별조각을 훔친 해골왕의 성', sky: [0xC7B8FF, 0xFFF0FA], fog: 0xEADFFF, ground: 'floor', tint: 0xFFFFFF, pack: 'dun',
-    mix: { minion: 3, warrior: 3, rogue: 2, mage: 3, bomber: 2, priest: 2, digger: 2, spinner: 2, hooker: 2, seer: 2, charger: 2, webber: 1, drummer: 2, boomer: 1, miner: 2, raiser: 2, frost: 2, thief: 1, splitter: 1, pylon: 1, warper: 1, jailer: 1, mirage: 1, aimer: 1, hush: 1, vortex: 1, leech: 1, ripple: 1, comet: 1, beacon: 1, pinball: 1 }, boss: 'king', music: 4 },
+    mix: { minion: 3, warrior: 3, rogue: 2, mage: 3, bomber: 2, priest: 2, digger: 2, spinner: 2, hooker: 2, seer: 2, charger: 2, webber: 1, drummer: 2, boomer: 1, miner: 2, raiser: 2, frost: 2, thief: 1, splitter: 1, pylon: 1, warper: 1, jailer: 1, mirage: 1, aimer: 1, hush: 1, vortex: 1, leech: 1, ripple: 1, comet: 1, beacon: 1, pinball: 1, flamer: 1 }, boss: 'king', music: 4 },
 ];
 export const ROOM_PLAN = ['battle', 'battle', 'fork', 'elite', 'boss'];
 
@@ -288,6 +289,8 @@ export const ACH = [
   { id: 'husher10', name: '목소리를 되찾아', desc: '침묵 해골을 누적 10마리 쓰러뜨려요' },
   { id: 'ripple10', name: '땅이 조용해졌어', desc: '땅울림 해골을 누적 10마리 쓰러뜨려요' },
   { id: 'pinball10', name: '틸트!', desc: '핀볼 해골을 누적 10마리 쓰러뜨려요' },
+  { id: 'flamer10', name: '불길 잡기', desc: '불길 해골을 누적 10마리 쓰러뜨려요' },
+  { id: 'flamerDodge15', name: '불길 옆으로', desc: '불길 해골의 돌진과 불길 자국을 맞지 않고 누적 15번 피해요' },
   { id: 'pinballDodge15', name: '튕겨도 안 맞아', desc: '핀볼 해골이 벽에 튕겨 보내는 구슬을 맞지 않고 누적 15번 흘려보내요' },
   { id: 'beacon10', name: '불 끈 등대', desc: '등대 해골을 누적 10마리 쓰러뜨려요' },
   { id: 'beaconDodge15', name: '빛줄기 넘기', desc: '등대 해골이 반 바퀴 휘두르는 빛줄기를 맞지 않고 누적 15번 피해요' },
