@@ -586,6 +586,7 @@ body:not(.inst-piano) .fx-piano{display:none}body:not(.inst-fret) .fx-fret{displ
 .im-d.call{background:rgba(120,120,128,.45)}.im-listen .im-chord b{opacity:.55}
 .im-cr{display:flex;flex-direction:column;gap:6px;margin-top:8px}.im-crr{display:flex;gap:10px;align-items:center;padding:8px 10px;border-radius:12px;background:rgba(120,120,128,.08)}.im-crr b{font-size:13px;white-space:nowrap}.im-crr span{flex:1;font-size:12px;color:var(--txt-2)}.im-crr em{font-style:normal;font-weight:700}
 .im-rec{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-top:10px}.im-rec a.btn{display:inline-flex;align-items:center;padding:8px 14px;border-radius:999px;text-decoration:none;color:inherit;background:rgba(120,120,128,.12);font-size:14px}
+.im-dgw{margin-top:12px}.im-dgs{display:grid;grid-template-columns:repeat(12,1fr);gap:3px;margin-top:6px}.im-dg{display:flex;flex-direction:column;align-items:center;padding:5px 0 4px;border-radius:8px;font-size:11px;line-height:1.15;background:rgba(120,120,128,.08)}.im-dg.in{background:rgba(10,132,255,var(--a))}.im-dg.in b,.im-dg.in em{color:inherit}.im-dg.out{opacity:.55}.im-dg.zero{outline:1.5px dashed #FF9500;outline-offset:-2px;background:transparent}.im-dg small{opacity:.7;font-size:10px}.im-dg em{font-style:normal;font-size:10px;min-height:12px}
 .im-bar{display:flex;height:12px;border-radius:6px;overflow:hidden;background:rgba(120,120,128,.15);margin-top:10px}.im-bar i{display:block;height:100%}.im-bar .ct{background:#34C759}.im-bar .sc{background:#0A84FF}.im-bar .out{background:#FF9500}
 .iv-ans button.ok{background:rgba(52,199,89,.22)!important}.iv-ans button.no{background:rgba(255,59,48,.2)!important}
 .rhy-play{margin:4px 0 10px;padding:14px;border:1px solid var(--line);border-radius:16px;background:var(--bg)}
@@ -4079,13 +4080,24 @@ function imCallScore(){const out=[];Object.keys(IM.calls||{}).map(Number).forEac
     out.push({g,sc:Math.round(inS*50+endS*25+cnt*25),n:ns.length,end:last,c:c.length})});return out}
 function imEnd(){IM.on=false;cancelAnimationFrame(IM.raf);imRecStop(true);$('#imPlay').hidden=true;$('#imPlay').classList.remove('im-listen');$('#imBtn').textContent='다시 하기';const R=imScore();let CR=null;
   if(IM.mode==='call'){CR=imCallScore();R.sc=CR.length?Math.round(CR.reduce((a,x)=>a+x.sc,0)/CR.length):0}
-  const h=LS.get('impro',{best:0,hist:[],days:{}}),tk=todayKey(new Date()),first=!h.days[tk],better=R.sc>(h.best||0);h.days[tk]=1;if(better)h.best=R.sc;h.hist=[{t:Date.now(),sc:R.sc,mode:IM.mode,key:IM.key,minor:IM.minor,prog:IM.prog,ct:R.ct,scn:R.scn,out:R.out,n:R.n,uniq:R.uniq},...h.hist].slice(0,20);LS.set('impro',h);
+  const h=LS.get('impro',{best:0,hist:[],days:{}}),tk=todayKey(new Date()),first=!h.days[tk],better=R.sc>(h.best||0);h.days[tk]=1;if(better)h.best=R.sc;h.hist=[{t:Date.now(),sc:R.sc,mode:IM.mode,key:IM.key,minor:IM.minor,prog:IM.prog,ct:R.ct,scn:R.scn,out:R.out,n:R.n,uniq:R.uniq,dg:imDeg()},...h.hist].slice(0,20);LS.set('impro',h);
   const pts=first&&R.sc>0?nookAddPoints(3):0;$('#imInfo').textContent=`${R.sc}점${better&&h.hist.length>1?' · 새 기록!':''}${pts?' · 누크 포인트 +3':''}`;
   const pc=v=>R.n?Math.round(v/R.n*100):0;
   $('#imRes').innerHTML=R.n?`<div class="im-bar"><i class="ct" style="width:${pc(R.ct)}%"></i><i class="sc" style="width:${pc(R.scn)}%"></i><i class="out" style="width:${pc(R.out)}%"></i></div>
     <p class="hint" style="margin-top:6px">음 ${R.n}개 · 구성음 ${pc(R.ct)}% · 음계 음 ${pc(R.scn)}% · 바깥 음 ${pc(R.out)}% · 쓴 음 이름 ${R.uniq}가지. ${pc(R.ct)<40?'마디가 바뀔 때 화면의 구성음 하나에 먼저 내려앉아 보세요.':R.uniq<5?'음을 더 넓게 써 보세요. 음계 위아래로 걸어가듯이.':'화음을 잘 따라가요! 진행이나 조를 바꿔 보세요.'}</p>`:'<p class="hint">들린 음이 없어요. 마이크 가까이에서 또렷하게 연주해 보세요.</p>';
+  if(R.n)$('#imRes').innerHTML+=imDegHtml(h);
   if(CR){$('#imRes').innerHTML+=`<div class="im-cr">${CR.map((x,i)=>`<div class="im-crr"><b>${i+1}번째 대답</b><span>${x.n?`음 ${x.n}개(부르기 ${x.c}개) · 끝음 ${x.end==='ct'?'구성음 ✓':x.end==='sc'?'음계 음':'바깥 음'}`:'대답이 들리지 않았어요'}</span><em>${x.sc}점</em></div>`).join('')}</div><p class="hint" style="margin-top:6px">좋은 대답은 부르기와 비슷한 길이로, 마지막 음을 화음 구성음에 내려앉혀요.</p>`}
   imShow();vpBadges()}
+/* 즉흥 음 지도: 조의 으뜸음 기준으로 어떤 음계 음을 얼마나 썼는지, 최근 판들에서 거의 안 쓴 음 */
+const IM_DGN=['1','♭2','2','♭3','3','4','♯4','5','♭6','6','♭7','7'];
+function imDeg(){const d=Array(12).fill(0);(IM.notes||[]).forEach(x=>{d[(((x.m-IM.key)%12)+12)%12]++});return d}
+function imDegHtml(h){const d=imDeg(),mx=Math.max(1,...d),sc=imSc().map(x=>((x%12)+12)%12);
+  const rec=(h.hist||[]).filter(x=>x.dg&&!!x.minor===!!IM.minor).slice(0,10),agg=Array(12).fill(0);rec.forEach(x=>x.dg.forEach((v,i)=>agg[i]+=v));const tot=agg.reduce((a,b)=>a+b,0);const many=tot>=30&&rec.length>=2;
+  const rare=many?sc.filter(i=>agg[i]/tot<.03):sc.filter(i=>!d[i]);
+  const cell=i=>{const on=sc.includes(i),a=d[i]/mx;return `<span class="im-dg ${on?'in':'out'} ${!d[i]&&on?'zero':''}" style="--a:${(.12+a*.88).toFixed(2)}" title="${IM_DGN[i]} ${NN[(IM.key+i)%12]} ${d[i]}번"><b>${IM_DGN[i]}</b><small>${NN[(IM.key+i)%12]}</small><em>${d[i]||''}</em></span>`};
+  const names=rare.map(i=>`${IM_DGN[i]}(${NN[(IM.key+i)%12]})`).join('·');
+  return `<div class="im-dgw"><div style="display:flex;justify-content:space-between;align-items:baseline;gap:8px"><b class="small">음 지도 · 으뜸음 기준</b><span class="hint">${many?`최근 ${rec.length}판 합쳐 보기`:'이번 판'}</span></div><div class="im-dgs">${Array.from({length:12},(_,i)=>cell(i)).join('')}</div>
+    <p class="hint" style="margin-top:6px">${rare.length?`${many?'요즘 거의 안 쓰는':'이번에 안 쓴'} 음계 음: <b>${names}</b>. 다음 판엔 이 음을 일부러 한 번씩 넣어 보세요${rare.some(i=>i===3||i===4)?' — 3음은 장·단 느낌을 정하는 음이에요':rare.some(i=>i===10||i===11)?' — 7음은 다음 화음으로 끌려가는 힘이 있어요':''}.`:'음계 음을 고루 썼어요! 리듬을 바꿔 보거나 다른 조로 해 보세요.'}</p></div>`}
 /* 내 즉흥 다시 듣기: 마이크를 녹음해 두고, 같은 반주를 같은 박자에 다시 깔아서 함께 들려줘요(기기 메모리에만, 새로 하면 바뀜) */
 function imRecStart(){IM.mr=null;if(!micStream||!window.MediaRecorder)return;try{const ch=[],mr=new MediaRecorder(micStream);mr.ondataavailable=e=>{if(e.data&&e.data.size)ch.push(e.data)};
   mr.onstop=()=>{if(!mr._keep||!ch.length)return;if(IM.rec&&IM.rec.url)URL.revokeObjectURL(IM.rec.url);const blob=new Blob(ch,{type:mr.mimeType||'audio/webm'});
