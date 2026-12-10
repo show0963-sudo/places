@@ -217,7 +217,7 @@ function renderToday(){
     ${linkTodayCard()}
     ${roomCard()}
   </div></div>`;
-  bindRoomCard(v); chlLoad(); bindRoutines(v, plan); $$('[data-mob]',v).forEach(b => b.onclick = () => mobRun(b.dataset.mob)); $$('[data-br]',v).forEach(b => b.onclick = () => brRun(b.dataset.br)); $$('[data-sn]',v).forEach(b => b.onclick = () => snRun(b.dataset.sn)); $$('[data-rp]',v).forEach(b => b.onclick = () => rpRun(b.dataset.rp)); $$('[data-bs]',v).forEach(b => b.onclick = () => bsRun(b.dataset.bs)); { const tt=$('.tool-tabs .on',v); tt && (tt.parentNode.scrollLeft=Math.max(0, tt.offsetLeft-tt.parentNode.offsetLeft-40)); } $$('[data-tool]',v).forEach(b => b.onclick = () => { settings.toolTab=b.dataset.tool; saveSettings(); const y=window.scrollY; renderToday(); window.scrollTo(0, y); }); $$('[data-pk]',v).forEach(b => b.onclick = () => pkRun(b.dataset.pk)); $$('[data-gt]',v).forEach(b => b.onclick = () => gtRun(b.dataset.gt)); $$('[data-jp]',v).forEach(b => b.onclick = () => jpRun()); $$('[data-ag]',v).forEach(b => b.onclick = () => b.dataset.ag==='react'?rtRun():agRun(b.dataset.ag)); bindChal(v);
+  bindRoomCard(v); chlLoad(); bindRoutines(v, plan); $$('[data-mob]',v).forEach(b => b.onclick = () => mobRun(b.dataset.mob)); $$('[data-br]',v).forEach(b => b.onclick = () => brRun(b.dataset.br)); $$('[data-sn]',v).forEach(b => b.onclick = () => snRun(b.dataset.sn)); $$('[data-rp]',v).forEach(b => b.onclick = () => rpRun(b.dataset.rp)); $$('[data-bs]',v).forEach(b => b.onclick = () => bsRun(b.dataset.bs)); { const tt=$('.tool-tabs .on',v); tt && (tt.parentNode.scrollLeft=Math.max(0, tt.offsetLeft-tt.parentNode.offsetLeft-40)); } $$('[data-tool]',v).forEach(b => b.onclick = () => { settings.toolTab=b.dataset.tool; saveSettings(); const y=window.scrollY; renderToday(); window.scrollTo(0, y); }); $$('[data-pk]',v).forEach(b => b.onclick = () => pkRun(b.dataset.pk)); $$('[data-gt]',v).forEach(b => b.onclick = () => gtRun(b.dataset.gt)); $$('[data-rom]',v).forEach(b => b.onclick = () => romRun(...b.dataset.rom.split(':'))); $$('[data-jp]',v).forEach(b => b.onclick = () => jpRun()); $$('[data-ag]',v).forEach(b => b.onclick = () => b.dataset.ag==='react'?rtRun():agRun(b.dataset.ag)); bindChal(v);
   $('#startBtn',v).onclick = () => startSession(plan);
   $('#emomBtn',v) && ($('#emomBtn',v).onclick = openEmom);
   $('#warmBtn',v) && ($('#warmBtn',v).onclick = () => warmUp(plan, () => ($('#goBtn')||$('#startBtn')).click()));
@@ -1900,7 +1900,7 @@ function ppgRun(onDone){ if(ppgState) return; const el=document.createElement('d
   el.addEventListener('click', ev => { const b=ev.target.closest('[data-pq]'); if(!b) return; if(b.dataset.pq==='x') return close(); if(b.dataset.pq==='go'){ b.disabled=true; start(); } }); }
 window.__ppg={bpm:ppgBpm, st:() => ppgState};
 /* ---------- 폰 도구함: 폰 센서·마이크로 하는 도구 5가지를 한 카드에 모아 고르기(settings.toolTab) ---------- */
-const TOOLS=[['sn','📱','횟수 세기',() => snCardHtml()],['rp','🪢','줄넘기',() => rpCardHtml()],['bs','🦩','균형',() => bsCardHtml()],['ag','👣','민첩성',() => agCardHtml()],['jp','⤒','점프',() => jpCardHtml()],['pk','🧱','플랭크',() => pkCardHtml()],['gt','🚶','걸음 리듬',() => gtCardHtml()]];
+const TOOLS=[['sn','📱','횟수 세기',() => snCardHtml()],['rp','🪢','줄넘기',() => rpCardHtml()],['bs','🦩','균형',() => bsCardHtml()],['ag','👣','민첩성',() => agCardHtml()],['jp','⤒','점프',() => jpCardHtml()],['pk','🧱','플랭크',() => pkCardHtml()],['gt','🚶','걸음 리듬',() => gtCardHtml()],['rom','📐','가동 범위',() => romCardHtml()]];
 function toolsHtml(){ const k=TOOLS.some(t => t[0]===settings.toolTab)?settings.toolTab:'sn', cur=TOOLS.find(t => t[0]===k);
   let inner=''; try{ inner=cur[3]()||''; }catch(er){ inner=''; }
   inner=inner.replace(/^<div class="card /, '<div class="tool-body ');
@@ -2007,6 +2007,51 @@ function gtRun(mode){ if(gtState) return; mode=GT_MODES[mode]?mode:'walk'; const
   el.addEventListener('click', ev => { const b=ev.target.closest('[data-gq]'); if(!b) return; const a=b.dataset.gq; if(a==='x') return close(); if(a==='go'){ b.disabled=true; start(); } });
   draw(); }
 window.__gt={st:() => gtState, stats:gtStats, det:gtDetector};
+/* ---------- 가동 범위 재기: 폰을 팔·다리에 대고 시작 자세 기울기를 기준으로 끝까지 움직여 0.4초 버틴 가장 큰 각도. gym.rom {k:{L,R,t,h[{t,s,v}]}} ---------- */
+const ROM=[
+  {k:'shf', n:'어깨 앞으로 올리기', put:'폰을 위팔 바깥쪽에 화면이 밖으로 오게 대고, 팔을 몸통 옆에 내린 채 시작해요. 팔꿈치를 펴고 앞으로 머리 위까지 올려요.', norm:180, ok:160, tip:'벽에 손을 짚고 가슴을 내리는 어깨 스트레칭, 폼롤러 위 등 펴기를 해 보세요.'},
+  {k:'sha', n:'어깨 옆으로 올리기', put:'폰을 위팔 바깥쪽에 대고, 팔을 몸통 옆에 내린 채 시작해요. 손바닥을 위로 돌려 옆으로 머리 위까지 올려요.', norm:180, ok:160, tip:'문틀 가슴 스트레칭, 옆구리 늘리기를 해 보세요.'},
+  {k:'slr', n:'누워서 다리 들기', put:'바르게 누워 폰을 허벅지 위(무릎 바로 위)에 올리고 시작해요. 무릎을 편 채 다리를 천천히 들어요.', norm:90, ok:70, tip:'햄스트링(허벅지 뒤)이 짧아요. 수건을 발에 걸고 누워서 다리 당기기를 매일 30초씩 해 보세요.'},
+  {k:'knf', n:'엎드려 무릎 굽히기', put:'엎드려 폰을 종아리(정강이 뒤) 위에 올리고 시작해요. 발뒤꿈치를 엉덩이 쪽으로 굽혀요.', norm:135, ok:120, tip:'허벅지 앞이 짧아요. 선 채 발목 잡고 허벅지 앞 늘리기를 해 보세요.'},
+  {k:'ank', n:'발목 굽히기 (무릎 앞으로)', put:'폰을 정강이 앞에 세로로 대고 똑바로 서서 시작해요. 뒤꿈치를 바닥에 붙인 채 무릎을 앞으로 밀어요.', norm:45, ok:35, tip:'발목이 뻣뻣하면 스쿼트 때 뒤꿈치가 들려요. 벽 앞 무릎 밀기·종아리 늘리기를 해 보세요.'}];
+const romSide=x => x==='L'?'왼쪽':'오른쪽';
+function romCardHtml(){ const r=LS.get('rom',{});
+  const row=t => { const d=r[t.k]||{}, cell=sd => { const v=d[sd]; return `<button class="rom-cell ${v==null?'':v>=t.ok?'ok':'low'}" data-rom="${t.k}:${sd}"><small>${romSide(sd)}</small><b>${v==null?'재기':v+'°'}</b></button>`; };
+    const diff=d.L!=null&&d.R!=null?Math.abs(d.L-d.R):0;
+    return `<div class="rom-row"><div class="rom-name"><b>${t.n}</b><small>보통 ${t.ok}~${t.norm}°${diff>=10?` · <span class="warn-t">좌우 ${diff}° 차이</span>`:''}</small></div>${cell('L')}${cell('R')}</div>`; };
+  const low=ROM.filter(t => { const d=r[t.k]||{}; return [d.L,d.R].some(v => v!=null&&v<t.ok); });
+  return `<div class="card rom-card"><h2>가동 범위 재기 ${tip('폰의 기울기 센서로 관절이 얼마나 움직이는지 재요(각도기처럼). 시작 자세에서 폰을 몸에 대고 가만히 있으면 기준을 잡고, 천천히 끝까지 움직여 0.4초 버틴 가장 큰 각도를 남겨요. 통증이 있으면 거기서 멈춰요. 보통 범위는 성인의 대략적인 참고값이에요.')}</h2>
+    <p class="sub" style="margin:-4px 0 10px">칸을 눌러 왼쪽·오른쪽을 따로 재요</p>
+    <div class="rom-list">${ROM.map(row).join('')}</div>
+    ${low.length?`<p class="small rom-tip">${esc(low.slice(0,2).map(t => `${t.n}: ${t.tip}`).join(' '))}</p>`:''}</div>`; }
+let romState=null;
+function romRun(k, side){ if(romState) return; const T=ROM.find(t => t.k===k); if(!T) return; side=side==='R'?'R':'L';
+  const el=document.createElement('div'); el.className='ivl sn rom'; el.setAttribute('role','dialog'); el.setAttribute('aria-label','가동 범위 재기'); document.body.appendChild(el); document.documentElement.classList.add('nr-hide');
+  const st=romState={el, ph:'idle', g:null, base:null, buf:[], cd:0, h:null, wl:null, ang:0, best:0, win:[], stillT:0};
+  const close=() => { clearInterval(st.cd); st.h && window.removeEventListener('devicemotion', st.h); st.wl && st.wl.release().catch(()=>{}); el.remove(); romState=null; document.documentElement.classList.remove('nr-hide'); try{ speechSynthesis.cancel(); }catch(er){} };
+  const draw=() => { el.innerHTML=`<header class="ivl-top"><button class="icon-btn" data-rq="x" aria-label="닫기">✕</button><b>${T.n} · ${romSide(side)}</b><span class="ivl-tot">보통 ${T.ok}~${T.norm}°</span></header>
+      <div class="sn-main"><p class="sn-hold" id="romMsg">${st.ph==='idle'?esc(T.put):st.ph==='base'?'시작 자세로 가만히…':'천천히 끝까지 움직이고 잠깐 버텨요'}</p>
+        <svg class="rom-arc" viewBox="-110 -110 220 220" aria-hidden="true"><circle r="96" fill="none" stroke="rgba(255,255,255,.12)" stroke-width="10"/><path id="romArc" fill="none" stroke="var(--accent)" stroke-width="10" stroke-linecap="round" d=""/><path id="romOk" fill="none" stroke="rgba(52,199,89,.55)" stroke-width="3" d="${romArcD(T.ok,104,T.norm,T.norm*1.1)}"/></svg>
+        <b class="sn-n" id="romA">${st.ph==='run'?Math.round(st.ang)+'°':'-'}</b><small id="romB">${st.ph==='run'?`가장 크게 ${st.best}°`:''}</small></div>
+      <div class="ivl-foot">${st.ph==='idle'?`<button class="btn primary" data-rq="go">${ico('play')}시작 (3초 뒤)</button>`:st.ph==='run'?`<button class="btn primary" data-rq="save">${ico('check')}끝내고 저장</button>`:''}</div>`; };
+  const save=() => { const v=st.best; close(); if(v<5){ toast('움직임이 너무 작아요. 다시 재 봐요'); return; }
+    const r=LS.get('rom',{}), d=r[k]||{h:[]}; const prev=d[side]; d[side]=v; d.t=Date.now(); d.h=[{t:Date.now(), s:side, v}, ...(d.h||[])].slice(0,20); r[k]=d; LS.set('rom', r);
+    try{ gymBadges(); }catch(er){} render(); toast(`${T.n} ${romSide(side)} ${v}°${prev!=null?` · 지난번 ${prev}°`:''}${v>=T.ok?' · 보통 범위예요':' · 조금 뻣뻣해요'}`); };
+  const onMotion=ev => { const a=ev.accelerationIncludingGravity; if(!a||a.x==null) return; const v=[a.x,a.y||0,a.z||0]; if(!st.g) st.g=v.slice(); for(let i=0;i<3;i++) st.g[i]+=(v[i]-st.g[i])*.2; const now=performance.now();
+    if(st.ph==='base'){ st.buf.push(st.g.slice()); if(st.buf.length>30) st.buf.shift(); const m=st.buf.length>=20&&st.buf.every(x => pkAngle(x, st.buf[0])<2);
+      if(m){ st.base=st.buf.slice(-10).reduce((s,x) => s.map((y,i) => y+x[i]/10),[0,0,0]); st.ph='run'; st.best=0; st.win=[]; try{ ivSay('좋아요. 천천히 끝까지'); }catch(er){} draw(); } return; }
+    if(st.ph!=='run') return; st.ang=pkAngle(st.g, st.base); st.win.push([now, st.ang]); while(st.win.length && now-st.win[0][0]>400) st.win.shift();
+    if(st.win.length>=5 && now-st.win[0][0]>300){ const held=Math.round(Math.min(...st.win.map(x => x[1]))); if(held>st.best){ st.best=held; } }
+    const A=$('#romA',el), B=$('#romB',el), arc=$('#romArc',el); A && (A.textContent=Math.round(st.ang)+'°'); B && (B.textContent=`가장 크게 ${st.best}°`); arc && arc.setAttribute('d', romArcD(0,96,Math.min(T.norm*1.1, st.ang), T.norm*1.1)); };
+  const start=async () => { try{ if(window.DeviceMotionEvent && typeof DeviceMotionEvent.requestPermission==='function'){ const r=await Promise.race([DeviceMotionEvent.requestPermission(), new Promise(ok => setTimeout(() => ok('granted'), 2500))]); if(r==='denied'){ toast('움직임 센서 권한이 꺼져 있어요. 브라우저 설정에서 허용해 주세요'); $$('[data-rq="go"]',el).forEach(x => x.disabled=false); return; } } }catch(er){}
+    st.h=onMotion; window.addEventListener('devicemotion', st.h); try{ navigator.wakeLock && navigator.wakeLock.request('screen').then(w => st.wl=w).catch(()=>{}); }catch(er){}
+    let cd=3; try{ ivSay('시작 자세로 폰을 대요'); }catch(er){}
+    st.cd=setInterval(() => { if(romState!==st) return clearInterval(st.cd); cd--; const A=$('#romA',el); A && (A.textContent=cd>0?cd:'…'); if(cd>0) return; clearInterval(st.cd); st.ph='base'; st.buf=[]; draw();
+      setTimeout(() => { if(romState===st && st.ph==='base' && !st.buf.length){ const m=$('#romMsg',el); m && (m.textContent='움직임 센서 신호가 없어요. 폰에서 열어 주세요'); } }, 2500); }, 1000); };
+  el.addEventListener('click', ev => { const b=ev.target.closest('[data-rq]'); if(!b) return; const a=b.dataset.rq; if(a==='x') return close(); if(a==='save') return save(); if(a==='go'){ b.disabled=true; start(); } });
+  draw(); }
+function romArcD(a0, R, a1, full){ full=full||a1; const sc=270/Math.max(full,1), p=d => { const t=(-225+d*sc)*Math.PI/180; return `${(R*Math.cos(t)).toFixed(1)} ${(R*Math.sin(t)).toFixed(1)}`; }; if(a1-a0<.5) return ''; return `M ${p(a0)} A ${R} ${R} 0 ${(a1-a0)*sc>180?1:0} 1 ${p(a1)}`; }
+window.__rom={st:() => romState};
 /* ---------- 몸 변화 사진: IndexedDB(gym-photos)에만 저장, 긴 변 1000px JPEG로 줄여요. 처음↔최근 밀어서 비교 ---------- */
 const PH={db:null};
 function phDb(){ if(PH.db) return Promise.resolve(PH.db); return new Promise((ok, no) => { const r=indexedDB.open('gym-photos', 1); r.onupgradeneeded=() => r.result.createObjectStore('p', {keyPath:'id'}); r.onsuccess=() => { PH.db=r.result; ok(PH.db); }; r.onerror=() => no(r.error); }); }
@@ -2085,6 +2130,7 @@ const GYM_BADGES=[
   {id:'jump40', g:'뛰', n:'용수철 다리', d:'제자리 점프 40cm 넘기기', ok:() => (LS.get('jump',{best:0}).best||0)>=40, p:() => [Math.min(40, Math.round(LS.get('jump',{best:0}).best||0)), 40]},
   {id:'ppg5', g:'맥', n:'손끝 심박', d:'카메라로 심박 5번 재기', ok:() => (LS.get('ppg',{n:0}).n||0)>=5, p:() => [Math.min(5, LS.get('ppg',{n:0}).n||0), 5]},
   {id:'gait5', g:'걸', n:'리듬 있는 걸음', d:'걸음 리듬을 5번 재기', ok:() => (LS.get('gait',{n:0}).n||0)>=5, p:() => [Math.min(5, LS.get('gait',{n:0}).n||0), 5]},
+  {id:'rom5', g:'각', n:'몸 구석구석', d:'가동 범위 다섯 가지를 양쪽 모두 재기', ok:() => { const r=LS.get('rom',{}); return ['shf','sha','slr','knf','ank'].every(k => r[k]&&r[k].L!=null&&r[k].R!=null); }, p:() => { const r=LS.get('rom',{}); return [['shf','sha','slr','knf','ank'].filter(k => r[k]&&r[k].L!=null&&r[k].R!=null).length, 5]; }},
   {id:'plank120', g:'판', n:'흔들림 없는 판자', d:'폰 플랭크 코치로 2분 버티기', ok:() => (LS.get('plankc',{best:0}).best||0)>=120, p:() => [Math.min(120, LS.get('plankc',{best:0}).best||0), 120]},
   {id:'mob10', g:'풀', n:'유연한 하루', d:'몸 풀기 코스 10번', ok:() => Object.values(LS.get('mob',{})).reduce((a,b) => a+b,0)>=10, p:() => [Object.values(LS.get('mob',{})).reduce((a,b) => a+b,0), 10]},
   {id:'lvmid', g:'중', n:'중급 근력', d:'근력 수준에서 중급 하나 이상', ok:() => Object.keys(LV_STD).some(k => { const x=lvFor(k); return x&&!x.none&&x.i>=2; })},
