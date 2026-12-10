@@ -16,6 +16,7 @@
 <script src="config.js"></script>
 <script src="../shared/nook-link.js"></script>
 <script src="../shared/sharecard.js" defer></script>
+<script src="../shared/nook-badges.js"></script>
 <script src="../shared/nook-home.js"></script>
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css">
 <style>
@@ -820,6 +821,7 @@ body:not(.inst-piano) .fx-piano{display:none}body:not(.inst-fret) .fx-fret{displ
     </div>
   </div>
   <div class="card mo-card" id="moCard" style="margin-top:12px"></div>
+  <div class="card" style="margin-top:12px"><h2>배지</h2><div id="nbBody"></div></div>
   <div class="card" style="margin-top:12px">
     <h2>주간 계획</h2>
     <div class="row">
@@ -2326,8 +2328,30 @@ function renderCalDay(){const box=$('#calDay');if(!box)return;const k=calSel,[y,
     ${rows.length?`<ul>${rows.map(r=>`<li>${esc(r.n)} ${r.sm+1}~${r.em+1}마디 · ${r.c}판 · 최고 ${r.b}점</li>`).join('')}</ul>`:''}
     <textarea id="calNote" maxlength="600" placeholder="오늘 연습 메모: 잘된 점, 고칠 점, 선생님 말씀…">${esc(NOTES[k]||'')}</textarea>`;
   let tm=null;$('#calNote').oninput=e=>{clearTimeout(tm);tm=setTimeout(()=>{const v=e.target.value.trim();if(v)NOTES[k]=v;else delete NOTES[k];LS.set('notes',NOTES);const c=$(`[data-cd="${k}"]`);if(c)c.classList.toggle('nt',!!v)},400)}}
+/* ---------- 배지: shared/nook-badges.js, 받은 날은 vp.badges ---------- */
+const vDays=()=>Object.values(practiceLog).filter(x=>x>=60).length,vMin=()=>Math.round(Object.values(practiceLog).reduce((a,b)=>a+b,0)/60),vBest=()=>takes.reduce((a,t)=>Math.max(a,t.score||0),0),vPieces=()=>new Set(takes.map(t=>t.pid)).size;
+const VP_BADGES=[
+  {id:'first',g:'1',n:'첫 채점',d:'채점 연주 한 판',ok:()=>takes.length>0},
+  {id:'t50',g:'50',n:'50판',d:'채점 연주 50판',ok:()=>takes.length>=50,p:()=>[takes.length,50]},
+  {id:'t200',g:'200',n:'200판',d:'채점 연주 200판',ok:()=>takes.length>=200,p:()=>[takes.length,200]},
+  {id:'s90',g:'90',n:'90점',d:'한 판 90점 넘기기',ok:()=>vBest()>=90,p:()=>[vBest(),90]},
+  {id:'s100',g:'100',n:'완벽한 연주',d:'한 판 100점',ok:()=>vBest()>=100,p:()=>[vBest(),100]},
+  {id:'d10',g:'10',n:'열흘 연습',d:'1분 넘게 연습한 날 10일',ok:()=>vDays()>=10,p:()=>[vDays(),10]},
+  {id:'d30',g:'30',n:'한 달치 연습',d:'연습한 날 30일',ok:()=>vDays()>=30,p:()=>[vDays(),30]},
+  {id:'d100',g:'100',n:'백일 연습',d:'연습한 날 100일',ok:()=>vDays()>=100,p:()=>[vDays(),100]},
+  {id:'st7',g:'7',n:'한 주 연속',d:'연속 연습 7일',ok:()=>streakDays()>=7,p:()=>[streakDays(),7]},
+  {id:'st30',g:'30',n:'한 달 연속',d:'연속 연습 30일',ok:()=>streakDays()>=30,p:()=>[streakDays(),30]},
+  {id:'m1k',g:'분',n:'천 분 연습',d:'모은 연습 1,000분',ok:()=>vMin()>=1000,p:()=>[vMin(),1000]},
+  {id:'pc5',g:'곡',n:'다섯 곡',d:'다섯 곡을 채점해요',ok:()=>vPieces()>=5,p:()=>[vPieces(),5]},
+  {id:'metro',g:'♩',n:'박자 러너',d:'메트로놈 러너 한 판',ok:()=>Object.values(LS.get('metroLog',{})).some(x=>x&&x.plays>0)},
+  {id:'goal',g:'목',n:'목표 완주',d:'이번 주 내 목표 모두 채우기',ok:()=>LS.get('wgWeeks',0)>=1},
+  {id:'goal4',g:'목',n:'한 달 완주',d:'주간 목표 4주 완주',ok:()=>LS.get('wgWeeks',0)>=4,p:()=>[LS.get('wgWeeks',0),4]},
+  {id:'note',g:'메',n:'연습 일지',d:'메모 남긴 날 5일',ok:()=>Object.keys(LS.get('notes',{})).length>=5,p:()=>[Object.keys(LS.get('notes',{})).length,5]},
+  {id:'lgup',g:'↑',n:'승급',d:'연습 리그에서 한 단계 올라가요',ok:()=>(plState().hist||[]).some(h=>h.move>0)}
+];
+function vpBadges(){if(!window.NookBadges)return;const f=NookBadges.check('vp.badges',VP_BADGES);if(f.length)toast(f.length>1?`배지 ${f.length}개를 받았어요: ${f.map(b=>b.n).join(', ')}`:`배지를 받았어요: ${f[0].n}`,3500);const b=$('#nbBody');if(b)b.innerHTML=NookBadges.html('vp.badges',VP_BADGES)}
 function renderPlan(){
-  renderRoutine();try{renderMonth()}catch(e){console.warn('month',e)}
+  renderRoutine();try{vpBadges()}catch(e){console.warn('badges',e)}try{renderMonth()}catch(e){console.warn('month',e)}
   const tk=todayKey(),min=Math.round((practiceLog[tk]||0)/60);$('#todayMin').textContent=min+'분';$('#goalMin').value=settings.goalMin;
   $('#goalFill').style.width=Math.min(100,min/settings.goalMin*100)+'%';$('#streak').textContent=streakDays();
   const dow=new Date().getDay(),done=planDone[tk]||{};const today=plans.filter(p=>p.days.includes(dow));
@@ -2907,7 +2931,7 @@ function renderHome(){renderWeek();const tk=todayKey(),min=Math.round((practiceL
   const last=takes.slice(-5).reverse();
   $('#hmTakes').innerHTML=last.length?`<table class="rank"><thead><tr><th>곡</th><th class="hide-s">구간</th><th class="num">점수</th><th class="hide-s">날짜</th></tr></thead><tbody>${last.map(t=>`<tr><td>${esc(t.pname)}</td><td class="hide-s">${t.sm+1}~${t.em+1}마디</td><td class="num">${t.score}</td><td class="hide-s">${kst(t.t)}</td></tr>`).join('')}</tbody></table>`
     :'<div class="empty">아직 채점 기록이 없어요.<br><span class="hint">녹음·채점을 켜고 한 판 쳐 보세요.</span></div>';
-  renderHomeRank();renderChl();try{renderGoals()}catch(e){console.warn('goals',e)}}
+  renderHomeRank();renderChl();try{renderGoals()}catch(e){console.warn('goals',e)}try{vpBadges()}catch(e){}}
 async function renderHomeRank(){const box=$('#hmRank');
   if(!sbOn()){box.innerHTML='<div class="empty">랭킹 서버를 준비하고 있어요</div>';return}
   const u=await sbUser();if(!u){box.innerHTML='<div class="empty">로그인하면 내 기록과 순위가 여기 보여요<br><button id="hmLogin" style="margin-top:10px">구글로 로그인하기</button></div>';$('#hmLogin').onclick=sbLogin;return}
