@@ -943,6 +943,15 @@ body:not(.inst-piano) .fx-piano{display:none}body:not(.inst-fret) .fx-fret{displ
     </div>
     <div class="row"><select id="mmLvl" aria-label="난이도"><option value="easy">쉬움 · 화음 진행</option><option value="mid">보통 · 선율만</option><option value="hard">어려움 · 같은 으뜸음</option></select><button id="mmBtn" class="primary">시작</button></div>
     <div class="tiles" id="mmStats" style="margin-top:10px"></div>
+    <h3 style="margin:16px 0 4px">빠르기·셈여림 변화 듣기</h3>
+    <p class="hint" data-help="같은 선율이 되풀이되는 동안 점점 빨라지는지(accelerando), 느려지는지(ritardando), 커지는지(crescendo), 작아지는지(decrescendo), 그대로인지 골라요. 합주에서 남의 흐름을 알아채는 귀를 길러요. 어려움일수록 변화가 작아요.">선율이 점점 빨라지는지, 느려지는지, 커지는지, 작아지는지 골라요.</p>
+    <div class="ear-play" id="tdPlay" hidden>
+      <div class="ear-q"><span id="tdN">1 / 10</span><b id="tdScore">0점</b></div>
+      <div class="iv-ans" id="tdAns"><button data-td="acc">⏩ 점점 빠르게</button><button data-td="rit">⏪ 점점 느리게</button><button data-td="cre">🔊 점점 크게</button><button data-td="dim">🔉 점점 작게</button><button data-td="same">⏺ 그대로</button></div>
+      <div class="row" style="justify-content:center;margin-top:8px"><button id="tdAgain">↻ 다시 듣기</button><span class="hint" id="tdInfo"></span></div>
+    </div>
+    <div class="row"><select id="tdLvl" aria-label="난이도"><option value="easy">쉬움 · 크게 바뀜</option><option value="mid">보통</option><option value="hard">어려움 · 살짝 바뀜</option></select><button id="tdBtn" class="primary">시작</button></div>
+    <div class="tiles" id="tdStats" style="margin-top:10px"></div>
     <h3 style="margin:16px 0 4px">음 이름 기억</h3>
     <p class="hint" data-help="기준음 없이 한 음만 듣고 이름을 골라요. 문제마다 짧은 잡음으로 앞 음의 기억을 지워서, 비교가 아니라 음 자체의 느낌으로 맞히게 해요. 처음엔 내 악기의 개방현 음만 나오고, 한 판에 85점을 넘으면 음이 하나씩 늘어나요. 하루 몇 분씩 꾸준히 하는 게 좋아요.">기준음 없이 한 음을 듣고 이름을 골라요. 12문제, 잘하면 음이 하나씩 늘어요.</p>
     <div class="ear-play" id="apPlay" hidden>
@@ -3167,10 +3176,10 @@ const vDays=()=>Object.values(practiceLog).filter(x=>x>=60).length,vMin=()=>Math
 /* ---------- 귀 훈련: 음정 구별(2번 맞히면 줄이고 틀리면 늘리는 계단식) ---------- */
 const EAR={on:false,n:0,max:24,c:40,ok:0,rev:[],dir:0,q:null,lock:false};
 const earLevel=c=>c<=5?'프로 수준':c<=10?'아주 좋아요':c<=20?'좋은 귀예요':'연습하면 금방 늘어요';
-function earTone(f,t0,dur){const a=ensureAudio(),g=a.createGain(),lp=a.createBiquadFilter();lp.type='lowpass';lp.frequency.value=2600;lp.Q.value=.7;
+function earTone(f,t0,dur,v){v=v==null?1:v;const a=ensureAudio(),g=a.createGain(),lp=a.createBiquadFilter();lp.type='lowpass';lp.frequency.value=2600;lp.Q.value=.7;
   const o1=a.createOscillator(),o2=a.createOscillator();o1.type='sawtooth';o2.type='triangle';o1.frequency.value=f;o2.frequency.value=f;
   const g2=a.createGain();g2.gain.value=.6;o1.connect(lp);o2.connect(g2);g2.connect(lp);lp.connect(g);g.connect(a.destination);
-  g.gain.setValueAtTime(0,t0);g.gain.linearRampToValueAtTime(.16,t0+.06);g.gain.setValueAtTime(.16,t0+dur-.12);g.gain.linearRampToValueAtTime(0,t0+dur);
+  g.gain.setValueAtTime(0,t0);g.gain.linearRampToValueAtTime(.16*v,t0+.06);g.gain.setValueAtTime(.16*v,t0+dur-.12);g.gain.linearRampToValueAtTime(0,t0+dur);
   [o1,o2].forEach(o=>{o.start(t0);o.stop(t0+dur+.02)})}
 function earPlayQ(){const q=EAR.q;if(!q)return;const a=ensureAudio(),t=a.currentTime+.08,f0=settings.aRef*Math.pow(2,(q.m-69)/12),f1=f0*Math.pow(2,q.sign*EAR.c/1200);
   earTone(f0,t,.75);earTone(f1,t+1.0,.75);const d=document.querySelectorAll('#earDots i');d.forEach(x=>x.className='');
@@ -3721,6 +3730,33 @@ $$('#mmAns button').forEach(b=>b.onclick=()=>mmAnswer(b.dataset.mm));
 $('#mmAgain').onclick=()=>{if(MMQ.on&&MMQ.q&&!MMQ.q.done)mmPlayQ()};
 mmShow();
 window.__mm=MMQ;
+/* ---------- 빠르기·셈여림 변화 듣기: 되풀이되는 선율이 점점 빠르게/느리게/크게/작게/그대로인지 고르기, 10문제. vp.earTd {best[lv],hist,days,acc{답:[맞음,전체]}} ---------- */
+const TDQ={on:false,n:0,ok:0,q:null,lock:false,lv:'easy'};
+const TD_LV={easy:{t:.38,d:16},mid:{t:.22,d:10},hard:{t:.12,d:6}},TD_LVN={easy:'쉬움',mid:'보통',hard:'어려움'},TD_NM={acc:'점점 빠르게',rit:'점점 느리게',cre:'점점 크게',dim:'점점 작게',same:'그대로'};
+const TD_MEL=[[0,2,4,7,4,2],[0,4,7,12,7,4],[7,5,4,2,0,2],[0,2,4,5,7,5,4,2]];
+function tdPlayQ(){const q=TDQ.q;if(!q)return;ensureAudio();const a=ac,f=m=>settings.aRef*Math.pow(2,(m-69)/12),L=TD_LV[q.lv],N=16;let t=a.currentTime+.1;
+  for(let i=0;i<N;i++){const p=i/(N-1),ioi=q.ioi*(q.c==='acc'?1/(1+L.t*p*1.6):q.c==='rit'?1+L.t*p*1.6:1),db=q.c==='cre'?-L.d/2+L.d*p:q.c==='dim'?L.d/2-L.d*p:0;
+    earTone(f(q.root+q.mel[i%q.mel.length]),t,Math.min(.5,ioi*.9),.6*Math.pow(10,db/20));t+=ioi}
+  TDQ.lock=true;setTimeout(()=>{TDQ.lock=false},1500)}
+function tdNext(){TDQ.n++;if(TDQ.n>10)return tdEnd();const C=['acc','rit','cre','dim','same'],acc=(LS.get('earTd',{}).acc)||{};
+  const w=C.map(c=>{const r=acc[c];return c==='same'?.7:.6+(r&&r[1]>=3?(1-r[0]/r[1])*1.2:.3)}),sum=w.reduce((x,y)=>x+y,0);let r=Math.random()*sum,c=C[0];for(let i=0;i<C.length;i++){r-=w[i];if(r<=0){c=C[i];break}}
+  TDQ.q={c,lv:TDQ.lv,root:60+Math.floor(Math.random()*7),mel:TD_MEL[Math.floor(Math.random()*TD_MEL.length)],ioi:.24+Math.random()*.1};
+  $('#tdN').textContent=`${TDQ.n} / 10`;$('#tdInfo').textContent='';$$('#tdAns button').forEach(b=>b.classList.remove('ok','no'));tdPlayQ()}
+function tdAnswer(v){if(!TDQ.on||!TDQ.q||TDQ.q.done||TDQ.lock)return;const q=TDQ.q,right=v===q.c;
+  const b=$(`#tdAns [data-td="${v}"]`),rb=$(`#tdAns [data-td="${q.c}"]`);b&&b.classList.add(right?'ok':'no');if(!right&&rb)rb.classList.add('ok');
+  if(right)TDQ.ok++;$('#tdScore').textContent=`${TDQ.ok*10}점`;$('#tdInfo').textContent=right?'맞았어요':`정답은 ${TD_NM[q.c]}`;
+  const h=LS.get('earTd',{best:{},hist:[],days:{},acc:{}});h.acc=h.acc||{};const r=h.acc[q.c]||[0,0];r[1]++;if(right)r[0]++;h.acc[q.c]=r;LS.set('earTd',h);
+  TDQ.q={...q,done:true};setTimeout(()=>{if(TDQ.on){TDQ.q=null;tdNext()}},right?800:1900)}
+function tdEnd(){TDQ.on=false;$('#tdPlay').hidden=true;$('#tdBtn').textContent='다시 하기';const sc=TDQ.ok*10,key=TDQ.lv;
+  const h=LS.get('earTd',{best:{},hist:[],days:{},acc:{}}),tk=todayKey(new Date()),first=!h.days[tk],better=sc>(h.best[key]||0);h.days[tk]=1;h.hist=[{t:Date.now(),lv:key,sc},...h.hist].slice(0,20);if(better)h.best[key]=sc;LS.set('earTd',h);
+  const pts=first?nookAddPoints(3):0;toast(`${sc}점${better&&h.hist.length>1?' · 새 기록!':''}${pts?' · 누크 포인트 +3':''}`);tdShow();vpBadges()}
+function tdShow(){const h=LS.get('earTd',{best:{},hist:[]});if(!h.hist.length){$('#tdStats').innerHTML='';return}const l=h.hist[0],A=Object.entries(h.acc||{}).filter(([,r])=>r[1]>=3).map(([c,r])=>[c,r[0]/r[1]]).sort((x,y)=>x[1]-y[1]);
+  $('#tdStats').innerHTML=`<div class="tile"><b>${l.sc}점</b><span>지난 결과 · ${TD_LVN[l.lv]||''}</span></div><div class="tile"><b>${Object.entries(h.best).map(([k,v])=>`${(TD_LVN[k]||'')[0]} ${v}`).join(' · ')}</b><span>수준별 최고</span></div>${A.length?`<div class="tile"><b>${TD_NM[A[0][0]]}</b><span>가장 헷갈려요 · ${Math.round(A[0][1]*100)}%</span></div>`:''}`}
+$('#tdBtn').onclick=()=>{if(TDQ.on){TDQ.on=false;$('#tdPlay').hidden=true;$('#tdBtn').textContent='시작';return}ensureAudio();
+  Object.assign(TDQ,{on:true,n:0,ok:0,q:null,lock:false,lv:$('#tdLvl').value});$('#tdScore').textContent='0점';$('#tdPlay').hidden=false;$('#tdBtn').textContent='■ 그만하기';tdNext()};
+$$('#tdAns button').forEach(b=>b.onclick=()=>tdAnswer(b.dataset.td));
+$('#tdAgain').onclick=()=>{if(TDQ.on&&TDQ.q&&!TDQ.q.done)tdPlayQ()};
+tdShow();window.__td=TDQ;
 /* ---------- 듣고 따라 연주: 기준음을 들려주고, 마이크로 같은 음을 0.6초 맞추면 점수 ---------- */
 const PM={on:false,n:0,m:0,ph:'',t0:0,hold:0,cs:[],scores:[],raf:0,tm:0,oct:false,last:0};
 function pmPool(){const I=curInst(),lo=I.str[0][1],hi=I.str[I.str.length-1][1],lv=$('#pmLvl').value,maj=[0,2,4,5,7,9,11],out=[];
@@ -5439,6 +5475,7 @@ const SK_EAR=[SK[0],SK[1],SK[2],
   {k:'echo',n:'선율 따라',tab:'tuner',el:'#ecCard',f:()=>skMax('echo'),t:()=>skLast('echo')},
   {k:'rmem',n:'음 기억',tab:'tuner',el:'#rmCard',f:()=>skMax('rmem'),t:()=>skLast('rmem')},
   {k:'earMm',n:'장조·단조',sn:'장·단조',tab:'tuner',el:'#mmBtn',f:()=>skW('earMm',{hard:1,mid:.85,easy:.7},.7),t:()=>skLast('earMm')},
+  {k:'earTd',n:'빠르기·셈여림 듣기',sn:'변화 듣기',tab:'tuner',el:'#tdBtn',f:()=>skW('earTd',{hard:1,mid:.85,easy:.7},.7),t:()=>skLast('earTd')},
   {k:'mtr',n:'박자 맞히기',sn:'박자',tab:'metro',el:'#mtrCard',f:()=>skW('mtr',{hard:1,all:.9,easy:.7},.7),t:()=>skLast('mtr')},
   {k:'impro',n:'즉흥 연주',sn:'즉흥',tab:'tuner',el:'#imCard',f:()=>skMax('impro'),t:()=>skLast('impro')}];
 function skList(){const v=settings.skView;return v==='tech'?SK_TECH.filter(x=>{try{return !x.ok||x.ok()}catch(e){return true}}):v==='ear'?SK_EAR:SK}
@@ -5574,6 +5611,7 @@ const VP_BADGES=[
   {id:'imp80',g:'♫',n:'즉흥 연주가',d:'즉흥 연주 놀이터 80점',ok:()=>(LS.get('impro',{}).best||0)>=80},
   {id:'call80',g:'↔',n:'주고받기',d:'즉흥 주고받기 80점',ok:()=>(LS.get('impro',{}).hist||[]).some(x=>x.mode==='call'&&x.sc>=80)},
   {id:'trans90',g:'⇅',n:'조 옮기기',d:'선율 듣고 따라 하기를 다른 조로 옮겨서 보통 이상 90점',ok:()=>{const b=LS.get('echo',{best:{}}).best||{};return(b['t:mid']||0)>=90||(b['t:hard']||0)>=90}},
+  {id:'td100',g:'↗',n:'흐름을 듣는 귀',d:'빠르기·셈여림 듣기 어려움 100점',ok:()=>((LS.get('earTd',{best:{}}).best||{}).hard||0)>=100},
   {id:'mm100',g:'☀',n:'밝고 어두운 귀',d:'장조·단조 맞히기 어려움 100점',ok:()=>((LS.get('earMm',{best:{}}).best||{}).hard||0)>=100},
   {id:'mt100',g:'♪',n:'변박도 척척',d:'박자 맞히기 어려움(5/4·7/8) 90점',ok:()=>((LS.get('mtr',{best:{}}).best||{}).hard||0)>=90},
   {id:'gap90',g:'♩',n:'몸속 메트로놈',d:'속박자 지키기 평균 90점',ok:()=>LS.get('gap',{}).best>=90},
