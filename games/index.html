@@ -726,6 +726,8 @@ h3{font-size:17px;margin:30px 4px 12px}
       {g:'metronome', t:'모래시계 음표 완벽으로 2번 맞히기', m:st('metrorun.v1', 'sandNotes'), n:2},
       {g:'workshop', t:'버팀목 받침대 3개 부수기', m:st('workshop.v1', 'braces'), n:3},
       {g:'one-stroke', t:'균형 잡힌 길로 방 1곳 정리하기', m:st('onestroke.v1', 'balRooms'), n:1},
+      {g:'starshard', t:'도깨비불 3번 따돌리기', m:st('starshard.save.v1', 'wispDodge'), n:3},
+      {g:'string-echo', t:'좌우가 뒤바뀐 채 2번 버티기', m:st('stringecho.v1', 'invCalm'), n:2},
       {g:'string-echo', t:'오스티나토 딱정벌레의 음표 셋 다 넘기 1번', m:st('stringecho.v1', 'ostDodge'), n:1},
       {g:'one-stroke', t:'처음부터 다시 3번 넘게 하고도 방 1개 끝내기', m:st('onestroke.v1', 'grits'), n:1},
       {g:'string-echo', t:'높은음자리표 자석 2번 밟기', m:st('stringecho.v1', 'clefs'), n:2},
@@ -1032,6 +1034,8 @@ h3{font-size:17px;margin:30px 4px 12px}
       {g:'metronome', t:'모래시계 음표로 3,000점 모으기', m:st('metrorun.v1', 'sandPts'), n:3000},
       {g:'workshop', t:'막기 전에 버팀목 받침대 3개 부수기', m:st('workshop.v1', 'braceNone'), n:3},
       {g:'one-stroke', t:'균형 잡힌 길로 방 3곳 정리하기', m:st('onestroke.v1', 'balRooms'), n:3},
+      {g:'starshard', t:'도깨비불 해골 8마리 쓰러뜨리기', m:st('starshard.save.v1', 'wisps'), n:8},
+      {g:'string-echo', t:'전위 거울새 6마리 물리치기', m:st('stringecho.v1', 'inverts'), n:6},
       {g:'string-echo', t:'오스티나토 딱정벌레 5마리 쓰러뜨리기', m:st('stringecho.v1', 'osts'), n:5},
       {g:'one-stroke', t:'끈기로 방 3개 끝내기', m:st('onestroke.v1', 'grits'), n:3},
       {g:'one-stroke', t:'먼지 다시 쌓인 방 6개 털기', m:st('onestroke.v1', 'dustRooms'), n:6},
@@ -1359,6 +1363,8 @@ h3{font-size:17px;margin:30px 4px 12px}
   (function(){
     const box = document.getElementById('news'); if(!box) return;
     const NEWS = [
+      {id:565, g:'string-echo', ic:'🎻', t:'새 적: 전위 거울새', d:'무대 1~4에 나와요. 울음소리를 들으면 2.5초 동안 좌우 방향키가 뒤바뀌어요. 다치지 않고 버티면 업적이 있어요.'},
+      {id:564, g:'starshard', ic:'🔵', t:'새 적: 도깨비불 해골', d:'섬 3·4·5에 나와요. 4초 동안 나를 쫓는 도깨비불을 날려요. 계속 달려 따돌리거나 구르기로 터뜨려요.'},
       {id:563, g:'workshop', ic:'🪵', t:'새 적: 버팀목 받침대', d:'목공방·타일방에 나와요. 둘레 2칸 안 동료를 받쳐 받는 피해를 40% 줄여요. 점선으로 이어진 적이 보이면 받침대부터 부숴요.'},
       {id:562, g:'one-stroke', ic:'⚖️', t:'새 기록: 균형 잡힌 길', d:'16칸 넘는 방을 왼쪽·오른쪽으로 꺾은 수가 똑같은 길로 정리하면 방마다 한 번 기록돼요. 2방마다 힌트 +1.'},
       {id:561, g:'metronome', ic:'⏳', t:'새 음표: 모래시계 음표', d:'앞 음표와 오래 떨어져 올수록 완벽 점수가 커져요(1초에 1,000점, 최대 1,500). 쉬는 박자를 세며 차분히 기다려 보세요.'},
