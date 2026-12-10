@@ -36,9 +36,9 @@ export const ACT = {
   8: { name: '하늘 정원', grass: 0xa8d890, grass2: 0x94c87e, sky: [0x3a7ad8, 0xdff2ff], fog: 0xcfe6f8, key: 0xfff6e0, fill: 0x8ab8f0, table: 0x000000, edge: 0xffffff, outer: 0xffffff, tree: 0x6ab878, quick: 0x7a9a6a,
        decor: ['windmill_yellow', 'building_home_A_blue', 'flag_blue', 'building_tower_A_red'], treeK: 0.1,
        tuft: [0x7fc870, 0x9ad880], bloom: [0xff8aa8, 0xfff07a, 0xffffff, 0x9ad8ff], mote: { col: 0xffffff, rise: 0.06, drift: 0.6, n: 70, size: 0.14 }, hemi: [0xf4fbff, 0x7aa0c8, 1.25], rimC: 0xfff0c8, exp: 1.05, sky8: true },
-  11: { name: '거울 숲', grass: 0xa8c0b0, grass2: 0x98b2a4, sky: [0x2a2a5a, 0xd8c8f0], fog: 0xc8c0e8, key: 0xf4f0ff, fill: 0x9a8ae0, table: 0x1c1a2a, edge: 0xe8e4f4, outer: 0x6a6a90, tree: 0x9ab8c8, quick: 0x7a8a8a,
+  11: { name: '거울 숲', grass: 0x84b29e, grass2: 0x74a490, sky: [0x2a2a5a, 0xd8c8f0], fog: 0xc8c0e8, key: 0xf4f0ff, fill: 0x9a8ae0, table: 0x1c1a2a, edge: 0xe8e4f4, outer: 0x6a6a90, tree: 0x9ab8c8, quick: 0x7a8a8a,
        decor: ['building_church_red', 'building_tower_A_red', 'flag_blue', 'building_home_A_blue', 'building_well_blue'], treeK: 0.22,
-       tuft: [0x9ab8b0, 0xb8d0c8], bloom: [0xd8c8ff, 0xffffff, 0x9fe8ff], mote: { col: 0xe8e0ff, rise: 0.12, drift: 0.25, n: 90, size: 0.1, blink: true }, hemi: [0xf0ecff, 0x5a5a80, 1.2], rimC: 0xd8c8ff, exp: 1.05 },
+       tuft: [0x9ab8b0, 0xb8d0c8], bloom: [0xd8c8ff, 0xffffff, 0x9fe8ff], mote: { col: 0xe8e0ff, rise: 0.12, drift: 0.25, n: 90, size: 0.1, blink: true }, hemi: [0xf0ecff, 0x5a5a80, 1.2], rimC: 0xd8c8ff, exp: 1.05, glass: true },
   10: { name: '별바다 항구', grass: 0x8fae9a, grass2: 0x7f9e8c, sky: [0x080c28, 0x3a4c8e], fog: 0x26345e, key: 0xdfe6ff, fill: 0x5a7ad8, table: 0x121828, edge: 0xc8d4ec, outer: 0x1a2848, tree: 0x4a7a6a, quick: 0x5a6a5a,
        decor: ['building_watermill_green', 'building_tower_A_red', 'barrel', 'crate_A_big', 'flag_blue'], treeK: 0.06,
        tuft: [0x6a9a80, 0x7fae90], bloom: [0xbfe0ff, 0xfff0a0, 0xffffff], mote: { col: 0xcfe4ff, rise: 0.05, drift: 0.3, n: 90, size: 0.11, blink: true }, hemi: [0xd8e4ff, 0x2a3a5a, 1.2], rimC: 0x9fc8ff, exp: 1.06, harbor: true },
@@ -391,6 +391,11 @@ export function buildBoard(battle, actNo = 1, seed = 3){
 const _tuftGeo = (() => { const g = new THREE.ConeGeometry(0.07, 0.26, 4, 1); g.translate(0, 0.13, 0); return g; })();
 const _bloomGeo = (() => { const g = new THREE.IcosahedronGeometry(0.06, 0); g.translate(0, 0.16, 0); return g; })();
 const _pebGeo = new THREE.DodecahedronGeometry(0.08, 0);
+const _mossGeo = (() => { const g = new THREE.CylinderGeometry(0.2, 0.24, 0.05, 7); g.translate(0, 0.02, 0); return g; })();
+const _stemGeo = (() => { const g = new THREE.CylinderGeometry(0.012, 0.016, 0.34, 4); g.translate(0, 0.17, 0); return g; })();
+const _glassFlGeo = (() => { const parts = []; for(let i = 0; i < 5; i++){ const a = i / 5 * Math.PI * 2; const o = new THREE.OctahedronGeometry(0.07, 0); o.scale(0.5, 1.4, 0.5); o.rotateZ(0.9); o.rotateY(a); o.translate(Math.cos(a) * 0.06, 0.36, -Math.sin(a) * 0.06); parts.push(o.toNonIndexed()); } const c = new THREE.OctahedronGeometry(0.05, 0).toNonIndexed(); c.translate(0, 0.38, 0); parts.push(c);
+  const pos = []; for(const p of parts) pos.push(...p.attributes.position.array); const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.computeVertexNormals(); return g; })();
+const _shardGeo = (() => { const g = new THREE.ConeGeometry(0.07, 0.42, 3); g.translate(0, 0.16, 0); g.scale(1, 1, 0.3); return g; })();
 let _mote = null;
 function moteTex(){ if(_mote) return _mote; const c = document.createElement('canvas'); c.width = c.height = 32; const g = c.getContext('2d'); const r = g.createRadialGradient(16, 16, 0, 16, 16, 16); r.addColorStop(0, 'rgba(255,255,255,1)'); r.addColorStop(.35, 'rgba(255,255,255,.55)'); r.addColorStop(1, 'rgba(255,255,255,0)'); g.fillStyle = r; g.fillRect(0, 0, 32, 32); _mote = new THREE.CanvasTexture(c); return _mote; }
 function boardLife(g, A, tufts, blooms, pebs, minX, maxX, minZ, maxZ){
@@ -401,6 +406,17 @@ function boardLife(g, A, tufts, blooms, pebs, minX, maxX, minZ, maxZ){
   inst(_tuftGeo, tufts, new THREE.MeshStandardMaterial({ roughness: 0.9, flatShading: true }), A.tuft || [0x7fa860], 1);
   inst(_bloomGeo, blooms, new THREE.MeshStandardMaterial({ roughness: 0.6, emissive: 0x222222, flatShading: true }), A.bloom || [0xffffff], 1);
   inst(_pebGeo, pebs, new THREE.MeshStandardMaterial({ roughness: 0.95, flatShading: true }), [0x9a958c, 0x8a857c, 0xb0aaa0], 1);
+  E.glassMat = null;
+  if(A.glass){ // 거울 숲: 은빛 이끼 방석·유리 꽃·땅에 꽂힌 거울 조각
+    const moss = tufts.filter((_, i) => i % 2 === 0).map(([x, y, z, r]) => [x, y + 0.01, z, r]);
+    inst(_mossGeo, moss, new THREE.MeshStandardMaterial({ roughness: 0.5, metalness: 0.2, emissive: 0x30384a, flatShading: true }), [0xdce8ee, 0xc8dcdc, 0xeef2f8, 0xbcd4d0], 1.3);
+    const gm = new THREE.MeshStandardMaterial({ roughness: 0.08, metalness: 0.3, transparent: true, opacity: 0.82, emissive: 0xa890ff, emissiveIntensity: 0.6, flatShading: true });
+    const fl = [...blooms, ...tufts.filter((_, i) => i % 3 === 1)];
+    inst(_stemGeo, fl, new THREE.MeshStandardMaterial({ color: 0xd8e4ec, metalness: 0.3, roughness: 0.3 }), [0xd8e4ec], 1.5);
+    inst(_glassFlGeo, fl, gm, [0xe8dcff, 0xbfe8ff, 0xffffff, 0xd0c0ff], 1.5); E.glassMat = gm;
+    const sh = pebs.map(([x, y, z, r]) => [x, y, z, r]);
+    inst(_shardGeo, sh, new THREE.MeshStandardMaterial({ color: 0xeef2ff, metalness: 0.35, roughness: 0.1, emissive: 0x9a8ae0, emissiveIntensity: 0.45, flatShading: true }), [0xf4f6ff, 0xe4dcff], 1.4);
+  }
   // 떠다니는 입자
   const M = A.mote; E.motes = [];
   if(M){ for(let i = 0; i < M.n; i++){ const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: moteTex(), color: M.col, transparent: true, opacity: 0.7, depthWrite: false, blending: THREE.AdditiveBlending }));
@@ -412,6 +428,7 @@ function boardLife(g, A, tufts, blooms, pebs, minX, maxX, minZ, maxZ){
 }
 export function updateBoardLife(t, dt){
   if(!E.motes || !E.board || !E.board.visible) return;
+  if(E.glassMat) E.glassMat.emissiveIntensity = 0.55 + Math.sin(t * 1.7) * 0.25;
   for(const sp of E.motes){ const u = sp.userData, M = u.M;
     const bz = 1 + (E.blizz || 0) * 4; u.y += M.rise * dt * bz; u.x += M.drift * dt * bz + Math.sin(t * 0.7 + u.ph) * 0.15 * dt; u.z += Math.cos(t * 0.5 + u.ph) * 0.12 * dt;
     if(u.y > 4) u.y = 0.2; if(u.y < 0.12) u.y = 4; if(u.x > u.span[1]) u.x = u.span[0];

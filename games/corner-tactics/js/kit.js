@@ -146,8 +146,24 @@ const B = {
     g.add(mesh(new THREE.ConeGeometry(0.08, 0.26, 6), a, 0, 0.95, 0.5, 0.6, 0, 0)); if(k.big) g.scale.setScalar(1.12); return { bone: 'head', obj: g }; },
   // 얼굴 베일: 눈 아래를 덮는 얇은 천과 이마 장식
   veil: (k) => { const g = new THREE.Group(); const m = new THREE.MeshStandardMaterial({ color: k.c || 0xd8b8e8, transparent: true, opacity: 0.8, side: THREE.DoubleSide, roughness: 0.8 });
-    g.add(mesh(new THREE.CylinderGeometry(0.62, 0.5, 0.5, 18, 1, true, -1.5, 3.0), m, 0, -0.02, 0.02)); g.add(mesh(new THREE.OctahedronGeometry(0.1), glowM(0xffd060), 0, 0.62, 0.55));
-    g.add(mesh(new THREE.TorusGeometry(0.62, 0.03, 5, 20), M(0xd8b040, { metalness: 0.6 }), 0, 0.55, 0, Math.PI / 2)); return { bone: 'head', obj: g }; },
+    g.add(mesh(new THREE.CylinderGeometry(0.6, 0.52, 0.26, 18, 1, true, -1.45, 2.9), m, 0, 0.19, 0.02));
+    for(let i = 0; i < 7; i++){ const a = -1.2 + i * 0.4; g.add(mesh(new THREE.SphereGeometry(0.025, 5, 4), M(k.c2 || 0xf0e0b0, { metalness: 0.6 }), Math.sin(a) * 0.53, 0.05, Math.cos(a) * 0.53)); }
+    if(!k.bare){ g.add(mesh(new THREE.OctahedronGeometry(0.1), glowM(0xffd060), 0, 0.62, 0.55));
+      g.add(mesh(new THREE.TorusGeometry(0.62, 0.03, 5, 20), M(0xd8b040, { metalness: 0.6 }), 0, 0.55, 0, Math.PI / 2)); } return { bone: 'head', obj: g }; },
+  // 거울 관: 은 머리띠 이마에 둥근 손거울, 양옆 비녀에 흔들리는 유리 방울
+  mirrorcrown: (k) => { const g = new THREE.Group(); const sv = M(k.c || 0xe4ecf4, { metalness: 0.85, roughness: 0.2 });
+    const glass = new THREE.MeshStandardMaterial({ color: 0xf0f4ff, emissive: k.c2 || 0xbfa8ff, emissiveIntensity: 0.5, metalness: 0.9, roughness: 0.05 });
+    g.add(mesh(new THREE.TorusGeometry(0.56, 0.03, 6, 26), sv, 0, 0.74, -0.02, Math.PI / 2 - 0.2, 0, 0));
+    const fm = new THREE.Group(); fm.position.set(0, 0.9, 0.56); fm.rotation.x = -0.35; fm.scale.setScalar(0.85); g.add(fm);
+    fm.add(mesh(new THREE.TorusGeometry(0.15, 0.03, 6, 20), sv, 0, 0, 0, 0, 0, 0, [1, 1.25, 1])); fm.add(mesh(new THREE.CircleGeometry(0.135, 20), glass, 0, 0, 0.005, 0, 0, 0, [1, 1.25, 1]));
+    for(let i = 0; i < 6; i++){ const a = i / 6 * Math.PI * 2; fm.add(mesh(new THREE.SphereGeometry(0.025, 5, 4), sv, Math.cos(a) * 0.19, Math.sin(a) * 0.23, 0)); }
+    fm.add(mesh(new THREE.OctahedronGeometry(0.05), glowM(k.c2 || 0xbfa8ff), 0, 0.27, 0));
+    const drops = []; for(const sd of [-1, 1]){ const pin = new THREE.Group(); pin.position.set(sd * 0.54, 0.72, 0.05); pin.scale.setScalar(0.75); g.add(pin);
+      pin.add(mesh(new THREE.OctahedronGeometry(0.07), sv, 0, 0, 0, 0, 0, 0, [1, 1.4, 1]));
+      const d = new THREE.Group(); pin.add(d); d.add(mesh(new THREE.CylinderGeometry(0.008, 0.008, 0.22, 4), sv, 0, -0.11, 0));
+      d.add(mesh(new THREE.OctahedronGeometry(0.055), glass, 0, -0.26, 0, 0, 0, 0, [0.7, 1.5, 0.7])); drops.push(d); }
+    g.userData.efx = t => { drops.forEach((d, i) => { d.rotation.z = Math.sin(t * 2.6 + i * 1.7) * 0.25; d.rotation.x = Math.cos(t * 2.1 + i) * 0.15; }); glass.emissiveIntensity = 0.4 + Math.sin(t * 2.4) * 0.2; fm.rotation.y = Math.sin(t * 0.9) * 0.08; };
+    return { bone: 'head', obj: g, glint: true }; },
   // 풍뎅이 껍질: 등을 덮는 반짝이는 딱지날개와 뿔
   shell: (k) => { const g = new THREE.Group(); const m = M(k.c || 0x1f5a4a, { metalness: 0.6, roughness: 0.25 }); const gold = M(k.c2 || 0xd8b040, { metalness: 0.7 });
     for(const sd of [-1, 1]) g.add(mesh(new THREE.SphereGeometry(0.4, 12, 8, 0, Math.PI), m, sd * 0.2, 0, -0.12, 0, sd * 0.2 + Math.PI / 2 * (sd > 0 ? 1 : -1) * 0, 0, [0.6, 1.25, 0.9]));
@@ -202,7 +218,7 @@ const B = {
     g.userData.efx = t => { disk.rotation.z = t * 0.5; disk.position.y = Math.sin(t * 1.6) * 0.04; glass.emissiveIntensity = 0.3 + Math.sin(t * 2.2) * 0.15; }; return { bone: 'chest', obj: g, glint: true }; },
   // 리본: 허리 양쪽에서 흩날리는 긴 천 두 줄
   ribbons: (k) => { const g = new THREE.Group(); const a = M(k.c || 0xb89cff), b = M(k.c2 || 0x9fe8ff); a.side = b.side = THREE.DoubleSide; const parts = [];
-    for(const sd of [-1, 1]){ const r = new THREE.Group(); r.position.set(sd * 0.36, 0.05, -0.12); for(let i = 0; i < 4; i++){ const seg = mesh(new THREE.PlaneGeometry(0.2, 0.26), i % 2 ? b : a, 0, -0.13 - i * 0.24, -i * 0.06, 0.2, 0, 0); r.add(seg); } r.rotation.z = sd * 0.35; g.add(r); parts.push(r); }
+    for(const sd of [-1, 1]){ const r = new THREE.Group(); r.position.set(sd * 0.36, 0.05, -0.12); for(let i = 0; i < 3; i++){ const seg = mesh(new THREE.PlaneGeometry(0.18 - i * 0.03, 0.22), i % 2 ? b : a, 0, -0.11 - i * 0.2, -i * 0.07, 0.2, 0, 0); r.add(seg); } r.rotation.z = sd * 0.35; g.add(r); parts.push(r); }
     g.userData.efx = t => { parts.forEach((r, i) => { r.rotation.x = 0.35 + Math.sin(t * 2.4 + i * 1.3) * 0.25; }); }; return { bone: 'hips', obj: g, glint: true }; },
 };
 

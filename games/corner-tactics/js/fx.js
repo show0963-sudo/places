@@ -1,5 +1,6 @@
 // 기술 효과: 휘두른 궤적, 퍼지는 충격파, 빛기둥, 타격 별빛, 바닥 그을음, 떠다니는 빛가루
 import { E, THREE } from './engine.js';
+import * as SkeletonUtils from '../lib/addons/utils/SkeletonUtils.js';
 
 /* ---------- 캔버스로 만든 부드러운 그림 ---------- */
 function canvasTex(w, h, draw){
@@ -139,6 +140,28 @@ export function bolt(pts, color = 0x9CE6FF, dur = 0.22){
   add(g, dur, k => { g.children.forEach((m, i) => { m.material.opacity = (i % 2 ? 1 : 0.5) * (1 - k) * (Math.random() < 0.15 ? 0.3 : 1); }); });
 }
 
+/* ---------- 거울 파편: 은빛 삼각 조각이 튕겨 나가며 돌다 떨어져요 ---------- */
+const _shardG = (() => { const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute([0, 0.16, 0, -0.07, -0.08, 0, 0.08, -0.06, 0], 3)); g.computeVertexNormals(); g.userData.keep = true; return g; })();
+export function shards(x, y, z, color = 0xe8e0ff, n = 12, dur = 0.75, dir = null){
+  const g = new THREE.Group(); const list = [];
+  for(let i = 0; i < n; i++){ const m = new THREE.Mesh(_shardG, new THREE.MeshBasicMaterial({ color: i % 3 ? color : 0xffffff, transparent: true, side: THREE.DoubleSide, depthWrite: false }));
+    const a = Math.random() * Math.PI * 2; let vx = Math.cos(a) * (2 + Math.random() * 3), vz = Math.sin(a) * (2 + Math.random() * 3);
+    if(dir){ vx = vx * 0.5 + dir.x * 4; vz = vz * 0.5 + dir.z * 4; }
+    m.userData = { v: new THREE.Vector3(vx, 2.5 + Math.random() * 3.5, vz), r: new THREE.Vector3(Math.random() * 12, Math.random() * 12, Math.random() * 12) };
+    m.scale.setScalar(1.2 + Math.random() * 1.4); g.add(m); list.push(m); }
+  g.position.set(x, y, z);
+  add(g, dur, (k, dt) => { for(const m of list){ const u = m.userData; u.v.y -= 9 * dt; m.position.addScaledVector(u.v, dt); m.rotation.x += u.r.x * dt; m.rotation.y += u.r.y * dt; m.rotation.z += u.r.z * dt; m.material.opacity = (1 - k) * (0.6 + 0.4 * Math.abs(Math.sin(m.rotation.y * 2))); } });
+}
+/* ---------- 거울 유령: 그 순간 자세를 본뜬 보랏빛 반투명 잔상이 좌우 뒤집힌 채 남았다 사라져요 ---------- */
+export function ghost(obj, color = 0xc8b0ff, dur = 1.4){
+  const c = SkeletonUtils.clone(obj); c.position.copy(obj.position); c.quaternion.copy(obj.quaternion); c.scale.copy(obj.scale); c.scale.x *= -1;
+  const mats = [];
+  c.traverse(o => { if(o.isSprite){ o.visible = false; return; } if(!o.isMesh) return; if(o.geometry) o.geometry.userData.keep = true; if(o.material && o.material.side === THREE.BackSide){ o.visible = false; return; }
+    const m = new THREE.MeshBasicMaterial({ color, transparent: true, opacity: 0.5, depthWrite: false, side: THREE.DoubleSide }); o.material = m; o.castShadow = false; mats.push(m); });
+  const y0 = c.position.y;
+  add(c, dur, k => { c.position.y = y0 + k * 0.5; const f = k < 0.15 ? k / 0.15 : 1 - (k - 0.15) / 0.85; for(const m of mats) m.opacity = 0.42 * f * (0.8 + 0.2 * Math.sin(k * 40)); });
+  return c;
+}
 export function updateFx(dt){
   for(let i = items.length - 1; i >= 0; i--){
     const it = items[i]; it.t += dt; const k = Math.min(1, it.t / it.max);
