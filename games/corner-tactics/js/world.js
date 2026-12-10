@@ -232,6 +232,15 @@ export function buildWorld(act, maps, art){
       const pl = new THREE.PointLight(0xb8c8ff, 5, 9, 1.4); pl.position.y = 1.5; gg.add(pl);
       gg.position.set(spot.x, TOPY, spot.z); g.add(gg); W.dome = { glow, fls }; }
   }
+  W.festlan = null;
+  if(act === 28){ // 등불 축제 거리: 길에서 먼 곳에 붉은 등불 누각, 하늘로 천천히 떠오르는 풍등
+    const spot = tiles.filter(t => !t.edge && t.c >= 6 && t.c <= COLS - 11 && t.r >= 4 && t.r <= ROWS - 5 && (t.kind === 'grass' || t.kind === 'meadow') && !nodes.some(n => Math.abs(n.c - t.c) + Math.abs(n.r - t.r) <= 1)).sort((a, b) => b.dd - a.dd)[0];
+    if(spot){ spot.kind = 'built'; const gg = new THREE.Group(); const red = new THREE.MeshStandardMaterial({ color: 0xa8302a, roughness: 0.7, flatShading: true }), roof = new THREE.MeshStandardMaterial({ color: 0x2a2a3a, roughness: 0.7, flatShading: true }), lm = new THREE.MeshBasicMaterial({ color: 0xff7a3a });
+      for(let f = 0; f < 3; f++){ const w = 1.6 - f * 0.4; const b = new THREE.Mesh(new THREE.BoxGeometry(w, 0.9, w), red); b.position.y = 0.45 + f * 1.15; b.castShadow = true; gg.add(b); const r = new THREE.Mesh(new THREE.ConeGeometry(w * 0.95, 0.4, 4), roof); r.rotation.y = Math.PI / 4; r.position.y = 1.1 + f * 1.15; gg.add(r);
+        for(const [x, z] of [[1, 1], [-1, 1], [1, -1], [-1, -1]]){ const l = new THREE.Mesh(new THREE.SphereGeometry(0.12, 8, 6), lm); l.scale.y = 1.3; l.position.set(x * w * 0.62, 0.75 + f * 1.15, z * w * 0.62); gg.add(l); } }
+      const lans = []; for(let i = 0; i < 10; i++){ const n = new THREE.Sprite(new THREE.SpriteMaterial({ map: softTex(), color: i % 2 ? 0xffb060 : 0xff8a3a, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending })); n.scale.setScalar(0.5); n.userData = { a: i / 10 * 6.28, r: 0.8 + (i % 3) * 0.6 }; gg.add(n); lans.push(n); }
+      gg.position.set(spot.x, TOPY, spot.z); g.add(gg); W.festlan = { lans }; }
+  }
   W.cavesong = null;
   if(act === 27){ // 노래하는 동굴: 길에서 먼 곳에 입을 벌린 바위 동굴, 입구 앞 수정 파이프와 떠도는 음표
     const spot = tiles.filter(t => !t.edge && t.c >= 6 && t.c <= COLS - 11 && t.r >= 4 && t.r <= ROWS - 5 && (t.kind === 'grass' || t.kind === 'meadow') && !nodes.some(n => Math.abs(n.c - t.c) + Math.abs(n.r - t.r) <= 1)).sort((a, b) => b.dd - a.dd)[0];
@@ -463,6 +472,7 @@ export function updateWorld(dt, sideW, botFrac = 0){
   if(W.lh) W.lh.rotation.y = W.t * 0.6;
   if(W.mir){ W.mir.gl.emissiveIntensity = 0.35 + Math.sin(W.t * 1.5) * 0.15; W.mir.top.rotation.y = W.t; for(const s of W.mir.shards){ const u = s.userData; const a = u.a + W.t * 0.3; s.position.set(Math.cos(a) * u.r, u.y + Math.sin(W.t * 1.2 + u.a) * 0.15, Math.sin(a) * u.r); s.rotation.y = W.t * 2; } }
   if(W.dome){ W.dome.glow.material.opacity = 0.55 + Math.sin(W.t * 1.2) * 0.15; W.dome.fls.forEach((f, i) => { f.scale.setScalar(1 + Math.sin(W.t * 2 + i) * 0.2); }); }
+  if(W.festlan){ for(const n of W.festlan.lans){ const u = n.userData; const k = (W.t * 0.08 + u.a / 6.28) % 1; n.position.set(Math.cos(u.a + W.t * 0.2) * u.r, 3.5 + k * 6, Math.sin(u.a + W.t * 0.2) * u.r); n.material.opacity = Math.sin(k * Math.PI); } }
   if(W.cavesong){ for(const n of W.cavesong.notes){ const u = n.userData; const k = (W.t * 0.25 + u.a / 6.28) % 1; n.position.set(Math.cos(u.a + W.t * 0.5) * (0.6 + k * 1.6), u.y + k * 1.8, 2.0 + Math.sin(u.a + W.t * 0.5) * 0.6); n.material.opacity = Math.sin(k * Math.PI); } }
   if(W.startree){ const T = W.startree; T.bud.rotation.y = W.t * 0.8; T.glow.material.opacity = 0.55 + Math.sin(W.t * 2) * 0.15; for(const f of T.flies){ const u = f.userData; f.position.set(Math.cos(u.a + W.t * 0.4) * u.r, u.y + Math.sin(W.t * 1.3 + u.a) * 0.3, Math.sin(u.a + W.t * 0.4) * u.r); f.material.opacity = 0.5 + Math.sin(W.t * 3 + u.a * 3) * 0.4; } }
   if(W.fclock){ const C = W.fclock; C.clk.position.y = 6.2 + Math.sin(W.t * 0.7) * 0.25; C.clk.rotation.y = Math.sin(W.t * 0.3) * 0.5; C.mh.rotation.z = Math.floor(W.t * 0.5) % 2 ? -0.05 : 0.05; for(const b of C.bits){ const u = b.userData; b.position.set(Math.cos(u.a) * u.r, 6.2 + u.y + Math.sin(W.t + u.a) * 0.1, Math.sin(u.a) * u.r); b.rotation.set(u.a, u.a * 2, 0); } }
