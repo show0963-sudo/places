@@ -196,6 +196,7 @@ body.inking #inkBtn{background:var(--accent);color:var(--accent-ink);border-colo
 .chl-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin:0 0 12px}@media (max-width:860px){.chl-grid{grid-template-columns:1fr}}
 .chl .ttl{font-size:17px;font-weight:700;margin:2px 0 4px}.chl .sub{margin:0 0 10px}.chl ol{margin:8px 0 0;padding-left:20px}.chl ol li{margin:2px 0}.chl .me{color:var(--accent);font-weight:700}
 .chl .dday{font-variant-numeric:tabular-nums}
+.rp-item .name .pill{font-size:11px;margin-left:4px;vertical-align:1px}.rp-bar{height:6px;margin:6px 0 4px}
 .brk{position:fixed;left:50%;bottom:calc(84px + env(safe-area-inset-bottom));transform:translateX(-50%);z-index:80;width:min(92vw,380px);padding:16px;border-radius:22px;background:var(--card,rgba(255,255,255,.92));backdrop-filter:blur(20px);-webkit-backdrop-filter:blur(20px);box-shadow:0 12px 40px rgba(0,0,0,.25);border:1px solid var(--line-1)}
 .brk-h{display:flex;justify-content:space-between;align-items:center}.brk-h b{font-size:16px}.brk-h span{font-variant-numeric:tabular-nums;font-weight:800;color:var(--accent-text,var(--accent))}
 .brk-s{margin-top:8px;font-size:14px;line-height:1.5}.brk-s small{display:block;color:var(--sub);font-size:12px}.brk-dots{display:flex;gap:5px;margin-top:8px}.brk-dots i{flex:1;height:4px;border-radius:99px;background:var(--line-1)}.brk-dots i.on{background:var(--accent)}
@@ -837,7 +838,7 @@ body:not(.inst-piano) .fx-piano{display:none}body:not(.inst-fret) .fx-fret{displ
     <div class="list" id="planList" style="margin-top:10px"></div>
   </div>
   <div class="card" style="margin-top:12px">
-    <h2>곡별 진행</h2>
+    <h2>레퍼토리</h2>
     <div id="progressList"></div>
   </div>
   <div class="card" style="margin-top:12px">
@@ -1198,7 +1199,7 @@ async function openPiece(rec){
   if(paged())toast(`${measures.length}마디 긴 악보라 ${PAGE}마디씩 나눠 보여 줘요. 위 선택 상자로 넘겨요`,4000);
   renderScore();
   $('#pSub').textContent=`${measures.length}마디 · 악보 템포 ♩=${scoreBpm}${curInst().drum?'':' · '+keyName(getKey())}`;
-  rec.last=Date.now();await DB.put('scores',rec);
+  rec.last=Date.now();rec.nm=measures.length;await DB.put('scores',rec);
   await loadVideoFor(rec);
   onSectionChange();renderLibrary();renderPlist();flowRender();
 }
@@ -2363,6 +2364,7 @@ const VP_BADGES=[
   {id:'goal',g:'목',n:'목표 완주',d:'이번 주 내 목표 모두 채우기',ok:()=>LS.get('wgWeeks',0)>=1},
   {id:'goal4',g:'목',n:'한 달 완주',d:'주간 목표 4주 완주',ok:()=>LS.get('wgWeeks',0)>=4,p:()=>[LS.get('wgWeeks',0),4]},
   {id:'note',g:'메',n:'연습 일지',d:'메모 남긴 날 5일',ok:()=>Object.keys(LS.get('notes',{})).length>=5,p:()=>[Object.keys(LS.get('notes',{})).length,5]},
+  {id:'rep1',g:'완',n:'첫 완성곡',d:'원템포 90점·마디 90% 넘긴 곡',ok:()=>LS.get('repDone',0)>=1},
   {id:'lgup',g:'↑',n:'승급',d:'연습 리그에서 한 단계 올라가요',ok:()=>(plState().hist||[]).some(h=>h.move>0)}
 ];
 function vpBadges(){if(!window.NookBadges)return;const f=NookBadges.check('vp.badges',VP_BADGES);if(f.length)toast(f.length>1?`배지 ${f.length}개를 받았어요: ${f.map(b=>b.n).join(', ')}`:`배지를 받았어요: ${f[0].n}`,3500);const b=$('#nbBody');if(b)b.innerHTML=NookBadges.html('vp.badges',VP_BADGES)}
@@ -2390,10 +2392,17 @@ function renderPlan(){
     const dk=todayKey(new Date(y,mo,d));cal+=`<div data-cd="${dk}" class="${NOTES[dk]?'nt':''} ${dk===calSel?'sel':''}" style="${a?`background:rgba(0,122,255,${a.toFixed(2)});color:${a>0.6?'#fff':'inherit'}`:''};${d===now.getDate()?'outline:2px solid var(--ink)':''}" title="${Math.round(m)}분">${d}</div>`}
   $('#cal').innerHTML=cal;$$('[data-cd]').forEach(c=>c.onclick=()=>{calSel=c.dataset.cd;$$('[data-cd]').forEach(x=>x.classList.toggle('sel',x===c));renderCalDay()});renderCalDay();
   // 곡별 진행
-  DB.all('scores').then(all=>{const rows=all.map(r=>{const ks=Object.entries(secState).filter(([k])=>k.startsWith(r.id+':'));const tk=takes.filter(t=>t.pid===r.id);if(!ks.length&&!tk.length)return'';
-    const best=tk.length?Math.max(...tk.map(t=>t.score)):'-';
-    return`<div class="item"><div class="grow"><div class="name">${esc(r.name)}</div><div class="meta">${tk.length}판 · 최고 ${best}점 · ${ks.map(([k,v])=>{const[s,e]=k.split(':')[1].split('-');return`${+s+1}~${+e+1}마디 ${pct(v.ratio)}`}).join(' · ')||'자동 템포 기록 없음'}</div></div></div>`}).join('');
-    $('#progressList').innerHTML=rows||'<div class="hint">아직 기록이 없어요.</div>'});
+  DB.all('scores').then(all=>{const out=[];for(const r of all){const tk=takes.filter(t=>t.pid===r.id&&!t.wait);const ks=Object.entries(secState).filter(([k])=>k.startsWith(r.id+':'));if(!ks.length&&!tk.length)continue;
+      const full=tk.filter(t=>t.ratio>=1),best=tk.length?Math.max(...tk.map(t=>t.score)):0,bestFull=full.length?Math.max(...full.map(t=>t.score)):0;
+      const nm=r.nm||Math.max(1,...tk.map(t=>t.em+1)),got=new Set();for(const t of tk)if(t.score>=80)for(let m=t.sm;m<=t.em;m++)got.add(m);const cov=Math.min(1,got.size/nm);
+      const stage=bestFull>=90&&cov>=.9?['완성','ok']:best>=75||cov>=.5?['다듬는 중','accent']:['배우는 중',''];
+      const by={};for(const t of tk.slice(-60)){const k=t.sm+'-'+t.em;if(!by[k]||t.score>by[k].score)by[k]=t}const weak=Object.values(by).filter(t=>t.score<90).sort((a,b)=>a.score-b.score)[0];
+      out.push({r,tk,best,cov,stage,weak,last:Math.max(r.last||0,...tk.map(t=>t.t))})}
+    out.sort((a,b)=>b.last-a.last);const done=out.filter(o=>o.stage[0]==='완성').length;if(done>LS.get('repDone',0)){LS.set('repDone',done);toast('완성곡이 생겼어요! 레퍼토리에 올렸어요',3000)}
+    $('#progressList').innerHTML=out.length?`<div class="hint" style="margin-bottom:6px">레퍼토리 ${out.length}곡 · 완성 ${done}곡 · 80점 넘은 마디가 늘어날수록 막대가 차요</div>`+out.slice(0,12).map(o=>`<div class="item rp-item"><div class="grow"><div class="name">${esc(o.r.name)} <span class="pill ${o.stage[1]}">${o.stage[0]}</span></div>
+      <div class="goalbar rp-bar"><i style="width:${Math.round(o.cov*100)}%"></i></div><div class="meta">${o.tk.length}판 · 최고 ${o.best||'-'}점 · 마디 ${Math.round(o.cov*100)}%${o.weak?` · 다음: ${o.weak.sm+1}~${o.weak.em+1}마디(${o.weak.score}점)`:''}</div></div>${o.weak?`<button data-rpgo="${esc(o.r.id)}|${o.weak.sm}|${o.weak.em}">연습</button>`:''}</div>`).join(''):'<div class="hint">아직 기록이 없어요.</div>';
+    $$('[data-rpgo]').forEach(b=>b.onclick=async()=>{const[id,sm,em]=b.dataset.rpgo.split('|');ensureAudio();if(!piece||piece.id!==id){const r=await DB.get('scores',id);if(!r){toast('악보함에서 지운 곡이에요');return}await openPiece(r)}
+      switchTab('practice');$('#secStart').value=+sm+1;$('#secEnd').value=+em+1;onSectionChange()})});
   // 테이크
   const last=takes.slice(-25).reverse();
   $('#takeTable').innerHTML=last.length?`<tr><th>날짜</th><th>곡</th><th>구간</th><th>템포</th><th>점수</th><th>음정</th><th>박자</th></tr>`+last.map(t=>{const d=new Date(t.t);return`<tr><td>${d.getMonth()+1}/${d.getDate()} ${String(d.getHours()).padStart(2,'0')}:${String(d.getMinutes()).padStart(2,'0')}</td><td>${esc(t.pname)}</td><td>${t.sm+1}~${t.em+1}</td><td>${t.wait?'—':pct(t.ratio)}</td><td><b>${t.score}</b></td><td>${t.pitchAcc}%</td><td>${t.timeAcc==null?'–':t.timeAcc+'%'}</td></tr>`}).join(''):'<tr><td class="hint">아직 채점 기록이 없어요.</td></tr>';
