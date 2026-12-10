@@ -604,7 +604,7 @@ function win(){
   save.stats.solved++; save.stats.time += Math.floor(secs);
   if(stars === 3) save.stats.perfect++;
   unlockedNow = [];
-  addAlbum(); addCal(); addDayT(secs); addCombo(); addRank(); addMatch(); addTod(); addGrow();
+  addAlbum(); addCal(); addDayT(secs); addPedo(); addCombo(); addRank(); addMatch(); addTod(); addGrow();
   if(cur.custom){
     const cc = cur.custom;
     if(cc.rev){ const id = cur.wi + '-' + cur.li; save.revDone = save.revDone || {}; if(!save.revDone[id]){ save.revDone[id] = 1; const n = Object.keys(save.revDone).length; save.stats.revRooms = n; unlockedNow.push(`거꾸로 정리한 방 ${n}개`); if(n % 5 === 0){ save.hints++; unlockedNow.push('거꾸로 5방마다 힌트 +1'); } if(n >= 15) grant('rev15'); } grant('rev1'); persist(); setTimeout(() => showClear(secs, stars), 1100); return; }
@@ -819,6 +819,8 @@ const ACH = [
   {id:'wsum10', name:'초를 깎는 장인', desc:'세계 전체 기록을 누적 10번 줄여요'},
   {id:'dice1', name:'운에 맡겨요', desc:'주사위 방을 처음으로 정리해요'},
   {id:'dice10', name:'주사위 단골', desc:'주사위 방을 누적 10번 정리해요'},
+  {id:'pedo1', name:'첫 만보기 도장', desc:'청소 로봇 만보기의 첫 눈금(500칸)을 넘겨요'},
+  {id:'pedo6', name:'부지런한 바퀴', desc:'만보기 눈금을 6개 넘겨요(5,000칸)'},
   {id:'tour1', name:'하루 여행', desc:'하루에 서로 다른 방 세계 3곳에서 방을 정리해요'},
   {id:'tour7', name:'집 안 여행가', desc:'하루 여행을 7일 채워요'},
   {id:'dayGoal1', name:'오늘의 5분', desc:'하루에 방 정리 시간 5분을 채워요'},
@@ -1536,6 +1538,14 @@ function addTod(){ const k = todNow(), t = TOD.find(q => q[0] === k); save.tod =
   const dk = todayKey(); if(!save.todDay || save.todDay.d !== dk) save.todDay = {d:dk, s:[]};
   if(!save.todDay.s.includes(k)){ save.todDay.s.push(k); save.stats.todSpread = (save.stats.todSpread || 0) + 1; if(save.todDay.s.length >= 2) unlockedNow.push(`${t[2]} 오늘 ${save.todDay.s.length}번째 때에 정리했어요`); }
   if(TOD.every(q => (save.tod[q[0]] || 0) >= 1)) grant('todAll'); if(TOD.every(q => (save.tod[q[0]] || 0) >= 10)) grant('tod40'); }
+// 만보기: 청소 로봇이 지나간 칸이 눈금(PEDO)을 넘을 때마다 힌트 +1
+const PEDO = [500, 1000, 2000, 3500, 5000, 7500, 10000, 15000, 20000, 30000];
+function pedoIdx(){ return PEDO.filter(n => (save.stats.steps || 0) >= n).length; }
+function addPedo(){ const i = pedoIdx(), was = save.pedoN || 0; if(i <= was) return; save.pedoN = i; save.hints += i - was; save.stats.pedoMarks = i; grant('pedo1'); if(i >= 6) grant('pedo6');
+  unlockedNow.push(`👣 만보기 ${PEDO[i - 1].toLocaleString()}칸 눈금! 힌트 +${i - was}${i < PEDO.length ? ` · 다음 ${PEDO[i].toLocaleString()}칸` : ' · 모든 눈금을 넘었어요'}`); }
+function renderPedo(){ const box = $('pedo'); if(!box) return; const st = save.stats.steps || 0, i = pedoIdx(), lo = i ? PEDO[i - 1] : 0, hi = PEDO[Math.min(i, PEDO.length - 1)], pct = i >= PEDO.length ? 100 : Math.round((st - lo) / (hi - lo) * 100);
+  box.innerHTML = `<div class="dt"><i style="width:${pct}%"></i></div><b>${st.toLocaleString()}</b>`;
+  $('pedoTxt').textContent = i >= PEDO.length ? `· 모든 눈금 완료 (${PEDO.length}/${PEDO.length})` : `· 다음 눈금 ${hi.toLocaleString()}칸 · ${(hi - st).toLocaleString()}칸 남음 (${i}/${PEDO.length})`; }
 // 오늘의 여행: 하루에 서로 다른 세계 TOUR_N곳에서 방을 정리하면 힌트 +1
 const TOUR_N = 3;
 function tourState(){ const dk = todayKey(); if(!save.tour || save.tour.d !== dk) save.tour = {d:dk, w:[], done:false}; return save.tour; }
@@ -1614,7 +1624,7 @@ function renderDiary(){
       save.diarySeen = save.diarySeen || {}; if(!save.diarySeen[id]){ save.diarySeen[id] = 1; const n = Object.keys(save.diarySeen).length; save.stats.diaryViews = n; if(n >= 10) grant('diary10'); persist(); } }; });
 }
 function renderRecords(){
-  renderCleanRank(); renderTod(); renderDayT(); renderTour(); renderGrow(); renderCal(); renderAlbum(); renderDiary();
+  renderCleanRank(); renderTod(); renderDayT(); renderTour(); renderPedo(); renderGrow(); renderCal(); renderAlbum(); renderDiary();
   const s = save.stats;
   $('recStats').innerHTML = [[s.solved, '푼 퍼즐'], [totalStars(), '모은 별'], [s.perfect, '한 번에 별 3개'], [save.streak + '일', '오늘의 퍼즐 연속']].map(([v, l]) => `<div><b>${v}</b><span>${l}</span></div>`).join('');
   $('achCount').textContent = `${ACH.filter(a => save.ach[a.id]).length}/${ACH.length}`;
