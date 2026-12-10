@@ -919,6 +919,46 @@ function backCardHtml(){
     ${L.length>5?`<p class="small muted" style="margin:6px 0 0">외 ${L.length-5}개</p>`:''}</div>`;
 }
 window.backCardHtml=backCardHtml;
+
+/* ---------- 어느 부위 운동일까?: 동작 이름을 보고 주로 쓰는 부위를 맞히는 8문제 퀴즈(gym.pq) ---------- */
+const PQ_N=8; let PQ=null;
+function pqPool(){ return D.EX.filter(e => REC_G.includes(e.g)); }
+function pqMake(){ const pool=pqPool(), st=LS.get('pq',{}), wr=st.wrong||{}, wk=Object.keys(wr).filter(k => EXK[k] && REC_G.includes(EXK[k].g)), out=[];
+  let guard=0; while(out.length<Math.min(PQ_N,pool.length) && guard++<400){ const e=(wk.length && Math.random()<.35)?EXK[wk[Math.floor(Math.random()*wk.length)]]:pool[Math.floor(Math.random()*pool.length)]; if(!out.includes(e)) out.push(e); }
+  return out.map(e => { const o=REC_G.filter(g => g!==e.g).sort(() => Math.random()-.5).slice(0,3); o.push(e.g); return {k:e.k, ops:o.sort(() => Math.random()-.5), ans:null}; }); }
+function pqBody(g){ const f=Object.fromEntries(REC_G.map(x => [x, x===g?1:0])), strip=h => h.replace(/ data-g="\w+"/g,'');
+  return `<div class="pq-body"><figure>${strip(recBody(f,false))}<figcaption>앞</figcaption></figure><figure>${strip(recBody(f,true))}<figcaption>뒤</figcaption></figure></div>`; }
+function pqInner(){
+  const st=LS.get('pq',{});
+  if(!PQ){ const h=st.hist||[], wr=Object.entries(st.wrong||{}).filter(([k,n]) => n>0 && EXK[k]).sort((a,b) => b[1]-a[1]).slice(0,4);
+    return `<p class="small" style="margin:6px 0 8px">동작 이름을 보고 주로 힘을 쓰는 부위를 골라요. 답을 고르면 몸 그림에 그 부위가 표시되고, 바로 시범을 볼 수 있어요.</p>
+      ${h.length?`<p class="small muted" style="margin:0 0 8px">최고 ${st.best||0}/${PQ_N} · ${h.length}판 했어요${(st.days||[]).includes(today())?' · 오늘 포인트 받음':''}</p>`:''}
+      ${wr.length?`<div class="chips" style="margin-bottom:8px"><span class="small muted">자주 틀린 동작</span>${wr.map(([k]) => `<button class="chip" data-move="${k}"><span>${esc(EXK[k].n)}</span></button>`).join('')}</div>`:''}
+      <button class="btn primary" data-pq="go">${ico('play')}${h.length?'다시 풀기':'퀴즈 시작'}</button>`; }
+  if(PQ.i>=PQ.qs.length){ const sc=PQ.qs.filter(q => q.ans===EXK[q.k].g).length, miss=PQ.qs.filter(q => q.ans!==EXK[q.k].g);
+    return `<div class="pq-res"><b>${sc}/${PQ.qs.length}</b><span>${sc===PQ.qs.length?'모두 맞혔어요! 부위를 정확히 알고 운동하면 그 근육에 더 잘 집중돼요.':sc>=PQ.qs.length*.6?'잘했어요. 틀린 동작은 시범을 한 번 보면 금방 익숙해져요.':'조금씩 익혀 가요. 틀린 동작을 눌러 시범과 자세 순서를 봐요.'}</span></div>
+      ${PQ.got?`<p class="small" style="margin:6px 0">오늘 첫 판이라 누크 포인트 +${PQ.got}</p>`:''}
+      ${miss.length?`<div class="chips" style="margin:8px 0"><span class="small muted">다시 볼 동작</span>${miss.map(q => `<button class="chip" data-move="${q.k}"><span>${esc(EXK[q.k].n)} · ${D.GROUPS[EXK[q.k].g]}</span></button>`).join('')}</div>`:''}
+      <div class="row" style="gap:8px"><button class="btn primary" data-pq="go">${ico('swap')}한 판 더</button><button class="btn ghost" data-pq="close">닫기</button></div>`; }
+  const q=PQ.qs[PQ.i], e=EXK[q.k], done=q.ans!=null;
+  return `<div class="spread small muted" style="margin:6px 0"><span>${PQ.i+1} / ${PQ.qs.length}</span><span>맞힘 ${PQ.qs.filter(x => x.ans!=null && x.ans===EXK[x.k].g).length}</span></div>
+    <div class="progress" style="margin:0 0 10px"><i style="width:${Math.round(PQ.i/PQ.qs.length*100)}%"></i></div>
+    <p class="pq-q"><b>${esc(e.n)}</b><small>${D.TIERS[e.t]?esc(D.TIERS[e.t].short):''}</small></p>
+    <div class="pq-ops">${q.ops.map(g => `<button class="btn ${done?(g===e.g?'pq-ok':g===q.ans?'pq-no':''):''}" data-pqa="${g}" ${done?'disabled':''}>${D.GROUPS[g]}</button>`).join('')}</div>
+    ${done?`${pqBody(e.g)}<p class="small" style="margin:6px 0">${q.ans===e.g?'맞았어요!':`<b>${D.GROUPS[e.g]}</b> 운동이에요.`} ${e.cue&&e.cue[0]?esc(e.cue[0]):''}</p>
+      <div class="row" style="gap:8px"><button class="btn primary" data-pq="next">${PQ.i+1>=PQ.qs.length?'결과 보기':'다음'}</button><button class="btn ghost" data-move="${e.k}">${ico('play')}시범 보기</button></div>`:''}`;
+}
+function pqCardHtml(){ return `<div class="card pq-card"><div class="spread"><b>어느 부위 운동일까?</b><span class="small muted">${PQ_N}문제</span></div><div id="pqBox">${pqInner()}</div></div>`; }
+function pqDraw(){ const b=document.getElementById('pqBox'); if(b) b.innerHTML=pqInner(); }
+function pqFinish(){ const st=LS.get('pq',{}), sc=PQ.qs.filter(q => q.ans===EXK[q.k].g).length, td=today();
+  st.best=Math.max(st.best||0, sc); st.hist=(st.hist||[]).concat({d:td, s:sc}).slice(-60); st.wrong=st.wrong||{};
+  PQ.qs.forEach(q => { if(q.ans===EXK[q.k].g){ if(st.wrong[q.k]) st.wrong[q.k]--; if(!st.wrong[q.k]) delete st.wrong[q.k]; } else st.wrong[q.k]=(st.wrong[q.k]||0)+1; });
+  st.days=st.days||[]; if(!st.days.includes(td)){ st.days=st.days.concat(td).slice(-60); PQ.got=3; wkgPoints(3); }
+  LS.set('pq', st); try{ gymBadges(); }catch(er){} }
+document.addEventListener('click', ev => { const a=ev.target.closest('[data-pqa]'), b=ev.target.closest('[data-pq]'); if(!a && !b) return;
+  if(a){ if(!PQ) return; const q=PQ.qs[PQ.i]; if(q.ans!=null) return; q.ans=a.dataset.pqa; try{ navigator.vibrate && navigator.vibrate(q.ans===EXK[q.k].g?20:[30,40,30]); }catch(er){} return pqDraw(); }
+  const m=b.dataset.pq; if(m==='go') PQ={qs:pqMake(), i:0, got:0}; else if(m==='next'){ PQ.i++; if(PQ.i>=PQ.qs.length) pqFinish(); } else if(m==='close') PQ=null; pqDraw(); });
+window.__pq={make:pqMake, get:() => PQ, html:pqCardHtml};
 function nextTierHtml(xf){
   const t=settings.tier; if(t>=D.TIERS.length-1) return '';
   const nx=D.TIERS[t+1], add=D.EX.filter(e => e.t===t+1); if(!add.length) return '';
@@ -938,7 +978,7 @@ function renderMoves(){
   const xf=exFirsts(), anyLog=Object.keys(xf).length>0;
   const list=D.EX.filter(e => (S.moveG==='all'||e.g===S.moveG) && (!S.moveMine||e.t<=settings.tier) && (!q||e.n.includes(q)) && (!S.moveNew||!xf[e.k]) && (!S.moveFav||prefOf(e.k)>0));
   v.innerHTML = `<div class="hello"><h1>동작 안내</h1><p>동작 ${D.EX.length}개를 기구 단계별로 모았어요. 누르면 3D 시범과 순서, 주의할 점, 내 최고 기록이 보여요.</p></div>
-  ${exploreCardHtml(xf)}${backCardHtml()}${nextTierHtml(xf)}
+  ${exploreCardHtml(xf)}${backCardHtml()}${pqCardHtml()}${nextTierHtml(xf)}
   <div class="card"><div class="toolbar"><input type="search" id="mq" placeholder="동작 이름 찾기" value="${esc(S.moveQ)}"><label class="chip ${S.moveMine?'on':''}" id="mine" data-tip="지금 운동방 기구(${esc(tierName())})로 할 수 있는 동작만 보여요."><span>내 기구로 되는 것만</span></label>${anyLog?`<label class="chip ${S.moveNew?'on':''}" id="mnew" data-tip="아직 한 번도 기록하지 않은 동작만 보여요."><span>안 해 본 것만</span></label>`:''}${Object.values(LS.get('pref',{})).some(x => x>0)?`<label class="chip ${S.moveFav?'on':''}" id="mfav" data-tip="자주 넣기로 고른 동작만 보여요."><span>⭐ 자주 넣기</span></label>`:''}</div>
     <div class="chips" style="margin-top:10px">${[['all','전체'],...Object.entries(D.GROUPS)].map(([k,n]) => `<button class="chip ${S.moveG===k?'on':''}" data-g="${k}">${n}</button>`).join('')}</div>
     <div class="moves">${list.map(e => { const b=bestE1(e.k); return `<button class="mv" data-move="${e.k}"><span class="mi">${ico(e.g==='cardio'?'flame':e.g==='mobility'?'moves':'dumbbell')}</span><span class="grow"><b>${esc(e.n)}</b><small>${D.GROUPS[e.g]} · ${D.TIERS[e.t].short}${b?` · 최고 ${Math.round(b)}kg`:''}</small></span>${prefOf(e.k)>0?'<span class="tag pf">⭐</span>':prefOf(e.k)<0?'<span class="tag">계획에서 뺌</span>':''}${anyLog&&!xf[e.k]&&e.t<=settings.tier?'<span class="tag new">처음</span>':''}${DEMO.has(e.k)?'<span class="tag acc">3D 시범</span>':''}${e.t>settings.tier?'<span class="tag">기구 필요</span>':''}</button>`; }).join('') || '<div class="empty"><b>맞는 동작이 없어요</b></div>'}</div></div>`;
@@ -2838,6 +2878,7 @@ const GYM_BADGES=[
   {id:'step1', g:'계', n:'계단 위의 심장', d:'3분 스텝 테스트에서 \'좋음\' 이상', ok:() => ((LS.get('step',{hist:[]}).hist)||[]).some(x => x.lv<=1)},
   {id:'ready7', g:'준', n:'준비된 몸', d:'오늘 준비도 7일 기록하기', ok:() => Object.keys(LS.get('ready',{})).length>=7, p:() => [Math.min(7, Object.keys(LS.get('ready',{})).length), 7]},
   {id:'bal0', g:'⚖', n:'좌우 고른 몸', d:'가동 범위·균형·걸음·자세를 모두 재고 좌우·자세 점검이 깨끗하기', ok:() => ['rom','bsway','gait','posture'].every(k => { const v=LS.get(k,null); return v&&(v.hist?v.hist.length:Object.keys(v).length); }) && !bcFind().length},
+  {id:'pq8', g:'부', n:'부위 박사', d:'어느 부위 운동일까? 8문제 모두 맞히기', ok:() => (LS.get('pq',{}).best||0)>=8, p:() => [LS.get('pq',{}).best||0, 8]},
   {id:'try10', g:'탐', n:'동작 탐험가', d:'서로 다른 동작 10가지 해 보기', ok:() => Object.keys(exFirsts()).length>=10, p:() => [Math.min(10, Object.keys(exFirsts()).length), 10]},
   {id:'tryall', g:'탐', n:'내 기구 정복', d:'지금 기구로 되는 동작 모두 한 번씩 해 보기', ok:() => { const xf=exFirsts(), p=exPool(); return p.length>0 && p.every(e => xf[e.k]); }, p:() => { const xf=exFirsts(), p=exPool(); return [p.filter(e => xf[e.k]).length, p.length]; }},
   {id:'amrap1', g:'측', n:'내 실력 재기', d:'최대 반복 측정 한 번 하기', ok:() => LS.get('amrap',[]).length>=1},
