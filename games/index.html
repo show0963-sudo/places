@@ -700,6 +700,8 @@ h3{font-size:17px;margin:30px 4px 12px}
       {g:'string-echo', t:'테누토 표지에 1번 닿기', m:st('stringecho.v1', 'tenutos'), n:1},
       {g:'ink-garden', t:'집게 얼룩의 두 먹줄 1번 빠져나가기', m:st('inkgarden.v2', 'pincerDodge'), n:1},
       {g:'metronome', t:'눈덩이 음표 2번 완벽으로 맞히기', m:st('metrorun.v1', 'snowNotes'), n:2},
+      {g:'workshop', t:'체인 호이스트 1번 쓰기', m:st('workshop.v1', 'hoists'), n:1},
+      {g:'one-stroke', t:'제자리 한 바퀴로 방 1곳 정리하기', m:st('onestroke.v1', 'loopRooms'), n:1},
       {g:'string-echo', t:'오스티나토 딱정벌레의 음표 셋 다 넘기 1번', m:st('stringecho.v1', 'ostDodge'), n:1},
       {g:'one-stroke', t:'처음부터 다시 3번 넘게 하고도 방 1개 끝내기', m:st('onestroke.v1', 'grits'), n:1},
       {g:'string-echo', t:'높은음자리표 자석 2번 밟기', m:st('stringecho.v1', 'clefs'), n:2},
@@ -980,6 +982,8 @@ h3{font-size:17px;margin:30px 4px 12px}
       {g:'string-echo', t:'테누토로 먼 적 10번 베기', m:st('stringecho.v1', 'tenFar'), n:10},
       {g:'ink-garden', t:'집게 얼룩 5마리 지우기', m:st('inkgarden.v2', 'pincers'), n:5},
       {g:'metronome', t:'눈덩이 음표로 5,000점 모으기', m:st('metrorun.v1', 'snowPts'), n:5000},
+      {g:'workshop', t:'체인 호이스트로 피해 60 주기', m:st('workshop.v1', 'hoistDmg'), n:60},
+      {g:'one-stroke', t:'제자리 한 바퀴로 방 3곳 정리하기', m:st('onestroke.v1', 'loopRooms'), n:3},
       {g:'string-echo', t:'오스티나토 딱정벌레 5마리 쓰러뜨리기', m:st('stringecho.v1', 'osts'), n:5},
       {g:'one-stroke', t:'끈기로 방 3개 끝내기', m:st('onestroke.v1', 'grits'), n:3},
       {g:'one-stroke', t:'먼지 다시 쌓인 방 6개 털기', m:st('onestroke.v1', 'dustRooms'), n:6},
@@ -1307,6 +1311,8 @@ h3{font-size:17px;margin:30px 4px 12px}
   (function(){
     const box = document.getElementById('news'); if(!box) return;
     const NEWS = [
+      {id:539, g:'workshop', ic:'⛓️', t:'새 이벤트: 체인 호이스트', d:'2층부터 나오는 방 이벤트예요. 주우면 6칸 안에서 체력이 가장 많은 적 하나(보스 포함)를 번쩍 들었다가 떨어뜨려 큰 피해를 주고, 보스가 아니면 한 턴 묶어 둬요.'},
+      {id:538, g:'one-stroke', ic:'🔁', t:'새 기록: 제자리 한 바퀴', d:'끝 칸이 정해지지 않은 방을 출발 칸 바로 옆 칸에서 끝내면 그 방에 🔁 기록이 남아요. 서로 다른 방 3곳마다 힌트 +1. 정답 길과 다른 길을 찾아야 할 때가 많아요.'},
       {id:537, g:'metronome', ic:'⛄', t:'새 음표: 눈덩이', d:'눈사람이 올라탄 음표예요. 한 곡에서 눈덩이를 완벽으로 이어 맞힐수록 300, 600, 900…점으로 불어나요. 완벽이 아니거나 놓치면 다시 처음부터예요.'},
       {id:536, g:'ink-garden', ic:'🦀', t:'새 적: 집게 얼룩', d:'정원 2·3에 나와요. 내 양옆에 평행한 점선 두 줄을 그은 뒤 두 먹줄이 가운데로 오므라들어요. 줄 끝 밖으로 앞뒤로 빠지거나 옆으로 멀리 나가 피해요.'},
       {id:535, g:'string-echo', ic:'🎻', t:'새 장치: 테누토 표지', d:'주황 – 테누토 표지에 닿으면 10초 동안 G현 활질이 1.6배 멀리 닿아요. 다가오기 전에 한 걸음 밖에서 베어 보세요.'},
