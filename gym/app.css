@@ -653,3 +653,7 @@ body.fw-open #nook-rail,body.fw-open #nook-handle,body.fw-open #nook-scrim{displ
 .lv-tag.l2{background:rgba(0,122,255,.2)}.lv-tag.l3{background:rgba(52,199,89,.24)}.lv-tag.l4{background:rgba(255,204,0,.3)}
 .lv-bar{position:relative;height:8px;border-radius:4px;background:var(--bg-s3,rgba(120,120,128,.14));margin:7px 0 5px}.lv-bar i{position:absolute;left:0;top:0;bottom:0;border-radius:4px;background:linear-gradient(90deg,var(--accent,#007AFF),var(--ok,#34C759))}
 .lv-bar span{position:absolute;top:-2px;width:2px;height:12px;margin-left:-1px;background:var(--txt-3);opacity:.45;z-index:1}
+
+.rt-li{align-items:center;gap:6px}.rt-li .rt-mv{display:block;color:var(--txt-3);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%}.rt-li .grow{min-width:0}
+.rt-ed .li{align-items:center;gap:4px}.rt-ed .pn{flex:none}
+.rt-ed .pn{width:26px;height:26px;border-radius:50%;display:grid;place-items:center;background:var(--accent-soft);font-size:12px;font-weight:700}
