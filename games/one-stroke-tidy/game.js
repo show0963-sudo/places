@@ -501,6 +501,7 @@ function hint(){
   save.hints--; hintsUsed++; if(cur && !cur.daily && !cur.ta){ save.hintWorld = save.hintWorld || {}; save.hintWorld[cur.wi] = 1; } persist(); sfx('key'); updateHud();
   toastTip(rewound ? '막히는 곳까지 되돌렸어요. 반짝이는 칸을 따라가 봐요' : '지금 선 그대로 이어 갈 수 있어요. 반짝이는 칸을 따라가 봐요');
 }
+const PURE_HINT = 5;
 function starsFor(){ return hintsUsed === 0 && restarts === 0 && undos <= 1 ? 3 : hintsUsed <= 1 && restarts <= 1 ? 2 : 1; }
 let unlockedNow = [];
 /* 타임어택: 3분 동안 점점 커지는 퍼즐을 최대한 많이 */
@@ -634,6 +635,9 @@ function win(){
       if(secs < oldT){ save.ghosts = save.ghosts || {}; pathT.length = path.length; save.ghosts[id] = {p:path.slice(), t:pathT.slice()}; } }
     checkDust(id);
     if(cur.dark){ save.darkDone = save.darkDone || {}; if(!save.darkDone[id]){ save.darkDone[id] = 1; const n = Object.keys(save.darkDone).length; save.stats.darkRooms = n; unlockedNow.push(`🔦 불 끄고 정리한 방 ${n}개`); grant('dark1'); if(n >= 12) grant('dark12'); if(n % 5 === 0){ save.hints++; unlockedNow.push('불 끄고 다섯 방 · 힌트 1개'); } } }
+    if(!['0-0', '0-1', '0-2'].includes(id)){ const pure = undos === 0 && hintsUsed === 0 && restarts === 0; // 한 획 정리: 되돌리기·힌트·다시하기 없이 단숨에
+      if(pure){ save.pure = save.pure || {}; if(!save.pure[id]){ save.pure[id] = 1; const n = Object.keys(save.pure).length; save.stats.pureRooms = n; unlockedNow.push(`✍️ 한 획 정리! 한 번도 안 무르고 정리했어요 (${n}번째)`); grant('pure1'); if(n % PURE_HINT === 0){ save.hints++; unlockedNow.push(`한 획 정리 ${PURE_HINT}방마다 힌트 +1`); } if(n >= 20) grant('pure20'); }
+        if(cur.dark) grant('pureDark'); } }
     if(bendGoal !== null){ const bn = bendsOf(path);
       if(bn <= bendGoal){ save.straight = save.straight || {}; if(!save.straight[id]){ save.straight[id] = 1; const n = Object.keys(save.straight).length; save.stats.straightRooms = n; unlockedNow.push(`↱ 곧은 길 배지! 꺾임 ${bn}번 (${n}번째)`); grant('straight1'); if(n >= 15) grant('straight15'); if(n % 5 === 0){ save.hints++; unlockedNow.push('곧은 길 배지 5개마다 힌트 +1'); } }
         if(bn < bendGoal){ save.stats.straighter = (save.stats.straighter || 0) + 1; grant('straighter'); unlockedNow.push(`정답 길보다 ${bendGoal - bn}번 덜 꺾었어요`); } }
@@ -797,6 +801,9 @@ const ACH = [
   {id:'weekly1', name:'주말 대청소', desc:'이번 주 대청소 큰 방을 정리하기'},
   {id:'weekly4', name:'한 달 내내 반짝', desc:'서로 다른 4주의 대청소 방을 정리하기'},
   {id:'dark12', name:'어둠 속 지도', desc:'서로 다른 방 12개를 불 끄고 정리하기'},
+  {id:'pure1', name:'단숨에 한 획', desc:'되돌리기·힌트·다시하기 없이 방 정리하기'},
+  {id:'pure20', name:'흔들림 없는 손', desc:'서로 다른 방 20개를 한 획 정리하기'},
+  {id:'pureDark', name:'어둠 속 한 획', desc:'불 끄고 청소에서 한 번도 안 무르고 정리하기'},
   {id:'straight1', name:'반듯한 붓질', desc:'곧은 길 목표만큼만 꺾어서 방 정리하기'},
   {id:'straight15', name:'자로 잰 듯', desc:'서로 다른 방 15개에서 곧은 길 배지 받기'},
   {id:'straighter', name:'지름길 발견', desc:'정답 길보다 덜 꺾어서 방 정리하기'},
@@ -1405,7 +1412,7 @@ function openLevels(wi){
     const b = document.createElement('button');
     b.className = 'lvl' + (s ? ' done' : '') + (ok ? '' : ' locked') + (save.last === wi + '-' + li ? ' cur' : '');
     const dz = save.dust && save.dust.d === todayKey() && save.dust.ids.includes(wi + '-' + li) && !save.dust.done.includes(wi + '-' + li);
-    b.innerHTML = `${dz ? '<i class="dustb">🪶</i>' : ''}${save.fast && save.fast[wi + '-' + li] ? '<i class="bolt">⚡</i>' : ''}${li + 1}<span class="st">${ok ? [0, 1, 2].map(i => i < s ? STAR : STAR_OFF).join('') : ''}</span>`;
+    b.innerHTML = `${dz ? '<i class="dustb">🪶</i>' : ''}${save.pure && save.pure[wi + '-' + li] ? '<i class="pureb">✍️</i>' : ''}${save.fast && save.fast[wi + '-' + li] ? '<i class="bolt">⚡</i>' : ''}${li + 1}<span class="st">${ok ? [0, 1, 2].map(i => i < s ? STAR : STAR_OFF).join('') : ''}</span>`;
     b.onclick = () => { if(!ok){ sfx('bad'); return; } sfx('ui'); startLevel(wi, li); };
     box.appendChild(b);
   });
