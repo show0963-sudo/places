@@ -567,6 +567,11 @@ const B = {
     const tails = []; for(const sx of [-1, 1]){ const tl = new THREE.Group(); tl.position.set(sx * 0.14, 0.8, -0.6); const rb = mesh(new THREE.BoxGeometry(0.13, 0.5, 0.025), band, 0, -0.25, 0); tl.add(rb); tl.rotation.set(-0.25, 0, sx * 0.18); g.add(tl); tails.push(tl); }
     const gems = []; for(let i = 0; i < 3; i++){ const a = Math.PI / 2 + (i - 1) * 0.5; const gm = mesh(new THREE.OctahedronGeometry(0.06), glowM(0xb8f0ff), Math.cos(a) * 1.08, 0.66, Math.sin(a) * 1.08); g.add(gm); gems.push(gm); }
     g.userData.efx = t => { gems.forEach((gm, i) => { gm.position.y = 0.62 + Math.sin(t * 3 + i) * 0.03; }); tails.forEach((tl, i) => { tl.rotation.x = -0.3 + Math.sin(t * 2.2 + i * 1.7) * 0.12; }); }; if(k.big) g.scale.setScalar(1.15); return { bone: 'head', obj: g, glint: true }; },
+  // 잠꼬대 모자: 줄무늬가 감긴 길고 늘어진 수면 모자, 끝에 반짝이는 별 방울
+  nightcap: (k) => { const g = new THREE.Group(); const m = M(k.c || 0x5a6ad8, { roughness: 0.95 }); const w = M(0xf8f4ec, { roughness: 1 }); g.add(mesh(new THREE.TorusGeometry(0.6, 0.11, 8, 22), w, 0, 0.66, 0, Math.PI / 2 - 0.1));
+    const segs = []; let par = g; let y0 = 0.7; for(let i = 0; i < 5; i++){ const r0 = 0.58 * (1 - i / 5.2), r1 = 0.58 * (1 - (i + 1) / 5.2); const sg = new THREE.Group(); sg.position.y = i === 0 ? y0 : 0.24; const cy = mesh(new THREE.CylinderGeometry(r1, r0, 0.26, 14), i % 2 ? w : m, 0, 0.12, 0); sg.add(cy); par.add(sg); segs.push(sg); par = sg; sg.rotation.z = i === 0 ? -0.15 : -0.5; sg.rotation.x = -0.08; }
+    const pom = mesh(new THREE.IcosahedronGeometry(0.15, 1), glowM(k.c2 || 0xfff0b0), 0, 0.3, 0); par.add(pom);
+    g.userData.efx = t => { segs.forEach((sg, i) => { sg.rotation.z = (i === 0 ? -0.15 : -0.5) + Math.sin(t * 1.6 + i * 0.6) * 0.06; }); pom.rotation.y = t * 2; }; g.scale.setScalar(k.small ? 0.85 : k.big ? 1.15 : 1); return { bone: 'head', obj: g, glint: true }; },
   // 혜성 왕관: 금빛 별 왕관 위를 꼬리 달린 혜성이 빙빙 돌아요
   cometcrown: (k) => { const g = new THREE.Group(); const gd = M(k.c || 0xffd870, { metalness: 0.7, roughness: 0.25 }); g.add(mesh(new THREE.CylinderGeometry(0.58, 0.62, 0.22, 18, 1, true), gd, 0, 0.78, 0));
     for(let i = 0; i < 5; i++){ const a = i / 5 * Math.PI * 2 + Math.PI / 2; g.add(mesh(new THREE.OctahedronGeometry(0.13), gd, Math.cos(a) * 0.6, 1.0, Math.sin(a) * 0.6, 0, 0, 0, [0.6, 1.4, 0.3])); }
