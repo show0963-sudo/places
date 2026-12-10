@@ -104,6 +104,11 @@ export const ACH = [
   { id: 'nineteen', n: '밤의 끝', d: '여명 기사 해든 합류', ok: () => save.unlocked.includes('haedeun') },
   { id: 'act13', n: '해가 뜨다', d: '13막 보스 황혼의 공작 쓰러뜨리기', ok: () => !!(save.stars['a13-7'] || [])[0] },
   { id: 'act13star', n: '새벽별', d: '13막 별 21개 모두 모으기', ok: () => actStars(13) >= 21 },
+  { id: 'twenty', n: '구름 위 서고', d: '구름 사서 다나 합류', ok: () => save.unlocked.includes('dana') },
+  { id: 'act14', n: '마지막 장', d: '14막 보스 대서고지기 쓰러뜨리기', ok: () => !!(save.stars['a14-7'] || [])[0] },
+  { id: 'act14star', n: '별빛 장서', d: '14막 별 21개 모두 모으기', ok: () => actStars(14) >= 21 },
+  { id: 'pages', n: '주문 수집가', d: '펼친 책에서 주문 페이지 30장 얻기', ok: () => (S_().pages || 0) >= 30 },
+  { id: 'shuffle', n: '넘어가는 책장', d: '서가 뒤섞임을 10번 겪기', ok: () => (S_().shuffle || 0) >= 10 },
   { id: 'dawnlit', n: '아침 햇살', d: '새벽빛을 50번 받기', ok: () => (S_().dawnLit || 0) >= 50 },
   { id: 'veilbreak', n: '그림자 걷기', d: '그림자 속 적의 수호를 20번 걷어 내기', ok: () => (S_().veilBreak || 0) >= 20 },
   { id: 'emberer', n: '불씨 몰이꾼', d: '불씨 비로 적을 20번 맞히기', ok: () => (S_().emberHit || 0) >= 20 },
@@ -159,7 +164,7 @@ export function afterBattle(B, mapIdx){
   save.stars[map.id] = prev.map((x, i) => x || st[i]);
   const S = save.stats; S.battles++;
   S.booms += B.boomKills; S.boomBest = Math.max(S.boomBest || 0, B.boomKills); S.maxChain = Math.max(S.maxChain, B.maxChain);
-  for(const k of ['shock', 'freeze', 'push', 'back', 'swap']) S[k] += B.stat[k] || 0; S.dodge = (S.dodge || 0) + (B.stat.dodge || 0); S.starHit = (S.starHit || 0) + (B.stat.starHit || 0); S.gravKill = (S.gravKill || 0) + (B.stat.gravKill || 0); S.eruptHit = (S.eruptHit || 0) + (B.stat.eruptHit || 0); S.wallHit = (S.wallHit || 0) + (B.stat.wallHit || 0); S.snowHit = (S.snowHit || 0) + (B.stat.snowHit || 0); S.crystals = (S.crystals || 0) + (B.stat.crystals || 0); S.litHit = (S.litHit || 0) + (B.stat.litHit || 0); S.fallHit = (S.fallHit || 0) + (B.stat.fallHit || 0); S.beamHit = (S.beamHit || 0) + (B.stat.beamHit || 0); S.drown = (S.drown || 0) + (B.stat.drown || 0); S.reflect = (S.reflect || 0) + (B.stat.reflect || 0); S.shelter = (S.shelter || 0) + (B.stat.shelter || 0); S.emberHit = (S.emberHit || 0) + (B.stat.emberHit || 0); S.dawnLit = (S.dawnLit || 0) + (B.stat.dawnLit || 0); S.veilBreak = (S.veilBreak || 0) + (B.stat.veilBreak || 0); S.mirrorMove = (S.mirrorMove || 0) + (B.stat.mirrorMove || 0); S.cloudFall = (S.cloudFall || 0) + (B.stat.cloudFall || 0); S.timeFast = (S.timeFast || 0) + (B.stat.timeFast || 0); S.timeFlip = (S.timeFlip || 0) + (B.stat.timeFlip || 0);
+  for(const k of ['shock', 'freeze', 'push', 'back', 'swap']) S[k] += B.stat[k] || 0; S.dodge = (S.dodge || 0) + (B.stat.dodge || 0); S.starHit = (S.starHit || 0) + (B.stat.starHit || 0); S.gravKill = (S.gravKill || 0) + (B.stat.gravKill || 0); S.eruptHit = (S.eruptHit || 0) + (B.stat.eruptHit || 0); S.wallHit = (S.wallHit || 0) + (B.stat.wallHit || 0); S.snowHit = (S.snowHit || 0) + (B.stat.snowHit || 0); S.crystals = (S.crystals || 0) + (B.stat.crystals || 0); S.litHit = (S.litHit || 0) + (B.stat.litHit || 0); S.fallHit = (S.fallHit || 0) + (B.stat.fallHit || 0); S.beamHit = (S.beamHit || 0) + (B.stat.beamHit || 0); S.drown = (S.drown || 0) + (B.stat.drown || 0); S.reflect = (S.reflect || 0) + (B.stat.reflect || 0); S.shelter = (S.shelter || 0) + (B.stat.shelter || 0); S.emberHit = (S.emberHit || 0) + (B.stat.emberHit || 0); S.dawnLit = (S.dawnLit || 0) + (B.stat.dawnLit || 0); S.veilBreak = (S.veilBreak || 0) + (B.stat.veilBreak || 0); S.pages = (S.pages || 0) + (B.stat.pages || 0); S.shuffle = (S.shuffle || 0) + (B.stat.shuffle || 0); S.mirrorMove = (S.mirrorMove || 0) + (B.stat.mirrorMove || 0); S.cloudFall = (S.cloudFall || 0) + (B.stat.cloudFall || 0); S.timeFast = (S.timeFast || 0) + (B.stat.timeFast || 0); S.timeFlip = (S.timeFlip || 0) + (B.stat.timeFlip || 0);
   save.rally = save.rally || {}; if(map.boss){ if(win) delete save.rally[map.id]; else save.rally[map.id] = Math.min(3, (save.rally[map.id] || 0) + 1); }
   const out = { win, first, stars: st, xp: [], loot: [], ash: 0, score: 0, best: save.best[map.id] || 0, join: null };
   const party = B.units.filter(u => u.side === 'ally');
@@ -229,7 +234,8 @@ const ACT_ART = {
   10: { river: 'M0,36 C14,30 26,56 40,60 S58,30 70,34 S86,66 100,62', name: '별바다 항구', next: '다음 지역 · 거울 숲 →' },
   11: { river: 'M0,58 C16,40 28,40 40,56 S60,76 72,58 S88,34 100,40', name: '거울 숲', next: '다음 지역 · 잿빛 왕좌 →' },
   12: { river: 'M0,40 C14,52 26,72 40,66 S58,36 70,40 S86,72 100,64', name: '잿빛 왕좌', next: '다음 지역 · 새벽의 문 →' },
-  13: { river: 'M0,62 C16,56 26,34 40,36 S60,66 72,62 S88,30 100,26', name: '새벽의 문', next: '다음 지역 · 구름 위 도서관 (곧 열려요)' },
+  13: { river: 'M0,62 C16,56 26,34 40,36 S60,66 72,62 S88,30 100,26', name: '새벽의 문', next: '다음 지역 · 구름 위 도서관 →' },
+  14: { river: 'M0,30 C16,44 28,66 40,62 S60,34 72,38 S88,70 100,66', name: '구름 위 도서관', next: '다음 지역 · 별의 시계탑 (곧 열려요)' },
 };
 function renderWorld(){
   const AM = MAPS.map((m, i) => ({ m, i })).filter(o => o.m.act === selAct); const art = ACT_ART[selAct] || ACT_ART[1];
