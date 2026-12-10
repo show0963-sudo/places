@@ -620,6 +620,8 @@ h3{font-size:17px;margin:30px 4px 12px}
       {g:'string-echo', t:'앙코르 표지 1번 켜기', m:st('stringecho.v1', 'bises'), n:1},
       {g:'ink-garden', t:'바람개비 얼룩의 나선 먹물탄 다 피하기 2번', m:st('inkgarden.v2', 'pinDodge'), n:2},
       {g:'metronome', t:'과녁 음표 정중앙 1번 맞히기', m:st('metrorun.v1', 'bullEyes'), n:1},
+      {g:'workshop', t:'그라인더 불티 2번 피하기', m:st('workshop.v1', 'grindDodge'), n:2},
+      {g:'one-stroke', t:'처음 정리하는 방을 별 셋으로 1번 끝내기', m:st('onestroke.v1', 'firstSight'), n:1},
       {g:'string-echo', t:'높은음자리표 자석 2번 밟기', m:st('stringecho.v1', 'clefs'), n:2},
       {g:'one-stroke', t:'예전 방 다시 정리해 별 1번 올리기', m:st('onestroke.v1', 'starUps'), n:1},
       {g:'metronome', t:'깨지는 콤보 켜고 곡 1번 완주하기', m:st('metrorun.v1', 'brittlePasses'), n:1},
@@ -816,6 +818,8 @@ h3{font-size:17px;margin:30px 4px 12px}
       {g:'string-echo', t:'앙코르 동안 음표 조각 20개 더 받기', m:st('stringecho.v1', 'bisShards'), n:20},
       {g:'ink-garden', t:'바람개비 얼룩 6마리 지우기', m:st('inkgarden.v2', 'pinwheels'), n:6},
       {g:'metronome', t:'과녁 음표 완벽으로 6번 맞히기', m:st('metrorun.v1', 'bullNotes'), n:6},
+      {g:'workshop', t:'그라인더 5대 부수기', m:st('workshop.v1', 'grinders'), n:5},
+      {g:'one-stroke', t:'처음 정리하는 방을 별 셋으로 5번 끝내기', m:st('onestroke.v1', 'firstSight'), n:5},
       {g:'one-stroke', t:'먼지 다시 쌓인 방 6개 털기', m:st('onestroke.v1', 'dustRooms'), n:6},
       {g:'workshop', t:'어지러운 용수철 인형 4개 쓰러뜨리기', m:st('workshop.v1', 'springDizzyK'), n:4},
       {g:'starshard', t:'불에 타는 피해로 적 20마리 쓰러뜨리기', m:st('starshard.save.v1', 'burnKills'), n:20},
@@ -1141,6 +1145,8 @@ h3{font-size:17px;margin:30px 4px 12px}
   (function(){
     const box = document.getElementById('news'); if(!box) return;
     const NEWS = [
+      {id:455, g:'one-stroke', ic:'👀', t:'새 기능: 첫눈에 별 셋', d:'처음 정리하는 방을 한 번에 별 셋으로 끝내면 하나씩 쌓여요. 다섯 번마다 힌트 1개를 받아요.'},
+      {id:454, g:'workshop', ic:'⚙️', t:'새 적: 그라인더', d:'가까우면 둘레에 고리를 그리고, 다음 턴 딱 2칸 떨어진 칸에 불티를 튀겨요. 바로 옆에 붙거나 3칸 밖으로 비켜요. 타일방·다락 기계실에 나와요.'},
       {id:453, g:'metronome', ic:'🎯', t:'새 음표: 과녁', d:'과녁이 달린 음표예요. 완벽 판정 폭의 가운데 절반 안에 딱 맞추면 정중앙 +600점, 그 밖의 완벽은 +150점이에요. 2단계부터 나와요.'},
       {id:452, g:'ink-garden', ic:'🎐', t:'새 적: 바람개비 얼룩', d:'멈춰서 머리 위 바람개비를 빙글 돌린 뒤 두 줄 나선으로 먹물탄을 뿌려요. 나선은 천천히 도니 탄 줄 사이 빈틈을 따라 같은 쪽으로 돌며 빠져요. 정원 2·3에 나와요.'},
       {id:451, g:'string-echo', ic:'🎀', t:'새 장치: 앙코르 표지', d:'적이 몰린 곳 앞에 떠 있는 분홍 bis 동그라미예요. 닿으면 10초 동안 줍는 음표 조각이 두 배가 돼요. 머리 위 ×2 숫자가 남은 시간이에요.'},
