@@ -93,6 +93,7 @@ export const EXCL = {
   nuri:  { base: 'w_wand', name: '물안개 가지', fx: 'water', hex: 0x4fc3f7, sk: { splash: { pow: 3 }, flood: { heal: 6 } }, t: '물줄기 위력 +3, 치유의 밀물 회복 +6' },
   taeo:  { base: 'w_axe', name: '해오름 도끼', fx: 'sun', hex: 0xffb020, sk: { shove: { pushX: 1 }, quake: { pow: 3 } }, t: '어깨 밀기 밀치기 +1칸, 지진 위력 +3' },
   haneul:{ base: 'w_sword', name: '뇌운 검', fx: 'storm', hex: 0x7fd8ff, sk: { jolt: { pow: 3 }, tempest: { range: 1 } }, t: '번개 베기 위력 +3, 폭풍 낙뢰 사거리 +1' },
+  seran: { base: 'w_gsword', name: '별똥 대검', fx: 'moon', hex: 0xa88cff, sk: { gravslash: { pow: 3 }, gravwell: { cd: 1 } }, t: '중력 베기 위력 +3, 중력 우물 대기 −1' },
   raon:  { base: 'w_staff', name: '달시계 지팡이', fx: 'moon', hex: 0xb9a6ff, sk: { starbolt: { echo: 200 }, timewarp: { cd: 1 } }, t: '별똥 화살 쓰면 게이지 +20%, 시간 비틀기 대기 −1' },
 };
 export function makeExclusive(hid, ilv){ const e = EXCL[hid]; const it = makeItem(e.base, 4, ilv); it.ex = hid; it.aff.push(['atk', 2]); return it; }
@@ -143,6 +144,7 @@ export const STARTER = {
   taeo: ['w_axe', 'o_wood', 'h_fur', 'c_barb'],
   raon: ['w_staff', 'o_book', null, 'c_mage'],
   haneul: ['w_sword', 'o_knife', 'h_helm', 'c_knight'],
+  seran: ['w_gsword', null, 'h_helm', 'c_mage'],
 };
 
 /* ---------- 영웅 성장: 레벨 · 등급(★) · 기술 ---------- */
@@ -171,7 +173,7 @@ export function branchOpts(s, tier){
     const st = s.status && Object.keys(s.status).length;
     if(st) o.push({ id: 'ext', name: '오래 남기', icon: '⏳', d: '거는 상태 +1턴', m: { ext: 1 } });
     else if(s.swap) o.push({ id: 'ext', name: '깊은 표식', icon: '⏳', d: '바꾼 적 표식 +1턴', m: { ext: 1 } });
-    if(s.push || s.pull) o.push({ id: 'pushX', name: s.pull ? '더 세게 끌기' : '더 세게 밀기', icon: '💨', d: (s.pull ? '끌기' : '밀치기') + ' +1칸', m: { pushX: 1 } });
+    if(s.push || s.pull || s.vortex) o.push({ id: 'pushX', name: s.pull || s.vortex ? '더 세게 끌기' : '더 세게 밀기', icon: '💨', d: (s.pull || s.vortex ? '끌기' : '밀치기') + ' +1칸', m: { pushX: 1 } });
     if((s.gauge && s.gauge < 1000) || s.gaugeAll) o.push({ id: 'gaugeX', name: '북소리', icon: '🥁', d: '주는 턴 게이지 +15%', m: { gaugeX: 150 } });
     if(dmg && ['fire', 'bolt', 'frost', 'quake'].includes(s.el)) o.push({ id: 'elemX', name: '원소 심화', icon: '✨', d: '원소 피해 +25%', m: { elemX: 1 } });
   } else if(tier === 1){

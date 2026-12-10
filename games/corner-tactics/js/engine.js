@@ -22,6 +22,9 @@ export const ACT = {
   3: { name: '가라앉은 왕도', grass: 0x9cc4b0, grass2: 0x86b2a0, sky: [0x1f2f4e, 0x7fb6d0], fog: 0x9ab8c8, key: 0xe6f0ff, fill: 0x6a8ad8, table: 0x1e2228, edge: 0xd8e4ea, outer: 0x5f8a86, tree: 0x5f9a7a, quick: 0x5a6a60,
        decor: ['building_destroyed', 'building_castle_blue', 'building_home_A_blue', 'building_well_blue', 'flag_blue'], treeK: 0.18,
        tuft: [0x5f9a80, 0x78b098], bloom: [0xff8a9a, 0x9fe8ff, 0xfff0c0], mote: { col: 0x9ff4ff, rise: 0.18, drift: 0.2, n: 55, size: 0.13, blink: true }, hemi: [0xd8ecff, 0x405a60, 1.15], rimC: 0x7fd8ff, exp: 1.0 },
+  4: { name: '별의 첨탑', grass: 0xa8b2cf, grass2: 0x949dbf, sky: [0x150f30, 0x6a5aa8], fog: 0x6a6098, key: 0xece4ff, fill: 0x8a6ad8, table: 0x120e1c, edge: 0xd8d0f0, outer: 0x2e2a52, tree: 0x6a7ab0, quick: 0x4a4a6a,
+       decor: ['building_tower_A_red', 'building_castle_blue', 'flag_blue', 'building_church_red', 'building_destroyed'], treeK: 0.12,
+       tuft: [0x8a90c0, 0xa8b0d8], bloom: [0xe8dcff, 0x9fe8ff, 0xffd27a], mote: { col: 0xd8ccff, rise: 0.25, drift: 0.15, n: 80, size: 0.12, blink: true }, hemi: [0xe0d8ff, 0x3a3060, 1.15], rimC: 0xb89cff, exp: 1.0 },
 };
 
 export function hexPos(q, r){ return { x: HW * (q + r / 2), z: HZ * r }; }
@@ -406,7 +409,23 @@ export function setTele(hexes, color = 0xff3b30){
     const l = new THREE.Line(hexLine, new THREE.LineBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.95 })); l.position.set(x, y + 0.02, z); l.userData.shrink = true; teleG.add(l); }
 }
 export function clearTele(){ while(teleG.children.length){ const c = teleG.children.pop(); c.material.dispose(); } }
-export function updateTele(t){ if(!teleG.children.length) return; const k = (t * 1.2) % 1; for(const c of teleG.children){ if(c.userData.shrink){ c.scale.setScalar(1.1 - k * 0.55); c.material.opacity = 0.3 + k * 0.7; } else c.material.opacity = 0.5 + Math.sin(t * 6) * 0.15; } }
+// 별빛 칸: 보랏빛 칸 + 떠 있는 별 결정
+const starG = new THREE.Group();
+const starGem = new THREE.OctahedronGeometry(0.22, 0);
+const starMat = new THREE.MeshStandardMaterial({ color: 0xd8ccff, emissive: 0x9a7cff, emissiveIntensity: 1.4, roughness: 0.2, metalness: 0.3 });
+export function setStars(list, born){
+  if(!starG.parent) E.scene.add(starG);
+  while(starG.children.length){ const c = starG.children.pop(); if(c.userData.own) c.traverse(o => o.material && o.material !== starMat && o.material.dispose()); }
+  for(const h of list || []){ const { x, z } = hexPos(h.q, h.r); const y = hexY(h.q, h.r) + 0.04; const g = new THREE.Group(); g.userData.own = true; g.position.set(x, y, z);
+    const f = new THREE.Mesh(hexGeo, new THREE.MeshBasicMaterial({ color: 0x7c4cff, transparent: true, opacity: 0.5, depthWrite: false })); g.add(f);
+    const l = new THREE.Line(hexLine, new THREE.LineBasicMaterial({ color: 0xe8dcff, transparent: true, opacity: 0.9 })); l.position.y = 0.02; g.add(l);
+    const gem = new THREE.Mesh(starGem, starMat); gem.position.y = 1.1; gem.scale.set(1, 1.6, 1); g.add(gem); g.userData.gem = gem; g.userData.fill = f; g.userData.ph = Math.random() * 6;
+    if(born && born.some(b => b.q === h.q && b.r === h.r)) g.userData.pop = 0;
+    starG.add(g); }
+}
+function updateStars(t){ for(const g of starG.children){ const k = g.userData; k.gem.rotation.y = t * 1.6 + k.ph; k.gem.position.y = 1.05 + Math.sin(t * 2 + k.ph) * 0.12; k.fill.material.opacity = 0.45 + Math.sin(t * 3 + k.ph) * 0.12;
+  if(k.pop !== undefined){ k.pop += 0.016; const p = Math.min(1, k.pop * 2.5); g.scale.setScalar(0.3 + 0.7 * p + Math.sin(p * Math.PI) * 0.3); if(p >= 1) delete k.pop; } } }
+export function updateTele(t){ updateStars(t); if(!teleG.children.length) return; const k = (t * 1.2) % 1; for(const c of teleG.children){ if(c.userData.shrink){ c.scale.setScalar(1.1 - k * 0.55); c.material.opacity = 0.3 + k * 0.7; } else c.material.opacity = 0.5 + Math.sin(t * 6) * 0.15; } }
 const surfMats = {
   oil: new THREE.MeshStandardMaterial({ color: 0x6b4a22, roughness: 0.08, metalness: 0.45, transparent: true, opacity: 0.72 }),
   water: new THREE.MeshStandardMaterial({ color: 0x58b7e8, roughness: 0.1, metalness: 0.1, transparent: true, opacity: 0.7 }),
