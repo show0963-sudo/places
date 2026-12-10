@@ -574,6 +574,13 @@ const B = {
     const gems = []; for(let i = 0; i < 3; i++){ const a = Math.PI / 2 + (i - 1) * 0.5; const gm = mesh(new THREE.OctahedronGeometry(0.06), glowM(0xb8f0ff), Math.cos(a) * 1.08, 0.66, Math.sin(a) * 1.08); g.add(gm); gems.push(gm); }
     g.userData.efx = t => { gems.forEach((gm, i) => { gm.position.y = 0.62 + Math.sin(t * 3 + i) * 0.03; }); tails.forEach((tl, i) => { tl.rotation.x = -0.3 + Math.sin(t * 2.2 + i * 1.7) * 0.12; }); }; if(k.big) g.scale.setScalar(1.15); return { bone: 'head', obj: g, glint: true }; },
   // 잠꼬대 모자: 줄무늬가 감긴 길고 늘어진 수면 모자, 끝에 반짝이는 별 방울
+  sandgoggles: (k) => { const g = new THREE.Group(); const lens = M(k.c || 0xffb040, { roughness: 0.15, metalness: 0.3, emissive: k.c || 0xffb040, emissiveIntensity: 0.25 }); const rim = M(0xc8a060, { metalness: 0.6, roughness: 0.3 }); const strap = M(k.c2 || 0x6a4a2a, { roughness: 0.8 });
+    g.add(mesh(new THREE.TorusGeometry(0.62, 0.05, 6, 22), strap, 0, 0.6, 0, Math.PI / 2));
+    for(const sx of [-1, 1]){ const e = new THREE.Group(); e.position.set(sx * 0.2, 0.68, 0.56); e.rotation.x = -0.35; g.add(e); e.add(mesh(new THREE.CylinderGeometry(0.15, 0.17, 0.1, 14), rim, 0, 0, 0, Math.PI / 2)); e.add(mesh(new THREE.CylinderGeometry(0.12, 0.12, 0.11, 14), lens, 0, 0, 0.005, Math.PI / 2)); }
+    g.add(mesh(new THREE.BoxGeometry(0.1, 0.05, 0.06), rim, 0, 0.68, 0.6));
+    const st = new THREE.Shape(); for(let i = 0; i < 10; i++){ const a = i / 10 * Math.PI * 2 - Math.PI / 2, r = i % 2 ? 0.05 : 0.11; if(i) st.lineTo(Math.cos(a) * r, Math.sin(a) * r); else st.moveTo(Math.cos(a) * r, Math.sin(a) * r); }
+    const star = new THREE.Mesh(new THREE.ExtrudeGeometry(st, { depth: 0.03, bevelEnabled: false }), M(0xffe08a, { emissive: 0xffd060, emissiveIntensity: 0.6 })); star.position.set(0.62, 0.62, 0); star.rotation.y = Math.PI / 2; g.add(star);
+    g.scale.setScalar(k.small ? 0.8 : k.big ? 1.1 : 0.95); return { bone: 'head', obj: g }; },
   coralcrown: (k) => { const g = new THREE.Group(); const c1 = M(k.c || 0xff8a8a, { roughness: 0.6, emissive: k.c || 0xff8a8a, emissiveIntensity: 0.15 }); const c2 = M(k.c2 || 0xffd0a0, { roughness: 0.5, emissive: 0xffffff, emissiveIntensity: 0.25 });
     g.add(mesh(new THREE.TorusGeometry(0.6, 0.07, 6, 20), c1, 0, 0.8, 0, Math.PI / 2));
     const branch = (x, z, a, h, sc) => { const b = new THREE.Group(); b.position.set(x, 0.82, z); b.rotation.set(Math.cos(a) * 0.35, 0, -Math.sin(a) * 0.35); g.add(b); b.add(mesh(new THREE.CylinderGeometry(0.035 * sc, 0.06 * sc, h, 6), c1, 0, h / 2, 0));
