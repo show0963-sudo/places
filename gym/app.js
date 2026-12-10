@@ -177,6 +177,7 @@ function renderToday(){
       <div class="stats"><div class="stat"><small>운동</small><b>${st.n}<em>/${settings.days.length}회</em></b></div><div class="stat"><small>시간</small><b>${st.min}<em>분</em></b></div><div class="stat"><small>운동량</small><b>${num(st.vol)}<em>kg</em></b></div><div class="stat"><small>리그</small><b style="font-size:16px">${esc(LG_TIERS[lgState().tier])}</b></div></div>
       <div class="weekdots">${[0,1,2,3,4,5,6].map(i => { const d=addDays(weekStart(t), i), wd=parseYmd(d).getDay(), did=S.logs.some(l => l.date===d), pl=settings.days.includes(wd); return `<span class="${did?'did':''} ${pl?'pl':''} ${d===t?'now':''}"><small>${WD[wd]}</small><i>${did?ico('check'):''}</i></span>`; }).join('')}</div>
     </div>
+    ${recoveryCardHtml(plan)}
   </div><div>
     <div class="card"><div class="spread"><h2>오늘 먹은 것</h2><button class="btn sm" data-go="food">${ico('plus')}적기</button></div>
       ${macroBars(food, tg, true)}</div>
@@ -913,6 +914,33 @@ async function monthImage(){ if(!window.NookShare) return toast('잠시 뒤 다�
     if(r==='saved') toast('이미지를 저장했어요'); }catch(e){ toast(e.message); } }
 function monthShareText(){ const ym=today().slice(0,7), m=monthStats(ym); return `${+ym.slice(5)}월 운동 기록: ${m.days}일, ${num(m.min)}분, 바른 자세 ${num(m.good)}회 · 블레스 누크 운동방`; }
 
+/* ---------- 부위별 회복 지도: 최근 4일 기록의 세트 수를 날짜만큼 줄여 더해 부위마다 피로도(0~1). 앞·뒤 몸 그림에 색으로 ---------- */
+const REC_G=['chest','back','shoulder','arm','core','legs','glute'];
+function recovery(t=today()){ const f=Object.fromEntries(REC_G.map(g => [g, 0])), W=[1, .65, .35, .15];
+  S.logs.forEach(l => { const d=Math.round((parseYmd(t)-parseYmd(l.date))/864e5); if(d<0||d>3) return;
+    (l.items||[]).forEach(it => { const e=EXK[it.k]; if(!e) return; const n=(it.sets||[]).length*W[d]; const add=(g,m) => { if(g in f) f[g]+=n*m; };
+      add(e.g, 1); if(e.p==='push'){ add('shoulder', .4); add('arm', .3); } if(e.p==='pull') add('arm', .4); if(['squat','hinge','lunge'].includes(e.p)){ add('glute', .6); add('legs', e.g==='glute'?.6:0); } if(e.p==='hinge') add('back', .3); }); });
+  for(const g in f) f[g]=Math.min(1, f[g]/8); return f; }
+function recColor(v){ return v>=.6?'var(--danger)':v>=.25?'var(--warn)':'var(--ok)'; }
+function recBody(f, back){ const c=g => `fill="${recColor(f[g])}" fill-opacity="${(.22+f[g]*.6).toFixed(2)}" data-g="${g}"`;
+  return `<svg viewBox="0 0 120 214" class="rec-body" aria-hidden="true"><circle cx="60" cy="22" r="14" class="rb-n"/>
+    <circle cx="36" cy="58" r="11" ${c('shoulder')}/><circle cx="84" cy="58" r="11" ${c('shoulder')}/>
+    <rect x="21" y="68" width="12" height="52" rx="6" ${c('arm')}/><rect x="87" y="68" width="12" height="52" rx="6" ${c('arm')}/>
+    ${back?`<rect x="44" y="48" width="32" height="54" rx="9" ${c('back')}/><rect x="44" y="104" width="32" height="20" rx="8" ${c('glute')}/>`
+      :`<rect x="44" y="48" width="32" height="26" rx="9" ${c('chest')}/><rect x="46" y="77" width="28" height="44" rx="8" ${c('core')}/>`}
+    <rect x="44" y="127" width="14" height="80" rx="7" ${c('legs')}/><rect x="62" y="127" width="14" height="80" rx="7" ${c('legs')}/></svg>`; }
+function recoveryCardHtml(plan){ const f=recovery(), any=Object.values(f).some(v => v>0);
+  const tired=REC_G.filter(g => f[g]>=.6), fresh=REC_G.filter(g => f[g]<.25);
+  const planG=[...new Set(((plan&&plan.items)||[]).map(x => EXK[x.k] && EXK[x.k].g))].filter(g => tired.includes(g));
+  const msg=!any?'최근 4일 기록이 없어서 모든 부위가 개운해요. 오늘 짜 둔 운동을 마음껏 해 보세요.'
+    : planG.length?`오늘 짜 둔 ${planG.map(g => D.GROUPS[g]).join('·')} 운동은 아직 피로가 남아 있어요. 무게를 조금 낮추거나 마지막 세트를 줄여 보세요.`
+    : tired.length?`${tired.map(g => D.GROUPS[g]).join('·')}는 쉬어 가는 중이에요. ${fresh.length?`${fresh.slice(0,3).map(g => D.GROUPS[g]).join('·')}는 개운해요.`:''}`
+    : `모든 부위가 괜찮아요. ${fresh.length?`특히 ${fresh.slice(0,3).map(g => D.GROUPS[g]).join('·')}가 개운해요.`:''}`;
+  return `<div class="card rec-card"><h2>부위별 회복 ${tip('최근 4일 동안 마친 세트를 부위마다 더했어요. 어제 한 세트는 오늘의 65%, 사흘 전은 15%만 셉니다. 빨강은 쉬어 가요, 주황은 회복 중, 초록은 개운해요.')}</h2>
+    <div class="rec-wrap"><figure>${recBody(f,false)}<figcaption>앞</figcaption></figure><figure>${recBody(f,true)}<figcaption>뒤</figcaption></figure>
+      <ul class="rec-list">${REC_G.map(g => `<li><i style="background:${recColor(f[g])};opacity:${(.35+f[g]*.65).toFixed(2)}"></i>${D.GROUPS[g]}<b>${f[g]>=.6?'쉬어 가요':f[g]>=.25?'회복 중':'개운해요'}</b></li>`).join('')}</ul></div>
+    <p class="small rec-msg">${esc(msg)}</p></div>`; }
+
 /* ---------- 자세 점수 흐름: 카메라 따라 하기(S.cam)의 동작별 점수 변화. 최근 쓴 동작 4개, 최근 10번 선, 처음 3번 평균 대비 최근 3번 평균 ---------- */
 function formTrend(){ const by={}; S.cam.forEach((c,i) => { if(!(c.score>0) || !EXK[c.k]) return; (by[c.k]||(by[c.k]={k:c.k, v:[], last:0})).v.push(c.score); by[c.k].last=i; });
   const avg=a => a.reduce((x,y) => x+y, 0)/a.length;
@@ -1074,6 +1102,6 @@ function start(){
   NL && NL.onChange(() => { if(S.tab==='today'||S.tab==='link') render(); });
   if('serviceWorker' in navigator && location.protocol==='https:') navigator.serviceWorker.register('sw.js').catch(() => {});
 }
-window.__gym = {S, settings, buildPlan, todayType, targets, isoWeek, importCSV, sessionStats, demo:() => coach, go, addDays, weekStart, today, streakInfo, lgState, lgScoreOf, chlMove, chlMine, formTrend, monthImage};   // 점검용
+window.__gym = {S, settings, buildPlan, todayType, targets, isoWeek, importCSV, sessionStats, demo:() => coach, go, addDays, weekStart, today, streakInfo, lgState, lgScoreOf, chlMove, chlMine, formTrend, monthImage, recovery};   // 점검용
 start();
 })();
