@@ -628,7 +628,7 @@ function win(){
     const prev = save.stars[id] || 0;
     save.stars[id] = Math.max(prev, stars);
     addMedal(cur.wi);
-    const pb = save.best[id]; if(!pb || secs < pb) save.best[id] = Math.floor(secs);
+    const pb = save.best[id]; addPb(pb, secs); if(!pb || secs < pb) save.best[id] = Math.floor(secs);
     addWsum(cur.wi);
     addRevisit(id);
     if(diceId === id) addDice();
@@ -824,6 +824,8 @@ const ACH = [
   {id:'pedo6', name:'부지런한 바퀴', desc:'만보기 눈금을 6개 넘겨요(5,000칸)'},
   {id:'focus1', name:'한 세계 집중', desc:'같은 방 세계에서 방 5개를 잇달아 정리해요'},
   {id:'focus10', name:'몰입의 달인', desc:'한 세계 집중을 누적 10번 해내요'},
+  {id:'pb1', name:'어제보다 빠르게', desc:'이미 정리한 방에서 내 최고 기록을 1초 이상 줄여요'},
+  {id:'pb25', name:'기록 깎는 장인', desc:'방 최고 기록을 누적 25번 줄여요'},
   {id:'tour1', name:'하루 여행', desc:'하루에 서로 다른 방 세계 3곳에서 방을 정리해요'},
   {id:'tour7', name:'집 안 여행가', desc:'하루 여행을 7일 채워요'},
   {id:'dayGoal1', name:'오늘의 5분', desc:'하루에 방 정리 시간 5분을 채워요'},
@@ -1549,6 +1551,10 @@ function addPedo(){ const i = pedoIdx(), was = save.pedoN || 0; if(i <= was) ret
 function renderPedo(){ const box = $('pedo'); if(!box) return; const st = save.stats.steps || 0, i = pedoIdx(), lo = i ? PEDO[i - 1] : 0, hi = PEDO[Math.min(i, PEDO.length - 1)], pct = i >= PEDO.length ? 100 : Math.round((st - lo) / (hi - lo) * 100);
   box.innerHTML = `<div class="dt"><i style="width:${pct}%"></i></div><b>${st.toLocaleString()}</b>`;
   $('pedoTxt').textContent = i >= PEDO.length ? `· 모든 눈금 완료 (${PEDO.length}/${PEDO.length})` : `· 다음 눈금 ${hi.toLocaleString()}칸 · ${(hi - st).toLocaleString()}칸 남음 (${i}/${PEDO.length})`; }
+// 기록 단축 수첩: 이미 정리한 방의 최고 기록(초)을 줄일 때마다 세고, PB_N번마다 힌트 +1
+const PB_N = 5;
+function addPb(pb, secs){ const f = Math.floor(secs); if(!pb || f >= pb) return; const n = save.stats.pbCuts = (save.stats.pbCuts || 0) + 1; grant('pb1'); if(n >= 25) grant('pb25');
+  if(n % PB_N === 0){ save.hints++; unlockedNow.push(`⏱ 기록 단축 ${pb}초 → ${f}초 · ${n}번째라 힌트 +1`); } else unlockedNow.push(`⏱ 기록 단축 ${pb}초 → ${f}초 (힌트까지 ${PB_N - n % PB_N}번)`); }
 // 한 세계 집중: 다른 세계로 넘어가지 않고 같은 세계 방을 FOCUS_N개 잇달아 정리하면 힌트 +1 (다른 세계 방을 정리하면 처음부터)
 const FOCUS_N = 5;
 function addFocus(wi){ const f = save.focus = save.focus && save.focus.w === wi ? save.focus : {w:wi, n:0}; f.n++;

@@ -577,6 +577,8 @@ h3{font-size:17px;margin:30px 4px 12px}
       {g:'workshop', t:'착암기로 벽 5칸 뚫기', m:st('workshop.v1', 'brkWalls'), n:5},
       {g:'starshard', t:'침묵 해골의 남보라 원 3번 빠져나가기', m:st('starshard.save.v1', 'hushDodge'), n:3},
       {g:'ink-garden', t:'마침표로 거의 지워진 얼룩 40번 때리기', m:st('inkgarden.v2', 'periodHits'), n:40},
+      {g:'workshop', t:'레이저 수평기의 빨간 줄 2번 비키기', m:st('workshop.v1', 'laserDodge'), n:2},
+      {g:'one-stroke', t:'정리했던 방의 최고 기록 1번 줄이기', m:st('onestroke.v1', 'pbCuts'), n:1},
       {g:'metronome', t:'기울어진 무대를 켜고 곡 1개 완주하기', m:st('metrorun.v1', 'tiltPasses'), n:1},
       {g:'string-echo', t:'리타르단도 구름 1마리 걷어 내기', m:st('stringecho.v1', 'rits'), n:1},
       {g:'one-stroke', t:'같은 세계 방 5개 잇달아 정리하기(한 세계 집중)', m:st('onestroke.v1', 'focusRuns'), n:1},
@@ -866,6 +868,8 @@ h3{font-size:17px;margin:30px 4px 12px}
       {g:'workshop', t:'착암기로 적 6번 때리기', m:st('workshop.v1', 'brkHits'), n:6},
       {g:'starshard', t:'침묵 해골 6마리 쓰러뜨리기', m:st('starshard.save.v1', 'hushers'), n:6},
       {g:'ink-garden', t:'마침표로 얼룩 80마리 마무리하기', m:st('inkgarden.v2', 'periodKills'), n:80},
+      {g:'workshop', t:'레이저 수평기 5대 부수기', m:st('workshop.v1', 'lasers'), n:5},
+      {g:'one-stroke', t:'방 최고 기록 5번 줄이기', m:st('onestroke.v1', 'pbCuts'), n:5},
       {g:'metronome', t:'기울어진 무대를 켜고 곡 4개 완주하기', m:st('metrorun.v1', 'tiltPasses'), n:4},
       {g:'string-echo', t:'구름 안에서 느려진 채로 리타르단도 구름 3마리 걷어 내기', m:st('stringecho.v1', 'ritFree'), n:3},
       {g:'one-stroke', t:'한 세계 집중 3번 해내기', m:st('onestroke.v1', 'focusRuns'), n:3},
@@ -1037,6 +1041,8 @@ h3{font-size:17px;margin:30px 4px 12px}
   (function(){
     const box = document.getElementById('news'); if(!box) return;
     const NEWS = [
+      {id:401, g:'workshop', ic:'📏', t:'새 적: 레이저 수평기', d:'나와 같은 줄에 가까워지면 빨간 줄을 긋고, 다음 턴 줄 끝까지 레이저를 쏴요. 줄에서 한 칸만 비키면 돼요'},
+      {id:400, g:'one-stroke', ic:'⏱', t:'새 기록: 기록 단축 수첩', d:'이미 정리한 방의 최고 기록을 줄일 때마다 세어 5번마다 힌트 +1'},
       {id:399, g:'metronome', ic:'⟋', t:'새 도전 옵션: 기울어진 무대', d:'무대가 판정선을 축으로 시소처럼 천천히 기울었다 돌아와요. 판정선 위치는 그대로 · 동전 +20%'},
       {id:398, g:'ink-garden', ic:'⏺️', t:'새 보조: 마침표', d:'체력이 4분의 1 아래로 남은 얼룩에게 주는 피해 +28%(레벨마다 +8%). 거의 지운 얼룩 위에 작은 점이 떠요'},
       {id:397, g:'string-echo', ic:'☁️', t:'새 적: 리타르단도 구름', d:'둥실 떠 있는 구름 둘레 점선 원에 들어가면 달리기가 느려져요. 점프는 그대로니 뛰어 지나가거나 걷어 내요'},
