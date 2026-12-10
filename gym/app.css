@@ -878,3 +878,5 @@ body.fw-open #nook-rail,body.fw-open #nook-handle,body.fw-open #nook-scrim{displ
 .bc-row b{display:block;font-size:14px}.bc-row small{display:block;color:var(--txt-2);margin-top:2px}.bc-fix{display:flex;flex-wrap:wrap;gap:6px;margin-top:6px}
 
 .ft-in input.ft-auto{border-color:var(--ok)!important}
+
+.tool-due{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin:0 0 8px}.tool-tabs button.due{position:relative}.tool-tabs button.due::after{content:'';position:absolute;top:6px;right:6px;width:7px;height:7px;border-radius:50%;background:var(--warn)}

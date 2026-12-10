@@ -1920,11 +1920,18 @@ function ppgRun(onDone){ if(ppgState) return; const el=document.createElement('d
 window.__ppg={bpm:ppgBpm, st:() => ppgState};
 /* ---------- 폰 도구함: 폰 센서·마이크로 하는 도구 5가지를 한 카드에 모아 고르기(settings.toolTab) ---------- */
 const TOOLS=[['sn','📱','횟수 세기',() => snCardHtml()],['rp','🪢','줄넘기',() => rpCardHtml()],['bs','🦩','균형',() => bsCardHtml()],['ag','👣','민첩성',() => agCardHtml()],['jp','⤒','점프',() => jpCardHtml()],['pk','🧱','플랭크',() => pkCardHtml()],['gt','🚶','걸음 리듬',() => gtCardHtml()],['rom','📐','가동 범위',() => romCardHtml()],['hrr','💓','심박 회복',() => hrrCardHtml()],['pos','🧍','옆모습 자세',() => posCardHtml()],['step','🪜','스텝 테스트',() => stepCardHtml()]];
-function toolsHtml(){ const k=TOOLS.some(t => t[0]===settings.toolTab)?settings.toolTab:'sn', cur=TOOLS.find(t => t[0]===k);
+/* 다시 잴 때가 된 측정 도구: 마지막 측정이 28일 넘으면 탭에 점·위에 칩 */
+const TOOL_DUE_D=28;
+function toolLast(){ const ms=d => d?parseYmd(d).getTime():0, h=k => ((LS.get(k,{}).hist)||[])[0], r=LS.get('rom',{});
+  return {jp:ms(h('jump')&&h('jump').d), bs:ms(h('bsway')&&h('bsway').d), rom:Math.max(0,...Object.values(r).map(x => (x&&x.t)||0)), gt:(h('gait')&&h('gait').t)||0, hrr:ms(h('hrr')&&h('hrr').d), pos:ms(h('posture')&&h('posture').d), step:ms(h('step')&&h('step').d)}; }
+function toolDue(){ const L=toolLast(), now=Date.now(); return Object.entries(L).filter(([,t]) => t&&(now-t)/864e5>=TOOL_DUE_D).map(([k,t]) => ({k, days:Math.floor((now-t)/864e5)})).sort((a,b) => b.days-a.days); }
+function toolsHtml(){ const k=TOOLS.some(t => t[0]===settings.toolTab)?settings.toolTab:'sn', cur=TOOLS.find(t => t[0]===k); let due=[]; try{ due=toolDue(); }catch(er){}
+  const dueK=new Set(due.map(x => x.k)), TN=Object.fromEntries(TOOLS.map(t => [t[0], t[2]]));
   let inner=''; try{ inner=cur[3]()||''; }catch(er){ inner=''; }
   inner=inner.replace(/^<div class="card /, '<div class="tool-body ');
   return `<div class="card tools-card"><h2>폰 도구함 ${tip('폰의 움직임 센서·마이크·화면으로 하는 운동 도구예요. 위에서 골라 쓰고, 마지막으로 고른 도구가 다음에도 열려요. 센서 값과 소리는 이 기기 밖으로 나가지 않아요.')}</h2>
-    <div class="tool-tabs" role="tablist">${TOOLS.map(t => `<button role="tab" aria-selected="${t[0]===k}" class="${t[0]===k?'on':''}" data-tool="${t[0]}"><span>${t[1]}</span>${t[2]}</button>`).join('')}</div>
+    ${due.length?`<div class="tool-due"><span class="small muted">다시 잴 때가 됐어요</span>${due.slice(0,4).map(x => `<button class="chip" data-tool="${x.k}">${TN[x.k]} · ${x.days}일 전</button>`).join('')}</div>`:''}
+    <div class="tool-tabs" role="tablist">${TOOLS.map(t => `<button role="tab" aria-selected="${t[0]===k}" class="${t[0]===k?'on':''}${dueK.has(t[0])?' due':''}" data-tool="${t[0]}"><span>${t[1]}</span>${t[2]}</button>`).join('')}</div>
     ${inner||'<p class="small muted">이 도구는 지금 쓸 수 없어요.</p>'}</div>`; }
 /* ---------- 폰 플랭크 코치: 폰을 허리 위에 올리고 버티면 처음 기울기에서 얼마나 벗어나는지 재서 음성으로 바로잡아 줘요. gym.plankc {n, best, last{sec,good}} ---------- */
 const PK_TOL=7, PK_FALL=25;
@@ -2689,7 +2696,7 @@ function readyHtml(plan){ let R; try{ R=readyCalc(plan); }catch(e){ return ''; }
   return `<div class="rd-card rd-${lv[1]}"><svg viewBox="0 0 56 56" class="rd-ring" aria-hidden="true"><circle cx="28" cy="28" r="22" class="rd-bg"/><circle cx="28" cy="28" r="22" class="rd-fg" stroke-dasharray="${(C*R.sc/100).toFixed(1)} ${C.toFixed(1)}" transform="rotate(-90 28 28)"/><text x="28" y="33" text-anchor="middle">${R.sc}</text></svg>
     <div class="grow"><b>오늘 준비도 · ${lv[0]}</b> ${tip('잠, 컨디션, 오늘 잰 쉬는 심박(평소와 차이), 최근 7일 운동량(평소 4주 대비), 오늘 할 부위의 피로를 모아 0~100으로 보여 줘요. 75에서 시작해 좋은 신호는 더하고 나쁜 신호는 빼요. 의료 판단이 아니라 오늘 강도를 고르는 참고예요.')}
       <div class="rd-f">${R.F.map(([n,d]) => `<span class="${d>0?'up':d<0?'dn':''}">${esc(n)}${d?` ${d>0?'+':''}${d}`:''}</span>`).join('')}</div>
-      <p class="small rd-tip">${tipTxt}</p>
+      <p class="small rd-tip">${tipTxt}${R.sc<60&&condToday()!==1?` <button class="btn sm" data-sleeplite style="margin-left:4px">가볍게 바꾸기</button>`:''}</p>
       <div class="rd-wk">${wk.map(([d,v]) => `<i class="${v==null?'':'rd-'+readyLv(v)[1]}" title="${d}${v!=null?' '+v:''}"><u>${'일월화수목금토'[parseYmd(d).getDay()]}</u></i>`).join('')}</div></div></div>`; }
 window.__ready=readyCalc;
 
