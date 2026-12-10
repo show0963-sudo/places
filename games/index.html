@@ -289,7 +289,7 @@ h3{font-size:17px;margin:30px 4px 12px}
     {href:'corner-tactics/', n:'모서리 전술기', media:'tactics', st:'미리 보기', tags:['3D 연계 턴제 전술', '7호작 · 개발 중'], d:'한 칸의 선택이 판을 뒤집는 턴제 전술. 기름에 불을, 물에 번개를 더해 연계를 잇고, 빠른 영웅으로 차례를 당겨요. 영웅 6명, 문장 시너지, 결과가 늘 같은 피해 미리 보기. 1막 전장 9곳, 입으면 보이는 장비, 업적 31개, 랭킹.'},
     {href:'ignition-orbit/', id:'ignition', n:'점화 궤도', media:'ignition', st:'새 게임', tags:['로켓 세로 슈팅', '9호작'], d:'로켓을 골라 구름 속에서 카르만 라인, 위성 궤도, 달을 지나 이웃 별까지 날아올라요. 액체·메탄·하이브리드·고체 연료와 소·중·대 기체, 연소가 가속과 관성을 바꾸는 비행. 부스트·점화 돌진·단 분리, 미사일 여섯 종과 엔진 강화, 여섯 구역과 보스, 무한 궤도 이번 주 랭킹.', key:'ignition.v1', ach:36, played:s => (s.stats || {}).plays > 0, line:s => `돌파 ${Object.values(s.stages || {}).filter(r => r.clear).length}/6구역 · 무한 궤도 ${fmt((s.endless || {}).best)}점`, boards:[['week:' + wk, '이번 주 무한 궤도'], ['endless', '무한 궤도 최고']]},
     {href:'string-echo/', id:'string-echo', n:'현의 메아리', media:'echo', st:'업데이트', tags:['소리 숲 플랫포머', '8호작'], d:'소리를 잃은 숲에서 네 줄의 현을 하나씩 되찾아요. G현 활, D현 도약, A현 공명, E현 화살. 현을 켜면 발판이 깨어나고 울림문이 열려요. 여섯 스테이지와 보너스 여운의 다리·오르간 숲 입구, 악보 24장, 구덩이 위 울림 방울, 통통 북공, 발자취를 따라오는 메아리 그림자, 침묵의 거목 보스, 이번 주 악보 랭킹.', key:'stringecho.v1', ach:50, played:s => (s.stats || {}).plays > 0, line:s => `지난 스테이지 ${Object.values(s.stages || {}).filter(r => r.clears).length}/8 · 악보 ${Object.values(s.stages || {}).reduce((a, r) => a + (r.sheets || []).filter(Boolean).length, 0)}/24`, boards:[['week:' + wk, '이번 주 악보'], ['time', '악장 최단']]},
-    {href:'starshard-squad/', id:'starshard', n:'별조각 원정대', media:'star', st:'업데이트', tags:['3D 액션 로그라이트', '6호작'], d:'꼬마 영웅 다섯이 해골 군단에게서 별조각을 되찾아요. 끌어서 조준하는 기술, 모아 치기, 영웅마다 다른 필살기. 섬 다섯 곳, 별똥을 떨어뜨리는 점성 해골, 보스 다섯, 축복 69종, 끝없는 탑 랭킹.', key:'starshard.save.v1', ach:55, played:s => (s.stats || {}).runs > 0, line:s => `최고 ${fmt((s.best || {}).score)}점 · 탑 ${(s.best || {}).tower || 0}층`, boards:[['week-' + wk, '이번 주'], ['score', '원정 점수']]},
+    {href:'starshard-squad/', id:'starshard', n:'별조각 원정대', media:'star', st:'업데이트', tags:['3D 액션 로그라이트', '6호작'], d:'꼬마 영웅 다섯이 해골 군단에게서 별조각을 되찾아요. 끌어서 조준하는 기술, 모아 치기, 영웅마다 다른 필살기. 섬 다섯 곳, 별똥을 떨어뜨리는 점성 해골, 보스 다섯, 축복 70종, 끝없는 탑 랭킹.', key:'starshard.save.v1', ach:55, played:s => (s.stats || {}).runs > 0, line:s => `최고 ${fmt((s.best || {}).score)}점 · 탑 ${(s.best || {}).tower || 0}층`, boards:[['week-' + wk, '이번 주'], ['score', '원정 점수']]},
     {href:'week01-ink-garden/', id:'ink-garden', n:'잉크 정원', media:'ink', st:'업데이트', tags:['로그라이트 서바이벌', '2호작'], d:'번지는 잉크를 지우면 꽃이 피는 10분 서바이벌. 종이 위에 수채화처럼 번지는 얼룩, 대시·정령 기술·꽃폭풍 필살기. 정령 5명, 무기 14종과 진화, 대시 자국을 남기는 먹물 발자국, 정원 4곳, 먹 서재의 보스 묵향 서예가, 끌어당기는 먹물 소용돌이, 가끔 날아드는 금빛 나비.', key:'inkgarden.v2', ach:53, played:s => (s.stats || {}).runs > 0, line:s => `${fmt(s.stats.runs)}판 · 처치 ${fmt(s.stats.kills)}`, boards:[['week:' + wk, '이번 주'], ['all:0', '종이 정원 최고']]},
     {href:'one-stroke-tidy/', id:'one-stroke', n:'한 붓 정리', media:'puzzle', st:'업데이트', tags:['퍼즐', '3호작'], d:'선 하나로 모든 칸을 지나 방을 정리해요. 손에 잡힐 듯한 물건들이 상자로 쏙 들어가요. 방 8곳 퍼즐 96개, 내 방을 만드는 정리 공방과 매일 바뀌는 고양이 손님 방, 순서 도장, 최고 기록 유령, 오늘의 퍼즐, 3분 타임어택 랭킹.', key:'onestroke.v1', ach:44, played:s => sum(s.stars) > 0, line:s => `별 ${sum(s.stars)}/288 · 푼 퍼즐 ${fmt((s.stats || {}).solved)}`, boards:[['ta-week:' + wk, '이번 주 타임어택'], ['stars', '모은 별']]},
     {href:'workshop-quest/', id:'workshop', n:'작업실 탐험', media:'rpg', st:'업데이트', tags:['로그라이트 RPG', '4호작'], d:'집 아래 다섯 구역, 스무 층을 한 칸씩 내려가요. 회전 망치·돌진·대청소 기술, 보스 5종, 끌어당기는 자석 로봇, 따라 움직이는 그림자, 땅속에서 솟는 뿅 두더지, 현상금 게시판, 피해를 절반으로 막는 수호 석상과 동전을 던지는 소원 우물, 작업대 영구 강화, 5층마다 창고지기가 나오는 깊은 창고 랭킹.', key:'workshop.v1', ach:57, played:s => (s.stats || {}).runs > 0, line:s => `가장 깊이 ${s.stats.deepest || 0}층 · 보스 ${fmt(s.stats.bosses)}`, boards:[['week:' + wk, '이번 주 탐험'], ['deep', '가장 깊이']]},
@@ -708,6 +708,8 @@ h3{font-size:17px;margin:30px 4px 12px}
       {g:'metronome', t:'강철 콤보 켜고 곡 1번 완주하기', m:st('metrorun.v1', 'steelPasses'), n:1},
       {g:'workshop', t:'수리 공구함 1개 부수기', m:st('workshop.v1', 'menders'), n:1},
       {g:'one-stroke', t:'쭉 뻗은 길로 방 1곳 정리하기', m:st('onestroke.v1', 'longRooms'), n:1},
+      {g:'starshard', t:'두둑한 지갑으로 +20% 넘게 30번 때리기', m:st('starshard.save.v1', 'wealthHits'), n:30},
+      {g:'string-echo', t:'카덴차 표지에 1번 닿기', m:st('stringecho.v1', 'cadenzas'), n:1},
       {g:'string-echo', t:'오스티나토 딱정벌레의 음표 셋 다 넘기 1번', m:st('stringecho.v1', 'ostDodge'), n:1},
       {g:'one-stroke', t:'처음부터 다시 3번 넘게 하고도 방 1개 끝내기', m:st('onestroke.v1', 'grits'), n:1},
       {g:'string-echo', t:'높은음자리표 자석 2번 밟기', m:st('stringecho.v1', 'clefs'), n:2},
@@ -996,6 +998,8 @@ h3{font-size:17px;margin:30px 4px 12px}
       {g:'metronome', t:'강철 콤보 켜고 곡 3번 완주하기', m:st('metrorun.v1', 'steelPasses'), n:3},
       {g:'workshop', t:'고치기 전에 수리 공구함 3개 부수기', m:st('workshop.v1', 'mendNone'), n:3},
       {g:'one-stroke', t:'쭉 뻗은 길로 방 3곳 정리하기', m:st('onestroke.v1', 'longRooms'), n:3},
+      {g:'starshard', t:'두둑한 지갑 한 방으로 적 10마리 쓰러뜨리기', m:st('starshard.save.v1', 'wealthKills'), n:10},
+      {g:'string-echo', t:'카덴차가 켜진 채 고음 화살 15번 쏘기', m:st('stringecho.v1', 'cadShots'), n:15},
       {g:'string-echo', t:'오스티나토 딱정벌레 5마리 쓰러뜨리기', m:st('stringecho.v1', 'osts'), n:5},
       {g:'one-stroke', t:'끈기로 방 3개 끝내기', m:st('onestroke.v1', 'grits'), n:3},
       {g:'one-stroke', t:'먼지 다시 쌓인 방 6개 털기', m:st('onestroke.v1', 'dustRooms'), n:6},
@@ -1323,6 +1327,8 @@ h3{font-size:17px;margin:30px 4px 12px}
   (function(){
     const box = document.getElementById('news'); if(!box) return;
     const NEWS = [
+      {id:547, g:'string-echo', ic:'🎻', t:'새 장치: 카덴차 표지', d:'분홍 𝄒 카덴차 표지에 닿으면 8초 동안 E현 고음 화살을 두 배 빨리 쏠 수 있어요. 멀리 있는 적을 연달아 맞혀 보세요.'},
+      {id:546, g:'starshard', ic:'💰', t:'새 축복: 두둑한 지갑', d:'들고 있는 동전 8개마다 주는 피해 +1%(최대 +30%, 겹치면 6개마다·최대 +45%). 상점에서 아낄수록 세져요. 이제 축복 70종.'},
       {id:545, g:'workshop', ic:'🧰', t:'새 적: 수리 공구함', d:'페인트실과 다락 기계실에 나와요. 둘레 4칸에서 가장 많이 다친 적을 2턴마다 4씩 고쳐 줘요. 싸움이 길어지기 전에 공구함부터 부수세요.'},
       {id:544, g:'one-stroke', ic:'🛤️', t:'새 기록: 쭉 뻗은 길', d:'같은 방향으로 5걸음 넘게 쭉 이어 간 길로 방을 정리하면 🛤️ 기록이 남아요. 서로 다른 방 3곳마다 힌트 +1. 제자리 한 바퀴 기록도 끝 칸이 정해진 방에서 되도록 고쳤어요.'},
       {id:543, g:'metronome', ic:'⛓️', t:'새 도전 옵션: 강철 콤보', d:'완벽만 콤보를 이어 가요. 좋아요나 보통이 나오면 콤보가 끊겨요. 깨지는 콤보보다 한 단계 더 단단한 도전이라 동전 +25%예요.'},
