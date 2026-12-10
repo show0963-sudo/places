@@ -113,6 +113,11 @@ export const ACH = [
   { id: 'act17star', n: '분홍 하늘의 별', d: '17막 별 21개 모두 모으기', ok: () => actStars(17) >= 21 },
   { id: 'threadhit', n: '팽팽한 실', d: '하늘 실로 적을 30번 맞히기', ok: () => (S_().threadHit || 0) >= 30 },
   { id: 'threadline', n: '하늘 베틀', d: '하늘 실을 20번 잇기', ok: () => (S_().threadLine || 0) >= 20 },
+  { id: 'twentyfour', n: '일곱 빛 붓', d: '무지개 화가 채이 합류', ok: () => save.unlocked.includes('chaei') },
+  { id: 'act18', n: '색을 되찾다', d: '18막 보스 빛깔 군주 쓰러뜨리기', ok: () => !!(save.stars['a18-7'] || [])[0] },
+  { id: 'act18star', n: '협곡의 무지개', d: '18막 별 21개 모두 모으기', ok: () => actStars(18) >= 21 },
+  { id: 'colorhit', n: '색 맞추기', d: '같은 색 공격 40번', ok: () => (S_().colorHit || 0) >= 40 },
+  { id: 'dyed', n: '물감투성이', d: '물감 칸을 밟아 색을 30번 바꾸기', ok: () => (S_().dyed || 0) >= 30 },
   { id: 'dreamsleep', n: '잘 자요', d: '잠든 별로 적을 30번 재우기', ok: () => (S_().dreamSleep || 0) >= 30 },
   { id: 'twentyone', n: '태엽을 감는 손', d: '태엽 정비공 이음 합류', ok: () => save.unlocked.includes('ieum') },
   { id: 'act15', n: '자정을 넘어', d: '15막 보스 별시계 관리인 쓰러뜨리기', ok: () => !!(save.stars['a15-7'] || [])[0] },
@@ -179,7 +184,7 @@ export function afterBattle(B, mapIdx){
   save.stars[map.id] = prev.map((x, i) => x || st[i]);
   const S = save.stats; S.battles++;
   S.booms += B.boomKills; S.boomBest = Math.max(S.boomBest || 0, B.boomKills); S.maxChain = Math.max(S.maxChain, B.maxChain);
-  for(const k of ['shock', 'freeze', 'push', 'back', 'swap']) S[k] += B.stat[k] || 0; S.dodge = (S.dodge || 0) + (B.stat.dodge || 0); S.starHit = (S.starHit || 0) + (B.stat.starHit || 0); S.gravKill = (S.gravKill || 0) + (B.stat.gravKill || 0); S.eruptHit = (S.eruptHit || 0) + (B.stat.eruptHit || 0); S.wallHit = (S.wallHit || 0) + (B.stat.wallHit || 0); S.snowHit = (S.snowHit || 0) + (B.stat.snowHit || 0); S.crystals = (S.crystals || 0) + (B.stat.crystals || 0); S.litHit = (S.litHit || 0) + (B.stat.litHit || 0); S.fallHit = (S.fallHit || 0) + (B.stat.fallHit || 0); S.beamHit = (S.beamHit || 0) + (B.stat.beamHit || 0); S.drown = (S.drown || 0) + (B.stat.drown || 0); S.reflect = (S.reflect || 0) + (B.stat.reflect || 0); S.shelter = (S.shelter || 0) + (B.stat.shelter || 0); S.emberHit = (S.emberHit || 0) + (B.stat.emberHit || 0); S.dawnLit = (S.dawnLit || 0) + (B.stat.dawnLit || 0); S.threadHit = (S.threadHit || 0) + (B.stat.threadHit || 0); S.threadLine = (S.threadLine || 0) + (B.stat.threadLine || 0); S.veilBreak = (S.veilBreak || 0) + (B.stat.veilBreak || 0); S.pages = (S.pages || 0) + (B.stat.pages || 0); S.gearMove = (S.gearMove || 0) + (B.stat.gearMove || 0); S.dreamWake = (S.dreamWake || 0) + (B.stat.dreamWake || 0); S.dreamSleep = (S.dreamSleep || 0) + (B.stat.dreamSleep || 0); S.gearDizzy = (S.gearDizzy || 0) + (B.stat.gearDizzy || 0); S.shuffle = (S.shuffle || 0) + (B.stat.shuffle || 0); S.mirrorMove = (S.mirrorMove || 0) + (B.stat.mirrorMove || 0); S.cloudFall = (S.cloudFall || 0) + (B.stat.cloudFall || 0); S.timeFast = (S.timeFast || 0) + (B.stat.timeFast || 0); S.timeFlip = (S.timeFlip || 0) + (B.stat.timeFlip || 0);
+  for(const k of ['shock', 'freeze', 'push', 'back', 'swap']) S[k] += B.stat[k] || 0; S.dodge = (S.dodge || 0) + (B.stat.dodge || 0); S.starHit = (S.starHit || 0) + (B.stat.starHit || 0); S.gravKill = (S.gravKill || 0) + (B.stat.gravKill || 0); S.eruptHit = (S.eruptHit || 0) + (B.stat.eruptHit || 0); S.wallHit = (S.wallHit || 0) + (B.stat.wallHit || 0); S.snowHit = (S.snowHit || 0) + (B.stat.snowHit || 0); S.crystals = (S.crystals || 0) + (B.stat.crystals || 0); S.litHit = (S.litHit || 0) + (B.stat.litHit || 0); S.fallHit = (S.fallHit || 0) + (B.stat.fallHit || 0); S.beamHit = (S.beamHit || 0) + (B.stat.beamHit || 0); S.drown = (S.drown || 0) + (B.stat.drown || 0); S.reflect = (S.reflect || 0) + (B.stat.reflect || 0); S.shelter = (S.shelter || 0) + (B.stat.shelter || 0); S.emberHit = (S.emberHit || 0) + (B.stat.emberHit || 0); S.dawnLit = (S.dawnLit || 0) + (B.stat.dawnLit || 0); S.threadHit = (S.threadHit || 0) + (B.stat.threadHit || 0); S.colorHit = (S.colorHit || 0) + (B.stat.colorHit || 0); S.dyed = (S.dyed || 0) + (B.stat.dyed || 0); S.threadLine = (S.threadLine || 0) + (B.stat.threadLine || 0); S.veilBreak = (S.veilBreak || 0) + (B.stat.veilBreak || 0); S.pages = (S.pages || 0) + (B.stat.pages || 0); S.gearMove = (S.gearMove || 0) + (B.stat.gearMove || 0); S.dreamWake = (S.dreamWake || 0) + (B.stat.dreamWake || 0); S.dreamSleep = (S.dreamSleep || 0) + (B.stat.dreamSleep || 0); S.gearDizzy = (S.gearDizzy || 0) + (B.stat.gearDizzy || 0); S.shuffle = (S.shuffle || 0) + (B.stat.shuffle || 0); S.mirrorMove = (S.mirrorMove || 0) + (B.stat.mirrorMove || 0); S.cloudFall = (S.cloudFall || 0) + (B.stat.cloudFall || 0); S.timeFast = (S.timeFast || 0) + (B.stat.timeFast || 0); S.timeFlip = (S.timeFlip || 0) + (B.stat.timeFlip || 0);
   save.rally = save.rally || {}; if(map.boss){ if(win) delete save.rally[map.id]; else save.rally[map.id] = Math.min(3, (save.rally[map.id] || 0) + 1); }
   const out = { win, first, stars: st, xp: [], loot: [], ash: 0, score: 0, best: save.best[map.id] || 0, join: null };
   const party = B.units.filter(u => u.side === 'ally');
@@ -253,7 +258,8 @@ const ACT_ART = {
   14: { river: 'M0,30 C16,44 28,66 40,62 S60,34 72,38 S88,70 100,66', name: '구름 위 도서관', next: '다음 지역 · 별의 시계탑 →' },
   15: { river: 'M0,50 C14,30 28,30 40,48 S60,72 72,56 S88,30 100,36', name: '별의 시계탑', next: '다음 지역 · 잠든 별의 바다 →' },
   16: { river: 'M0,60 C16,72 28,50 40,46 S60,70 72,66 S88,40 100,44', name: '잠든 별의 바다', next: '다음 지역 · 깨어난 하늘 →' },
-  17: { river: 'M0,40 C14,24 30,30 42,44 S62,66 74,58 S90,36 100,40', name: '깨어난 하늘', next: '다음 지역 · 무지개 협곡 (곧 열려요)' },
+  17: { river: 'M0,40 C14,24 30,30 42,44 S62,66 74,58 S90,36 100,40', name: '깨어난 하늘', next: '다음 지역 · 무지개 협곡 →' },
+  18: { river: 'M0,56 C12,40 26,64 40,52 S60,30 72,46 S88,64 100,50', name: '무지개 협곡', next: '다음 지역 · 거꾸로 숲 (곧 열려요)' },
 };
 function renderWorld(){
   const AM = MAPS.map((m, i) => ({ m, i })).filter(o => o.m.act === selAct); const art = ACT_ART[selAct] || ACT_ART[1];
