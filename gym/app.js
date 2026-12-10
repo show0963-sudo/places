@@ -478,12 +478,44 @@ async function mountDemo(s, k){
   }
 }
 function moveHistory(k){ const out=[]; S.logs.forEach(l => l.items.forEach(it => { if(it.k===k) out.push({date:l.date, sets:it.sets}); })); return out.slice(-6).reverse(); }
+/* 동작별 성장: 날마다 한 값(무게 동작=추정 1회 최대, 맨몸=최고 횟수, 시간=최고 초) */
+function moveGrowth(k){
+  const e=EXK[k]; if(!e) return null; const pts=[];
+  S.logs.forEach(l => { let v=0; (l.items||[]).forEach(it => { if(it.k!==k) return; it.sets.forEach(x => { if(x.done===false) return; const kg=+x.kg||0, r=+x.reps||0; if(!r) return;
+    v=Math.max(v, e.w&&kg>0 ? e1rm(kg, r) : r); }); }); if(v>0) pts.push({d:l.date, v:Math.round(v*10)/10}); });
+  pts.sort((a,b) => a.d<b.d?-1:a.d>b.d?1:0);
+  const day={}; pts.forEach(p => { day[p.d]=Math.max(day[p.d]||0, p.v); }); const L=Object.entries(day).map(([d,v]) => ({d,v}));
+  if(!L.length) return null;
+  let mx=0; L.forEach(p => { p.pr = p.v>mx; if(p.pr) mx=p.v; });
+  const hasKg = e.w && S.logs.some(l => (l.items||[]).some(it => it.k===k && it.sets.some(x => +x.kg>0)));
+  const unit = hasKg ? 'kg' : (e.u==='sec'?'초':'회');
+  const last=L[L.length-1], first=L[0], ago=addDays(today(), -28), old=[...L].reverse().find(p => p.d<=ago);
+  const pct = (a,b) => b ? Math.round((a-b)/b*100) : null;
+  return { L:L.slice(-12), all:L.length, unit, best:mx, last, first, up:pct(last.v, first.v), up4:old?pct(last.v, old.v):null, prs:L.filter(p => p.pr).length };
+}
+function growthHtml(k){
+  const g=moveGrowth(k); if(!g) return '';
+  const e=EXK[k], r=rx(e), L=g.L, W=300, H=96, P=10, mn=Math.min(...L.map(p => p.v)), mx=Math.max(...L.map(p => p.v)), span=(mx-mn)||Math.max(1, mx*.1);
+  const x=i => L.length<2 ? W/2 : P+i*(W-2*P)/(L.length-1), y=v => H-P-(v-mn+span*.1)/(span*1.2)*(H-2*P);
+  const line=L.map((p,i) => `${x(i).toFixed(1)},${y(p.v).toFixed(1)}`).join(' ');
+  const area=L.length>1 ? `<polygon class="gr-a" points="${x(0).toFixed(1)},${H} ${line} ${x(L.length-1).toFixed(1)},${H}"/>` : '';
+  const dots=L.map((p,i) => `<circle class="${p.pr?'pr':''}" cx="${x(i).toFixed(1)}" cy="${y(p.v).toFixed(1)}" r="${p.pr?4:2.6}"><title>${fmtDay(p.d)} ${p.v}${g.unit}</title></circle>`).join('');
+  const sg=suggestKg(e), lastMax=(lastSets(k)||[]).reduce((m,x) => Math.max(m, +x.reps||0), 0);
+  const next = g.unit==='kg' ? (sg ? `다음엔 <b>${sg}kg × ${r.target}회</b>로 해 봐요` : '')
+    : g.unit==='초' ? `다음엔 <b>${Math.round(g.last.v+5)}초</b> 버티기에 도전해요` : (lastMax ? `다음엔 한 세트 <b>${lastMax+1}회</b>에 도전해요` : '');
+  const chip=(v,label) => v==null ? '' : `<span class="gr-chip ${v>=0?'up':'down'}">${label} ${v>=0?'+':''}${v}%</span>`;
+  return `<h3>성장 그래프 ${tip(g.unit==='kg'?'운동한 날마다 가장 좋은 세트로 계산한 추정 1회 최대 무게예요. 금색 점은 그때까지의 최고 기록이에요.':'운동한 날마다 한 세트에서 가장 많이 한 '+(g.unit==='초'?'시간':'횟수')+'예요. 금색 점은 그때까지의 최고 기록이에요.')}</h3>
+    <div class="gr-card"><div class="gr-top"><b class="gr-now">${g.last.v}<em>${g.unit}</em></b><span class="muted small">${fmtDay(g.last.d)} · ${g.all}번 기록 · 최고 ${g.best}${g.unit} · 신기록 ${g.prs}번</span></div>
+    <svg class="gr-svg" viewBox="0 0 ${W} ${H}" preserveAspectRatio="none" role="img" aria-label="${esc(e.n)} 성장 그래프">${area}<polyline class="gr-l" points="${line}"/>${dots}</svg>
+    <div class="gr-row">${chip(g.up4,'4주 전보다')}${g.all>1?chip(g.up,'처음보다'):''}${next?`<span class="gr-next">${next}</span>`:''}</div></div>`;
+}
 function openMove(k){
-  const e=EXK[k], r=rx(e), h=moveHistory(k), best=bestE1(k);
+  const e=EXK[k], r=rx(e), h=moveHistory(k), gh=growthHtml(k), best=gh?0:bestE1(k);
   openSheet(`<h2>${esc(e.n)}</h2><p class="sub">${D.GROUPS[e.g]} · ${esc(D.TIERS[e.t].name)}부터 · 지금 목표 ${r.sets>1?r.sets+'세트 × ':''}${r.lo?r.lo+'~':''}${r.target}${r.unit}</p>
     ${demoHTML(k)}<ol class="steps">${e.cue.map(c => `<li>${esc(c)}</li>`).join('')}</ol>
     <div class="note warn">${esc(e.warn)}</div>
     ${best?`<h3>내 최고 ${tip('가장 좋은 세트의 무게와 횟수로 계산한 1회 최대 무게 추정치예요(무게 × (1 + 횟수 ÷ 30)).')}</h3><p style="margin:0"><b>${Math.round(best)}kg</b> <span class="muted small">추정 1회 최대</span></p>`:''}
+    ${gh}
     ${h.length?`<h3>최근 기록</h3><div class="list">${h.map(x => `<div class="li"><div class="grow"><b>${fmtDay(x.date)}</b><small>${x.sets.map(s => (s.kg?s.kg+'kg×':'')+s.reps).join(', ')}</small></div></div>`).join('')}</div>`:''}
     <div class="foot">${CAM.has(k)&&e.u!=='min'?`<button class="btn primary" id="camGo" data-tip="3D 시범을 보며 같이 하면 카메라로 횟수를 세고 자세를 봐 줘요. 영상은 이 기기 밖으로 나가지 않아요.">${ico('cam')}카메라로 따라 하기</button>`:''}<a class="btn" href="https://www.youtube.com/results?search_query=${encodeURIComponent(e.n+' 자세')}" target="_blank" rel="noopener">${ico('video')}영상으로 보기</a>${S.session?`<button class="btn primary" id="addNow">${ico('plus')}지금 운동에 넣기</button>`:''}<button class="btn ghost" id="mx">닫기</button></div>`, s => {
     $('#mx',s).onclick=closeSheet; mountDemo(s, k);
@@ -1198,6 +1230,6 @@ function start(){
   NL && NL.onChange(() => { if(S.tab==='today'||S.tab==='link') render(); });
   if('serviceWorker' in navigator && location.protocol==='https:') navigator.serviceWorker.register('sw.js').catch(() => {});
 }
-window.__gym = {S, settings, buildPlan, todayType, targets, isoWeek, importCSV, sessionStats, demo:() => coach, go, addDays, weekStart, today, streakInfo, lgState, lgScoreOf, chlMove, chlMine, formTrend, monthImage, recovery, coolDown, finishSession, startSession, phAll, gymBadges, warmPlan, warmUp, openMove};   // 점검용
+window.__gym = {S, settings, buildPlan, todayType, targets, isoWeek, importCSV, sessionStats, demo:() => coach, go, addDays, weekStart, today, streakInfo, lgState, lgScoreOf, chlMove, chlMine, formTrend, monthImage, recovery, coolDown, finishSession, startSession, phAll, gymBadges, warmPlan, warmUp, openMove, moveGrowth};   // 점검용
 start();
 })();
