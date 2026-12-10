@@ -1252,6 +1252,39 @@ function measureSheet(){ const last=S.measure[S.measure.length-1]||{}, d=today()
     $('#msX',sh).onclick=closeSheet;
     $('#msOk',sh).onclick=() => { const o={date:d}; let any=false; $$('[data-ms]',sh).forEach(i => { const v=parseFloat(i.value); if(v>=10&&v<=250){ o[i.dataset.ms]=Math.round(v*10)/10; any=true; } });
       if(!any) return toast('한 칸 이상 적어 주세요'); const prev=S.measure.find(x => x.date===d); S.measure=S.measure.filter(x => x.date!==d).concat(prev?{...prev, ...o}:o).sort((a,b) => a.date<b.date?-1:1); LS.set('measure', S.measure); closeSheet(); renderFood(); toast('몸 치수를 적었어요'); }; }); }
+
+/* ---------- 유연성 점검: 4가지 간단한 자가 테스트를 2~4주마다. gym.flex [{date, sr, sh, ank, sq}] ---------- */
+const FLX=[
+  {k:'sr', n:'앉아 윗몸 굽히기', u:'cm', how:'다리를 펴고 앉아 두 손을 겹쳐 발끝 쪽으로 천천히 뻗어요. 발끝을 0으로, 넘어가면 +, 못 미치면 − 로 적어요.', min:-40, max:40, lv:v => v>=6?2:v>=-5?1:0, mv:['hamstretch','catcow'], mob:'night', part:'허벅지 뒤·허리'},
+  {k:'sh', n:'등 뒤 손 맞잡기', u:'cm', how:'한 손은 어깨 위로, 다른 손은 허리 뒤로 돌려 등 가운데서 손끝을 맞대요. 손끝 사이 거리를 적고, 닿거나 겹치면 0이에요. 잘 안 되는 쪽으로 재요.', min:0, max:40, lv:v => v<=0?2:v<=10?1:0, low:true, mv:['catcow'], mob:'desk', part:'어깨'},
+  {k:'ank', n:'무릎 벽 대기', u:'cm', how:'벽을 보고 서서 뒤꿈치를 바닥에 붙인 채 무릎을 벽에 대요. 무릎이 닿는 가장 먼 엄지발가락~벽 거리예요. 안 되는 쪽으로 재요.', min:0, max:25, lv:v => v>=10?2:v>=7?1:0, mv:['goblet'], mob:'morning', part:'발목'},
+  {k:'sq', n:'깊게 쪼그려 앉기', u:'초', how:'발을 어깨너비로 벌리고 뒤꿈치를 붙인 채 엉덩이를 끝까지 내려 버틴 시간이에요. 뒤꿈치가 뜨면 거기서 멈춰요.', min:0, max:300, lv:v => v>=30?2:v>=10?1:0, mv:['hipopen','goblet'], mob:'morning', part:'고관절·발목'},
+];
+const FLX_LV=['더 늘려요','보통','좋아요'];
+S.flex=LS.get('flex', []);
+function flexLast(k){ for(let i=S.flex.length-1;i>=0;i--) if(S.flex[i][k]!=null) return S.flex[i]; return null; }
+function flexCardHtml(){ const L=S.flex, last=L[L.length-1];
+  const rows=FLX.map(f => { const vs=L.map(x => x[f.k]).filter(x => x!=null), cur=vs[vs.length-1]; if(cur==null) return `<div class="fx-row"><span>${f.n}</span><b>-</b><i></i><small></small></div>`;
+    const lv=f.lv(cur), d=vs.length>1?Math.round((cur-vs[0])*10)/10:null, better=d==null||!d?null:(f.low?d<0:d>0);
+    return `<div class="fx-row"><span>${f.n}</span><b>${cur>0&&f.k==='sr'?'+':''}${cur}<em>${f.u}</em></b><i class="fx-lv l${lv}">${FLX_LV[lv]}</i><small class="${better==null?'':better?'dn':'up'}">${d==null||!d?'':(d>0?'+':'')+d+f.u}</small></div>`; }).join('');
+  const weak=FLX.map(f => { const r=flexLast(f.k); return r?{f, lv:f.lv(r[f.k])}:null; }).filter(x => x&&x.lv<2).sort((a,b) => a.lv-b.lv).slice(0,2);
+  const age=last?Math.round((parseYmd(today())-parseYmd(last.date))/864e5):0;
+  return `<div class="card fx-card"><div class="spread"><h2>유연성 점검 ${tip('도구 없이 하는 4가지 간단한 자가 테스트예요. 2~4주마다 같은 방법으로 재면 스트레칭이 얼마나 효과가 있는지 보여요. 아프면 거기서 멈추고, 이 기기에만 저장돼요.')}</h2><button class="btn sm primary" id="fxAdd">${ico('plus')}재기</button></div>
+    ${L.length?`<div class="fx-rows">${rows}</div>
+      <p class="small muted" style="margin:8px 0 0">${fmtDay(last.date)} 기록${L.length>1?` · 처음(${fmtDay(L[0].date)})과 비교`:''}${age>=28?' · <b>다시 잴 때가 됐어요</b>':''}</p>
+      ${weak.length?`<div class="fx-weak">${weak.map(w => `<div class="fx-w"><b>${w.f.part}</b><span>${w.f.mv.filter(k => EXK[k]).map(k => `<button class="chip" data-move="${k}">${esc(EXK[k].n)}</button>`).join('')}<button class="chip" data-fxmob="${w.f.mob}">${MOB[w.f.mob].ico} ${MOB[w.f.mob].n}</button></span></div>`).join('')}</div>`:'<p class="small" style="margin:6px 0 0">네 가지 모두 좋아요. 지금처럼 몸 풀기를 이어 가요.</p>'}`
+      :'<p class="small muted" style="margin:6px 0 0">5분이면 재요. 한 번 재 두면 어느 부위를 더 풀면 좋을지 알려 주고, 다음부터 변화를 보여 줘요.</p>'}</div>`; }
+function flexSheet(){ const d=today();
+  openSheet(`<h2>유연성 점검</h2><p class="sub">${fmtDay(d)} · 몸을 2~3분 데운 뒤, 반동 없이 천천히. 못 한 칸은 비워 둬요</p><div class="fx-form">${FLX.map(f => { const r=flexLast(f.k);
+    return `<label class="f"><span class="lt">${f.n} (${f.u})</span><small class="muted">${f.how}</small><input type="number" inputmode="decimal" step="${f.u==='초'?1:0.5}" min="${f.min}" max="${f.max}" data-fx="${f.k}" placeholder="${r?'지난번 '+r[f.k]:''}"></label>`; }).join('')}</div>
+    <div class="foot"><button class="btn ghost" id="fxX">닫기</button><button class="btn primary" id="fxOk">${ico('check')}저장</button></div>`, sh => {
+    $('#fxX',sh).onclick=closeSheet;
+    $('#fxOk',sh).onclick=() => { const o={date:d}; let any=false; $$('[data-fx]',sh).forEach(i => { if(i.value==='') return; const f=FLX.find(x => x.k===i.dataset.fx), v=parseFloat(i.value); if(isFinite(v)&&v>=f.min&&v<=f.max){ o[f.k]=Math.round(v*10)/10; any=true; } });
+      if(!any) return toast('한 칸 이상 적어 주세요'); const prev=S.flex.find(x => x.date===d); S.flex=S.flex.filter(x => x.date!==d).concat(prev?{...prev, ...o}:o).sort((a,b) => a.date<b.date?-1:1); LS.set('flex', S.flex);
+      closeSheet(); renderRecord(); gymBadges(); toast('유연성 점검을 적었어요'); }; }); }
+function bindFlex(v){ const b=$('#fxAdd',v); if(b) b.onclick=flexSheet;
+  $$('.fx-card [data-move]',v).forEach(x => x.onclick = () => openMove(x.dataset.move));
+  $$('.fx-card [data-fxmob]',v).forEach(x => x.onclick = () => mobRun(x.dataset.fxmob)); }
 /* ---------- 몸 변화 사진: IndexedDB(gym-photos)에만 저장, 긴 변 1000px JPEG로 줄여요. 처음↔최근 밀어서 비교 ---------- */
 const PH={db:null};
 function phDb(){ if(PH.db) return Promise.resolve(PH.db); return new Promise((ok, no) => { const r=indexedDB.open('gym-photos', 1); r.onupgradeneeded=() => r.result.createObjectStore('p', {keyPath:'id'}); r.onsuccess=() => { PH.db=r.result; ok(PH.db); }; r.onerror=() => no(r.error); }); }
@@ -1321,6 +1354,7 @@ const gHour=f => S.logs.some(l => l.start && f(new Date(l.start).getHours()));
 const GYM_BADGES=[
   {id:'mob10', g:'풀', n:'유연한 하루', d:'몸 풀기 코스 10번', ok:() => Object.values(LS.get('mob',{})).reduce((a,b) => a+b,0)>=10, p:() => [Object.values(LS.get('mob',{})).reduce((a,b) => a+b,0), 10]},
   {id:'lvmid', g:'중', n:'중급 근력', d:'근력 수준에서 중급 하나 이상', ok:() => Object.keys(LV_STD).some(k => { const x=lvFor(k); return x&&!x.none&&x.i>=2; })},
+  {id:'flex3', g:'유', n:'유연성 점검 3번', d:'유연성 점검을 세 날 기록', ok:() => LS.get('flex',[]).length>=3, p:() => [LS.get('flex',[]).length, 3]},
   {id:'plat1', g:'↗', n:'정체기 돌파', d:'제자리였던 동작에서 다시 신기록', ok:() => LS.get('platBreak',0)>=1},
   {id:'goal1', g:'🎯', n:'목표 달성', d:'동작 목표 하나 이루기', ok:() => Object.values(S.goals||{}).some(G => G.done)},
   {id:'first', g:'1', n:'첫 운동', d:'운동을 한 번 마쳐요', ok:() => S.logs.length>0},
@@ -1361,6 +1395,7 @@ function renderRecord(){
     ${loadCardHtml()}
     ${goalsCardHtml()}
     ${levelCardHtml()}
+    ${flexCardHtml()}
     ${progCardHtml()}
     ${plateauCardHtml()}
     ${weekSetsCardHtml()}
@@ -1387,6 +1422,7 @@ function renderRecord(){
   $$('.gl-card [data-move]',v).forEach(b => b.onclick = () => openMove(b.dataset.move));
   $$('.ws-card [data-move]',v).forEach(b => b.onclick = () => openMove(b.dataset.move));
   $$('.plat-card [data-move]',v).forEach(b => b.onclick = () => openMove(b.dataset.move));
+  bindFlex(v);
   $$('.pg-card [data-move]',v).forEach(b => b.onclick = () => openMove(b.dataset.move));
   $$('[data-dl]',v).forEach(b => b.onclick = () => { const d=LS.get('deload',{}); d[b.dataset.dl]=addDays(today(), 6); LS.set('deload', d); toast('일주일 동안 추천 무게를 10% 낮출게요'); renderRecord(); });
   $$('[data-dlx]',v).forEach(b => b.onclick = () => { const d=LS.get('deload',{}); delete d[b.dataset.dlx]; LS.set('deload', d); renderRecord(); });
