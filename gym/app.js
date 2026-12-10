@@ -86,7 +86,7 @@ const S = {
   tab:'today', logs:LS.get('logs', []), session:LS.get('session', null), meals:LS.get('meals', {}), water:LS.get('water', {}), weights:LS.get('weights', []),
   health:LS.get('health', []), cam:LS.get('cam', []), busy:LS.get('busy', []), swaps:LS.get('swaps', {}), moveG:'all', moveQ:'', moveMine:true, moveNew:false, moveFav:false, foodDay:today(), rankBoard:'vol', calMonth:today().slice(0,7)
 };
-const saveLogs = () => LS.set('logs', S.logs), saveSession = () => LS.set('session', S.session);
+const saveLogs = () => LS.set('logs', S.logs), saveSession = () => { const s=S.session; if(s&&s.items){ const now=Date.now(); s.items.forEach(it => it.sets.forEach(x => { if(x.done&&!x.at) x.at=now; else if(!x.done&&x.at) delete x.at; })); } LS.set('session', S.session); };
 const saveMeals = () => LS.set('meals', S.meals);
 
 /* ---------- 운동 만들기 ---------- */
@@ -455,13 +455,21 @@ function finCmpHtml(log){
     <div class="fc-rows">${rows.slice(0,6).join('')}</div><p class="small" style="margin:6px 0 0"><b>${msg}</b> <span class="muted">${sum}</span></p></div>`;
 }
 window.finCmpHtml=finCmpHtml;
+/* 세트 간격: 세트를 마친 시각(x.at → 로그 t초)으로 같은 동작 안 세트 사이 걸린 시간(쉬기+세트). 10초~10분만, 추천 쉬는 시간+세트 어림(횟수 40초·초 동작 목표초)과 비교 */
+function gapStats(log){ const G=[]; (log.items||[]).forEach(it => { const e=EXK[it.k]; if(!e||e.u==='min') return; const ts=(it.sets||[]).map(x => x.t).filter(t => t!=null).sort((a,b) => a-b);
+    for(let j=1;j<ts.length;j++){ const g=ts[j]-ts[j-1]; if(g>=10&&g<=600) G.push({k:it.k,g,exp:restFor(it.k).sec+(e.u==='sec'?(+it.sets[j].reps||30):40)}); } });
+  if(G.length<2) return null; const avg=Math.round(G.reduce((a,x) => a+x.g,0)/G.length), exp=Math.round(G.reduce((a,x) => a+x.exp,0)/G.length); return {n:G.length, avg, exp}; }
+function gapHtml(log){ const r=gapStats(log); if(!r) return ''; const d=r.avg-r.exp;
+  const msg=d>60?'생각보다 오래 쉬었어요. 쉬는 시간 타이머가 끝나면 바로 다음 세트를 시작해 보세요.':d<-30?'쉬는 시간보다 빨리 이어 갔어요. 힘이 남았다면 좋지만, 횟수가 떨어지면 조금 더 쉬어요.':'추천한 쉬는 시간에 잘 맞췄어요.';
+  return `<p class="small fin-gap">⏱ 세트 사이 평균 <b>${fmtRest(r.avg)}</b> <span class="muted">(쉬기+세트 어림 ${fmtRest(r.exp)}, ${r.n}번)</span> · ${msg}</p>`; }
+window.gapStats=gapStats;
 async function finishSession(){
   const s=S.session; if(!s.items.some(it => it.sets.some(x => x.done))){
     if((s.sports||[]).length){ S.session=null; saveSession(); stopTimer(); wakeLock && wakeLock.release().catch(()=>{}); syncLink(); renderToday(); toast('오늘 연습을 마쳤어요. 기록에 저장했어요'); return; }
     return toast('마친 세트가 없어요. 세트를 마치면 체크를 눌러 주세요'); }
   s.end=Date.now(); const st=sessionStats(s);
   const prs=[]; s.items.forEach(it => { const e=EXK[it.k]; if(!e.w) return; it.sets.filter(x => x.done && +x.kg>0).forEach(x => { const v1=e1rm(+x.kg, +x.reps); const best=bestE1(it.k); if(v1>best+0.01 && !prs.some(p => p.k===it.k)) prs.push({k:it.k, kg:+x.kg, reps:+x.reps}); }); });
-  const log={id:s.id, date:s.date, type:s.type, name:s.name, start:s.start, end:s.end, dur:Math.max(1,st.dur), vol:st.vol, kcal:st.kcal, items:s.items.map(it => ({k:it.k, sets:it.sets.filter(x => x.done).map(x => Object.assign({kg:+x.kg||0, reps:+x.reps||0, done:true}, x.rpe?{rpe:x.rpe}:{}, x.pr?{pr:1}:{}))})).filter(it => it.sets.length)};
+  const log={id:s.id, date:s.date, type:s.type, name:s.name, start:s.start, end:s.end, dur:Math.max(1,st.dur), vol:st.vol, kcal:st.kcal, items:s.items.map(it => ({k:it.k, sets:it.sets.filter(x => x.done).map(x => Object.assign({kg:+x.kg||0, reps:+x.reps||0, done:true}, x.rpe?{rpe:x.rpe}:{}, x.pr?{pr:1}:{}, x.at?{t:Math.max(0,Math.round((x.at-s.start)/1000))}:{}))})).filter(it => it.sets.length)};
   const lg0=lgScoreOf(), st0=streakInfo().n;
   S.logs.push(log); saveLogs(); S.session=null; saveSession(); stopTimer(); wakeLock && wakeLock.release().catch(()=>{});
   syncLink(); setTimeout(() => { try{ gymBadges(); }catch(e){} }, 1500);
@@ -470,7 +478,7 @@ async function finishSession(){
   openSheet(`<h2>수고했어요</h2><p class="sub">${esc(log.name)}, ${fmtDay(log.date)}</p>
     <div class="stats"><div class="stat"><small>시간</small><b>${log.dur}<em>분</em></b></div><div class="stat"><small>운동량</small><b>${num(log.vol)}<em>kg</em></b></div><div class="stat"><small>열량</small><b>${num(log.kcal)}<em>kcal</em></b></div></div>
     ${prs.length?`<h3>새 최고 기록</h3><div class="chips">${prs.map(p => `<span class="tag ok">${esc(EXK[p.k].n)} ${p.kg}kg × ${p.reps}</span>`).join('')}</div>`:''}
-    ${finCmpHtml(log)}
+    ${finCmpHtml(log)}${gapHtml(log)}
     <div class="fin-lines"><div><b>리그 점수 +${num(Math.max(0, Math.round(lg1-lg0)))}</b><small>이번 주 ${num(Math.round(lg1))}점 · ${esc(LG_TIERS[lgState().tier])}</small></div>${st1>st0?`<div><b>연속 ${st1}일</b><small>${st1>=7?'한 주를 꽉 채웠어요':'내일도 이어 가요'}</small></div>`:''}</div>
     <div class="fin-mood"><small>오늘 운동 어땠어요? (안 골라도 돼요)</small><div class="row" style="gap:6px;flex-wrap:wrap;margin-top:6px">${MOODS.map(([v,em,n]) => `<button class="chip" data-mood="${v}"><span>${em} ${n}</span></button>`).join('')}</div><input type="text" id="finNote" maxlength="80" placeholder="한 줄 메모 (예: 어깨가 가벼웠다)" aria-label="한 줄 메모" style="margin-top:8px;width:100%"></div>
     ${wg.length?`<p class="small" style="margin:10px 0 0">${josa(wg.map(g => D.GROUPS[g]).join('·'),'은','는')} 하루이틀 쉬어 가면 더 좋아요. 다음 운동은 다른 부위가 개운해요.</p>`:''}

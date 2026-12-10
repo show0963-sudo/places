@@ -990,3 +990,5 @@ button.pg-tag.due{display:block;margin-top:4px;border:0;cursor:pointer;backgroun
 .rc-nav::-webkit-scrollbar{display:none}.rc-nav .chip{flex:0 0 auto;white-space:nowrap}
 :root[data-theme=dark] .rc-nav{background:rgba(28,28,30,.78)}
 .rc-flash{animation:rcFlash 1.2s ease}@keyframes rcFlash{0%,40%{box-shadow:0 0 0 3px rgba(0,122,255,.55)}100%{box-shadow:none}}
+
+.fin-gap{margin:10px 0 0;line-height:1.5}
