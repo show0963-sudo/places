@@ -270,7 +270,7 @@ function renderSession(v){
       ${wuHtml(it,i)}<div class="sets">${it.sets.map((x,j) => `<div class="setrow ${x.done?'on':''}"><span class="sn">${j+1}</span>
         ${e.w?`<span class="kgs" title="지난 기록으로 정한 무게예요. +/−로 바꿔요"><button data-kgd="${i}:${j}:-1" aria-label="${j+1}세트 무게 줄이기" ${x.done?'disabled':''}>−</button><b>${x.kg||0}kg</b><button data-kgd="${i}:${j}:1" aria-label="${j+1}세트 무게 늘리기" ${x.done?'disabled':''}>+</button></span>`:'<span class="mini muted">맨몸</span>'}
         <label class="mini"><input type="number" inputmode="numeric" min="0" value="${esc(x.reps)}" data-reps="${i}:${j}" aria-label="${j+1}세트 ${unit}"><em>${unit}</em></label>
-        ${x.form?`<span class="tag ${x.form>=75?'ok':'warn'}" title="카메라 자세 점수">${x.form}점</span>`:''}<button class="chk ${x.done?'on':''}" data-done="${i}:${j}" aria-label="${j+1}세트 마침" aria-pressed="${x.done}">${ico('check')}</button></div>`).join('')}</div>
+        ${x.pr?'<span class="tag ok" title="이 세트로 신기록을 세웠어요">🏆</span>':''}${x.form?`<span class="tag ${x.form>=75?'ok':'warn'}" title="카메라 자세 점수">${x.form}점</span>`:''}<button class="chk ${x.done?'on':''}" data-done="${i}:${j}" aria-label="${j+1}세트 마침" aria-pressed="${x.done}">${ico('check')}</button></div>`).join('')}</div>
       <button class="btn sm ghost" data-addset="${i}">${ico('plus')}세트 더하기</button></div>${ssLink(i)}`; }).join('')}
   <div class="card"><div class="row"><button class="btn primary" id="finBtn">${ico('check')}운동 마치기</button><button class="btn" id="addEx">${ico('plus')}동작 더하기</button><button class="btn danger" id="quitBtn">그만두기</button></div></div>`;
   $$('[data-kg],[data-reps]',v).forEach(inp => inp.onchange = () => { const [i,j]=(inp.dataset.kg||inp.dataset.reps).split(':').map(Number); s.items[i].sets[j][inp.dataset.kg?'kg':'reps']=inp.value; if(inp.dataset.kg){ s.items[i].sets.forEach((x,jj) => { if(jj>j && !x.done && !x.kg) x.kg=inp.value; }); } saveSession(); renderSession(v); });
@@ -299,7 +299,7 @@ async function finishSession(){
     return toast('마친 세트가 없어요. 세트를 마치면 체크를 눌러 주세요'); }
   s.end=Date.now(); const st=sessionStats(s);
   const prs=[]; s.items.forEach(it => { const e=EXK[it.k]; if(!e.w) return; it.sets.filter(x => x.done && +x.kg>0).forEach(x => { const v1=e1rm(+x.kg, +x.reps); const best=bestE1(it.k); if(v1>best+0.01 && !prs.some(p => p.k===it.k)) prs.push({k:it.k, kg:+x.kg, reps:+x.reps}); }); });
-  const log={id:s.id, date:s.date, type:s.type, name:s.name, start:s.start, end:s.end, dur:Math.max(1,st.dur), vol:st.vol, kcal:st.kcal, items:s.items.map(it => ({k:it.k, sets:it.sets.filter(x => x.done).map(x => ({kg:+x.kg||0, reps:+x.reps||0, done:true}))})).filter(it => it.sets.length)};
+  const log={id:s.id, date:s.date, type:s.type, name:s.name, start:s.start, end:s.end, dur:Math.max(1,st.dur), vol:st.vol, kcal:st.kcal, items:s.items.map(it => ({k:it.k, sets:it.sets.filter(x => x.done).map(x => Object.assign({kg:+x.kg||0, reps:+x.reps||0, done:true}, x.rpe?{rpe:x.rpe}:{}, x.pr?{pr:1}:{}))})).filter(it => it.sets.length)};
   const lg0=lgScoreOf(), st0=streakInfo().n;
   S.logs.push(log); saveLogs(); S.session=null; saveSession(); stopTimer(); wakeLock && wakeLock.release().catch(()=>{});
   syncLink(); setTimeout(() => { try{ gymBadges(); }catch(e){} }, 1500);
@@ -363,6 +363,18 @@ function mobRun(k){ const c=MOB[k], L=c.L; let i=0, t=L[0][2], iv=null; const t0
 function coolDown(log){ const M=D.EX.filter(e => e.g==='mobility'), by=Object.fromEntries(M.map(e => [e.k, e])), want=[];
   const gs=new Set(log.items.map(it => EXK[it.k] && EXK[it.k].g)); if(gs.has('legs')||gs.has('glute')) want.push('hamstretch','hipopen'); if(gs.has('back')||gs.has('core')||gs.has('chest')||gs.has('shoulder')||gs.has('arm')) want.push('catcow');
   return [...new Set(want)].map(k => by[k]).filter(Boolean).slice(0,2); }
+function bestReps(k){ let b=0; S.logs.forEach(l => l.items.forEach(it => { if(it.k===k) it.sets.forEach(s => { if(!(+s.kg>0)) b=Math.max(b, +s.reps||0); }); })); return b; }
+/* 세트를 마친 순간 신기록 확인: 무게 동작은 추정 1RM, 맨몸·초 동작은 최고 횟수/초 (지난 기록이 있을 때만) */
+function checkLivePR(i, j){ const s=S.session, it=s&&s.items[i], x=it&&it.sets[j]; if(!x || !x.done || x.pr) return; const e=EXK[it.k]; if(e.u==='min') return;
+  const mine=it.sets.filter((y,jj) => jj!==j && y.done && y.pr).length; if(mine) return; // 한 동작에 한 번만
+  let msg='';
+  if(e.w && +x.kg>0){ const b=bestE1(it.k); if(!b) return; const v=e1rm(+x.kg, +x.reps||0); if(v<=b+0.4) return; msg=`${e.n} 추정 1회 최대 ${Math.round(v)}kg (+${Math.max(1,Math.round(v-b))}kg)`; }
+  else if(!e.w || !(+x.kg>0)){ const b=bestReps(it.k), r=+x.reps||0; if(!b || r<=b) return; msg=`${e.n} 최고 ${r}${e.u==='sec'?'초':'회'} (+${r-b})`; }
+  if(!msg) return; x.pr=1; saveSession(); LS.set('livePR', LS.get('livePR',0)+1);
+  try{ beep(); setTimeout(beep, 160); }catch(err){} navigator.vibrate && navigator.vibrate([60,40,60,40,140]); prBurst(msg); }
+function prBurst(msg){ const d=document.createElement('div'); d.className='pr-burst'; d.setAttribute('role','status'); d.innerHTML=`<b>🏆 신기록!</b><span>${esc(msg)}</span>`;
+  for(let k=0;k<14;k++){ const c=document.createElement('i'); c.style.setProperty('--a', (k/14*360)+'deg'); c.style.setProperty('--d', (60+Math.random()*50)+'px'); c.style.background=['#FFD60A','#FF9F0A','#34C759','#0A84FF','#FF375F'][k%5]; d.appendChild(c); }
+  document.body.appendChild(d); setTimeout(() => d.classList.add('out'), 2600); setTimeout(() => d.remove(), 3200); }
 function bestE1(k, excludeId){ let b=0; S.logs.forEach(l => { if(l.id===excludeId) return; l.items.forEach(it => { if(it.k===k) it.sets.forEach(s => { if(+s.kg>0) b=Math.max(b, e1rm(+s.kg, +s.reps)); }); }); }); return b; }
 
 /* ---------- 자세 도우미: 오늘 운동을 한 흐름으로 (시범+카메라 → 저절로 저장 → 쉬는 시간 → 다음 세트·동작 → 종목 연습 → 기록) ---------- */
@@ -389,7 +401,8 @@ function guideStep(i, j){ const k=S.session.items[i].k, e=EXK[k];
   if(CAM.has(k) && e.u!=='min') followMove(k, i, {auto:true, onClose:pauseGuide}); else stepSheet(i, j); }
 function pauseGuide(){ const s=S.session; if(!s) return; s.paused=true; saveSession(); tmr.onEnd=null; stopTimer(); renderToday(); toast('잠깐 멈췄어요. "이어서 하기"를 누르면 다시 시작해요'); }
 function resumeGuide(){ if(!S.session) return; S.session.guided=true; guidedNext(); }
-function restThen(i){ const s=S.session, it=s.items[i], g=ssGroup(i), dn=k => s.items[k].sets.filter(x => x.done).length;
+function restThen(i){ { const it0=S.session.items[i]; let jj=-1; it0.sets.forEach((x,j) => { if(x.done) jj=j; }); if(jj>=0) try{ checkLivePR(i, jj); }catch(err){ console.warn(err); } }
+  const s=S.session, it=s.items[i], g=ssGroup(i), dn=k => s.items[k].sets.filter(x => x.done).length;
   const toMate=g.length>1 && g.some(k => k!==i && s.items[k].sets.some(x => !x.done) && dn(k)<dn(i)), last=!toMate && g.every(k => s.items[k].sets.every(x => x.done)), sec=toMate?15:last?Math.max(60,G().rest):G().rest;
   let jd=-1; it.sets.forEach((x,j) => { if(x.done) jd=j; }); const rpe=EXK[it.k].u==='reps' && jd>=0 ? {i, j:jd} : null;
   if(!s.guided || s.paused) return startTimer(sec, toMate?'짝 동작으로':last?'다음 동작 준비':'쉬는 시간', {rpe, next:toMate?nextStep():null});
