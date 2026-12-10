@@ -620,6 +620,7 @@ body:not(.inst-piano) .fx-piano{display:none}body:not(.inst-fret) .fx-fret{displ
 .cln-bpm{display:inline-flex;align-items:center;gap:4px;font-size:12px}.cln-bpm button{padding:2px 8px;min-height:0;font-size:12px}.cln-warn{color:#FF9500;font-weight:600}.cln-it.pass{animation:clnPop .6s}@keyframes clnPop{40%{transform:scale(1.02);box-shadow:0 0 0 3px rgba(52,199,89,.45)}}
 .pn-card{padding:10px 14px}.pn-card summary{cursor:pointer;list-style:none;display:flex;gap:8px;align-items:center}.pn-card summary::-webkit-details-marker{display:none}.pn-card summary::after{content:'▾';margin-left:auto;opacity:.6}.pn-card details[open] summary::after{content:'▴'}
 .pn-list{display:flex;flex-direction:column;gap:6px;margin-top:8px}.pn-it{display:flex;align-items:center;gap:8px;padding:7px 10px;border-radius:12px;background:var(--line)}.pn-it label{flex:1;display:flex;gap:8px;align-items:center;cursor:pointer;font-size:14px}.pn-it.done label span{text-decoration:line-through;opacity:.55}.pn-m{font-size:12px;padding:2px 8px;border-radius:999px;background:rgba(0,122,255,.16);border:0;color:inherit;cursor:pointer}
+.nbk-list{display:flex;flex-direction:column;gap:6px;margin-top:10px;max-height:420px;overflow:auto}.nbk-it{display:block;width:100%;text-align:left;padding:9px 12px;border-radius:12px;background:var(--line);border:0;color:inherit;cursor:pointer;font:inherit}.nbk-it b{font-size:13px;margin-right:6px}.nbk-it small{opacity:.7;font-size:12px}.nbk-it p{margin:4px 0 0;font-size:14px;white-space:pre-wrap;line-height:1.45}.nbk-it mark{background:rgba(255,204,0,.45);color:inherit;border-radius:3px;padding:0 1px}.nbk-it.dn p{text-decoration:line-through;opacity:.55}
 .im-bar{display:flex;height:12px;border-radius:6px;overflow:hidden;background:rgba(120,120,128,.15);margin-top:10px}.im-bar i{display:block;height:100%}.im-bar .ct{background:#34C759}.im-bar .sc{background:#0A84FF}.im-bar .out{background:#FF9500}
 .iv-ans button.ok{background:rgba(52,199,89,.22)!important}.iv-ans button.no{background:rgba(255,59,48,.2)!important}
 .rhy-play{margin:4px 0 10px;padding:14px;border:1px solid var(--line);border-radius:16px;background:var(--bg)}
@@ -1561,6 +1562,9 @@ body:not(.inst-piano) .fx-piano{display:none}body:not(.inst-fret) .fx-fret{displ
     </div>
   </div>
   <div class="card mo-card" id="moCard" style="margin-top:12px"></div>
+  <div class="card nbk-card" id="nbkCard" style="margin-top:12px" hidden><div class="card-head"><h2>메모 모아 보기</h2><span class="hint" id="nbkSum"></span></div>
+    <div class="row"><div class="seg" id="nbkSeg" role="group"><button data-nbk="day" class="on">연습 일지</button><button data-nbk="piece">곡 메모</button></div><input type="search" id="nbkQ" placeholder="찾기: 활, 4번 손가락…" style="flex:1;min-width:140px" aria-label="메모 찾기"></div>
+    <div class="nbk-list" id="nbkList"></div></div>
   <div class="card" id="adCard" style="margin-top:12px" hidden></div>
   <div class="card lf-card" id="lfCard" style="margin-top:12px"></div>
   <div class="card tod-card" id="todCard" style="margin-top:12px" hidden></div>
@@ -5662,6 +5666,25 @@ function renderYear(){const box=$('#yrCard');if(!box)return;const now=new Date()
     <p class="hint" style="margin:8px 0 0">${act?`${DN[topI]}요일에 가장 많이 연습해요.${avg.some(v=>v===0)?` ${DN.filter((_,i)=>avg[i]===0).join('·')}요일은 아직 비어 있어요.`:''}`:'연습을 시작하면 날마다 한 칸씩 채워져요.'}</p>`;
   const w=$('.yr-wrap',box);w.scrollLeft=w.scrollWidth;
   $$('[data-yd]',box).forEach(r=>r.addEventListener('click',()=>{calSel=r.dataset.yd;$$('[data-cd]').forEach(x=>x.classList.toggle('sel',x.dataset.cd===calSel));renderCalDay();$('#calDay').scrollIntoView({behavior:'smooth',block:'center'})}))}
+/* ---------- 메모 모아 보기: 날마다 쓴 연습 일지(vp.notes)와 곡 메모(vp.pnotes)를 한곳에서 찾기. 일지를 누르면 그날 달력으로, 곡 메모를 누르면 그 곡을 열어요 */
+let NBK='day';
+function nbkHi(t,q){const e=esc(t);if(!q)return e;const qe=esc(q).toLowerCase();let out='',i=0;const lo=e.toLowerCase();for(;;){const j=lo.indexOf(qe,i);if(j<0||!qe){out+=e.slice(i);break}out+=e.slice(i,j)+'<mark>'+e.slice(j,j+qe.length)+'</mark>';i=j+qe.length}return out}
+async function renderNbk(){const box=$('#nbkCard');if(!box)return;const N=Object.entries(NOTES).filter(([,v])=>v&&v.trim()),PN=LS.get('pnotes',{}),pc=Object.values(PN).reduce((a,l)=>a+l.length,0);
+  box.hidden=!N.length&&!pc;if(box.hidden)return;$('#nbkSum').textContent=`일지 ${N.length}일 · 곡 메모 ${pc}개`;
+  $$('[data-nbk]',box).forEach(b=>b.classList.toggle('on',b.dataset.nbk===NBK));const q=$('#nbkQ').value.trim().toLowerCase(),L=$('#nbkList');
+  if(NBK==='day'){const R=N.filter(([,v])=>!q||v.toLowerCase().includes(q)).sort((a,b)=>a[0]<b[0]?1:-1).slice(0,60);
+    L.innerHTML=R.length?R.map(([d,v])=>{const dt=new Date(d+'T00:00'),m=Math.round((practiceLog[d]||0)/60);return `<button class="nbk-it" data-nbd="${d}"><b>${dt.getMonth()+1}월 ${dt.getDate()}일 (${DAYS[dt.getDay()]})</b><small>${m?`${m}분 연습`:'연습 기록 없음'}</small><p>${nbkHi(v.length>220?v.slice(0,220)+'…':v,q)}</p></button>`}).join(''):`<div class="hint">${q?'맞는 일지가 없어요':'달력에서 날을 누르고 메모를 적으면 여기에 모여요'}</div>`;return}
+  const all=await DB.all('scores').catch(()=>[]),nm={};all.forEach(r=>nm[r.id]=r.name);const R=[];
+  for(const [pid,l] of Object.entries(PN))for(const x of l)if(!q||x.t.toLowerCase().includes(q))R.push({pid,x,name:nm[pid]||'지운 곡'});
+  R.sort((a,b)=>(a.x.done-b.x.done)||(b.x.at-a.x.at));
+  L.innerHTML=R.length?R.slice(0,80).map(o=>`<button class="nbk-it${o.x.done?' dn':''}" data-nbp="${esc(o.pid)}"${o.x.m?` data-nbm="${o.x.m}"`:''}><b>🎼 ${esc(o.name)}</b><small>${o.x.m?`${o.x.m}마디 · `:''}${o.x.done?'고쳤어요':'남음'}</small><p>${nbkHi(o.x.t,q)}</p></button>`).join(''):`<div class="hint">${q?'맞는 곡 메모가 없어요':'연습 탭에서 곡을 열고 "이 곡 메모"를 적으면 여기에 모여요'}</div>`}
+$('#nbkSeg').addEventListener('click',e=>{const b=e.target.closest('[data-nbk]');if(!b)return;NBK=b.dataset.nbk;renderNbk()});
+$('#nbkQ').addEventListener('input',()=>renderNbk());
+$('#nbkList').addEventListener('click',async e=>{const d=e.target.closest('[data-nbd]'),p=e.target.closest('[data-nbp]');
+  if(d){calSel=d.dataset.nbd;$$('[data-cd]').forEach(x=>x.classList.toggle('sel',x.dataset.cd===calSel));renderCalDay();$('#calDay').scrollIntoView({behavior:'smooth',block:'center'})}
+  else if(p){const rr=await DB.get('scores',p.dataset.nbp);if(!rr){toast('악보함에서 지운 곡이에요');return}ensureAudio();if(!piece||piece.id!==rr.id)await openPiece(rr);switchTab('practice');
+    const m=+p.dataset.nbm;if(m){const mx=measures.length||m;$('#secStart').value=m;$('#secEnd').value=Math.min(mx,m+3);onSectionChange()}try{$('#pnDet').open=true;$('#pnCard').scrollIntoView({behavior:'smooth',block:'center'})}catch(er){}}});
+window.__nbk={render:renderNbk};
 /* ---------- 일정·기록 탭 바로 가기·카드 접기: 카드 칩을 누르면 그 카드로, 제목을 누르면 접고 펼침(settings.planFold {id:1}) */
 function plHead(c){const f=c.firstElementChild;if(!f)return null;if(f.tagName==='H2')return[f,f];const h=f.querySelector(':scope>h2');return h?[f,h]:null}
 function plCards(){return [...document.querySelectorAll('#tab-plan .card')].filter(c=>{const H=plHead(c);if(H){H[0].classList.add('pl-hd');H[1].classList.add('pl-h')}return !!H})}
@@ -5745,6 +5768,7 @@ function renderPlan(){
   for(let d=1;d<=nd;d++){const m=(practiceLog[todayKey(new Date(y,mo,d))]||0)/60;const a=m<=0?0:Math.min(1,0.25+m/settings.goalMin*0.75);
     const dk=todayKey(new Date(y,mo,d));cal+=`<div data-cd="${dk}" class="${NOTES[dk]?'nt':''} ${dk===calSel?'sel':''}" style="${a?`background:rgba(0,122,255,${a.toFixed(2)});color:${a>0.6?'#fff':'inherit'}`:''};${d===now.getDate()?'outline:2px solid var(--ink)':''}" title="${Math.round(m)}분">${d}</div>`}
   $('#cal').innerHTML=cal;$$('[data-cd]').forEach(c=>c.onclick=()=>{calSel=c.dataset.cd;$$('[data-cd]').forEach(x=>x.classList.toggle('sel',x===c));renderCalDay()});renderCalDay();
+  try{renderNbk()}catch(e){console.warn('nbk',e)}
   try{plNav()}catch(e){console.warn('plnav',e)}
   // 곡별 진행
   DB.all('scores').then(all=>{const out=[];for(const r of all){const tk=takes.filter(t=>t.pid===r.id&&!t.wait);const ks=Object.entries(secState).filter(([k])=>k.startsWith(r.id+':'));if(!ks.length&&!tk.length)continue;
