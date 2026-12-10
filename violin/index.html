@@ -534,6 +534,12 @@ body:not(.inst-piano) .fx-piano{display:none}body:not(.inst-fret) .fx-fret{displ
 .iv-ans button.ok{background:rgba(52,199,89,.22)!important}.iv-ans button.no{background:rgba(255,59,48,.2)!important}
 .rhy-play{margin:4px 0 10px;padding:14px;border:1px solid var(--line);border-radius:16px;background:var(--bg)}
 .rhy-svg{width:100%;height:70px;display:block;margin:6px 0;color:var(--sub)}
+.yr-wrap{overflow-x:auto;padding-bottom:4px;-webkit-overflow-scrolling:touch}.yr-svg{display:block;min-width:640px;width:100%;height:auto}
+.yr-svg rect{cursor:pointer}.yr-svg rect.l0{fill:var(--line)}.yr-svg rect.l1{fill:rgba(0,122,255,.3)}.yr-svg rect.l2{fill:rgba(0,122,255,.55)}.yr-svg rect.l3{fill:rgba(0,122,255,.8)}.yr-svg rect.l4{fill:#34C759}
+.yr-svg rect.td{stroke:var(--txt,#fff);stroke-width:1.5}.yr-svg text{font-size:9px;fill:currentColor;opacity:.6}
+.yr-leg{display:flex;gap:4px;align-items:center;font-size:11px;color:var(--txt-2,#8e8e93);justify-content:flex-end;margin-top:4px}.yr-leg i{width:10px;height:10px;border-radius:2px;display:inline-block}
+.yr-dow{display:grid;grid-template-columns:repeat(7,1fr);gap:6px;align-items:end;height:70px;margin-top:8px}.yr-dow div{display:flex;flex-direction:column;align-items:center;justify-content:flex-end;height:100%;font-size:11px;color:var(--txt-2,#8e8e93)}
+.yr-dow i{display:block;width:70%;border-radius:4px 4px 2px 2px;background:var(--accent,#007AFF);min-height:2px;margin-bottom:3px}.yr-dow div.top i{background:#34C759}
 .pm-target{text-align:center;margin:8px 0}.pm-target b{display:block;font-size:44px;line-height:1.1}.pm-target small{color:var(--txt-2,#8e8e93)}
 .pm-meter{position:relative;height:16px;border-radius:8px;background:var(--line);margin:8px 6px}.pm-zone{position:absolute;left:29.2%;width:41.6%;top:0;bottom:0;background:rgba(52,199,89,.28);border-radius:8px}
 .pm-meter i{position:absolute;top:-4px;width:6px;height:24px;margin-left:-3px;border-radius:3px;background:var(--miss,#8e8e93);left:50%;transition:left .08s}
@@ -900,6 +906,7 @@ body:not(.inst-piano) .fx-piano{display:none}body:not(.inst-fret) .fx-fret{displ
     </div>
   </div>
   <div class="card mo-card" id="moCard" style="margin-top:12px"></div>
+  <div class="card yr-card" id="yrCard" style="margin-top:12px"></div>
   <div class="card" style="margin-top:12px"><h2>배지</h2><div id="nbBody"></div></div>
   <div class="card" style="margin-top:12px">
     <h2>주간 계획</h2>
@@ -2622,7 +2629,26 @@ const VP_BADGES=[
   {id:'lgup',g:'↑',n:'승급',d:'연습 리그에서 한 단계 올라가요',ok:()=>(plState().hist||[]).some(h=>h.move>0)}
 ];
 function vpBadges(){if(!window.NookBadges)return;const f=NookBadges.check('vp.badges',VP_BADGES);if(f.length)toast(f.length>1?`배지 ${f.length}개를 받았어요: ${f.map(b=>b.n).join(', ')}`:`배지를 받았어요: ${f[0].n}`,3500);const b=$('#nbBody');if(b)b.innerHTML=NookBadges.html('vp.badges',VP_BADGES)}
+/* ---------- 1년 연습 지도: practiceLog(초)로 53주 잔디, 요일별 평균, 가장 긴 연속 ---------- */
+function renderYear(){const box=$('#yrCard');if(!box)return;const now=new Date();now.setHours(0,0,0,0);const end=new Date(now),start=new Date(now);start.setDate(start.getDate()-364-((start.getDay()+6)%7));
+  const days=[];for(const d=new Date(start);d<=end;d.setDate(d.getDate()+1))days.push({k:todayKey(new Date(d)),dow:(d.getDay()+6)%7,m:d.getMonth(),dd:d.getDate(),min:Math.round((practiceLog[todayKey(new Date(d))]||0)/60)});
+  const lv=m=>m<=0?0:m<10?1:m<30?2:m<60?3:4,C=13,X0=26,Y0=16;let cells='',mon='',lastM=-1,run=0,best=0,act=0,tot=0;const dsum=[0,0,0,0,0,0,0],dcnt=[0,0,0,0,0,0,0];
+  days.forEach((d,i)=>{const w=Math.floor(i/7);cells+=`<rect rx="2" class="l${lv(d.min)}${d.k===todayKey(now)?' td':''}" x="${X0+w*C}" y="${Y0+d.dow*C}" width="${C-2.5}" height="${C-2.5}" data-yd="${d.k}"><title>${d.m+1}월 ${d.dd}일 · ${d.min}분</title></rect>`;
+    if(d.dow===0&&d.m!==lastM){lastM=d.m;mon+=`<text x="${X0+w*C}" y="10">${d.m+1}월</text>`}
+    if(d.min>=1){run++;act++;best=Math.max(best,run)}else run=0;tot+=d.min;dsum[d.dow]+=d.min;dcnt[d.dow]++});
+  const lab=['월','','수','','금','','일'].map((t,i)=>t?`<text x="4" y="${Y0+i*C+9}">${t}</text>`:'').join(''),W=X0+Math.ceil(days.length/7)*C+4,H=Y0+7*C+2;
+  const avg=dsum.map((v,i)=>dcnt[i]?v/dcnt[i]:0),mx=Math.max(1,...avg),topI=avg.indexOf(Math.max(...avg)),DN=['월','화','수','목','금','토','일'];
+  const yr=now.getFullYear(),ytd=days.filter(d=>d.k.startsWith(yr+'-')&&d.min>=1).length;
+  box.innerHTML=`<div class="card-head"><h2>1년 연습 지도</h2><span class="hint">칸을 누르면 그날 기록을 봐요</span></div>
+    <div class="tiles"><div class="tile"><b>${act}일</b><span>최근 1년 연습한 날 · 올해 ${ytd}일</span></div><div class="tile"><b>${tot>=600?Math.round(tot/60)+'시간':tot+'분'}</b><span>최근 1년 모은 시간</span></div><div class="tile"><b>${best}일</b><span>가장 긴 연속 · 지금 ${run}일</span></div></div>
+    <div class="yr-wrap"><svg class="yr-svg" viewBox="0 0 ${W} ${H}" role="img" aria-label="최근 1년 날마다 연습한 시간">${mon}${lab}${cells}</svg></div>
+    <div class="yr-leg">적게 <i style="background:var(--line)"></i><i style="background:rgba(0,122,255,.3)"></i><i style="background:rgba(0,122,255,.55)"></i><i style="background:rgba(0,122,255,.8)"></i><i style="background:#34C759"></i> 1시간 넘게</div>
+    <h3 style="margin:12px 0 0">요일별 평균</h3><div class="yr-dow">${avg.map((v,i)=>`<div class="${i===topI&&v>0?'top':''}" title="${DN[i]}요일 평균 ${Math.round(v)}분"><span>${Math.round(v)}</span><i style="height:${Math.max(2,v/mx*44)}px"></i>${DN[i]}</div>`).join('')}</div>
+    <p class="hint" style="margin:8px 0 0">${act?`${DN[topI]}요일에 가장 많이 연습해요.${avg.some(v=>v===0)?` ${DN.filter((_,i)=>avg[i]===0).join('·')}요일은 아직 비어 있어요.`:''}`:'연습을 시작하면 날마다 한 칸씩 채워져요.'}</p>`;
+  const w=$('.yr-wrap',box);w.scrollLeft=w.scrollWidth;
+  $$('[data-yd]',box).forEach(r=>r.addEventListener('click',()=>{calSel=r.dataset.yd;$$('[data-cd]').forEach(x=>x.classList.toggle('sel',x.dataset.cd===calSel));renderCalDay();$('#calDay').scrollIntoView({behavior:'smooth',block:'center'})}))}
 function renderPlan(){
+  try{renderYear()}catch(e){console.warn('year',e)}
   renderRoutine();try{vpBadges()}catch(e){console.warn('badges',e)}try{renderMonth()}catch(e){console.warn('month',e)}
   const tk=todayKey(),min=Math.round((practiceLog[tk]||0)/60);$('#todayMin').textContent=min+'분';$('#goalMin').value=settings.goalMin;
   $('#goalFill').style.width=Math.min(100,min/settings.goalMin*100)+'%';$('#streak').textContent=streakDays();
