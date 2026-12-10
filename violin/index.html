@@ -572,6 +572,7 @@ body:not(.inst-piano) .fx-piano{display:none}body:not(.inst-fret) .fx-fret{displ
 .sh-bars{display:flex;gap:4px;align-items:stretch;height:110px;margin:8px 0}.sh-bars>div{flex:1;display:flex;flex-direction:column;align-items:center;font-size:10px;color:var(--muted,#8e8e93)}.sh-bars .bx{flex:1;width:100%;position:relative;border-radius:6px;background:var(--line)}.sh-bars .bx i{position:absolute;left:18%;right:18%;border-radius:3px}.sh-bars .bx:after{content:"";position:absolute;left:0;right:0;top:50%;border-top:1px dashed rgba(127,127,127,.5)}
 .dyn-svg{display:block;width:100%;max-width:440px;height:auto;margin:4px auto;color:var(--txt,#1c1c1e)}
 .nr-svg{display:block;width:100%;max-width:420px;height:auto;margin:6px auto 4px;color:var(--txt,#1c1c1e)}
+.nv-bar{display:block;width:100%;max-width:460px;margin:6px auto 10px;color:var(--txt-1,currentColor)}.nv-ans{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}.nv-ans button{min-height:74px;padding:4px;border-radius:14px;display:flex;flex-direction:column;align-items:center;gap:0}.nv-ans svg{width:40px;height:50px;color:var(--txt-1,currentColor)}.nv-ans small{font-size:10px;opacity:.55}.nv-ans button.ok{background:rgba(52,199,89,.25)!important}.nv-ans button.no{background:rgba(255,59,48,.22)!important}
 .tm-q{text-align:center;font-size:30px;font-weight:800;font-style:italic;margin:14px 0 12px;letter-spacing:.3px}.tm-ans{display:grid;grid-template-columns:1fr 1fr;gap:8px}.tm-ans button{min-height:54px;padding:6px 10px;font-weight:600;font-size:14px;line-height:1.25;border-radius:14px}.tm-ans button.ok{background:rgba(52,199,89,.25)!important}.tm-ans button.no{background:rgba(255,59,48,.22)!important}
 .nr-ans{display:grid;grid-template-columns:repeat(7,1fr);gap:6px;margin-top:6px}.nr-ans button{min-height:52px;padding:4px 0;font-weight:700;display:flex;flex-direction:column;align-items:center;justify-content:center;line-height:1.1}
 .nr-ans button small{font-size:11px;font-weight:500;opacity:.7}.nr-ans button.ok{background:rgba(52,199,89,.22)!important}.nr-ans button.no{background:rgba(255,59,48,.2)!important}
@@ -924,6 +925,17 @@ body:not(.inst-piano) .fx-piano{display:none}body:not(.inst-fret) .fx-fret{displ
     <div class="row"><select id="tmLvl" aria-label="범위"><option value="basic">기초 · 자주 보는 말</option><option value="all">전체</option></select><button id="tmBtn" class="primary">시작</button><span id="tmInfo" class="hint"></span></div>
     <div id="tmRes"></div>
     <div class="tiles" id="tmStats" style="margin-top:10px"></div>
+  </div>
+  <div class="card" style="margin-top:12px" id="nvCard">
+    <h2>마디 채우기</h2>
+    <p class="hint" data-help="박자표에 맞게 마디가 꽉 차려면 물음표 자리에 어떤 음표가 와야 하는지 골라요. 4분음표 = 1박, 2분음표 = 2박, 8분음표 = 반 박이에요. 점이 붙으면 길이가 1.5배가 돼요. 6/8박자는 8분음표 여섯 개가 한 마디예요. 1분 동안 몇 개 맞히는지 세요.">박자표를 보고 마디를 채울 음표를 골라요. 1분 동안, 틀리면 2초 줄어요.</p>
+    <div class="ear-play" id="nvPlay" hidden>
+      <div class="ear-q"><span id="nvT">60초</span><span id="nvHint" class="hint"></span><b id="nvSc">0개</b></div>
+      <svg class="nv-bar" id="nvBar" viewBox="0 0 340 90" aria-label="마디"></svg>
+      <div class="nv-ans" id="nvAns"></div>
+    </div>
+    <div class="row"><select id="nvLvl" aria-label="범위"><option value="easy">기초 · 2/4 3/4 4/4</option><option value="hard">점음표·16분음표·6/8까지</option></select><button id="nvBtn" class="primary">시작</button><span id="nvInfo" class="hint"></span></div>
+    <div class="tiles" id="nvStats" style="margin-top:10px"></div>
   </div>
   <div class="card" style="margin-top:12px" id="svCard">
     <h2>초견 연주</h2>
@@ -3660,6 +3672,43 @@ document.addEventListener('keydown',ev=>{if(!TM.on||ev.target.closest('input,sel
 $('#tmBtn').onclick=()=>{if(TM.on){tmStop();return}const h=LS.get('term',{wrong:{}});Object.assign(TM,{on:true,sc:0,miss:0,t0:performance.now(),wrong:{...(h.wrong||{})},sw:{},seen:[]});
   $('#tmSc').textContent='0개';$('#tmInfo').textContent='';$('#tmRes').innerHTML='';$('#tmPlay').hidden=false;$('#tmBtn').textContent='■ 그만하기';tmPick();tmLoop()};
 window.__tm=TM;
+/* ---------- 마디 채우기: 박자표에 맞게 빈 음표 고르기(16분음표=1 단위). vp.nv {best[lv], hist, days, wrong{값}} ---------- */
+const NV_N={16:'온음표',12:'점2분음표',8:'2분음표',6:'점4분음표',4:'4분음표',3:'점8분음표',2:'8분음표',1:'16분음표'};
+const NV_LV={easy:{v:[16,8,4,2],ts:[[2,4],[3,4],[4,4]]},hard:{v:[16,12,8,6,4,3,2,1],ts:[[2,4],[3,4],[4,4],[6,8],[3,8]]}};
+const NV={on:false,t0:0,sc:0,miss:0,cur:null,lock:false,raf:0,wrong:{}};
+function nvGlyph(x,v,L,col){const open=v>=8,flags=v===2||v===3?1:v===1?2:0,dot=v===12||v===6||v===3;let h=`<ellipse cx="${x}" cy="${L}" rx="7" ry="5" transform="rotate(-20 ${x} ${L})" fill="${open?'none':col}" stroke="${col}" stroke-width="${open?2:0}"/>`;
+  if(v<16){h+=`<line x1="${x+6.2}" y1="${L-1}" x2="${x+6.2}" y2="${L-34}" stroke="${col}" stroke-width="1.7"/>`;for(let k=0;k<flags;k++)h+=`<path d="M${x+6.2} ${L-34+k*8} c0 6 10 8 9 17 c-1 -7 -6 -9 -9 -10 z" fill="${col}"/>`}
+  if(dot)h+=`<circle cx="${x+13}" cy="${L-3}" r="2.3" fill="${col}"/>`;return h}
+function nvMake(){const L=NV_LV[$('#nvLvl').value]||NV_LV.easy,ts=L.ts[Math.floor(Math.random()*L.ts.length)],len=ts[0]*16/ts[1];let m,k=0;
+  const wr=Object.entries(NV.wrong).filter(([v,c])=>c>0&&L.v.includes(+v)&&+v<len).map(([v])=>+v);
+  do{m=wr.length&&Math.random()<.35?wr[Math.floor(Math.random()*wr.length)]:L.v[Math.floor(Math.random()*L.v.length)];k++}while((m>=len&&len>1)&&k<40);if(m>=len)m=L.v.filter(v=>v<len).pop()||1;
+  let r=len-m;const notes=[];let g=0;while(r>0&&g<50){const ok=L.v.filter(v=>v<=r&&!(v===16&&r!==16));const v=ok[Math.floor(Math.random()*ok.length)]||1;notes.push(v);r-=v;g++}
+  const pos=Math.floor(Math.random()*(notes.length+1));notes.splice(pos,0,0);
+  const others=L.v.filter(v=>v!==m).map(v=>[Math.abs(Math.log2(v/m))+Math.random()*.8,v]).sort((a,b)=>a[0]-b[0]).slice(0,3).map(x=>x[1]);
+  const opts=[m,...others].map(v=>[Math.random(),v]).sort((a,b)=>a[0]-b[0]).map(x=>x[1]);return{ts,len,notes,m,opts}}
+function nvDraw(q,fill,col){const L=56,n=q.notes.length,x0=70,W=258,step=W/Math.max(n,1);let h='';for(let k=0;k<5;k++)h+=`<line x1="6" y1="${36+k*7}" x2="334" y2="${36+k*7}" stroke="currentColor" opacity=".35"/>`;
+  h+=`<line x1="334" y1="36" x2="334" y2="64" stroke="currentColor" opacity=".6" stroke-width="1.6"/><text x="22" y="49" font-size="17" font-weight="800" text-anchor="middle" fill="currentColor">${q.ts[0]}</text><text x="22" y="64" font-size="17" font-weight="800" text-anchor="middle" fill="currentColor">${q.ts[1]}</text>`;
+  q.notes.forEach((v,i)=>{const x=x0+i*step;if(v)h+=nvGlyph(x,v,L,'currentColor');else if(fill)h+=nvGlyph(x,fill,L,col);else h+=`<rect x="${x-11}" y="${L-24}" width="24" height="34" rx="7" fill="rgba(0,122,255,.18)" stroke="var(--accent,#007AFF)" stroke-dasharray="3 3"/><text x="${x+1}" y="${L-1}" font-size="18" font-weight="800" text-anchor="middle" fill="var(--accent-text,#A8D4FF)">?</text>`});
+  return h}
+function nvPick(){const q=nvMake();NV.cur=q;NV.lock=false;$('#nvBar').innerHTML=nvDraw(q);$('#nvHint').textContent=`${q.ts[0]}/${q.ts[1]}박자`;
+  $('#nvAns').innerHTML=q.opts.map((v,i)=>`<button data-nv="${i}" title="${NV_N[v]}"><svg viewBox="-12 14 40 50" aria-hidden="true">${nvGlyph(0,v,50,'currentColor')}</svg><small>${i+1}</small></button>`).join('')}
+function nvAnswer(i){if(!NV.on||NV.lock||!NV.cur)return;NV.lock=true;const q=NV.cur,v=q.opts[i],ok=v===q.m,b=$(`#nvAns [data-nv="${i}"]`);
+  if(ok){NV.sc++;NV.wrong[q.m]=Math.max(0,(NV.wrong[q.m]||0)-1);b.classList.add('ok');$('#nvSc').textContent=NV.sc+'개';$('#nvBar').innerHTML=nvDraw(q,q.m,'#34C759');setTimeout(()=>{if(NV.on)nvPick()},380)}
+  else{NV.miss++;NV.wrong[q.m]=(NV.wrong[q.m]||0)+1;NV.t0-=2000;b.classList.add('no');$(`#nvAns [data-nv="${q.opts.indexOf(q.m)}"]`).classList.add('ok');$('#nvBar').innerHTML=nvDraw(q,q.m,'#34C759');
+    $('#nvHint').textContent=`정답: ${NV_N[q.m]} (${q.m/4}박)`;setTimeout(()=>{if(NV.on)nvPick()},1300)}}
+function nvLoop(){if(!NV.on)return;NV.raf=requestAnimationFrame(nvLoop);const left=Math.max(0,60-(performance.now()-NV.t0)/1000);$('#nvT').textContent=Math.ceil(left)+'초';if(left<=0)nvEnd()}
+function nvEnd(){NV.on=false;cancelAnimationFrame(NV.raf);$('#nvPlay').hidden=true;$('#nvBtn').textContent='다시 하기';const lv=$('#nvLvl').value,sc=NV.sc;
+  const h=LS.get('nv',{best:{},hist:[],days:{},wrong:{}}),tk=todayKey(new Date()),first=!h.days[tk],better=sc>(h.best[lv]||0);h.wrong=NV.wrong;
+  if(sc>0){h.days[tk]=1;if(better)h.best[lv]=sc;h.hist=[{t:Date.now(),sc,miss:NV.miss,lv},...h.hist].slice(0,20)}LS.set('nv',h);
+  const pts=first&&sc>0?nookAddPoints(3):0,wk=Object.entries(NV.wrong).filter(([,c])=>c>0).sort((a,b)=>b[1]-a[1]).slice(0,2).map(([v])=>NV_N[v]);
+  $('#nvInfo').textContent=`${sc}개 맞힘 · 틀림 ${NV.miss}${better&&sc>0&&h.hist.length>1?' · 새 기록!':''}${wk.length?` · 헷갈린 음표: ${wk.join(', ')}`:''}${pts?' · 누크 포인트 +3':''}`;nvShow();vpBadges()}
+function nvShow(){const h=LS.get('nv',{best:{},hist:[]});if(!h.hist.length){$('#nvStats').innerHTML='';return}const l=h.hist[0],LV={easy:'기초',hard:'점음표까지'};
+  $('#nvStats').innerHTML=`<div class="tile"><b>${l.sc}개</b><span>지난 결과 · ${LV[l.lv]||''}</span></div>`+Object.entries(h.best).map(([k,v])=>`<div class="tile"><b>${v}개</b><span>최고 · ${LV[k]}</span></div>`).join('')}
+$('#nvAns').addEventListener('click',ev=>{const b=ev.target.closest('[data-nv]');if(b)nvAnswer(+b.dataset.nv)});
+document.addEventListener('keydown',ev=>{if(!NV.on||ev.target.closest('input,select,textarea'))return;const k=+ev.key;if(k>=1&&k<=4){ev.preventDefault();nvAnswer(k-1)}});
+$('#nvBtn').onclick=()=>{if(NV.on){NV.on=false;cancelAnimationFrame(NV.raf);$('#nvPlay').hidden=true;$('#nvBtn').textContent='시작';return}
+  const h=LS.get('nv',{wrong:{}});Object.assign(NV,{on:true,sc:0,miss:0,t0:performance.now(),wrong:{...(h.wrong||{})}});$('#nvSc').textContent='0개';$('#nvInfo').textContent='';$('#nvPlay').hidden=false;$('#nvBtn').textContent='■ 그만하기';nvPick();nvLoop()};
+nvShow();window.__nv=NV;
 tmShow();
 
 /* ---------- 지판 위치 맞히기: 음 이름 → 짚는 자리(1분 타임어택, 악기 없이) ---------- */
@@ -3869,6 +3918,7 @@ const VP_BADGES=[
   {id:'abs6',g:'♮',n:'음 이름 기억',d:'음 이름 기억에서 음 6개 열기',ok:()=>(LS.get('abs',{}).maxPool||0)>=6,p:()=>[Math.min(6,LS.get('abs',{}).maxPool||0),6]},
   {id:'dict90',g:'✎',n:'귀로 받아쓰기',d:'선율 받아쓰기 5음 이상 90점',ok:()=>{const b=LS.get('dict',{best:{}}).best||{};return (b.mid||0)>=90||(b.hard||0)>=90}},
   {id:'prog90',g:'Ⅳ',n:'진행이 들려요',d:'화음 진행 맞히기 I·IV·V·vi 이상 90점',ok:()=>{const b=LS.get('prog',{best:{}}).best||{};return (b.mid||0)>=90||(b.all||0)>=90}},
+  {id:'nv20',g:'♩',n:'마디 계산왕',d:'마디 채우기 1분에 20개',ok:()=>Object.values(LS.get('nv',{best:{}}).best||{}).some(v=>v>=20)},
   {id:'ch100',g:'화',n:'화음 귀',d:'화음 맞히기 7화음 100점',ok:()=>(LS.get('earCh',{best:{}}).best||{}).sev>=100},
   {id:'pb85',g:'♪',n:'박을 타는 연주',d:'연주로 박 맞추기 85점',ok:()=>LS.get('pb',{}).best>=85},
   {id:'gap90',g:'♩',n:'몸속 메트로놈',d:'속박자 지키기 평균 90점',ok:()=>LS.get('gap',{}).best>=90},
