@@ -597,3 +597,8 @@ body.fw-open #nook-rail,body.fw-open #nook-handle,body.fw-open #nook-scrim{displ
 .ph-big{width:100%;max-height:60vh;object-fit:contain;border-radius:14px;background:var(--bg-s3)}
 .ph-cmp{position:relative;border-radius:14px;overflow:hidden;background:#000;touch-action:none;user-select:none;cursor:ew-resize}.ph-cmp img{display:block;width:100%;max-height:60vh;object-fit:contain;pointer-events:none}.ph-top{position:absolute;inset:0}.ph-top img{width:100%;height:100%}
 .ph-bar{position:absolute;top:0;bottom:0;width:3px;margin-left:-1.5px;background:#fff;box-shadow:0 0 6px rgba(0,0,0,.4)}.ph-l,.ph-r{position:absolute;top:8px;padding:3px 8px;border-radius:99px;background:rgba(0,0,0,.55);color:#fff;font-size:12px;font-weight:600}.ph-l{left:8px}.ph-r{right:8px}
+
+.wu-now{display:grid;justify-items:center;text-align:center;gap:4px;padding:14px;border-radius:18px;background:var(--bg-s3)}.wu-now small{color:var(--txt-3)}.wu-now b{font-size:20px}.wu-now p{margin:0;font-size:13px;color:var(--txt-2)}
+.wu-ring{position:relative;width:88px;height:88px;margin-top:6px}.wu-ring svg{width:100%;height:100%;transform:rotate(-90deg)}.wu-ring circle{fill:none;stroke:var(--line,rgba(120,120,128,.25));stroke-width:5}.wu-ring circle.on{stroke:var(--accent);stroke-linecap:round;transition:stroke-dashoffset .9s linear}
+.wu-ring span{position:absolute;inset:0;display:grid;place-items:center;font-size:24px;font-weight:800;font-variant-numeric:tabular-nums}
+.wu-list{margin:12px 0 0;padding-left:20px;display:grid;gap:3px;font-size:13px;color:var(--txt-3)}.wu-list li.on{color:var(--txt);font-weight:700}.wu-list li.done{text-decoration:line-through}
