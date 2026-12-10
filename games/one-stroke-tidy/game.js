@@ -632,6 +632,7 @@ function win(){
     addWsum(cur.wi);
     addRevisit(id);
     if(diceId === id) addDice();
+    addTour(cur.wi);
     if(save.fav && save.fav[id]){ save.stats.favReplays = (save.stats.favReplays || 0) + 1; if(save.stats.favReplays >= 10) grant('favReplay10'); unlockedNow.push(`♥ 즐겨찾는 방을 또 정리했어요 (${save.stats.favReplays}번째)`); }
     if(!(cur.wi === 0 && cur.li < 3)){ const tg = targetT(L); save.fast = save.fast || {};
       if(secs <= tg){ if(!save.fast[id]){ save.fast[id] = 1; const n = Object.keys(save.fast).length; save.stats.fastRooms = n; unlockedNow.push(`⚡ 번개 목표 ${tg}초 안에 정리! (${n}번째 배지)`); if(n % 6 === 0){ save.hints++; unlockedNow.push('번개 배지 6개마다 힌트 +1'); } if(n >= 20) grant('bolt20'); } }
@@ -818,6 +819,8 @@ const ACH = [
   {id:'wsum10', name:'초를 깎는 장인', desc:'세계 전체 기록을 누적 10번 줄여요'},
   {id:'dice1', name:'운에 맡겨요', desc:'주사위 방을 처음으로 정리해요'},
   {id:'dice10', name:'주사위 단골', desc:'주사위 방을 누적 10번 정리해요'},
+  {id:'tour1', name:'하루 여행', desc:'하루에 서로 다른 방 세계 3곳에서 방을 정리해요'},
+  {id:'tour7', name:'집 안 여행가', desc:'하루 여행을 7일 채워요'},
   {id:'dayGoal1', name:'오늘의 5분', desc:'하루에 방 정리 시간 5분을 채워요'},
   {id:'dayGoal10', name:'5분의 습관', desc:'정리 시간 5분을 채운 날이 10일이 돼요'},
   {id:'todAll', name:'하루 네 때', desc:'아침·낮·저녁·밤에 각각 한 번 이상 방을 정리해요'},
@@ -1533,6 +1536,15 @@ function addTod(){ const k = todNow(), t = TOD.find(q => q[0] === k); save.tod =
   const dk = todayKey(); if(!save.todDay || save.todDay.d !== dk) save.todDay = {d:dk, s:[]};
   if(!save.todDay.s.includes(k)){ save.todDay.s.push(k); save.stats.todSpread = (save.stats.todSpread || 0) + 1; if(save.todDay.s.length >= 2) unlockedNow.push(`${t[2]} 오늘 ${save.todDay.s.length}번째 때에 정리했어요`); }
   if(TOD.every(q => (save.tod[q[0]] || 0) >= 1)) grant('todAll'); if(TOD.every(q => (save.tod[q[0]] || 0) >= 10)) grant('tod40'); }
+// 오늘의 여행: 하루에 서로 다른 세계 TOUR_N곳에서 방을 정리하면 힌트 +1
+const TOUR_N = 3;
+function tourState(){ const dk = todayKey(); if(!save.tour || save.tour.d !== dk) save.tour = {d:dk, w:[], done:false}; return save.tour; }
+function addTour(wi){ const t = tourState(); if(t.w.includes(wi)) return; t.w.push(wi);
+  if(!t.done && t.w.length >= TOUR_N){ t.done = true; save.hints++; const n = save.stats.tourDays = (save.stats.tourDays || 0) + 1; unlockedNow.push(`🧳 오늘의 여행 완료! 세계 ${TOUR_N}곳 · 힌트 +1 (${n}일째)`); grant('tour1'); if(n >= 7) grant('tour7'); }
+  else if(!t.done) unlockedNow.push(`🧳 오늘의 여행 ${t.w.length}/${TOUR_N} · ${WORLDS[wi].name}에 들렀어요`); }
+function renderTour(){ const box = $('tour'); if(!box) return; const t = tourState(), ts = totalStars();
+  box.innerHTML = WORLDS.map((w, wi) => `<i class="${t.w.includes(wi) ? 'on' : ''}${ts < w.need ? ' lock' : ''}">${w.name}</i>`).join('');
+  $('tourTxt').textContent = t.done ? `· 오늘 완료! 힌트 +1 받았어요 (모두 ${save.stats.tourDays || 0}일)` : `· 서로 다른 세계 ${TOUR_N - t.w.length}곳 더 들르면 힌트 +1`; }
 // 오늘의 정리 시간: 하루에 방을 정리한 시간을 더해 DAYT_GOAL초(5분)를 채우면 힌트 +1. 한 방은 최대 DAYT_CAP초까지만 세요
 const DAYT_GOAL = 300, DAYT_CAP = 120;
 function dayTState(){ const dk = todayKey(); if(!save.dayT || save.dayT.d !== dk) save.dayT = {d:dk, s:0, done:false}; return save.dayT; }
@@ -1602,7 +1614,7 @@ function renderDiary(){
       save.diarySeen = save.diarySeen || {}; if(!save.diarySeen[id]){ save.diarySeen[id] = 1; const n = Object.keys(save.diarySeen).length; save.stats.diaryViews = n; if(n >= 10) grant('diary10'); persist(); } }; });
 }
 function renderRecords(){
-  renderCleanRank(); renderTod(); renderDayT(); renderGrow(); renderCal(); renderAlbum(); renderDiary();
+  renderCleanRank(); renderTod(); renderDayT(); renderTour(); renderGrow(); renderCal(); renderAlbum(); renderDiary();
   const s = save.stats;
   $('recStats').innerHTML = [[s.solved, '푼 퍼즐'], [totalStars(), '모은 별'], [s.perfect, '한 번에 별 3개'], [save.streak + '일', '오늘의 퍼즐 연속']].map(([v, l]) => `<div><b>${v}</b><span>${l}</span></div>`).join('');
   $('achCount').textContent = `${ACH.filter(a => save.ach[a.id]).length}/${ACH.length}`;
