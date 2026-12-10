@@ -1,5 +1,5 @@
 // 모서리 전술기: 화면 흐름(제목 → 편성 → 전투 → 결과)과 전투 연출
-import { E, THREE, initRenderer, loadAssets, makeUnit, play, clipLen, flash, unflash, buildBoard, hexPos, hexY, clearMarks as clearMarksE, markHex, setSurf, updateSurf, updateCamera, pickHex, toScreen, S, updateGlints, updateBoardLife, setTele, clearTele, setStars, bossDeco, setVents, setVentHot, setClouds, setCloudWarn, setTimes, setTimeWarn, setBeams, setBeamWarn, setBeamAim, setChains, pullChains, clearChains, setMirrors, setMirrorWarn, setEmbers, setFlags, setDawn, setBooks, setGears, setDreams, addSleepZ, setAnchors, setPaints, setPaintWarn, setUnitDye, PAINT_COL, setFruits, setFruitWarn, fruitPos, setAnvils, setForgeWarn, setFlowers, setMoonWarn, setCranes, setCraneWarn, setTrainWarn, trainMesh, setSpouts, setSpoutWarn, setWall, clearWalls, setSnow, setCrystals, setDrip, updateTele } from './engine.js';
+import { E, THREE, initRenderer, loadAssets, makeUnit, play, clipLen, flash, unflash, buildBoard, hexPos, hexY, clearMarks as clearMarksE, markHex, setSurf, poolLight, freeLight, updateSurf, updateCamera, pickHex, toScreen, S, updateGlints, updateBoardLife, setTele, clearTele, setStars, bossDeco, setVents, setVentHot, setClouds, setCloudWarn, setTimes, setTimeWarn, setBeams, setBeamWarn, setBeamAim, setChains, pullChains, clearChains, setMirrors, setMirrorWarn, setEmbers, setFlags, setDawn, setBooks, setGears, setDreams, addSleepZ, setAnchors, setPaints, setPaintWarn, setUnitDye, PAINT_COL, setFruits, setFruitWarn, fruitPos, setAnvils, setForgeWarn, setFlowers, setMoonWarn, setCranes, setCraneWarn, setTrainWarn, trainMesh, setSpouts, setSpoutWarn, setWall, clearWalls, setSnow, setCrystals, setDrip, updateTele } from './engine.js';
 import { hideWorld } from './world.js';
 import { porImg, icoImg, stepWorld, save, persist, openWorld, openTeam, initMeta, stepPreview, gearVisual, battleMods, afterBattle, rankEntries, achToast, toast as mtoast } from './meta.js';
 import { TIERS, itemName, itemLines, branchPicked, branchOpts, BR_TIERS, STAR_COL } from './gear.js';
@@ -529,11 +529,11 @@ async function playOne(e){
       const col = { fire: 0xff7a2a, fireball: 0xff5a1a, bolt: 0x9ce6ff, water: 0x58c0ff, frost: 0xcff4ff, arrow: 0xfff2c0, jar: 0x8a6a3a }[e.kind] || 0xffffff;
       if(e.kind === 'bolt'){ FX.bolt([a, b], 0x9ce6ff, 0.25); sfx.zap(); await wait(0.12); break; }
       const m = new THREE.Mesh(new THREE.SphereGeometry(e.kind === 'fireball' ? 0.4 : e.kind === 'arrow' ? 0.12 : 0.24, 10, 8), new THREE.MeshBasicMaterial({ color: col }));
-      E.scene.add(m); const light = new THREE.PointLight(col, 8, 6); m.add(light);
+      E.scene.add(m); const light = poolLight(col, 8, 6, a.x, a.y, a.z);
       const arc = e.kind === 'arrow' ? 0.8 : e.kind === 'jar' || e.kind === 'fireball' ? 2.5 : 1.2;
       const dur = 0.16 + a.distanceTo(b) * 0.035;
-      await tween(dur, k => { m.position.lerpVectors(a, b, k); m.position.y += Math.sin(k * Math.PI) * arc; if(Math.random() < 0.6) FX.glow(m.position.x, m.position.y, m.position.z, col, 0.7, 0.18); });
-      E.scene.remove(m); FX.burst(b.x, b.y, b.z, col, 1.6, 0.2);
+      await tween(dur, k => { m.position.lerpVectors(a, b, k); m.position.y += Math.sin(k * Math.PI) * arc; if(light) light.position.copy(m.position); if(Math.random() < 0.6) FX.glow(m.position.x, m.position.y, m.position.z, col, 0.7, 0.18); });
+      E.scene.remove(m); m.geometry.dispose(); freeLight(light); FX.burst(b.x, b.y, b.z, col, 1.6, 0.2);
       if(e.kind === 'water' || e.kind === 'frost') sfx.freeze();
       break;
     }

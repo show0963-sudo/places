@@ -113,8 +113,18 @@ export function initRenderer(canvas){
   sun.shadow.mapSize.set(low ? 1024 : 2048, low ? 1024 : 2048); Object.assign(sun.shadow.camera, { left: -24, right: 24, top: 24, bottom: -24, near: 1, far: 80 });
   sun.shadow.bias = -0.0004; sun.shadow.normalBias = 0.03; E.scene.add(sun); E.scene.add(sun.target); E.sun = sun;
   const rim = new THREE.DirectionalLight(0x8aa2d8, 0.7); rim.position.set(14, 10, -16); E.scene.add(rim); E.rim = rim;
+  for(let i = 0; i < 4; i++){ const l = new THREE.PointLight(0xffffff, 0, 5, 1.6); l.userData.busy = false; E.scene.add(l); LPOOL.push(l); }
   resize(); addEventListener('resize', resize);
 }
+/* 잠깐 켜지는 불빛(날아가는 화염구·불붙은 칸·심은 수정)은 미리 만들어 둔 조명 4개를 빌려 써요.
+   조명 수가 바뀌면 three.js가 화면의 모든 재질 셰이더를 다시 만들어서 그때마다 화면이 뚝 끊겨요. */
+const LPOOL = [];
+export function poolLight(color, intensity, dist, x, y, z){
+  const l = LPOOL.find(l => !l.userData.busy); if(!l) return null;
+  l.userData.busy = true; l.color.set(color); l.intensity = intensity; l.distance = dist; l.position.set(x, y, z); return l;
+}
+export function freeLight(l){ if(l){ l.intensity = 0; l.userData.busy = false; } }
+export function freeAllLights(){ for(const l of LPOOL) freeLight(l); }
 export function resize(){
   const w = innerWidth, h = innerHeight; E.renderer.setSize(w, h, false); E.camera.aspect = w / h; E.camera.updateProjectionMatrix();
   E.portrait = h > w * 1.05;
@@ -358,7 +368,7 @@ export function buildBoard(battle, actNo = 1, seed = 3){ hubs.clear(); spinCogs 
   flames.length = 0; smokes.length = 0;
   if(E.board){ E.scene.remove(E.board); }
   const A = ACT[actNo]; const g = new THREE.Group(); const B = new Batch(); const rand = rng(seed);
-  E.tileY.clear(); E.overlays.clear();
+  E.tileY.clear(); E.overlays.clear(); freeAllLights(); for(const c of crysMap.values()) crysG.remove(c); crysMap.clear();
   // 하늘(위는 저녁 남색, 아래는 노을)
   const sky = new THREE.Mesh(new THREE.SphereGeometry(180, 24, 12), new THREE.ShaderMaterial({ side: THREE.BackSide, depthWrite: false, fog: false,
     uniforms: { a: { value: new THREE.Color(A.sky[0]) }, b: { value: new THREE.Color(A.sky[1]) } },
@@ -720,11 +730,11 @@ const crysG = new THREE.Group(); const dripG = new THREE.Group(); const crysMap 
 const crysM = new THREE.MeshStandardMaterial({ color: 0xc8b0ff, emissive: 0x8a5aff, emissiveIntensity: 0.9, roughness: 0.1, transparent: true, opacity: 0.92, flatShading: true });
 export function setCrystals(list, born){
   if(!crysG.parent) E.scene.add(crysG); const want = new Set((list || []).map(h => key(h.q, h.r)));
-  for(const [k, g] of crysMap) if(!want.has(k)){ crysG.remove(g); crysMap.delete(k); }
+  for(const [k, g] of crysMap) if(!want.has(k)){ crysG.remove(g); crysMap.delete(k); freeLight(g.userData.pl); }
   for(const h of list || []){ const k = key(h.q, h.r); if(crysMap.has(k)) continue; const { x, z } = hexPos(h.q, h.r); const g = new THREE.Group(); g.position.set(x, hexY(h.q, h.r), z);
     for(const [ox, oz, hh, r0, rz] of [[0, 0, 1.6, 0.26, 0], [0.28, 0.12, 0.95, 0.17, -0.35], [-0.26, 0.16, 1.1, 0.18, 0.3], [0.05, -0.3, 0.8, 0.15, 0.2]]){ const c = new THREE.Group(); c.add(new THREE.Mesh(new THREE.CylinderGeometry(r0, r0 * 1.1, hh, 6), crysM)); c.children[0].position.y = hh / 2; const tip = new THREE.Mesh(new THREE.ConeGeometry(r0, r0 * 1.8, 6), crysM); tip.position.y = hh + r0 * 0.9; c.add(tip); c.position.set(ox, 0, oz); c.rotation.z = rz; c.traverse(o => { if(o.isMesh) o.castShadow = true; }); g.add(c); }
     const lit = new THREE.Mesh(new THREE.RingGeometry(0.4, 2.6, 6), new THREE.MeshBasicMaterial({ color: 0x9a7aff, transparent: true, opacity: 0.16, depthWrite: false, blending: THREE.AdditiveBlending, side: THREE.DoubleSide })); lit.rotation.x = -Math.PI / 2; lit.rotation.z = Math.PI / 6; lit.position.y = 0.06; g.add(lit); g.userData.lit = lit;
-    const pl = new THREE.PointLight(0xa080ff, 5, 7, 1.4); pl.position.y = 1.4; g.add(pl); g.userData.pl = pl; g.userData.ph = Math.random() * 6;
+    g.userData.pl = poolLight(0xa080ff, 5, 7, x, hexY(h.q, h.r) + 1.4, z); g.userData.ph = Math.random() * 6;
     if(born && born.some(b => b.q === h.q && b.r === h.r)){ g.userData.pop = 0; g.scale.setScalar(0.01); }
     crysG.add(g); crysMap.set(k, g); }
 }
@@ -734,7 +744,7 @@ export function setDrip(hexes){
     const l = new THREE.Line(hexLine, new THREE.LineBasicMaterial({ color: 0xe8dcff, transparent: true, opacity: 0.95 })); l.position.set(x, y + 0.07, z); dripG.add(l);
     const st = new THREE.Mesh(new THREE.ConeGeometry(0.22, 0.9, 6), new THREE.MeshStandardMaterial({ color: 0x9a90b8, roughness: 0.6, flatShading: true })); st.rotation.x = Math.PI; st.position.set(x, y + 4.5, z); st.userData.drop = y + 4.5; dripG.add(st); }
 }
-function updateCrystals(t){ for(const g of crysMap.values()){ const u = g.userData; u.pl.intensity = 4.5 + Math.sin(t * 2 + u.ph) * 1.2; u.lit.material.opacity = 0.13 + Math.sin(t * 2 + u.ph) * 0.05; if(u.pop !== undefined){ u.pop += 0.05; const p = Math.min(1, u.pop); g.scale.setScalar(p + Math.sin(p * Math.PI) * 0.3); if(p >= 1){ delete u.pop; g.scale.setScalar(1); } } }
+function updateCrystals(t){ for(const g of crysMap.values()){ const u = g.userData; if(u.pl) u.pl.intensity = 4.5 + Math.sin(t * 2 + u.ph) * 1.2; u.lit.material.opacity = 0.13 + Math.sin(t * 2 + u.ph) * 0.05; if(u.pop !== undefined){ u.pop += 0.05; const p = Math.min(1, u.pop); g.scale.setScalar(p + Math.sin(p * Math.PI) * 0.3); if(p >= 1){ delete u.pop; g.scale.setScalar(1); } } }
   crysM.emissiveIntensity = 0.8 + Math.sin(t * 1.6) * 0.15; for(const c of dripG.children){ if(c.userData.drop !== undefined) c.position.y = c.userData.drop + Math.sin(t * 20 + c.position.x) * 0.04; else c.material.opacity = c.isLine ? 0.6 + Math.sin(t * 7) * 0.35 : 0.38 + Math.sin(t * 7) * 0.15; } }
 /* 12막 잿빛 왕좌: 왕좌 기둥(곁 1칸 그늘), 깃발, 불씨 비 예고 */
 const stoneM = new THREE.MeshStandardMaterial({ color: 0x3a3236, roughness: 0.75, flatShading: true }); const goldM = new THREE.MeshStandardMaterial({ color: 0xc89040, metalness: 0.7, roughness: 0.3 });
@@ -1176,12 +1186,12 @@ const surfMats = {
 const blobGeo = (() => { const g = new THREE.CircleGeometry(S * 0.84, 28); const p = g.attributes.position; for(let i = 1; i < p.count; i++){ const k = 0.9 + 0.06 * Math.sin(i * 0.9) + 0.04 * Math.cos(i * 2.1); p.setX(i, p.getX(i) * k); p.setY(i, p.getY(i) * k); } g.rotateX(-Math.PI / 2); return g; })();
 export function setSurf(q, r, surf, shallow){
   const k = key(q, r); const old = E.overlays.get(k);
-  if(old){ E.scene.remove(old); E.overlays.delete(k); }
+  if(old){ E.scene.remove(old); E.overlays.delete(k); freeLight(old.userData.light); }
   if(!surf || (surf === 'water' && shallow)) return;
   const { x, z } = hexPos(q, r); const g = new THREE.Group();
   const m = new THREE.Mesh(blobGeo, surfMats[surf]); m.position.y = 0.02; m.rotation.y = Math.random() * 6; m.receiveShadow = true; g.add(m);
   if(surf === 'fire'){
-    const fl = new THREE.PointLight(0xff8a3c, 6, 5, 1.6); fl.position.y = 0.8; g.add(fl); g.userData.light = fl;
+    g.userData.light = poolLight(0xff8a3c, 6, 5, x, hexY(q, r) + 0.8, z);
     g.userData.flames = [];
     for(let i = 0; i < 5; i++){ const s = new THREE.Sprite(new THREE.SpriteMaterial({ map: flameTex(), color: 0xffb060, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending })); s.position.set((Math.random() - 0.5) * 1.4, 0.4, (Math.random() - 0.5) * 1.4); s.scale.setScalar(0.9); s.userData.o = Math.random() * 6; g.add(s); g.userData.flames.push(s); }
   }
@@ -1193,7 +1203,7 @@ export function updateSurf(t){
   for(const g of E.overlays.values()){
     if(!g.userData.flames) continue;
     g.userData.flames.forEach((s, i) => { const k = (t * 1.6 + s.userData.o) % 1; s.position.y = 0.3 + k * 1.3; s.scale.setScalar(1.1 * (1 - k * 0.7)); s.material.opacity = 1 - k; });
-    g.userData.light.intensity = 5 + Math.sin(t * 13 + g.id) * 1.5;
+    if(g.userData.light) g.userData.light.intensity = 5 + Math.sin(t * 13 + g.id) * 1.5;
   }
 }
 

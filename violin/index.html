@@ -567,6 +567,7 @@ body:not(.inst-piano) .fx-piano{display:none}body:not(.inst-fret) .fx-fret{displ
 .sk-view{display:inline-flex;gap:4px;padding:3px;border-radius:12px;background:var(--bg);border:1px solid var(--line);margin:2px 0 8px}.sk-view button{border:0;background:none;padding:6px 12px;border-radius:9px;font:inherit;font-size:13px;color:var(--txt-2);cursor:pointer}.sk-view button.on{background:var(--accent);color:#fff;font-weight:600}
 .xc-dots{display:grid;grid-template-columns:repeat(8,1fr);gap:5px;margin:8px 0 4px}.xc-dots i{font-style:normal;font-size:11px;text-align:center;padding:6px 0;border-radius:8px;background:var(--bg);border:1px solid var(--line);color:var(--txt-2)}.xc-dots i.b{background:rgba(0,122,255,.1)}.xc-dots i.cur{background:var(--accent);color:#fff;border-color:var(--accent)}
 .lad-dots{grid-template-columns:repeat(8,1fr)}.xc-dots i.ok{background:rgba(52,199,89,.28);color:var(--txt)}.xc-dots i.no{background:rgba(255,149,0,.28);color:var(--txt)}
+.lg-env{margin:8px 0 6px}.lg-env svg{width:100%;height:70px;display:block}.lg-env .ln{fill:none;stroke:var(--accent);stroke-width:1.6}.lg-env .gp{fill:rgba(255,149,0,.35)}.lg-env .bd{stroke:var(--line);stroke-width:1}.lg-env text{font-size:8px;fill:var(--txt-2)}
 .iv-ans button.ok{background:rgba(52,199,89,.22)!important}.iv-ans button.no{background:rgba(255,59,48,.2)!important}
 .rhy-play{margin:4px 0 10px;padding:14px;border:1px solid var(--line);border-radius:16px;background:var(--bg)}
 .rhy-svg{width:100%;height:70px;display:block;margin:6px 0;color:var(--sub)}
@@ -1143,6 +1144,18 @@ body:not(.inst-piano) .fx-piano{display:none}body:not(.inst-fret) .fx-fret{displ
     <div class="row"><select id="xcPair" aria-label="두 줄"></select><select id="xcBpm" aria-label="빠르기"><option value="60">♩=60</option><option value="80" selected>♩=80</option><option value="100">♩=100</option><option value="120">♩=120</option></select><button id="xcBtn" class="primary">시작</button><span id="xcInfo" class="hint"></span></div>
     <div class="tiles" id="xcStats" style="margin-top:10px"></div>
     <p class="tone-tip" id="xcTip" hidden></p>
+  </div>
+  <div class="card" style="margin-top:12px" id="lgCard">
+    <div class="card-head"><h2>레가토 이음</h2><span class="hint" id="lgSum"></span></div>
+    <p class="hint" data-help="고른 줄(관악기는 첫 음)에서 도·레·미·파·솔·파·미·레처럼 8음을 한 박에 한 음씩, 끊지 않고 이어서 내요(현악기는 한 활에 2음씩 슬러로). 메트로놈 4박을 들은 뒤 시작해요. 음과 음 사이에서 소리가 꺼지거나 작아지는 시간(끊김), 음마다 소리 크기가 얼마나 비슷한지(고른 크기), 음이 바뀌는 때가 박에 맞는지를 재요. 아래 그림은 소리 크기 흐름이고, 주황 칸이 소리가 꺼진 곳이에요.">8음을 끊지 않고 이어서 내요. 음 사이가 비지 않는지, 크기가 고른지 재요.</p>
+    <div class="ear-play" id="lgPlay" hidden>
+      <div class="ear-q"><span id="lgPh">준비</span><b id="lgCnt"></b></div>
+      <div class="xc-dots" id="lgDots"></div>
+    </div>
+    <div class="lg-env" id="lgEnv"></div>
+    <div class="row"><select id="lgStr" aria-label="시작 줄"></select><select id="lgBpm" aria-label="빠르기"><option value="50">♩=50</option><option value="60" selected>♩=60</option><option value="80">♩=80</option><option value="100">♩=100</option></select><button id="lgBtn" class="primary">시작</button><span id="lgInfo" class="hint"></span></div>
+    <div class="tiles" id="lgStats" style="margin-top:10px"></div>
+    <p class="tone-tip" id="lgTip" hidden></p>
   </div>
   <div class="card" style="margin-top:12px" id="trlCard">
     <h2>트릴 속도</h2>
@@ -3527,7 +3540,7 @@ $('#toneBtn').onclick=()=>{if(TONE.on)return toneEnd(false);toneStart()};
 $('#instSel')&&$('#instSel').addEventListener('change',()=>setTimeout(()=>{if(TONE.on)toneEnd(false);toneShow()},0));toneShow();window.__tone=TONE;
 /* ---------- 조율 탭 갈래 고르기: 카드가 많아 조율·소리 / 귀 훈련 / 악보·이론 / 연주 기술로 걸러 보기(settings.tunerGrp). 숨은 카드로 이동하면 자동으로 '전체' ---------- */
 const TG_N={all:'전체',tune:'조율·소리',ear:'귀 훈련',read:'악보·이론',tech:'연주 기술'};
-const TG_MAP={toneCard:'tune',etCard:'tune',careCard:'tune',oscCard:'tune',rngCard:'tune',jiCard:'tune',dsCard:'tune',sclCard:'tune',ladCard:'tech',earCard:'ear',pmCard:'ear',ecCard:'ear',rmCard:'ear',nrCard:'read',tmCard:'read',nvCard:'read',svCard:'read',fgCard:'read',fbCard:'read',dynCard:'tech',atkCard:'tech',xcCard:'tech',trlCard:'tech',vibCard:'tech',bowCard:'tech',shCard:'tech'};
+const TG_MAP={toneCard:'tune',etCard:'tune',careCard:'tune',oscCard:'tune',rngCard:'tune',jiCard:'tune',dsCard:'tune',sclCard:'tune',ladCard:'tech',earCard:'ear',pmCard:'ear',ecCard:'ear',rmCard:'ear',nrCard:'read',tmCard:'read',nvCard:'read',svCard:'read',fgCard:'read',fbCard:'read',dynCard:'tech',atkCard:'tech',xcCard:'tech',lgCard:'tech',trlCard:'tech',vibCard:'tech',bowCard:'tech',shCard:'tech'};
 function tgCards(){const sec=$('#tab-tuner');if(!sec)return [];return [...sec.children].filter(c=>c.classList.contains('card')&&!c.classList.contains('tuner')&&c.id!=='skCard').map(c=>{let g=TG_MAP[c.id];if(!g){const h=c.querySelector('h2');g=h&&/롱톤/.test(h.textContent)?'tech':'tune'}c.dataset.tg=g;return c})}
 function tgSet(g){if(!TG_N[g])g='all';settings.tunerGrp=g;saveSettings();tgApply()}
 function tgApply(){const g=TG_N[settings.tunerGrp]?settings.tunerGrp:'all',L=tgCards(),cnt={all:L.length};L.forEach(c=>{cnt[c.dataset.tg]=(cnt[c.dataset.tg]||0)+1;c.classList.toggle('tg-off',g!=='all'&&c.dataset.tg!==g)});
@@ -3685,6 +3698,50 @@ function xcShow(){const h=LS.get('xc',{best:0,hist:[]});$('#xcBtn').disabled=!xc
   $('#xcTip').textContent=t.join(' ');$('#xcTip').hidden=false}
 $('#xcBtn').onclick=()=>{if(XC.on)return xcStop();xcStart()};
 $('#instSel')&&$('#instSel').addEventListener('change',()=>setTimeout(()=>{if(XC.on)xcStop();xcFill();xcShow()},0));xcFill();xcShow();window.__xc=XC;
+/* ---------- 레가토 이음: 고른 줄 위 0,2,4,5,7,5,4,2반음 8음을 한 박씩 이어서. 끊김(소리 꺼진 비율)·음마다 크기 차이(dB 표준편차)·바뀜 때 흔들림. vp.lg {best,hist[{t,sc,bpm,str,gap,db,jit,miss}],days} ---------- */
+const LG={on:false,raf:0,t0:0,beat:1,fr:[],seq:[],bpm:60};const LG_ST=[0,2,4,5,7,5,4,2],LG_N=8;
+function lgOk(){const I=curInst();return !(I.drum||I.piano||I.fret)&&I.str&&I.str.length}
+function lgFill(){const sel=$('#lgStr');if(!sel)return;const S=curInst().str||[],v=settings.lgStr;sel.innerHTML=S.map((x,i)=>`<option value="${i}">${esc(x[0])}${curInst().wind?'':' 줄'}에서</option>`).join('');if(S[v])sel.value=String(v);else if(S.length)sel.value=String(Math.min(1,S.length-1))}
+function lgStart(){if(!lgOk())return;ensureMic().then(ok=>{if(!ok){toast('마이크를 쓸 수 없어요');return}const a=ensureAudio(),S=curInst().str,i=+$('#lgStr').value||0,bpm=+$('#lgBpm').value;settings.lgStr=i;saveSettings();
+  const beat=60/bpm,c0=a.currentTime+.3,m0=S[i][1];Object.assign(LG,{on:true,fr:[],beat,t0:c0+4*beat,seq:LG_ST.map(d=>m0+d),bpm,str:S[i][0]});
+  for(let k=0;k<4;k++)xcClick(c0+k*beat,k===0);$('#lgPlay').hidden=false;$('#lgBtn').textContent='■ 그만하기';$('#lgInfo').textContent='';$('#lgTip').hidden=true;$('#lgEnv').innerHTML='';
+  $('#lgDots').innerHTML=LG.seq.map(m=>`<i>${esc(noteName(m).replace(/\d+$/,''))}</i>`).join('');cancelAnimationFrame(LG.raf);LG.raf=requestAnimationFrame(lgLoop)})}
+function lgLoop(){if(!LG.on)return;LG.raf=requestAnimationFrame(lgLoop);const rel=ac.currentTime-LG.t0;
+  if(rel<0){$('#lgPh').textContent='들어 보세요';$('#lgCnt').textContent=Math.ceil(-rel/LG.beat);return}
+  $('#lgPh').textContent='끊지 말고 이어서';$('#lgCnt').textContent='';const k=Math.floor(rel/LG.beat);$$('#lgDots i').forEach((d,j)=>d.classList.toggle('cur',j===k));
+  let r=null;try{r=readPitch()}catch(e){}const rms=r?r.rms||0:0;let m=null;if(r&&r.f>0&&r.cl>=.85)m=12*Math.log2(r.f/settings.aRef)+69;
+  LG.fr.push({t:rel,rms,m});if(rel>=LG_N*LG.beat+.15)lgJudge()}
+function lgJudge(){LG.on=false;cancelAnimationFrame(LG.raf);$$('#lgDots i').forEach(d=>d.classList.remove('cur'));$('#lgPlay').hidden=true;$('#lgBtn').textContent='다시 하기';
+  const B=LG.beat,F=LG.fr.filter(f=>f.t>=0&&f.t<LG_N*B),g=settings.gate/1000,near=(f,m)=>f.m!=null&&Math.abs(f.m-m)<=.6;
+  const loud=F.filter(f=>f.rms>=g*.8).map(f=>f.rms).sort((a,b)=>a-b);if(F.length<20||loud.length<F.length*.3){$('#lgInfo').textContent='소리가 잘 안 잡혔어요. 마이크 가까이에서 또렷하게 이어서 내 보세요';return}
+  const med=loud[loud.length>>1],thr=Math.max(g*.8,med*.3);
+  /* 첫 음이 시작된 뒤부터 끝까지가 이어져야 할 구간 */
+  const s0=F.findIndex(f=>f.rms>=thr),W=F.slice(Math.max(0,s0)),gapFr=W.filter(f=>f.rms<thr),gap=W.length?gapFr.length/W.length*100:100;
+  /* 음 바뀜: 목표 음이 2프레임 이어지면 바뀐 것으로 */
+  const errs=[];let miss=0;for(let k=1;k<LG_N;k++){const want=k*B,c=F.filter(f=>f.t>want-B*.5&&f.t<want+B*.5);let hit=null;for(let j=0;j<c.length-1;j++)if(near(c[j],LG.seq[k])&&near(c[j+1],LG.seq[k])){hit=c[j].t;break}if(hit==null)miss++;else errs.push((hit-want)*1000)}
+  if(!F.some(f=>near(f,LG.seq[0])))miss++;
+  let jit=0;if(errs.length>=3){const so=[...errs].sort((a,b)=>a-b),off=so[so.length>>1];jit=errs.reduce((a,e)=>a+Math.abs(e-off),0)/errs.length}
+  /* 음마다 가운데 부분 크기(dB) */
+  const nd=[];for(let k=0;k<LG_N;k++){const c=F.filter(f=>f.t>k*B+B*.25&&f.t<(k+1)*B-B*.2&&f.rms>=thr).map(f=>20*Math.log10(f.rms)).sort((a,b)=>a-b);if(c.length)nd.push(c[c.length>>1])}
+  const mu=nd.length?nd.reduce((a,x)=>a+x,0)/nd.length:0,db=nd.length>1?Math.sqrt(nd.reduce((a,x)=>a+(x-mu)**2,0)/nd.length):0;
+  const sc=Math.max(0,Math.min(100,Math.round(100-Math.max(0,gap-5)*2.5-Math.max(0,db-1.5)*6-miss*8-Math.max(0,jit-30)*.5)));
+  const h=LS.get('lg',{best:0,hist:[],days:{}}),tk=todayKey(new Date()),first=!h.days[tk],better=sc>(h.best||0);h.days[tk]=1;if(better)h.best=sc;
+  h.hist=[{t:Date.now(),sc,bpm:LG.bpm,str:LG.str,gap:Math.round(gap),db:Math.round(db*10)/10,jit:Math.round(jit),miss},...h.hist].slice(0,30);LS.set('lg',h);
+  lgEnv(F,thr,B);const pts=first&&sc>0?nookAddPoints(3):0;$('#lgInfo').textContent=`${sc}점${better&&h.hist.length>1?' · 새 기록!':''}${pts?' · 누크 포인트 +3':''}`;lgShow();vpBadges()}
+function lgEnv(F,thr,B){const W=300,H=70,T=LG_N*B,dbv=f=>Math.max(-60,20*Math.log10(Math.max(1e-5,f.rms))),lo=-60,hi=Math.max(-10,...F.map(dbv)),y=v=>(H-12-(v-lo)/(hi-lo||1)*(H-18)).toFixed(1),x=t=>(t/T*W).toFixed(1);
+  let gp='',run=null;F.forEach((f,i)=>{const off=f.rms<thr;if(off&&run==null)run=f.t;if((!off||i===F.length-1)&&run!=null){if(f.t-run>.03)gp+=`<rect class="gp" x="${x(run)}" y="0" width="${Math.max(1.5,(f.t-run)/T*W).toFixed(1)}" height="${H-12}"/>`;run=null}});
+  let bd='';for(let k=1;k<LG_N;k++)bd+=`<line class="bd" x1="${x(k*B)}" x2="${x(k*B)}" y1="0" y2="${H-12}"/>`;LG.seq.forEach((m,k)=>bd+=`<text x="${x(k*B+B/2)}" y="${H-2}" text-anchor="middle">${esc(noteName(m).replace(/\d+$/,''))}</text>`);
+  $('#lgEnv').innerHTML=`<svg viewBox="0 0 ${W} ${H}" preserveAspectRatio="none" aria-hidden="true">${bd}${gp}<polyline class="ln" points="${F.map(f=>x(f.t)+','+y(dbv(f))).join(' ')}"/></svg>`}
+function lgStop(){LG.on=false;cancelAnimationFrame(LG.raf);$('#lgPlay').hidden=true;$('#lgBtn').textContent='시작'}
+function lgShow(){const h=LS.get('lg',{best:0,hist:[]});$('#lgBtn').disabled=!lgOk()&&!LG.on;if(!lgOk()){$('#lgStats').innerHTML='<p class="hint">활 현악기·관악기에서 써요</p>';$('#lgSum').textContent='';$('#lgTip').hidden=true;return}
+  $('#lgSum').textContent=h.hist.length?`최고 ${h.best}점`:'';if(!h.hist.length){$('#lgStats').innerHTML='';$('#lgTip').hidden=true;return}const l=h.hist[0];
+  $('#lgStats').innerHTML=`<div class="tile"><b>${l.sc}점</b><span>${esc(l.str)} · ♩=${l.bpm} · ${h.hist.slice(0,6).reverse().map(x=>x.sc).join(' → ')}</span></div><div class="tile"><b>${l.gap}%</b><span>끊김</span></div><div class="tile"><b>±${l.db}dB</b><span>음마다 크기 차이</span></div><div class="tile"><b>${l.miss?l.miss+'음 놓침':'±'+l.jit+'ms'}</b><span>${l.miss?'음 높이·때':'바뀌는 때'}</span></div>`;
+  const wind=curInst().wind,t=[];if(l.gap>8)t.push(wind?'음 사이에서 소리가 꺼져요. 숨을 계속 내보내면서 손가락만 바꿔요(혀로 끊지 않기).':'음 사이에서 소리가 꺼져요. 활을 멈추지 말고 같은 속도로 끌면서 손가락만 바꿔요.');
+  if(l.db>3)t.push(wind?'음마다 크기가 달라요. 높은 음에서 숨이 세지지 않게 고르게 불어요.':'음마다 크기가 달라요. 활 무게와 속도를 고르게 나눠 써요(활 끝으로 갈수록 살짝 눌러 주기).');
+  if(l.miss>0)t.push('잡히지 않은 음이 있어요. 느린 빠르기에서 음정을 먼저 맞춰요.');else if(l.jit>45)t.push('음이 바뀌는 때가 들쭉날쭉해요. 손가락을 박 바로 앞에 준비해 두세요.');
+  if(!t.length)t.push(l.bpm<100?'매끄럽게 이어졌어요! 빠르기를 올리거나 다른 줄에서 해 보세요.':'아주 매끄러운 레가토예요!');$('#lgTip').textContent=t.join(' ');$('#lgTip').hidden=false}
+$('#lgBtn').onclick=()=>{if(LG.on)return lgStop();lgStart()};
+$('#instSel')&&$('#instSel').addEventListener('change',()=>setTimeout(()=>{if(LG.on)lgStop();lgFill();lgShow()},0));lgFill();lgShow();window.__lg=LG;
 /* ---------- 음계 빠르기 사다리: 한 옥타브 음계 15음을 한 박에 한 음, 13음+·평균 어긋남 70ms 안이면 +8 BPM. vp.lad {best{조:bpm},hist[{t,key,bpm,start}],days} ---------- */
 const LAD={on:false,raf:0,seq:[],bpm:60,t0:0,fr:[],tm:[],key:null,start:60,cleared:0,round:0};const LAD_STEP=8,LAD_MAX=200;
 function ladOk(){const I=curInst();return !I.drum&&I.str&&I.str.length}
@@ -4711,7 +4768,7 @@ const SK=[
   {k:'gap',n:'속박자',tab:'metro',el:'#gapCard',f:()=>{const h=LS.get('gap',{});return h.hist&&h.hist.length?h.best:null},t:()=>(LS.get('gap',{}).hist||[])[0]?.t}];
 const skMax=k=>{const h=LS.get(k,null);if(!h||!(h.hist||[]).length)return null;const b=h.best;const v=typeof b==='number'?b:b&&typeof b==='object'?Math.max(0,...Object.values(b).filter(x=>typeof x==='number')):null;return v==null?null:Math.max(0,Math.min(100,Math.round(v)))};
 const skLast=k=>((LS.get(k,{}).hist||[])[0]||{}).t;
-const SK_TECH=[['tone','소리 맑기','tuner','#toneCard'],['atk','첫 소리','tuner','#atkCard'],['ji','순정 음정','tuner','#jiCard',()=>jiOk()],['ds','겹음','tuner','#dsCard',()=>dsOk()],['scl','음계 음정','tuner','#sclCard'],['shift','포지션 이동','tuner','#shCard',()=>shOk()],['dyn','셈여림','tuner','#dynCard'],['xc','현 넘기기','tuner','#xcCard',()=>xcOk()],['lad','음계 빠르기','tuner','#ladCard',()=>ladOk()],['rmem','음 기억','tuner','#rmCard'],['pb','박 맞추기','metro','#pbCard'],['poly','두 손 리듬','metro','#prCard']].map(([k,n,tab,el,ok])=>({k,n,tab,el,ok,f:()=>skMax(k),t:()=>skLast(k)}));
+const SK_TECH=[['tone','소리 맑기','tuner','#toneCard'],['atk','첫 소리','tuner','#atkCard'],['ji','순정 음정','tuner','#jiCard',()=>jiOk()],['ds','겹음','tuner','#dsCard',()=>dsOk()],['scl','음계 음정','tuner','#sclCard'],['shift','포지션 이동','tuner','#shCard',()=>shOk()],['dyn','셈여림','tuner','#dynCard'],['xc','현 넘기기','tuner','#xcCard',()=>xcOk()],['lg','레가토','tuner','#lgCard',()=>lgOk()],['lad','음계 빠르기','tuner','#ladCard',()=>ladOk()],['rmem','음 기억','tuner','#rmCard'],['pb','박 맞추기','metro','#pbCard'],['poly','두 손 리듬','metro','#prCard']].map(([k,n,tab,el,ok])=>({k,n,tab,el,ok,f:()=>skMax(k),t:()=>skLast(k)}));
 SK_TECH.forEach(x=>{if(x.k==='lad')x.f=()=>{const b=Object.values((LS.get('lad',{}).best)||{});return b.length?Math.max(0,Math.min(100,Math.round((Math.max(...b)-40)/1.2))):null}});
 function skList(){const v=settings.skView==='tech'?'tech':'base';return v==='tech'?SK_TECH.filter(x=>{try{return !x.ok||x.ok()}catch(e){return true}}):SK}
 function skGo(x){const go=()=>{const e=$(x.el);if(!e)return;const c=e.closest('.card')||e;c.scrollIntoView({behavior:'smooth',block:'start'});c.classList.add('sk-flash');setTimeout(()=>c.classList.remove('sk-flash'),1400)};if(x.tab!=='tuner')switchTab(x.tab);setTimeout(go,x.tab!=='tuner'?250:0)}
@@ -4775,6 +4832,7 @@ const VP_BADGES=[
   {id:'skt8',g:'◎',n:'소리 장인의 지도',d:'소리·기술 지도 8칸 채우기',ok:()=>{try{return SK_TECH.filter(x=>x.f()!=null).length>=8}catch(e){return false}}},
   {id:'xc85',g:'⇅',n:'매끄러운 넘김',d:'현 넘기기 85점',ok:()=>LS.get('xc',{}).best>=85},
   {id:'lad120',g:'⇡',n:'빠른 손가락',d:'음계 빠르기 사다리 ♩=120 깨끗하게',ok:()=>Math.max(0,...Object.values(LS.get('lad',{best:{}}).best||{}))>=120},
+  {id:'lg85',g:'〰',n:'끊김 없는 노래',d:'레가토 이음 85점',ok:()=>LS.get('lg',{}).best>=85},
   {id:'gap90',g:'♩',n:'몸속 메트로놈',d:'속박자 지키기 평균 90점',ok:()=>LS.get('gap',{}).best>=90},
   {id:'shift90',g:'↗',n:'정확한 착지',d:'포지션 이동 보통 이상 90점',ok:()=>{const b=LS.get('shift',{best:{}}).best||{};return(b.mid||0)>=90||(b.hard||0)>=90}},
   {id:'dyn85',g:'f',n:'셈여림 장인',d:'셈여림 따라 하기 85점',ok:()=>LS.get('dyn',{}).best>=85},

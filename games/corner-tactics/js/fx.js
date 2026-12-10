@@ -30,7 +30,9 @@ function tex(name){
 
 const items = [];
 function add(mesh, t, upd, done){ E.scene.add(mesh); items.push({ mesh, t: 0, max: t, upd, done }); return mesh; }
-function drop(it){ E.scene.remove(it.mesh); it.mesh.traverse(o => { if(o.geometry && !o.geometry.userData.keep) o.geometry.dispose(); if(o.material) o.material.dispose(); }); }
+// 같은 셰이더를 쓰는 재질을 하나씩은 버리지 않고 남겨 둬요. 마지막 재질까지 버리면 셰이더 프로그램이 지워져서 다음 효과 때 다시 만드느라 끊겨요.
+const warmMats = new Set();
+function drop(it){ E.scene.remove(it.mesh); it.mesh.traverse(o => { if(o.geometry && !o.geometry.userData.keep) o.geometry.dispose(); if(o.material){ const k = o.material.type + (o.material.fragmentShader || '').length + (o.material.map ? 1 : 0) + o.material.side; if(warmMats.has(k)) o.material.dispose(); else warmMats.add(k); } }); }
 
 /* ---------- 휘두른 궤적: 바깥쪽이 밝고 꼬리가 사라지는 띠가 쓸고 지나가요 ---------- */
 function arcGeo(r0, r1, arc, seg = 28){
