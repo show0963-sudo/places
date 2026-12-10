@@ -9,6 +9,7 @@ const SRC = {
   'workshop.v1': 'workshop-quest/game.js',
   'metrorun.v1': 'metronome-runner/game.js',
   'stringecho.v1': 'string-echo/game.js',
+  'ignition.v1': 'ignition-orbit/data.js',
 };
 const out = {};
 for(const [key, f] of Object.entries(SRC)){

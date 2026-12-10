@@ -534,6 +534,12 @@ body:not(.inst-piano) .fx-piano{display:none}body:not(.inst-fret) .fx-fret{displ
 .iv-ans button.ok{background:rgba(52,199,89,.22)!important}.iv-ans button.no{background:rgba(255,59,48,.2)!important}
 .rhy-play{margin:4px 0 10px;padding:14px;border:1px solid var(--line);border-radius:16px;background:var(--bg)}
 .rhy-svg{width:100%;height:70px;display:block;margin:6px 0;color:var(--sub)}
+.yr-wrap{overflow-x:auto;padding-bottom:4px;-webkit-overflow-scrolling:touch}.yr-svg{display:block;min-width:640px;width:100%;height:auto}
+.yr-svg rect{cursor:pointer}.yr-svg rect.l0{fill:var(--line)}.yr-svg rect.l1{fill:rgba(0,122,255,.3)}.yr-svg rect.l2{fill:rgba(0,122,255,.55)}.yr-svg rect.l3{fill:rgba(0,122,255,.8)}.yr-svg rect.l4{fill:#34C759}
+.yr-svg rect.td{stroke:var(--txt,#fff);stroke-width:1.5}.yr-svg text{font-size:9px;fill:currentColor;opacity:.6}
+.yr-leg{display:flex;gap:4px;align-items:center;font-size:11px;color:var(--txt-2,#8e8e93);justify-content:flex-end;margin-top:4px}.yr-leg i{width:10px;height:10px;border-radius:2px;display:inline-block}
+.yr-dow{display:grid;grid-template-columns:repeat(7,1fr);gap:6px;align-items:end;height:70px;margin-top:8px}.yr-dow div{display:flex;flex-direction:column;align-items:center;justify-content:flex-end;height:100%;font-size:11px;color:var(--txt-2,#8e8e93)}
+.yr-dow i{display:block;width:70%;border-radius:4px 4px 2px 2px;background:var(--accent,#007AFF);min-height:2px;margin-bottom:3px}.yr-dow div.top i{background:#34C759}
 .pm-target{text-align:center;margin:8px 0}.pm-target b{display:block;font-size:44px;line-height:1.1}.pm-target small{color:var(--txt-2,#8e8e93)}
 .pm-meter{position:relative;height:16px;border-radius:8px;background:var(--line);margin:8px 6px}.pm-zone{position:absolute;left:29.2%;width:41.6%;top:0;bottom:0;background:rgba(52,199,89,.28);border-radius:8px}
 .pm-meter i{position:absolute;top:-4px;width:6px;height:24px;margin-left:-3px;border-radius:3px;background:var(--miss,#8e8e93);left:50%;transition:left .08s}
@@ -770,6 +776,15 @@ body:not(.inst-piano) .fx-piano{display:none}body:not(.inst-fret) .fx-fret{displ
     </div>
     <div class="row"><select id="ivLvl" aria-label="난이도"><option value="basic">기초 4가지</option><option value="mid">중급 8가지</option><option value="all">전체 12가지</option></select><select id="ivDir" aria-label="소리 방식"><option value="up">위로</option><option value="down">아래로</option><option value="harm">동시에</option></select><button id="ivBtn" class="primary">시작</button></div>
     <div class="tiles" id="ivStats" style="margin-top:10px"></div>
+    <h3 style="margin:16px 0 4px">화음 맞히기</h3>
+    <p class="hint" data-help="세 음 또는 네 음을 한꺼번에 들려준 뒤 한 음씩 펼쳐 들려줘요. 밝게 들리면 장화음, 어둡게 들리면 단화음이에요. 감화음은 좁고 긴장된 소리, 증화음은 떠 있는 듯한 소리예요.">화음을 듣고 종류를 골라요. 10문제예요.</p>
+    <div class="ear-play" id="chPlay" hidden>
+      <div class="ear-q"><span id="chN">1 / 10</span><b id="chScore">0점</b></div>
+      <div class="iv-ans" id="chAns"></div>
+      <div class="row" style="justify-content:center;margin-top:8px"><button id="chAgain">↻ 다시 듣기</button><span class="hint" id="chInfo"></span></div>
+    </div>
+    <div class="row"><select id="chLvl" aria-label="난이도"><option value="basic">장·단 2가지</option><option value="tri">세 음 화음 4가지</option><option value="sev">7화음까지 7가지</option></select><select id="chMode" aria-label="소리 방식"><option value="both">함께 → 펼쳐서</option><option value="block">함께만</option><option value="arp">펼쳐서만</option></select><button id="chBtn" class="primary">시작</button></div>
+    <div class="tiles" id="chStats" style="margin-top:10px"></div>
   </div>
   <div class="card" style="margin-top:12px" id="pmCard">
     <h2>듣고 따라 연주</h2>
@@ -900,6 +915,7 @@ body:not(.inst-piano) .fx-piano{display:none}body:not(.inst-fret) .fx-fret{displ
     </div>
   </div>
   <div class="card mo-card" id="moCard" style="margin-top:12px"></div>
+  <div class="card yr-card" id="yrCard" style="margin-top:12px"></div>
   <div class="card" style="margin-top:12px"><h2>배지</h2><div id="nbBody"></div></div>
   <div class="card" style="margin-top:12px">
     <h2>주간 계획</h2>
@@ -2527,6 +2543,31 @@ $('#rhyBtn').onclick=()=>{if(RHY.on){rhyStop();$('#rhyInfo').textContent='';retu
 $('#rhyPad').addEventListener('pointerdown',e=>{e.preventDefault();rhyTap()});
 document.addEventListener('keydown',e=>{if(!RHY.on||e.code!=='Space'||/INPUT|SELECT|TEXTAREA/.test(document.activeElement?.tagName||''))return;e.preventDefault();if(!e.repeat)rhyTap()});
 rhyShow();
+/* ---------- 화음 맞히기: 장·단·감·증·7화음, 10문제 ---------- */
+const CHD={maj:['장화음',[0,4,7]],min:['단화음',[0,3,7]],dim:['감화음',[0,3,6]],aug:['증화음',[0,4,8]],dom7:['속7화음',[0,4,7,10]],maj7:['장7화음',[0,4,7,11]],min7:['단7화음',[0,3,7,10]]};
+const CHL={basic:['maj','min'],tri:['maj','min','dim','aug'],sev:['maj','min','dim','aug','dom7','maj7','min7']},CHLN={basic:'장·단',tri:'세 음',sev:'7화음'};
+const CHQ={on:false,n:0,ok:0,q:null,lock:false,lv:'basic',mode:'both',wrong:{}};
+function chPlayQ(){const q=CHQ.q;if(!q)return;const a=ensureAudio(),t=a.currentTime+.08,f=m=>settings.aRef*Math.pow(2,(m-69)/12),ns=CHD[q.c][1].map(x=>q.root+x);let end=0;
+  if(CHQ.mode!=='arp'){ns.forEach(m=>earTone(f(m),t,1.4));end=1.5}if(CHQ.mode!=='block'){ns.forEach((m,i)=>earTone(f(m),t+end+i*.42,.55));end+=ns.length*.42+.3}
+  CHQ.lock=true;setTimeout(()=>{CHQ.lock=false},Math.min(900,end*1000))}
+function chNext(){CHQ.n++;if(CHQ.n>10)return chEnd();const set=CHL[CHQ.lv];let c;do{c=set[Math.floor(Math.random()*set.length)]}while(CHQ.q&&c===CHQ.q.c&&Math.random()<.6);
+  CHQ.q={c,root:52+Math.floor(Math.random()*12)};$('#chN').textContent=`${CHQ.n} / 10`;$('#chInfo').textContent='';$$('#chAns button').forEach(b=>b.classList.remove('ok','no'));chPlayQ()}
+function chAnswer(v){if(!CHQ.on||!CHQ.q||CHQ.q.done||CHQ.lock)return;const q=CHQ.q,right=v===q.c;
+  const b=$(`#chAns [data-ch="${v}"]`),rb=$(`#chAns [data-ch="${q.c}"]`);b&&b.classList.add(right?'ok':'no');if(!right&&rb)rb.classList.add('ok');
+  if(right)CHQ.ok++;else CHQ.wrong[q.c]=(CHQ.wrong[q.c]||0)+1;$('#chScore').textContent=`${CHQ.ok*10}점`;$('#chInfo').textContent=right?'맞았어요':`정답은 ${CHD[q.c][0]}`;
+  CHQ.q={...q,done:true};setTimeout(()=>{if(CHQ.on){CHQ.q=null;chNext()}},right?700:1500)}
+function chEnd(){CHQ.on=false;$('#chPlay').hidden=true;$('#chBtn').textContent='다시 하기';const sc=CHQ.ok*10,key=CHQ.lv;
+  const h=LS.get('earCh',{best:{},hist:[],days:{}}),tk=todayKey(new Date()),first=!h.days[tk],better=sc>(h.best[key]||0);h.days[tk]=1;h.hist=[{t:Date.now(),lv:CHQ.lv,sc},...h.hist].slice(0,20);if(better)h.best[key]=sc;LS.set('earCh',h);
+  const pts=first?nookAddPoints(3):0,weak=Object.entries(CHQ.wrong).sort((a,b)=>b[1]-a[1]).slice(0,2).map(([k])=>CHD[k][0]);
+  toast(`${sc}점${better&&h.hist.length>1?' · 새 기록!':''}${weak.length?` · 다시 들어 볼 화음: ${weak.join(', ')}`:''}${pts?' · 누크 포인트 +3':''}`);chShow();vpBadges()}
+function chShow(){const h=LS.get('earCh',{best:{},hist:[]});if(!h.hist.length){$('#chStats').innerHTML='';return}const l=h.hist[0];
+  $('#chStats').innerHTML=`<div class="tile"><b>${l.sc}점</b><span>지난 결과 · ${CHLN[l.lv]}</span></div>`+Object.entries(h.best).sort((a,b)=>b[1]-a[1]).slice(0,2).map(([k,v])=>`<div class="tile"><b>${v}점</b><span>최고 · ${CHLN[k]}</span></div>`).join('')}
+$('#chBtn').onclick=()=>{if(CHQ.on){CHQ.on=false;$('#chPlay').hidden=true;$('#chBtn').textContent='시작';return}ensureAudio();
+  Object.assign(CHQ,{on:true,n:0,ok:0,q:null,lock:false,lv:$('#chLvl').value,mode:$('#chMode').value,wrong:{}});
+  $('#chAns').innerHTML=CHL[CHQ.lv].map(c=>`<button data-ch="${c}">${CHD[c][0]}</button>`).join('');$$('#chAns button').forEach(b=>b.onclick=()=>chAnswer(b.dataset.ch));
+  $('#chScore').textContent='0점';$('#chPlay').hidden=false;$('#chBtn').textContent='■ 그만하기';chNext()};
+$('#chAgain').onclick=()=>{if(CHQ.on&&CHQ.q&&!CHQ.q.done)chPlayQ()};
+chShow();
 /* ---------- 듣고 따라 연주: 기준음을 들려주고, 마이크로 같은 음을 0.6초 맞추면 점수 ---------- */
 const PM={on:false,n:0,m:0,ph:'',t0:0,hold:0,cs:[],scores:[],raf:0,tm:0,oct:false,last:0};
 function pmPool(){const I=curInst(),lo=I.str[0][1],hi=I.str[I.str.length-1][1],lv=$('#pmLvl').value,maj=[0,2,4,5,7,9,11],out=[];
@@ -2618,11 +2659,31 @@ const VP_BADGES=[
   {id:'iv100',g:'도',n:'음정 박사',d:'음정 이름 맞히기 전체 100점',ok:()=>Object.entries(LS.get('earIv',{best:{}}).best||{}).some(([k,v])=>k.startsWith('all')&&v>=100)},
   {id:'nr30',g:'음',n:'악보 술술',d:'음표 읽기 1분에 30개',ok:()=>Object.values(LS.get('nr',{best:{}}).best||{}).some(v=>v>=30),p:()=>[Math.max(0,...Object.values(LS.get('nr',{best:{}}).best||{})),30]},
   {id:'pm90',g:'♬',n:'귀와 손',d:'듣고 따라 연주 평균 90점',ok:()=>LS.get('pm',{}).best>=90},
+  {id:'ch100',g:'화',n:'화음 귀',d:'화음 맞히기 7화음 100점',ok:()=>(LS.get('earCh',{best:{}}).best||{}).sev>=100},
   {id:'rhy90',g:'♪',n:'리듬 감각',d:'리듬 따라 치기 평균 90점',ok:()=>LS.get('rhy',{}).best>=90},
   {id:'lgup',g:'↑',n:'승급',d:'연습 리그에서 한 단계 올라가요',ok:()=>(plState().hist||[]).some(h=>h.move>0)}
 ];
 function vpBadges(){if(!window.NookBadges)return;const f=NookBadges.check('vp.badges',VP_BADGES);if(f.length)toast(f.length>1?`배지 ${f.length}개를 받았어요: ${f.map(b=>b.n).join(', ')}`:`배지를 받았어요: ${f[0].n}`,3500);const b=$('#nbBody');if(b)b.innerHTML=NookBadges.html('vp.badges',VP_BADGES)}
+/* ---------- 1년 연습 지도: practiceLog(초)로 53주 잔디, 요일별 평균, 가장 긴 연속 ---------- */
+function renderYear(){const box=$('#yrCard');if(!box)return;const now=new Date();now.setHours(0,0,0,0);const end=new Date(now),start=new Date(now);start.setDate(start.getDate()-364-((start.getDay()+6)%7));
+  const days=[];for(const d=new Date(start);d<=end;d.setDate(d.getDate()+1))days.push({k:todayKey(new Date(d)),dow:(d.getDay()+6)%7,m:d.getMonth(),dd:d.getDate(),min:Math.round((practiceLog[todayKey(new Date(d))]||0)/60)});
+  const lv=m=>m<=0?0:m<10?1:m<30?2:m<60?3:4,C=13,X0=26,Y0=16;let cells='',mon='',lastM=-1,run=0,best=0,act=0,tot=0;const dsum=[0,0,0,0,0,0,0],dcnt=[0,0,0,0,0,0,0];
+  days.forEach((d,i)=>{const w=Math.floor(i/7);cells+=`<rect rx="2" class="l${lv(d.min)}${d.k===todayKey(now)?' td':''}" x="${X0+w*C}" y="${Y0+d.dow*C}" width="${C-2.5}" height="${C-2.5}" data-yd="${d.k}"><title>${d.m+1}월 ${d.dd}일 · ${d.min}분</title></rect>`;
+    if(d.dow===0&&d.m!==lastM){lastM=d.m;mon+=`<text x="${X0+w*C}" y="10">${d.m+1}월</text>`}
+    if(d.min>=1){run++;act++;best=Math.max(best,run)}else run=0;tot+=d.min;dsum[d.dow]+=d.min;dcnt[d.dow]++});
+  const lab=['월','','수','','금','','일'].map((t,i)=>t?`<text x="4" y="${Y0+i*C+9}">${t}</text>`:'').join(''),W=X0+Math.ceil(days.length/7)*C+4,H=Y0+7*C+2;
+  const avg=dsum.map((v,i)=>dcnt[i]?v/dcnt[i]:0),mx=Math.max(1,...avg),topI=avg.indexOf(Math.max(...avg)),DN=['월','화','수','목','금','토','일'];
+  const yr=now.getFullYear(),ytd=days.filter(d=>d.k.startsWith(yr+'-')&&d.min>=1).length;
+  box.innerHTML=`<div class="card-head"><h2>1년 연습 지도</h2><span class="hint">칸을 누르면 그날 기록을 봐요</span></div>
+    <div class="tiles"><div class="tile"><b>${act}일</b><span>최근 1년 연습한 날 · 올해 ${ytd}일</span></div><div class="tile"><b>${tot>=600?Math.round(tot/60)+'시간':tot+'분'}</b><span>최근 1년 모은 시간</span></div><div class="tile"><b>${best}일</b><span>가장 긴 연속 · 지금 ${run}일</span></div></div>
+    <div class="yr-wrap"><svg class="yr-svg" viewBox="0 0 ${W} ${H}" role="img" aria-label="최근 1년 날마다 연습한 시간">${mon}${lab}${cells}</svg></div>
+    <div class="yr-leg">적게 <i style="background:var(--line)"></i><i style="background:rgba(0,122,255,.3)"></i><i style="background:rgba(0,122,255,.55)"></i><i style="background:rgba(0,122,255,.8)"></i><i style="background:#34C759"></i> 1시간 넘게</div>
+    <h3 style="margin:12px 0 0">요일별 평균</h3><div class="yr-dow">${avg.map((v,i)=>`<div class="${i===topI&&v>0?'top':''}" title="${DN[i]}요일 평균 ${Math.round(v)}분"><span>${Math.round(v)}</span><i style="height:${Math.max(2,v/mx*44)}px"></i>${DN[i]}</div>`).join('')}</div>
+    <p class="hint" style="margin:8px 0 0">${act?`${DN[topI]}요일에 가장 많이 연습해요.${avg.some(v=>v===0)?` ${DN.filter((_,i)=>avg[i]===0).join('·')}요일은 아직 비어 있어요.`:''}`:'연습을 시작하면 날마다 한 칸씩 채워져요.'}</p>`;
+  const w=$('.yr-wrap',box);w.scrollLeft=w.scrollWidth;
+  $$('[data-yd]',box).forEach(r=>r.addEventListener('click',()=>{calSel=r.dataset.yd;$$('[data-cd]').forEach(x=>x.classList.toggle('sel',x.dataset.cd===calSel));renderCalDay();$('#calDay').scrollIntoView({behavior:'smooth',block:'center'})}))}
 function renderPlan(){
+  try{renderYear()}catch(e){console.warn('year',e)}
   renderRoutine();try{vpBadges()}catch(e){console.warn('badges',e)}try{renderMonth()}catch(e){console.warn('month',e)}
   const tk=todayKey(),min=Math.round((practiceLog[tk]||0)/60);$('#todayMin').textContent=min+'분';$('#goalMin').value=settings.goalMin;
   $('#goalFill').style.width=Math.min(100,min/settings.goalMin*100)+'%';$('#streak').textContent=streakDays();
