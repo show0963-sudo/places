@@ -646,6 +646,7 @@ function win(){
     addFbtn(stars);
     addPrac(id, secs);
     addSolo();
+    addBack();
     if(save.fav && save.fav[id]){ save.stats.favReplays = (save.stats.favReplays || 0) + 1; if(save.stats.favReplays >= 10) grant('favReplay10'); unlockedNow.push(`♥ 즐겨찾는 방을 또 정리했어요 (${save.stats.favReplays}번째)`); }
     if(!(cur.wi === 0 && cur.li < 3)){ const tg = targetT(L); save.fast = save.fast || {};
       if(secs <= tg){ if(!save.fast[id]){ save.fast[id] = 1; const n = Object.keys(save.fast).length; save.stats.fastRooms = n; unlockedNow.push(`⚡ 번개 목표 ${tg}초 안에 정리! (${n}번째 배지)`); if(n % 6 === 0){ save.hints++; unlockedNow.push('번개 배지 6개마다 힌트 +1'); } if(n >= 20) grant('bolt20'); } }
@@ -846,6 +847,8 @@ const ACH = [
   {id:'prac1', name:'연습은 반복', desc:'같은 방을 하루에 세 번 잇달아 정리해요'},
   {id:'prac10', name:'꾸준한 연습벌레', desc:'반복 연습을 끝낸 날이 누적 10일이에요'},
   {id:'fbtn1', name:'첫 단추', desc:'그날 처음 정리한 방을 별 셋으로 끝내요'},
+  {id:'back1', name:'다시 왔어요', desc:'사흘 넘게 쉬었다가 돌아와 방을 정리해요'},
+  {id:'back5', name:'언제든 돌아오는 곳', desc:'쉬었다 돌아온 날이 누적 5번이에요'},
   {id:'solo1', name:'혼자 힘으로', desc:'힌트 없이 일반 방을 10판 잇달아 정리해요'},
   {id:'solo50', name:'스스로 빛나는 정리', desc:'힌트 없이 일반 방을 50판 잇달아 정리해요'},
   {id:'fbtn10', name:'단정한 하루들', desc:'그날 첫 방을 별 셋으로 끝낸 날이 누적 10일이에요'},
@@ -1606,6 +1609,11 @@ const EYE_N = 5;
 function addEye(prev, stars){ if(prev || stars < 3) return; const n = save.stats.firstSight = (save.stats.firstSight || 0) + 1; grant('eye1'); if(n >= 30) grant('eye30');
   if(n % EYE_N === 0){ save.hints++; unlockedNow.push(`👀 첫눈에 별 셋 ${n}번째! 힌트 +1`); } else unlockedNow.push(`👀 첫눈에 별 셋 (힌트까지 ${EYE_N - n % EYE_N}번)`); }
 // 반복 연습: 같은 방을 하루에 PRAC_N번 잇달아 정리하면(사이에 다른 방 없이) 하루 한 번 힌트 +1, 첫 판보다 빨라졌으면 칭찬
+// 다시 온 날: 일반 방을 마지막으로 정리한 날에서 BACK_D일 넘게 지나 돌아오면 힌트 +2 (먼지 털고 다시 시작)
+const BACK_D = 3;
+function addBack(){ const today = dayNum(), last = save.lastWin; save.lastWin = today; if(last == null || today - last < BACK_D) return;
+  save.hints += 2; const n = save.stats.comebacks = (save.stats.comebacks || 0) + 1; save.stats.backGap = Math.max(save.stats.backGap || 0, today - last); grant('back1'); if(n >= 5) grant('back5');
+  unlockedNow.push(`🏡 다시 왔어요! ${today - last}일 만의 정리 · 반가워요, 힌트 +2 (${n}번째)`); }
 // 혼자 힘으로: 힌트 없이 일반 방을 잇달아 정리, SOLO_N판마다 힌트 +1 (힌트를 쓰면 처음부터)
 const SOLO_N = 10;
 function addSolo(){ save.solo = save.solo || {n:0, best:0}; const q = save.solo;
