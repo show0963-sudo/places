@@ -348,6 +348,21 @@ function renderSession(v){
   $('#resumeBtn',v) && ($('#resumeBtn',v).onclick = resumeGuide);
 }
 setInterval(() => { const el=$('#liveDur'); if(el && S.session) el.innerHTML=`${Math.round((Date.now()-S.session.start)/60000)}<em>분</em>`; }, 20000);
+/* 운동 후 기분(log.mood 1 힘듦·2 괜찮음·3 개운함)과 한 줄 메모(log.note): 마무리 화면에서 고르고, 기록 탭에서 모아 봐요 */
+const MOODS=[[1,'😮‍💨','힘들었어요'],[2,'🙂','괜찮았어요'],[3,'😄','개운해요']];
+const moodOf = v => MOODS.find(m => m[0]===v) || MOODS[1];
+function moodCardHtml(){
+  const L=S.logs.filter(l => l.mood && l.type!=='sport').slice(-60); if(L.length<3) return '';
+  const by=MOODS.map(([v,em,n]) => { const a=L.filter(l => l.mood===v); return {v,em,n,c:a.length, dur:a.length?Math.round(a.reduce((s,l) => s+(+l.dur||0),0)/a.length):0, sets:a.length?Math.round(a.reduce((s,l) => s+(l.items||[]).reduce((t,it) => t+it.sets.length,0),0)/a.length):0}; });
+  const top=by.filter(x => x.c).sort((a,b) => b.c-a.c)[0], good=by[2], hard=by[0];
+  let tipT=''; if(good.c>=2 && hard.c>=2){ tipT = hard.sets>good.sets+2 ? `힘들었던 날은 평균 ${hard.sets}세트로, 개운했던 날(${good.sets}세트)보다 많았어요. 세트를 조금 줄이면 더 개운하게 끝날 수 있어요.` : hard.dur>good.dur+10 ? `힘들었던 날은 평균 ${hard.dur}분으로 길었어요. ${good.dur}분 안팎이 나한테 잘 맞는 길이예요.` : '힘든 날과 개운한 날의 양은 비슷해요. 잠·컨디션 차이가 더 클 수 있어요.'; }
+  const notes=S.logs.filter(l => l.note).slice(-3).reverse();
+  return `<div class="card md-card"><h2>운동 후 기분 ${tip('운동을 마칠 때 고른 기분이에요. 어떤 양과 길이에서 개운하게 끝나는지 알 수 있어요.')}</h2>
+    <p class="small muted" style="margin:0 0 8px">최근 ${L.length}번 중 ${top.em} ${top.n} ${top.c}번이 가장 많아요.</p>
+    <div class="md-row">${by.map(x => `<div class="md-c ${x.c?'':'off'}"><b>${x.em}</b><span>${x.c}번</span><small>${x.c?`${x.dur}분 · ${x.sets}세트`:'—'}</small></div>`).join('')}</div>
+    ${tipT?`<p class="small" style="margin:8px 0 0">${tipT}</p>`:''}
+    ${notes.length?`<div class="md-notes">${notes.map(l => `<p class="small"><span class="muted">${fmtDay(l.date)}</span> ${l.mood?moodOf(l.mood)[1]:''} “${esc(l.note)}”</p>`).join('')}</div>`:''}</div>`;
+}
 async function finishSession(){
   const s=S.session; if(!s.items.some(it => it.sets.some(x => x.done))){
     if((s.sports||[]).length){ S.session=null; saveSession(); stopTimer(); wakeLock && wakeLock.release().catch(()=>{}); syncLink(); renderToday(); toast('오늘 연습을 마쳤어요. 기록에 저장했어요'); return; }
@@ -364,11 +379,15 @@ async function finishSession(){
     <div class="stats"><div class="stat"><small>시간</small><b>${log.dur}<em>분</em></b></div><div class="stat"><small>운동량</small><b>${num(log.vol)}<em>kg</em></b></div><div class="stat"><small>열량</small><b>${num(log.kcal)}<em>kcal</em></b></div></div>
     ${prs.length?`<h3>새 최고 기록</h3><div class="chips">${prs.map(p => `<span class="tag ok">${esc(EXK[p.k].n)} ${p.kg}kg × ${p.reps}</span>`).join('')}</div>`:''}
     <div class="fin-lines"><div><b>리그 점수 +${num(Math.max(0, Math.round(lg1-lg0)))}</b><small>이번 주 ${num(Math.round(lg1))}점 · ${esc(LG_TIERS[lgState().tier])}</small></div>${st1>st0?`<div><b>연속 ${st1}일</b><small>${st1>=7?'한 주를 꽉 채웠어요':'내일도 이어 가요'}</small></div>`:''}</div>
+    <div class="fin-mood"><small>오늘 운동 어땠어요? (안 골라도 돼요)</small><div class="row" style="gap:6px;flex-wrap:wrap;margin-top:6px">${MOODS.map(([v,em,n]) => `<button class="chip" data-mood="${v}"><span>${em} ${n}</span></button>`).join('')}</div><input type="text" id="finNote" maxlength="80" placeholder="한 줄 메모 (예: 어깨가 가벼웠다)" aria-label="한 줄 메모" style="margin-top:8px;width:100%"></div>
     ${wg.length?`<p class="small" style="margin:10px 0 0">${josa(wg.map(g => D.GROUPS[g]).join('·'),'은','는')} 하루이틀 쉬어 가면 더 좋아요. 다음 운동은 다른 부위가 개운해요.</p>`:''}
     ${cool.length?`<h3>마무리 스트레칭</h3><div class="list">${cool.map(e => `<div class="li"><div class="grow"><b>${esc(e.n)}</b><small>${esc((e.cue||[])[0]||'')}</small></div><small class="muted">${e.u==='sec'?'30초':'10회'}</small></div>`).join('')}</div>`:''}
     <p class="small muted">${ranked || (sbOn()?'로그인하면 이번 주 운동량이 랭킹에 올라가요.':'')}</p>
     <div class="foot"><button class="btn" id="imgRes">이미지</button><button class="btn" id="shareRes">${ico('share')}나누기</button><button class="btn primary" id="okRes">확인</button></div>`, sh => {
-    $('#okRes',sh).onclick = () => { closeSheet(); renderToday(); };
+    const keepNote = () => { const t=$('#finNote',sh).value.trim(), L=S.logs.find(x => x.id===log.id); if(L && (t||L.note)){ if(t) L.note=t; else delete L.note; saveLogs(); } };
+    $$('[data-mood]',sh).forEach(b => b.onclick = () => { const L=S.logs.find(x => x.id===log.id); if(!L) return; const v=+b.dataset.mood; if(L.mood===v) delete L.mood; else L.mood=v; saveLogs(); $$('[data-mood]',sh).forEach(x => x.classList.toggle('on', +x.dataset.mood===L.mood)); });
+    $('#finNote',sh).onchange = keepNote;
+    $('#okRes',sh).onclick = () => { keepNote(); closeSheet(); renderToday(); };
     $('#imgRes',sh).onclick = async () => { if(!window.NookShare) return toast('잠시 뒤 다시 눌러 주세요'); try{
       const r=await NookShare.save({room:'운동방', title:log.name, sub:`${fmtDay(log.date)} · ${LG_TIERS[lgState().tier]} 리그`, file:`gym-${log.date}`,
         stats:[['시간', log.dur+'분', ''], ['운동량', num(log.vol)+'kg', ''], ['열량', num(log.kcal)+'kcal', ''], ['리그 점수', '+'+num(Math.max(0, Math.round(lg1-lg0))), `이번 주 ${num(Math.round(lg1))}점`]],
@@ -1241,7 +1260,7 @@ function renderPlan(){
 }
 function dayDetail(d){
   const L=S.logs.filter(l => l.date===d), ty=dayTypeFor(d);
-  openSheet(`<h2>${fmtDay(d)}</h2>${L.length?L.map(l => `<div class="li"><div class="grow"><b>${esc(l.name)}</b><small>${l.dur}분 · ${l.type==='sport'?esc(l.sub||''):`운동량 ${num(l.vol)}kg`} · ${num(l.kcal)}kcal</small><small>${l.items.map(it => esc(EXK[it.k]?EXK[it.k].n:it.k)).join(', ')}</small></div><button class="btn sm danger" data-del="${l.id}">지우기</button></div>`).join(''):`<p class="sub">${ty?`${esc(D.DAYS[ty].n)} 운동을 할 날이에요.`:'운동 기록이 없어요.'}</p>`}
+  openSheet(`<h2>${fmtDay(d)}</h2>${L.length?L.map(l => `<div class="li"><div class="grow"><b>${esc(l.name)}</b><small>${l.dur}분 · ${l.type==='sport'?esc(l.sub||''):`운동량 ${num(l.vol)}kg`} · ${num(l.kcal)}kcal</small><small>${l.items.map(it => esc(EXK[it.k]?EXK[it.k].n:it.k)).join(', ')}</small>${l.mood||l.note?`<small>${l.mood?moodOf(l.mood)[1]+' '+moodOf(l.mood)[2]:''}${l.mood&&l.note?' · ':''}${l.note?'“'+esc(l.note)+'”':''}</small>`:''}</div><button class="btn sm danger" data-del="${l.id}">지우기</button></div>`).join(''):`<p class="sub">${ty?`${esc(D.DAYS[ty].n)} 운동을 할 날이에요.`:'운동 기록이 없어요.'}</p>`}
     <div class="foot"><button class="btn ghost" id="dx">닫기</button></div>`, s => { $('#dx',s).onclick=closeSheet;
     $$('[data-del]',s).forEach(b => b.onclick = () => { if(!confirmInline(b, '지울까요?')) return; S.logs=S.logs.filter(l => l.id!==b.dataset.del); saveLogs(); closeSheet(); render(); toast('지웠어요'); }); });
 }
@@ -2588,6 +2607,7 @@ function renderRecord(){
     ${weekSetsCardHtml()}
     ${streakCardHtml()}
     ${condCardHtml()}
+    ${moodCardHtml()}
     ${sleepCardHtml()}
     ${formCardHtml()}
     <div class="card nb-card"><h2>배지 ${tip('운동 기록으로 저절로 받아요. 회색 배지 아래 막대는 지금까지 얼마나 왔는지예요.')}</h2><div id="nbBody">${window.NookBadges?NookBadges.html('gym.badges', GYM_BADGES):''}</div></div>

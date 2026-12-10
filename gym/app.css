@@ -948,3 +948,9 @@ button.pg-tag.due{display:block;margin-top:4px;border:0;cursor:pointer;backgroun
 
 .pf-row{display:flex;gap:6px;flex-wrap:wrap;margin:-2px 0 10px}
 .tag.pf{background:rgba(255,204,0,.2)}
+
+.fin-mood{margin-top:12px;padding:10px 12px;border-radius:14px;background:var(--bg-s1);box-shadow:inset 0 0 0 1px var(--line-soft)}
+.md-row{display:grid;grid-template-columns:repeat(3,1fr);gap:6px}
+.md-c{display:flex;flex-direction:column;align-items:center;gap:2px;padding:8px 4px;border-radius:12px;background:var(--bg-s1)}
+.md-c b{font-size:22px;line-height:1.1}.md-c span{font-weight:700;font-size:13px}.md-c small{opacity:.7;font-size:11px}.md-c.off{opacity:.45}
+.md-notes{margin-top:8px}.md-notes p{margin:4px 0}
