@@ -627,6 +627,7 @@ function win(){
     const prev = save.stars[id] || 0;
     save.stars[id] = Math.max(prev, stars);
     const pb = save.best[id]; if(!pb || secs < pb) save.best[id] = Math.floor(secs);
+    addRevisit(id);
     if(!(cur.wi === 0 && cur.li < 3)){ const tg = targetT(L); save.fast = save.fast || {};
       if(secs <= tg){ if(!save.fast[id]){ save.fast[id] = 1; const n = Object.keys(save.fast).length; save.stats.fastRooms = n; unlockedNow.push(`⚡ 번개 목표 ${tg}초 안에 정리! (${n}번째 배지)`); if(n % 6 === 0){ save.hints++; unlockedNow.push('번개 배지 6개마다 힌트 +1'); } if(n >= 20) grant('bolt20'); } }
       else if(!save.fast[id]) unlockedNow.push(`⚡ 번개 목표 ${tg}초 · ${Math.ceil(secs - tg)}초 모자랐어요`); }
@@ -842,6 +843,8 @@ const ACH = [
   {id:'reqSkin', name:'도전 로봇', desc:'배지를 모아 도전 로봇 하나 열기'},
   {id:'reqSkinWear', name:'자랑스러운 옷', desc:'도전 로봇을 입혀 보기'},
   {id:'lucky1', name:'오늘의 행운', desc:'오늘의 행운 물건을 하루에 12개 치우기'},
+  {id:'revisit5', name:'다시 찾은 방', desc:'정리한 지 이틀 넘은 방을 다시 정리하기를 5번 해요'},
+  {id:'revisit14', name:'오랜만이야', desc:'2주 넘게 안 들른 방을 다시 정리해요'},
   {id:'rank3', name:'정리 장인', desc:'청소부 등급 "정리 장인"(방 60개)에 올라요'},
   {id:'rank5', name:'전설의 청소부', desc:'청소부 등급 "전설의 청소부"(방 160개)에 올라요'},
   {id:'combo5', name:'손이 멈추지 않아', desc:'방을 90초 안에 이어서 5번 연속 정리하기'},
@@ -1475,12 +1478,17 @@ function addCal(){
   CAL_GOALS.forEach(([n, h], i) => { if(days >= n && got <= i){ save.calRw[m] = i + 1; save.hints += h; unlockedNow.push(`📅 청소 달력: 이번 달 ${n}일 · 힌트 +${h}`); grant(i ? 'cal20' : 'cal7'); } });
   if(days < 7 && !CAL_GOALS.some(([n]) => n === days)) unlockedNow.push(`📅 청소 달력 도장 · 이번 달 ${days}일째`);
 }
+// 다시 반짝: 정리한 지 REVISIT_D일 넘은 방을 다시 정리하면 반짝 도장. 5번마다 힌트 +1
+const REVISIT_D = 2, REVISIT_HINT = 5;
+function dayNum(){ const d = new Date(); return Math.floor(new Date(d.getFullYear(), d.getMonth(), d.getDate()).getTime() / 864e5); }
+function addRevisit(id){ save.solvedOn = save.solvedOn || {}; const today = dayNum(), prev = save.solvedOn[id]; save.solvedOn[id] = today; if(prev == null || today - prev < REVISIT_D) return;
+  const n = save.stats.revisits = (save.stats.revisits || 0) + 1; unlockedNow.push(`✨ 다시 반짝! ${today - prev}일 만에 다시 정리했어요`); if(n % REVISIT_HINT === 0){ save.hints++; unlockedNow.push(`다시 반짝 ${REVISIT_HINT}번마다 힌트 +1`); } if(n >= 5) grant('revisit5'); if(today - prev >= 14) grant('revisit14'); }
 // 청소부 등급: 정리한 방 수로 등급이 올라요. 오를 때마다 힌트 +1
 const RANKS = [[0, '견습 청소부', '🧽'], [10, '꼼꼼 청소부', '🧹'], [30, '반짝 청소부', '✨'], [60, '정리 장인', '🪣'], [100, '정리 달인', '🏅'], [160, '전설의 청소부', '👑']];
 function rankIdx(n){ let r = 0; RANKS.forEach(([m], i) => { if(n >= m) r = i; }); return r; }
 function addRank(){ const r = rankIdx(save.stats.solved || 0), had = save.rankN || 0; if(r <= had){ save.rankN = Math.max(had, r); return; }
   save.rankN = r; save.hints += r - had; save.stats.rankUps = (save.stats.rankUps || 0) + (r - had); unlockedNow.push(`${RANKS[r][2]} 청소부 등급 업! "${RANKS[r][1]}" · 힌트 +${r - had}`); if(r >= 3) grant('rank3'); if(r >= 5) grant('rank5'); }
-function renderRank(){ const box = $('rank'); if(!box) return; const n = save.stats.solved || 0, r = rankIdx(n), nx = RANKS[r + 1];
+function renderCleanRank(){ const box = $('rank'); if(!box) return; const n = save.stats.solved || 0, r = rankIdx(n), nx = RANKS[r + 1];
   const pct = nx ? Math.round((n - RANKS[r][0]) / (nx[0] - RANKS[r][0]) * 100) : 100;
   $('rankTxt').textContent = nx ? `다음 "${nx[1]}"까지 ${nx[0] - n}방` : '최고 등급';
   box.innerHTML = `<div class="rank-ic">${RANKS[r][2]}</div><div class="rank-body"><b>${RANKS[r][1]}</b><span>정리한 방 ${n}개</span><div class="rank-bar"><i style="width:${pct}%"></i></div></div>`; }
@@ -1516,7 +1524,7 @@ function renderDiary(){
       save.diarySeen = save.diarySeen || {}; if(!save.diarySeen[id]){ save.diarySeen[id] = 1; const n = Object.keys(save.diarySeen).length; save.stats.diaryViews = n; if(n >= 10) grant('diary10'); persist(); } }; });
 }
 function renderRecords(){
-  renderRank(); renderCal(); renderAlbum(); renderDiary();
+  renderCleanRank(); renderCal(); renderAlbum(); renderDiary();
   const s = save.stats;
   $('recStats').innerHTML = [[s.solved, '푼 퍼즐'], [totalStars(), '모은 별'], [s.perfect, '한 번에 별 3개'], [save.streak + '일', '오늘의 퍼즐 연속']].map(([v, l]) => `<div><b>${v}</b><span>${l}</span></div>`).join('');
   $('achCount').textContent = `${ACH.filter(a => save.ach[a.id]).length}/${ACH.length}`;
