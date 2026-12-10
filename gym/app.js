@@ -1913,7 +1913,7 @@ function ppgRun(onDone){ if(ppgState) return; const el=document.createElement('d
   el.addEventListener('click', ev => { const b=ev.target.closest('[data-pq]'); if(!b) return; if(b.dataset.pq==='x') return close(); if(b.dataset.pq==='go'){ b.disabled=true; start(); } }); }
 window.__ppg={bpm:ppgBpm, st:() => ppgState};
 /* ---------- 폰 도구함: 폰 센서·마이크로 하는 도구 5가지를 한 카드에 모아 고르기(settings.toolTab) ---------- */
-const TOOLS=[['sn','📱','횟수 세기',() => snCardHtml()],['rp','🪢','줄넘기',() => rpCardHtml()],['bs','🦩','균형',() => bsCardHtml()],['ag','👣','민첩성',() => agCardHtml()],['jp','⤒','점프',() => jpCardHtml()],['pk','🧱','플랭크',() => pkCardHtml()],['gt','🚶','걸음 리듬',() => gtCardHtml()],['rom','📐','가동 범위',() => romCardHtml()],['hrr','💓','심박 회복',() => hrrCardHtml()],['pos','🧍','옆모습 자세',() => posCardHtml()]];
+const TOOLS=[['sn','📱','횟수 세기',() => snCardHtml()],['rp','🪢','줄넘기',() => rpCardHtml()],['bs','🦩','균형',() => bsCardHtml()],['ag','👣','민첩성',() => agCardHtml()],['jp','⤒','점프',() => jpCardHtml()],['pk','🧱','플랭크',() => pkCardHtml()],['gt','🚶','걸음 리듬',() => gtCardHtml()],['rom','📐','가동 범위',() => romCardHtml()],['hrr','💓','심박 회복',() => hrrCardHtml()],['pos','🧍','옆모습 자세',() => posCardHtml()],['step','🪜','스텝 테스트',() => stepCardHtml()]];
 function toolsHtml(){ const k=TOOLS.some(t => t[0]===settings.toolTab)?settings.toolTab:'sn', cur=TOOLS.find(t => t[0]===k);
   let inner=''; try{ inner=cur[3]()||''; }catch(er){ inner=''; }
   inner=inner.replace(/^<div class="card /, '<div class="tool-body ');
@@ -2078,7 +2078,7 @@ function fitxScores(){ const f=settings.sex==='f', out={};
   out.flex=rv.length?{v:fitxC(rv.reduce((a,x) => a+x,0)/rv.length), t:`가동 범위 ${rv.length}곳`}:{go:'rom', t:'폰 가동 범위로 재요'};
   const q=LS.get('react',{best:0}); out.rea=q.best?{v:fitxC((400-q.best)/2), t:`반응 ${q.best}ms`}:{go:'rt', t:'반응 속도 재기로 재요'};
   const h=rhrStat(), bpm=h?Math.round(h.now7||h.last.bpm):0, hr=(LS.get('hrr',{hist:[]}).hist||[]).slice(0,3), hd=hr.length?Math.round(hr.reduce((a,x) => a+x.drop,0)/hr.length):0;
-  const cs=[], ct=[]; if(bpm){ cs.push(fitxC((90-bpm)*2.5)); ct.push(`쉬는 심박 ${bpm}회/분`); } if(hd){ cs.push(fitxC((hd-5)/25*100)); ct.push(`심박 회복 −${hd}회`); }
+  const cs=[], ct=[]; if(bpm){ cs.push(fitxC((90-bpm)*2.5)); ct.push(`쉬는 심박 ${bpm}회/분`); } if(hd){ cs.push(fitxC((hd-5)/25*100)); ct.push(`심박 회복 −${hd}회`); } const sp=((LS.get('step',{hist:[]}).hist)||[])[0]; if(sp){ cs.push(fitxC((6-sp.lv)/6*100)); ct.push(`스텝 테스트 ${STEP_LV[sp.lv][0]}`); }
   out.car=cs.length?{v:Math.round(cs.reduce((a,x) => a+x,0)/cs.length), t:ct.join(' · ')+(cs.length<2?(bpm?' (심박 회복도 재면 더 정확해요)':' (쉬는 심박도 재면 더 정확해요)'):'')}:{go:'hr', t:'쉬는 심박이나 심박 회복을 재요'};
   return FITX.map(([k,n]) => Object.assign({k,n}, out[k])); }
 function fitxRadar(A, B){ const N=A.length, R=74, pt=(i,v) => { const a=-Math.PI/2+i*2*Math.PI/N, rr=R*(v||0)/100; return `${(rr*Math.cos(a)).toFixed(1)},${(rr*Math.sin(a)).toFixed(1)}`; };
@@ -2140,6 +2140,50 @@ function hrrRun(){ if(hrrState) return; const el=document.createElement('div'); 
   draw(); }
 document.addEventListener('click', ev => { const b=ev.target.closest('[data-hrr]'); if(b) hrrRun(); });
 window.__hrr={st:() => hrrState};
+/* ---------- 3분 스텝 테스트: 계단 한 칸(약 30cm)을 박자 96(올-올-내-내)에 맞춰 3분 → 바로 앉아 카메라 심박. 나이·성별 기준표로 등급. 주머니 폰이 걸음 빠르기 확인. gym.step {hist[{d,bpm,lv,spm,steps}]} ---------- */
+const STEP_BPM=96, STEP_SEC=180;
+const STEP_NORM={m:[[25,76,84,93,100,107,119],[35,76,85,94,102,110,121],[45,76,88,98,105,113,124],[55,82,93,101,111,119,126],[65,77,94,100,109,117,128],[200,81,92,102,110,118,126]],
+  f:[[25,81,93,102,110,120,131],[35,80,92,101,110,119,129],[45,84,96,104,112,120,132],[55,91,101,110,118,124,132],[65,92,103,111,118,127,135],[200,92,101,111,121,126,133]]};
+const STEP_LV=[['아주 좋음','ok'],['좋음','ok'],['평균 이상','ok'],['평균','mid'],['평균 아래','mid'],['낮음','low'],['아주 낮음','low']];
+function stepLv(bpm){ const age=+settings.age||30, row=STEP_NORM[settings.sex==='f'?'f':'m'].find(r => age<=r[0]); const i=row.slice(1).findIndex(x => bpm<=x); return i<0?6:i; }
+function stepCardHtml(){ const H=(LS.get('step',{hist:[]}).hist)||[], l=H[0], tr=H.slice(0,8).reverse();
+  return `<div class="card step-card"><h2>3분 스텝 테스트 ${tip('계단 한 칸(높이 약 30cm)이나 튼튼한 받침을 박자 96에 맞춰 올라-올라-내려-내려로 3분 동안 오르내려요. 끝나면 바로 앉아 카메라로 심박을 재요. 같은 운동 뒤 심박이 낮을수록 심폐 체력이 좋아요. 나이·성별 기준표(YMCA 스텝 테스트)로 대략의 등급을 보여 줘요. 원래는 1분 동안 세는데, 여기서는 끝나자마자 20초를 재서 조금 높게 나올 수 있어요. 가슴이 아프거나 어지러우면 바로 멈추세요.')}</h2>
+    ${l?`<div class="stats" style="margin-bottom:8px"><div class="stat"><small>지난번 · ${l.d.slice(5).replace('-','/')}</small><b>${l.bpm}<em>회/분</em></b></div><div class="stat"><small>${+settings.age||30}세 ${settings.sex==='f'?'여성':'남성'} 기준</small><b class="hrr-${STEP_LV[l.lv][1]}">${STEP_LV[l.lv][0]}</b></div></div>
+      ${tr.length>1?`<div class="hrr-trend">${tr.map(x => `<i style="height:${Math.max(8,Math.min(100,(150-x.bpm)/80*100))}%" class="hrr-${STEP_LV[x.lv][1]}" title="${x.d} ${x.bpm}"></i>`).join('')}</div><p class="small muted" style="margin:4px 0 8px">최근 ${tr.length}번 · 막대가 높을수록 심박이 낮아요(좋아요)</p>`:''}`
+      :'<p class="sub" style="margin:-4px 0 10px">계단 한 칸만 있으면 돼요. 폰을 주머니에 넣으면 박자를 잘 지켰는지도 봐 줘요.</p>'}
+    <button class="btn primary" data-stp="go">${ico('play')}테스트 시작</button></div>`; }
+let stepState=null;
+function stepRun(){ if(stepState) return; const el=document.createElement('div'); el.className='ivl sn step'; el.setAttribute('role','dialog'); el.setAttribute('aria-label','3분 스텝 테스트'); document.body.appendChild(el); document.documentElement.classList.add('nr-hide');
+  const st=stepState={el, ph:'idle', det:gtDetector(), ts:[], t0:0, iv:0, clk:0, h:null, wl:null, n:0, bpm:STEP_BPM, nextT:0, res:null};
+  const stopSensors=() => { clearInterval(st.iv); clearInterval(st.clk); st.h && window.removeEventListener('devicemotion', st.h); st.h=null; st.wl && st.wl.release().catch(()=>{}); st.wl=null; };
+  const close=() => { stopSensors(); el.remove(); stepState=null; document.documentElement.classList.remove('nr-hide'); try{ speechSynthesis.cancel(); }catch(er){} };
+  const draw=() => { const r=st.res;
+    el.innerHTML=`<header class="ivl-top"><button class="icon-btn" data-sq="x" aria-label="닫기">✕</button><b>3분 스텝 테스트</b><span class="ivl-tot">♪ ${STEP_BPM}</span></header>
+      <div class="sn-main">${st.ph==='idle'?`<p class="sn-hold">계단 앞에 서요. 박자 하나에 발 하나: 올라-올라-내려-내려. 시작하면 5초 뒤 박자가 나와요.</p><div class="step-feet"><span>올라</span><span>올라</span><span>내려</span><span>내려</span></div>`
+        :st.ph==='run'?`<p class="sn-hold" id="stMsg">박자에 맞춰 계속</p><b class="sn-n" id="stT">3:00</b><small id="stS">${st.n?`걸음 ${st.n}`:''}</small><div class="gt-p"><i id="stP" style="width:0%"></i></div><div class="step-feet" id="stF"><span>올라</span><span>올라</span><span>내려</span><span>내려</span></div>`
+        :st.ph==='cam'?`<p class="sn-hold">끝! 바로 앉아서 검지를 카메라에 대요.</p><div class="ppg-heart">♥</div>${st.spm?`<p class="small muted">걸음 빠르기 ${st.spm}걸음/분 (목표 ${STEP_BPM})</p>`:''}`
+        :`<p class="sn-hold">운동 직후 심박</p><b class="sn-n">${r.bpm}</b><small>회/분</small><p class="hrr-big hrr-${STEP_LV[r.lv][1]}">${STEP_LV[r.lv][0]}</p>${r.spm?`<p class="small muted">걸음 빠르기 ${r.spm}걸음/분 · ${Math.abs(r.spm-STEP_BPM)<=8?'박자를 잘 지켰어요':r.spm<STEP_BPM?'박자보다 느려서 실제보다 좋게 나왔을 수 있어요':'박자보다 빨랐어요'}</p>`:''}<p class="small gt-tip">${r.lv<=2?'심폐 체력이 좋아요. 지금 운동을 꾸준히 이어 가요.':r.lv<=4?'보통이에요. 주 3번 30분 빠르게 걷기나 인터벌을 하면 몇 주 안에 숫자가 내려가요.':'심박이 높게 나왔어요. 가벼운 유산소부터 자주 해요. 잠이 모자라거나 피곤해도 높게 나와요.'}</p>`}</div>
+      <div class="ivl-foot">${st.ph==='idle'?`<button class="btn primary" data-sq="go">${ico('play')}시작 (5초 뒤)</button>`:st.ph==='run'?`<button class="btn" data-sq="x">그만하기</button>`:st.ph==='cam'?`<button class="btn primary" data-sq="cam">${ico('play')}심박 재기</button>`:`<button class="btn primary" data-sq="x">${ico('check')}닫기</button>`}</div>`; };
+  const onMotion=ev => { const a=ev.accelerationIncludingGravity; if(!a||a.x==null) return; const now=performance.now(), m=Math.hypot(a.x, a.y||0, a.z||0);
+    if(st.det.feed(m, now) && st.ph==='run' && Date.now()>=st.t0){ st.ts.push(now); st.n++; const S=$('#stS',el); S && (S.textContent=`걸음 ${st.n}`); } };
+  const finish=() => { stopSensors(); beep(); navigator.vibrate && navigator.vibrate([200,100,200]); try{ ivSay('끝. 바로 앉아서 심박을 재요'); }catch(er){}
+    const T=st.ts.slice(2); st.spm=T.length>=20?Math.round((T.length-1)/((T[T.length-1]-T[0])/60000)):0; st.ph='cam'; draw(); };
+  const start=async () => { try{ if(window.DeviceMotionEvent && typeof DeviceMotionEvent.requestPermission==='function'){ await Promise.race([DeviceMotionEvent.requestPermission(), new Promise(ok => setTimeout(() => ok('granted'), 2500))]); } }catch(er){}
+    st.h=onMotion; window.addEventListener('devicemotion', st.h); try{ navigator.wakeLock && navigator.wakeLock.request('screen').then(w => st.wl=w).catch(()=>{}); }catch(er){}
+    st.ph='run'; st.t0=Date.now()+5000; st.nextT=0; draw(); try{ ivSay('5초 뒤에 시작해요'); }catch(er){}
+    setTimeout(() => { if(stepState!==st||st.ph!=='run') return; st.clk=setInterval(() => gtClick(st), 100); gtClick(st); }, 5000);
+    st.iv=setInterval(() => { if(stepState!==st) return clearInterval(st.iv); const e=(Date.now()-st.t0)/1000, T=$('#stT',el), P=$('#stP',el), M=$('#stMsg',el);
+      if(e<0){ T && (T.textContent=Math.ceil(-e)); M && (M.textContent='곧 시작해요'); return; }
+      const left=Math.max(0, STEP_SEC-e); T && (T.textContent=`${Math.floor(left/60)}:${String(Math.floor(left%60)).padStart(2,'0')}`); P && (P.style.width=Math.min(100,e/STEP_SEC*100)+'%'); M && (M.textContent=e<10?'올라-올라-내려-내려':left<=30?'거의 다 왔어요!':'박자에 맞춰 계속');
+      const k=Math.floor(e*STEP_BPM/60)%4; $$('#stF span',el).forEach((x,i) => x.classList.toggle('on', i===k));
+      if(Math.abs(e-60)<.13||Math.abs(e-120)<.13){ try{ ivSay(e<90?'1분 지났어요':'1분 남았어요'); }catch(er){} }
+      if(e>=STEP_SEC) finish(); }, 100); };
+  const save=bpm => { const lv=stepLv(bpm); st.res={bpm, lv, spm:st.spm}; const g=LS.get('step',{hist:[]}); g.hist=[{d:today(), bpm, lv, spm:st.spm||0, steps:st.n}, ...(g.hist||[])].slice(0,30); LS.set('step', g); st.ph='done'; try{ gymBadges(); }catch(er){} draw(); render(); };
+  el.addEventListener('click', ev => { const b=ev.target.closest('[data-sq]'); if(!b) return; const a=b.dataset.sq; if(a==='x') return close();
+    if(a==='go'){ b.disabled=true; start(); } if(a==='cam') ppgRun(bpm => { if(stepState!==st||!bpm) return; save(bpm); }); });
+  draw(); }
+document.addEventListener('click', ev => { const b=ev.target.closest('[data-stp]'); if(b) stepRun(); });
+window.__step={st:() => stepState, lv:stepLv};
 /* ---------- 옆모습 자세 점검: 앞 카메라로 옆으로 선 모습을 자세 인식기로 잡아 목 각도(귀-어깨, 거북목)·어깨-골반·골반-발목 앞뒤 어긋남. 사진은 저장 안 함. gym.posture {hist[{d,cva,sh,hip,side}]} ---------- */
 const POS_L={l:[7,11,23,25,27], r:[8,12,24,26,28]};
 const posCvaLv=v => v>=52?['좋아요','ok']:v>=45?['조금 앞으로','mid']:['머리가 많이 앞으로','low'];
@@ -2285,6 +2329,7 @@ const GYM_BADGES=[
   {id:'hrr20', g:'회', n:'빨리 돌아오는 심장', d:'운동 뒤 1분 만에 심박이 20회 넘게 내려가기', ok:() => (LS.get('hrr',{hist:[]}).hist||[]).some(x => x.drop>=20)},
   {id:'pos3', g:'목', n:'바른 옆모습', d:'옆모습 자세 점검을 3번 하기', ok:() => (LS.get('posture',{hist:[]}).hist||[]).length>=3, p:() => [Math.min(3,(LS.get('posture',{hist:[]}).hist||[]).length),3]},
   {id:'young5', g:'♥', n:'젊은 심장', d:'심폐 나이가 실제 나이보다 5살 이상 젊기', ok:() => { const r=rhrStat(); const rest=r?Math.round(r.now7||r.last.bpm):0; return !!rest&&vo2Age(vo2Of(rest))<=(+settings.age||30)-5; }},
+  {id:'step1', g:'계', n:'계단 위의 심장', d:'3분 스텝 테스트에서 \'좋음\' 이상', ok:() => ((LS.get('step',{hist:[]}).hist)||[]).some(x => x.lv<=1)},
   {id:'plank120', g:'판', n:'흔들림 없는 판자', d:'폰 플랭크 코치로 2분 버티기', ok:() => (LS.get('plankc',{best:0}).best||0)>=120, p:() => [Math.min(120, LS.get('plankc',{best:0}).best||0), 120]},
   {id:'mob10', g:'풀', n:'유연한 하루', d:'몸 풀기 코스 10번', ok:() => Object.values(LS.get('mob',{})).reduce((a,b) => a+b,0)>=10, p:() => [Object.values(LS.get('mob',{})).reduce((a,b) => a+b,0), 10]},
   {id:'lvmid', g:'중', n:'중급 근력', d:'근력 수준에서 중급 하나 이상', ok:() => Object.keys(LV_STD).some(k => { const x=lvFor(k); return x&&!x.none&&x.i>=2; })},
