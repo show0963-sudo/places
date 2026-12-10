@@ -211,13 +211,14 @@ function renderToday(){
     ${mobCardHtml()}
     ${brCardHtml()}
     ${snCardHtml()}
+    ${rpCardHtml()}
     ${chlCardHtml()}
     ${streakCardHtml()}
     ${sportTodayCard()}
     ${linkTodayCard()}
     ${roomCard()}
   </div></div>`;
-  bindRoomCard(v); chlLoad(); bindRoutines(v, plan); $$('[data-mob]',v).forEach(b => b.onclick = () => mobRun(b.dataset.mob)); $$('[data-br]',v).forEach(b => b.onclick = () => brRun(b.dataset.br)); $$('[data-sn]',v).forEach(b => b.onclick = () => snRun(b.dataset.sn)); bindChal(v);
+  bindRoomCard(v); chlLoad(); bindRoutines(v, plan); $$('[data-mob]',v).forEach(b => b.onclick = () => mobRun(b.dataset.mob)); $$('[data-br]',v).forEach(b => b.onclick = () => brRun(b.dataset.br)); $$('[data-sn]',v).forEach(b => b.onclick = () => snRun(b.dataset.sn)); $$('[data-rp]',v).forEach(b => b.onclick = () => rpRun(b.dataset.rp)); bindChal(v);
   $('#startBtn',v).onclick = () => startSession(plan);
   $('#emomBtn',v) && ($('#emomBtn',v).onclick = openEmom);
   $('#warmBtn',v) && ($('#warmBtn',v).onclick = () => warmUp(plan, () => ($('#goBtn')||$('#startBtn')).click()));
@@ -1671,6 +1672,62 @@ function snRun(k){ if(snState) return; const e=EXK[k], c=SN[k]; if(!e||!c) retur
     const b=ev.target.closest('[data-sq]'); if(!b) return; const a=b.dataset.sq; if(a==='x') return close(); if(a==='save') return save(); if(a==='go'){ b.disabled=true; start(); } });
   draw(); }
 window.__sn={det:snDetector, st:() => snState};
+/* ---------- 줄넘기 소리로 세기: 마이크로 줄이 바닥을 치는 '탁' 소리를 세요. 소리는 이 기기 밖으로 나가지 않아요 ---------- */
+const RP_GOAL=[{id:'free',n:'자유롭게'},{id:'c100',n:'100회',c:100},{id:'c300',n:'300회',c:300},{id:'s60',n:'1분',s:60},{id:'s180',n:'3분',s:180}];
+function rpDetector(cfg){ // feed(최대 진폭, ms) → 셌으면 true. 주변 소음(floor)을 따라가며 그보다 크게 튀는 소리만 세요
+  const st={floor:.01, armed:true, last:-1e9, env:0, k:cfg.k||1, gap:cfg.gap||180};
+  st.thr=() => Math.max(.035*st.k, st.floor*5*st.k);
+  st.feed=(m,t) => { st.env=m; st.floor+=(m-st.floor)*(m<st.floor?.2:.004); st.floor=Math.max(.002, st.floor); const thr=st.thr();
+    if(!st.armed && m<thr*.5) st.armed=true;
+    if(st.armed && m>thr && t-st.last>=st.gap){ st.armed=false; st.last=t; return true; } return false; };
+  return st; }
+function rpWeek(){ const g=LS.get('rope',{}), D0=g.days||{}; let s=0; for(let i=0;i<7;i++) s+=D0[addDays(today(), -i)]||0; return s; }
+function rpCardHtml(){ const g=LS.get('rope',{n:0,total:0,best:0,rpm:0}), wk=rpWeek();
+  return `<div class="card rp-card"><h2>줄넘기 소리로 세기 ${tip('폰을 앞쪽 바닥(1~2m 안)에 세워 두고 뛰면, 줄이 바닥을 칠 때 나는 소리로 횟수를 세요. 시작 전 3초 동안 주변 소음을 듣고 맞춰요. 시끄러운 곳이면 민감도를 "둔하게"로 바꿔 보세요. 참고용이라 실제와 조금 다를 수 있어요. 소리는 녹음하거나 기기 밖으로 보내지 않아요.')}</h2>
+    <p class="sub" style="margin:-4px 0 10px">${g.n?`지금까지 ${num(g.total)}회 · 한 번에 최고 ${num(g.best)}회${g.rpm?` · 최고 빠르기 분당 ${g.rpm}회`:''}${wk?` · 최근 7일 ${num(wk)}회`:''}`:'화면을 안 봐도 줄 소리로 세 줘요'}</p>
+    <div class="chips">${RP_GOAL.map(o => `<button class="chip" data-rp="${o.id}">${o.n}</button>`).join('')}</div></div>`; }
+let rpState=null;
+function rpRun(gid){ if(rpState) return; const G0=RP_GOAL.find(o => o.id===gid)||RP_GOAL[0];
+  const el=document.createElement('div'); el.className='ivl sn rp'; el.setAttribute('role','dialog'); el.setAttribute('aria-label','줄넘기 소리로 세기'); document.body.appendChild(el); document.documentElement.classList.add('nr-hide');
+  const st=rpState={el, G0, n:0, on:false, t0:0, hits:[], pk:0, det:rpDetector({k:settings.rpK||1}), ac:null, an:null, stream:null, raf:0, iv:0, wl:null, cd:0};
+  const close=() => { st.on=false; cancelAnimationFrame(st.raf); clearInterval(st.iv); clearInterval(st.cd); try{ st.stream && st.stream.getTracks().forEach(t => t.stop()); }catch(er){} try{ st.ac && st.ac.close(); }catch(er){} st.wl && st.wl.release().catch(()=>{}); el.remove(); rpState=null; document.documentElement.classList.remove('nr-hide'); try{ speechSynthesis.cancel(); }catch(er){} };
+  const kTxt=() => { const v=st.det.k; return v<.8?'민감하게':v>1.25?'둔하게':'보통'; };
+  const rpm=() => { const now=performance.now(), r=st.hits.filter(t => now-t<6000); return r.length<5 ? 0 : Math.round((r.length-1)/((r[r.length-1]-r[0])/60000)); };
+  const goalTxt=() => { const sec=st.on?(Date.now()-st.t0)/1000:0; return G0.c?`목표 ${G0.c}회 · ${hms(sec)}`:G0.s?`남은 시간 ${hms(Math.max(0, G0.s-sec))}`:hms(sec); };
+  const draw=() => {
+    el.innerHTML=`<header class="ivl-top"><button class="icon-btn" data-rq="x" aria-label="닫기">✕</button><b>줄넘기</b><span class="ivl-tot">${esc(G0.n)}</span></header>
+      <div class="sn-main"><p class="sn-hold" id="rpHold">${st.on?'뛰어요! 줄이 바닥을 칠 때마다 셉니다':'폰을 앞쪽 바닥에 세워 두고 시작을 눌러요. 3초 동안 주변 소리를 들어요'}</p>
+        <b class="sn-n" id="rpN">${st.n}</b><small id="rpT">${st.on?goalTxt():'회'}</small>
+        ${G0.c?`<div class="rp-bar"><i id="rpG" style="width:${Math.min(100, st.n/G0.c*100)}%"></i></div>`:''}
+        <p class="rp-rpm" id="rpR">${st.on?'빠르기 재는 중…':''}</p>
+        <div class="sn-lv"><i id="rpLv" style="width:0%"></i><em style="left:${100/2.4}%"></em></div><p class="sn-tip">막대가 세로선을 넘을 때마다 1회예요</p>
+        <div class="seg sn-k">${[['.65','민감하게'],['1','보통'],['1.4','둔하게']].map(([v,n]) => `<button data-rpk="${v}" class="${n===kTxt()?'on':''}">${n}</button>`).join('')}</div></div>
+      <div class="ivl-foot">${st.on?`<button class="btn primary" data-rq="save">${ico('check')}끝내고 저장</button>`:`<button class="btn primary" data-rq="go">${ico('play')}시작</button>`}</div>`; };
+  const save=() => { const n=st.n, secs=Math.max(1, Math.round((Date.now()-st.t0)/1000)), pk=st.pk; if(n<1){ toast('아직 1회도 못 셌어요'); return; } close();
+    const min=secs/60, avg=Math.round(n/min), met=avg>=100?11.8:8.8, now=Date.now();
+    S.logs.push({id:uid(), date:today(), type:'rope', name:`줄넘기 ${n}회`, start:now-secs*1000, end:now, dur:Math.max(1, Math.round(min)), vol:0, kcal:Math.round(met*bw()*min/60), items:[], rope:{n, sec:secs, rpm:avg, pk}}); saveLogs();
+    const g=LS.get('rope',{n:0,total:0,best:0,rpm:0,days:{}}), first=!g.n, nb=n>(g.best||0); g.n=(g.n||0)+1; g.total=(g.total||0)+n; g.best=Math.max(g.best||0, n); g.rpm=Math.max(g.rpm||0, pk||0); g.days=g.days||{}; g.days[today()]=(g.days[today()]||0)+n;
+    const ks=Object.keys(g.days).sort(); while(ks.length>60) delete g.days[ks.shift()]; LS.set('rope', g);
+    try{ syncLink(); }catch(er){} try{ gymBadges(); }catch(er){} render(); toast(`줄넘기 ${n}회 (${hms(secs)}) 기록했어요${nb&&!first?' · 한 번에 최고 기록!':''}`); };
+  const onHit=t => { st.n++; st.hits.push(t); if(st.hits.length>60) st.hits.shift(); const nEl=$('#rpN',el); nEl && (nEl.textContent=st.n, nEl.classList.remove('pop'), void nEl.offsetWidth, nEl.classList.add('pop'));
+    const gb=$('#rpG',el); gb && G0.c && (gb.style.width=Math.min(100, st.n/G0.c*100)+'%'); if(G0.c && st.n>=G0.c){ beep && beep(880, .25); save(); } };
+  const start=async () => {
+    try{ st.stream=await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:false, noiseSuppression:false, autoGainControl:false}}); }catch(er){ toast('마이크를 쓸 수 없어요. 브라우저에서 마이크를 허용해 주세요'); $$('[data-rq="go"]',el).forEach(x => x.disabled=false); return; }
+    if(rpState!==st){ try{ st.stream.getTracks().forEach(t => t.stop()); }catch(er){} return; }
+    const AC=window.AudioContext||window.webkitAudioContext; st.ac=new AC(); try{ st.ac.resume(); }catch(er){} const src=st.ac.createMediaStreamSource(st.stream); st.an=st.ac.createAnalyser(); st.an.fftSize=1024; src.connect(st.an); const buf=new Float32Array(st.an.fftSize);
+    try{ navigator.wakeLock && navigator.wakeLock.request('screen').then(w => st.wl=w).catch(()=>{}); }catch(er){}
+    const loop=() => { if(rpState!==st) return; st.an.getFloatTimeDomainData(buf); let m=0; for(let i=0;i<buf.length;i++){ const a=buf[i]<0?-buf[i]:buf[i]; if(a>m) m=a; } const t=performance.now(), hit=st.det.feed(m, t);
+      if(st.on){ const lv=$('#rpLv',el); lv && (lv.style.width=Math.min(100, m/st.det.thr()/2.4*100)+'%'); if(hit) onHit(t); } if(rpState===st) st.raf=requestAnimationFrame(loop); };
+    loop();
+    let cd=3; ivSay('셋'); const h=$('#rpHold',el); h && (h.textContent='주변 소리를 듣는 중… 줄을 잡고 준비해요');
+    st.cd=setInterval(() => { if(rpState!==st) return clearInterval(st.cd); cd--; if(cd>0){ ivSay(cd===2?'둘':'하나'); return; } clearInterval(st.cd); ivSay('시작');
+      setTimeout(() => { if(rpState!==st) return; st.on=true; st.t0=Date.now(); st.det.armed=true; st.det.last=-1e9; draw();
+        st.iv=setInterval(() => { if(rpState!==st) return clearInterval(st.iv); const T=$('#rpT',el); T && (T.textContent=goalTxt()); const r=rpm(); if(r){ st.pk=Math.max(st.pk, r); } const R=$('#rpR',el); R && (R.textContent=r?`지금 분당 ${r}회${st.pk>r?` · 최고 ${st.pk}회`:''}`:(st.n?'빠르기 재는 중…':'아직 소리가 안 들려요. 폰을 더 가까이 두세요'));
+          if(G0.s && Date.now()-st.t0>=G0.s*1000){ beep && beep(880, .25); save(); } }, 500); }, 600); }, 1000); };
+  el.addEventListener('click', ev => { const kb=ev.target.closest('[data-rpk]'); if(kb){ st.det.k=+kb.dataset.rpk; settings.rpK=st.det.k; saveSettings(); $$('[data-rpk]',el).forEach(x => x.classList.toggle('on', x===kb)); return; }
+    const b=ev.target.closest('[data-rq]'); if(!b) return; const a=b.dataset.rq; if(a==='x') return close(); if(a==='save') return save(); if(a==='go'){ b.disabled=true; start(); } });
+  draw(); }
+window.__rp={det:rpDetector, st:() => rpState};
 /* ---------- 몸 변화 사진: IndexedDB(gym-photos)에만 저장, 긴 변 1000px JPEG로 줄여요. 처음↔최근 밀어서 비교 ---------- */
 const PH={db:null};
 function phDb(){ if(PH.db) return Promise.resolve(PH.db); return new Promise((ok, no) => { const r=indexedDB.open('gym-photos', 1); r.onupgradeneeded=() => r.result.createObjectStore('p', {keyPath:'id'}); r.onsuccess=() => { PH.db=r.result; ok(PH.db); }; r.onerror=() => no(r.error); }); }
@@ -1743,6 +1800,7 @@ const GYM_BADGES=[
   {id:'supp14', g:'약', n:'꼬박꼬박', d:'영양제 모두 14일 연속 챙기기', ok:() => suppFullDays()>=14, p:() => [suppFullDays(), 14]},
   {id:'tempo10', g:'박', n:'느리게 강하게', d:'템포로 10세트', ok:() => (LS.get('tempo',{n:0}).n||0)>=10, p:() => [LS.get('tempo',{n:0}).n||0, 10]},
   {id:'sensor100', g:'폰', n:'주머니 코치', d:'폰으로 100회 세기', ok:() => (LS.get('sensor',{reps:0}).reps||0)>=100, p:() => [Math.min(100, LS.get('sensor',{reps:0}).reps||0), 100]},
+  {id:'rope1000', g:'줄', n:'줄넘기 천 번', d:'줄넘기 소리로 누적 1,000회', ok:() => (LS.get('rope',{total:0}).total||0)>=1000, p:() => [Math.min(1000, LS.get('rope',{total:0}).total||0), 1000]},
   {id:'mob10', g:'풀', n:'유연한 하루', d:'몸 풀기 코스 10번', ok:() => Object.values(LS.get('mob',{})).reduce((a,b) => a+b,0)>=10, p:() => [Object.values(LS.get('mob',{})).reduce((a,b) => a+b,0), 10]},
   {id:'lvmid', g:'중', n:'중급 근력', d:'근력 수준에서 중급 하나 이상', ok:() => Object.keys(LV_STD).some(k => { const x=lvFor(k); return x&&!x.none&&x.i>=2; })},
   {id:'flex3', g:'유', n:'유연성 점검 3번', d:'유연성 점검을 세 날 기록', ok:() => LS.get('flex',[]).length>=3, p:() => [LS.get('flex',[]).length, 3]},
