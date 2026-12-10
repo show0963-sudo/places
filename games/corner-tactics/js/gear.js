@@ -95,6 +95,7 @@ export const EXCL = {
   haneul:{ base: 'w_sword', name: '뇌운 검', fx: 'storm', hex: 0x7fd8ff, sk: { jolt: { pow: 3 }, tempest: { range: 1 } }, t: '번개 베기 위력 +3, 폭풍 낙뢰 사거리 +1' },
   seran: { base: 'w_gsword', name: '별똥 대검', fx: 'moon', hex: 0xa88cff, sk: { gravslash: { pow: 3 }, gravwell: { cd: 1 } }, t: '중력 베기 위력 +3, 중력 우물 대기 −1' },
   seola: { base: 'w_gcbow', name: '만년설 석궁', fx: 'water', hex: 0xbfe8ff, sk: { frostshot: { pow: 3 }, shatter: { cd: 1 } }, t: '서리 화살 위력 +3, 얼음 깨뜨리기 대기 −1' },
+  hangyeol:{ base: 'w_sword', name: '빙관 수호검', fx: 'water', hex: 0xd8f4ff, sk: { rimeblow: { pow: 3 }, icewall: { cd: 1 } }, t: '서리 망치 위력 +3, 얼음벽 대기 −1' },
   raon:  { base: 'w_staff', name: '달시계 지팡이', fx: 'moon', hex: 0xb9a6ff, sk: { starbolt: { echo: 200 }, timewarp: { cd: 1 } }, t: '별똥 화살 쓰면 게이지 +20%, 시간 비틀기 대기 −1' },
 };
 export function makeExclusive(hid, ilv){ const e = EXCL[hid]; const it = makeItem(e.base, 4, ilv); it.ex = hid; it.aff.push(['atk', 2]); return it; }
@@ -147,6 +148,7 @@ export const STARTER = {
   haneul: ['w_sword', 'o_knife', 'h_helm', 'c_knight'],
   seran: ['w_gsword', null, 'h_helm', 'c_mage'],
   seola: ['w_gcbow', null, null, 'c_rogue'],
+  hangyeol: ['w_sword', 'o_round', 'h_fur', 'c_barb'],
 };
 
 /* ---------- 영웅 성장: 레벨 · 등급(★) · 기술 ---------- */
@@ -175,6 +177,8 @@ export function branchOpts(s, tier){
     const st = s.status && Object.keys(s.status).length;
     if(st) o.push({ id: 'ext', name: '오래 남기', icon: '⏳', d: '거는 상태 +1턴', m: { ext: 1 } });
     else if(s.swap) o.push({ id: 'ext', name: '깊은 표식', icon: '⏳', d: '바꾼 적 표식 +1턴', m: { ext: 1 } });
+    else if(s.wall) o.push({ id: 'ext', name: '두꺼운 얼음', icon: '🧊', d: '얼음벽 +1라운드', m: { ext: 1 } });
+    else if(s.aurora) o.push({ id: 'ext', name: '긴 오로라', icon: '🌌', d: '수호 +1턴', m: { ext: 1 } });
     if(s.push || s.pull || s.vortex) o.push({ id: 'pushX', name: s.pull || s.vortex ? '더 세게 끌기' : '더 세게 밀기', icon: '💨', d: (s.pull || s.vortex ? '끌기' : '밀치기') + ' +1칸', m: { pushX: 1 } });
     if((s.gauge && s.gauge < 1000) || s.gaugeAll) o.push({ id: 'gaugeX', name: '북소리', icon: '🥁', d: '주는 턴 게이지 +15%', m: { gaugeX: 150 } });
     if(dmg && ['fire', 'bolt', 'frost', 'quake'].includes(s.el)) o.push({ id: 'elemX', name: '원소 심화', icon: '✨', d: '원소 피해 +25%', m: { elemX: 1 } });

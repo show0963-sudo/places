@@ -26,6 +26,9 @@ export const ACT = {
   5: { name: '잿불 화산', grass: 0x8a7a6a, grass2: 0x7a6a5c, sky: [0x1a0e0c, 0xc8502a], fog: 0x8a4a34, key: 0xffc08a, fill: 0x8a5ad8, table: 0x140c0a, edge: 0xd8b8a0, outer: 0x3a1e16, tree: 0x5a5a3a, quick: 0x4a3020,
        decor: ['building_destroyed', 'building_tower_A_red', 'flag_red', 'tent', 'barrel'], treeK: 0.06,
        tuft: [0x6a5a40, 0x8a6a40], bloom: [0xff6a2a, 0xffb040, 0x4a3a30], mote: { col: 0xff8a3a, rise: 0.55, drift: 0.2, n: 90, size: 0.12, blink: true }, hemi: [0xffd8c0, 0x4a2418, 1.1], rimC: 0xff7a3a, exp: 1.05 },
+  6: { name: '서리 왕관', grass: 0xe2eaf0, grass2: 0xd0dce6, sky: [0x1a2a44, 0x9fc4e0], fog: 0xb8cce0, key: 0xf2f8ff, fill: 0x7a9ad8, table: 0x161c26, edge: 0xeef4fa, outer: 0x8aa0b8, tree: 0x4f7a7a, quick: 0x7a8a9a,
+       decor: ['building_church_red', 'building_tower_A_red', 'flag_blue', 'building_castle_blue', 'building_destroyed'], treeK: 0.2,
+       tuft: [0xc8d8e4, 0xb0c4d4], bloom: [0xffffff, 0xbfe8ff, 0xd8e8ff], mote: { col: 0xffffff, rise: -0.45, drift: 0.35, n: 120, size: 0.11 }, hemi: [0xeef6ff, 0x5a6a80, 1.2], rimC: 0xbfe0ff, exp: 0.98 },
   4: { name: '별의 첨탑', grass: 0xa8b2cf, grass2: 0x949dbf, sky: [0x150f30, 0x6a5aa8], fog: 0x6a6098, key: 0xece4ff, fill: 0x8a6ad8, table: 0x120e1c, edge: 0xd8d0f0, outer: 0x2e2a52, tree: 0x6a7ab0, quick: 0x4a4a6a,
        decor: ['building_tower_A_red', 'building_castle_blue', 'flag_blue', 'building_church_red', 'building_destroyed'], treeK: 0.12,
        tuft: [0x8a90c0, 0xa8b0d8], bloom: [0xe8dcff, 0x9fe8ff, 0xffd27a], mote: { col: 0xd8ccff, rise: 0.25, drift: 0.15, n: 80, size: 0.12, blink: true }, hemi: [0xe0d8ff, 0x3a3060, 1.15], rimC: 0xb89cff, exp: 1.0 },
@@ -185,7 +188,7 @@ function lookTex(model, tex, look){
     const isSkin = h > 8 && h < 40 && hsl.s > 0.25 && hsl.s < 0.9 && hsl.l > 0.62;
     if(isSkin){ if(skin) col.multiply(skin); }
     else if(metal && hsl.s < 0.16 && hsl.l > 0.22 && hsl.l < 0.9){ col.multiply(metal); }
-    else if(look.hue !== undefined && hsl.s > 0.2 && !(h >= 5 && h <= 62)){ col.setHSL(((h + look.hue) % 360 + 360) % 360 / 360, Math.min(1, hsl.s * (look.sat || 1)), Math.min(0.95, hsl.l * (look.val || 1))); }
+    else if(look.hue !== undefined && hsl.s > 0.2 && (look.all || !(h >= 5 && h <= 62))){ col.setHSL(((h + look.hue) % 360 + 360) % 360 / 360, Math.min(1, hsl.s * (look.sat || 1)), Math.min(0.95, hsl.l * (look.val || 1))); }
     else if(look.leather && hsl.s > 0.2 && h >= 5 && h <= 40 && hsl.l <= 0.62){ col.offsetHSL(look.leather / 360, 0, 0); }
     a[i] = col.r * 255; a[i + 1] = col.g * 255; a[i + 2] = col.b * 255;
   }
@@ -212,7 +215,7 @@ export function makeUnit(model, { hide = [], tint = null, weapon = null, shield 
     if(hide.includes(o.name)){ o.visible = false; return; }
     o.material = o.material.clone(); mats.push(o.material);
     if(tint && !/Eyes/.test(o.name)) o.material.color.multiply(new THREE.Color(tint));
-    if(look && o.isSkinnedMesh && o.material.map) o.material.map = lookTex(model, o.material.map, look);
+    if(look && (o.isSkinnedMesh || look.all) && o.material.map) o.material.map = lookTex(model, o.material.map, look);
     lines.push(o);
   });
   const ol = outlineMat(outline, 0.022);
@@ -386,8 +389,8 @@ function boardLife(g, A, tufts, blooms, pebs, minX, maxX, minZ, maxZ){
 export function updateBoardLife(t, dt){
   if(!E.motes || !E.board || !E.board.visible) return;
   for(const sp of E.motes){ const u = sp.userData, M = u.M;
-    u.y += M.rise * dt; u.x += M.drift * dt + Math.sin(t * 0.7 + u.ph) * 0.15 * dt; u.z += Math.cos(t * 0.5 + u.ph) * 0.12 * dt;
-    if(u.y > 4) u.y = 0.2; if(u.x > u.span[1]) u.x = u.span[0];
+    const bz = 1 + (E.blizz || 0) * 4; u.y += M.rise * dt * bz; u.x += M.drift * dt * bz + Math.sin(t * 0.7 + u.ph) * 0.15 * dt; u.z += Math.cos(t * 0.5 + u.ph) * 0.12 * dt;
+    if(u.y > 4) u.y = 0.2; if(u.y < 0.12) u.y = 4; if(u.x > u.span[1]) u.x = u.span[0];
     sp.position.set(u.x, u.y + Math.sin(t * 1.3 + u.ph) * 0.1, u.z);
     sp.material.opacity = M.blink ? Math.max(0, Math.sin(t * 2 + u.ph * 3)) * 0.9 : 0.35 + Math.sin(t * 2 + u.ph) * 0.2 + (u.y < 0.6 ? (u.y - 0.2) : 0); }
 }
@@ -462,6 +465,28 @@ export function setVentHot(hexes){
 }
 function updateVents(t){ const hot = ventHotG.children.length > 0; for(const g of ventG.children){ g.userData.pl.intensity = hot ? 6 + Math.sin(t * 14) * 3 : 2.5 + Math.sin(t * 2 + g.position.x) * 0.6; g.position.y = g.userData.y0 === undefined ? (g.userData.y0 = g.position.y) : g.userData.y0 + (hot ? Math.sin(t * 40) * 0.02 : 0); }
   ventLava.emissiveIntensity = hot ? 1.4 + Math.sin(t * 10) * 0.5 : 0.75; for(const m of ventHotG.children) m.material.opacity = m.isLine ? 0.6 + Math.sin(t * 7) * 0.35 : 0.42 + Math.sin(t * 7) * 0.18; }
+// 얼음벽: 칸 위에 솟은 푸른 얼음 기둥 무리
+const wallG = new THREE.Group(); const snowG = new THREE.Group(); const wallMap = new Map();
+const iceM = new THREE.MeshStandardMaterial({ color: 0xbfe8ff, emissive: 0x6ac8ff, emissiveIntensity: 0.35, roughness: 0.08, metalness: 0.1, transparent: true, opacity: 0.85, flatShading: true });
+export function setWall(q, r, on){
+  if(!wallG.parent) E.scene.add(wallG); const k = key(q, r); const old = wallMap.get(k);
+  if(old){ wallG.remove(old); wallMap.delete(k); }
+  if(!on) return;
+  const { x, z } = hexPos(q, r); const g = new THREE.Group(); g.position.set(x, hexY(q, r), z);
+  const R0 = [[0, 0, 1.5, 0.34], [0.32, 0.18, 1.0, 0.22], [-0.3, 0.2, 1.15, 0.24], [0.05, -0.34, 0.95, 0.22], [-0.2, -0.22, 0.7, 0.17], [0.3, -0.18, 0.75, 0.16]];
+  for(const [ox, oz, h, r0] of R0){ const c = new THREE.Mesh(new THREE.CylinderGeometry(0, r0, h, 5), iceM); c.position.set(ox, h / 2, oz); c.rotation.set(ox * 0.3, Math.random() * 3, -oz * 0.3); c.castShadow = true; g.add(c); }
+  const base = new THREE.Mesh(new THREE.CylinderGeometry(0.62, 0.7, 0.14, 6), iceM); base.position.y = 0.07; g.add(base);
+  g.userData.pop = 0; g.scale.setScalar(0.01); wallG.add(g); wallMap.set(k, g);
+}
+export function clearWalls(){ for(const g of wallMap.values()) wallG.remove(g); wallMap.clear(); }
+// 눈보라 예고: 파란 줄 칸이 깜빡이고 눈발이 거세져요
+export function setSnow(hexes){
+  if(!snowG.parent) E.scene.add(snowG); while(snowG.children.length){ const c = snowG.children.pop(); c.material.dispose(); }
+  E.blizz = hexes && hexes.length ? 1 : 0;
+  for(const h of hexes || []){ const { x, z } = hexPos(h.q, h.r); const m = new THREE.Mesh(hexGeo, new THREE.MeshBasicMaterial({ color: 0x1f5cff, transparent: true, opacity: 0.5, depthWrite: false })); m.position.set(x, hexY(h.q, h.r) + 0.05, z); snowG.add(m); const l = new THREE.Line(hexLine, new THREE.LineBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.95 })); l.position.set(x, hexY(h.q, h.r) + 0.07, z); snowG.add(l); }
+}
+function updateWalls(t){ for(const g of wallMap.values()){ if(g.userData.pop !== undefined){ g.userData.pop += 0.016 * 3; const p = Math.min(1, g.userData.pop); g.scale.set(1, p + Math.sin(p * Math.PI) * 0.25, 1); if(p >= 1){ delete g.userData.pop; g.scale.setScalar(1); } } }
+  iceM.emissiveIntensity = 0.3 + Math.sin(t * 2) * 0.08; for(const m of snowG.children) m.material.opacity = m.isLine ? 0.6 + Math.sin(t * 6) * 0.35 : 0.36 + Math.sin(t * 6) * 0.14; }
 // 보스 표시: 떠 있는 왕관 + 후광 고리 + 발밑 문양
 const bossDecos = [];
 export function bossDeco(ch, color = 0xffd27a, head = 1.75){
@@ -477,7 +502,7 @@ export function bossDeco(ch, color = 0xffd27a, head = 1.75){
   bossDecos.push({ g, halo, sig, ch });
 }
 function updateBossDecos(t){ for(let i = bossDecos.length - 1; i >= 0; i--){ const d = bossDecos[i]; if(!d.ch.obj.parent){ bossDecos.splice(i, 1); continue; } d.g.rotation.y = t * 0.8; d.g.position.y = d.g.userData.top + Math.sin(t * 2) * 0.05; d.halo.material.opacity = 0.6 + Math.sin(t * 3) * 0.25; d.sig.rotation.z = t * 0.4; d.sig.material.opacity = 0.35 + Math.sin(t * 2.4) * 0.15; } }
-export function updateTele(t){ updateStars(t); updateBossDecos(t); updateVents(t); if(!teleG.children.length) return; const k = (t * 1.2) % 1; for(const c of teleG.children){ if(c.userData.shrink){ c.scale.setScalar(1.1 - k * 0.55); c.material.opacity = 0.3 + k * 0.7; } else c.material.opacity = 0.5 + Math.sin(t * 6) * 0.15; } }
+export function updateTele(t){ updateStars(t); updateBossDecos(t); updateVents(t); updateWalls(t); if(!teleG.children.length) return; const k = (t * 1.2) % 1; for(const c of teleG.children){ if(c.userData.shrink){ c.scale.setScalar(1.1 - k * 0.55); c.material.opacity = 0.3 + k * 0.7; } else c.material.opacity = 0.5 + Math.sin(t * 6) * 0.15; } }
 const surfMats = {
   oil: new THREE.MeshStandardMaterial({ color: 0x6b4a22, roughness: 0.08, metalness: 0.45, transparent: true, opacity: 0.72 }),
   water: new THREE.MeshStandardMaterial({ color: 0x58b7e8, roughness: 0.1, metalness: 0.1, transparent: true, opacity: 0.7 }),
