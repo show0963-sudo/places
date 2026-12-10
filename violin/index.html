@@ -624,6 +624,8 @@ body:not(.inst-piano) .fx-piano{display:none}body:not(.inst-fret) .fx-fret{displ
 #czAns button:disabled{opacity:.5}#czAns button.ok:disabled,#czAns button.no:disabled{opacity:1}.cz-q{text-align:center;font-size:26px;font-weight:800;margin:12px 0}.cz-f{margin:10px 0 6px;font-size:14px;line-height:1.5}
 .cz-tl{position:relative;height:26px;border-radius:8px;overflow:hidden;background:rgba(127,127,127,.12);margin-top:6px}.cz-tl i{position:absolute;top:0;bottom:0;opacity:.35;font-style:normal}.cz-tl i span{position:absolute;left:4px;top:5px;font-size:11px;font-weight:700;opacity:1;color:inherit;white-space:nowrap}
 .cz-tl b{position:absolute;top:15px;height:8px;border-radius:4px;background:currentColor;opacity:.85}.cz-yr{display:flex;justify-content:space-between;font-size:10px;opacity:.6;margin-top:2px}
+.hum-in input{width:120px}.hum-ch{width:100%;height:auto;margin-top:8px}.hum-ch .hum-ok{fill:#34C759}.hum-ch .hum-warn{fill:#FF9500}.hum-ch .hum-bad{fill:#FF3B30}
+.hum-t-ok{color:#34C759}.hum-t-warn{color:#FF9500}.hum-t-bad{color:#FF3B30}.hum-tip{margin:8px 0 0;padding:8px 10px;border-radius:12px;font-size:14px;line-height:1.5}.hum-tip.ok{background:rgba(52,199,89,.14)}.hum-tip.warn{background:rgba(255,149,0,.14)}.hum-tip.bad{background:rgba(255,59,48,.13)}.hum-out{margin-top:10px}
 .im-bar{display:flex;height:12px;border-radius:6px;overflow:hidden;background:rgba(120,120,128,.15);margin-top:10px}.im-bar i{display:block;height:100%}.im-bar .ct{background:#34C759}.im-bar .sc{background:#0A84FF}.im-bar .out{background:#FF9500}
 .iv-ans button.ok{background:rgba(52,199,89,.22)!important}.iv-ans button.no{background:rgba(255,59,48,.2)!important}
 .rhy-play{margin:4px 0 10px;padding:14px;border:1px solid var(--line);border-radius:16px;background:var(--bg)}
@@ -1009,6 +1011,13 @@ body:not(.inst-piano) .fx-piano{display:none}body:not(.inst-fret) .fx-fret{displ
     <div class="card-head"><h2>악기 관리</h2><span class="hint" id="careSum"></span></div>
     <p class="hint" data-help="현·리드·헤드 같은 소모품은 연습 시간과 날짜로 닳아요. '오늘 했어요'를 누르면 그날부터 다시 세요. 기준은 흔히 권하는 대략적인 값이라 악기와 연주 습관에 따라 달라요.">마지막으로 바꾼 날부터 연습 시간과 날짜를 세서 알려 줘요.</p>
     <div class="list" id="careList"></div>
+  </div>
+  <div class="card" style="margin-top:12px" id="humCard">
+    <div class="card-head"><h2>악기 습도 지킴이</h2><span class="hint" id="humSum"></span></div>
+    <p class="hint" data-help="나무 악기는 습도가 40~60%일 때 가장 편해요. 너무 건조하면 앞판·지판이 갈라지거나 줄 높이가 낮아지고 페그가 헐거워져요. 너무 습하면 소리가 먹먹해지고 줄이 녹슬고 접착이 약해질 수 있어요. 방 습도계 숫자를 적으면 흐름을 보여 주고, 사는 곳 날씨(Open-Meteo 예보, 키 없음)로 오늘·내일 바깥 습도도 알려 줘요. 겨울에 난방을 켜면 실내는 바깥보다 훨씬 건조해져요.">방 습도를 적고, 바깥 날씨로 오늘 악기를 어떻게 지킬지 알려 줘요.</p>
+    <div class="row hum-in"><input type="number" id="humV" min="5" max="99" inputmode="numeric" placeholder="방 습도 %" aria-label="방 습도(%)"><button id="humAdd" class="primary">적기</button><span id="humNow" class="hint"></span></div>
+    <div id="humChart"></div>
+    <div id="humOut"></div>
   </div>
   <div class="card" style="margin-top:12px" id="oscCard">
     <div class="card-head"><h2>줄 풀림 점검</h2><span class="hint" id="oscSum"></span></div>
@@ -3665,6 +3674,49 @@ document.addEventListener('keydown',e=>{if(!RHY.on||e.code!=='Space'||/INPUT|SEL
 $('#rhyMode').onchange=()=>{if(RHY.on)rhyStop();const see=$('#rhyMode').value==='see';$('#rhyInfo').textContent='';
   $('#rhyHint').textContent=$('#rhyMode').value==='dict'?'한 마디 박 소리 뒤에 리듬을 들려줘요. 보기 4개 중 들은 것과 같은 악보를 골라요. 다시 들으면 점수가 조금 줄어요.':see?'소리 없이 악보만 보고 쳐요. 한 마디 박 소리를 들으며 읽고, 다음 마디에 악보대로 두드려요. 틀리면 정답 리듬을 들려줘요.':'한 마디 리듬을 듣고, 이어지는 마디에 똑같이 두드려요. 화면을 누르거나 스페이스바를 눌러요. 8문제, 갈수록 어려워져요.';rhyShow()};
 rhyShow();
+/* ---------- 악기 습도 지킴이: 방 습도 기록(vp.hum.log) + Open-Meteo 바깥 습도·기온 오늘/내일 → 악기 종류별 관리 한마디. vp.hum {loc{la,lo,n},at,d,log[{t,v}]} ---------- */
+const HUM_CITY=[['서울',37.57,126.98],['부산',35.18,129.08],['인천',37.46,126.71],['대구',35.87,128.6],['대전',36.35,127.38],['광주',35.16,126.85],['울산',35.54,129.31],['제주',33.5,126.53]];
+let humBusy=false;
+function humWood(){const k=careKind();return k==='flute'||k==='brass'?0:k==='drum'?1:2}
+function humTip(v,wood){if(v==null)return'';if(!wood)return v<30?'금속 악기라 습도 영향은 적지만, 입술·손이 건조하지 않게 물을 자주 마셔요.':v>70?'습하면 안쪽에 물기가 오래 남아요. 연주 뒤 물빼기와 닦기를 꼼꼼히 해요.':'금속 악기는 습도 걱정이 적어요.';
+  if(v<30)return wood>1?'너무 건조해요. 케이스 안에 악기용 가습기(댐핏 등)를 넣고, 연주하지 않을 땐 케이스에 넣어 두세요. 난방기·창가는 피해요.':'건조해요. 드럼 헤드가 팽팽해지고 나무 셸이 마를 수 있어요. 가습기를 켜 두세요.';
+  if(v<40)return wood>1?'조금 건조해요. 방 가습기를 켜거나 케이스 가습을 시작해요. 페그가 헐거워지는지 살펴요.':'조금 건조해요. 방 가습기를 켜 두면 좋아요.';
+  if(v<=60)return'딱 좋은 습도예요. 지금처럼 유지해요.';
+  if(v<=70)return wood>1?'조금 습해요. 케이스 가습기는 빼고, 연주 뒤 줄과 지판을 마른 천으로 닦아요.':'조금 습해요. 제습기나 환기를 해 주세요.';
+  return wood>1?'많이 습해요. 제습기를 켜고 케이스에 습기 제거제를 넣어요. 줄이 녹슬기 쉬우니 연주 뒤 꼭 닦아요.':'많이 습해요. 제습기를 켜고 금속 부분을 닦아 녹을 막아요.'}
+const humLv=v=>v==null?'':v<30?'bad':v<40||v>70?'warn':v<=60?'ok':'warn';
+function humChart(){const L=(LS.get('hum',{}).log||[]).slice(-14);if(L.length<2)return L.length?'':'';const W=300,H=86,x=i=>14+i*(W-28)/(L.length-1),y=v=>H-10-(Math.min(90,Math.max(10,v))-10)/80*(H-20);
+  return `<svg class="hum-ch" viewBox="0 0 ${W} ${H}" aria-label="방 습도 흐름"><rect x="0" y="${y(60)}" width="${W}" height="${y(40)-y(60)}" fill="rgba(52,199,89,.16)"/><text x="${W-4}" y="${y(60)-3}" text-anchor="end" font-size="9" fill="currentColor" opacity=".55">40~60%</text>
+    <polyline fill="none" stroke="currentColor" stroke-width="2" opacity=".8" points="${L.map((p,i)=>`${x(i).toFixed(1)},${y(p.v).toFixed(1)}`).join(' ')}"/>${L.map((p,i)=>`<circle cx="${x(i).toFixed(1)}" cy="${y(p.v).toFixed(1)}" r="3.2" class="hum-${humLv(p.v)}"><title>${new Date(p.t).toLocaleDateString('ko-KR',{month:'numeric',day:'numeric'})} ${p.v}%</title></circle>`).join('')}</svg>`}
+async function humFetch(force){const H=LS.get('hum',{});if(!H.loc||humBusy)return;if(!force&&H.d&&Date.now()-H.at<60*60e3)return;humBusy=true;
+  try{const f=await fetch(`https://api.open-meteo.com/v1/forecast?latitude=${H.loc.la.toFixed(2)}&longitude=${H.loc.lo.toFixed(2)}&timezone=auto&forecast_days=2&current=temperature_2m,relative_humidity_2m&daily=temperature_2m_min,temperature_2m_max&hourly=relative_humidity_2m`).then(r=>r.ok?r.json():Promise.reject(r.status));
+    const ht=f.hourly.time,hv=f.hourly.relative_humidity_2m,day=k=>{const a=hv.filter((v,i)=>ht[i].slice(0,10)===k&&v!=null);return a.length?{min:Math.min(...a),max:Math.max(...a)}:null};
+    const dd=f.daily&&f.daily.time||[];H.d={cur:f.current||{},days:dd.map((k,i)=>({k,tmin:f.daily.temperature_2m_min[i],tmax:f.daily.temperature_2m_max[i],h:day(k)}))};H.at=Date.now();H.err=0}catch(e){H.err=Date.now()}
+  LS.set('hum',H);humBusy=false;humShow()}
+function humShow(){const box=$('#humOut');if(!box)return;const H=LS.get('hum',{}),log=H.log||[],last=log[log.length-1],wood=humWood();
+  const ago=last?Math.round((Date.now()-last.t)/864e5):null;
+  $('#humNow').innerHTML=last?`<b class="hum-t-${humLv(last.v)}">${last.v}%</b> · ${ago<1?'오늘':ago+'일 전'}`:'';
+  $('#humSum').textContent=last?(humLv(last.v)==='ok'?'좋아요':last.v<40?'건조해요':'습해요'):'';
+  $('#humChart').innerHTML=humChart();
+  let out=last?`<p class="hum-tip ${humLv(last.v)}">${humTip(last.v,wood)}</p>`:'';
+  if(!H.loc)out+=`<div class="hint" style="margin-top:8px">바깥 습도도 같이 볼까요?</div><div class="row" style="flex-wrap:wrap;gap:6px;margin-top:6px"><button data-humg="1">내 위치</button>${HUM_CITY.map((c,i)=>`<button data-humc="${i}">${c[0]}</button>`).join('')}</div>`;
+  else if(!H.d)out+=`<p class="hint" style="margin-top:8px">${H.err?'날씨를 못 불러왔어요. <button data-humr="1">다시</button>':'바깥 날씨 불러오는 중…'}</p>`;
+  else{const c=H.d.cur,ds=H.d.days.slice(0,2),dry=ds.some(d=>d.h&&d.h.min<35),cold=ds.some(d=>d.tmin!=null&&d.tmin<5),wet=ds.some(d=>d.h&&d.h.min>75);
+    const adv=!wood?'':cold&&dry?'바깥이 춥고 건조해서 난방을 켜면 방은 30% 아래로 떨어지기 쉬워요. 케이스 가습을 해 두세요.':cold?'난방을 켜는 날은 방이 금방 건조해져요. 습도계를 자주 봐 주세요.':wet?'바깥이 아주 습해요. 창문은 닫고 제습기를 켜면 좋아요.':dry?'바깥이 건조해요. 방 습도를 한 번 확인해 보세요.':'';
+    out+=`<div class="hum-out"><div class="hint">${H.loc.n||'내 위치'} 바깥 · 지금 ${c.temperature_2m!=null?Math.round(c.temperature_2m)+'°':''} 습도 ${c.relative_humidity_2m!=null?c.relative_humidity_2m+'%':'-'}</div>
+      <div class="tiles" style="margin-top:6px">${ds.map((d,i)=>`<div class="tile"><b>${d.h?`${d.h.min}~${d.h.max}%`:'-'}</b><span>${i?'내일':'오늘'} 습도 · ${d.tmin!=null?Math.round(d.tmin):'-'}~${d.tmax!=null?Math.round(d.tmax):'-'}°</span></div>`).join('')}</div>
+      ${adv?`<p class="hint" style="margin-top:6px">${adv}</p>`:''}<div class="row" style="gap:6px;margin-top:6px"><button data-humr="1">새로 불러오기</button><button data-humx="1">위치 바꾸기</button></div></div>`}
+  box.innerHTML=out;humFetch(false)}
+function humSetLoc(loc){const H=LS.get('hum',{});H.loc=loc;H.d=null;H.at=0;H.err=0;LS.set('hum',H);humShow();humFetch(true)}
+$('#humAdd').onclick=()=>{const v=Math.round(+$('#humV').value);if(!(v>=5&&v<=99))return toast('습도는 5~99 사이 숫자로 적어 주세요');const H=LS.get('hum',{});H.log=H.log||[];const tk=todayKey(new Date());
+  const i=H.log.findIndex(p=>todayKey(new Date(p.t))===tk);if(i>=0)H.log[i]={t:Date.now(),v};else H.log.push({t:Date.now(),v});H.log=H.log.slice(-60);LS.set('hum',H);$('#humV').value='';toast(`방 습도 ${v}% 적었어요`);humShow()};
+$('#humV').addEventListener('keydown',e=>{if(e.key==='Enter')$('#humAdd').click()});
+$('#humOut').addEventListener('click',e=>{const c=e.target.closest('[data-humc]'),g=e.target.closest('[data-humg]'),r=e.target.closest('[data-humr]'),x=e.target.closest('[data-humx]');
+  if(c){const t=HUM_CITY[+c.dataset.humc];humSetLoc({la:t[1],lo:t[2],n:t[0]})}
+  else if(g){if(!navigator.geolocation)return toast('위치를 쓸 수 없어요. 도시를 골라 주세요');navigator.geolocation.getCurrentPosition(p=>humSetLoc({la:p.coords.latitude,lo:p.coords.longitude,n:'내 위치'}),()=>toast('위치를 못 받았어요. 도시를 골라 주세요'),{timeout:10000,maximumAge:6e5})}
+  else if(r)humFetch(true);else if(x){const H=LS.get('hum',{});delete H.loc;H.d=null;LS.set('hum',H);humShow()}});
+$('#instSel')&&$('#instSel').addEventListener('change',()=>setTimeout(humShow,0));
+humShow();window.__hum={tip:humTip,show:humShow};
 /* ---------- 악기 관리: 소모품마다 바꾼 날부터 연습 시간·날짜를 세서 알림. vp.care {악기:{항목:날짜}} ---------- */
 const CARE={str:[['strings','현 교체',120,180],['rehair','활털 갈기',200,365],['checkup','악기점 점검(브리지·사운드포스트)',0,365]],
   fret:[['strings','줄 교체',40,90],['neck','넥·줄 높이 점검',0,365]],reed:[['reed','리드 바꾸기',20,30],['swab','패드·몸통 점검',0,365]],
@@ -3906,7 +3958,7 @@ $('#toneBtn').onclick=()=>{if(TONE.on)return toneEnd(false);toneStart()};
 $('#instSel')&&$('#instSel').addEventListener('change',()=>setTimeout(()=>{if(TONE.on)toneEnd(false);toneShow()},0));toneShow();window.__tone=TONE;
 /* ---------- 조율 탭 갈래 고르기: 카드가 많아 조율·소리 / 귀 훈련 / 악보·이론 / 연주 기술로 걸러 보기(settings.tunerGrp). 숨은 카드로 이동하면 자동으로 '전체' ---------- */
 const TG_N={all:'전체',tune:'조율·소리',ear:'귀 훈련',read:'악보·이론',tech:'연주 기술'};
-const TG_MAP={toneCard:'tune',etCard:'tune',careCard:'tune',oscCard:'tune',rngCard:'tune',jiCard:'tune',hbCard:'tune',dsCard:'tune',sclCard:'tune',ladCard:'tech',ewCard:'ear',earCard:'ear',pmCard:'ear',imCard:'ear',ecCard:'ear',rmCard:'ear',rdCard:'ear',mdCard:'ear',cpCard:'ear',nrCard:'read',tmCard:'read',czCard:'read',nvCard:'read',svCard:'read',fgCard:'read',fbCard:'read',dynCard:'tech',atkCard:'tech',xcCard:'tech',lgCard:'tech',trlCard:'tech',vibCard:'tech',bowCard:'tech',shCard:'tech',hmCard:'tech'};
+const TG_MAP={toneCard:'tune',etCard:'tune',careCard:'tune',humCard:'tune',oscCard:'tune',rngCard:'tune',jiCard:'tune',hbCard:'tune',dsCard:'tune',sclCard:'tune',ladCard:'tech',ewCard:'ear',earCard:'ear',pmCard:'ear',imCard:'ear',ecCard:'ear',rmCard:'ear',rdCard:'ear',mdCard:'ear',cpCard:'ear',nrCard:'read',tmCard:'read',czCard:'read',nvCard:'read',svCard:'read',fgCard:'read',fbCard:'read',dynCard:'tech',atkCard:'tech',xcCard:'tech',lgCard:'tech',trlCard:'tech',vibCard:'tech',bowCard:'tech',shCard:'tech',hmCard:'tech'};
 function tgCards(){const sec=$('#tab-tuner');if(!sec)return [];return [...sec.children].filter(c=>c.classList.contains('card')&&!c.classList.contains('tuner')&&c.id!=='skCard').map(c=>{let g=TG_MAP[c.id];if(!g){const h=c.querySelector('h2');g=h&&/롱톤/.test(h.textContent)?'tech':'tune'}c.dataset.tg=g;return c})}
 function tgSet(g){if(!TG_N[g])g='all';settings.tunerGrp=g;saveSettings();tgApply()}
 /* 연습 찾기: 카드 제목·작은 제목(h3)·설명 글에 검색어가 있으면 갈래와 상관없이 보여 줘요. Enter면 처음 맞는 곳으로 */
