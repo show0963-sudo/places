@@ -906,6 +906,7 @@ function damageEnemy(e, amt, o = {}){
 // 넘치는 힘: 적을 쓰러뜨리고 남은 피해가 가장 가까운 적에게 별빛 줄기로 넘어가요(한 번만)
 const POISE_T = 0.8, POISE_K = 0.35; // 흔들림 없는 자세: 0.8초 멈추면 피해 +35%(겹치면 +60%)
 const SPLIT_N = 2, SPLIT_HP = 0.6, SPLIT_FAST = 4; // 쪼개지는 뼈 해골: 조각 2, 체력 60%, 4초 안에 모두 처치하면 깔끔
+const SWIFT_T = 25, SWIFT_HEAL = 0.08; // 신속 정리: 25초(겹치면 35초) 안에 방을 정리하면 체력 8% + 동전
 const FIRST_K = 0.5; // 선제 일격: 다치지 않은 적에게 첫 피해 +50%(겹치면 +80%)
 const MARK_R = 12, MARK_CD = 6, MARK_K = 1.5; // 사냥 표식: 12 안, 6초(겹치면 4.5초), 피해 ×1.8(겹치면 2.1)
 // 불씨: 불붙은 채 쓰러지면 EMBER_R 안 가장 가까운 안 타는 적에게 옮겨붙어요
@@ -1425,7 +1426,7 @@ function loadRoom(){
   ambient = new FX.Ambient(isl.id, arena.R);
   P.x = 0; P.z = arena.R - 4; P.face = Math.PI; P.vx = P.vz = P.kx = P.kz = 0; P.state = 'idle'; P.ch.obj.position.set(P.x, 0, P.z);
   E.camTarget.set(P.x, 0, P.z);
-  P.shieldUp = bl('shield') > 0 || setLv('guard') >= 5; P.braceUsed = false; P.tailT = bl('tail') ? 4 + bl('tail') * 2 : 0; r.hitThisRoom = false; roomCleared = false; roomActive = true; waveQueue = []; waveCd = 1.2; portal = null;
+  P.shieldUp = bl('shield') > 0 || setLv('guard') >= 5; P.braceUsed = false; P.tailT = bl('tail') ? 4 + bl('tail') * 2 : 0; r.hitThisRoom = false; r.roomT0 = r.time; roomCleared = false; roomActive = true; waveQueue = []; waveCd = 1.2; portal = null;
   UI.place(); UI.rooms();
   playMusic(kind === 'boss' ? 6 : isl.music);
   const title = r.diff === 'tower' ? `끝없는 탑 ${r.floor + 1}층` : (r.room === 0 ? isl.name : (kind === 'boss' ? '보스 방' : kind === 'elite' ? '정예 방' : kind === 'fork' ? '갈림길' : '전투 방'));
@@ -1504,6 +1505,7 @@ function clearRoom(){
   const r = G.run; roomCleared = true; roomActive = false; r.roomsCleared++;
   r.score += 200; if(!r.hitThisRoom){ r.score += 300; unlock('nohit'); floaters.add(P.x, 3, P.z, '노히트 +300', 'crit'); }
   if(bl('heal')) healPlayer(Math.round(P.maxHp * 0.12 * bl('heal')));
+  if(bl('swift') && r.roomT0 != null){ const dt = r.time - r.roomT0, lim = SWIFT_T + 10 * (bl('swift') - 1); if(dt <= lim){ healPlayer(Math.round(P.maxHp * SWIFT_HEAL)); dropCoins(P.x, P.z, Math.round(12 * r.stats.greed)); statAdd('swiftClears'); if((save.stats.swiftClears || 0) >= 20) unlock('swift20'); if(dt <= 12) unlock('swift12'); floaters.add(P.x, 3.4, P.z, '신속 정리! ' + dt.toFixed(1) + '초', 'crit'); } }
   sfx.clear(); banner('방 정리 완료!', r.hitThisRoom ? '' : '한 대도 안 맞았어요', 1.4);
   pickups.forEach(p => p.magnet = true);
   if(r.treasure){ r.treasure = false; r.richNext = true;
