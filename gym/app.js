@@ -746,6 +746,21 @@ function exploreCardHtml(xf){
     <div class="moves ex-pick">${picks.map(e => `<button class="mv" data-move="${e.k}"><span class="mi">${ico(e.g==='cardio'?'flame':e.g==='mobility'?'moves':'dumbbell')}</span><span class="grow"><b>${esc(e.n)}</b><small>${D.GROUPS[e.g]} · ${gs[e.g].t===0?'이 부위 첫 동작':'덜 해 본 부위'}</small></span>${DEMO.has(e.k)?'<span class="tag acc">3D 시범</span>':''}</button>`).join('')}</div>`:''}
   </div>`;
 }
+/* 오랜만이에요: 3번 넘게 했는데 21일 넘게 안 한 동작(지금 기구로 되고, 빼 둔 동작 제외)을 많이 한 순으로 */
+function exHist(){ const h={}; S.logs.forEach(l => (l.items||[]).forEach(it => { if(!it.k||!EXK[it.k]) return; if(!(it.sets||[]).some(x => x.done!==false && (+x.reps>0||+x.sec>0||+x.min>0))) return;
+  const o=h[it.k]||(h[it.k]={n:0,last:'',days:new Set()}); if(!o.days.has(l.date)){ o.days.add(l.date); o.n++; } if(l.date>o.last) o.last=l.date; })); return h; }
+function backCardHtml(){
+  const h=exHist(), td=today(), L=Object.entries(h).map(([k,o]) => ({k,e:EXK[k],n:o.n,last:o.last,ago:Math.round((parseYmd(td)-parseYmd(o.last))/864e5)}))
+    .filter(x => x.e && x.n>=3 && x.ago>=21 && x.e.t<=settings.tier && prefOf(x.k)>=0).sort((a,b) => b.n-a.n || b.ago-a.ago);
+  if(!L.length) return '';
+  const best=x => { if(x.e.w){ const v=bestE1(x.k); return v>0?`예전 1RM 약 ${Math.round(v)}kg`:''; } const r=bestReps(x.k); return r?`최고 ${r}${x.e.u==='sec'?'초':'회'}`:''; };
+  const sh=L.slice(0,5);
+  return `<div class="card bk-card"><div class="spread"><b>오랜만이에요</b><span class="small muted">${L.length}개 동작</span></div>
+    <p class="small" style="margin:6px 0 8px">자주 하다가 3주 넘게 쉰 동작이에요. 다시 할 때는 예전 무게의 80~90%로 가볍게 시작하면 금방 돌아와요.</p>
+    <div class="moves">${sh.map(x => `<button class="mv" data-move="${x.k}"><span class="mi">${ico(x.e.g==='cardio'?'flame':x.e.g==='mobility'?'moves':'dumbbell')}</span><span class="grow"><b>${esc(x.e.n)}</b><small>${x.n}번 했고 마지막 ${x.ago}일 전${best(x)?` · ${best(x)}`:''}</small></span><span class="tag">${D.GROUPS[x.e.g]}</span></button>`).join('')}</div>
+    ${L.length>5?`<p class="small muted" style="margin:6px 0 0">외 ${L.length-5}개</p>`:''}</div>`;
+}
+window.backCardHtml=backCardHtml;
 function nextTierHtml(xf){
   const t=settings.tier; if(t>=D.TIERS.length-1) return '';
   const nx=D.TIERS[t+1], add=D.EX.filter(e => e.t===t+1); if(!add.length) return '';
@@ -765,7 +780,7 @@ function renderMoves(){
   const xf=exFirsts(), anyLog=Object.keys(xf).length>0;
   const list=D.EX.filter(e => (S.moveG==='all'||e.g===S.moveG) && (!S.moveMine||e.t<=settings.tier) && (!q||e.n.includes(q)) && (!S.moveNew||!xf[e.k]) && (!S.moveFav||prefOf(e.k)>0));
   v.innerHTML = `<div class="hello"><h1>동작 안내</h1><p>동작 ${D.EX.length}개를 기구 단계별로 모았어요. 누르면 3D 시범과 순서, 주의할 점, 내 최고 기록이 보여요.</p></div>
-  ${exploreCardHtml(xf)}${nextTierHtml(xf)}
+  ${exploreCardHtml(xf)}${backCardHtml()}${nextTierHtml(xf)}
   <div class="card"><div class="toolbar"><input type="search" id="mq" placeholder="동작 이름 찾기" value="${esc(S.moveQ)}"><label class="chip ${S.moveMine?'on':''}" id="mine" data-tip="지금 운동방 기구(${esc(tierName())})로 할 수 있는 동작만 보여요."><span>내 기구로 되는 것만</span></label>${anyLog?`<label class="chip ${S.moveNew?'on':''}" id="mnew" data-tip="아직 한 번도 기록하지 않은 동작만 보여요."><span>안 해 본 것만</span></label>`:''}${Object.values(LS.get('pref',{})).some(x => x>0)?`<label class="chip ${S.moveFav?'on':''}" id="mfav" data-tip="자주 넣기로 고른 동작만 보여요."><span>⭐ 자주 넣기</span></label>`:''}</div>
     <div class="chips" style="margin-top:10px">${[['all','전체'],...Object.entries(D.GROUPS)].map(([k,n]) => `<button class="chip ${S.moveG===k?'on':''}" data-g="${k}">${n}</button>`).join('')}</div>
     <div class="moves">${list.map(e => { const b=bestE1(e.k); return `<button class="mv" data-move="${e.k}"><span class="mi">${ico(e.g==='cardio'?'flame':e.g==='mobility'?'moves':'dumbbell')}</span><span class="grow"><b>${esc(e.n)}</b><small>${D.GROUPS[e.g]} · ${D.TIERS[e.t].short}${b?` · 최고 ${Math.round(b)}kg`:''}</small></span>${prefOf(e.k)>0?'<span class="tag pf">⭐</span>':prefOf(e.k)<0?'<span class="tag">계획에서 뺌</span>':''}${anyLog&&!xf[e.k]&&e.t<=settings.tier?'<span class="tag new">처음</span>':''}${DEMO.has(e.k)?'<span class="tag acc">3D 시범</span>':''}${e.t>settings.tier?'<span class="tag">기구 필요</span>':''}</button>`; }).join('') || '<div class="empty"><b>맞는 동작이 없어요</b></div>'}</div></div>`;
