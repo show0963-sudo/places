@@ -1,0 +1,185 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<meta name="theme-color" content="#F2F2F7">
+<title>점화 궤도 | 게임방</title>
+<meta name="description" content="로켓을 골라 하늘에서 궤도까지 날아오르는 세로 슈팅. 액체·메탄·하이브리드·고체 연료와 소·중·대 기체, 연소가 움직임을 바꾸는 비행, 미사일 여섯 종, 여섯 구역과 보스, 무한 궤도 랭킹.">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<canvas id="cv"></canvas>
+
+<div class="hud" id="hud" hidden>
+  <div class="hud-top">
+    <div class="panel glass stat">
+      <div class="row"><b class="stg" id="hStage">발사장 해안</b><span class="pips" id="hArmor"></span></div>
+      <div class="row nums"><span><b id="hScore">0</b>점</span><span class="combo" id="hCombo"></span><span class="parts"><i class="ic g"></i><b id="hParts">0</b></span></div>
+    </div>
+    <button class="icon-btn glass" id="pauseBtn" aria-label="멈춤"><svg viewBox="0 0 24 24" fill="currentColor"><rect x="6" y="5" width="4" height="14" rx="1.5"/><rect x="14" y="5" width="4" height="14" rx="1.5"/></svg></button>
+  </div>
+  <div class="boss glass" id="bossBar" hidden><span id="bossName">보스</span><div class="bar"><i id="bossFill"></i></div></div>
+  <div class="warn" id="warn">경고 · 거대 반응 접근</div>
+</div>
+
+<div class="dock" id="dock" hidden>
+  <div class="mis" id="misIcons"></div>
+  <div class="skills">
+    <button class="sk boost" id="skBoost"><span class="ring"></span><b>부스트</b><em id="skBoostT"></em><kbd>Shift</kbd></button>
+    <button class="sk bomb" id="skBomb"><span class="ring"></span><b>폭탄</b><em id="skBombT">2</em><kbd>X</kbd></button>
+    <button class="sk over" id="skOver"><span class="ring"></span><b>과연소</b><em id="skOverT">0%</em><kbd>C</kbd></button>
+  </div>
+</div>
+<div class="toast glass" id="toast"></div>
+<div class="flashv" id="flashv"></div>
+
+<!-- 첫 화면 -->
+<section class="screen on" id="scrTitle">
+  <div class="title-wrap">
+    <div class="chips"><div class="chip glass"><i class="ic g"></i>부품 <b id="tParts">0</b><span class="sep"></span>구역 <b id="tStage">0/6</b></div></div>
+    <div class="logo">
+      <div class="eyebrow">게임방 9호작</div>
+      <h1>점화 궤도</h1>
+      <p>연료와 기체를 골라 바닷가 발사장에서 태양까지.<br>연소가 바뀌면 비행이 바뀌어요.</p>
+    </div>
+    <div class="menu">
+      <button class="btn primary big" id="playBtn">출격</button>
+      <div class="menu-row">
+        <button class="btn ghost" data-go="scrHangar">격납고</button>
+        <button class="btn ghost" data-go="scrRank">랭킹</button>
+      </div>
+      <div class="menu-row">
+        <button class="btn ghost" data-go="scrRecords">기록·업적</button>
+        <button class="btn ghost" data-go="scrSettings">설정</button>
+      </div>
+      <a class="btn link" href="../">게임방으로</a>
+    </div>
+  </div>
+</section>
+
+<!-- 구역 고르기 -->
+<section class="screen" id="scrMap">
+  <div class="sheet glass wide">
+    <div class="sheet-head"><button class="back" data-go="scrTitle" aria-label="뒤로"><svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg></button><h2>비행 경로</h2><button class="chip sm hangar-go" data-go="scrHangar" id="mapRocket">기체</button></div>
+    <div class="stage-list" id="stageList"></div>
+    <p class="desc keys">PC: 방향키·WASD 이동(관성 있어요) · <b>Shift</b>·스페이스 부스트 · <b>X</b> 폭탄 · <b>C</b> 과연소 · Esc 멈춤. 주포와 미사일은 저절로 쏴요.<br>폰: 화면 아무 데나 대고 끌면 기체가 따라와요. 오른쪽 아래 단추로 부스트·폭탄·과연소.</p>
+  </div>
+</section>
+
+<!-- 격납고 -->
+<section class="screen" id="scrHangar">
+  <div class="sheet glass wide hangar">
+    <div class="sheet-head"><button class="back" id="hangarBack" aria-label="뒤로"><svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg></button><h2>격납고</h2><div class="chip sm"><i class="ic g"></i><b id="hgParts">0</b></div></div>
+    <div class="tabs" id="hgTabs"><button data-t="ship" class="on">기체</button><button data-t="mis">미사일</button><button data-t="eng">엔진·정비</button></div>
+    <div class="hg-pane" id="hgShip">
+      <div class="ship-view">
+        <canvas id="pv" width="280" height="300"></canvas>
+        <div class="ship-info">
+          <b id="pvName">액체 · 중형</b>
+          <p class="desc" id="pvDesc"></p>
+          <div class="stats" id="pvStats"></div>
+        </div>
+      </div>
+      <div class="label">연료 · 연소 방식</div>
+      <div class="pick" id="fuelPick"></div>
+      <div class="label">크기</div>
+      <div class="pick three" id="sizePick"></div>
+    </div>
+    <div class="hg-pane" id="hgMis" hidden>
+      <div class="label">장착 칸 <span id="slotHint"></span></div>
+      <div class="slots" id="slotRow"></div>
+      <div class="label">미사일</div>
+      <div class="mis-list" id="misList"></div>
+    </div>
+    <div class="hg-pane" id="hgEng" hidden>
+      <p class="desc">부품으로 엔진과 기체를 다듬어요. 모든 로켓에 함께 적용돼요.</p>
+      <div class="up-list" id="upList"></div>
+    </div>
+    <button class="btn primary" id="hgGo">이 기체로 출격</button>
+  </div>
+</section>
+
+<!-- 멈춤 -->
+<section class="screen dim" id="scrPause">
+  <div class="sheet glass">
+    <h2>잠깐 쉬어요</h2>
+    <p class="desc" id="pauseInfo"></p>
+    <div id="pauseGoals"></div>
+    <button class="btn primary" id="resumeBtn">계속하기</button>
+    <div class="menu-row"><button class="btn ghost" id="pMusic">음악</button><button class="btn ghost" id="pSfx">효과음</button></div>
+    <button class="btn ghost" id="retryBtn">처음부터</button>
+    <button class="btn ghost" id="quitBtn">비행 경로로</button>
+  </div>
+</section>
+
+<!-- 결과 -->
+<section class="screen dim" id="scrEnd">
+  <div class="sheet glass">
+    <div class="eyebrow" id="endEyebrow">1구역</div>
+    <h2 id="endTitle">구역 돌파</h2>
+    <div class="score-line">점수 <b id="rScore">0</b></div>
+    <div class="results four">
+      <div><b id="rKills">0</b><span>격추</span></div>
+      <div><b id="rGraze">0</b><span>스치기</span></div>
+      <div><b id="rCombo">0</b><span>최고 연쇄</span></div>
+      <div><b id="rParts">0</b><span>부품</span></div>
+    </div>
+    <p class="desc story" id="endStory"></p>
+    <div id="endUnlock"></div>
+    <div id="rankSubmit"></div>
+    <button class="btn primary" id="nextBtn">다음 구역</button>
+    <div class="menu-row">
+      <button class="btn ghost" id="againBtn">다시 하기</button>
+      <button class="btn ghost" id="endHangar">격납고</button>
+    </div>
+    <button class="btn ghost" data-go="scrMap">비행 경로</button>
+  </div>
+</section>
+
+<!-- 랭킹 -->
+<section class="screen" id="scrRank">
+  <div class="sheet glass wide">
+    <div class="sheet-head"><button class="back" data-go="scrTitle" aria-label="뒤로"><svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg></button><h2>랭킹</h2></div>
+    <div id="rankBoard"></div>
+  </div>
+</section>
+
+<!-- 기록 -->
+<section class="screen" id="scrRecords">
+  <div class="sheet glass wide">
+    <div class="sheet-head"><button class="back" data-go="scrTitle" aria-label="뒤로"><svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg></button><h2>기록</h2></div>
+    <div class="rec-stats" id="recStats"></div>
+    <div class="label">업적 <span id="achCount"></span></div>
+    <div class="ach-list" id="achList"></div>
+  </div>
+</section>
+
+<!-- 설정 -->
+<section class="screen" id="scrSettings">
+  <div class="sheet glass">
+    <div class="sheet-head"><button class="back" data-go="scrTitle" aria-label="뒤로"><svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg></button><h2>설정</h2></div>
+    <div class="set-list">
+      <label class="set"><span>배경 음악</span><input type="checkbox" id="setMusic"><i></i></label>
+      <label class="set"><span>효과음</span><input type="checkbox" id="setSfx"><i></i></label>
+      <label class="set"><span>진동 (폰)</span><input type="checkbox" id="setVib"><i></i></label>
+      <label class="set"><span>화면 흔들림</span><input type="checkbox" id="setShake"><i></i></label>
+      <label class="set col"><span>끌기 감도 <b id="sensV">1.2</b></span><input type="range" id="setSens" min="0.8" max="2" step="0.1"></label>
+    </div>
+    <button class="btn ghost" id="qualityBtn">화질 처음으로</button>
+    <button class="btn ghost danger" id="resetBtn">기록 모두 지우기</button>
+  </div>
+</section>
+
+<script src="data.js"></script>
+<script src="../shared/autoq.js"></script>
+<script src="../shared/pausekit.js"></script>
+<script src="../shared/resultkit.js"></script>
+<script src="../shared/rank.js"></script>
+<script src="audio.js"></script>
+<script src="game.js"></script>
+<script src="../../shared/nook-rail.js" data-mode="float" defer></script>
+<script src="../shared/fullscreen.js"></script>
+</body>
+</html>
