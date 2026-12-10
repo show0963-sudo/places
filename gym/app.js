@@ -105,11 +105,14 @@ function todayType(){ // 이번 주 한 횟수를 기준으로 다음 날 종류
 }
 /* 오늘 컨디션(gym.cond {날짜:1 힘듦|2 보통|3 좋음}): 힘든 날은 세트 −1·무게 −10%·유산소 −20% */
 const condToday = () => (LS.get('cond',{})[today()]||0);
+/* 오늘만 운동 시간(gym.tmin {날짜:분}): 바쁜 날은 동작을 줄이고, 20분 이하면 세트도 하나 줄여요 */
+const tminToday = () => (LS.get('tmin',{})[today()]||0);
+const shortDay = () => { const m=tminToday(); return m && m<=20; };
 function rx(e){ // 세트와 목표
   const g=G(), L=lvl(), tired=condToday()===1;
-  if(e.u==='min') return {sets:1, target:Math.max(tired?8:10, Math.round((g.cardio||15)*(tired?.8:1))), unit:'분'};
+  if(e.u==='min') return {sets:1, target:Math.max(tired||shortDay()?8:10, Math.round((g.cardio||15)*(tired?.8:1)*(shortDay()?.6:1))), unit:'분'};
   if(e.p==='mob') return {sets:1, target:e.u==='sec'?40:10, unit:e.u==='sec'?'초':'회'};
-  const sets=clamp(g.sets+L.d-(tired?1:0), 2, 5);
+  const sets=clamp(g.sets+L.d-(tired?1:0)-(shortDay()&&!tired?1:0), 2, 5);
   if(e.u==='sec') return {sets, target:clamp(g.sec+L.d*10, 20, 60), unit:'초'};
   if(e.g==='core' || e.g==='cardio') return {sets, target:15, unit:'회'};
   return {sets, target:g.reps[1], lo:g.reps[0], unit:'회'};
@@ -128,8 +131,9 @@ function buildPlan(type, date=today()){
   if(g.mob && type!=='mob'){ [0,1].forEach(j => { const e=pickEx('mob', used, seed+j); if(e){ used.add(e.k); list.push({k:e.k, slot:'mob', i:95+j}); } }); }
   // 정한 시간에 맞추기: 뒤에서부터 빼되 첫 두 동작은 남겨요
   const total = () => list.reduce((a,x) => a+exMin(EXK[x.k], rx(EXK[x.k])), 0) + 5;
-  while(total() > settings.minutes && list.length > 3){ const idx = list.map((x,j)=>j).reverse().find(j => j>=2 && !list[j].fin) ; if(idx==null) break; list.splice(idx,1); }
-  return {type, name:day.n, items:list, min:Math.round(total())};
+  const lim = (date===today() && tminToday()) || settings.minutes, keep = lim<=15 ? 2 : 3;
+  while(total() > lim && list.length > keep){ const idx = list.map((x,j)=>j).reverse().find(j => j>=2 && (!list[j].fin || lim<=20)) ; if(idx==null) break; list.splice(idx,1); }
+  return {type, name:day.n, items:list, min:Math.round(total()), lim};
 }
 function lastSets(k){ for(let i=S.logs.length-1;i>=0;i--){ const it=S.logs[i].items.find(x => x.k===k && x.sets.some(s => s.done)); if(it) return it.sets.filter(s => s.done); } return null; }
 function suggestKg(e){ const ls=lastSets(e.k); if(!ls || !e.w) return ''; const r=rx(e), kg=Math.max(...ls.map(s => +s.kg||0)); if(!kg) return '';
@@ -177,6 +181,7 @@ function renderToday(){
     <div class="card">
       <div class="spread"><h2>${type?'오늘의 운동':'가벼운 스트레칭'} ${tip(`목표 "${G().n}", 수준 "${lvl().n}", 기구 "${tierName()}", 운동 시간 ${settings.minutes}분에 맞춰 골랐어요. 같은 주에는 같은 동작이 나오고, 지난번 기록을 보고 무게를 조금씩 올려 드려요.`)}</h2><span class="tag acc">${plan.min}분</span></div>
       ${condHtml()}
+      ${type?tminHtml(plan):''}
       ${loadTodayLine()}
       ${done.length?`<p class="small" style="margin:0 0 10px;color:var(--ok)">${ico('check')} 오늘 ${done.length}번 운동했어요. 더 해도 좋아요.</p>`:''}
       <ol class="plan">${plan.items.map((x,j) => { const e=EXK[x.k], r=rx(e), kg=suggestKg(e); return `<li><span class="pn">${j+1}</span><div class="grow"><b>${esc(e.n)}</b><small>${D.GROUPS[e.g]} · ${r.sets>1?`${r.sets}세트 × `:''}${r.lo?`${r.lo}~`:''}${r.target}${r.unit}${kg?` · ${kg}kg 추천${isDeload(x.k)||condToday()===1?' (가볍게)':''}`:''}${x.fin?' · 마무리':''}</small></div>
@@ -241,6 +246,7 @@ function bindRoutines(v, plan){
   $$('[data-rtgo]',v).forEach(b => b.onclick = () => { const r=S.routines.find(x => x.id===b.dataset.rtgo); if(!r) return; r.used=(r.used||0)+1; r.last=today(); saveRoutines(); startGuided(rtPlan(r), []); });
 }
 function bindPlanButtons(v){
+  $$('[data-tmin]',v).forEach(b => b.onclick = () => { const T=LS.get('tmin',{}), n=+b.dataset.tmin, t=today(); Object.keys(T).forEach(d => { if(d<t) delete T[d]; }); if(!n||T[t]===n) delete T[t]; else T[t]=n; LS.set('tmin', T); if(n) LS.set('tminN', (LS.get('tminN',0)||0)+1); renderToday(); });
   $$('[data-cond]',v).forEach(b => b.onclick = () => { const C=LS.get('cond',{}), n=+b.dataset.cond; if(C[today()]===n) delete C[today()]; else C[today()]=n; LS.set('cond', C); renderToday(); });
   $$('[data-move]',v).forEach(b => b.onclick = () => openMove(b.dataset.move));
   $$('[data-swap]',v).forEach(b => b.onclick = () => { const cur=b.dataset.k, sl=b.dataset.slot, c=D.EX.filter(e => e.p===sl && e.t<=settings.tier && e.k!==cur);
@@ -1534,6 +1540,9 @@ function loadCardHtml(){ const cur=acwr(), z=acwrZone(cur.r), weeks=[7,6,5,4,3,2
     <p class="small" style="margin:10px 0 6px"><b>${cur.r==null?'-':cur.r.toFixed(2)}</b> · 최근 7일 ${cur.acute}분 / 4주 주 평균 ${cur.chronic}분</p>
     <p class="small muted" style="margin:0">${esc(msg)}</p>
     ${pts?`<svg class="ld-svg" viewBox="0 0 ${W} ${H}" preserveAspectRatio="none" aria-label="8주 훈련 부하 흐름"><rect x="0" y="${y(1.3)}" width="${W}" height="${y(.8)-y(1.3)}" class="ld-ok"/><polyline points="${pts}"/>${weeks.map((r,i) => r==null?'':`<circle cx="${x(i).toFixed(1)}" cy="${y(r).toFixed(1)}" r="${i===7?4:2.5}" class="${acwrZone(r).k}"><title>${r.toFixed(2)}</title></circle>`).join('')}</svg><small class="muted">8주 흐름 · 초록 띠가 알맞은 범위</small>`:''}</div>`; }
+function tminHtml(plan){ const m=tminToday(), O=[15,20,30,45,60].filter(x => x!==settings.minutes);
+  return `<div class="cond tmin"><span class="small muted">오늘 시간</span><div class="chips"><button class="chip ${!m?'on':''}" data-tmin="0">평소 ${settings.minutes}분</button>${O.map(x => `<button class="chip ${m===x?'on':''}" data-tmin="${x}">${x}분</button>`).join('')}</div></div>
+    ${m?`<p class="small cond-msg">${m<settings.minutes?`오늘은 ${m}분만 해요. 뒤쪽 동작을 덜어 ${plan.items.length}개로 줄였어요${shortDay()&&G().sets+lvl().d>2&&condToday()!==1?'. 세트도 하나씩 줄였어요':''}${shortDay()&&plan.items.some(x => EXK[x.k].u==='min')?'. 유산소는 짧게 했어요':''}. 내일은 다시 평소대로예요.`:`오늘은 ${m}분 여유가 있어요. 평소 동작을 그대로 하고, 시간이 남으면 마지막 세트에 한두 개 더 도전해 봐요.`}</p>`:''}`; }
 function condHtml(){ const c=condToday(), O=[[1,'😫','힘들어요'],[2,'🙂','보통'],[3,'💪','좋아요']];
   return `<div class="cond"><span class="small muted">오늘 컨디션</span><div class="chips">${O.map(([v,i,n]) => `<button class="chip ${c===v?'on':''}" data-cond="${v}">${i} ${n}</button>`).join('')}</div></div>
     ${c===1?'<p class="small cond-msg">가볍게 하는 날이에요. 세트를 하나 줄이고(최소 2세트) 추천 무게·유산소 시간을 낮췄어요. 끝까지 하는 것만으로 충분해요.</p>':c===3?'<p class="small cond-msg good">컨디션 좋은 날이에요! 마지막 세트에서 한두 개 더 도전해 봐요.</p>':''}`; }
