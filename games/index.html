@@ -712,6 +712,8 @@ h3{font-size:17px;margin:30px 4px 12px}
       {g:'string-echo', t:'카덴차 표지에 1번 닿기', m:st('stringecho.v1', 'cadenzas'), n:1},
       {g:'ink-garden', t:'튕김 얼룩의 공 피하기 3번', m:st('inkgarden.v2', 'bouncerDodge'), n:3},
       {g:'metronome', t:'연 음표 완벽으로 2번 띄우기', m:st('metrorun.v1', 'kiteNotes'), n:2},
+      {g:'workshop', t:'집게 작업등으로 외톨이 적 10번 때리기', m:st('workshop.v1', 'lampHits'), n:10},
+      {g:'one-stroke', t:'구불구불 길로 방 1곳 정리하기', m:st('onestroke.v1', 'zigRooms'), n:1},
       {g:'string-echo', t:'오스티나토 딱정벌레의 음표 셋 다 넘기 1번', m:st('stringecho.v1', 'ostDodge'), n:1},
       {g:'one-stroke', t:'처음부터 다시 3번 넘게 하고도 방 1개 끝내기', m:st('onestroke.v1', 'grits'), n:1},
       {g:'string-echo', t:'높은음자리표 자석 2번 밟기', m:st('stringecho.v1', 'clefs'), n:2},
@@ -1004,6 +1006,8 @@ h3{font-size:17px;margin:30px 4px 12px}
       {g:'string-echo', t:'카덴차가 켜진 채 고음 화살 15번 쏘기', m:st('stringecho.v1', 'cadShots'), n:15},
       {g:'ink-garden', t:'튕김 얼룩 8마리 물리치기', m:st('inkgarden.v2', 'bouncers'), n:8},
       {g:'metronome', t:'연 음표로 5,000점 모으기', m:st('metrorun.v1', 'kitePts'), n:5000},
+      {g:'workshop', t:'집게 작업등으로 외톨이 적 10마리 쓰러뜨리기', m:st('workshop.v1', 'lampKills'), n:10},
+      {g:'one-stroke', t:'구불구불 길로 방 3곳 정리하기', m:st('onestroke.v1', 'zigRooms'), n:3},
       {g:'string-echo', t:'오스티나토 딱정벌레 5마리 쓰러뜨리기', m:st('stringecho.v1', 'osts'), n:5},
       {g:'one-stroke', t:'끈기로 방 3개 끝내기', m:st('onestroke.v1', 'grits'), n:3},
       {g:'one-stroke', t:'먼지 다시 쌓인 방 6개 털기', m:st('onestroke.v1', 'dustRooms'), n:6},
@@ -1331,6 +1335,8 @@ h3{font-size:17px;margin:30px 4px 12px}
   (function(){
     const box = document.getElementById('news'); if(!box) return;
     const NEWS = [
+      {id:551, g:'workshop', ic:'💡', t:'새 부적: 집게 작업등', d:'둘레 2칸 안에 다른 적이 없는 외톨이 적에게 30% 더 세게 들어가요. 무리에서 떨어진 적부터 하나씩 비춰 잡아 보세요.'},
+      {id:550, g:'one-stroke', ic:'🐍', t:'새 기록: 구불구불 길', d:'걸음마다 방향을 바꿔 6번 넘게 연달아 꺾은 계단 길로 정리하면 방마다 한 번 기록돼요. 3방마다 힌트 +1. 쭉 뻗은 길과 반대예요.'},
       {id:549, g:'metronome', ic:'🪁', t:'새 음표: 연 음표', d:'분홍 연이 달린 음표예요. 체력이 80 넘을 때 완벽으로 띄우면 800점, 체력이 가득하면 1,400점까지 올라가요. 체력이 낮으면 100점뿐이에요.'},
       {id:548, g:'ink-garden', ic:'🏓', t:'새 적: 튕김 얼룩', d:'내 둘레에 청록 점선 상자를 그린 뒤 공을 던져요. 공은 상자 벽에 네 번 튕기며 날아다녀요. 상자 밖으로 빠져나가면 안전해요.'},
       {id:547, g:'string-echo', ic:'🎻', t:'새 장치: 카덴차 표지', d:'분홍 𝄒 카덴차 표지에 닿으면 8초 동안 E현 고음 화살을 두 배 빨리 쏠 수 있어요. 멀리 있는 적을 연달아 맞혀 보세요.'},
