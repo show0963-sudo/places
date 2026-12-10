@@ -68,6 +68,7 @@ const ICON = {
   spyglass:'<path d="M3 15l11-6 2 4-11 6z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/><path d="M15 8.5l4-2 1.5 3-4 2M8 18l-1 3M10 17l2 4" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>',
   starch:'<rect x="5" y="4" width="14" height="16" rx="1.5" fill="none" stroke="currentColor" stroke-width="2"/><path d="M8 9h8M8 13h8" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" opacity=".6"/><path d="M17 2l1 2 2 1-2 1-1 2-1-2-2-1 2-1z" fill="currentColor"/>',
   comb:'<path d="M4 7h16v4H4z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/><path d="M6 11v7M9 11v7M12 11v7M15 11v7M18 11v7" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>',
+  crumple:'<path d="M5 6l5-2 4 3 5-1-1 6 2 5-6 2-4-2-5 1 1-6z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/><path d="M10 4l1 6-6 2M14 7l-3 3 4 4M18 12l-7-2" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"/>',
   dew:'<path d="M12 3c3 5 6 8 6 12a6 6 0 0 1-12 0c0-4 3-7 6-12z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/><path d="M9.5 15a2.5 2.5 0 0 0 2.5 2.5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>',
   tally:'<path d="M5 5h14M12 5v14M12 12h5M7 11v8M4 19h16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>',
   fresh:'<path d="M6 3h9l4 4v14H6z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/><path d="M15 3v4h4" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/><path d="M10 12l1.2 2.4L14 15l-2.8.6L10 18l-1.2-2.4L6 15l2.8-.6z" fill="currentColor" opacity=".7"/>',
@@ -161,6 +162,7 @@ const PASSIVES = {
   spyglass:{name:'망원경', desc:'멀리(220 넘게) 있는 얼룩에게 주는 피해 +14%, 레벨마다 +6% · 멀리서 지운 얼룩은 가끔 조각을 하나 더 떨어뜨려요'},
   starch:{name:'풀 먹인 종이', desc:'내 체력이 90% 넘게 남아 있으면 모든 공격 피해 +18%, 레벨마다 +6% · 맞지 않고 싸우는 손을 위한 빳빳한 보조'},
   comb:{name:'참빗', desc:'둘레(150 안)에 얼룩이 많을수록 세져요. 한 마리마다 피해 +3%, 레벨마다 +1% (최대 8마리) · 얼룩 떼 한가운데서 빗질하는 손을 위한 보조'},
+  crumple:{name:'구김 종이', desc:'맞으면 종이가 구겨지며 독이 올라 3초 동안 모든 공격 피해 +25%, 레벨마다 +8% · 맞고 나서 바로 되갚는 손을 위한 보조'},
   dew:{name:'아침 이슬', desc:'조각을 주우면 2초 동안 모든 공격 피해 +20%, 레벨마다 +6% · 주울 때마다 다시 2초 · 조각을 쓸어 담으며 싸우는 손을 위한 보조'},
   tally:{name:'바를 정', desc:'때릴 때마다 正 자를 한 획씩 긋고, 다섯 번째 획마다 그 한 방이 피해 ×1.65(레벨마다 +0.15) · 꾸준히 몰아치는 손을 위한 셈 보조'},
   fresh:{name:'새 종이', desc:'아직 한 번도 안 맞은(체력이 가득한) 얼룩에게 주는 피해 +20%, 레벨마다 +7% · 첫 획 한 번에 지우면 조각이 반짝 피어나요'},
@@ -235,6 +237,8 @@ const ACH = [
   {id:'starchKill', name:'구김 없는 판', desc:'한 판에 풀 먹인 종이로 얼룩 200마리를 지워요', ink:80},
   {id:'comb600', name:'촘촘한 빗질', desc:'참빗이 6마리 이상 둘러싸인 채 누적 600번 때려요', ink:60},
   {id:'combKill', name:'한가운데서', desc:'한 판에 참빗이 8마리 꽉 찬 채 얼룩 80마리를 지워요', ink:80},
+  {id:'crumple400', name:'구겨져도 꿋꿋', desc:'구김 종이가 켜진 채 누적 400번 때려요', ink:60},
+  {id:'crumpleKill', name:'구김 반격', desc:'한 판에 구김 종이가 켜진 채 얼룩 50마리를 지워요', ink:80},
   {id:'dew500', name:'이슬 맺힌 붓', desc:'아침 이슬이 켜진 채 누적 500번 때려요', ink:60},
   {id:'dewKill', name:'이슬 머금은 정원', desc:'한 판에 아침 이슬이 켜진 채 얼룩 120마리를 지워요', ink:80},
   {id:'tally300', name:'正正正', desc:'바를 정 다섯째 획으로 누적 300번 때려요', ink:60},
@@ -469,6 +473,8 @@ const SKILL = {
 };
 const COMB_R = 150, COMB_MAX = 8, COMB_K0 = .02; // 참빗: 둘레 150 안 얼룩 한 마리마다 피해 +(2+1×레벨)% (최대 8마리)
 function combN(){ if(P.combAt !== time){ P.combAt = time; let n = 0; const r2 = COMB_R * COMB_R; for(const o of enemies){ if(o.dead) continue; const dx = o.x - P.x, dy = o.y - P.y; if(dx * dx + dy * dy < r2 && ++n >= COMB_MAX) break; } P.combN = n; } return P.combN; }
+const CRUMPLE_T = 3, CRUMPLE_K0 = .17; // 구김 종이: 맞은 뒤 3초 동안 피해 +(17+8×레벨)%
+const crumpleOn = () => P.p && P.p.crumple && P.crumpleT > 0;
 const DEW_T = 2, DEW_K0 = .14; // 아침 이슬: 조각 주운 뒤 2초 동안 피해 +(14+6×레벨)%
 const dewOn = () => P.p && P.p.dew && P.dewT > 0;
 const QUILL_T = 1.5, QUILL_K0 = .17; // 깃털 펜: 대시 뒤 1.5초 동안 피해 +(17+8×레벨)%
@@ -806,6 +812,7 @@ function damage(e, amt, kx, ky, src){
   amt *= P.dmgMul * (crit ? 2 : 1) * (src === 'pen' && CH.id === 'blue' ? 1.1 : 1);
   if(flowbOn()){ amt *= 1 + Math.min(P.flowN, FLOWB_CAP0 + 5 * P.p.flowb) / 100; if(P.flowN >= 5){ save.stats.flowHits = (save.stats.flowHits || 0) + 1; } }
   if(P.p && P.p.comb){ const n = combN(); if(n){ amt *= 1 + n * (COMB_K0 + .01 * P.p.comb); if(n >= 6){ save.stats.combHits = (save.stats.combHits || 0) + 1; if(save.stats.combHits >= 600) grantAch('comb600'); } if(n >= COMB_MAX) e.combAt = time; } }
+  if(crumpleOn()){ amt *= 1 + CRUMPLE_K0 + .08 * P.p.crumple; e.crumpleAt = time; save.stats.crumpleHits = (save.stats.crumpleHits || 0) + 1; if(save.stats.crumpleHits >= 400) grantAch('crumple400'); }
   if(dewOn()){ amt *= 1 + DEW_K0 + .06 * P.p.dew; e.dewAt = time; save.stats.dewHits = (save.stats.dewHits || 0) + 1; if(save.stats.dewHits >= 500) grantAch('dew500'); }
   if(quillOn()){ amt *= 1 + QUILL_K0 + .08 * P.p.quill; e.quillAt = time; save.stats.quillHits = (save.stats.quillHits || 0) + 1; if(save.stats.quillHits >= 500) grantAch('quill500'); }
   if(P.p && P.p.period && e.maxHp && e.hp < e.maxHp * PERIOD_LOW){ amt *= 1.2 + .08 * P.p.period; e.perAt = time; save.stats.periodHits = (save.stats.periodHits || 0) + 1; if(save.stats.periodHits >= 600) grantAch('period600'); }
@@ -882,6 +889,7 @@ function killEnemy(e){
   puff(e.x, e.y, e.col, e.boss ? 60 : e.elite ? 26 : 7, e.boss ? 400 : 170);
   if(Math.random() < (e.elite || e.boss ? 1 : .55)) bloom(e.x, e.y, e.elite || e.boss);
   if(P.p && P.p.comb && e.combAt > time - .3){ run.combKills = (run.combKills || 0) + 1; save.stats.combKills = (save.stats.combKills || 0) + 1; if(run.combKills >= 80) grantAch('combKill'); }
+  if(e.crumpleAt > time - .3 && crumpleOn()){ run.crumpleKills = (run.crumpleKills || 0) + 1; save.stats.crumpleKills = (save.stats.crumpleKills || 0) + 1; if(run.crumpleKills >= 50) grantAch('crumpleKill'); }
   if(P.p && P.p.dew && e.dewAt > time - .3 && dewOn()){ run.dewKills = (run.dewKills || 0) + 1; save.stats.dewKills = (save.stats.dewKills || 0) + 1; if(run.dewKills >= 120) grantAch('dewKill'); }
   if(P.p && P.p.quill && e.quillAt > time - .3 && quillOn()){ run.quillKills = (run.quillKills || 0) + 1; save.stats.quillKills = (save.stats.quillKills || 0) + 1; if(run.quillKills >= 60) grantAch('quillKill'); }
   if(P.p && P.p.starch && e.starchAt > time - .3){ run.starchKills = (run.starchKills || 0) + 1; save.stats.starchKills = (save.stats.starchKills || 0) + 1; if(run.starchKills >= 200) grantAch('starchKill'); }
@@ -979,6 +987,7 @@ function hurtPlayer(dmg){
     return; }
   dmg *= Math.pow(.92, P.p.umbrella || 0);
   P.hp -= dmg; P.inv = .6; lastHitAt = time;
+  if(P.p.crumple && P.hp > 0){ if(!(P.crumpleT > 0)) save.stats.crumples = (save.stats.crumples || 0) + 1; P.crumpleT = CRUMPLE_T; texts.push({x:P.x, y:P.y - 46, v:'구김! 반격', t:.7}); }
   if(P.p.bookmark && P.hp < P.maxHp * BM_LOW && (P.bmCd || 0) <= 0){ const lv = P.p.bookmark; P.hp = Math.max(0, P.hp) + P.maxHp * (.2 + .05 * lv); P.inv = 1.5; P.bmCd = BM_CD0 - 12 * lv; // 책갈피: 위험할 때 한 번 버텨요
     bfx.push({ring:true, x:P.x, y:P.y, t:0, max:.5, r:160, col:'#E0352B', w:5}); texts.push({x:P.x, y:P.y - 40, v:'책갈피!', t:1, crit:true}); sfx('evo');
     for(const e of enemies){ if(e.dead || e.boss) continue; const dx = e.x - P.x, dy = e.y - P.y, d = Math.hypot(dx, dy) || 1; if(d < 160){ e.kx += dx / d * 600; e.ky += dy / d * 600; } }
@@ -1793,6 +1802,7 @@ function updateProjectiles(dt){
   if(P.hgT > 0) P.hgT -= dt;
   if(P.quillT > 0) P.quillT -= dt;
   if(P.dewT > 0) P.dewT -= dt;
+  if(P.crumpleT > 0) P.crumpleT -= dt;
   if(P.p.blotter){ P.blotCd = (P.blotCd || 0) - dt; if(P.blotCd <= 0){ const lv = P.p.blotter, R = blotR(); let n = 0;
     for(const s of eshots){ if(s.t > 0 && (s.x - P.x) ** 2 + (s.y - P.y) ** 2 < R * R){ s.t = 0; n++; parts.push({x:s.x, y:s.y, vx:(P.x - s.x) * 3, vy:(P.y - s.y) * 3, r:3, t:.3, col:'#C9B48A'}); } }
     if(n){ P.blotCd = BLOT_CD0 - lv * .6; P.hp = Math.min(P.maxHp, P.hp + n * (.6 + lv * .2)); bfx.push({ring:true, x:P.x, y:P.y, t:0, max:.35, r:R, col:'#B89A62', w:4}); texts.push({x:P.x, y:P.y - 34, v:'압지 흡수 ×' + n, t:.8});
@@ -2305,6 +2315,7 @@ function draw(){
   if(P.p && P.p.spyglass){ ctx.save(); ctx.strokeStyle = TH === 'night' ? 'rgba(170,200,255,.16)' : 'rgba(60,90,160,.12)'; ctx.lineWidth = 1.5; ctx.setLineDash([3, 9]); ctx.lineDashOffset = -time * 12; ctx.beginPath(); ctx.arc(P.x, P.y, SPY_R, 0, TAU); ctx.stroke(); ctx.setLineDash([]); ctx.restore(); }
   if(P.p && P.p.lamp){ ctx.save(); const R = lampR(), g = ctx.createRadialGradient(P.x, P.y - 20, 10, P.x, P.y, R); g.addColorStop(0, TH === 'night' ? 'rgba(255,214,120,.16)' : 'rgba(255,196,80,.12)'); g.addColorStop(.75, TH === 'night' ? 'rgba(255,214,120,.06)' : 'rgba(255,196,80,.04)'); g.addColorStop(1, 'rgba(255,196,80,0)'); ctx.fillStyle = g; ctx.beginPath(); ctx.arc(P.x, P.y, R, 0, TAU); ctx.fill(); ctx.restore(); }
   if(P.p && P.p.comb && state === 'play'){ const n = combN(); if(n >= 2){ ctx.save(); ctx.strokeStyle = TH === 'night' ? '#E8D2A8' : '#8A6A3A'; ctx.globalAlpha = .25 + .07 * n; ctx.lineWidth = 2; ctx.lineCap = 'round'; const w = 18, y = P.y - P.r - 16; ctx.beginPath(); ctx.moveTo(P.x - w / 2, y); ctx.lineTo(P.x + w / 2, y); for(let i = 0; i < n; i++){ const x = P.x - w / 2 + (i + .5) * w / COMB_MAX; ctx.moveTo(x, y); ctx.lineTo(x, y + 6); } ctx.stroke(); ctx.restore(); } }
+  if(crumpleOn()){ ctx.save(); const k = P.crumpleT / CRUMPLE_T; ctx.globalAlpha = .3 + .5 * k; ctx.strokeStyle = TH === 'night' ? '#FFB38A' : '#C2542B'; ctx.lineWidth = 2; ctx.lineJoin = 'round'; ctx.beginPath(); for(let i = 0; i <= 10; i++){ const a = time * 1.5 + i * TAU / 10, rr = P.r + 6 + (i % 2 ? 5 : 0) + Math.sin(time * 9 + i) * 1.5; const x = P.x + Math.cos(a) * rr, y = P.y + Math.sin(a) * rr; if(i) ctx.lineTo(x, y); else ctx.moveTo(x, y); } ctx.stroke(); ctx.restore(); }
   if(dewOn()){ ctx.save(); const k = P.dewT / DEW_T; ctx.globalAlpha = .35 + .5 * k; ctx.fillStyle = TH === 'night' ? '#9FE3FF' : '#4FB6E8'; for(let i = 0; i < 3; i++){ const a = time * 2.2 + i * TAU / 3, x = P.x + Math.cos(a) * (P.r + 9), y = P.y + Math.sin(a) * (P.r + 9); ctx.beginPath(); ctx.moveTo(x, y - 5); ctx.quadraticCurveTo(x + 3.5, y + 1, x, y + 3); ctx.quadraticCurveTo(x - 3.5, y + 1, x, y - 5); ctx.fill(); } ctx.restore(); }
   if(quillOn()){ ctx.save(); const k = P.quillT / QUILL_T, a = time * 5; ctx.translate(P.x + Math.cos(a) * (P.r + 10), P.y - P.r - 6 + Math.sin(a) * 4); ctx.rotate(-.7); ctx.globalAlpha = .45 + .55 * k; ctx.fillStyle = TH === 'night' ? '#E8E0FF' : '#5B4FC9'; ctx.beginPath(); ctx.ellipse(0, 0, 3.2, 10, 0, 0, TAU); ctx.fill(); ctx.strokeStyle = TH === 'night' ? '#9D8CFF' : '#FFFFFF'; ctx.lineWidth = 1; ctx.beginPath(); ctx.moveTo(0, -9); ctx.lineTo(0, 11); ctx.stroke(); ctx.restore(); }
   if(wingOn()){ ctx.save(); const fl = Math.sin(time * 14) * .35, wy = P.y - P.r * .2; ctx.fillStyle = 'rgba(255,255,255,.92)'; ctx.strokeStyle = 'rgba(120,130,150,.8)'; ctx.lineWidth = 1.4; for(const sd of [-1, 1]){ ctx.save(); ctx.translate(P.x + sd * P.r * .55, wy); ctx.rotate(sd * (-.5 + fl)); ctx.beginPath(); ctx.moveTo(0, 0); ctx.lineTo(sd * P.r * 1.3, -P.r * .9); ctx.lineTo(sd * P.r * 1.1, P.r * .1); ctx.closePath(); ctx.fill(); ctx.stroke(); ctx.beginPath(); ctx.moveTo(0, 0); ctx.lineTo(sd * P.r * 1.2, -P.r * .4); ctx.stroke(); ctx.restore(); } ctx.restore(); }
