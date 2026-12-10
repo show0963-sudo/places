@@ -41,6 +41,7 @@ const B = {
   pauldron: (k) => { const out = []; const m = M(k.c || 0x8a8a96, { metalness: k.metal ? 0.6 : 0.05, roughness: k.metal ? 0.35 : 0.8 });
     for(const sd of [-1, 1]){ const b = 'chest'; const g = new THREE.Group(); g.position.set(sd * 0.36, 0.1, 0); g.rotation.set(0, 0, -sd * 0.55); g.add(mesh(new THREE.SphereGeometry(0.22, 10, 6, 0, Math.PI * 2, 0, Math.PI / 2), m, 0, 0, 0, 0, 0, 0, [1.05, 0.85, 1.15])); g.add(mesh(new THREE.TorusGeometry(0.21, 0.035, 6, 16), M(k.c2 || 0xd8b060, { metalness: 0.6, roughness: 0.3 }), 0, 0.01, 0, Math.PI / 2, 0, 0, [1.05, 1.15, 1]));
       if(k.spikes) for(let i = 0; i < 3; i++) g.add(mesh(new THREE.ConeGeometry(0.05, 0.22, 5), M(k.c2 || 0xd8d0f0, { metalness: 0.5 }), (i - 1) * 0.1, 0.22, 0, 0, 0, (i - 1) * -0.4));
+      if(k.big){ g.scale.setScalar(1.35); g.position.set(sd * 0.42, 0.14, 0.02); }
       out.push({ bone: b, obj: g }); } return out; },
   // 머리띠: 이마를 두르는 가는 관과 보석
   circlet: (k) => { const g = new THREE.Group(); const m = M(k.c || 0xd8c070, { metalness: 0.7, roughness: 0.3 });
@@ -241,6 +242,12 @@ const B = {
     const sparks = []; for(let i = 0; i < 3; i++){ const sp = mesh(new THREE.OctahedronGeometry(0.03), glowM(k.c2 || 0xffb060), 0, -0.3, 0); sw.add(sp); sparks.push(sp); }
     g.position.set(0.46, 0.12, 0.16); g.scale.setScalar(1.5); g.userData.efx = t => { sw.rotation.z = Math.sin(t * 2.2) * 0.4; fire.scale.setScalar(1 + Math.sin(t * 9) * 0.2); sparks.forEach((sp, i) => { const p = (t * 0.7 + i / 3) % 1; sp.position.set(Math.sin(t + i * 2) * 0.05, -0.32 + p * 0.45, 0); sp.scale.setScalar(1 - p); }); };
     return { bone: 'hips', obj: g, glint: true }; },
+  // 불꽃 머리칼: 머리 위로 일렁이며 타오르는 불꽃 다발(안쪽 노랑·바깥 주홍)
+  flamehair: (k) => { const g = new THREE.Group(); const fl = [];
+    for(let i = 0; i < 7; i++){ const a = i / 7 * Math.PI * 2; const r = i ? 0.3 : 0; const h = i ? 0.45 + (i % 3) * 0.1 : 0.75;
+      const f = new THREE.Group(); f.position.set(Math.sin(a) * r, 0.78, Math.cos(a) * r - 0.05); f.rotation.set(Math.cos(a) * 0.35, 0, -Math.sin(a) * 0.35);
+      f.add(mesh(new THREE.ConeGeometry(0.16, h, 6), glowM(k.c || 0xff6a1a), 0, h / 2, 0)); f.add(mesh(new THREE.ConeGeometry(0.08, h * 0.6, 5), glowM(k.c2 || 0xffd060), 0, h * 0.32, 0.03)); g.add(f); fl.push(f); }
+    g.userData.efx = t => { fl.forEach((f, i) => { f.scale.set(1, 0.85 + Math.sin(t * 10 + i * 1.7) * 0.2, 1); f.children[0].rotation.y = t * 3 + i; }); }; return { bone: 'head', obj: g, glint: true }; },
 };
 
 export function addKit(root, wrap, kit, glints){
