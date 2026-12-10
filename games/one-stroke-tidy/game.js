@@ -638,6 +638,7 @@ function win(){
     addBig(id);
     addSpeed(secs);
     addS3(stars);
+    addStarUp(prev, stars);
     if(save.fav && save.fav[id]){ save.stats.favReplays = (save.stats.favReplays || 0) + 1; if(save.stats.favReplays >= 10) grant('favReplay10'); unlockedNow.push(`♥ 즐겨찾는 방을 또 정리했어요 (${save.stats.favReplays}번째)`); }
     if(!(cur.wi === 0 && cur.li < 3)){ const tg = targetT(L); save.fast = save.fast || {};
       if(secs <= tg){ if(!save.fast[id]){ save.fast[id] = 1; const n = Object.keys(save.fast).length; save.stats.fastRooms = n; unlockedNow.push(`⚡ 번개 목표 ${tg}초 안에 정리! (${n}번째 배지)`); if(n % 6 === 0){ save.hints++; unlockedNow.push('번개 배지 6개마다 힌트 +1'); } if(n >= 20) grant('bolt20'); } }
@@ -833,6 +834,8 @@ const ACH = [
   {id:'s3run5', name:'별이 줄줄이', desc:'방을 별 셋으로 5번 이어서 정리해요'},
   {id:'clock1', name:'첫 10분', desc:'방을 정리한 시간을 모두 더해 10분을 채워요'},
   {id:'clock5', name:'네 시간의 정리', desc:'방을 정리한 시간을 모두 더해 4시간을 채워요'},
+  {id:'starUp1', name:'다시 해 볼래요', desc:'예전에 정리한 방을 다시 해서 별을 늘려요'},
+  {id:'starUp20', name:'별 모으는 완벽주의', desc:'다시 정리해 별을 늘린 방이 누적 20번이에요'},
   {id:'s3run20', name:'흠 하나 없는 하루', desc:'방을 별 셋으로 20번 이어서 정리해요'},
   {id:'big1', name:'넓은 방도 척척', desc:'32칸이 넘는 넓은 방을 처음으로 정리해요'},
   {id:'big12', name:'대저택 청소부', desc:'서로 다른 넓은 방(32칸 이상)을 12개 정리해요'},
@@ -1573,6 +1576,10 @@ const SPD_MIN = 15, SPD_HINT = 3;
 const CLOCK_MARKS = [10, 30, 60, 120, 240, 480, 720, 1200];
 function addClock(){ const m = (save.stats.time || 0) / 60, i = CLOCK_MARKS.filter(n => m >= n).length, was = save.clockN || 0; if(i <= was) return; save.clockN = i; save.hints += i - was; save.stats.clockMarks = i; grant('clock1'); if(i >= 5) grant('clock5');
   const fmt = n => n >= 60 ? `${n / 60}시간` : `${n}분`; unlockedNow.push(`⏰ 정리 시간 ${fmt(CLOCK_MARKS[i - 1])} 적립! 힌트 +${i - was}${i < CLOCK_MARKS.length ? ` · 다음 ${fmt(CLOCK_MARKS[i])}` : ' · 모든 눈금을 넘었어요'}`); }
+// 별 올리기: 예전에 별 하나·둘로 정리한 방을 다시 해서 별을 늘릴 때마다 세어, STARUP_N번마다 힌트 +1
+const STARUP_N = 4;
+function addStarUp(prev, stars){ if(!prev || stars <= prev) return; const n = save.stats.starUps = (save.stats.starUps || 0) + 1; grant('starUp1'); if(n >= 20) grant('starUp20');
+  if(n % STARUP_N === 0){ save.hints++; unlockedNow.push(`🌟 별 올리기 ${prev} → ${stars} · ${n}번째라 힌트 +1`); } else unlockedNow.push(`🌟 별 올리기 ${prev} → ${stars} (힌트까지 ${STARUP_N - n % STARUP_N}번)`); }
 // 별 셋 연속: 일반 방을 별 셋으로 이어서 정리한 횟수. S3_N번 이을 때마다 힌트 +1, 별 둘 이하면 처음부터
 const S3_N = 5;
 function addS3(stars){ const o = save.s3run = save.s3run || {n:0, best:0};
