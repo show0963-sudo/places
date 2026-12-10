@@ -1090,3 +1090,6 @@ button.pg-tag.due{display:block;margin-top:4px;border:0;cursor:pointer;backgroun
 
 .my-q,.my-a{display:flex;gap:8px;align-items:flex-start;font-size:14px;line-height:1.45;margin-top:8px}.my-q{text-decoration:line-through;text-decoration-color:rgba(255,59,48,.6);opacity:.85}.my-a{font-size:13.5px}
 .my-x,.my-o{flex:none;font-size:11px;font-weight:700;padding:2px 7px;border-radius:999px;margin-top:1px;text-decoration:none;display:inline-block}.my-x{background:rgba(255,59,48,.16);color:#FF3B30}.my-o{background:rgba(52,199,89,.18);color:#248A3D}:root[data-theme=dark] .my-o{color:#30D158}
+
+.diy-it{padding:8px 10px;border-radius:12px;background:rgba(127,127,127,.1);margin-top:6px}.diy-it b{font-size:14px}.diy-mv{display:flex;flex-wrap:wrap;gap:5px;margin-top:6px}
+.diy-b{font-size:12px;padding:4px 9px;border-radius:999px;border:0;background:rgba(0,122,255,.14);color:inherit;font-family:inherit;cursor:pointer}.diy-b.t{background:rgba(127,127,127,.14);cursor:default}
