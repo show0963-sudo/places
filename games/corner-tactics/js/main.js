@@ -67,13 +67,24 @@ async function wispLure(bv, hexes){ if(!hexes.length) return; sfx.dreamtide(); s
     all.push(wait(i * 0.03).then(() => tween(0.42, k => { w.position.set(from.x + (p.x - from.x) * k, from.y + (p.y + 0.4 - from.y) * k + Math.sin(k * Math.PI) * 1.6, from.z + (p.z - from.z) * k); if(k >= 1){ E.scene.remove(w); w.geometry.dispose(); FX.shock(p.x, p.z, S * 0.95, 0x9aff8a, { y: p.y + 0.12 }); FX.burst(p.x, p.y + 0.6, p.z, 0xd8ff8a, 1.4, 0.4); } }))); }
   await Promise.all(all); E.shake = Math.max(E.shake, 0.5); sfx.heavy(); await wait(0.25); }
 // 거인의 손바닥: 하늘에서 이끼 낀 커다란 돌 손이 내려와 예고 칸을 덮쳐요
-function palmMesh(){ const g = new THREE.Group(); const sk = new THREE.MeshStandardMaterial({ color: 0xa8a090, roughness: 0.95, flatShading: true }); const ms = new THREE.MeshStandardMaterial({ color: 0x5a9a3a, roughness: 0.95, flatShading: true });
-  const palm = new THREE.Mesh(new THREE.BoxGeometry(2.6, 0.7, 2.4), sk); g.add(palm); const mo = new THREE.Mesh(new THREE.BoxGeometry(2.3, 0.25, 2.0), ms); mo.position.y = 0.45; g.add(mo);
-  for(let i = 0; i < 4; i++){ const f = new THREE.Mesh(new THREE.CapsuleGeometry(0.28, 1.3, 3, 6), sk); f.rotation.x = Math.PI / 2; f.position.set(-0.95 + i * 0.63, -0.05, -1.9 - (i === 1 || i === 2 ? 0.2 : 0)); g.add(f); }
-  const th = new THREE.Mesh(new THREE.CapsuleGeometry(0.3, 1.0, 3, 6), sk); th.rotation.set(0, 0, Math.PI / 2); th.position.set(1.7, -0.05, 0.3); g.add(th);
-  g.traverse(o => { if(o.isMesh) o.castShadow = true; }); return g; }
+function palmMesh(){ const g = new THREE.Group(); const sk = new THREE.MeshStandardMaterial({ color: 0xb0a690, roughness: 0.95, flatShading: true }); const ms = new THREE.MeshStandardMaterial({ color: 0x5a9a3a, roughness: 0.95, flatShading: true }); const nail = new THREE.MeshStandardMaterial({ color: 0xd8d0c0, roughness: 0.6, flatShading: true });
+  const palm = new THREE.Mesh(new THREE.IcosahedronGeometry(1.35, 1), sk); palm.scale.set(1.05, 0.42, 1.0); g.add(palm);
+  const back = new THREE.Mesh(new THREE.IcosahedronGeometry(1.2, 1), ms); back.scale.set(0.95, 0.22, 0.85); back.position.set(0, 0.42, 0.1); g.add(back);
+  for(let i = 0; i < 6; i++){ const fl = new THREE.Mesh(new THREE.SphereGeometry(0.09, 6, 4), new THREE.MeshStandardMaterial({ color: [0xffffff, 0xffe070, 0xffb8d0][i % 3], emissive: 0xffffff, emissiveIntensity: 0.15 })); fl.position.set(Math.cos(i * 1.1) * 0.7, 0.62, Math.sin(i * 1.1) * 0.55 + 0.1); g.add(fl); }
+  const fingers = [[-0.9, -0.15, 1.15, 0.95], [-0.32, -0.05, 1.35, 1.1], [0.28, -0.05, 1.32, 1.05], [0.82, -0.15, 1.1, 0.85]];
+  for(const [x, a, len, s] of fingers){ const f = new THREE.Group(); f.position.set(x, 0, -0.95); f.rotation.y = a * (x < 0 ? 1 : -1) * 0.6;
+    const p1 = new THREE.Mesh(new THREE.CapsuleGeometry(0.26 * s, 0.6 * len, 3, 7), sk); p1.rotation.x = Math.PI / 2; p1.position.z = -0.42 * len; f.add(p1);
+    const k = new THREE.Group(); k.position.z = -0.85 * len; k.rotation.x = 0.55; f.add(k);
+    const p2 = new THREE.Mesh(new THREE.CapsuleGeometry(0.23 * s, 0.45 * len, 3, 7), sk); p2.rotation.x = Math.PI / 2; p2.position.z = -0.32 * len; k.add(p2);
+    const nl = new THREE.Mesh(new THREE.BoxGeometry(0.3 * s, 0.08, 0.26), nail); nl.position.set(0, 0.18 * s, -0.6 * len); k.add(nl); g.add(f); }
+  const th = new THREE.Group(); th.position.set(1.15, -0.05, 0.25); th.rotation.y = -0.9; g.add(th);
+  const t1 = new THREE.Mesh(new THREE.CapsuleGeometry(0.3, 0.7, 3, 7), sk); t1.rotation.z = Math.PI / 2; t1.position.x = 0.45; th.add(t1);
+  const tk = new THREE.Group(); tk.position.x = 0.9; tk.rotation.z = -0.5; th.add(tk); const t2 = new THREE.Mesh(new THREE.CapsuleGeometry(0.26, 0.45, 3, 7), sk); t2.rotation.z = Math.PI / 2; t2.position.x = 0.32; tk.add(t2);
+  const wrist = new THREE.Mesh(new THREE.CylinderGeometry(0.85, 1.0, 1.6, 9), sk); wrist.rotation.x = Math.PI / 2 - 0.5; wrist.position.set(0, 0.5, 1.45); g.add(wrist);
+  const sleeve = new THREE.Mesh(new THREE.CylinderGeometry(1.1, 1.2, 1.2, 9), ms); sleeve.rotation.x = Math.PI / 2 - 0.5; sleeve.position.set(0, 1.0, 2.2); g.add(sleeve);
+  g.traverse(o => { if(o.isMesh){ o.castShadow = true; o.material = o.material.clone(); } }); return g; }
 async function palmSlam(bv, hexes){ if(!hexes.length) return; sfx.palm(); let cx = 0, cz = 0, cy = 0; for(const h of hexes){ const p = P3(h.q, h.r); cx += p.x; cz += p.z; cy += p.y; } cx /= hexes.length; cz /= hexes.length; cy /= hexes.length;
-  const m = palmMesh(); m.scale.setScalar(1.3); m.rotation.y = E.camYaw || 0; E.scene.add(m); await tween(0.45, k => { const e = k * k; m.position.set(cx, cy + 0.5 + 12 * (1 - e), cz); });
+  const m = palmMesh(); m.scale.setScalar(1.25); m.rotation.y = (E.camYaw || 0) + Math.PI; E.scene.add(m); await tween(0.45, k => { const e = k * k; m.position.set(cx, cy + 0.5 + 12 * (1 - e), cz); });
   screenFlash('#e8ffd0', 0.35, 0.3); E.shake = Math.max(E.shake, 0.85); sfx.heavy();
   for(const h of hexes){ const p = P3(h.q, h.r); FX.shock(p.x, p.z, S * 1.2, 0x8ac04a, { y: p.y + 0.12 }); FX.burst(p.x, p.y + 0.5, p.z, 0x9a8a6a, 1.8, 0.5); }
   pageFlurry(cx, cy + 0.6, cz, 10, 0x6ab84a); await wait(0.35); await tween(0.35, k => { m.position.y = cy + 0.5 + k * 6; m.traverse(o => { if(o.isMesh){ o.material.transparent = true; o.material.opacity = 1 - k; } }); }); E.scene.remove(m); }
@@ -739,7 +750,7 @@ async function playOne(e){
           pr.push(tween(0.3, k => { m.position.set(a.x + (b.x - a.x) * k, a.y + 0.7 + Math.sin(k * Math.PI) * 0.8 + (b.y - a.y) * k, a.z + (b.z - a.z) * k); if(k >= 1){ E.scene.remove(m); m.geometry.dispose(); FX.burst(b.x, b.y + 0.8, b.z, 0xd8ff6a, 1.8, 0.45); FX.shock(b.x, b.z, S * 1.2, 0xc8ff6a, { y: b.y + 0.12 }); } })); }
         await Promise.all(pr); if(e.why === 'now') await showBanner('🌟 반딧불 밤!', '반디가 풀어 준 반딧불 떼가 적을 쏘아요', 0.7); } break; }
     case 'knolls': { setKnolls(e.list, e); for(const h of e.born || []){ const p = P3(h.q, h.r); sfx.breath(); FX.pillar(p.x, p.z, 0.4, 2.5, 0xc8ff7a, { dur: 0.5 }); FX.burst(p.x, p.y + 0.5, p.z, 0x9a8a6a, 1.4, 0.4); }
-      if(e.why){ sfx.breath(); E.shake = Math.max(E.shake, 0.2); }
+      if(e.why){ sfx.breath(); E.shake = Math.max(E.shake, 0.2); for(const h of e.list || []){ if(!h.up) continue; const p = P3(h.q, h.r); FX.burst(p.x + S * 0.48, p.y + 0.4, p.z - S * 0.42, 0xa08a62, 1.6, 0.45); FX.shock(p.x, p.z, S * 0.9, 0xc8ff7a, { y: p.y + 0.1 }); } }
       if((e.tosses || []).length){ for(const h of e.tosses){ const p = P3(h.q, h.r); FX.shock(p.x, p.z, S * 1.3, 0xc8ff7a, { y: p.y + 0.12 }); FX.burst(p.x, p.y + 1, p.z, 0x9a8a6a, 2, 0.5); FX.burst(p.x, p.y + 1.4, p.z, 0xfff4b0, 1.5, 0.4); } sfx.heavy(); await wait(0.4); }
       for(const h of e.rises || []){ const p = P3(h.q, h.r); FX.burst(p.x, p.y + 1, p.z, 0xffe070, 1.3, 0.4); }
       if(e.why === 'now') await showBanner('🌬️ 거인의 큰 숨!', '솔뫼가 거인을 살짝 깨워 숨 돌기가 모두 뒤집혔어요', 0.7); break; }

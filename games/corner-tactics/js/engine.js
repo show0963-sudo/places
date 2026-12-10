@@ -1400,7 +1400,7 @@ function knollObj(){ const o = new THREE.Group();
   const ring = new THREE.Mesh(new THREE.RingGeometry(S * 1.5, S * 1.72, 6), ringM); ring.rotation.x = -Math.PI / 2; ring.rotation.z = Math.PI / 6; ring.position.y = 0.04; o.add(ring);
   const fillM = new THREE.MeshBasicMaterial({ color: 0xc8ff7a, transparent: true, opacity: 0.15, depthWrite: false, toneMapped: false });
   const fill = new THREE.Mesh(new THREE.CircleGeometry(S * 1.5, 6), fillM); fill.rotation.x = -Math.PI / 2; fill.rotation.z = Math.PI / 6; fill.position.y = 0.03; o.add(fill);
-  const hump = new THREE.Group(); hump.position.set(S * 0.5, 0, -S * 0.4); hump.scale.setScalar(1.5); const humpW = new THREE.Group(); humpW.add(hump); o.add(humpW);
+  const hump = new THREE.Group(); hump.position.set(S * 0.48, 0, -S * 0.42); hump.scale.setScalar(1.85); const humpW = new THREE.Group(); humpW.add(hump); o.add(humpW);
   const rock = new THREE.Mesh(new THREE.DodecahedronGeometry(0.42, 0), knollRockM); rock.scale.set(1.1, 0.9, 1); rock.position.y = 0.3; rock.castShadow = true; hump.add(rock);
   const moss = new THREE.Mesh(new THREE.SphereGeometry(0.4, 10, 6, 0, Math.PI * 2, 0, Math.PI / 2.3), knollMossM); moss.scale.set(1.12, 0.6, 1.05); moss.position.y = 0.5; hump.add(moss);
   for(const [x, z, r] of [[0.42, 0.18, 0.14], [-0.3, 0.3, 0.11], [0.1, -0.42, 0.12]]){ const p = new THREE.Mesh(new THREE.DodecahedronGeometry(r, 0), knollRockM); p.position.set(x, r * 0.6, z); hump.add(p); }
