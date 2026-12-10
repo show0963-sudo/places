@@ -923,6 +923,17 @@ body:not(.inst-piano) .fx-piano{display:none}body:not(.inst-fret) .fx-fret{displ
     <div class="row"><select id="dynLen" aria-label="길이"><option value="6">짧게 6초</option><option value="8" selected>보통 8초</option><option value="12">길게 12초</option></select><button id="dynBtn" class="primary">시작</button><span id="dynInfo" class="hint"></span></div>
     <div class="tiles" id="dynStats" style="margin-top:10px"></div>
   </div>
+  <div class="card" style="margin-top:12px" id="vibCard">
+    <h2>박자 비브라토</h2>
+    <p class="hint" data-help="비브라토를 박에 맞춰 일정한 빠르기로 흔드는 연습이에요. 한 박에 2번(8분), 3번(셋잇단), 4번(16분) 흔들고, 메트로놈이 그 빠르기를 쪼개서 들려줘요. 10초 동안 한 음을 길게 내며 흔들면 실제 흔드는 빠르기(번/초)와 폭(센트)을 재요. 빠르기가 목표에 가깝고 폭이 10~40센트면 좋아요.">메트로놈에 맞춰 한 박에 2·3·4번씩 비브라토를 흔들어요. 10초 동안 빠르기와 폭을 재요.</p>
+    <div class="ear-play" id="vibPlay" hidden>
+      <div class="ear-q"><span id="vibN">준비</span><b id="vibTgt">-</b></div>
+      <svg class="dyn-svg" id="vibSvg" viewBox="0 0 320 120" aria-label="음높이 흔들림"></svg>
+      <div class="hint" id="vibMsg" style="text-align:center;min-height:18px"></div>
+    </div>
+    <div class="row"><select id="vibBpm" aria-label="빠르기"><option value="60" selected>60 BPM</option><option value="72">72 BPM</option><option value="84">84 BPM</option><option value="96">96 BPM</option></select><select id="vibSub" aria-label="한 박에 흔드는 수"><option value="2" selected>한 박 2번</option><option value="3">한 박 3번</option><option value="4">한 박 4번</option></select><button id="vibBtn" class="primary">시작</button><span id="vibInfo" class="hint"></span></div>
+    <div class="tiles" id="vibStats" style="margin-top:10px"></div>
+  </div>
   <div class="card" style="margin-top:12px" id="bowCard">
     <h2>활 나누기</h2>
     <p class="hint" data-help="메트로놈 박에 맞춰 활 한 번(내림 ⊓ 또는 올림 V)을 정한 박 수 동안 고르게 써요. 점이 지금 활이 있어야 할 자리예요. 한 번 긋는 동안 소리 크기를 네 토막으로 나눠 비교해서, 처음에 활을 너무 많이 써서 끝에서 약해지는지, 중간에 끊기는지 알려 줘요. 개방현이나 쉬운 음 하나로 해요.">박에 맞춰 활을 처음부터 끝까지 고르게 나눠 써요. 8번 긋고, 한 번 긋는 동안 소리가 고른지 봐요.</p>
@@ -3155,6 +3166,47 @@ $('#bowBtn').onclick=async()=>{if(BOW.on){bowStop();return}if(!bowOk())return to
   $('#bowPlay').hidden=false;$('#bowBtn').textContent='■ 그만하기';$('#bowInfo').textContent='';$('#bowMsg').textContent='네 번 박 소리 뒤에 내림활로 시작해요';$('#bowQ').innerHTML='';BOW.raf=requestAnimationFrame(bowLoop)};
 $('#instSel')&&$('#instSel').addEventListener('change',()=>setTimeout(bowVis,50));
 window.__bow=BOW;
+/* ---------- 박자 비브라토: 박에 맞춘 빠르기(번/초)·폭(센트) 재기 ---------- */
+const VIB={on:false,raf:0,pts:[],t0:0,len:10,tgt:2,nb:0,spb:1,sub:2};
+function vibOk(){const I=curInst();return !(I.drum||I.piano||I.wind)}
+function vibVis(){$('#vibCard').hidden=!vibOk();if(!vibOk()&&VIB.on)vibStop()}
+function vibAna(P){const s=P.filter(p=>p.t>.6);if(s.length<40)return null;const ref=median(s.map(p=>p.m)),c=s.map(p=>(p.m-ref)*100),T=s.map(p=>p.t);
+  const trend=c.map((_,i)=>{let a=0,n=0;for(let j=i;j>=0&&T[i]-T[j]<=.175;j--){a+=c[j];n++}for(let j=i+1;j<c.length&&T[j]-T[i]<=.175;j++){a+=c[j];n++}return a/n});
+  const d=c.map((x,i)=>x-trend[i]),dur=T[T.length-1]-T[0];let sign=0,ch=0,last=null;const half=[];
+  for(let i=0;i<d.length;i++){const x=d[i];if(x>3&&sign<=0){if(sign<0){ch++;if(last!=null)half.push(T[i]-last);last=T[i]}else last=T[i];sign=1}else if(x<-3&&sign>=0){if(sign>0){ch++;if(last!=null)half.push(T[i]-last);last=T[i]}else last=T[i];sign=-1}}
+  const rate=ch/2/dur,width=Math.sqrt(2*d.reduce((a,x)=>a+x*x,0)/d.length),hm=half.length?half.reduce((a,x)=>a+x,0)/half.length:0,even=hm?Math.sqrt(half.reduce((a,x)=>a+(x-hm)**2,0)/half.length)/hm:1;
+  const tm=median(trend),drift=Math.sqrt(trend.reduce((a,x)=>a+(x-tm)**2,0)/trend.length);return{rate,width,even,drift,note:Math.round(ref),cov:s.length/Math.max(1,P.length)}}
+function vibDraw(fin){const W=320,H=120,P=VIB.pts,len=VIB.len,x=t=>8+t/len*(W-16),ref=P.length>10?median(P.slice(-60).map(p=>p.m)):null,y=c=>H/2-clamp(c,-60,60)*.8;
+  let h=`<line x1="8" y1="${H/2}" x2="${W-8}" y2="${H/2}" stroke="currentColor" opacity=".2"/>`;for(const c of [-40,40])h+=`<line x1="8" y1="${y(c)}" x2="${W-8}" y2="${y(c)}" stroke="currentColor" opacity=".08"/>`;
+  let g='';for(let i=0;i<=200;i++){const t=i/200*len;g+=(i?'L':'M')+x(t).toFixed(1)+' '+(H/2-Math.sin(2*Math.PI*VIB.tgt*t)*16).toFixed(1)}h+=`<path d="${g}" fill="none" stroke="var(--accent,#007AFF)" stroke-width="1.6" opacity=".28"/>`;
+  if(ref!=null){let d='',pen=false;P.forEach(p=>{if(p.m==null){pen=false;return}d+=(pen?'L':'M')+x(p.t).toFixed(1)+' '+y((p.m-ref)*100).toFixed(1);pen=true});h+=`<path d="${d}" fill="none" stroke="${fin?'#34C759':'#FF9500'}" stroke-width="2" stroke-linejoin="round"/>`}
+  if(!fin&&P.length){const t=P[P.length-1].t;h+=`<line x1="${x(t)}" y1="8" x2="${x(t)}" y2="${H-8}" stroke="currentColor" opacity=".3"/>`}
+  $('#vibSvg').innerHTML=h}
+function vibLoop(){if(!VIB.on)return;VIB.raf=requestAnimationFrame(vibLoop);const a=ensureAudio(),tot=4*VIB.sub+Math.ceil(VIB.len/VIB.spb)*VIB.sub;
+  while(VIB.nb<tot){const tb=VIB.t0-4*VIB.spb+VIB.nb*VIB.spb/VIB.sub;if(tb>a.currentTime+.15)break;const b=VIB.nb;if(tb>a.currentTime-.02){const beat=b%VIB.sub===0;rhyClick(tb,b<4*VIB.sub?b===0:beat&&(b/VIB.sub-4)%4===0,beat?(b<4*VIB.sub?.3:.22):.08)}VIB.nb++}
+  const t=a.currentTime-VIB.t0;if(t<0){$('#vibN').textContent=`준비 ${Math.ceil(-t/VIB.spb)}`;return}
+  if(t>=VIB.len)return vibJudge();$('#vibN').textContent=`${Math.ceil(VIB.len-t)}초`;const r=readPitch();VIB.pts.push({t,m:r.f>0&&r.cl>=.8?69+12*Math.log2(r.f/440):null});if(VIB.pts.length%3===0)vibDraw(false)}
+function vibJudge(){VIB.on=false;cancelAnimationFrame(VIB.raf);$('#vibN').textContent='끝';const A=vibAna(VIB.pts);vibDraw(true);let sc=0,msg;
+  if(!A||A.cov<.4)msg='소리가 충분히 안 잡혔어요. 한 음을 10초 동안 길게 내요';
+  else if(A.width<6)msg=`흔들림이 거의 없어요 (폭 ${Math.round(A.width)}센트). 손가락을 굴리듯 더 넓게`;
+  else{const err=Math.abs(A.rate-VIB.tgt)/VIB.tgt;sc=Math.max(0,Math.round(100-err*160-Math.max(0,A.even-.25)*80-(A.width<10?(10-A.width)*3:A.width>45?(A.width-45)*1.5:0)-Math.max(0,A.drift-8)*1.5));
+    const pace=A.rate<VIB.tgt*.9?'조금 느려요':A.rate>VIB.tgt*1.1?'조금 빨라요':'박에 잘 맞아요';
+    msg=`${sc}점 · ${A.rate.toFixed(1)}번/초 (목표 ${VIB.tgt.toFixed(1)}) ${pace} · 폭 ${Math.round(A.width)}센트${A.width>45?' 넓은 편':A.width<10?' 좁은 편':''}${A.even>.35?' · 흔드는 간격이 들쭉날쭉해요':''}${A.drift>12?' · 중심 음이 흔들려요':''}`}
+  $('#vibMsg').textContent=msg;$('#vibBtn').textContent='다시 하기';const key=`${Math.round(60/VIB.spb)}:${VIB.sub}`;
+  const h=LS.get('vib',{best:{},hist:[],days:{}}),tk=todayKey(new Date()),first=!h.days[tk],better=sc>(h.best[key]||0);
+  if(sc>0){h.days[tk]=1;if(better)h.best[key]=sc;h.hist=[{t:Date.now(),sc,key,rate:+A.rate.toFixed(2),width:Math.round(A.width)},...h.hist].slice(0,20);LS.set('vib',h)}
+  const pts=first&&sc>0?nookAddPoints(3):0,next=sc>=85?(VIB.sub<4?` · 다음엔 한 박 ${VIB.sub+1}번에 도전해 봐요`:Math.round(60/VIB.spb)<96?' · 다음엔 빠르기를 한 칸 올려 봐요':' · 최고 단계예요!'):'';
+  $('#vibInfo').textContent=`${sc?sc+'점':''}${better&&sc>0&&h.hist.length>1?' · 새 기록!':''}${pts?' · 누크 포인트 +3':''}${next}`;vibShow();vpBadges()}
+function vibStop(){VIB.on=false;cancelAnimationFrame(VIB.raf);$('#vibPlay').hidden=true;$('#vibBtn').textContent='시작'}
+function vibShow(){const h=LS.get('vib',{best:{},hist:[]});if(!h.hist.length){$('#vibStats').innerHTML='';return}const l=h.hist[0],bs=Object.entries(h.best||{}).sort((a,b)=>b[1]-a[1])[0],[bb,bsub]=(l.key||'60:2').split(':');
+  const top=Object.entries(h.best||{}).filter(([,v])=>v>=85).map(([k])=>{const[b,s]=k.split(':');return+b/60*s}).sort((a,b)=>b-a)[0];
+  $('#vibStats').innerHTML=`<div class="tile"><b>${l.sc}점</b><span>지난 결과 · ${bb} BPM 한 박 ${bsub}번</span></div><div class="tile"><b>${l.rate}번/초 · ${l.width}¢</b><span>지난 빠르기 · 폭</span></div><div class="tile"><b>${top?top.toFixed(1)+'번/초':'-'}</b><span>85점 넘긴 가장 빠른 비브라토</span></div>`}
+$('#vibBtn').onclick=async()=>{if(VIB.on){vibStop();$('#vibInfo').textContent='';return}if(!vibOk())return toast('현악기·기타에서 할 수 있어요');if(!(await ensureMic()))return;
+  const a=ensureAudio(),bpm=+$('#vibBpm').value,sub=+$('#vibSub').value,spb=60/bpm;Object.assign(VIB,{on:true,pts:[],spb,sub,tgt:bpm/60*sub,t0:a.currentTime+.4+4*spb,nb:0});
+  $('#vibPlay').hidden=false;$('#vibBtn').textContent='■ 그만하기';$('#vibInfo').textContent='';$('#vibTgt').textContent=`목표 ${VIB.tgt.toFixed(1)}번/초`;$('#vibMsg').textContent='박 소리 네 번 뒤에 한 음을 길게 내며 파란 물결처럼 흔들어요';vibDraw(false);VIB.raf=requestAnimationFrame(vibLoop)};
+$('#instSel')&&$('#instSel').addEventListener('change',()=>setTimeout(vibVis,50));
+window.__vib=VIB;
+vibVis();vibShow();
 bowVis();bowShow();
 /* ---------- 박자 맞히기: 반주를 듣고 2/4·3/4·4/4·6/8 고르기 ---------- */
 // u: 한 박 단위(초 계산용, 4분음=1, 6/8은 8분음=1), n: 한 마디 단위 수, acc: 단위별 세기(2 첫 박, 1 버금 센 박, 0 약한 박), mel: 한 마디 선율 리듬(단위)
@@ -3547,6 +3599,7 @@ const VP_BADGES=[
   {id:'term25',g:'𝆑',n:'악보 용어 박사',d:'악보 용어 맞히기 전체 범위 1분에 25개',ok:()=>(LS.get('term',{best:{}}).best||{}).all>=25},
   {id:'refl7',g:'📝',n:'돌아보는 연주자',d:'오늘 연습 돌아보기 7일',ok:()=>Object.keys(LS.get('refl',{})).length>=7},
   {id:'tp1',g:'⏫',n:'템포 정복',d:'템포 올리기 계획 하나 달성',ok:()=>(LS.get('tpDone',0)||0)>=1},
+  {id:'vib85',g:'〰',n:'박자 비브라토',d:'박자 비브라토 85점 (한 박 3번 이상)',ok:()=>Object.entries(LS.get('vib',{}).best||{}).some(([k,v])=>v>=85&&+k.split(':')[1]>=3)},
   {id:'bow85',g:'⊓',n:'고른 활',d:'활 나누기 평균 85점',ok:()=>Object.values(LS.get('bow',{}).best||{}).some(v=>v>=85)},
   {id:'mtr90',g:'¾',n:'박자 감각',d:'박자 맞히기 전체 수준 90점',ok:()=>((LS.get('mtr',{}).best||{}).all||0)>=90},
   {id:'rhd8',g:'✎',n:'리듬 받아쓰기',d:'듣고 악보 고르기 평균 90점',ok:()=>LS.get('rhyD',{}).best>=90},
