@@ -988,6 +988,7 @@ function damageEnemy(e, amt, o = {}){
     if(bl('flow')) dmg *= 1 + Math.min(0.35, p.hitCombo * 0.012) * bl('flow');
     if(e.stunVuln) dmg *= 1.5;
     if(p.cloverT > 0) dmg *= 1.25;
+    if(bl('fan') && !o.dot && (e.burn > 0 || e.poison > 0)){ dmg *= 1 + FAN_K + 0.2 * (bl('fan') - 1); o.fanHit = true; statAdd('fanHits'); if((save.stats.fanHits || 0) >= 200) unlock('fan200'); }
     if(bl('farshot') && !o.noProc && Math.hypot(e.x - p.x, e.z - p.z) > FAR_R + (e.r || 0.7)){ dmg *= 1 + FAR_K + 0.2 * (bl('farshot') - 1); o.farHit = true; statAdd('farHits'); if((save.stats.farHits || 0) >= 300) unlock('far300'); }
     if(bl('brawl') && !o.noProc && Math.hypot(e.x - p.x, e.z - p.z) < BRAWL_R + (e.r || 0.7)){ dmg *= 1 + BRAWL_K + 0.15 * (bl('brawl') - 1); o.brawlHit = true; statAdd('brawlHits'); if((save.stats.brawlHits || 0) >= 300) unlock('brawl300'); }
     if(bl('momentum') && (p.runT || 0) >= MOM_T && !o.noProc){ dmg *= 1 + MOM_K + 0.2 * (bl('momentum') - 1); o.momHit = true; statAdd('momentumHits'); if((save.stats.momentumHits || 0) >= 150) unlock('momentum150'); }
@@ -1034,6 +1035,7 @@ function damageEnemy(e, amt, o = {}){
   if(e.hp <= 0 && o.dot === 'burn'){ statAdd('burnKills'); if((save.stats.burnKills || 0) >= 60) unlock('burn60'); }
   if(e.hp <= 0 && !e.boss && e.burn > 0 && bl('ember')) emberSpread(e);
   if(e.hp <= 0 && o.poiseHit && e.boss) unlock('poiseBoss');
+  if(e.hp <= 0 && o.fanHit){ statAdd('fanKills'); if((save.stats.fanKills || 0) >= 60) unlock('fanKill'); floaters.add(e.x, 3.4, e.z, '활활!', 'crit'); }
   if(e.hp <= 0 && o.farHit){ statAdd('farKills'); if((save.stats.farKills || 0) >= 100) unlock('farKill'); }
   if(e.hp <= 0 && o.brawlHit){ statAdd('brawlKills'); if((save.stats.brawlKills || 0) >= 100) unlock('brawlKill'); }
   if(e.hp <= 0 && o.momHit){ statAdd('momentumKills'); if(e.boss) unlock('momentumBoss'); }
@@ -1046,6 +1048,7 @@ function damageEnemy(e, amt, o = {}){
   if(e.hp <= 0){ const over = !e.boss && bl('overflow') && !o.overflow ? -e.hp : 0; if(e.boss) killBoss(e); else killEnemy(e); if(over >= 1) overflowHit(e, over); }
 }
 // 넘치는 힘: 적을 쓰러뜨리고 남은 피해가 가장 가까운 적에게 별빛 줄기로 넘어가요(한 번만)
+const FAN_K = 0.3; // 부채질: 불타거나 독에 걸린 적에게 피해 +30%(겹치면 +50%)
 const FAR_R = 7, FAR_K = 0.25; // 먼 과녁: 7 넘게 떨어진 적에게 피해 +25%(겹치면 +45%)
 const BRAWL_R = 2.6, BRAWL_K = 0.22; // 맞붙기: 바로 곁 적에게 피해 +22%(겹치면 +37%)
 const MOM_T = 1.2, MOM_K = 0.25; // 달리는 힘: 1.2초 넘게 움직이면 피해 +25%(겹치면 +45%)
