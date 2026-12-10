@@ -109,6 +109,7 @@ export const EXCL = {
   gaon: { base: 'w_wand', name: '태엽 은빛 지휘봉', fx: 'star', hex: 0xffd8f0, sk: { batonstrike: { pow: 3 }, windorgel: { cd: 1 } }, t: '지휘봉 찌르기 위력 +3, 태엽 감기 대기 −1' },
   narin: { base: 'w_knife', name: '별빛 곡예 단검', fx: 'star', hex: 0xff8ab8, sk: { knifetoss: { pow: 3 }, placetramp: { cd: 1 } }, t: '칼 저글링 위력 +3, 트램펄린 펼치기 대기 −1' },
   boseul: { base: 'w_staff', name: '단비 우산 지팡이', fx: 'water', hex: 0x6ab0f0, sk: { puddlesplash: { pow: 3 }, openumb: { cd: 1 } }, t: '물웅덩이 첨벙 위력 +3, 큰 우산 펼치기 대기 −1' },
+  handeul: { base: 'w_baxe', name: '거인 놀이터 망치', fx: 'sun', hex: 0xffa040, sk: { sawslam: { pow: 3 }, lasso: { cd: 1 } }, t: '놀이터 망치 위력 +3, 줄넘기 올가미 대기 −1' },
   eunha: { base: 'w_gcbow', name: '은하 혜성 석궁', fx: 'star', hex: 0xffc860, sk: { cometshot: { pow: 3 }, laybelt: { cd: 1 } }, t: '혜성 쏘기 위력 +3, 화물칸 깔기 대기 −1' },
   mulbit: { base: 'w_staff', name: '해구 산호 지팡이', fx: 'water', hex: 0xff8a8a, sk: { coralbolt: { pow: 3 }, plantcoral: { cd: 1 } }, t: '산호 빛살 위력 +3, 산호 심기 대기 −1' },
   haru: { base: 'w_sword', name: '정오의 해시계 검', fx: 'sun', hex: 0xffd060, sk: { noonslash: { pow: 3 }, plantdial: { cd: 1 } }, t: '정오 베기 위력 +3, 해시계 세우기 대기 −1' },
@@ -221,6 +222,7 @@ export const STARTER = {
   gaon: ['w_wand', null, null, 'c_mage'],
   narin: ['w_knife', null, null, 'c_rogue'],
   boseul: ['w_staff', null, null, 'c_knight'],
+  handeul: ['w_baxe', null, null, 'c_barb'],
 };
 
 /* ---------- 영웅 성장: 레벨 · 등급(★) · 기술 ---------- */

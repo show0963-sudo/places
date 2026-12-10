@@ -715,6 +715,14 @@ const B = {
     const drops = []; const dm = glowM(0xc8e8ff); for(let i = 0; i < 3; i++){ const d = mesh(new THREE.SphereGeometry(0.035, 5, 4), dm, Math.cos(i * 2.1) * 0.8, 1.4, Math.sin(i * 2.1) * 0.8); u.add(d); drops.push(d); }
     g.userData.efx = t => { drops.forEach((d, i) => { d.position.y = 1.4 - ((t * 0.9 + i * 0.33) % 1) * 1.0; }); u.rotation.y = Math.sin(t * 0.7) * 0.15; };
     if(k.big) g.scale.setScalar(1.25); return { bone: 'chest', obj: g, glint: true }; },
+  // 프로펠러 모자: 조각 색 비니 꼭대기에서 빙글 도는 프로펠러
+  propcap: (k) => { const g = new THREE.Group(); const c1 = M(k.c || 0xff7a4a, { roughness: 0.6 }), c2 = M(k.c2 || 0x4ab8ff, { roughness: 0.6 }); const y = M(0xffd040, { roughness: 0.5 });
+    for(let i = 0; i < 6; i++) g.add(mesh(new THREE.SphereGeometry(0.64, 8, 8, i * Math.PI / 3, Math.PI / 3, 0, Math.PI / 2), i % 2 ? c1 : c2, 0, 0.7, 0, 0, 0, 0, [1, 0.7, 1]));
+    g.add(mesh(new THREE.CylinderGeometry(0.66, 0.67, 0.12, 18), y, 0, 0.72, 0)); g.add(mesh(new THREE.BoxGeometry(0.5, 0.04, 0.3), c2, 0, 0.7, 0.6, 0.2, 0, 0));
+    const prop = new THREE.Group(); prop.position.y = 1.22; g.add(prop); g.add(mesh(new THREE.CylinderGeometry(0.03, 0.03, 0.14, 5), y, 0, 1.15, 0));
+    for(const sd of [-1, 1]) prop.add(mesh(new THREE.BoxGeometry(0.42, 0.02, 0.1), sd < 0 ? c1 : c2, sd * 0.22, 0, 0, 0.25 * sd, 0, 0)); prop.add(mesh(new THREE.SphereGeometry(0.05, 6, 4), y, 0, 0.02, 0));
+    g.userData.efx = t => { prop.rotation.y = t * 9; };
+    g.scale.setScalar(k.big ? 1.15 : k.small ? 0.85 : 1); return { bone: 'head', obj: g, glint: true }; },
 };
 
 // 영웅 고유 모자·관이 있는지: 있으면 머리 장비 겉모습은 숨겨 개성을 지켜요(능력치는 그대로)
