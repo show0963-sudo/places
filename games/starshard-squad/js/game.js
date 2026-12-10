@@ -868,7 +868,9 @@ function damageEnemy(e, amt, o = {}){
   const st = G.run.stats, p = P;
   let crit = false, dmg = amt;
   if(!o.dot){
-    if(p.nextCrit || Math.random() < st.crit){ crit = true; dmg *= st.critD; p.nextCrit = false; statAdd('crits'); }
+    let sev = false; if(bl('seventh') && !o.noProc){ p.sevN = (p.sevN || 0) + 1; if(p.sevN >= SEV_N - 2 * (bl('seventh') - 1)){ p.sevN = 0; sev = true; } }
+    if(sev || p.nextCrit || Math.random() < st.crit){ crit = true; dmg *= st.critD * (sev ? SEV_K : 1); p.nextCrit = false; statAdd('crits'); }
+    if(sev){ o.sevHit = true; statAdd('sevenCrits'); if((save.stats.sevenCrits || 0) >= 100) unlock('seven100'); floaters.add(e.x, 3.4, e.z, '★7', 'crit'); parts.emit(e.x, 1.6, e.z, { n: 14, color: [0xFFD23F, 0xFFFFFF], speed: 5, up: 3, life: 0.5 }); }
     if(p.hero.id === 'barbarian'){ dmg *= 1 + 0.4 * (1 - p.hp / p.maxHp); }
     if(bl('rage') && p.hp < p.maxHp * 0.5) dmg *= 1 + 0.3 * bl('rage');
     if(p.hunt > 0) dmg *= 1 + 0.06 * p.hunt;
@@ -918,6 +920,7 @@ function damageEnemy(e, amt, o = {}){
   if(e.hp <= 0 && !e.boss && e.burn > 0 && bl('ember')) emberSpread(e);
   if(e.hp <= 0 && o.poiseHit && e.boss) unlock('poiseBoss');
   if(e.hp <= 0 && o.firstHit && e.elite) unlock('firstOne');
+  if(e.hp <= 0 && o.sevHit && (e.elite || e.boss)) unlock('sevenElite');
   if(e.hp <= 0 && o.markHit){ statAdd('markKills'); if((save.stats.markKills || 0) >= 15) unlock('markKill15'); }
   if(e.hp <= 0){ const over = !e.boss && bl('overflow') && !o.overflow ? -e.hp : 0; if(e.boss) killBoss(e); else killEnemy(e); if(over >= 1) overflowHit(e, over); }
 }
@@ -925,6 +928,7 @@ function damageEnemy(e, amt, o = {}){
 const POISE_T = 0.8, POISE_K = 0.35; // 흔들림 없는 자세: 0.8초 멈추면 피해 +35%(겹치면 +60%)
 const SPLIT_N = 2, SPLIT_HP = 0.6, SPLIT_FAST = 4; // 쪼개지는 뼈 해골: 조각 2, 체력 60%, 4초 안에 모두 처치하면 깔끔
 const SWIFT_T = 25, SWIFT_HEAL = 0.08; // 신속 정리: 25초(겹치면 35초) 안에 방을 정리하면 체력 8% + 동전
+const SEV_N = 7, SEV_K = 1.2; // 일곱째 별: 7번(겹치면 5번)마다 확정 치명타, 그 한 방 ×1.2
 const FIRST_K = 0.5; // 선제 일격: 다치지 않은 적에게 첫 피해 +50%(겹치면 +80%)
 const MARK_R = 12, MARK_CD = 6, MARK_K = 1.5; // 사냥 표식: 12 안, 6초(겹치면 4.5초), 피해 ×1.8(겹치면 2.1)
 // 불씨: 불붙은 채 쓰러지면 EMBER_R 안 가장 가까운 안 타는 적에게 옮겨붙어요

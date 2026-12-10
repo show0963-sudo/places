@@ -690,3 +690,9 @@ body.fw-open #nook-rail,body.fw-open #nook-handle,body.fw-open #nook-scrim{displ
 .bl-leg{gap:14px;font-size:12px;margin-top:4px}.bl-leg i{display:inline-block;width:10px;height:10px;border-radius:3px;margin-right:5px;vertical-align:-1px}
 .bl-leg i.bl-in{background:var(--accent,#007AFF)}.bl-leg i.bl-out{background:#FF9500}
 .bl-card .stats{grid-template-columns:repeat(3,minmax(0,1fr))}.bl-card .stat b{font-size:20px}
+
+/* 오늘 컨디션 */
+.cond{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin:0 0 10px}.cond .chips{gap:6px}
+.cond-msg{margin:0 0 10px;padding:8px 10px;border-radius:10px;background:rgba(255,159,10,.14)}.cond-msg.good{background:rgba(52,199,89,.14)}
+.cd-row{display:grid;grid-template-columns:96px 1fr auto;align-items:center;gap:8px;margin:6px 0;font-size:13px}.cd-row small{color:var(--txt-2);white-space:nowrap}
+.cd-bar{height:10px;border-radius:5px;background:var(--chip-bg)}.cd-bar i{display:block;height:100%;border-radius:5px;background:var(--accent,#007AFF)}.cd-bar i.c1{background:#FF9F0A}.cd-bar i.c3{background:#34C759}
