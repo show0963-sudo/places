@@ -1323,6 +1323,7 @@ function rhrSheet(){ const st={taps:[], t0:0, iv:null, dur:20};
   openSheet(`<h2>쉬는 심박 재기</h2><p class="sub">앉아서 1분 쉰 뒤, 손목 안쪽(엄지 쪽)이나 목 옆에 두 손가락을 대요. 맥박이 뛸 때마다 아래 동그라미를 두드려요.</p>
     <button class="hr-tap" id="hrTap" type="button"><b id="hrBpm">♥</b><small id="hrSub">눌러서 시작</small></button>
     <div class="hr-bar"><i id="hrFill"></i></div>
+    <button class="btn" id="hrCam" type="button" style="margin-top:10px;width:100%">📷 손가락을 카메라에 대고 재기</button>
     <label class="f" style="margin-top:12px"><span class="lt">아니면 숫자로 적기 (회/분)</span><input type="number" inputmode="numeric" min="35" max="130" id="hrNum" placeholder="${S.rhr.length?S.rhr[S.rhr.length-1].bpm:''}"></label>
     <div class="foot"><button class="btn ghost" id="hrX">닫기</button><button class="btn primary" id="hrOk">${ico('check')}저장</button></div>`, sh => {
     const calc=() => { const T=st.taps; if(T.length<6) return null; const g=[]; for(let i=1;i<T.length;i++) g.push(T[i]-T[i-1]); g.sort((a,b) => a-b); const m=g[g.length>>1], ok=g.filter(x => Math.abs(x-m)<m*.35); const avg=ok.reduce((a,b) => a+b,0)/ok.length; return Math.round(60000/avg); };
@@ -1331,6 +1332,7 @@ function rhrSheet(){ const st={taps:[], t0:0, iv:null, dur:20};
       if(!st.iv){ if(st.done){ st.done=false; } st.taps=[now]; st.t0=now; $('#hrSub',sh).textContent='계속 두드려요'; $('#hrBpm',sh).textContent='…';
         st.iv=setInterval(() => { const p=Math.min(1,(performance.now()-st.t0)/(st.dur*1000)); $('#hrFill',sh).style.width=(p*100)+'%'; if(p>=1) stop(); }, 100); return; }
       st.taps.push(now); const b=calc(); if(b) $('#hrBpm',sh).textContent=b; const el=$('#hrTap',sh); el.classList.remove('beat'); void el.offsetWidth; el.classList.add('beat'); navigator.vibrate&&navigator.vibrate(15); };
+    $('#hrCam',sh).onclick=() => { clearInterval(st.iv); st.iv=null; ppgRun(b => { if(!document.body.contains(sh)) return; $('#hrBpm',sh).textContent=b; $('#hrNum',sh).value=b; $('#hrSub',sh).textContent='카메라로 쟀어요 · 저장을 눌러요'; $('#hrFill',sh).style.width='100%'; }); };
     $('#hrX',sh).onclick=() => { clearInterval(st.iv); closeSheet(); };
     $('#hrOk',sh).onclick=() => { const v=Math.round(+$('#hrNum',sh).value||calc()||0); if(!(v>=35&&v<=130)) return toast('35~130 사이로 재거나 적어 주세요'); clearInterval(st.iv); rhrSave(v); closeSheet(); renderRecord(); gymBadges(); toast(`쉬는 심박 ${v}회를 적었어요`); }; }); }
 function bindRhr(v){ const b=$('#hrAdd',v); if(b) b.onclick=rhrSheet; }
@@ -1862,6 +1864,45 @@ function jpRun(){ if(jpState) return; const el=document.createElement('div'); el
   el.addEventListener('click', ev => { const b=ev.target.closest('[data-jq]'); if(!b) return; const a=b.dataset.jq; if(a==='x') return close(); if(a==='save') return save(); if(a==='go'){ b.disabled=true; start(); } });
   draw(); }
 window.__jp={det:jpDetector, st:() => jpState};
+/* ---------- 카메라 심박(PPG): 손가락으로 뒤 카메라·플래시를 가리면 피가 뛸 때마다 바뀌는 빨간 밝기로 맥박을 세요. 영상은 저장하지 않아요. gym.ppg {n} ---------- */
+function ppgBpm(S0){ // S0: [{t(ms), v}] → {bpm, q(0~1)} 또는 null
+  if(S0.length<60) return null; const t=S0.map(x => x.t), v=S0.map(x => x.v), n=v.length, dt=(t[n-1]-t[0])/(n-1); if(!(dt>0)) return null;
+  const w=Math.max(3, Math.round(1000/dt)), d=v.map((x,i) => { let s=0,c=0; for(let j=Math.max(0,i-w); j<=Math.min(n-1,i+w); j++){ s+=v[j]; c++; } return x-s/c; });
+  const k=Math.max(1, Math.round(90/dt)), sm=d.map((x,i) => { let s=0,c=0; for(let j=Math.max(0,i-k); j<=Math.min(n-1,i+k); j++){ s+=d[j]; c++; } return s/c; });
+  const sd=Math.sqrt(sm.reduce((a,x) => a+x*x,0)/n)||1, pk=[]; let last=-1e9;
+  for(let i=2;i<n-2;i++){ if(sm[i]>sm[i-1] && sm[i]>=sm[i+1] && sm[i]>sm[i-2] && sm[i]>=sm[i+2] && sm[i]>sd*.3 && t[i]-last>=330){ pk.push(t[i]); last=t[i]; } }
+  if(pk.length<5) return null; const iv=[]; for(let i=1;i<pk.length;i++) iv.push(pk[i]-pk[i-1]); const srt=iv.slice().sort((a,b) => a-b), med=srt[srt.length>>1], ok=iv.filter(x => Math.abs(x-med)<med*.25);
+  const bpm=Math.round(60000/(ok.reduce((a,x) => a+x,0)/ok.length)); if(bpm<40||bpm>180) return null; return {bpm, q:ok.length/iv.length}; }
+let ppgState=null;
+function ppgRun(onDone){ if(ppgState) return; const el=document.createElement('div'); el.className='ivl ppg'; el.setAttribute('role','dialog'); el.setAttribute('aria-label','카메라로 심박 재기'); document.body.appendChild(el); document.documentElement.classList.add('nr-hide');
+  const DUR=20, st=ppgState={el, stream:null, video:null, cv:null, raf:0, S:[], t0:0, on:false, finger:false, fingerT:0, torch:false};
+  const close=() => { st.on=false; cancelAnimationFrame(st.raf); try{ st.stream && st.stream.getTracks().forEach(t => t.stop()); }catch(er){} el.remove(); ppgState=null; document.documentElement.classList.remove('nr-hide'); };
+  el.innerHTML=`<header class="ivl-top"><button class="icon-btn" data-pq="x" aria-label="닫기">✕</button><b>카메라로 심박</b><span class="ivl-tot" id="ppgT"></span></header>
+    <div class="sn-main"><p class="sn-hold" id="ppgMsg">뒤쪽 카메라와 플래시를 검지 끝으로 살짝 덮어요. 누르지 말고 가만히 대요.</p>
+      <div class="ppg-heart" id="ppgH">♥</div><b class="sn-n" id="ppgN">–</b><small>회/분</small>
+      <canvas class="ppg-wave" id="ppgW" width="320" height="80"></canvas><div class="sn-lv"><i id="ppgP" style="width:0%"></i></div></div>
+    <div class="ivl-foot"><button class="btn primary" data-pq="go">${ico('play')}시작</button></div>`;
+  const msg=x => { const m=$('#ppgMsg',el); m && (m.textContent=x); };
+  const finish=r => { st.on=false; const b=r&&r.bpm; if(!b){ msg('맥박을 잘 못 잡았어요. 손가락을 덜 누르고, 밝은 곳에서 다시 해 보세요'); const f=$('.ivl-foot',el); f && (f.innerHTML=`<button class="btn primary" data-pq="go">${ico('play')}다시</button>`); try{ st.stream && st.stream.getTracks().forEach(t => t.stop()); }catch(er){} st.stream=null; return; }
+    const g=LS.get('ppg',{n:0}); g.n++; LS.set('ppg', g); try{ gymBadges(); }catch(er){} close(); onDone && onDone(b); toast(`심박 ${b}회/분${r.q<.7?' · 흔들림이 있어 참고만 해 주세요':''}`); };
+  const loop=() => { if(ppgState!==st || !st.on) return; const v=st.video, c=st.cv, g=c.getContext('2d', {willReadFrequently:true});
+    if(v.readyState>=2){ g.drawImage(v, 0, 0, 40, 30); const d=g.getImageData(10, 7, 20, 16).data; let r=0, gr=0; for(let i=0;i<d.length;i+=4){ r+=d[i]; gr+=d[i+1]; } r/=d.length/4; gr/=d.length/4; const now=performance.now();
+      const fin=r>80 && r>gr*1.6; if(fin!==st.finger){ st.finger=fin; st.fingerT=now; msg(fin?'좋아요, 그대로 가만히 있어요':'손가락으로 카메라와 플래시를 다 덮어요'); }
+      if(fin){ if(!st.t0 && now-st.fingerT>1500){ st.t0=now; st.S=[]; } if(st.t0){ st.S.push({t:now, v:r}); } } else if(st.t0 && now-st.fingerT>1500){ st.t0=0; st.S=[]; }
+      const W=$('#ppgW',el); if(W && st.S.length>10){ const w=W.getContext('2d'), L=st.S.slice(-90).map(x => x.v), mn=Math.min(...L), mx=Math.max(...L)||1; w.clearRect(0,0,320,80); w.strokeStyle='#FF375F'; w.lineWidth=2.5; w.beginPath(); L.forEach((y,i) => { const X=i/(L.length-1)*320, Y=70-((y-mn)/(mx-mn||1))*60; i?w.lineTo(X,Y):w.moveTo(X,Y); }); w.stroke(); }
+      if(st.t0){ const p=(now-st.t0)/1000, P=$('#ppgP',el), T=$('#ppgT',el); P && (P.style.width=Math.min(100,p/DUR*100)+'%'); T && (T.textContent=`${Math.max(0,Math.ceil(DUR-p))}초`);
+        if(st.S.length%15===0){ const r1=ppgBpm(st.S.slice(-Math.round(st.S.length))); if(r1){ const N=$('#ppgN',el); N && (N.textContent=r1.bpm); const H=$('#ppgH',el); H && (H.style.animationDuration=(60/r1.bpm)+'s', H.classList.add('on')); } }
+        if(p>=DUR) return finish(ppgBpm(st.S)); } }
+    st.raf=requestAnimationFrame(loop); };
+  const start=async () => { msg('카메라를 켜는 중…');
+    try{ st.stream=await navigator.mediaDevices.getUserMedia({video:{facingMode:{ideal:'environment'}, width:{ideal:320}, height:{ideal:240}, frameRate:{ideal:30}}, audio:false}); }catch(er){ msg('카메라를 쓸 수 없어요. 브라우저에서 카메라를 허용해 주세요'); const f=$('.ivl-foot',el); f && (f.innerHTML=`<button class="btn primary" data-pq="go">${ico('play')}다시</button>`); return; }
+    if(ppgState!==st){ st.stream.getTracks().forEach(t => t.stop()); return; }
+    const tr=st.stream.getVideoTracks()[0]; try{ const cap=tr.getCapabilities&&tr.getCapabilities(); if(cap&&cap.torch){ await tr.applyConstraints({advanced:[{torch:true}]}); st.torch=true; } }catch(er){}
+    st.video=document.createElement('video'); st.video.muted=true; st.video.playsInline=true; st.video.srcObject=st.stream; try{ await st.video.play(); }catch(er){}
+    st.cv=document.createElement('canvas'); st.cv.width=40; st.cv.height=30; st.on=true; st.t0=0; st.finger=false; st.fingerT=performance.now();
+    msg(st.torch?'손가락으로 카메라와 플래시를 덮어요':'손가락으로 카메라를 덮고 밝은 곳(전등 아래)을 향해요'); const f=$('.ivl-foot',el); f && (f.innerHTML='<button class="btn" data-pq="x">그만하기</button>'); loop(); };
+  el.addEventListener('click', ev => { const b=ev.target.closest('[data-pq]'); if(!b) return; if(b.dataset.pq==='x') return close(); if(b.dataset.pq==='go'){ b.disabled=true; start(); } }); }
+window.__ppg={bpm:ppgBpm, st:() => ppgState};
 /* ---------- 몸 변화 사진: IndexedDB(gym-photos)에만 저장, 긴 변 1000px JPEG로 줄여요. 처음↔최근 밀어서 비교 ---------- */
 const PH={db:null};
 function phDb(){ if(PH.db) return Promise.resolve(PH.db); return new Promise((ok, no) => { const r=indexedDB.open('gym-photos', 1); r.onupgradeneeded=() => r.result.createObjectStore('p', {keyPath:'id'}); r.onsuccess=() => { PH.db=r.result; ok(PH.db); }; r.onerror=() => no(r.error); }); }
@@ -1938,6 +1979,7 @@ const GYM_BADGES=[
   {id:'bal20', g:'균', n:'흔들리지 않는 몸', d:'균형 흔들림 재기 20번', ok:() => (LS.get('bsway',{n:0}).n||0)>=20, p:() => [Math.min(20, LS.get('bsway',{n:0}).n||0), 20]},
   {id:'agil5', g:'민', n:'날쌘 발', d:'풋워크 신호 훈련 5번', ok:() => (LS.get('agil',{n:0}).n||0)>=5, p:() => [Math.min(5, LS.get('agil',{n:0}).n||0), 5]},
   {id:'jump40', g:'뛰', n:'용수철 다리', d:'제자리 점프 40cm 넘기기', ok:() => (LS.get('jump',{best:0}).best||0)>=40, p:() => [Math.min(40, Math.round(LS.get('jump',{best:0}).best||0)), 40]},
+  {id:'ppg5', g:'맥', n:'손끝 심박', d:'카메라로 심박 5번 재기', ok:() => (LS.get('ppg',{n:0}).n||0)>=5, p:() => [Math.min(5, LS.get('ppg',{n:0}).n||0), 5]},
   {id:'mob10', g:'풀', n:'유연한 하루', d:'몸 풀기 코스 10번', ok:() => Object.values(LS.get('mob',{})).reduce((a,b) => a+b,0)>=10, p:() => [Object.values(LS.get('mob',{})).reduce((a,b) => a+b,0), 10]},
   {id:'lvmid', g:'중', n:'중급 근력', d:'근력 수준에서 중급 하나 이상', ok:() => Object.keys(LV_STD).some(k => { const x=lvFor(k); return x&&!x.none&&x.i>=2; })},
   {id:'flex3', g:'유', n:'유연성 점검 3번', d:'유연성 점검을 세 날 기록', ok:() => LS.get('flex',[]).length>=3, p:() => [LS.get('flex',[]).length, 3]},
