@@ -446,6 +446,8 @@ h3{font-size:17px;margin:30px 4px 12px}
       {g:'workshop', t:'전동 드릴로 뒤에 선 적 3번 꿰뚫기', m:st('workshop.v1', 'drillHits'), n:3},
       {g:'starshard', t:'부메랑을 가고 오는 길 모두 1번 피하기', m:st('starshard.save.v1', 'boomDodge'), n:1},
       {g:'string-echo', t:'활 발판으로 구덩이 1번 건너기', m:st('stringecho.v1', 'liftRides'), n:1},
+      {g:'one-stroke', t:'곧은 길 배지 1개 받기', m:st('onestroke.v1', 'straightRooms'), n:1},
+      {g:'workshop', t:'잠긴 공구 상자 1번 열기', m:st('workshop.v1', 'lockOpen'), n:1},
       {g:'ink-garden', t:'컴퍼스 펜 끝으로 얼룩 30번 맞히기', m:st('inkgarden.v2', 'compassHits'), n:30},
       {g:'metronome', t:'좁은 판정으로 1곡 완주', m:st('metrorun.v1', 'tightPasses'), n:1},
       {g:'metronome', t:'울렁 흐름으로 1곡 완주', m:st('metrorun.v1', 'wavePasses'), n:1},
@@ -594,6 +596,8 @@ h3{font-size:17px;margin:30px 4px 12px}
       {g:'workshop', t:'전동 드릴로 뒤에 선 적 20번 꿰뚫기', m:st('workshop.v1', 'drillHits'), n:20},
       {g:'starshard', t:'부메랑 해골 6마리 쓰러뜨리기', m:st('starshard.save.v1', 'boomers'), n:6},
       {g:'string-echo', t:'활 발판으로 구덩이 5번 건너기', m:st('stringecho.v1', 'liftRides'), n:5},
+      {g:'one-stroke', t:'곧은 길 배지 6개 모으기', m:st('onestroke.v1', 'straightRooms'), n:6},
+      {g:'workshop', t:'잠긴 공구 상자 3번 열기', m:st('workshop.v1', 'lockOpen'), n:3},
       {g:'one-stroke', t:'이번 주 대청소 큰 방 정리하기', m:st('onestroke.v1', 'weeklyRooms'), n:1},
       {g:'ink-garden', t:'컴퍼스 펜 끝으로 얼룩 200번 맞히기', m:st('inkgarden.v2', 'compassHits'), n:200},
       {g:'metronome', t:'좁은 판정으로 3곡 완주', m:st('metrorun.v1', 'tightPasses'), n:3},
@@ -759,6 +763,8 @@ h3{font-size:17px;margin:30px 4px 12px}
   (function(){
     const box = document.getElementById('news'); if(!box) return;
     const NEWS = [
+      {id:267, g:'one-stroke', ic:'↱', t:'곧은 길 배지', d:'오른쪽 위에 꺾인 횟수가 보여요. 정답 길만큼만 꺾어 정리하면 배지, 더 적게 꺾으면 지름길 발견이에요'},
+      {id:267, g:'workshop', ic:'🔒', t:'잠긴 공구 상자', d:'손대면 자물쇠가 깨어나요. 이 층 적 5마리를 쓰러뜨리면 열리고 반짝이는 장비와 동전이 나와요'},
       {id:266, g:'ink-garden', ic:'🎈', t:'새 적: 먹물 풍선', d:'정원 2~4에 둥실 떠다니는 풍선이 나와요. 터지면 먹물 방울 8개가 사방으로 튀니 멀리서 터뜨려요'},
       {id:266, g:'metronome', ic:'🎼', t:'트릴 음표', d:'4스테이지부터 보라 띠 트릴이 나와요. 두 줄을 번갈아 두드려 채우면 성공이에요'},
       {id:265, g:'starshard', ic:'🪃', t:'새 적: 부메랑 해골', d:'파란 띠를 따라 부메랑을 던져요. 갔다가 되돌아오니 두 번 피해요. 별빛 거울로 되돌리면 던진 해골이 맞아요'},

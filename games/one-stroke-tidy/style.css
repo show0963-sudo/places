@@ -173,6 +173,7 @@ body{background:#F2F2F7}
 .title-panel small{font-size:11px;color:var(--txt-3)} .title-panel b{font-size:17px}
 .count{text-align:center;min-width:76px;display:flex;flex-direction:column;justify-content:center}
 .count b{font-size:20px;font-variant-numeric:tabular-nums} .count small{font-size:11px;color:var(--txt-3)}
+.count.bend b{font-size:17px} .count.bend.over b{color:#FF9500} .count.bend.done small{color:#34C759}
 .hud .icon-btn{width:52px}
 .tip{margin:8px auto 0;max-width:420px;border-radius:14px;padding:10px 14px;font-size:13px;line-height:1.45;color:var(--txt-2);text-align:center;pointer-events:auto}
 .tools{width:max-content;max-width:calc(100vw - 24px);position:fixed;left:50%;transform:translateX(-50%);bottom:calc(env(safe-area-inset-bottom) + 14px);border-radius:999px;padding:6px;display:flex;gap:4px;pointer-events:auto;z-index:5}
