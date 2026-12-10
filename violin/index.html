@@ -559,6 +559,7 @@ body:not(.inst-piano) .fx-piano{display:none}body:not(.inst-fret) .fx-fret{displ
 .pr-wrap{display:flex;align-items:center;gap:16px;margin:6px 0 10px}.pr-svg{width:150px;height:150px;flex:none}.pr-side{min-width:0}.pr-side b{display:block;font-size:22px;margin-bottom:4px}.pr-ring{fill:none;stroke:var(--line,#d1d1d6);stroke-width:2}.pr-h{fill:#FF9500}.pr-l{fill:var(--accent,#007AFF)}.pr-svg [data-l]{transform-box:fill-box;transform-origin:center;transition:transform .08s}.pr-svg [data-l].on{transform:scale(1.55)}.pr-svg .ok{fill:#34C759}.pr-svg .mid{fill:#FFCC00}.pr-svg .bad{fill:#FF3B30}.pr-svg .miss{fill:transparent;stroke:#FF3B30;stroke-width:2.5}.pr-hand{stroke:var(--txt-2,#8e8e93);stroke-width:2.5;stroke-linecap:round}.pr-hub{fill:var(--txt-2,#8e8e93)}.pr-pads{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:10px}.pr-pad{min-height:84px}.pr-pad small{display:block;font-size:12px;opacity:.6;font-weight:600;margin-top:2px}
 .ptm-row{margin-top:8px;gap:10px;flex-wrap:wrap}.ptm-chk{display:flex;align-items:center;gap:6px;font-size:14px;color:var(--txt-2,#8e8e93)}.ptm-dot{font-size:13px;font-weight:700;color:var(--txt-2,#8e8e93);font-variant-numeric:tabular-nums}.ptm-dot::before{content:'';display:inline-block;width:9px;height:9px;border-radius:50%;background:#8e8e93;margin-right:6px;vertical-align:1px}.ptm-dot.on{color:var(--ok,#34C759)}.ptm-dot.on::before{background:#34C759;box-shadow:0 0 8px #34C759}.ptm-stats:empty{display:none}.ptm-stats{margin-top:10px}.ptm-bars{display:flex;gap:6px;align-items:flex-end;height:74px}.ptm-bars i{flex:1;max-width:38px;height:100%;display:flex;flex-direction:column;justify-content:flex-end;align-items:center;gap:2px}.ptm-bars u{width:100%;border-radius:6px 6px 3px 3px;background:var(--accent,#007AFF);opacity:.85}.ptm-bars u.g{background:#34C759}.ptm-bars u.r{background:#FF9500}.ptm-bars small{font-size:10px;color:var(--txt-2,#8e8e93)}
 .osc-meter{position:relative;height:34px;margin:12px 6px 0;border-radius:17px;background:linear-gradient(90deg,rgba(255,59,48,.25),rgba(255,204,0,.2) 35%,rgba(52,199,89,.3) 45%,rgba(52,199,89,.3) 55%,rgba(255,204,0,.2) 65%,rgba(255,59,48,.25))}.osc-mid{position:absolute;left:50%;top:4px;bottom:4px;width:2px;background:var(--txt-2,#8e8e93)}.osc-meter b{position:absolute;top:3px;width:12px;height:28px;margin-left:-6px;border-radius:6px;background:var(--txt-2,#8e8e93);left:50%;transition:left .08s}.osc-meter b.ok{background:#34C759}.osc-meter b.mid{background:#FFCC00}.osc-meter b.bad{background:#FF3B30}.osc-res{display:flex;flex-direction:column;gap:6px;margin:4px 0 0}.osc-row{display:grid;grid-template-columns:28px 1fr 56px;align-items:center;gap:8px}.osc-row span{text-align:right;font-weight:700;font-variant-numeric:tabular-nums}.osc-bar{position:relative;height:10px;border-radius:5px;background:rgba(127,127,127,.18)}.osc-bar::after{content:'';position:absolute;left:50%;top:-3px;bottom:-3px;width:2px;background:var(--txt-2,#8e8e93)}.osc-bar u{position:absolute;top:0;bottom:0;border-radius:5px}.osc-bar u.ok{background:#34C759}.osc-bar u.mid{background:#FFCC00}.osc-bar u.bad{background:#FF3B30}.osc-row span.ok{color:var(--ok,#34C759)}.osc-row span.mid{color:var(--warn,#FF9500)}.osc-row span.bad{color:#FF453A}.osc-tip{margin:6px 0 10px;font-size:14px;line-height:1.5}
+.rng-wrap{overflow-x:auto;margin:6px 0 0;padding-bottom:4px;-webkit-overflow-scrolling:touch}.rng-svg{display:block;height:86px}.rk.w{fill:#f4f4f6;stroke:rgba(0,0,0,.25)}.rk.b{fill:#2c2c30;stroke:rgba(0,0,0,.4)}.rk.w.g{fill:#7ddc8f}.rk.b.g{fill:#1f9e45}.rk.w.y{fill:#ffe680}.rk.b.y{fill:#c9a400}.rk.w.o{fill:#ffc08a}.rk.b.o{fill:#c46a1c}.rk.cur{stroke:#007AFF;stroke-width:3}.rk-t{font-size:9px;text-anchor:middle;fill:#555}.rng-live[hidden]{display:none}.rng-live{display:flex;align-items:baseline;gap:10px;justify-content:center;margin:6px 0}.rng-live b{font-size:34px;font-weight:800}.rng-live small{color:var(--txt-2,#8e8e93);font-size:14px}
 .iv-ans button.ok{background:rgba(52,199,89,.22)!important}.iv-ans button.no{background:rgba(255,59,48,.2)!important}
 .rhy-play{margin:4px 0 10px;padding:14px;border:1px solid var(--line);border-radius:16px;background:var(--bg)}
 .rhy-svg{width:100%;height:70px;display:block;margin:6px 0;color:var(--sub)}
@@ -919,6 +920,13 @@ body:not(.inst-piano) .fx-piano{display:none}body:not(.inst-fret) .fx-fret{displ
     </div>
     <div id="oscRes"></div>
     <div class="row"><button id="oscBtn" class="primary">점검 시작</button><span id="oscNa" class="hint"></span></div>
+  </div>
+  <div class="card" style="margin-top:12px" id="rngCard">
+    <div class="card-head"><h2>내 음역 지도</h2><span class="hint" id="rngSum"></span></div>
+    <p class="hint" data-help="켜 두고 아무 음이나 차례로 길게(0.5초 넘게) 내면, 낸 음이 건반 지도에 칠해져요. 초록은 10센트 안, 노랑은 25센트 안으로 맞춘 음이에요. 기록은 악기마다 쌓여서 점점 넓어지는 음역을 볼 수 있어요. 높은 포지션·고음 연습에 좋아요.">낸 음이 건반 지도에 칠해져요. 점점 넓어지는 음역을 확인해요.</p>
+    <div class="rng-live" id="rngLive" hidden><b id="rngNote">-</b><small id="rngCents">길게 내 보세요</small></div>
+    <div class="rng-wrap"><svg id="rngSvg" class="rng-svg" aria-hidden="true"></svg></div>
+    <div class="row" style="margin-top:8px"><button id="rngBtn" class="primary">켜기</button><span id="rngInfo" class="hint"></span></div>
   </div>
   <div class="card" style="margin-top:12px" id="pmCard">
     <h2>듣고 따라 연주</h2>
@@ -3379,6 +3387,35 @@ function oscShow(pts){const box=$('#oscRes');if(!box)return;const h=LS.get('osc'
   box.innerHTML=`<div class="osc-res">${rows}</div><p class="hint" style="margin:8px 0 0">평균 ${avg}센트 어긋남${prev?` · 지난 점검 ${days}일 전`:''}${pts?' · 누크 포인트 +3':''}</p><p class="osc-tip">${esc(tip)}</p>`}
 $('#oscBtn').onclick=()=>{if(OSC.on)return oscEnd(false);oscStart()};$('#oscSkip').onclick=()=>{if(OSC.on)oscNext()};
 $('#instSel')&&$('#instSel').addEventListener('change',()=>{if(OSC.on)oscEnd(false);setTimeout(()=>oscShow(),0)});oscShow();window.__osc=OSC;
+/* ---------- 내 음역 지도: 0.5초 넘게 낸 음을 악기별 건반 지도에 칠해요. vp.rng {악기:{notes{midi:최소 센트}, hist[{t,lo,hi,n,nw}]}} ---------- */
+const RNG={on:false,raf:0,m:null,buf:[],t0:0,nw:0,seen:new Set(),flash:0};
+function rngOk(){const I=curInst();return !(I.drum||I.piano)}
+function rngSpan(){const I=curInst(),lo=Math.min(...I.str.map(s=>s[1]))-(I.wind?3:0);return [lo,lo+(I.wind?34:40)]}
+function rngData(){const all=LS.get('rng',{});return all[settings.instrument]||{notes:{},hist:[]}}
+function rngSave(d){const all=LS.get('rng',{});all[settings.instrument]=d;LS.set('rng',all)}
+function rngCls(c){return c==null?'':c<=10?'g':c<=25?'y':'o'}
+function rngDraw(cur){const svg=$('#rngSvg');if(!svg)return;const [lo,hi]=rngSpan(),d=rngData(),wk=[];for(let m=lo;m<=hi;m++)if(!NN[((m%12)+12)%12].includes('#'))wk.push(m);const W=22,H=86,BW=14,BH=52;
+  let s='',x=0;const pos={};for(const m of wk){pos[m]=x;const c=d.notes[m];s+=`<rect x="${x}" y="0" width="${W-1}" height="${H}" rx="4" class="rk w ${rngCls(c)}${cur===m?' cur':''}"/>`;if(((m%12)+12)%12===0)s+=`<text x="${x+W/2-.5}" y="${H-6}" class="rk-t">C${Math.floor(m/12)-1}</text>`;x+=W}
+  for(let m=lo;m<=hi;m++){if(!NN[((m%12)+12)%12].includes('#'))continue;const px=(pos[m-1]!=null?pos[m-1]+W:0)-BW/2-.5;const c=d.notes[m];s+=`<rect x="${px}" y="0" width="${BW}" height="${BH}" rx="3" class="rk b ${rngCls(c)}${cur===m?' cur':''}"/>`}
+  svg.setAttribute('viewBox',`0 0 ${x} ${H}`);svg.style.width=x+'px';svg.innerHTML=s;if(cur!=null){const cx=pos[cur]!=null?pos[cur]:pos[cur-1],wr=svg.parentNode;if(cx!=null&&wr&&(cx<wr.scrollLeft+20||cx>wr.scrollLeft+wr.clientWidth-40))wr.scrollLeft=cx-wr.clientWidth/2}
+  const ks=Object.keys(d.notes).map(Number).filter(m=>m>=lo-12&&m<=hi+12).sort((a,b)=>a-b);$('#rngSum').textContent=ks.length?`${ks.length}음 · ${noteName(ks[0])}~${noteName(ks[ks.length-1])}`:''}
+function rngStart(){if(!rngOk())return;ensureMic().then(ok=>{if(!ok){toast('마이크를 쓸 수 없어요');return}Object.assign(RNG,{on:true,m:null,buf:[],t0:0,nw:0,seen:new Set()});$('#rngLive').hidden=false;$('#rngBtn').textContent='■ 끄기';$('#rngInfo').textContent='';cancelAnimationFrame(RNG.raf);RNG.raf=requestAnimationFrame(rngLoop)})}
+function rngLoop(){if(!RNG.on)return;let r=null;try{r=readPitch()}catch(e){}const now=performance.now();
+  if(r&&r.f>0&&(r.cl||0)>.8){const mf=freqToMidi(r.f),m=Math.round(mf),c=(mf-m)*100;
+    if(m!==RNG.m){RNG.m=m;RNG.buf=[];RNG.t0=now}RNG.buf.push(c);if(RNG.buf.length>40)RNG.buf.shift();
+    $('#rngNote').textContent=noteName(m).replace('#','♯');$('#rngCents').textContent=`${c>0?'+':''}${Math.round(c)}센트`;
+    if(now-RNG.t0>=500&&RNG.buf.length>=8&&!RNG.seen.has(m)){const v=RNG.buf.slice().sort((a,b)=>a-b),med=Math.abs(v[v.length>>1]),d=rngData(),old=d.notes[m];RNG.seen.add(m);
+      if(old==null){RNG.nw++;$('#rngCents').textContent=`새 음! ${Math.round(med)}센트 차이`;try{navigator.vibrate&&navigator.vibrate(30)}catch(e){}}
+      if(old==null||med<old){d.notes[m]=Math.round(med);rngSave(d)}rngDraw(m)}
+    else if(now-RNG.flash>120){RNG.flash=now;rngDraw(m)}}
+  else if(RNG.m!=null&&now-RNG.t0>300&&RNG.buf.length<3){RNG.m=null}
+  RNG.raf=requestAnimationFrame(rngLoop)}
+function rngEnd(){if(!RNG.on)return;RNG.on=false;cancelAnimationFrame(RNG.raf);$('#rngLive').hidden=true;$('#rngBtn').textContent='켜기';const n=RNG.seen.size;rngDraw(null);if(!n){$('#rngInfo').textContent='';return}
+  const d=rngData(),ks=[...RNG.seen].sort((a,b)=>a-b);d.hist=[{t:Date.now(),lo:ks[0],hi:ks[ks.length-1],n,nw:RNG.nw},...(d.hist||[])].slice(0,30);rngSave(d);
+  $('#rngInfo').textContent=`이번에 ${n}음 · ${noteName(ks[0])}~${noteName(ks[ks.length-1])}${RNG.nw?` · 새로 ${RNG.nw}음 넓어졌어요`:''}`;vpBadges()}
+$('#rngBtn').onclick=()=>{if(RNG.on)return rngEnd();rngStart()};
+function rngInst(){if(RNG.on)rngEnd();$('#rngBtn').disabled=!rngOk();$('#rngInfo').textContent=rngOk()?'':'피아노·드럼은 음 높이가 정해져 있어 쓰지 않아요';rngDraw(null)}
+$('#instSel')&&$('#instSel').addEventListener('change',()=>setTimeout(rngInst,0));rngInst();window.__rng=RNG;
 function jiOk(){const I=curInst();return !(I.drum||I.piano||I.fret)}
 function jiFill(){const I=curInst(),sel=$('#jiRoot');if(!sel)return;sel.innerHTML=I.str.map(([n,m])=>`<option value="${m}">드론 ${n.replace(/\d/,'')}${I.tr?' (실음)':''}</option>`).join('');const ok=jiOk();$('#jiBtn').disabled=!ok;$('#jiNa').textContent=ok?'':'피아노·기타·드럼은 음 높이가 정해져 있어 이 연습이 맞지 않아요'}
 function jiDroneOn(m){jiDroneOff();const a=ensureAudio(),g=a.createGain(),lp=a.createBiquadFilter(),f=midiToFreq(m);lp.type='lowpass';lp.frequency.value=900;g.gain.setValueAtTime(0,a.currentTime);g.gain.linearRampToValueAtTime(.09,a.currentTime+.4);
@@ -4424,6 +4461,7 @@ const VP_BADGES=[
   {id:'poly90',g:'⚇',n:'두 손 따로',d:'폴리리듬 두 손 치기 90점',ok:()=>Object.entries(LS.get('poly',{best:{}}).best||{}).some(([k,v])=>k.endsWith(':both')&&v>=90)},
   {id:'ptm70',g:'⏱',n:'알찬 연습',d:'20분 넘는 타이머에서 실제 연주 70% 넘기기',ok:()=>(LS.get('ptm',{hist:[]}).hist||[]).some(x=>x.sec>=1200&&x.play/x.sec>=.7)},
   {id:'osc10',g:'🎻',n:'줄 지킴이',d:'줄 풀림 점검 10번',ok:()=>(LS.get('osc',{hist:[]}).hist||[]).length>=10},
+  {id:'rng3',g:'🎼',n:'세 옥타브',d:'음역 지도에서 가장 낮은 음과 높은 음이 3옥타브 넘게',ok:()=>Object.values(LS.get('rng',{})).some(d=>{const k=Object.keys(d.notes||{}).map(Number);return k.length&&Math.max(...k)-Math.min(...k)>=36})},
   {id:'gap90',g:'♩',n:'몸속 메트로놈',d:'속박자 지키기 평균 90점',ok:()=>LS.get('gap',{}).best>=90},
   {id:'shift90',g:'↗',n:'정확한 착지',d:'포지션 이동 보통 이상 90점',ok:()=>{const b=LS.get('shift',{best:{}}).best||{};return(b.mid||0)>=90||(b.hard||0)>=90}},
   {id:'dyn85',g:'f',n:'셈여림 장인',d:'셈여림 따라 하기 85점',ok:()=>LS.get('dyn',{}).best>=85},
