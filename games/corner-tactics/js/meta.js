@@ -88,6 +88,11 @@ export const ACH = [
   { id: 'act9star', n: '사막의 별', d: '9막 별 21개 모두 모으기', ok: () => actStars(9) >= 21 },
   { id: 'quicktime', n: '빨라진 발걸음', d: '빠른 시간 칸에서 40번 가속하기', ok: () => (S_().timeFast || 0) >= 40 },
   { id: 'flipper', n: '모래시계 장인', d: '모래시계를 20번 뒤집히게 하기', ok: () => (S_().timeFlip || 0) >= 20 },
+  { id: 'sixteen', n: '마지막 등대지기', d: '등대 작살잡이 윤슬 합류', ok: () => save.unlocked.includes('yunseul') },
+  { id: 'act10', n: '별바다의 닻을 올리다', d: '10막 보스 별바다 선장 쓰러뜨리기', ok: () => !!(save.stars['a10-7'] || [])[0] },
+  { id: 'act10star', n: '항구의 별', d: '10막 별 21개 모두 모으기', ok: () => actStars(10) >= 21 },
+  { id: 'beamer', n: '등대 불빛 아래', d: '등대 빛줄기로 적을 30번 맞히기', ok: () => (S_().beamHit || 0) >= 30 },
+  { id: 'drowner', n: '깊은 바다로', d: '적을 바다에 20번 빠뜨리기', ok: () => (S_().drown || 0) >= 20 },
   { id: 'eruptuse', n: '화산을 부리다', d: '분화로 적을 10번 맞히기', ok: () => (S_().eruptHit || 0) >= 10 },
   { id: 'tide', n: '밀물 위에서', d: '밀물이 차오르는 전장 5번 이기기', ok: () => (S_().tideWin || 0) >= 5 },
   { id: 'star3', n: '숙련 등급', d: '영웅 하나를 ★3으로 승급', ok: () => HEROES.some(h => (save.heroes[h.id].star || 1) >= 3) },
@@ -139,7 +144,7 @@ export function afterBattle(B, mapIdx){
   save.stars[map.id] = prev.map((x, i) => x || st[i]);
   const S = save.stats; S.battles++;
   S.booms += B.boomKills; S.boomBest = Math.max(S.boomBest || 0, B.boomKills); S.maxChain = Math.max(S.maxChain, B.maxChain);
-  for(const k of ['shock', 'freeze', 'push', 'back', 'swap']) S[k] += B.stat[k] || 0; S.dodge = (S.dodge || 0) + (B.stat.dodge || 0); S.starHit = (S.starHit || 0) + (B.stat.starHit || 0); S.gravKill = (S.gravKill || 0) + (B.stat.gravKill || 0); S.eruptHit = (S.eruptHit || 0) + (B.stat.eruptHit || 0); S.wallHit = (S.wallHit || 0) + (B.stat.wallHit || 0); S.snowHit = (S.snowHit || 0) + (B.stat.snowHit || 0); S.crystals = (S.crystals || 0) + (B.stat.crystals || 0); S.litHit = (S.litHit || 0) + (B.stat.litHit || 0); S.fallHit = (S.fallHit || 0) + (B.stat.fallHit || 0); S.cloudFall = (S.cloudFall || 0) + (B.stat.cloudFall || 0); S.timeFast = (S.timeFast || 0) + (B.stat.timeFast || 0); S.timeFlip = (S.timeFlip || 0) + (B.stat.timeFlip || 0);
+  for(const k of ['shock', 'freeze', 'push', 'back', 'swap']) S[k] += B.stat[k] || 0; S.dodge = (S.dodge || 0) + (B.stat.dodge || 0); S.starHit = (S.starHit || 0) + (B.stat.starHit || 0); S.gravKill = (S.gravKill || 0) + (B.stat.gravKill || 0); S.eruptHit = (S.eruptHit || 0) + (B.stat.eruptHit || 0); S.wallHit = (S.wallHit || 0) + (B.stat.wallHit || 0); S.snowHit = (S.snowHit || 0) + (B.stat.snowHit || 0); S.crystals = (S.crystals || 0) + (B.stat.crystals || 0); S.litHit = (S.litHit || 0) + (B.stat.litHit || 0); S.fallHit = (S.fallHit || 0) + (B.stat.fallHit || 0); S.beamHit = (S.beamHit || 0) + (B.stat.beamHit || 0); S.drown = (S.drown || 0) + (B.stat.drown || 0); S.cloudFall = (S.cloudFall || 0) + (B.stat.cloudFall || 0); S.timeFast = (S.timeFast || 0) + (B.stat.timeFast || 0); S.timeFlip = (S.timeFlip || 0) + (B.stat.timeFlip || 0);
   save.rally = save.rally || {}; if(map.boss){ if(win) delete save.rally[map.id]; else save.rally[map.id] = Math.min(3, (save.rally[map.id] || 0) + 1); }
   const out = { win, first, stars: st, xp: [], loot: [], ash: 0, score: 0, best: save.best[map.id] || 0, join: null };
   const party = B.units.filter(u => u.side === 'ally');
@@ -205,7 +210,8 @@ const ACT_ART = {
   6: { river: 'M0,66 C14,60 24,44 36,46 S56,74 68,66 S86,34 100,24', name: '서리 왕관', next: '다음 지역 · 잠든 심연 →' },
   7: { river: 'M0,30 C16,40 22,66 36,70 S54,40 66,44 S84,78 100,70', name: '잠든 심연', next: '다음 지역 · 하늘 정원 →' },
   8: { river: 'M0,50 C14,30 26,30 38,52 S58,80 70,60 S86,20 100,22', name: '하늘 정원', next: '다음 지역 · 시간의 사막 →' },
-  9: { river: 'M0,70 C16,76 26,52 38,50 S58,74 70,72 S86,44 100,40', name: '시간의 사막', next: '다음 지역 · 별바다 항구 (곧 열려요)' },
+  9: { river: 'M0,70 C16,76 26,52 38,50 S58,74 70,72 S86,44 100,40', name: '시간의 사막', next: '다음 지역 · 별바다 항구 →' },
+  10: { river: 'M0,36 C14,30 26,56 40,60 S58,30 70,34 S86,66 100,62', name: '별바다 항구', next: '다음 지역 · 거울 숲 (곧 열려요)' },
 };
 function renderWorld(){
   const AM = MAPS.map((m, i) => ({ m, i })).filter(o => o.m.act === selAct); const art = ACT_ART[selAct] || ACT_ART[1];
