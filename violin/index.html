@@ -544,7 +544,11 @@ body:not(.inst-piano) .fx-piano{display:none}body:not(.inst-fret) .fx-fret{displ
 .care-li.warn .care-bar i{background:var(--late,#FF9500)}.care-li.due .care-bar i{background:var(--bad,#FF3B30)}.care-li.due b.cst{color:var(--bad,#FF3B30)}.care-li.unset{flex-wrap:wrap}.care-li.unset .grow{flex:1 1 100%}.care-act{display:flex;gap:8px;margin-left:auto;align-items:center}.care-li input[type=date]{width:150px}
 .gap-dots{display:flex;flex-wrap:wrap;gap:5px;justify-content:center;margin:8px 0 12px;min-height:22px}.gap-dots i{width:14px;height:14px;border-radius:50%;background:var(--accent,#007AFF);opacity:.9}
 .gap-dots i.sil{background:transparent;border:2px dashed var(--line)}.gap-dots i.now{transform:scale(1.35)}.gap-dots i.ok{background:#34C759;border:0}.gap-dots i.mid{background:#FF9500;border:0}.gap-dots i.bad{background:#FF3B30;border:0}.gap-dots i.miss{background:transparent;border:2px solid #FF3B30}
-#ksAns{grid-template-columns:repeat(2,1fr)}.pm-target{text-align:center;margin:8px 0}.pm-target b{display:block;font-size:44px;line-height:1.1}.pm-target small{color:var(--txt-2,#8e8e93)}
+#ksAns{grid-template-columns:repeat(2,1fr)}.sk-wrap{display:flex;gap:14px;align-items:center;flex-wrap:wrap}.sk-svg{width:200px;height:200px;flex:none;color:var(--txt,#1c1c1e);margin:0 auto}.sk-svg text{font-size:10px;fill:currentColor}
+.sk-list{flex:1;min-width:200px;display:grid;gap:5px}.sk-row{display:grid;grid-template-columns:86px 1fr 34px;gap:8px;align-items:center;font-size:13px;background:none;border:0;padding:3px 0;color:inherit;text-align:left;cursor:pointer}
+.sk-row i{display:block;height:7px;border-radius:4px;background:var(--line);position:relative;overflow:hidden}.sk-row i b{position:absolute;left:0;top:0;bottom:0;border-radius:4px;background:var(--accent,#007AFF)}.sk-row em{font-style:normal;text-align:right;font-variant-numeric:tabular-nums;color:var(--txt-2,#8e8e93)}
+.sk-rec{margin-top:10px;padding:10px 12px;border-radius:14px;background:rgba(0,122,255,.12);display:flex;gap:10px;align-items:center;flex-wrap:wrap}.sk-rec span{flex:1;min-width:160px;font-size:13px}
+.sk-flash{box-shadow:0 0 0 3px rgba(0,122,255,.55)!important;transition:box-shadow .3s}.pm-target{text-align:center;margin:8px 0}.pm-target b{display:block;font-size:44px;line-height:1.1}.pm-target small{color:var(--txt-2,#8e8e93)}
 .pm-meter{position:relative;height:16px;border-radius:8px;background:var(--line);margin:8px 6px}.pm-zone{position:absolute;left:29.2%;width:41.6%;top:0;bottom:0;background:rgba(52,199,89,.28);border-radius:8px}
 .pm-meter i{position:absolute;top:-4px;width:6px;height:24px;margin-left:-3px;border-radius:3px;background:var(--miss,#8e8e93);left:50%;transition:left .08s}
 .pm-hold{height:6px;border-radius:3px;background:var(--line);margin:10px 6px 0;overflow:hidden}.pm-hold i{display:block;height:100%;width:0;background:var(--good,#34C759)}
@@ -761,6 +765,7 @@ body:not(.inst-piano) .fx-piano{display:none}body:not(.inst-fret) .fx-fret{displ
     <div class="tiles" id="ltStats" style="margin-top:10px"></div>
     <div class="list" id="ltHist" style="margin-top:8px"></div>
   </div>
+  <div class="card sk-card" style="margin-top:12px" id="skCard"></div>
   <div class="card" style="margin-top:12px" id="earCard">
     <h2>귀 훈련</h2>
     <h3 style="margin:4px 0 4px">음정 구별</h3><p class="hint" data-help="두 음을 차례로 들려줘요. 두 번째 음이 높은지 낮은지 고르면, 맞힐수록 차이를 줄여 내 귀가 몇 센트(¢)까지 구별하는지 재요. 이어폰을 끼면 더 정확해요.">두 번째 음이 높은지 낮은지 골라요. 맞힐수록 차이가 작아져요.</p>
@@ -2738,6 +2743,31 @@ function ksShow(){const h=LS.get('ks',{best:{},hist:[]});if(!h.hist.length){$('#
   $('#ksStats').innerHTML=`<div class="tile"><b>${l.sc}점</b><span>지난 결과 · ${KSLN[l.lv]}</span></div>`+Object.entries(h.best).sort((a,b)=>b[1]-a[1]).slice(0,2).map(([k,v])=>`<div class="tile"><b>${v}점</b><span>최고 · ${KSLN[k]}</span></div>`).join('')}
 $('#ksBtn').onclick=()=>{if(KSQ.on){KSQ.on=false;$('#ksPlay').hidden=true;$('#ksBtn').textContent='시작';return}Object.assign(KSQ,{on:true,n:0,ok:0,q:null,lv:$('#ksLvl').value,wrong:{}});$('#ksScore').textContent='0점';$('#ksPlay').hidden=false;$('#ksBtn').textContent='■ 그만하기';ksNext()};
 ksShow();
+setTimeout(()=>{try{skShow()}catch(e){}},0);
+/* ---------- 기초 실력 지도: 귀·박자·악보 연습 8가지를 0~100으로 모아 레이더로, 오늘 할 연습 추천 ---------- */
+const SK=[
+  {k:'ear',n:'음정 구별',tab:'tuner',el:'#earCard',f:()=>{const h=LS.get('ear',{});return h.best>0?Math.max(0,Math.min(100,Math.round(100-(h.best-5)*2.5))):null},t:()=>(LS.get('ear',{}).hist||[])[0]?.t},
+  {k:'iv',n:'음정 이름',tab:'tuner',el:'#ivPlay',f:()=>{const b=LS.get('earIv',{}).best||{},W={all:1,mid:.85,basic:.7};const v=Object.entries(b).map(([k,x])=>x*(W[k.split(':')[0]]||.7));return v.length?Math.round(Math.max(...v)):null},t:()=>(LS.get('earIv',{}).hist||[])[0]?.t},
+  {k:'ch',n:'화음',tab:'tuner',el:'#chPlay',f:()=>{const b=LS.get('earCh',{}).best||{},W={sev:1,tri:.85,basic:.65};const v=Object.entries(b).map(([k,x])=>x*(W[k]||.65));return v.length?Math.round(Math.max(...v)):null},t:()=>(LS.get('earCh',{}).hist||[])[0]?.t},
+  {k:'pm',n:'듣고 따라',tab:'tuner',el:'#pmCard',f:()=>{const h=LS.get('pm',{});return h.hist&&h.hist.length?h.best:null},t:()=>(LS.get('pm',{}).hist||[])[0]?.t},
+  {k:'nr',n:'음표 읽기',tab:'tuner',el:'#nrCard',f:()=>{const b=LS.get('nr',{}).best||{};const v=Object.entries(b).map(([k,x])=>Math.min(100,x/30*100)*(k.endsWith('ledger')?1:.85));return v.length?Math.round(Math.max(...v)):null},t:()=>(LS.get('nr',{}).hist||[])[0]?.t},
+  {k:'ks',n:'조표',tab:'tuner',el:'#ksPlay',f:()=>{const b=LS.get('ks',{}).best||{},W={mn:1,'7':.9,'3':.7};const v=Object.entries(b).map(([k,x])=>x*(W[k]||.7));return v.length?Math.round(Math.max(...v)):null},t:()=>(LS.get('ks',{}).hist||[])[0]?.t},
+  {k:'rhy',n:'리듬',tab:'metro',el:'#rhyCard',f:()=>{const h=LS.get('rhy',{});return h.hist&&h.hist.length?h.best:null},t:()=>(LS.get('rhy',{}).hist||[])[0]?.t},
+  {k:'gap',n:'속박자',tab:'metro',el:'#gapCard',f:()=>{const h=LS.get('gap',{});return h.hist&&h.hist.length?h.best:null},t:()=>(LS.get('gap',{}).hist||[])[0]?.t}];
+function skGo(x){const go=()=>{const e=$(x.el);if(!e)return;const c=e.closest('.card')||e;c.scrollIntoView({behavior:'smooth',block:'start'});c.classList.add('sk-flash');setTimeout(()=>c.classList.remove('sk-flash'),1400)};if(x.tab!=='tuner')switchTab(x.tab);setTimeout(go,x.tab!=='tuner'?250:0)}
+function skShow(){const box=$('#skCard');if(!box)return;const L=SK.map(x=>({...x,v:x.f(),last:x.t()})),n=L.length,R=72,cx=100,cy=100;
+  const pt=(i,r)=>[cx+Math.sin(i/n*2*Math.PI)*r,cy-Math.cos(i/n*2*Math.PI)*r];
+  let g='';for(const f of[.25,.5,.75,1])g+=`<polygon points="${L.map((_,i)=>pt(i,R*f).map(v=>v.toFixed(1)).join(',')).join(' ')}" fill="none" stroke="currentColor" opacity=".15"/>`;
+  L.forEach((x,i)=>{const[a,b]=pt(i,R),[tx,ty]=pt(i,R+16);g+=`<line x1="${cx}" y1="${cy}" x2="${a.toFixed(1)}" y2="${b.toFixed(1)}" stroke="currentColor" opacity=".12"/><text x="${tx.toFixed(1)}" y="${(ty+3).toFixed(1)}" text-anchor="middle">${x.n}</text>`});
+  const poly=L.map((x,i)=>pt(i,R*(x.v||0)/100).map(v=>v.toFixed(1)).join(',')).join(' ');
+  const done=L.filter(x=>x.v!=null),avg=done.length?Math.round(done.reduce((a,x)=>a+x.v,0)/done.length):0;
+  const rec=[...L].sort((a,b)=>(a.v==null?-1:0)-(b.v==null?-1:0)||(a.v??0)-(b.v??0)||(a.last||0)-(b.last||0))[0];
+  const days=rec.last?Math.floor((Date.now()-rec.last)/864e5):null;
+  box.innerHTML=`<div class="card-head"><h2>기초 실력 지도</h2><span class="hint">${done.length}/${n}가지 해 봄${done.length?` · 평균 ${avg}점`:''}</span></div>
+    <div class="sk-wrap"><svg class="sk-svg" viewBox="0 0 200 200" role="img" aria-label="기초 실력 레이더">${g}<polygon points="${poly}" fill="rgba(0,122,255,.28)" stroke="#007AFF" stroke-width="2"/>${L.map((x,i)=>{const[a,b]=pt(i,R*(x.v||0)/100);return x.v!=null?`<circle cx="${a.toFixed(1)}" cy="${b.toFixed(1)}" r="3" fill="#007AFF"/>`:''}).join('')}</svg>
+    <div class="sk-list">${L.map((x,i)=>`<button class="sk-row" data-sk="${i}"><span>${x.n}</span><i><b style="width:${x.v||0}%"></b></i><em>${x.v==null?'–':x.v}</em></button>`).join('')}</div></div>
+    <div class="sk-rec"><span>오늘은 <b>${rec.n}</b> 어때요? ${rec.v==null?'아직 한 번도 안 해 봤어요.':rec===L.reduce((m,x)=>x.v!=null&&x.v<(m.v??101)?x:m,{})?`가장 낮은 칸(${rec.v}점)이에요.`:''}${days!=null&&days>=3?` ${days}일 전에 마지막으로 했어요.`:''}</span><button class="primary" id="skGo">하러 가기</button></div>`;
+  $$('[data-sk]',box).forEach(b=>b.onclick=()=>skGo(L[+b.dataset.sk]));$('#skGo',box).onclick=()=>skGo(rec)}
 const VP_BADGES=[
   {id:'first',g:'1',n:'첫 채점',d:'채점 연주 한 판',ok:()=>takes.length>0},
   {id:'t50',g:'50',n:'50판',d:'채점 연주 50판',ok:()=>takes.length>=50,p:()=>[takes.length,50]},
@@ -2766,7 +2796,7 @@ const VP_BADGES=[
   {id:'rhy90',g:'♪',n:'리듬 감각',d:'리듬 따라 치기 평균 90점',ok:()=>LS.get('rhy',{}).best>=90},
   {id:'lgup',g:'↑',n:'승급',d:'연습 리그에서 한 단계 올라가요',ok:()=>(plState().hist||[]).some(h=>h.move>0)}
 ];
-function vpBadges(){if(!window.NookBadges)return;const f=NookBadges.check('vp.badges',VP_BADGES);if(f.length)toast(f.length>1?`배지 ${f.length}개를 받았어요: ${f.map(b=>b.n).join(', ')}`:`배지를 받았어요: ${f[0].n}`,3500);const b=$('#nbBody');if(b)b.innerHTML=NookBadges.html('vp.badges',VP_BADGES)}
+function vpBadges(){try{skShow()}catch(e){}if(!window.NookBadges)return;const f=NookBadges.check('vp.badges',VP_BADGES);if(f.length)toast(f.length>1?`배지 ${f.length}개를 받았어요: ${f.map(b=>b.n).join(', ')}`:`배지를 받았어요: ${f[0].n}`,3500);const b=$('#nbBody');if(b)b.innerHTML=NookBadges.html('vp.badges',VP_BADGES)}
 /* ---------- 1년 연습 지도: practiceLog(초)로 53주 잔디, 요일별 평균, 가장 긴 연속 ---------- */
 function renderYear(){const box=$('#yrCard');if(!box)return;const now=new Date();now.setHours(0,0,0,0);const end=new Date(now),start=new Date(now);start.setDate(start.getDate()-364-((start.getDay()+6)%7));
   const days=[];for(const d=new Date(start);d<=end;d.setDate(d.getDate()+1))days.push({k:todayKey(new Date(d)),dow:(d.getDay()+6)%7,m:d.getMonth(),dd:d.getDate(),min:Math.round((practiceLog[todayKey(new Date(d))]||0)/60)});
