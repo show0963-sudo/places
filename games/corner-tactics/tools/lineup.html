@@ -23,9 +23,9 @@ HEROES.forEach((h, i) => {
   ch.ring && (ch.ring.visible = false); ch.disc && (ch.disc.visible = false);
   if(q.get('cal')){ const sp = (c, b, x, y, z) => { const bn = ch.model.getObjectByName(b); if(!bn) return; const m = new THREE.Mesh(new THREE.SphereGeometry(0.06), new THREE.MeshBasicMaterial({ color: c })); m.position.set(x, y, z); bn.add(m); };
     [0, 0.3, 0.6, 0.9].forEach((y, j) => sp([0xff0000, 0xffaa00, 0xffff00, 0x00ff00][j], 'head', 0, y, 0)); sp(0x00ffff, 'head', 0, 0.3, 0.5); sp(0x0000ff, 'head', 0.5, 0.3, 0); sp(0xff00ff, 'chest', 0.45, 0.3, 0); sp(0xffffff, 'chest', 0, 0.6, 0); sp(0x00ff00, 'chest', 0, 0.2, -0.5); sp(0xff0000, 'chest', 0.45, 0.6, 0); sp(0x000000, 'upperarm.l', 0, 0.3, 0); sp(0xffff00, 'upperarm.l', 0, 0, 0.3); }
-  ch.obj.position.set((i - (HEROES.length - 1) / 2) * (FOES ? 1.45 : 1.75), 0, 0); ch.obj.rotation.y = 0.35; sc.add(ch.obj); play(ch, 'Idle'); chs.push(ch);
+  ch.obj.position.set((i - (HEROES.length - 1) / 2) * (FOES ? 1.45 : 1.75), 0, 0); ch.obj.rotation.y = (new URLSearchParams(location.search).get('ry') ? +new URLSearchParams(location.search).get('ry') : 0.35); sc.add(ch.obj); play(ch, 'Idle'); chs.push(ch);
 });
 let t = 0; window.step = dt => { t += dt; chs.forEach(c => c.mixer.update(dt)); updateGlints(t); r.render(sc, cam); };
-const f = q.get('focus'); if(f !== null){ const x = (+f - (HEROES.length - 1) / 2) * 1.75; cam.position.set(x + 1.2, 2.6, 6.5); cam.lookAt(x, 1.0, 0); sc.background = new THREE.Color(0x3a3f4a); }
+const f = q.get('focus'); if(f !== null){ const x = (+f - (HEROES.length - 1) / 2) * (FOES ? 1.45 : 1.75); cam.position.set(x + 1.2, 2.6, 6.5); cam.lookAt(x, 1.0, 0); sc.background = new THREE.Color(0x3a3f4a); }
 window.step(0.5); window.ready = true;
 </script></body></html>

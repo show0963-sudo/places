@@ -101,9 +101,38 @@ const B = {
     const geo = new THREE.ShapeGeometry(sh);
     for(const sd of [-1, 1]){ const w = new THREE.Group(); const mm = mesh(geo, m); w.add(mm); w.add(mesh(new THREE.CylinderGeometry(0.02, 0.025, 1.1, 5), bone, 0.47, 0.27, 0, 0, 0, -Math.PI / 2 + 0.52)); w.position.set(sd * 0.12, 0.25, -0.36); w.rotation.set(0.2, sd * 0.45, 0); w.scale.set(sd, 1, 1); g.add(w); }
     if(k.big) g.scale.setScalar(1.5); return { bone: 'chest', obj: g }; },
+  // 깃털 날개: 등 뒤로 겹겹이 펼친 새 날개(하늘 기사·바람 매·군주)
+  featherwings: (k) => { const g = new THREE.Group(); const m = M(k.c || 0xf4f0e4, { roughness: 0.85 }); const m2 = M(new THREE.Color(k.c || 0xf4f0e4).multiplyScalar(0.82).getHex(), { roughness: 0.85 });
+    const fg = new THREE.SphereGeometry(0.1, 7, 5);
+    for(const sd of [-1, 1]){ const w = new THREE.Group();
+      for(let i = 0; i < 7; i++){ const a = 0.15 + i * 0.2; const len = 0.55 + i * 0.07 - (i > 4 ? (i - 4) * 0.12 : 0); const f = mesh(fg, i % 2 ? m2 : m, Math.cos(a) * len * 0.55, Math.sin(a) * len * 0.55 + 0.05, -i * 0.012, 0, 0, a - Math.PI / 2, [0.55, len * 5.2, 0.32]); w.add(f); }
+      w.add(mesh(new THREE.SphereGeometry(0.16, 8, 6), m, 0.08, 0.06, 0, 0, 0, 0, [1.4, 0.9, 0.6]));
+      w.position.set(sd * 0.16, 0.22, -0.38); w.rotation.set(0.15, sd * 0.5, 0); w.scale.set(sd, 1, 1); g.add(w); }
+    g.scale.setScalar(k.big ? 1.55 : k.small ? 0.9 : 1.15); return { bone: 'chest', obj: g }; },
+  // 밀짚모자: 넓은 챙과 초록 띠, 꽂은 꽃
+  strawhat: (k) => { const g = new THREE.Group(); const m = M(k.c || 0xe8c878, { roughness: 0.95 }); const band = M(k.c2 || 0x5aa860);
+    g.add(mesh(new THREE.CylinderGeometry(0.92, 0.96, 0.06, 20), m, 0, 0, 0)); g.add(mesh(new THREE.CylinderGeometry(0.5, 0.62, 0.42, 16), m, 0, 0.22, 0)); g.add(mesh(new THREE.CylinderGeometry(0.63, 0.63, 0.12, 16), band, 0, 0.1, 0));
+    g.add(mesh(new THREE.IcosahedronGeometry(0.12, 0), M(0xff8aa8), 0.5, 0.14, 0.32)); g.add(mesh(new THREE.IcosahedronGeometry(0.09, 0), M(0xfff07a), 0.62, 0.12, 0.12));
+    g.position.set(0, 1.0, -0.06); g.rotation.x = -0.16; return { bone: 'head', obj: g }; },
+  // 바람개비: 등에 꽂은 커다란 바람개비, 늘 돌아가요
+  pinwheel: (k) => { const g = new THREE.Group(); const stick = M(0x8a6a3a); const c1 = M(k.c || 0xff8aa8), c2 = M(k.c2 || 0x7fd0ff); c1.side = c2.side = THREE.DoubleSide;
+    g.add(mesh(new THREE.CylinderGeometry(0.035, 0.04, 1.5, 6), stick, 0, 0.55, 0));
+    const wh = new THREE.Group(); wh.position.set(0, 1.3, 0.06);
+    const sh = new THREE.Shape(); sh.moveTo(0, 0); sh.lineTo(0.42, 0.06); sh.quadraticCurveTo(0.36, 0.3, 0.06, 0.42); sh.lineTo(0, 0);
+    const geo = new THREE.ShapeGeometry(sh); for(let i = 0; i < 4; i++){ const b = mesh(geo, i % 2 ? c2 : c1, 0, 0, 0, 0, 0, i * Math.PI / 2); wh.add(b); }
+    wh.add(mesh(new THREE.SphereGeometry(0.06, 8, 6), M(0xfff07a), 0, 0, 0.02)); g.add(wh);
+    g.position.set(0.3, 0.05, -0.46); g.rotation.set(-0.15, 0, -0.62); g.scale.setScalar(0.95);
+    g.userData.efx = t => { wh.rotation.z = t * 4; }; return { bone: 'chest', obj: g, glint: true }; },
+  // 전투 북: 배 앞에 멘 큰 북과 끈
+  wardrum: (k) => { const g = new THREE.Group(); const wood = M(k.c || 0xc8a060); const skin = M(0xf0e4c8, { roughness: 0.95 }); const rim = M(k.c2 || 0x3a5ad8, { metalness: 0.4 });
+    g.add(mesh(new THREE.CylinderGeometry(0.42, 0.42, 0.5, 14), wood, 0, 0, 0, Math.PI / 2, 0, 0));
+    for(const z of [-0.26, 0.26]){ g.add(mesh(new THREE.CylinderGeometry(0.44, 0.44, 0.04, 14), skin, 0, 0, z, Math.PI / 2, 0, 0)); g.add(mesh(new THREE.TorusGeometry(0.44, 0.04, 6, 16), rim, 0, 0, z)); }
+    for(let i = 0; i < 6; i++){ const a = i / 6 * Math.PI * 2; g.add(mesh(new THREE.BoxGeometry(0.03, 0.03, 0.5), rim, Math.cos(a) * 0.42, Math.sin(a) * 0.42, 0)); }
+    g.add(mesh(new THREE.TorusGeometry(0.62, 0.035, 5, 18, Math.PI), M(0x5a3a2a), 0, 0.15, -0.3, 0, 0, 0));
+    g.position.set(0, -0.35, 0.55); g.rotation.y = 0.25; return { bone: 'chest', obj: g }; },
 };
 
 export function addKit(root, wrap, kit, glints){
   for(const k of kit || []){ const f = B[k.t]; if(!f) continue; let r = f(k); if(!Array.isArray(r)) r = [r];
-    for(const it of r){ if(it.wrap){ wrap.add(it.obj); if(it.glint && glints) glints.push(it.obj); continue; } const bone = root.getObjectByName(it.bone); if(bone) bone.add(it.obj); } }
+    for(const it of r){ if(it.wrap){ wrap.add(it.obj); if(it.glint && glints) glints.push(it.obj); continue; } const bone = root.getObjectByName(it.bone); if(bone){ bone.add(it.obj); if(it.glint && glints) glints.push(it.obj); } } }
 }
