@@ -89,6 +89,8 @@ export const sfx = {
   wind(){ noise(1.5, { vol: 0.28, freq: 700, slide: 2.2, q: 0.5 }); noise(1.2, { vol: 0.12, freq: 1800, slide: 0.5, q: 2, at: 0.25 }); tone(330, 0.9, { type: 'sine', vol: 0.04, slide: 1.3, attack: 0.25 }); },
   fall(){ tone(880, 0.55, { type: 'triangle', vol: 0.09, slide: 0.25 }); noise(0.5, { vol: 0.14, freq: 1400, slide: 0.3, q: 1.2 }); thump(70, 0.5, 0.35, 0.45); },
   cloud(){ [1047, 1319, 1568].forEach((f, i) => tone(f, 0.35, { type: 'sine', vol: 0.05, at: i * 0.06, slide: 0.92 })); noise(0.7, { vol: 0.1, freq: 900, slide: 0.6, q: 0.6 }); },
+  gear(){ for(let i = 0; i < 4; i++){ noise(0.05, { vol: 0.16, freq: 2600 - i * 200, q: 3, at: i * 0.11 }); tone(380 - i * 30, 0.06, { type: 'square', vol: 0.04, at: i * 0.11 }); } thump(110, 0.25, 0.25, 0.42); },
+  tick(){ noise(0.04, { vol: 0.12, freq: 3200, q: 4 }); tone(1200, 0.04, { type: 'square', vol: 0.03, at: 0.25 }); noise(0.04, { vol: 0.1, freq: 2600, q: 4, at: 0.25 }); },
   page(){ noise(0.18, { vol: 0.12, freq: 3000, slide: 0.5, q: 0.7 }); tone(660, 0.12, { type: 'triangle', vol: 0.07, at: 0.05 }); },
   zap(){ if(gate('zap', 60)) noise(0.12, { vol: 0.2, freq: 4000, q: 0.5 }); },
 };
