@@ -496,6 +496,8 @@ h3{font-size:17px;margin:30px 4px 12px}
       {g:'starshard', t:'동전 주머니로 체력 10 채우기', m:st('starshard.save.v1', 'purseHeal'), n:10},
       {g:'ink-garden', t:'빨간 책갈피로 위기 1번 버티기', m:st('inkgarden.v2', 'bookmarkSaves'), n:1},
       {g:'metronome', t:'어두운 무대로 1곡 완주하기', m:st('metrorun.v1', 'dimPasses'), n:1},
+      {g:'workshop', t:'노란 안전모로 피해 1번 막기', m:st('workshop.v1', 'helmetBlocks'), n:1},
+      {g:'one-stroke', t:'90초 안에 이어 정리 3번 하기', m:st('onestroke.v1', 'comboWins'), n:3},
       {g:'string-echo', t:'템포 지휘봉 요정 1마리 쓰러뜨리기', m:st('stringecho.v1', 'conductors'), n:1},
       {g:'one-stroke', t:'오늘의 행운 물건 12개 치우기', m:st('onestroke.v1', 'luckyDays'), n:1},
       {g:'ink-garden', t:'컴퍼스 펜 끝으로 얼룩 30번 맞히기', m:st('inkgarden.v2', 'compassHits'), n:30},
@@ -698,6 +700,8 @@ h3{font-size:17px;margin:30px 4px 12px}
       {g:'starshard', t:'동전 주머니로 체력 60 채우기', m:st('starshard.save.v1', 'purseHeal'), n:60},
       {g:'ink-garden', t:'빨간 책갈피로 위기 3번 버티기', m:st('inkgarden.v2', 'bookmarkSaves'), n:3},
       {g:'metronome', t:'어두운 무대로 4곡 완주하기', m:st('metrorun.v1', 'dimPasses'), n:4},
+      {g:'workshop', t:'노란 안전모로 피해 5번 막기', m:st('workshop.v1', 'helmetBlocks'), n:5},
+      {g:'one-stroke', t:'90초 안에 이어 정리 20번 하기', m:st('onestroke.v1', 'comboWins'), n:20},
       {g:'string-echo', t:'템포 지휘봉 요정 5마리 쓰러뜨리기', m:st('stringecho.v1', 'conductors'), n:5},
       {g:'one-stroke', t:'오늘의 행운 물건을 서로 다른 3일 채우기', m:st('onestroke.v1', 'luckyDays'), n:3},
       {g:'one-stroke', t:'이번 주 대청소 큰 방 정리하기', m:st('onestroke.v1', 'weeklyRooms'), n:1},
@@ -865,6 +869,8 @@ h3{font-size:17px;margin:30px 4px 12px}
   (function(){
     const box = document.getElementById('news'); if(!box) return;
     const NEWS = [
+      {id:317, g:'one-stroke', ic:'🔗', t:'이어 정리 콤보', d:'방을 정리하고 90초 안에 다음 방을 정리하면 콤보가 이어져요. 하루 한 번 5콤보에 힌트 +1'},
+      {id:316, g:'workshop', ic:'⛑️', t:'새 부적: 노란 안전모', d:'층마다 처음 받는 피해 한 번을 완전히 막아 줘요. 20번째 부적'},
       {id:315, g:'metronome', ic:'◐', t:'도전 옵션: 어두운 무대', d:'판정선 둘레만 조명이 비추고 박자마다 살짝 커져요. 동전 +25%'},
       {id:314, g:'ink-garden', ic:'🔖', t:'새 보조: 빨간 책갈피', d:'체력이 25% 아래로 떨어지면 책갈피가 끼워져 체력을 채우고 둘레 얼룩을 밀쳐 내요(90초마다)'},
       {id:313, g:'string-echo', ic:'🪄', t:'새 적: 템포 지휘봉 요정', d:'적이 모인 곳 위에서 지휘봉을 흔들면 둘레 적이 1.6배 빨라져요(머리 위 »). 먼저 떨어뜨려요'},
