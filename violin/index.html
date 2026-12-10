@@ -201,6 +201,7 @@ body.inking #inkBtn{background:var(--accent);color:var(--accent-ink);border-colo
 .brk-h{display:flex;justify-content:space-between;align-items:center}.brk-h b{font-size:16px}.brk-h span{font-variant-numeric:tabular-nums;font-weight:800;color:var(--accent-text,var(--accent))}
 .brk-s{margin-top:8px;font-size:14px;line-height:1.5}.brk-s small{display:block;color:var(--sub);font-size:12px}.brk-dots{display:flex;gap:5px;margin-top:8px}.brk-dots i{flex:1;height:4px;border-radius:99px;background:var(--line-1)}.brk-dots i.on{background:var(--accent)}
 .rf-card{margin:0 0 12px}.rf-q{margin:10px 0 4px;font-size:13px;font-weight:700;color:var(--txt-2,#555)}.rf-card .chips button.on{background:var(--accent);color:var(--accent-ink,#fff);font-weight:700}.rf-prev{padding:8px 12px;border-radius:12px;background:var(--bg-s2,rgba(127,127,127,.1));font-size:14px;margin:6px 0}.rf-bars{display:flex;gap:3px;align-items:flex-end;height:54px;margin:8px 0 2px}.rf-bars i{flex:1;border-radius:3px 3px 0 0;min-height:2px;background:rgba(127,127,127,.22)}.rf-days{display:flex;gap:3px;font-size:9px;color:var(--muted,#8e8e93)}.rf-days span{flex:1;text-align:center}
+.tp-it{padding:10px 0;border-top:1px solid var(--line-1,rgba(127,127,127,.2))}.tp-it:first-child{border-top:0}.tp-top{display:flex;align-items:baseline;gap:8px}.tp-top b{font-size:15px}.tp-big{font-size:26px;font-weight:800;margin:4px 0}.tp-big small{font-size:13px;font-weight:500;color:var(--sub,#8e8e93)}.tp-svg{display:block;width:100%;height:64px;color:var(--txt,#1c1c1e)}
 .wg-card{margin:0 0 12px}.wg-row{display:flex;align-items:center;gap:12px;padding:10px 0;border-top:1px solid var(--line-1)}.wg-row:first-of-type{border-top:0}
 .wg-ic{width:30px;height:30px;border-radius:50%;display:grid;place-items:center;background:var(--bg-s2);font-size:13px;font-weight:800;flex:none;color:var(--sub)}.wg-row.ok .wg-ic{background:var(--ok);color:#fff}
 .wg-row .grow{flex:1;min-width:0}.card-head+.wg-row{border-top:0}.wg-row .name{font-size:14px;font-weight:600}.wg-row .goalbar{height:6px;margin-top:6px}.wg-row.ok .goalbar i{background:var(--ok)}.wg-row .meta{font-size:12px;color:var(--sub);margin-top:3px}
@@ -1004,6 +1005,15 @@ body:not(.inst-piano) .fx-piano{display:none}body:not(.inst-fret) .fx-fret{displ
       <button id="mTap" class="big">탭</button>
     </div>
     <p class="hint" style="text-align:center" data-help="메트로놈을 켜 둔 시간도 연습 시간에 들어가요. 소리 크기는 연습 탭의 메트로놈 볼륨과 같아요."></p>
+  </div>
+  <div class="card" style="margin-top:12px" id="tpCard">
+    <h2>템포 올리기 계획</h2>
+    <p class="hint" data-help="곡을 지금 칠 수 있는 빠르기에서 목표 빠르기까지 날짜에 맞춰 조금씩 올려요. 매일 오늘의 템포가 정해지고, [이 템포로 켜기]를 누르면 메트로놈이 그 빠르기로 시작해요. 다 치면 [오늘 해냈어요]를 눌러요. 하루 빼먹으면 남은 날로 다시 나눠서 무리하지 않게 맞춰요. 계획은 5개까지 둘 수 있어요.">곡을 목표 빠르기까지 날짜에 맞춰 조금씩 올려요.</p>
+    <div id="tpList"></div>
+    <details id="tpNew" style="margin-top:8px"><summary class="link">+ 새 계획 만들기</summary>
+      <div class="row" style="margin-top:8px;flex-wrap:wrap;gap:8px"><input id="tpName" placeholder="곡 이름" maxlength="40" style="flex:1 1 160px">
+        <label class="hint">지금 <input id="tpFrom" type="number" min="30" max="240" style="width:64px"></label><label class="hint">목표 <input id="tpTo" type="number" min="30" max="240" style="width:64px"></label>
+        <label class="hint">언제까지 <input id="tpEnd" type="date"></label><button id="tpAdd" class="primary">만들기</button></div></details>
   </div>
   <div class="card" style="margin-top:12px" id="rhyCard">
     <h2>리듬 따라 치기</h2>
@@ -3042,6 +3052,35 @@ $('#dynBtn').onclick=async()=>{if(DYN.on){dynStop();return}if(curInst().drum){to
 window.__dyn=DYN;
 dynShow();
 
+/* ---------- 템포 올리기 계획: 지금 BPM → 목표 BPM, 날짜에 맞춰 오늘의 템포. 빼먹으면 남은 날로 다시 나눔 ---------- */
+function tpDayDiff(a,b){return Math.round((new Date(b+'T00:00:00')-new Date(a+'T00:00:00'))/864e5)}
+function tpToday(p){const tk=todayKey(),done=Object.entries(p.log||{}).filter(([d])=>d<tk).sort((a,b)=>a[0]<b[0]?-1:1),last=done.length?done[done.length-1][1]:p.from;
+  if(p.log&&p.log[tk])return{bpm:p.log[tk],done:true,last};const left=Math.max(0,tpDayDiff(tk,p.end));if(last>=p.to)return{bpm:p.to,done:false,last,finish:true};
+  const step=(p.to-last)/(left+1);return{bpm:Math.min(p.to,Math.max(last+1,Math.round(last+step))),done:false,last,left}}
+function tpSvg(p){const W=300,H=64,d0=p.start,N=Math.max(1,tpDayDiff(d0,p.end)),lo=Math.min(p.from,p.to)-2,hi=Math.max(p.from,p.to)+2,x=d=>8+Math.min(1,Math.max(0,tpDayDiff(d0,d)/N))*(W-16),y=b=>H-8-(b-lo)/(hi-lo)*(H-16);
+  let s=`<line x1="${x(d0)}" y1="${y(p.from)}" x2="${x(p.end)}" y2="${y(p.to)}" stroke="var(--accent,#007AFF)" stroke-width="2" stroke-dasharray="5 4" opacity=".6"/>`;
+  const L=Object.entries(p.log||{}).sort((a,b)=>a[0]<b[0]?-1:1);if(L.length)s+=`<polyline points="${[[d0,p.from],...L].map(([d,b])=>`${x(d).toFixed(1)},${y(b).toFixed(1)}`).join(' ')}" fill="none" stroke="#34C759" stroke-width="2.4"/>`+L.map(([d,b])=>`<circle cx="${x(d).toFixed(1)}" cy="${y(b).toFixed(1)}" r="3" fill="#34C759"/>`).join('');
+  const tk=todayKey();if(tk>=d0&&tk<=p.end)s+=`<line x1="${x(tk)}" y1="4" x2="${x(tk)}" y2="${H-4}" stroke="currentColor" opacity=".25"/>`;
+  s+=`<text x="8" y="${H-1}" font-size="9" fill="currentColor" opacity=".5">${p.from}</text><text x="${W-8}" y="10" font-size="9" text-anchor="end" fill="currentColor" opacity=".5">${p.to} BPM</text>`;return`<svg class="tp-svg" viewBox="0 0 ${W} ${H}" preserveAspectRatio="none">${s}</svg>`}
+function tpShow(){const P=LS.get('tplan',[]),box=$('#tpList');if(!box)return;const tk=todayKey();
+  if(!P.length){box.innerHTML='<p class="hint">아직 계획이 없어요. 아래에서 곡과 목표 빠르기를 정해 보세요.</p>';$('#tpNew').open=true;return}
+  box.innerHTML=P.map(p=>{const t=tpToday(p),over=tk>p.end,fin=p.done;
+    return`<div class="tp-it"><div class="tp-top"><b>${esc(p.name)}</b><span class="hint">${p.from} → ${p.to} BPM · ${+p.end.slice(5,7)}/${+p.end.slice(8)}까지</span><button class="link" data-tpdel="${p.id}" style="margin-left:auto">지우기</button></div>
+      ${fin?`<div class="tp-big">🎉 ${p.to} <small>BPM 목표 달성!</small></div>`:`<div class="tp-big">${t.bpm} <small>BPM · 오늘의 템포${t.done?' ✓ 해냈어요':over?' · 날짜가 지났어요(계속 올려도 돼요)':t.left!=null?` · ${t.left}일 남음`:''}</small></div>`}
+      ${tpSvg(p)}
+      ${fin?'':`<div class="row" style="margin-top:6px"><button data-tpgo="${p.id}" class="primary">▶ 이 템포로 켜기</button><button data-tpok="${p.id}" ${t.done?'disabled':''}>오늘 해냈어요</button><button data-tpless="${p.id}" class="link" ${t.done?'disabled':''}>오늘은 힘들었어요</button></div>`}</div>`}).join('');
+  $$('[data-tpgo]',box).forEach(b=>b.onclick=()=>{const p=P.find(x=>x.id===b.dataset.tpgo),t=tpToday(p);mSet(t.bpm);if(!M.on)$('#mPlay').click();$('#mBpm').scrollIntoView({behavior:'smooth',block:'center'});toast(`${t.bpm} BPM으로 시작했어요`)});
+  $$('[data-tpok]',box).forEach(b=>b.onclick=()=>{const P2=LS.get('tplan',[]),p=P2.find(x=>x.id===b.dataset.tpok),t=tpToday(p);p.log=p.log||{};p.log[tk]=t.bpm;let msg=`오늘 ${t.bpm} BPM 해냈어요`;
+    if(t.bpm>=p.to&&!p.done){p.done=tk;const pts=nookAddPoints(5);msg=`🎉 ${p.name} 목표 ${p.to} BPM 달성!${pts?' 누크 포인트 +5':''}`;LS.set('tpDone',(LS.get('tpDone',0)||0)+1)}LS.set('tplan',P2);toast(msg);tpShow();vpBadges()});
+  $$('[data-tpless]',box).forEach(b=>b.onclick=()=>{const P2=LS.get('tplan',[]),p=P2.find(x=>x.id===b.dataset.tpless),t=tpToday(p);p.log=p.log||{};p.log[tk]=Math.max(p.from,t.last);LS.set('tplan',P2);toast('괜찮아요. 오늘은 어제 템포로 다지고, 남은 날로 다시 나눌게요');tpShow()});
+  $$('[data-tpdel]',box).forEach(b=>b.onclick=()=>{if(b.dataset.sure!=='1'){b.dataset.sure='1';b.textContent='정말 지울까요?';setTimeout(()=>{b.dataset.sure='';b.textContent='지우기'},2500);return}LS.set('tplan',LS.get('tplan',[]).filter(x=>x.id!==b.dataset.tpdel));tpShow()})}
+function tpPrefill(){const d=new Date();d.setDate(d.getDate()+21);$('#tpEnd').value=todayKey(d);$('#tpFrom').value=M.bpm;$('#tpTo').value=Math.min(240,M.bpm+20);if(!$('#tpName').value&&typeof piece!=='undefined'&&piece&&piece.name)$('#tpName').value=String(piece.name).slice(0,40)}
+$('#tpNew').addEventListener('toggle',()=>{if($('#tpNew').open)tpPrefill()});
+$('#tpAdd').onclick=()=>{const name=$('#tpName').value.trim()||'연습곡',from=+$('#tpFrom').value,to=+$('#tpTo').value,end=$('#tpEnd').value,tk=todayKey();
+  if(!(from>=30&&to<=240&&to>from))return toast('목표 빠르기는 지금보다 빠르게(30~240) 정해요');if(!end||end<=tk)return toast('날짜는 내일 이후로 정해요');
+  const P=LS.get('tplan',[]);if(P.length>=5)return toast('계획은 5개까지예요. 다 한 계획을 지워 주세요');P.unshift({id:'t'+Date.now().toString(36),name,from,to,start:tk,end,log:{}});LS.set('tplan',P);$('#tpNew').open=false;$('#tpName').value='';toast(`${name}: 하루 약 ${Math.max(1,Math.round((to-from)/Math.max(1,tpDayDiff(tk,end))))} BPM씩 올려요`);tpShow()};
+tpPrefill();tpShow();
+
 /* ---------- 오늘 연습 돌아보기: 집중·기분·잘 된 것·다음 다짐(한 번 누르기), 다음 날 홈에 다짐 보여 주기 ---------- */
 const RF_F=[['😵','흐트러짐'],['🙂','보통'],['🔥','몰입']],RF_M=[['😣','별로'],['😐','그저 그래'],['😊','좋아']];
 const RF_GOOD=['음정','박자','소리·활','새 곡 진도','외워서 연주','꾸준히 함'],RF_NEXT=['음정 다듬기','느린 템포로','어려운 마디만','음계·기초','녹음해서 듣기','푹 쉬기'];
@@ -3363,6 +3402,7 @@ const VP_BADGES=[
   {id:'fb25',g:'▦',n:'지판 지도',d:'지판 위치 맞히기 1분에 25개',ok:()=>Object.values(LS.get('fb',{best:{}}).best||{}).some(v=>v>=25)},
   {id:'term25',g:'𝆑',n:'악보 용어 박사',d:'악보 용어 맞히기 전체 범위 1분에 25개',ok:()=>(LS.get('term',{best:{}}).best||{}).all>=25},
   {id:'refl7',g:'📝',n:'돌아보는 연주자',d:'오늘 연습 돌아보기 7일',ok:()=>Object.keys(LS.get('refl',{})).length>=7},
+  {id:'tp1',g:'⏫',n:'템포 정복',d:'템포 올리기 계획 하나 달성',ok:()=>(LS.get('tpDone',0)||0)>=1},
   {id:'sv90',g:'♩',n:'초견 연주가',d:'초견 연주 보통 이상 90점',ok:()=>{const b=LS.get('sv',{best:{}}).best||{};return(b.mid||0)>=90||(b.hard||0)>=90}},
   {id:'ks100',g:'♯',n:'조표 척척',d:'조표 맞히기 장조·단조 100점',ok:()=>(LS.get('ks',{best:{}}).best||{}).mn>=100},
   {id:'rhy90',g:'♪',n:'리듬 감각',d:'리듬 따라 치기 평균 90점',ok:()=>LS.get('rhy',{}).best>=90},

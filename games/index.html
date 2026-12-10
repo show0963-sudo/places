@@ -540,6 +540,8 @@ h3{font-size:17px;margin:30px 4px 12px}
       {g:'ink-garden', t:'부메랑 얼룩의 부메랑 1번 피하기', m:st('inkgarden.v2', 'boomDodge'), n:1},
       {g:'metronome', t:'번개 음표 3개를 완벽으로 누르기', m:st('metrorun.v1', 'boltNotes'), n:3},
       {g:'workshop', t:'업소용 청소기로 동전 더미 2개 빨아들이기', m:st('workshop.v1', 'vacPiles'), n:2},
+      {g:'starshard', t:'감옥 해골의 창살을 구르기로 1번 빠져나가기', m:st('starshard.save.v1', 'cageSlip'), n:1},
+      {g:'string-echo', t:'카논 개구리 1마리 쓰러뜨리기', m:st('stringecho.v1', 'canons'), n:1},
       {g:'one-stroke', t:'이틀 넘게 안 들른 방 다시 정리하기', m:st('onestroke.v1', 'revisits'), n:1},
       {g:'string-echo', t:'템포 지휘봉 요정 1마리 쓰러뜨리기', m:st('stringecho.v1', 'conductors'), n:1},
       {g:'one-stroke', t:'오늘의 행운 물건 12개 치우기', m:st('onestroke.v1', 'luckyDays'), n:1},
@@ -789,6 +791,8 @@ h3{font-size:17px;margin:30px 4px 12px}
       {g:'metronome', t:'번개 음표 15개를 완벽으로 누르기', m:st('metrorun.v1', 'boltNotes'), n:15},
       {g:'workshop', t:'업소용 청소기로 동전 더미 10개 빨아들이기', m:st('workshop.v1', 'vacPiles'), n:10},
       {g:'one-stroke', t:'완벽 메달 1개 받기', m:st('onestroke.v1', 'medals'), n:1},
+      {g:'starshard', t:'감옥 해골 6마리 쓰러뜨리기', m:st('starshard.save.v1', 'jailers'), n:6},
+      {g:'string-echo', t:'카논 개구리의 쿵 착지 5번 피하기', m:st('stringecho.v1', 'canonDodge'), n:5},
       {g:'one-stroke', t:'다시 반짝 5번 하기', m:st('onestroke.v1', 'revisits'), n:5},
       {g:'string-echo', t:'템포 지휘봉 요정 5마리 쓰러뜨리기', m:st('stringecho.v1', 'conductors'), n:5},
       {g:'one-stroke', t:'오늘의 행운 물건을 서로 다른 3일 채우기', m:st('onestroke.v1', 'luckyDays'), n:3},
@@ -957,6 +961,8 @@ h3{font-size:17px;margin:30px 4px 12px}
   (function(){
     const box = document.getElementById('news'); if(!box) return;
     const NEWS = [
+      {id:361, g:'string-echo', ic:'🐸', t:'새 적: 카논 개구리', d:'내가 뛰면 0.5초 늦게 똑같이 내 쪽으로 뛰어 쿵 내려앉아요. 뛴 뒤엔 내려앉을 자리에서 비켜요'},
+      {id:360, g:'starshard', ic:'⛓️', t:'새 적: 감옥 해골', d:'내 둘레에 4초 동안 창살 감옥을 세워요. 부딪히면 아프니 구르기로 탈옥하거나 해골을 쓰러뜨려요'},
       {id:359, g:'one-stroke', ic:'🏅', t:'완벽 메달', d:'한 세계의 모든 방을 별 3개로 정리하면 메달과 힌트 +2. 방 고르기 카드에 메달이 붙어요'},
       {id:358, g:'workshop', ic:'🌀', t:'새 방 사건: 업소용 청소기', d:'켜면 층에 흩어진 동전 더미를 모두 빨아들여요. 더미마다 동전 +3 보너스'},
       {id:357, g:'metronome', ic:'⚡', t:'새 음표: 번개 음표', d:'노란 번개가 붙은 음표를 완벽으로 누르면 콤보가 한 번에 +5 올라요'},
