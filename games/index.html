@@ -522,6 +522,8 @@ h3{font-size:17px;margin:30px 4px 12px}
       {g:'string-echo', t:'트릴 벌의 음파 줄 2번 뛰어넘기', m:st('stringecho.v1', 'trillJump'), n:2},
       {g:'ink-garden', t:'흐르는 붓으로 50번 이어 지우기 1번', m:st('inkgarden.v2', 'flowPeaks'), n:1},
       {g:'metronome', t:'작은 음표를 켜고 곡 1개 완주하기', m:st('metrorun.v1', 'tinyPasses'), n:1},
+      {g:'workshop', t:'스프링클러에 젖은 적 3번 때리기', m:st('workshop.v1', 'wetHits'), n:3},
+      {g:'one-stroke', t:'즐겨찾는 방 1번 다시 정리하기', m:st('onestroke.v1', 'favReplays'), n:1},
       {g:'one-stroke', t:'이틀 넘게 안 들른 방 다시 정리하기', m:st('onestroke.v1', 'revisits'), n:1},
       {g:'string-echo', t:'템포 지휘봉 요정 1마리 쓰러뜨리기', m:st('stringecho.v1', 'conductors'), n:1},
       {g:'one-stroke', t:'오늘의 행운 물건 12개 치우기', m:st('onestroke.v1', 'luckyDays'), n:1},
@@ -751,6 +753,8 @@ h3{font-size:17px;margin:30px 4px 12px}
       {g:'string-echo', t:'트릴 벌 6마리 쓰러뜨리기', m:st('stringecho.v1', 'trills'), n:6},
       {g:'ink-garden', t:'흐르는 붓 탄력으로 얼룩 300번 때리기', m:st('inkgarden.v2', 'flowHits'), n:300},
       {g:'metronome', t:'작은 음표를 켜고 곡 4개 완주하기', m:st('metrorun.v1', 'tinyPasses'), n:4},
+      {g:'workshop', t:'스프링클러에 젖은 적 20번 때리기', m:st('workshop.v1', 'wetHits'), n:20},
+      {g:'one-stroke', t:'즐겨찾는 방 5번 다시 정리하기', m:st('onestroke.v1', 'favReplays'), n:5},
       {g:'one-stroke', t:'다시 반짝 5번 하기', m:st('onestroke.v1', 'revisits'), n:5},
       {g:'string-echo', t:'템포 지휘봉 요정 5마리 쓰러뜨리기', m:st('stringecho.v1', 'conductors'), n:5},
       {g:'one-stroke', t:'오늘의 행운 물건을 서로 다른 3일 채우기', m:st('onestroke.v1', 'luckyDays'), n:3},
@@ -919,6 +923,8 @@ h3{font-size:17px;margin:30px 4px 12px}
   (function(){
     const box = document.getElementById('news'); if(!box) return;
     const NEWS = [
+      {id:341, g:'one-stroke', ic:'♥', t:'즐겨찾는 방', d:'정리를 마친 방에 하트를 달아 두면 목록에 ♥ 표시. 즐겨찾는 방을 다시 정리하면 셈해요'},
+      {id:340, g:'workshop', ic:'💦', t:'새 이벤트: 스프링클러', d:'칙칙! 둘레 4칸 적이 8턴 동안 흠뻑 젖어 받는 피해가 1.4배'},
       {id:339, g:'metronome', ic:'•', t:'새 도전 옵션: 작은 음표', d:'음표가 콩알만 하게 다가오다 판정선 바로 앞에서 제 크기로 커져요. 동전 +20%'},
       {id:338, g:'ink-garden', ic:'〰', t:'새 보조: 흐르는 붓', d:'1.2초 안에 이어 지울 때마다 피해 +1%(최대 20%~). 50번 이으면 도장'},
       {id:337, g:'string-echo', ic:'🐝', t:'새 적: 트릴 벌', d:'가슴 높이로 내려와 파르르 떨다가 좌우로 긴 음파 줄을 그어요. 노란 점선이 보이면 뛰어 넘기'},
