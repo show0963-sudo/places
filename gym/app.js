@@ -206,6 +206,7 @@ function renderToday(){
     <div class="card"><div class="spread"><h2>오늘 먹은 것</h2><button class="btn sm" data-go="food">${ico('plus')}적기</button></div>
       ${macroBars(food, tg, true)}</div>
     ${routinesCardHtml()}
+    ${chalCardHtml()}
     ${mobCardHtml()}
     ${chlCardHtml()}
     ${streakCardHtml()}
@@ -213,7 +214,7 @@ function renderToday(){
     ${linkTodayCard()}
     ${roomCard()}
   </div></div>`;
-  bindRoomCard(v); chlLoad(); bindRoutines(v, plan); $$('[data-mob]',v).forEach(b => b.onclick = () => mobRun(b.dataset.mob));
+  bindRoomCard(v); chlLoad(); bindRoutines(v, plan); $$('[data-mob]',v).forEach(b => b.onclick = () => mobRun(b.dataset.mob)); bindChal(v);
   $('#startBtn',v).onclick = () => startSession(plan);
   $('#emomBtn',v) && ($('#emomBtn',v).onclick = openEmom);
   $('#warmBtn',v) && ($('#warmBtn',v).onclick = () => warmUp(plan, () => ($('#goBtn')||$('#startBtn')).click()));
@@ -1388,6 +1389,59 @@ function fitSheet(){ const d=today(), st={iv:null};
       if(!any) return toast('한 칸 이상 적어 주세요'); stop(); const prev=S.fit.find(x => x.date===d); S.fit=S.fit.filter(x => x.date!==d).concat(prev?{...prev, ...o}:o).sort((a,b) => a.date<b.date?-1:1); LS.set('fit', S.fit);
       closeSheet(); renderRecord(); gymBadges(); toast('기초 체력을 적었어요'); }; }); }
 function bindFit(v){ const b=$('#ftAdd',v); if(b) b.onclick=fitSheet; $$('.ft-card [data-move]',v).forEach(x => x.onclick = () => openMove(x.dataset.move)); }
+
+/* ---------- 6주 도전 프로그램: 처음 최대 기록에 맞춰 주 3번 × 6주 세트를 짜 줘요. gym.chal {id, base, start, done:[날짜], maxes:[{d,v}]}, 끝낸 것 gym.chalDone ---------- */
+const CHAL={
+  pushup:{n:'푸시업 50개', k:'pushup', goal:50, u:'회', ico:'💪', d:'쉬지 않고 50개', min:3},
+  squat:{n:'스쿼트 100개', k:'squat', goal:100, u:'회', ico:'🦵', d:'쉬지 않고 100개', min:8},
+  plank:{n:'플랭크 3분', k:'plank', goal:180, u:'초', ico:'🧱', d:'3분 버티기', min:15},
+  pullup:{n:'턱걸이 10개', k:'pullup', goal:10, u:'회', ico:'🧗', d:'반동 없이 10개', min:1, tier:1},
+};
+// 주차별 세트 비율(마지막 세트는 '할 수 있는 만큼', 최소 비율 표시)
+const CH_W=[[.5,.6,.5,.5,.6],[.6,.7,.6,.55,.7],[.65,.75,.65,.6,.8],[.7,.8,.7,.65,.85],[.75,.85,.75,.7,.9],[.8,.9,.8,.75,1]];
+function chalNow(){ const c=LS.get('chal',null); if(!c||!CHAL[c.id]) return null; const P=CHAL[c.id], n=c.done.length, wk=Math.min(5, Math.floor(n/3)), cur=(c.maxes[c.maxes.length-1]||{}).v||c.base;
+  const b=Math.max(c.base, cur*.9), grow=1+.05*wk, sets=CH_W[wk].map((r,i) => Math.max(P.k==='plank'?10:1, Math.round(b*grow*r))); return {c, P, n, wk, sets, cur, total:18, doneToday:c.done.includes(today())}; }
+function chalCardHtml(){ const x=chalNow(), fin=LS.get('chalDone',[]);
+  if(!x) return `<div class="card ch-card"><h2>6주 도전 ${tip('처음에 한 번 최대 기록을 재면 그에 맞춰 주 3번, 6주 동안 세트를 짜 줘요. 매번 마지막 세트는 할 수 있는 만큼 하고, 그 기록으로 다음 주가 조금씩 올라가요.')}</h2>
+    <div class="ch-pick">${Object.entries(CHAL).filter(([,p]) => EXK[p.k] && EXK[p.k].t<=settings.tier).map(([id,p]) => `<button class="ch-b" data-chal="${id}"><span>${p.ico}</span><b>${p.n}</b><small>${p.d}${fin.some(f => f.id===id)?' · 완주 ✓':''}</small></button>`).join('')}</div></div>`;
+  const {c,P,n,wk,sets,cur,doneToday}=x, pct=Math.min(100, cur/P.goal*100), last=c.done[c.done.length-1], gap=last?Math.round((parseYmd(today())-parseYmd(last))/864e5):9;
+  return `<div class="card ch-card"><div class="spread"><h2>${P.ico} ${P.n} 도전</h2><button class="btn sm ghost" id="chQuit" data-tip="도전을 그만두고 다른 도전을 고를 수 있어요.">그만두기</button></div>
+    <div class="ch-prog"><div class="ch-bar"><i style="width:${pct}%"></i></div><small>지금 최고 <b>${cur}${P.u}</b> / 목표 ${P.goal}${P.u} · ${wk+1}주차 ${n%3+1}번째 (${n}/18)</small></div>
+    <div class="ch-sets">${sets.map((r,i) => `<span class="${i===4?'max':''}">${i===4?`${r}${P.u}+`:r+P.u}</span>`).join('')}</div>
+    <p class="small muted" style="margin:6px 0 10px">${doneToday?'오늘 도전은 끝냈어요. 하루 쉬고 다음에 이어 가요.':gap<1?'':'세트 사이 1분 쉬어요. 마지막 세트는 할 수 있는 만큼.'}</p>
+    ${doneToday?'':`<button class="btn primary" id="chGo">${ico('play')}오늘 도전 하기</button>`}</div>`; }
+function chalStart(id){ const P=CHAL[id], e=EXK[P.k];
+  openSheet(`<h2>${P.ico} ${P.n} 도전</h2><p class="sub">먼저 지금 최대 기록을 재요. ${P.u==='초'?'바른 자세로 버틸 수 있는 만큼':'바른 자세로 쉬지 않고 할 수 있는 만큼'} 한 다음 적어 주세요.</p>
+    <label class="f"><span class="lt">${esc(e?e.n:P.n)} 최대 (${P.u})</span><input id="chBase" type="number" inputmode="numeric" min="${P.min}" max="${P.goal*2}"></label>
+    <p class="small muted">${DEMO.has(P.k)?'동작 화면에서 3D 시범을 먼저 볼 수 있어요. ':''}목표에 이미 가까우면 더 높은 도전을 골라도 좋아요.</p>
+    <div class="foot"><button class="btn ghost" id="chX">닫기</button>${DEMO.has(P.k)?`<button class="btn" id="chDemo">${ico('moves')}시범 보기</button>`:''}<button class="btn primary" id="chOk">${ico('check')}시작</button></div>`, sh => {
+    $('#chX',sh).onclick=closeSheet; $('#chDemo',sh) && ($('#chDemo',sh).onclick=() => { closeSheet(); openMove(P.k); });
+    $('#chOk',sh).onclick=() => { const v=Math.round(+$('#chBase',sh).value); if(!(v>=P.min)) return toast(`${P.min}${P.u} 이상 적어 주세요. 아직 어렵다면 더 쉬운 동작부터 해 봐요`); if(v>=P.goal) return toast('이미 목표를 넘었어요! 다른 도전을 골라 보세요');
+      LS.set('chal', {id, base:v, start:today(), done:[], maxes:[{d:today(), v}]}); closeSheet(); render(); toast(`${P.n} 도전을 시작했어요`); }; }); }
+function chalRun(){ const x=chalNow(); if(!x) return; const {c,P,sets}=x, e=EXK[P.k], st={i:0, t0:Date.now(), rest:0, iv:null, got:[]};
+  openSheet(`<h2>${P.ico} ${P.n} · ${x.wk+1}주차</h2><p class="sub" id="chSub"></p><div class="ch-run" id="chRun"></div><div class="ch-big" id="chBig"></div>
+    <label class="f" id="chMaxW" hidden><span class="lt">마지막 세트 기록 (${P.u})</span><input id="chMax" type="number" inputmode="numeric" min="0" max="${P.goal*3}"></label>
+    <div class="foot"><button class="btn ghost" id="chX">닫기</button><button class="btn primary" id="chNext"></button></div>`, sh => {
+    const draw=() => { $('#chRun',sh).innerHTML=sets.map((r,i) => `<span class="${i<st.i?'ok':i===st.i?'cur':''}">${i===4?r+'+':r}</span>`).join('');
+      const last=st.i===4; $('#chMaxW',sh).hidden=!last||st.rest>0; if(last&&st.rest<=0) $('#chMax',sh).placeholder=`${sets[4]} 이상이면 좋아요`;
+      if(st.rest>0){ $('#chBig',sh).innerHTML=`<b>${st.rest}</b><small>초 쉬기</small>`; $('#chSub',sh).textContent=`다음 ${st.i+1}세트: ${sets[st.i]}${P.u}${st.i===4?' 이상, 할 수 있는 만큼':''}`; $('#chNext',sh).textContent='바로 시작'; }
+      else { $('#chBig',sh).innerHTML=`<b>${sets[st.i]}${st.i===4?'+':''}</b><small>${P.u} · ${st.i+1}/5세트</small>`; $('#chSub',sh).textContent=st.i===4?'마지막 세트! 할 수 있는 만큼 하고 기록을 적어요':`${esc(e?e.n:P.n)} ${sets[st.i]}${P.u} 한 다음 눌러요`; $('#chNext',sh).textContent=st.i===4?'저장':'세트 끝'; } };
+    const tick=() => { st.rest--; if(st.rest<=0){ clearInterval(st.iv); st.iv=null; navigator.vibrate&&navigator.vibrate([60,40,60]); } draw(); };
+    $('#chX',sh).onclick=() => { clearInterval(st.iv); closeSheet(); };
+    $('#chNext',sh).onclick=() => { if(st.rest>0){ clearInterval(st.iv); st.iv=null; st.rest=0; return draw(); }
+      if(st.i<4){ st.got.push(sets[st.i]); st.i++; st.rest=60; st.iv=setInterval(tick, 1000); return draw(); }
+      const mx=Math.round(+$('#chMax',sh).value); if(!(mx>=0)||$('#chMax',sh).value==='') return toast('마지막 세트 기록을 적어 주세요'); st.got.push(mx); clearInterval(st.iv);
+      const now=Date.now(), min=Math.max(1, Math.round((now-st.t0)/60000)), item={k:P.k, sets:st.got.map(r => ({kg:'', reps:String(r), done:true}))};
+      S.logs.push({id:uid(), date:today(), type:'chal', name:`${P.n} 도전 ${x.wk+1}주차`, start:st.t0, end:now, dur:min, vol:0, kcal:Math.round(((e&&e.met)||4)*bw()*min/60), items:[item]}); saveLogs(); syncLink();
+      c.done.push(today()); const best=Math.max(...c.maxes.map(m => m.v)); if(mx>best) c.maxes.push({d:today(), v:mx});
+      let msg=mx>best?`새 최고 ${mx}${P.u}!`:`오늘 ${mx}${P.u}`;
+      if(mx>=P.goal){ const F=LS.get('chalDone',[]); F.push({id:c.id, d:today(), base:c.base, v:mx}); LS.set('chalDone', F); LS.set('chal', null); msg=`🎉 목표 ${P.goal}${P.u} 달성! 도전 완주`; }
+      else if(c.done.length>=18){ LS.set('chal', {...c, done:c.done.slice(-3), base:Math.max(c.base, mx)}); msg+=' · 6주가 끝났어요. 지금 기록으로 마지막 주를 한 번 더 이어 가요'; }
+      else LS.set('chal', c);
+      closeSheet(); render(); gymBadges(); toast(msg, 4000); };
+    draw(); }); }
+function bindChal(v){ $$('[data-chal]',v).forEach(b => b.onclick=() => chalStart(b.dataset.chal)); const g=$('#chGo',v); if(g) g.onclick=chalRun;
+  const q=$('#chQuit',v); if(q) q.onclick=() => { if(q.dataset.sure){ LS.set('chal', null); render(); toast('도전을 그만뒀어요'); } else { q.dataset.sure=1; q.textContent='한 번 더 누르면 그만둬요'; } }; }
 /* ---------- 몸 변화 사진: IndexedDB(gym-photos)에만 저장, 긴 변 1000px JPEG로 줄여요. 처음↔최근 밀어서 비교 ---------- */
 const PH={db:null};
 function phDb(){ if(PH.db) return Promise.resolve(PH.db); return new Promise((ok, no) => { const r=indexedDB.open('gym-photos', 1); r.onupgradeneeded=() => r.result.createObjectStore('p', {keyPath:'id'}); r.onsuccess=() => { PH.db=r.result; ok(PH.db); }; r.onerror=() => no(r.error); }); }
@@ -1460,6 +1514,7 @@ const GYM_BADGES=[
   {id:'flex3', g:'유', n:'유연성 점검 3번', d:'유연성 점검을 세 날 기록', ok:() => LS.get('flex',[]).length>=3, p:() => [LS.get('flex',[]).length, 3]},
   {id:'rhr7', g:'♥', n:'내 심장 알기', d:'쉬는 심박 7일 재기', ok:() => LS.get('rhr',[]).length>=7, p:() => [LS.get('rhr',[]).length, 7]},
   {id:'fit3', g:'력', n:'체력 측정 3번', d:'기초 체력 측정을 세 날 기록', ok:() => LS.get('fit',[]).length>=3, p:() => [LS.get('fit',[]).length, 3]},
+  {id:'chal1', g:'🏁', n:'도전 완주', d:'6주 도전 프로그램 하나 끝내기', ok:() => (LS.get('chalDone',[])||[]).length>=1},
   {id:'plat1', g:'↗', n:'정체기 돌파', d:'제자리였던 동작에서 다시 신기록', ok:() => LS.get('platBreak',0)>=1},
   {id:'goal1', g:'🎯', n:'목표 달성', d:'동작 목표 하나 이루기', ok:() => Object.values(S.goals||{}).some(G => G.done)},
   {id:'first', g:'1', n:'첫 운동', d:'운동을 한 번 마쳐요', ok:() => S.logs.length>0},
