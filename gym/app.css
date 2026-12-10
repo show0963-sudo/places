@@ -954,3 +954,9 @@ button.pg-tag.due{display:block;margin-top:4px;border:0;cursor:pointer;backgroun
 .md-c{display:flex;flex-direction:column;align-items:center;gap:2px;padding:8px 4px;border-radius:12px;background:var(--bg-s1)}
 .md-c b{font-size:22px;line-height:1.1}.md-c span{font-weight:700;font-size:13px}.md-c small{opacity:.7;font-size:11px}.md-c.off{opacity:.45}
 .md-notes{margin-top:8px}.md-notes p{margin:4px 0}
+
+.wk-bars{display:grid;grid-template-columns:repeat(7,1fr);gap:6px;height:64px;align-items:end;margin-top:10px}
+.wk-bars span{display:flex;flex-direction:column;align-items:center;justify-content:flex-end;height:100%;gap:3px}
+.wk-bars i{display:block;width:55%;max-height:46px;min-height:3px;border-radius:5px 5px 2px 2px;background:rgba(52,199,89,.45)}
+.wk-bars .now i{background:var(--ok)}.wk-bars .fut{opacity:.35}
+.wk-bars small{font-size:11px;opacity:.7}
