@@ -1056,3 +1056,8 @@ button.pg-tag.due{display:block;margin-top:4px;border:0;cursor:pointer;backgroun
 .shoe-p{margin:4px 0 2px}.shoe-p.warn i{background:var(--warn)}.shoe-p.bad i{background:var(--danger)}.shoe-m.warn{color:var(--warn)}.shoe-m.bad{color:var(--danger)}
 .shoe-form{display:flex;flex-wrap:wrap;gap:8px;align-items:flex-end;margin:10px 0}.shoe-form #shoeN{flex:1 1 100%}.shoe-form .f{flex:1;min-width:120px}
 .shoe-old summary{cursor:pointer;margin-top:8px}
+
+/* 헬스장 붐빔 */
+.crw-grid{display:grid;grid-template-columns:22px repeat(6,1fr);gap:4px;align-items:center}.crw-grid small{font-size:10px;color:var(--muted);text-align:left}.crw-grid b{font-size:12px;font-weight:600;color:var(--muted)}.crw-grid b.pl{color:inherit}
+.crw-grid i{height:22px;border-radius:6px;background:rgba(127,127,127,.12);font-style:normal;font-size:10px;display:flex;align-items:center;justify-content:center;color:#fff}
+.fin-crowd{margin-top:10px}

@@ -582,7 +582,7 @@ async function finishSession(){
     ${prs.length?`<h3>새 최고 기록</h3><div class="chips">${prs.map(p => `<span class="tag ok">${esc(EXK[p.k].n)} ${p.kg}kg × ${p.reps}</span>`).join('')}</div>`:''}
     ${finCmpHtml(log)}${gapHtml(log)}
     <div class="fin-lines"><div><b>리그 점수 +${num(Math.max(0, Math.round(lg1-lg0)))}</b><small>이번 주 ${num(Math.round(lg1))}점 · ${esc(LG_TIERS[lgState().tier])}</small></div>${st1>st0?`<div><b>연속 ${st1}일</b><small>${st1>=7?'한 주를 꽉 채웠어요':'내일도 이어 가요'}</small></div>`:''}</div>
-    <div class="fin-mood"><small>오늘 운동 어땠어요? (안 골라도 돼요)</small><div class="row" style="gap:6px;flex-wrap:wrap;margin-top:6px">${MOODS.map(([v,em,n]) => `<button class="chip" data-mood="${v}"><span>${em} ${n}</span></button>`).join('')}</div><input type="text" id="finNote" maxlength="80" placeholder="한 줄 메모 (예: 어깨가 가벼웠다)" aria-label="한 줄 메모" style="margin-top:8px;width:100%"></div>
+    <div class="fin-mood"><small>오늘 운동 어땠어요? (안 골라도 돼요)</small><div class="row" style="gap:6px;flex-wrap:wrap;margin-top:6px">${MOODS.map(([v,em,n]) => `<button class="chip" data-mood="${v}"><span>${em} ${n}</span></button>`).join('')}</div><input type="text" id="finNote" maxlength="80" placeholder="한 줄 메모 (예: 어깨가 가벼웠다)" aria-label="한 줄 메모" style="margin-top:8px;width:100%"></div>${crwFinHtml(log)}
     ${wg.length?`<p class="small" style="margin:10px 0 0">${josa(wg.map(g => D.GROUPS[g]).join('·'),'은','는')} 하루이틀 쉬어 가면 더 좋아요. 다음 운동은 다른 부위가 개운해요.</p>`:''}
     ${cool.length?`<h3>마무리 스트레칭</h3><div class="list">${cool.map(e => `<div class="li"><div class="grow"><b>${esc(e.n)}</b><small>${esc((e.cue||[])[0]||'')}</small></div><small class="muted">${e.u==='sec'?'30초':'10회'}</small></div>`).join('')}</div>`:''}
     <p class="small muted">${ranked || (sbOn()?'로그인하면 이번 주 운동량이 랭킹에 올라가요.':'')}</p>
@@ -1606,6 +1606,30 @@ document.addEventListener('click', ev => { const t=ev.target.closest('[data-evt]
   if(sv){ const d=$('#evDate').value; if(!EV_PICK) return toast('목표 종류를 골라 주세요'); if(!d || d<=today()) return toast('오늘 다음 날짜로 골라 주세요'); LS.set('ev', {t:EV_PICK, date:d, name:$('#evName').value.trim(), start:today()}); EV_PICK=null; toast('목표를 정했어요. 매주 할 만큼 알려 드릴게요'); return renderPlan(); }
   if(x){ const old=LS.get('ev',null); if(old && evPlan(old).ph==='done'){ const h=LS.get('evHist',[]); h.push(old); LS.set('evHist', h.slice(-20)); } LS.set('ev', null); renderPlan(); } });
 window.__ev={plan:evPlan};
+/* ---------- 헬스장 붐빔 기록: 마무리 화면·일정 탭에서 한산/보통/붐빔을 남기면 요일×시간대 지도와 덜 붐비는 때 추천. gym.crowd [{t,v,lid}] ---------- */
+const CRW_B=[[6,9,'6~9시'],[9,12,'9~12시'],[12,15,'12~15시'],[15,18,'15~18시'],[18,21,'18~21시'],[21,24,'21~24시']], CRW_V=[null,['한산','#34C759'],['보통','#FF9500'],['붐빔','#FF3B30']];
+const crwBlk=h => CRW_B.findIndex(b => h>=b[0] && h<b[1]);
+function crwAdd(v, t, lid){ const L=LS.get('crowd',[]); const i=lid?L.findIndex(x => x.lid===lid):-1; if(i>=0){ if(L[i].v===v) L.splice(i,1); else L[i].v=v; } else L.push({t:t||Date.now(), v, lid}); LS.set('crowd', L.slice(-300)); }
+function crwGrid(){ const g=[...Array(7)].map(() => CRW_B.map(() => ({s:0,n:0}))); LS.get('crowd',[]).forEach(x => { const d=new Date(x.t), b=crwBlk(d.getHours()); if(b<0) return; const w=(d.getDay()+6)%7, c=g[w][b]; c.s+=x.v; c.n++; }); return g; }
+function crwFinHtml(log){ if(settings.tier!==3) return ''; const cur=(LS.get('crowd',[]).find(x => x.lid===log.id)||{}).v;
+  return `<div class="fin-crowd"><small>헬스장 붐볐나요? (덜 붐비는 시간을 찾아 드려요)</small><div class="row" style="gap:6px;margin-top:6px">${[1,2,3].map(v => `<button class="chip ${cur===v?'on':''}" data-crowd="${v}" data-crlid="${log.id}" data-crt="${log.start||Date.now()}">${CRW_V[v][0]}</button>`).join('')}</div></div>`; }
+function crowdCardHtml(){ const L=LS.get('crowd',[]); if(settings.tier!==3 && !L.length) return ''; const g=crwGrid(), W='월화수목금토일';
+  const cells=[]; g.forEach((r,w) => r.forEach((c,b) => { if(c.n) cells.push({w,b,a:c.s/c.n,n:c.n}); }));
+  const plan=new Set(settings.days.map(d => (d+6)%7)), myB=crwBlk(+String(settings.time||'19:00').slice(0,2));
+  const cand=cells.filter(c => c.n>=2 && plan.has(c.w)).sort((a,b) => a.a-b.a || b.n-a.n), best=cand[0];
+  const mine=cells.filter(c => c.b===myB && c.n>=1), myAvg=mine.length?mine.reduce((a,c) => a+c.a*c.n,0)/mine.reduce((a,c) => a+c.n,0):null;
+  const msg=L.length<4?'운동을 마칠 때 붐빔을 몇 번 남기면 요일·시간대별로 정리해 드려요.'
+    : best && myAvg!=null && best.a<myAvg-.4 ? `평소 가는 ${CRW_B[myB][2]}보다 ${W[best.w]}요일 ${CRW_B[best.b][2]}가 한산한 편이에요.`
+    : best ? `운동하는 요일 중엔 ${W[best.w]}요일 ${CRW_B[best.b][2]}가 가장 한산했어요.` : '같은 시간대 기록이 두 번 넘게 쌓이면 추천해 드려요.';
+  const col=a => a<=1.5?'rgba(52,199,89,.55)':a<=2.3?'rgba(255,149,0,.55)':'rgba(255,59,48,.55)';
+  return `<div class="card crw-card"><div class="spread"><h2>헬스장 붐빔 ${tip('운동을 마칠 때나 지금 헬스장에 있을 때 한산·보통·붐빔을 남기면, 요일과 시간대별로 평균을 내서 덜 붐비는 때를 알려 줘요. 이 기기에만 저장돼요.')}</h2><span class="small muted">${L.length}번 기록</span></div>
+    <div class="row" style="gap:6px;margin:6px 0 10px;flex-wrap:wrap"><span class="small">지금 헬스장</span>${[1,2,3].map(v => `<button class="chip" data-crnow="${v}">${CRW_V[v][0]}</button>`).join('')}</div>
+    <div class="crw-grid"><span></span>${CRW_B.map(b => `<small>${b[0]}</small>`).join('')}${g.map((r,w) => `<b class="${plan.has(w)?'pl':''}">${W[w]}</b>${r.map((c,b) => `<i style="${c.n?`background:${col(c.s/c.n)}`:''}" title="${W[w]} ${CRW_B[b][2]}${c.n?` · ${c.n}번 · ${CRW_V[Math.round(c.s/c.n)][0]}`:''}">${c.n||''}</i>`).join('')}`).join('')}</div>
+    <p class="small" style="margin:8px 0 0">${esc(msg)}</p></div>`; }
+document.addEventListener('click', ev => { const f=ev.target.closest('[data-crowd]'), n=ev.target.closest('[data-crnow]'); if(!f && !n) return;
+  if(f){ crwAdd(+f.dataset.crowd, +f.dataset.crt, f.dataset.crlid); const cur=(LS.get('crowd',[]).find(x => x.lid===f.dataset.crlid)||{}).v; $$('[data-crowd]').forEach(b => b.classList.toggle('on', +b.dataset.crowd===cur)); return; }
+  crwAdd(+n.dataset.crnow); toast(`지금 ${CRW_V[+n.dataset.crnow][0]}으로 남겼어요`); if(typeof renderPlan==='function') renderPlan(); });
+window.__crw={grid:crwGrid, add:crwAdd, html:crowdCardHtml};
 function adhCardHtml(){ const A=adhData(); if(!A||A.P<6) return '';
   const worst=[0,1,2,3,4,5,6].filter(w => A.wd[w].p>=3).sort((a,b) => A.wd[a].d/A.wd[a].p-A.wd[b].d/A.wd[b].p)[0], wr=worst!=null?A.wd[worst].d/A.wd[worst].p:1;
   const alt=[0,1,2,3,4,5,6].filter(w => !settings.days.includes(w) && A.wd[w].extra>=2).sort((a,b) => A.wd[b].extra-A.wd[a].extra)[0];
@@ -1625,7 +1649,7 @@ function renderPlan(){
     cells.push(`<button class="cd ${did.length?'did':''} ${ty?'pl':''} ${ds===t?'now':''}" data-day="${ds}" aria-label="${fmtDay(ds)}"><b>${d}</b>${did.length?ico('check'):ty?'<i></i>':''}${bz?'<em></em>':''}</button>`); }
   const next=[0,1,2,3,4,5,6].map(i => addDays(t,i));
   v.innerHTML = `<div class="hello"><h1>내 운동 일정</h1><p>운동할 요일과 시간을 정하면 오늘의 운동 순서가 맞춰지고, 캘린더 앱이나 누크 OS로 보낼 수 있어요.</p></div>
-  ${evCardHtml()}${adhCardHtml()}
+  ${evCardHtml()}${adhCardHtml()}${crowdCardHtml()}
   <div class="grid2"><div>
     <div class="card"><h2>운동하는 요일 ${tip('요일 수에 따라 나누는 법이 바뀌어요. 2~3일은 전신, 4일은 상체·하체, 5일은 밀기·당기기·하체·상체·유산소, 6일은 밀기·당기기·하체 두 번이에요.')}</h2>
       <div class="chips">${[1,2,3,4,5,6,0].map(d => `<button class="chip ${settings.days.includes(d)?'on':''}" data-wd="${d}">${WD[d]}</button>`).join('')}</div>
