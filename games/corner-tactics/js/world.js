@@ -67,10 +67,12 @@ export function buildWorld(act, maps, art){
     if(water) kind = 'water';
     else if(edge) kind = n > 0.55 ? 'mount' : 'forest';
     else if(dd > CW * 1.2 && !nodeNear){ if(n > 0.74) kind = 'mount'; else if(n > 0.58) kind = 'forest'; else if(n < 0.3) kind = 'meadow'; }
+    if(act === 8 && (water || edge || (dd > CW * 2.3 && !nodeNear && n < 0.62))) kind = 'void';
     tiles.push({ c, r, x, z, kind, n, dr, dd, edge });
   }
   for(const t of tiles){
     const { x, z } = t; const tint = R() < 0.35 ? A.grass2 : A.grass;
+    if(t.kind === 'void') continue;
     if(t.kind === 'water'){ B.add('hex_water', x, -0.1, z, 0, WS); if(act < 5 && R() < 0.18) B.add('waterlily_A', x, -0.1, z, R() * 6, WS); continue; }
     const hy = t.kind === 'mount' ? 0.25 : 0; B.add('hex_grass', x, hy - (t.edge ? 0.12 : 0), z, 0, WS, t.edge ? A.outer : tint);
     if(t.kind === 'forest'){ const k = R(); B.add(k < 0.4 ? 'trees_A_large' : k < 0.75 ? 'trees_B_large' : 'trees_A_medium', x, TOPY, z, R() * 6, WS * (0.9 + R() * 0.3), A.tree || A.grass); }
@@ -94,7 +96,7 @@ export function buildWorld(act, maps, art){
   const HOUSE = /home|tavern|market|church|lumbermill|watermill|windmill/;
   nodes.forEach((n, i) => {
     const ring2 = []; for(let dr = -2; dr <= 2; dr++) for(let dc = -2; dc <= 2; dc++){ if(!dc && !dr) continue; ring2.push({ c: n.c + dc, r: n.r + dr, d: Math.abs(dc) + Math.abs(dr) }); }
-    const free = ring2.filter(p => { const t = tiles.find(t => t.c === p.c && t.r === p.r); return t && t.kind !== 'water' && t.kind !== 'built' && t.dd > CW * 0.55; }).sort((a, b) => a.d - b.d + (R() - 0.5) * 1.5);
+    const free = ring2.filter(p => { const t = tiles.find(t => t.c === p.c && t.r === p.r); return t && t.kind !== 'water' && t.kind !== 'void' && t.kind !== 'built' && t.dd > CW * 0.55; }).sort((a, b) => a.d - b.d + (R() - 0.5) * 1.5);
     const pick = () => free.shift();
     const put = (name, s = 1, tint) => { const p = pick(); if(!p) return; const q = pos(p.c, p.r); const t = tiles.find(t => t.c === p.c && t.r === p.r); if(t){ if(t.kind === 'forest' || t.kind === 'mount') return; t.kind = 'built'; }
       const jx = (R() - 0.5) * 0.25, jz = (R() - 0.5) * 0.25; B.add(name, q.x + jx, TOPY, q.z + jz, Math.floor(R() * 6) * Math.PI / 3, WS * s, tint); if(HOUSE.test(name)) houses.push({ x: q.x + jx, z: q.z + jz, s }); };
@@ -158,8 +160,20 @@ export function buildWorld(act, maps, art){
   for(let i = 0; i < 4; i++){ const c = E.props[R() < 0.5 ? 'cloud_big' : 'cloud_small']; if(!c) break; const o = c.clone(true); o.traverse(m => { if(m.isMesh){ m.material = m.material.clone(); m.material.transparent = true; m.material.opacity = 0.85; m.castShadow = true; } });
     o.scale.setScalar(WS * (1.4 + R())); o.position.set((R() - 0.5) * COLS * CW, 7 + R() * 2, (R() - 0.5) * ROWS * RH); o.userData.v = 0.3 + R() * 0.4; g.add(o); W.clouds.push(o); }
   // 바닥 양피지 · 탁자 (전투판과 같은 세계관)
+  if(act === 8){ // 하늘 정원: 떠 있는 섬 지도 — 땅 칸 아래 바위 뿌리, 아래 구름 바다, 하늘
+    const land = tiles.filter(t => t.kind !== 'void'); const geo = new THREE.CylinderGeometry(WS * 0.9, WS * 0.2, 1, 6); geo.translate(0, -0.5, 0);
+    const im = new THREE.InstancedMesh(geo, new THREE.MeshStandardMaterial({ color: 0x8a7a6a, roughness: 0.95, flatShading: true }), land.length); const m4 = new THREE.Matrix4(); const qq = new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 1, 0), Math.PI / 6); const col = new THREE.Color();
+    land.forEach((t, i) => { const free = tiles.filter(o => o.kind === 'void' && Math.abs(o.c - t.c) <= 1 && Math.abs(o.r - t.r) <= 1).length; m4.compose(new THREE.Vector3(t.x, -0.02, t.z), qq, new THREE.Vector3(1, 0.5 + R() * 0.6 + (free ? 0.9 + R() * 1.2 : 0), 1)); im.setMatrixAt(i, m4); im.setColorAt(i, col.set(R() < 0.5 ? 0x8a7a6a : 0x6e6050)); });
+    im.castShadow = true; g.add(im);
+    const puffM = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 1, flatShading: true, emissive: 0xd8eaff, emissiveIntensity: 0.4 }); W.puffs = [];
+    for(let i = 0; i < 90; i++){ const p = new THREE.Mesh(new THREE.IcosahedronGeometry(0.8 + R() * 1.6, 1), puffM); p.scale.y = 0.45; p.position.set((R() - 0.5) * (COLS + 14) * CW, -3.2 - R() * 1.5, (R() - 0.5) * (ROWS + 12) * RH); p.userData.v = 0.15 + R() * 0.25; g.add(p); W.puffs.push(p); }
+    const sky = new THREE.Mesh(new THREE.SphereGeometry(150, 24, 12), new THREE.ShaderMaterial({ side: THREE.BackSide, depthWrite: false, fog: false, uniforms: { a: { value: new THREE.Color(A.sky[0]) }, b: { value: new THREE.Color(A.sky[1]) } },
+      vertexShader: 'varying float h; void main(){ h = normalize(position).y; gl_Position = projectionMatrix * modelViewMatrix * vec4(position,1.0); }', fragmentShader: 'uniform vec3 a; uniform vec3 b; varying float h; void main(){ gl_FragColor = vec4(mix(b, a, smoothstep(-0.6, 0.6, h)), 1.0); }' })); g.add(sky);
+  } else W.puffs = null;
+  if(act !== 8){
   const parch = new THREE.Mesh(new THREE.BoxGeometry((COLS + 10) * CW, 0.3, (ROWS + 8) * RH), new THREE.MeshStandardMaterial({ color: A.edge, roughness: 0.95 })); parch.position.y = -0.5; parch.receiveShadow = true; g.add(parch);
   const table = new THREE.Mesh(new THREE.BoxGeometry((COLS + 14) * CW, 1.6, (ROWS + 12) * RH), new THREE.MeshStandardMaterial({ color: A.table, roughness: 0.8 })); table.position.y = -1.5; g.add(table);
+  }
   W.group = g; W.act = act; E.scene.add(g);
   if(E.board) E.board.visible = false;
   E.sun.color.set(A.key); E.scene.fog = new THREE.Fog(A.fog, 70, 160);
@@ -187,6 +201,7 @@ export function updateWorld(dt, sideW, botFrac = 0){
   if(W.spark) for(const sp of W.spark){ const v = Math.sin(W.t * sp.userData.v + sp.userData.o); sp.material.opacity = Math.max(0, v - 0.6) * 1.8; }
   if(W.lamps) for(const [j, h] of W.lamps.entries()) h.material.opacity = 0.45 + Math.sin(W.t * 3 + j * 1.7) * 0.08;
   if(W.birds) for(const f of W.birds){ const u = f.userData; u.a += u.v * dt; f.position.set(u.cx + Math.cos(u.a) * u.r, u.y + Math.sin(u.a * 2) * 0.3, u.cz + Math.sin(u.a) * u.r * 0.6); f.rotation.y = Math.atan2(-Math.sin(u.a) * u.v, Math.cos(u.a) * u.v * 0.6) + (u.v > 0 ? 0 : 0); f.lookAt(u.cx + Math.cos(u.a + u.v) * u.r, u.y, u.cz + Math.sin(u.a + u.v) * u.r * 0.6); for(const b of f.children){ const fl = Math.sin(W.t * 9 + b.userData.ph) * 0.5; const a = b.geometry.attributes.position; a.array[4] = fl * 0.18; a.array[13] = fl * 0.18; a.needsUpdate = true; } }
+  if(W.puffs) for(const p of W.puffs){ p.position.x += p.userData.v * dt; if(p.position.x > (COLS + 14) * CW * 0.5) p.position.x -= (COLS + 14) * CW; }
   for(const c of W.clouds){ c.position.x += c.userData.v * dt; if(c.position.x > COLS * CW * 0.6) c.position.x = -COLS * CW * 0.6; }
   const s = W.nodes[W.sel];
   if(s){ W.ring.visible = true; W.ring.position.set(s.x, TOPY + 0.24, s.z); W.ring.scale.setScalar(1 + Math.sin(W.t * 4) * 0.06); }
