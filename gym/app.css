@@ -880,3 +880,12 @@ body.fw-open #nook-rail,body.fw-open #nook-handle,body.fw-open #nook-scrim{displ
 .ft-in input.ft-auto{border-color:var(--ok)!important}
 
 .tool-due{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin:0 0 8px}.tool-tabs button.due{position:relative}.tool-tabs button.due::after{content:'';position:absolute;top:6px;right:6px;width:7px;height:7px;border-radius:50%;background:var(--warn)}
+
+/* 동작 탐험 */
+.tag.new{background:color-mix(in srgb,var(--ok) 16%,transparent);color:var(--ok)}
+.ex-gs{display:flex;flex-wrap:wrap;gap:6px}
+.ex-g{position:relative;overflow:hidden;font-size:12px;color:var(--txt-2);padding:4px 9px;border-radius:999px;background:var(--bg-s1);box-shadow:inset 0 0 0 1px var(--line-soft)}
+.ex-g i{position:absolute;left:0;top:0;bottom:0;width:var(--p);background:var(--accent-soft);z-index:0}
+.ex-g span{position:relative}.ex-g b{font-weight:700;color:var(--txt-1)}
+.ex-g.full{box-shadow:inset 0 0 0 1.5px var(--ok)}
+.ex-pick{margin-top:8px}
