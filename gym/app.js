@@ -276,6 +276,7 @@ function renderToday(){
     ${chlCardHtml()}
     ${wkgCardHtml()}${streakCardHtml()}
     ${sportTodayCard()}
+    ${mythCardHtml()}
     ${linkTodayCard()}
     ${roomCard()}
   </div></div>`;
@@ -1663,7 +1664,7 @@ function passCardHtml(){ const L=LS.get('pass',[]), show=L.length || settings.ti
     return `<div class="ps-it"><div class="spread"><b>${K[0]} ${esc(nm)}</b><span class="small ${soon?'warn':'muted'}">${c.active?`${c.left}일 남음`:p.start>t?'시작 전':'끝남'}</span></div>
       <div class="ps-bar"><i style="width:${c.gone/c.days*100}%"></i></div>
       <div class="ps-g"><span><b>${c.n}</b><small>간 날</small></span><span><b class="${c.per==null?'':good?'ok':'warn'}">${c.per==null?'—':num(c.per)}</b><small>회당 원</small></span><span><b>${c.projPer==null?'—':num(c.projPer)}</b><small>${c.active?'끝날 때 예상':'최종'}</small></span></div>
-      <p class="small" style="margin:6px 0 0">${p.daily?(c.n>=c.be?`일일권(${num(p.daily)}원)보다 이미 이득이에요 👍`:`일일권(${num(p.daily)}원) 기준 본전까지 <b>${c.be-c.n}번</b> 더 가면 돼요.`):''}${c.active&&c.left>0?` 계획대로 가면 끝날 때까지 약 ${c.proj}번이에요.${p.daily&&c.proj<c.be&&c.left>=7?` 본전을 찾으려면 주 ${Math.ceil((c.be-c.n)/(c.left/7))}번쯤 가야 해요.`:''}`:''}</p>
+      <p class="small" style="margin:6px 0 0">${p.daily?(c.n>=c.be?`일일권(${num(p.daily)}원)보다 이미 이득이에요 👍`:`일일권(${num(p.daily)}원) 기준 본전까지 <b>${c.be-c.n}번</b> 더 가면 돼요.`):''}${c.active&&c.left>0?` 계획대로 가면 끝날 때까지 약 ${c.proj}번이에요.${p.daily&&c.proj<c.be&&c.left>=7?(() => { const w=Math.ceil((c.be-c.n)/(c.left/7)); return w>7?' 남은 기간엔 본전 찾기가 어려워요. 다음엔 더 짧은 기간이나 횟수권도 견줘 보세요.':` 본전을 찾으려면 주 ${w}번쯤 가야 해요.`; })():''}`:''}</p>
       <div class="row" style="gap:6px;margin-top:6px"><button class="btn sm ghost" data-psx="${p.id}">지우기</button></div></div>`; };
   return `<div class="card ps-card"><div class="spread"><h2>회원권 본전 ${tip('헬스장·수영·클라이밍 같은 회원권은 기간 안에 운동한 날(종목 회원권은 그 종목 기록)로 회당 값을 계산하고, 일일권 값과 비교해 본전까지 몇 번 남았는지 알려 줘요. PT는 쓴 횟수를 눌러 남기면 남은 횟수와 끝나기 전 주당 몇 번 가야 하는지 보여요. 이 기기에만 저장돼요.')}</h2><button class="btn sm" data-psnew>${ico('plus')}더하기</button></div>
     <div id="psForm" hidden><div class="ps-f"><select id="psK" aria-label="종류">${Object.entries(PASS_K).map(([k,v]) => `<option value="${k}">${v[0]} ${v[1]}</option>`).join('')}</select><input type="text" id="psN" maxlength="16" placeholder="이름(선택)" aria-label="이름"><input type="number" id="psP" min="0" step="1000" placeholder="금액(원)" aria-label="금액"><input type="date" id="psS" value="${t}" aria-label="시작일"><input type="date" id="psE" value="${addDays(t,89)}" aria-label="끝나는 날"><input type="number" id="psD" min="0" step="1000" placeholder="일일권(원)" value="10000" aria-label="일일권 값"><input type="number" id="psT" min="1" max="200" placeholder="PT 횟수" aria-label="PT 횟수" hidden></div><button class="btn sm primary" data-pssave style="margin-top:6px">저장</button></div>
@@ -2198,6 +2199,49 @@ document.addEventListener('click', ev => { const tp=ev.target.closest('[data-sgt
     if(L.length>=60){ toast('곡은 60개까지 담을 수 있어요'); return; } const ex=L.find(x => x.t===t); if(ex){ ex.bpm=bpm; ex.min=min; } else L.push({id:'s'+Date.now().toString(36), t, bpm, min}); LS.set('songs', L); SG_TAPS=[]; toast(`"${t}" ${bpm} BPM · ${({warm:'준비',main:'본 운동',cool:'마무리'})[sgCat(bpm)]}에 담았어요`); sgRedraw(false); return; }
   if(dl){ LS.set('songs', L.filter(x => x.id!==dl.dataset.sgdel)); sgRedraw(true); } });
 window.__sg={mix:sgMix, cat:sgCat};
+/* ---------- 운동 상식 한 줄: 흔한 오해 30가지를 하루 하나씩(날짜 순환), 다음·이전으로 넘겨 보고 "알았어요"로 읽은 수 세기. gym.myth {seen:[i],i} ---------- */
+const MYTH=[
+ ['근육통이 있어야 운동이 잘된 거다','근육통은 새 동작이나 낯선 강도에서 잘 생길 뿐, 효과와 꼭 비례하지 않아요. 기록(무게·횟수)이 느는지가 더 좋은 지표예요.'],
+ ['뱃살은 윗몸일으키기로 뺀다','특정 부위만 살을 빼는 건 어려워요. 체지방은 몸 전체에서 줄어요. 식단과 전신 운동이 먼저예요.'],
+ ['여성이 무게를 들면 몸이 우락부락해진다','근육이 크게 자라려면 오랜 기간 많은 운동량과 식사가 필요해요. 근력 운동은 탄탄함과 뼈 건강에 좋아요.'],
+ ['운동 전에 오래 정적 스트레칭을 해야 한다','운동 직전엔 가볍게 몸을 데우는 동적 준비 운동이 더 맞아요. 오래 버티는 스트레칭은 운동 뒤나 따로 하는 게 좋아요.'],
+ ['땀을 많이 흘릴수록 살이 빠진다','땀은 체온을 식히는 물이에요. 빠진 무게는 물을 마시면 돌아와요. 열량 수지가 살을 결정해요.'],
+ ['매일 같은 부위를 해야 빨리 는다','근육은 쉬는 동안 회복하며 자라요. 같은 부위는 보통 48시간쯤 쉬어 주는 게 좋아요.'],
+ ['유산소를 하면 근육이 다 빠진다','적당한 유산소는 근력 운동과 함께 해도 괜찮아요. 단백질과 근력 운동을 이어 가면 근육은 지킬 수 있어요.'],
+ ['단백질은 운동 직후 30분 안에 꼭 먹어야 한다','하루 전체 단백질 양이 더 중요해요. 끼니마다 나눠 먹으면 충분하고, 시간 창은 생각보다 넓어요.'],
+ ['가벼운 무게로는 근육이 안 큰다','힘들 때까지(실패에 가깝게) 하면 가벼운 무게로 많이 해도 근육은 자라요. 다만 힘을 키우려면 무거운 무게가 필요해요.'],
+ ['스쿼트할 때 무릎이 발끝을 넘으면 안 된다','발목이 굽혀지면 무릎은 자연스럽게 앞으로 나가요. 발 전체로 바닥을 누르고 무릎이 발 방향을 따르는 게 더 중요해요.'],
+ ['나이가 들면 근력 운동은 위험하다','알맞게 시작하면 나이 들수록 근력 운동이 더 중요해요. 넘어짐을 막고 뼈와 혈당 관리에 도움이 돼요.'],
+ ['많이 할수록 무조건 좋다','회복할 수 있는 만큼이 알맞은 양이에요. 잠·컨디션이 나쁜데 운동량만 늘리면 다치기 쉬워요.'],
+ ['공복 유산소가 지방을 훨씬 많이 태운다','하루 전체로 보면 공복 여부보다 총 열량과 꾸준함이 더 중요해요. 편한 때에 하면 돼요.'],
+ ['근육이 지방으로 바뀐다','근육과 지방은 다른 조직이라 서로 바뀌지 않아요. 운동을 쉬면 근육은 줄고, 먹는 양이 그대로면 지방이 늘 수 있을 뿐이에요.'],
+ ['플랭크는 오래 버틸수록 좋다','바른 자세를 지킬 수 있는 시간까지가 의미 있어요. 허리가 처지면 멈추고, 짧게 여러 번이 더 나아요.'],
+ ['운동하면 마음껏 먹어도 된다','30분 운동으로 쓰는 열량은 밥 한 공기 정도일 때가 많아요. 운동과 식단은 함께 가야 해요.'],
+ ['숨은 참고 들어야 힘이 세진다','아주 무거운 한두 번이 아니라면 내리면서 들이쉬고 힘줄 때 내쉬는 게 안전해요. 혈압이 높다면 숨 참기는 피하세요.'],
+ ['체중계 숫자가 그대로면 변화가 없는 거다','근육이 늘고 지방이 줄면 몸무게는 비슷해도 몸은 달라져요. 허리둘레·사진·기록도 함께 보세요.'],
+ ['걷기는 운동이 아니다','빠르게 걷기는 훌륭한 유산소예요. 하루 걸음 수를 늘리는 것만으로도 건강 지표가 좋아져요.'],
+ ['스트레칭하면 근육통이 안 생긴다','운동 뒤 스트레칭이 근육통을 크게 줄이진 못해요. 서서히 강도를 올리고 잘 자는 게 더 효과적이에요.'],
+ ['머신은 프리웨이트보다 효과가 없다','머신도 근육을 충분히 자극해요. 처음엔 자세를 잡기 쉬워 오히려 좋을 수 있어요. 목표와 편함에 맞게 고르면 돼요.'],
+ ['아침 운동이 저녁보다 낫다','가장 좋은 운동 시간은 꾸준히 할 수 있는 시간이에요. 저녁에 힘이 더 나는 사람도 많아요.'],
+ ['물은 목마를 때만 마시면 된다','운동 중엔 목마름이 늦게 와요. 운동 전후와 중간에 조금씩 마셔 주세요. 오래 땀 흘린 날엔 전해질도 챙겨요.'],
+ ['허리가 아프면 무조건 쉬어야 한다','심한 통증이 아니면 가볍게 걷고 움직이는 게 회복에 더 좋을 때가 많아요. 저림·마비가 있으면 꼭 진료를 받으세요.'],
+ ['코어 운동은 복근 운동이다','코어는 배·옆구리·허리·엉덩이까지 몸통 전체예요. 버티기, 들어 올리기, 한쪽으로 들고 걷기도 코어 운동이에요.'],
+ ['근육은 운동하는 동안 자란다','운동은 자극이고, 근육은 쉬고 먹고 자는 동안 회복하며 자라요. 잠이 부족하면 효과도 줄어요.'],
+ ['하루 빠지면 다 망친 거다','한두 번 쉬어도 근력과 체력은 쉽게 줄지 않아요. 중요한 건 다시 돌아오는 거예요.'],
+ ['초보는 무조건 가볍게 많이 해야 한다','초보도 자세를 지킬 수 있는 선에서 조금 무겁게 해도 괜찮아요. 목표 횟수에서 2~3개 남을 정도면 알맞아요.'],
+ ['보충제 없이는 근육이 안 큰다','보충제는 편하게 먹으려는 음식일 뿐이에요. 고기·생선·달걀·콩·우유로 단백질을 채우면 충분해요.'],
+ ['빨리 들수록 효과가 좋다','특히 내릴 때 천천히 조절하면 근육이 더 오래 일해요. 들 때는 힘차게, 내릴 때는 2~3초가 흔한 기준이에요.']];
+function mythIdx(){ const M=LS.get('myth',{}); if(M.d===today() && M.i!=null) return M.i; const d=parseYmd(today()), n=Math.floor(d.getTime()/864e5); return ((n%MYTH.length)+MYTH.length)%MYTH.length; }
+function mythInner(){ const M=LS.get('myth',{seen:[]}), i=mythIdx(), [q,a]=MYTH[i], seen=new Set(M.seen||[]);
+  return `<div class="spread"><h2>💡 운동 상식 한 줄</h2><span class="small muted">${seen.size}/${MYTH.length} 읽음</span></div>
+    <div class="my-q"><span class="my-x">오해</span>${esc(q)}</div><div class="my-a"><span class="my-o">사실</span>${esc(a)}</div>
+    <div class="row" style="gap:6px;margin-top:8px"><button class="btn sm ghost" data-myth="-1" aria-label="이전">‹</button><button class="btn sm ${seen.has(i)?'ghost':'primary'}" data-mythok="${i}">${seen.has(i)?'✓ 읽었어요':'알았어요'}</button><button class="btn sm ghost" data-myth="1" aria-label="다음">›</button><span class="small muted" style="margin-left:auto">${i+1}번</span></div>`; }
+function mythCardHtml(){ return `<div class="card my-card" id="mythCard">${mythInner()}</div>`; }
+document.addEventListener('click', ev => { const nv=ev.target.closest('[data-myth]'), ok=ev.target.closest('[data-mythok]'); if(!nv && !ok) return; const M=LS.get('myth',{seen:[]});
+  if(nv){ M.i=(mythIdx()+(+nv.dataset.myth)+MYTH.length)%MYTH.length; M.d=today(); }
+  if(ok){ const i=+ok.dataset.mythok, S2=new Set(M.seen||[]); S2.has(i)?S2.delete(i):S2.add(i); M.seen=[...S2]; if(S2.size===MYTH.length && !M.all){ M.all=today(); toast('운동 상식 30개를 모두 읽었어요! 🎓'); } }
+  LS.set('myth', M); const el=document.getElementById('mythCard'); if(el) el.innerHTML=mythInner(); });
+window.__myth={list:MYTH, idx:mythIdx};
 function brCardHtml(){ const b=LS.get('breath',{n:{},days:{}}), wk=brWeek(), cnt=b.n||{};
   return `<div class="card br-card"><h2>호흡 코치 ${tip('원이 커질 때 코로 들이쉬고, 작아질 때 입으로 천천히 내쉬어요. 박스 호흡은 운동 전 긴장을 풀 때, 4-7-8은 잠들기 전, 회복 호흡은 내쉬는 숨을 길게 해서 운동 뒤 심박을 빨리 내릴 때 좋아요. 어지러우면 바로 멈추고 평소처럼 숨쉬어요.')}</h2>
     <p class="sub" style="margin:-4px 0 10px">${wk?`이번 주 ${Math.round(wk*10)/10}분 숨 골랐어요`:'2~6분이면 충분해요'}</p>
