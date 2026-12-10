@@ -326,6 +326,7 @@ function renderWorld(){
   { const wa = $('world').querySelector('.w-acts'), on = wa && wa.querySelector('.act.on'); if(on && wa.scrollWidth > wa.clientWidth) wa.scrollLeft = Math.max(0, on.offsetLeft - wa.offsetLeft - (wa.clientWidth - on.offsetWidth) / 2); }
   $('world').querySelectorAll('.act').forEach(b => b.onclick = () => { const id = +b.dataset.act; if(!actOpen(id)){ sfx.click(); toast(ACTS.find(a => a.id === id).open ? '앞 막의 보스를 이기면 열려요' : '곧 열려요. 꾸준히 업데이트할게요'); return; } selAct = id; const list = MAPS.map((m, i) => ({ m, i })).filter(o => o.m.act === id && mapOpen(o.i)); selMap = list.length ? list[list.length - 1].i : MAPS.findIndex(m => m.act === id); sfx.click(); renderWorld(); });
   $('wTeam').onclick = () => { sfx.click(); openTeam(); };
+  if(!window.__hwEsc){ window.__hwEsc = 1; addEventListener('keydown', e => { if(e.key === 'Escape' && winOpen && !$('team').hidden){ winOpen = false; renderTeam(); } }); }
   $('wAch').onclick = () => { sfx.click(); openAch(); };
   $('wDex').onclick = () => { sfx.click(); openCodex(); };
   $('wRank').onclick = () => { sfx.click(); openRank(); };
@@ -361,10 +362,10 @@ function renderSide(){
 }
 
 /* ---------- 원정대: 편성 + 장비 + 3D 미리보기 ---------- */
-let selHero = null, selSlot = 'weapon', selItem = null;
+let selHero = null, selSlot = 'weapon', selItem = null, winOpen = false, winTab = 'gear';
 export function openTeam(hid){
   hideAll(); $('team').hidden = false;
-  selHero = hid || selHero || save.party[0]; selItem = null;
+  selHero = hid || selHero || save.party[0]; selItem = null; winOpen = !!hid;
   renderTeam(); startPreview();
 }
 function renderTeam(){
@@ -377,9 +378,9 @@ function renderTeam(){
     <div class="t-head glass"><button class="chip" id="tBack">← 세계 지도</button><b>원정대</b><button class="chip" id="tDex">📖 적 도감</button><span class="w-res"><span>💠 ${fmt(save.ash)}</span><span>🔶 ${fmt(save.stone)}</span></span></div>
     <div class="t-body">
       <div class="t-list glass">
-        <div class="ph"><b>편성</b><small>4명까지 · 맨 앞이 리더. 아래 줄을 눌러 리더를 바꿔요.</small></div>
+        <div class="ph"><b>편성</b><small>4명까지 · 맨 앞이 리더. 얼굴을 누르면 영웅 창이 열려요.</small></div>
         <div class="party-row">${[0, 1, 2, 3].map(i => { const x = HEROES.find(y => y.id === P[i]); return x ? `<button class="pslot" data-i="${i}" style="--cc:${CRESTS[x.crest].color};--sc:${G.STAR_COL[(save.heroes[x.id].star || 1) - 1]}">${i === 0 ? '<em>리더</em>' : ''}${porImg(x.id, false, 'big')}<b>${x.name}</b><small class="ps-meta"><i>${'★'.repeat(save.heroes[x.id].star || 1)}</i> Lv ${heroLv(x.id)}</small></button>` : '<div class="pslot empty">빈 자리</div>'; }).join('')}</div>
-        <div class="ph ph2"><b>영웅</b><small>${save.unlocked.length}/${HEROES.length} 합류 · 얼굴을 눌러 살펴보고, 버튼으로 편성</small></div>
+        <div class="ph ph2"><b>영웅</b><small>${save.unlocked.length}/${HEROES.length} 합류 · 얼굴을 누르면 장비·스킬 창, 버튼으로 편성</small></div>
         <div class="hgrid">${HEROES.map(x => { const own = save.unlocked.includes(x.id); const i = P.indexOf(x.id); const C = CRESTS[x.crest]; const hp = save.heroes[x.id]; const st = hp.star || 1;
           return `<div class="hcard hrow ${x.id === selHero ? 'sel' : ''} ${own ? '' : 'lock'} ${i >= 0 ? 'inp' : ''}" data-id="${x.id}" style="--cc:${C.color};--sc:${G.STAR_COL[st - 1]}">
             <div class="hc-face">${porImg(x.id, false, 'card')}${own ? '' : '<i class="hc-lock">🔒</i>'}${i >= 0 ? `<em class="hc-no">${i === 0 ? '리더' : i + 1}</em>` : ''}<span class="hc-crest">${C.icon}</span></div>
@@ -390,33 +391,51 @@ function renderTeam(){
         <div class="leader-info">${L ? `리더 효과 · ${L.lead.name}: ${L.lead.desc}` : '리더를 골라 주세요'}</div>
         ${(() => { const av = DUOS.filter(d => d.pair.every(x => save.unlocked.includes(x))); const on = av.filter(d => d.pair.every(x => P.includes(x))); return av.length ? `<details class="duos-d"><summary>🤝 합동 효과 <b>${on.length}</b>개 켜짐 <small>· 알고 있는 ${av.length}개 보기</small></summary><div class="duos">${av.map(d => { const o = d.pair.every(x => P.includes(x)); return `<span class="duo ${o ? 'on' : ''}" title="${d.desc}">${d.pair.map(x => HEROES.find(h => h.id === x).icon).join('')} <b>${d.name}</b> <small>${d.desc}</small></span>`; }).join('')}</div></details>${on.length ? `<div class="duo-on">${on.map(d => `<span class="duo on">${d.pair.map(x => HEROES.find(h => h.id === x).icon).join('')} <b>${d.name}</b> <small>${d.desc}</small></span>`).join('')}</div>` : ''}` : '<small class="sp">영웅이 늘면 두 영웅이 함께 갈 때 켜지는 합동 효과가 생겨요</small>'; })()}
       </div>
-      <div class="t-pv glass">
-        <canvas id="pv"></canvas>
-        <div class="pv-name"><b>${h.icon} ${h.name}</b><small>${h.cls} · ${h.role}</small></div>
-        <div class="pv-grade" style="--sc:${G.STAR_COL[p.star - 1]}"><span class="gstars">${'★'.repeat(p.star)}<i>${'★'.repeat(G.STAR_MAX - p.star)}</i></span><b>${G.STAR_NAME[p.star - 1]} 등급</b><small>최고 Lv ${G.lvCap(p.star)}</small>${promoteBtn(p)}</div>
-        <div class="pv-lv"><span>Lv ${p.lv}${p.lv >= G.lvCap(p.star) ? ' (최고)' : ''}</span><div class="bar"><i style="width:${Math.min(100, p.xp / G.xpNeed(p.lv) * 100)}%"></i></div><small>${fmt(p.xp)} / ${fmt(G.xpNeed(p.lv))}</small></div>
-        <div class="pv-stats"><span>체력 <b>${st.hp}</b></span><span>공격 <b>${st.atk}</b></span><span>방어 <b>${st.def}</b></span><span>속도 <b>${st.spd}</b></span><span>이동 <b>${st.mov}</b></span>${st.elem ? `<span>원소 <b>+${Math.round(st.elem * 100)}%</b></span>` : ''}${st.chainB ? `<span>연계 <b>+${Math.round(st.chainB * 100)}%p</b></span>` : ''}${st.backB ? `<span>등 뒤 <b>+${Math.round(st.backB * 100)}%</b></span>` : ''}${st.healB ? `<span>회복 <b>+${st.healB}</b></span>` : ''}<span class="pw">전투력 <b>${fmt(st.power)}</b></span></div>${setRow(h)}
-        <div class="pv-sk2">${h.skills.map((id, i) => skillCard(h, p, id, i)).join('')}<div class="sp">갈래 점수 <b>${G.skillPoints(p)}</b> · Lv 4마다, 승급마다 1점${Object.keys(p.br).some(k => p.br[k].length) ? ` <button class="chip" id="respec">갈래 되돌리기 💠${G.RESPEC_ASH}</button>` : ''}</div></div>
-        <p class="pv-bio">${h.bio} <span>리더: ${h.lead.name} — ${h.lead.desc}</span></p>
-      </div>
-      <div class="t-gear glass">
+    </div>
+    ${winOpen ? `<div class="hwin" id="hwin"><div class="hw-dim" id="hwDim"></div>
+      <div class="hw-panel glass" style="--cc:${CRESTS[h.crest].color}">
+        <div class="hw-head"><button class="chip" id="hwPrev" title="이전 영웅">‹</button><span class="hw-face">${porImg(h.id, false, 'card')}</span><div class="hw-tt"><b>${h.icon} ${h.name}</b><small>${h.cls} · ${h.role}</small></div>${hwPartyBtns(h)}<button class="chip" id="hwNext" title="다음 영웅">›</button><button class="chip hw-x" id="hwClose" title="닫기">✕</button></div>
+        <div class="hw-body">
+          <div class="t-pv">
+            <canvas id="pv"></canvas>
+            <div class="pv-grade" style="--sc:${G.STAR_COL[p.star - 1]}"><span class="gstars">${'★'.repeat(p.star)}<i>${'★'.repeat(G.STAR_MAX - p.star)}</i></span><b>${G.STAR_NAME[p.star - 1]} 등급</b><small>최고 Lv ${G.lvCap(p.star)}</small>${promoteBtn(p)}</div>
+            <div class="pv-lv"><span>Lv ${p.lv}${p.lv >= G.lvCap(p.star) ? ' (최고)' : ''}</span><div class="bar"><i style="width:${Math.min(100, p.xp / G.xpNeed(p.lv) * 100)}%"></i></div><small>${fmt(p.xp)} / ${fmt(G.xpNeed(p.lv))}</small></div>
+            <div class="pv-stats"><span>체력 <b>${st.hp}</b></span><span>공격 <b>${st.atk}</b></span><span>방어 <b>${st.def}</b></span><span>속도 <b>${st.spd}</b></span><span>이동 <b>${st.mov}</b></span>${st.elem ? `<span>원소 <b>+${Math.round(st.elem * 100)}%</b></span>` : ''}${st.chainB ? `<span>연계 <b>+${Math.round(st.chainB * 100)}%p</b></span>` : ''}${st.backB ? `<span>등 뒤 <b>+${Math.round(st.backB * 100)}%</b></span>` : ''}${st.healB ? `<span>회복 <b>+${st.healB}</b></span>` : ''}<span class="pw">전투력 <b>${fmt(st.power)}</b></span></div>
+          </div>
+          <div class="hw-side">
+            <div class="hw-tabs">${[['gear', '🛡️ 장비'], ['skill', '✨ 스킬'], ['info', '📜 정보']].map(([k, n]) => `<button class="hw-tab ${winTab === k ? 'on' : ''}" data-tab="${k}">${n}${k === 'skill' && G.skillPoints(p) > 0 ? ` <em>${G.skillPoints(p)}</em>` : ''}</button>`).join('')}</div>
+            <div class="hw-pane t-gear" ${winTab === 'gear' ? '' : 'hidden'}>${setRow(h)}
         <div class="slots">${G.SLOTS.map(s => { const it = G.gearOf(save, h.id)[G.SLOTS.indexOf(s)]; const T = it ? G.TIERS[it.tier] : null;
           return `<button class="slot ${selSlot === s.id ? 'on' : ''}" data-s="${s.id}" style="--t:${T ? T.color : '#C7C7CC'}"><span class="si">${it ? icoImg(it, s.icon) : `<i class="si-e">${s.icon}</i>`}</span><div><small>${s.name}</small><b>${it ? G.itemName(it) : '비어 있음'}</b></div></button>`; }).join('')}</div>
         <div id="itemBox" class="itembox"></div>
         <div class="bag-h"><b>가방 · ${G.SLOTS.find(s => s.id === selSlot).name}</b><small>입을 수 있는 장비만 보여요</small></div>
         <div class="bag">${bagFor(h).map(it => { const T = G.TIERS[it.tier]; const who = wornBy(it.uid);
           return `<button class="bi ${selItem === it.uid ? 'on' : ''} ${it.ex ? 'ex' : ''}" data-u="${it.uid}" style="--t:${T.color}${it.set ? `;--set:${G.SETS[it.set].color}` : ''}">${icoImg(it)}<span class="bt"><b>${G.itemName(it)}</b><small>${T.name}${it.set ? ` · <span class="setn">${G.SETS[it.set].name}</span>` : ''}${it.ex ? ' · <span class="exn">전용</span>' : ''} · 전투력 ${G.itemPower(it)}${who ? ` · ${HEROES.find(x => x.id === who).name} 착용` : ''}</small></span></button>`; }).join('') || '<div class="empty">이 칸에 맞는 장비가 없어요. 전투에서 얻어요.</div>'}</div>
-      </div>
-    </div>`;
+            </div>
+            <div class="hw-pane" ${winTab === 'skill' ? '' : 'hidden'}><div class="pv-sk2">${h.skills.map((id, i) => skillCard(h, p, id, i)).join('')}<div class="sp">갈래 점수 <b>${G.skillPoints(p)}</b> · Lv 4마다, 승급마다 1점${Object.keys(p.br).some(k => p.br[k].length) ? ` <button class="chip" id="respec">갈래 되돌리기 💠${G.RESPEC_ASH}</button>` : ''}</div></div></div>
+            <div class="hw-pane hw-info" ${winTab === 'info' ? '' : 'hidden'}>${heroInfo(h)}</div>
+          </div>
+        </div>
+      </div></div>` : ''}
+`;
   $('tBack').onclick = () => { sfx.click(); openWorld(); };
   $('tDex').onclick = () => { sfx.click(); openCodex(); };
-  $('team').querySelectorAll('.pslot[data-i]').forEach(b => b.onclick = () => { const i = +b.dataset.i; if(i > 0){ const [x] = P.splice(i, 1); P.unshift(x); persist(); sfx.click(); renderTeam(); } });
+  const openWin = id => { if(selHero !== id){ selHero = id; selItem = null; } winOpen = true; sfx.click(); renderTeam(); refreshPreview(); };
+  $('team').querySelectorAll('.pslot[data-i]').forEach(b => b.onclick = () => openWin(P[+b.dataset.i]));
   $('team').querySelectorAll('.hrow').forEach(r => r.onclick = e => {
     const id = r.dataset.id; if(!save.unlocked.includes(id)){ toast(joinAt(id)); return; }
-    if(e.target.dataset.tog){ const i = P.indexOf(id); if(i >= 0){ if(P.length > 1) P.splice(i, 1); } else if(P.length < 4) P.push(id); else toast('4명까지 갈 수 있어요. 한 명을 빼 주세요'); persist(); sfx.click(); }
-    if(selHero !== id){ selHero = id; selItem = null; renderTeam(); refreshPreview(); if(innerWidth <= 980 && !e.target.dataset.tog) $('pv').scrollIntoView({ behavior: 'smooth', block: 'center' }); return; }
-    renderTeam();
+    if(e.target.dataset.tog){ togParty(id); sfx.click(); renderTeam(); return; }
+    openWin(id);
   });
+  if(winOpen){
+    const own = HEROES.filter(x => save.unlocked.includes(x.id)).map(x => x.id);
+    const step = d => { const i = own.indexOf(selHero); selHero = own[(i + d + own.length) % own.length]; selItem = null; sfx.click(); renderTeam(); refreshPreview(); };
+    $('hwPrev').onclick = () => step(-1); $('hwNext').onclick = () => step(1);
+    $('hwClose').onclick = $('hwDim').onclick = () => { winOpen = false; sfx.click(); renderTeam(); };
+    $('team').querySelectorAll('.hw-tab').forEach(b => b.onclick = () => { winTab = b.dataset.tab; sfx.click(); renderTeam(); });
+    if($('hwLead')) $('hwLead').onclick = () => { const i = P.indexOf(h.id); P.splice(i, 1); P.unshift(h.id); persist(); sfx.click(); toast(`${h.name}이(가) 리더가 됐어요`); renderTeam(); };
+    if($('hwTog')) $('hwTog').onclick = () => { togParty(h.id); sfx.click(); renderTeam(); };
+  }
   if($('respec')) $('respec').onclick = () => { if(save.ash < G.RESPEC_ASH){ toast(`잿가루 ${G.RESPEC_ASH - save.ash}이(가) 모자라요`); return; } save.ash -= G.RESPEC_ASH; p.br = {}; persist(); sfx.click(); toast('갈래 점수를 모두 돌려받았어요. 새 길을 골라 보세요'); renderTeam(); };
   $('team').querySelectorAll('[data-br]').forEach(b => b.onclick = () => { const [sid, t, bid] = b.dataset.br.split(':'); const cur = p.br[sid] || []; if(+t !== cur.length) return; if(G.skillPoints(p) <= 0){ toast('갈래 점수가 없어요. Lv 4마다, 승급마다 1점 받아요'); return; } p.br[sid] = cur.concat(bid); persist(); sfx.bless(); checkAch().forEach(achToast); renderTeam(); if(pv.ch){ play(pv.ch, 'Spellcast_Raise', { loop: false }); pv.cheerT = 1.2; } });
   if($('promote')) $('promote').onclick = () => doPromote(h, p);
@@ -424,6 +443,20 @@ function renderTeam(){
   $('team').querySelectorAll('.bi').forEach(b => b.onclick = () => { selItem = b.dataset.u; sfx.click(); renderTeam(); });
   renderItemBox(h);
   if(pv.r) pv.r.domElement !== $('pv') && attachPreviewCanvas();
+}
+function togParty(id){ const P = save.party; const i = P.indexOf(id); if(i >= 0){ if(P.length > 1) P.splice(i, 1); else toast('한 명은 꼭 있어야 해요'); } else if(P.length < 4) P.push(id); else toast('4명까지 갈 수 있어요. 한 명을 빼 주세요'); persist(); }
+function hwPartyBtns(h){
+  const i = save.party.indexOf(h.id);
+  return `<span class="hw-pb">${i > 0 ? '<button class="chip" id="hwLead">👑 리더로</button>' : i === 0 ? '<span class="chip on">👑 리더</span>' : ''}<button class="chip ${i >= 0 ? 'on' : ''}" id="hwTog">${i >= 0 ? '편성에서 빼기' : '편성하기'}</button></span>`;
+}
+function heroInfo(h){
+  const C = CRESTS[h.crest]; const duos = DUOS.filter(d => d.pair.includes(h.id));
+  const m = MAPS.find(m => m.reward && m.reward.hero === h.id);
+  return `<p class="pv-bio">${h.bio}</p>
+    <div class="hi-row"><b>리더 효과 · ${h.lead.name}</b><small>${h.lead.desc}</small></div>
+    <div class="hi-row" style="--c:${C.color}"><b>${C.icon} 문장 · ${C.name}</b><small>2명: ${C.two}<br>4명: ${C.four}</small></div>
+    ${duos.length ? `<div class="hi-row"><b>🤝 합동 효과</b>${duos.map(d => `<small>${d.pair.map(x => HEROES.find(y => y.id === x).icon).join('')} <b>${d.name}</b> · ${d.desc}${d.pair.every(x => save.unlocked.includes(x)) ? '' : ' (짝 영웅 아직 없음)'}</small>`).join('')}</div>` : ''}
+    ${m ? `<div class="hi-row"><b>합류</b><small>${m.act}막 ${m.name}</small></div>` : ''}`;
 }
 function setRow(h){
   const gear = G.gearOf(save, h.id); const c = G.setCount(gear); const ex = gear.find(it => it && it.ex === h.id);
@@ -456,7 +489,7 @@ function promoFx(){ const e = document.createElement('div'); e.className = 'prom
 const wornBy = uid => Object.keys(save.heroes).find(id => Object.values(save.heroes[id].eq || {}).includes(uid));
 function bagFor(h){ return save.bag.filter(it => it.slot === selSlot && G.canWear(h, it)).sort((a, b) => b.tier - a.tier || G.itemPower(b) - G.itemPower(a)); }
 function renderItemBox(h){
-  const it = save.bag.find(i => i.uid === selItem); const box = $('itemBox');
+  const it = save.bag.find(i => i.uid === selItem); const box = $('itemBox'); if(!box) return;
   if(!it){ box.innerHTML = '<div class="empty">장비를 고르면 자세히 보여요</div>'; return; }
   const T = G.TIERS[it.tier]; const who = wornBy(it.uid); const mine = who === h.id;
   const cur = G.gearOf(save, h.id)[G.SLOTS.findIndex(s => s.id === it.slot)];
