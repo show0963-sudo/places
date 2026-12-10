@@ -636,6 +636,10 @@ body:not(.inst-piano) .fx-piano{display:none}body:not(.inst-fret) .fx-fret{displ
 .wish-it{gap:6px}.wish-it a.name{color:inherit;text-decoration:none;font-weight:600}.wish-it .grow{min-width:0}.wish-tip{display:block;color:#FF9500;font-size:12px;margin-top:2px}.wish-b{min-width:34px;padding:5px 8px;font-size:13px}.wish-b.warn{background:rgba(255,59,48,.18)}.wish-it select.wish-s{width:auto!important;max-width:92px;min-width:0;font-size:12px;padding:4px 6px;flex:0 0 auto}.wish-it a.name{overflow-wrap:anywhere}
 .fm-strip{display:flex;gap:1px;height:10px;border-radius:6px;overflow:hidden;margin:8px 0 4px}.fm-strip i{flex:1;background:var(--line)}
 .fm-list{display:flex;flex-direction:column;gap:6px;margin-top:6px}.fm-it{display:flex;align-items:center;gap:8px;padding:7px 10px;border-radius:12px;background:var(--line);font-size:14px}.fm-it .dot{width:10px;height:10px;border-radius:3px;flex:none}.fm-it .nm{font-weight:600}.fm-it .mt{font-size:12px;opacity:.7;flex:1}.fm-it.weak{outline:1.5px solid rgba(255,149,0,.7)}.fm-it .acc{font-size:12px;font-variant-numeric:tabular-nums}.fm-go{font-size:12px;padding:3px 10px;border-radius:999px;background:rgba(0,122,255,.16);border:0;color:inherit;cursor:pointer}
+.qt-now{display:flex;align-items:center;gap:10px;padding:10px 12px;border-radius:14px;background:rgba(52,199,89,.14);margin:8px 0}.qt-now.q{background:rgba(94,92,230,.18)}.qt-now b{font-size:15px}.qt-now .em{font-size:22px}
+.qt-set{display:flex;flex-wrap:wrap;gap:6px 10px;align-items:center;font-size:13px;margin:6px 0}.qt-set select{width:auto!important;padding:4px 6px}
+.qt-go{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-top:6px}.qt-go button{text-align:left;padding:8px 10px;border-radius:12px;border:0;background:var(--line);color:inherit;font:inherit;font-size:13px;cursor:pointer}.qt-go small{display:block;font-size:11px;opacity:.65}
+.qt-day{display:flex;gap:2px;height:14px;margin:4px 0 2px}.qt-day i{flex:1;border-radius:2px;background:rgba(52,199,89,.35)}.qt-day i.q{background:rgba(94,92,230,.45)}.qt-day i.now{outline:1.5px solid currentColor}
 .im-bar{display:flex;height:12px;border-radius:6px;overflow:hidden;background:rgba(120,120,128,.15);margin-top:10px}.im-bar i{display:block;height:100%}.im-bar .ct{background:#34C759}.im-bar .sc{background:#0A84FF}.im-bar .out{background:#FF9500}
 .iv-ans button.ok{background:rgba(52,199,89,.22)!important}.iv-ans button.no{background:rgba(255,59,48,.2)!important}
 .rhy-play{margin:4px 0 10px;padding:14px;border:1px solid var(--line);border-radius:16px;background:var(--bg)}
@@ -1628,6 +1632,10 @@ body:not(.inst-piano) .fx-piano{display:none}body:not(.inst-fret) .fx-fret{displ
     <div class="row wish-in"><input type="text" id="wishT" maxlength="40" placeholder="곡 이름(예: 사계 겨울 2악장)" aria-label="곡 이름"><input type="text" id="wishC" maxlength="20" placeholder="작곡가(선택)" aria-label="작곡가" list="wishCl"><datalist id="wishCl"></datalist><select id="wishLv" aria-label="어려움"><option value="1">쉬움</option><option value="2" selected>보통</option><option value="3">어려움</option></select><button id="wishAdd" class="primary">더하기</button></div>
     <div id="wishBody"></div>
   </div>
+  <div class="card qt-card" id="qtCard" style="margin-top:12px"><div class="card-head"><h2>조용한 시간 연습</h2><span class="hint" id="qtSum"></span></div>
+    <p class="hint" data-help="이웃이 쉬는 밤·이른 아침을 '조용한 시간'으로 정해 두면, 지금 소리 내도 되는지 알려 주고 그 시간엔 소리 없이 할 수 있는 연습(악보 읽기·용어·운지·곡 구간 나누기)으로 바로 데려가요. 조용한 시간에 채점을 시작하면 하루 한 번 약음기를 챙겼는지 물어봐요.">밤·이른 아침엔 소리 없이 할 수 있는 연습으로 바꿔요.</p>
+    <div id="qtBody"></div>
+  </div>
   <div class="card cost-card" id="costCard" style="margin-top:12px"><div class="card-head"><h2>취미 지출</h2><span class="hint" id="costSum"></span></div>
     <p class="hint" data-help="레슨비·현·송진·악보·수리처럼 악기에 쓴 돈을 적으면 달마다 합계와 갈래별 비율, 연습 1시간에 든 돈을 보여 줘요. 이 기기에만 저장돼요.">레슨비·현·악보처럼 악기에 쓴 돈을 적어 둬요.</p>
     <div class="row cost-in"><select id="costC" aria-label="갈래"><option value="lesson">레슨비</option><option value="parts">현·소모품</option><option value="score">악보·책</option><option value="repair">수리·관리</option><option value="gear">악기·장비</option><option value="event">공연·대회</option><option value="etc">기타</option></select><input type="number" id="costA" min="0" step="1000" inputmode="numeric" placeholder="금액(원)" aria-label="금액"><input type="text" id="costM" maxlength="30" placeholder="메모(선택)" aria-label="메모"><input type="date" id="costD" aria-label="날짜"><button id="costAdd" class="primary">적기</button></div>
@@ -2575,7 +2583,7 @@ async function startTake(){
   ensureAudio();const rec=$('#recChk').checked;if(rec&&!(await ensureMic()))return;
   const[sm,em]=getSection();const startQ=measures[sm].startQ,endQ=measures[em].startQ+measures[em].durQ;
   if(videoReady&&media===YTA&&snapYt(getRatio())!==getRatio()){setRatio(snapYt(getRatio()));toast('유튜브 반주는 25% 단위로 속도를 바꿀 수 있어요',2500)}
-  if(ENS.on&&!ensPrep())return;P.lastTake=null;try{pnRemind(sm,em)}catch(e){}
+  if(ENS.on&&!ensPrep())return;P.lastTake=null;try{pnRemind(sm,em)}catch(e){}try{qtRemind()}catch(e){}
   const ratio=getRatio(),baseBpm=+$('#baseBpm').value||100;
   if(piece.baseBpm!==baseBpm){piece.baseBpm=baseBpm;DB.put('scores',piece)}
   const countInQ=$('#countChk').checked?measures[sm].durQ:0;
@@ -3509,6 +3517,38 @@ $('#pnList').addEventListener('click',e=>{if(!piece)return;const ck=e.target.clo
   else if(dl){pnSave(piece.id,pnList(piece.id).filter(y=>y.id!==dl.dataset.pndel));pnRender()}
   else if(mm){const m=+mm.dataset.pnm,mx=(measures&&measures.length)||m;$('#secStart').value=m;$('#secEnd').value=Math.min(mx,m+3);onSectionChange();toast(`${m}~${Math.min(mx,m+3)}마디로 잡았어요`)}});
 window.__pn={render:pnRender,list:pnList};
+/* ---------- 조용한 시간 연습: 평일·주말 조용한 시간(vp.quiet {wd:[시작,끝],we:[시작,끝],mute,ask}) → 지금 소리 내도 되는지, 소리 없는 연습으로 이동, 최근 30일 조용한 시간 채점, 채점 시작 때 하루 한 번 약음기 알림 ---------- */
+const QT_DEF={wd:[22,8],we:[22,9],mute:false,ask:true};
+const QT_MUTE={str:['약음기','연습용 고무·금속 약음기를 끼우면 소리가 크게 줄어요.'],fret:['헤드폰 앰프','전자 기타는 헤드폰, 통기타는 줄 사이에 수건을 끼우면 줄어요.'],piano:['헤드폰','디지털 피아노는 헤드폰, 어쿠스틱은 약음 페달을 써요.'],
+  reed:['연습용 약음기','리드 악기는 벨에 끼우는 약음기나 천을 써요.'],flute:['작은 소리 연습','플루트는 롱톤 대신 운지·텅잉을 숨으로만 연습해요.'],brass:['연습용 약음기','금관 연습용 약음기(사일런트 브라스 등)를 써요.'],drum:['연습 패드','드럼은 연습 패드·메시 헤드로 바꿔요.']};
+const QT_GO=[['nrCard','음표 읽기','악보 읽기 1분'],['tmCard','악보 용어','빠르기·셈여림 뜻'],['nvCard','마디 채우기','박자 계산'],['fgCard','음계 운지표','손가락 번호 외우기'],['fbCard','지판 위치','음 이름 → 자리'],['czCard','작곡가와 시대','곡 배경 알기']];
+function qtCfg(){return Object.assign({},QT_DEF,LS.get('quiet',{}))}
+function qtIsQuiet(d){d=d||new Date();const c=qtCfg(),h=d.getHours()+d.getMinutes()/60,w=d.getDay();
+  const nightStart=((w===5||w===6)?c.we:c.wd)[0]||24,morningEnd=((w===0||w===6)?c.we:c.wd)[1];return h>=nightStart||h<morningEnd}
+function qtNext(d){d=new Date(d||Date.now());const q=qtIsQuiet(d),t=new Date(d);t.setMinutes(0,0,0);for(let i=1;i<=48;i++){t.setHours(t.getHours()+1);if(qtIsQuiet(t)!==q)return new Date(t)}return null}
+const qtJ=(w,a,b)=>{const c=w.charCodeAt(w.length-1);return w+((c>=0xAC00&&c<=0xD7A3&&(c-0xAC00)%28)?a:b)};
+function qtHM(ms){const m=Math.round(ms/60e3),h=Math.floor(m/60);return h?`${h}시간${m%60?' '+m%60+'분':''}`:`${m}분`}
+function qtShow(){const box=$('#qtBody');if(!box)return;const c=qtCfg(),now=new Date(),q=qtIsQuiet(now),nx=qtNext(now),ck=careKind(),M=QT_MUTE[ck]||QT_MUTE.str;
+  const T=takes.filter(t=>t.t>Date.now()-30*864e5),TQ=T.filter(t=>qtIsQuiet(new Date(t.t))),lastQ=TQ.length?new Date(TQ[TQ.length-1].t):null;
+  const opt=(sel,a,b)=>Array.from({length:b-a+1},(_,i)=>a+i).map(h=>`<option value="${h%24}"${h%24===sel?' selected':''}>${String(h%24).padStart(2,'0')}시</option>`).join('');
+  const go=QT_GO.filter(([id])=>{const e=$('#'+id);return e&&!e.hidden});
+  const day=Array.from({length:24},(_,h)=>{const t=new Date(now);t.setHours(h,30,0,0);return`<i class="${qtIsQuiet(t)?'q':''}${h===now.getHours()?' now':''}" title="${h}시${qtIsQuiet(t)?' 조용한 시간':''}"></i>`}).join('');
+  $('#qtSum').textContent=q?'지금 조용한 시간':'지금 소리 OK';
+  box.innerHTML=`<div class="qt-now${q?' q':''}"><span class="em">${q?'🌙':'🎻'}</span><div><b>${q?'지금은 조용한 시간이에요':'지금은 소리 내도 괜찮아요'}</b><div class="hint" style="font-size:12px">${nx?`${q?'소리 낼 수 있는 때까지':'조용한 시간까지'} ${qtHM(nx-now)} (${String(nx.getHours()).padStart(2,'0')}:${String(nx.getMinutes()).padStart(2,'0')})`:''}</div></div></div>
+    <div class="qt-day" aria-hidden="true">${day}</div><div class="hint" style="font-size:11px;display:flex;justify-content:space-between"><span>0시</span><span>12시</span><span>23시</span></div>
+    ${q?`<div style="margin-top:8px;font-size:13px"><b>소리 없이 할 수 있는 연습</b></div><div class="qt-go">${go.map(([id,n,d])=>`<button data-qtgo="${id}"><b>${n}</b><small>${d}</small></button>`).join('')}<button data-qtpr="1"><b>곡 구간·메모 정리</b><small>연습 탭에서 계획 세우기</small></button></div>
+      <p class="hint" style="font-size:12px;margin:8px 0 0">${c.mute?`${qtJ(M[0],'을','를')} 쓰면 조용히 소리 내 연습해도 좋아요.`:`꼭 소리 내야 하면: ${M[1]}`}</p>`:''}
+    <div class="qt-set"><span style="white-space:nowrap">평일 <select id="qtWdS" aria-label="평일 조용한 시간 시작">${opt(c.wd[0],18,24)}</select>~<select id="qtWdE" aria-label="평일 조용한 시간 끝">${opt(c.wd[1],5,11)}</select></span>
+      <span style="white-space:nowrap">주말 <select id="qtWeS" aria-label="주말 조용한 시간 시작">${opt(c.we[0],18,24)}</select>~<select id="qtWeE" aria-label="주말 조용한 시간 끝">${opt(c.we[1],5,11)}</select></span></div>
+    <div class="qt-set"><label><input type="checkbox" id="qtMute"${c.mute?' checked':''}> ${M[0]} 있어요</label><label><input type="checkbox" id="qtAsk"${c.ask?' checked':''}> 조용한 시간에 채점하면 알려 주기</label></div>
+    <p class="hint" style="font-size:12px;margin:4px 0 0">${T.length?`최근 30일 채점 ${T.length}판 중 조용한 시간 ${TQ.length}판${lastQ?` · 마지막 ${lastQ.getMonth()+1}/${lastQ.getDate()} ${String(lastQ.getHours()).padStart(2,'0')}:${String(lastQ.getMinutes()).padStart(2,'0')}`:''}${TQ.length>=3&&!c.mute?` · 밤 연습이 잦다면 ${qtJ(M[0],'을','를')} 고려해 보세요`:''}`:'채점 기록이 쌓이면 조용한 시간에 얼마나 연습했는지 보여 줘요.'}</p>`;}
+$('#qtCard').addEventListener('change',e=>{const id=e.target.id;if(!/^qt/.test(id))return;const c=qtCfg();
+  c.wd=[+$('#qtWdS').value,+$('#qtWdE').value];c.we=[+$('#qtWeS').value,+$('#qtWeE').value];c.mute=$('#qtMute').checked;c.ask=$('#qtAsk').checked;LS.set('quiet',c);qtShow()});
+$('#qtCard').addEventListener('click',e=>{const g=e.target.closest('[data-qtgo]');if(g){const h=LS.get('quietN',0)||0;LS.set('quietN',h+1);switchTab('tuner');return setTimeout(()=>tsbGo(g.dataset.qtgo,'tuner'),200)}
+  if(e.target.closest('[data-qtpr]')){switchTab('practice');setTimeout(()=>{const f=$('#fmCard');if(f&&!f.hidden){$('#fmDet').open=true;f.scrollIntoView({block:'center',behavior:'smooth'})}else toast('곡을 열면 곡 구간·메모를 정리할 수 있어요')},250)}});
+function qtRemind(){const c=qtCfg();if(!c.ask||!qtIsQuiet())return;const k=todayKey();if(LS.get('quietAsk','')===k)return;LS.set('quietAsk',k);
+  const M=QT_MUTE[careKind()]||QT_MUTE.str;setTimeout(()=>toast(c.mute?`🌙 조용한 시간이에요. ${qtJ(M[0],'을','를')} 챙겼나요?`:`🌙 조용한 시간이에요. 이웃을 위해 ${qtJ(M[0],'을','를')} 쓰거나 소리 없는 연습도 좋아요`,4200),600)}
+window.__qt={isQuiet:qtIsQuiet,next:qtNext,show:qtShow,cfg:qtCfg};
 /* ---------- 곡 구간 나누기: 곡을 A·B·발전부 같은 구간으로 나눠 이름 붙이고, 구간마다 마디 정확도·채점 판 수를 보고 ▶로 그 구간 연습. vp.form {pid:[{id,n,s,e}]} (마디는 1부터) ---------- */
 const FM_COL=['#007AFF','#AF52DE','#34C759','#FF9500','#FF2D55','#5AC8FA','#FFCC00','#8E8E93'];
 function fmAll(){return LS.get('form',{})}
@@ -6114,6 +6154,7 @@ function renderPlan(){
   try{renderLsn()}catch(e){console.warn('lsn',e)}
   try{renderCost()}catch(e){console.warn('cost',e)}
   try{renderWish()}catch(e){console.warn('wish',e)}
+  try{qtShow()}catch(e){console.warn('qt',e)}
   try{plNav()}catch(e){console.warn('plnav',e)}
   // 곡별 진행
   DB.all('scores').then(all=>{const out=[];for(const r of all){const tk=takes.filter(t=>t.pid===r.id&&!t.wait);const ks=Object.entries(secState).filter(([k])=>k.startsWith(r.id+':'));if(!ks.length&&!tk.length)continue;
