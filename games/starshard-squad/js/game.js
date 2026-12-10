@@ -549,7 +549,7 @@ function addFoeProps(ch, d){
   return o;
 }
 const THIEF_STEAL = 15, THIEF_T = 9, THIEF_BACK = 2; // 동전 도둑: 15개 훔쳐 9초 달아나요, 잡으면 두 배
-const FOE_INTRO = { thief: '🪙 동전 도둑 해골: 재빨리 다가와 동전을 훔쳐 달아나요. 금빛 반짝이를 흘리며 도망칠 때 9초 안에 쓰러뜨리면 훔친 동전을 두 배로 되찾아요', frost: '❄️ 서리 고리 해골: 멀찍이 돌다 하늘색 원을 그리고 둥글게 퍼지는 서리 고리를 쏴요. 고리에 맞으면 잠깐 느려져요. 고리가 닿는 순간 구르면 뚫고 지나가요', raiser: '💀 뼈 일으키는 해골: 멀찍이 돌며 하늘색 원을 그리고 꼬마 해골 둘을 불러내요. 부른 해골을 쓰러뜨리면 불려 나온 해골도 함께 무너져요', miner: '💣 지뢰 해골: 멀찍이 돌며 발밑에 뼈 지뢰를 깔아요. 지뢰를 밟으면 빨간 원이 생기니 0.5초 안에 빠져나가요. 해골을 먼저 쓰러뜨리면 지뢰가 더 늘지 않아요', boomer: '🪃 부메랑 해골: 파란 띠를 따라 부메랑을 던져요. 부메랑은 갔다가 해골에게 되돌아오니 두 번 피해요. 별빛 거울로 되돌리면 던진 해골이 맞아요', drummer: '🥁 북 치는 해골: 뒤에 숨어 빨간 원을 그리며 북을 쳐요. 원 안 해골들이 3.5초 동안 빨라지고 공격도 잦아져요. 북을 치기 전에 먼저 쓰러뜨려요', webber: '🕸️ 거미줄 해골: 보라 원이 내 발밑에 깔리면 그물이 떨어져요. 원 밖으로 비키면 피하고, 걸리면 끈적한 거미줄 위에서 발이 느려져요. 거미줄 위에서 구르면 찢어져요', charger: '🐂 돌진 뿔 해골: 주황 띠가 길게 깔리면 그 줄을 따라 힘껏 돌진해요. 옆으로 비키거나 구르면 피하고, 바위나 벽 앞으로 유인하면 쿵 부딪혀 오래 어지러워해요', seer: '☄️ 별똥 점성 해골: 지팡이를 들면 별똥 네 개가 차례로 내가 있던 자리에 떨어져요. 노란 원이 보이면 멈추지 말고 계속 움직여요. 주문 중에 쓰러뜨리면 끊겨요', hooker: '🪝 갈고리 해골: 청록 띠가 보이면 갈고리를 던져 끌어당겨요. 띠 밖으로 비키거나 구르면 피해요. 던진 뒤엔 잠깐 빈틈이 생겨요', spinner: '🌀 팽이 도끼 해골: 분홍 원이 보이면 도끼를 휘두르며 빙글빙글 쫓아와요. 멀리 피했다가, 돌다 지쳐 어지러울 때 때려요', digger: '⛏️ 굴착 해골: 땅속으로 파고들어 발밑에서 솟구쳐요. 흙이 들썩이는 갈색 원이 보이면 비켜요. 솟아오른 뒤가 기회예요', bomber: '💣 폭탄 해골: 가까이 오면 심지에 불을 붙여요. 붉은 원 밖으로 굴러요. 무리 속에서 쓰러뜨리면 동료를 날려요', priest: '🏮 등불 사제 해골: 주변 해골을 고치고 초록 보호막을 씌워요. 먼저 쓰러뜨려요' };
+const FOE_INTRO = { splitter: '🦴 쪼개지는 뼈 해골: 쓰러뜨리면 보라빛으로 갈라져 작은 뼈 조각 해골 둘이 튀어나와요. 4초 안에 둘 다 쓰러뜨리면 깔끔!', thief: '🪙 동전 도둑 해골: 재빨리 다가와 동전을 훔쳐 달아나요. 금빛 반짝이를 흘리며 도망칠 때 9초 안에 쓰러뜨리면 훔친 동전을 두 배로 되찾아요', frost: '❄️ 서리 고리 해골: 멀찍이 돌다 하늘색 원을 그리고 둥글게 퍼지는 서리 고리를 쏴요. 고리에 맞으면 잠깐 느려져요. 고리가 닿는 순간 구르면 뚫고 지나가요', raiser: '💀 뼈 일으키는 해골: 멀찍이 돌며 하늘색 원을 그리고 꼬마 해골 둘을 불러내요. 부른 해골을 쓰러뜨리면 불려 나온 해골도 함께 무너져요', miner: '💣 지뢰 해골: 멀찍이 돌며 발밑에 뼈 지뢰를 깔아요. 지뢰를 밟으면 빨간 원이 생기니 0.5초 안에 빠져나가요. 해골을 먼저 쓰러뜨리면 지뢰가 더 늘지 않아요', boomer: '🪃 부메랑 해골: 파란 띠를 따라 부메랑을 던져요. 부메랑은 갔다가 해골에게 되돌아오니 두 번 피해요. 별빛 거울로 되돌리면 던진 해골이 맞아요', drummer: '🥁 북 치는 해골: 뒤에 숨어 빨간 원을 그리며 북을 쳐요. 원 안 해골들이 3.5초 동안 빨라지고 공격도 잦아져요. 북을 치기 전에 먼저 쓰러뜨려요', webber: '🕸️ 거미줄 해골: 보라 원이 내 발밑에 깔리면 그물이 떨어져요. 원 밖으로 비키면 피하고, 걸리면 끈적한 거미줄 위에서 발이 느려져요. 거미줄 위에서 구르면 찢어져요', charger: '🐂 돌진 뿔 해골: 주황 띠가 길게 깔리면 그 줄을 따라 힘껏 돌진해요. 옆으로 비키거나 구르면 피하고, 바위나 벽 앞으로 유인하면 쿵 부딪혀 오래 어지러워해요', seer: '☄️ 별똥 점성 해골: 지팡이를 들면 별똥 네 개가 차례로 내가 있던 자리에 떨어져요. 노란 원이 보이면 멈추지 말고 계속 움직여요. 주문 중에 쓰러뜨리면 끊겨요', hooker: '🪝 갈고리 해골: 청록 띠가 보이면 갈고리를 던져 끌어당겨요. 띠 밖으로 비키거나 구르면 피해요. 던진 뒤엔 잠깐 빈틈이 생겨요', spinner: '🌀 팽이 도끼 해골: 분홍 원이 보이면 도끼를 휘두르며 빙글빙글 쫓아와요. 멀리 피했다가, 돌다 지쳐 어지러울 때 때려요', digger: '⛏️ 굴착 해골: 땅속으로 파고들어 발밑에서 솟구쳐요. 흙이 들썩이는 갈색 원이 보이면 비켜요. 솟아오른 뒤가 기회예요', bomber: '💣 폭탄 해골: 가까이 오면 심지에 불을 붙여요. 붉은 원 밖으로 굴러요. 무리 속에서 쓰러뜨리면 동료를 날려요', priest: '🏮 등불 사제 해골: 주변 해골을 고치고 초록 보호막을 씌워요. 먼저 쓰러뜨려요' };
 const CHARGE_LEN = 12, CHARGE_SPD = 17;
 function firstMeet(type){ if(!FOE_INTRO[type]) return; save.seenFoe = save.seenFoe || {}; if(save.seenFoe[type]) return; save.seenFoe[type] = 1; persist(); later(1.2, () => toast(FOE_INTRO[type])); }
 // 갈고리: 띠 안에 있으면 끌려와 맞아요. 띠 밖이나 구르는 중이면 피해요. 던진 뒤엔 1.2초 빈틈
@@ -905,6 +905,7 @@ function damageEnemy(e, amt, o = {}){
 }
 // 넘치는 힘: 적을 쓰러뜨리고 남은 피해가 가장 가까운 적에게 별빛 줄기로 넘어가요(한 번만)
 const POISE_T = 0.8, POISE_K = 0.35; // 흔들림 없는 자세: 0.8초 멈추면 피해 +35%(겹치면 +60%)
+const SPLIT_N = 2, SPLIT_HP = 0.6, SPLIT_FAST = 4; // 쪼개지는 뼈 해골: 조각 2, 체력 60%, 4초 안에 모두 처치하면 깔끔
 const FIRST_K = 0.5; // 선제 일격: 다치지 않은 적에게 첫 피해 +50%(겹치면 +80%)
 const MARK_R = 12, MARK_CD = 6, MARK_K = 1.5; // 사냥 표식: 12 안, 6초(겹치면 4.5초), 피해 ×1.8(겹치면 2.1)
 // 불씨: 불붙은 채 쓰러지면 EMBER_R 안 가장 가까운 안 타는 적에게 옮겨붙어요
@@ -943,6 +944,10 @@ function killEnemy(e){
   if(e.def.web) statAdd('webbers');
   if(e.def.boom){ statAdd('boomers'); if(!e.thrown){ statAdd('boomQuick'); } }
   if(e.def.thief){ statAdd('thieves'); if(e.loot > 0){ dropCoins(e.x, e.z, e.loot * THIEF_BACK); statAdd('thiefCatch'); if((save.stats.thiefCatch || 0) >= 8) unlock('thief8'); floaters.add(e.x, 3.3, e.z, '되찾았어요 ×' + THIEF_BACK, 'heal'); e.loot = 0; } else if(!e.stole){ statAdd('thiefNone'); if((save.stats.thiefNone || 0) >= 5) unlock('thiefNone'); } }
+  if(e.def.split && !e.splitKid){ statAdd('splitters'); if((save.stats.splitters || 0) >= 10) unlock('splitter10'); const grp = { n: 0, t0: G.run.time };
+    for(let i = 0; i < SPLIT_N; i++){ const a = e.face + Math.PI / 2 + i * Math.PI, x = e.x + Math.sin(a) * 1.4, z = e.z + Math.cos(a) * 1.4; const o = spawnEnemy('minion', x, z); o.splitKid = true; o.splitGrp = grp; grp.n++; o.hp = o.maxHp = o.maxHp * SPLIT_HP; parts.emit(x, 0.8, z, { n: 10, color: [0xC77DFF, 0xFFFFFF], speed: 4, up: 3, life: 0.5 }); }
+    FX.shock(e.x, e.z, 2, 0xC77DFF, { dur: 0.35 }); floaters.add(e.x, 2.8, e.z, '쩍!', 'info'); }
+  if(e.splitKid && e.splitGrp){ const g = e.splitGrp; g.n--; if(g.n <= 0 && G.run.time - g.t0 <= SPLIT_FAST){ statAdd('splitFast'); if((save.stats.splitFast || 0) >= 5) unlock('splitFast5'); floaters.add(e.x, 3, e.z, '깔끔!', 'crit'); } }
   if(e.def.frost){ statAdd('frosts'); if(!e.frosted){ statAdd('frostQuick'); if((save.stats.frostQuick || 0) >= 5) unlock('frostQuick5'); } }
   if(e.def.raise){ statAdd('raisers'); if(!e.raised){ statAdd('raiserQuick'); if((save.stats.raiserQuick || 0) >= 5) unlock('raiserQuick5'); }
     let n = 0; for(const o of enemies){ if(o.dead || o.raisedBy !== e) continue; o.hp = 0; killEnemy(o); n++; parts.emit(o.x, 0.8, o.z, { n: 10, color: [0x66F0FF, 0xE8DCC8], speed: 4, up: 3, life: 0.6 }); }
