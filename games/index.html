@@ -714,6 +714,8 @@ h3{font-size:17px;margin:30px 4px 12px}
       {g:'metronome', t:'연 음표 완벽으로 2번 띄우기', m:st('metrorun.v1', 'kiteNotes'), n:2},
       {g:'workshop', t:'집게 작업등으로 외톨이 적 10번 때리기', m:st('workshop.v1', 'lampHits'), n:10},
       {g:'one-stroke', t:'구불구불 길로 방 1곳 정리하기', m:st('onestroke.v1', 'zigRooms'), n:1},
+      {g:'starshard', t:'균열 해골의 땅 갈라짐 3번 비키기', m:st('starshard.save.v1', 'fissureDodge'), n:3},
+      {g:'string-echo', t:'레가토 문어의 이음줄 2번 버티기', m:st('stringecho.v1', 'legDodge'), n:2},
       {g:'string-echo', t:'오스티나토 딱정벌레의 음표 셋 다 넘기 1번', m:st('stringecho.v1', 'ostDodge'), n:1},
       {g:'one-stroke', t:'처음부터 다시 3번 넘게 하고도 방 1개 끝내기', m:st('onestroke.v1', 'grits'), n:1},
       {g:'string-echo', t:'높은음자리표 자석 2번 밟기', m:st('stringecho.v1', 'clefs'), n:2},
@@ -1008,6 +1010,8 @@ h3{font-size:17px;margin:30px 4px 12px}
       {g:'metronome', t:'연 음표로 5,000점 모으기', m:st('metrorun.v1', 'kitePts'), n:5000},
       {g:'workshop', t:'집게 작업등으로 외톨이 적 10마리 쓰러뜨리기', m:st('workshop.v1', 'lampKills'), n:10},
       {g:'one-stroke', t:'구불구불 길로 방 3곳 정리하기', m:st('onestroke.v1', 'zigRooms'), n:3},
+      {g:'starshard', t:'균열 해골 8마리 쓰러뜨리기', m:st('starshard.save.v1', 'fissures'), n:8},
+      {g:'string-echo', t:'레가토 문어 6마리 물리치기', m:st('stringecho.v1', 'legatos'), n:6},
       {g:'string-echo', t:'오스티나토 딱정벌레 5마리 쓰러뜨리기', m:st('stringecho.v1', 'osts'), n:5},
       {g:'one-stroke', t:'끈기로 방 3개 끝내기', m:st('onestroke.v1', 'grits'), n:3},
       {g:'one-stroke', t:'먼지 다시 쌓인 방 6개 털기', m:st('onestroke.v1', 'dustRooms'), n:6},
@@ -1335,6 +1339,8 @@ h3{font-size:17px;margin:30px 4px 12px}
   (function(){
     const box = document.getElementById('news'); if(!box) return;
     const NEWS = [
+      {id:553, g:'string-echo', ic:'🐙', t:'새 적: 레가토 문어', d:'legato ⌒ 하고 분홍 이음줄을 걸면 1.6초 동안 나를 끌어당겨요. 반대쪽으로 달려 버티거나 멀리 달아나 줄을 끊어요. 붙잡히면 찔려요.'},
+      {id:552, g:'starshard', ic:'🪓', t:'새 적: 균열 해골', d:'도끼로 땅을 찍으면 해골 앞에서부터 내 쪽으로 땅이 차례로 터져 나가요. 멀리 있을수록 늦게 터지니 줄 옆으로 비켜요.'},
       {id:551, g:'workshop', ic:'💡', t:'새 부적: 집게 작업등', d:'둘레 2칸 안에 다른 적이 없는 외톨이 적에게 30% 더 세게 들어가요. 무리에서 떨어진 적부터 하나씩 비춰 잡아 보세요.'},
       {id:550, g:'one-stroke', ic:'🐍', t:'새 기록: 구불구불 길', d:'걸음마다 방향을 바꿔 6번 넘게 연달아 꺾은 계단 길로 정리하면 방마다 한 번 기록돼요. 3방마다 힌트 +1. 쭉 뻗은 길과 반대예요.'},
       {id:549, g:'metronome', ic:'🪁', t:'새 음표: 연 음표', d:'분홍 연이 달린 음표예요. 체력이 80 넘을 때 완벽으로 띄우면 800점, 체력이 가득하면 1,400점까지 올라가요. 체력이 낮으면 100점뿐이에요.'},
