@@ -101,6 +101,7 @@ const ACH = [
   {id:'oneBoss', name:'숨 참고 끝까지', desc:'한 번에 끝을 켜고 보스 곡을 완주해요'},
   {id:'hispeed1', name:'급류 타기', desc:'빠른 흐름을 켜고 곡을 완주해요'},
   {id:'hispeedS', name:'번개 눈썰미', desc:'빠른 흐름을 켜고 S 등급'},
+  {id:'gliss10', name:'미끄러지는 활', desc:'글리산도 음표를 끝까지 이어 누르기 누적 10번'},
   {id:'sof15', name:'흐름을 타는 귀', desc:'변속 구간을 놓침 없이 누적 15번 지나요'},
   {id:'trill10', name:'떨리는 손끝', desc:'트릴 음표를 목표만큼 번갈아 두드리기 누적 10번'},
   {id:'roll15', name:'북채 장인', desc:'연타 음표를 목표만큼 두드리기 누적 15번'},
@@ -379,6 +380,8 @@ function gimmicks(T, b0, energy, d){
     if(fe.stage >= 4) for(const n of inBar){ if(!n.roll || n.trill) continue; const h = Math.abs(Math.sin(n.beat * 78.233 + 3.1) * 43758.5453) % 1; if(h >= (d === 1 ? .35 : .5)) continue; // 트릴: 연타 일부는 두 줄을 번갈아 두드려요(그동안 반대 줄 음표 없을 때만)
       if(T.notes.some(o => o !== n && o.lane !== n.lane && o.t > n.t - .25 && o.t < n.tl + .25)) continue; n.trill = true; n.trillLast = n.lane; n.rollNeed = Math.max(4, Math.round((n.tl - n.t) * 6)); }
   }
+  if(fe.stage >= 4) for(const n of inBar){ if(!n.len || n.len < 1 || n.roll || n.mate || n.flip || n.gliss || n.echoOf || n.echoSrc) continue; const h = Math.abs(Math.sin(n.beat * 53.17 + 7.7) * 43758.5453) % 1; if(h >= (d === 1 ? .3 : .42)) continue; // 글리산도: 긴 음표가 가운데서 반대 줄로 미끄러져요(r() 안 씀)
+    const gt = n.t + (n.tl - n.t) * .5, gl = 1 - n.lane; if(T.notes.some(o => o !== n && o.lane === gl && o.t > gt - .35 && o.t < n.tl + .3) || T.notes.some(o => o !== n && o.lane === n.lane && o.t > n.t && o.t < n.tl + .3)) continue; n.gliss = true; n.gt = gt; n.glane = gl; }
   if(fe.stage >= 3 && b0 >= 8 && b0 % 8 === 0){ const h = Math.abs(Math.sin(b0 * 31.71 + 5.3) * 43758.5453) % 1; // 변속 구간: 네 박 동안 흐름만 느려지거나 빨라져요(판정 시간은 그대로, r() 안 씀)
     if(h < (d === 1 ? .3 : .42) && !(T.sofs || []).some(z => z.b0 > b0 - 12)){ (T.sofs = T.sofs || []).push({b0, t0:beatTime(T, b0), t1:beatTime(T, b0 + 4), k:h < (d === 1 ? .15 : .21) ? SOF_SLOW : SOF_FAST}); } }
   if(fe.stage >= 4 && r() < (d === 1 ? .22 : .32)){ // 별자리: 번호 붙은 음표 셋을 모두 좋아요 이상으로 이으면 큰 점수
@@ -692,10 +695,12 @@ function update(dt){
         else pops.push({s:`연타 ${n.rollN}/${n.rollNeed}`, t:.7, max:.7}); }
       continue; }
     if(n.holding){
-      if(auto) pressed[n.lane] = true;
-      if(now >= n.tl){ n.holding = false; n.tailDone = true; hit({...n, beat:n.beat}, 'p', 0); if(auto) pressed[n.lane] = false; }
-      else if(!pressed[n.lane] && now < n.tl - .12){ n.holding = false; n.tailDone = true; miss(n, true); if(state !== 'play') return; }
-      else if(!pressed[n.lane]){ n.holding = false; n.tailDone = true; hit({...n}, 'g', 0); }
+      const cl = n.gliss && now >= n.gt ? n.glane : n.lane, held = pressed[cl] || (n.gliss && now >= n.gt && now < n.gt + GLISS_GRACE && pressed[n.lane]) || (n.gliss && now < n.gt && now > n.gt - GLISS_GRACE && pressed[n.glane]);
+      if(auto){ pressed[n.lane] = cl === n.lane; pressed[n.glane ?? 1 - n.lane] = n.gliss && cl !== n.lane; }
+      if(now >= n.tl){ n.holding = false; n.tailDone = true; hit({...n, beat:n.beat}, 'p', 0); if(auto){ pressed[0] = pressed[1] = false; }
+        if(n.gliss){ pts += 300; save.stats.glisses = (save.stats.glisses || 0) + 1; if(save.stats.glisses >= 10) grant('gliss10'); pops.push({s:'글리산도! +300', t:.7, max:.7}); fx.push({ring:true, x:hitX(), y:laneY(n.glane), t:.35, max:.35, c:'#00A6D6'}); } }
+      else if(!held && now < n.tl - .12){ n.holding = false; n.tailDone = true; miss(n, true); if(state !== 'play') return; }
+      else if(!held){ n.holding = false; n.tailDone = true; hit({...n}, 'g', 0); }
     }
   }
   while(T.ri < T.rests.length && now - T.rests[T.ri].t > WIN.g){ const rs = T.rests[T.ri++]; if(!rs.done){ rs.done = 'ok'; restPass(rs); } }
@@ -1021,7 +1026,7 @@ const WAVE_A = .18, WAVE_W = 3.2;
 function flowDt(dt){ let d = dt;
   if(state === 'play' && T && T.sofs && T.sofs.length){ const lo = Math.min(frameNow, frameNow + dt), hi = Math.max(frameNow, frameNow + dt); for(const z of T.sofs){ const ov = Math.min(hi, z.t1) - Math.max(lo, z.t0); if(ov > 0) d += Math.sign(dt) * ov * (z.k - 1); } }
   return state === 'play' && modOn('wave') ? d + WAVE_A * Math.sin(d * WAVE_W) : d; }
-const SOF_SLOW = .55, SOF_FAST = 1.6; let frameNow = 0;
+const SOF_SLOW = .55, SOF_FAST = 1.6, GLISS_GRACE = .16; let frameNow = 0;
 function sofTick(now){ if(!T || !T.sofs || state !== 'play') return; // 변속 구간을 놓침 없이 지나면 기록
   for(const z of T.sofs){ if(!z.told && z.t0 - now < 2.2){ z.told = true; if(!save.stats.sofSeen){ save.stats.sofSeen = 1; pops.push({s:'🐢🐇 띠는 변속 구간이에요 · 흐름만 바뀌고 박자는 그대로예요', t:2.4, max:2.4}); } }
     if(!z.done && now > z.t1 + .25){ z.done = true; const ns = T.notes.filter(n => n.t >= z.t0 - .01 && n.t < z.t1); if(ns.length && ns.every(n => n.j && n.j !== 'm')){ save.stats.sofZones = (save.stats.sofZones || 0) + 1; if(save.stats.sofZones >= 15) grant('sof15'); pops.push({s:z.k < 1 ? '느린 흐름 통과!' : '빠른 흐름 통과!', t:.7, max:.7}); } } } }
@@ -1061,6 +1066,14 @@ function drawNotes(now, sp, stage){
       if(n.trill){ const y2 = laneY(1 - n.lane); ctx.fillStyle = 'rgba(175,82,222,.16)'; roundRect(xs, y2 - 11, Math.max(0, x2 - xs), 22, 11); ctx.fill(); ctx.strokeStyle = 'rgba(175,82,222,.55)'; ctx.lineWidth = 2; ctx.beginPath(); for(let bx = xs; bx < x2; bx += 22){ ctx.moveTo(bx, y); ctx.lineTo(Math.min(x2, bx + 11), y2); ctx.lineTo(Math.min(x2, bx + 22), y); } ctx.stroke();
         if(n.holding){ ctx.fillStyle = '#AF52DE'; ctx.beginPath(); ctx.arc(hx, n.trillLast === n.lane ? y2 : y, 7, 0, TAU); ctx.fill(); } }
       if(n.holding){ ctx.fillStyle = '#fff'; ctx.beginPath(); ctx.arc(hx, y, 12, 0, TAU); ctx.fill(); continue; }
+    }
+    else if(n.len && n.gliss){ // 글리산도: 줄을 따라가다 가운데서 반대 줄로 비스듬히 미끄러져요
+      const x2 = hx + flowDt(n.tl - now) * sp, xg = hx + flowDt(n.gt - now) * sp, y2 = laneY(n.glane), xs = n.holding ? hx : x, past = now >= n.gt;
+      ctx.strokeStyle = 'rgba(0,166,214,.38)'; ctx.lineWidth = 18; ctx.lineCap = 'round'; ctx.lineJoin = 'round'; ctx.beginPath();
+      if(!past){ ctx.moveTo(xs, y); ctx.lineTo(Math.max(xs, xg - 22), y); ctx.lineTo(xg + 22, y2); ctx.lineTo(x2, y2); } else { ctx.moveTo(xs, y2); ctx.lineTo(x2, y2); } ctx.stroke();
+      ctx.strokeStyle = '#00A6D6'; ctx.lineWidth = 3; ctx.setLineDash([6, 6]); ctx.beginPath(); if(!past){ ctx.moveTo(Math.max(xs, xg - 22), y); ctx.lineTo(xg + 22, y2); } ctx.stroke(); ctx.setLineDash([]);
+      ctx.fillStyle = '#00A6D6'; ctx.beginPath(); ctx.arc(x2, y2, 9, 0, TAU); ctx.fill(); if(!past){ ctx.font = '800 12px ' + FONT; ctx.textAlign = 'center'; ctx.fillText('글리산도', xg, Math.min(y, y2) - 16); }
+      if(n.holding){ ctx.fillStyle = '#fff'; ctx.beginPath(); ctx.arc(hx, past ? y2 : y, 12, 0, TAU); ctx.fill(); continue; }
     }
     else if(n.len){
       const x2 = hx + flowDt(n.tl - now) * sp, xs = n.holding ? hx : x;
@@ -1117,7 +1130,7 @@ function drawNotes(now, sp, stage){
   }
   for(let i = T.ni; i < T.notes.length; i++){ const n = T.notes[i]; if(n.t - now > 2.6) break; if(n.ghost && !T.ghostTold){ T.ghostTold = true; if(!save.stats.ghostSeen){ save.stats.ghostSeen = 1; pops.push({s:'별빛 음표는 사라져도 박자대로 눌러요', t:2, max:2}); } } }
   for(let i = T.ni; i < T.notes.length; i++){ const n = T.notes[i]; if(n.t - now > 2.4) break; if(n.flip && !T.flipTold){ T.flipTold = true; if(!save.stats.flipSeen){ save.stats.flipSeen = 1; pops.push({s:'보라 시소 음표는 마지막에 반대 줄로 뒤집혀요', t:2, max:2}); } } }
-  for(let i = T.ni; i < T.notes.length; i++){ const n = T.notes[i]; if(n.t - now > 2.4) break; if(n.roll && !T.rollTold){ T.rollTold = true; if(!save.stats.rollSeen){ save.stats.rollSeen = 1; pops.push({s:'빨간 띠는 연타 음표예요 · 끝날 때까지 여러 번 두드려요', t:2.4, max:2.4}); } } if(n.trill && !T.trillTold){ T.trillTold = true; if(!save.stats.trillSeen){ save.stats.trillSeen = 1; pops.push({s:'보라 띠는 트릴이에요 · 두 줄을 번갈아 두드려요', t:2.4, max:2.4}); } } if(n.comet && !T.cometTold){ T.cometTold = true; if(!save.stats.cometSeen){ save.stats.cometSeen = 1; pops.push({s:'혜성 음표는 빠르게 오다 확 느려져요 · 박자대로 눌러요', t:2.2, max:2.2}); } } if(n.heart && !T.heartTold){ T.heartTold = true; if(!save.stats.heartSeen){ save.stats.heartSeen = 1; pops.push({s:'하트 음표를 좋아요 이상으로 누르면 체력이 차요', t:2, max:2}); } } if(n.mate && !T.pairTold){ T.pairTold = true; if(!save.stats.pairSeen){ save.stats.pairSeen = 1; pops.push({s:'금빛 현으로 이어진 쌍음은 두 줄을 함께 눌러요', t:2, max:2}); } } }
+  for(let i = T.ni; i < T.notes.length; i++){ const n = T.notes[i]; if(n.t - now > 2.4) break; if(n.roll && !T.rollTold){ T.rollTold = true; if(!save.stats.rollSeen){ save.stats.rollSeen = 1; pops.push({s:'빨간 띠는 연타 음표예요 · 끝날 때까지 여러 번 두드려요', t:2.4, max:2.4}); } } if(n.gliss && !T.glissTold){ T.glissTold = true; if(!save.stats.glissSeen){ save.stats.glissSeen = 1; pops.push({s:'파란 비스듬한 띠는 글리산도예요 · 누르고 있다가 꺾이는 곳에서 반대 줄로 옮겨 눌러요', t:2.6, max:2.6}); } } if(n.trill && !T.trillTold){ T.trillTold = true; if(!save.stats.trillSeen){ save.stats.trillSeen = 1; pops.push({s:'보라 띠는 트릴이에요 · 두 줄을 번갈아 두드려요', t:2.4, max:2.4}); } } if(n.comet && !T.cometTold){ T.cometTold = true; if(!save.stats.cometSeen){ save.stats.cometSeen = 1; pops.push({s:'혜성 음표는 빠르게 오다 확 느려져요 · 박자대로 눌러요', t:2.2, max:2.2}); } } if(n.heart && !T.heartTold){ T.heartTold = true; if(!save.stats.heartSeen){ save.stats.heartSeen = 1; pops.push({s:'하트 음표를 좋아요 이상으로 누르면 체력이 차요', t:2, max:2}); } } if(n.mate && !T.pairTold){ T.pairTold = true; if(!save.stats.pairSeen){ save.stats.pairSeen = 1; pops.push({s:'금빛 현으로 이어진 쌍음은 두 줄을 함께 눌러요', t:2, max:2}); } } }
 }
 // 별빛 음표: 1.3초 전부터 흐려져서 0.45초 전엔 거의 안 보여요(맞히는 순간 다시 반짝)
 function ghostA(n, now){ const left = n.t - now; return left > 1.3 ? 1 : left < .45 ? .1 : .1 + (left - .45) / .85 * .9; }
