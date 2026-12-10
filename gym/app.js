@@ -217,7 +217,7 @@ function renderToday(){
     ${linkTodayCard()}
     ${roomCard()}
   </div></div>`;
-  bindRoomCard(v); chlLoad(); bindRoutines(v, plan); $$('[data-mob]',v).forEach(b => b.onclick = () => mobRun(b.dataset.mob)); $$('[data-br]',v).forEach(b => b.onclick = () => brRun(b.dataset.br)); $$('[data-sn]',v).forEach(b => b.onclick = () => snRun(b.dataset.sn)); $$('[data-rp]',v).forEach(b => b.onclick = () => rpRun(b.dataset.rp)); $$('[data-bs]',v).forEach(b => b.onclick = () => bsRun(b.dataset.bs)); { const tt=$('.tool-tabs .on',v); tt && (tt.parentNode.scrollLeft=Math.max(0, tt.offsetLeft-tt.parentNode.offsetLeft-40)); } $$('[data-tool]',v).forEach(b => b.onclick = () => { settings.toolTab=b.dataset.tool; saveSettings(); const y=window.scrollY; renderToday(); window.scrollTo(0, y); }); $$('[data-jp]',v).forEach(b => b.onclick = () => jpRun()); $$('[data-ag]',v).forEach(b => b.onclick = () => b.dataset.ag==='react'?rtRun():agRun(b.dataset.ag)); bindChal(v);
+  bindRoomCard(v); chlLoad(); bindRoutines(v, plan); $$('[data-mob]',v).forEach(b => b.onclick = () => mobRun(b.dataset.mob)); $$('[data-br]',v).forEach(b => b.onclick = () => brRun(b.dataset.br)); $$('[data-sn]',v).forEach(b => b.onclick = () => snRun(b.dataset.sn)); $$('[data-rp]',v).forEach(b => b.onclick = () => rpRun(b.dataset.rp)); $$('[data-bs]',v).forEach(b => b.onclick = () => bsRun(b.dataset.bs)); { const tt=$('.tool-tabs .on',v); tt && (tt.parentNode.scrollLeft=Math.max(0, tt.offsetLeft-tt.parentNode.offsetLeft-40)); } $$('[data-tool]',v).forEach(b => b.onclick = () => { settings.toolTab=b.dataset.tool; saveSettings(); const y=window.scrollY; renderToday(); window.scrollTo(0, y); }); $$('[data-pk]',v).forEach(b => b.onclick = () => pkRun(b.dataset.pk)); $$('[data-jp]',v).forEach(b => b.onclick = () => jpRun()); $$('[data-ag]',v).forEach(b => b.onclick = () => b.dataset.ag==='react'?rtRun():agRun(b.dataset.ag)); bindChal(v);
   $('#startBtn',v).onclick = () => startSession(plan);
   $('#emomBtn',v) && ($('#emomBtn',v).onclick = openEmom);
   $('#warmBtn',v) && ($('#warmBtn',v).onclick = () => warmUp(plan, () => ($('#goBtn')||$('#startBtn')).click()));
@@ -1900,13 +1900,56 @@ function ppgRun(onDone){ if(ppgState) return; const el=document.createElement('d
   el.addEventListener('click', ev => { const b=ev.target.closest('[data-pq]'); if(!b) return; if(b.dataset.pq==='x') return close(); if(b.dataset.pq==='go'){ b.disabled=true; start(); } }); }
 window.__ppg={bpm:ppgBpm, st:() => ppgState};
 /* ---------- 폰 도구함: 폰 센서·마이크로 하는 도구 5가지를 한 카드에 모아 고르기(settings.toolTab) ---------- */
-const TOOLS=[['sn','📱','횟수 세기',() => snCardHtml()],['rp','🪢','줄넘기',() => rpCardHtml()],['bs','🦩','균형',() => bsCardHtml()],['ag','👣','민첩성',() => agCardHtml()],['jp','⤒','점프',() => jpCardHtml()]];
+const TOOLS=[['sn','📱','횟수 세기',() => snCardHtml()],['rp','🪢','줄넘기',() => rpCardHtml()],['bs','🦩','균형',() => bsCardHtml()],['ag','👣','민첩성',() => agCardHtml()],['jp','⤒','점프',() => jpCardHtml()],['pk','🧱','플랭크',() => pkCardHtml()]];
 function toolsHtml(){ const k=TOOLS.some(t => t[0]===settings.toolTab)?settings.toolTab:'sn', cur=TOOLS.find(t => t[0]===k);
   let inner=''; try{ inner=cur[3]()||''; }catch(er){ inner=''; }
   inner=inner.replace(/^<div class="card /, '<div class="tool-body ');
   return `<div class="card tools-card"><h2>폰 도구함 ${tip('폰의 움직임 센서·마이크·화면으로 하는 운동 도구예요. 위에서 골라 쓰고, 마지막으로 고른 도구가 다음에도 열려요. 센서 값과 소리는 이 기기 밖으로 나가지 않아요.')}</h2>
     <div class="tool-tabs" role="tablist">${TOOLS.map(t => `<button role="tab" aria-selected="${t[0]===k}" class="${t[0]===k?'on':''}" data-tool="${t[0]}"><span>${t[1]}</span>${t[2]}</button>`).join('')}</div>
     ${inner||'<p class="small muted">이 도구는 지금 쓸 수 없어요.</p>'}</div>`; }
+/* ---------- 폰 플랭크 코치: 폰을 허리 위에 올리고 버티면 처음 기울기에서 얼마나 벗어나는지 재서 음성으로 바로잡아 줘요. gym.plankc {n, best, last{sec,good}} ---------- */
+const PK_TOL=7, PK_FALL=25;
+function pkAngle(a,b){ const la=Math.hypot(...a)||1, lb=Math.hypot(...b)||1; const c=(a[0]*b[0]+a[1]*b[1]+a[2]*b[2])/la/lb; return Math.acos(Math.max(-1,Math.min(1,c)))*180/Math.PI; }
+function pkCardHtml(){ const g=LS.get('plankc',{n:0,best:0}), ok=!!EXK.plank;
+  if(!ok) return '';
+  return `<div class="card pk-card"><h2>폰 플랭크 코치 ${tip('플랭크 자세를 잡고 폰을 화면이 위로 오게 허리(엉덩이 바로 위) 가운데에 올려 두세요. 처음 2초의 기울기를 기준으로, 엉덩이가 처지거나 솟아서 몸이 기울면 음성으로 알려 줘요. 무릎을 대거나 크게 무너지면 자동으로 끝나고 버틴 시간을 플랭크 기록으로 남겨요.')}</h2>
+    <p class="sub" style="margin:-4px 0 10px">${g.n?`최고 ${hms(g.best)} 버팀${g.last?` · 지난번 ${hms(g.last.sec)}, 바른 자세 ${g.last.good}%`:''}`:'화면을 안 봐도 자세를 소리로 잡아 줘요'}</p>
+    <div class="chips"><button class="chip" data-pk="0">⏱ 끝까지</button><button class="chip" data-pk="30">30초</button><button class="chip" data-pk="60">1분</button><button class="chip" data-pk="90">1분 30초</button></div></div>`; }
+let pkState=null;
+function pkRun(goalS){ if(pkState) return; goalS=+goalS||0; const e=EXK.plank; if(!e) return;
+  const el=document.createElement('div'); el.className='ivl sn pk'; el.setAttribute('role','dialog'); el.setAttribute('aria-label','폰 플랭크 코치'); document.body.appendChild(el); document.documentElement.classList.add('nr-hide');
+  const st=pkState={el, ph:'idle', g:null, base:null, cal:[], t0:0, good:0, tot:0, dev:0, badT:0, lastSay:0, fallT:0, iv:0, cd:0, h:null, wl:null, lastEv:0};
+  const close=() => { clearInterval(st.iv); clearInterval(st.cd); st.h && window.removeEventListener('devicemotion', st.h); st.wl && st.wl.release().catch(()=>{}); el.remove(); pkState=null; document.documentElement.classList.remove('nr-hide'); try{ speechSynthesis.cancel(); }catch(er){} };
+  const draw=() => { const run=st.ph==='run', sec=run?(Date.now()-st.t0)/1000:0;
+    el.innerHTML=`<header class="ivl-top"><button class="icon-btn" data-kq="x" aria-label="닫기">✕</button><b>플랭크 코치</b><span class="ivl-tot">${goalS?`목표 ${hms(goalS)}`:'끝까지'}</span></header>
+      <div class="sn-main"><p class="sn-hold" id="pkMsg">${st.ph==='idle'?'플랭크 자세를 잡고, 폰을 화면이 위로 오게 허리 가운데에 올려요':st.ph==='cal'?'그대로! 기준 자세를 재는 중':'몸을 일직선으로 버텨요'}</p>
+        <div class="pk-lvl"><i></i><b id="pkDot"></b></div><b class="sn-n" id="pkT">${hms(sec)}</b><small id="pkG">${run?'바른 자세 100%':''}</small></div>
+      <div class="ivl-foot">${st.ph==='idle'?`<button class="btn primary" data-kq="go">${ico('play')}시작 (5초 뒤)</button>`:`<button class="btn primary" data-kq="save">${ico('check')}끝내고 저장</button>`}</div>`; };
+  const save=(auto) => { const sec=st.ph==='run'?Math.round((Date.now()-st.t0)/1000):0; const good=st.tot?Math.round(st.good/st.tot*100):0; close();
+    if(sec<10){ toast('10초 넘게 버텨야 기록해요'); return; }
+    const now=Date.now(), item={k:'plank', sets:[{kg:0, reps:sec, done:true, sensor:1, form:good}]}, ss=sessionStats({start:now-sec*1000, end:now, items:[item]});
+    S.logs.push({id:uid(), date:today(), type:'pace', name:'플랭크 코치', start:now-sec*1000, end:now, dur:Math.max(1, Math.round(sec/60)), vol:ss.vol, kcal:ss.kcal, items:[item]}); saveLogs();
+    const g=LS.get('plankc',{n:0,best:0}), better=sec>(g.best||0); g.n++; g.best=Math.max(g.best||0, sec); g.last={sec, good}; LS.set('plankc', g);
+    try{ syncLink(); }catch(er){} try{ gymBadges(); }catch(er){} render(); toast(`플랭크 ${hms(sec)} · 바른 자세 ${good}%${auto?' (자세가 무너져 끝냈어요)':''}${better&&g.n>1?' · 최고 기록!':''}`); };
+  const onMotion=ev => { const a=ev.accelerationIncludingGravity; if(!a||a.x==null) return; st.lastEv=Date.now(); const v=[a.x,a.y||0,a.z||0]; if(!st.g) st.g=v.slice(); for(let i=0;i<3;i++) st.g[i]+=(v[i]-st.g[i])*.15;
+    if(st.ph==='cal'){ st.cal.push(st.g.slice()); return; } if(st.ph!=='run') return;
+    const dev=pkAngle(st.g, st.base); st.dev=dev; st.tot++; if(dev<=PK_TOL) st.good++; const now=Date.now();
+    const dot=$('#pkDot',el); if(dot){ const dx=Math.max(-70,Math.min(70,(st.g[0]-st.base[0])*18)), dy=Math.max(-70,Math.min(70,(st.g[1]-st.base[1])*18)); dot.style.transform=`translate(${dx}px,${dy}px)`; dot.classList.toggle('far', dev>PK_TOL); }
+    if(dev>PK_TOL){ if(!st.badT) st.badT=now; if(now-st.badT>800 && now-st.lastSay>3500){ st.lastSay=now; try{ ivSay(dev>14?'몸이 많이 기울었어요. 처음 자세로':'일직선으로'); }catch(er){} navigator.vibrate && navigator.vibrate(60); } } else st.badT=0;
+    if(dev>PK_FALL){ if(!st.fallT) st.fallT=now; if(now-st.fallT>1500){ try{ ivSay('끝'); }catch(er){} save(true); } } else st.fallT=0; };
+  const start=async () => { try{ if(window.DeviceMotionEvent && typeof DeviceMotionEvent.requestPermission==='function'){ const r=await Promise.race([DeviceMotionEvent.requestPermission(), new Promise(ok => setTimeout(() => ok('granted'), 2500))]); if(r==='denied'){ toast('움직임 센서 권한이 꺼져 있어요. 브라우저 설정에서 허용해 주세요'); $$('[data-kq="go"]',el).forEach(x => x.disabled=false); return; } } }catch(er){}
+    st.h=onMotion; window.addEventListener('devicemotion', st.h); try{ navigator.wakeLock && navigator.wakeLock.request('screen').then(w => st.wl=w).catch(()=>{}); }catch(er){}
+    let cd=5; try{ ivSay('자세를 잡고 폰을 허리에 올려요'); }catch(er){} const m=$('#pkMsg',el); m && (m.textContent='5초 안에 자세를 잡고 폰을 허리에 올려요');
+    st.cd=setInterval(() => { if(pkState!==st) return clearInterval(st.cd); cd--; const T=$('#pkT',el); T && (T.textContent=cd>0?`${cd}`:'0:00'); if(cd>0){ if(cd<=3) try{ ivSay(['','하나','둘','셋'][cd]); }catch(er){} return; }
+      clearInterval(st.cd); st.ph='cal'; st.cal=[]; draw();
+      setTimeout(() => { if(pkState!==st) return; if(st.cal.length<5){ const mm=$('#pkMsg',el); mm && (mm.textContent='움직임 센서 신호가 없어요. 폰에서 열어 주세요'); st.ph='idle'; return; }
+        const L=st.cal.slice(-20); st.base=[0,1,2].map(i => L.reduce((s,x) => s+x[i],0)/L.length); st.ph='run'; st.t0=Date.now(); st.good=0; st.tot=0; try{ ivSay('시작'); }catch(er){} draw();
+        st.iv=setInterval(() => { if(pkState!==st || st.ph!=='run') return clearInterval(st.iv); const sec=(Date.now()-st.t0)/1000, T2=$('#pkT',el), G2=$('#pkG',el); T2 && (T2.textContent=hms(sec)); G2 && (G2.textContent=`바른 자세 ${st.tot?Math.round(st.good/st.tot*100):100}% · 기울기 ${Math.round(st.dev)}°`);
+          const s=Math.floor(sec); if(s && s%30===0 && s!==st.saidS){ st.saidS=s; try{ ivSay(`${s/60>=1?`${Math.floor(s/60)}분${s%60?' 30초':''}`:'30초'}`); }catch(er){} }
+          if(goalS && sec>=goalS){ try{ ivSay('목표 달성! 끝'); }catch(er){} beep(); save(false); } }, 250); }, 2000); }, 1000); };
+  el.addEventListener('click', ev => { const b=ev.target.closest('[data-kq]'); if(!b) return; const a=b.dataset.kq; if(a==='x') return close(); if(a==='save') return st.ph==='run'?save(false):close(); if(a==='go'){ b.disabled=true; start(); } });
+  draw(); }
+window.__pk={st:() => pkState, angle:pkAngle};
 /* ---------- 몸 변화 사진: IndexedDB(gym-photos)에만 저장, 긴 변 1000px JPEG로 줄여요. 처음↔최근 밀어서 비교 ---------- */
 const PH={db:null};
 function phDb(){ if(PH.db) return Promise.resolve(PH.db); return new Promise((ok, no) => { const r=indexedDB.open('gym-photos', 1); r.onupgradeneeded=() => r.result.createObjectStore('p', {keyPath:'id'}); r.onsuccess=() => { PH.db=r.result; ok(PH.db); }; r.onerror=() => no(r.error); }); }
@@ -1984,6 +2027,7 @@ const GYM_BADGES=[
   {id:'agil5', g:'민', n:'날쌘 발', d:'풋워크 신호 훈련 5번', ok:() => (LS.get('agil',{n:0}).n||0)>=5, p:() => [Math.min(5, LS.get('agil',{n:0}).n||0), 5]},
   {id:'jump40', g:'뛰', n:'용수철 다리', d:'제자리 점프 40cm 넘기기', ok:() => (LS.get('jump',{best:0}).best||0)>=40, p:() => [Math.min(40, Math.round(LS.get('jump',{best:0}).best||0)), 40]},
   {id:'ppg5', g:'맥', n:'손끝 심박', d:'카메라로 심박 5번 재기', ok:() => (LS.get('ppg',{n:0}).n||0)>=5, p:() => [Math.min(5, LS.get('ppg',{n:0}).n||0), 5]},
+  {id:'plank120', g:'판', n:'흔들림 없는 판자', d:'폰 플랭크 코치로 2분 버티기', ok:() => (LS.get('plankc',{best:0}).best||0)>=120, p:() => [Math.min(120, LS.get('plankc',{best:0}).best||0), 120]},
   {id:'mob10', g:'풀', n:'유연한 하루', d:'몸 풀기 코스 10번', ok:() => Object.values(LS.get('mob',{})).reduce((a,b) => a+b,0)>=10, p:() => [Object.values(LS.get('mob',{})).reduce((a,b) => a+b,0), 10]},
   {id:'lvmid', g:'중', n:'중급 근력', d:'근력 수준에서 중급 하나 이상', ok:() => Object.keys(LV_STD).some(k => { const x=lvFor(k); return x&&!x.none&&x.i>=2; })},
   {id:'flex3', g:'유', n:'유연성 점검 3번', d:'유연성 점검을 세 날 기록', ok:() => LS.get('flex',[]).length>=3, p:() => [LS.get('flex',[]).length, 3]},
