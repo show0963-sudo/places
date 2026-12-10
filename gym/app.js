@@ -641,12 +641,26 @@ function exploreCardHtml(xf){
     <div class="moves ex-pick">${picks.map(e => `<button class="mv" data-move="${e.k}"><span class="mi">${ico(e.g==='cardio'?'flame':e.g==='mobility'?'moves':'dumbbell')}</span><span class="grow"><b>${esc(e.n)}</b><small>${D.GROUPS[e.g]} · ${gs[e.g].t===0?'이 부위 첫 동작':'덜 해 본 부위'}</small></span>${DEMO.has(e.k)?'<span class="tag acc">3D 시범</span>':''}</button>`).join('')}</div>`:''}
   </div>`;
 }
+function nextTierHtml(xf){
+  const t=settings.tier; if(t>=D.TIERS.length-1) return '';
+  const nx=D.TIERS[t+1], add=D.EX.filter(e => e.t===t+1); if(!add.length) return '';
+  const now=D.EX.filter(e => e.t<=t), gs={};
+  Object.keys(D.GROUPS).forEach(g => { const a=now.filter(e => e.g===g).length, b=add.filter(e => e.g===g).length; if(a||b) gs[g]={a,b}; });
+  const weak=Object.entries(gs).filter(([g,o]) => o.a<=2 && o.b>0).map(([g]) => D.GROUPS[g]);
+  const href=studioHref();
+  return `<div class="card nt-card"><div class="spread"><b>기구를 더 들이면</b><span class="tag">${esc(nx.short)}</span></div>
+    <p class="small" style="margin:6px 0 8px"><b>${esc(nx.name)}</b>${josa(nx.name,'으로','로').slice(nx.name.length)} 올리면(${esc(nx.has)}) 동작 <b>${add.length}개</b>가 새로 열려요.${weak.length?` 지금 동작이 적은 ${weak.join('·')} 쪽이 특히 늘어요.`:''}</p>
+    <div class="nt-gs">${Object.entries(gs).filter(([g,o]) => o.b>0).map(([g,o]) => `<span class="nt-g"><span>${D.GROUPS[g]}</span><b>${o.a} → ${o.a+o.b}</b></span>`).join('')}</div>
+    <div class="nt-mv">${add.slice(0,8).map(e => `<button class="chip" data-move="${e.k}"><span>${esc(e.n)}</span></button>`).join('')}${add.length>8?`<span class="small">외 ${add.length-8}개</span>`:''}</div>
+    <div class="row" style="margin-top:10px;gap:8px;flex-wrap:wrap">${href?`<a class="btn sm ghost" href="${esc(href)}" target="_blank" rel="noopener">${ico('cube')}3D 방에 들여 보기</a>`:''}<button class="btn sm" id="ntSet">${ico('dumbbell')}기구 단계 바꾸기</button></div>
+  </div>`;
+}
 function renderMoves(){
   const v=$('#v-moves'), q=S.moveQ.trim();
   const xf=exFirsts(), anyLog=Object.keys(xf).length>0;
   const list=D.EX.filter(e => (S.moveG==='all'||e.g===S.moveG) && (!S.moveMine||e.t<=settings.tier) && (!q||e.n.includes(q)) && (!S.moveNew||!xf[e.k]));
   v.innerHTML = `<div class="hello"><h1>동작 안내</h1><p>동작 ${D.EX.length}개를 기구 단계별로 모았어요. 누르면 3D 시범과 순서, 주의할 점, 내 최고 기록이 보여요.</p></div>
-  ${exploreCardHtml(xf)}
+  ${exploreCardHtml(xf)}${nextTierHtml(xf)}
   <div class="card"><div class="toolbar"><input type="search" id="mq" placeholder="동작 이름 찾기" value="${esc(S.moveQ)}"><label class="chip ${S.moveMine?'on':''}" id="mine" data-tip="지금 운동방 기구(${esc(tierName())})로 할 수 있는 동작만 보여요."><span>내 기구로 되는 것만</span></label>${anyLog?`<label class="chip ${S.moveNew?'on':''}" id="mnew" data-tip="아직 한 번도 기록하지 않은 동작만 보여요."><span>안 해 본 것만</span></label>`:''}</div>
     <div class="chips" style="margin-top:10px">${[['all','전체'],...Object.entries(D.GROUPS)].map(([k,n]) => `<button class="chip ${S.moveG===k?'on':''}" data-g="${k}">${n}</button>`).join('')}</div>
     <div class="moves">${list.map(e => { const b=bestE1(e.k); return `<button class="mv" data-move="${e.k}"><span class="mi">${ico(e.g==='cardio'?'flame':e.g==='mobility'?'moves':'dumbbell')}</span><span class="grow"><b>${esc(e.n)}</b><small>${D.GROUPS[e.g]} · ${D.TIERS[e.t].short}${b?` · 최고 ${Math.round(b)}kg`:''}</small></span>${anyLog&&!xf[e.k]&&e.t<=settings.tier?'<span class="tag new">처음</span>':''}${DEMO.has(e.k)?'<span class="tag acc">3D 시범</span>':''}${e.t>settings.tier?'<span class="tag">기구 필요</span>':''}</button>`; }).join('') || '<div class="empty"><b>맞는 동작이 없어요</b></div>'}</div></div>`;
@@ -654,6 +668,7 @@ function renderMoves(){
   $('#mine',v).onclick = () => { S.moveMine=!S.moveMine; renderMoves(); };
   const mn=$('#mnew',v); mn && (mn.onclick = () => { S.moveNew=!S.moveNew; renderMoves(); });
   const xr=$('#exRe',v); xr && (xr.onclick = () => { LS.set('explore', Object.assign(LS.get('explore',{}), {d:today(), n:((LS.get('explore',{}).d===today()?LS.get('explore',{}).n:0)||0)+1})); renderMoves(); });
+  { const b=$('#ntSet',v); if(b) b.onclick=openSetup; }
   $$('[data-g]',v).forEach(b => b.onclick = () => { S.moveG=b.dataset.g; renderMoves(); });
   $$('[data-move]',v).forEach(b => b.onclick = () => openMove(b.dataset.move));
 }
