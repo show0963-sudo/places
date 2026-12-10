@@ -645,6 +645,14 @@ function boardLife(g, A, tufts, blooms, pebs, minX, maxX, minZ, maxZ, battle){
     const puff = new THREE.IcosahedronGeometry(0.12, 1); puff.scale(1.3, 0.6, 1.1); puff.translate(0, 0.05, 0);
     inst(puff, tufts.filter((_, i) => i % 3 === 0), new THREE.MeshStandardMaterial({ roughness: 1, emissive: 0xcfe4ff, emissiveIntensity: 0.2 }), [0xffffff, 0xf0f6ff], 1.2);
   }
+  if(A.cloudgarden){ // 구름 정원의 시계: 작은 튤립·디딤돌·구름 방울
+    const tul = new THREE.ConeGeometry(0.06, 0.12, 5); tul.rotateX(Math.PI); tul.translate(0, 0.2, 0); const stem = new THREE.CylinderGeometry(0.012, 0.012, 0.16, 4); stem.translate(0, 0.08, 0);
+    const fl = tufts.filter((_, i) => i % 3 === 1); inst(stem, fl, new THREE.MeshStandardMaterial({ roughness: 0.9 }), [0x5a9a4a], 1.2); inst(tul, fl, new THREE.MeshStandardMaterial({ roughness: 0.6, emissive: 0x402020, emissiveIntensity: 0.2 }), [0xff8aa8, 0xffd060, 0xffffff, 0xff6a6a], 1.2);
+    const slab = new THREE.CylinderGeometry(0.13, 0.15, 0.04, 7); slab.translate(0, 0.02, 0); slab.userData.flat = true;
+    inst(slab, pebs, new THREE.MeshStandardMaterial({ roughness: 0.85, flatShading: true }), [0xf0e4cc, 0xe0d4bc, 0xd8ccb0], 1.3);
+    const puff = new THREE.IcosahedronGeometry(0.11, 1); puff.scale(1.3, 0.6, 1.1); puff.translate(0, 0.05, 0);
+    inst(puff, tufts.filter((_, i) => i % 5 === 0), new THREE.MeshStandardMaterial({ roughness: 1, emissive: 0xfff0e0, emissiveIntensity: 0.25 }), [0xffffff, 0xf8f4ff], 1.1);
+  }
   if(A.castle){ // 시간이 멈춘 성: 깨진 바닥 돌·공중에 멈춘 먼지·떨어진 톱니
     const chip = new THREE.BoxGeometry(0.16, 0.04, 0.12); chip.translate(0, 0.02, 0); chip.userData.flat = true;
     inst(chip, tufts.filter((_, i) => i % 4 === 0), new THREE.MeshStandardMaterial({ roughness: 0.9, flatShading: true }), [0x8a7e72, 0x7a6e64, 0xb0a494], 1.3);
@@ -1252,7 +1260,7 @@ function updateFlies(t){ for(const f of flyObjs){ const o = f.o, u = o.userData;
   for(const d of wilDots){ const k = Math.max(0, Math.sin(t * d.userData.sp + d.userData.ph)); d.material.opacity = k; } }
 // 구름 정원의 시계: 해시계 돌판·바늘, 그림자 줄(진한 칸)과 다음 그림자(옅은 점선), 판 뒤 커다란 시계탑
 const dialG = new THREE.Group(); let dialObjs = []; let dialTower = null;
-const dialShadeM = new THREE.MeshBasicMaterial({ color: 0x1a1430, transparent: true, opacity: 0.38, depthWrite: false });
+const dialShadeM = new THREE.MeshBasicMaterial({ color: 0x1a1430, transparent: true, opacity: 0.5, depthWrite: false }); const dialEdgeM = new THREE.MeshBasicMaterial({ color: 0x4a3a7a, transparent: true, opacity: 0.8, depthWrite: false, side: THREE.DoubleSide });
 const dialNextM = new THREE.MeshBasicMaterial({ color: 0xffd060, transparent: true, opacity: 0.35, depthWrite: false, toneMapped: false, side: THREE.DoubleSide });
 const dialStoneM = new THREE.MeshStandardMaterial({ color: 0xe8dcc0, roughness: 0.8, flatShading: true });
 const dialBrassM = new THREE.MeshStandardMaterial({ color: 0xd8a040, metalness: 0.7, roughness: 0.35, emissive: 0x3a2400, emissiveIntensity: 0.4 });
@@ -1267,6 +1275,8 @@ function dialObj(){ const o = new THREE.Group();
   const sh = new THREE.Shape(); sh.moveTo(0, 0); sh.lineTo(S * 0.5, 0); sh.lineTo(0, 0.55); sh.lineTo(0, 0);
   const gn = new THREE.Mesh(new THREE.ExtrudeGeometry(sh, { depth: 0.05, bevelEnabled: false }), dialBrassM); gn.position.z = -0.025; gn.position.x = -S * 0.1; gn.castShadow = true; arm.add(gn);
   const sun = new THREE.Mesh(new THREE.SphereGeometry(0.07, 10, 8), dialBrassM); sun.position.set(-S * 0.1, 0.58, 0); arm.add(sun);
+  const wsh = new THREE.Shape(); wsh.moveTo(0, -0.06); wsh.lineTo(-S * 0.52, -0.015); wsh.lineTo(-S * 0.52, 0.015); wsh.lineTo(0, 0.06); const wedge = new THREE.Mesh(new THREE.ShapeGeometry(wsh), new THREE.MeshBasicMaterial({ color: 0x2a2040, transparent: true, opacity: 0.75, depthWrite: false })); wedge.rotation.x = -Math.PI / 2; wedge.position.y = 0.025; arm.add(wedge);
+  const tip = new THREE.Mesh(new THREE.ConeGeometry(0.11, 0.26, 3), new THREE.MeshBasicMaterial({ color: 0x2a2040, transparent: true, opacity: 0.8, depthWrite: false })); tip.rotation.z = Math.PI / 2; tip.position.set(-S * 0.7, 0.04, 0); tip.scale.y = 1; arm.add(tip);
   const glow = new THREE.Mesh(new THREE.CircleGeometry(S * 0.75, 6), dialHitM.clone()); glow.rotation.x = -Math.PI / 2; glow.rotation.z = Math.PI / 6; glow.position.y = 0.03; o.add(glow);
   o.userData = { arm, glow, shades: [], nexts: [], ang: 0, want: 0, flash: 0 }; return o; }
 function hexFill(m, sc){ const f = new THREE.Mesh(new THREE.CircleGeometry(S * sc, 6), m); f.rotation.x = -Math.PI / 2; f.rotation.z = Math.PI / 6; return f; }
@@ -1274,15 +1284,15 @@ export function setDials(list, ev, reset){ if(!dialG.parent) E.scene.add(dialG);
   const want = new Map((list || []).map(h => [key(h.q, h.r), h])); dialObjs = dialObjs.filter(d => { if(want.has(key(d.q, d.r))) return true; dialG.remove(d.o); for(const x of d.extra) dialG.remove(x); return false; });
   for(const [k, h] of want){ let d = dialObjs.find(d => key(d.q, d.r) === k); if(!d){ const o = dialObj(); const p = flyPos(h.q, h.r); o.position.copy(p); dialG.add(o); d = { o, q: h.q, r: h.r, extra: [], pop: 0 }; dialObjs.push(d); d.o.userData.ang = d.o.userData.want = -dialAngle(h.q, h.r, h.d); }
     for(const x of d.extra) dialG.remove(x); d.extra = [];
-    for(const [i, c] of h.hexes.entries()){ const p = flyPos(c.q, c.r); const f = hexFill(dialShadeM, 0.9 - i * 0.06); f.position.set(p.x, p.y + 0.025, p.z); dialG.add(f); d.extra.push(f); }
+    for(const [i, c] of h.hexes.entries()){ const p = flyPos(c.q, c.r); const f = hexFill(dialShadeM, 0.9 - i * 0.06); f.position.set(p.x, p.y + 0.025, p.z); dialG.add(f); d.extra.push(f); const ed = new THREE.Mesh(new THREE.RingGeometry(S * 0.84, S * 0.92, 6), dialEdgeM); ed.rotation.x = -Math.PI / 2; ed.rotation.z = Math.PI / 6; ed.position.set(p.x, p.y + 0.028, p.z); dialG.add(ed); d.extra.push(ed); }
     for(const c of h.next){ const p = flyPos(c.q, c.r); const f = new THREE.Mesh(new THREE.RingGeometry(S * 0.62, S * 0.72, 6), dialNextM); f.rotation.x = -Math.PI / 2; f.rotation.z = Math.PI / 6; f.position.set(p.x, p.y + 0.03, p.z); dialG.add(f); d.extra.push(f); }
     let w = -dialAngle(h.q, h.r, h.d); const u = d.o.userData; while(w - u.ang > Math.PI) w -= Math.PI * 2; while(w - u.ang < -Math.PI) w += Math.PI * 2; u.want = w;
     if(ev && ev.hits && ev.hits.length) u.flash = 1; } }
 function updateDials(t){ for(const d of dialObjs){ const u = d.o.userData; u.ang += (u.want - u.ang) * 0.06; u.arm.rotation.y = u.ang + Math.PI; if(d.pop !== undefined){ d.pop = Math.min(1, d.pop + 1 / 25); d.o.scale.setScalar(0.2 + 0.8 * d.pop); if(d.pop >= 1) d.pop = undefined; }
     u.flash = Math.max(0, u.flash - 0.02); u.glow.material.opacity = 0.12 + Math.sin(t * 2 + d.q) * 0.06 + u.flash * 0.6; }
-  dialNextM.opacity = 0.25 + Math.sin(t * 3) * 0.12; dialShadeM.opacity = 0.34 + Math.sin(t * 1.5) * 0.04;
+  dialNextM.opacity = 0.25 + Math.sin(t * 3) * 0.12; dialShadeM.opacity = 0.46 + Math.sin(t * 1.5) * 0.05;
   if(dialTower){ const u = dialTower.userData; u.hm.rotation.z = -t * 0.05; u.mm.rotation.z = -t * 0.6; u.pend.rotation.z = Math.sin(t * 2) * 0.25; } }
-function gardenTower(g, minX, maxX, minZ){ const o = new THREE.Group(); o.position.set((minX + maxX) / 2 + (maxX - minX) * 0.28, -2.5, minZ - 7); g.add(o); dialTower = o;
+function gardenTower(g, minX, maxX, minZ){ const o = new THREE.Group(); o.position.set((minX + maxX) / 2 - (maxX - minX) * 0.05, -3, minZ - 5); g.add(o); dialTower = o;
   const stone = new THREE.MeshStandardMaterial({ color: 0xf0e4cc, roughness: 0.8, flatShading: true }); const roofM = new THREE.MeshStandardMaterial({ color: 0x4a7ac8, roughness: 0.6, flatShading: true });
   const body = new THREE.Mesh(new THREE.BoxGeometry(2.6, 9, 2.6), stone); body.position.y = 4.5; o.add(body);
   const top = new THREE.Mesh(new THREE.BoxGeometry(3.1, 3.2, 3.1), stone); top.position.y = 10.4; o.add(top);
