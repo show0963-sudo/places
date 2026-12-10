@@ -1766,6 +1766,7 @@ function renderLink(){
       <div class="row"><button class="btn sm" id="csvBtn">${ico('upload')}CSV 가져오기</button><span class="tag">헬스 커넥트는 앱 버전에서</span></div>
       ${hs.length?`<div class="stats" style="margin-top:12px"><div class="stat"><small>7일 평균 걸음</small><b>${num(avg)}</b></div><div class="stat"><small>가져온 날</small><b>${S.health.length}<em>일</em></b></div></div>`:''}</div>
     <div class="card"><h2>나누기와 백업</h2><div class="row"><button class="btn sm" id="shareWk">${ico('share')}이번 주 나누기</button><button class="btn sm" id="bkOut">${ico('download')}백업 파일 저장</button><button class="btn sm" id="bkIn">${ico('upload')}백업 불러오기</button></div>
+      <div class="row" style="margin-top:8px"><button class="btn sm" id="csvSets" data-tip="세트마다 한 줄씩(날짜·동작·무게·횟수·느낌) 엑셀이나 구글 시트에서 바로 열 수 있게 저장해요.">${ico('download')}세트 기록 CSV</button><button class="btn sm" id="csvWeeks" data-tip="주마다 운동한 날·시간·운동량·열량·부위별 세트를 한 줄로 저장해요.">${ico('download')}주별 요약 CSV</button></div>
       <p class="small muted" style="margin:10px 0 0">운동·식단 기록은 이 기기에만 있어요. 기기를 바꿀 때 백업 파일로 옮겨요.</p></div>
   </div></div>`;
   $('#shareT',v).onclick = () => { settings.share=!settings.share; saveSettings(); renderLink(); };
@@ -1774,7 +1775,21 @@ function renderLink(){
   $('#shareWk',v).onclick = () => { const st=weekStats(); shareText(`블레스 누크 운동방 이번 주: ${st.n}회, ${st.min}분, 운동량 ${num(st.vol)}kg`); };
   $('#bkOut',v).onclick = () => { const data={app:'nook-gym', v:1, at:new Date().toISOString(), settings, logs:S.logs, meals:S.meals, water:S.water, weights:S.weights, health:S.health, sportCam:S.sportCam}; NL.download(`운동방-백업-${today()}.json`, JSON.stringify(data), 'application/json'); };
   $('#bkIn',v).onclick = () => $('#backupIn').click();
+  $('#csvSets',v).onclick = () => exportSetsCSV();
+  $('#csvWeeks',v).onclick = () => exportWeeksCSV();
 }
+/* 기록 CSV 내보내기: 엑셀에서 한글이 깨지지 않게 BOM을 붙여요 */
+const csvCell = x => { const t=String(x==null?'':x); return /[",\n]/.test(t) ? '"'+t.replace(/"/g,'""')+'"' : t; };
+const csvOut = (name, rows) => { NL.download(name, '\ufeff'+rows.map(r => r.map(csvCell).join(',')).join('\r\n'), 'text/csv;charset=utf-8'); LS.set('csvN', (LS.get('csvN',0)||0)+1); };
+function exportSetsCSV(){ const FEEL={1:'쉬움',2:'딱 좋음',3:'힘듦'}, rows=[['날짜','운동','동작','부위','세트','무게(kg)','횟수/초/분','단위','느낌','신기록','운동 시간(분)']]; let n=0;
+  [...S.logs].sort((a,b) => a.date<b.date?-1:a.date>b.date?1:0).forEach(l => (l.items||[]).forEach(it => { const e=EXK[it.k]; (it.sets||[]).filter(x => x.done!==false).forEach((x,j) => { n++;
+    rows.push([l.date, l.name||'', e?e.n:it.k, e?D.GROUPS[e.g]:'', j+1, x.kg===''||x.kg==null?'':x.kg, x.reps, e?(e.u==='min'?'분':e.u==='sec'?'초':'회'):'', FEEL[x.rpe]||'', x.pr?'O':'', l.dur||'']); }); }));
+  if(!n) return toast('내보낼 세트 기록이 없어요'); csvOut(`운동방-세트-${today()}.csv`, rows); toast(`세트 ${n}줄을 저장했어요`); }
+function exportWeeksCSV(){ const W={}; S.logs.forEach(l => { const w=isoWeek(l.date); const o=W[w]||(W[w]={days:new Set(), dur:0, vol:0, kcal:0, n:0, g:{}}); o.days.add(l.date); o.dur+=+l.dur||0; o.vol+=+l.vol||0; o.kcal+=+l.kcal||0; o.n++;
+    (l.items||[]).forEach(it => { const e=EXK[it.k]; if(!e) return; const c=(it.sets||[]).filter(x => x.done!==false).length; o.g[e.g]=(o.g[e.g]||0)+c; }); });
+  const keys=Object.keys(W).sort(); if(!keys.length) return toast('내보낼 기록이 없어요'); const G=Object.keys(D.GROUPS);
+  const rows=[['주','운동한 날','운동 횟수','시간(분)','운동량(kg)','열량(kcal)', ...G.map(g => D.GROUPS[g]+' 세트')], ...keys.map(w => { const o=W[w]; return [w, o.days.size, o.n, Math.round(o.dur), Math.round(o.vol), Math.round(o.kcal), ...G.map(g => o.g[g]||0)]; })];
+  csvOut(`운동방-주별-${today()}.csv`, rows); toast(`${keys.length}주 요약을 저장했어요`); }
 $('#csvIn').onchange = async e => { const f=e.target.files[0]; e.target.value=''; if(!f) return; const n=importCSV(await f.text()); toast(n?`${n}일치 건강 데이터를 가져왔어요`:'날짜 열을 찾지 못했어요. 첫 줄에 열 이름이 있는 CSV인지 봐 주세요'); render(); };
 function importCSV(text){
   const lines=text.replace(/^﻿/,'').split(/\r?\n/).filter(l => l.trim()); if(lines.length<2) return 0;
