@@ -15,11 +15,12 @@
 <div class="hud" id="hud" hidden>
   <div class="hud-top">
     <div class="panel glass stat">
-      <div class="row"><b class="stg" id="hStage">발사장 해안</b><span class="pips" id="hArmor"></span></div>
+      <div class="row"><b class="stg" id="hStage">구름 속 상승</b><span class="pips" id="hArmor"></span></div>
       <div class="row nums"><span><b id="hScore">0</b>점</span><span class="combo" id="hCombo"></span><span class="parts"><i class="ic g"></i><b id="hParts">0</b></span></div>
     </div>
     <button class="icon-btn glass" id="pauseBtn" aria-label="멈춤"><svg viewBox="0 0 24 24" fill="currentColor"><rect x="6" y="5" width="4" height="14" rx="1.5"/><rect x="14" y="5" width="4" height="14" rx="1.5"/></svg></button>
   </div>
+  <div class="altchip" id="hAlt"></div>
   <div class="boss glass" id="bossBar" hidden><span id="bossName">보스</span><div class="bar"><i id="bossFill"></i></div></div>
   <div class="warn" id="warn">경고 · 거대 반응 접근</div>
 </div>
@@ -42,7 +43,7 @@
     <div class="logo">
       <div class="eyebrow">게임방 9호작</div>
       <h1>점화 궤도</h1>
-      <p>연료와 기체를 골라 바닷가 발사장에서 태양까지.<br>연소가 바뀌면 비행이 바뀌어요.</p>
+      <p>연료와 기체를 골라 구름을 뚫고, 카르만 라인을 넘어<br>달과 이웃 별까지. 연소가 바뀌면 비행이 바뀌어요.</p>
     </div>
     <div class="menu">
       <button class="btn primary big" id="playBtn">출격</button>
@@ -61,9 +62,9 @@
 
 <!-- 구역 고르기 -->
 <section class="screen" id="scrMap">
-  <div class="sheet glass wide">
-    <div class="sheet-head"><button class="back" data-go="scrTitle" aria-label="뒤로"><svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg></button><h2>비행 경로</h2><button class="chip sm hangar-go" data-go="scrHangar" id="mapRocket">기체</button></div>
-    <div class="stage-list" id="stageList"></div>
+  <div class="sheet glass wide route-sheet">
+    <div class="sheet-head"><button class="back" data-go="scrTitle" aria-label="뒤로"><svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg></button><h2>비행 경로<small>지구를 떠나 이웃 별까지</small></h2><button class="chip sm hangar-go" data-go="scrHangar" id="mapRocket">기체</button></div>
+    <div class="route" id="stageList"></div>
     <p class="desc keys">PC: 방향키·WASD 이동(관성 있어요) · <b>Shift</b>·스페이스 부스트 · <b>X</b> 폭탄 · <b>C</b> 과연소 · Esc 멈춤. 주포와 미사일은 저절로 쏴요.<br>폰: 화면 아무 데나 대고 끌면 기체가 따라와요. 오른쪽 아래 단추로 부스트·폭탄·과연소.</p>
   </div>
 </section>

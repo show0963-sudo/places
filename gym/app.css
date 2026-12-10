@@ -682,3 +682,11 @@ body.fw-open #nook-rail,body.fw-open #nook-handle,body.fw-open #nook-scrim{displ
 .pl-row:first-of-type{border-top:0;padding-top:2px}
 .pl-tag{font-size:12px;font-weight:700;color:#F59E0B;background:rgba(255,149,0,.16);border-radius:999px;padding:3px 9px;white-space:nowrap}
 .pl-act{gap:6px;flex-wrap:wrap;margin-top:8px}
+
+/* 최근 7일 열량 수지 */
+.bl-svg{width:100%;height:auto;display:block;margin-top:6px}
+.bl-svg .bl-in{fill:var(--accent,#007AFF)}.bl-svg .bl-out{fill:#FF9500;opacity:.8}.bl-svg .bl-part{fill:var(--accent,#007AFF);opacity:.35}.bl-svg .bl-none{fill:var(--txt-3,#8e8e93);opacity:.3}
+.bl-svg .bl-d{font-size:11px;fill:currentColor;opacity:.6}
+.bl-leg{gap:14px;font-size:12px;margin-top:4px}.bl-leg i{display:inline-block;width:10px;height:10px;border-radius:3px;margin-right:5px;vertical-align:-1px}
+.bl-leg i.bl-in{background:var(--accent,#007AFF)}.bl-leg i.bl-out{background:#FF9500}
+.bl-card .stats{grid-template-columns:repeat(3,minmax(0,1fr))}.bl-card .stat b{font-size:20px}

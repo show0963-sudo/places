@@ -287,7 +287,7 @@ h3{font-size:17px;margin:30px 4px 12px}
   const G = [
     {href:'https://show0963-sudo.github.io/oath-of-ashes/', ext:true, n:'재의 서약', media:'oath', st:'업데이트', tags:['다크 액션 RPG', '1호작 · 대표작'], d:'3D로 구워 낸 8방향 주인공이 잿빛 들판을 누벼요. 보스 등장 연출과 다듬은 난이도, 62개 장, 업적 40개와 주간 처치 랭킹. PC 키보드를 권해요.'},
     {href:'corner-tactics/', n:'모서리 전술기', media:'tactics', st:'미리 보기', tags:['3D 연계 턴제 전술', '7호작 · 개발 중'], d:'한 칸의 선택이 판을 뒤집는 턴제 전술. 기름에 불을, 물에 번개를 더해 연계를 잇고, 빠른 영웅으로 차례를 당겨요. 영웅 6명, 문장 시너지, 결과가 늘 같은 피해 미리 보기. 1막 전장 9곳, 입으면 보이는 장비, 업적 31개, 랭킹.'},
-    {href:'ignition-orbit/', id:'ignition', n:'점화 궤도', media:'ignition', st:'새 게임', tags:['로켓 세로 슈팅', '9호작'], d:'로켓을 골라 바닷가 발사장에서 태양까지 날아올라요. 액체·메탄·하이브리드·고체 연료와 소·중·대 기체, 연소가 가속과 관성을 바꾸는 비행. 부스트·점화 돌진·단 분리, 미사일 여섯 종과 엔진 강화, 여섯 구역과 보스, 무한 궤도 이번 주 랭킹.', key:'ignition.v1', ach:36, played:s => (s.stats || {}).plays > 0, line:s => `돌파 ${Object.values(s.stages || {}).filter(r => r.clear).length}/6구역 · 무한 궤도 ${fmt((s.endless || {}).best)}점`, boards:[['week:' + wk, '이번 주 무한 궤도'], ['endless', '무한 궤도 최고']]},
+    {href:'ignition-orbit/', id:'ignition', n:'점화 궤도', media:'ignition', st:'새 게임', tags:['로켓 세로 슈팅', '9호작'], d:'로켓을 골라 구름 속에서 카르만 라인, 위성 궤도, 달을 지나 이웃 별까지 날아올라요. 액체·메탄·하이브리드·고체 연료와 소·중·대 기체, 연소가 가속과 관성을 바꾸는 비행. 부스트·점화 돌진·단 분리, 미사일 여섯 종과 엔진 강화, 여섯 구역과 보스, 무한 궤도 이번 주 랭킹.', key:'ignition.v1', ach:36, played:s => (s.stats || {}).plays > 0, line:s => `돌파 ${Object.values(s.stages || {}).filter(r => r.clear).length}/6구역 · 무한 궤도 ${fmt((s.endless || {}).best)}점`, boards:[['week:' + wk, '이번 주 무한 궤도'], ['endless', '무한 궤도 최고']]},
     {href:'string-echo/', id:'string-echo', n:'현의 메아리', media:'echo', st:'업데이트', tags:['소리 숲 플랫포머', '8호작'], d:'소리를 잃은 숲에서 네 줄의 현을 하나씩 되찾아요. G현 활, D현 도약, A현 공명, E현 화살. 현을 켜면 발판이 깨어나고 울림문이 열려요. 여섯 스테이지와 보너스 여운의 다리·오르간 숲 입구, 악보 24장, 구덩이 위 울림 방울, 통통 북공, 발자취를 따라오는 메아리 그림자, 침묵의 거목 보스, 이번 주 악보 랭킹.', key:'stringecho.v1', ach:50, played:s => (s.stats || {}).plays > 0, line:s => `지난 스테이지 ${Object.values(s.stages || {}).filter(r => r.clears).length}/8 · 악보 ${Object.values(s.stages || {}).reduce((a, r) => a + (r.sheets || []).filter(Boolean).length, 0)}/24`, boards:[['week:' + wk, '이번 주 악보'], ['time', '악장 최단']]},
     {href:'starshard-squad/', id:'starshard', n:'별조각 원정대', media:'star', st:'업데이트', tags:['3D 액션 로그라이트', '6호작'], d:'꼬마 영웅 다섯이 해골 군단에게서 별조각을 되찾아요. 끌어서 조준하는 기술, 모아 치기, 영웅마다 다른 필살기. 섬 다섯 곳, 별똥을 떨어뜨리는 점성 해골, 보스 다섯, 축복 52종, 끝없는 탑 랭킹.', key:'starshard.save.v1', ach:55, played:s => (s.stats || {}).runs > 0, line:s => `최고 ${fmt((s.best || {}).score)}점 · 탑 ${(s.best || {}).tower || 0}층`, boards:[['week-' + wk, '이번 주'], ['score', '원정 점수']]},
     {href:'week01-ink-garden/', id:'ink-garden', n:'잉크 정원', media:'ink', st:'업데이트', tags:['로그라이트 서바이벌', '2호작'], d:'번지는 잉크를 지우면 꽃이 피는 10분 서바이벌. 종이 위에 수채화처럼 번지는 얼룩, 대시·정령 기술·꽃폭풍 필살기. 정령 5명, 무기 14종과 진화, 대시 자국을 남기는 먹물 발자국, 정원 4곳, 먹 서재의 보스 묵향 서예가, 끌어당기는 먹물 소용돌이, 가끔 날아드는 금빛 나비.', key:'inkgarden.v2', ach:53, played:s => (s.stats || {}).runs > 0, line:s => `${fmt(s.stats.runs)}판 · 처치 ${fmt(s.stats.kills)}`, boards:[['week:' + wk, '이번 주'], ['all:0', '종이 정원 최고']]},
@@ -520,6 +520,10 @@ h3{font-size:17px;margin:30px 4px 12px}
       {g:'string-echo', t:'조옮김 포털 1번 지나기', m:st('stringecho.v1', 'warps'), n:1},
       {g:'starshard', t:'번개 줄을 구르기로 1번 넘기', m:st('starshard.save.v1', 'zapDodge'), n:1},
       {g:'string-echo', t:'트릴 벌의 음파 줄 2번 뛰어넘기', m:st('stringecho.v1', 'trillJump'), n:2},
+      {g:'ink-garden', t:'흐르는 붓으로 50번 이어 지우기 1번', m:st('inkgarden.v2', 'flowPeaks'), n:1},
+      {g:'metronome', t:'작은 음표를 켜고 곡 1개 완주하기', m:st('metrorun.v1', 'tinyPasses'), n:1},
+      {g:'workshop', t:'스프링클러에 젖은 적 3번 때리기', m:st('workshop.v1', 'wetHits'), n:3},
+      {g:'one-stroke', t:'즐겨찾는 방 1번 다시 정리하기', m:st('onestroke.v1', 'favReplays'), n:1},
       {g:'one-stroke', t:'이틀 넘게 안 들른 방 다시 정리하기', m:st('onestroke.v1', 'revisits'), n:1},
       {g:'string-echo', t:'템포 지휘봉 요정 1마리 쓰러뜨리기', m:st('stringecho.v1', 'conductors'), n:1},
       {g:'one-stroke', t:'오늘의 행운 물건 12개 치우기', m:st('onestroke.v1', 'luckyDays'), n:1},
@@ -747,6 +751,10 @@ h3{font-size:17px;margin:30px 4px 12px}
       {g:'string-echo', t:'조옮김 포털 5번 지나기', m:st('stringecho.v1', 'warps'), n:5},
       {g:'starshard', t:'번개 기둥 해골 6마리 쓰러뜨리기', m:st('starshard.save.v1', 'pylons'), n:6},
       {g:'string-echo', t:'트릴 벌 6마리 쓰러뜨리기', m:st('stringecho.v1', 'trills'), n:6},
+      {g:'ink-garden', t:'흐르는 붓 탄력으로 얼룩 300번 때리기', m:st('inkgarden.v2', 'flowHits'), n:300},
+      {g:'metronome', t:'작은 음표를 켜고 곡 4개 완주하기', m:st('metrorun.v1', 'tinyPasses'), n:4},
+      {g:'workshop', t:'스프링클러에 젖은 적 20번 때리기', m:st('workshop.v1', 'wetHits'), n:20},
+      {g:'one-stroke', t:'즐겨찾는 방 5번 다시 정리하기', m:st('onestroke.v1', 'favReplays'), n:5},
       {g:'one-stroke', t:'다시 반짝 5번 하기', m:st('onestroke.v1', 'revisits'), n:5},
       {g:'string-echo', t:'템포 지휘봉 요정 5마리 쓰러뜨리기', m:st('stringecho.v1', 'conductors'), n:5},
       {g:'one-stroke', t:'오늘의 행운 물건을 서로 다른 3일 채우기', m:st('onestroke.v1', 'luckyDays'), n:3},
@@ -915,6 +923,10 @@ h3{font-size:17px;margin:30px 4px 12px}
   (function(){
     const box = document.getElementById('news'); if(!box) return;
     const NEWS = [
+      {id:341, g:'one-stroke', ic:'♥', t:'즐겨찾는 방', d:'정리를 마친 방에 하트를 달아 두면 목록에 ♥ 표시. 즐겨찾는 방을 다시 정리하면 셈해요'},
+      {id:340, g:'workshop', ic:'💦', t:'새 이벤트: 스프링클러', d:'칙칙! 둘레 4칸 적이 8턴 동안 흠뻑 젖어 받는 피해가 1.4배'},
+      {id:339, g:'metronome', ic:'•', t:'새 도전 옵션: 작은 음표', d:'음표가 콩알만 하게 다가오다 판정선 바로 앞에서 제 크기로 커져요. 동전 +20%'},
+      {id:338, g:'ink-garden', ic:'〰', t:'새 보조: 흐르는 붓', d:'1.2초 안에 이어 지울 때마다 피해 +1%(최대 20%~). 50번 이으면 도장'},
       {id:337, g:'string-echo', ic:'🐝', t:'새 적: 트릴 벌', d:'가슴 높이로 내려와 파르르 떨다가 좌우로 긴 음파 줄을 그어요. 노란 점선이 보이면 뛰어 넘기'},
       {id:336, g:'starshard', ic:'⚡', t:'새 적: 번개 기둥 해골', d:'번개 기둥을 세우고 자기와 기둥 사이에 번개 줄을 이은 채 맴돌아요. 구르기로 넘거나 해골을 쓰러뜨려 전원 차단'},
       {id:335, g:'one-stroke', ic:'🧺', t:'줄줄이 정리', d:'한 붓 안에서 같은 물건 3개 이상을 잇달아 주우면 도장. 10번마다 힌트 +1'},

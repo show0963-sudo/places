@@ -206,3 +206,43 @@ body{background:#0B1530}
 .buy.g{background:var(--chip-bg);color:var(--txt)}
 .hangar #hgGo{margin-top:14px}
 .unlock-card{background:var(--accent-soft);border-radius:14px;padding:10px 12px;margin:0 0 10px;font-size:13.5px;font-weight:600;color:var(--accent-strong);text-align:left}
+
+/* 고도 */
+.altchip{margin:6px 0 0 auto;width:max-content;padding:4px 11px;border-radius:999px;font:700 12px var(--font-sans);font-variant-numeric:tabular-nums;color:#fff;background:rgba(10,20,45,.42);-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px);letter-spacing:.01em}
+.altchip:empty{display:none}
+
+/* 비행 경로: 아래(발사대)에서 위(깊은 우주)로 */
+.route-sheet{display:flex;flex-direction:column;max-height:100%}
+.route-sheet h2 small{display:block;font-size:12.5px;font-weight:600;color:var(--txt-3);margin-top:2px}
+.route{position:relative;flex:1;min-height:0;overflow-y:auto;-webkit-overflow-scrolling:touch;touch-action:pan-y;border-radius:20px;padding:14px 12px 0 12px;
+  background:linear-gradient(180deg,#030614 0%,#0A1638 22%,#13306A 45%,#2F78C8 68%,#7CC4EE 88%,#BFE6FA 100%);box-shadow:inset 0 0 0 1px rgba(255,255,255,.12)}
+.route::before{content:"";position:absolute;left:0;right:0;top:0;height:40%;pointer-events:none;
+  background-image:radial-gradient(1px 1px at 12% 18%,#fff 50%,transparent 51%),radial-gradient(1px 1px at 78% 8%,#fff 50%,transparent 51%),radial-gradient(1.5px 1.5px at 40% 30%,#fff 50%,transparent 51%),radial-gradient(1px 1px at 90% 40%,#fff 50%,transparent 51%),radial-gradient(1px 1px at 25% 60%,rgba(255,255,255,.8) 50%,transparent 51%),radial-gradient(1.5px 1.5px at 60% 70%,rgba(255,255,255,.7) 50%,transparent 51%)}
+.node{position:relative;display:grid;grid-template-columns:62px 22px 1fr;align-items:center;width:100%;border:0;background:none;padding:6px 0;cursor:pointer;font-family:var(--font-sans);text-align:left;color:#fff}
+.node .alt{font-size:11px;font-weight:700;color:rgba(255,255,255,.78);text-align:right;padding-right:6px;line-height:1.25;font-variant-numeric:tabular-nums}
+.node .dot{justify-self:center;width:12px;height:12px;border-radius:50%;background:rgba(255,255,255,.35);box-shadow:0 0 0 3px rgba(255,255,255,.12);position:relative;z-index:1}
+.node::before{content:"";position:absolute;left:73px;top:0;bottom:0;width:2px;background:linear-gradient(rgba(255,255,255,.18),rgba(255,255,255,.18));}
+.node.done::before{background:linear-gradient(#FFC83C,#FF7A2F)}
+.node.done .dot{background:#FFC83C;box-shadow:0 0 0 3px rgba(255,200,60,.25),0 0 12px #FFB020}
+.node.cur .dot{background:#fff;box-shadow:0 0 0 4px rgba(255,255,255,.3),0 0 16px #8FD8FF;animation:pulse 1.4s ease-in-out infinite}
+@keyframes pulse{50%{transform:scale(1.25)}}
+.node .card{display:flex;gap:12px;align-items:center;padding:8px;border-radius:18px;background:rgba(255,255,255,.14);-webkit-backdrop-filter:blur(16px) saturate(1.5);backdrop-filter:blur(16px) saturate(1.5);
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.35),inset 0 0 0 1px rgba(255,255,255,.14),0 10px 24px -14px rgba(0,0,0,.6);position:relative;transition:transform .15s}
+.node:hover .card{transform:translateY(-1px);background:rgba(255,255,255,.2)}
+.node.cur .card{box-shadow:inset 0 1px 0 rgba(255,255,255,.4),inset 0 0 0 2px rgba(143,216,255,.9),0 12px 28px -12px rgba(60,160,255,.55)}
+.node .art{width:76px;height:76px;border-radius:14px;flex:none;object-fit:cover;box-shadow:0 4px 12px -4px rgba(0,0,0,.5),inset 0 0 0 1px rgba(255,255,255,.2)}
+.endless-art{background:radial-gradient(circle at 70% 30%,#FFB25A 0,#FF6A2A 12%,transparent 30%),radial-gradient(circle at 25% 70%,rgba(170,90,255,.7),transparent 45%),#0B0418}
+.node .lk{position:absolute;left:8px;top:8px;width:76px;height:76px;border-radius:14px;background:rgba(8,12,28,.55) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='white' stroke-width='2' stroke-linecap='round'%3E%3Crect x='5' y='11' width='14' height='9' rx='2'/%3E%3Cpath d='M8 11V8a4 4 0 018 0v3'/%3E%3C/svg%3E") center/26px no-repeat}
+.node .tx{min-width:0}
+.node .tx b{display:flex;align-items:center;gap:6px;font-size:15px;color:#fff;text-shadow:0 1px 6px rgba(0,0,0,.35)}
+.node .tx b small{font-size:10.5px;font-weight:800;padding:2px 7px;border-radius:999px;background:rgba(143,216,255,.25);color:#D8F1FF}
+.node .tx b small.ok{background:rgba(255,200,60,.28);color:#FFE7A8}
+.node .tx span{display:block;font-size:12.5px;color:rgba(255,255,255,.82);margin-top:3px;line-height:1.4}
+.node .tx .best{color:#FFE7A8;font-weight:700}
+.node.lock{cursor:default}.node.lock .card{opacity:.62}
+.route .ground{position:sticky;bottom:0;margin:6px -12px 0;padding:22px 0 12px;text-align:center;font:700 12px var(--font-sans);color:#3B5A38;
+  background:radial-gradient(120% 70px at 50% 100%,#7FBF6A 60%,transparent 61%),radial-gradient(140% 60px at 50% 100%,#E8D7A8 70%,transparent 71%)}
+.route .ground span{position:relative;top:4px;background:rgba(255,255,255,.7);padding:3px 10px;border-radius:999px}
+@media (max-width:520px){.node{grid-template-columns:50px 18px 1fr}.node::before{left:59px}.node .art,.node .lk{width:64px;height:64px}.node .tx span{font-size:12px}}
+.ship-view canvas{position:static;inset:auto}
+.node .tx b small{white-space:nowrap}
