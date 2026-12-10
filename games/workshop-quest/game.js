@@ -184,6 +184,8 @@ const ACH = [
   {id:'forge5', name:'대장장이 손', desc:'불 지핀 화로에서 연장을 누적 5번 단련해요'},
   {id:'wet30', name:'물에 빠진 생쥐', desc:'스프링클러에 젖은 적을 누적 30번 때려요'},
   {id:'vac4', name:'한 번에 싹', desc:'업소용 청소기 한 번으로 동전 더미 4개 이상을 빨아들여요'},
+  {id:'air8', name:'바람 한 번에 휙', desc:'에어 컴프레서를 누적 8번 틀어요'},
+  {id:'airBig', name:'벽에 쾅쾅쾅', desc:'에어 컴프레서 한 번에 적 3마리 이상을 벽에 부딪쳐요'},
   {id:'scale8', name:'공평한 작업실', desc:'재료 저울을 누적 8번 써요'},
   {id:'scaleBig', name:'큰 저울질', desc:'재료 저울 한 번에 재료 6개 이상을 옮겨요'},
   {id:'brk40', name:'벽은 문일 뿐', desc:'착암기로 벽을 누적 40칸 뚫어요'},
@@ -468,7 +470,7 @@ function buildFloor(){
     for(let i = 0; i < 4; i++){ const r = pick(rooms), x = r.x + ri(0, r.w - 1), y = r.y + ri(0, r.h - 1); if(map[y * mw + x] === 1 && !itemAt(x, y)) items.push({x, y, k:'gold', v:Math.round((ri(3, 8) + run.floor) * (modIs('dark') ? 1.6 : 1))}); }
     // 방 사건: 커피 머신, 수상한 공구함, 도전의 종 (2층부터 한 층에 하나쯤)
     if(run.floor >= 3 && R() < .32){ for(let k = 0; k < 20; k++){ const r = pick(rooms.slice(1)); if(!r) break; const x = r.x + ri(1, Math.max(1, r.w - 2)), y = r.y + ri(1, Math.max(1, r.h - 2)); if(map[y * mw + x] === 1 && !itemAt(x, y) && !foeAt(x, y)){ items.push({x, y, k:'ev', ev:'shop'}); break; } } }
-    if(run.floor >= 2 && R() < .65){ const ev = pick(['machine', 'toolbox', 'bell', 'well', 'anvil', 'gacha', 'tmap', 'bounty', 'statue', 'clock', 'whet', 'forge', 'lock', 'domino', 'fan', 'sprink', 'vac', 'flood', 'breaker', 'scale']); for(let k = 0; k < 20; k++){ const r = pick(rooms.slice(1)); if(!r) break; const x = r.x + ri(1, Math.max(1, r.w - 2)), y = r.y + ri(1, Math.max(1, r.h - 2)); if(map[y * mw + x] === 1 && !itemAt(x, y) && !foeAt(x, y)){ items.push({x, y, k:'ev', ev}); break; } } }
+    if(run.floor >= 2 && R() < .65){ const ev = pick(['machine', 'toolbox', 'bell', 'well', 'anvil', 'gacha', 'tmap', 'bounty', 'statue', 'clock', 'whet', 'forge', 'lock', 'domino', 'fan', 'sprink', 'vac', 'flood', 'breaker', 'scale', 'air']); for(let k = 0; k < 20; k++){ const r = pick(rooms.slice(1)); if(!r) break; const x = r.x + ri(1, Math.max(1, r.w - 2)), y = r.y + ri(1, Math.max(1, r.h - 2)); if(map[y * mw + x] === 1 && !itemAt(x, y) && !foeAt(x, y)){ items.push({x, y, k:'ev', ev}); break; } } }
   }
   run.floorTurns = 0; run.stuck = 0; run.wellAtk = 0; run.guardT = 0; run.freezeT = 0; run.plasterUsed = false; run.helmetUsed = false; run.lockBox = null; goo.clear();
   if(run.mod){ const m = FLOOR_MODS[run.mod]; setTimeout(() => toast(`${m.ic} ${run.floor}층 ${m.name} · ${m.desc}`, true), 900); save.stats.mods = save.stats.mods || {}; save.stats.mods[run.mod] = 1; save.stats.modFloors = (save.stats.modFloors || 0) + 1; if(Object.keys(save.stats.mods).length >= 4) grant('mods4'); }
@@ -546,6 +548,7 @@ function playerAct(dx, dy){
   endTurn();
 }
 let bumpT = 0, bumpDir = [0, 0], shake = 0;
+const AIR_R = 3, AIR_PUSH = 2; // 에어 컴프레서: 3칸 안 적을 바깥으로 2칸 날려요. 벽에 부딪히면 피해 + 한 턴 어질
 const SCALE_BONUS = .5, SCALE_G = 12; // 재료 저울: 가장 많은 재료 절반 차이를 가장 적은 재료로 옮기고 50% 더, 고르면 동전 12
 const BRK_N = 7; // 착암기: 걸어온 방향으로 BRK_N칸 곧게 벽을 뚫고, 그 줄의 적을 때려요
 const FLOOD_G = 4; // 투광 작업등: 층 전체를 밝히고, 깨운 적마다 동전 +4
@@ -816,6 +819,16 @@ function roomEvent(it){
     sfx('hit'); shake = Math.max(shake, .25 + dug * .02); fx.push({ring:true, x:x + .5, y:y + .5, t:.35, max:.35, c:'#C9A877'});
     save.stats.breakers = (save.stats.breakers || 0) + 1; save.stats.brkWalls = (save.stats.brkWalls || 0) + dug; save.stats.brkHits = (save.stats.brkHits || 0) + hitN; if(save.stats.brkWalls >= 40) grant('brk40'); if(hitN >= 2) grant('brkHit');
     toast(`🛠️ 착암기 · 드드드득! ${dug ? `벽 ${dug}칸을 뚫어 길을 냈어요` : '앞이 이미 뚫려 있었어요'}${hitN ? ` · 적 ${hitN}마리에게 ${dmg} 피해` : ''}`, true); log(`착암기로 벽 ${dug}칸을 뚫었어요`); computeVis(); persist(); updateHud(); return; }
+  if(it.ev === 'air'){ // 에어 컴프레서: 둘레 3칸 적을 바깥으로 2칸 날려요. 벽·다른 적에 막히면 쾅! 피해 + 한 턴 어질
+    items.splice(items.indexOf(it), 1); const dmg = Math.round(4 + run.floor * 1.5); let pushed = 0, slam = 0;
+    const near = foes.filter(f => !f.dead && !f.boss && Math.max(Math.abs(f.x - run.x), Math.abs(f.y - run.y)) <= AIR_R).sort((a, b) => Math.max(Math.abs(b.x - run.x), Math.abs(b.y - run.y)) - Math.max(Math.abs(a.x - run.x), Math.abs(a.y - run.y)));
+    for(const f of near){ const dx = Math.sign(f.x - run.x), dy = Math.sign(f.y - run.y); let moved = 0, hitWall = false;
+      for(let i = 0; i < AIR_PUSH; i++){ const nx = f.x + dx, ny = f.y + dy; if(walk(nx, ny) && !foeAt(nx, ny) && !(nx === run.x && ny === run.y)){ f.x = nx; f.y = ny; moved++; } else { hitWall = true; break; } }
+      f.sleep = false; if(moved) pushed++;
+      if(hitWall){ slam++; f.hp -= dmg; f.flash = .2; f.held = Math.max(f.held || 0, 1); texts.push({x:f.x + .5, y:f.y - .2, v:'쾅 ' + dmg, t:.8, c:'#4FA3D9'}); if(f.hp <= 0) killFoe(f); } }
+    save.stats.airs = (save.stats.airs || 0) + 1; save.stats.airPush = (save.stats.airPush || 0) + pushed; save.stats.airSlam = (save.stats.airSlam || 0) + slam; if(save.stats.airs >= 8) grant('air8'); if(slam >= 3) grant('airBig');
+    sfx('hit'); shake = Math.max(shake, .2); fx.push({ring:true, x:run.x + .5, y:run.y + .5, t:.45, max:.45, c:'#8FD0F5'}); for(let i = 0; i < 14; i++){ const a = i / 14 * TAU; fx.push({x:run.x + .5, y:run.y + .5, vx:Math.cos(a) * 4, vy:Math.sin(a) * 4, t:.5, c:'#CFEAFB', r:2.5}); }
+    toast(`💨 에어 컴프레서 · 슈우욱! ${near.length ? `적 ${near.length}마리를 날렸어요${slam ? ` · ${slam}마리가 벽에 쾅 (${dmg} 피해)` : ''}` : '둘레에 적이 없어 먼지만 날렸어요'}`, true); log(`에어 컴프레서로 적 ${near.length}마리를 날렸어요`); computeVis(); persist(); updateHud(); return; }
   if(it.ev === 'scale'){ // 재료 저울: 가장 많은 재료와 가장 적은 재료의 차이 절반을 옮기고, 옮긴 만큼의 반을 덤으로 얹어요
     items.splice(items.indexOf(it), 1); const ks = Object.keys(MATS); let hi = ks[0], lo = ks[0]; for(const m of ks){ if(run.mats[m] > run.mats[hi]) hi = m; if(run.mats[m] < run.mats[lo]) lo = m; }
     const k = Math.floor((run.mats[hi] - run.mats[lo]) / 2); save.stats.scales = (save.stats.scales || 0) + 1; if(save.stats.scales >= 8) grant('scale8');
@@ -1980,6 +1993,12 @@ function drawItem(it, x, y, s){
     ctx.fillStyle = '#FFC233'; rr(-s * .11, -s * .28 + j, s * .22, s * .32, s * .05); ctx.fill(); ctx.fillStyle = '#3A3F4B'; ctx.fillRect(-s * .11, -s * .12 + j, s * .22, s * .04);
     ctx.fillStyle = '#9AA0AA'; ctx.fillRect(-s * .03, s * .04 + j, s * .06, s * .2); ctx.beginPath(); ctx.moveTo(-s * .03, s * .24 + j); ctx.lineTo(s * .03, s * .24 + j); ctx.lineTo(0, s * .3 + j); ctx.closePath(); ctx.fill();
     ctx.fillStyle = '#C9A877'; for(let i = 0; i < 3; i++){ const o = (tt * 2 + i / 3) % 1; ctx.globalAlpha = 1 - o; ctx.beginPath(); ctx.arc((i - 1) * s * .12 * (1 + o), s * .28 - o * s * .12, s * .025, 0, TAU); ctx.fill(); } ctx.globalAlpha = 1; }
+  else if(k === 'ev' && it.ev === 'air'){ // 에어 컴프레서: 하늘색 탱크 + 압력계 + 노즐에서 나오는 바람 줄
+    const tt = performance.now() / 1000; ctx.fillStyle = 'rgba(79,163,217,.22)'; ctx.beginPath(); ctx.ellipse(0, s * .3, s * .3, s * .08, 0, 0, TAU); ctx.fill();
+    ctx.fillStyle = '#4FA3D9'; rr(-s * .26, -s * .08, s * .4, s * .34, s * .1); ctx.fill(); ctx.fillStyle = '#2F6F99'; ctx.fillRect(-s * .22, s * .24, s * .08, s * .06); ctx.fillRect(s * .02, s * .24, s * .08, s * .06);
+    ctx.fillStyle = '#FFFFFF'; ctx.beginPath(); ctx.arc(-s * .06, -s * .16, s * .09, 0, TAU); ctx.fill(); ctx.strokeStyle = '#2F6F99'; ctx.lineWidth = s * .02; ctx.stroke(); ctx.strokeStyle = '#E0352B'; ctx.beginPath(); ctx.moveTo(-s * .06, -s * .16); ctx.lineTo(-s * .06 + Math.cos(tt * 3) * s * .07, -s * .16 + Math.sin(tt * 3) * s * .07); ctx.stroke();
+    ctx.strokeStyle = '#2F6F99'; ctx.lineWidth = s * .035; ctx.beginPath(); ctx.moveTo(s * .14, s * .05); ctx.quadraticCurveTo(s * .3, s * .02, s * .3, -s * .12); ctx.stroke();
+    ctx.strokeStyle = 'rgba(143,208,245,.85)'; ctx.lineWidth = s * .025; ctx.lineCap = 'round'; for(let i = 0; i < 3; i++){ const ph = (tt * 1.8 + i / 3) % 1; ctx.globalAlpha = 1 - ph; ctx.beginPath(); ctx.moveTo(s * (.3 + ph * .1) - s * .06, -s * (.18 + ph * .14) + i * s * .04); ctx.lineTo(s * (.3 + ph * .1) + s * .06, -s * (.18 + ph * .14) + i * s * .04); ctx.stroke(); } ctx.globalAlpha = 1; }
   else if(k === 'ev' && it.ev === 'scale'){ // 재료 저울: 놋쇠 기둥 + 흔들리는 가로대 + 접시 둘(나무·타일 색)
     const tt = performance.now() / 1000, a = Math.sin(tt * 1.6) * .18; ctx.fillStyle = 'rgba(212,166,58,.25)'; ctx.beginPath(); ctx.ellipse(0, s * .3, s * .3, s * .08, 0, 0, TAU); ctx.fill();
     ctx.fillStyle = '#B8862B'; ctx.fillRect(-s * .025, -s * .26, s * .05, s * .52); rr(-s * .14, s * .24, s * .28, s * .06, s * .03); ctx.fill();
