@@ -618,6 +618,8 @@ h3{font-size:17px;margin:30px 4px 12px}
       {g:'workshop', t:'못 박는 기계로 적 2번 맞히기', m:st('workshop.v1', 'nailHits'), n:2},
       {g:'starshard', t:'등 뒤 찌르기로 등 돌린 적 10번 때리기', m:st('starshard.save.v1', 'backHits'), n:10},
       {g:'string-echo', t:'앙코르 표지 1번 켜기', m:st('stringecho.v1', 'bises'), n:1},
+      {g:'ink-garden', t:'바람개비 얼룩의 나선 먹물탄 다 피하기 2번', m:st('inkgarden.v2', 'pinDodge'), n:2},
+      {g:'metronome', t:'과녁 음표 정중앙 1번 맞히기', m:st('metrorun.v1', 'bullEyes'), n:1},
       {g:'string-echo', t:'높은음자리표 자석 2번 밟기', m:st('stringecho.v1', 'clefs'), n:2},
       {g:'one-stroke', t:'예전 방 다시 정리해 별 1번 올리기', m:st('onestroke.v1', 'starUps'), n:1},
       {g:'metronome', t:'깨지는 콤보 켜고 곡 1번 완주하기', m:st('metrorun.v1', 'brittlePasses'), n:1},
@@ -812,6 +814,8 @@ h3{font-size:17px;margin:30px 4px 12px}
       {g:'workshop', t:'못 박는 기계 3번 쓰기', m:st('workshop.v1', 'nailguns'), n:3},
       {g:'starshard', t:'등 뒤 찌르기 한 방으로 적 10마리 쓰러뜨리기', m:st('starshard.save.v1', 'backKills'), n:10},
       {g:'string-echo', t:'앙코르 동안 음표 조각 20개 더 받기', m:st('stringecho.v1', 'bisShards'), n:20},
+      {g:'ink-garden', t:'바람개비 얼룩 6마리 지우기', m:st('inkgarden.v2', 'pinwheels'), n:6},
+      {g:'metronome', t:'과녁 음표 완벽으로 6번 맞히기', m:st('metrorun.v1', 'bullNotes'), n:6},
       {g:'one-stroke', t:'먼지 다시 쌓인 방 6개 털기', m:st('onestroke.v1', 'dustRooms'), n:6},
       {g:'workshop', t:'어지러운 용수철 인형 4개 쓰러뜨리기', m:st('workshop.v1', 'springDizzyK'), n:4},
       {g:'starshard', t:'불에 타는 피해로 적 20마리 쓰러뜨리기', m:st('starshard.save.v1', 'burnKills'), n:20},
@@ -1137,6 +1141,8 @@ h3{font-size:17px;margin:30px 4px 12px}
   (function(){
     const box = document.getElementById('news'); if(!box) return;
     const NEWS = [
+      {id:453, g:'metronome', ic:'🎯', t:'새 음표: 과녁', d:'과녁이 달린 음표예요. 완벽 판정 폭의 가운데 절반 안에 딱 맞추면 정중앙 +600점, 그 밖의 완벽은 +150점이에요. 2단계부터 나와요.'},
+      {id:452, g:'ink-garden', ic:'🎐', t:'새 적: 바람개비 얼룩', d:'멈춰서 머리 위 바람개비를 빙글 돌린 뒤 두 줄 나선으로 먹물탄을 뿌려요. 나선은 천천히 도니 탄 줄 사이 빈틈을 따라 같은 쪽으로 돌며 빠져요. 정원 2·3에 나와요.'},
       {id:451, g:'string-echo', ic:'🎀', t:'새 장치: 앙코르 표지', d:'적이 몰린 곳 앞에 떠 있는 분홍 bis 동그라미예요. 닿으면 10초 동안 줍는 음표 조각이 두 배가 돼요. 머리 위 ×2 숫자가 남은 시간이에요.'},
       {id:450, g:'starshard', ic:'🗡️', t:'새 축복: 등 뒤 찌르기', d:'나에게 등을 돌린 적에게 주는 피해 +40%(겹치면 +65%). 구르기로 뒤를 잡거나, 다른 쪽을 보고 기술을 쓰는 틈을 노려요. 이제 축복 62종이에요.'},
       {id:449, g:'one-stroke', ic:'🔢', t:'새 기능: 차례차례', d:'한 세계의 방을 번호 순서대로 이어서 정리해요. 네 방을 이으면 힌트 1개를 받아요. 다른 방으로 건너뛰면 처음부터 다시 세요.'},
