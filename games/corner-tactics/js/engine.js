@@ -39,7 +39,7 @@ export const ACT = {
   11: { name: '거울 숲', grass: 0x84b29e, grass2: 0x74a490, sky: [0x2a2a5a, 0xd8c8f0], fog: 0xc8c0e8, key: 0xf4f0ff, fill: 0x9a8ae0, table: 0x1c1a2a, edge: 0xe8e4f4, outer: 0x6a6a90, tree: 0x9ab8c8, quick: 0x7a8a8a,
        decor: ['building_church_red', 'building_tower_A_red', 'flag_blue', 'building_home_A_blue', 'building_well_blue'], treeK: 0.22,
        tuft: [0x9ab8b0, 0xb8d0c8], bloom: [0xd8c8ff, 0xffffff, 0x9fe8ff], mote: { col: 0xe8e0ff, rise: 0.12, drift: 0.25, n: 90, size: 0.1, blink: true }, hemi: [0xf0ecff, 0x5a5a80, 1.2], rimC: 0xd8c8ff, exp: 1.05, glass: true },
-  12: { name: '잿빛 왕좌', grass: 0x9a8a80, grass2: 0x8a7a72, sky: [0x24141a, 0xd8885a], fog: 0x7a5048, key: 0xffdcc0, fill: 0xb8603a, table: 0x1a1214, edge: 0x6a5850, outer: 0x3e3230, tree: 0x5a4a42, quick: 0x6a5a50,
+  12: { name: '잿빛 왕좌', grass: 0x7c6e68, grass2: 0x6e605a, sky: [0x24141a, 0xd8885a], fog: 0x7a5048, key: 0xffdcc0, fill: 0xb8603a, table: 0x1a1214, edge: 0x6a5850, outer: 0x3e3230, tree: 0x5a4a42, quick: 0x6a5a50,
        decor: ['building_destroyed', 'building_castle_blue', 'flag_red', 'building_tower_A_red', 'barrel'], treeK: 0.12,
        tuft: [0x6a625c, 0x8a7e74], bloom: [0xff7a2a, 0xffb040, 0x3a3030], mote: { col: 0xffa050, rise: 0.4, drift: 0.25, n: 110, size: 0.11, blink: true }, hemi: [0xffe0cc, 0x3a2420, 1.1], rimC: 0xff8a4a, exp: 1.04, ashen: true },
   10: { name: '별바다 항구', grass: 0x8fae9a, grass2: 0x7f9e8c, sky: [0x080c28, 0x3a4c8e], fog: 0x26345e, key: 0xdfe6ff, fill: 0x5a7ad8, table: 0x121828, edge: 0xc8d4ec, outer: 0x1a2848, tree: 0x4a7a6a, quick: 0x5a6a5a,
@@ -317,7 +317,7 @@ class Batch {
 export const TOP = 0.2 * S; // 칸 윗면 높이
 export const HILL = 0.55;
 export function buildBoard(battle, actNo = 1, seed = 3){
-  flames.length = 0;
+  flames.length = 0; smokes.length = 0;
   if(E.board){ E.scene.remove(E.board); }
   const A = ACT[actNo]; const g = new THREE.Group(); const B = new Batch(); const rand = rng(seed);
   E.tileY.clear(); E.overlays.clear();
@@ -335,7 +335,8 @@ export function buildBoard(battle, actNo = 1, seed = 3){
     const tint = rand() < 0.4 ? A.grass2 : A.grass;
     let y = 0;
     if(t.t === 'void' || t.cloud){ E.tileY.set(key(t.q, t.r), (t.cloud ? 0 : -3) + TOP); continue; }
-    if(t.t === 'deep'){ B.add('hex_water', x, -0.25, z, 0, S); y = -0.25; }
+    if(t.t === 'deep' && A.ashen){ B.add('hex_grass', x, -0.45, z, 0, S, 0x2a1c1a); y = -0.25; lavaHex(g, x, z, rand); }
+    else if(t.t === 'deep'){ B.add('hex_water', x, -0.25, z, 0, S); y = -0.25; }
     else if(t.t === 'shallow'){ B.add('hex_water', x, -0.08, z, 0, S); y = -0.08; }
     else if(t.t === 'quick'){ B.add('hex_grass', x, -0.06, z, 0, S, A.quick); y = -0.06; }
     else if(t.t === 'hill'){ B.add('hex_grass', x, 0, z, 0, S, tint); B.add('hex_grass', x, HILL, z, 0, S, tint); y = HILL; }
@@ -400,18 +401,29 @@ const _mossGeo = (() => { const g = new THREE.CylinderGeometry(0.2, 0.24, 0.05, 
 const _stemGeo = (() => { const g = new THREE.CylinderGeometry(0.012, 0.016, 0.34, 4); g.translate(0, 0.17, 0); return g; })();
 const _glassFlGeo = (() => { const parts = []; for(let i = 0; i < 5; i++){ const a = i / 5 * Math.PI * 2; const o = new THREE.OctahedronGeometry(0.07, 0); o.scale(0.5, 1.4, 0.5); o.rotateZ(0.9); o.rotateY(a); o.translate(Math.cos(a) * 0.06, 0.36, -Math.sin(a) * 0.06); parts.push(o.toNonIndexed()); } const c = new THREE.OctahedronGeometry(0.05, 0).toNonIndexed(); c.translate(0, 0.38, 0); parts.push(c);
   const pos = []; for(const p of parts) pos.push(...p.attributes.position.array); const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.computeVertexNormals(); return g; })();
+const _crackGeo = (() => { const parts = []; let px = 0, pz = 0; for(let i = 0; i < 4; i++){ const a = (i % 2 ? 0.6 : -0.5) + i * 0.3; const L = 0.18 + i * 0.03; const b = new THREE.BoxGeometry(0.03, 0.01, L); b.rotateY(a); b.translate(px + Math.sin(a) * L / 2, 0, pz + Math.cos(a) * L / 2); parts.push(b.toNonIndexed()); px += Math.sin(a) * L; pz += Math.cos(a) * L; }
+  const pos = []; for(const p of parts) pos.push(...p.attributes.position.array); const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.translate(-px / 2, 0, -pz / 2); g.userData.flat = true; return g; })();
+const _ashGeo = (() => { const g = new THREE.DodecahedronGeometry(0.14, 0); g.scale(1.4, 0.4, 1.2); g.translate(0, 0.03, 0); g.userData.flat = true; return g; })();
 const _shardGeo = (() => { const g = new THREE.ConeGeometry(0.07, 0.42, 3); g.translate(0, 0.16, 0); g.scale(1, 1, 0.3); return g; })();
 let _mote = null;
 function moteTex(){ if(_mote) return _mote; const c = document.createElement('canvas'); c.width = c.height = 32; const g = c.getContext('2d'); const r = g.createRadialGradient(16, 16, 0, 16, 16, 16); r.addColorStop(0, 'rgba(255,255,255,1)'); r.addColorStop(.35, 'rgba(255,255,255,.55)'); r.addColorStop(1, 'rgba(255,255,255,0)'); g.fillStyle = r; g.fillRect(0, 0, 32, 32); _mote = new THREE.CanvasTexture(c); return _mote; }
 function boardLife(g, A, tufts, blooms, pebs, minX, maxX, minZ, maxZ){
   const m4 = new THREE.Matrix4(), q = new THREE.Quaternion(), sc = new THREE.Vector3(), p = new THREE.Vector3(), col = new THREE.Color();
   const inst = (geo, list, mat, colors, scale) => { if(!list.length) return; const im = new THREE.InstancedMesh(geo, mat, list.length * (geo === _tuftGeo ? 3 : 1)); let k = 0;
-    for(const [x, y, z, r] of list){ const reps = geo === _tuftGeo ? 3 : 1; for(let j = 0; j < reps; j++){ const a = j * 2.1 + r * 6; p.set(x + Math.cos(a) * 0.06 * j, y, z + Math.sin(a) * 0.06 * j); q.setFromEuler(new THREE.Euler((r - 0.5) * 0.5 + (j - 1) * 0.25, a, (j - 1) * 0.3)); const s2 = scale * (0.7 + r * 0.6) * (j ? 0.8 : 1); sc.set(s2, s2 * (0.8 + r * 0.5), s2); m4.compose(p, q, sc); im.setMatrixAt(k, m4); col.setHex(colors[(Math.floor(r * 97) + j) % colors.length]); im.setColorAt(k, col); k++; } }
+    for(const [x, y, z, r] of list){ const reps = geo === _tuftGeo ? 3 : 1; for(let j = 0; j < reps; j++){ const a = j * 2.1 + r * 6; p.set(x + Math.cos(a) * 0.06 * j, y, z + Math.sin(a) * 0.06 * j); q.setFromEuler(geo.userData.flat ? new THREE.Euler(0, a, 0) : new THREE.Euler((r - 0.5) * 0.5 + (j - 1) * 0.25, a, (j - 1) * 0.3)); const s2 = scale * (0.7 + r * 0.6) * (j ? 0.8 : 1); sc.set(s2, s2 * (0.8 + r * 0.5), s2); m4.compose(p, q, sc); im.setMatrixAt(k, m4); col.setHex(colors[(Math.floor(r * 97) + j) % colors.length]); im.setColorAt(k, col); k++; } }
     im.count = k; im.castShadow = false; im.receiveShadow = true; g.add(im); };
   inst(_tuftGeo, tufts, new THREE.MeshStandardMaterial({ roughness: 0.9, flatShading: true }), A.tuft || [0x7fa860], 1);
   inst(_bloomGeo, blooms, new THREE.MeshStandardMaterial({ roughness: 0.6, emissive: 0x222222, flatShading: true }), A.bloom || [0xffffff], 1);
   inst(_pebGeo, pebs, new THREE.MeshStandardMaterial({ roughness: 0.95, flatShading: true }), [0x9a958c, 0x8a857c, 0xb0aaa0], 1);
   E.glassMat = null;
+  E.crackMat = null;
+  if(A.ashen){ // 잿빛 왕좌: 빛나는 갈라진 틈, 검은 재 더미, 타다 남은 숯
+    const cm = new THREE.MeshBasicMaterial({ color: 0xff6a1a, toneMapped: false }); E.crackMat = cm;
+    const cracks = tufts.filter((_, i) => i % 2 === 0).map(([x, y, z, r]) => [x, y + 0.012, z, r]);
+    inst(_crackGeo, cracks, cm, [0xffffff], 1.2);
+    inst(_ashGeo, tufts.filter((_, i) => i % 2 === 1), new THREE.MeshStandardMaterial({ roughness: 1, flatShading: true }), [0x2a2426, 0x3a3234, 0x4a4244], 1.3);
+    inst(_pebGeo, pebs, new THREE.MeshStandardMaterial({ roughness: 0.9, emissive: 0xff4a10, emissiveIntensity: 0.35, flatShading: true }), [0x1a1416, 0x2a2022], 1.3);
+  }
   if(A.glass){ // 거울 숲: 은빛 이끼 방석·유리 꽃·땅에 꽂힌 거울 조각
     const moss = tufts.filter((_, i) => i % 2 === 0).map(([x, y, z, r]) => [x, y + 0.01, z, r]);
     inst(_mossGeo, moss, new THREE.MeshStandardMaterial({ roughness: 0.5, metalness: 0.2, emissive: 0x30384a, flatShading: true }), [0xdce8ee, 0xc8dcdc, 0xeef2f8, 0xbcd4d0], 1.3);
@@ -433,6 +445,7 @@ function boardLife(g, A, tufts, blooms, pebs, minX, maxX, minZ, maxZ){
 }
 export function updateBoardLife(t, dt){
   if(!E.motes || !E.board || !E.board.visible) return;
+  if(E.crackMat) E.crackMat.color.setRGB(1, 0.32 + Math.sin(t * 2.1) * 0.1, 0.05);
   if(E.glassMat) E.glassMat.emissiveIntensity = 0.55 + Math.sin(t * 1.7) * 0.25;
   for(const sp of E.motes){ const u = sp.userData, M = u.M;
     const bz = 1 + (E.blizz || 0) * 4; u.y += M.rise * dt * bz; u.x += M.drift * dt * bz + Math.sin(t * 0.7 + u.ph) * 0.15 * dt; u.z += Math.cos(t * 0.5 + u.ph) * 0.12 * dt;
@@ -567,6 +580,12 @@ function thronePillar(g, x, y, z){ const p = new THREE.Group(); p.position.set(x
   add(new THREE.CylinderGeometry(0.6, 0.35, 0.35, 8), goldM, 3.0); const f = add(new THREE.ConeGeometry(0.4, 0.9, 7), flameM, 3.55); f.castShadow = false; flames.push(f);
   const pl = new THREE.PointLight(0xff8a3a, 6, 8, 1.5); pl.position.y = 3.6; p.add(pl); f.userData.pl = pl; f.userData.ph = Math.random() * 6;
   const r = shadeRing(); p.add(r); }
+const lavaM = new THREE.MeshBasicMaterial({ color: 0xff5a10, toneMapped: false }); const lavaG2 = (() => { const g = new THREE.CircleGeometry(S * 0.9, 6); g.rotateX(-Math.PI / 2); g.rotateY(Math.PI / 6); return g; })();
+const smokes = [];
+function lavaHex(g, x, z, rand){ const m = new THREE.Mesh(lavaG2, lavaM); m.position.set(x, -0.27 + TOP * 0.0 + 0.0, z); m.position.y = -0.45 + TOP + 0.02; g.add(m);
+  const crust = new THREE.Mesh(new THREE.DodecahedronGeometry(0.25, 0), new THREE.MeshStandardMaterial({ color: 0x2a1c1a, roughness: 0.9, flatShading: true })); crust.position.set(x + (rand() - 0.5) * S, m.position.y + 0.04, z + (rand() - 0.5) * S); crust.scale.set(1.4, 0.35, 1); g.add(crust);
+  if(rand() < 0.5){ const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: moteTex(), color: 0x6a5a58, transparent: true, opacity: 0.35, depthWrite: false })); sp.userData = { x, z, y0: m.position.y + 0.3, ph: rand() * 6 }; sp.scale.setScalar(1.6); g.add(sp); smokes.push(sp); }
+  const pl = rand() < 0.3 ? new THREE.PointLight(0xff6a2a, 3, 5, 1.6) : null; if(pl){ pl.position.set(x, m.position.y + 0.6, z); g.add(pl); } }
 const flagG = new THREE.Group(); const flagMap = new Map();
 export function setFlags(list, born){ if(!flagG.parent) E.scene.add(flagG); const want = new Set((list || []).map(h => key(h.q, h.r)));
   for(const [k, o] of flagMap) if(!want.has(k)){ flagG.remove(o); flagMap.delete(k); }
@@ -581,7 +600,7 @@ export function setEmbers(hexes){ if(!emberG.parent) E.scene.add(emberG); while(
   for(const h of hexes || []){ const { x, z } = hexPos(h.q, h.r); const y = hexY(h.q, h.r); const m = new THREE.Mesh(hexGeo, new THREE.MeshBasicMaterial({ color: 0xff6a1a, transparent: true, opacity: 0.5, depthWrite: false })); m.position.set(x, y + 0.05, z); emberG.add(m);
     const l = new THREE.Line(hexLine, new THREE.LineBasicMaterial({ color: 0xffe0b0, transparent: true, opacity: 0.95 })); l.position.set(x, y + 0.07, z); emberG.add(l);
     const b = new THREE.Mesh(new THREE.IcosahedronGeometry(0.22, 0), flameM.clone()); b.position.set(x, y + 5, z); b.userData.drop = y + 5; emberG.add(b); } }
-function updateAsh(t){ for(const f of flames){ const u = f.userData; f.scale.set(1 + Math.sin(t * 9 + u.ph) * 0.1, 1 + Math.sin(t * 7 + u.ph) * 0.2, 1 + Math.cos(t * 8 + u.ph) * 0.1); u.pl.intensity = 5 + Math.sin(t * 11 + u.ph) * 1.2; }
+function updateAsh(t){ lavaM.color.setRGB(1, 0.3 + Math.sin(t * 1.4) * 0.07, 0.04); for(const sp of smokes){ const u = sp.userData; const k = (t * 0.25 + u.ph) % 1; sp.position.set(u.x + Math.sin(t + u.ph) * 0.2, u.y0 + k * 2.2, u.z); sp.material.opacity = 0.35 * (1 - k); sp.scale.setScalar(1 + k * 1.5); } for(const f of flames){ const u = f.userData; f.scale.set(1 + Math.sin(t * 9 + u.ph) * 0.1, 1 + Math.sin(t * 7 + u.ph) * 0.2, 1 + Math.cos(t * 8 + u.ph) * 0.1); u.pl.intensity = 5 + Math.sin(t * 11 + u.ph) * 1.2; }
   shadeM.opacity = 0.08 + (emberG.children.length ? 0.1 + Math.sin(t * 5) * 0.05 : 0);
   for(const o of flagMap.values()){ const u = o.userData; u.segs.forEach((sg, i) => { sg.rotation.y = Math.sin(t * 3.2 - i * 0.8 + u.ph) * 0.3; }); u.tip.rotation.y = t * 2; if(u.pop !== undefined){ u.pop += 0.05; const p = Math.min(1, u.pop); o.scale.setScalar(p + Math.sin(p * Math.PI) * 0.3); if(p >= 1){ delete u.pop; o.scale.setScalar(1); } } }
   for(const c of emberG.children){ if(c.userData.drop !== undefined){ c.position.y = c.userData.drop + Math.sin(t * 4 + c.position.x) * 0.15; c.rotation.y = t * 3; } else c.material.opacity = c.isLine ? 0.6 + Math.sin(t * 7) * 0.35 : 0.38 + Math.sin(t * 7) * 0.15; } }

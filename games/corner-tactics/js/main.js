@@ -386,6 +386,9 @@ async function playOne(e){
       play(v.ch, e.name, { loop: false });
       if(sk && (sk.cd || sk.aoe)) { sfx.skill(); FX.glow(v.ch.obj.position.x, 1.2, v.ch.obj.position.z, v.u.side === 'ally' ? 0x8ec5ff : 0xff8a6a, 2.4, 0.35); }
       else if(sk && sk.proj) sfx.shoot(); else sfx.swing();
+      if(e.sid === 'ashcrown'){ const o = v.ch.obj.position; sfx.ember(); screenFlash('#ffb060', 0.4, 0.4); E.shake = Math.max(E.shake || 0, 0.4); FX.shock(o.x, o.z, S * 2.6, 0xff7a2a, { dur: 0.6 }); FX.shock(o.x, o.z, S * 1.4, 0xffd08a, { dur: 0.45 });
+        for(let i = 0; i < 12; i++){ const a2 = i / 12 * Math.PI * 2, r2 = S * 2.2; FX.pillar(o.x + Math.cos(a2) * r2, o.z + Math.sin(a2) * r2, 0.35, 1.8, i % 2 ? 0xff8a3a : 0xffc060, { dur: 0.55 }); }
+        FX.burst(o.x, o.y + 2.6, o.z, 0xffd08a, 3.2, 0.35); FX.glow(o.x, o.y + 2.4, o.z, 0xffa040, 4, 0.5); }
       const L = clipLen(e.name); await wait(Math.min(L * 0.45, 0.55));
       setTimeout(() => {}, 0);
       timers.push({ at: NOW + Math.max(0.2, L * 0.55), res: () => { if(v.u.alive && v.ch.cur && v.ch.cur.getClip().name === e.name) play(v.ch, 'Idle'); } });
@@ -442,7 +445,7 @@ async function playOne(e){
     case 'crystals': { setCrystals(e.list, e.born); if(e.born){ const p = hexPos(e.born[0].q, e.born[0].r); sfx.crystal(); FX.burst(p.x, hexY(e.born[0].q, e.born[0].r) + 1, p.z, 0xb08cff, 2.4, 0.3); FX.shock(p.x, p.z, 2.4, 0x9a7aff); await wait(0.25); } break; }
     case 'emberWarn': { setEmbers(e.hexes); sfx.warn(); sfx.ember(); await showBanner('🔥 하늘이 붉어져요!', '다음 라운드에 주황 칸으로 불씨 비가 떨어져요. 왕좌 기둥·깃발 곁은 그늘이에요', 1.3); break; }
     case 'emberHit': { setEmbers(null); sfx.ember(); for(const h of e.hexes){ const p = hexPos(h.q, h.r); FX.meteor(p.x, p.z, 0.32, 0xff8a3a); } await wait(0.34); E.shake = 0.55; sfx.rockfall(); for(const h of e.hexes){ const p = hexPos(h.q, h.r); const y = hexY(h.q, h.r); FX.burst(p.x, y + 0.5, p.z, 0xffa040, 2.2, 0.3); FX.shock(p.x, p.z, 1.1, 0xff6a2a); FX.scorch(p.x, p.z, 0.7, 2.2); } screenFlash('#ffb070', 0.3, 0.35); await showBanner('🔥 불씨 비!', '그늘 밖 주황 칸에 불씨가 쏟아졌어요', 0.9); break; }
-    case 'flags': { setFlags(e.list, e.born); if(e.born){ sfx.flag(); for(const h of e.born){ const p = hexPos(h.q, h.r); const y = hexY(h.q, h.r); FX.pillar(p.x, p.z, 0.5, 2.2, 0xffb060, { dur: 0.5 }); FX.shock(p.x, p.z, 2.2, 0xffd08a); FX.burst(p.x, y + 1.6, p.z, 0xffd08a, 2.2, 0.3); } await wait(0.25); } break; }
+    case 'flags': { setFlags(e.list, e.born); if(e.born){ sfx.flag(); for(const h of e.born){ const p = hexPos(h.q, h.r); const y = hexY(h.q, h.r); FX.pillar(p.x, p.z, 0.5, 2.8, 0xffb060, { dur: 0.6 }); FX.shock(p.x, p.z, 2.2, 0xffd08a); FX.shock(p.x, p.z, S * 2.7, 0x8ad8ff, { dur: 0.7 }); FX.burst(p.x, y + 2.6, p.z, 0xffd08a, 2.6, 0.3); FX.shards(p.x, y + 0.3, p.z, 0xffc070, 10, 0.7); E.shake = Math.max(E.shake || 0, 0.25); } await wait(0.25); } break; }
     case 'dripWarn': { setDrip(e.hexes); sfx.warn(); sfx.rumble(); await showBanner('🪨 천장이 흔들려요!', '다음 라운드에 주황 칸으로 종유석이 떨어져요. 수정 곁은 안전해요', 1.3); break; }
     case 'dripHit': { setDrip(null); E.shake = 0.7; sfx.rockfall(); for(const h of e.hexes){ const p = hexPos(h.q, h.r); const y = hexY(h.q, h.r); FX.burst(p.x, y + 0.5, p.z, 0xc8c0e0, 1.8, 0.3); FX.shock(p.x, p.z, 1.1, 0x9a90b8); } await showBanner('🪨 종유석!', '어둠 속 주황 칸에 바위가 떨어졌어요', 0.9); break; }
     case 'snowWarn': { setSnow(e.hexes); sfx.warn(); sfx.blizzard(); await showBanner('🌨️ 눈보라가 몰려와요!', '다음 라운드에 파란 두 줄로 눈보라가 몰아쳐요', 1.3); break; }
