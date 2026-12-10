@@ -1399,20 +1399,20 @@ function upCliff(g, minX, maxX, minZ){ const o = new THREE.Group(); o.position.s
 // 빛바랜 오르골 마을: 칸 구석 받침 위 오르골 상자(뚜껑 열림, 발레 인형), 태엽 칸 3개(금빛 점), 칸 테두리는 감긴 만큼 회색→금빛. 판 뒤 파스텔 집들과 도는 회전목마
 const orgelG = new THREE.Group(); let orgelObjs = []; let carouselO = null;
 const orgBoxM = new THREE.MeshStandardMaterial({ color: 0xd88aa8, roughness: 0.45, flatShading: true }); const orgGoldM = new THREE.MeshStandardMaterial({ color: 0xe8c860, metalness: 0.6, roughness: 0.3 }); const orgPostM = new THREE.MeshStandardMaterial({ color: 0xf4ece4, roughness: 0.6, flatShading: true });
-const WIND_COL = [0x9a9aa8, 0xe8d0a0, 0xf0c060, 0xffd040];
+const WIND_COL = [0xb89ad8, 0xe8c8a0, 0xf0b850, 0xffd040];
 function orgelObj(){ const o = new THREE.Group();
-  const ringM = new THREE.MeshBasicMaterial({ color: 0x9a9aa8, transparent: true, opacity: 0.45, depthWrite: false, toneMapped: false, side: THREE.DoubleSide });
+  const ringM = new THREE.MeshBasicMaterial({ color: 0xb89ad8, transparent: true, opacity: 0.6, depthWrite: false, toneMapped: false, side: THREE.DoubleSide });
   const ring = new THREE.Mesh(new THREE.RingGeometry(S * 1.5, S * 1.72, 6), ringM); ring.rotation.x = -Math.PI / 2; ring.rotation.z = Math.PI / 6; ring.position.y = 0.04; o.add(ring);
   const zoneM = new THREE.MeshBasicMaterial({ color: 0xffd040, transparent: true, opacity: 0, depthWrite: false, toneMapped: false, side: THREE.DoubleSide });
   const zone = new THREE.Mesh(new THREE.RingGeometry(S * 4.6, S * 4.85, 6), zoneM); zone.rotation.x = -Math.PI / 2; zone.rotation.z = Math.PI / 6; zone.position.y = 0.05; o.add(zone);
-  const box = new THREE.Group(); box.position.set(S * 0.46, 0, -S * 0.42); box.scale.setScalar(1.6); o.add(box);
+  const box = new THREE.Group(); box.position.set(S * 0.46, 0, -S * 0.42); box.scale.setScalar(2.1); o.add(box);
   const post = new THREE.Mesh(new THREE.CylinderGeometry(0.14, 0.2, 0.42, 8), orgPostM); post.position.y = 0.21; box.add(post);
   const body = new THREE.Mesh(new THREE.BoxGeometry(0.5, 0.3, 0.36), orgBoxM); body.position.y = 0.57; body.castShadow = true; box.add(body);
   for(const y of [0.42, 0.72]){ const b = new THREE.Mesh(new THREE.BoxGeometry(0.54, 0.035, 0.4), orgGoldM); b.position.y = y; box.add(b); }
   const lid = new THREE.Mesh(new THREE.BoxGeometry(0.5, 0.04, 0.36), orgBoxM); lid.position.set(0, 0.88, -0.17); lid.rotation.x = -1.0; box.add(lid);
   const doll = new THREE.Group(); doll.add(Object.assign(new THREE.Mesh(new THREE.ConeGeometry(0.09, 0.14, 8), new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.5 })), {})); const hd = new THREE.Mesh(new THREE.SphereGeometry(0.04, 6, 5), new THREE.MeshStandardMaterial({ color: 0xf0d0b8 })); hd.position.y = 0.11; doll.add(hd); doll.position.set(0, 0.8, 0.02); box.add(doll);
   const key = new THREE.Group(); const ks = new THREE.Mesh(new THREE.CylinderGeometry(0.025, 0.025, 0.14, 6), orgGoldM); ks.rotation.z = Math.PI / 2; key.add(ks); for(const sd of [-1, 1]){ const r = new THREE.Mesh(new THREE.TorusGeometry(0.065, 0.022, 5, 10), orgGoldM); r.position.set(0.09, sd * 0.065, 0); key.add(r); } key.position.set(0.3, 0.57, 0); box.add(key);
-  const pips = []; for(let i = 0; i < 3; i++){ const m = new THREE.MeshBasicMaterial({ color: 0x6a6a78, toneMapped: false }); const p = new THREE.Mesh(new THREE.SphereGeometry(0.07, 8, 6), m); p.position.set(-0.16 + i * 0.16, 1.18, 0); box.add(p); pips.push(p); }
+  const pips = []; for(let i = 0; i < 3; i++){ const m = new THREE.MeshBasicMaterial({ color: 0x6a6a78, toneMapped: false }); const p = new THREE.Mesh(new THREE.SphereGeometry(0.07, 8, 6), m); p.position.set(-0.16 + i * 0.16, 1.12, 0); box.add(p); pips.push(p); }
   const notes = []; for(let i = 0; i < 6; i++){ const d = new THREE.Sprite(new THREE.SpriteMaterial({ map: noteTex(), color: 0xffe8a0, transparent: true, opacity: 0, depthWrite: false, toneMapped: false })); d.userData = { a: i * 1.05, h: i / 6 }; d.scale.setScalar(0.32); o.add(d); notes.push(d); }
   o.userData = { ringM, zoneM, doll, key, pips, notes, wind: 0, flash: 0 }; return o; }
 let _noteTex = null; function noteTex(){ if(_noteTex) return _noteTex; const c = document.createElement('canvas'); c.width = c.height = 64; const x = c.getContext('2d'); x.font = 'bold 50px sans-serif'; x.textAlign = 'center'; x.textBaseline = 'middle'; x.lineWidth = 5; x.strokeStyle = '#6a3a5a'; x.strokeText('♪', 32, 34); x.fillStyle = '#ffffff'; x.fillText('♪', 32, 34); _noteTex = new THREE.CanvasTexture(c); _noteTex.colorSpace = THREE.SRGBColorSpace; return _noteTex; }
@@ -1423,7 +1423,7 @@ export function setOrgels(list, ev, reset){ if(!orgelG.parent) E.scene.add(orgel
 function updateOrgels(t){ for(const f of orgelObjs){ const u = f.o.userData; if(f.pop !== undefined){ f.pop = Math.min(1, f.pop + 1 / 25); f.o.scale.setScalar(0.2 + 0.8 * f.pop); if(f.pop >= 1) f.pop = undefined; }
     u.flash = Math.max(0, u.flash - 0.012); const w = u.wind;
     u.pips.forEach((p, i) => { p.material.color.setHex(i < w ? 0xffd040 : 0x6a6a78); p.scale.setScalar(i < w ? 1 + Math.sin(t * 4 + i) * 0.12 : 0.85); });
-    u.ringM.color.setHex(WIND_COL[w] || 0x9a9aa8); u.ringM.opacity = 0.4 + w * 0.1 + (w >= 2 ? Math.sin(t * 5) * 0.12 : 0);
+    u.ringM.color.setHex(WIND_COL[w] || 0xb89ad8); u.ringM.opacity = 0.6 + w * 0.1 + (w >= 2 ? Math.sin(t * 5) * 0.12 : 0);
     u.zoneM.opacity = (w >= 2 ? 0.18 + Math.sin(t * 3) * 0.08 : 0) + u.flash * 0.6;
     u.doll.rotation.y += 0.01 + w * 0.02 + u.flash * 0.2; u.key.rotation.x += 0.01 + w * 0.03 + u.flash * 0.3;
     for(const d of u.notes){ const v = d.userData; const h = (v.h + t * 0.4) % 1; d.position.set(S * 0.46 + Math.cos(v.a + t * 0.7) * 0.5, 1.9 + h * 1.8, -S * 0.42 + Math.sin(v.a + t * 0.7) * 0.5); d.material.opacity = (w >= 1 ? 0.25 * w : 0) * (1 - h) + u.flash * (1 - h); } }

@@ -536,7 +536,7 @@ export const HEROES = [
     hp: 58, atk: 15, def: 4, spd: 94, mov: 3, wclass: 'axe', oclass: null, skills: ['stonechop', 'raiseknoll', 'giantbreath'],
     lead: { name: '거인의 숨결', desc: '거인의 숨 피해 1.5배', all: true, knollX: 1.5 },
     bio: '잠든 거인의 등에서 정원을 가꾸며 자랐어요. 거인이 숨 쉴 때마다 솟는 돌기를 심어, 정원을 짓밟는 이들을 튕겨 내요.' },
-  { id: 'gaon', name: '가온', cls: '오르골 지휘자', crest: 'star', role: '태엽 감기·오르골 연주', model: 'Mage', icon: '🎼', look: { hue: 150, sat: 0.7, val: 1.05, skin: 0xf0c8a8, kit: [{ t: 'tophat', c: 0x3a2a4a, c2: 0xe8c860 }, { t: 'musicbox', c: 0xd88aa8, c2: 0xe8c860 }, { t: 'ribbons', c: 0xffd8e8 }] },
+  { id: 'gaon', name: '가온', cls: '오르골 지휘자', crest: 'star', role: '태엽 감기·오르골 연주', model: 'Mage', icon: '🎼', look: { hue: 90, sat: 0.9, val: 0.72, skin: 0xf0c8a8, kit: [{ t: 'tophat', c: 0x3a2a4a, c2: 0xe8c860 }, { t: 'musicbox', c: 0xd88aa8, c2: 0xe8c860 }, { t: 'scarf', c: 0xfff4f0 }] },
     hp: 50, atk: 15, def: 3, spd: 100, mov: 3, wclass: 'staff', oclass: null, skills: ['batonstrike', 'windorgel', 'grandfinale'],
     lead: { name: '맑은 태엽', desc: '오르골 피해 1.5배', all: true, orgelX: 1.5 },
     bio: '태엽이 멈춘 오르골 마을에서 혼자 음악을 지켜 온 지휘자. 오르골 태엽을 감아 다시 노래하게 해요.' },
