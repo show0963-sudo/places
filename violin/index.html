@@ -606,6 +606,8 @@ body:not(.inst-piano) .fx-piano{display:none}body:not(.inst-fret) .fx-fret{displ
 .tod-ax{display:flex;justify-content:space-between;font-size:11px;color:var(--sub);margin-bottom:10px}
 .tod-row{display:flex;align-items:center;gap:10px;padding:7px 0;border-top:1px solid var(--line)}.tod-row b{min-width:44px}.tod-row .grow{flex:1;min-width:0}.tod-row .d{font-weight:700;font-variant-numeric:tabular-nums}.tod-row .d.up{color:#34C759}.tod-row .d.dn{color:#FF9F0A}
 .tod-tip{margin:10px 0 0;line-height:1.5}
+.ew-row{display:flex;align-items:center;gap:10px;padding:9px 0;border-top:1px solid var(--line)}.ew-row:first-of-type{border-top:0}.ew-row .grow{flex:1;min-width:0}.ew-row .q{font-size:12px;color:var(--sub)}.ew-row .w{font-weight:700}
+.ew-pct{font-weight:800;font-variant-numeric:tabular-nums;min-width:44px;text-align:right}.ew-pct.bad{color:#FF453A}.ew-pct.mid{color:#FF9F0A}.ew-row button{flex:none}
 .im-bar{display:flex;height:12px;border-radius:6px;overflow:hidden;background:rgba(120,120,128,.15);margin-top:10px}.im-bar i{display:block;height:100%}.im-bar .ct{background:#34C759}.im-bar .sc{background:#0A84FF}.im-bar .out{background:#FF9500}
 .iv-ans button.ok{background:rgba(52,199,89,.22)!important}.iv-ans button.no{background:rgba(255,59,48,.2)!important}
 .rhy-play{margin:4px 0 10px;padding:14px;border:1px solid var(--line);border-radius:16px;background:var(--bg)}
@@ -884,6 +886,7 @@ body:not(.inst-piano) .fx-piano{display:none}body:not(.inst-fret) .fx-fret{displ
     <div class="row"><select id="etMode" aria-label="방식"><option value="uni">같은 음 맞추기</option><option value="fifth">옆 현과 5도 맞추기</option><option value="alt">번갈아 듣고 맞추기</option></select><button id="etBtn" class="primary">시작</button><span id="etInfo" class="hint"></span></div>
     <div class="tiles" id="etStats" style="margin-top:10px"></div>
   </div>
+  <div class="card ew-card" style="margin-top:12px" id="ewCard" hidden></div>
   <div class="card" style="margin-top:12px" id="earCard">
     <h2>귀 훈련</h2>
     <h3 style="margin:4px 0 4px">음정 구별</h3><p class="hint" data-help="두 음을 차례로 들려줘요. 두 번째 음이 높은지 낮은지 고르면, 맞힐수록 차이를 줄여 내 귀가 몇 센트(¢)까지 구별하는지 재요. 이어폰을 끼면 더 정확해요.">두 번째 음이 높은지 낮은지 골라요. 맞힐수록 차이가 작아져요.</p>
@@ -3742,7 +3745,7 @@ $('#toneBtn').onclick=()=>{if(TONE.on)return toneEnd(false);toneStart()};
 $('#instSel')&&$('#instSel').addEventListener('change',()=>setTimeout(()=>{if(TONE.on)toneEnd(false);toneShow()},0));toneShow();window.__tone=TONE;
 /* ---------- 조율 탭 갈래 고르기: 카드가 많아 조율·소리 / 귀 훈련 / 악보·이론 / 연주 기술로 걸러 보기(settings.tunerGrp). 숨은 카드로 이동하면 자동으로 '전체' ---------- */
 const TG_N={all:'전체',tune:'조율·소리',ear:'귀 훈련',read:'악보·이론',tech:'연주 기술'};
-const TG_MAP={toneCard:'tune',etCard:'tune',careCard:'tune',oscCard:'tune',rngCard:'tune',jiCard:'tune',hbCard:'tune',dsCard:'tune',sclCard:'tune',ladCard:'tech',earCard:'ear',pmCard:'ear',imCard:'ear',ecCard:'ear',rmCard:'ear',rdCard:'ear',mdCard:'ear',cpCard:'ear',nrCard:'read',tmCard:'read',nvCard:'read',svCard:'read',fgCard:'read',fbCard:'read',dynCard:'tech',atkCard:'tech',xcCard:'tech',lgCard:'tech',trlCard:'tech',vibCard:'tech',bowCard:'tech',shCard:'tech',hmCard:'tech'};
+const TG_MAP={toneCard:'tune',etCard:'tune',careCard:'tune',oscCard:'tune',rngCard:'tune',jiCard:'tune',hbCard:'tune',dsCard:'tune',sclCard:'tune',ladCard:'tech',ewCard:'ear',earCard:'ear',pmCard:'ear',imCard:'ear',ecCard:'ear',rmCard:'ear',rdCard:'ear',mdCard:'ear',cpCard:'ear',nrCard:'read',tmCard:'read',nvCard:'read',svCard:'read',fgCard:'read',fbCard:'read',dynCard:'tech',atkCard:'tech',xcCard:'tech',lgCard:'tech',trlCard:'tech',vibCard:'tech',bowCard:'tech',shCard:'tech',hmCard:'tech'};
 function tgCards(){const sec=$('#tab-tuner');if(!sec)return [];return [...sec.children].filter(c=>c.classList.contains('card')&&!c.classList.contains('tuner')&&c.id!=='skCard').map(c=>{let g=TG_MAP[c.id];if(!g){const h=c.querySelector('h2');g=h&&/롱톤/.test(h.textContent)?'tech':'tune'}c.dataset.tg=g;return c})}
 function tgSet(g){if(!TG_N[g])g='all';settings.tunerGrp=g;saveSettings();tgApply()}
 /* 연습 찾기: 카드 제목·작은 제목(h3)·설명 글에 검색어가 있으면 갈래와 상관없이 보여 줘요. Enter면 처음 맞는 곳으로 */
@@ -5345,6 +5348,30 @@ function d3Show(){const box=$('#d3Card');if(!box)return;const h=d3State(),t0=new
   $$('[data-d3]',box).forEach(b=>b.onclick=()=>{const y=L[+b.dataset.d3];if(y)skGo(y.x)})}
 window.__d3={pick:d3Pick,show:d3Show};
 function skGo(x){const go=()=>{const e=$(x.el);if(!e)return;const c=e.closest('.card')||e;c.scrollIntoView({behavior:'smooth',block:'start'});c.classList.add('sk-flash');setTimeout(()=>c.classList.remove('sk-flash'),1400)};if(x.tab!=='tuner')switchTab(x.tab);setTimeout(go,x.tab!=='tuner'?250:0)}
+/* ---------- 귀 훈련 약점 모음: 퀴즈마다 정답률이 가장 낮은 것(3번+)이나 가장 자주 헷갈린 짝(2번+)을 한곳에. 누르면 그 퀴즈로 */
+function ewData(){const R=[],ks=k=>k==='s0'?'조표 없음':(k[0]==='s'?'♯':'♭')+k.slice(1)+'개';
+  const acc=(key,q,el,name,tab='tuner')=>{const h=LS.get(key,{})||{},A=h.acc||h.pc||{};let w=null;for(const [k,v] of Object.entries(A)){if(!v||v[1]<3)continue;const r=v[0]/v[1];if(r<.9&&(!w||r<w.r))w={k,r,n:v[1]}}
+    if(w)R.push({q,el,tab,w:name(w.k),r:w.r,n:w.n})};
+  const conf=(key,q,el,name)=>{const C=(LS.get(key,{})||{}).conf||{};let w=null;for(const [k,v] of Object.entries(C))if(v>=2&&(!w||v>w.v))w={k,v};
+    if(w){const [a,b]=w.k.split('>');R.push({q,el,tab:'tuner',w:`${name(a)} → ${name(b)}`,v:w.v})}};
+  acc('earCh','화음 맞히기','#chPlay',k=>CHD[k]?CHD[k][0]:k);
+  acc('earIv','음정 이름 맞히기','#ivPlay',k=>{const x=IVN.find(i=>String(i[0])===String(k));return x?x[1]:k});
+  acc('abs','음 이름 기억','#apPlay',k=>NN[+k]||k);
+  acc('ks','조표 맞히기','#ksPlay',ks);
+  acc('mtr','박자 맞히기','#mtrCard',k=>k+'박자','metro');
+  conf('scq','음계 종류 맞히기','#sqPlay',k=>SQ_T[k]?SQ_T[k][0]:k);
+  conf('prog','화음 진행 맞히기','#pgPlay',k=>k);
+  conf('cad','끝맺음 맞히기','#cdPlay',k=>CD_T[k]?CD_T[k].n:k);
+  return R.sort((a,b)=>(a.r??.95)-(b.r??.95)||(b.v||0)-(a.v||0))}
+function ewGo(x){const e=$(x.el);if(!e)return;let t=e;if(e.classList.contains('ear-play')){let p=e.previousElementSibling;while(p&&p.tagName!=='H3')p=p.previousElementSibling;if(p)t=p}
+  const go=()=>{scrollTo({top:t.getBoundingClientRect().top+scrollY-130,behavior:'smooth'});const c=t.tagName==='H3'?t:(t.closest('.card')||t);c.classList.add('sk-flash');setTimeout(()=>c.classList.remove('sk-flash'),1400)};
+  if(x.tab!=='tuner')switchTab(x.tab);else{const qi=$('#tgQ');if(qi)qi.value='';if(typeof tgSet==='function'&&settings.tunerGrp&&settings.tunerGrp!=='all'&&settings.tunerGrp!=='ear')tgSet('ear')}setTimeout(go,x.tab!=='tuner'?250:30)}
+function ewShow(){const box=$('#ewCard');if(!box)return;const R=ewData();if(!R.length){box.hidden=true;return}box.hidden=false;
+  box.innerHTML=`<div class="card-head"><h2>귀 훈련 약점 모음</h2><span class="hint">퀴즈 ${R.length}가지에서 모았어요</span></div>
+    ${R.slice(0,6).map((x,i)=>`<div class="ew-row"><div class="grow"><div class="q">${x.q}</div><div class="w">${esc(x.w)}</div></div>${x.r!=null?`<span class="ew-pct ${x.r<.5?'bad':x.r<.75?'mid':''}" title="${x.n}번 중">${Math.round(x.r*100)}%</span>`:`<span class="hint" style="margin:0;white-space:nowrap">${x.v}번 헷갈림</span>`}<button data-ew="${i}">연습 ›</button></div>`).join('')}
+    <p class="hint" style="margin:8px 0 0">정답률은 3번 넘게 나온 것만, 헷갈림은 같은 실수를 2번 넘게 한 것만 셌어요. 화음·음정 맞히기는 "약한 … 더 자주"를 켜면 이 항목이 더 자주 나와요.</p>`;
+  $$('[data-ew]',box).forEach(b=>b.onclick=()=>ewGo(R[+b.dataset.ew]))}
+window.__ew={ewData,ewShow};
 function skShow(){const box=$('#skCard');if(!box)return;const tech=settings.skView==='tech',earV=settings.skView==='ear',L=skList().map(x=>({...x,v:x.f(),last:x.t()})),n=L.length,R=72,cx=100,cy=100;
   const pt=(i,r)=>[cx+Math.sin(i/n*2*Math.PI)*r,cy-Math.cos(i/n*2*Math.PI)*r];
   let g='';for(const f of[.25,.5,.75,1])g+=`<polygon points="${L.map((_,i)=>pt(i,R*f).map(v=>v.toFixed(1)).join(',')).join(' ')}" fill="none" stroke="currentColor" opacity=".15"/>`;
@@ -5358,7 +5385,7 @@ function skShow(){const box=$('#skCard');if(!box)return;const tech=settings.skVi
     <div class="sk-wrap"><svg class="sk-svg" viewBox="-22 0 244 200" role="img" aria-label="기초 실력 레이더">${g}<polygon points="${poly}" fill="rgba(0,122,255,.28)" stroke="#007AFF" stroke-width="2"/>${L.map((x,i)=>{const[a,b]=pt(i,R*(x.v||0)/100);return x.v!=null?`<circle cx="${a.toFixed(1)}" cy="${b.toFixed(1)}" r="3" fill="#007AFF"/>`:''}).join('')}</svg>
     <div class="sk-list">${L.map((x,i)=>`<button class="sk-row" data-sk="${i}"><span>${x.n}</span><i><b style="width:${x.v||0}%"></b></i><em>${x.v==null?'–':x.v}</em></button>`).join('')}</div></div>
     <div class="sk-rec"><span>오늘은 <b>${rec.n}</b> 어때요? ${rec.v==null?'아직 한 번도 안 해 봤어요.':rec===L.reduce((m,x)=>x.v!=null&&x.v<(m.v??101)?x:m,{})?`가장 낮은 칸(${rec.v}점)이에요.`:''}${days!=null&&days>=3?` ${days}일 전에 마지막으로 했어요.`:''}</span><button class="primary" id="skGo">하러 가기</button></div>${skGrowHtml(L)}`;
-  $$('[data-sk]',box).forEach(b=>b.onclick=()=>skGo(L[+b.dataset.sk]));const si=$('#skImg',box);si&&(si.onclick=()=>skShare(L,tech?'소리·기술 지도':earV?'듣기·받아쓰기 지도':'기초 실력 지도'));$$('[data-skv]',box).forEach(b=>b.onclick=()=>{settings.skView=b.dataset.skv;saveSettings();skShow()});$('#skGo',box).onclick=()=>skGo(rec);try{d3Show()}catch(e){}}
+  $$('[data-sk]',box).forEach(b=>b.onclick=()=>skGo(L[+b.dataset.sk]));const si=$('#skImg',box);si&&(si.onclick=()=>skShare(L,tech?'소리·기술 지도':earV?'듣기·받아쓰기 지도':'기초 실력 지도'));$$('[data-skv]',box).forEach(b=>b.onclick=()=>{settings.skView=b.dataset.skv;saveSettings();skShow()});$('#skGo',box).onclick=()=>skGo(rec);try{d3Show()}catch(e){}try{ewShow()}catch(e){console.warn('ew',e)}}
 /* ---------- 실력 성장: 주마다(월요일 기준) 모든 실력 칸 점수를 vp.skSnap {월요일:{k:점수}}에 모아 두고 4주 전과 비교, 이미지로 저장 ---------- */
 function skMon(d=new Date()){const x=new Date(d);x.setHours(0,0,0,0);x.setDate(x.getDate()-((x.getDay()+6)%7));return todayKey(x)}
 function skNow(){const o={};[...SK,...SK_TECH,...SK_EAR].forEach(x=>{if(o[x.k]!=null)return;try{const v=x.f();if(v!=null)o[x.k]=v}catch(e){}});return o}
