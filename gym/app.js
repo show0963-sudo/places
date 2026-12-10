@@ -985,6 +985,7 @@ function renderSport(){
       <button class="btn primary sm" id="spRec">${ico('plus')}기록하기</button></div>
       <div class="row sp-days" style="margin-top:12px"><span class="small muted">연습 요일 ${tip('고른 요일에는 "오늘 운동하기"에 이 종목 카메라 연습이 함께 들어가고, 누크 OS 일정에도 보여요.')}</span><div class="chips">${[1,2,3,4,5,6,0].map(d => `<button class="chip sm ${((settings.sportPlan||{})[sp.k]||[]).includes(d)?'on':''}" data-spday="${d}">${WD[d]}</button>`).join('')}</div></div>
       <div class="stats" style="margin-top:14px">${stats.map(([n,val]) => `<div class="stat"><small>${esc(n)}</small><b>${esc(val)}</b></div>`).join('')}</div></div>
+    ${sp.k==='run'?runCardHtml():''}
     <div class="card"><h2>카메라 자세 분석 ${tip('폰을 세워 두고 평소처럼 하면 관절을 찾아 한 번 한 번을 자동으로 잡아요. 슬로모션으로 다시 보고, 기준으로 정한 클립과 나란히 전후를 비교해요. 영상은 이 기기 밖으로 나가지 않아요.')}</h2>
       ${sp.hand?`<div class="row" style="margin:0 0 10px"><span class="small muted">주로 쓰는 손</span><div class="seg" id="spHand">${[['R','오른손'],['L','왼손']].map(([k,n]) => `<button data-h="${k}" class="${settings.hand===k?'on':''}">${n}</button>`).join('')}</div></div>`:''}
       <div class="drills">${sp.drills.map(d => { const b=getBase(d.k), cs=camOf(sp.k, d.k), last=cs[cs.length-1], bestM=cs.filter(c => c.date.slice(0,7)===spMonth()).reduce((m,c) => Math.max(m, c.best||c.score), 0);
@@ -1007,7 +1008,7 @@ function renderSport(){
       <div id="spRkBody" style="margin-top:12px"><p class="sub">불러오는 중이에요</p></div></div>
   </div></div>`;
   $$('[data-sp]',v).forEach(b => b.onclick = () => { settings.sport=b.dataset.sp; saveSettings(); renderSport(); });
-  $('#spEdit',v).onclick = editSports;
+  $('#spEdit',v).onclick = editSports; if(sp.k==='run') bindRun(v);
   $$('[data-spday]',v).forEach(b => b.onclick = () => { const d=+b.dataset.spday, pl=settings.sportPlan=settings.sportPlan||{}, cur=pl[sp.k]||[]; pl[sp.k]=cur.includes(d)?cur.filter(x => x!==d):[...cur, d].sort(); if(!pl[sp.k].length) delete pl[sp.k]; saveSettings(); renderSport(); });
   $('#spRec',v).onclick = () => recordSport(sp);
   $$('[data-h]',v).forEach(b => b.onclick = () => { settings.hand=b.dataset.h; saveSettings(); renderSport(); });
@@ -1321,6 +1322,33 @@ function rhrSheet(){ const st={taps:[], t0:0, iv:null, dur:20};
     $('#hrX',sh).onclick=() => { clearInterval(st.iv); closeSheet(); };
     $('#hrOk',sh).onclick=() => { const v=Math.round(+$('#hrNum',sh).value||calc()||0); if(!(v>=35&&v<=130)) return toast('35~130 사이로 재거나 적어 주세요'); clearInterval(st.iv); rhrSave(v); closeSheet(); renderRecord(); gymBadges(); toast(`쉬는 심박 ${v}회를 적었어요`); }; }); }
 function bindRhr(v){ const b=$('#hrAdd',v); if(b) b.onclick=rhrSheet; }
+
+/* ---------- 러닝: 최근 8주 가장 좋은 달리기로 기록 예측(리겔 공식 T2=T1×(D2/D1)^1.06)·훈련 페이스·8주 거리·페이스 계산기 ---------- */
+const RUN_D=[[5,'5km'],[10,'10km'],[21.0975,'하프'],[42.195,'풀코스']];
+const hms=sec => { sec=Math.round(sec); const h=Math.floor(sec/3600), m=Math.floor(sec%3600/60), x=sec%60; return h?`${h}:${pad(m)}:${pad(x)}`:`${m}:${pad(x)}`; };
+function runBase(){ const t=today(), L=spLogs('run').filter(l => l.date>addDays(t,-56) && +(l.sp||{}).dist>=1.5 && l.dur>0);
+  let best=null; L.forEach(l => { const d=+l.sp.dist, T=l.dur*60, t5=T*Math.pow(5/d,1.06); if(!best||t5<best.t5) best={d, T, t5, date:l.date}; }); return best; }
+function runCardHtml(){ const b=runBase(), t=today(), wk=[]; for(let i=7;i>=0;i--){ const st=addDays(t,-((parseYmd(t).getDay()+6)%7)-i*7), en=addDays(st,6); wk.push({st, km:spLogs('run').filter(l => l.date>=st&&l.date<=en).reduce((a,l) => a+(+(l.sp||{}).dist||0),0)}); }
+  const mx=Math.max(5,...wk.map(w => w.km)), p5=b?b.t5/5:0, p10=b?b.t5*Math.pow(2,1.06)/10:0;
+  const zones=b?[['쉬운 달리기','대화할 수 있는 빠르기',p5+60,p5+90],['템포','조금 힘든, 20~30분 버틸 빠르기',p10+5,p10+15],['인터벌','400m~1km 빠르게',p5-10,p5-3]]:[];
+  return `<div class="card run-card"><h2>기록 예측과 훈련 페이스 ${tip('최근 8주 달리기 중 가장 좋은 기록으로 다른 거리 기록을 어림해요(리겔 공식). 그 거리를 위해 훈련했을 때 기준이라, 먼 거리일수록 실제보다 빠르게 나올 수 있어요.')}</h2>
+    ${b?`<p class="small muted" style="margin:0 0 8px">기준: ${fmtDay(b.date)} ${b.d}km ${hms(b.T)} (${paceTxt(b.T/b.d)}/km)</p>
+      <div class="run-pr">${RUN_D.map(([d,n]) => { const T=b.T*Math.pow(d/b.d,1.06); return `<div><small>${n}</small><b>${hms(T)}</b><span>${paceTxt(T/d)}/km</span></div>`; }).join('')}</div>
+      <div class="run-z">${zones.map(z => `<div class="run-zr"><b>${z[0]}</b><small>${z[1]}</small><span>${paceTxt(z[2])}~${paceTxt(z[3])}<em>/km</em></span></div>`).join('')}</div>`
+      :'<p class="small muted" style="margin:0 0 8px">1.5km 넘게 달리고 거리와 시간을 기록하면 5km·10km·하프·풀코스 예상 기록과 훈련 빠르기를 알려 줘요.</p>'}
+    <div class="small muted" style="margin:12px 0 6px">주마다 달린 거리</div>
+    <div class="run-wk">${wk.map((w,i) => `<div data-tip="${parseYmd(w.st).getMonth()+1}/${parseYmd(w.st).getDate()} 주: ${Math.round(w.km*10)/10}km"><i style="height:${Math.max(2,w.km/mx*100)}%" class="${i===7?'now':''}"></i><small>${i===7?'이번 주':Math.round(w.km)||''}</small></div>`).join('')}</div>
+    <details class="run-calc"><summary>${ico('timer')}페이스 계산기</summary>
+      <div class="run-cf"><label class="f"><span class="lt">거리</span><select id="rcD">${[[5,'5km'],[10,'10km'],[21.0975,'하프'],[42.195,'풀코스'],[0,'직접(km)']].map(([d,n]) => `<option value="${d}">${n}</option>`).join('')}</select></label>
+        <label class="f" id="rcKmW" hidden><span class="lt">km</span><input id="rcKm" type="number" inputmode="decimal" step="0.1" min="0.4" max="100" value="3"></label>
+        <label class="f"><span class="lt">목표 시간 (시:분:초 또는 분:초)</span><input id="rcT" type="text" inputmode="numeric" placeholder="${b?hms(b.t5):'30:00'}" value="${b?hms(b.t5):'30:00'}"></label></div>
+      <p class="run-out" id="rcOut"></p></details></div>`; }
+function bindRun(v){ const out=$('#rcOut',v); if(!out) return;
+  const calc=() => { const sel=+$('#rcD',v).value; $('#rcKmW',v).hidden=sel!==0; const d=sel||+$('#rcKm',v).value; const p=$('#rcT',v).value.trim().split(':').map(Number);
+    if(!(d>0)||p.some(x => !isFinite(x))||!p.length||p.length>3){ out.textContent='시간을 30:00이나 1:45:00처럼 적어 주세요'; return; }
+    const T=p.reduce((a,x) => a*60+x,0); if(!(T>0)){ out.textContent=''; return; } const pc=T/d, kmh=d/(T/3600);
+    out.innerHTML=`1km마다 <b>${paceTxt(pc)}</b> · 러닝머신 <b>${kmh.toFixed(1)}km/h</b> · 400m ${paceTxt(pc*.4)}${d>=10?` · 5km 지점 ${hms(pc*5)}`:''}`; };
+  ['#rcD','#rcKm','#rcT'].forEach(q => $(q,v).addEventListener('input', calc)); calc(); }
 /* ---------- 몸 변화 사진: IndexedDB(gym-photos)에만 저장, 긴 변 1000px JPEG로 줄여요. 처음↔최근 밀어서 비교 ---------- */
 const PH={db:null};
 function phDb(){ if(PH.db) return Promise.resolve(PH.db); return new Promise((ok, no) => { const r=indexedDB.open('gym-photos', 1); r.onupgradeneeded=() => r.result.createObjectStore('p', {keyPath:'id'}); r.onsuccess=() => { PH.db=r.result; ok(PH.db); }; r.onerror=() => no(r.error); }); }
