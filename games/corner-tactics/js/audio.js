@@ -101,6 +101,8 @@ export const sfx = {
   wave(){ noise(0.9, { vol: 0.18, freq: 600, type: 'lowpass', slide: 2 }); noise(0.6, { vol: 0.08, freq: 2400, at: 0.3 }); },
   gear(){ for(let i = 0; i < 4; i++){ noise(0.05, { vol: 0.16, freq: 2600 - i * 200, q: 3, at: i * 0.11 }); tone(380 - i * 30, 0.06, { type: 'square', vol: 0.04, at: i * 0.11 }); } thump(110, 0.25, 0.25, 0.42); },
   tick(){ noise(0.04, { vol: 0.12, freq: 3200, q: 4 }); tone(1200, 0.04, { type: 'square', vol: 0.03, at: 0.25 }); noise(0.04, { vol: 0.1, freq: 2600, q: 4, at: 0.25 }); },
+  coral(){ tone(660, 0.3, { type: 'sine', vol: 0.04 }); tone(990, 0.4, { type: 'sine', vol: 0.03, at: 0.08 }); noise(0.3, { vol: 0.025, freq: 900, type: 'lowpass' }); },
+  trench(){ tone(110, 0.9, { type: 'sawtooth', vol: 0.05 }); noise(0.9, { vol: 0.07, freq: 400, type: 'lowpass', slide: 0.5 }); },
   dial(){ for(let i = 0; i < 3; i++) tone(880 - i * 110, 0.18, { type: 'triangle', vol: 0.035, at: i * 0.09 }); noise(0.15, { vol: 0.02, freq: 3000, q: 2 }); },
   noon(){ tone(523, 0.8, { type: 'sine', vol: 0.05 }); tone(784, 0.8, { type: 'sine', vol: 0.04, at: 0.12 }); tone(1046, 1.0, { type: 'triangle', vol: 0.035, at: 0.24 }); },
   flies(){ for(let i = 0; i < 5; i++) tone(1400 + i * 180, 0.12, { type: 'sine', vol: 0.025, at: i * 0.05 }); },

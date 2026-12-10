@@ -240,7 +240,7 @@ export function buildWorld(act, maps, art){
       const pool = new THREE.Mesh(new THREE.CircleGeometry(1.3, 20), new THREE.MeshBasicMaterial({ color: 0x8ad8ff, transparent: true, opacity: 0.5, depthWrite: false })); pool.rotation.x = -Math.PI / 2; pool.position.set(2.2, 0.05, 1.2); gg.add(pool);
       gg.position.set(spot.x, TOPY, spot.z); g.add(gg); W.glassspire = { pool }; }
   }
-  W.dlh = null; W.lcf = []; W.wil = []; W.sund = null;
+  W.dlh = null; W.lcf = []; W.wil = []; W.sund = null; W.tlh = null;
   if(act === 32){ // 꿈꾸는 등대 섬: 길에서 먼 곳에 줄무늬 등대, 꼭대기 빛이 빙글빙글 돌아요
     const spot = tiles.filter(t => !t.edge && t.c >= 6 && t.c <= COLS - 11 && t.r >= 4 && t.r <= ROWS - 5 && (t.kind === 'grass' || t.kind === 'meadow') && !nodes.some(n => Math.abs(n.c - t.c) + Math.abs(n.r - t.r) <= 1)).sort((a, b) => b.dd - a.dd)[0];
     if(spot){ spot.kind = 'built'; const gg = new THREE.Group(); const wh = new THREE.MeshStandardMaterial({ color: 0xf4eef4, roughness: 0.7, flatShading: true }); const rd = new THREE.MeshStandardMaterial({ color: 0xc86a8a, roughness: 0.7, flatShading: true });
@@ -275,6 +275,15 @@ export function buildWorld(act, maps, art){
       const shadow = new THREE.Mesh(new THREE.PlaneGeometry(1.2, 0.16), new THREE.MeshBasicMaterial({ color: 0x2a2040, transparent: true, opacity: 0.45, depthWrite: false })); shadow.geometry.translate(0.6, 0, 0); shadow.rotation.x = -Math.PI / 2; const sg = new THREE.Group(); sg.position.y = 0.47; sg.add(shadow); gg.add(sg);
       for(const [cx, cz, sc] of [[-1.8, 0.8, 0.6], [1.7, -0.9, 0.5], [0.4, 1.9, 0.55]]){ const c = new THREE.Mesh(new THREE.IcosahedronGeometry(sc, 1), new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.95, emissive: 0xffe8d0, emissiveIntensity: 0.2, flatShading: true })); c.position.set(cx, 0.3, cz); c.scale.y = 0.6; gg.add(c); }
       gg.position.set(spot.x, TOPY, spot.z); g.add(gg); W.sund = sg; }
+  }
+  if(act === 36){ // 산호 등대 해구: 길에서 먼 곳에 산호에 덮인 기울어진 등대, 빛이 돌아요
+    const spot = tiles.filter(t => !t.edge && t.c >= 6 && t.c <= COLS - 11 && t.r >= 4 && t.r <= ROWS - 5 && (t.kind === 'grass' || t.kind === 'meadow') && !nodes.some(n => Math.abs(n.c - t.c) + Math.abs(n.r - t.r) <= 1)).sort((a, b) => b.dd - a.dd)[0];
+    if(spot){ spot.kind = 'built'; const gg = new THREE.Group(); const wl = new THREE.MeshStandardMaterial({ color: 0xece4d8, roughness: 0.8, flatShading: true }); const rd = new THREE.MeshStandardMaterial({ color: 0xc85a5a, roughness: 0.8, flatShading: true });
+      for(let i = 0; i < 3; i++){ const sg = new THREE.Mesh(new THREE.CylinderGeometry(0.55 - i * 0.08, 0.62 - i * 0.08, 0.9, 10), i % 2 ? rd : wl); sg.position.y = 0.45 + i * 0.9; gg.add(sg); }
+      const lamp = new THREE.Mesh(new THREE.SphereGeometry(0.3, 12, 8), new THREE.MeshBasicMaterial({ color: 0xfff0c0 })); lamp.position.y = 2.95; gg.add(lamp); const cap = new THREE.Mesh(new THREE.ConeGeometry(0.45, 0.5, 10), rd); cap.position.y = 3.35; gg.add(cap);
+      const bm = new THREE.Group(); bm.position.y = 2.95; const cone = new THREE.Mesh(new THREE.ConeGeometry(0.6, 3.2, 12, 1, true), new THREE.MeshBasicMaterial({ color: 0xfff0c0, transparent: true, opacity: 0.18, depthWrite: false, side: THREE.DoubleSide })); cone.rotation.z = Math.PI / 2; cone.position.x = 1.6; bm.add(cone); gg.add(bm);
+      for(const [cx, cz, h, col] of [[-0.9, 0.5, 1.1, 0xff7a9a], [0.8, 0.6, 0.9, 0xffb070], [0.2, -0.9, 1.0, 0xc89aff], [-0.5, -0.7, 0.7, 0x7ae0ff]]){ const m = new THREE.MeshStandardMaterial({ color: col, roughness: 0.55, emissive: col, emissiveIntensity: 0.2 }); const st = new THREE.Mesh(new THREE.CylinderGeometry(0.06, 0.12, h, 5), m); st.position.set(cx, h / 2, cz); gg.add(st); for(const s2 of [-1, 1]){ const br = new THREE.Mesh(new THREE.CylinderGeometry(0.04, 0.06, h * 0.5, 5), m); br.position.set(cx + s2 * 0.12, h * 0.6, cz); br.rotation.z = -s2 * 0.6; gg.add(br); } }
+      gg.position.set(spot.x, TOPY, spot.z); gg.rotation.z = 0.06; g.add(gg); W.tlh = bm; }
   }
   W.obs = null;
   if(act === 31){ // 유성우 천문대: 길에서 먼 곳에 둥근 돔 천문대, 위로 별똥별이 지나가요
@@ -535,6 +544,7 @@ export function updateWorld(dt, sideW, botFrac = 0){
   if(W.dlh) W.dlh.beam.rotation.y = W.t * 0.8;
   for(const f of W.lcf) f.rotation.y = Math.sin(W.t * 3 + f.userData.ph) * 0.4;
   if(W.sund) W.sund.rotation.y = -W.t * 0.25;
+  if(W.tlh) W.tlh.rotation.y = W.t * 0.6;
   for(const d of W.wil) d.material.opacity = Math.max(0, Math.sin(W.t * d.userData.sp + d.userData.ph));
   if(W.obs){ W.obs.dome.rotation.y = Math.sin(W.t * 0.3) * 0.8; for(const S2 of W.obs.streaks){ S2.k += 0.012; if(S2.k > 1) S2.k = -0.6 - Math.random(); const k = Math.max(0, S2.k); S2.m.position.set(-3 + k * 6, 5 - k * 2.5, -1.5); S2.m.material.opacity = S2.k < 0 ? 0 : Math.sin(k * Math.PI) * 0.9; } }
   if(W.aurora) for(const R of W.aurora.ribbons){ const pa = R.rb.geometry.attributes.position; for(let i = 0; i < pa.count; i++){ const x = R.base[i * 3]; pa.array[i * 3 + 2] = R.base[i * 3 + 2] + Math.sin(x * 0.8 + W.t * 1.2 + R.ph) * 0.6; pa.array[i * 3 + 1] = R.base[i * 3 + 1] + Math.sin(x * 0.5 + W.t * 0.7 + R.ph) * 0.25; } pa.needsUpdate = true; R.rb.material.opacity = 0.5 + Math.sin(W.t * 0.9 + R.ph) * 0.15; }
