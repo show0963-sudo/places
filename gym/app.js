@@ -118,15 +118,22 @@ function rx(e){ // 세트와 목표
   return {sets, target:g.reps[1], lo:g.reps[0], unit:'회'};
 }
 const exMin = (e, r) => e.u==='min' ? r.target : r.sets*((e.u==='sec'?r.target:r.target*3.2)+(e.p==='mob'?10:G().rest))/60;
+/* 아픈 곳 피하기(settings.pain ['knee'|'back'|'shoulder'|'wrist']): 그 관절에 부담 큰 동작은 계획·서킷·부위 운동에서 빼요 */
+const JOINT={knee:['squat','lunge','bulgarian','goblet','squatbb','smithsq','legext','burpee','jack'], back:['deadlift','rdl','kbswing','bbrow','squatbb','superman','legraise','burpee'],
+  shoulder:['ohp','dbpress','lateral','pullup','negpull','benchbb','triext','burpee'], wrist:['pushup','kneepush','plank','sideplank','climber','burpee','bbcurl']};
+const JN={knee:'무릎', back:'허리', shoulder:'어깨', wrist:'손목'};
+const PAIN_ALT={squat:['hinge','lunge'], lunge:['hinge','squat'], hinge:['lunge','squat'], shoulder:['push','pull'], push:['shoulder','arm'], pull:['arm'], core:['core']};
+const painSet = () => (settings.pain||[]).filter(j => JOINT[j]);
+const hurts = k => painSet().some(j => JOINT[j].includes(k));
 function pickEx(slot, used, seed){
   const tier=settings.tier, beg=settings.level==='beg';
-  const c=D.EX.filter(e => e.p===slot && e.t<=tier && !used.has(e.k)).map(e => ({e, s:e.t*2 + (e.easy?(beg?3:-3):0) + (beg&&e.k==='pullup'?-2:0) + (e.u==='min'?1:0)}));
+  const c=D.EX.filter(e => e.p===slot && e.t<=tier && !used.has(e.k) && !hurts(e.k)).map(e => ({e, s:e.t*2 + (e.easy?(beg?3:-3):0) + (beg&&e.k==='pullup'?-2:0) + (e.u==='min'?1:0)}));
   if(!c.length) return null; c.sort((a,b) => b.s-a.s); const top=c.filter(x => x.s>=c[0].s-1);
   return top[seed % top.length].e;
 }
 function buildPlan(type, date=today()){
   const day=D.DAYS[type]||D.DAYS.full, g=G(), used=new Set(), seed=parseInt(isoWeek(date).slice(5),10)+(type.length);
-  let list=[]; day.slots.forEach((sl,i) => { const sw=S.swaps[date+':'+i]; const e=(sw&&EXK[sw]&&!used.has(sw))?EXK[sw]:pickEx(sl, used, seed+i); if(e){ used.add(e.k); list.push({k:e.k, slot:sl, i}); } });
+  let list=[]; day.slots.forEach((sl,i) => { const sw=S.swaps[date+':'+i]; let e=(sw&&EXK[sw]&&!used.has(sw)&&!hurts(sw))?EXK[sw]:pickEx(sl, used, seed+i); if(!e && painSet().length){ for(const a of (PAIN_ALT[sl]||[])){ e=pickEx(a, used, seed+i); if(e) break; } } if(e){ used.add(e.k); list.push({k:e.k, slot:sl, i}); } });
   if(type!=='mob' && type!=='cardio' && g.cardio){ const e=pickEx('cardio', used, seed); if(e){ used.add(e.k); list.push({k:e.k, slot:'cardio', i:90, fin:1}); } }
   if(g.mob && type!=='mob'){ [0,1].forEach(j => { const e=pickEx('mob', used, seed+j); if(e){ used.add(e.k); list.push({k:e.k, slot:'mob', i:95+j}); } }); }
   // 정한 시간에 맞추기: 뒤에서부터 빼되 첫 두 동작은 남겨요
@@ -182,6 +189,7 @@ function renderToday(){
       <div class="spread"><h2>${type?'오늘의 운동':'가벼운 스트레칭'} ${tip(`목표 "${G().n}", 수준 "${lvl().n}", 기구 "${tierName()}", 운동 시간 ${settings.minutes}분에 맞춰 골랐어요. 같은 주에는 같은 동작이 나오고, 지난번 기록을 보고 무게를 조금씩 올려 드려요.`)}</h2><span class="tag acc">${plan.min}분</span></div>
       ${condHtml()}
       ${sleepHtml()}
+      ${painHtml()}
       ${type?tminHtml(plan):''}
       ${loadTodayLine()}
       ${done.length?`<p class="small" style="margin:0 0 10px;color:var(--ok)">${ico('check')} 오늘 ${done.length}번 운동했어요. 더 해도 좋아요.</p>`:''}
@@ -249,6 +257,7 @@ function bindRoutines(v, plan){
 }
 function bindPlanButtons(v){
   $$('[data-tmin]',v).forEach(b => b.onclick = () => { const T=LS.get('tmin',{}), n=+b.dataset.tmin, t=today(); Object.keys(T).forEach(d => { if(d<t) delete T[d]; }); if(!n||T[t]===n) delete T[t]; else T[t]=n; LS.set('tmin', T); if(n) LS.set('tminN', (LS.get('tminN',0)||0)+1); renderToday(); });
+  $$('[data-pain]',v).forEach(b => b.onclick = () => { const j=b.dataset.pain, P=new Set(painSet()); if(P.has(j)) P.delete(j); else P.add(j); settings.pain=[...P]; saveSettings(); if(P.has(j)) LS.set('painN', (LS.get('painN',0)||0)+1); toast(P.has(j)?`${JN[j]}에 부담 큰 동작을 뺐어요`:`${JN[j]} 피하기를 풀었어요`); renderToday(); });
   $$('[data-sleep]',v).forEach(b => b.onclick = () => { const Z=LS.get('sleep',{}), n=+b.dataset.sleep, t=today(); if(Z[t]===n) delete Z[t]; else Z[t]=n; LS.set('sleep', Z); renderToday(); });
   $$('[data-sleeplite]',v).forEach(b => b.onclick = () => { const C=LS.get('cond',{}); C[today()]=1; LS.set('cond', C); toast('오늘은 가볍게 하는 날로 바꿨어요'); renderToday(); });
   $$('[data-cond]',v).forEach(b => b.onclick = () => { const C=LS.get('cond',{}), n=+b.dataset.cond; if(C[today()]===n) delete C[today()]; else C[today()]=n; LS.set('cond', C); renderToday(); });
@@ -457,7 +466,7 @@ let ivState=null;
 const emomReps = e => e.u==='sec' ? Math.min(40, r0(e)) : Math.max(6, Math.min(15, Math.round(r0(e)*.8)));
 const emomLab = e => `${e.n} ${emomReps(e)}${e.u==='sec'?'초':'회'}`;
 function emomCands(){ const order=['legs','chest','core','glute','back','shoulder','arm','cardio'];
-  return D.EX.filter(e => !e.w && e.t<=settings.tier && e.u!=='min' && e.p!=='mob' && e.g!=='mobility' && DEMO.has(e.k))
+  return D.EX.filter(e => !e.w && e.t<=settings.tier && e.u!=='min' && e.p!=='mob' && e.g!=='mobility' && DEMO.has(e.k) && !hurts(e.k))
     .sort((a,b) => (order.indexOf(a.g)+(a.easy?.3:0)) - (order.indexOf(b.g)+(b.easy?.3:0))); }
 function emomPlan(ks, min){ return [{kind:'ready', t:10}, ...Array.from({length:min}, (_, m) => { const e=EXK[ks[m%ks.length]]; return {kind:'emom', t:60, k:e.k, n:m+1, lab:emomLab(e), say:`${m+1}분, ${emomLab(e)}`}; })]; }
 function openEmom(){ if(S.session) return toast('지금 하는 운동을 먼저 마쳐요'); const C=emomCands(); if(C.length<2) return toast('맨몸으로 할 동작이 부족해요');
@@ -1508,7 +1517,7 @@ function soreHtml(){ const so=soreToday(), n=Object.keys(so).length;
   return `<div class="sore"><span class="small muted">뻐근한 곳 ${tip('근육이 뻐근하거나 당기는 곳을 눌러 알려 주세요. 한 번 누르면 조금, 두 번 누르면 많이, 세 번이면 지워요. 회복 지도와 오늘 추천 무게에 반영되고, 어제 알려 준 것은 오늘 절반만 셉니다.')}</span><div class="chips">${REC_G.map(g => `<button class="chip ${so[g]?'on':''} ${so[g]===2?'sore2':''}" data-sore="${g}">${D.GROUPS[g]}${so[g]===2?' 많이':so[g]?' 조금':''}</button>`).join('')}</div>${n?`<p class="small muted" style="margin:6px 0 0">알려 준 곳은 회복 지도에 빨강·주황으로 반영돼요.${Object.values(so).includes(2)?' 많이 뻐근한 부위 동작은 추천 무게를 10% 낮췄어요.':''}</p>`:''}</div>`; }
 /* 회복 지도에서 부위를 누르면: 내 기구로 되는 그 부위 동작 3개를 골라 짧은 운동으로 시작 */
 function partMoves(g){ const P={chest:['push'], back:['pull','hinge'], legs:['squat','lunge'], glute:['hinge','squat','lunge']};
-  return D.EX.filter(e => e.t<=settings.tier && e.u!=='min' && e.p!=='mob' && e.g!=='mobility' && e.g!=='cardio' && (e.g===g || (g==='glute' && e.g==='legs' && ['hinge','lunge'].includes(e.p)) || (g==='legs' && e.g==='glute')))
+  return D.EX.filter(e => e.t<=settings.tier && !hurts(e.k) && e.u!=='min' && e.p!=='mob' && e.g!=='mobility' && e.g!=='cardio' && (e.g===g || (g==='glute' && e.g==='legs' && ['hinge','lunge'].includes(e.p)) || (g==='legs' && e.g==='glute')))
     .map(e => ({e, sc:(DEMO.has(e.k)?3:0)+(CAM.has(e.k)?2:0)+(e.w?1.5:0)+((P[g]||[]).includes(e.p)?1:0)+(bestE1(e.k)||bestReps(e.k)?1.2:0)})).sort((a,b) => b.sc-a.sc).map(x => x.e); }
 function openPartSheet(g){ if(S.session) return toast('지금 하는 운동을 먼저 마쳐요'); const f=recovery(), v=f[g]||0, list=partMoves(g); if(!list.length) return toast('지금 기구로 할 수 있는 동작이 없어요');
   const pick=new Set(); const ps=new Set(); for(const e of list){ if(pick.size>=3) break; if(ps.has(e.p) && list.filter(x => !ps.has(x.p)).length) continue; pick.add(e.k); ps.add(e.p); } for(const e of list){ if(pick.size>=3) break; pick.add(e.k); }
@@ -1599,6 +1608,9 @@ function sleepCardHtml(){ const Z=LS.get('sleep',{}), keys=Object.keys(Z).sort()
     <p class="small muted" style="margin:0 0 6px">최근 기록 ${rec.length}일 평균 <b>${avg.toFixed(1)}시간</b> · 7시간 넘긴 날 ${rec.filter(x => x>=7).length}일</p>
     <svg viewBox="0 0 ${W} 72" class="sl-svg" aria-label="최근 14일 잠"><line x1="0" y1="${60-7/mx*56}" x2="${W}" y2="${60-7/mx*56}" stroke="#34C759" stroke-dasharray="3 3" opacity=".6"/>${bars}<text x="${W-2}" y="${60-7/mx*56-3}" text-anchor="end" font-size="9" fill="currentColor" opacity=".6">7시간</text><text x="2" y="71" font-size="9" fill="currentColor" opacity=".55">2주 전</text><text x="${W-2}" y="71" text-anchor="end" font-size="9" fill="currentColor" opacity=".55">오늘</text></svg>
     ${cmp?`<p class="small" style="margin:6px 0 0">7시간 넘게 잔 날 평균 운동량 <b>${num(cmp[0])}kg</b>, 덜 잔 날 <b>${num(cmp[1])}kg</b>${pct!=null?` (${pct>=0?pct+'% 많아요':(-pct)+'% 적어요'})`:''}. ${pct>=10?'잘 잔 날 확실히 더 잘 돼요.':'잠이 짧아도 꾸준히 해내고 있어요.'}</p>`:'<p class="small" style="margin:6px 0 0">잠 기록과 운동 기록이 더 쌓이면 잘 잔 날과 비교해 줘요.</p>'}</div>`; }
+function painHtml(){ const P=painSet(), n=P.length?D.EX.filter(e => e.t<=settings.tier && hurts(e.k)).length:0;
+  return `<div class="cond pain"><span class="small muted">아픈 곳 ${tip('관절이 아프면 눌러 두세요. 그 관절에 부담이 큰 동작은 오늘의 운동·서킷·부위 운동에서 빼고 다른 동작으로 골라요. 다시 누르면 풀려요. 날마다 지워지지 않고 풀 때까지 이어져요.')}</span><div class="chips">${Object.keys(JOINT).map(j => `<button class="chip ${P.includes(j)?'on':''}" data-pain="${j}">${JN[j]}</button>`).join('')}</div></div>
+    ${P.length?`<p class="small cond-msg">${P.map(j => JN[j]).join('·')}에 부담이 큰 동작 ${n}개는 빼고 골랐어요. 아픈 동작은 억지로 하지 말고, 통증이 며칠 넘게 가면 쉬면서 전문가와 상의해요.</p>`:''}`; }
 function condHtml(){ const c=condToday(), O=[[1,'😫','힘들어요'],[2,'🙂','보통'],[3,'💪','좋아요']];
   return `<div class="cond"><span class="small muted">오늘 컨디션</span><div class="chips">${O.map(([v,i,n]) => `<button class="chip ${c===v?'on':''}" data-cond="${v}">${i} ${n}</button>`).join('')}</div></div>
     ${c===1?'<p class="small cond-msg">가볍게 하는 날이에요. 세트를 하나 줄이고(최소 2세트) 추천 무게·유산소 시간을 낮췄어요. 끝까지 하는 것만으로 충분해요.</p>':c===3?'<p class="small cond-msg good">컨디션 좋은 날이에요! 마지막 세트에서 한두 개 더 도전해 봐요.</p>':''}`; }
