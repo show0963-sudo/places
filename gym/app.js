@@ -1054,6 +1054,7 @@ function renderRecord(){
   <div class="grid2"><div>
     <div class="card"><h2>이번 주</h2><div class="stats"><div class="stat"><small>운동</small><b>${st.n}<em>회</em></b></div><div class="stat"><small>시간</small><b>${st.min}<em>분</em></b></div><div class="stat"><small>운동량</small><b>${num(st.vol)}<em>kg</em></b></div><div class="stat"><small>열량</small><b>${num(st.kcal)}<em>kcal</em></b></div></div></div>
     ${monthCardHtml()}
+    ${yearCardHtml()}
     <div class="card"><h2>8주 운동량 ${tip('주마다 들어 올린 무게 × 횟수의 합이에요. 막대 위에 손을 올리면 숫자가 보여요.')}</h2>
       <div class="bars8">${weeks.map((w,i) => `<div class="b8" data-tip="${parseYmd(w.d).getMonth()+1}/${parseYmd(w.d).getDate()} 주: ${num(w.vol)}kg, ${w.n}회, ${w.min}분"><i style="height:${Math.max(2, w.vol/mx*100)}%" class="${i===7?'now':''}"></i><small>${i===7?'이번 주':(parseYmd(w.d).getMonth()+1)+'/'+parseYmd(w.d).getDate()}</small></div>`).join('')}</div></div>
     <div class="card"><h2>최고 기록 ${tip('동작마다 가장 좋은 세트로 계산한 1회 최대 무게 추정치 순서예요.')}</h2>${prl.length?`<div class="list">${prl.map(([k,p]) => `<div class="li"><div class="grow"><b>${esc(EXK[k].n)}</b><small>${p.kg}kg × ${p.reps} · ${fmtDay(p.date)}</small></div><b>${Math.round(p.v)}kg</b></div>`).join('')}</div>`:'<div class="empty"><b>아직 무게 기록이 없어요</b>운동을 마치면 여기에 쌓여요.</div>'}</div>
@@ -1079,6 +1080,8 @@ function renderRecord(){
   $('#mShare',v) && ($('#mShare',v).onclick = () => shareText(monthShareText()));
   $('#mImg',v) && ($('#mImg',v).onclick = monthImage);
   $$('[data-fgo]',v).forEach(b => b.onclick = () => followMove(b.dataset.fgo, null, {}));
+  $$('.gy-card [data-yd]',v).forEach(r => r.addEventListener('click', () => dayDetail(r.dataset.yd)));
+  const gw=$('.gy-wrap',v); if(gw) gw.scrollLeft=gw.scrollWidth;
   $$('.gl-card [data-move]',v).forEach(b => b.onclick = () => openMove(b.dataset.move));
   $$('.ws-card [data-move]',v).forEach(b => b.onclick = () => openMove(b.dataset.move));
 }
@@ -1238,6 +1241,21 @@ function levelCardHtml(){ const L=Object.keys(LV_STD).map(lvFor).filter(Boolean)
   return `<div class="card lv-card"><h2>내 근력 수준 ${tip(`몸무게(${bodyKg()}kg)와 성별 설정으로 흔히 쓰이는 대략적인 기준과 비교했어요. 바벨은 추정 1회 최대 무게가 몸무게의 몇 배인지, 맨몸은 한 세트에 몇 회 했는지로 봐요. 나이·키·경력에 따라 다르니 참고만 하세요.`)}</h2>
     <div class="lv-scale">${LV_N.map((n,j) => `<span style="left:${(j+1)/LV_N.length*100}%">${n}</span>`).join('')}</div>${L.map(row).join('')}</div>`; }
 
+/* ---------- 1년 운동 지도: 날마다 운동 시간(분)을 53주 칸으로, 종목은 주황, 요일별 횟수 ---------- */
+function yearCardHtml(){ const t=today(), end=parseYmd(t), start=parseYmd(t); start.setDate(start.getDate()-364-((start.getDay()+6)%7));
+  const by={}; S.logs.forEach(l => { const o=by[l.date]||(by[l.date]={min:0, sp:false, n:0}); o.min+=l.dur||0; o.n++; if(l.type==='sport') o.sp=true; });
+  const days=[]; for(const d=new Date(start); d<=end; d.setDate(d.getDate()+1)){ const k=ymd(d); days.push({k, dow:(d.getDay()+6)%7, m:d.getMonth(), dd:d.getDate(), o:by[k]}); }
+  const lv=o => !o?0:o.min<20?1:o.min<40?2:o.min<60?3:4, C=13, X0=26, Y0=16; let cells='', mon='', lastM=-1, run=0, best=0, act=0, tot=0; const dc=[0,0,0,0,0,0,0];
+  days.forEach((d,i) => { const w=Math.floor(i/7), L=lv(d.o); cells+=`<rect rx="2" class="${d.o&&d.o.sp&&!d.o.min?'sp':'l'+L}${d.k===t?' td':''}" x="${X0+w*C}" y="${Y0+d.dow*C}" width="${C-2.5}" height="${C-2.5}" data-yd="${d.k}"><title>${d.m+1}월 ${d.dd}일${d.o?` · ${d.o.n}번 · ${d.o.min}분`:' · 쉰 날'}</title></rect>`;
+    if(d.dow===0&&d.m!==lastM){ lastM=d.m; mon+=`<text x="${X0+w*C}" y="10">${d.m+1}월</text>`; }
+    if(d.o){ run++; act++; best=Math.max(best, run); tot+=d.o.min; dc[d.dow]++; } else run=0; });
+  const W=X0+Math.ceil(days.length/7)*C+4, H=Y0+7*C+2, lab=['월','','수','','금','','일'].map((x,i) => x?`<text x="4" y="${Y0+i*C+9}">${x}</text>`:'').join('');
+  const mx=Math.max(1, ...dc), top=dc.indexOf(Math.max(...dc)), DN=['월','화','수','목','금','토','일'];
+  return `<div class="card gy-card"><div class="spread"><h2>1년 운동 지도 ${tip('최근 1년 동안 운동한 날을 칸으로 보여 줘요. 진할수록 오래 했어요. 칸을 누르면 그날 기록이 열려요.')}</h2></div>
+    <div class="stats"><div class="stat"><small>운동한 날</small><b>${act}<em>일</em></b></div><div class="stat"><small>모은 시간</small><b>${tot>=600?num(Math.round(tot/60)):num(tot)}<em>${tot>=600?'시간':'분'}</em></b></div><div class="stat"><small>가장 긴 연속</small><b>${best}<em>일</em></b></div></div>
+    <div class="gy-wrap"><svg class="gy-svg" viewBox="0 0 ${W} ${H}" role="img" aria-label="최근 1년 운동한 날">${mon}${lab}${cells}</svg></div>
+    <div class="gy-dow">${dc.map((v,i) => `<div class="${i===top&&v?'top':''}"><span>${v}</span><i style="height:${Math.max(2, v/mx*36)}px"></i>${DN[i]}</div>`).join('')}</div>
+    <p class="small muted" style="margin:6px 0 0">${act?`${DN[top]}요일에 가장 자주 운동해요.`:'운동을 마치면 날마다 한 칸씩 채워져요.'}</p></div>`; }
 /* ---------- 이번 주 부위별 세트: 근육마다 주 10~20세트가 알맞다는 흔한 기준과 비교. 주 근육 1세트, 보조 근육 0.5세트 ---------- */
 const WS_G=['chest','back','shoulder','arm','legs','glute','core'], WS_LO=10, WS_HI=20;
 function weekSets(s=today()){ const f=Object.fromEntries(WS_G.map(g => [g, 0])), pp={push:0, pull:0};
