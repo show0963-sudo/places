@@ -84,6 +84,8 @@ const ACH = [
   {id:'jelly5', name:'톡톡 해파리', desc:'A현 공명으로 울림 해파리를 누적 5마리 터뜨려요'},
   {id:'ring10', name:'무지개 고리', desc:'음표 고리 줄 5개를 3초 안에 모두 지나기를 누적 10번 해내요'},
   {id:'secret10', name:'숨은 울림', desc:'A현 공명으로 숨은 울림 상자를 누적 10개 찾아요'},
+  {id:'ghost8', name:'쉼표 지우개', desc:'쉼표 유령을 누적 8마리 쓰러뜨려요'},
+  {id:'restOn15', name:'정박의 활', desc:'쉼표 유령이 나타나는 순간 누적 15번 때려요'},
   {id:'fork8', name:'굽쇠 잠재우기', desc:'소리굽쇠 나비를 누적 8마리 떨어뜨려요'},
   {id:'forkQuick', name:'울리기 전에', desc:'음표를 떨어뜨리기 전에 소리굽쇠 나비를 3마리 잡아요'},
   {id:'hedgeBack', name:'등 뒤의 연주', desc:'공명 없이 뒤에서 쳐서 가시 고슴도치를 3마리 쓰러뜨려요'},
@@ -252,7 +254,7 @@ function startStage(si, weekly){
   L = {bloom:{}, w:D.w, g:D.rows.map(r => r.split('')), echo:{g:0, d:0, a:0, e:0}, gates:D.gates.map(g => ({...g, prog:0, open:0, solved:false})), lamps:[], cave:!!D.cave, doorOpen:0};
   if(L.cave) for(let x = 0; x < L.w; x++){ L.g[0][x] = '#'; if(Math.sin(x * .7) + Math.sin(x * .23) > .6) L.g[1][x] = '#'; }
   ghost = !weekly && save.set.ghost ? loadGhost(si) : null; ghostRec = weekly ? null : {next:0, p:[]};
-  foes = []; items = []; fx = []; rings = []; shots = []; quakes = []; texts = []; boss = null; let sN = 0, bN = 0, wN = 0, oN = 0, tN = 0;
+  foes = []; items = []; fx = []; rings = []; shots = []; quakes = []; texts = []; boss = null; let sN = 0, bN = 0, wN = 0, oN = 0, tN = 0; let gN = 0;
   let start = [2, 10];
   for(let y = 0; y < ROWS; y++) for(let x = 0; x < L.w; x++){
     const ch = L.g[y][x]; let clear = true;
@@ -264,7 +266,7 @@ function startStage(si, weekly){
     else if(ch === 'X') items.push({k:'X', x:x + .5, y:y + 1});
     else if(ch === 'K') L.lamps.push({x:x + .5, y:y + 1, lit:false});
     else if(ch === 'S') items.push({k:'S', x:x + .5, y:y + .5, lit:false});
-    else if('swbotk'.includes(ch)){ let k = ch; if(k === 's' && si >= 2 && !D.bonus && (sN++ % 2 === 0)) k = 'k'; if(k === 't' && si >= 3 && !D.bonus && (tN++ % 2 === 0)) k = 'm'; if(k === 'b' && si >= 2 && !D.bonus){ const bi = bN++; if(bi % 2 === 0) k = 'r'; else if(si >= 3) k = 'p'; } if(k === 'w' && si >= 2 && !D.bonus && (wN++ % 2 === 1)) k = 'q'; if(k === 'w' && si >= 3 && !D.bonus && wN % 4 === 1) k = 'h'; if(k === 'o' && si >= 2 && !D.bonus){ if(oN++ % 2 === 0) k = 'u'; else if(si >= 3) k = 'v'; } spawn(k, x + .5, y + 1); } // 3스테이지부터 가시 이끼 둘 중 하나는 북 두꺼비
+    else if('swbotk'.includes(ch)){ let k = ch; if(k === 's' && si >= 2 && !D.bonus && (sN++ % 2 === 0)) k = 'k'; if(k === 't' && si >= 3 && !D.bonus && (tN++ % 2 === 0)) k = 'm'; if(k === 'b' && si >= 2 && !D.bonus){ const bi = bN++; if(bi % 2 === 0) k = 'r'; else if(si >= 3) k = 'p'; } if(k === 'w' && si >= 2 && !D.bonus && (wN++ % 2 === 1)) k = 'q'; if(k === 'w' && si >= 3 && !D.bonus && wN % 4 === 1) k = 'h'; if(k === 'o' && si >= 2 && !D.bonus){ if(oN++ % 2 === 0) k = 'u'; else if(si >= 3) k = 'v'; } if(k === 'q' && si >= 3 && !D.bonus && (gN++ % 2 === 0)) k = 'g'; spawn(k, x + .5, y + 1); } // 3스테이지부터 가시 이끼 둘 중 하나는 북 두꺼비
     else if(ch === 'Z') L.bossAt = x;
     else clear = false;
     if(clear) L.g[y][x] = ' ';
@@ -906,7 +908,7 @@ function drawPends(){
 }
 const JELLY_R = 2.3;
 function spawn(k, x, y){
-  const B = {s:{hp:4, w:.8, h:.6, sp:1.4}, w:{hp:8, w:1.2, h:.9, sp:2}, b:{hp:2, w:.7, h:.5, sp:2.4, fly:true}, o:{hp:6, w:.8, h:.9, sp:.8, fly:true}, t:{hp:6, w:1, h:.8, sp:.9}, k:{hp:7, w:1.1, h:.9, sp:.6}, r:{hp:3, w:.8, h:.6, sp:0, fly:true}, p:{hp:3, w:.8, h:.6, sp:1.6, fly:true}, u:{hp:4, w:.9, h:.9, sp:.5, fly:true}, q:{hp:6, w:1, h:.8, sp:.9}, m:{hp:4, w:.9, h:.8, sp:0}, h:{hp:5, w:.9, h:.9, sp:1.7}, v:{hp:3, w:.8, h:.7, sp:1.6, fly:true}, n:{hp:5, w:.9, h:1.1, sp:0}}[k];
+  const B = {s:{hp:4, w:.8, h:.6, sp:1.4}, w:{hp:8, w:1.2, h:.9, sp:2}, b:{hp:2, w:.7, h:.5, sp:2.4, fly:true}, o:{hp:6, w:.8, h:.9, sp:.8, fly:true}, t:{hp:6, w:1, h:.8, sp:.9}, k:{hp:7, w:1.1, h:.9, sp:.6}, r:{hp:3, w:.8, h:.6, sp:0, fly:true}, p:{hp:3, w:.8, h:.6, sp:1.6, fly:true}, u:{hp:4, w:.9, h:.9, sp:.5, fly:true}, q:{hp:6, w:1, h:.8, sp:.9}, m:{hp:4, w:.9, h:.8, sp:0}, h:{hp:5, w:.9, h:.9, sp:1.7}, v:{hp:3, w:.8, h:.7, sp:1.6, fly:true}, n:{hp:5, w:.9, h:1.1, sp:0}, g:{hp:4, w:.9, h:1, sp:1.1, fly:true}}[k];
   if(k === 'r'){ let top = y - 1, n = 0; while(top > 0 && n < 9 && !solidCh(tileAt(Math.floor(x), top - 1))){ top--; n++; } const hy = Math.max(top + 1.6, y - 3.2); foes.push({k, x, y:hy, hx:x, hy, ay:top, gy:y, vx:0, vy:0, ...B, max:B.hp, flash:0, t:Math.random() * 5, state:'hang', st:0, shell:false, shellT:0, face:-1, dead:false}); return; }
   foes.push({k, x, y: B.fly ? y - 2 : y, hx:x, hy: B.fly ? y - 2 : y, vx:B.sp * (Math.random() < .5 ? -1 : 1), vy:0, ...B, max:B.hp, flash:0, t:Math.random() * 5, state:'walk', st:0, shell:k === 't', shellT:0, face:-1, dead:false});
 }
@@ -1007,7 +1009,11 @@ function arrow(){
   shots.push({x:ox, y:oy, vx, vy, life:tg && tg.boss ? 1.5 : .65, dmg:2 + save.up.arrow, from:P.x, mine:true});
   sfx('arrow'); burst(ox, oy, ['#BFE0FF', '#2F9BFF'], 5, 2);
 }
+const GHOST_EARLY = .35; // 나타난 뒤 이 안에 맞히면 정박 일격
+function ghostSolid(f){ return (Math.floor(T / BEAT_T) % 2) === (f.grp ?? (f.grp = Math.floor(f.hx) % 2)); }
 function damage(f, d, kx){
+  if(f.k === 'g' && !ghostSolid(f)){ if(!f.toldRest || T - f.toldRest > .8){ f.toldRest = T; texts.push({x:f.x, y:f.y - 1.3, s:'𝄽 쉼표라 스르륵', c:'#B9A7FF', t:.6}); save.stats.restWhiffs = (save.stats.restWhiffs || 0) + 1; } return; }
+  if(f.k === 'g' && T - f.solidAt < GHOST_EARLY){ d += 1; save.stats.restOn = (save.stats.restOn || 0) + 1; if(save.stats.restOn >= 15) grant('restOn15'); texts.push({x:f.x, y:f.y - 1.5, s:'정박!', c:'#FFD27A', t:.6}); }
   if(f.k === 'm' && f.state !== 'up' && !(f.stun > 0)){ if(!f.toldHide || T - f.toldHide > 1){ f.toldHide = T; texts.push({x:f.x, y:f.y - 1, s:'쏙! 숨었어요', c:'#C9A06A', t:.6}); } return; }
   if(f.k === 'm') f.hitUp = true;
   if(f.k === 'q' && !(f.stun > 0) && Math.sign(kx || 0) === -f.face){ // 고슴도치: 앞을 보고 있으면 가시 방패가 막아요
@@ -1019,8 +1025,9 @@ function damage(f, d, kx){
   burst(f.x, f.y - f.h / 2, ['#FFE6A8', '#FFFFFF'], 10, 4);
   if(f.hp <= 0){ f.dead = true; sfx('kill'); save.stats.kills++; if(st.slowT > 0){ save.stats.adagioKills = (save.stats.adagioKills || 0) + 1; if(save.stats.adagioKills >= 30) grant('adagio30'); } if(save.stats.kills >= 100) grant('kill100'); if(save.stats.kills >= 500) grant('kill500');
     if(f.k === 'n'){ save.stats.dacapos = (save.stats.dacapos || 0) + 1; if(!f.revived){ save.stats.dcQuick = (save.stats.dcQuick || 0) + 1; if(save.stats.dcQuick >= 5) grant('dacapo5'); texts.push({x:f.x, y:f.y - 1.6, s:'다시는 안 돼요!', c:COL.A, t:.9}); } }
-    else if(L.graves && !f.dc && !(f.y > ROWS)) { L.graves.push({k:f.k, x:f.hx ?? f.x, y:f.k === 'b' || f.k === 'o' || f.k === 'u' || f.k === 'v' || f.k === 'p' ? (f.hy ?? f.y) + 2 : f.y, t:T}); if(L.graves.length > 12) L.graves.shift(); }
+    else if(L.graves && !f.dc && !(f.y > ROWS)) { L.graves.push({k:f.k, x:f.hx ?? f.x, y:f.k === 'b' || f.k === 'o' || f.k === 'u' || f.k === 'v' || f.k === 'g' || f.k === 'p' ? (f.hy ?? f.y) + 2 : f.y, t:T}); if(L.graves.length > 12) L.graves.shift(); }
     if(f.k === 'v'){ save.stats.forks = (save.stats.forks || 0) + 1; if(save.stats.forks >= 8) grant('fork8'); if(!f.drops){ save.stats.forkQuick = (save.stats.forkQuick || 0) + 1; if(save.stats.forkQuick >= 3) grant('forkQuick'); } }
+    if(f.k === 'g'){ save.stats.ghosts = (save.stats.ghosts || 0) + 1; if(save.stats.ghosts >= 8) grant('ghost8'); }
     if(f.k === 'u'){ save.stats.jellies = (save.stats.jellies || 0) + 1; }
     if(f.k === 'h'){ save.stats.bouncers = (save.stats.bouncers || 0) + 1; if(save.stats.bouncers >= 8) grant('drum8'); }
     if(f.k === 'm'){ save.stats.moles = (save.stats.moles || 0) + 1; if(save.stats.moles >= 8) grant('mole8'); }
@@ -1180,6 +1187,11 @@ function stepFoes(dt){
         else if(f.state === 'tele'){ f.st -= dt; if(f.st <= 0){ f.state = 'walk'; f.st = 0; rings.push({x:f.x, y:f.y - .45, r:.3, R:JELLY_R, c:'#7FE0FF', l:.4, max:.4, big:true}); burst(f.x, f.y - .45, ['#BFF3FF', '#FFFFFF'], 10, 3);
           if(pd < JELLY_R + .2 && P.dead <= 0) hurtP(1, f.x); else if(pd < JELLY_R + 2.2){ save.stats.jellyDodge = (save.stats.jellyDodge || 0) + 1; } } }
         if(!save.seenTip.u && Math.abs(dx) < 9 && !st.weekly) tip('u');
+      } else if(f.k === 'g'){ // 쉼표 유령: 박자에 맞춰 나타났다(단단) 사라졌다(쉼표) 해요. 사라졌을 땐 맞지도 않고 다치게도 안 해요
+        const sol = ghostSolid(f); if(sol && !f.wasSolid) f.solidAt = T; f.wasSolid = sol;
+        const want = Math.sign(P.x - f.x) || 1, near = adx < 10 && P.dead <= 0; f.vx += ((near ? want : (Math.abs(f.x - f.hx) > 4 ? Math.sign(f.hx - f.x) : Math.sign(f.vx) || 1)) * f.sp - f.vx) * Math.min(1, dt * 2);
+        f.x += f.vx * dt * (sol ? 1 : .6); const ty = near ? Math.min(f.hy, P.y - 1.2) : f.hy; f.y += (ty + Math.sin(f.t * 2.2) * .3 - f.y) * Math.min(1, dt * 1.5); f.face = Math.sign(f.vx) || -1;
+        if(!save.seenTip.gh && adx < 9 && !st.weekly) tip('gh');
       } else if(f.k === 'v'){ // 소리굽쇠 나비: 높이 오가다 바로 위에 오면 굽쇠를 울려 불협 음표를 떨어뜨려요. 화살 한 방이면 떨어져요
         f.x += f.vx * dt; f.y = f.hy - 1.4 + Math.sin(f.t * 2.6) * .35; if(Math.abs(f.x - f.hx) > 4.5) f.vx = -f.vx; f.face = Math.sign(f.vx) || -1; f.st -= dt;
         if(f.state === 'walk' && f.st <= 0 && adx < 1.6 && P.y > f.y + 1 && P.y - f.y < 9 && P.dead <= 0){ f.state = 'tele'; f.st = .45; sfx('warn'); }
@@ -1243,7 +1255,7 @@ function stepFoes(dt){
       if(f.k !== 'q' && f.state !== 'tele' && f.state !== 'rest' && f.state !== 'puff' && !(f.stun > 0)) f.face = Math.sign(f.vx) || f.face;
     }
     // 닿으면 아파요
-    if(P.dead <= 0 && !(f.stun > 0) && !(f.k === 'm' && f.state !== 'up') && Math.abs(f.x - P.x) < (f.w + .5) / 2 && f.y - f.h < P.y && f.y > P.y - 1.3) hurtP(1, f.x);
+    if(P.dead <= 0 && !(f.stun > 0) && !(f.k === 'm' && f.state !== 'up') && !(f.k === 'g' && !ghostSolid(f)) && Math.abs(f.x - P.x) < (f.w + .5) / 2 && f.y - f.h < P.y && f.y > P.y - 1.3) hurtP(1, f.x);
   }
   foes = foes.filter(f => !f.dead || false);
   // 땅울림: 땅을 따라 미끄러지는 파동. 뛰어서 넘어요
@@ -1275,7 +1287,7 @@ function stepShots(dt){
     if(solidCh(tileAt(Math.floor(s.x), Math.floor(s.y)))){ s.life = 0; burst(s.x, s.y, [s.mine ? '#BFE0FF' : '#B98AFF'], 6, 2); continue; }
     if(s.mine){
       for(const it of items) if(it.k === 'S' && !it.lit && Math.hypot(it.x - s.x, it.y - s.y) < .6){ it.lit = true; s.life = 0; sfx('switch'); if(Math.abs(it.x - s.from) > 8) grant('snipe'); openDoors(); }
-      for(const f of foes) if(!f.dead && f !== s.hitF && Math.abs(f.x - s.x) < f.w / 2 + .2 && s.y < f.y + .1 && s.y > f.y - f.h - .1){ if(f.shell && f.k === 't'){ sfx('clang'); texts.push({x:f.x, y:f.y - 1.2, s:'탱!', c:'#CDE', t:.5}); } else damage(f, s.dmg, Math.sign(s.vx) * 3); if(save.up.pierce && !s.pierced && !(f.shell && f.k === 't')){ s.pierced = true; s.hitF = f; continue; } s.life = 0; break; }
+      for(const f of foes) if(!f.dead && f !== s.hitF && !(f.k === 'g' && !ghostSolid(f)) && Math.abs(f.x - s.x) < f.w / 2 + .2 && s.y < f.y + .1 && s.y > f.y - f.h - .1){ if(f.shell && f.k === 't'){ sfx('clang'); texts.push({x:f.x, y:f.y - 1.2, s:'탱!', c:'#CDE', t:.5}); } else damage(f, s.dmg, Math.sign(s.vx) * 3); if(save.up.pierce && !s.pierced && !(f.shell && f.k === 't')){ s.pierced = true; s.hitF = f; continue; } s.life = 0; break; }
     } else if(P.dead <= 0 && Math.abs(s.x - P.x) < .4 && s.y > P.y - 1.3 && s.y < P.y){ hurtP(s.dmg, s.x); s.life = 0; }
   }
   shots = shots.filter(s => s.life > 0);
@@ -1640,6 +1652,12 @@ function drawFoe(f){
       ctx.fillStyle = '#2E2F33'; ctx.beginPath(); ctx.ellipse(-2, by - 7, 5, 3.6, -.3, 0, TAU); ctx.fill(); ctx.fillRect(2, by - 20, 2, 13); ctx.beginPath(); ctx.moveTo(4, by - 20); ctx.quadraticCurveTo(11, by - 16, 8, by - 11); ctx.lineTo(4, by - 15); ctx.fill();
       ctx.restore(); ctx.fillStyle = '#8A6A44'; ctx.beginPath(); ctx.ellipse(0, 0, 17, 5, 0, Math.PI, 0); ctx.fill(); }
     if(pk){ ctx.fillStyle = '#C9A06A'; ctx.font = '900 15px sans-serif'; ctx.fillText('!', -3, -14); } }
+  else if(f.k === 'g'){ // 쉼표 유령: 하얀 천 아래 4분 쉼표 모양, 쉼표일 땐 흐릿한 점선
+    const sol = ghostSolid(f), bl = beatLeft(), soon = !sol && bl < .35; ctx.globalAlpha = sol ? 1 : soon ? .55 : .22;
+    ctx.fillStyle = wh ? '#FFFFFF' : sol ? '#F4F0FF' : '#D8D0FF'; ctx.beginPath(); ctx.moveTo(-14, 4); for(let i = 0; i <= 6; i++) ctx.lineTo(-14 + i * 28 / 6, 4 + (i % 2 ? -5 : 0) + Math.sin(f.t * 6 + i) * 1.5); ctx.lineTo(14, -20); ctx.quadraticCurveTo(14, -40, 0, -40); ctx.quadraticCurveTo(-14, -40, -14, -20); ctx.closePath(); ctx.fill();
+    if(!sol){ ctx.strokeStyle = '#9B87F5'; ctx.lineWidth = 2; ctx.setLineDash([4, 4]); ctx.stroke(); ctx.setLineDash([]); }
+    ctx.strokeStyle = '#2A2440'; ctx.lineWidth = 3.2; ctx.lineCap = 'round'; ctx.lineJoin = 'round'; ctx.beginPath(); ctx.moveTo(-2, -34); ctx.lineTo(5, -26); ctx.lineTo(-3, -18); ctx.lineTo(4, -11); ctx.quadraticCurveTo(-4, -12, -2, -5); ctx.stroke();
+    eye(-6, -27, sol ? '#B9A7FF' : '#E8E2FF', 2.4); eye(7, -27, sol ? '#B9A7FF' : '#E8E2FF', 2.4); ctx.globalAlpha = 1; }
   else if(f.k === 'u'){ // 반투명 하늘색 갓 + 흔들리는 촉수, 빛나기 시작하면 고리가 커져요
     const tl = f.state === 'tele' ? 1 - f.st / .6 : 0, pu = 1 + Math.sin(f.t * 3) * .06 + tl * .15;
     if(tl > 0){ ctx.strokeStyle = `rgba(127,224,255,${.25 + tl * .5})`; ctx.lineWidth = 2; ctx.setLineDash([5, 5]); ctx.beginPath(); ctx.arc(0, -18, JELLY_R * 40 * tl, 0, TAU); ctx.stroke(); ctx.setLineDash([]); glow(0, -18, 30 + tl * 30, `rgba(127,224,255,${.3 + tl * .4})`); }
@@ -1815,7 +1833,7 @@ function hudTick(){
   updateGateHint(); tipCheck();
 }
 // 처음 만나는 것마다 한 번씩 알려 줘요
-const TIP_TXT = {cn:'토카타 대포: 날아오는 음표 탄을 G현(활)으로 되받아치면 대포가 부서져요 · 뛰어넘어도 돼요', ag:'아다지오 모래시계: 4.5초 동안 적과 적이 쏜 음표가 아주 느려져요 · 그 틈에 몰아서 쓰러뜨려요 (보스는 그대로예요)', ic:'레가토 얼음은 미끄러워요 · 잘 멈추지 않고 방향도 천천히 바뀌어요, 미리 속도를 줄이거나 그대로 미끄러져 건너요', dc:'다 카포 꽃은 5초마다 근처에서 쓰러진 적 하나를 다시 일으켜요 · 꽃부터 먼저 쳐요 (되살아난 적은 다시 못 살려요)', gl:'늘임표 활공: 공중에서 뛰기(D현)를 계속 누르고 있으면 천천히 내려와요 · 넓은 구덩이를 멀리 건널 수 있어요', lf:'활 발판: 구덩이 위를 오가는 나무 활이에요. 올라타면 함께 실려 가요 · 건너편에 닿으면 뛰어내려요', rs:'박자 가시: 두 칸씩 번갈아 솟아요. 붉게 깜빡이면 곧 솟아요 · 내려간 칸만 밟거나 뛰어넘어요', bl:'금빛 울림 종을 G현 활이나 A현 공명으로 치면 7칸 안 적이 2.5초 얼어붙어요 · 그 틈에 지나가거나 몰아서 쳐요', Z:'구덩이 위 비스듬한 현에 공중에서 손이 닿으면 매달려 주르륵 건너요 · 뛰면 언제든 놓고 더 높이 날 수 있어요', v:'소리굽쇠 나비가 바로 위에 오면 불협 음표를 떨어뜨려요 · 굽쇠가 떨리면 옆으로 비켜요. E현 화살 한 방이면 떨어져요', cb:'건반 다리는 밟고 0.5초 뒤 무너져요 · 멈추지 말고 끝까지 건너요', pd:'빛나는 질주 현판을 밟으면 2.2초 동안 아주 빨라져요 · 그대로 뛰면 넓은 구덩이도 훌쩍 넘어요', sh:'메아리 그림자가 1.5초 늦게 내 발자취를 그대로 따라와요 · 멈추지 말고 10초 버티거나, A현 공명으로 흩어 버려요', hb:'통통 북공은 제자리에서 높이 튀며 오가요 · 높이 떴을 때 밑으로 빠져나가거나, A현 공명으로 멈춰 세워요', U:'구덩이 위 울림 방울에 공중에서 닿으면 톡 터지며 튀어 올라요 · 그다음 한 번 더 뛸 수 있어요, 방울은 3초 뒤 다시 생겨요', B:'박자 발판은 1.4초마다 파랑·주황이 번갈아 나타나요 · 깜빡이면 곧 사라져요, 다음 발판으로 건너뛰어요', m:'음표 두더지는 땅속에 숨어 있다가 가까이 가면 고개를 내밀고 음표를 던져요 · 고개를 내밀었을 때 치거나, A현 공명으로 끌어내요', H:'구덩이 위 금빛 하프 줄을 밟으면 퉁 하고 높이 튕겨요 · 공중에서 한 번 더 뛸 수 있어요', u:'울림 해파리는 몸이 빛나면 둥근 음파를 내뿜어요 · 고리 밖으로 물러서거나 A현 공명으로 톡 터뜨려요', O:'떠 있는 음표 고리 5개를 3초 안에 모두 지나면 울림 조각 보너스를 받아요 · 첫 고리를 지나면 시계가 돌아요', p:'부리 찌르레기는 부리가 번쩍이면 곧게 내리꽂혀요 · 옆으로 비키면 땅에 꽂혀 잠깐 못 움직여요, 그때 쳐요', Q:'반짝이는 고리가 보이면 그 근처에서 A현 공명을 켜 보세요 · 숨은 울림 상자가 드러나요', q:'가시 고슴도치는 앞을 가시 방패로 막아요 · 머리 위로 뛰어넘어 등 뒤를 치거나, A현 공명으로 가시를 풀어요', M:'메트로놈 진자가 박자에 맞춰 흔들려요 · 진자가 멀어질 때 지나가거나, A현 공명으로 잠깐 멈춰요', r:'현 거미는 실에 매달려 있다가 바로 밑을 지나가면 툭 떨어져요 · 눈이 하얘지면 비켜요, G현이나 E현 화살로 끊어요', V:'금빛 오르간 관이 숨을 내쉬면 바람 기둥이 생겨요 · 위에 서면 높이 떠올라요 (2초 불고 1초 쉬어요)', k:'북 두꺼비가 배를 부풀리면 땅울림이 와요 · 뛰어서 넘거나 A현 공명으로 뒤집어요', J:'보라 공명 꽃을 밟으면 높이 튀어 올라요 · 공중에서 한 번 더 뛸 수 있어요', g:'G 글자가 새겨진 발판은 G현(활)을 켜면 3초 동안 밟을 수 있어요', d:'D 발판은 뛰면(D현) 잠깐 단단해져요', a:'A 발판은 A현 공명을 켜면 깨어나요', e:'E 발판은 E현 화살을 쏘면 깨어나요', C:'초록 수정은 A현 공명으로 깨요 · 가까이 가서 켜요', S:'푸른 과녁을 E현 화살로 맞히면 룬 문이 열려요', fall:'떨어지면 체력 1을 잃고 마지막으로 밟은 땅으로 돌아와요'};
+const TIP_TXT = {gh:'쉼표 유령: 박자에 맞춰 나타났다 사라져요. 흐릿할 땐 맞지도 않고 닿아도 괜찮아요 · 나타나는 순간 때리면 정박 일격', cn:'토카타 대포: 날아오는 음표 탄을 G현(활)으로 되받아치면 대포가 부서져요 · 뛰어넘어도 돼요', ag:'아다지오 모래시계: 4.5초 동안 적과 적이 쏜 음표가 아주 느려져요 · 그 틈에 몰아서 쓰러뜨려요 (보스는 그대로예요)', ic:'레가토 얼음은 미끄러워요 · 잘 멈추지 않고 방향도 천천히 바뀌어요, 미리 속도를 줄이거나 그대로 미끄러져 건너요', dc:'다 카포 꽃은 5초마다 근처에서 쓰러진 적 하나를 다시 일으켜요 · 꽃부터 먼저 쳐요 (되살아난 적은 다시 못 살려요)', gl:'늘임표 활공: 공중에서 뛰기(D현)를 계속 누르고 있으면 천천히 내려와요 · 넓은 구덩이를 멀리 건널 수 있어요', lf:'활 발판: 구덩이 위를 오가는 나무 활이에요. 올라타면 함께 실려 가요 · 건너편에 닿으면 뛰어내려요', rs:'박자 가시: 두 칸씩 번갈아 솟아요. 붉게 깜빡이면 곧 솟아요 · 내려간 칸만 밟거나 뛰어넘어요', bl:'금빛 울림 종을 G현 활이나 A현 공명으로 치면 7칸 안 적이 2.5초 얼어붙어요 · 그 틈에 지나가거나 몰아서 쳐요', Z:'구덩이 위 비스듬한 현에 공중에서 손이 닿으면 매달려 주르륵 건너요 · 뛰면 언제든 놓고 더 높이 날 수 있어요', v:'소리굽쇠 나비가 바로 위에 오면 불협 음표를 떨어뜨려요 · 굽쇠가 떨리면 옆으로 비켜요. E현 화살 한 방이면 떨어져요', cb:'건반 다리는 밟고 0.5초 뒤 무너져요 · 멈추지 말고 끝까지 건너요', pd:'빛나는 질주 현판을 밟으면 2.2초 동안 아주 빨라져요 · 그대로 뛰면 넓은 구덩이도 훌쩍 넘어요', sh:'메아리 그림자가 1.5초 늦게 내 발자취를 그대로 따라와요 · 멈추지 말고 10초 버티거나, A현 공명으로 흩어 버려요', hb:'통통 북공은 제자리에서 높이 튀며 오가요 · 높이 떴을 때 밑으로 빠져나가거나, A현 공명으로 멈춰 세워요', U:'구덩이 위 울림 방울에 공중에서 닿으면 톡 터지며 튀어 올라요 · 그다음 한 번 더 뛸 수 있어요, 방울은 3초 뒤 다시 생겨요', B:'박자 발판은 1.4초마다 파랑·주황이 번갈아 나타나요 · 깜빡이면 곧 사라져요, 다음 발판으로 건너뛰어요', m:'음표 두더지는 땅속에 숨어 있다가 가까이 가면 고개를 내밀고 음표를 던져요 · 고개를 내밀었을 때 치거나, A현 공명으로 끌어내요', H:'구덩이 위 금빛 하프 줄을 밟으면 퉁 하고 높이 튕겨요 · 공중에서 한 번 더 뛸 수 있어요', u:'울림 해파리는 몸이 빛나면 둥근 음파를 내뿜어요 · 고리 밖으로 물러서거나 A현 공명으로 톡 터뜨려요', O:'떠 있는 음표 고리 5개를 3초 안에 모두 지나면 울림 조각 보너스를 받아요 · 첫 고리를 지나면 시계가 돌아요', p:'부리 찌르레기는 부리가 번쩍이면 곧게 내리꽂혀요 · 옆으로 비키면 땅에 꽂혀 잠깐 못 움직여요, 그때 쳐요', Q:'반짝이는 고리가 보이면 그 근처에서 A현 공명을 켜 보세요 · 숨은 울림 상자가 드러나요', q:'가시 고슴도치는 앞을 가시 방패로 막아요 · 머리 위로 뛰어넘어 등 뒤를 치거나, A현 공명으로 가시를 풀어요', M:'메트로놈 진자가 박자에 맞춰 흔들려요 · 진자가 멀어질 때 지나가거나, A현 공명으로 잠깐 멈춰요', r:'현 거미는 실에 매달려 있다가 바로 밑을 지나가면 툭 떨어져요 · 눈이 하얘지면 비켜요, G현이나 E현 화살로 끊어요', V:'금빛 오르간 관이 숨을 내쉬면 바람 기둥이 생겨요 · 위에 서면 높이 떠올라요 (2초 불고 1초 쉬어요)', k:'북 두꺼비가 배를 부풀리면 땅울림이 와요 · 뛰어서 넘거나 A현 공명으로 뒤집어요', J:'보라 공명 꽃을 밟으면 높이 튀어 올라요 · 공중에서 한 번 더 뛸 수 있어요', g:'G 글자가 새겨진 발판은 G현(활)을 켜면 3초 동안 밟을 수 있어요', d:'D 발판은 뛰면(D현) 잠깐 단단해져요', a:'A 발판은 A현 공명을 켜면 깨어나요', e:'E 발판은 E현 화살을 쏘면 깨어나요', C:'초록 수정은 A현 공명으로 깨요 · 가까이 가서 켜요', S:'푸른 과녁을 E현 화살로 맞히면 룬 문이 열려요', fall:'떨어지면 체력 1을 잃고 마지막으로 밟은 땅으로 돌아와요'};
 function tip(k){ if(save.seenTip[k] || toastBusy()) return false; save.seenTip[k] = 1; persist(); toast(TIP_TXT[k], true); return true; }
 function toastBusy(){ return $('toast').classList.contains('on') && $('toast').classList.contains('big'); }
 function tipCheck(){
