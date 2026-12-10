@@ -1379,7 +1379,7 @@ function bindRun(v){ const gb=$('#gpsGo',v); if(gb) gb.onclick=() => gpsRun(); c
 const FIT=[
   {k:'pu', n:'팔굽혀펴기', u:'회', how:'쉬지 않고 바른 자세로 할 수 있는 만큼. 힘들면 무릎 대고 해도 돼요(그날은 같은 방식으로 계속).', tm:null, max:150, ref:a => (settings.sex==='f'?.55:1)*Math.max(12, 36-(a-20)*.45), part:'상체 근지구력', mv:['pushup','kneepush']},
   {k:'pl', n:'플랭크 버티기', u:'초', how:'팔꿈치를 어깨 아래, 몸을 일직선으로. 허리가 처지면 멈춰요.', tm:'up', max:900, ref:a => Math.max(50, 130-(a-20)*1.1), part:'코어', mv:['plank','deadbug']},
-  {k:'sts', n:'30초 앉았다 일어서기', u:'회', how:'의자에 팔짱 끼고 앉았다가 무릎을 다 펴고 일어서기를 30초 동안 몇 번 하는지 세요.', tm:'down30', max:60, ref:a => Math.max(12, 22-(a-20)*.16), part:'하체', mv:['squat','lunge']},
+  {k:'sts', n:'30초 앉았다 일어서기', u:'회', how:'의자에 팔짱 끼고 앉았다가 무릎을 다 펴고 일어서기를 30초 동안 몇 번 하는지 세요. [30초]를 누르고 폰을 두 손으로 가슴에 붙이면 폰이 저절로 세 줘요.', tm:'down30', max:60, ref:a => Math.max(12, 22-(a-20)*.16), part:'하체', mv:['squat','lunge']},
   {k:'bal', n:'한 발 서기 (눈 감고)', u:'초', how:'손을 허리에, 한 발을 들고 눈을 감아요. 발이 움직이거나 눈을 뜨면 멈춰요. 잘 안 되는 쪽으로 재요.', tm:'up', max:300, ref:a => Math.max(6, 32-(a-20)*.55), part:'균형', mv:['lunge','bulgarian']},
 ];
 S.fit=LS.get('fit', []);
@@ -1401,12 +1401,17 @@ function fitSheet(){ const d=today(), st={iv:null};
   openSheet(`<h2>기초 체력 측정</h2><p class="sub">${fmtDay(d)} · 몸을 3~5분 데운 뒤, 측정 사이에 1~2분 쉬어요. 못 한 칸은 비워 둬요</p><div class="fx-form">${FIT.map(f => { const r=[...S.fit].reverse().find(x => x[f.k]!=null);
     return `<label class="f"><span class="lt">${f.n} (${f.u})</span><small class="muted">${f.how}</small><span class="ft-in"><input type="number" inputmode="numeric" min="0" max="${f.max}" data-ft="${f.k}" placeholder="${r?'지난번 '+r[f.k]:''}">${f.tm?`<button type="button" class="btn sm" data-ftt="${f.k}">${ico('timer')}${f.tm==='down30'?'30초':'재기'}</button>`:''}</span></label>`; }).join('')}</div>
     <div class="foot"><button class="btn ghost" id="ftX">닫기</button><button class="btn primary" id="ftOk">${ico('check')}저장</button></div>`, sh => {
-    const stop=() => { clearInterval(st.iv); st.iv=null; $$('[data-ftt]',sh).forEach(b => { b.classList.remove('on'); b.innerHTML=`${ico('timer')}${FIT.find(f => f.k===b.dataset.ftt).tm==='down30'?'30초':'재기'}`; }); };
+    const motionOff=() => { if(st.mh){ window.removeEventListener('devicemotion', st.mh); st.mh=null; } };
+    const motionOn=async inp => { try{ if(window.DeviceMotionEvent && typeof DeviceMotionEvent.requestPermission==='function') await Promise.race([DeviceMotionEvent.requestPermission(), new Promise(ok => setTimeout(() => ok('granted'), 2500))]); }catch(er){}
+      const det=snDetector({thr:1.3, gap:850, k:(settings.snK&&settings.snK.squat)||1}); st.reps=0;
+      st.mh=ev => { const a=ev.accelerationIncludingGravity; if(!a||a.x==null||!st.iv) return; if(det.feed(a.x, a.y||0, a.z||0, performance.now())){ st.reps++; inp.value=st.reps; inp.classList.add('ft-auto'); try{ actx=actx||new (window.AudioContext||window.webkitAudioContext)(); const o=actx.createOscillator(), g=actx.createGain(), t=actx.currentTime; o.frequency.value=1100; g.gain.setValueAtTime(.0001,t); g.gain.exponentialRampToValueAtTime(.25,t+.005); g.gain.exponentialRampToValueAtTime(.0001,t+.08); o.connect(g).connect(actx.destination); o.start(t); o.stop(t+.09); }catch(er){} navigator.vibrate&&navigator.vibrate(15); } };
+      window.addEventListener('devicemotion', st.mh); };
+    const stop=() => { motionOff(); clearInterval(st.iv); st.iv=null; $$('[data-ftt]',sh).forEach(b => { b.classList.remove('on'); b.innerHTML=`${ico('timer')}${FIT.find(f => f.k===b.dataset.ftt).tm==='down30'?'30초':'재기'}`; }); };
     $$('[data-ftt]',sh).forEach(b => b.onclick = () => { const f=FIT.find(x => x.k===b.dataset.ftt), inp=$(`[data-ft="${f.k}"]`,sh);
       if(st.iv&&st.k===f.k){ const sec=Math.round((Date.now()-st.t0)/1000); stop(); if(f.tm==='up') inp.value=sec; return; }
-      stop(); st.k=f.k; st.t0=Date.now(); b.classList.add('on'); navigator.vibrate&&navigator.vibrate(30);
+      stop(); st.k=f.k; st.t0=Date.now(); b.classList.add('on'); navigator.vibrate&&navigator.vibrate(30); if(f.k==='sts'){ inp.value=''; motionOn(inp); }
       st.iv=setInterval(() => { const e=(Date.now()-st.t0)/1000;
-        if(f.tm==='down30'){ const left=Math.max(0, 30-e); b.textContent=`${Math.ceil(left)}초 · 멈춤`; if(left<=0){ stop(); navigator.vibrate&&navigator.vibrate([80,60,80]); toast('30초 끝! 센 횟수를 적어 주세요'); inp.focus(); } }
+        if(f.tm==='down30'){ const left=Math.max(0, 30-e); b.textContent=`${Math.ceil(left)}초 · 멈춤`; if(left<=0){ const auto=st.reps||0; stop(); navigator.vibrate&&navigator.vibrate([80,60,80]); toast(auto?`30초 끝! 폰이 ${auto}회 셌어요. 다르면 고쳐 주세요`:'30초 끝! 센 횟수를 적어 주세요'); inp.focus(); } }
         else { b.textContent=`${Math.floor(e)}초 · 멈춤`; inp.value=Math.floor(e); } }, 200); });
     $('#ftX',sh).onclick=() => { stop(); closeSheet(); };
     $('#ftOk',sh).onclick=() => { const o={date:d}; let any=false; $$('[data-ft]',sh).forEach(i => { if(i.value==='') return; const f=FIT.find(x => x.k===i.dataset.ft), v=Math.round(+i.value); if(v>=0&&v<=f.max){ o[f.k]=v; any=true; } });
