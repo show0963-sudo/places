@@ -603,7 +603,7 @@ function win(){
   save.stats.solved++; save.stats.time += Math.floor(secs);
   if(stars === 3) save.stats.perfect++;
   unlockedNow = [];
-  addAlbum(); addCal();
+  addAlbum(); addCal(); addCombo();
   if(cur.custom){
     const cc = cur.custom;
     if(cc.rev){ const id = cur.wi + '-' + cur.li; save.revDone = save.revDone || {}; if(!save.revDone[id]){ save.revDone[id] = 1; const n = Object.keys(save.revDone).length; save.stats.revRooms = n; unlockedNow.push(`거꾸로 정리한 방 ${n}개`); if(n % 5 === 0){ save.hints++; unlockedNow.push('거꾸로 5방마다 힌트 +1'); } if(n >= 15) grant('rev15'); } grant('rev1'); persist(); setTimeout(() => showClear(secs, stars), 1100); return; }
@@ -842,6 +842,8 @@ const ACH = [
   {id:'reqSkin', name:'도전 로봇', desc:'배지를 모아 도전 로봇 하나 열기'},
   {id:'reqSkinWear', name:'자랑스러운 옷', desc:'도전 로봇을 입혀 보기'},
   {id:'lucky1', name:'오늘의 행운', desc:'오늘의 행운 물건을 하루에 12개 치우기'},
+  {id:'combo5', name:'손이 멈추지 않아', desc:'방을 90초 안에 이어서 5번 연속 정리하기'},
+  {id:'combo10', name:'청소 폭주', desc:'방을 90초 안에 이어서 10번 연속 정리하기'},
   {id:'lucky7', name:'네잎클로버 수집가', desc:'오늘의 행운 물건을 서로 다른 7일 동안 채우기'},
   {id:'reqTrail', name:'도전 청소 자국', desc:'배지를 모아 도전 청소 자국 하나 열기'},
   {id:'reqTrailWear', name:'반짝이는 자랑', desc:'도전 청소 자국으로 바꿔 보기'},
@@ -1453,6 +1455,15 @@ function luckyItem(){ const k = todayKey(); let h = 7; for(const ch of k) h = (h
 function luckyState(){ const d = todayKey(); if(!save.lucky || save.lucky.d !== d) save.lucky = {d, n:0, done:false}; return save.lucky; }
 function addLucky(cnt){ const it = luckyItem(), lk = luckyState(), c = cnt[it] || 0; if(!c || lk.done) return; lk.n += c;
   if(lk.n >= LUCKY_N){ lk.done = true; save.hints++; save.stats.luckyDays = (save.stats.luckyDays || 0) + 1; unlockedNow.push(`🍀 오늘의 행운 물건 ${ITEM_KO[it]} ${LUCKY_N}개를 모두 치웠어요 · 힌트 +1`); grant('lucky1'); if(save.stats.luckyDays >= 7) grant('lucky7'); } }
+// 이어 정리: 방을 정리하고 COMBO_GAP초 안에 다음 방을 또 정리하면 콤보가 이어져요. 하루 한 번 5콤보에 힌트 +1
+const COMBO_GAP = 90, COMBO_HINT = 5;
+let comboN = 0, comboAt = 0;
+function addCombo(){
+  const now = Date.now(); comboN = comboAt && now - comboAt <= COMBO_GAP * 1000 ? comboN + 1 : 1; comboAt = now;
+  if(comboN < 2) return; save.stats.comboBest = Math.max(save.stats.comboBest || 0, comboN); save.stats.comboWins = (save.stats.comboWins || 0) + 1;
+  let msg = `🔗 이어 정리 ${comboN}콤보`; if(comboN >= 5) grant('combo5'); if(comboN >= 10) grant('combo10');
+  if(comboN === COMBO_HINT && save.comboHint !== todayKey()){ save.comboHint = todayKey(); save.hints++; msg += ' · 오늘의 힌트 +1'; }
+  unlockedNow.push(msg); }
 // 청소 달력: 방을 하나라도 정리한 날에 도장. 한 달에 7일·20일을 채우면 힌트를 받아요
 const CAL_GOALS = [[7, 1], [20, 2]];
 function addCal(){
