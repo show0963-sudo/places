@@ -548,6 +548,8 @@ h3{font-size:17px;margin:30px 4px 12px}
       {g:'one-stroke', t:'주사위 방 2번 정리하기', m:st('onestroke.v1', 'diceWins'), n:2},
       {g:'starshard', t:'마지막 한 놈으로 홀로 남은 적 10번 때리기', m:st('starshard.save.v1', 'loneHits'), n:10},
       {g:'string-echo', t:'트라이앵글을 울려 적 3번 때리기', m:st('stringecho.v1', 'triHits'), n:3},
+      {g:'ink-garden', t:'먹실 거미 3마리 지우기', m:st('inkgarden.v2', 'spiders'), n:3},
+      {g:'metronome', t:'불꽃 음표 2개 완벽으로 누르기', m:st('metrorun.v1', 'blazeNotes'), n:2},
       {g:'one-stroke', t:'이틀 넘게 안 들른 방 다시 정리하기', m:st('onestroke.v1', 'revisits'), n:1},
       {g:'string-echo', t:'템포 지휘봉 요정 1마리 쓰러뜨리기', m:st('stringecho.v1', 'conductors'), n:1},
       {g:'one-stroke', t:'오늘의 행운 물건 12개 치우기', m:st('onestroke.v1', 'luckyDays'), n:1},
@@ -805,6 +807,8 @@ h3{font-size:17px;margin:30px 4px 12px}
       {g:'one-stroke', t:'주사위 방 8번 정리하기', m:st('onestroke.v1', 'diceWins'), n:8},
       {g:'starshard', t:'마지막 한 놈으로 방의 마지막 적 8번 쓰러뜨리기', m:st('starshard.save.v1', 'loneKills'), n:8},
       {g:'string-echo', t:'트라이앵글을 울려 적 15번 때리기', m:st('stringecho.v1', 'triHits'), n:15},
+      {g:'ink-garden', t:'먹실에 묶인 채 대시로 실 8번 끊기', m:st('inkgarden.v2', 'spiderCut'), n:8},
+      {g:'metronome', t:'불꽃 두 배로 40번 맞히기', m:st('metrorun.v1', 'blazeHits'), n:40},
       {g:'one-stroke', t:'다시 반짝 5번 하기', m:st('onestroke.v1', 'revisits'), n:5},
       {g:'string-echo', t:'템포 지휘봉 요정 5마리 쓰러뜨리기', m:st('stringecho.v1', 'conductors'), n:5},
       {g:'one-stroke', t:'오늘의 행운 물건을 서로 다른 3일 채우기', m:st('onestroke.v1', 'luckyDays'), n:3},
@@ -973,6 +977,8 @@ h3{font-size:17px;margin:30px 4px 12px}
   (function(){
     const box = document.getElementById('news'); if(!box) return;
     const NEWS = [
+      {id:369, g:'metronome', ic:'🔥', t:'새 음표: 불꽃 음표', d:'주황 불꽃 음표를 완벽으로 누르면 다음 8번 맞힐 때 점수가 두 배'},
+      {id:368, g:'ink-garden', ic:'🕷️', t:'새 적: 먹실 거미', d:'먹실로 묶어 거미 쪽으로 끌어당겨요 · 대시로 실을 끊거나 거미를 지워요'},
       {id:367, g:'string-echo', ic:'🔺', t:'새 장치: 트라이앵글', d:'닿으면 땡— 울려 둘레 적 모두에게 2 피해 · 7초 뒤 다시 울려요'},
       {id:366, g:'starshard', ic:'☝️', t:'새 축복: 마지막 한 놈', d:'방에 적이 하나만 남으면 그 적에게 피해 +40%(겹치면 +70%). 축복 55종'},
       {id:365, g:'one-stroke', ic:'🎲', t:'새 기능: 주사위 방', d:'방 고르기에서 주사위를 굴리면 아직 별 셋이 아닌 방 하나로 데려가요 · 5번 정리마다 힌트 +1'},
