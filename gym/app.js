@@ -249,7 +249,7 @@ async function finishSession(){
   const log={id:s.id, date:s.date, type:s.type, name:s.name, start:s.start, end:s.end, dur:Math.max(1,st.dur), vol:st.vol, kcal:st.kcal, items:s.items.map(it => ({k:it.k, sets:it.sets.filter(x => x.done).map(x => ({kg:+x.kg||0, reps:+x.reps||0, done:true}))})).filter(it => it.sets.length)};
   const lg0=lgScoreOf(), st0=streakInfo().n;
   S.logs.push(log); saveLogs(); S.session=null; saveSession(); stopTimer(); wakeLock && wakeLock.release().catch(()=>{});
-  syncLink();
+  syncLink(); setTimeout(() => { try{ gymBadges(); }catch(e){} }, 1500);
   const lg1=lgScoreOf(), st1=streakInfo().n, cool=coolDown(log), wg=[...new Set(log.items.map(it => EXK[it.k] && EXK[it.k].g).filter(g => REC_G.includes(g)))];
   let ranked=''; if(settings.autoRank && await sbUser()) ranked = await submitRank().then(() => '이번 주 기록을 랭킹에 올렸어요.').catch(e => '랭킹 올리기: '+e.message);
   openSheet(`<h2>수고했어요</h2><p class="sub">${esc(log.name)}, ${fmtDay(log.date)}</p>
@@ -831,7 +831,30 @@ function openBody(){ const s=settings;
     $('#bx',sh).onclick=closeSheet; $('#bok',sh).onclick = () => { Object.assign(settings, {sex:$('#bs',sh).value, age:+$('#ba',sh).value||30, height:+$('#bh',sh).value||170, weight:+$('#bw',sh).value||65, act:+$('#bact',sh).value, bodySet:true}); saveSettings(); closeSheet(); render(); toast('저장했어요'); }; }); }
 
 /* ---------- 기록 ---------- */
+/* ---------- 배지: shared/nook-badges.js, 받은 날은 gym.badges ---------- */
+const gDays=() => new Set(S.logs.map(l => l.date)).size, gGood=() => S.cam.reduce((a,c) => a+(c.good||0), 0), gVol=() => S.logs.reduce((a,l) => a+(l.vol||0), 0);
+const gHour=f => S.logs.some(l => l.start && f(new Date(l.start).getHours()));
+const GYM_BADGES=[
+  {id:'first', g:'1', n:'첫 운동', d:'운동을 한 번 마쳐요', ok:() => S.logs.length>0},
+  {id:'d10', g:'10', n:'열흘 운동', d:'운동한 날 10일', ok:() => gDays()>=10, p:() => [gDays(), 10]},
+  {id:'d30', g:'30', n:'한 달치 땀', d:'운동한 날 30일', ok:() => gDays()>=30, p:() => [gDays(), 30]},
+  {id:'d100', g:'100', n:'백일 운동', d:'운동한 날 100일', ok:() => gDays()>=100, p:() => [gDays(), 100]},
+  {id:'st7', g:'7', n:'한 주 연속', d:'연속 기록 7일', ok:() => streakInfo().best>=7, p:() => [streakInfo().best, 7]},
+  {id:'st30', g:'30', n:'한 달 연속', d:'연속 기록 30일', ok:() => streakInfo().best>=30, p:() => [streakInfo().best, 30]},
+  {id:'cam1', g:'캠', n:'카메라 코치', d:'카메라로 따라 하기 1번', ok:() => S.cam.length>0},
+  {id:'cam100', g:'자', n:'바른 자세 100', d:'카메라가 센 바른 자세 100회', ok:() => gGood()>=100, p:() => [gGood(), 100]},
+  {id:'cam1k', g:'자', n:'바른 자세 1000', d:'바른 자세 1,000회', ok:() => gGood()>=1000, p:() => [gGood(), 1000]},
+  {id:'form90', g:'90', n:'모범 자세', d:'자세 점수 90점 이상', ok:() => S.cam.some(c => c.score>=90)},
+  {id:'vol10t', g:'t', n:'10톤 들기', d:'모은 운동량 10,000kg', ok:() => gVol()>=10000, p:() => [gVol(), 10000]},
+  {id:'vol100t', g:'t', n:'100톤 들기', d:'모은 운동량 100,000kg', ok:() => gVol()>=100000, p:() => [gVol(), 100000]},
+  {id:'lgup', g:'↑', n:'승급', d:'주간 리그에서 한 단계 올라가요', ok:() => (lgState().hist||[]).some(h => h.move>0)},
+  {id:'sport', g:'종', n:'종목 연습', d:'종목 연습을 한 번 기록해요', ok:() => S.logs.some(l => l.type==='sport')},
+  {id:'early', g:'아', n:'아침형', d:'아침 7시 전에 운동 시작', ok:() => gHour(h => h>=4 && h<7)},
+  {id:'night', g:'밤', n:'밤 운동', d:'밤 10시 넘어 운동 시작', ok:() => gHour(h => h>=22)}
+];
+function gymBadges(){ if(!window.NookBadges) return; const f=NookBadges.check('gym.badges', GYM_BADGES); if(f.length){ toast(f.length>1?`배지 ${f.length}개를 받았어요: ${f.map(b => b.n).join(', ')}`:`배지를 받았어요: ${f[0].n}`); const b=$('#nbBody'); b && (b.innerHTML=NookBadges.html('gym.badges', GYM_BADGES)); } }
 function renderRecord(){
+  try{ gymBadges(); }catch(e){}
   const v=$('#v-record'), st=weekStats(), weeks=[7,6,5,4,3,2,1,0].map(i => { const d=addDays(weekStart(today()), -7*i); return {d, ...weekStats(d)}; }), mx=Math.max(1, ...weeks.map(w => w.vol));
   const prs={}; S.logs.forEach(l => l.items.forEach(it => { const e=EXK[it.k]; if(!e||!e.w) return; it.sets.forEach(s => { const v1=e1rm(+s.kg||0, +s.reps||0); if(+s.kg>0 && (!prs[it.k]||v1>prs[it.k].v)) prs[it.k]={v:v1, kg:+s.kg, reps:+s.reps, date:l.date}; }); }));
   const prl=Object.entries(prs).sort((a,b) => b[1].v-a[1].v).slice(0,8);
@@ -847,6 +870,7 @@ function renderRecord(){
     ${lgCardHtml()}
     ${streakCardHtml()}
     ${formCardHtml()}
+    <div class="card nb-card"><h2>배지 ${tip('운동 기록으로 저절로 받아요. 회색 배지 아래 막대는 지금까지 얼마나 왔는지예요.')}</h2><div id="nbBody">${window.NookBadges?NookBadges.html('gym.badges', GYM_BADGES):''}</div></div>
     <div class="card"><div class="spread"><h2>랭킹 ${tip('게임방과 같은 누크 공용 랭킹판이에요. 한 사람의 가장 높은 기록만 보여요. 운동량은 직접 적은 값이라 너무 큰 값은 운영자가 숨겨요.')}</h2><button class="btn sm" id="rkUp">${ico('upload')}내 기록 올리기</button></div>
       <div class="seg" id="rkSeg">${[['vol','주간 운동량'],['min','주간 운동 시간'],['form','바른 자세 횟수'],['days','이번 달 운동한 날']].map(([k,n]) => `<button data-r="${k}" class="${S.rankBoard===k?'on':''}">${n}</button>`).join('')}</div>
       <div id="rkBody" style="margin-top:12px"><p class="sub">불러오는 중이에요</p></div>
@@ -1154,6 +1178,6 @@ function start(){
   NL && NL.onChange(() => { if(S.tab==='today'||S.tab==='link') render(); });
   if('serviceWorker' in navigator && location.protocol==='https:') navigator.serviceWorker.register('sw.js').catch(() => {});
 }
-window.__gym = {S, settings, buildPlan, todayType, targets, isoWeek, importCSV, sessionStats, demo:() => coach, go, addDays, weekStart, today, streakInfo, lgState, lgScoreOf, chlMove, chlMine, formTrend, monthImage, recovery, coolDown, finishSession, startSession, phAll};   // 점검용
+window.__gym = {S, settings, buildPlan, todayType, targets, isoWeek, importCSV, sessionStats, demo:() => coach, go, addDays, weekStart, today, streakInfo, lgState, lgScoreOf, chlMove, chlMine, formTrend, monthImage, recovery, coolDown, finishSession, startSession, phAll, gymBadges};   // 점검용
 start();
 })();
