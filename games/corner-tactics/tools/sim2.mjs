@@ -5,14 +5,15 @@ import * as G from '../js/gear.js';
 const save = { heroes: {}, bag: [], unlocked: ['harin', 'isol', 'seoha', 'garam'], party: ['harin', 'isol', 'seoha', 'garam'] };
 for(const h of HEROES){ save.heroes[h.id] = { lv: 1, xp: 0, eq: {}, star: 1, br: {} }; G.STARTER[h.id].forEach((b, i) => { if(!b) return; const it = G.makeItem(b, 0, 1); save.bag.push(it); save.heroes[h.id].eq[G.SLOTS[i].id] = it.uid; }); }
 const equipBest = () => { for(const h of HEROES){ for(const s of G.SLOTS){ const c = save.bag.filter(it => it.slot === s.id && G.canWear(h, it) && !Object.entries(save.heroes).some(([id, p]) => id !== h.id && p.eq[s.id] === it.uid)).sort((a, b) => G.itemPower(b) - G.itemPower(a))[0]; if(c) save.heroes[h.id].eq[s.id] = c.uid; } } };
+const EVC = {};
 const parties = { 0: ['harin', 'isol', 'seoha', 'garam'] };
 for(let i = 0; i < MAPS.length; i++){
   const m = MAPS[i]; equipBest();
-  const party = save.unlocked.length >= 8 ? ['harin', 'raon', 'isol', 'taeo'] : save.unlocked.length >= 6 ? ['harin', 'isol', 'garam', 'nuri'] : save.unlocked.length >= 5 ? ['harin', 'doyun', 'isol', 'seoha'] : save.party;
+  const party = save.unlocked.length >= 9 ? ['haneul', 'nuri', 'isol', 'harin'] : save.unlocked.length >= 8 ? ['harin', 'raon', 'isol', 'taeo'] : save.unlocked.length >= 6 ? ['harin', 'isol', 'garam', 'nuri'] : save.unlocked.length >= 5 ? ['harin', 'doyun', 'isol', 'seoha'] : save.party;
   let win = 0, rounds = 0, dead = 0; const N = 12;
   for(let seed = 1; seed <= N; seed++){
     const b = new Battle(m, party, { seed, mods: G.battleMods(save), elv: m.lv }); let t = 0;
-    while(!b.over && t < 500){ const u = b.nextTurn(); if(!u) break; t++; const pl = b.aiPlan(u); if(pl.move && (pl.move.q !== u.q || pl.move.r !== u.r)) b.move(u, pl.move.q, pl.move.r); if(pl.sid) b.use(u, pl.sid, pl.q, pl.r); b.endTurn(u); b.flush(); }
+    while(!b.over && t < 500){ const u = b.nextTurn(); if(!u) break; t++; const pl = b.aiPlan(u); if(pl.move && (pl.move.q !== u.q || pl.move.r !== u.r)) b.move(u, pl.move.q, pl.move.r); if(pl.sid) b.use(u, pl.sid, pl.q, pl.r); b.endTurn(u); for(const e of b.flush()) if(e.t === "phase" || e.t === "tele" || e.t === "teleHit") EVC[e.t] = (EVC[e.t] || 0) + 1; }
     if(b.over === 'win') win++; rounds += b.round / N; dead += b.units.filter(u => u.side === 'ally' && !u.alive).length / N;
   }
   const lv = party.map(id => save.heroes[id].lv + '★' + save.heroes[id].star).join('/');
@@ -23,3 +24,4 @@ for(let i = 0; i < MAPS.length; i++){
   save.bag.push(...G.rollLoot(m, 2, true, Math.random, { party, owned: save.bag.filter(i => i.ex).map(i => i.ex) }));
   if(m.reward && m.reward.hero){ save.unlocked.push(m.reward.hero); const avg = Math.round(save.party.reduce((a, id) => a + save.heroes[id].lv, 0) / 4); save.heroes[m.reward.hero].lv = Math.max(1, avg - 1); save.heroes[m.reward.hero].star = Math.ceil(save.heroes[m.reward.hero].lv / 5); }
 }
+console.log("boss events", EVC);

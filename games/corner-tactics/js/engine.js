@@ -17,6 +17,8 @@ export const ACT = {
        decor: ['building_home_A_blue', 'building_destroyed', 'building_tower_A_red', 'tent'], treeK: 0.28 },
   2: { name: '타는 모래길', grass: 0xe2c38a, grass2: 0xd3ae72, sky: [0x3b2c4e, 0xf4a85e], fog: 0xe9b47c, key: 0xffd49a, fill: 0xb08ad8, table: 0x2e1d14, edge: 0xf0dcb8, outer: 0xc49a62, tree: 0x9c8a4a, quick: 0x7a5530,
        decor: ['tent', 'building_destroyed', 'sack', 'crate_A_big', 'flag_red'], treeK: 0.08 },
+  3: { name: '가라앉은 왕도', grass: 0x9cc4b0, grass2: 0x86b2a0, sky: [0x1f2f4e, 0x7fb6d0], fog: 0x9ab8c8, key: 0xe6f0ff, fill: 0x6a8ad8, table: 0x1e2228, edge: 0xd8e4ea, outer: 0x5f8a86, tree: 0x5f9a7a, quick: 0x5a6a60,
+       decor: ['building_destroyed', 'building_castle_blue', 'building_home_A_blue', 'building_well_blue', 'flag_blue'], treeK: 0.18 },
 };
 
 export function hexPos(q, r){ return { x: HW * (q + r / 2), z: HZ * r }; }
@@ -167,11 +169,12 @@ function lookTex(model, tex, look){
   const k = model + JSON.stringify(look); if(_looks.has(k)) return _looks.get(k);
   const img = tex.image; const c = document.createElement('canvas'); c.width = img.width; c.height = img.height; const g = c.getContext('2d'); g.drawImage(img, 0, 0);
   const d = g.getImageData(0, 0, c.width, c.height); const a = d.data; const col = new THREE.Color(); const hsl = {};
-  const skin = look.skin ? new THREE.Color(look.skin) : null;
+  const skin = look.skin ? new THREE.Color(look.skin) : null; const metal = look.metal ? new THREE.Color(look.metal) : null;
   for(let i = 0; i < a.length; i += 4){
     col.setRGB(a[i] / 255, a[i + 1] / 255, a[i + 2] / 255); col.getHSL(hsl); const h = hsl.h * 360;
     const isSkin = h > 8 && h < 40 && hsl.s > 0.25 && hsl.s < 0.9 && hsl.l > 0.62;
     if(isSkin){ if(skin) col.multiply(skin); }
+    else if(metal && hsl.s < 0.16 && hsl.l > 0.22 && hsl.l < 0.9){ col.multiply(metal); }
     else if(look.hue !== undefined && hsl.s > 0.2 && !(h >= 5 && h <= 62)){ col.setHSL(((h + look.hue) % 360 + 360) % 360 / 360, Math.min(1, hsl.s * (look.sat || 1)), Math.min(0.95, hsl.l * (look.val || 1))); }
     else if(look.leather && hsl.s > 0.2 && h >= 5 && h <= 40 && hsl.l <= 0.62){ col.offsetHSL(look.leather / 360, 0, 0); }
     a[i] = col.r * 255; a[i + 1] = col.g * 255; a[i + 2] = col.b * 255;
@@ -351,6 +354,16 @@ export function markHex(q, r, color, op = 0.35, edge = true){
   if(edge){ const l = new THREE.Line(hexLine, new THREE.LineBasicMaterial({ color, transparent: true, opacity: 0.9 })); l.position.set(x, y + 0.01, z); marks.add(l); }
   return m;
 }
+/* 보스 필살기 예고 칸: 붉게 맥동하는 칸 + 안쪽으로 조여드는 테두리 (clearMarks와 따로) */
+const teleG = new THREE.Group();
+export function setTele(hexes, color = 0xff3b30){
+  clearTele(); if(!teleG.parent) E.scene.add(teleG);
+  for(const h of hexes){ const { x, z } = hexPos(h.q, h.r); const y = hexY(h.q, h.r) + 0.05;
+    const m = new THREE.Mesh(hexGeo, new THREE.MeshBasicMaterial({ color: new THREE.Color(color).lerp(new THREE.Color(0xd0101a), 0.55), transparent: true, opacity: 0.55, depthWrite: false })); m.position.set(x, y, z); teleG.add(m);
+    const l = new THREE.Line(hexLine, new THREE.LineBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.95 })); l.position.set(x, y + 0.02, z); l.userData.shrink = true; teleG.add(l); }
+}
+export function clearTele(){ while(teleG.children.length){ const c = teleG.children.pop(); c.material.dispose(); } }
+export function updateTele(t){ if(!teleG.children.length) return; const k = (t * 1.2) % 1; for(const c of teleG.children){ if(c.userData.shrink){ c.scale.setScalar(1.1 - k * 0.55); c.material.opacity = 0.3 + k * 0.7; } else c.material.opacity = 0.5 + Math.sin(t * 6) * 0.15; } }
 const surfMats = {
   oil: new THREE.MeshStandardMaterial({ color: 0x6b4a22, roughness: 0.08, metalness: 0.45, transparent: true, opacity: 0.72 }),
   water: new THREE.MeshStandardMaterial({ color: 0x58b7e8, roughness: 0.1, metalness: 0.1, transparent: true, opacity: 0.7 }),
