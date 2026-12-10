@@ -232,6 +232,17 @@ export function buildWorld(act, maps, art){
       const pl = new THREE.PointLight(0xb8c8ff, 5, 9, 1.4); pl.position.y = 1.5; gg.add(pl);
       gg.position.set(spot.x, TOPY, spot.z); g.add(gg); W.dome = { glow, fls }; }
   }
+  W.startree = null;
+  if(act === 26){ // 별이 자라는 들판: 길에서 먼 빈터에 별 꽃봉오리가 맺힌 거대한 새싹 나무, 둘레 반딧불
+    const spot = tiles.filter(t => !t.edge && t.c >= 6 && t.c <= COLS - 11 && t.r >= 4 && t.r <= ROWS - 5 && (t.kind === 'grass' || t.kind === 'meadow') && !nodes.some(n => Math.abs(n.c - t.c) + Math.abs(n.r - t.r) <= 1)).sort((a, b) => b.dd - a.dd)[0];
+    if(spot){ spot.kind = 'built'; const gg = new THREE.Group(); const stem = new THREE.MeshStandardMaterial({ color: 0x4a8a3a, roughness: 0.7, flatShading: true }), leaf = new THREE.MeshStandardMaterial({ color: 0x7ad86a, emissive: 0x2a5a2a, emissiveIntensity: 0.4, roughness: 0.6, flatShading: true, side: THREE.DoubleSide });
+      const st = new THREE.Mesh(new THREE.CylinderGeometry(0.25, 0.45, 4, 8), stem); st.position.y = 2; st.castShadow = true; gg.add(st);
+      for(const sd of [-1, 1]){ const lf = new THREE.Mesh(new THREE.SphereGeometry(1.4, 10, 6), leaf); lf.scale.set(1, 0.18, 0.55); lf.position.set(sd * 1.2, 3.6, 0); lf.rotation.z = sd * 0.45; gg.add(lf); }
+      const bud = new THREE.Mesh(new THREE.OctahedronGeometry(0.75), new THREE.MeshBasicMaterial({ color: 0xffe070, toneMapped: false })); bud.position.y = 4.8; gg.add(bud);
+      const glow = new THREE.Sprite(new THREE.SpriteMaterial({ map: softTex(), color: 0xffe8a0, transparent: true, opacity: 0.7, depthWrite: false, blending: THREE.AdditiveBlending })); glow.scale.setScalar(5.5); glow.position.y = 4.8; gg.add(glow);
+      const flies = []; for(let i = 0; i < 14; i++){ const f = new THREE.Sprite(new THREE.SpriteMaterial({ map: softTex(), color: 0xfff0a0, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending })); f.scale.setScalar(0.35); f.userData = { a: i / 14 * 6.28, r: 1.5 + (i % 4) * 0.6, y: 0.8 + (i % 5) * 0.7 }; gg.add(f); flies.push(f); }
+      gg.position.set(spot.x, TOPY, spot.z); g.add(gg); W.startree = { bud, glow, flies }; }
+  }
   W.fclock = null;
   if(act === 25){ // 시간이 멈춘 성: 길에서 먼 언덕 위 성과, 그 위 하늘에 멈춘 채 떠 있는 거대한 금빛 시계
     const spot = tiles.filter(t => !t.edge && t.c >= 6 && t.c <= COLS - 11 && t.r >= 4 && t.r <= ROWS - 5 && (t.kind === 'grass' || t.kind === 'meadow') && !nodes.some(n => Math.abs(n.c - t.c) + Math.abs(n.r - t.r) <= 1)).sort((a, b) => b.dd - a.dd)[0];
@@ -441,6 +452,7 @@ export function updateWorld(dt, sideW, botFrac = 0){
   if(W.lh) W.lh.rotation.y = W.t * 0.6;
   if(W.mir){ W.mir.gl.emissiveIntensity = 0.35 + Math.sin(W.t * 1.5) * 0.15; W.mir.top.rotation.y = W.t; for(const s of W.mir.shards){ const u = s.userData; const a = u.a + W.t * 0.3; s.position.set(Math.cos(a) * u.r, u.y + Math.sin(W.t * 1.2 + u.a) * 0.15, Math.sin(a) * u.r); s.rotation.y = W.t * 2; } }
   if(W.dome){ W.dome.glow.material.opacity = 0.55 + Math.sin(W.t * 1.2) * 0.15; W.dome.fls.forEach((f, i) => { f.scale.setScalar(1 + Math.sin(W.t * 2 + i) * 0.2); }); }
+  if(W.startree){ const T = W.startree; T.bud.rotation.y = W.t * 0.8; T.glow.material.opacity = 0.55 + Math.sin(W.t * 2) * 0.15; for(const f of T.flies){ const u = f.userData; f.position.set(Math.cos(u.a + W.t * 0.4) * u.r, u.y + Math.sin(W.t * 1.3 + u.a) * 0.3, Math.sin(u.a + W.t * 0.4) * u.r); f.material.opacity = 0.5 + Math.sin(W.t * 3 + u.a * 3) * 0.4; } }
   if(W.fclock){ const C = W.fclock; C.clk.position.y = 6.2 + Math.sin(W.t * 0.7) * 0.25; C.clk.rotation.y = Math.sin(W.t * 0.3) * 0.5; C.mh.rotation.z = Math.floor(W.t * 0.5) % 2 ? -0.05 : 0.05; for(const b of C.bits){ const u = b.userData; b.position.set(Math.cos(u.a) * u.r, 6.2 + u.y + Math.sin(W.t + u.a) * 0.1, Math.sin(u.a) * u.r); b.rotation.set(u.a, u.a * 2, 0); } }
   if(W.whale){ const H = W.whale; const a = W.t * 0.12; H.gg.position.set(H.cx + Math.cos(a) * 9, TOPY + 4.5 + Math.sin(W.t * 0.8) * 0.4, H.cz + Math.sin(a) * 5); H.gg.rotation.y = -a - Math.PI / 2; H.tail.rotation.z = Math.sin(W.t * 1.6) * 0.25; const k = (W.t * 0.5) % 1; H.spout.scale.set(1 + k, 0.4 + k, 1 + k); H.spout.material.opacity = 0.7 * (1 - k); }
   if(W.train){ const T = W.train; T.cars.forEach((c, i) => { const a = W.t * 0.5 - i * 0.26; c.position.set(Math.cos(a) * T.R0, 0.26, Math.sin(a) * T.R0); c.rotation.y = -a; }); const a0 = W.t * 0.5; const k = (W.t * 0.8) % 1; T.puff.position.set(Math.cos(a0) * T.R0, 0.6 + k * 1.2, Math.sin(a0) * T.R0); T.puff.material.opacity = 0.7 * (1 - k); T.puff.scale.setScalar(0.5 + k); }
