@@ -248,6 +248,25 @@ const B = {
       const f = new THREE.Group(); f.position.set(Math.sin(a) * r, 0.78, Math.cos(a) * r - 0.05); f.rotation.set(Math.cos(a) * 0.35, 0, -Math.sin(a) * 0.35);
       f.add(mesh(new THREE.ConeGeometry(0.16, h, 6), glowM(k.c || 0xff6a1a), 0, h / 2, 0)); f.add(mesh(new THREE.ConeGeometry(0.08, h * 0.6, 5), glowM(k.c2 || 0xffd060), 0, h * 0.32, 0.03)); g.add(f); fl.push(f); }
     g.userData.efx = t => { fl.forEach((f, i) => { f.scale.set(1, 0.85 + Math.sin(t * 10 + i * 1.7) * 0.2, 1); f.children[0].rotation.y = t * 3 + i; }); }; return { bone: 'head', obj: g, glint: true }; },
+  // 해 원반: 등 뒤에 떠서 도는 금빛 원반과 열두 갈래 햇살
+  sundisc: (k) => { const g = new THREE.Group(); const gold = M(k.c || 0xf0c050, { metalness: 0.7, roughness: 0.25, emissive: 0x7a4a10, emissiveIntensity: 0.4 }); const d = new THREE.Group(); g.add(d);
+    d.add(mesh(new THREE.TorusGeometry(0.36, 0.05, 6, 24), gold)); d.add(mesh(new THREE.CircleGeometry(0.33, 24), glowM(k.c2 || 0xffe08a)));
+    for(let i = 0; i < 12; i++){ const a = i / 12 * Math.PI * 2; const L = i % 2 ? 0.2 : 0.32; d.add(mesh(new THREE.ConeGeometry(0.05, L, 4), gold, Math.cos(a) * (0.42 + L / 2), Math.sin(a) * (0.42 + L / 2), 0, 0, 0, a - Math.PI / 2)); }
+    g.position.set(0, 0.5, -0.6); if(k.big) g.scale.setScalar(1.45);
+    g.userData.efx = t => { d.rotation.z = t * 0.4; d.position.y = Math.sin(t * 1.5) * 0.04; }; return { bone: 'chest', obj: g, glint: true }; },
+  // 햇살 관: 머리를 두른 금테 위로 뻗은 햇살 가시, 이마에 해 보석
+  suncrown: (k) => { const g = new THREE.Group(); const gold = M(k.c || 0xf0c050, { metalness: 0.5, roughness: 0.3, emissive: 0x8a5a10, emissiveIntensity: 0.6 });
+    g.add(mesh(new THREE.TorusGeometry(0.6, 0.04, 6, 26), gold, 0, 0.72, 0, Math.PI / 2 - 0.15, 0, 0));
+    for(let i = 0; i < 9; i++){ const a = -1.3 + i * (2.6 / 8); const L = i % 2 ? 0.22 : 0.34; g.add(mesh(new THREE.ConeGeometry(0.045, L, 4), gold, Math.sin(a) * 0.6, 0.8 + L / 2, Math.cos(a) * 0.6 - 0.04, Math.cos(a) * 0.3, 0, -Math.sin(a) * 0.3)); }
+    const gem = mesh(new THREE.OctahedronGeometry(0.08), glowM(k.c2 || 0xffd060), 0, 0.82, 0.62); g.add(gem);
+    g.userData.efx = t => { gem.rotation.y = t * 2; gem.scale.setScalar(1 + Math.sin(t * 3) * 0.2); }; return { bone: 'head', obj: g, glint: true }; },
+  // 해와 달 후광: 한쪽은 금빛 해, 한쪽은 검푸른 초승달인 큰 고리
+  sunmoon: (k) => { const g = new THREE.Group(); const r = new THREE.Group(); g.add(r);
+    r.add(mesh(new THREE.TorusGeometry(0.62, 0.06, 6, 28, Math.PI), M(0xf0c050, { metalness: 0.7, roughness: 0.25, emissive: 0x7a4a10, emissiveIntensity: 0.5 })));
+    r.add(mesh(new THREE.TorusGeometry(0.62, 0.06, 6, 28, Math.PI), M(0x2a2a5a, { metalness: 0.6, roughness: 0.3, emissive: 0x3a3aa0, emissiveIntensity: 0.5 }), 0, 0, 0, 0, 0, Math.PI));
+    const sun = mesh(new THREE.IcosahedronGeometry(0.16, 1), glowM(0xffd060), 0.62, 0, 0); const moon = mesh(new THREE.TorusGeometry(0.13, 0.05, 6, 14, Math.PI * 1.3), glowM(0x9ab0ff), -0.62, 0, 0); r.add(sun); r.add(moon);
+    g.position.set(0, 0.5, -0.62); if(k.big) g.scale.setScalar(1.5);
+    g.userData.efx = t => { r.rotation.z = t * 0.35; sun.scale.setScalar(1 + Math.sin(t * 3) * 0.15); }; return { bone: 'chest', obj: g, glint: true }; },
 };
 
 export function addKit(root, wrap, kit, glints){

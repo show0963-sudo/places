@@ -105,6 +105,7 @@ export function buildWorld(act, maps, art){
     4: [['building_tower_A_red', 'building_church_red', 'fence_stone_straight', 'flag_blue'], ['building_castle_blue', 'building_well_blue', 'crate_B_small'], ['building_destroyed', 'building_tower_A_red', 'rock_single_E', 'barrel'], ['building_church_red', 'building_home_A_blue', 'fence_stone_straight', 'flag_blue']],
     11: [['building_church_red', 'building_well_blue', 'fence_stone_straight', 'flag_blue'], ['building_home_A_blue', 'building_tower_A_red', 'crate_B_small', 'sack'], ['building_castle_blue', 'fence_stone_straight', 'flag_blue', 'barrel'], ['building_home_B_red', 'building_windmill_yellow', 'fence_wood_straight', 'crate_A_big']],
     12: [['building_destroyed', 'fence_stone_straight', 'flag_red', 'barrel'], ['building_castle_blue', 'building_destroyed', 'crate_B_small', 'sack'], ['building_tower_A_red', 'fence_stone_straight', 'flag_red', 'barrel'], ['building_destroyed', 'building_home_B_red', 'fence_wood_straight', 'crate_A_big']],
+    13: [['building_church_red', 'fence_stone_straight', 'flag_blue', 'sack'], ['building_home_A_blue', 'building_windmill_yellow', 'crate_B_small', 'barrel'], ['building_castle_blue', 'fence_stone_straight', 'flag_blue', 'barrel'], ['building_home_B_red', 'building_tower_A_red', 'fence_wood_straight', 'crate_A_big']],
     10: [['building_watermill_green', 'barrel', 'crate_A_big', 'sack', 'flag_blue'], ['building_tavern_yellow', 'building_home_A_blue', 'barrel', 'crate_B_small'], ['building_market_green', 'tent', 'sack', 'barrel', 'flag_blue'], ['building_tower_A_red', 'building_home_B_red', 'fence_wood_straight', 'crate_A_big']],
     9: [['tent', 'tent', 'building_market_green', 'sack', 'barrel'], ['building_tower_A_red', 'building_destroyed', 'flag_red', 'crate_A_big'], ['building_well_blue', 'tent', 'building_home_B_red', 'sack'], ['building_tavern_yellow', 'tent', 'crate_B_small', 'flag_red']],
     8: [['building_windmill_yellow', 'building_home_A_blue', 'fence_wood_straight', 'flag_blue'], ['building_home_B_red', 'building_well_blue', 'sack', 'crate_B_small'], ['building_tower_A_red', 'building_windmill_yellow', 'barrel'], ['building_tavern_yellow', 'building_market_green', 'fence_wood_straight', 'sack']],
@@ -191,6 +192,18 @@ export function buildWorld(act, maps, art){
   if(lavaPts.length){ // 12막 용암 강: 검은 현무암 위로 빛나는 용암 판
     const lm = new THREE.MeshBasicMaterial({ color: 0xff5a10, fog: false, toneMapped: false }); const geo = new THREE.CylinderGeometry(WS * 0.92, WS * 0.92, 0.06, 6); const im = new THREE.InstancedMesh(geo, lm, lavaPts.length); const m4 = new THREE.Matrix4();
     lavaPts.forEach(([x, z], i) => { m4.makeTranslation(x, TOPY - 0.12, z); im.setMatrixAt(i, m4); }); g.add(im); W.lava = lm; }
+  W.gate = null;
+  if(act === 13){ // 새벽의 문: 길에서 가장 먼 빈터에 거대한 돌 아치, 안쪽에 떠오르는 해
+    const spot = tiles.filter(t => !t.edge && t.c >= 6 && t.c <= COLS - 11 && t.r >= 4 && t.r <= ROWS - 5 && (t.kind === 'grass' || t.kind === 'meadow') && !nodes.some(n => Math.abs(n.c - t.c) + Math.abs(n.r - t.r) <= 1)).sort((a, b) => b.dd - a.dd)[0];
+    if(spot){ spot.kind = 'built'; const gg = new THREE.Group(); const st = new THREE.MeshStandardMaterial({ color: 0xe8dcc8, roughness: 0.8, flatShading: true }); const gd = new THREE.MeshStandardMaterial({ color: 0xe8b040, metalness: 0.7, roughness: 0.3 });
+      for(const sd of [-1, 1]){ const c = new THREE.Mesh(new THREE.BoxGeometry(0.5, 3.0, 0.6), st); c.position.set(sd * 1.1, 1.5, 0); c.castShadow = true; gg.add(c); const cap = new THREE.Mesh(new THREE.BoxGeometry(0.7, 0.2, 0.8), gd); cap.position.set(sd * 1.1, 3.05, 0); gg.add(cap); }
+      const arch = new THREE.Mesh(new THREE.TorusGeometry(1.1, 0.25, 6, 18, Math.PI), st); arch.position.y = 3.0; arch.castShadow = true; gg.add(arch);
+      const sun = new THREE.Mesh(new THREE.CircleGeometry(0.75, 28), new THREE.MeshBasicMaterial({ color: 0xffd27a, toneMapped: false })); sun.position.set(0, 2.2, -0.05); gg.add(sun);
+      const glow = new THREE.Sprite(new THREE.SpriteMaterial({ map: softTex(), color: 0xffc070, transparent: true, opacity: 0.8, depthWrite: false, blending: THREE.AdditiveBlending })); glow.scale.setScalar(4); glow.position.set(0, 2.4, 0.1); gg.add(glow);
+      const rays = new THREE.Group(); rays.position.set(0, 2.2, 0.02); for(let i = 0; i < 10; i++){ const r = new THREE.Mesh(new THREE.PlaneGeometry(0.1, 1.6), new THREE.MeshBasicMaterial({ color: 0xffe0a0, transparent: true, opacity: 0.5, depthWrite: false, blending: THREE.AdditiveBlending, side: THREE.DoubleSide })); r.rotation.z = i / 10 * Math.PI * 2; r.position.set(Math.sin(-r.rotation.z) * 1.0, Math.cos(r.rotation.z) * 1.0, 0); rays.add(r); } gg.add(rays);
+      const pl = new THREE.PointLight(0xffc070, 6, 9, 1.4); pl.position.set(0, 2.2, 1); gg.add(pl);
+      gg.position.set(spot.x, TOPY, spot.z); gg.rotation.y = -0.3; g.add(gg); W.gate = { sun, rays, glow }; }
+  }
   if(act === 12){ // 잿빛 왕좌: 길에서 가장 먼 언덕 위 거대한 돌 왕좌와 화로 둘, 잿불 고리
     const spot = tiles.filter(t => !t.edge && t.c >= 6 && t.c <= COLS - 11 && t.r >= 4 && t.r <= ROWS - 5 && (t.kind === 'grass' || t.kind === 'meadow') && !nodes.some(n => Math.abs(n.c - t.c) + Math.abs(n.r - t.r) <= 1)).sort((a, b) => b.dd - a.dd)[0];
     if(spot){ spot.kind = 'built'; const tg = new THREE.Group(); const st = new THREE.MeshStandardMaterial({ color: 0x3a3236, roughness: 0.8, flatShading: true }); const gd = new THREE.MeshStandardMaterial({ color: 0xc89040, metalness: 0.7, roughness: 0.3 });
@@ -278,6 +291,7 @@ export function updateWorld(dt, sideW, botFrac = 0){
   for(const b of W.boats || []){ b.position.y = b.userData.y + Math.sin(W.t * 1.4 + b.userData.ph) * 0.04; b.rotation.z = Math.sin(W.t * 1.1 + b.userData.ph) * 0.06; }
   if(W.lh) W.lh.rotation.y = W.t * 0.6;
   if(W.mir){ W.mir.gl.emissiveIntensity = 0.35 + Math.sin(W.t * 1.5) * 0.15; W.mir.top.rotation.y = W.t; for(const s of W.mir.shards){ const u = s.userData; const a = u.a + W.t * 0.3; s.position.set(Math.cos(a) * u.r, u.y + Math.sin(W.t * 1.2 + u.a) * 0.15, Math.sin(a) * u.r); s.rotation.y = W.t * 2; } }
+  if(W.gate){ W.gate.rays.rotation.z = W.t * 0.2; W.gate.sun.position.y = 2.1 + Math.sin(W.t * 0.5) * 0.15; W.gate.glow.material.opacity = 0.65 + Math.sin(W.t * 1.3) * 0.15; }
   if(W.lava) W.lava.color.setRGB(1, 0.3 + Math.sin(W.t * 1.3) * 0.08, 0.04);
   if(W.throne){ W.throne.fl.forEach((f, i) => f.scale.set(1 + Math.sin(W.t * 9 + i) * 0.12, 1 + Math.sin(W.t * 7 + i * 2) * 0.22, 1)); W.throne.pl.intensity = 5.5 + Math.sin(W.t * 11) * 1.2; W.throne.cr.position.y = 3.0 + Math.sin(W.t * 1.4) * 0.06; }
   if(W.seaPts) W.seaPts.material.opacity = 0.55 + Math.sin(W.t * 1.9) * 0.3;
