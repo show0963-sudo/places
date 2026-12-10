@@ -26,8 +26,8 @@ const AREAS = [
   {name:'창고 입구', desc:'먼지와 녹슨 못이 굴러다녀요', floor:'#FFFFFF', alt:'#F6F7FA', wall:'#D9DCE4', mat:'bolt', foes:['dust', 'nail', 'moth'], boss:'dustking'},
   {name:'목공방', desc:'나무좀과 톱밥 유령이 살아요', floor:'#FFF9F1', alt:'#FBF1E2', wall:'#E7D3B8', mat:'wood', foes:['nail', 'worm', 'sawdust', 'fire', 'moth', 'lid', 'tape', 'shadow', 'mallet', 'laser', 'tacker', 'plumb', 'fogger'], boss:'sawbot'},
   {name:'타일방', desc:'깨진 타일 조각이 몰려다녀요', floor:'#F5FAFF', alt:'#E8F2FE', wall:'#C9DCF2', mat:'tile', foes:['shard', 'worm', 'slime', 'spring', 'sawdust', 'mole', 'glue', 'shadow', 'piggy', 'swap', 'mirror', 'torch', 'grinder', 'claw', 'fogger'], boss:'golem'},
-  {name:'페인트실', desc:'물감 방울이 튀고 번져요', floor:'#FFF6F8', alt:'#FDE8EE', wall:'#F2CCD8', mat:'paint', foes:['drop', 'slime', 'oil', 'shard', 'robo', 'lid', 'mole', 'glue', 'magnet', 'roller', 'clockbot', 'piggy', 'mirror', 'torch', 'plumb', 'claw', 'sprayer'], boss:'octo'},
-  {name:'다락 기계실', desc:'고장 난 기계들이 깨어나요', floor:'#F8F7FF', alt:'#EEEBFD', wall:'#D8D2F2', mat:'gear', foes:['robo', 'drop', 'oil', 'fire', 'spring', 'sawdust', 'spark', 'tape', 'magnet', 'roller', 'clockbot', 'swap', 'mallet', 'laser', 'tacker', 'grinder', 'sprayer'], boss:'mainbot'}
+  {name:'페인트실', desc:'물감 방울이 튀고 번져요', floor:'#FFF6F8', alt:'#FDE8EE', wall:'#F2CCD8', mat:'paint', foes:['drop', 'slime', 'oil', 'shard', 'robo', 'lid', 'mole', 'glue', 'magnet', 'roller', 'clockbot', 'piggy', 'mirror', 'torch', 'plumb', 'claw', 'sprayer', 'mender'], boss:'octo'},
+  {name:'다락 기계실', desc:'고장 난 기계들이 깨어나요', floor:'#F8F7FF', alt:'#EEEBFD', wall:'#D8D2F2', mat:'gear', foes:['robo', 'drop', 'oil', 'fire', 'spring', 'sawdust', 'spark', 'tape', 'magnet', 'roller', 'clockbot', 'swap', 'mallet', 'laser', 'tacker', 'grinder', 'sprayer', 'mender'], boss:'mainbot'}
 ];
 const FLOORS_PER = 4, TOTAL_FLOORS = AREAS.length * FLOORS_PER;
 // 적: hp, atk, def, xp, 행동(chase/ranged/split/wander/fast/lunge/glue/pull), 색
@@ -57,6 +57,7 @@ const FOES = {
   sprayer:{name:'페인트 분무기', hp:17, atk:7, def:2, xp:10, ai:'cone', col:'#FF4F8B'},
   grinder:{name:'그라인더', hp:18, atk:7, def:2, xp:10, ai:'grind', col:'#3A8F6B'},
   claw:   {name:'동전 집게', hp:14, atk:4, def:1, xp:9, ai:'steal', col:'#F2B705'},
+  mender:{name:'수리 공구함', hp:16, atk:4, def:1, xp:10, ai:'mend', col:'#3FA34D'},
   fogger:{name:'연기 깡통', hp:15, atk:5, def:1, xp:9, ai:'fog', col:'#8C93A8'},
   plumb:{name:'다림추 로봇', hp:17, atk:7, def:2, xp:10, ai:'plumb', col:'#B0563A'},
   tacker: {name:'타카 총', hp:17, atk:7, def:2, xp:10, ai:'tack', col:'#6A7A90'},
@@ -308,6 +309,8 @@ const ACH = [
   {id:'swapStop8', name:'속임수 간파', desc:'뒤바뀜 요술 상자가 자리를 바꾸기 직전(?!)에 누적 8번 부숴요'},
   {id:'plumb10', name:'추 내리기', desc:'다림추 로봇을 누적 10대 부숴요'},
   {id:'plumbDodge10', name:'예측 빗나감', desc:'다림추가 내 자리와 내가 가던 앞 칸에 떨어질 때 둘 다 비켜 누적 10번 피해요'},
+  {id:'mender10', name:'공구함 압수', desc:'수리 공구함을 누적 10개 부숴요'},
+  {id:'mendNone10', name:'고칠 틈도 없이', desc:'수리 공구함을 한 번도 고치기 전에 누적 10개 부숴요'},
   {id:'fogger10', name:'환기 완료', desc:'연기 깡통을 누적 10개 부숴요'},
   {id:'fogClear10', name:'연기 걷어 내기', desc:'연기에 휩싸인 채 연기 깡통을 부숴 시야를 되찾기 누적 10번'},
   {id:'sprayer10', name:'분무기 잠그기', desc:'페인트 분무기를 누적 10대 부숴요'},
@@ -775,6 +778,7 @@ function killFoe(f){
   if(f.kind === 'oil'){ save.stats.oilers = (save.stats.oilers || 0) + 1; if(save.stats.oilers >= 8) grant('oil8'); if(!f.oiled){ save.stats.oilQuick = (save.stats.oilQuick || 0) + 1; if(save.stats.oilQuick >= 5) grant('oilQuick5'); texts.push({x:f.x + .5, y:f.y - .6, v:'기름 잠갔어요', t:.8, c:'#5B6B7A'}); } }
   if(f.kind === 'mirror'){ save.stats.mirrors = (save.stats.mirrors || 0) + 1; if(save.stats.mirrors >= 10) grant('mirror10'); }
   if(f.kind === 'plumb'){ save.stats.plumbs = (save.stats.plumbs || 0) + 1; if(save.stats.plumbs >= 10) grant('plumb10'); if(f.plT > 0){ save.stats.plumbStop = (save.stats.plumbStop || 0) + 1; texts.push({x:f.x + .5, y:f.y - .6, v:'추 멈춤!', t:.8, c:'#B0563A'}); } }
+  if(f.kind === 'mender'){ save.stats.menders = (save.stats.menders || 0) + 1; if(save.stats.menders >= 10) grant('mender10'); if(!f.healed){ save.stats.mendNone = (save.stats.mendNone || 0) + 1; if(save.stats.mendNone >= 10) grant('mendNone10'); } }
   if(f.kind === 'fogger'){ save.stats.foggers = (save.stats.foggers || 0) + 1; if(save.stats.foggers >= 10) grant('fogger10'); if(run.fogT > 0 && run.fogBy === f){ run.fogT = 0; save.stats.fogClear = (save.stats.fogClear || 0) + 1; if(save.stats.fogClear >= 10) grant('fogClear10'); texts.push({x:f.x + .5, y:f.y - .6, v:'연기 걷힘!', t:.8, c:'#6E7690'}); computeVis(); } }
   if(f.kind === 'sprayer'){ save.stats.sprayers = (save.stats.sprayers || 0) + 1; if(save.stats.sprayers >= 10) grant('sprayer10'); if(f.cnT > 0){ save.stats.coneStop = (save.stats.coneStop || 0) + 1; texts.push({x:f.x + .5, y:f.y - .6, v:'분무 멈춤!', t:.8, c:'#FF4F8B'}); } }
   if(f.kind === 'grinder'){ save.stats.grinders = (save.stats.grinders || 0) + 1; if(save.stats.grinders >= 10) grant('grinder10'); if(f.grT > 0){ save.stats.grindStop = (save.stats.grindStop || 0) + 1; texts.push({x:f.x + .5, y:f.y - .6, v:'불티 멈춤!', t:.8, c:'#3A8F6B'}); } }
@@ -1209,6 +1213,14 @@ function foeTurn(f){
     if(seesMe && !(f.cd > 0) && Math.max(Math.abs(dx), Math.abs(dy)) <= 5){ f.plCells = plbCells(); f.plT = 1; sfx('ui'); texts.push({x:f.x + .5, y:f.y - .6, v:'똑…', t:.9, c:'#B0563A'});
       if(!save.stats.plumbSeen){ save.stats.plumbSeen = 1; toast('다림추 로봇이 내 자리와 내가 가던 앞 칸을 겨누면 다음 턴 두 칸에 추가 떨어져요 · 옆으로 꺾거나 뒤로 물러나요', true); persist(); } return; }
   }
+  if(f.ai === 'mend'){ // 수리 공구함: 4칸 안 다친 적을 2턴마다 고쳐 주고, 바로 곁이면 부딪혀요
+    if(f.cd > 0) f.cd--;
+    if(dist === 1){ foeHit(f); return; }
+    if(!(f.cd > 0)){ let tg = null, tk = 1; for(const o of foes){ if(o === f || o.dead || o.boss || o.hp >= o.max || Math.max(Math.abs(o.x - f.x), Math.abs(o.y - f.y)) > MEND_R) continue; const k = o.hp / o.max; if(k < tk){ tk = k; tg = o; } }
+      if(tg){ const h = Math.min(MEND_HP, tg.max - tg.hp); tg.hp += h; f.cd = MEND_CD; f.healed = (f.healed || 0) + h; f.zap = .4; save.stats.mendHeals = (save.stats.mendHeals || 0) + h; sfx('ui');
+        texts.push({x:tg.x + .5, y:tg.y - .5, v:'+' + h + ' 수리', t:.9, c:'#3FA34D'}); for(let i = 0; i < 6; i++){ const k = i / 5; fx.push({x:f.x + .5 + (tg.x - f.x) * k, y:f.y + .5 + (tg.y - f.y) * k, vx:0, vy:-.5, t:.4, c:'#7FD68A', r:2.5}); }
+        if(!save.stats.mendSeen){ save.stats.mendSeen = 1; toast('수리 공구함이 둘레 4칸의 다친 적을 2턴마다 고쳐 줘요 · 먼저 부수면 싸움이 쉬워져요', true); persist(); } return; } }
+    if(seesMe){ stepFoe(f); return; } wander(f); return; }
   if(f.ai === 'fog'){ // 연기 깡통: 3칸 안에서 나를 보면 칙! 연기를 뿜어 4턴 동안 내 시야를 3칸 줄여요. 그 뒤엔 다가와 부딪혀요
     if(f.cd > 0) f.cd--;
     if(seesMe && !(f.cd > 0) && !(run.fogT > 0) && Math.max(Math.abs(dx), Math.abs(dy)) <= FOG_NEAR){ f.cd = FOG_CD; run.fogT = FOG_T; run.fogBy = f; f.zap = .4; save.stats.fogHits = (save.stats.fogHits || 0) + 1; sfx('bump');
@@ -1516,6 +1528,7 @@ const WH_N = 8, WH_R = 3; // 현장 호루라기: 8턴마다 둘레 3칸 적 한
 const MIRR_BACK = .5, MIRR_DULL = 1.3; // 번쩍 손거울: 한 턴씩 번쩍·흐림이 바뀌어요. 번쩍일 때 때리면 피해 절반이 나에게 되돌아오고, 흐릴 때 때리면 1.3배
 const PLB_CD = 3, PLB_K = 1.4; // 다림추 로봇: 한 턴 예고 → 다음 턴 내 자리 + 가던 방향 앞 칸에 추 1.4배
 function plbCells(){ const c = [[run.x, run.y]], lm = run.lastMv; if(lm && walk(run.x + lm[0], run.y + lm[1])) c.push([run.x + lm[0], run.y + lm[1]]); return c; }
+const MEND_R = 4, MEND_HP = 4, MEND_CD = 2; // 수리 공구함: 4칸 안에서 가장 많이 다친 적(보스 빼고)을 2턴마다 4씩 고쳐요
 const FOG_T = 4, FOG_R = 3, FOG_NEAR = 3, FOG_CD = 7; // 연기 깡통: 3칸 안에서 나를 보면 칙! 4턴 동안 내 시야 -3(최소 2), 7턴마다
 const CONE_CD = 3, CONE_K = 1.3; // 페인트 분무기: 한 턴 부채꼴 예고 → 다음 턴 내 쪽 앞 1칸 + 2·3칸째 폭 3칸(벽 뒤는 안 닿아요) 물감 1.3배
 function coneCells(f, dx, dy){ const hz = Math.abs(dx) >= Math.abs(dy), ux = hz ? Math.sign(dx) || 1 : 0, uy = hz ? 0 : Math.sign(dy) || 1, px = uy ? 1 : 0, py = ux ? 1 : 0, out = [];
@@ -2012,6 +2025,13 @@ function drawFoe0(f, x, y, s, t){
       ctx.fillStyle = '#B0563A'; ctx.beginPath(); ctx.roundRect(-sz * .22, -sz * .2, sz * .44, sz * .24, sz * .08); ctx.fill(); ctx.fillStyle = '#7A3A24'; ctx.fillRect(-sz * .26, -sz * .26, sz * .52, sz * .06);
       ctx.save(); ctx.translate(0, sz * .04); ctx.rotate(sw); ctx.strokeStyle = '#4A3A2A'; ctx.lineWidth = Math.max(1, sz * .02); ctx.beginPath(); ctx.moveTo(0, 0); ctx.lineTo(0, sz * .18); ctx.stroke(); ctx.fillStyle = on ? '#FFD23F' : '#D4A84A'; ctx.beginPath(); ctx.moveTo(-sz * .07, sz * .18); ctx.lineTo(sz * .07, sz * .18); ctx.lineTo(0, sz * .32); ctx.closePath(); ctx.fill(); ctx.restore();
       ctx.fillStyle = '#FFFFFF'; ctx.beginPath(); ctx.arc(-sz * .08, -sz * .09, sz * .035, 0, TAU); ctx.arc(sz * .08, -sz * .09, sz * .035, 0, TAU); ctx.fill(); ctx.fillStyle = '#222'; ctx.beginPath(); ctx.arc(-sz * .07, -sz * .09, sz * .017, 0, TAU); ctx.arc(sz * .09, -sz * .09, sz * .017, 0, TAU); ctx.fill();
+      ctx.restore(); break; }
+    case 'mender': { // 수리 공구함: 초록 상자 + 손잡이 + 흰 십자, 고칠 땐 렌치가 반짝
+      ctx.save(); ctx.translate(0, wob); ctx.strokeStyle = '#2A6E34'; ctx.lineWidth = sz * .04; ctx.beginPath(); ctx.moveTo(-sz * .08, -sz * .14); ctx.lineTo(-sz * .08, -sz * .22); ctx.lineTo(sz * .08, -sz * .22); ctx.lineTo(sz * .08, -sz * .14); ctx.stroke();
+      ctx.fillStyle = '#3FA34D'; ctx.beginPath(); ctx.roundRect(-sz * .22, -sz * .14, sz * .44, sz * .32, sz * .05); ctx.fill(); ctx.fillStyle = '#2A6E34'; ctx.fillRect(-sz * .22, -sz * .03, sz * .44, sz * .03);
+      ctx.fillStyle = '#FFFFFF'; ctx.fillRect(-sz * .03, -sz * .1, sz * .06, sz * .16); ctx.fillRect(-sz * .08, -sz * .05, sz * .16, sz * .06);
+      if(f.zap > 0){ ctx.strokeStyle = '#C9D3DD'; ctx.lineWidth = sz * .05; ctx.lineCap = 'round'; ctx.beginPath(); ctx.moveTo(sz * .2, -sz * .24); ctx.lineTo(sz * .32, -sz * .36); ctx.stroke(); }
+      ctx.fillStyle = '#FFFFFF'; ctx.beginPath(); ctx.arc(-sz * .1, sz * .1, sz * .03, 0, TAU); ctx.arc(sz * .1, sz * .1, sz * .03, 0, TAU); ctx.fill(); ctx.fillStyle = '#222'; ctx.beginPath(); ctx.arc(-sz * .09, sz * .1, sz * .015, 0, TAU); ctx.arc(sz * .11, sz * .1, sz * .015, 0, TAU); ctx.fill();
       ctx.restore(); break; }
     case 'fogger': { // 연기 깡통: 회색 깡통 + 빨간 꼭지 + 위로 피어오르는 연기
       ctx.save(); ctx.translate(0, wob); ctx.fillStyle = '#8C93A8'; ctx.beginPath(); ctx.roundRect(-sz * .17, -sz * .16, sz * .34, sz * .34, sz * .06); ctx.fill(); ctx.fillStyle = '#6E7690'; ctx.fillRect(-sz * .17, -sz * .04, sz * .34, sz * .05);
