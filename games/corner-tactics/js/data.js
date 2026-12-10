@@ -236,7 +236,7 @@ export const HEROES = [
     hp: 44, atk: 12, def: 3, spd: 104, mov: 3, wclass: 'bow', oclass: 'knife', skills: ['harpoon', 'anchordrop', 'beacon'],
     lead: { name: '등대지기의 눈', desc: '아군 전원 등대 빛줄기에 맞지 않고, 공격 +1', all: true, noBeam: true, atk: 1 },
     bio: '별바다 항구의 마지막 등대지기. 작살로 적을 끌어오고, 닻으로 묶고, 등대 불꽃으로 바다에 빠뜨려요.' },
-  { id: 'yuri', name: '유리', cls: '거울 무희', crest: 'moon', role: '등 뒤 습격·거울 만들기', model: 'Mage', icon: '🪞', look: { hue: 80, sat: 1.1, val: 1.3, skin: 0xf8e0d4, kit: [{ t: 'mirrorhalo', c: 0xd8e4f0, c2: 0xbfa8ff }, { t: 'veil', c: 0xe8d8ff }, { t: 'ribbons', c: 0xb89cff, c2: 0x9fe8ff }] },
+  { id: 'yuri', name: '유리', cls: '거울 무희', crest: 'moon', role: '등 뒤 습격·거울 만들기', model: 'Mage', icon: '🪞', look: { hue: 80, sat: 1.1, val: 1.3, skin: 0xf8e0d4, kit: [{ t: 'mirrorhalo', c: 0xd8e4f0, c2: 0xbfa8ff }, { t: 'veil', c: 0xe8d8ff, bare: 1 }, { t: 'mirrorcrown', c: 0xe4ecf4, c2: 0xbfa8ff }, { t: 'ribbons', c: 0xb89cff, c2: 0x9fe8ff }] },
     hp: 38, atk: 13, def: 2, spd: 114, mov: 4, wclass: 'dagger', oclass: 'knife', skills: ['mirrorcut', 'reflectstep', 'kaleido'],
     lead: { name: '거울 속 동료', desc: '아군 전원 거울을 지나면 수호 1턴, 속도 +4', all: true, mirGuard: true, spd: 4 },
     bio: '거울 숲 깊은 곳 유리 무대에서 춤추던 무희. 거울 속을 지나 적의 등 뒤로 나타나고, 발밑에 거울을 피워 내요.' },

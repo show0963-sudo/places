@@ -17,6 +17,10 @@ let NOW = 0; const timers = [];
 const wait = s => new Promise(res => timers.push({ at: NOW + s, res }));
 const tweens = [];
 function tween(dur, fn){ return new Promise(res => tweens.push({ t: 0, dur, fn, res })); }
+// 화면 번쩍: 짧게 하얗게 덮었다 사라져요(가상 시계로 움직여 녹화에도 맞아요)
+let _sfl = null;
+function screenFlash(col = '#fff', a = 0.5, dur = 0.3){ if(!_sfl){ _sfl = document.createElement('div'); _sfl.style.cssText = 'position:fixed;inset:0;pointer-events:none;z-index:40;opacity:0;mix-blend-mode:screen'; document.body.appendChild(_sfl); }
+  _sfl.style.background = `radial-gradient(circle at 50% 45%, ${col} 0%, ${col}cc 35%, transparent 80%)`; tween(dur, k => { _sfl.style.opacity = String(a * (1 - k) * (1 - k)); }).then(() => { _sfl.style.opacity = '0'; }); }
 
 /* ---------- 상태 ---------- */
 let B = null, views = new Map(), busy = false, mode = 'idle', sel = null, pend = null, curU = null, mapIdx = 0;
@@ -451,12 +455,17 @@ async function playOne(e){
     case 'mirrorWarn': { setMirrorWarn(e.pairs); sfx.warn(); sfx.mirror(); await showBanner('🪞 거울이 일렁여요!', e.pairs.length ? '다음 라운드에 거울 칸 위 모두가 보라 칸(반대편 거울 자리)으로 옮겨져요' : '다음 라운드, 거울 칸 위에 선 이는 반대편으로 옮겨져요', 1.3); break; }
     case 'mirrorFlip': { setMirrorWarn(null); sfx.mirror(); E.shake = 0.2;
       const mv = e.moves.map(m => ({ w: views.get(m.uid), a: P3(m.from.q, m.from.r), b: P3(m.to.q, m.to.r) })).filter(m => m.w);
-      for(const m of mv){ FX.glow(m.a.x, 1, m.a.z, 0xc8b8ff, 2.8, 0.4); FX.shock(m.a.x, m.a.z, 1.0, 0xd8c8ff); }
+      for(const m of mv){ FX.glow(m.a.x, 1, m.a.z, 0xc8b8ff, 2.8, 0.4); FX.shock(m.a.x, m.a.z, 1.0, 0xd8c8ff); FX.ghost(m.w.ch.obj, m.w.u.side === 'ally' ? 0x8ab0ff : 0xa070ff, 1.6); FX.shards(m.a.x, 0.8, m.a.z, 0xe0d8ff, 8, 0.6); }
+      screenFlash('#efe6ff', 0.35, 0.35);
       await tween(0.5, k => { for(const m of mv){ const o = m.w.ch.obj; o.position.lerpVectors(m.a, m.b, k); o.position.y += Math.sin(k * Math.PI) * 1.4; o.rotation.y += 0.25; if(Math.random() < 0.4) FX.glow(o.position.x, o.position.y + 0.6, o.position.z, 0xd8c8ff, 0.9, 0.3); } });
       for(const m of mv){ m.w.ch.obj.position.copy(m.b); FX.burst(m.b.x, m.b.y + 0.6, m.b.z, 0xe8dcff, 2.2, 0.3); FX.shock(m.b.x, m.b.z, 1.1, 0xb87aff); }
       if(mv.length) await showBanner('🪞 거울 건너기!', '거울 칸 위에 섰던 이들이 반대편으로 옮겨졌어요', 0.9); break; }
     case 'mirrors': { setMirrors(e.list, e.born); sfx.mirror(); for(const h of e.born || []){ const p = P3(h.q, h.r); FX.glow(p.x, p.y + 0.4, p.z, 0xd8c8ff, 2, 0.4); } break; }
-    case 'reflect': { const a = P3(e.from.q, e.from.r, 1.0), b = P3(e.to.q, e.to.r, 1.0); FX.bolt([a, b], 0xe0d0ff, 0.25); FX.burst(a.x, a.y, a.z, 0xffffff, 1.8, 0.2); sfx.reflect(); await wait(0.12); break; }
+    case 'reflect': { const a = P3(e.from.q, e.from.r, 1.0), b = P3(e.to.q, e.to.r, 1.0); const d = new THREE.Vector3(b.x - a.x, 0, b.z - a.z).normalize();
+      FX.shock(a.x, a.z, 1.2, 0xe8dcff); FX.pillar(a.x, a.z, 0.5, 1.6, 0xf0e8ff, { dur: 0.3 }); FX.shards(a.x, a.y, a.z, 0xa890ff, 16, 0.9, d); FX.burst(a.x, a.y, a.z, 0xffffff, 2.4, 0.22);
+      screenFlash('#ffffff', 0.6, 0.45); E.shake = Math.max(E.shake || 0, 0.18); sfx.reflect();
+      FX.bolt([a, b], 0xe0d0ff, 0.3); await wait(0.1); FX.bolt([a, b], 0xffffff, 0.18); FX.burst(b.x, b.y, b.z, 0xd8c8ff, 2.0, 0.25); const hv = [...views.values()].find(w => w.u.alive && w.u.q === e.to.q && w.u.r === e.to.r); if(hv) flash(hv.ch, 0xe8dcff, 0.8);
+      await wait(0.12); break; }
     case 'beamWarn': { setBeamWarn(e.hexes); setBeamAim(e.lights); sfx.warn(); sfx.horn(); await showBanner('🗼 등대가 돌아가요!', '다음 라운드에 주황 줄 위 모두가 빛줄기에 맞고 1칸 밀려요', 1.3); break; }
     case 'beamHit': { setBeamWarn(null); setBeams({ lights: e.lights, lit: e.lit }); sfx.beam(); E.shake = 0.35; for(const h of e.hexes){ const p = hexPos(h.q, h.r); const y = hexY(h.q, h.r); FX.glow(p.x, y + 0.5, p.z, 0xffe08a, 2.4, 0.45); FX.pillar(p.x, p.z, 0.45, 1.2, 0xffe8a0, { dur: 0.35 }); const hv = [...views.values()].find(w => w.u.alive && w.u.q === h.q && w.u.r === h.r); if(hv){ const o = hv.ch.obj.position; FX.burst(o.x, o.y + 0.9, o.z, 0xfff0b0, 2.6, 0.35); FX.shock(o.x, o.z, 1.0, 0xffd060); flash(hv.ch, 0xfff0a0, 0.6); } await wait(0.045); } await showBanner('🗼 등대 빛줄기!', '지나간 자리엔 별빛이 남아요 · 아군 피해 +30%', 0.9); break; }
     case 'beams': { setBeams({ lights: e.lights, lit: e.lit }); sfx.cloud(); for(const h of e.trail || []){ const p = hexPos(h.q, h.r); FX.glow(p.x, hexY(h.q, h.r) + 0.4, p.z, 0xffe08a, 1.8, 0.4); } break; }
