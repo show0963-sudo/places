@@ -558,6 +558,7 @@ body:not(.inst-piano) .fx-piano{display:none}body:not(.inst-fret) .fx-fret{displ
 .scl-row{display:flex;flex-wrap:wrap;gap:4px;justify-content:center;margin:6px 0 2px}.scl-row span{min-width:34px;padding:4px 6px;border-radius:8px;background:var(--line);font-size:12px;text-align:center;font-weight:600}
 .scl-row span.cur{background:var(--accent,#007AFF);color:#fff}.scl-row span.ok{background:rgba(52,199,89,.25)}.scl-row span.mid{background:rgba(255,149,0,.28)}.scl-row span.bad{background:rgba(255,59,48,.28)}.scl-row span.miss{opacity:.45;text-decoration:line-through}
 .scl-svg{display:block;width:100%;max-width:440px;height:auto;margin:10px auto 0;color:var(--txt,#1c1c1e)}
+.fb-svg{display:block;width:100%;max-width:460px;height:auto;margin:6px auto;color:var(--txt,#1c1c1e);touch-action:manipulation;user-select:none}.fb-svg .cell{cursor:pointer}.fb-svg .cell:hover rect{fill:rgba(0,122,255,.12)}
 .sh-svg{display:block;width:100%;max-width:440px;height:auto;margin:4px auto;color:var(--txt,#1c1c1e)}
 .sh-bars{display:flex;gap:4px;align-items:stretch;height:110px;margin:8px 0}.sh-bars>div{flex:1;display:flex;flex-direction:column;align-items:center;font-size:10px;color:var(--muted,#8e8e93)}.sh-bars .bx{flex:1;width:100%;position:relative;border-radius:6px;background:var(--line)}.sh-bars .bx i{position:absolute;left:18%;right:18%;border-radius:3px}.sh-bars .bx:after{content:"";position:absolute;left:0;right:0;top:50%;border-top:1px dashed rgba(127,127,127,.5)}
 .dyn-svg{display:block;width:100%;max-width:440px;height:auto;margin:4px auto;color:var(--txt,#1c1c1e)}
@@ -636,6 +637,7 @@ body:not(.inst-piano) .fx-piano{display:none}body:not(.inst-fret) .fx-fret{displ
       <select id="viewSel" title="보이는 마디" style="display:none"></select>
       <select id="partSel" title="연습할 파트" aria-label="연습할 파트"></select>
       <button id="vbOpen" title="반주 영상·음원을 넣고 악보와 맞춰요">반주 영상</button>
+      <button id="accOpen" title="이 악보를 AI 반주자로 열어요. 내 빠르기를 따라오는 피아노 반주">반주자로 열기</button>
       <button id="inkBtn" title="악보 위에 펜·형광펜으로 필기해요. 애플펜슬도 돼요">필기</button><button id="fullBtn" title="악보만 화면 가득 크게 봐요">악보 전체 화면</button><button id="stageBtn" title="악보·음높이 레인을 화면 가득">노래방 화면</button>
       <button id="zoomOut" title="악보 작게">−</button><button id="zoomIn" title="악보 크게">＋</button>
     </div>
@@ -894,6 +896,17 @@ body:not(.inst-piano) .fx-piano{display:none}body:not(.inst-fret) .fx-fret{displ
     </div>
     <div class="row"><select id="dynLen" aria-label="길이"><option value="6">짧게 6초</option><option value="8" selected>보통 8초</option><option value="12">길게 12초</option></select><button id="dynBtn" class="primary">시작</button><span id="dynInfo" class="hint"></span></div>
     <div class="tiles" id="dynStats" style="margin-top:10px"></div>
+  </div>
+  <div class="card" style="margin-top:12px" id="fbCard">
+    <h2>지판 위치 맞히기</h2>
+    <p class="hint" data-help="위에 나온 음을 지판에서 어디를 짚어야 나는지 눌러요. 같은 음이 여러 줄에서 나면 어느 쪽이든 맞아요. 1분 동안 몇 개 맞히는지 세고, 틀리면 2초가 줄고 맞는 자리를 잠깐 보여 줘요. 왼쪽 굵은 선이 너트(줄 끝), 첫 칸이 개방현이에요. 악기 없이 버스에서도 할 수 있어요.">음 이름을 보고 지판에서 짚는 자리를 눌러요. 1분 타임어택이에요.</p>
+    <div class="ear-play" id="fbPlay" hidden>
+      <div class="ear-q"><span id="fbT">60초</span><b id="fbQ">-</b><span id="fbSc">0개</span></div>
+      <svg class="fb-svg" id="fbSvg" viewBox="0 0 320 150" aria-label="지판"></svg>
+      <div class="hint" id="fbMsg" style="text-align:center;min-height:18px"></div>
+    </div>
+    <div class="row"><select id="fbLvl" aria-label="범위"><option value="p1">1포지션(첫 자리)</option><option value="p3">3포지션까지</option></select><label class="hint"><input type="checkbox" id="fbSnd" checked> 소리</label><button id="fbBtn" class="primary">시작</button><span id="fbInfo" class="hint"></span></div>
+    <div class="tiles" id="fbStats" style="margin-top:10px"></div>
   </div>
   <div class="card" style="margin-top:12px" id="shCard">
     <h2>포지션 이동 정확도</h2>
@@ -1874,6 +1887,8 @@ $('#ytSearch').onclick=ytSearch;$('#ytQ').addEventListener('keydown',e=>{if(e.ke
 $('#ytUse').onclick=()=>{const id=ytId($('#ytUrl').value);if(!id)return toast('유튜브 영상 링크를 넣어 주세요');useYt(id);$('#ytUrl').value=''};
 function openVb(){const d=$('#videoBox');if(document.body.classList.contains('stage'))return;d.classList.add('on');d.setAttribute('aria-hidden','false');$('#vbDim').classList.add('on');if(!$('#ytQ').value)ytFill()}
 function closeVb(){const d=$('#videoBox');d.classList.remove('on');d.setAttribute('aria-hidden','true');$('#vbDim').classList.remove('on')}
+/* AI 반주자(별도 앱): 같은 주소라 이 기기의 악보함(violin-practice)을 반주자가 읽기만 해요 */
+$('#accOpen').onclick=()=>{if(!piece)return toast('먼저 악보를 열어 주세요');if(P.playing||WT.on)stopTake(true);location.href='../accompanist/#v='+encodeURIComponent(piece.id)+'&p='+partIdx};
 $('#vbOpen').onclick=openVb;$('#vbClose').onclick=closeVb;$('#vbDim').onclick=closeVb;document.addEventListener('keydown',e=>{if(e.key==='Escape'&&$('#videoBox').classList.contains('on'))closeVb()});
 async function loadVideoFor(rec){clearVideoEl();renderSyncList();try{ytFill()}catch(e){}if(!rec.video)return;
   const a=getAnchors();$('#syncMeasure').value=a.length?a[0].m+1:1;$('#syncOffset').value=a.length?a[0].t:0;renderSyncList();
@@ -3005,6 +3020,48 @@ $('#dynBtn').onclick=async()=>{if(DYN.on){dynStop();return}if(curInst().drum){to
 window.__dyn=DYN;
 dynShow();
 
+/* ---------- 지판 위치 맞히기: 음 이름 → 짚는 자리(1분 타임어택, 악기 없이) ---------- */
+const FB={on:false,m:0,t0:0,left:60,sc:0,miss:0,raf:0,show:null,wrong:{}};
+function fbOk(){const I=curInst();return !(I.drum||I.piano||I.wind)}
+function fbCols(){const I=curInst(),p3=$('#fbLvl').value==='p3';return I.fret?(p3?9:5):(p3?12:7)}
+function fbNotes(){const I=curInst(),C=fbCols(),set=new Set();I.str.forEach(x=>{for(let c=0;c<=C;c++)set.add(x[1]+c)});return[...set]}
+function fbPick(){const ns=fbNotes();let m,k=0;do{m=ns[Math.floor(Math.random()*ns.length)];k++}while(m===FB.m&&k<20);
+  const w=Object.entries(FB.wrong).filter(([,v])=>v>0);if(w.length&&Math.random()<.35){const q=+w[Math.floor(Math.random()*w.length)][0];if(ns.includes(q)&&q!==FB.m)m=q}FB.m=m;
+  $('#fbQ').textContent=noteName(m);fbDraw()}
+function fbDraw(){const I=curInst(),C=fbCols(),S=I.str.length,W=320,H=150,x0=34,x1=W-8,cw=(x1-x0)/(C+1),top=14,rh=(H-30)/S;let s='';
+  const mk=I.fret?[3,5,7,9]:[2,4,5,7,9,12];
+  s+=`<rect x="${x0}" y="${top-4}" width="${x1-x0}" height="${rh*S+8}" rx="6" fill="rgba(127,127,127,.08)"/>`;
+  for(let c=1;c<=C+1;c++){const X=x0+cw*c;s+=`<line x1="${X}" y1="${top-4}" x2="${X}" y2="${top+rh*S+4}" stroke="currentColor" stroke-width="${c===1?3.5:1}" opacity="${c===1?.6:I.fret?.35:.12}"/>`}
+  for(let c=1;c<=C;c++)if(mk.includes(c))s+=`<text x="${x0+cw*(c+.5)}" y="${H-3}" font-size="9" text-anchor="middle" fill="currentColor" opacity=".45">${c}</text>`;
+  s+=`<text x="${x0+cw*.5}" y="${H-3}" font-size="9" text-anchor="middle" fill="currentColor" opacity=".45">개방</text>`;
+  const rows=[...I.str].reverse();rows.forEach((st,ri)=>{const y=top+rh*(ri+.5),th=1+(S-1-ri)*.5;
+    s+=`<text x="${x0-8}" y="${y+4}" font-size="11" text-anchor="end" fill="currentColor" opacity=".7">${st[0].replace(/\d/,'')}</text><line x1="${x0}" y1="${y}" x2="${x1}" y2="${y}" stroke="currentColor" stroke-width="${th}" opacity=".55"/>`;
+    for(let c=0;c<=C;c++){const m=st[1]+c,X=x0+cw*c;let dot='';
+      if(FB.show&&FB.show.ok.includes(m)&&FB.show.m===m)dot=`<circle cx="${X+cw/2}" cy="${y}" r="${Math.min(9,rh*.36)}" fill="#34C759"/>`;
+      if(FB.show&&FB.show.bad&&FB.show.bad[0]===ri&&FB.show.bad[1]===c)dot+=`<circle cx="${X+cw/2}" cy="${y}" r="${Math.min(9,rh*.36)}" fill="#FF3B30"/>`;
+      s+=`<g class="cell" data-fb="${m}" data-r="${ri}" data-c="${c}"><rect x="${X+1}" y="${y-rh/2+1}" width="${cw-2}" height="${rh-2}" rx="5" fill="transparent"/>${dot}</g>`}});
+  $('#fbSvg').innerHTML=s}
+function fbTap(m,ri,c){if(!FB.on||FB.show)return;const ok=m%12===FB.m%12&&m===FB.m;
+  if(ok){FB.sc++;FB.wrong[FB.m]=Math.max(0,(FB.wrong[FB.m]||0)-1);$('#fbSc').textContent=FB.sc+'개';$('#fbMsg').textContent='';if($('#fbSnd').checked)pmTone(m,.35);FB.show={m,ok:[m]};fbDraw();setTimeout(()=>{FB.show=null;if(FB.on)fbPick()},260)}
+  else{FB.miss++;FB.wrong[FB.m]=(FB.wrong[FB.m]||0)+1;FB.t0-=2000;$('#fbMsg').textContent=m%12===FB.m%12?'음 이름은 같지만 옥타브가 달라요':`그건 ${noteName(m)}이에요`;FB.show={m:FB.m,ok:[FB.m],bad:[ri,c]};fbDraw();setTimeout(()=>{FB.show=null;if(FB.on)fbPick()},900)}}
+function fbLoop(){if(!FB.on)return;FB.raf=requestAnimationFrame(fbLoop);const left=Math.max(0,60-(performance.now()-FB.t0)/1000);$('#fbT').textContent=Math.ceil(left)+'초';if(left<=0)fbEnd()}
+function fbEnd(){FB.on=false;cancelAnimationFrame(FB.raf);$('#fbPlay').hidden=true;$('#fbBtn').textContent='다시 하기';const lv=$('#fbLvl').value,key=(curInst().fret?'f:':'s:')+lv,sc=FB.sc;
+  const h=LS.get('fb',{best:{},hist:[],days:{}}),tk=todayKey(new Date()),first=!h.days[tk],better=sc>(h.best[key]||0);
+  const weak=Object.entries(FB.wrong).filter(([,v])=>v>0).sort((a,b)=>b[1]-a[1]).slice(0,3).map(([m])=>noteName(+m));
+  if(sc>0){h.days[tk]=1;if(better)h.best[key]=sc;h.hist=[{t:Date.now(),sc,miss:FB.miss,lv,inst:settings.instrument,weak},...h.hist].slice(0,20);LS.set('fb',h)}
+  const pts=first&&sc>0?nookAddPoints(3):0;$('#fbInfo').textContent=`${sc}개 맞힘 · 틀림 ${FB.miss}${better&&sc>0&&h.hist.length>1?' · 새 기록!':''}${pts?' · 누크 포인트 +3':''}${weak.length?` · 헷갈린 음 ${weak.join(', ')}`:''}`;fbShow();vpBadges()}
+function fbStop(){FB.on=false;cancelAnimationFrame(FB.raf);$('#fbPlay').hidden=true;$('#fbBtn').textContent='시작'}
+function fbShow(){const h=LS.get('fb',{best:{},hist:[]});if(!h.hist.length){$('#fbStats').innerHTML='';return}const l=h.hist[0],LV={p1:'1포지션',p3:'3포지션까지'},key=(curInst().fret?'f:':'s:');
+  const b=Object.entries(h.best).filter(([k])=>k.startsWith(key)).map(([k,v])=>`${LV[k.slice(2)]} ${v}`).join(' · ')||'-';
+  $('#fbStats').innerHTML=`<div class="tile"><b>${l.sc}개</b><span>지난 결과 · ${LV[l.lv]||''}</span></div><div class="tile"><b>${b}</b><span>내 최고</span></div><div class="tile"><b>${h.hist.length}번</b><span>${h.hist.slice(0,6).reverse().map(x=>x.sc).join(' → ')}</span></div>`}
+$('#fbSvg').addEventListener('pointerdown',ev=>{const g=ev.target.closest('[data-fb]');if(!g)return;ev.preventDefault();fbTap(+g.dataset.fb,+g.dataset.r,+g.dataset.c)});
+$('#fbBtn').onclick=()=>{if(FB.on){fbStop();return}if(!fbOk()){toast('지판 위치 맞히기는 현악기·기타용이에요');return}if($('#fbSnd').checked)ensureAudio();
+  Object.assign(FB,{on:true,sc:0,miss:0,t0:performance.now(),show:null,wrong:{},m:0});$('#fbSc').textContent='0개';$('#fbMsg').textContent='';$('#fbInfo').textContent='';$('#fbPlay').hidden=false;$('#fbBtn').textContent='■ 그만하기';fbPick();fbLoop()};
+function fbVis(){$('#fbCard').hidden=!fbOk();if(!fbOk()&&FB.on)fbStop();fbShow()}
+$('#instSel')&&$('#instSel').addEventListener('change',()=>setTimeout(fbVis,50));
+window.__fb=FB;
+fbVis();
+
 /* ---------- 선율 듣고 따라 하기: 들은 짧은 선율을 악보 없이 기억해서 연주(첫 음은 으뜸음) ---------- */
 const EC={on:false,n:0,mel:[],i:0,hold:0,wh:0,wm:null,tries:0,cs:[],ph:'idle',last:0,raf:0,tm:0,scores:[],hears:0};
 const EC_LV={easy:{n:3,step:1},mid:{n:4,step:2},hard:{n:5,step:4}};
@@ -3174,6 +3231,7 @@ const VP_BADGES=[
   {id:'dyn85',g:'f',n:'셈여림 장인',d:'셈여림 따라 하기 85점',ok:()=>LS.get('dyn',{}).best>=85},
   {id:'scl90',g:'♯',n:'고른 음계',d:'음계 음정 점검 90점',ok:()=>Object.values(LS.get('scl',{best:{}}).best||{}).some(v=>v>=90)},
   {id:'echo90',g:'♫',n:'귀로 외우기',d:'선율 듣고 따라 하기 보통 이상 90점',ok:()=>{const b=LS.get('echo',{best:{}}).best||{};return(b.mid||0)>=90||(b.hard||0)>=90}},
+  {id:'fb25',g:'▦',n:'지판 지도',d:'지판 위치 맞히기 1분에 25개',ok:()=>Object.values(LS.get('fb',{best:{}}).best||{}).some(v=>v>=25)},
   {id:'sv90',g:'♩',n:'초견 연주가',d:'초견 연주 보통 이상 90점',ok:()=>{const b=LS.get('sv',{best:{}}).best||{};return(b.mid||0)>=90||(b.hard||0)>=90}},
   {id:'ks100',g:'♯',n:'조표 척척',d:'조표 맞히기 장조·단조 100점',ok:()=>(LS.get('ks',{best:{}}).best||{}).mn>=100},
   {id:'rhy90',g:'♪',n:'리듬 감각',d:'리듬 따라 치기 평균 90점',ok:()=>LS.get('rhy',{}).best>=90},

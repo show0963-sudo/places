@@ -343,6 +343,12 @@ body:has(#taBar:not([hidden])) #tip{margin-top:64px}
 .tod div b{display:block;font-size:16px;color:#1C1C1E;margin-top:2px}
 .tod div.now{border-color:#007AFF;box-shadow:0 0 0 2px rgba(0,122,255,.18)}
 .tod div.today{background:rgba(0,122,255,.08)}
+.grow{display:grid;gap:6px;max-width:360px;margin-bottom:14px}
+.grow .gw{display:grid;grid-template-columns:52px 1fr 34px;align-items:center;gap:8px;font-size:12px;color:#6E6E73}
+.grow .gw i{display:block;height:10px;min-width:4px;border-radius:6px;background:rgba(60,60,67,.25)}
+.grow .gw.now i{background:#007AFF}
+.grow .gw.up i{background:#34C759}
+.grow .gw b{text-align:right;color:#1C1C1E;font-size:14px}
 .rank{display:flex;align-items:center;gap:12px;max-width:360px;margin-bottom:14px;padding:10px 12px;border-radius:16px;background:rgba(255,255,255,.6);border:1px solid rgba(0,0,0,.06)}
 .rank-ic{font-size:28px;line-height:1}
 .rank-body{flex:1;display:flex;flex-direction:column;gap:3px}

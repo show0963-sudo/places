@@ -266,12 +266,12 @@ function renderSession(v){
   ${!s.guided&&tmr.id==null&&nextStep()?`<div class="card guide-bar"><div class="grow"><b>자세 도우미로 하기</b><small>남은 세트를 시범과 카메라로 이어 하고, 횟수와 기록은 저절로 남아요</small></div><button class="btn primary" id="resumeBtn">${ico('play')}이어서 하기</button></div>`:''}
   <div class="card sticky-sum"><div class="stats"><div class="stat"><small>시간</small><b id="liveDur">${st.dur}<em>분</em></b></div><div class="stat"><small>세트</small><b>${st.sets}</b></div><div class="stat"><small>운동량</small><b>${num(st.vol)}<em>kg</em></b></div><div class="stat"><small>열량</small><b>${num(st.kcal)}<em>kcal</em></b></div></div></div>
   ${s.items.map((it,i) => { const e=EXK[it.k], r=rx(e); const unit=e.u==='min'?'분':e.u==='sec'?'초':'회';
-    return `<div class="card ex ${it.sets.every(x => x.done)?'done':''}"><div class="spread"><div><h2 style="margin:0">${esc(e.n)} ${tip(exTip(e))}</h2><small class="muted">${D.GROUPS[e.g]} · 목표 ${r.lo?`${r.lo}~`:''}${r.target}${r.unit}${e.w&&suggestKg(e)?` · 추천 ${suggestKg(e)}kg`:''}</small></div><div class="row" style="gap:6px;flex-wrap:nowrap">${CAM.has(e.k)&&e.u!=='min'&&!it.sets.every(x => x.done)?`<button class="btn sm primary" data-follow="${i}" data-tip="시범을 보며 같이 하면 카메라가 횟수와 자세를 봐 주고 이 세트에 기록해요.">${ico('cam')}따라 하기</button>`:''}${DEMO.has(e.k)&&e.u!=='min'&&!it.sets.every(x => x.done)?`<button class="btn sm" data-pace="${i}" data-tip="카메라 없이 3D 시범과 같은 빠르기로 같이 해요. 횟수를 소리로 세 주고, 다 하면 이 세트에 기록해요.">${ico('play')}같이 하기</button>`:''}<button class="btn sm ghost" data-move="${e.k}">${ico('moves')}동작</button></div></div>
+    return `<div class="card ex ${it.sets.every(x => x.done)?'done':''} ${it.ss?'ss':''}"><div class="spread"><div><h2 style="margin:0">${esc(e.n)} ${tip(exTip(e))}</h2><small class="muted">${D.GROUPS[e.g]} · 목표 ${r.lo?`${r.lo}~`:''}${r.target}${r.unit}${e.w&&suggestKg(e)?` · 추천 ${suggestKg(e)}kg`:''}</small></div><div class="row" style="gap:6px;flex-wrap:nowrap">${CAM.has(e.k)&&e.u!=='min'&&!it.sets.every(x => x.done)?`<button class="btn sm primary" data-follow="${i}" data-tip="시범을 보며 같이 하면 카메라가 횟수와 자세를 봐 주고 이 세트에 기록해요.">${ico('cam')}따라 하기</button>`:''}${DEMO.has(e.k)&&e.u!=='min'&&!it.sets.every(x => x.done)?`<button class="btn sm" data-pace="${i}" data-tip="카메라 없이 3D 시범과 같은 빠르기로 같이 해요. 횟수를 소리로 세 주고, 다 하면 이 세트에 기록해요.">${ico('play')}같이 하기</button>`:''}<button class="btn sm ghost" data-move="${e.k}">${ico('moves')}동작</button></div></div>
       ${wuHtml(it,i)}<div class="sets">${it.sets.map((x,j) => `<div class="setrow ${x.done?'on':''}"><span class="sn">${j+1}</span>
         ${e.w?`<span class="kgs" title="지난 기록으로 정한 무게예요. +/−로 바꿔요"><button data-kgd="${i}:${j}:-1" aria-label="${j+1}세트 무게 줄이기" ${x.done?'disabled':''}>−</button><b>${x.kg||0}kg</b><button data-kgd="${i}:${j}:1" aria-label="${j+1}세트 무게 늘리기" ${x.done?'disabled':''}>+</button></span>`:'<span class="mini muted">맨몸</span>'}
         <label class="mini"><input type="number" inputmode="numeric" min="0" value="${esc(x.reps)}" data-reps="${i}:${j}" aria-label="${j+1}세트 ${unit}"><em>${unit}</em></label>
         ${x.form?`<span class="tag ${x.form>=75?'ok':'warn'}" title="카메라 자세 점수">${x.form}점</span>`:''}<button class="chk ${x.done?'on':''}" data-done="${i}:${j}" aria-label="${j+1}세트 마침" aria-pressed="${x.done}">${ico('check')}</button></div>`).join('')}</div>
-      <button class="btn sm ghost" data-addset="${i}">${ico('plus')}세트 더하기</button></div>`; }).join('')}
+      <button class="btn sm ghost" data-addset="${i}">${ico('plus')}세트 더하기</button></div>${ssLink(i)}`; }).join('')}
   <div class="card"><div class="row"><button class="btn primary" id="finBtn">${ico('check')}운동 마치기</button><button class="btn" id="addEx">${ico('plus')}동작 더하기</button><button class="btn danger" id="quitBtn">그만두기</button></div></div>`;
   $$('[data-kg],[data-reps]',v).forEach(inp => inp.onchange = () => { const [i,j]=(inp.dataset.kg||inp.dataset.reps).split(':').map(Number); s.items[i].sets[j][inp.dataset.kg?'kg':'reps']=inp.value; if(inp.dataset.kg){ s.items[i].sets.forEach((x,jj) => { if(jj>j && !x.done && !x.kg) x.kg=inp.value; }); } saveSession(); renderSession(v); });
   $$('[data-done]',v).forEach(b => b.onclick = () => { const [i,j]=b.dataset.done.split(':').map(Number), x=s.items[i].sets[j]; x.done=!x.done; saveSession();
@@ -284,6 +284,8 @@ function renderSession(v){
   $$('[data-pace]',v).forEach(b => b.onclick = () => paceMove(s.items[+b.dataset.pace].k, +b.dataset.pace));
   $$('[data-wu]',v).forEach(b => b.onclick = () => { const [i,n]=b.dataset.wu.split(':').map(Number), it=s.items[i]; it.wu=it.wu||[]; const p=it.wu.indexOf(n); if(p>=0) it.wu.splice(p,1); else { it.wu.push(n); navigator.vibrate && navigator.vibrate(20); }
     const plan=wuPlan(it.k, wuTop(it)); if(p<0 && plan.length && it.wu.length>=plan.length){ toast('준비 세트 끝! 이제 본 세트예요'); const c=LS.get('wu',0)+1; LS.set('wu', c); } saveSession(); renderSession(v); });
+  $$('[data-sson]',v).forEach(b => b.onclick = () => { const i=+b.dataset.sson, id=Date.now()%100000+1; s.items[i].ss=id; s.items[i+1].ss=id; saveSession(); LS.set('ss', LS.get('ss',0)+1); toast('슈퍼세트로 묶었어요. 번갈아 하고 사이엔 15초만 쉬어요'); renderSession(v); });
+  $$('[data-ssoff]',v).forEach(b => b.onclick = () => { const i=+b.dataset.ssoff; delete s.items[i].ss; delete s.items[i+1].ss; saveSession(); renderSession(v); });
   $$('[data-wuoff]',v).forEach(b => b.onclick = () => { s.items[+b.dataset.wuoff].wuOff=1; saveSession(); renderSession(v); });
   $('#addEx',v).onclick = () => pickMoveSheet(k => { const r=rx(EXK[k]); s.items.push({k, sets:Array.from({length:r.sets}, () => ({kg:suggestKg(EXK[k])||'', reps:r.target, done:false}))}); saveSession(); renderSession(v); });
   $('#quitBtn',v).onclick = e => { if(!confirmInline(e.currentTarget, '정말 그만둘까요?')) return; tmr.onEnd=null; S.session=null; saveSession(); stopTimer(); wakeLock && wakeLock.release().catch(()=>{}); renderToday(); };
@@ -366,7 +368,18 @@ function bestE1(k, excludeId){ let b=0; S.logs.forEach(l => { if(l.id===excludeI
 /* ---------- 자세 도우미: 오늘 운동을 한 흐름으로 (시범+카메라 → 저절로 저장 → 쉬는 시간 → 다음 세트·동작 → 종목 연습 → 기록) ---------- */
 function stepKg(i, j, d){ const it=S.session.items[i], x=it.sets[j], kg=+x.kg||0, st=kg<10?1:2.5, nv=Math.max(0, +(kg+d*st).toFixed(1));
   it.sets.forEach((y,jj) => { if(jj>=j && !y.done) y.kg=nv; }); saveSession(); }
-function nextStep(){ const s=S.session; if(!s) return null; for(let i=0;i<s.items.length;i++){ const j=s.items[i].sets.findIndex(x => !x.done); if(j>=0) return {i,j}; } return null; }
+function nextStep(){ const s=S.session; if(!s) return null; for(let i=0;i<s.items.length;i++){ const j=s.items[i].sets.findIndex(x => !x.done); if(j<0) continue;
+    const g=ssGroup(i); if(g.length>1){ const dn=k => s.items[k].sets.filter(x => x.done).length, pend=g.filter(k => s.items[k].sets.some(x => !x.done)); const b=pend.reduce((a,k) => dn(k)<dn(a)?k:a, pend[0]); return {i:b, j:s.items[b].sets.findIndex(x => !x.done)}; }
+    return {i,j}; } return null; }
+/* 슈퍼세트: 붙어 있는 두 동작을 번갈아 하며 사이 휴식을 줄임(it.ss 같은 번호) */
+function ssGroup(i){ const s=S.session, it=s&&s.items[i]; if(!it || !it.ss) return [i]; return s.items.map((x,k) => x.ss===it.ss?k:-1).filter(k => k>=0); }
+const SS_OPP = {chest:'back', back:'chest', arm:'arm', legs:'core', core:'legs', glute:'core', shoulder:'back'};
+function ssCan(a, b){ const ea=EXK[a.k], eb=EXK[b.k]; return ea.u!=='min' && eb.u!=='min' && ea.p!=='mob' && eb.p!=='mob' && a.sets.some(x => !x.done) && b.sets.some(x => !x.done); }
+function ssGood(a, b){ const ea=EXK[a.k], eb=EXK[b.k]; return (ea.p==='push' && eb.p==='pull') || (ea.p==='pull' && eb.p==='push') || (SS_OPP[ea.g]===eb.g && (ea.g!==eb.g || ea.k!==eb.k)); }
+function ssLink(i){ const s=S.session, a=s.items[i], b=s.items[i+1]; if(!a || !b) return ''; const lab='ABCDEFG';
+  if(a.ss && a.ss===b.ss){ const n=[...new Set(s.items.map(x => x.ss).filter(Boolean))].indexOf(a.ss); return `<div class="ss-link on"><span>⇅ 슈퍼세트 ${lab[n]||''} · 번갈아 하고 사이 휴식 15초</span><button class="btn sm ghost" data-ssoff="${i}">풀기</button></div>`; }
+  if(a.ss || b.ss || !ssCan(a, b)) return ''; const good=ssGood(a, b);
+  return `<div class="ss-link"><button class="btn sm ${good?'':'ghost'}" data-sson="${i}" data-tip="두 동작을 번갈아 해요. 한 동작 뒤 15초만 쉬고 짝 동작으로 넘어가서 시간이 줄어요. 서로 다른 근육끼리 묶으면 힘이 덜 빠져요.">⇅ 슈퍼세트로 묶기${good?' · 추천':''}</button></div>`; }
 function startGuided(plan, sports){ startSession(plan); S.session.guided=true; S.session.sports=(sports||[]).map(k => ({k, done:false})); saveSession(); guidedNext(); }
 function guidedNext(){ const s=S.session; if(!s || !s.guided) return; s.paused=false; saveSession(); renderToday();
   const n=nextStep(); if(n) return guideStep(n.i, n.j);
@@ -376,11 +389,12 @@ function guideStep(i, j){ const k=S.session.items[i].k, e=EXK[k];
   if(CAM.has(k) && e.u!=='min') followMove(k, i, {auto:true, onClose:pauseGuide}); else stepSheet(i, j); }
 function pauseGuide(){ const s=S.session; if(!s) return; s.paused=true; saveSession(); tmr.onEnd=null; stopTimer(); renderToday(); toast('잠깐 멈췄어요. "이어서 하기"를 누르면 다시 시작해요'); }
 function resumeGuide(){ if(!S.session) return; S.session.guided=true; guidedNext(); }
-function restThen(i){ const s=S.session, it=s.items[i], last=it.sets.every(x => x.done), sec=last?Math.max(60,G().rest):G().rest;
+function restThen(i){ const s=S.session, it=s.items[i], g=ssGroup(i), dn=k => s.items[k].sets.filter(x => x.done).length;
+  const toMate=g.length>1 && g.some(k => k!==i && s.items[k].sets.some(x => !x.done) && dn(k)<dn(i)), last=!toMate && g.every(k => s.items[k].sets.every(x => x.done)), sec=toMate?15:last?Math.max(60,G().rest):G().rest;
   let jd=-1; it.sets.forEach((x,j) => { if(x.done) jd=j; }); const rpe=EXK[it.k].u==='reps' && jd>=0 ? {i, j:jd} : null;
-  if(!s.guided || s.paused) return startTimer(sec, last?'다음 동작 준비':'쉬는 시간', {rpe});
+  if(!s.guided || s.paused) return startTimer(sec, toMate?'짝 동작으로':last?'다음 동작 준비':'쉬는 시간', {rpe, next:toMate?nextStep():null});
   const n=nextStep(); if(!n && !(s.sports||[]).some(x => !x.done)) return guidedNext();
-  startTimer(n?sec:20, n?(last?'다음 동작 준비':'쉬는 시간'):'잠깐 숨 고르기', {next:n, onEnd:guidedNext, rpe}); }
+  startTimer(n?sec:20, n?(toMate?'짝 동작으로':last?'다음 동작 준비':'쉬는 시간'):'잠깐 숨 고르기', {next:n, onEnd:guidedNext, rpe}); }
 function stepSheet(i, j){ const it=S.session.items[i], e=EXK[it.k], x=it.sets[j], timed=e.u!=='reps', unit=e.u==='min'?'분':e.u==='sec'?'초':'회';
   openSheet(`<h2>${esc(e.n)}</h2><p class="sub">${j+1}세트 / ${it.sets.length}세트 · 목표 ${x.reps}${unit}${e.w?` · ${x.kg||0}kg`:''}</p>${demoHTML(it.k)}<ol class="steps">${e.cue.map(c => `<li>${esc(c)}</li>`).join('')}</ol>
     <p class="small muted">${timed?'시작을 누르면 타이머가 끝날 때 저절로 다음으로 넘어가요.':'이 동작은 아직 카메라로 세지 못해요. 끝나면 눌러 주세요.'}</p>
@@ -507,7 +521,7 @@ function drawTimer(){ const t=$('#timer'), k=tmr.left/tmr.total, C=2*Math.PI*22;
   t.innerHTML = `<svg viewBox="0 0 52 52" class="ring" aria-hidden="true"><circle cx="26" cy="26" r="22"/><circle cx="26" cy="26" r="22" class="on" style="stroke-dasharray:${C};stroke-dashoffset:${C*(1-k)}"/></svg>
     <div class="tm"><small>${esc(tmr.label)}</small><b>${Math.floor(tmr.left/60)}:${pad(tmr.left%60)}</b></div>
     <button class="btn sm" data-t="-15">-15초</button><button class="btn sm" data-t="15">+15초</button><button class="btn sm primary" data-t="0">${tmr.doing?'끝냈어요':tmr.onEnd?'바로 시작':'건너뛰기'}</button>
-    ${ne?`<div class="tnext"><small>다음</small><b>${esc(ne.n)}</b><span>${nx.j+1}/${nit.sets.length}세트 · ${ns.reps}${ne.u==='sec'?'초':ne.u==='min'?'분':'회'}</span>${ne.w?`<span class="kgs"><button data-nkg="-1" aria-label="무게 줄이기">−</button><b>${ns.kg||0}kg</b><button data-nkg="1" aria-label="무게 늘리기">+</button></span>`:''}<button class="btn sm ghost" data-t="pause">멈추기</button></div>`:tmr.onEnd&&!tmr.doing?`<div class="tnext"><small>다음</small><b>${S.session&&(S.session.sports||[]).some(x => !x.done)?'종목 카메라 연습':'운동 마무리·기록 저장'}</b><button class="btn sm ghost" data-t="pause">멈추기</button></div>`:''}`;
+    ${ne?`<div class="tnext"><small>다음</small><b>${esc(ne.n)}</b><span>${nx.j+1}/${nit.sets.length}세트 · ${ns.reps}${ne.u==='sec'?'초':ne.u==='min'?'분':'회'}</span>${ne.w?`<span class="kgs"><button data-nkg="-1" aria-label="무게 줄이기">−</button><b>${ns.kg||0}kg</b><button data-nkg="1" aria-label="무게 늘리기">+</button></span>`:''}${S.session&&S.session.guided?'<button class="btn sm ghost" data-t="pause">멈추기</button>':''}</div>`:tmr.onEnd&&!tmr.doing?`<div class="tnext"><small>다음</small><b>${S.session&&(S.session.sports||[]).some(x => !x.done)?'종목 카메라 연습':'운동 마무리·기록 저장'}</b><button class="btn sm ghost" data-t="pause">멈추기</button></div>`:''}`;
   const rp=tmr.rpe, rit=rp&&S.session&&S.session.items[rp.i], rx0=rit&&rit.sets[rp.j];
   if(rx0){ const d=document.createElement('div'); d.className='tfeel'; d.innerHTML=`<small>${rp.j+1}세트 느낌</small>${[[1,'쉬움'],[2,'딱 좋음'],[3,'힘듦']].map(([v,n]) => `<button class="chip ${rx0.rpe===v?'on':''}" data-feel="${v}">${n}</button>`).join('')}`; t.appendChild(d);
     $$('[data-feel]',d).forEach(b => b.onclick = () => setFeel(rp.i, rp.j, +b.dataset.feel)); }
