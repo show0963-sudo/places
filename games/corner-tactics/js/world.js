@@ -232,6 +232,21 @@ export function buildWorld(act, maps, art){
       const pl = new THREE.PointLight(0xb8c8ff, 5, 9, 1.4); pl.position.y = 1.5; gg.add(pl);
       gg.position.set(spot.x, TOPY, spot.z); g.add(gg); W.dome = { glow, fls }; }
   }
+  W.fclock = null;
+  if(act === 25){ // 시간이 멈춘 성: 길에서 먼 언덕 위 성과, 그 위 하늘에 멈춘 채 떠 있는 거대한 금빛 시계
+    const spot = tiles.filter(t => !t.edge && t.c >= 6 && t.c <= COLS - 11 && t.r >= 4 && t.r <= ROWS - 5 && (t.kind === 'grass' || t.kind === 'meadow') && !nodes.some(n => Math.abs(n.c - t.c) + Math.abs(n.r - t.r) <= 1)).sort((a, b) => b.dd - a.dd)[0];
+    if(spot){ spot.kind = 'built'; const gg = new THREE.Group(); const st = new THREE.MeshStandardMaterial({ color: 0x8a7e78, roughness: 0.8, flatShading: true }), rf = new THREE.MeshStandardMaterial({ color: 0x4a3a5a, roughness: 0.7, flatShading: true });
+      const keep = new THREE.Mesh(new THREE.BoxGeometry(1.6, 1.6, 1.6), st); keep.position.y = 0.8; keep.castShadow = true; gg.add(keep);
+      for(const [x, z] of [[-1, -1], [1, -1], [-1, 1], [1, 1]]){ const tw = new THREE.Mesh(new THREE.CylinderGeometry(0.35, 0.4, 2.2, 8), st); tw.position.set(x * 0.95, 1.1, z * 0.95); tw.castShadow = true; gg.add(tw); const cn = new THREE.Mesh(new THREE.ConeGeometry(0.48, 0.8, 8), rf); cn.position.set(x * 0.95, 2.6, z * 0.95); gg.add(cn); }
+      const ct = new THREE.Mesh(new THREE.BoxGeometry(0.8, 1.6, 0.8), st); ct.position.y = 2.4; gg.add(ct); const cr = new THREE.Mesh(new THREE.ConeGeometry(0.7, 1.0, 4), rf); cr.rotation.y = Math.PI / 4; cr.position.y = 3.7; gg.add(cr);
+      const clk = new THREE.Group(); clk.position.y = 6.2; gg.add(clk); const gd = new THREE.MeshStandardMaterial({ color: 0xe8c060, metalness: 0.75, roughness: 0.3, emissive: 0x6a4a10, emissiveIntensity: 0.4 });
+      clk.add(new THREE.Mesh(new THREE.CircleGeometry(1.3, 32), new THREE.MeshBasicMaterial({ color: 0xf8f0dc, side: THREE.DoubleSide }))); clk.add(new THREE.Mesh(new THREE.TorusGeometry(1.35, 0.12, 8, 36), gd));
+      for(let i = 0; i < 12; i++){ const a2 = i / 12 * Math.PI * 2; const b = new THREE.Mesh(new THREE.SphereGeometry(i % 3 ? 0.06 : 0.1, 6, 5), gd); b.position.set(Math.sin(a2) * 1.1, Math.cos(a2) * 1.1, 0.04); clk.add(b); }
+      const hm = new THREE.MeshBasicMaterial({ color: 0x2a2430, side: THREE.DoubleSide }); const mh = new THREE.Mesh(new THREE.BoxGeometry(0.08, 1.0, 0.05), hm); mh.geometry.translate(0, 0.45, 0.06); clk.add(mh); const hh = new THREE.Mesh(new THREE.BoxGeometry(0.12, 0.65, 0.05), hm); hh.geometry.translate(0, 0.3, 0.08); hh.rotation.z = -2.2; clk.add(hh);
+      const glow = new THREE.Sprite(new THREE.SpriteMaterial({ map: softTex(), color: 0xffe0a0, transparent: true, opacity: 0.55, depthWrite: false, blending: THREE.AdditiveBlending })); glow.scale.setScalar(5); clk.add(glow);
+      const bits = []; for(let i = 0; i < 10; i++){ const b = new THREE.Mesh(new THREE.BoxGeometry(0.18, 0.18, 0.04), st); b.userData = { a: i / 10 * 6.28, r: 1.9 + (i % 3) * 0.35, y: (i % 4) * 0.4 - 0.6 }; gg.add(b); bits.push(b); }
+      gg.position.set(spot.x, TOPY, spot.z); g.add(gg); W.fclock = { clk, mh, bits }; }
+  }
   W.whale = null;
   if(act === 24){ // 구름 고래 등: 지도 위 하늘을 천천히 헤엄치는 거대한 구름 고래, 숨구멍 물기둥
     const gg = new THREE.Group(); const m = new THREE.MeshStandardMaterial({ color: 0x4a5e7a, roughness: 0.7, flatShading: true }), bel = new THREE.MeshStandardMaterial({ color: 0xe8eef8, roughness: 0.8, flatShading: true });
@@ -426,6 +441,7 @@ export function updateWorld(dt, sideW, botFrac = 0){
   if(W.lh) W.lh.rotation.y = W.t * 0.6;
   if(W.mir){ W.mir.gl.emissiveIntensity = 0.35 + Math.sin(W.t * 1.5) * 0.15; W.mir.top.rotation.y = W.t; for(const s of W.mir.shards){ const u = s.userData; const a = u.a + W.t * 0.3; s.position.set(Math.cos(a) * u.r, u.y + Math.sin(W.t * 1.2 + u.a) * 0.15, Math.sin(a) * u.r); s.rotation.y = W.t * 2; } }
   if(W.dome){ W.dome.glow.material.opacity = 0.55 + Math.sin(W.t * 1.2) * 0.15; W.dome.fls.forEach((f, i) => { f.scale.setScalar(1 + Math.sin(W.t * 2 + i) * 0.2); }); }
+  if(W.fclock){ const C = W.fclock; C.clk.position.y = 6.2 + Math.sin(W.t * 0.7) * 0.25; C.clk.rotation.y = Math.sin(W.t * 0.3) * 0.5; C.mh.rotation.z = Math.floor(W.t * 0.5) % 2 ? -0.05 : 0.05; for(const b of C.bits){ const u = b.userData; b.position.set(Math.cos(u.a) * u.r, 6.2 + u.y + Math.sin(W.t + u.a) * 0.1, Math.sin(u.a) * u.r); b.rotation.set(u.a, u.a * 2, 0); } }
   if(W.whale){ const H = W.whale; const a = W.t * 0.12; H.gg.position.set(H.cx + Math.cos(a) * 9, TOPY + 4.5 + Math.sin(W.t * 0.8) * 0.4, H.cz + Math.sin(a) * 5); H.gg.rotation.y = -a - Math.PI / 2; H.tail.rotation.z = Math.sin(W.t * 1.6) * 0.25; const k = (W.t * 0.5) % 1; H.spout.scale.set(1 + k, 0.4 + k, 1 + k); H.spout.material.opacity = 0.7 * (1 - k); }
   if(W.train){ const T = W.train; T.cars.forEach((c, i) => { const a = W.t * 0.5 - i * 0.26; c.position.set(Math.cos(a) * T.R0, 0.26, Math.sin(a) * T.R0); c.rotation.y = -a; }); const a0 = W.t * 0.5; const k = (W.t * 0.8) % 1; T.puff.position.set(Math.cos(a0) * T.R0, 0.6 + k * 1.2, Math.sin(a0) * T.R0); T.puff.material.opacity = 0.7 * (1 - k); T.puff.scale.setScalar(0.5 + k); }
   if(W.pinwheel){ W.pinwheel.wheel.rotation.z = -W.t * 1.4; W.pinwheel.cranes.forEach(c => { const a = W.t * 0.5 + c.userData.ph; c.position.set(Math.cos(a) * 2.6, 3.4 + Math.sin(W.t * 1.3 + c.userData.ph) * 0.5, Math.sin(a) * 2.6); c.rotation.set(Math.sin(W.t * 6 + c.userData.ph) * 0.25, -a, 0); }); }

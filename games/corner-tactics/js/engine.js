@@ -51,6 +51,9 @@ export const ACT = {
   21: { name: '달빛 온실', grass: 0x5e8e86, grass2: 0x4e7c76, sky: [0x0e1630, 0x8ab0e0], fog: 0x7a90b8, key: 0xe8f0ff, fill: 0x8a9aff, table: 0x1e2a34, edge: 0x3e5a5a, outer: 0x3a5a54, tree: 0x4a8a6a, quick: 0x5a7a6a, rockT: 0x8a9aa8,
        decor: ['building_home_A_blue', 'building_well_blue', 'flag_blue', 'barrel'], treeK: 0.1,
        tuft: [0x5a9a7a, 0x7ab89a, 0x4a8a6a], bloom: [0xd8e4ff, 0xfff4a0, 0xc8b8ff, 0xffffff], mote: { col: 0xd8e8ff, rise: 0.06, drift: 0.08, n: 100, size: 0.11, blink: true }, hemi: [0xe0e8ff, 0x2a3a4a, 1.0], rimC: 0xc8d8ff, exp: 1.02, greenhouse: true },
+  25: { name: '시간이 멈춘 성', grass: 0xa49686, grass2: 0x8a7e72, sky: [0x3a2e52, 0xe8c8a8], fog: 0xb8a8a0, key: 0xffe8c8, fill: 0x9a88c8, table: 0x2a2026, edge: 0x4a3e3a, outer: 0x5e524c, tree: 0x5a4a4a, quick: 0x8a7e72, rockT: 0x7a6e6a,
+       decor: ['building_tower_A_red', 'building_castle_blue', 'flag_red', 'building_destroyed'], treeK: 0,
+       tuft: [0x8a8070, 0x9a9080, 0x6a6a5a], bloom: [0xe8c060, 0xd8b0e8, 0xf4ecd8], mote: { col: 0xf4e0b0, rise: 0.0, drift: 0.05, n: 90, size: 0.09 }, hemi: [0xf0e0d0, 0x4a3e52, 1.05], rimC: 0xd8b0ff, exp: 1.0, castle: true },
   24: { name: '구름 고래 등', grass: 0x86a6d6, grass2: 0x7090c4, sky: [0x5a9ae8, 0xf4f0ff], fog: 0xd8e4f8, key: 0xfff8f0, fill: 0x9ab8f0, table: 0x000000, edge: 0x4a5e7a, outer: 0xffffff, tree: 0xf4f8ff, quick: 0x8a9ab0, rockT: 0x9aa8bc,
        decor: ['windmill_yellow', 'building_home_A_blue', 'flag_blue'], treeK: 0,
        tuft: [0xe8f0ff, 0xd8e4f4, 0xffffff], bloom: [0xbfe0ff, 0xffffff, 0xf8d8e8, 0x9fd8ff], mote: { col: 0xffffff, rise: 0.06, drift: 0.7, n: 80, size: 0.14 }, hemi: [0xf8fbff, 0x6a80a8, 1.2], rimC: 0xfff0e0, exp: 1.04, sky8: true, whale: true },
@@ -364,7 +367,7 @@ class Batch {
 }
 export const TOP = 0.2 * S; // 칸 윗면 높이
 export const HILL = 0.55;
-export function buildBoard(battle, actNo = 1, seed = 3){ hubs.clear(); spinCogs = []; recolorAll = (ACT[actNo] || {}).skyloom ? true : (ACT[actNo] || {}).prism ? 0xc8704a : (ACT[actNo] || {}).wildwood ? 0x6a5038 : (ACT[actNo] || {}).forge ? 0x4a3a34 : (ACT[actNo] || {}).greenhouse ? 0x3e5a5a : (ACT[actNo] || {}).paper ? 0x8a6a4a : (ACT[actNo] || {}).rail ? 0x5a6a7a : (ACT[actNo] || {}).whale ? 0x4a5e7a : false;
+export function buildBoard(battle, actNo = 1, seed = 3){ hubs.clear(); spinCogs = []; recolorAll = (ACT[actNo] || {}).skyloom ? true : (ACT[actNo] || {}).prism ? 0xc8704a : (ACT[actNo] || {}).wildwood ? 0x6a5038 : (ACT[actNo] || {}).forge ? 0x4a3a34 : (ACT[actNo] || {}).greenhouse ? 0x3e5a5a : (ACT[actNo] || {}).paper ? 0x8a6a4a : (ACT[actNo] || {}).rail ? 0x5a6a7a : (ACT[actNo] || {}).whale ? 0x4a5e7a : (ACT[actNo] || {}).castle ? 0x4a3e3a : false;
   flames.length = 0; smokes.length = 0;
   if(E.board){ E.scene.remove(E.board); }
   const A = ACT[actNo]; const g = new THREE.Group(); const B = new Batch(); const rand = rng(seed);
@@ -400,12 +403,14 @@ export function buildBoard(battle, actNo = 1, seed = 3){ hubs.clear(); spinCogs 
     else if(t.t === 'forest' && A.forge){ coalPile(g, x, y + TOP, z, rand); }
     else if(t.t === 'forest' && A.greenhouse){ potPlant(g, x, y + TOP, z, rand); }
     else if(t.t === 'forest' && A.whale){ cloudBush(g, x, y + TOP, z, rand); }
+    else if(t.t === 'forest' && A.castle){ castlePillar(g, x, y + TOP, z, rand); }
     else if(t.t === 'forest' && A.rail){ snowPine(g, x, y + TOP, z, rand); }
     else if(t.t === 'forest' && A.paper){ paperScreen(g, x, y + TOP, z, rand); }
     else if(t.t === 'forest') B.add(rand() < 0.5 ? 'trees_A_medium' : 'trees_B_medium', x, y + TOP * 0.2, z, rand() * 6, S * 0.85, A.tree || A.grass);
     if(t.t === 'rock' && t.light) B.add('rock_single_A', x, y, z, rand() * 6, S * 0.9, 0x8a8a90);
     if(A.harbor && !A.dreamsea && t.t === 'road') dockPlanks(g, x, y + TOP, z, rand);
     if(t.throne) thronePillar(g, x, y, z);
+    if(t.statue) frozenStatue(g, x, y + TOP, z, rand);
     if(t.hub) gearHub(g, t, x, y, z);
     if(t.t === 'rock' && A.clock && !t.hub) clockPillar(g, x, y, z, rand);
     if(t.t === 'rock' && A.library && !t.vent && !t.crystal && !t.light && !t.throne && !t.mirror) bookshelf(g, x, y + TOP, z, rand);
@@ -435,7 +440,7 @@ export function buildBoard(battle, actNo = 1, seed = 3){ hubs.clear(); spinCogs 
       if(k < A.treeK && A.paper) mapleTree(g, x, -0.35 + TOP, z, rand);
       else if(k < A.treeK && A.rail) snowPine(g, x, -0.35 + TOP, z, rand);
       else if(k < A.treeK) B.add(rand() < 0.5 ? 'trees_A_large' : 'trees_B_large', x, -0.35, z, rand() * 6, S * 1.0, A.tree || A.outer);
-      else if(k < A.treeK + 0.1) B.add(actNo === 2 || A.dreamsea || A.clock || A.prism || A.forge || A.paper || A.rail ? ['mountain_B', 'rock_single_A', 'hill_single_A', 'rock_single_E'][Math.floor(rand() * 4)] : ['mountain_A_grass_trees', 'mountain_C_grass', 'hills_A_trees'][Math.floor(rand() * 3)], x, -0.35, z, rand() * 6, S * 0.9, A.outer);
+      else if(k < A.treeK + 0.1) B.add(actNo === 2 || A.dreamsea || A.clock || A.prism || A.forge || A.paper || A.rail || A.castle ? ['mountain_B', 'rock_single_A', 'hill_single_A', 'rock_single_E'][Math.floor(rand() * 4)] : ['mountain_A_grass_trees', 'mountain_C_grass', 'hills_A_trees'][Math.floor(rand() * 3)], x, -0.35, z, rand() * 6, S * 0.9, A.outer);
       else if(k < A.treeK + 0.15) B.add(A.decor[Math.floor(rand() * A.decor.length)], x, -0.35, z, Math.floor(rand() * 6) * Math.PI / 3, S * 1.0);
     }
   }
@@ -444,6 +449,7 @@ export function buildBoard(battle, actNo = 1, seed = 3){ hubs.clear(); spinCogs 
   if(A.wildwood) hangGrove(g, rand, minX, maxX, minZ, maxZ);
   boardLife(g, A, tufts, blooms, pebs, minX, maxX, minZ, maxZ, battle);
   if(A.whale) whaleBody(g, minX, maxX, minZ, maxZ);
+  if(A.castle) castleKeep(g, rand, minX, maxX, minZ, maxZ);
   if(A.forge) forgeRing(g, rand, minX, maxX, minZ, maxZ);
   if(A.greenhouse) glassHouse(g, rand, minX, maxX, minZ, maxZ);
   if(A.paper) lanternLines(g, rand, minX, maxX, minZ, maxZ);
@@ -457,7 +463,7 @@ export function buildBoard(battle, actNo = 1, seed = 3){ hubs.clear(); spinCogs 
   parch.position.set(cx, -0.62, cz); parch.receiveShadow = true; if(!A.sky8) g.add(parch);
   const table = new THREE.Mesh(new THREE.BoxGeometry(w + 18, 1.6, d2 + 18), new THREE.MeshStandardMaterial({ color: A.table, roughness: 0.8 }));
   table.position.set(cx, -1.6, cz); table.receiveShadow = true; if(!A.sky8) g.add(table);
-  cloudG.clear(); cloudMap.clear(); cloudWarnG.clear(); setTimes(battle.timeList ? battle.timeList() : []); setBeams(battle.lightState ? { lights: battle.lightState(), lit: battle.litList() } : null, true); setBeamWarn(null); setMirrors(battle.mirrorList ? battle.mirrorList() : []); setEmbers(null); setFlags([]); initGears(battle); setDreams(battle.dreamList ? battle.dreamList() : [], { init: true }); setPaints(battle.map.prism ? { tiles: battle.paintList() } : { tiles: [] }); setFruits(battle.map.wildwood ? battle.fruitList() : [], { init: true }); setAnvils(battle.map.forge ? battle.anvilList() : [], { init: true }); setFlowers(battle.map.greenhouse ? battle.flowerList() : [], { init: true }); setCranes(battle.map.paper ? battle.cranePairs() : [], { init: true }); setTrainWarn(null); setSpouts(battle.map.whale ? battle.holeList() : []); setAnchors(battle.map.skyloom ? { list: battle.anchorList(), pairs: battle.threadPairs().map(([a, b]) => ({ a: { q: a.q, r: a.r }, b: { q: b.q, r: b.r } })), live: battle.threadLines().map(L => ({ a: L.a, b: L.b, side: L.side })) } : null); initDawn(battle); setBooks(battle.bookList ? battle.bookList() : [], { init: true }); setMirrorWarn(null); seaStars = null; if(A.harbor) seaSparkle(g, battle, rand); if(battle.map && battle.map.sky) setClouds(battle.cloudList(), true);
+  cloudG.clear(); cloudMap.clear(); cloudWarnG.clear(); setTimes(battle.timeList ? battle.timeList() : []); setBeams(battle.lightState ? { lights: battle.lightState(), lit: battle.litList() } : null, true); setBeamWarn(null); setMirrors(battle.mirrorList ? battle.mirrorList() : []); setEmbers(null); setFlags([]); initGears(battle); setDreams(battle.dreamList ? battle.dreamList() : [], { init: true }); setPaints(battle.map.prism ? { tiles: battle.paintList() } : { tiles: [] }); setFruits(battle.map.wildwood ? battle.fruitList() : [], { init: true }); setAnvils(battle.map.forge ? battle.anvilList() : [], { init: true }); setFlowers(battle.map.greenhouse ? battle.flowerList() : [], { init: true }); setCranes(battle.map.paper ? battle.cranePairs() : [], { init: true }); setTrainWarn(null); setSpouts(battle.map.whale ? battle.holeList() : []); setTollMarks(null); setAnchors(battle.map.skyloom ? { list: battle.anchorList(), pairs: battle.threadPairs().map(([a, b]) => ({ a: { q: a.q, r: a.r }, b: { q: b.q, r: b.r } })), live: battle.threadLines().map(L => ({ a: L.a, b: L.b, side: L.side })) } : null); initDawn(battle); setBooks(battle.bookList ? battle.bookList() : [], { init: true }); setMirrorWarn(null); seaStars = null; if(A.harbor) seaSparkle(g, battle, rand); if(battle.map && battle.map.sky) setClouds(battle.cloudList(), true);
   E.board = g; E.scene.add(g);
   E.camT.copy(E.boardCenter);
   E.camDist = Math.max(20, E.boardSize * 1.05);
@@ -529,7 +535,7 @@ function boardLife(g, A, tufts, blooms, pebs, minX, maxX, minZ, maxZ, battle){
     E.plank = []; const shore = [...battle.tiles.values()].filter(t => t.t === 'shallow' || t.t === 'deep');
     for(let i = 0; i < Math.min(140, shore.length * 6); i++){ const t = shore[i % shore.length]; const p = hexPos(t.q, t.r); const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: moteTex(), color: i % 4 ? 0x6ae8ff : 0xb8fff0, transparent: true, opacity: 0.8, depthWrite: false, blending: THREE.AdditiveBlending }));
       sp.userData = { x: p.x + (Math.random() - 0.5) * 1.6, z: p.z + (Math.random() - 0.5) * 1.6, y: (t.t === 'deep' ? -0.2 : -0.04) + 0.05, ph: Math.random() * 6.28, sp: 0.6 + Math.random() * 1.4 }; sp.scale.setScalar(0.12 + Math.random() * 0.1); g.add(sp); E.plank.push(sp); } }
-  E.prismMotes = null; E.upLeaves = null; E.rays = null; E.furnaces = null; E.lanterns = null; E.whaleTail = null; E.whaleFins = [];
+  E.prismMotes = null; E.upLeaves = null; E.rays = null; E.furnaces = null; E.lanterns = null; E.whaleTail = null; E.whaleFins = []; E.keepClock = null; E.keepBell = null;
   if(A.prism){ // 무지개 협곡: 물감 방울 자국·붓 자국·떠다니는 무지개 빛 알갱이
     const blot = new THREE.CircleGeometry(0.11, 9); blot.rotateX(-Math.PI / 2); blot.translate(0, 0.014, 0); blot.userData.flat = true;
     const pc = [0xff4a5a, 0xffc830, 0x3a7aff, 0x5ad06a, 0xb05aff, 0xff8a3a];
@@ -577,6 +583,12 @@ function boardLife(g, A, tufts, blooms, pebs, minX, maxX, minZ, maxZ, battle){
     inst(barn, pebs, new THREE.MeshStandardMaterial({ roughness: 0.8, flatShading: true }), [0xd8d0c4, 0xc8c0b4, 0xe8e0d8], 1.3);
     const puff = new THREE.IcosahedronGeometry(0.12, 1); puff.scale(1.3, 0.6, 1.1); puff.translate(0, 0.05, 0);
     inst(puff, tufts.filter((_, i) => i % 3 === 0), new THREE.MeshStandardMaterial({ roughness: 1, emissive: 0xcfe4ff, emissiveIntensity: 0.2 }), [0xffffff, 0xf0f6ff], 1.2);
+  }
+  if(A.castle){ // 시간이 멈춘 성: 깨진 바닥 돌·공중에 멈춘 먼지·떨어진 톱니
+    const chip = new THREE.BoxGeometry(0.16, 0.04, 0.12); chip.translate(0, 0.02, 0); chip.userData.flat = true;
+    inst(chip, tufts.filter((_, i) => i % 4 === 0), new THREE.MeshStandardMaterial({ roughness: 0.9, flatShading: true }), [0x8a7e72, 0x7a6e64, 0xb0a494], 1.3);
+    const cog = new THREE.CylinderGeometry(0.07, 0.07, 0.025, 8); cog.translate(0, 0.015, 0); cog.userData.flat = true;
+    inst(cog, pebs, new THREE.MeshStandardMaterial({ roughness: 0.4, metalness: 0.6 }), [0xd8b060, 0xb08a48], 1.2);
   }
   if(A.rail){ // 얼음 기차역: 눈 더미·얼음 조각
     const snow = new THREE.SphereGeometry(0.16, 7, 4, 0, Math.PI * 2, 0, Math.PI / 2); snow.scale(1.4, 0.5, 1.1); snow.userData.flat = true;
@@ -963,6 +975,45 @@ export function setSpouts(list){ if(!holeG.parent) E.scene.add(holeG); holeG.cle
     const ring = new THREE.Mesh(new THREE.RingGeometry(S * 0.62, S * 0.8, 6), new THREE.MeshBasicMaterial({ color: 0x8ac8ff, transparent: true, opacity: 0.0, depthWrite: false, toneMapped: false })); ring.rotation.x = -Math.PI / 2; ring.rotation.z = Math.PI / 6; ring.position.y = 0.03; o.add(ring);
     holeObjs.push({ o, mist, ring }); } }
 export function setSpoutWarn(on){ spoutWarnOn = on; }
+// 시간이 멈춘 성: 깨진 돌기둥(숲), 멈춘 시계 석상()), 판 뒤 성벽과 멈춘 큰 시계, 종 예고 잔상 표시
+const _csM = {}; const CM = (c, o = {}) => _csM[c] || (_csM[c] = new THREE.MeshStandardMaterial(Object.assign({ color: c, roughness: 0.8, flatShading: true }, o)));
+function castlePillar(g, x, y, z, rand){ const st = CM(0x9a8e84), dk = CM(0x6a5e58); const h = 1.0 + rand() * 1.2;
+  const b = new THREE.Mesh(new THREE.CylinderGeometry(0.42, 0.48, 0.25, 8), dk); b.position.set(x, y + 0.12, z); b.castShadow = true; g.add(b);
+  const c = new THREE.Mesh(new THREE.CylinderGeometry(0.3, 0.32, h, 10), st); c.position.set(x, y + 0.25 + h / 2, z); c.rotation.z = (rand() - 0.5) * 0.12; c.castShadow = true; g.add(c);
+  const top = new THREE.Mesh(new THREE.CylinderGeometry(0.3, 0.28, 0.3, 10, 1, false, 0, Math.PI * (1.2 + rand() * 0.6)), st); top.position.set(x + 0.04, y + 0.4 + h, z); top.rotation.set(0.3, rand() * 6, 0.2); g.add(top);
+  const fall = new THREE.Mesh(new THREE.CylinderGeometry(0.26, 0.26, 0.7, 10), st); fall.rotation.z = Math.PI / 2; fall.rotation.y = rand() * 6; fall.position.set(x + (rand() - 0.5) * 0.9, y + 0.26, z + (rand() - 0.5) * 0.9); fall.castShadow = true; g.add(fall); }
+function frozenStatue(g, x, y, z, rand){ const st = CM(0xc8bcae), dk = CM(0x8a7e72), gd = CM(0xd8b060, { metalness: 0.7, roughness: 0.3 }), face = CM(0xf4ecd8);
+  const ped = new THREE.Mesh(new THREE.CylinderGeometry(0.55, 0.62, 0.35, 6), dk); ped.position.set(x, y + 0.17, z); ped.castShadow = true; g.add(ped);
+  const s = new THREE.Group(); s.position.set(x, y + 0.35, z); s.rotation.y = rand() * 6; s.scale.setScalar(1.35); g.add(s);
+  const body = new THREE.Mesh(new THREE.CylinderGeometry(0.2, 0.32, 0.9, 8), st); body.position.y = 0.45; body.castShadow = true; s.add(body);
+  const hd = new THREE.Mesh(new THREE.SphereGeometry(0.18, 10, 8), st); hd.position.y = 1.02; s.add(hd);
+  const arm = new THREE.Mesh(new THREE.CylinderGeometry(0.06, 0.06, 0.55, 6), st); arm.position.set(0.18, 1.0, 0.1); arm.rotation.z = -0.5; s.add(arm);
+  const clock = new THREE.Group(); clock.position.set(0.36, 1.35, 0.14); s.add(clock);
+  const rim = new THREE.Mesh(new THREE.TorusGeometry(0.24, 0.045, 6, 18), gd); clock.add(rim); const fc = new THREE.Mesh(new THREE.CircleGeometry(0.22, 18), face); fc.position.z = 0.01; clock.add(fc); const fb = fc.clone(); fb.rotation.y = Math.PI; fb.position.z = -0.01; clock.add(fb);
+  for(const [l, r] of [[0.16, 0.4], [0.11, 2.2]]){ for(const sd of [1, -1]){ const hnd = new THREE.Mesh(new THREE.BoxGeometry(0.025, l, 0.01), CM(0x2a2430)); hnd.position.set(Math.sin(r) * l / 2, Math.cos(r) * l / 2, 0.02 * sd); hnd.rotation.z = -r; clock.add(hnd); } }
+  const halo = new THREE.Mesh(new THREE.RingGeometry(S * 0.66, S * 0.8, 6), new THREE.MeshBasicMaterial({ color: 0xe8c060, transparent: true, opacity: 0.4, depthWrite: false, toneMapped: false })); halo.rotation.x = -Math.PI / 2; halo.rotation.z = Math.PI / 6; halo.position.set(x, y + 0.02, z); g.add(halo); }
+function castleKeep(g, rand, minX, maxX, minZ, maxZ){ const st = CM(0x6a5e5a), dk = CM(0x4a3e3c), gd = CM(0xd8b060, { metalness: 0.7, roughness: 0.3 }), face = CM(0xf0e4cc); const zb = minZ - 6; const cx = (minX + maxX) / 2; const w = maxX - minX + 16;
+  const wall = new THREE.Mesh(new THREE.BoxGeometry(w, 7, 1.6), st); wall.position.set(cx, 2.6, zb); wall.receiveShadow = true; g.add(wall);
+  for(let i = 0; i <= Math.floor(w / 2); i++){ const m = new THREE.Mesh(new THREE.BoxGeometry(1.0, 1.0, 1.6), st); m.position.set(cx - w / 2 + 0.5 + i * 2, 6.6, zb); g.add(m); }
+  for(const sx of [-1, 1]){ const tw = new THREE.Mesh(new THREE.CylinderGeometry(2.0, 2.2, 11, 10), dk); tw.position.set(cx + sx * (w / 2 - 3), 4.5, zb - 0.2); g.add(tw); const rf = new THREE.Mesh(new THREE.ConeGeometry(2.5, 3.4, 10), CM(0x4a3a5a)); rf.position.set(cx + sx * (w / 2 - 3), 11.7, zb - 0.2); g.add(rf);
+    for(let k = 0; k < 3; k++){ const win = new THREE.Mesh(new THREE.PlaneGeometry(0.5, 0.9), new THREE.MeshBasicMaterial({ color: 0xffd890, toneMapped: false })); win.position.set(cx + sx * (w / 2 - 3), 2.5 + k * 2.6, zb + 1.85); g.add(win); } }
+  const tower = new THREE.Mesh(new THREE.BoxGeometry(5, 12, 2.4), st); tower.position.set(cx, 5.5, zb - 0.4); g.add(tower); const tr = new THREE.Mesh(new THREE.ConeGeometry(3.8, 4, 4), CM(0x4a3a5a)); tr.rotation.y = Math.PI / 4; tr.position.set(cx, 13.5, zb - 0.4); g.add(tr);
+  const clock = new THREE.Group(); clock.position.set(cx, 8.2, zb + 0.85); g.add(clock);
+  clock.add(new THREE.Mesh(new THREE.CircleGeometry(1.9, 32), face)); const rim = new THREE.Mesh(new THREE.TorusGeometry(1.95, 0.16, 8, 36), gd); clock.add(rim);
+  for(let i = 0; i < 12; i++){ const a = i / 12 * Math.PI * 2; const tk = new THREE.Mesh(new THREE.BoxGeometry(0.1, i % 3 ? 0.25 : 0.45, 0.05), CM(0x2a2430)); tk.position.set(Math.sin(a) * 1.6, Math.cos(a) * 1.6, 0.03); tk.rotation.z = -a; clock.add(tk); }
+  const hh = new THREE.Mesh(new THREE.BoxGeometry(0.16, 1.0, 0.06), CM(0x2a2430)); hh.geometry.translate(0, 0.45, 0); hh.position.z = 0.06; hh.rotation.z = -0.6; clock.add(hh);
+  const mh = new THREE.Mesh(new THREE.BoxGeometry(0.1, 1.5, 0.06), CM(0x2a2430)); mh.geometry.translate(0, 0.7, 0); mh.position.z = 0.09; mh.rotation.z = 2.4; clock.add(mh); E.keepClock = { mh, hh };
+  const bell = new THREE.Mesh(new THREE.CylinderGeometry(0.5, 0.9, 1.1, 12, 1, true), gd); bell.material.side = THREE.DoubleSide; bell.position.set(cx, 11.1, zb + 0.2); g.add(bell); E.keepBell = bell;
+  for(let i = 0; i < 14; i++){ const sh = new THREE.Mesh(new THREE.BoxGeometry(0.15 + rand() * 0.3, 0.04, 0.15 + rand() * 0.3), CM(0x8a7e72)); sh.position.set(minX + rand() * (maxX - minX), 1.2 + rand() * 3.5, minZ - 1 + rand() * (maxZ - minZ + 2) * 0.2); sh.rotation.set(rand() * 3, rand() * 3, rand() * 3); g.add(sh); } }
+const tollG = new THREE.Group(); let tollObjs = [];
+export function setTollMarks(marks){ if(!tollG.parent) E.scene.add(tollG); while(tollG.children.length){ const c = tollG.children.pop(); c.traverse(o => { if(o.material) o.material.dispose(); }); } tollObjs = [];
+  for(const m of marks || []){ const { x, z } = hexPos(m.q, m.r); const y = E.tileY.get(key(m.q, m.r)) || TOP; const col = m.side === 'ally' ? 0xffd870 : 0xff7a6a; const o = new THREE.Group(); o.position.set(x, y + 0.04, z); tollG.add(o);
+    const ring = new THREE.Mesh(new THREE.RingGeometry(S * 0.55, S * 0.72, 6), new THREE.MeshBasicMaterial({ color: col, transparent: true, opacity: 0.6, depthWrite: false, toneMapped: false, side: THREE.DoubleSide })); ring.rotation.x = -Math.PI / 2; ring.rotation.z = Math.PI / 6; o.add(ring);
+    const hg = new THREE.Group(); hg.position.y = 0.45; o.add(hg); const cm = new THREE.MeshBasicMaterial({ color: col, transparent: true, opacity: 0.75, depthWrite: false, toneMapped: false });
+    const c1 = new THREE.Mesh(new THREE.ConeGeometry(0.16, 0.22, 6), cm); c1.position.y = 0.11; c1.rotation.x = Math.PI; hg.add(c1); const c2 = new THREE.Mesh(new THREE.ConeGeometry(0.16, 0.22, 6), cm); c2.position.y = -0.11; hg.add(c2);
+    tollObjs.push({ ring, hg, ph: (m.q * 0.7 + m.r * 0.3) }); } }
+function updateToll(t){ for(const o of tollObjs){ o.ring.material.opacity = 0.4 + Math.sin(t * 4 + o.ph) * 0.2; o.hg.rotation.y = t * 1.5; o.hg.position.y = 0.45 + Math.sin(t * 2 + o.ph) * 0.06; }
+  if(E.keepBell){ E.keepBell.rotation.z = tollObjs.length ? Math.sin(t * 5) * 0.25 : 0; } if(E.keepClock){ E.keepClock.mh.rotation.z = tollObjs.length ? 2.4 - Math.sin(t * 0.8) * 0.15 : 2.4; } }
 function updateSpouts(t){ for(const h of holeObjs){ const sp = spoutWarnOn ? 2.5 : 0.6; h.mist.forEach(m => { const k = (t * sp * 0.4 + m.userData.ph) % 1; m.position.set(Math.sin(k * 9) * 0.1, 0.1 + k * (spoutWarnOn ? 1.6 : 0.7), Math.cos(k * 7) * 0.1); m.scale.setScalar(0.3 + k * 0.5); m.material.opacity = (1 - k) * (spoutWarnOn ? 0.8 : 0.4); }); h.ring.material.opacity = spoutWarnOn ? 0.35 + Math.max(0, Math.sin(t * 8)) * 0.5 : 0; }
   if(E.whaleTail) E.whaleTail.rotation.z = Math.sin(t * 0.7) * 0.12; if(E.whaleFins) for(const f of E.whaleFins) f.fin.rotation.z = Math.sin(t * 0.9) * 0.15 * f.sd; }
 // 얼음 기차역: 선로(침목+쇠 레일), 판 뒤 역사, 경적 예고 신호등, 지나가는 얼음 기차
@@ -1176,7 +1227,7 @@ export function bossDeco(ch, color = 0xffd27a, head = 1.75){
   bossDecos.push({ g, halo, sig, ch });
 }
 function updateBossDecos(t){ for(let i = bossDecos.length - 1; i >= 0; i--){ const d = bossDecos[i]; if(!d.ch.obj.parent){ bossDecos.splice(i, 1); continue; } d.g.rotation.y = t * 0.8; d.g.position.y = d.g.userData.top + Math.sin(t * 2) * 0.05; d.halo.material.opacity = 0.6 + Math.sin(t * 3) * 0.25; d.sig.rotation.z = t * 0.4; d.sig.material.opacity = 0.35 + Math.sin(t * 2.4) * 0.15; } }
-export function updateTele(t){ updateSky(t, 1 / 60); updateAsh(t); updateBooks(t); updateGears(t); updateDreams(t); updateAnchors(t); updatePaints(t); updateFruits(t); updateAnvils(t); updateFlowers(t); updateTrainWarn(t); updateSpouts(t); updateCranes(t); updateTimes(t); updateBeams(t); updateChains(); updateMirrors(t); updateStars(t); updateBossDecos(t); updateVents(t); updateWalls(t); updateCrystals(t); if(!teleG.children.length) return; const k = (t * 1.2) % 1; for(const c of teleG.children){ if(c.userData.wave){ const u = c.userData; c.position.y = u.y0 + Math.sin(t * 2.4 + u.ph) * 0.12 + (u.foam ? 0 : -0.05); if(!u.foam) c.scale.y = 0.85 + Math.sin(t * 2.4 + u.ph) * 0.2; else c.material.opacity = 0.4 + Math.sin(t * 3 + u.ph) * 0.25; continue; } if(c.userData.shrink){ c.scale.setScalar(1.1 - k * 0.55); c.material.opacity = 0.3 + k * 0.7; } else c.material.opacity = 0.5 + Math.sin(t * 6) * 0.15; } }
+export function updateTele(t){ updateSky(t, 1 / 60); updateAsh(t); updateBooks(t); updateGears(t); updateDreams(t); updateAnchors(t); updatePaints(t); updateFruits(t); updateAnvils(t); updateFlowers(t); updateTrainWarn(t); updateSpouts(t); updateToll(t); updateCranes(t); updateTimes(t); updateBeams(t); updateChains(); updateMirrors(t); updateStars(t); updateBossDecos(t); updateVents(t); updateWalls(t); updateCrystals(t); if(!teleG.children.length) return; const k = (t * 1.2) % 1; for(const c of teleG.children){ if(c.userData.wave){ const u = c.userData; c.position.y = u.y0 + Math.sin(t * 2.4 + u.ph) * 0.12 + (u.foam ? 0 : -0.05); if(!u.foam) c.scale.y = 0.85 + Math.sin(t * 2.4 + u.ph) * 0.2; else c.material.opacity = 0.4 + Math.sin(t * 3 + u.ph) * 0.25; continue; } if(c.userData.shrink){ c.scale.setScalar(1.1 - k * 0.55); c.material.opacity = 0.3 + k * 0.7; } else c.material.opacity = 0.5 + Math.sin(t * 6) * 0.15; } }
 const surfMats = {
   oil: new THREE.MeshStandardMaterial({ color: 0x6b4a22, roughness: 0.08, metalness: 0.45, transparent: true, opacity: 0.72 }),
   water: new THREE.MeshStandardMaterial({ color: 0x58b7e8, roughness: 0.1, metalness: 0.1, transparent: true, opacity: 0.7 }),
