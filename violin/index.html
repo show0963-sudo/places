@@ -632,6 +632,8 @@ body:not(.inst-piano) .fx-piano{display:none}body:not(.inst-fret) .fx-fret{displ
 .cost-in{flex-wrap:wrap;gap:6px}.cost-in input[type=number]{width:120px}.cost-in input[type=text]{flex:1;min-width:110px}.cost-nav{justify-content:center;gap:14px;margin:10px 0 4px}.cost-nav button{min-width:36px}
 .cost-bar{display:flex;height:12px;border-radius:6px;overflow:hidden;margin:10px 0 6px;background:rgba(127,127,127,.15)}.cost-leg{display:flex;flex-wrap:wrap;gap:4px 12px;font-size:12px}.cost-leg i,.cost-dot{display:inline-block;width:9px;height:9px;border-radius:50%;margin-right:4px}.cost-dot{flex:0 0 auto;width:10px;height:10px;margin:0}
 .cost-x{min-width:34px;padding:4px 8px;font-size:12px}.cost-x.warn{background:rgba(255,59,48,.18)}
+.wish-in{flex-wrap:wrap;gap:6px}.wish-in #wishT{flex:1 1 180px}.wish-in #wishC{flex:0 1 120px}.wish-h{display:flex;align-items:center;gap:6px;margin:10px 0 4px;font-size:14px}.wish-h i{width:9px;height:9px;border-radius:50%}
+.wish-it{gap:6px}.wish-it a.name{color:inherit;text-decoration:none;font-weight:600}.wish-it .grow{min-width:0}.wish-tip{display:block;color:#FF9500;font-size:12px;margin-top:2px}.wish-b{min-width:34px;padding:5px 8px;font-size:13px}.wish-b.warn{background:rgba(255,59,48,.18)}.wish-it select.wish-s{width:auto!important;max-width:92px;min-width:0;font-size:12px;padding:4px 6px;flex:0 0 auto}.wish-it a.name{overflow-wrap:anywhere}
 .im-bar{display:flex;height:12px;border-radius:6px;overflow:hidden;background:rgba(120,120,128,.15);margin-top:10px}.im-bar i{display:block;height:100%}.im-bar .ct{background:#34C759}.im-bar .sc{background:#0A84FF}.im-bar .out{background:#FF9500}
 .iv-ans button.ok{background:rgba(52,199,89,.22)!important}.iv-ans button.no{background:rgba(255,59,48,.2)!important}
 .rhy-play{margin:4px 0 10px;padding:14px;border:1px solid var(--line);border-radius:16px;background:var(--bg)}
@@ -1612,6 +1614,11 @@ body:not(.inst-piano) .fx-piano{display:none}body:not(.inst-fret) .fx-fret{displ
     <p class="hint" data-help="지난 레슨 다음 날부터 오늘까지 연습한 날·시간, 곡마다 채점 점수가 얼마나 올랐는지, 아직 못 고친 곡 메모, 연습 일지를 한 장으로 모아요. 레슨 가기 전에 복사해서 선생님께 보내거나 이미지로 저장해 보여 드리세요. 레슨을 받은 날 '오늘 레슨 받았어요'를 누르면 그날부터 다시 모아요.">지난 레슨 뒤 연습을 한 장으로 모아 선생님께 보여 드려요.</p>
     <div class="row lsn-set"><label class="hint">레슨 요일 <select id="lsnWd" aria-label="레슨 요일"><option value="-1">정하지 않음</option><option value="0">일요일</option><option value="1">월요일</option><option value="2">화요일</option><option value="3">수요일</option><option value="4">목요일</option><option value="5">금요일</option><option value="6">토요일</option></select></label><label class="hint">지난 레슨 <input type="date" id="lsnLast" aria-label="지난 레슨 날"></label><button id="lsnDone">오늘 레슨 받았어요</button></div>
     <div id="lsnBody"></div>
+  </div>
+  <div class="card wish-card" id="wishCard" style="margin-top:12px"><div class="card-head"><h2>배우고 싶은 곡</h2><span class="hint" id="wishSum"></span></div>
+    <p class="hint" data-help="언젠가 연주하고 싶은 곡을 모아 두고, 다음에 배울 곡을 골라요. 시작하기 전에 여러 번 들어 두면 선율과 빠르기가 머리에 들어와 훨씬 빨리 익어요. 🎧를 누를 때마다 들은 횟수를 세고, 곡 이름을 누르면 유튜브에서 찾아 들을 수 있어요.">연주하고 싶은 곡을 모으고, 시작 전에 충분히 들어 봐요.</p>
+    <div class="row wish-in"><input type="text" id="wishT" maxlength="40" placeholder="곡 이름(예: 사계 겨울 2악장)" aria-label="곡 이름"><input type="text" id="wishC" maxlength="20" placeholder="작곡가(선택)" aria-label="작곡가" list="wishCl"><datalist id="wishCl"></datalist><select id="wishLv" aria-label="어려움"><option value="1">쉬움</option><option value="2" selected>보통</option><option value="3">어려움</option></select><button id="wishAdd" class="primary">더하기</button></div>
+    <div id="wishBody"></div>
   </div>
   <div class="card cost-card" id="costCard" style="margin-top:12px"><div class="card-head"><h2>취미 지출</h2><span class="hint" id="costSum"></span></div>
     <p class="hint" data-help="레슨비·현·송진·악보·수리처럼 악기에 쓴 돈을 적으면 달마다 합계와 갈래별 비율, 연습 1시간에 든 돈을 보여 줘요. 이 기기에만 저장돼요.">레슨비·현·악보처럼 악기에 쓴 돈을 적어 둬요.</p>
@@ -5913,6 +5920,32 @@ function renderYear(){const box=$('#yrCard');if(!box)return;const now=new Date()
 /* ---------- 메모 모아 보기: 날마다 쓴 연습 일지(vp.notes)와 곡 메모(vp.pnotes)를 한곳에서 찾기. 일지를 누르면 그날 달력으로, 곡 메모를 누르면 그 곡을 열어요 */
 let NBK='day';
 function nbkHi(t,q){const e=esc(t);if(!q)return e;const qe=esc(q).toLowerCase();let out='',i=0;const lo=e.toLowerCase();for(;;){const j=lo.indexOf(qe,i);if(j<0||!qe){out+=e.slice(i);break}out+=e.slice(i,j)+'<mark>'+e.slice(j,j+qe.length)+'</mark>';i=j+qe.length}return out}
+/* ---------- 배우고 싶은 곡: 위시리스트(vp.wish [{id,t,c,lv,st:'some'|'next'|'doing'|'done',ln,at,lt}]), 🎧 들은 횟수, 다음 곡 고르기, 유튜브 찾기 ---------- */
+const WISH_ST={next:['다음에 배울 곡','#FF9500'],doing:['배우는 중','#34C759'],some:['언젠가','#8E8E93'],done:['연주할 수 있어요','#007AFF']};
+const WISH_LV=['','쉬움','보통','어려움'];
+let WISH_DEL=null;
+function renderWish(){const box=$('#wishBody');if(!box)return;const L=LS.get('wish',[]);
+  const dl=$('#wishCl');if(dl&&!dl.children.length&&typeof CZ_LIST!=='undefined')dl.innerHTML=CZ_LIST.map(c=>`<option value="${c[0]}">`).join('');
+  const nx=L.filter(x=>x.st==='next').length,dg=L.filter(x=>x.st==='doing').length;$('#wishSum').textContent=L.length?`${L.length}곡${dg?` · 배우는 중 ${dg}`:''}`:'';
+  if(!L.length){box.innerHTML='<p class="hint" style="margin-top:8px">아직 모은 곡이 없어요. 언젠가 연주하고 싶은 곡을 적어 보세요.</p>';return}
+  const ord={doing:0,next:1,some:2,done:3},S2=L.slice().sort((a,b)=>ord[a.st]-ord[b.st]||b.at-a.at);let cur='';
+  box.innerHTML=S2.map(x=>{const h=x.st!==cur?(cur=x.st,`<h3 class="wish-h"><i style="background:${WISH_ST[x.st][1]}"></i>${WISH_ST[x.st][0]}</h3>`):'',q=encodeURIComponent(`${x.c?x.c+' ':''}${x.t}`);
+    const lnTip=x.st==='next'&&(x.ln||0)<3?`<small class="wish-tip">시작 전에 ${3-(x.ln||0)}번 더 들어 보세요</small>`:'';
+    return h+`<div class="item wish-it"><div class="grow"><a class="name" href="https://www.youtube.com/results?search_query=${q}" target="_blank" rel="noopener">${esc(x.t)}</a><div class="meta">${x.c?esc(x.c)+' · ':''}${WISH_LV[x.lv]||''}${x.ln?` · 🎧 ${x.ln}번`:''}</div>${lnTip}</div>
+      <button class="wish-b" data-wishl="${x.id}" aria-label="들었어요" title="들었어요">🎧</button>
+      <select class="wish-s" data-wishs="${x.id}" aria-label="상태">${Object.entries(WISH_ST).map(([k,v])=>`<option value="${k}" ${k===x.st?'selected':''}>${v[0]}</option>`).join('')}</select>
+      <button class="wish-b ${WISH_DEL===x.id?'warn':''}" data-wishx="${x.id}" aria-label="지우기">${WISH_DEL===x.id?'지울까요?':'✕'}</button></div>`}).join('')+
+    (!nx&&!dg&&L.some(x=>x.st==='some')?`<div class="row" style="margin-top:8px"><button id="wishPick">🎲 다음 곡 골라 주기</button><span class="hint">언젠가 목록에서 쉬운 곡·많이 들은 곡 먼저</span></div>`:'')}
+function wishSave(L){LS.set('wish',L.slice(-100));renderWish()}
+$('#wishAdd').onclick=()=>{const t=$('#wishT').value.trim();if(!t)return toast('곡 이름을 적어 주세요');const L=LS.get('wish',[]);if(L.some(x=>x.t===t))return toast('이미 있는 곡이에요');
+  L.push({id:Date.now().toString(36),t,c:$('#wishC').value.trim(),lv:+$('#wishLv').value||2,st:L.some(x=>x.st==='next')?'some':'next',ln:0,at:Date.now()});$('#wishT').value='';$('#wishC').value='';toast(`"${t}" 더했어요`);wishSave(L)};
+$('#wishT').addEventListener('keydown',e=>{if(e.key==='Enter')$('#wishAdd').click()});
+$('#wishBody').addEventListener('click',e=>{const l=e.target.closest('[data-wishl]'),x=e.target.closest('[data-wishx]'),p=e.target.closest('#wishPick');const L=LS.get('wish',[]);
+  if(l){const it=L.find(y=>y.id===l.dataset.wishl);if(it){it.ln=(it.ln||0)+1;it.lt=Date.now();toast(`🎧 ${it.ln}번 들었어요`);wishSave(L)}return}
+  if(x){const id=x.dataset.wishx;if(WISH_DEL!==id){WISH_DEL=id;return renderWish()}WISH_DEL=null;return wishSave(L.filter(y=>y.id!==id))}
+  if(p){const c=L.filter(y=>y.st==='some').sort((a,b)=>(a.lv-b.lv)||((b.ln||0)-(a.ln||0))||(a.at-b.at))[0];if(c){c.st='next';toast(`다음 곡: ${c.t}`);wishSave(L)}}});
+$('#wishBody').addEventListener('change',e=>{const s2=e.target.closest('[data-wishs]');if(!s2)return;const L=LS.get('wish',[]),it=L.find(y=>y.id===s2.dataset.wishs);if(!it)return;it.st=s2.value;if(it.st==='done')toast(`축하해요! "${it.t}" 연주할 수 있게 됐어요 🎉`);wishSave(L)});
+window.__wish={render:renderWish};
 /* ---------- 취미 지출: 악기에 쓴 돈(vp.spend [{id,d,c,a,m}]) 달마다 합계·갈래 비율·6달 막대·연습 1시간당, 최근 내역(두 번 눌러 지우기) ---------- */
 const COST_C={lesson:['레슨비','#007AFF'],parts:['현·소모품','#34C759'],score:['악보·책','#AF52DE'],repair:['수리·관리','#FF9500'],gear:['악기·장비','#FF3B30'],event:['공연·대회','#5AC8FA'],etc:['기타','#8E8E93']};
 let COST_YM=null,COST_DEL=null;
@@ -6038,6 +6071,7 @@ function renderPlan(){
   try{renderNbk()}catch(e){console.warn('nbk',e)}
   try{renderLsn()}catch(e){console.warn('lsn',e)}
   try{renderCost()}catch(e){console.warn('cost',e)}
+  try{renderWish()}catch(e){console.warn('wish',e)}
   try{plNav()}catch(e){console.warn('plnav',e)}
   // 곡별 진행
   DB.all('scores').then(all=>{const out=[];for(const r of all){const tk=takes.filter(t=>t.pid===r.id&&!t.wait);const ks=Object.entries(secState).filter(([k])=>k.startsWith(r.id+':'));if(!ks.length&&!tk.length)continue;
