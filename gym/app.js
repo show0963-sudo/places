@@ -264,7 +264,7 @@ function renderSession(v){
   <div class="card sticky-sum"><div class="stats"><div class="stat"><small>시간</small><b id="liveDur">${st.dur}<em>분</em></b></div><div class="stat"><small>세트</small><b>${st.sets}</b></div><div class="stat"><small>운동량</small><b>${num(st.vol)}<em>kg</em></b></div><div class="stat"><small>열량</small><b>${num(st.kcal)}<em>kcal</em></b></div></div></div>
   ${s.items.map((it,i) => { const e=EXK[it.k], r=rx(e); const unit=e.u==='min'?'분':e.u==='sec'?'초':'회';
     return `<div class="card ex ${it.sets.every(x => x.done)?'done':''}"><div class="spread"><div><h2 style="margin:0">${esc(e.n)} ${tip(exTip(e))}</h2><small class="muted">${D.GROUPS[e.g]} · 목표 ${r.lo?`${r.lo}~`:''}${r.target}${r.unit}${e.w&&suggestKg(e)?` · 추천 ${suggestKg(e)}kg`:''}</small></div><div class="row" style="gap:6px;flex-wrap:nowrap">${CAM.has(e.k)&&e.u!=='min'&&!it.sets.every(x => x.done)?`<button class="btn sm primary" data-follow="${i}" data-tip="시범을 보며 같이 하면 카메라가 횟수와 자세를 봐 주고 이 세트에 기록해요.">${ico('cam')}따라 하기</button>`:''}${DEMO.has(e.k)&&e.u!=='min'&&!it.sets.every(x => x.done)?`<button class="btn sm" data-pace="${i}" data-tip="카메라 없이 3D 시범과 같은 빠르기로 같이 해요. 횟수를 소리로 세 주고, 다 하면 이 세트에 기록해요.">${ico('play')}같이 하기</button>`:''}<button class="btn sm ghost" data-move="${e.k}">${ico('moves')}동작</button></div></div>
-      <div class="sets">${it.sets.map((x,j) => `<div class="setrow ${x.done?'on':''}"><span class="sn">${j+1}</span>
+      ${wuHtml(it,i)}<div class="sets">${it.sets.map((x,j) => `<div class="setrow ${x.done?'on':''}"><span class="sn">${j+1}</span>
         ${e.w?`<span class="kgs" title="지난 기록으로 정한 무게예요. +/−로 바꿔요"><button data-kgd="${i}:${j}:-1" aria-label="${j+1}세트 무게 줄이기" ${x.done?'disabled':''}>−</button><b>${x.kg||0}kg</b><button data-kgd="${i}:${j}:1" aria-label="${j+1}세트 무게 늘리기" ${x.done?'disabled':''}>+</button></span>`:'<span class="mini muted">맨몸</span>'}
         <label class="mini"><input type="number" inputmode="numeric" min="0" value="${esc(x.reps)}" data-reps="${i}:${j}" aria-label="${j+1}세트 ${unit}"><em>${unit}</em></label>
         ${x.form?`<span class="tag ${x.form>=75?'ok':'warn'}" title="카메라 자세 점수">${x.form}점</span>`:''}<button class="chk ${x.done?'on':''}" data-done="${i}:${j}" aria-label="${j+1}세트 마침" aria-pressed="${x.done}">${ico('check')}</button></div>`).join('')}</div>
@@ -279,6 +279,9 @@ function renderSession(v){
   $$('[data-move]',v).forEach(b => b.onclick = () => openMove(b.dataset.move));
   $$('[data-follow]',v).forEach(b => b.onclick = () => followMove(s.items[+b.dataset.follow].k, +b.dataset.follow));
   $$('[data-pace]',v).forEach(b => b.onclick = () => paceMove(s.items[+b.dataset.pace].k, +b.dataset.pace));
+  $$('[data-wu]',v).forEach(b => b.onclick = () => { const [i,n]=b.dataset.wu.split(':').map(Number), it=s.items[i]; it.wu=it.wu||[]; const p=it.wu.indexOf(n); if(p>=0) it.wu.splice(p,1); else { it.wu.push(n); navigator.vibrate && navigator.vibrate(20); }
+    const plan=wuPlan(it.k, wuTop(it)); if(p<0 && plan.length && it.wu.length>=plan.length){ toast('준비 세트 끝! 이제 본 세트예요'); const c=LS.get('wu',0)+1; LS.set('wu', c); } saveSession(); renderSession(v); });
+  $$('[data-wuoff]',v).forEach(b => b.onclick = () => { s.items[+b.dataset.wuoff].wuOff=1; saveSession(); renderSession(v); });
   $('#addEx',v).onclick = () => pickMoveSheet(k => { const r=rx(EXK[k]); s.items.push({k, sets:Array.from({length:r.sets}, () => ({kg:suggestKg(EXK[k])||'', reps:r.target, done:false}))}); saveSession(); renderSession(v); });
   $('#quitBtn',v).onclick = e => { if(!confirmInline(e.currentTarget, '정말 그만둘까요?')) return; tmr.onEnd=null; S.session=null; saveSession(); stopTimer(); wakeLock && wakeLock.release().catch(()=>{}); renderToday(); };
   $('#finBtn',v).onclick = finishSession;
@@ -724,6 +727,21 @@ function growthHtml(k){
 const BAR_MOVES = new Set('benchbb squatbb deadlift ohp rdl bbrow bbcurl smithsq'.split(' '));
 const PLATES = [[25,'#E5484D',1],[20,'#3E63DD',.94],[15,'#F5C518',.86],[10,'#30A46C',.78],[5,'#F2F2F2',.62],[2.5,'#E5484D',.5],[1.25,'#9BA1A6',.42]];
 function platesFor(total, bar){ let side=(total-bar)/2; const out=[]; if(side<0) return null; for(const [w] of PLATES){ while(side>=w-1e-6){ out.push(w); side-=w; } } return {out, rest:Math.round(side*2*100)/100}; }
+/* 준비 세트(워밍업 세트): 본 세트 무게까지 가볍게 올라가는 사다리. 운동량에는 안 넣음 */
+function wuBar(k){ return k==='smithsq' ? 0 : BAR_MOVES.has(k) ? 20 : null; }
+function wuPlan(k, kg){ const e=EXK[k]; kg=+kg||0; if(!e || !e.w || kg<20) return []; const bar=wuBar(k), out=[];
+  if(bar!=null){ const g=2.5, rd=v => Math.round(v/g)*g; if(kg<bar+15) return [];
+    if(bar>0) out.push({kg:bar, reps:10, bar:true}); const steps=kg>=60?[[.5,5],[.7,3],[.85,1]]:[[.55,5],[.75,3]];
+    for(const [p,r] of steps){ const w=rd(kg*p); if(w>(out.length?out[out.length-1].kg:0) && w<kg && w>=(bar>0?bar+5:5)) out.push({kg:w, reps:r}); } }
+  else { const g=kg<10?1:2; const rd=v => Math.max(g, Math.round(v/g)*g); for(const [p,r] of [[.5,8],[.75,4]]){ const w=rd(kg*p); if(w<kg && w>(out.length?out[out.length-1].kg:0)) out.push({kg:w, reps:r}); } }
+  return out; }
+function wuTop(it){ const x=it.sets.find(q => !q.done) || it.sets[0]; return +(x&&x.kg)||0; }
+function wuPlates(k, kg){ const bar=wuBar(k); if(bar==null) return ''; const r=platesFor(kg, bar); if(!r) return ''; if(!r.out.length) return bar?'빈 바':'원판 없이';
+  const cnt={}; r.out.forEach(w => cnt[w]=(cnt[w]||0)+1); return '한쪽 '+Object.entries(cnt).sort((a,b) => b[0]-a[0]).map(([w,n]) => n>1?`${w}×${n}`:w).join('+'); }
+function wuHtml(it, i){ if(settings.warmSets===false || it.wuOff || it.sets.some(x => x.done)) return ''; const plan=wuPlan(it.k, wuTop(it)); if(!plan.length) return '';
+  const done=it.wu||[], all=done.length>=plan.length;
+  return `<div class="wu ${all?'all':''}"><div class="wu-h"><b>${all?'준비 세트 끝 ✓':'준비 세트'}</b>${tip('본 세트 무게까지 가볍게 몇 번 올라가며 관절과 근육을 깨워요. 다치지 않고 본 세트를 더 잘하게 돼요. 운동량에는 안 넣어요. 하나 할 때마다 눌러요.')}<button class="wu-x" data-wuoff="${i}" aria-label="준비 세트 숨기기">건너뛰기</button></div>
+    <div class="wu-row">${plan.map((p,n) => `<button class="wu-c ${done.includes(n)?'on':''}" data-wu="${i}:${n}" aria-pressed="${done.includes(n)}"><b>${p.bar?'빈 바':p.kg+'kg'} × ${p.reps}</b><small>${p.bar?`${p.kg}kg`:wuPlates(it.k, p.kg)||`${Math.round(p.kg/wuTop(it)*100)}%`}</small></button>`).join('')}</div></div>`; }
 function plateSvg(list){ const W=300, H=86, cy=43; let x=96; const bar=`<rect x="6" y="${cy-4}" width="${W-12}" height="8" rx="4" fill="#9AA0AC"/><rect x="84" y="${cy-9}" width="10" height="18" rx="2" fill="#6B7280"/>`;
   const ps=list.map(w => { const p=PLATES.find(q => q[0]===w), h=74*p[2], wd=w>=10?13:w>=2.5?9:7, r=`<rect x="${x}" y="${cy-h/2}" width="${wd}" height="${h}" rx="3" fill="${p[1]}" stroke="rgba(0,0,0,.25)"/>`; x+=wd+2; return r; }).join('');
   return `<svg class="pl-svg" viewBox="0 0 ${W} ${H}" role="img" aria-label="한쪽 원판 그림">${bar}${ps}</svg>`; }
@@ -738,7 +756,8 @@ function plateHtml(k){
 function mountPlate(s){ const box=$('.pl-card',s); if(!box) return; const draw = () => { const t=+$('#plKg',s).value||0, bar=+$('#plBar',s).value, r=platesFor(t, bar), o=$('#plOut',s);
     if(!r){ o.innerHTML=`<p class="small muted">바 무게(${bar}kg)보다 가벼워요.</p>`; return; }
     const cnt={}; r.out.forEach(w => cnt[w]=(cnt[w]||0)+1);
-    o.innerHTML=`${plateSvg(r.out)}<p class="pl-txt">한쪽에 <b>${r.out.length?Object.entries(cnt).sort((a,b) => b[0]-a[0]).map(([w,n]) => `${w}kg×${n}`).join(' + '):'원판 없이 바만'}</b>${r.rest?` <span class="muted small">(${r.rest}kg는 원판이 없어 빠져요)</span>`:''}</p>`; };
+    const wp=wuPlan(box.dataset.plk, t);
+    o.innerHTML=`${plateSvg(r.out)}${wp.length?`<p class="pl-txt small"><span class="muted">준비 세트</span> ${wp.map(p => `${p.bar?'빈 바':p.kg+'kg'}×${p.reps}`).join(' → ')} → <b>${t}kg</b></p>`:''}<p class="pl-txt">한쪽에 <b>${r.out.length?Object.entries(cnt).sort((a,b) => b[0]-a[0]).map(([w,n]) => `${w}kg×${n}`).join(' + '):'원판 없이 바만'}</b>${r.rest?` <span class="muted small">(${r.rest}kg는 원판이 없어 빠져요)</span>`:''}</p>`; };
   $('#plKg',s).oninput=draw; $('#plBar',s).onchange=draw; draw(); }
 function openMove(k){
   const e=EXK[k], r=rx(e), h=moveHistory(k), gh=growthHtml(k), best=gh?0:bestE1(k);
