@@ -739,6 +739,17 @@ const B = {
     g.add(new THREE.Line(new THREE.BufferGeometry().setFromPoints([new THREE.Vector3(0.1, 0.85, -0.55), new THREE.Vector3(0.05, 0.1, -0.3)]), rope));
     g.userData.efx = t => { bl.position.y = 1.55 + Math.sin(t * 1.4) * 0.07; bl.rotation.z = Math.sin(t * 0.9) * 0.08; };
     if(k.big) g.scale.setScalar(1.25); return { bone: 'chest', obj: g, glint: true }; },
+  // 비뚤어진 작은 금관: 뾰족한 다섯 꼭지와 붉은 보석
+  goldcrown: (k) => { const g = new THREE.Group(); const m = M(k.c || 0xffc830, { metalness: 0.7, roughness: 0.25 }); const gem = glowM(k.c2 || 0xd8384a);
+    g.add(mesh(new THREE.CylinderGeometry(0.42, 0.44, 0.16, 16, 1, true), m, 0, 0, 0)); g.add(mesh(new THREE.TorusGeometry(0.43, 0.03, 5, 18), m, 0, -0.08, 0, Math.PI / 2, 0, 0));
+    for(let i = 0; i < 5; i++){ const a = i / 5 * Math.PI * 2; g.add(mesh(new THREE.ConeGeometry(0.08, 0.22, 4), m, Math.cos(a) * 0.42, 0.18, Math.sin(a) * 0.42)); g.add(mesh(new THREE.SphereGeometry(0.03, 5, 4), m, Math.cos(a) * 0.42, 0.3, Math.sin(a) * 0.42)); }
+    g.add(mesh(new THREE.OctahedronGeometry(0.07, 0), gem, 0, 0.01, 0.44));
+    g.position.set(0.08, 0.98, 0); g.rotation.z = -0.22; g.scale.setScalar(k.big ? 1.35 : k.small ? 0.8 : 1); return { bone: 'head', obj: g }; },
+  // 금화 자루: 등에 멘 불룩한 자루, 열린 입구로 금화가 반짝
+  coinsack: (k) => { const g = new THREE.Group(); const m = M(k.c || 0x8a5a3a, { roughness: 0.9 }); const coin = M(k.c2 || 0xffd040, { metalness: 0.7, roughness: 0.25 });
+    g.add(mesh(new THREE.SphereGeometry(0.36, 12, 10), m, 0, 0.1, -0.5, 0, 0, 0, [1, 1.1, 0.8])); g.add(mesh(new THREE.TorusGeometry(0.14, 0.04, 5, 10), M(0xc8a060), 0, 0.5, -0.5, Math.PI / 2, 0, 0));
+    for(let i = 0; i < 5; i++) g.add(mesh(new THREE.CylinderGeometry(0.06, 0.06, 0.02, 10), coin, -0.08 + i * 0.04, 0.55 + (i % 2) * 0.03, -0.5 + (i % 3 - 1) * 0.04, 0.4 * (i - 2), 0, 0.3));
+    if(k.small) g.scale.setScalar(0.8); return { bone: 'chest', obj: g }; },
 };
 
 // 영웅 고유 모자·관이 있는지: 있으면 머리 장비 겉모습은 숨겨 개성을 지켜요(능력치는 그대로)
