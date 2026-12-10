@@ -558,6 +558,7 @@ body:not(.inst-piano) .fx-piano{display:none}body:not(.inst-fret) .fx-fret{displ
 .ji-scale{display:flex;justify-content:space-between;font-size:11px;color:var(--txt-2,inherit);opacity:.8;margin:0 6px}
 .pr-wrap{display:flex;align-items:center;gap:16px;margin:6px 0 10px}.pr-svg{width:150px;height:150px;flex:none}.pr-side{min-width:0}.pr-side b{display:block;font-size:22px;margin-bottom:4px}.pr-ring{fill:none;stroke:var(--line,#d1d1d6);stroke-width:2}.pr-h{fill:#FF9500}.pr-l{fill:var(--accent,#007AFF)}.pr-svg [data-l]{transform-box:fill-box;transform-origin:center;transition:transform .08s}.pr-svg [data-l].on{transform:scale(1.55)}.pr-svg .ok{fill:#34C759}.pr-svg .mid{fill:#FFCC00}.pr-svg .bad{fill:#FF3B30}.pr-svg .miss{fill:transparent;stroke:#FF3B30;stroke-width:2.5}.pr-hand{stroke:var(--txt-2,#8e8e93);stroke-width:2.5;stroke-linecap:round}.pr-hub{fill:var(--txt-2,#8e8e93)}.pr-pads{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:10px}.pr-pad{min-height:84px}.pr-pad small{display:block;font-size:12px;opacity:.6;font-weight:600;margin-top:2px}
 .ptm-row{margin-top:8px;gap:10px;flex-wrap:wrap}.ptm-chk{display:flex;align-items:center;gap:6px;font-size:14px;color:var(--txt-2,#8e8e93)}.ptm-dot{font-size:13px;font-weight:700;color:var(--txt-2,#8e8e93);font-variant-numeric:tabular-nums}.ptm-dot::before{content:'';display:inline-block;width:9px;height:9px;border-radius:50%;background:#8e8e93;margin-right:6px;vertical-align:1px}.ptm-dot.on{color:var(--ok,#34C759)}.ptm-dot.on::before{background:#34C759;box-shadow:0 0 8px #34C759}.ptm-stats:empty{display:none}.ptm-stats{margin-top:10px}.ptm-bars{display:flex;gap:6px;align-items:flex-end;height:74px}.ptm-bars i{flex:1;max-width:38px;height:100%;display:flex;flex-direction:column;justify-content:flex-end;align-items:center;gap:2px}.ptm-bars u{width:100%;border-radius:6px 6px 3px 3px;background:var(--accent,#007AFF);opacity:.85}.ptm-bars u.g{background:#34C759}.ptm-bars u.r{background:#FF9500}.ptm-bars small{font-size:10px;color:var(--txt-2,#8e8e93)}
+.osc-meter{position:relative;height:34px;margin:12px 6px 0;border-radius:17px;background:linear-gradient(90deg,rgba(255,59,48,.25),rgba(255,204,0,.2) 35%,rgba(52,199,89,.3) 45%,rgba(52,199,89,.3) 55%,rgba(255,204,0,.2) 65%,rgba(255,59,48,.25))}.osc-mid{position:absolute;left:50%;top:4px;bottom:4px;width:2px;background:var(--txt-2,#8e8e93)}.osc-meter b{position:absolute;top:3px;width:12px;height:28px;margin-left:-6px;border-radius:6px;background:var(--txt-2,#8e8e93);left:50%;transition:left .08s}.osc-meter b.ok{background:#34C759}.osc-meter b.mid{background:#FFCC00}.osc-meter b.bad{background:#FF3B30}.osc-res{display:flex;flex-direction:column;gap:6px;margin:4px 0 0}.osc-row{display:grid;grid-template-columns:28px 1fr 56px;align-items:center;gap:8px}.osc-row span{text-align:right;font-weight:700;font-variant-numeric:tabular-nums}.osc-bar{position:relative;height:10px;border-radius:5px;background:rgba(127,127,127,.18)}.osc-bar::after{content:'';position:absolute;left:50%;top:-3px;bottom:-3px;width:2px;background:var(--txt-2,#8e8e93)}.osc-bar u{position:absolute;top:0;bottom:0;border-radius:5px}.osc-bar u.ok{background:#34C759}.osc-bar u.mid{background:#FFCC00}.osc-bar u.bad{background:#FF3B30}.osc-row span.ok{color:var(--ok,#34C759)}.osc-row span.mid{color:var(--warn,#FF9500)}.osc-row span.bad{color:#FF453A}.osc-tip{margin:6px 0 10px;font-size:14px;line-height:1.5}
 .iv-ans button.ok{background:rgba(52,199,89,.22)!important}.iv-ans button.no{background:rgba(255,59,48,.2)!important}
 .rhy-play{margin:4px 0 10px;padding:14px;border:1px solid var(--line);border-radius:16px;background:var(--bg)}
 .rhy-svg{width:100%;height:70px;display:block;margin:6px 0;color:var(--sub)}
@@ -906,6 +907,18 @@ body:not(.inst-piano) .fx-piano{display:none}body:not(.inst-fret) .fx-fret{displ
     <div class="card-head"><h2>악기 관리</h2><span class="hint" id="careSum"></span></div>
     <p class="hint" data-help="현·리드·헤드 같은 소모품은 연습 시간과 날짜로 닳아요. '오늘 했어요'를 누르면 그날부터 다시 세요. 기준은 흔히 권하는 대략적인 값이라 악기와 연주 습관에 따라 달라요.">마지막으로 바꾼 날부터 연습 시간과 날짜를 세서 알려 줘요.</p>
     <div class="list" id="careList"></div>
+  </div>
+  <div class="card" style="margin-top:12px" id="oscCard">
+    <div class="card-head"><h2>줄 풀림 점검</h2><span class="hint" id="oscSum"></span></div>
+    <p class="hint" data-help="조율하기 전에 개방현을 한 줄씩 길게 그어 주면, 지난번 연습 뒤로 줄마다 몇 센트 풀렸는지 재서 기록해요. 자주 낮아지는 줄은 새 줄이 늘어나는 중이거나 줄감개·미세 조율기가 미끄러지는 것일 수 있어요. 재기만 하고 조율은 위 조율기로 해요.">조율 전에 개방현을 한 줄씩 그어서 얼마나 풀렸는지 기록해요.</p>
+    <div class="ear-play" id="oscPlay" hidden>
+      <div class="ear-q"><span id="oscN">1 / 4</span><b id="oscNote">G</b></div>
+      <div class="osc-meter"><i class="osc-mid"></i><b id="oscNeedle"></b></div>
+      <p class="hint" id="oscMsg" style="margin:6px 0 0;text-align:center">개방현을 길게 그어요</p>
+      <div class="row" style="justify-content:center;margin-top:8px"><button id="oscSkip">이 줄 건너뛰기</button></div>
+    </div>
+    <div id="oscRes"></div>
+    <div class="row"><button id="oscBtn" class="primary">점검 시작</button><span id="oscNa" class="hint"></span></div>
   </div>
   <div class="card" style="margin-top:12px" id="pmCard">
     <h2>듣고 따라 연주</h2>
@@ -3336,6 +3349,36 @@ pmShow();
 const JI_IV=[['완전5도',7,3/2],['완전4도',5,4/3],['옥타브',12,2],['장3도',4,5/4],['단3도',3,6/5],['장6도',9,5/3],['단6도',8,8/5]];
 const JI_LV={basic:['완전5도','완전4도','옥타브','장3도'],all:JI_IV.map(x=>x[0])};
 const JI={on:false,n:0,q:null,res:[],raf:0,drone:null,hold:0,devs:[],last:0,lv:'all'};
+/* ---------- 줄 풀림 점검: 조율 전 개방현마다 기준(A·순정 5도)과의 센트 차이를 재서 기록. vp.osc {hist[{t,inst,dev{줄:센트}}],days} ---------- */
+const OSC={on:false,i:0,buf:[],ok0:0,res:{},raf:0,tm:0};
+function oscOk(){const I=curInst();return !(I.drum||I.piano||I.wind)}
+function oscStrs(){return curInst().str.map(([n,,r])=>({n,f:settings.aRef*r}))}
+function oscCls(c){const a=Math.abs(c);return a<5?'ok':a<15?'mid':'bad'}
+function oscStart(){if(!oscOk())return;ensureMic().then(ok=>{if(!ok){toast('마이크를 쓸 수 없어요');return}Object.assign(OSC,{on:true,i:0,buf:[],ok0:0,res:{}});$('#oscPlay').hidden=false;$('#oscBtn').textContent='■ 그만하기';$('#oscRes').innerHTML='';oscShowStr();cancelAnimationFrame(OSC.raf);OSC.raf=requestAnimationFrame(oscLoop)})}
+function oscShowStr(){const L=oscStrs(),s=L[OSC.i];$('#oscN').textContent=`${OSC.i+1} / ${L.length}`;$('#oscNote').textContent=s.n.replace(/\d/,'')+' 줄';$('#oscMsg').textContent=`${s.n.replace(/\d/,'')} 개방현을 길게 그어요`;$('#oscNeedle').style.left='50%';$('#oscNeedle').className=''}
+function oscLoop(){if(!OSC.on)return;const L=oscStrs(),s=L[OSC.i];let r=null;try{r=readPitch()}catch(e){}const now=performance.now();
+  if(r&&r.f>0&&(r.cl||0)>.75){let c=1200*Math.log2(r.f/s.f);if(Math.abs(c)<=150){const nd=$('#oscNeedle');nd.style.left=`${50+Math.max(-50,Math.min(50,c/50*50))}%`;nd.className=oscCls(c);OSC.buf.push(c);if(OSC.buf.length>60)OSC.buf.shift();if(!OSC.ok0)OSC.ok0=now;
+      if(now-OSC.ok0>=900&&OSC.buf.length>=12){const v=OSC.buf.slice(-24).sort((a,b)=>a-b),med=v[v.length>>1];OSC.res[s.n]=Math.round(med);oscNext();return}}
+    else{OSC.ok0=0;OSC.buf=[];$('#oscMsg').textContent=`${s.n.replace(/\d/,'')} 줄 소리가 아닌 것 같아요 (${c>0?'너무 높음':'너무 낮음'})`}}
+  else if(OSC.ok0&&now-OSC.ok0>400&&OSC.buf.length<4){OSC.ok0=0;OSC.buf=[]}
+  OSC.raf=requestAnimationFrame(oscLoop)}
+function oscNext(){const L=oscStrs(),done=L[OSC.i];if(done&&OSC.res[done.n]!=null){$('#oscMsg').textContent=`${done.n.replace(/\d/,'')} 줄 ${OSC.res[done.n]>0?'+':''}${OSC.res[done.n]}센트`;try{const a=ensureAudio();earTone(880,a.currentTime+.02,.12)}catch(e){}}
+  OSC.i++;OSC.buf=[];OSC.ok0=0;if(OSC.i>=L.length)return oscEnd(true);clearTimeout(OSC.tm);cancelAnimationFrame(OSC.raf);OSC.tm=setTimeout(()=>{if(!OSC.on)return;oscShowStr();OSC.raf=requestAnimationFrame(oscLoop)},700)}
+function oscEnd(full){OSC.on=false;cancelAnimationFrame(OSC.raf);clearTimeout(OSC.tm);$('#oscPlay').hidden=true;$('#oscBtn').textContent='점검 시작';const n=Object.keys(OSC.res).length;if(!n){oscShow();return}
+  const h=LS.get('osc',{hist:[],days:{}}),tk=todayKey(new Date()),first=!h.days[tk];h.days[tk]=1;h.hist=[{t:Date.now(),inst:settings.instrument,dev:{...OSC.res}},...h.hist].slice(0,40);LS.set('osc',h);
+  const pts=first?nookAddPoints(3):0;oscShow(pts);vpBadges()}
+function oscShow(pts){const box=$('#oscRes');if(!box)return;const h=LS.get('osc',{hist:[]}),inst=settings.instrument,mine=h.hist.filter(x=>x.inst===inst),L=oscStrs();
+  $('#oscSum').textContent=mine.length?`${mine.length}번 점검`:'';$('#oscNa').textContent=oscOk()?'':'현악기·기타에서 쓸 수 있어요';$('#oscBtn').disabled=!oscOk();
+  if(!mine.length||!oscOk()){box.innerHTML='';return}const last=mine[0],prev=mine[1],days=prev?Math.max(1,Math.round((last.t-prev.t)/864e5)):0;
+  const rows=L.map(s=>{const c=last.dev[s.n];if(c==null)return `<div class="osc-row"><b>${s.n.replace(/\d/,'')}</b><span class="hint">건너뜀</span></div>`;const w=Math.min(50,Math.abs(c)/30*50);
+    return `<div class="osc-row"><b>${s.n.replace(/\d/,'')}</b><i class="osc-bar"><u class="${oscCls(c)}" style="${c<0?`right:50%`:`left:50%`};width:${w}%"></u></i><span class="${oscCls(c)}">${c>0?'+':''}${c}¢</span></div>`}).join('');
+  const flat=L.filter(s=>{const v=mine.slice(0,4).map(x=>x.dev[s.n]).filter(x=>x!=null);return v.length>=3&&v.filter(x=>x<=-10).length>=3}).map(s=>s.n.replace(/\d/,'')),
+    sharp=L.filter(s=>{const v=mine.slice(0,4).map(x=>x.dev[s.n]).filter(x=>x!=null);return v.length>=3&&v.filter(x=>x>=10).length>=3}).map(s=>s.n.replace(/\d/,'')),
+    avg=Math.round(Object.values(last.dev).reduce((a,x)=>a+Math.abs(x),0)/Math.max(1,Object.keys(last.dev).length));
+  const tip=flat.length?`${flat.join('·')} 줄이 자주 낮아져요. 새 줄이면 늘어나는 중이라 며칠 지나면 나아지고, 오래된 줄이면 줄감개가 미끄러지는지 살펴보세요.`:sharp.length?`${sharp.join('·')} 줄이 자주 높아져요. 방이 건조하거나 추워지면 줄이 팽팽해질 수 있어요.`:avg<5?'줄이 거의 안 풀렸어요. 악기 상태가 좋아요.':'이제 위 조율기로 맞추고 연습을 시작해요.';
+  box.innerHTML=`<div class="osc-res">${rows}</div><p class="hint" style="margin:8px 0 0">평균 ${avg}센트 어긋남${prev?` · 지난 점검 ${days}일 전`:''}${pts?' · 누크 포인트 +3':''}</p><p class="osc-tip">${esc(tip)}</p>`}
+$('#oscBtn').onclick=()=>{if(OSC.on)return oscEnd(false);oscStart()};$('#oscSkip').onclick=()=>{if(OSC.on)oscNext()};
+$('#instSel')&&$('#instSel').addEventListener('change',()=>{if(OSC.on)oscEnd(false);setTimeout(()=>oscShow(),0)});oscShow();window.__osc=OSC;
 function jiOk(){const I=curInst();return !(I.drum||I.piano||I.fret)}
 function jiFill(){const I=curInst(),sel=$('#jiRoot');if(!sel)return;sel.innerHTML=I.str.map(([n,m])=>`<option value="${m}">드론 ${n.replace(/\d/,'')}${I.tr?' (실음)':''}</option>`).join('');const ok=jiOk();$('#jiBtn').disabled=!ok;$('#jiNa').textContent=ok?'':'피아노·기타·드럼은 음 높이가 정해져 있어 이 연습이 맞지 않아요'}
 function jiDroneOn(m){jiDroneOff();const a=ensureAudio(),g=a.createGain(),lp=a.createBiquadFilter(),f=midiToFreq(m);lp.type='lowpass';lp.frequency.value=900;g.gain.setValueAtTime(0,a.currentTime);g.gain.linearRampToValueAtTime(.09,a.currentTime+.4);
@@ -4380,6 +4423,7 @@ const VP_BADGES=[
   {id:'ji90',g:'♮',n:'맑은 울림',d:'드론 위 순정 음정 모두 90점',ok:()=>(LS.get('ji',{best:{}}).best||{}).all>=90},
   {id:'poly90',g:'⚇',n:'두 손 따로',d:'폴리리듬 두 손 치기 90점',ok:()=>Object.entries(LS.get('poly',{best:{}}).best||{}).some(([k,v])=>k.endsWith(':both')&&v>=90)},
   {id:'ptm70',g:'⏱',n:'알찬 연습',d:'20분 넘는 타이머에서 실제 연주 70% 넘기기',ok:()=>(LS.get('ptm',{hist:[]}).hist||[]).some(x=>x.sec>=1200&&x.play/x.sec>=.7)},
+  {id:'osc10',g:'🎻',n:'줄 지킴이',d:'줄 풀림 점검 10번',ok:()=>(LS.get('osc',{hist:[]}).hist||[]).length>=10},
   {id:'gap90',g:'♩',n:'몸속 메트로놈',d:'속박자 지키기 평균 90점',ok:()=>LS.get('gap',{}).best>=90},
   {id:'shift90',g:'↗',n:'정확한 착지',d:'포지션 이동 보통 이상 90점',ok:()=>{const b=LS.get('shift',{best:{}}).best||{};return(b.mid||0)>=90||(b.hard||0)>=90}},
   {id:'dyn85',g:'f',n:'셈여림 장인',d:'셈여림 따라 하기 85점',ok:()=>LS.get('dyn',{}).best>=85},
