@@ -562,6 +562,8 @@ body:not(.inst-piano) .fx-piano{display:none}body:not(.inst-fret) .fx-fret{displ
 .rng-wrap{overflow-x:auto;margin:6px 0 0;padding-bottom:4px;-webkit-overflow-scrolling:touch}.rng-svg{display:block;height:86px}.rk.w{fill:#f4f4f6;stroke:rgba(0,0,0,.25)}.rk.b{fill:#2c2c30;stroke:rgba(0,0,0,.4)}.rk.w.g{fill:#7ddc8f}.rk.b.g{fill:#1f9e45}.rk.w.y{fill:#ffe680}.rk.b.y{fill:#c9a400}.rk.w.o{fill:#ffc08a}.rk.b.o{fill:#c46a1c}.rk.cur{stroke:#007AFF;stroke-width:3}.rk-t{font-size:9px;text-anchor:middle;fill:#555}.rng-live[hidden]{display:none}.rng-live{display:flex;align-items:baseline;gap:10px;justify-content:center;margin:6px 0}.rng-live b{font-size:34px;font-weight:800}.rng-live small{color:var(--txt-2,#8e8e93);font-size:14px}
 .tone-live[hidden]{display:none}.tone-live{display:flex;flex-direction:column;align-items:center;gap:6px;margin:8px 0}.tone-live b{font-size:34px;font-weight:800}.tone-live small{color:var(--txt-2,#8e8e93)}.tone-lv{height:8px;border-radius:4px;background:rgba(127,127,127,.2);overflow:hidden;width:100%}.tone-lv i{display:block;height:100%;background:var(--accent,#007AFF);transition:width .1s}.tone-res{display:flex;flex-direction:column;gap:8px;margin-top:4px}.tone-row{display:grid;grid-template-columns:84px 1fr 92px;align-items:center;gap:8px;font-size:14px}.tone-row b{text-align:right;font-size:13px}.tone-bar{height:10px;border-radius:5px;background:rgba(127,127,127,.18);overflow:hidden}.tone-bar u{display:block;height:100%;border-radius:5px}.tone-bar u.g{background:#34C759}.tone-bar u.y{background:#FFCC00}.tone-bar u.r{background:#FF3B30}.tone-bar u.b{background:#5AC8FA}.tone-tip{margin:6px 0 4px;font-size:14px;line-height:1.5}
 .tg-bar{display:flex;gap:6px;overflow-x:auto;margin:12px 0 0;padding:2px;scrollbar-width:none;position:sticky;top:calc(env(safe-area-inset-top) + 64px);z-index:5}.tg-bar::-webkit-scrollbar{display:none}.tg-bar button{flex:none;display:flex;align-items:center;gap:6px;min-height:36px;padding:0 14px;border-radius:999px;border:1px solid var(--line);background:var(--card-bg,rgba(40,40,48,.85));backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px);font-weight:700;font-size:14px;color:var(--txt-2,#8e8e93)}.tg-bar button small{font-size:11px;opacity:.7;font-weight:600}.tg-bar button.on{background:var(--accent,#007AFF);border-color:transparent;color:#fff}.tg-off{display:none!important}
+.atk-dots{display:flex;gap:6px;justify-content:center;flex-wrap:wrap;margin:6px 0}.atk-dots i{min-width:34px;height:26px;border-radius:13px;background:var(--bg);border:1px solid var(--line);font-style:normal;font-size:11px;display:flex;align-items:center;justify-content:center;color:var(--txt-2)}.atk-dots i.cur{border-color:var(--accent);box-shadow:0 0 0 2px rgba(0,122,255,.18)}.atk-dots i.g{background:rgba(52,199,89,.22);color:var(--txt)}.atk-dots i.y{background:rgba(255,204,0,.25);color:var(--txt)}.atk-dots i.r{background:rgba(255,59,48,.2);color:var(--txt)}
+#atkSvg{width:100%;height:90px;display:block;background:var(--bg);border:1px solid var(--line);border-radius:12px;margin:4px 0}
 .iv-ans button.ok{background:rgba(52,199,89,.22)!important}.iv-ans button.no{background:rgba(255,59,48,.2)!important}
 .rhy-play{margin:4px 0 10px;padding:14px;border:1px solid var(--line);border-radius:16px;background:var(--bg)}
 .rhy-svg{width:100%;height:70px;display:block;margin:6px 0;color:var(--sub)}
@@ -1077,6 +1079,18 @@ body:not(.inst-piano) .fx-piano{display:none}body:not(.inst-fret) .fx-fret{displ
     </div>
     <div class="row"><select id="dynLen" aria-label="길이"><option value="6">짧게 6초</option><option value="8" selected>보통 8초</option><option value="12">길게 12초</option></select><button id="dynBtn" class="primary">시작</button><span id="dynInfo" class="hint"></span></div>
     <div class="tiles" id="dynStats" style="margin-top:10px"></div>
+  </div>
+  <div class="card" style="margin-top:12px" id="atkCard">
+    <div class="card-head"><h2>첫 소리 깨끗이</h2><span class="hint" id="atkSum"></span></div>
+    <p class="hint" data-help="음을 시작하는 순간을 재요. 소리가 나기 시작한 뒤 음 높이가 제자리(±15센트)에 자리 잡기까지 걸린 시간, 처음에 높이가 안 잡히는 잡소리 시간, 음이 아래에서 올라오는지(스쿠프)·위에서 내려오는지를 봐요. 아무 음이나 한 음씩, 사이를 끊어서 8번 내요. 활을 쓰는 악기는 활이 줄을 먼저 물고 출발하는지, 관악기는 혀를 떼는 순간 숨이 준비돼 있는지 살펴보세요.">한 음씩 끊어서 8번 내면 음이 얼마나 빨리 제 높이에 자리 잡는지 재요.</p>
+    <div class="atk-play" id="atkPlay" hidden>
+      <div class="atk-dots" id="atkDots"></div>
+      <svg id="atkSvg" viewBox="0 0 300 90" preserveAspectRatio="none" aria-hidden="true"></svg>
+      <div class="hint" id="atkMsg" style="text-align:center;min-height:18px"></div>
+    </div>
+    <div class="tiles" id="atkStats" style="margin-top:8px"></div>
+    <p class="tone-tip" id="atkTip" hidden></p>
+    <div class="row" style="margin-top:8px"><button id="atkBtn" class="primary">시작</button><span id="atkInfo" class="hint"></span></div>
   </div>
   <div class="card" style="margin-top:12px" id="trlCard">
     <h2>트릴 속도</h2>
@@ -3461,7 +3475,7 @@ $('#toneBtn').onclick=()=>{if(TONE.on)return toneEnd(false);toneStart()};
 $('#instSel')&&$('#instSel').addEventListener('change',()=>setTimeout(()=>{if(TONE.on)toneEnd(false);toneShow()},0));toneShow();window.__tone=TONE;
 /* ---------- 조율 탭 갈래 고르기: 카드가 많아 조율·소리 / 귀 훈련 / 악보·이론 / 연주 기술로 걸러 보기(settings.tunerGrp). 숨은 카드로 이동하면 자동으로 '전체' ---------- */
 const TG_N={all:'전체',tune:'조율·소리',ear:'귀 훈련',read:'악보·이론',tech:'연주 기술'};
-const TG_MAP={toneCard:'tune',etCard:'tune',careCard:'tune',oscCard:'tune',rngCard:'tune',jiCard:'tune',sclCard:'tune',earCard:'ear',pmCard:'ear',ecCard:'ear',nrCard:'read',tmCard:'read',nvCard:'read',svCard:'read',fgCard:'read',fbCard:'read',dynCard:'tech',trlCard:'tech',vibCard:'tech',bowCard:'tech',shCard:'tech'};
+const TG_MAP={toneCard:'tune',etCard:'tune',careCard:'tune',oscCard:'tune',rngCard:'tune',jiCard:'tune',sclCard:'tune',earCard:'ear',pmCard:'ear',ecCard:'ear',nrCard:'read',tmCard:'read',nvCard:'read',svCard:'read',fgCard:'read',fbCard:'read',dynCard:'tech',atkCard:'tech',trlCard:'tech',vibCard:'tech',bowCard:'tech',shCard:'tech'};
 function tgCards(){const sec=$('#tab-tuner');if(!sec)return [];return [...sec.children].filter(c=>c.classList.contains('card')&&!c.classList.contains('tuner')&&c.id!=='skCard').map(c=>{let g=TG_MAP[c.id];if(!g){const h=c.querySelector('h2');g=h&&/롱톤/.test(h.textContent)?'tech':'tune'}c.dataset.tg=g;return c})}
 function tgSet(g){if(!TG_N[g])g='all';settings.tunerGrp=g;saveSettings();tgApply()}
 function tgApply(){const g=TG_N[settings.tunerGrp]?settings.tunerGrp:'all',L=tgCards(),cnt={all:L.length};L.forEach(c=>{cnt[c.dataset.tg]=(cnt[c.dataset.tg]||0)+1;c.classList.toggle('tg-off',g!=='all'&&c.dataset.tg!==g)});
@@ -3469,6 +3483,44 @@ function tgApply(){const g=TG_N[settings.tunerGrp]?settings.tunerGrp:'all',L=tgC
 $('#tgBar').addEventListener('click',e=>{const b=e.target.closest('[data-tg]');if(b)tgSet(b.dataset.tg)});
 {const siv=Element.prototype.scrollIntoView;Element.prototype.scrollIntoView=function(...a){try{if(this.closest&&this.closest('.tg-off'))tgSet('all')}catch(e){}return siv.apply(this,a)}}
 tgApply();
+/* ---------- 첫 소리 깨끗이: 소리 시작(rms) → 첫 음 높이 → ±15¢ 안에 자리 잡는 시간·처음 어긋남(스쿠프). 8음. vp.atk {best,hist[{t,inst,sc,st,sn,dv}],days} ---------- */
+const ATK={on:false,raf:0,ph:'quiet',q0:0,ts:0,tp:0,fr:[],res:[],n:8};const ATK_WIN=800,ATK_TOL=.15;
+function atkOk(){const I=curInst();return !(I.drum||I.piano)}
+function atkStart(){if(!atkOk())return;ensureMic().then(ok=>{if(!ok){toast('마이크를 쓸 수 없어요');return}Object.assign(ATK,{on:true,ph:'quiet',q0:performance.now(),ts:0,tp:0,fr:[],res:[]});
+  $('#atkPlay').hidden=false;$('#atkBtn').textContent='■ 그만하기';$('#atkInfo').textContent='';$('#atkTip').hidden=true;$('#atkSvg').innerHTML='';atkDots();$('#atkMsg').textContent='한 음을 내요 (1 / 8)';cancelAnimationFrame(ATK.raf);ATK.raf=requestAnimationFrame(atkLoop)})}
+function atkDots(){$('#atkDots').innerHTML=Array.from({length:ATK.n},(_,i)=>{const r=ATK.res[i];return r?`<i class="${r.sc>=85?'g':r.sc>=65?'y':'r'}" title="${r.st}ms">${r.st}</i>`:`<i${i===ATK.res.length?' class="cur"':''}></i>`}).join('')}
+function atkLoop(){if(!ATK.on)return;let r=null;try{r=readPitch()}catch(e){}const now=performance.now(),g=settings.gate/1000,rms=r?r.rms||0:0;
+  if(ATK.ph==='quiet'){if(rms>=g*.8)ATK.q0=now;else if(now-ATK.q0>=250){ATK.ph='ready';$('#atkMsg').textContent=`한 음을 내요 (${ATK.res.length+1} / ${ATK.n})`}}
+  else if(ATK.ph==='ready'){if(rms>=g){ATK.ph='note';ATK.ts=now;ATK.tp=0;ATK.fr=[]}}
+  if(ATK.ph==='note'){const t=now-ATK.ts;if(r&&r.f>0&&(r.cl||0)>.85){if(!ATK.tp)ATK.tp=t;ATK.fr.push({t,m:12*Math.log2(r.f/440)+69})}
+    if(t>=ATK_WIN){atkJudge();ATK.ph='quiet';ATK.q0=now;if(ATK.on)$('#atkMsg').textContent=ATK.res.length>=ATK.n?'':'소리를 멈췄다가 다음 음을 내요'}}
+  ATK.raf=requestAnimationFrame(atkLoop)}
+function atkScore(st,dv){return Math.max(0,Math.min(100,Math.round(100-Math.max(0,st-80)/5-Math.max(0,Math.abs(dv)-15)*.25)))}
+function atkJudge(){const F=ATK.fr,late=F.filter(x=>x.t>=450);if(F.length<6||late.length<4){$('#atkMsg').textContent='음 높이가 잘 안 잡혔어요. 조금 더 길게 내 봐요';return}
+  const ms=late.map(x=>x.m).sort((a,b)=>a-b),ref=ms[ms.length>>1];let lastBad=-1;F.forEach((x,i)=>{if(Math.abs(x.m-ref)>ATK_TOL)lastBad=i});
+  const st=Math.round(lastBad<0?F[0].t:lastBad+1<F.length?F[lastBad+1].t:ATK_WIN),sn=Math.round(ATK.tp),f3=F.slice(0,3),dv=Math.round((f3.reduce((a,x)=>a+x.m,0)/f3.length-ref)*100),sc=atkScore(st,dv);
+  ATK.res.push({st,sn,dv,sc,nm:noteName(Math.round(ref))});atkDots();atkDraw(F,ref,st);if(ATK.res.length>=ATK.n)atkEnd(true)}
+function atkDraw(F,ref,st){const X=t=>t/ATK_WIN*300,Y=c=>45-Math.max(-60,Math.min(60,c))*.7;
+  const pts=F.map(x=>`${X(x.t).toFixed(1)},${Y((x.m-ref)*100).toFixed(1)}`).join(' ');
+  $('#atkSvg').innerHTML=`<rect x="0" y="${Y(15)}" width="300" height="${Y(-15)-Y(15)}" fill="rgba(52,199,89,.16)"/><line x1="0" x2="300" y1="45" y2="45" stroke="rgba(52,199,89,.6)" stroke-dasharray="3 3"/><line x1="${X(st)}" x2="${X(st)}" y1="0" y2="90" stroke="var(--warn)" stroke-width="1.5"/><polyline points="${pts}" fill="none" stroke="var(--accent)" stroke-width="2.2" stroke-linejoin="round"/><text x="${Math.min(250,X(st)+4)}" y="12" font-size="10" fill="var(--txt-2)">${st}ms</text>`}
+function atkStop(){ATK.on=false;cancelAnimationFrame(ATK.raf);$('#atkBtn').textContent='시작'}
+function atkEnd(done){atkStop();if(!done){$('#atkPlay').hidden=true;atkShow();return}$('#atkBtn').textContent='다시 하기';$('#atkMsg').textContent='';
+  const R=ATK.res,av=k=>Math.round(R.reduce((a,x)=>a+x[k],0)/R.length),sc=av('sc'),st=av('st'),sn=av('sn'),dv=av('dv');
+  const h=LS.get('atk',{best:0,hist:[],days:{}}),tk=todayKey(new Date()),first=!h.days[tk],better=sc>(h.best||0);h.days[tk]=1;if(better)h.best=sc;
+  h.hist=[{t:Date.now(),inst:settings.instrument,sc,st,sn,dv},...h.hist].slice(0,30);LS.set('atk',h);
+  const pts=first&&sc>0?nookAddPoints(3):0;$('#atkInfo').textContent=`평균 ${sc}점${better&&h.hist.length>1?' · 새 기록!':''}${pts?' · 누크 포인트 +3':''}`;atkShow();vpBadges()}
+function atkTips(l){const I=curInst(),bow=!(I.wind||I.fret),t=[];
+  if(l.sn>70)t.push(bow?'첫 순간 잡소리가 길어요. 줄 위에 활을 얹고 살짝 물게 한 뒤 출발해 보세요.':I.wind?'첫 순간 바람 소리가 길어요. 혀를 떼기 전에 숨을 먼저 채워 두세요.':'첫 순간 소리가 흐려요. 왼손을 먼저 단단히 누른 뒤 줄을 퉁겨요.');
+  if(l.dv<=-20)t.push('음이 아래에서 미끄러져 올라와요. 손가락(또는 입술)을 먼저 제자리에 둔 다음 소리를 내요.');else if(l.dv>=20)t.push('음이 위에서 내려와요. 시작할 때 너무 세게 누르거나 불지 않았는지 살펴요.');
+  if(l.st>220&&!t.length)t.push('자리 잡는 데 시간이 걸려요. 느린 빠르기로 한 음씩, 첫 순간부터 제 높이를 떠올리고 내 보세요.');
+  if(!t.length)t.push('첫 소리가 깔끔해요! 빠른 곡의 짧은 음에서도 같은 느낌을 지켜요.');return t.join(' ')}
+function atkShow(){const h=LS.get('atk',{best:0,hist:[]}),inst=settings.instrument,L=h.hist.filter(x=>x.inst===inst);$('#atkBtn').disabled=!atkOk()&&!ATK.on;
+  if(!atkOk()){$('#atkStats').innerHTML='<p class="hint">피아노·드럼은 쓰지 않아요</p>';$('#atkSum').textContent='';$('#atkTip').hidden=true;return}
+  $('#atkSum').textContent=h.hist.length?`최고 ${h.best}점 · ${h.hist.length}번`:'';if(!L.length){$('#atkStats').innerHTML='';$('#atkTip').hidden=true;return}const l=L[0];
+  $('#atkStats').innerHTML=`<div class="tile"><b>${l.sc}점</b><span>지난 결과 · ${L.slice(0,6).reverse().map(x=>x.sc).join(' → ')}</span></div><div class="tile"><b>${l.st}ms</b><span>자리 잡기까지</span></div><div class="tile"><b>${l.sn}ms</b><span>첫 잡소리</span></div><div class="tile"><b>${Math.abs(l.dv)<20?'바로':l.dv<0?'아래에서':'위에서'}</b><span>시작 높이 · ${l.dv>0?'+':''}${l.dv}¢</span></div>`;
+  $('#atkTip').textContent=atkTips(l);$('#atkTip').hidden=false}
+$('#atkBtn').onclick=()=>{if(ATK.on)return atkEnd(false);atkStart()};
+$('#instSel')&&$('#instSel').addEventListener('change',()=>setTimeout(()=>{if(ATK.on)atkEnd(false);atkShow()},0));atkShow();window.__atk=ATK;
 function jiOk(){const I=curInst();return !(I.drum||I.piano||I.fret)}
 function jiFill(){const I=curInst(),sel=$('#jiRoot');if(!sel)return;sel.innerHTML=I.str.map(([n,m])=>`<option value="${m}">드론 ${n.replace(/\d/,'')}${I.tr?' (실음)':''}</option>`).join('');const ok=jiOk();$('#jiBtn').disabled=!ok;$('#jiNa').textContent=ok?'':'피아노·기타·드럼은 음 높이가 정해져 있어 이 연습이 맞지 않아요'}
 function jiDroneOn(m){jiDroneOff();const a=ensureAudio(),g=a.createGain(),lp=a.createBiquadFilter(),f=midiToFreq(m);lp.type='lowpass';lp.frequency.value=900;g.gain.setValueAtTime(0,a.currentTime);g.gain.linearRampToValueAtTime(.09,a.currentTime+.4);
@@ -4516,6 +4568,7 @@ const VP_BADGES=[
   {id:'osc10',g:'🎻',n:'줄 지킴이',d:'줄 풀림 점검 10번',ok:()=>(LS.get('osc',{hist:[]}).hist||[]).length>=10},
   {id:'rng3',g:'🎼',n:'세 옥타브',d:'음역 지도에서 가장 낮은 음과 높은 음이 3옥타브 넘게',ok:()=>Object.values(LS.get('rng',{})).some(d=>{const k=Object.keys(d.notes||{}).map(Number);return k.length&&Math.max(...k)-Math.min(...k)>=36})},
   {id:'tone85',g:'✨',n:'맑은 소리',d:'소리 맑기 거울 85점',ok:()=>Object.values(LS.get('tone',{best:{}}).best||{}).some(v=>v>=85)},
+  {id:'atk85',g:'♪',n:'깔끔한 첫 소리',d:'첫 소리 깨끗이 평균 85점',ok:()=>LS.get('atk',{}).best>=85},
   {id:'gap90',g:'♩',n:'몸속 메트로놈',d:'속박자 지키기 평균 90점',ok:()=>LS.get('gap',{}).best>=90},
   {id:'shift90',g:'↗',n:'정확한 착지',d:'포지션 이동 보통 이상 90점',ok:()=>{const b=LS.get('shift',{best:{}}).best||{};return(b.mid||0)>=90||(b.hard||0)>=90}},
   {id:'dyn85',g:'f',n:'셈여림 장인',d:'셈여림 따라 하기 85점',ok:()=>LS.get('dyn',{}).best>=85},
