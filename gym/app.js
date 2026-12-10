@@ -938,10 +938,12 @@ function openMove(k){
     ${best?`<h3>내 최고 ${tip('가장 좋은 세트의 무게와 횟수로 계산한 1회 최대 무게 추정치예요(무게 × (1 + 횟수 ÷ 30)).')}</h3><p style="margin:0"><b>${Math.round(best)}kg</b> <span class="muted small">추정 1회 최대</span></p>`:''}
     ${gh}
     ${plateHtml(k)}
+    ${amHtml(k)}
     ${h.length?`<h3>최근 기록</h3><div class="list">${h.map(x => `<div class="li"><div class="grow"><b>${fmtDay(x.date)}</b><small>${x.sets.map(s => (s.kg?s.kg+'kg×':'')+s.reps).join(', ')}</small></div></div>`).join('')}</div>`:''}
     ${e.u==='min'||e.g==='cardio'?`<div class="ivl-pick"><b>${e.u==='min'?'인터벌로 하기':'타바타 4분'}</b><small>${e.u==='min'?`몸 풀기 → 1분 빠르게·2분 천천히 반복 → 마무리, ${r.target}분`:'20초 힘껏 · 10초 쉬기 × 8번, 소리와 진동으로 알려 줘요'}</small><button class="btn sm primary" id="ivGo">${ico('play')}시작</button></div>`:''}
     <div class="foot">${DEMO.has(k)&&e.u!=='min'?`<button class="btn" id="paceGo" data-tip="카메라 없이 3D 시범과 같은 빠르기로 같이 해요. 횟수를 소리로 세 줘요.">${ico('play')}같이 하기</button>`:''}${CAM.has(k)&&e.u!=='min'?`<button class="btn primary" id="camGo" data-tip="3D 시범을 보며 같이 하면 카메라로 횟수를 세고 자세를 봐 줘요. 영상은 이 기기 밖으로 나가지 않아요.">${ico('cam')}카메라로 따라 하기</button>`:''}<a class="btn" href="https://www.youtube.com/results?search_query=${encodeURIComponent(e.n+' 자세')}" target="_blank" rel="noopener">${ico('video')}영상으로 보기</a>${S.session?`<button class="btn primary" id="addNow">${ico('plus')}지금 운동에 넣기</button>`:''}<button class="btn ghost" id="mx">닫기</button></div>`, s => {
     $('#mx',s).onclick=closeSheet; mountDemo(s, k); mountPlate(s); mountGoal(s, k); mountMnote(s, k);
+    $('#amGo',s) && ($('#amGo',s).onclick = () => amSheet(k));
     $('#paceGo',s) && ($('#paceGo',s).onclick = () => { const i=S.session ? S.session.items.findIndex(it => it.k===k && it.sets.some(x => !x.done)) : -1; paceMove(k, i>=0?i:null); });
     $('#camGo',s) && ($('#camGo',s).onclick = () => { const i=S.session ? S.session.items.findIndex(it => it.k===k && it.sets.some(x => !x.done)) : -1; followMove(k, i>=0?i:null); });
     $('#ivGo',s) && ($('#ivGo',s).onclick = () => { closeSheet(); const tb=e.u!=='min'; openInterval({k, title:tb?`${e.n} 타바타`:`${e.n} 인터벌`, plan:tb?tabataPlan(8):intervalPlan(k, r.target), onDone:sec => logInterval(k, sec, tb?`${e.n} 타바타`:`${e.n} 인터벌`)}); });
@@ -2249,6 +2251,58 @@ function bcCardHtml(){ const have=['rom','bsway','gait','posture'].filter(k => {
 document.addEventListener('click', ev => { const b=ev.target.closest('[data-bc]'); if(b) return openMove(b.dataset.bc); const g=ev.target.closest('[data-bcgo]'); if(!g) return;
   settings.toolTab=g.dataset.bcgo; saveSettings(); go('today'); setTimeout(() => { const c=$('.tools-card'); c && c.scrollIntoView({behavior:'smooth', block:'start'}); }, 120); });
 window.__bc=bcFind;
+/* ---------- 최대 반복 측정(AMRAP 테스트): 정한 무게로 바른 자세가 무너지기 직전까지 반복 → 추정 1회 최대·무게표. gym.amrap [{k,d,kg,reps,e1}] ---------- */
+const AM_DUE=42;
+function amList(k){ return LS.get('amrap', []).filter(x => !k || x.k===k); }
+function amE1(kg, r){ if(!(kg>0) || !(r>0)) return 0; const ep=kg*(1+r/30); return r<=10 ? (ep + kg*36/(37-r))/2 : ep; }
+function amRound(kg){ const st=kg<20?1:2.5; return Math.max(0, Math.round(kg/st)*st); }
+function amHtml(k){
+  const e=EXK[k]; if(!e || e.u!=='reps') return '';
+  const l=amList(k), last=l[l.length-1], days=last ? Math.round((parseYmd(today())-parseYmd(last.d))/864e5) : 0;
+  const lastTxt=!last ? '아직 측정하지 않았어요. 지금 실력을 한 번 재 두면, 알맞은 운동 무게와 횟수를 바로 알려 줘요.'
+    : e.w ? `지난 측정 ${fmtDay(last.d)} · ${last.kg}kg × ${last.reps}회 → 추정 1회 최대 <b>${Math.round(last.e1)}kg</b>${days>=AM_DUE?` · <span class="am-due">${days}일 지났어요. 다시 재 볼 때예요</span>`:''}`
+    : `지난 측정 ${fmtDay(last.d)} · 쉬지 않고 <b>${last.reps}회</b>${days>=AM_DUE?` · <span class="am-due">${days}일 지났어요. 다시 재 볼 때예요</span>`:''}`;
+  return `<div class="am-card"><div class="spread"><b>최대 반복 측정</b><button class="btn sm ${last&&days<AM_DUE?'':'primary'}" id="amGo">${ico('flame')}측정하기</button></div><p class="small" style="margin:6px 0 0">${lastTxt}</p></div>`;
+}
+function amSheet(k){
+  const e=EXK[k], l=amList(k), last=l[l.length-1], b=bestE1(k);
+  let kg=e.w ? (last ? last.kg : b ? amRound(b*.75) : (suggestKg(e)||20)) : 0, reps=0;
+  openSheet(`<h2>${esc(e.n)} 최대 반복 측정</h2>
+    <p class="sub">${e.w?'준비 세트 2~3번으로 몸을 데운 뒤, 정한 무게로 바른 자세를 지킬 수 있을 때까지 반복해요.':'충분히 몸을 푼 뒤, 쉬지 않고 바른 자세로 할 수 있는 만큼 반복해요.'} 자세가 무너지기 직전 1회를 남기고 멈춰요.</p>
+    <div class="note warn">${e.w?'무거운 동작은 안전바나 도와줄 사람이 있을 때 하세요. 통증이 있으면 바로 멈춰요.':'통증이 있으면 바로 멈춰요.'}</div>
+    ${e.w?`<div class="am-row"><span>무게</span><button class="btn sm" data-amkg="-1" aria-label="무게 줄이기">−</button><b id="amKg">${kg}kg</b><button class="btn sm" data-amkg="1" aria-label="무게 늘리기">+</button></div>`:''}
+    <div class="am-count"><button class="am-minus" id="amMinus" aria-label="한 번 빼기">−1</button><button class="am-big" id="amPlus" aria-label="한 번 더하기"><b id="amReps">0</b><small>한 번 할 때마다 눌러요</small></button></div>
+    <div class="foot"><button class="btn ghost" id="amX">닫기</button><button class="btn primary" id="amSave" disabled>${ico('check')}결과 보기</button></div>`, s => {
+    const draw = () => { $('#amReps',s).textContent=reps; const kk=$('#amKg',s); kk && (kk.textContent=kg+'kg'); $('#amSave',s).disabled=!(reps>0); };
+    $$('[data-amkg]',s).forEach(bt => bt.onclick = () => { const st=kg<10?1:2.5; kg=Math.max(0, +(kg + (+bt.dataset.amkg)*st).toFixed(1)); draw(); });
+    $('#amPlus',s).onclick = () => { reps++; navigator.vibrate && navigator.vibrate(20); draw(); };
+    $('#amMinus',s).onclick = () => { reps=Math.max(0, reps-1); draw(); };
+    $('#amX',s).onclick = closeSheet;
+    $('#amSave',s).onclick = () => amSave(k, kg, reps);
+  });
+}
+function amSave(k, kg, reps){
+  const e=EXK[k], all=LS.get('amrap', []), prev=all.filter(x => x.k===k).pop(), e1=e.w ? Math.round(amE1(kg, reps)*10)/10 : 0;
+  all.push({k, d:today(), kg, reps, e1}); LS.set('amrap', all.slice(-200));
+  const now=Date.now(); S.logs.push({id:uid(), date:today(), type:'test', name:`${e.n} 최대 반복`, start:now-180000, end:now, dur:3, vol:Math.round(kg*reps), kcal:Math.round(5*bw()*3/60), items:[{k, sets:[{kg:kg||'', reps, done:true}]}]}); saveLogs(); syncLink();
+  const up=prev ? (e.w ? e1-prev.e1 : reps-prev.reps) : null;
+  let body;
+  if(e.w){
+    const rows=[3,5,8,10,12].map(r => `<tr><td>${r}회</td><td><b>${amRound(e1/(1+r/30))}kg</b></td><td class="muted">${r<=5?'힘':r<=8?'힘·근육':'근육'}</td></tr>`).join('');
+    body=`<div class="am-res"><b>${Math.round(e1)}kg</b><small>추정 1회 최대${up!=null?` · 지난번보다 <span class="${up>=0?'am-up':'am-dn'}">${up>=0?'+':''}${Math.round(up*10)/10}kg</span>`:''}</small></div>
+      ${reps>15?'<p class="small muted">횟수가 많아서 추정이 조금 덜 정확해요. 다음엔 무게를 올려 5~10회 안에서 재 보세요.</p>':''}
+      <h3>알맞은 운동 무게</h3><table class="am-tbl"><tbody>${rows}</tbody></table>
+      <p class="small muted">한 세트를 이 횟수로 꽉 채울 수 있는 무게예요. 평소엔 1~2회 여유를 남기도록 한 칸 가볍게 시작하세요. 트레이닝 기준(90%) <b>${amRound(e1*.9)}kg</b>.</p>`;
+  } else {
+    const t=Math.max(3, Math.round(reps*.65));
+    body=`<div class="am-res"><b>${reps}회</b><small>쉬지 않고 최대${up!=null?` · 지난번보다 <span class="${up>=0?'am-up':'am-dn'}">${up>=0?'+':''}${up}회</span>`:''}</small></div>
+      <h3>다음 운동 목표</h3><p style="margin:4px 0">3세트 × <b>${t}회</b> <span class="muted small">(최대의 약 65%)</span></p>
+      <p class="small muted">세트마다 2~3회 여유를 남기는 횟수예요. 쉽게 끝나면 한 회씩 늘려요.</p>`;
+  }
+  openSheet(`<h2>${esc(e.n)} 측정 결과</h2>${body}<p class="small muted">${AM_DUE/7}주쯤 지나 다시 재면 얼마나 늘었는지 볼 수 있어요. 기록에도 저장했어요.</p><div class="foot"><button class="btn ghost" id="amBack">동작 보기</button><button class="btn primary" id="amOk">확인</button></div>`, s => {
+    $('#amOk',s).onclick=closeSheet; $('#amBack',s).onclick=() => openMove(k); });
+  gymBadges();
+}
 /* ---------- 옆모습 자세 점검: 앞 카메라로 옆으로 선 모습을 자세 인식기로 잡아 목 각도(귀-어깨, 거북목)·어깨-골반·골반-발목 앞뒤 어긋남. 사진은 저장 안 함. gym.posture {hist[{d,cva,sh,hip,side}]} ---------- */
 const POS_L={l:[7,11,23,25,27], r:[8,12,24,26,28]};
 const posCvaLv=v => v>=52?['좋아요','ok']:v>=45?['조금 앞으로','mid']:['머리가 많이 앞으로','low'];
@@ -2399,6 +2453,8 @@ const GYM_BADGES=[
   {id:'bal0', g:'⚖', n:'좌우 고른 몸', d:'가동 범위·균형·걸음·자세를 모두 재고 좌우·자세 점검이 깨끗하기', ok:() => ['rom','bsway','gait','posture'].every(k => { const v=LS.get(k,null); return v&&(v.hist?v.hist.length:Object.keys(v).length); }) && !bcFind().length},
   {id:'try10', g:'탐', n:'동작 탐험가', d:'서로 다른 동작 10가지 해 보기', ok:() => Object.keys(exFirsts()).length>=10, p:() => [Math.min(10, Object.keys(exFirsts()).length), 10]},
   {id:'tryall', g:'탐', n:'내 기구 정복', d:'지금 기구로 되는 동작 모두 한 번씩 해 보기', ok:() => { const xf=exFirsts(), p=exPool(); return p.length>0 && p.every(e => xf[e.k]); }, p:() => { const xf=exFirsts(), p=exPool(); return [p.filter(e => xf[e.k]).length, p.length]; }},
+  {id:'amrap1', g:'측', n:'내 실력 재기', d:'최대 반복 측정 한 번 하기', ok:() => LS.get('amrap',[]).length>=1},
+  {id:'amrapUp', g:'측', n:'다시 재니 늘었다', d:'같은 동작을 다시 재서 기록 늘리기', ok:() => { const a=LS.get('amrap',[]), m={}; return a.some(x => { const p=m[x.k]; m[x.k]=x; return p && (x.e1>0 ? x.e1>p.e1 : x.reps>p.reps); }); }},
   {id:'plank120', g:'판', n:'흔들림 없는 판자', d:'폰 플랭크 코치로 2분 버티기', ok:() => (LS.get('plankc',{best:0}).best||0)>=120, p:() => [Math.min(120, LS.get('plankc',{best:0}).best||0), 120]},
   {id:'mob10', g:'풀', n:'유연한 하루', d:'몸 풀기 코스 10번', ok:() => Object.values(LS.get('mob',{})).reduce((a,b) => a+b,0)>=10, p:() => [Object.values(LS.get('mob',{})).reduce((a,b) => a+b,0), 10]},
   {id:'lvmid', g:'중', n:'중급 근력', d:'근력 수준에서 중급 하나 이상', ok:() => Object.keys(LV_STD).some(k => { const x=lvFor(k); return x&&!x.none&&x.i>=2; })},
