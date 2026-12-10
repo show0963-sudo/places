@@ -544,7 +544,7 @@ function addFoeProps(ch, d){
   ward.position.y = 1; ward.visible = false; ch.obj.add(ward); o.ward = ward;
   return o;
 }
-const FOE_INTRO = { miner: '💣 지뢰 해골: 멀찍이 돌며 발밑에 뼈 지뢰를 깔아요. 지뢰를 밟으면 빨간 원이 생기니 0.5초 안에 빠져나가요. 해골을 먼저 쓰러뜨리면 지뢰가 더 늘지 않아요', boomer: '🪃 부메랑 해골: 파란 띠를 따라 부메랑을 던져요. 부메랑은 갔다가 해골에게 되돌아오니 두 번 피해요. 별빛 거울로 되돌리면 던진 해골이 맞아요', drummer: '🥁 북 치는 해골: 뒤에 숨어 빨간 원을 그리며 북을 쳐요. 원 안 해골들이 3.5초 동안 빨라지고 공격도 잦아져요. 북을 치기 전에 먼저 쓰러뜨려요', webber: '🕸️ 거미줄 해골: 보라 원이 내 발밑에 깔리면 그물이 떨어져요. 원 밖으로 비키면 피하고, 걸리면 끈적한 거미줄 위에서 발이 느려져요. 거미줄 위에서 구르면 찢어져요', charger: '🐂 돌진 뿔 해골: 주황 띠가 길게 깔리면 그 줄을 따라 힘껏 돌진해요. 옆으로 비키거나 구르면 피하고, 바위나 벽 앞으로 유인하면 쿵 부딪혀 오래 어지러워해요', seer: '☄️ 별똥 점성 해골: 지팡이를 들면 별똥 네 개가 차례로 내가 있던 자리에 떨어져요. 노란 원이 보이면 멈추지 말고 계속 움직여요. 주문 중에 쓰러뜨리면 끊겨요', hooker: '🪝 갈고리 해골: 청록 띠가 보이면 갈고리를 던져 끌어당겨요. 띠 밖으로 비키거나 구르면 피해요. 던진 뒤엔 잠깐 빈틈이 생겨요', spinner: '🌀 팽이 도끼 해골: 분홍 원이 보이면 도끼를 휘두르며 빙글빙글 쫓아와요. 멀리 피했다가, 돌다 지쳐 어지러울 때 때려요', digger: '⛏️ 굴착 해골: 땅속으로 파고들어 발밑에서 솟구쳐요. 흙이 들썩이는 갈색 원이 보이면 비켜요. 솟아오른 뒤가 기회예요', bomber: '💣 폭탄 해골: 가까이 오면 심지에 불을 붙여요. 붉은 원 밖으로 굴러요. 무리 속에서 쓰러뜨리면 동료를 날려요', priest: '🏮 등불 사제 해골: 주변 해골을 고치고 초록 보호막을 씌워요. 먼저 쓰러뜨려요' };
+const FOE_INTRO = { raiser: '💀 뼈 일으키는 해골: 멀찍이 돌며 하늘색 원을 그리고 꼬마 해골 둘을 불러내요. 부른 해골을 쓰러뜨리면 불려 나온 해골도 함께 무너져요', miner: '💣 지뢰 해골: 멀찍이 돌며 발밑에 뼈 지뢰를 깔아요. 지뢰를 밟으면 빨간 원이 생기니 0.5초 안에 빠져나가요. 해골을 먼저 쓰러뜨리면 지뢰가 더 늘지 않아요', boomer: '🪃 부메랑 해골: 파란 띠를 따라 부메랑을 던져요. 부메랑은 갔다가 해골에게 되돌아오니 두 번 피해요. 별빛 거울로 되돌리면 던진 해골이 맞아요', drummer: '🥁 북 치는 해골: 뒤에 숨어 빨간 원을 그리며 북을 쳐요. 원 안 해골들이 3.5초 동안 빨라지고 공격도 잦아져요. 북을 치기 전에 먼저 쓰러뜨려요', webber: '🕸️ 거미줄 해골: 보라 원이 내 발밑에 깔리면 그물이 떨어져요. 원 밖으로 비키면 피하고, 걸리면 끈적한 거미줄 위에서 발이 느려져요. 거미줄 위에서 구르면 찢어져요', charger: '🐂 돌진 뿔 해골: 주황 띠가 길게 깔리면 그 줄을 따라 힘껏 돌진해요. 옆으로 비키거나 구르면 피하고, 바위나 벽 앞으로 유인하면 쿵 부딪혀 오래 어지러워해요', seer: '☄️ 별똥 점성 해골: 지팡이를 들면 별똥 네 개가 차례로 내가 있던 자리에 떨어져요. 노란 원이 보이면 멈추지 말고 계속 움직여요. 주문 중에 쓰러뜨리면 끊겨요', hooker: '🪝 갈고리 해골: 청록 띠가 보이면 갈고리를 던져 끌어당겨요. 띠 밖으로 비키거나 구르면 피해요. 던진 뒤엔 잠깐 빈틈이 생겨요', spinner: '🌀 팽이 도끼 해골: 분홍 원이 보이면 도끼를 휘두르며 빙글빙글 쫓아와요. 멀리 피했다가, 돌다 지쳐 어지러울 때 때려요', digger: '⛏️ 굴착 해골: 땅속으로 파고들어 발밑에서 솟구쳐요. 흙이 들썩이는 갈색 원이 보이면 비켜요. 솟아오른 뒤가 기회예요', bomber: '💣 폭탄 해골: 가까이 오면 심지에 불을 붙여요. 붉은 원 밖으로 굴러요. 무리 속에서 쓰러뜨리면 동료를 날려요', priest: '🏮 등불 사제 해골: 주변 해골을 고치고 초록 보호막을 씌워요. 먼저 쓰러뜨려요' };
 const CHARGE_LEN = 12, CHARGE_SPD = 17;
 function firstMeet(type){ if(!FOE_INTRO[type]) return; save.seenFoe = save.seenFoe || {}; if(save.seenFoe[type]) return; save.seenFoe[type] = 1; persist(); later(1.2, () => toast(FOE_INTRO[type])); }
 // 갈고리: 띠 안에 있으면 끌려와 맞아요. 띠 밖이나 구르는 중이면 피해요. 던진 뒤엔 1.2초 빈틈
@@ -573,6 +573,14 @@ function mineTexture(){ if(mineTex) return mineTex; const c = document.createEle
   g.fillStyle = '#4A4E5A'; for(let i = 0; i < 8; i++){ const a = i / 8 * Math.PI * 2; g.beginPath(); g.moveTo(Math.cos(a - .18) * 40, Math.sin(a - .18) * 40); g.lineTo(Math.cos(a) * 62, Math.sin(a) * 62); g.lineTo(Math.cos(a + .18) * 40, Math.sin(a + .18) * 40); g.fill(); }
   g.beginPath(); g.arc(0, 0, 44, 0, Math.PI * 2); g.fill(); g.fillStyle = '#E8E2D4'; g.beginPath(); g.arc(0, -4, 22, 0, Math.PI * 2); g.fill(); g.fillRect(-12, 10, 24, 12);
   g.fillStyle = '#FF3B30'; g.beginPath(); g.arc(-8, -6, 6, 0, Math.PI * 2); g.arc(8, -6, 6, 0, Math.PI * 2); g.fill(); mineTex = new THREE.CanvasTexture(c); mineTex.colorSpace = THREE.SRGBColorSpace; return mineTex; }
+// 뼈 일으키기: 양옆에 꼬마 해골 둘(체력 60%)을 불러요. 부른 해골이 쓰러지면 불려 나온 해골도 함께 무너져요
+const RAISE_MAX = 3, RAISE_N = 2;
+function raiseBones(e){
+  if(e.dead || roomCleared) return; e.raised = true; const have = enemies.filter(o => !o.dead && o.raisedBy === e).length;
+  for(let i = 0; i < Math.min(RAISE_N, RAISE_MAX - have); i++){ const a = e.face + (i ? 1 : -1) * 1.2, x = e.x + Math.sin(a) * 1.8, z = e.z + Math.cos(a) * 1.8;
+    const o = spawnEnemy('minion', x, z); o.raisedBy = e; o.hp = o.maxHp = o.maxHp * 0.6; parts.emit(x, 0.4, z, { n: 12, color: [0x66F0FF, 0xFFFFFF], speed: 3, up: 4, life: 0.6 }); }
+  FX.shock(e.x, e.z, 2.4, 0x66F0FF, { dur: 0.4 }); floaters.add(e.x, 2.8, e.z, '일어나라!', 'info');
+}
 function dropMine(e){
   const m = new THREE.Mesh(new THREE.CircleGeometry(0.85, 20).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ map: mineTexture(), transparent: true, opacity: 0.5, depthWrite: false, fog: false }));
   m.position.set(e.x, 0.06, e.z); E.scene.add(m); hazards.push({ x: e.x, z: e.z, r: MINE_TRIG, t: MINE_LIFE, max: MINE_LIFE, dps: 0, kind: 'mine', team: 'e', mesh: m, tick: 0, arm: MINE_ARM, owner: e, dmg: e.dmg });
@@ -707,6 +715,11 @@ function updateEnemies(dt){
           mvx = Math.sin(toP) * dir + Math.sin(side) * 0.5; mvz = Math.cos(toP) * dir + Math.cos(side) * 0.5; if(Math.random() < dt * 0.3) e.strafe *= -1;
           e.face = lerpAngle(e.face, toP, 1 - Math.pow(0.001, dt)); want = 'Running_C'; wantSpeed = 0.85;
           if(e.cd <= 0 && dp > 2.5 && dp < d.reach){ e.state = 'wind'; e.t = d.wind * (e.elite ? 0.85 : 1); e.aim = toP; e.tg = tele.rect(e.x, e.z, toP, d.reach + 1, 1.1, e.t, { color: 0x3DD6C9 }); flash(e.ch, 0x3DD6C9, 0.6); e.ch.flashT = e.t; sfx.warn(); play(e.ch, '1H_Melee_Attack_Chop', { loop: false, restart: true, speed: 0.5 }); }
+        } else if(d.raise){ // 뼈 일으키는 해골: 멀찍이 맴돌다 하늘색 원으로 예고하고 땅에서 꼬마 해골 둘을 불러내요(최대 3)
+          const ideal = 9, dir = dp > ideal + 1.5 ? 1 : dp < ideal - 2 ? -1 : 0, side = toP + Math.PI / 2 * e.strafe;
+          mvx = Math.sin(toP) * dir + Math.sin(side) * 0.5; mvz = Math.cos(toP) * dir + Math.cos(side) * 0.5; if(Math.random() < dt * 0.3) e.strafe *= -1;
+          e.face = lerpAngle(e.face, toP, 1 - Math.pow(0.001, dt)); want = 'Running_C'; wantSpeed = 0.8;
+          if(e.cd <= 0 && dp < d.reach + 4 && enemies.filter(o => !o.dead && o.raisedBy === e).length < RAISE_MAX){ e.state = 'wind'; e.t = d.wind * (e.elite ? 0.85 : 1); e.tg = tele.circle(e.x, e.z, 2.4, e.t, { color: 0x66F0FF, follow: e }); flash(e.ch, 0x66F0FF, 0.6); e.ch.flashT = e.t; sfx.warn(); play(e.ch, 'Spellcast_Summon', { loop: false, restart: true, speed: 0.9 }); }
         } else if(d.mine){ // 지뢰: 멀찍이 맴돌다 발밑에 지뢰를 깔아요(최대 3개)
           const ideal = 6.5, dir = dp > ideal + 1.5 ? 1 : dp < ideal - 2 ? -1 : 0, side = toP + Math.PI / 2 * e.strafe;
           mvx = Math.sin(toP) * dir + Math.sin(side) * 0.7; mvz = Math.cos(toP) * dir + Math.cos(side) * 0.7; if(Math.random() < dt * 0.4) e.strafe *= -1;
@@ -759,6 +772,7 @@ function updateEnemies(dt){
           if(d.star){ e.tg = null; starfall(e); break; }
           if(d.web){ e.tg = null; netThrow(e); break; }
           if(d.mine){ e.tg = null; dropMine(e); break; }
+          if(d.raise){ e.tg = null; raiseBones(e); break; }
           if(d.boom){ e.tg = null; e.boomOut = true; e.thrown = true; shoot(e.x, e.z, e.aim, { team: 'e', speed: BOOM_SPD, dmg: e.dmg, r: 0.55, kind: 'dagger', life: 4, boom: true, owner: e, age: 0 }); sfx.warn(); break; }
           if(d.drum){ e.tg = null; e.drummed = true; let n = 0; for(const o of enemies){ if(o === e || o.dead || o.boss || Math.hypot(o.x - e.x, o.z - e.z) > DRUM_R) continue; o.drumT = DRUM_T; n++; parts.emit(o.x, 1.4, o.z, { n: 6, color: [0xFF5A5F, 0xFFD0C8], speed: 2.5, up: 3, life: 0.5 }); }
             FX.shock(e.x, e.z, DRUM_R, 0xFF5A5F, { dur: 0.45 }); FX.shock(e.x, e.z, DRUM_R * 0.5, 0xFFB0A8, { dur: 0.3 }); sfx.boom(); shake(0.08); if(n) floaters.add(e.x, 2.8, e.z, '둥둥!', 'crit'); break; }
@@ -901,6 +915,9 @@ function killEnemy(e){
   if(e.def.charge){ statAdd('chargers'); if(e.state === 'dizzy' && e.crashed){ statAdd('crashKills'); if((save.stats.crashKills || 0) >= 5) unlock('crash5'); } }
   if(e.def.web) statAdd('webbers');
   if(e.def.boom){ statAdd('boomers'); if(!e.thrown){ statAdd('boomQuick'); } }
+  if(e.def.raise){ statAdd('raisers'); if(!e.raised){ statAdd('raiserQuick'); if((save.stats.raiserQuick || 0) >= 5) unlock('raiserQuick5'); }
+    let n = 0; for(const o of enemies){ if(o.dead || o.raisedBy !== e) continue; o.hp = 0; killEnemy(o); n++; parts.emit(o.x, 0.8, o.z, { n: 10, color: [0x66F0FF, 0xE8DCC8], speed: 4, up: 3, life: 0.6 }); }
+    if(n){ statAdd('raiseWipe'); if((save.stats.raiseWipe || 0) >= 10) unlock('raiseWipe10'); floaters.add(e.x, 3, e.z, '와르르 ×' + n, 'crit'); } }
   if(e.def.mine){ statAdd('miners'); if((save.stats.miners || 0) >= 12) unlock('miner12'); }
   if(e.def.drum){ statAdd('drummers'); if(!e.drummed){ statAdd('drumQuick'); if((save.stats.drumQuick || 0) >= 5) unlock('drumQuick5'); } }
   if(e.def.star){ statAdd('seers'); if(e.state === 'wind') statAdd('seerBreak'); }
