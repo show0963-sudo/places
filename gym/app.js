@@ -160,31 +160,37 @@ function suggestKg(e){ const pg=e.w ? pgNow(e.k) : null; if(pg){ const low=isDel
 /* ---------- 가진 덤벨·케틀벨 무게: gym.wkit {db:[kg], kb:[kg]}. 고르면 추천 무게·세트 +/−가 가진 무게로만 움직여요(집에서 2.5kg 단위가 없을 때) ---------- */
 const WK_DB=new Set('goblet dbbench dbrow dbpress lateral curl triext bulgarian'.split(' ')), WK_KB=new Set(['kbswing']);
 const WK_DBO=[1,2,3,4,5,6,7,8,9,10,12,12.5,14,15,16,17.5,18,20,22.5,24,25,27.5,30,32.5,35,40], WK_KBO=[4,6,8,10,12,14,16,20,24,28,32];
-function wkGet(){ const w=LS.get('wkit',{})||{}; return {db:(w.db||[]).map(Number).filter(x => x>0).sort((a,b) => a-b), kb:(w.kb||[]).map(Number).filter(x => x>0).sort((a,b) => a-b)}; }
+function wkGet(){ const w=LS.get('wkit',{})||{}; return {db:(w.db||[]).map(Number).filter(x => x>0).sort((a,b) => a-b), kb:(w.kb||[]).map(Number).filter(x => x>0).sort((a,b) => a-b), pl:(w.pl||[]).map(Number).filter(x => x>0).sort((a,b) => b-a)}; }
 function wkList(k){ const w=wkGet(); if(WK_KB.has(k)) return w.kb; if(WK_DB.has(k)) return w.db.length ? w.db : (k==='goblet' ? w.kb : []); return []; }
 function wkSnap(k, kg, dir){ const L=wkList(k); if(!L.length) return null; kg=+kg||0;
   if(dir>0){ const u=L.find(x => x>kg+1e-6); return u==null ? L[L.length-1] : u; }
   if(dir<0){ const d=L.filter(x => x<kg-1e-6); return d.length ? d[d.length-1] : L[0]; }
   return L.reduce((b,x) => Math.abs(x-kg)<Math.abs(b-kg)-1e-6 ? x : b, L[0]); }
 window.wkSnap=wkSnap; window.__wk={snap:wkSnap, sk:e => suggestKg(e), step:(i,j,d) => stepKg(i,j,d), start:p => startSession(p), S, EXK};
+function plOk(k, kg){ const bar=wuBar(k); if(bar==null) return true; const r=platesFor(kg, bar); return !!r && r.rest<0.01; }
+function plSnap(k, kg, dir){ if(wuBar(k)==null || !wkGet().pl.length) return null; kg=+kg||0; const bar=wuBar(k);
+  if(dir){ for(let n=1;n<=160;n++){ const v=+(kg+dir*n*.25).toFixed(2); if(v<bar) return bar; if(plOk(k,v)) return v; } return null; }
+  if(plOk(k,kg)) return kg; for(let n=1;n<=40;n++){ const lo=+(kg-n*.25).toFixed(2), hi=+(kg+n*.25).toFixed(2); if(lo>=bar && plOk(k,lo)) return lo; if(plOk(k,hi)) return hi; } return null; }
+window.plSnap=plSnap;
 const _suggestKg0=suggestKg;
-suggestKg=function(e){ const v=_suggestKg0(e); if(!e || !(+v>0)) return v; const sn=wkSnap(e.k, +v, 0); return sn==null ? v : sn; };
+suggestKg=function(e){ const v=_suggestKg0(e); if(!e || !(+v>0)) return v; const sn=wkSnap(e.k, +v, 0); if(sn!=null) return sn; const ps=plSnap(e.k, +v, 0); return ps==null ? v : ps; };
 function wkSummary(){ const w=wkGet(), f=a => a.length>4 ? `${a[0]}~${a[a.length-1]}kg ${a.length}개` : a.map(x => x+'kg').join('·');
-  return [w.db.length?`덤벨 ${f(w.db)}`:'', w.kb.length?`케틀벨 ${f(w.kb)}`:''].filter(Boolean).join(' · '); }
+  return [w.db.length?`덤벨 ${f(w.db)}`:'', w.kb.length?`케틀벨 ${f(w.kb)}`:'', w.pl.length?`원판 ${w.pl.join('·')}`:''].filter(Boolean).join(' · '); }
 function wkSheet(){ const draw=sh => { const w=wkGet(), on=(t,x) => w[t].some(y => Math.abs(y-x)<1e-6);
     const extra=t => w[t].filter(x => !(t==='db'?WK_DBO:WK_KBO).some(y => Math.abs(y-x)<1e-6));
     const chips=(t,O) => [...O, ...extra(t)].sort((a,b) => a-b).map(x => `<button class="chip ${on(t,x)?'on':''}" data-wk="${t}|${x}">${x}</button>`).join('');
-    const ks=[...WK_DB, ...WK_KB].filter(k => EXK[k] && tierOK(EXK[k]) && wkList(k).length);
+    const ks=[...WK_DB, ...WK_KB].filter(k => EXK[k] && tierOK(EXK[k]) && wkList(k).length).concat(w.pl.length?[...BAR_MOVES].filter(k => EXK[k] && tierOK(EXK[k])):[]);
     $('#wkBody',sh).innerHTML=`<h3>덤벨 <small class="muted">(한 개 무게, kg)</small></h3><div class="chips wk-chips">${chips('db',WK_DBO)}</div>
       <div class="row wk-adj"><span class="small muted">조절식이면</span><input type="number" id="wkMin" placeholder="최소" min="1" max="60" step="0.5" aria-label="최소 kg"><span class="small">~</span><input type="number" id="wkMax" placeholder="최대" min="1" max="60" step="0.5" aria-label="최대 kg"><select id="wkStep" aria-label="간격"><option value="1">1kg씩</option><option value="2">2kg씩</option><option value="2.5" selected>2.5kg씩</option><option value="5">5kg씩</option></select><button class="btn sm" id="wkFill">채우기</button></div>
       <h3>케틀벨 <small class="muted">(kg)</small></h3><div class="chips wk-chips">${chips('kb',WK_KBO)}</div>
+      ${settings.tier>=2?`<h3>바벨 원판 <small class="muted">(가진 크기, 한 쌍 넘게 있다고 볼게요)</small></h3><div class="chips wk-chips">${PLATES.map(([x]) => `<button class="chip ${on('pl',x)?'on':''}" data-wk="pl|${x}">${x}</button>`).join('')}</div>`:''}
       <p class="small ${ks.length?'':'muted'}" style="margin:12px 0 0">${ks.length?`맞춰지는 동작: ${ks.map(k => esc(EXK[k].n)).join(', ')}`:'아직 고른 무게가 없어요. 고르지 않으면 지금처럼 2.5kg 단위로 추천해요.'}</p>`;
     $('#wkFill',sh).onclick = () => { const a=+$('#wkMin',sh).value, b=+$('#wkMax',sh).value, st=+$('#wkStep',sh).value||2.5; if(!(a>0&&b>=a&&b<=80)) return toast('최소·최대 무게를 넣어 주세요');
       const W=LS.get('wkit',{})||{}, L=new Set((W.db||[]).map(Number)); for(let x=a;x<=b+1e-6;x+=st) L.add(+x.toFixed(1)); W.db=[...L].sort((p,q) => p-q).slice(0,40); LS.set('wkit',W); draw(sh); toast(`덤벨 ${a}~${b}kg을 넣었어요`); }; };
-  openSheet(`<h2>가진 덤벨·케틀벨 무게</h2><p class="sub">고른 무게만 추천하고, 세트의 무게 +/− 단추도 가진 무게 사이로만 움직여요. 이 기기에만 저장해요.</p><div id="wkBody"></div>
+  openSheet(`<h2>가진 덤벨·케틀벨${settings.tier>=2?'·원판':''} 무게</h2><p class="sub">고른 무게만 추천하고, 세트의 무게 +/− 단추도 가진 무게 사이로만 움직여요. 이 기기에만 저장해요.</p><div id="wkBody"></div>
     <div class="foot"><button class="btn" id="wkClr">모두 지우기</button><button class="btn primary" id="wkOk">확인</button></div>`, sh => { draw(sh);
     sh.addEventListener('click', ev => { const b=ev.target.closest('[data-wk]'); if(!b) return; const [t,x]=b.dataset.wk.split('|'), v=+x, W=LS.get('wkit',{})||{}, L=(W[t]||[]).map(Number);
-      const i=L.findIndex(y => Math.abs(y-v)<1e-6); if(i>=0) L.splice(i,1); else L.push(v); W[t]=L.sort((p,q) => p-q); LS.set('wkit',W); draw(sh); });
+      const i=L.findIndex(y => Math.abs(y-v)<1e-6); if(i>=0) L.splice(i,1); else L.push(v); W[t]=L.sort((p,q) => p-q); LS.set('wkit',W); draw(sh); if(t==='pl' && W.pl.length && !W.pl.includes(1.25) && !W.pl.includes(2.5)) toast('작은 원판이 없으면 무게를 크게 올려야 해요'); });
     $('#wkClr',sh).onclick = () => { LS.set('wkit',{}); draw(sh); };
     $('#wkOk',sh).onclick = () => { closeSheet(); render(); }; }); }
 window.wkSheet=wkSheet;
@@ -359,6 +365,11 @@ function sxAlts(s,i){ const it=s.items[i], e=EXK[it.k]; if(!e) return []; const 
 function sxHtml(s,i){ const it=s.items[i]; if(!it || it.sets.some(x => x.done) || s.items.length<2) return '';
   const last=i===s.items.length-1, alt=sxAlts(s,i).length;
   return `${!last?`<button class="btn sm ghost" data-sx="later:${i}" data-tip="기구가 차 있으면 맨 뒤로 미뤄요">⏭ 나중에</button>`:''}${alt?`<button class="btn sm ghost" data-sx="swap:${i}" data-tip="같은 부위의 다른 동작으로 바꿔요(누를 때마다 다음 동작)">🔄 바꾸기</button>`:''}<button class="btn sm ghost" data-sx="rm:${i}" data-tip="오늘은 이 동작을 빼요">✕ 빼기</button>`; }
+/* 운동 중 바벨 원판 안내: 다음 세트 무게를 한쪽 원판으로, 앞 세트와 무게가 다르면 한쪽에 더하고 뺄 무게 */
+function plChip(it){ if(wuBar(it.k)==null) return ''; const j=it.sets.findIndex(x => !x.done); if(j<0) return ''; const kg=+it.sets[j].kg||0; if(!kg) return '';
+  const r=platesFor(kg, wuBar(it.k)); if(!r) return ''; const t=wuPlates(it.k, kg), pv=j>0 ? +it.sets[j-1].kg||0 : 0, d=pv&&pv!==kg ? (kg-pv)/2 : 0;
+  return `<div class="pl-chip">🏋️ ${j+1}세트 ${kg}kg · ${esc(t)}${r.rest>0.01?` <span class="warn">(${r.rest}kg는 가진 원판으로 못 맞춰요)</span>`:''}${d?` · <b>한쪽 ${d>0?'+':''}${+d.toFixed(2)}kg ${d>0?'더 끼우기':'빼기'}</b>`:''}</div>`; }
+window.plChip=plChip;
 function sxDo(op,i){ const s=S.session, it=s&&s.items[i]; if(!it || it.sets.some(x => x.done)) return; const n0=EXK[it.k].n;
   const unSS = () => { if(it.ss!=null){ const g=it.ss, rest=s.items.filter(x => x!==it && x.ss===g); delete it.ss; if(rest.length<2) rest.forEach(x => delete x.ss); } };
   if(op==='later'){ unSS(); s.items.splice(i,1); s.items.push(it); toast(`${josa(n0,'은','는')} 맨 뒤로 미뤘어요`); }
@@ -375,7 +386,7 @@ function renderSession(v){
   <div class="card sticky-sum"><div class="stats"><div class="stat"><small>시간</small><b id="liveDur">${st.dur}<em>분</em></b></div><div class="stat"><small>세트</small><b>${st.sets}</b></div><div class="stat"><small>운동량</small><b>${num(st.vol)}<em>kg</em></b></div><div class="stat"><small>열량</small><b>${num(st.kcal)}<em>kcal</em></b></div></div><div id="etaLine">${etaHtml(s)}</div></div>
   ${s.items.map((it,i) => { const e=EXK[it.k], r=rx(e); const unit=e.u==='min'?'분':e.u==='sec'?'초':'회';
     return `<div class="card ex ${it.sets.every(x => x.done)?'done':''} ${it.ss?'ss':''}"><div class="spread"><div><h2 style="margin:0">${esc(e.n)} ${tip(exTip(e))}</h2><small class="muted">${D.GROUPS[e.g]} · 목표 ${r.lo?`${r.lo}~`:''}${r.target}${r.unit}${e.w&&suggestKg(e)?` · 추천 ${suggestKg(e)}kg`:''}${e.u!=='min'&&settings.restAuto!==false?` · 쉬기 ${fmtRest(restFor(e.k).sec)}`:''}</small>${mnote(e.k)?`<div class="mn-chip" data-move="${e.k}" title="내 메모 · 눌러서 고치기">📝 ${esc(mnote(e.k))}</div>`:''}</div><div class="row" style="gap:6px;flex-wrap:nowrap">${CAM.has(e.k)&&e.u!=='min'&&!it.sets.every(x => x.done)?`<button class="btn sm primary" data-follow="${i}" data-tip="시범을 보며 같이 하면 카메라가 횟수와 자세를 봐 주고 이 세트에 기록해요.">${ico('cam')}따라 하기</button>`:''}${DEMO.has(e.k)&&e.u!=='min'&&!it.sets.every(x => x.done)?`<button class="btn sm" data-pace="${i}" data-tip="카메라 없이 3D 시범과 같은 빠르기로 같이 해요. 횟수를 소리로 세 주고, 다 하면 이 세트에 기록해요.">${ico('play')}같이 하기</button>`:''}<button class="btn sm ghost" data-move="${e.k}">${ico('moves')}동작</button></div></div>
-      ${wuHtml(it,i)}${e.u!=='sec'&&e.u!=='min'&&!it.sets.every(x => x.done)?`<button class="tp-chip" data-tempo="${i}" data-tip="내리기·멈춤·올리기 박자를 소리로 불러 줘요. 천천히 버티는 시간이 늘어 근육에 더 자극이 가요.">⏱ 템포로 하기 · ${esc(settings.tempo||'3-1-1-0')}</button>`:''}<div class="sets">${it.sets.map((x,j) => `<div class="setrow ${x.done?'on':''}"><span class="sn">${j+1}</span>
+      ${wuHtml(it,i)}${plChip(it)}${e.u!=='sec'&&e.u!=='min'&&!it.sets.every(x => x.done)?`<button class="tp-chip" data-tempo="${i}" data-tip="내리기·멈춤·올리기 박자를 소리로 불러 줘요. 천천히 버티는 시간이 늘어 근육에 더 자극이 가요.">⏱ 템포로 하기 · ${esc(settings.tempo||'3-1-1-0')}</button>`:''}<div class="sets">${it.sets.map((x,j) => `<div class="setrow ${x.done?'on':''}"><span class="sn">${j+1}</span>
         ${e.w?`<span class="kgs" title="지난 기록으로 정한 무게예요. +/−로 바꿔요"><button data-kgd="${i}:${j}:-1" aria-label="${j+1}세트 무게 줄이기" ${x.done?'disabled':''}>−</button><b>${x.kg||0}kg</b><button data-kgd="${i}:${j}:1" aria-label="${j+1}세트 무게 늘리기" ${x.done?'disabled':''}>+</button></span>`:'<span class="mini muted">맨몸</span>'}
         <label class="mini"><input type="number" inputmode="numeric" min="0" value="${esc(x.reps)}" data-reps="${i}:${j}" aria-label="${j+1}세트 ${unit}"><em>${unit}</em></label>
         ${x.pr?'<span class="tag ok" title="이 세트로 신기록을 세웠어요">🏆</span>':''}${x.form?`<span class="tag ${x.form>=75?'ok':'warn'}" title="카메라 자세 점수">${x.form}점</span>`:''}<button class="chk ${x.done?'on':''}" data-done="${i}:${j}" aria-label="${j+1}세트 마침" aria-pressed="${x.done}">${ico('check')}</button></div>`).join('')}</div>
@@ -608,7 +619,7 @@ function prBurst(msg){ const d=document.createElement('div'); d.className='pr-bu
 function bestE1(k, excludeId){ let b=0; S.logs.forEach(l => { if(l.id===excludeId) return; l.items.forEach(it => { if(it.k===k) it.sets.forEach(s => { if(+s.kg>0) b=Math.max(b, e1rm(+s.kg, +s.reps)); }); }); }); return b; }
 
 /* ---------- 자세 도우미: 오늘 운동을 한 흐름으로 (시범+카메라 → 저절로 저장 → 쉬는 시간 → 다음 세트·동작 → 종목 연습 → 기록) ---------- */
-function stepKg(i, j, d){ const it=S.session.items[i], x=it.sets[j], kg=+x.kg||0, st=kg<10?1:2.5, sn=wkSnap(it.k, kg, d), nv=sn!=null ? sn : Math.max(0, +(kg+d*st).toFixed(1));
+function stepKg(i, j, d){ const it=S.session.items[i], x=it.sets[j], kg=+x.kg||0, st=kg<10?1:2.5, sn=wkSnap(it.k, kg, d) ?? plSnap(it.k, kg, d), nv=sn!=null ? sn : Math.max(0, +(kg+d*st).toFixed(1));
   if(sn!=null && Math.abs(sn-kg)<1e-6) toast(d>0?'가진 무게 중 가장 무거워요':'가진 무게 중 가장 가벼워요');
   it.sets.forEach((y,jj) => { if(jj>=j && !y.done) y.kg=nv; }); saveSession(); }
 function nextStep(){ const s=S.session; if(!s) return null; for(let i=0;i<s.items.length;i++){ const j=s.items[i].sets.findIndex(x => !x.done); if(j<0) continue;
@@ -1134,7 +1145,8 @@ function growthHtml(k){
 /* 바벨 원판 계산 + 1RM 퍼센트 표 */
 const BAR_MOVES = new Set('benchbb squatbb deadlift ohp rdl bbrow bbcurl smithsq'.split(' '));
 const PLATES = [[25,'#E5484D',1],[20,'#3E63DD',.94],[15,'#F5C518',.86],[10,'#30A46C',.78],[5,'#F2F2F2',.62],[2.5,'#E5484D',.5],[1.25,'#9BA1A6',.42]];
-function platesFor(total, bar){ let side=(total-bar)/2; const out=[]; if(side<0) return null; for(const [w] of PLATES){ while(side>=w-1e-6){ out.push(w); side-=w; } } return {out, rest:Math.round(side*2*100)/100}; }
+function plOwn(){ const p=(LS.get('wkit',{})||{}).pl||[]; return p.length ? PLATES.filter(([w]) => p.some(x => Math.abs(x-w)<1e-6)) : PLATES; }
+function platesFor(total, bar){ let side=(total-bar)/2; const out=[]; if(side<0) return null; for(const [w] of plOwn()){ while(side>=w-1e-6){ out.push(w); side-=w; } } return {out, rest:Math.round(side*2*100)/100}; }
 /* 준비 세트(워밍업 세트): 본 세트 무게까지 가볍게 올라가는 사다리. 운동량에는 안 넣음 */
 function wuBar(k){ return k==='smithsq' ? 0 : BAR_MOVES.has(k) ? 20 : null; }
 function wuPlan(k, kg){ const e=EXK[k]; kg=+kg||0; if(!e || !e.w || kg<20) return []; const bar=wuBar(k), out=[];
