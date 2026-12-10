@@ -635,6 +635,7 @@ function win(){
     addTour(cur.wi);
     addFocus(cur.wi);
     addWkend();
+    addBig(id);
     if(save.fav && save.fav[id]){ save.stats.favReplays = (save.stats.favReplays || 0) + 1; if(save.stats.favReplays >= 10) grant('favReplay10'); unlockedNow.push(`♥ 즐겨찾는 방을 또 정리했어요 (${save.stats.favReplays}번째)`); }
     if(!(cur.wi === 0 && cur.li < 3)){ const tg = targetT(L); save.fast = save.fast || {};
       if(secs <= tg){ if(!save.fast[id]){ save.fast[id] = 1; const n = Object.keys(save.fast).length; save.stats.fastRooms = n; unlockedNow.push(`⚡ 번개 목표 ${tg}초 안에 정리! (${n}번째 배지)`); if(n % 6 === 0){ save.hints++; unlockedNow.push('번개 배지 6개마다 힌트 +1'); } if(n >= 20) grant('bolt20'); } }
@@ -825,6 +826,8 @@ const ACH = [
   {id:'pedo6', name:'부지런한 바퀴', desc:'만보기 눈금을 6개 넘겨요(5,000칸)'},
   {id:'focus1', name:'한 세계 집중', desc:'같은 방 세계에서 방 5개를 잇달아 정리해요'},
   {id:'focus10', name:'몰입의 달인', desc:'한 세계 집중을 누적 10번 해내요'},
+  {id:'big1', name:'넓은 방도 척척', desc:'32칸이 넘는 넓은 방을 처음으로 정리해요'},
+  {id:'big12', name:'대저택 청소부', desc:'서로 다른 넓은 방(32칸 이상)을 12개 정리해요'},
   {id:'wkend1', name:'느긋한 토요일 청소', desc:'주말(토·일)에 방 3개를 정리해 주말 보너스를 받아요'},
   {id:'wkend4', name:'주말마다 반짝', desc:'주말 보너스를 서로 다른 주말 4번 받아요'},
   {id:'pb1', name:'어제보다 빠르게', desc:'이미 정리한 방에서 내 최고 기록을 1초 이상 줄여요'},
@@ -1555,6 +1558,12 @@ function renderPedo(){ const box = $('pedo'); if(!box) return; const st = save.s
   box.innerHTML = `<div class="dt"><i style="width:${pct}%"></i></div><b>${st.toLocaleString()}</b>`;
   $('pedoTxt').textContent = i >= PEDO.length ? `· 모든 눈금 완료 (${PEDO.length}/${PEDO.length})` : `· 다음 눈금 ${hi.toLocaleString()}칸 · ${(hi - st).toLocaleString()}칸 남음 (${i}/${PEDO.length})`; }
 // 주말 정리 보너스: 토·일요일에 방을 WKEND_N개 정리하면 그 주말 한 번 힌트 +2
+// 넓은 방 정리: 칸이 BIG_CELLS 이상인 넓은 방을 처음 정리할 때마다 세어, BIG_HINT방마다 힌트 +1
+const BIG_CELLS = 32, BIG_HINT = 4;
+function addBig(id){ if(L.cells.size < BIG_CELLS) return; save.big = save.big || {}; if(save.big[id]) return; save.big[id] = 1;
+  const n = save.stats.bigRooms = Object.keys(save.big).length; grant('big1'); if(n >= 12) grant('big12');
+  if(n % BIG_HINT === 0){ save.hints++; unlockedNow.push(`🏛️ 넓은 방 ${n}번째 정리 · ${BIG_HINT}방마다 힌트 +1`); }
+  else unlockedNow.push(`🏛️ 넓은 방(${L.cells.size}칸) 정리! ${n}번째 · ${BIG_HINT - n % BIG_HINT}방 더 하면 힌트 +1`); }
 const WKEND_N = 3;
 function addWkend(){ const dw = new Date().getDay(); if(dw !== 0 && dw !== 6) return; const wk = weekKey(); const w = save.wkend = save.wkend && save.wkend.w === wk ? save.wkend : {w:wk, n:0, done:false};
   if(w.done) return; w.n++;

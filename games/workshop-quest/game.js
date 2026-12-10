@@ -181,6 +181,8 @@ const ACH = [
   {id:'forge5', name:'대장장이 손', desc:'불 지핀 화로에서 연장을 누적 5번 단련해요'},
   {id:'wet30', name:'물에 빠진 생쥐', desc:'스프링클러에 젖은 적을 누적 30번 때려요'},
   {id:'vac4', name:'한 번에 싹', desc:'업소용 청소기 한 번으로 동전 더미 4개 이상을 빨아들여요'},
+  {id:'scale8', name:'공평한 작업실', desc:'재료 저울을 누적 8번 써요'},
+  {id:'scaleBig', name:'큰 저울질', desc:'재료 저울 한 번에 재료 6개 이상을 옮겨요'},
   {id:'brk40', name:'벽은 문일 뿐', desc:'착암기로 벽을 누적 40칸 뚫어요'},
   {id:'brkHit', name:'관통 공사', desc:'착암기 한 번으로 적 2마리 이상을 함께 때려요'},
   {id:'flood8', name:'불 켜고 일하기', desc:'투광 작업등을 누적 8번 켜요'},
@@ -459,7 +461,7 @@ function buildFloor(){
     for(let i = 0; i < 4; i++){ const r = pick(rooms), x = r.x + ri(0, r.w - 1), y = r.y + ri(0, r.h - 1); if(map[y * mw + x] === 1 && !itemAt(x, y)) items.push({x, y, k:'gold', v:Math.round((ri(3, 8) + run.floor) * (modIs('dark') ? 1.6 : 1))}); }
     // 방 사건: 커피 머신, 수상한 공구함, 도전의 종 (2층부터 한 층에 하나쯤)
     if(run.floor >= 3 && R() < .32){ for(let k = 0; k < 20; k++){ const r = pick(rooms.slice(1)); if(!r) break; const x = r.x + ri(1, Math.max(1, r.w - 2)), y = r.y + ri(1, Math.max(1, r.h - 2)); if(map[y * mw + x] === 1 && !itemAt(x, y) && !foeAt(x, y)){ items.push({x, y, k:'ev', ev:'shop'}); break; } } }
-    if(run.floor >= 2 && R() < .65){ const ev = pick(['machine', 'toolbox', 'bell', 'well', 'anvil', 'gacha', 'tmap', 'bounty', 'statue', 'clock', 'whet', 'forge', 'lock', 'domino', 'fan', 'sprink', 'vac', 'flood', 'breaker']); for(let k = 0; k < 20; k++){ const r = pick(rooms.slice(1)); if(!r) break; const x = r.x + ri(1, Math.max(1, r.w - 2)), y = r.y + ri(1, Math.max(1, r.h - 2)); if(map[y * mw + x] === 1 && !itemAt(x, y) && !foeAt(x, y)){ items.push({x, y, k:'ev', ev}); break; } } }
+    if(run.floor >= 2 && R() < .65){ const ev = pick(['machine', 'toolbox', 'bell', 'well', 'anvil', 'gacha', 'tmap', 'bounty', 'statue', 'clock', 'whet', 'forge', 'lock', 'domino', 'fan', 'sprink', 'vac', 'flood', 'breaker', 'scale']); for(let k = 0; k < 20; k++){ const r = pick(rooms.slice(1)); if(!r) break; const x = r.x + ri(1, Math.max(1, r.w - 2)), y = r.y + ri(1, Math.max(1, r.h - 2)); if(map[y * mw + x] === 1 && !itemAt(x, y) && !foeAt(x, y)){ items.push({x, y, k:'ev', ev}); break; } } }
   }
   run.floorTurns = 0; run.stuck = 0; run.wellAtk = 0; run.guardT = 0; run.freezeT = 0; run.plasterUsed = false; run.helmetUsed = false; run.lockBox = null; goo.clear();
   if(run.mod){ const m = FLOOR_MODS[run.mod]; setTimeout(() => toast(`${m.ic} ${run.floor}층 ${m.name} · ${m.desc}`, true), 900); save.stats.mods = save.stats.mods || {}; save.stats.mods[run.mod] = 1; save.stats.modFloors = (save.stats.modFloors || 0) + 1; if(Object.keys(save.stats.mods).length >= 4) grant('mods4'); }
@@ -537,6 +539,7 @@ function playerAct(dx, dy){
   endTurn();
 }
 let bumpT = 0, bumpDir = [0, 0], shake = 0;
+const SCALE_BONUS = .5, SCALE_G = 12; // 재료 저울: 가장 많은 재료 절반 차이를 가장 적은 재료로 옮기고 50% 더, 고르면 동전 12
 const BRK_N = 7; // 착암기: 걸어온 방향으로 BRK_N칸 곧게 벽을 뚫고, 그 줄의 적을 때려요
 const FLOOD_G = 4; // 투광 작업등: 층 전체를 밝히고, 깨운 적마다 동전 +4
 const VAC_B = 3; // 업소용 청소기: 더미마다 동전 +3
@@ -801,6 +804,14 @@ function roomEvent(it){
     sfx('hit'); shake = Math.max(shake, .25 + dug * .02); fx.push({ring:true, x:x + .5, y:y + .5, t:.35, max:.35, c:'#C9A877'});
     save.stats.breakers = (save.stats.breakers || 0) + 1; save.stats.brkWalls = (save.stats.brkWalls || 0) + dug; save.stats.brkHits = (save.stats.brkHits || 0) + hitN; if(save.stats.brkWalls >= 40) grant('brk40'); if(hitN >= 2) grant('brkHit');
     toast(`🛠️ 착암기 · 드드드득! ${dug ? `벽 ${dug}칸을 뚫어 길을 냈어요` : '앞이 이미 뚫려 있었어요'}${hitN ? ` · 적 ${hitN}마리에게 ${dmg} 피해` : ''}`, true); log(`착암기로 벽 ${dug}칸을 뚫었어요`); computeVis(); persist(); updateHud(); return; }
+  if(it.ev === 'scale'){ // 재료 저울: 가장 많은 재료와 가장 적은 재료의 차이 절반을 옮기고, 옮긴 만큼의 반을 덤으로 얹어요
+    items.splice(items.indexOf(it), 1); const ks = Object.keys(MATS); let hi = ks[0], lo = ks[0]; for(const m of ks){ if(run.mats[m] > run.mats[hi]) hi = m; if(run.mats[m] < run.mats[lo]) lo = m; }
+    const k = Math.floor((run.mats[hi] - run.mats[lo]) / 2); save.stats.scales = (save.stats.scales || 0) + 1; if(save.stats.scales >= 8) grant('scale8');
+    sfx('gold'); fx.push({ring:true, x:x + .5, y:y + .5, t:.4, max:.4, c:'#D4A63A'});
+    if(k < 1){ run.gold += SCALE_G; save.stats.gold += SCALE_G; toast(`⚖️ 재료 저울 · 이미 고르게 모았네요! 대신 동전 ${SCALE_G}개`, true); log('재료 저울이 딱 맞았어요'); persist(); updateHud(); return; }
+    const add = k + Math.ceil(k * SCALE_BONUS); run.mats[hi] -= k; run.mats[lo] += add; save.stats.scaleMats = (save.stats.scaleMats || 0) + add; if(k >= 6) grant('scaleBig');
+    for(let i = 0; i < 10; i++){ const a = Math.random() * TAU; fx.push({x:x + .5, y:y + .5, vx:Math.cos(a) * 2, vy:Math.sin(a) * 2 - 1, t:.6, c:i % 2 ? MATS[lo].c : MATS[hi].c, r:3}); }
+    toast(`⚖️ 재료 저울 · ${MATS[hi].name} ${k}개를 덜어 ${MATS[lo].name} ${add}개로 바꿨어요`, true); log(`재료 저울로 ${MATS[lo].name} ${add}개를 얻었어요`); persist(); updateHud(); return; }
   if(it.ev === 'flood'){ // 투광 작업등: 층 전체 지도를 밝혀요. 대신 잠든 적이 모두 깨어나고, 깨운 적마다 동전 +FLOOD_G
     items.splice(items.indexOf(it), 1); seen.fill(1); let n = 0;
     for(const f of foes){ if(f.dead || !f.sleep) continue; f.sleep = false; n++; texts.push({x:f.x + .5, y:f.y - .5, v:'!', t:.9, c:'#FFB800'}); }
@@ -1931,6 +1942,13 @@ function drawItem(it, x, y, s){
     ctx.fillStyle = '#FFC233'; rr(-s * .11, -s * .28 + j, s * .22, s * .32, s * .05); ctx.fill(); ctx.fillStyle = '#3A3F4B'; ctx.fillRect(-s * .11, -s * .12 + j, s * .22, s * .04);
     ctx.fillStyle = '#9AA0AA'; ctx.fillRect(-s * .03, s * .04 + j, s * .06, s * .2); ctx.beginPath(); ctx.moveTo(-s * .03, s * .24 + j); ctx.lineTo(s * .03, s * .24 + j); ctx.lineTo(0, s * .3 + j); ctx.closePath(); ctx.fill();
     ctx.fillStyle = '#C9A877'; for(let i = 0; i < 3; i++){ const o = (tt * 2 + i / 3) % 1; ctx.globalAlpha = 1 - o; ctx.beginPath(); ctx.arc((i - 1) * s * .12 * (1 + o), s * .28 - o * s * .12, s * .025, 0, TAU); ctx.fill(); } ctx.globalAlpha = 1; }
+  else if(k === 'ev' && it.ev === 'scale'){ // 재료 저울: 놋쇠 기둥 + 흔들리는 가로대 + 접시 둘(나무·타일 색)
+    const tt = performance.now() / 1000, a = Math.sin(tt * 1.6) * .18; ctx.fillStyle = 'rgba(212,166,58,.25)'; ctx.beginPath(); ctx.ellipse(0, s * .3, s * .3, s * .08, 0, 0, TAU); ctx.fill();
+    ctx.fillStyle = '#B8862B'; ctx.fillRect(-s * .025, -s * .26, s * .05, s * .52); rr(-s * .14, s * .24, s * .28, s * .06, s * .03); ctx.fill();
+    ctx.save(); ctx.translate(0, -s * .24); ctx.rotate(a); ctx.strokeStyle = '#D4A63A'; ctx.lineWidth = s * .04; ctx.lineCap = 'round'; ctx.beginPath(); ctx.moveTo(-s * .3, 0); ctx.lineTo(s * .3, 0); ctx.stroke();
+    for(const [sx, c] of [[-1, '#C98B4F'], [1, '#69A5FF']]){ ctx.save(); ctx.translate(sx * s * .28, 0); ctx.rotate(-a); ctx.strokeStyle = 'rgba(120,90,30,.7)'; ctx.lineWidth = s * .015; ctx.beginPath(); ctx.moveTo(0, 0); ctx.lineTo(-s * .09, s * .2); ctx.moveTo(0, 0); ctx.lineTo(s * .09, s * .2); ctx.stroke();
+      ctx.fillStyle = '#D4A63A'; ctx.beginPath(); ctx.ellipse(0, s * .21, s * .11, s * .035, 0, 0, TAU); ctx.fill(); ctx.fillStyle = c; ctx.fillRect(-s * .04, s * .13, s * .08, s * .07); ctx.restore(); }
+    ctx.restore(); ctx.fillStyle = '#FFE08A'; ctx.beginPath(); ctx.arc(0, -s * .24, s * .04, 0, TAU); ctx.fill(); }
   else if(k === 'ev' && it.ev === 'flood'){ // 투광 작업등: 세발 받침 + 노란 등 + 깜빡이는 빛줄기
     const tt = performance.now() / 1000; ctx.fillStyle = `rgba(255,210,63,${.18 + .08 * Math.sin(tt * 3)})`; ctx.beginPath(); ctx.moveTo(s * .02, -s * .12); ctx.lineTo(s * .42, s * .3); ctx.lineTo(-s * .2, s * .3); ctx.closePath(); ctx.fill();
     ctx.strokeStyle = '#4A5160'; ctx.lineWidth = s * .035; ctx.lineCap = 'round'; ctx.beginPath(); ctx.moveTo(0, -s * .05); ctx.lineTo(-s * .16, s * .26); ctx.moveTo(0, -s * .05); ctx.lineTo(s * .14, s * .26); ctx.moveTo(0, -s * .05); ctx.lineTo(0, s * .28); ctx.stroke();

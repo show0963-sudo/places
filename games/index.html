@@ -587,6 +587,8 @@ h3{font-size:17px;margin:30px 4px 12px}
       {g:'string-echo', t:'방패 요정의 분홍 거품 3번 터뜨리기', m:st('stringecho.v1', 'ppPops'), n:3},
       {g:'ink-garden', t:'돋보기로 정예·보스 얼룩 15번 때리기', m:st('inkgarden.v2', 'loupeHits'), n:15},
       {g:'metronome', t:'흘러내리는 체력을 켜고 곡 1개 완주하기', m:st('metrorun.v1', 'drainPasses'), n:1},
+      {g:'workshop', t:'재료 저울 1번 쓰기', m:st('workshop.v1', 'scales'), n:1},
+      {g:'one-stroke', t:'32칸 넘는 넓은 방 1개 새로 정리하기', m:st('onestroke.v1', 'bigRooms'), n:1},
       {g:'string-echo', t:'서스테인 페달 1번 밟기', m:st('stringecho.v1', 'pedals'), n:1},
       {g:'one-stroke', t:'정리했던 방의 최고 기록 1번 줄이기', m:st('onestroke.v1', 'pbCuts'), n:1},
       {g:'metronome', t:'기울어진 무대를 켜고 곡 1개 완주하기', m:st('metrorun.v1', 'tiltPasses'), n:1},
@@ -888,6 +890,8 @@ h3{font-size:17px;margin:30px 4px 12px}
       {g:'string-echo', t:'피아니시모 방패 요정 6마리 쓰러뜨리기', m:st('stringecho.v1', 'pps'), n:6},
       {g:'ink-garden', t:'돋보기로 정예·보스 얼룩 5마리 지우기', m:st('inkgarden.v2', 'loupeKills'), n:5},
       {g:'metronome', t:'흘러내리는 체력을 켜고 곡 4개 완주하기', m:st('metrorun.v1', 'drainPasses'), n:4},
+      {g:'workshop', t:'재료 저울로 재료 15개 얻기', m:st('workshop.v1', 'scaleMats'), n:15},
+      {g:'one-stroke', t:'넓은 방 4개 새로 정리하기', m:st('onestroke.v1', 'bigRooms'), n:4},
       {g:'string-echo', t:'페달 메아리 활질로 적 25번 때리기', m:st('stringecho.v1', 'susHits'), n:25},
       {g:'one-stroke', t:'방 최고 기록 5번 줄이기', m:st('onestroke.v1', 'pbCuts'), n:5},
       {g:'metronome', t:'기울어진 무대를 켜고 곡 4개 완주하기', m:st('metrorun.v1', 'tiltPasses'), n:4},
@@ -1061,6 +1065,8 @@ h3{font-size:17px;margin:30px 4px 12px}
   (function(){
     const box = document.getElementById('news'); if(!box) return;
     const NEWS = [
+      {id:413, g:'workshop', ic:'⚖️', t:'새 사건: 재료 저울', d:'가장 많은 재료와 가장 적은 재료의 차이 절반을 옮기고, 옮긴 만큼의 반을 덤으로 얹어요. 이미 고르면 동전'},
+      {id:412, g:'one-stroke', ic:'🏛️', t:'새 기록: 넓은 방 정리', d:'32칸이 넘는 넓은 방을 처음 정리할 때마다 세어 4방마다 힌트 +1'},
       {id:411, g:'metronome', ic:'⏳', t:'새 도전 옵션: 흘러내리는 체력', d:'곡이 흐르는 동안 체력이 1초에 1.2씩 줄어요. 20 아래로는 안 내려가니 계속 맞혀서 채워요. 동전 +15%'},
       {id:410, g:'ink-garden', ic:'🔍', t:'새 보조: 돋보기', d:'정예·보스 얼룩에게 주는 피해 +17%(레벨마다 +7%). 큰 얼룩을 지우면 조각이 하나 더 피어나요'},
       {id:409, g:'string-echo', ic:'🫧', t:'새 적: 피아니시모 방패 요정', d:'가까운 적 하나에 분홍 거품을 씌워 공격을 막아요. A현 공명으로 거품을 터뜨리거나 E현 화살로 요정부터 쓰러뜨려요'},
