@@ -435,6 +435,17 @@ const B = {
     g.add(mesh(new THREE.BoxGeometry(0.08, 0.28, 0.28), M(0x3a3a42, { metalness: 0.7 }), 0.25, 0.56, 0)); g.add(mesh(new THREE.BoxGeometry(0.08, 0.28, 0.28), M(0x3a3a42, { metalness: 0.7 }), -0.25, 0.56, 0));
     const star = mesh(new THREE.OctahedronGeometry(0.09), glowM(k.c2 || 0xffb050), 0, 0.56, 0.13); g.add(star);
     g.position.set(0.05, 0.1, -0.46); g.rotation.set(0.1, 0, 0.6); if(k.big) g.scale.setScalar(1.4); g.userData.efx = t => { star.rotation.z = t * 2; star.scale.setScalar(1 + Math.sin(t * 4) * 0.15); }; return { bone: 'chest', obj: g, glint: true }; },
+  // 달꽃 화관: 머리를 두른 덩굴 고리에 하얀 꽃들과 노란 꽃술
+  flowercrown: (k) => { const g = new THREE.Group(); const vine = M(0x4a8a5a); const pm = M(k.c || 0xe8ecff, { roughness: 0.5 }); pm.side = THREE.DoubleSide; const cm = glowM(k.c2 || 0xfff4a0);
+    g.add(mesh(new THREE.TorusGeometry(0.63, 0.05, 6, 24), vine, 0, 0.72, -0.04, Math.PI / 2 - 0.12, 0, 0));
+    const n = k.small ? 5 : 7; for(let i = 0; i < n; i++){ const a = i / n * Math.PI * 2 + 0.3; const f = new THREE.Group(); f.position.set(Math.sin(a) * 0.63, 0.72 + Math.cos(a) * 0.075, Math.cos(a) * 0.63 - 0.04); f.rotation.set(0, a, 0); const sc = i % 2 ? 0.8 : 1.1; f.scale.setScalar(sc);
+      for(let j = 0; j < 5; j++){ const pv = new THREE.Group(); pv.rotation.z = j / 5 * Math.PI * 2; pv.add(mesh(new THREE.SphereGeometry(0.07, 6, 4), pm, 0, 0.07, 0.02, 0, 0, 0, [0.6, 1, 0.3])); f.add(pv); } f.add(mesh(new THREE.SphereGeometry(0.04, 6, 4), cm, 0, 0, 0.04)); g.add(f); }
+    if(k.big) g.scale.setScalar(1.15); return { bone: 'head', obj: g }; },
+  // 물뿌리개: 허리에 매단 둥근 물뿌리개, 주둥이 끝에서 이슬이 반짝여요
+  wateringcan: (k) => { const g = new THREE.Group(); const m = M(k.c || 0x8ac8d8, { metalness: 0.5, roughness: 0.35 }); const d = glowM(k.c2 || 0xd8f0ff);
+    g.add(mesh(new THREE.CylinderGeometry(0.17, 0.19, 0.26, 10), m)); g.add(mesh(new THREE.TorusGeometry(0.1, 0.025, 5, 12, Math.PI), m, 0, 0.17, 0, 0, Math.PI / 2, 0));
+    g.add(mesh(new THREE.CylinderGeometry(0.025, 0.04, 0.34, 6), m, 0, 0.08, 0.24, 1.0, 0, 0)); const dew = mesh(new THREE.SphereGeometry(0.04, 6, 4), d, 0, 0.2, 0.39); g.add(dew);
+    g.position.set(0.44, -0.1, 0.16); g.rotation.y = 0.5; g.userData.efx = t => { dew.position.y = 0.2 - ((t * 0.7) % 1) * 0.3; dew.scale.setScalar(1 - ((t * 0.7) % 1) * 0.5); }; return { bone: 'hips', obj: g, glint: true }; },
 };
 
 export function addKit(root, wrap, kit, glints){

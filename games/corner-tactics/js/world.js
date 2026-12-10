@@ -88,7 +88,8 @@ export function buildWorld(act, maps, art){
     if(t.kind === 'oasis'){ B.add('hex_water', x, -0.1, z, 0, WS); continue; }
     if(t.kind === 'water'){ B.add('hex_water', x, -0.1, z, 0, WS); if(act < 5 && R() < 0.18) B.add('waterlily_A', x, -0.1, z, R() * 6, WS); continue; }
     const hy = t.kind === 'mount' ? 0.25 : 0; B.add('hex_grass', x, hy - (t.edge ? 0.12 : 0), z, 0, WS, t.edge ? A.outer : tint);
-    if(t.kind === 'forest' && act === 20){ const k = R(); if(k < 0.5) B.add(['rock_single_A', 'rock_single_C', 'rock_single_E', 'mountain_B'][Math.floor(R() * 4)], x, TOPY, z, R() * 6, WS * (0.7 + R() * 0.5), [0x5a4a48, 0x6a5650, 0x4a3c3a][Math.floor(R() * 3)]); else if(k < 0.58) B.add('building_tower_A_red', x, TOPY, z, Math.floor(R() * 6) * Math.PI / 3, WS * 0.6); }
+    if(t.kind === 'forest' && act === 21){ const k = R(); if(k < 0.6) B.add(k < 0.3 ? 'trees_A_medium' : 'tree_single_A', x, TOPY, z, R() * 6, WS * (0.8 + R() * 0.3), [0x4a8a6a, 0x5a9a7a, 0x6a8ac8][Math.floor(R() * 3)]); }
+    else if(t.kind === 'forest' && act === 20){ const k = R(); if(k < 0.5) B.add(['rock_single_A', 'rock_single_C', 'rock_single_E', 'mountain_B'][Math.floor(R() * 4)], x, TOPY, z, R() * 6, WS * (0.7 + R() * 0.5), [0x5a4a48, 0x6a5650, 0x4a3c3a][Math.floor(R() * 3)]); else if(k < 0.58) B.add('building_tower_A_red', x, TOPY, z, Math.floor(R() * 6) * Math.PI / 3, WS * 0.6); }
     else if(t.kind === 'forest' && act === 12){ const k = R(); if(k < 0.55) B.add(['rock_single_A', 'rock_single_C', 'rock_single_E', 'mountain_B'][Math.floor(R() * 4)], x, TOPY, z, R() * 6, WS * (0.7 + R() * 0.5), 0x5a5050); else if(k < 0.62) B.add('building_destroyed', x, TOPY, z, Math.floor(R() * 6) * Math.PI / 3, WS * 0.9); }
     else if(t.kind === 'forest' && act === 15){ const k = R(); if(k < 0.25) B.add('building_tower_A_blue', x, TOPY, z, Math.floor(R() * 6) * Math.PI / 3, WS * 0.65); else if(k < 0.6) B.add(['rock_single_A', 'rock_single_C'][Math.floor(R() * 2)], x, TOPY, z, R() * 6, WS * 0.8, 0x6a6a88); else if(k < 0.75) B.add('tree_single_A', x, TOPY, z, R() * 6, WS, 0x6a7aa0); }
     else if(t.kind === 'forest' && act === 18){ const k = R(); if(k < 0.5) B.add(['rock_single_A', 'rock_single_C', 'mountain_B'][Math.floor(R() * 3)], x, TOPY, z, R() * 6, WS * (0.7 + R() * 0.5), [0xd0805a, 0xe0a070, 0xc86a50][Math.floor(R() * 3)]); else if(k < 0.6) B.add('windmill_yellow', x, TOPY, z, Math.floor(R() * 6) * Math.PI / 3, WS * 0.7); }
@@ -217,6 +218,17 @@ export function buildWorld(act, maps, art){
       const rays = new THREE.Group(); rays.position.set(0, 2.2, 0.02); for(let i = 0; i < 10; i++){ const r = new THREE.Mesh(new THREE.PlaneGeometry(0.1, 1.6), new THREE.MeshBasicMaterial({ color: 0xffe0a0, transparent: true, opacity: 0.5, depthWrite: false, blending: THREE.AdditiveBlending, side: THREE.DoubleSide })); r.rotation.z = i / 10 * Math.PI * 2; r.position.set(Math.sin(-r.rotation.z) * 1.0, Math.cos(r.rotation.z) * 1.0, 0); rays.add(r); } gg.add(rays);
       const pl = new THREE.PointLight(0xffc070, 6, 9, 1.4); pl.position.set(0, 2.2, 1); gg.add(pl);
       gg.position.set(spot.x, TOPY, spot.z); gg.rotation.y = -0.3; g.add(gg); W.gate = { sun, rays, glow }; }
+  }
+  W.dome = null;
+  if(act === 21){ // 달빛 온실: 길에서 먼 빈터에 하얀 철골 유리 돔, 안에서 빛나는 달꽃
+    const spot = tiles.filter(t => !t.edge && t.c >= 6 && t.c <= COLS - 11 && t.r >= 4 && t.r <= ROWS - 5 && (t.kind === 'grass' || t.kind === 'meadow') && !nodes.some(n => Math.abs(n.c - t.c) + Math.abs(n.r - t.r) <= 1)).sort((a, b) => b.dd - a.dd)[0];
+    if(spot){ spot.kind = 'built'; const gg = new THREE.Group(); const fr = new THREE.MeshStandardMaterial({ color: 0xeef2f8, metalness: 0.4, roughness: 0.4 }); const gl = new THREE.MeshStandardMaterial({ color: 0xbfe0ff, transparent: true, opacity: 0.3, roughness: 0.05, depthWrite: false, side: THREE.DoubleSide });
+      const dome = new THREE.Mesh(new THREE.SphereGeometry(1.8, 16, 8, 0, Math.PI * 2, 0, Math.PI / 2), gl); gg.add(dome); const base = new THREE.Mesh(new THREE.CylinderGeometry(1.85, 1.9, 0.25, 16), fr); base.position.y = 0.12; gg.add(base);
+      for(let i = 0; i < 8; i++){ const r = new THREE.Mesh(new THREE.TorusGeometry(1.8, 0.04, 4, 20, Math.PI), fr); r.rotation.y = i / 8 * Math.PI; gg.add(r); }
+      const fls = []; for(let i = 0; i < 9; i++){ const a = i / 9 * 6.28, rr = 0.4 + (i % 3) * 0.4; const f = new THREE.Mesh(new THREE.IcosahedronGeometry(0.16, 0), new THREE.MeshBasicMaterial({ color: i % 3 ? 0xe8ecff : 0xfff4a0, toneMapped: false })); f.position.set(Math.cos(a) * rr, 0.45 + (i % 2) * 0.2, Math.sin(a) * rr); gg.add(f); fls.push(f); }
+      const glow = new THREE.Sprite(new THREE.SpriteMaterial({ map: softTex(), color: 0xb8c8ff, transparent: true, opacity: 0.7, depthWrite: false, blending: THREE.AdditiveBlending })); glow.scale.setScalar(4.5); glow.position.y = 1.0; gg.add(glow);
+      const pl = new THREE.PointLight(0xb8c8ff, 5, 9, 1.4); pl.position.y = 1.5; gg.add(pl);
+      gg.position.set(spot.x, TOPY, spot.z); g.add(gg); W.dome = { glow, fls }; }
   }
   W.forge = null;
   if(act === 20){ // 별빛 대장간: 길에서 먼 빈터에 거대한 모루와 화덕 굴뚝, 굴뚝 위로 별똥별 불꽃
@@ -380,6 +392,7 @@ export function updateWorld(dt, sideW, botFrac = 0){
   for(const b of W.boats || []){ b.position.y = b.userData.y + Math.sin(W.t * 1.4 + b.userData.ph) * 0.04; b.rotation.z = Math.sin(W.t * 1.1 + b.userData.ph) * 0.06; }
   if(W.lh) W.lh.rotation.y = W.t * 0.6;
   if(W.mir){ W.mir.gl.emissiveIntensity = 0.35 + Math.sin(W.t * 1.5) * 0.15; W.mir.top.rotation.y = W.t; for(const s of W.mir.shards){ const u = s.userData; const a = u.a + W.t * 0.3; s.position.set(Math.cos(a) * u.r, u.y + Math.sin(W.t * 1.2 + u.a) * 0.15, Math.sin(a) * u.r); s.rotation.y = W.t * 2; } }
+  if(W.dome){ W.dome.glow.material.opacity = 0.55 + Math.sin(W.t * 1.2) * 0.15; W.dome.fls.forEach((f, i) => { f.scale.setScalar(1 + Math.sin(W.t * 2 + i) * 0.2); }); }
   if(W.forge){ const f = W.forge; f.glow.material.opacity = 0.6 + Math.sin(W.t * 3) * 0.2; f.pl.intensity = 5 + Math.sin(W.t * 7) * 1.5; f.sparks.forEach(sp => { const k = (W.t * 0.35 + sp.userData.ph) % 1; const a = sp.userData.ph * 30; sp.position.set(-1.6 + Math.cos(a) * k * 0.9, 3.6 + k * 3, -0.9 + Math.sin(a) * k * 0.9); sp.material.opacity = (1 - k) * 0.9; }); }
   if(W.hang){ W.hang.g.rotation.y = W.t * 0.06; W.hang.g.position.y += Math.sin(W.t * 0.8) * 0.002; W.hang.frs.forEach((f, i) => { f.position.y = -1.7 - (i % 3) * 0.3 + Math.sin(W.t * 1.4 + i) * 0.08; }); }
   if(W.rainbow) W.rainbow.children.forEach((m, i) => { m.material.opacity = 0.45 + Math.sin(W.t * 1.2 + i * 0.5) * 0.12; });
