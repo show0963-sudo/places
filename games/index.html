@@ -665,6 +665,8 @@ h3{font-size:17px;margin:30px 4px 12px}
       {g:'one-stroke', t:'새 길로 방 1개 정리하기', m:st('onestroke.v1', 'routeRooms'), n:1},
       {g:'starshard', t:'흠집 없는 몸으로 30번 때리기', m:st('starshard.save.v1', 'pristineHits'), n:30},
       {g:'string-echo', t:'소스테누토 표지 2번 켜기', m:st('stringecho.v1', 'sosts'), n:2},
+      {g:'ink-garden', t:'발자취 얼룩 먹물 3번 따돌리기', m:st('inkgarden.v2', 'traceDodge'), n:3},
+      {g:'metronome', t:'조율 음표 2번 완벽으로 울리기', m:st('metrorun.v1', 'tunerNotes'), n:2},
       {g:'string-echo', t:'높은음자리표 자석 2번 밟기', m:st('stringecho.v1', 'clefs'), n:2},
       {g:'one-stroke', t:'예전 방 다시 정리해 별 1번 올리기', m:st('onestroke.v1', 'starUps'), n:1},
       {g:'metronome', t:'깨지는 콤보 켜고 곡 1번 완주하기', m:st('metrorun.v1', 'brittlePasses'), n:1},
@@ -907,6 +909,8 @@ h3{font-size:17px;margin:30px 4px 12px}
       {g:'one-stroke', t:'새 길로 방 4개 정리하기', m:st('onestroke.v1', 'routeRooms'), n:4},
       {g:'starshard', t:'흠집 없는 몸 한 방으로 적 15마리 쓰러뜨리기', m:st('starshard.save.v1', 'pristineKills'), n:15},
       {g:'string-echo', t:'소스테누토 덤 점프 15번 하기', m:st('stringecho.v1', 'sosJumps'), n:15},
+      {g:'ink-garden', t:'발자취 얼룩 12마리 지우기', m:st('inkgarden.v2', 'tracers'), n:12},
+      {g:'metronome', t:'조율 음표로 8,000점 모으기', m:st('metrorun.v1', 'tunerPts'), n:8000},
       {g:'one-stroke', t:'먼지 다시 쌓인 방 6개 털기', m:st('onestroke.v1', 'dustRooms'), n:6},
       {g:'workshop', t:'어지러운 용수철 인형 4개 쓰러뜨리기', m:st('workshop.v1', 'springDizzyK'), n:4},
       {g:'starshard', t:'불에 타는 피해로 적 20마리 쓰러뜨리기', m:st('starshard.save.v1', 'burnKills'), n:20},
@@ -1232,6 +1236,8 @@ h3{font-size:17px;margin:30px 4px 12px}
   (function(){
     const box = document.getElementById('news'); if(!box) return;
     const NEWS = [
+      {id:501, g:'metronome', ic:'🎚️', t:'새 음표: 조율 음표', d:'초록 소리굽쇠 음표를 완벽으로 울리면 바로 앞 16번 판정이 박자에 가까울수록 큰 점수(최대 약 1,400점)를 받아요.'},
+      {id:500, g:'ink-garden', ic:'👣', t:'새 적: 발자취 얼룩', d:'발자취 얼룩이 2초 동안 내가 지나간 자리에 보라 점선 동그라미를 남기고, 조금 뒤 그 자리마다 먹물을 터뜨려요. 왔던 길로 되돌아가지 말고 계속 움직여요.'},
       {id:499, g:'string-echo', ic:'🪽', t:'새 장치: 소스테누토 표지', d:'청록 Sos. 표지에 닿으면 10초 동안 공중에서 한 번 더 뛸 수 있어요(두 번 뛰기가 있으면 세 번). 높은 발판과 넓은 구덩이 앞에서 써 보세요.'},
       {id:498, g:'starshard', ic:'💎', t:'새 축복: 흠집 없는 몸', d:'체력이 가득할 때 주는 피해 +25%(겹치면 +45%). 한 대도 안 맞고 몰아치는 손을 위한 축복으로, 이제 축복은 66종이에요.'},
       {id:497, g:'one-stroke', ic:'🔀', t:'새 기록: 새 길 찾기', d:'정리해 본 방을 지난 최고 기록 유령과 다른 길로 정리하면 방마다 한 번씩 쌓여요. 4방마다 힌트 +1이에요.'},
