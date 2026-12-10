@@ -645,6 +645,7 @@ function win(){
     addHabit();
     addFbtn(stars);
     addPrac(id, secs);
+    addSolo();
     if(save.fav && save.fav[id]){ save.stats.favReplays = (save.stats.favReplays || 0) + 1; if(save.stats.favReplays >= 10) grant('favReplay10'); unlockedNow.push(`♥ 즐겨찾는 방을 또 정리했어요 (${save.stats.favReplays}번째)`); }
     if(!(cur.wi === 0 && cur.li < 3)){ const tg = targetT(L); save.fast = save.fast || {};
       if(secs <= tg){ if(!save.fast[id]){ save.fast[id] = 1; const n = Object.keys(save.fast).length; save.stats.fastRooms = n; unlockedNow.push(`⚡ 번개 목표 ${tg}초 안에 정리! (${n}번째 배지)`); if(n % 6 === 0){ save.hints++; unlockedNow.push('번개 배지 6개마다 힌트 +1'); } if(n >= 20) grant('bolt20'); } }
@@ -845,6 +846,8 @@ const ACH = [
   {id:'prac1', name:'연습은 반복', desc:'같은 방을 하루에 세 번 잇달아 정리해요'},
   {id:'prac10', name:'꾸준한 연습벌레', desc:'반복 연습을 끝낸 날이 누적 10일이에요'},
   {id:'fbtn1', name:'첫 단추', desc:'그날 처음 정리한 방을 별 셋으로 끝내요'},
+  {id:'solo1', name:'혼자 힘으로', desc:'힌트 없이 일반 방을 10판 잇달아 정리해요'},
+  {id:'solo50', name:'스스로 빛나는 정리', desc:'힌트 없이 일반 방을 50판 잇달아 정리해요'},
   {id:'fbtn10', name:'단정한 하루들', desc:'그날 첫 방을 별 셋으로 끝낸 날이 누적 10일이에요'},
   {id:'habit2', name:'이틀 연속 정리', desc:'이틀 연속으로 일반 방을 하나 이상 정리해요'},
   {id:'habit30', name:'정리가 습관', desc:'30일 연속으로 일반 방을 하나 이상 정리해요'},
@@ -1603,6 +1606,13 @@ const EYE_N = 5;
 function addEye(prev, stars){ if(prev || stars < 3) return; const n = save.stats.firstSight = (save.stats.firstSight || 0) + 1; grant('eye1'); if(n >= 30) grant('eye30');
   if(n % EYE_N === 0){ save.hints++; unlockedNow.push(`👀 첫눈에 별 셋 ${n}번째! 힌트 +1`); } else unlockedNow.push(`👀 첫눈에 별 셋 (힌트까지 ${EYE_N - n % EYE_N}번)`); }
 // 반복 연습: 같은 방을 하루에 PRAC_N번 잇달아 정리하면(사이에 다른 방 없이) 하루 한 번 힌트 +1, 첫 판보다 빨라졌으면 칭찬
+// 혼자 힘으로: 힌트 없이 일반 방을 잇달아 정리, SOLO_N판마다 힌트 +1 (힌트를 쓰면 처음부터)
+const SOLO_N = 10;
+function addSolo(){ save.solo = save.solo || {n:0, best:0}; const q = save.solo;
+  if(hintsUsed > 0){ if(q.n >= 3) unlockedNow.push(`💡 힌트를 써서 혼자 힘으로 ${q.n}판이 끊겼어요`); q.n = 0; return; }
+  q.n++; if(q.n > q.best){ q.best = q.n; save.stats.soloBest = q.best; } if(q.n >= 50) grant('solo50');
+  if(q.n % SOLO_N === 0){ save.hints++; const s = save.stats.soloSets = (save.stats.soloSets || 0) + 1; grant('solo1'); unlockedNow.push(`🧭 혼자 힘으로 ${q.n}판! 힌트 없이 이어 왔어요 · 힌트 +1 (${s}번째)`); }
+  else if(q.n >= 3 && SOLO_N - q.n % SOLO_N <= 3) unlockedNow.push(`🧭 혼자 힘으로 ${q.n}판 · ${SOLO_N - q.n % SOLO_N}판 더 이으면 힌트 +1`); }
 const PRAC_N = 3;
 function addPrac(id, secs){ const dk = todayKey(), q = save.prac && save.prac.d === dk && save.prac.id === id ? save.prac : {d:dk, id, n:0, t0:secs, done:save.prac && save.prac.d === dk ? save.prac.done : false}; q.n++; save.prac = q;
   if(q.n < 2) return; if(q.n < PRAC_N){ unlockedNow.push(`🎼 반복 연습 ${q.n}/${PRAC_N} · 같은 방을 한 번 더`); return; }
