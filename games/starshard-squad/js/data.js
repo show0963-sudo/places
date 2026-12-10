@@ -175,6 +175,7 @@ export const BLESSINGS = [
   { id: 'purse', fam: 'guard', name: '따뜻한 동전 주머니', r: 0, max: 2, icon: '👛', desc: '동전을 주울 때마다 주머니가 따뜻해져요. 동전 5개(겹치면 3개)마다 체력 1 회복' },
   { id: 'poise', fam: 'blade', name: '흔들림 없는 자세', r: 1, max: 2, icon: '🗿', desc: '0.8초 넘게 멈춰 서 있으면 공격 피해 +35% (겹치면 +60%). 발밑에 금빛 고리가 생기면 준비 끝' },
   { id: 'first', fam: 'blade', name: '선제 일격', r: 0, max: 2, icon: '🥇', desc: '한 번도 다치지 않은 적에게 주는 첫 피해 +50% (겹치면 +80%)' },
+  { id: 'swift', fam: 'wind', name: '신속 정리', r: 0, max: 2, icon: '⏩', desc: '방을 25초(겹치면 35초) 안에 정리하면 체력 8% 회복 + 동전 한 줌' },
 ];
 // 축복 갈래: 서로 다른 축복을 3개·5개 모으면 세트 효과가 켜져요
 export const FAMILIES = {
@@ -259,6 +260,8 @@ export const ACH = [
   { id: 'purse100', name: '든든한 주머니', desc: '따뜻한 동전 주머니로 체력을 누적 100 채워요' },
   { id: 'poise150', name: '바위 같은 칼', desc: '흔들림 없는 자세로 강해진 공격을 누적 150번 해요' },
   { id: 'poiseBoss', name: '한 걸음도 물러서지 않아', desc: '흔들림 없는 자세로 강해진 일격으로 보스를 쓰러뜨려요' },
+  { id: 'swift20', name: '바람처럼 정리', desc: '신속 정리로 방을 누적 20번 빠르게 정리해요' },
+  { id: 'swift12', name: '눈 깜짝할 새', desc: '신속 정리를 가지고 방을 12초 안에 정리해요' },
   { id: 'first200', name: '먼저 치는 자', desc: '선제 일격으로 강해진 첫 공격을 누적 200번 해요' },
   { id: 'firstOne', name: '한 방 정리', desc: '선제 일격 한 방으로 정예 적을 쓰러뜨려요' },
   { id: 'burn60', name: '잿더미', desc: '불에 타는 피해로 적을 누적 60번 쓰러뜨려요' },
