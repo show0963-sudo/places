@@ -945,3 +945,6 @@ button.pg-tag.due{display:block;margin-top:4px;border:0;cursor:pointer;backgroun
 .prt-ic{font-size:18px;line-height:1}
 
 .pr-hint{display:inline-block;margin-top:3px;font-size:11px;font-weight:700;padding:1px 8px;border-radius:999px;background:rgba(255,204,0,.18);color:var(--text)}
+
+.pf-row{display:flex;gap:6px;flex-wrap:wrap;margin:-2px 0 10px}
+.tag.pf{background:rgba(255,204,0,.2)}
