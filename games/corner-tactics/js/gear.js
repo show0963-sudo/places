@@ -97,6 +97,7 @@ export const EXCL = {
   seola: { base: 'w_gcbow', name: '만년설 석궁', fx: 'water', hex: 0xbfe8ff, sk: { frostshot: { pow: 3 }, shatter: { cd: 1 } }, t: '서리 화살 위력 +3, 얼음 깨뜨리기 대기 −1' },
   hangyeol:{ base: 'w_sword', name: '빙관 수호검', fx: 'water', hex: 0xd8f4ff, sk: { rimeblow: { pow: 3 }, icewall: { cd: 1 } }, t: '서리 망치 위력 +3, 얼음벽 대기 −1' },
   dasom: { base: 'w_axe', name: '심연 수정 곡괭이', fx: 'earth', hex: 0xb08cff, sk: { pickaxe: { pow: 3 }, crystal: { cd: 1 } }, t: '곡괭이 찍기 위력 +3, 빛 수정 심기 대기 −1' },
+  saebyeok: { base: 'w_sword', name: '거꾸로 흐르는 모래검', fx: 'sun', hex: 0xf0c040, sk: { sandcut: { pow: 3 }, timestop: { cd: 1 } }, t: '모래 베기 위력 +3, 시간 멈춤 대기 −1' },
   harang: { base: 'w_wand', name: '구름 바람개비 지팡이', fx: 'storm', hex: 0x9ff0d0, sk: { gust: { pow: 3 }, cyclone: { cd: 1 } }, t: '바람 부채 위력 +3, 회오리 정원 대기 −1' },
   raon:  { base: 'w_staff', name: '달시계 지팡이', fx: 'moon', hex: 0xb9a6ff, sk: { starbolt: { echo: 200 }, timewarp: { cd: 1 } }, t: '별똥 화살 쓰면 게이지 +20%, 시간 비틀기 대기 −1' },
 };
@@ -153,6 +154,7 @@ export const STARTER = {
   hangyeol: ['w_sword', 'o_round', 'h_fur', 'c_barb'],
   dasom: ['w_axe', 'o_wood', null, 'c_rogue'],
   harang: ['w_wand', 'o_book', null, 'c_mage'],
+  saebyeok: ['w_sword', 'o_wood', null, 'c_barb'],
 };
 
 /* ---------- 영웅 성장: 레벨 · 등급(★) · 기술 ---------- */
