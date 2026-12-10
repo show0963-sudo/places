@@ -66,6 +66,11 @@ export const ACH = [
   { id: 'eleven', n: '설산의 화살', d: '서리 저격수 설아 합류', ok: () => save.unlocked.includes('seola') },
   { id: 'act5', n: '칼데라의 끝', d: '5막 보스 잿불 군주 쓰러뜨리기', ok: () => !!(save.stars['a5-7'] || [])[0] },
   { id: 'act5star', n: '화산의 별', d: '5막 별 21개 모두 모으기', ok: () => actStars(5) >= 21 },
+  { id: 'twelve', n: '빙벽의 맹세', d: '빙벽 수호자 한결 합류', ok: () => save.unlocked.includes('hangyeol') },
+  { id: 'act6', n: '왕관을 녹이다', d: '6막 보스 서리 왕관의 여왕 쓰러뜨리기', ok: () => !!(save.stars['a6-7'] || [])[0] },
+  { id: 'act6star', n: '설원의 별', d: '6막 별 21개 모두 모으기', ok: () => actStars(6) >= 21 },
+  { id: 'wallcrash', n: '얼음벽 장인', d: '얼음벽에 적을 10번 밀어 부딪히기', ok: () => (S_().wallHit || 0) >= 10 },
+  { id: 'snowuse', n: '눈보라를 부리다', d: '눈보라로 적을 10번 맞히기', ok: () => (S_().snowHit || 0) >= 10 },
   { id: 'eruptuse', n: '화산을 부리다', d: '분화로 적을 10번 맞히기', ok: () => (S_().eruptHit || 0) >= 10 },
   { id: 'tide', n: '밀물 위에서', d: '밀물이 차오르는 전장 5번 이기기', ok: () => (S_().tideWin || 0) >= 5 },
   { id: 'star3', n: '숙련 등급', d: '영웅 하나를 ★3으로 승급', ok: () => HEROES.some(h => (save.heroes[h.id].star || 1) >= 3) },
@@ -117,7 +122,7 @@ export function afterBattle(B, mapIdx){
   save.stars[map.id] = prev.map((x, i) => x || st[i]);
   const S = save.stats; S.battles++;
   S.booms += B.boomKills; S.boomBest = Math.max(S.boomBest || 0, B.boomKills); S.maxChain = Math.max(S.maxChain, B.maxChain);
-  for(const k of ['shock', 'freeze', 'push', 'back', 'swap']) S[k] += B.stat[k] || 0; S.dodge = (S.dodge || 0) + (B.stat.dodge || 0); S.starHit = (S.starHit || 0) + (B.stat.starHit || 0); S.gravKill = (S.gravKill || 0) + (B.stat.gravKill || 0); S.eruptHit = (S.eruptHit || 0) + (B.stat.eruptHit || 0);
+  for(const k of ['shock', 'freeze', 'push', 'back', 'swap']) S[k] += B.stat[k] || 0; S.dodge = (S.dodge || 0) + (B.stat.dodge || 0); S.starHit = (S.starHit || 0) + (B.stat.starHit || 0); S.gravKill = (S.gravKill || 0) + (B.stat.gravKill || 0); S.eruptHit = (S.eruptHit || 0) + (B.stat.eruptHit || 0); S.wallHit = (S.wallHit || 0) + (B.stat.wallHit || 0); S.snowHit = (S.snowHit || 0) + (B.stat.snowHit || 0);
   const out = { win, first, stars: st, xp: [], loot: [], ash: 0, score: 0, best: save.best[map.id] || 0, join: null };
   const party = B.units.filter(u => u.side === 'ally');
   if(win){
@@ -177,7 +182,8 @@ const ACT_ART = {
   2: { river: 'M0,88 C20,84 34,92 50,86 S78,70 100,74', name: '타는 모래길', next: '다음 지역 · 가라앉은 왕도 →' },
   3: { river: 'M0,60 C14,58 22,40 34,36 S52,58 64,56 S84,30 100,34', name: '가라앉은 왕도', next: '다음 지역 · 별의 첨탑 →' },
   4: { river: 'M0,84 C16,80 26,64 38,62 S58,78 70,70 S86,40 100,28', name: '별의 첨탑', next: '다음 지역 · 잿불 화산 →' },
-  5: { river: 'M0,40 C18,46 26,70 40,72 S60,50 72,54 S88,80 100,76', name: '잿불 화산', next: '다음 지역 · 서리 왕관 (곧 열려요)' },
+  5: { river: 'M0,40 C18,46 26,70 40,72 S60,50 72,54 S88,80 100,76', name: '잿불 화산', next: '다음 지역 · 서리 왕관 →' },
+  6: { river: 'M0,66 C14,60 24,44 36,46 S56,74 68,66 S86,34 100,24', name: '서리 왕관', next: '다음 지역 · 잠든 심연 (곧 열려요)' },
 };
 function renderWorld(){
   const AM = MAPS.map((m, i) => ({ m, i })).filter(o => o.m.act === selAct); const art = ACT_ART[selAct] || ACT_ART[1];
@@ -205,6 +211,7 @@ function renderWorld(){
   if(builtAct !== selAct || builtSig !== sig){ buildWorld(selAct, AM.map(o => ({ x: o.m.x, y: o.m.y, boss: o.m.boss, state: nodeState(o.i) })), art); builtAct = selAct; builtSig = sig; }
   selectNode(AM.findIndex(o => o.i === selMap)); W.idx = AM.map(o => o.i);
   $('world').querySelectorAll('.node').forEach(b => b.onclick = () => { const i = +b.dataset.i; if(!mapOpen(i)){ sfx.click(); toast('앞 전장을 이기면 열려요'); return; } selMap = i; sfx.click(); renderWorld(); });
+  { const wa = $('world').querySelector('.w-acts'), on = wa && wa.querySelector('.act.on'); if(on && wa.scrollWidth > wa.clientWidth) wa.scrollLeft = Math.max(0, on.offsetLeft - wa.offsetLeft - (wa.clientWidth - on.offsetWidth) / 2); }
   $('world').querySelectorAll('.act').forEach(b => b.onclick = () => { const id = +b.dataset.act; if(!actOpen(id)){ sfx.click(); toast(ACTS.find(a => a.id === id).open ? '앞 막의 보스를 이기면 열려요' : '곧 열려요. 꾸준히 업데이트할게요'); return; } selAct = id; const list = MAPS.map((m, i) => ({ m, i })).filter(o => o.m.act === id && mapOpen(o.i)); selMap = list.length ? list[list.length - 1].i : MAPS.findIndex(m => m.act === id); sfx.click(); renderWorld(); });
   $('wTeam').onclick = () => { sfx.click(); openTeam(); };
   $('wAch').onclick = () => { sfx.click(); openAch(); };
@@ -425,7 +432,7 @@ export function portrait(id, enemy){
     const k = new THREE.DirectionalLight(0xffd7a8, 2.8); k.position.set(2.5, 3, 4); por.scene.add(k);
     const rim = new THREE.DirectionalLight(0x9cc8ff, 2.2); rim.position.set(-3, 2.5, -2); por.scene.add(rim);
   }
-  const ch = makeUnit(h.model, { kit: enemy ? h.kit : null, hide: (h.hide || []).concat(enemy && h.boss && h.model === 'Skeleton_Mage' ? ['Skeleton_Mage_Hat'] : []), tint: h.tint, look: enemy ? null : h.look, gear, weapon: enemy ? h.weapon : null, shield: enemy ? h.shieldItem : null, outline: enemy ? 0x2a1418 : 0x1c2340 });
+  const ch = makeUnit(h.model, { kit: enemy ? h.kit : null, hide: (h.hide || []).concat(enemy && h.boss && h.model === 'Skeleton_Mage' ? ['Skeleton_Mage_Hat'] : []), tint: h.tint, look: h.look, gear, weapon: enemy ? h.weapon : null, shield: enemy ? h.shieldItem : null, outline: enemy ? 0x2a1418 : 0x1c2340 });
   ch.ring.visible = false; ch.disc.visible = false;
   por.scene.add(ch.obj); play(ch, 'Idle'); ch.mixer.update(0.6); ch.obj.rotation.y = 0.35; ch.obj.updateMatrixWorld(true);
   const head = ch.model.getObjectByName('head'); const hp = new THREE.Vector3(0, 1.5, 0); if(head) head.getWorldPosition(hp);

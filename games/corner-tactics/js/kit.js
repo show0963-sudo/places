@@ -66,6 +66,24 @@ const B = {
   // 등에 멘 두루마리 통
   scroll: (k) => { const g = new THREE.Group(); g.add(mesh(new THREE.CylinderGeometry(0.1, 0.1, 0.62, 10), M(k.c || 0xe8dcc0), 0, 0, 0, 0, 0, Math.PI / 2 - 0.5)); g.add(mesh(new THREE.CylinderGeometry(0.12, 0.12, 0.06, 10), M(0x8a5a2a), 0.27, 0.15, 0, 0, 0, Math.PI / 2 - 0.5)); g.add(mesh(new THREE.CylinderGeometry(0.12, 0.12, 0.06, 10), M(0x8a5a2a), -0.27, -0.15, 0, 0, 0, Math.PI / 2 - 0.5));
     g.position.set(0, 0.2, -0.4); return { bone: 'chest', obj: g }; },
+  // 사슴뿔: 머리 양옆으로 갈라져 뻗은 얼음빛 뿔
+  antlers: (k) => { const g = new THREE.Group(); const m = M(k.c || 0xe8dcc0, { roughness: 0.5, emissive: k.c || 0xe8dcc0, emissiveIntensity: 0.12 });
+    const seg = (par, len, r, x, y, z, rz, rx = 0) => { const o = new THREE.Group(); o.position.set(x, y, z); o.rotation.set(rx, 0, rz); o.add(mesh(new THREE.CylinderGeometry(r * 0.6, r, len, 6), m, 0, len / 2, 0)); par.add(o); return o; };
+    for(const sd of [-1, 1]){ const root = new THREE.Group(); root.position.set(sd * 0.42, 0.78, -0.05); root.rotation.set(-0.15, 0, -sd * 0.75); g.add(root);
+      const a = seg(root, 0.42, 0.06, 0, 0, 0, 0); const b = seg(a, 0.36, 0.045, 0, 0.42, 0, sd * 0.45); seg(b, 0.24, 0.03, 0, 0.36, 0, sd * 0.35);
+      seg(a, 0.26, 0.035, 0, 0.22, 0, -sd * 0.7, 0.3); seg(b, 0.2, 0.028, 0, 0.18, 0, -sd * 0.8, 0.2); }
+    return { bone: 'head', obj: g }; },
+  // 허리 등불: 차가운 빛을 담은 작은 등
+  lantern: (k) => { const g = new THREE.Group(); const fr = M(0x5a6070, { metalness: 0.7, roughness: 0.3 }); const glass = glowM(k.c || 0x9fe8ff);
+    g.add(mesh(new THREE.CylinderGeometry(0.012, 0.012, 0.16, 4), fr, 0, 0.2, 0)); g.add(mesh(new THREE.ConeGeometry(0.11, 0.08, 6), fr, 0, 0.13, 0));
+    g.add(mesh(new THREE.CylinderGeometry(0.075, 0.075, 0.16, 6), glass, 0, 0.02, 0)); g.add(mesh(new THREE.CylinderGeometry(0.1, 0.1, 0.025, 6), fr, 0, -0.07, 0));
+    for(let i = 0; i < 3; i++){ const a = i / 3 * Math.PI * 2; g.add(mesh(new THREE.BoxGeometry(0.014, 0.17, 0.014), fr, Math.cos(a) * 0.085, 0.02, Math.sin(a) * 0.085)); }
+    g.position.set(0.46, -0.12, 0.14); g.rotation.z = 0.12; return { bone: 'hips', obj: g }; },
+  // 고드름 왕관: 정수리 둘레로 솟은 얼음 가시
+  icicles: (k) => { const g = new THREE.Group(); const m = new THREE.MeshStandardMaterial({ color: k.c || 0xcfefff, emissive: k.c || 0xcfefff, emissiveIntensity: 0.35, roughness: 0.15, metalness: 0.1, transparent: true, opacity: 0.88, flatShading: true });
+    const n = k.big ? 9 : 7; g.add(mesh(new THREE.TorusGeometry(0.52, 0.05, 6, 22), m, 0, 0.72, 0, Math.PI / 2 - 0.1));
+    for(let i = 0; i < n; i++){ const a = i / n * Math.PI * 2; const h = (i % 2 ? 0.28 : 0.46) * (k.big ? 1.25 : 1); g.add(mesh(new THREE.ConeGeometry(0.07, h, 5), m, Math.sin(a) * 0.5, 0.74 + h / 2, Math.cos(a) * 0.5, Math.cos(a) * -0.18, 0, Math.sin(a) * 0.18)); }
+    return { bone: 'head', obj: g }; },
 };
 
 export function addKit(root, wrap, kit, glints){

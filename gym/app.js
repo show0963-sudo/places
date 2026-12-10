@@ -181,19 +181,53 @@ function renderToday(){
   </div><div>
     <div class="card"><div class="spread"><h2>오늘 먹은 것</h2><button class="btn sm" data-go="food">${ico('plus')}적기</button></div>
       ${macroBars(food, tg, true)}</div>
+    ${routinesCardHtml()}
     ${chlCardHtml()}
     ${streakCardHtml()}
     ${sportTodayCard()}
     ${linkTodayCard()}
     ${roomCard()}
   </div></div>`;
-  bindRoomCard(v); chlLoad();
+  bindRoomCard(v); chlLoad(); bindRoutines(v, plan);
   $('#startBtn',v).onclick = () => startSession(plan);
   $('#warmBtn',v) && ($('#warmBtn',v).onclick = () => warmUp(plan, () => ($('#goBtn')||$('#startBtn')).click()));
   $('#goBtn',v) && ($('#goBtn',v).onclick = () => startGuided(type?plan:{type:'sport', name:tsp.map(k => SPK[k].n).join('·')+' 연습', items:[]}, tsp));
   $('#forceBtn',v) && ($('#forceBtn',v).onclick = () => { const sp=split(), n=weekLogs().filter(l => l.type!=='mob' && l.type!=='sport').length; startSession(buildPlan(sp[n % sp.length])); });
   $('#setupBtn',v).onclick = openSetup;
   bindPlanButtons(v);
+}
+/* ---------- 내 루틴: 자주 하는 동작 묶음 저장(gym.routines [{id,name,items:[k],used,last}]) → 한 번에 시작 ---------- */
+S.routines=LS.get('routines', []);
+const saveRoutines = () => LS.set('routines', S.routines);
+function rtPlan(r){ return {type:'custom', name:r.name, items:r.items.filter(k => EXK[k]).map(k => ({k}))}; }
+function rtMin(r){ return Math.round(r.items.filter(k => EXK[k]).reduce((a,k) => { const e=EXK[k], x=rx(e); return a+(e.u==='min'?x.target:x.sets*(e.u==='sec'?1.2:1.6)+ (x.sets-1)*1.3); }, 0)); }
+function routinesCardHtml(){ const L=[...S.routines].sort((a,b) => (b.last||'').localeCompare(a.last||'') || (b.used||0)-(a.used||0));
+  return `<div class="card rt-card"><div class="spread"><h2>내 루틴 ${tip('자주 하는 동작 묶음을 저장해 두면 한 번에 시작해요. 무게와 횟수는 지난 기록을 보고 저절로 제안해요.')}</h2><button class="btn sm" id="rtNew">${ico('plus')}만들기</button></div>
+    ${L.length?`<div class="list">${L.map(r => `<div class="li rt-li"><div class="grow"><b>${esc(r.name)}</b><small>${r.items.filter(k => EXK[k]).length}동작 · 약 ${rtMin(r)}분${r.used?` · ${r.used}번 함`:''}</small><small class="rt-mv">${r.items.filter(k => EXK[k]).map(k => esc(EXK[k].n)).join(' · ')}</small></div>
+      <button class="btn sm primary" data-rtgo="${r.id}" aria-label="${esc(r.name)} 시작">${ico('play')}</button><button class="btn sm ghost" data-rted="${r.id}" aria-label="${esc(r.name)} 고치기">고치기</button></div>`).join('')}</div>`
+    :`<p class="small muted" style="margin:0 0 10px">자주 하는 동작을 묶어 두면 버튼 하나로 시작해요.</p><div class="row" style="gap:6px"><button class="btn sm" id="rtToday">오늘의 운동 저장</button>${S.logs.some(l => l.type!=='sport'&&(l.items||[]).length)?'<button class="btn sm" id="rtLast">최근 운동 저장</button>':''}</div>`}</div>`; }
+function rtEdit(r0, draft){ const r=draft||{id:r0?r0.id:uid(), name:r0?r0.name:'', items:r0?[...r0.items]:[], used:r0?r0.used:0, last:r0?r0.last:null};
+  openSheet(`<h2>${r0?'루틴 고치기':'루틴 만들기'}</h2><input type="text" id="rtName" maxlength="24" placeholder="예: 월요일 상체" value="${esc(r.name)}" aria-label="루틴 이름">
+    <div class="list rt-ed" style="margin-top:10px">${r.items.length?r.items.map((k,i) => `<div class="li"><span class="pn">${i+1}</span><div class="grow"><b>${esc(EXK[k]?EXK[k].n:k)}</b><small>${EXK[k]?D.GROUPS[EXK[k].g]:''}</small></div><button class="btn sm ghost" data-up="${i}" ${i?'':'disabled'} aria-label="위로">↑</button><button class="btn sm ghost" data-dn="${i}" ${i<r.items.length-1?'':'disabled'} aria-label="아래로">↓</button><button class="btn sm ghost" data-rm="${i}" aria-label="빼기">✕</button></div>`).join(''):'<div class="empty"><b>동작을 더해 주세요</b></div>'}</div>
+    <button class="btn" id="rtAdd" style="margin-top:10px">${ico('plus')}동작 더하기</button>
+    <div class="foot">${r0?'<button class="btn ghost" id="rtDel">지우기</button>':''}<button class="btn ghost" id="rtX">닫기</button><button class="btn primary" id="rtSave">${ico('check')}저장</button></div>`, sh => {
+    const keep = () => { r.name=$('#rtName',sh).value.trim(); };
+    $$('[data-up]',sh).forEach(b => b.onclick = () => { keep(); const i=+b.dataset.up; [r.items[i-1], r.items[i]]=[r.items[i], r.items[i-1]]; rtEdit(r0, r); });
+    $$('[data-dn]',sh).forEach(b => b.onclick = () => { keep(); const i=+b.dataset.dn; [r.items[i+1], r.items[i]]=[r.items[i], r.items[i+1]]; rtEdit(r0, r); });
+    $$('[data-rm]',sh).forEach(b => b.onclick = () => { keep(); r.items.splice(+b.dataset.rm, 1); rtEdit(r0, r); });
+    $('#rtAdd',sh).onclick = () => { keep(); pickMoveSheet(k => { if(!r.items.includes(k)) r.items.push(k); rtEdit(r0, r); }); };
+    $('#rtX',sh).onclick = closeSheet;
+    $('#rtDel',sh) && ($('#rtDel',sh).onclick = e => { if(!confirmInline(e.currentTarget, '정말 지울까요?')) return; S.routines=S.routines.filter(x => x.id!==r.id); saveRoutines(); closeSheet(); renderToday(); toast('루틴을 지웠어요'); });
+    $('#rtSave',sh).onclick = () => { keep(); if(!r.items.length) return toast('동작을 하나 넘게 더해 주세요'); if(!r.name) r.name=`내 루틴 ${S.routines.length+1}`;
+      const i=S.routines.findIndex(x => x.id===r.id); if(i>=0) S.routines[i]=r; else S.routines.push(r); saveRoutines(); closeSheet(); renderToday(); toast('루틴을 저장했어요'); };
+  }); }
+function rtFrom(items, name){ rtEdit(null, {id:uid(), name, items:[...new Set(items.filter(k => EXK[k]))], used:0, last:null}); }
+function bindRoutines(v, plan){
+  $('#rtNew',v) && ($('#rtNew',v).onclick = () => rtEdit(null));
+  $('#rtToday',v) && ($('#rtToday',v).onclick = () => rtFrom(plan.items.map(x => x.k), plan.name||''));
+  $('#rtLast',v) && ($('#rtLast',v).onclick = () => { const l=[...S.logs].reverse().find(l => l.type!=='sport'&&(l.items||[]).length); rtFrom(l.items.map(it => it.k), l.name||''); });
+  $$('[data-rted]',v).forEach(b => b.onclick = () => rtEdit(S.routines.find(r => r.id===b.dataset.rted)));
+  $$('[data-rtgo]',v).forEach(b => b.onclick = () => { const r=S.routines.find(x => x.id===b.dataset.rtgo); if(!r) return; r.used=(r.used||0)+1; r.last=today(); saveRoutines(); startGuided(rtPlan(r), []); });
 }
 function bindPlanButtons(v){
   $$('[data-move]',v).forEach(b => b.onclick = () => openMove(b.dataset.move));
@@ -543,6 +577,37 @@ function moveGrowth(k){
   const pct = (a,b) => b ? Math.round((a-b)/b*100) : null;
   return { L:L.slice(-12), all:L.length, unit, best:mx, last, first, up:pct(last.v, first.v), up4:old?pct(last.v, old.v):null, prs:L.filter(p => p.pr).length };
 }
+/* 동작별 목표: gym.goals {k:{v, unit, set, v0, done}}. 최근 8주 기록의 직선 추세로 언제쯤 닿을지 짐작 */
+S.goals=LS.get('goals', {});
+function goalEta(k, g){ const G=S.goals[k]; if(!G||!g) return null; if(g.best>=G.v) return {done:true};
+  const from=addDays(today(), -56), pts=g.L.filter(p => p.d>=from); if(pts.length<3) return {few:true};
+  const t0=parseYmd(pts[0].d), xs=pts.map(p => (parseYmd(p.d)-t0)/864e5), ys=pts.map(p => p.v), n=xs.length, mx=xs.reduce((a,b) => a+b,0)/n, my=ys.reduce((a,b) => a+b,0)/n;
+  let sxy=0, sxx=0; xs.forEach((x,i) => { sxy+=(x-mx)*(ys[i]-my); sxx+=(x-mx)**2; }); const sl=sxx?sxy/sxx:0;
+  if(sl<=0.005) return {flat:true}; const now=my+sl*((parseYmd(today())-t0)/864e5-mx), days=Math.ceil((G.v-Math.max(now, g.last.v))/sl);
+  if(days>365) return {far:true, perWeek:sl*7}; return {days:Math.max(1, days), date:addDays(today(), Math.max(1, days)), perWeek:sl*7}; }
+function goalCheck(k){ const G=S.goals[k], g=moveGrowth(k); if(!G||G.done||!g||g.best<G.v) return false; G.done=today(); LS.set('goals', S.goals); toast(`🎯 ${EXK[k].n} 목표 ${G.v}${G.unit} 달성!`); try{ gymBadges(); }catch(e){} return true; }
+function goalHtml(k, g){ const G=S.goals[k];
+  if(!G) return `<div class="gl-row"><span class="muted small">목표를 정하면 지금 속도로 언제쯤 닿을지 알려 줘요.</span><label class="mini"><input type="number" inputmode="decimal" id="glV" min="1" step="${g.unit==='kg'?2.5:1}" value="${g.unit==='kg'?Math.ceil(g.best*1.1/2.5)*2.5:Math.ceil(g.best*1.2)}" aria-label="목표"><em>${g.unit}</em></label><button class="btn sm" id="glSet">${ico('check')}목표 정하기</button></div>`;
+  const base=Math.min(G.v0, g.best), pc=Math.max(0, Math.min(100, Math.round((g.best-base)/Math.max(.1, G.v-base)*100))), eta=goalEta(k, g);
+  const d=eta&&eta.date?parseYmd(eta.date):null;
+  const msg=G.done||eta&&eta.done?`${fmtDay(G.done||today())}에 목표를 이뤘어요! 새 목표를 정해 볼까요?`
+    : !eta||eta.few?'최근 8주 기록이 3번 넘게 쌓이면 언제쯤 닿을지 알려 줘요.'
+    : eta.flat?'최근 기록이 제자리예요. 지난번보다 한 번 더, 조금 더 무겁게 해 봐요.'
+    : eta.far?`한 주에 약 ${eta.perWeek.toFixed(1)}${g.unit}씩 늘고 있어요. 1년 넘게 걸릴 것 같아 목표를 나눠 보면 좋아요.`
+    : `지금 속도(주 +${eta.perWeek.toFixed(1)}${g.unit})면 약 <b>${eta.days>=14?Math.round(eta.days/7)+'주':eta.days+'일'} 뒤 · ${d.getMonth()+1}월 ${d.getDate()}일</b>쯤 닿아요.`;
+  return `<div class="gl-box"><div class="spread"><b>🎯 목표 ${G.v}${G.unit}</b><span class="small muted">${g.best}${g.unit} / ${G.v}${G.unit}</span></div>
+    <div class="gl-bar"><i style="width:${pc}%"></i></div><p class="small gl-msg">${msg}</p>
+    <div class="row" style="gap:6px"><button class="btn sm ghost" id="glEdit">목표 바꾸기</button><button class="btn sm ghost" id="glDel">목표 지우기</button></div></div>`; }
+function mountGoal(s, k){ const g=moveGrowth(k); if(!g) return; const box=$('.gr-goal', s); if(!box) return; const draw = () => { box.innerHTML=goalHtml(k, g);
+    $('#glSet',box) && ($('#glSet',box).onclick = () => { const v=+$('#glV',box).value; if(!(v>g.best)){ toast(`지금 최고(${g.best}${g.unit})보다 큰 값을 넣어 주세요`); return; } S.goals[k]={v, unit:g.unit, set:today(), v0:g.best, done:null}; LS.set('goals', S.goals); toast('목표를 정했어요'); draw(); });
+    $('#glEdit',box) && ($('#glEdit',box).onclick = () => { delete S.goals[k]; draw(); });
+    $('#glDel',box) && ($('#glDel',box).onclick = () => { delete S.goals[k]; LS.set('goals', S.goals); toast('목표를 지웠어요'); draw(); }); };
+  goalCheck(k); draw(); }
+function goalsCardHtml(){ const ks=Object.keys(S.goals).filter(k => EXK[k]); if(!ks.length) return ''; ks.forEach(goalCheck);
+  const rows=ks.map(k => { const G=S.goals[k], g=moveGrowth(k), best=g?g.best:0, base=Math.min(G.v0, best), pc=Math.max(0, Math.min(100, Math.round((best-base)/Math.max(.1, G.v-base)*100))), eta=goalEta(k, g);
+    const sub=G.done||eta&&eta.done?'이뤘어요 🎉':eta&&eta.date?`약 ${parseYmd(eta.date).getMonth()+1}/${parseYmd(eta.date).getDate()}쯤`:eta&&eta.flat?'제자리 — 한 번 더!':'기록을 더 쌓아요';
+    return `<button class="li gl-li" data-move="${k}"><div class="grow"><b>${esc(EXK[k].n)} ${G.v}${G.unit}</b><div class="gl-bar sm"><i style="width:${pc}%"></i></div><small>${best}${G.unit} · ${sub}</small></div></button>`; }).join('');
+  return `<div class="card gl-card"><h2>내 목표 ${tip('동작 화면의 성장 그래프 아래에서 정한 목표예요. 최근 8주 기록의 추세로 언제쯤 닿을지 짐작해요.')}</h2><div class="list">${rows}</div></div>`; }
 function growthHtml(k){
   const g=moveGrowth(k); if(!g) return '';
   const e=EXK[k], r=rx(e), L=g.L, W=300, H=96, P=10, mn=Math.min(...L.map(p => p.v)), mx=Math.max(...L.map(p => p.v)), span=(mx-mn)||Math.max(1, mx*.1);
@@ -557,7 +622,7 @@ function growthHtml(k){
   return `<h3>성장 그래프 ${tip(g.unit==='kg'?'운동한 날마다 가장 좋은 세트로 계산한 추정 1회 최대 무게예요. 금색 점은 그때까지의 최고 기록이에요.':'운동한 날마다 한 세트에서 가장 많이 한 '+(g.unit==='초'?'시간':'횟수')+'예요. 금색 점은 그때까지의 최고 기록이에요.')}</h3>
     <div class="gr-card"><div class="gr-top"><b class="gr-now">${g.last.v}<em>${g.unit}</em></b><span class="muted small">${fmtDay(g.last.d)} · ${g.all}번 기록 · 최고 ${g.best}${g.unit} · 신기록 ${g.prs}번</span></div>
     <svg class="gr-svg" viewBox="0 0 ${W} ${H}" preserveAspectRatio="none" role="img" aria-label="${esc(e.n)} 성장 그래프">${area}<polyline class="gr-l" points="${line}"/>${dots}</svg>
-    <div class="gr-row">${chip(g.up4,'4주 전보다')}${g.all>1?chip(g.up,'처음보다'):''}${next?`<span class="gr-next">${next}</span>`:''}</div></div>`;
+    <div class="gr-row">${chip(g.up4,'4주 전보다')}${g.all>1?chip(g.up,'처음보다'):''}${next?`<span class="gr-next">${next}</span>`:''}</div><div class="gr-goal"></div></div>`;
 }
 /* 바벨 원판 계산 + 1RM 퍼센트 표 */
 const BAR_MOVES = new Set('benchbb squatbb deadlift ohp rdl bbrow bbcurl smithsq'.split(' '));
@@ -590,7 +655,7 @@ function openMove(k){
     ${h.length?`<h3>최근 기록</h3><div class="list">${h.map(x => `<div class="li"><div class="grow"><b>${fmtDay(x.date)}</b><small>${x.sets.map(s => (s.kg?s.kg+'kg×':'')+s.reps).join(', ')}</small></div></div>`).join('')}</div>`:''}
     ${e.u==='min'||e.g==='cardio'?`<div class="ivl-pick"><b>${e.u==='min'?'인터벌로 하기':'타바타 4분'}</b><small>${e.u==='min'?`몸 풀기 → 1분 빠르게·2분 천천히 반복 → 마무리, ${r.target}분`:'20초 힘껏 · 10초 쉬기 × 8번, 소리와 진동으로 알려 줘요'}</small><button class="btn sm primary" id="ivGo">${ico('play')}시작</button></div>`:''}
     <div class="foot">${CAM.has(k)&&e.u!=='min'?`<button class="btn primary" id="camGo" data-tip="3D 시범을 보며 같이 하면 카메라로 횟수를 세고 자세를 봐 줘요. 영상은 이 기기 밖으로 나가지 않아요.">${ico('cam')}카메라로 따라 하기</button>`:''}<a class="btn" href="https://www.youtube.com/results?search_query=${encodeURIComponent(e.n+' 자세')}" target="_blank" rel="noopener">${ico('video')}영상으로 보기</a>${S.session?`<button class="btn primary" id="addNow">${ico('plus')}지금 운동에 넣기</button>`:''}<button class="btn ghost" id="mx">닫기</button></div>`, s => {
-    $('#mx',s).onclick=closeSheet; mountDemo(s, k); mountPlate(s);
+    $('#mx',s).onclick=closeSheet; mountDemo(s, k); mountPlate(s); mountGoal(s, k);
     $('#camGo',s) && ($('#camGo',s).onclick = () => { const i=S.session ? S.session.items.findIndex(it => it.k===k && it.sets.some(x => !x.done)) : -1; followMove(k, i>=0?i:null); });
     $('#ivGo',s) && ($('#ivGo',s).onclick = () => { closeSheet(); const tb=e.u!=='min'; openInterval({k, title:tb?`${e.n} 타바타`:`${e.n} 인터벌`, plan:tb?tabataPlan(8):intervalPlan(k, r.target), onDone:sec => logInterval(k, sec, tb?`${e.n} 타바타`:`${e.n} 인터벌`)}); });
     $('#addNow',s) && ($('#addNow',s).onclick = () => { S.session.items.push({k, sets:Array.from({length:r.sets}, () => ({kg:suggestKg(e)||'', reps:r.target, done:false}))}); saveSession(); closeSheet(); renderToday(); toast('운동에 넣었어요'); });
@@ -959,6 +1024,8 @@ function openBody(){ const s=settings;
 const gDays=() => new Set(S.logs.map(l => l.date)).size, gGood=() => S.cam.reduce((a,c) => a+(c.good||0), 0), gVol=() => S.logs.reduce((a,l) => a+(l.vol||0), 0);
 const gHour=f => S.logs.some(l => l.start && f(new Date(l.start).getHours()));
 const GYM_BADGES=[
+  {id:'lvmid', g:'중', n:'중급 근력', d:'근력 수준에서 중급 하나 이상', ok:() => Object.keys(LV_STD).some(k => { const x=lvFor(k); return x&&!x.none&&x.i>=2; })},
+  {id:'goal1', g:'🎯', n:'목표 달성', d:'동작 목표 하나 이루기', ok:() => Object.values(S.goals||{}).some(G => G.done)},
   {id:'first', g:'1', n:'첫 운동', d:'운동을 한 번 마쳐요', ok:() => S.logs.length>0},
   {id:'d10', g:'10', n:'열흘 운동', d:'운동한 날 10일', ok:() => gDays()>=10, p:() => [gDays(), 10]},
   {id:'d30', g:'30', n:'한 달치 땀', d:'운동한 날 30일', ok:() => gDays()>=30, p:() => [gDays(), 30]},
@@ -993,6 +1060,8 @@ function renderRecord(){
     <div class="card"><h2>최근 운동</h2>${S.logs.length?`<div class="list">${S.logs.slice(-8).reverse().map(l => `<button class="li" data-day="${l.date}"><div class="grow"><b>${esc(l.name)}</b><small>${fmtDay(l.date)} · ${l.dur}분 · ${l.type==='sport'?esc(l.sub||''):num(l.vol)+'kg'}</small></div></button>`).join('')}</div>`:'<div class="empty"><b>아직 기록이 없어요</b></div>'}</div>
   </div><div>
     ${lgCardHtml()}
+    ${goalsCardHtml()}
+    ${levelCardHtml()}
     ${weekSetsCardHtml()}
     ${streakCardHtml()}
     ${formCardHtml()}
@@ -1010,6 +1079,7 @@ function renderRecord(){
   $('#mShare',v) && ($('#mShare',v).onclick = () => shareText(monthShareText()));
   $('#mImg',v) && ($('#mImg',v).onclick = monthImage);
   $$('[data-fgo]',v).forEach(b => b.onclick = () => followMove(b.dataset.fgo, null, {}));
+  $$('.gl-card [data-move]',v).forEach(b => b.onclick = () => openMove(b.dataset.move));
   $$('.ws-card [data-move]',v).forEach(b => b.onclick = () => openMove(b.dataset.move));
 }
 const boardKey = k => k==='days' ? `month:${today().slice(0,7)}:days` : `week:${isoWeek(today())}:${k}`;
@@ -1143,6 +1213,30 @@ function recoveryCardHtml(plan){ const f=recovery(), any=Object.values(f).some(v
     <div class="rec-wrap"><figure>${recBody(f,false)}<figcaption>앞</figcaption></figure><figure>${recBody(f,true)}<figcaption>뒤</figcaption></figure>
       <ul class="rec-list">${REC_G.map(g => `<li><i style="background:${recColor(f[g])};opacity:${(.35+f[g]*.65).toFixed(2)}"></i>${D.GROUPS[g]}<b>${f[g]>=.6?'쉬어 가요':f[g]>=.25?'회복 중':'개운해요'}</b></li>`).join('')}</ul></div>
     <p class="small rec-msg">${esc(msg)}</p></div>`; }
+
+/* ---------- 근력 수준: 몸무게 대비 추정 1RM(바벨)·한 세트 최고 횟수(맨몸)를 흔히 쓰는 대략적 기준 5단계와 비교 ---------- */
+const LV_N=['입문','초급','중급','상급','최상급'];
+const LV_STD={ // [남 기준 5개, 여 기준 5개], 바벨은 몸무게 배수, 맨몸은 횟수
+  squatbb:{m:[.75,1.25,1.5,2,2.5], f:[.5,.75,1.1,1.5,1.9]}, benchbb:{m:[.5,.75,1,1.5,1.9], f:[.25,.5,.7,1,1.3]},
+  deadlift:{m:[1,1.5,2,2.5,3], f:[.6,1,1.35,1.75,2.2]}, ohp:{m:[.35,.55,.75,1,1.25], f:[.2,.35,.5,.7,.9]},
+  pushup:{m:[5,15,30,45,60], f:[1,5,15,25,35], reps:true}, pullup:{m:[1,5,10,16,22], f:[0,1,4,8,12], reps:true}};
+function bodyKg(){ const w=S.weights.slice(-1)[0]; return w?w.kg:(+settings.weight||70); }
+function lvFor(k){ const st=LV_STD[k], e=EXK[k]; if(!st||!e) return null; const sx=settings.sex==='f'?'f':'m', th=st[sx], bw=bodyKg();
+  let v=0; if(st.reps){ S.logs.forEach(l => (l.items||[]).forEach(it => { if(it.k!==k) return; it.sets.forEach(x => { if(x.done!==false) v=Math.max(v, +x.reps||0); }); })); }
+  else v=bestE1(k)||0; if(!v) return {k, n:e.n, none:true, reps:!!st.reps};
+  const r=st.reps?v:v/bw; let i=-1; th.forEach((t,j) => { if(r>=t) i=j; });
+  const nxt=th[i+1], prev=i>=0?th[i]:0, frac=nxt==null?1:Math.max(0, Math.min(1, (r-prev)/(nxt-prev)));
+  const need=nxt==null?null:st.reps?Math.ceil(nxt):Math.ceil(nxt*bw/2.5)*2.5;
+  return {k, n:e.n, reps:!!st.reps, v:Math.round(v), r, i, frac, need, bw}; }
+function levelCardHtml(){ const L=Object.keys(LV_STD).map(lvFor).filter(Boolean), have=L.filter(x => !x.none);
+  if(!have.length) return '';
+  const row=x => { if(x.none) return `<div class="lv-row none"><span class="lv-n">${esc(x.n)}</span><span class="small muted">기록이 쌓이면 보여요</span></div>`;
+    const w=Math.min(100, (x.i+1+(x.need==null?0:x.frac))/LV_N.length*100);
+    return `<div class="lv-row"><div class="spread"><span class="lv-n">${esc(x.n)}</span><b class="lv-tag l${Math.max(0,x.i)}">${x.i<0?'시작 단계':LV_N[x.i]}</b></div>
+      <div class="lv-bar">${LV_N.map((_,j) => `<span style="left:${(j+1)/LV_N.length*100}%"></span>`).join('')}<i style="width:${w.toFixed(1)}%"></i></div>
+      <small class="muted">${x.reps?`한 세트 최고 ${x.v}회`:`추정 1회 최대 ${x.v}kg (몸무게 ${x.r.toFixed(2)}배)`}${x.need!=null?` · 다음 ${LV_N[x.i+1]}까지 <b>${x.need}${x.reps?'회':'kg'}</b>`:' · 최상급이에요!'}</small></div>`; };
+  return `<div class="card lv-card"><h2>내 근력 수준 ${tip(`몸무게(${bodyKg()}kg)와 성별 설정으로 흔히 쓰이는 대략적인 기준과 비교했어요. 바벨은 추정 1회 최대 무게가 몸무게의 몇 배인지, 맨몸은 한 세트에 몇 회 했는지로 봐요. 나이·키·경력에 따라 다르니 참고만 하세요.`)}</h2>
+    <div class="lv-scale">${LV_N.map((n,j) => `<span style="left:${(j+1)/LV_N.length*100}%">${n}</span>`).join('')}</div>${L.map(row).join('')}</div>`; }
 
 /* ---------- 이번 주 부위별 세트: 근육마다 주 10~20세트가 알맞다는 흔한 기준과 비교. 주 근육 1세트, 보조 근육 0.5세트 ---------- */
 const WS_G=['chest','back','shoulder','arm','legs','glute','core'], WS_LO=10, WS_HI=20;
@@ -1333,6 +1427,6 @@ function start(){
   NL && NL.onChange(() => { if(S.tab==='today'||S.tab==='link') render(); });
   if('serviceWorker' in navigator && location.protocol==='https:') navigator.serviceWorker.register('sw.js').catch(() => {});
 }
-window.__gym = {weekSets, S, settings, buildPlan, todayType, targets, isoWeek, importCSV, sessionStats, demo:() => coach, go, addDays, weekStart, today, streakInfo, lgState, lgScoreOf, chlMove, chlMine, formTrend, monthImage, recovery, coolDown, finishSession, startSession, phAll, gymBadges, warmPlan, warmUp, openMove, moveGrowth, platesFor, intervalPlan, tabataPlan, openInterval, iv:() => ivState};   // 점검용
+window.__gym = {weekSets, rtPlan, lvFor, goalEta, goalCheck, S, settings, buildPlan, todayType, targets, isoWeek, importCSV, sessionStats, demo:() => coach, go, addDays, weekStart, today, streakInfo, lgState, lgScoreOf, chlMove, chlMine, formTrend, monthImage, recovery, coolDown, finishSession, startSession, phAll, gymBadges, warmPlan, warmUp, openMove, moveGrowth, platesFor, intervalPlan, tabataPlan, openInterval, iv:() => ivState};   // 점검용
 start();
 })();
