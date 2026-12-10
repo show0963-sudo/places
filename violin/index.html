@@ -195,6 +195,10 @@ body.inking #inkBtn{background:var(--accent);color:var(--accent-ink);border-colo
 .chl-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin:0 0 12px}@media (max-width:860px){.chl-grid{grid-template-columns:1fr}}
 .chl .ttl{font-size:17px;font-weight:700;margin:2px 0 4px}.chl .sub{margin:0 0 10px}.chl ol{margin:8px 0 0;padding-left:20px}.chl ol li{margin:2px 0}.chl .me{color:var(--accent);font-weight:700}
 .chl .dday{font-variant-numeric:tabular-nums}
+.wg-card{margin:0 0 12px}.wg-row{display:flex;align-items:center;gap:12px;padding:10px 0;border-top:1px solid var(--line-1)}.wg-row:first-of-type{border-top:0}
+.wg-ic{width:30px;height:30px;border-radius:50%;display:grid;place-items:center;background:var(--bg-s2);font-size:13px;font-weight:800;flex:none;color:var(--sub)}.wg-row.ok .wg-ic{background:var(--ok);color:#fff}
+.wg-row .grow{flex:1;min-width:0}.card-head+.wg-row{border-top:0}.wg-row .name{font-size:14px;font-weight:600}.wg-row .goalbar{height:6px;margin-top:6px}.wg-row.ok .goalbar i{background:var(--ok)}.wg-row .meta{font-size:12px;color:var(--sub);margin-top:3px}
+.wg-done{font-size:12px;font-weight:700;color:var(--ok)}
 .pl-card,.mr-card{margin-bottom:12px}
 .rc-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:10px}.rc-item{padding:12px;border-radius:14px;background:rgba(120,120,128,.08);display:grid;gap:4px;min-width:0}
 .rc-item .t{font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.rc-item .m{display:flex;gap:6px;align-items:center;flex-wrap:wrap}.rc-item audio{width:100%;height:32px;margin-top:4px}.rc-item .sc{margin-left:auto;font-weight:800;font-variant-numeric:tabular-nums}.pl-tiers{display:flex;gap:4px;margin:10px 0 0}.pl-tiers span{flex:1;text-align:center;font-size:12px;padding:6px 0;border-radius:10px;background:rgba(120,120,128,.14);color:var(--sub)}.pl-tiers span.on{background:var(--accent);color:var(--accent-ink,#fff);font-weight:700}
@@ -558,6 +562,7 @@ body:not(.inst-piano) .fx-piano{display:none}body:not(.inst-fret) .fx-fret{displ
     <div id="flowSlot"></div>
     <div class="row flow-act"><button id="flowGo" class="primary">시작</button><button id="flowEnd" class="link" style="display:none">그만하기</button></div>
   </div>
+  <div class="card wg-card" id="wgCard"></div>
   <div class="chl-grid">
     <div class="card chl" id="chlCard"><div class="card-head"><h2>이번 주 도전곡</h2><span class="hint dday" id="chlD"></span></div><div id="chlBody" class="hint">불러오는 중…</div></div>
     <div class="card chl" id="rlyCard"><div class="card-head"><h2>이번 주 릴레이 합주</h2><span class="hint" id="rlyD"></span></div><div id="rlyBody" class="hint">불러오는 중…</div></div>
@@ -2852,6 +2857,29 @@ $$('#subtabs button').forEach(b=>b.onclick=()=>switchTab(b.dataset.sub));
 $$('[data-go]').forEach(b=>b.onclick=()=>switchTab(b.dataset.go));
 $('#hmGo').onclick=()=>FLOW.on?flowGo(FLOW.i):flowNext();
 /* ---------- 홈: 오늘 연습, 할 일, 최근 기록, 내 랭킹 ---------- */
+/* ---------- 이번 주 내 목표: 월요일마다 지난 기록으로 세 가지(연습한 날·연습 시간·구간 점수)를 짜 주고, 채우면 누크 포인트 ---------- */
+function wgPlan(wk){const ds=plWeekDays(-1),ks=ds.map(d=>todayKey(d)),pd=ks.filter(k=>(practiceLog[k]||0)>=60).length,pm=Math.round(ks.reduce((a,k)=>a+(practiceLog[k]||0),0)/60);
+  const g=[{id:'days',kind:'days',target:Math.min(7,Math.max(3,pd+1))},{id:'min',kind:'min',target:Math.min(600,Math.max(60,Math.round(pm*1.1/10)*10))}];
+  const since=Date.now()-30*864e5,best={};for(const t of takes){if(t.t<since||t.wait)continue;const k=t.pid+'|'+t.sm+'|'+t.em;if(!best[k]||t.score>best[k].score)best[k]=t}
+  const c=Object.values(best).filter(t=>t.score<95).sort((a,b)=>b.t-a.t)[0];
+  if(c)g.push({id:'score',kind:'score',pid:c.pid,pname:c.pname,sm:c.sm,em:c.em,from:c.score,target:Math.min(100,Math.ceil((c.score+5)/5)*5)});else g.push({id:'takes',kind:'takes',target:5});
+  return{wk,goals:g,claimed:{},bonus:false}}
+function wgState(){const wk=plIso(new Date());let s=LS.get('wgoals',null);if(!s||s.wk!==wk){s=wgPlan(wk);LS.set('wgoals',s)}return s}
+function wgProg(g){const ds=plWeekDays(0),ks=ds.map(d=>todayKey(d)),t0=ds[0].getTime(),T=takes.filter(t=>t.t>=t0);
+  if(g.kind==='days')return ks.filter(k=>(practiceLog[k]||0)>=60).length;if(g.kind==='min')return Math.round(ks.reduce((a,k)=>a+(practiceLog[k]||0),0)/60);
+  if(g.kind==='takes')return T.length;return Math.max(0,...T.filter(t=>t.pid===g.pid&&t.sm===g.sm&&t.em===g.em).map(t=>t.score))}
+function wgLabel(g){return g.kind==='days'?`${g.target}일 연습하기`:g.kind==='min'?`${g.target}분 연습하기`:g.kind==='takes'?`채점 연주 ${g.target}판`:`${g.pname||'곡'} ${g.sm+1}~${g.em+1}마디 ${g.target}점 넘기기`}
+function renderGoals(){const box=$('#wgCard');if(!box)return;const s=wgState();let got=0;
+  const rows=s.goals.map(g=>{const v=wgProg(g),ok=v>=g.target;if(ok&&!s.claimed[g.id]){s.claimed[g.id]=1;nookAddPoints(10);got+=10}
+    const unit=g.kind==='days'?'일':g.kind==='min'?'분':g.kind==='takes'?'판':'점';
+    return`<div class="wg-row${ok?' ok':''}"><span class="wg-ic">${ok?'✓':g.kind==='days'?'일':g.kind==='min'?'분':g.kind==='takes'?'판':'점'}</span><div class="grow"><div class="name">${esc(wgLabel(g))}</div><div class="goalbar"><i style="width:${Math.min(100,v/g.target*100)}%"></i></div><div class="meta">${ok?'채웠어요 · 포인트 +10':g.kind==='score'&&!v?'이번 주에는 아직 안 쳤어요':`${v}${unit} / ${g.target}${unit}`}${g.kind==='score'&&!ok?` · 지난 최고 ${g.from}점`:''}</div></div>${g.kind==='score'&&!ok?`<button data-wgo="1">연습</button>`:''}</div>`}).join('');
+  const all=s.goals.every(g=>s.claimed[g.id]);if(all&&!s.bonus){s.bonus=true;nookAddPoints(20);got+=20;LS.set('wgWeeks',LS.get('wgWeeks',0)+1)}
+  LS.set('wgoals',s);if(got)toast(all&&got>=20?`이번 주 목표를 모두 채웠어요! 누크 포인트 +${got}`:`목표를 채웠어요! 누크 포인트 +${got}`,3500);
+  const wks=LS.get('wgWeeks',0),left=7-((new Date().getDay()+6)%7);
+  box.innerHTML=`<div class="card-head"><h2>이번 주 내 목표</h2><span class="hint">${all?'<span class="wg-done">모두 채웠어요 · 보너스 +20</span>':`${left}일 남음`}${wks?` · 완주 ${wks}주`:''}</span></div>${rows}`;
+  const b=box.querySelector('[data-wgo]');if(b)b.onclick=async()=>{const g=s.goals.find(x=>x.kind==='score');ensureAudio();
+    if(!piece||piece.id!==g.pid){const r=await DB.get('scores',g.pid);if(!r){toast('악보함에서 지운 곡이에요');return}await openPiece(r)}
+    switchTab('practice');$('#secStart').value=g.sm+1;$('#secEnd').value=g.em+1;onSectionChange()}}
 function renderHome(){renderWeek();const tk=todayKey(),min=Math.round((practiceLog[tk]||0)/60),goal=settings.goalMin||30;
   $('#hmDate').textContent=new Date().toLocaleDateString('ko-KR',{timeZone:'Asia/Seoul',month:'long',day:'numeric',weekday:'long'})+', 오늘 연습';
   $('#hmMin').textContent=min;$('#hmGoal').textContent=` / 목표 ${goal}분`;$('#hmFill').style.width=Math.min(100,min/goal*100)+'%';
@@ -2864,7 +2892,7 @@ function renderHome(){renderWeek();const tk=todayKey(),min=Math.round((practiceL
   const last=takes.slice(-5).reverse();
   $('#hmTakes').innerHTML=last.length?`<table class="rank"><thead><tr><th>곡</th><th class="hide-s">구간</th><th class="num">점수</th><th class="hide-s">날짜</th></tr></thead><tbody>${last.map(t=>`<tr><td>${esc(t.pname)}</td><td class="hide-s">${t.sm+1}~${t.em+1}마디</td><td class="num">${t.score}</td><td class="hide-s">${kst(t.t)}</td></tr>`).join('')}</tbody></table>`
     :'<div class="empty">아직 채점 기록이 없어요.<br><span class="hint">녹음·채점을 켜고 한 판 쳐 보세요.</span></div>';
-  renderHomeRank();renderChl()}
+  renderHomeRank();renderChl();try{renderGoals()}catch(e){console.warn('goals',e)}}
 async function renderHomeRank(){const box=$('#hmRank');
   if(!sbOn()){box.innerHTML='<div class="empty">랭킹 서버를 준비하고 있어요</div>';return}
   const u=await sbUser();if(!u){box.innerHTML='<div class="empty">로그인하면 내 기록과 순위가 여기 보여요<br><button id="hmLogin" style="margin-top:10px">구글로 로그인하기</button></div>';$('#hmLogin').onclick=sbLogin;return}
