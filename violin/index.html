@@ -609,6 +609,8 @@ body:not(.inst-piano) .fx-piano{display:none}body:not(.inst-fret) .fx-fret{displ
 .ew-row{display:flex;align-items:center;gap:10px;padding:9px 0;border-top:1px solid var(--line)}.ew-row:first-of-type{border-top:0}.ew-row .grow{flex:1;min-width:0}.ew-row .q{font-size:12px;color:var(--sub)}.ew-row .w{font-weight:700}
 .ew-pct{font-weight:800;font-variant-numeric:tabular-nums;min-width:44px;text-align:right}.ew-pct.bad{color:#FF453A}.ew-pct.mid{color:#FF9F0A}.ew-row button{flex:none}
 .cdq-h{font-size:12px;font-weight:700;color:var(--sub);margin:10px 0 6px}.cdq{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:8px}.cdq button{min-height:30px;padding:0 10px;border-radius:999px;border:1px solid var(--line);background:rgba(120,120,128,.14);color:inherit;font:inherit;font-size:13px;font-weight:600;cursor:pointer}.cdq button small{font-weight:500;opacity:.75}
+.pr-go{flex:none;width:36px;height:36px;border-radius:50%;border:1px solid var(--line);background:rgba(0,122,255,.16);color:inherit;font-size:14px;cursor:pointer}
+.pr-line{margin-top:8px;padding:10px 12px;border-radius:14px;background:rgba(0,122,255,.12);display:flex;flex-wrap:wrap;align-items:center;gap:4px 10px}.pr-line b{flex:1;min-width:0}.pr-line span{font-variant-numeric:tabular-nums;font-weight:700}.pr-line .lf-bar{flex-basis:100%;margin-top:4px}
 .im-bar{display:flex;height:12px;border-radius:6px;overflow:hidden;background:rgba(120,120,128,.15);margin-top:10px}.im-bar i{display:block;height:100%}.im-bar .ct{background:#34C759}.im-bar .sc{background:#0A84FF}.im-bar .out{background:#FF9500}
 .iv-ans button.ok{background:rgba(52,199,89,.22)!important}.iv-ans button.no{background:rgba(255,59,48,.2)!important}
 .rhy-play{margin:4px 0 10px;padding:14px;border:1px solid var(--line);border-radius:16px;background:var(--bg)}
@@ -1536,6 +1538,7 @@ body:not(.inst-piano) .fx-piano{display:none}body:not(.inst-fret) .fx-fret{displ
       <div class="list" id="routine"></div>
       <h3>오늘 할 일</h3>
       <div class="list" id="todayList"></div>
+      <div class="pr-line" id="prLine" hidden></div>
     </div>
     <div class="card">
       <h2>최근 2주</h2>
@@ -5590,6 +5593,19 @@ document.addEventListener('click',e=>{const g=e.target.closest('[data-plgo]');if
   if(e.target.closest('[data-plfoldall]')){const F={};plCards().forEach(c=>{if(c.id)F[c.id]=1});settings.planFold=F;saveSettings();plNav();toast('제목을 누르면 다시 펼쳐요');return}
   const h=e.target.closest('#tab-plan .card.pl-can h2.pl-h');if(h&&!e.target.closest('button,a,input,select')){const c=h.closest('.card');plFold(c.id,!c.classList.contains('pl-fold'))}});
 window.__pl={plNav,plFold,plGo};
+/* ---------- 오늘 할 일 타이머: 계획 옆 ▶을 누르면 연습 타이머를 켜고 그 계획 분만큼 재요. 다 되면 종소리·체크하고 다음 남은 계획으로 이어 가요 */
+var PLR={id:null,start:0,min:0,iv:0};
+function plrChime(){try{const a=ensureAudio(),t=a.currentTime;[784,988,1175].forEach((f,i)=>{const o=a.createOscillator(),g=a.createGain();o.type='sine';o.frequency.value=f;g.gain.setValueAtTime(.0001,t+i*.18);g.gain.exponentialRampToValueAtTime(.3,t+i*.18+.02);g.gain.exponentialRampToValueAtTime(.0001,t+i*.18+.6);o.connect(g).connect(a.destination);o.start(t+i*.18);o.stop(t+i*.18+.65)})}catch(e){}try{navigator.vibrate&&navigator.vibrate([120,80,120])}catch(e){}}
+function plrToday(){const dow=new Date().getDay(),done=planDone[todayKey()]||{};return plans.filter(p=>p.days.includes(dow)&&!done[p.id])}
+function plrStop(msg){clearInterval(PLR.iv);PLR.id=null;const l=$('#prLine');if(l)l.hidden=true;if(msg)toast(msg);try{renderPlan()}catch(e){}}
+function plrStart(id){if(PLR.id===id)return plrStop('계획 타이머를 멈췄어요. 연습 타이머는 계속 돌아요');const p=plans.find(x=>x.id===id);if(!p)return;
+  if(!timer.on)$('#timerBtn').click();clearInterval(PLR.iv);Object.assign(PLR,{id,start:Date.now(),min:Math.max(1,+p.min||10)});PLR.iv=setInterval(plrTick,1000);plrTick();try{renderPlan()}catch(e){}}
+function plrTick(){const l=$('#prLine'),p=plans.find(x=>x.id===PLR.id);if(!p||!timer.on)return plrStop();const el=Math.floor((Date.now()-PLR.start)/1000),tot=PLR.min*60,left=Math.max(0,tot-el);
+  if(l){l.hidden=false;l.innerHTML=`<b>${esc(p.text)}</b><span>${Math.floor(left/60)}:${String(left%60).padStart(2,'0')} 남음</span><div class="lf-bar"><i style="width:${Math.min(100,el/tot*100).toFixed(1)}%"></i></div>`}
+  if(left>0)return;plrChime();const tk=todayKey(),d=planDone[tk]||(planDone[tk]={});d[p.id]=true;LS.set('planDone',planDone);LS.set('prN',(LS.get('prN',0)||0)+1);
+  const nx=plrToday()[0];if(nx){toast(`'${p.text}' ${PLR.min}분 끝! 이어서 '${nx.text}' ${nx.min}분`,4000);Object.assign(PLR,{id:nx.id,start:Date.now(),min:Math.max(1,+nx.min||10)});try{renderPlan()}catch(e){}}
+  else plrStop(`'${p.text}' 끝! 오늘 계획을 모두 마쳤어요 🎉`)}
+window.__pr={PLR,plrStart,plrStop};
 function renderPlan(){
   try{renderAdh()}catch(e){console.warn('adh',e)}
   try{renderLife()}catch(e){console.warn('life',e)}
@@ -5599,7 +5615,8 @@ function renderPlan(){
   const tk=todayKey(),min=Math.round((practiceLog[tk]||0)/60);$('#todayMin').textContent=min+'분';$('#goalMin').value=settings.goalMin;
   $('#goalFill').style.width=Math.min(100,min/settings.goalMin*100)+'%';$('#streak').textContent=streakDays();
   const dow=new Date().getDay(),done=planDone[tk]||{};const today=plans.filter(p=>p.days.includes(dow));
-  $('#todayList').innerHTML=today.length?today.map(p=>`<label class="item"><input type="checkbox" data-pd="${p.id}" ${done[p.id]?'checked':''}><div class="grow"><div class="name" style="${done[p.id]?'text-decoration:line-through;opacity:.6':''}">${esc(p.text)}</div><div class="meta">${p.min}분</div></div></label>`).join(''):'<div class="hint">오늘 계획이 없어요. 아래 주간 계획에 추가하세요.</div>';
+  $('#todayList').innerHTML=today.length?today.map(p=>`<label class="item"><input type="checkbox" data-pd="${p.id}" ${done[p.id]?'checked':''}><div class="grow"><div class="name" style="${done[p.id]?'text-decoration:line-through;opacity:.6':''}">${esc(p.text)}</div><div class="meta">${p.min}분</div></div>${done[p.id]?'':`<button class="pr-go" data-prun="${p.id}" aria-label="${esc(p.text)} ${p.min}분 타이머" title="${p.min}분 타이머로 하기">${PLR&&PLR.id===p.id?'⏸':'▶'}</button>`}</label>`).join(''):'<div class="hint">오늘 계획이 없어요. 아래 주간 계획에 추가하세요.</div>';
+  $$('[data-prun]').forEach(b=>b.onclick=e=>{e.preventDefault();e.stopPropagation();plrStart(b.dataset.prun)});
   $$('[data-pd]').forEach(c=>c.onchange=()=>{const d=planDone[tk]||(planDone[tk]={});d[c.dataset.pd]=c.checked;LS.set('planDone',planDone);renderPlan()});
   $('#planList').innerHTML=plans.length?plans.map(p=>`<div class="item"><div class="grow"><div class="name">${esc(p.text)}</div><div class="meta">${p.min}분 · ${p.days.map(d=>DAYS[d]).join(' ')}</div></div><button data-pdel="${p.id}">삭제</button></div>`).join(''):'<div class="hint">예) 월~금 "개방현 롱톤 5분", "G장조 음계 10분", 화·목 "미뉴에트 약점 반복 15분"</div>';
   $$('[data-pdel]').forEach(b=>b.onclick=()=>{plans=plans.filter(p=>p.id!==b.dataset.pdel);LS.set('plans',plans);renderPlan()});
