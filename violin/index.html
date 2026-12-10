@@ -3038,8 +3038,13 @@ function renderCoach(){
   html+=recs.map((r,i)=>`<div class="rec"><b>${r.t}</b><div class="why">${r.why}</div><ul>${r.ex.map(e=>`<li>${e}</li>`).join('')}</ul><div class="row">${r.act.map(a=>`<button data-act="${a[0]}">${a[1]}</button>`).join('')}</div></div>`).join('');
   // 곡별 약점 마디
   if(piece&&mStats[piece.id]){const ms=mStats[piece.id];const w=Object.entries(ms).filter(([,v])=>v[0]>=2).map(([m,v])=>[+m,v[1]/v[0]]).sort((a,b)=>b[1]-a[1]).slice(0,8);
-    if(w.length)html+=`<div class="card" style="margin-top:12px"><h2>${esc(piece.name)}: 약한 마디</h2><div class="heat">${w.map(([m,r])=>`<div style="background:${r>=0.5?'#d93636':r>=0.3?'#e08a00':'#8fb339'}" title="${Math.round(r*100)}%">${m+1}</div>`).join('')}</div><div class="row" style="margin-top:10px"><button data-act="weak" class="primary">약점 반복 시작</button></div></div>`}
+    if(w.length)html+=`<div class="card" style="margin-top:12px"><h2>${esc(piece.name)}: 약한 마디</h2><div class="heat">${w.map(([m,r])=>`<div data-wkm="${m+1}" style="background:${r>=0.5?'#d93636':r>=0.3?'#e08a00':'#8fb339'};cursor:pointer" title="${Math.round(r*100)}% · 눌러서 이 마디에 메모">${m+1}</div>`).join('')}</div><div class="row" style="margin-top:10px"><button data-act="weak" class="primary">약점 반복 시작</button></div>
+      <div class="row wk-pn" style="margin-top:10px"><span class="hint">📝 고칠 점 적기</span><select id="wkPnM" aria-label="마디">${w.map(([m])=>`<option value="${m+1}">${m+1}마디</option>`).join('')}</select><input type="text" id="wkPnT" maxlength="60" placeholder="예: 3번 손가락 낮음" style="flex:1;min-width:130px" aria-label="이 마디 메모"><button id="wkPnAdd">곡 메모에 넣기</button></div></div>`}
   box.innerHTML=html;
+  if($('#wkPnAdd',box)){$$('[data-wkm]',box).forEach(c=>c.onclick=()=>{$('#wkPnM',box).value=c.dataset.wkm;$('#wkPnT',box).focus()});
+    const add=()=>{const t=$('#wkPnT',box).value.trim(),m=+$('#wkPnM',box).value;if(!t||!piece)return;const L=pnList(piece.id);if(L.length>=40){toast('곡마다 40개까지 적을 수 있어요');return}
+      L.push({id:'n'+Date.now().toString(36)+Math.random().toString(36).slice(2,5),t:t.slice(0,60),m,done:false,at:Date.now()});pnSave(piece.id,L);$('#wkPnT',box).value='';try{pnRender()}catch(e){}toast(`${m}마디 메모를 넣었어요. 연주 전에 알려 드려요`)};
+    $('#wkPnAdd',box).onclick=add;$('#wkPnT',box).addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();add()}})}
   $$('#coachBody [data-act]').forEach(b=>b.onclick=()=>{const a=b.dataset.act;
     if(['scale','arp','long','scale1'].includes(a))openExercise(a);
     else if(a==='weak'){switchTab('practice');setMode('weak')}
