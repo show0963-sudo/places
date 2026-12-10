@@ -997,7 +997,7 @@ body:not(.inst-piano) .fx-piano{display:none}body:not(.inst-fret) .fx-fret{displ
       <div class="im-next" id="imNext"></div>
       <div class="im-dots" id="imDots"></div>
     </div>
-    <div class="row"><select id="imKey" aria-label="조"><optgroup label="장조"><option value="7">G 장조</option><option value="2">D 장조</option><option value="0">C 장조</option><option value="9">A 장조</option><option value="5">F 장조</option></optgroup><optgroup label="단조"><option value="9m">A 단조</option><option value="4m">E 단조</option><option value="2m">D 단조</option><option value="7m">G 단조</option></optgroup></select><select id="imProg" aria-label="진행"></select><select id="imMode" aria-label="방식"><option value="free">자유 연주</option><option value="call">주고받기</option></select><select id="imBpm" aria-label="빠르기"><option value="72">느리게 72</option><option value="88" selected>보통 88</option><option value="104">빠르게 104</option></select><button id="imBtn" class="primary">시작</button><span id="imInfo" class="hint"></span></div>
+    <div class="row"><select id="imKey" aria-label="조"><optgroup label="장조"><option value="7">G 장조</option><option value="2">D 장조</option><option value="0">C 장조</option><option value="9">A 장조</option><option value="5">F 장조</option></optgroup><optgroup label="단조"><option value="9m">A 단조</option><option value="4m">E 단조</option><option value="2m">D 단조</option><option value="7m">G 단조</option></optgroup></select><select id="imProg" aria-label="진행"></select><select id="imMode" aria-label="방식"><option value="free">자유 연주</option><option value="call">주고받기</option></select><select id="imBpm" aria-label="빠르기"><option value="72">느리게 72</option><option value="88" selected>보통 88</option><option value="104">빠르게 104</option></select><select id="imLen" aria-label="길이"><option value="8">8마디</option><option value="16" selected>16마디</option><option value="32">32마디</option></select><button id="imBtn" class="primary">시작</button><span id="imInfo" class="hint"></span></div>
     <div id="imRes"></div>
     <div class="tiles" id="imStats" style="margin-top:10px"></div>
   </div>
@@ -4110,7 +4110,7 @@ function imLoop(){if(!IM.on)return;IM.raf=requestAnimationFrame(imLoop);const a=
     if(IM.stab>=.15&&m!==IM.lastM){IM.lastM=m;const c=imClass(m,bar);IM.notes.push({m,c,bar,g:Math.floor(bar/2)});const d=document.createElement('span');d.className='im-d '+c;d.textContent=NN[((m%12)+12)%12];const box=$('#imDots');box.appendChild(d);while(box.children.length>24)box.firstChild.remove()}}
   else{IM.stab=0;IM.stM=null;IM.lastM=null}}
 function imScore(){const n=IM.notes.length;if(!n)return {sc:0,ct:0,scn:0,out:0,n:0,uniq:0};const ct=IM.notes.filter(x=>x.c==='ct').length,scn=IM.notes.filter(x=>x.c==='sc').length,out=n-ct-scn,uniq=new Set(IM.notes.map(x=>((x.m%12)+12)%12)).size;
-  const base=(ct+scn*.6)/n*100,vari=Math.min(10,Math.max(0,uniq-3)*2),few=n<12?(12-n)*3:0;return {sc:Math.max(0,Math.min(100,Math.round(base*.9+vari-few))),ct,scn,out,n,uniq}}
+  const base=(ct+scn*.6)/n*100,vari=Math.min(10,Math.max(0,uniq-3)*2),fm=Math.round(12*(IM.bars||16)/16),few=n<fm?(fm-n)*3*12/fm:0;return {sc:Math.max(0,Math.min(100,Math.round(base*.9+vari-few))),ct,scn,out,n,uniq}}
 function imCallScore(){const out=[];Object.keys(IM.calls||{}).map(Number).forEach(g=>{const c=IM.calls[g],ns=IM.notes.filter(n=>n.g===g+1);if(!ns.length){out.push({g,sc:0,n:0});return}
     const inS=ns.filter(n=>n.c!=='out').length/ns.length,last=ns[ns.length-1].c,endS=last==='ct'?1:last==='sc'?.5:0,cnt=1-Math.min(1,Math.abs(ns.length-c.length)/c.length);
     out.push({g,sc:Math.round(inS*50+endS*25+cnt*25),n:ns.length,end:last,c:c.length})});return out}
@@ -4152,12 +4152,12 @@ function imStop(){IM.on=false;cancelAnimationFrame(IM.raf);imRecStop(false);imRe
 function imShow(){const h=LS.get('impro',{best:0,hist:[]});$('#imCard').hidden=!imOk();if(!h.hist.length){$('#imStats').innerHTML='';$('#imSum').textContent='';return}const l=h.hist[0];$('#imSum').textContent=`최고 ${h.best}점`;
   $('#imStats').innerHTML=`<div class="tile"><b>${l.sc}점</b><span>지난 결과 · ${NN[l.key]}${l.minor?'m':''} ${IM_PROG[l.prog]?IM_PROG[l.prog].map(d=>imRN(!!l.minor)[d]).join('–'):''}</span></div><div class="tile"><b>${h.best}점</b><span>내 최고</span></div><div class="tile"><b>${h.hist.length}번</b><span>${h.hist.slice(0,6).reverse().map(x=>x.sc).join(' → ')}</span></div>`}
 $('#imBtn').onclick=async()=>{if(IM.on){imStop();return}imReplayStop();if(!imOk())return;if(!(await ensureMic()))return;const a=ensureAudio();
-  const kv=String($('#imKey').value);settings.imMode=$('#imMode').value;Object.assign(IM,{on:true,mode:settings.imMode,calls:{},key:parseInt(kv),minor:kv.endsWith('m'),prog:$('#imProg').value,beat:60/+$('#imBpm').value,cur:-1,notes:[],lastM:null,stab:0,stM:null});IM.t0=a.currentTime+4*IM.beat+.2;
-  settings.imKey=kv;settings.imProg=IM.prog;saveSettings();$('#imDots').innerHTML='';$('#imRes').innerHTML='';$('#imKeyName').textContent=NN[IM.key]+(IM.minor?' 단조':' 장조');$('#imChord').textContent='준비';$('#imTones').textContent='4박 뒤 시작해요';$('#imNext').textContent='';
+  const kv=String($('#imKey').value);settings.imMode=$('#imMode').value;Object.assign(IM,{on:true,mode:settings.imMode,calls:{},key:parseInt(kv),minor:kv.endsWith('m'),prog:$('#imProg').value,beat:60/+$('#imBpm').value,bars:+$('#imLen').value||16,cur:-1,notes:[],lastM:null,stab:0,stM:null});IM.t0=a.currentTime+4*IM.beat+.2;
+  settings.imKey=kv;settings.imProg=IM.prog;settings.imLen=IM.bars;saveSettings();$('#imDots').innerHTML='';$('#imRes').innerHTML='';$('#imKeyName').textContent=NN[IM.key]+(IM.minor?' 단조':' 장조');$('#imChord').textContent='준비';$('#imTones').textContent='4박 뒤 시작해요';$('#imNext').textContent='';
   $('#imPlay').hidden=false;$('#imBtn').textContent='■ 그만하기';$('#imInfo').textContent='';imSchedule();imRecStart();
   for(let k=0;k<4;k++){const o=a.createOscillator(),g=a.createGain(),t=IM.t0-(4-k)*IM.beat;o.type='square';o.frequency.value=k===0?1600:1100;g.gain.setValueAtTime(.03,t);g.gain.exponentialRampToValueAtTime(.0001,t+.05);o.connect(g);g.connect(a.destination);o.start(t);o.stop(t+.06);IM.nodes.push(o)}
   imLoop()};
-setTimeout(()=>{if(settings.imKey!=null)$('#imKey').value=String(settings.imKey);imProgOpts();if(settings.imProg&&IM_PROG[settings.imProg])$('#imProg').value=settings.imProg;imProgOpts();imShow()},0);
+setTimeout(()=>{if(settings.imKey!=null)$('#imKey').value=String(settings.imKey);imProgOpts();if(settings.imProg&&IM_PROG[settings.imProg])$('#imProg').value=settings.imProg;if(settings.imLen)$('#imLen').value=String(settings.imLen);imProgOpts();imShow()},0);
 $('#imKey').addEventListener('change',imProgOpts);setTimeout(()=>{if(settings.imMode)$('#imMode').value=settings.imMode},0);
 $('#instSel')&&$('#instSel').addEventListener('change',()=>setTimeout(()=>{if(IM.on&&!imOk())imStop();imShow()},60));
 /* ---------- 레가토 이음: 고른 줄 위 0,2,4,5,7,5,4,2반음 8음을 한 박씩 이어서. 끊김(소리 꺼진 비율)·음마다 크기 차이(dB 표준편차)·바뀜 때 흔들림. vp.lg {best,hist[{t,sc,bpm,str,gap,db,jit,miss}],days} ---------- */
@@ -5246,6 +5246,7 @@ const SK_EAR=[SK[0],SK[1],SK[2],
   SK[3],
   {k:'echo',n:'선율 따라',tab:'tuner',el:'#ecCard',f:()=>skMax('echo'),t:()=>skLast('echo')},
   {k:'rmem',n:'음 기억',tab:'tuner',el:'#rmCard',f:()=>skMax('rmem'),t:()=>skLast('rmem')},
+  {k:'earMm',n:'장조·단조',sn:'장·단조',tab:'tuner',el:'#mmBtn',f:()=>skW('earMm',{hard:1,mid:.85,easy:.7},.7),t:()=>skLast('earMm')},
   {k:'impro',n:'즉흥 연주',sn:'즉흥',tab:'tuner',el:'#imCard',f:()=>skMax('impro'),t:()=>skLast('impro')}];
 function skList(){const v=settings.skView;return v==='tech'?SK_TECH.filter(x=>{try{return !x.ok||x.ok()}catch(e){return true}}):v==='ear'?SK_EAR:SK}
 /* ---------- 오늘의 연습 3가지: 기초·소리기술·듣기 지도에서 하나씩(안 해 봄→낮은 점수→오래됨), 하루 동안 고정. 셋 다 하면 누크 포인트 +10·연속 일수. vp.d3 {d,ks[],done,streak,last,best} ---------- */
@@ -5346,7 +5347,7 @@ const VP_BADGES=[
   {id:'rd100',g:'♫',n:'리듬 받아쓰기 달인',d:'리듬 받아쓰기 중급 100점',ok:()=>((LS.get('rdict',{}).best)||{}).mid>=100},
   {id:'md100',g:'✎',n:'귀로 쓰는 악보',d:'선율 받아쓰기 5음 100점',ok:()=>((LS.get('mdict',{}).best)||{})['5']>=100},
   {id:'cp100',g:'Ⅳ',n:'흐름을 듣는 귀',d:'화음 진행 듣기 중급 100점',ok:()=>((LS.get('cprog',{}).best)||{}).mid>=100},
-  {id:'ear9',g:'👂',n:'열린 귀',d:'듣기·받아쓰기 지도 9칸 모두 해 보기',ok:()=>{try{return SK_EAR.every(x=>x.f()!=null)}catch(e){return false}}},
+  {id:'ear9',g:'👂',n:'열린 귀',d:'듣기·받아쓰기 지도 모든 칸 해 보기',ok:()=>{try{return SK_EAR.every(x=>x.f()!=null)}catch(e){return false}}},
   {id:'dur90',g:'♪',n:'딱 맞게 끊기',d:'음 길이 지키기 90점',ok:()=>LS.get('dur',{}).best>=90},
   {id:'d3s7',g:'③',n:'꾸준한 3가지',d:'오늘의 연습 3가지 7일 연속',ok:()=>(LS.get('d3',{}).best||0)>=7},
   {id:'hm90',g:'◎',n:'맑은 배음',d:'자연 하모닉스 평균 90점',ok:()=>Math.max(0,...Object.values(LS.get('harm',{}).best||{}))>=90},
