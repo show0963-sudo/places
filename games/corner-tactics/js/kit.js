@@ -220,6 +220,27 @@ const B = {
   ribbons: (k) => { const g = new THREE.Group(); const a = M(k.c || 0xb89cff), b = M(k.c2 || 0x9fe8ff); a.side = b.side = THREE.DoubleSide; const parts = [];
     for(const sd of [-1, 1]){ const r = new THREE.Group(); r.position.set(sd * 0.36, 0.05, -0.12); for(let i = 0; i < 3; i++){ const seg = mesh(new THREE.PlaneGeometry(0.18 - i * 0.03, 0.22), i % 2 ? b : a, 0, -0.11 - i * 0.2, -i * 0.07, 0.2, 0, 0); r.add(seg); } r.rotation.z = sd * 0.35; g.add(r); parts.push(r); }
     g.userData.efx = t => { parts.forEach((r, i) => { r.rotation.x = 0.35 + Math.sin(t * 2.4 + i * 1.3) * 0.25; }); }; return { bone: 'hips', obj: g, glint: true }; },
+  // 왕좌 깃발: 등에 꽂은 긴 깃대와 펄럭이는 잿빛·주홍 깃발, 꼭대기 불씨
+  banner: (k) => { const g = new THREE.Group(); const pole = M(0x3a2a22, { roughness: 0.7 }); const gold = M(k.c2 || 0xe0a040, { metalness: 0.6, roughness: 0.3 });
+    g.add(mesh(new THREE.CylinderGeometry(0.035, 0.04, 2.1, 6), pole, 0, 0.6, 0)); g.add(mesh(new THREE.BoxGeometry(0.62, 0.05, 0.05), gold, 0.28, 1.5, 0));
+    const fm = M(k.c || 0x8a2a22, { roughness: 0.85 }); fm.side = THREE.DoubleSide; const fl = new THREE.Group(); fl.position.set(0.02, 1.5, 0); g.add(fl); const segs = [];
+    for(let i = 0; i < 4; i++){ const sg = new THREE.Group(); sg.position.x = i ? 0.15 : 0; const pl = mesh(new THREE.PlaneGeometry(0.15, 0.72 - i * 0.05), i % 2 ? fm : fm, 0.075, -0.36 + i * 0.02, 0); sg.add(pl); if(i === 1) sg.add(mesh(new THREE.CircleGeometry(0.09, 10), gold, 0.075, -0.3, 0.005)); (segs[i - 1] || fl).add(sg); segs.push(sg); }
+    const tip = mesh(new THREE.OctahedronGeometry(0.09), glowM(k.c3 || 0xffa040), 0, 1.72, 0); g.add(tip); g.add(mesh(new THREE.ConeGeometry(0.06, 0.16, 6), gold, 0, 1.62, 0));
+    g.position.set(-0.18, 0.1, -0.42); g.rotation.set(-0.12, 0, 0.12); if(k.big) g.scale.setScalar(1.3);
+    g.userData.efx = t => { segs.forEach((sg, i) => { sg.rotation.y = Math.sin(t * 3 - i * 0.9) * 0.35; }); tip.scale.setScalar(1 + Math.sin(t * 6) * 0.2); tip.rotation.y = t * 2; }; return { bone: 'chest', obj: g, glint: true }; },
+  // 재의 왕관: 들쭉날쭉한 검은 쇠 왕관, 뾰족마다 불씨 보석
+  ashcrown: (k) => { const g = new THREE.Group(); const m = M(k.c || 0x2a2224, { metalness: 0.7, roughness: 0.35 }); const gem = glowM(k.c2 || 0xff7a2a); const gems = [];
+    g.add(mesh(new THREE.CylinderGeometry(0.5, 0.54, 0.16, 16, 1, true), m, 0, 0.84, 0)); g.children[0].material.side = THREE.DoubleSide;
+    for(let i = 0; i < 7; i++){ const a = i / 7 * Math.PI * 2; const h = i % 2 ? 0.26 : 0.42; g.add(mesh(new THREE.ConeGeometry(0.09, h, 4), m, Math.sin(a) * 0.5, 0.92 + h / 2, Math.cos(a) * 0.5, Math.cos(a) * 0.15, 0, -Math.sin(a) * 0.15));
+      if(i % 2 === 0){ const o = mesh(new THREE.OctahedronGeometry(0.06), gem, Math.sin(a) * 0.53, 0.86, Math.cos(a) * 0.53); g.add(o); gems.push(o); } }
+    if(k.big) g.scale.setScalar(1.15); g.userData.efx = t => { gems.forEach((o, i) => o.scale.setScalar(1 + Math.sin(t * 3 + i) * 0.25)); }; return { bone: 'head', obj: g, glint: true }; },
+  // 향로: 허리에 매단 쇠사슬 향로, 연기 대신 불씨가 피어올라요
+  censer: (k) => { const g = new THREE.Group(); const m = M(k.c || 0x6a5040, { metalness: 0.6, roughness: 0.4 }); const sw = new THREE.Group(); g.add(sw);
+    sw.add(mesh(new THREE.CylinderGeometry(0.01, 0.01, 0.34, 4), m, 0, -0.17, 0)); sw.add(mesh(new THREE.SphereGeometry(0.12, 10, 6, 0, Math.PI * 2, 0, Math.PI / 2), m, 0, -0.38, 0, Math.PI));
+    sw.add(mesh(new THREE.ConeGeometry(0.12, 0.12, 10), m, 0, -0.3, 0)); const fire = mesh(new THREE.IcosahedronGeometry(0.07, 0), glowM(k.c2 || 0xff8a3a), 0, -0.4, 0); sw.add(fire);
+    const sparks = []; for(let i = 0; i < 3; i++){ const sp = mesh(new THREE.OctahedronGeometry(0.03), glowM(k.c2 || 0xffb060), 0, -0.3, 0); sw.add(sp); sparks.push(sp); }
+    g.position.set(0.46, 0.12, 0.16); g.scale.setScalar(1.5); g.userData.efx = t => { sw.rotation.z = Math.sin(t * 2.2) * 0.4; fire.scale.setScalar(1 + Math.sin(t * 9) * 0.2); sparks.forEach((sp, i) => { const p = (t * 0.7 + i / 3) % 1; sp.position.set(Math.sin(t + i * 2) * 0.05, -0.32 + p * 0.45, 0); sp.scale.setScalar(1 - p); }); };
+    return { bone: 'hips', obj: g, glint: true }; },
 };
 
 export function addKit(root, wrap, kit, glints){
