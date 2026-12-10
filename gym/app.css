@@ -972,3 +972,5 @@ button.pg-tag.due{display:block;margin-top:4px;border:0;cursor:pointer;backgroun
 .fc-r{display:grid;grid-template-columns:1fr auto 18px auto;gap:8px;align-items:center;font-size:13px}
 .fc-r span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.fc-r small{color:var(--txt-3);font-variant-numeric:tabular-nums}.fc-r b{font-variant-numeric:tabular-nums;min-width:64px;text-align:right}
 .fc-r i{font-style:normal;text-align:center;font-size:11px;color:var(--txt-3)}.fc-r.up i,.fc-r.up b{color:#248A3D}.fc-r.dn i{color:#C93400}
+
+.eta{margin-top:10px;display:grid;gap:6px}.eta .progress{height:6px}.eta small{font-size:12px;color:var(--txt-2)}.eta b{color:var(--txt-1)}
