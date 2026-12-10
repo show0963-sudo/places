@@ -87,6 +87,7 @@ const ACH = [
   {id:'conductor8', name:'지휘봉 압수', desc:'템포 지휘봉 요정을 누적 8마리 쓰러뜨려요'},
   {id:'tempoCalm', name:'모두 제 박자로', desc:'빨라진 적이 셋 넘게 있을 때 템포 지휘봉 요정을 쓰러뜨려요'},
   {id:'forte20', name:'포르티시모', desc:'포르테 기호로 세진 공격을 누적 20번 해요'},
+  {id:'chord8', name:'세 음의 화음', desc:'화음 건반을 순서대로 밟아 화음을 누적 8번 울려요'},
   {id:'trill10', name:'트릴 그치기', desc:'트릴 벌을 누적 10마리 쓰러뜨려요'},
   {id:'trill15', name:'음파 줄넘기', desc:'트릴 벌의 음파 줄을 누적 15번 뛰어넘어요'},
   {id:'cresc10', name:'점점 세게', desc:'크레센도 달팽이를 누적 10마리 쓰러뜨려요'},
@@ -287,7 +288,7 @@ function startStage(si, weekly){
   }
   L.pipes = []; // 오르간 관: 맨 위 칸에서 바람 기둥이 7칸 위로 솟아요
   for(let y = 0; y < ROWS; y++) for(let x = 0; x < L.w; x++) if(L.g[y][x] === 'V' && (y === 0 || L.g[y - 1][x] !== 'V')){ let top = y - 1, n = 0; while(top >= 0 && n < 7 && !solidCh(L.g[top][x])){ top--; n++; } L.pipes.push({x, y, top:top + 1, ph:(x * .37) % 3.2, on:0}); }
-  placePendulums(si); placeSecrets(si); placeRings(si); placeBeats(si); placeLifts(si); placeHarps(si); placeBubbles(si); placeEchoes(si); placePads(si); placeCrumbs(si); placeZips(si); placeBells(si); placeRSpikes(si); placeDaCapo(si); placeConductors(si); placeIces(si); placeGlasses(si); placeFortes(si); placeOctaves(si); placeWarps(si); placeCannons(si);
+  placePendulums(si); placeSecrets(si); placeRings(si); placeBeats(si); placeLifts(si); placeHarps(si); placeBubbles(si); placeEchoes(si); placePads(si); placeCrumbs(si); placeZips(si); placeBells(si); placeRSpikes(si); placeDaCapo(si); placeConductors(si); placeIces(si); placeGlasses(si); placeFortes(si); placeOctaves(si); placeWarps(si); placeChords(si); placeCannons(si);
   const hp = 5 + save.up.hp;
   P = {x:start[0] + .5, y:start[1] + 1, vx:0, vy:0, face:1, onG:true, coyote:0, buf:0, jumps:0, hp:st.weekly ? 1 : hp, maxHp:st.weekly ? 1 : hp, inv:0, atkT:0, combo:0, comboT:0, cd:{G:0, A:0, E:0}, run:0, land:0, spawn:[start[0] + .5, start[1] + 1], safe:[start[0] + .5, start[1] + 1], dead:0, scarf:[]};
   for(let i = 0; i < 10; i++) P.scarf.push({x:P.x, y:P.y - 1.1, px:P.x, py:P.y - 1.1});
@@ -581,6 +582,45 @@ function placeWarps(si){
     for(let x2 = x + 8; x2 < x + 36 && !ex; x2++){ if(L.gates.some(q => Math.abs(q.x - x2) < 3)) continue; for(let y2 = 3; y2 <= g - 3; y2++){ const gr = c => c === '#' || c === '='; if(!gr(tileAt(x2, y2)) || !gr(tileAt(x2 + 1, y2)) || !gr(tileAt(x2 - 1, y2))) continue; let ok = true; for(let yy = y2 - 3; yy < y2; yy++) if(tileAt(x2, yy) !== ' ' || tileAt(x2 + 1, yy) !== ' ') ok = false; if(ok){ ex = [x2 + 1, y2]; break; } } }
     if(!ex) continue; L.warps.push({x:x + .5, y:g, ex:ex[0], ey:ex[1], used:false, cd:0}); last = x;
   }
+}
+const CHORD_B = 6, CHORD_KEYS = ['도', '미', '솔'], CHORD_F = [523, 659, 784], CHORD_PERM = [[0, 1, 2], [0, 2, 1], [1, 0, 2], [1, 2, 0], [2, 0, 1], [2, 1, 0]];
+// 화음 건반: 바닥 건반 셋(도·미·솔)을 머리 위 숫자 순서대로 밟으면 화음이 울리고 조각 +6, 체력 +1
+function placeChords(si){
+  L.chords = []; if(si < 1 || STAGES[si].bonus) return;
+  const groundAt = x => { for(let y = 2; y < ROWS; y++) if(solidCh(tileAt(x, y))) return y; return -1; };
+  let last = -99; const max = si >= 3 ? 2 : 1;
+  for(let x = 20; x < L.w - 30 && L.chords.length < max; x++){
+    if(x - last < 45 || (L.bossAt && x > L.bossAt - 30) || L.gates.some(g => g.x > x - 3 && g.x < x + 11) || L.lamps.some(l => l.x > x - 2 && l.x < x + 10) || items.some(i => i.k !== 'n' && i.x > x - 1 && i.x < x + 9) || (L.ices || []).some(c => x + 8 > c.x0 - 2 && x < c.x1 + 2) || [...(L.glasses || []), ...(L.fortes || []), ...(L.octaves || []), ...(L.warps || [])].some(g => g.x > x - 4 && g.x < x + 12) || (L.rsp || []).some(r => x + 8 > r.x0 - 3 && x < r.x1 + 3) || (L.pads || []).some(q => x + 8 > q.x0 - 2 && x < q.x1 + 2) || (L.harps || []).some(h => x + 8 > h.x0 - 2 && x < h.x1 + 2) || (L.beats || []).some(h => x + 8 > h.x0 - 2 && x < h.x1 + 2) || (L.crumbs || []).some(c => x + 8 > c.x0 - 2 && x < c.x1 + 2) || L.pipes.some(pp => pp.x > x - 3 && pp.x < x + 11)) continue;
+    const g = groundAt(x); if(g < 6) continue; let ok = true;
+    for(let dx = 0; dx < 8 && ok; dx++){ if(groundAt(x + dx) !== g || tileAt(x + dx, g) === '=') { ok = false; break; } for(let y = g - 3; y < g; y++) if(tileAt(x + dx, y) !== ' ') ok = false; }
+    if(!ok) continue;
+    L.chords.push({keys:[0, 1, 2].map(i => ({x:x + 1.5 + i * 2.5, n:i})), g, order:CHORD_PERM[(x * 7 + si * 3) % 6], step:0, lastK:-1, done:false, flash:0}); last = x;
+  }
+}
+function stepChords(dt){
+  if(!L.chords || P.dead > 0) return;
+  for(const c of L.chords){ c.flash = Math.max(0, c.flash - dt); if(c.done) continue;
+    const ki = P.onG && Math.abs(P.y - c.g) < .2 ? c.keys.findIndex(k => Math.abs(P.x - k.x) < .6) : -1;
+    if(ki < 0){ c.lastK = -1; continue; } if(ki === c.lastK) continue; c.lastK = ki; const k = c.keys[ki];
+    if(!save.seenTip.ch && !st.weekly) tip('ch');
+    if(actx && save.set.sfx) tone(CHORD_F[k.n], .25, 'triangle', .07);
+    if(ki === c.order[c.step]){ c.step++; rings.push({x:k.x, y:c.g - .2, r:.2, R:1.1, c:'#FFC94D', l:.3, max:.3});
+      if(c.step >= 3){ c.done = true; c.flash = 1; st.shards += CHORD_B; save.shards += CHORD_B; save.stats.shards += CHORD_B; P.hp = Math.min(P.maxHp, P.hp + 1); updateHud();
+        save.stats.chords = (save.stats.chords || 0) + 1; if(save.stats.chords >= 8) grant('chord8'); if(!save.seenTip.ch) save.seenTip.ch = 1;
+        texts.push({x:c.keys[1].x, y:c.g - 2.4, s:'화음 완성! +' + CHORD_B, c:'#E0A800', t:1.1}); burst(c.keys[1].x, c.g - 1, ['#FFC94D', '#FFFFFF', COL.A], 26, 5); sfx('relic');
+        if(actx && save.set.sfx) CHORD_F.forEach((f, i) => tone(f, .7, 'sine', .05, i * .06)); } }
+    else { c.step = ki === c.order[0] ? 1 : 0; save.stats.chordMiss = (save.stats.chordMiss || 0) + 1; texts.push({x:k.x, y:c.g - 1.8, s:c.step ? '처음부터 · 1' : '음이 틀렸어요', c:'#8A8FA0', t:.7}); } }
+}
+function drawChords(){
+  if(!L.chords || !L.chords.length) return; ctx.save();
+  for(const c of L.chords){ for(let i = 0; i < 3; i++){ const k = c.keys[i], [sx, sy] = world2screen(k.x, c.g); if(sx < -S * 2 || sx > W + S * 2) continue;
+      const pos = c.order.indexOf(i), lit = c.done || pos < c.step, w = S * .9, h = S * .18;
+      ctx.fillStyle = lit ? '#FFE08A' : '#FFFFFF'; ctx.strokeStyle = lit ? '#E0A800' : 'rgba(40,40,60,.55)'; ctx.lineWidth = Math.max(1.5, S * .04); ctx.beginPath(); ctx.roundRect(sx - w / 2, sy - h, w, h, S * .05); ctx.fill(); ctx.stroke();
+      ctx.fillStyle = '#2A2440'; ctx.fillRect(sx + w / 2 - S * .02, sy - h, S * .04, h * .7);
+      ctx.font = `800 ${Math.round(S * .26)}px Pretendard, sans-serif`; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillStyle = lit ? '#A87800' : '#55607A'; ctx.fillText(CHORD_KEYS[i], sx, sy - h - S * .28);
+      if(!c.done){ const by = sy - h - S * .8 + Math.sin(T * 3 + i) * S * .05, next = pos === c.step; ctx.fillStyle = lit ? 'rgba(224,168,0,.35)' : next ? '#FFC94D' : 'rgba(255,255,255,.85)'; ctx.beginPath(); ctx.arc(sx, by, S * .2, 0, TAU); ctx.fill(); ctx.strokeStyle = '#E0A800'; ctx.lineWidth = Math.max(1, S * .03); ctx.stroke(); ctx.fillStyle = lit ? '#FFFFFF' : '#7A5600'; ctx.font = `800 ${Math.round(S * .24)}px Pretendard, sans-serif`; ctx.fillText(String(pos + 1), sx, by + 1); }
+      else if(c.flash > 0){ ctx.globalAlpha = c.flash; ctx.fillStyle = '#FFC94D'; ctx.font = `800 ${Math.round(S * .4)}px serif`; ctx.fillText('♪', sx, sy - S * 1.2 - (1 - c.flash) * S); ctx.globalAlpha = 1; } } }
+  ctx.restore();
 }
 function stepWarps(dt){
   if(!L.warps || P.dead > 0) return;
@@ -1606,7 +1646,7 @@ function draw(dt){
   for(const lp of L.lamps) drawLamp(lp);
   if(boss) drawBossFront();
   for(const f of foes) drawFoe(f);
-  drawQuakes(); drawWind(); drawPends(); drawHarps(); drawBeats(); drawBubbles(); drawEchoes(); drawPads(); drawCrumbs(); drawZips(); drawBells(); drawRSpikes(); drawIces(); drawCannons(); drawLifts(); drawGlasses(); drawFortes(); drawOctaves(); drawWarps();
+  drawQuakes(); drawWind(); drawPends(); drawHarps(); drawBeats(); drawBubbles(); drawEchoes(); drawPads(); drawCrumbs(); drawZips(); drawBells(); drawRSpikes(); drawIces(); drawCannons(); drawLifts(); drawGlasses(); drawFortes(); drawOctaves(); drawWarps(); drawChords();
   drawGhost();
   drawPlayer(D);
   drawFx(dt);
@@ -1972,7 +2012,7 @@ function loop(now){
   if(state === 'play'){
     st.t += dt; if(P && P.dead <= 0) recordGhost(); shake = Math.max(0, shake - dt * 1.5); hurtFlash = Math.max(0, hurtFlash - dt);
     for(const k in L.echo){ const was = L.echo[k]; L.echo[k] = Math.max(0, was - dt); for(const m of [.9, .6, .3]) if(was > m && L.echo[k] <= m) sfx('echoTick', k.toUpperCase()); }
-    stepPlayer(dt); stepGlasses(dt); stepFortes(dt); stepOctaves(dt); stepWarps(dt); stepCannons(dt); stepFoes(st.slowT > 0 ? dt * ADAGIO_K : dt); stepPends(dt); stepRings(dt); stepShots(dt); if(boss) bossTick(dt);
+    stepPlayer(dt); stepGlasses(dt); stepFortes(dt); stepOctaves(dt); stepWarps(dt); stepChords(dt); stepCannons(dt); stepFoes(st.slowT > 0 ? dt * ADAGIO_K : dt); stepPends(dt); stepRings(dt); stepShots(dt); if(boss) bossTick(dt);
     // 카메라: 바라보는 쪽을 조금 더 보여 줘요
     const tx = P.x + P.face * 2.2, ty = clamp(P.y - 2, H / 2 / S - .5, ROWS - H / 2 / S + 1.5);
     cam.x += (tx - cam.x) * Math.min(1, dt * 4); cam.y += (ty - cam.y) * Math.min(1, dt * 3);
@@ -2019,7 +2059,7 @@ function hudTick(){
   updateGateHint(); tipCheck();
 }
 // 처음 만나는 것마다 한 번씩 알려 줘요
-const TIP_TXT = {tr:'트릴 벌은 가까우면 가슴 높이로 내려와 파르르 떨다가(노란 점선) 좌우로 긴 음파 줄을 그어요 · 점선이 보이면 뛰어서 넘어요', wp:'조옮김 포털(♯)에 들어가면 앞쪽 높은 발판의 출구(♮)로 휙 옮겨져요 · 처음 나오면 조각 +4', cr:'크레센도 달팽이는 점점 커지고 단단해져요 · 작을 때(피아노) 먼저 쓰러뜨려요, 다 크면 닿을 때 더 아파요', ov:'8va 옥타브 기호에 닿으면 8초 동안 한 옥타브 높이 뛰어요 · 공중에서 적을 노려 보세요', tz:'템포 지휘봉 요정이 지휘봉을 흔들면 둘레 적이 빨라져요 · E현 화살이나 높이 뛰어 먼저 쓰러뜨려요', fo:'포르테 기호에 닿으면 8초 동안 다음 공격 세 번이 1씩 더 아파요 · 적이 몰린 곳 앞에 있어요', jh:'스타카토 메뚜기는 웅크렸다가 내 쪽으로 톡 뛰어올라요 · 옆으로 비키고, 공중에 떠 있을 때 치면 더 아파요', gh:'쉼표 유령: 박자에 맞춰 나타났다 사라져요. 흐릿할 땐 맞지도 않고 닿아도 괜찮아요 · 나타나는 순간 때리면 정박 일격', cn:'토카타 대포: 날아오는 음표 탄을 G현(활)으로 되받아치면 대포가 부서져요 · 뛰어넘어도 돼요', ag:'아다지오 모래시계: 4.5초 동안 적과 적이 쏜 음표가 아주 느려져요 · 그 틈에 몰아서 쓰러뜨려요 (보스는 그대로예요)', ic:'레가토 얼음은 미끄러워요 · 잘 멈추지 않고 방향도 천천히 바뀌어요, 미리 속도를 줄이거나 그대로 미끄러져 건너요', dc:'다 카포 꽃은 5초마다 근처에서 쓰러진 적 하나를 다시 일으켜요 · 꽃부터 먼저 쳐요 (되살아난 적은 다시 못 살려요)', gl:'늘임표 활공: 공중에서 뛰기(D현)를 계속 누르고 있으면 천천히 내려와요 · 넓은 구덩이를 멀리 건널 수 있어요', lf:'활 발판: 구덩이 위를 오가는 나무 활이에요. 올라타면 함께 실려 가요 · 건너편에 닿으면 뛰어내려요', rs:'박자 가시: 두 칸씩 번갈아 솟아요. 붉게 깜빡이면 곧 솟아요 · 내려간 칸만 밟거나 뛰어넘어요', bl:'금빛 울림 종을 G현 활이나 A현 공명으로 치면 7칸 안 적이 2.5초 얼어붙어요 · 그 틈에 지나가거나 몰아서 쳐요', Z:'구덩이 위 비스듬한 현에 공중에서 손이 닿으면 매달려 주르륵 건너요 · 뛰면 언제든 놓고 더 높이 날 수 있어요', v:'소리굽쇠 나비가 바로 위에 오면 불협 음표를 떨어뜨려요 · 굽쇠가 떨리면 옆으로 비켜요. E현 화살 한 방이면 떨어져요', cb:'건반 다리는 밟고 0.5초 뒤 무너져요 · 멈추지 말고 끝까지 건너요', pd:'빛나는 질주 현판을 밟으면 2.2초 동안 아주 빨라져요 · 그대로 뛰면 넓은 구덩이도 훌쩍 넘어요', sh:'메아리 그림자가 1.5초 늦게 내 발자취를 그대로 따라와요 · 멈추지 말고 10초 버티거나, A현 공명으로 흩어 버려요', hb:'통통 북공은 제자리에서 높이 튀며 오가요 · 높이 떴을 때 밑으로 빠져나가거나, A현 공명으로 멈춰 세워요', U:'구덩이 위 울림 방울에 공중에서 닿으면 톡 터지며 튀어 올라요 · 그다음 한 번 더 뛸 수 있어요, 방울은 3초 뒤 다시 생겨요', B:'박자 발판은 1.4초마다 파랑·주황이 번갈아 나타나요 · 깜빡이면 곧 사라져요, 다음 발판으로 건너뛰어요', m:'음표 두더지는 땅속에 숨어 있다가 가까이 가면 고개를 내밀고 음표를 던져요 · 고개를 내밀었을 때 치거나, A현 공명으로 끌어내요', H:'구덩이 위 금빛 하프 줄을 밟으면 퉁 하고 높이 튕겨요 · 공중에서 한 번 더 뛸 수 있어요', u:'울림 해파리는 몸이 빛나면 둥근 음파를 내뿜어요 · 고리 밖으로 물러서거나 A현 공명으로 톡 터뜨려요', O:'떠 있는 음표 고리 5개를 3초 안에 모두 지나면 울림 조각 보너스를 받아요 · 첫 고리를 지나면 시계가 돌아요', p:'부리 찌르레기는 부리가 번쩍이면 곧게 내리꽂혀요 · 옆으로 비키면 땅에 꽂혀 잠깐 못 움직여요, 그때 쳐요', Q:'반짝이는 고리가 보이면 그 근처에서 A현 공명을 켜 보세요 · 숨은 울림 상자가 드러나요', q:'가시 고슴도치는 앞을 가시 방패로 막아요 · 머리 위로 뛰어넘어 등 뒤를 치거나, A현 공명으로 가시를 풀어요', M:'메트로놈 진자가 박자에 맞춰 흔들려요 · 진자가 멀어질 때 지나가거나, A현 공명으로 잠깐 멈춰요', r:'현 거미는 실에 매달려 있다가 바로 밑을 지나가면 툭 떨어져요 · 눈이 하얘지면 비켜요, G현이나 E현 화살로 끊어요', V:'금빛 오르간 관이 숨을 내쉬면 바람 기둥이 생겨요 · 위에 서면 높이 떠올라요 (2초 불고 1초 쉬어요)', k:'북 두꺼비가 배를 부풀리면 땅울림이 와요 · 뛰어서 넘거나 A현 공명으로 뒤집어요', J:'보라 공명 꽃을 밟으면 높이 튀어 올라요 · 공중에서 한 번 더 뛸 수 있어요', g:'G 글자가 새겨진 발판은 G현(활)을 켜면 3초 동안 밟을 수 있어요', d:'D 발판은 뛰면(D현) 잠깐 단단해져요', a:'A 발판은 A현 공명을 켜면 깨어나요', e:'E 발판은 E현 화살을 쏘면 깨어나요', C:'초록 수정은 A현 공명으로 깨요 · 가까이 가서 켜요', S:'푸른 과녁을 E현 화살로 맞히면 룬 문이 열려요', fall:'떨어지면 체력 1을 잃고 마지막으로 밟은 땅으로 돌아와요'};
+const TIP_TXT = {ch:'화음 건반: 바닥 건반 셋(도·미·솔)을 머리 위 숫자 순서대로 밟아요 · 화음이 울리면 조각 +6, 체력 +1', tr:'트릴 벌은 가까우면 가슴 높이로 내려와 파르르 떨다가(노란 점선) 좌우로 긴 음파 줄을 그어요 · 점선이 보이면 뛰어서 넘어요', wp:'조옮김 포털(♯)에 들어가면 앞쪽 높은 발판의 출구(♮)로 휙 옮겨져요 · 처음 나오면 조각 +4', cr:'크레센도 달팽이는 점점 커지고 단단해져요 · 작을 때(피아노) 먼저 쓰러뜨려요, 다 크면 닿을 때 더 아파요', ov:'8va 옥타브 기호에 닿으면 8초 동안 한 옥타브 높이 뛰어요 · 공중에서 적을 노려 보세요', tz:'템포 지휘봉 요정이 지휘봉을 흔들면 둘레 적이 빨라져요 · E현 화살이나 높이 뛰어 먼저 쓰러뜨려요', fo:'포르테 기호에 닿으면 8초 동안 다음 공격 세 번이 1씩 더 아파요 · 적이 몰린 곳 앞에 있어요', jh:'스타카토 메뚜기는 웅크렸다가 내 쪽으로 톡 뛰어올라요 · 옆으로 비키고, 공중에 떠 있을 때 치면 더 아파요', gh:'쉼표 유령: 박자에 맞춰 나타났다 사라져요. 흐릿할 땐 맞지도 않고 닿아도 괜찮아요 · 나타나는 순간 때리면 정박 일격', cn:'토카타 대포: 날아오는 음표 탄을 G현(활)으로 되받아치면 대포가 부서져요 · 뛰어넘어도 돼요', ag:'아다지오 모래시계: 4.5초 동안 적과 적이 쏜 음표가 아주 느려져요 · 그 틈에 몰아서 쓰러뜨려요 (보스는 그대로예요)', ic:'레가토 얼음은 미끄러워요 · 잘 멈추지 않고 방향도 천천히 바뀌어요, 미리 속도를 줄이거나 그대로 미끄러져 건너요', dc:'다 카포 꽃은 5초마다 근처에서 쓰러진 적 하나를 다시 일으켜요 · 꽃부터 먼저 쳐요 (되살아난 적은 다시 못 살려요)', gl:'늘임표 활공: 공중에서 뛰기(D현)를 계속 누르고 있으면 천천히 내려와요 · 넓은 구덩이를 멀리 건널 수 있어요', lf:'활 발판: 구덩이 위를 오가는 나무 활이에요. 올라타면 함께 실려 가요 · 건너편에 닿으면 뛰어내려요', rs:'박자 가시: 두 칸씩 번갈아 솟아요. 붉게 깜빡이면 곧 솟아요 · 내려간 칸만 밟거나 뛰어넘어요', bl:'금빛 울림 종을 G현 활이나 A현 공명으로 치면 7칸 안 적이 2.5초 얼어붙어요 · 그 틈에 지나가거나 몰아서 쳐요', Z:'구덩이 위 비스듬한 현에 공중에서 손이 닿으면 매달려 주르륵 건너요 · 뛰면 언제든 놓고 더 높이 날 수 있어요', v:'소리굽쇠 나비가 바로 위에 오면 불협 음표를 떨어뜨려요 · 굽쇠가 떨리면 옆으로 비켜요. E현 화살 한 방이면 떨어져요', cb:'건반 다리는 밟고 0.5초 뒤 무너져요 · 멈추지 말고 끝까지 건너요', pd:'빛나는 질주 현판을 밟으면 2.2초 동안 아주 빨라져요 · 그대로 뛰면 넓은 구덩이도 훌쩍 넘어요', sh:'메아리 그림자가 1.5초 늦게 내 발자취를 그대로 따라와요 · 멈추지 말고 10초 버티거나, A현 공명으로 흩어 버려요', hb:'통통 북공은 제자리에서 높이 튀며 오가요 · 높이 떴을 때 밑으로 빠져나가거나, A현 공명으로 멈춰 세워요', U:'구덩이 위 울림 방울에 공중에서 닿으면 톡 터지며 튀어 올라요 · 그다음 한 번 더 뛸 수 있어요, 방울은 3초 뒤 다시 생겨요', B:'박자 발판은 1.4초마다 파랑·주황이 번갈아 나타나요 · 깜빡이면 곧 사라져요, 다음 발판으로 건너뛰어요', m:'음표 두더지는 땅속에 숨어 있다가 가까이 가면 고개를 내밀고 음표를 던져요 · 고개를 내밀었을 때 치거나, A현 공명으로 끌어내요', H:'구덩이 위 금빛 하프 줄을 밟으면 퉁 하고 높이 튕겨요 · 공중에서 한 번 더 뛸 수 있어요', u:'울림 해파리는 몸이 빛나면 둥근 음파를 내뿜어요 · 고리 밖으로 물러서거나 A현 공명으로 톡 터뜨려요', O:'떠 있는 음표 고리 5개를 3초 안에 모두 지나면 울림 조각 보너스를 받아요 · 첫 고리를 지나면 시계가 돌아요', p:'부리 찌르레기는 부리가 번쩍이면 곧게 내리꽂혀요 · 옆으로 비키면 땅에 꽂혀 잠깐 못 움직여요, 그때 쳐요', Q:'반짝이는 고리가 보이면 그 근처에서 A현 공명을 켜 보세요 · 숨은 울림 상자가 드러나요', q:'가시 고슴도치는 앞을 가시 방패로 막아요 · 머리 위로 뛰어넘어 등 뒤를 치거나, A현 공명으로 가시를 풀어요', M:'메트로놈 진자가 박자에 맞춰 흔들려요 · 진자가 멀어질 때 지나가거나, A현 공명으로 잠깐 멈춰요', r:'현 거미는 실에 매달려 있다가 바로 밑을 지나가면 툭 떨어져요 · 눈이 하얘지면 비켜요, G현이나 E현 화살로 끊어요', V:'금빛 오르간 관이 숨을 내쉬면 바람 기둥이 생겨요 · 위에 서면 높이 떠올라요 (2초 불고 1초 쉬어요)', k:'북 두꺼비가 배를 부풀리면 땅울림이 와요 · 뛰어서 넘거나 A현 공명으로 뒤집어요', J:'보라 공명 꽃을 밟으면 높이 튀어 올라요 · 공중에서 한 번 더 뛸 수 있어요', g:'G 글자가 새겨진 발판은 G현(활)을 켜면 3초 동안 밟을 수 있어요', d:'D 발판은 뛰면(D현) 잠깐 단단해져요', a:'A 발판은 A현 공명을 켜면 깨어나요', e:'E 발판은 E현 화살을 쏘면 깨어나요', C:'초록 수정은 A현 공명으로 깨요 · 가까이 가서 켜요', S:'푸른 과녁을 E현 화살로 맞히면 룬 문이 열려요', fall:'떨어지면 체력 1을 잃고 마지막으로 밟은 땅으로 돌아와요'};
 function tip(k){ if(save.seenTip[k] || toastBusy()) return false; save.seenTip[k] = 1; persist(); toast(TIP_TXT[k], true); return true; }
 function toastBusy(){ return $('toast').classList.contains('on') && $('toast').classList.contains('big'); }
 function tipCheck(){
