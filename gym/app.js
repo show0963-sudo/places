@@ -317,10 +317,60 @@ function stepSheet(i, j){ const it=S.session.items[i], e=EXK[it.k], x=it.sets[j]
     $('#gsPause',s).onclick = () => { closeSheet(); pauseGuide(); };
     $('#gsSkip',s).onclick = () => { it.sets=it.sets.filter(y => y.done); saveSession(); closeSheet(); guidedNext(); };
     $('#gsGo',s).onclick = () => { closeSheet();
-      if(timed) startTimer(e.u==='min'?x.reps*60:+x.reps, `${e.n} 하는 중`, {doing:true, onEnd:() => { x.done=true; saveSession(); restThen(i); }});
+      if(e.u==='min') openInterval({k:it.k, plan:intervalPlan(it.k, +x.reps||r0(e)), onDone:sec => { x.reps=String(Math.max(1, Math.round(sec/60))); x.done=true; saveSession(); restThen(i); }, onQuit:pauseGuide});
+      else if(timed) startTimer(+x.reps, `${e.n} 하는 중`, {doing:true, onEnd:() => { x.done=true; saveSession(); restThen(i); }});
       else { x.done=true; saveSession(); restThen(i); } };
   });
 }
+/* ---------- 인터벌 코치(유산소·타바타) ---------- */
+const r0 = e => rx(e).target;
+const IV_KIND = {ready:['준비','#8E8E93',1], warm:['편하게 몸 풀기','#34C759',.8], easy:['천천히','#5AC8FA',.85], fast:['빠르게!','#FF9500',1.45], cool:['천천히 마무리','#34C759',.7], work:['힘껏!','#FF3B30',1.5], rest:['쉬어요','#5AC8FA',.4]};
+function intervalPlan(k, min){
+  min=Math.max(6, Math.round(min)); const w=min>=14?3:2, c=w, mid=min-w-c, P=[{kind:'warm', t:w*60}];
+  const blocks=Math.floor(mid/3), extra=mid-blocks*3;
+  for(let b=0;b<blocks;b++){ P.push({kind:'fast', t:60}, {kind:'easy', t:120}); }
+  if(extra){ const l=P[P.length-1]; if(l.kind==='easy') l.t+=extra*60; else P.push({kind:'easy', t:extra*60}); }
+  P.push({kind:'cool', t:c*60}); return P;
+}
+const tabataPlan = (rounds=8) => [{kind:'ready', t:10}, ...Array.from({length:rounds}, (_, i) => [{kind:'work', t:20, n:i+1}, ...(i<rounds-1?[{kind:'rest', t:10}]:[])]).flat()];
+let ivState=null;
+function ivSay(t){ try{ if(!window.speechSynthesis || localStorage.getItem('gym.voice')==='0') return; speechSynthesis.cancel(); const u=new SpeechSynthesisUtterance(t); u.lang='ko-KR'; u.rate=1.05; speechSynthesis.speak(u); }catch(e){} }
+function openInterval({k, plan, title, onDone, onQuit}){
+  closeIv(); const e=EXK[k], total=plan.reduce((a,p) => a+p.t, 0);
+  const el=document.createElement('div'); el.className='ivl'; el.setAttribute('role','dialog'); el.setAttribute('aria-modal','true'); el.setAttribute('aria-label', (title||e.n)+' 인터벌');
+  el.innerHTML=`<header class="ivl-top"><button class="icon-btn" data-iv="x" aria-label="닫기">✕</button><b>${esc(title||e.n)}</b><span class="ivl-tot" id="ivTot"></span></header>
+    <div class="ivl-stage" id="ivStage"></div>
+    <div class="ivl-now"><span class="ivl-kind" id="ivKind"></span><b class="ivl-t" id="ivT">0:00</b><small id="ivNext"></small></div>
+    <div class="ivl-bar" id="ivBar">${plan.map(p => `<i style="flex:${p.t};background:${IV_KIND[p.kind][1]}"></i>`).join('')}<em id="ivPos"></em></div>
+    <div class="ivl-foot"><button class="btn" data-iv="pause">${ico('pause')}잠깐 멈춤</button><button class="btn" data-iv="skip">다음 구간</button><button class="btn primary" data-iv="done">${ico('check')}여기까지 저장</button></div>`;
+  document.body.appendChild(el); document.documentElement.classList.add('nr-hide');
+  const st=ivState={el, plan, total, i:-1, t0:0, segEnd:0, paused:false, pauseAt:0, done:0, id:0, coach:null, onDone, onQuit, k};
+  (async () => { try{ coachMod = coachMod || await import('./coach/coach.js'); if(ivState!==st) return; const c=await coachMod.createCoach($('#ivStage',el)); if(ivState!==st){ c.dispose(); return; } st.coach=c; c.play(k); c.setSpeed(IV_KIND[plan[Math.max(0,st.i)].kind][2]); }catch(err){ console.warn(err); } })();
+  const seg = i => { st.i=i; const p=plan[i]; if(!p) return finishIv(true); st.segEnd=Date.now()+p.t*1000; const K=IV_KIND[p.kind];
+    $('#ivKind',el).textContent=K[0]+(p.n?` ${p.n}/${plan.filter(x => x.kind==='work').length}`:''); $('#ivKind',el).style.background=K[1]; el.style.setProperty('--iv', K[1]);
+    const nx=plan[i+1]; $('#ivNext',el).textContent=nx?`다음: ${IV_KIND[nx.kind][0]} ${fmtS(nx.t)}`:'마지막 구간이에요';
+    st.coach && st.coach.setSpeed(K[2]); if(i>0){ beep(); navigator.vibrate && navigator.vibrate(p.kind==='fast'||p.kind==='work'?[150,80,150]:120); } ivSay(K[0].replace('!','')+(p.kind==='fast'||p.kind==='easy'?` ${fmtS(p.t)}`:'')); };
+  const fmtS = t => t>=60 ? `${Math.round(t/60)}분` : `${t}초`;
+  const tick = () => { if(st.paused) return; const now=Date.now(); if(now>=st.segEnd){ st.done+=plan[st.i].t; return seg(st.i+1); }
+    const left=Math.ceil((st.segEnd-now)/1000); $('#ivT',el).textContent=`${Math.floor(left/60)}:${pad(left%60)}`;
+    if(left<=3 && left!==st.cd){ st.cd=left; navigator.vibrate && navigator.vibrate(40); }
+    const passed=st.done+plan[st.i].t-left; $('#ivPos',el).style.left=`${Math.min(100, passed/total*100)}%`; $('#ivTot',el).textContent=`${Math.floor(passed/60)}:${pad(passed%60)} / ${Math.round(total/60)}분`; };
+  const finishIv = full => { const left=st.i>=0&&st.i<plan.length?Math.max(0, Math.ceil((st.segEnd-Date.now())/1000)):0, sec=full?total:st.done+(st.i>=0&&st.i<plan.length?plan[st.i].t-left:0);
+    const cb=st.onDone; closeIv(); if(full){ ivSay('수고했어요'); toast('인터벌을 끝까지 마쳤어요'); } cb && cb(sec); };
+  st.finish=finishIv;
+  el.addEventListener('click', ev => { const b=ev.target.closest('[data-iv]'); if(!b) return; const a=b.dataset.iv;
+    if(a==='x'){ const q=st.onQuit; closeIv(); q && q(); }
+    else if(a==='pause'){ st.paused=!st.paused; if(st.paused){ st.pauseAt=Date.now(); st.coach && st.coach.playing && st.coach.toggle(); } else { st.segEnd+=Date.now()-st.pauseAt; st.coach && !st.coach.playing && st.coach.toggle(); }
+      b.innerHTML=st.paused?`${ico('play')}이어서`:`${ico('pause')}잠깐 멈춤`; }
+    else if(a==='skip'){ st.done+=plan[st.i].t-Math.max(0, Math.ceil((st.segEnd-Date.now())/1000)); seg(st.i+1); }
+    else if(a==='done') finishIv(false); });
+  seg(0); st.id=setInterval(tick, 200); tick();
+  try{ navigator.wakeLock && navigator.wakeLock.request('screen').then(w => { st.wl=w; }).catch(()=>{}); }catch(e){}
+}
+function closeIv(){ const st=ivState; if(!st) return; ivState=null; clearInterval(st.id); st.coach && st.coach.dispose(); st.wl && st.wl.release().catch(()=>{}); st.el.remove(); document.documentElement.classList.remove('nr-hide'); try{ speechSynthesis.cancel(); }catch(e){} }
+function logInterval(k, sec, name){ if(sec<30) return toast('30초 넘게 해야 기록에 넣어요'); const e=EXK[k], min=Math.max(1, Math.round(sec/60)), now=Date.now();
+  const item={k, sets:[{kg:'', reps:String(e.u==='min'?min:e.u==='sec'?Math.round(sec):Math.round(sec/60*12)), done:true}]};
+  S.logs.push({id:uid(), date:today(), type:'ivl', name, start:now-sec*1000, end:now, dur:min, vol:0, kcal:Math.round(e.met*bw()*min/60), items:[item]}); saveLogs(); syncLink(); toast(`${name} ${min}분을 기록했어요`); }
 function guideSport(x){ const sp=SPK[x.k], d=sp.drills[0], t0=Date.now();
   startAnalyze(sp, d, {onSaved:res => { const dur=Math.max(1, Math.round((Date.now()-t0)/60000)), met=typeof MET[sp.k]==='object'?3.5:(MET[sp.k]||5);
       S.logs.push({id:uid(), date:today(), type:'sport', sport:sp.k, name:sp.n, sub:`카메라 연습 · ${d.n} ${res.score}점${res.n>1?` (${res.n}번)`:''}`, start:t0, end:Date.now(), dur, vol:0, kcal:Math.round(met*bw()*dur/60), items:[], sp:{kind:'카메라 연습', drill:d.k, score:res.score}}); saveLogs(); },
@@ -517,9 +567,11 @@ function openMove(k){
     ${best?`<h3>내 최고 ${tip('가장 좋은 세트의 무게와 횟수로 계산한 1회 최대 무게 추정치예요(무게 × (1 + 횟수 ÷ 30)).')}</h3><p style="margin:0"><b>${Math.round(best)}kg</b> <span class="muted small">추정 1회 최대</span></p>`:''}
     ${gh}
     ${h.length?`<h3>최근 기록</h3><div class="list">${h.map(x => `<div class="li"><div class="grow"><b>${fmtDay(x.date)}</b><small>${x.sets.map(s => (s.kg?s.kg+'kg×':'')+s.reps).join(', ')}</small></div></div>`).join('')}</div>`:''}
+    ${e.u==='min'||e.g==='cardio'?`<div class="ivl-pick"><b>${e.u==='min'?'인터벌로 하기':'타바타 4분'}</b><small>${e.u==='min'?`몸 풀기 → 1분 빠르게·2분 천천히 반복 → 마무리, ${r.target}분`:'20초 힘껏 · 10초 쉬기 × 8번, 소리와 진동으로 알려 줘요'}</small><button class="btn sm primary" id="ivGo">${ico('play')}시작</button></div>`:''}
     <div class="foot">${CAM.has(k)&&e.u!=='min'?`<button class="btn primary" id="camGo" data-tip="3D 시범을 보며 같이 하면 카메라로 횟수를 세고 자세를 봐 줘요. 영상은 이 기기 밖으로 나가지 않아요.">${ico('cam')}카메라로 따라 하기</button>`:''}<a class="btn" href="https://www.youtube.com/results?search_query=${encodeURIComponent(e.n+' 자세')}" target="_blank" rel="noopener">${ico('video')}영상으로 보기</a>${S.session?`<button class="btn primary" id="addNow">${ico('plus')}지금 운동에 넣기</button>`:''}<button class="btn ghost" id="mx">닫기</button></div>`, s => {
     $('#mx',s).onclick=closeSheet; mountDemo(s, k);
     $('#camGo',s) && ($('#camGo',s).onclick = () => { const i=S.session ? S.session.items.findIndex(it => it.k===k && it.sets.some(x => !x.done)) : -1; followMove(k, i>=0?i:null); });
+    $('#ivGo',s) && ($('#ivGo',s).onclick = () => { closeSheet(); const tb=e.u!=='min'; openInterval({k, title:tb?`${e.n} 타바타`:`${e.n} 인터벌`, plan:tb?tabataPlan(8):intervalPlan(k, r.target), onDone:sec => logInterval(k, sec, tb?`${e.n} 타바타`:`${e.n} 인터벌`)}); });
     $('#addNow',s) && ($('#addNow',s).onclick = () => { S.session.items.push({k, sets:Array.from({length:r.sets}, () => ({kg:suggestKg(e)||'', reps:r.target, done:false}))}); saveSession(); closeSheet(); renderToday(); toast('운동에 넣었어요'); });
   });
 }
@@ -1230,6 +1282,6 @@ function start(){
   NL && NL.onChange(() => { if(S.tab==='today'||S.tab==='link') render(); });
   if('serviceWorker' in navigator && location.protocol==='https:') navigator.serviceWorker.register('sw.js').catch(() => {});
 }
-window.__gym = {S, settings, buildPlan, todayType, targets, isoWeek, importCSV, sessionStats, demo:() => coach, go, addDays, weekStart, today, streakInfo, lgState, lgScoreOf, chlMove, chlMine, formTrend, monthImage, recovery, coolDown, finishSession, startSession, phAll, gymBadges, warmPlan, warmUp, openMove, moveGrowth};   // 점검용
+window.__gym = {S, settings, buildPlan, todayType, targets, isoWeek, importCSV, sessionStats, demo:() => coach, go, addDays, weekStart, today, streakInfo, lgState, lgScoreOf, chlMove, chlMine, formTrend, monthImage, recovery, coolDown, finishSession, startSession, phAll, gymBadges, warmPlan, warmUp, openMove, moveGrowth, intervalPlan, tabataPlan, openInterval, iv:() => ivState};   // 점검용
 start();
 })();
