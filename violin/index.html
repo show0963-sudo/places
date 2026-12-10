@@ -953,6 +953,18 @@ body:not(.inst-piano) .fx-piano{display:none}body:not(.inst-fret) .fx-fret{displ
     <div class="row"><select id="pmLvl" aria-label="범위"><option value="easy">쉬움 · 개방현과 가까운 음</option><option value="scale">보통 · 장음계</option><option value="all">어려움 · 반음까지</option></select><select id="pmShow" aria-label="음 이름"><option value="1">음 이름 보이기</option><option value="0">음 이름 숨기기</option></select><button id="pmBtn" class="primary">시작</button><span id="pmInfo" class="hint"></span></div>
     <div class="tiles" id="pmStats" style="margin-top:10px"></div>
   </div>
+  <div class="card" style="margin-top:12px" id="rmCard">
+    <div class="card-head"><h2>음 기억하기</h2><span class="hint" id="rmSum"></span></div>
+    <p class="hint" data-help="한 음을 들려주고 이름은 알려 주지 않아요. 몇 초 조용히 기다린 뒤, 기억만으로 같은 음을 악기로 내서 0.5초 버텨요. 기다리는 시간은 3·6·10·15·20초로 길어져요. '사이에 다른 음'을 고르면 기다리는 동안 다른 음 3개가 끼어들어 더 어려워요. 개방현은 문제로 내지 않아요. 같은 음이면 옥타브가 달라도 맞지만 조금 깎아요.">한 음을 듣고 조용히 기다린 뒤, 기억만으로 같은 음을 내요. 5문제, 갈수록 오래 기다려요.</p>
+    <div class="ear-play" id="rmPlay" hidden>
+      <div class="ear-q"><span id="rmN">1 / 5</span><b id="rmScore">0점</b></div>
+      <div class="pm-target"><b id="rmBig">-</b><small id="rmSub">듣는 중</small></div>
+      <div class="pm-hold"><i id="rmHold"></i></div>
+      <div class="row" style="justify-content:center;margin-top:8px"><button id="rmSkip">넘기기</button></div>
+    </div>
+    <div class="row"><select id="rmLvl" aria-label="어려움"><option value="plain">기다리기만</option><option value="dist">사이에 다른 음 3개</option></select><button id="rmBtn" class="primary">시작</button><span id="rmInfo" class="hint"></span></div>
+    <div class="tiles" id="rmStats" style="margin-top:10px"></div>
+  </div>
   <div class="card" style="margin-top:12px" id="jiCard">
     <h2>드론 위 순정 음정</h2>
     <p class="hint" data-help="낮은 드론(지속음) 위에서 음정을 내면, 피아노(평균율)와 다른 '잘 울리는 자리'가 있어요. 장3도·장6도는 평균율보다 약 14~16센트 낮게, 단3도·단6도는 약 14~16센트 높게, 완전5도는 2센트 높게 낼 때 맥놀이(와왕 흔들림)가 사라지고 소리가 맑게 울려요. 바늘 가운데가 순정 자리, 회색 선이 평균율 자리예요. 1.2초쯤 그 음을 유지하면 다음으로 넘어가요.">드론을 들으며 음정을 맞춰요. 잘 울리는 순정 자리에 얼마나 가까운지 재요. 6문제예요.</p>
@@ -3475,7 +3487,7 @@ $('#toneBtn').onclick=()=>{if(TONE.on)return toneEnd(false);toneStart()};
 $('#instSel')&&$('#instSel').addEventListener('change',()=>setTimeout(()=>{if(TONE.on)toneEnd(false);toneShow()},0));toneShow();window.__tone=TONE;
 /* ---------- 조율 탭 갈래 고르기: 카드가 많아 조율·소리 / 귀 훈련 / 악보·이론 / 연주 기술로 걸러 보기(settings.tunerGrp). 숨은 카드로 이동하면 자동으로 '전체' ---------- */
 const TG_N={all:'전체',tune:'조율·소리',ear:'귀 훈련',read:'악보·이론',tech:'연주 기술'};
-const TG_MAP={toneCard:'tune',etCard:'tune',careCard:'tune',oscCard:'tune',rngCard:'tune',jiCard:'tune',sclCard:'tune',earCard:'ear',pmCard:'ear',ecCard:'ear',nrCard:'read',tmCard:'read',nvCard:'read',svCard:'read',fgCard:'read',fbCard:'read',dynCard:'tech',atkCard:'tech',trlCard:'tech',vibCard:'tech',bowCard:'tech',shCard:'tech'};
+const TG_MAP={toneCard:'tune',etCard:'tune',careCard:'tune',oscCard:'tune',rngCard:'tune',jiCard:'tune',sclCard:'tune',earCard:'ear',pmCard:'ear',ecCard:'ear',rmCard:'ear',nrCard:'read',tmCard:'read',nvCard:'read',svCard:'read',fgCard:'read',fbCard:'read',dynCard:'tech',atkCard:'tech',trlCard:'tech',vibCard:'tech',bowCard:'tech',shCard:'tech'};
 function tgCards(){const sec=$('#tab-tuner');if(!sec)return [];return [...sec.children].filter(c=>c.classList.contains('card')&&!c.classList.contains('tuner')&&c.id!=='skCard').map(c=>{let g=TG_MAP[c.id];if(!g){const h=c.querySelector('h2');g=h&&/롱톤/.test(h.textContent)?'tech':'tune'}c.dataset.tg=g;return c})}
 function tgSet(g){if(!TG_N[g])g='all';settings.tunerGrp=g;saveSettings();tgApply()}
 function tgApply(){const g=TG_N[settings.tunerGrp]?settings.tunerGrp:'all',L=tgCards(),cnt={all:L.length};L.forEach(c=>{cnt[c.dataset.tg]=(cnt[c.dataset.tg]||0)+1;c.classList.toggle('tg-off',g!=='all'&&c.dataset.tg!==g)});
@@ -3521,6 +3533,40 @@ function atkShow(){const h=LS.get('atk',{best:0,hist:[]}),inst=settings.instrume
   $('#atkTip').textContent=atkTips(l);$('#atkTip').hidden=false}
 $('#atkBtn').onclick=()=>{if(ATK.on)return atkEnd(false);atkStart()};
 $('#instSel')&&$('#instSel').addEventListener('change',()=>setTimeout(()=>{if(ATK.on)atkEnd(false);atkShow()},0));atkShow();window.__atk=ATK;
+/* ---------- 음 기억하기: 음을 듣고 3~20초 조용히(또는 다른 음 3개 끼어듦) 기다린 뒤 기억으로 같은 음 0.5초. vp.rmem {best{plain,dist},hist[{t,lv,sc,inst,res[]}],days} ---------- */
+const RM={on:false,n:0,m:0,ph:'',t0:0,hold:0,cur:null,cs:[],res:[],raf:0,tm:[],last:0};const RM_WAIT=[3,6,10,15,20],RM_HOLD=.5;
+function rmPool(){const I=curInst(),lo=I.str[0][1],hi=I.str[I.str.length-1][1]+(I.piano?12:5),open=new Set(I.str.map(x=>x[1])),maj=[0,2,4,5,7,9,11],out=[];
+  for(let m=lo+1;m<=hi;m++){if(open.has(m))continue;if(!maj.includes(((m-62)%12+12)%12))continue;out.push(m)}return out}
+function rmClear(){RM.tm.forEach(clearTimeout);RM.tm=[]}
+function rmRound(){RM.n++;if(RM.n>5)return rmEnd();rmClear();const pool=rmPool();let m;do{m=pool[Math.floor(Math.random()*pool.length)]}while(pool.length>1&&m===RM.m);RM.m=m;
+  $('#rmN').textContent=`${RM.n} / 5`;$('#rmBig').textContent='?';$('#rmSub').textContent='잘 들어요';$('#rmHold').style.width='0%';RM.ph='play';
+  const ms=pmTone(m,1.6),wait=RM_WAIT[RM.n-1],dist=$('#rmLvl').value==='dist';RM.tm.push(setTimeout(()=>{if(!RM.on)return;RM.ph='wait';const end=performance.now()+wait*1000;
+    const tickW=()=>{if(!RM.on||RM.ph!=='wait')return;const left=Math.ceil((end-performance.now())/1000);$('#rmBig').textContent=left>0?left:'0';$('#rmSub').textContent='기억하세요… 조용히';if(left>0)RM.tm.push(setTimeout(tickW,200));else rmListen()};tickW();
+    if(dist){const ds=pool.filter(x=>Math.abs(x-m)>=2&&Math.abs(x-m)<=7);for(let i=0;i<3;i++){const d=ds[Math.floor(Math.random()*ds.length)]||m+5;RM.tm.push(setTimeout(()=>{if(RM.on&&RM.ph==='wait')pmTone(d,.45)},(wait*1000-900)*(i+1)/4))}}},ms))}
+function rmListen(){RM.ph='listen';RM.t0=performance.now();RM.last=RM.t0;RM.hold=0;RM.cur=null;RM.cs=[];$('#rmBig').textContent='♪';$('#rmSub').textContent='이제 그 음을 내요'}
+function rmLoop(){if(!RM.on)return;RM.raf=requestAnimationFrame(rmLoop);if(RM.ph!=='listen')return;const now=performance.now(),dt=Math.min(.1,(now-RM.last)/1000);RM.last=now;let r=null;try{r=readPitch()}catch(e){}
+  if(r&&r.f>0&&r.cl>=.85){const mf=12*Math.log2(r.f/440)+69,mr=Math.round(mf);if(mr!==RM.cur){RM.cur=mr;RM.hold=0;RM.cs=[]}RM.hold+=dt;RM.cs.push((mf-mr)*100)}else RM.hold=Math.max(0,RM.hold-dt*.5);
+  $('#rmHold').style.width=Math.min(100,RM.hold/RM_HOLD*100)+'%';const el=(now-RM.t0)/1000;
+  if(RM.hold>=RM_HOLD){const d=RM.cur-RM.m,k=Math.round(d/12),d8=d-k*12,c=median(RM.cs);let sc,txt;
+    if(d8===0){sc=Math.max(0,Math.round(100-Math.abs(c)*1.2-(k?10:0)));txt=`맞았어요 · ${noteName(RM.m)} · ${Math.abs(Math.round(c))}¢${k?' · 옥타브가 달라요':''}`}
+    else{sc=Math.abs(d8)===1?30:0;txt=`${noteName(RM.m)}였어요 · 낸 음 ${noteName(RM.cur)} (${d8>0?'+':''}${d8}반음)`}
+    rmDone(sc,txt,d8)}
+  else if(el>10)rmDone(0,`${noteName(RM.m)}였어요 · 소리가 안 잡혔어요`,null)}
+function rmDone(sc,txt,d8){RM.ph='done';RM.res.push({w:RM_WAIT[RM.n-1],sc,d:d8});$('#rmBig').textContent=noteName(RM.m).replace('#','♯');$('#rmSub').textContent=`${sc}점 · ${txt}`;
+  $('#rmScore').textContent=Math.round(RM.res.reduce((a,x)=>a+x.sc,0)/RM.res.length)+'점';pmTone(RM.m,.8);RM.tm.push(setTimeout(()=>{if(RM.on)rmRound()},2200))}
+function rmStop(){RM.on=false;cancelAnimationFrame(RM.raf);rmClear();$('#rmPlay').hidden=true;$('#rmBtn').textContent='시작'}
+function rmEnd(){rmStop();$('#rmBtn').textContent='다시 하기';const R=RM.res,sc=Math.round(R.reduce((a,x)=>a+x.sc,0)/Math.max(1,R.length)),lv=$('#rmLvl').value;
+  const h=LS.get('rmem',{best:{},hist:[],days:{}}),tk=todayKey(new Date()),first=!h.days[tk],better=sc>(h.best[lv]||0);h.days[tk]=1;if(better)h.best[lv]=sc;
+  h.hist=[{t:Date.now(),lv,sc,inst:settings.instrument,res:R.map(x=>x.sc)},...h.hist].slice(0,20);LS.set('rmem',h);
+  const ds=R.filter(x=>x.d!=null&&x.d!==0),drift=ds.length>=2&&ds.every(x=>Math.sign(x.d)===Math.sign(ds[0].d))?(ds[0].d>0?' · 기억이 높아지는 쪽으로 흘러요':' · 기억이 낮아지는 쪽으로 흘러요'):'';
+  const pts=first&&sc>0?nookAddPoints(3):0;$('#rmInfo').textContent=`평균 ${sc}점${better&&h.hist.length>1?' · 새 기록!':''}${drift}${pts?' · 누크 포인트 +3':''}`;rmShow();vpBadges()}
+function rmShow(){const h=LS.get('rmem',{best:{},hist:[]});$('#rmSum').textContent=h.hist.length?`최고 ${Math.max(0,...Object.values(h.best))}점`:'';if(!h.hist.length){$('#rmStats').innerHTML='';return}const l=h.hist[0],LV={plain:'기다리기만',dist:'다른 음 사이'};
+  const lastOk=l.res.reduce((a,x,i)=>x>=60?i:a,-1);
+  $('#rmStats').innerHTML=`<div class="tile"><b>${l.sc}점</b><span>지난 결과 · ${LV[l.lv]||''}</span></div><div class="tile"><b>${lastOk<0?'-':RM_WAIT[lastOk]+'초'}</b><span>기억한 가장 긴 시간</span></div><div class="tile"><b style="font-size:16px">${l.res.join(' · ')}</b><span>3·6·10·15·20초 기다린 뒤</span></div>`}
+$('#rmBtn').onclick=async()=>{if(RM.on){rmStop();return}if(curInst().drum){toast('드럼은 음높이가 없어서 이 연습을 쓸 수 없어요');return}if(!(await ensureMic()))return;
+  if(PM.on)pmStop();Object.assign(RM,{on:true,n:0,res:[],m:0});$('#rmPlay').hidden=false;$('#rmBtn').textContent='■ 그만하기';$('#rmInfo').textContent='';$('#rmScore').textContent='0점';cancelAnimationFrame(RM.raf);RM.raf=requestAnimationFrame(rmLoop);rmRound()};
+$('#rmSkip').onclick=()=>{if(!RM.on||RM.ph==='done')return;rmClear();rmDone(0,`${noteName(RM.m)}였어요 · 넘겼어요`,null)};
+rmShow();window.__rm=RM;
 function jiOk(){const I=curInst();return !(I.drum||I.piano||I.fret)}
 function jiFill(){const I=curInst(),sel=$('#jiRoot');if(!sel)return;sel.innerHTML=I.str.map(([n,m])=>`<option value="${m}">드론 ${n.replace(/\d/,'')}${I.tr?' (실음)':''}</option>`).join('');const ok=jiOk();$('#jiBtn').disabled=!ok;$('#jiNa').textContent=ok?'':'피아노·기타·드럼은 음 높이가 정해져 있어 이 연습이 맞지 않아요'}
 function jiDroneOn(m){jiDroneOff();const a=ensureAudio(),g=a.createGain(),lp=a.createBiquadFilter(),f=midiToFreq(m);lp.type='lowpass';lp.frequency.value=900;g.gain.setValueAtTime(0,a.currentTime);g.gain.linearRampToValueAtTime(.09,a.currentTime+.4);
@@ -4569,6 +4615,7 @@ const VP_BADGES=[
   {id:'rng3',g:'🎼',n:'세 옥타브',d:'음역 지도에서 가장 낮은 음과 높은 음이 3옥타브 넘게',ok:()=>Object.values(LS.get('rng',{})).some(d=>{const k=Object.keys(d.notes||{}).map(Number);return k.length&&Math.max(...k)-Math.min(...k)>=36})},
   {id:'tone85',g:'✨',n:'맑은 소리',d:'소리 맑기 거울 85점',ok:()=>Object.values(LS.get('tone',{best:{}}).best||{}).some(v=>v>=85)},
   {id:'atk85',g:'♪',n:'깔끔한 첫 소리',d:'첫 소리 깨끗이 평균 85점',ok:()=>LS.get('atk',{}).best>=85},
+  {id:'rm90',g:'♫',n:'기억 속 음높이',d:'음 기억하기 평균 90점',ok:()=>Math.max(0,...Object.values(LS.get('rmem',{best:{}}).best||{}))>=90},
   {id:'gap90',g:'♩',n:'몸속 메트로놈',d:'속박자 지키기 평균 90점',ok:()=>LS.get('gap',{}).best>=90},
   {id:'shift90',g:'↗',n:'정확한 착지',d:'포지션 이동 보통 이상 90점',ok:()=>{const b=LS.get('shift',{best:{}}).best||{};return(b.mid||0)>=90||(b.hard||0)>=90}},
   {id:'dyn85',g:'f',n:'셈여림 장인',d:'셈여림 따라 하기 85점',ok:()=>LS.get('dyn',{}).best>=85},
