@@ -470,6 +470,8 @@ h3{font-size:17px;margin:30px 4px 12px}
       {g:'string-echo', t:'아다지오 모래시계 2번 뒤집기', m:st('stringecho.v1', 'adagios'), n:2},
       {g:'ink-garden', t:'30cm 자로 얼룩 60번 때리기', m:st('inkgarden.v2', 'rulerHits'), n:60},
       {g:'metronome', t:'구멍 난 반주로 1곡 완주하기', m:st('metrorun.v1', 'gapPasses'), n:1},
+      {g:'workshop', t:'냄비뚜껑 기사가 뚜껑 든 틈에 3번 때리기', m:st('workshop.v1', 'lidOpen'), n:3},
+      {g:'one-stroke', t:'오늘 청소 달력에 도장 찍기', m:st('onestroke.v1', 'calDays'), n:1},
       {g:'ink-garden', t:'컴퍼스 펜 끝으로 얼룩 30번 맞히기', m:st('inkgarden.v2', 'compassHits'), n:30},
       {g:'metronome', t:'좁은 판정으로 1곡 완주', m:st('metrorun.v1', 'tightPasses'), n:1},
       {g:'metronome', t:'울렁 흐름으로 1곡 완주', m:st('metrorun.v1', 'wavePasses'), n:1},
@@ -642,6 +644,8 @@ h3{font-size:17px;margin:30px 4px 12px}
       {g:'string-echo', t:'느려진 적 15마리 쓰러뜨리기', m:st('stringecho.v1', 'adagioKills'), n:15},
       {g:'ink-garden', t:'30cm 자로 얼룩 300번 때리기', m:st('inkgarden.v2', 'rulerHits'), n:300},
       {g:'metronome', t:'구멍 난 반주로 4곡 완주하기', m:st('metrorun.v1', 'gapPasses'), n:4},
+      {g:'workshop', t:'냄비뚜껑 기사 6개 쓰러뜨리기', m:st('workshop.v1', 'lids'), n:6},
+      {g:'one-stroke', t:'청소 달력에 서로 다른 4일 도장 찍기', m:st('onestroke.v1', 'calDays'), n:4},
       {g:'one-stroke', t:'이번 주 대청소 큰 방 정리하기', m:st('onestroke.v1', 'weeklyRooms'), n:1},
       {g:'ink-garden', t:'컴퍼스 펜 끝으로 얼룩 200번 맞히기', m:st('inkgarden.v2', 'compassHits'), n:200},
       {g:'metronome', t:'좁은 판정으로 3곡 완주', m:st('metrorun.v1', 'tightPasses'), n:3},
@@ -807,6 +811,8 @@ h3{font-size:17px;margin:30px 4px 12px}
   (function(){
     const box = document.getElementById('news'); if(!box) return;
     const NEWS = [
+      {id:279, g:'workshop', ic:'🛡️', t:'새 적: 냄비뚜껑 기사', d:'목공방·페인트실에 나와요. 두 턴은 뚜껑으로 막고 한 턴은 뚜껑을 들어 올려요. 노란 ! 가 뜰 때 때리면 1.4배'},
+      {id:279, g:'one-stroke', ic:'📅', t:'청소 달력', d:'방을 정리한 날마다 기록 화면 달력에 도장이 찍혀요. 한 달에 7일이면 힌트 +1, 20일이면 힌트 +2'},
       {id:278, g:'ink-garden', ic:'📏', t:'14번째 무기: 30cm 자', d:'가까운 얼룩 쪽으로 긴 자를 탁! 내리쳐 한 줄을 모두 때려요. 스탠드 불빛과 짝을 이루면 네 방향 각도기 쓸기로 진화해요'},
       {id:278, g:'metronome', ic:'🔇', t:'도전 옵션: 구멍 난 반주', d:'다섯째 마디부터 네 마디마다 두 마디씩 반주가 끊겨요. 머릿속 박자로 이어 가요 · 동전 +20%'},
       {id:277, g:'starshard', ic:'💀', t:'새 적: 뼈 일으키는 해골', d:'3~5섬에서 멀찍이 돌며 꼬마 해골 둘을 불러내요. 부른 해골을 쓰러뜨리면 불려 나온 해골도 와르르 무너져요'},

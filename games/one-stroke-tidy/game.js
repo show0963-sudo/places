@@ -602,7 +602,7 @@ function win(){
   save.stats.solved++; save.stats.time += Math.floor(secs);
   if(stars === 3) save.stats.perfect++;
   unlockedNow = [];
-  addAlbum();
+  addAlbum(); addCal();
   if(cur.custom){
     const cc = cur.custom;
     if(cc.rev){ const id = cur.wi + '-' + cur.li; save.revDone = save.revDone || {}; if(!save.revDone[id]){ save.revDone[id] = 1; const n = Object.keys(save.revDone).length; save.stats.revRooms = n; unlockedNow.push(`거꾸로 정리한 방 ${n}개`); if(n % 5 === 0){ save.hints++; unlockedNow.push('거꾸로 5방마다 힌트 +1'); } if(n >= 15) grant('rev15'); } grant('rev1'); persist(); setTimeout(() => showClear(secs, stars), 1100); return; }
@@ -802,6 +802,9 @@ const ACH = [
   {id:'straighter', name:'지름길 발견', desc:'정답 길보다 덜 꺾어서 방 정리하기'},
   {id:'master1', name:'완벽한 정리', desc:'한 방에서 별 셋·번개·곧은 길·불 끄고 배지를 모두 모으기'},
   {id:'master5', name:'청소의 왕', desc:'완벽 정리한 방 5개 만들기'},
+  {id:'cal7', name:'한 주 내내 반짝', desc:'청소 달력에서 한 달에 7일 청소하기'},
+  {id:'cal20', name:'부지런한 한 달', desc:'청소 달력에서 한 달에 20일 청소하기'},
+  {id:'calDays30', name:'서른 날의 먼지떨이', desc:'청소한 날을 모두 합쳐 30일 채우기'},
   {id:'album1', name:'도감 첫 메달', desc:'물건 도감에서 첫 메달 받기'},
   {id:'albumGold', name:'금빛 물건', desc:'물건 하나를 500개 정리해 금메달 받기'},
   {id:'albumSilver', name:'은빛 도감', desc:'물건 여덟 가지 모두 은메달 받기'},
@@ -1418,6 +1421,25 @@ function addAlbum(){
     if(now > was){ save.stats.albumMedals = ITEMS.reduce((a, it) => a + albumTier(save.album[it] || 0), 0); if(now >= 2) save.hints++; unlockedNow.push(`📒 물건 도감: ${ITEM_KO[k]} ${MEDAL[now - 1]} 메달${now >= 2 ? ' · 힌트 +1' : ''}`); grant('album1'); if(now >= 3) grant('albumGold');
       if(ITEMS.every(it => albumTier(save.album[it] || 0) >= 2)) grant('albumSilver'); } }
 }
+// 청소 달력: 방을 하나라도 정리한 날에 도장. 한 달에 7일·20일을 채우면 힌트를 받아요
+const CAL_GOALS = [[7, 1], [20, 2]];
+function addCal(){
+  const k = todayKey(), m = k.slice(0, 7); save.cal = save.cal || {}; const first = !save.cal[k]; save.cal[k] = (save.cal[k] || 0) + 1;
+  if(!first) return; save.stats.calDays = Object.keys(save.cal).length; if(save.stats.calDays >= 30) grant('calDays30');
+  const days = Object.keys(save.cal).filter(x => x.startsWith(m)).length; save.calRw = save.calRw || {}; const got = save.calRw[m] || 0;
+  CAL_GOALS.forEach(([n, h], i) => { if(days >= n && got <= i){ save.calRw[m] = i + 1; save.hints += h; unlockedNow.push(`📅 청소 달력: 이번 달 ${n}일 · 힌트 +${h}`); grant(i ? 'cal20' : 'cal7'); } });
+  if(days < 7 && !CAL_GOALS.some(([n]) => n === days)) unlockedNow.push(`📅 청소 달력 도장 · 이번 달 ${days}일째`);
+}
+function renderCal(){
+  const box = $('cal'); if(!box) return; const now = new Date(), y = now.getFullYear(), mo = now.getMonth(), m = y + '-' + String(mo + 1).padStart(2, '0');
+  const cal = save.cal || {}, first = (new Date(y, mo, 1).getDay() + 6) % 7, nd = new Date(y, mo + 1, 0).getDate(), today = now.getDate();
+  const days = Object.keys(cal).filter(x => x.startsWith(m)).length, rw = (save.calRw || {})[m] || 0;
+  $('calCount').textContent = `${mo + 1}월 ${days}일 · 다음 보상 ${rw >= CAL_GOALS.length ? '모두 받음' : CAL_GOALS[rw][0] + '일'}`;
+  let h = '월화수목금토일'.split('').map(w => `<i class="w">${w}</i>`).join('') + '<i></i>'.repeat(first);
+  for(let dd = 1; dd <= nd; dd++){ const n = cal[m + '-' + String(dd).padStart(2, '0')] || 0, lv = n ? Math.min(3, 1 + Math.floor(n / 4)) : 0;
+    h += `<i class="d${lv ? ' l' + lv : ''}${dd === today ? ' today' : ''}" title="${n ? n + '번 정리' : ''}">${n ? '🧹' : dd}</i>`; }
+  box.innerHTML = h;
+}
 function renderAlbum(){
   const box = $('album'); if(!box) return; const al = save.album || {};
   $('albumCount').textContent = `메달 ${ITEMS.reduce((a, it) => a + albumTier(al[it] || 0), 0)}/${ITEMS.length * 3}`;
@@ -1440,7 +1462,7 @@ function renderDiary(){
       save.diarySeen = save.diarySeen || {}; if(!save.diarySeen[id]){ save.diarySeen[id] = 1; const n = Object.keys(save.diarySeen).length; save.stats.diaryViews = n; if(n >= 10) grant('diary10'); persist(); } }; });
 }
 function renderRecords(){
-  renderAlbum(); renderDiary();
+  renderCal(); renderAlbum(); renderDiary();
   const s = save.stats;
   $('recStats').innerHTML = [[s.solved, '푼 퍼즐'], [totalStars(), '모은 별'], [s.perfect, '한 번에 별 3개'], [save.streak + '일', '오늘의 퍼즐 연속']].map(([v, l]) => `<div><b>${v}</b><span>${l}</span></div>`).join('');
   $('achCount').textContent = `${ACH.filter(a => save.ach[a.id]).length}/${ACH.length}`;
