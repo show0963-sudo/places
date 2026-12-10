@@ -618,6 +618,8 @@ body:not(.inst-piano) .fx-piano{display:none}body:not(.inst-fret) .fx-fret{displ
 .cln-dots{display:flex;gap:5px;margin-top:6px}.cln-dots i{width:14px;height:14px;border-radius:50%;border:2px solid rgba(127,127,127,.5);transition:background .2s,transform .2s}.cln-dots i.on{background:#34C759;border-color:#34C759;transform:scale(1.08)}
 .cln-btns{display:flex;gap:6px;align-items:center;flex-wrap:wrap}.cln-btns .ok{background:#34C759;color:#fff;border-color:#34C759}.cln-btns .no{background:rgba(255,59,48,.14);color:#FF3B30;border-color:rgba(255,59,48,.35)}
 .cln-bpm{display:inline-flex;align-items:center;gap:4px;font-size:12px}.cln-bpm button{padding:2px 8px;min-height:0;font-size:12px}.cln-warn{color:#FF9500;font-weight:600}.cln-it.pass{animation:clnPop .6s}@keyframes clnPop{40%{transform:scale(1.02);box-shadow:0 0 0 3px rgba(52,199,89,.45)}}
+.pn-card{padding:10px 14px}.pn-card summary{cursor:pointer;list-style:none;display:flex;gap:8px;align-items:center}.pn-card summary::-webkit-details-marker{display:none}.pn-card summary::after{content:'▾';margin-left:auto;opacity:.6}.pn-card details[open] summary::after{content:'▴'}
+.pn-list{display:flex;flex-direction:column;gap:6px;margin-top:8px}.pn-it{display:flex;align-items:center;gap:8px;padding:7px 10px;border-radius:12px;background:var(--line)}.pn-it label{flex:1;display:flex;gap:8px;align-items:center;cursor:pointer;font-size:14px}.pn-it.done label span{text-decoration:line-through;opacity:.55}.pn-m{font-size:12px;padding:2px 8px;border-radius:999px;background:rgba(0,122,255,.16);border:0;color:inherit;cursor:pointer}
 .im-bar{display:flex;height:12px;border-radius:6px;overflow:hidden;background:rgba(120,120,128,.15);margin-top:10px}.im-bar i{display:block;height:100%}.im-bar .ct{background:#34C759}.im-bar .sc{background:#0A84FF}.im-bar .out{background:#FF9500}
 .iv-ans button.ok{background:rgba(52,199,89,.22)!important}.iv-ans button.no{background:rgba(255,59,48,.2)!important}
 .rhy-play{margin:4px 0 10px;padding:14px;border:1px solid var(--line);border-radius:16px;background:var(--bg)}
@@ -747,6 +749,9 @@ body:not(.inst-piano) .fx-piano{display:none}body:not(.inst-fret) .fx-fret{displ
     </div>
     <div class="pc-act"><button class="primary" id="pcGo">바로 연습</button><button id="pcMore" aria-expanded="false">세부 설정</button></div>
   </div>
+  <div class="card pn-card" id="pnCard" hidden><details id="pnDet"><summary><b>이 곡 메모</b> <span class="hint" id="pnSum"></span></summary>
+    <div class="pn-list" id="pnList"></div>
+    <div class="row" style="margin-top:8px"><input type="text" id="pnText" maxlength="60" placeholder="예: 4번 손가락 높게, 활 끝까지" style="flex:1;min-width:150px" aria-label="곡 메모"><input type="number" id="pnM" min="1" placeholder="마디" style="width:64px" aria-label="마디(선택)"><button id="pnAdd">추가</button></div></details></div>
   <div class="card ctl ctlbar">
       <div class="seg" id="modeSeg">
         <button data-mode="free" class="on">자유 연습</button>
@@ -1941,7 +1946,7 @@ function noteMidi(n){const p=n.Pitch;let sh=0;try{sh=n.ParentStaffEntry.ParentSt
 async function openPiece(rec){
   if(P.playing||WT.on)stopTake(true);
   piece=rec;settings.lastPiece=rec.id;if(!rec.exercise){settings.lastSong=rec.id;try{FLOW.pid=rec.id;FLOW.pname=rec.name;flowSave()}catch(e){}}saveSettings();
-  $('#pTitle').textContent=rec.name;$('#pSub').textContent='불러오는 중…';
+  $('#pTitle').textContent=rec.name;$('#pSub').textContent='불러오는 중…';try{pnRender(true)}catch(e){}
   scoreReady=false;
   if(!osmd)osmd=new opensheetmusicdisplay.OpenSheetMusicDisplay(scoreEl,{autoResize:false,backend:'svg',drawTitle:true,drawSubtitle:false,drawComposer:true,drawPartNames:true,autoBeam:true,followCursor:false,cursorsOptions:[{type:0,color:'#007AFF',alpha:0.45,follow:false}]});
   try{osmd.EngravingRules.DefaultFontFamily='Pretendard Variable, Pretendard, sans-serif'}catch(e){}  // 악보 글자(제목·파트 이름·셈여림 글)도 Pretendard
@@ -3362,6 +3367,24 @@ $('#memList').addEventListener('click',async e=>{const r=e.target.closest('[data
 $('#memAdd').onclick=()=>{const v=$('#memText').value.trim();if(!v)return;if(memAddItem({t:v.slice(0,40)})){$('#memText').value='';memRender()}};
 $('#memText').addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();$('#memAdd').click()}});
 $('#memAuto').onclick=memAuto;memRender();window.__mem={next:memNext,render:memRender};
+/* ---------- 이 곡 메모: 곡마다 기억할 것(선생님 말씀·운지·활)을 마디와 함께 적고 체크. 마디를 누르면 그 마디부터 구간. vp.pnotes {pid:[{id,t,m,done,at}]} ---------- */
+function pnAll(){return LS.get('pnotes',{})}
+function pnList(pid){return (pnAll()[pid]||[])}
+function pnRender(opening){const c=$('#pnCard');if(!c)return;if(!piece||piece.exercise){c.hidden=true;return}c.hidden=false;const L=pnList(piece.id),left=L.filter(x=>!x.done).length;
+  $('#pnSum').textContent=L.length?`${left?`남은 ${left}개`:'모두 체크'} · 전체 ${L.length}개`:'선생님 말씀·운지를 적어 둬요';
+  if(opening)$('#pnDet').open=left>0;
+  const srt=L.slice().sort((a,b)=>(a.done-b.done)||((a.m||999)-(b.m||999)));
+  $('#pnList').innerHTML=srt.length?srt.map(x=>`<div class="pn-it${x.done?' done':''}"><label><input type="checkbox" data-pnck="${x.id}" ${x.done?'checked':''}><span>${esc(x.t)}</span></label>${x.m?`<button class="pn-m" data-pnm="${x.m}" title="${x.m}마디부터 연습">${x.m}마디</button>`:''}<button class="link" data-pndel="${x.id}" aria-label="지우기">지우기</button></div>`).join('')
+    :'<div class="hint">예: "12마디 4번 손가락 높게", "끝까지 활 쓰기". 고친 건 체크해 두면 다음에 다시 열어 봐요.</div>'}
+function pnSave(pid,L){const A=pnAll();if(L.length)A[pid]=L;else delete A[pid];LS.set('pnotes',A)}
+$('#pnAdd').onclick=()=>{if(!piece)return;const t=$('#pnText').value.trim();if(!t)return;const L=pnList(piece.id);if(L.length>=40){toast('곡마다 40개까지 적을 수 있어요');return}
+  const m=Math.round(+$('#pnM').value||0),mx=(measures&&measures.length)||999;L.push({id:'n'+Date.now().toString(36)+Math.random().toString(36).slice(2,5),t:t.slice(0,60),m:m>=1&&m<=mx?m:0,done:false,at:Date.now()});pnSave(piece.id,L);$('#pnText').value='';$('#pnM').value='';pnRender()};
+$('#pnText').addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();$('#pnAdd').click()}});
+$('#pnList').addEventListener('click',e=>{if(!piece)return;const ck=e.target.closest('[data-pnck]'),dl=e.target.closest('[data-pndel]'),mm=e.target.closest('[data-pnm]');
+  if(ck){const L=pnList(piece.id),x=L.find(y=>y.id===ck.dataset.pnck);if(x){x.done=ck.checked;pnSave(piece.id,L);pnRender();if(x.done&&L.every(y=>y.done))toast('이 곡 메모를 모두 고쳤어요 👏')}}
+  else if(dl){pnSave(piece.id,pnList(piece.id).filter(y=>y.id!==dl.dataset.pndel));pnRender()}
+  else if(mm){const m=+mm.dataset.pnm,mx=(measures&&measures.length)||m;$('#secStart').value=m;$('#secEnd').value=Math.min(mx,m+3);onSectionChange();toast(`${m}~${Math.min(mx,m+3)}마디로 잡았어요`)}});
+window.__pn={render:pnRender,list:pnList};
 /* ---------- 연속 성공 연습: 구간을 실수 없이 정한 횟수(3·5·7)만큼 연속으로 치면 통과, 실수하면 0부터. 통과하면 템포 +4 제안, 4번 연속 실수면 낮추기 제안. vp.cln {items[{id,t,pid,sm,em,goal,bpm,cur,best,miss,tries,ok,clears,last}], log{날짜:{n,ok,c}}, days} ---------- */
 function clnData(){return LS.get('cln',{items:[],log:{},days:{}})}
 function clnTotal(){return clnData().items.reduce((a,x)=>a+(x.clears||0),0)+(LS.get('cln',{}).gone||0)}
