@@ -500,6 +500,8 @@ h3{font-size:17px;margin:30px 4px 12px}
       {g:'one-stroke', t:'90초 안에 이어 정리 3번 하기', m:st('onestroke.v1', 'comboWins'), n:3},
       {g:'starshard', t:'선제 일격으로 첫 공격 20번 하기', m:st('starshard.save.v1', 'firstHits'), n:20},
       {g:'string-echo', t:'8va 옥타브 기호 1번 쓰기', m:st('stringecho.v1', 'octaves'), n:1},
+      {g:'ink-garden', t:'도장 얼룩의 쾅 3번 피하기', m:st('inkgarden.v2', 'stampDodge'), n:3},
+      {g:'metronome', t:'방패 음표 2번 받기', m:st('metrorun.v1', 'shieldNotes'), n:2},
       {g:'string-echo', t:'템포 지휘봉 요정 1마리 쓰러뜨리기', m:st('stringecho.v1', 'conductors'), n:1},
       {g:'one-stroke', t:'오늘의 행운 물건 12개 치우기', m:st('onestroke.v1', 'luckyDays'), n:1},
       {g:'ink-garden', t:'컴퍼스 펜 끝으로 얼룩 30번 맞히기', m:st('inkgarden.v2', 'compassHits'), n:30},
@@ -706,6 +708,8 @@ h3{font-size:17px;margin:30px 4px 12px}
       {g:'one-stroke', t:'90초 안에 이어 정리 20번 하기', m:st('onestroke.v1', 'comboWins'), n:20},
       {g:'starshard', t:'선제 일격으로 첫 공격 150번 하기', m:st('starshard.save.v1', 'firstHits'), n:150},
       {g:'string-echo', t:'8va로 높이 뛴 채 공중에서 적 5마리 쓰러뜨리기', m:st('stringecho.v1', 'octAir'), n:5},
+      {g:'ink-garden', t:'도장 얼룩 8마리 지우기', m:st('inkgarden.v2', 'stamps'), n:8},
+      {g:'metronome', t:'방패로 놓침 3번 막기', m:st('metrorun.v1', 'shieldSaves'), n:3},
       {g:'string-echo', t:'템포 지휘봉 요정 5마리 쓰러뜨리기', m:st('stringecho.v1', 'conductors'), n:5},
       {g:'one-stroke', t:'오늘의 행운 물건을 서로 다른 3일 채우기', m:st('onestroke.v1', 'luckyDays'), n:3},
       {g:'one-stroke', t:'이번 주 대청소 큰 방 정리하기', m:st('onestroke.v1', 'weeklyRooms'), n:1},
@@ -873,6 +877,8 @@ h3{font-size:17px;margin:30px 4px 12px}
   (function(){
     const box = document.getElementById('news'); if(!box) return;
     const NEWS = [
+      {id:321, g:'metronome', ic:'🛡️', t:'새 음표: 방패 음표', d:'파란 방패 음표를 좋아요 이상으로 누르면 다음 한 번 놓쳐도 콤보와 체력을 지켜 줘요'},
+      {id:320, g:'ink-garden', ic:'🔴', t:'새 적: 도장 얼룩', d:'발밑에 빨간 원을 찍고 뛰어올라 쾅! 원 밖으로 비키고, 떨어진 뒤 멍할 때 지워요'},
       {id:319, g:'string-echo', ic:'🎼', t:'새 장치: 8va 옥타브 기호', d:'닿으면 8초 동안 한 옥타브 높이 뛰어요. 공중에서 적을 노려 보세요'},
       {id:318, g:'starshard', ic:'🥇', t:'새 축복: 선제 일격', d:'한 번도 다치지 않은 적에게 주는 첫 피해 +50%(겹치면 +80%). 축복 51종'},
       {id:317, g:'one-stroke', ic:'🔗', t:'이어 정리 콤보', d:'방을 정리하고 90초 안에 다음 방을 정리하면 콤보가 이어져요. 하루 한 번 5콤보에 힌트 +1'},
