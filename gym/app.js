@@ -181,19 +181,53 @@ function renderToday(){
   </div><div>
     <div class="card"><div class="spread"><h2>오늘 먹은 것</h2><button class="btn sm" data-go="food">${ico('plus')}적기</button></div>
       ${macroBars(food, tg, true)}</div>
+    ${routinesCardHtml()}
     ${chlCardHtml()}
     ${streakCardHtml()}
     ${sportTodayCard()}
     ${linkTodayCard()}
     ${roomCard()}
   </div></div>`;
-  bindRoomCard(v); chlLoad();
+  bindRoomCard(v); chlLoad(); bindRoutines(v, plan);
   $('#startBtn',v).onclick = () => startSession(plan);
   $('#warmBtn',v) && ($('#warmBtn',v).onclick = () => warmUp(plan, () => ($('#goBtn')||$('#startBtn')).click()));
   $('#goBtn',v) && ($('#goBtn',v).onclick = () => startGuided(type?plan:{type:'sport', name:tsp.map(k => SPK[k].n).join('·')+' 연습', items:[]}, tsp));
   $('#forceBtn',v) && ($('#forceBtn',v).onclick = () => { const sp=split(), n=weekLogs().filter(l => l.type!=='mob' && l.type!=='sport').length; startSession(buildPlan(sp[n % sp.length])); });
   $('#setupBtn',v).onclick = openSetup;
   bindPlanButtons(v);
+}
+/* ---------- 내 루틴: 자주 하는 동작 묶음 저장(gym.routines [{id,name,items:[k],used,last}]) → 한 번에 시작 ---------- */
+S.routines=LS.get('routines', []);
+const saveRoutines = () => LS.set('routines', S.routines);
+function rtPlan(r){ return {type:'custom', name:r.name, items:r.items.filter(k => EXK[k]).map(k => ({k}))}; }
+function rtMin(r){ return Math.round(r.items.filter(k => EXK[k]).reduce((a,k) => { const e=EXK[k], x=rx(e); return a+(e.u==='min'?x.target:x.sets*(e.u==='sec'?1.2:1.6)+ (x.sets-1)*1.3); }, 0)); }
+function routinesCardHtml(){ const L=[...S.routines].sort((a,b) => (b.last||'').localeCompare(a.last||'') || (b.used||0)-(a.used||0));
+  return `<div class="card rt-card"><div class="spread"><h2>내 루틴 ${tip('자주 하는 동작 묶음을 저장해 두면 한 번에 시작해요. 무게와 횟수는 지난 기록을 보고 저절로 제안해요.')}</h2><button class="btn sm" id="rtNew">${ico('plus')}만들기</button></div>
+    ${L.length?`<div class="list">${L.map(r => `<div class="li rt-li"><div class="grow"><b>${esc(r.name)}</b><small>${r.items.filter(k => EXK[k]).length}동작 · 약 ${rtMin(r)}분${r.used?` · ${r.used}번 함`:''}</small><small class="rt-mv">${r.items.filter(k => EXK[k]).map(k => esc(EXK[k].n)).join(' · ')}</small></div>
+      <button class="btn sm primary" data-rtgo="${r.id}" aria-label="${esc(r.name)} 시작">${ico('play')}</button><button class="btn sm ghost" data-rted="${r.id}" aria-label="${esc(r.name)} 고치기">고치기</button></div>`).join('')}</div>`
+    :`<p class="small muted" style="margin:0 0 10px">자주 하는 동작을 묶어 두면 버튼 하나로 시작해요.</p><div class="row" style="gap:6px"><button class="btn sm" id="rtToday">오늘의 운동 저장</button>${S.logs.some(l => l.type!=='sport'&&(l.items||[]).length)?'<button class="btn sm" id="rtLast">최근 운동 저장</button>':''}</div>`}</div>`; }
+function rtEdit(r0, draft){ const r=draft||{id:r0?r0.id:uid(), name:r0?r0.name:'', items:r0?[...r0.items]:[], used:r0?r0.used:0, last:r0?r0.last:null};
+  openSheet(`<h2>${r0?'루틴 고치기':'루틴 만들기'}</h2><input type="text" id="rtName" maxlength="24" placeholder="예: 월요일 상체" value="${esc(r.name)}" aria-label="루틴 이름">
+    <div class="list rt-ed" style="margin-top:10px">${r.items.length?r.items.map((k,i) => `<div class="li"><span class="pn">${i+1}</span><div class="grow"><b>${esc(EXK[k]?EXK[k].n:k)}</b><small>${EXK[k]?D.GROUPS[EXK[k].g]:''}</small></div><button class="btn sm ghost" data-up="${i}" ${i?'':'disabled'} aria-label="위로">↑</button><button class="btn sm ghost" data-dn="${i}" ${i<r.items.length-1?'':'disabled'} aria-label="아래로">↓</button><button class="btn sm ghost" data-rm="${i}" aria-label="빼기">✕</button></div>`).join(''):'<div class="empty"><b>동작을 더해 주세요</b></div>'}</div>
+    <button class="btn" id="rtAdd" style="margin-top:10px">${ico('plus')}동작 더하기</button>
+    <div class="foot">${r0?'<button class="btn ghost" id="rtDel">지우기</button>':''}<button class="btn ghost" id="rtX">닫기</button><button class="btn primary" id="rtSave">${ico('check')}저장</button></div>`, sh => {
+    const keep = () => { r.name=$('#rtName',sh).value.trim(); };
+    $$('[data-up]',sh).forEach(b => b.onclick = () => { keep(); const i=+b.dataset.up; [r.items[i-1], r.items[i]]=[r.items[i], r.items[i-1]]; rtEdit(r0, r); });
+    $$('[data-dn]',sh).forEach(b => b.onclick = () => { keep(); const i=+b.dataset.dn; [r.items[i+1], r.items[i]]=[r.items[i], r.items[i+1]]; rtEdit(r0, r); });
+    $$('[data-rm]',sh).forEach(b => b.onclick = () => { keep(); r.items.splice(+b.dataset.rm, 1); rtEdit(r0, r); });
+    $('#rtAdd',sh).onclick = () => { keep(); pickMoveSheet(k => { if(!r.items.includes(k)) r.items.push(k); rtEdit(r0, r); }); };
+    $('#rtX',sh).onclick = closeSheet;
+    $('#rtDel',sh) && ($('#rtDel',sh).onclick = e => { if(!confirmInline(e.currentTarget, '정말 지울까요?')) return; S.routines=S.routines.filter(x => x.id!==r.id); saveRoutines(); closeSheet(); renderToday(); toast('루틴을 지웠어요'); });
+    $('#rtSave',sh).onclick = () => { keep(); if(!r.items.length) return toast('동작을 하나 넘게 더해 주세요'); if(!r.name) r.name=`내 루틴 ${S.routines.length+1}`;
+      const i=S.routines.findIndex(x => x.id===r.id); if(i>=0) S.routines[i]=r; else S.routines.push(r); saveRoutines(); closeSheet(); renderToday(); toast('루틴을 저장했어요'); };
+  }); }
+function rtFrom(items, name){ rtEdit(null, {id:uid(), name, items:[...new Set(items.filter(k => EXK[k]))], used:0, last:null}); }
+function bindRoutines(v, plan){
+  $('#rtNew',v) && ($('#rtNew',v).onclick = () => rtEdit(null));
+  $('#rtToday',v) && ($('#rtToday',v).onclick = () => rtFrom(plan.items.map(x => x.k), plan.name||''));
+  $('#rtLast',v) && ($('#rtLast',v).onclick = () => { const l=[...S.logs].reverse().find(l => l.type!=='sport'&&(l.items||[]).length); rtFrom(l.items.map(it => it.k), l.name||''); });
+  $$('[data-rted]',v).forEach(b => b.onclick = () => rtEdit(S.routines.find(r => r.id===b.dataset.rted)));
+  $$('[data-rtgo]',v).forEach(b => b.onclick = () => { const r=S.routines.find(x => x.id===b.dataset.rtgo); if(!r) return; r.used=(r.used||0)+1; r.last=today(); saveRoutines(); startGuided(rtPlan(r), []); });
 }
 function bindPlanButtons(v){
   $$('[data-move]',v).forEach(b => b.onclick = () => openMove(b.dataset.move));
@@ -1393,6 +1427,6 @@ function start(){
   NL && NL.onChange(() => { if(S.tab==='today'||S.tab==='link') render(); });
   if('serviceWorker' in navigator && location.protocol==='https:') navigator.serviceWorker.register('sw.js').catch(() => {});
 }
-window.__gym = {weekSets, lvFor, goalEta, goalCheck, S, settings, buildPlan, todayType, targets, isoWeek, importCSV, sessionStats, demo:() => coach, go, addDays, weekStart, today, streakInfo, lgState, lgScoreOf, chlMove, chlMine, formTrend, monthImage, recovery, coolDown, finishSession, startSession, phAll, gymBadges, warmPlan, warmUp, openMove, moveGrowth, platesFor, intervalPlan, tabataPlan, openInterval, iv:() => ivState};   // 점검용
+window.__gym = {weekSets, rtPlan, lvFor, goalEta, goalCheck, S, settings, buildPlan, todayType, targets, isoWeek, importCSV, sessionStats, demo:() => coach, go, addDays, weekStart, today, streakInfo, lgState, lgScoreOf, chlMove, chlMine, formTrend, monthImage, recovery, coolDown, finishSession, startSession, phAll, gymBadges, warmPlan, warmUp, openMove, moveGrowth, platesFor, intervalPlan, tabataPlan, openInterval, iv:() => ivState};   // 점검용
 start();
 })();
