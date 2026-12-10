@@ -611,6 +611,8 @@ body:not(.inst-piano) .fx-piano{display:none}body:not(.inst-fret) .fx-fret{displ
 .cdq-h{font-size:12px;font-weight:700;color:var(--sub);margin:10px 0 6px}.cdq{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:8px}.cdq button{min-height:30px;padding:0 10px;border-radius:999px;border:1px solid var(--line);background:rgba(120,120,128,.14);color:inherit;font:inherit;font-size:13px;font-weight:600;cursor:pointer}.cdq button small{font-weight:500;opacity:.75}
 .pr-go{flex:none;width:36px;height:36px;border-radius:50%;border:1px solid var(--line);background:rgba(0,122,255,.16);color:inherit;font-size:14px;cursor:pointer}
 .pr-line{margin-top:8px;padding:10px 12px;border-radius:14px;background:rgba(0,122,255,.12);display:flex;flex-wrap:wrap;align-items:center;gap:4px 10px}.pr-line b{flex:1;min-width:0}.pr-line span{font-variant-numeric:tabular-nums;font-weight:700}.pr-line .lf-bar{flex-basis:100%;margin-top:4px}
+.ptp{display:flex;flex-wrap:wrap;align-items:center;gap:6px;margin-top:10px}.ptp .hint{margin:0 4px 0 0}.ptp button{min-height:32px;padding:0 12px;border-radius:999px;border:1px solid var(--line);background:rgba(120,120,128,.14);color:inherit;font:inherit;font-size:13px;font-weight:700;cursor:pointer}.ptp button small{font-weight:500;opacity:.7;margin-left:2px}
+.item.ptp-ed{outline:2px solid var(--accent,#007AFF);outline-offset:-2px;border-radius:12px}
 .im-bar{display:flex;height:12px;border-radius:6px;overflow:hidden;background:rgba(120,120,128,.15);margin-top:10px}.im-bar i{display:block;height:100%}.im-bar .ct{background:#34C759}.im-bar .sc{background:#0A84FF}.im-bar .out{background:#FF9500}
 .iv-ans button.ok{background:rgba(52,199,89,.22)!important}.iv-ans button.no{background:rgba(255,59,48,.2)!important}
 .rhy-play{margin:4px 0 10px;padding:14px;border:1px solid var(--line);border-radius:16px;background:var(--bg)}
@@ -1562,6 +1564,7 @@ body:not(.inst-piano) .fx-piano{display:none}body:not(.inst-fret) .fx-fret{displ
       <div class="days" id="planDays"></div>
       <button id="planAdd" class="primary">추가</button>
     </div>
+    <div class="ptp" id="ptpRow"></div>
     <div class="list" id="planList" style="margin-top:10px"></div>
     <div class="row" style="margin-top:10px"><span class="hint">캘린더에 넣기</span><input type="time" id="icsTime" value="19:00" style="width:110px" aria-label="연습 시작 시각"><button id="icsBtn">.ics 받기</button><span class="hint">폰·PC 캘린더 앱에서 열면 매주 반복 일정으로 들어가요</span></div>
   </div>
@@ -3035,6 +3038,7 @@ function icsMake(){const [hh,mm]=($('#icsTime').value||'19:00').split(':').map(N
 $('#icsTime').value=settings.icsTime||'19:00';$('#icsTime').onchange=e=>{settings.icsTime=e.target.value;saveSettings()};
 $('#icsBtn').onclick=()=>{const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([icsMake()],{type:'text/calendar'}));a.download='practice-plan.ics';document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),5000);toast(plans.length?`계획 ${plans.length}개를 캘린더 파일로 만들었어요`:'매일 연습 일정을 캘린더 파일로 만들었어요')};
 $('#planAdd').onclick=()=>{const t=$('#planText').value.trim();if(!t)return toast('할 일을 적어 주세요');const days=$$('#planDays input:checked').map(x=>+x.value);if(!days.length)return toast('요일을 고르세요');
+  if(PTP_EDIT){const q=plans.find(x=>x.id===PTP_EDIT);if(q){q.text=t;q.min=+$('#planMin').value||10;q.days=days}ptpEditEnd();LS.set('plans',plans);toast('계획을 고쳤어요');renderPlan();return}
   plans.push({id:'k'+Date.now().toString(36),text:t,min:+$('#planMin').value||10,days});LS.set('plans',plans);$('#planText').value='';renderPlan()};
 $('#goalMin').onchange=e=>{settings.goalMin=+e.target.value||30;saveSettings();renderPlan()};
 let timer={on:false,start:0,iv:0};
@@ -5606,6 +5610,26 @@ function plrTick(){const l=$('#prLine'),p=plans.find(x=>x.id===PLR.id);if(!p||!t
   const nx=plrToday()[0];if(nx){toast(`'${p.text}' ${PLR.min}분 끝! 이어서 '${nx.text}' ${nx.min}분`,4000);Object.assign(PLR,{id:nx.id,start:Date.now(),min:Math.max(1,+nx.min||10)});try{renderPlan()}catch(e){}}
   else plrStop(`'${p.text}' 끝! 오늘 계획을 모두 마쳤어요 🎉`)}
 window.__pr={PLR,plrStart,plrStop};
+/* ---------- 주간 계획 추천 묶음·고치기: 기초/곡 완성/귀·리듬/내 약점 맞춤 묶음을 한 번에 채우고(같은 글은 건너뜀), 계획을 누르면 위 칸에서 고쳐요 */
+var PTP_EDIT=null;
+function ptpShort(t,n=26){t=String(t||'').split(/[/(「:]/)[0].trim();return t.length>n?t.slice(0,n-1)+'…':t}
+function ptpSets(){const I=curInst(),ex=I.ex||{},drum=!I.str,sc=drum?'루디먼트(싱글·더블 스트로크)':ex.scale?'음계: '+ptpShort(ex.scale):'음계·아르페지오',et=drum?'리듬 패턴 연습':(ex.cross&&ex.cross[0])?'연습곡: '+ptpShort(ex.cross[0]):'연습곡(에튀드)';
+  const W=[1,2,3,4,5],T={
+    base:{n:'기초 다지기',d:'평일 30분',items:[[drum?'메트로놈 맞춰 치기':'롱톤·소리 내기',5,W],[sc,10,W],[et,10,W],['곡 약점 구간',5,W]]},
+    piece:{n:'곡 완성',d:'주 4일 45분',items:[[drum?'준비 패턴':'음계로 몸 풀기',5,[1,2,4,5]],['곡 약점 마디 반복(느리게→원템포)',20,[1,2,4,5]],['처음부터 끝까지 녹음해 듣기',10,[2,5]],['외워서 연주하기',10,[1,4]]]},
+    ear:{n:'귀·리듬',d:'주 3일 20분',items:[['귀 훈련(음정·화음 맞히기)',10,[1,3,5]],['리듬 따라 치기·받아쓰기',10,[1,3,5]]]}};
+  try{const all=[...SK,...SK_TECH,...SK_EAR],seen=new Set(),L=[];for(const x of all){if(seen.has(x.k))continue;seen.add(x.k);if(x.tab==='posture')continue;let v=null;try{v=x.f()}catch(e){}if(v!=null)L.push([x,v])}
+    L.sort((a,b)=>a[1]-b[1]);if(L.length>=2)T.weak={n:'내 약점 맞춤',d:'낮은 칸 '+L.slice(0,3).map(z=>z[0].sn||z[0].n).join('·'),items:L.slice(0,3).map(([x],i)=>[`${x.n} 훈련`,10,[[2,4,6],[1,3,5],[2,6]][i]])}}catch(e){}
+  return T}
+function ptpShow(){const box=$('#ptpRow');if(!box)return;const T=ptpSets();box.innerHTML=`<span class="hint">추천 묶음으로 채우기</span>${Object.entries(T).map(([k,t])=>`<button data-ptp="${k}" title="${esc(t.items.map(i=>i[0]+' '+i[1]+'분').join(', '))}">${esc(t.n)} <small>${esc(t.d)}</small></button>`).join('')}`;
+  $$('[data-ptp]',box).forEach(b=>b.onclick=()=>ptpAdd(b.dataset.ptp))}
+function ptpAdd(k){const t=ptpSets()[k];if(!t)return;const have=new Set(plans.map(p=>p.text.trim()));let n=0;
+  t.items.forEach(([text,min,days],i)=>{if(have.has(text))return;plans.push({id:'k'+Date.now().toString(36)+i,text,min,days:[...days]});n++});
+  LS.set('plans',plans);LS.set('ptpN',(LS.get('ptpN',0)||0)+1);toast(n?`'${t.n}' ${n}개를 넣었어요. 계획을 누르면 고칠 수 있어요`:'이미 같은 계획이 있어요');renderPlan()}
+function ptpEdit(id){const q=plans.find(x=>x.id===id);if(!q)return;if(PTP_EDIT===id)return ptpEditEnd(true);PTP_EDIT=id;$('#planText').value=q.text;$('#planMin').value=q.min;
+  $$('#planDays input').forEach(c=>c.checked=q.days.includes(+c.value));$('#planAdd').textContent='고치기';$('#planText').focus();renderPlan()}
+function ptpEditEnd(re){PTP_EDIT=null;$('#planAdd').textContent='추가';$('#planText').value='';if(re)renderPlan()}
+window.__ptp={ptpSets,ptpAdd,ptpEdit};
 function renderPlan(){
   try{renderAdh()}catch(e){console.warn('adh',e)}
   try{renderLife()}catch(e){console.warn('life',e)}
@@ -5618,7 +5642,8 @@ function renderPlan(){
   $('#todayList').innerHTML=today.length?today.map(p=>`<label class="item"><input type="checkbox" data-pd="${p.id}" ${done[p.id]?'checked':''}><div class="grow"><div class="name" style="${done[p.id]?'text-decoration:line-through;opacity:.6':''}">${esc(p.text)}</div><div class="meta">${p.min}분</div></div>${done[p.id]?'':`<button class="pr-go" data-prun="${p.id}" aria-label="${esc(p.text)} ${p.min}분 타이머" title="${p.min}분 타이머로 하기">${PLR&&PLR.id===p.id?'⏸':'▶'}</button>`}</label>`).join(''):'<div class="hint">오늘 계획이 없어요. 아래 주간 계획에 추가하세요.</div>';
   $$('[data-prun]').forEach(b=>b.onclick=e=>{e.preventDefault();e.stopPropagation();plrStart(b.dataset.prun)});
   $$('[data-pd]').forEach(c=>c.onchange=()=>{const d=planDone[tk]||(planDone[tk]={});d[c.dataset.pd]=c.checked;LS.set('planDone',planDone);renderPlan()});
-  $('#planList').innerHTML=plans.length?plans.map(p=>`<div class="item"><div class="grow"><div class="name">${esc(p.text)}</div><div class="meta">${p.min}분 · ${p.days.map(d=>DAYS[d]).join(' ')}</div></div><button data-pdel="${p.id}">삭제</button></div>`).join(''):'<div class="hint">예) 월~금 "개방현 롱톤 5분", "G장조 음계 10분", 화·목 "미뉴에트 약점 반복 15분"</div>';
+  $('#planList').innerHTML=plans.length?plans.map(p=>`<div class="item ${PTP_EDIT===p.id?'ptp-ed':''}"><div class="grow" data-pedit="${p.id}" title="눌러서 고치기" style="cursor:pointer"><div class="name">${esc(p.text)}</div><div class="meta">${p.min}분 · ${p.days.map(d=>DAYS[d]).join(' ')}</div></div><button data-pdel="${p.id}">삭제</button></div>`).join(''):'<div class="hint">예) 월~금 "개방현 롱톤 5분", "G장조 음계 10분", 화·목 "미뉴에트 약점 반복 15분"</div>';
+  $$('[data-pedit]').forEach(g=>g.onclick=()=>ptpEdit(g.dataset.pedit));try{ptpShow()}catch(e){console.warn('ptp',e)}
   $$('[data-pdel]').forEach(b=>b.onclick=()=>{plans=plans.filter(p=>p.id!==b.dataset.pdel);LS.set('plans',plans);renderPlan()});
   // 14일 차트
   const cv=$('#weekChart'),dpr=window.devicePixelRatio||1,W=cv.clientWidth,H=cv.clientHeight;if(W){cv.width=W*dpr;cv.height=H*dpr;const g=cv.getContext('2d');g.setTransform(dpr,0,0,dpr,0,0);
