@@ -589,6 +589,7 @@ body:not(.inst-piano) .fx-piano{display:none}body:not(.inst-fret) .fx-fret{displ
 .im-dgw{margin-top:12px}.im-dgs{display:grid;grid-template-columns:repeat(12,1fr);gap:3px;margin-top:6px}.im-dg{display:flex;flex-direction:column;align-items:center;padding:5px 0 4px;border-radius:8px;font-size:11px;line-height:1.15;background:rgba(120,120,128,.08)}.im-dg.in{background:rgba(10,132,255,var(--a))}.im-dg.in b,.im-dg.in em{color:inherit}.im-dg.out{opacity:.55}.im-dg.zero{outline:1.5px dashed #FF9500;outline-offset:-2px;background:transparent}.im-dg small{opacity:.7;font-size:10px}.im-dg em{font-style:normal;font-size:10px;min-height:12px}
 .ch-acc{display:flex;flex-direction:column;gap:5px;margin-top:8px}.ch-ar{display:grid;grid-template-columns:5.5em 1fr 4.6em;gap:8px;align-items:center;font-size:13px}.ch-ar i{display:block;height:8px;border-radius:4px;background:rgba(120,120,128,.18);overflow:hidden}.ch-ar i b{display:block;height:100%;border-radius:4px}.ch-ar em{font-style:normal;text-align:right;font-weight:600}.ch-ar em small{font-weight:400;opacity:.6}
 .ks-map{display:grid;grid-template-columns:repeat(15,1fr);gap:2px;margin-top:10px}.ks-map span{display:flex;flex-direction:column;align-items:center;padding:4px 0;border-radius:6px;background:rgba(120,120,128,.14);font-size:10px;line-height:1.2}.ks-map b{font-size:11px}.ks-map i{font-style:normal;opacity:.75;font-variant-numeric:tabular-nums}.ks-map .ok{background:rgba(52,199,89,.28)}.ks-map .mid{background:rgba(255,159,10,.28)}.ks-map .bad{background:rgba(255,59,48,.26)}
+.sq-cmp{margin-top:10px}.sq-cmp .chip small{opacity:.6;margin-left:4px}
 .im-bar{display:flex;height:12px;border-radius:6px;overflow:hidden;background:rgba(120,120,128,.15);margin-top:10px}.im-bar i{display:block;height:100%}.im-bar .ct{background:#34C759}.im-bar .sc{background:#0A84FF}.im-bar .out{background:#FF9500}
 .iv-ans button.ok{background:rgba(52,199,89,.22)!important}.iv-ans button.no{background:rgba(255,59,48,.2)!important}
 .rhy-play{margin:4px 0 10px;padding:14px;border:1px solid var(--line);border-radius:16px;background:var(--bg)}
@@ -953,7 +954,7 @@ body:not(.inst-piano) .fx-piano{display:none}body:not(.inst-fret) .fx-fret{displ
       <div class="row" style="justify-content:center;margin-top:8px"><button id="sqAgain">↻ 다시 듣기</button><span class="hint" id="sqInfo"></span></div>
     </div>
     <div class="row"><select id="sqLvl" aria-label="난이도"><option value="basic">장조·단조</option><option value="mid" selected>단음계 3가지까지</option><option value="all">선법까지 8가지</option></select><button id="sqBtn" class="primary">시작</button></div>
-    <div class="tiles" id="sqStats" style="margin-top:10px"></div>
+    <div class="tiles" id="sqStats" style="margin-top:10px"></div><div id="sqCmp"></div>
   </div>
   <div class="card" style="margin-top:12px" id="careCard">
     <div class="card-head"><h2>악기 관리</h2><span class="hint" id="careSum"></span></div>
@@ -3409,7 +3410,7 @@ function sqAnswer(k){if(!SQ.on||!SQ.q||SQ.q.done)return;const q=SQ.q,right=k===q
   const b=document.querySelector(`#sqAns [data-sq="${k}"]`),rb=document.querySelector(`#sqAns [data-sq="${q.k}"]`);b&&b.classList.add(right?'ok':'no');if(!right&&rb)rb.classList.add('ok');
   const sc=right?Math.max(50,100-SQ.again*20):0;SQ.sc.push(sc);if(right)SQ.ok++;else{const c=q.k+'>'+k;SQ.conf[c]=(SQ.conf[c]||0)+1}
   $('#sqScore').textContent=`${Math.round(SQ.sc.reduce((a,b)=>a+b,0)/SQ.sc.length)}점`;
-  $('#sqInfo').textContent=right?`맞았어요 · ${SQ_T[q.k][2]}`:`정답은 ${SQ_T[q.k][0]}: ${SQ_T[q.k][2]}`;if(!right)SQ.tm.push(setTimeout(sqPlayQ,400));
+  $('#sqInfo').textContent=right?`맞았어요 · ${SQ_T[q.k][2]}`:`정답은 ${SQ_T[q.k][0]}: ${SQ_T[q.k][2]} · ${SQ_T[k][0]}와 다른 음: ${sqDiff(q.k,k).map(i=>i+'음').join('·')}`;if(!right)SQ.tm.push(setTimeout(sqPlayQ,400));
   SQ.tm.push(setTimeout(sqNext,right?1500:4200))}
 function sqEnd(){SQ.on=false;$('#sqPlay').hidden=true;$('#sqBtn').textContent='다시 하기';const sc=Math.round(SQ.sc.reduce((a,b)=>a+b,0)/SQ.sc.length);
   const h=LS.get('scq',{best:{},hist:[],days:{},conf:{}}),tk=todayKey(new Date()),first=!h.days[tk],better=sc>(h.best[SQ.lv]||0);h.days[tk]=1;h.conf=h.conf||{};
@@ -3418,7 +3419,15 @@ function sqEnd(){SQ.on=false;$('#sqPlay').hidden=true;$('#sqBtn').textContent='�
   toast(`${sc}점${better&&h.hist.length>1?' · 새 기록!':''}${cf?` · 헷갈림: ${cf[0].split('>').map(k=>SQ_T[k][0]).join('↔')}`:''}${pts?' · 누크 포인트 +3':''}`,3800);sqShow();vpBadges()}
 const SQ_LN={basic:'장·단조',mid:'단음계 3가지',all:'선법까지'};
 function sqShow(){const h=LS.get('scq',{best:{},hist:[],conf:{}});if(!h.hist.length){$('#sqStats').innerHTML='';return}const last=h.hist[0],cf=Object.entries(h.conf||{}).sort((a,b)=>b[1]-a[1])[0];
-  $('#sqStats').innerHTML=`<div class="tile"><b>${last.sc}점</b><span>지난 결과 · ${SQ_LN[last.lv]}</span></div>`+Object.entries(h.best).map(([k,v])=>`<div class="tile"><b>${v}점</b><span>최고 · ${SQ_LN[k]}</span></div>`).join('')+(cf?`<div class="tile"><b>${cf[0].split('>').map(k=>SQ_T[k][0]).join('↔')}</b><span>자주 헷갈림 · ${cf[1]}번</span></div>`:'')}
+  $('#sqStats').innerHTML=`<div class="tile"><b>${last.sc}점</b><span>지난 결과 · ${SQ_LN[last.lv]}</span></div>`+Object.entries(h.best).map(([k,v])=>`<div class="tile"><b>${v}점</b><span>최고 · ${SQ_LN[k]}</span></div>`).join('')+(cf?`<div class="tile"><b>${cf[0].split('>').map(k=>SQ_T[k][0]).join('↔')}</b><span>자주 헷갈림 · ${cf[1]}번</span></div>`:'');
+  const cm=$('#sqCmp');if(cm){cm.innerHTML=sqCmpHtml(h);$$('[data-sqc]',cm).forEach(b=>b.onclick=()=>{const[a,c]=b.dataset.sqc.split('>');sqCompare(a,c)})}}
+/* 헷갈린 두 음계 비교 듣기: 정답 음계 → 고른 음계를 같은 으뜸음에서 차례로, 다른 음(도수)은 조금 길게 */
+function sqDiff(a,b){const A=SQ_T[a][1],B=SQ_T[b][1];return A.map((x,i)=>x!==B[i]?i+1:0).filter(Boolean)}
+function sqCompare(a,b){if(SQ.on)return;const ac2=ensureAudio(),r=55+Math.floor(Math.random()*8),f=m=>settings.aRef*Math.pow(2,(m-69)/12),d=sqDiff(a,b);let t=ac2.currentTime+.1;
+  [a,b].forEach((k,j)=>{SQ_T[k][1].forEach((x,i)=>{const hit=d.includes(i+1);earTone(f(r+x),t,i===7?.7:hit?.5:.3);t+=hit?.55:.34});t+=.6});
+  const el=$('#sqCmpInfo');if(el)el.textContent=`${SQ_T[a][0]} → ${SQ_T[b][0]} · 다른 음: ${d.map(i=>i+'음').join('·')} (길게 울려요)`}
+function sqCmpHtml(h){const U={};Object.entries(h.conf||{}).forEach(([c,n])=>{const k=c.split('>').sort().join('>');U[k]=(U[k]||0)+n});const P=Object.entries(U).sort((x,y)=>y[1]-x[1]).slice(0,3);if(!P.length)return'';
+  return `<div class="sq-cmp"><b class="hint">헷갈린 짝 비교해 듣기</b><div class="row" style="flex-wrap:wrap;gap:6px;margin-top:6px">${P.map(([c,n])=>{const[a,b]=c.split('>');return `<button class="chip" data-sqc="${a}>${b}">🔊 ${SQ_T[a][0]} ↔ ${SQ_T[b][0]} <small>${n}번</small></button>`}).join('')}</div><p class="hint" id="sqCmpInfo" style="margin:6px 0 0"></p></div>`}
 function sqStop(){SQ.on=false;SQ.tm.forEach(clearTimeout);SQ.tm=[];$('#sqPlay').hidden=true;$('#sqBtn').textContent='시작'}
 $('#sqBtn').onclick=()=>{if(SQ.on)return sqStop();ensureAudio();Object.assign(SQ,{on:true,n:0,ok:0,sc:[],conf:{},q:null,lv:$('#sqLvl').value});
   $('#sqAns').innerHTML=SQ_LV[SQ.lv].map(k=>`<button data-sq="${k}">${SQ_T[k][0]}</button>`).join('');$$('#sqAns button').forEach(b=>b.onclick=()=>sqAnswer(b.dataset.sq));
