@@ -553,6 +553,7 @@ body:not(.inst-piano) .fx-piano{display:none}body:not(.inst-fret) .fx-fret{displ
 .pm-meter{position:relative;height:16px;border-radius:8px;background:var(--line);margin:8px 6px}.pm-zone{position:absolute;left:29.2%;width:41.6%;top:0;bottom:0;background:rgba(52,199,89,.28);border-radius:8px}
 .pm-meter i{position:absolute;top:-4px;width:6px;height:24px;margin-left:-3px;border-radius:3px;background:var(--miss,#8e8e93);left:50%;transition:left .08s}
 .pm-hold{height:6px;border-radius:3px;background:var(--line);margin:10px 6px 0;overflow:hidden}.pm-hold i{display:block;height:100%;width:0;background:var(--good,#34C759)}
+.ec-row{display:flex;gap:8px;justify-content:center;margin:10px 0 4px}.ec-c{width:52px;height:60px;border-radius:14px;border:2px dashed var(--line);display:flex;flex-direction:column;align-items:center;justify-content:center;font-weight:700;font-size:17px}.ec-c small{font-size:10px;font-weight:500;opacity:.7}.ec-c.cur{border-color:var(--accent,#007AFF);border-style:solid}.ec-c.ok{border:0;background:#34C759;color:#fff}.ec-c.ok2{border:0;background:#FF9500;color:#fff}.ec-c.miss{border:0;background:#FF3B30;color:#fff}.ec-c.shake{animation:ecSh .3s}@keyframes ecSh{25%{transform:translateX(-4px)}75%{transform:translateX(4px)}}
 .sv-zone{left:35.4%;width:29.2%}
 .scl-row{display:flex;flex-wrap:wrap;gap:4px;justify-content:center;margin:6px 0 2px}.scl-row span{min-width:34px;padding:4px 6px;border-radius:8px;background:var(--line);font-size:12px;text-align:center;font-weight:600}
 .scl-row span.cur{background:var(--accent,#007AFF);color:#fff}.scl-row span.ok{background:rgba(52,199,89,.25)}.scl-row span.mid{background:rgba(255,149,0,.28)}.scl-row span.bad{background:rgba(255,59,48,.28)}.scl-row span.miss{opacity:.45;text-decoration:line-through}
@@ -820,6 +821,19 @@ body:not(.inst-piano) .fx-piano{display:none}body:not(.inst-fret) .fx-fret{displ
     </div>
     <div class="row"><select id="pmLvl" aria-label="범위"><option value="easy">쉬움 · 개방현과 가까운 음</option><option value="scale">보통 · 장음계</option><option value="all">어려움 · 반음까지</option></select><select id="pmShow" aria-label="음 이름"><option value="1">음 이름 보이기</option><option value="0">음 이름 숨기기</option></select><button id="pmBtn" class="primary">시작</button><span id="pmInfo" class="hint"></span></div>
     <div class="tiles" id="pmStats" style="margin-top:10px"></div>
+  </div>
+  <div class="card" style="margin-top:12px" id="ecCard">
+    <h2>선율 듣고 따라 하기</h2>
+    <p class="hint" data-help="짧은 선율을 두 번 들려줘요. 악보 없이 귀로 기억해서 같은 순서로 연주해요. 첫 음은 늘 그 조의 으뜸음(도)이에요. 음을 0.25초 맞추면 다음 칸으로 넘어가고, 다른 음을 0.35초 내면 틀린 걸로 쳐요. 한 음에 두 번 틀리면 그 음을 들려주고 넘어가요. 한 번에 맞힐수록 점수가 높아요. 이어폰을 쓰면 마이크에 소리가 덜 섞여요.">들은 선율을 악보 없이 기억해서 연주해요. 6선율이에요.</p>
+    <div class="ear-play" id="ecPlay" hidden>
+      <div class="ear-q"><span id="ecN">1 / 6</span><b id="ecScore">0점</b></div>
+      <div class="ec-row" id="ecRow"></div>
+      <div class="pm-meter"><span class="pm-zone sv-zone"></span><i id="ecNeedle"></i></div>
+      <div class="hint" id="ecInfo" style="text-align:center;margin-top:6px;min-height:18px"></div>
+      <div class="row" style="justify-content:center;margin-top:6px"><button id="ecHear">↻ 다시 듣기</button><button id="ecSkip">넘기기</button></div>
+    </div>
+    <div class="row"><select id="ecLvl" aria-label="수준"><option value="easy">쉬움 · 3음 · 이웃한 음</option><option value="mid" selected>보통 · 4음 · 3도까지</option><option value="hard">어려움 · 5음 · 5도까지</option></select><button id="ecBtn" class="primary">시작</button><span id="ecMsg" class="hint"></span></div>
+    <div class="tiles" id="ecStats" style="margin-top:10px"></div>
   </div>
   <div class="card" style="margin-top:12px" id="nrCard">
     <h2>음표 읽기</h2>
@@ -2991,6 +3005,53 @@ $('#dynBtn').onclick=async()=>{if(DYN.on){dynStop();return}if(curInst().drum){to
 window.__dyn=DYN;
 dynShow();
 
+/* ---------- 선율 듣고 따라 하기: 들은 짧은 선율을 악보 없이 기억해서 연주(첫 음은 으뜸음) ---------- */
+const EC={on:false,n:0,mel:[],i:0,hold:0,wh:0,wm:null,tries:0,cs:[],ph:'idle',last:0,raf:0,tm:0,scores:[],hears:0};
+const EC_LV={easy:{n:3,step:1},mid:{n:4,step:2},hard:{n:5,step:4}};
+const EC_MAJ=[0,2,4,5,7,9,11],EC_SOL=['도','레','미','파','솔','라','시'];
+function ecDeg(t,d){const o=Math.floor(d/7),k=((d%7)+7)%7;return t+12*o+EC_MAJ[k]}
+function ecMake(){const I=curInst(),lo=I.str[0][1],hi=I.str[I.str.length-1][1]+(I.fret||I.piano?12:9),L=EC_LV[$('#ecLvl').value]||EC_LV.mid;
+  const ts=[];for(let t=lo;t<=hi-9;t++)if([0,7,2,9].includes(t%12)&&ecDeg(t,-2)>=lo)ts.push(t);if(!ts.length)for(let t=lo;t<=hi-7;t++)if([0,7,2].includes(t%12))ts.push(t);if(!ts.length)return null;
+  const t=ts[Math.floor(Math.random()*Math.min(ts.length,8))],ok=d=>d>=-2&&d<=7&&ecDeg(t,d)>=lo&&ecDeg(t,d)<=hi;let d=0;const out=[0];
+  while(out.length<L.n){let q,k=0;do{const st=1+Math.floor(Math.random()*L.step);q=d+(Math.random()<.5?-st:st);k++}while((!ok(q)||q===d)&&k<40);if(!ok(q)||q===d)q=d+1;out.push(q);d=q}
+  return out.map(d=>({d,m:ecDeg(t,d),st:'',err:null}))}
+function ecHear(){let t=0;EC.mel.forEach(n=>{setTimeout(()=>pmTone(n.m,.5),t);t+=560});return t}
+function ecDraw(){$('#ecRow').innerHTML=EC.mel.map((n,i)=>{const lab=n.st?`${EC_SOL[((n.d%7)+7)%7]}<small>${noteName(n.m)}</small>`:i===0&&EC.ph==='play'?`도<small>${noteName(n.m)}</small>`:'?';
+  return`<div class="ec-c ${n.st==='ok'?'ok':n.st==='ok2'?'ok2':n.st==='miss'?'miss':''} ${i===EC.i&&EC.ph==='play'?'cur':''}">${lab}</div>`}).join('')}
+function ecRound(){EC.n++;if(EC.n>6)return ecEnd();const mel=ecMake();if(!mel){toast('이 악기 범위로 선율을 만들 수 없어요');return ecStop()}
+  Object.assign(EC,{mel,i:0,hold:0,wh:0,wm:null,tries:0,cs:[],ph:'listen',hears:0,last:performance.now()});$('#ecN').textContent=`${EC.n} / 6`;$('#ecInfo').textContent='잘 들어요… (두 번)';ecDraw();
+  const ms=ecHear();EC.tm=setTimeout(()=>{if(!EC.on)return;const ms2=ecHear();EC.tm=setTimeout(()=>{if(!EC.on)return;EC.ph='play';EC.t0=performance.now();EC.last=performance.now();$('#ecInfo').textContent='이제 연주해요. 첫 음은 도(으뜸음)';ecDraw()},ms2+250)},ms+600)}
+function ecNext(st){const n=EC.mel[EC.i];n.st=st;n.err=EC.cs.length?Math.round(Math.abs(median(EC.cs))):null;EC.i++;Object.assign(EC,{hold:0,wh:0,wm:null,tries:0,cs:[]});
+  if(EC.i>=EC.mel.length)return ecMelDone();ecDraw()}
+function ecMelDone(){EC.ph='done';const N=EC.mel.length,per=EC.mel.map((n,i)=>i===0?null:n.st==='ok'?Math.max(60,100-(n.err||0)*.8):n.st==='ok2'?50:0).filter(x=>x!=null);
+  const sc=Math.max(0,Math.round(per.reduce((a,x)=>a+x,0)/Math.max(1,per.length)-(EC.hears>0?5*EC.hears:0)));EC.scores.push(sc);
+  $('#ecScore').textContent=Math.round(EC.scores.reduce((a,x)=>a+x,0)/EC.scores.length)+'점';const first=EC.mel.slice(1).filter(n=>n.st==='ok').length;
+  $('#ecInfo').textContent=`${sc}점 · 한 번에 ${first}/${N-1}음${EC.hears?` · 다시 듣기 ${EC.hears}번`:''} · 정답을 들려줄게요`;ecDraw();
+  EC.tm=setTimeout(()=>{if(!EC.on)return;const ms=ecHear();EC.tm=setTimeout(()=>{if(EC.on)ecRound()},ms+800)},500)}
+function ecLoop(){if(!EC.on)return;EC.raf=requestAnimationFrame(ecLoop);if(EC.ph!=='play')return;const now=performance.now(),dt=Math.min(.1,(now-EC.last)/1000);EC.last=now;
+  const n=EC.mel[EC.i],r=readPitch(),nd=$('#ecNeedle');
+  if(!(r.f>0&&r.cl>=.85)){nd.style.background='var(--miss,#8e8e93)';EC.hold=Math.max(0,EC.hold-dt*.5);EC.wh=Math.max(0,EC.wh-dt);return}
+  const c=1200*Math.log2(r.f/midiToFreq(n.m)),k=Math.round(c/1200),c8=c-k*1200,use=Math.abs(c)<=50?c:Math.abs(c8)<=50&&k!==0?c8:null;
+  nd.style.left=(50+clamp(use==null?(c>0?60:-60):use,-60,60)/60*50)+'%';
+  if(use!=null&&Math.abs(use)<=35){nd.style.background='var(--good,#34C759)';EC.hold+=dt;EC.cs.push(use);EC.wh=0;if(EC.hold>=.25)ecNext(EC.tries?'ok2':'ok');return}
+  nd.style.background=use==null?'var(--bad,#FF3B30)':'var(--late,#FF9500)';EC.hold=Math.max(0,EC.hold-dt);
+  if(use==null){const m=Math.round(freqToMidi(r.f));if(EC.wm===m)EC.wh+=dt;else{EC.wm=m;EC.wh=0}
+    if(EC.wh>=.35&&EC.i>0&&Math.abs(m-EC.mel[EC.i-1].m)%12!==0){EC.tries++;EC.wh=-.6;const c2=$('#ecRow').children[EC.i];c2&&(c2.classList.remove('shake'),void c2.offsetWidth,c2.classList.add('shake'));
+      if(EC.tries>=2){$('#ecInfo').textContent=`이 음은 ${EC_SOL[((n.d%7)+7)%7]}(${noteName(n.m)})였어요`;pmTone(n.m,.6);ecNext('miss')}else $('#ecInfo').textContent=m>n.m?'조금 더 낮은 음이에요':'조금 더 높은 음이에요'}
+    else if(EC.wh>=.35&&EC.i===0){EC.wh=-.6;$('#ecInfo').textContent=`첫 음은 ${noteName(n.m)}이에요`;pmTone(n.m,.6)}}}
+function ecEnd(){EC.on=false;cancelAnimationFrame(EC.raf);clearTimeout(EC.tm);$('#ecPlay').hidden=true;$('#ecBtn').textContent='다시 하기';const lv=$('#ecLvl').value,sc=Math.round(EC.scores.reduce((a,x)=>a+x,0)/Math.max(1,EC.scores.length));
+  const h=LS.get('echo',{best:{},hist:[],days:{}}),tk=todayKey(new Date()),first=!h.days[tk],better=sc>(h.best[lv]||0);if(sc>0){h.days[tk]=1;if(better)h.best[lv]=sc;h.hist=[{t:Date.now(),sc,lv,inst:settings.instrument},...h.hist].slice(0,20);LS.set('echo',h)}
+  const pts=first&&sc>0?nookAddPoints(3):0;$('#ecMsg').textContent=`평균 ${sc}점${better&&sc>0&&h.hist.length>1?' · 새 기록!':''}${pts?' · 누크 포인트 +3':''}`;ecShow();vpBadges()}
+function ecStop(){EC.on=false;cancelAnimationFrame(EC.raf);clearTimeout(EC.tm);$('#ecPlay').hidden=true;$('#ecBtn').textContent='시작'}
+function ecShow(){const h=LS.get('echo',{best:{},hist:[]});if(!h.hist.length){$('#ecStats').innerHTML='';return}const l=h.hist[0],LV={easy:'쉬움',mid:'보통',hard:'어려움'};
+  $('#ecStats').innerHTML=`<div class="tile"><b>${l.sc}점</b><span>지난 결과 · ${LV[l.lv]||''}</span></div><div class="tile"><b>${Object.entries(h.best).map(([k,v])=>`${LV[k][0]} ${v}`).join(' · ')}</b><span>수준별 최고</span></div><div class="tile"><b>${h.hist.length}번</b><span>${h.hist.slice(0,6).reverse().map(x=>x.sc).join(' → ')}</span></div>`}
+$('#ecBtn').onclick=async()=>{if(EC.on){ecStop();return}if(curInst().drum){toast('드럼은 음높이가 없어서 이 연습을 쓸 수 없어요');return}if(!(await ensureMic()))return;
+  Object.assign(EC,{on:true,n:0,scores:[]});$('#ecPlay').hidden=false;$('#ecBtn').textContent='■ 그만하기';$('#ecMsg').textContent='';$('#ecScore').textContent='0점';ecRound();ecLoop()};
+$('#ecHear').onclick=()=>{if(!EC.on||EC.ph!=='play')return;EC.hears++;EC.ph='listen';const ms=ecHear();clearTimeout(EC.tm);EC.tm=setTimeout(()=>{if(EC.on){EC.ph='play';EC.last=performance.now()}},ms+200)};
+$('#ecSkip').onclick=()=>{if(!EC.on||EC.ph!=='play')return;while(EC.i<EC.mel.length){EC.mel[EC.i].st=EC.i===0?'ok':'miss';EC.i++}ecMelDone()};
+window.__ec=EC;
+ecShow();
+
 /* ---------- 포지션 이동 정확도: 앞 음 맞추고 → 손 옮겨 첫 착지 음정·고치는 시간·옮기는 시간 ---------- */
 const SH={on:false,n:0,list:[],ph:'idle',hold:0,last:0,raf:0,tm:0,res:[],buf:[],tLeave:0,tLand:0,land:null,settle:0,t0:0};
 const SH_LV={easy:{top:9,iv:[3,5],down:.35},mid:{top:12,iv:[3,7],down:.45},hard:{top:16,iv:[4,9],down:.5}};
@@ -3112,6 +3173,7 @@ const VP_BADGES=[
   {id:'shift90',g:'↗',n:'정확한 착지',d:'포지션 이동 보통 이상 90점',ok:()=>{const b=LS.get('shift',{best:{}}).best||{};return(b.mid||0)>=90||(b.hard||0)>=90}},
   {id:'dyn85',g:'f',n:'셈여림 장인',d:'셈여림 따라 하기 85점',ok:()=>LS.get('dyn',{}).best>=85},
   {id:'scl90',g:'♯',n:'고른 음계',d:'음계 음정 점검 90점',ok:()=>Object.values(LS.get('scl',{best:{}}).best||{}).some(v=>v>=90)},
+  {id:'echo90',g:'♫',n:'귀로 외우기',d:'선율 듣고 따라 하기 보통 이상 90점',ok:()=>{const b=LS.get('echo',{best:{}}).best||{};return(b.mid||0)>=90||(b.hard||0)>=90}},
   {id:'sv90',g:'♩',n:'초견 연주가',d:'초견 연주 보통 이상 90점',ok:()=>{const b=LS.get('sv',{best:{}}).best||{};return(b.mid||0)>=90||(b.hard||0)>=90}},
   {id:'ks100',g:'♯',n:'조표 척척',d:'조표 맞히기 장조·단조 100점',ok:()=>(LS.get('ks',{best:{}}).best||{}).mn>=100},
   {id:'rhy90',g:'♪',n:'리듬 감각',d:'리듬 따라 치기 평균 90점',ok:()=>LS.get('rhy',{}).best>=90},
