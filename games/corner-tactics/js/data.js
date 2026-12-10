@@ -159,7 +159,7 @@ export const HEROES = [
     hp: 40, atk: 12, def: 3, spd: 110, mov: 3, wclass: 'sword', oclass: 'knife', skills: ['jolt', 'thunderstep', 'tempest'],
     lead: { name: '폭풍 전야', desc: '아군 전원 원소 피해 +10%', all: true, elem: 0.1 },
     bio: '물에 잠긴 왕도의 마지막 근위병. 젖은 적에게 번개를 꽂아 기절시켜요.' },
-  { id: 'seran', name: '세란', cls: '중력 대검사', crest: 'moon', role: '끌어모으기', model: 'Barbarian', hide: ['1H_Axe_Offhand', 'Barbarian_Round_Shield', '1H_Axe', 'Mug', '2H_Axe'], icon: '🌑', look: { hue: -100, sat: 0.9, skin: 0xd8b49a, metal: 0xb8a4ff, body: [1.0, 1.08], leather: -30 },
+  { id: 'seran', name: '세란', cls: '중력 대검사', crest: 'moon', role: '끌어모으기', model: 'Barbarian', hide: ['1H_Axe_Offhand', 'Barbarian_Round_Shield', '1H_Axe', 'Mug', '2H_Axe'], icon: '🌑', look: { hue: 70, sat: 0.85, val: 0.8, skin: 0xf4dccc, metal: 0xb8a4ff, body: [1.0, 1.08] },
     hp: 46, atk: 12, def: 3, spd: 96, mov: 3, wclass: 'sword', oclass: 'knife', skills: ['gravslash', 'gravwell', 'starfall'],
     lead: { name: '별의 인력', desc: '달 문장 아군 공격 +2', crest: 'moon', atk: 2 },
     bio: '첨탑 아래 별똥 구덩이에서 자란 검사. 적을 한데 끌어모아 동료의 범위기 앞에 세워요.' },

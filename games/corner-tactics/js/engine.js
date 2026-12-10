@@ -413,19 +413,47 @@ export function clearTele(){ while(teleG.children.length){ const c = teleG.child
 const starG = new THREE.Group();
 const starGem = new THREE.OctahedronGeometry(0.22, 0);
 const starMat = new THREE.MeshStandardMaterial({ color: 0xd8ccff, emissive: 0x9a7cff, emissiveIntensity: 1.4, roughness: 0.2, metalness: 0.3 });
-export function setStars(list, born){
+const pillarTex = (() => { const c = document.createElement('canvas'); c.width = 4; c.height = 64; const g = c.getContext('2d'); const gr = g.createLinearGradient(0, 0, 0, 64); gr.addColorStop(0, 'rgba(255,255,255,0)'); gr.addColorStop(0.55, 'rgba(255,255,255,0.35)'); gr.addColorStop(1, 'rgba(255,255,255,0.9)'); g.fillStyle = gr; g.fillRect(0, 0, 4, 64); const t = new THREE.CanvasTexture(c); return t; })();
+const pillarGeo = new THREE.CylinderGeometry(0.42, 0.62, 2.6, 6, 1, true);
+const flyers = [];
+export function setStars(list, born, moves){
   if(!starG.parent) E.scene.add(starG);
   while(starG.children.length){ const c = starG.children.pop(); if(c.userData.own) c.traverse(o => o.material && o.material !== starMat && o.material.dispose()); }
   for(const h of list || []){ const { x, z } = hexPos(h.q, h.r); const y = hexY(h.q, h.r) + 0.04; const g = new THREE.Group(); g.userData.own = true; g.position.set(x, y, z);
     const f = new THREE.Mesh(hexGeo, new THREE.MeshBasicMaterial({ color: 0x7c4cff, transparent: true, opacity: 0.5, depthWrite: false })); g.add(f);
     const l = new THREE.Line(hexLine, new THREE.LineBasicMaterial({ color: 0xe8dcff, transparent: true, opacity: 0.9 })); l.position.y = 0.02; g.add(l);
     const gem = new THREE.Mesh(starGem, starMat); gem.position.y = 1.1; gem.scale.set(1, 1.6, 1); g.add(gem); g.userData.gem = gem; g.userData.fill = f; g.userData.ph = Math.random() * 6;
+    const pil = new THREE.Mesh(pillarGeo, new THREE.MeshBasicMaterial({ map: pillarTex, color: 0xb89cff, transparent: true, opacity: 0.7, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide })); pil.position.y = 1.3; pil.rotation.y = Math.PI / 6; g.add(pil); g.userData.pil = pil;
     if(born && born.some(b => b.q === h.q && b.r === h.r)) g.userData.pop = 0;
+    if(moves && moves.some(m => m.to.q === h.q && m.to.r === h.r)){ g.userData.pop = -1.2; g.scale.setScalar(0.01); }
     starG.add(g); }
+  for(const m of moves || []){ const a = hexPos(m.from.q, m.from.r), b = hexPos(m.to.q, m.to.r);
+    const gem = new THREE.Mesh(starGem, starMat); gem.scale.set(1.3, 2, 1.3); E.scene.add(gem);
+    const trail = []; for(let i = 0; i < 10; i++){ const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: pillarTex, color: 0xd8c8ff, transparent: true, opacity: 0.8 * (1 - i / 10), blending: THREE.AdditiveBlending, depthWrite: false })); sp.scale.setScalar(0.35 * (1 - i / 14)); E.scene.add(sp); trail.push(sp); }
+    flyers.push({ gem, trail, a: new THREE.Vector3(a.x, hexY(m.from.q, m.from.r) + 1.1, a.z), b: new THREE.Vector3(b.x, hexY(m.to.q, m.to.r) + 1.1, b.z), k: 0, hist: [] }); }
 }
-function updateStars(t){ for(const g of starG.children){ const k = g.userData; k.gem.rotation.y = t * 1.6 + k.ph; k.gem.position.y = 1.05 + Math.sin(t * 2 + k.ph) * 0.12; k.fill.material.opacity = 0.45 + Math.sin(t * 3 + k.ph) * 0.12;
-  if(k.pop !== undefined){ k.pop += 0.016; const p = Math.min(1, k.pop * 2.5); g.scale.setScalar(0.3 + 0.7 * p + Math.sin(p * Math.PI) * 0.3); if(p >= 1) delete k.pop; } } }
-export function updateTele(t){ updateStars(t); if(!teleG.children.length) return; const k = (t * 1.2) % 1; for(const c of teleG.children){ if(c.userData.shrink){ c.scale.setScalar(1.1 - k * 0.55); c.material.opacity = 0.3 + k * 0.7; } else c.material.opacity = 0.5 + Math.sin(t * 6) * 0.15; } }
+function updateFlyers(){ for(let i = flyers.length - 1; i >= 0; i--){ const f = flyers[i]; f.k += 0.016 / 0.9; const k = Math.min(1, f.k); const e = k < 0.5 ? 2 * k * k : 1 - Math.pow(-2 * k + 2, 2) / 2;
+  const p = f.a.clone().lerp(f.b, e); p.y += Math.sin(e * Math.PI) * 2.2; f.gem.position.copy(p); f.gem.rotation.y += 0.3; f.hist.unshift(p.clone()); if(f.hist.length > 10) f.hist.pop();
+  f.trail.forEach((sp, j) => { const h = f.hist[Math.min(j, f.hist.length - 1)]; sp.position.copy(h); });
+  if(k >= 1){ E.scene.remove(f.gem); for(const sp of f.trail){ E.scene.remove(sp); sp.material.dispose(); } flyers.splice(i, 1); } } }
+function updateStars(t){ updateFlyers(); for(const g of starG.children){ const k = g.userData; k.gem.rotation.y = t * 1.6 + k.ph; k.gem.position.y = 1.05 + Math.sin(t * 2 + k.ph) * 0.12; k.fill.material.opacity = 0.45 + Math.sin(t * 3 + k.ph) * 0.12; if(k.pil){ k.pil.material.opacity = 0.5 + Math.sin(t * 2.2 + k.ph) * 0.2; k.pil.scale.set(1, 0.9 + Math.sin(t * 1.7 + k.ph) * 0.1, 1); }
+  if(k.pop !== undefined && k.pop < 0){ k.pop += 0.016; g.scale.setScalar(0.01); } else if(k.pop !== undefined){ k.pop += 0.016; const p = Math.max(0, Math.min(1, k.pop * 2.5)); g.scale.setScalar(0.3 + 0.7 * p + Math.sin(p * Math.PI) * 0.3); if(p >= 1) delete k.pop; } } }
+// 보스 표시: 떠 있는 왕관 + 후광 고리 + 발밑 문양
+const bossDecos = [];
+export function bossDeco(ch, color = 0xffd27a, head = 1.75){
+  const k = (ch.obj.children[0] && ch.obj.children[0].scale.y) || 1; const top = head * k;
+  const g = new THREE.Group(); g.position.y = top; g.userData.top = top;
+  const gold = new THREE.MeshStandardMaterial({ color: 0xffd27a, emissive: 0xffa020, emissiveIntensity: 0.55, metalness: 0.8, roughness: 0.25 });
+  const band = new THREE.Mesh(new THREE.CylinderGeometry(0.26, 0.24, 0.12, 20, 1, true), gold); band.material.side = THREE.DoubleSide; g.add(band);
+  for(let i = 0; i < 5; i++){ const a = i / 5 * Math.PI * 2; const sp = new THREE.Mesh(new THREE.ConeGeometry(0.06, 0.2, 6), gold); sp.position.set(Math.cos(a) * 0.25, 0.15, Math.sin(a) * 0.25); g.add(sp);
+    const gem = new THREE.Mesh(new THREE.OctahedronGeometry(0.04), new THREE.MeshStandardMaterial({ color, emissive: color, emissiveIntensity: 1.2 })); gem.position.set(Math.cos(a) * 0.27, 0.02, Math.sin(a) * 0.27); g.add(gem); }
+  const halo = new THREE.Mesh(new THREE.TorusGeometry(0.42, 0.025, 8, 40), new THREE.MeshBasicMaterial({ color, transparent: true, opacity: 0.85, blending: THREE.AdditiveBlending, depthWrite: false })); halo.rotation.x = Math.PI / 2; halo.position.y = 0.16; g.add(halo);
+  g.scale.setScalar(k * 1.5); ch.obj.add(g);
+  const sig = new THREE.Mesh(new THREE.RingGeometry(0.62, 0.8, 6, 1), new THREE.MeshBasicMaterial({ color, transparent: true, opacity: 0.55, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide })); sig.rotation.x = -Math.PI / 2; sig.position.y = 0.1; sig.renderOrder = 3; sig.scale.setScalar(Math.max(1, k * 0.9)); ch.obj.add(sig);
+  bossDecos.push({ g, halo, sig, ch });
+}
+function updateBossDecos(t){ for(let i = bossDecos.length - 1; i >= 0; i--){ const d = bossDecos[i]; if(!d.ch.obj.parent){ bossDecos.splice(i, 1); continue; } d.g.rotation.y = t * 0.8; d.g.position.y = d.g.userData.top + Math.sin(t * 2) * 0.05; d.halo.material.opacity = 0.6 + Math.sin(t * 3) * 0.25; d.sig.rotation.z = t * 0.4; d.sig.material.opacity = 0.35 + Math.sin(t * 2.4) * 0.15; } }
+export function updateTele(t){ updateStars(t); updateBossDecos(t); if(!teleG.children.length) return; const k = (t * 1.2) % 1; for(const c of teleG.children){ if(c.userData.shrink){ c.scale.setScalar(1.1 - k * 0.55); c.material.opacity = 0.3 + k * 0.7; } else c.material.opacity = 0.5 + Math.sin(t * 6) * 0.15; } }
 const surfMats = {
   oil: new THREE.MeshStandardMaterial({ color: 0x6b4a22, roughness: 0.08, metalness: 0.45, transparent: true, opacity: 0.72 }),
   water: new THREE.MeshStandardMaterial({ color: 0x58b7e8, roughness: 0.1, metalness: 0.1, transparent: true, opacity: 0.7 }),

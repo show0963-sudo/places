@@ -1,5 +1,5 @@
 // 모서리 전술기: 화면 흐름(제목 → 편성 → 전투 → 결과)과 전투 연출
-import { E, THREE, initRenderer, loadAssets, makeUnit, play, clipLen, flash, unflash, buildBoard, hexPos, hexY, clearMarks as clearMarksE, markHex, setSurf, updateSurf, updateCamera, pickHex, toScreen, S, updateGlints, updateBoardLife, setTele, clearTele, setStars, updateTele } from './engine.js';
+import { E, THREE, initRenderer, loadAssets, makeUnit, play, clipLen, flash, unflash, buildBoard, hexPos, hexY, clearMarks as clearMarksE, markHex, setSurf, updateSurf, updateCamera, pickHex, toScreen, S, updateGlints, updateBoardLife, setTele, clearTele, setStars, bossDeco, updateTele } from './engine.js';
 import { hideWorld } from './world.js';
 import { porImg, icoImg, stepWorld, save, persist, openWorld, openTeam, initMeta, stepPreview, gearVisual, battleMods, afterBattle, rankEntries, achToast, toast as mtoast } from './meta.js';
 import { TIERS, itemName, itemLines, branchPicked, branchOpts, BR_TIERS, STAR_COL } from './gear.js';
@@ -78,10 +78,11 @@ function startBattle(i, partyOverride){
 }
 function spawnView(u){
   const d = u.data;
-  const ch = makeUnit(d.model, { hide: d.hide || [], tint: d.tint, look: d.look, weapon: d.weapon, shield: d.shieldItem, scale: d.scale || 1, outline: u.side === 'ally' ? 0x1c2340 : 0x2a1418, gear: u.side === 'ally' ? gearVisual(u.id) : null });
+  const ch = makeUnit(d.model, { hide: (d.hide || []).concat(u.boss && d.model === 'Skeleton_Mage' ? ['Skeleton_Mage_Hat'] : []), tint: d.tint, look: d.look, weapon: d.weapon, shield: d.shieldItem, scale: d.scale || 1, outline: u.side === 'ally' ? 0x1c2340 : 0x2a1418, gear: u.side === 'ally' ? gearVisual(u.id) : null });
   ch.ring.material.color.set(u.side === 'ally' ? 0x3d8bff : 0xff5a4e); ch.disc.material.color.set(u.side === 'ally' ? 0x3d8bff : 0xff5a4e);
   const { x, z } = hexPos(u.q, u.r); ch.obj.position.set(x, hexY(u.q, u.r), z); ch.obj.rotation.y = faceRot(u.face);
   E.scene.add(ch.obj); play(ch, 'Idle');
+  if(u.boss) bossDeco(ch, d.phase ? d.phase.color : 0xffd27a, d.model === 'Skeleton_Mage' ? 2.2 : 2.45);
   const bar = document.createElement('div'); bar.className = 'ubar ' + u.side + (u.boss ? ' boss' : '');
   bar.innerHTML = `<div class="nm">${d.icon || ''} ${u.name}${u.star > 1 ? ` <i class="ust">${'★'.repeat(u.star)}</i>` : ''}</div><div class="hp"><b class="gh"></b><i></i><u class="pv"></u></div><div class="st"></div>`;
   $('bars').appendChild(bar);
@@ -378,7 +379,7 @@ async function playOne(e){
     case 'steam': { const p = P3(e.q, e.r, 0.5); FX.glow(p.x, p.y, p.z, 0xe8eef5, 2.6, 0.7); break; }
     case 'combo': { $('combo').innerHTML = `연계 <b>${e.lv}단!</b>`; $('combo').hidden = false; $('combo').classList.remove('go'); void $('combo').offsetWidth; $('combo').classList.add('go'); sfx.bless(); timers.push({ at: NOW + 1.2, res: () => $('combo').hidden = true }); break; }
     case 'storm': { E.shake = 0.5; sfx.roar ? sfx.roar() : sfx.heavy(); sandStorm(e.d); await showBanner('🌬️ 모래 폭풍!', '모두 바람 방향으로 1칸 밀려요', 1.1); break; }
-    case 'stars': { setStars(e.list, e.born); if(e.shift){ sfx.spawn(); await showBanner('✨ 별자리 이동!', '별빛 칸이 자리를 옮겼어요. 먼저 차지하세요!', 1.3); } else { sfx.heavy ? sfx.heavy() : 0; } break; }
+    case 'stars': { setStars(e.list, e.born, e.moves); if(e.shift){ sfx.spawn(); await showBanner('✨ 별자리 이동!', '별빛 칸이 자리를 옮겼어요. 먼저 차지하세요!', 1.3); } else { sfx.heavy ? sfx.heavy() : 0; } break; }
     case 'tide': { if(!e.n) break; sfx.spawn(); await showBanner('🌊 밀물!', '물가 칸이 물웅덩이가 됐어요. 젖은 적에게 번개를!', 1.3); break; }
     case 'phase': { E.shake = 0.7; sfx.roar ? sfx.roar() : sfx.heavy(); const p = v.ch.obj.position; FX.shock(p.x, p.z, 4.5, 0xff3b30, { dur: 0.8 }); FX.pillar(p.x, p.z, 1.2, 6, 0xff5a2a, { dur: 1.0 }); flash(v.ch, 0xff3b30, 1.6); play(v.ch, 'Cheer', { loop: false });
       v.ch.obj.scale.multiplyScalar(1.12); const aura = new THREE.Mesh(new THREE.RingGeometry(1.1, 1.45, 40), new THREE.MeshBasicMaterial({ color: 0xff3b30, transparent: true, opacity: 0.7, depthWrite: false, blending: THREE.AdditiveBlending })); aura.rotation.x = -Math.PI / 2; aura.position.y = 0.08; aura.userData.pulse = true; v.ch.obj.add(aura); E.glints.push(aura);

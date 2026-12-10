@@ -533,7 +533,7 @@ export class Battle {
       const cand = [...this.tiles.values()].filter(t => !BLOCK(t.t) && !t.star && !t.barrel && t.t !== 'shallow' && dist(t, f) >= 2 && dist(t, f) <= 3 && !to.some(x => x.q === t.q && x.r === t.r));
       const pick = cand.length ? cand[Math.floor(this.rand() * cand.length)] : t0; pick.star = true; to.push({ q: pick.q, r: pick.r }); }
     this.stat.shift++;
-    this.emit({ t: 'stars', list: this.starList(), shift: true });
+    this.emit({ t: 'stars', list: this.starList(), shift: true, moves: from.map((f, i) => ({ from: f, to: to[i] })) });
   }
   // 밀물: 물가에 닿은 마른 칸이 물웅덩이가 되고, 서 있던 이는 젖어요
   tide(){
