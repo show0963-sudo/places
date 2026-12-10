@@ -679,6 +679,8 @@ h3{font-size:17px;margin:30px 4px 12px}
       {g:'ink-garden', t:'탐조등 얼룩의 먹빛 줄기 1번 따돌리기', m:st('inkgarden.v2', 'searchDodge'), n:1},
       {g:'metronome', t:'보석 음표 1개 완벽으로 캐기', m:st('metrorun.v1', 'gemNotes'), n:1},
       {g:'workshop', t:'쇠지렛대로 보스나 단단한 적 10번 때리기', m:st('workshop.v1', 'crowHits'), n:10},
+      {g:'starshard', t:'칼날 고리 해골의 펼친 고리 1번 피하기', m:st('starshard.save.v1', 'rbDodge'), n:1},
+      {g:'string-echo', t:'리토르넬로 앵무새의 음표 두 번 다 넘기 1번', m:st('stringecho.v1', 'rtnDodge'), n:1},
       {g:'one-stroke', t:'처음부터 다시 3번 넘게 하고도 방 1개 끝내기', m:st('onestroke.v1', 'grits'), n:1},
       {g:'string-echo', t:'높은음자리표 자석 2번 밟기', m:st('stringecho.v1', 'clefs'), n:2},
       {g:'one-stroke', t:'예전 방 다시 정리해 별 1번 올리기', m:st('onestroke.v1', 'starUps'), n:1},
@@ -937,6 +939,8 @@ h3{font-size:17px;margin:30px 4px 12px}
       {g:'ink-garden', t:'탐조등 얼룩 5마리 지우기', m:st('inkgarden.v2', 'searchers'), n:5},
       {g:'metronome', t:'보석 음표로 6000점 모으기', m:st('metrorun.v1', 'gemPts'), n:6000},
       {g:'workshop', t:'쇠지렛대로 보스 20번 때리기', m:st('workshop.v1', 'crowBoss'), n:20},
+      {g:'starshard', t:'칼날 고리 해골 5마리 쓰러뜨리기', m:st('starshard.save.v1', 'ringblades'), n:5},
+      {g:'string-echo', t:'리토르넬로 앵무새 5마리 쓰러뜨리기', m:st('stringecho.v1', 'rtns'), n:5},
       {g:'one-stroke', t:'끈기로 방 3개 끝내기', m:st('onestroke.v1', 'grits'), n:3},
       {g:'one-stroke', t:'먼지 다시 쌓인 방 6개 털기', m:st('onestroke.v1', 'dustRooms'), n:6},
       {g:'workshop', t:'어지러운 용수철 인형 4개 쓰러뜨리기', m:st('workshop.v1', 'springDizzyK'), n:4},
@@ -1263,6 +1267,8 @@ h3{font-size:17px;margin:30px 4px 12px}
   (function(){
     const box = document.getElementById('news'); if(!box) return;
     const NEWS = [
+      {id:517, g:'string-echo', ic:'🦜', t:'새 적: 리토르넬로 앵무새', d:'초록 앵무새가 날개를 들고 ritor. 하면 가슴 높이로 음표를 던져요. 음표는 날아갔다 되돌아오니 두 번 뛰어넘으세요. 2·3·4번 무대에 나와요.'},
+      {id:516, g:'starshard', ic:'⚙️', t:'새 적: 칼날 고리 해골', d:'몸 둘레로 뼈 칼날 셋이 늘 돌아요. 하늘색 원을 그리면 고리가 크게 펼쳐졌다 돌아오니 원 밖으로 물러났다가 다시 파고드세요. 섬 3·4·5에 나와요.'},
       {id:515, g:'workshop', ic:'🔧', t:'31번째 부적: 쇠지렛대', d:'보스에게 40%, 방어 3 이상인 단단한 적에게 20% 더 세게 들어가요. 큰 상대를 비틀어 여는 장인의 부적이에요.'},
       {id:514, g:'one-stroke', ic:'💪', t:'새 기록: 끈기', d:'처음부터 다시를 3번 넘게 누르고도 끝내 방을 정리하면 끈기 한 판이 쌓여요. 3판마다 힌트 +1이에요.'},
       {id:513, g:'metronome', ic:'💎', t:'새 음표: 보석 음표', d:'하늘색 보석이 달린 음표를 완벽으로 치면 400점이에요. 피버가 셀수록 두 배·세 배·네 배로 커져요. 콤보를 이어 피버 속에서 캐 보세요.'},

@@ -553,7 +553,7 @@ function addFoeProps(ch, d){
   return o;
 }
 const THIEF_STEAL = 15, THIEF_T = 9, THIEF_BACK = 2; // 동전 도둑: 15개 훔쳐 9초 달아나요, 잡으면 두 배
-const FOE_INTRO = { fanbow: '🏹 부채 화살 해골: 거리를 두고 초록 줄 다섯 개를 부채꼴로 그린 뒤 화살 다섯 발을 한꺼번에 쏴요. 줄 사이 틈에 서거나, 옆으로 크게 돌아 부채 밖으로 나가요', crosser: '✝️ 십자 칼날 해골: 제자리에서 보라 + 모양 칼날을 휘두르고, 곧바로 비스듬한 X 모양으로 한 번 더 휘둘러요. 두 칼날 사이 틈으로 비키거나 멀리 떨어지세요', flamer: '🔥 불길 해골: 주황 줄로 길을 그린 뒤 그 줄을 따라 쏜살같이 돌진하며 불길 자국을 남겨요. 줄에서 옆으로 비키고, 3초 동안 남는 불길 자국은 밟지 말아요', pinball: '🔵 핀볼 해골: 하늘색 줄로 겨눈 뒤 구슬을 쏴요. 구슬은 아레나 벽에 세 번까지 튕겨 다시 날아오니, 벽 쪽에 붙어 서지 말고 튕기는 길을 보고 비켜요', beacon: '🗼 등대 해골: 가까이 와서 노란 줄을 그린 뒤 긴 빛줄기를 반 바퀴 휘둘러요. 줄 반대쪽으로 돌아 들어가거나, 빛이 지나갈 때 구르기로 넘어요', comet: '☄️ 별똥 해골: 멀리서 노란 원을 그린 뒤 내 자리에 별똥 세 개를 차례로 떨어뜨려요. 노란 원이 생기면 계속 움직여 피해요', ripple: '🪓 땅울림 해골: 가까이 다가와 주황 원을 그린 뒤 도끼로 땅을 쿵! 찍어요. 둘레로 퍼지는 충격파 고리에 닿으면 아파요. 고리가 지나갈 때 구르거나 원 밖으로 멀리 물러나요', leech: '🩸 흡혈 사슬 해골: 붉은 원을 그린 뒤 나에게 빨간 사슬을 이어요. 사슬이 이어진 3초 동안 조금씩 체력을 빨아 자기를 고쳐요. 구르거나 9 넘게 멀리 달아나면 사슬이 끊겨요', vortex: '🌪️ 회오리 해골: 내 자리에 청록 원을 그리고 3초 동안 회오리를 일으켜 나를 가운데로 끌어당겨요. 가운데 소용돌이에 닿으면 아파요. 바깥쪽으로 걸어 버티거나, 구르는 동안은 끌려가지 않아요. 해골을 쓰러뜨리면 회오리가 멎어요', hush: '🔇 침묵 해골: 내 발밑에 남보라 원을 그려요. 1초쯤 뒤 원 안에 있으면 3초 동안 기술과 필살기를 못 써요. 원이 보이면 바로 걸어 나가거나 굴러요', aimer: '🎯 조준 해골: 멀리서 빨간 줄로 나를 따라 겨누다가, 줄이 멈추면 곧 아주 빠른 화살을 쏴요. 줄이 멈춘 순간 옆으로 비키거나 굴러요', mirage: '🪞 환영 해골: 분홍 원을 그린 뒤 자기 모습 둘을 더 만들고 셋이 자리를 섞어요. 진짜만 분홍 구슬을 쏘고, 환영은 한 대에 사라져요. 진짜를 쓰러뜨리면 환영도 함께 사라져요', jailer: '⛓️ 감옥 해골: 주황 원을 그리고 내 둘레에 4초 동안 창살 감옥을 세워요. 창살에 부딪히면 아프고 튕겨 나와요. 구르기로 빠져나가거나, 해골을 쓰러뜨리면 창살이 무너져요', warper: '🌀 순간이동 해골: 거리를 두고 돌다 내 등 뒤에 보라 원을 그려요. 0.8초 뒤 그 자리로 순간이동해 내리치니 원 밖으로 비켜요. 원을 그리는 동안 쓰러뜨리면 주문이 끊겨요', pylon: '⚡ 번개 기둥 해골: 노란 원을 그리고 번개 기둥을 세운 뒤, 기둥과 자기 사이에 번개 줄을 이은 채 내 둘레를 돌아요. 줄에 닿으면 찌릿! 구르기로 넘거나, 해골을 쓰러뜨려 전원을 끊어요', splitter: '🦴 쪼개지는 뼈 해골: 쓰러뜨리면 보라빛으로 갈라져 작은 뼈 조각 해골 둘이 튀어나와요. 4초 안에 둘 다 쓰러뜨리면 깔끔!', thief: '🪙 동전 도둑 해골: 재빨리 다가와 동전을 훔쳐 달아나요. 금빛 반짝이를 흘리며 도망칠 때 9초 안에 쓰러뜨리면 훔친 동전을 두 배로 되찾아요', frost: '❄️ 서리 고리 해골: 멀찍이 돌다 하늘색 원을 그리고 둥글게 퍼지는 서리 고리를 쏴요. 고리에 맞으면 잠깐 느려져요. 고리가 닿는 순간 구르면 뚫고 지나가요', raiser: '💀 뼈 일으키는 해골: 멀찍이 돌며 하늘색 원을 그리고 꼬마 해골 둘을 불러내요. 부른 해골을 쓰러뜨리면 불려 나온 해골도 함께 무너져요', miner: '💣 지뢰 해골: 멀찍이 돌며 발밑에 뼈 지뢰를 깔아요. 지뢰를 밟으면 빨간 원이 생기니 0.5초 안에 빠져나가요. 해골을 먼저 쓰러뜨리면 지뢰가 더 늘지 않아요', boomer: '🪃 부메랑 해골: 파란 띠를 따라 부메랑을 던져요. 부메랑은 갔다가 해골에게 되돌아오니 두 번 피해요. 별빛 거울로 되돌리면 던진 해골이 맞아요', drummer: '🥁 북 치는 해골: 뒤에 숨어 빨간 원을 그리며 북을 쳐요. 원 안 해골들이 3.5초 동안 빨라지고 공격도 잦아져요. 북을 치기 전에 먼저 쓰러뜨려요', webber: '🕸️ 거미줄 해골: 보라 원이 내 발밑에 깔리면 그물이 떨어져요. 원 밖으로 비키면 피하고, 걸리면 끈적한 거미줄 위에서 발이 느려져요. 거미줄 위에서 구르면 찢어져요', charger: '🐂 돌진 뿔 해골: 주황 띠가 길게 깔리면 그 줄을 따라 힘껏 돌진해요. 옆으로 비키거나 구르면 피하고, 바위나 벽 앞으로 유인하면 쿵 부딪혀 오래 어지러워해요', seer: '☄️ 별똥 점성 해골: 지팡이를 들면 별똥 네 개가 차례로 내가 있던 자리에 떨어져요. 노란 원이 보이면 멈추지 말고 계속 움직여요. 주문 중에 쓰러뜨리면 끊겨요', hooker: '🪝 갈고리 해골: 청록 띠가 보이면 갈고리를 던져 끌어당겨요. 띠 밖으로 비키거나 구르면 피해요. 던진 뒤엔 잠깐 빈틈이 생겨요', spinner: '🌀 팽이 도끼 해골: 분홍 원이 보이면 도끼를 휘두르며 빙글빙글 쫓아와요. 멀리 피했다가, 돌다 지쳐 어지러울 때 때려요', digger: '⛏️ 굴착 해골: 땅속으로 파고들어 발밑에서 솟구쳐요. 흙이 들썩이는 갈색 원이 보이면 비켜요. 솟아오른 뒤가 기회예요', bomber: '💣 폭탄 해골: 가까이 오면 심지에 불을 붙여요. 붉은 원 밖으로 굴러요. 무리 속에서 쓰러뜨리면 동료를 날려요', priest: '🏮 등불 사제 해골: 주변 해골을 고치고 초록 보호막을 씌워요. 먼저 쓰러뜨려요' };
+const FOE_INTRO = { ringblade: '⚙️ 칼날 고리 해골: 몸 둘레로 뼈 칼날 셋이 늘 돌아요. 하늘색 원을 그리면 칼날 고리가 크게 펼쳐졌다 돌아오니 원 밖으로 물러났다가, 고리가 다시 줄어들 때 파고들어요', fanbow: '🏹 부채 화살 해골: 거리를 두고 초록 줄 다섯 개를 부채꼴로 그린 뒤 화살 다섯 발을 한꺼번에 쏴요. 줄 사이 틈에 서거나, 옆으로 크게 돌아 부채 밖으로 나가요', crosser: '✝️ 십자 칼날 해골: 제자리에서 보라 + 모양 칼날을 휘두르고, 곧바로 비스듬한 X 모양으로 한 번 더 휘둘러요. 두 칼날 사이 틈으로 비키거나 멀리 떨어지세요', flamer: '🔥 불길 해골: 주황 줄로 길을 그린 뒤 그 줄을 따라 쏜살같이 돌진하며 불길 자국을 남겨요. 줄에서 옆으로 비키고, 3초 동안 남는 불길 자국은 밟지 말아요', pinball: '🔵 핀볼 해골: 하늘색 줄로 겨눈 뒤 구슬을 쏴요. 구슬은 아레나 벽에 세 번까지 튕겨 다시 날아오니, 벽 쪽에 붙어 서지 말고 튕기는 길을 보고 비켜요', beacon: '🗼 등대 해골: 가까이 와서 노란 줄을 그린 뒤 긴 빛줄기를 반 바퀴 휘둘러요. 줄 반대쪽으로 돌아 들어가거나, 빛이 지나갈 때 구르기로 넘어요', comet: '☄️ 별똥 해골: 멀리서 노란 원을 그린 뒤 내 자리에 별똥 세 개를 차례로 떨어뜨려요. 노란 원이 생기면 계속 움직여 피해요', ripple: '🪓 땅울림 해골: 가까이 다가와 주황 원을 그린 뒤 도끼로 땅을 쿵! 찍어요. 둘레로 퍼지는 충격파 고리에 닿으면 아파요. 고리가 지나갈 때 구르거나 원 밖으로 멀리 물러나요', leech: '🩸 흡혈 사슬 해골: 붉은 원을 그린 뒤 나에게 빨간 사슬을 이어요. 사슬이 이어진 3초 동안 조금씩 체력을 빨아 자기를 고쳐요. 구르거나 9 넘게 멀리 달아나면 사슬이 끊겨요', vortex: '🌪️ 회오리 해골: 내 자리에 청록 원을 그리고 3초 동안 회오리를 일으켜 나를 가운데로 끌어당겨요. 가운데 소용돌이에 닿으면 아파요. 바깥쪽으로 걸어 버티거나, 구르는 동안은 끌려가지 않아요. 해골을 쓰러뜨리면 회오리가 멎어요', hush: '🔇 침묵 해골: 내 발밑에 남보라 원을 그려요. 1초쯤 뒤 원 안에 있으면 3초 동안 기술과 필살기를 못 써요. 원이 보이면 바로 걸어 나가거나 굴러요', aimer: '🎯 조준 해골: 멀리서 빨간 줄로 나를 따라 겨누다가, 줄이 멈추면 곧 아주 빠른 화살을 쏴요. 줄이 멈춘 순간 옆으로 비키거나 굴러요', mirage: '🪞 환영 해골: 분홍 원을 그린 뒤 자기 모습 둘을 더 만들고 셋이 자리를 섞어요. 진짜만 분홍 구슬을 쏘고, 환영은 한 대에 사라져요. 진짜를 쓰러뜨리면 환영도 함께 사라져요', jailer: '⛓️ 감옥 해골: 주황 원을 그리고 내 둘레에 4초 동안 창살 감옥을 세워요. 창살에 부딪히면 아프고 튕겨 나와요. 구르기로 빠져나가거나, 해골을 쓰러뜨리면 창살이 무너져요', warper: '🌀 순간이동 해골: 거리를 두고 돌다 내 등 뒤에 보라 원을 그려요. 0.8초 뒤 그 자리로 순간이동해 내리치니 원 밖으로 비켜요. 원을 그리는 동안 쓰러뜨리면 주문이 끊겨요', pylon: '⚡ 번개 기둥 해골: 노란 원을 그리고 번개 기둥을 세운 뒤, 기둥과 자기 사이에 번개 줄을 이은 채 내 둘레를 돌아요. 줄에 닿으면 찌릿! 구르기로 넘거나, 해골을 쓰러뜨려 전원을 끊어요', splitter: '🦴 쪼개지는 뼈 해골: 쓰러뜨리면 보라빛으로 갈라져 작은 뼈 조각 해골 둘이 튀어나와요. 4초 안에 둘 다 쓰러뜨리면 깔끔!', thief: '🪙 동전 도둑 해골: 재빨리 다가와 동전을 훔쳐 달아나요. 금빛 반짝이를 흘리며 도망칠 때 9초 안에 쓰러뜨리면 훔친 동전을 두 배로 되찾아요', frost: '❄️ 서리 고리 해골: 멀찍이 돌다 하늘색 원을 그리고 둥글게 퍼지는 서리 고리를 쏴요. 고리에 맞으면 잠깐 느려져요. 고리가 닿는 순간 구르면 뚫고 지나가요', raiser: '💀 뼈 일으키는 해골: 멀찍이 돌며 하늘색 원을 그리고 꼬마 해골 둘을 불러내요. 부른 해골을 쓰러뜨리면 불려 나온 해골도 함께 무너져요', miner: '💣 지뢰 해골: 멀찍이 돌며 발밑에 뼈 지뢰를 깔아요. 지뢰를 밟으면 빨간 원이 생기니 0.5초 안에 빠져나가요. 해골을 먼저 쓰러뜨리면 지뢰가 더 늘지 않아요', boomer: '🪃 부메랑 해골: 파란 띠를 따라 부메랑을 던져요. 부메랑은 갔다가 해골에게 되돌아오니 두 번 피해요. 별빛 거울로 되돌리면 던진 해골이 맞아요', drummer: '🥁 북 치는 해골: 뒤에 숨어 빨간 원을 그리며 북을 쳐요. 원 안 해골들이 3.5초 동안 빨라지고 공격도 잦아져요. 북을 치기 전에 먼저 쓰러뜨려요', webber: '🕸️ 거미줄 해골: 보라 원이 내 발밑에 깔리면 그물이 떨어져요. 원 밖으로 비키면 피하고, 걸리면 끈적한 거미줄 위에서 발이 느려져요. 거미줄 위에서 구르면 찢어져요', charger: '🐂 돌진 뿔 해골: 주황 띠가 길게 깔리면 그 줄을 따라 힘껏 돌진해요. 옆으로 비키거나 구르면 피하고, 바위나 벽 앞으로 유인하면 쿵 부딪혀 오래 어지러워해요', seer: '☄️ 별똥 점성 해골: 지팡이를 들면 별똥 네 개가 차례로 내가 있던 자리에 떨어져요. 노란 원이 보이면 멈추지 말고 계속 움직여요. 주문 중에 쓰러뜨리면 끊겨요', hooker: '🪝 갈고리 해골: 청록 띠가 보이면 갈고리를 던져 끌어당겨요. 띠 밖으로 비키거나 구르면 피해요. 던진 뒤엔 잠깐 빈틈이 생겨요', spinner: '🌀 팽이 도끼 해골: 분홍 원이 보이면 도끼를 휘두르며 빙글빙글 쫓아와요. 멀리 피했다가, 돌다 지쳐 어지러울 때 때려요', digger: '⛏️ 굴착 해골: 땅속으로 파고들어 발밑에서 솟구쳐요. 흙이 들썩이는 갈색 원이 보이면 비켜요. 솟아오른 뒤가 기회예요', bomber: '💣 폭탄 해골: 가까이 오면 심지에 불을 붙여요. 붉은 원 밖으로 굴러요. 무리 속에서 쓰러뜨리면 동료를 날려요', priest: '🏮 등불 사제 해골: 주변 해골을 고치고 초록 보호막을 씌워요. 먼저 쓰러뜨려요' };
 const CHARGE_LEN = 12, CHARGE_SPD = 17;
 function firstMeet(type){ if(!FOE_INTRO[type]) return; save.seenFoe = save.seenFoe || {}; if(save.seenFoe[type]) return; save.seenFoe[type] = 1; persist(); later(1.2, () => toast(FOE_INTRO[type])); }
 // 갈고리: 띠 안에 있으면 끌려와 맞아요. 띠 밖이나 구르는 중이면 피해요. 던진 뒤엔 1.2초 빈틈
@@ -611,6 +611,16 @@ function crossHit(e, a0){ for(const [ax, az, bx, bz] of crossLines(e, a0)){ for(
   if(e.crHit || P.dead || P.iframe > 0) return; for(const [ax, az, bx, bz] of crossLines(e, a0)) if(segDist(P.x, P.z, ax, az, bx, bz) < CR_W / 2 + P.r * 0.5){ e.crHit = true; hurtPlayer(e.dmg, e); statAdd('crossHits'); return; } }
 function crossStart(e){ if(e.dead || roomCleared || !G.run) return; e.crX = e.x; e.crZ = e.z; e.crA = e.aim; e.crHit = false; e.crNear = !P.dead && Math.hypot(P.x - e.x, P.z - e.z) < CR_LEN + 1; statAdd('crossCasts');
   crossHit(e, e.crA); e.crT = CR_GAP; crossTele(e, e.crA + Math.PI / 4, CR_GAP); }
+const RB_N = 3, RB_R0 = 1.7, RB_R1 = 5, RB_SPIN = 3, RB_T = 1.6, RB_HIT = 0.7, RB_CD = 0.8; // 칼날 고리 해골: 칼날 3개가 반지름 1.7로 늘 돌고, 펼치면 1.6초 동안 5까지 커졌다 돌아와요
+function rbRad(e){ return e.rbT > 0 ? RB_R0 + (RB_R1 - RB_R0) * Math.sin(Math.PI * (1 - e.rbT / RB_T)) : RB_R0; }
+function rbClear(e){ if(e.rbM){ for(const m of e.rbM) E.scene.remove(m); e.rbM = null; } }
+function rbStart(e){ if(e.dead || roomCleared || !G.run) return; e.rbT = RB_T; e.rbHitW = false; e.rbNear = !P.dead && (e.rbNear0 || Math.hypot(P.x - e.x, P.z - e.z) < RB_R1 + 1); e.rbNear0 = false; statAdd('rbCasts'); sfx.hit && sfx.hit(true); play(e.ch, '1H_Melee_Attack_Chop', { loop: false, restart: true, speed: 1.2 }); }
+function rbTick(e, dt){
+  if(!e.rbM){ e.rbM = []; for(let i = 0; i < RB_N; i++){ const m = new THREE.Mesh(geoStar, mat(0xDDE6F0)); m.scale.set(0.42, 0.16, 0.42); E.scene.add(m); e.rbM.push(m); } }
+  e.rbA = (e.rbA || 0) + dt * RB_SPIN * (e.rbT > 0 ? 1.6 : 1); if(e.rbT > 0){ e.rbT -= dt; if(e.rbT <= 0){ e.rbT = 0; e.cd = e.def.cd; if(!e.rbHitW && e.rbNear && !P.dead && G.run && !roomCleared){ statAdd('rbDodge'); if((save.stats.rbDodge || 0) >= 15) unlock('rbDodge15'); floaters.add(P.x, 2.8, P.z, '고리 피함!', 'info'); } } }
+  if(e.rbCd > 0) e.rbCd -= dt; const R = rbRad(e), spawning = e.state === 'spawn';
+  for(let i = 0; i < RB_N; i++){ const a = e.rbA + i * Math.PI * 2 / RB_N, bx = e.x + Math.sin(a) * R, bz = e.z + Math.cos(a) * R, m = e.rbM[i]; m.position.set(bx, 1.0, bz); m.rotation.y = a * 3; m.visible = !spawning;
+    if(!spawning && !(e.rbCd > 0) && !P.dead && P.iframe <= 0 && G.run && !roomCleared && Math.hypot(P.x - bx, P.z - bz) < RB_HIT + P.r * 0.5){ e.rbCd = RB_CD; if(e.rbT > 0) e.rbHitW = true; hurtPlayer(Math.round(e.dmg * 0.7), e); statAdd('rbHits'); parts.emit(bx, 1, bz, { n: 6, color: [0xDDE6F0, 0xFFFFFF], speed: 3, up: 1, life: 0.3 }); } } }
 const FB_N = 5, FB_A = 0.7, FB_LEN = 11, FB_W = 0.7, FB_SPD = 13, FB_CHK = 1.2; // 부채 화살 해골: ±0.7 부채꼴 화살 5발
 function fanbowTele(e, t){ for(let i = 0; i < FB_N; i++) tele.rect(e.x, e.z, e.aim - FB_A + 2 * FB_A * i / (FB_N - 1), FB_LEN, FB_W, t, { color: 0x34C759 }); }
 function fanbowShoot(e){ if(e.dead || roomCleared || !G.run) return; e.fbHit = false; e.fbNear = !P.dead && Math.hypot(P.x - e.x, P.z - e.z) < FB_LEN + 1; e.fbChk = FB_CHK; statAdd('fanbowShots');
@@ -793,6 +803,7 @@ function updateEnemies(dt){
     if(e.lhT != null) beaconTick(e, dt);
     if(e.crT != null) crossTick(e, dt);
     if(e.fbChk != null) fanbowTick(e, dt);
+    if(e.def.ringblade) rbTick(e, dt);
     if(e.drumT > 0){ e.drumT -= dt; e.cd -= dt * 0.6; if(Math.random() < dt * 10) parts.emit(e.x + (Math.random() - .5) * e.r * 2, 0.3 + Math.random() * 1.6, e.z + (Math.random() - .5) * e.r * 2, { n: 1, color: [0xFF5A5F, 0xFFB0A8], speed: 1, up: 2.5, life: 0.35 }); }
     if(e.affix){
       if(e.tag) e.tag.material.opacity = 0.8 + 0.2 * Math.sin(performance.now() / 160);
@@ -889,6 +900,12 @@ function updateEnemies(dt){
           e.face = lerpAngle(e.face, toP, 1 - Math.pow(0.001, dt)); want = 'Running_C'; wantSpeed = 0.8;
           if(e.flT > 0){ mvx = mvz = 0; want = 'Running_C'; wantSpeed = 2; }
           else if(e.cd <= 0 && dp < d.reach){ e.state = 'wind'; e.t = d.wind * (e.elite ? 0.85 : 1); e.aim = toP; e.tg = tele.rect(e.x, e.z, toP, FL_LEN, FL_W, e.t, { color: 0xFF6A1A }); flash(e.ch, 0xFF6A1A, 0.6); e.ch.flashT = e.t; sfx.warn(); }
+        } else if(d.ringblade){ // 칼날 고리 해골: 가까이(3) 붙어 칼날로 갈다가 하늘색 원 → 고리를 크게 펼쳐요
+          const ideal = 3, dir = dp > ideal + 1 ? 1 : dp < ideal - 1.5 ? -1 : 0, side = toP + Math.PI / 2 * e.strafe;
+          mvx = Math.sin(toP) * dir + Math.sin(side) * 0.4; mvz = Math.cos(toP) * dir + Math.cos(side) * 0.4; if(Math.random() < dt * 0.3) e.strafe *= -1;
+          e.face = lerpAngle(e.face, toP, 1 - Math.pow(0.001, dt)); want = 'Running_C'; wantSpeed = 0.8;
+          if(e.rbT > 0){ mvx *= 0.3; mvz *= 0.3; }
+          else if(e.cd <= 0 && dp < d.reach){ e.state = 'wind'; e.t = d.wind * (e.elite ? 0.85 : 1); e.aim = toP; e.rbNear0 = dp < RB_R1 + 1; tele.circle(e.x, e.z, RB_R1 + 0.4, e.t, { color: 0x8FB8D8 }); flash(e.ch, 0x8FB8D8, 0.6); e.ch.flashT = e.t; sfx.warn(); }
         } else if(d.fanbow){ // 부채 화살 해골: 거리(8)를 두고 초록 부채꼴 줄 → 화살 5발
           const ideal = 8, dir = dp > ideal + 1.5 ? 1 : dp < ideal - 2 ? -1 : 0, side = toP + Math.PI / 2 * e.strafe;
           mvx = Math.sin(toP) * dir + Math.sin(side) * 0.5; mvz = Math.cos(toP) * dir + Math.cos(side) * 0.5; if(Math.random() < dt * 0.3) e.strafe *= -1;
@@ -1016,6 +1033,7 @@ function updateEnemies(dt){
           if(d.comet){ e.tg = null; cometCast(e); break; }
           if(d.crossb){ e.tg = null; crossStart(e); break; }
           if(d.fanbow){ e.tg = null; fanbowShoot(e); break; }
+          if(d.ringblade){ e.tg = null; rbStart(e); break; }
           if(d.beacon){ e.tg = null; beaconStart(e); break; }
           if(d.flamer){ e.tg = null; flamerDash(e); break; }
           if(d.pinball){ e.tg = null; shoot(e.x, e.z, e.aim, { team: 'e', speed: PB_SPD, dmg: e.dmg, r: 0.55, kind: 'orb', life: 6, color: 0x3AE0FF, pb: PB_BOUNCE, pbOwner: e }); statAdd('pinballShots'); sfx.magic(); break; }
@@ -1242,6 +1260,7 @@ function killEnemy(e){
   if(e.def.scope){ statAdd('aimers'); if((save.stats.aimers || 0) >= 10) unlock('aimer10'); if(e.state === 'wind'){ statAdd('aimCut'); floaters.add(e.x, 3, e.z, '조준 끊기!', 'crit'); } }
   if(e.def.flamer){ statAdd('flamers'); if((save.stats.flamers || 0) >= 10) unlock('flamer10'); if(e.state === 'wind' || e.flT > 0){ statAdd('flamerCut'); floaters.add(e.x, 3.2, e.z, '불길 꺼짐!', 'crit'); } }
   if(e.def.pinball){ statAdd('pinballers'); if((save.stats.pinballers || 0) >= 10) unlock('pinball10'); if(e.state === 'wind'){ statAdd('pinballCut'); floaters.add(e.x, 3.2, e.z, '틸트!', 'crit'); } }
+  if(e.def.ringblade){ statAdd('ringblades'); if((save.stats.ringblades || 0) >= 10) unlock('ringblade10'); if(e.state === 'wind' || e.rbT > 0){ statAdd('rbCut'); floaters.add(e.x, 3.2, e.z, '고리 멈춤!', 'crit'); } rbClear(e); }
   if(e.def.fanbow){ statAdd('fanbows'); if((save.stats.fanbows || 0) >= 10) unlock('fanbow10'); if(e.state === 'wind'){ statAdd('fanbowCut'); floaters.add(e.x, 3.2, e.z, '화살 멈춤!', 'crit'); } }
   if(e.def.crossb){ statAdd('crossers'); if((save.stats.crossers || 0) >= 10) unlock('crosser10'); if(e.state === 'wind' || e.crT != null){ statAdd('crossCut'); floaters.add(e.x, 3.2, e.z, '칼날 멈춤!', 'crit'); } }
   if(e.def.beacon){ statAdd('beacons'); if((save.stats.beacons || 0) >= 10) unlock('beacon10'); if(e.state === 'wind' || e.lhT != null){ statAdd('beaconCut'); floaters.add(e.x, 3.2, e.z, '등대 꺼짐!', 'crit'); } }
@@ -2087,7 +2106,7 @@ function endRun(win){
 export function quitToCamp(){ trialChip(null); closeModal(); G.mode = 'camp'; clearWorld(true); UI.showHud(false); enterCamp(); }
 
 function clearWorld(all){
-  enemies.forEach(e => E.scene.remove(e.ch.obj)); enemies = [];
+  enemies.forEach(e => { E.scene.remove(e.ch.obj); rbClear(e); }); enemies = [];
   projs.forEach(p => E.scene.remove(p.mesh)); projs = [];
   hazards.forEach(h => E.scene.remove(h.mesh)); hazards = [];
   pickups.forEach(p => E.scene.remove(p.mesh)); pickups = [];
