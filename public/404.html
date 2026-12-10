@@ -338,6 +338,7 @@ html{overflow-x:hidden}
  .gdots{display:flex;justify-content:center;gap:6px;margin-top:2px}
  .gdots i{width:6px;height:6px;border-radius:3px;background:var(--ink3,rgba(120,120,128,.35));transition:width .3s,background .3s}
  .gdots i.on{width:18px;background:var(--ac)}
+ .gdots i{position:relative;cursor:pointer}.gdots i:after{content:"";position:absolute;inset:-12px -4px}
 }
 .skip:not(:focus){clip-path:inset(50%);opacity:0;pointer-events:none}.skip{position:fixed;left:16px;top:-60px;z-index:200;padding:10px 16px;border-radius:12px;background:#0062D6;color:#fff;font-weight:700;text-decoration:none;transition:top .2s}.skip:focus{top:12px}
 main:focus{outline:none}
@@ -614,7 +615,7 @@ if('serviceWorker' in navigator&&location.protocol==='https:'){navigator.service
 }
 
 // mobile room carousel dots
-(()=>{const g=document.getElementById('roomGrid'),d=document.getElementById('gdots');if(!g||!d)return;const n=g.children.length;d.innerHTML='<i></i>'.repeat(n);const ds=[...d.children];const upd=()=>{const c=g.children[0];if(!c)return;const w=c.getBoundingClientRect().width+12;const k=Math.min(n-1,Math.round(g.scrollLeft/w));ds.forEach((e,i)=>e.classList.toggle('on',i===k))};g.addEventListener('scroll',upd,{passive:true});upd()})();
+(()=>{const g=document.getElementById('roomGrid'),d=document.getElementById('gdots');if(!g||!d)return;const n=g.children.length;d.innerHTML='<i></i>'.repeat(n);const ds=[...d.children];d.addEventListener('click',e=>{const i=ds.indexOf(e.target);if(i<0)return;const c=g.children[i];g.scrollTo({left:c.offsetLeft-g.children[0].offsetLeft,behavior:matchMedia('(prefers-reduced-motion: reduce)').matches?'auto':'smooth'})});const upd=()=>{const c=g.children[0];if(!c)return;const w=c.getBoundingClientRect().width+12;const k=Math.min(n-1,Math.round(g.scrollLeft/w));ds.forEach((e,i)=>e.classList.toggle('on',i===k))};g.addEventListener('scroll',upd,{passive:true});upd()})();
 
 // play the featured game video only while it is on screen
 (()=>{const f=document.getElementById('feat')||document.querySelector('.feat');if(!f)return;const rm=matchMedia('(prefers-reduced-motion: reduce)').matches;let vis=false;
