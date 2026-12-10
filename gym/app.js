@@ -3180,7 +3180,7 @@ function renderRecord(){
     ${loadCardHtml()}
     ${lifeCardHtml()}
     ${goalsCardHtml()}${prTlCardHtml()}
-    ${levelCardHtml()}${ratioCardHtml()}${amLogCardHtml()}
+    ${levelCardHtml()}${ratioCardHtml()}${rrCardHtml()}${amLogCardHtml()}
     ${fitCardHtml()}
     ${bcCardHtml()}
     ${flexCardHtml()}
@@ -3213,6 +3213,7 @@ function renderRecord(){
   $$('.gy-card [data-yd]',v).forEach(r => r.addEventListener('click', () => dayDetail(r.dataset.yd)));
   const gw=$('.gy-wrap',v); if(gw) gw.scrollLeft=gw.scrollWidth;
   $$('.gl-card [data-move]',v).forEach(b => b.onclick = () => openMove(b.dataset.move));
+  $$('.rr-card [data-move]',v).forEach(b => b.onclick = () => openMove(b.dataset.move));
   $$('.ws-card [data-move]',v).forEach(b => b.onclick = () => openMove(b.dataset.move));
   $$('.plat-card [data-move]',v).forEach(b => b.onclick = () => openMove(b.dataset.move));
   bindFlex(v); bindRhr(v); bindFit(v);
@@ -3515,6 +3516,29 @@ function ratioScan(){ const L={}; Object.keys(RT_LIFT).forEach(id => L[id]=rtLif
     const r=A.v/B.v, lo=ideal*.85, hi=ideal*1.15, st=r<lo?'low':r>hi?'high':'ok';
     const weak=st==='low'?A:st==='high'?B:null, need=st==='low'?Math.round((ideal*.9*B.v-A.v)*2)/2:st==='high'?Math.round((A.v/(ideal*1.1)-B.v)*2)/2:0;
     return {name, a:A, b:B, r, ideal, lo, hi, st, weak, need}; }); }
+/* ---------- 반복 횟수 구간: 최근 4주 횟수 동작 세트를 1~5(힘)·6~12(근육)·13~20(근지구력)·21+로 나눠 목표(G().reps)와 비교, 세트 느낌(쉬움·딱 좋음·힘듦) 비율, 동작별 평균 횟수. 드롭 세트 제외 ---------- */
+const RR_B=[[1,5,'1~5회','힘','#FF3B30'],[6,12,'6~12회','근육','#FF9500'],[13,20,'13~20회','근지구력','#34C759'],[21,999,'21회+','지구력','#5AC8FA']];
+function rrData(days=28){ const t0=addDays(today(), -days+1), cnt=RR_B.map(() => 0), feel={1:0,2:0,3:0}, by={}; let n=0, inGoal=0; const [lo,hi]=G().reps||[8,12];
+  S.logs.filter(l => l.date>=t0 && l.type!=='sport' && l.type!=='test').forEach(l => (l.items||[]).forEach(it => { const e=EXK[it.k]; if(!e || e.u!=='reps') return;
+    (it.sets||[]).forEach(x => { if(x.done===false || x.drop || !(x.reps>0)) return; const r=x.reps, b=RR_B.findIndex(q => r>=q[0] && r<=q[1]); cnt[b]++; n++; if(r>=lo-1 && r<=hi+1) inGoal++; if(x.rpe) feel[x.rpe]=(feel[x.rpe]||0)+1;
+      const o=by[it.k]=by[it.k]||{k:it.k,s:0,r:0}; o.s++; o.r+=r; }); }));
+  const top=Object.values(by).sort((a,b) => b.s-a.s).slice(0,4).map(o => ({...o, avg:Math.round(o.r/o.s)}));
+  return {cnt, n, inGoal, feel, top, lo, hi}; }
+function rrCardHtml(){ const R=rrData(); if(R.n<12) return ''; const pct=i => Math.round(R.cnt[i]/R.n*100), gp=Math.round(R.inGoal/R.n*100), fn=R.feel[1]+R.feel[2]+R.feel[3];
+  const easy=fn>=6?Math.round(R.feel[1]/fn*100):null, hard=fn>=6?Math.round(R.feel[3]/fn*100):null, gname=G().n;
+  const msg=gp>=60?`목표 "${gname}"에 맞는 ${R.lo}~${R.hi}회 근처 세트가 ${gp}%예요. 잘 맞추고 있어요.`
+    : R.lo<=6 && pct(0)+pct(1)<50 ? `"${gname}"에는 무겁게 ${R.lo}~${R.hi}회가 좋아요. 지금은 가벼운 무게로 많이 하는 세트가 많아요. 무게를 한 칸 올려 보세요.`
+    : R.lo>=12 && pct(0)+pct(1)>50 ? `"${gname}"에는 ${R.lo}~${R.hi}회처럼 조금 가볍게 많이 하는 게 좋아요. 무게를 살짝 낮춰 보세요.`
+    : `목표 횟수(${R.lo}~${R.hi}회) 근처 세트가 ${gp}%예요. 세트마다 이 구간에 들도록 무게를 맞춰 보세요.`;
+  const fmsg=easy!=null&&easy>=50?'세트 절반 넘게 "쉬움"이에요. 무게나 횟수를 올릴 때예요.':hard!=null&&hard>=50?'"힘듦"이 절반을 넘어요. 쉬는 시간을 늘리거나 한 칸 가볍게 해도 좋아요.':'';
+  return `<div class="card rr-card"><h2>반복 횟수 구간 ${tip('최근 4주 동안 끝낸 횟수 동작 세트를 횟수별로 나눠요. 흔히 1~5회는 힘, 6~12회는 근육 키우기, 13~20회는 근지구력에 좋다고 해요. 목표에 맞는 구간(±1회)에 든 세트 비율과, 쉬는 시간 카드에서 고른 세트 느낌도 함께 봐요. 드롭 세트는 빼요.')}</h2>
+    <p class="small muted" style="margin:0 0 6px">최근 4주 ${R.n}세트 · 목표 ${esc(gname)} ${R.lo}~${R.hi}회</p>
+    <div class="rr-bar">${RR_B.map((b,i) => R.cnt[i]?`<i style="width:${pct(i)}%;background:${b[4]}" title="${b[2]} ${R.cnt[i]}세트"></i>`:'').join('')}</div>
+    <div class="rr-lg">${RR_B.map((b,i) => `<span style="--c:${b[4]}"><b>${pct(i)}%</b> ${b[2]} <small>${b[3]}</small></span>`).join('')}</div>
+    <p class="small" style="margin:8px 0 0">${esc(msg)}</p>
+    ${fn>=6?`<div class="rr-feel"><span>세트 느낌</span><i style="flex:${R.feel[1]||0}" class="e" title="쉬움 ${R.feel[1]}"></i><i style="flex:${R.feel[2]||0}" class="m" title="딱 좋음 ${R.feel[2]}"></i><i style="flex:${R.feel[3]||0}" class="h" title="힘듦 ${R.feel[3]}"></i><small>쉬움 ${easy}% · 힘듦 ${hard}%</small></div>${fmsg?`<p class="small muted" style="margin:4px 0 0">${fmsg}</p>`:''}`:''}
+    <div class="rr-top">${R.top.map(o => { const ok=o.avg>=R.lo-1 && o.avg<=R.hi+1; return `<button class="rr-mv" data-move="${o.k}"><span>${esc(EXK[o.k].n)}</span><small>${o.s}세트 · 평균 ${o.avg}회</small><em class="${ok?'ok':o.avg<R.lo?'lo':'hi'}">${ok?'목표 안':o.avg<R.lo?'횟수 적음':'횟수 많음'}</em></button>`; }).join('')}</div></div>`; }
+window.__rr={data:rrData, html:rrCardHtml};
 function ratioCardHtml(){ const R=ratioScan(), have=R.filter(x => !x.none); if(!have.length) return '';
   const weak={}; have.forEach(x => { if(x.weak) weak[x.weak.id]=x.weak; });
   const row=x => { if(x.none) return `<div class="rt-row none"><span>${esc(x.name)}</span><small class="muted">${esc((x.a.v?x.b:x.a).n)} 기록이 생기면 보여요</small></div>`;
