@@ -240,7 +240,7 @@ export function buildWorld(act, maps, art){
       const pool = new THREE.Mesh(new THREE.CircleGeometry(1.3, 20), new THREE.MeshBasicMaterial({ color: 0x8ad8ff, transparent: true, opacity: 0.5, depthWrite: false })); pool.rotation.x = -Math.PI / 2; pool.position.set(2.2, 0.05, 1.2); gg.add(pool);
       gg.position.set(spot.x, TOPY, spot.z); g.add(gg); W.glassspire = { pool }; }
   }
-  W.dlh = null; W.lcf = []; W.wil = []; W.sund = null; W.tlh = null; W.dtr = null;
+  W.dlh = null; W.lcf = []; W.wil = []; W.sund = null; W.tlh = null; W.dtr = null; W.upf = [];
   if(act === 32){ // 꿈꾸는 등대 섬: 길에서 먼 곳에 줄무늬 등대, 꼭대기 빛이 빙글빙글 돌아요
     const spot = tiles.filter(t => !t.edge && t.c >= 6 && t.c <= COLS - 11 && t.r >= 4 && t.r <= ROWS - 5 && (t.kind === 'grass' || t.kind === 'meadow') && !nodes.some(n => Math.abs(n.c - t.c) + Math.abs(n.r - t.r) <= 1)).sort((a, b) => b.dd - a.dd)[0];
     if(spot){ spot.kind = 'built'; const gg = new THREE.Group(); const wh = new THREE.MeshStandardMaterial({ color: 0xf4eef4, roughness: 0.7, flatShading: true }); const rd = new THREE.MeshStandardMaterial({ color: 0xc86a8a, roughness: 0.7, flatShading: true });
@@ -292,6 +292,15 @@ export function buildWorld(act, maps, art){
       const lp = new THREE.Mesh(new THREE.SphereGeometry(0.07, 6, 5), new THREE.MeshBasicMaterial({ color: 0xfff0b0 })); lp.position.set(1.5, 0.3, 0.27); car.add(lp); gg.add(car);
       const tent = new THREE.Mesh(new THREE.ConeGeometry(0.5, 0.7, 6), new THREE.MeshStandardMaterial({ color: 0xd8b880, flatShading: true })); tent.position.y = 0.35; gg.add(tent);
       gg.position.set(spot.x, TOPY, spot.z); g.add(gg); W.dtr = car; }
+  }
+  if(act === 38){ // 거꾸로 흐르는 폭포: 길에서 먼 곳에 바위 벼랑과 하늘로 솟는 물줄기
+    const spot = tiles.filter(t => !t.edge && t.c >= 6 && t.c <= COLS - 11 && t.r >= 4 && t.r <= ROWS - 5 && (t.kind === 'grass' || t.kind === 'meadow') && !nodes.some(n => Math.abs(n.c - t.c) + Math.abs(n.r - t.r) <= 1)).sort((a, b) => b.dd - a.dd)[0];
+    if(spot){ spot.kind = 'built'; const gg = new THREE.Group(); const rk = new THREE.MeshStandardMaterial({ color: 0x7a8a8a, roughness: 0.9, flatShading: true });
+      for(const [x, h] of [[-0.8, 2.6], [0.8, 2.3]]){ const c = new THREE.Mesh(new THREE.BoxGeometry(0.9, h, 1), rk); c.position.set(x, h / 2, -0.2); gg.add(c); }
+      const wtr = new THREE.Mesh(new THREE.CylinderGeometry(0.3, 0.45, 3.4, 12, 1, true), new THREE.MeshStandardMaterial({ color: 0x8ad8ff, transparent: true, opacity: 0.6, roughness: 0.1, side: THREE.DoubleSide })); wtr.position.y = 1.7; gg.add(wtr);
+      const pool = new THREE.Mesh(new THREE.CircleGeometry(1.1, 20), new THREE.MeshStandardMaterial({ color: 0x6ac0e8, roughness: 0.05, transparent: true, opacity: 0.75 })); pool.rotation.x = -Math.PI / 2; pool.position.set(0, 0.02, 0.4); gg.add(pool);
+      for(let i = 0; i < 8; i++){ const d = new THREE.Mesh(new THREE.SphereGeometry(0.07, 6, 4), new THREE.MeshBasicMaterial({ color: 0xe8f8ff, transparent: true })); d.userData = { ph: i / 8 }; gg.add(d); W.upf.push(d); }
+      gg.position.set(spot.x, TOPY, spot.z); g.add(gg); }
   }
   W.obs = null;
   if(act === 31){ // 유성우 천문대: 길에서 먼 곳에 둥근 돔 천문대, 위로 별똥별이 지나가요
@@ -554,6 +563,7 @@ export function updateWorld(dt, sideW, botFrac = 0){
   if(W.sund) W.sund.rotation.y = -W.t * 0.25;
   if(W.tlh) W.tlh.rotation.y = W.t * 0.6;
   if(W.dtr) W.dtr.rotation.y = -W.t * 0.5;
+  for(const d of W.upf){ const k = (W.t * 0.4 + d.userData.ph) % 1; d.position.set(Math.cos(d.userData.ph * 6.28) * 0.35, k * 3.6, Math.sin(d.userData.ph * 6.28) * 0.35); d.material.opacity = 1 - k; }
   for(const d of W.wil) d.material.opacity = Math.max(0, Math.sin(W.t * d.userData.sp + d.userData.ph));
   if(W.obs){ W.obs.dome.rotation.y = Math.sin(W.t * 0.3) * 0.8; for(const S2 of W.obs.streaks){ S2.k += 0.012; if(S2.k > 1) S2.k = -0.6 - Math.random(); const k = Math.max(0, S2.k); S2.m.position.set(-3 + k * 6, 5 - k * 2.5, -1.5); S2.m.material.opacity = S2.k < 0 ? 0 : Math.sin(k * Math.PI) * 0.9; } }
   if(W.aurora) for(const R of W.aurora.ribbons){ const pa = R.rb.geometry.attributes.position; for(let i = 0; i < pa.count; i++){ const x = R.base[i * 3]; pa.array[i * 3 + 2] = R.base[i * 3 + 2] + Math.sin(x * 0.8 + W.t * 1.2 + R.ph) * 0.6; pa.array[i * 3 + 1] = R.base[i * 3 + 1] + Math.sin(x * 0.5 + W.t * 0.7 + R.ph) * 0.25; } pa.needsUpdate = true; R.rb.material.opacity = 0.5 + Math.sin(W.t * 0.9 + R.ph) * 0.15; }

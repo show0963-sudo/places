@@ -574,6 +574,11 @@ const B = {
     const gems = []; for(let i = 0; i < 3; i++){ const a = Math.PI / 2 + (i - 1) * 0.5; const gm = mesh(new THREE.OctahedronGeometry(0.06), glowM(0xb8f0ff), Math.cos(a) * 1.08, 0.66, Math.sin(a) * 1.08); g.add(gm); gems.push(gm); }
     g.userData.efx = t => { gems.forEach((gm, i) => { gm.position.y = 0.62 + Math.sin(t * 3 + i) * 0.03; }); tails.forEach((tl, i) => { tl.rotation.x = -0.3 + Math.sin(t * 2.2 + i * 1.7) * 0.12; }); }; if(k.big) g.scale.setScalar(1.15); return { bone: 'head', obj: g, glint: true }; },
   // 잠꼬대 모자: 줄무늬가 감긴 길고 늘어진 수면 모자, 끝에 반짝이는 별 방울
+  spraycrest: (k) => { const g = new THREE.Group(); const wm = M(k.c || 0x8ae0ff, { roughness: 0.15, metalness: 0.1, transparent: true, opacity: 0.85, emissive: k.c || 0x8ae0ff, emissiveIntensity: 0.3 }); const fm = M(k.c2 || 0xffffff, { roughness: 0.4, emissive: 0xffffff, emissiveIntensity: 0.3 });
+    g.add(mesh(new THREE.TorusGeometry(0.6, 0.06, 6, 22), wm, 0, 0.72, 0, Math.PI / 2));
+    for(let i = 0; i < 5; i++){ const a = -0.8 + i * 0.4; const arc = new THREE.Mesh(new THREE.TorusGeometry(0.22 + (i === 2 ? 0.08 : 0), 0.045, 5, 12, Math.PI * 0.9), wm); arc.position.set(Math.sin(a) * 0.35, 0.95 + (i === 2 ? 0.08 : 0), Math.cos(a) * 0.1 - 0.05); arc.rotation.set(0, a, Math.PI * 0.05); g.add(arc);
+      const drop = new THREE.Mesh(new THREE.SphereGeometry(0.06, 6, 5), fm); drop.position.set(Math.sin(a) * 0.35 + Math.cos(a) * 0.2, 0.98 + (i === 2 ? 0.12 : 0), -Math.sin(a) * 0.2 * 0 + Math.cos(a) * 0.1 - 0.05); g.add(drop); }
+    if(k.lift) g.position.y = 0.22; g.scale.setScalar(k.small ? 0.8 : k.big ? 1.15 : 0.95); return { bone: 'head', obj: g }; },
   sandgoggles: (k) => { const g = new THREE.Group(); const lens = M(k.c || 0xffb040, { roughness: 0.15, metalness: 0.3, emissive: k.c || 0xffb040, emissiveIntensity: 0.25 }); const rim = M(0xc8a060, { metalness: 0.6, roughness: 0.3 }); const strap = M(k.c2 || 0x6a4a2a, { roughness: 0.8 });
     g.add(mesh(new THREE.TorusGeometry(0.62, 0.05, 6, 22), strap, 0, 0.6, 0, Math.PI / 2));
     for(const sx of [-1, 1]){ const e = new THREE.Group(); e.position.set(sx * 0.2, 0.68, 0.56); e.rotation.x = -0.35; g.add(e); e.add(mesh(new THREE.CylinderGeometry(0.15, 0.17, 0.1, 14), rim, 0, 0, 0, Math.PI / 2)); e.add(mesh(new THREE.CylinderGeometry(0.12, 0.12, 0.11, 14), lens, 0, 0, 0.005, Math.PI / 2)); }
