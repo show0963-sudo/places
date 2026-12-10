@@ -937,6 +937,17 @@ body:not(.inst-piano) .fx-piano{display:none}body:not(.inst-fret) .fx-fret{displ
     <div class="row"><select id="dynLen" aria-label="길이"><option value="6">짧게 6초</option><option value="8" selected>보통 8초</option><option value="12">길게 12초</option></select><button id="dynBtn" class="primary">시작</button><span id="dynInfo" class="hint"></span></div>
     <div class="tiles" id="dynStats" style="margin-top:10px"></div>
   </div>
+  <div class="card" style="margin-top:12px" id="trlCard">
+    <h2>트릴 속도</h2>
+    <p class="hint" data-help="이웃한 두 음(반음이나 온음)을 정해진 시간 동안 최대한 빠르고 고르게 번갈아 내요. 음이 바뀐 횟수로 1초에 몇 음인지, 바뀌는 간격이 얼마나 고른지 재요. 손가락 짝마다 기록이 따로 남아서 약한 손가락을 찾을 수 있어요. 힘을 빼고 고르게가 먼저, 빠르기는 그다음이에요.">이웃한 두 음을 빠르고 고르게 번갈아 내요. 1초에 몇 음인지, 얼마나 고른지 재요.</p>
+    <div class="ear-play" id="trlPlay" hidden>
+      <div class="ear-q"><span id="trlN">준비</span><b id="trlNps">-</b></div>
+      <svg class="dyn-svg" id="trlSvg" viewBox="0 0 320 120" aria-label="음 바뀜"></svg>
+      <div class="hint" id="trlMsg" style="text-align:center;min-height:18px"></div>
+    </div>
+    <div class="row"><select id="trlPair" aria-label="손가락 짝"><option value="12">1-2 손가락</option><option value="23">2-3 손가락</option><option value="34">3-4 손가락</option><option value="01">개방-1</option></select><select id="trlLen" aria-label="길이"><option value="5">5초</option><option value="10" selected>10초</option></select><button id="trlBtn" class="primary">시작</button><span id="trlInfo" class="hint"></span></div>
+    <div class="tiles" id="trlStats" style="margin-top:10px"></div>
+  </div>
   <div class="card" style="margin-top:12px" id="vibCard">
     <h2>박자 비브라토</h2>
     <p class="hint" data-help="비브라토를 박에 맞춰 일정한 빠르기로 흔드는 연습이에요. 한 박에 2번(8분), 3번(셋잇단), 4번(16분) 흔들고, 메트로놈이 그 빠르기를 쪼개서 들려줘요. 10초 동안 한 음을 길게 내며 흔들면 실제 흔드는 빠르기(번/초)와 폭(센트)을 재요. 빠르기가 목표에 가깝고 폭이 10~40센트면 좋아요.">메트로놈에 맞춰 한 박에 2·3·4번씩 비브라토를 흔들어요. 10초 동안 빠르기와 폭을 재요.</p>
@@ -3268,6 +3279,39 @@ $('#vibBtn').onclick=async()=>{if(VIB.on){vibStop();$('#vibInfo').textContent=''
   $('#vibPlay').hidden=false;$('#vibBtn').textContent='■ 그만하기';$('#vibInfo').textContent='';$('#vibTgt').textContent=`목표 ${VIB.tgt.toFixed(1)}번/초`;$('#vibMsg').textContent='박 소리 네 번 뒤에 한 음을 길게 내며 파란 물결처럼 흔들어요';vibDraw(false);VIB.raf=requestAnimationFrame(vibLoop)};
 $('#instSel')&&$('#instSel').addEventListener('change',()=>setTimeout(vibVis,50));
 window.__vib=VIB;
+/* ---------- 트릴 속도: 두 음이 번갈아 바뀐 횟수·간격 고름 ---------- */
+const TRL={on:false,raf:0,fr:[],t0:0,len:10,ch:[],cur:null,cand:null,cn:0,notes:{}};
+function trlDraw(fin){const W=320,H=120,x=t=>8+t/TRL.len*(W-16);let h=`<line x1="8" y1="${H-14}" x2="${W-8}" y2="${H-14}" stroke="currentColor" opacity=".2"/>`;
+  const ns=Object.entries(TRL.notes).sort((a,b)=>b[1]-a[1]).slice(0,2).map(e=>+e[0]).sort((a,b)=>a-b),y=m=>m===ns[1]?34:m===ns[0]?70:52;
+  let d='',pv=null;TRL.ch.forEach(c=>{const X=x(c.t).toFixed(1);d+=pv==null?`M${X} ${y(c.m)}`:`L${X} ${y(pv)} L${X} ${y(c.m)}`;pv=c.m});if(pv!=null&&TRL.fr.length)d+=`L${x(TRL.fr[TRL.fr.length-1].t).toFixed(1)} ${y(pv)}`;
+  h+=`<path d="${d}" fill="none" stroke="${fin?'#34C759':'#FF9500'}" stroke-width="2" stroke-linejoin="round"/>`;
+  if(ns.length===2)h+=`<text x="10" y="30" font-size="10" fill="currentColor" opacity=".6">${noteName(ns[1])}</text><text x="10" y="84" font-size="10" fill="currentColor" opacity=".6">${noteName(ns[0])}</text>`;
+  const sec=Math.floor(TRL.len);for(let i=0;i<=sec;i++){const n=TRL.ch.filter(c=>c.t>=i&&c.t<i+1).length;if(i<sec&&n)h+=`<text x="${x(i+.5)}" y="${H-2}" text-anchor="middle" font-size="9" fill="currentColor" opacity=".55">${n}</text>`}
+  $('#trlSvg').innerHTML=h}
+function trlLoop(){if(!TRL.on)return;TRL.raf=requestAnimationFrame(trlLoop);
+  if(TRL.t0===0){const r=readPitch();if(r.f>0&&r.cl>=.8){TRL.t0=performance.now();$('#trlMsg').textContent='번갈아 계속!'}else return}
+  const t=(performance.now()-TRL.t0)/1000;
+  if(t>=TRL.len)return trlEnd();$('#trlN').textContent=`${Math.ceil(TRL.len-t)}초`;const r=readPitch(),m=r.f>0&&r.cl>=.7?Math.round(69+12*Math.log2(r.f/440)):null;TRL.fr.push({t,m});
+  if(m!=null){if(m===TRL.cand)TRL.cn++;else{TRL.cand=m;TRL.cn=1}if(TRL.cn>=2&&m!==TRL.cur){if(TRL.cur==null||Math.abs(m-TRL.cur)<=3){TRL.ch.push({t,m});TRL.notes[m]=(TRL.notes[m]||0)+1}TRL.cur=m}}
+  const nps=t>.5?Math.max(0,TRL.ch.length-1)/t:0;$('#trlNps').textContent=`${nps.toFixed(1)}음/초`;if(TRL.fr.length%3===0)trlDraw(false)}
+function trlEnd(){TRL.on=false;cancelAnimationFrame(TRL.raf);trlDraw(true);$('#trlN').textContent='끝';$('#trlBtn').textContent='다시 하기';
+  const ns=Object.entries(TRL.notes).sort((a,b)=>b[1]-a[1]).slice(0,2).map(e=>+e[0]),C=TRL.ch.filter(c=>ns.includes(c.m)),gaps=[];for(let i=1;i<C.length;i++)gaps.push(C[i].t-C[i-1].t);
+  let sc=0,msg,nps=0,cv=1;if(C.length<6||ns.length<2||Math.abs(ns[0]-ns[1])>2)msg=ns.length>=2&&Math.abs(ns[0]-ns[1])>2?'두 음 사이가 너무 멀어요. 반음이나 온음으로 번갈아요':'번갈아 바뀌는 음을 충분히 못 찾았어요';
+  else{const dur=C[C.length-1].t-C[0].t;nps=(C.length-1)/Math.max(.5,dur);const gm=gaps.reduce((a,x)=>a+x,0)/gaps.length;cv=Math.sqrt(gaps.reduce((a,x)=>a+(x-gm)**2,0)/gaps.length)/gm;
+    const half=Math.floor(gaps.length/2),a1=gaps.slice(0,half).reduce((a,x)=>a+x,0)/Math.max(1,half),a2=gaps.slice(half).reduce((a,x)=>a+x,0)/Math.max(1,gaps.length-half),tire=a2/a1;
+    sc=Math.round(Math.min(60,nps*6)+40*(1-clamp(cv/.5,0,1)));msg=`${sc}점 · 1초에 ${nps.toFixed(1)}음 · 고름 ${Math.round((1-clamp(cv,0,1))*100)}%${tire>1.2?' · 뒤로 갈수록 느려져요, 힘을 빼요':''}${cv>.35?' · 간격이 들쭉날쭉해요, 조금 느리게 고르게 먼저':''}`}
+  $('#trlMsg').textContent=msg;const pair=$('#trlPair').value,h=LS.get('trill',{best:{},hist:[],days:{}}),tk=todayKey(new Date()),first=!h.days[tk],better=nps>(h.best[pair]||0);
+  if(sc>0){h.days[tk]=1;if(better)h.best[pair]=+nps.toFixed(1);h.hist=[{t:Date.now(),sc,pair,nps:+nps.toFixed(1),even:Math.round((1-clamp(cv,0,1))*100),len:TRL.len},...h.hist].slice(0,30);LS.set('trill',h)}
+  const pts=first&&sc>0?nookAddPoints(3):0;$('#trlInfo').textContent=`${sc?sc+'점':''}${better&&sc>0&&h.hist.length>1?' · 이 손가락 짝 새 기록!':''}${pts?' · 누크 포인트 +3':''}`;trlShow();vpBadges()}
+function trlStop(){TRL.on=false;cancelAnimationFrame(TRL.raf);$('#trlPlay').hidden=true;$('#trlBtn').textContent='시작'}
+function trlShow(){const h=LS.get('trill',{best:{},hist:[]});if(!h.hist.length){$('#trlStats').innerHTML='';return}const b=h.best||{},PN={'01':'개방-1','12':'1-2','23':'2-3','34':'3-4'};
+  const done=Object.keys(PN).filter(k=>b[k]),weak=done.length>=2?done.sort((a,c)=>b[a]-b[c])[0]:null,l=h.hist[0];
+  $('#trlStats').innerHTML=`<div class="tile"><b>${l.nps}음/초</b><span>지난 결과 · ${PN[l.pair]} · 고름 ${l.even}%</span></div><div class="tile"><b style="font-size:14px">${Object.keys(PN).map(k=>`${PN[k]}: ${b[k]||'–'}`).join('<br>')}</b><span>손가락 짝별 최고 (음/초)</span></div><div class="tile"><b>${weak?PN[weak]:'-'}</b><span>${weak?'가장 느린 짝, 이 짝을 더 연습해요':'두 짝 이상 재면 약한 손가락을 알려 줘요'}</span></div>`}
+$('#trlBtn').onclick=async()=>{if(TRL.on){trlStop();$('#trlInfo').textContent='';return}if(curInst().drum)return toast('드럼은 음높이가 없어서 이 연습을 쓸 수 없어요');if(!(await ensureMic()))return;
+  Object.assign(TRL,{on:true,fr:[],t0:0,len:+$('#trlLen').value,ch:[],cur:null,cand:null,cn:0,notes:{}});$('#trlPlay').hidden=false;$('#trlBtn').textContent='■ 그만하기';$('#trlInfo').textContent='';$('#trlN').textContent='준비';$('#trlNps').textContent='-';
+  $('#trlMsg').textContent='소리를 내기 시작하면 바로 재요';trlDraw(false);TRL.raf=requestAnimationFrame(trlLoop)};
+window.__trl=TRL;
+trlShow();
 vibVis();vibShow();
 bowVis();bowShow();
 /* ---------- 박자 맞히기: 반주를 듣고 2/4·3/4·4/4·6/8 고르기 ---------- */
@@ -3697,6 +3741,7 @@ const VP_BADGES=[
   {id:'term25',g:'𝆑',n:'악보 용어 박사',d:'악보 용어 맞히기 전체 범위 1분에 25개',ok:()=>(LS.get('term',{best:{}}).best||{}).all>=25},
   {id:'refl7',g:'📝',n:'돌아보는 연주자',d:'오늘 연습 돌아보기 7일',ok:()=>Object.keys(LS.get('refl',{})).length>=7},
   {id:'tp1',g:'⏫',n:'템포 정복',d:'템포 올리기 계획 하나 달성',ok:()=>(LS.get('tpDone',0)||0)>=1},
+  {id:'trl8',g:'≋',n:'날쌘 손가락',d:'트릴 1초에 8음 이상',ok:()=>Object.values(LS.get('trill',{}).best||{}).some(v=>v>=8)},
   {id:'art85',g:'⌒',n:'말하듯 연주',d:'레가토·스타카토 섞기 85점',ok:()=>((LS.get('art',{}).best||{}).mix||0)>=85},
   {id:'et90',g:'≈',n:'귀 조율사',d:'귀로 조율하기 평균 90점',ok:()=>Object.values(LS.get('etune',{}).best||{}).some(v=>v>=90)},
   {id:'vib85',g:'〰',n:'박자 비브라토',d:'박자 비브라토 85점 (한 박 3번 이상)',ok:()=>Object.entries(LS.get('vib',{}).best||{}).some(([k,v])=>v>=85&&+k.split(':')[1]>=3)},
