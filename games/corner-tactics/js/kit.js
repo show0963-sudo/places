@@ -719,8 +719,8 @@ const B = {
   propcap: (k) => { const g = new THREE.Group(); const c1 = M(k.c || 0xff7a4a, { roughness: 0.6 }), c2 = M(k.c2 || 0x4ab8ff, { roughness: 0.6 }); const y = M(0xffd040, { roughness: 0.5 });
     for(let i = 0; i < 6; i++) g.add(mesh(new THREE.SphereGeometry(0.64, 8, 8, i * Math.PI / 3, Math.PI / 3, 0, Math.PI / 2), i % 2 ? c1 : c2, 0, 0.7, 0, 0, 0, 0, [1, 0.7, 1]));
     g.add(mesh(new THREE.CylinderGeometry(0.66, 0.67, 0.12, 18), y, 0, 0.72, 0)); g.add(mesh(new THREE.BoxGeometry(0.5, 0.04, 0.3), c2, 0, 0.7, 0.6, 0.2, 0, 0));
-    const prop = new THREE.Group(); prop.position.y = 1.22; g.add(prop); g.add(mesh(new THREE.CylinderGeometry(0.03, 0.03, 0.14, 5), y, 0, 1.15, 0));
-    for(const sd of [-1, 1]) prop.add(mesh(new THREE.BoxGeometry(0.42, 0.02, 0.1), sd < 0 ? c1 : c2, sd * 0.22, 0, 0, 0.25 * sd, 0, 0)); prop.add(mesh(new THREE.SphereGeometry(0.05, 6, 4), y, 0, 0.02, 0));
+    const prop = new THREE.Group(); prop.position.y = 1.3; g.add(prop); g.add(mesh(new THREE.CylinderGeometry(0.04, 0.04, 0.26, 6), y, 0, 1.18, 0));
+    for(const sd of [-1, 1]) prop.add(mesh(new THREE.BoxGeometry(0.62, 0.04, 0.16), sd < 0 ? c1 : c2, sd * 0.32, 0, 0, 0.3 * sd, 0, 0)); prop.add(mesh(new THREE.SphereGeometry(0.08, 8, 6), y, 0, 0.03, 0));
     g.userData.efx = t => { prop.rotation.y = t * 9; };
     g.scale.setScalar(k.big ? 1.15 : k.small ? 0.85 : 1); return { bone: 'head', obj: g, glint: true }; },
 };
