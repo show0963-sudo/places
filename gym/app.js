@@ -212,13 +212,14 @@ function renderToday(){
     ${brCardHtml()}
     ${snCardHtml()}
     ${rpCardHtml()}
+    ${bsCardHtml()}
     ${chlCardHtml()}
     ${streakCardHtml()}
     ${sportTodayCard()}
     ${linkTodayCard()}
     ${roomCard()}
   </div></div>`;
-  bindRoomCard(v); chlLoad(); bindRoutines(v, plan); $$('[data-mob]',v).forEach(b => b.onclick = () => mobRun(b.dataset.mob)); $$('[data-br]',v).forEach(b => b.onclick = () => brRun(b.dataset.br)); $$('[data-sn]',v).forEach(b => b.onclick = () => snRun(b.dataset.sn)); $$('[data-rp]',v).forEach(b => b.onclick = () => rpRun(b.dataset.rp)); bindChal(v);
+  bindRoomCard(v); chlLoad(); bindRoutines(v, plan); $$('[data-mob]',v).forEach(b => b.onclick = () => mobRun(b.dataset.mob)); $$('[data-br]',v).forEach(b => b.onclick = () => brRun(b.dataset.br)); $$('[data-sn]',v).forEach(b => b.onclick = () => snRun(b.dataset.sn)); $$('[data-rp]',v).forEach(b => b.onclick = () => rpRun(b.dataset.rp)); $$('[data-bs]',v).forEach(b => b.onclick = () => bsRun(b.dataset.bs)); bindChal(v);
   $('#startBtn',v).onclick = () => startSession(plan);
   $('#emomBtn',v) && ($('#emomBtn',v).onclick = openEmom);
   $('#warmBtn',v) && ($('#warmBtn',v).onclick = () => warmUp(plan, () => ($('#goBtn')||$('#startBtn')).click()));
@@ -1728,6 +1729,48 @@ function rpRun(gid){ if(rpState) return; const G0=RP_GOAL.find(o => o.id===gid)|
     const b=ev.target.closest('[data-rq]'); if(!b) return; const a=b.dataset.rq; if(a==='x') return close(); if(a==='save') return save(); if(a==='go'){ b.disabled=true; start(); } });
   draw(); }
 window.__rp={det:rpDetector, st:() => rpState};
+/* ---------- 균형 흔들림 재기: 폰을 가슴에 대고 30초 서 있으면 움직임 센서로 몸의 흔들림을 재요. gym.bsway {n, last{자세:{sc,sw,d}}, best{자세}, hist} ---------- */
+const BS=[{k:'feet', n:'두 발 모으기', ico:'🦶', d:'발을 붙이고 서요'}, {k:'tandem', n:'일자로 서기', ico:'👣', d:'한 발 뒤꿈치를 다른 발 앞꿈치에'}, {k:'oneL', n:'왼발로 서기', ico:'🦩', d:'오른발을 살짝 들어요'}, {k:'oneR', n:'오른발로 서기', ico:'🦩', d:'왼발을 살짝 들어요'}, {k:'eyes', n:'눈 감고 두 발', ico:'🙈', d:'소리로 알려 드려요'}];
+const BS_SEC=30;
+const bsScore = sw => Math.max(0, Math.min(100, Math.round(100-(sw-.05)*160)));
+function bsSway(){ // 반환: feed(x,y,z) → {dx,dz,d}. 느린 평균(중력)과의 차이로 흔들림
+  const st={g:null, sum:0, n:0, peak:0};
+  st.feed=(x,y,z) => { if(!st.g) st.g=[x,y,z]; const g=st.g; for(let i=0;i<3;i++) g[i]+=([x,y,z][i]-g[i])*.03; const dx=x-g[0], dy=y-g[1], dz=z-g[2], d=Math.sqrt(dx*dx+dy*dy+dz*dz); st.sum+=d; st.n++; st.peak=Math.max(st.peak*.9, d); return {dx, dz, d}; };
+  st.mean=() => st.n?st.sum/st.n:0; return st; }
+function bsCardHtml(){ const g=LS.get('bsway',{n:0,last:{},best:{}}), L=g.last||{}, l=L.oneL, r=L.oneR;
+  const diff=l&&r&&Math.abs(l.sc-r.sc)>=12?`<p class="small cond-msg">${l.sc<r.sc?'왼발':'오른발'}로 설 때 더 흔들려요(${Math.abs(l.sc-r.sc)}점 차이). 약한 쪽을 한 번 더 해 보세요.</p>`:'';
+  return `<div class="card bs-card"><h2>균형 흔들림 재기 ${tip('폰을 두 손으로 가슴 가운데에 대고 30초 동안 자세를 지켜요. 움직임 센서가 몸이 얼마나 흔들리는지 재서 점수로 보여 줘요(흔들림이 작을수록 높아요). 발을 디디면 그때까지만 재요. 넘어지지 않게 벽이나 의자 옆에서 하세요. 움직임 값은 이 기기 밖으로 나가지 않아요.')}</h2>
+    <p class="sub" style="margin:-4px 0 10px">${g.n?`지금까지 ${g.n}번 쟀어요`:'폰을 가슴에 대고 30초 서 있기만 하면 돼요'}</p>
+    <div class="mob-grid">${BS.map(p => { const x=L[p.k]; return `<button class="mob-b" data-bs="${p.k}"><span class="mob-i">${p.ico}</span><b>${p.n}</b><small>${x?`지난번 ${x.sc}점${(g.best||{})[p.k]>x.sc?` · 최고 ${g.best[p.k]}`:''}`:esc(p.d)}</small></button>`; }).join('')}</div>${diff}</div>`; }
+let bsState=null;
+function bsRun(k){ if(bsState) return; const p=BS.find(x => x.k===k); if(!p) return;
+  const el=document.createElement('div'); el.className='ivl sn bs'; el.setAttribute('role','dialog'); el.setAttribute('aria-label', p.n+' 균형 재기'); document.body.appendChild(el); document.documentElement.classList.add('nr-hide');
+  const st=bsState={el, p, on:false, t0:0, sw:bsSway(), iv:0, cd:0, h:null, wl:null, lastEv:0, fell:0, x:0, z:0};
+  const close=() => { st.on=false; clearInterval(st.iv); clearInterval(st.cd); st.h && window.removeEventListener('devicemotion', st.h); st.wl && st.wl.release().catch(()=>{}); el.remove(); bsState=null; document.documentElement.classList.remove('nr-hide'); };
+  const draw=(res) => {
+    el.innerHTML=`<header class="ivl-top"><button class="icon-btn" data-bq="x" aria-label="닫기">✕</button><b>${esc(p.n)}</b><span class="ivl-tot">균형 재기</span></header>
+      <div class="sn-main">${res?`<p class="sn-hold">${res.fell?`${res.sec}초에 발을 디뎠어요`:'30초 끝까지 버텼어요'}</p><b class="sn-n">${res.sc}</b><small>점 · 흔들림 ${res.sw.toFixed(2)}</small><p class="bs-msg">${esc(res.msg)}</p>`
+        :`<p class="sn-hold" id="bsHold">${st.on?esc(p.d):'폰을 두 손으로 가슴 가운데에 대고 시작을 눌러요'}</p>
+        <div class="bs-lvl"><i></i><b id="bsDot"></b></div><b class="bs-t" id="bsT">${st.on?BS_SEC:''}</b><small id="bsS">${st.on?'흔들림 재는 중':'가운데 원 안에 점을 두면 잘하고 있는 거예요'}</small>`}</div>
+      <div class="ivl-foot">${res?`<button class="btn" data-bq="again">한 번 더</button><button class="btn primary" data-bq="x">${ico('check')}닫기</button>`:st.on?`<button class="btn" data-bq="stop">그만하기</button>`:`<button class="btn primary" data-bq="go">${ico('play')}시작</button>`}</div>`; };
+  const finish=(fell) => { if(!st.on) return; st.on=false; clearInterval(st.iv); st.h && window.removeEventListener('devicemotion', st.h); st.h=null;
+    const sec=Math.min(BS_SEC, Math.round((Date.now()-st.t0)/1000)); if(sec<5){ toast('5초 넘게 서 있어야 잴 수 있어요'); draw(); return; }
+    const sw=st.sw.mean(), base=bsScore(sw), sc=fell?Math.round(base*sec/BS_SEC):base, g=LS.get('bsway',{n:0,last:{},best:{},hist:[]}), prev=(g.last||{})[k], better=sc>((g.best||{})[k]||0);
+    g.n=(g.n||0)+1; g.last=g.last||{}; g.best=g.best||{}; g.last[k]={sc, sw:+sw.toFixed(3), d:today()}; if(better) g.best[k]=sc; g.hist=[{d:today(), k, sc, sec}, ...(g.hist||[])].slice(0,60); LS.set('bsway', g);
+    const msg=fell?'버틴 시간만큼만 점수에 넣었어요. 벽 옆에서 버티는 시간을 조금씩 늘려 보세요.':prev?(sc>prev.sc?`지난번보다 ${sc-prev.sc}점 올랐어요${better?' · 최고 기록!':''}`:sc<prev.sc?`지난번(${prev.sc}점)보다 조금 흔들렸어요. 발가락으로 바닥을 꾹 누르고 배에 힘을 줘 보세요.`:'지난번과 같아요'):(sc>=80?'아주 안정적이에요! 다음엔 더 어려운 자세로 해 보세요.':sc>=50?'괜찮아요. 시선을 한 점에 두면 덜 흔들려요.':'흔들림이 커요. 벽 옆에서 자주 연습하면 금방 좋아져요.');
+    try{ ivSay(fell?'끝':`끝. ${sc}점`); }catch(er){} beep(); try{ gymBadges(); }catch(er){} draw({sc, sw, sec, fell, msg}); };
+  const start=async () => { try{ if(window.DeviceMotionEvent && typeof DeviceMotionEvent.requestPermission==='function'){ const r=await Promise.race([DeviceMotionEvent.requestPermission(), new Promise(ok => setTimeout(() => ok('granted'), 2500))]); if(r==='denied'){ toast('움직임 센서 권한이 꺼져 있어요. 브라우저 설정에서 허용해 주세요'); $$('[data-bq="go"]',el).forEach(x => x.disabled=false); return; } } }catch(er){}
+    st.sw=bsSway(); st.h=ev => { const a=ev.accelerationIncludingGravity||ev.acceleration; if(!a||a.x==null) return; st.lastEv=Date.now(); const r=st.sw.feed(a.x, a.y||0, a.z||0); if(!st.on){ st.sw.sum=0; st.sw.n=0; return; }
+      st.x+=(r.dx-st.x)*.25; st.z+=(r.dz-st.z)*.25; const dot=$('#bsDot',el); dot && (dot.style.transform=`translate(${Math.max(-80,Math.min(80,st.x*160))}px, ${Math.max(-80,Math.min(80,st.z*160))}px)`, dot.classList.toggle('far', Math.hypot(st.x,st.z)>.25));
+      if(r.d>3.2 && Date.now()-st.t0>1500) finish(true); };
+    window.addEventListener('devicemotion', st.h); try{ navigator.wakeLock && navigator.wakeLock.request('screen').then(w => st.wl=w).catch(()=>{}); }catch(er){}
+    let cd=3; ivSay(k==='eyes'?'자세를 잡고 눈을 감아요. 셋':'셋'); const h=$('#bsHold',el); h && (h.textContent=`${p.d} · 자세를 잡아요`);
+    st.cd=setInterval(() => { if(bsState!==st) return clearInterval(st.cd); cd--; if(cd>0){ ivSay(cd===2?'둘':'하나'); return; } clearInterval(st.cd); ivSay('시작'); st.on=true; st.t0=Date.now(); st.sw.sum=0; st.sw.n=0; draw();
+      st.iv=setInterval(() => { if(bsState!==st || !st.on) return clearInterval(st.iv); const left=BS_SEC-Math.floor((Date.now()-st.t0)/1000), T=$('#bsT',el); T && (T.textContent=Math.max(0,left)); if(left===10) ivSay('10초'); if(left<=0) return finish(false);
+        const S2=$('#bsS',el); S2 && (S2.textContent=Date.now()-st.lastEv>2500?'움직임 센서 신호가 없어요. 폰에서 열어 주세요':`지금 ${bsScore(st.sw.mean())}점 정도예요`); }, 250); }, 1000); };
+  el.addEventListener('click', ev => { const b=ev.target.closest('[data-bq]'); if(!b) return; const a=b.dataset.bq; if(a==='x'){ close(); render(); return; } if(a==='stop'){ close(); return; } if(a==='again'){ close(); render(); bsRun(k); return; } if(a==='go'){ b.disabled=true; start(); } });
+  draw(); }
+window.__bs={sway:bsSway, score:bsScore, st:() => bsState};
 /* ---------- 몸 변화 사진: IndexedDB(gym-photos)에만 저장, 긴 변 1000px JPEG로 줄여요. 처음↔최근 밀어서 비교 ---------- */
 const PH={db:null};
 function phDb(){ if(PH.db) return Promise.resolve(PH.db); return new Promise((ok, no) => { const r=indexedDB.open('gym-photos', 1); r.onupgradeneeded=() => r.result.createObjectStore('p', {keyPath:'id'}); r.onsuccess=() => { PH.db=r.result; ok(PH.db); }; r.onerror=() => no(r.error); }); }
@@ -1801,6 +1844,7 @@ const GYM_BADGES=[
   {id:'tempo10', g:'박', n:'느리게 강하게', d:'템포로 10세트', ok:() => (LS.get('tempo',{n:0}).n||0)>=10, p:() => [LS.get('tempo',{n:0}).n||0, 10]},
   {id:'sensor100', g:'폰', n:'주머니 코치', d:'폰으로 100회 세기', ok:() => (LS.get('sensor',{reps:0}).reps||0)>=100, p:() => [Math.min(100, LS.get('sensor',{reps:0}).reps||0), 100]},
   {id:'rope1000', g:'줄', n:'줄넘기 천 번', d:'줄넘기 소리로 누적 1,000회', ok:() => (LS.get('rope',{total:0}).total||0)>=1000, p:() => [Math.min(1000, LS.get('rope',{total:0}).total||0), 1000]},
+  {id:'bal20', g:'균', n:'흔들리지 않는 몸', d:'균형 흔들림 재기 20번', ok:() => (LS.get('bsway',{n:0}).n||0)>=20, p:() => [Math.min(20, LS.get('bsway',{n:0}).n||0), 20]},
   {id:'mob10', g:'풀', n:'유연한 하루', d:'몸 풀기 코스 10번', ok:() => Object.values(LS.get('mob',{})).reduce((a,b) => a+b,0)>=10, p:() => [Object.values(LS.get('mob',{})).reduce((a,b) => a+b,0), 10]},
   {id:'lvmid', g:'중', n:'중급 근력', d:'근력 수준에서 중급 하나 이상', ok:() => Object.keys(LV_STD).some(k => { const x=lvFor(k); return x&&!x.none&&x.i>=2; })},
   {id:'flex3', g:'유', n:'유연성 점검 3번', d:'유연성 점검을 세 날 기록', ok:() => LS.get('flex',[]).length>=3, p:() => [LS.get('flex',[]).length, 3]},
