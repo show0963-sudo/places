@@ -603,7 +603,7 @@ function win(){
   save.stats.solved++; save.stats.time += Math.floor(secs);
   if(stars === 3) save.stats.perfect++;
   unlockedNow = [];
-  addAlbum(); addCal(); addCombo(); addRank();
+  addAlbum(); addCal(); addCombo(); addRank(); addMatch();
   if(cur.custom){
     const cc = cur.custom;
     if(cc.rev){ const id = cur.wi + '-' + cur.li; save.revDone = save.revDone || {}; if(!save.revDone[id]){ save.revDone[id] = 1; const n = Object.keys(save.revDone).length; save.stats.revRooms = n; unlockedNow.push(`거꾸로 정리한 방 ${n}개`); if(n % 5 === 0){ save.hints++; unlockedNow.push('거꾸로 5방마다 힌트 +1'); } if(n >= 15) grant('rev15'); } grant('rev1'); persist(); setTimeout(() => showClear(secs, stars), 1100); return; }
@@ -845,6 +845,8 @@ const ACH = [
   {id:'lucky1', name:'오늘의 행운', desc:'오늘의 행운 물건을 하루에 12개 치우기'},
   {id:'revisit5', name:'다시 찾은 방', desc:'정리한 지 이틀 넘은 방을 다시 정리하기를 5번 해요'},
   {id:'revisit14', name:'오랜만이야', desc:'2주 넘게 안 들른 방을 다시 정리해요'},
+  {id:'match5', name:'한 줄로 쭉', desc:'한 붓 안에서 같은 물건 5개를 잇달아 주워요'},
+  {id:'match20', name:'줄줄이 장인', desc:'줄줄이 정리(같은 물건 3개 잇달아)를 누적 20번 해요'},
   {id:'rank3', name:'정리 장인', desc:'청소부 등급 "정리 장인"(방 60개)에 올라요'},
   {id:'rank5', name:'전설의 청소부', desc:'청소부 등급 "전설의 청소부"(방 160개)에 올라요'},
   {id:'combo5', name:'손이 멈추지 않아', desc:'방을 90초 안에 이어서 5번 연속 정리하기'},
@@ -1483,6 +1485,11 @@ const REVISIT_D = 2, REVISIT_HINT = 5;
 function dayNum(){ const d = new Date(); return Math.floor(new Date(d.getFullYear(), d.getMonth(), d.getDate()).getTime() / 864e5); }
 function addRevisit(id){ save.solvedOn = save.solvedOn || {}; const today = dayNum(), prev = save.solvedOn[id]; save.solvedOn[id] = today; if(prev == null || today - prev < REVISIT_D) return;
   const n = save.stats.revisits = (save.stats.revisits || 0) + 1; unlockedNow.push(`✨ 다시 반짝! ${today - prev}일 만에 다시 정리했어요`); if(n % REVISIT_HINT === 0){ save.hints++; unlockedNow.push(`다시 반짝 ${REVISIT_HINT}번마다 힌트 +1`); } if(n >= 5) grant('revisit5'); if(today - prev >= 14) grant('revisit14'); }
+// 줄줄이 정리: 한 붓 안에서 같은 물건을 MATCH_N개 이상 잇달아 주우면 도장. 10방마다 힌트 +1
+const MATCH_N = 3, MATCH_HINT = 10;
+function addMatch(){ let best = 0, run = 0, last = null, mk = null; for(const k of path){ const c = L.cells.get(k); if(!c || !c.item || !ITEM_KO[c.item]) continue; if(c.item === last) run++; else { run = 1; last = c.item; } if(run > best){ best = run; mk = c.item; } }
+  if(best < MATCH_N) return; const it = mk; save.stats.matchBest = Math.max(save.stats.matchBest || 0, best); const n = save.stats.matchRooms = (save.stats.matchRooms || 0) + 1;
+  unlockedNow.push(`🧺 줄줄이 정리! ${ITEM_KO[it]} ${best}개를 잇달아 주웠어요`); if(n % MATCH_HINT === 0){ save.hints++; unlockedNow.push(`줄줄이 정리 ${MATCH_HINT}번마다 힌트 +1`); } if(best >= 5) grant('match5'); if(n >= 20) grant('match20'); }
 // 청소부 등급: 정리한 방 수로 등급이 올라요. 오를 때마다 힌트 +1
 const RANKS = [[0, '견습 청소부', '🧽'], [10, '꼼꼼 청소부', '🧹'], [30, '반짝 청소부', '✨'], [60, '정리 장인', '🪣'], [100, '정리 달인', '🏅'], [160, '전설의 청소부', '👑']];
 function rankIdx(n){ let r = 0; RANKS.forEach(([m], i) => { if(n >= m) r = i; }); return r; }
