@@ -178,10 +178,10 @@ cv.addEventListener('pointerdown', e => {
 cv.addEventListener('pointermove', e => {
   const T = input.touch; if(!T || T.id !== e.pointerId) return;
   const [fx, fy] = toField(e.clientX, e.clientY), k = save.set.sens || 1.2;
-  T.tx = clamp(T.px + (fx - T.sx) * k, 12, FW - 12); T.ty = clamp(T.py + (fy - T.sy) * k, 40, FH - 20);
+  T.tx = clamp(T.px + (fx - T.sx) * k, 12, FW - 12); T.ty = clamp(T.py + (fy - T.sy) * k, 50, FH - 70);
   // 끝까지 밀면 기준점을 옮겨 손가락이 화면 밖으로 안 나가게
   if(T.tx <= 12 || T.tx >= FW - 12){ T.px = T.tx; T.sx = fx; }
-  if(T.ty <= 40 || T.ty >= FH - 20){ T.py = T.ty; T.sy = fy; }
+  if(T.ty <= 50 || T.ty >= FH - 70){ T.py = T.ty; T.sy = fy; }
 });
 const endTouch = e => { if(input.touch && input.touch.id === e.pointerId) input.touch = null; };
 cv.addEventListener('pointerup', endTouch); cv.addEventListener('pointercancel', endTouch);
@@ -288,7 +288,7 @@ function updatePlayer(dt){
   }
   P.x += P.vx * dt; P.y += P.vy * dt;
   if(P.x < 14){ P.x = 14; P.vx = Math.max(0, P.vx); } if(P.x > FW - 14){ P.x = FW - 14; P.vx = Math.min(0, P.vx); }
-  if(P.y < 50){ P.y = 50; P.vy = Math.max(0, P.vy); } if(P.y > FH - 24){ P.y = FH - 24; P.vy = Math.min(0, P.vy); }
+  if(P.y < 50){ P.y = 50; P.vy = Math.max(0, P.vy); } if(P.y > FH - 70){ P.y = FH - 70; P.vy = Math.min(0, P.vy); }
   P.tilt = lerp(P.tilt, clamp(P.vx / 300, -1, 1), Math.min(1, dt * 10));
   const thr = Math.hypot(wx, wy) / Math.max(1, vmax);
   P.flame = lerp(P.flame, (P.boosting || P.dashT > 0 ? 1.6 : .55 + thr * .45 - Math.max(0, P.vy) / 900) * (G.overT > 0 ? 1.4 : 1), Math.min(1, dt * 12));
@@ -865,7 +865,7 @@ function drawBG(bi, x0, x1, by, t){
     for(let i = 0; i < 26; i++){ const y = ((i * 37 + by * .9) % (h + 40)) - 20; const ox = (i * 71) % 130; g.beginPath(); for(let x = x0 - ox; x < x1; x += 130){ g.moveTo(x, y); g.quadraticCurveTo(x + 20, y - 5, x + 40, y); } g.stroke(); }
     if(G && G.t < 9){ const y = h - 130 + G.t * G.scroll; g.fillStyle = '#E8D3A0'; g.fillRect(x0, y, w, h); g.fillStyle = '#9AA3B5'; g.fillRect(FW / 2 - 60, y + 10, 120, 140); g.strokeStyle = '#FFC83C'; g.lineWidth = 3; g.beginPath(); g.arc(FW / 2, y + 60, 34, 0, TAU); g.stroke(); g.fillStyle = '#6B7488'; g.fillRect(FW / 2 + 70, y - 60, 14, 160); }
   } else if(bi === 1){
-    g.fillStyle = 'rgba(255,240,220,.18)'; for(let i = 0; i < 6; i++){ const y = ((i * 160 + by * .3) % (h + 200)) - 100; g.fillRect(x0, y, w, 26); }
+    g.save(); g.globalCompositeOperation = 'lighter'; const sg = g.createRadialGradient(FW * .7, -40, 10, FW * .7, -40, 420); sg.addColorStop(0, 'rgba(255,230,180,.55)'); sg.addColorStop(1, 'rgba(255,200,150,0)'); g.fillStyle = sg; g.fillRect(x0, 0, w, h); g.restore();
   } else if(bi === 2){
     for(const s of STARS){ const y = ((s.y * h + by * s.l * .4) % h); g.fillStyle = `rgba(255,255,255,${.3 + s.l * .5})`; g.fillRect(x0 + s.x * w, y, s.s, s.s); }
     g.save(); g.globalCompositeOperation = 'lighter';
