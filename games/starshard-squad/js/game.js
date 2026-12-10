@@ -114,6 +114,7 @@ function updatePlayer(dt){
   const mv = moveVec(), moving = Math.hypot(mv.x, mv.z) > 0.15;
   if(p.hookPull){ const h = p.hookPull; h.t += dt / 0.22; const k = Math.min(1, h.t), q = 1 - (1 - k) * (1 - k); p.x = h.fx + (h.tx - h.fx) * q; p.z = h.fz + (h.tz - h.fz) * q; if(Math.random() < 0.6) parts.emit(p.x, 1, p.z, { n: 1, color: 0x3DD6C9, speed: 0.5, up: 0.2, life: 0.3, grav: 0 }); if(k >= 1){ p.hookPull = null; collideWorld(p); } }
   if(p.counterT > 0){ p.counterT -= dt; if(Math.random() < dt * 18) parts.emit(p.x + (Math.random() - .5) * 1.1, 0.4 + Math.random() * 1.4, p.z + (Math.random() - .5) * 1.1, { n: 1, color: [0xFF8A5C, 0xFFD27A], speed: 0.6, up: 1.2, life: 0.4 }); }
+  if(bl('bone') && p.bones > 0 && Math.random() < dt * 10 * p.bones){ const a = performance.now() / 300 + Math.floor(Math.random() * p.bones) * Math.PI * 2 / p.bones; parts.emit(p.x + Math.cos(a) * 1.3, 1.1, p.z + Math.sin(a) * 1.3, { n: 1, color: [0xF4EEDF, 0xFFFFFF], speed: 0.2, up: 0.3, life: 0.35, size: 1.4 }); }
   if(bl('static')){ const was = p.static || 0; p.static = Math.min(1, was + Math.hypot(p.vx || 0, p.vz || 0) * dt / 16); if(was < 1 && p.static >= 1){ floaters.add(p.x, 2.6, p.z, '찌릿!', 'info'); sfx.zap(); }
     if(p.static >= 1 && Math.random() < dt * 16) parts.emit(p.x + (Math.random() - .5) * 1.2, 0.3 + Math.random() * 1.6, p.z + (Math.random() - .5) * 1.2, { n: 1, color: [0x9CE6FF, 0xFFFFFF, 0xFFE27A], speed: 3, up: 0.5, life: 0.18, grav: 0 }); }
   if(bl('mark')){ p.markCd = (p.markCd ?? 1.5) - dt; // 사냥 표식: 몇 초마다 가장 가까운 적에게 금빛 표식
@@ -906,6 +907,7 @@ function killEnemy(e){
   play(e.ch, e.boss ? 'Death_A' : 'Death_C_Skeletons', { loop: false, restart: true, speed: 1.1 });
   sfx.bone(); FX.glow(e.x, 1, e.z, e.elite ? 0xFFD23F : 0xFFF4DC, e.elite ? 5 : 3, 0.35); parts.emit(e.x, 1, e.z, { n: e.elite ? 24 : 12, color: [0xF4EEDF, 0xE0D4BC, 0xFFFFFF], speed: 5, up: 4, life: 0.8, size: 1.3 });
   const r = G.run; if(e.boss) return; // 보스는 따로
+  if(bl('bone')){ const mx = boneMax(); if((P.bones || 0) < mx){ P.bones = (P.bones || 0) + 1; parts.emit(e.x, 1, e.z, { n: 6, color: [0xF4EEDF, 0xFFFFFF], speed: 3, up: 2, life: 0.5 }); } }
   if(e.props && e.props.ward) e.props.ward.visible = false;
   if(e.def.bomb && !e.selfBoom){ e.fly = null; later(0.18, () => bombBlast(e, true)); }
   if(e.def.bomb && e.props.bomb) later(0.18, () => { e.props.bomb.visible = false; });
@@ -1225,11 +1227,15 @@ function updateHazards(dt){
 }
 
 /* ---------- 플레이어가 다침 ---------- */
+const BONE_K = 0.1;
+function boneMax(){ return bl('bone') >= 2 ? 5 : 3; }
 function hurtPlayer(amt, src){
   const p = P; if(p.dead || p.iframe > 0 || G.mode !== 'run') return;
   const r = G.run; r.hitThisRoom = true; if(bossRef) r.bossHit = true;
   if(p.shieldUp){ p.shieldUp = false; p.iframe = 0.6; floaters.add(p.x, 2.6, p.z, '막음!', 'info'); parts.emit(p.x, 1.2, p.z, { n: 16, color: 0x9CC8FF, speed: 5, up: 2 }); sfx.freeze(); return; }
-  const dmg = Math.max(1, Math.round(amt * (1 - r.stats.armor) * (p.guardT > 0 ? 0.4 : 1) * (curse('frail') ? 1.3 : 1)));
+  const nb = bl('bone') ? (p.bones || 0) : 0;
+  const dmg = Math.max(1, Math.round(amt * (1 - r.stats.armor) * (p.guardT > 0 ? 0.4 : 1) * (curse('frail') ? 1.3 : 1) * (1 - nb * BONE_K)));
+  if(nb){ p.bones = 0; statAdd('boneBlocks'); if((save.stats.boneBlocks || 0) >= 20) unlock('bone20'); if(nb >= 5) unlock('boneFull'); floaters.add(p.x, 3.3, p.z, '뼈 방패 -' + Math.round(nb * BONE_K * 100) + '%', 'info'); parts.emit(p.x, 1.2, p.z, { n: 8 + nb * 4, color: [0xF4EEDF, 0xE0D4BC, 0xFFFFFF], speed: 6, up: 3, life: 0.7, size: 1.2 }); sfx.bone(); }
   p.hp -= dmg; p.iframe = 0.55; r.dmgTaken += dmg;
   floaters.add(p.x, 2.6, p.z, '-' + dmg, 'me'); flash(p.ch, 0xFF3B30, 1.2); sfx.hurt(); shake(0.3); hitstop = 0.04;
   if(src && src.x !== undefined){ const dx = p.x - src.x, dz = p.z - src.z, d = Math.hypot(dx, dz) || 1; p.kx += dx / d * 6; p.kz += dz / d * 6; }
