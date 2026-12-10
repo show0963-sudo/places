@@ -603,7 +603,7 @@ function win(){
   save.stats.solved++; save.stats.time += Math.floor(secs);
   if(stars === 3) save.stats.perfect++;
   unlockedNow = [];
-  addAlbum(); addCal(); addCombo(); addRank(); addMatch();
+  addAlbum(); addCal(); addCombo(); addRank(); addMatch(); addTod();
   if(cur.custom){
     const cc = cur.custom;
     if(cc.rev){ const id = cur.wi + '-' + cur.li; save.revDone = save.revDone || {}; if(!save.revDone[id]){ save.revDone[id] = 1; const n = Object.keys(save.revDone).length; save.stats.revRooms = n; unlockedNow.push(`거꾸로 정리한 방 ${n}개`); if(n % 5 === 0){ save.hints++; unlockedNow.push('거꾸로 5방마다 힌트 +1'); } if(n >= 15) grant('rev15'); } grant('rev1'); persist(); setTimeout(() => showClear(secs, stars), 1100); return; }
@@ -806,6 +806,8 @@ const ACH = [
   {id:'dark12', name:'어둠 속 지도', desc:'서로 다른 방 12개를 불 끄고 정리하기'},
   {id:'fav5', name:'아끼는 방 다섯', desc:'즐겨찾는 방을 5개 모아요'},
   {id:'favReplay10', name:'단골 손님', desc:'즐겨찾는 방을 누적 10번 다시 정리해요'},
+  {id:'todAll', name:'하루 네 때', desc:'아침·낮·저녁·밤에 각각 한 번 이상 방을 정리해요'},
+  {id:'tod40', name:'언제든 깔끔하게', desc:'아침·낮·저녁·밤마다 방을 10번 이상씩 정리해요'},
   {id:'pure1', name:'단숨에 한 획', desc:'되돌리기·힌트·다시하기 없이 방 정리하기'},
   {id:'pure20', name:'흔들림 없는 손', desc:'서로 다른 방 20개를 한 획 정리하기'},
   {id:'pureDark', name:'어둠 속 한 획', desc:'불 끄고 청소에서 한 번도 안 무르고 정리하기'},
@@ -1493,6 +1495,17 @@ function addRevisit(id){ save.solvedOn = save.solvedOn || {}; const today = dayN
 const MATCH_N = 3, MATCH_HINT = 10;
 // 즐겨찾는 방: 깨끗해진 방을 하트로 모아 두고, 다시 정리하면 셈해요
 function toggleFav(id, paint){ save.fav = save.fav || {}; if(save.fav[id]) delete save.fav[id]; else { save.fav[id] = 1; save.stats.favAdds = (save.stats.favAdds || 0) + 1; if(Object.keys(save.fav).length >= 5) grant('fav5'); } sfx('ui'); persist(); if(paint) paint(); }
+// 하루 네 때: 아침·낮·저녁·밤마다 정리한 방을 세요. 한 때가 10·20·30번이 될 때마다 힌트 +1, 하루에 새 때를 열면 셈
+const TOD = [['a', '아침', '🌅', 5, 11], ['b', '낮', '☀️', 11, 17], ['c', '저녁', '🌆', 17, 22], ['d', '밤', '🌙', 22, 5]];
+function todNow(){ const h = new Date().getHours(); return TOD.find(t => t[3] < t[4] ? h >= t[3] && h < t[4] : h >= t[3] || h < t[4])[0]; }
+function addTod(){ const k = todNow(), t = TOD.find(q => q[0] === k); save.tod = save.tod || {a:0, b:0, c:0, d:0}; save.tod[k] = (save.tod[k] || 0) + 1;
+  if(save.tod[k] % 10 === 0 && save.tod[k] <= 30){ save.hints++; save.stats.todMedals = (save.stats.todMedals || 0) + 1; unlockedNow.push(`${t[2]} ${t[1]} 청소 ${save.tod[k]}번 · 힌트 +1`); }
+  const dk = todayKey(); if(!save.todDay || save.todDay.d !== dk) save.todDay = {d:dk, s:[]};
+  if(!save.todDay.s.includes(k)){ save.todDay.s.push(k); save.stats.todSpread = (save.stats.todSpread || 0) + 1; if(save.todDay.s.length >= 2) unlockedNow.push(`${t[2]} 오늘 ${save.todDay.s.length}번째 때에 정리했어요`); }
+  if(TOD.every(q => (save.tod[q[0]] || 0) >= 1)) grant('todAll'); if(TOD.every(q => (save.tod[q[0]] || 0) >= 10)) grant('tod40'); }
+function renderTod(){ const box = $('tod'); if(!box) return; const tod = save.tod || {}, now = todNow(), td = save.todDay && save.todDay.d === todayKey() ? save.todDay.s : [];
+  box.innerHTML = TOD.map(t => `<div class="${t[0] === now ? 'now' : ''}${td.includes(t[0]) ? ' today' : ''}">${t[2]} ${t[1]}<b>${tod[t[0]] || 0}</b></div>`).join('');
+  $('todTxt').textContent = `오늘 ${td.length}/4 · 지금은 ${TOD.find(t => t[0] === now)[1]}`; }
 function addMatch(){ let best = 0, run = 0, last = null, mk = null; for(const k of path){ const c = L.cells.get(k); if(!c || !c.item || !ITEM_KO[c.item]) continue; if(c.item === last) run++; else { run = 1; last = c.item; } if(run > best){ best = run; mk = c.item; } }
   if(best < MATCH_N) return; const it = mk; save.stats.matchBest = Math.max(save.stats.matchBest || 0, best); const n = save.stats.matchRooms = (save.stats.matchRooms || 0) + 1;
   unlockedNow.push(`🧺 줄줄이 정리! ${ITEM_KO[it]} ${best}개를 잇달아 주웠어요`); if(n % MATCH_HINT === 0){ save.hints++; unlockedNow.push(`줄줄이 정리 ${MATCH_HINT}번마다 힌트 +1`); } if(best >= 5) grant('match5'); if(n >= 20) grant('match20'); }
@@ -1537,7 +1550,7 @@ function renderDiary(){
       save.diarySeen = save.diarySeen || {}; if(!save.diarySeen[id]){ save.diarySeen[id] = 1; const n = Object.keys(save.diarySeen).length; save.stats.diaryViews = n; if(n >= 10) grant('diary10'); persist(); } }; });
 }
 function renderRecords(){
-  renderCleanRank(); renderCal(); renderAlbum(); renderDiary();
+  renderCleanRank(); renderTod(); renderCal(); renderAlbum(); renderDiary();
   const s = save.stats;
   $('recStats').innerHTML = [[s.solved, '푼 퍼즐'], [totalStars(), '모은 별'], [s.perfect, '한 번에 별 3개'], [save.streak + '일', '오늘의 퍼즐 연속']].map(([v, l]) => `<div><b>${v}</b><span>${l}</span></div>`).join('');
   $('achCount').textContent = `${ACH.filter(a => save.ach[a.id]).length}/${ACH.length}`;

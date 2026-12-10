@@ -557,6 +557,9 @@ body:not(.inst-piano) .fx-piano{display:none}body:not(.inst-fret) .fx-fret{displ
 .scl-row{display:flex;flex-wrap:wrap;gap:4px;justify-content:center;margin:6px 0 2px}.scl-row span{min-width:34px;padding:4px 6px;border-radius:8px;background:var(--line);font-size:12px;text-align:center;font-weight:600}
 .scl-row span.cur{background:var(--accent,#007AFF);color:#fff}.scl-row span.ok{background:rgba(52,199,89,.25)}.scl-row span.mid{background:rgba(255,149,0,.28)}.scl-row span.bad{background:rgba(255,59,48,.28)}.scl-row span.miss{opacity:.45;text-decoration:line-through}
 .scl-svg{display:block;width:100%;max-width:440px;height:auto;margin:10px auto 0;color:var(--txt,#1c1c1e)}
+.sh-svg{display:block;width:100%;max-width:440px;height:auto;margin:4px auto;color:var(--txt,#1c1c1e)}
+.sh-bars{display:flex;gap:4px;align-items:stretch;height:110px;margin:8px 0}.sh-bars>div{flex:1;display:flex;flex-direction:column;align-items:center;font-size:10px;color:var(--muted,#8e8e93)}.sh-bars .bx{flex:1;width:100%;position:relative;border-radius:6px;background:var(--line)}.sh-bars .bx i{position:absolute;left:18%;right:18%;border-radius:3px}.sh-bars .bx:after{content:"";position:absolute;left:0;right:0;top:50%;border-top:1px dashed rgba(127,127,127,.5)}
+.dyn-svg{display:block;width:100%;max-width:440px;height:auto;margin:4px auto;color:var(--txt,#1c1c1e)}
 .nr-svg{display:block;width:100%;max-width:420px;height:auto;margin:6px auto 4px;color:var(--txt,#1c1c1e)}
 .nr-ans{display:grid;grid-template-columns:repeat(7,1fr);gap:6px;margin-top:6px}.nr-ans button{min-height:52px;padding:4px 0;font-weight:700;display:flex;flex-direction:column;align-items:center;justify-content:center;line-height:1.1}
 .nr-ans button small{font-size:11px;font-weight:500;opacity:.7}.nr-ans button.ok{background:rgba(52,199,89,.22)!important}.nr-ans button.no{background:rgba(255,59,48,.2)!important}
@@ -866,6 +869,32 @@ body:not(.inst-piano) .fx-piano{display:none}body:not(.inst-fret) .fx-fret{displ
     <div class="row"><select id="sclKey" aria-label="음계"></select><select id="sclOct" aria-label="옥타브"><option value="1">1옥타브</option><option value="2">2옥타브</option></select><button id="sclBtn" class="primary">시작</button><span id="sclInfo" class="hint"></span></div>
     <div id="sclRes"></div>
     <div class="tiles" id="sclStats" style="margin-top:10px"></div>
+  </div>
+  <div class="card" style="margin-top:12px" id="dynCard">
+    <h2>셈여림 따라 하기</h2>
+    <p class="hint" data-help="한 음을 길게 내면서 파란 선처럼 소리 크기를 바꿔요. 크기는 내 소리의 가장 작은 소리~가장 큰 소리를 기준으로 맞춰 보니 마이크 거리와 상관없어요. 모양이 비슷할수록 점수가 높아요. 활(숨)을 아껴 끝까지 이어 가는 게 요령이에요.">한 음을 길게 내며 소리를 점점 크게, 점점 작게 바꿔요. 3가지 모양이에요.</p>
+    <div class="ear-play" id="dynPlay" hidden>
+      <div class="ear-q"><span id="dynN">1 / 3</span><b id="dynName">-</b></div>
+      <svg class="dyn-svg" id="dynSvg" viewBox="0 0 320 120" aria-label="셈여림 곡선"></svg>
+      <div class="hint" id="dynMsg" style="text-align:center;min-height:18px"></div>
+    </div>
+    <div class="row"><select id="dynLen" aria-label="길이"><option value="6">짧게 6초</option><option value="8" selected>보통 8초</option><option value="12">길게 12초</option></select><button id="dynBtn" class="primary">시작</button><span id="dynInfo" class="hint"></span></div>
+    <div class="tiles" id="dynStats" style="margin-top:10px"></div>
+  </div>
+  <div class="card" style="margin-top:12px" id="shCard">
+    <h2>포지션 이동 정확도</h2>
+    <p class="hint" data-help="한 현 위에서 앞 음을 0.4초 맞춘 뒤, 손을 옮겨 다음 음을 짚어요. 손가락이 처음 닿은 순간의 음정(높음 +, 낮음 −), 맞는 음정까지 고치는 데 걸린 시간, 옮기는 데 걸린 시간을 재요. 처음부터 정확히 떨어질수록 점수가 높아요. 끝나면 위로 옮길 때와 아래로 옮길 때의 버릇을 따로 보여 줘요. 현악기(활) 전용이에요.">한 현에서 손을 옮겨 다음 음에 정확히 떨어지는 연습이에요. 8번 옮겨요.</p>
+    <div class="ear-play" id="shPlay" hidden>
+      <div class="ear-q"><span id="shN">1 / 8</span><b id="shName">-</b></div>
+      <svg class="sh-svg" id="shSvg" viewBox="0 0 320 70" aria-label="지판 위치"></svg>
+      <div class="pm-meter"><span class="pm-zone"></span><i id="shNeedle"></i></div>
+      <div class="pm-hold"><i id="shHold"></i></div>
+      <div class="hint" id="shMsg" style="text-align:center;min-height:18px;margin-top:6px"></div>
+      <div class="row" style="justify-content:center;margin-top:8px"><button id="shTone">♪ 두 음 듣기</button><button id="shSkip">이번 건 넘기기</button></div>
+    </div>
+    <div class="row"><select id="shLvl" aria-label="수준"><option value="easy">쉬움 · 3포지션까지</option><option value="mid" selected>보통 · 5포지션까지</option><option value="hard">어려움 · 넓게 위아래</option></select><button id="shBtn" class="primary">시작</button><span id="shInfo" class="hint"></span></div>
+    <div id="shRes"></div>
+    <div class="tiles" id="shStats" style="margin-top:10px"></div>
   </div>
 </section>
 
@@ -2926,6 +2955,109 @@ $('#sclSkip').onclick=()=>{if(SCL.on&&SCL.seq[SCL.i])sclNext('miss')};
 $('#instSel')&&$('#instSel').addEventListener('change',()=>setTimeout(sclFill,50));
 window.__scl=SCL;
 sclFill();sclShow();
+
+/* ---------- 셈여림 따라 하기: 한 음을 길게, 목표 곡선대로 소리 크기 바꾸기(내 소리 범위로 맞춤) ---------- */
+const DYN_PAT=[['cresc','점점 크게 <',u=>u],['dim','점점 작게 >',u=>1-u],['hair','크게 갔다 작게 <>',u=>u<.5?u*2:2-u*2],['swell','두 번 부풀리기 <><>',u=>.5-.5*Math.cos(u*4*Math.PI)],['step','여리게 → 세게(갑자기)',u=>u<.5?.15:.9]];
+const DYN={on:false,n:0,pats:[],ph:'idle',t0:0,len:8,pts:[],raf:0,tm:0,scores:[]};
+function dynPick(){const p=[...DYN_PAT];for(let i=p.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[p[i],p[j]]=[p[j],p[i]]}return p.slice(0,3)}
+function dynNorm(P){const v=P.filter(p=>p.db!=null).map(p=>p.db).sort((x,y)=>x-y);if(v.length<5)return null;const lo=v[Math.floor(v.length*.05)],hi=v[Math.floor(v.length*.95)];return hi-lo<3?null:{lo,hi}}
+function dynDraw(fin){const W=320,H=120,x=u=>12+u*(W-24),y=q=>H-12-q*(H-28),pat=DYN.pats[DYN.n-1];let s='';
+  for(const q of[0,.5,1])s+=`<line x1="12" y1="${y(q)}" x2="${W-12}" y2="${y(q)}" stroke="currentColor" opacity=".1"/>`;
+  s+=`<text x="12" y="12" font-size="9" fill="currentColor" opacity=".55">f 세게</text><text x="12" y="${H-2}" font-size="9" fill="currentColor" opacity=".55">p 여리게</text>`;
+  let d='';for(let i=0;i<=60;i++){const u=i/60;d+=(i?'L':'M')+x(u).toFixed(1)+' '+y(pat[2](u)).toFixed(1)}s+=`<path d="${d}" fill="none" stroke="var(--accent,#007AFF)" stroke-width="3" opacity=".55" stroke-linecap="round"/>`;
+  const N=dynNorm(DYN.pts);if(N){let e='',pen=false,sm=null;DYN.pts.forEach(p=>{if(p.db==null){pen=false;sm=null;return}const q0=clamp((p.db-N.lo)/(N.hi-N.lo),0,1),q=sm=sm==null?q0:sm*.75+q0*.25;e+=(pen?'L':'M')+x(p.u).toFixed(1)+' '+y(q).toFixed(1);pen=true});s+=`<path d="${e}" fill="none" stroke="${fin?'#34C759':'#FF9500'}" stroke-width="2.4" stroke-linejoin="round"/>`}
+  if(!fin&&DYN.ph==='play'){const u=clamp((performance.now()-DYN.t0)/1000/DYN.len,0,1);s+=`<line x1="${x(u)}" y1="10" x2="${x(u)}" y2="${H-10}" stroke="currentColor" opacity=".35"/>`}
+  $('#dynSvg').innerHTML=s}
+function dynRound(){DYN.n++;if(DYN.n>3)return dynEnd();const pat=DYN.pats[DYN.n-1];Object.assign(DYN,{ph:'ready',pts:[],len:+$('#dynLen').value});
+  $('#dynN').textContent=`${DYN.n} / 3`;$('#dynName').textContent=pat[1];$('#dynMsg').textContent='음을 내기 시작하면 바로 재요';dynDraw(false)}
+function dynLoop(){if(!DYN.on)return;DYN.raf=requestAnimationFrame(dynLoop);if(DYN.ph!=='ready'&&DYN.ph!=='play')return;const r=readPitch(),snd=r.f>0&&r.cl>=.8&&r.rms>0,db=snd?20*Math.log10(Math.max(1e-6,r.rms)):null;
+  if(DYN.ph==='ready'){if(snd){DYN.ph='play';DYN.t0=performance.now();$('#dynMsg').textContent='파란 선을 따라가요'}else return}
+  const u=(performance.now()-DYN.t0)/1000/DYN.len;if(u>=1){DYN.ph='done';return dynJudge()}DYN.pts.push({u,db});if(DYN.pts.length%3===0)dynDraw(false)}
+function dynJudge(){const pat=DYN.pats[DYN.n-1],N=dynNorm(DYN.pts),P=DYN.pts,gap=P.filter(p=>p.db==null).length/Math.max(1,P.length);let sc=0,msg;
+  if(!N){msg=P.filter(p=>p.db!=null).length<5?'소리가 거의 안 잡혔어요':'소리 크기 차이가 거의 없어요. 더 크게, 더 작게 바꿔 봐요'}
+  else{const B=Array.from({length:20},()=>[]);P.forEach(p=>{if(p.db!=null)B[Math.min(19,Math.floor(p.u*20))].push(clamp((p.db-N.lo)/(N.hi-N.lo),0,1))});
+    let err=0,k=0,late=0;B.forEach((v,i)=>{if(!v.length)return;const m=v.reduce((a,x)=>a+x,0)/v.length,t=pat[2]((i+.5)/20);err+=Math.abs(m-t);k++;if(i>=15)late+=m-t});err/=Math.max(1,k);
+    const rng=N.hi-N.lo;sc=Math.max(0,Math.round(100-err*160-gap*60-(rng<10?(10-rng)*3:0)));
+    msg=`${sc}점 · 크기 폭 ${Math.round(rng)}dB${gap>.15?' · 중간에 소리가 끊겼어요':''}${rng<10?' · 크기 차이를 더 크게':''}${err>.2&&late/5<-.15?' · 끝에서 힘이 빠졌어요':''}`}
+  DYN.scores.push(sc);dynDraw(true);$('#dynMsg').textContent=msg;DYN.tm=setTimeout(()=>{if(DYN.on)dynRound()},2200)}
+function dynEnd(){DYN.on=false;cancelAnimationFrame(DYN.raf);clearTimeout(DYN.tm);$('#dynPlay').hidden=true;$('#dynBtn').textContent='다시 하기';const sc=Math.round(DYN.scores.reduce((a,x)=>a+x,0)/Math.max(1,DYN.scores.length));
+  const h=LS.get('dyn',{best:0,hist:[],days:{}}),tk=todayKey(new Date()),first=!h.days[tk],better=sc>(h.best||0);if(sc>0){h.days[tk]=1;if(better)h.best=sc;h.hist=[{t:Date.now(),sc,len:+$('#dynLen').value,pats:DYN.pats.map(p=>p[0])},...h.hist].slice(0,20);LS.set('dyn',h)}
+  const pts=first&&sc>0?nookAddPoints(3):0;$('#dynInfo').textContent=`평균 ${sc}점${better&&sc>0&&h.hist.length>1?' · 새 기록!':''}${pts?' · 누크 포인트 +3':''}`;dynShow();vpBadges()}
+function dynStop(){DYN.on=false;cancelAnimationFrame(DYN.raf);clearTimeout(DYN.tm);$('#dynPlay').hidden=true;$('#dynBtn').textContent='시작'}
+function dynShow(){const h=LS.get('dyn',{best:0,hist:[]});if(!h.hist.length){$('#dynStats').innerHTML='';return}const l=h.hist[0];
+  $('#dynStats').innerHTML=`<div class="tile"><b>${l.sc}점</b><span>지난 결과 · ${l.len}초</span></div><div class="tile"><b>${h.best}점</b><span>내 최고</span></div><div class="tile"><b>${h.hist.length}번</b><span>${h.hist.slice(0,6).reverse().map(x=>x.sc).join(' → ')}</span></div>`}
+$('#dynBtn').onclick=async()=>{if(DYN.on){dynStop();return}if(curInst().drum){toast('드럼은 한 음을 길게 낼 수 없어서 이 연습을 쓸 수 없어요');return}if(curInst().piano||curInst().fret){toast('피아노·기타는 누른 뒤 소리 크기를 바꿀 수 없어서, 현악기·관악기용 연습이에요');return}if(!(await ensureMic()))return;
+  Object.assign(DYN,{on:true,n:0,pats:dynPick(),scores:[]});$('#dynPlay').hidden=false;$('#dynBtn').textContent='■ 그만하기';$('#dynInfo').textContent='';dynRound();dynLoop()};
+window.__dyn=DYN;
+dynShow();
+
+/* ---------- 포지션 이동 정확도: 앞 음 맞추고 → 손 옮겨 첫 착지 음정·고치는 시간·옮기는 시간 ---------- */
+const SH={on:false,n:0,list:[],ph:'idle',hold:0,last:0,raf:0,tm:0,res:[],buf:[],tLeave:0,tLand:0,land:null,settle:0,t0:0};
+const SH_LV={easy:{top:9,iv:[3,5],down:.35},mid:{top:12,iv:[3,7],down:.45},hard:{top:16,iv:[4,9],down:.5}};
+const SH_G=[7,9,11,0,2,4,6];
+function shOk(){const I=curInst();return !(I.drum||I.piano||I.fret||I.wind)}
+function shMake(){const I=curInst(),L=SH_LV[$('#shLvl').value]||SH_LV.mid,out=[];let guard=0;
+  while(out.length<8&&guard++<500){const si=Math.floor(Math.random()*I.str.length),o=I.str[si][1],iv=L.iv[0]+Math.floor(Math.random()*(L.iv[1]-L.iv[0]+1));
+    const lo=o+2+Math.floor(Math.random()*Math.max(1,L.top-iv-1)),hi=lo+iv;if(hi>o+L.top)continue;if(!SH_G.includes(lo%12)||!SH_G.includes(hi%12))continue;
+    const down=Math.random()<L.down,a=down?hi:lo,b=down?lo:hi,p=out[out.length-1];if(p&&p.a===a&&p.b===b)continue;out.push({si,o,sn:I.str[si][0],a,b,up:!down})}
+  return out}
+function shPos(o,m){return 1-Math.pow(2,-(m-o)/12)}
+function shDraw(land){const q=SH.list[SH.n-1],W=320,x=u=>14+u/.62*(W-28);let s='';
+  s+=`<line x1="14" y1="34" x2="${W-14}" y2="34" stroke="currentColor" stroke-width="2" opacity=".35"/><line x1="14" y1="20" x2="14" y2="48" stroke="currentColor" stroke-width="4" opacity=".5"/>`;
+  for(let k=1;k<=16;k++){if(![2,4,5,7,9,12,14,16].includes(k))continue;const X=x(shPos(0,k));s+=`<line x1="${X.toFixed(1)}" y1="28" x2="${X.toFixed(1)}" y2="40" stroke="currentColor" opacity=".15"/>`}
+  const xa=x(shPos(q.o,q.a)),xb=x(shPos(q.o,q.b));
+  s+=`<path d="M${xa.toFixed(1)} 22 Q${((xa+xb)/2).toFixed(1)} 4 ${xb.toFixed(1)} 22" fill="none" stroke="var(--accent,#007AFF)" stroke-width="1.6" stroke-dasharray="4 3" opacity=".7"/>`;
+  s+=`<circle cx="${xa.toFixed(1)}" cy="34" r="7" fill="${SH.ph==='a'?'var(--accent,#007AFF)':'rgba(127,127,127,.45)'}"/><circle cx="${xb.toFixed(1)}" cy="34" r="7" fill="none" stroke="var(--accent,#007AFF)" stroke-width="2.4"/>`;
+  s+=`<text x="${xa.toFixed(1)}" y="62" font-size="10" text-anchor="middle" fill="currentColor" opacity=".7">${noteName(q.a)}</text><text x="${xb.toFixed(1)}" y="62" font-size="10" text-anchor="middle" fill="currentColor">${noteName(q.b)}</text>`;
+  if(land!=null){const xl=x(shPos(q.o,q.b+land/100));s+=`<circle cx="${xl.toFixed(1)}" cy="34" r="5" fill="${Math.abs(land)<=15?'#34C759':Math.abs(land)<=35?'#FF9500':'#FF3B30'}"/>`}
+  $('#shSvg').innerHTML=s}
+function shRound(){SH.n++;if(SH.n>SH.list.length)return shEnd();const q=SH.list[SH.n-1];Object.assign(SH,{ph:'a',hold:0,buf:[],tLeave:0,tLand:0,land:null,settle:0,t0:performance.now(),last:performance.now()});
+  $('#shN').textContent=`${SH.n} / ${SH.list.length}`;$('#shName').textContent=`${q.sn}현 ${noteName(q.a)} ${q.up?'↗':'↘'} ${noteName(q.b)}`;$('#shMsg').textContent=`먼저 ${noteName(q.a)}를 맞춰요`;$('#shHold').style.width='0%';shDraw(null)}
+function shCents(f,m){return 1200*Math.log2(f/midiToFreq(m))}
+function shLoop(){if(!SH.on)return;SH.raf=requestAnimationFrame(shLoop);if(SH.ph!=='a'&&SH.ph!=='go'&&SH.ph!=='fix')return;const now=performance.now(),dt=Math.min(.1,(now-SH.last)/1000);SH.last=now;
+  const q=SH.list[SH.n-1],r=readPitch(),ok=r.f>0&&r.cl>=.85,nd=$('#shNeedle');
+  if(now-SH.t0>12000){return shJudge(true)}
+  if(SH.ph==='a'){if(!ok){SH.hold=Math.max(0,SH.hold-dt*.5)}else{const c=shCents(r.f,q.a);nd.style.left=(50+clamp(c,-60,60)/60*50)+'%';if(Math.abs(c)<=35){SH.hold+=dt;nd.style.background='var(--good,#34C759)'}else{SH.hold=Math.max(0,SH.hold-dt);nd.style.background='var(--late,#FF9500)'}}
+    $('#shHold').style.width=Math.min(100,SH.hold/.4*100)+'%';
+    if(SH.hold>=.4){SH.ph='go';SH.tLeave=0;$('#shMsg').textContent=`이제 ${noteName(q.b)}로 옮겨요!`;shDraw(null);$('#shHold').style.width='0%'}return}
+  if(SH.ph==='go'){if(!SH.tLeave){if(!ok||Math.abs(shCents(r.f,q.a))>60)SH.tLeave=now;else return}
+    if(!ok){SH.buf=[];return}const c=shCents(r.f,q.b);nd.style.left=(50+clamp(c,-60,60)/60*50)+'%';
+    if(Math.abs(c)>150){SH.buf=[];if(now-SH.tLeave>2500){SH.ph='done';return shJudge(true,'다른 음에 떨어졌어요')}return}
+    SH.buf.push({c,t:now});if(SH.buf.length>3)SH.buf.shift();
+    if(SH.buf.length===3){const v=SH.buf.map(x=>x.c),sp=Math.max(...v)-Math.min(...v);if(sp<=40){SH.land=median(v);SH.tLand=SH.buf[0].t;SH.ph='fix';SH.hold=0;shDraw(SH.land);$('#shMsg').textContent='맞는 음정으로 고쳐서 버텨요'}}return}
+  if(SH.ph==='fix'){const el=now-SH.tLand;if(ok){const c=shCents(r.f,q.b);nd.style.left=(50+clamp(c,-60,60)/60*50)+'%';if(Math.abs(c)<=12){SH.hold+=dt;nd.style.background='var(--good,#34C759)'}else{SH.hold=Math.max(0,SH.hold-dt);nd.style.background='var(--late,#FF9500)'}}
+    $('#shHold').style.width=Math.min(100,SH.hold/.25*100)+'%';
+    if(SH.hold>=.25){SH.settle=Math.max(0,el-250);SH.ph='done';return shJudge(false)}if(el>2600){SH.settle=2400;SH.ph='done';return shJudge(false)}}}
+function shJudge(fail,why){const q=SH.list[SH.n-1];let sc=0,msg;
+  if(fail||SH.land==null){msg=why||'시간이 지났어요';SH.res.push({up:q.up,sc:0,land:null,a:q.a,b:q.b})}
+  else{const travel=Math.max(0,SH.tLand-SH.tLeave),L=Math.abs(SH.land);sc=Math.max(0,Math.round(100-Math.max(0,L-5)*1.4-SH.settle/30-Math.max(0,travel-500)/12));
+    msg=`${sc}점 · 첫 착지 ${SH.land>0?'+':''}${Math.round(SH.land)}¢${L<=10?' 정확!':SH.land>0?' (높게)':' (낮게)'} · 고치기 ${(SH.settle/1000).toFixed(1)}초 · 옮기기 ${(travel/1000).toFixed(2)}초`;
+    SH.res.push({up:q.up,sc,land:Math.round(SH.land),settle:Math.round(SH.settle),travel:Math.round(travel),a:q.a,b:q.b})}
+  $('#shMsg').textContent=msg;SH.tm=setTimeout(()=>{if(SH.on)shRound()},1800)}
+function shHabit(R){const g=f=>{const v=R.filter(x=>x.land!=null&&f(x)).map(x=>x.land);return v.length?{m:Math.round(v.reduce((a,x)=>a+x,0)/v.length),n:v.length}:null};return{up:g(x=>x.up),down:g(x=>!x.up)}}
+function shEnd(){SH.on=false;cancelAnimationFrame(SH.raf);clearTimeout(SH.tm);$('#shPlay').hidden=true;$('#shBtn').textContent='다시 하기';
+  const R=SH.res,sc=Math.round(R.reduce((a,x)=>a+x.sc,0)/Math.max(1,R.length)),lv=$('#shLvl').value,H=shHabit(R);
+  const h=LS.get('shift',{best:{},hist:[],days:{}}),tk=todayKey(new Date()),first=!h.days[tk],better=sc>(h.best[lv]||0);
+  if(sc>0){h.days[tk]=1;if(better)h.best[lv]=sc;h.hist=[{t:Date.now(),sc,lv,up:H.up&&H.up.m,down:H.down&&H.down.m,inst:settings.instrument},...h.hist].slice(0,20);LS.set('shift',h)}
+  const pts=first&&sc>0?nookAddPoints(3):0;$('#shInfo').textContent=`평균 ${sc}점${better&&sc>0&&h.hist.length>1?' · 새 기록!':''}${pts?' · 누크 포인트 +3':''}`;
+  const bars=R.map((x,i)=>{const v=x.land==null?null:clamp(x.land,-50,50),c=x.land==null?'#8e8e93':Math.abs(x.land)<=15?'#34C759':Math.abs(x.land)<=35?'#FF9500':'#FF3B30';
+    const st=v==null?'top:46%;height:8%':v>=0?`bottom:50%;height:${Math.max(2,v)}%`:`top:50%;height:${Math.max(2,-v)}%`;return`<div><div class="bx" title="${noteName(x.a)}→${noteName(x.b)}"><i style="${st};background:${c}"></i></div>${x.up?'↗':'↘'}${i+1}</div>`}).join('');
+  const tip=[];const t=(o,w)=>{if(!o)return;if(o.m>=12)tip.push(`${w} 옮길 때 평균 +${o.m}¢ 높게 떨어져요. 도착 손가락을 조금 덜 가게`);else if(o.m<=-12)tip.push(`${w} 옮길 때 평균 ${o.m}¢ 낮게 떨어져요. 끝까지 미끄러져 가요`);else tip.push(`${w} 옮길 때 평균 ${o.m>0?'+':''}${o.m}¢, 좋아요`)};
+  t(H.up,'위로');t(H.down,'아래로');const slow=R.filter(x=>x.settle>800).length;if(slow>=3)tip.push('도착한 뒤 고치는 시간이 길어요. 천천히 옮기며 안내 음(옮기기 전 손가락)을 소리 내 보는 연습을 해 봐요');
+  $('#shRes').innerHTML=`<div class="hint" style="margin-top:8px">첫 착지 음정 (가운데 선 = 정확, 위 높음·아래 낮음)</div><div class="sh-bars">${bars}</div><ul class="hint" style="margin:4px 0 0 18px;padding:0">${tip.map(x=>`<li>${x}</li>`).join('')}</ul>`;
+  shShow();vpBadges()}
+function shStop(){SH.on=false;cancelAnimationFrame(SH.raf);clearTimeout(SH.tm);$('#shPlay').hidden=true;$('#shBtn').textContent='시작'}
+function shShow(){const h=LS.get('shift',{best:{},hist:[]});if(!h.hist.length){$('#shStats').innerHTML='';return}const l=h.hist[0],LV={easy:'쉬움',mid:'보통',hard:'어려움'},b=h.best||{};
+  const hb=h.hist.slice(0,5),avg=k=>{const v=hb.map(x=>x[k]).filter(x=>x!=null);return v.length?Math.round(v.reduce((a,x)=>a+x,0)/v.length):null},u=avg('up'),d=avg('down'),f=v=>v==null?'-':(v>0?'+':'')+v+'¢';
+  $('#shStats').innerHTML=`<div class="tile"><b>${l.sc}점</b><span>지난 결과 · ${LV[l.lv]||''}</span></div><div class="tile"><b>${Math.max(0,...Object.values(b))}점</b><span>내 최고 · ${Object.entries(b).map(([k,v])=>`${LV[k]} ${v}`).join(' · ')}</span></div><div class="tile"><b>${f(u)} / ${f(d)}</b><span>최근 버릇 · 위로 / 아래로</span></div>`}
+$('#shTone').onclick=()=>{const q=SH.list[SH.n-1];if(!q)return;pmTone(q.a,.8);setTimeout(()=>pmTone(q.b,.9),850)};
+$('#shSkip').onclick=()=>{if(!SH.on||SH.ph==='done')return;SH.ph='done';clearTimeout(SH.tm);shJudge(true,'넘겼어요')};
+$('#shBtn').onclick=async()=>{if(SH.on){shStop();return}if(!shOk()){toast('포지션 이동 연습은 바이올린·비올라·첼로·베이스 같은 활 현악기용이에요');return}if(!(await ensureMic()))return;
+  Object.assign(SH,{on:true,n:0,list:shMake(),res:[]});$('#shRes').innerHTML='';$('#shPlay').hidden=false;$('#shBtn').textContent='■ 그만하기';$('#shInfo').textContent='';shRound();shLoop()};
+function shVis(){$('#shCard').hidden=!shOk();if(!shOk()&&SH.on)shStop()}
+$('#instSel')&&$('#instSel').addEventListener('change',()=>setTimeout(shVis,50));
+window.__sh=SH;
+shVis();shShow();
 setTimeout(()=>{try{skShow()}catch(e){}},0);
 /* ---------- 기초 실력 지도: 귀·박자·악보 연습 8가지를 0~100으로 모아 레이더로, 오늘 할 연습 추천 ---------- */
 const SK=[
@@ -2977,6 +3109,8 @@ const VP_BADGES=[
   {id:'ch100',g:'화',n:'화음 귀',d:'화음 맞히기 7화음 100점',ok:()=>(LS.get('earCh',{best:{}}).best||{}).sev>=100},
   {id:'pb85',g:'♪',n:'박을 타는 연주',d:'연주로 박 맞추기 85점',ok:()=>LS.get('pb',{}).best>=85},
   {id:'gap90',g:'♩',n:'몸속 메트로놈',d:'속박자 지키기 평균 90점',ok:()=>LS.get('gap',{}).best>=90},
+  {id:'shift90',g:'↗',n:'정확한 착지',d:'포지션 이동 보통 이상 90점',ok:()=>{const b=LS.get('shift',{best:{}}).best||{};return(b.mid||0)>=90||(b.hard||0)>=90}},
+  {id:'dyn85',g:'f',n:'셈여림 장인',d:'셈여림 따라 하기 85점',ok:()=>LS.get('dyn',{}).best>=85},
   {id:'scl90',g:'♯',n:'고른 음계',d:'음계 음정 점검 90점',ok:()=>Object.values(LS.get('scl',{best:{}}).best||{}).some(v=>v>=90)},
   {id:'sv90',g:'♩',n:'초견 연주가',d:'초견 연주 보통 이상 90점',ok:()=>{const b=LS.get('sv',{best:{}}).best||{};return(b.mid||0)>=90||(b.hard||0)>=90}},
   {id:'ks100',g:'♯',n:'조표 척척',d:'조표 맞히기 장조·단조 100점',ok:()=>(LS.get('ks',{best:{}}).best||{}).mn>=100},

@@ -25,9 +25,9 @@ const MATS = {wood:{name:'목재', c:'#C98B4F'}, tile:{name:'타일', c:'#69A5FF
 const AREAS = [
   {name:'창고 입구', desc:'먼지와 녹슨 못이 굴러다녀요', floor:'#FFFFFF', alt:'#F6F7FA', wall:'#D9DCE4', mat:'bolt', foes:['dust', 'nail', 'moth'], boss:'dustking'},
   {name:'목공방', desc:'나무좀과 톱밥 유령이 살아요', floor:'#FFF9F1', alt:'#FBF1E2', wall:'#E7D3B8', mat:'wood', foes:['nail', 'worm', 'sawdust', 'fire', 'moth', 'lid', 'tape', 'shadow'], boss:'sawbot'},
-  {name:'타일방', desc:'깨진 타일 조각이 몰려다녀요', floor:'#F5FAFF', alt:'#E8F2FE', wall:'#C9DCF2', mat:'tile', foes:['shard', 'worm', 'slime', 'spring', 'sawdust', 'mole', 'glue', 'shadow', 'piggy'], boss:'golem'},
+  {name:'타일방', desc:'깨진 타일 조각이 몰려다녀요', floor:'#F5FAFF', alt:'#E8F2FE', wall:'#C9DCF2', mat:'tile', foes:['shard', 'worm', 'slime', 'spring', 'sawdust', 'mole', 'glue', 'shadow', 'piggy', 'swap'], boss:'golem'},
   {name:'페인트실', desc:'물감 방울이 튀고 번져요', floor:'#FFF6F8', alt:'#FDE8EE', wall:'#F2CCD8', mat:'paint', foes:['drop', 'slime', 'oil', 'shard', 'robo', 'lid', 'mole', 'glue', 'magnet', 'roller', 'clockbot', 'piggy'], boss:'octo'},
-  {name:'다락 기계실', desc:'고장 난 기계들이 깨어나요', floor:'#F8F7FF', alt:'#EEEBFD', wall:'#D8D2F2', mat:'gear', foes:['robo', 'drop', 'oil', 'fire', 'spring', 'sawdust', 'spark', 'tape', 'magnet', 'roller', 'clockbot'], boss:'mainbot'}
+  {name:'다락 기계실', desc:'고장 난 기계들이 깨어나요', floor:'#F8F7FF', alt:'#EEEBFD', wall:'#D8D2F2', mat:'gear', foes:['robo', 'drop', 'oil', 'fire', 'spring', 'sawdust', 'spark', 'tape', 'magnet', 'roller', 'clockbot', 'swap'], boss:'mainbot'}
 ];
 const FLOORS_PER = 4, TOTAL_FLOORS = AREAS.length * FLOORS_PER;
 // 적: hp, atk, def, xp, 행동(chase/ranged/split/wander/fast/lunge/glue/pull), 색
@@ -53,6 +53,7 @@ const FOES = {
   spring: {name:'용수철 인형', hp:15, atk:8, def:1, xp:9, ai:'spring', col:'#2FB5A0'},
   clockbot:{name:'자명종 로봇', hp:14, atk:5, def:1, xp:9, ai:'ring', col:'#E8A317'},
   piggy:  {name:'도망 저금통', hp:12, atk:2, def:1, xp:6, ai:'flee', col:'#FF9DB8'},
+  swap:   {name:'뒤바뀜 요술 상자', hp:16, atk:6, def:1, xp:9, ai:'swap', col:'#8E5CE0'},
   lid:    {name:'냄비뚜껑 기사', hp:18, atk:7, def:2, xp:10, ai:'guard', col:'#8C98A8'},
   nest:   {name:'먼지 둥지', hp:16, atk:0, def:2, xp:9, ai:'nest', col:'#A88A64'},
   dustking:{name:'먼지 군주', hp:72, atk:7, def:2, xp:60, ai:'boss', col:'#7D808A', boss:true, size:1.9},
@@ -225,6 +226,8 @@ const ACH = [
   {id:'springDizzy5', name:'어질어질 틈', desc:'헛디뎌 어지러운 용수철 인형을 누적 5개 쓰러뜨려요'},
   {id:'lidOpen15', name:'빈틈 노리기', desc:'냄비뚜껑 기사가 뚜껑을 든 틈에 누적 15번 때려요'},
   {id:'clockQuiet8', name:'알람 끄기', desc:'자명종 로봇이 울리기 전에 누적 8대 쓰러뜨려요'},
+  {id:'swapper10', name:'요술 상자 수집가', desc:'뒤바뀜 요술 상자를 누적 10개 부숴요'},
+  {id:'swapStop8', name:'속임수 간파', desc:'뒤바뀜 요술 상자가 자리를 바꾸기 직전(?!)에 누적 8번 부숴요'},
   {id:'piggy10', name:'저금통 사냥꾼', desc:'도망 저금통을 누적 10마리 붙잡아요'},
   {id:'pigLast', name:'아슬아슬 붙잡기', desc:'사라지기 2턴 전 도망 저금통을 붙잡아요'},
   {id:'clockbot12', name:'늦잠 지킴이', desc:'자명종 로봇을 누적 12대 쓰러뜨려요'},
@@ -642,6 +645,7 @@ function killFoe(f){
   if(f.kind === 'nest'){ save.stats.nests = (save.stats.nests || 0) + 1; if(save.stats.nests >= 5) grant('nest5'); for(const o of foes) if(o.mom === f && !o.dead){ o.mom = null; } }
   if(f.kind === 'fire'){ save.stats.fires = (save.stats.fires || 0) + 1; if(!f.blasted && f.fuseT > 0){ save.stats.fireDefuse = (save.stats.fireDefuse || 0) + 1; texts.push({x:f.x + .5, y:f.y - .6, v:'불 껐어요', t:.8, c:'#5AC8FA'}); } }
   if(f.kind === 'oil'){ save.stats.oilers = (save.stats.oilers || 0) + 1; if(save.stats.oilers >= 8) grant('oil8'); if(!f.oiled){ save.stats.oilQuick = (save.stats.oilQuick || 0) + 1; if(save.stats.oilQuick >= 5) grant('oilQuick5'); texts.push({x:f.x + .5, y:f.y - .6, v:'기름 잠갔어요', t:.8, c:'#5B6B7A'}); } }
+  if(f.kind === 'swap'){ save.stats.swappers = (save.stats.swappers || 0) + 1; if(save.stats.swappers >= 10) grant('swapper10'); if(f.swapT > 0){ save.stats.swapStop = (save.stats.swapStop || 0) + 1; if(save.stats.swapStop >= 8) grant('swapStop8'); texts.push({x:f.x + .5, y:f.y - .6, v:'요술 끝!', t:.8, c:'#8E5CE0'}); } }
   if(f.kind === 'piggy'){ const g = PIG_GOLD + run.floor * 3; run.gold += g; save.stats.gold += g; save.stats.piggies = (save.stats.piggies || 0) + 1; save.stats.pigGold = (save.stats.pigGold || 0) + g; if(save.stats.piggies >= 10) grant('piggy10'); if((f.seenT || 0) >= PIG_T - 2) grant('pigLast');
     texts.push({x:f.x + .5, y:f.y - .6, v:'동전 +' + g, t:1, c:'#E8A317'}); for(let i = 0; i < 10; i++){ const a = -Math.PI * Math.random(); fx.push({x:f.x + .5, y:f.y + .5, vx:Math.cos(a) * 2.4, vy:Math.sin(a) * 2.4, t:.6, c:'#FFD23F', r:3}); } sfx('gold'); }
   if(f.kind === 'clockbot'){ save.stats.clockbots = (save.stats.clockbots || 0) + 1; if(save.stats.clockbots >= 12) grant('clockbot12'); if(!f.rang){ save.stats.clockQuiet = (save.stats.clockQuiet || 0) + 1; if(save.stats.clockQuiet >= 8) grant('clockQuiet8'); texts.push({x:f.x + .5, y:f.y - .7, v:'쉿, 꺼졌어요', t:.8, c:'#34C759'}); } }
@@ -963,6 +967,18 @@ function foeTurn(f){
     if(seesMe || f.tick < RING_T){ f.tick--; if(f.tick <= 0){ ringAlarm(f); f.tick = RING_T + 1; return; } if(f.tick <= 2) texts.push({x:f.x + .5, y:f.y - .55, v:'째깍 ' + f.tick, t:.6, c:'#E0352B'});
       if(!save.stats.ringSeen){ save.stats.ringSeen = 1; toast('자명종 로봇의 숫자가 0이 되면 따르릉! 둘레 적이 깨어나 화가 나요 · 울리기 전에 쓰러뜨려요', true); persist(); } }
   }
+  if(f.ai === 'swap'){ // 뒤바뀜 요술 상자: 거리를 두고 다니다 보라 '?!'로 한 턴 예고, 다음 턴 나와 자리를 휙 바꾸고 한 턴 어질어질
+    if(f.swapT > 0){ f.swapT = 0; if(seesMe && dist >= 2 && !f.dead){ const ox = f.x, oy = f.y; f.x = run.x; f.y = run.y; run.x = ox; run.y = oy; f.rx = f.x; f.ry = f.y; f.held = Math.max(f.held || 0, 1); f.swapped = true; f.cd = SWAP_CD;
+        save.stats.swaps = (save.stats.swaps || 0) + 1; sfx('whirl'); shake = Math.max(shake, .2); for(const [px, py] of [[ox, oy], [f.x, f.y]]) fx.push({ring:true, x:px + .5, y:py + .5, t:.35, max:.35, c:'#8E5CE0'});
+        texts.push({x:f.x + .5, y:f.y - .55, v:'뒤바뀜! 어질', t:.9, c:'#8E5CE0'}); log('요술 상자와 자리가 뒤바뀌었어요'); computeVis(); return; } f.cd = 2; }
+    if(dist === 1){ foeHit(f); return; }
+    if(!seesMe){ wander(f); return; }
+    f.cd = (f.cd ?? 2) - 1;
+    if(f.cd <= 0 && dist >= SWAP_MIN && dist <= SWAP_MAX){ f.swapT = 1; sfx('ui'); texts.push({x:f.x + .5, y:f.y - .55, v:'?!', t:.9, c:'#8E5CE0'}); fx.push({ring:true, x:f.x + .5, y:f.y + .5, t:.3, max:.3, c:'#B48CFF'});
+      if(!save.stats.swapSeen){ save.stats.swapSeen = 1; toast('요술 상자가 보라빛으로 떨면 다음 턴 나와 자리를 바꿔요 · 그 전에 쓰러뜨리거나, 바뀐 뒤 어질어질할 때 때려요', true); persist(); } return; }
+    if(dist < SWAP_MIN){ let best = null, bd = dist; for(const [mx, my] of [[1, 0], [-1, 0], [0, 1], [0, -1]]){ const nx = f.x + mx, ny = f.y + my; if(!walk(nx, ny) || foeAt(nx, ny) || (nx === run.x && ny === run.y)) continue; const d = Math.abs(run.x - nx) + Math.abs(run.y - ny); if(d > bd){ bd = d; best = [nx, ny]; } } if(best){ f.x = best[0]; f.y = best[1]; } return; }
+    if(dist > SWAP_MAX) stepFoe(f); return;
+  }
   if(f.ai === 'flee'){ // 도망 저금통: 나를 보면 멀어지는 쪽으로 달아나고, 본 지 PIG_T턴이 지나면 쏙 사라져요
     if(!seesMe && !f.seenT){ wander(f); return; }
     f.seenT = (f.seenT || 0) + 1; if(!save.stats.pigSeen){ save.stats.pigSeen = 1; toast(`도망 저금통이 달아나요 · ${PIG_T}턴 안에 붙잡으면 동전이 우르르! 구석으로 몰아 보세요`, true); persist(); }
@@ -1163,6 +1179,7 @@ function foeHit(f){ f.lunge = .12; f.ldir = [Math.sign(run.x - f.x), Math.sign(r
     if(f.hp <= 0){ killFoe(f); save.stats.thornKills = (save.stats.thornKills || 0) + 1; if(save.stats.thornKills >= 10) grant('thorn10'); } } }
 const GUARD_T = 20, CLOCK_T = 4;
 const WH_N = 8, WH_R = 3; // 현장 호루라기: 8턴마다 둘레 3칸 적 한 턴 멈춤
+const SWAP_CD = 5, SWAP_MIN = 3, SWAP_MAX = 7; // 뒤바뀜 요술 상자: 5턴마다, 3~7칸 거리에서 한 턴 예고 뒤 나와 자리를 바꿔요
 const PIG_T = 10, PIG_GOLD = 14; // 도망 저금통: 나를 본 지 10턴이면 사라져요, 잡으면 동전 14+층×3
 const RING_T = 5, RING_R = 6, RING_RAGE = 3, RING_RAGE_K = 1.3; // 자명종 로봇: 5턴 째깍, 6칸 안 적 깨우고 3턴 화남(공격 ×1.3)
 function ringAlarm(f){
@@ -1593,6 +1610,12 @@ function drawFoe0(f, x, y, s, t){
       ctx.fillStyle = '#E87A9A'; for(const sd of [-1, 1]) for(const fz of [-1, 1]) ctx.fillRect(sd * sz * .14 - sz * .03, sz * .12 + (fz > 0 ? 0 : -sz * .02), sz * .06, sz * .12);
       ctx.fillStyle = col; ctx.beginPath(); ctx.ellipse(0, 0, sz * .3, sz * .22, 0, 0, TAU); ctx.fill(); ctx.beginPath(); ctx.moveTo(-sz * .14, -sz * .16); ctx.lineTo(-sz * .08, -sz * .3); ctx.lineTo(-sz * .02, -sz * .18); ctx.fill();
       ctx.fillStyle = '#E87A9A'; ctx.beginPath(); ctx.ellipse(sz * .28, sz * .02, sz * .07, sz * .06, 0, 0, TAU); ctx.fill(); ctx.fillStyle = '#2A2C33'; ctx.fillRect(-sz * .07, -sz * .2, sz * .14, sz * .03); ctx.beginPath(); ctx.arc(sz * .14, -sz * .05, sz * .03, 0, TAU); ctx.fill();
+      ctx.restore(); break; }
+    case 'swap': { // 뒤바뀜 요술 상자: 보라 상자 + 노란 물음표, 예고 중엔 떨며 ?!
+      const sh = f.swapT > 0 ? Math.sin(t * 40) * sz * .03 : 0; ctx.save(); ctx.translate(sh, wob);
+      ctx.fillStyle = '#6B3FB8'; ctx.fillRect(-sz * .26, -sz * .2, sz * .52, sz * .44); ctx.fillStyle = col; ctx.fillRect(-sz * .29, -sz * .3, sz * .58, sz * .14);
+      ctx.fillStyle = '#FFD23F'; ctx.fillRect(-sz * .04, -sz * .3, sz * .08, sz * .54); ctx.font = `900 ${sz * .3}px Pretendard Variable, sans-serif`; ctx.textAlign = 'center'; ctx.fillStyle = '#FFE38A'; ctx.fillText(f.swapT > 0 ? '!' : '?', sz * .14, sz * .14);
+      ctx.fillStyle = '#fff'; ctx.beginPath(); ctx.arc(-sz * .14, sz * .02, sz * .05, 0, TAU); ctx.fill(); ctx.fillStyle = '#2A2C33'; ctx.beginPath(); ctx.arc(-sz * .13, sz * .03, sz * .025, 0, TAU); ctx.fill();
       ctx.restore(); break; }
     case 'clockbot': { // 자명종 로봇: 노란 시계 몸 + 종 두 개 + 남은 숫자
       const sh = f.tick <= 2 ? Math.sin(t * 40) * sz * .02 : 0; ctx.save(); ctx.translate(sh, wob);
