@@ -90,6 +90,7 @@ export const ENEMIES = {
   frost: { model: 'Skeleton_Mage', name: '서리 고리 해골', hp: 42, dmg: 10, spd: 2.8, r: 0.72, reach: 11, cd: 4.6, wind: 0.9, coin: 5, score: 35, weapon: 'Skeleton_Staff', eye: 0x9CE6FF, tint: 0xDDF1FF, frost: true },
   thief: { model: 'Skeleton_Rogue', name: '동전 도둑 해골', hp: 36, dmg: 4, spd: 4.6, r: 0.7, reach: 1.6, cd: 2, wind: 0.3, coin: 3, score: 30, weapon: 'Skeleton_Blade', eye: 0xFFD23F, tint: 0xFFE9A8, thief: true },
   splitter: { model: 'Skeleton_Warrior', name: '쪼개지는 뼈 해골', hp: 78, dmg: 12, spd: 2.6, r: 0.85, reach: 2.1, cd: 1.8, wind: 0.7, coin: 5, score: 35, weapon: 'Skeleton_Axe', eye: 0xC77DFF, tint: 0xE6D4FF, split: true },
+  pylon: { model: 'Skeleton_Mage', name: '번개 기둥 해골', hp: 44, dmg: 9, spd: 3.0, r: 0.72, reach: 10, cd: 5.5, wind: 0.8, coin: 5, score: 35, weapon: 'Skeleton_Staff', eye: 0xFFE14D, tint: 0xFFF6C8, pylon: true },
   priest: { model: 'Skeleton_Mage', name: '등불 사제 해골', hp: 46, dmg: 6, spd: 2.6, r: 0.7, reach: 9, cd: 4.2, wind: 1.1, coin: 5, score: 35, weapon: 'Skeleton_Staff', eye: 0x8CFF6A, tint: 0xE4FFD8, priest: true },
 };
 
@@ -100,11 +101,11 @@ export const ISLANDS = [
   { id: 'river', name: '물빛 강가', sub: '물레방아와 연꽃이 있는 섬', sky: [0xA8E4F0, 0xF1FFFC], fog: 0xD5F3F3, ground: 'hex_grass', tint: 0x86D69A, outer: 0x74C88C, pack: 'hex', water: true,
     mix: { minion: 4, warrior: 2, rogue: 3, bomber: 2 }, boss: 'archer', music: 1 },
   { id: 'pumpkin', name: '호박 언덕', sub: '노란 단풍과 오래된 비석의 섬', sky: [0xFFD9A8, 0xFFF6E8], fog: 0xFFE9CC, ground: 'hex_grass', tint: 0xEDBB72, outer: 0xD99A55, pack: 'hal',
-    mix: { minion: 4, warrior: 2, rogue: 1, mage: 3, bomber: 2, priest: 1, spinner: 1, hooker: 1, seer: 1, charger: 1, webber: 1, drummer: 1, boomer: 1, miner: 1, raiser: 1, frost: 1, thief: 1, splitter: 1 }, boss: 'witch', music: 2 },
+    mix: { minion: 4, warrior: 2, rogue: 1, mage: 3, bomber: 2, priest: 1, spinner: 1, hooker: 1, seer: 1, charger: 1, webber: 1, drummer: 1, boomer: 1, miner: 1, raiser: 1, frost: 1, thief: 1, splitter: 1, pylon: 1 }, boss: 'witch', music: 2 },
   { id: 'peak', name: '구름 산길', sub: '바위와 구름 사이 높은 섬', sky: [0xC9D6FF, 0xF7F8FF], fog: 0xE4E9FF, ground: 'hex_road_A', tint: 0xC9CAD8, outer: 0x9CCB80, pack: 'hex', rocky: true,
-    mix: { minion: 3, warrior: 3, rogue: 2, mage: 2, bomber: 2, priest: 1, digger: 2, spinner: 2, hooker: 2, seer: 2, charger: 2, webber: 2, drummer: 1, boomer: 2, miner: 2, raiser: 1, frost: 1, thief: 1, splitter: 1 }, boss: 'giant', music: 3 },
+    mix: { minion: 3, warrior: 3, rogue: 2, mage: 2, bomber: 2, priest: 1, digger: 2, spinner: 2, hooker: 2, seer: 2, charger: 2, webber: 2, drummer: 1, boomer: 2, miner: 2, raiser: 1, frost: 1, thief: 1, splitter: 1, pylon: 1 }, boss: 'giant', music: 3 },
   { id: 'castle', name: '별빛 성', sub: '별조각을 훔친 해골왕의 성', sky: [0xC7B8FF, 0xFFF0FA], fog: 0xEADFFF, ground: 'floor', tint: 0xFFFFFF, pack: 'dun',
-    mix: { minion: 3, warrior: 3, rogue: 2, mage: 3, bomber: 2, priest: 2, digger: 2, spinner: 2, hooker: 2, seer: 2, charger: 2, webber: 1, drummer: 2, boomer: 1, miner: 2, raiser: 2, frost: 2, thief: 1, splitter: 1 }, boss: 'king', music: 4 },
+    mix: { minion: 3, warrior: 3, rogue: 2, mage: 3, bomber: 2, priest: 2, digger: 2, spinner: 2, hooker: 2, seer: 2, charger: 2, webber: 1, drummer: 2, boomer: 1, miner: 2, raiser: 2, frost: 2, thief: 1, splitter: 1, pylon: 1 }, boss: 'king', music: 4 },
 ];
 export const ROOM_PLAN = ['battle', 'battle', 'fork', 'elite', 'boss'];
 
@@ -252,6 +253,9 @@ export const ACH = [
   { id: 'markKill15', name: '한 방 사냥꾼', desc: '표식 일격으로 적을 누적 15번 쓰러뜨려요' },
   { id: 'ember30', name: '번지는 불씨', desc: '불씨가 쓰러진 적에게서 옆 적으로 누적 30번 옮겨붙어요' },
   { id: 'bone20', name: '뼈로 만든 벽', desc: '뼈 방패 조각으로 누적 20번 피해를 줄여요' },
+  { id: 'pylon10', name: '번개 끊기', desc: '번개 기둥 해골을 누적 10마리 쓰러뜨려요' },
+  { id: 'zap15', name: '번개 줄넘기', desc: '번개 기둥과 해골 사이 번개 줄을 구르기로 누적 15번 넘어요' },
+  { id: 'zapCut5', name: '전원 차단', desc: '번개 줄이 이어진 동안 번개 기둥 해골을 누적 5마리 쓰러뜨려요' },
   { id: 'splitter10', name: '뼈 나누기', desc: '쪼개지는 뼈 해골을 누적 10마리 쓰러뜨려요' },
   { id: 'splitFast5', name: '조각까지 깔끔하게', desc: '쪼개진 뼈 조각 둘을 4초 안에 모두 쓰러뜨리기를 누적 5번 해요' },
   { id: 'thief8', name: '도둑 잡아라', desc: '동전을 훔쳐 달아나는 동전 도둑 해골을 누적 8번 붙잡아 동전을 되찾아요' },

@@ -79,6 +79,23 @@ function buildRig(gltf){
     rig.frames['hand_' + s] = frame('hand_' + s, 'middle_01_' + s, V3(0, 0, 1));
   }
   rig.footVec = { l:pos('ball_l').sub(pos('foot_l')), r:pos('ball_r').sub(pos('foot_r')) };
+  // 손가락 굽힘 축(뼈 자기 좌표): 손바닥은 처음 자세에서 아래(-y)를 봐요
+  rig.fing = {};
+  for(const s of ['l', 'r']){
+    const hd = pos('middle_01_' + s).sub(pos('hand_' + s)).normalize(), down = V3(0, -1, 0);
+    const across = pos('index_01_' + s).sub(pos('pinky_01_' + s)).normalize();
+    const L = [];
+    for(const f of ['index', 'middle', 'ring', 'pinky']) for(const i of [1, 2, 3]){
+      const n = `${f}_0${i}_${s}`; if(!B[n]) continue;
+      const ax = V3().crossVectors(down, hd).normalize(); // 손가락 끝이 손바닥 쪽으로 말리는 축
+      L.push({ n, i, ax:ax.applyQuaternion(restW[n].clone().invert()) });
+    }
+    for(const i of [1, 2, 3]){ const n = `thumb_0${i}_${s}`; if(!B[n]) continue;
+      // 엄지: 1마디는 손바닥 쪽으로 모으고(손 방향 축), 2·3마디는 굽혀요
+      const ax = i === 1 ? hd.clone().multiplyScalar(s === 'l' ? 1 : -1) : V3().crossVectors(down, across.clone().multiplyScalar(s === 'l' ? -1 : 1)).normalize();
+      L.push({ n, i, th:true, ax:ax.applyQuaternion(restW[n].clone().invert()) }); }
+    rig.fing[s] = L;
+  }
 
   // 근육 구역을 정점 색으로
   const g = body.geometry, P = g.attributes.position, N = g.attributes.normal, SI = g.attributes.skinIndex, SW = g.attributes.skinWeight;
@@ -146,6 +163,17 @@ function applyPose(rig, P){
   // 골반
   const pel = B.pelvis; setWorldQuat(pel, Qb.clone().multiply(restW.pelvis));
   const lp = pel.parent.worldToLocal(V3(...P.p)); pel.position.copy(lp); pel.updateMatrixWorld(true);
+  // 바닥을 딛는 발이 다리 길이보다 멀면(무릎이 다 펴져도 못 닿으면) 몸이 떠 보여요 → 골반을 그만큼 내려요
+  let drop = 0; const Lmax = rig.L.thigh + rig.L.calf - .004; rig.reach = 0;
+  for(const s of ['l', 'r']){
+    if(!P['f' + s] || P.noDrop || Math.abs((P.rb && P.rb[0]) || 0) > 45) continue; const T = V3(...P['f' + s]); if(T.y > .3) continue;
+    const v = B['thigh_' + s].getWorldPosition(V3()).sub(T), hz = v.x * v.x + v.z * v.z;
+    if(v.length() <= Lmax || hz >= Lmax * Lmax) continue;
+    drop = Math.max(drop, v.y - Math.sqrt(Lmax * Lmax - hz));
+  }
+  if(drop > 0){ rig.reach = drop; pel.position.copy(pel.parent.worldToLocal(V3(P.p[0], P.p[1] - drop, P.p[2]))); pel.updateMatrixWorld(true);
+    // 들고 있는 기구(세상 좌표 손 목표)도 몸과 같이 내려요
+    P = { ...P }; for(const s of ['l', 'r']) if(P['h' + s]) P['h' + s] = [P['h' + s][0], P['h' + s][1] - drop, P['h' + s][2]]; }
   // 척추: 굽힘·옆굽힘·비틀기를 세 마디에 나눠요
   const sp = P.sp || [0, 0, 0], share = { spine_01:.3, spine_02:.35, spine_03:.35 };
   let acc = 0; const Qc = bodyQuat([0, 0, 0]);
@@ -199,8 +227,12 @@ function applyPose(rig, P){
     const hq = B['hand_' + s].getWorldQuaternion(new THREE.Quaternion());
     const f = rig.frames['hand_' + s], axis = f.h.clone().applyQuaternion(_q.copy(hq).multiply(f.q0.clone().invert())).normalize();
     grips[s] = { p:wrist.clone().add(hd.clone().multiplyScalar(gripOff)), axis, dir:hd, want };
+    // 손가락: gr 0 쫙 폄(바닥 짚기) · .3 편히 · 1 꽉 쥠
+    const gr = clamp(P['gr' + s] ?? P.gr ?? .3, 0, 1), FA = [0, 78, 92, 60], TA = [0, 28, 30, 40];
+    for(const f of rig.fing[s]){ const deg = f.th ? (4 + gr * TA[f.i]) : (5 + gr * FA[f.i]) * (f.i === 1 ? 1 : 1);
+      B[f.n].quaternion.copy(rest[f.n]).multiply(_q.setFromAxisAngle(f.ax, deg * D2R)); }
   }
-  grips.legs = legs; grips.pel = V3(...P.p);
+  grips.legs = legs; grips.pel = V3(P.p[0], P.p[1] - drop, P.p[2]);
   rig.root.updateMatrixWorld(true);
   return grips;
 }
@@ -219,6 +251,13 @@ function mix(a, b, t){
 }
 
 /* ---------- 기구 ---------- */
+// 기구를 쥐는 동작은 손가락을 말아 쥐고, 바닥을 짚는 동작은 펴요
+const GRIP_FULL = ['bar', 'db', 'db1', 'kb', 'pullbar', 'handle', 'press'];
+// 동작별 손가락: 바닥을 짚으면 거의 폄, 의자·벤치 모서리를 잡으면 쥠
+const GRIP_K = { pushup:.04, kneepush:.04, plank:.25, climber:.04, burpee:.1, catcow:.04, hipopen:.06, bridge:.06, sideplank:.08, superman:.2,
+  legext:.8, legcurl:.85, bike:1, tread:.5 };
+function gripOf(m){ if(m.grip !== undefined) return m.grip; if(GRIP_K[m.k] !== undefined) return GRIP_K[m.k]; const u = m.props || [];
+  if(u.some(k => GRIP_FULL.includes(k))) return 1; if(u.includes('dbv')) return .6; return .3; }
 function makeProps(dark){
   const metal = new THREE.MeshStandardMaterial({ color:dark ? '#8E93A0' : '#9AA0AC', metalness:.7, roughness:.32 });
   const iron = new THREE.MeshStandardMaterial({ color:dark ? '#565C68' : '#2F333B', metalness:.35, roughness:.55 });
@@ -410,6 +449,7 @@ export async function createCoach(host, opts = {}){
     const m = st.move; if(!m){ renderer.render(scene, cam); return; }
     if(st.playing) st.t += dt * st.speed;
     const { pose, i, t } = poseAt(m, st.t);
+    if(pose.gr === undefined) pose.gr = gripOf(m);
     const grips = applyPose(rig, pose);
     placeProps(m, grips);
     const cyc = Math.floor(st.t / m.dur); if(cyc !== st.lastCycle){ st.lastCycle = cyc; st.reps++; }
@@ -434,7 +474,7 @@ export async function createCoach(host, opts = {}){
     has:k => !!MOVES[k],
     play(k){ const m = MOVES[k]; if(!m) return false; st.move = m; st.t = m.start || 0; st.reps = 0; st.lastCycle = 0; st.phase = -2; paintMuscles(rig, m.mus?.[0], m.mus?.[1], dark()); setView(m.view || 'angle', true); return true; },
     setView, toggle(){ st.playing = !st.playing; return st.playing; }, get playing(){ return st.playing; },
-    setSpeed(s){ st.speed = s; }, seek(t){ st.t = t; }, get move(){ return st.move; },
+    setSpeed(s){ st.speed = s; }, seek(t){ st.t = t; }, get move(){ return st.move; }, _t:{ cam, controls, rig },
     dispose(){ st.alive = false; cancelAnimationFrame(st.raf); ro.disconnect(); mo.disconnect(); controls.dispose(); renderer.dispose(); renderer.forceContextLoss?.(); host.innerHTML = ''; }
   };
   return api;

@@ -518,6 +518,8 @@ h3{font-size:17px;margin:30px 4px 12px}
       {g:'one-stroke', t:'같은 물건 3개 잇달아 줍기 1번', m:st('onestroke.v1', 'matchRooms'), n:1},
       {g:'metronome', t:'달팽이 음표 3번 완벽으로 누르기', m:st('metrorun.v1', 'snailP'), n:3},
       {g:'string-echo', t:'조옮김 포털 1번 지나기', m:st('stringecho.v1', 'warps'), n:1},
+      {g:'starshard', t:'번개 줄을 구르기로 1번 넘기', m:st('starshard.save.v1', 'zapDodge'), n:1},
+      {g:'string-echo', t:'트릴 벌의 음파 줄 2번 뛰어넘기', m:st('stringecho.v1', 'trillJump'), n:2},
       {g:'one-stroke', t:'이틀 넘게 안 들른 방 다시 정리하기', m:st('onestroke.v1', 'revisits'), n:1},
       {g:'string-echo', t:'템포 지휘봉 요정 1마리 쓰러뜨리기', m:st('stringecho.v1', 'conductors'), n:1},
       {g:'one-stroke', t:'오늘의 행운 물건 12개 치우기', m:st('onestroke.v1', 'luckyDays'), n:1},
@@ -743,6 +745,8 @@ h3{font-size:17px;margin:30px 4px 12px}
       {g:'one-stroke', t:'줄줄이 정리 6번 하기', m:st('onestroke.v1', 'matchRooms'), n:6},
       {g:'metronome', t:'달팽이 음표 20번 완벽으로 누르기', m:st('metrorun.v1', 'snailP'), n:20},
       {g:'string-echo', t:'조옮김 포털 5번 지나기', m:st('stringecho.v1', 'warps'), n:5},
+      {g:'starshard', t:'번개 기둥 해골 6마리 쓰러뜨리기', m:st('starshard.save.v1', 'pylons'), n:6},
+      {g:'string-echo', t:'트릴 벌 6마리 쓰러뜨리기', m:st('stringecho.v1', 'trills'), n:6},
       {g:'one-stroke', t:'다시 반짝 5번 하기', m:st('onestroke.v1', 'revisits'), n:5},
       {g:'string-echo', t:'템포 지휘봉 요정 5마리 쓰러뜨리기', m:st('stringecho.v1', 'conductors'), n:5},
       {g:'one-stroke', t:'오늘의 행운 물건을 서로 다른 3일 채우기', m:st('onestroke.v1', 'luckyDays'), n:3},
@@ -911,6 +915,8 @@ h3{font-size:17px;margin:30px 4px 12px}
   (function(){
     const box = document.getElementById('news'); if(!box) return;
     const NEWS = [
+      {id:337, g:'string-echo', ic:'🐝', t:'새 적: 트릴 벌', d:'가슴 높이로 내려와 파르르 떨다가 좌우로 긴 음파 줄을 그어요. 노란 점선이 보이면 뛰어 넘기'},
+      {id:336, g:'starshard', ic:'⚡', t:'새 적: 번개 기둥 해골', d:'번개 기둥을 세우고 자기와 기둥 사이에 번개 줄을 이은 채 맴돌아요. 구르기로 넘거나 해골을 쓰러뜨려 전원 차단'},
       {id:335, g:'one-stroke', ic:'🧺', t:'줄줄이 정리', d:'한 붓 안에서 같은 물건 3개 이상을 잇달아 주우면 도장. 10번마다 힌트 +1'},
       {id:334, g:'workshop', ic:'📯', t:'새 부적: 현장 호루라기', d:'8턴마다 삑! 둘레 3칸 적이 깜짝 놀라 한 턴 멈춰요. 21번째 부적'},
       {id:333, g:'metronome', ic:'🐌', t:'새 음표: 달팽이 음표', d:'멀리서는 느릿느릿 오다가 판정선 앞에서 확 빨라져요. 혜성 음표의 반대, 눈에 속지 말고 박자대로'},
