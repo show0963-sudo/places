@@ -904,6 +904,15 @@ body:not(.inst-piano) .fx-piano{display:none}body:not(.inst-fret) .fx-fret{displ
     </div>
     <div class="row"><select id="mmLvl" aria-label="난이도"><option value="easy">쉬움 · 화음 진행</option><option value="mid">보통 · 선율만</option><option value="hard">어려움 · 같은 으뜸음</option></select><button id="mmBtn" class="primary">시작</button></div>
     <div class="tiles" id="mmStats" style="margin-top:10px"></div>
+    <h3 style="margin:16px 0 4px">박자 맞히기</h3>
+    <p class="hint" data-help="똑딱 소리를 몇 마디 들려줘요. 센 소리(강박)가 몇 박마다 돌아오는지 세어서 박자를 골라요. 2/4는 강–약, 3/4는 강–약–약, 4/4는 강–약–중강–약이에요. 6/8은 빠른 셋이 두 묶음(강–약–약–중강–약–약)이라 3/4와 헷갈리기 쉬워요. 어려움은 강약 차이가 작고 5/4·7/8(2+2+3)까지 나와요.">센 박이 몇 박마다 오는지 듣고 박자를 골라요. 10문제예요.</p>
+    <div class="ear-play" id="mtPlay" hidden>
+      <div class="ear-q"><span id="mtN">1 / 10</span><b id="mtScore">0점</b></div>
+      <div class="iv-ans" id="mtAns"></div>
+      <div class="row" style="justify-content:center;margin-top:8px"><button id="mtAgain">↻ 다시 듣기</button><span class="hint" id="mtInfo"></span></div>
+    </div>
+    <div class="row"><select id="mtLvl" aria-label="난이도"><option value="easy">쉬움 · 2·3·4박</option><option value="mid">보통 · 6/8 더하기</option><option value="hard">어려움 · 5/4·7/8까지</option></select><button id="mtBtn" class="primary">시작</button></div>
+    <div class="tiles" id="mtStats" style="margin-top:10px"></div>
     <h3 style="margin:16px 0 4px">음 이름 기억</h3>
     <p class="hint" data-help="기준음 없이 한 음만 듣고 이름을 골라요. 문제마다 짧은 잡음으로 앞 음의 기억을 지워서, 비교가 아니라 음 자체의 느낌으로 맞히게 해요. 처음엔 내 악기의 개방현 음만 나오고, 한 판에 85점을 넘으면 음이 하나씩 늘어나요. 하루 몇 분씩 꾸준히 하는 게 좋아요.">기준음 없이 한 음을 듣고 이름을 골라요. 12문제, 잘하면 음이 하나씩 늘어요.</p>
     <div class="ear-play" id="apPlay" hidden>
@@ -3568,6 +3577,42 @@ $$('#mmAns button').forEach(b=>b.onclick=()=>mmAnswer(b.dataset.mm));
 $('#mmAgain').onclick=()=>{if(MMQ.on&&MMQ.q&&!MMQ.q.done)mmPlayQ()};
 mmShow();
 window.__mm=MMQ;
+/* ---------- 박자 맞히기: 강약 똑딱 소리로 2/4·3/4·4/4(쉬움) + 6/8(보통) + 5/4·7/8(어려움), 10문제. vp.earMt {best[lv],hist,days,acc{박자:[맞음,전체]}} ---------- */
+const MTQ={on:false,n:0,ok:0,q:null,lock:false,lv:'easy'};
+const MT_M={'2/4':{a:[2,0],dt:.6,d:'강–약, 둘씩 묶여요'},'3/4':{a:[2,0,0],dt:.55,d:'강–약–약, 셋씩 묶여요'},'4/4':{a:[2,0,1,0],dt:.5,d:'강–약–중강–약, 넷씩 묶여요'},
+  '6/8':{a:[2,0,0,1,0,0],dt:.24,d:'빠른 셋이 두 묶음(강–약–약–중강–약–약)이에요'},'5/4':{a:[2,0,0,1,0],dt:.45,d:'3+2, 다섯씩 묶여요'},'7/8':{a:[2,0,1,0,1,0,0],dt:.21,d:'2+2+3, 일곱씩 묶여요'}};
+const MT_LV={easy:['2/4','3/4','4/4'],mid:['2/4','3/4','4/4','6/8'],hard:['2/4','3/4','4/4','6/8','5/4','7/8']},MT_LVN={easy:'쉬움',mid:'보통',hard:'어려움'};
+const MT_G={easy:[1,.55,.28],mid:[1,.65,.42],hard:[1,.78,.6]};
+function mtClick(t,lvl,lv){const a=ensureAudio(),o=a.createOscillator(),g=a.createGain();o.type='square';
+  o.frequency.value=lv==='easy'?[900,1200,1600][lvl]:lv==='mid'?[1000,1100,1250][lvl]:1100;const pk=.22*MT_G[lv][2-lvl];
+  o.connect(g);g.connect(a.destination);g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(pk,t+.004);g.gain.exponentialRampToValueAtTime(.0005,t+.07);o.start(t);o.stop(t+.09)}
+function mtPlayQ(){const q=MTQ.q;if(!q)return;ensureAudio();const M=MT_M[q.m],dt=M.dt*q.tf,t0=ac.currentTime+.1,bars=q.lv==='hard'?3:4;let i=0;
+  for(let b=0;b<bars;b++)M.a.forEach(lvl=>{mtClick(t0+i*dt,lvl,q.lv);i++});
+  const end=i*dt;MTQ.lock=true;setTimeout(()=>{MTQ.lock=false},Math.min(1500,end*1000))}
+function mtAcc(){return (LS.get('earMt',{acc:{}}).acc)||{}}
+function mtNext(){MTQ.n++;if(MTQ.n>10)return mtEnd();const pool=MT_LV[MTQ.lv],acc=mtAcc();
+  const w=pool.map(k=>{const r=acc[k];return .6+(r&&r[1]>=3?(1-r[0]/r[1]):.3)}),tot=w.reduce((x,y)=>x+y,0);let r=Math.random()*tot,m=pool[0];for(let j=0;j<pool.length;j++){r-=w[j];if(r<=0){m=pool[j];break}}
+  if(MTQ.q&&MTQ.q.m===m&&Math.random()<.5)m=pool[Math.floor(Math.random()*pool.length)];
+  MTQ.q={m,lv:MTQ.lv,tf:MTQ.lv==='hard'?.85+Math.random()*.3:.95+Math.random()*.1};$('#mtN').textContent=`${MTQ.n} / 10`;$('#mtInfo').textContent='';
+  $('#mtAns').innerHTML=pool.map(k=>`<button data-mt="${k}">${k}</button>`).join('');$$('#mtAns button').forEach(b=>b.onclick=()=>mtAnswer(b.dataset.mt));mtPlayQ()}
+function mtAnswer(v){if(!MTQ.on||!MTQ.q||MTQ.q.done||MTQ.lock)return;const q=MTQ.q,right=v===q.m;
+  const b=$(`#mtAns [data-mt="${v}"]`),rb=$(`#mtAns [data-mt="${q.m}"]`);b&&b.classList.add(right?'ok':'no');if(!right&&rb)rb.classList.add('ok');
+  if(right)MTQ.ok++;MTQ.res.push([q.m,right?1:0]);$('#mtScore').textContent=`${MTQ.ok*10}점`;$('#mtInfo').textContent=right?'맞았어요':`정답은 ${q.m} · ${MT_M[q.m].d}`;
+  MTQ.q={...q,done:true};setTimeout(()=>{if(MTQ.on){MTQ.q=null;mtNext()}},right?800:2200)}
+function mtEnd(){MTQ.on=false;$('#mtPlay').hidden=true;$('#mtBtn').textContent='다시 하기';const sc=MTQ.ok*10,key=MTQ.lv;
+  const h=LS.get('earMt',{best:{},hist:[],days:{},acc:{}}),tk=todayKey(new Date()),first=!h.days[tk],better=sc>(h.best[key]||0);h.acc=h.acc||{};
+  MTQ.res.forEach(([m,o])=>{const r=h.acc[m]||[0,0];r[0]+=o;r[1]++;h.acc[m]=r});
+  h.days[tk]=1;h.hist=[{t:Date.now(),lv:key,sc},...h.hist].slice(0,20);if(better)h.best[key]=sc;LS.set('earMt',h);
+  const pts=first?nookAddPoints(3):0;toast(`${sc}점${better&&h.hist.length>1?' · 새 기록!':''}${pts?' · 누크 포인트 +3':''}`);mtShow();vpBadges()}
+function mtShow(){const h=LS.get('earMt',{best:{},hist:[],acc:{}});if(!h.hist.length){$('#mtStats').innerHTML='';return}const l=h.hist[0];
+  const A=Object.entries(h.acc||{}).filter(([k,r])=>r[1]>=3).map(([k,r])=>[k,r[0]/r[1]]).sort((a,b)=>a[1]-b[1]);
+  $('#mtStats').innerHTML=`<div class="tile"><b>${l.sc}점</b><span>지난 결과 · ${MT_LVN[l.lv]||''}</span></div><div class="tile"><b>${Object.entries(h.best).map(([k,v])=>`${(MT_LVN[k]||'')[0]} ${v}`).join(' · ')}</b><span>수준별 최고</span></div>`+
+    (A.length&&A[0][1]<.9?`<div class="tile"><b>${A[0][0]} ${Math.round(A[0][1]*100)}%</b><span>가장 헷갈리는 박자 · 더 자주 나와요</span></div>`:'')}
+$('#mtBtn').onclick=()=>{if(MTQ.on){MTQ.on=false;$('#mtPlay').hidden=true;$('#mtBtn').textContent='시작';return}ensureAudio();
+  Object.assign(MTQ,{on:true,n:0,ok:0,q:null,lock:false,lv:$('#mtLvl').value,res:[]});$('#mtScore').textContent='0점';$('#mtPlay').hidden=false;$('#mtBtn').textContent='■ 그만하기';mtNext()};
+$('#mtAgain').onclick=()=>{if(MTQ.on&&MTQ.q&&!MTQ.q.done)mtPlayQ()};
+mtShow();
+window.__mt=MTQ;
 /* ---------- 듣고 따라 연주: 기준음을 들려주고, 마이크로 같은 음을 0.6초 맞추면 점수 ---------- */
 const PM={on:false,n:0,m:0,ph:'',t0:0,hold:0,cs:[],scores:[],raf:0,tm:0,oct:false,last:0};
 function pmPool(){const I=curInst(),lo=I.str[0][1],hi=I.str[I.str.length-1][1],lv=$('#pmLvl').value,maj=[0,2,4,5,7,9,11],out=[];
@@ -5262,6 +5307,7 @@ const SK_EAR=[SK[0],SK[1],SK[2],
   {k:'echo',n:'선율 따라',tab:'tuner',el:'#ecCard',f:()=>skMax('echo'),t:()=>skLast('echo')},
   {k:'rmem',n:'음 기억',tab:'tuner',el:'#rmCard',f:()=>skMax('rmem'),t:()=>skLast('rmem')},
   {k:'earMm',n:'장조·단조',sn:'장·단조',tab:'tuner',el:'#mmBtn',f:()=>skW('earMm',{hard:1,mid:.85,easy:.7},.7),t:()=>skLast('earMm')},
+  {k:'earMt',n:'박자 맞히기',sn:'박자',tab:'tuner',el:'#mtBtn',f:()=>skW('earMt',{hard:1,mid:.85,easy:.7},.7),t:()=>skLast('earMt')},
   {k:'impro',n:'즉흥 연주',sn:'즉흥',tab:'tuner',el:'#imCard',f:()=>skMax('impro'),t:()=>skLast('impro')}];
 function skList(){const v=settings.skView;return v==='tech'?SK_TECH.filter(x=>{try{return !x.ok||x.ok()}catch(e){return true}}):v==='ear'?SK_EAR:SK}
 /* ---------- 오늘의 연습 3가지: 기초·소리기술·듣기 지도에서 하나씩(안 해 봄→낮은 점수→오래됨), 하루 동안 고정. 셋 다 하면 누크 포인트 +10·연속 일수. vp.d3 {d,ks[],done,streak,last,best} ---------- */
@@ -5371,6 +5417,7 @@ const VP_BADGES=[
   {id:'call80',g:'↔',n:'주고받기',d:'즉흥 주고받기 80점',ok:()=>(LS.get('impro',{}).hist||[]).some(x=>x.mode==='call'&&x.sc>=80)},
   {id:'trans90',g:'⇅',n:'조 옮기기',d:'선율 듣고 따라 하기를 다른 조로 옮겨서 보통 이상 90점',ok:()=>{const b=LS.get('echo',{best:{}}).best||{};return(b['t:mid']||0)>=90||(b['t:hard']||0)>=90}},
   {id:'mm100',g:'☀',n:'밝고 어두운 귀',d:'장조·단조 맞히기 어려움 100점',ok:()=>((LS.get('earMm',{best:{}}).best||{}).hard||0)>=100},
+  {id:'mt100',g:'♪',n:'박자 감각',d:'박자 맞히기 어려움 100점',ok:()=>((LS.get('earMt',{best:{}}).best||{}).hard||0)>=100},
   {id:'gap90',g:'♩',n:'몸속 메트로놈',d:'속박자 지키기 평균 90점',ok:()=>LS.get('gap',{}).best>=90},
   {id:'shift90',g:'↗',n:'정확한 착지',d:'포지션 이동 보통 이상 90점',ok:()=>{const b=LS.get('shift',{best:{}}).best||{};return(b.mid||0)>=90||(b.hard||0)>=90}},
   {id:'dyn85',g:'f',n:'셈여림 장인',d:'셈여림 따라 하기 85점',ok:()=>LS.get('dyn',{}).best>=85},
