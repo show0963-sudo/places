@@ -554,6 +554,19 @@ const B = {
     const pts = []; for(let i = 0; i <= 8; i++){ const y = i / 8; pts.push(new THREE.Vector2(0.18 + Math.pow(y, 2.2) * 0.5, 0.75 - y * 0.75)); } const bell = new THREE.Mesh(new THREE.LatheGeometry(pts, 16), br); bell.material.side = THREE.DoubleSide; bell.position.y = 0.5; bell.castShadow = true; g.add(bell);
     g.add(mesh(new THREE.TorusGeometry(0.08, 0.025, 5, 10), br, 0, 1.3, 0)); const cl = mesh(new THREE.SphereGeometry(0.07, 8, 6), glowM(k.c2 || 0x8ad8ff), 0.56, 0.44, 0.3); g.add(cl);
     g.userData.efx = t => { cl.position.y = 0.4 + Math.abs(Math.sin(t * 4)) * 0.06; }; if(k.big) g.scale.setScalar(1.2); return { bone: 'head', obj: g, glint: true }; },
+  // 초롱 모자: 머리 위에 얹은 둥근 종이 초롱(금빛 테두리, 살대, 술), 안에서 은은한 빛
+  lanterncap: (k) => { const g = new THREE.Group(); const pm = new THREE.MeshStandardMaterial({ color: k.c || 0xe8402a, emissive: k.c || 0xe8402a, emissiveIntensity: 0.45, roughness: 0.6, flatShading: true }); const gd = M(k.c2 || 0xffd060, { metalness: 0.5, roughness: 0.4 });
+    const body = mesh(new THREE.SphereGeometry(0.62, 16, 10), pm, 0, 0.92, 0, 0, 0, 0, [1, 0.62, 1]); g.add(body);
+    for(let i = 0; i < 6; i++){ const a = i / 6 * Math.PI; g.add(mesh(new THREE.TorusGeometry(0.62, 0.012, 4, 24), gd, 0, 0.92, 0, 0, a, 0, [1, 0.62, 1])); }
+    g.add(mesh(new THREE.CylinderGeometry(0.4, 0.5, 0.1, 14), gd, 0, 0.58, 0)); g.add(mesh(new THREE.CylinderGeometry(0.22, 0.3, 0.12, 12), gd, 0, 1.3, 0));
+    const ts = new THREE.Group(); ts.position.set(0.5, 0.62, 0); ts.add(mesh(new THREE.CylinderGeometry(0.02, 0.05, 0.35, 5), gd, 0, -0.18, 0)); g.add(ts);
+    g.userData.efx = t => { ts.rotation.z = Math.sin(t * 2) * 0.25; pm.emissiveIntensity = 0.4 + Math.sin(t * 3) * 0.1; }; g.scale.setScalar(k.big ? 1.2 : k.small ? 0.9 : 1); return { bone: 'head', obj: g, glint: true }; },
+  // 등불 장대: 등에 멘 긴 장대와 가로대에 매단 작은 초롱 둘
+  lanternpole: (k) => { const g = new THREE.Group(); const wd = M(k.c || 0x6a3a2a); const lm = glowM(k.c2 || 0xff6a3a); const gd = M(0xd8a040, { metalness: 0.5 });
+    g.add(mesh(new THREE.CylinderGeometry(0.035, 0.035, 1.9, 6), wd, 0, 0.3, 0)); g.add(mesh(new THREE.CylinderGeometry(0.025, 0.025, 0.8, 5), wd, 0, 1.2, 0, 0, 0, Math.PI / 2));
+    const ls = []; for(const sd of [-1, 1]){ const l = new THREE.Group(); l.position.set(sd * 0.36, 1.12, 0); l.add(mesh(new THREE.CylinderGeometry(0.005, 0.005, 0.14, 3), gd, 0, -0.07, 0)); l.add(mesh(new THREE.SphereGeometry(0.11, 10, 8), lm, 0, -0.24, 0, 0, 0, 0, [1, 1.25, 1])); l.add(mesh(new THREE.CylinderGeometry(0.05, 0.06, 0.03, 8), gd, 0, -0.1, 0)); g.add(l); ls.push(l); }
+    g.userData.efx = t => { ls.forEach((l, i) => { l.rotation.z = Math.sin(t * 1.7 + i * 2) * 0.2; }); };
+    g.position.set(-0.1, 0.45, -0.45); g.rotation.set(0.1, 0, -0.35); if(k.big) g.scale.setScalar(1.5); return { bone: 'chest', obj: g, glint: true }; },
 };
 
 // 영웅 고유 모자·관이 있는지: 있으면 머리 장비 겉모습은 숨겨 개성을 지켜요(능력치는 그대로)
