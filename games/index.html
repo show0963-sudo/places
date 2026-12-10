@@ -615,6 +615,7 @@ h3{font-size:17px;margin:30px 4px 12px}
       {g:'string-echo', t:'피치카토 다람쥐의 도토리 3번 피하기', m:st('stringecho.v1', 'acornDodge'), n:3},
       {g:'ink-garden', t:'바를 정 다섯째 획으로 20번 때리기', m:st('inkgarden.v2', 'tallyHits'), n:20},
       {g:'metronome', t:'헛손질 금지를 켜고 곡 1번 완주하기', m:st('metrorun.v1', 'cleanPasses'), n:1},
+      {g:'workshop', t:'못 박는 기계로 적 2번 맞히기', m:st('workshop.v1', 'nailHits'), n:2},
       {g:'string-echo', t:'높은음자리표 자석 2번 밟기', m:st('stringecho.v1', 'clefs'), n:2},
       {g:'one-stroke', t:'예전 방 다시 정리해 별 1번 올리기', m:st('onestroke.v1', 'starUps'), n:1},
       {g:'metronome', t:'깨지는 콤보 켜고 곡 1번 완주하기', m:st('metrorun.v1', 'brittlePasses'), n:1},
@@ -805,6 +806,8 @@ h3{font-size:17px;margin:30px 4px 12px}
       {g:'starshard', t:'별똥 해골 8마리 쓰러뜨리기', m:st('starshard.save.v1', 'comets'), n:8},
       {g:'string-echo', t:'피치카토 다람쥐 8마리 쓰러뜨리기', m:st('stringecho.v1', 'squirrels'), n:8},
       {g:'ink-garden', t:'바를 정 다섯째 획으로 얼룩 30마리 지우기', m:st('inkgarden.v2', 'tallyKills'), n:30},
+      {g:'one-stroke', t:'차례차례 4방 이어 정리 1번 마치기', m:st('onestroke.v1', 'seqRuns'), n:1},
+      {g:'workshop', t:'못 박는 기계 3번 쓰기', m:st('workshop.v1', 'nailguns'), n:3},
       {g:'one-stroke', t:'먼지 다시 쌓인 방 6개 털기', m:st('onestroke.v1', 'dustRooms'), n:6},
       {g:'workshop', t:'어지러운 용수철 인형 4개 쓰러뜨리기', m:st('workshop.v1', 'springDizzyK'), n:4},
       {g:'starshard', t:'불에 타는 피해로 적 20마리 쓰러뜨리기', m:st('starshard.save.v1', 'burnKills'), n:20},
@@ -1130,6 +1133,8 @@ h3{font-size:17px;margin:30px 4px 12px}
   (function(){
     const box = document.getElementById('news'); if(!box) return;
     const NEWS = [
+      {id:449, g:'one-stroke', ic:'🔢', t:'새 기능: 차례차례', d:'한 세계의 방을 번호 순서대로 이어서 정리해요. 네 방을 이으면 힌트 1개를 받아요. 다른 방으로 건너뛰면 처음부터 다시 세요.'},
+      {id:448, g:'workshop', ic:'🔩', t:'새 방 사건: 못 박는 기계', d:'밟으면 위·아래·왼쪽·오른쪽으로 벽까지 못을 탕탕 쏴요. 줄 위에 선 적은 뒤에 숨어 있어도 모두 맞아요. 적 사이 한가운데서 밟아 보세요.'},
       {id:447, g:'metronome', ic:'✋', t:'새 도전 옵션: 헛손질 금지', d:'음표가 없는데 누르면 체력이 3 깎여요. 박자 맞춰 꼭 필요할 때만 눌러요. 동전 +15%.'},
       {id:446, g:'ink-garden', ic:'正', t:'새 보조: 바를 정', d:'때릴 때마다 正 자를 한 획씩 긋고, 다섯 번째 획마다 그 한 방이 ×1.65로 들어가요(레벨마다 +0.15). 몸 위에 획이 쌓이는 게 보여요.'},
       {id:445, g:'string-echo', ic:'🐿️', t:'새 적: 피치카토 다람쥐', d:'꼬리를 세우고 pizz. 하면 내 자리로 도토리를 포물선으로 던져요. 던지는 순간 옆으로 비켜 피하고, 꼬리를 세운 사이에 쓰러뜨리면 던지기를 끊을 수 있어요.'},
