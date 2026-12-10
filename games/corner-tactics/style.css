@@ -462,3 +462,16 @@ body.cine .ubar,body.cine .mission,body.cine #timeline,body.cine .tl{opacity:0;t
 @media (max-height:520px){.mission #mStars,.mission #mGoal{display:none}.mission{padding:8px 12px}}
 .w-acts{scrollbar-width:none;scroll-behavior:smooth}.w-acts::-webkit-scrollbar{display:none}
 @media (max-height:520px){.ucard{width:230px;padding:8px 10px;bottom:8px;left:8px}.ucard .meta,.ucard .hpline{display:none}.ucard .uh .big{width:40px;height:40px}}
+
+/* v1.7 지형 규칙 첫 만남 카드 · 적 도감 */
+.mech{position:fixed;inset:0;z-index:58;display:flex;align-items:center;justify-content:center;background:rgba(10,12,24,.28)}
+.mech-card{width:min(360px,88vw);padding:18px 20px;border-radius:22px;text-align:center;display:flex;flex-direction:column;gap:8px;animation:mechIn .35s cubic-bezier(.2,.9,.25,1)}
+.mech-card small{font-size:12px;font-weight:800;color:var(--accent);letter-spacing:.06em}.mech-card b{font-size:22px;font-weight:900}.mech-card p{margin:0;font-size:14px;line-height:1.5;color:var(--txt-2)}
+.mech-svg{width:100%;height:auto;border-radius:14px;background:rgba(255,255,255,.6)}
+@keyframes mechIn{from{transform:translateY(16px) scale(.96);opacity:0}to{transform:none;opacity:1}}
+.codex{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:8px;max-height:62vh;overflow:auto;padding:2px}
+.cx{background:#fff;border-radius:14px;padding:8px;display:flex;flex-direction:column;align-items:center;gap:3px;text-align:center;box-shadow:inset 0 0 0 1px rgba(0,0,0,.06)}
+.cx .por{width:76px;height:76px;border-radius:50%;object-fit:cover;background:radial-gradient(circle,#fff,#e8e2f4)}.cx.boss{box-shadow:inset 0 0 0 2px #FFD27A}
+.cx b{font-size:13px}.cx small{font-size:11px;color:var(--txt-3)}.cx .cx-st{font-size:11px;color:var(--txt-2)}.cx .cx-act{font-size:10.5px;font-weight:800;color:var(--accent)}
+.cx.unseen{opacity:.55}.cx.unseen .por{background:#ece8f2;filter:brightness(0) opacity(.4)}.cx.unseen .por{background:none}
+@media (max-width:640px){.codex{grid-template-columns:repeat(2,minmax(0,1fr))}}

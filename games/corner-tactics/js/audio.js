@@ -68,6 +68,14 @@ export const sfx = {
   ach(){ [784, 988, 1175, 1568].forEach((f, i) => tone(f, 0.3, { type: 'sine', vol: 0.12, at: i * 0.08 })); },
   lose(){ [392, 330, 262, 196].forEach((f, i) => tone(f, 0.4, { type: 'triangle', vol: 0.14, at: i * 0.16 })); },
   freeze(){ tone(1600, 0.2, { type: 'sine', vol: 0.08, slide: 0.6 }); },
+  blizzard(){ noise(1.6, { vol: 0.32, freq: 500, slide: 3.5, q: 0.6 }); noise(1.4, { vol: 0.18, freq: 2600, slide: 0.6, q: 1.5, at: 0.2 }); tone(220, 1.2, { type: 'sine', vol: 0.05, slide: 1.4, attack: 0.3 }); },
+  icewall(){ [1568, 2093, 2637].forEach((f, i) => tone(f, 0.5, { type: 'sine', vol: 0.09, at: i * 0.04 })); noise(0.25, { vol: 0.22, freq: 5200, q: 3, slide: 0.6 }); thump(180, 0.2, 0.2); },
+  shatter(){ for(let i = 0; i < 6; i++) tone(1800 + Math.random() * 2200, 0.18, { type: 'triangle', vol: 0.06, at: i * 0.025 }); noise(0.35, { vol: 0.3, freq: 4200, q: 1.2, slide: 0.4 }); thump(120, 0.25, 0.35); },
+  crystal(){ [880, 1109, 1319, 1760, 2217].forEach((f, i) => tone(f, 0.9, { type: 'sine', vol: 0.07, at: i * 0.06, attack: 0.02 })); tone(440, 1.0, { type: 'triangle', vol: 0.05, attack: 0.1 }); },
+  rumble(){ noise(1.3, { vol: 0.35, freq: 90, type: 'lowpass', slide: 1.5 }); thump(55, 1.0, 0.35); for(let i = 0; i < 4; i++) noise(0.06, { vol: 0.12, freq: 1600, q: 4, at: 0.2 + i * 0.18 }); },
+  rockfall(){ for(let i = 0; i < 3; i++){ thump(90 - i * 12, 0.4, 0.4, i * 0.09); noise(0.3, { vol: 0.3, freq: 900 - i * 200, type: 'lowpass', at: i * 0.09 }); } noise(0.5, { vol: 0.12, freq: 3000, type: 'highpass', at: 0.15 }); },
+  bossIn(){ thump(48, 1.6, 0.7); [73.4, 110, 146.8].forEach((f, i) => tone(f, 1.8, { type: 'sawtooth', vol: 0.08, attack: 0.25 + i * 0.05 })); [220, 277, 330].forEach((f, i) => tone(f, 1.2, { type: 'square', vol: 0.03, at: 0.45 + i * 0.12, attack: 0.08 })); noise(1.4, { vol: 0.2, freq: 300, slide: 0.3, type: 'lowpass' }); },
+  page(){ noise(0.18, { vol: 0.12, freq: 3000, slide: 0.5, q: 0.7 }); tone(660, 0.12, { type: 'triangle', vol: 0.07, at: 0.05 }); },
   zap(){ if(gate('zap', 60)) noise(0.12, { vol: 0.2, freq: 4000, q: 0.5 }); },
 };
 

@@ -8,6 +8,8 @@ const BLOCK = t => t === 'deep' || t === 'rock';
 let UID = 1;
 const MOD = (u, sid) => (u.skMod && u.skMod[sid]) || {};
 
+export const ENEMY_CH = { m: 'minion', s: 'shield', x: 'archer', c: 'caster', B: 'warden', g: 'wraith', p: 'pyro', k: 'brute', K: 'sandking', d: 'drowned', z: 'zealot', e: 'eel', Q: 'tidequeen', n: 'starknight', y: 'seer', v: 'voidling', G: 'golem', S: 'starking', u: 'emberguard', a: 'ashcaller', t: 'cinder', M: 'magma', F: 'ashlord', j: 'frostguard', l: 'icewitch', D: 'tracker', T: 'frostgolem', C: 'frostqueen', H: 'abyssguard', O: 'gloombat', P: 'crystalseer', R: 'deepgolem', Z: 'abysslord' };
+
 export class Battle {
   constructor(map, partyIds, opts = {}){
     this.map = map; this.tiles = new Map(); this.units = []; this.ev = [];
@@ -25,7 +27,7 @@ export class Battle {
       if(t === 'shallow'){ tile.surf = 'water'; tile.surfT = 999; }
       this.tiles.set(key(q, r), tile);
       if(ch === 'A') spawnA.push({ q, r });
-      const en = { m: 'minion', s: 'shield', x: 'archer', c: 'caster', B: 'warden', g: 'wraith', p: 'pyro', k: 'brute', K: 'sandking', d: 'drowned', z: 'zealot', e: 'eel', Q: 'tidequeen', n: 'starknight', y: 'seer', v: 'voidling', G: 'golem', S: 'starking', u: 'emberguard', a: 'ashcaller', t: 'cinder', M: 'magma', F: 'ashlord', j: 'frostguard', l: 'icewitch', D: 'tracker', T: 'frostgolem', C: 'frostqueen', H: 'abyssguard', O: 'gloombat', P: 'crystalseer', R: 'deepgolem', Z: 'abysslord' }[ch];
+      const en = ENEMY_CH[ch];
       if(en) this.addUnit('enemy', en, q, r);
     }));
     // 아군: 파티 순서대로 자리

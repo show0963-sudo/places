@@ -1,6 +1,7 @@
 // 모서리 전술기 바깥 화면: 저장, 세계 지도, 원정대(편성·장비·3D 미리보기), 보상, 업적, 랭킹
 import { E, THREE, makeUnit, play, updateGlints, gearObject } from './engine.js';
 import { HEROES, MAPS, ACTS, SKILLS, CRESTS, DUOS, ENEMIES, rangeText } from './data.js';
+import { ENEMY_CH } from './battle.js';
 import * as G from './gear.js';
 import { sfx } from './audio.js';
 import { buildWorld, hideWorld, selectNode, updateWorld, nodeScreen, W } from './world.js';
@@ -25,6 +26,7 @@ function load(){
   }
   s.stone = s.stone || 0;
   for(const h of HEROES){ const p = s.heroes[h.id]; p.star = p.star || 1; p.br = p.br || {}; if(p.sk){ delete p.sk; } for(const sid in p.br){ const out = []; for(const bid of p.br[sid]){ if(!SKILLS[sid] || !G.branchOpts(SKILLS[sid], out.length).some(o => o.id === bid)) break; out.push(bid); } p.br[sid] = out; } if(p.lv > G.lvCap(p.star)){ p.star = Math.min(G.STAR_MAX, Math.ceil(p.lv / 5)); } }
+  s.foes = s.foes || {}; MAPS.forEach(m => { if(!(s.stars[m.id] || [])[0]) return; (m.rows || []).join('').split('').forEach(ch => { const e = ENEMY_CH[ch]; if(e && !s.foes[e]) s.foes[e] = { k: 0 }; }); });
   s.party = s.party.filter(id => s.unlocked.includes(id)).slice(0, 4); if(!s.party.length) s.party = START_HEROES.slice();
   return s;
 }
@@ -130,6 +132,7 @@ export function afterBattle(B, mapIdx){
   for(const k of ['shock', 'freeze', 'push', 'back', 'swap']) S[k] += B.stat[k] || 0; S.dodge = (S.dodge || 0) + (B.stat.dodge || 0); S.starHit = (S.starHit || 0) + (B.stat.starHit || 0); S.gravKill = (S.gravKill || 0) + (B.stat.gravKill || 0); S.eruptHit = (S.eruptHit || 0) + (B.stat.eruptHit || 0); S.wallHit = (S.wallHit || 0) + (B.stat.wallHit || 0); S.snowHit = (S.snowHit || 0) + (B.stat.snowHit || 0); S.crystals = (S.crystals || 0) + (B.stat.crystals || 0); S.litHit = (S.litHit || 0) + (B.stat.litHit || 0);
   const out = { win, first, stars: st, xp: [], loot: [], ash: 0, score: 0, best: save.best[map.id] || 0, join: null };
   const party = B.units.filter(u => u.side === 'ally');
+  for(const u of B.units){ if(u.side !== 'enemy' || !ENEMIES[u.id]) continue; const f = save.foes[u.id] || (save.foes[u.id] = { k: 0 }); if(!u.alive) f.k++; }
   if(win){
     S.wins++; if(party.every(u => u.alive)) S.flawless++; if(B.round <= 4) S.fast++;
     if(Object.values(B.crests).filter(Boolean).length >= 2) S.duo++;
@@ -203,7 +206,7 @@ function renderWorld(){
   $('world').innerHTML = `
     <div class="w-top glass">
       <div class="w-acts">${ACTS.map(a => { const op = actOpen(a.id); return `<button class="act ${op ? 'open' : 'lock'} ${a.id === selAct ? 'on' : ''}" data-act="${a.id}" style="--c:${a.color}" title="${a.desc}"><b>${a.name}</b><small>${op ? `별 ${actStars(a.id)}/${actMax(a.id)}` : a.open ? '🔒 앞 막 보스를 이기면 열려요' : '🔒 곧 열려요'}</small></button>`; }).join('')}</div>
-      <div class="w-res"><span title="잿가루: 장비 강화·승급에 써요">💠 ${fmt(save.ash)}</span><span title="문장석: 영웅 승급에 써요">🔶 ${fmt(save.stone)}</span><button class="chip" id="wTeam">🛡️ 원정대</button><button class="chip" id="wAch">🏅 업적 ${Object.keys(save.ach).length}/${ACH.length}</button><button class="chip" id="wRank">🏆 랭킹</button></div>
+      <div class="w-res"><span title="잿가루: 장비 강화·승급에 써요">💠 ${fmt(save.ash)}</span><span title="문장석: 영웅 승급에 써요">🔶 ${fmt(save.stone)}</span><button class="chip" id="wTeam">🛡️ 원정대</button><button class="chip" id="wDex">📖 도감</button><button class="chip" id="wAch">🏅 업적 ${Object.keys(save.ach).length}/${ACH.length}</button><button class="chip" id="wRank">🏆 랭킹</button></div>
     </div>
     <div class="w-body">
       <div class="w-map act${selAct}">
@@ -221,6 +224,7 @@ function renderWorld(){
   $('world').querySelectorAll('.act').forEach(b => b.onclick = () => { const id = +b.dataset.act; if(!actOpen(id)){ sfx.click(); toast(ACTS.find(a => a.id === id).open ? '앞 막의 보스를 이기면 열려요' : '곧 열려요. 꾸준히 업데이트할게요'); return; } selAct = id; const list = MAPS.map((m, i) => ({ m, i })).filter(o => o.m.act === id && mapOpen(o.i)); selMap = list.length ? list[list.length - 1].i : MAPS.findIndex(m => m.act === id); sfx.click(); renderWorld(); });
   $('wTeam').onclick = () => { sfx.click(); openTeam(); };
   $('wAch').onclick = () => { sfx.click(); openAch(); };
+  $('wDex').onclick = () => { sfx.click(); openCodex(); };
   $('wRank').onclick = () => { sfx.click(); openRank(); };
   renderSide();
 }
@@ -267,7 +271,7 @@ function renderTeam(){
   const L = HEROES.find(x => x.id === P[0]);
   const joinAt = id => { const m = MAPS.find(m => m.reward && m.reward.hero === id); return m ? `${m.act}막 ${m.name.split(' · ')[1]} 승리 후 합류` : ''; };
   $('team').innerHTML = `
-    <div class="t-head glass"><button class="chip" id="tBack">← 세계 지도</button><b>원정대</b><span class="w-res"><span>💠 ${fmt(save.ash)}</span><span>🔶 ${fmt(save.stone)}</span></span></div>
+    <div class="t-head glass"><button class="chip" id="tBack">← 세계 지도</button><b>원정대</b><button class="chip" id="tDex">📖 적 도감</button><span class="w-res"><span>💠 ${fmt(save.ash)}</span><span>🔶 ${fmt(save.stone)}</span></span></div>
     <div class="t-body">
       <div class="t-list glass">
         <div class="ph"><b>편성</b><small>4명까지 · 맨 앞이 리더. 아래 줄을 눌러 리더를 바꿔요.</small></div>
@@ -302,6 +306,7 @@ function renderTeam(){
       </div>
     </div>`;
   $('tBack').onclick = () => { sfx.click(); openWorld(); };
+  $('tDex').onclick = () => { sfx.click(); openCodex(); };
   $('team').querySelectorAll('.pslot[data-i]').forEach(b => b.onclick = () => { const i = +b.dataset.i; if(i > 0){ const [x] = P.splice(i, 1); P.unshift(x); persist(); sfx.click(); renderTeam(); } });
   $('team').querySelectorAll('.hrow').forEach(r => r.onclick = e => {
     const id = r.dataset.id; if(!save.unlocked.includes(id)){ toast(joinAt(id)); return; }
@@ -483,6 +488,19 @@ export const porImg = (id, enemy, cls = '') => { const u = portrait(id, enemy); 
 /* ---------- 업적 · 랭킹 · 알림 ---------- */
 export function openModal(html){ $('modal').innerHTML = `<div class="m-card glass">${html}</div>`; $('modal').hidden = false; $('modal').onclick = e => { if(e.target === $('modal')) closeModal(); }; }
 export function closeModal(){ $('modal').hidden = true; $('modal').innerHTML = ''; }
+/* ---------- 적 도감 ---------- */
+const FOE_ACT = (() => { const o = {}; MAPS.forEach(m => (m.rows || []).join('').split('').forEach(ch => { const e = ENEMY_CH[ch]; if(e && !o[e]) o[e] = m.act; })); return o; })();
+export function openCodex(){
+  sfx.page ? sfx.page() : sfx.click();
+  const ids = Object.keys(ENEMIES).filter(id => FOE_ACT[id]).sort((a, b) => FOE_ACT[a] - FOE_ACT[b] || (ENEMIES[a].boss ? 1 : 0) - (ENEMIES[b].boss ? 1 : 0));
+  const seen = ids.filter(id => save.foes[id]).length;
+  const card = id => { const e = ENEMIES[id], f = save.foes[id], a = ACTS.find(x => x.id === FOE_ACT[id]);
+    if(!f) return `<div class="cx unseen ${e.boss ? 'boss' : ''}">${porImg(id, true)}<b>???</b><small class="cx-act">${a ? a.name.split('·')[0].trim() : ''}</small><small>아직 만나지 않았어요</small></div>`;
+    const sk = (e.skills || []).map(s => SKILLS[s]).filter(Boolean).map(s => `${s.icon}${s.name}`).join(' · ');
+    return `<div class="cx ${e.boss ? 'boss' : ''}" title="${e.phase ? '2단계: ' + e.phase.name + ' — ' + e.phase.sig : ''}">${porImg(id, true)}<b>${e.boss ? '👑 ' : ''}${e.name}</b><small class="cx-act">${a ? a.name.split('·')[0].trim() : ''}</small><span class="cx-st">❤️${e.hp} ⚔️${e.atk} 🛡️${e.def} 👣${e.mov}</span><small>${sk}</small>${e.phase ? `<small>✨ 2단계 「${e.phase.sig}」</small>` : ''}<small>쓰러뜨림 ${fmt(f.k)}</small></div>`; };
+  openModal(`<h2>📖 적 도감 <small style="font-size:13px;color:var(--txt-3)">만난 적 ${seen}/${ids.length} · 막마다 새 적이 나와요</small></h2><div class="codex">${ids.map(card).join('')}</div><div class="foot"><button class="btn primary" id="mClose">닫기</button></div>`);
+  $('mClose').onclick = closeModal;
+}
 function openAch(){
   const n = Object.keys(save.ach).length;
   openModal(`<h2>🏅 업적 ${n}/${ACH.length}</h2><div class="achs">${ACH.map(a => `<div class="ach ${save.ach[a.id] ? 'on' : ''}"><span>${save.ach[a.id] ? '🏅' : '🔒'}</span><div><b>${a.n}</b><small>${a.d}</small></div></div>`).join('')}</div><div class="foot"><button class="btn primary" id="mClose">닫기</button></div>`);
