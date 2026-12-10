@@ -544,7 +544,7 @@ body:not(.inst-piano) .fx-piano{display:none}body:not(.inst-fret) .fx-fret{displ
 .care-li.warn .care-bar i{background:var(--late,#FF9500)}.care-li.due .care-bar i{background:var(--bad,#FF3B30)}.care-li.due b.cst{color:var(--bad,#FF3B30)}.care-li.unset{flex-wrap:wrap}.care-li.unset .grow{flex:1 1 100%}.care-act{display:flex;gap:8px;margin-left:auto;align-items:center}.care-li input[type=date]{width:150px}
 .gap-dots{display:flex;flex-wrap:wrap;gap:5px;justify-content:center;margin:8px 0 12px;min-height:22px}.gap-dots i{width:14px;height:14px;border-radius:50%;background:var(--accent,#007AFF);opacity:.9}
 .gap-dots i.sil{background:transparent;border:2px dashed var(--line)}.gap-dots i.now{transform:scale(1.35)}.gap-dots i.ok{background:#34C759;border:0}.gap-dots i.mid{background:#FF9500;border:0}.gap-dots i.bad{background:#FF3B30;border:0}.gap-dots i.miss{background:transparent;border:2px solid #FF3B30}
-.pm-target{text-align:center;margin:8px 0}.pm-target b{display:block;font-size:44px;line-height:1.1}.pm-target small{color:var(--txt-2,#8e8e93)}
+#ksAns{grid-template-columns:repeat(2,1fr)}.pm-target{text-align:center;margin:8px 0}.pm-target b{display:block;font-size:44px;line-height:1.1}.pm-target small{color:var(--txt-2,#8e8e93)}
 .pm-meter{position:relative;height:16px;border-radius:8px;background:var(--line);margin:8px 6px}.pm-zone{position:absolute;left:29.2%;width:41.6%;top:0;bottom:0;background:rgba(52,199,89,.28);border-radius:8px}
 .pm-meter i{position:absolute;top:-4px;width:6px;height:24px;margin-left:-3px;border-radius:3px;background:var(--miss,#8e8e93);left:50%;transition:left .08s}
 .pm-hold{height:6px;border-radius:3px;background:var(--line);margin:10px 6px 0;overflow:hidden}.pm-hold i{display:block;height:100%;width:0;background:var(--good,#34C759)}
@@ -819,6 +819,16 @@ body:not(.inst-piano) .fx-piano{display:none}body:not(.inst-fret) .fx-fret{displ
     <div class="row"><select id="nrClef" aria-label="음자리표"><option value="auto">내 악기 음자리표</option><option value="G">높은음자리표</option><option value="C">가온음자리표</option><option value="F">낮은음자리표</option></select><select id="nrLvl" aria-label="범위"><option value="staff">오선 안</option><option value="ledger">덧줄까지</option></select><button id="nrBtn" class="primary">시작</button><span id="nrInfo" class="hint"></span></div>
     <div class="tiles" id="nrStats" style="margin-top:10px"></div>
     <div class="hint" id="nrWeak" style="margin-top:6px"></div>
+    <h3 style="margin:16px 0 4px">조표 맞히기</h3>
+    <p class="hint" data-help="악보 맨 앞의 ♯·♭ 개수로 무슨 조인지 알 수 있어요. ♯ 조는 마지막 ♯ 바로 위 음, ♭ 조는 끝에서 두 번째 ♭이 으뜸음이에요. 단조는 같은 조표 장조의 으뜸음에서 단3도 아래예요.">조표를 보고 무슨 조인지 골라요. 10문제예요.</p>
+    <div class="ear-play" id="ksPlay" hidden>
+      <div class="ear-q"><span id="ksN">1 / 10</span><b id="ksScore">0점</b></div>
+      <svg id="ksSvg" class="nr-svg" viewBox="0 0 300 130" aria-label="조표"></svg>
+      <div class="iv-ans" id="ksAns"></div>
+      <div class="hint" id="ksInfo" style="text-align:center;margin-top:6px;min-height:18px"></div>
+    </div>
+    <div class="row"><select id="ksLvl" aria-label="범위"><option value="3">장조 · ♯♭ 3개까지</option><option value="7">장조 · ♯♭ 7개까지</option><option value="mn">장조·단조 섞어서</option></select><button id="ksBtn" class="primary">시작</button></div>
+    <div class="tiles" id="ksStats" style="margin-top:10px"></div>
   </div>
 </section>
 
@@ -2698,6 +2708,36 @@ $('#gapBtn').onclick=()=>{if(GAP.on){gapStopUi();$('#gapBtn').textContent='시�
 $('#gapPad').addEventListener('pointerdown',e=>{e.preventDefault();gapTap()});
 document.addEventListener('keydown',e=>{if(!GAP.on||e.code!=='Space'||/INPUT|SELECT|TEXTAREA/.test(document.activeElement?.tagName||''))return;e.preventDefault();if(!e.repeat)gapTap()});
 gapShow();
+/* ---------- 조표 맞히기: 높은음자리표 위 ♯·♭으로 장조·단조 고르기 ---------- */
+const KS_SP=[8,5,9,6,3,7,4],KS_FP=[4,7,3,6,2,5,1];
+const KS_MAJ={s:['C 다장조','G 사장조','D 라장조','A 가장조','E 마장조','B 나장조','F♯ 올림바장조','C♯ 올림다장조'],f:['C 다장조','F 바장조','B♭ 내림나장조','E♭ 내림마장조','A♭ 내림가장조','D♭ 내림라장조','G♭ 내림사장조','C♭ 내림다장조']};
+const KS_MIN={s:['a 가단조','e 마단조','b 나단조','f♯ 올림바단조','c♯ 올림다단조','g♯ 올림사단조','d♯ 올림라단조','a♯ 올림가단조'],f:['a 가단조','d 라단조','g 사단조','c 다단조','f 바단조','b♭ 내림나단조','e♭ 내림마단조','a♭ 내림가단조']};
+const KSQ={on:false,n:0,ok:0,q:null,lv:'3',wrong:{}};
+function ksName(q){return (q.min?KS_MIN:KS_MAJ)[q.t][q.c]}
+function ksDraw(q){const Y=p=>100-p*7;let h=[0,2,4,6,8].map(p=>`<line x1="20" y1="${Y(p)}" x2="290" y2="${Y(p)}" stroke="currentColor" stroke-width="1.4" opacity=".55"/>`).join('');
+  h+=`<text x="26" y="${Y(2)+18}" font-size="64" font-family="'Noto Music','Bravura','Segoe UI Symbol',serif" fill="currentColor">𝄞</text>`;
+  const P=q.t==='s'?KS_SP:KS_FP;for(let i=0;i<q.c;i++)h+=`<text x="${86+i*20}" y="${Y(P[i])+(q.t==='s'?8:5)}" font-size="${q.t==='s'?24:26}" text-anchor="middle" fill="currentColor">${q.t==='s'?'♯':'♭'}</text>`;
+  if(!q.c)h+=`<text x="120" y="${Y(4)+5}" font-size="13" fill="currentColor" opacity=".6">♯·♭ 없음</text>`;$('#ksSvg').innerHTML=h}
+function ksNext(){KSQ.n++;if(KSQ.n>10)return ksEnd();const mx=KSQ.lv==='3'?3:7;let q;do{q={t:Math.random()<.5?'s':'f',c:Math.floor(Math.random()*(mx+1)),min:KSQ.lv==='mn'&&Math.random()<.5};if(!q.c)q.t='s'}while(KSQ.q&&ksName(q)===ksName(KSQ.q));
+  const right=ksName(q),pool=new Set([right]);const all=[];for(const t of['s','f'])for(let c=0;c<=mx;c++){all.push(ksName({t,c,min:q.min}));if(KSQ.lv==='mn')all.push(ksName({t,c,min:!q.min}))}
+  const near=all.filter(n=>n!==right).sort(()=>Math.random()-.5);
+  // 헷갈리기 쉬운 보기: 같은 개수의 반대 기호, 하나 많거나 적은 것, 나란한조
+  [ksName({t:q.t==='s'?'f':'s',c:q.c,min:q.min}),ksName({t:q.t,c:Math.min(mx,q.c+1),min:q.min}),ksName({t:q.t,c:Math.max(0,q.c-1),min:q.min}),KSQ.lv==='mn'?ksName({t:q.t,c:q.c,min:!q.min}):null].forEach(n=>{if(n&&pool.size<4&&Math.random()<.8)pool.add(n)});
+  for(const n of near){if(pool.size>=4)break;pool.add(n)}
+  KSQ.q={...q,right,opts:[...pool].sort(()=>Math.random()-.5)};$('#ksN').textContent=`${KSQ.n} / 10`;$('#ksInfo').textContent='';ksDraw(q);
+  $('#ksAns').innerHTML=KSQ.q.opts.map(n=>`<button data-ks="${n}">${n}</button>`).join('');$$('#ksAns button').forEach(b=>b.onclick=()=>ksAnswer(b.dataset.ks))}
+function ksAnswer(v){const q=KSQ.q;if(!KSQ.on||!q||q.done)return;q.done=true;const ok=v===q.right;$$('#ksAns button').forEach(b=>{if(b.dataset.ks===q.right)b.classList.add('ok');else if(b.dataset.ks===v)b.classList.add('no')});
+  if(ok)KSQ.ok++;else KSQ.wrong[q.right]=(KSQ.wrong[q.right]||0)+1;$('#ksScore').textContent=`${KSQ.ok*10}점`;
+  $('#ksInfo').textContent=ok?'맞았어요':`정답은 ${q.right} · ${q.c?`${q.t==='s'?'♯':'♭'} ${q.c}개`:'♯·♭ 없음'}${q.min?' (단조)':''}`;setTimeout(()=>{if(KSQ.on)ksNext()},ok?700:1700)}
+function ksEnd(){KSQ.on=false;$('#ksPlay').hidden=true;$('#ksBtn').textContent='다시 하기';const sc=KSQ.ok*10,key=KSQ.lv;
+  const h=LS.get('ks',{best:{},hist:[],days:{}}),tk=todayKey(new Date()),first=!h.days[tk],better=sc>(h.best[key]||0);h.days[tk]=1;h.hist=[{t:Date.now(),lv:key,sc},...h.hist].slice(0,20);if(better)h.best[key]=sc;LS.set('ks',h);
+  const pts=first?nookAddPoints(3):0,weak=Object.entries(KSQ.wrong).sort((a,b)=>b[1]-a[1]).slice(0,2).map(([k])=>k);
+  toast(`${sc}점${better&&h.hist.length>1?' · 새 기록!':''}${weak.length?` · 다시 볼 조: ${weak.join(', ')}`:''}${pts?' · 누크 포인트 +3':''}`);ksShow();vpBadges()}
+const KSLN={'3':'장조 3개까지','7':'장조 7개까지',mn:'장조·단조'};
+function ksShow(){const h=LS.get('ks',{best:{},hist:[]});if(!h.hist.length){$('#ksStats').innerHTML='';return}const l=h.hist[0];
+  $('#ksStats').innerHTML=`<div class="tile"><b>${l.sc}점</b><span>지난 결과 · ${KSLN[l.lv]}</span></div>`+Object.entries(h.best).sort((a,b)=>b[1]-a[1]).slice(0,2).map(([k,v])=>`<div class="tile"><b>${v}점</b><span>최고 · ${KSLN[k]}</span></div>`).join('')}
+$('#ksBtn').onclick=()=>{if(KSQ.on){KSQ.on=false;$('#ksPlay').hidden=true;$('#ksBtn').textContent='시작';return}Object.assign(KSQ,{on:true,n:0,ok:0,q:null,lv:$('#ksLvl').value,wrong:{}});$('#ksScore').textContent='0점';$('#ksPlay').hidden=false;$('#ksBtn').textContent='■ 그만하기';ksNext()};
+ksShow();
 const VP_BADGES=[
   {id:'first',g:'1',n:'첫 채점',d:'채점 연주 한 판',ok:()=>takes.length>0},
   {id:'t50',g:'50',n:'50판',d:'채점 연주 50판',ok:()=>takes.length>=50,p:()=>[takes.length,50]},
@@ -2722,6 +2762,7 @@ const VP_BADGES=[
   {id:'pm90',g:'♬',n:'귀와 손',d:'듣고 따라 연주 평균 90점',ok:()=>LS.get('pm',{}).best>=90},
   {id:'ch100',g:'화',n:'화음 귀',d:'화음 맞히기 7화음 100점',ok:()=>(LS.get('earCh',{best:{}}).best||{}).sev>=100},
   {id:'gap90',g:'♩',n:'몸속 메트로놈',d:'속박자 지키기 평균 90점',ok:()=>LS.get('gap',{}).best>=90},
+  {id:'ks100',g:'♯',n:'조표 척척',d:'조표 맞히기 장조·단조 100점',ok:()=>(LS.get('ks',{best:{}}).best||{}).mn>=100},
   {id:'rhy90',g:'♪',n:'리듬 감각',d:'리듬 따라 치기 평균 90점',ok:()=>LS.get('rhy',{}).best>=90},
   {id:'lgup',g:'↑',n:'승급',d:'연습 리그에서 한 단계 올라가요',ok:()=>(plState().hist||[]).some(h=>h.move>0)}
 ];
