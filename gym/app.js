@@ -260,6 +260,7 @@ function renderToday(){
       <div class="weekdots">${[0,1,2,3,4,5,6].map(i => { const d=addDays(weekStart(t), i), wd=parseYmd(d).getDay(), did=S.logs.some(l => l.date===d), pl=settings.days.includes(wd); return `<span class="${did?'did':''} ${pl?'pl':''} ${d===t?'now':''}"><small>${WD[wd]}</small><i>${did?ico('check'):''}</i></span>`; }).join('')}</div>
     </div>
     ${recoveryCardHtml(plan)}
+    ${wxCardHtml()}
   </div><div>
     <div class="card"><div class="spread"><h2>오늘 먹은 것</h2><button class="btn sm" data-go="food">${ico('plus')}적기</button></div>
       ${macroBars(food, tg, true)}</div>
@@ -3176,6 +3177,57 @@ function recoveryCardHtml(plan){ const f=recovery(), any=Object.values(f).some(v
     <p class="small rec-msg">${esc(msg)}</p>${soreHtml()}<p class="small muted rec-hint">부위를 누르면 그 부위 짧은 운동을 바로 시작할 수 있어요.</p></div>`; }
 function soreHtml(){ const so=soreToday(), n=Object.keys(so).length;
   return `<div class="sore"><span class="small muted">뻐근한 곳 ${tip('근육이 뻐근하거나 당기는 곳을 눌러 알려 주세요. 한 번 누르면 조금, 두 번 누르면 많이, 세 번이면 지워요. 회복 지도와 오늘 추천 무게에 반영되고, 어제 알려 준 것은 오늘 절반만 셉니다.')}</span><div class="chips">${REC_G.map(g => `<button class="chip ${so[g]?'on':''} ${so[g]===2?'sore2':''}" data-sore="${g}">${D.GROUPS[g]}${so[g]===2?' 많이':so[g]?' 조금':''}</button>`).join('')}</div>${n?`<p class="small muted" style="margin:6px 0 0">알려 준 곳은 회복 지도에 빨강·주황으로 반영돼요.${Object.values(so).includes(2)?' 많이 뻐근한 부위 동작은 추천 무게를 10% 낮췄어요.':''}</p>`:''}</div>`; }
+/* ---------- 바깥 운동 날씨: Open-Meteo(키 없음) 날씨·미세먼지로 지금 바깥 운동 괜찮은지, 12시간 안 가장 좋은 시간. gym.wx {loc{la,lo,n},at,d} ---------- */
+const WX_CITY=[['서울',37.57,126.98],['부산',35.18,129.08],['인천',37.46,126.71],['대구',35.87,128.6],['대전',36.35,127.38],['광주',35.16,126.85],['울산',35.54,129.31],['제주',33.5,126.53]];
+let wxBusy=false;
+const WX_CODE=c => c==null?'':c===0?'맑음':c<=2?'구름 조금':c===3?'흐림':c<=48?'안개':c<=57?'이슬비':c<=67?'비':c<=77?'눈':c<=82?'소나기':c<=86?'눈 소나기':'뇌우';
+const wxPmLv=(pm10,pm25) => { const a=pm10==null?0:pm10<=30?0:pm10<=80?1:pm10<=150?2:3, b=pm25==null?0:pm25<=15?0:pm25<=35?1:pm25<=75?2:3; return Math.max(a,b); };
+const WX_PM=['좋음','보통','나쁨','매우 나쁨'];
+function wxJudge(d){ const c=d.cur||{}, r=[]; let lv=0; const up=(n,t) => { lv=Math.max(lv,n); r.push(t); };
+  const at=c.apparent_temperature, code=c.weather_code, pm=wxPmLv(d.pm10,d.pm25);
+  if((c.precipitation||0)>0.2 || (code>=51 && code<=99)) up(2, `${WX_CODE(code)} 와요`);
+  if(at!=null){ if(at<=-12) up(2,`체감 ${Math.round(at)}°로 아주 추워요`); else if(at<=-3) up(1,`체감 ${Math.round(at)}°라 몸을 충분히 데우고 나가요`); else if(at>=35) up(2,`체감 ${Math.round(at)}°로 너무 더워요`); else if(at>=31) up(1,`체감 ${Math.round(at)}°라 물을 자주 마셔요`); }
+  if((c.wind_speed_10m||0)>=10) up(1, `바람이 초속 ${Math.round(c.wind_speed_10m)}m로 세요`);
+  if(pm>=2) up(2, `미세먼지 ${WX_PM[pm]}`); else if(pm===1 && (d.pm25||0)>25) up(1, '미세먼지 보통(조금 높은 편)');
+  if((d.uv||0)>=8) up(1, `자외선 ${Math.round(d.uv)}(매우 높음), 그늘·선크림`);
+  return {lv, r}; }
+function wxBest(d){ const H=d.hours||[]; let best=null;
+  H.forEach(h => { if(h.at==null) return; const hr=+h.t.slice(11,13); if(hr<6 || hr>21) return; const pm=wxPmLv(h.pm10,h.pm25);
+    const sc=100-Math.abs(h.at-15)*2.2-(h.pp||0)*.6-pm*25; if(pm>=2 || (h.pp||0)>=60) return; if(!best || sc>best.sc) best={...h, sc, pm}; });
+  return best; }
+function wxHourName(t){ const d=t.slice(0,10), h=+t.slice(11,13); return `${d===today()?'오늘':'내일'} ${h<12?'오전':'오후'} ${h%12||12}시`; }
+async function wxFetch(force){ const W=LS.get('wx',{}); if(!W.loc || wxBusy) return; if(!force && W.d && Date.now()-W.at<30*60e3) return;
+  wxBusy=true; const {la,lo}=W.loc, q=`latitude=${la.toFixed(2)}&longitude=${lo.toFixed(2)}&timezone=auto&forecast_days=2`;
+  try{ const f=await fetch(`https://api.open-meteo.com/v1/forecast?${q}&wind_speed_unit=ms&current=temperature_2m,apparent_temperature,precipitation,weather_code,wind_speed_10m&hourly=apparent_temperature,precipitation_probability,uv_index`).then(r => r.ok?r.json():Promise.reject(r.status));
+    let a=null; try{ a=await fetch(`https://air-quality-api.open-meteo.com/v1/air-quality?${q}&hourly=pm10,pm2_5`).then(r => r.ok?r.json():null); }catch(e){}
+    const cur=f.current||{}, ht=(f.hourly&&f.hourly.time)||[], key=(cur.time||'').slice(0,13), i0=Math.max(0, ht.findIndex(t => t.slice(0,13)===key));
+    const ai=a&&a.hourly?a.hourly.time.findIndex(t => t.slice(0,13)===key):-1, aq=(k,i) => a&&a.hourly&&a.hourly[k]&&i>=0?a.hourly[k][i]:null;
+    const hours=ht.slice(i0, i0+13).map((t,j) => ({t, at:f.hourly.apparent_temperature[i0+j], pp:f.hourly.precipitation_probability?f.hourly.precipitation_probability[i0+j]:0, pm10:aq('pm10', ai>=0?ai+j:-1), pm25:aq('pm2_5', ai>=0?ai+j:-1)}));
+    W.d={cur, uv:f.hourly.uv_index?f.hourly.uv_index[i0]:null, pm10:aq('pm10',ai), pm25:aq('pm2_5',ai), hours}; W.at=Date.now(); W.err=0; LS.set('wx', W);
+  }catch(e){ W.err=Date.now(); LS.set('wx', W); }
+  wxBusy=false; const b=document.getElementById('wxBody'); if(b) b.innerHTML=wxInner(); }
+function wxInner(){ const W=LS.get('wx',{});
+  if(!W.loc) return `<p class="small" style="margin:6px 0 8px">지금 바깥에서 뛰거나 걸어도 괜찮은지 날씨·체감 온도·미세먼지·자외선으로 알려 줘요. 위치는 이 기기에만 저장해요.</p>
+    <button class="btn sm primary" data-wx="geo">${ico('sun')}내 위치로 보기</button><div class="chips" style="margin-top:8px">${WX_CITY.map((c,i) => `<button class="chip" data-wxc="${i}">${c[0]}</button>`).join('')}</div>`;
+  if(!W.d) return `<p class="small muted" style="margin:8px 0">${W.err?'날씨를 못 불러왔어요. 인터넷 연결을 확인해 주세요.':'날씨를 불러오는 중이에요…'}</p>${W.err?'<button class="btn sm" data-wx="re">다시 불러오기</button>':''}`;
+  const d=W.d, c=d.cur, j=wxJudge(d), bt=wxBest(d), pm=wxPmLv(d.pm10,d.pm25), age=Math.round((Date.now()-W.at)/60e3);
+  const head=[['바깥 운동하기 좋아요','ok'],['나가도 되지만 조심해요','warn'],['오늘은 실내 운동을 추천해요','bad']][j.lv];
+  return `<div class="wx-top ${head[1]}"><b>${head[0]}</b><span>${esc(W.loc.n||'내 위치')} · ${WX_CODE(c.weather_code)} ${c.temperature_2m!=null?Math.round(c.temperature_2m)+'°':''}</span></div>
+    <div class="wx-g"><span><small>체감</small><b>${c.apparent_temperature!=null?Math.round(c.apparent_temperature)+'°':'-'}</b></span><span><small>바람</small><b>${c.wind_speed_10m!=null?Math.round(c.wind_speed_10m)+'m/s':'-'}</b></span><span><small>미세먼지</small><b class="pm${pm}">${d.pm10==null&&d.pm25==null?'-':WX_PM[pm]}</b></span><span><small>자외선</small><b>${d.uv!=null?Math.round(d.uv):'-'}</b></span></div>
+    ${j.r.length?`<p class="small" style="margin:8px 0 4px">${j.r.map(esc).join(' · ')}</p>`:''}
+    ${bt?`<p class="small wx-best">${ico('timer')} 12시간 안 가장 좋은 때: <b>${wxHourName(bt.t)}</b> (체감 ${Math.round(bt.at)}°, 비 ${bt.pp||0}%${bt.pm10!=null||bt.pm25!=null?`, 미세먼지 ${WX_PM[bt.pm]}`:''})</p>`:''}
+    <div class="row" style="gap:8px;margin-top:8px;flex-wrap:wrap">${j.lv<2?`<button class="btn sm primary" data-wx="run">${ico('play')}바깥에서 GPS 달리기</button>`:`<span class="small muted">오늘 짜 둔 운동이나 몸 풀기 코스를 실내에서 해 보세요.</span>`}<button class="btn sm ghost" data-wx="re" data-tip="지금 날씨로 다시 불러와요.">${ico('swap')}${age<1?'방금':age+'분 전'}</button><button class="btn sm ghost" data-wx="loc">위치 바꾸기</button></div>`; }
+function wxCardHtml(){ setTimeout(() => wxFetch(false), 0); return `<div class="card wx-card"><h2>바깥 운동 날씨 ${tip('Open-Meteo의 날씨·대기질 예보로 판단해요. 비·눈, 체감 온도(−12° 이하·35° 이상은 실내), 초속 10m 넘는 바람, 미세먼지(PM10 80·초미세 35 넘으면 나쁨), 자외선 8 이상을 봐요. 30분마다 새로 불러와요.')}</h2><div id="wxBody">${wxInner()}</div></div>`; }
+function wxSetLoc(loc){ const W=LS.get('wx',{}); W.loc=loc; W.d=null; W.at=0; W.err=0; LS.set('wx', W); const b=document.getElementById('wxBody'); if(b) b.innerHTML=wxInner(); wxFetch(true); }
+document.addEventListener('click', ev => { const c=ev.target.closest('[data-wxc]'), b=ev.target.closest('[data-wx]'); if(!c && !b) return;
+  if(c){ const x=WX_CITY[+c.dataset.wxc]; return wxSetLoc({la:x[1], lo:x[2], n:x[0]}); }
+  const m=b.dataset.wx;
+  if(m==='geo'){ if(!navigator.geolocation) return toast('이 기기는 위치를 쓸 수 없어요. 도시를 골라 주세요');
+    navigator.geolocation.getCurrentPosition(p => wxSetLoc({la:p.coords.latitude, lo:p.coords.longitude, n:'내 위치'}), () => toast('위치를 못 받았어요. 아래 도시를 골라 주세요'), {timeout:10000, maximumAge:6e5}); }
+  else if(m==='re') wxFetch(true);
+  else if(m==='loc'){ const W=LS.get('wx',{}); delete W.loc; W.d=null; LS.set('wx', W); const el=document.getElementById('wxBody'); if(el) el.innerHTML=wxInner(); }
+  else if(m==='run'){ try{ gpsRun(); }catch(er){ toast('GPS 달리기를 열 수 없어요'); } } });
+window.__wx={judge:wxJudge, best:wxBest, fetch:wxFetch};
 /* 회복 지도에서 부위를 누르면: 내 기구로 되는 그 부위 동작 3개를 골라 짧은 운동으로 시작 */
 function partMoves(g){ const P={chest:['push'], back:['pull','hinge'], legs:['squat','lunge'], glute:['hinge','squat','lunge']};
   return D.EX.filter(e => tierOK(e) && !hurts(e.k) && e.u!=='min' && e.p!=='mob' && e.g!=='mobility' && e.g!=='cardio' && (e.g===g || (g==='glute' && e.g==='legs' && ['hinge','lunge'].includes(e.p)) || (g==='legs' && e.g==='glute')))
