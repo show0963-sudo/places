@@ -621,6 +621,9 @@ body:not(.inst-piano) .fx-piano{display:none}body:not(.inst-fret) .fx-fret{displ
 .pn-card{padding:10px 14px}.pn-card summary{cursor:pointer;list-style:none;display:flex;gap:8px;align-items:center}.pn-card summary::-webkit-details-marker{display:none}.pn-card summary::after{content:'▾';margin-left:auto;opacity:.6}.pn-card details[open] summary::after{content:'▴'}
 .pn-list{display:flex;flex-direction:column;gap:6px;margin-top:8px}.pn-it{display:flex;align-items:center;gap:8px;padding:7px 10px;border-radius:12px;background:var(--line)}.pn-it label{flex:1;display:flex;gap:8px;align-items:center;cursor:pointer;font-size:14px}.pn-it.done label span{text-decoration:line-through;opacity:.55}.pn-m{font-size:12px;padding:2px 8px;border-radius:999px;background:rgba(0,122,255,.16);border:0;color:inherit;cursor:pointer}
 .nbk-list{display:flex;flex-direction:column;gap:6px;margin-top:10px;max-height:420px;overflow:auto}.nbk-it{display:block;width:100%;text-align:left;padding:9px 12px;border-radius:12px;background:var(--line);border:0;color:inherit;cursor:pointer;font:inherit}.nbk-it b{font-size:13px;margin-right:6px}.nbk-it small{opacity:.7;font-size:12px}.nbk-it p{margin:4px 0 0;font-size:14px;white-space:pre-wrap;line-height:1.45}.nbk-it mark{background:rgba(255,204,0,.45);color:inherit;border-radius:3px;padding:0 1px}.nbk-it.dn p{text-decoration:line-through;opacity:.55}
+#czAns button:disabled{opacity:.5}#czAns button.ok:disabled,#czAns button.no:disabled{opacity:1}.cz-q{text-align:center;font-size:26px;font-weight:800;margin:12px 0}.cz-f{margin:10px 0 6px;font-size:14px;line-height:1.5}
+.cz-tl{position:relative;height:26px;border-radius:8px;overflow:hidden;background:rgba(127,127,127,.12);margin-top:6px}.cz-tl i{position:absolute;top:0;bottom:0;opacity:.35;font-style:normal}.cz-tl i span{position:absolute;left:4px;top:5px;font-size:11px;font-weight:700;opacity:1;color:inherit;white-space:nowrap}
+.cz-tl b{position:absolute;top:15px;height:8px;border-radius:4px;background:currentColor;opacity:.85}.cz-yr{display:flex;justify-content:space-between;font-size:10px;opacity:.6;margin-top:2px}
 .im-bar{display:flex;height:12px;border-radius:6px;overflow:hidden;background:rgba(120,120,128,.15);margin-top:10px}.im-bar i{display:block;height:100%}.im-bar .ct{background:#34C759}.im-bar .sc{background:#0A84FF}.im-bar .out{background:#FF9500}
 .iv-ans button.ok{background:rgba(52,199,89,.22)!important}.iv-ans button.no{background:rgba(255,59,48,.2)!important}
 .rhy-play{margin:4px 0 10px;padding:14px;border:1px solid var(--line);border-radius:16px;background:var(--bg)}
@@ -1198,6 +1201,19 @@ body:not(.inst-piano) .fx-piano{display:none}body:not(.inst-fret) .fx-fret{displ
     <div class="row"><select id="tmLvl" aria-label="범위"><option value="basic">기초 · 자주 보는 말</option><option value="all">전체</option></select><button id="tmBtn" class="primary">시작</button><span id="tmInfo" class="hint"></span></div>
     <div id="tmRes"></div>
     <div class="tiles" id="tmStats" style="margin-top:10px"></div>
+  </div>
+  <div class="card" style="margin-top:12px" id="czCard">
+    <h2>작곡가와 시대</h2>
+    <p class="hint" data-help="연습하는 곡이 어느 시대 음악인지 알면 빠르기·꾸밈음·비브라토를 어떻게 할지 감이 와요. 작곡가를 보고 시대를 고르거나, 곡 이름을 보고 작곡가를 골라요. 10문제를 풀고, 답할 때마다 살았던 해를 연표에 보여 줘요. 시대 구분은 대략 바로크 1600~1750, 고전 1750~1820, 낭만 1820~1900, 근현대 1900년 이후예요. 틀린 작곡가는 더 자주 나와요.">작곡가를 보고 시대를, 곡을 보고 작곡가를 맞혀요.</p>
+    <div class="ear-play" id="czPlay" hidden>
+      <div class="ear-q"><span id="czN">1/10</span><span id="czAsk" class="hint"></span><b id="czSc">0개</b></div>
+      <div class="cz-q" id="czQ">-</div>
+      <div class="tm-ans" id="czAns"></div>
+      <div id="czFact"></div>
+    </div>
+    <div class="row"><select id="czMode" aria-label="문제 종류"><option value="era">작곡가 → 시대</option><option value="work">곡 → 작곡가</option></select><button id="czBtn" class="primary">시작</button><span id="czInfo" class="hint"></span></div>
+    <div id="czRes"></div>
+    <div class="tiles" id="czStats" style="margin-top:10px"></div>
   </div>
   <div class="card" style="margin-top:12px" id="nvCard">
     <h2>마디 채우기</h2>
@@ -3890,7 +3906,7 @@ $('#toneBtn').onclick=()=>{if(TONE.on)return toneEnd(false);toneStart()};
 $('#instSel')&&$('#instSel').addEventListener('change',()=>setTimeout(()=>{if(TONE.on)toneEnd(false);toneShow()},0));toneShow();window.__tone=TONE;
 /* ---------- 조율 탭 갈래 고르기: 카드가 많아 조율·소리 / 귀 훈련 / 악보·이론 / 연주 기술로 걸러 보기(settings.tunerGrp). 숨은 카드로 이동하면 자동으로 '전체' ---------- */
 const TG_N={all:'전체',tune:'조율·소리',ear:'귀 훈련',read:'악보·이론',tech:'연주 기술'};
-const TG_MAP={toneCard:'tune',etCard:'tune',careCard:'tune',oscCard:'tune',rngCard:'tune',jiCard:'tune',hbCard:'tune',dsCard:'tune',sclCard:'tune',ladCard:'tech',ewCard:'ear',earCard:'ear',pmCard:'ear',imCard:'ear',ecCard:'ear',rmCard:'ear',rdCard:'ear',mdCard:'ear',cpCard:'ear',nrCard:'read',tmCard:'read',nvCard:'read',svCard:'read',fgCard:'read',fbCard:'read',dynCard:'tech',atkCard:'tech',xcCard:'tech',lgCard:'tech',trlCard:'tech',vibCard:'tech',bowCard:'tech',shCard:'tech',hmCard:'tech'};
+const TG_MAP={toneCard:'tune',etCard:'tune',careCard:'tune',oscCard:'tune',rngCard:'tune',jiCard:'tune',hbCard:'tune',dsCard:'tune',sclCard:'tune',ladCard:'tech',ewCard:'ear',earCard:'ear',pmCard:'ear',imCard:'ear',ecCard:'ear',rmCard:'ear',rdCard:'ear',mdCard:'ear',cpCard:'ear',nrCard:'read',tmCard:'read',czCard:'read',nvCard:'read',svCard:'read',fgCard:'read',fbCard:'read',dynCard:'tech',atkCard:'tech',xcCard:'tech',lgCard:'tech',trlCard:'tech',vibCard:'tech',bowCard:'tech',shCard:'tech',hmCard:'tech'};
 function tgCards(){const sec=$('#tab-tuner');if(!sec)return [];return [...sec.children].filter(c=>c.classList.contains('card')&&!c.classList.contains('tuner')&&c.id!=='skCard').map(c=>{let g=TG_MAP[c.id];if(!g){const h=c.querySelector('h2');g=h&&/롱톤/.test(h.textContent)?'tech':'tune'}c.dataset.tg=g;return c})}
 function tgSet(g){if(!TG_N[g])g='all';settings.tunerGrp=g;saveSettings();tgApply()}
 /* 연습 찾기: 카드 제목·작은 제목(h3)·설명 글에 검색어가 있으면 갈래와 상관없이 보여 줘요. Enter면 처음 맞는 곳으로 */
@@ -5250,6 +5266,44 @@ document.addEventListener('keydown',ev=>{if(!TM.on||ev.target.closest('input,sel
 $('#tmBtn').onclick=()=>{if(TM.on){tmStop();return}const h=LS.get('term',{wrong:{}});Object.assign(TM,{on:true,sc:0,miss:0,t0:performance.now(),wrong:{...(h.wrong||{})},sw:{},seen:[]});
   $('#tmSc').textContent='0개';$('#tmInfo').textContent='';$('#tmRes').innerHTML='';$('#tmPlay').hidden=false;$('#tmBtn').textContent='■ 그만하기';tmPick();tmLoop()};
 window.__tm=TM;
+
+/* ---------- 작곡가와 시대: 작곡가 → 시대 / 곡 → 작곡가 10문제, 연표에 살았던 해. vp.cz {best{era,work},hist,days,wrong{이름}} ---------- */
+const CZ_ERA={b:['바로크',1600,1750,'#C9A227'],c:['고전',1750,1820,'#34C759'],r:['낭만',1820,1900,'#FF6B6B'],m:['근현대',1900,2000,'#5AC8FA']};
+const CZ_LIST=[['비발디','b',1678,1741,'사계'],['바흐','b',1685,1750,'무반주 바이올린 파르티타'],['헨델','b',1685,1759,'메시아'],['코렐리','b',1653,1713,'라 폴리아'],['텔레만','b',1681,1767,'타펠무지크'],['파헬벨','b',1653,1706,'카논'],['타르티니','b',1692,1770,'악마의 트릴 소나타'],['퍼셀','b',1659,1695,'디도와 에네아스'],
+  ['하이든','c',1732,1809,'놀람 교향곡'],['모차르트','c',1756,1791,'아이네 클라이네 나흐트무지크'],['베토벤','c',1770,1827,'운명 교향곡'],['글루크','c',1714,1787,'오르페오와 에우리디체'],['보케리니','c',1743,1805,'현악 5중주 미뉴에트'],['클레멘티','c',1752,1832,'소나티네 Op.36'],
+  ['슈베르트','r',1797,1828,'송어'],['멘델스존','r',1809,1847,'바이올린 협주곡 e단조'],['쇼팽','r',1810,1849,'녹턴'],['슈만','r',1810,1856,'트로이메라이'],['리스트','r',1811,1886,'라 캄파넬라'],['파가니니','r',1782,1840,'24개의 카프리스'],['브람스','r',1833,1897,'헝가리 무곡'],['차이콥스키','r',1840,1893,'백조의 호수'],['드보르자크','r',1841,1904,'신세계 교향곡'],['사라사테','r',1844,1908,'지고이네르바이젠'],['생상스','r',1835,1921,'동물의 사육제'],['비제','r',1838,1875,'카르멘'],['엘가','r',1857,1934,'사랑의 인사'],
+  ['드뷔시','m',1862,1918,'달빛'],['라벨','m',1875,1937,'볼레로'],['스트라빈스키','m',1882,1971,'봄의 제전'],['프로코피예프','m',1891,1953,'피터와 늑대'],['쇼스타코비치','m',1906,1975,'재즈 모음곡 왈츠 2번'],['거슈윈','m',1898,1937,'랩소디 인 블루'],['바르톡','m',1881,1945,'루마니아 민속 무곡'],['피아졸라','m',1921,1992,'리베르탱고']];
+const CZ_NOTE={'베토벤':'고전에서 낭만으로 넘어가는 다리 역할을 했어요.','파가니니':'태어난 건 고전 시대지만 화려한 기교로 낭만 시대 연주자의 상징이 됐어요.','드뷔시':'인상주의라고 불리며 20세기 음악의 문을 열었어요.','생상스':'근현대까지 살았지만 음악은 낭만 시대 흐름이에요.','엘가':'후기 낭만 음악을 대표하는 영국 작곡가예요.','클레멘티':'피아노 교재 소나티네로 유명해요.'};
+const CZ_N=10,CZ={on:false,i:0,sc:0,qs:[],cur:null,lock:false,sw:{}};
+const czSh=a=>a.map(x=>[Math.random(),x]).sort((a,b)=>a[0]-b[0]).map(x=>x[1]);
+function czMake(mode){const h=LS.get('cz',{}),wr=Object.keys(h.wrong||{}).filter(k=>h.wrong[k]>0),out=[];let g=0;
+  while(out.length<CZ_N&&g++<500){const c=wr.length&&Math.random()<.35?CZ_LIST.find(x=>x[0]===wr[Math.floor(Math.random()*wr.length)]):CZ_LIST[Math.floor(Math.random()*CZ_LIST.length)];if(c&&!out.includes(c))out.push(c)}
+  return out.map(c=>{if(mode==='era')return{c,opts:Object.keys(CZ_ERA),ans:c[1]};const same=czSh(CZ_LIST.filter(x=>x!==c&&x[1]===c[1])).slice(0,1),oth=czSh(CZ_LIST.filter(x=>x!==c&&x[1]!==c[1])).slice(0,2);return{c,opts:czSh([c,...same,...oth]).map(x=>x[0]),ans:c[0]}})}
+function czLine(c){const X=y=>((Math.min(2000,Math.max(1600,y))-1600)/400*100).toFixed(1);
+  return `<div class="cz-tl">${Object.values(CZ_ERA).map(e=>`<i style="left:${X(e[1])}%;width:${X(e[2])-X(e[1])}%;background:${e[3]}"><span>${e[0]}</span></i>`).join('')}<b style="left:${X(c[2])}%;width:${Math.max(1.5,X(c[3])-X(c[2]))}%"></b></div><div class="cz-yr"><span>1600</span><span>1700</span><span>1800</span><span>1900</span><span>2000</span></div>`}
+function czShow1(){const q=CZ.qs[CZ.i],mode=$('#czMode').value;CZ.cur=q;CZ.lock=false;$('#czN').textContent=`${CZ.i+1}/${CZ.qs.length}`;$('#czFact').innerHTML='';
+  if(mode==='era'){$('#czQ').textContent=q.c[0];$('#czAsk').textContent='어느 시대 작곡가일까요?';$('#czAns').innerHTML=q.opts.map((k,i)=>`<button data-cz="${i}">${CZ_ERA[k][0]}<br><small>${CZ_ERA[k][1]}~${k==='m'?'':CZ_ERA[k][2]}</small></button>`).join('')}
+  else{$('#czQ').textContent=q.c[4];$('#czAsk').textContent='누가 지은 곡일까요?';$('#czAns').innerHTML=q.opts.map((n,i)=>`<button data-cz="${i}">${n}</button>`).join('')}}
+function czAnswer(i){if(!CZ.on||CZ.lock||!CZ.cur)return;CZ.lock=true;const q=CZ.cur,o=q.opts[i],ok=o===q.ans,c=q.c;
+  if(ok){CZ.sc++;if(!(CZ.sw[c[0]]>0))CZ.sw[c[0]]=-1}else CZ.sw[c[0]]=1;
+  $$('#czAns [data-cz]').forEach((b,k)=>{b.disabled=true;if(q.opts[k]===q.ans)b.classList.add('ok');else if(k===i)b.classList.add('no')});$('#czSc').textContent=CZ.sc+'개';
+  try{navigator.vibrate&&navigator.vibrate(ok?15:[30,40,30])}catch(e){}
+  $('#czFact').innerHTML=`<p class="cz-f"><b>${ok?'맞았어요!':'아쉬워요.'}</b> ${c[0]}(${c[2]}~${c[3]}) · ${CZ_ERA[c[1]][0]} · 대표곡 「${c[4]}」${CZ_NOTE[c[0]]?`<br><span class="hint">${CZ_NOTE[c[0]]}</span>`:''}</p>${czLine(c)}<div class="row" style="margin-top:8px"><button class="primary" id="czNext">${CZ.i+1>=CZ.qs.length?'결과 보기':'다음'}</button></div>`}
+function czEnd(){CZ.on=false;$('#czPlay').hidden=true;$('#czBtn').textContent='다시 하기';const mode=$('#czMode').value,sc=CZ.sc,n=CZ.qs.length;
+  const h=LS.get('cz',{best:{},hist:[],days:{},wrong:{}});h.best=h.best||{};h.hist=h.hist||[];h.days=h.days||{};h.wrong=h.wrong||{};const tk=todayKey(new Date()),first=!h.days[tk],better=sc>(h.best[mode]||0);
+  Object.entries(CZ.sw).forEach(([k,v])=>{h.wrong[k]=Math.max(0,(h.wrong[k]||0)+v);if(!h.wrong[k])delete h.wrong[k]});
+  h.days[tk]=1;if(better)h.best[mode]=sc;h.hist=[{t:Date.now(),sc,n,mode},...h.hist].slice(0,30);LS.set('cz',h);
+  const pts=first?nookAddPoints(3):0;$('#czInfo').textContent=`${n}문제 중 ${sc}개${better&&h.hist.length>1?' · 새 기록!':''}${pts?' · 누크 포인트 +3':''}`;
+  const miss=CZ.qs.filter(q=>CZ.sw[q.c[0]]>0).map(q=>q.c);
+  $('#czRes').innerHTML=miss.length?`<div class="hint" style="margin-top:8px">다시 볼 작곡가</div><div class="list">${miss.map(c=>`<div class="item"><div class="grow"><div class="name">${c[0]} <span class="hint">${c[2]}~${c[3]}</span></div><div class="meta">${CZ_ERA[c[1]][0]} · 「${c[4]}」</div></div></div>`).join('')}</div>`:'<p class="hint" style="margin-top:8px">모두 맞혔어요!</p>';
+  czStats();try{vpBadges()}catch(e){}}
+function czStats(){const h=LS.get('cz',{hist:[]});if(!(h.hist||[]).length){$('#czStats').innerHTML='';return}const l=h.hist[0],M={era:'시대',work:'곡'},nw=Object.keys(h.wrong||{}).length;
+  $('#czStats').innerHTML=`<div class="tile"><b>${l.sc}/${l.n}</b><span>지난 결과 · ${M[l.mode]||''}</span></div><div class="tile"><b>${Object.entries(h.best||{}).map(([k,v])=>`${M[k]} ${v}`).join(' · ')||'-'}</b><span>내 최고</span></div><div class="tile"><b>${nw}명</b><span>다시 볼 작곡가</span></div>`}
+$('#czAns').addEventListener('click',ev=>{const b=ev.target.closest('[data-cz]');if(b)czAnswer(+b.dataset.cz)});
+$('#czFact').addEventListener('click',ev=>{if(!ev.target.closest('#czNext'))return;CZ.i++;if(CZ.i>=CZ.qs.length)czEnd();else czShow1()});
+$('#czBtn').onclick=()=>{if(CZ.on){CZ.on=false;$('#czPlay').hidden=true;$('#czBtn').textContent='시작';return}Object.assign(CZ,{on:true,i:0,sc:0,sw:{},qs:czMake($('#czMode').value)});
+  $('#czSc').textContent='0개';$('#czInfo').textContent='';$('#czRes').innerHTML='';$('#czPlay').hidden=false;$('#czBtn').textContent='■ 그만하기';czShow1()};
+czStats();window.__cz=CZ;
 /* ---------- 마디 채우기: 박자표에 맞게 빈 음표 고르기(16분음표=1 단위). vp.nv {best[lv], hist, days, wrong{값}} ---------- */
 const NV_N={16:'온음표',12:'점2분음표',8:'2분음표',6:'점4분음표',4:'4분음표',3:'점8분음표',2:'8분음표',1:'16분음표'};
 const NV_LV={easy:{v:[16,8,4,2],ts:[[2,4],[3,4],[4,4]]},hard:{v:[16,12,8,6,4,3,2,1],ts:[[2,4],[3,4],[4,4],[6,8],[3,8]]}};
@@ -5554,6 +5608,7 @@ async function skShare(L,title){if(!window.NookShare)return toast('잠시 뒤 �
     toast(r==='shared'?'공유했어요':r==='cancel'?'공유를 멈췄어요':'이미지를 저장했어요')}catch(e){toast('이미지를 만들지 못했어요')}finally{b&&(b.disabled=false)}}
 const VP_BADGES=[
   {id:'first',g:'1',n:'첫 채점',d:'채점 연주 한 판',ok:()=>takes.length>0},
+  {id:'cz10',g:'史',n:'음악사 박사',d:'작곡가와 시대 10문제 모두 맞히기',ok:()=>Object.values(LS.get('cz',{}).best||{}).some(v=>v>=10)},
   {id:'t50',g:'50',n:'50판',d:'채점 연주 50판',ok:()=>takes.length>=50,p:()=>[takes.length,50]},
   {id:'t200',g:'200',n:'200판',d:'채점 연주 200판',ok:()=>takes.length>=200,p:()=>[takes.length,200]},
   {id:'s90',g:'90',n:'90점',d:'한 판 90점 넘기기',ok:()=>vBest()>=90,p:()=>[vBest(),90]},
