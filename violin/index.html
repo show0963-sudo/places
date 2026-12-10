@@ -467,7 +467,7 @@ body.focus #pcSum{display:none!important}
 .pc-row{display:grid;grid-template-columns:minmax(0,1.4fr) minmax(0,1fr);gap:12px}@media (max-width:560px){.pc-row{grid-template-columns:1fr}}
 .pc-box{background:var(--bg-s2);border-radius:16px;padding:10px 12px;display:flex;flex-direction:column;gap:6px;min-width:0}
 .pc-box .hd{display:flex;justify-content:space-between;font-size:13px;font-weight:700}.pc-box .hd span{font-weight:400;color:var(--sub);font-size:12px}
-.pc-map{display:flex;gap:2px;height:30px}.pc-map button{flex:1;min-width:0;border:0;padding:0;border-radius:4px;cursor:pointer}
+.pc-map{display:flex;gap:2px;height:30px}.pc-map button{flex:1;min-width:0;border:0;padding:0;border-radius:4px;cursor:pointer;position:relative}.pc-map button.pn::after{content:'';position:absolute;left:50%;top:-4px;width:7px;height:7px;margin-left:-3.5px;border-radius:50%;background:#FFCC00;box-shadow:0 0 0 1.5px rgba(0,0,0,.35)}
 .pc-spark svg{width:100%;height:46px;display:block}
 .pc-act{display:flex;gap:8px}.pc-act button{border-radius:999px;padding:13px 16px;font-size:15px;font-weight:700}.pc-act .primary{flex:1}
 .pc-week{display:flex;gap:6px;margin-top:10px}.pc-week div{flex:1;display:flex;flex-direction:column;align-items:center;gap:4px;font-size:11px;color:var(--sub)}
@@ -2504,7 +2504,7 @@ async function startTake(){
   ensureAudio();const rec=$('#recChk').checked;if(rec&&!(await ensureMic()))return;
   const[sm,em]=getSection();const startQ=measures[sm].startQ,endQ=measures[em].startQ+measures[em].durQ;
   if(videoReady&&media===YTA&&snapYt(getRatio())!==getRatio()){setRatio(snapYt(getRatio()));toast('유튜브 반주는 25% 단위로 속도를 바꿀 수 있어요',2500)}
-  if(ENS.on&&!ensPrep())return;P.lastTake=null;
+  if(ENS.on&&!ensPrep())return;P.lastTake=null;try{pnRemind(sm,em)}catch(e){}
   const ratio=getRatio(),baseBpm=+$('#baseBpm').value||100;
   if(piece.baseBpm!==baseBpm){piece.baseBpm=baseBpm;DB.put('scores',piece)}
   const countInQ=$('#countChk').checked?measures[sm].durQ:0;
@@ -3380,7 +3380,11 @@ function pnRender(opening){const c=$('#pnCard');if(!c)return;if(!piece||piece.ex
   const srt=L.slice().sort((a,b)=>(a.done-b.done)||((a.m||999)-(b.m||999)));
   $('#pnList').innerHTML=srt.length?srt.map(x=>`<div class="pn-it${x.done?' done':''}"><label><input type="checkbox" data-pnck="${x.id}" ${x.done?'checked':''}><span>${esc(x.t)}</span></label>${x.m?`<button class="pn-m" data-pnm="${x.m}" title="${x.m}마디부터 연습">${x.m}마디</button>`:''}<button class="link" data-pndel="${x.id}" aria-label="지우기">지우기</button></div>`).join('')
     :'<div class="hint">예: "12마디 4번 손가락 높게", "끝까지 활 쓰기". 고친 건 체크해 두면 다음에 다시 열어 봐요.</div>'}
-function pnSave(pid,L){const A=pnAll();if(L.length)A[pid]=L;else delete A[pid];LS.set('pnotes',A)}
+function pnSave(pid,L){const A=pnAll();if(L.length)A[pid]=L;else delete A[pid];LS.set('pnotes',A);try{pcSoon()}catch(e){}}
+let PN_LAST={k:'',t:0};
+function pnRemind(sm,em){if(!piece||settings.pnRemind===false)return;const L=pnList(piece.id).filter(x=>!x.done&&x.m&&x.m-1>=sm&&x.m-1<=em).sort((a,b)=>a.m-b.m);if(!L.length)return;
+  const k=piece.id+':'+sm+'-'+em;if(PN_LAST.k===k&&Date.now()-PN_LAST.t<6e5)return;PN_LAST={k,t:Date.now()};
+  toast('📝 '+L.slice(0,2).map(x=>`${x.m}마디: ${x.t}`).join(' · ')+(L.length>2?` 외 ${L.length-2}개`:''),3800)}
 $('#pnAdd').onclick=()=>{if(!piece)return;const t=$('#pnText').value.trim();if(!t)return;const L=pnList(piece.id);if(L.length>=40){toast('곡마다 40개까지 적을 수 있어요');return}
   const m=Math.round(+$('#pnM').value||0),mx=(measures&&measures.length)||999;L.push({id:'n'+Date.now().toString(36)+Math.random().toString(36).slice(2,5),t:t.slice(0,60),m:m>=1&&m<=mx?m:0,done:false,at:Date.now()});pnSave(piece.id,L);$('#pnText').value='';$('#pnM').value='';pnRender()};
 $('#pnText').addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();$('#pnAdd').click()}});
@@ -6268,8 +6272,9 @@ function pcRender(){const box=$('#pcSum');if(!box)return;if(!piece||!measures.le
   const[sm,em]=getSection(),mname=($$('#modeSeg button').find(b=>b.dataset.mode===mode)||{}).textContent||'';
   $('#pcChips').innerHTML=[`${Math.round((+$('#baseBpm').value||100)*getRatio())} BPM`,`${sm+1}~${em+1}마디`,mname].filter(Boolean).map(x=>`<span>${esc(x)}</span>`).join('');
   const st=mStats[piece.id]||{},n=measures.length;
+  const pnM={};try{pnList(piece.id).filter(x=>!x.done&&x.m).forEach(x=>(pnM[x.m-1]=pnM[x.m-1]||[]).push(x.t))}catch(e){}
   $('#pcMap').innerHTML=measures.map((x,m)=>{const o=st[m];const r=o&&o[0]>=.5?1-o[1]/o[0]:null;
-    return`<button data-pcm="${m}" style="background:${fxVizCol(r)}" title="${m+1}마디 ${r==null?'아직 기록 없음':Math.round(r*100)+'%'}" aria-label="${m+1}마디${r==null?'':' 정확도 '+Math.round(r*100)+'퍼센트'}, 누르면 여기부터 연습"></button>`}).join('');
+    return`<button data-pcm="${m}"${pnM[m]?' class="pn"':''} style="background:${fxVizCol(r)}" title="${m+1}마디 ${r==null?'아직 기록 없음':Math.round(r*100)+'%'}${pnM[m]?' · 메모: '+esc(pnM[m].join(' / ')):''}" aria-label="${m+1}마디${r==null?'':' 정확도 '+Math.round(r*100)+'퍼센트'}, 누르면 여기부터 연습"></button>`}).join('');
   const step=n>16?Math.ceil(n/8):n>8?2:1;$('#pcAxis').innerHTML=measures.map((x,i)=>i%step===0||i===n-1?`<span>${i+1}</span>`:'').join('');
   $$('#pcMap [data-pcm]').forEach(b=>b.onclick=()=>{ensureAudio();const m=+b.dataset.pcm;$('#secStart').value=m+1;$('#secEnd').value=Math.min(n,m+4);onSectionChange();fxEnter(true)});
   const T=takes.filter(t=>t.pid===piece.id).slice(-12);$('#pcBest').textContent=T.length?`최고 ${Math.max(...T.map(t=>t.score))}점`:'';
