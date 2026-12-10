@@ -1,6 +1,6 @@
 // 누크 서비스 워커: 첫 화면을 저장해 두고, 인터넷이 끊겨도 홈이 열리게 해요.
-const CACHE='nook-v1';
-const CORE=['media/practice.jpg','media/work.jpg','media/closet.jpg','media/game.jpg','./','index.html','manifest.webmanifest','icons/icon-192.png','icons/icon-512.png'];
+const CACHE='nook-v2';
+const CORE=['media/w/practice-800.webp','media/w/work-800.webp','./','index.html','manifest.webmanifest','icons/icon-192.png','icons/icon-512.png'];
 self.addEventListener('install',e=>{e.waitUntil(caches.open(CACHE).then(c=>c.addAll(CORE)));self.skipWaiting()});
 self.addEventListener('activate',e=>{e.waitUntil(caches.keys().then(ks=>Promise.all(ks.filter(k=>k!==CACHE).map(k=>caches.delete(k)))));self.clients.claim()});
 self.addEventListener('fetch',e=>{
