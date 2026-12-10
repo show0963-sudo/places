@@ -669,6 +669,8 @@ h3{font-size:17px;margin:30px 4px 12px}
       {g:'metronome', t:'조율 음표 2번 완벽으로 울리기', m:st('metrorun.v1', 'tunerNotes'), n:2},
       {g:'workshop', t:'휴대용 발전기 번개로 적 3번 맞히기', m:st('workshop.v1', 'genHits'), n:3},
       {g:'one-stroke', t:'힌트 썼던 방 1개를 혼자 다시 정리하기', m:st('onestroke.v1', 'relearns'), n:1},
+      {g:'starshard', t:'부채 화살 해골의 화살 1번 피하기', m:st('starshard.save.v1', 'fanbowDodge'), n:1},
+      {g:'string-echo', t:'리코셰 오리의 물수제비 돌 1번 넘기', m:st('stringecho.v1', 'ricDodge'), n:1},
       {g:'string-echo', t:'높은음자리표 자석 2번 밟기', m:st('stringecho.v1', 'clefs'), n:2},
       {g:'one-stroke', t:'예전 방 다시 정리해 별 1번 올리기', m:st('onestroke.v1', 'starUps'), n:1},
       {g:'metronome', t:'깨지는 콤보 켜고 곡 1번 완주하기', m:st('metrorun.v1', 'brittlePasses'), n:1},
@@ -915,6 +917,8 @@ h3{font-size:17px;margin:30px 4px 12px}
       {g:'metronome', t:'조율 음표로 8,000점 모으기', m:st('metrorun.v1', 'tunerPts'), n:8000},
       {g:'workshop', t:'휴대용 발전기 3번 돌리기', m:st('workshop.v1', 'gens'), n:3},
       {g:'one-stroke', t:'힌트 썼던 방 3개를 혼자 다시 정리하기', m:st('onestroke.v1', 'relearns'), n:3},
+      {g:'starshard', t:'부채 화살 해골 5마리 쓰러뜨리기', m:st('starshard.save.v1', 'fanbows'), n:5},
+      {g:'string-echo', t:'리코셰 오리 5마리 쓰러뜨리기', m:st('stringecho.v1', 'ricDucks'), n:5},
       {g:'one-stroke', t:'먼지 다시 쌓인 방 6개 털기', m:st('onestroke.v1', 'dustRooms'), n:6},
       {g:'workshop', t:'어지러운 용수철 인형 4개 쓰러뜨리기', m:st('workshop.v1', 'springDizzyK'), n:4},
       {g:'starshard', t:'불에 타는 피해로 적 20마리 쓰러뜨리기', m:st('starshard.save.v1', 'burnKills'), n:20},
@@ -1240,6 +1244,8 @@ h3{font-size:17px;margin:30px 4px 12px}
   (function(){
     const box = document.getElementById('news'); if(!box) return;
     const NEWS = [
+      {id:505, g:'string-echo', ic:'🦆', t:'새 적: 리코셰 오리', d:'하늘색 오리가 날개를 펴고 ric. 하면 돌을 땅에 세 번 통통 튕겨 보내요. 돌이 낮게 튈 때 뛰어넘으세요. 2·3·4·5번 무대에 나와요.'},
+      {id:504, g:'starshard', ic:'🏹', t:'새 적: 부채 화살 해골', d:'초록 줄 다섯 개를 부채꼴로 그린 뒤 화살 다섯 발을 한꺼번에 쏴요. 줄 사이 틈에 서거나 부채 밖으로 크게 돌아 나가세요. 섬 3·4·5에 나와요.'},
       {id:503, g:'one-stroke', ic:'🎓', t:'새 기록: 이제 혼자서도', d:'힌트를 쓰고 정리했던 방을 나중에 힌트 없이 다시 정리하면 방마다 한 번씩 쌓여요. 3방마다 힌트 +1이에요.'},
       {id:502, g:'workshop', ic:'⚡', t:'새 방 사건: 휴대용 발전기', d:'2층부터 나오는 휴대용 발전기를 돌리면 가장 가까운 적에게 번개가 치고, 3칸 안 다음 적으로 튀며 최대 5마리를 이어 맞혀요.'},
       {id:501, g:'metronome', ic:'🎚️', t:'새 음표: 조율 음표', d:'초록 소리굽쇠 음표를 완벽으로 울리면 바로 앞 16번 판정이 박자에 가까울수록 큰 점수(최대 약 1,400점)를 받아요.'},
