@@ -103,6 +103,8 @@ export const sfx = {
   tick(){ noise(0.04, { vol: 0.12, freq: 3200, q: 4 }); tone(1200, 0.04, { type: 'square', vol: 0.03, at: 0.25 }); noise(0.04, { vol: 0.1, freq: 2600, q: 4, at: 0.25 }); },
   spray(){ noise(0.5, { vol: 0.06, freq: 2400, q: 0.8, slide: -0.3 }); tone(880, 0.25, { type: 'sine', vol: 0.025, at: 0.05 }); },
   upstream(){ noise(1.0, { vol: 0.08, freq: 600, type: 'lowpass', slide: 1.5 }); tone(196, 0.8, { type: 'triangle', vol: 0.04 }); tone(392, 0.8, { type: 'sine', vol: 0.03, at: 0.2 }); },
+  breath(){ noise(1.2, { vol: 0.05, freq: 300, type: 'lowpass', slide: 0.6 }); tone(98, 1.0, { type: 'sine', vol: 0.035 }); },
+  palm(){ noise(0.6, { vol: 0.07, freq: 200, type: 'lowpass', slide: -0.5 }); tone(73, 0.9, { type: 'triangle', vol: 0.05 }); tone(110, 0.6, { type: 'sine', vol: 0.03, at: 0.15 }); },
   belt(){ for(let i = 0; i < 4; i++) noise(0.07, { vol: 0.04, freq: 700 + (i % 2) * 300, q: 2, at: i * 0.09 }); tone(330, 0.2, { type: 'triangle', vol: 0.03 }); },
   stampede(){ tone(220, 0.5, { type: 'sawtooth', vol: 0.04 }); tone(330, 0.6, { type: 'square', vol: 0.025, at: 0.1 }); for(let i = 0; i < 6; i++) noise(0.08, { vol: 0.05, freq: 500, q: 1.5, at: i * 0.08 }); },
   coral(){ tone(660, 0.3, { type: 'sine', vol: 0.04 }); tone(990, 0.4, { type: 'sine', vol: 0.03, at: 0.08 }); noise(0.3, { vol: 0.025, freq: 900, type: 'lowpass' }); },

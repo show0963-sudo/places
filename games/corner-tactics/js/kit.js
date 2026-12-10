@@ -654,6 +654,20 @@ const B = {
     const ls = []; for(const sd of [-1, 1]){ const l = new THREE.Group(); l.position.set(sd * 0.36, 1.12, 0); l.add(mesh(new THREE.CylinderGeometry(0.005, 0.005, 0.14, 3), gd, 0, -0.07, 0)); l.add(mesh(new THREE.SphereGeometry(0.11, 10, 8), lm, 0, -0.24, 0, 0, 0, 0, [1, 1.25, 1])); l.add(mesh(new THREE.CylinderGeometry(0.05, 0.06, 0.03, 8), gd, 0, -0.1, 0)); g.add(l); ls.push(l); }
     g.userData.efx = t => { ls.forEach((l, i) => { l.rotation.z = Math.sin(t * 1.7 + i * 2) * 0.2; }); };
     g.position.set(-0.1, 0.45, -0.45); g.rotation.set(0.1, 0, -0.35); if(k.big) g.scale.setScalar(1.5); return { bone: 'chest', obj: g, glint: true }; },
+  // 이끼 언덕 모자: 거인 등처럼 둥근 이끼 덮인 흙 모자에 조약돌·새싹·작은 버섯
+  mosshat: (k) => { const g = new THREE.Group(); const moss = M(k.c || 0x5a8a3a, { roughness: 0.95 }); const soil = M(k.c2 || 0x6a4a30, { roughness: 0.95 }); const peb = M(0x9a9a8a); const lf = M(0x8ad86a); lf.side = THREE.DoubleSide;
+    g.add(mesh(new THREE.CylinderGeometry(0.78, 0.82, 0.14, 14), soil, 0, 0.68, 0)); g.add(mesh(new THREE.SphereGeometry(0.76, 14, 9, 0, Math.PI * 2, 0, Math.PI / 2), moss, 0, 0.72, 0, 0, 0, 0, [1, 0.62, 1]));
+    for(const [x, z, sc] of [[0.42, 0.3, 0.1], [-0.38, 0.36, 0.08], [0.1, -0.5, 0.11], [-0.5, -0.2, 0.07]]) g.add(mesh(new THREE.DodecahedronGeometry(sc, 0), peb, x, 0.82, z));
+    for(const [x, z, r] of [[0.12, 0.05, 0.3], [-0.16, -0.1, -0.4]]){ g.add(mesh(new THREE.CylinderGeometry(0.025, 0.03, 0.26, 5), moss, x, 1.26, z, 0, 0, r)); for(const sd of [-1, 1]) g.add(mesh(new THREE.SphereGeometry(0.12, 7, 5), lf, x + sd * 0.11 + Math.sin(r) * -0.1, 1.38, z, 0, 0, sd * 0.6, [1, 0.25, 0.6])); }
+    const cap = M(0xd85a4a); g.add(mesh(new THREE.CylinderGeometry(0.03, 0.04, 0.12, 6), M(0xf4ead8), -0.46, 0.98, 0.18)); g.add(mesh(new THREE.SphereGeometry(0.1, 8, 5, 0, Math.PI * 2, 0, Math.PI / 2), cap, -0.46, 1.03, 0.18));
+    if(k.lift) g.position.y = 0.2; g.scale.setScalar(k.big ? 1.15 : k.small ? 0.78 : 0.88); return { bone: 'head', obj: g }; },
+  // 거인 조약돌 등짐: 등에 멘 이끼 바위, 바위 틈에서 어린 나무가 자라요
+  stonepack: (k) => { const g = new THREE.Group(); const rk = M(k.c || 0x8a8a7a, { roughness: 0.95 }); const moss = M(k.c2 || 0x5a9a3a, { roughness: 0.95 }); const strap = M(0x5a3a22);
+    const rock = mesh(new THREE.DodecahedronGeometry(0.34, 0), rk, 0, 0.05, 0, 0.3, 0.4, 0, [1, 0.85, 0.75]); g.add(rock); g.add(mesh(new THREE.SphereGeometry(0.3, 10, 6, 0, Math.PI * 2, 0, Math.PI / 2.4), moss, 0, 0.16, 0, 0, 0, 0, [1.05, 0.55, 0.85]));
+    for(const sd of [-1, 1]) g.add(mesh(new THREE.BoxGeometry(0.06, 0.62, 0.05), strap, sd * 0.2, 0.05, 0.2));
+    const tree = new THREE.Group(); tree.add(mesh(new THREE.CylinderGeometry(0.025, 0.035, 0.4, 5), strap, 0, 0.2, 0)); for(const [y, r] of [[0.42, 0.16], [0.56, 0.12]]) tree.add(mesh(new THREE.IcosahedronGeometry(r, 0), M(0x6ac04a), 0, y, 0)); tree.position.set(0.1, 0.3, -0.02); g.add(tree);
+    g.userData.efx = t => { tree.rotation.z = Math.sin(t * 1.3) * 0.08; };
+    g.position.set(0, 0.1, -0.46); if(k.big) g.scale.setScalar(1.45); return { bone: 'chest', obj: g, glint: true }; },
 };
 
 // 영웅 고유 모자·관이 있는지: 있으면 머리 장비 겉모습은 숨겨 개성을 지켜요(능력치는 그대로)
