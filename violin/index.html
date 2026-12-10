@@ -599,6 +599,7 @@ body:not(.inst-piano) .fx-piano{display:none}body:not(.inst-fret) .fx-fret{displ
 #ksAns{grid-template-columns:repeat(2,1fr)}.sk-wrap{display:flex;gap:14px;align-items:center;flex-wrap:wrap}.sk-svg{width:200px;height:200px;flex:none;color:var(--txt,#1c1c1e);margin:0 auto}.sk-svg text{font-size:10px;fill:currentColor}
 .sk-list{flex:1;min-width:200px;display:grid;gap:5px}.sk-row{display:grid;grid-template-columns:86px 1fr 34px;gap:8px;align-items:center;font-size:13px;background:none;border:0;padding:3px 0;color:inherit;text-align:left;cursor:pointer}
 .sk-row i{display:block;height:7px;border-radius:4px;background:var(--line);position:relative;overflow:hidden}.sk-row i b{position:absolute;left:0;top:0;bottom:0;border-radius:4px;background:var(--accent,#007AFF)}.sk-row em{font-style:normal;text-align:right;font-variant-numeric:tabular-nums;color:var(--txt-2,#8e8e93)}
+.sk-grow{margin-top:8px;padding:9px 12px;border-radius:14px;background:rgba(120,120,128,.08);display:flex;gap:10px;align-items:center;flex-wrap:wrap}.sk-grow span{flex:1;min-width:160px;font-size:13px;color:var(--txt-2)}.sk-grow b{color:var(--ok,#34C759);font-weight:700}
 .sk-rec{margin-top:10px;padding:10px 12px;border-radius:14px;background:rgba(0,122,255,.12);display:flex;gap:10px;align-items:center;flex-wrap:wrap}.sk-rec span{flex:1;min-width:160px;font-size:13px}
 .sk-flash{box-shadow:0 0 0 3px rgba(0,122,255,.55)!important;transition:box-shadow .3s}.pm-target{text-align:center;margin:8px 0}.pm-target b{display:block;font-size:44px;line-height:1.1}.pm-target small{color:var(--txt-2,#8e8e93)}
 .pm-meter{position:relative;height:16px;border-radius:8px;background:var(--line);margin:8px 6px}.pm-zone{position:absolute;left:29.2%;width:41.6%;top:0;bottom:0;background:rgba(52,199,89,.28);border-radius:8px}
@@ -5072,8 +5073,27 @@ function skShow(){const box=$('#skCard');if(!box)return;const tech=settings.skVi
     <div class="sk-view" role="tablist"><button role="tab" data-skv="base" class="${tech||earV?'':'on'}" aria-selected="${!tech&&!earV}">기초 실력</button><button role="tab" data-skv="tech" class="${tech?'on':''}" aria-selected="${tech}">소리·기술</button><button role="tab" data-skv="ear" class="${earV?'on':''}" aria-selected="${earV}">듣기</button></div>
     <div class="sk-wrap"><svg class="sk-svg" viewBox="-22 0 244 200" role="img" aria-label="기초 실력 레이더">${g}<polygon points="${poly}" fill="rgba(0,122,255,.28)" stroke="#007AFF" stroke-width="2"/>${L.map((x,i)=>{const[a,b]=pt(i,R*(x.v||0)/100);return x.v!=null?`<circle cx="${a.toFixed(1)}" cy="${b.toFixed(1)}" r="3" fill="#007AFF"/>`:''}).join('')}</svg>
     <div class="sk-list">${L.map((x,i)=>`<button class="sk-row" data-sk="${i}"><span>${x.n}</span><i><b style="width:${x.v||0}%"></b></i><em>${x.v==null?'–':x.v}</em></button>`).join('')}</div></div>
-    <div class="sk-rec"><span>오늘은 <b>${rec.n}</b> 어때요? ${rec.v==null?'아직 한 번도 안 해 봤어요.':rec===L.reduce((m,x)=>x.v!=null&&x.v<(m.v??101)?x:m,{})?`가장 낮은 칸(${rec.v}점)이에요.`:''}${days!=null&&days>=3?` ${days}일 전에 마지막으로 했어요.`:''}</span><button class="primary" id="skGo">하러 가기</button></div>`;
-  $$('[data-sk]',box).forEach(b=>b.onclick=()=>skGo(L[+b.dataset.sk]));$$('[data-skv]',box).forEach(b=>b.onclick=()=>{settings.skView=b.dataset.skv;saveSettings();skShow()});$('#skGo',box).onclick=()=>skGo(rec);try{d3Show()}catch(e){}}
+    <div class="sk-rec"><span>오늘은 <b>${rec.n}</b> 어때요? ${rec.v==null?'아직 한 번도 안 해 봤어요.':rec===L.reduce((m,x)=>x.v!=null&&x.v<(m.v??101)?x:m,{})?`가장 낮은 칸(${rec.v}점)이에요.`:''}${days!=null&&days>=3?` ${days}일 전에 마지막으로 했어요.`:''}</span><button class="primary" id="skGo">하러 가기</button></div>${skGrowHtml(L)}`;
+  $$('[data-sk]',box).forEach(b=>b.onclick=()=>skGo(L[+b.dataset.sk]));const si=$('#skImg',box);si&&(si.onclick=()=>skShare(L,tech?'소리·기술 지도':earV?'듣기·받아쓰기 지도':'기초 실력 지도'));$$('[data-skv]',box).forEach(b=>b.onclick=()=>{settings.skView=b.dataset.skv;saveSettings();skShow()});$('#skGo',box).onclick=()=>skGo(rec);try{d3Show()}catch(e){}}
+/* ---------- 실력 성장: 주마다(월요일 기준) 모든 실력 칸 점수를 vp.skSnap {월요일:{k:점수}}에 모아 두고 4주 전과 비교, 이미지로 저장 ---------- */
+function skMon(d=new Date()){const x=new Date(d);x.setHours(0,0,0,0);x.setDate(x.getDate()-((x.getDay()+6)%7));return todayKey(x)}
+function skNow(){const o={};[...SK,...SK_TECH,...SK_EAR].forEach(x=>{if(o[x.k]!=null)return;try{const v=x.f();if(v!=null)o[x.k]=v}catch(e){}});return o}
+function skSnapSave(){const s=LS.get('skSnap',{}),wk=skMon(),now=skNow();if(!Object.keys(now).length)return s;if(JSON.stringify(s[wk]||{})!==JSON.stringify(now)){s[wk]=now;const ks=Object.keys(s).sort();ks.slice(0,Math.max(0,ks.length-26)).forEach(k=>delete s[k]);LS.set('skSnap',s)}return s}
+function skBase(s){const ks=Object.keys(s).sort(),cur=skMon(),d28=new Date();d28.setDate(d28.getDate()-28);const lim=skMon(d28);let b=ks.filter(k=>k<=lim).pop();if(!b){const d7=new Date();d7.setDate(d7.getDate()-7);b=ks.filter(k=>k<=skMon(d7)&&k<cur)[0]}return b||null}
+function skGrowth(L){const s=skSnapSave(),b=skBase(s);if(!b)return {b:null,ups:[],s};const old=s[b],ups=L.filter(x=>x.v!=null).map(x=>({n:x.n,k:x.k,from:old[x.k],to:x.v})).filter(x=>x.from==null||x.to>x.from).map(x=>({...x,d:x.from==null?null:x.to-x.from}));
+  ups.sort((a,c)=>(c.d??-1)-(a.d??-1));return {b,ups,s}}
+function skGrowHtml(L){const G=skGrowth(L),days=G.b?Math.round((new Date(skMon())-new Date(G.b+'T00:00'))/864e5):0,up=G.ups.filter(x=>x.d>0).slice(0,3),nw=G.ups.filter(x=>x.d==null).length;
+  const txt=!G.b?'매주 점수를 모아 두었다가, 몇 주 지나면 얼마나 늘었는지 보여 줘요.':up.length||nw?`${days>=28?Math.round(days/7)+'주':days+'일'} 전보다 ${up.map(x=>`<b>${x.n} +${x.d}</b>`).join(' · ')}${nw?`${up.length?' · ':''}새로 해 본 것 ${nw}가지`:''}`:`${Math.round(days/7)||1}주 전과 점수가 같아요. 가장 낮은 칸부터 한 번 해 보세요.`;
+  return `<div class="sk-grow"><span>${txt}</span><button id="skImg">이미지로 저장</button></div>`}
+async function skShare(L,title){if(!window.NookShare)return toast('잠시 뒤 다시 눌러 주세요');const b=$('#skImg');b&&(b.disabled=true);
+  try{const G=skGrowth(L),done=L.filter(x=>x.v!=null),avg=done.length?Math.round(done.reduce((a,x)=>a+x.v,0)/done.length):0,old=G.b?G.s[G.b]:null;
+    const oAvg=old?(()=>{const v=done.map(x=>old[x.k]).filter(x=>x!=null);return v.length?Math.round(v.reduce((a,x)=>a+x,0)/v.length):null})():null;
+    const top=[...done].sort((a,c)=>c.v-a.v)[0],gu=G.ups.filter(x=>x.d>0);
+    const stats=[['평균 점수',avg+'점',oAvg!=null&&avg!==oAvg?`${avg>oAvg?'+':''}${avg-oAvg}점 · ${G.b.slice(5).replace('-','/')} 대비`:''],['해 본 연습',`${done.length}/${L.length}`,''],['가장 강한',top?top.n:'-',top?top.v+'점':''],['가장 많이 는',gu[0]?gu[0].n:'-',gu[0]?'+'+gu[0].d+'점':'']];
+    const rows=(gu.length?gu.slice(0,3).map(x=>[x.n,`${x.from}점 → ${x.to}점`,'+'+x.d]):[...done].sort((a,c)=>c.v-a.v).slice(0,3).map(x=>[x.n,x.v+'점','']));
+    const wk=Object.keys(G.s).sort().slice(-6),bars=wk.map(k=>{const v=done.map(x=>G.s[k][x.k]).filter(x=>x!=null);return [k.slice(5).replace('-','/'),v.length?Math.round(v.reduce((a,x)=>a+x,0)/v.length):0]});
+    const now=new Date(),r=await NookShare.save({room:'연습실',title:'내 '+title,sub:`${now.getFullYear()}년 ${now.getMonth()+1}월 ${now.getDate()}일 · ${curInst().name}`,file:`skills-${todayKey()}`,stats,rowsTitle:gu.length?'최근 많이 는 기술':'잘하는 기술',rows,barsTitle:'주별 평균 점수',bars:bars.length>1?bars:[]});
+    toast(r==='shared'?'공유했어요':r==='cancel'?'공유를 멈췄어요':'이미지를 저장했어요')}catch(e){toast('이미지를 만들지 못했어요')}finally{b&&(b.disabled=false)}}
 const VP_BADGES=[
   {id:'first',g:'1',n:'첫 채점',d:'채점 연주 한 판',ok:()=>takes.length>0},
   {id:'t50',g:'50',n:'50판',d:'채점 연주 50판',ok:()=>takes.length>=50,p:()=>[takes.length,50]},
