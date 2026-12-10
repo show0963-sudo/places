@@ -649,7 +649,7 @@ function win(){
     const after = totalStars();
     for(const w of WORLDS) if(w.need > beforeTotal && w.need <= after) unlockedNow.push(`새 방이 열렸어요: ${w.name}`);
     for(const k of SKINS) if(k.need > beforeTotal && k.need <= after) unlockedNow.push(`새 로봇 꾸미기가 열렸어요: ${k.name}`);
-    for(const t of TRAILS) if(t.need > beforeTotal && t.need <= after) unlockedNow.push(`새 청소 자국이 열렸어요: ${t.name}`);
+    for(const t of TRAILS) if(!t.req && t.need > beforeTotal && t.need <= after) unlockedNow.push(`새 청소 자국이 열렸어요: ${t.name}`);
     // 깔끔 연속: 별 셋으로 이어서 풀면 늘어요. 5번마다 힌트 +1
     if(stars === 3){ save.pStreak = (save.pStreak || 0) + 1; save.stats.bestStreak = Math.max(save.stats.bestStreak || 0, save.pStreak); if(save.pStreak % 5 === 0){ save.hints++; unlockedNow.push(`깔끔 연속 ${save.pStreak}번! 힌트 +1`); } if(save.pStreak >= 5) grant('streak5'); if(save.pStreak >= 15) grant('streak15'); }
     else { streakLost = save.pStreak || 0; save.pStreak = 0; }
@@ -841,6 +841,8 @@ const ACH = [
   {id:'trail', name:'반짝이는 발자국', desc:'청소 자국을 새 것으로 바꿔 보기'},
   {id:'reqSkin', name:'도전 로봇', desc:'배지를 모아 도전 로봇 하나 열기'},
   {id:'reqSkinWear', name:'자랑스러운 옷', desc:'도전 로봇을 입혀 보기'},
+  {id:'reqTrail', name:'도전 청소 자국', desc:'배지를 모아 도전 청소 자국 하나 열기'},
+  {id:'reqTrailWear', name:'반짝이는 자랑', desc:'도전 청소 자국으로 바꿔 보기'},
   {id:'skinAll', name:'옷장 가득', desc:'로봇 꾸미기 일곱 가지를 모두 입어 보기'},
   {id:'gate50', name:'문턱 넘기', desc:'문턱 50번 넘기'},
   {id:'all', name:'완벽한 집', desc:'모든 퍼즐 별 3개'},
@@ -1258,19 +1260,23 @@ const SKINS = [
   {id:'lamp', name:'손전등 로봇', need:0, req:{stat:'darkRooms', n:6, t:'🔦 불 끄고 정리 6방'}, b:['#FFF8E1', '#FFE08A'], a:'#B07A00', x:'lamp'}
 ];
 const skinOpen = k => k.req ? (save.stats[k.req.stat] || 0) >= k.req.n : totalStars() >= k.need; // 도전 로봇은 별 대신 배지 수로 열려요
-function checkSkinReq(){ save.skinNote = save.skinNote || {}; for(const k of SKINS) if(k.req && skinOpen(k) && !save.skinNote[k.id]){ save.skinNote[k.id] = 1; unlockedNow.push(`새 도전 로봇이 열렸어요: ${k.name}`); save.stats.reqSkins = SKINS.filter(q => q.req && skinOpen(q)).length; grant('reqSkin'); } }
+function checkSkinReq(){ save.skinNote = save.skinNote || {}; for(const k of SKINS) if(k.req && skinOpen(k) && !save.skinNote[k.id]){ save.skinNote[k.id] = 1; unlockedNow.push(`새 도전 로봇이 열렸어요: ${k.name}`); save.stats.reqSkins = SKINS.filter(q => q.req && skinOpen(q)).length; grant('reqSkin'); }
+  for(const t of TRAILS) if(t.req && trailOpen(t) && !save.skinNote['t_' + t.id]){ save.skinNote['t_' + t.id] = 1; unlockedNow.push(`새 도전 청소 자국이 열렸어요: ${t.name}`); save.stats.reqTrails = TRAILS.filter(q => q.req && trailOpen(q)).length; grant('reqTrail'); } }
 const TRAILS = [
   {id:'blue', name:'파란 물자국', need:0, c:'#007AFF', g:'0,122,255'},
   {id:'mint', name:'민트 비눗물', need:40, c:'#16A87A', g:'22,168,122'},
   {id:'petal', name:'벚꽃 자국', need:90, c:'#FF6FA3', g:'255,111,163'},
   {id:'rainbow', name:'무지개 자국', need:170, c:'#8E6BFF', g:'142,107,255', rainbow:true},
-  {id:'gold', name:'별가루 자국', need:240, c:'#E8A800', g:'232,168,0', spark:true}
+  {id:'gold', name:'별가루 자국', need:240, c:'#E8A800', g:'232,168,0', spark:true},
+  {id:'pencil', name:'반듯한 연필선', need:0, req:{stat:'straightRooms', n:10, t:'↱ 곧은 길 10방'}, c:'#5A6372', g:'90,99,114'},
+  {id:'crown', name:'왕관 금박', need:0, req:{stat:'masterRooms', n:3, t:'👑 완벽 정리 3방'}, c:'#C9A227', g:'201,162,39', spark:true}
 ];
-const curTrail = () => TRAILS.find(t => t.id === save.trail && totalStars() >= t.need) || TRAILS[0];
+const trailOpen = t => t.req ? (save.stats[t.req.stat] || 0) >= t.req.n : totalStars() >= t.need;
+const curTrail = () => TRAILS.find(t => t.id === save.trail && trailOpen(t)) || TRAILS[0];
 function renderTrails(){
   const ts = totalStars(), cur = curTrail().id;
-  $('trailRow').innerHTML = TRAILS.map(t => `<button class="trail${cur === t.id ? ' on' : ''}${ts < t.need ? ' locked' : ''}" data-t="${t.id}"><i style="background:${t.rainbow ? 'linear-gradient(90deg,#FF5A5F,#FFB800,#34C759,#007AFF,#8E6BFF)' : t.spark ? 'linear-gradient(90deg,#E8A800,#FFF3B0,#E8A800)' : t.c}"></i><b>${t.name}</b><span>${ts < t.need ? '별 ' + t.need + '개' : cur === t.id ? '쓰는 중' : '고르기'}</span></button>`).join('');
-  [...$('trailRow').children].forEach((el, i) => { const t = TRAILS[i]; el.onclick = () => { if(ts < t.need){ sfx('bump'); return; } save.trail = t.id; if(t.id !== 'blue') grant('trail'); persist(); sfx('star'); renderTrails(); }; });
+  $('trailRow').innerHTML = TRAILS.map(t => `<button class="trail${cur === t.id ? ' on' : ''}${!trailOpen(t) ? ' locked' : ''}" data-t="${t.id}"><i style="background:${t.rainbow ? 'linear-gradient(90deg,#FF5A5F,#FFB800,#34C759,#007AFF,#8E6BFF)' : t.spark ? 'linear-gradient(90deg,#E8A800,#FFF3B0,#E8A800)' : t.c}"></i><b>${t.name}</b><span>${!trailOpen(t) ? (t.req ? `${t.req.t} (${Math.min(save.stats[t.req.stat] || 0, t.req.n)}/${t.req.n})` : '별 ' + t.need + '개') : cur === t.id ? '쓰는 중' : '고르기'}</span></button>`).join('');
+  [...$('trailRow').children].forEach((el, i) => { const t = TRAILS[i]; el.onclick = () => { if(!trailOpen(t)){ sfx('bump'); return; } save.trail = t.id; if(t.id !== 'blue') grant('trail'); if(t.req) grant('reqTrailWear'); persist(); sfx('star'); renderTrails(); }; });
 }
 let skinPreview = null;
 const curSkin = () => SKINS.find(k => k.id === (skinPreview || save.skin)) || SKINS[0];

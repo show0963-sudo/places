@@ -525,6 +525,11 @@ body:not(.inst-piano) .fx-piano{display:none}body:not(.inst-fret) .fx-fret{displ
 
 /* 누크 OS 안 창: 꾸미기 단추는 OS 위 막대에 있어요 */
 .nook-embed #decorBtn{display:none!important}
+.ear-play{margin:4px 0 10px;padding:14px;border:1px solid var(--line);border-radius:16px;background:var(--bg)}
+.ear-q{display:flex;justify-content:space-between;align-items:baseline}.ear-q b{font-size:22px}
+.ear-dots{display:flex;gap:14px;justify-content:center;margin:10px 0 12px}.ear-dots i{width:16px;height:16px;border-radius:50%;background:var(--line);transition:transform .15s,background .15s}
+.ear-dots i.on{background:var(--accent,#007AFF);transform:scale(1.35)}
+.ear-btns{display:grid;grid-template-columns:1fr auto 1fr;gap:8px}.ear-btns button{min-height:48px}.ear-ans{font-weight:700}.ear-ans.ok{background:rgba(52,199,89,.2)!important}.ear-ans.no{background:rgba(255,59,48,.18)!important}
 </style>
 <link rel="stylesheet" href="../shared/nook-glass.css">
 </head>
@@ -732,6 +737,17 @@ body:not(.inst-piano) .fx-piano{display:none}body:not(.inst-fret) .fx-fret{displ
     <canvas id="ltCanvas" style="width:100%;height:140px;display:block;margin-top:10px;background:var(--bg);border:1px solid var(--line);border-radius:12px"></canvas>
     <div class="tiles" id="ltStats" style="margin-top:10px"></div>
     <div class="list" id="ltHist" style="margin-top:8px"></div>
+  </div>
+  <div class="card" style="margin-top:12px" id="earCard">
+    <h2>귀 훈련 · 음정 구별</h2>
+    <p class="hint" data-help="두 음을 차례로 들려줘요. 두 번째 음이 높은지 낮은지 고르면, 맞힐수록 차이를 줄여 내 귀가 몇 센트(¢)까지 구별하는지 재요. 이어폰을 끼면 더 정확해요.">두 번째 음이 높은지 낮은지 골라요. 맞힐수록 차이가 작아져요.</p>
+    <div class="ear-play" id="earPlay" hidden>
+      <div class="ear-q"><span id="earN">1 / 24</span><b id="earC">40¢</b></div>
+      <div class="ear-dots" id="earDots" aria-hidden="true"><i></i><i></i></div>
+      <div class="ear-btns"><button id="earLow" class="ear-ans">▼ 낮아요</button><button id="earAgain" title="두 음을 다시 들어요" aria-label="다시 듣기">↻</button><button id="earHigh" class="ear-ans">▲ 높아요</button></div>
+    </div>
+    <div class="row"><button id="earBtn" class="primary">귀 훈련 시작</button><span id="earInfo" class="hint"></span></div>
+    <div class="tiles" id="earStats" style="margin-top:10px"></div>
   </div>
 </section>
 
@@ -2358,6 +2374,37 @@ function renderCalDay(){const box=$('#calDay');if(!box)return;const k=calSel,[y,
   let tm=null;$('#calNote').oninput=e=>{clearTimeout(tm);tm=setTimeout(()=>{const v=e.target.value.trim();if(v)NOTES[k]=v;else delete NOTES[k];LS.set('notes',NOTES);const c=$(`[data-cd="${k}"]`);if(c)c.classList.toggle('nt',!!v)},400)}}
 /* ---------- 배지: shared/nook-badges.js, 받은 날은 vp.badges ---------- */
 const vDays=()=>Object.values(practiceLog).filter(x=>x>=60).length,vMin=()=>Math.round(Object.values(practiceLog).reduce((a,b)=>a+b,0)/60),vBest=()=>takes.reduce((a,t)=>Math.max(a,t.score||0),0),vPieces=()=>new Set(takes.map(t=>t.pid)).size;
+/* ---------- 귀 훈련: 음정 구별(2번 맞히면 줄이고 틀리면 늘리는 계단식) ---------- */
+const EAR={on:false,n:0,max:24,c:40,ok:0,rev:[],dir:0,q:null,lock:false};
+const earLevel=c=>c<=5?'프로 수준':c<=10?'아주 좋아요':c<=20?'좋은 귀예요':'연습하면 금방 늘어요';
+function earTone(f,t0,dur){const a=ensureAudio(),g=a.createGain(),lp=a.createBiquadFilter();lp.type='lowpass';lp.frequency.value=2600;lp.Q.value=.7;
+  const o1=a.createOscillator(),o2=a.createOscillator();o1.type='sawtooth';o2.type='triangle';o1.frequency.value=f;o2.frequency.value=f;
+  const g2=a.createGain();g2.gain.value=.6;o1.connect(lp);o2.connect(g2);g2.connect(lp);lp.connect(g);g.connect(a.destination);
+  g.gain.setValueAtTime(0,t0);g.gain.linearRampToValueAtTime(.16,t0+.06);g.gain.setValueAtTime(.16,t0+dur-.12);g.gain.linearRampToValueAtTime(0,t0+dur);
+  [o1,o2].forEach(o=>{o.start(t0);o.stop(t0+dur+.02)})}
+function earPlayQ(){const q=EAR.q;if(!q)return;const a=ensureAudio(),t=a.currentTime+.08,f0=settings.aRef*Math.pow(2,(q.m-69)/12),f1=f0*Math.pow(2,q.sign*EAR.c/1200);
+  earTone(f0,t,.75);earTone(f1,t+1.0,.75);const d=document.querySelectorAll('#earDots i');d.forEach(x=>x.className='');
+  setTimeout(()=>d[0]&&d[0].classList.add('on'),80);setTimeout(()=>{d[0]&&d[0].classList.remove('on');d[1]&&d[1].classList.add('on')},1080);setTimeout(()=>d[1]&&d[1].classList.remove('on'),1830);
+  EAR.lock=true;setTimeout(()=>{EAR.lock=false},1500)}
+function earNext(){EAR.n++;if(EAR.n>EAR.max||EAR.rev.length>=8)return earEnd();EAR.q={m:55+Math.floor(Math.random()*22),sign:Math.random()<.5?-1:1};
+  $('#earN').textContent=`${EAR.n} / ${EAR.max}`;$('#earC').textContent=`${+EAR.c.toFixed(1)}¢`;earPlayQ()}
+function earAnswer(sign){if(!EAR.on||EAR.lock||!EAR.q)return;const right=sign===EAR.q.sign,b=$(sign>0?'#earHigh':'#earLow');b.classList.add(right?'ok':'no');setTimeout(()=>b.classList.remove('ok','no'),420);
+  let d=0;if(right){EAR.ok++;if(EAR.ok>=2){EAR.ok=0;d=-1}}else{EAR.ok=0;d=1}
+  if(d){if(EAR.dir&&d!==EAR.dir)EAR.rev.push(EAR.c);EAR.dir=d;EAR.c=d<0?Math.max(1,EAR.c*.7):Math.min(100,EAR.c*1.5)}
+  $('#earInfo').textContent=right?'맞았어요':'아쉬워요, 반대였어요';EAR.q=null;setTimeout(earNext,550)}
+function earEnd(){EAR.on=false;$('#earPlay').hidden=true;$('#earBtn').textContent='다시 하기';
+  const r=EAR.rev.slice(-6),c=Math.round((r.length>=2?r.reduce((a,x)=>a+x,0)/r.length:EAR.c)*2)/2;
+  const h=LS.get('ear',{best:0,hist:[]}),tk=todayKey(new Date()),first=!h.hist.some(x=>todayKey(new Date(x.t))===tk),better=!h.best||c<h.best;
+  h.hist=[{t:Date.now(),c},...h.hist].slice(0,20);if(better)h.best=c;LS.set('ear',h);
+  const pts=first?nookAddPoints(5):0;$('#earInfo').textContent=`${c}¢ 차이까지 구별해요 · ${earLevel(c)}${better&&h.hist.length>1?' · 새 기록!':''}${pts?' · 누크 포인트 +5':''}`;earShow();vpBadges()}
+function earShow(){const h=LS.get('ear',{best:0,hist:[]});if(!h.hist.length){$('#earStats').innerHTML='';return}
+  const last=h.hist[0],spark=h.hist.slice(0,8).reverse();
+  $('#earStats').innerHTML=`<div class="tile"><b>${last.c}¢</b><span>지난 결과 · ${earLevel(last.c)}</span></div><div class="tile"><b>${h.best}¢</b><span>내 최고(작을수록 좋아요)</span></div><div class="tile"><b>${h.hist.length}번</b><span>${spark.map(x=>x.c).join(' → ')}</span></div>`}
+$('#earBtn').onclick=()=>{if(EAR.on){EAR.on=false;$('#earPlay').hidden=true;$('#earBtn').textContent='귀 훈련 시작';$('#earInfo').textContent='';return}
+  ensureAudio();Object.assign(EAR,{on:true,n:0,c:40,ok:0,rev:[],dir:0,q:null,lock:false});$('#earPlay').hidden=false;$('#earBtn').textContent='■ 그만하기';$('#earInfo').textContent='두 번째 음이 높은지 낮은지 골라요';earNext()};
+$('#earLow').onclick=()=>earAnswer(-1);$('#earHigh').onclick=()=>earAnswer(1);$('#earAgain').onclick=()=>{if(EAR.on&&EAR.q)earPlayQ()};
+document.addEventListener('keydown',e=>{if(!EAR.on||/INPUT|SELECT|TEXTAREA/.test(document.activeElement?.tagName||''))return;if(e.key==='ArrowUp'){e.preventDefault();earAnswer(1)}else if(e.key==='ArrowDown'){e.preventDefault();earAnswer(-1)}});
+earShow();
 const VP_BADGES=[
   {id:'first',g:'1',n:'첫 채점',d:'채점 연주 한 판',ok:()=>takes.length>0},
   {id:'t50',g:'50',n:'50판',d:'채점 연주 50판',ok:()=>takes.length>=50,p:()=>[takes.length,50]},
@@ -2376,6 +2423,7 @@ const VP_BADGES=[
   {id:'goal4',g:'목',n:'한 달 완주',d:'주간 목표 4주 완주',ok:()=>LS.get('wgWeeks',0)>=4,p:()=>[LS.get('wgWeeks',0),4]},
   {id:'note',g:'메',n:'연습 일지',d:'메모 남긴 날 5일',ok:()=>Object.keys(LS.get('notes',{})).length>=5,p:()=>[Object.keys(LS.get('notes',{})).length,5]},
   {id:'rep1',g:'완',n:'첫 완성곡',d:'원템포 90점·마디 90% 넘긴 곡',ok:()=>LS.get('repDone',0)>=1},
+  {id:'ear10',g:'귀',n:'예민한 귀',d:'귀 훈련 10¢ 이하',ok:()=>{const b=LS.get('ear',{}).best;return b>0&&b<=10}},
   {id:'lgup',g:'↑',n:'승급',d:'연습 리그에서 한 단계 올라가요',ok:()=>(plState().hist||[]).some(h=>h.move>0)}
 ];
 function vpBadges(){if(!window.NookBadges)return;const f=NookBadges.check('vp.badges',VP_BADGES);if(f.length)toast(f.length>1?`배지 ${f.length}개를 받았어요: ${f.map(b=>b.n).join(', ')}`:`배지를 받았어요: ${f[0].n}`,3500);const b=$('#nbBody');if(b)b.innerHTML=NookBadges.html('vp.badges',VP_BADGES)}

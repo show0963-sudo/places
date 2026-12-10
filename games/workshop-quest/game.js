@@ -98,6 +98,7 @@ const CHARMS = {
   gear:   {name:'톱니 리듬', desc:'적을 쓰러뜨릴 때마다 톱니가 한 칸 돌아 피해 +20%(최대 3칸). 4턴 동안 못 쓰러뜨리면 멈춰요', col:'#C9A227'},
   batt:   {name:'보조 배터리', desc:'한 턴 쉴 때마다 1칸 충전(최대 3칸). 다음 공격이 칸마다 +50% 세게 들어가요', col:'#2FB86A'},
   level:  {name:'수평계', desc:'체력이 꽉 차 있으면 피해 +35%. 다치지 않고 싸우는 장인을 위한 부적', col:'#2FB86E'},
+  tape:   {name:'노란 줄자', desc:'같은 적을 이어서 때릴수록 한 번에 +15%씩 세져요(최대 +60%). 다른 적을 때리면 처음부터', col:'#F5B800'},
   alarm:  {name:'빨간 비상등', desc:'체력이 1/3 이하면 비상등이 켜져 피해 +60%. 켜진 채 쓰러뜨리면 체력 3 회복', col:'#E0352B'},
 };
 function revealCompass(){
@@ -107,6 +108,7 @@ function revealCompass(){
   fx.push({ring:true, x:run.x + .5, y:run.y + .5, t:.5, max:.5, c:CHARMS.compass.col});
 }
 const charmIs = id => run && run.charm === id;
+const TAPE_K = .15, TAPE_MAX = 4; // 노란 줄자: 같은 적 연속 타격
 const ALARM_K = 1.6; const alarmOn = () => charmIs('alarm') && run.hp > 0 && run.hp <= maxHp() / 3; // 빨간 비상등: 체력 1/3 이하면 켜져요
 const USABLES = {
   band:  {name:'반창고', desc:'체력을 12 회복해요'},
@@ -176,6 +178,8 @@ const ACH = [
   {id:'drill2', name:'한 줄 꿰뚫기', desc:'전동 드릴 한 번에 앞뒤 두 적을 함께 쓰러뜨려요'},
   {id:'gear15', name:'맞물린 톱니', desc:'톱니 리듬이 3칸 다 돈 채로 적을 15번 더 쓰러뜨려요'},
   {id:'slam15', name:'코너로 몰아붙이기', desc:'권투 장갑으로 적을 벽에 15번 쾅 부딪혀요'},
+  {id:'tape30', name:'눈금 읽기', desc:'노란 줄자로 이어 때린 공격을 누적 30번 해요'},
+  {id:'tapeMax', name:'끝까지 잰 줄자', desc:'노란 줄자를 +60%까지 늘린 일격으로 적을 쓰러뜨려요'},
   {id:'charmAll', name:'부적 상자 완성', desc:'부적 여덟 가지를 모두 차 봐요'},
   {id:'thorn10', name:'따끔한 손님', desc:'압정 팔찌로 적을 누적 10마리 쓰러뜨려요'},
   {id:'plaster3', name:'한 번만 더', desc:'반창고 뭉치로 쓰러질 뻔한 순간을 누적 3번 버텨요'},
@@ -498,6 +502,8 @@ function attack(f, mult = 1, pierce = false){
   if(charmIs('gear') && run.gearN > 0) dmg = Math.round(dmg * (1 + GEAR_K * run.gearN));
   let battFull = false; if(charmIs('batt') && run.batN > 0 && !attack.extra){ battFull = run.batN >= BATT_MAX; dmg = Math.round(dmg * (1 + BATT_K * run.batN)); texts.push({x:f.x + .5, y:f.y - .45, v:battFull ? '완충 방전!' : '방전 ×' + run.batN, t:.8, c:CHARMS.batt.col}); fx.push({ring:true, x:f.x + .5, y:f.y + .5, t:.3, max:.3, c:CHARMS.batt.col}); run.batN = 0; save.stats.battHits = (save.stats.battHits || 0) + 1; if(save.stats.battHits >= 20) grant('batt20'); }
   if(alarmOn() && !attack.extra){ dmg = Math.round(dmg * ALARM_K); save.stats.alarmHits = (save.stats.alarmHits || 0) + 1; if(save.stats.alarmHits >= 25) grant('alarm25'); fx.push({ring:true, x:f.x + .5, y:f.y + .5, t:.22, max:.22, c:CHARMS.alarm.col}); }
+  if(charmIs('tape') && !attack.extra){ if(run.tapeF === f) run.tapeN = Math.min(TAPE_MAX, (run.tapeN || 0) + 1); else { run.tapeF = f; run.tapeN = 0; }
+    if(run.tapeN > 0){ dmg = Math.round(dmg * (1 + TAPE_K * run.tapeN)); save.stats.tapeHits = (save.stats.tapeHits || 0) + 1; if(save.stats.tapeHits >= 30) grant('tape30'); texts.push({x:f.x + .5, y:f.y - .7, v:'줄자 +' + Math.round(TAPE_K * run.tapeN * 100) + '%', t:.7, c:CHARMS.tape.col}); } }
   if(charmIs('level') && run.hp >= maxHp()){ dmg = Math.round(dmg * LEVEL_K); save.stats.levelHits = (save.stats.levelHits || 0) + 1; if(save.stats.levelHits >= 40) grant('level40'); fx.push({ring:true, x:f.x + .5, y:f.y + .5, t:.2, max:.2, c:CHARMS.level.col}); }
   let sneak = 0; if(charmIs('slipper') && !f.boss && (f.sleep || f.hp >= f.max)){ sneak = f.sleep ? 2 : 1.5; dmg = Math.round(dmg * sneak);
     texts.push({x:f.x + .5, y:f.y - .45, v:f.sleep ? '살금 기습!' : '기습!', t:.8, c:CHARMS.slipper.col}); fx.push({ring:true, x:f.x + .5, y:f.y + .5, t:.3, max:.3, c:CHARMS.slipper.col});
@@ -602,6 +608,7 @@ function killFoe(f){
   if(run.lockBox && !run.lockBox.open && !f.boss){ const lb = run.lockBox; lb.n++; texts.push({x:lb.x + .5, y:lb.y - .5, v:'🔒 ' + lb.n + '/' + lb.need, t:.8, c:'#B8860B'});
     if(lb.n >= lb.need){ lb.open = 1; lb.openAt = run.floorTurns || 0; sfx('level'); for(let i = 0; i < 3; i++) fx.push({ring:true, x:lb.x + .5, y:lb.y + .5, t:.35 + i * .2, max:.35 + i * .2, c:'#FFD23F'}); toast('🔓 철컥! 공구 상자가 열렸어요 · 가서 꺼내 와요', true); } }
   if(f.boss && charmIs('level') && run.hp >= maxHp()) grant('levelBoss');
+  if(run.tapeF === f){ if(charmIs('tape') && run.tapeN >= TAPE_MAX){ grant('tapeMax'); save.stats.tapeKills = (save.stats.tapeKills || 0) + 1; } run.tapeF = null; run.tapeN = 0; }
   if(alarmOn()){ if(f.boss) grant('alarmBoss'); save.stats.alarmKills = (save.stats.alarmKills || 0) + 1; run.hp = Math.min(maxHp(), run.hp + 3); texts.push({x:run.x + .5, y:run.y - .6, v:'🚨 +3', t:.7, c:'#34C759'}); }
   if(run.freezeT > 0 && !f.boss){ save.stats.clockKills = (save.stats.clockKills || 0) + 1; if(save.stats.clockKills >= 10) grant('clock10'); texts.push({x:f.x + .5, y:f.y - .9, v:'멈춘 틈에!', t:.8, c:'#2F80ED'}); }
   if(charmIs('sponge') && run.hp < maxHp()){ run.hp = Math.min(maxHp(), run.hp + 2); texts.push({x:run.x + .5, y:run.y - .6, v:'+2', t:.7, c:'#34C759'}); }
