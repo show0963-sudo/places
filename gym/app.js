@@ -559,6 +559,26 @@ function growthHtml(k){
     <svg class="gr-svg" viewBox="0 0 ${W} ${H}" preserveAspectRatio="none" role="img" aria-label="${esc(e.n)} 성장 그래프">${area}<polyline class="gr-l" points="${line}"/>${dots}</svg>
     <div class="gr-row">${chip(g.up4,'4주 전보다')}${g.all>1?chip(g.up,'처음보다'):''}${next?`<span class="gr-next">${next}</span>`:''}</div></div>`;
 }
+/* 바벨 원판 계산 + 1RM 퍼센트 표 */
+const BAR_MOVES = new Set('benchbb squatbb deadlift ohp rdl bbrow bbcurl smithsq'.split(' '));
+const PLATES = [[25,'#E5484D',1],[20,'#3E63DD',.94],[15,'#F5C518',.86],[10,'#30A46C',.78],[5,'#F2F2F2',.62],[2.5,'#E5484D',.5],[1.25,'#9BA1A6',.42]];
+function platesFor(total, bar){ let side=(total-bar)/2; const out=[]; if(side<0) return null; for(const [w] of PLATES){ while(side>=w-1e-6){ out.push(w); side-=w; } } return {out, rest:Math.round(side*2*100)/100}; }
+function plateSvg(list){ const W=300, H=86, cy=43; let x=96; const bar=`<rect x="6" y="${cy-4}" width="${W-12}" height="8" rx="4" fill="#9AA0AC"/><rect x="84" y="${cy-9}" width="10" height="18" rx="2" fill="#6B7280"/>`;
+  const ps=list.map(w => { const p=PLATES.find(q => q[0]===w), h=74*p[2], wd=w>=10?13:w>=2.5?9:7, r=`<rect x="${x}" y="${cy-h/2}" width="${wd}" height="${h}" rx="3" fill="${p[1]}" stroke="rgba(0,0,0,.25)"/>`; x+=wd+2; return r; }).join('');
+  return `<svg class="pl-svg" viewBox="0 0 ${W} ${H}" role="img" aria-label="한쪽 원판 그림">${bar}${ps}</svg>`; }
+function plateHtml(k){
+  if(!BAR_MOVES.has(k)) return ''; const e=EXK[k], sg=suggestKg(e), best=bestE1(k);
+  const pct=best?[[95,2],[90,3],[85,5],[80,7],[75,9],[70,11]].map(([p,r]) => `<div class="pc"><b>${Math.round(best*p/100/2.5)*2.5}kg</b><small>${p}% · 약 ${r}회</small></div>`).join(''):'';
+  return `<h3>원판 계산 ${tip('목표 무게를 넣으면 바 한쪽에 끼울 원판을 알려 줘요. 원판 색은 흔히 쓰는 국제 규격 색이에요.')}</h3>
+    <div class="pl-card" data-plk="${k}"><div class="row" style="gap:8px;align-items:center"><label class="mini"><input type="number" inputmode="decimal" step="2.5" min="0" id="plKg" value="${sg||60}" aria-label="목표 무게"><em>kg</em></label>
+      <select id="plBar" aria-label="바 무게"><option value="20">바 20kg</option><option value="15">바 15kg</option><option value="10">바 10kg</option>${k==='smithsq'?'<option value="0" selected>스미스 0kg</option>':''}</select></div>
+      <div id="plOut"></div>${pct?`<h4 class="pl-h">내 기록으로 본 무게 ${tip('추정 1회 최대 무게의 퍼센트예요. 몇 회 할 수 있는지는 대략이에요.')}</h4><div class="pl-pct">${pct}</div>`:''}</div>`;
+}
+function mountPlate(s){ const box=$('.pl-card',s); if(!box) return; const draw = () => { const t=+$('#plKg',s).value||0, bar=+$('#plBar',s).value, r=platesFor(t, bar), o=$('#plOut',s);
+    if(!r){ o.innerHTML=`<p class="small muted">바 무게(${bar}kg)보다 가벼워요.</p>`; return; }
+    const cnt={}; r.out.forEach(w => cnt[w]=(cnt[w]||0)+1);
+    o.innerHTML=`${plateSvg(r.out)}<p class="pl-txt">한쪽에 <b>${r.out.length?Object.entries(cnt).sort((a,b) => b[0]-a[0]).map(([w,n]) => `${w}kg×${n}`).join(' + '):'원판 없이 바만'}</b>${r.rest?` <span class="muted small">(${r.rest}kg는 원판이 없어 빠져요)</span>`:''}</p>`; };
+  $('#plKg',s).oninput=draw; $('#plBar',s).onchange=draw; draw(); }
 function openMove(k){
   const e=EXK[k], r=rx(e), h=moveHistory(k), gh=growthHtml(k), best=gh?0:bestE1(k);
   openSheet(`<h2>${esc(e.n)}</h2><p class="sub">${D.GROUPS[e.g]} · ${esc(D.TIERS[e.t].name)}부터 · 지금 목표 ${r.sets>1?r.sets+'세트 × ':''}${r.lo?r.lo+'~':''}${r.target}${r.unit}</p>
@@ -566,10 +586,11 @@ function openMove(k){
     <div class="note warn">${esc(e.warn)}</div>
     ${best?`<h3>내 최고 ${tip('가장 좋은 세트의 무게와 횟수로 계산한 1회 최대 무게 추정치예요(무게 × (1 + 횟수 ÷ 30)).')}</h3><p style="margin:0"><b>${Math.round(best)}kg</b> <span class="muted small">추정 1회 최대</span></p>`:''}
     ${gh}
+    ${plateHtml(k)}
     ${h.length?`<h3>최근 기록</h3><div class="list">${h.map(x => `<div class="li"><div class="grow"><b>${fmtDay(x.date)}</b><small>${x.sets.map(s => (s.kg?s.kg+'kg×':'')+s.reps).join(', ')}</small></div></div>`).join('')}</div>`:''}
     ${e.u==='min'||e.g==='cardio'?`<div class="ivl-pick"><b>${e.u==='min'?'인터벌로 하기':'타바타 4분'}</b><small>${e.u==='min'?`몸 풀기 → 1분 빠르게·2분 천천히 반복 → 마무리, ${r.target}분`:'20초 힘껏 · 10초 쉬기 × 8번, 소리와 진동으로 알려 줘요'}</small><button class="btn sm primary" id="ivGo">${ico('play')}시작</button></div>`:''}
     <div class="foot">${CAM.has(k)&&e.u!=='min'?`<button class="btn primary" id="camGo" data-tip="3D 시범을 보며 같이 하면 카메라로 횟수를 세고 자세를 봐 줘요. 영상은 이 기기 밖으로 나가지 않아요.">${ico('cam')}카메라로 따라 하기</button>`:''}<a class="btn" href="https://www.youtube.com/results?search_query=${encodeURIComponent(e.n+' 자세')}" target="_blank" rel="noopener">${ico('video')}영상으로 보기</a>${S.session?`<button class="btn primary" id="addNow">${ico('plus')}지금 운동에 넣기</button>`:''}<button class="btn ghost" id="mx">닫기</button></div>`, s => {
-    $('#mx',s).onclick=closeSheet; mountDemo(s, k);
+    $('#mx',s).onclick=closeSheet; mountDemo(s, k); mountPlate(s);
     $('#camGo',s) && ($('#camGo',s).onclick = () => { const i=S.session ? S.session.items.findIndex(it => it.k===k && it.sets.some(x => !x.done)) : -1; followMove(k, i>=0?i:null); });
     $('#ivGo',s) && ($('#ivGo',s).onclick = () => { closeSheet(); const tb=e.u!=='min'; openInterval({k, title:tb?`${e.n} 타바타`:`${e.n} 인터벌`, plan:tb?tabataPlan(8):intervalPlan(k, r.target), onDone:sec => logInterval(k, sec, tb?`${e.n} 타바타`:`${e.n} 인터벌`)}); });
     $('#addNow',s) && ($('#addNow',s).onclick = () => { S.session.items.push({k, sets:Array.from({length:r.sets}, () => ({kg:suggestKg(e)||'', reps:r.target, done:false}))}); saveSession(); closeSheet(); renderToday(); toast('운동에 넣었어요'); });
@@ -1282,6 +1303,6 @@ function start(){
   NL && NL.onChange(() => { if(S.tab==='today'||S.tab==='link') render(); });
   if('serviceWorker' in navigator && location.protocol==='https:') navigator.serviceWorker.register('sw.js').catch(() => {});
 }
-window.__gym = {S, settings, buildPlan, todayType, targets, isoWeek, importCSV, sessionStats, demo:() => coach, go, addDays, weekStart, today, streakInfo, lgState, lgScoreOf, chlMove, chlMine, formTrend, monthImage, recovery, coolDown, finishSession, startSession, phAll, gymBadges, warmPlan, warmUp, openMove, moveGrowth, intervalPlan, tabataPlan, openInterval, iv:() => ivState};   // 점검용
+window.__gym = {S, settings, buildPlan, todayType, targets, isoWeek, importCSV, sessionStats, demo:() => coach, go, addDays, weekStart, today, streakInfo, lgState, lgScoreOf, chlMove, chlMine, formTrend, monthImage, recovery, coolDown, finishSession, startSession, phAll, gymBadges, warmPlan, warmUp, openMove, moveGrowth, platesFor, intervalPlan, tabataPlan, openInterval, iv:() => ivState};   // 점검용
 start();
 })();
