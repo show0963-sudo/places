@@ -67,6 +67,7 @@ const ICON = {
   loupe:'<circle cx="10" cy="10" r="6" fill="none" stroke="currentColor" stroke-width="2"/><path d="M14.5 14.5L20 20" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round"/><path d="M7.5 8a3 3 0 0 1 3-2" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" opacity=".6"/>',
   spyglass:'<path d="M3 15l11-6 2 4-11 6z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/><path d="M15 8.5l4-2 1.5 3-4 2M8 18l-1 3M10 17l2 4" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>',
   starch:'<rect x="5" y="4" width="14" height="16" rx="1.5" fill="none" stroke="currentColor" stroke-width="2"/><path d="M8 9h8M8 13h8" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" opacity=".6"/><path d="M17 2l1 2 2 1-2 1-1 2-1-2-2-1 2-1z" fill="currentColor"/>',
+  dew:'<path d="M12 3c3 5 6 8 6 12a6 6 0 0 1-12 0c0-4 3-7 6-12z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/><path d="M9.5 15a2.5 2.5 0 0 0 2.5 2.5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>',
   tally:'<path d="M5 5h14M12 5v14M12 12h5M7 11v8M4 19h16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>',
   fresh:'<path d="M6 3h9l4 4v14H6z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/><path d="M15 3v4h4" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/><path d="M10 12l1.2 2.4L14 15l-2.8.6L10 18l-1.2-2.4L6 15l2.8-.6z" fill="currentColor" opacity=".7"/>',
   period:'<circle cx="12" cy="15" r="4" fill="currentColor"/><path d="M5 6h14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" opacity=".5"/>',
@@ -158,6 +159,7 @@ const PASSIVES = {
   loupe:{name:'돋보기', desc:'큰 얼룩(정예·보스)에게 주는 피해 +17%, 레벨마다 +7% · 큰 얼룩을 지우면 조각이 하나 더 피어나요'},
   spyglass:{name:'망원경', desc:'멀리(220 넘게) 있는 얼룩에게 주는 피해 +14%, 레벨마다 +6% · 멀리서 지운 얼룩은 가끔 조각을 하나 더 떨어뜨려요'},
   starch:{name:'풀 먹인 종이', desc:'내 체력이 90% 넘게 남아 있으면 모든 공격 피해 +18%, 레벨마다 +6% · 맞지 않고 싸우는 손을 위한 빳빳한 보조'},
+  dew:{name:'아침 이슬', desc:'조각을 주우면 2초 동안 모든 공격 피해 +20%, 레벨마다 +6% · 주울 때마다 다시 2초 · 조각을 쓸어 담으며 싸우는 손을 위한 보조'},
   tally:{name:'바를 정', desc:'때릴 때마다 正 자를 한 획씩 긋고, 다섯 번째 획마다 그 한 방이 피해 ×1.65(레벨마다 +0.15) · 꾸준히 몰아치는 손을 위한 셈 보조'},
   fresh:{name:'새 종이', desc:'아직 한 번도 안 맞은(체력이 가득한) 얼룩에게 주는 피해 +20%, 레벨마다 +7% · 첫 획 한 번에 지우면 조각이 반짝 피어나요'},
   period:{name:'마침표', desc:'체력이 4분의 1 아래로 남은 얼룩에게 주는 피해 +28%, 레벨마다 +8% · 다 쓴 문장에 콕 찍는 마무리'},
@@ -229,6 +231,8 @@ const ACH = [
   {id:'spy800', name:'먼 곳까지 또렷이', desc:'망원경으로 멀리 있는 얼룩을 누적 800번 때려요', ink:60},
   {id:'starch800', name:'빳빳하게', desc:'풀 먹인 종이로 누적 800번 때려요', ink:60},
   {id:'starchKill', name:'구김 없는 판', desc:'한 판에 풀 먹인 종이로 얼룩 200마리를 지워요', ink:80},
+  {id:'dew500', name:'이슬 맺힌 붓', desc:'아침 이슬이 켜진 채 누적 500번 때려요', ink:60},
+  {id:'dewKill', name:'이슬 머금은 정원', desc:'한 판에 아침 이슬이 켜진 채 얼룩 120마리를 지워요', ink:80},
   {id:'tally300', name:'正正正', desc:'바를 정 다섯째 획으로 누적 300번 때려요', ink:60},
   {id:'tallyKill', name:'획 하나로 끝', desc:'바를 정 다섯째 획으로 얼룩을 누적 100마리 지워요', ink:80},
   {id:'fresh500', name:'첫 획의 힘', desc:'새 종이로 체력이 가득한 얼룩을 누적 500번 때려요', ink:60},
@@ -454,6 +458,8 @@ const SKILL = {
   marker:{name:'형광 십자', cd:9,  icon:'laser'},
   cloud: {name:'소나기',   cd:10, icon:'rain'}
 };
+const DEW_T = 2, DEW_K0 = .14; // 아침 이슬: 조각 주운 뒤 2초 동안 피해 +(14+6×레벨)%
+const dewOn = () => P.p && P.p.dew && P.dewT > 0;
 const QUILL_T = 1.5, QUILL_K0 = .17; // 깃털 펜: 대시 뒤 1.5초 동안 피해 +(17+8×레벨)%
 const quillOn = () => P.p && P.p.quill && P.quillT > 0;
 const WING_LOW = .4, WING_SPD0 = .12, WING_CD = .75; // 종이 날개: 체력 40% 아래면 이동 +(12+4×레벨)%, 대시 대기 ×0.75
@@ -782,6 +788,7 @@ function damage(e, amt, kx, ky, src){
   let crit = Math.random() < P.crit;
   amt *= P.dmgMul * (crit ? 2 : 1) * (src === 'pen' && CH.id === 'blue' ? 1.1 : 1);
   if(flowbOn()){ amt *= 1 + Math.min(P.flowN, FLOWB_CAP0 + 5 * P.p.flowb) / 100; if(P.flowN >= 5){ save.stats.flowHits = (save.stats.flowHits || 0) + 1; } }
+  if(dewOn()){ amt *= 1 + DEW_K0 + .06 * P.p.dew; e.dewAt = time; save.stats.dewHits = (save.stats.dewHits || 0) + 1; if(save.stats.dewHits >= 500) grantAch('dew500'); }
   if(quillOn()){ amt *= 1 + QUILL_K0 + .08 * P.p.quill; e.quillAt = time; save.stats.quillHits = (save.stats.quillHits || 0) + 1; if(save.stats.quillHits >= 500) grantAch('quill500'); }
   if(P.p && P.p.period && e.maxHp && e.hp < e.maxHp * PERIOD_LOW){ amt *= 1.2 + .08 * P.p.period; e.perAt = time; save.stats.periodHits = (save.stats.periodHits || 0) + 1; if(save.stats.periodHits >= 600) grantAch('period600'); }
   if(starchOn()){ amt *= 1 + STARCH_K0 + .06 * P.p.starch; e.starchAt = time; save.stats.starchHits = (save.stats.starchHits || 0) + 1; if(save.stats.starchHits >= 800) grantAch('starch800'); }
@@ -856,6 +863,7 @@ function killEnemy(e){
   if(!e.boss && !(P.ultLock > 0)) P.ult = Math.min(ULT_NEED, (P.ult || 0) + (e.elite ? 5 : .4));
   puff(e.x, e.y, e.col, e.boss ? 60 : e.elite ? 26 : 7, e.boss ? 400 : 170);
   if(Math.random() < (e.elite || e.boss ? 1 : .55)) bloom(e.x, e.y, e.elite || e.boss);
+  if(P.p && P.p.dew && e.dewAt > time - .3 && dewOn()){ run.dewKills = (run.dewKills || 0) + 1; save.stats.dewKills = (save.stats.dewKills || 0) + 1; if(run.dewKills >= 120) grantAch('dewKill'); }
   if(P.p && P.p.quill && e.quillAt > time - .3 && quillOn()){ run.quillKills = (run.quillKills || 0) + 1; save.stats.quillKills = (save.stats.quillKills || 0) + 1; if(run.quillKills >= 60) grantAch('quillKill'); }
   if(P.p && P.p.starch && e.starchAt > time - .3){ run.starchKills = (run.starchKills || 0) + 1; save.stats.starchKills = (save.stats.starchKills || 0) + 1; if(run.starchKills >= 200) grantAch('starchKill'); }
   if(P.p && P.p.tally && e.tallyAt === time){ run.tallyKills = (run.tallyKills || 0) + 1; save.stats.tallyKills = (save.stats.tallyKills || 0) + 1; if(save.stats.tallyKills >= 100) grantAch('tallyKill'); }
@@ -1747,6 +1755,7 @@ function updateProjectiles(dt){
   if(P.bmCd > 0) P.bmCd -= dt;
   if(P.hgT > 0) P.hgT -= dt;
   if(P.quillT > 0) P.quillT -= dt;
+  if(P.dewT > 0) P.dewT -= dt;
   if(P.p.blotter){ P.blotCd = (P.blotCd || 0) - dt; if(P.blotCd <= 0){ const lv = P.p.blotter, R = blotR(); let n = 0;
     for(const s of eshots){ if(s.t > 0 && (s.x - P.x) ** 2 + (s.y - P.y) ** 2 < R * R){ s.t = 0; n++; parts.push({x:s.x, y:s.y, vx:(P.x - s.x) * 3, vy:(P.y - s.y) * 3, r:3, t:.3, col:'#C9B48A'}); } }
     if(n){ P.blotCd = BLOT_CD0 - lv * .6; P.hp = Math.min(P.maxHp, P.hp + n * (.6 + lv * .2)); bfx.push({ring:true, x:P.x, y:P.y, t:0, max:.35, r:R, col:'#B89A62', w:4}); texts.push({x:P.x, y:P.y - 34, v:'압지 흡수 ×' + n, t:.8});
@@ -1848,7 +1857,7 @@ function updatePickups(dt){
         for(const e of enemies) if(!e.boss && !e.elite && Math.hypot(e.x - P.x, e.y - P.y) < 600) damage(e, 9999);
         toast('먹지 폭탄이 터졌어요');
       }
-      else { P.xp += g.v * P.xpMul; sfx('pick'); if(P.p && P.p.palette) palFill(g.v); }
+      else { P.xp += g.v * P.xpMul; sfx('pick'); if(P.p && P.p.palette) palFill(g.v); if(P.p && P.p.dew){ if(!(P.dewT > 0)) save.stats.dewDrops = (save.stats.dewDrops || 0) + 1; P.dewT = DEW_T; } }
     }
   }
   gems = gems.filter(g => !g.got);
@@ -2258,6 +2267,7 @@ function draw(){
   if(P.p && P.p.loupe){ ctx.save(); ctx.strokeStyle = TH === 'night' ? 'rgba(255,230,150,.55)' : 'rgba(150,110,30,.45)'; ctx.lineWidth = 2; for(const e of enemies){ if(e.dead || !(e.elite || e.boss)) continue; const rr = e.r + 7 + Math.sin(time * 3) * 1.5; ctx.beginPath(); ctx.arc(e.x, e.y, rr, 0, TAU); ctx.stroke(); ctx.beginPath(); ctx.moveTo(e.x + rr * .71, e.y + rr * .71); ctx.lineTo(e.x + rr * .71 + 7, e.y + rr * .71 + 7); ctx.stroke(); } ctx.restore(); }
   if(P.p && P.p.spyglass){ ctx.save(); ctx.strokeStyle = TH === 'night' ? 'rgba(170,200,255,.16)' : 'rgba(60,90,160,.12)'; ctx.lineWidth = 1.5; ctx.setLineDash([3, 9]); ctx.lineDashOffset = -time * 12; ctx.beginPath(); ctx.arc(P.x, P.y, SPY_R, 0, TAU); ctx.stroke(); ctx.setLineDash([]); ctx.restore(); }
   if(P.p && P.p.lamp){ ctx.save(); const R = lampR(), g = ctx.createRadialGradient(P.x, P.y - 20, 10, P.x, P.y, R); g.addColorStop(0, TH === 'night' ? 'rgba(255,214,120,.16)' : 'rgba(255,196,80,.12)'); g.addColorStop(.75, TH === 'night' ? 'rgba(255,214,120,.06)' : 'rgba(255,196,80,.04)'); g.addColorStop(1, 'rgba(255,196,80,0)'); ctx.fillStyle = g; ctx.beginPath(); ctx.arc(P.x, P.y, R, 0, TAU); ctx.fill(); ctx.restore(); }
+  if(dewOn()){ ctx.save(); const k = P.dewT / DEW_T; ctx.globalAlpha = .35 + .5 * k; ctx.fillStyle = TH === 'night' ? '#9FE3FF' : '#4FB6E8'; for(let i = 0; i < 3; i++){ const a = time * 2.2 + i * TAU / 3, x = P.x + Math.cos(a) * (P.r + 9), y = P.y + Math.sin(a) * (P.r + 9); ctx.beginPath(); ctx.moveTo(x, y - 5); ctx.quadraticCurveTo(x + 3.5, y + 1, x, y + 3); ctx.quadraticCurveTo(x - 3.5, y + 1, x, y - 5); ctx.fill(); } ctx.restore(); }
   if(quillOn()){ ctx.save(); const k = P.quillT / QUILL_T, a = time * 5; ctx.translate(P.x + Math.cos(a) * (P.r + 10), P.y - P.r - 6 + Math.sin(a) * 4); ctx.rotate(-.7); ctx.globalAlpha = .45 + .55 * k; ctx.fillStyle = TH === 'night' ? '#E8E0FF' : '#5B4FC9'; ctx.beginPath(); ctx.ellipse(0, 0, 3.2, 10, 0, 0, TAU); ctx.fill(); ctx.strokeStyle = TH === 'night' ? '#9D8CFF' : '#FFFFFF'; ctx.lineWidth = 1; ctx.beginPath(); ctx.moveTo(0, -9); ctx.lineTo(0, 11); ctx.stroke(); ctx.restore(); }
   if(wingOn()){ ctx.save(); const fl = Math.sin(time * 14) * .35, wy = P.y - P.r * .2; ctx.fillStyle = 'rgba(255,255,255,.92)'; ctx.strokeStyle = 'rgba(120,130,150,.8)'; ctx.lineWidth = 1.4; for(const sd of [-1, 1]){ ctx.save(); ctx.translate(P.x + sd * P.r * .55, wy); ctx.rotate(sd * (-.5 + fl)); ctx.beginPath(); ctx.moveTo(0, 0); ctx.lineTo(sd * P.r * 1.3, -P.r * .9); ctx.lineTo(sd * P.r * 1.1, P.r * .1); ctx.closePath(); ctx.fill(); ctx.stroke(); ctx.beginPath(); ctx.moveTo(0, 0); ctx.lineTo(sd * P.r * 1.2, -P.r * .4); ctx.stroke(); ctx.restore(); } ctx.restore(); }
   if(P.p && P.p.bookmark && (P.bmCd || 0) <= 0){ ctx.save(); const bx = P.x + P.r * .7, by = P.y - P.r * 1.6; ctx.fillStyle = '#E0352B'; ctx.beginPath(); ctx.moveTo(bx - 4, by - 8); ctx.lineTo(bx + 4, by - 8); ctx.lineTo(bx + 4, by + 8); ctx.lineTo(bx, by + 4); ctx.lineTo(bx - 4, by + 8); ctx.closePath(); ctx.fill(); ctx.restore(); }
