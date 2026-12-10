@@ -543,6 +543,10 @@ body:not(.inst-piano) .fx-piano{display:none}body:not(.inst-fret) .fx-fret{displ
 .il-bar::after{content:"";position:absolute;left:0;bottom:0;height:3px;width:var(--p,0%);background:#5AC8FA;transition:width .9s linear}
 .il-top{flex:1;min-width:0;display:flex;flex-direction:column}.il-top small{font-size:11px;color:rgba(255,255,255,.7);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.il-top b{font-size:15px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .il-t{font-size:20px;font-weight:800;font-variant-numeric:tabular-nums;margin:0 4px}.il-bar button{min-height:34px;padding:0 10px;border-radius:12px;background:rgba(255,255,255,.14);color:#fff;border:0;font-weight:700}
+.mem-list{display:flex;flex-direction:column;gap:8px}.mem-it{display:flex;align-items:center;gap:10px;flex-wrap:wrap;padding:10px 12px;border-radius:14px;background:var(--line)}.mem-it .grow{flex:1;min-width:150px}.mem-it b{display:block;font-size:14px}.mem-it small{font-size:12px;color:var(--txt-2,inherit);opacity:.85}
+.mem-btns{display:flex;gap:6px;flex-wrap:wrap}.mem-btns button{min-height:42px;padding:4px 10px;border-radius:12px;display:flex;flex-direction:column;align-items:center;line-height:1.15;font-weight:700}.mem-btns button small{font-size:10px;font-weight:500;opacity:.75}
+.mem-btns .mr-no{background:rgba(255,59,48,.18)}.mem-btns .mr-hard{background:rgba(255,149,0,.18)}.mem-btns .mr-good{background:rgba(52,199,89,.2)}.mem-btns .mr-easy{background:rgba(0,122,255,.22)}
+.mem-later{margin-top:4px}.mem-later summary{cursor:pointer;font-size:13px;color:var(--txt-2,inherit);padding:4px 0}.mem-later .mem-it{margin-top:6px;opacity:.85}
 .iv-ans button.ok{background:rgba(52,199,89,.22)!important}.iv-ans button.no{background:rgba(255,59,48,.2)!important}
 .rhy-play{margin:4px 0 10px;padding:14px;border:1px solid var(--line);border-radius:16px;background:var(--bg)}
 .rhy-svg{width:100%;height:70px;display:block;margin:6px 0;color:var(--sub)}
@@ -1262,6 +1266,13 @@ body:not(.inst-piano) .fx-piano{display:none}body:not(.inst-fret) .fx-fret{displ
     <div class="row" style="margin-top:8px"><input type="text" id="ilText" placeholder="예: G장조 음계, 에튀드 2번" style="flex:1;min-width:150px" aria-label="연습할 것"><button id="ilAdd">추가</button><button id="ilAuto">추천 채우기</button></div>
     <div class="row" style="margin-top:8px"><select id="ilBlock" aria-label="한 번에"><option value="3">한 번에 3분</option><option value="5" selected>한 번에 5분</option><option value="8">한 번에 8분</option></select><select id="ilRounds" aria-label="바퀴"><option value="2" selected>2바퀴</option><option value="3">3바퀴</option><option value="4">4바퀴</option></select><button id="ilBtn" class="primary">시작</button><span id="ilInfo" class="hint"></span></div>
     <div class="tiles" id="ilStats" style="margin-top:10px"></div>
+  </div>
+  <div class="card" style="margin-top:12px" id="memCard">
+    <div class="card-head"><h2>암보 복습</h2><span class="hint" id="memSum"></span></div>
+    <p class="hint" data-help="외우고 싶은 곡 구간을 넣어 두면, 잊을 때쯤 다시 꺼내 줘요(간격 반복). 악보를 보지 않고 연주해 본 뒤 얼마나 잘 됐는지 눌러요. '다시'는 내일, '어려움'은 조금 뒤, '좋음'·'쉬움'은 점점 더 멀리 미뤄요. 하루 몇 분이면 발표회 곡을 오래 기억할 수 있어요.">악보 없이 연주해 보고 얼마나 기억나는지 눌러요. 잊을 때쯤 다시 꺼내 줘요.</p>
+    <div class="mem-list" id="memList"></div>
+    <div class="row" style="margin-top:8px"><input type="text" id="memText" placeholder="예: 사랑의 인사 1~16마디" style="flex:1;min-width:150px" aria-label="외울 구간"><button id="memAdd">추가</button><button id="memAuto">레퍼토리에서 넣기</button></div>
+    <div class="tiles" id="memStats" style="margin-top:10px"></div>
   </div>
   <div class="card" style="margin-top:12px">
     <h2>최근 녹음 채점</h2>
@@ -2950,6 +2961,43 @@ $('#ilBtn').onclick=()=>{if(IL.on)return ilEnd(false);const d=ilData();if(d.item
   Object.assign(IL,{on:true,seq:ilOrder(d.items,+$('#ilRounds').value),i:0,blk:+$('#ilBlock').value*60,t0:Date.now()});IL.left=IL.blk;$('#ilBtn').textContent='■ 그만하기';$('#ilInfo').textContent='';ilChime(false);ilDraw();
   IL.iv=setInterval(()=>{if(!IL.on)return clearInterval(IL.iv);IL.left--;if(IL.left<=0)return ilStep(false);ilDraw()},1000)};
 ilList();ilShow();window.__il=IL;
+/* ---------- 암보 복습(간격 반복): vp.mem {items[{id,t,pid,sm,em,iv,due,ease,reps,lapse,last}], log{날짜:횟수}, days} ---------- */
+const MEM_R=[['다시','no'],['어려움','hard'],['좋음','good'],['쉬움','easy']];
+function memData(){return LS.get('mem',{items:[],log:{},days:{}})}
+function memAddDays(n){const d=new Date();d.setHours(0,0,0,0);d.setDate(d.getDate()+n);return todayKey(d)}
+function memNext(it,r){let iv=it.iv||0,e=it.ease||2.3;
+  if(r===0){iv=1;e=Math.max(1.3,e-.2);it.lapse=(it.lapse||0)+1}
+  else if(r===1){iv=Math.max(1,Math.round(iv*1.2)||1);e=Math.max(1.3,e-.15)}
+  else if(r===2){iv=iv?Math.max(iv+1,Math.round(iv*e)):2}
+  else{iv=iv?Math.max(iv+2,Math.round(iv*e*1.3)):4;e=Math.min(3,e+.15)}
+  return {iv:Math.min(iv,180),ease:Math.round(e*100)/100}}
+function memDue(it){return !it.due||it.due<=todayKey()}
+function memLabel(n){return n<=0?'오늘':n===1?'내일':n<7?`${n}일 뒤`:n<30?`${Math.round(n/7)}주 뒤`:`${Math.round(n/30)}달 뒤`}
+function memRender(){const d=memData(),tk=todayKey(),due=d.items.filter(memDue),later=d.items.filter(x=>!memDue(x)).sort((a,b)=>a.due<b.due?-1:1);
+  $('#memSum').textContent=d.items.length?(due.length?`오늘 ${due.length}개`:'오늘 복습 끝'):'';
+  const row=(it,isDue)=>{const dd=it.due?Math.round((new Date(it.due+'T00:00')-new Date(tk+'T00:00'))/864e5):0;
+    return `<div class="mem-it ${isDue?'due':''}"><div class="grow"><b>${it.pid?'🎼 ':''}${esc(it.t)}</b><small>${it.reps?`${it.reps}번 복습 · 간격 ${it.iv}일`:'처음 복습'}${isDue?'':` · 다음 ${memLabel(dd)}`}</small></div>
+      ${isDue?`<div class="mem-btns">${it.pid?`<button data-mopen="${it.id}">열기</button>`:''}${MEM_R.map(([n,c],r)=>{const nx=memNext({...it},r);return `<button class="mr-${c}" data-mr="${it.id}|${r}" title="다음: ${memLabel(nx.iv)}">${n}<small>${memLabel(nx.iv)}</small></button>`}).join('')}</div>`
+      :`<button class="link" data-mdel="${it.id}" aria-label="빼기">빼기</button>`}</div>`};
+  $('#memList').innerHTML=d.items.length?due.map(x=>row(x,true)).join('')+(later.length?`<details class="mem-later"${due.length?'':' open'}><summary>다음에 볼 구간 ${later.length}개</summary>${later.map(x=>row(x,false)).join('')}</details>`:'')
+    :'<div class="hint">외우고 싶은 구간을 넣어 보세요. 80점 넘은 곡 구간은 [레퍼토리에서 넣기]로 바로 넣을 수 있어요.</div>';
+  const wk=[1,2,3,4,5,6,7].reduce((a,n)=>a+d.items.filter(x=>x.due===memAddDays(n)).length,0),tot=Object.values(d.log||{}).reduce((a,b)=>a+b,0),strong=d.items.filter(x=>(x.iv||0)>=21).length;
+  $('#memStats').innerHTML=d.items.length?`<div class="tile"><b>${wk}개</b><span>앞으로 7일 복습</span></div><div class="tile"><b>${strong} / ${d.items.length}</b><span>3주 넘게 기억한 구간</span></div><div class="tile"><b>${tot}번</b><span>지금까지 복습</span></div>`:''}
+function memAddItem(x){const d=memData();if(d.items.length>=30){toast('30개까지 넣을 수 있어요');return false}if(d.items.some(y=>y.t===x.t))return false;d.items.push({id:'m'+Date.now().toString(36)+Math.random().toString(36).slice(2,5),iv:0,ease:2.3,reps:0,due:todayKey(),...x});LS.set('mem',d);return true}
+function memAuto(){const by={};for(const t of takes){if(t.wait||!t.pid||t.score<80)continue;const k=t.pid+':'+t.sm+'-'+t.em;if(!by[k]||t.score>by[k].score)by[k]=t}
+  const list=Object.values(by).sort((a,b)=>b.t-a.t).slice(0,6);let n=0;list.forEach(t=>{if(memAddItem({t:`${t.pname} ${t.sm+1}~${t.em+1}마디`,pid:t.pid,sm:t.sm,em:t.em}))n++});
+  memRender();toast(n?`${n}구간을 넣었어요. 오늘부터 복습해요`:list.length?'이미 다 들어 있어요':'아직 80점 넘은 구간이 없어요')}
+function memRate(id,r){const d=memData(),it=d.items.find(x=>x.id===id);if(!it)return;const nx=memNext(it,r),tk=todayKey(),first=!d.days[tk];
+  Object.assign(it,nx,{reps:(it.reps||0)+1,last:tk,due:memAddDays(nx.iv)});d.log[tk]=(d.log[tk]||0)+1;d.days[tk]=1;LS.set('mem',d);
+  const pts=first?nookAddPoints(3):0;toast(`${MEM_R[r][0]} · 다음 복습 ${memLabel(nx.iv)}${pts?' · 누크 포인트 +3':''}`);memRender();vpBadges()}
+$('#memList').addEventListener('click',async e=>{const r=e.target.closest('[data-mr]'),o=e.target.closest('[data-mopen]'),x=e.target.closest('[data-mdel]');
+  if(r){const [id,k]=r.dataset.mr.split('|');memRate(id,+k)}
+  else if(x){const d=memData();d.items=d.items.filter(i=>i.id!==x.dataset.mdel);LS.set('mem',d);memRender()}
+  else if(o){const it=memData().items.find(i=>i.id===o.dataset.mopen);if(!it)return;ensureAudio();if(!piece||piece.id!==it.pid){const rr=await DB.get('scores',it.pid);if(!rr){toast('악보함에서 지운 곡이에요');return}await openPiece(rr)}
+    switchTab('practice');$('#secStart').value=it.sm+1;$('#secEnd').value=it.em+1;onSectionChange();toast('악보를 가리고 외워서 연주해 봐요')}});
+$('#memAdd').onclick=()=>{const v=$('#memText').value.trim();if(!v)return;if(memAddItem({t:v.slice(0,40)})){$('#memText').value='';memRender()}};
+$('#memText').addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();$('#memAdd').click()}});
+$('#memAuto').onclick=memAuto;memRender();window.__mem={next:memNext,render:memRender};
 /* ---------- 화음 진행 맞히기: I로 시작하는 네 화음, 2~4번째를 로마 숫자로. vp.prog {best[lv], hist, days, conf{"정답>고른":n}} ---------- */
 const PG_CH={I:[0,4,7],ii:[2,5,9],IV:[5,9,0],V:[7,11,2],vi:[9,0,4]},PG_KO={I:'으뜸',ii:'2도',IV:'버금딸림',V:'딸림',vi:'6도'},PG_LV={basic:['I','IV','V'],mid:['I','IV','V','vi'],all:['I','ii','IV','V','vi']};
 const PG={on:false,n:0,q:null,ans:[],sc:[],again:0,lv:'mid',tm:[],lock:false,conf:{}};
@@ -4114,6 +4162,7 @@ const VP_BADGES=[
   {id:'pb85',g:'♪',n:'박을 타는 연주',d:'연주로 박 맞추기 85점',ok:()=>LS.get('pb',{}).best>=85},
   {id:'tsn90',g:'♩',n:'템포 감각',d:'템포 감각 한 판 90점',ok:()=>Object.values(LS.get('tsense',{best:{}}).best||{}).some(v=>v>=90)},
   {id:'il5',g:'⇄',n:'섞어서 연습',d:'섞어서 연습 5번',ok:()=>(LS.get('il',{hist:[]}).hist||[]).length>=5},
+  {id:'mem20',g:'🧠',n:'외워서 연주',d:'암보 복습 20번',ok:()=>Object.values(LS.get('mem',{log:{}}).log||{}).reduce((a,b)=>a+b,0)>=20},
   {id:'gap90',g:'♩',n:'몸속 메트로놈',d:'속박자 지키기 평균 90점',ok:()=>LS.get('gap',{}).best>=90},
   {id:'shift90',g:'↗',n:'정확한 착지',d:'포지션 이동 보통 이상 90점',ok:()=>{const b=LS.get('shift',{best:{}}).best||{};return(b.mid||0)>=90||(b.hard||0)>=90}},
   {id:'dyn85',g:'f',n:'셈여림 장인',d:'셈여림 따라 하기 85점',ok:()=>LS.get('dyn',{}).best>=85},
