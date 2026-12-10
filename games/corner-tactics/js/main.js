@@ -123,6 +123,18 @@ async function run(){
   showResult();
 }
 let REC_AUTO = false;
+/* 필살기 연출: 화면을 어둡게, 대각선 띠에 큰 얼굴 초상과 기술 이름, 카메라를 영웅 쪽으로 당겨요 */
+async function cutIn(v, sk){
+  const u = v.u; const ally = u.side === 'ally'; const H = ally ? HEROES.find(h => h.id === u.id) : null;
+  const col = ally ? CRESTS[H.crest].color : '#E0352B';
+  const el = $('cutin'); el.style.setProperty('--cc', col);
+  el.innerHTML = `<div class="ci-dim"></div><div class="ci-band"><div class="ci-por">${porImg(u.id, !ally, 'ci')}</div><div class="ci-txt"><small>${ally ? H.name + ' · 필살기' : u.data.name}</small><b>${sk.icon} ${sk.name}</b></div><i class="ci-streak"></i><i class="ci-streak s2"></i></div>`;
+  el.hidden = false; el.classList.remove('go'); void el.offsetWidth; el.classList.add('go');
+  const keep = { d: E.camDist, t: E.camT.clone() }; E.camDist = keep.d * 0.72; const p = v.ch.obj.position; E.camT.set(p.x, 0, p.z);
+  sfx.legend ? sfx.legend() : sfx.skill(); FX.glow(p.x, 1.2, p.z, new THREE.Color(col).getHex(), 3.5, 0.9);
+  await wait(1.05);
+  el.classList.remove('go'); el.hidden = true; E.camDist = keep.d; E.camT.copy(keep.t);
+}
 function focus(u){ const { x, z } = hexPos(u.q, u.r); E.camT.set(E.boardCenter.x * 0.55 + x * 0.45, 0, E.boardCenter.z * 0.55 + z * 0.45); }
 async function aiTurn(u){
   await wait(u.side === 'enemy' ? 0.35 : 0.2);
@@ -296,7 +308,9 @@ async function playOne(e){
     }
     case 'anim': {
       if(e.face !== undefined) v.ch.obj.rotation.y = faceRot(e.face);
-      const sk = SKILLS[e.sid]; play(v.ch, e.name, { loop: false });
+      const sk = SKILLS[e.sid];
+      if(sk && sk.ult) await cutIn(v, sk);
+      play(v.ch, e.name, { loop: false });
       if(sk && (sk.cd || sk.aoe)) { sfx.skill(); FX.glow(v.ch.obj.position.x, 1.2, v.ch.obj.position.z, v.u.side === 'ally' ? 0x8ec5ff : 0xff8a6a, 2.4, 0.35); }
       else if(sk && sk.proj) sfx.shoot(); else sfx.swing();
       const L = clipLen(e.name); await wait(Math.min(L * 0.45, 0.55));
