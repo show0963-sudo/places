@@ -547,6 +547,7 @@ body:not(.inst-piano) .fx-piano{display:none}body:not(.inst-fret) .fx-fret{displ
 .mem-btns{display:flex;gap:6px;flex-wrap:wrap}.mem-btns button{min-height:42px;padding:4px 10px;border-radius:12px;display:flex;flex-direction:column;align-items:center;line-height:1.15;font-weight:700}.mem-btns button small{font-size:10px;font-weight:500;opacity:.75}
 .mem-btns .mr-no{background:rgba(255,59,48,.18)}.mem-btns .mr-hard{background:rgba(255,149,0,.18)}.mem-btns .mr-good{background:rgba(52,199,89,.2)}.mem-btns .mr-easy{background:rgba(0,122,255,.22)}
 .mem-later{margin-top:4px}.mem-later summary{cursor:pointer;font-size:13px;color:var(--txt-2,inherit);padding:4px 0}.mem-later .mem-it{margin-top:6px;opacity:.85}
+.cd-ans{grid-template-columns:repeat(auto-fill,minmax(140px,1fr))}.cd-ans button{min-height:56px}.cd-ans .ap-b small{word-break:keep-all}
 .iv-ans button.ok{background:rgba(52,199,89,.22)!important}.iv-ans button.no{background:rgba(255,59,48,.2)!important}
 .rhy-play{margin:4px 0 10px;padding:14px;border:1px solid var(--line);border-radius:16px;background:var(--bg)}
 .rhy-svg{width:100%;height:70px;display:block;margin:6px 0;color:var(--sub)}
@@ -871,6 +872,16 @@ body:not(.inst-piano) .fx-piano{display:none}body:not(.inst-fret) .fx-fret{displ
     </div>
     <div class="row"><select id="pgLvl" aria-label="난이도"><option value="basic">I·IV·V</option><option value="mid" selected>I·IV·V·vi</option><option value="all">I·ii·IV·V·vi</option></select><button id="pgBtn" class="primary">시작</button></div>
     <div class="tiles" id="pgStats" style="margin-top:10px"></div>
+    <h3 style="margin:16px 0 4px">끝맺음(종지) 맞히기</h3>
+    <p class="hint" data-help="곡이나 악구 끝의 두 화음이 어떻게 끝나는지 들어요. 정격 종지(V→I)는 '끝!' 하고 단단히 닫히고, 변격 종지(IV→I)는 '아멘'처럼 부드럽게 닫혀요. 반종지(→V)는 쉼표처럼 열린 채 멈추고, 거짓 종지(V→vi)는 집에 갈 줄 알았는데 슬픈 화음으로 비켜 가요. 연주할 때 악구 끝을 어떻게 맺을지(숨, 활 속도, 셈여림)를 정하는 데 도움이 돼요.">네 화음 악구를 듣고 어떻게 끝나는지 골라요. 8문제예요.</p>
+    <div class="ear-play" id="cdPlay" hidden>
+      <div class="ear-q"><span id="cdN">1 / 8</span><b id="cdScore">0점</b></div>
+      <div class="dc-slots cd-slots" id="cdSlots"></div>
+      <div class="iv-ans cd-ans" id="cdAns"></div>
+      <div class="row" style="justify-content:center;margin-top:8px"><button id="cdAgain">↻ 다시 듣기</button><span class="hint" id="cdInfo"></span></div>
+    </div>
+    <div class="row"><select id="cdLvl" aria-label="난이도"><option value="basic">닫힘·열림 (정격·반종지)</option><option value="mid" selected>+ 변격 종지</option><option value="all">+ 거짓 종지</option></select><button id="cdBtn" class="primary">시작</button></div>
+    <div class="tiles" id="cdStats" style="margin-top:10px"></div>
     <h3 style="margin:16px 0 4px">음계 종류 맞히기</h3>
     <p class="hint" data-help="한 옥타브 음계를 올라가며 들려줘요. 장조는 밝고, 자연단음계는 어둡고, 화성단음계는 6·7번째 음 사이가 넓어 이국적이고, 가락단음계는 올라갈 때 6·7음이 높아져 끝이 밝아요. 선법까지 고르면 도리아·믹솔리디아·리디아·프리지아도 나와요. 틀리면 무엇이 다른지 알려 줘요.">음계를 듣고 종류를 골라요. 8문제예요.</p>
     <div class="ear-play" id="sqPlay" hidden>
@@ -3026,6 +3037,39 @@ $('#pgBtn').onclick=()=>{if(PG.on)return pgStop();ensureAudio();Object.assign(PG
 $('#pgAgain').onclick=()=>{if(!PG.on||!PG.q||PG.q.done||PG.lock)return;PG.again++;$('#pgInfo').textContent=`다시 듣기 ${PG.again}번 (−${PG.again*10}점)`;pgPlay()};
 $('#pgBack').onclick=()=>{if(!PG.on||!PG.q||PG.q.done||PG.ans.length<=1)return;PG.ans.pop();pgDraw(false)};
 pgShow();window.__pg=PG;
+/* ---------- 끝맺음(종지) 맞히기: I로 시작하는 네 화음, 끝 두 화음으로 종지 구별. vp.cad {best[lv],hist,days,conf} ---------- */
+const CD_T={pac:{n:'정격 종지',d:'V → I · 단단히 닫힘'},plg:{n:'변격 종지',d:'IV → I · 부드럽게 닫힘'},half:{n:'반종지',d:'→ V · 열린 채 멈춤'},dec:{n:'거짓 종지',d:'V → vi · 비켜 감'}};
+const CD_LV={basic:['pac','half'],mid:['pac','plg','half'],all:['pac','plg','half','dec']};
+const CD={on:false,n:0,q:null,sc:[],again:0,lv:'mid',tm:[],lock:false,conf:{}};
+function cdPick(a){return a[Math.floor(Math.random()*a.length)]}
+function cdMake(k){const x=k==='pac'?cdPick(['IV','ii','vi']):k==='plg'?cdPick(['vi','V','ii']):k==='half'?cdPick(['vi','IV','ii']):cdPick(['IV','ii']);
+  const tail=k==='pac'?['V','I']:k==='plg'?['IV','I']:k==='half'?[cdPick(x==='IV'?['I','ii']:['IV','I','ii']),'V']:['V','vi'];
+  const seq=['I',x,...tail];for(let i=1;i<seq.length;i++)if(seq[i]===seq[i-1])seq[i-1]=seq[i-1]==='IV'?'ii':'IV';return seq}
+function cdChord(c,t0,dur){const f=m=>settings.aRef*Math.pow(2,(m-69)/12);pgVoice(CD.q.t,c).forEach(m=>earTone(f(m),t0,dur))}
+function cdPlay(){const q=CD.q;if(!q)return;const a=ensureAudio(),t=a.currentTime+.1;q.seq.forEach((c,i)=>cdChord(c,t+i*1.0,i===3?1.6:.9));CD.lock=true;CD.tm.push(setTimeout(()=>{CD.lock=false},(.1+3+1.2)*1000))}
+function cdDraw(show){const q=CD.q;$('#cdSlots').innerHTML=q.seq.map((c,i)=>`<span class="${show&&i>=2?'ok':''}">${show||i<2?c:'?'}</span>`).join('')}
+function cdNext(){CD.n++;if(CD.n>8)return cdEnd();const k=cdPick(CD_LV[CD.lv]);CD.q={k,seq:cdMake(k),t:[48,50,52,53,55,57][Math.floor(Math.random()*6)]};CD.again=0;$('#cdN').textContent=`${CD.n} / 8`;$('#cdInfo').textContent='';
+  $$('#cdAns button').forEach(b=>b.className='');cdDraw(false);cdPlay()}
+function cdAnswer(k){const q=CD.q;if(!CD.on||!q||q.done)return;q.done=true;const ok=k===q.k,sc=ok?Math.max(40,100-CD.again*20):0;CD.sc.push(sc);if(!ok){const c=q.k+'>'+k;CD.conf[c]=(CD.conf[c]||0)+1}
+  $$('#cdAns button').forEach(b=>{if(b.dataset.cd===q.k)b.classList.add('ok');else if(b.dataset.cd===k)b.classList.add('no')});cdDraw(true);
+  $('#cdScore').textContent=`${Math.round(CD.sc.reduce((a,b)=>a+b,0)/CD.sc.length)}점`;$('#cdInfo').textContent=ok?`맞아요 · ${q.seq.join('–')}`:`${CD_T[q.k].n}였어요 · ${q.seq.join('–')}`;
+  CD.tm.push(setTimeout(()=>CD.on&&cdPlay(),400));CD.tm.push(setTimeout(()=>CD.on&&cdNext(),ok?5000:5600))}
+const CD_LN={basic:'정격·반종지',mid:'+변격',all:'+거짓'};
+function cdEnd(){CD.on=false;$('#cdPlay').hidden=true;$('#cdBtn').textContent='다시 하기';const sc=Math.round(CD.sc.reduce((a,b)=>a+b,0)/CD.sc.length);
+  const h=LS.get('cad',{best:{},hist:[],days:{},conf:{}}),tk=todayKey(new Date()),first=!h.days[tk],prev=h.best[CD.lv],better=sc>(prev||0);h.days[tk]=1;h.conf=h.conf||{};
+  h.hist=[{t:Date.now(),lv:CD.lv,sc},...h.hist].slice(0,20);if(better)h.best[CD.lv]=sc;Object.entries(CD.conf).forEach(([k,v])=>{h.conf[k]=(h.conf[k]||0)+v});LS.set('cad',h);
+  const pts=first?nookAddPoints(3):0,cf=Object.entries(CD.conf).sort((a,b)=>b[1]-a[1])[0];
+  toast(`${sc}점${better&&prev!=null?' · 새 기록!':''}${cf?` · ${CD_T[cf[0].split('>')[0]].n}을 ${CD_T[cf[0].split('>')[1]].n}으로 자주 들었어요`:''}${pts?' · 누크 포인트 +3':''}`,3800);cdShow();vpBadges()}
+function cdShow(){const h=LS.get('cad',{best:{},hist:[],conf:{}});if(!h.hist.length){$('#cdStats').innerHTML='';return}const l=h.hist[0],cf=Object.entries(h.conf||{}).sort((a,b)=>b[1]-a[1])[0];
+  $('#cdStats').innerHTML=`<div class="tile"><b>${l.sc}점</b><span>지난 결과 · ${CD_LN[l.lv]}</span></div>`+Object.entries(h.best).map(([k,v])=>`<div class="tile"><b>${v}점</b><span>최고 · ${CD_LN[k]}</span></div>`).join('')+(cf?`<div class="tile"><b>${cf[0].split('>').map(x=>CD_T[x].n.replace(' 종지','')).join('→')}</b><span>자주 헷갈림 · ${cf[1]}번</span></div>`:'')}
+function cdStop(){CD.on=false;CD.tm.forEach(clearTimeout);CD.tm=[];$('#cdPlay').hidden=true;$('#cdBtn').textContent='시작'}
+$('#cdBtn').onclick=()=>{if(CD.on)return cdStop();ensureAudio();Object.assign(CD,{on:true,n:0,sc:[],conf:{},lv:$('#cdLvl').value});
+  $('#cdAns').innerHTML=CD_LV[CD.lv].map((k,i)=>`<button data-cd="${k}" type="button"><span class="ap-b">${CD_T[k].n}<small>${CD_T[k].d} · ${i+1}</small></span></button>`).join('');
+  $('#cdScore').textContent='0점';$('#cdPlay').hidden=false;$('#cdBtn').textContent='■ 그만하기';cdNext()};
+$('#cdAns').addEventListener('click',e=>{const b=e.target.closest('[data-cd]');if(b)cdAnswer(b.dataset.cd)});
+$('#cdAgain').onclick=()=>{if(!CD.on||!CD.q||CD.q.done||CD.lock)return;CD.again++;$('#cdInfo').textContent=`다시 듣기 ${CD.again}번 (−${CD.again*20}점)`;cdPlay()};
+document.addEventListener('keydown',e=>{if(!CD.on||!CD.q||CD.q.done||/INPUT|SELECT|TEXTAREA/.test(document.activeElement?.tagName||''))return;const k=+e.key,L=CD_LV[CD.lv];if(k>=1&&k<=L.length){e.preventDefault();cdAnswer(L[k-1])}});
+cdShow();window.__cd=CD;
 /* ---------- 음계 종류 맞히기: 장조·단음계 3가지·선법 4가지. vp.scq {best[lv], hist, days, conf{"정답>고른":n}} ---------- */
 const SQ_T={maj:['장조',[0,2,4,5,7,9,11,12],'밝고 안정된 소리'],nat:['자연단음계',[0,2,3,5,7,8,10,12],'3·6·7음이 낮아 어두운 소리'],har:['화성단음계',[0,2,3,5,7,8,11,12],'6·7음 사이가 넓은(증2도) 이국적인 소리'],mel:['가락단음계',[0,2,3,5,7,9,11,12],'3음만 낮고 위쪽은 장조처럼 밝은 소리'],
   dor:['도리아',[0,2,3,5,7,9,10,12],'단조인데 6음이 높아 덜 슬픈 소리'],mix:['믹솔리디아',[0,2,4,5,7,9,10,12],'장조인데 7음이 낮아 느긋한 소리'],lyd:['리디아',[0,2,4,6,7,9,11,12],'장조인데 4음이 높아 떠 있는 소리'],phr:['프리지아',[0,1,3,5,7,8,10,12],'2음이 바로 붙어(반음) 무겁고 긴장된 소리']};
@@ -4163,6 +4207,7 @@ const VP_BADGES=[
   {id:'tsn90',g:'♩',n:'템포 감각',d:'템포 감각 한 판 90점',ok:()=>Object.values(LS.get('tsense',{best:{}}).best||{}).some(v=>v>=90)},
   {id:'il5',g:'⇄',n:'섞어서 연습',d:'섞어서 연습 5번',ok:()=>(LS.get('il',{hist:[]}).hist||[]).length>=5},
   {id:'mem20',g:'🧠',n:'외워서 연주',d:'암보 복습 20번',ok:()=>Object.values(LS.get('mem',{log:{}}).log||{}).reduce((a,b)=>a+b,0)>=20},
+  {id:'cad90',g:'𝄂',n:'끝맺음 귀',d:'종지 맞히기 전체 90점',ok:()=>(LS.get('cad',{best:{}}).best||{}).all>=90},
   {id:'gap90',g:'♩',n:'몸속 메트로놈',d:'속박자 지키기 평균 90점',ok:()=>LS.get('gap',{}).best>=90},
   {id:'shift90',g:'↗',n:'정확한 착지',d:'포지션 이동 보통 이상 90점',ok:()=>{const b=LS.get('shift',{best:{}}).best||{};return(b.mid||0)>=90||(b.hard||0)>=90}},
   {id:'dyn85',g:'f',n:'셈여림 장인',d:'셈여림 따라 하기 85점',ok:()=>LS.get('dyn',{}).best>=85},
