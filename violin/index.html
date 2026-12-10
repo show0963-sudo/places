@@ -633,6 +633,7 @@ body:not(.inst-piano) .fx-piano{display:none}body:not(.inst-fret) .fx-fret{displ
       <select id="viewSel" title="보이는 마디" style="display:none"></select>
       <select id="partSel" title="연습할 파트" aria-label="연습할 파트"></select>
       <button id="vbOpen" title="반주 영상·음원을 넣고 악보와 맞춰요">반주 영상</button>
+      <button id="accOpen" title="이 악보를 AI 반주자로 열어요. 내 빠르기를 따라오는 피아노 반주">반주자로 열기</button>
       <button id="inkBtn" title="악보 위에 펜·형광펜으로 필기해요. 애플펜슬도 돼요">필기</button><button id="fullBtn" title="악보만 화면 가득 크게 봐요">악보 전체 화면</button><button id="stageBtn" title="악보·음높이 레인을 화면 가득">노래방 화면</button>
       <button id="zoomOut" title="악보 작게">−</button><button id="zoomIn" title="악보 크게">＋</button>
     </div>
@@ -1843,6 +1844,8 @@ $('#ytSearch').onclick=ytSearch;$('#ytQ').addEventListener('keydown',e=>{if(e.ke
 $('#ytUse').onclick=()=>{const id=ytId($('#ytUrl').value);if(!id)return toast('유튜브 영상 링크를 넣어 주세요');useYt(id);$('#ytUrl').value=''};
 function openVb(){const d=$('#videoBox');if(document.body.classList.contains('stage'))return;d.classList.add('on');d.setAttribute('aria-hidden','false');$('#vbDim').classList.add('on');if(!$('#ytQ').value)ytFill()}
 function closeVb(){const d=$('#videoBox');d.classList.remove('on');d.setAttribute('aria-hidden','true');$('#vbDim').classList.remove('on')}
+/* AI 반주자(별도 앱): 같은 주소라 이 기기의 악보함(violin-practice)을 반주자가 읽기만 해요 */
+$('#accOpen').onclick=()=>{if(!piece)return toast('먼저 악보를 열어 주세요');if(P.playing||WT.on)stopTake(true);location.href='../accompanist/#v='+encodeURIComponent(piece.id)+'&p='+partIdx};
 $('#vbOpen').onclick=openVb;$('#vbClose').onclick=closeVb;$('#vbDim').onclick=closeVb;document.addEventListener('keydown',e=>{if(e.key==='Escape'&&$('#videoBox').classList.contains('on'))closeVb()});
 async function loadVideoFor(rec){clearVideoEl();renderSyncList();try{ytFill()}catch(e){}if(!rec.video)return;
   const a=getAnchors();$('#syncMeasure').value=a.length?a[0].m+1:1;$('#syncOffset').value=a.length?a[0].t:0;renderSyncList();
