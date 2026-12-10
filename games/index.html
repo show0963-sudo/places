@@ -676,6 +676,8 @@ h3{font-size:17px;margin:30px 4px 12px}
       {g:'workshop', t:'페인트 분무기 물감 1번 비키기', m:st('workshop.v1', 'coneDodge'), n:1},
       {g:'starshard', t:'기선 제압으로 방 들어서자마자 20번 때리기', m:st('starshard.save.v1', 'dawnHits'), n:20},
       {g:'string-echo', t:'비브라토 표지 1번 켜기', m:st('stringecho.v1', 'vibratos'), n:1},
+      {g:'ink-garden', t:'탐조등 얼룩의 먹빛 줄기 1번 따돌리기', m:st('inkgarden.v2', 'searchDodge'), n:1},
+      {g:'metronome', t:'보석 음표 1개 완벽으로 캐기', m:st('metrorun.v1', 'gemNotes'), n:1},
       {g:'string-echo', t:'높은음자리표 자석 2번 밟기', m:st('stringecho.v1', 'clefs'), n:2},
       {g:'one-stroke', t:'예전 방 다시 정리해 별 1번 올리기', m:st('onestroke.v1', 'starUps'), n:1},
       {g:'metronome', t:'깨지는 콤보 켜고 곡 1번 완주하기', m:st('metrorun.v1', 'brittlePasses'), n:1},
@@ -930,6 +932,8 @@ h3{font-size:17px;margin:30px 4px 12px}
       {g:'one-stroke', t:'한 주 20방 정리 목표 1번 채우기', m:st('onestroke.v1', 'weekGoals'), n:1},
       {g:'starshard', t:'기선 제압 한 방으로 적 15마리 쓰러뜨리기', m:st('starshard.save.v1', 'dawnKills'), n:15},
       {g:'string-echo', t:'비브라토로 넓어진 공명에 적 10번 맞히기', m:st('stringecho.v1', 'vibHits'), n:10},
+      {g:'ink-garden', t:'탐조등 얼룩 5마리 지우기', m:st('inkgarden.v2', 'searchers'), n:5},
+      {g:'metronome', t:'보석 음표로 6000점 모으기', m:st('metrorun.v1', 'gemPts'), n:6000},
       {g:'one-stroke', t:'먼지 다시 쌓인 방 6개 털기', m:st('onestroke.v1', 'dustRooms'), n:6},
       {g:'workshop', t:'어지러운 용수철 인형 4개 쓰러뜨리기', m:st('workshop.v1', 'springDizzyK'), n:4},
       {g:'starshard', t:'불에 타는 피해로 적 20마리 쓰러뜨리기', m:st('starshard.save.v1', 'burnKills'), n:20},
@@ -1255,6 +1259,8 @@ h3{font-size:17px;margin:30px 4px 12px}
   (function(){
     const box = document.getElementById('news'); if(!box) return;
     const NEWS = [
+      {id:513, g:'metronome', ic:'💎', t:'새 음표: 보석 음표', d:'하늘색 보석이 달린 음표를 완벽으로 치면 400점이에요. 피버가 셀수록 두 배·세 배·네 배로 커져요. 콤보를 이어 피버 속에서 캐 보세요.'},
+      {id:512, g:'ink-garden', ic:'🔦', t:'새 적: 탐조등 얼룩', d:'가는 점선으로 나를 겨눈 뒤 2초 동안 긴 먹빛 줄기를 내뿜어요. 줄기는 나를 천천히 따라 도니 겨누는 동안 옆으로 크게 돌아 달아나세요. 정원 2·3에 나와요.'},
       {id:511, g:'string-echo', ic:'〰️', t:'새 장치: 비브라토 표지', d:'보라 〰 표지에 닿으면 10초 동안 A현 공명이 1.6배 넓게 퍼져요. 멀리 있는 적과 수정까지 한 번에 울려요. 2·3·4·5번 무대에 있어요.'},
       {id:510, g:'starshard', ic:'🌅', t:'새 축복: 기선 제압', d:'방에 들어선 뒤 6초 동안 주는 피해 +30%(겹치면 +50%)예요. 문이 열리자마자 뛰어드는 손을 위한 축복이에요. 이제 축복은 67종이에요.'},
       {id:509, g:'workshop', ic:'🎨', t:'새 적: 페인트 분무기', d:'페인트실과 다락 기계실에 나와요. 내 쪽으로 분홍 부채꼴을 그리면 다음 턴 그 칸에 물감을 뿜어요. 부채꼴 옆으로 빠지거나 뒤로 돌아가세요.'},
