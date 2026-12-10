@@ -1,5 +1,5 @@
 // 모서리 전술기: 화면 흐름(제목 → 편성 → 전투 → 결과)과 전투 연출
-import { E, THREE, initRenderer, loadAssets, makeUnit, play, clipLen, flash, unflash, buildBoard, hexPos, hexY, clearMarks, markHex, setSurf, updateSurf, updateCamera, pickHex, toScreen, S, updateGlints } from './engine.js';
+import { E, THREE, initRenderer, loadAssets, makeUnit, play, clipLen, flash, unflash, buildBoard, hexPos, hexY, clearMarks, markHex, setSurf, updateSurf, updateCamera, pickHex, toScreen, S, updateGlints, setTele, clearTele, updateTele } from './engine.js';
 import { hideWorld } from './world.js';
 import { porImg, icoImg, stepWorld, save, persist, openWorld, openTeam, initMeta, stepPreview, gearVisual, battleMods, afterBattle, rankEntries, achToast, toast as mtoast } from './meta.js';
 import { TIERS, itemName, itemLines } from './gear.js';
@@ -41,7 +41,7 @@ function step(dt){
   for(const v of views.values()){ v.ch.mixer.update(dt); if(v.ch.flashT > 0){ v.ch.flashT -= dt; if(v.ch.flashT <= 0) unflash(v.ch); } }
   if(curU && views.get(curU.uid)){ const r = views.get(curU.uid).ch.ring; r.scale.setScalar(1 + Math.sin(NOW * 5) * 0.06); }
   stepWorld(dt);
-  FX.updateFx(dt); updateSurf(NOW); updateGlints(NOW); updateCamera(dt);
+  FX.updateFx(dt); updateSurf(NOW); updateGlints(NOW); updateTele(NOW); updateCamera(dt);
   E.renderer.render(E.scene, E.camera);
   drawBars();
   stepPreview(dt, NOW);
@@ -60,7 +60,7 @@ function startBattle(i, partyOverride){
   B = new Battle(m, partyOverride || save.party, { seed: 11 + i, mods: battleMods(), elv: m.lv || 1 });
   for(const v of views.values()) E.scene.remove(v.ch.obj); views.clear();
   document.querySelectorAll('.ubar').forEach(e => e.remove());
-  for(const ov of E.overlays.values()) E.scene.remove(ov); E.overlays.clear(); FX.clearFx(); clearMarks();
+  for(const ov of E.overlays.values()) E.scene.remove(ov); E.overlays.clear(); FX.clearFx(); clearMarks(); clearTele();
   buildBoard(B, m.act || 1, 5 + i);
   for(const t of B.tiles.values()) if(t.surf) setSurf(t.q, t.r, t.surf, t.t === 'shallow');
   for(const u of B.units) spawnView(u);
@@ -69,6 +69,7 @@ function startBattle(i, partyOverride){
   $('mStars').innerHTML = m.stars.map(s => `<span>☆ ${s}</span>`).join('');
   const dn = ['오른쪽', '오른쪽 위', '왼쪽 위', '왼쪽', '왼쪽 아래', '오른쪽 아래'];
   if(m.wind !== undefined) $('mStars').innerHTML += `<span class="wind">🌬️ 3라운드마다 모래 폭풍 · ${dn[m.wind]}으로</span>`;
+  { const bossU = B.units.find(x => x.boss); if(bossU && bossU.data.phase) $('mStars').innerHTML += `<span class="wind">👑 ${bossU.data.name}: 체력 절반에서 2단계 · 「${bossU.data.phase.sig}」 붉은 칸 예고 → 다음 차례에 떨어져요</span>`; }
   const duos = Object.keys(B.duos || {}); if(duos.length) $('mStars').innerHTML += duos.map(id => `<span class="wind">🤝 ${DUOS.find(d => d.id === id).name}</span>`).join('');
   playMusic(B.units.some(u => u.boss) ? 2 : 1);
   showBanner(m.name, m.tip, 2.6);
@@ -348,6 +349,12 @@ async function playOne(e){
     case 'steam': { const p = P3(e.q, e.r, 0.5); FX.glow(p.x, p.y, p.z, 0xe8eef5, 2.6, 0.7); break; }
     case 'combo': { $('combo').innerHTML = `연계 <b>${e.lv}단!</b>`; $('combo').hidden = false; $('combo').classList.remove('go'); void $('combo').offsetWidth; $('combo').classList.add('go'); sfx.bless(); timers.push({ at: NOW + 1.2, res: () => $('combo').hidden = true }); break; }
     case 'storm': { E.shake = 0.5; sfx.roar ? sfx.roar() : sfx.heavy(); sandStorm(e.d); await showBanner('🌬️ 모래 폭풍!', '모두 바람 방향으로 1칸 밀려요', 1.1); break; }
+    case 'tide': { if(!e.n) break; sfx.spawn(); await showBanner('🌊 밀물!', '물가 칸이 물웅덩이가 됐어요. 젖은 적에게 번개를!', 1.3); break; }
+    case 'phase': { E.shake = 0.7; sfx.roar ? sfx.roar() : sfx.heavy(); const p = v.ch.obj.position; FX.shock(p.x, p.z, 4.5, 0xff3b30, { dur: 0.8 }); FX.pillar(p.x, p.z, 1.2, 6, 0xff5a2a, { dur: 1.0 }); flash(v.ch, 0xff3b30, 1.6); play(v.ch, 'Cheer', { loop: false });
+      v.ch.obj.scale.multiplyScalar(1.12); const aura = new THREE.Mesh(new THREE.RingGeometry(1.1, 1.45, 40), new THREE.MeshBasicMaterial({ color: 0xff3b30, transparent: true, opacity: 0.7, depthWrite: false, blending: THREE.AdditiveBlending })); aura.rotation.x = -Math.PI / 2; aura.position.y = 0.08; aura.userData.pulse = true; v.ch.obj.add(aura); E.glints.push(aura);
+      await showBanner('🔥 ' + e.name, e.line, 2.4); unflash(v.ch); refreshBar(v.u); break; }
+    case 'tele': { setTele(e.hexes, e.color); sfx.warn(); const p = v.ch.obj.position; FX.glow(p.x, 1.4, p.z, e.color, 4, 0.8); floatText(v.u, '⚠️ ' + e.name + ' 준비', 'note'); await showBanner('⚠️ ' + e.name, '붉은 칸에서 벗어나세요! 보스의 다음 차례에 떨어져요', 1.6); break; }
+    case 'teleHit': { clearTele(); E.shake = 0.9; sfx.boom ? sfx.boom() : sfx.heavy(); for(const h of e.hexes){ const p = P3(h.q, h.r, 0.2); FX.pillar(p.x, p.z, 0.7, 3.5, e.color, { dur: 0.55 }); FX.burst(p.x, 0.6, p.z, e.color, 2.2, 0.3); } await wait(0.5); break; }
     case 'chainEnd': break;
     case 'end': break;
   }

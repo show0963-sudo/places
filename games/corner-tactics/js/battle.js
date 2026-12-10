@@ -25,7 +25,7 @@ export class Battle {
       if(t === 'shallow'){ tile.surf = 'water'; tile.surfT = 999; }
       this.tiles.set(key(q, r), tile);
       if(ch === 'A') spawnA.push({ q, r });
-      const en = { m: 'minion', s: 'shield', x: 'archer', c: 'caster', B: 'warden', g: 'wraith', p: 'pyro', k: 'brute', K: 'sandking' }[ch];
+      const en = { m: 'minion', s: 'shield', x: 'archer', c: 'caster', B: 'warden', g: 'wraith', p: 'pyro', k: 'brute', K: 'sandking', d: 'drowned', z: 'zealot', e: 'eel', Q: 'tidequeen' }[ch];
       if(en) this.addUnit('enemy', en, q, r);
     }));
     // 아군: 파티 순서대로 자리
@@ -81,7 +81,7 @@ export class Battle {
       this.ticks++;
     }
     this.round = 1 + Math.floor(this.ticks / 100);
-    if(this.round > this.lastRound){ this.lastRound = this.round; if(this.wind !== null && this.round % 3 === 0) this.storm(); if(this.over) return null; }
+    if(this.round > this.lastRound){ this.lastRound = this.round; if(this.wind !== null && this.round % 3 === 0) this.storm(); if(this.map.tide && this.round % 2 === 0) this.tide(); if(this.over) return null; }
     const u = this.units.filter(x => x.alive && x.gauge >= 1000).sort((a, b) => b.gauge - a.gauge)[0];
     u.gauge -= 1000; u.moved = false; u.acted = false; this.cur = u;
     if(u.side === 'enemy'){ if(this.chain) this.emit({ t: 'chainEnd' }); this.chain = 0; }
@@ -91,6 +91,7 @@ export class Battle {
     if(u.st.burn){ this.damage(u, 4, ['화상'], null); }
     if(!u.alive){ this.endTurn(u, true); return this.nextTurn(); }
     for(const k in u.cds) if(u.cds[k] > 0) u.cds[k]--;
+    if(u.boss && u.phase2){ if(u.tele) this.teleHit(u); if(this.over) return null; if(u.alive && !u.tele && --u.sigCd <= 0) this.teleSet(u); }
     if(u.st.stun || u.st.frozen){
       const why = u.st.stun ? '기절' : '빙결';
       this.emit({ t: 'text', uid: u.uid, txt: why + ' · 차례 건너뜀', color: '#FFCC00' });
@@ -244,7 +245,7 @@ export class Battle {
     if(s.proj && dist(from, tgt) > 1 && tb && tb.t === 'forest'){ mult *= 0.75; tags.push('숲 엄폐'); }
     if(tgt.st.mark){ mult += 0.3; tags.push('표식'); }
     if(tgt.st.frozen){ mult += 0.5; tags.push('얼음 깨기'); }
-    if(s.el === 'bolt' && (tgt.st.wet || (tb && tb.surf === 'water'))){ mult += 0.5; tags.push('감전'); }
+    if(s.el === 'bolt' && (tgt.st.wet || (tb && tb.surf === 'water'))){ mult += 0.5 + (att.side === 'ally' && this.duos.stormtide ? 0.25 : 0); tags.push('감전'); }
     if(s.el === 'fire' && tgt.st.oiled){ tags.push('기름 폭발'); }
     if(att.side === 'ally'){
       if(melee && this.crests.sun){ mult += this.crests.sun === 4 ? 0.3 : 0.15; }
@@ -366,12 +367,49 @@ export class Battle {
     this.emit({ t: 'spawn', uid: d.uid, q: s.q, r: s.r, hp: d.hp });
   }
 
+  /* ---------- 보스 2단계 · 필살기 예고 ---------- */
+  phase(v){
+    const P = v.data.phase; v.phase2 = true; v.sigCd = 1;
+    v.atk += P.atk || 3; v.spd += P.spd || 10; delete v.st.stun; delete v.st.frozen; delete v.st.slow;
+    this.emit({ t: 'phase', uid: v.uid, name: P.name, line: P.line });
+    for(let i = 0; i < (P.raise || 0); i++) this.raise(v);
+    if(P.guard) this.setSt(v, 'guard', P.guard);
+  }
+  sigHexes(u){
+    const P = u.data.phase; const foes = this.units.filter(x => x.alive && x.side !== u.side); const out = new Map(); const add = h => { const t = this.tile(h.q, h.r); if(t && !BLOCK(t.t)) out.set(key(h.q, h.r), { q: h.q, r: h.r }); };
+    if(P.shape === 'star'){ for(let d = 0; d < 6; d++) for(let k = 1; k <= 5; k++) add({ q: u.q + DIRS[d][0] * k, r: u.r + DIRS[d][1] * k }); }
+    else { // 'pits': 아군이 많이 모인 곳 3군데에 반경 1
+      const cand = foes.map(f => ({ f, n: foes.filter(g => dist(f, g) <= 1).length })).sort((a, b) => b.n - a.n).slice(0, 3);
+      for(const c of cand) for(const h of area(c.f, 1)) add(h);
+    }
+    return [...out.values()];
+  }
+  teleSet(u){
+    const P = u.data.phase; const hexes = this.sigHexes(u);
+    if(!hexes.length){ u.sigCd = 1; return; }
+    u.tele = { hexes }; this.tele = u.tele;
+    this.emit({ t: 'tele', uid: u.uid, hexes, name: P.sig, color: P.color || 0xff3b30 });
+  }
+  teleHit(u){
+    const P = u.data.phase; const T = u.tele; u.tele = null; this.tele = null; u.sigCd = P.every || 3;
+    this.emit({ t: 'teleHit', uid: u.uid, hexes: T.hexes, name: P.sig, color: P.color || 0xff3b30 });
+    let n = 0;
+    for(const h of T.hexes){ const v = this.unitAt(h.q, h.r); if(!v || v.side === u.side) continue;
+      const amt = Math.max(1, Math.round((P.pow + u.atk * 0.9) * (v.st.guard ? 0.6 : 1) - v.def)); this.damage(v, amt, [P.sig], u); n++;
+      if(v.alive && P.status) for(const k in P.status) this.setSt(v, k, P.status[k]); }
+    if(P.surf) for(const h of T.hexes){ const t = this.tile(h.q, h.r); if(t && t.t !== 'shallow' && t.t !== 'deep' && !this.unitAt(h.q, h.r)) { t.t = P.surf; this.emit({ t: 'retile', q: h.q, r: h.r, tt: P.surf }); } }
+    if(!n) this.stat.dodge = (this.stat.dodge || 0) + 1;
+    this.checkEnd();
+  }
+  inTele(q, r){ return !!(this.tele && this.tele.hexes.some(h => h.q === q && h.r === r)); }
+
   /* ---------- 피해·상태 ---------- */
   damage(v, amt, tags, src){
     if(!v.alive) return;
     if(v.st.frozen){ delete v.st.frozen; }
     v.hp = Math.max(0, v.hp - amt);
     this.emit({ t: 'dmg', uid: v.uid, amt, tags: tags || [], hp: v.hp, src: src ? src.uid : null });
+    if(v.boss && v.hp > 0 && !v.phase2 && v.hp <= v.maxhp / 2 && v.data.phase) this.phase(v);
     if(v.hp <= 0){
       v.alive = false; this.emit({ t: 'die', uid: v.uid });
       if(tags && tags.some(x => /폭발/.test(x)) && v.side === 'enemy') this.boomKills++;
@@ -477,6 +515,15 @@ export class Battle {
     }
     if(v.alive && path.length) this.enter(v, false);
   }
+  // 밀물: 물가에 닿은 마른 칸이 물웅덩이가 되고, 서 있던 이는 젖어요
+  tide(){
+    const wet = [];
+    for(const t of this.tiles.values()){ if(BLOCK(t.t) || t.t === 'shallow' || t.surf) continue;
+      if(neighbors(t.q, t.r).some(h => { const n = this.tile(h.q, h.r); return n && (n.t === 'shallow' || n.t === 'deep'); })) wet.push(t); }
+    this.emit({ t: 'tide', n: wet.length });
+    for(const t of wet){ t.surf = 'water'; t.surfT = 4; this.emit({ t: 'surf', q: t.q, r: t.r, surf: 'water' }); const v = this.unitAt(t.q, t.r); if(v) this.applyUnit(v, 'water', null, true); }
+    this.stat.tide = (this.stat.tide || 0) + 1;
+  }
   storm(){
     const d = this.wind; this.emit({ t: 'storm', d });
     // 바람 아래쪽부터 밀어야 서로 덜 부딪혀요
@@ -517,7 +564,7 @@ export class Battle {
     const ox = u.q, or = u.r;
     for(const p of reach){
       const t = this.tile(p.q, p.r);
-      let hazard = t.surf === 'fire' ? 10 : t.surf === 'oil' ? 4 : t.t === 'quick' ? 3 : 0;
+      let hazard = (t.surf === 'fire' ? 10 : t.surf === 'oil' ? 4 : t.t === 'quick' ? 3 : 0) + (u.side === 'ally' && this.inTele(p.q, p.r) ? 30 : 0);
       u.q = p.q; u.r = p.r;
       for(const sid of u.skills){
         if(!this.canUse(u, sid)) continue;
@@ -542,7 +589,7 @@ export class Battle {
     // 칠 수 없으면 가장 가까운 아군에게 다가가요
     let mv = null, bd = 1e9;
     for(const p of reach){
-      const t = this.tile(p.q, p.r); const hz = t.surf === 'fire' ? 6 : 0;
+      const t = this.tile(p.q, p.r); const hz = (t.surf === 'fire' ? 6 : 0) + (u.side === 'ally' && this.inTele(p.q, p.r) ? 30 : 0);
       const d = Math.min(...allies.map(a => dist(a, p))) + hz + (u.data.ranged ? Math.abs(Math.min(...allies.map(a => dist(a, p))) - 4) : 0);
       if(d < bd){ bd = d; mv = p; }
     }
