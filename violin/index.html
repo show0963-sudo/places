@@ -196,6 +196,9 @@ body.inking #inkBtn{background:var(--accent);color:var(--accent-ink);border-colo
 .chl-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin:0 0 12px}@media (max-width:860px){.chl-grid{grid-template-columns:1fr}}
 .chl .ttl{font-size:17px;font-weight:700;margin:2px 0 4px}.chl .sub{margin:0 0 10px}.chl ol{margin:8px 0 0;padding-left:20px}.chl ol li{margin:2px 0}.chl .me{color:var(--accent);font-weight:700}
 .chl .dday{font-variant-numeric:tabular-nums}
+.brk{position:fixed;left:50%;bottom:calc(84px + env(safe-area-inset-bottom));transform:translateX(-50%);z-index:80;width:min(92vw,380px);padding:16px;border-radius:22px;background:var(--card,rgba(255,255,255,.92));backdrop-filter:blur(20px);-webkit-backdrop-filter:blur(20px);box-shadow:0 12px 40px rgba(0,0,0,.25);border:1px solid var(--line-1)}
+.brk-h{display:flex;justify-content:space-between;align-items:center}.brk-h b{font-size:16px}.brk-h span{font-variant-numeric:tabular-nums;font-weight:800;color:var(--accent-text,var(--accent))}
+.brk-s{margin-top:8px;font-size:14px;line-height:1.5}.brk-s small{display:block;color:var(--sub);font-size:12px}.brk-dots{display:flex;gap:5px;margin-top:8px}.brk-dots i{flex:1;height:4px;border-radius:99px;background:var(--line-1)}.brk-dots i.on{background:var(--accent)}
 .wg-card{margin:0 0 12px}.wg-row{display:flex;align-items:center;gap:12px;padding:10px 0;border-top:1px solid var(--line-1)}.wg-row:first-of-type{border-top:0}
 .wg-ic{width:30px;height:30px;border-radius:50%;display:grid;place-items:center;background:var(--bg-s2);font-size:13px;font-weight:800;flex:none;color:var(--sub)}.wg-row.ok .wg-ic{background:var(--ok);color:#fff}
 .wg-row .grow{flex:1;min-width:0}.card-head+.wg-row{border-top:0}.wg-row .name{font-size:14px;font-weight:600}.wg-row .goalbar{height:6px;margin-top:6px}.wg-row.ok .goalbar i{background:var(--ok)}.wg-row .meta{font-size:12px;color:var(--sub);margin-top:3px}
@@ -807,6 +810,7 @@ body:not(.inst-piano) .fx-piano{display:none}body:not(.inst-fret) .fx-fret{displ
       <div class="row" style="margin-top:12px">
         <button id="timerBtn" class="primary">연습 타이머 시작</button><span id="timerLbl" class="hint">악보 없이 하는 연습(스케일·에튀드)도 재세요</span>
       </div>
+      <div class="row" style="margin-top:8px"><span class="hint">쉬기 알림</span><select id="brkSel" aria-label="쉬기 알림 간격"><option value="0">끔</option><option value="20">20분마다</option><option value="25">25분마다</option><option value="30">30분마다</option><option value="45">45분마다</option></select><span class="hint">오래 연습하면 목·어깨·손목 풀기를 알려 줘요</span></div>
       <h3>오늘의 연습 루틴</h3>
       <div class="list" id="routine"></div>
       <h3>오늘 할 일</h3>
@@ -985,6 +989,7 @@ body:not(.inst-piano) .fx-piano{display:none}body:not(.inst-fret) .fx-fret{displ
   <span id="stMeas" class="hint"></span><b id="stScore"></b>
   <button id="stExit" title="전체 화면 끝내기">나가기</button>
 </div>
+<div id="brkCard" class="brk" hidden role="dialog" aria-label="쉬어 가기"><div class="brk-h"><b>잠깐 쉬어 가요</b><span id="brkT">1:00</span></div><div id="brkStep" class="brk-s"></div><div class="brk-dots" id="brkDots"></div><div class="row" style="justify-content:flex-end;margin-top:8px"><button id="brkSkip" class="link">건너뛰기</button><button id="brkGo" class="primary">시작</button></div></div>
 <div class="toast" id="toast"></div>
 
 <script>
@@ -1065,7 +1070,7 @@ let secState=LS.get('sections',{});     // 구간별 다음 템포
 let mStats=LS.get('mstats',{});         // 곡별 마디 오류 누적(감쇠)
 let plans=LS.get('plans',[]);           // 주간 계획
 let planDone=LS.get('planDone',{});     // {날짜:{planId:true}}
-function addPractice(sec){if(sec<1)return;const k=todayKey();practiceLog[k]=(practiceLog[k]||0)+sec;LS.set('log',practiceLog);if($('#tab-plan').classList.contains('on'))renderPlan()}
+function addPractice(sec){if(sec<1)return;try{brkAdd(sec)}catch(e){}const k=todayKey();practiceLog[k]=(practiceLog[k]||0)+sec;LS.set('log',practiceLog);if($('#tab-plan').classList.contains('on'))renderPlan()}
 
 /* ====================== 오디오 ====================== */
 let ac=null,melGain,metGain,droneGain,accGain;
@@ -2272,8 +2277,19 @@ $('#planAdd').onclick=()=>{const t=$('#planText').value.trim();if(!t)return toas
   plans.push({id:'k'+Date.now().toString(36),text:t,min:+$('#planMin').value||10,days});LS.set('plans',plans);$('#planText').value='';renderPlan()};
 $('#goalMin').onchange=e=>{settings.goalMin=+e.target.value||30;saveSettings();renderPlan()};
 let timer={on:false,start:0,iv:0};
+/* ---------- 쉬기 알림: 쉬지 않고 이어 연습한 시간이 정한 분을 넘으면 1분 몸 풀기(목·어깨·손목). 10분 넘게 쉬면 처음부터 다시 세요 ---------- */
+const BRK_STEPS=[['목 옆으로 늘이기','오른손으로 머리를 살짝 당겨 왼쪽 목을 10초, 반대도 10초'],['어깨 으쓱 내리기','어깨를 귀까지 올렸다가 툭 떨어뜨리기 5번'],['손목·손가락 펴기','팔을 앞으로 뻗고 손가락을 몸 쪽으로 당겨 10초씩, 주먹 쥐었다 펴기 5번'],['등 펴고 숨 고르기','가슴을 열고 깊게 숨 세 번, 턱을 살짝 당겨요']];
+const BRK={acc:0,last:0,iv:null,step:0,t:60};
+function brkAdd(sec){const now=Date.now();if(now-BRK.last>600000)BRK.acc=0;BRK.last=now;BRK.acc+=sec;brkCheck(0)}
+function brkCheck(extra){const m=+(settings.brkMin??25)||0;if(!m||BRK.iv||!$('#brkCard').hidden)return;if(BRK.acc+extra>=m*60&&!P.playing){BRK.acc=-extra;brkShow()}}
+function brkShow(){BRK.step=0;BRK.t=60;$('#brkCard').hidden=false;$('#brkGo').hidden=false;brkDraw();try{navigator.vibrate&&navigator.vibrate([120,80,120])}catch(e){}}
+function brkDraw(){const st=BRK_STEPS[BRK.step];$('#brkStep').innerHTML=`${esc(st[0])}<small>${esc(st[1])}</small>`;$('#brkDots').innerHTML=BRK_STEPS.map((_,i)=>`<i class="${i<=BRK.step?'on':''}"></i>`).join('');$('#brkT').textContent=`0:${String(BRK.t).padStart(2,'0')}`.replace('0:60','1:00')}
+function brkHide(){clearInterval(BRK.iv);BRK.iv=null;$('#brkCard').hidden=true}
+$('#brkSkip').onclick=brkHide;
+$('#brkGo').onclick=()=>{$('#brkGo').hidden=true;BRK.iv=setInterval(()=>{BRK.t--;BRK.step=Math.min(BRK_STEPS.length-1,Math.floor((60-BRK.t)/15));brkDraw();if(BRK.t<=0){brkHide();BRK.acc=0;LS.set('brkDone',LS.get('brkDone',0)+1);toast('잘 쉬었어요. 다시 시작해 볼까요?')}},1000)};
+$('#brkSel').value=String(settings.brkMin??25);$('#brkSel').onchange=e=>{settings.brkMin=+e.target.value;saveSettings();toast(settings.brkMin?`${settings.brkMin}분마다 쉬기를 알려 줄게요`:'쉬기 알림을 껐어요')};
 $('#timerBtn').onclick=()=>{if(timer.on){timer.on=false;clearInterval(timer.iv);const s=(Date.now()-timer.start)/1000;addPractice(s);$('#timerBtn').textContent='연습 타이머 시작';$('#timerLbl').textContent=`${Math.round(s/60)}분 기록했어요`;renderPlan();return}
-  timer={on:true,start:Date.now(),iv:setInterval(()=>{const s=Math.floor((Date.now()-timer.start)/1000);$('#timerLbl').textContent=`${Math.floor(s/60)}:${String(s%60).padStart(2,'0')}`},1000)};$('#timerBtn').textContent='■ 타이머 멈추고 기록'};
+  timer={on:true,start:Date.now(),iv:setInterval(()=>{const s=Math.floor((Date.now()-timer.start)/1000);if(s%15===0)try{BRK.last=Date.now();brkCheck(s)}catch(e){}$('#timerLbl').textContent=`${Math.floor(s/60)}:${String(s%60).padStart(2,'0')}`},1000)};$('#timerBtn').textContent='■ 타이머 멈추고 기록'};
 // 연속 연습: 한 주(월~일)에 2번까지는 쉬어도 끊기지 않아요. 오늘은 아직 안 했어도 끊기지 않아요.
 function streakDays(){let n=0;const d=new Date();const ML0=LS.get('metroLog',{}),t0=todayKey(d);if(!(practiceLog[t0]>=60||(ML0[t0]&&ML0[t0].plays>0)))d.setDate(d.getDate()-1);const ML=LS.get('metroLog',{}),did=k=>practiceLog[k]>=60||!!(ML[k]&&ML[k].plays>0);const keys=[...new Set(Object.keys(practiceLog).concat(Object.keys(ML)))].filter(did).sort();if(!keys.length)return 0;const first=keys[0],rest={};
   for(let i=0;i<730;i++){const k=todayKey(d);if(k<first)break;if(did(k))n++;else{const m=new Date(d);m.setDate(m.getDate()-((m.getDay()+6)%7));const w=todayKey(m);rest[w]=(rest[w]||0)+1;if(rest[w]>2)break}d.setDate(d.getDate()-1)}return n}
