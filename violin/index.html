@@ -591,6 +591,8 @@ body:not(.inst-piano) .fx-piano{display:none}body:not(.inst-fret) .fx-fret{displ
 .ks-map{display:grid;grid-template-columns:repeat(15,1fr);gap:2px;margin-top:10px}.ks-map span{display:flex;flex-direction:column;align-items:center;padding:4px 0;border-radius:6px;background:rgba(120,120,128,.14);font-size:10px;line-height:1.2}.ks-map b{font-size:11px}.ks-map i{font-style:normal;opacity:.75;font-variant-numeric:tabular-nums}.ks-map .ok{background:rgba(52,199,89,.28)}.ks-map .mid{background:rgba(255,159,10,.28)}.ks-map .bad{background:rgba(255,59,48,.26)}
 .sq-cmp{margin-top:10px}.sq-cmp .chip small{opacity:.6;margin-left:4px}
 .lf-bar{height:8px;border-radius:4px;background:rgba(120,120,128,.18);overflow:hidden;margin-top:6px}.lf-bar i{display:block;height:100%;background:var(--accent,#007AFF);border-radius:4px}
+.ad-wd{display:grid;grid-template-columns:repeat(7,1fr);gap:4px}.ad-wd span{display:flex;flex-direction:column;align-items:center;gap:2px;padding:6px 0;border-radius:10px;background:rgba(120,120,128,.12);opacity:.6}.ad-wd span.on{opacity:1}.ad-wd b{font-size:13px}.ad-wd i{font-style:normal;font-size:11px;font-variant-numeric:tabular-nums}.ad-wd .ok{background:rgba(52,199,89,.24)}.ad-wd .mid{background:rgba(255,159,10,.24)}.ad-wd .bad{background:rgba(255,59,48,.22)}
+.ad-wk{display:flex;align-items:flex-end;gap:4px;height:36px;margin-top:10px}.ad-wk i{flex:1;border-radius:3px;background:var(--accent,#007AFF);opacity:.5}.ad-wk i.full{opacity:1}
 .im-bar{display:flex;height:12px;border-radius:6px;overflow:hidden;background:rgba(120,120,128,.15);margin-top:10px}.im-bar i{display:block;height:100%}.im-bar .ct{background:#34C759}.im-bar .sc{background:#0A84FF}.im-bar .out{background:#FF9500}
 .iv-ans button.ok{background:rgba(52,199,89,.22)!important}.iv-ans button.no{background:rgba(255,59,48,.2)!important}
 .rhy-play{margin:4px 0 10px;padding:14px;border:1px solid var(--line);border-radius:16px;background:var(--bg)}
@@ -1525,6 +1527,7 @@ body:not(.inst-piano) .fx-piano{display:none}body:not(.inst-fret) .fx-fret{displ
     </div>
   </div>
   <div class="card mo-card" id="moCard" style="margin-top:12px"></div>
+  <div class="card" id="adCard" style="margin-top:12px" hidden></div>
   <div class="card lf-card" id="lfCard" style="margin-top:12px"></div>
   <div class="card yr-card" id="yrCard" style="margin-top:12px"></div>
   <div class="card" style="margin-top:12px"><h2>배지</h2><div id="nbBody"></div></div>
@@ -5437,6 +5440,24 @@ const VP_BADGES=[
 ];
 function vpBadges(){try{skShow()}catch(e){}if(!window.NookBadges)return;const f=NookBadges.check('vp.badges',VP_BADGES);if(f.length)toast(f.length>1?`배지 ${f.length}개를 받았어요: ${f.map(b=>b.n).join(', ')}`:`배지를 받았어요: ${f[0].n}`,3500);const b=$('#nbBody');if(b)b.innerHTML=NookBadges.html('vp.badges',VP_BADGES)}
 /* ---------- 1년 연습 지도: practiceLog(초)로 53주 잔디, 요일별 평균, 가장 긴 연속 ---------- */
+/* ---------- 계획 지킴률: 최근 8주(첫 연습 이후) 어제까지, 주간 계획에 든 요일(계획이 없으면 매일) 중 1분 넘게 연습한 날·계획한 분을 채운 날. 요일별·주별 ---------- */
+const AD_WD=['일','월','화','수','목','금','토'];
+function adhData(){const ks=Object.keys(practiceLog).filter(k=>practiceLog[k]>0).sort();if(!ks.length)return null;
+  const pd=[0,1,2,3,4,5,6].map(w=>{const P=plans.filter(p=>(p.days||[]).includes(w));return plans.length?(P.length?P.reduce((a,p)=>a+(+p.min||10),0):0):(settings.goalMin||30)});
+  const end=new Date();end.setHours(0,0,0,0);const st=new Date(end);st.setDate(st.getDate()-56);const f=new Date(ks[0].replace(/-/g,'/'));if(f>st)st.setTime(f.getTime());
+  const wd=[0,1,2,3,4,5,6].map(()=>({p:0,d:0,full:0,extra:0})),wk=[];
+  for(const d=new Date(st);d<end;d.setDate(d.getDate()+1)){const w=d.getDay(),k=todayKey(d),sec=practiceLog[k]||0,need=pd[w];if(w===1||!wk.length)wk.push({p:0,d:0});const W=wk[wk.length-1];
+    if(need>0){wd[w].p++;W.p++;if(sec>=60){wd[w].d++;W.d++}if(sec>=need*60*.9)wd[w].full++}else if(sec>=60)wd[w].extra++}
+  const P=wd.reduce((a,x)=>a+x.p,0),Dn=wd.reduce((a,x)=>a+x.d,0),F=wd.reduce((a,x)=>a+x.full,0);return{pd,wd,wk:wk.slice(-8),P,Dn,F}}
+function renderAdh(){const box=$('#adCard');if(!box)return;const A=adhData();if(!A||A.P<6){box.hidden=true;return}box.hidden=false;
+  const pc=Math.round(A.Dn/A.P*100),fp=Math.round(A.F/A.P*100),worst=[0,1,2,3,4,5,6].filter(w=>A.wd[w].p>=3).sort((a,b)=>A.wd[a].d/A.wd[a].p-A.wd[b].d/A.wd[b].p)[0],wr=worst!=null?A.wd[worst].d/A.wd[worst].p:1;
+  const alt=[0,1,2,3,4,5,6].filter(w=>!A.pd[w]&&A.wd[w].extra>=2).sort((a,b)=>A.wd[b].extra-A.wd[a].extra)[0];
+  box.innerHTML=`<div class="row" style="justify-content:space-between;align-items:center"><h2 style="margin:0">계획 지킴률</h2><b style="font-size:22px;color:${pc>=85?'var(--good,#34C759)':pc>=60?'inherit':'#FF453A'}">${pc}%</b></div>
+    <p class="hint" style="margin:4px 0 10px">${plans.length?'주간 계획에 넣은 요일':'매일 목표'} ${A.P}일 중 ${A.Dn}일 연습했고, 계획한 분을 채운 날은 ${fp}%예요. (최근 8주, 어제까지)</p>
+    <div class="ad-wd">${[1,2,3,4,5,6,0].map(w=>{const x=A.wd[w],on=A.pd[w]>0,r=x.p?x.d/x.p:null;return`<span class="${on?'on':''} ${r==null?'':r>=.8?'ok':r>=.5?'mid':'bad'}"><b>${AD_WD[w]}</b><i>${on?(r==null?'–':Math.round(r*100)+'%'):(x.extra?'+'+x.extra:'쉼')}</i></span>`}).join('')}</div>
+    <div class="ad-wk">${A.wk.map(W=>`<i style="height:${W.p?Math.max(4,Math.round(W.d/W.p*34)):4}px" class="${W.p&&W.d>=W.p?'full':''}"></i>`).join('')}</div><p class="hint" style="margin:2px 0 0;font-size:11px">주마다 지킨 비율(진한 막대는 계획한 날을 모두 연습한 주)</p>
+    ${worst!=null&&wr<.5?`<p style="margin:8px 0 0;font-size:14px">${AD_WD[worst]}요일은 자주 빠져요(${Math.round(wr*100)}%).${alt!=null?` 계획에 없는 ${AD_WD[alt]}요일에 ${A.wd[alt].extra}번 연습했어요. 주간 계획의 요일을 ${AD_WD[alt]}요일로 옮겨 보면 어떨까요?`:' 그날은 계획 분을 줄여 보면 이어 가기 쉬워요.'}</p>`:''}`}
+window.adhData=adhData;
 /* ---------- 지금까지 나의 연습: practiceLog 전체 합계·처음 연습한 날·채점 연주·배지, 연습 시간 이정표(1·5·10·25…·1만 시간) ---------- */
 const LF_H=[1,5,10,25,50,100,200,300,500,1000,2000,5000,10000];
 function lifeData(){const ks=Object.keys(practiceLog).filter(k=>practiceLog[k]>0).sort(),sec=ks.reduce((a,k)=>a+practiceLog[k],0),first=ks[0]||null;
@@ -5472,6 +5493,7 @@ function renderYear(){const box=$('#yrCard');if(!box)return;const now=new Date()
   const w=$('.yr-wrap',box);w.scrollLeft=w.scrollWidth;
   $$('[data-yd]',box).forEach(r=>r.addEventListener('click',()=>{calSel=r.dataset.yd;$$('[data-cd]').forEach(x=>x.classList.toggle('sel',x.dataset.cd===calSel));renderCalDay();$('#calDay').scrollIntoView({behavior:'smooth',block:'center'})}))}
 function renderPlan(){
+  try{renderAdh()}catch(e){console.warn('adh',e)}
   try{renderLife()}catch(e){console.warn('life',e)}
   try{renderYear()}catch(e){console.warn('year',e)}
   renderRoutine();try{vpBadges()}catch(e){console.warn('badges',e)}try{renderMonth()}catch(e){console.warn('month',e)}
