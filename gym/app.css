@@ -721,3 +721,12 @@ body.fw-open #nook-rail,body.fw-open #nook-handle,body.fw-open #nook-scrim{displ
 .ex.ss{box-shadow:inset 4px 0 0 var(--accent,#007AFF)}
 .ss-link{display:flex;justify-content:center;align-items:center;gap:8px;margin:-4px 0 8px;font-size:12.5px;color:var(--txt-2)}
 .ss-link.on{color:var(--accent-text,#A8D4FF);font-weight:700}
+
+/* 세트 신기록 */
+.pr-burst{position:fixed;left:50%;top:38%;transform:translate(-50%,-50%) scale(.6);z-index:9999;display:flex;flex-direction:column;align-items:center;gap:4px;padding:16px 22px;border-radius:22px;background:rgba(28,28,30,.92);color:#fff;box-shadow:0 12px 40px rgba(0,0,0,.35);animation:prIn .35s cubic-bezier(.2,1.4,.4,1) forwards;pointer-events:none;text-align:center;max-width:86vw;width:max-content;min-width:min(300px,86vw)}
+.pr-burst b{font-size:22px;color:#FFD60A}.pr-burst span{font-size:14px;opacity:.92}
+.pr-burst i{position:absolute;left:50%;top:50%;width:8px;height:8px;border-radius:2px;transform:rotate(var(--a)) translateY(0);animation:prBit .9s ease-out forwards}
+.pr-burst.out{transition:opacity .5s,transform .5s;opacity:0;transform:translate(-50%,-60%) scale(.9)}
+@keyframes prIn{to{transform:translate(-50%,-50%) scale(1)}}
+@keyframes prBit{to{transform:rotate(var(--a)) translateY(calc(-1*var(--d)));opacity:0}}
+@media (prefers-reduced-motion:reduce){.pr-burst{animation:none;transform:translate(-50%,-50%)}.pr-burst i{display:none}}
