@@ -629,6 +629,7 @@ function win(){
     save.stars[id] = Math.max(prev, stars);
     addMedal(cur.wi);
     const pb = save.best[id]; if(!pb || secs < pb) save.best[id] = Math.floor(secs);
+    addWsum(cur.wi);
     addRevisit(id);
     if(diceId === id) addDice();
     if(save.fav && save.fav[id]){ save.stats.favReplays = (save.stats.favReplays || 0) + 1; if(save.stats.favReplays >= 10) grant('favReplay10'); unlockedNow.push(`♥ 즐겨찾는 방을 또 정리했어요 (${save.stats.favReplays}번째)`); }
@@ -813,6 +814,8 @@ const ACH = [
   {id:'grow4', name:'쑥쑥 자라는 청소부', desc:'지난주보다 더 많이 정리한 주를 누적 4번 만들어요'},
   {id:'medal1', name:'완벽 메달', desc:'한 세계의 모든 방을 별 3개로 정리해 완벽 메달을 받아요'},
   {id:'medal3', name:'메달 수집가', desc:'완벽 메달을 3개 모아요'},
+  {id:'wsum1', name:'한 바퀴 기록', desc:'한 세계의 모든 방에 최고 기록을 남겨 전체 기록을 만들어요'},
+  {id:'wsum10', name:'초를 깎는 장인', desc:'세계 전체 기록을 누적 10번 줄여요'},
   {id:'dice1', name:'운에 맡겨요', desc:'주사위 방을 처음으로 정리해요'},
   {id:'dice10', name:'주사위 단골', desc:'주사위 방을 누적 10번 정리해요'},
   {id:'todAll', name:'하루 네 때', desc:'아침·낮·저녁·밤에 각각 한 번 이상 방을 정리해요'},
@@ -1418,6 +1421,14 @@ $('playBtn').onclick = () => {
   const [wi, li] = save.last.split('-').map(Number); startLevel(wi, li);
 };
 $('dailyBtn').onclick = () => { audio(); sfx('ui'); startLevel(0, 0, true); };
+// 세계 전체 기록: 한 세계의 모든 방 최고 기록을 더한 시간. 줄일 때마다 기록, WSUM_HINT번마다 힌트 +1
+const WSUM_HINT = 3;
+const fmtSum = t => `${Math.floor(t / 60)}:${String(t % 60).padStart(2, '0')}`;
+function worldSum(wi){ const w = WORLDS[wi]; let t = 0; for(let li = 0; li < w.levels.length; li++){ const b = save.best[wi + '-' + li]; if(b == null) return null; t += b; } return t; }
+function addWsum(wi){ const t = worldSum(wi); if(t == null) return; save.wsum = save.wsum || {}; const prev = save.wsum[wi]; if(prev != null && t >= prev) return; save.wsum[wi] = t;
+  if(prev == null){ grant('wsum1'); unlockedNow.push(`⏱ ${WORLDS[wi].name} 전체 기록 ${fmtSum(t)} · 방마다 더 빨리 풀면 줄어요`); return; }
+  const n = save.stats.wsumUps = (save.stats.wsumUps || 0) + 1; if(n >= 10) grant('wsum10'); const h = n % WSUM_HINT === 0; if(h) save.hints++;
+  unlockedNow.push(`⏱ ${WORLDS[wi].name} 전체 기록 ${fmtSum(prev)} → ${fmtSum(t)}${h ? ' · 힌트 +1' : ` · ${WSUM_HINT - n % WSUM_HINT}번 더 줄이면 힌트 +1`}`); }
 // 주사위 방: 아직 별 셋이 아닌 열린 방 하나로 데려가요. 주사위로 고른 방을 DICE_N번 정리할 때마다 힌트 +1
 const DICE_N = 5; let diceId = null;
 function dicePool(){ const ts = totalStars(), out = []; WORLDS.forEach((w, wi) => { if(ts < w.need) return; w.levels.forEach((_, li) => { const id = wi + '-' + li; if(levelUnlocked(wi, li) && (save.stars[id] || 0) < 3) out.push(id); }); }); return out; }
@@ -1433,7 +1444,7 @@ function renderWorlds(){
   WORLDS.forEach((w, wi) => {
     const ok = ts >= w.need, got = w.levels.reduce((s, _, li) => s + (save.stars[wi + '-' + li] || 0), 0);
     const b = document.createElement('button'); b.className = 'world' + (ok ? '' : ' locked');
-    b.innerHTML = `<canvas width="600" height="240"></canvas><div class="wb"><b>${wi + 1}. ${w.name}</b><span>${w.desc}</span><div class="meta">${ok ? `<i>별 ${got}/${w.levels.length * 3}</i>${save.medal && save.medal[wi] ? '<i class="medal">🏅 완벽 메달</i>' : ''}${w.rule ? `<i>${RULES[w.rule].title}</i>` : ''}` : `<i class="lock">별 ${w.need}개가 있으면 열려요</i>`}</div></div>`;
+    b.innerHTML = `<canvas width="600" height="240"></canvas><div class="wb"><b>${wi + 1}. ${w.name}</b><span>${w.desc}</span><div class="meta">${ok ? `<i>별 ${got}/${w.levels.length * 3}</i>${save.medal && save.medal[wi] ? '<i class="medal">🏅 완벽 메달</i>' : ''}${save.wsum && save.wsum[wi] != null ? `<i class="wsum">⏱ 전체 ${fmtSum(save.wsum[wi])}</i>` : ''}${w.rule ? `<i>${RULES[w.rule].title}</i>` : ''}` : `<i class="lock">별 ${w.need}개가 있으면 열려요</i>`}</div></div>`;
     b.onclick = () => { if(!ok){ sfx('bad'); return; } sfx('ui'); openLevels(wi); };
     box.appendChild(b);
     paintWorldThumb(b.querySelector('canvas'), wi, ok);

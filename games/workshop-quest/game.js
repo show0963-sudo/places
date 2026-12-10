@@ -107,6 +107,7 @@ const CHARMS = {
   whistle:{name:'현장 호루라기', desc:'8턴마다 호루라기가 삑! 둘레 3칸 적이 깜짝 놀라 한 턴 멈춰요', col:'#2FA36B'},
   skate:  {name:'롤러스케이트', desc:'같은 방향으로 3칸 이상 달려와 부딪혀 때리면 +50%, 6칸 이상이면 +80% 세게 들어가요', col:'#00B4D8'},
   alarm:  {name:'빨간 비상등', desc:'체력이 1/3 이하면 비상등이 켜져 피해 +60%. 켜진 채 쓰러뜨리면 체력 3 회복', col:'#E0352B'},
+  wallet: {name:'동전 방패 지갑', desc:'맞을 때 피해의 절반을 동전으로 대신 내요(피해 1당 동전 2). 동전이 모자라면 그만큼만 막아요', col:'#D9A400'},
 };
 function revealCompass(){
   const mark = (x, y, r) => { for(let yy = y - r; yy <= y + r; yy++) for(let xx = x - r; xx <= x + r; xx++) if(inMap(xx, yy)) seen[yy * mw + xx] = 1; };
@@ -117,6 +118,7 @@ function revealCompass(){
 const charmIs = id => run && run.charm === id;
 const TAPE_K = .15, TAPE_MAX = 4; // 노란 줄자: 같은 적 연속 타격
 const SK_N = 3, SK_FAR = 6, SK_K = 1.5, SK_K2 = 1.8; // 롤러스케이트: 같은 방향 3칸+ 달려와 부딪히면 ×1.5, 6칸+ ×1.8
+const WAL_COST = 2; // 동전 방패 지갑: 피해 절반까지, 피해 1당 동전 2
 const ALARM_K = 1.6; const alarmOn = () => charmIs('alarm') && run.hp > 0 && run.hp <= maxHp() / 3; // 빨간 비상등: 체력 1/3 이하면 켜져요
 const USABLES = {
   band:  {name:'반창고', desc:'체력을 12 회복해요'},
@@ -188,6 +190,8 @@ const ACH = [
   {id:'batt20', name:'충전 완료', desc:'보조 배터리로 충전한 공격을 누적 20번 해요'},
   {id:'alarm25', name:'위기의 장인', desc:'빨간 비상등이 켜진 채 누적 25번 때려요'},
   {id:'alarmBoss', name:'벼랑 끝 역전', desc:'빨간 비상등이 켜진 채 보스를 쓰러뜨려요'},
+  {id:'wallet60', name:'돈으로 막는 장인', desc:'동전 방패 지갑으로 피해를 누적 60 막아요'},
+  {id:'walletBig', name:'큰돈 방패', desc:'동전 방패 지갑으로 한 번에 피해 6 이상을 막아요'},
   {id:'battFull', name:'완충 한 방', desc:'배터리 3칸을 가득 채운 공격으로 적을 쓰러뜨려요'},
   {id:'drill2', name:'한 줄 꿰뚫기', desc:'전동 드릴 한 번에 앞뒤 두 적을 함께 쓰러뜨려요'},
   {id:'gear15', name:'맞물린 톱니', desc:'톱니 리듬이 3칸 다 돈 채로 적을 15번 더 쓰러뜨려요'},
@@ -1233,6 +1237,8 @@ function hurt(d, who){
   if(setBrand() === 'paint' && Math.random() < .2){ texts.push({x:run.x + .5, y:run.y, v:'흘림!', t:.8, c:BRANDS.paint.col}); fx.push({ring:true, x:run.x + .5, y:run.y + .5, t:.3, max:.3, c:BRANDS.paint.col}); sfx('ui'); return; }
   if(d > 0 && charmIs('helmet') && !run.helmetUsed){ run.helmetUsed = true; save.stats.helmetBlocks = (save.stats.helmetBlocks || 0) + 1; if(save.stats.helmetBlocks >= 10) grant('helmet10'); if(d >= 8) grant('helmetBig');
     texts.push({x:run.x + .5, y:run.y - .5, v:'안전모 팅! -' + d, t:1, c:CHARMS.helmet.col}); fx.push({ring:true, x:run.x + .5, y:run.y + .5, t:.4, max:.4, c:CHARMS.helmet.col}); sfx('ui'); log('노란 안전모가 피해를 막았어요 · 이번 층엔 더 없어요'); return; }
+  if(d > 1 && charmIs('wallet') && run.gold >= WAL_COST){ const cut = Math.min(Math.floor(d / 2), Math.floor(run.gold / WAL_COST)); if(cut > 0){ d -= cut; run.gold -= cut * WAL_COST; save.stats.walletBlock = (save.stats.walletBlock || 0) + cut; save.stats.walletGold = (save.stats.walletGold || 0) + cut * WAL_COST; if(save.stats.walletBlock >= 60) grant('wallet60'); if(cut >= 6) grant('walletBig');
+    texts.push({x:run.x + .5, y:run.y - .75, v:`💰 -${cut * WAL_COST} 막음 ${cut}`, t:.9, c:CHARMS.wallet.col}); fx.push({ring:true, x:run.x + .5, y:run.y + .5, t:.3, max:.3, c:CHARMS.wallet.col}); sfx('gold'); } }
   if(run.hp - d <= 0 && run.hp > 1 && charmIs('plaster') && !run.plasterUsed){ run.plasterUsed = true; d = run.hp - 1; save.stats.plasterSaves = (save.stats.plasterSaves || 0) + 1; if(save.stats.plasterSaves >= 3) grant('plaster3');
     texts.push({x:run.x + .5, y:run.y - .5, v:'반창고!', t:1.1, c:CHARMS.plaster.col}); fx.push({ring:true, x:run.x + .5, y:run.y + .5, t:.5, max:.5, c:CHARMS.plaster.col}); log('반창고 뭉치 덕분에 체력 1로 버텼어요 · 이번 층엔 더 없어요'); }
   if(run.guardT > 0 && d > 1){ const bl = Math.floor(d / 2); d -= bl; save.stats.guardBlock = (save.stats.guardBlock || 0) + bl; if(save.stats.guardBlock >= 100) grant('guard100');

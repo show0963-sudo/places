@@ -57,6 +57,7 @@ const ICON = {
   still:'<circle cx="12" cy="12" r="3" fill="currentColor"/><circle cx="12" cy="12" r="6.5" fill="none" stroke="currentColor" stroke-width="1.6"/><circle cx="12" cy="12" r="10" fill="none" stroke="currentColor" stroke-width="1.2" opacity=".6"/>',
   palette:'<path d="M12 3a9 9 0 1 0 0 18c1.4 0 2-1 1.6-2.1-.5-1.3.4-2.4 1.7-2.4H18a3 3 0 0 0 3-3c0-5.5-4-10.5-9-10.5z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/><circle cx="7.5" cy="11" r="1.4" fill="currentColor"/><circle cx="10.5" cy="7" r="1.4" fill="currentColor"/><circle cx="15" cy="7.5" r="1.4" fill="currentColor"/>',
   hourglass:'<path d="M7 3h10M7 21h10M8 3c0 5 8 6 8 9s-8 4-8 9M16 3c0 5-8 6-8 9s8 4 8 9" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>',
+  quill:'<path d="M20 3C11 5 6 11 5 19l2 1c2-6 6-10 13-17z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/><path d="M5 19l-2 2M9 13l4 1" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>',
   wing:'<path d="M12 13C9 6 5 4 2 5c1 4 4 8 10 8zM12 13c3-7 7-9 10-8-1 4-4 8-10 8z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/><path d="M12 13v7" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>',
   bookmark:'<path d="M7 3h10v18l-5-4-5 4z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/>',
   seep:'<path d="M12 3c3 5 6 8 6 11a6 6 0 0 1-12 0c0-3 3-6 6-11z" fill="none" stroke="currentColor" stroke-width="2.2"/><circle cx="9" cy="20.5" r="1.3" fill="currentColor"/><circle cx="15" cy="21" r="1" fill="currentColor"/>',
@@ -101,9 +102,9 @@ const STAGES = [
   {id:1, name:'신문지 거리', desc:'잉크를 뱉는 얼룩, 돌진하는 얼룩, 물방울을 낳는 잉크병', bg:'#F5F2EB', grid:'news', hp:1.55, boss:'king', unlock:'clear0',
    flowers:['#FF9F6B','#FFD45C','#69A5FF','#C59BFF'], kinds:['blot','drop','big','spit','dash','pot','eraser','thief','balloon']},
   {id:2, name:'수채화 호수', desc:'번지며 갈라지는 물감, 끈적이를 남기는 달팽이와 여왕', bg:'#EEF4FA', grid:'wash', hp:2.2, boss:'queen', unlock:'clear1',
-   flowers:['#69A5FF','#7FE0E0','#C59BFF','#FF8FA8'], kinds:['blot','drop','big','spit','dash','mist','snail','pot','eraser','thief','fuse','twin','split','vortex','mender','leech','shell','trick','balloon','nib','lead','snip','stamp','ripple','prism','boomer']},
+   flowers:['#69A5FF','#7FE0E0','#C59BFF','#FF8FA8'], kinds:['blot','drop','big','spit','dash','mist','snail','pot','eraser','thief','fuse','twin','split','vortex','mender','leech','shell','trick','balloon','nib','lead','snip','stamp','ripple','prism','boomer','spider']},
   {id:3, name:'먹 서재', desc:'붓글씨가 살아 움직이는 한지 서재, 모든 얼룩과 붓을 든 서예가', bg:'#F4EFE4', grid:'hanji', hp:3.0, boss:'scribe', unlock:'clear2',
-   flowers:['#E0352B','#B05FD0','#FFB52B','#3A5BD9'], kinds:['blot','drop','big','spit','dash','mist','snail','pot','seal','eraser','thief','fuse','twin','split','vortex','mender','shell','trick','balloon','nib','lead','snip','stamp','ripple','prism','boomer']}
+   flowers:['#E0352B','#B05FD0','#FFB52B','#3A5BD9'], kinds:['blot','drop','big','spit','dash','mist','snail','pot','seal','eraser','thief','fuse','twin','split','vortex','mender','shell','trick','balloon','nib','lead','snip','stamp','ripple','prism','boomer','spider']}
 ];
 const RUN_LEN = 600; // 10분 뒤 보스
 
@@ -146,6 +147,7 @@ const PASSIVES = {
   seep:{name:'스미는 먹', desc:'때릴 때 가끔 먹이 얼룩 속으로 스며들어요. 스민 얼룩은 3초 동안 0.5초마다 조금씩 지워져요 (확률 10%, 레벨마다 확률 +3%·더 아프게)'},
   flowb:{name:'흐르는 붓', desc:'얼룩을 쉬지 않고 이어 지우면 붓에 탄력이 붙어요. 1.2초 안에 이어 지울 때마다 피해 +1% (최대 20%, 레벨마다 최대 +5%)'},
   blotter:{name:'압지', desc:'몇 초마다 둘레로 날아오는 먹물 탄을 한꺼번에 빨아들여요. 빨아들인 탄마다 체력을 조금 채워요 (레벨마다 더 넓고 자주)'},
+  quill: {name:'깃털 펜', desc:'대시한 뒤 1.5초 동안 모든 공격 피해 +25% (레벨마다 +8%) · 대시로 파고들어 몰아치는 손을 위한 보조'},
   lamp:  {name:'스탠드 불빛', desc:'가까이 비춘 얼룩이 받는 피해 +10%, 레벨마다 +6% · 불빛 안에서 지운 얼룩은 조각을 조금 더 떨어뜨려요'},
 };
 const MAX_W = 5, MAX_P = 5, SLOTS_W = 4, SLOTS_P = 4;
@@ -209,6 +211,8 @@ const ACH = [
   {id:'shellBack60', name:'뒤로 돌아가기', desc:'먹 등딱지 거북의 등 뒤를 누적 60번 때리기'},
   {id:'lamp1500', name:'밤샘 작업등', desc:'스탠드 불빛 안의 얼룩을 누적 1500번 때려요', ink:60},
   {id:'lampKill', name:'불빛 아래 대청소', desc:'한 판에 스탠드 불빛 안에서 얼룩 150마리를 지워요', ink:80},
+  {id:'quill500', name:'깃펜 돌격대', desc:'깃털 펜이 켜진 채 누적 500번 때려요', ink:60},
+  {id:'quillKill', name:'한 획에 몰아치기', desc:'한 판에 깃털 펜이 켜진 채 얼룩 60마리를 지워요', ink:80},
   {id:'palette40', name:'무지개 화가', desc:'물감 팔레트 파동을 누적 40번 퍼뜨려요', ink:60},
   {id:'seep300', name:'번지는 먹물', desc:'스미는 먹으로 얼룩을 누적 300번 조금씩 지워요', ink:60},
   {id:'seepKill60', name:'스며 지우기', desc:'스미는 먹의 마지막 한 방울로 얼룩을 누적 60마리 지워요', ink:80},
@@ -234,6 +238,8 @@ const ACH = [
   {id:'leadDodge25', name:'두더지 잡기 놀이', desc:'흑연 두더지가 솟아오르는 자리를 누적 25번 피하기'},
   {id:'lead15', name:'연필심 부러뜨리기', desc:'흑연 두더지를 누적 15마리 지우기'},
   {id:'boomer12', name:'부메랑 압수', desc:'부메랑 얼룩을 누적 12마리 지우기', ink:60},
+  {id:'spider12', name:'거미줄 청소', desc:'먹실 거미를 누적 12마리 지우기', ink:60},
+  {id:'spiderCut15', name:'싹둑 대시', desc:'먹실에 묶인 채 대시로 실을 누적 15번 끊기', ink:60},
   {id:'boomDodge20', name:'갔다 와도 괜찮아', desc:'부메랑 얼룩의 부메랑을 오가는 길 모두 피해 누적 20번 넘겨요', ink:60},
   {id:'prism12', name:'빛을 거두다', desc:'프리즘 얼룩을 누적 12마리 지우기', ink:60},
   {id:'prismDodge20', name:'무지개 뚫기', desc:'프리즘 얼룩의 도는 빛줄기를 대시로 누적 20번 뚫어요', ink:60},
@@ -409,6 +415,8 @@ const SKILL = {
   marker:{name:'형광 십자', cd:9,  icon:'laser'},
   cloud: {name:'소나기',   cd:10, icon:'rain'}
 };
+const QUILL_T = 1.5, QUILL_K0 = .17; // 깃털 펜: 대시 뒤 1.5초 동안 피해 +(17+8×레벨)%
+const quillOn = () => P.p && P.p.quill && P.quillT > 0;
 const WING_LOW = .4, WING_SPD0 = .12, WING_CD = .75; // 종이 날개: 체력 40% 아래면 이동 +(12+4×레벨)%, 대시 대기 ×0.75
 const wingOn = () => P.p && P.p.wing && state === 'play' && P.hp > 0 && P.hp < P.maxHp * WING_LOW;
 const DASH_CD = 2.6, ULT_NEED = 100;
@@ -424,7 +432,9 @@ function doDash(){
   const l = Math.hypot(dx, dy); P.dvx = dx / l * 950; P.dvy = dy / l * 950;
   { const att = enemies.filter(o => o.att && !o.dead); if(att.length){ for(const o of att){ const a = o.att.a; o.att = null; o.noAtt = time + 1.5; o.kx = Math.cos(a) * 520; o.ky = Math.sin(a) * 520; damage(o, 8 + P.lv, 0, 0, 'shake'); }
       save.stats.leechShake = (save.stats.leechShake || 0) + att.length; if(save.stats.leechShake >= 20) grantAch('shake20'); if(att.length >= 3) grantAch('shake3'); texts.push({x:P.x, y:P.y - 34, v:att.length >= 3 ? '탈탈탈!' : '털어 냈어요!', t:.7, crit:att.length >= 3}); puff(P.x, P.y, '#5A1F3A', 10, 220); } }
+  { const tied = enemies.filter(o => o.kind === 'spider' && o.tie > 0 && !o.dead); if(tied.length){ for(const o of tied) o.tie = 0; save.stats.spiderCut = (save.stats.spiderCut || 0) + 1; if(save.stats.spiderCut >= 15) grantAch('spiderCut15'); texts.push({x:P.x, y:P.y - 34, v:'싹둑!', t:.7, crit:true}); puff(P.x, P.y, '#6A5A8A', 8, 160); } }
   P.dashT = .16; P.inv = Math.max(P.inv, .34); P.dashCd = DASH_CD * P.cdMul * (wingOn() ? WING_CD : 1); P.dashHit = new Set();
+  if(P.p && P.p.quill) P.quillT = QUILL_T;
   if(wingOn()){ save.stats.wingDashes = (save.stats.wingDashes || 0) + 1; if(save.stats.wingDashes >= 50) grantAch('wing50'); }
   sfx('swing'); vibrate(15);
 }
@@ -616,13 +626,14 @@ const ENEMY = {
   ripple:{r:17, hp:54, spd:60,  dmg:6,  xp:7, col:'#2A4A6A'},
   prism:{r:17, hp:56, spd:58,  dmg:6,  xp:7, col:'#4A3A7A'},
   boomer:{r:16, hp:52, spd:66,  dmg:6,  xp:7, col:'#3A5A4A'},
+  spider:{r:15, hp:50, spd:74,  dmg:6,  xp:7, col:'#2E2A3E'},
   decoy: {r:16, hp:1,  spd:96,  dmg:5,  xp:0, col:'#3A2A5A'},
   elite: {r:34, hp:320, spd:64, dmg:22, xp:30, col:'#17181C', elite:true},
   king:  {r:62, hp:9000, spd:55, dmg:30, xp:0, col:'#111216', boss:true, name:'먹물 군주'},
   queen: {r:58, hp:9000, spd:62, dmg:30, xp:0, col:'#1D2F4A', boss:true, name:'번짐 여왕'},
   scribe:{r:60, hp:9000, spd:50, dmg:30, xp:0, col:'#1A1410', boss:true, name:'묵향 서예가'}
 };
-const FOE_TIP = {boomer:'부메랑 얼룩: 멈춰서 초록 점선을 그린 뒤 먹물 부메랑을 던져요. 부메랑은 끝까지 갔다가 되돌아오니 두 번 피해요. 날아가는 동안 얼룩을 지우면 부메랑도 사라져요', prism:'프리즘 얼룩: 멈춰서 점선 빛줄기를 그린 뒤 무지개 빛줄기를 빙그르르 한 바퀴 돌려요. 빛줄기가 다가오면 대시로 뚫고 넘거나, 줄기 끝보다 멀리 물러나요', ripple:'동심원 얼룩: 멈춰서 파란 원을 그린 뒤 둥근 물결을 바깥으로 퍼뜨려요. 물결 고리가 지나갈 때 대시로 넘거나, 원 밖으로 멀리 벗어나요', stamp:'도장 얼룩: 내 발밑에 빨간 원을 찍고 0.8초 동안 높이 뛰어올라 쾅! 원 밖으로 비키면 헛찍어요. 떨어진 뒤 잠깐 멍해서 때리기 좋아요', snip:'가위 얼룩: 가까이 오면 멈춰서 나를 지나는 빨간 십자를 그려요. 0.7초 뒤 십자 줄을 따라 싹둑! 줄 밖으로 비스듬히 비키거나 대시로 빠져나가요', lead:'흑연 두더지: 땅속 흙더미로 다가와 발밑에서 빨간 원을 그리고 솟아올라요. 원 밖으로 비키면 한동안 땅 위에 머물러요 · 그때 지워요', nib:'펜촉 저격수: 멀리 서서 빨간 조준선을 그려요. 선이 굳으면 곧 먹줄이 쭉 날아오니 옆으로 비키거나 대시로 빠져나가요', balloon:'먹물 풍선: 둥실둥실 다가와요. 터지면 사방으로 먹물 방울 여덟 개가 튀어요. 멀리서 터뜨리거나 대시로 피해요', trick:'먹 요술사: 멀찍이 맴돌며 자기와 똑같은 분신을 셋 불러내요. 분신은 살짝 비쳐 보이고 한 대면 사라져요. 진짜를 잡으면 분신이 한꺼번에 사라져요', shell:'먹 등딱지 거북: 늘 나를 향해 몸을 돌려요. 앞에서 때리면 등딱지가 막아 "팅!" 하고, 등 뒤로 돌아가면 크게 들어가요. 대시로 빙 돌아가요', leech:'먹물 거머리: 닿으면 몸에 달라붙어 발이 느려지고 체력을 조금씩 빨아요. 대시하면 한꺼번에 털어 내요', mender:'풀칠 수선공: 멀찍이 떨어져 다친 얼룩을 풀로 붙여 고쳐 줘요. 초록 실이 보이면 먼저 쫓아가 지우세요', vortex:'먹물 소용돌이: 가까이 가면 빙글빙글 몸이 빨려 들어가요. 대시하면 끌림을 벗어나고, 쓰러뜨리면 주변 얼룩까지 휩쓸어요', split:'갈래 먹방울: 터뜨리면 두 갈래로 나뉘고, 한 번 더 나뉘어요. 일곱 조각을 5초 안에 모두 지우면 조각을 더 줘요', twin:'먹줄 쌍둥이: 둘이 먹줄로 이어져 다녀요. 줄에 닿으면 아파요. 대시로 줄을 끊거나, 1.5초 안에 둘 다 잡으면 조각을 더 줘요', fuse:'먹물 폭죽: 가까이 오면 심지에 불이 붙어 1초 뒤 터져요. 물러서거나, 먼저 터뜨려 둘레 얼룩을 함께 날려요', thief:'조각 도둑: 떨어진 조각을 주워 자루에 담고 도망쳐요. 잡으면 담은 조각을 1.5배로 돌려줘요', eraser:'지우개 얼룩: 피운 꽃을 지우며 커져요. 꽃을 먹기 전에 잡으면 꽃이 돌아와요', snail:'번짐 달팽이: 지나간 자리에 끈적한 잉크를 남겨요. 밟으면 느려져요', pot:'잉크병 얼룩: 멈춰 서서 물방울 얼룩을 낳아요. 먼저 깨요', seal:'낙관 도장: 붉은 원이 보이면 그 자리로 뛰어내려 찍어요. 원 밖으로 피해요'};
+const FOE_TIP = {spider:'먹실 거미: 멈춰서 가는 점선을 겨눈 뒤 먹실을 쏴요. 걸리면 2.5초 동안 거미 쪽으로 끌려가고 멀리 못 가요. 대시로 실을 끊거나 거미를 지워요', boomer:'부메랑 얼룩: 멈춰서 초록 점선을 그린 뒤 먹물 부메랑을 던져요. 부메랑은 끝까지 갔다가 되돌아오니 두 번 피해요. 날아가는 동안 얼룩을 지우면 부메랑도 사라져요', prism:'프리즘 얼룩: 멈춰서 점선 빛줄기를 그린 뒤 무지개 빛줄기를 빙그르르 한 바퀴 돌려요. 빛줄기가 다가오면 대시로 뚫고 넘거나, 줄기 끝보다 멀리 물러나요', ripple:'동심원 얼룩: 멈춰서 파란 원을 그린 뒤 둥근 물결을 바깥으로 퍼뜨려요. 물결 고리가 지나갈 때 대시로 넘거나, 원 밖으로 멀리 벗어나요', stamp:'도장 얼룩: 내 발밑에 빨간 원을 찍고 0.8초 동안 높이 뛰어올라 쾅! 원 밖으로 비키면 헛찍어요. 떨어진 뒤 잠깐 멍해서 때리기 좋아요', snip:'가위 얼룩: 가까이 오면 멈춰서 나를 지나는 빨간 십자를 그려요. 0.7초 뒤 십자 줄을 따라 싹둑! 줄 밖으로 비스듬히 비키거나 대시로 빠져나가요', lead:'흑연 두더지: 땅속 흙더미로 다가와 발밑에서 빨간 원을 그리고 솟아올라요. 원 밖으로 비키면 한동안 땅 위에 머물러요 · 그때 지워요', nib:'펜촉 저격수: 멀리 서서 빨간 조준선을 그려요. 선이 굳으면 곧 먹줄이 쭉 날아오니 옆으로 비키거나 대시로 빠져나가요', balloon:'먹물 풍선: 둥실둥실 다가와요. 터지면 사방으로 먹물 방울 여덟 개가 튀어요. 멀리서 터뜨리거나 대시로 피해요', trick:'먹 요술사: 멀찍이 맴돌며 자기와 똑같은 분신을 셋 불러내요. 분신은 살짝 비쳐 보이고 한 대면 사라져요. 진짜를 잡으면 분신이 한꺼번에 사라져요', shell:'먹 등딱지 거북: 늘 나를 향해 몸을 돌려요. 앞에서 때리면 등딱지가 막아 "팅!" 하고, 등 뒤로 돌아가면 크게 들어가요. 대시로 빙 돌아가요', leech:'먹물 거머리: 닿으면 몸에 달라붙어 발이 느려지고 체력을 조금씩 빨아요. 대시하면 한꺼번에 털어 내요', mender:'풀칠 수선공: 멀찍이 떨어져 다친 얼룩을 풀로 붙여 고쳐 줘요. 초록 실이 보이면 먼저 쫓아가 지우세요', vortex:'먹물 소용돌이: 가까이 가면 빙글빙글 몸이 빨려 들어가요. 대시하면 끌림을 벗어나고, 쓰러뜨리면 주변 얼룩까지 휩쓸어요', split:'갈래 먹방울: 터뜨리면 두 갈래로 나뉘고, 한 번 더 나뉘어요. 일곱 조각을 5초 안에 모두 지우면 조각을 더 줘요', twin:'먹줄 쌍둥이: 둘이 먹줄로 이어져 다녀요. 줄에 닿으면 아파요. 대시로 줄을 끊거나, 1.5초 안에 둘 다 잡으면 조각을 더 줘요', fuse:'먹물 폭죽: 가까이 오면 심지에 불이 붙어 1초 뒤 터져요. 물러서거나, 먼저 터뜨려 둘레 얼룩을 함께 날려요', thief:'조각 도둑: 떨어진 조각을 주워 자루에 담고 도망쳐요. 잡으면 담은 조각을 1.5배로 돌려줘요', eraser:'지우개 얼룩: 피운 꽃을 지우며 커져요. 꽃을 먹기 전에 잡으면 꽃이 돌아와요', snail:'번짐 달팽이: 지나간 자리에 끈적한 잉크를 남겨요. 밟으면 느려져요', pot:'잉크병 얼룩: 멈춰 서서 물방울 얼룩을 낳아요. 먼저 깨요', seal:'낙관 도장: 붉은 원이 보이면 그 자리로 뛰어내려 찍어요. 원 밖으로 피해요'};
 function makeEnemy(kind, x, y){
   const d = ENEMY[kind], t = time / 60;
   const hpScale = ST.hp * (1 + t * .42 + t * t * .035) * (d.boss ? 1 / (1 + t * .42 + t * t * .035) : 1);
@@ -689,6 +700,7 @@ const BALLOON_N = 8, BALLOON_SAFE = 170; // 먹물 풍선: 터지면 방울 8개
 const TRICK_CD = 6.5, TRICK_N = 3, DECOY_LIFE = 9; // 먹 요술사: 분신 셋, 분신은 9초 뒤 사라짐
 const SNIP_CD = 3.2, SNIP_WARN = .7, SNIP_NEAR = 130, SNIP_LEN = 230, SNIP_W = 12, SNIP_DMG = 14; // 가위 얼룩
 const STAMP_CD = 4.2, STAMP_NEAR = 300, STAMP_T = .8, STAMP_R = 60, STAMP_DMG = 13, STAMP_DAZE = 1.2; // 도장 얼룩
+const SPIDER_CD = 5, SPIDER_NEAR = 260, SPIDER_WARN = .6, SPIDER_T = 2.5, SPIDER_LEN = 150, SPIDER_REEL = 70; // 먹실 거미: 점선 예고 → 먹실에 묶이면 2.5초 동안 150 밖으로 못 가고 70씩 끌려가요, 대시로 끊어요
 const BOOM_CD = 5, BOOM_NEAR = 280, BOOM_WARN = .55, BOOM_T = 1.7, BOOM_LEN = 270, BOOM_R = 15, BOOM_DMG = 11; // 부메랑 얼룩: 점선 예고 → 270까지 갔다 되돌아오는 부메랑, 지날 때마다 한 번씩 맞을 수 있어요
 const boomPos = e => { const k = Math.sin(Math.PI * Math.min(1, e.bt)); return [e.bx0 + Math.cos(e.ba) * BOOM_LEN * k, e.by0 + Math.sin(e.ba) * BOOM_LEN * k]; };
 const PRISM_CD = 5.5, PRISM_NEAR = 260, PRISM_WARN = .7, PRISM_T = 2.6, PRISM_SPIN = 2.6, PRISM_LEN = 270, PRISM_HW = 9, PRISM_DMG = 12, PRISM_HITCD = .8; // 프리즘 얼룩: 2.6초 동안 빛줄기 한 바퀴(약 2.6rad/s)
@@ -706,6 +718,7 @@ function damage(e, amt, kx, ky, src){
   let crit = Math.random() < P.crit;
   amt *= P.dmgMul * (crit ? 2 : 1) * (src === 'pen' && CH.id === 'blue' ? 1.1 : 1);
   if(flowbOn()){ amt *= 1 + Math.min(P.flowN, FLOWB_CAP0 + 5 * P.p.flowb) / 100; if(P.flowN >= 5){ save.stats.flowHits = (save.stats.flowHits || 0) + 1; } }
+  if(quillOn()){ amt *= 1 + QUILL_K0 + .08 * P.p.quill; e.quillAt = time; save.stats.quillHits = (save.stats.quillHits || 0) + 1; if(save.stats.quillHits >= 500) grantAch('quill500'); }
   if(P.p && P.p.lamp && (e.x - P.x) ** 2 + (e.y - P.y) ** 2 < lampR() ** 2){ amt *= 1.04 + .06 * P.p.lamp; e.lit = time; save.stats.lampHits = (save.stats.lampHits || 0) + 1; if(save.stats.lampHits >= 1500) grantAch('lamp1500'); }
   if(P.p && P.p.seep && src !== 'seep' && !(e.seepT > 0) && Math.random() < SEEP_P0 + .03 * P.p.seep){ e.seepT = SEEP_T; e.seepAcc = 0; save.stats.seeps = (save.stats.seeps || 0) + 1; }
   if(src === 'seep'){ save.stats.seepTicks = (save.stats.seepTicks || 0) + 1; if(save.stats.seepTicks >= 300) grantAch('seep300'); if(e.hp - amt <= 0){ save.stats.seepKills = (save.stats.seepKills || 0) + 1; if(save.stats.seepKills >= 60) grantAch('seepKill60'); } }
@@ -773,6 +786,7 @@ function killEnemy(e){
   if(!e.boss && !(P.ultLock > 0)) P.ult = Math.min(ULT_NEED, (P.ult || 0) + (e.elite ? 5 : .4));
   puff(e.x, e.y, e.col, e.boss ? 60 : e.elite ? 26 : 7, e.boss ? 400 : 170);
   if(Math.random() < (e.elite || e.boss ? 1 : .55)) bloom(e.x, e.y, e.elite || e.boss);
+  if(P.p && P.p.quill && e.quillAt > time - .3 && quillOn()){ run.quillKills = (run.quillKills || 0) + 1; save.stats.quillKills = (save.stats.quillKills || 0) + 1; if(run.quillKills >= 60) grantAch('quillKill'); }
   if(P.p && P.p.lamp && e.lit > time - .6){ run.lampKills = (run.lampKills || 0) + 1; if(run.lampKills >= 150) grantAch('lampKill'); if(Math.random() < .12 + .04 * P.p.lamp) bloom(e.x + rnd(-14, 14), e.y + rnd(-14, 14), false); }
   if(e.kind === 'eraser'){ save.stats.erasers = (save.stats.erasers || 0) + 1; if(save.stats.erasers >= 15) grantAch('eraser15'); const ate = e.ate || 0;
     if(!ate){ save.stats.eraserClean = (save.stats.eraserClean || 0) + 1; if(save.stats.eraserClean >= 8) grantAch('eraserClean'); }
@@ -782,6 +796,7 @@ function killEnemy(e){
     bfx.push({ring:true, x:e.x, y:e.y, t:0, max:.35, r:46, col:'#7A5FD0', w:5}); puff(e.x, e.y, '#7A5FD0', 14, 240);
     if(Math.hypot(e.x - P.x, e.y - P.y) > BALLOON_SAFE){ save.stats.balloonFar = (save.stats.balloonFar || 0) + 1; if(save.stats.balloonFar >= 20) grantAch('balloonFar'); } }
   if(e.kind === 'lead'){ save.stats.leads = (save.stats.leads || 0) + 1; if(save.stats.leads >= 15) grantAch('lead15'); }
+  if(e.kind === 'spider'){ save.stats.spiders = (save.stats.spiders || 0) + 1; if(save.stats.spiders >= 12) grantAch('spider12'); if(e.tie > 0 || e.sw > 0){ save.stats.spiderFree = (save.stats.spiderFree || 0) + 1; texts.push({x:e.x, y:e.y - e.r - 10, v:e.tie > 0 ? '풀려났어요!' : '실 끊기!', t:.7, crit:true}); } e.tie = 0; }
   if(e.kind === 'boomer'){ save.stats.boomers = (save.stats.boomers || 0) + 1; if(save.stats.boomers >= 12) grantAch('boomer12'); if(e.bw > 0 || (e.bt != null && e.bt < 1)){ save.stats.boomBreak = (save.stats.boomBreak || 0) + 1; texts.push({x:e.x, y:e.y - e.r - 10, v:'부메랑 끊기!', t:.7, crit:true}); } }
   if(e.kind === 'prism'){ save.stats.prisms = (save.stats.prisms || 0) + 1; if(save.stats.prisms >= 12) grantAch('prism12'); if(e.pw > 0 || e.ps > 0){ save.stats.prismBreak = (save.stats.prismBreak || 0) + 1; texts.push({x:e.x, y:e.y - e.r - 10, v:'빛 끊기!', t:.7, crit:true}); } }
   if(e.kind === 'ripple'){ save.stats.ripples = (save.stats.ripples || 0) + 1; if(save.stats.ripples >= 12) grantAch('ripple12'); if(e.rip > 0 || e.ripW >= 0){ save.stats.ripBreak = (save.stats.ripBreak || 0) + 1; texts.push({x:e.x, y:e.y - e.r - 10, v:'물결 전에!', t:.7, crit:true}); } }
@@ -1205,6 +1220,7 @@ function update(dt){
       else if(k.includes('balloon') && time > 60 && r < .96 && enemies.filter(o => o.kind === 'balloon').length < 4) kind = 'balloon';
       else if(k.includes('lead') && time > 70 && r < .968 && enemies.filter(o => o.kind === 'lead').length < 3) kind = 'lead';
       else if(k.includes('ripple') && time > 85 && r < .955 && enemies.filter(o => o.kind === 'ripple').length < 2) kind = 'ripple';
+      else if(k.includes('spider') && time > 90 && r < .9585 && enemies.filter(o => o.kind === 'spider').length < 2) kind = 'spider';
       else if(k.includes('boomer') && time > 95 && r < .959 && enemies.filter(o => o.kind === 'boomer').length < 2) kind = 'boomer';
       else if(k.includes('prism') && time > 90 && r < .957 && enemies.filter(o => o.kind === 'prism').length < 2) kind = 'prism';
       else if(k.includes('stamp') && time > 75 && r < .958 && enemies.filter(o => o.kind === 'stamp').length < 3) kind = 'stamp';
@@ -1287,6 +1303,16 @@ function updateEnemies(dt){
             else { save.stats.leadDodge = (save.stats.leadDodge || 0) + 1; if(save.stats.leadDodge >= 25) grantAch('leadDodge25'); texts.push({x:e.x, y:e.y - 30, v:'헛찌르기!', t:.6}); } } break; }
         if(!e.under){ vx = vy = 0; e.upT -= dt; if(e.upT <= 0){ e.under = true; e.cd = 1; puff(e.x, e.y, '#8A7A60', 8, 160); } break; }
         vx *= 1.35; vy *= 1.35; if(e.cd <= 0 && d < 34 && state === 'play'){ e.pop = LEAD_WARN; vx = vy = 0; sfx('warn'); }
+        break; }
+      case 'spider': { // 먹실 거미: 멈춰 가는 점선 예고 → 먹실로 나를 묶어 끌어당겨요. 대시로 끊어요
+        if(e.sw > 0){ vx = vy = 0; e.sw -= dt; if(e.sw <= 0){ e.sw = 0; e.cd = SPIDER_CD;
+            if(state === 'play' && d < SPIDER_NEAR + 40 && P.inv <= 0){ e.tie = SPIDER_T; save.stats.spiderTies = (save.stats.spiderTies || 0) + 1; sfx('laser'); texts.push({x:P.x, y:P.y - 34, v:'묶였어요! 대시로 끊기', t:.8}); }
+            else if(state === 'play'){ save.stats.spiderDodge = (save.stats.spiderDodge || 0) + 1; texts.push({x:e.x, y:e.y - e.r - 10, v:'헛실!', t:.6}); } } break; }
+        if(e.tie > 0){ vx = vy = 0; e.tie -= dt; if(state !== 'play'){ e.tie = 0; break; }
+          const ux = (P.x - e.x) / (d || 1), uy = (P.y - e.y) / (d || 1); if(d > 40){ P.x -= ux * SPIDER_REEL * dt; P.y -= uy * SPIDER_REEL * dt; }
+          const d2 = Math.hypot(P.x - e.x, P.y - e.y); if(d2 > SPIDER_LEN){ P.x = e.x + ux * SPIDER_LEN; P.y = e.y + uy * SPIDER_LEN; }
+          if(e.tie <= 0) e.tie = 0; break; }
+        if(e.cd <= 0 && d < SPIDER_NEAR && d > 60 && state === 'play'){ e.sw = SPIDER_WARN; vx = vy = 0; sfx('warn'); }
         break; }
       case 'boomer': { // 부메랑 얼룩: 멈춰 점선 예고 → 부메랑이 갔다가 돌아와요. 지날 때 맞아요
         if(e.bw > 0){ vx = vy = 0; e.bw -= dt; if(e.bw <= 0){ e.bw = 0; e.bt = 0; e.bx0 = e.x; e.by0 = e.y; e.bHit = [false, false]; e.bNear = false; sfx('laser'); } break; }
@@ -1573,6 +1599,7 @@ function updateProjectiles(dt){
   }
   if(P.bmCd > 0) P.bmCd -= dt;
   if(P.hgT > 0) P.hgT -= dt;
+  if(P.quillT > 0) P.quillT -= dt;
   if(P.p.blotter){ P.blotCd = (P.blotCd || 0) - dt; if(P.blotCd <= 0){ const lv = P.p.blotter, R = blotR(); let n = 0;
     for(const s of eshots){ if(s.t > 0 && (s.x - P.x) ** 2 + (s.y - P.y) ** 2 < R * R){ s.t = 0; n++; parts.push({x:s.x, y:s.y, vx:(P.x - s.x) * 3, vy:(P.y - s.y) * 3, r:3, t:.3, col:'#C9B48A'}); } }
     if(n){ P.blotCd = BLOT_CD0 - lv * .6; P.hp = Math.min(P.maxHp, P.hp + n * (.6 + lv * .2)); bfx.push({ring:true, x:P.x, y:P.y, t:0, max:.35, r:R, col:'#B89A62', w:4}); texts.push({x:P.x, y:P.y - 34, v:'압지 흡수 ×' + n, t:.8});
@@ -2077,6 +2104,7 @@ function draw(){
   // 정령이 지나간 붓 자국
   if(P.p && P.p.palette){ const k = Math.min(1, (P.pal || 0) / palNeed()); ctx.save(); ctx.lineWidth = 4; ctx.lineCap = 'round'; ctx.globalAlpha = .85; ctx.strokeStyle = 'rgba(0,0,0,.08)'; ctx.beginPath(); ctx.arc(P.x, P.y, 30, 0, TAU); ctx.stroke(); for(let i = 0; i < 6; i++){ const a0 = -Math.PI / 2 + i / 6 * TAU * k, a1 = -Math.PI / 2 + (i + 1) / 6 * TAU * k; ctx.strokeStyle = PAL_COL[i]; ctx.beginPath(); ctx.arc(P.x, P.y, 30, a0, a1); ctx.stroke(); } ctx.restore(); }
   if(P.p && P.p.lamp){ ctx.save(); const R = lampR(), g = ctx.createRadialGradient(P.x, P.y - 20, 10, P.x, P.y, R); g.addColorStop(0, TH === 'night' ? 'rgba(255,214,120,.16)' : 'rgba(255,196,80,.12)'); g.addColorStop(.75, TH === 'night' ? 'rgba(255,214,120,.06)' : 'rgba(255,196,80,.04)'); g.addColorStop(1, 'rgba(255,196,80,0)'); ctx.fillStyle = g; ctx.beginPath(); ctx.arc(P.x, P.y, R, 0, TAU); ctx.fill(); ctx.restore(); }
+  if(quillOn()){ ctx.save(); const k = P.quillT / QUILL_T, a = time * 5; ctx.translate(P.x + Math.cos(a) * (P.r + 10), P.y - P.r - 6 + Math.sin(a) * 4); ctx.rotate(-.7); ctx.globalAlpha = .45 + .55 * k; ctx.fillStyle = TH === 'night' ? '#E8E0FF' : '#5B4FC9'; ctx.beginPath(); ctx.ellipse(0, 0, 3.2, 10, 0, 0, TAU); ctx.fill(); ctx.strokeStyle = TH === 'night' ? '#9D8CFF' : '#FFFFFF'; ctx.lineWidth = 1; ctx.beginPath(); ctx.moveTo(0, -9); ctx.lineTo(0, 11); ctx.stroke(); ctx.restore(); }
   if(wingOn()){ ctx.save(); const fl = Math.sin(time * 14) * .35, wy = P.y - P.r * .2; ctx.fillStyle = 'rgba(255,255,255,.92)'; ctx.strokeStyle = 'rgba(120,130,150,.8)'; ctx.lineWidth = 1.4; for(const sd of [-1, 1]){ ctx.save(); ctx.translate(P.x + sd * P.r * .55, wy); ctx.rotate(sd * (-.5 + fl)); ctx.beginPath(); ctx.moveTo(0, 0); ctx.lineTo(sd * P.r * 1.3, -P.r * .9); ctx.lineTo(sd * P.r * 1.1, P.r * .1); ctx.closePath(); ctx.fill(); ctx.stroke(); ctx.beginPath(); ctx.moveTo(0, 0); ctx.lineTo(sd * P.r * 1.2, -P.r * .4); ctx.stroke(); ctx.restore(); } ctx.restore(); }
   if(P.p && P.p.bookmark && (P.bmCd || 0) <= 0){ ctx.save(); const bx = P.x + P.r * .7, by = P.y - P.r * 1.6; ctx.fillStyle = '#E0352B'; ctx.beginPath(); ctx.moveTo(bx - 4, by - 8); ctx.lineTo(bx + 4, by - 8); ctx.lineTo(bx + 4, by + 8); ctx.lineTo(bx, by + 4); ctx.lineTo(bx - 4, by + 8); ctx.closePath(); ctx.fill(); ctx.restore(); }
   if(flowbOn() && P.flowN >= 3){ const k = Math.min(1, P.flowN / (FLOWB_CAP0 + 5 * P.p.flowb)), left = 1 - (time - P.flowAt) / FLOWB_GAP; ctx.save(); ctx.textAlign = 'center'; ctx.font = '800 13px Pretendard, sans-serif'; ctx.fillStyle = k >= 1 ? '#D9822B' : '#B87A3A'; ctx.globalAlpha = .55 + .45 * left; ctx.fillText('〰 ' + P.flowN, P.x, P.y + P.r + 18); ctx.strokeStyle = '#D9822B'; ctx.lineWidth = 2.5; ctx.lineCap = 'round'; ctx.beginPath(); ctx.moveTo(P.x - 14, P.y + P.r + 23); ctx.lineTo(P.x - 14 + 28 * left, P.y + P.r + 23); ctx.stroke(); ctx.restore(); }
@@ -2206,6 +2234,12 @@ function draw(){
       ctx.strokeStyle = TH === 'night' ? 'rgba(200,255,215,.7)' : 'rgba(255,255,255,.55)'; ctx.lineWidth = 1.6; for(let i = -2; i <= 2; i++){ const a = f + i * SHELL_ARC / 2.5; ctx.beginPath(); ctx.moveTo(e.x + Math.cos(a) * e.r * .82, e.y + Math.sin(a) * e.r * .82); ctx.lineTo(e.x + Math.cos(a) * e.r * 1.2, e.y + Math.sin(a) * e.r * 1.2); ctx.stroke(); }
       ctx.fillStyle = '#FF9DB8'; ctx.beginPath(); ctx.arc(e.x - Math.cos(f) * e.r * .95, e.y - Math.sin(f) * e.r * .95, e.r * .26, 0, TAU); ctx.fill();
       ctx.fillStyle = '#FFFFFF'; for(const sd of [-1, 1]){ const a = f + sd * .45; ctx.beginPath(); ctx.arc(e.x + Math.cos(a) * e.r * .55, e.y + Math.sin(a) * e.r * .55, e.r * .15, 0, TAU); ctx.fill(); } }
+    if(e.kind === 'spider'){ // 먹실 거미: 가는 점선 예고 + 팽팽한 먹실 + 몸 둘레 다리 여덟
+      const lc = TH === 'night' ? '200,190,240' : '58,48,90';
+      if(e.sw > 0){ const k = 1 - e.sw / SPIDER_WARN; ctx.save(); ctx.strokeStyle = `rgba(${lc},${.25 + .5 * k})`; ctx.lineWidth = 1.6; ctx.setLineDash([4, 6]); ctx.beginPath(); ctx.moveTo(e.x, e.y); ctx.lineTo(P.x, P.y); ctx.stroke(); ctx.setLineDash([]); ctx.restore(); }
+      if(e.tie > 0){ ctx.save(); ctx.strokeStyle = `rgba(${lc},.95)`; ctx.lineWidth = 2.6; ctx.beginPath(); ctx.moveTo(e.x, e.y); const mx = (e.x + P.x) / 2, my = (e.y + P.y) / 2 + Math.sin(time * 20) * 3; ctx.quadraticCurveTo(mx, my, P.x, P.y); ctx.stroke(); ctx.strokeStyle = `rgba(${lc},.3)`; ctx.lineWidth = 1; ctx.beginPath(); ctx.arc(e.x, e.y, SPIDER_LEN, 0, TAU); ctx.stroke(); ctx.restore(); }
+      ctx.save(); ctx.strokeStyle = TH === 'night' ? '#B9AEE0' : '#2E2A3E'; ctx.lineWidth = 2; ctx.lineCap = 'round'; for(let i = 0; i < 8; i++){ const sd = i < 4 ? -1 : 1, j = i % 4, a = (sd < 0 ? Math.PI : 0) + (j - 1.5) * .45 * sd + Math.sin(time * 9 + i) * .08; ctx.beginPath(); ctx.moveTo(e.x + Math.cos(a) * e.r * .7, e.y + Math.sin(a) * e.r * .7); ctx.quadraticCurveTo(e.x + Math.cos(a) * e.r * 1.3, e.y + Math.sin(a) * e.r * 1.3 - 6, e.x + Math.cos(a) * e.r * 1.55, e.y + Math.sin(a) * e.r * 1.55 + 3); ctx.stroke(); }
+      ctx.fillStyle = '#FF5A7A'; for(const sx of [-.28, .28]){ ctx.beginPath(); ctx.arc(e.x + sx * e.r, e.y - e.r * .25, e.r * .13, 0, TAU); ctx.fill(); } ctx.restore(); }
     if(e.kind === 'boomer'){ // 부메랑 얼룩: 초록 점선 예고 + 도는 먹물 부메랑 + 몸 위 작은 부메랑 무늬
       if(e.bw > 0){ const k = 1 - e.bw / BOOM_WARN, ca = Math.cos(e.ba), sa = Math.sin(e.ba); ctx.save(); ctx.strokeStyle = `rgba(52,170,110,${.3 + .5 * k})`; ctx.lineWidth = 2.5; ctx.setLineDash([8, 7]); ctx.beginPath(); ctx.moveTo(e.x + ca * e.r, e.y + sa * e.r); ctx.lineTo(e.x + ca * BOOM_LEN, e.y + sa * BOOM_LEN); ctx.stroke(); ctx.setLineDash([]); ctx.fillStyle = `rgba(52,170,110,${.4 + .4 * k})`; ctx.beginPath(); ctx.arc(e.x + ca * BOOM_LEN, e.y + sa * BOOM_LEN, 6, 0, TAU); ctx.fill(); ctx.restore(); }
       if(e.bt != null && e.bt < 1){ const [bx, by] = boomPos(e); ctx.save(); ctx.translate(bx, by); ctx.rotate(e.spin || 0); ctx.strokeStyle = '#1E6B47'; ctx.lineWidth = 7; ctx.lineCap = 'round'; ctx.beginPath(); ctx.moveTo(-BOOM_R, -BOOM_R * .5); ctx.quadraticCurveTo(0, -BOOM_R * .1, 0, 0); ctx.quadraticCurveTo(BOOM_R * .1, BOOM_R * .2, BOOM_R * .6, BOOM_R); ctx.stroke(); ctx.strokeStyle = '#7FE0A8'; ctx.lineWidth = 2.5; ctx.stroke(); ctx.restore(); }

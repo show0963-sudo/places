@@ -351,6 +351,7 @@ body:has(#taBar:not([hidden])) #tip{margin-top:64px}
 .grow .gw.now i{background:#007AFF}
 .grow .gw.up i{background:#34C759}
 .world .meta i.medal{background:rgba(255,184,0,.16);color:#9A6A00}
+.world .meta i.wsum{background:rgba(52,199,89,.14);color:#1F7A3E}
 .grow .gw b{text-align:right;color:#1C1C1E;font-size:14px}
 .rank{display:flex;align-items:center;gap:12px;max-width:360px;margin-bottom:14px;padding:10px 12px;border-radius:16px;background:rgba(255,255,255,.6);border:1px solid rgba(0,0,0,.06)}
 .rank-ic{font-size:28px;line-height:1}
