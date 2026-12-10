@@ -898,6 +898,7 @@ function damageEnemy(e, amt, o = {}){
     if(p.cloverT > 0) dmg *= 1.25;
     if(bl('poise') && (p.stillT || 0) >= POISE_T && !o.noProc){ dmg *= 1 + POISE_K + 0.25 * (bl('poise') - 1); o.poiseHit = true; statAdd('poiseHits'); if((save.stats.poiseHits || 0) >= 150) unlock('poise150'); }
     if(bl('first') && e.hp >= e.maxHp && !o.noProc){ dmg *= 1 + FIRST_K + 0.3 * (bl('first') - 1); o.firstHit = true; statAdd('firstHits'); if((save.stats.firstHits || 0) >= 200) unlock('first200'); }
+    if(bl('crowd')){ const n = crowdN(); if(n){ dmg *= 1 + n * (CROWD_K + 0.03 * (bl('crowd') - 1)); o.crowdN = n; if(n >= 3){ statAdd('crowdHits'); if((save.stats.crowdHits || 0) >= 300) unlock('crowd300'); } } }
     if(e.marked && !o.noProc){ e.marked = false; o.markHit = true; dmg *= MARK_K + 0.3 * bl('mark'); P.markCd = MARK_CD - 1.5 * (bl('mark') - 1);
       FX.shock(e.x, e.z, 2.2, 0xFFD23F, { dur: 0.35 }); parts.emit(e.x, 1.6, e.z, { n: 16, color: [0xFFD23F, 0xFFF3B0, 0xFFFFFF], speed: 7, up: 3, life: 0.5 }); floaters.add(e.x, 3.3, e.z, '표식!', 'crit');
       statAdd('marks'); if((save.stats.marks || 0) >= 30) unlock('mark30'); }
@@ -938,6 +939,7 @@ function damageEnemy(e, amt, o = {}){
   if(e.hp <= 0 && o.poiseHit && e.boss) unlock('poiseBoss');
   if(e.hp <= 0 && o.firstHit && e.elite) unlock('firstOne');
   if(e.hp <= 0 && o.sevHit && (e.elite || e.boss)) unlock('sevenElite');
+  if(e.hp <= 0 && o.crowdN >= CROWD_MAX){ unlock('crowd5'); statAdd('crowdFull'); }
   if(e.hp <= 0 && o.markHit){ statAdd('markKills'); if((save.stats.markKills || 0) >= 15) unlock('markKill15'); }
   if(e.hp <= 0){ const over = !e.boss && bl('overflow') && !o.overflow ? -e.hp : 0; if(e.boss) killBoss(e); else killEnemy(e); if(over >= 1) overflowHit(e, over); }
 }
@@ -945,6 +947,8 @@ function damageEnemy(e, amt, o = {}){
 const POISE_T = 0.8, POISE_K = 0.35; // 흔들림 없는 자세: 0.8초 멈추면 피해 +35%(겹치면 +60%)
 const SPLIT_N = 2, SPLIT_HP = 0.6, SPLIT_FAST = 4; // 쪼개지는 뼈 해골: 조각 2, 체력 60%, 4초 안에 모두 처치하면 깔끔
 const SWIFT_T = 25, SWIFT_HEAL = 0.08; // 신속 정리: 25초(겹치면 35초) 안에 방을 정리하면 체력 8% + 동전
+const CROWD_R = 4.5, CROWD_MAX = 5, CROWD_K = 0.06; // 포위 돌파: 둘레 적 하나마다 +6%(겹치면 +9%), 최대 5마리
+function crowdN(){ let n = 0; for(const o of enemies){ if(o.dead || o.state === 'spawn') continue; if(Math.hypot(o.x - P.x, o.z - P.z) < CROWD_R + (o.r || 0)) n++; } return Math.min(CROWD_MAX, n); }
 const SEV_N = 7, SEV_K = 1.2; // 일곱째 별: 7번(겹치면 5번)마다 확정 치명타, 그 한 방 ×1.2
 const FIRST_K = 0.5; // 선제 일격: 다치지 않은 적에게 첫 피해 +50%(겹치면 +80%)
 const MARK_R = 12, MARK_CD = 6, MARK_K = 1.5; // 사냥 표식: 12 안, 6초(겹치면 4.5초), 피해 ×1.8(겹치면 2.1)
