@@ -36,6 +36,9 @@ export const ACT = {
   8: { name: '하늘 정원', grass: 0xa8d890, grass2: 0x94c87e, sky: [0x3a7ad8, 0xdff2ff], fog: 0xcfe6f8, key: 0xfff6e0, fill: 0x8ab8f0, table: 0x000000, edge: 0xffffff, outer: 0xffffff, tree: 0x6ab878, quick: 0x7a9a6a,
        decor: ['windmill_yellow', 'building_home_A_blue', 'flag_blue', 'building_tower_A_red'], treeK: 0.1,
        tuft: [0x7fc870, 0x9ad880], bloom: [0xff8aa8, 0xfff07a, 0xffffff, 0x9ad8ff], mote: { col: 0xffffff, rise: 0.06, drift: 0.6, n: 70, size: 0.14 }, hemi: [0xf4fbff, 0x7aa0c8, 1.25], rimC: 0xfff0c8, exp: 1.05, sky8: true },
+  9: { name: '시간의 사막', grass: 0xe8c890, grass2: 0xd8b47a, sky: [0x2a2050, 0xf0b070], fog: 0xe8b88a, key: 0xffe0a8, fill: 0x9a7ad8, table: 0x2a1c14, edge: 0xf0dcb8, outer: 0xc8a068, tree: 0x8a9a4a, quick: 0x9a7040,
+       decor: ['tent', 'building_destroyed', 'building_tower_A_red', 'sack', 'flag_red'], treeK: 0.05,
+       tuft: [0xc8a860, 0xd8b870], bloom: [0xf0c040, 0xff8a5a, 0xfff0c0], mote: { col: 0xffe0a0, rise: 0.08, drift: 0.7, n: 80, size: 0.1, blink: true }, hemi: [0xfff0d8, 0x7a5a50, 1.15], rimC: 0xffc070, exp: 1.04 },
   4: { name: '별의 첨탑', grass: 0xa8b2cf, grass2: 0x949dbf, sky: [0x150f30, 0x6a5aa8], fog: 0x6a6098, key: 0xece4ff, fill: 0x8a6ad8, table: 0x120e1c, edge: 0xd8d0f0, outer: 0x2e2a52, tree: 0x6a7ab0, quick: 0x4a4a6a,
        decor: ['building_tower_A_red', 'building_castle_blue', 'flag_blue', 'building_church_red', 'building_destroyed'], treeK: 0.12,
        tuft: [0x8a90c0, 0xa8b0d8], bloom: [0xe8dcff, 0x9fe8ff, 0xffd27a], mote: { col: 0xd8ccff, rise: 0.25, drift: 0.15, n: 80, size: 0.12, blink: true }, hemi: [0xe0d8ff, 0x3a3060, 1.15], rimC: 0xb89cff, exp: 1.0 },
@@ -369,7 +372,7 @@ export function buildBoard(battle, actNo = 1, seed = 3){
   parch.position.set(cx, -0.62, cz); parch.receiveShadow = true; if(!A.sky8) g.add(parch);
   const table = new THREE.Mesh(new THREE.BoxGeometry(w + 18, 1.6, d2 + 18), new THREE.MeshStandardMaterial({ color: A.table, roughness: 0.8 }));
   table.position.set(cx, -1.6, cz); table.receiveShadow = true; if(!A.sky8) g.add(table);
-  cloudG.clear(); cloudMap.clear(); cloudWarnG.clear(); if(battle.map && battle.map.sky) setClouds(battle.cloudList(), true);
+  cloudG.clear(); cloudMap.clear(); cloudWarnG.clear(); setTimes(battle.timeList ? battle.timeList() : []); if(battle.map && battle.map.sky) setClouds(battle.cloudList(), true);
   E.board = g; E.scene.add(g);
   E.camT.copy(E.boardCenter);
   E.camDist = Math.max(20, E.boardSize * 1.05);
@@ -536,7 +539,7 @@ export function bossDeco(ch, color = 0xffd27a, head = 1.75){
   bossDecos.push({ g, halo, sig, ch });
 }
 function updateBossDecos(t){ for(let i = bossDecos.length - 1; i >= 0; i--){ const d = bossDecos[i]; if(!d.ch.obj.parent){ bossDecos.splice(i, 1); continue; } d.g.rotation.y = t * 0.8; d.g.position.y = d.g.userData.top + Math.sin(t * 2) * 0.05; d.halo.material.opacity = 0.6 + Math.sin(t * 3) * 0.25; d.sig.rotation.z = t * 0.4; d.sig.material.opacity = 0.35 + Math.sin(t * 2.4) * 0.15; } }
-export function updateTele(t){ updateSky(t, 1 / 60); updateStars(t); updateBossDecos(t); updateVents(t); updateWalls(t); updateCrystals(t); if(!teleG.children.length) return; const k = (t * 1.2) % 1; for(const c of teleG.children){ if(c.userData.shrink){ c.scale.setScalar(1.1 - k * 0.55); c.material.opacity = 0.3 + k * 0.7; } else c.material.opacity = 0.5 + Math.sin(t * 6) * 0.15; } }
+export function updateTele(t){ updateSky(t, 1 / 60); updateTimes(t); updateStars(t); updateBossDecos(t); updateVents(t); updateWalls(t); updateCrystals(t); if(!teleG.children.length) return; const k = (t * 1.2) % 1; for(const c of teleG.children){ if(c.userData.shrink){ c.scale.setScalar(1.1 - k * 0.55); c.material.opacity = 0.3 + k * 0.7; } else c.material.opacity = 0.5 + Math.sin(t * 6) * 0.15; } }
 const surfMats = {
   oil: new THREE.MeshStandardMaterial({ color: 0x6b4a22, roughness: 0.08, metalness: 0.45, transparent: true, opacity: 0.72 }),
   water: new THREE.MeshStandardMaterial({ color: 0x58b7e8, roughness: 0.1, metalness: 0.1, transparent: true, opacity: 0.7 }),
@@ -635,3 +638,21 @@ export function updateSky(t, dt){
   for(const c of cloudWarnG.children) c.material.opacity = c.isLine ? 0.55 + Math.sin(t * 7) * 0.4 : 0.32 + Math.sin(t * 7) * 0.15;
   for(let i = E.skyBits.length - 1; i >= 0; i--){ const b = E.skyBits[i]; let top = b; while(top.parent) top = top.parent; if(!top.isScene){ E.skyBits.splice(i, 1); continue; } if(b.userData.drift){ b.position.x += b.userData.drift * dt; if(b.position.x > b.userData.cx + 40) b.position.x -= 80; } else b.position.y += Math.sin(t * 0.6 + b.userData.bob) * 0.004; }
 }
+
+/* 시간의 사막: 빠른 시간 칸(금빛 ⏩ 소용돌이)·느린 시간 칸(푸른 ⏪ 시계 고리) */
+const timeG = new THREE.Group(); let timeWarn = 0;
+function clockTex(fast){ const c = document.createElement('canvas'); c.width = c.height = 128; const g = c.getContext('2d'); g.translate(64, 64); g.strokeStyle = fast ? 'rgba(255,220,120,.95)' : 'rgba(170,190,255,.95)'; g.lineWidth = 6; g.beginPath(); g.arc(0, 0, 50, 0, Math.PI * 2); g.stroke();
+  g.lineWidth = 4; for(let i = 0; i < 12; i++){ const a = i / 12 * Math.PI * 2; g.beginPath(); g.moveTo(Math.cos(a) * 40, Math.sin(a) * 40); g.lineTo(Math.cos(a) * 48, Math.sin(a) * 48); g.stroke(); }
+  g.fillStyle = g.strokeStyle; g.font = 'bold 44px sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(fast ? '»' : '«', 0, 2); const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; return t; }
+let _ctF = null, _ctS = null;
+export function setTimes(list, flip){
+  if(!timeG.parent) E.scene.add(timeG); while(timeG.children.length){ const c = timeG.children.pop(); c.traverse(o => { if(o.material) o.material.dispose(); }); }
+  _ctF = _ctF || clockTex(true); _ctS = _ctS || clockTex(false); timeWarn = 0;
+  for(const h of list || []){ const fast = h.v > 0; const { x, z } = hexPos(h.q, h.r); const y = hexY(h.q, h.r); const g = new THREE.Group(); g.position.set(x, y + 0.04, z);
+    const base = new THREE.Mesh(hexGeo, new THREE.MeshBasicMaterial({ color: fast ? 0xffc040 : 0x5a70c8, transparent: true, opacity: 0.32, depthWrite: false })); g.add(base);
+    const dial = new THREE.Mesh(new THREE.PlaneGeometry(S * 1.5, S * 1.5), new THREE.MeshBasicMaterial({ map: fast ? _ctF : _ctS, transparent: true, depthWrite: false, opacity: 0.9 })); dial.rotation.x = -Math.PI / 2; dial.position.y = 0.02; g.add(dial);
+    const hand = new THREE.Mesh(new THREE.BoxGeometry(0.05, 0.02, S * 0.55), new THREE.MeshBasicMaterial({ color: fast ? 0xfff0b0 : 0xd8e0ff })); hand.position.y = 0.04; hand.geometry.translate(0, 0, S * 0.27); g.add(hand);
+    g.userData = { fast, hand, base, dial, pop: flip ? 0 : 1 }; timeG.add(g); }
+}
+export function setTimeWarn(on){ timeWarn = on ? 1 : 0; }
+export function updateTimes(t){ for(const g of timeG.children){ const u = g.userData; u.hand.rotation.y = -t * (u.fast ? 3.2 : 0.5); u.base.material.opacity = timeWarn ? 0.25 + Math.abs(Math.sin(t * 6)) * 0.35 : 0.28 + Math.sin(t * 2) * 0.06; if(u.pop < 1){ u.pop = Math.min(1, u.pop + 0.04); g.scale.setScalar(0.3 + u.pop * 0.7); g.rotation.y = (1 - u.pop) * Math.PI; } } }
