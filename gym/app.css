@@ -994,3 +994,8 @@ button.pg-tag.due{display:block;margin-top:4px;border:0;cursor:pointer;backgroun
 .fin-gap{margin:10px 0 0;line-height:1.5}
 
 .pv-go{flex:0 0 auto;white-space:nowrap}.pv-plan{margin:10px 0 0;max-height:56vh;overflow:auto}.pv-plan small.muted{display:block;margin-top:2px}
+
+.dd-det{margin-top:6px}.dd-det summary{cursor:pointer;font-size:12px;color:var(--accent,#007AFF);font-weight:600}
+.dd-r{padding:6px 0;border-top:1px dashed var(--line-soft)}.dd-r:first-of-type{border-top:0}.dd-r>b{font-size:13px!important;white-space:normal!important}.dd-r small{display:block}
+.dd-ss{display:flex;flex-wrap:wrap;gap:4px;margin:4px 0 2px}.dd-s{font-size:12px;padding:2px 8px;border-radius:999px;background:rgba(120,120,128,.14);font-variant-numeric:tabular-nums}.dd-s.pr{background:rgba(255,204,0,.22)}
+.dd-li{align-items:flex-start}.dd-li .grow small{display:block}

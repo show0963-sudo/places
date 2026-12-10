@@ -1395,6 +1395,16 @@ function renderPlan(){
   $('#icsOut',v).onclick = exportICS; $('#icsIn2',v).onclick = () => $('#icsIn').click();
   $('#busyClr',v) && ($('#busyClr',v).onclick = () => { S.busy=[]; LS.set('busy', S.busy); renderPlan(); });
 }
+/* ---------- 지난 운동 세트 자세히: 기록 시트에서 동작마다 세트(무게×횟수·느낌·신기록)와 운동량, 쉬는 시간 */
+function ddSetsHtml(l){ const its=(l.items||[]).filter(it => (it.sets||[]).some(x => x.done!==false && (x.reps||x.kg))); if(!its.length || l.type==='sport') return '';
+  const unit = e => e&&e.u==='sec'?'초':e&&e.u==='min'?'분':'회', FEEL={1:'쉬움',2:'딱 좋음',3:'힘듦'};
+  let tot=0, nset=0, npr=0;
+  const rows=its.map(it => { const e=EXK[it.k], S2=it.sets.filter(x => x.done!==false && (x.reps||x.kg)); let v=0;
+    const chips=S2.map(x => { nset++; if(x.pr) npr++; if(x.kg&&x.reps&&(!e||e.u==='reps'||!e.u)) v+=x.kg*x.reps; return `<span class="dd-s${x.pr?' pr':''}" title="${x.rpe?FEEL[x.rpe]||'':''}">${x.kg?`${x.kg}kg×`:''}${x.reps||0}${x.kg?'':unit(e)}${x.pr?' 🏆':''}${x.rpe===3?' 😮‍💨':x.rpe===1?' 🙂':''}</span>`; }).join('');
+    tot+=v; return `<div class="dd-r"><b>${esc(e?e.n:it.k)}</b><div class="dd-ss">${chips}</div>${v?`<small>${num(Math.round(v))}kg</small>`:''}</div>`; }).join('');
+  let gap=''; try{ const g=gapStats(l); if(g&&g.n) gap=` · 세트 사이 평균 ${fmtRest(Math.round(g.avg))}`; }catch(e){}
+  return `<details class="dd-det"><summary>세트 자세히 · ${nset}세트${npr?` · 신기록 ${npr}`:''}${tot?` · ${num(Math.round(tot))}kg`:''}${gap}</summary>${rows}</details>`; }
+window.ddSetsHtml=ddSetsHtml;
 /* ---------- 운동 미리 보기: 앞으로 할 날의 동작·세트·추천 무게를 미리 보여 줘요(오늘 기록 기준) */
 function planPreviewHtml(d){ const t=today(), ty=d===t?todayType():dayTypeFor(d); if(!ty) return '';
   const P=buildPlan(ty,d); if(!P.items.length) return `<p class="sub">${esc(D.DAYS[ty].n)} 운동을 할 날이에요.</p>`;
@@ -1408,7 +1418,7 @@ function planPreviewHtml(d){ const t=today(), ty=d===t?todayType():dayTypeFor(d)
 window.planPreviewHtml=planPreviewHtml;
 function dayDetail(d){
   const L=S.logs.filter(l => l.date===d), ty=dayTypeFor(d);
-  openSheet(`<h2>${fmtDay(d)}</h2>${L.length?L.map(l => `<div class="li"><div class="grow"><b>${esc(l.name)}</b><small>${l.dur}분 · ${l.type==='sport'?esc(l.sub||''):`운동량 ${num(l.vol)}kg`} · ${num(l.kcal)}kcal</small><small>${l.items.map(it => esc(EXK[it.k]?EXK[it.k].n:it.k)).join(', ')}</small>${l.mood||l.note?`<small>${l.mood?moodOf(l.mood)[1]+' '+moodOf(l.mood)[2]:''}${l.mood&&l.note?' · ':''}${l.note?'“'+esc(l.note)+'”':''}</small>`:''}</div><button class="btn sm danger" data-del="${l.id}">지우기</button></div>`).join(''):(ty&&d>=today()?planPreviewHtml(d):`<p class="sub">${ty?`${esc(D.DAYS[ty].n)} 운동을 할 날이에요.`:'운동 기록이 없어요.'}</p>`)}
+  openSheet(`<h2>${fmtDay(d)}</h2>${L.length?L.map(l => `<div class="li dd-li"><div class="grow"><b>${esc(l.name)}</b><small>${l.dur}분 · ${l.type==='sport'?esc(l.sub||''):`운동량 ${num(l.vol)}kg`} · ${num(l.kcal)}kcal</small><small>${l.items.map(it => esc(EXK[it.k]?EXK[it.k].n:it.k)).join(', ')}</small>${l.mood||l.note?`<small>${l.mood?moodOf(l.mood)[1]+' '+moodOf(l.mood)[2]:''}${l.mood&&l.note?' · ':''}${l.note?'“'+esc(l.note)+'”':''}</small>`:''}${ddSetsHtml(l)}</div><button class="btn sm danger" data-del="${l.id}">지우기</button></div>`).join(''):(ty&&d>=today()?planPreviewHtml(d):`<p class="sub">${ty?`${esc(D.DAYS[ty].n)} 운동을 할 날이에요.`:'운동 기록이 없어요.'}</p>`)}
     <div class="foot"><button class="btn ghost" id="dx">닫기</button></div>`, s => { $('#dx',s).onclick=closeSheet;
     $$('[data-del]',s).forEach(b => b.onclick = () => { if(!confirmInline(b, '지울까요?')) return; S.logs=S.logs.filter(l => l.id!==b.dataset.del); saveLogs(); closeSheet(); render(); toast('지웠어요'); }); });
 }
