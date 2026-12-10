@@ -473,6 +473,7 @@ function showResult(){
   if(out.win){ const al = []; for(const v of views.values()) if(v.u.side === 'ally' && v.u.alive){ play(v.ch, 'Cheer'); al.push(v.ch.obj.position); }
     if(al.length){ const c = al.reduce((a, p) => a.add(p), new THREE.Vector3()).multiplyScalar(1 / al.length); E.camT.set(c.x, 0, c.z); E.camDist *= 0.62; } }
   $('resInfo').innerHTML = `${B.round}라운드 · 최대 연계 ${B.maxChain}단 · 폭발로 쓰러뜨림 ${B.boomKills}${out.win ? ` · <b>점수 ${out.score.toLocaleString('ko-KR')}</b>${out.score > out.best ? ' <em class="newbest">새 기록</em>' : ''}` : ''}`;
+  if(!out.win && m.boss && (save.rally || {})[m.id]) $('resInfo').innerHTML += `<div class="rally">💪 재도전 격려 +${save.rally[m.id]} · 다음 도전에서 아군 공격 +${2 * save.rally[m.id]} · 방어 +${save.rally[m.id]} · 체력 +${8 * save.rally[m.id]}</div>`;
   const HN = id => HEROES.find(h => h.id === id);
   $('resXp').innerHTML = out.xp.filter(x => x.went).map(x => { const h = HN(x.id); return `<div class="rx ${x.lv > x.lv0 ? 'up' : ''}"><span>${porImg(h.id)}</span><b>${h.name}</b><small>+${x.gain} 경험치</small>${x.lv > x.lv0 ? `<em>Lv ${x.lv0} → ${x.lv}</em>` : `<i>Lv ${x.lv}</i>`}${x.skill ? `<strong>새 기술 ${SKILLS[x.skill].icon} ${SKILLS[x.skill].name}</strong>` : x.capped ? '<strong class="cap">최고 레벨 · 원정대에서 승급</strong>' : ''}</div>`; }).join('');
   const bench = out.xp.filter(x => !x.went && x.skill); bench.forEach(x => mtoast(`${HN(x.id).name}이(가) 새 기술 ${SKILLS[x.skill].name}을 배웠어요`));
