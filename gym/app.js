@@ -143,7 +143,10 @@ function buildPlan(type, date=today()){
   return {type, name:day.n, items:list, min:Math.round(total()), lim};
 }
 function lastSets(k){ for(let i=S.logs.length-1;i>=0;i--){ const it=S.logs[i].items.find(x => x.k===k && x.sets.some(s => s.done)); if(it) return it.sets.filter(s => s.done); } return null; }
-function suggestKg(e){ const ls=lastSets(e.k); if(!ls || !e.w) return ''; const r=rx(e), kg=Math.max(...ls.map(s => +s.kg||0)); if(!kg) return '';
+function amLastTest(k){ for(let i=S.logs.length-1;i>=0;i--){ const l=S.logs[i], it=l.items.find(x => x.k===k && x.sets.some(s => s.done)); if(it) return l.type==='test' ? it.sets.find(s => s.done) : null; } return null; }
+function suggestKg(e){ const ls=lastSets(e.k); if(!ls || !e.w) return ''; const r=rx(e); let kg=Math.max(...ls.map(s => +s.kg||0)); if(!kg) return '';
+  const tst=amLastTest(e.k); if(tst && +tst.kg>0 && +tst.reps>0){ const e1=amE1(+tst.kg, +tst.reps), w=amRound(e1/(1+((r.target||8)+2)/30));
+    if(isDeload(e.k) || condToday()===1 || soreToday()[e.g]===2){ const st=w>=20?2.5:1; return Math.max(st, +(Math.round(w*.9/st)*st).toFixed(1)); } return w; }
   if(isDeload(e.k) || condToday()===1 || soreToday()[e.g]===2){ const st=kg>=20?2.5:1; return Math.max(st, +(Math.round(kg*.9/st)*st).toFixed(1)); }
   const hit=ls.length>=r.sets && ls.every(s => (+s.reps||0) >= r.target), st=kg>=20?2.5:1, fl=ls.map(s => s.rpe).filter(Boolean);
   if(hit && fl.length && fl.includes(3)) return kg; // 다 했지만 힘들었으면 한 번 더 같은 무게
@@ -2270,15 +2273,16 @@ function amSheet(k){
   openSheet(`<h2>${esc(e.n)} 최대 반복 측정</h2>
     <p class="sub">${e.w?'준비 세트 2~3번으로 몸을 데운 뒤, 정한 무게로 바른 자세를 지킬 수 있을 때까지 반복해요.':'충분히 몸을 푼 뒤, 쉬지 않고 바른 자세로 할 수 있는 만큼 반복해요.'} 자세가 무너지기 직전 1회를 남기고 멈춰요.</p>
     <div class="note warn">${e.w?'무거운 동작은 안전바나 도와줄 사람이 있을 때 하세요. 통증이 있으면 바로 멈춰요.':'통증이 있으면 바로 멈춰요.'}</div>
-    ${e.w?`<div class="am-row"><span>무게</span><button class="btn sm" data-amkg="-1" aria-label="무게 줄이기">−</button><b id="amKg">${kg}kg</b><button class="btn sm" data-amkg="1" aria-label="무게 늘리기">+</button></div>`:''}
+    ${e.w?`<div class="am-row"><span>무게</span><button class="btn sm" data-amkg="-1" aria-label="무게 줄이기">−</button><b id="amKg">${kg}kg</b><button class="btn sm" data-amkg="1" aria-label="무게 늘리기">+</button></div><p class="small muted am-wu" id="amWu"></p>`:''}
     <div class="am-count"><button class="am-minus" id="amMinus" aria-label="한 번 빼기">−1</button><button class="am-big" id="amPlus" aria-label="한 번 더하기"><b id="amReps">0</b><small>한 번 할 때마다 눌러요</small></button></div>
     <div class="foot"><button class="btn ghost" id="amX">닫기</button><button class="btn primary" id="amSave" disabled>${ico('check')}결과 보기</button></div>`, s => {
-    const draw = () => { $('#amReps',s).textContent=reps; const kk=$('#amKg',s); kk && (kk.textContent=kg+'kg'); $('#amSave',s).disabled=!(reps>0); };
+    const draw = () => { $('#amReps',s).textContent=reps; const kk=$('#amKg',s); kk && (kk.textContent=kg+'kg'); $('#amSave',s).disabled=!(reps>0);
+      const wu=$('#amWu',s); if(wu){ const L=wuPlan(k, kg); wu.textContent=L.length ? '준비 세트: '+L.map(x => `${x.bar?'빈 바':x.kg+'kg'}×${x.reps}`).join(' → ')+' → 측정' : ''; } };
     $$('[data-amkg]',s).forEach(bt => bt.onclick = () => { const st=kg<10?1:2.5; kg=Math.max(0, +(kg + (+bt.dataset.amkg)*st).toFixed(1)); draw(); });
     $('#amPlus',s).onclick = () => { reps++; navigator.vibrate && navigator.vibrate(20); draw(); };
     $('#amMinus',s).onclick = () => { reps=Math.max(0, reps-1); draw(); };
     $('#amX',s).onclick = closeSheet;
-    $('#amSave',s).onclick = () => amSave(k, kg, reps);
+    $('#amSave',s).onclick = () => amSave(k, kg, reps); draw();
   });
 }
 function amSave(k, kg, reps){
@@ -2292,6 +2296,7 @@ function amSave(k, kg, reps){
     body=`<div class="am-res"><b>${Math.round(e1)}kg</b><small>추정 1회 최대${up!=null?` · 지난번보다 <span class="${up>=0?'am-up':'am-dn'}">${up>=0?'+':''}${Math.round(up*10)/10}kg</span>`:''}</small></div>
       ${reps>15?'<p class="small muted">횟수가 많아서 추정이 조금 덜 정확해요. 다음엔 무게를 올려 5~10회 안에서 재 보세요.</p>':''}
       <h3>알맞은 운동 무게</h3><table class="am-tbl"><tbody>${rows}</tbody></table>
+      <p class="am-next">다음 ${esc(josa(e.n,'은','는'))} <b>${amRound(e1/(1+((rx(e).target||8)+2)/30))}kg × ${rx(e).target||8}회</b>로 시작해요. 운동 화면 무게 제안에도 바로 들어가요.</p>
       <p class="small muted">한 세트를 이 횟수로 꽉 채울 수 있는 무게예요. 평소엔 1~2회 여유를 남기도록 한 칸 가볍게 시작하세요. 트레이닝 기준(90%) <b>${amRound(e1*.9)}kg</b>.</p>`;
   } else {
     const t=Math.max(3, Math.round(reps*.65));
