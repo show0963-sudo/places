@@ -511,6 +511,8 @@ h3{font-size:17px;margin:30px 4px 12px}
       {g:'string-echo', t:'크레센도 달팽이 2마리 쓰러뜨리기', m:st('stringecho.v1', 'crescs'), n:2},
       {g:'ink-garden', t:'모래시계로 얼룩 2번 느리게 하기', m:st('inkgarden.v2', 'hgSlows'), n:2},
       {g:'metronome', t:'출렁 음표로 1곡 완주하기', m:st('metrorun.v1', 'bobPasses'), n:1},
+      {g:'workshop', t:'도망 저금통 1마리 붙잡기', m:st('workshop.v1', 'piggies'), n:1},
+      {g:'one-stroke', t:'이틀 넘게 안 들른 방 다시 정리하기', m:st('onestroke.v1', 'revisits'), n:1},
       {g:'string-echo', t:'템포 지휘봉 요정 1마리 쓰러뜨리기', m:st('stringecho.v1', 'conductors'), n:1},
       {g:'one-stroke', t:'오늘의 행운 물건 12개 치우기', m:st('onestroke.v1', 'luckyDays'), n:1},
       {g:'ink-garden', t:'컴퍼스 펜 끝으로 얼룩 30번 맞히기', m:st('inkgarden.v2', 'compassHits'), n:30},
@@ -728,6 +730,8 @@ h3{font-size:17px;margin:30px 4px 12px}
       {g:'string-echo', t:'커지기 전의 크레센도 달팽이 5마리 쓰러뜨리기', m:st('stringecho.v1', 'crescPiano'), n:5},
       {g:'ink-garden', t:'모래시계로 느려진 동안 얼룩 60마리 지우기', m:st('inkgarden.v2', 'hgKills'), n:60},
       {g:'metronome', t:'출렁 음표로 4곡 완주하기', m:st('metrorun.v1', 'bobPasses'), n:4},
+      {g:'workshop', t:'도망 저금통 4마리 붙잡기', m:st('workshop.v1', 'piggies'), n:4},
+      {g:'one-stroke', t:'다시 반짝 5번 하기', m:st('onestroke.v1', 'revisits'), n:5},
       {g:'string-echo', t:'템포 지휘봉 요정 5마리 쓰러뜨리기', m:st('stringecho.v1', 'conductors'), n:5},
       {g:'one-stroke', t:'오늘의 행운 물건을 서로 다른 3일 채우기', m:st('onestroke.v1', 'luckyDays'), n:3},
       {g:'one-stroke', t:'이번 주 대청소 큰 방 정리하기', m:st('onestroke.v1', 'weeklyRooms'), n:1},
@@ -895,6 +899,8 @@ h3{font-size:17px;margin:30px 4px 12px}
   (function(){
     const box = document.getElementById('news'); if(!box) return;
     const NEWS = [
+      {id:329, g:'one-stroke', ic:'✨', t:'다시 반짝', d:'정리한 지 이틀 넘은 방을 다시 정리하면 반짝 도장. 5번마다 힌트 +1'},
+      {id:328, g:'workshop', ic:'🐷', t:'새 적: 도망 저금통', d:'나를 보면 달아나고 10턴 뒤 쏙 사라져요. 구석에 몰아 붙잡으면 동전이 우르르'},
       {id:327, g:'metronome', ic:'〰', t:'도전 옵션: 출렁 음표', d:'하늘 풍선 음표가 위아래로 출렁이며 다가오다 판정선 앞에서 제자리로. 동전 +20%'},
       {id:326, g:'ink-garden', ic:'⏳', t:'새 보조 도구: 모래시계', d:'얼룩을 지울 때마다 모래가 쌓이고, 가득 차면 2.5초 동안 모든 얼룩이 절반 속도로 느려져요'},
       {id:325, g:'string-echo', ic:'🐌', t:'새 적: 크레센도 달팽이', d:'가까이 가면 점점 커지고 단단해져요(최대 3단계). 작을 때 먼저 쓰러뜨려요'},
