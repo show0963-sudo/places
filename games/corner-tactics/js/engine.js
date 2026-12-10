@@ -589,14 +589,33 @@ function lavaHex(g, x, z, rand){ const m = new THREE.Mesh(lavaG2, lavaM); m.posi
   const crust = new THREE.Mesh(new THREE.DodecahedronGeometry(0.25, 0), new THREE.MeshStandardMaterial({ color: 0x2a1c1a, roughness: 0.9, flatShading: true })); crust.position.set(x + (rand() - 0.5) * S, m.position.y + 0.04, z + (rand() - 0.5) * S); crust.scale.set(1.4, 0.35, 1); g.add(crust);
   if(rand() < 0.5){ const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: moteTex(), color: 0x6a5a58, transparent: true, opacity: 0.35, depthWrite: false })); sp.userData = { x, z, y0: m.position.y + 0.3, ph: rand() * 6 }; sp.scale.setScalar(1.6); g.add(sp); smokes.push(sp); }
   const pl = rand() < 0.3 ? new THREE.PointLight(0xff6a2a, 3, 5, 1.6) : null; if(pl){ pl.position.set(x, m.position.y + 0.6, z); g.add(pl); } }
-const dawnG = new THREE.Group(); const dawnLitM = new THREE.MeshBasicMaterial({ color: 0xffd27a, transparent: true, opacity: 0.16, depthWrite: false, blending: THREE.AdditiveBlending }); const dawnShM = new THREE.MeshBasicMaterial({ color: 0x1a1a4a, transparent: true, opacity: 0.32, depthWrite: false });
-const dawnEdgeM = new THREE.MeshBasicMaterial({ color: 0xffe0a0, transparent: true, opacity: 0.5, depthWrite: false, blending: THREE.AdditiveBlending, side: THREE.DoubleSide }); let dawnCells = [];
+const dawnG = new THREE.Group(); const dawnLitM = new THREE.MeshBasicMaterial({ color: 0xffd27a, transparent: true, opacity: 0.16, depthWrite: false, blending: THREE.AdditiveBlending }); const dawnShM = new THREE.MeshBasicMaterial({ color: 0x24245a, transparent: true, opacity: 0.26, depthWrite: false });
+let _edgeTex = null; function edgeTex(){ if(_edgeTex) return _edgeTex; const c = document.createElement('canvas'); c.width = 16; c.height = 128; const g = c.getContext('2d'); const gr = g.createLinearGradient(0, 128, 0, 0); gr.addColorStop(0, 'rgba(255,230,170,0.9)'); gr.addColorStop(0.35, 'rgba(255,220,150,0.35)'); gr.addColorStop(1, 'rgba(255,220,150,0)'); g.fillStyle = gr; g.fillRect(0, 0, 16, 128); _edgeTex = new THREE.CanvasTexture(c); return _edgeTex; }
+const dawnEdgeM = new THREE.MeshBasicMaterial({ map: null, color: 0xffffff, transparent: true, opacity: 0.6, depthWrite: false, blending: THREE.AdditiveBlending, side: THREE.DoubleSide }); let dawnCells = []; let dawnT = 0, dawnPrev = 0;
+const petalGeo = (() => { const g = new THREE.IcosahedronGeometry(0.07, 0); g.scale(1, 0.6, 1); g.translate(0, 0.14, 0); return g; })(); const stemGeo2 = (() => { const g = new THREE.CylinderGeometry(0.01, 0.012, 0.14, 4); g.translate(0, 0.07, 0); return g; })();
+const petalMs = [0xffd27a, 0xffa8c8, 0xffffff, 0xffc890].map(c => new THREE.MeshStandardMaterial({ color: c, emissive: c, emissiveIntensity: 0.25, roughness: 0.6, flatShading: true })); const stemM2 = new THREE.MeshStandardMaterial({ color: 0x6aa060 });
+const dewM = new THREE.SpriteMaterial({ map: null, color: 0xcfe0ff, transparent: true, opacity: 0.8, depthWrite: false, blending: THREE.AdditiveBlending });
 function initDawn(battle){ if(!dawnG.parent) E.scene.add(dawnG); dawnG.clear(); dawnCells = []; if(!battle.map || !battle.map.dawn) return;
+  dawnEdgeM.map = edgeTex(); dewM.map = moteTex(); let rnd = 7;
+  const R = () => { rnd = (rnd * 16807) % 2147483647; return rnd / 2147483647; };
   for(const t of battle.tiles.values()){ const { x, z } = hexPos(t.q, t.r); const y = hexY(t.q, t.r); const m = new THREE.Mesh(hexGeo, dawnShM); m.position.set(x, y + 0.04, z); dawnG.add(m);
-    const e = new THREE.Mesh(new THREE.PlaneGeometry(S * 1.6, 3.2), dawnEdgeM); e.position.set(x - S * 0.75, y + 1.6, z); e.rotation.y = Math.PI / 2; e.visible = false; dawnG.add(e); dawnCells.push({ t, m, e }); }
-  setDawn(battle.dawnC, battle.mirW); }
-export function setDawn(col, w){ for(const c of dawnCells){ const lit = c.t.ci >= col; c.m.material = lit ? dawnLitM : dawnShM; c.e.visible = col > 0 && c.t.ci === col; }
+    const e = new THREE.Mesh(new THREE.PlaneGeometry(S * 1.7, 3.4), dawnEdgeM); e.position.set(x - S * 0.75, y + 1.7, z); e.rotation.y = Math.PI / 2; e.visible = false; dawnG.add(e);
+    const fl = new THREE.Group(); fl.position.set(x, y, z); fl.scale.setScalar(0.01); dawnG.add(fl);
+    if(t.t === 'grass' || t.t === 'hill' || t.t === 'road'){ for(let i = 0; i < 4; i++){ const a = R() * 6.28, r = S * (0.45 + R() * 0.4); const f = new THREE.Group(); f.position.set(Math.cos(a) * r, 0, Math.sin(a) * r); f.add(new THREE.Mesh(stemGeo2, stemM2)); const p = new THREE.Mesh(petalGeo, petalMs[Math.floor(R() * 4)]); f.add(p); fl.add(f); } }
+    const dews = []; for(let i = 0; i < 2; i++){ const sp = new THREE.Sprite(dewM); const a = R() * 6.28, r = S * R() * 0.8; sp.position.set(x + Math.cos(a) * r, y + 0.25 + R() * 0.6, z + Math.sin(a) * r); sp.scale.setScalar(0.18); sp.userData.ph = R() * 6; dawnG.add(sp); dews.push(sp); }
+    dawnCells.push({ t, m, e, fl, dews, lit: false, want: false, at: 0, grow: 0 }); }
+  dawnPrev = battle.dawnC; setDawn(battle.dawnC, battle.mirW, true); }
+export function setDawn(col, w, now){ for(const c of dawnCells){ const want = c.t.ci >= col; if(want === c.want && !now) continue; c.want = want;
+    c.at = now ? 0 : dawnT + (want ? Math.max(0, dawnPrev - 1 - c.t.ci) * 0.17 + 0.05 : 0); if(now){ c.lit = want; c.m.material = want ? dawnLitM : dawnShM; c.grow = want ? 1 : 0; } }
+  dawnPrev = col;
   if(E.sun){ const k = w ? 1 - col / w : 1; E.sun.intensity = 1.5 + k * 1.2; } }
+function updateDawn(t){ dawnT = t; if(!dawnCells.length) return; let edge = 99;
+  for(const c of dawnCells){ if(c.want !== c.lit && t >= c.at){ c.lit = c.want; c.m.material = c.lit ? dawnLitM : dawnShM; c.pop = 1; } if(c.lit && c.t.ci < edge) edge = c.t.ci;
+    c.grow += ((c.lit ? 1 : 0) - c.grow) * 0.08; const pop = c.pop ? (c.pop *= 0.92) : 0; c.fl.scale.setScalar(Math.max(0.01, c.grow) * (1 + pop * 0.4));
+    for(const d of c.dews) d.visible = c.grow < 0.5; }
+  dewM.opacity = 0.45 + Math.sin(t * 3.1) * 0.35;
+  for(const c of dawnCells) c.e.visible = c.lit && c.t.ci === edge && edge > 0;
+  dawnEdgeM.opacity = 0.5 + Math.sin(t * 2.4) * 0.15; dawnLitM.opacity = 0.14 + Math.sin(t * 1.5) * 0.04; }
 const flagG = new THREE.Group(); const flagMap = new Map();
 export function setFlags(list, born){ if(!flagG.parent) E.scene.add(flagG); const want = new Set((list || []).map(h => key(h.q, h.r)));
   for(const [k, o] of flagMap) if(!want.has(k)){ flagG.remove(o); flagMap.delete(k); }
@@ -611,7 +630,7 @@ export function setEmbers(hexes){ if(!emberG.parent) E.scene.add(emberG); while(
   for(const h of hexes || []){ const { x, z } = hexPos(h.q, h.r); const y = hexY(h.q, h.r); const m = new THREE.Mesh(hexGeo, new THREE.MeshBasicMaterial({ color: 0xff6a1a, transparent: true, opacity: 0.5, depthWrite: false })); m.position.set(x, y + 0.05, z); emberG.add(m);
     const l = new THREE.Line(hexLine, new THREE.LineBasicMaterial({ color: 0xffe0b0, transparent: true, opacity: 0.95 })); l.position.set(x, y + 0.07, z); emberG.add(l);
     const b = new THREE.Mesh(new THREE.IcosahedronGeometry(0.22, 0), flameM.clone()); b.position.set(x, y + 5, z); b.userData.drop = y + 5; emberG.add(b); } }
-function updateAsh(t){ if(dawnCells.length){ dawnEdgeM.opacity = 0.35 + Math.sin(t * 3) * 0.15; dawnLitM.opacity = 0.14 + Math.sin(t * 1.5) * 0.04; } lavaM.color.setRGB(1, 0.3 + Math.sin(t * 1.4) * 0.07, 0.04); for(const sp of smokes){ const u = sp.userData; const k = (t * 0.25 + u.ph) % 1; sp.position.set(u.x + Math.sin(t + u.ph) * 0.2, u.y0 + k * 2.2, u.z); sp.material.opacity = 0.35 * (1 - k); sp.scale.setScalar(1 + k * 1.5); } for(const f of flames){ const u = f.userData; f.scale.set(1 + Math.sin(t * 9 + u.ph) * 0.1, 1 + Math.sin(t * 7 + u.ph) * 0.2, 1 + Math.cos(t * 8 + u.ph) * 0.1); u.pl.intensity = 5 + Math.sin(t * 11 + u.ph) * 1.2; }
+function updateAsh(t){ updateDawn(t); lavaM.color.setRGB(1, 0.3 + Math.sin(t * 1.4) * 0.07, 0.04); for(const sp of smokes){ const u = sp.userData; const k = (t * 0.25 + u.ph) % 1; sp.position.set(u.x + Math.sin(t + u.ph) * 0.2, u.y0 + k * 2.2, u.z); sp.material.opacity = 0.35 * (1 - k); sp.scale.setScalar(1 + k * 1.5); } for(const f of flames){ const u = f.userData; f.scale.set(1 + Math.sin(t * 9 + u.ph) * 0.1, 1 + Math.sin(t * 7 + u.ph) * 0.2, 1 + Math.cos(t * 8 + u.ph) * 0.1); u.pl.intensity = 5 + Math.sin(t * 11 + u.ph) * 1.2; }
   shadeM.opacity = 0.08 + (emberG.children.length ? 0.1 + Math.sin(t * 5) * 0.05 : 0);
   for(const o of flagMap.values()){ const u = o.userData; u.segs.forEach((sg, i) => { sg.rotation.y = Math.sin(t * 3.2 - i * 0.8 + u.ph) * 0.3; }); u.tip.rotation.y = t * 2; if(u.pop !== undefined){ u.pop += 0.05; const p = Math.min(1, u.pop); o.scale.setScalar(p + Math.sin(p * Math.PI) * 0.3); if(p >= 1){ delete u.pop; o.scale.setScalar(1); } } }
   for(const c of emberG.children){ if(c.userData.drop !== undefined){ c.position.y = c.userData.drop + Math.sin(t * 4 + c.position.x) * 0.15; c.rotation.y = t * 3; } else c.material.opacity = c.isLine ? 0.6 + Math.sin(t * 7) * 0.35 : 0.38 + Math.sin(t * 7) * 0.15; } }
