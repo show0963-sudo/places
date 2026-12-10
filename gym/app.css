@@ -740,3 +740,13 @@ body.fw-open #nook-rail,body.fw-open #nook-handle,body.fw-open #nook-scrim{displ
 .pt-mv .grow{flex:1;display:flex;flex-direction:column;gap:2px}.pt-mv small{font-size:12px;color:var(--txt-3)}
 .pt-mv i{font-style:normal;font-weight:800;width:26px;height:26px;border-radius:50%;display:grid;place-items:center;background:var(--bg-s3)}
 .pt-mv.on{border-color:var(--accent,#007AFF)}.pt-mv.on i{background:var(--accent,#007AFF);color:#fff}
+
+/* 맨몸 단계 */
+.pg-row{padding:10px 0;border-top:1px solid var(--line-1)}.pg-row:first-of-type{border-top:0}
+.pg-top{display:flex;align-items:center;gap:8px;margin-bottom:6px}
+.pg-steps{display:flex;align-items:center;gap:4px;flex-wrap:wrap}.pg-steps>i{font-style:normal;color:var(--txt-3)}
+.pg-s{padding:5px 10px;border-radius:999px;border:1px solid var(--line-1,rgba(127,127,127,.25));background:none;color:var(--txt-2);font:inherit;font-size:12.5px;cursor:pointer}
+.pg-s.done{color:var(--ok);border-color:transparent;background:var(--line-soft)}
+.pg-s.cur{background:var(--accent,#007AFF);border-color:transparent;color:#fff;font-weight:700}
+.pg-s.lock{opacity:.4;cursor:default}
+.pg-bar{height:6px;border-radius:3px;background:var(--line-soft);margin:8px 0 4px;overflow:hidden}.pg-bar i{display:block;height:100%;background:var(--ok);border-radius:3px}
