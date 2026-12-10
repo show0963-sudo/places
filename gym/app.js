@@ -260,6 +260,7 @@ function renderToday(){
       <div class="weekdots">${[0,1,2,3,4,5,6].map(i => { const d=addDays(weekStart(t), i), wd=parseYmd(d).getDay(), did=S.logs.some(l => l.date===d), pl=settings.days.includes(wd); return `<span class="${did?'did':''} ${pl?'pl':''} ${d===t?'now':''}"><small>${WD[wd]}</small><i>${did?ico('check'):''}</i></span>`; }).join('')}</div>
     </div>
     ${recoveryCardHtml(plan)}
+    ${bagCardHtml(plan, type, tsp)}
     ${wxCardHtml()}
   </div><div>
     <div class="card"><div class="spread"><h2>오늘 먹은 것</h2><button class="btn sm" data-go="food">${ico('plus')}적기</button></div>
@@ -3355,6 +3356,43 @@ function wxInner(){ const W=LS.get('wx',{});
     ${j.r.length?`<p class="small" style="margin:8px 0 4px">${j.r.map(esc).join(' · ')}</p>`:''}
     ${bt?`<p class="small wx-best">${ico('timer')} 12시간 안 가장 좋은 때: <b>${wxHourName(bt.t)}</b> (체감 ${Math.round(bt.at)}°, 비 ${bt.pp||0}%${bt.pm10!=null||bt.pm25!=null?`, 미세먼지 ${WX_PM[bt.pm]}`:''})</p>`:''}
     <div class="row" style="gap:8px;margin-top:8px;flex-wrap:wrap">${j.lv<2?`<button class="btn sm primary" data-wx="run">${ico('play')}바깥에서 GPS 달리기</button>`:`<span class="small muted">오늘 짜 둔 운동이나 몸 풀기 코스를 실내에서 해 보세요.</span>`}<button class="btn sm ghost" data-wx="re" data-tip="지금 날씨로 다시 불러와요.">${ico('swap')}${age<1?'방금':age+'분 전'}</button><button class="btn sm ghost" data-wx="loc">위치 바꾸기</button></div>`; }
+/* ---------- 운동 가방 챙기기: 오늘 계획(헬스장·종목·바벨·긴 운동)과 날씨로 챙길 것 목록, 체크는 그날만. gym.bag {cust:[{id,n}],chk:{날짜:[id]},full:{날짜:1},skip:{날짜:1}} ---------- */
+const BAG_GYM=[['g:shoe','실내 운동화'],['g:towel','수건'],['g:bottle','물병'],['g:wear','운동복·여벌 옷'],['g:lock','락커 열쇠·자물쇠'],['g:ear','이어폰']];
+const BAG_SP={run:[['run:shoe','러닝화'],['run:belt','러닝 벨트·폰 밴드'],['run:cap','모자']],swim:[['swim:suit','수영복'],['swim:gog','수경'],['swim:cap','수모'],['swim:wash','샤워용품']],golf:[['golf:glove','골프 장갑'],['golf:ball','공·티'],['golf:shoe','골프화']],
+  tennis:[['ten:rk','라켓'],['ten:ball','공'],['ten:shoe','테니스화']],badminton:[['bad:rk','라켓'],['bad:sh','셔틀콕'],['bad:shoe','실내화']],pingpong:[['pp:rk','라켓'],['pp:ball','공'],['pp:shoe','실내화']],
+  climb:[['cl:shoe','암벽화'],['cl:chalk','초크']],boxing:[['bx:wrap','핸드랩'],['bx:glove','글러브'],['bx:rope','줄넘기']],baseball:[['bb:glove','배팅 장갑'],['bb:bat','배트']]};
+let BAG_ARGS=null;
+function bagItems(plan, type, tsp){ const L=[]; const add=(id,n,w) => { if(!L.some(x => x.id===id)) L.push({id,n,w}); };
+  if(type && settings.tier===3) BAG_GYM.forEach(([id,n]) => add(id,n,'헬스장'));
+  (tsp||[]).forEach(k => { (BAG_SP[k]||[]).forEach(([id,n]) => add('s:'+id,n,(SPK[k]&&SPK[k].n)||'종목')); add('g:bottle','물병',(SPK[k]&&SPK[k].n)||'종목'); add('g:towel','수건',(SPK[k]&&SPK[k].n)||'종목'); });
+  const items=(type&&plan&&plan.items)||[];
+  if(settings.tier===3 && items.some(x => BAR_MOVES.has(x.k))) add('p:chalk','초크·스트랩(있으면)','바벨 운동');
+  if(type && plan && plan.min>=60) add('p:snack','간식(바나나 등)',`${plan.min}분 운동`);
+  const W=LS.get('wx',{}), d=W.d; if(d && Date.now()-W.at<6*3600e3 && (settings.tier===3 || (tsp||[]).length)){ const H=d.hours||[], pp=Math.max(0,...H.map(h => h.pp||0)), at=d.cur&&d.cur.apparent_temperature;
+    if(pp>=50 || ((d.cur||{}).precipitation||0)>0.2) add('w:umb','우산',`비 ${pp}%`);
+    if((d.uv||0)>=6 && (tsp||[]).some(k => /run|golf|tennis|baseball/.test(k))) add('w:sun','선크림',`자외선 ${Math.round(d.uv)}`);
+    if(at!=null && at<=3) add('w:warm','장갑·넥워머',`체감 ${Math.round(at)}°`); if(at!=null && at>=28) add('w:water','여분 물',`체감 ${Math.round(at)}°`); }
+  const B=LS.get('bag',{}); if(L.length) (B.cust||[]).forEach(c => add(c.id,c.n,'내가 넣음'));
+  return L; }
+function bagInner(){ const a=BAG_ARGS; if(!a) return ''; const L=bagItems(a.plan,a.type,a.tsp), B=LS.get('bag',{}), t=today(), on=new Set((B.chk||{})[t]||[]), got=L.filter(x => on.has(x.id)).length;
+  const all=L.length && got===L.length;
+  return `<div class="spread"><h2>운동 가방 챙기기 ${tip('오늘 계획(헬스장 가는 날·종목 연습·바벨 운동·긴 운동)과 날씨(비·자외선·추위·더위)를 보고 챙길 것을 골라 줘요. 체크는 오늘만 남고 내일은 새로 시작해요. 아래 칸에 늘 챙기는 것을 넣어 둘 수 있어요.')}</h2><span class="small ${all?'':'muted'}" style="${all?'color:var(--ok);font-weight:600':''}">${all?'다 챙겼어요 ✓':`${got}/${L.length}`}</span></div>
+    <div class="bag-list">${L.map(x => `<button class="bag-it ${on.has(x.id)?'on':''}" data-bag="${x.id}" aria-pressed="${on.has(x.id)}"><span class="bx">${on.has(x.id)?'✓':''}</span><span class="grow">${esc(x.n)}<small>${esc(x.w)}</small></span>${x.id.startsWith('c:')?`<i data-bagdel="${x.id}" role="button" aria-label="${esc(x.n)} 빼기">✕</i>`:''}</button>`).join('')}</div>
+    <div class="row" style="gap:6px;margin-top:8px"><input type="text" id="bagIn" maxlength="20" placeholder="늘 챙기는 것 (예: 무릎 보호대)" style="flex:1;min-width:0" aria-label="늘 챙기는 것 더하기"><button class="btn sm" data-bagadd>더하기</button><button class="btn sm ghost" data-bagskip data-tip="오늘은 이 카드를 숨겨요.">오늘 숨기기</button></div>`; }
+function bagCardHtml(plan, type, tsp){ BAG_ARGS={plan,type,tsp}; const B=LS.get('bag',{}); if((B.skip||{})[today()]) return ''; if(!bagItems(plan,type,tsp).length) return '';
+  return `<div class="card bag-card" id="bagCard">${bagInner()}</div>`; }
+function bagRedraw(){ const el=document.getElementById('bagCard'); if(el) el.innerHTML=bagInner(); }
+document.addEventListener('click', ev => { const it=ev.target.closest('[data-bag]'), del=ev.target.closest('[data-bagdel]'), ad=ev.target.closest('[data-bagadd]'), sk=ev.target.closest('[data-bagskip]'); if(!it && !ad && !sk) return;
+  const B=LS.get('bag',{}), t=today(); B.chk=B.chk||{};
+  if(del){ ev.stopPropagation(); B.cust=(B.cust||[]).filter(c => c.id!==del.dataset.bagdel); LS.set('bag', B); bagRedraw(); return; }
+  if(it){ const on=new Set(B.chk[t]||[]), id=it.dataset.bag; on.has(id)?on.delete(id):on.add(id); B.chk[t]=[...on];
+    Object.keys(B.chk).sort().slice(0,-14).forEach(k => delete B.chk[k]);
+    const L=bagItems(BAG_ARGS.plan,BAG_ARGS.type,BAG_ARGS.tsp); if(L.length && L.every(x => on.has(x.id)) && !(B.full||{})[t]){ B.full=B.full||{}; B.full[t]=1; Object.keys(B.full).sort().slice(0,-120).forEach(k => delete B.full[k]); toast('가방 다 챙겼어요! 잘 다녀와요 💪'); }
+    LS.set('bag', B); bagRedraw(); return; }
+  if(ad){ const inp=document.getElementById('bagIn'), n=(inp&&inp.value||'').trim().slice(0,20); if(!n) return; B.cust=B.cust||[]; if(B.cust.length>=12){ toast('늘 챙기는 것은 12개까지예요'); return; } if(!B.cust.some(c => c.n===n)) B.cust.push({id:'c:'+Date.now().toString(36), n}); LS.set('bag', B); bagRedraw(); return; }
+  if(sk){ B.skip=B.skip||{}; B.skip[t]=1; Object.keys(B.skip).sort().slice(0,-30).forEach(k => delete B.skip[k]); LS.set('bag', B); const el=document.getElementById('bagCard'); if(el) el.remove(); toast('오늘은 가방 카드를 숨겼어요'); } });
+document.addEventListener('keydown', ev => { if(ev.key==='Enter' && ev.target && ev.target.id==='bagIn'){ ev.preventDefault(); const b=document.querySelector('[data-bagadd]'); if(b) b.click(); } });
+window.__bag={items:bagItems, html:bagCardHtml};
 function wxCardHtml(){ setTimeout(() => wxFetch(false), 0); return `<div class="card wx-card"><h2>바깥 운동 날씨 ${tip('Open-Meteo의 날씨·대기질 예보로 판단해요. 비·눈, 체감 온도(−12° 이하·35° 이상은 실내), 초속 10m 넘는 바람, 미세먼지(PM10 80·초미세 35 넘으면 나쁨), 자외선 8 이상을 봐요. 30분마다 새로 불러와요.')}</h2><div id="wxBody">${wxInner()}</div></div>`; }
 function wxSetLoc(loc){ const W=LS.get('wx',{}); W.loc=loc; W.d=null; W.at=0; W.err=0; LS.set('wx', W); const b=document.getElementById('wxBody'); if(b) b.innerHTML=wxInner(); wxFetch(true); }
 document.addEventListener('click', ev => { const c=ev.target.closest('[data-wxc]'), b=ev.target.closest('[data-wx]'); if(!c && !b) return;
