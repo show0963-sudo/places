@@ -912,3 +912,4 @@ body.fw-open #nook-rail,body.fw-open #nook-handle,body.fw-open #nook-scrim{displ
 .rt-bar i{position:absolute;top:50%;width:14px;height:14px;margin:-7px 0 0 -7px;border-radius:50%;background:var(--accent);box-shadow:0 0 0 3px var(--bg-s1)}
 .rt-row.low .rt-bar i,.rt-row.high .rt-bar i{background:var(--warn)}
 .rt-weak{color:var(--warn);font-weight:600}.rt-good{color:var(--ok);margin:10px 0 0}
+.am-wu{margin:-6px 0 6px;min-height:16px}.am-next{margin:10px 0 6px;padding:10px 12px;border-radius:14px;background:var(--accent-soft);font-size:14px}
