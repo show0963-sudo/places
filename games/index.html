@@ -605,6 +605,8 @@ h3{font-size:17px;margin:30px 4px 12px}
       {g:'workshop', t:'에어 컴프레서로 적 2마리 날리기', m:st('workshop.v1', 'airPush'), n:2},
       {g:'starshard', t:'땅울림 충격파 2번 넘기', m:st('starshard.save.v1', 'rippleDodge'), n:2},
       {g:'ink-garden', t:'풀 먹인 종이로 50번 때리기', m:st('inkgarden.v2', 'starchHits'), n:50},
+      {g:'workshop', t:'타카 총 철심 2번 비켜 서기', m:st('workshop.v1', 'tackDodge'), n:2},
+      {g:'one-stroke', t:'예전 방 다시 정리해 별 1번 올리기', m:st('onestroke.v1', 'starUps'), n:1},
       {g:'metronome', t:'깨지는 콤보 켜고 곡 1번 완주하기', m:st('metrorun.v1', 'brittlePasses'), n:1},
       {g:'string-echo', t:'글리산도 뱀의 돌진 2번 뛰어 넘기', m:st('stringecho.v1', 'glissJump'), n:2},
       {g:'metronome', t:'열쇠 음표 완벽으로 1번 줍기', m:st('metrorun.v1', 'keyNotes'), n:1},
@@ -782,6 +784,8 @@ h3{font-size:17px;margin:30px 4px 12px}
       {g:'metronome', t:'글리산도 음표 5번 이어 가기', m:st('metrorun.v1', 'glisses'), n:5},
       {g:'ink-garden', t:'풀 먹인 종이로 얼룩 60마리 지우기', m:st('inkgarden.v2', 'starchKills'), n:60},
       {g:'metronome', t:'깨지는 콤보 켜고 곡 2번 완주하기', m:st('metrorun.v1', 'brittlePasses'), n:2},
+      {g:'workshop', t:'타카 총 6대 부수기', m:st('workshop.v1', 'tackers'), n:6},
+      {g:'one-stroke', t:'예전 방 다시 정리해 별 4번 올리기', m:st('onestroke.v1', 'starUps'), n:4},
       {g:'one-stroke', t:'먼지 다시 쌓인 방 6개 털기', m:st('onestroke.v1', 'dustRooms'), n:6},
       {g:'workshop', t:'어지러운 용수철 인형 4개 쓰러뜨리기', m:st('workshop.v1', 'springDizzyK'), n:4},
       {g:'starshard', t:'불에 타는 피해로 적 20마리 쓰러뜨리기', m:st('starshard.save.v1', 'burnKills'), n:20},
@@ -1107,6 +1111,8 @@ h3{font-size:17px;margin:30px 4px 12px}
   (function(){
     const box = document.getElementById('news'); if(!box) return;
     const NEWS = [
+      {id:437, g:'one-stroke', ic:'🌟', t:'새 기록: 별 올리기', d:'예전에 별 하나·둘로 정리한 방을 다시 해서 별을 늘릴 때마다 세어요. 4번마다 힌트 +1.'},
+      {id:436, g:'workshop', ic:'📌', t:'새 적: 타카 총', d:'3칸 안에 들어오면 엑스 자를 그리고, 다음 턴 대각선 2칸에 철심을 쏴요. 용접 토치와 반대로 가로·세로 칸이 안전해요. 목공방·다락 기계실에 나와요.'},
       {id:435, g:'metronome', ic:'🧊', t:'새 도전 옵션: 깨지는 콤보', d:'보통 판정도 콤보를 끊어요. 좋아요 이상으로만 이어 가야 해요. 동전 +15%.'},
       {id:434, g:'ink-garden', ic:'📃', t:'새 보조: 풀 먹인 종이', d:'내 체력이 90% 넘게 남아 있으면 모든 공격 피해 +18%(레벨마다 +6%). 켜져 있을 땐 몸 둘레에 빳빳한 빛줄이 돌아요. 맞지 않고 싸우는 손에게 딱이에요.'},
       {id:433, g:'string-echo', ic:'〰️', t:'새 적: 글리산도 뱀', d:'땅을 기다가 몸을 동그랗게 말면 곧 내 쪽으로 쭉 미끄러져 와요. 제때 뛰어 넘거나, 말았을 때 먼저 쓰러뜨리세요.'},
