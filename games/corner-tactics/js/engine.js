@@ -39,6 +39,9 @@ export const ACT = {
   11: { name: '거울 숲', grass: 0x84b29e, grass2: 0x74a490, sky: [0x2a2a5a, 0xd8c8f0], fog: 0xc8c0e8, key: 0xf4f0ff, fill: 0x9a8ae0, table: 0x1c1a2a, edge: 0xe8e4f4, outer: 0x6a6a90, tree: 0x9ab8c8, quick: 0x7a8a8a,
        decor: ['building_church_red', 'building_tower_A_red', 'flag_blue', 'building_home_A_blue', 'building_well_blue'], treeK: 0.22,
        tuft: [0x9ab8b0, 0xb8d0c8], bloom: [0xd8c8ff, 0xffffff, 0x9fe8ff], mote: { col: 0xe8e0ff, rise: 0.12, drift: 0.25, n: 90, size: 0.1, blink: true }, hemi: [0xf0ecff, 0x5a5a80, 1.2], rimC: 0xd8c8ff, exp: 1.05, glass: true },
+  16: { name: '잠든 별의 바다', grass: 0xc8c0a8, grass2: 0xb8b098, sky: [0x060a24, 0x2a3a7a], fog: 0x1e2a58, key: 0xd8e4ff, fill: 0x5a7ae8, table: 0x0e1428, edge: 0xb8c4dc, outer: 0x14204a, tree: 0x3a7a7a, quick: 0x8a8070,
+       decor: ['building_watermill_green', 'building_tower_A_blue', 'flag_blue'], treeK: 0.04,
+       tuft: [0x9ab8a8, 0xb8c8b0], bloom: [0xfff0a0, 0x9fe0ff, 0xffc8e8], mote: { col: 0xfff0b0, rise: 0.08, drift: 0.2, n: 110, size: 0.1, blink: true }, hemi: [0xd8e0ff, 0x1a2448, 1.15], rimC: 0x9fc8ff, exp: 1.06, harbor: true, dreamsea: true },
   15: { name: '별의 시계탑', grass: 0x9aa0b8, grass2: 0x8a90aa, sky: [0x0a0c2a, 0x3a3a7a], fog: 0x2a2c58, key: 0xe8e0ff, fill: 0x7a6ad8, table: 0x1a1428, edge: 0xc8b8a0, outer: 0x3a3a5a, tree: 0x5a6a8a, quick: 0x7a7a8a,
        decor: ['building_tower_A_blue', 'building_church_blue', 'flag_blue', 'building_castle_blue'], treeK: 0,
        tuft: [0x8a90a8, 0xa8aec4], bloom: [0xd8c8ff, 0xffe8a0, 0x9fd8ff], mote: { col: 0xd8c8ff, rise: 0.06, drift: 0.15, n: 100, size: 0.1, blink: true }, hemi: [0xe8e4ff, 0x2a2850, 1.1], rimC: 0xb8a0ff, exp: 1.05, clock: true },
@@ -336,7 +339,7 @@ export function buildBoard(battle, actNo = 1, seed = 3){ hubs.clear(); spinCogs 
     vertexShader: 'varying float h; void main(){ h = normalize(position).y; gl_Position = projectionMatrix * modelViewMatrix * vec4(position,1.0); }',
     fragmentShader: 'uniform vec3 a; uniform vec3 b; varying float h; void main(){ gl_FragColor = vec4(mix(b, a, smoothstep(-0.15, 0.55, h)), 1.0); }' }));
   g.add(sky);
-  if(A.clock){ const pts = []; for(let i = 0; i < 500; i++){ const a = rand() * Math.PI * 2, e = 0.12 + rand() * 1.3; pts.push(Math.cos(a) * Math.cos(e) * 130, Math.sin(e) * 130, Math.sin(a) * Math.cos(e) * 130); } const sg = new THREE.BufferGeometry(); sg.setAttribute('position', new THREE.Float32BufferAttribute(pts, 3)); g.add(new THREE.Points(sg, new THREE.PointsMaterial({ color: 0xffffff, size: 0.9, fog: false, sizeAttenuation: true, transparent: true, opacity: 0.85 }))); }
+  if(A.clock || A.dreamsea){ const pts = []; for(let i = 0; i < 500; i++){ const a = rand() * Math.PI * 2, e = 0.12 + rand() * 1.3; pts.push(Math.cos(a) * Math.cos(e) * 130, Math.sin(e) * 130, Math.sin(a) * Math.cos(e) * 130); } const sg = new THREE.BufferGeometry(); sg.setAttribute('position', new THREE.Float32BufferAttribute(pts, 3)); g.add(new THREE.Points(sg, new THREE.PointsMaterial({ color: 0xffffff, size: 0.9, fog: false, sizeAttenuation: true, transparent: true, opacity: 0.85 }))); }
   E.scene.fog = new THREE.Fog(A.fog, 60, 150);
   E.sun.color.set(A.key); E.sun.intensity = 2.5;
   let minX = 1e9, maxX = -1e9, minZ = 1e9, maxZ = -1e9;
@@ -356,7 +359,7 @@ export function buildBoard(battle, actNo = 1, seed = 3){ hubs.clear(); spinCogs 
     else if(t.t === 'forest' && A.clock){ gearPile(g, x, y + TOP, z, rand); }
     else if(t.t === 'forest') B.add(rand() < 0.5 ? 'trees_A_medium' : 'trees_B_medium', x, y + TOP * 0.2, z, rand() * 6, S * 0.85, A.tree || A.grass);
     if(t.t === 'rock' && t.light) B.add('rock_single_A', x, y, z, rand() * 6, S * 0.9, 0x8a8a90);
-    if(A.harbor && t.t === 'road') dockPlanks(g, x, y + TOP, z, rand);
+    if(A.harbor && !A.dreamsea && t.t === 'road') dockPlanks(g, x, y + TOP, z, rand);
     if(t.throne) thronePillar(g, x, y, z);
     if(t.hub) gearHub(g, t, x, y, z);
     if(t.t === 'rock' && A.clock && !t.hub) clockPillar(g, x, y, z, rand);
@@ -401,7 +404,7 @@ export function buildBoard(battle, actNo = 1, seed = 3){ hubs.clear(); spinCogs 
   parch.position.set(cx, -0.62, cz); parch.receiveShadow = true; if(!A.sky8) g.add(parch);
   const table = new THREE.Mesh(new THREE.BoxGeometry(w + 18, 1.6, d2 + 18), new THREE.MeshStandardMaterial({ color: A.table, roughness: 0.8 }));
   table.position.set(cx, -1.6, cz); table.receiveShadow = true; if(!A.sky8) g.add(table);
-  cloudG.clear(); cloudMap.clear(); cloudWarnG.clear(); setTimes(battle.timeList ? battle.timeList() : []); setBeams(battle.lightState ? { lights: battle.lightState(), lit: battle.litList() } : null, true); setBeamWarn(null); setMirrors(battle.mirrorList ? battle.mirrorList() : []); setEmbers(null); setFlags([]); initGears(battle); initDawn(battle); setBooks(battle.bookList ? battle.bookList() : [], { init: true }); setMirrorWarn(null); seaStars = null; if(A.harbor) seaSparkle(g, battle, rand); if(battle.map && battle.map.sky) setClouds(battle.cloudList(), true);
+  cloudG.clear(); cloudMap.clear(); cloudWarnG.clear(); setTimes(battle.timeList ? battle.timeList() : []); setBeams(battle.lightState ? { lights: battle.lightState(), lit: battle.litList() } : null, true); setBeamWarn(null); setMirrors(battle.mirrorList ? battle.mirrorList() : []); setEmbers(null); setFlags([]); initGears(battle); setDreams(battle.dreamList ? battle.dreamList() : [], { init: true }); initDawn(battle); setBooks(battle.bookList ? battle.bookList() : [], { init: true }); setMirrorWarn(null); seaStars = null; if(A.harbor) seaSparkle(g, battle, rand); if(battle.map && battle.map.sky) setClouds(battle.cloudList(), true);
   E.board = g; E.scene.add(g);
   E.camT.copy(E.boardCenter);
   E.camDist = Math.max(20, E.boardSize * 1.05);
@@ -643,6 +646,21 @@ function updateBooks(t){ bookT = t; for(const c of shelfGems){ c.position.y += M
     const k = Math.min(1, age / 0.7); if(u.fly){ const e = k * k * (3 - 2 * k); b.position.set(u.fly.x + (u.to.x - u.fly.x) * e, u.fly.y + (u.to.y - u.fly.y) * e + Math.sin(e * Math.PI) * 2.2, u.fly.z + (u.to.z - u.fly.z) * e); b.rotation.y = (1 - e) * 6.28; } else { b.scale.setScalar(1.3 * (0.2 + 0.8 * k)); b.position.y = u.to.y; }
     u.lift.position.y = Math.sin(t * 2.2 + u.ph) * 0.08; u.lift.rotation.y = Math.sin(t * 0.7 + u.ph) * 0.2; const fp = (t * 0.6 + u.ph) % 1; u.lift.userData.flip.rotation.z = fp < 0.5 ? -fp * 2 * Math.PI : 0;
     u.ring.rotation.z = t * 0.8; u.ring.material.opacity = 0.5 + Math.sin(t * 3 + u.ph) * 0.2; u.beam.material.opacity = 0.07 + Math.sin(t * 2.5 + u.ph) * 0.03; } }
+// 잠든 별의 바다: 잠든 별(빛나는 별이 모래 위에서 천천히 숨 쉬듯 떠요, 쉬는 동안은 회색 돌별)
+const dreamG = new THREE.Group(); const dreamMap = new Map();
+const _star5 = (() => { const sh = new THREE.Shape(); for(let i = 0; i < 10; i++){ const a = i / 10 * Math.PI * 2 + Math.PI / 2; const r = i % 2 ? 0.17 : 0.4; i ? sh.lineTo(Math.cos(a) * r, Math.sin(a) * r) : sh.moveTo(Math.cos(a) * r, Math.sin(a) * r); } const g = new THREE.ExtrudeGeometry(sh, { depth: 0.12, bevelEnabled: true, bevelSize: 0.04, bevelThickness: 0.04, bevelSegments: 1 }); g.center(); return g; })();
+const dreamOnM = new THREE.MeshStandardMaterial({ color: 0xffe890, emissive: 0xffd860, emissiveIntensity: 0.9, roughness: 0.3 }); const dreamOffM = new THREE.MeshStandardMaterial({ color: 0x6a6a7a, roughness: 0.8, flatShading: true });
+function dreamObj(){ const g = new THREE.Group(); const st = new THREE.Mesh(_star5, dreamOnM); st.castShadow = true; g.add(st); const glow = new THREE.Sprite(new THREE.SpriteMaterial({ map: moteTex(), color: 0xffe8a0, transparent: true, opacity: 0.7, depthWrite: false, blending: THREE.AdditiveBlending })); glow.scale.setScalar(2.2); g.add(glow);
+  const zs = []; for(let i = 0; i < 3; i++){ const z = new THREE.Sprite(new THREE.SpriteMaterial({ map: glyphZ(), color: 0xcfe0ff, transparent: true, opacity: 0, depthWrite: false })); z.scale.setScalar(0.35 + i * 0.1); g.add(z); zs.push(z); }
+  const ring = new THREE.Mesh(new THREE.RingGeometry(0.75, 0.9, 24), new THREE.MeshBasicMaterial({ color: 0xffe8a0, transparent: true, opacity: 0.4, depthWrite: false, toneMapped: false, side: THREE.DoubleSide })); ring.rotation.x = -Math.PI / 2; ring.position.y = -0.4; g.add(ring);
+  g.userData = { st, glow, zs, ring, ph: Math.random() * 6 }; return g; }
+let _zTex = null; function glyphZ(){ if(_zTex) return _zTex; const c = document.createElement('canvas'); c.width = c.height = 64; const x = c.getContext('2d'); x.fillStyle = '#fff'; x.font = 'bold 46px sans-serif'; x.textAlign = 'center'; x.textBaseline = 'middle'; x.fillText('z', 32, 34); return (_zTex = new THREE.CanvasTexture(c)); }
+export function setDreams(list, e = {}){ if(!dreamG.parent) E.scene.add(dreamG); if(e.init){ dreamG.clear(); dreamMap.clear(); }
+  const want = new Set((list || []).map(h => key(h.q, h.r))); for(const [k, o] of dreamMap) if(!want.has(k)){ dreamG.remove(o); dreamMap.delete(k); }
+  for(const h of list || []){ const k = key(h.q, h.r); let o = dreamMap.get(k); if(!o){ o = dreamObj(); const { x, z } = hexPos(h.q, h.r); o.position.set(x, hexY(h.q, h.r) + 0.55, z); dreamG.add(o); dreamMap.set(k, o); o.userData.born = performance.now(); } o.userData.on = h.on; o.userData.st.material = h.on ? dreamOnM : dreamOffM; o.userData.glow.visible = h.on; o.userData.ring.visible = h.on; } }
+function updateDreams(t){ for(const o of dreamMap.values()){ const u = o.userData; u.st.rotation.y = t * (u.on ? 0.6 : 0.1) + u.ph; u.st.rotation.x = -Math.PI / 2 + 0.35 + Math.sin(t * 0.8 + u.ph) * 0.1; u.st.position.y = u.on ? Math.sin(t * 1.2 + u.ph) * 0.12 : -0.35;
+    u.glow.material.opacity = 0.45 + Math.sin(t * 1.2 + u.ph) * 0.2; u.ring.material.opacity = 0.25 + Math.sin(t * 1.2 + u.ph) * 0.15; u.ring.scale.setScalar(1 + Math.sin(t * 1.2 + u.ph) * 0.06);
+    u.zs.forEach((z, i) => { const k = ((t * 0.35 + i / 3 + u.ph) % 1); z.position.set(0.3 + k * 0.4, 0.3 + k * 1.3, 0); z.material.opacity = u.on ? Math.sin(k * Math.PI) * 0.8 : 0; }); } }
 // 별의 시계탑: 톱니바퀴 축(큰 놋쇠 톱니가 누워서 돌아요), 둘레 칸 화살표, 기계 기둥
 const brassM = new THREE.MeshStandardMaterial({ color: 0xe0b060, metalness: 0.55, roughness: 0.3, emissive: 0x5a3a10, emissiveIntensity: 0.45, flatShading: true }); const ironM = new THREE.MeshStandardMaterial({ color: 0x5a5a6a, metalness: 0.6, roughness: 0.45, flatShading: true });
 function cogMesh(r, n, h, mat){ const c = new THREE.Group(); const body = new THREE.Mesh(new THREE.CylinderGeometry(r, r, h, 24), mat); body.castShadow = true; body.receiveShadow = true; c.add(body);
@@ -751,7 +769,7 @@ export function bossDeco(ch, color = 0xffd27a, head = 1.75){
   bossDecos.push({ g, halo, sig, ch });
 }
 function updateBossDecos(t){ for(let i = bossDecos.length - 1; i >= 0; i--){ const d = bossDecos[i]; if(!d.ch.obj.parent){ bossDecos.splice(i, 1); continue; } d.g.rotation.y = t * 0.8; d.g.position.y = d.g.userData.top + Math.sin(t * 2) * 0.05; d.halo.material.opacity = 0.6 + Math.sin(t * 3) * 0.25; d.sig.rotation.z = t * 0.4; d.sig.material.opacity = 0.35 + Math.sin(t * 2.4) * 0.15; } }
-export function updateTele(t){ updateSky(t, 1 / 60); updateAsh(t); updateBooks(t); updateGears(t); updateTimes(t); updateBeams(t); updateChains(); updateMirrors(t); updateStars(t); updateBossDecos(t); updateVents(t); updateWalls(t); updateCrystals(t); if(!teleG.children.length) return; const k = (t * 1.2) % 1; for(const c of teleG.children){ if(c.userData.shrink){ c.scale.setScalar(1.1 - k * 0.55); c.material.opacity = 0.3 + k * 0.7; } else c.material.opacity = 0.5 + Math.sin(t * 6) * 0.15; } }
+export function updateTele(t){ updateSky(t, 1 / 60); updateAsh(t); updateBooks(t); updateGears(t); updateDreams(t); updateTimes(t); updateBeams(t); updateChains(); updateMirrors(t); updateStars(t); updateBossDecos(t); updateVents(t); updateWalls(t); updateCrystals(t); if(!teleG.children.length) return; const k = (t * 1.2) % 1; for(const c of teleG.children){ if(c.userData.shrink){ c.scale.setScalar(1.1 - k * 0.55); c.material.opacity = 0.3 + k * 0.7; } else c.material.opacity = 0.5 + Math.sin(t * 6) * 0.15; } }
 const surfMats = {
   oil: new THREE.MeshStandardMaterial({ color: 0x6b4a22, roughness: 0.08, metalness: 0.45, transparent: true, opacity: 0.72 }),
   water: new THREE.MeshStandardMaterial({ color: 0x58b7e8, roughness: 0.1, metalness: 0.1, transparent: true, opacity: 0.7 }),
