@@ -528,6 +528,8 @@ h3{font-size:17px;margin:30px 4px 12px}
       {g:'string-echo', t:'화음 건반으로 화음 1번 울리기', m:st('stringecho.v1', 'chords'), n:1},
       {g:'ink-garden', t:'프리즘 얼룩의 빛줄기 2번 뚫기', m:st('inkgarden.v2', 'prismDodge'), n:2},
       {g:'metronome', t:'자석 음표로 좋아요를 완벽으로 3번 바꾸기', m:st('metrorun.v1', 'magnetUps'), n:3},
+      {g:'workshop', t:'뒤바뀜 요술 상자 1개 부수기', m:st('workshop.v1', 'swappers'), n:1},
+      {g:'one-stroke', t:'오늘 두 때(아침·낮·저녁·밤)에 방 정리하기', m:st('onestroke.v1', 'todSpread'), n:2},
       {g:'one-stroke', t:'이틀 넘게 안 들른 방 다시 정리하기', m:st('onestroke.v1', 'revisits'), n:1},
       {g:'string-echo', t:'템포 지휘봉 요정 1마리 쓰러뜨리기', m:st('stringecho.v1', 'conductors'), n:1},
       {g:'one-stroke', t:'오늘의 행운 물건 12개 치우기', m:st('onestroke.v1', 'luckyDays'), n:1},
@@ -763,6 +765,8 @@ h3{font-size:17px;margin:30px 4px 12px}
       {g:'string-echo', t:'화음 건반으로 화음 4번 울리기', m:st('stringecho.v1', 'chords'), n:4},
       {g:'ink-garden', t:'프리즘 얼룩 8마리 지우기', m:st('inkgarden.v2', 'prisms'), n:8},
       {g:'metronome', t:'자석 음표 8번 좋아요 이상으로 누르기', m:st('metrorun.v1', 'magnetNotes'), n:8},
+      {g:'workshop', t:'뒤바뀜 요술 상자 6개 부수기', m:st('workshop.v1', 'swappers'), n:6},
+      {g:'one-stroke', t:'하루 네 때 칸 8번 채우기', m:st('onestroke.v1', 'todSpread'), n:8},
       {g:'one-stroke', t:'다시 반짝 5번 하기', m:st('onestroke.v1', 'revisits'), n:5},
       {g:'string-echo', t:'템포 지휘봉 요정 5마리 쓰러뜨리기', m:st('stringecho.v1', 'conductors'), n:5},
       {g:'one-stroke', t:'오늘의 행운 물건을 서로 다른 3일 채우기', m:st('onestroke.v1', 'luckyDays'), n:3},
@@ -931,6 +935,8 @@ h3{font-size:17px;margin:30px 4px 12px}
   (function(){
     const box = document.getElementById('news'); if(!box) return;
     const NEWS = [
+      {id:347, g:'one-stroke', ic:'🌅', t:'하루 네 때', d:'아침·낮·저녁·밤마다 정리한 방을 기록 화면에 세어 줘요. 한 때가 10·20·30번이면 힌트 +1'},
+      {id:346, g:'workshop', ic:'🎩', t:'새 적: 뒤바뀜 요술 상자', d:'보라빛 ?!로 한 턴 예고한 뒤 나와 자리를 휙 바꿔요. 바뀐 뒤엔 한 턴 어질어질'},
       {id:345, g:'metronome', ic:'🧲', t:'새 음표: 자석 음표', d:'빨간 자석이 달린 음표를 좋아요 이상으로 누르면 다음 좋아요 세 번이 완벽으로 바뀌어요'},
       {id:344, g:'ink-garden', ic:'🌈', t:'새 적: 프리즘 얼룩', d:'멈춰서 점선을 그린 뒤 무지개 빛줄기를 한 바퀴 돌려요. 대시로 뚫거나 줄기 끝보다 멀리'},
       {id:343, g:'string-echo', ic:'🎹', t:'새 장치: 화음 건반', d:'바닥 건반 도·미·솔을 머리 위 숫자 순서대로 밟으면 화음이 울리고 조각 +6, 체력 +1'},
