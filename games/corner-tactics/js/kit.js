@@ -193,6 +193,17 @@ const B = {
     for(let i = 0; i < 7; i++){ const a = i / 7 * Math.PI * 2; const x = Math.cos(a) * 0.42, z = Math.sin(a) * 0.42; const h = 0.35 + (i % 3) * 0.12; g.add(mesh(new THREE.ConeGeometry(0.06, h, 5), m, x, 0.85 + h / 2, z, Math.sin(a) * 0.35, 0, -Math.cos(a) * 0.35));
       if(i % 2 === 0) g.add(mesh(new THREE.ConeGeometry(0.04, 0.2, 4), m, x * 1.25, 0.95 + h * 0.6, z * 1.25, Math.sin(a) * 0.9, 0, -Math.cos(a) * 0.9)); }
     g.add(mesh(new THREE.TorusGeometry(0.46, 0.05, 6, 18), M(0xf0e0c8), 0, 0.8, 0, Math.PI / 2)); return { bone: 'head', obj: g }; },
+  // 거울 후광: 등 뒤에 떠서 천천히 도는 둥근 거울(은테·보랏빛 유리)
+  mirrorhalo: (k) => { const g = new THREE.Group(); const fr = M(k.c || 0xd8e4f0, { metalness: 0.8, roughness: 0.2 });
+    const glass = new THREE.MeshStandardMaterial({ color: 0xe8f0ff, emissive: k.c2 || 0xbfa8ff, emissiveIntensity: 0.35, metalness: 0.9, roughness: 0.05, side: THREE.DoubleSide });
+    const disk = new THREE.Group(); disk.add(mesh(new THREE.TorusGeometry(0.5, 0.05, 6, 28), fr)); disk.add(mesh(new THREE.CircleGeometry(0.47, 28), glass));
+    for(let i = 0; i < 8; i++){ const a = i / 8 * Math.PI * 2; disk.add(mesh(new THREE.OctahedronGeometry(0.06), glowM(k.c2 || 0xbfa8ff), Math.cos(a) * 0.6, Math.sin(a) * 0.6, 0)); }
+    g.add(disk); g.position.set(0, 0.45, -0.62); if(k.big) g.scale.setScalar(1.4);
+    g.userData.efx = t => { disk.rotation.z = t * 0.5; disk.position.y = Math.sin(t * 1.6) * 0.04; glass.emissiveIntensity = 0.3 + Math.sin(t * 2.2) * 0.15; }; return { bone: 'chest', obj: g, glint: true }; },
+  // 리본: 허리 양쪽에서 흩날리는 긴 천 두 줄
+  ribbons: (k) => { const g = new THREE.Group(); const a = M(k.c || 0xb89cff), b = M(k.c2 || 0x9fe8ff); a.side = b.side = THREE.DoubleSide; const parts = [];
+    for(const sd of [-1, 1]){ const r = new THREE.Group(); r.position.set(sd * 0.36, 0.05, -0.12); for(let i = 0; i < 4; i++){ const seg = mesh(new THREE.PlaneGeometry(0.2, 0.26), i % 2 ? b : a, 0, -0.13 - i * 0.24, -i * 0.06, 0.2, 0, 0); r.add(seg); } r.rotation.z = sd * 0.35; g.add(r); parts.push(r); }
+    g.userData.efx = t => { parts.forEach((r, i) => { r.rotation.x = 0.35 + Math.sin(t * 2.4 + i * 1.3) * 0.25; }); }; return { bone: 'hips', obj: g, glint: true }; },
 };
 
 export function addKit(root, wrap, kit, glints){
