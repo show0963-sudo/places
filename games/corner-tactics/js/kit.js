@@ -317,7 +317,8 @@ const B = {
   acornhat: (k) => { const g = new THREE.Group(); const m = M(k.c || 0x9a6a3a, { roughness: 0.95 }); const m2 = M(k.c2 || 0x6a4a2a);
     const cap = mesh(new THREE.SphereGeometry(0.7, 16, 10, 0, Math.PI * 2, 0, Math.PI * 0.45), m, 0, 0.5, -0.04); cap.scale.set(1, 0.85, 1); g.add(cap);
     g.add(mesh(new THREE.TorusGeometry(0.66, 0.07, 6, 20), m2, 0, 0.55, -0.04, Math.PI / 2));
-    for(let r = 0; r < 2; r++) for(let i = 0; i < 9; i++){ const a = i / 9 * Math.PI * 2 + r * 0.35; const rr = 0.6 - r * 0.2; g.add(mesh(new THREE.ConeGeometry(0.07, 0.12, 4), m2, Math.cos(a) * rr, 0.68 + r * 0.17, Math.sin(a) * rr - 0.04, Math.sin(a) * 1.1, 0, -Math.cos(a) * 1.1)); }
+    const m3 = M(k.c3 || 0xd8a862, { roughness: 0.8, emissive: 0x2a1806 }); const scG = new THREE.SphereGeometry(0.1, 6, 4); scG.scale(1, 0.55, 0.45);
+    for(let r = 0; r < 3; r++){ const n = 12 - r * 3, ph = Math.PI * (0.1 + r * 0.11), rr = 0.7 * Math.sin(ph) * 1.02, y = 0.5 + 0.7 * Math.cos(ph) * 0.85 + 0.02; for(let i = 0; i < n; i++){ const a = i / n * Math.PI * 2 + r * 0.3; const sc = mesh(scG, i % 2 ? m3 : m2, Math.cos(a) * rr, y, Math.sin(a) * rr - 0.04, 0, -a + Math.PI / 2, 0); sc.rotateX(-ph * 0.9); g.add(sc); } }
     g.add(mesh(new THREE.CylinderGeometry(0.04, 0.06, 0.24, 6), m2, 0.04, 1.12, -0.04, 0, 0, -0.3));
     const lf = mesh(new THREE.SphereGeometry(0.14, 8, 6), M(0x6ab04a), 0.42, 0.92, 0.0, 0, 0, -0.9, [0.4, 1.6, 0.25]); g.add(lf); g.add(mesh(new THREE.SphereGeometry(0.11, 8, 6), M(0x8ac85a), 0.5, 0.8, -0.12, 0.3, 0, -1.3, [0.4, 1.4, 0.25]));
     return { bone: 'head', obj: g }; },

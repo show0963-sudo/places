@@ -42,9 +42,9 @@ export const ACT = {
   18: { name: '무지개 협곡', grass: 0xe8c49a, grass2: 0xdcb48a, sky: [0x4aa0f0, 0xfff0d8], fog: 0xf4dcc0, key: 0xfff4e0, fill: 0x9ab8f0, table: 0x5a3a2a, edge: 0xc8946a, outer: 0xb8805a, tree: 0xd88a6a, quick: 0xb89a7a, rockT: 0xd0805a,
        decor: ['windmill_yellow', 'building_tower_A_red', 'flag_red', 'building_home_A_yellow'], treeK: 0,
        tuft: [0xc8b080, 0xd8c090], bloom: [0xff5a5a, 0xffd040, 0x4a8aff, 0x4ad870], mote: { col: 0xfff0f8, rise: 0.08, drift: 0.4, n: 80, size: 0.12, blink: true }, hemi: [0xfff4e8, 0x8a6a5a, 1.2], rimC: 0xffe0b0, exp: 1.04, prism: true },
-  19: { name: '거꾸로 숲', grass: 0x7aa86a, grass2: 0x6a9a5c, sky: [0x1e3a3a, 0xd8f0c0], fog: 0xa8c8a0, key: 0xfff4d8, fill: 0x7ac8b0, table: 0x3a2a1e, edge: 0x6a5a3a, outer: 0x4a7a4a, tree: 0x5a9a5a, quick: 0x8a7a5a,
+  19: { name: '거꾸로 숲', grass: 0x548648, grass2: 0x49763e, sky: [0x12302c, 0xc0e0a8], fog: 0x8aaa88, key: 0xfff4d8, fill: 0x7ac8b0, table: 0x3a2a1e, edge: 0x6a5a3a, outer: 0x4a7a4a, tree: 0x5a9a5a, quick: 0x8a7a5a,
        decor: ['building_watermill_green', 'building_home_A_yellow', 'barrel', 'sack', 'tent'], treeK: 0.34,
-       tuft: [0x6a9a4a, 0x8ab85a, 0x5a8a3a], bloom: [0xffb86a, 0xff7a5a, 0xfff0a0, 0xd8a0ff], mote: { col: 0xfff0a0, rise: 0.05, drift: 0.1, n: 90, size: 0.13, blink: true }, hemi: [0xf0ffe8, 0x4a5a3a, 1.15], rimC: 0xffe0a0, exp: 1.04, wildwood: true },
+       tuft: [0x6a9a4a, 0x8ab85a, 0x5a8a3a], bloom: [0xffb86a, 0xff7a5a, 0xfff0a0, 0xd8a0ff], mote: { col: 0xfff0a0, rise: 0.05, drift: 0.1, n: 90, size: 0.13, blink: true }, hemi: [0xf0ffe8, 0x3a4a30, 1.05], rimC: 0xffe0a0, exp: 1.0, wildwood: true },
   11: { name: '거울 숲', grass: 0x84b29e, grass2: 0x74a490, sky: [0x2a2a5a, 0xd8c8f0], fog: 0xc8c0e8, key: 0xf4f0ff, fill: 0x9a8ae0, table: 0x1c1a2a, edge: 0xe8e4f4, outer: 0x6a6a90, tree: 0x9ab8c8, quick: 0x7a8a8a,
        decor: ['building_church_red', 'building_tower_A_red', 'flag_blue', 'building_home_A_blue', 'building_well_blue'], treeK: 0.22,
        tuft: [0x9ab8b0, 0xb8d0c8], bloom: [0xd8c8ff, 0xffffff, 0x9fe8ff], mote: { col: 0xe8e0ff, rise: 0.12, drift: 0.25, n: 90, size: 0.1, blink: true }, hemi: [0xf0ecff, 0x5a5a80, 1.2], rimC: 0xd8c8ff, exp: 1.05, glass: true },
@@ -443,6 +443,7 @@ const _inkGeo = (() => { const g = new THREE.CircleGeometry(0.13, 9); const a = 
 const _rivetGeo = (() => { const g = new THREE.CylinderGeometry(0.06, 0.07, 0.04, 8); g.translate(0, 0.02, 0); g.userData.flat = true; return g; })(); const _screwGeo = (() => { const a = new THREE.CylinderGeometry(0.05, 0.05, 0.03, 6).toNonIndexed(); const b = new THREE.CylinderGeometry(0.018, 0.018, 0.16, 5); b.rotateZ(Math.PI / 2); b.translate(0.08, 0, 0); const bb = b.toNonIndexed(); const pos = [...a.attributes.position.array, ...bb.attributes.position.array]; const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.computeVertexNormals(); g.translate(0, 0.025, 0); g.userData.flat = true; return g; })();
 const _glyphTex = []; function glyphTex(i){ if(_glyphTex[i]) return _glyphTex[i]; const ch = '가나다라마바사아자ㄱㄴㅎ✦☾ΩΣ'[i % 16]; const c = document.createElement('canvas'); c.width = c.height = 64; const g = c.getContext('2d'); g.fillStyle = '#fff'; g.font = 'bold 44px Pretendard, sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.shadowColor = '#9fd8ff'; g.shadowBlur = 10; g.fillText(ch, 32, 34); return (_glyphTex[i] = new THREE.CanvasTexture(c)); }
 let _mote = null;
+let _ray; function rayTex(){ if(_ray) return _ray; const c = document.createElement('canvas'); c.width = 32; c.height = 128; const g = c.getContext('2d'); const v = g.createLinearGradient(0, 0, 0, 128); v.addColorStop(0, 'rgba(255,255,255,1)'); v.addColorStop(1, 'rgba(255,255,255,0)'); g.fillStyle = v; g.fillRect(0, 0, 32, 128); g.globalCompositeOperation = 'destination-in'; const h = g.createLinearGradient(0, 0, 32, 0); h.addColorStop(0, 'rgba(0,0,0,0)'); h.addColorStop(.5, 'rgba(0,0,0,1)'); h.addColorStop(1, 'rgba(0,0,0,0)'); g.fillStyle = h; g.fillRect(0, 0, 32, 128); _ray = new THREE.CanvasTexture(c); return _ray; }
 function moteTex(){ if(_mote) return _mote; const c = document.createElement('canvas'); c.width = c.height = 32; const g = c.getContext('2d'); const r = g.createRadialGradient(16, 16, 0, 16, 16, 16); r.addColorStop(0, 'rgba(255,255,255,1)'); r.addColorStop(.35, 'rgba(255,255,255,.55)'); r.addColorStop(1, 'rgba(255,255,255,0)'); g.fillStyle = r; g.fillRect(0, 0, 32, 32); _mote = new THREE.CanvasTexture(c); return _mote; }
 function boardLife(g, A, tufts, blooms, pebs, minX, maxX, minZ, maxZ, battle){
   const m4 = new THREE.Matrix4(), q = new THREE.Quaternion(), sc = new THREE.Vector3(), p = new THREE.Vector3(), col = new THREE.Color();
@@ -490,7 +491,7 @@ function boardLife(g, A, tufts, blooms, pebs, minX, maxX, minZ, maxZ, battle){
     E.plank = []; const shore = [...battle.tiles.values()].filter(t => t.t === 'shallow' || t.t === 'deep');
     for(let i = 0; i < Math.min(140, shore.length * 6); i++){ const t = shore[i % shore.length]; const p = hexPos(t.q, t.r); const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: moteTex(), color: i % 4 ? 0x6ae8ff : 0xb8fff0, transparent: true, opacity: 0.8, depthWrite: false, blending: THREE.AdditiveBlending }));
       sp.userData = { x: p.x + (Math.random() - 0.5) * 1.6, z: p.z + (Math.random() - 0.5) * 1.6, y: (t.t === 'deep' ? -0.2 : -0.04) + 0.05, ph: Math.random() * 6.28, sp: 0.6 + Math.random() * 1.4 }; sp.scale.setScalar(0.12 + Math.random() * 0.1); g.add(sp); E.plank.push(sp); } }
-  E.prismMotes = null;
+  E.prismMotes = null; E.upLeaves = null; E.rays = null;
   if(A.prism){ // 무지개 협곡: 물감 방울 자국·붓 자국·떠다니는 무지개 빛 알갱이
     const blot = new THREE.CircleGeometry(0.11, 9); blot.rotateX(-Math.PI / 2); blot.translate(0, 0.014, 0); blot.userData.flat = true;
     const pc = [0xff4a5a, 0xffc830, 0x3a7aff, 0x5ad06a, 0xb05aff, 0xff8a3a];
@@ -504,6 +505,15 @@ function boardLife(g, A, tufts, blooms, pebs, minX, maxX, minZ, maxZ, battle){
     inst(leaf, tufts.filter((_, i) => i % 2 === 0), new THREE.MeshStandardMaterial({ roughness: 0.8, side: THREE.DoubleSide }), [0xd8a040, 0xc8702a, 0x8ab84a, 0xe8c060], 1.3);
     const mush = new THREE.SphereGeometry(0.06, 7, 5, 0, Math.PI * 2, 0, Math.PI / 2); mush.translate(0, 0.05, 0);
     inst(mush, pebs, new THREE.MeshStandardMaterial({ roughness: 0.6, emissive: 0x201010 }), [0xc84a5a, 0xe8a040, 0xf4ecd8], 1.3);
+    const moss = new THREE.CircleGeometry(0.16, 7); moss.rotateX(-Math.PI / 2); moss.translate(0, 0.01, 0); moss.userData.flat = true;
+    inst(moss, tufts.filter((_, i) => i % 3 === 1), new THREE.MeshStandardMaterial({ roughness: 1, emissive: 0x0a1a08 }), [0x3e6a34, 0x4a7a3a, 0x355e2e], 1.4);
+    // 거꾸로 부는 바람: 잎이 땅에서 하늘로 떠오름 + 거꾸로 숲 틈 빛줄기
+    const lm = new THREE.MeshStandardMaterial({ roughness: 0.7, side: THREE.DoubleSide, emissive: 0x2a1a00, emissiveIntensity: 0.4 }); const lg = new THREE.PlaneGeometry(0.26, 0.15);
+    E.upLeaves = []; const lc = [0xe8b040, 0xd8782a, 0x9ac84a, 0xf0d070]; for(let i = 0; i < 70; i++){ const m = new THREE.Mesh(lg, lm.clone()); m.material.color.setHex(lc[i % lc.length]);
+      m.userData = { x: minX + Math.random() * (maxX - minX), z: minZ + Math.random() * (maxZ - minZ), ph: Math.random(), sp: 0.06 + Math.random() * 0.06, sw: 0.3 + Math.random() * 0.5, rs: 2 + Math.random() * 3 }; g.add(m); E.upLeaves.push(m); }
+    const rm = new THREE.MeshBasicMaterial({ map: rayTex(), color: 0xfff0b0, transparent: true, opacity: 0.22, depthWrite: false, blending: THREE.AdditiveBlending, side: THREE.DoubleSide });
+    E.rays = []; for(let i = 0; i < 6; i++){ const ry = new THREE.Mesh(new THREE.PlaneGeometry(2 + Math.random() * 1.6, 9), rm.clone()); const x = minX + (0.15 + 0.7 * Math.random()) * (maxX - minX), z = minZ + (0.15 + 0.7 * Math.random()) * (maxZ - minZ);
+      ry.position.set(x, TOP + 4.2, z); ry.rotation.set(0, Math.random() * 3.14, 0.22); ry.userData = { ph: Math.random() * 6.28, o: 0.3 + Math.random() * 0.2 }; g.add(ry); E.rays.push(ry); }
   }
   if(A.glass){ // 거울 숲: 은빛 이끼 방석·유리 꽃·땅에 꽂힌 거울 조각
     const moss = tufts.filter((_, i) => i % 2 === 0).map(([x, y, z, r]) => [x, y + 0.01, z, r]);
@@ -531,6 +541,8 @@ export function updateBoardLife(t, dt){
   if(E.constMat) E.constMat.opacity = 0.4 + Math.sin(t * 1.3) * 0.15;
   if(E.winds) for(const w of E.winds){ const u = w.userData; const k = (t * u.sp + u.ph) % 1; w.position.set(u.x0 + (u.x1 - u.x0) * k, u.y + Math.sin(k * 9) * 0.15, u.z + Math.sin(k * 5 + u.ph * 6) * 0.3); w.material.opacity = Math.sin(k * Math.PI) * 0.55; w.lookAt(E.camera ? E.camera.position.x : w.position.x, w.position.y, E.camera ? E.camera.position.z : w.position.z + 1); }
   if(E.plank) for(const sp of E.plank){ const u = sp.userData; sp.position.set(u.x + Math.sin(t * 0.3 + u.ph) * 0.15, u.y + Math.sin(t * 1.2 + u.ph) * 0.02, u.z + Math.cos(t * 0.25 + u.ph) * 0.15); sp.material.opacity = 0.25 + 0.65 * Math.max(0, Math.sin(t * u.sp + u.ph)); }
+  if(E.upLeaves) for(const m of E.upLeaves){ const u = m.userData; const k = (t * u.sp + u.ph) % 1; m.position.set(u.x + Math.sin(t * 0.8 + u.ph * 9) * u.sw, TOP + 0.05 + k * 5, u.z + Math.cos(t * 0.6 + u.ph * 7) * u.sw); m.rotation.set(t * u.rs * 0.6 + u.ph * 6, t * u.rs * 0.4, Math.sin(t * u.rs + u.ph) * 0.8); m.material.opacity = 1; m.visible = k < 0.96; }
+  if(E.rays) for(const r of E.rays){ const u = r.userData; r.material.opacity = u.o * (0.6 + 0.4 * Math.sin(t * 0.5 + u.ph)); if(E.camera) r.rotation.y = Math.atan2(E.camera.position.x - r.position.x, E.camera.position.z - r.position.z); }
   if(E.prismMotes) for(const sp of E.prismMotes){ const u = sp.userData; const k = (t * u.sp + u.ph) % 1; sp.position.set(u.x + Math.sin(t * 0.6 + u.ph) * 0.5, u.y0 + Math.sin(t * 0.9 + u.ph) * 0.3, u.z + Math.cos(t * 0.5 + u.ph) * 0.4); sp.material.opacity = 0.3 + 0.6 * Math.abs(Math.sin(t * 1.5 + u.ph)); }
   if(E.glyphs) for(const sp of E.glyphs){ const u = sp.userData; const k = ((t * u.sp + u.ph) % 1); sp.position.set(u.x + Math.sin(t * 0.5 + u.ph) * 0.4, u.y0 + k * 1.6, u.z + Math.cos(t * 0.4 + u.ph) * 0.3); sp.material.opacity = 0.8 * Math.sin(k * Math.PI); }
   for(const sp of E.motes){ const u = sp.userData, M = u.M;

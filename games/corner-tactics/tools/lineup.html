@@ -26,6 +26,6 @@ HEROES.forEach((h, i) => {
   ch.obj.position.set((i - (HEROES.length - 1) / 2) * (FOES ? 1.45 : 1.75), 0, 0); ch.obj.rotation.y = (new URLSearchParams(location.search).get('ry') ? +new URLSearchParams(location.search).get('ry') : 0.35); sc.add(ch.obj); play(ch, 'Idle'); chs.push(ch);
 });
 let t = 0; window.step = dt => { t += dt; chs.forEach(c => c.mixer.update(dt)); updateGlints(t); r.render(sc, cam); };
-const f = q.get('focus'); if(f !== null){ const x = (+f - (HEROES.length - 1) / 2) * (FOES ? 1.45 : 1.75); cam.position.set(x + 1.2, 2.6, 6.5); cam.lookAt(x, 1.0, 0); sc.background = new THREE.Color(0x3a3f4a); }
+const f0 = q.get('focus'); const f = f0 !== null && isNaN(+f0) ? HEROES.findIndex(h => h.id === f0) : f0; if(f !== null && f !== -1){ const x = (+f - (HEROES.length - 1) / 2) * (FOES ? 1.45 : 1.75); cam.position.set(x + 1.2, 2.6, 6.5); cam.lookAt(x, 1.0, 0); sc.background = new THREE.Color(0x3a3f4a); }
 window.step(0.5); window.ready = true;
 </script></body></html>
