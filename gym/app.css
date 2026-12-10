@@ -800,3 +800,12 @@ body.fw-open #nook-rail,body.fw-open #nook-handle,body.fw-open #nook-scrim{displ
 .br-txt{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;pointer-events:none;color:#fff;text-shadow:0 1px 6px rgba(0,0,0,.45)}.br-txt b{font-size:20px}.br-txt span{font-size:28px;font-weight:800;font-variant-numeric:tabular-nums}
 .br-pat{display:flex;gap:6px;justify-content:center;flex-wrap:wrap}.br-pat span{font-size:12px;padding:4px 10px;border-radius:999px;background:var(--chip-bg,rgba(120,120,128,.12));color:var(--txt-2)}.br-pat span.on{background:var(--accent,#007AFF);color:#fff;font-weight:700}
 .br-min{display:flex;justify-content:center;margin-top:10px}
+
+.gps-go{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin:0 0 12px}.gps-go small{flex:1;min-width:160px;line-height:1.4}
+.ivl.gps{padding:calc(16px + env(safe-area-inset-top)) 18px calc(16px + env(safe-area-inset-bottom));gap:14px;background:#0d1016;overflow:auto}
+.gps-top{display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap}.gps-acc{font-size:13px;font-weight:700}.gps-acc.ok{color:#34C759}.gps-acc.mid{color:#FFCC00}.gps-acc.bad{color:#FF9F0A}
+.gps-kind button{color:#fff}.gps-main{text-align:center;margin-top:8px}.gps-main small,.gps-row small{display:block;font-size:12px;color:rgba(255,255,255,.65)}.gps-main b{font-size:72px;font-weight:800;letter-spacing:-2px;font-variant-numeric:tabular-nums;line-height:1.05}.gps-main em{font-size:22px;font-style:normal;margin-left:4px;color:rgba(255,255,255,.7)}
+.gps-row{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;text-align:center}.gps-row b{font-size:24px;font-variant-numeric:tabular-nums}
+.gps-splits{flex:1;min-height:80px;display:flex;flex-direction:column;gap:6px;overflow:auto}.gps-splits div{position:relative;display:flex;justify-content:space-between;padding:8px 12px;border-radius:12px;background:rgba(255,255,255,.07);overflow:hidden}.gps-splits div i{position:absolute;left:0;bottom:0;height:3px;background:#5AC8FA}.gps-splits span{color:rgba(255,255,255,.7)}.gps-splits b{font-variant-numeric:tabular-nums}.gps-splits p{text-align:center;color:rgba(255,255,255,.65);margin:20px 0}
+.gps-foot{display:flex;gap:10px}.gps-foot .btn{flex:1;min-height:52px;font-size:16px}.gps-foot .btn.ghost{color:#fff;background:rgba(255,255,255,.12)}
+.gps-paused{position:fixed;left:50%;top:40%;transform:translate(-50%,-50%);padding:10px 18px;border-radius:999px;background:rgba(255,159,10,.9);color:#000;font-weight:800;pointer-events:none}
