@@ -2455,6 +2455,7 @@ const GYM_BADGES=[
   {id:'tryall', g:'탐', n:'내 기구 정복', d:'지금 기구로 되는 동작 모두 한 번씩 해 보기', ok:() => { const xf=exFirsts(), p=exPool(); return p.length>0 && p.every(e => xf[e.k]); }, p:() => { const xf=exFirsts(), p=exPool(); return [p.filter(e => xf[e.k]).length, p.length]; }},
   {id:'amrap1', g:'측', n:'내 실력 재기', d:'최대 반복 측정 한 번 하기', ok:() => LS.get('amrap',[]).length>=1},
   {id:'amrapUp', g:'측', n:'다시 재니 늘었다', d:'같은 동작을 다시 재서 기록 늘리기', ok:() => { const a=LS.get('amrap',[]), m={}; return a.some(x => { const p=m[x.k]; m[x.k]=x; return p && (x.e1>0 ? x.e1>p.e1 : x.reps>p.reps); }); }},
+  {id:'bal4', g:'균', n:'고른 힘', d:'근력 균형 4가지 비율 모두 기준 안', ok:() => { const R=ratioScan(); return R.every(x => !x.none && x.st==='ok'); }},
   {id:'plank120', g:'판', n:'흔들림 없는 판자', d:'폰 플랭크 코치로 2분 버티기', ok:() => (LS.get('plankc',{best:0}).best||0)>=120, p:() => [Math.min(120, LS.get('plankc',{best:0}).best||0), 120]},
   {id:'mob10', g:'풀', n:'유연한 하루', d:'몸 풀기 코스 10번', ok:() => Object.values(LS.get('mob',{})).reduce((a,b) => a+b,0)>=10, p:() => [Object.values(LS.get('mob',{})).reduce((a,b) => a+b,0), 10]},
   {id:'lvmid', g:'중', n:'중급 근력', d:'근력 수준에서 중급 하나 이상', ok:() => Object.keys(LV_STD).some(k => { const x=lvFor(k); return x&&!x.none&&x.i>=2; })},
@@ -2501,7 +2502,7 @@ function renderRecord(){
     ${lgCardHtml()}
     ${loadCardHtml()}
     ${goalsCardHtml()}
-    ${levelCardHtml()}
+    ${levelCardHtml()}${ratioCardHtml()}
     ${fitCardHtml()}
     ${bcCardHtml()}
     ${flexCardHtml()}
@@ -2717,6 +2718,27 @@ function levelCardHtml(){ const L=Object.keys(LV_STD).map(lvFor).filter(Boolean)
   return `<div class="card lv-card"><h2>내 근력 수준 ${tip(`몸무게(${bodyKg()}kg)와 성별 설정으로 흔히 쓰이는 대략적인 기준과 비교했어요. 바벨은 추정 1회 최대 무게가 몸무게의 몇 배인지, 맨몸은 한 세트에 몇 회 했는지로 봐요. 나이·키·경력에 따라 다르니 참고만 하세요.`)}</h2>
     <div class="lv-scale">${LV_N.map((n,j) => `<span style="left:${(j+1)/LV_N.length*100}%">${n}</span>`).join('')}</div>${L.map(row).join('')}</div>`; }
 
+/* ---------- 근력 균형: 큰 동작끼리 추정 1회 최대 비율을 흔한 기준 비율과 비교(±15% 안이면 균형) ---------- */
+const RT_PAIRS=[ // [위 동작, 아래 동작, 기준 비율, 이름]
+  ['bench','squat',.75,'벤치프레스 ÷ 스쿼트'],['deadlift','squat',1.2,'데드리프트 ÷ 스쿼트'],['ohp','bench',.65,'어깨 프레스 ÷ 벤치프레스'],['bbrow','bench',.75,'바벨 로우 ÷ 벤치프레스']];
+const RT_LIFT={squat:['스쿼트',[['squatbb',1],['smithsq',.9]]], bench:['벤치프레스',[['benchbb',1]]], deadlift:['데드리프트',[['deadlift',1]]], ohp:['어깨 프레스',[['ohp',1]]], bbrow:['바벨 로우',[['bbrow',1]]]};
+function rtLift(id){ const [n,ks]=RT_LIFT[id]; let v=0, k=null; ks.forEach(([kk,f]) => { if(!EXK[kk]) return; const b=bestE1(kk)*f; if(b>v){ v=b; k=kk; } }); return v>0 ? {id, n, v:Math.round(v*10)/10, k:k||ks[0][0]} : {id, n, v:0, k:ks.find(([kk]) => EXK[kk])?.[0]||null}; }
+function ratioScan(){ const L={}; Object.keys(RT_LIFT).forEach(id => L[id]=rtLift(id));
+  return RT_PAIRS.map(([a,b,ideal,name]) => { const A=L[a], B=L[b]; if(!(A.v>0 && B.v>0)) return {name, a:A, b:B, none:true, ideal};
+    const r=A.v/B.v, lo=ideal*.85, hi=ideal*1.15, st=r<lo?'low':r>hi?'high':'ok';
+    const weak=st==='low'?A:st==='high'?B:null, need=st==='low'?Math.round((ideal*.9*B.v-A.v)*2)/2:st==='high'?Math.round((A.v/(ideal*1.1)-B.v)*2)/2:0;
+    return {name, a:A, b:B, r, ideal, lo, hi, st, weak, need}; }); }
+function ratioCardHtml(){ const R=ratioScan(), have=R.filter(x => !x.none); if(!have.length) return '';
+  const weak={}; have.forEach(x => { if(x.weak) weak[x.weak.id]=x.weak; });
+  const row=x => { if(x.none) return `<div class="rt-row none"><span>${esc(x.name)}</span><small class="muted">${esc((x.a.v?x.b:x.a).n)} 기록이 생기면 보여요</small></div>`;
+    const sc=v => Math.max(0, Math.min(100, v/(x.ideal*2)*100));
+    return `<div class="rt-row ${x.st}"><div class="spread"><span>${esc(x.name)}</span><b>${x.r.toFixed(2)} <small class="muted">기준 ${x.ideal}</small></b></div>
+      <div class="rt-bar"><span class="rt-band" style="left:${sc(x.lo)}%;width:${sc(x.hi)-sc(x.lo)}%"></span><i style="left:${sc(x.r)}%"></i></div>
+      <small class="muted">${esc(x.a.n)} ${x.a.v}kg · ${esc(x.b.n)} ${x.b.v}kg${x.st==='ok'?' · 균형이 좋아요':` · <span class="rt-weak">${esc(x.weak.n)}</span>${josa(x.weak.n,'이','가').slice(x.weak.n.length)} 상대적으로 약해요${x.need>0?` (약 ${x.need}kg 더 들면 균형)`:''}`}</small></div>`; };
+  const ws=Object.values(weak);
+  return `<div class="card rt-card"><h2>근력 균형 ${tip('큰 동작끼리 추정 1회 최대 무게의 비율을 흔히 쓰는 기준과 비교해요. 초록 띠(기준 ±15%) 안이면 균형이 좋아요. 한쪽이 많이 약하면 자세가 무너지거나 다치기 쉬워서, 약한 동작을 먼저 키우면 좋아요. 기록이 적은 동작은 값이 흔들릴 수 있어요.')}</h2>
+    ${R.map(row).join('')}
+    ${ws.length?`<p class="small" style="margin:10px 0 6px">먼저 키울 동작</p><div class="bc-fix">${ws.filter(w => w.k&&EXK[w.k]).map(w => `<button class="chip" data-bc="${w.k}">${esc(EXK[w.k].n)}</button>`).join('')}</div>`:have.length>=2?'<p class="small rt-good">큰 동작들이 고르게 강해요. 지금처럼 같이 키워요.</p>':''}</div>`; }
 /* ---------- 1년 운동 지도: 날마다 운동 시간(분)을 53주 칸으로, 종목은 주황, 요일별 횟수 ---------- */
 function yearCardHtml(){ const t=today(), end=parseYmd(t), start=parseYmd(t); start.setDate(start.getDate()-364-((start.getDay()+6)%7));
   const by={}; S.logs.forEach(l => { const o=by[l.date]||(by[l.date]={min:0, sp:false, n:0}); o.min+=l.dur||0; o.n++; if(l.type==='sport') o.sp=true; });
