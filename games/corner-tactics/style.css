@@ -366,3 +366,41 @@ img.ico{width:44px;height:44px;object-fit:contain;flex:none;filter:drop-shadow(0
 @media (max-width:640px){.brc small{display:none}.brc{padding:5px}}
 .skc{align-items:flex-start}
 @media (max-width:640px){.brc b{font-size:10.5px;word-break:keep-all}.brrow .brt{width:24px}.brc i{font-size:13px}}
+
+/* v0.7 원정대: 큰 얼굴 카드 */
+.ph2{margin-top:6px}
+.hgrid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin:8px 0 12px}
+.hcard{flex-direction:column;align-items:stretch;gap:2px;padding:6px 6px 8px;border-radius:16px;text-align:center;position:relative;transition:transform .15s}
+.hcard:hover{transform:translateY(-2px)}
+.hcard .hc-face{position:relative;border-radius:13px;overflow:hidden;aspect-ratio:1;background:radial-gradient(circle at 50% 30%,#fff 0,color-mix(in srgb,var(--cc) 30%,#f4ead8) 70%);box-shadow:inset 0 0 0 2px color-mix(in srgb,var(--sc) 70%,transparent),inset 0 -14px 20px -12px color-mix(in srgb,var(--sc) 60%,transparent)}
+.hcard .hc-face img.por{width:100%;height:100%;object-fit:cover;display:block;border-radius:0;background:none;box-shadow:none}
+.hcard .hc-crest{position:absolute;right:5px;bottom:5px;font-size:12px;background:rgba(255,255,255,.85);border-radius:99px;width:20px;height:20px;display:grid;place-items:center}
+.hcard .hc-no{position:absolute;left:5px;top:5px;font-style:normal;font-size:10px;font-weight:900;color:#fff;background:var(--accent);border-radius:99px;padding:2px 7px}
+.hcard .hc-lock{position:absolute;inset:0;display:grid;place-items:center;font-style:normal;font-size:22px;background:rgba(30,30,40,.35)}
+.hcard.lock .hc-face img.por{filter:grayscale(1) brightness(.6)}
+.hcard b{display:block;font-size:13px;margin-top:3px}.hcard .hc-cls{font-size:10.5px;color:var(--txt-3);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.hcard .hc-meta{font-size:11px;color:var(--txt-2,#3a3a3c);font-weight:700}.hcard .hc-meta .stars{font-style:normal;color:var(--sc);letter-spacing:-1px}
+.hcard .hc-join{font-size:10px;color:var(--txt-3);line-height:1.25}
+.hcard .chip{margin-top:4px;padding:4px 0;font-size:11px;width:100%}
+.hcard.inp{box-shadow:inset 0 0 0 2px color-mix(in srgb,var(--accent) 45%,transparent)}
+.hcard.sel{box-shadow:inset 0 0 0 2.5px var(--accent);background:var(--accent-soft)}
+.pslot .ps-meta{font-size:10px;color:var(--txt-3);font-weight:700}.pslot .ps-meta i{font-style:normal;color:var(--sc);letter-spacing:-1px}
+.duos-d{margin:4px 0 6px;font-size:12px}.duos-d summary{cursor:pointer;font-weight:700;padding:6px 4px;list-style:none}.duos-d summary small{color:var(--txt-3);font-weight:600}.duos-d[open] summary{color:var(--accent)}
+.duo-on{display:flex;flex-direction:column;gap:5px;margin-bottom:6px}
+@media (max-width:640px){.hgrid{grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}.hcard b{font-size:12px}}
+
+/* v0.7 필살기 컷인 */
+.cutin{position:fixed;inset:0;z-index:60;pointer-events:none;overflow:hidden}
+.cutin .ci-dim{position:absolute;inset:0;background:radial-gradient(ellipse at 50% 55%,rgba(10,12,24,.15),rgba(10,12,24,.62));opacity:0}
+.cutin .ci-band{position:absolute;left:-10%;right:-10%;top:34%;height:150px;transform:rotate(-7deg) translateX(-110%);background:linear-gradient(90deg,color-mix(in srgb,var(--cc) 85%,#000) 0,var(--cc) 40%,color-mix(in srgb,var(--cc) 40%,#fff) 100%);box-shadow:0 0 0 3px rgba(255,255,255,.85),0 18px 50px rgba(0,0,0,.35);display:flex;align-items:center;gap:22px;padding-left:16%}
+.cutin .ci-por{width:190px;height:190px;margin-top:-20px;flex:none;filter:drop-shadow(0 8px 16px rgba(0,0,0,.4))}
+.cutin .ci-por img{width:100%;height:100%;object-fit:cover;border-radius:50%;background:radial-gradient(circle,#fff,color-mix(in srgb,var(--cc) 40%,#fff));box-shadow:0 0 0 5px #fff}
+.cutin .ci-txt{color:#fff;text-shadow:0 2px 8px rgba(0,0,0,.35)}.cutin .ci-txt small{display:block;font-size:15px;font-weight:800;opacity:.9;letter-spacing:.04em}.cutin .ci-txt b{display:block;font-size:44px;font-weight:900;letter-spacing:-.01em}
+.cutin .ci-streak{position:absolute;top:18%;left:0;width:40%;height:6px;background:linear-gradient(90deg,transparent,#fff);opacity:.8}.cutin .ci-streak.s2{top:78%;left:30%;width:55%;height:3px}
+.cutin.go .ci-dim{animation:ciDim 1.05s ease forwards}
+.cutin.go .ci-band{animation:ciBand 1.05s cubic-bezier(.2,.9,.25,1) forwards}
+.cutin.go .ci-streak{animation:ciStreak .5s .1s ease-out both}
+@keyframes ciDim{0%{opacity:0}15%,80%{opacity:1}100%{opacity:0}}
+@keyframes ciBand{0%{transform:rotate(-7deg) translateX(-110%)}22%{transform:rotate(-7deg) translateX(0)}78%{transform:rotate(-7deg) translateX(3%)}100%{transform:rotate(-7deg) translateX(115%)}}
+@keyframes ciStreak{from{transform:translateX(-60%);opacity:0}to{transform:translateX(160%);opacity:.9}}
+@media (max-width:640px){.cutin .ci-band{height:104px;padding-left:6%;gap:12px;top:38%}.cutin .ci-por{width:120px;height:120px}.cutin .ci-txt b{font-size:28px}.cutin .ci-txt small{font-size:12px}}
