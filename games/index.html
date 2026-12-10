@@ -632,6 +632,8 @@ h3{font-size:17px;margin:30px 4px 12px}
       {g:'string-echo', t:'스타카토 점 2번 켜기', m:st('stringecho.v1', 'staccs'), n:2},
       {g:'ink-garden', t:'부채꼴 얼룩의 먹물 부채 2번 피하기', m:st('inkgarden.v2', 'coneDodge'), n:2},
       {g:'metronome', t:'등불 음표 1번 완벽으로 켜기', m:st('metrorun.v1', 'lanternNotes'), n:1},
+      {g:'workshop', t:'에폭시 통으로 적 3마리 굳히기', m:st('workshop.v1', 'epoxyFoes'), n:3},
+      {g:'one-stroke', t:'오늘 첫 방을 별 셋으로 끝내기', m:st('onestroke.v1', 'firstBtn'), n:1},
       {g:'string-echo', t:'높은음자리표 자석 2번 밟기', m:st('stringecho.v1', 'clefs'), n:2},
       {g:'one-stroke', t:'예전 방 다시 정리해 별 1번 올리기', m:st('onestroke.v1', 'starUps'), n:1},
       {g:'metronome', t:'깨지는 콤보 켜고 곡 1번 완주하기', m:st('metrorun.v1', 'brittlePasses'), n:1},
@@ -840,6 +842,8 @@ h3{font-size:17px;margin:30px 4px 12px}
       {g:'string-echo', t:'스타카토가 켜진 채 적 10마리 쓰러뜨리기', m:st('stringecho.v1', 'stcKills'), n:10},
       {g:'ink-garden', t:'부채꼴 얼룩 6마리 지우기', m:st('inkgarden.v2', 'cones'), n:6},
       {g:'metronome', t:'등불 덕분에 완벽 8번 받기', m:st('metrorun.v1', 'lanternSaves'), n:8},
+      {g:'workshop', t:'에폭시 통 3번 쓰기', m:st('workshop.v1', 'epoxies'), n:3},
+      {g:'one-stroke', t:'첫 방을 별 셋으로 끝낸 날 3일 모으기', m:st('onestroke.v1', 'firstBtn'), n:3},
       {g:'one-stroke', t:'먼지 다시 쌓인 방 6개 털기', m:st('onestroke.v1', 'dustRooms'), n:6},
       {g:'workshop', t:'어지러운 용수철 인형 4개 쓰러뜨리기', m:st('workshop.v1', 'springDizzyK'), n:4},
       {g:'starshard', t:'불에 타는 피해로 적 20마리 쓰러뜨리기', m:st('starshard.save.v1', 'burnKills'), n:20},
@@ -1165,6 +1169,8 @@ h3{font-size:17px;margin:30px 4px 12px}
   (function(){
     const box = document.getElementById('news'); if(!box) return;
     const NEWS = [
+      {id:467, g:'one-stroke', ic:'👔', t:'새 기능: 첫 단추', d:'그날 처음 정리한 방을 별 셋으로 끝내면 힌트 1개를 받아요. 하루 첫 판만 기회라서 첫 방은 차분하게 정리해요.'},
+      {id:466, g:'workshop', ic:'🍯', t:'새 방 사건: 에폭시 통', d:'주우면 둘레 2칸의 적이 끈적한 수지에 3턴 동안 굳어 꼼짝 못 해요. 둘레에 적이 없으면 통을 팔아 동전 10개를 받아요.'},
       {id:465, g:'metronome', ic:'🏮', t:'새 음표: 등불 음표', d:'빨간 등불이 달린 음표를 완벽으로 맞히면 다음 8개 음표 동안 판정 폭이 1.3배 넉넉해져요. 어려운 구간 앞에서 켜 두면 든든해요.'},
       {id:464, g:'ink-garden', ic:'🔻', t:'새 적: 부채꼴 얼룩', d:'멈춰서 나를 향해 부채꼴 점선을 펼친 뒤 먹물을 확 뿜어요. 가까울수록 부채가 좁으니 옆으로 크게 돌아 빠져요.'},
       {id:463, g:'string-echo', ic:'🎵', t:'새 장치: 스타카토 점', d:'남색 스타카토 점에 닿으면 8초 동안 활 긋기 대기가 거의 절반으로 짧아져요. 짧게 끊어 톡톡 연타해서 몰려오는 적을 정리해요.'},
