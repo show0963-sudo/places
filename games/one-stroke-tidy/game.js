@@ -841,6 +841,8 @@ const ACH = [
   {id:'trail', name:'반짝이는 발자국', desc:'청소 자국을 새 것으로 바꿔 보기'},
   {id:'reqSkin', name:'도전 로봇', desc:'배지를 모아 도전 로봇 하나 열기'},
   {id:'reqSkinWear', name:'자랑스러운 옷', desc:'도전 로봇을 입혀 보기'},
+  {id:'lucky1', name:'오늘의 행운', desc:'오늘의 행운 물건을 하루에 12개 치우기'},
+  {id:'lucky7', name:'네잎클로버 수집가', desc:'오늘의 행운 물건을 서로 다른 7일 동안 채우기'},
   {id:'reqTrail', name:'도전 청소 자국', desc:'배지를 모아 도전 청소 자국 하나 열기'},
   {id:'reqTrailWear', name:'반짝이는 자랑', desc:'도전 청소 자국으로 바꿔 보기'},
   {id:'skinAll', name:'옷장 가득', desc:'로봇 꾸미기 일곱 가지를 모두 입어 보기'},
@@ -1440,10 +1442,17 @@ const albumTier = n => ALBUM_T.filter(t => n >= t).length;
 function addAlbum(){
   save.album = save.album || {}; const cnt = {};
   for(const c of L.cells.values()) if(c.item && ITEM_KO[c.item]) cnt[c.item] = (cnt[c.item] || 0) + 1;
+  addLucky(cnt);
   for(const k in cnt){ const was = albumTier(save.album[k] || 0); save.album[k] = (save.album[k] || 0) + cnt[k]; const now = albumTier(save.album[k]);
     if(now > was){ save.stats.albumMedals = ITEMS.reduce((a, it) => a + albumTier(save.album[it] || 0), 0); if(now >= 2) save.hints++; unlockedNow.push(`📒 물건 도감: ${ITEM_KO[k]} ${MEDAL[now - 1]} 메달${now >= 2 ? ' · 힌트 +1' : ''}`); grant('album1'); if(now >= 3) grant('albumGold');
       if(ITEMS.every(it => albumTier(save.album[it] || 0) >= 2)) grant('albumSilver'); } }
 }
+// 오늘의 행운 물건: 날짜마다 물건 하나가 정해져요. 그 물건을 하루에 LUCKY_N개 치우면 힌트 +1
+const LUCKY_N = 12;
+function luckyItem(){ const k = todayKey(); let h = 7; for(const ch of k) h = (h * 31 + ch.charCodeAt(0)) % 100003; return ITEMS[h % ITEMS.length]; }
+function luckyState(){ const d = todayKey(); if(!save.lucky || save.lucky.d !== d) save.lucky = {d, n:0, done:false}; return save.lucky; }
+function addLucky(cnt){ const it = luckyItem(), lk = luckyState(), c = cnt[it] || 0; if(!c || lk.done) return; lk.n += c;
+  if(lk.n >= LUCKY_N){ lk.done = true; save.hints++; save.stats.luckyDays = (save.stats.luckyDays || 0) + 1; unlockedNow.push(`🍀 오늘의 행운 물건 ${ITEM_KO[it]} ${LUCKY_N}개를 모두 치웠어요 · 힌트 +1`); grant('lucky1'); if(save.stats.luckyDays >= 7) grant('lucky7'); } }
 // 청소 달력: 방을 하나라도 정리한 날에 도장. 한 달에 7일·20일을 채우면 힌트를 받아요
 const CAL_GOALS = [[7, 1], [20, 2]];
 function addCal(){
@@ -1465,8 +1474,8 @@ function renderCal(){
 }
 function renderAlbum(){
   const box = $('album'); if(!box) return; const al = save.album || {};
-  $('albumCount').textContent = `메달 ${ITEMS.reduce((a, it) => a + albumTier(al[it] || 0), 0)}/${ITEMS.length * 3}`;
-  box.innerHTML = ITEMS.map(it => { const n = al[it] || 0, t = albumTier(n), next = ALBUM_T[t]; return `<div class="album-card${t ? ' t' + t : ''}"><canvas width="96" height="96" data-it="${it}"></canvas><b>${ITEM_KO[it]} ${t ? MEDAL[t - 1] : ''}</b><span>${n}${next ? ' / ' + next : ' · 완성'}</span><i style="width:${next ? Math.min(100, n / next * 100) : 100}%"></i></div>`; }).join('');
+  { const lk = luckyState(), li = luckyItem(); $('albumCount').textContent = `메달 ${ITEMS.reduce((a, it) => a + albumTier(al[it] || 0), 0)}/${ITEMS.length * 3} · 🍀 오늘의 행운 물건 ${ITEM_KO[li]} ${lk.done ? '완료!' : Math.min(lk.n, LUCKY_N) + '/' + LUCKY_N}`; }
+  box.innerHTML = ITEMS.map(it => { const n = al[it] || 0, t = albumTier(n), next = ALBUM_T[t]; return `<div class="album-card${t ? ' t' + t : ''}${it === luckyItem() ? ' lucky' : ''}"><canvas width="96" height="96" data-it="${it}"></canvas><b>${ITEM_KO[it]} ${t ? MEDAL[t - 1] : ''}</b><span>${n}${next ? ' / ' + next : ' · 완성'}</span><i style="width:${next ? Math.min(100, n / next * 100) : 100}%"></i></div>`; }).join('');
   box.querySelectorAll('canvas').forEach(c2 => { const keep = ctx; ctx = c2.getContext('2d'); ctx.clearRect(0, 0, 96, 96); if(!(al[c2.dataset.it] > 0)) ctx.globalAlpha = .25; drawItem(c2.dataset.it, 48, 46, 40, 0); ctx.globalAlpha = 1; ctx = keep; });
 }
 // 청소 일기: 가장 빨랐던 붓길(유령 기록)을 방마다 작은 그림으로 모아 봐요. 배지 넷을 다 모은 방엔 왕관
