@@ -652,6 +652,9 @@ body:not(.inst-piano) .fx-piano{display:none}body:not(.inst-fret) .fx-fret{displ
 .sz-log{margin-top:10px;font-size:13px}.sz-log div{display:flex;gap:8px;padding:4px 0;border-bottom:1px solid var(--line)}.sz-log div span:first-child{opacity:.65;min-width:74px}.sz-log button{margin-left:auto;font-size:12px}
 .tape-in{flex-wrap:wrap;gap:6px;align-items:center}.tape-in select{width:auto!important}
 .tape-svg{width:100%;height:auto;margin-top:10px;display:block}.tape-tb{width:100%;border-collapse:collapse;font-size:13px;margin-top:8px}.tape-tb td{padding:5px 4px;border-bottom:1px solid var(--line)}.tape-tb td:last-child{text-align:right;font-variant-numeric:tabular-nums}.tape-tb .dot{display:inline-block;width:10px;height:10px;border-radius:3px;margin-right:6px;vertical-align:-1px}
+.wkr-bars{display:flex;gap:6px;align-items:flex-end;height:86px;margin-top:10px}.wkr-bars>div{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;height:100%;gap:3px;font-size:11px}.wkr-bars i{display:block;width:70%;border-radius:6px 6px 2px 2px;background:rgba(10,132,255,.45);position:relative}.wkr-bars .td i{background:#0A84FF}.wkr-bars u{position:absolute;left:-15%;right:-15%;border-top:2px dashed rgba(255,255,255,.35);text-decoration:none}.wkr-bars small{opacity:.65}.wkr-bars b{font-size:10px;font-weight:600;opacity:.8}
+.wkr-st{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin-top:10px;text-align:center}.wkr-st div{padding:8px 4px;border-radius:12px;background:var(--line)}.wkr-st b{display:block;font-size:18px}.wkr-st small{font-size:11px;opacity:.7}.wkr-st em{display:block;font-style:normal;font-size:11px;margin-top:2px}.wkr-st em.up{color:#30D158}.wkr-st em.dn{color:#FF9F0A}
+.wkr-li{font-size:13px;margin-top:8px}.wkr-li div{display:flex;gap:8px;padding:5px 0;border-bottom:1px solid var(--line)}.wkr-li div span:first-child{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.wkr-li .up{color:#30D158;font-weight:700}
 .im-bar{display:flex;height:12px;border-radius:6px;overflow:hidden;background:rgba(120,120,128,.15);margin-top:10px}.im-bar i{display:block;height:100%}.im-bar .ct{background:#34C759}.im-bar .sc{background:#0A84FF}.im-bar .out{background:#FF9500}
 .iv-ans button.ok{background:rgba(52,199,89,.22)!important}.iv-ans button.no{background:rgba(255,59,48,.2)!important}
 .rhy-play{margin:4px 0 10px;padding:14px;border:1px solid var(--line);border-radius:16px;background:var(--bg)}
@@ -1646,6 +1649,9 @@ body:not(.inst-piano) .fx-piano{display:none}body:not(.inst-fret) .fx-fret{displ
       <div class="cal-day" id="calDay"></div>
     </div>
   </div>
+  <div class="card wkr-card" id="wkrCard" style="margin-top:12px"><div class="card-head"><h2>이번 주 돌아보기</h2><span class="hint" id="wkrSum"></span></div>
+    <p class="hint" data-help="월요일부터 오늘까지 연습 시간(분)을 요일별로 보여 주고, 지난주 같은 요일까지와 견줘요. 이번 주에 최고 점수를 새로 낸 곡, 가장 오래 친 곡도 모아요. 이미지로 저장해 레슨 선생님이나 친구에게 보여 줄 수 있어요.">월요일부터 오늘까지 한 연습을 한눈에 봐요.</p>
+    <div id="wkrBody"></div></div>
   <div class="card mo-card" id="moCard" style="margin-top:12px"></div>
   <div class="card lsn-card" id="lsnCard" style="margin-top:12px"><div class="card-head"><h2>레슨 준비</h2><span class="hint" id="lsnSum"></span></div>
     <p class="hint" data-help="지난 레슨 다음 날부터 오늘까지 연습한 날·시간, 곡마다 채점 점수가 얼마나 올랐는지, 아직 못 고친 곡 메모, 연습 일지를 한 장으로 모아요. 레슨 가기 전에 복사해서 선생님께 보내거나 이미지로 저장해 보여 드리세요. 레슨을 받은 날 '오늘 레슨 받았어요'를 누르면 그날부터 다시 모아요.">지난 레슨 뒤 연습을 한 장으로 모아 선생님께 보여 드려요.</p>
@@ -3242,6 +3248,30 @@ function moStats(y,m,upto){const nd=Math.min(upto||99,new Date(y,m+1,0).getDate(
 function moGrowth(st){const by={};for(const t of st.tk){const o=by[t.pid]||(by[t.pid]={pid:t.pid,name:t.pname||'곡',n:0,best:0});o.n++;o.best=Math.max(o.best,t.score)}
   for(const t of takes)if(t.t<st.t0&&by[t.pid])by[t.pid].before=Math.max(by[t.pid].before||0,t.score);
   return Object.values(by).map(o=>({...o,up:o.before!=null?o.best-o.before:null})).filter(o=>o.up==null||o.up>0).sort((a,b)=>(b.up??-1)-(a.up??-1)||b.best-a.best).slice(0,4)}
+/* ---------- 이번 주 돌아보기: 월~오늘 practiceLog 분 막대(지난주 같은 요일 점선), 지난주 같은 요일까지와 비교, 이번 주 새 최고 점수 곡(그 전 최고 대비), 오래 친 곡(takes secs), NookShare 이미지·글 복사 ---------- */
+function wkrData(){const now=new Date(),d0=new Date(now);d0.setHours(0,0,0,0);d0.setDate(d0.getDate()-((d0.getDay()+6)%7));const td=(now.getDay()+6)%7;
+  const day=(base,i)=>{const d=new Date(base);d.setDate(base.getDate()+i);return d},p0=new Date(d0);p0.setDate(d0.getDate()-7);
+  const W=['월','화','수','목','금','토','일'].map((w,i)=>{const k=todayKey(day(d0,i)),pk=todayKey(day(p0,i));return{w,k,min:Math.round((practiceLog[k]||0)/60),prev:Math.round((practiceLog[pk]||0)/60),fut:i>td}});
+  const cur=W.filter(x=>!x.fut),min=cur.reduce((a,x)=>a+x.min,0),days=cur.filter(x=>x.min>0).length,pmin=W.slice(0,td+1).reduce((a,x)=>a+x.prev,0),pdays=W.slice(0,td+1).filter(x=>x.prev>0).length;
+  const t0=+d0,T=takes.filter(t=>t.t>=t0&&!t.wait&&t.pid),pt=takes.filter(t=>t.t<t0&&!t.wait&&t.pid),by={};
+  T.forEach(t=>{const o=by[t.pid]=by[t.pid]||{name:t.pname||'곡',n:0,best:0,secs:0};o.n++;o.best=Math.max(o.best,t.score||0);o.secs+=t.secs||0;if(t.pname)o.name=t.pname});
+  const rows=Object.entries(by).map(([pid,o])=>{const before=pt.filter(t=>t.pid===pid).reduce((a,t)=>Math.max(a,t.score||0),0);return Object.assign(o,{pid,before,up:before?o.best-before:null})});
+  const ups=rows.filter(o=>o.up!=null&&o.up>0).sort((a,b)=>b.up-a.up).slice(0,3),firsts=rows.filter(o=>o.up==null).slice(0,2),long=rows.slice().sort((a,b)=>b.secs-a.secs).slice(0,3);
+  const avg=T.length?Math.round(T.reduce((a,t)=>a+(t.score||0),0)/T.length):null;
+  return{W,td,min,days,pmin,pdays,n:T.length,avg,ups,firsts,long,from:todayKey(d0),to:todayKey(now)}}
+function renderWkr(){const box=$('#wkrBody');if(!box)return;const D=wkrData(),mx=Math.max(10,...D.W.map(x=>Math.max(x.min,x.prev))),md=k=>`${+k.slice(5,7)}/${+k.slice(8)}`;
+  const dm=D.min-D.pmin,dd=D.days-D.pdays;$('#wkrSum').textContent=`${md(D.from)}~${md(D.to)}`;
+  box.innerHTML=`<div class="wkr-bars">${D.W.map((x,i)=>`<div class="${i===D.td?'td':''}" title="${x.w} ${x.min}분 · 지난주 ${x.prev}분"><b>${x.fut?'':x.min||''}</b><i style="height:${x.fut?0:Math.max(x.min?6:2,x.min/mx*62)}px">${x.prev?`<u style="bottom:${(x.prev/mx*62).toFixed(1)}px"></u>`:''}</i><small>${x.w}</small></div>`).join('')}</div>
+    <div class="wkr-st"><div><b>${D.days}일</b><small>연습한 날</small>${D.pdays||D.days?`<em class="${dd>=0?'up':'dn'}">${dd>=0?'+':''}${dd}일</em>`:''}</div><div><b>${D.min}분</b><small>연습 시간</small>${D.pmin||D.min?`<em class="${dm>=0?'up':'dn'}">${dm>=0?'+':''}${dm}분</em>`:''}</div><div><b>${D.n}판</b><small>채점</small>${D.avg!=null?`<em>평균 ${D.avg}점</em>`:''}</div></div>
+    <p class="hint" style="font-size:11px;margin:4px 0 0">초록·주황 숫자는 지난주 같은 요일까지와 비교 · 점선은 지난주</p>
+    ${D.ups.length||D.firsts.length?`<div class="wkr-li"><b style="font-size:13px">이번 주 잘된 곡</b>${D.ups.map(o=>`<div><span>${esc(o.name)}</span><span>최고 ${o.best}점</span><span class="up">+${o.up}</span></div>`).join('')}${D.firsts.map(o=>`<div><span>${esc(o.name)}</span><span>처음 채점 ${o.best}점</span><span>🆕</span></div>`).join('')}</div>`:''}
+    ${D.long.length?`<div class="wkr-li"><b style="font-size:13px">오래 친 곡</b>${D.long.map(o=>`<div><span>${esc(o.name)}</span><span>${o.n}판</span><span>${Math.max(1,Math.round(o.secs/60))}분</span></div>`).join('')}</div>`:''}
+    ${!D.min&&!D.n?'<p class="hint" style="font-size:13px;margin:8px 0 0">이번 주 연습이 쌓이면 여기에 모여요. 오늘 10분부터 시작해 봐요.</p>':`<div class="row" style="gap:6px;margin-top:10px"><button id="wkrImg">🖼 이미지로 저장</button><button id="wkrCopy" class="ghost">글 복사</button></div>`}`;
+  const im=$('#wkrImg');if(im)im.onclick=async()=>{im.disabled=true;try{const r=await NookShare.save({room:'연습실',title:'이번 주 연습',sub:`${D.from.replace(/-/g,'.')} ~ ${md(D.to)} · ${curInst().name}`,file:`practice-week-${D.to}`,
+      stats:[['연습한 날',D.days+'일',D.pdays||D.days?(dd>=0?'+':'')+dd+'일 (지난주 대비)':''],['연습 시간',D.min+'분',D.pmin||D.min?(dm>=0?'+':'')+dm+'분':''],['채점',D.n+'판',D.avg!=null?'평균 '+D.avg+'점':'']],
+      rowsTitle:D.ups.length?'이번 주 잘된 곡':'오래 친 곡',rows:(D.ups.length?D.ups.map(o=>[o.name,`최고 ${o.best}점`,'+'+o.up+'점']):D.long.map(o=>[o.name,o.n+'판',Math.max(1,Math.round(o.secs/60))+'분'])),barsTitle:'요일별 연습(분)',bars:D.W.filter(x=>!x.fut).map(x=>[x.w,x.min])});if(r==='saved')toast('이미지를 저장했어요')}catch(e){toast(e.message)}im.disabled=false};
+  const cp=$('#wkrCopy');if(cp)cp.onclick=async()=>{const t=`이번 주 연습(${md(D.from)}~${md(D.to)}): ${D.days}일 · ${D.min}분 · 채점 ${D.n}판${D.ups[0]?` · ${D.ups[0].name} +${D.ups[0].up}점`:''}`;try{await navigator.clipboard.writeText(t);toast('복사했어요')}catch(e){toast(t,5000)}}}
+window.__wkr={data:wkrData,render:renderWkr};
 function renderMonth(){const box=$('#moCard');if(!box)return;const now=new Date(),y=now.getFullYear(),m=now.getMonth(),c=moStats(y,m);
   const pv=m===0?moStats(y-1,11,now.getDate()):moStats(y,m-1,now.getDate());const diff=(a,b,u)=>pv.min||pv.n||pv.days?`<em class="${a>=b?'up':'down'}">${a>=b?'+':''}${a-b}${u}</em>`:'';
   const six=[];for(let i=5;i>=0;i--){const d=new Date(y,m-i,1);six.push({lb:(d.getMonth()+1)+'월',v:moStats(d.getFullYear(),d.getMonth()).min,now:i===0})}const mx=Math.max(1,...six.map(x=>x.v));
@@ -6267,7 +6297,7 @@ function renderPlan(){
   try{renderTod()}catch(e){console.warn('tod',e)}
   try{renderMix()}catch(e){console.warn('mix',e)}
   try{renderYear()}catch(e){console.warn('year',e)}
-  renderRoutine();try{vpBadges()}catch(e){console.warn('badges',e)}try{renderMonth()}catch(e){console.warn('month',e)}
+  renderRoutine();try{vpBadges()}catch(e){console.warn('badges',e)}try{renderWkr()}catch(e){console.warn('wkr',e)}try{renderMonth()}catch(e){console.warn('month',e)}
   const tk=todayKey(),min=Math.round((practiceLog[tk]||0)/60);$('#todayMin').textContent=min+'분';$('#goalMin').value=settings.goalMin;
   $('#goalFill').style.width=Math.min(100,min/settings.goalMin*100)+'%';$('#streak').textContent=streakDays();
   const dow=new Date().getDay(),done=planDone[tk]||{};const today=plans.filter(p=>p.days.includes(dow));
