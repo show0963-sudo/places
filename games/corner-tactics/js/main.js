@@ -62,7 +62,13 @@ async function petalStorm(bv, hexes){ if(!hexes.length) return; sfx.bloom(); scr
 // 잔상 베기: 예고 칸마다 금빛 시계 바늘 잔상이 거꾸로 돌며 베어요
 // 별 낫질: 왕 앞에 거대한 금빛 낫 날이 부채꼴로 쓸고 지나가요
 // 꿈의 파문: 등대지기의 등불에서 보랏빛 물결 두 겹이 퍼지며 칸마다 꿈 방울이 터져요
-async function dreamRipple(bv, hexes){ if(!hexes.length) return; sfx.dreamtide(); const o = bv.ch.obj.position; FX.pillar(o.x, o.z, 0.5, 6, 0xb88aff, { dur: 0.6 }); screenFlash('#e8d8ff', 0.35, 0.35); await wait(0.25);
+async function dreamRipple(bv, hexes){ if(!hexes.length) return; sfx.dreamtide(); const o = bv.ch.obj.position; FX.pillar(o.x, o.z, 0.5, 6, 0xb88aff, { dur: 0.6 }); screenFlash('#e8d8ff', 0.35, 0.35);
+  { let cx = 0, cz = 0, cy = 0; const ps = hexes.map(h => P3(h.q, h.r)); for(const p of ps){ cx += p.x; cz += p.z; cy += p.y; } cx /= ps.length; cz /= ps.length; cy /= ps.length; const R = Math.max(...ps.map(p => Math.hypot(p.x - cx, p.z - cz))) + S;
+    const moon = new THREE.Mesh(new THREE.TorusGeometry(0.9, 0.28, 10, 24, Math.PI * 1.25), new THREE.MeshBasicMaterial({ color: 0xf0e0ff, transparent: true, toneMapped: false })); moon.position.set(cx, cy + 5, cz); moon.rotation.z = 0.6; E.scene.add(moon);
+    tween(1.1, k => { moon.position.y = cy + 5 - Math.sin(k * Math.PI) * 1.2; moon.rotation.y = k * 3; moon.material.opacity = Math.sin(k * Math.PI); if(k >= 1){ E.scene.remove(moon); moon.geometry.dispose(); } });
+    for(let i = 0; i < 3; i++){ const rg = new THREE.Mesh(new THREE.TorusGeometry(1, 0.05, 6, 48), new THREE.MeshBasicMaterial({ color: i % 2 ? 0xffb8e0 : 0xc8a8ff, transparent: true, depthWrite: false, toneMapped: false })); rg.rotation.x = -Math.PI / 2; rg.position.set(cx, cy + 0.25, cz); rg.scale.setScalar(0.01); E.scene.add(rg);
+      wait(i * 0.18).then(() => tween(0.8, k => { rg.scale.setScalar(0.2 + k * R); rg.scale.z = 1 + k * 2; rg.material.opacity = (1 - k) * 0.95; if(k >= 1){ E.scene.remove(rg); rg.geometry.dispose(); } })); } }
+  await wait(0.25);
   const ord = hexes.slice().sort((a, b) => { const pa = P3(a.q, a.r), pb = P3(b.q, b.r); return Math.hypot(pa.x - o.x, pa.z - o.z) - Math.hypot(pb.x - o.x, pb.z - o.z); }); for(const [i, h] of ord.entries()){ const p = P3(h.q, h.r); FX.shock(p.x, p.z, S * 0.9, i % 2 ? 0xb88aff : 0xffb8e0, { y: p.y + 0.1 }); FX.burst(p.x, p.y + 0.7, p.z, 0xe8d8ff, 1.4, 0.4); if(i % 3 === 2) await wait(0.03); }
   E.shake = Math.max(E.shake, 0.55); sfx.heavy(); await wait(0.3); }
 // 유성우: 겨눈 자리마다 하늘에서 빛나는 별똥이 비스듬히 떨어져 터져요
