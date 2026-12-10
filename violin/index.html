@@ -585,6 +585,7 @@ body:not(.inst-piano) .fx-piano{display:none}body:not(.inst-fret) .fx-fret{displ
 .im-dots{display:flex;flex-wrap:wrap;gap:4px;justify-content:center;min-height:30px;margin-top:10px}.im-d{min-width:28px;padding:4px 6px;border-radius:9px;font-size:12px;font-weight:700;text-align:center;color:#fff}.im-d.ct{background:#34C759}.im-d.sc{background:#0A84FF}.im-d.out{background:#FF9500}
 .im-d.call{background:rgba(120,120,128,.45)}.im-listen .im-chord b{opacity:.55}
 .im-cr{display:flex;flex-direction:column;gap:6px;margin-top:8px}.im-crr{display:flex;gap:10px;align-items:center;padding:8px 10px;border-radius:12px;background:rgba(120,120,128,.08)}.im-crr b{font-size:13px;white-space:nowrap}.im-crr span{flex:1;font-size:12px;color:var(--txt-2)}.im-crr em{font-style:normal;font-weight:700}
+.im-rec{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-top:10px}.im-rec a.btn{display:inline-flex;align-items:center;padding:8px 14px;border-radius:999px;text-decoration:none;color:inherit;background:rgba(120,120,128,.12);font-size:14px}
 .im-bar{display:flex;height:12px;border-radius:6px;overflow:hidden;background:rgba(120,120,128,.15);margin-top:10px}.im-bar i{display:block;height:100%}.im-bar .ct{background:#34C759}.im-bar .sc{background:#0A84FF}.im-bar .out{background:#FF9500}
 .iv-ans button.ok{background:rgba(52,199,89,.22)!important}.iv-ans button.no{background:rgba(255,59,48,.2)!important}
 .rhy-play{margin:4px 0 10px;padding:14px;border:1px solid var(--line);border-radius:16px;background:var(--bg)}
@@ -4046,13 +4047,13 @@ window.__im=IM;
 function imChordPcs(key,deg){const S=imSc();return [0,2,4].map(i=>(key+S[(deg+i)%7])%12)}
 function imChordName(key,deg){const r=NN[(key+imSc()[deg])%12];return r+(IM.minor?IM_Qm:IM_QM)[deg]}
 function imOk(){return !curInst().drum}
-function imSchedule(){const a=ensureAudio(),P=IM_PROG[IM.prog],B=IM.beat,t0=IM.t0;IM.nodes=[];
+function imSchedule(reuse){const a=ensureAudio(),P=IM_PROG[IM.prog],B=IM.beat,t0=IM.t0;IM.nodes=[];
   for(let bar=0;bar<IM.bars;bar++){const deg=P[bar%4],pcs=imChordPcs(IM.key,deg),root=48+((IM.key+imSc()[deg])%12),ts=t0+bar*4*B;
     const mk=(m,t,d,v,type)=>{const o=a.createOscillator(),g=a.createGain();o.type=type;o.frequency.value=midiToFreq(m);g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(v,t+.03);g.gain.setValueAtTime(v,t+d-.12);g.gain.linearRampToValueAtTime(0,t+d);o.connect(g);g.connect(a.destination);o.start(t);o.stop(t+d+.02);IM.nodes.push(o)};
     mk(root-12,ts,B*1.9,.09,'triangle');mk(root-12,ts+2*B,B*1.9,.08,'triangle');
     for(let k=0;k<4;k++){pcs.forEach(pc=>{let m=60+pc;if(m>67)m-=12;mk(m,ts+k*B,B*.85,k===0?.035:.025,'sine')})}
     [0,1,2,3].forEach(k=>{const o=a.createOscillator(),g=a.createGain(),t=ts+k*B;o.type='square';o.frequency.value=k===0?1600:1100;g.gain.setValueAtTime(.02,t);g.gain.exponentialRampToValueAtTime(.0001,t+.04);o.connect(g);g.connect(a.destination);o.start(t);o.stop(t+.05);IM.nodes.push(o)})}
-  if(IM.mode==='call'){IM.calls={};for(let g=0;g*2<IM.bars;g+=2){const ns=imMotif(g*2);IM.calls[g]=ns;ns.forEach(n=>{const t=t0+(g*2*4+n.b)*B,o=a.createOscillator(),o2=a.createOscillator(),gn=a.createGain(),d=n.d*B*.9;o.type='triangle';o2.type='sine';o.frequency.value=midiToFreq(n.m);o2.frequency.value=midiToFreq(n.m)*2;
+  if(IM.mode==='call'){if(!reuse)IM.calls={};for(let g=0;g*2<IM.bars;g+=2){const ns=reuse&&IM.calls[g]?IM.calls[g]:imMotif(g*2);IM.calls[g]=ns;ns.forEach(n=>{const t=t0+(g*2*4+n.b)*B,o=a.createOscillator(),o2=a.createOscillator(),gn=a.createGain(),d=n.d*B*.9;o.type='triangle';o2.type='sine';o.frequency.value=midiToFreq(n.m);o2.frequency.value=midiToFreq(n.m)*2;
     gn.gain.setValueAtTime(0,t);gn.gain.linearRampToValueAtTime(.12,t+.02);gn.gain.setValueAtTime(.12,t+d-.08);gn.gain.linearRampToValueAtTime(0,t+d);o.connect(gn);o2.connect(gn);gn.connect(a.destination);o.start(t);o2.start(t);o.stop(t+d+.02);o2.stop(t+d+.02);IM.nodes.push(o,o2)})}}}
 /* 주고받기: 2마디 부르기(앱) → 2마디 대답(나). 리듬 틀 중 하나를 골라 화음 구성음·지나가는 음으로 선율을 만들어요 */
 const IM_RHY=[[[0,1],[1,1],[2,2],[4,1],[5,1],[6,2]],[[0,2],[2,1],[3,1],[4,2],[6,2]],[[0,1],[1,1],[2,1],[3,1],[4,4]],[[0,1.5],[1.5,.5],[2,2],[4,1.5],[5.5,.5],[6,2]]];
@@ -4076,7 +4077,7 @@ function imScore(){const n=IM.notes.length;if(!n)return {sc:0,ct:0,scn:0,out:0,n
 function imCallScore(){const out=[];Object.keys(IM.calls||{}).map(Number).forEach(g=>{const c=IM.calls[g],ns=IM.notes.filter(n=>n.g===g+1);if(!ns.length){out.push({g,sc:0,n:0});return}
     const inS=ns.filter(n=>n.c!=='out').length/ns.length,last=ns[ns.length-1].c,endS=last==='ct'?1:last==='sc'?.5:0,cnt=1-Math.min(1,Math.abs(ns.length-c.length)/c.length);
     out.push({g,sc:Math.round(inS*50+endS*25+cnt*25),n:ns.length,end:last,c:c.length})});return out}
-function imEnd(){IM.on=false;cancelAnimationFrame(IM.raf);$('#imPlay').hidden=true;$('#imPlay').classList.remove('im-listen');$('#imBtn').textContent='다시 하기';const R=imScore();let CR=null;
+function imEnd(){IM.on=false;cancelAnimationFrame(IM.raf);imRecStop(true);$('#imPlay').hidden=true;$('#imPlay').classList.remove('im-listen');$('#imBtn').textContent='다시 하기';const R=imScore();let CR=null;
   if(IM.mode==='call'){CR=imCallScore();R.sc=CR.length?Math.round(CR.reduce((a,x)=>a+x.sc,0)/CR.length):0}
   const h=LS.get('impro',{best:0,hist:[],days:{}}),tk=todayKey(new Date()),first=!h.days[tk],better=R.sc>(h.best||0);h.days[tk]=1;if(better)h.best=R.sc;h.hist=[{t:Date.now(),sc:R.sc,mode:IM.mode,key:IM.key,minor:IM.minor,prog:IM.prog,ct:R.ct,scn:R.scn,out:R.out,n:R.n,uniq:R.uniq},...h.hist].slice(0,20);LS.set('impro',h);
   const pts=first&&R.sc>0?nookAddPoints(3):0;$('#imInfo').textContent=`${R.sc}점${better&&h.hist.length>1?' · 새 기록!':''}${pts?' · 누크 포인트 +3':''}`;
@@ -4085,13 +4086,27 @@ function imEnd(){IM.on=false;cancelAnimationFrame(IM.raf);$('#imPlay').hidden=tr
     <p class="hint" style="margin-top:6px">음 ${R.n}개 · 구성음 ${pc(R.ct)}% · 음계 음 ${pc(R.scn)}% · 바깥 음 ${pc(R.out)}% · 쓴 음 이름 ${R.uniq}가지. ${pc(R.ct)<40?'마디가 바뀔 때 화면의 구성음 하나에 먼저 내려앉아 보세요.':R.uniq<5?'음을 더 넓게 써 보세요. 음계 위아래로 걸어가듯이.':'화음을 잘 따라가요! 진행이나 조를 바꿔 보세요.'}</p>`:'<p class="hint">들린 음이 없어요. 마이크 가까이에서 또렷하게 연주해 보세요.</p>';
   if(CR){$('#imRes').innerHTML+=`<div class="im-cr">${CR.map((x,i)=>`<div class="im-crr"><b>${i+1}번째 대답</b><span>${x.n?`음 ${x.n}개(부르기 ${x.c}개) · 끝음 ${x.end==='ct'?'구성음 ✓':x.end==='sc'?'음계 음':'바깥 음'}`:'대답이 들리지 않았어요'}</span><em>${x.sc}점</em></div>`).join('')}</div><p class="hint" style="margin-top:6px">좋은 대답은 부르기와 비슷한 길이로, 마지막 음을 화음 구성음에 내려앉혀요.</p>`}
   imShow();vpBadges()}
-function imStop(){IM.on=false;cancelAnimationFrame(IM.raf);IM.nodes.forEach(o=>{try{o.stop()}catch(e){}});IM.nodes=[];$('#imPlay').hidden=true;$('#imBtn').textContent='시작'}
+/* 내 즉흥 다시 듣기: 마이크를 녹음해 두고, 같은 반주를 같은 박자에 다시 깔아서 함께 들려줘요(기기 메모리에만, 새로 하면 바뀜) */
+function imRecStart(){IM.mr=null;if(!micStream||!window.MediaRecorder)return;try{const ch=[],mr=new MediaRecorder(micStream);mr.ondataavailable=e=>{if(e.data&&e.data.size)ch.push(e.data)};
+  mr.onstop=()=>{if(!mr._keep||!ch.length)return;if(IM.rec&&IM.rec.url)URL.revokeObjectURL(IM.rec.url);const blob=new Blob(ch,{type:mr.mimeType||'audio/webm'});
+    IM.rec={url:URL.createObjectURL(blob),type:blob.type,off:IM.t0-mr._at,key:IM.key,minor:IM.minor,prog:IM.prog,beat:IM.beat,mode:IM.mode,calls:JSON.parse(JSON.stringify(IM.calls||{})),bars:IM.bars};imRecUI()};
+  mr.start(500);mr._at=ac.currentTime;IM.mr=mr}catch(e){IM.mr=null}}
+function imRecStop(keep){const mr=IM.mr;IM.mr=null;if(!mr)return;mr._keep=keep;try{mr.stop()}catch(e){}}
+function imRecUI(){const r=IM.rec;if(!r)return;let box=$('#imRec');if(!box){box=document.createElement('div');box.id='imRec';box.className='im-rec';$('#imRes').prepend(box)}
+  const ext=(r.type||'').includes('mp4')?'m4a':(r.type||'').includes('ogg')?'ogg':'webm';
+  box.innerHTML=`<button id="imRp" class="primary">▶ 반주와 함께 다시 듣기</button><a id="imDl" class="btn" href="${r.url}" download="improv-${todayKey()}.${ext}">⬇ 내 연주만 받기</a><span class="hint" id="imRpInfo"></span>`;
+  $('#imRp').onclick=()=>IM.rp?imReplayStop():imReplay()}
+function imReplay(){const r=IM.rec;if(!r||IM.on)return;const a=ensureAudio(),au=new Audio(r.url);IM.rp=au;au.onended=()=>imReplayStop();
+  au.play().then(()=>{if(IM.rp!==au)return;Object.assign(IM,{key:r.key,minor:r.minor,prog:r.prog,beat:r.beat,mode:r.mode,calls:r.calls,bars:r.bars});IM.t0=a.currentTime+r.off-au.currentTime+.04;imSchedule(true);
+    $('#imRp').textContent='■ 멈추기';$('#imRpInfo').textContent=`${NN[r.key]}${r.minor?' 단조':' 장조'} · ${IM_PROG[r.prog].map(d=>imRN(r.minor)[d]).join('–')}`}).catch(()=>{toast('다시 듣기를 시작하지 못했어요');imReplayStop()})}
+function imReplayStop(){const au=IM.rp;IM.rp=null;if(au){try{au.pause()}catch(e){}}if(!IM.on){IM.nodes.forEach(o=>{try{o.stop()}catch(e){}});IM.nodes=[]}const b=$('#imRp');b&&(b.textContent='▶ 반주와 함께 다시 듣기');const i=$('#imRpInfo');i&&(i.textContent='')}
+function imStop(){IM.on=false;cancelAnimationFrame(IM.raf);imRecStop(false);imReplayStop();IM.nodes.forEach(o=>{try{o.stop()}catch(e){}});IM.nodes=[];$('#imPlay').hidden=true;$('#imBtn').textContent='시작'}
 function imShow(){const h=LS.get('impro',{best:0,hist:[]});$('#imCard').hidden=!imOk();if(!h.hist.length){$('#imStats').innerHTML='';$('#imSum').textContent='';return}const l=h.hist[0];$('#imSum').textContent=`최고 ${h.best}점`;
   $('#imStats').innerHTML=`<div class="tile"><b>${l.sc}점</b><span>지난 결과 · ${NN[l.key]}${l.minor?'m':''} ${IM_PROG[l.prog]?IM_PROG[l.prog].map(d=>imRN(!!l.minor)[d]).join('–'):''}</span></div><div class="tile"><b>${h.best}점</b><span>내 최고</span></div><div class="tile"><b>${h.hist.length}번</b><span>${h.hist.slice(0,6).reverse().map(x=>x.sc).join(' → ')}</span></div>`}
-$('#imBtn').onclick=async()=>{if(IM.on){imStop();return}if(!imOk())return;if(!(await ensureMic()))return;const a=ensureAudio();
+$('#imBtn').onclick=async()=>{if(IM.on){imStop();return}imReplayStop();if(!imOk())return;if(!(await ensureMic()))return;const a=ensureAudio();
   const kv=String($('#imKey').value);settings.imMode=$('#imMode').value;Object.assign(IM,{on:true,mode:settings.imMode,calls:{},key:parseInt(kv),minor:kv.endsWith('m'),prog:$('#imProg').value,beat:60/+$('#imBpm').value,cur:-1,notes:[],lastM:null,stab:0,stM:null});IM.t0=a.currentTime+4*IM.beat+.2;
   settings.imKey=kv;settings.imProg=IM.prog;saveSettings();$('#imDots').innerHTML='';$('#imRes').innerHTML='';$('#imKeyName').textContent=NN[IM.key]+(IM.minor?' 단조':' 장조');$('#imChord').textContent='준비';$('#imTones').textContent='4박 뒤 시작해요';$('#imNext').textContent='';
-  $('#imPlay').hidden=false;$('#imBtn').textContent='■ 그만하기';$('#imInfo').textContent='';imSchedule();
+  $('#imPlay').hidden=false;$('#imBtn').textContent='■ 그만하기';$('#imInfo').textContent='';imSchedule();imRecStart();
   for(let k=0;k<4;k++){const o=a.createOscillator(),g=a.createGain(),t=IM.t0-(4-k)*IM.beat;o.type='square';o.frequency.value=k===0?1600:1100;g.gain.setValueAtTime(.03,t);g.gain.exponentialRampToValueAtTime(.0001,t+.05);o.connect(g);g.connect(a.destination);o.start(t);o.stop(t+.06);IM.nodes.push(o)}
   imLoop()};
 setTimeout(()=>{if(settings.imKey!=null)$('#imKey').value=String(settings.imKey);imProgOpts();if(settings.imProg&&IM_PROG[settings.imProg])$('#imProg').value=settings.imProg;imProgOpts();imShow()},0);
