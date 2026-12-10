@@ -560,6 +560,8 @@ h3{font-size:17px;margin:30px 4px 12px}
       {g:'one-stroke', t:'오늘의 정리 시간 5분 채우기', m:st('onestroke.v1', 'dayGoals'), n:1},
       {g:'starshard', t:'얼음 깨기로 얼어 있는 적 10번 때리기', m:st('starshard.save.v1', 'shatterHits'), n:10},
       {g:'string-echo', t:'오르골이 울리는 동안 적 4마리 쓰러뜨리기', m:st('stringecho.v1', 'mboxKills'), n:4},
+      {g:'ink-garden', t:'먹달 얼룩의 넓은 달무리 3번 피하기', m:st('inkgarden.v2', 'moonDodge'), n:3},
+      {g:'metronome', t:'폭죽 음표를 완벽으로 2번 터뜨리기', m:st('metrorun.v1', 'crackerNotes'), n:2},
       {g:'one-stroke', t:'이틀 넘게 안 들른 방 다시 정리하기', m:st('onestroke.v1', 'revisits'), n:1},
       {g:'string-echo', t:'템포 지휘봉 요정 1마리 쓰러뜨리기', m:st('stringecho.v1', 'conductors'), n:1},
       {g:'one-stroke', t:'오늘의 행운 물건 12개 치우기', m:st('onestroke.v1', 'luckyDays'), n:1},
@@ -829,6 +831,8 @@ h3{font-size:17px;margin:30px 4px 12px}
       {g:'one-stroke', t:'정리 시간 5분을 3일 채우기', m:st('onestroke.v1', 'dayGoals'), n:3},
       {g:'starshard', t:'얼음 깨기 한 방으로 얼어 있는 적 8마리 쓰러뜨리기', m:st('starshard.save.v1', 'shatterKills'), n:8},
       {g:'string-echo', t:'오르골 상자 6번 울리기', m:st('stringecho.v1', 'mboxes'), n:6},
+      {g:'ink-garden', t:'먹달 얼룩 8마리 지우기', m:st('inkgarden.v2', 'moons'), n:8},
+      {g:'metronome', t:'폭죽 음표로 점수 8,000점 모으기', m:st('metrorun.v1', 'crackerPts'), n:8000},
       {g:'one-stroke', t:'다시 반짝 5번 하기', m:st('onestroke.v1', 'revisits'), n:5},
       {g:'string-echo', t:'템포 지휘봉 요정 5마리 쓰러뜨리기', m:st('stringecho.v1', 'conductors'), n:5},
       {g:'one-stroke', t:'오늘의 행운 물건을 서로 다른 3일 채우기', m:st('onestroke.v1', 'luckyDays'), n:3},
@@ -997,6 +1001,8 @@ h3{font-size:17px;margin:30px 4px 12px}
   (function(){
     const box = document.getElementById('news'); if(!box) return;
     const NEWS = [
+      {id:381, g:'metronome', ic:'🎉', t:'새 음표: 폭죽 음표', d:'완벽으로 누르면 지금 콤보 × 10 점수가 한 번에 터져요(최대 3,000)'},
+      {id:380, g:'ink-garden', ic:'🌙', t:'새 적: 먹달 얼룩', d:'둘레를 도는 먹달 둘이 점선 고리 예고 뒤 멀리까지 넓게 돌아요 · 정원 2·3에 나와요'},
       {id:379, g:'string-echo', ic:'🎶', t:'새 장치: 오르골 상자', d:'닿으면 8초 동안 노래해요 · 그동안 쓰러뜨린 적마다 울림 조각 +2'},
       {id:378, g:'starshard', ic:'🔨', t:'새 축복: 얼음 깨기', d:'얼어 있는 적에게 피해 +60%(겹치면 +90%) · 얼 확률도 4% 올라요'},
       {id:377, g:'one-stroke', ic:'⏳', t:'새 기록: 오늘의 정리 시간', d:'하루 정리 시간 5분을 채우면 힌트 +1 · 기록 화면에 오늘 막대가 생겨요'},
