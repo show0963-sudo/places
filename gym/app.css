@@ -1001,3 +1001,5 @@ button.pg-tag.due{display:block;margin-top:4px;border:0;cursor:pointer;backgroun
 .dd-li{align-items:flex-start}.dd-li .grow small{display:block}
 
 .sx-row{gap:4px;flex-wrap:wrap;margin-top:6px}.sx-row .btn.sm{padding-left:10px;padding-right:10px}
+
+.rp-row{gap:6px;flex-wrap:wrap;margin-top:8px}
