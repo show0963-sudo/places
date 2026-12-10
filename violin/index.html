@@ -538,6 +538,7 @@ body:not(.inst-piano) .fx-piano{display:none}body:not(.inst-fret) .fx-fret{displ
 .rhy-svg{width:100%;height:70px;display:block;margin:6px 0;color:var(--sub)}
 .mtr-opts{grid-template-columns:repeat(auto-fit,minmax(130px,1fr))!important}.mtr-opts button{padding:12px 8px;font-weight:700}.mtr-opts small{display:block;font-weight:500;font-size:12px;opacity:.7}.mtr-dots{display:flex;gap:8px;justify-content:center;min-height:22px;margin:6px 0}.mtr-dots i{width:16px;height:16px;border-radius:50%;background:var(--line);display:block}.mtr-dots i.s{background:var(--accent,#007AFF);transform:scale(1.25)}.mtr-dots i.m{background:rgba(0,122,255,.45)}.mtr-dots i.on{outline:2px solid #34C759;outline-offset:2px}
 .bow-svg{width:100%;height:120px;display:block;color:var(--sub)}.bow-q{display:flex;gap:6px;margin-top:4px}.bow-q span{flex:1;text-align:center;font-size:12px;padding:4px 0;border-radius:8px;background:var(--bg)}
+.et-knob{display:flex;align-items:center;gap:8px;margin:10px 0 4px}.et-knob input{flex:1;accent-color:var(--accent,#007AFF);height:34px}.et-knob button{min-width:44px;font-size:18px;padding:6px 0}.et-res{display:flex;justify-content:center;gap:4px;margin-top:6px;min-height:14px}.et-res i{width:10px;height:10px;border-radius:50%;background:var(--line)}
 .rhy-opts{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:6px}.rhy-opts button{padding:6px 4px 2px;border-radius:14px;min-height:0;position:relative;color:var(--text)}.rhy-opts svg{width:100%;height:52px;display:block}.rhy-opts i{position:absolute;left:8px;top:4px;font-style:normal;font-size:11px;opacity:.55}.rhy-opts button.ok{background:rgba(52,199,89,.25)!important;border-color:#34C759!important}.rhy-opts button.no{background:rgba(255,149,0,.22)!important;border-color:#FF9500!important}
 .yr-wrap{overflow-x:auto;padding-bottom:4px;-webkit-overflow-scrolling:touch}.yr-svg{display:block;min-width:640px;width:100%;height:auto}
 .yr-svg rect{cursor:pointer}.yr-svg rect.l0{fill:var(--line)}.yr-svg rect.l1{fill:rgba(0,122,255,.3)}.yr-svg rect.l2{fill:rgba(0,122,255,.55)}.yr-svg rect.l3{fill:rgba(0,122,255,.8)}.yr-svg rect.l4{fill:#34C759}
@@ -784,6 +785,19 @@ body:not(.inst-piano) .fx-piano{display:none}body:not(.inst-fret) .fx-fret{displ
     <div class="list" id="ltHist" style="margin-top:8px"></div>
   </div>
   <div class="card sk-card" style="margin-top:12px" id="skCard"></div>
+  <div class="card" style="margin-top:12px" id="etCard">
+    <h2>귀로 조율하기</h2>
+    <p class="hint" data-help="기준음과 내 음을 같이 들려줘요. 두 음이 조금 어긋나면 소리가 '와왕와왕' 흔들려요(맥놀이). 막대를 밀어 흔들림이 사라지는 곳을 찾아 [맞췄어요]를 눌러요. 5도 조율은 실제로 현을 맞출 때처럼 옆 현과 순정 5도(또는 4도)를 맞춰요. 번갈아 듣기는 맥놀이 없이 귀로만 맞추는 어려운 단계예요.">튜너 없이 귀로 맞춰요. 두 음을 들으며 막대를 밀어 '와왕' 흔들림이 사라지는 곳을 찾아요. 6문제.</p>
+    <div class="ear-play" id="etPlay" hidden>
+      <div class="ear-q"><span id="etN">1 / 6</span><b id="etQ">-</b></div>
+      <div class="et-knob"><button id="etDn" aria-label="1센트 내리기">‹</button><input type="range" id="etSl" min="-50" max="50" step="0.5" value="0" aria-label="내 음 높낮이"><button id="etUp" aria-label="1센트 올리기">›</button></div>
+      <div class="row" style="justify-content:center"><button id="etOk" class="primary">맞췄어요</button></div>
+      <div class="hint" id="etMsg" style="text-align:center;min-height:18px;margin-top:6px"></div>
+      <div class="et-res" id="etRes" aria-hidden="true"></div>
+    </div>
+    <div class="row"><select id="etMode" aria-label="방식"><option value="uni">같은 음 맞추기</option><option value="fifth">옆 현과 5도 맞추기</option><option value="alt">번갈아 듣고 맞추기</option></select><button id="etBtn" class="primary">시작</button><span id="etInfo" class="hint"></span></div>
+    <div class="tiles" id="etStats" style="margin-top:10px"></div>
+  </div>
   <div class="card" style="margin-top:12px" id="earCard">
     <h2>귀 훈련</h2>
     <h3 style="margin:4px 0 4px">음정 구별</h3><p class="hint" data-help="두 음을 차례로 들려줘요. 두 번째 음이 높은지 낮은지 고르면, 맞힐수록 차이를 줄여 내 귀가 몇 센트(¢)까지 구별하는지 재요. 이어폰을 끼면 더 정확해요.">두 번째 음이 높은지 낮은지 골라요. 맞힐수록 차이가 작아져요.</p>
@@ -3166,6 +3180,43 @@ $('#bowBtn').onclick=async()=>{if(BOW.on){bowStop();return}if(!bowOk())return to
   $('#bowPlay').hidden=false;$('#bowBtn').textContent='■ 그만하기';$('#bowInfo').textContent='';$('#bowMsg').textContent='네 번 박 소리 뒤에 내림활로 시작해요';$('#bowQ').innerHTML='';BOW.raf=requestAnimationFrame(bowLoop)};
 $('#instSel')&&$('#instSel').addEventListener('change',()=>setTimeout(bowVis,50));
 window.__bow=BOW;
+/* ---------- 귀로 조율하기: 기준음과 내 음의 맥놀이를 없애기 ---------- */
+const ET={on:false,n:0,res:[],q:null,nodes:null,alt:0};
+const ET_PURE={7:3/2,5:4/3,4:5/4,3:6/5};
+function etPairs(){const S=curInst().str||[],P=[];for(let i=0;i+1<S.length;i++){const d=S[i+1][1]-S[i][1];if(ET_PURE[d])P.push([S[i],S[i+1],d])}return P}
+function etAudioStop(){const N=ET.nodes;ET.nodes=null;clearInterval(ET.alt);if(!N)return;const a=ensureAudio(),t=a.currentTime;N.forEach(x=>{try{x.g.gain.cancelScheduledValues(t);x.g.gain.setTargetAtTime(0,t,.05);x.o.stop(t+.3)}catch(e){}})}
+function etVoice(f){const a=ensureAudio(),o=a.createOscillator(),lp=a.createBiquadFilter(),g=a.createGain();o.type='sawtooth';o.frequency.value=f;lp.type='lowpass';lp.frequency.value=2400;g.gain.value=0;o.connect(lp);lp.connect(g);g.connect(a.destination);o.start();g.gain.setTargetAtTime(.07,a.currentTime,.06);return{o,g}}
+function etTestF(){const q=ET.q;return q.tf*Math.pow(2,(q.off+ +$('#etSl').value)/1200)}
+function etApply(){if(!ET.nodes||!ET.q)return;const a=ensureAudio();ET.nodes[1].o.frequency.setTargetAtTime(etTestF(),a.currentTime,.03)}
+function etRound(){ET.n++;if(ET.n>6)return etEnd();etAudioStop();const mode=ET.mode,I=curInst(),S=I.str||[['A4',69,1]];let rf,tf,lab;
+  if(mode==='fifth'){const P=etPairs(),pr=P[Math.floor(Math.random()*P.length)];rf=midiToFreq(pr[0][1]);tf=rf*ET_PURE[pr[2]];lab=`${pr[0][0]}현 → ${pr[1][0]}현 ${pr[2]===7?'5도':pr[2]===5?'4도':pr[2]===4?'장3도':'단3도'}`}
+  else{const st=S[Math.floor(Math.random()*S.length)];rf=midiToFreq(st[1]);tf=rf;lab=`${st[0]} 같은 음${mode==='alt'?' · 번갈아':''}`}
+  const mag=(mode==='alt'?14:10)+Math.random()*28,off=(Math.random()<.5?-1:1)*mag;ET.q={rf,tf,off,t0:performance.now(),lab};$('#etSl').value=0;
+  $('#etN').textContent=`${ET.n} / 6`;$('#etQ').textContent=lab;$('#etMsg').textContent=mode==='alt'?'기준음과 내 음이 번갈아 나와요. 같아질 때까지 밀어요':'두 음이 같이 나와요. 흔들림이 느려지다 사라지는 곳을 찾아요';
+  const r=etVoice(rf),t=etVoice(etTestF());ET.nodes=[r,t];
+  if(mode==='alt'){const a=ensureAudio();let ph=0;const sw=()=>{if(!ET.nodes)return;const now=ensureAudio().currentTime;ET.nodes[0].g.gain.setTargetAtTime(ph?0:.07,now,.03);ET.nodes[1].g.gain.setTargetAtTime(ph?.07:0,now,.03);ph^=1};sw();ET.alt=setInterval(sw,900)}}
+function etOk(){if(!ET.on||!ET.q||ET.q.done)return;const q=ET.q;q.done=true;const err=q.off+ +$('#etSl').value,ae=Math.abs(err),sc=Math.max(0,Math.round(100-ae*4)),sec=Math.round((performance.now()-q.t0)/1000);
+  ET.res.push({err:+err.toFixed(1),sc,sec,mode:ET.mode});etAudioStop();
+  $('#etMsg').textContent=`${sc}점 · ${ae<1?'딱 맞췄어요!':`${ae.toFixed(1)}센트 ${err>0?'높게':'낮게'} 맞췄어요`} · ${sec}초`;
+  $('#etRes').innerHTML=ET.res.map(r=>`<i style="background:${r.sc>=90?'#34C759':r.sc>=60?'#FF9500':'#FF3B30'}"></i>`).join('');
+  setTimeout(()=>{if(ET.on)etRound()},1500)}
+function etEnd(){ET.on=false;etAudioStop();$('#etPlay').hidden=true;$('#etBtn').textContent='다시 하기';const R=ET.res,sc=Math.round(R.reduce((a,x)=>a+x.sc,0)/Math.max(1,R.length)),mae=R.reduce((a,x)=>a+Math.abs(x.err),0)/Math.max(1,R.length),bias=R.reduce((a,x)=>a+x.err,0)/Math.max(1,R.length);
+  const h=LS.get('etune',{best:{},hist:[],days:{}}),tk=todayKey(new Date()),first=!h.days[tk],better=sc>(h.best[ET.mode]||0);h.days[tk]=1;if(better)h.best[ET.mode]=sc;
+  h.hist=[{t:Date.now(),sc,mode:ET.mode,mae:+mae.toFixed(1),bias:+bias.toFixed(1)},...h.hist].slice(0,20);LS.set('etune',h);
+  const pts=first?nookAddPoints(3):0;$('#etInfo').textContent=`평균 ${sc}점 · 평균 오차 ${mae.toFixed(1)}센트${better&&h.hist.length>1?' · 새 기록!':''}${pts?' · 누크 포인트 +3':''}`;etShow();vpBadges()}
+function etStop(){ET.on=false;etAudioStop();$('#etPlay').hidden=true;$('#etBtn').textContent='시작'}
+function etShow(){const h=LS.get('etune',{best:{},hist:[]});if(!h.hist.length){$('#etStats').innerHTML='';return}const l=h.hist[0],b=h.best||{},MN={uni:'같은 음',fifth:'5도',alt:'번갈아'};
+  const H=h.hist.slice(0,5),bias=H.reduce((a,x)=>a+(x.bias||0),0)/H.length;
+  $('#etStats').innerHTML=`<div class="tile"><b>${l.mae}¢</b><span>지난 평균 오차 · ${MN[l.mode]||''}</span></div><div class="tile"><b>${b.uni||0} / ${b.fifth||0} / ${b.alt||0}</b><span>최고 같은 음 / 5도 / 번갈아</span></div><div class="tile"><b style="font-size:15px">${Math.abs(bias)<1.5?'치우침 없음':bias>0?'높게 맞추는 버릇':'낮게 맞추는 버릇'}</b><span>최근 5번 평균 ${bias>0?'+':''}${bias.toFixed(1)}¢</span></div>`}
+function etModes(){const o=$('#etMode option[value="fifth"]');const I=curInst(),ok=etPairs().length>0&&!I.drum&&!I.piano&&!I.wind;o.disabled=!ok;if(!ok&&$('#etMode').value==='fifth')$('#etMode').value='uni';$('#etCard').hidden=!!curInst().drum;if(curInst().drum&&ET.on)etStop()}
+$('#etSl').addEventListener('input',etApply);
+$('#etDn').onclick=()=>{$('#etSl').value=+$('#etSl').value-1;etApply()};$('#etUp').onclick=()=>{$('#etSl').value=+$('#etSl').value+1;etApply()};
+$('#etOk').onclick=etOk;
+$('#etBtn').onclick=()=>{if(ET.on){etStop();$('#etInfo').textContent='';return}ensureAudio();Object.assign(ET,{on:true,n:0,res:[],mode:$('#etMode').value});$('#etRes').innerHTML='';$('#etPlay').hidden=false;$('#etBtn').textContent='■ 그만하기';$('#etInfo').textContent='';etRound()};
+document.addEventListener('visibilitychange',()=>{if(document.hidden&&ET.on)etStop()});
+$('#instSel')&&$('#instSel').addEventListener('change',()=>setTimeout(etModes,50));
+window.__et=ET;
+etModes();etShow();
 /* ---------- 박자 비브라토: 박에 맞춘 빠르기(번/초)·폭(센트) 재기 ---------- */
 const VIB={on:false,raf:0,pts:[],t0:0,len:10,tgt:2,nb:0,spb:1,sub:2};
 function vibOk(){const I=curInst();return !(I.drum||I.piano||I.wind)}
@@ -3599,6 +3650,7 @@ const VP_BADGES=[
   {id:'term25',g:'𝆑',n:'악보 용어 박사',d:'악보 용어 맞히기 전체 범위 1분에 25개',ok:()=>(LS.get('term',{best:{}}).best||{}).all>=25},
   {id:'refl7',g:'📝',n:'돌아보는 연주자',d:'오늘 연습 돌아보기 7일',ok:()=>Object.keys(LS.get('refl',{})).length>=7},
   {id:'tp1',g:'⏫',n:'템포 정복',d:'템포 올리기 계획 하나 달성',ok:()=>(LS.get('tpDone',0)||0)>=1},
+  {id:'et90',g:'≈',n:'귀 조율사',d:'귀로 조율하기 평균 90점',ok:()=>Object.values(LS.get('etune',{}).best||{}).some(v=>v>=90)},
   {id:'vib85',g:'〰',n:'박자 비브라토',d:'박자 비브라토 85점 (한 박 3번 이상)',ok:()=>Object.entries(LS.get('vib',{}).best||{}).some(([k,v])=>v>=85&&+k.split(':')[1]>=3)},
   {id:'bow85',g:'⊓',n:'고른 활',d:'활 나누기 평균 85점',ok:()=>Object.values(LS.get('bow',{}).best||{}).some(v=>v>=85)},
   {id:'mtr90',g:'¾',n:'박자 감각',d:'박자 맞히기 전체 수준 90점',ok:()=>((LS.get('mtr',{}).best||{}).all||0)>=90},
@@ -4169,7 +4221,7 @@ function renderWeek(){const el=$('#hmWeek');if(!el)return;const goal=(settings.g
 $('#fxBtn').onclick=()=>{ensureAudio();fxEnter(true)};
 /* ====================== 탭 ====================== */
 const PRACTICE_GROUP=['practice','library','tuner','metro','posture','board'];let lastSub='practice';
-function switchTab(t){if(t!=='tuner'&&LT.on)$('#ltBtn').click();if(st3dMod&&t!=='posture'&&t!=='home'){st3dKey='';st3dMod.stop();$('#st3d').innerHTML=''}const inG=PRACTICE_GROUP.includes(t);if(inG)lastSub=t;
+function switchTab(t){if(t!=='tuner'&&LT.on)$('#ltBtn').click();if(t!=='tuner'&&typeof ET!=='undefined'&&ET.on)etStop();if(st3dMod&&t!=='posture'&&t!=='home'){st3dKey='';st3dMod.stop();$('#st3d').innerHTML=''}const inG=PRACTICE_GROUP.includes(t);if(inG)lastSub=t;
   $$('#tabs button').forEach(b=>b.classList.toggle('on',b.dataset.tab===t||!!(inG&&b.dataset.group)));
   $$('#subtabs button').forEach(b=>b.classList.toggle('on',b.dataset.sub===t));document.body.classList.toggle('in-practice',inG);document.body.classList.toggle('on-home',t==='home');if(t==='posture')stHome(false);
   $$('.tab').forEach(s=>s.classList.toggle('on',s.id==='tab-'+t));
