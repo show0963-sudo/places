@@ -1642,6 +1642,46 @@ function crwAdd(v, t, lid){ const L=LS.get('crowd',[]); const i=lid?L.findIndex(
 function crwGrid(){ const g=[...Array(7)].map(() => CRW_B.map(() => ({s:0,n:0}))); LS.get('crowd',[]).forEach(x => { const d=new Date(x.t), b=crwBlk(d.getHours()); if(b<0) return; const w=(d.getDay()+6)%7, c=g[w][b]; c.s+=x.v; c.n++; }); return g; }
 function crwFinHtml(log){ if(settings.tier!==3) return ''; const cur=(LS.get('crowd',[]).find(x => x.lid===log.id)||{}).v;
   return `<div class="fin-crowd"><small>헬스장 붐볐나요? (덜 붐비는 시간을 찾아 드려요)</small><div class="row" style="gap:6px;margin-top:6px">${[1,2,3].map(v => `<button class="chip ${cur===v?'on':''}" data-crowd="${v}" data-crlid="${log.id}" data-crt="${log.start||Date.now()}">${CRW_V[v][0]}</button>`).join('')}</div></div>`; }
+/* ---------- 회원권 본전 계산: 헬스장·수영·클라이밍 등 회원권과 PT 횟수권. 기간 안 운동한 날(종목권은 그 종목 기록)로 회당 값·일일권과 비교·끝날 때 예상, PT는 남은 횟수와 주당 필요 횟수. gym.pass [{id,k,n,price,start,end,daily,pt,used}] ---------- */
+const PASS_K={gym:['🏋️','헬스장',10000],swim:['🏊','수영장',6000],climb:['🧗','클라이밍',22000],golf:['⛳','골프 연습장',15000],tennis:['🎾','테니스',30000],pt:['🧑‍🏫','PT',0],etc:['🎫','그 밖의 운동',10000]};
+function passDays(p){ const end=p.end<today()?p.end:today(); const set=new Set();
+  S.logs.forEach(l => { if(l.date<p.start||l.date>end) return; if(p.k==='gym'||p.k==='etc'){ if(l.type!=='mob'&&l.type!=='test') set.add(l.date); } else if(SPK[p.k]){ if(l.type==='sport'&&l.sport===p.k) set.add(l.date); } });
+  return set.size; }
+function passCalc(p){ const t=today(), days=Math.max(1,Math.round((parseYmd(p.end)-parseYmd(p.start))/864e5)+1), gone=Math.min(days,Math.max(0,Math.round((parseYmd(t)-parseYmd(p.start))/864e5)+1)), left=Math.max(0,days-gone);
+  if(p.k==='pt'){ const total=+p.pt||0, used=+p.used||0, rem=Math.max(0,total-used), wks=Math.max(1/7,left/7); return {days,gone,left,total,used,rem,per:total?Math.round(p.price/total):0,need:rem?Math.round(rem/wks*10)/10:0,active:t>=p.start&&t<=p.end}; }
+  const n=passDays(p), perWk=SPK[p.k]?(((settings.sportPlan||{})[p.k]||[]).length||1):((settings.days||[]).length||3), proj=n+Math.round(left/7*perWk*.8), per=n?Math.round(p.price/n):null, projPer=proj?Math.round(p.price/proj):null, be=p.daily?Math.ceil(p.price/p.daily):null;
+  return {days,gone,left,n,proj,per,projPer,be,active:t>=p.start&&t<=p.end}; }
+function passCardHtml(){ const L=LS.get('pass',[]), show=L.length || settings.tier===3 || Object.keys(settings.sportPlan||{}).length; if(!show) return '';
+  const t=today(), act=L.filter(p => p.end>=t).sort((a,b) => a.end<b.end?-1:1), old=L.filter(p => p.end<t).sort((a,b) => a.end<b.end?1:-1).slice(0,3);
+  const row=p => { const c=passCalc(p), K=PASS_K[p.k]||PASS_K.etc, nm=p.n||K[1], soon=c.active&&c.left<=14;
+    if(p.k==='pt') return `<div class="ps-it"><div class="spread"><b>${K[0]} ${esc(nm)}</b><span class="small ${soon?'warn':'muted'}">${c.active?`${c.left}일 남음`:p.start>t?'시작 전':'끝남'}</span></div>
+      <div class="ps-bar"><i style="width:${c.total?c.used/c.total*100:0}%"></i></div>
+      <div class="ps-g"><span><b>${c.used}/${c.total}</b><small>쓴 횟수</small></span><span><b>${num(c.per)}</b><small>회당 원</small></span><span><b>${c.rem}</b><small>남은 횟수</small></span></div>
+      ${c.active&&c.rem?`<p class="small ${c.need>3?'warn':''}" style="margin:6px 0 0">끝나기 전에 다 쓰려면 주 ${c.need}번이에요.${c.need>3?' 기간 연장을 물어보세요.':''}</p>`:''}
+      <div class="row" style="gap:6px;margin-top:6px">${c.rem?`<button class="btn sm" data-psuse="${p.id}">+1 수업 들었어요</button>`:''}${c.used?`<button class="btn sm ghost" data-psun="${p.id}">−1</button>`:''}<button class="btn sm ghost" data-psx="${p.id}">지우기</button></div></div>`;
+    const good=c.per!=null&&p.daily&&c.per<=p.daily;
+    return `<div class="ps-it"><div class="spread"><b>${K[0]} ${esc(nm)}</b><span class="small ${soon?'warn':'muted'}">${c.active?`${c.left}일 남음`:p.start>t?'시작 전':'끝남'}</span></div>
+      <div class="ps-bar"><i style="width:${c.gone/c.days*100}%"></i></div>
+      <div class="ps-g"><span><b>${c.n}</b><small>간 날</small></span><span><b class="${c.per==null?'':good?'ok':'warn'}">${c.per==null?'—':num(c.per)}</b><small>회당 원</small></span><span><b>${c.projPer==null?'—':num(c.projPer)}</b><small>${c.active?'끝날 때 예상':'최종'}</small></span></div>
+      <p class="small" style="margin:6px 0 0">${p.daily?(c.n>=c.be?`일일권(${num(p.daily)}원)보다 이미 이득이에요 👍`:`일일권(${num(p.daily)}원) 기준 본전까지 <b>${c.be-c.n}번</b> 더 가면 돼요.`):''}${c.active&&c.left>0?` 계획대로 가면 끝날 때까지 약 ${c.proj}번이에요.${p.daily&&c.proj<c.be&&c.left>=7?` 본전을 찾으려면 주 ${Math.ceil((c.be-c.n)/(c.left/7))}번쯤 가야 해요.`:''}`:''}</p>
+      <div class="row" style="gap:6px;margin-top:6px"><button class="btn sm ghost" data-psx="${p.id}">지우기</button></div></div>`; };
+  return `<div class="card ps-card"><div class="spread"><h2>회원권 본전 ${tip('헬스장·수영·클라이밍 같은 회원권은 기간 안에 운동한 날(종목 회원권은 그 종목 기록)로 회당 값을 계산하고, 일일권 값과 비교해 본전까지 몇 번 남았는지 알려 줘요. PT는 쓴 횟수를 눌러 남기면 남은 횟수와 끝나기 전 주당 몇 번 가야 하는지 보여요. 이 기기에만 저장돼요.')}</h2><button class="btn sm" data-psnew>${ico('plus')}더하기</button></div>
+    <div id="psForm" hidden><div class="ps-f"><select id="psK" aria-label="종류">${Object.entries(PASS_K).map(([k,v]) => `<option value="${k}">${v[0]} ${v[1]}</option>`).join('')}</select><input type="text" id="psN" maxlength="16" placeholder="이름(선택)" aria-label="이름"><input type="number" id="psP" min="0" step="1000" placeholder="금액(원)" aria-label="금액"><input type="date" id="psS" value="${t}" aria-label="시작일"><input type="date" id="psE" value="${addDays(t,89)}" aria-label="끝나는 날"><input type="number" id="psD" min="0" step="1000" placeholder="일일권(원)" value="10000" aria-label="일일권 값"><input type="number" id="psT" min="1" max="200" placeholder="PT 횟수" aria-label="PT 횟수" hidden></div><button class="btn sm primary" data-pssave style="margin-top:6px">저장</button></div>
+    ${act.length?act.map(row).join(''):'<p class="small muted" style="margin:6px 0 0">회원권을 더하면 한 번 갈 때 얼마인지, 본전까지 몇 번 남았는지 알려 드려요.</p>'}
+    ${old.length?`<details class="ps-old"><summary class="small muted">지난 회원권 ${old.length}개</summary>${old.map(row).join('')}</details>`:''}</div>`; }
+function passRedraw(){ const el=document.querySelector('.ps-card'); if(!el) return; const w=document.createElement('div'); w.innerHTML=passCardHtml(); el.replaceWith(w.firstElementChild); }
+document.addEventListener('click', ev => { const g=k => ev.target.closest(`[data-${k}]`); const nw=g('psnew'), sv=g('pssave'), us=g('psuse'), un=g('psun'), x=g('psx'); if(!nw&&!sv&&!us&&!un&&!x) return; const L=LS.get('pass',[]);
+  if(nw){ const f=document.getElementById('psForm'); if(f) f.hidden=!f.hidden; return; }
+  if(sv){ const k=$('#psK').value, price=+$('#psP').value||0, st=$('#psS').value, en=$('#psE').value; if(!price) return toast('금액을 적어 주세요'); if(!st||!en||en<st) return toast('기간을 확인해 주세요');
+    const p={id:'p'+Date.now().toString(36), k, n:($('#psN').value||'').trim().slice(0,16), price, start:st, end:en, daily:k==='pt'?0:(+$('#psD').value||0)}; if(k==='pt'){ p.pt=Math.max(1,+$('#psT').value||0); p.used=0; if(!+$('#psT').value) return toast('PT 횟수를 적어 주세요'); }
+    L.push(p); LS.set('pass', L.slice(-10)); toast('회원권을 더했어요'); passRedraw(); return; }
+  const id=(us||un||x).dataset[us?'psuse':un?'psun':'psx'], p=L.find(q => q.id===id); if(!p) return;
+  if(us){ p.used=Math.min(+p.pt||0,(+p.used||0)+1); LS.set('pass', L); toast(`PT ${p.used}/${p.pt}회 기록했어요`); }
+  else if(un){ p.used=Math.max(0,(+p.used||0)-1); LS.set('pass', L); }
+  else if(x){ if(x.dataset.ok!=='1'){ x.dataset.ok='1'; x.textContent='한 번 더 누르면 지워요'; setTimeout(() => { if(x.isConnected){ x.dataset.ok=''; x.textContent='지우기'; } }, 2500); return; } LS.set('pass', L.filter(q => q.id!==id)); }
+  passRedraw(); });
+document.addEventListener('change', ev => { if(ev.target && ev.target.id==='psK'){ const k=ev.target.value, pt=k==='pt'; $('#psT').hidden=!pt; $('#psD').hidden=pt; $('#psD').value=(PASS_K[k]||PASS_K.etc)[2]||''; } });
+window.__pass={calc:passCalc, html:passCardHtml};
 function crowdCardHtml(){ const L=LS.get('crowd',[]); if(settings.tier!==3 && !L.length) return ''; const g=crwGrid(), W='월화수목금토일';
   const cells=[]; g.forEach((r,w) => r.forEach((c,b) => { if(c.n) cells.push({w,b,a:c.s/c.n,n:c.n}); }));
   const plan=new Set(settings.days.map(d => (d+6)%7)), myB=crwBlk(+String(settings.time||'19:00').slice(0,2));
@@ -1678,7 +1718,7 @@ function renderPlan(){
     cells.push(`<button class="cd ${did.length?'did':''} ${ty?'pl':''} ${ds===t?'now':''}" data-day="${ds}" aria-label="${fmtDay(ds)}"><b>${d}</b>${did.length?ico('check'):ty?'<i></i>':''}${bz?'<em></em>':''}</button>`); }
   const next=[0,1,2,3,4,5,6].map(i => addDays(t,i));
   v.innerHTML = `<div class="hello"><h1>내 운동 일정</h1><p>운동할 요일과 시간을 정하면 오늘의 운동 순서가 맞춰지고, 캘린더 앱이나 누크 OS로 보낼 수 있어요.</p></div>
-  ${evCardHtml()}${adhCardHtml()}${crowdCardHtml()}
+  ${evCardHtml()}${adhCardHtml()}${crowdCardHtml()}${passCardHtml()}
   <div class="grid2"><div>
     <div class="card"><h2>운동하는 요일 ${tip('요일 수에 따라 나누는 법이 바뀌어요. 2~3일은 전신, 4일은 상체·하체, 5일은 밀기·당기기·하체·상체·유산소, 6일은 밀기·당기기·하체 두 번이에요.')}</h2>
       <div class="chips">${[1,2,3,4,5,6,0].map(d => `<button class="chip ${settings.days.includes(d)?'on':''}" data-wd="${d}">${WD[d]}</button>`).join('')}</div>
