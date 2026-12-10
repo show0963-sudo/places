@@ -511,7 +511,23 @@ const B = {
     g.add(mesh(new THREE.TorusGeometry(0.46, 0.035, 6, 32), gd)); for(let i = 0; i < 12; i++){ const a = i / 12 * Math.PI * 2; g.add(mesh(new THREE.SphereGeometry(i % 3 ? 0.03 : 0.055, 6, 5), gd, Math.sin(a) * 0.46, Math.cos(a) * 0.46, 0)); }
     const hand = (len, w) => { const h = new THREE.Group(); h.add(mesh(new THREE.BoxGeometry(w, len, 0.04), m, 0, len / 2, 0)); h.add(mesh(new THREE.ConeGeometry(w * 1.3, w * 2.6, 4), gd, 0, len + w, 0)); return h; };
     const H = hand(0.36, 0.07), Mn = hand(0.52, 0.05); H.position.z = 0.03; Mn.position.z = 0.06; H.rotation.z = 0.9; g.add(H, Mn); g.add(mesh(new THREE.CylinderGeometry(0.07, 0.07, 0.1, 10), gd, 0, 0, 0.05, Math.PI / 2));
-    g.position.set(0, 0.2, -0.5); g.scale.setScalar(k.big ? 1.3 : 1); g.userData.efx = t => { Mn.rotation.z = -t * 0.8; H.rotation.z = 0.9 - t * 0.07; }; return { bone: 'chest', obj: g, glint: true }; },
+    g.position.set(0, 0.2, -0.5); g.scale.setScalar(k.big ? 1.3 : 1); g.userData.efx = t => { Mn.rotation.z = -t * 0.8; H.rotation.z = 0.9 - t * 0.07; }; return { bone: 'chest', obj: g, glint: true }; },  // 새싹 모자: 챙 넓은 밀짚 둥근 모자 꼭대기에 별 꽃봉오리가 달린 새싹 두 잎
+  sprouthat: (k) => { const g = new THREE.Group(); const st = M(k.c || 0xe8c878); const lf = M(k.c2 || 0x7ad86a); lf.side = THREE.DoubleSide; const band = M(0x5a8a3a);
+    g.add(mesh(new THREE.CylinderGeometry(1.0, 1.04, 0.06, 20), st, 0, 0.7, 0)); g.add(mesh(new THREE.SphereGeometry(0.72, 16, 10, 0, Math.PI * 2, 0, Math.PI / 2), st, 0, 0.7, 0, 0, 0, 0, [1, 0.72, 1]));
+    g.add(mesh(new THREE.TorusGeometry(0.71, 0.05, 6, 20), band, 0, 0.76, 0, Math.PI / 2));
+    g.add(mesh(new THREE.CylinderGeometry(0.03, 0.04, 0.3, 6), band, 0, 1.33, 0)); for(const sd of [-1, 1]) g.add(mesh(new THREE.SphereGeometry(0.16, 8, 6), lf, sd * 0.16, 1.45, 0, 0, 0, sd * 0.6, [1, 0.25, 0.6]));
+    const bud = mesh(new THREE.OctahedronGeometry(0.09), glowM(0xffe070), 0, 1.55, 0); g.add(bud); g.userData.efx = t => { bud.rotation.y = t * 1.5; bud.scale.setScalar(1 + Math.sin(t * 3) * 0.15); };
+    if(k.big) g.scale.setScalar(1.15); return { bone: 'head', obj: g, glint: true }; },
+  // 씨앗 주머니: 허리춤에 묶은 자루에서 빛나는 별씨가 비죽
+  seedpouch: (k) => { const g = new THREE.Group(); const m = M(k.c || 0x9a6a3a); const rope = M(0xd8c090);
+    g.add(mesh(new THREE.SphereGeometry(0.2, 10, 8), m, 0, 0, 0, 0, 0, 0, [1, 1.1, 0.8])); g.add(mesh(new THREE.TorusGeometry(0.09, 0.025, 5, 10), rope, 0, 0.18, 0, Math.PI / 2));
+    for(let i = 0; i < 3; i++) g.add(mesh(new THREE.OctahedronGeometry(0.045), glowM(k.c2 || 0xffe070), (i - 1) * 0.06, 0.24 + (i % 2) * 0.03, 0.02));
+    g.position.set(-0.44, -0.1, 0.12); g.rotation.z = 0.2; g.scale.setScalar(k.big ? 1.6 : k.small ? 0.7 : 1); return { bone: 'hips', obj: g }; },
+  // 별 괭이: 등에 비스듬히 멘 긴 괭이, 날 끝에 별
+  starhoe: (k) => { const g = new THREE.Group(); const wd = M(k.c || 0x8a5a3a); const mt = M(0xb8b8c0, { metalness: 0.6, roughness: 0.35 });
+    g.add(mesh(new THREE.CylinderGeometry(0.035, 0.035, 1.5, 6), wd)); g.add(mesh(new THREE.BoxGeometry(0.32, 0.08, 0.04), mt, 0.12, 0.76, 0, 0, 0, -0.3));
+    const star = mesh(new THREE.OctahedronGeometry(0.11), glowM(k.c2 || 0xffe070), 0.3, 0.86, 0); g.add(star); g.userData.efx = t => { star.rotation.y = t * 2; };
+    g.position.set(0.05, 0.1, -0.42); g.rotation.set(0.1, 0, 0.55); if(k.big) g.scale.setScalar(1.5); return { bone: 'chest', obj: g, glint: true }; },
 };
 
 // 영웅 고유 모자·관이 있는지: 있으면 머리 장비 겉모습은 숨겨 개성을 지켜요(능력치는 그대로)
