@@ -1020,3 +1020,5 @@ button.pg-tag.due{display:block;margin-top:4px;border:0;cursor:pointer;backgroun
 
 .dd-s.dp{background:rgba(255,149,0,.18)}
 .gn-list{display:flex;flex-direction:column;gap:6px;max-height:380px;overflow:auto}.gn-it{display:block;width:100%;text-align:left;padding:9px 12px;border-radius:12px;background:rgba(120,120,128,.12);border:0;color:inherit;font:inherit;cursor:pointer}.gn-it b{font-size:13px;margin-right:6px}.gn-it small{opacity:.7;font-size:12px}.gn-it p{margin:4px 0 0;font-size:14px;line-height:1.45}.gn-it mark{background:rgba(255,204,0,.45);color:inherit;border-radius:3px}.gn-h{margin:8px 0 2px;font-size:13px}
+
+.tnext .tplate{flex-basis:100%;font-size:12px;opacity:.9;margin-top:2px}
