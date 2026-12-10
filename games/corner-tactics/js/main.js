@@ -4,7 +4,7 @@ import { hideWorld } from './world.js';
 import { porImg, icoImg, stepWorld, save, persist, openWorld, openTeam, initMeta, stepPreview, gearVisual, battleMods, afterBattle, rankEntries, achToast, toast as mtoast } from './meta.js';
 import { TIERS, itemName, itemLines, branchPicked, branchOpts, BR_TIERS, STAR_COL } from './gear.js';
 import { Battle } from './battle.js';
-import { HEROES, ENEMIES, SKILLS, MAPS, CRESTS, STATUS, DUOS, rangeText } from './data.js';
+import { HEROES, ENEMIES, SKILLS, MAPS, CRESTS, STATUS, DUOS, rangeText, colName } from './data.js';
 import { key, dist } from './hex.js';
 import * as FX from './fx.js';
 import { initAudio, sfx, playMusic } from './audio.js';
@@ -72,7 +72,7 @@ function startBattle(i, partyOverride){
   $('mStars').innerHTML = m.stars.map(s => `<span>☆ ${s}</span>`).join('');
   const dn = ['오른쪽', '오른쪽 위', '왼쪽 위', '왼쪽', '왼쪽 아래', '오른쪽 아래'];
   if(m.wind !== undefined) $('mStars').innerHTML += `<span class="wind">🌬️ 3라운드마다 모래 폭풍 · ${dn[m.wind]}으로</span>`;
-  { const bossU = B.units.find(x => x.boss); if(bossU && bossU.data.phase) $('mStars').innerHTML += `<span class="wind">👑 ${bossU.data.name}: 체력 절반에서 2단계 · 「${bossU.data.phase.sig}」 붉은 칸 예고 → 다음 차례에 떨어져요</span>`; }
+  { const bossU = B.units.find(x => x.boss); if(bossU && bossU.data.phase) $('mStars').innerHTML += `<span class="wind">👑 ${bossU.data.name}: 체력 절반에서 2단계 · 「${bossU.data.phase.sig}」 ${colName(bossU.data.phase.color || 0xff3b30)} 칸 예고 → 다음 차례에 떨어져요</span>`; }
   const duos = Object.keys(B.duos || {}); if(duos.length) $('mStars').innerHTML += duos.map(id => `<span class="wind">🤝 ${DUOS.find(d => d.id === id).name}</span>`).join('');
   playMusic(B.units.some(u => u.boss) ? 2 : 1);
   if(!B.units.some(u => u.boss)) showBanner(m.name, m.tip, 2.6);
@@ -432,14 +432,22 @@ async function playOne(e){
     case 'snowWarn': { setSnow(e.hexes); sfx.warn(); sfx.blizzard(); await showBanner('🌨️ 눈보라가 몰려와요!', '다음 라운드에 파란 두 줄로 눈보라가 몰아쳐요', 1.3); break; }
     case 'snowHit': { setSnow(null); E.shake = 0.5; sfx.blizzard(); sfx.freeze(); E.blizz = 2; for(const h of e.hexes){ const p = hexPos(h.q, h.r); if(Math.random() < 0.5) FX.burst(p.x, hexY(h.q, h.r) + 0.6, p.z, 0xffffff, 1.8, 0.35); } await showBanner('🌨️ 눈보라!', '파란 줄에 선 모두가 얼어붙는 바람을 맞았어요', 0.9); E.blizz = 0; break; }
     case 'stars': { setStars(e.list, e.born, e.moves); if(e.shift){ sfx.spawn(); await showBanner('✨ 별자리 이동!', '별빛 칸이 자리를 옮겼어요. 먼저 차지하세요!', 1.3); } else { sfx.heavy ? sfx.heavy() : 0; } break; }
-    case 'fall': { const o = v.ch.obj; const y0 = o.position.y; sfx.fall(); FX.burst(o.position.x, y0 + 0.4, o.position.z, 0xe8f6ff, 2, 0.35); await tween(0.22, k => o.position.y = y0 - Math.sin(k * Math.PI) * 1.1); o.position.y = y0; E.shake = 0.3; break; }
+    case 'fall': { const o = v.ch.obj; const p0 = o.position.clone(); sfx.fall();
+      const dir = e.d >= 0 ? new THREE.Vector3(Math.cos(-e.d * Math.PI / 3), 0, Math.sin(-e.d * Math.PI / 3)) : new THREE.Vector3(0, 0, 0);
+      const out = p0.clone().addScaledVector(dir, 1.25); const r0 = o.rotation.x;
+      await tween(0.32, k => { o.position.lerpVectors(p0, out, Math.min(1, k * 1.4)); o.position.y = p0.y + Math.sin(Math.min(1, k * 1.4) * Math.PI * 0.5) * 0.4 - k * k * 3.6; o.rotation.x = r0 + k * 1.2; });
+      FX.burst(out.x, p0.y - 2.6, out.z, 0xffffff, 3.2, 0.45); FX.glow(out.x, p0.y - 2.4, out.z, 0xdff2ff, 3.5, 0.5); E.shake = 0.35; sfx.heavy();
+      await wait(0.12);
+      const lo = o.position.clone();
+      await tween(0.42, k => { o.position.lerpVectors(lo, p0, k); o.position.y = lo.y + (p0.y - lo.y) * k + Math.sin(k * Math.PI) * 1.4; o.rotation.x = r0 + 1.2 * (1 - k); if(Math.random() < 0.5) FX.glow(o.position.x, o.position.y + 0.6, o.position.z, 0xbfe8ff, 0.8, 0.35); });
+      o.position.copy(p0); o.rotation.x = r0; FX.shock(p0.x, p0.z, S * 1.4, 0xdff2ff); break; }
     case 'cloudWarn': { setCloudWarn(e.off, e.on); sfx.warn(); sfx.wind(); await showBanner('☁️ 구름이 흔들려요!', '다음 라운드에 빨간 구름은 사라지고, 파란 칸에 새 구름이 생겨요', 1.3); break; }
     case 'clouds': { setClouds(e.list); sfx.cloud(); await showBanner('☁️ 구름 다리가 바뀌었어요!', '사라진 구름 위에 있던 이는 추락했어요', 1.0); break; }
     case 'tide': { if(!e.n) break; sfx.spawn(); await showBanner('🌊 밀물!', '물가 칸이 물웅덩이가 됐어요. 젖은 적에게 번개를!', 1.3); break; }
     case 'phase': { E.shake = 0.7; sfx.roar ? sfx.roar() : sfx.heavy(); const p = v.ch.obj.position; FX.shock(p.x, p.z, 4.5, 0xff3b30, { dur: 0.8 }); FX.pillar(p.x, p.z, 1.2, 6, 0xff5a2a, { dur: 1.0 }); flash(v.ch, 0xff3b30, 1.6); play(v.ch, 'Cheer', { loop: false });
       v.ch.obj.scale.multiplyScalar(1.12); const aura = new THREE.Mesh(new THREE.RingGeometry(1.1, 1.45, 40), new THREE.MeshBasicMaterial({ color: 0xff3b30, transparent: true, opacity: 0.7, depthWrite: false, blending: THREE.AdditiveBlending })); aura.rotation.x = -Math.PI / 2; aura.position.y = 0.08; aura.userData.pulse = true; v.ch.obj.add(aura); E.glints.push(aura);
       await showBanner('🔥 ' + e.name, e.line, 2.4); unflash(v.ch); refreshBar(v.u); break; }
-    case 'tele': { setTele(e.hexes, e.color); sfx.warn(); const p = v.ch.obj.position; FX.glow(p.x, 1.4, p.z, e.color, 4, 0.8); floatText(v.u, '⚠️ ' + e.name + ' 준비', 'note'); await showBanner('⚠️ ' + e.name, '붉은 칸에서 벗어나세요! 보스의 다음 차례에 떨어져요', 1.6); break; }
+    case 'tele': { setTele(e.hexes, e.color); sfx.warn(); const p = v.ch.obj.position; FX.glow(p.x, 1.4, p.z, e.color, 4, 0.8); floatText(v.u, '⚠️ ' + e.name + ' 준비', 'note'); await showBanner('⚠️ ' + e.name, colName(e.color) + ' 칸에서 벗어나세요! 보스의 다음 차례에 떨어져요', 1.6); break; }
     case 'teleHit': { clearTele(); E.shake = 0.9; sfx.boom ? sfx.boom() : sfx.heavy(); for(const h of e.hexes){ const p = P3(h.q, h.r, 0.2); FX.pillar(p.x, p.z, 0.7, 3.5, e.color, { dur: 0.55 }); FX.burst(p.x, 0.6, p.z, e.color, 2.2, 0.3); } await wait(0.5); break; }
     case 'chainEnd': break;
     case 'end': break;
@@ -480,5 +488,5 @@ $('quit').onclick = () => { if(confirmQuit()) { endPlayerTurn(); B.over = 'lose'
 function confirmQuit(){ return true; }
 
 // 녹화·점검용
-window.__ct = { get B(){ return B; }, get cur(){ return curU; }, onTapHex, save, persist, openWorld, openTeam, startBattle, auto(v){ REC_AUTO = v; }, onTap, pressSkill, views, E };
+window.__ct = { get B(){ return B; }, get cur(){ return curU; }, onTapHex, save, persist, openWorld, openTeam, startBattle, auto(v){ REC_AUTO = v; }, onTap, pressSkill, views, E, play: ev => play_(ev) };
 boot();

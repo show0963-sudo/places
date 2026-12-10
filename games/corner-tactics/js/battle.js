@@ -543,7 +543,7 @@ export class Battle {
     if(stuck && v.alive){ this.setSt(v, 'stun', 1); this.emit({ t: 'text', uid: v.uid, txt: '모래에 빠짐!', color: '#C8A060' }); }
     if(collided){
       if(collided.deep){ this.damage(v, 10, ['물에 빠짐'], src); }
-      else if(collided.fall){ this.fall(v, src); }
+      else if(collided.fall){ this.fall(v, src, d); }
       else { const cd = (src && src.side === 'ally' && this.duos.shieldaxe ? 10 : 6) + (collided.wall && src && src.side === 'ally' && this.duos.twowalls ? 6 : 0) + (src && src.side === 'ally' && this.duos.sandfist ? 4 : 0) + (src && src.side === 'ally' && this.duos.gravity && v.pulled ? 5 : 0); const pul = v.pulled || (collided.o && collided.o.pulled); this.damage(v, cd, ['충돌'], src); if(collided.o) this.damage(collided.o, cd, ['충돌'], src); if(pul && src && src.side === 'ally' && (!v.alive || (collided.o && !collided.o.alive))) this.stat.gravKill = (this.stat.gravKill || 0) + 1; if(collided.barrel){ const t = this.tile(collided.q, collided.r); t.barrel = false; this.emit({ t: 'barrel', q: collided.q, r: collided.r }); this.explode(collided.q, collided.r, src, 14); }
         if(collided.wall){ const t = this.tile(collided.q, collided.r); t.wall = 0; this.emit({ t: 'wall', q: collided.q, r: collided.r, on: false, shatter: true }); if(v.alive){ delete v.st.wet; this.setSt(v, 'frozen', 1); this.emit({ t: 'text', uid: v.uid, txt: '얼음벽에 얼어붙음!', color: '#7FD3FF' }); } if(v.side === 'enemy'){ this.stat.wallHit = (this.stat.wallHit || 0) + 1; this.stat.freeze++; } } }
     }
@@ -602,7 +602,7 @@ export class Battle {
   // 하늘 정원: 낭떠러지(빈 하늘)로 밀리면 추락 — 큰 피해와 기절, 가장자리에 매달려 버텨요
   fallDmg(v, src){ if(v.noFall) return 0; return 12 + (src && src.side === 'ally' && this.duos.skyfall ? 8 : 0); }
   wouldFall(v, d, n){ let q = v.q, r = v.r; for(let i = 0; i < n; i++){ q += DIRS[d][0]; r += DIRS[d][1]; const t = this.tile(q, r); if(!t) return !!this.map.sky; if(t.t === 'void') return true; if(BLOCK(t.t) || t.barrel || t.wall || this.unitAt(q, r)) return false; } return false; }
-  fall(v, src){ const dm = this.fallDmg(v, src); this.emit({ t: 'text', uid: v.uid, txt: v.noFall ? '깃털처럼 사뿐' : '추락!', color: '#7FD0FF' }); this.emit({ t: 'fall', uid: v.uid });
+  fall(v, src, d){ const dm = this.fallDmg(v, src); this.emit({ t: 'text', uid: v.uid, txt: v.noFall ? '깃털처럼 사뿐' : '추락!', color: '#7FD0FF' }); this.emit({ t: 'fall', uid: v.uid, d: d === undefined ? -1 : d });
     if(dm){ this.damage(v, dm, ['추락'], src); if(v.alive && !v.boss) this.setSt(v, 'stun', 1); }
     if(v.side === 'enemy'){ this.stat.fallHit = (this.stat.fallHit || 0) + 1; } }
   cloudList(){ return [...this.tiles.values()].filter(t => t.cloud).map(t => ({ q: t.q, r: t.r, on: t.t !== 'void' })); }
