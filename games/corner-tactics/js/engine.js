@@ -203,7 +203,7 @@ export function gearObject(it){
   if(it.tier >= 4 && it.slot === 'weapon') obj.traverse(o => { if(o.isMesh && o.material.emissive){ o.material.emissive.set(hex !== undefined ? hex : TIER_HEX[4]); o.material.emissiveIntensity = 0.7; } });
   return obj;
 }
-export function makeUnit(model, { hide = [], tint = null, weapon = null, shield = null, scale = 1, outline = 0x241c2a, gear = null, look = null } = {}){
+export function makeUnit(model, { hide = [], tint = null, weapon = null, shield = null, scale = 1, outline = 0x241c2a, gear = null, look = null, kit = null } = {}){
   const root = SkeletonUtils.clone(E.models[model]);
   if(gear) hide = hide.concat(E.modelParts[model] || []);
   const mats = []; const lines = [];
@@ -230,7 +230,7 @@ export function makeUnit(model, { hide = [], tint = null, weapon = null, shield 
   if(look && look.head){ const hb = root.getObjectByName('head'); if(hb) hb.scale.setScalar(look.head); }
   let bodyMap = null; root.traverse(o => { if(o.isSkinnedMesh && !bodyMap && E.models[model]) { const src = E.models[model].getObjectByName(o.name); bodyMap = src && src.material && src.material.map; } });
   if(gear) dressGear({ root, wrap, mats, slotR, slotL, addItem, look, bodyMap, model }, gear);
-  if(look && look.kit) addKit(root, wrap, look.kit, E.glints);
+  if(kit || (look && look.kit)) addKit(root, wrap, kit || look.kit, E.glints);
   const mixer = new THREE.AnimationMixer(root); const actions = {};
   const act = n => { if(!actions[n]){ const c = E.clips[n]; if(!c) return null; actions[n] = mixer.clipAction(c); } return actions[n]; };
   mats.forEach(m => { if(m.emissive){ m.userData.be = m.emissive.clone(); m.userData.bi = m.emissiveIntensity; } });

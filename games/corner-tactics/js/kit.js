@@ -14,7 +14,7 @@ const B = {
   // 깃털: 두건 옆에 꽂은 긴 깃털
   feather: (k) => { const g = new THREE.Group(); const m = M(k.c || 0xd8402a); const m2 = M(k.c2 || 0xf4f0e0);
     g.add(mesh(new THREE.SphereGeometry(0.16, 8, 6), m, 0, 0, 0, 0, 0, 0, [0.35, 1.9, 0.6])); g.add(mesh(new THREE.SphereGeometry(0.1, 8, 6), m2, 0, 0.18, -0.02, 0, 0, 0, [0.3, 1.3, 0.5]));
-    g.scale.setScalar(1.6); g.position.set(0.5, 0.85, -0.15); g.rotation.set(-0.6, 0, -0.5); return { bone: 'head', obj: g }; },
+    g.scale.setScalar(2.2); g.position.set(0.5, 0.9, -0.15); g.rotation.set(-0.6, 0, -0.5); return { bone: 'head', obj: g }; },
   // 화살통: 등 뒤에 비스듬히
   quiver: (k) => { const g = new THREE.Group(); const lea = M(k.c || 0x7a4a2a); const shaft = M(0xc8a878); const fl = M(k.c2 || 0xf0f0f0);
     g.add(mesh(new THREE.CylinderGeometry(0.15, 0.13, 0.72, 10), lea)); g.add(mesh(new THREE.TorusGeometry(0.15, 0.03, 6, 14), M(0xd8b060, { metalness: 0.6 }), 0, 0.3, 0, Math.PI / 2));
