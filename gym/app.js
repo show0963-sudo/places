@@ -157,6 +157,38 @@ function suggestKg(e){ const pg=e.w ? pgNow(e.k) : null; if(pg){ const low=isDel
   if(hit && fl.length && fl.includes(3)) return kg; // 다 했지만 힘들었으면 한 번 더 같은 무게
   if(hit && fl.length>=2 && fl.every(v => v===1)) return +(kg + st*2).toFixed(1); // 다 쉬웠으면 두 칸
   return hit ? +(kg + st).toFixed(1) : kg; }
+/* ---------- 가진 덤벨·케틀벨 무게: gym.wkit {db:[kg], kb:[kg]}. 고르면 추천 무게·세트 +/−가 가진 무게로만 움직여요(집에서 2.5kg 단위가 없을 때) ---------- */
+const WK_DB=new Set('goblet dbbench dbrow dbpress lateral curl triext bulgarian'.split(' ')), WK_KB=new Set(['kbswing']);
+const WK_DBO=[1,2,3,4,5,6,7,8,9,10,12,12.5,14,15,16,17.5,18,20,22.5,24,25,27.5,30,32.5,35,40], WK_KBO=[4,6,8,10,12,14,16,20,24,28,32];
+function wkGet(){ const w=LS.get('wkit',{})||{}; return {db:(w.db||[]).map(Number).filter(x => x>0).sort((a,b) => a-b), kb:(w.kb||[]).map(Number).filter(x => x>0).sort((a,b) => a-b)}; }
+function wkList(k){ const w=wkGet(); if(WK_KB.has(k)) return w.kb; if(WK_DB.has(k)) return w.db.length ? w.db : (k==='goblet' ? w.kb : []); return []; }
+function wkSnap(k, kg, dir){ const L=wkList(k); if(!L.length) return null; kg=+kg||0;
+  if(dir>0){ const u=L.find(x => x>kg+1e-6); return u==null ? L[L.length-1] : u; }
+  if(dir<0){ const d=L.filter(x => x<kg-1e-6); return d.length ? d[d.length-1] : L[0]; }
+  return L.reduce((b,x) => Math.abs(x-kg)<Math.abs(b-kg)-1e-6 ? x : b, L[0]); }
+window.wkSnap=wkSnap; window.__wk={snap:wkSnap, sk:e => suggestKg(e), step:(i,j,d) => stepKg(i,j,d), start:p => startSession(p), S, EXK};
+const _suggestKg0=suggestKg;
+suggestKg=function(e){ const v=_suggestKg0(e); if(!e || !(+v>0)) return v; const sn=wkSnap(e.k, +v, 0); return sn==null ? v : sn; };
+function wkSummary(){ const w=wkGet(), f=a => a.length>4 ? `${a[0]}~${a[a.length-1]}kg ${a.length}개` : a.map(x => x+'kg').join('·');
+  return [w.db.length?`덤벨 ${f(w.db)}`:'', w.kb.length?`케틀벨 ${f(w.kb)}`:''].filter(Boolean).join(' · '); }
+function wkSheet(){ const draw=sh => { const w=wkGet(), on=(t,x) => w[t].some(y => Math.abs(y-x)<1e-6);
+    const extra=t => w[t].filter(x => !(t==='db'?WK_DBO:WK_KBO).some(y => Math.abs(y-x)<1e-6));
+    const chips=(t,O) => [...O, ...extra(t)].sort((a,b) => a-b).map(x => `<button class="chip ${on(t,x)?'on':''}" data-wk="${t}|${x}">${x}</button>`).join('');
+    const ks=[...WK_DB, ...WK_KB].filter(k => EXK[k] && tierOK(EXK[k]) && wkList(k).length);
+    $('#wkBody',sh).innerHTML=`<h3>덤벨 <small class="muted">(한 개 무게, kg)</small></h3><div class="chips wk-chips">${chips('db',WK_DBO)}</div>
+      <div class="row wk-adj"><span class="small muted">조절식이면</span><input type="number" id="wkMin" placeholder="최소" min="1" max="60" step="0.5" aria-label="최소 kg"><span class="small">~</span><input type="number" id="wkMax" placeholder="최대" min="1" max="60" step="0.5" aria-label="최대 kg"><select id="wkStep" aria-label="간격"><option value="1">1kg씩</option><option value="2">2kg씩</option><option value="2.5" selected>2.5kg씩</option><option value="5">5kg씩</option></select><button class="btn sm" id="wkFill">채우기</button></div>
+      <h3>케틀벨 <small class="muted">(kg)</small></h3><div class="chips wk-chips">${chips('kb',WK_KBO)}</div>
+      <p class="small ${ks.length?'':'muted'}" style="margin:12px 0 0">${ks.length?`맞춰지는 동작: ${ks.map(k => esc(EXK[k].n)).join(', ')}`:'아직 고른 무게가 없어요. 고르지 않으면 지금처럼 2.5kg 단위로 추천해요.'}</p>`;
+    $('#wkFill',sh).onclick = () => { const a=+$('#wkMin',sh).value, b=+$('#wkMax',sh).value, st=+$('#wkStep',sh).value||2.5; if(!(a>0&&b>=a&&b<=80)) return toast('최소·최대 무게를 넣어 주세요');
+      const W=LS.get('wkit',{})||{}, L=new Set((W.db||[]).map(Number)); for(let x=a;x<=b+1e-6;x+=st) L.add(+x.toFixed(1)); W.db=[...L].sort((p,q) => p-q).slice(0,40); LS.set('wkit',W); draw(sh); toast(`덤벨 ${a}~${b}kg을 넣었어요`); }; };
+  openSheet(`<h2>가진 덤벨·케틀벨 무게</h2><p class="sub">고른 무게만 추천하고, 세트의 무게 +/− 단추도 가진 무게 사이로만 움직여요. 이 기기에만 저장해요.</p><div id="wkBody"></div>
+    <div class="foot"><button class="btn" id="wkClr">모두 지우기</button><button class="btn primary" id="wkOk">확인</button></div>`, sh => { draw(sh);
+    sh.addEventListener('click', ev => { const b=ev.target.closest('[data-wk]'); if(!b) return; const [t,x]=b.dataset.wk.split('|'), v=+x, W=LS.get('wkit',{})||{}, L=(W[t]||[]).map(Number);
+      const i=L.findIndex(y => Math.abs(y-v)<1e-6); if(i>=0) L.splice(i,1); else L.push(v); W[t]=L.sort((p,q) => p-q); LS.set('wkit',W); draw(sh); });
+    $('#wkClr',sh).onclick = () => { LS.set('wkit',{}); draw(sh); };
+    $('#wkOk',sh).onclick = () => { closeSheet(); render(); }; }); }
+window.wkSheet=wkSheet;
+document.addEventListener('click', ev => { if(ev.target.closest('[data-wkset]')) wkSheet(); });
 /* 가볍게 하는 주(디로드): gym.deload {k: 끝나는 날} */
 const isDeload = k => { const d=LS.get('deload',{})[k]; return !!d && d>=today(); };
 const bw = () => +settings.weight || 65;
@@ -576,7 +608,8 @@ function prBurst(msg){ const d=document.createElement('div'); d.className='pr-bu
 function bestE1(k, excludeId){ let b=0; S.logs.forEach(l => { if(l.id===excludeId) return; l.items.forEach(it => { if(it.k===k) it.sets.forEach(s => { if(+s.kg>0) b=Math.max(b, e1rm(+s.kg, +s.reps)); }); }); }); return b; }
 
 /* ---------- 자세 도우미: 오늘 운동을 한 흐름으로 (시범+카메라 → 저절로 저장 → 쉬는 시간 → 다음 세트·동작 → 종목 연습 → 기록) ---------- */
-function stepKg(i, j, d){ const it=S.session.items[i], x=it.sets[j], kg=+x.kg||0, st=kg<10?1:2.5, nv=Math.max(0, +(kg+d*st).toFixed(1));
+function stepKg(i, j, d){ const it=S.session.items[i], x=it.sets[j], kg=+x.kg||0, st=kg<10?1:2.5, sn=wkSnap(it.k, kg, d), nv=sn!=null ? sn : Math.max(0, +(kg+d*st).toFixed(1));
+  if(sn!=null && Math.abs(sn-kg)<1e-6) toast(d>0?'가진 무게 중 가장 무거워요':'가진 무게 중 가장 가벼워요');
   it.sets.forEach((y,jj) => { if(jj>=j && !y.done) y.kg=nv; }); saveSession(); }
 function nextStep(){ const s=S.session; if(!s) return null; for(let i=0;i<s.items.length;i++){ const j=s.items[i].sets.findIndex(x => !x.done); if(j<0) continue;
     const g=ssGroup(i); if(g.length>1){ const dn=k => s.items[k].sets.filter(x => x.done).length, pend=g.filter(k => s.items[k].sets.some(x => !x.done)); const b=pend.reduce((a,k) => dn(k)<dn(a)?k:a, pend[0]); return {i:b, j:s.items[b].sets.findIndex(x => !x.done)}; }
@@ -886,15 +919,18 @@ function roomCard(){
   if(!z) return `<div class="card pc-set"><h2>내 운동방 ${tip('3D 스튜디오의 운동방 규모와 같은 단계예요. 기구를 더 들이면 여기서 바꾸면 운동이 그 기구에 맞게 바뀌어요.')}</h2>
       <p class="sub" style="margin-top:0">${esc(tierName())}: ${esc(D.TIERS[settings.tier].has)}</p>
       <p class="small muted" style="margin:0 0 12px">스튜디오에서 내 방 바닥에 '운동방' 구역을 칠하면, 놓은 기구로 동작이 맞춰지고 거울을 놓으면 자세 거울이 켜져요.</p>
-      <div class="row"><button class="btn sm" id="setupBtn">${ico('dumbbell')}기구·목표 바꾸기</button>${decoBtn}</div></div>`;
+      ${wkLine()}<div class="row"><button class="btn sm" id="setupBtn">${ico('dumbbell')}기구·목표 바꾸기</button>${wkBtn()}${decoBtn}</div></div>`;
   const all=NH.kinds('gym', true), here=NH.kinds('gym'), names=[...new Set(all)].filter(k => KIND_KO[k] && k!=='gfloor' && k!=='gtab');
   const off = zt!==null && zt!==settings.tier;
   return `<div class="card"><div class="spread"><h2>내 운동 구역 ${tip('누크 OS 스튜디오에서 칠한 구역이에요. 실제 방은 "있음"이거나 도착·설치한 가구만 기능을 켜고, 주문 전 계획은 흐리게 보여요.')}</h2><span class="tag">${esc(z.room.name||'내 방')}${z.room.kind==='virtual'?' · 드림룸':''}</span></div>
       <div class="kit">${names.map(k => `<span class="tag ${here.includes(k)?'acc':'plan'}">${esc(KIND_KO[k])}</span>`).join('') || '<span class="muted small">아직 놓은 기구가 없어요</span>'}</div>
       <p class="small" style="margin:10px 0 0">${hasMirror()?`${ico('check')} 거울이 있어 동작 시범에서 <b>자세 거울</b>을 쓸 수 있어요.`:'<span class="muted">벽 거울을 놓으면 동작 시범에서 자세 거울이 켜져요.</span>'}</p>
       ${off?`<p class="small" style="margin:6px 0 0">구역 기구로는 <b>${esc(D.TIERS[zt].name)}</b> 동작까지 할 수 있어요. 지금 설정은 ${esc(tierName())}이에요.</p>`:''}
-      <div class="row" style="margin-top:12px">${off?`<button class="btn sm primary" id="zoneTierBtn" data-tier="${zt}">${ico('check')}구역 기구에 맞추기</button>`:''}<button class="btn sm" id="setupBtn">${ico('dumbbell')}기구·목표 바꾸기</button>${decoBtn}</div></div>`;
+      <div class="row" style="margin-top:12px">${off?`<button class="btn sm primary" id="zoneTierBtn" data-tier="${zt}">${ico('check')}구역 기구에 맞추기</button>`:''}<button class="btn sm" id="setupBtn">${ico('dumbbell')}기구·목표 바꾸기</button>${wkBtn()}${decoBtn}</div>${wkLine()}</div>`;
 }
+const wkUse = () => settings.tier>=1 || [...WK_DB, ...WK_KB].some(k => EXK[k] && tierOK(EXK[k]));
+const wkBtn = () => wkUse() ? `<button class="btn sm" data-wkset data-tip="집에 있는 덤벨·케틀벨 무게만 추천해요">⚖️ 가진 무게</button>` : '';
+const wkLine = () => { const t=wkUse() ? wkSummary() : ''; return t ? `<p class="small muted wk-line">⚖️ 가진 무게: ${esc(t)}</p>` : ''; };
 function bindRoomCard(v){
   const b=$('#zoneTierBtn',v); if(b) b.onclick = () => { settings.tier=+b.dataset.tier; LS.set('settings', settings); toast(`기구를 '${tierName()}'으로 맞췄어요`); render(); };
 }
