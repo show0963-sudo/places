@@ -595,6 +595,8 @@ h3{font-size:17px;margin:30px 4px 12px}
       {g:'metronome', t:'주사위 음표 3번 완벽으로 누르기', m:st('metrorun.v1', 'diceNotes'), n:3},
       {g:'workshop', t:'용접 토치의 십자 불꽃 2번 비키기', m:st('workshop.v1', 'torchDodge'), n:2},
       {g:'one-stroke', t:'정리 속도 신기록 1번 세우기', m:st('onestroke.v1', 'speedUps'), n:1},
+      {g:'starshard', t:'흡혈 사슬 2번 끊기', m:st('starshard.save.v1', 'leechBreak'), n:2},
+      {g:'string-echo', t:'셋잇단 반딧불의 음표 세 발 2번 다 피하기', m:st('stringecho.v1', 'tripDodge'), n:2},
       {g:'string-echo', t:'서스테인 페달 1번 밟기', m:st('stringecho.v1', 'pedals'), n:1},
       {g:'one-stroke', t:'정리했던 방의 최고 기록 1번 줄이기', m:st('onestroke.v1', 'pbCuts'), n:1},
       {g:'metronome', t:'기울어진 무대를 켜고 곡 1개 완주하기', m:st('metrorun.v1', 'tiltPasses'), n:1},
@@ -904,6 +906,8 @@ h3{font-size:17px;margin:30px 4px 12px}
       {g:'metronome', t:'주사위 음표 12번 완벽으로 누르기', m:st('metrorun.v1', 'diceNotes'), n:12},
       {g:'workshop', t:'용접 토치 5대 부수기', m:st('workshop.v1', 'torches'), n:5},
       {g:'one-stroke', t:'정리 속도 신기록 3번 세우기', m:st('onestroke.v1', 'speedUps'), n:3},
+      {g:'starshard', t:'흡혈 사슬 해골 6마리 쓰러뜨리기', m:st('starshard.save.v1', 'leechers'), n:6},
+      {g:'string-echo', t:'셋잇단 반딧불 6마리 쓰러뜨리기', m:st('stringecho.v1', 'trips'), n:6},
       {g:'string-echo', t:'페달 메아리 활질로 적 25번 때리기', m:st('stringecho.v1', 'susHits'), n:25},
       {g:'one-stroke', t:'방 최고 기록 5번 줄이기', m:st('onestroke.v1', 'pbCuts'), n:5},
       {g:'metronome', t:'기울어진 무대를 켜고 곡 4개 완주하기', m:st('metrorun.v1', 'tiltPasses'), n:4},
@@ -1077,6 +1081,8 @@ h3{font-size:17px;margin:30px 4px 12px}
   (function(){
     const box = document.getElementById('news'); if(!box) return;
     const NEWS = [
+      {id:421, g:'string-echo', ic:'✨', t:'새 적: 셋잇단 반딧불', d:'크게 반짝인 뒤 음표 세 발을 부채꼴로 쏴요. 물러서거나 뛰어 피하고, 반짝일 때 E현 화살로 먼저 떨어뜨려요'},
+      {id:420, g:'starshard', ic:'🩸', t:'새 적: 흡혈 사슬 해골', d:'붉은 원을 그린 뒤 빨간 사슬을 이어 3초 동안 체력을 빨아 자기를 고쳐요. 구르거나 멀리 달아나면 끊겨요'},
       {id:419, g:'workshop', ic:'🔥', t:'새 적: 용접 토치', d:'가까우면 십자 모양을 그리고 다음 턴 가로·세로 2칸에 불꽃을 뿜어요. 대각선 칸으로 비키면 안전해요'},
       {id:418, g:'one-stroke', ic:'🏎️', t:'새 기록: 정리 속도계', d:'15칸 넘는 방을 1초에 몇 칸 정리했는지 최고 기록을 남겨요. 신기록 3번마다 힌트 +1'},
       {id:417, g:'metronome', ic:'🎲', t:'새 음표: 주사위 음표', d:'완벽으로 누르면 주사위를 굴려 점수 +200, 체력 +5, 콤보 +3 중 하나를 받아요. 6이 나오면 +1000'},
