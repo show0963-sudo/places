@@ -873,3 +873,6 @@ body.fw-open #nook-rail,body.fw-open #nook-handle,body.fw-open #nook-scrim{displ
 .rd-tip{margin:2px 0 6px;color:var(--txt-2)}.rd-hint{margin:0 0 8px}
 .rd-wk{display:flex;gap:4px}.rd-wk i{flex:1;height:8px;border-radius:4px;background:var(--line);position:relative;margin-bottom:12px}.rd-wk i.rd-ok{background:var(--ok)}.rd-wk i.rd-mid{background:var(--accent)}.rd-wk i.rd-warn{background:var(--warn)}.rd-wk i.rd-high{background:var(--danger)}
 .rd-wk u{position:absolute;top:10px;left:0;right:0;text-align:center;font-size:9px;text-decoration:none;color:var(--txt-2)}
+
+.bc-row{display:flex;gap:10px;padding:10px 0;border-top:1px solid var(--line)}.bc-row:first-of-type{border-top:0}.bc-row>i{width:8px;height:8px;border-radius:50%;margin-top:6px;flex-shrink:0;background:var(--warn)}.bc-row.bc-2>i{background:var(--danger)}
+.bc-row b{display:block;font-size:14px}.bc-row small{display:block;color:var(--txt-2);margin-top:2px}.bc-fix{display:flex;flex-wrap:wrap;gap:6px;margin-top:6px}
