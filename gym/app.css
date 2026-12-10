@@ -974,3 +974,5 @@ button.pg-tag.due{display:block;margin-top:4px;border:0;cursor:pointer;backgroun
 .fc-r i{font-style:normal;text-align:center;font-size:11px;color:var(--txt-3)}.fc-r.up i,.fc-r.up b{color:#248A3D}.fc-r.dn i{color:#C93400}
 
 .eta{margin-top:10px;display:grid;gap:6px}.eta .progress{height:6px}.eta small{font-size:12px;color:var(--txt-2)}.eta b{color:var(--txt-1)}
+
+.lf-lines{display:grid;gap:4px;margin-top:10px}.lf-lines p{margin:0;font-size:14px}.lf-ms{margin-top:12px}.lf-ms .progress{height:6px}
