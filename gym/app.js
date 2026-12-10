@@ -742,18 +742,28 @@ function setFeel(i, j, v){ const it=S.session&&S.session.items[i]; if(!it) retur
   if(tmr.id!=null && tmr.rpe && tmr.rpe.i===i && tmr.rpe.j===j && settings.restAuto!==false){ const fr=q => q===3?30:q===1?-15:0, dd=fr(v)-fr(was); if(dd){ tmr.end+=dd*1000; tmr.total=Math.max(15, tmr.total+dd); tmr.label=dd>0?'쉬는 시간 · 힘들었으니 +30초':tmr.label; msg+=dd>0?' · 쉬는 시간 +30초':''; } }
   saveSession(); LS.set('feel', LS.get('feel',0)+(was?0:1)); toast(msg); drawTimer(); S.session && S.tab==='today' && renderToday(); }
 function stopTimer(){ clearInterval(tmr.id); tmr.id=null; $('#timer').hidden=true; }
-function tick(){ tmr.left=Math.max(0, Math.round((tmr.end-Date.now())/1000)); if(tmr.left<=0){ beep(); navigator.vibrate && navigator.vibrate([200,100,200]); const f=tmr.onEnd; stopTimer(); if(f) f(); else toast('쉬는 시간이 끝났어요. 다음 세트 해요'); return; } drawTimer(); }
+/* ---------- 쉬는 시간 끝 알림: 10초 남으면 다음 세트를 음성으로(gym.voice 끄면 조용히)·짧은 진동, 3·2·1초는 짧은 똑딱 소리. gym.restCue '0'이면 모두 끔 */
+function cueBeep(f=660, d=.09){ try{ actx=actx||new (window.AudioContext||window.webkitAudioContext)(); const o=actx.createOscillator(), g=actx.createGain(), t=actx.currentTime; o.frequency.value=f; g.gain.setValueAtTime(.0001,t); g.gain.exponentialRampToValueAtTime(.22,t+.01); g.gain.exponentialRampToValueAtTime(.0001,t+d); o.connect(g).connect(actx.destination); o.start(t); o.stop(t+d+.02); }catch(e){} }
+function restCueText(){ const nx=tmr.next, it=nx&&S.session&&S.session.items[nx.i], e=it&&EXK[it.k], x=it&&it.sets[nx.j]; if(!e||!x) return '10초 남았어요. 준비해요';
+  const u=e.u==='sec'?'초':e.u==='min'?'분':'회'; return `10초 뒤 ${e.n}${x.kg?` ${x.kg}킬로`:''}${x.reps?` ${x.reps}${u}`:''}`; }
+function restCue(){ if(LS.get('restCue','1')==='0' || tmr.total<20) return; const L=tmr.left; tmr.cued=tmr.cued||{};
+  if(L>10){ tmr.cued={}; return; }
+  if(L===10 && !tmr.cued[10]){ tmr.cued[10]=1; navigator.vibrate && navigator.vibrate(80); if(!tmr.doing) ivSay(restCueText()); else cueBeep(520,.12); LS.set('restCueN', (LS.get('restCueN',0)||0)+1); }
+  if(L>=1 && L<=3 && !tmr.cued[L]){ tmr.cued[L]=1; cueBeep(L===1?880:660); } }
+window.restCueText=restCueText;
+function tick(){ tmr.left=Math.max(0, Math.round((tmr.end-Date.now())/1000)); try{ restCue(); }catch(e){} if(tmr.left<=0){ beep(); navigator.vibrate && navigator.vibrate([200,100,200]); const f=tmr.onEnd; stopTimer(); if(f) f(); else toast('쉬는 시간이 끝났어요. 다음 세트 해요'); return; } drawTimer(); }
 function drawTimer(){ const t=$('#timer'), k=tmr.left/tmr.total, C=2*Math.PI*22; t.hidden=false; t.classList.toggle('big', !!(tmr.next||tmr.onEnd));
   const nx=tmr.next, nit=nx&&S.session&&S.session.items[nx.i], ne=nit&&EXK[nit.k], ns=nit&&nit.sets[nx.j];
   t.innerHTML = `<svg viewBox="0 0 52 52" class="ring" aria-hidden="true"><circle cx="26" cy="26" r="22"/><circle cx="26" cy="26" r="22" class="on" style="stroke-dasharray:${C};stroke-dashoffset:${C*(1-k)}"/></svg>
     <div class="tm"><small>${esc(tmr.label)}</small><b>${Math.floor(tmr.left/60)}:${pad(tmr.left%60)}</b></div>
-    <button class="btn sm" data-t="-15">-15초</button><button class="btn sm" data-t="15">+15초</button><button class="btn sm primary" data-t="0">${tmr.doing?'끝냈어요':tmr.onEnd?'바로 시작':'건너뛰기'}</button>
+    <button class="btn sm ghost rc-tg" data-rcue aria-pressed="${LS.get('restCue','1')!=='0'}" title="10초 전 음성·3초 똑딱 알림">${LS.get('restCue','1')!=='0'?'🔔':'🔕'}</button><button class="btn sm" data-t="-15">-15초</button><button class="btn sm" data-t="15">+15초</button><button class="btn sm primary" data-t="0">${tmr.doing?'끝냈어요':tmr.onEnd?'바로 시작':'건너뛰기'}</button>
     ${ne?`<div class="tnext"><small>다음</small><b>${esc(ne.n)}</b><span>${nx.j+1}/${nit.sets.length}세트 · ${ns.reps}${ne.u==='sec'?'초':ne.u==='min'?'분':'회'}</span>${ne.w?`<span class="kgs"><button data-nkg="-1" aria-label="무게 줄이기">−</button><b>${ns.kg||0}kg</b><button data-nkg="1" aria-label="무게 늘리기">+</button></span>`:''}${S.session&&S.session.guided?'<button class="btn sm ghost" data-t="pause">멈추기</button>':''}</div>`:tmr.onEnd&&!tmr.doing?`<div class="tnext"><small>다음</small><b>${S.session&&(S.session.sports||[]).some(x => !x.done)?'종목 카메라 연습':'운동 마무리·기록 저장'}</b><button class="btn sm ghost" data-t="pause">멈추기</button></div>`:''}`;
   const rp=tmr.rpe, rit=rp&&S.session&&S.session.items[rp.i], rx0=rit&&rit.sets[rp.j];
   if(rx0){ const d=document.createElement('div'); d.className='tfeel'; d.innerHTML=`<small>${rp.j+1}세트 느낌</small>${[[1,'쉬움'],[2,'딱 좋음'],[3,'힘듦']].map(([v,n]) => `<button class="chip ${rx0.rpe===v?'on':''}" data-feel="${v}">${n}</button>`).join('')}`; t.appendChild(d);
     $$('[data-feel]',d).forEach(b => b.onclick = () => setFeel(rp.i, rp.j, +b.dataset.feel)); }
   $$('[data-nkg]',t).forEach(b => b.onclick = () => { stepKg(nx.i, nx.j, +b.dataset.nkg); drawTimer(); });
-  $$('[data-t]',t).forEach(b => b.onclick = () => { if(b.dataset.t==='pause') return pauseGuide(); const d=+b.dataset.t; if(!d){ const f=tmr.onEnd; stopTimer(); return f&&f(); } tmr.end+=d*1000; tmr.total=Math.max(tmr.total, Math.round((tmr.end-Date.now())/1000)); tick(); }); }
+  $$('[data-t]',t).forEach(b => b.onclick = () => { if(b.dataset.t==='pause') return pauseGuide(); const d=+b.dataset.t; if(!d){ const f=tmr.onEnd; stopTimer(); return f&&f(); } tmr.end+=d*1000; tmr.total=Math.max(tmr.total, Math.round((tmr.end-Date.now())/1000)); tick(); });
+  $$('[data-rcue]',t).forEach(b => b.onclick = () => { const on=LS.get('restCue','1')==='0'; LS.set('restCue', on?'1':'0'); toast(on?'10초 전 알림을 켰어요':'10초 전 알림을 껐어요'); drawTimer(); }); }
 
 /* ---------- 동작 ---------- */
 /* ---------- 동작 탐험: 내 기구로 되는 동작 중 해 본 것·안 해 본 것 ---------- */
