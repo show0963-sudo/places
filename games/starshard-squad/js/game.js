@@ -544,7 +544,7 @@ function addFoeProps(ch, d){
   ward.position.y = 1; ward.visible = false; ch.obj.add(ward); o.ward = ward;
   return o;
 }
-const FOE_INTRO = { boomer: '🪃 부메랑 해골: 파란 띠를 따라 부메랑을 던져요. 부메랑은 갔다가 해골에게 되돌아오니 두 번 피해요. 별빛 거울로 되돌리면 던진 해골이 맞아요', drummer: '🥁 북 치는 해골: 뒤에 숨어 빨간 원을 그리며 북을 쳐요. 원 안 해골들이 3.5초 동안 빨라지고 공격도 잦아져요. 북을 치기 전에 먼저 쓰러뜨려요', webber: '🕸️ 거미줄 해골: 보라 원이 내 발밑에 깔리면 그물이 떨어져요. 원 밖으로 비키면 피하고, 걸리면 끈적한 거미줄 위에서 발이 느려져요. 거미줄 위에서 구르면 찢어져요', charger: '🐂 돌진 뿔 해골: 주황 띠가 길게 깔리면 그 줄을 따라 힘껏 돌진해요. 옆으로 비키거나 구르면 피하고, 바위나 벽 앞으로 유인하면 쿵 부딪혀 오래 어지러워해요', seer: '☄️ 별똥 점성 해골: 지팡이를 들면 별똥 네 개가 차례로 내가 있던 자리에 떨어져요. 노란 원이 보이면 멈추지 말고 계속 움직여요. 주문 중에 쓰러뜨리면 끊겨요', hooker: '🪝 갈고리 해골: 청록 띠가 보이면 갈고리를 던져 끌어당겨요. 띠 밖으로 비키거나 구르면 피해요. 던진 뒤엔 잠깐 빈틈이 생겨요', spinner: '🌀 팽이 도끼 해골: 분홍 원이 보이면 도끼를 휘두르며 빙글빙글 쫓아와요. 멀리 피했다가, 돌다 지쳐 어지러울 때 때려요', digger: '⛏️ 굴착 해골: 땅속으로 파고들어 발밑에서 솟구쳐요. 흙이 들썩이는 갈색 원이 보이면 비켜요. 솟아오른 뒤가 기회예요', bomber: '💣 폭탄 해골: 가까이 오면 심지에 불을 붙여요. 붉은 원 밖으로 굴러요. 무리 속에서 쓰러뜨리면 동료를 날려요', priest: '🏮 등불 사제 해골: 주변 해골을 고치고 초록 보호막을 씌워요. 먼저 쓰러뜨려요' };
+const FOE_INTRO = { miner: '💣 지뢰 해골: 멀찍이 돌며 발밑에 뼈 지뢰를 깔아요. 지뢰를 밟으면 빨간 원이 생기니 0.5초 안에 빠져나가요. 해골을 먼저 쓰러뜨리면 지뢰가 더 늘지 않아요', boomer: '🪃 부메랑 해골: 파란 띠를 따라 부메랑을 던져요. 부메랑은 갔다가 해골에게 되돌아오니 두 번 피해요. 별빛 거울로 되돌리면 던진 해골이 맞아요', drummer: '🥁 북 치는 해골: 뒤에 숨어 빨간 원을 그리며 북을 쳐요. 원 안 해골들이 3.5초 동안 빨라지고 공격도 잦아져요. 북을 치기 전에 먼저 쓰러뜨려요', webber: '🕸️ 거미줄 해골: 보라 원이 내 발밑에 깔리면 그물이 떨어져요. 원 밖으로 비키면 피하고, 걸리면 끈적한 거미줄 위에서 발이 느려져요. 거미줄 위에서 구르면 찢어져요', charger: '🐂 돌진 뿔 해골: 주황 띠가 길게 깔리면 그 줄을 따라 힘껏 돌진해요. 옆으로 비키거나 구르면 피하고, 바위나 벽 앞으로 유인하면 쿵 부딪혀 오래 어지러워해요', seer: '☄️ 별똥 점성 해골: 지팡이를 들면 별똥 네 개가 차례로 내가 있던 자리에 떨어져요. 노란 원이 보이면 멈추지 말고 계속 움직여요. 주문 중에 쓰러뜨리면 끊겨요', hooker: '🪝 갈고리 해골: 청록 띠가 보이면 갈고리를 던져 끌어당겨요. 띠 밖으로 비키거나 구르면 피해요. 던진 뒤엔 잠깐 빈틈이 생겨요', spinner: '🌀 팽이 도끼 해골: 분홍 원이 보이면 도끼를 휘두르며 빙글빙글 쫓아와요. 멀리 피했다가, 돌다 지쳐 어지러울 때 때려요', digger: '⛏️ 굴착 해골: 땅속으로 파고들어 발밑에서 솟구쳐요. 흙이 들썩이는 갈색 원이 보이면 비켜요. 솟아오른 뒤가 기회예요', bomber: '💣 폭탄 해골: 가까이 오면 심지에 불을 붙여요. 붉은 원 밖으로 굴러요. 무리 속에서 쓰러뜨리면 동료를 날려요', priest: '🏮 등불 사제 해골: 주변 해골을 고치고 초록 보호막을 씌워요. 먼저 쓰러뜨려요' };
 const CHARGE_LEN = 12, CHARGE_SPD = 17;
 function firstMeet(type){ if(!FOE_INTRO[type]) return; save.seenFoe = save.seenFoe || {}; if(save.seenFoe[type]) return; save.seenFoe[type] = 1; persist(); later(1.2, () => toast(FOE_INTRO[type])); }
 // 갈고리: 띠 안에 있으면 끌려와 맞아요. 띠 밖이나 구르는 중이면 피해요. 던진 뒤엔 1.2초 빈틈
@@ -566,6 +566,21 @@ function webTexture(){ if(webTex) return webTex; const c = document.createElemen
   for(let i = 0; i < 10; i++){ const a = i / 10 * Math.PI * 2; g.beginPath(); g.moveTo(0, 0); g.lineTo(Math.cos(a) * 124, Math.sin(a) * 124); g.stroke(); }
   for(let r = 22; r < 124; r += 20){ g.beginPath(); for(let i = 0; i <= 10; i++){ const a = i / 10 * Math.PI * 2, rr = r * (i % 2 ? .92 : 1); i ? g.lineTo(Math.cos(a) * rr, Math.sin(a) * rr) : g.moveTo(Math.cos(a) * rr, Math.sin(a) * rr); } g.stroke(); }
   webTex = new THREE.CanvasTexture(c); return webTex; }
+// 지뢰 해골: 멀찍이 맴돌며 발밑에 뼈 지뢰를 깔아요. 밟으면 빨간 원 0.5초 뒤 쾅, 그 사이 빠져나가면 피해요
+const MINE_CD = 3.4, MINE_MAX = 3, MINE_LIFE = 14, MINE_ARM = 0.8, MINE_TRIG = 1.1, MINE_R = 1.9, MINE_WARN = 0.5;
+let mineTex = null;
+function mineTexture(){ if(mineTex) return mineTex; const c = document.createElement('canvas'); c.width = c.height = 128; const g = c.getContext('2d'); g.translate(64, 64);
+  g.fillStyle = '#4A4E5A'; for(let i = 0; i < 8; i++){ const a = i / 8 * Math.PI * 2; g.beginPath(); g.moveTo(Math.cos(a - .18) * 40, Math.sin(a - .18) * 40); g.lineTo(Math.cos(a) * 62, Math.sin(a) * 62); g.lineTo(Math.cos(a + .18) * 40, Math.sin(a + .18) * 40); g.fill(); }
+  g.beginPath(); g.arc(0, 0, 44, 0, Math.PI * 2); g.fill(); g.fillStyle = '#E8E2D4'; g.beginPath(); g.arc(0, -4, 22, 0, Math.PI * 2); g.fill(); g.fillRect(-12, 10, 24, 12);
+  g.fillStyle = '#FF3B30'; g.beginPath(); g.arc(-8, -6, 6, 0, Math.PI * 2); g.arc(8, -6, 6, 0, Math.PI * 2); g.fill(); mineTex = new THREE.CanvasTexture(c); mineTex.colorSpace = THREE.SRGBColorSpace; return mineTex; }
+function dropMine(e){
+  const m = new THREE.Mesh(new THREE.CircleGeometry(0.85, 20).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ map: mineTexture(), transparent: true, opacity: 0.5, depthWrite: false, fog: false }));
+  m.position.set(e.x, 0.06, e.z); E.scene.add(m); hazards.push({ x: e.x, z: e.z, r: MINE_TRIG, t: MINE_LIFE, max: MINE_LIFE, dps: 0, kind: 'mine', team: 'e', mesh: m, tick: 0, arm: MINE_ARM, owner: e, dmg: e.dmg });
+  e.mined = true; e.cd = MINE_CD; e.state = 'cool'; e.t = 0.5; parts.emit(e.x, 0.4, e.z, { n: 8, color: [0x8A8F9C, 0xFF5A3D], speed: 2.5, up: 1.5, life: 0.4 }); sfx.warn();
+}
+function mineBoom(h){ if(!G.run) return; FX.shock(h.x, h.z, MINE_R, 0xFF3B30, { dur: 0.35 }); parts.emit(h.x, 0.6, h.z, { n: 22, color: [0xFF5A3D, 0xFFD23F, 0x4A4E5A], speed: 8, up: 4, life: 0.55 }); sfx.boom(); shake(0.12);
+  if(P.dead) return; if(Math.hypot(P.x - h.x, P.z - h.z) < MINE_R + P.r * 0.3 && !(P.iframe > 0)) hurtPlayer(h.dmg * 1.3, { x: h.x, z: h.z });
+  else { statAdd('mineEscape'); if((save.stats.mineEscape || 0) >= 10) unlock('mine10'); floaters.add(P.x, 2.6, P.z, '지뢰 피했어요!', 'heal'); } }
 function netThrow(e){
   if(P.dead) return; const x = P.x, z = P.z, R = 2.3; sfx.magic(); FX.shock(e.x, e.z, 1.2, 0xB48CFF, { dur: 0.3 });
   for(let i = 1; i <= 8; i++){ const k = i / 8; parts.emit(e.x + (x - e.x) * k, 1.2 + Math.sin(k * Math.PI) * 2, e.z + (z - e.z) * k, { n: 1, color: [0xB48CFF, 0xFFFFFF], speed: 0.4, up: 0, life: 0.5, grav: 0 }); }
@@ -692,6 +707,11 @@ function updateEnemies(dt){
           mvx = Math.sin(toP) * dir + Math.sin(side) * 0.5; mvz = Math.cos(toP) * dir + Math.cos(side) * 0.5; if(Math.random() < dt * 0.3) e.strafe *= -1;
           e.face = lerpAngle(e.face, toP, 1 - Math.pow(0.001, dt)); want = 'Running_C'; wantSpeed = 0.85;
           if(e.cd <= 0 && dp > 2.5 && dp < d.reach){ e.state = 'wind'; e.t = d.wind * (e.elite ? 0.85 : 1); e.aim = toP; e.tg = tele.rect(e.x, e.z, toP, d.reach + 1, 1.1, e.t, { color: 0x3DD6C9 }); flash(e.ch, 0x3DD6C9, 0.6); e.ch.flashT = e.t; sfx.warn(); play(e.ch, '1H_Melee_Attack_Chop', { loop: false, restart: true, speed: 0.5 }); }
+        } else if(d.mine){ // 지뢰: 멀찍이 맴돌다 발밑에 지뢰를 깔아요(최대 3개)
+          const ideal = 6.5, dir = dp > ideal + 1.5 ? 1 : dp < ideal - 2 ? -1 : 0, side = toP + Math.PI / 2 * e.strafe;
+          mvx = Math.sin(toP) * dir + Math.sin(side) * 0.7; mvz = Math.cos(toP) * dir + Math.cos(side) * 0.7; if(Math.random() < dt * 0.4) e.strafe *= -1;
+          e.face = lerpAngle(e.face, toP, 1 - Math.pow(0.001, dt)); want = 'Running_C'; wantSpeed = 0.9;
+          if(e.cd <= 0 && hazards.filter(h => h.kind === 'mine' && h.owner === e && h.t > 0).length < MINE_MAX){ e.state = 'wind'; e.t = d.wind * (e.elite ? 0.85 : 1); e.tg = tele.circle(e.x, e.z, 0.9, e.t, { color: 0xFF3B30, follow: e }); flash(e.ch, 0xFF3B30, 0.5); e.ch.flashT = e.t; }
         } else if(d.web){ // 거미줄: 거리를 두고 맴돌다 보라 원으로 예고하고 내 자리에 그물을 던져요
           const ideal = 7.5, dir = dp > ideal + 1.5 ? 1 : dp < ideal - 2 ? -1 : 0, side = toP + Math.PI / 2 * e.strafe;
           mvx = Math.sin(toP) * dir + Math.sin(side) * 0.5; mvz = Math.cos(toP) * dir + Math.cos(side) * 0.5; if(Math.random() < dt * 0.3) e.strafe *= -1;
@@ -738,6 +758,7 @@ function updateEnemies(dt){
           if(d.bomb){ e.tg = null; bombBlast(e, false); e.selfBoom = true; e.hp = 0; killEnemy(e); break; }
           if(d.star){ e.tg = null; starfall(e); break; }
           if(d.web){ e.tg = null; netThrow(e); break; }
+          if(d.mine){ e.tg = null; dropMine(e); break; }
           if(d.boom){ e.tg = null; e.boomOut = true; e.thrown = true; shoot(e.x, e.z, e.aim, { team: 'e', speed: BOOM_SPD, dmg: e.dmg, r: 0.55, kind: 'dagger', life: 4, boom: true, owner: e, age: 0 }); sfx.warn(); break; }
           if(d.drum){ e.tg = null; e.drummed = true; let n = 0; for(const o of enemies){ if(o === e || o.dead || o.boss || Math.hypot(o.x - e.x, o.z - e.z) > DRUM_R) continue; o.drumT = DRUM_T; n++; parts.emit(o.x, 1.4, o.z, { n: 6, color: [0xFF5A5F, 0xFFD0C8], speed: 2.5, up: 3, life: 0.5 }); }
             FX.shock(e.x, e.z, DRUM_R, 0xFF5A5F, { dur: 0.45 }); FX.shock(e.x, e.z, DRUM_R * 0.5, 0xFFB0A8, { dur: 0.3 }); sfx.boom(); shake(0.08); if(n) floaters.add(e.x, 2.8, e.z, '둥둥!', 'crit'); break; }
@@ -869,6 +890,7 @@ function killEnemy(e){
   if(e.def.charge){ statAdd('chargers'); if(e.state === 'dizzy' && e.crashed){ statAdd('crashKills'); if((save.stats.crashKills || 0) >= 5) unlock('crash5'); } }
   if(e.def.web) statAdd('webbers');
   if(e.def.boom){ statAdd('boomers'); if(!e.thrown){ statAdd('boomQuick'); } }
+  if(e.def.mine){ statAdd('miners'); if((save.stats.miners || 0) >= 12) unlock('miner12'); }
   if(e.def.drum){ statAdd('drummers'); if(!e.drummed){ statAdd('drumQuick'); if((save.stats.drumQuick || 0) >= 5) unlock('drumQuick5'); } }
   if(e.def.star){ statAdd('seers'); if(e.state === 'wind') statAdd('seerBreak'); }
   if(e.def.spin){ statAdd('spinners'); if(e.state === 'dizzy'){ statAdd('spinDizzy'); if((save.stats.spinDizzy || 0) >= 10) unlock('spin10'); } }
@@ -1152,6 +1174,10 @@ function updateHazards(dt){
       const k = 1 - h.t / h.max, r = lerp(h.r0, h.r1, k); h.mesh.scale.setScalar(r); h.mesh.material.opacity = 0.85 * (1 - k * 0.6);
       const d = Math.hypot(P.x - h.x, P.z - h.z);
       if(!h.hitDone && Math.abs(d - r * 0.93) < 0.75 && P.iframe <= 0){ h.hitDone = true; hurtPlayer(h.dmg, h); }
+    } else if(h.kind === 'mine'){
+      if(h.arm > 0){ h.arm -= dt; h.mesh.material.opacity = 0.35; }
+      else if(!h.lit){ const bl = Math.sin(performance.now() / 160) > 0.3; h.mesh.material.opacity = 0.95; h.mesh.material.color.setHex(bl ? 0xFFB0A8 : 0xFFFFFF); if(bl && Math.random() < dt * 6) parts.emit(h.x, 0.25, h.z, { n: 1, color: 0xFF3B30, speed: 0.3, up: 1.2, life: 0.35 });
+        if(!P.dead && Math.hypot(P.x - h.x, P.z - h.z) < h.r + P.r * 0.3){ h.lit = true; h.t = MINE_WARN + 0.05; h.mesh.material.color.setHex(0xFF6A5A); tele.circle(h.x, h.z, MINE_R, MINE_WARN, { color: 0xFF3B30, onDone: () => mineBoom(h) }); sfx.warn(); } }
     } else if(h.kind === 'web'){
       h.mesh.material.opacity = 0.85 * Math.min(1, h.t / 0.5); h.mesh.rotation.y += dt * 0.15;
       if(!P.dead && Math.hypot(P.x - h.x, P.z - h.z) < h.r + P.r * 0.3){
@@ -1816,5 +1842,5 @@ async function boot(){
 G.startRun = startRun; G.dailyDef = dailyDef; G.skipTut = skipTut; G.quitToCamp = quitToCamp; G.enterCamp = enterCamp; G.buildCampHeroes = buildCampHeroes; G.cheer = cheerSelected; G.unlock = unlock; G.statAdd = statAdd; G.input = input;
 G.recompute = () => recompute();
 G.debug = { get info(){ const r = E.renderer.info; return { calls: r.render.calls, tris: r.render.triangles, geos: r.memory.geometries, tex: r.memory.textures }; }, get st(){ return { roomActive, roomCleared, wq: waveQueue.length, waveCd, portal: !!portal, timers: timers.length }; }, get P(){ return P; }, get enemies(){ return enemies; }, get pickups(){ return pickups; }, get arena(){ return arena; }, killAll(){ enemies.forEach(e => { if(!e.boss) killEnemy(e); else e.hp = 0; }); waveQueue = []; }, skip(n){ for(let i = 0; i < n; i++){ G.run.room++; if(G.run.room >= 5){ G.run.room = 0; G.run.island++; } } loadRoom(); }, god(){ P.maxHp = 99999; P.hp = 99999; } };
-window.__G = G; Object.defineProperty(window, '__P', { get: () => P }); window.__dbg = { startDodge, openDice, openAltar, openFork, startTrial, get roomActive(){ return roomActive; }, aimDir, moveVec, loadRoom, damageEnemy, hurtPlayer, spawnEnemy, get enemies(){ return enemies; }, input, openPick, takeBlessing, setLv, get orbiters(){ return orbiters; } };
+window.__G = G; Object.defineProperty(window, '__P', { get: () => P }); window.__dbg = { get hazards(){ return hazards; }, startDodge, openDice, openAltar, openFork, startTrial, get roomActive(){ return roomActive; }, aimDir, moveVec, loadRoom, damageEnemy, hurtPlayer, spawnEnemy, get enemies(){ return enemies; }, input, openPick, takeBlessing, setLv, get orbiters(){ return orbiters; } };
 boot();
