@@ -73,7 +73,7 @@ export function buildWorld(act, maps, art){
     if(act === 9 && water) kind = 'sandriver';
     if((act === 12 || act === 20) && water) kind = 'lava';
     if((act === 10 || act === 16) && edge && (r < 0 || r >= ROWS) && !nodeNear) kind = 'water';
-    if((act === 8 || act === 14 || act === 17 || act === 24) && (water || edge || (dd > CW * 2.3 && !nodeNear && n < 0.62))) kind = 'void';
+    if((act === 8 || act === 14 || act === 17 || act === 24 || act === 35) && (water || edge || (dd > CW * 2.3 && !nodeNear && n < 0.62))) kind = 'void';
     tiles.push({ c, r, x, z, kind, n, dr, dd, edge });
   }
   if(act === 9 && nodes[2]){ // 오아시스: 세 번째 거점 옆 길에서 떨어진 곳에 작은 연못과 야자
@@ -240,7 +240,7 @@ export function buildWorld(act, maps, art){
       const pool = new THREE.Mesh(new THREE.CircleGeometry(1.3, 20), new THREE.MeshBasicMaterial({ color: 0x8ad8ff, transparent: true, opacity: 0.5, depthWrite: false })); pool.rotation.x = -Math.PI / 2; pool.position.set(2.2, 0.05, 1.2); gg.add(pool);
       gg.position.set(spot.x, TOPY, spot.z); g.add(gg); W.glassspire = { pool }; }
   }
-  W.dlh = null; W.lcf = []; W.wil = [];
+  W.dlh = null; W.lcf = []; W.wil = []; W.sund = null;
   if(act === 32){ // 꿈꾸는 등대 섬: 길에서 먼 곳에 줄무늬 등대, 꼭대기 빛이 빙글빙글 돌아요
     const spot = tiles.filter(t => !t.edge && t.c >= 6 && t.c <= COLS - 11 && t.r >= 4 && t.r <= ROWS - 5 && (t.kind === 'grass' || t.kind === 'meadow') && !nodes.some(n => Math.abs(n.c - t.c) + Math.abs(n.r - t.r) <= 1)).sort((a, b) => b.dd - a.dd)[0];
     if(spot){ spot.kind = 'built'; const gg = new THREE.Group(); const wh = new THREE.MeshStandardMaterial({ color: 0xf4eef4, roughness: 0.7, flatShading: true }); const rd = new THREE.MeshStandardMaterial({ color: 0xc86a8a, roughness: 0.7, flatShading: true });
@@ -265,6 +265,16 @@ export function buildWorld(act, maps, art){
       for(let i = 0; i < 12; i++){ const a = i / 12 * Math.PI * 2; const st = new THREE.Mesh(new THREE.BoxGeometry(0.08, 1.2, 0.03), lf); st.position.set(Math.cos(a) * 1.15, 1.7, Math.sin(a) * 0.95); st.rotation.y = -a; gg.add(st); }
       for(let i = 0; i < 10; i++){ const d = new THREE.Mesh(new THREE.SphereGeometry(0.06, 6, 4), new THREE.MeshBasicMaterial({ color: 0xd8ff6a, transparent: true })); const a = i * 0.63; d.position.set(Math.cos(a) * (0.8 + (i % 3) * 0.4), 0.6 + (i % 4) * 0.5, Math.sin(a) * (0.8 + (i % 2) * 0.5)); d.userData = { sp: 1.5 + (i % 3), ph: i }; gg.add(d); W.wil.push(d); }
       gg.position.set(spot.x, TOPY, spot.z); g.add(gg); }
+  }
+  if(act === 35){ // 구름 정원의 시계: 길에서 먼 곳에 커다란 해시계 정원, 그림자가 천천히 돌아요
+    const spot = tiles.filter(t => !t.edge && t.c >= 6 && t.c <= COLS - 11 && t.r >= 4 && t.r <= ROWS - 5 && (t.kind === 'grass' || t.kind === 'meadow') && !nodes.some(n => Math.abs(n.c - t.c) + Math.abs(n.r - t.r) <= 1)).sort((a, b) => b.dd - a.dd)[0];
+    if(spot){ spot.kind = 'built'; const gg = new THREE.Group(); const stn = new THREE.MeshStandardMaterial({ color: 0xf0e4cc, roughness: 0.8, flatShading: true }); const br = new THREE.MeshStandardMaterial({ color: 0xd8a040, metalness: 0.6, roughness: 0.35 });
+      const base = new THREE.Mesh(new THREE.CylinderGeometry(1.5, 1.7, 0.4, 20), stn); base.position.y = 0.2; gg.add(base); const face = new THREE.Mesh(new THREE.CylinderGeometry(1.35, 1.35, 0.06, 24), new THREE.MeshStandardMaterial({ color: 0xfff6e0, roughness: 0.6 })); face.position.y = 0.43; gg.add(face);
+      for(let i = 0; i < 12; i++){ const a = i / 12 * Math.PI * 2; const tk = new THREE.Mesh(new THREE.BoxGeometry(0.08, 0.04, i % 3 ? 0.25 : 0.4), new THREE.MeshBasicMaterial({ color: 0x6a5030 })); tk.position.set(Math.cos(a) * 1.1, 0.47, Math.sin(a) * 1.1); tk.rotation.y = -a + Math.PI / 2; gg.add(tk); }
+      const sh = new THREE.Shape(); sh.moveTo(0, 0); sh.lineTo(1.1, 0); sh.lineTo(0, 1.3); sh.lineTo(0, 0); const gn = new THREE.Mesh(new THREE.ExtrudeGeometry(sh, { depth: 0.1, bevelEnabled: false }), br); gn.position.set(-0.3, 0.46, -0.05); gg.add(gn);
+      const shadow = new THREE.Mesh(new THREE.PlaneGeometry(1.2, 0.16), new THREE.MeshBasicMaterial({ color: 0x2a2040, transparent: true, opacity: 0.45, depthWrite: false })); shadow.geometry.translate(0.6, 0, 0); shadow.rotation.x = -Math.PI / 2; const sg = new THREE.Group(); sg.position.y = 0.47; sg.add(shadow); gg.add(sg);
+      for(const [cx, cz, sc] of [[-1.8, 0.8, 0.6], [1.7, -0.9, 0.5], [0.4, 1.9, 0.55]]){ const c = new THREE.Mesh(new THREE.IcosahedronGeometry(sc, 1), new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.95, emissive: 0xffe8d0, emissiveIntensity: 0.2, flatShading: true })); c.position.set(cx, 0.3, cz); c.scale.y = 0.6; gg.add(c); }
+      gg.position.set(spot.x, TOPY, spot.z); g.add(gg); W.sund = sg; }
   }
   W.obs = null;
   if(act === 31){ // 유성우 천문대: 길에서 먼 곳에 둥근 돔 천문대, 위로 별똥별이 지나가요
@@ -477,7 +487,7 @@ export function buildWorld(act, maps, art){
     const sp = []; for(const t of tiles) if(t.kind === 'water') for(let i = 0; i < 3; i++) sp.push(t.x + (R() - 0.5) * CW * 0.8, -0.1 + TOPY + 0.02, t.z + (R() - 0.5) * CW * 0.8);
     const sg = new THREE.BufferGeometry(); sg.setAttribute('position', new THREE.Float32BufferAttribute(sp, 3)); W.seaPts = new THREE.Points(sg, new THREE.PointsMaterial({ color: 0xe8f0ff, size: 0.07, transparent: true, opacity: 0.8, depthWrite: false })); g.add(W.seaPts);
   }
-  if(act === 8 || act === 14 || act === 17 || act === 24){ // 하늘 정원·구름 위 도서관: 떠 있는 섬 지도 — 땅 칸 아래 바위 뿌리, 아래 구름 바다, 하늘
+  if(act === 8 || act === 14 || act === 17 || act === 24 || act === 35){ // 하늘 정원·구름 위 도서관: 떠 있는 섬 지도 — 땅 칸 아래 바위 뿌리, 아래 구름 바다, 하늘
     const land = tiles.filter(t => t.kind !== 'void'); const geo = new THREE.CylinderGeometry(WS * 0.9, WS * 0.2, 1, 6); geo.translate(0, -0.5, 0);
     const im = new THREE.InstancedMesh(geo, new THREE.MeshStandardMaterial({ color: 0x8a7a6a, roughness: 0.95, flatShading: true }), land.length); const m4 = new THREE.Matrix4(); const qq = new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 1, 0), Math.PI / 6); const col = new THREE.Color();
     land.forEach((t, i) => { const free = tiles.filter(o => o.kind === 'void' && Math.abs(o.c - t.c) <= 1 && Math.abs(o.r - t.r) <= 1).length; m4.compose(new THREE.Vector3(t.x, -0.02, t.z), qq, new THREE.Vector3(1, 0.5 + R() * 0.6 + (free ? 0.9 + R() * 1.2 : 0), 1)); im.setMatrixAt(i, m4); im.setColorAt(i, col.set(R() < 0.5 ? 0x8a7a6a : 0x6e6050)); });
@@ -524,6 +534,7 @@ export function updateWorld(dt, sideW, botFrac = 0){
   if(W.dome){ W.dome.glow.material.opacity = 0.55 + Math.sin(W.t * 1.2) * 0.15; W.dome.fls.forEach((f, i) => { f.scale.setScalar(1 + Math.sin(W.t * 2 + i) * 0.2); }); }
   if(W.dlh) W.dlh.beam.rotation.y = W.t * 0.8;
   for(const f of W.lcf) f.rotation.y = Math.sin(W.t * 3 + f.userData.ph) * 0.4;
+  if(W.sund) W.sund.rotation.y = -W.t * 0.25;
   for(const d of W.wil) d.material.opacity = Math.max(0, Math.sin(W.t * d.userData.sp + d.userData.ph));
   if(W.obs){ W.obs.dome.rotation.y = Math.sin(W.t * 0.3) * 0.8; for(const S2 of W.obs.streaks){ S2.k += 0.012; if(S2.k > 1) S2.k = -0.6 - Math.random(); const k = Math.max(0, S2.k); S2.m.position.set(-3 + k * 6, 5 - k * 2.5, -1.5); S2.m.material.opacity = S2.k < 0 ? 0 : Math.sin(k * Math.PI) * 0.9; } }
   if(W.aurora) for(const R of W.aurora.ribbons){ const pa = R.rb.geometry.attributes.position; for(let i = 0; i < pa.count; i++){ const x = R.base[i * 3]; pa.array[i * 3 + 2] = R.base[i * 3 + 2] + Math.sin(x * 0.8 + W.t * 1.2 + R.ph) * 0.6; pa.array[i * 3 + 1] = R.base[i * 3 + 1] + Math.sin(x * 0.5 + W.t * 0.7 + R.ph) * 0.25; } pa.needsUpdate = true; R.rb.material.opacity = 0.5 + Math.sin(W.t * 0.9 + R.ph) * 0.15; }

@@ -574,6 +574,13 @@ const B = {
     const gems = []; for(let i = 0; i < 3; i++){ const a = Math.PI / 2 + (i - 1) * 0.5; const gm = mesh(new THREE.OctahedronGeometry(0.06), glowM(0xb8f0ff), Math.cos(a) * 1.08, 0.66, Math.sin(a) * 1.08); g.add(gm); gems.push(gm); }
     g.userData.efx = t => { gems.forEach((gm, i) => { gm.position.y = 0.62 + Math.sin(t * 3 + i) * 0.03; }); tails.forEach((tl, i) => { tl.rotation.x = -0.3 + Math.sin(t * 2.2 + i * 1.7) * 0.12; }); }; if(k.big) g.scale.setScalar(1.15); return { bone: 'head', obj: g, glint: true }; },
   // 잠꼬대 모자: 줄무늬가 감긴 길고 늘어진 수면 모자, 끝에 반짝이는 별 방울
+  dialcrown: (k) => { const g = new THREE.Group(); const br = M(k.c || 0xd8b050, { metalness: 0.6, roughness: 0.3 }); const face = M(k.c2 || 0xf4ecd8, { roughness: 0.6 }); const dk = M(0x5a4a2a);
+    g.add(mesh(new THREE.TorusGeometry(0.64, 0.06, 6, 20), br, 0, 0.82, 0, Math.PI / 2)); for(const a of [0.6, 2.2, 3.8, 5.4]) g.add(mesh(new THREE.CylinderGeometry(0.03, 0.03, 0.3, 6), br, Math.sin(a) * 0.5, 0.97, Math.cos(a) * 0.5));
+    const dial = new THREE.Group(); dial.position.y = 1.12; dial.rotation.x = 0.3; g.add(dial); dial.add(mesh(new THREE.CylinderGeometry(0.56, 0.6, 0.08, 24), br, 0, 0, 0)); dial.add(mesh(new THREE.CylinderGeometry(0.5, 0.5, 0.09, 24), face, 0, 0.005, 0));
+    for(let i = 0; i < 12; i++){ const a = i / 12 * Math.PI * 2; const tk = mesh(new THREE.BoxGeometry(i % 3 ? 0.03 : 0.05, 0.02, i % 3 ? 0.1 : 0.16), dk, Math.sin(a) * 0.4, 0.055, Math.cos(a) * 0.4); tk.rotation.y = a; dial.add(tk); }
+    const tri = new THREE.Shape(); tri.moveTo(0, 0); tri.lineTo(0.42, 0); tri.lineTo(0, 0.42); tri.lineTo(0, 0); const gn = new THREE.Mesh(new THREE.ExtrudeGeometry(tri, { depth: 0.04, bevelEnabled: false }), br); gn.position.set(-0.02, 0.04, -0.2); gn.rotation.y = -Math.PI / 2; gn.castShadow = true; dial.add(gn);
+    const sh = mesh(new THREE.BoxGeometry(0.035, 0.012, 0.36), dk, 0, 0.055, 0.18); const shG = new THREE.Group(); shG.add(sh); dial.add(shG);
+    g.userData.efx = t => { shG.rotation.y = -t * 0.6; }; g.scale.setScalar(k.small ? 0.8 : k.big ? 1.1 : 0.92); return { bone: 'head', obj: g, glint: true }; },
   lotushat: (k) => { const g = new THREE.Group(); const lf = M(k.c || 0x4aa88a, { roughness: 0.7 }); lf.side = THREE.DoubleSide; const dk = M(0x2a6a54, { roughness: 0.8 }); const pk = M(k.c2 || 0xffb8d0, { roughness: 0.6 }); pk.side = THREE.DoubleSide;
     g.add(mesh(new THREE.TorusGeometry(0.6, 0.07, 6, 20), dk, 0, 0.72, 0, Math.PI / 2));
     const leaf = new THREE.Group(); leaf.position.y = 0.92; leaf.rotation.x = 0.32; leaf.rotation.z = 0.08; g.add(leaf);
