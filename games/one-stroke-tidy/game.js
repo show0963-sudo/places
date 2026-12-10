@@ -659,6 +659,7 @@ function win(){
     addLong(id);
     addZig(id);
     addThink();
+    addBal(id);
     if(save.fav && save.fav[id]){ save.stats.favReplays = (save.stats.favReplays || 0) + 1; if(save.stats.favReplays >= 10) grant('favReplay10'); unlockedNow.push(`♥ 즐겨찾는 방을 또 정리했어요 (${save.stats.favReplays}번째)`); }
     if(!(cur.wi === 0 && cur.li < 3)){ const tg = targetT(L); save.fast = save.fast || {};
       if(secs <= tg){ if(!save.fast[id]){ save.fast[id] = 1; const n = Object.keys(save.fast).length; save.stats.fastRooms = n; unlockedNow.push(`⚡ 번개 목표 ${tg}초 안에 정리! (${n}번째 배지)`); if(n % 6 === 0){ save.hints++; unlockedNow.push('번개 배지 6개마다 힌트 +1'); } if(n >= 20) grant('bolt20'); } }
@@ -869,6 +870,8 @@ const ACH = [
   {id:'grit1', name:'다시 해 보자', desc:'처음부터 다시를 3번 넘게 누르고도 끝내 방을 정리해요'},
   {id:'seven1', name:'행운의 7초', desc:'정리 시간이 7초, 17초, 27초…처럼 끝자리 7초로 끝나요'},
   {id:'long1', name:'쭉 뻗은 길', desc:'같은 방향으로 5걸음 넘게 쭉 이어 간 길로 방을 정리해요'},
+  {id:'bal1', name:'균형 잡힌 길', desc:'16칸 넘는 방을 왼쪽·오른쪽으로 꺾은 수가 똑같은 길로 정리해요'},
+  {id:'bal8', name:'저울처럼', desc:'균형 잡힌 길로 서로 다른 방 8곳을 정리해요'},
   {id:'think1', name:'숨 고르기', desc:'길 중간에 4초 넘게 멈춰 생각한 뒤, 되돌리기 없이 방을 끝까지 정리해요'},
   {id:'think15', name:'생각하는 손', desc:'숨 고르고 정리를 누적 15판 해요'},
   {id:'zig1', name:'구불구불 길', desc:'6번 넘게 연달아 방향을 꺾는 계단 길로 방을 정리해요'},
@@ -1671,6 +1674,10 @@ const LONG_N = 3, LONG_RUN = 5; // 쭉 뻗은 길: 같은 방향으로 5걸음 �
 function longRun(){ let best = 0, run = 0, pd = null; for(let i = 1; i < path.length; i++){ const [ax, ay] = parse(path[i - 1]), [bx, by] = parse(path[i]); if(Math.abs(bx - ax) + Math.abs(by - ay) !== 1){ run = 0; pd = null; continue; } const d = (bx - ax) + ',' + (by - ay); run = d === pd ? run + 1 : 1; pd = d; if(run > best) best = run; } return best; }
 function addLong(id){ const r = longRun(); if(r < LONG_RUN) return; save.stats.longBest = Math.max(save.stats.longBest || 0, r); save.longRooms = save.longRooms || {}; if(save.longRooms[id]) return; save.longRooms[id] = 1; const n = save.stats.longRooms = Object.keys(save.longRooms).length; grant('long1'); if(n >= 12) grant('long12');
   if(n % LONG_N === 0){ save.hints++; unlockedNow.push(`🛤️ 쭉 뻗은 길! 한 방향으로 ${r}걸음 내달렸어요 · 힌트 +1 (${n}번째 방)`); } else unlockedNow.push(`🛤️ 쭉 뻗은 길! 한 방향으로 ${r}걸음 내달렸어요 (${n}번째 방 · 힌트까지 ${LONG_N - n % LONG_N}방)`); }
+const BAL_MIN = 16, BAL_TURNS = 4, BAL_N = 2; // 균형 잡힌 길: 16칸 넘는 방에서 왼쪽으로 꺾은 수와 오른쪽으로 꺾은 수가 똑같은(각 2번 이상) 길로 정리하면 방마다 처음 한 번. 2방마다 힌트 +1
+function turnLR(){ let l = 0, r = 0, pd = null; for(let i = 1; i < path.length; i++){ const [ax, ay] = parse(path[i - 1]), [bx, by] = parse(path[i]), dx = bx - ax, dy = by - ay; if(Math.abs(dx) + Math.abs(dy) !== 1){ pd = null; continue; } if(pd && (pd[0] !== dx || pd[1] !== dy)){ const c = pd[0] * dy - pd[1] * dx; if(c > 0) r++; else if(c < 0) l++; } pd = [dx, dy]; } return [l, r]; }
+function addBal(id){ if(path.length < BAL_MIN) return; const [l, r] = turnLR(); if(l !== r || l + r < BAL_TURNS) return; save.balRooms = save.balRooms || {}; if(save.balRooms[id]) return; save.balRooms[id] = 1; const n = save.stats.balRooms = Object.keys(save.balRooms).length; grant('bal1'); if(n >= 8) grant('bal8');
+  if(n % BAL_N === 0){ save.hints++; unlockedNow.push(`⚖️ 균형 잡힌 길! 왼쪽 ${l}번·오른쪽 ${r}번 · 힌트 +1 (${n}번째 방)`); } else unlockedNow.push(`⚖️ 균형 잡힌 길! 왼쪽 ${l}번·오른쪽 ${r}번 꺾었어요 (${n}번째 방 · 힌트까지 ${BAL_N - n % BAL_N}방)`); }
 const THINK_GAP = 40, THINK_MIN = 10, THINK_N = 3; // 숨 고르고 정리: 10칸 넘는 방에서 길 중간(3걸음째~끝 3걸음 전)에 4초 넘게 멈췄다가 되돌리기 없이 끝까지 정리한 판. 3판마다 힌트 +1
 function thinkGap(){ const n = path.length; if(n < THINK_MIN) return 0; let best = 0; for(let i = 3; i <= n - 3; i++){ const g = (pathT[i] || 0) - (pathT[i - 1] || 0); if(g > best) best = g; } return best; }
 function addThink(){ if(undos > 0) return; const g = thinkGap(); if(g < THINK_GAP) return; const n = save.stats.thinks = (save.stats.thinks || 0) + 1; save.stats.thinkBest = Math.max(save.stats.thinkBest || 0, g); grant('think1'); if(n >= 15) grant('think15'); const sec = (g / 10).toFixed(1);
