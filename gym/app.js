@@ -214,13 +214,14 @@ function renderToday(){
     ${rpCardHtml()}
     ${bsCardHtml()}
     ${agCardHtml()}
+    ${jpCardHtml()}
     ${chlCardHtml()}
     ${streakCardHtml()}
     ${sportTodayCard()}
     ${linkTodayCard()}
     ${roomCard()}
   </div></div>`;
-  bindRoomCard(v); chlLoad(); bindRoutines(v, plan); $$('[data-mob]',v).forEach(b => b.onclick = () => mobRun(b.dataset.mob)); $$('[data-br]',v).forEach(b => b.onclick = () => brRun(b.dataset.br)); $$('[data-sn]',v).forEach(b => b.onclick = () => snRun(b.dataset.sn)); $$('[data-rp]',v).forEach(b => b.onclick = () => rpRun(b.dataset.rp)); $$('[data-bs]',v).forEach(b => b.onclick = () => bsRun(b.dataset.bs)); $$('[data-ag]',v).forEach(b => b.onclick = () => b.dataset.ag==='react'?rtRun():agRun(b.dataset.ag)); bindChal(v);
+  bindRoomCard(v); chlLoad(); bindRoutines(v, plan); $$('[data-mob]',v).forEach(b => b.onclick = () => mobRun(b.dataset.mob)); $$('[data-br]',v).forEach(b => b.onclick = () => brRun(b.dataset.br)); $$('[data-sn]',v).forEach(b => b.onclick = () => snRun(b.dataset.sn)); $$('[data-rp]',v).forEach(b => b.onclick = () => rpRun(b.dataset.rp)); $$('[data-bs]',v).forEach(b => b.onclick = () => bsRun(b.dataset.bs)); $$('[data-jp]',v).forEach(b => b.onclick = () => jpRun()); $$('[data-ag]',v).forEach(b => b.onclick = () => b.dataset.ag==='react'?rtRun():agRun(b.dataset.ag)); bindChal(v);
   $('#startBtn',v).onclick = () => startSession(plan);
   $('#emomBtn',v) && ($('#emomBtn',v).onclick = openEmom);
   $('#warmBtn',v) && ($('#warmBtn',v).onclick = () => warmUp(plan, () => ($('#goBtn')||$('#startBtn')).click()));
@@ -1825,6 +1826,42 @@ function rtRun(){ if(rtState) return; const el=document.createElement('div'); el
     if(st.ph==='go'){ const ms=Math.round(performance.now()-st.t0); st.res.push(ms); if(st.res.length>=5) return finish(); st.ph='idle'; draw(`${ms}ms`); setTimeout(() => { if(rtState===st && st.ph==='idle') arm(); }, 900); } });
   draw(); }
 window.__ag={st:() => agState, rt:() => rtState};
+/* ---------- 제자리 점프 높이: 폰을 쥐고 뛰면 공중에 뜬 시간(가속도가 0에 가까운 구간 → 착지 충격)으로 높이 = g·t²/8. gym.jump {best, hist[{d,cm,n}]} ---------- */
+function jpDetector(){ const st={ph:'ground', t0:0, lowN:0, last:-1e9};
+  st.feed=(x,y,z,t) => { const m=Math.sqrt(x*x+y*y+z*z);
+    if(st.ph==='ground'){ if(m<3.2 && t-st.last>700){ st.lowN++; if(st.lowN>=2){ st.ph='air'; st.t0=t-16; } } else st.lowN=0; return null; }
+    if(st.ph==='air'){ if(t-st.t0>1100){ st.ph='ground'; st.lowN=0; return {err:'long'}; } if(m>14){ const ft=(t-st.t0)/1000; st.ph='ground'; st.lowN=0; st.last=t; if(ft<.16) return null; if(ft>.95) return {err:'long'}; return {ft, cm:Math.round(9.81*ft*ft/8*1000)/10}; } }
+    return null; };
+  return st; }
+const jpLevel = cm => { const f=settings.sex==='f', a=[[f?20:28,'처음 단계'],[f?28:38,'보통'],[f?36:48,'좋아요'],[f?45:58,'아주 좋아요']]; let w='더 키워요'; for(const [v,n] of a) if(cm>=v) w=n; return w; };
+function jpCardHtml(){ const g=LS.get('jump',{best:0,hist:[]}), h=g.hist||[], last=h[0], first=h[h.length-1];
+  return `<div class="card jp-card"><h2>제자리 점프 높이 ${tip('폰을 두 손으로 가슴 앞에 꼭 쥐고 제자리에서 위로 뛰어요. 공중에 떠 있는 시간을 움직임 센서로 재서 높이를 계산해요(무릎을 굽힌 채 착지하면 실제보다 높게 나와요. 발끝으로 똑바로 착지하세요). 5번까지 뛰고 가장 높은 기록을 남겨요. 미끄럽지 않은 곳에서 하세요.')}</h2>
+    <p class="sub" style="margin:-4px 0 10px">${g.best?`최고 ${g.best}cm · ${jpLevel(g.best)}${last&&h.length>1?` · 처음 ${first.cm}cm → 지난번 ${last.cm}cm`:''}`:'하체 순발력을 폰 하나로 재요'}</p>
+    <button class="btn" data-jp>⤒ 점프 재기</button></div>`; }
+let jpState=null;
+function jpRun(){ if(jpState) return; const el=document.createElement('div'); el.className='ivl sn jp'; el.setAttribute('role','dialog'); el.setAttribute('aria-label','점프 높이 재기'); document.body.appendChild(el); document.documentElement.classList.add('nr-hide');
+  const st=jpState={el, on:false, res:[], det:jpDetector(), h:null, lastEv:0, iv:0, msg:''};
+  const close=() => { st.on=false; clearInterval(st.iv); st.h && window.removeEventListener('devicemotion', st.h); el.remove(); jpState=null; document.documentElement.classList.remove('nr-hide'); };
+  const best=() => st.res.length?Math.max(...st.res):0;
+  const draw=() => { const b=best();
+    el.innerHTML=`<header class="ivl-top"><button class="icon-btn" data-jq="x" aria-label="닫기">✕</button><b>점프 높이</b><span class="ivl-tot">${st.res.length} / 5번</span></header>
+      <div class="sn-main"><p class="sn-hold">${st.on?'폰을 가슴 앞에 꼭 쥐고 위로 뛰어요':'폰을 두 손으로 가슴 앞에 쥐고 시작을 눌러요'}</p>
+        <b class="sn-n" id="jpN">${st.res.length?st.res[st.res.length-1]:'–'}</b><small>cm${b?` · 최고 ${b}cm`:''}</small>
+        <div class="jp-list">${st.res.map(x => `<span class="${x===b?'best':''}">${x}</span>`).join('')}</div><p class="sn-tip" id="jpMsg">${esc(st.msg)}</p></div>
+      <div class="ivl-foot">${st.on?`<button class="btn primary" data-jq="save" ${st.res.length?'':'disabled'}>${ico('check')}끝내고 저장</button>`:`<button class="btn primary" data-jq="go">${ico('play')}시작</button>`}</div>`; };
+  const save=() => { const b=best(); if(!b){ close(); return; } close(); const g=LS.get('jump',{best:0,hist:[]}), better=b>(g.best||0); if(better) g.best=b; g.hist=[{d:today(), cm:b, n:st.res.length}, ...(g.hist||[])].slice(0,40); LS.set('jump', g);
+    try{ gymBadges(); }catch(er){} try{ syncLink(); }catch(er){} render(); toast(`점프 ${b}cm 기록했어요${better&&g.hist.length>1?' · 최고 기록!':''}`); };
+  const start=async () => { try{ if(window.DeviceMotionEvent && typeof DeviceMotionEvent.requestPermission==='function'){ const r=await Promise.race([DeviceMotionEvent.requestPermission(), new Promise(ok => setTimeout(() => ok('granted'), 2500))]); if(r==='denied'){ toast('움직임 센서 권한이 꺼져 있어요. 브라우저 설정에서 허용해 주세요'); $$('[data-jq="go"]',el).forEach(x => x.disabled=false); return; } } }catch(er){}
+    st.on=true; st.msg='준비되면 뛰어요'; draw(); try{ ivSay('준비되면 뛰어요'); }catch(er){}
+    st.h=ev => { const a=ev.accelerationIncludingGravity; if(!a||a.x==null) return; st.lastEv=Date.now(); const r=st.det.feed(a.x, a.y||0, a.z||0, ev.timeStamp||performance.now()); if(!r||!st.on) return;
+      if(r.err){ st.msg='너무 오래 떠 있었어요. 폰을 던지지 말고 꼭 쥐어 주세요'; const m=$('#jpMsg',el); m && (m.textContent=st.msg); return; }
+      st.res.push(r.cm); st.msg=`${r.cm}cm · ${jpLevel(r.cm)}`; navigator.vibrate && navigator.vibrate(40); try{ ivSay(`${Math.round(r.cm)}센티`); }catch(er){} draw(); const n=$('#jpN',el); n && n.classList.add('pop');
+      if(st.res.length>=5){ setTimeout(() => { if(jpState===st) save(); }, 1500); } };
+    window.addEventListener('devicemotion', st.h);
+    st.iv=setInterval(() => { if(jpState!==st) return clearInterval(st.iv); if(Date.now()-st.lastEv>3000){ const m=$('#jpMsg',el); m && (m.textContent='움직임 센서 신호가 없어요. 폰에서 열어 주세요'); } }, 1000); };
+  el.addEventListener('click', ev => { const b=ev.target.closest('[data-jq]'); if(!b) return; const a=b.dataset.jq; if(a==='x') return close(); if(a==='save') return save(); if(a==='go'){ b.disabled=true; start(); } });
+  draw(); }
+window.__jp={det:jpDetector, st:() => jpState};
 /* ---------- 몸 변화 사진: IndexedDB(gym-photos)에만 저장, 긴 변 1000px JPEG로 줄여요. 처음↔최근 밀어서 비교 ---------- */
 const PH={db:null};
 function phDb(){ if(PH.db) return Promise.resolve(PH.db); return new Promise((ok, no) => { const r=indexedDB.open('gym-photos', 1); r.onupgradeneeded=() => r.result.createObjectStore('p', {keyPath:'id'}); r.onsuccess=() => { PH.db=r.result; ok(PH.db); }; r.onerror=() => no(r.error); }); }
@@ -1900,6 +1937,7 @@ const GYM_BADGES=[
   {id:'rope1000', g:'줄', n:'줄넘기 천 번', d:'줄넘기 소리로 누적 1,000회', ok:() => (LS.get('rope',{total:0}).total||0)>=1000, p:() => [Math.min(1000, LS.get('rope',{total:0}).total||0), 1000]},
   {id:'bal20', g:'균', n:'흔들리지 않는 몸', d:'균형 흔들림 재기 20번', ok:() => (LS.get('bsway',{n:0}).n||0)>=20, p:() => [Math.min(20, LS.get('bsway',{n:0}).n||0), 20]},
   {id:'agil5', g:'민', n:'날쌘 발', d:'풋워크 신호 훈련 5번', ok:() => (LS.get('agil',{n:0}).n||0)>=5, p:() => [Math.min(5, LS.get('agil',{n:0}).n||0), 5]},
+  {id:'jump40', g:'뛰', n:'용수철 다리', d:'제자리 점프 40cm 넘기기', ok:() => (LS.get('jump',{best:0}).best||0)>=40, p:() => [Math.min(40, Math.round(LS.get('jump',{best:0}).best||0)), 40]},
   {id:'mob10', g:'풀', n:'유연한 하루', d:'몸 풀기 코스 10번', ok:() => Object.values(LS.get('mob',{})).reduce((a,b) => a+b,0)>=10, p:() => [Object.values(LS.get('mob',{})).reduce((a,b) => a+b,0), 10]},
   {id:'lvmid', g:'중', n:'중급 근력', d:'근력 수준에서 중급 하나 이상', ok:() => Object.keys(LV_STD).some(k => { const x=lvFor(k); return x&&!x.none&&x.i>=2; })},
   {id:'flex3', g:'유', n:'유연성 점검 3번', d:'유연성 점검을 세 날 기록', ok:() => LS.get('flex',[]).length>=3, p:() => [LS.get('flex',[]).length, 3]},
