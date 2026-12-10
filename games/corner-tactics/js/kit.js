@@ -466,6 +466,23 @@ const B = {
       const wl = new THREE.Group(), wr = new THREE.Group(); wl.add(tri(V(0, 0, -0.05), V(0, 0, 0.07), V(-0.24, 0.02, 0))); wr.add(tri(V(0, 0, -0.05), V(0, 0, 0.07), V(0.24, 0.02, 0))); wl.position.y = wr.position.y = 0.03; c.add(wl, wr);
       c.add(mesh(new THREE.SphereGeometry(0.018, 5, 4), red, 0, 0.16, 0.2)); c.userData.w = [wl, wr]; piv.add(c); cranes.push(c); }
     if(k.big) piv.scale.setScalar(1.5); piv.userData.efx = t => { piv.rotation.y = t * (k.spin || 0.7); cranes.forEach((c, i) => { c.position.y = Math.sin(t * 1.8 + i * 2) * 0.1; c.rotation.y = -Math.PI / 2; const f = Math.sin(t * 7 + i) * 0.6; c.userData.w[0].rotation.z = -f; c.userData.w[1].rotation.z = f; }); }; return { wrap: true, obj: piv, glint: true }; },
+  // 차장 모자: 챙이 짧은 둥근 기관사 모자, 금빛 띠와 앞 휘장
+  conductorcap: (k) => { const g = new THREE.Group(); const m = M(k.c || 0x2a4a7a, { roughness: 0.7 }); const gd = M(k.c2 || 0xe8b840, { metalness: 0.6, roughness: 0.35 });
+    g.add(mesh(new THREE.CylinderGeometry(0.62, 0.66, 0.36, 18), m, 0, 0.78, -0.04)); g.add(mesh(new THREE.CylinderGeometry(0.7, 0.62, 0.08, 18), m, 0, 0.98, -0.04));
+    g.add(mesh(new THREE.CylinderGeometry(0.665, 0.665, 0.07, 18), gd, 0, 0.66, -0.04)); const brim = mesh(new THREE.CylinderGeometry(0.46, 0.46, 0.04, 16, 1, false, -Math.PI * 0.4, Math.PI * 0.8), M(0x1a1a22), 0, 0.62, 0.22); g.add(brim);
+    g.add(mesh(new THREE.OctahedronGeometry(0.1), gd, 0, 0.82, 0.62, 0, 0, 0, [1, 1, 0.4]));
+    g.scale.setScalar(k.big ? 1.15 : k.small ? 0.9 : 1); return { bone: 'head', obj: g }; },
+  // 신호등 랜턴: 허리에 매단 네모 철도 랜턴, 앞 유리가 빛나요
+  signallamp: (k) => { const g = new THREE.Group(); const m = M(k.c || 0x3a3a44, { metalness: 0.6, roughness: 0.4 }); const lg = glowM(k.c2 || 0xffd27a);
+    g.add(mesh(new THREE.BoxGeometry(0.24, 0.3, 0.22), m)); const lens = mesh(new THREE.CylinderGeometry(0.08, 0.08, 0.04, 12), lg, 0, 0, 0.12, Math.PI / 2, 0, 0); g.add(lens);
+    g.add(mesh(new THREE.CylinderGeometry(0.1, 0.13, 0.06, 4), m, 0, 0.18, 0, 0, Math.PI / 4, 0)); g.add(mesh(new THREE.TorusGeometry(0.08, 0.018, 5, 12, Math.PI), m, 0, 0.22, 0));
+    g.position.set(-0.44, -0.08, 0.14); g.rotation.y = -0.4; g.scale.setScalar(k.big ? 1.5 : k.small ? 0.75 : 1); g.userData.efx = t => { lens.scale.setScalar(1 + Math.max(0, Math.sin(t * 3)) * 0.25); }; return { bone: 'hips', obj: g, glint: true }; },
+  // 눈 망토: 어깨에 두른 짧은 망토, 하얀 털 깃과 눈송이 단추
+  snowcape: (k) => { const g = new THREE.Group(); const m = M(k.c || 0xe8f0f8, { roughness: 0.9 }); m.side = THREE.DoubleSide; const fur = M(0xf8f8ff, { roughness: 1 }); const ac = M(k.c2 || 0x8ab0d0);
+    const cape = mesh(new THREE.CylinderGeometry(0.42, 0.62, 0.7, 14, 1, true, Math.PI * 0.6, Math.PI * 0.8), m, 0, -0.18, 0.02); g.add(cape);
+    g.add(mesh(new THREE.TorusGeometry(0.4, 0.09, 6, 16), fur, 0, 0.18, 0.02, Math.PI / 2, 0, 0));
+    for(const sd of [-1, 1]) g.add(mesh(new THREE.OctahedronGeometry(0.06), ac, sd * 0.2, 0.12, 0.38));
+    g.scale.setScalar(k.big ? 1.35 : k.small ? 0.85 : 1); return { bone: 'chest', obj: g }; },
 };
 
 // 영웅 고유 모자·관이 있는지: 있으면 머리 장비 겉모습은 숨겨 개성을 지켜요(능력치는 그대로)
