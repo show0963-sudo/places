@@ -59,7 +59,7 @@ const B = {
   // 둘레를 도는 구슬(별·불씨·얼음·중력)
   orbs: (k) => { const piv = new THREE.Group(); piv.position.y = k.y || 1.25; const n = k.n || 3;
     for(let i = 0; i < n; i++){ const a = i / n * Math.PI * 2; const geo = k.shape === 'star' ? new THREE.OctahedronGeometry(0.09) : k.shape === 'shard' ? new THREE.ConeGeometry(0.06, 0.24, 4) : new THREE.IcosahedronGeometry(0.1, 1);
-      const o = mesh(geo, k.dark ? M(k.c, { emissive: k.c2 || 0x6a4aff, emissiveIntensity: 0.6, roughness: 0.2 }) : glowM(k.c), Math.cos(a) * (k.r || 0.7), Math.sin(i * 2.1) * 0.12, Math.sin(a) * (k.r || 0.7)); piv.add(o); }
+      const o = mesh(geo, k.dark ? M(k.c, { emissive: k.c2 || 0x6a4aff, emissiveIntensity: 0.6, roughness: 0.2 }) : glowM(k.c), Math.cos(a) * (k.r || 0.7), Math.sin(i * 2.1) * 0.12, Math.sin(a) * (k.r || 0.7)); if(k.size) o.scale.setScalar(k.size); piv.add(o); }
     piv.userData.spin = k.spin || 1.1; return { wrap: true, obj: piv, glint: true }; },
   // 허리 주머니·두루마리 등 작은 소품
   pouch: (k) => { const g = new THREE.Group(); const m = M(k.c || 0x6a4a2a);
@@ -92,6 +92,12 @@ const B = {
     g.add(mesh(new THREE.CircleGeometry(0.09, 12), glowM(0xfff2c0), 0, 0.78, 0.68));
     return { bone: 'head', obj: g }; },
   // 등짐 수정: 나무 지게에 묶은 빛나는 수정 다발
+  fireflyjar: (k) => { const g = new THREE.Group(); const glass = new THREE.MeshStandardMaterial({ color: 0xe8fff0, roughness: 0.05, metalness: 0.1, transparent: true, opacity: 0.35, depthWrite: false }); const cork = M(k.c2 || 0x8a6a3a); const strap = M(0x5a3a22);
+    g.add(mesh(new THREE.CylinderGeometry(0.24, 0.26, 0.6, 14), glass, 0, 0, 0)); g.add(mesh(new THREE.CylinderGeometry(0.17, 0.2, 0.1, 12), glass, 0, 0.35, 0)); g.add(mesh(new THREE.CylinderGeometry(0.15, 0.13, 0.12, 10), cork, 0, 0.45, 0));
+    g.add(mesh(new THREE.TorusGeometry(0.255, 0.025, 5, 16), strap, 0, 0.12, 0, Math.PI / 2)); g.add(mesh(new THREE.TorusGeometry(0.265, 0.025, 5, 16), strap, 0, -0.18, 0, Math.PI / 2));
+    const fm = glowM(k.c || 0xc8ff6a); fm.emissiveIntensity = 1.6; const dots = []; for(let i = 0; i < 9; i++){ const d = mesh(new THREE.IcosahedronGeometry(0.035, 0), fm, 0, 0, 0); d.userData = { a: i * 0.7, r: 0.08 + (i % 3) * 0.05, y: -0.2 + (i / 9) * 0.45, sp: 0.8 + (i % 4) * 0.3 }; g.add(d); dots.push(d); }
+    g.userData.efx = t => { for(const d of dots){ const u = d.userData; d.position.set(Math.cos(t * u.sp + u.a) * u.r, u.y + Math.sin(t * 1.7 + u.a) * 0.05, Math.sin(t * u.sp + u.a) * u.r); d.scale.setScalar(0.6 + Math.max(0, Math.sin(t * 3 + u.a * 2)) * 0.8); } };
+    g.position.set(0.05, -0.02, -0.5); g.rotation.z = -0.15; g.scale.setScalar(1.15); return { bone: 'chest', obj: g, glint: true }; },
   crystalpack: (k) => { const g = new THREE.Group(); const wood = M(0x6a4a2a); const cm = new THREE.MeshStandardMaterial({ color: k.c || 0xa98cff, emissive: k.c || 0xa98cff, emissiveIntensity: 0.7, roughness: 0.15, transparent: true, opacity: 0.9, flatShading: true });
     g.add(mesh(new THREE.BoxGeometry(0.5, 0.5, 0.12), wood, 0, 0, 0)); g.add(mesh(new THREE.BoxGeometry(0.06, 0.62, 0.06), wood, -0.22, 0.04, 0.06)); g.add(mesh(new THREE.BoxGeometry(0.06, 0.62, 0.06), wood, 0.22, 0.04, 0.06));
     for(const [x, h, rz] of [[-0.14, 0.5, 0.25], [0.02, 0.72, -0.05], [0.16, 0.44, -0.3]]){ const c = new THREE.Group(); c.add(mesh(new THREE.CylinderGeometry(0.07, 0.08, h, 6), cm, 0, h / 2, 0)); c.add(mesh(new THREE.ConeGeometry(0.07, 0.16, 6), cm, 0, h + 0.08, 0)); c.position.set(x, 0.15, -0.04); c.rotation.z = rz; g.add(c); }

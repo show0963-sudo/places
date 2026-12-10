@@ -101,6 +101,8 @@ export const sfx = {
   wave(){ noise(0.9, { vol: 0.18, freq: 600, type: 'lowpass', slide: 2 }); noise(0.6, { vol: 0.08, freq: 2400, at: 0.3 }); },
   gear(){ for(let i = 0; i < 4; i++){ noise(0.05, { vol: 0.16, freq: 2600 - i * 200, q: 3, at: i * 0.11 }); tone(380 - i * 30, 0.06, { type: 'square', vol: 0.04, at: i * 0.11 }); } thump(110, 0.25, 0.25, 0.42); },
   tick(){ noise(0.04, { vol: 0.12, freq: 3200, q: 4 }); tone(1200, 0.04, { type: 'square', vol: 0.03, at: 0.25 }); noise(0.04, { vol: 0.1, freq: 2600, q: 4, at: 0.25 }); },
+  flies(){ for(let i = 0; i < 5; i++) tone(1400 + i * 180, 0.12, { type: 'sine', vol: 0.025, at: i * 0.05 }); },
+  sting(){ tone(1760, 0.15, { type: 'square', vol: 0.03 }); noise(0.2, { vol: 0.05, freq: 3500, q: 3 }); },
   lake(){ tone(988, 0.35, { type: 'sine', vol: 0.04 }); tone(1319, 0.5, { type: 'triangle', vol: 0.03, at: 0.1 }); noise(0.25, { vol: 0.03, freq: 2500, q: 1.5 }); },
   lakestrike(){ for(const [i, f] of [1319, 988, 659, 494].entries()) tone(f, 0.6, { type: 'triangle', vol: 0.045, at: i * 0.07 }); noise(0.8, { vol: 0.06, freq: 1400, type: 'lowpass', slide: 0.4 }); },
   lamp(){ tone(784, 0.3, { type: 'sine', vol: 0.05 }); tone(1175, 0.4, { type: 'sine', vol: 0.035, at: 0.08 }); noise(0.1, { vol: 0.04, freq: 4000, q: 2 }); },
