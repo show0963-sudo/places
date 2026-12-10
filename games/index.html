@@ -534,6 +534,7 @@ h3{font-size:17px;margin:30px 4px 12px}
       {g:'string-echo', t:'약음기 나방 1마리 쓰러뜨리기', m:st('stringecho.v1', 'moths'), n:1},
       {g:'ink-garden', t:'스미는 먹으로 얼룩 20번 조금씩 지우기', m:st('inkgarden.v2', 'seepTicks'), n:20},
       {g:'metronome', t:'두근 흐름을 켜고 곡 1개 완주하기', m:st('metrorun.v1', 'pulsePasses'), n:1},
+      {g:'workshop', t:'롤러스케이트로 달려와 부딪혀 2번 때리기', m:st('workshop.v1', 'skateHits'), n:2},
       {g:'one-stroke', t:'이틀 넘게 안 들른 방 다시 정리하기', m:st('onestroke.v1', 'revisits'), n:1},
       {g:'string-echo', t:'템포 지휘봉 요정 1마리 쓰러뜨리기', m:st('stringecho.v1', 'conductors'), n:1},
       {g:'one-stroke', t:'오늘의 행운 물건 12개 치우기', m:st('onestroke.v1', 'luckyDays'), n:1},
@@ -775,6 +776,8 @@ h3{font-size:17px;margin:30px 4px 12px}
       {g:'string-echo', t:'약음기 나방의 가루 고리 5번 빠져나가기', m:st('stringecho.v1', 'muteDodge'), n:5},
       {g:'ink-garden', t:'스미는 먹의 마지막 한 방울로 얼룩 15마리 지우기', m:st('inkgarden.v2', 'seepKills'), n:15},
       {g:'metronome', t:'두근 흐름을 켜고 곡 4개 완주하기', m:st('metrorun.v1', 'pulsePasses'), n:4},
+      {g:'workshop', t:'롤러스케이트로 달려와 부딪혀 10번 때리기', m:st('workshop.v1', 'skateHits'), n:10},
+      {g:'one-stroke', t:'지난주보다 방을 더 많이 정리하기', m:st('onestroke.v1', 'weekUps'), n:1},
       {g:'one-stroke', t:'다시 반짝 5번 하기', m:st('onestroke.v1', 'revisits'), n:5},
       {g:'string-echo', t:'템포 지휘봉 요정 5마리 쓰러뜨리기', m:st('stringecho.v1', 'conductors'), n:5},
       {g:'one-stroke', t:'오늘의 행운 물건을 서로 다른 3일 채우기', m:st('onestroke.v1', 'luckyDays'), n:3},
@@ -943,6 +946,8 @@ h3{font-size:17px;margin:30px 4px 12px}
   (function(){
     const box = document.getElementById('news'); if(!box) return;
     const NEWS = [
+      {id:353, g:'one-stroke', ic:'📈', t:'주간 성장', d:'지난주보다 방을 더 많이 정리하면 그 주에 힌트 +1. 기록 화면에서 지난주와 이번 주를 나란히 비교해요'},
+      {id:352, g:'workshop', ic:'🛼', t:'새 부적: 롤러스케이트', d:'같은 방향으로 3칸 이상 달려와 부딪혀 때리면 +50%, 6칸 이상이면 +80%'},
       {id:351, g:'metronome', ic:'💓', t:'새 도전 옵션: 두근 흐름', d:'박자마다 음표 줄이 두근 늘어났다 돌아와요. 판정선 바로 앞에선 제자리예요 · 동전 +20%'},
       {id:350, g:'ink-garden', ic:'💧', t:'새 보조: 스미는 먹', d:'때릴 때 가끔 먹이 얼룩 속으로 스며 3초 동안 0.5초마다 조금씩 지워요'},
       {id:349, g:'string-echo', ic:'🦋', t:'새 적: 약음기 나방', d:'회색 고리를 그리다 가루를 뿜어요. 고리 안에 있으면 3초 동안 G·A·E현이 막혀요. 물러서거나 먼저 쳐요'},

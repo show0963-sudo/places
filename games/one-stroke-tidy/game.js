@@ -603,7 +603,7 @@ function win(){
   save.stats.solved++; save.stats.time += Math.floor(secs);
   if(stars === 3) save.stats.perfect++;
   unlockedNow = [];
-  addAlbum(); addCal(); addCombo(); addRank(); addMatch(); addTod();
+  addAlbum(); addCal(); addCombo(); addRank(); addMatch(); addTod(); addGrow();
   if(cur.custom){
     const cc = cur.custom;
     if(cc.rev){ const id = cur.wi + '-' + cur.li; save.revDone = save.revDone || {}; if(!save.revDone[id]){ save.revDone[id] = 1; const n = Object.keys(save.revDone).length; save.stats.revRooms = n; unlockedNow.push(`거꾸로 정리한 방 ${n}개`); if(n % 5 === 0){ save.hints++; unlockedNow.push('거꾸로 5방마다 힌트 +1'); } if(n >= 15) grant('rev15'); } grant('rev1'); persist(); setTimeout(() => showClear(secs, stars), 1100); return; }
@@ -806,6 +806,8 @@ const ACH = [
   {id:'dark12', name:'어둠 속 지도', desc:'서로 다른 방 12개를 불 끄고 정리하기'},
   {id:'fav5', name:'아끼는 방 다섯', desc:'즐겨찾는 방을 5개 모아요'},
   {id:'favReplay10', name:'단골 손님', desc:'즐겨찾는 방을 누적 10번 다시 정리해요'},
+  {id:'grow1', name:'한 뼘 성장', desc:'지난주보다 방을 더 많이 정리해요'},
+  {id:'grow4', name:'쑥쑥 자라는 청소부', desc:'지난주보다 더 많이 정리한 주를 누적 4번 만들어요'},
   {id:'todAll', name:'하루 네 때', desc:'아침·낮·저녁·밤에 각각 한 번 이상 방을 정리해요'},
   {id:'tod40', name:'언제든 깔끔하게', desc:'아침·낮·저녁·밤마다 방을 10번 이상씩 정리해요'},
   {id:'pure1', name:'단숨에 한 획', desc:'되돌리기·힌트·다시하기 없이 방 정리하기'},
@@ -1503,6 +1505,15 @@ function addTod(){ const k = todNow(), t = TOD.find(q => q[0] === k); save.tod =
   const dk = todayKey(); if(!save.todDay || save.todDay.d !== dk) save.todDay = {d:dk, s:[]};
   if(!save.todDay.s.includes(k)){ save.todDay.s.push(k); save.stats.todSpread = (save.stats.todSpread || 0) + 1; if(save.todDay.s.length >= 2) unlockedNow.push(`${t[2]} 오늘 ${save.todDay.s.length}번째 때에 정리했어요`); }
   if(TOD.every(q => (save.tod[q[0]] || 0) >= 1)) grant('todAll'); if(TOD.every(q => (save.tod[q[0]] || 0) >= 10)) grant('tod40'); }
+// 주간 성장: 지난주보다 방을 더 많이 정리하면 그 주에 한 번 힌트 +1
+function prevWeekKey(){ const d = new Date(); d.setHours(0, 0, 0, 0); d.setDate(d.getDate() - (d.getDay() + 6) % 7 - 7); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`; }
+function growState(){ const wk = weekKey(); let g = save.grow; if(!g || g.w !== wk){ const last = g && g.w === prevWeekKey() ? g.n : 0; g = save.grow = {w:wk, n:0, last, up:false}; } return g; }
+function addGrow(){ const g = growState(); g.n++;
+  if(!g.up && g.last > 0 && g.n > g.last){ g.up = true; save.hints++; const n = save.stats.weekUps = (save.stats.weekUps || 0) + 1; unlockedNow.push(`📈 지난주(${g.last}방)보다 더 많이 정리했어요 · 힌트 +1`); grant('grow1'); if(n >= 4) grant('grow4'); }
+  else if(!g.up && g.last > 0 && g.last - g.n + 1 <= 3) unlockedNow.push(`📈 지난주 기록까지 ${g.last - g.n + 1}방 남았어요`); }
+function renderGrow(){ const box = $('grow'); if(!box) return; const g = growState(), mx = Math.max(1, g.n, g.last);
+  box.innerHTML = `<div class="gw"><span>지난주</span><i style="width:${Math.round(g.last / mx * 100)}%"></i><b>${g.last}</b></div><div class="gw now${g.up ? ' up' : ''}"><span>이번 주</span><i style="width:${Math.round(g.n / mx * 100)}%"></i><b>${g.n}</b></div>`;
+  $('growTxt').textContent = g.up ? '· 달성! 힌트 +1 받았어요' : g.last ? `· ${g.last - g.n + 1}방 더 정리하면 힌트 +1` : '· 이번 주 기록이 다음 주 목표가 돼요'; }
 function renderTod(){ const box = $('tod'); if(!box) return; const tod = save.tod || {}, now = todNow(), td = save.todDay && save.todDay.d === todayKey() ? save.todDay.s : [];
   box.innerHTML = TOD.map(t => `<div class="${t[0] === now ? 'now' : ''}${td.includes(t[0]) ? ' today' : ''}">${t[2]} ${t[1]}<b>${tod[t[0]] || 0}</b></div>`).join('');
   $('todTxt').textContent = `오늘 ${td.length}/4 · 지금은 ${TOD.find(t => t[0] === now)[1]}`; }
@@ -1550,7 +1561,7 @@ function renderDiary(){
       save.diarySeen = save.diarySeen || {}; if(!save.diarySeen[id]){ save.diarySeen[id] = 1; const n = Object.keys(save.diarySeen).length; save.stats.diaryViews = n; if(n >= 10) grant('diary10'); persist(); } }; });
 }
 function renderRecords(){
-  renderCleanRank(); renderTod(); renderCal(); renderAlbum(); renderDiary();
+  renderCleanRank(); renderTod(); renderGrow(); renderCal(); renderAlbum(); renderDiary();
   const s = save.stats;
   $('recStats').innerHTML = [[s.solved, '푼 퍼즐'], [totalStars(), '모은 별'], [s.perfect, '한 번에 별 3개'], [save.streak + '일', '오늘의 퍼즐 연속']].map(([v, l]) => `<div><b>${v}</b><span>${l}</span></div>`).join('');
   $('achCount').textContent = `${ACH.filter(a => save.ach[a.id]).length}/${ACH.length}`;

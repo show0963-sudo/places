@@ -104,6 +104,7 @@ const CHARMS = {
   tape:   {name:'노란 줄자', desc:'같은 적을 이어서 때릴수록 한 번에 +15%씩 세져요(최대 +60%). 다른 적을 때리면 처음부터', col:'#F5B800'},
   helmet: {name:'노란 안전모', desc:'층마다 처음 받는 피해 한 번을 완전히 막아요. 다음 층에서 다시 써요', col:'#F2A900'},
   whistle:{name:'현장 호루라기', desc:'8턴마다 호루라기가 삑! 둘레 3칸 적이 깜짝 놀라 한 턴 멈춰요', col:'#2FA36B'},
+  skate:  {name:'롤러스케이트', desc:'같은 방향으로 3칸 이상 달려와 부딪혀 때리면 +50%, 6칸 이상이면 +80% 세게 들어가요', col:'#00B4D8'},
   alarm:  {name:'빨간 비상등', desc:'체력이 1/3 이하면 비상등이 켜져 피해 +60%. 켜진 채 쓰러뜨리면 체력 3 회복', col:'#E0352B'},
 };
 function revealCompass(){
@@ -114,6 +115,7 @@ function revealCompass(){
 }
 const charmIs = id => run && run.charm === id;
 const TAPE_K = .15, TAPE_MAX = 4; // 노란 줄자: 같은 적 연속 타격
+const SK_N = 3, SK_FAR = 6, SK_K = 1.5, SK_K2 = 1.8; // 롤러스케이트: 같은 방향 3칸+ 달려와 부딪히면 ×1.5, 6칸+ ×1.8
 const ALARM_K = 1.6; const alarmOn = () => charmIs('alarm') && run.hp > 0 && run.hp <= maxHp() / 3; // 빨간 비상등: 체력 1/3 이하면 켜져요
 const USABLES = {
   band:  {name:'반창고', desc:'체력을 12 회복해요'},
@@ -189,6 +191,8 @@ const ACH = [
   {id:'slam15', name:'코너로 몰아붙이기', desc:'권투 장갑으로 적을 벽에 15번 쾅 부딪혀요'},
   {id:'tape30', name:'눈금 읽기', desc:'노란 줄자로 이어 때린 공격을 누적 30번 해요'},
   {id:'tapeMax', name:'끝까지 잰 줄자', desc:'노란 줄자를 +60%까지 늘린 일격으로 적을 쓰러뜨려요'},
+  {id:'skate25', name:'씽씽 돌진', desc:'롤러스케이트로 달려와 부딪혀 누적 25번 때려요'},
+  {id:'skate6', name:'전속력', desc:'롤러스케이트로 6칸 이상 달려와 부딪혀 때려요'},
   {id:'whistle40', name:'현장 반장', desc:'현장 호루라기로 적을 누적 40번 멈춰 세워요'},
   {id:'whistle3', name:'모두 주목!', desc:'호루라기 한 번에 적 3마리 이상을 멈춰 세워요'},
   {id:'helmet10', name:'안전 제일', desc:'노란 안전모로 피해를 누적 10번 막아요'},
@@ -496,9 +500,10 @@ function playerAct(dx, dy){
   const nx = run.x + dx, ny = run.y + dy;
   if(dx) run.face = dx;
   const f = foeAt(nx, ny);
-  if(f){ run.lastMv = null; attack(f); endTurn(); return; }
+  if(f){ const lm = run.lastMv; run.skGo = charmIs('skate') && lm && lm[0] === dx && lm[1] === dy && (run.skN || 0) >= SK_N ? run.skN : 0; run.lastMv = null; attack(f); run.skGo = 0; run.skN = 0; endTurn(); return; }
   if(!walk(nx, ny)){ sfx('bump'); bumpT = .12; bumpDir = [dx, dy]; return; }
   if(run.stuck > 0){ run.stuck--; goo.delete(run.y * mw + run.x); bumpT = .12; bumpDir = [dx, dy]; sfx('bump'); fx.push({ring:true, x:run.x + .5, y:run.y + .7, t:.3, max:.3, c:'#E8D9A8'}); log('끈적이에서 발을 떼어냈어요'); endTurn(); return; }
+  { const lm = run.lastMv; run.skN = lm && lm[0] === dx && lm[1] === dy ? (run.skN || 0) + 1 : 1; }
   run.x = nx; run.y = ny; heroWalk = .22; sfx('step'); tut.moves++; run.lastMv = [dx, dy];
   if(goo.has(ny * mw + nx)){ run.stuck = 1; toast('끈적이를 밟았어요. 한 턴 묶여요'); }
   const it = itemAt(nx, ny); if(it) pickUp(it);
@@ -523,6 +528,7 @@ function attack(f, mult = 1, pierce = false){
   if(run.sharpN > 0 && !attack.extra){ dmg = Math.round(dmg * WHET_K); run.sharpN--; save.stats.whetHits = (save.stats.whetHits || 0) + 1; if(save.stats.whetHits >= 40) grant('whet40'); fx.push({ring:true, x:f.x + .5, y:f.y + .5, t:.22, max:.22, c:'#9FD8FF'}); if(!run.sharpN){ log('숫돌로 간 날이 무뎌졌어요'); toast('🪨 날이 무뎌졌어요'); } }
   if(charmIs('gear') && run.gearN > 0) dmg = Math.round(dmg * (1 + GEAR_K * run.gearN));
   let battFull = false; if(charmIs('batt') && run.batN > 0 && !attack.extra){ battFull = run.batN >= BATT_MAX; dmg = Math.round(dmg * (1 + BATT_K * run.batN)); texts.push({x:f.x + .5, y:f.y - .45, v:battFull ? '완충 방전!' : '방전 ×' + run.batN, t:.8, c:CHARMS.batt.col}); fx.push({ring:true, x:f.x + .5, y:f.y + .5, t:.3, max:.3, c:CHARMS.batt.col}); run.batN = 0; save.stats.battHits = (save.stats.battHits || 0) + 1; if(save.stats.battHits >= 20) grant('batt20'); }
+  if(run.skGo && !attack.extra){ const far = run.skGo >= SK_FAR; dmg = Math.round(dmg * (far ? SK_K2 : SK_K)); save.stats.skateHits = (save.stats.skateHits || 0) + 1; if(save.stats.skateHits >= 25) grant('skate25'); if(far){ save.stats.skateFar = (save.stats.skateFar || 0) + 1; grant('skate6'); } texts.push({x:f.x + .5, y:f.y - .7, v:(far ? '전속력 ' : '돌진 ') + run.skGo + '칸!', t:.8, c:CHARMS.skate.col}); fx.push({ring:true, x:f.x + .5, y:f.y + .5, t:.3, max:.3, c:CHARMS.skate.col}); shake = Math.max(shake || 0, far ? .25 : .12); }
   if(alarmOn() && !attack.extra){ dmg = Math.round(dmg * ALARM_K); save.stats.alarmHits = (save.stats.alarmHits || 0) + 1; if(save.stats.alarmHits >= 25) grant('alarm25'); fx.push({ring:true, x:f.x + .5, y:f.y + .5, t:.22, max:.22, c:CHARMS.alarm.col}); }
   if(charmIs('tape') && !attack.extra){ if(run.tapeF === f) run.tapeN = Math.min(TAPE_MAX, (run.tapeN || 0) + 1); else { run.tapeF = f; run.tapeN = 0; }
     if(run.tapeN > 0){ dmg = Math.round(dmg * (1 + TAPE_K * run.tapeN)); save.stats.tapeHits = (save.stats.tapeHits || 0) + 1; if(save.stats.tapeHits >= 30) grant('tape30'); texts.push({x:f.x + .5, y:f.y - .7, v:'줄자 +' + Math.round(TAPE_K * run.tapeN * 100) + '%', t:.7, c:CHARMS.tape.col}); } }
@@ -1962,6 +1968,7 @@ function drawWorld(dt, t, ox, oy, x0, y0, x1, y1, A){
     if(charmIs('level')){ const full = run.hp >= maxHp(); ctx.save(); ctx.globalAlpha = full ? 1 : .35; ctx.fillStyle = full ? CHARMS.level.col : '#8E939E'; rr(hx - TS * .26, hy - TS * .62, TS * .52, TS * .12, TS * .06); ctx.fill(); ctx.fillStyle = '#E8FFF0'; ctx.beginPath(); ctx.arc(hx + (full ? 0 : TS * .14), hy - TS * .56, TS * .04, 0, TAU); ctx.fill(); ctx.restore(); }
     if(run.gearN > 0 && charmIs('gear')){ ctx.save(); ctx.fillStyle = CHARMS.gear.col; ctx.font = `800 ${Math.round(TS * .18)}px Pretendard Variable, sans-serif`; ctx.textAlign = 'center'; ctx.fillText('⚙️' + run.gearN + ' · ' + run.gearT, hx + TS * .62, hy - TS * .45); ctx.restore(); }
     if(charmIs('alarm')){ const on = alarmOn(); ctx.save(); const bx = hx, by = hy - TS * .62; if(on){ const g = ctx.createRadialGradient(bx, by, 0, bx, by, TS * .5); g.addColorStop(0, `rgba(255,60,48,${.35 + .25 * Math.sin(t * 12)})`); g.addColorStop(1, 'rgba(255,60,48,0)'); ctx.fillStyle = g; ctx.beginPath(); ctx.arc(bx, by, TS * .5, 0, TAU); ctx.fill(); } ctx.fillStyle = '#5B6573'; rr(bx - TS * .1, by + TS * .04, TS * .2, TS * .06, TS * .02); ctx.fill(); ctx.fillStyle = on ? (Math.sin(t * 12) > 0 ? '#FF3B30' : '#FF8A80') : '#B9BEC7'; ctx.beginPath(); ctx.arc(bx, by + TS * .04, TS * .09, Math.PI, 0); ctx.fill(); ctx.restore(); }
+    if(charmIs('skate') && run.lastMv && (run.skN || 0) >= 1){ const ok = run.skN >= SK_N; ctx.save(); ctx.fillStyle = ok ? CHARMS.skate.col : 'rgba(0,180,216,.5)'; ctx.font = `800 ${Math.round(TS * .18)}px Pretendard Variable, sans-serif`; ctx.textAlign = 'center'; ctx.fillText('🛼 ' + run.skN, hx - TS * .42, hy - TS * .5); ctx.restore(); }
     if(charmIs('whistle')){ const left = WH_N - (run.whN || 0); ctx.save(); ctx.fillStyle = left <= 1 ? CHARMS.whistle.col : 'rgba(47,163,107,.6)'; ctx.font = `800 ${Math.round(TS * .18)}px Pretendard Variable, sans-serif`; ctx.textAlign = 'center'; ctx.fillText('📯 ' + left, hx + TS * .42, hy - TS * .5); ctx.restore(); }
     if(charmIs('helmet') && !run.helmetUsed){ ctx.save(); ctx.fillStyle = CHARMS.helmet.col; ctx.beginPath(); ctx.arc(hx, hy - TS * .5, TS * .17, Math.PI, 0); ctx.fill(); ctx.fillRect(hx - TS * .22, hy - TS * .51, TS * .44, TS * .05); ctx.fillStyle = 'rgba(255,255,255,.6)'; ctx.fillRect(hx - TS * .02, hy - TS * .66, TS * .04, TS * .14); ctx.restore(); }
     if(charmIs('batt')){ const n = run.batN || 0; ctx.save(); const bx = hx - TS * .2, by = hy - TS * .66, bw = TS * .4, bh = TS * .14; ctx.fillStyle = 'rgba(255,255,255,.85)'; rr(bx, by, bw, bh, TS * .03); ctx.fill(); ctx.strokeStyle = CHARMS.batt.col; ctx.lineWidth = 1.6; ctx.stroke(); ctx.fillStyle = CHARMS.batt.col; ctx.fillRect(bx + bw, by + bh * .3, TS * .03, bh * .4);
