@@ -60,6 +60,13 @@ async function petalStorm(bv, hexes){ if(!hexes.length) return; sfx.bloom(); scr
   await wait(0.35); E.shake = 0.8; sfx.heavy(); for(const h of hexes){ const p = P3(h.q, h.r); FX.shock(p.x, p.z, S * 1.1, 0xc8b8ff); } await wait(0.2); }
 // 구름 폭군 2단계: 하늘에서 거대한 고래 꼬리가 부채꼴로 내려쳐요
 // 잔상 베기: 예고 칸마다 금빛 시계 바늘 잔상이 거꾸로 돌며 베어요
+// 시간 역류: 판 가운데 위에 큰 금빛 시계가 떠올라 바늘이 거꾸로 한 바퀴 돌아요
+async function rewindClock(){ const c = E.boardCenter.clone(); const grp = new THREE.Group(); grp.position.set(c.x, 4.5, c.z); grp.rotation.x = -Math.PI / 2 + 0.35; E.scene.add(grp);
+  const gm = new THREE.MeshBasicMaterial({ color: 0xffd870, transparent: true, opacity: 0, depthWrite: false, toneMapped: false, blending: THREE.AdditiveBlending, side: THREE.DoubleSide });
+  const ring = new THREE.Mesh(new THREE.TorusGeometry(3.4, 0.1, 6, 48), gm); grp.add(ring); const ticks = []; for(let i = 0; i < 12; i++){ const a = i / 12 * Math.PI * 2; const tk = new THREE.Mesh(new THREE.BoxGeometry(0.12, i % 3 ? 0.4 : 0.7, 0.02), gm); tk.position.set(Math.sin(a) * 2.95, Math.cos(a) * 2.95, 0); tk.rotation.z = -a; grp.add(tk); ticks.push(tk); }
+  const mh = new THREE.Mesh(new THREE.BoxGeometry(0.14, 2.6, 0.02), gm); mh.geometry.translate(0, 1.3, 0); grp.add(mh); const hh = new THREE.Mesh(new THREE.BoxGeometry(0.2, 1.7, 0.02), gm); hh.geometry.translate(0, 0.85, 0); grp.add(hh);
+  await tween(0.9, k => { gm.opacity = k < 0.2 ? k / 0.2 * 0.85 : k > 0.75 ? (1 - k) / 0.25 * 0.85 : 0.85; mh.rotation.z = k * Math.PI * 2; hh.rotation.z = 0.8 + k * Math.PI * 0.5; grp.scale.setScalar(0.85 + k * 0.25); });
+  E.scene.remove(grp); grp.traverse(o => { if(o.geometry) o.geometry.dispose(); }); gm.dispose(); }
 async function timeSlash(bv, hexes){ if(!hexes.length) return; sfx.toll(); screenFlash('#f4e0a8', 0.3, 0.3); const ps = hexes.map(h => P3(h.q, h.r));
   for(const [i, p] of ps.entries()){ FX.slash(p.x, p.z, i * 1.1, S * 0.95, 300, i % 2 ? 0xe8c060 : 0xd8b0ff, { y: p.y + 0.6, dur: 0.4, flip: i % 2 === 1 }); if(i % 3 === 0) FX.shards(p.x, p.y + 1, p.z, 0xf4e0a8, 4, 0.5); }
   await wait(0.25); E.shake = Math.max(E.shake, 0.8); sfx.heavy(); for(const p of ps) FX.shock(p.x, p.z, S * 1.1, 0xe8c060, { y: p.y + 0.1 }); await wait(0.3); }
@@ -611,8 +618,8 @@ async function playOne(e){
     case 'spoutWarn': { setSpoutWarn(true); sfx.page(); await showBanner('🐋 고래가 숨을 들이켜요', '다음 라운드에 숨구멍마다 물기둥! 아군은 구멍 위로, 적은 구멍 곁으로 몰아넣으세요', 1.0); break; }
     case 'spout': { setSpoutWarn(false); sfx.spout(); E.shake = Math.max(E.shake, 0.35); for(const h of e.holes){ const p = P3(h.q, h.r); FX.pillar(p.x, p.z, 0.75, 6.5, 0xbfe4ff, { dur: 0.9 }); FX.pillar(p.x, p.z, 0.35, 8, 0xffffff, { dur: 0.7 }); FX.shock(p.x, p.z, S * 1.6, 0x9fd8ff); FX.shards(p.x, p.y + 3.0, p.z, 0xe8f4ff, 16, 1.0); pageFlurry(p.x, p.y + 4.5, p.z, 6, 0xe8f4ff, null, 1.0); FX.glow(p.x, p.y + 1.5, p.z, 0xffffff, 2.2, 0.5); } await wait(0.45); break; }
     case 'tollWarn': { setTollMarks(e.marks); sfx.toll(); if(E.keepBell) E.shake = Math.max(E.shake, 0.15); await showBanner('🔔 성의 종이 곧 울려요', '모래시계 자리로 모두 되감겨요! 적은 멀리 끌어내고, 지킬 자리는 석상 위에서', 1.0); break; }
-    case 'rewind': { setTollMarks(null); const toll = e.why === 'toll'; if(toll){ sfx.toll(); screenFlash('#f4e0a8', 0.35, 0.35); E.shake = Math.max(E.shake, 0.4); }
-      for(const m of e.moves){ const mv = views.get(m.uid); if(!mv) continue; FX.ghost(mv.ch.obj, mv.u.side === 'ally' ? 0xffe0a0 : 0xffa090, 1.2); const a = P3(m.from.q, m.from.r), b = P3(m.to.q, m.to.r); FX.bolt([a.clone().setY(a.y + 1), b.clone().setY(b.y + 1)], 0xe8c060, 0.35); FX.shards(a.x, a.y + 1, a.z, 0xf4e0a8, 6, 0.6); }
+    case 'rewind': { setTollMarks(null); const toll = e.why === 'toll'; if(toll){ sfx.toll(); screenFlash('#f4e0a8', 0.35, 0.35); E.shake = Math.max(E.shake, 0.4); rewindClock(); }
+      for(const m of e.moves){ const mv = views.get(m.uid); if(!mv) continue; FX.ghost(mv.ch.obj, mv.u.side === 'ally' ? 0xffe0a0 : 0xffa090, 1.2); const a = P3(m.from.q, m.from.r), b = P3(m.to.q, m.to.r); FX.bolt([a.clone().setY(a.y + 1), b.clone().setY(b.y + 1)], 0xe8c060, 0.35); FX.shards(a.x, a.y + 1, a.z, 0xf4e0a8, 6, 0.6); FX.shock(b.x, b.z, S * 1.2, mv.u.side === 'ally' ? 0xffe0a0 : 0xff9a8a, { y: b.y + 0.1, dur: 0.6 }); FX.pillar(b.x, b.z, 0.5, 2.5, 0xffe0a0, { dur: 0.5 }); }
       for(const uid of e.held || []){ const hv = views.get(uid); if(hv){ const p = hv.ch.obj.position; FX.shock(p.x, p.z, S * 1.2, 0xe8c060, { y: p.y + 0.1 }); FX.burst(p.x, p.y + 1.6, p.z, 0xffe8a0, 1.6, 0.3); } }
       if(toll) await showBanner('⏪ 시간 역류!', e.moves.length ? `${e.moves.length}명이 종소리에 되감겼어요` : '아무도 되감기지 않았어요', 0.8); else await wait(0.2); break; }
     case 'trainWarn': { setTrainWarn(e.hexes); sfx.whistle(); await showBanner('🚨 경적이 울려요', '다음 라운드에 얼음 기차가 깜박이는 선로를 지나가요. 적은 선로로 밀어 넣고, 아군은 곁으로 비켜서세요!', 1.0); break; }
