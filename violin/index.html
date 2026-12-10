@@ -564,6 +564,7 @@ body:not(.inst-piano) .fx-piano{display:none}body:not(.inst-fret) .fx-fret{displ
 .tg-bar{display:flex;gap:6px;overflow-x:auto;margin:12px 0 0;padding:2px;scrollbar-width:none;position:sticky;top:calc(env(safe-area-inset-top) + 64px);z-index:5}.tg-bar::-webkit-scrollbar{display:none}.tg-bar button{flex:none;display:flex;align-items:center;gap:6px;min-height:36px;padding:0 14px;border-radius:999px;border:1px solid var(--line);background:var(--card-bg,rgba(40,40,48,.85));backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px);font-weight:700;font-size:14px;color:var(--txt-2,#8e8e93)}.tg-bar button small{font-size:11px;opacity:.7;font-weight:600}.tg-bar button.on{background:var(--accent,#007AFF);border-color:transparent;color:#fff}.tg-off{display:none!important}
 .atk-dots{display:flex;gap:6px;justify-content:center;flex-wrap:wrap;margin:6px 0}.atk-dots i{min-width:34px;height:26px;border-radius:13px;background:var(--bg);border:1px solid var(--line);font-style:normal;font-size:11px;display:flex;align-items:center;justify-content:center;color:var(--txt-2)}.atk-dots i.cur{border-color:var(--accent);box-shadow:0 0 0 2px rgba(0,122,255,.18)}.atk-dots i.g{background:rgba(52,199,89,.22);color:var(--txt)}.atk-dots i.y{background:rgba(255,204,0,.25);color:var(--txt)}.atk-dots i.r{background:rgba(255,59,48,.2);color:var(--txt)}
 #atkSvg{width:100%;height:90px;display:block;background:var(--bg);border:1px solid var(--line);border-radius:12px;margin:4px 0}
+.sk-view{display:inline-flex;gap:4px;padding:3px;border-radius:12px;background:var(--bg);border:1px solid var(--line);margin:2px 0 8px}.sk-view button{border:0;background:none;padding:6px 12px;border-radius:9px;font:inherit;font-size:13px;color:var(--txt-2);cursor:pointer}.sk-view button.on{background:var(--accent);color:#fff;font-weight:600}
 .iv-ans button.ok{background:rgba(52,199,89,.22)!important}.iv-ans button.no{background:rgba(255,59,48,.2)!important}
 .rhy-play{margin:4px 0 10px;padding:14px;border:1px solid var(--line);border-radius:16px;background:var(--bg)}
 .rhy-svg{width:100%;height:70px;display:block;margin:6px 0;color:var(--sub)}
@@ -4617,8 +4618,12 @@ const SK=[
   {k:'rhy',n:'리듬',tab:'metro',el:'#rhyCard',f:()=>{const h=LS.get('rhy',{});return h.hist&&h.hist.length?h.best:null},t:()=>(LS.get('rhy',{}).hist||[])[0]?.t},
   {k:'sv',n:'초견',tab:'tuner',el:'#svCard',f:()=>{const b=LS.get('sv',{}).best||{},W={hard:1,mid:.85,easy:.7};const v=Object.entries(b).map(([k,x])=>x*(W[k]||.7));return v.length?Math.round(Math.max(...v)):null},t:()=>(LS.get('sv',{}).hist||[])[0]?.t},
   {k:'gap',n:'속박자',tab:'metro',el:'#gapCard',f:()=>{const h=LS.get('gap',{});return h.hist&&h.hist.length?h.best:null},t:()=>(LS.get('gap',{}).hist||[])[0]?.t}];
+const skMax=k=>{const h=LS.get(k,null);if(!h||!(h.hist||[]).length)return null;const b=h.best;const v=typeof b==='number'?b:b&&typeof b==='object'?Math.max(0,...Object.values(b).filter(x=>typeof x==='number')):null;return v==null?null:Math.max(0,Math.min(100,Math.round(v)))};
+const skLast=k=>((LS.get(k,{}).hist||[])[0]||{}).t;
+const SK_TECH=[['tone','소리 맑기','tuner','#toneCard'],['atk','첫 소리','tuner','#atkCard'],['ji','순정 음정','tuner','#jiCard',()=>jiOk()],['ds','겹음','tuner','#dsCard',()=>dsOk()],['scl','음계 음정','tuner','#sclCard'],['shift','포지션 이동','tuner','#shCard',()=>shOk()],['dyn','셈여림','tuner','#dynCard'],['rmem','음 기억','tuner','#rmCard'],['pb','박 맞추기','metro','#pbCard'],['poly','두 손 리듬','metro','#prCard']].map(([k,n,tab,el,ok])=>({k,n,tab,el,ok,f:()=>skMax(k),t:()=>skLast(k)}));
+function skList(){const v=settings.skView==='tech'?'tech':'base';return v==='tech'?SK_TECH.filter(x=>{try{return !x.ok||x.ok()}catch(e){return true}}):SK}
 function skGo(x){const go=()=>{const e=$(x.el);if(!e)return;const c=e.closest('.card')||e;c.scrollIntoView({behavior:'smooth',block:'start'});c.classList.add('sk-flash');setTimeout(()=>c.classList.remove('sk-flash'),1400)};if(x.tab!=='tuner')switchTab(x.tab);setTimeout(go,x.tab!=='tuner'?250:0)}
-function skShow(){const box=$('#skCard');if(!box)return;const L=SK.map(x=>({...x,v:x.f(),last:x.t()})),n=L.length,R=72,cx=100,cy=100;
+function skShow(){const box=$('#skCard');if(!box)return;const tech=settings.skView==='tech',L=skList().map(x=>({...x,v:x.f(),last:x.t()})),n=L.length,R=72,cx=100,cy=100;
   const pt=(i,r)=>[cx+Math.sin(i/n*2*Math.PI)*r,cy-Math.cos(i/n*2*Math.PI)*r];
   let g='';for(const f of[.25,.5,.75,1])g+=`<polygon points="${L.map((_,i)=>pt(i,R*f).map(v=>v.toFixed(1)).join(',')).join(' ')}" fill="none" stroke="currentColor" opacity=".15"/>`;
   L.forEach((x,i)=>{const[a,b]=pt(i,R),[tx,ty]=pt(i,R+16);g+=`<line x1="${cx}" y1="${cy}" x2="${a.toFixed(1)}" y2="${b.toFixed(1)}" stroke="currentColor" opacity=".12"/><text x="${tx.toFixed(1)}" y="${(ty+3).toFixed(1)}" text-anchor="middle">${x.n}</text>`});
@@ -4626,11 +4631,12 @@ function skShow(){const box=$('#skCard');if(!box)return;const L=SK.map(x=>({...x
   const done=L.filter(x=>x.v!=null),avg=done.length?Math.round(done.reduce((a,x)=>a+x.v,0)/done.length):0;
   const rec=[...L].sort((a,b)=>(a.v==null?-1:0)-(b.v==null?-1:0)||(a.v??0)-(b.v??0)||(a.last||0)-(b.last||0))[0];
   const days=rec.last?Math.floor((Date.now()-rec.last)/864e5):null;
-  box.innerHTML=`<div class="card-head"><h2>기초 실력 지도</h2><span class="hint">${done.length}/${n}가지 해 봄${done.length?` · 평균 ${avg}점`:''}</span></div>
-    <div class="sk-wrap"><svg class="sk-svg" viewBox="0 0 200 200" role="img" aria-label="기초 실력 레이더">${g}<polygon points="${poly}" fill="rgba(0,122,255,.28)" stroke="#007AFF" stroke-width="2"/>${L.map((x,i)=>{const[a,b]=pt(i,R*(x.v||0)/100);return x.v!=null?`<circle cx="${a.toFixed(1)}" cy="${b.toFixed(1)}" r="3" fill="#007AFF"/>`:''}).join('')}</svg>
+  box.innerHTML=`<div class="card-head"><h2>${tech?'소리·기술 지도':'기초 실력 지도'}</h2><span class="hint">${done.length}/${n}가지 해 봄${done.length?` · 평균 ${avg}점`:''}</span></div>
+    <div class="sk-view" role="tablist"><button role="tab" data-skv="base" class="${tech?'':'on'}" aria-selected="${!tech}">기초 실력</button><button role="tab" data-skv="tech" class="${tech?'on':''}" aria-selected="${tech}">소리·기술</button></div>
+    <div class="sk-wrap"><svg class="sk-svg" viewBox="-22 0 244 200" role="img" aria-label="기초 실력 레이더">${g}<polygon points="${poly}" fill="rgba(0,122,255,.28)" stroke="#007AFF" stroke-width="2"/>${L.map((x,i)=>{const[a,b]=pt(i,R*(x.v||0)/100);return x.v!=null?`<circle cx="${a.toFixed(1)}" cy="${b.toFixed(1)}" r="3" fill="#007AFF"/>`:''}).join('')}</svg>
     <div class="sk-list">${L.map((x,i)=>`<button class="sk-row" data-sk="${i}"><span>${x.n}</span><i><b style="width:${x.v||0}%"></b></i><em>${x.v==null?'–':x.v}</em></button>`).join('')}</div></div>
     <div class="sk-rec"><span>오늘은 <b>${rec.n}</b> 어때요? ${rec.v==null?'아직 한 번도 안 해 봤어요.':rec===L.reduce((m,x)=>x.v!=null&&x.v<(m.v??101)?x:m,{})?`가장 낮은 칸(${rec.v}점)이에요.`:''}${days!=null&&days>=3?` ${days}일 전에 마지막으로 했어요.`:''}</span><button class="primary" id="skGo">하러 가기</button></div>`;
-  $$('[data-sk]',box).forEach(b=>b.onclick=()=>skGo(L[+b.dataset.sk]));$('#skGo',box).onclick=()=>skGo(rec)}
+  $$('[data-sk]',box).forEach(b=>b.onclick=()=>skGo(L[+b.dataset.sk]));$$('[data-skv]',box).forEach(b=>b.onclick=()=>{settings.skView=b.dataset.skv;saveSettings();skShow()});$('#skGo',box).onclick=()=>skGo(rec)}
 const VP_BADGES=[
   {id:'first',g:'1',n:'첫 채점',d:'채점 연주 한 판',ok:()=>takes.length>0},
   {id:'t50',g:'50',n:'50판',d:'채점 연주 50판',ok:()=>takes.length>=50,p:()=>[takes.length,50]},
@@ -4674,6 +4680,7 @@ const VP_BADGES=[
   {id:'atk85',g:'♪',n:'깔끔한 첫 소리',d:'첫 소리 깨끗이 평균 85점',ok:()=>LS.get('atk',{}).best>=85},
   {id:'rm90',g:'♫',n:'기억 속 음높이',d:'음 기억하기 평균 90점',ok:()=>Math.max(0,...Object.values(LS.get('rmem',{best:{}}).best||{}))>=90},
   {id:'ds90',g:'♬',n:'맑은 겹음',d:'겹음 음정 맞추기 평균 90점',ok:()=>LS.get('ds',{}).best>=90},
+  {id:'skt8',g:'◎',n:'소리 장인의 지도',d:'소리·기술 지도 8칸 채우기',ok:()=>{try{return SK_TECH.filter(x=>x.f()!=null).length>=8}catch(e){return false}}},
   {id:'gap90',g:'♩',n:'몸속 메트로놈',d:'속박자 지키기 평균 90점',ok:()=>LS.get('gap',{}).best>=90},
   {id:'shift90',g:'↗',n:'정확한 착지',d:'포지션 이동 보통 이상 90점',ok:()=>{const b=LS.get('shift',{best:{}}).best||{};return(b.mid||0)>=90||(b.hard||0)>=90}},
   {id:'dyn85',g:'f',n:'셈여림 장인',d:'셈여림 따라 하기 85점',ok:()=>LS.get('dyn',{}).best>=85},
