@@ -355,6 +355,14 @@ function startPreview(){
     const base = new THREE.Mesh(new THREE.CylinderGeometry(1.3, 1.45, 0.25, 6), new THREE.MeshStandardMaterial({ color: 0xa7c486, roughness: 0.9 }));
     base.position.y = -0.125; base.receiveShadow = true; pv.scene.add(base);
     const rimB = new THREE.Mesh(new THREE.CylinderGeometry(1.48, 1.6, 0.18, 6), new THREE.MeshStandardMaterial({ color: 0x7a5a3f, roughness: 0.8 })); rimB.position.y = -0.3; pv.scene.add(rimB);
+    // 무대: 위에서 비추는 조명, 금테, 문장 색 바닥 빛 고리, 뒤 배경 빛, 떠오르는 빛 알갱이
+    const spot = new THREE.SpotLight(0xfff2dc, 28, 12, 0.5, 0.6, 1.4); spot.position.set(0.6, 6, 2.2); spot.target.position.set(0, 0.8, 0); spot.castShadow = true; spot.shadow.mapSize.set(1024, 1024); pv.scene.add(spot, spot.target);
+    const trim = new THREE.Mesh(new THREE.TorusGeometry(1.36, 0.035, 6, 6), new THREE.MeshStandardMaterial({ color: 0xe8c070, metalness: 0.8, roughness: 0.3, emissive: 0x6a4a10, emissiveIntensity: 0.3 })); trim.rotation.x = Math.PI / 2; trim.rotation.z = Math.PI / 6; trim.position.y = 0.005; pv.scene.add(trim);
+    pv.glow = new THREE.Mesh(new THREE.RingGeometry(0.75, 1.15, 48), new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.45, depthWrite: false, blending: THREE.AdditiveBlending })); pv.glow.rotation.x = -Math.PI / 2; pv.glow.position.y = 0.012; pv.scene.add(pv.glow);
+    const bc = document.createElement('canvas'); bc.width = bc.height = 128; const bg = bc.getContext('2d'); const gr = bg.createRadialGradient(64, 64, 0, 64, 64, 64); gr.addColorStop(0, 'rgba(255,255,255,.9)'); gr.addColorStop(.5, 'rgba(255,255,255,.25)'); gr.addColorStop(1, 'rgba(255,255,255,0)'); bg.fillStyle = gr; bg.fillRect(0, 0, 128, 128);
+    pv.btex = new THREE.CanvasTexture(bc);
+    pv.back = new THREE.Mesh(new THREE.PlaneGeometry(5, 5), new THREE.MeshBasicMaterial({ map: pv.btex, color: 0xffffff, transparent: true, opacity: 0.55, depthWrite: false })); pv.back.position.set(0, 1.4, -1.6); pv.scene.add(pv.back);
+    pv.motes = []; for(let i = 0; i < 16; i++){ const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: pv.btex, color: 0xffffff, transparent: true, opacity: 0, depthWrite: false, blending: THREE.AdditiveBlending })); sp.userData = { a: Math.random() * 6.28, r: 0.7 + Math.random() * 0.6, o: Math.random() }; sp.scale.setScalar(0.12); pv.scene.add(sp); pv.motes.push(sp); }
   }
   attachPreviewCanvas(); refreshPreview();
 }
@@ -373,6 +381,7 @@ function refreshPreview(cheer){
   pv.ch = makeUnit(h.model, { tint: h.tint, look: h.look, gear: gearVisual(h.id), outline: 0x1c2340 });
   pv.ch.ring.visible = false; pv.ch.disc.visible = false;
   pv.scene.add(pv.ch.obj); play(pv.ch, 'Idle');
+  { const cc = new THREE.Color(CRESTS[h.crest].color); pv.glow && pv.glow.material.color.copy(cc); pv.back && pv.back.material.color.copy(cc).lerp(new THREE.Color(0xffffff), 0.35); if(pv.motes) for(const m of pv.motes) m.material.color.copy(cc).lerp(new THREE.Color(0xffffff), 0.3); }
   if(cheer){ play(pv.ch, 'Cheer', { loop: false }); pv.cheerT = 1.6; }
 }
 function stopPreview(){ pv.on = false; }
@@ -384,6 +393,8 @@ export function stepPreview(dt, t){
   if(!pv.drag) pv.yaw += dt * 0.35;
   pv.ch.mixer.update(dt); pv.ch.obj.rotation.y = pv.yaw;
   const d = 6.2; pv.cam.position.set(0, 2.3, d); pv.cam.lookAt(0, 1.05, 0);
+  if(pv.glow){ pv.glow.material.opacity = 0.35 + Math.sin(t * 2.2) * 0.12; pv.glow.rotation.z = t * 0.3; }
+  if(pv.motes) for(const m of pv.motes){ const u = m.userData; const k = (t * 0.22 + u.o) % 1; m.position.set(Math.cos(u.a + t * 0.4) * u.r, k * 2.6, Math.sin(u.a + t * 0.4) * u.r * 0.7); m.material.opacity = Math.sin(k * Math.PI) * 0.8; }
   updateGlints(t);
   pv.r.render(pv.scene, pv.cam);
 }

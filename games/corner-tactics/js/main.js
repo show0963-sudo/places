@@ -1,5 +1,5 @@
 // 모서리 전술기: 화면 흐름(제목 → 편성 → 전투 → 결과)과 전투 연출
-import { E, THREE, initRenderer, loadAssets, makeUnit, play, clipLen, flash, unflash, buildBoard, hexPos, hexY, clearMarks, markHex, setSurf, updateSurf, updateCamera, pickHex, toScreen, S, updateGlints, setTele, clearTele, updateTele } from './engine.js';
+import { E, THREE, initRenderer, loadAssets, makeUnit, play, clipLen, flash, unflash, buildBoard, hexPos, hexY, clearMarks, markHex, setSurf, updateSurf, updateCamera, pickHex, toScreen, S, updateGlints, updateBoardLife, setTele, clearTele, updateTele } from './engine.js';
 import { hideWorld } from './world.js';
 import { porImg, icoImg, stepWorld, save, persist, openWorld, openTeam, initMeta, stepPreview, gearVisual, battleMods, afterBattle, rankEntries, achToast, toast as mtoast } from './meta.js';
 import { TIERS, itemName, itemLines } from './gear.js';
@@ -41,7 +41,7 @@ function step(dt){
   for(const v of views.values()){ v.ch.mixer.update(dt); if(v.ch.flashT > 0){ v.ch.flashT -= dt; if(v.ch.flashT <= 0) unflash(v.ch); } }
   if(curU && views.get(curU.uid)){ const r = views.get(curU.uid).ch.ring; r.scale.setScalar(1 + Math.sin(NOW * 5) * 0.06); }
   stepWorld(dt);
-  FX.updateFx(dt); updateSurf(NOW); updateGlints(NOW); updateTele(NOW); updateCamera(dt);
+  FX.updateFx(dt); updateSurf(NOW); updateGlints(NOW); updateTele(NOW); updateBoardLife(NOW, dt); updateCamera(dt);
   E.renderer.render(E.scene, E.camera);
   drawBars();
   stepPreview(dt, NOW);
@@ -381,8 +381,12 @@ function sandStorm(d){
 function showResult(){
   const m = MAPS[mapIdx]; const out = afterBattle(B, mapIdx);
   $('result').hidden = false; $('hud').hidden = true; document.documentElement.classList.remove('nr-hide');
-  $('resTitle').textContent = out.win ? (m.boss ? '1막 돌파!' : '승리') : '패배';
-  $('resStars').innerHTML = m.stars.map((s, i) => `<div class="${out.stars[i] ? 'on' : ''}">${out.stars[i] ? '★' : '☆'} ${s}</div>`).join('');
+  $('resTitle').textContent = out.win ? (m.boss ? `${m.act}막 돌파!` : '승리') : '패배'; $('result').classList.toggle('lose', !out.win);
+  $('resStars').innerHTML = m.stars.map((s, i) => `<div class="rs ${out.stars[i] ? 'on' : ''}" style="--d:${0.35 + i * 0.42}s"><i>★</i><small>${s}</small></div>`).join('');
+  out.stars.forEach((on, i) => { if(on) setTimeout(() => { sfx.coin(); if(i === 2) sfx.bless(); }, (0.35 + i * 0.42) * 1000 + 250); });
+  // 승리 포즈: 살아남은 영웅들이 환호하고 카메라가 원정대 쪽으로
+  if(out.win){ const al = []; for(const v of views.values()) if(v.u.side === 'ally' && v.u.alive){ play(v.ch, 'Cheer'); al.push(v.ch.obj.position); }
+    if(al.length){ const c = al.reduce((a, p) => a.add(p), new THREE.Vector3()).multiplyScalar(1 / al.length); E.camT.set(c.x, 0, c.z); E.camDist *= 0.62; } }
   $('resInfo').innerHTML = `${B.round}라운드 · 최대 연계 ${B.maxChain}단 · 폭발로 쓰러뜨림 ${B.boomKills}${out.win ? ` · <b>점수 ${out.score.toLocaleString('ko-KR')}</b>${out.score > out.best ? ' <em class="newbest">새 기록</em>' : ''}` : ''}`;
   const HN = id => HEROES.find(h => h.id === id);
   $('resXp').innerHTML = out.xp.filter(x => x.went).map(x => { const h = HN(x.id); return `<div class="rx ${x.lv > x.lv0 ? 'up' : ''}"><span>${porImg(h.id)}</span><b>${h.name}</b><small>+${x.gain} 경험치</small>${x.lv > x.lv0 ? `<em>Lv ${x.lv0} → ${x.lv}</em>` : `<i>Lv ${x.lv}</i>`}${x.skill ? `<strong>새 기술 ${SKILLS[x.skill].icon} ${SKILLS[x.skill].name}</strong>` : x.capped ? '<strong class="cap">최고 레벨 · 원정대에서 승급</strong>' : ''}</div>`; }).join('');
