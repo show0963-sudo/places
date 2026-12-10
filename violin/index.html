@@ -536,6 +536,7 @@ body:not(.inst-piano) .fx-piano{display:none}body:not(.inst-fret) .fx-fret{displ
 .iv-ans .ap-b{display:flex;flex-direction:column;align-items:center;gap:1px;line-height:1.1}.iv-ans .ap-b small{font-size:11px;font-weight:500;opacity:.7}
 .dc-slots{display:flex;gap:6px;justify-content:center;flex-wrap:wrap;margin:6px 0}.dc-slots span{min-width:44px;padding:6px 8px;border-radius:10px;text-align:center;font-weight:700;background:rgba(120,120,128,.16);display:flex;flex-direction:column;line-height:1.15}.dc-slots span.cur{outline:2px solid var(--accent,#007AFF)}.dc-slots span.ok{background:rgba(52,199,89,.22)}.dc-slots span.no{background:rgba(255,59,48,.2)}.dc-slots small{font-size:11px;font-weight:600;color:#34C759}
 .dc-staff{display:block;width:100%;max-width:420px;margin:2px auto;height:auto;color:var(--txt-1,currentColor)}.dc-keys{display:grid;grid-template-columns:repeat(8,1fr);gap:6px;margin-top:6px}.dc-keys button{min-height:46px;padding:4px 0;font-weight:700;display:flex;flex-direction:column;align-items:center;line-height:1.1}.dc-keys small{font-size:10px;font-weight:500;opacity:.7}
+#sqAns{grid-template-columns:repeat(auto-fill,minmax(130px,1fr))}#sqAns button{word-break:keep-all}
 .iv-ans button.ok{background:rgba(52,199,89,.22)!important}.iv-ans button.no{background:rgba(255,59,48,.2)!important}
 .rhy-play{margin:4px 0 10px;padding:14px;border:1px solid var(--line);border-radius:16px;background:var(--bg)}
 .rhy-svg{width:100%;height:70px;display:block;margin:6px 0;color:var(--sub)}
@@ -860,6 +861,15 @@ body:not(.inst-piano) .fx-piano{display:none}body:not(.inst-fret) .fx-fret{displ
     </div>
     <div class="row"><select id="pgLvl" aria-label="난이도"><option value="basic">I·IV·V</option><option value="mid" selected>I·IV·V·vi</option><option value="all">I·ii·IV·V·vi</option></select><button id="pgBtn" class="primary">시작</button></div>
     <div class="tiles" id="pgStats" style="margin-top:10px"></div>
+    <h3 style="margin:16px 0 4px">음계 종류 맞히기</h3>
+    <p class="hint" data-help="한 옥타브 음계를 올라가며 들려줘요. 장조는 밝고, 자연단음계는 어둡고, 화성단음계는 6·7번째 음 사이가 넓어 이국적이고, 가락단음계는 올라갈 때 6·7음이 높아져 끝이 밝아요. 선법까지 고르면 도리아·믹솔리디아·리디아·프리지아도 나와요. 틀리면 무엇이 다른지 알려 줘요.">음계를 듣고 종류를 골라요. 8문제예요.</p>
+    <div class="ear-play" id="sqPlay" hidden>
+      <div class="ear-q"><span id="sqN">1 / 8</span><b id="sqScore">0점</b></div>
+      <div class="iv-ans" id="sqAns"></div>
+      <div class="row" style="justify-content:center;margin-top:8px"><button id="sqAgain">↻ 다시 듣기</button><span class="hint" id="sqInfo"></span></div>
+    </div>
+    <div class="row"><select id="sqLvl" aria-label="난이도"><option value="basic">장조·단조</option><option value="mid" selected>단음계 3가지까지</option><option value="all">선법까지 8가지</option></select><button id="sqBtn" class="primary">시작</button></div>
+    <div class="tiles" id="sqStats" style="margin-top:10px"></div>
   </div>
   <div class="card" style="margin-top:12px" id="careCard">
     <div class="card-head"><h2>악기 관리</h2><span class="hint" id="careSum"></span></div>
@@ -2898,6 +2908,35 @@ $('#pgBtn').onclick=()=>{if(PG.on)return pgStop();ensureAudio();Object.assign(PG
 $('#pgAgain').onclick=()=>{if(!PG.on||!PG.q||PG.q.done||PG.lock)return;PG.again++;$('#pgInfo').textContent=`다시 듣기 ${PG.again}번 (−${PG.again*10}점)`;pgPlay()};
 $('#pgBack').onclick=()=>{if(!PG.on||!PG.q||PG.q.done||PG.ans.length<=1)return;PG.ans.pop();pgDraw(false)};
 pgShow();window.__pg=PG;
+/* ---------- 음계 종류 맞히기: 장조·단음계 3가지·선법 4가지. vp.scq {best[lv], hist, days, conf{"정답>고른":n}} ---------- */
+const SQ_T={maj:['장조',[0,2,4,5,7,9,11,12],'밝고 안정된 소리'],nat:['자연단음계',[0,2,3,5,7,8,10,12],'3·6·7음이 낮아 어두운 소리'],har:['화성단음계',[0,2,3,5,7,8,11,12],'6·7음 사이가 넓은(증2도) 이국적인 소리'],mel:['가락단음계',[0,2,3,5,7,9,11,12],'3음만 낮고 위쪽은 장조처럼 밝은 소리'],
+  dor:['도리아',[0,2,3,5,7,9,10,12],'단조인데 6음이 높아 덜 슬픈 소리'],mix:['믹솔리디아',[0,2,4,5,7,9,10,12],'장조인데 7음이 낮아 느긋한 소리'],lyd:['리디아',[0,2,4,6,7,9,11,12],'장조인데 4음이 높아 떠 있는 소리'],phr:['프리지아',[0,1,3,5,7,8,10,12],'2음이 바로 붙어(반음) 무겁고 긴장된 소리']};
+const SQ_LV={basic:['maj','nat'],mid:['maj','nat','har','mel'],all:['maj','nat','har','mel','dor','mix','lyd','phr']};
+const SQ={on:false,n:0,q:null,ok:0,sc:[],again:0,lv:'mid',tm:[],lock:false,conf:{}};
+function sqPlayQ(){const q=SQ.q;if(!q)return;const a=ensureAudio(),t=a.currentTime+.1,f=m=>settings.aRef*Math.pow(2,(m-69)/12);SQ_T[q.k][1].forEach((x,i)=>earTone(f(q.r+x),t+i*.34,i===7?.7:.32));
+  SQ.lock=true;SQ.tm.push(setTimeout(()=>{SQ.lock=false},900))}
+function sqNext(){SQ.n++;if(SQ.n>8)return sqEnd();const set=SQ_LV[SQ.lv];let k,g=0;do{k=set[Math.floor(Math.random()*set.length)];g++}while(SQ.q&&k===SQ.q.k&&g<4);
+  SQ.q={k,r:55+Math.floor(Math.random()*8)};SQ.again=0;$('#sqN').textContent=`${SQ.n} / 8`;$('#sqInfo').textContent='';$$('#sqAns button').forEach(b=>b.classList.remove('ok','no'));sqPlayQ()}
+function sqAnswer(k){if(!SQ.on||!SQ.q||SQ.q.done)return;const q=SQ.q,right=k===q.k;q.done=true;
+  const b=document.querySelector(`#sqAns [data-sq="${k}"]`),rb=document.querySelector(`#sqAns [data-sq="${q.k}"]`);b&&b.classList.add(right?'ok':'no');if(!right&&rb)rb.classList.add('ok');
+  const sc=right?Math.max(50,100-SQ.again*20):0;SQ.sc.push(sc);if(right)SQ.ok++;else{const c=q.k+'>'+k;SQ.conf[c]=(SQ.conf[c]||0)+1}
+  $('#sqScore').textContent=`${Math.round(SQ.sc.reduce((a,b)=>a+b,0)/SQ.sc.length)}점`;
+  $('#sqInfo').textContent=right?`맞았어요 · ${SQ_T[q.k][2]}`:`정답은 ${SQ_T[q.k][0]}: ${SQ_T[q.k][2]}`;if(!right)SQ.tm.push(setTimeout(sqPlayQ,400));
+  SQ.tm.push(setTimeout(sqNext,right?1500:4200))}
+function sqEnd(){SQ.on=false;$('#sqPlay').hidden=true;$('#sqBtn').textContent='다시 하기';const sc=Math.round(SQ.sc.reduce((a,b)=>a+b,0)/SQ.sc.length);
+  const h=LS.get('scq',{best:{},hist:[],days:{},conf:{}}),tk=todayKey(new Date()),first=!h.days[tk],better=sc>(h.best[SQ.lv]||0);h.days[tk]=1;h.conf=h.conf||{};
+  h.hist=[{t:Date.now(),lv:SQ.lv,sc},...h.hist].slice(0,20);if(better)h.best[SQ.lv]=sc;Object.entries(SQ.conf).forEach(([k,v])=>{h.conf[k]=(h.conf[k]||0)+v});LS.set('scq',h);
+  const pts=first?nookAddPoints(3):0,cf=Object.entries(SQ.conf).sort((a,b)=>b[1]-a[1])[0];
+  toast(`${sc}점${better&&h.hist.length>1?' · 새 기록!':''}${cf?` · 헷갈림: ${cf[0].split('>').map(k=>SQ_T[k][0]).join('↔')}`:''}${pts?' · 누크 포인트 +3':''}`,3800);sqShow();vpBadges()}
+const SQ_LN={basic:'장·단조',mid:'단음계 3가지',all:'선법까지'};
+function sqShow(){const h=LS.get('scq',{best:{},hist:[],conf:{}});if(!h.hist.length){$('#sqStats').innerHTML='';return}const last=h.hist[0],cf=Object.entries(h.conf||{}).sort((a,b)=>b[1]-a[1])[0];
+  $('#sqStats').innerHTML=`<div class="tile"><b>${last.sc}점</b><span>지난 결과 · ${SQ_LN[last.lv]}</span></div>`+Object.entries(h.best).map(([k,v])=>`<div class="tile"><b>${v}점</b><span>최고 · ${SQ_LN[k]}</span></div>`).join('')+(cf?`<div class="tile"><b>${cf[0].split('>').map(k=>SQ_T[k][0]).join('↔')}</b><span>자주 헷갈림 · ${cf[1]}번</span></div>`:'')}
+function sqStop(){SQ.on=false;SQ.tm.forEach(clearTimeout);SQ.tm=[];$('#sqPlay').hidden=true;$('#sqBtn').textContent='시작'}
+$('#sqBtn').onclick=()=>{if(SQ.on)return sqStop();ensureAudio();Object.assign(SQ,{on:true,n:0,ok:0,sc:[],conf:{},q:null,lv:$('#sqLvl').value});
+  $('#sqAns').innerHTML=SQ_LV[SQ.lv].map(k=>`<button data-sq="${k}">${SQ_T[k][0]}</button>`).join('');$$('#sqAns button').forEach(b=>b.onclick=()=>sqAnswer(b.dataset.sq));
+  $('#sqScore').textContent='0점';$('#sqPlay').hidden=false;$('#sqBtn').textContent='■ 그만하기';sqNext()};
+$('#sqAgain').onclick=()=>{if(!SQ.on||!SQ.q||SQ.q.done||SQ.lock)return;SQ.again++;$('#sqInfo').textContent=`다시 듣기 ${SQ.again}번`;sqPlayQ()};
+sqShow();window.__sq=SQ;
 /* ---------- 리듬 따라 치기: 한 마디 듣고 다음 마디에 두드리기 ---------- */
 // 박 단위(4/4 한 마디 = 4박) 시작 위치 목록. 뒤로 갈수록 어려워요
 const RHY_SET=[[0,1,2,3],[0,1,2,2.5,3],[0,.5,1,2,3],[0,1,1.5,2,3,3.5],[0,1.5,2,3],[0,.5,1,1.5,2,3],[0,.75,1,2,2.75,3],[0,2/3,4/3,2,3],[0,1,1.5,2.5,3],[0,.5,1.5,2,3,3.5],[.5,1,2,2.5,3.5],[0,.25,.5,1,2,2.25,2.5,3]];
@@ -3919,6 +3958,7 @@ const VP_BADGES=[
   {id:'dict90',g:'✎',n:'귀로 받아쓰기',d:'선율 받아쓰기 5음 이상 90점',ok:()=>{const b=LS.get('dict',{best:{}}).best||{};return (b.mid||0)>=90||(b.hard||0)>=90}},
   {id:'prog90',g:'Ⅳ',n:'진행이 들려요',d:'화음 진행 맞히기 I·IV·V·vi 이상 90점',ok:()=>{const b=LS.get('prog',{best:{}}).best||{};return (b.mid||0)>=90||(b.all||0)>=90}},
   {id:'nv20',g:'♩',n:'마디 계산왕',d:'마디 채우기 1분에 20개',ok:()=>Object.values(LS.get('nv',{best:{}}).best||{}).some(v=>v>=20)},
+  {id:'scq90',g:'♮',n:'음계 감별사',d:'음계 종류 맞히기 단음계 3가지 이상 90점',ok:()=>{const b=LS.get('scq',{best:{}}).best||{};return (b.mid||0)>=90||(b.all||0)>=90}},
   {id:'ch100',g:'화',n:'화음 귀',d:'화음 맞히기 7화음 100점',ok:()=>(LS.get('earCh',{best:{}}).best||{}).sev>=100},
   {id:'pb85',g:'♪',n:'박을 타는 연주',d:'연주로 박 맞추기 85점',ok:()=>LS.get('pb',{}).best>=85},
   {id:'gap90',g:'♩',n:'몸속 메트로놈',d:'속박자 지키기 평균 90점',ok:()=>LS.get('gap',{}).best>=90},
