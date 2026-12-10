@@ -574,6 +574,13 @@ const B = {
     const gems = []; for(let i = 0; i < 3; i++){ const a = Math.PI / 2 + (i - 1) * 0.5; const gm = mesh(new THREE.OctahedronGeometry(0.06), glowM(0xb8f0ff), Math.cos(a) * 1.08, 0.66, Math.sin(a) * 1.08); g.add(gm); gems.push(gm); }
     g.userData.efx = t => { gems.forEach((gm, i) => { gm.position.y = 0.62 + Math.sin(t * 3 + i) * 0.03; }); tails.forEach((tl, i) => { tl.rotation.x = -0.3 + Math.sin(t * 2.2 + i * 1.7) * 0.12; }); }; if(k.big) g.scale.setScalar(1.15); return { bone: 'head', obj: g, glint: true }; },
   // 잠꼬대 모자: 줄무늬가 감긴 길고 늘어진 수면 모자, 끝에 반짝이는 별 방울
+  coralcrown: (k) => { const g = new THREE.Group(); const c1 = M(k.c || 0xff8a8a, { roughness: 0.6, emissive: k.c || 0xff8a8a, emissiveIntensity: 0.15 }); const c2 = M(k.c2 || 0xffd0a0, { roughness: 0.5, emissive: 0xffffff, emissiveIntensity: 0.25 });
+    g.add(mesh(new THREE.TorusGeometry(0.6, 0.07, 6, 20), c1, 0, 0.8, 0, Math.PI / 2));
+    const branch = (x, z, a, h, sc) => { const b = new THREE.Group(); b.position.set(x, 0.82, z); b.rotation.set(Math.cos(a) * 0.35, 0, -Math.sin(a) * 0.35); g.add(b); b.add(mesh(new THREE.CylinderGeometry(0.035 * sc, 0.06 * sc, h, 6), c1, 0, h / 2, 0));
+      for(const [s2, t2] of [[-1, 0.55], [1, 0.75]]){ const t = new THREE.Group(); t.position.y = h * t2; t.rotation.z = s2 * 0.7; b.add(t); t.add(mesh(new THREE.CylinderGeometry(0.025 * sc, 0.035 * sc, h * 0.5, 5), c1, 0, h * 0.25, 0)); t.add(mesh(new THREE.SphereGeometry(0.05 * sc, 6, 5), c2, 0, h * 0.5, 0)); }
+      b.add(mesh(new THREE.SphereGeometry(0.06 * sc, 6, 5), c2, 0, h, 0)); };
+    for(let i = 0; i < 5; i++){ const a = -0.9 + i * 0.45; branch(Math.sin(a) * 0.5, Math.cos(a) * 0.5 - 0.05, a, i === 2 ? 0.55 : 0.4, 1); }
+    g.scale.setScalar(k.small ? 0.8 : k.big ? 1.15 : 0.95); return { bone: 'head', obj: g }; },
   dialcrown: (k) => { const g = new THREE.Group(); const br = M(k.c || 0xd8b050, { metalness: 0.6, roughness: 0.3 }); const face = M(k.c2 || 0xf4ecd8, { roughness: 0.6 }); const dk = M(0x5a4a2a);
     g.add(mesh(new THREE.TorusGeometry(0.64, 0.06, 6, 20), br, 0, 0.82, 0, Math.PI / 2)); for(const a of [0.6, 2.2, 3.8, 5.4]) g.add(mesh(new THREE.CylinderGeometry(0.03, 0.03, 0.3, 6), br, Math.sin(a) * 0.5, 0.97, Math.cos(a) * 0.5));
     const dial = new THREE.Group(); dial.position.y = 1.12; dial.rotation.x = 0.3; g.add(dial); dial.add(mesh(new THREE.CylinderGeometry(0.56, 0.6, 0.08, 24), br, 0, 0, 0)); dial.add(mesh(new THREE.CylinderGeometry(0.5, 0.5, 0.09, 24), face, 0, 0.005, 0));

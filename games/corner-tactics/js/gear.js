@@ -104,6 +104,7 @@ export const EXCL = {
   bomi: { base: 'w_axe', name: '별씨 호미', fx: 'star', hex: 0xffe070, sk: { seedshot: { pow: 3 }, vinebloom: { cd: 1 } }, t: '별씨 뿌리기 위력 +3, 덩굴 퍼뜨리기 대기 −1' },
   sori: { base: 'w_dagger', name: '메아리 현 단검', fx: 'moon', hex: 0x8ad8ff, sk: { echostrum: { pow: 3 }, echostone: { cd: 1 } }, t: '메아리 퉁기기 위력 +3, 울림돌 세우기 대기 −1' },
   chorong: { base: 'w_staff', name: '천 개의 등불 장대', fx: 'fire', hex: 0xff8a3a, sk: { sparkthrow: { pow: 3 }, hanglantern: { cd: 1 } }, t: '불꽃 던지기 위력 +3, 등불 걸기 대기 −1' },
+  mulbit: { base: 'w_staff', name: '해구 산호 지팡이', fx: 'water', hex: 0xff8a8a, sk: { coralbolt: { pow: 3 }, plantcoral: { cd: 1 } }, t: '산호 빛살 위력 +3, 산호 심기 대기 −1' },
   haru: { base: 'w_sword', name: '정오의 해시계 검', fx: 'sun', hex: 0xffd060, sk: { noonslash: { pow: 3 }, plantdial: { cd: 1 } }, t: '정오 베기 위력 +3, 해시계 세우기 대기 −1' },
   bandi: { base: 'w_axe', name: '반딧불 사냥 도끼', fx: 'sun', hex: 0xc8ff6a, sk: { glowchop: { pow: 3 }, callflies: { cd: 1 } }, t: '반딧불 내려찍기 위력 +3, 반딧불 부르기 대기 −1' },
   haram: { base: 'w_sword', name: '물그림자 호수검', fx: 'water', hex: 0x8ad8ff, sk: { ripplecut: { pow: 3 }, lakemirror: { cd: 1 } }, t: '물결 베기 위력 +3, 호수 거울 펼치기 대기 −1' },
@@ -207,6 +208,7 @@ export const STARTER = {
   haram: ['w_sword', null, null, 'c_rogue'],
   bandi: ['w_axe', null, null, 'c_barb'],
   haru: ['w_sword', null, null, 'c_knight'],
+  mulbit: ['w_staff', null, null, 'c_mage'],
 };
 
 /* ---------- 영웅 성장: 레벨 · 등급(★) · 기술 ---------- */
