@@ -127,7 +127,7 @@ const painSet = () => (settings.pain||[]).filter(j => JOINT[j]);
 const hurts = k => painSet().some(j => JOINT[j].includes(k));
 function pickEx(slot, used, seed){
   const tier=settings.tier, beg=settings.level==='beg';
-  const c=D.EX.filter(e => e.p===slot && e.t<=tier && !used.has(e.k) && !hurts(e.k)).map(e => ({e, s:e.t*2 + (e.easy?(beg?3:-3):0) + (beg&&e.k==='pullup'?-2:0) + (e.u==='min'?1:0)}));
+  const c=D.EX.filter(e => e.p===slot && tierOK(e) && !used.has(e.k) && !hurts(e.k)).map(e => ({e, s:e.t*2 + (e.easy?(beg?3:-3):0) + (beg&&e.k==='pullup'?-2:0) + (e.u==='min'?1:0)}));
   if(!c.length) return null; c.sort((a,b) => b.s-a.s); const top=c.filter(x => x.s>=c[0].s-1);
   return top[seed % top.length].e;
 }
@@ -191,6 +191,7 @@ function renderToday(){
       ${sleepHtml()}
       ${painHtml()}
       ${type?tminHtml(plan):''}
+      ${awayHtml()}
       ${loadTodayLine()}${rhrTodayLine()}
       ${done.length?`<p class="small" style="margin:0 0 10px;color:var(--ok)">${ico('check')} 오늘 ${done.length}번 운동했어요. 더 해도 좋아요.</p>`:''}
       <ol class="plan">${plan.items.map((x,j) => { const e=EXK[x.k], r=rx(e), kg=suggestKg(e); return `<li><span class="pn">${j+1}</span><div class="grow"><b>${esc(e.n)}</b><small>${D.GROUPS[e.g]} · ${r.sets>1?`${r.sets}세트 × `:''}${r.lo?`${r.lo}~`:''}${r.target}${r.unit}${kg?` · ${kg}kg 추천${isDeload(x.k)||condToday()===1?' (가볍게)':''}`:''}${x.fin?' · 마무리':''}</small></div>
@@ -257,13 +258,14 @@ function bindRoutines(v, plan){
   $$('[data-rtgo]',v).forEach(b => b.onclick = () => { const r=S.routines.find(x => x.id===b.dataset.rtgo); if(!r) return; r.used=(r.used||0)+1; r.last=today(); saveRoutines(); startGuided(rtPlan(r), []); });
 }
 function bindPlanButtons(v){
+  bindAway(v);
   $$('[data-tmin]',v).forEach(b => b.onclick = () => { const T=LS.get('tmin',{}), n=+b.dataset.tmin, t=today(); Object.keys(T).forEach(d => { if(d<t) delete T[d]; }); if(!n||T[t]===n) delete T[t]; else T[t]=n; LS.set('tmin', T); if(n) LS.set('tminN', (LS.get('tminN',0)||0)+1); renderToday(); });
   $$('[data-pain]',v).forEach(b => b.onclick = () => { const j=b.dataset.pain, P=new Set(painSet()); if(P.has(j)) P.delete(j); else P.add(j); settings.pain=[...P]; saveSettings(); if(P.has(j)) LS.set('painN', (LS.get('painN',0)||0)+1); toast(P.has(j)?`${JN[j]}에 부담 큰 동작을 뺐어요`:`${JN[j]} 피하기를 풀었어요`); renderToday(); });
   $$('[data-sleep]',v).forEach(b => b.onclick = () => { const Z=LS.get('sleep',{}), n=+b.dataset.sleep, t=today(); if(Z[t]===n) delete Z[t]; else Z[t]=n; LS.set('sleep', Z); renderToday(); });
   $$('[data-sleeplite]',v).forEach(b => b.onclick = () => { const C=LS.get('cond',{}); C[today()]=1; LS.set('cond', C); toast('오늘은 가볍게 하는 날로 바꿨어요'); renderToday(); });
   $$('[data-cond]',v).forEach(b => b.onclick = () => { const C=LS.get('cond',{}), n=+b.dataset.cond; if(C[today()]===n) delete C[today()]; else C[today()]=n; LS.set('cond', C); renderToday(); });
   $$('[data-move]',v).forEach(b => b.onclick = () => openMove(b.dataset.move));
-  $$('[data-swap]',v).forEach(b => b.onclick = () => { const cur=b.dataset.k, sl=b.dataset.slot, c=D.EX.filter(e => e.p===sl && e.t<=settings.tier && e.k!==cur);
+  $$('[data-swap]',v).forEach(b => b.onclick = () => { const cur=b.dataset.k, sl=b.dataset.slot, c=D.EX.filter(e => e.p===sl && tierOK(e) && e.k!==cur);
     if(!c.length) return toast('지금 기구로 바꿀 수 있는 동작이 없어요');
     const i=c.findIndex(e => e.k===S.swaps['last:'+sl]); const nx=c[(i+1)%c.length]; S.swaps[today()+':'+b.dataset.swap]=nx.k; S.swaps['last:'+sl]=nx.k; LS.set('swaps', S.swaps); toast(`${nx.n}(으)로 바꿨어요`); renderToday(); });
 }
@@ -467,7 +469,7 @@ let ivState=null;
 const emomReps = e => e.u==='sec' ? Math.min(40, r0(e)) : Math.max(6, Math.min(15, Math.round(r0(e)*.8)));
 const emomLab = e => `${e.n} ${emomReps(e)}${e.u==='sec'?'초':'회'}`;
 function emomCands(){ const order=['legs','chest','core','glute','back','shoulder','arm','cardio'];
-  return D.EX.filter(e => !e.w && e.t<=settings.tier && e.u!=='min' && e.p!=='mob' && e.g!=='mobility' && DEMO.has(e.k) && !hurts(e.k))
+  return D.EX.filter(e => !e.w && tierOK(e) && e.u!=='min' && e.p!=='mob' && e.g!=='mobility' && DEMO.has(e.k) && !hurts(e.k))
     .sort((a,b) => (order.indexOf(a.g)+(a.easy?.3:0)) - (order.indexOf(b.g)+(b.easy?.3:0))); }
 function emomPlan(ks, min){ return [{kind:'ready', t:10}, ...Array.from({length:min}, (_, m) => { const e=EXK[ks[m%ks.length]]; return {kind:'emom', t:60, k:e.k, n:m+1, lab:emomLab(e), say:`${m+1}분, ${emomLab(e)}`}; })]; }
 function openEmom(){ if(S.session) return toast('지금 하는 운동을 먼저 마쳐요'); const C=emomCands(); if(C.length<2) return toast('맨몸으로 할 동작이 부족해요');
@@ -1442,6 +1444,25 @@ function chalRun(){ const x=chalNow(); if(!x) return; const {c,P,sets}=x, e=EXK[
     draw(); }); }
 function bindChal(v){ $$('[data-chal]',v).forEach(b => b.onclick=() => chalStart(b.dataset.chal)); const g=$('#chGo',v); if(g) g.onclick=chalRun;
   const q=$('#chQuit',v); if(q) q.onclick=() => { if(q.dataset.sure){ LS.set('chal', null); render(); toast('도전을 그만뒀어요'); } else { q.dataset.sure=1; q.textContent='한 번 더 누르면 그만둬요'; } }; }
+
+/* ---------- 여행 모드: 며칠 동안 기구 없이(호텔 방) 또는 호텔 헬스장 기구로만 오늘의 운동을 짜요. settings.away {kind:'room'|'gym', until} ---------- */
+const AWAY={room:{n:'호텔 방', ico:'🧳', d:'맨몸 동작만 (매트 정도)'}, gym:{n:'호텔 헬스장', ico:'🏨', d:'덤벨·러닝머신·자전거 정도'}};
+const AWAY_GEAR=new Set('pullup negpull kbswing goblet'.split(' ')), AWAY_NOGYM=new Set('legcurl legext kneeraise chestpress hipkick'.split(' '));
+function awayNow(){ const a=settings.away; if(!a||!AWAY[a.kind]) return null; if(a.until<today()){ delete settings.away; saveSettings(); return null; } return a; }
+function tierOK(e){ const a=awayNow(); if(!a) return e.t<=settings.tier;
+  return a.kind==='room' ? e.t===0 && !e.w && !AWAY_GEAR.has(e.k) : e.t<=2 && !BAR_MOVES.has(e.k) && !AWAY_NOGYM.has(e.k); }
+function awayHtml(){ const a=awayNow();
+  if(!a) return `<div class="cond away"><span class="small muted">여행 중 ${tip('출장·여행 중에는 집 기구가 없죠. 며칠 동안 호텔 방(맨몸) 또는 호텔 헬스장 기구로만 오늘의 운동을 짜요. 날짜가 지나면 저절로 원래대로 돌아와요.')}</span><div class="chips"><button class="chip" data-away="room">🧳 호텔 방</button><button class="chip" data-away="gym">🏨 호텔 헬스장</button></div></div>`;
+  const left=Math.round((parseYmd(a.until)-parseYmd(today()))/864e5);
+  return `<div class="away-on"><span>${AWAY[a.kind].ico} <b>${AWAY[a.kind].n}</b> 모드 · ${left?`${parseYmd(a.until).getMonth()+1}/${parseYmd(a.until).getDate()}까지 (${left+1}일)`:'오늘까지'} · ${AWAY[a.kind].d}</span><button class="btn sm ghost" id="awayOff">집으로</button></div>`; }
+function awaySheet(kind){ const A=AWAY[kind];
+  openSheet(`<h2>${A.ico} ${A.n} 모드</h2><p class="sub">${A.d}로 오늘의 운동을 다시 짜요. 며칠 동안 쓸까요?</p>
+    <div class="chips" id="awD" style="flex-wrap:wrap;gap:8px">${[1,2,3,5,7,14].map(n => `<button class="chip ${n===3?'on':''}" data-n="${n}">${n===1?'오늘만':n+'일'}</button>`).join('')}</div>
+    <div class="foot"><button class="btn ghost" id="awX">닫기</button><button class="btn primary" id="awOk">${ico('check')}켜기</button></div>`, sh => {
+    let n=3; $$('#awD [data-n]',sh).forEach(b => b.onclick=() => { n=+b.dataset.n; $$('#awD .chip',sh).forEach(x => x.classList.toggle('on', x===b)); });
+    $('#awX',sh).onclick=closeSheet;
+    $('#awOk',sh).onclick=() => { settings.away={kind, until:addDays(today(), n-1)}; saveSettings(); LS.set('awayN', (LS.get('awayN',0)||0)+1); closeSheet(); render(); toast(`${A.n} 동작으로 오늘의 운동을 다시 짰어요`); }; }); }
+function bindAway(v){ $$('[data-away]',v).forEach(b => b.onclick=() => awaySheet(b.dataset.away)); const o=$('#awayOff',v); if(o) o.onclick=() => { delete settings.away; saveSettings(); render(); toast('집 기구로 돌아왔어요'); }; }
 /* ---------- 몸 변화 사진: IndexedDB(gym-photos)에만 저장, 긴 변 1000px JPEG로 줄여요. 처음↔최근 밀어서 비교 ---------- */
 const PH={db:null};
 function phDb(){ if(PH.db) return Promise.resolve(PH.db); return new Promise((ok, no) => { const r=indexedDB.open('gym-photos', 1); r.onupgradeneeded=() => r.result.createObjectStore('p', {keyPath:'id'}); r.onsuccess=() => { PH.db=r.result; ok(PH.db); }; r.onerror=() => no(r.error); }); }
@@ -1728,7 +1749,7 @@ function soreHtml(){ const so=soreToday(), n=Object.keys(so).length;
   return `<div class="sore"><span class="small muted">뻐근한 곳 ${tip('근육이 뻐근하거나 당기는 곳을 눌러 알려 주세요. 한 번 누르면 조금, 두 번 누르면 많이, 세 번이면 지워요. 회복 지도와 오늘 추천 무게에 반영되고, 어제 알려 준 것은 오늘 절반만 셉니다.')}</span><div class="chips">${REC_G.map(g => `<button class="chip ${so[g]?'on':''} ${so[g]===2?'sore2':''}" data-sore="${g}">${D.GROUPS[g]}${so[g]===2?' 많이':so[g]?' 조금':''}</button>`).join('')}</div>${n?`<p class="small muted" style="margin:6px 0 0">알려 준 곳은 회복 지도에 빨강·주황으로 반영돼요.${Object.values(so).includes(2)?' 많이 뻐근한 부위 동작은 추천 무게를 10% 낮췄어요.':''}</p>`:''}</div>`; }
 /* 회복 지도에서 부위를 누르면: 내 기구로 되는 그 부위 동작 3개를 골라 짧은 운동으로 시작 */
 function partMoves(g){ const P={chest:['push'], back:['pull','hinge'], legs:['squat','lunge'], glute:['hinge','squat','lunge']};
-  return D.EX.filter(e => e.t<=settings.tier && !hurts(e.k) && e.u!=='min' && e.p!=='mob' && e.g!=='mobility' && e.g!=='cardio' && (e.g===g || (g==='glute' && e.g==='legs' && ['hinge','lunge'].includes(e.p)) || (g==='legs' && e.g==='glute')))
+  return D.EX.filter(e => tierOK(e) && !hurts(e.k) && e.u!=='min' && e.p!=='mob' && e.g!=='mobility' && e.g!=='cardio' && (e.g===g || (g==='glute' && e.g==='legs' && ['hinge','lunge'].includes(e.p)) || (g==='legs' && e.g==='glute')))
     .map(e => ({e, sc:(DEMO.has(e.k)?3:0)+(CAM.has(e.k)?2:0)+(e.w?1.5:0)+((P[g]||[]).includes(e.p)?1:0)+(bestE1(e.k)||bestReps(e.k)?1.2:0)})).sort((a,b) => b.sc-a.sc).map(x => x.e); }
 function openPartSheet(g){ if(S.session) return toast('지금 하는 운동을 먼저 마쳐요'); const f=recovery(), v=f[g]||0, list=partMoves(g); if(!list.length) return toast('지금 기구로 할 수 있는 동작이 없어요');
   const pick=new Set(); const ps=new Set(); for(const e of list){ if(pick.size>=3) break; if(ps.has(e.p) && list.filter(x => !ps.has(x.p)).length) continue; pick.add(e.k); ps.add(e.p); } for(const e of list){ if(pick.size>=3) break; pick.add(e.k); }
