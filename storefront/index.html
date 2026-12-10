@@ -1,0 +1,108 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>가게 한 장 · 우리 가게 홈페이지 5분 만들기</title>
+<meta name="description" content="가게 이름, 업종, 사진 몇 장만 넣으면 메뉴·가격, 영업시간, 길찾기, 연락처가 담긴 한 장짜리 홈페이지가 바로 만들어져요. 미리 보고 HTML 파일로 내려받으세요.">
+<meta name="theme-color" content="#F2F2F7">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="manifest" href="manifest.webmanifest">
+<meta property="og:title" content="가게 한 장 · 우리 가게 홈페이지 5분 만들기">
+<meta property="og:description" content="사진 몇 장과 메뉴만 넣으면 한 장짜리 가게 홈페이지 완성">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css">
+<link rel="stylesheet" href="app.css">
+</head>
+<body>
+<header class="top glass">
+  <a class="brand" href="./" aria-label="가게 한 장 처음 화면">
+    <img src="icon.svg" alt="" width="32" height="32">
+    <span><b>가게 한 장</b><small>우리 가게 홈페이지 만들기</small></span>
+  </a>
+  <div class="top-actions">
+    <button class="btn ghost" id="sampleBtn" type="button"><span class="lg">예시로 채워 보기</span><span class="sm">예시</span></button>
+    <button class="btn ghost" id="resetBtn" type="button"><span class="lg">새로 쓰기</span><span class="sm">새로</span></button>
+    <button class="btn primary" id="downloadBtn" type="button">HTML 내려받기</button>
+  </div>
+</header>
+
+<main class="wrap" id="wrap" data-pane="form">
+  <form class="editor" id="form" autocomplete="off" novalidate>
+    <section class="card">
+      <div class="card-head"><h2>가게 기본 정보</h2><span class="step">1</span></div>
+      <label class="f"><span>가게 이름 <em>*</em></span><input name="name" maxlength="40" placeholder="예: 골목 끝 커피" required></label>
+      <div class="f">
+        <span>업종</span>
+        <div class="chips" id="kinds" role="radiogroup" aria-label="업종"></div>
+      </div>
+      <label class="f"><span>가게 특징 <small>쉼표로 나눠 적어요</small></span><input name="tags" maxlength="120" placeholder="예: 직접 로스팅, 주차 2대, 반려견 동반"></label>
+      <label class="f"><span>하고 싶은 말 <small>비워 두면 자동으로 써 드려요</small></span><textarea name="about" rows="3" maxlength="400" placeholder="손님에게 전하고 싶은 가게 이야기"></textarea></label>
+    </section>
+
+    <section class="card">
+      <div class="card-head"><h2>사진</h2><span class="step">2</span></div>
+      <p class="hint">첫 사진이 맨 위 큰 사진이 돼요. 최대 6장, 휴대폰 사진도 자동으로 줄여서 넣어요.</p>
+      <div class="photos" id="photos"></div>
+      <label class="btn" for="photoInput">사진 고르기</label>
+      <input type="file" id="photoInput" accept="image/*" multiple hidden>
+    </section>
+
+    <section class="card">
+      <div class="card-head"><h2>메뉴·가격</h2><span class="step">3</span></div>
+      <div id="menu" class="rows"></div>
+      <button class="btn" type="button" id="addMenu">+ 항목 추가</button>
+    </section>
+
+    <section class="card">
+      <div class="card-head"><h2>영업시간</h2><span class="step">4</span></div>
+      <div id="hours" class="hours"></div>
+      <div class="row">
+        <button class="btn small" type="button" id="copyWeekday">월요일 시간을 평일에 복사</button>
+      </div>
+      <label class="f"><span>쉬는 날 안내 <small>선택</small></span><input name="holidayNote" maxlength="60" placeholder="예: 명절 당일 휴무, 브레이크 15:00~16:00"></label>
+    </section>
+
+    <section class="card">
+      <div class="card-head"><h2>위치·연락</h2><span class="step">5</span></div>
+      <label class="f"><span>주소</span><input name="address" maxlength="100" placeholder="예: 서울 마포구 망원로 00"></label>
+      <label class="f"><span>전화번호</span><input name="phone" inputmode="tel" maxlength="20" placeholder="예: 02-000-0000"></label>
+      <label class="f"><span>인스타그램 아이디 <small>선택</small></span><input name="insta" maxlength="40" placeholder="예: my_store"></label>
+      <label class="f"><span>예약·주문 링크 <small>선택 (네이버 예약, 배달앱 등)</small></span><input name="booking" type="url" maxlength="300" placeholder="https://…"></label>
+    </section>
+
+    <section class="card">
+      <div class="card-head"><h2>꾸미기</h2><span class="step">6</span></div>
+      <div class="f"><span>대표 색</span><div class="swatches" id="colors" role="radiogroup" aria-label="대표 색"></div></div>
+      <div class="f"><span>문구 말투</span><div class="chips" id="tones" role="radiogroup" aria-label="문구 말투"></div></div>
+      <div class="row">
+        <button class="btn" type="button" id="rewrite">다른 문구로 바꾸기</button>
+        <span class="hint" id="copyNote">문구는 업종·특징·말투로 자동 작성돼요</span>
+      </div>
+    </section>
+    <p class="fine">입력한 내용과 사진은 이 기기 브라우저에만 저장되고 어디로도 보내지 않아요.</p>
+  </form>
+
+  <section class="preview" aria-label="미리보기">
+    <div class="pv-bar glass">
+      <div class="seg" role="tablist" aria-label="화면 크기">
+        <button type="button" class="on" data-dev="pc" role="tab" aria-selected="true">PC</button>
+        <button type="button" data-dev="phone" role="tab" aria-selected="false">휴대폰</button>
+      </div>
+      <span class="pv-status" id="status">자동 저장됨</span>
+      <button class="btn small" type="button" id="openNew">새 창으로 보기</button>
+    </div>
+    <div class="stage" id="stage" data-dev="pc">
+      <iframe id="pv" title="홈페이지 미리보기"></iframe>
+    </div>
+  </section>
+</main>
+
+<nav class="tabbar glass" aria-label="화면 바꾸기">
+  <button type="button" class="on" data-pane="form">입력</button>
+  <button type="button" data-pane="preview">미리보기</button>
+  <button type="button" data-act="download">내려받기</button>
+</nav>
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+<script src="app.js"></script>
+</body>
+</html>

@@ -750,3 +750,7 @@ body.fw-open #nook-rail,body.fw-open #nook-handle,body.fw-open #nook-scrim{displ
 .pg-s.cur{background:var(--accent,#007AFF);border-color:transparent;color:#fff;font-weight:700}
 .pg-s.lock{opacity:.4;cursor:default}
 .pg-bar{height:6px;border-radius:3px;background:var(--line-soft);margin:8px 0 4px;overflow:hidden}.pg-bar i{display:block;height:100%;background:var(--ok);border-radius:3px}
+
+.sl-svg{width:100%;height:76px;display:block;color:var(--txt-2)}
+
+.sore{margin:10px 0 4px}.sore .chips{gap:6px;margin-top:6px;flex-wrap:wrap}.sore .chip.on{background:rgba(255,159,10,.9);border-color:#FF9F0A;color:#fff}.sore .chip.sore2{background:var(--danger,#FF3B30);border-color:var(--danger,#FF3B30)}
