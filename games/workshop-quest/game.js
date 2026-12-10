@@ -204,6 +204,8 @@ const ACH = [
   {id:'epoxy8', name:'굳혀 버려', desc:'에폭시 통을 누적 8번 써요'},
   {id:'gen8', name:'전기 켜짐', desc:'휴대용 발전기를 누적 8번 돌려요'},
   {id:'genChain', name:'다섯 고리 번개', desc:'휴대용 발전기 한 번에 번개가 적 5마리를 이어 맞혀요'},
+  {id:'press8', name:'꾸욱 눌러', desc:'유압 프레스를 누적 8번 내려요'},
+  {id:'pressBig', name:'한꺼번에 납작', desc:'유압 프레스 한 번에 적 3마리 이상을 눌러요'},
   {id:'emag8', name:'철커덕', desc:'대형 전자석을 누적 8번 켜요'},
   {id:'emagBig', name:'몽땅 이리 와', desc:'대형 전자석 한 번에 적 5마리 이상을 끌어당겨요'},
   {id:'epoxyBig', name:'한꺼번에 꽁꽁', desc:'에폭시 통 한 번에 적 4마리 이상을 굳혀요'},
@@ -514,7 +516,7 @@ function buildFloor(){
     for(let i = 0; i < 4; i++){ const r = pick(rooms), x = r.x + ri(0, r.w - 1), y = r.y + ri(0, r.h - 1); if(map[y * mw + x] === 1 && !itemAt(x, y)) items.push({x, y, k:'gold', v:Math.round((ri(3, 8) + run.floor) * (modIs('dark') ? 1.6 : 1))}); }
     // 방 사건: 커피 머신, 수상한 공구함, 도전의 종 (2층부터 한 층에 하나쯤)
     if(run.floor >= 3 && R() < .32){ for(let k = 0; k < 20; k++){ const r = pick(rooms.slice(1)); if(!r) break; const x = r.x + ri(1, Math.max(1, r.w - 2)), y = r.y + ri(1, Math.max(1, r.h - 2)); if(map[y * mw + x] === 1 && !itemAt(x, y) && !foeAt(x, y)){ items.push({x, y, k:'ev', ev:'shop'}); break; } } }
-    if(run.floor >= 2 && R() < .65){ const ev = pick(['machine', 'toolbox', 'bell', 'well', 'anvil', 'gacha', 'tmap', 'bounty', 'statue', 'clock', 'whet', 'forge', 'lock', 'domino', 'fan', 'sprink', 'vac', 'flood', 'breaker', 'scale', 'air', 'nailgun', 'epoxy', 'emag', 'gen']); for(let k = 0; k < 20; k++){ const r = pick(rooms.slice(1)); if(!r) break; const x = r.x + ri(1, Math.max(1, r.w - 2)), y = r.y + ri(1, Math.max(1, r.h - 2)); if(map[y * mw + x] === 1 && !itemAt(x, y) && !foeAt(x, y)){ items.push({x, y, k:'ev', ev}); break; } } }
+    if(run.floor >= 2 && R() < .65){ const ev = pick(['machine', 'toolbox', 'bell', 'well', 'anvil', 'gacha', 'tmap', 'bounty', 'statue', 'clock', 'whet', 'forge', 'lock', 'domino', 'fan', 'sprink', 'vac', 'flood', 'breaker', 'scale', 'air', 'nailgun', 'epoxy', 'emag', 'gen', 'press']); for(let k = 0; k < 20; k++){ const r = pick(rooms.slice(1)); if(!r) break; const x = r.x + ri(1, Math.max(1, r.w - 2)), y = r.y + ri(1, Math.max(1, r.h - 2)); if(map[y * mw + x] === 1 && !itemAt(x, y) && !foeAt(x, y)){ items.push({x, y, k:'ev', ev}); break; } } }
   }
   run.floorTurns = 0; run.stuck = 0; run.wellAtk = 0; run.guardT = 0; run.freezeT = 0; run.plasterUsed = false; run.helmetUsed = false; run.lockBox = null; goo.clear();
   if(run.mod){ const m = FLOOR_MODS[run.mod]; setTimeout(() => toast(`${m.ic} ${run.floor}층 ${m.name} · ${m.desc}`, true), 900); save.stats.mods = save.stats.mods || {}; save.stats.mods[run.mod] = 1; save.stats.modFloors = (save.stats.modFloors || 0) + 1; if(Object.keys(save.stats.mods).length >= 4) grant('mods4'); }
@@ -594,6 +596,7 @@ function playerAct(dx, dy){
 let bumpT = 0, bumpDir = [0, 0], shake = 0;
 const EPOXY_R = 2, EPOXY_T = 3, EPOXY_G = 10; // 에폭시 통: 둘레 2칸(체비셰프) 비보스 적을 3턴 굳혀요. 아무도 없으면 동전 10
 const NAIL_LEN = 8; // 못 박는 기계: 네 방향으로 벽까지(최대 8칸) 못을 쏴 줄의 적마다 피해
+const PRESS_R = 2, PRESS_DEF = 1; // 유압 프레스: 둘레 2칸 적(보스 포함)을 꾸욱 눌러 피해, 방어가 남은 적은 방어 -1(0까지)
 const GEN_R = 6, GEN_HOP = 3, GEN_N = 5; // 휴대용 발전기: 6칸 안 가장 가까운 적부터 번개가 3칸 안 다음 적으로 최대 5마리까지 튀어요
 const EMAG_R = 5, EMAG_PULL = 3; // 대형 전자석: 5칸 안 비보스 적을 내 쪽으로 3칸까지 끌어당기고 한 턴 어질
 const AIR_R = 3, AIR_PUSH = 2; // 에어 컴프레서: 3칸 안 적을 바깥으로 2칸 날려요. 벽에 부딪히면 피해 + 한 턴 어질
@@ -896,6 +899,13 @@ function roomEvent(it){
     save.stats.nailguns = (save.stats.nailguns || 0) + 1; save.stats.nailHits = (save.stats.nailHits || 0) + hitN; save.stats.nailKills = (save.stats.nailKills || 0) + killN; if(save.stats.nailguns >= 8) grant('nail8'); if(hitN >= 3) grant('nailBig');
     sfx('hit'); shake = Math.max(shake, .18); fx.push({ring:true, x:run.x + .5, y:run.y + .5, t:.35, max:.35, c:'#9AA8B6'});
     toast(`🔩 못 박는 기계 · 탕탕탕탕! ${hitN ? `적 ${hitN}번 맞혀 ${dmg}씩 피해${killN ? ` · ${killN}마리 쓰러뜨림` : ''}` : '네 방향 모두 빗나갔어요'}`, true); log(`못 박는 기계로 적 ${hitN}번 맞혔어요`); persist(); updateHud(); return; }
+  if(it.ev === 'press'){ // 유압 프레스: 쿵! 둘레 2칸 적을 모두 눌러 피해(8+층×2), 방어가 남은 적은 납작해져 방어 -1
+    items.splice(items.indexOf(it), 1); const dmg = Math.round(8 + run.floor * 2); let hitN = 0, killN = 0, crushN = 0;
+    for(const f of foes.slice()){ if(f.dead || Math.max(Math.abs(f.x - run.x), Math.abs(f.y - run.y)) > PRESS_R) continue;
+      hitN++; f.sleep = false; f.flash = .2; if(f.def > 0){ f.def = Math.max(0, f.def - PRESS_DEF); crushN++; } f.hp -= dmg; texts.push({x:f.x + .5, y:f.y - .2, v:'쿵 ' + dmg, t:.8, c:'#5B6B7F'}); fx.push({x:f.x + .5, y:f.y + .1, vx:0, vy:6, t:.2, c:'#8C9AAD', r:4}); if(f.hp <= 0){ killN++; killFoe(f); } }
+    save.stats.presses = (save.stats.presses || 0) + 1; save.stats.pressHits = (save.stats.pressHits || 0) + hitN; save.stats.pressCrush = (save.stats.pressCrush || 0) + crushN; if(save.stats.presses >= 8) grant('press8'); if(hitN >= 3) grant('pressBig');
+    sfx(hitN ? 'hit' : 'ui'); shake = Math.max(shake, hitN ? .25 : .06); fx.push({ring:true, x:run.x + .5, y:run.y + .5, t:.4, max:.4, c:'#5B6B7F'});
+    toast(hitN ? `🗜️ 유압 프레스 · 쿵! 적 ${hitN}마리에게 ${dmg}씩 피해${crushN ? ` · ${crushN}마리 방어 -1` : ''}${killN ? ` · ${killN}마리 쓰러뜨림` : ''}` : '🗜️ 유압 프레스 · 둘레 2칸에 눌릴 적이 없었어요', true); log(`유압 프레스로 적 ${hitN}마리를 눌렀어요`); persist(); updateHud(); return; }
   if(it.ev === 'gen'){ // 휴대용 발전기: 부르릉! 가장 가까운 적에게 번개, 3칸 안 다음 적으로 튀며 최대 5마리
     items.splice(items.indexOf(it), 1); const dmg = Math.round(6 + run.floor * 1.5), cheb = (a, b) => Math.max(Math.abs(a.x - b.x), Math.abs(a.y - b.y)); const hitList = []; let cur = {x:run.x, y:run.y}, range = GEN_R, killN = 0;
     for(let n = 0; n < GEN_N; n++){ let best = null, bd = 99; for(const f of foes){ if(f.dead || hitList.includes(f)) continue; const d = cheb(f, cur); if(d <= range && d < bd){ bd = d; best = f; } } if(!best) break;
@@ -2211,6 +2221,10 @@ function drawItem(it, x, y, s){
     ctx.strokeStyle = '#3A3F48'; ctx.lineWidth = s * .04; ctx.beginPath(); ctx.moveTo(-s * .2, -s * .12); ctx.lineTo(-s * .2, -s * .24); ctx.lineTo(s * .2, -s * .24); ctx.lineTo(s * .2, -s * .12); ctx.stroke();
     ctx.fillStyle = '#F2B705'; rr(-s * .26, -s * .12, s * .52, s * .36, s * .05); ctx.fill(); ctx.fillStyle = '#3A3F48'; rr(-s * .18, -s * .04, s * .2, s * .2, s * .03); ctx.fill(); ctx.fillStyle = '#C9D3DD'; ctx.beginPath(); ctx.arc(s * .13, s * .06, s * .06, 0, TAU); ctx.fill();
     ctx.strokeStyle = '#FFD23F'; ctx.lineWidth = s * .03; for(let i = 0; i < 2; i++){ const a = tt * 3 + i * Math.PI, r0 = s * .32; ctx.globalAlpha = .5 + .5 * Math.sin(tt * 9 + i); ctx.beginPath(); ctx.moveTo(Math.cos(a) * r0, -s * .1 + Math.sin(a) * r0 * .5); ctx.lineTo(Math.cos(a) * r0 * 1.2 + s * .04, -s * .1 + Math.sin(a) * r0 * .5 - s * .05); ctx.lineTo(Math.cos(a) * r0 * 1.3, -s * .1 + Math.sin(a) * r0 * .5 + s * .02); ctx.stroke(); } ctx.globalAlpha = 1; }
+  else if(k === 'ev' && it.ev === 'press'){ // 유압 프레스: 회색 기둥 둘 + 오르내리는 누름판 + 바닥 받침
+    const tt = performance.now() / 1000, p = (Math.sin(tt * 2.4) + 1) / 2 * s * .1; ctx.fillStyle = 'rgba(91,107,127,.22)'; ctx.beginPath(); ctx.ellipse(0, s * .3, s * .32, s * .08, 0, 0, TAU); ctx.fill();
+    ctx.fillStyle = '#5B6B7F'; ctx.fillRect(-s * .28, -s * .32, s * .07, s * .58); ctx.fillRect(s * .21, -s * .32, s * .07, s * .58); rr(-s * .3, -s * .36, s * .6, s * .08, s * .02); ctx.fill(); rr(-s * .3, s * .2, s * .6, s * .08, s * .02); ctx.fill();
+    ctx.fillStyle = '#C9D3DD'; ctx.fillRect(-s * .03, -s * .28, s * .06, s * .1 + p); ctx.fillStyle = '#E25C3B'; rr(-s * .2, -s * .18 + p, s * .4, s * .08, s * .02); ctx.fill(); ctx.fillStyle = '#F2B705'; ctx.fillRect(-s * .2, -s * .12 + p, s * .4, s * .02); }
   else if(k === 'ev' && it.ev === 'emag'){ // 대형 전자석: 빨간 U자 자석 + 감긴 구리 코일 + 끌려오는 쇳가루
     const tt = performance.now() / 1000; ctx.fillStyle = 'rgba(122,140,168,.22)'; ctx.beginPath(); ctx.ellipse(0, s * .3, s * .3, s * .08, 0, 0, TAU); ctx.fill();
     ctx.strokeStyle = '#D0352B'; ctx.lineWidth = s * .12; ctx.lineCap = 'butt'; ctx.beginPath(); ctx.arc(0, -s * .02, s * .16, Math.PI, 0, true); ctx.stroke();

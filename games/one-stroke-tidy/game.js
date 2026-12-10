@@ -652,6 +652,7 @@ function win(){
     addRelearn(id);
     addWeekN();
     addGrit();
+    addClimb();
     if(save.fav && save.fav[id]){ save.stats.favReplays = (save.stats.favReplays || 0) + 1; if(save.stats.favReplays >= 10) grant('favReplay10'); unlockedNow.push(`♥ 즐겨찾는 방을 또 정리했어요 (${save.stats.favReplays}번째)`); }
     if(!(cur.wi === 0 && cur.li < 3)){ const tg = targetT(L); save.fast = save.fast || {};
       if(secs <= tg){ if(!save.fast[id]){ save.fast[id] = 1; const n = Object.keys(save.fast).length; save.stats.fastRooms = n; unlockedNow.push(`⚡ 번개 목표 ${tg}초 안에 정리! (${n}번째 배지)`); if(n % 6 === 0){ save.hints++; unlockedNow.push('번개 배지 6개마다 힌트 +1'); } if(n >= 20) grant('bolt20'); } }
@@ -860,6 +861,8 @@ const ACH = [
   {id:'route1', name:'다른 길도 있어요', desc:'정리해 본 방을 지난 최고 기록과 다른 길로 정리해요'},
   {id:'route20', name:'길 찾기 탐험가', desc:'새 길로 정리한 방이 20개예요'},
   {id:'grit1', name:'다시 해 보자', desc:'처음부터 다시를 3번 넘게 누르고도 끝내 방을 정리해요'},
+  {id:'climb1', name:'한 계단씩', desc:'점점 큰 방을 4판 이어서 정리해요'},
+  {id:'climb10', name:'꼭대기 방까지', desc:'점점 큰 방 4판 잇기를 누적 10번 해내요'},
   {id:'grit15', name:'꺾이지 않는 손', desc:'처음부터 다시를 3번 넘게 누르고 끝낸 방이 누적 15판'},
   {id:'weekN1', name:'한 주 스무 방', desc:'한 주(월~일) 동안 일반 방을 20번 정리해요'},
   {id:'weekN8', name:'여덟 주의 손길', desc:'주간 20방 목표를 서로 다른 8주 채워요'},
@@ -1646,6 +1649,12 @@ function addRoute(id){ const old = save.ghosts && save.ghosts[id]; if(!old || !o
 const GRIT_MIN = 3, GRIT_N = 3; // 끈기: 처음부터 다시를 3번 이상 누르고도 끝내 정리한 판. 3판마다 힌트 +1
 function addGrit(){ if(restarts < GRIT_MIN) return; const n = save.stats.grits = (save.stats.grits || 0) + 1; save.stats.gritBest = Math.max(save.stats.gritBest || 0, restarts); grant('grit1'); if(n >= 15) grant('grit15');
   if(n % GRIT_N === 0){ save.hints++; unlockedNow.push(`💪 끈기! ${restarts}번 다시 하고 끝내 정리했어요 · 힌트 +1 (${n}판째)`); } else unlockedNow.push(`💪 끈기! ${restarts}번 다시 하고 끝내 정리했어요 (힌트까지 ${GRIT_N - n % GRIT_N}판)`); }
+const CLIMB_N = 4; // 계단 오르기: 바로 전에 정리한 일반 방보다 칸이 더 많은 방을 이어 정리. 4판 이으면 힌트 +1, 다시 처음부터
+function addClimb(){ const c = L.cells.size, q = save.climb = save.climb || {last:0, n:0};
+  if(q.last && c > q.last) q.n++; else { if(q.n >= 2) unlockedNow.push(`🪜 계단 오르기가 ${q.n}판에서 끊겼어요 (전보다 작은 방)`); q.n = 1; }
+  q.last = c; save.stats.climbBest = Math.max(save.stats.climbBest || 0, q.n);
+  if(q.n >= CLIMB_N){ const s = save.stats.climbs = (save.stats.climbs || 0) + 1; save.hints++; grant('climb1'); if(s >= 10) grant('climb10'); unlockedNow.push(`🪜 점점 큰 방 ${CLIMB_N}판 연속! 힌트 +1 (${s}번째)`); q.n = 0; q.last = 0; }
+  else if(q.n >= 2) unlockedNow.push(`🪜 계단 오르기 ${q.n}/${CLIMB_N} · 다음엔 ${c}칸보다 큰 방`); }
 const WEEKN_GOAL = 20, WEEKN_HINT = 2; // 이번 주 정리: 월~일 한 주 동안 일반 방 20번 정리하면 힌트 +2 (주마다 한 번)
 function addWeekN(){ const wk = weekKey(); if(!save.wkN || save.wkN.w !== wk) save.wkN = {w:wk, n:0, done:false}; const q = save.wkN; q.n++;
   if(q.n >= WEEKN_GOAL && !q.done){ q.done = true; save.hints += WEEKN_HINT; const g = save.stats.weekGoals = (save.stats.weekGoals || 0) + 1; grant('weekN1'); if(g >= 8) grant('weekN8'); unlockedNow.push(`🗓️ 이번 주 ${WEEKN_GOAL}방 정리 목표 달성! 힌트 +${WEEKN_HINT} (${g}주째)`); }
