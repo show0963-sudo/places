@@ -936,10 +936,10 @@ export function setCraneWarn(on){ craneWarnOn = on; }
 const _whM = {}; const WM = (c, o = {}) => _whM[c] || (_whM[c] = new THREE.MeshStandardMaterial(Object.assign({ color: c, roughness: 0.75, flatShading: true }, o)));
 function whaleBody(g, minX, maxX, minZ, maxZ){ const cx = (minX + maxX) / 2, cz = (minZ + maxZ) / 2, w = maxX - minX, d = maxZ - minZ; const W = new THREE.Group(); W.position.set(cx, -0.25, cz); g.add(W);
   const back = WM(0x4a5e7a), belly = WM(0xd8e0ec), dark = WM(0x2a3448);
-  const body = new THREE.Mesh(new THREE.SphereGeometry(1, 24, 14), back); body.scale.set(w * 0.72, 2.6, d * 0.78); body.position.y = -2.3; body.castShadow = true; W.add(body);
-  const bel = new THREE.Mesh(new THREE.SphereGeometry(1, 20, 10, 0, Math.PI * 2, Math.PI * 0.55, Math.PI * 0.45), belly); bel.scale.set(w * 0.7, 2.6, d * 0.74); bel.position.y = -2.32; W.add(bel);
-  const head = new THREE.Mesh(new THREE.SphereGeometry(1, 20, 12), back); head.scale.set(w * 0.28, 2.3, d * 0.62); head.position.set(-w * 0.62, -2.1, 0); W.add(head);
-  for(const sd of [-1, 1]){ const eye = new THREE.Mesh(new THREE.SphereGeometry(0.32, 10, 8), dark); eye.position.set(-w * 0.7, -2.0, sd * d * 0.52); W.add(eye); const hl = new THREE.Mesh(new THREE.SphereGeometry(0.1, 6, 4), new THREE.MeshBasicMaterial({ color: 0xffffff })); hl.position.set(-w * 0.72, -1.88, sd * (d * 0.52 + 0.25)); W.add(hl);
+  const body = new THREE.Mesh(new THREE.SphereGeometry(1, 24, 14), back); body.scale.set(w * 0.72, 2.6, d * 0.78); body.position.y = -2.6; W.add(body);
+  const bel = new THREE.Mesh(new THREE.SphereGeometry(1, 20, 10, 0, Math.PI * 2, Math.PI * 0.55, Math.PI * 0.45), belly); bel.scale.set(w * 0.7, 2.6, d * 0.74); bel.position.y = -2.62; W.add(bel);
+  const head = new THREE.Mesh(new THREE.SphereGeometry(1, 20, 12), back); head.scale.set(w * 0.34, 2.4, d * 0.7); head.position.set(-w * 0.66, -2.3, 0); W.add(head);
+  for(const sd of [-1, 1]){ const eye = new THREE.Mesh(new THREE.SphereGeometry(0.55, 12, 10), dark); eye.position.set(-w * 0.78, -1.7, sd * d * 0.6); W.add(eye); const hl = new THREE.Mesh(new THREE.SphereGeometry(0.1, 6, 4), new THREE.MeshBasicMaterial({ color: 0xffffff })); hl.scale.setScalar(1.8); hl.position.set(-w * 0.8, -1.5, sd * (d * 0.6 + 0.42)); W.add(hl);
     const fin = new THREE.Mesh(new THREE.SphereGeometry(1, 10, 6), back); fin.scale.set(1.8, 0.25, 1.1); fin.position.set(-w * 0.15, -3.0, sd * (d * 0.78 + 0.6)); fin.rotation.x = sd * 0.5; W.add(fin); E.whaleFins.push({ fin, sd }); }
   const tail = new THREE.Group(); tail.position.set(w * 0.72, -1.6, 0); W.add(tail); const stalk = new THREE.Mesh(new THREE.ConeGeometry(1.4, 4.2, 10), back); stalk.rotation.z = Math.PI / 2; stalk.position.x = 1.6; tail.add(stalk);
   for(const sd of [-1, 1]){ const fl = new THREE.Mesh(new THREE.SphereGeometry(1, 10, 6), back); fl.scale.set(1.3, 0.22, 2.2); fl.position.set(3.8, 0.5, sd * 1.7); fl.rotation.y = sd * 0.5; tail.add(fl); }
