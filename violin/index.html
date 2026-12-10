@@ -614,6 +614,10 @@ body:not(.inst-piano) .fx-piano{display:none}body:not(.inst-fret) .fx-fret{displ
 .ptp{display:flex;flex-wrap:wrap;align-items:center;gap:6px;margin-top:10px}.ptp .hint{margin:0 4px 0 0}.ptp button{min-height:32px;padding:0 12px;border-radius:999px;border:1px solid var(--line);background:rgba(120,120,128,.14);color:inherit;font:inherit;font-size:13px;font-weight:700;cursor:pointer}.ptp button small{font-weight:500;opacity:.7;margin-left:2px}
 .item.ptp-ed{outline:2px solid var(--accent,#007AFF);outline-offset:-2px;border-radius:12px}
 .rpx{margin-top:2px}.rpx-t{font-weight:700}.rpx-t.up{color:#34C759}.rpx-t.dn{color:#FF9F0A}
+.cln-list{display:flex;flex-direction:column;gap:8px}.cln-it{display:flex;align-items:center;gap:10px;flex-wrap:wrap;padding:10px 12px;border-radius:14px;background:var(--line)}.cln-it .grow{flex:1;min-width:150px}.cln-it b{display:block;font-size:14px}.cln-it small{display:block;font-size:12px;opacity:.85}
+.cln-dots{display:flex;gap:5px;margin-top:6px}.cln-dots i{width:14px;height:14px;border-radius:50%;border:2px solid rgba(127,127,127,.5);transition:background .2s,transform .2s}.cln-dots i.on{background:#34C759;border-color:#34C759;transform:scale(1.08)}
+.cln-btns{display:flex;gap:6px;align-items:center;flex-wrap:wrap}.cln-btns .ok{background:#34C759;color:#fff;border-color:#34C759}.cln-btns .no{background:rgba(255,59,48,.14);color:#FF3B30;border-color:rgba(255,59,48,.35)}
+.cln-bpm{display:inline-flex;align-items:center;gap:4px;font-size:12px}.cln-bpm button{padding:2px 8px;min-height:0;font-size:12px}.cln-warn{color:#FF9500;font-weight:600}.cln-it.pass{animation:clnPop .6s}@keyframes clnPop{40%{transform:scale(1.02);box-shadow:0 0 0 3px rgba(52,199,89,.45)}}
 .im-bar{display:flex;height:12px;border-radius:6px;overflow:hidden;background:rgba(120,120,128,.15);margin-top:10px}.im-bar i{display:block;height:100%}.im-bar .ct{background:#34C759}.im-bar .sc{background:#0A84FF}.im-bar .out{background:#FF9500}
 .iv-ans button.ok{background:rgba(52,199,89,.22)!important}.iv-ans button.no{background:rgba(255,59,48,.2)!important}
 .rhy-play{margin:4px 0 10px;padding:14px;border:1px solid var(--line);border-radius:16px;background:var(--bg)}
@@ -1587,6 +1591,13 @@ body:not(.inst-piano) .fx-piano{display:none}body:not(.inst-fret) .fx-fret{displ
     <div class="mem-list" id="memList"></div>
     <div class="row" style="margin-top:8px"><input type="text" id="memText" placeholder="예: 사랑의 인사 1~16마디" style="flex:1;min-width:150px" aria-label="외울 구간"><button id="memAdd">추가</button><button id="memAuto">레퍼토리에서 넣기</button></div>
     <div class="tiles" id="memStats" style="margin-top:10px"></div>
+  </div>
+  <div class="card" style="margin-top:12px" id="clnCard">
+    <div class="card-head"><h2>연속 성공 연습</h2><span class="hint" id="clnSum"></span></div>
+    <p class="hint" data-help="어려운 구간을 한 번 잘 친 걸로 끝내지 않고, 실수 없이 몇 번 '연속으로' 칠 때까지 반복해요. 실수하면 0부터 다시 세요. 다 채우면 템포를 조금 올리고, 자꾸 막히면 낮추라고 알려 줘요. 손이 '어쩌다 성공'이 아니라 '늘 성공'을 기억하게 하는 연습법이에요.">실수 없이 정한 횟수만큼 연속으로 치면 통과예요. 틀리면 처음부터 다시 세요.</p>
+    <div class="cln-list" id="clnList"></div>
+    <div class="row" style="margin-top:8px"><input type="text" id="clnText" placeholder="예: 에튀드 2번 5~8마디" style="flex:1;min-width:150px" aria-label="반복할 구간"><input type="number" id="clnBpm" placeholder="♩=" min="30" max="240" style="width:64px" aria-label="템포(선택)"><select id="clnGoal" aria-label="연속 횟수"><option value="3">3번 연속</option><option value="5" selected>5번 연속</option><option value="7">7번 연속</option></select><button id="clnAdd">추가</button><button id="clnAuto">약한 구간 넣기</button></div>
+    <div class="tiles" id="clnStats" style="margin-top:10px"></div>
   </div>
   <div class="card" style="margin-top:12px" id="rctCard">
     <div class="card-head"><h2>발표회 준비</h2><span class="hint" id="rctD"></span></div>
@@ -3350,6 +3361,46 @@ $('#memList').addEventListener('click',async e=>{const r=e.target.closest('[data
 $('#memAdd').onclick=()=>{const v=$('#memText').value.trim();if(!v)return;if(memAddItem({t:v.slice(0,40)})){$('#memText').value='';memRender()}};
 $('#memText').addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();$('#memAdd').click()}});
 $('#memAuto').onclick=memAuto;memRender();window.__mem={next:memNext,render:memRender};
+/* ---------- 연속 성공 연습: 구간을 실수 없이 정한 횟수(3·5·7)만큼 연속으로 치면 통과, 실수하면 0부터. 통과하면 템포 +4 제안, 4번 연속 실수면 낮추기 제안. vp.cln {items[{id,t,pid,sm,em,goal,bpm,cur,best,miss,tries,ok,clears,last}], log{날짜:{n,ok,c}}, days} ---------- */
+function clnData(){return LS.get('cln',{items:[],log:{},days:{}})}
+function clnTotal(){return clnData().items.reduce((a,x)=>a+(x.clears||0),0)+(LS.get('cln',{}).gone||0)}
+function clnAddItem(x){const d=clnData();if(d.items.length>=20){toast('20개까지 넣을 수 있어요');return false}if(d.items.some(y=>y.t===x.t))return false;
+  d.items.push({id:'c'+Date.now().toString(36)+Math.random().toString(36).slice(2,5),goal:5,cur:0,best:0,miss:0,tries:0,ok:0,clears:0,...x});LS.set('cln',d);return true}
+function clnRender(){const d=clnData(),tk=todayKey(),lg=d.log[tk]||{n:0,ok:0,c:0};
+  $('#clnSum').textContent=d.items.length?(lg.n?`오늘 ${lg.n}번 · 통과 ${lg.c}`:`${d.items.length}구간`):'';
+  $('#clnList').innerHTML=d.items.length?d.items.map(it=>{const g=it.goal||5,rate=it.tries?Math.round(it.ok/it.tries*100):0;
+    return `<div class="cln-it" data-cid="${it.id}"><div class="grow"><b>${it.pid?'🎼 ':''}${esc(it.t)}</b>
+      <div class="cln-dots" aria-label="${it.cur}번 연속 / ${g}번">${Array.from({length:g},(_,i)=>`<i class="${i<it.cur?'on':''}"></i>`).join('')}</div>
+      <small>${it.tries?`${it.tries}번 쳐서 깨끗하게 ${rate}% · 최고 ${it.best}번 연속${it.clears?` · 통과 ${it.clears}번`:''}`:`${g}번 연속으로 깨끗하게 쳐 보세요`}</small>
+      ${it.miss>=4&&it.bpm?`<small class="cln-warn">연속 ${it.miss}번 막혔어요. ♩=${Math.max(30,it.bpm-8)}로 낮춰 보면 어때요? <button class="link" data-cbp="${it.id}|-8">낮추기</button></small>`:it.miss>=4?'<small class="cln-warn">자꾸 막히면 구간을 반으로 나누거나 더 느리게 쳐 보세요</small>':''}</div>
+      <div class="cln-btns">${it.bpm?`<span class="cln-bpm"><button data-cbp="${it.id}|-4" aria-label="템포 낮추기">−</button>♩=${it.bpm}<button data-cbp="${it.id}|4" aria-label="템포 올리기">+</button></span>`:''}
+        ${it.pid?`<button data-copen="${it.id}">열기</button>`:''}<button class="ok" data-cr="${it.id}|1">✓ 깨끗하게</button><button class="no" data-cr="${it.id}|0">✗ 실수</button><button class="link" data-cdel="${it.id}" aria-label="빼기">빼기</button></div></div>`}).join('')
+    :'<div class="hint">자꾸 틀리는 구간을 넣어 보세요. 80점 안 되는 곡 구간은 [약한 구간 넣기]로 바로 넣을 수 있어요.</div>';
+  const all=Object.values(d.log||{}),n=all.reduce((a,x)=>a+x.n,0),ok=all.reduce((a,x)=>a+x.ok,0);
+  $('#clnStats').innerHTML=d.items.length||n?`<div class="tile"><b>${lg.n?Math.round(lg.ok/lg.n*100)+'%':'—'}</b><span>오늘 깨끗하게 친 비율</span></div><div class="tile"><b>${clnTotal()}번</b><span>지금까지 통과</span></div><div class="tile"><b>${n?Math.round(ok/n*100):0}%</b><span>전체 ${n}번 중 깨끗하게</span></div>`:''}
+function clnRate(id,good){const d=clnData(),it=d.items.find(x=>x.id===id);if(!it)return;const tk=todayKey(),lg=d.log[tk]||(d.log[tk]={n:0,ok:0,c:0});
+  it.tries++;lg.n++;it.last=tk;let pass=false;
+  if(good){it.ok++;lg.ok++;it.cur++;it.miss=0;it.best=Math.max(it.best||0,it.cur);
+    if(it.cur>=(it.goal||5)){pass=true;it.clears=(it.clears||0)+1;lg.c++;it.cur=0;const first=!d.days[tk];d.days[tk]=1;
+      const old=it.bpm;if(it.bpm)it.bpm=Math.min(240,it.bpm+4);LS.set('cln',d);const pts=first?nookAddPoints(3):0;
+      try{navigator.vibrate&&navigator.vibrate([60,40,120])}catch(e){}
+      toast(`🎉 ${it.goal||5}번 연속 성공!${old?` 다음은 ♩=${it.bpm}로 올려 봐요`:' 템포를 조금 올려 봐도 좋아요'}${pts?' · 누크 포인트 +3':''}`,3200)}
+    else{LS.set('cln',d);try{navigator.vibrate&&navigator.vibrate(25)}catch(e){}}}
+  else{const lost=it.cur;it.cur=0;it.miss=(it.miss||0)+1;LS.set('cln',d);if(lost>=2)toast(`${lost}번 연속에서 끊겼어요. 처음부터 다시!`)}
+  clnRender();if(pass){const el=$(`#clnList [data-cid="${id}"]`);if(el)el.classList.add('pass');vpBadges()}}
+function clnAuto(){const since=Date.now()-30*864e5,by={};for(const t of takes){if(t.wait||!t.pid||t.t<since)continue;const k=t.pid+':'+t.sm+'-'+t.em;const o=by[k]||(by[k]={t,best:0});o.best=Math.max(o.best,t.score);if(t.t>o.t.t)o.t=t}
+  const list=Object.values(by).filter(o=>o.best<80).sort((a,b)=>a.best-b.best).slice(0,4);let n=0,nb=0;const g=+$('#clnGoal').value||5;
+  list.forEach(o=>{const t=o.t;if(clnAddItem({t:`${t.pname} ${t.sm+1}~${t.em+1}마디`,pid:t.pid,sm:t.sm,em:t.em,goal:g,bpm:t.bpm>=30?Math.max(30,Math.round(t.bpm*.9)):0})){n++;if(t.bpm>=30)nb++}});
+  clnRender();toast(n?`${n}구간을 넣었어요.${nb?' 템포는 최근보다 10% 느리게 잡았어요':' 천천히 시작해요'}`:list.length?'이미 다 들어 있어요':'최근 30일에 80점 안 되는 구간이 없어요')}
+$('#clnList').addEventListener('click',async e=>{const r=e.target.closest('[data-cr]'),b=e.target.closest('[data-cbp]'),x=e.target.closest('[data-cdel]'),o=e.target.closest('[data-copen]');
+  if(r){const [id,k]=r.dataset.cr.split('|');clnRate(id,k==='1')}
+  else if(b){const [id,v]=b.dataset.cbp.split('|');const d=clnData(),it=d.items.find(i=>i.id===id);if(!it)return;it.bpm=Math.max(30,Math.min(240,it.bpm+(+v)));if(+v<0)it.miss=0;LS.set('cln',d);clnRender()}
+  else if(x){const d=clnData(),it=d.items.find(i=>i.id===x.dataset.cdel);if(!it)return;d.gone=(d.gone||0)+(it.clears||0);d.items=d.items.filter(i=>i.id!==it.id);LS.set('cln',d);clnRender()}
+  else if(o){const it=clnData().items.find(i=>i.id===o.dataset.copen);if(!it)return;ensureAudio();if(!piece||piece.id!==it.pid){const rr=await DB.get('scores',it.pid);if(!rr){toast('악보함에서 지운 곡이에요');return}await openPiece(rr)}
+    switchTab('practice');$('#secStart').value=it.sm+1;$('#secEnd').value=it.em+1;onSectionChange();toast(it.bpm?`♩=${it.bpm} 정도로 쳐 보고, 끝나면 ✓·✗를 눌러요`:'끝나면 일정 탭에서 ✓·✗를 눌러요')}});
+$('#clnAdd').onclick=()=>{const v=$('#clnText').value.trim();if(!v)return;const bp=+$('#clnBpm').value;if(clnAddItem({t:v.slice(0,40),goal:+$('#clnGoal').value||5,bpm:bp>=30&&bp<=240?Math.round(bp):0})){$('#clnText').value='';$('#clnBpm').value='';clnRender()}};
+$('#clnText').addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();$('#clnAdd').click()}});
+$('#clnAuto').onclick=clnAuto;clnRender();window.__cln={rate:clnRate,render:clnRender,total:clnTotal};
 /* ---------- 발표회 준비: vp.recital {date,name,done{id:날짜},runs{날짜:1},hist[]} ---------- */
 const RCT_PH=[
   {id:'p4',n:'4주 넘게 남음',from:99,to:22,L:[['slow','어려운 구간을 느린 템포로 다듬기'],['fing','운지·활 방향 정하고 악보에 적기'],['mem','외울 구간을 암보 복습에 넣기']]},
@@ -5436,6 +5487,7 @@ const VP_BADGES=[
   {id:'m1k',g:'분',n:'천 분 연습',d:'모은 연습 1,000분',ok:()=>vMin()>=1000,p:()=>[vMin(),1000]},
   {id:'pc5',g:'곡',n:'다섯 곡',d:'다섯 곡을 채점해요',ok:()=>vPieces()>=5,p:()=>[vPieces(),5]},
   {id:'metro',g:'♩',n:'박자 러너',d:'메트로놈 러너 한 판',ok:()=>Object.values(LS.get('metroLog',{})).some(x=>x&&x.plays>0)},
+  {id:'cln10',g:'연',n:'꾸준한 손',d:'연속 성공 연습 10번 통과',ok:()=>clnTotal()>=10,p:()=>[clnTotal(),10]},
   {id:'goal',g:'목',n:'목표 완주',d:'이번 주 내 목표 모두 채우기',ok:()=>LS.get('wgWeeks',0)>=1},
   {id:'goal4',g:'목',n:'한 달 완주',d:'주간 목표 4주 완주',ok:()=>LS.get('wgWeeks',0)>=4,p:()=>[LS.get('wgWeeks',0),4]},
   {id:'note',g:'메',n:'연습 일지',d:'메모 남긴 날 5일',ok:()=>Object.keys(LS.get('notes',{})).length>=5,p:()=>[Object.keys(LS.get('notes',{})).length,5]},
