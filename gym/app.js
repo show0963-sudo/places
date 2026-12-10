@@ -1018,6 +1018,28 @@ document.addEventListener('click', ev => { const a=ev.target.closest('[data-pqa]
   if(a){ if(!PQ) return; const q=PQ.qs[PQ.i]; if(q.ans!=null) return; q.ans=a.dataset.pqa; try{ navigator.vibrate && navigator.vibrate(q.ans===EXK[q.k].g?20:[30,40,30]); }catch(er){} return pqDraw(); }
   const m=b.dataset.pq; if(m==='go') PQ={qs:pqMake(), i:0, got:0}; else if(m==='next'){ PQ.i++; if(PQ.i>=PQ.qs.length) pqFinish(); } else if(m==='close') PQ=null; pqDraw(); });
 window.__pq={make:pqMake, get:() => PQ, html:pqCardHtml};
+/* ---------- 집에 있는 물건으로: 물병·배낭·세제 통·쌀 포대·의자·수건·벽·계단으로 대신할 수 있는 동작. 기구 0~1단계(또는 고른 적 있으면) 동작 탭. gym.diy {have:[id], bag:kg} ---------- */
+const DIY=[
+ ['bottle','💧','2L 물병 2개',2,[['curl','물병 컬'],['lateral','물병 레터럴 레이즈'],['dbpress','물병 숄더프레스'],['triext','물병 트라이셉스 익스텐션']]],
+ ['bag','🎒','책 넣은 배낭',0,[['goblet','배낭 안고 스쿼트'],['rdl','배낭 들고 루마니안 데드리프트'],['dbrow','배낭 한 손 로우'],['lunge','배낭 메고 런지'],['pushup','배낭 메고 푸시업(어려움)']]],
+ ['jug','🧴','손잡이 있는 세제·물통',4,[['kbswing','통 스윙(가볍게, 손잡이 꼭 확인)'],['goblet','통 들고 고블릿 스쿼트'],['dbrow','통 한 손 로우']]],
+ ['rice','🍚','쌀 포대 10kg',10,[['goblet','포대 안고 스쿼트'],['bridge','배 위에 얹고 힙 브릿지'],['','포대 들고 제자리 걷기(파머스 캐리)']]],
+ ['chair','🪑','튼튼한 의자',0,[['bulgarian','의자에 뒷발 올리고 스플릿 스쿼트'],['','의자 딥스(팔 뒤로 짚고 내려가기)'],['','의자 짚고 경사 푸시업'],['','의자 스텝업(바퀴 없는 의자만)']]],
+ ['towel','🧺','수건',0,[['','수건 양 끝 잡고 당기며 버티기(로우 느낌)'],['','미끄러운 바닥에서 수건 밟고 뒤 런지'],['hamstretch','수건 걸어 햄스트링 스트레칭']]],
+ ['wall','🧱','벽',0,[['','월싯(벽에 기대 앉아 버티기)'],['','벽 푸시업(가장 쉬운 푸시업)'],['','벽 짚고 종아리 들기']]],
+ ['stairs','🪜','계단',0,[['','계단 스텝업'],['','계단 끝에서 종아리 들기'],['','계단 오르기(오늘 탭에서 층수 기록)']]]];
+function diyCardHtml(){ const C=LS.get('diy',{have:[]}); if((settings.tier||0)>1 && !(C.have||[]).length) return ''; const have=new Set(C.have||[]), bag=+C.bag||8;
+  const sel=DIY.filter(d => have.has(d[0])), moves=new Set(); sel.forEach(d => d[4].forEach(([k]) => { if(k && EXK[k] && EXK[k].t>(settings.tier||0)) moves.add(k); }));
+  return `<div class="card diy-card"><h2>집에 있는 물건으로 ${tip('덤벨이 없어도 물병·배낭·세제 통·쌀 포대 같은 물건으로 무게를 더하거나, 의자·수건·벽·계단으로 동작을 바꿀 수 있어요. 가진 물건을 고르면 할 수 있는 동작을 모아 줘요. 손잡이가 단단한지, 의자가 미끄럽지 않은지 먼저 확인하세요.')}</h2>
+    <div class="chips" style="margin:6px 0">${DIY.map(d => `<button class="chip ${have.has(d[0])?'on':''}" data-diy="${d[0]}">${d[1]} ${d[2]}</button>`).join('')}</div>
+    ${have.has('bag')?`<div class="small" style="margin:4px 0 8px">배낭 무게 <input type="number" id="diyBag" min="1" max="30" step="0.5" value="${bag}" style="width:64px" aria-label="배낭 무게(kg)"> kg <span class="muted">(책 한 권 약 0.5~1kg, 2L 물병 2kg)</span></div>`:''}
+    ${sel.length?sel.map(d => { const kg=d[0]==='bag'?bag:d[3]; return `<div class="diy-it"><b>${d[1]} ${d[2]}${kg?` <small class="muted">약 ${kg}kg</small>`:''}</b><div class="diy-mv">${d[4].map(([k,n]) => k&&EXK[k]?`<button class="diy-b" data-move="${k}">${esc(n)} ›</button>`:`<span class="diy-b t">${esc(n)}</span>`).join('')}</div></div>`; }).join('')
+      +(moves.size?`<p class="small" style="margin:8px 0 0">덤벨·기구가 필요하던 동작 <b>${moves.size}개</b>를 물건으로 해 볼 수 있어요. 무게가 가벼우면 횟수를 늘리거나 천천히(내릴 때 3초) 해 보세요.</p>`:'')
+      :'<p class="small muted" style="margin:4px 0 0">집에 있는 물건을 골라 보세요. 대신할 수 있는 동작을 보여 드려요.</p>'}</div>`; }
+function diyRedraw(){ const el=document.querySelector('.diy-card'); if(!el) return; const w=document.createElement('div'); w.innerHTML=diyCardHtml(); const n=w.firstElementChild; if(!n){ el.remove(); return; } el.replaceWith(n); $$('[data-move]', n).forEach(b => b.onclick = () => openMove(b.dataset.move)); }
+document.addEventListener('click', ev => { const b=ev.target.closest('[data-diy]'); if(!b) return; const C=LS.get('diy',{have:[]}), H=new Set(C.have||[]), k=b.dataset.diy; H.has(k)?H.delete(k):H.add(k); C.have=[...H]; LS.set('diy', C); diyRedraw(); });
+document.addEventListener('change', ev => { if(ev.target && ev.target.id==='diyBag'){ const C=LS.get('diy',{have:[]}); C.bag=Math.min(30,Math.max(1,+ev.target.value||8)); LS.set('diy', C); setTimeout(diyRedraw); } });
+window.__diy={list:DIY, html:diyCardHtml};
 function nextTierHtml(xf){
   const t=settings.tier; if(t>=D.TIERS.length-1) return '';
   const nx=D.TIERS[t+1], add=D.EX.filter(e => e.t===t+1); if(!add.length) return '';
@@ -1037,7 +1059,7 @@ function renderMoves(){
   const xf=exFirsts(), anyLog=Object.keys(xf).length>0;
   const list=D.EX.filter(e => (S.moveG==='all'||e.g===S.moveG) && (!S.moveMine||e.t<=settings.tier) && (!q||e.n.includes(q)) && (!S.moveNew||!xf[e.k]) && (!S.moveFav||prefOf(e.k)>0));
   v.innerHTML = `<div class="hello"><h1>동작 안내</h1><p>동작 ${D.EX.length}개를 기구 단계별로 모았어요. 누르면 3D 시범과 순서, 주의할 점, 내 최고 기록이 보여요.</p></div>
-  ${exploreCardHtml(xf)}${backCardHtml()}${pqCardHtml()}${nextTierHtml(xf)}
+  ${exploreCardHtml(xf)}${backCardHtml()}${pqCardHtml()}${nextTierHtml(xf)}${diyCardHtml()}
   <div class="card"><div class="toolbar"><input type="search" id="mq" placeholder="동작 이름 찾기" value="${esc(S.moveQ)}"><label class="chip ${S.moveMine?'on':''}" id="mine" data-tip="지금 운동방 기구(${esc(tierName())})로 할 수 있는 동작만 보여요."><span>내 기구로 되는 것만</span></label>${anyLog?`<label class="chip ${S.moveNew?'on':''}" id="mnew" data-tip="아직 한 번도 기록하지 않은 동작만 보여요."><span>안 해 본 것만</span></label>`:''}${Object.values(LS.get('pref',{})).some(x => x>0)?`<label class="chip ${S.moveFav?'on':''}" id="mfav" data-tip="자주 넣기로 고른 동작만 보여요."><span>⭐ 자주 넣기</span></label>`:''}</div>
     <div class="chips" style="margin-top:10px">${[['all','전체'],...Object.entries(D.GROUPS)].map(([k,n]) => `<button class="chip ${S.moveG===k?'on':''}" data-g="${k}">${n}</button>`).join('')}</div>
     <div class="moves">${list.map(e => { const b=bestE1(e.k); return `<button class="mv" data-move="${e.k}"><span class="mi">${ico(e.g==='cardio'?'flame':e.g==='mobility'?'moves':'dumbbell')}</span><span class="grow"><b>${esc(e.n)}</b><small>${D.GROUPS[e.g]} · ${D.TIERS[e.t].short}${b?` · 최고 ${Math.round(b)}kg`:''}</small></span>${prefOf(e.k)>0?'<span class="tag pf">⭐</span>':prefOf(e.k)<0?'<span class="tag">계획에서 뺌</span>':''}${anyLog&&!xf[e.k]&&e.t<=settings.tier?'<span class="tag new">처음</span>':''}${DEMO.has(e.k)?'<span class="tag acc">3D 시범</span>':''}${e.t>settings.tier?'<span class="tag">기구 필요</span>':''}</button>`; }).join('') || '<div class="empty"><b>맞는 동작이 없어요</b></div>'}</div></div>`;
