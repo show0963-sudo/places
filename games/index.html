@@ -648,6 +648,8 @@ h3{font-size:17px;margin:30px 4px 12px}
       {g:'one-stroke', t:'힌트 없이 방 5판 잇달아 정리하기', m:st('onestroke.v1', 'soloBest'), n:5},
       {g:'starshard', t:'불길 해골의 돌진·불길을 2번 피하기', m:st('starshard.save.v1', 'flamerDodge'), n:2},
       {g:'string-echo', t:'마르카토 덩굴의 가시 2번 비켜 피하기', m:st('stringecho.v1', 'marcDodge'), n:2},
+      {g:'ink-garden', t:'구김 종이가 켜진 채 30번 때리기', m:st('inkgarden.v2', 'crumpleHits'), n:30},
+      {g:'metronome', t:'반쪽 체력을 켜고 곡 1번 완주하기', m:st('metrorun.v1', 'halfPasses'), n:1},
       {g:'string-echo', t:'높은음자리표 자석 2번 밟기', m:st('stringecho.v1', 'clefs'), n:2},
       {g:'one-stroke', t:'예전 방 다시 정리해 별 1번 올리기', m:st('onestroke.v1', 'starUps'), n:1},
       {g:'metronome', t:'깨지는 콤보 켜고 곡 1번 완주하기', m:st('metrorun.v1', 'brittlePasses'), n:1},
@@ -872,6 +874,8 @@ h3{font-size:17px;margin:30px 4px 12px}
       {g:'one-stroke', t:'혼자 힘으로 10판 1번 채우기', m:st('onestroke.v1', 'soloSets'), n:1},
       {g:'starshard', t:'불길 해골 6마리 쓰러뜨리기', m:st('starshard.save.v1', 'flamers'), n:6},
       {g:'string-echo', t:'마르카토 덩굴 6개 걷어 내기', m:st('stringecho.v1', 'marcs'), n:6},
+      {g:'ink-garden', t:'구김 종이가 켜진 채 얼룩 30마리 지우기', m:st('inkgarden.v2', 'crumpleKills'), n:30},
+      {g:'metronome', t:'반쪽 체력을 켜고 곡 3번 완주하기', m:st('metrorun.v1', 'halfPasses'), n:3},
       {g:'one-stroke', t:'먼지 다시 쌓인 방 6개 털기', m:st('onestroke.v1', 'dustRooms'), n:6},
       {g:'workshop', t:'어지러운 용수철 인형 4개 쓰러뜨리기', m:st('workshop.v1', 'springDizzyK'), n:4},
       {g:'starshard', t:'불에 타는 피해로 적 20마리 쓰러뜨리기', m:st('starshard.save.v1', 'burnKills'), n:20},
@@ -1197,6 +1201,8 @@ h3{font-size:17px;margin:30px 4px 12px}
   (function(){
     const box = document.getElementById('news'); if(!box) return;
     const NEWS = [
+      {id:483, g:'metronome', ic:'◐', t:'새 도전 옵션: 반쪽 체력', d:'체력이 50까지만 차요. 하트 음표로도 50을 넘지 못하니 놓침을 아껴요. 켜고 완주하면 동전이 20% 더 붙어요.'},
+      {id:482, g:'ink-garden', ic:'📃', t:'새 보조: 구김 종이', d:'맞으면 종이가 구겨지며 3초 동안 모든 공격 피해가 25% 늘어요(레벨마다 +8%). 맞고 나서 바로 되갚아요.'},
       {id:481, g:'string-echo', ic:'🌿', t:'새 적: 마르카토 덩굴', d:'제자리에 선 초록 덩굴이 가까이 오면 내 발밑에 ^ 표시를 찍어요. 0.8초 뒤 그 자리에 가시가 솟으니 표시를 보면 얼른 옆으로 비켜요.'},
       {id:480, g:'starshard', ic:'🔥', t:'새 적: 불길 해골', d:'주황 줄로 길을 그린 뒤 그 줄을 따라 쏜살같이 돌진하며 3초 동안 남는 불길 자국을 깔아요. 줄에서 비키고 불길은 밟지 말아요.'},
       {id:479, g:'one-stroke', ic:'🧭', t:'새 기능: 혼자 힘으로', d:'힌트 없이 일반 방을 잇달아 정리하면 10판마다 힌트 1개를 받아요. 힌트를 쓰면 처음부터 다시 세요. 최고 기록도 남아요.'},
