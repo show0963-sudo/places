@@ -478,6 +478,8 @@ h3{font-size:17px;margin:30px 4px 12px}
       {g:'metronome', t:'떼기 음표 4번 박자에 맞춰 떼기', m:st('metrorun.v1', 'releases'), n:4},
       {g:'workshop', t:'빨간 비상등이 켜진 채 2번 때리기', m:st('workshop.v1', 'alarmHits'), n:2},
       {g:'one-stroke', t:'새 방 하나 한 획 정리하기', m:st('onestroke.v1', 'pureRooms'), n:1},
+      {g:'starshard', t:'서리 고리를 구르기로 1번 뚫기', m:st('starshard.save.v1', 'frostDodge'), n:1},
+      {g:'string-echo', t:'쉼표 유령 1마리 쓰러뜨리기', m:st('stringecho.v1', 'ghosts'), n:1},
       {g:'ink-garden', t:'컴퍼스 펜 끝으로 얼룩 30번 맞히기', m:st('inkgarden.v2', 'compassHits'), n:30},
       {g:'metronome', t:'좁은 판정으로 1곡 완주', m:st('metrorun.v1', 'tightPasses'), n:1},
       {g:'metronome', t:'울렁 흐름으로 1곡 완주', m:st('metrorun.v1', 'wavePasses'), n:1},
@@ -658,6 +660,8 @@ h3{font-size:17px;margin:30px 4px 12px}
       {g:'metronome', t:'떼기 음표 20번 박자에 맞춰 떼기', m:st('metrorun.v1', 'releases'), n:20},
       {g:'workshop', t:'빨간 비상등이 켜진 채 적 5마리 쓰러뜨리기', m:st('workshop.v1', 'alarmKills'), n:5},
       {g:'one-stroke', t:'새 방 4개 한 획 정리하기', m:st('onestroke.v1', 'pureRooms'), n:4},
+      {g:'starshard', t:'서리 고리 해골 6마리 쓰러뜨리기', m:st('starshard.save.v1', 'frosts'), n:6},
+      {g:'string-echo', t:'쉼표 유령을 정박에 8번 때리기', m:st('stringecho.v1', 'restOn'), n:8},
       {g:'one-stroke', t:'이번 주 대청소 큰 방 정리하기', m:st('onestroke.v1', 'weeklyRooms'), n:1},
       {g:'ink-garden', t:'컴퍼스 펜 끝으로 얼룩 200번 맞히기', m:st('inkgarden.v2', 'compassHits'), n:200},
       {g:'metronome', t:'좁은 판정으로 3곡 완주', m:st('metrorun.v1', 'tightPasses'), n:3},
@@ -823,6 +827,8 @@ h3{font-size:17px;margin:30px 4px 12px}
   (function(){
     const box = document.getElementById('news'); if(!box) return;
     const NEWS = [
+      {id:290, g:'starshard', ic:'❄️', t:'새 적: 서리 고리 해골', d:'3~5섬에서 둥글게 퍼지는 서리 고리를 쏴요. 맞으면 잠깐 느려지고, 고리가 닿는 순간 구르면 뚫고 지나가요'},
+      {id:290, g:'string-echo', ic:'👻', t:'새 적: 쉼표 유령', d:'4·5스테이지에서 박자에 맞춰 나타났다 사라져요. 흐릿할 땐 맞지도 않고 닿아도 괜찮아요. 나타나는 순간 때리면 정박 일격'},
       {id:287, g:'workshop', ic:'🚨', t:'18번째 부적: 빨간 비상등', d:'체력이 1/3 이하면 비상등이 켜져 피해 +60%. 켜진 채 적을 쓰러뜨리면 체력 3 회복'},
       {id:287, g:'one-stroke', ic:'✍️', t:'한 획 정리 배지', d:'되돌리기·힌트·다시하기 없이 방을 정리하면 ✍️ 배지. 다섯 방마다 힌트 +1'},
       {id:282, g:'ink-garden', ic:'🎨', t:'새 보조: 물감 팔레트', d:'조각을 주울 때마다 팔레트가 차고, 가득 차면 둘레에 무지개 물감 파동이 퍼져 얼룩을 지우고 밀쳐 내요'},
