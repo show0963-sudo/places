@@ -446,6 +446,26 @@ const B = {
     g.add(mesh(new THREE.CylinderGeometry(0.17, 0.19, 0.26, 10), m)); g.add(mesh(new THREE.TorusGeometry(0.1, 0.025, 5, 12, Math.PI), m, 0, 0.17, 0, 0, Math.PI / 2, 0));
     g.add(mesh(new THREE.CylinderGeometry(0.025, 0.04, 0.34, 6), m, 0, 0.08, 0.24, 1.0, 0, 0)); const dew = mesh(new THREE.SphereGeometry(0.04, 6, 4), d, 0, 0.2, 0.39); g.add(dew);
     g.position.set(0.44, -0.1, 0.16); g.rotation.y = 0.5; g.userData.efx = t => { dew.position.y = 0.2 - ((t * 0.7) % 1) * 0.3; dew.scale.setScalar(1 - ((t * 0.7) % 1) * 0.5); }; return { bone: 'hips', obj: g, glint: true }; },
+  // 종이 접기 모자: 머리에 얹은 뾰족한 종이배 모양 모자, 붉은 띠
+  origamihat: (k) => { const g = new THREE.Group(); const m = M(k.c || 0xf4ecd8, { roughness: 0.85 }); m.side = THREE.DoubleSide; const r = M(k.c2 || 0xd84a4a);
+    g.add(mesh(new THREE.CylinderGeometry(0.66, 0.68, 0.14, 16), r, 0, 0.62, -0.04));
+    for(const sd of [-1, 1]){ const s = new THREE.Mesh(new THREE.BufferGeometry().setFromPoints([new THREE.Vector3(-0.75, 0, 0), new THREE.Vector3(0.75, 0, 0), new THREE.Vector3(0, 0.62, 0)]), m); s.geometry.computeVertexNormals(); s.position.set(0, 0.66, -0.04 + sd * 0.06); s.rotation.x = sd * 0.42; g.add(s); }
+    g.add(mesh(new THREE.ConeGeometry(0.05, 0.14, 4), r, 0, 1.28, -0.04));
+    if(k.big) g.scale.setScalar(1.15); return { bone: 'head', obj: g }; },
+  // 종이 부채: 등 뒤로 활짝 펼친 접부채, 부챗살마다 붉은 끝
+  paperfan: (k) => { const g = new THREE.Group(); const m = M(k.c || 0xf8f0e0, { roughness: 0.8 }); m.side = THREE.DoubleSide; const r = M(k.c2 || 0xd84a4a); const wood = M(0x6a4a32);
+    const n = 9; for(let i = 0; i < n; i++){ const a = (i / (n - 1) - 0.5) * 2.2; const p = new THREE.Group(); p.rotation.z = a;
+      p.add(mesh(new THREE.BoxGeometry(0.15, 0.62, 0.012), i % 2 ? m : M(0xece0c8, { roughness: 0.8 }), 0, 0.42, 0)); p.add(mesh(new THREE.BoxGeometry(0.15, 0.08, 0.016), r, 0, 0.7, 0)); p.add(mesh(new THREE.BoxGeometry(0.02, 0.74, 0.02), wood, 0, 0.36, -0.01)); g.add(p); }
+    g.add(mesh(new THREE.CylinderGeometry(0.04, 0.04, 0.05, 8), r, 0, 0, 0, Math.PI / 2, 0, 0));
+    g.position.set(0, 0.0, -0.44); g.rotation.x = 0.15; g.scale.setScalar(k.big ? 1.4 : k.small ? 0.6 : 0.9); return { bone: 'chest', obj: g }; },
+  // 종이학: 몸 둘레를 나는 종이학들, 날개를 퍼덕여요
+  craneorbit: (k) => { const piv = new THREE.Group(); piv.position.y = k.y || 1.35; const n = k.n || 3; const cranes = []; const pm = M(k.c || 0xfff4e8, { roughness: 0.8 }); pm.side = THREE.DoubleSide; const red = M(k.c2 || 0xd84a4a);
+    const tri = (a, b, c) => { const geo = new THREE.BufferGeometry().setFromPoints([a, b, c]); geo.computeVertexNormals(); return new THREE.Mesh(geo, pm); }; const V = (x, y, z) => new THREE.Vector3(x, y, z);
+    for(let i = 0; i < n; i++){ const a = i / n * Math.PI * 2; const c = new THREE.Group(); c.position.set(Math.cos(a) * (k.r || 0.8), 0, Math.sin(a) * (k.r || 0.8));
+      c.add(tri(V(0, 0, -0.16), V(0.04, 0.03, 0.1), V(-0.04, 0.03, 0.1))); c.add(tri(V(0, 0.03, 0.08), V(0, 0.16, 0.2), V(0, 0.02, 0.14))); c.add(tri(V(0, 0.02, -0.1), V(0, 0.15, -0.22), V(0, 0.01, -0.16)));
+      const wl = new THREE.Group(), wr = new THREE.Group(); wl.add(tri(V(0, 0, -0.05), V(0, 0, 0.07), V(-0.24, 0.02, 0))); wr.add(tri(V(0, 0, -0.05), V(0, 0, 0.07), V(0.24, 0.02, 0))); wl.position.y = wr.position.y = 0.03; c.add(wl, wr);
+      c.add(mesh(new THREE.SphereGeometry(0.018, 5, 4), red, 0, 0.16, 0.2)); c.userData.w = [wl, wr]; piv.add(c); cranes.push(c); }
+    if(k.big) piv.scale.setScalar(1.5); piv.userData.efx = t => { piv.rotation.y = t * (k.spin || 0.7); cranes.forEach((c, i) => { c.position.y = Math.sin(t * 1.8 + i * 2) * 0.1; c.rotation.y = -Math.PI / 2; const f = Math.sin(t * 7 + i) * 0.6; c.userData.w[0].rotation.z = -f; c.userData.w[1].rotation.z = f; }); }; return { wrap: true, obj: piv, glint: true }; },
 };
 
 // 영웅 고유 모자·관이 있는지: 있으면 머리 장비 겉모습은 숨겨 개성을 지켜요(능력치는 그대로)

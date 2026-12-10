@@ -88,7 +88,8 @@ export function buildWorld(act, maps, art){
     if(t.kind === 'oasis'){ B.add('hex_water', x, -0.1, z, 0, WS); continue; }
     if(t.kind === 'water'){ B.add('hex_water', x, -0.1, z, 0, WS); if(act < 5 && R() < 0.18) B.add('waterlily_A', x, -0.1, z, R() * 6, WS); continue; }
     const hy = t.kind === 'mount' ? 0.25 : 0; B.add('hex_grass', x, hy - (t.edge ? 0.12 : 0), z, 0, WS, t.edge ? A.outer : tint);
-    if(t.kind === 'forest' && act === 21){ const k = R(); if(k < 0.6) B.add(k < 0.3 ? 'trees_A_medium' : 'tree_single_A', x, TOPY, z, R() * 6, WS * (0.8 + R() * 0.3), [0x4a8a6a, 0x5a9a7a, 0x6a8ac8][Math.floor(R() * 3)]); }
+    if(t.kind === 'forest' && act === 22){ const k = R(); if(k < 0.55) B.add(k < 0.25 ? 'trees_A_medium' : 'tree_single_A', x, TOPY, z, R() * 6, WS * (0.8 + R() * 0.3), [0xd8603a, 0xe89a4a, 0xc84a3a, 0xe8c070][Math.floor(R() * 4)]); else if(k < 0.62) B.add('windmill_yellow', x, TOPY, z, Math.floor(R() * 6) * Math.PI / 3, WS * 0.6); }
+    else if(t.kind === 'forest' && act === 21){ const k = R(); if(k < 0.6) B.add(k < 0.3 ? 'trees_A_medium' : 'tree_single_A', x, TOPY, z, R() * 6, WS * (0.8 + R() * 0.3), [0x4a8a6a, 0x5a9a7a, 0x6a8ac8][Math.floor(R() * 3)]); }
     else if(t.kind === 'forest' && act === 20){ const k = R(); if(k < 0.5) B.add(['rock_single_A', 'rock_single_C', 'rock_single_E', 'mountain_B'][Math.floor(R() * 4)], x, TOPY, z, R() * 6, WS * (0.7 + R() * 0.5), [0x5a4a48, 0x6a5650, 0x4a3c3a][Math.floor(R() * 3)]); else if(k < 0.58) B.add('building_tower_A_red', x, TOPY, z, Math.floor(R() * 6) * Math.PI / 3, WS * 0.6); }
     else if(t.kind === 'forest' && act === 12){ const k = R(); if(k < 0.55) B.add(['rock_single_A', 'rock_single_C', 'rock_single_E', 'mountain_B'][Math.floor(R() * 4)], x, TOPY, z, R() * 6, WS * (0.7 + R() * 0.5), 0x5a5050); else if(k < 0.62) B.add('building_destroyed', x, TOPY, z, Math.floor(R() * 6) * Math.PI / 3, WS * 0.9); }
     else if(t.kind === 'forest' && act === 15){ const k = R(); if(k < 0.25) B.add('building_tower_A_blue', x, TOPY, z, Math.floor(R() * 6) * Math.PI / 3, WS * 0.65); else if(k < 0.6) B.add(['rock_single_A', 'rock_single_C'][Math.floor(R() * 2)], x, TOPY, z, R() * 6, WS * 0.8, 0x6a6a88); else if(k < 0.75) B.add('tree_single_A', x, TOPY, z, R() * 6, WS, 0x6a7aa0); }
@@ -229,6 +230,18 @@ export function buildWorld(act, maps, art){
       const glow = new THREE.Sprite(new THREE.SpriteMaterial({ map: softTex(), color: 0xb8c8ff, transparent: true, opacity: 0.7, depthWrite: false, blending: THREE.AdditiveBlending })); glow.scale.setScalar(4.5); glow.position.y = 1.0; gg.add(glow);
       const pl = new THREE.PointLight(0xb8c8ff, 5, 9, 1.4); pl.position.y = 1.5; gg.add(pl);
       gg.position.set(spot.x, TOPY, spot.z); g.add(gg); W.dome = { glow, fls }; }
+  }
+  W.pinwheel = null;
+  if(act === 22){ // 종이 바람 마을: 길에서 먼 언덕에 거대한 종이 바람개비, 둘레를 나는 종이학
+    const spot = tiles.filter(t => !t.edge && t.c >= 6 && t.c <= COLS - 11 && t.r >= 4 && t.r <= ROWS - 5 && (t.kind === 'grass' || t.kind === 'meadow') && !nodes.some(n => Math.abs(n.c - t.c) + Math.abs(n.r - t.r) <= 1)).sort((a, b) => b.dd - a.dd)[0];
+    if(spot){ spot.kind = 'built'; const gg = new THREE.Group(); const wood = new THREE.MeshStandardMaterial({ color: 0x7a5a3a, flatShading: true });
+      const pole = new THREE.Mesh(new THREE.CylinderGeometry(0.12, 0.18, 4.2, 8), wood); pole.position.y = 2.1; pole.castShadow = true; gg.add(pole);
+      const wheel = new THREE.Group(); wheel.position.set(0, 4.2, 0.25); gg.add(wheel); const cols = [0xd84a4a, 0xf4ecd8, 0xe89a3a, 0x4a7ac8];
+      for(let i = 0; i < 4; i++){ const geo = new THREE.BufferGeometry().setFromPoints([new THREE.Vector3(0, 0, 0), new THREE.Vector3(0, 1.7, 0), new THREE.Vector3(1.1, 1.0, 0.25)]); geo.computeVertexNormals(); const b = new THREE.Mesh(geo, new THREE.MeshStandardMaterial({ color: cols[i], side: THREE.DoubleSide, roughness: 0.8 })); b.rotation.z = i * Math.PI / 2; b.castShadow = true; wheel.add(b); }
+      wheel.add(new THREE.Mesh(new THREE.SphereGeometry(0.16, 8, 6), new THREE.MeshStandardMaterial({ color: 0xe8b840, metalness: 0.5 })));
+      const cranes = []; const pm = new THREE.MeshStandardMaterial({ color: 0xfff4e8, side: THREE.DoubleSide, roughness: 0.8 });
+      for(let i = 0; i < 5; i++){ const geo = new THREE.BufferGeometry().setFromPoints([new THREE.Vector3(-0.35, 0, 0), new THREE.Vector3(0.35, 0, 0), new THREE.Vector3(0, 0.05, 0.3), new THREE.Vector3(0, 0.05, -0.3), new THREE.Vector3(0.35, 0, 0), new THREE.Vector3(-0.35, 0, 0)]); geo.computeVertexNormals(); const c = new THREE.Mesh(geo, pm); c.userData.ph = i / 5 * Math.PI * 2; gg.add(c); cranes.push(c); }
+      gg.position.set(spot.x, TOPY, spot.z); gg.rotation.y = -0.3; g.add(gg); W.pinwheel = { wheel, cranes }; }
   }
   W.forge = null;
   if(act === 20){ // 별빛 대장간: 길에서 먼 빈터에 거대한 모루와 화덕 굴뚝, 굴뚝 위로 별똥별 불꽃
@@ -393,6 +406,7 @@ export function updateWorld(dt, sideW, botFrac = 0){
   if(W.lh) W.lh.rotation.y = W.t * 0.6;
   if(W.mir){ W.mir.gl.emissiveIntensity = 0.35 + Math.sin(W.t * 1.5) * 0.15; W.mir.top.rotation.y = W.t; for(const s of W.mir.shards){ const u = s.userData; const a = u.a + W.t * 0.3; s.position.set(Math.cos(a) * u.r, u.y + Math.sin(W.t * 1.2 + u.a) * 0.15, Math.sin(a) * u.r); s.rotation.y = W.t * 2; } }
   if(W.dome){ W.dome.glow.material.opacity = 0.55 + Math.sin(W.t * 1.2) * 0.15; W.dome.fls.forEach((f, i) => { f.scale.setScalar(1 + Math.sin(W.t * 2 + i) * 0.2); }); }
+  if(W.pinwheel){ W.pinwheel.wheel.rotation.z = -W.t * 1.4; W.pinwheel.cranes.forEach(c => { const a = W.t * 0.5 + c.userData.ph; c.position.set(Math.cos(a) * 2.6, 3.4 + Math.sin(W.t * 1.3 + c.userData.ph) * 0.5, Math.sin(a) * 2.6); c.rotation.set(Math.sin(W.t * 6 + c.userData.ph) * 0.25, -a, 0); }); }
   if(W.forge){ const f = W.forge; f.glow.material.opacity = 0.6 + Math.sin(W.t * 3) * 0.2; f.pl.intensity = 5 + Math.sin(W.t * 7) * 1.5; f.sparks.forEach(sp => { const k = (W.t * 0.35 + sp.userData.ph) % 1; const a = sp.userData.ph * 30; sp.position.set(-1.6 + Math.cos(a) * k * 0.9, 3.6 + k * 3, -0.9 + Math.sin(a) * k * 0.9); sp.material.opacity = (1 - k) * 0.9; }); }
   if(W.hang){ W.hang.g.rotation.y = W.t * 0.06; W.hang.g.position.y += Math.sin(W.t * 0.8) * 0.002; W.hang.frs.forEach((f, i) => { f.position.y = -1.7 - (i % 3) * 0.3 + Math.sin(W.t * 1.4 + i) * 0.08; }); }
   if(W.rainbow) W.rainbow.children.forEach((m, i) => { m.material.opacity = 0.45 + Math.sin(W.t * 1.2 + i * 0.5) * 0.12; });
