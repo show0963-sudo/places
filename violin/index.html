@@ -472,6 +472,9 @@ body.focus #pcSum{display:none!important}
 .bd-row{display:flex;align-items:center;gap:12px;padding:12px 0;border-top:1px solid var(--line-1)}
 .bd-row .t{flex:1;min-width:0}.bd-row .t b{display:block;font-size:14px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.bd-row .t span{font-size:12px;color:var(--sub)}
 .bd-row .s{font-size:19px;font-weight:800;min-width:34px;text-align:right}
+.cmp{margin-top:14px;padding:12px 14px;border-radius:16px;background:var(--bg-s2)}.cmp h3{margin:0 0 8px;font-size:14px}.cmp-row{display:flex;align-items:center;gap:10px;padding:6px 0}
+.cmp-row .lb{font-size:12px;font-weight:700;color:var(--sub);min-width:38px}.cmp-row .t{flex:1;font-size:13px;color:var(--sub)}.cmp-row .s{font-size:18px;font-weight:800}.cmp-row.now .lb{color:var(--accent-text,var(--accent))}
+.cmp-up{font-size:12px;font-weight:700;color:var(--ok);margin-left:4px}.cmp .row{margin-top:6px}.cmp button.on{background:var(--accent);color:#fff}
 .bd-row button{border-radius:999px;padding:7px 12px;font-size:13px}
 .bd-empty{padding:28px 8px;text-align:center;color:var(--sub)}
 
@@ -869,6 +872,7 @@ body:not(.inst-piano) .fx-piano{display:none}body:not(.inst-fret) .fx-fret{displ
   <div class="card" style="margin-top:12px" id="bdTrendCard">
     <div class="card-head"><h2>점수 흐름</h2><select id="bdPiece" aria-label="곡 고르기"></select></div>
     <div class="bd-bars" id="bdBars"></div>
+    <div id="bdCmp"></div>
   </div>
   <div class="card" style="margin-top:12px">
     <div class="card-head"><h2>연주 기록</h2><span class="hint" id="bdCount"></span></div>
@@ -2625,7 +2629,7 @@ function fxFinish(){const notes=evNotes.filter(n=>n.m>=FX.sm&&n.m<=FX.em&&n.res)
   document.body.classList.remove('fxs-open');fxCard(t,notes)}
 async function fxSaveAudio(t){try{const b=takeBlob||await Promise.race([takeBlobWait,new Promise(r=>setTimeout(()=>r(null),4000))]);if(!b)return;
   const id='take|'+t.t;await DB.put('videos',{id,blob:b,take:true});t.audio=1;LS.set('takes',takes);
-  const keep=LS.get('takeAudio',[]);keep.push(id);while(keep.length>30){const old=keep.shift();try{await DB.del('videos',old)}catch(e){}
+  if(!takes.some(x=>x!==t&&x.audio&&x.pid===t.pid&&x.sm===t.sm&&x.em===t.em))t.first=1;const keep=LS.get('takeAudio',[]);keep.push(id);while(keep.length>30){const firsts=keep.filter(k=>{const x=takes.find(y=>'take|'+y.t===k);return x&&x.first});let ix=firsts.length>10?keep.indexOf(firsts[0]):keep.findIndex(k=>{const x=takes.find(y=>'take|'+y.t===k);return!(x&&x.first)});if(ix<0)ix=0;const old=keep.splice(ix,1)[0];try{await DB.del('videos',old)}catch(e){}
     const ot=takes.find(x=>'take|'+x.t===old);if(ot)delete ot.audio}LS.set('takeAudio',keep);LS.set('takes',takes)}catch(e){}}
 // 짧은 안내 3줄: 가장 약한 마디, 박자 버릇, 잘된 곳
 function fxTips(t,notes){const per={};for(const n of notes){const p=per[n.m]||(per[n.m]={n:0,bad:0,c:[],tm:[]});p.n++;if(n.res.st!=='good')p.bad++;
@@ -2782,7 +2786,22 @@ function renderBoard(){const since=bdSince(),T=takes.filter(t=>t.t>=since).slice
   $$('[data-bdp]').forEach(b=>b.onclick=async()=>{const t=takes.find(x=>x.t===+b.dataset.bdp);if(!t)return;ensureAudio();
     if(!piece||piece.id!==t.pid){const r=await DB.get('scores',t.pid);if(!r){toast('악보함에서 지운 곡이에요');return}await openPiece(r)}
     switchTab('practice');$('#secStart').value=t.sm+1;$('#secEnd').value=t.em+1;onSectionChange();fxEnter(true)})}
-function bdBars(){const pid=$('#bdPiece').value,T=takes.filter(t=>t.pid===pid).slice(-12);
+/* 그때와 지금: 같은 곡·같은 구간에서 녹음이 남은 가장 처음 판과 가장 최근 판을 나란히 들어요(첫 녹음은 지우지 않고 남겨요) */
+let cmpAud=null;function cmpStop(){if(cmpAud){cmpAud.pause();cmpAud=null}$$('#bdCmp button').forEach(b=>b.classList.remove('on'))}
+async function cmpPlay(ts,btn,next){cmpStop();const v=await DB.get('videos','take|'+ts);if(!v||!v.blob){toast('녹음이 지워졌어요');return}
+  const a=new Audio(URL.createObjectURL(v.blob));cmpAud=a;btn&&btn.classList.add('on');a.onended=()=>{btn&&btn.classList.remove('on');if(cmpAud===a){cmpAud=null;next&&next()}};a.play().catch(()=>{})}
+function renderCmp(pid){const box=$('#bdCmp');if(!box)return;cmpStop();const A=takes.filter(t=>t.pid===pid&&t.audio);const by={};
+  for(const t of A){const k=t.sm+'-'+t.em;(by[k]||(by[k]=[])).push(t)}
+  const g=Object.values(by).filter(x=>x.length>=2).sort((a,b)=>b[b.length-1].t-a[a.length-1].t)[0];
+  if(!g){box.innerHTML=A.length?'<div class="hint" style="margin-top:12px">같은 구간을 한 번 더 연주하면 처음 녹음과 지금 녹음을 나란히 들을 수 있어요.</div>':'';return}
+  const a=g[0],b=g[g.length-1],days=Math.max(0,Math.round((b.t-a.t)/864e5)),up=b.score-a.score,d=t=>{const x=new Date(t.t);return`${x.getMonth()+1}/${x.getDate()} · ♩=${t.bpm}`};
+  box.innerHTML=`<div class="cmp"><h3>그때와 지금 · ${a.sm+1}~${a.em+1}마디${days?` · ${days}일 사이`:''}</h3>
+    <div class="cmp-row"><span class="lb">처음</span><span class="t">${d(a)}</span><span class="s">${a.score}</span><button data-cmp="${a.t}">듣기</button></div>
+    <div class="cmp-row now"><span class="lb">지금</span><span class="t">${d(b)}${g.length>2?` · ${g.length}판 중 최근`:''}</span><span class="s">${b.score}${up>0?`<span class="cmp-up">+${up}</span>`:''}</span><button data-cmp="${b.t}">듣기</button></div>
+    <div class="row"><button id="cmpBoth" class="primary">처음 → 지금 이어 듣기</button></div></div>`;
+  $$('[data-cmp]').forEach(x=>x.onclick=()=>x.classList.contains('on')?cmpStop():cmpPlay(+x.dataset.cmp,x));
+  $('#cmpBoth').onclick=()=>{const ba=$(`[data-cmp="${a.t}"]`),bb=$(`[data-cmp="${b.t}"]`);if(cmpAud)return cmpStop();cmpPlay(a.t,ba,()=>setTimeout(()=>cmpPlay(b.t,bb),600))}}
+function bdBars(){const pid=$('#bdPiece').value,T=takes.filter(t=>t.pid===pid).slice(-12);try{renderCmp(pid)}catch(e){console.warn('cmp',e)}
   $('#bdBars').innerHTML=T.map(t=>`<div title="${new Date(t.t).toLocaleString()}"><span>${t.score}</span><i style="height:${Math.max(4,t.score)}%"></i></div>`).join('')}
 $('#bdPiece').onchange=bdBars;
 $$('#bdSeg button').forEach(b=>b.onclick=()=>{bdRange=b.dataset.bd;$$('#bdSeg button').forEach(x=>x.classList.toggle('on',x===b));renderBoard()});
