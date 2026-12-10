@@ -108,9 +108,9 @@ const STAGES = [
   {id:1, name:'신문지 거리', desc:'잉크를 뱉는 얼룩, 돌진하는 얼룩, 물방울을 낳는 잉크병', bg:'#F5F2EB', grid:'news', hp:1.55, boss:'king', unlock:'clear0',
    flowers:['#FF9F6B','#FFD45C','#69A5FF','#C59BFF'], kinds:['blot','drop','big','spit','dash','pot','eraser','thief','balloon']},
   {id:2, name:'수채화 호수', desc:'번지며 갈라지는 물감, 끈적이를 남기는 달팽이와 여왕', bg:'#EEF4FA', grid:'wash', hp:2.2, boss:'queen', unlock:'clear1',
-   flowers:['#69A5FF','#7FE0E0','#C59BFF','#FF8FA8'], kinds:['blot','drop','big','spit','dash','mist','snail','pot','eraser','thief','fuse','twin','split','vortex','mender','leech','shell','trick','balloon','nib','lead','snip','stamp','ripple','prism','boomer','spider','moon','lasso','seeker','mortar','cross']},
+   flowers:['#69A5FF','#7FE0E0','#C59BFF','#FF8FA8'], kinds:['blot','drop','big','spit','dash','mist','snail','pot','eraser','thief','fuse','twin','split','vortex','mender','leech','shell','trick','balloon','nib','lead','snip','stamp','ripple','prism','boomer','spider','moon','lasso','seeker','mortar','cross','sweep']},
   {id:3, name:'먹 서재', desc:'붓글씨가 살아 움직이는 한지 서재, 모든 얼룩과 붓을 든 서예가', bg:'#F4EFE4', grid:'hanji', hp:3.0, boss:'scribe', unlock:'clear2',
-   flowers:['#E0352B','#B05FD0','#FFB52B','#3A5BD9'], kinds:['blot','drop','big','spit','dash','mist','snail','pot','seal','eraser','thief','fuse','twin','split','vortex','mender','shell','trick','balloon','nib','lead','snip','stamp','ripple','prism','boomer','spider','moon','lasso','seeker','mortar','cross']}
+   flowers:['#E0352B','#B05FD0','#FFB52B','#3A5BD9'], kinds:['blot','drop','big','spit','dash','mist','snail','pot','seal','eraser','thief','fuse','twin','split','vortex','mender','shell','trick','balloon','nib','lead','snip','stamp','ripple','prism','boomer','spider','moon','lasso','seeker','mortar','cross','sweep']}
 ];
 const RUN_LEN = 600; // 10분 뒤 보스
 
@@ -263,6 +263,8 @@ const ACH = [
   {id:'spiderCut15', name:'싹둑 대시', desc:'먹실에 묶인 채 대시로 실을 누적 15번 끊기', ink:60},
   {id:'seeker12', name:'발사대 철거', desc:'유도탄 얼룩을 누적 12마리 지우기', ink:60},
   {id:'seekDodge20', name:'꼬리 떼기', desc:'유도 먹물탄을 대시로 따돌리거나 끝까지 피해 누적 20번 넘겨요', ink:60},
+  {id:'sweep12', name:'붓대 꺾기', desc:'휘두름 얼룩을 누적 12마리 지우기', ink:60},
+  {id:'sweepDodge20', name:'붓질 밖으로', desc:'휘두름 얼룩의 먹선을 안 맞고 누적 20번 피해요', ink:60},
   {id:'cross12', name:'십자 지우개', desc:'십자 먹줄 얼룩을 누적 12마리 지우기', ink:60},
   {id:'crossDodge20', name:'줄 사이로 쏙', desc:'십자 먹줄 얼룩의 먹줄을 안 맞고 누적 20번 피해요', ink:60},
   {id:'mortar12', name:'포대 철거', desc:'박격 얼룩을 누적 12마리 지우기', ink:60},
@@ -662,6 +664,7 @@ const ENEMY = {
   seeker:{r:15, hp:48, spd:60,  dmg:6,  xp:7, col:'#3B2A5C'},
   lasso: {r:15, hp:52, spd:64,  dmg:6,  xp:7, col:'#6B3A1E'},
   mortar:{r:16, hp:50, spd:56,  dmg:6,  xp:7, col:'#3E4A2A'},
+  sweep:{r:16, hp:52, spd:60,  dmg:6,  xp:7, col:'#2A4A5A'},
   cross:{r:15, hp:50, spd:62,  dmg:6,  xp:7, col:'#5A2A3E'},
   decoy: {r:16, hp:1,  spd:96,  dmg:5,  xp:0, col:'#3A2A5A'},
   elite: {r:34, hp:320, spd:64, dmg:22, xp:30, col:'#17181C', elite:true},
@@ -669,7 +672,7 @@ const ENEMY = {
   queen: {r:58, hp:9000, spd:62, dmg:30, xp:0, col:'#1D2F4A', boss:true, name:'번짐 여왕'},
   scribe:{r:60, hp:9000, spd:50, dmg:30, xp:0, col:'#1A1410', boss:true, name:'묵향 서예가'}
 };
-const FOE_TIP = {cross:'십자 먹줄 얼룩: 멈춰서 내 자리에 가로·세로 점선 십자를 그은 뒤 먹줄을 탁 튕겨요. 점선이 보이면 줄 사이 빈 칸으로 비스듬히 빠져요', mortar:'박격 얼룩: 멈춰서 몸을 떨다가 먹물 포탄 세 발을 높이 쏘아 올려요. 포탄은 내가 가는 쪽을 앞질러 떨어지니, 바닥 원이 보이면 방향을 확 꺾어요', seeker:'유도탄 얼룩: 멈춰서 보라 점을 깜빡인 뒤 나를 따라오는 먹물탄을 쏴요. 탄은 3.5초 동안 쫓아오니, 가까이 왔을 때 대시하면 놓치고 곧게 날아가 버려요', lasso:'올가미 얼룩: 멈춰서 내 둘레에 갈색 점선 원을 그려요. 0.8초 뒤 그 원이 밧줄 고리가 되어 안쪽으로 조여 와요. 점선이 보일 때 원 밖으로 걸어 나가거나, 조여 올 때 대시로 고리를 뚫고 나가요', moon:'먹달 얼룩: 둘레를 먹달 둘이 돌아요. 점선 고리가 보이면 곧 달이 멀리까지 돌아 나와요. 고리 밖으로 물러서거나 대시로 지나가요', spider:'먹실 거미: 멈춰서 가는 점선을 겨눈 뒤 먹실을 쏴요. 걸리면 2.5초 동안 거미 쪽으로 끌려가고 멀리 못 가요. 대시로 실을 끊거나 거미를 지워요', boomer:'부메랑 얼룩: 멈춰서 초록 점선을 그린 뒤 먹물 부메랑을 던져요. 부메랑은 끝까지 갔다가 되돌아오니 두 번 피해요. 날아가는 동안 얼룩을 지우면 부메랑도 사라져요', prism:'프리즘 얼룩: 멈춰서 점선 빛줄기를 그린 뒤 무지개 빛줄기를 빙그르르 한 바퀴 돌려요. 빛줄기가 다가오면 대시로 뚫고 넘거나, 줄기 끝보다 멀리 물러나요', ripple:'동심원 얼룩: 멈춰서 파란 원을 그린 뒤 둥근 물결을 바깥으로 퍼뜨려요. 물결 고리가 지나갈 때 대시로 넘거나, 원 밖으로 멀리 벗어나요', stamp:'도장 얼룩: 내 발밑에 빨간 원을 찍고 0.8초 동안 높이 뛰어올라 쾅! 원 밖으로 비키면 헛찍어요. 떨어진 뒤 잠깐 멍해서 때리기 좋아요', snip:'가위 얼룩: 가까이 오면 멈춰서 나를 지나는 빨간 십자를 그려요. 0.7초 뒤 십자 줄을 따라 싹둑! 줄 밖으로 비스듬히 비키거나 대시로 빠져나가요', lead:'흑연 두더지: 땅속 흙더미로 다가와 발밑에서 빨간 원을 그리고 솟아올라요. 원 밖으로 비키면 한동안 땅 위에 머물러요 · 그때 지워요', nib:'펜촉 저격수: 멀리 서서 빨간 조준선을 그려요. 선이 굳으면 곧 먹줄이 쭉 날아오니 옆으로 비키거나 대시로 빠져나가요', balloon:'먹물 풍선: 둥실둥실 다가와요. 터지면 사방으로 먹물 방울 여덟 개가 튀어요. 멀리서 터뜨리거나 대시로 피해요', trick:'먹 요술사: 멀찍이 맴돌며 자기와 똑같은 분신을 셋 불러내요. 분신은 살짝 비쳐 보이고 한 대면 사라져요. 진짜를 잡으면 분신이 한꺼번에 사라져요', shell:'먹 등딱지 거북: 늘 나를 향해 몸을 돌려요. 앞에서 때리면 등딱지가 막아 "팅!" 하고, 등 뒤로 돌아가면 크게 들어가요. 대시로 빙 돌아가요', leech:'먹물 거머리: 닿으면 몸에 달라붙어 발이 느려지고 체력을 조금씩 빨아요. 대시하면 한꺼번에 털어 내요', mender:'풀칠 수선공: 멀찍이 떨어져 다친 얼룩을 풀로 붙여 고쳐 줘요. 초록 실이 보이면 먼저 쫓아가 지우세요', vortex:'먹물 소용돌이: 가까이 가면 빙글빙글 몸이 빨려 들어가요. 대시하면 끌림을 벗어나고, 쓰러뜨리면 주변 얼룩까지 휩쓸어요', split:'갈래 먹방울: 터뜨리면 두 갈래로 나뉘고, 한 번 더 나뉘어요. 일곱 조각을 5초 안에 모두 지우면 조각을 더 줘요', twin:'먹줄 쌍둥이: 둘이 먹줄로 이어져 다녀요. 줄에 닿으면 아파요. 대시로 줄을 끊거나, 1.5초 안에 둘 다 잡으면 조각을 더 줘요', fuse:'먹물 폭죽: 가까이 오면 심지에 불이 붙어 1초 뒤 터져요. 물러서거나, 먼저 터뜨려 둘레 얼룩을 함께 날려요', thief:'조각 도둑: 떨어진 조각을 주워 자루에 담고 도망쳐요. 잡으면 담은 조각을 1.5배로 돌려줘요', eraser:'지우개 얼룩: 피운 꽃을 지우며 커져요. 꽃을 먹기 전에 잡으면 꽃이 돌아와요', snail:'번짐 달팽이: 지나간 자리에 끈적한 잉크를 남겨요. 밟으면 느려져요', pot:'잉크병 얼룩: 멈춰 서서 물방울 얼룩을 낳아요. 먼저 깨요', seal:'낙관 도장: 붉은 원이 보이면 그 자리로 뛰어내려 찍어요. 원 밖으로 피해요'};
+const FOE_TIP = {sweep:'휘두름 얼룩: 멈춰서 반원 점선을 그린 뒤 긴 먹선을 반 바퀴 휘둘러요. 점선 반원 밖으로 물러나거나, 먹선이 지나간 쪽으로 돌아 들어가요', cross:'십자 먹줄 얼룩: 멈춰서 내 자리에 가로·세로 점선 십자를 그은 뒤 먹줄을 탁 튕겨요. 점선이 보이면 줄 사이 빈 칸으로 비스듬히 빠져요', mortar:'박격 얼룩: 멈춰서 몸을 떨다가 먹물 포탄 세 발을 높이 쏘아 올려요. 포탄은 내가 가는 쪽을 앞질러 떨어지니, 바닥 원이 보이면 방향을 확 꺾어요', seeker:'유도탄 얼룩: 멈춰서 보라 점을 깜빡인 뒤 나를 따라오는 먹물탄을 쏴요. 탄은 3.5초 동안 쫓아오니, 가까이 왔을 때 대시하면 놓치고 곧게 날아가 버려요', lasso:'올가미 얼룩: 멈춰서 내 둘레에 갈색 점선 원을 그려요. 0.8초 뒤 그 원이 밧줄 고리가 되어 안쪽으로 조여 와요. 점선이 보일 때 원 밖으로 걸어 나가거나, 조여 올 때 대시로 고리를 뚫고 나가요', moon:'먹달 얼룩: 둘레를 먹달 둘이 돌아요. 점선 고리가 보이면 곧 달이 멀리까지 돌아 나와요. 고리 밖으로 물러서거나 대시로 지나가요', spider:'먹실 거미: 멈춰서 가는 점선을 겨눈 뒤 먹실을 쏴요. 걸리면 2.5초 동안 거미 쪽으로 끌려가고 멀리 못 가요. 대시로 실을 끊거나 거미를 지워요', boomer:'부메랑 얼룩: 멈춰서 초록 점선을 그린 뒤 먹물 부메랑을 던져요. 부메랑은 끝까지 갔다가 되돌아오니 두 번 피해요. 날아가는 동안 얼룩을 지우면 부메랑도 사라져요', prism:'프리즘 얼룩: 멈춰서 점선 빛줄기를 그린 뒤 무지개 빛줄기를 빙그르르 한 바퀴 돌려요. 빛줄기가 다가오면 대시로 뚫고 넘거나, 줄기 끝보다 멀리 물러나요', ripple:'동심원 얼룩: 멈춰서 파란 원을 그린 뒤 둥근 물결을 바깥으로 퍼뜨려요. 물결 고리가 지나갈 때 대시로 넘거나, 원 밖으로 멀리 벗어나요', stamp:'도장 얼룩: 내 발밑에 빨간 원을 찍고 0.8초 동안 높이 뛰어올라 쾅! 원 밖으로 비키면 헛찍어요. 떨어진 뒤 잠깐 멍해서 때리기 좋아요', snip:'가위 얼룩: 가까이 오면 멈춰서 나를 지나는 빨간 십자를 그려요. 0.7초 뒤 십자 줄을 따라 싹둑! 줄 밖으로 비스듬히 비키거나 대시로 빠져나가요', lead:'흑연 두더지: 땅속 흙더미로 다가와 발밑에서 빨간 원을 그리고 솟아올라요. 원 밖으로 비키면 한동안 땅 위에 머물러요 · 그때 지워요', nib:'펜촉 저격수: 멀리 서서 빨간 조준선을 그려요. 선이 굳으면 곧 먹줄이 쭉 날아오니 옆으로 비키거나 대시로 빠져나가요', balloon:'먹물 풍선: 둥실둥실 다가와요. 터지면 사방으로 먹물 방울 여덟 개가 튀어요. 멀리서 터뜨리거나 대시로 피해요', trick:'먹 요술사: 멀찍이 맴돌며 자기와 똑같은 분신을 셋 불러내요. 분신은 살짝 비쳐 보이고 한 대면 사라져요. 진짜를 잡으면 분신이 한꺼번에 사라져요', shell:'먹 등딱지 거북: 늘 나를 향해 몸을 돌려요. 앞에서 때리면 등딱지가 막아 "팅!" 하고, 등 뒤로 돌아가면 크게 들어가요. 대시로 빙 돌아가요', leech:'먹물 거머리: 닿으면 몸에 달라붙어 발이 느려지고 체력을 조금씩 빨아요. 대시하면 한꺼번에 털어 내요', mender:'풀칠 수선공: 멀찍이 떨어져 다친 얼룩을 풀로 붙여 고쳐 줘요. 초록 실이 보이면 먼저 쫓아가 지우세요', vortex:'먹물 소용돌이: 가까이 가면 빙글빙글 몸이 빨려 들어가요. 대시하면 끌림을 벗어나고, 쓰러뜨리면 주변 얼룩까지 휩쓸어요', split:'갈래 먹방울: 터뜨리면 두 갈래로 나뉘고, 한 번 더 나뉘어요. 일곱 조각을 5초 안에 모두 지우면 조각을 더 줘요', twin:'먹줄 쌍둥이: 둘이 먹줄로 이어져 다녀요. 줄에 닿으면 아파요. 대시로 줄을 끊거나, 1.5초 안에 둘 다 잡으면 조각을 더 줘요', fuse:'먹물 폭죽: 가까이 오면 심지에 불이 붙어 1초 뒤 터져요. 물러서거나, 먼저 터뜨려 둘레 얼룩을 함께 날려요', thief:'조각 도둑: 떨어진 조각을 주워 자루에 담고 도망쳐요. 잡으면 담은 조각을 1.5배로 돌려줘요', eraser:'지우개 얼룩: 피운 꽃을 지우며 커져요. 꽃을 먹기 전에 잡으면 꽃이 돌아와요', snail:'번짐 달팽이: 지나간 자리에 끈적한 잉크를 남겨요. 밟으면 느려져요', pot:'잉크병 얼룩: 멈춰 서서 물방울 얼룩을 낳아요. 먼저 깨요', seal:'낙관 도장: 붉은 원이 보이면 그 자리로 뛰어내려 찍어요. 원 밖으로 피해요'};
 function makeEnemy(kind, x, y){
   const d = ENEMY[kind], t = time / 60;
   const hpScale = ST.hp * (1 + t * .42 + t * t * .035) * (d.boss ? 1 / (1 + t * .42 + t * t * .035) : 1);
@@ -738,6 +741,8 @@ const SNIP_CD = 3.2, SNIP_WARN = .7, SNIP_NEAR = 130, SNIP_LEN = 230, SNIP_W = 1
 const STAMP_CD = 4.2, STAMP_NEAR = 300, STAMP_T = .8, STAMP_R = 60, STAMP_DMG = 13, STAMP_DAZE = 1.2; // 도장 얼룩
 const SPIDER_CD = 5, SPIDER_NEAR = 260, SPIDER_WARN = .6, SPIDER_T = 2.5, SPIDER_LEN = 150, SPIDER_REEL = 70; // 먹실 거미: 점선 예고 → 먹실에 묶이면 2.5초 동안 150 밖으로 못 가고 70씩 끌려가요, 대시로 끊어요
 const MOON_CD = 4.5, MOON_NEAR = 230, MOON_WARN = .6, MOON_T = 1.8, MOON_IN = 40, MOON_FAR = 150, MOON_OR = 11, MOON_DMG = 10, MOON_SPIN = 2.4, MOON_HITCD = .8; // 먹달 얼룩: 달 둘이 둘레를 돌다가 점선 예고 → 1.8초 동안 150까지 넓게 돌아요
+const SWEEP_CD = 5, SWEEP_NEAR = 220, SWEEP_WARN = .7, SWEEP_T = .9, SWEEP_LEN = 230, SWEEP_W = 12, SWEEP_DMG = 10; // 휘두름 얼룩: 나를 가운데 둔 반원(±90°)을 0.9초에 쓸어요
+const sweepAng = e => e.sa + e.sdir * (-Math.PI / 2 + Math.PI * (1 - Math.max(0, e.ss) / SWEEP_T));
 const CROSS_CD = 4.8, CROSS_NEAR = 300, CROSS_WARN = .75, CROSS_T = .3, CROSS_W = 14, CROSS_LEN = 260, CROSS_DMG = 10; // 십자 먹줄 얼룩: 내 자리에 십자 예고 뒤 가로·세로 먹줄(폭 ±14, 길이 ±260)
 const crossOn = e => { const dx = Math.abs(P.x - e.cx), dy = Math.abs(P.y - e.cy); return (dy < CROSS_W + P.r * .5 && dx < CROSS_LEN) || (dx < CROSS_W + P.r * .5 && dy < CROSS_LEN); };
 const MORT_CD = 5.2, MORT_NEAR = 320, MORT_WARN = .5, MORT_FLY = 1, MORT_GAP = .2, MORT_R = 34, MORT_DMG = 9; // 박격 얼룩: 예고 뒤 포탄 세 발(0.2초 간격, 1초 비행). 지금 자리·반 앞·한 번 앞을 노려요
@@ -857,6 +862,7 @@ function killEnemy(e){
     if(Math.hypot(e.x - P.x, e.y - P.y) > BALLOON_SAFE){ save.stats.balloonFar = (save.stats.balloonFar || 0) + 1; if(save.stats.balloonFar >= 20) grantAch('balloonFar'); } }
   if(e.kind === 'lead'){ save.stats.leads = (save.stats.leads || 0) + 1; if(save.stats.leads >= 15) grantAch('lead15'); }
   if(e.kind === 'seeker'){ save.stats.seekers = (save.stats.seekers || 0) + 1; if(save.stats.seekers >= 12) grantAch('seeker12'); if(e.sw > 0 || (e.hm && !e.hm.lost)){ save.stats.seekBreak = (save.stats.seekBreak || 0) + 1; texts.push({x:e.x, y:e.y - e.r - 10, v:'발사 취소!', t:.7, crit:true}); } e.hm = null; }
+  if(e.kind === 'sweep'){ save.stats.sweepers = (save.stats.sweepers || 0) + 1; if(save.stats.sweepers >= 12) grantAch('sweep12'); if(e.sw2 > 0 || e.ss > 0){ save.stats.sweepBreak = (save.stats.sweepBreak || 0) + 1; texts.push({x:e.x, y:e.y - e.r - 10, v:'붓 멈춤!', t:.6}); } }
   if(e.kind === 'cross'){ save.stats.crosses = (save.stats.crosses || 0) + 1; if(save.stats.crosses >= 12) grantAch('cross12'); if(e.cw > 0 || e.cs > 0){ save.stats.crossBreak = (save.stats.crossBreak || 0) + 1; texts.push({x:e.x, y:e.y - e.r - 10, v:'먹줄 끊김!', t:.6}); } }
   if(e.kind === 'mortar'){ save.stats.mortars = (save.stats.mortars || 0) + 1; if(save.stats.mortars >= 12) grantAch('mortar12'); if(e.mw > 0 || (e.shells && e.shells.some(sh => !sh.done))){ save.stats.mortarBreak = (save.stats.mortarBreak || 0) + 1; texts.push({x:e.x, y:e.y - e.r - 10, v:'포대 멈춤!', t:.6}); } }
   if(e.kind === 'lasso'){ save.stats.lassos = (save.stats.lassos || 0) + 1; if(save.stats.lassos >= 12) grantAch('lasso12'); if(e.lw > 0 || e.lt >= 0){ save.stats.lassoBreak = (save.stats.lassoBreak || 0) + 1; texts.push({x:e.x, y:e.y - e.r - 10, v:'올가미 끊기!', t:.7, crit:true}); } }
@@ -1289,6 +1295,7 @@ function update(dt){
       else if(k.includes('spider') && time > 90 && r < .9585 && enemies.filter(o => o.kind === 'spider').length < 2) kind = 'spider';
       else if(k.includes('boomer') && time > 95 && r < .959 && enemies.filter(o => o.kind === 'boomer').length < 2) kind = 'boomer';
       else if(k.includes('seeker') && time > 90 && r < .9591 && enemies.filter(o => o.kind === 'seeker').length < 2) kind = 'seeker';
+      else if(k.includes('sweep') && time > 95 && r < .9597 && enemies.filter(o => o.kind === 'sweep').length < 2) kind = 'sweep';
       else if(k.includes('cross') && time > 95 && r < .9595 && enemies.filter(o => o.kind === 'cross').length < 2) kind = 'cross';
       else if(k.includes('mortar') && time > 95 && r < .9593 && enemies.filter(o => o.kind === 'mortar').length < 2) kind = 'mortar';
       else if(k.includes('lasso') && time > 95 && r < .9589 && enemies.filter(o => o.kind === 'lasso').length < 2) kind = 'lasso';
@@ -1384,6 +1391,13 @@ function updateEnemies(dt){
           else if(m.t <= 0){ if(!m.lost && m.near && state === 'play'){ save.stats.seekDodge = (save.stats.seekDodge || 0) + 1; if(save.stats.seekDodge >= 20) grantAch('seekDodge20'); texts.push({x:m.x, y:m.y - 20, v:'퍽 사라짐', t:.5}); } e.hm = null; e.cd = SEEK_CD; } }
         if(e.sw > 0){ vx = vy = 0; e.sw -= dt; if(e.sw <= 0){ e.sw = 0; e.hm = {x:e.x, y:e.y, a:Math.atan2(P.y - e.y, P.x - e.x), t:SEEK_T, lost:false, near:false}; sfx('laser'); } break; }
         if(!e.hm && e.cd <= 0 && d < SEEK_NEAR && d > 90 && state === 'play'){ e.sw = SEEK_WARN; vx = vy = 0; sfx('warn'); }
+        break; }
+      case 'sweep': { // 휘두름 얼룩: 반원 점선 예고 → 긴 먹선을 반 바퀴 휘둘러요
+        if(e.ss > 0){ vx = vy = 0; e.ss -= dt; const a = sweepAng(e), pd = Math.hypot(P.x - e.x, P.y - e.y); if(pd < SWEEP_LEN + P.r) e.sNear = true;
+          if(!e.sHit && P.inv <= 0 && state === 'play' && pd < SWEEP_LEN + P.r * .5){ const ux = Math.cos(a), uy = Math.sin(a), along = (P.x - e.x) * ux + (P.y - e.y) * uy, perp = Math.abs((P.x - e.x) * uy - (P.y - e.y) * ux); if(along > 0 && perp < SWEEP_W + P.r * .5){ hurtPlayer(SWEEP_DMG); e.sHit = true; } }
+          if(e.ss <= 0){ e.ss = 0; if(!e.sHit && e.sNear && state === 'play'){ save.stats.sweepDodge = (save.stats.sweepDodge || 0) + 1; if(save.stats.sweepDodge >= 20) grantAch('sweepDodge20'); texts.push({x:P.x, y:P.y - 34, v:'붓질 밖으로!', t:.6}); } e.cd = SWEEP_CD; } break; }
+        if(e.sw2 > 0){ vx = vy = 0; e.sw2 -= dt; if(e.sw2 <= 0){ e.sw2 = 0; e.ss = SWEEP_T; e.sHit = false; e.sNear = !!e.sNear0; sfx('laser'); } break; }
+        if(e.cd <= 0 && d < SWEEP_NEAR && d > 60 && state === 'play'){ e.sw2 = SWEEP_WARN; e.sNear0 = d < SWEEP_LEN; e.sa = Math.atan2(P.y - e.y, P.x - e.x); e.sdir = Math.random() < .5 ? 1 : -1; vx = vy = 0; sfx('warn'); }
         break; }
       case 'cross': { // 십자 먹줄 얼룩: 내 자리에 점선 십자 예고 → 가로·세로 먹줄을 튕겨요
         if(e.cs > 0){ vx = vy = 0; e.cs -= dt; if(!e.cHit && crossOn(e) && P.inv <= 0 && state === 'play'){ hurtPlayer(CROSS_DMG); e.cHit = true; }
@@ -2358,6 +2372,13 @@ function draw(){
       if(e.sw > 0 && Math.sin(time * 30) > 0){ ctx.fillStyle = mc; ctx.beginPath(); ctx.arc(e.x, e.y - e.r - 14, 5, 0, TAU); ctx.fill(); }
       const m = e.hm; if(m){ ctx.globalAlpha = m.lost ? Math.max(0, m.t / .8) : 1; ctx.strokeStyle = night ? 'rgba(217,194,255,.5)' : 'rgba(107,63,184,.35)'; ctx.lineWidth = 5; ctx.lineCap = 'round'; ctx.beginPath(); ctx.moveTo(m.x, m.y); ctx.lineTo(m.x - Math.cos(m.a) * 26, m.y - Math.sin(m.a) * 26); ctx.stroke();
         ctx.fillStyle = mc; ctx.beginPath(); ctx.arc(m.x, m.y, SEEK_R, 0, TAU); ctx.fill(); ctx.fillStyle = 'rgba(255,255,255,.8)'; ctx.beginPath(); ctx.arc(m.x - 2, m.y - 2, 3, 0, TAU); ctx.fill(); }
+      ctx.restore(); }
+    if(e.kind === 'sweep'){ // 휘두름 얼룩: 등에 꽂힌 붓대 + 반원 점선 예고 + 휘두르는 긴 먹선과 잔상
+      const night = TH === 'night', sc = night ? '#A8D0E0' : '#2A4A5A';
+      ctx.save(); ctx.strokeStyle = sc; ctx.lineWidth = 4; ctx.lineCap = 'round'; ctx.beginPath(); ctx.moveTo(e.x - 4, e.y - e.r + 4); ctx.lineTo(e.x + 8, e.y - e.r - 12); ctx.stroke();
+      if(e.sw2 > 0){ const k = 1 - e.sw2 / SWEEP_WARN; ctx.strokeStyle = night ? `rgba(168,208,224,${.25 + .5 * k})` : `rgba(42,74,90,${.2 + .5 * k})`; ctx.lineWidth = 2; ctx.setLineDash([7, 6]); ctx.beginPath(); ctx.moveTo(e.x, e.y); ctx.arc(e.x, e.y, SWEEP_LEN, e.sa - Math.PI / 2, e.sa + Math.PI / 2); ctx.closePath(); ctx.stroke(); ctx.setLineDash([]);
+        ctx.fillStyle = night ? 'rgba(168,208,224,.07)' : 'rgba(42,74,90,.06)'; ctx.fill(); const a0 = e.sa - e.sdir * Math.PI / 2; ctx.strokeStyle = sc; ctx.lineWidth = 3; ctx.beginPath(); ctx.moveTo(e.x, e.y); ctx.lineTo(e.x + Math.cos(a0) * SWEEP_LEN * k, e.y + Math.sin(a0) * SWEEP_LEN * k); ctx.stroke(); }
+      if(e.ss > 0){ const a = sweepAng(e); for(let i = 4; i >= 0; i--){ const aa = a - e.sdir * i * .12; ctx.globalAlpha = i ? .12 * (5 - i) / 5 : 1; ctx.strokeStyle = sc; ctx.lineWidth = SWEEP_W * (i ? 1.4 : 1.1); ctx.beginPath(); ctx.moveTo(e.x, e.y); ctx.lineTo(e.x + Math.cos(aa) * SWEEP_LEN, e.y + Math.sin(aa) * SWEEP_LEN); ctx.stroke(); } ctx.globalAlpha = 1; }
       ctx.restore(); }
     if(e.kind === 'cross'){ // 십자 먹줄 얼룩: 머리 위 작은 십자 + 예고 점선 십자(점점 진하게) + 튕긴 먹줄
       const night = TH === 'night', cc = night ? '#F0B8CC' : '#5A2A3E';
