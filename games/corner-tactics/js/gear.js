@@ -99,6 +99,7 @@ export const EXCL = {
   dasom: { base: 'w_axe', name: '심연 수정 곡괭이', fx: 'earth', hex: 0xb08cff, sk: { pickaxe: { pow: 3 }, crystal: { cd: 1 } }, t: '곡괭이 찍기 위력 +3, 빛 수정 심기 대기 −1' },
   saebyeok: { base: 'w_sword', name: '거꾸로 흐르는 모래검', fx: 'sun', hex: 0xf0c040, sk: { sandcut: { pow: 3 }, timestop: { cd: 1 } }, t: '모래 베기 위력 +3, 시간 멈춤 대기 −1' },
   yunseul: { base: 'w_gcbow', name: '별바다 작살포', fx: 'water', hex: 0x7fd0ff, sk: { harpoon: { pow: 3 }, anchordrop: { cd: 1 } }, t: '작살 쏘기 위력 +3, 닻 내리기 대기 −1' },
+  narae: { base: 'w_staff', name: '새벽 연 얼레', fx: 'sun', hex: 0xff9ac0, sk: { kitecut: { pow: 3 }, skyanchor: { cd: 1 } }, t: '연줄 베기 위력 +3, 하늘 닻 대기 −1' },
   onyul: { base: 'w_staff', name: '잠든 별의 노', fx: 'moon', hex: 0x7ab0ff, sk: { starnet: { pow: 3 }, dreamstar: { cd: 1 } }, t: '별 그물 위력 +3, 별 띄우기 대기 −1' },
   ieum: { base: 'w_cbow', name: '별시계 태엽 석궁', fx: 'moon', hex: 0xb8a0ff, sk: { boltshot: { pow: 3 }, rewind: { cd: 1 } }, t: '태엽 볼트 위력 +3, 거꾸로 감기 대기 −1' },
   dana: { base: 'w_staff', name: '구름 서고 지팡이', fx: 'star', hex: 0x6ab8ff, sk: { inkbolt: { pow: 3 }, bookmark: { cd: 1 } }, t: '먹물 화살 위력 +3, 책갈피 대기 −1' },
@@ -169,6 +170,7 @@ export const STARTER = {
   dana: ['w_staff', 'o_book', null, 'c_mage'],
   ieum: ['w_cbow', null, null, 'c_rogue'],
   onyul: ['w_staff', 'o_book', null, 'c_mage'],
+  narae: ['w_staff', null, null, 'c_knight'],
 };
 
 /* ---------- 영웅 성장: 레벨 · 등급(★) · 기술 ---------- */
