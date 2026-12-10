@@ -187,6 +187,7 @@ function renderToday(){
   <div class="grid2"><div>
     <div class="card">
       <div class="spread"><h2>${type?'오늘의 운동':'가벼운 스트레칭'} ${tip(`목표 "${G().n}", 수준 "${lvl().n}", 기구 "${tierName()}", 운동 시간 ${settings.minutes}분에 맞춰 골랐어요. 같은 주에는 같은 동작이 나오고, 지난번 기록을 보고 무게를 조금씩 올려 드려요.`)}</h2><span class="tag acc">${plan.min}분</span></div>
+      ${readyHtml(plan)}
       ${condHtml()}
       ${sleepHtml()}
       ${painHtml()}
@@ -2330,6 +2331,7 @@ const GYM_BADGES=[
   {id:'pos3', g:'목', n:'바른 옆모습', d:'옆모습 자세 점검을 3번 하기', ok:() => (LS.get('posture',{hist:[]}).hist||[]).length>=3, p:() => [Math.min(3,(LS.get('posture',{hist:[]}).hist||[]).length),3]},
   {id:'young5', g:'♥', n:'젊은 심장', d:'심폐 나이가 실제 나이보다 5살 이상 젊기', ok:() => { const r=rhrStat(); const rest=r?Math.round(r.now7||r.last.bpm):0; return !!rest&&vo2Age(vo2Of(rest))<=(+settings.age||30)-5; }},
   {id:'step1', g:'계', n:'계단 위의 심장', d:'3분 스텝 테스트에서 \'좋음\' 이상', ok:() => ((LS.get('step',{hist:[]}).hist)||[]).some(x => x.lv<=1)},
+  {id:'ready7', g:'준', n:'준비된 몸', d:'오늘 준비도 7일 기록하기', ok:() => Object.keys(LS.get('ready',{})).length>=7, p:() => [Math.min(7, Object.keys(LS.get('ready',{})).length), 7]},
   {id:'plank120', g:'판', n:'흔들림 없는 판자', d:'폰 플랭크 코치로 2분 버티기', ok:() => (LS.get('plankc',{best:0}).best||0)>=120, p:() => [Math.min(120, LS.get('plankc',{best:0}).best||0), 120]},
   {id:'mob10', g:'풀', n:'유연한 하루', d:'몸 풀기 코스 10번', ok:() => Object.values(LS.get('mob',{})).reduce((a,b) => a+b,0)>=10, p:() => [Object.values(LS.get('mob',{})).reduce((a,b) => a+b,0), 10]},
   {id:'lvmid', g:'중', n:'중급 근력', d:'근력 수준에서 중급 하나 이상', ok:() => Object.keys(LV_STD).some(k => { const x=lvFor(k); return x&&!x.none&&x.i>=2; })},
@@ -2644,6 +2646,28 @@ function sleepCardHtml(){ const Z=LS.get('sleep',{}), keys=Object.keys(Z).sort()
 function painHtml(){ const P=painSet(), n=P.length?D.EX.filter(e => e.t<=settings.tier && hurts(e.k)).length:0;
   return `<div class="cond pain"><span class="small muted">아픈 곳 ${tip('관절이 아프면 눌러 두세요. 그 관절에 부담이 큰 동작은 오늘의 운동·서킷·부위 운동에서 빼고 다른 동작으로 골라요. 다시 누르면 풀려요. 날마다 지워지지 않고 풀 때까지 이어져요.')}</span><div class="chips">${Object.keys(JOINT).map(j => `<button class="chip ${P.includes(j)?'on':''}" data-pain="${j}">${JN[j]}</button>`).join('')}</div></div>
     ${P.length?`<p class="small cond-msg">${P.map(j => JN[j]).join('·')}에 부담이 큰 동작 ${n}개는 빼고 골랐어요. 아픈 동작은 억지로 하지 말고, 통증이 며칠 넘게 가면 쉬면서 전문가와 상의해요.</p>`:''}`; }
+/* ---------- 오늘 준비도: 잠·컨디션·쉬는 심박·최근 운동량(ACWR)·오늘 할 부위 피로를 0~100 하나로. 날마다 gym.ready {날짜:점수} ---------- */
+function readyCalc(plan){ const F=[]; let sc=75;
+  const h=sleepToday(); if(h){ const d=h>=7?8:h>=6?0:-15; sc+=d; F.push([`잠 ${h>=9?'9시간+':h<=5?'5시간 이하':h+'시간'}`, d]); }
+  const c=condToday(); if(c){ const d=c===3?10:c===1?-20:0; sc+=d; F.push([c===3?'컨디션 좋음':c===1?'컨디션 힘듦':'컨디션 보통', d]); }
+  const r=rhrStat(); if(r&&r.last.date===today()&&r.base){ const df=Math.round(r.last.bpm-r.base), d=df>=7?-15:df>=4?-7:df<=-2?5:0; sc+=d; F.push([`쉬는 심박 ${df>0?'+':''}${df}`, d]); }
+  const a=acwr(); if(a.r!=null){ const d=a.r>1.5?-15:a.r>1.3?-8:a.r<.8?4:0; sc+=d; F.push([`최근 운동량 ${a.r.toFixed(1)}배`, d]); }
+  const f=recovery(), G=[...new Set(((plan&&plan.items)||[]).map(x => EXK[x.k]&&EXK[x.k].g).filter(g => g in f))];
+  if(G.length){ const mx=Math.max(...G.map(g => f[g])), worst=G.find(g => f[g]===mx), d=mx>=.7?-12:mx>=.5?-6:mx<.15?3:0; if(d) { sc+=d; F.push([d<0?`${D.GROUPS[worst]} 아직 뻐근`:'오늘 할 부위 쌩쌩', d]); } }
+  return {sc:Math.max(0, Math.min(100, Math.round(sc))), F, n:F.length}; }
+const readyLv=v => v>=80?['힘껏 해도 좋아요','ok']:v>=60?['평소대로 해요','mid']:v>=40?['가볍게 해요','warn']:['쉬어 가는 날','high'];
+function readyHtml(plan){ let R; try{ R=readyCalc(plan); }catch(e){ return ''; }
+  if(R.n<2) return `<p class="small muted rd-hint">아래에서 컨디션·잠을 눌러 주면 오늘 준비도를 알려 줘요.</p>`;
+  const Z=LS.get('ready',{}); if(Z[today()]!==R.sc){ Z[today()]=R.sc; const k=Object.keys(Z).sort().slice(-60), o={}; k.forEach(x => o[x]=Z[x]); LS.set('ready', o); }
+  const lv=readyLv(R.sc), C=2*Math.PI*22, wk=[]; for(let i=6;i>=0;i--){ const d=addDays(today(),-i); wk.push([d, Z[d]]); }
+  const tipTxt=R.sc>=80?'몸이 준비됐어요. 오늘은 무게나 횟수를 한 칸 올려 봐도 좋아요.':R.sc>=60?'짜 둔 대로 하면 딱 좋아요.':R.sc>=40?'세트를 하나씩 줄이거나 무게를 10% 낮춰요. 컨디션에서 "힘들어요"를 누르면 자동으로 가볍게 바꿔 줘요.':'오늘은 걷기·스트레칭·몸 풀기 코스처럼 가볍게 움직이고 푹 쉬어요.';
+  return `<div class="rd-card rd-${lv[1]}"><svg viewBox="0 0 56 56" class="rd-ring" aria-hidden="true"><circle cx="28" cy="28" r="22" class="rd-bg"/><circle cx="28" cy="28" r="22" class="rd-fg" stroke-dasharray="${(C*R.sc/100).toFixed(1)} ${C.toFixed(1)}" transform="rotate(-90 28 28)"/><text x="28" y="33" text-anchor="middle">${R.sc}</text></svg>
+    <div class="grow"><b>오늘 준비도 · ${lv[0]}</b> ${tip('잠, 컨디션, 오늘 잰 쉬는 심박(평소와 차이), 최근 7일 운동량(평소 4주 대비), 오늘 할 부위의 피로를 모아 0~100으로 보여 줘요. 75에서 시작해 좋은 신호는 더하고 나쁜 신호는 빼요. 의료 판단이 아니라 오늘 강도를 고르는 참고예요.')}
+      <div class="rd-f">${R.F.map(([n,d]) => `<span class="${d>0?'up':d<0?'dn':''}">${esc(n)}${d?` ${d>0?'+':''}${d}`:''}</span>`).join('')}</div>
+      <p class="small rd-tip">${tipTxt}</p>
+      <div class="rd-wk">${wk.map(([d,v]) => `<i class="${v==null?'':'rd-'+readyLv(v)[1]}" title="${d}${v!=null?' '+v:''}"><u>${'일월화수목금토'[parseYmd(d).getDay()]}</u></i>`).join('')}</div></div></div>`; }
+window.__ready=readyCalc;
+
 function condHtml(){ const c=condToday(), O=[[1,'😫','힘들어요'],[2,'🙂','보통'],[3,'💪','좋아요']];
   return `<div class="cond"><span class="small muted">오늘 컨디션</span><div class="chips">${O.map(([v,i,n]) => `<button class="chip ${c===v?'on':''}" data-cond="${v}">${i} ${n}</button>`).join('')}</div></div>
     ${c===1?'<p class="small cond-msg">가볍게 하는 날이에요. 세트를 하나 줄이고(최소 2세트) 추천 무게·유산소 시간을 낮췄어요. 끝까지 하는 것만으로 충분해요.</p>':c===3?'<p class="small cond-msg good">컨디션 좋은 날이에요! 마지막 세트에서 한두 개 더 도전해 봐요.</p>':''}`; }
