@@ -213,13 +213,14 @@ function renderToday(){
     ${snCardHtml()}
     ${rpCardHtml()}
     ${bsCardHtml()}
+    ${agCardHtml()}
     ${chlCardHtml()}
     ${streakCardHtml()}
     ${sportTodayCard()}
     ${linkTodayCard()}
     ${roomCard()}
   </div></div>`;
-  bindRoomCard(v); chlLoad(); bindRoutines(v, plan); $$('[data-mob]',v).forEach(b => b.onclick = () => mobRun(b.dataset.mob)); $$('[data-br]',v).forEach(b => b.onclick = () => brRun(b.dataset.br)); $$('[data-sn]',v).forEach(b => b.onclick = () => snRun(b.dataset.sn)); $$('[data-rp]',v).forEach(b => b.onclick = () => rpRun(b.dataset.rp)); $$('[data-bs]',v).forEach(b => b.onclick = () => bsRun(b.dataset.bs)); bindChal(v);
+  bindRoomCard(v); chlLoad(); bindRoutines(v, plan); $$('[data-mob]',v).forEach(b => b.onclick = () => mobRun(b.dataset.mob)); $$('[data-br]',v).forEach(b => b.onclick = () => brRun(b.dataset.br)); $$('[data-sn]',v).forEach(b => b.onclick = () => snRun(b.dataset.sn)); $$('[data-rp]',v).forEach(b => b.onclick = () => rpRun(b.dataset.rp)); $$('[data-bs]',v).forEach(b => b.onclick = () => bsRun(b.dataset.bs)); $$('[data-ag]',v).forEach(b => b.onclick = () => b.dataset.ag==='react'?rtRun():agRun(b.dataset.ag)); bindChal(v);
   $('#startBtn',v).onclick = () => startSession(plan);
   $('#emomBtn',v) && ($('#emomBtn',v).onclick = openEmom);
   $('#warmBtn',v) && ($('#warmBtn',v).onclick = () => warmUp(plan, () => ($('#goBtn')||$('#startBtn')).click()));
@@ -1771,6 +1772,59 @@ function bsRun(k){ if(bsState) return; const p=BS.find(x => x.k===k); if(!p) ret
   el.addEventListener('click', ev => { const b=ev.target.closest('[data-bq]'); if(!b) return; const a=b.dataset.bq; if(a==='x'){ close(); render(); return; } if(a==='stop'){ close(); return; } if(a==='again'){ close(); render(); bsRun(k); return; } if(a==='go'){ b.disabled=true; start(); } });
   draw(); }
 window.__bs={sway:bsSway, score:bsScore, st:() => bsState};
+/* ---------- 민첩성: 풋워크 신호 훈련(무작위 방향을 화면·음성으로, 40초×4세트) + 반응 속도 재기(5번 평균). gym.agil {n, sig}, gym.react {best, hist} ---------- */
+const AG_DIRS=[['앞 왼쪽','↖',0],['앞 오른쪽','↗',2],['왼쪽','←',3],['오른쪽','→',5],['뒤 왼쪽','↙',6],['뒤 오른쪽','↘',8]];
+const AG_SPD={slow:{n:'느리게', gap:2.6}, mid:{n:'보통', gap:1.9}, fast:{n:'빠르게', gap:1.3}};
+const AG_WORK=40, AG_REST=20, AG_SETS=4;
+function agCardHtml(){ const g=LS.get('agil',{n:0,sig:0}), r=LS.get('react',{best:0,hist:[]});
+  return `<div class="card ag-card"><h2>민첩성 훈련 ${tip('풋워크 신호 훈련: 화면과 음성이 알려 주는 방향으로 재빨리 한 걸음 내디뎠다가 가운데로 돌아와요. 40초 하고 20초 쉬기를 4번 해요. 배드민턴·테니스·탁구처럼 발이 빨라야 하는 운동에 좋아요. 폰을 앞쪽에 세워 두세요. 반응 속도 재기는 화면이 초록으로 바뀌는 순간 눌러서 5번 평균을 재요.')}</h2>
+    <p class="sub" style="margin:-4px 0 10px">${g.n||r.best?[g.n?`풋워크 ${g.n}번 · 신호 ${num(g.sig)}개`:'', r.best?`반응 최고 ${r.best}ms`:''].filter(Boolean).join(' · '):'4분이면 발이 가벼워져요'}</p>
+    <div class="chips">${Object.entries(AG_SPD).map(([k,o]) => `<button class="chip" data-ag="${k}">👣 ${o.n}</button>`).join('')}<button class="chip" data-ag="react">⚡ 반응 속도 재기</button></div></div>`; }
+let agState=null;
+function agRun(spd){ if(agState) return; const S0=AG_SPD[spd]||AG_SPD.mid;
+  const el=document.createElement('div'); el.className='ivl ag'; el.setAttribute('role','dialog'); el.setAttribute('aria-label','풋워크 신호 훈련'); document.body.appendChild(el); document.documentElement.classList.add('nr-hide');
+  const st=agState={el, set:1, ph:'ready', left:3, sig:0, cur:-1, iv:0, next:0, t0:Date.now(), wl:null};
+  try{ navigator.wakeLock && navigator.wakeLock.request('screen').then(w => st.wl=w).catch(()=>{}); }catch(er){}
+  const close=() => { clearInterval(st.iv); st.wl && st.wl.release().catch(()=>{}); el.remove(); agState=null; document.documentElement.classList.remove('nr-hide'); try{ speechSynthesis.cancel(); }catch(er){} };
+  const save=() => { const sec=Math.round((Date.now()-st.t0)/1000), work=Math.min(sec, (st.set-(st.ph==='work'?1:0))*AG_WORK+(st.ph==='work'?AG_WORK-st.left:0)); close(); if(work<20){ toast('20초 넘게 해야 기록해요'); return; }
+    const min=sec/60, now=Date.now(); S.logs.push({id:uid(), date:today(), type:'agil', name:`풋워크 신호 훈련 (${S0.n})`, start:now-sec*1000, end:now, dur:Math.max(1, Math.round(min)), vol:0, kcal:Math.round(8*bw()*(work/60)/60+2.5*bw()*((sec-work)/60)/60), items:[], agil:{sig:st.sig, sets:Math.min(AG_SETS, st.set), spd}}); saveLogs();
+    const g=LS.get('agil',{n:0,sig:0}); g.n++; g.sig+=st.sig; LS.set('agil', g); try{ syncLink(); }catch(er){} try{ gymBadges(); }catch(er){} render(); toast(`풋워크 ${st.sig}번 움직였어요 · 기록했어요`); };
+  const cell=i => { const d=AG_DIRS.find(x => x[2]===i); return `<div class="ag-c${d?'':' mid'}${st.cur===i?' on':''}">${d?`<b>${d[1]}</b><small>${d[0]}</small>`:'<i></i>'}</div>`; };
+  const draw=() => { const work=st.ph==='work';
+    el.innerHTML=`<header class="ivl-top"><button class="icon-btn" data-aq="x" aria-label="닫기">✕</button><b>풋워크 신호</b><span class="ivl-tot">${st.ph==='ready'?'준비':`${Math.min(st.set,AG_SETS)} / ${AG_SETS}세트`}</span></header>
+      <div class="ag-main"><p class="ag-ph ${work?'go':''}">${st.ph==='ready'?'가운데에서 무릎을 살짝 굽히고 준비':work?'신호 쪽으로 한 걸음! 그리고 가운데로':'쉬어요 · 숨을 고르세요'}</p>
+        <div class="ag-grid ${work?'':'dim'}">${[0,1,2,3,4,5,6,7,8].map(cell).join('')}</div>
+        <b class="ag-t" id="agT">${st.left}</b><small class="ag-n">움직인 횟수 ${st.sig}</small></div>
+      <div class="ivl-foot"><button class="btn primary" data-aq="save">${ico('check')}끝내고 저장</button></div>`; };
+  const signal=() => { let i; do{ i=AG_DIRS[Math.floor(Math.random()*AG_DIRS.length)][2]; } while(i===st.cur && Math.random()<.85); st.cur=i; st.sig++; const d=AG_DIRS.find(x => x[2]===i); try{ ivSay(d[0]); }catch(er){} navigator.vibrate && navigator.vibrate(30); draw(); };
+  let tick=0; st.iv=setInterval(() => { if(agState!==st) return clearInterval(st.iv); tick++;
+    if(st.ph==='work'){ if(Date.now()>=st.next){ signal(); st.next=Date.now()+S0.gap*1000*(.8+Math.random()*.4); } }
+    if(tick%10) return; st.left--; const T=$('#agT',el); T && (T.textContent=st.left);
+    if(st.ph!=='work' && st.left>0 && st.left<=3) try{ ivSay(['','하나','둘','셋'][st.left]); }catch(er){}
+    if(st.left>0) return;
+    if(st.ph==='work'){ if(st.set>=AG_SETS){ try{ ivSay('끝! 잘했어요'); }catch(er){} beep(); return save(); } st.ph='rest'; st.left=AG_REST; st.cur=-1; try{ ivSay(`${st.set}세트 끝. 쉬어요`); }catch(er){} st.set++; draw(); }
+    else { st.ph='work'; st.left=AG_WORK; st.next=Date.now()+600; try{ ivSay('시작'); }catch(er){} draw(); } }, 100);
+  el.addEventListener('click', ev => { const b=ev.target.closest('[data-aq]'); if(!b) return; if(b.dataset.aq==='x') return close(); if(b.dataset.aq==='save') return save(); });
+  draw(); try{ ivSay('준비'); }catch(er){} }
+let rtState=null;
+function rtRun(){ if(rtState) return; const el=document.createElement('div'); el.className='ivl rt'; el.setAttribute('role','dialog'); el.setAttribute('aria-label','반응 속도 재기'); document.body.appendChild(el); document.documentElement.classList.add('nr-hide');
+  const st=rtState={el, ph:'idle', res:[], tm:0, t0:0, early:0};
+  const close=() => { clearTimeout(st.tm); el.remove(); rtState=null; document.documentElement.classList.remove('nr-hide'); };
+  const draw=(msg) => { const done=st.ph==='done', avg=st.res.length?Math.round(st.res.reduce((a,x) => a+x,0)/st.res.length):0;
+    el.innerHTML=`<header class="ivl-top"><button class="icon-btn" data-rq2="x" aria-label="닫기">✕</button><b>반응 속도</b><span class="ivl-tot">${Math.min(5, st.res.length+(done?0:1))} / 5</span></header>
+      <button class="rt-pad ${st.ph}" data-rq2="tap" type="button"><b>${st.ph==='go'?'지금!':st.ph==='wait'?'기다려요…':done?`${avg}ms`:'눌러서 시작'}</b><small>${esc(msg||(done?rtMsg(avg):st.ph==='wait'?'초록으로 바뀌면 바로 눌러요':'화면이 초록으로 바뀌는 순간 누르세요'))}</small></button>
+      <div class="rt-list">${st.res.map(x => `<span>${x}ms</span>`).join('')}</div>
+      <div class="ivl-foot">${done?`<button class="btn" data-rq2="again">다시</button><button class="btn primary" data-rq2="x">닫기</button>`:''}</div>`; };
+  const rtMsg=a => a<230?'아주 빨라요! 운동선수 수준이에요':a<280?'빠른 편이에요':a<350?'보통이에요':'조금 느려요. 잠이 모자라거나 피곤하면 느려져요';
+  const arm=() => { st.ph='wait'; draw(); clearTimeout(st.tm); st.tm=setTimeout(() => { if(rtState!==st) return; st.ph='go'; st.t0=performance.now(); draw(); }, 1500+Math.random()*2500); };
+  const finish=() => { st.ph='done'; const avg=Math.round(st.res.reduce((a,x) => a+x,0)/st.res.length), r=LS.get('react',{best:0,hist:[]}), better=!r.best||avg<r.best; if(better) r.best=avg; r.hist=[{d:today(), ms:avg}, ...(r.hist||[])].slice(0,40); LS.set('react', r); draw(better&&r.hist.length>1?`새 최고 기록! ${rtMsg(avg)}`:''); };
+  el.addEventListener('pointerdown', ev => { const b=ev.target.closest('[data-rq2]'); if(!b) return; const a=b.dataset.rq2; if(a==='x'){ close(); render(); return; } if(a==='again'){ st.res=[]; arm(); return; }
+    if(a!=='tap') return; ev.preventDefault();
+    if(st.ph==='idle') return arm();
+    if(st.ph==='wait'){ clearTimeout(st.tm); st.early++; st.ph='idle'; draw('너무 빨랐어요! 초록이 될 때까지 기다려요'); setTimeout(() => { if(rtState===st && st.ph==='idle') arm(); }, 1200); return; }
+    if(st.ph==='go'){ const ms=Math.round(performance.now()-st.t0); st.res.push(ms); if(st.res.length>=5) return finish(); st.ph='idle'; draw(`${ms}ms`); setTimeout(() => { if(rtState===st && st.ph==='idle') arm(); }, 900); } });
+  draw(); }
+window.__ag={st:() => agState, rt:() => rtState};
 /* ---------- 몸 변화 사진: IndexedDB(gym-photos)에만 저장, 긴 변 1000px JPEG로 줄여요. 처음↔최근 밀어서 비교 ---------- */
 const PH={db:null};
 function phDb(){ if(PH.db) return Promise.resolve(PH.db); return new Promise((ok, no) => { const r=indexedDB.open('gym-photos', 1); r.onupgradeneeded=() => r.result.createObjectStore('p', {keyPath:'id'}); r.onsuccess=() => { PH.db=r.result; ok(PH.db); }; r.onerror=() => no(r.error); }); }
@@ -1845,6 +1899,7 @@ const GYM_BADGES=[
   {id:'sensor100', g:'폰', n:'주머니 코치', d:'폰으로 100회 세기', ok:() => (LS.get('sensor',{reps:0}).reps||0)>=100, p:() => [Math.min(100, LS.get('sensor',{reps:0}).reps||0), 100]},
   {id:'rope1000', g:'줄', n:'줄넘기 천 번', d:'줄넘기 소리로 누적 1,000회', ok:() => (LS.get('rope',{total:0}).total||0)>=1000, p:() => [Math.min(1000, LS.get('rope',{total:0}).total||0), 1000]},
   {id:'bal20', g:'균', n:'흔들리지 않는 몸', d:'균형 흔들림 재기 20번', ok:() => (LS.get('bsway',{n:0}).n||0)>=20, p:() => [Math.min(20, LS.get('bsway',{n:0}).n||0), 20]},
+  {id:'agil5', g:'민', n:'날쌘 발', d:'풋워크 신호 훈련 5번', ok:() => (LS.get('agil',{n:0}).n||0)>=5, p:() => [Math.min(5, LS.get('agil',{n:0}).n||0), 5]},
   {id:'mob10', g:'풀', n:'유연한 하루', d:'몸 풀기 코스 10번', ok:() => Object.values(LS.get('mob',{})).reduce((a,b) => a+b,0)>=10, p:() => [Object.values(LS.get('mob',{})).reduce((a,b) => a+b,0), 10]},
   {id:'lvmid', g:'중', n:'중급 근력', d:'근력 수준에서 중급 하나 이상', ok:() => Object.keys(LV_STD).some(k => { const x=lvFor(k); return x&&!x.none&&x.i>=2; })},
   {id:'flex3', g:'유', n:'유연성 점검 3번', d:'유연성 점검을 세 날 기록', ok:() => LS.get('flex',[]).length>=3, p:() => [LS.get('flex',[]).length, 3]},
