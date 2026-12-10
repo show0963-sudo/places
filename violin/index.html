@@ -574,6 +574,9 @@ body:not(.inst-piano) .fx-piano{display:none}body:not(.inst-fret) .fx-fret{displ
 .md-ans svg{height:64px}
 .cp-ans button{min-height:56px;font-weight:700;font-size:17px;letter-spacing:.04em}.cp-ans button em{display:block;font-style:normal;font-size:10px;font-weight:500;color:var(--txt-2);letter-spacing:0;margin-top:2px}
 .dur-svg svg{width:100%;height:96px;display:block;margin:6px 0}.dur-svg .tg{fill:rgba(0,122,255,.18);stroke:var(--accent);stroke-width:1}.dur-svg .pl{fill:var(--ok);opacity:.75}.dur-svg .pl.late{fill:var(--warn)}.dur-svg .bt{stroke:var(--line);stroke-width:1}.dur-svg .br{stroke:currentColor;opacity:.4;stroke-width:1.4}.dur-svg text{font-size:9px;fill:var(--txt-2)}.dur-svg .cur{fill:var(--accent);opacity:.12}
+.d3-list{display:flex;flex-direction:column;gap:6px;margin-top:8px}.d3-row{display:flex;align-items:center;gap:10px;text-align:left;padding:10px 12px;border-radius:14px;width:100%}
+.d3-row i{width:26px;height:26px;border-radius:50%;display:grid;place-items:center;font-style:normal;font-weight:800;font-size:13px;background:var(--bg);border:1px solid var(--line);flex-shrink:0}.d3-row.ok i{background:var(--ok);border-color:var(--ok);color:#fff}
+.d3-row span{flex:1;display:flex;flex-direction:column}.d3-row small{font-size:11px;color:var(--txt-2)}.d3-row em{font-style:normal;font-size:12px;color:var(--accent-text,var(--txt-2))}.d3-row.ok em{color:var(--ok)}
 .iv-ans button.ok{background:rgba(52,199,89,.22)!important}.iv-ans button.no{background:rgba(255,59,48,.2)!important}
 .rhy-play{margin:4px 0 10px;padding:14px;border:1px solid var(--line);border-radius:16px;background:var(--bg)}
 .rhy-svg{width:100%;height:70px;display:block;margin:6px 0;color:var(--sub)}
@@ -833,6 +836,7 @@ body:not(.inst-piano) .fx-piano{display:none}body:not(.inst-fret) .fx-fret{displ
     <div id="toneRes"></div>
     <div class="row" style="margin-top:8px"><button id="toneBtn" class="primary">재기 시작</button><span id="toneInfo" class="hint"></span></div>
   </div>
+  <div class="card d3-card" style="margin-top:12px" id="d3Card"></div>
   <div class="card sk-card" style="margin-top:12px" id="skCard"></div>
   <div class="tg-bar" id="tgBar" role="tablist" aria-label="연습 갈래"></div>
   <div class="card" style="margin-top:12px" id="etCard">
@@ -4980,6 +4984,20 @@ const SK_EAR=[SK[0],SK[1],SK[2],
   {k:'echo',n:'선율 따라',tab:'tuner',el:'#ecCard',f:()=>skMax('echo'),t:()=>skLast('echo')},
   {k:'rmem',n:'음 기억',tab:'tuner',el:'#rmCard',f:()=>skMax('rmem'),t:()=>skLast('rmem')}];
 function skList(){const v=settings.skView;return v==='tech'?SK_TECH.filter(x=>{try{return !x.ok||x.ok()}catch(e){return true}}):v==='ear'?SK_EAR:SK}
+/* ---------- 오늘의 연습 3가지: 기초·소리기술·듣기 지도에서 하나씩(안 해 봄→낮은 점수→오래됨), 하루 동안 고정. 셋 다 하면 누크 포인트 +10·연속 일수. vp.d3 {d,ks[],done,streak,last,best} ---------- */
+function d3Pool(){const tech=SK_TECH.filter(x=>{try{return !x.ok||x.ok()}catch(e){return true}});return [['기초',SK],['소리·기술',tech],['듣기',SK_EAR]]}
+function d3Find(k){for(const [,L] of d3Pool()){const x=L.find(y=>y.k===k);if(x)return x}return null}
+function d3Pick(){const used=new Set(),out=[];for(const [,L] of d3Pool()){const c=L.filter(x=>!used.has(x.k)).map(x=>({x,v:x.f(),t:x.t()||0}));if(!c.length)continue;
+  c.sort((a,b)=>(a.v==null?-1:0)-(b.v==null?-1:0)||(a.v??0)-(b.v??0)||a.t-b.t);const top=c.slice(0,3),seed=+todayKey().replace(/-/g,'')%top.length,p=top[seed].x;used.add(p.k);out.push(p.k)}return out}
+function d3State(){const tk=todayKey();let h=LS.get('d3',{});if(h.d!==tk||!Array.isArray(h.ks)||!h.ks.length){const keep={streak:h.streak||0,last:h.last||'',best:h.best||0};h={d:tk,ks:d3Pick(),done:false,...keep};LS.set('d3',h)}return h}
+function d3Show(){const box=$('#d3Card');if(!box)return;const h=d3State(),t0=new Date();t0.setHours(0,0,0,0);
+  const L=h.ks.map(k=>{const x=d3Find(k);if(!x)return null;const t=x.t()||0;return {x,ok:t>=t0.getTime(),v:x.f()}}).filter(Boolean),n=L.filter(y=>y.ok).length;
+  if(n===L.length&&L.length&&!h.done){h.done=true;const y=new Date();y.setDate(y.getDate()-1);h.streak=h.last===todayKey(y)?(h.streak||0)+1:1;h.last=h.d;h.best=Math.max(h.best||0,h.streak);LS.set('d3',h);const pts=nookAddPoints(10);toast(`오늘의 3가지 끝! ${h.streak}일 연속${pts?' · 누크 포인트 +10':''}`);setTimeout(()=>{try{vpBadges()}catch(e){}},50)}
+  box.innerHTML=`<div class="card-head"><h2>오늘의 연습 3가지</h2><span class="hint">${n}/${L.length}${h.streak?` · 연속 ${h.streak}일`:''}</span></div>
+    <p class="hint" data-help="기초 실력·소리 기술·듣기 지도에서 아직 안 해 봤거나 점수가 낮거나 오래 안 한 것을 하루에 하나씩 골라 줘요. 오늘 안에 한 판씩 하면 체크되고, 셋 다 하면 누크 포인트 10점과 연속 일수가 쌓여요. 목록은 하루 동안 바뀌지 않아요.">짧게 한 판씩이면 돼요. 셋 다 하면 누크 포인트 +10.</p>
+    <div class="d3-list">${L.map((y,i)=>`<button class="d3-row ${y.ok?'ok':''}" data-d3="${i}"><i>${y.ok?'✓':i+1}</i><span><b>${esc(y.x.n)}</b><small>${['기초','소리·기술','듣기'][i]||''}${y.v!=null?` · 지금 ${y.v}점`:' · 처음'}</small></span><em>${y.ok?'했어요':'하러 가기 ›'}</em></button>`).join('')}</div>`;
+  $$('[data-d3]',box).forEach(b=>b.onclick=()=>{const y=L[+b.dataset.d3];if(y)skGo(y.x)})}
+window.__d3={pick:d3Pick,show:d3Show};
 function skGo(x){const go=()=>{const e=$(x.el);if(!e)return;const c=e.closest('.card')||e;c.scrollIntoView({behavior:'smooth',block:'start'});c.classList.add('sk-flash');setTimeout(()=>c.classList.remove('sk-flash'),1400)};if(x.tab!=='tuner')switchTab(x.tab);setTimeout(go,x.tab!=='tuner'?250:0)}
 function skShow(){const box=$('#skCard');if(!box)return;const tech=settings.skView==='tech',earV=settings.skView==='ear',L=skList().map(x=>({...x,v:x.f(),last:x.t()})),n=L.length,R=72,cx=100,cy=100;
   const pt=(i,r)=>[cx+Math.sin(i/n*2*Math.PI)*r,cy-Math.cos(i/n*2*Math.PI)*r];
@@ -4994,7 +5012,7 @@ function skShow(){const box=$('#skCard');if(!box)return;const tech=settings.skVi
     <div class="sk-wrap"><svg class="sk-svg" viewBox="-22 0 244 200" role="img" aria-label="기초 실력 레이더">${g}<polygon points="${poly}" fill="rgba(0,122,255,.28)" stroke="#007AFF" stroke-width="2"/>${L.map((x,i)=>{const[a,b]=pt(i,R*(x.v||0)/100);return x.v!=null?`<circle cx="${a.toFixed(1)}" cy="${b.toFixed(1)}" r="3" fill="#007AFF"/>`:''}).join('')}</svg>
     <div class="sk-list">${L.map((x,i)=>`<button class="sk-row" data-sk="${i}"><span>${x.n}</span><i><b style="width:${x.v||0}%"></b></i><em>${x.v==null?'–':x.v}</em></button>`).join('')}</div></div>
     <div class="sk-rec"><span>오늘은 <b>${rec.n}</b> 어때요? ${rec.v==null?'아직 한 번도 안 해 봤어요.':rec===L.reduce((m,x)=>x.v!=null&&x.v<(m.v??101)?x:m,{})?`가장 낮은 칸(${rec.v}점)이에요.`:''}${days!=null&&days>=3?` ${days}일 전에 마지막으로 했어요.`:''}</span><button class="primary" id="skGo">하러 가기</button></div>`;
-  $$('[data-sk]',box).forEach(b=>b.onclick=()=>skGo(L[+b.dataset.sk]));$$('[data-skv]',box).forEach(b=>b.onclick=()=>{settings.skView=b.dataset.skv;saveSettings();skShow()});$('#skGo',box).onclick=()=>skGo(rec)}
+  $$('[data-sk]',box).forEach(b=>b.onclick=()=>skGo(L[+b.dataset.sk]));$$('[data-skv]',box).forEach(b=>b.onclick=()=>{settings.skView=b.dataset.skv;saveSettings();skShow()});$('#skGo',box).onclick=()=>skGo(rec);try{d3Show()}catch(e){}}
 const VP_BADGES=[
   {id:'first',g:'1',n:'첫 채점',d:'채점 연주 한 판',ok:()=>takes.length>0},
   {id:'t50',g:'50',n:'50판',d:'채점 연주 50판',ok:()=>takes.length>=50,p:()=>[takes.length,50]},
@@ -5047,6 +5065,7 @@ const VP_BADGES=[
   {id:'cp100',g:'Ⅳ',n:'흐름을 듣는 귀',d:'화음 진행 듣기 중급 100점',ok:()=>((LS.get('cprog',{}).best)||{}).mid>=100},
   {id:'ear9',g:'👂',n:'열린 귀',d:'듣기·받아쓰기 지도 9칸 모두 해 보기',ok:()=>{try{return SK_EAR.every(x=>x.f()!=null)}catch(e){return false}}},
   {id:'dur90',g:'♪',n:'딱 맞게 끊기',d:'음 길이 지키기 90점',ok:()=>LS.get('dur',{}).best>=90},
+  {id:'d3s7',g:'③',n:'꾸준한 3가지',d:'오늘의 연습 3가지 7일 연속',ok:()=>(LS.get('d3',{}).best||0)>=7},
   {id:'gap90',g:'♩',n:'몸속 메트로놈',d:'속박자 지키기 평균 90점',ok:()=>LS.get('gap',{}).best>=90},
   {id:'shift90',g:'↗',n:'정확한 착지',d:'포지션 이동 보통 이상 90점',ok:()=>{const b=LS.get('shift',{best:{}}).best||{};return(b.mid||0)>=90||(b.hard||0)>=90}},
   {id:'dyn85',g:'f',n:'셈여림 장인',d:'셈여림 따라 하기 85점',ok:()=>LS.get('dyn',{}).best>=85},
