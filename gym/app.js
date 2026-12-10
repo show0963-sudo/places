@@ -468,6 +468,20 @@ function dropCardHtml(){ const R=dropScan(); if(!R.length) return ''; const adj=
 window.dropScan=dropScan;
 document.addEventListener('click', ev => { const b=ev.target.closest('[data-radj]'); if(!b) return; const k=b.dataset.radj, a=LS.get('restAdj',{})||{};
   if(a[k]){ delete a[k]; toast(`${EXK[k].n} 쉬는 시간을 원래대로 했어요`); } else { a[k]=30; toast(`${EXK[k].n} 쉬는 시간을 30초 늘렸어요`); } LS.set('restAdj',a); render(); });
+/* 운동 메모 모아 보기: 마무리 때 쓴 한 줄 메모(log.note)와 동작 메모(gym.mnote)를 찾기. 운동 메모를 누르면 그날, 동작 메모를 누르면 동작 화면 */
+function gnRows(q){ q=(q||'').trim().toLowerCase(); const hi=t => { const e=esc(t); if(!q) return e; const lo=e.toLowerCase(), qe=esc(q).toLowerCase(); let o='', i=0; for(;;){ const j=lo.indexOf(qe,i); if(j<0){ o+=e.slice(i); break; } o+=e.slice(i,j)+'<mark>'+e.slice(j,j+qe.length)+'</mark>'; i=j+qe.length; } return o; };
+  const L=S.logs.filter(l => l.note && (!q || l.note.toLowerCase().includes(q) || (l.name||'').toLowerCase().includes(q))).slice(-60).reverse();
+  const M=Object.entries(LS.get('mnote',{})||{}).filter(([k,t]) => t && EXK[k] && (!q || t.toLowerCase().includes(q) || EXK[k].n.toLowerCase().includes(q)));
+  const a=L.map(l => `<button class="gn-it" data-day="${l.date}"><b>${fmtDay(l.date)}</b><small>${esc(l.name||'운동')}${l.mood?' · '+moodOf(l.mood)[1]:''}${l.dur?` · ${l.dur}분`:''}</small><p>${hi(l.note)}</p></button>`).join('');
+  const b=M.map(([k,t]) => `<button class="gn-it mv" data-gnmove="${k}"><b>${esc(EXK[k].n)}</b><small>동작 메모</small><p>${hi(t)}</p></button>`).join('');
+  return {html:(a||b)?`${a}${b?`<h3 class="gn-h">동작 메모</h3>${b}`:''}`:`<p class="small muted">${q?'맞는 메모가 없어요':'메모가 없어요'}</p>`, n:L.length, m:M.length}; }
+function gnCardHtml(){ const all=S.logs.filter(l => l.note).length, mm=Object.values(LS.get('mnote',{})||{}).filter(Boolean).length; if(all+mm<2) return '';
+  const r=gnRows('');
+  return `<div class="card gn-card"><div class="spread"><h2>운동 메모 모아 보기 ${tip('운동을 마칠 때 쓴 한 줄 메모와 동작마다 적은 메모를 한곳에서 찾아요.')}</h2><small class="muted">운동 ${all} · 동작 ${mm}</small></div>
+    <input type="search" id="gnQ" placeholder="찾기: 허리, 그립, 무릎…" aria-label="메모 찾기" style="width:100%;margin:4px 0 8px"><div class="gn-list" id="gnList">${r.html}</div></div>`; }
+document.addEventListener('input', ev => { if(ev.target.id!=='gnQ') return; const box=$('#gnList'); if(box) box.innerHTML=gnRows(ev.target.value).html; });
+document.addEventListener('click', ev => { const d=ev.target.closest('.gn-it[data-day]'), m=ev.target.closest('[data-gnmove]'); if(d && d.closest('#gnList') && !d.onclick){ dayDetail(d.dataset.day); } else if(m){ openMove(m.dataset.gnmove); } });
+window.gnRows=gnRows;
 function moodCardHtml(){
   const L=S.logs.filter(l => l.mood && l.type!=='sport').slice(-60); if(L.length<3) return '';
   const by=MOODS.map(([v,em,n]) => { const a=L.filter(l => l.mood===v); return {v,em,n,c:a.length, dur:a.length?Math.round(a.reduce((s,l) => s+(+l.dur||0),0)/a.length):0, sets:a.length?Math.round(a.reduce((s,l) => s+(l.items||[]).reduce((t,it) => t+it.sets.length,0),0)/a.length):0}; });
@@ -1513,7 +1527,7 @@ function ddSetsHtml(l){ const its=(l.items||[]).filter(it => (it.sets||[]).some(
   const unit = e => e&&e.u==='sec'?'초':e&&e.u==='min'?'분':'회', FEEL={1:'쉬움',2:'딱 좋음',3:'힘듦'};
   let tot=0, nset=0, npr=0;
   const rows=its.map(it => { const e=EXK[it.k], S2=it.sets.filter(x => x.done!==false && (x.reps||x.kg)); let v=0;
-    const chips=S2.map(x => { nset++; if(x.pr) npr++; if(x.kg&&x.reps&&(!e||e.u==='reps'||!e.u)) v+=x.kg*x.reps; return `<span class="dd-s${x.pr?' pr':''}" title="${x.rpe?FEEL[x.rpe]||'':''}">${x.kg?`${x.kg}kg×`:''}${x.reps||0}${x.kg?'':unit(e)}${x.pr?' 🏆':''}${x.rpe===3?' 😮‍💨':x.rpe===1?' 🙂':''}</span>`; }).join('');
+    const chips=S2.map(x => { nset++; if(x.pr) npr++; if(x.kg&&x.reps&&(!e||e.u==='reps'||!e.u)) v+=x.kg*x.reps; return `<span class="dd-s${x.pr?' pr':''}${x.drop?' dp':''}" title="${x.drop?'드롭 세트 ':''}${x.rpe?FEEL[x.rpe]||'':''}">${x.drop?'D ':''}${x.kg?`${x.kg}kg×`:''}${x.reps||0}${x.kg?'':unit(e)}${x.pr?' 🏆':''}${x.rpe===3?' 😮‍💨':x.rpe===1?' 🙂':''}</span>`; }).join('');
     tot+=v; return `<div class="dd-r"><b>${esc(e?e.n:it.k)}</b><div class="dd-ss">${chips}</div>${v?`<small>${num(Math.round(v))}kg</small>`:''}</div>`; }).join('');
   let gap=''; try{ const g=gapStats(l); if(g&&g.n) gap=` · 세트 사이 평균 ${fmtRest(Math.round(g.avg))}`; }catch(e){}
   return `<details class="dd-det"><summary>세트 자세히 · ${nset}세트${npr?` · 신기록 ${npr}`:''}${tot?` · ${num(Math.round(tot))}kg`:''}${gap}</summary>${rows}</details>`; }
@@ -2930,7 +2944,7 @@ function renderRecord(){
     ${weekSetsCardHtml()}
     ${streakCardHtml()}
     ${condCardHtml()}
-    ${moodCardHtml()}
+    ${moodCardHtml()}${gnCardHtml()}
     ${dropCardHtml()}
     ${hourCardHtml()}
     ${sleepCardHtml()}
