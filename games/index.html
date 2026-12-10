@@ -480,6 +480,8 @@ h3{font-size:17px;margin:30px 4px 12px}
       {g:'one-stroke', t:'새 방 하나 한 획 정리하기', m:st('onestroke.v1', 'pureRooms'), n:1},
       {g:'starshard', t:'서리 고리를 구르기로 1번 뚫기', m:st('starshard.save.v1', 'frostDodge'), n:1},
       {g:'string-echo', t:'쉼표 유령 1마리 쓰러뜨리기', m:st('stringecho.v1', 'ghosts'), n:1},
+      {g:'ink-garden', t:'흑연 두더지가 솟는 자리 3번 피하기', m:st('inkgarden.v2', 'leadDodge'), n:3},
+      {g:'metronome', t:'블라인드로 1곡 완주하기', m:st('metrorun.v1', 'blindPasses'), n:1},
       {g:'ink-garden', t:'컴퍼스 펜 끝으로 얼룩 30번 맞히기', m:st('inkgarden.v2', 'compassHits'), n:30},
       {g:'metronome', t:'좁은 판정으로 1곡 완주', m:st('metrorun.v1', 'tightPasses'), n:1},
       {g:'metronome', t:'울렁 흐름으로 1곡 완주', m:st('metrorun.v1', 'wavePasses'), n:1},
@@ -662,6 +664,8 @@ h3{font-size:17px;margin:30px 4px 12px}
       {g:'one-stroke', t:'새 방 4개 한 획 정리하기', m:st('onestroke.v1', 'pureRooms'), n:4},
       {g:'starshard', t:'서리 고리 해골 6마리 쓰러뜨리기', m:st('starshard.save.v1', 'frosts'), n:6},
       {g:'string-echo', t:'쉼표 유령을 정박에 8번 때리기', m:st('stringecho.v1', 'restOn'), n:8},
+      {g:'ink-garden', t:'흑연 두더지 10마리 지우기', m:st('inkgarden.v2', 'leads'), n:10},
+      {g:'metronome', t:'블라인드로 4곡 완주하기', m:st('metrorun.v1', 'blindPasses'), n:4},
       {g:'one-stroke', t:'이번 주 대청소 큰 방 정리하기', m:st('onestroke.v1', 'weeklyRooms'), n:1},
       {g:'ink-garden', t:'컴퍼스 펜 끝으로 얼룩 200번 맞히기', m:st('inkgarden.v2', 'compassHits'), n:200},
       {g:'metronome', t:'좁은 판정으로 3곡 완주', m:st('metrorun.v1', 'tightPasses'), n:3},
@@ -827,6 +831,8 @@ h3{font-size:17px;margin:30px 4px 12px}
   (function(){
     const box = document.getElementById('news'); if(!box) return;
     const NEWS = [
+      {id:294, g:'ink-garden', ic:'⛏️', t:'새 적: 흑연 두더지', d:'정원 2·3에서 땅속으로 다가와 발밑에 빨간 원을 그리고 솟아올라요. 비키면 한동안 땅 위에 머무르니 그때 지워요'},
+      {id:294, g:'metronome', ic:'▤', t:'도전 옵션: 블라인드', d:'음표가 블라인드 틈으로만 보여요. 판정선 바로 앞은 보여요 · 동전 +25%'},
       {id:290, g:'starshard', ic:'❄️', t:'새 적: 서리 고리 해골', d:'3~5섬에서 둥글게 퍼지는 서리 고리를 쏴요. 맞으면 잠깐 느려지고, 고리가 닿는 순간 구르면 뚫고 지나가요'},
       {id:290, g:'string-echo', ic:'👻', t:'새 적: 쉼표 유령', d:'4·5스테이지에서 박자에 맞춰 나타났다 사라져요. 흐릿할 땐 맞지도 않고 닿아도 괜찮아요. 나타나는 순간 때리면 정박 일격'},
       {id:287, g:'workshop', ic:'🚨', t:'18번째 부적: 빨간 비상등', d:'체력이 1/3 이하면 비상등이 켜져 피해 +60%. 켜진 채 적을 쓰러뜨리면 체력 3 회복'},
