@@ -1013,3 +1013,5 @@ button.pg-tag.due{display:block;margin-top:4px;border:0;cursor:pointer;backgroun
 .wk-adj{gap:6px;margin:8px 0 4px;flex-wrap:wrap;align-items:center}.wk-adj input{width:70px}.wk-adj select{width:auto;flex:0 0 auto}.wk-line{margin:8px 0 0}
 
 .pl-chip{font-size:12.5px;margin:6px 0 2px;padding:6px 10px;border-radius:10px;background:rgba(127,127,127,.12);display:inline-block}.pl-chip .warn{color:#FF9500}
+
+.setrow .sn.dp{background:#FF9500;color:#fff;border-radius:8px;font-size:11px;font-weight:800}
