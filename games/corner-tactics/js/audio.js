@@ -90,6 +90,8 @@ export const sfx = {
   fall(){ tone(880, 0.55, { type: 'triangle', vol: 0.09, slide: 0.25 }); noise(0.5, { vol: 0.14, freq: 1400, slide: 0.3, q: 1.2 }); thump(70, 0.5, 0.35, 0.45); },
   cloud(){ [1047, 1319, 1568].forEach((f, i) => tone(f, 0.35, { type: 'sine', vol: 0.05, at: i * 0.06, slide: 0.92 })); noise(0.7, { vol: 0.1, freq: 900, slide: 0.6, q: 0.6 }); },
   dream(){ [784, 988, 1175, 1568].forEach((f, i) => tone(f, 0.5, { type: 'sine', vol: 0.06, at: i * 0.09 })); noise(0.6, { vol: 0.05, freq: 5000, q: 0.5, at: 0.05 }); },
+  splash(){ noise(0.4, { vol: 0.12, freq: 900, type: 'lowpass', slide: 0.5 }); [523, 659, 784].forEach((f, i) => tone(f, 0.18, { type: 'sine', vol: 0.05, at: 0.05 + i * 0.05 })); },
+  prism(){ [523, 587, 659, 698, 784, 880, 988].forEach((f, i) => tone(f, 0.22, { type: 'triangle', vol: 0.04, at: i * 0.05 })); },
   thread(){ [1320, 1760, 2093].forEach((f, i) => tone(f, 0.25, { type: 'triangle', vol: 0.05, at: i * 0.04 })); noise(0.35, { vol: 0.09, freq: 3200, q: 2, at: 0.02 }); },
   anchor(){ tone(330, 0.3, { type: 'square', vol: 0.05 }); tone(660, 0.4, { type: 'sine', vol: 0.05, at: 0.06 }); noise(0.2, { vol: 0.06, freq: 800 }); },
   wave(){ noise(0.9, { vol: 0.18, freq: 600, type: 'lowpass', slide: 2 }); noise(0.6, { vol: 0.08, freq: 2400, at: 0.3 }); },

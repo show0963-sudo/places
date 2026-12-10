@@ -2,7 +2,7 @@
 import { DIRS, key, dist, neighbors, dirTo, offsetToAxial, line, area } from './hex.js';
 import { SKILLS, HEROES, ENEMIES, CRESTS, DUOS } from './data.js';
 
-const TILE = { '.': 'grass', h: 'hill', w: 'shallow', W: 'deep', f: 'forest', r: 'rock', '=': 'road', o: 'grass', b: 'grass', i: 'grass', q: 'quick', '*': 'grass', V: 'rock', X: 'rock', '~': 'void', '1': 'grass', '2': 'void', '>': 'grass', '<': 'grass', '^': 'rock', '|': 'grass', '&': 'rock', '%': 'grass', '@': 'rock', '+': 'grass', '$': 'grass' };
+const TILE = { '.': 'grass', h: 'hill', w: 'shallow', W: 'deep', f: 'forest', r: 'rock', '=': 'road', o: 'grass', b: 'grass', i: 'grass', q: 'quick', '*': 'grass', V: 'rock', X: 'rock', '~': 'void', '1': 'grass', '2': 'void', '>': 'grass', '<': 'grass', '^': 'rock', '|': 'grass', '&': 'rock', '%': 'grass', '@': 'rock', '+': 'grass', '$': 'grass', '!': 'grass', '?': 'grass', ';': 'grass' };
 const opts_elv = b => b.elv >= 1 && b.scaled;
 const BLOCK = t => t === 'deep' || t === 'rock' || t === 'void';
 let UID = 1;
@@ -23,7 +23,7 @@ export class Battle {
     map.rows.forEach((row, ri) => [...row].forEach((ch, ci) => {
       const { q, r } = offsetToAxial(ci, ri);
       const t = TILE[ch] || 'grass';
-      const tile = { q, r, t, h: t === 'hill' ? 1 : 0, surf: null, surfT: 0, barrel: ch === 'b', star: ch === '*', vent: ch === 'V', row: ri, wall: 0, crystal: ch === 'X' ? 99 : 0, cloud: ch === '1' ? 1 : ch === '2' ? 2 : 0, time: ch === '>' ? 1 : ch === '<' ? -1 : 0, light: ch === '^', mirror: ch === '|', throne: ch === '&', book: ch === '%' ? 1 : 0, hub: ch === '@', dream: ch === '+' ? 1 : 0, anchor: ch === '$', flag: 0, ci, ri };
+      const tile = { q, r, t, h: t === 'hill' ? 1 : 0, surf: null, surfT: 0, barrel: ch === 'b', star: ch === '*', vent: ch === 'V', row: ri, wall: 0, crystal: ch === 'X' ? 99 : 0, cloud: ch === '1' ? 1 : ch === '2' ? 2 : 0, time: ch === '>' ? 1 : ch === '<' ? -1 : 0, light: ch === '^', mirror: ch === '|', throne: ch === '&', book: ch === '%' ? 1 : 0, hub: ch === '@', dream: ch === '+' ? 1 : 0, anchor: ch === '$', paint: ch === '!' ? 'r' : ch === '?' ? 'y' : ch === ';' ? 'b' : null, flag: 0, ci, ri };
       if(ch === 'o'){ tile.surf = 'oil'; tile.surfT = 99; }
       if(ch === 'i'){ tile.surf = 'ice'; tile.surfT = 99; }
       if(t === 'shallow'){ tile.surf = 'water'; tile.surfT = 999; }
@@ -47,7 +47,7 @@ export class Battle {
       const ok = L.all || L.crest === u.data.crest;
       if(!ok) continue;
       if(L.def) u.def += L.def; if(L.hp){ u.hp += L.hp; u.maxhp += L.hp; } if(L.atk) u.atk += L.atk; if(L.spd) u.spd += L.spd; if(L.mov) u.mov += L.mov;
-      if(L.regen) u.regen = L.regen; if(L.elem) u.elem = L.elem; if(L.noBurn) u.noBurn = true; if(L.noEmber) u.noEmber = true; if(L.noVeil) this.noVeil = true; if(L.pageX) this.pageX = L.pageX; if(L.gearX) this.gearX = L.gearX; if(L.dreamR) this.dreamR = L.dreamR; if(L.threadX) this.threadX = L.threadX; if(L.noSnow) u.noSnow = true; if(L.startGuard) u.st.guard = L.startGuard; if(L.noFall) u.noFall = true; if(L.noSlowT) u.noSlowT = true; if(L.noBeam) u.noBeam = true; if(L.mirGuard) u.mirGuard = true;
+      if(L.regen) u.regen = L.regen; if(L.elem) u.elem = L.elem; if(L.noBurn) u.noBurn = true; if(L.noEmber) u.noEmber = true; if(L.noVeil) this.noVeil = true; if(L.pageX) this.pageX = L.pageX; if(L.gearX) this.gearX = L.gearX; if(L.dreamR) this.dreamR = L.dreamR; if(L.threadX) this.threadX = L.threadX; if(L.paintX) this.paintX = L.paintX; if(L.noSnow) u.noSnow = true; if(L.startGuard) u.st.guard = L.startGuard; if(L.noFall) u.noFall = true; if(L.noSlowT) u.noSlowT = true; if(L.noBeam) u.noBeam = true; if(L.mirGuard) u.mirGuard = true;
     }
     if(this.leader && this.leader.startCrystal){ const L = this.allies()[0]; const sp = L && neighbors(L.q, L.r).filter(h => this.passable(h.q, h.r) && !this.unitAt(h.q, h.r)).sort((a, b) => b.q - a.q)[0]; if(sp) this.tile(sp.q, sp.r).crystal = this.leader.startCrystal; }
     if(opts.rally) for(const u of this.allies()){ u.atk += 2 * opts.rally; u.def += opts.rally; u.maxhp += 8 * opts.rally; u.hp = u.maxhp; }
@@ -88,7 +88,7 @@ export class Battle {
       this.ticks++;
     }
     this.round = 1 + Math.floor(this.ticks / 100);
-    if(this.round > this.lastRound){ this.lastRound = this.round; if(this.wind !== null && this.round % 3 === 0) this.storm(); if(this.map.tide && this.round % 2 === 0) this.tide(); if(this.map.starfield && this.round % 3 === 0) this.starShift(); if(this.map.vents){ if(this.round % 3 === 2) this.rumble(); else if(this.round % 3 === 0) this.erupt(); } if(this.map.abyss){ if(this.round % 3 === 2) this.dripWarn(); else if(this.round % 3 === 0) this.dripHit(); } if(this.map.blizzard){ if(this.round % 3 === 2) this.snowWarn(); else if(this.round % 3 === 0) this.snowHit(); } if(this.map.sky){ if(this.round % 3 === 2) this.cloudWarn(); else if(this.round % 3 === 0) this.cloudSwap(); } if(this.map.sands){ if(this.round % 3 === 2) this.emit({ t: 'timeWarn' }); else if(this.round % 3 === 0) this.timeFlip(); } if(this.lights.length){ if(this.round % 3 === 2) this.beamWarn(); else if(this.round % 3 === 0) this.beamHit(); } if(this.map.mirror){ if(this.round % 2 === 1) this.mirrorWarn(); else this.mirrorFlip(); } if(this.map.ashen){ if(this.round % 2 === 1) this.emberWarn(); else this.emberHit(); } if(this.map.dawn) this.dawnStep(); if(this.map.library && this.round % 3 === 0) this.bookShuffle(); if(this.gears.length){ if(this.round % 2 === 1) this.emit({ t: 'gearWarn', gears: this.gearState() }); else this.gearTurn(); } if(this.map.skyloom){ this.threadTick(); this.emitAnchors(); } this.wallTick(); if(this.over) return null; }
+    if(this.round > this.lastRound){ this.lastRound = this.round; if(this.wind !== null && this.round % 3 === 0) this.storm(); if(this.map.tide && this.round % 2 === 0) this.tide(); if(this.map.starfield && this.round % 3 === 0) this.starShift(); if(this.map.vents){ if(this.round % 3 === 2) this.rumble(); else if(this.round % 3 === 0) this.erupt(); } if(this.map.abyss){ if(this.round % 3 === 2) this.dripWarn(); else if(this.round % 3 === 0) this.dripHit(); } if(this.map.blizzard){ if(this.round % 3 === 2) this.snowWarn(); else if(this.round % 3 === 0) this.snowHit(); } if(this.map.sky){ if(this.round % 3 === 2) this.cloudWarn(); else if(this.round % 3 === 0) this.cloudSwap(); } if(this.map.sands){ if(this.round % 3 === 2) this.emit({ t: 'timeWarn' }); else if(this.round % 3 === 0) this.timeFlip(); } if(this.lights.length){ if(this.round % 3 === 2) this.beamWarn(); else if(this.round % 3 === 0) this.beamHit(); } if(this.map.mirror){ if(this.round % 2 === 1) this.mirrorWarn(); else this.mirrorFlip(); } if(this.map.ashen){ if(this.round % 2 === 1) this.emberWarn(); else this.emberHit(); } if(this.map.dawn) this.dawnStep(); if(this.map.library && this.round % 3 === 0) this.bookShuffle(); if(this.gears.length){ if(this.round % 2 === 1) this.emit({ t: 'gearWarn', gears: this.gearState() }); else this.gearTurn(); } if(this.map.skyloom){ this.threadTick(); this.emitAnchors(); } if(this.map.prism){ if(this.round % 3 === 2) this.emit({ t: 'prismWarn' }); else if(this.round % 3 === 0) this.prismShift(); } this.wallTick(); if(this.over) return null; }
     const u = this.units.filter(x => x.alive && x.gauge >= 1000).sort((a, b) => b.gauge - a.gauge)[0];
     if(!u) return this.nextTurn();
     u.gauge -= 1000; u.moved = false; u.acted = false; this.cur = u;
@@ -257,6 +257,7 @@ export class Battle {
     if(s.proj && ta && tb && ta.h > tb.h){ mult += 0.2; tags.push('높은 곳'); }
     if(s.proj && dist(from, tgt) > 1 && tb && tb.t === 'forest'){ mult *= 0.75; tags.push('숲 엄폐'); }
     if(tgt.st.mark){ mult += 0.3; tags.push('표식'); }
+    if(att.paint && att.paint === tgt.paint){ mult += (att.side === 'ally' ? (this.paintX || 0.4) + (this.duos.prismpair ? 0.2 : 0) : 0.4); tags.push('같은 색'); }
     if(att.st.starlit){ mult += 0.3; tags.push('별빛'); }
     if(att.side === 'ally' && this.duos.sandglass && (this.tile(att.q, att.r) || {}).time > 0){ mult += 0.2; tags.push('시간 가속'); }
     if(att.st.lit){ mult += 0.25 + (att.side === 'ally' && this.duos.lighthunt ? 0.15 : 0); tags.push('수정빛'); }
@@ -365,12 +366,13 @@ export class Battle {
       if(enemy && s.pow !== undefined){
         const c = this.calc(u, v, s);
         const tags = c.tags.filter(x => !/연계/.test(x));
-        this.damage(v, c.amt, c.tags, u); landedHit = true; if(s.strip && v.alive && v.st.guard){ delete v.st.guard; this.stat.veilBreak = (this.stat.veilBreak || 0) + 1; this.emit({ t: 'veilBreak', uid: v.uid }); this.emit({ t: 'text', uid: v.uid, txt: '그림자 걷힘!', color: '#FFD27A' }); } if(s.proj && dist(u, v) > 1 && u.alive && (this.tile(v.q, v.r) || {}).mirror){ const rf = Math.max(1, Math.round(c.amt * (v.side === 'ally' && this.duos.kaleido ? 1 : 0.5))); this.emit({ t: 'reflect', from: { q: v.q, r: v.r }, to: { q: u.q, r: u.r } }); this.damage(u, rf, ['거울 반사'], v); if(v.side === 'ally') this.stat.reflect = (this.stat.reflect || 0) + 1; } if(u.side === 'ally' && u.st.starlit) this.stat.starHit++; if(u.side === 'ally' && u.st.lit) this.stat.litHit = (this.stat.litHit || 0) + 1; if(MOD(u, sid).leech && u.alive) this.heal(u, Math.max(1, Math.round(c.amt * MOD(u, sid).leech))); if(u.side === 'ally' && c.tags.includes('등 뒤')) this.stat.back++;
+        this.damage(v, c.amt, c.tags, u); landedHit = true; if(u.side === 'ally' && c.tags.includes('같은 색')) this.stat.colorHit = (this.stat.colorHit || 0) + 1; if(s.strip && v.alive && v.st.guard){ delete v.st.guard; this.stat.veilBreak = (this.stat.veilBreak || 0) + 1; this.emit({ t: 'veilBreak', uid: v.uid }); this.emit({ t: 'text', uid: v.uid, txt: '그림자 걷힘!', color: '#FFD27A' }); } if(s.proj && dist(u, v) > 1 && u.alive && (this.tile(v.q, v.r) || {}).mirror){ const rf = Math.max(1, Math.round(c.amt * (v.side === 'ally' && this.duos.kaleido ? 1 : 0.5))); this.emit({ t: 'reflect', from: { q: v.q, r: v.r }, to: { q: u.q, r: u.r } }); this.damage(u, rf, ['거울 반사'], v); if(v.side === 'ally') this.stat.reflect = (this.stat.reflect || 0) + 1; } if(u.side === 'ally' && u.st.starlit) this.stat.starHit++; if(u.side === 'ally' && u.st.lit) this.stat.litHit = (this.stat.litHit || 0) + 1; if(MOD(u, sid).leech && u.alive) this.heal(u, Math.max(1, Math.round(c.amt * MOD(u, sid).leech))); if(u.side === 'ally' && c.tags.includes('등 뒤')) this.stat.back++;
         if(v.alive && v.data.front === undefined && s.pow >= 0 && dist(u, v) <= 1 && v.st.guard) {}
         // 반격(수호)
         if(v.alive && v.st.guard && dist(u, v) <= 1 && !s.proj){ const back = Math.max(1, Math.round(v.atk * (this.crests.sun === 4 && v.side === 'ally' ? 1.2 : 0.6) - u.def)); this.emit({ t: 'anim', uid: v.uid, name: '1H_Melee_Attack_Slice_Horizontal', face: dirTo(v, u) }); this.damage(u, back, ['반격'], v); }
       }
       if(s.el && v.alive && (enemy || s.target === 'any' || s.target === 'ally')) this.applyUnit(v, s.el, u, false, s);
+      if((s.paintFoe || s.paintAll) && v.alive && v !== u && (enemy || s.paintAll)) this.setPaint(v, u.paint || 'r', true);
       if(s.status && v.alive) for(const k in s.status) this.setSt(v, k, s.status[k] + (MOD(u, sid).ext ? 1 : 0) + (u.side === 'ally' && this.crests.moon && k !== 'guard' && k !== 'haste' ? 1 : 0));
       if(s.push && v.alive && enemy){ const d = s.aoe === 'line' ? dirTo(u, { q, r }) : s.burst && !(v.q === q && v.r === r) ? dirTo({ q, r }, v) : dirTo(u, v); this.push(v, d, s.push + (MOD(u, sid).pushX || 0), u); }
       if(s.vortex && v.alive && enemy && !(v.q === q && v.r === r)){ this.push(v, dirTo(v, { q, r }), s.vortex + (MOD(u, sid).pushX || 0), u); v.pulled = true; }
@@ -386,6 +388,7 @@ export class Battle {
     if(s.makeDream){ const t = this.tile(q, r); if(t && !BLOCK(t.t) && t.t !== 'shallow' && t.t !== 'deep' && !t.dream){ t.dream = 1; this.emit({ t: 'dreams', list: this.dreamList(), born: { q, r } }); const v = this.unitAt(q, r); if(v) this.dreamTouch(v); } }
     if(s.makeAnchor){ const t = this.tile(q, r); if(t && !BLOCK(t.t) && t.t !== 'shallow' && t.t !== 'deep' && !t.anchor){ t.anchor = true; this.emitAnchors({ q, r }); } }
     if(s.threadNow) this.threadTick('ally', true);
+    if(s.paintHex){ const c = u.paint || 'r'; const hs = [{ q, r }, ...neighbors(q, r)]; for(const h of hs){ const t = this.tile(h.q, h.r); if(t && !BLOCK(t.t) && t.t !== 'shallow' && t.t !== 'deep'){ t.paint = c; const v = this.unitAt(h.q, h.r); if(v) this.setPaint(v, c, true); } } this.emitPaints({ splash: { q, r, c } }); }
     if(s.rewind && this.gears.length){ for(const g of this.gears) g.dir = -g.dir; this.gearTurn(true); }
     if(s.makeBook){ const t = this.tile(q, r); if(t && !BLOCK(t.t) && t.t !== 'shallow' && t.t !== 'deep'){ t.book = 1; this.emit({ t: 'books', list: this.bookList(), born: [{ q, r }] }); const v = this.unitAt(q, r); if(v) this.pageTouch(v); } }
     if(s.dawnNow) this.dawnStep(true);
@@ -423,6 +426,7 @@ export class Battle {
     else if(P.shape === 'stars'){ const st = this.starList(); for(const t of st){ add(t); for(const h of neighbors(t.q, t.r)) add(h); } if(!st.length) for(const f of foes.slice(0, 3)) for(const h of area(f, 1)) add(h); }
     else if(P.shape === 'dark'){ for(const t of this.tiles.values()) if(!this.litAt(t.q, t.r) && dist(t, u) >= 1) add(t); }
     else if(P.shape === 'rows'){ const cnt = {}; for(const f of foes){ const t = this.tile(f.q, f.r); cnt[t.row] = (cnt[t.row] || 0) + 1; } const rows = Object.keys(cnt).sort((a, b) => cnt[b] - cnt[a]).slice(0, 2).map(Number); for(const t of this.tiles.values()) if(rows.includes(t.row) && dist(t, u) >= 1) add(t); }
+    else if(P.shape === 'palette'){ const cnt = {}; for(const f of foes) if(f.paint) cnt[f.paint] = (cnt[f.paint] || 0) + 1; const c = Object.keys(cnt).sort((a, b) => cnt[b] - cnt[a])[0] || ['r', 'y', 'b'][(this.round || 0) % 3]; for(const t of this.tiles.values()) if(t.paint === c && dist(t, u) >= 1) add(t); for(const f of foes) if(f.paint === c) for(const h of area(f, 1)) add(h); }
     else if(P.shape === 'bolt'){ const tg = foes.slice().sort((a, b) => dist(b, u) - dist(a, u)); for(const f of tg.slice(0, 2)){ const L = line(u, f); const d = dirTo(u, f); L.forEach((h, i) => { if(i === 0) return; add(h); if(i % 2 === 1){ const dd = DIRS[(d + (i % 4 === 1 ? 1 : 5)) % 6]; add({ q: h.q + dd[0], r: h.r + dd[1] }); } }); } }
     else if(P.shape === 'crescent'){ if(foes.length){ const c = foes.reduce((a, f) => ({ q: a.q + f.q / foes.length, r: a.r + f.r / foes.length }), { q: 0, r: 0 }); const cq = Math.round(c.q), cr = Math.round(c.r); const bp = { x: u.q + u.r / 2 - (cq + cr / 2), y: u.r - cr }; for(const t of this.tiles.values()){ const d = dist(t, { q: cq, r: cr }); if(d < 1 || d > 2) continue; const vx = t.q + t.r / 2 - (cq + cr / 2), vy = t.r - cr; if(vx * bp.x + vy * bp.y * 0.75 <= 0.1) add(t); } add({ q: cq, r: cr }); } }
     else if(P.shape === 'spokes'){ const d0 = (u.sigN = (u.sigN || 0) + 1) % 2; for(const d of [d0, d0 + 2, d0 + 4]){ let q = u.q, r = u.r; for(let k = 0; k < 7; k++){ q += DIRS[d][0]; r += DIRS[d][1]; add({ q, r }); for(const h of neighbors(q, r)) if(k % 3 === 2 && dist(h, u) > 1) add(h); } } }
@@ -579,7 +583,7 @@ export class Battle {
   }
   // 별빛 칸: 들어서거나 그 위에서 차례를 시작하면 이번 차례 피해 +30%
   starList(){ return [...this.tiles.values()].filter(t => t.star).map(t => ({ q: t.q, r: t.r })); }
-  starTouch(u){ this.timeTouch(u); this.pageTouch(u); this.dreamTouch(u); if(u.alive && u.side === 'ally' && !u.st.starlit && this.dawnAt(u.q, u.r)){ this.setSt(u, 'starlit', 1); this.emit({ t: 'text', uid: u.uid, txt: '새벽빛 ☀️', color: '#FFD27A' }); return; } if(u.alive && !u.st.starlit && this.beamLit && this.beamLit.has(key(u.q, u.r)) && u.side === 'ally'){ this.setSt(u, 'starlit', 1); this.emit({ t: 'text', uid: u.uid, txt: '등대 별빛 ✨', color: '#FFE08A' }); return; } if(u.alive && !u.st.lit && this.litAt(u.q, u.r)){ this.setSt(u, 'lit', 1); this.emit({ t: 'text', uid: u.uid, txt: '수정빛 💎', color: '#B8A0FF' }); } const t = this.tile(u.q, u.r); if(!t || !t.star || !u.alive || u.st.starlit) return; this.setSt(u, 'starlit', 1); this.emit({ t: 'text', uid: u.uid, txt: '별빛 ✨', color: '#B9A6FF' }); }
+  starTouch(u){ this.paintTouch(u); this.timeTouch(u); this.pageTouch(u); this.dreamTouch(u); if(u.alive && u.side === 'ally' && !u.st.starlit && this.dawnAt(u.q, u.r)){ this.setSt(u, 'starlit', 1); this.emit({ t: 'text', uid: u.uid, txt: '새벽빛 ☀️', color: '#FFD27A' }); return; } if(u.alive && !u.st.starlit && this.beamLit && this.beamLit.has(key(u.q, u.r)) && u.side === 'ally'){ this.setSt(u, 'starlit', 1); this.emit({ t: 'text', uid: u.uid, txt: '등대 별빛 ✨', color: '#FFE08A' }); return; } if(u.alive && !u.st.lit && this.litAt(u.q, u.r)){ this.setSt(u, 'lit', 1); this.emit({ t: 'text', uid: u.uid, txt: '수정빛 💎', color: '#B8A0FF' }); } const t = this.tile(u.q, u.r); if(!t || !t.star || !u.alive || u.st.starlit) return; this.setSt(u, 'starlit', 1); this.emit({ t: 'text', uid: u.uid, txt: '별빛 ✨', color: '#B9A6FF' }); }
   // 별자리 이동: 3라운드마다 별빛 칸이 2~3칸 떨어진 빈 칸으로 옮겨 가요
   starShift(){
     const from = this.starList(); if(!from.length) return;
@@ -687,6 +691,13 @@ export class Battle {
     if(u.side === 'ally') this.stat.dreamWake = (this.stat.dreamWake || 0) + 1;
     this.emit({ t: 'dreams', list: this.dreamList(), woke: { q: t.q, r: t.r, side: u.side, R }, slept, lit });
     for(const id of slept){ const v = this.units.find(x => x.uid === id); if(v) this.emit({ t: 'text', uid: id, txt: '스르르… 💤', color: '#B8C8FF' }); } }
+  // 무지개 협곡: 물감 칸(! 빨강 ? 노랑 ; 파랑)을 밟으면 그 색이 묻어요. 같은 색끼리 공격하면 피해 +40%. 3라운드마다 칸 색이 빨→노→파로 돌아요
+  paintList(){ return [...this.tiles.values()].filter(t => t.paint).map(t => ({ q: t.q, r: t.r, c: t.paint })); }
+  unitPaints(){ return this.units.filter(u => u.alive && u.paint).map(u => ({ uid: u.uid, c: u.paint })); }
+  emitPaints(extra = {}){ this.emit(Object.assign({ t: 'paints', tiles: this.paintList(), units: this.unitPaints() }, extra)); }
+  setPaint(v, c, quiet){ if(!v.alive || v.paint === c) return; v.paint = c; if(!quiet) this.emitPaints({ dye: { uid: v.uid, c } }); else this.emit({ t: 'paints', tiles: this.paintList(), units: this.unitPaints(), dye: { uid: v.uid, c } }); }
+  paintTouch(u){ const t = this.tile(u.q, u.r); if(!t || !t.paint || !u.alive) return; if(u.paint !== t.paint){ this.setPaint(u, t.paint); if(u.side === 'ally') this.stat.dyed = (this.stat.dyed || 0) + 1; } }
+  prismShift(){ const nx = { r: 'y', y: 'b', b: 'r' }; for(const t of this.tiles.values()) if(t.paint) t.paint = nx[t.paint]; this.emitPaints({ shift: true }); for(const u of this.units) if(u.alive) this.paintTouch(u); }
   // 깨어난 하늘: 하늘 닻($) 두 개에 같은 편이 서면(6칸 안) 두 닻 사이에 하늘 실이 이어져, 실 위의 상대가 매 라운드 맞아요
   anchorList(){ return [...this.tiles.values()].filter(t => t.anchor).map(t => { const v = this.unitAt(t.q, t.r); return { q: t.q, r: t.r, occ: v ? v.side : null }; }); }
   threadPairs(){ const a = [...this.tiles.values()].filter(t => t.anchor); const out = []; for(let i = 0; i < a.length; i++) for(let j = i + 1; j < a.length; j++) if(dist(a[i], a[j]) >= 2 && dist(a[i], a[j]) <= 6) out.push([a[i], a[j]]); return out; }
@@ -781,6 +792,7 @@ export class Battle {
       else if(/수정빛으로 (\d)/.test(label)) s.push(this.over === 'win' && (this.stat.litHit || 0) >= +label.match(/수정빛으로 (\d)/)[1]);
       else if(/눈보라로 (\d)/.test(label)) s.push(this.over === 'win' && (this.stat.snowHit || 0) >= +label.match(/눈보라로 (\d)/)[1]);
       else if(/얼음벽 (\d)/.test(label)) s.push(this.over === 'win' && (this.stat.wallHit || 0) >= +label.match(/얼음벽 (\d)/)[1]);
+      else if(/같은 색 (\d+)/.test(label)) s.push(this.over === 'win' && (this.stat.colorHit || 0) >= +label.match(/같은 색 (\d+)/)[1]);
       else if(/하늘 실 (\d+)/.test(label)) s.push(this.over === 'win' && (this.stat.threadHit || 0) >= +label.match(/하늘 실 (\d+)/)[1]);
       else if(/별 깨우기 (\d+)/.test(label)) s.push(this.over === 'win' && (this.stat.dreamWake || 0) >= +label.match(/별 깨우기 (\d+)/)[1]);
       else if(/태엽 감기 (\d+)/.test(label)) s.push(this.over === 'win' && (this.stat.gearMove || 0) >= +label.match(/태엽 감기 (\d+)/)[1]);
@@ -810,7 +822,7 @@ export class Battle {
     const ox = u.q, or = u.r;
     for(const p of reach){
       const t = this.tile(p.q, p.r);
-      let hazard = (t.surf === 'fire' ? 10 : t.surf === 'oil' ? 4 : t.t === 'quick' ? 3 : 0) - (t.star ? 4 : 0) + (this.hot && this.hot.has(key(p.q, p.r)) ? 12 : 0) + (this.snow && this.snow.has(key(p.q, p.r)) ? 10 : 0) + (this.drip && this.drip.has(key(p.q, p.r)) ? 12 : 0) + (this.ember && this.ember.has(key(p.q, p.r)) ? 12 : 0) - (t.book && u.side === 'ally' ? 6 : t.book ? 5 : 0) - (t.dream > 0 ? (u.side === 'ally' ? 6 : 4) : 0) - (t.anchor && !this.unitAt(p.q, p.r) ? (u.side === 'ally' ? 5 : 4) : 0) + (this.map.skyloom && this.onThread(p.q, p.r, u.side === 'ally' ? 'enemy' : 'ally') ? 8 : 0) - (this.gears.length && this.onGear(p.q, p.r) ? (u.side === 'ally' ? 3 : -2) : 0) - (this.map.dawn && (u.side === 'ally') === this.dawnAt(p.q, p.r) ? 2 : 0) - (this.map.ashen && this.ember && this.shelterAt(p.q, p.r) ? 3 : 0) + (this.fade && this.fade.has(key(p.q, p.r)) ? 14 : 0) + (t.time < 0 && !u.noSlowT ? 3 : t.time > 0 ? -3 : 0) + (this.beam && this.beam.has(key(p.q, p.r)) && !u.noBeam ? 12 : 0) + (this.mirAt && t.mirror ? 10 : 0) - (u.side === 'ally' && this.beamLit.has(key(p.q, p.r)) ? 3 : 0) - (this.map.abyss && this.litAt(p.q, p.r) ? 3 : 0) + (u.side === 'ally' && this.inTele(p.q, p.r) ? 30 : 0);
+      let hazard = (t.surf === 'fire' ? 10 : t.surf === 'oil' ? 4 : t.t === 'quick' ? 3 : 0) - (t.star ? 4 : 0) + (this.hot && this.hot.has(key(p.q, p.r)) ? 12 : 0) + (this.snow && this.snow.has(key(p.q, p.r)) ? 10 : 0) + (this.drip && this.drip.has(key(p.q, p.r)) ? 12 : 0) + (this.ember && this.ember.has(key(p.q, p.r)) ? 12 : 0) - (t.book && u.side === 'ally' ? 6 : t.book ? 5 : 0) - (t.dream > 0 ? (u.side === 'ally' ? 6 : 4) : 0) - (t.paint && this.units.some(e => e.alive && e.side !== u.side && e.paint === t.paint && dist(e, p) <= 3) ? 4 : 0) - (t.anchor && !this.unitAt(p.q, p.r) ? (u.side === 'ally' ? 5 : 4) : 0) + (this.map.skyloom && this.onThread(p.q, p.r, u.side === 'ally' ? 'enemy' : 'ally') ? 8 : 0) - (this.gears.length && this.onGear(p.q, p.r) ? (u.side === 'ally' ? 3 : -2) : 0) - (this.map.dawn && (u.side === 'ally') === this.dawnAt(p.q, p.r) ? 2 : 0) - (this.map.ashen && this.ember && this.shelterAt(p.q, p.r) ? 3 : 0) + (this.fade && this.fade.has(key(p.q, p.r)) ? 14 : 0) + (t.time < 0 && !u.noSlowT ? 3 : t.time > 0 ? -3 : 0) + (this.beam && this.beam.has(key(p.q, p.r)) && !u.noBeam ? 12 : 0) + (this.mirAt && t.mirror ? 10 : 0) - (u.side === 'ally' && this.beamLit.has(key(p.q, p.r)) ? 3 : 0) - (this.map.abyss && this.litAt(p.q, p.r) ? 3 : 0) + (u.side === 'ally' && this.inTele(p.q, p.r) ? 30 : 0);
       u.q = p.q; u.r = p.r;
       for(const sid of u.skills){
         if(!this.canUse(u, sid)) continue;
