@@ -269,6 +269,7 @@ function renderToday(){
     ${chalCardHtml()}
     ${mobCardHtml()}
     ${snkCardHtml()}
+    ${stCardHtml()}
     ${brCardHtml()}
     ${toolsHtml()}
     ${chlCardHtml()}
@@ -644,6 +645,32 @@ const SNK=[['stair','🪜','계단 오르내리기','계단 한두 층을 빠르
 const SNK_GOAL=3;
 function snkDay(d){ return (LS.get('snk',{})[d]||[]); }
 function snkStreak(){ let n=0, d=today(); if(snkDay(d).length<SNK_GOAL) d=addDays(d,-1); while(snkDay(d).length>=SNK_GOAL){ n++; d=addDays(d,-1); } return n; }
+/* ---------- 계단 오르기 기록: 오늘 오른 층수를 눌러 남기면 높이(층×층고)·열량(몸무게×9.8×높이÷효율 0.2)·7일 막대·누적 높이로 랜드마크 정복. gym.stairs {날짜:층}, gym.stairH 층고 ---------- */
+const ST_LM=[[100,'아파트 33층 높이(100m)','🏢'],[249,'63빌딩(249m)','🏙️'],[262,'남산(262m)','⛰️'],[555,'롯데월드타워(555m)','🏙️'],[836,'북한산 백운대(836m)','⛰️'],[1708,'설악산 대청봉(1,708m)','🏔️'],[1950,'한라산(1,950m)','🌋'],[3776,'후지산(3,776m)','🗻'],[4808,'몽블랑(4,808m)','🏔️'],[5895,'킬리만자로(5,895m)','🌍'],[8849,'에베레스트(8,849m)','🏔️']];
+const stH=() => +LS.get('stairH',3)||3;
+function stData(){ const Z=LS.get('stairs',{}), t=today(), h=stH(), tot=Object.values(Z).reduce((a,b) => a+(+b||0),0);
+  const wk=Array.from({length:7},(_,i) => { const d=addDays(t, i-6); return [d, Z[d]||0]; });
+  let streak=0; for(let i=0;i<400;i++){ const d=addDays(t,-i); if(Z[d]>0) streak++; else if(i>0) break; }
+  const m=tot*h, done=ST_LM.filter(x => m>=x[0]), next=ST_LM.find(x => m<x[0]);
+  return {Z, t, h, today:Z[t]||0, wk, tot, m, done, next, streak, kcal:f => Math.round(bodyKg()*9.8*f*h/0.2/4184)}; }
+function stCardHtml(){ const D=stData(), mx=Math.max(10,...D.wk.map(x => x[1])), wkSum=D.wk.reduce((a,x) => a+x[1],0);
+  const last=D.done[D.done.length-1], pct=D.next?Math.round((D.m-(last?last[0]:0))/(D.next[0]-(last?last[0]:0))*100):100;
+  return `<div class="card st-card"><div class="spread"><h2>🪜 계단 오르기 ${tip('엘리베이터 대신 계단으로 오른 층수를 눌러 남겨요. 높이는 층수×층고(기본 3m), 열량은 몸무게×중력×높이를 몸의 효율 20%로 나눠 어림해요. 내려오는 건 세지 않아요. 누적 높이로 남산부터 에베레스트까지 올라가 봐요.')}</h2><span class="small muted">${D.streak>1?`${D.streak}일 연속`:''}</span></div>
+    <div class="st-top"><div><b>${D.today}</b><small>오늘 층</small></div><div><b>${num(Math.round(D.today*D.h))}</b><small>m</small></div><div><b>${D.kcal(D.today)}</b><small>kcal</small></div></div>
+    <div class="row" style="gap:6px;flex-wrap:wrap;margin:8px 0">${[1,3,5,10].map(n => `<button class="chip" data-stadd="${n}">+${n}층</button>`).join('')}${D.today?`<button class="chip ghost" data-stadd="-1" aria-label="1층 빼기">−1</button>`:''}</div>
+    <div class="st-wk">${D.wk.map(([d,v]) => `<span title="${d} ${v}층"><i style="height:${Math.max(v?8:3, v/mx*100)}%" class="${d===D.t?'on':''}"></i><small>${'일월화수목금토'[parseYmd(d).getDay()]}</small></span>`).join('')}</div>
+    <p class="small muted" style="margin:6px 0 0">7일 ${wkSum}층 · 누적 ${num(D.tot)}층 (${num(Math.round(D.m))}m)</p>
+    ${D.next?`<div class="st-goal"><div class="spread small"><span>${last?`${last[2]} ${esc(last[1])} 넘음 → `:''}다음: <b>${esc(D.next[1])}</b></span><span>${num(Math.round(D.next[0]-D.m))}m 남음</span></div><div class="st-bar"><i style="width:${Math.max(2,pct)}%"></i></div></div>`
+      :`<p class="small" style="margin:8px 0 0">🏔️ 에베레스트 높이를 넘었어요! 대단해요.</p>`}
+    <div class="small muted" style="margin-top:6px">층고 <select id="stH" aria-label="층고">${[2.6,2.8,3,3.3,3.6].map(v => `<option value="${v}"${v===D.h?' selected':''}>${v}m</option>`).join('')}</select> (아파트 약 2.8m, 사무실 약 3.3m)</div></div>`; }
+function stRedraw(){ const el=document.querySelector('.st-card'); if(!el) return; const w=document.createElement('div'); w.innerHTML=stCardHtml(); el.replaceWith(w.firstElementChild); }
+document.addEventListener('click', ev => { const b=ev.target.closest('[data-stadd]'); if(!b) return; const Z=LS.get('stairs',{}), t=today(), before=stData();
+  Z[t]=Math.max(0, Math.min(500, (Z[t]||0)+(+b.dataset.stadd))); if(!Z[t]) delete Z[t]; LS.set('stairs', Z);
+  const after=stData(); if(after.done.length>before.done.length){ const l=after.done[after.done.length-1]; toast(`${l[2]} 누적 ${l[1]} 높이를 넘었어요!`); if(typeof gymBadges==='function') try{ gymBadges(); }catch(e){} }
+  else if(before.today<10 && after.today>=10) toast('오늘 10층 달성! 다리가 튼튼해져요 🦵');
+  stRedraw(); });
+document.addEventListener('change', ev => { if(ev.target && ev.target.id==='stH'){ LS.set('stairH', +ev.target.value); stRedraw(); } });
+window.__st={data:stData, html:stCardHtml};
 function snkCardHtml(){ const td=today(), L=snkDay(td), n=L.length, last=L.length?L[L.length-1].t:0, all=LS.get('snk',{}), hr=new Date().getHours();
   const since=last?Math.round((Date.now()-last)/60000):null, st=snkStreak();
   const nudge=n>=SNK_GOAL?'오늘 목표를 채웠어요! 더 움직여도 좋아요.':since!=null&&since>=120&&hr>=9&&hr<22?`마지막 간식이 ${Math.floor(since/60)}시간 전이에요. 1분만 일어나 볼까요?`:n?`오늘 ${n}번 했어요. ${SNK_GOAL-n}번 더 하면 목표예요.`:'오래 앉아 있었다면 1분만 움직여요. 하루 세 번이면 충분해요.';
@@ -3018,6 +3045,7 @@ const GYM_BADGES=[
   {id:'ready7', g:'준', n:'준비된 몸', d:'오늘 준비도 7일 기록하기', ok:() => Object.keys(LS.get('ready',{})).length>=7, p:() => [Math.min(7, Object.keys(LS.get('ready',{})).length), 7]},
   {id:'bal0', g:'⚖', n:'좌우 고른 몸', d:'가동 범위·균형·걸음·자세를 모두 재고 좌우·자세 점검이 깨끗하기', ok:() => ['rom','bsway','gait','posture'].every(k => { const v=LS.get(k,null); return v&&(v.hist?v.hist.length:Object.keys(v).length); }) && !bcFind().length},
   {id:'pq8', g:'부', n:'부위 박사', d:'어느 부위 운동일까? 8문제 모두 맞히기', ok:() => (LS.get('pq',{}).best||0)>=8, p:() => [LS.get('pq',{}).best||0, 8]},
+  {id:'stair262', g:'층', n:'남산 정복', d:'계단으로 누적 262m 오르기', ok:() => stData().m>=262, p:() => [Math.min(262, Math.round(stData().m)), 262]},
   {id:'snk30', g:'간', n:'자주 움직이는 몸', d:'움직임 간식 30번', ok:() => Object.values(LS.get('snk',{})).reduce((a,l) => a+l.length,0)>=30, p:() => [Math.min(30, Object.values(LS.get('snk',{})).reduce((a,l) => a+l.length,0)), 30]},
   {id:'try10', g:'탐', n:'동작 탐험가', d:'서로 다른 동작 10가지 해 보기', ok:() => Object.keys(exFirsts()).length>=10, p:() => [Math.min(10, Object.keys(exFirsts()).length), 10]},
   {id:'tryall', g:'탐', n:'내 기구 정복', d:'지금 기구로 되는 동작 모두 한 번씩 해 보기', ok:() => { const xf=exFirsts(), p=exPool(); return p.length>0 && p.every(e => xf[e.k]); }, p:() => { const xf=exFirsts(), p=exPool(); return [p.filter(e => xf[e.k]).length, p.length]; }},
