@@ -271,6 +271,7 @@ function renderToday(){
     ${snkCardHtml()}
     ${stCardHtml()}
     ${brCardHtml()}
+    ${sgCardHtml(plan, type, tsp)}
     ${toolsHtml()}
     ${chlCardHtml()}
     ${wkgCardHtml()}${streakCardHtml()}
@@ -2128,6 +2129,35 @@ const BR={
   calm:{n:'4-7-8 호흡', ico:'🌙', d:'자기 전·마음 가라앉히기', P:[['들이쉬기',4,1],['참기',7,1],['내쉬기',8,0]]},
   rec:{n:'회복 호흡', ico:'💚', d:'운동 뒤 심박 내리기', P:[['들이쉬기',4,1],['내쉬기',6,0]]}};
 function brWeek(){ const b=LS.get('breath',{days:{}}), d0=addDays(today(),-6); return Object.entries(b.days||{}).filter(([d]) => d>=d0).reduce((a,[,m]) => a+m,0); }
+/* ---------- 운동 음악 템포: 곡 빠르기(BPM)를 손가락으로 두드려 재고 모아 두면 오늘 운동 시간에 맞춰 준비→본 운동→마무리 순서로 곡을 골라 줘요. gym.songs [{id,t,bpm,min}] 60곡 ---------- */
+const SG_PH=[['warm','준비',95,120,.15],['main','본 운동',120,150,.75],['cool','마무리',60,95,.10]];
+let SG_TAPS=[], SG_T=0;
+function sgCat(b){ return b<95?'cool':b<120?'warm':'main'; }
+function sgMix(min, run){ const L=LS.get('songs',[]); if(!L.length) return null; const used=new Set(), out=[];
+  SG_PH.forEach(([k,n,lo,hi,f]) => { let need=Math.max(3, min*f), got=0; const want=run&&k==='main'?[160,185]:[lo,hi];
+    const pool=L.filter(x => !used.has(x.id) && ((x.bpm>=want[0]&&x.bpm<want[1]) || (run&&k==='main'&&x.bpm*2>=want[0]&&x.bpm*2<want[1]))).sort((a,b) => k==='cool'?b.bpm-a.bpm:a.bpm-b.bpm);
+    const ph={k,n,lo:want[0],hi:want[1],need:Math.round(need),list:[]}; for(const x of pool){ if(got>=need) break; used.add(x.id); ph.list.push(x); got+=x.min||3.5; } ph.got=Math.round(got); out.push(ph); });
+  return out; }
+function sgInner(plan, type, tsp){ const L=LS.get('songs',[]), run=(tsp||[]).includes('run'), min=type&&plan?plan.min:run?30:20, M=sgMix(min, run);
+  const bpm=SG_TAPS.length>=4?Math.round(60000/sgMed()):0;
+  return `<div class="spread"><h2>🎵 운동 음악 템포 ${tip('곡을 틀고 박자에 맞춰 "두드리기"를 8번쯤 누르면 BPM을 재요. 준비 운동은 95~120, 근력·본 운동은 120~150, 마무리는 95 아래가 잘 맞아요. 러닝 날은 1분 걸음 수(160~185)에 맞는 곡이나 그 절반 빠르기 곡을 골라요. 곡 목록은 이 기기에만 저장돼요.')}</h2><span class="small muted">${L.length}곡</span></div>
+    <div class="sg-tap"><button class="btn" data-sgtap>👆 두드리기</button><div class="sg-bpm"><b>${bpm||'—'}</b><small>${SG_TAPS.length?`${SG_TAPS.length}번 누름`:'BPM'}</small></div></div>
+    <div class="row" style="gap:6px;margin-top:8px"><input type="text" id="sgT" maxlength="30" placeholder="곡 이름" style="flex:1;min-width:0" aria-label="곡 이름"><input type="number" id="sgB" min="50" max="220" placeholder="BPM" value="${bpm||''}" style="width:70px" aria-label="BPM"><input type="number" id="sgM" min="1" max="15" step="0.5" placeholder="분" value="3.5" style="width:58px" aria-label="길이(분)"><button class="btn sm" data-sgadd>담기</button></div>
+    ${M?`<div class="sg-mix"><div class="small" style="margin:10px 0 4px"><b>오늘 ${min}분 ${run&&!(type&&plan)?'러닝':'운동'} 순서</b></div>${M.map(p => `<div class="sg-ph sg-${p.k}"><div class="spread small"><b>${p.n}</b><span class="muted">${p.lo}~${p.hi} BPM · ${p.got}/${p.need}분</span></div>${p.list.length?p.list.map(x => `<div class="sg-it"><span>${esc(x.t)}</span><small>${x.bpm} BPM · ${x.min}분</small><i data-sgdel="${x.id}" role="button" aria-label="${esc(x.t)} 빼기">✕</i></div>`).join(''):`<div class="small muted" style="padding:4px 0">맞는 곡이 없어요. <a href="https://www.youtube.com/results?search_query=${encodeURIComponent(`운동 음악 ${Math.round((p.lo+p.hi)/2)} BPM`)}" target="_blank" rel="noopener">${Math.round((p.lo+p.hi)/2)} BPM 곡 찾아보기</a></div>`}</div>`).join('')}</div>`
+      :'<p class="small muted" style="margin:8px 0 0">좋아하는 운동 곡의 빠르기를 재서 담아 두면, 오늘 운동 시간에 맞춰 순서를 짜 드려요.</p>'}
+    ${L.length?`<details class="sg-all"><summary class="small">담은 곡 모두 보기</summary>${L.slice().sort((a,b) => a.bpm-b.bpm).map(x => `<div class="sg-it"><span>${esc(x.t)}</span><small>${x.bpm} BPM · ${({warm:'준비',main:'본 운동',cool:'마무리'})[sgCat(x.bpm)]}</small><i data-sgdel="${x.id}" role="button" aria-label="${esc(x.t)} 빼기">✕</i></div>`).join('')}</details>`:''}`; }
+function sgMed(){ const d=SG_TAPS.slice(1).map((t,i) => t-SG_TAPS[i]).sort((a,b) => a-b); return d[Math.floor(d.length/2)]||500; }
+let SG_ARGS=null;
+function sgCardHtml(plan, type, tsp){ SG_ARGS=[plan,type,tsp]; return `<div class="card sg-card" id="sgCard">${sgInner(plan,type,tsp)}</div>`; }
+function sgRedraw(keep){ const el=document.getElementById('sgCard'); if(!el||!SG_ARGS) return; const v={t:($('#sgT')||{}).value, m:($('#sgM')||{}).value}; el.innerHTML=sgInner(...SG_ARGS); if(keep){ if(v.t) $('#sgT').value=v.t; if(v.m) $('#sgM').value=v.m; } }
+document.addEventListener('click', ev => { const tp=ev.target.closest('[data-sgtap]'), ad=ev.target.closest('[data-sgadd]'), dl=ev.target.closest('[data-sgdel]'); if(!tp && !ad && !dl) return;
+  if(tp){ const now=performance.now(); if(now-SG_T>2000) SG_TAPS=[]; SG_T=now; SG_TAPS.push(now); if(SG_TAPS.length>16) SG_TAPS.shift(); if(navigator.vibrate) try{ navigator.vibrate(10); }catch(e){}
+    const b=document.querySelector('.sg-bpm'); if(b){ const bpm=SG_TAPS.length>=4?Math.round(60000/sgMed()):0; b.innerHTML=`<b>${bpm||'—'}</b><small>${SG_TAPS.length}번 누름</small>`; if(bpm){ const i=document.getElementById('sgB'); if(i) i.value=bpm; } } return; }
+  const L=LS.get('songs',[]);
+  if(ad){ const t=($('#sgT').value||'').trim().slice(0,30), bpm=Math.round(+$('#sgB').value||0), min=Math.min(15, Math.max(1, +$('#sgM').value||3.5)); if(!t){ toast('곡 이름을 적어 주세요'); return; } if(bpm<50||bpm>220){ toast('BPM을 재거나 50~220 사이로 적어 주세요'); return; }
+    if(L.length>=60){ toast('곡은 60개까지 담을 수 있어요'); return; } const ex=L.find(x => x.t===t); if(ex){ ex.bpm=bpm; ex.min=min; } else L.push({id:'s'+Date.now().toString(36), t, bpm, min}); LS.set('songs', L); SG_TAPS=[]; toast(`"${t}" ${bpm} BPM · ${({warm:'준비',main:'본 운동',cool:'마무리'})[sgCat(bpm)]}에 담았어요`); sgRedraw(false); return; }
+  if(dl){ LS.set('songs', L.filter(x => x.id!==dl.dataset.sgdel)); sgRedraw(true); } });
+window.__sg={mix:sgMix, cat:sgCat};
 function brCardHtml(){ const b=LS.get('breath',{n:{},days:{}}), wk=brWeek(), cnt=b.n||{};
   return `<div class="card br-card"><h2>호흡 코치 ${tip('원이 커질 때 코로 들이쉬고, 작아질 때 입으로 천천히 내쉬어요. 박스 호흡은 운동 전 긴장을 풀 때, 4-7-8은 잠들기 전, 회복 호흡은 내쉬는 숨을 길게 해서 운동 뒤 심박을 빨리 내릴 때 좋아요. 어지러우면 바로 멈추고 평소처럼 숨쉬어요.')}</h2>
     <p class="sub" style="margin:-4px 0 10px">${wk?`이번 주 ${Math.round(wk*10)/10}분 숨 골랐어요`:'2~6분이면 충분해요'}</p>
