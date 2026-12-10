@@ -574,6 +574,8 @@ h3{font-size:17px;margin:30px 4px 12px}
       {g:'string-echo', t:'작은북 10번 치기', m:st('stringecho.v1', 'snareHits'), n:10},
       {g:'ink-garden', t:'조여 오는 올가미에서 3번 빠져나가기', m:st('inkgarden.v2', 'lassoDodge'), n:3},
       {g:'metronome', t:'씨앗 음표 2개를 완벽으로 심기', m:st('metrorun.v1', 'seedNotes'), n:2},
+      {g:'workshop', t:'착암기로 벽 5칸 뚫기', m:st('workshop.v1', 'brkWalls'), n:5},
+      {g:'one-stroke', t:'같은 세계 방 5개 잇달아 정리하기(한 세계 집중)', m:st('onestroke.v1', 'focusRuns'), n:1},
       {g:'one-stroke', t:'이틀 넘게 안 들른 방 다시 정리하기', m:st('onestroke.v1', 'revisits'), n:1},
       {g:'string-echo', t:'템포 지휘봉 요정 1마리 쓰러뜨리기', m:st('stringecho.v1', 'conductors'), n:1},
       {g:'one-stroke', t:'오늘의 행운 물건 12개 치우기', m:st('onestroke.v1', 'luckyDays'), n:1},
@@ -857,6 +859,8 @@ h3{font-size:17px;margin:30px 4px 12px}
       {g:'string-echo', t:'작은북 4개 터뜨리기', m:st('stringecho.v1', 'snares'), n:4},
       {g:'ink-garden', t:'올가미 얼룩 8마리 지우기', m:st('inkgarden.v2', 'lassos'), n:8},
       {g:'metronome', t:'씨앗을 키워 꽃 3번 피우기', m:st('metrorun.v1', 'seedBlooms'), n:3},
+      {g:'workshop', t:'착암기로 적 6번 때리기', m:st('workshop.v1', 'brkHits'), n:6},
+      {g:'one-stroke', t:'한 세계 집중 3번 해내기', m:st('onestroke.v1', 'focusRuns'), n:3},
       {g:'one-stroke', t:'다시 반짝 5번 하기', m:st('onestroke.v1', 'revisits'), n:5},
       {g:'string-echo', t:'템포 지휘봉 요정 5마리 쓰러뜨리기', m:st('stringecho.v1', 'conductors'), n:5},
       {g:'one-stroke', t:'오늘의 행운 물건을 서로 다른 3일 채우기', m:st('onestroke.v1', 'luckyDays'), n:3},
@@ -1025,6 +1029,8 @@ h3{font-size:17px;margin:30px 4px 12px}
   (function(){
     const box = document.getElementById('news'); if(!box) return;
     const NEWS = [
+      {id:395, g:'workshop', ic:'🛠️', t:'새 이벤트: 착암기', d:'주우면 걸어온 방향으로 벽을 7칸까지 곧게 뚫어 지름길을 내고, 그 줄에 선 적에게 쾅 피해'},
+      {id:394, g:'one-stroke', ic:'🎯', t:'새 기록: 한 세계 집중', d:'다른 세계로 넘어가지 않고 같은 세계 방 5개를 잇달아 정리하면 힌트 +1. 방 고르기 카드에 진행이 보여요'},
       {id:393, g:'metronome', ic:'🌱', t:'새 음표: 씨앗 음표', d:'완벽으로 누르면 씨앗을 심어요. 그 뒤 완벽 10번을 이으면 꽃이 피며 +2,000, 그 전에 흔들리면 시들어요'},
       {id:392, g:'ink-garden', ic:'🪢', t:'새 적: 올가미 얼룩', d:'내 둘레에 점선 원을 그린 뒤 밧줄 고리를 조여 와요. 점선일 때 걸어 나가거나 대시로 고리를 뚫어요'},
       {id:391, g:'string-echo', ic:'🥁', t:'새 장치: 작은북', d:'활이나 공명으로 칠 때마다 조각 +1, 다섯 번째에 퍽 터지며 +4 더. 2.5초 안에 터뜨리면 드럼 롤'},
