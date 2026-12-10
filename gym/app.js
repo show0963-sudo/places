@@ -1429,8 +1429,25 @@ function recoveryCardHtml(plan){ const f=recovery(), any=Object.values(f).some(v
     : `모든 부위가 괜찮아요. ${fresh.length?`특히 ${josa(fresh.slice(0,3).map(g => D.GROUPS[g]).join('·'),'이','가')} 개운해요.`:''}`;
   return `<div class="card rec-card"><h2>부위별 회복 ${tip('최근 4일 동안 마친 세트를 부위마다 더했어요. 어제 한 세트는 오늘의 65%, 사흘 전은 15%만 셉니다. 빨강은 쉬어 가요, 주황은 회복 중, 초록은 개운해요.')}</h2>
     <div class="rec-wrap"><figure>${recBody(f,false)}<figcaption>앞</figcaption></figure><figure>${recBody(f,true)}<figcaption>뒤</figcaption></figure>
-      <ul class="rec-list">${REC_G.map(g => `<li><i style="background:${recColor(f[g])};opacity:${(.35+f[g]*.65).toFixed(2)}"></i>${D.GROUPS[g]}<b>${f[g]>=.6?'쉬어 가요':f[g]>=.25?'회복 중':'개운해요'}</b></li>`).join('')}</ul></div>
-    <p class="small rec-msg">${esc(msg)}</p></div>`; }
+      <ul class="rec-list">${REC_G.map(g => `<li data-rg="${g}" role="button" tabindex="0" aria-label="${D.GROUPS[g]} 운동 고르기"><i style="background:${recColor(f[g])};opacity:${(.35+f[g]*.65).toFixed(2)}"></i>${D.GROUPS[g]}<b>${f[g]>=.6?'쉬어 가요':f[g]>=.25?'회복 중':'개운해요'}</b></li>`).join('')}</ul></div>
+    <p class="small rec-msg">${esc(msg)}</p><p class="small muted rec-hint">부위를 누르면 그 부위 짧은 운동을 바로 시작할 수 있어요.</p></div>`; }
+/* 회복 지도에서 부위를 누르면: 내 기구로 되는 그 부위 동작 3개를 골라 짧은 운동으로 시작 */
+function partMoves(g){ const P={chest:['push'], back:['pull','hinge'], legs:['squat','lunge'], glute:['hinge','squat','lunge']};
+  return D.EX.filter(e => e.t<=settings.tier && e.u!=='min' && e.p!=='mob' && e.g!=='mobility' && e.g!=='cardio' && (e.g===g || (g==='glute' && e.g==='legs' && ['hinge','lunge'].includes(e.p)) || (g==='legs' && e.g==='glute')))
+    .map(e => ({e, sc:(DEMO.has(e.k)?3:0)+(CAM.has(e.k)?2:0)+(e.w?1.5:0)+((P[g]||[]).includes(e.p)?1:0)+(bestE1(e.k)||bestReps(e.k)?1.2:0)})).sort((a,b) => b.sc-a.sc).map(x => x.e); }
+function openPartSheet(g){ if(S.session) return toast('지금 하는 운동을 먼저 마쳐요'); const f=recovery(), v=f[g]||0, list=partMoves(g); if(!list.length) return toast('지금 기구로 할 수 있는 동작이 없어요');
+  const pick=new Set(); const ps=new Set(); for(const e of list){ if(pick.size>=3) break; if(ps.has(e.p) && list.filter(x => !ps.has(x.p)).length) continue; pick.add(e.k); ps.add(e.p); } for(const e of list){ if(pick.size>=3) break; pick.add(e.k); }
+  const warn=v>=.6?`<p class="small" style="color:var(--danger)">${D.GROUPS[g]}에 아직 피로가 많이 남아 있어요. 오늘은 가볍게 하거나 다른 부위를 추천해요.</p>`:v>=.25?`<p class="small muted">${josa(D.GROUPS[g],'은','는')} 회복 중이에요. 무게를 조금 낮춰도 좋아요.</p>`:`<p class="small muted">${josa(D.GROUPS[g],'이','가')} 개운해요. 마음껏 해 봐요.</p>`;
+  const draw = sh => { $('#ptList',sh).innerHTML=list.slice(0,10).map(e => { const r=rx(e), on=pick.has(e.k); return `<button class="pt-mv ${on?'on':''}" data-ptk="${e.k}" aria-pressed="${on}"><span class="grow"><b>${esc(e.n)}</b><small>${D.TIERS[e.t].short} · ${r.sets}세트 × ${r.target}${r.unit}${DEMO.has(e.k)?' · 3D 시범':''}${CAM.has(e.k)?' · 카메라':''}</small></span><i>${on?'✓':'+'}</i></button>`; }).join('');
+    const n=pick.size, min=Math.round([...pick].reduce((a,k) => a+exMin(EXK[k], rx(EXK[k])), 0)); $('#ptSum',sh).textContent=n?`${n}동작 · 약 ${min}분`:'동작을 골라요'; $('#ptGo',sh).disabled=!n; $('#ptGo2',sh).disabled=!n;
+    $$('[data-ptk]',sh).forEach(b => b.onclick = () => { const k=b.dataset.ptk; if(pick.has(k)) pick.delete(k); else if(pick.size<5) pick.add(k); else toast('5개까지 골라요'); draw(sh); }); };
+  openSheet(`<h2>${D.GROUPS[g]} 짧은 운동</h2>${warn}<div class="pt-list" id="ptList"></div><p class="small muted" id="ptSum"></p>
+    <div class="foot"><button class="btn" id="ptGo2">직접 체크하며</button><button class="btn primary" id="ptGo">${ico('play')}자세 도우미로 시작</button></div>`, sh => {
+    draw(sh); const plan = () => ({type:'custom', name:`${D.GROUPS[g]} 짧은 운동`, items:[...pick].map(k => ({k}))});
+    $('#ptGo',sh).onclick = () => { closeSheet(); LS.set('part', LS.get('part',0)+1); startGuided(plan()); };
+    $('#ptGo2',sh).onclick = () => { closeSheet(); LS.set('part', LS.get('part',0)+1); startSession(plan()); }; }); }
+document.addEventListener('click', ev => { const t=ev.target.closest('.rec-card [data-g], .rec-card [data-rg]'); if(!t) return; openPartSheet(t.dataset.g||t.dataset.rg); });
+document.addEventListener('keydown', ev => { if(ev.key!=='Enter') return; const t=ev.target.closest && ev.target.closest('.rec-card [data-rg]'); if(t) openPartSheet(t.dataset.rg); });
 
 /* ---------- 근력 수준: 몸무게 대비 추정 1RM(바벨)·한 세트 최고 횟수(맨몸)를 흔히 쓰는 대략적 기준 5단계와 비교 ---------- */
 const LV_N=['입문','초급','중급','상급','최상급'];

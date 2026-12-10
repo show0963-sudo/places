@@ -730,3 +730,13 @@ body.fw-open #nook-rail,body.fw-open #nook-handle,body.fw-open #nook-scrim{displ
 @keyframes prIn{to{transform:translate(-50%,-50%) scale(1)}}
 @keyframes prBit{to{transform:rotate(var(--a)) translateY(calc(-1*var(--d)));opacity:0}}
 @media (prefers-reduced-motion:reduce){.pr-burst{animation:none;transform:translate(-50%,-50%)}.pr-burst i{display:none}}
+
+/* 회복 지도 → 부위 운동 */
+.rec-card [data-g],.rec-card [data-rg]{cursor:pointer}
+.rec-card [data-rg]:hover{background:var(--line-soft);border-radius:8px}
+.rec-hint{margin-top:4px}
+.pt-list{display:flex;flex-direction:column;gap:6px;margin:8px 0}
+.pt-mv{display:flex;align-items:center;gap:10px;padding:10px 12px;border-radius:14px;border:1px solid var(--line-1,rgba(127,127,127,.2));background:var(--line-soft);color:inherit;font:inherit;text-align:left;cursor:pointer}
+.pt-mv .grow{flex:1;display:flex;flex-direction:column;gap:2px}.pt-mv small{font-size:12px;color:var(--txt-3)}
+.pt-mv i{font-style:normal;font-weight:800;width:26px;height:26px;border-radius:50%;display:grid;place-items:center;background:var(--bg-s3)}
+.pt-mv.on{border-color:var(--accent,#007AFF)}.pt-mv.on i{background:var(--accent,#007AFF);color:#fff}
