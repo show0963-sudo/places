@@ -644,6 +644,24 @@ body:not(.inst-piano) .fx-piano{display:none}body:not(.inst-fret) .fx-fret{displ
 .cn-it{padding:9px 11px;border-radius:14px;background:var(--line);margin-top:6px}.cn-it .top{display:flex;gap:8px;align-items:center}.cn-it .dd{font-size:12px;font-weight:700;padding:2px 8px;border-radius:999px;background:rgba(0,122,255,.2);white-space:nowrap}.cn-it .dd.soon{background:rgba(255,149,0,.28)}.cn-it .nm{font-weight:600;flex:1;min-width:0}
 .cn-it .meta{font-size:12px;opacity:.7;margin-top:2px}.cn-it .acts{display:flex;gap:6px;flex-wrap:wrap;margin-top:6px}.cn-it .acts button,.cn-it .acts a{font-size:12px;padding:3px 10px;border-radius:999px;background:rgba(127,127,127,.18);border:0;color:inherit;text-decoration:none;cursor:pointer}
 .cn-star{display:inline-flex;gap:2px}.cn-star button{background:none!important;border:0!important;box-shadow:none!important;width:auto!important;height:auto!important;min-width:0!important;min-height:0!important;border-radius:0!important;padding:0 2px!important;font-size:20px!important;line-height:1;color:#FFCC00;opacity:.3}.cn-star button.on{opacity:1}.cn-it input.cn-memo{width:100%;box-sizing:border-box;margin-top:6px;font-size:13px;border-radius:10px}.cn-it.ask{outline:1.5px solid rgba(255,149,0,.6)}
+.mix-bar{display:flex;height:14px;border-radius:8px;overflow:hidden;margin:8px 0 4px;background:var(--line)}.mix-bar i{display:block;height:100%}.mix-lg{display:flex;flex-wrap:wrap;gap:4px 12px;font-size:12px;opacity:.85}.mix-lg span::before{content:'';display:inline-block;width:9px;height:9px;border-radius:3px;margin-right:4px;background:var(--c)}
+.mix-row{display:grid;grid-template-columns:1fr auto;gap:2px 8px;padding:8px 10px;border-radius:12px;background:var(--line);margin-top:6px;font-size:13px}.mix-row .nm{font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.mix-row .tg{font-size:11px;font-weight:700;padding:2px 8px;border-radius:999px;align-self:center}.mix-row .sm{grid-column:1/-1;font-size:11.5px;opacity:.7}.mix-row .mb{grid-column:1/-1;display:flex;height:6px;border-radius:4px;overflow:hidden;background:rgba(127,127,127,.2)}.mix-row .mb i{display:block;height:100%}
+.sz-in{flex-wrap:wrap;gap:6px}.sz-in select,.sz-in input{width:auto!important;flex:1;min-width:84px}
+.sz-res{display:flex;align-items:center;gap:14px;padding:12px;border-radius:14px;background:rgba(10,132,255,.14);margin-top:10px}.sz-res b{font-size:26px;white-space:nowrap}.sz-res small{display:block;font-size:12px;opacity:.75}
+.sz-scale{display:flex;gap:3px;margin-top:10px}.sz-scale span{flex:1;text-align:center;font-size:11px;padding:6px 0;border-radius:8px;background:var(--line);opacity:.6}.sz-scale span.on{background:#0A84FF;color:#fff;opacity:1;font-weight:700}
+.sz-log{margin-top:10px;font-size:13px}.sz-log div{display:flex;gap:8px;padding:4px 0;border-bottom:1px solid var(--line)}.sz-log div span:first-child{opacity:.65;min-width:74px}.sz-log button{margin-left:auto;font-size:12px}
+.tape-in{flex-wrap:wrap;gap:6px;align-items:center}.tape-in select{width:auto!important}
+.tape-svg{width:100%;height:auto;margin-top:10px;display:block}.tape-tb{width:100%;border-collapse:collapse;font-size:13px;margin-top:8px}.tape-tb td{padding:5px 4px;border-bottom:1px solid var(--line)}.tape-tb td:last-child{text-align:right;font-variant-numeric:tabular-nums}.tape-tb .dot{display:inline-block;width:10px;height:10px;border-radius:3px;margin-right:6px;vertical-align:-1px}
+.wkr-bars{display:flex;gap:6px;align-items:flex-end;height:86px;margin-top:10px}.wkr-bars>div{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;height:100%;gap:3px;font-size:11px}.wkr-bars i{display:block;width:70%;border-radius:6px 6px 2px 2px;background:rgba(10,132,255,.45);position:relative}.wkr-bars .td i{background:#0A84FF}.wkr-bars u{position:absolute;left:-15%;right:-15%;border-top:2px dashed rgba(255,255,255,.35);text-decoration:none}.wkr-bars small{opacity:.65}.wkr-bars b{font-size:10px;font-weight:600;opacity:.8}
+.wkr-st{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin-top:10px;text-align:center}.wkr-st div{padding:8px 4px;border-radius:12px;background:var(--line)}.wkr-st b{display:block;font-size:18px}.wkr-st small{font-size:11px;opacity:.7}.wkr-st em{display:block;font-style:normal;font-size:11px;margin-top:2px}.wkr-st em.up{color:#30D158}.wkr-st em.dn{color:#FF9F0A}
+.wkr-li{font-size:13px;margin-top:8px}.wkr-li div{display:flex;gap:8px;padding:5px 0;border-bottom:1px solid var(--line)}.wkr-li div span:first-child{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.wkr-li .up{color:#30D158;font-weight:700}
+.hk-form{display:grid;gap:8px}.hk-form label{display:grid;grid-template-columns:52px 1fr;gap:4px 8px;align-items:center;font-size:13px}.hk-form label input{grid-column:2}.hk-form select,.hk-form input{min-width:0;width:100%}
+.hk-plan{display:flex;flex-wrap:wrap;align-items:center;gap:6px;padding:10px 12px;border-radius:14px;background:rgba(0,122,255,.12);font-size:14px}.hk-plan b{color:#0A84FF}.hk-plan small{opacity:.7}.hk-plan button{margin-left:auto;font-size:12px;padding:4px 10px}
+.hk-today{margin:8px 0 6px;font-size:13px;font-weight:600;opacity:.85}.hk-today.ok{color:#30D158;opacity:1}
+.hk-dots{display:grid;grid-template-columns:repeat(28,1fr);gap:3px}.hk-dots i{aspect-ratio:1;border-radius:4px;background:rgba(128,128,128,.25)}.hk-dots i.ok{background:#30D158}.hk-dots i.no{background:rgba(255,69,58,.45)}.hk-dots i.td{outline:2px dashed rgba(128,128,128,.6);outline-offset:-2px;background:none}.hk-dots i.pre{background:none;border:1px dashed rgba(128,128,128,.25)}
+.hk-tip{font-size:12.5px;margin:8px 0 0;padding:8px 10px;border-radius:10px;background:rgba(255,159,10,.14)}
+.hk-ob{margin-top:10px;font-size:13px}.hk-ob summary{cursor:pointer;font-weight:600}.hk-or{display:flex;align-items:center;gap:6px;margin:6px 0;padding:6px 8px;border-radius:10px;background:rgba(128,128,128,.12)}.hk-or b{opacity:.6}.hk-or span{min-width:0}.hk-or button{margin-left:auto;padding:2px 8px;font-size:12px}
+.hk-sug{display:flex;flex-wrap:wrap;gap:6px;margin:6px 0}.hk-sug button{font-size:12px;padding:4px 10px}.hk-oin{gap:6px;flex-wrap:nowrap}.hk-oin input{min-width:0;flex:1}
 .im-bar{display:flex;height:12px;border-radius:6px;overflow:hidden;background:rgba(120,120,128,.15);margin-top:10px}.im-bar i{display:block;height:100%}.im-bar .ct{background:#34C759}.im-bar .sc{background:#0A84FF}.im-bar .out{background:#FF9500}
 .iv-ans button.ok{background:rgba(52,199,89,.22)!important}.iv-ans button.no{background:rgba(255,59,48,.2)!important}
 .rhy-play{margin:4px 0 10px;padding:14px;border:1px solid var(--line);border-radius:16px;background:var(--bg)}
@@ -1049,6 +1067,12 @@ body:not(.inst-piano) .fx-piano{display:none}body:not(.inst-fret) .fx-fret{displ
     <div id="humChart"></div>
     <div id="humOut"></div>
   </div>
+  <div class="card" style="margin-top:12px" id="szCard">
+    <div class="card-head"><h2>악기 크기 찾기</h2><span class="hint" id="szSum"></span></div>
+    <p class="hint" data-help="바이올린·비올라는 팔을 옆으로 쭉 펴고 목(목 옆 왼쪽 턱 아래)부터 손바닥 가운데까지 길이로, 첼로·기타는 키로 크기를 어림해요. 손가락이 짧거나 손이 작으면 한 단계 작은 크기가 편할 수 있어요. 아이는 6개월~1년마다 다시 재 보고, 악기점에서 직접 들어 보고 고르는 게 가장 정확해요.">팔 길이나 키로 맞는 악기 크기를 어림하고, 아이가 자라는 기록도 남겨요.</p>
+    <div class="row sz-in"><select id="szInst" aria-label="악기"><option value="violin">바이올린</option><option value="viola">비올라</option><option value="cello">첼로</option><option value="guitar">기타</option></select><input type="number" id="szV" min="40" max="210" step="0.5" inputmode="decimal" placeholder="팔 길이 cm" aria-label="길이(cm)"><input type="text" id="szWho" maxlength="10" placeholder="누구(선택)" aria-label="누구" style="width:90px"><button id="szGo" class="primary">찾기</button></div>
+    <div id="szOut"></div>
+  </div>
   <div class="card" style="margin-top:12px" id="oscCard">
     <div class="card-head"><h2>줄 풀림 점검</h2><span class="hint" id="oscSum"></span></div>
     <p class="hint" data-help="조율하기 전에 개방현을 한 줄씩 길게 그어 주면, 지난번 연습 뒤로 줄마다 몇 센트 풀렸는지 재서 기록해요. 자주 낮아지는 줄은 새 줄이 늘어나는 중이거나 줄감개·미세 조율기가 미끄러지는 것일 수 있어요. 재기만 하고 조율은 위 조율기로 해요.">조율 전에 개방현을 한 줄씩 그어서 얼마나 풀렸는지 기록해요.</p>
@@ -1284,6 +1308,13 @@ body:not(.inst-piano) .fx-piano{display:none}body:not(.inst-fret) .fx-fret{displ
     <div class="row"><select id="fgKey" aria-label="음계"></select><button id="fgPlay">▶ 음계 듣기</button><button id="fgGo" class="ghost">음정 점검하러 가기</button></div>
     <svg class="fb-svg" id="fgSvg" viewBox="0 0 320 150" aria-label="음계 운지표"></svg>
     <div class="hint" id="fgTip" style="text-align:center;min-height:18px"></div>
+  </div>
+  <div class="card" style="margin-top:12px" id="tapeCard">
+    <div class="card-head"><h2>지판 테이프 위치</h2><span class="hint" id="tapeSum"></span></div>
+    <p class="hint" data-help="처음 배울 때 손가락 자리에 얇은 테이프를 붙이면 음정을 잡기 쉬워요. 줄 길이(너트에서 브리지까지 줄이 떠 있는 길이)로 반음마다 거리를 계산해요(평균율). 너트의 지판 쪽 끝에서 재고, 붙인 뒤에는 조율기로 한 번 확인해요. 악기마다 조금씩 다르니 어림값이에요.">처음 배울 때 손가락 자리에 붙일 테이프 위치를 계산해요.</p>
+    <div class="row tape-in"><select id="tapeInst" aria-label="악기"><option value="violin">바이올린</option><option value="viola">비올라</option><option value="cello">첼로</option></select><select id="tapeSz" aria-label="크기"></select><input type="number" id="tapeL" min="150" max="800" step="1" aria-label="줄 길이(mm)" style="width:86px"><span class="hint" style="font-size:12px">mm</span></div>
+    <div class="seg" id="tapeSet" style="margin-top:8px"><button data-tps="maj" class="on">기본(1·2·3·4)</button><button data-tps="both">낮은 2 더하기</button><button data-tps="all">반음 모두</button></div>
+    <div id="tapeOut"></div>
   </div>
   <div class="card" style="margin-top:12px" id="sclCard">
     <h2>음계 음정 점검</h2>
@@ -1625,6 +1656,9 @@ body:not(.inst-piano) .fx-piano{display:none}body:not(.inst-fret) .fx-fret{displ
       <div class="cal-day" id="calDay"></div>
     </div>
   </div>
+  <div class="card wkr-card" id="wkrCard" style="margin-top:12px"><div class="card-head"><h2>이번 주 돌아보기</h2><span class="hint" id="wkrSum"></span></div>
+    <p class="hint" data-help="월요일부터 오늘까지 연습 시간(분)을 요일별로 보여 주고, 지난주 같은 요일까지와 견줘요. 이번 주에 최고 점수를 새로 낸 곡, 가장 오래 친 곡도 모아요. 이미지로 저장해 레슨 선생님이나 친구에게 보여 줄 수 있어요.">월요일부터 오늘까지 한 연습을 한눈에 봐요.</p>
+    <div id="wkrBody"></div></div>
   <div class="card mo-card" id="moCard" style="margin-top:12px"></div>
   <div class="card lsn-card" id="lsnCard" style="margin-top:12px"><div class="card-head"><h2>레슨 준비</h2><span class="hint" id="lsnSum"></span></div>
     <p class="hint" data-help="지난 레슨 다음 날부터 오늘까지 연습한 날·시간, 곡마다 채점 점수가 얼마나 올랐는지, 아직 못 고친 곡 메모, 연습 일지를 한 장으로 모아요. 레슨 가기 전에 복사해서 선생님께 보내거나 이미지로 저장해 보여 드리세요. 레슨을 받은 날 '오늘 레슨 받았어요'를 누르면 그날부터 다시 모아요.">지난 레슨 뒤 연습을 한 장으로 모아 선생님께 보여 드려요.</p>
@@ -1645,6 +1679,10 @@ body:not(.inst-piano) .fx-piano{display:none}body:not(.inst-fret) .fx-fret{displ
     <div class="cn-in"><input type="date" id="cnD" aria-label="날짜"><input type="time" id="cnTm" aria-label="시작 시각(선택)"><input type="text" id="cnT" maxlength="40" placeholder="공연 이름(예: 신년 음악회)" aria-label="공연 이름"><input type="text" id="cnW" maxlength="30" placeholder="연주자(선택)" aria-label="연주자"><input type="text" id="cnP" maxlength="30" placeholder="장소(선택)" aria-label="장소"><input type="text" id="cnG" maxlength="120" placeholder="곡, 쉼표로 나눠서(선택)" aria-label="프로그램 곡"><button id="cnAdd">추가</button></div>
     <div id="cnBody"></div>
   </div>
+  <div class="card hk-card" id="hkCard" style="margin-top:12px"><div class="card-head"><h2>연습 습관 만들기</h2><span class="hint" id="hkSum"></span></div>
+    <p class="hint" data-help="'언제 → 무엇을'을 미리 정해 두면(예: 저녁 먹은 뒤 → 악기 꺼내 롱톤 2분) 마음먹지 않아도 연습이 시작돼요. 최소 시간만 채우면 성공이라 피곤한 날도 이어 갈 수 있어요. 연습 시간은 연습 기록에서 자동으로 세요. 막히는 이유와 대책도 적어 두면 좋아요.">'언제 → 무엇을'을 정해 두고 아주 작게 시작해요.</p>
+    <div id="hkBody"></div>
+  </div>
   <div class="card cost-card" id="costCard" style="margin-top:12px"><div class="card-head"><h2>취미 지출</h2><span class="hint" id="costSum"></span></div>
     <p class="hint" data-help="레슨비·현·송진·악보·수리처럼 악기에 쓴 돈을 적으면 달마다 합계와 갈래별 비율, 연습 1시간에 든 돈을 보여 줘요. 이 기기에만 저장돼요.">레슨비·현·악보처럼 악기에 쓴 돈을 적어 둬요.</p>
     <div class="row cost-in"><select id="costC" aria-label="갈래"><option value="lesson">레슨비</option><option value="parts">현·소모품</option><option value="score">악보·책</option><option value="repair">수리·관리</option><option value="gear">악기·장비</option><option value="event">공연·대회</option><option value="etc">기타</option></select><input type="number" id="costA" min="0" step="1000" inputmode="numeric" placeholder="금액(원)" aria-label="금액"><input type="text" id="costM" maxlength="30" placeholder="메모(선택)" aria-label="메모"><input type="date" id="costD" aria-label="날짜"><button id="costAdd" class="primary">적기</button></div>
@@ -1656,6 +1694,9 @@ body:not(.inst-piano) .fx-piano{display:none}body:not(.inst-fret) .fx-fret{displ
   <div class="card" id="adCard" style="margin-top:12px" hidden></div>
   <div class="card lf-card" id="lfCard" style="margin-top:12px"></div>
   <div class="card tod-card" id="todCard" style="margin-top:12px" hidden></div>
+  <div class="card mix-card" id="mixCard" style="margin-top:12px" hidden><div class="card-head"><h2>연습 방식 균형</h2><span class="hint" id="mixSum"></span></div>
+    <p class="hint" data-help="최근 14일 채점 판을 '구간 연습'(곡 일부), '통연주'(첫 마디부터 마지막 마디까지), '음 기다리기'로 나눠요. 흔히 구간 연습 60~80%, 통연주 10~30%, 느린 템포(원템포의 90% 미만) 20% 이상이 효율이 좋다고 해요. 곡 길이는 지금까지 친 가장 뒤 마디로 어림해요.">어떤 방식으로 연습했는지 비율을 보고 한 가지씩 바꿔 봐요.</p>
+    <div id="mixBody"></div></div>
   <div class="card yr-card" id="yrCard" style="margin-top:12px"></div>
   <div class="card" style="margin-top:12px"><h2>배지</h2><div id="nbBody"></div></div>
   <div class="card" style="margin-top:12px">
@@ -3218,6 +3259,30 @@ function moStats(y,m,upto){const nd=Math.min(upto||99,new Date(y,m+1,0).getDate(
 function moGrowth(st){const by={};for(const t of st.tk){const o=by[t.pid]||(by[t.pid]={pid:t.pid,name:t.pname||'곡',n:0,best:0});o.n++;o.best=Math.max(o.best,t.score)}
   for(const t of takes)if(t.t<st.t0&&by[t.pid])by[t.pid].before=Math.max(by[t.pid].before||0,t.score);
   return Object.values(by).map(o=>({...o,up:o.before!=null?o.best-o.before:null})).filter(o=>o.up==null||o.up>0).sort((a,b)=>(b.up??-1)-(a.up??-1)||b.best-a.best).slice(0,4)}
+/* ---------- 이번 주 돌아보기: 월~오늘 practiceLog 분 막대(지난주 같은 요일 점선), 지난주 같은 요일까지와 비교, 이번 주 새 최고 점수 곡(그 전 최고 대비), 오래 친 곡(takes secs), NookShare 이미지·글 복사 ---------- */
+function wkrData(){const now=new Date(),d0=new Date(now);d0.setHours(0,0,0,0);d0.setDate(d0.getDate()-((d0.getDay()+6)%7));const td=(now.getDay()+6)%7;
+  const day=(base,i)=>{const d=new Date(base);d.setDate(base.getDate()+i);return d},p0=new Date(d0);p0.setDate(d0.getDate()-7);
+  const W=['월','화','수','목','금','토','일'].map((w,i)=>{const k=todayKey(day(d0,i)),pk=todayKey(day(p0,i));return{w,k,min:Math.round((practiceLog[k]||0)/60),prev:Math.round((practiceLog[pk]||0)/60),fut:i>td}});
+  const cur=W.filter(x=>!x.fut),min=cur.reduce((a,x)=>a+x.min,0),days=cur.filter(x=>x.min>0).length,pmin=W.slice(0,td+1).reduce((a,x)=>a+x.prev,0),pdays=W.slice(0,td+1).filter(x=>x.prev>0).length;
+  const t0=+d0,T=takes.filter(t=>t.t>=t0&&!t.wait&&t.pid),pt=takes.filter(t=>t.t<t0&&!t.wait&&t.pid),by={};
+  T.forEach(t=>{const o=by[t.pid]=by[t.pid]||{name:t.pname||'곡',n:0,best:0,secs:0};o.n++;o.best=Math.max(o.best,t.score||0);o.secs+=t.secs||0;if(t.pname)o.name=t.pname});
+  const rows=Object.entries(by).map(([pid,o])=>{const before=pt.filter(t=>t.pid===pid).reduce((a,t)=>Math.max(a,t.score||0),0);return Object.assign(o,{pid,before,up:before?o.best-before:null})});
+  const ups=rows.filter(o=>o.up!=null&&o.up>0).sort((a,b)=>b.up-a.up).slice(0,3),firsts=rows.filter(o=>o.up==null).slice(0,2),long=rows.slice().sort((a,b)=>b.secs-a.secs).slice(0,3);
+  const avg=T.length?Math.round(T.reduce((a,t)=>a+(t.score||0),0)/T.length):null;
+  return{W,td,min,days,pmin,pdays,n:T.length,avg,ups,firsts,long,from:todayKey(d0),to:todayKey(now)}}
+function renderWkr(){const box=$('#wkrBody');if(!box)return;const D=wkrData(),mx=Math.max(10,...D.W.map(x=>Math.max(x.min,x.prev))),md=k=>`${+k.slice(5,7)}/${+k.slice(8)}`;
+  const dm=D.min-D.pmin,dd=D.days-D.pdays;$('#wkrSum').textContent=`${md(D.from)}~${md(D.to)}`;
+  box.innerHTML=`<div class="wkr-bars">${D.W.map((x,i)=>`<div class="${i===D.td?'td':''}" title="${x.w} ${x.min}분 · 지난주 ${x.prev}분"><b>${x.fut?'':x.min||''}</b><i style="height:${x.fut?0:Math.max(x.min?6:2,x.min/mx*62)}px">${x.prev?`<u style="bottom:${(x.prev/mx*62).toFixed(1)}px"></u>`:''}</i><small>${x.w}</small></div>`).join('')}</div>
+    <div class="wkr-st"><div><b>${D.days}일</b><small>연습한 날</small>${D.pdays||D.days?`<em class="${dd>=0?'up':'dn'}">${dd>=0?'+':''}${dd}일</em>`:''}</div><div><b>${D.min}분</b><small>연습 시간</small>${D.pmin||D.min?`<em class="${dm>=0?'up':'dn'}">${dm>=0?'+':''}${dm}분</em>`:''}</div><div><b>${D.n}판</b><small>채점</small>${D.avg!=null?`<em>평균 ${D.avg}점</em>`:''}</div></div>
+    <p class="hint" style="font-size:11px;margin:4px 0 0">초록·주황 숫자는 지난주 같은 요일까지와 비교 · 점선은 지난주</p>
+    ${D.ups.length||D.firsts.length?`<div class="wkr-li"><b style="font-size:13px">이번 주 잘된 곡</b>${D.ups.map(o=>`<div><span>${esc(o.name)}</span><span>최고 ${o.best}점</span><span class="up">+${o.up}</span></div>`).join('')}${D.firsts.map(o=>`<div><span>${esc(o.name)}</span><span>처음 채점 ${o.best}점</span><span>🆕</span></div>`).join('')}</div>`:''}
+    ${D.long.length?`<div class="wkr-li"><b style="font-size:13px">오래 친 곡</b>${D.long.map(o=>`<div><span>${esc(o.name)}</span><span>${o.n}판</span><span>${Math.max(1,Math.round(o.secs/60))}분</span></div>`).join('')}</div>`:''}
+    ${!D.min&&!D.n?'<p class="hint" style="font-size:13px;margin:8px 0 0">이번 주 연습이 쌓이면 여기에 모여요. 오늘 10분부터 시작해 봐요.</p>':`<div class="row" style="gap:6px;margin-top:10px"><button id="wkrImg">🖼 이미지로 저장</button><button id="wkrCopy" class="ghost">글 복사</button></div>`}`;
+  const im=$('#wkrImg');if(im)im.onclick=async()=>{im.disabled=true;try{const r=await NookShare.save({room:'연습실',title:'이번 주 연습',sub:`${D.from.replace(/-/g,'.')} ~ ${md(D.to)} · ${curInst().name}`,file:`practice-week-${D.to}`,
+      stats:[['연습한 날',D.days+'일',D.pdays||D.days?(dd>=0?'+':'')+dd+'일 (지난주 대비)':''],['연습 시간',D.min+'분',D.pmin||D.min?(dm>=0?'+':'')+dm+'분':''],['채점',D.n+'판',D.avg!=null?'평균 '+D.avg+'점':'']],
+      rowsTitle:D.ups.length?'이번 주 잘된 곡':'오래 친 곡',rows:(D.ups.length?D.ups.map(o=>[o.name,`최고 ${o.best}점`,'+'+o.up+'점']):D.long.map(o=>[o.name,o.n+'판',Math.max(1,Math.round(o.secs/60))+'분'])),barsTitle:'요일별 연습(분)',bars:D.W.filter(x=>!x.fut).map(x=>[x.w,x.min])});if(r==='saved')toast('이미지를 저장했어요')}catch(e){toast(e.message)}im.disabled=false};
+  const cp=$('#wkrCopy');if(cp)cp.onclick=async()=>{const t=`이번 주 연습(${md(D.from)}~${md(D.to)}): ${D.days}일 · ${D.min}분 · 채점 ${D.n}판${D.ups[0]?` · ${D.ups[0].name} +${D.ups[0].up}점`:''}`;try{await navigator.clipboard.writeText(t);toast('복사했어요')}catch(e){toast(t,5000)}}}
+window.__wkr={data:wkrData,render:renderWkr};
 function renderMonth(){const box=$('#moCard');if(!box)return;const now=new Date(),y=now.getFullYear(),m=now.getMonth(),c=moStats(y,m);
   const pv=m===0?moStats(y-1,11,now.getDate()):moStats(y,m-1,now.getDate());const diff=(a,b,u)=>pv.min||pv.n||pv.days?`<em class="${a>=b?'up':'down'}">${a>=b?'+':''}${a-b}${u}</em>`:'';
   const six=[];for(let i=5;i>=0;i--){const d=new Date(y,m-i,1);six.push({lb:(d.getMonth()+1)+'월',v:moStats(d.getFullYear(),d.getMonth()).min,now:i===0})}const mx=Math.max(1,...six.map(x=>x.v));
@@ -3526,6 +3591,54 @@ $('#pnList').addEventListener('click',e=>{if(!piece)return;const ck=e.target.clo
   else if(dl){pnSave(piece.id,pnList(piece.id).filter(y=>y.id!==dl.dataset.pndel));pnRender()}
   else if(mm){const m=+mm.dataset.pnm,mx=(measures&&measures.length)||m;$('#secStart').value=m;$('#secEnd').value=Math.min(mx,m+3);onSectionChange();toast(`${m}~${Math.min(mx,m+3)}마디로 잡았어요`)}});
 window.__pn={render:pnRender,list:pnList};
+/* ---------- 지판 테이프 위치: 줄 길이 L(mm)로 너트에서 n반음 거리 = L×(1−2^(−n/12)). 크기별 흔한 줄 길이 기본값, 악기 크기 찾기(vp.size) 마지막 결과로 크기 미리 고름. vp.tape {inst,sz,L,set} ---------- */
+const TAPE_SZ={violin:[['4/4',328],['7/8',316],['3/4',307],['1/2',285],['1/4',264],['1/8',240],['1/10',228],['1/16',215]],viola:[['16.5인치',375],['16인치',365],['15.5인치',355],['15인치',345],['14인치',330],['13인치',310],['12인치',290]],cello:[['4/4',690],['7/8',660],['3/4',640],['1/2',600],['1/4',550],['1/8',500],['1/10',480]]};
+const TAPE_F=[[1,'낮은 1','#8E8E93','low'],[2,'1번 손가락','#FF453A','maj'],[3,'낮은 2','#FF9F0A','both'],[4,'높은 2','#FFD60A','maj'],[5,'3번 손가락','#30D158','maj'],[6,'높은 3','#8E8E93','low'],[7,'4번 손가락','#0A84FF','maj']];
+const TAPE_CELLO=[[1,'반 포지션 1번','#8E8E93','low'],[2,'1번 손가락','#FF453A','maj'],[3,'2번 손가락','#FF9F0A','maj'],[4,'3번 손가락','#FFD60A','maj'],[5,'4번 손가락','#30D158','maj'],[6,'넓힌 4번','#0A84FF','both']];
+function tapeCfg(){return Object.assign({inst:TAPE_SZ[settings.instrument]?settings.instrument:'violin',sz:'',L:0,set:'maj'},LS.get('tape',{}))}
+function tapeFill(){const c=tapeCfg(),list=TAPE_SZ[c.inst]||TAPE_SZ.violin;$('#tapeInst').value=c.inst;
+  let sz=c.sz;if(!sz){const lg=(LS.get('size',{log:[]}).log||[]).filter(x=>x.inst===c.inst).sort((a,b)=>a.d<b.d?1:-1)[0];if(lg){const m=list.find(x=>lg.sz.startsWith(x[0]));if(m)sz=m[0]}}
+  if(!list.some(x=>x[0]===sz))sz=list[0][0];$('#tapeSz').innerHTML=list.map(x=>`<option value="${x[0]}"${x[0]===sz?' selected':''}>${x[0]}</option>`).join('');
+  $('#tapeL').value=c.L||list.find(x=>x[0]===sz)[1];$$('#tapeSet button').forEach(b=>b.classList.toggle('on',b.dataset.tps===c.set));tapeShow()}
+function tapeShow(){const box=$('#tapeOut');if(!box)return;const inst=$('#tapeInst').value,L=+$('#tapeL').value||328,set=tapeCfg().set,dist=n=>L*(1-Math.pow(2,-n/12));
+  const F=(inst==='cello'?TAPE_CELLO:TAPE_F).filter(f=>set==='all'||f[3]==='maj'||(set==='both'&&f[3]==='both'));
+  const span=dist(8)+12,W=320,X=v=>14+v/span*(W-28),strs=inst==='cello'?['A','D','G','C']:inst==='viola'?['A','D','G','C']:['E','A','D','G'];
+  $('#tapeSum').textContent=`줄 ${L}mm`;
+  box.innerHTML=`<svg class="tape-svg" viewBox="0 0 ${W} 96" role="img" aria-label="지판 위 테이프 자리"><rect x="${X(0)-6}" y="10" width="6" height="70" rx="2" fill="#C7A27A"/><rect x="${X(0)}" y="12" width="${W-X(0)-4}" height="66" rx="6" fill="rgba(40,30,25,.9)"/>
+    ${strs.map((n,i)=>`<line x1="${X(0)}" x2="${W-4}" y1="${20+i*16.6}" y2="${20+i*16.6}" stroke="rgba(230,230,230,.75)" stroke-width="${1+i*.45}"/><text x="4" y="${24+i*16.6}" font-size="9" fill="currentColor" opacity=".7">${n}</text>`).join('')}
+    ${F.map(f=>`<rect x="${(X(dist(f[0]))-2).toFixed(1)}" y="12" width="4" height="66" fill="${f[2]}" opacity=".95"/><text x="${X(dist(f[0])).toFixed(1)}" y="92" font-size="9" text-anchor="middle" fill="currentColor">${(dist(f[0])/10).toFixed(1)}</text>`).join('')}
+    <text x="${X(0)}" y="8" font-size="8" fill="currentColor" opacity=".6">너트</text></svg>
+    <table class="tape-tb">${F.map(f=>`<tr><td><span class="dot" style="background:${f[2]}"></span>${f[1]}</td><td class="hint" style="font-size:12px">${f[0]}반음</td><td><b>${(dist(f[0])/10).toFixed(1)}cm</b> <span class="hint" style="font-size:11px">(${Math.round(dist(f[0]))}mm)</span></td></tr>`).join('')}</table>
+    <p class="hint" style="font-size:12px;margin:6px 0 0">${inst==='cello'?'첼로 1포지션은 1번이 온음, 그다음 손가락은 반음씩이에요.':'예를 들어 라장조(D장조)에서 D·A줄은 높은 2, E줄은 낮은 2를 써요.'} 테이프는 1~2mm 폭이 좋아요.</p>`}
+$('#tapeInst').onchange=()=>{const c=tapeCfg();c.inst=$('#tapeInst').value;c.sz='';c.L=0;LS.set('tape',c);tapeFill()};
+$('#tapeSz').onchange=()=>{const c=tapeCfg(),list=TAPE_SZ[c.inst]||TAPE_SZ.violin;c.sz=$('#tapeSz').value;c.L=0;LS.set('tape',c);$('#tapeL').value=list.find(x=>x[0]===c.sz)[1];tapeShow()};
+$('#tapeL').onchange=()=>{const v=+$('#tapeL').value;if(!(v>=150&&v<=800))return toast('줄 길이는 150~800mm로 적어 주세요');const c=tapeCfg();c.L=v;LS.set('tape',c);tapeShow()};
+$('#tapeSet').addEventListener('click',e=>{const b=e.target.closest('[data-tps]');if(!b)return;const c=tapeCfg();c.set=b.dataset.tps;LS.set('tape',c);$$('#tapeSet button').forEach(x=>x.classList.toggle('on',x===b));tapeShow()});
+tapeFill();window.__tape={show:tapeShow,fill:tapeFill};
+/* ---------- 악기 크기 찾기: 바이올린·비올라는 팔 길이(목~손바닥 가운데), 첼로·기타는 키로 크기 어림. 대략 기준표, vp.size {inst,log:[{d,who,inst,v,sz}]} ---------- */
+const SZ_T={violin:{by:'arm',L:[[0,'1/16'],[35.5,'1/10'],[39,'1/8'],[42,'1/4'],[47,'1/2'],[51,'3/4'],[56,'7/8'],[59,'4/4']]},
+  viola:{by:'arm',L:[[0,'12인치'],[56,'13인치'],[60,'14인치'],[63,'15인치'],[66,'15.5인치'],[68.5,'16인치'],[71,'16.5인치']]},
+  cello:{by:'h',L:[[0,'1/10'],[110,'1/8'],[118,'1/4'],[128,'1/2'],[140,'3/4'],[152,'7/8'],[158,'4/4']]},
+  guitar:{by:'h',L:[[0,'1/4 (30인치)'],[120,'1/2 (34인치)'],[137,'3/4 (36인치)'],[152,'4/4 (39인치)']]}};
+const SZ_N={violin:'바이올린',viola:'비올라',cello:'첼로',guitar:'기타'};
+function szFind(inst,v){const T=SZ_T[inst];if(!T||!(v>0))return null;let i=0;T.L.forEach((x,j)=>{if(v>=x[0])i=j});const nx=T.L[i+1];return{i,sz:T.L[i][1],next:nx?{sz:nx[1],cm:Math.round((nx[0]-v)*10)/10}:null,L:T.L,by:T.by}}
+function szPh(){const inst=$('#szInst').value,by=(SZ_T[inst]||{}).by;$('#szV').placeholder=by==='h'?'키 cm':'팔 길이 cm'}
+function szShow(r){const box=$('#szOut');if(!box)return;const S=LS.get('size',{log:[]}),L=(S.log||[]).slice().sort((a,b)=>a.d<b.d?1:-1);
+  $('#szSum').textContent=L.length?`${L[0].who?L[0].who+' ':''}${SZ_N[L[0].inst]} ${L[0].sz}`:'';
+  let h='';if(r){const inst=$('#szInst').value;h=`<div class="sz-res"><b>${esc(r.sz)}</b><div>${SZ_N[inst]} 크기로 시작해 보세요<small>${r.by==='h'?'키':'팔 길이'} ${$('#szV').value}cm 기준 · ${r.next?`${r.next.cm}cm 더 자라면 ${esc(r.next.sz)}`:'다 큰 크기예요'}</small></div></div>
+    <div class="sz-scale">${r.L.map((x,j)=>`<span class="${j===r.i?'on':''}">${esc(x[1].split(' ')[0])}</span>`).join('')}</div>`}
+  const by={};L.forEach(x=>{const k=(x.who||'나')+'|'+x.inst;(by[k]=by[k]||[]).push(x)});
+  const grow=Object.values(by).filter(a=>a.length>=2).map(a=>{const o=a[a.length-1],n=a[0],mo=Math.max(1,Math.round((new Date(n.d)-new Date(o.d))/(30.4*864e5)));return`${esc(n.who||'나')} ${SZ_N[n.inst]}: ${mo}개월 동안 ${Math.round((n.v-o.v)*10)/10}cm 자랐어요${o.sz!==n.sz?` (${esc(o.sz)} → ${esc(n.sz)})`:''}`});
+  const old=L.find(x=>x.who&&(Date.now()-new Date(x.d))>180*864e5&&!L.some(y=>y.who===x.who&&y.inst===x.inst&&y.d>x.d));
+  h+=L.length?`<div class="sz-log"><div style="border:0;opacity:.8"><b>잰 기록</b></div>${L.slice(0,8).map(x=>`<div><span>${x.d.slice(2).replace(/-/g,'.')}</span><span>${esc(x.who||'나')} · ${SZ_N[x.inst]} ${x.v}cm → <b>${esc(x.sz)}</b></span><button class="link" data-szx="${x.d}|${x.v}|${x.inst}" aria-label="지우기">지우기</button></div>`).join('')}</div>`
+    +(grow.length?`<p class="hint" style="font-size:12px;margin:6px 0 0">${grow.join('<br>')}</p>`:'')+(old?`<p class="hint" style="font-size:12px;margin:6px 0 0">📏 ${esc(old.who)}의 마지막 측정이 6개월 넘었어요. 다시 재 볼 때예요.</p>`:''):'';
+  box.innerHTML=h}
+$('#szInst').onchange=()=>{szPh();const S=LS.get('size',{log:[]});S.inst=$('#szInst').value;LS.set('size',S)};
+$('#szGo').onclick=()=>{const inst=$('#szInst').value,v=+$('#szV').value,T=SZ_T[inst];if(!(v>=(T.by==='h'?60:25)&&v<=(T.by==='h'?210:90)))return toast(T.by==='h'?'키를 cm로 적어 주세요(60~210)':'팔 길이를 cm로 적어 주세요(25~90)');
+  const r=szFind(inst,v),S=LS.get('size',{log:[]});S.log=(S.log||[]).filter(x=>!(x.d===todayKey()&&x.inst===inst&&(x.who||'')===$('#szWho').value.trim()));S.log.push({d:todayKey(),who:$('#szWho').value.trim(),inst,v,sz:r.sz});S.log=S.log.slice(-40);S.inst=inst;LS.set('size',S);szShow(r)};
+$('#szOut').addEventListener('click',e=>{const x=e.target.closest('[data-szx]');if(!x)return;const[d,v,inst]=x.dataset.szx.split('|'),S=LS.get('size',{log:[]});const i=S.log.findIndex(y=>y.d===d&&String(y.v)===v&&y.inst===inst);if(i>=0)S.log.splice(i,1);LS.set('size',S);szShow()});
+(function(){const S=LS.get('size',{}),k=S.inst||(SZ_T[settings.instrument]?settings.instrument:'violin');$('#szInst').value=k;szPh();szShow()})();
+window.__sz={find:szFind,show:szShow};
 /* ---------- 연주회 다이어리: 가 볼·다녀온 연주회(vp.concerts [{id,d,tm,t,who,place,prog,star,memo}] 100개), D-n·캘린더(.ics)·미리 듣기, 다녀온 뒤 별점·한 줄·곡을 배우고 싶은 곡에 담기 ---------- */
 let CN_DEL=null;
 function cnList(){return LS.get('concerts',[])}
@@ -3596,6 +3709,51 @@ $('#qtCard').addEventListener('click',e=>{const g=e.target.closest('[data-qtgo]'
 function qtRemind(){const c=qtCfg();if(!c.ask||!qtIsQuiet())return;const k=todayKey();if(LS.get('quietAsk','')===k)return;LS.set('quietAsk',k);
   const M=QT_MUTE[careKind()]||QT_MUTE.str;setTimeout(()=>toast(c.mute?`🌙 조용한 시간이에요. ${qtJ(M[0],'을','를')} 챙겼나요?`:`🌙 조용한 시간이에요. 이웃을 위해 ${qtJ(M[0],'을','를')} 쓰거나 소리 없는 연습도 좋아요`,4200),600)}
 window.__qt={isQuiet:qtIsQuiet,next:qtNext,show:qtShow,cfg:qtCfg};
+
+/* ---------- 연습 습관 만들기: '언제(신호) → 무엇을(작은 행동)'을 정하고 최소 분을 채운 날을 practiceLog로 자동 체크, 28일 점·연속·성공률, 너무 쉽거나 어려우면 조절 안내, 방해 요소 → 대책. vp.hook {cue,act,min,start,obst[{b,f}]} ---------- */
+const HK_CUE=['저녁 먹은 뒤','씻고 나서','퇴근해서 집에 오면','아침 커피 마신 뒤','학교 다녀와서','자기 전 30분'];
+const HK_ACT=['악기 꺼내 개방현 1분','롱톤 2분','음계 한 번','어제 곡 첫 줄','연습곡 한 번'];
+const HK_OB=[['악기 꺼내기가 귀찮아요','악기를 케이스 밖 보면대 옆에 두기'],['너무 피곤해요','2분만 하고 멈춰도 성공으로 치기'],['시간이 없어요','아침 5분으로 옮기거나 최소 시간 줄이기'],['소음이 걱정돼요','약음기 쓰기, 조용한 시간 카드 보기'],['휴대폰을 보다가 잊어요','연습할 때 휴대폰은 다른 방에 두기']];
+function hkCfg(){return LS.get('hook',null)}
+function hkDays(c){const out=[],now=new Date();now.setHours(12,0,0,0);const st=c.start||todayKey();
+  for(let i=27;i>=0;i--){const d=new Date(now-i*864e5),k=todayKey(d);if(k<st){out.push({k,pre:1});continue}const m=(practiceLog[k]||0)/60;out.push({k,m,ok:m>=c.min,today:i===0})}return out}
+function hkStats(c){const D=hkDays(c).filter(x=>!x.pre),past=D.filter(x=>!x.today||x.ok);let st=0;for(let i=D.length-1;i>=0;i--){const x=D[i];if(x.ok)st++;else if(x.today)continue;else break}
+  const r14=past.slice(-14),ok14=r14.filter(x=>x.ok).length;return{D,streak:st,n:past.length,ok:past.filter(x=>x.ok).length,r14:r14.length,ok14,rate:r14.length?ok14/r14.length:0,today:D.length?D[D.length-1]:null}}
+let HK_EDIT=false;
+function hkForm(c){c=c||{cue:HK_CUE[0],act:HK_ACT[1],min:5};const o=(L,v)=>L.map(x=>`<option${x===v?' selected':''}>${esc(x)}</option>`).join('')+`<option value=""${L.includes(v)?'':' selected'}>직접 적기</option>`;
+  return`<div class="hk-form"><label>언제<select id="hkCueS">${o(HK_CUE,c.cue)}</select><input type="text" id="hkCueT" maxlength="24" placeholder="예: 점심 먹고 돌아와서" value="${HK_CUE.includes(c.cue)?'':esc(c.cue||'')}"${HK_CUE.includes(c.cue)?' hidden':''}></label>
+    <label>무엇을<select id="hkActS">${o(HK_ACT,c.act)}</select><input type="text" id="hkActT" maxlength="24" placeholder="예: 활 긋기 30번" value="${HK_ACT.includes(c.act)?'':esc(c.act||'')}"${HK_ACT.includes(c.act)?' hidden':''}></label>
+    <label>최소<select id="hkMin">${[2,5,10,15,20].map(m=>`<option value="${m}"${m===c.min?' selected':''}>${m}분</option>`).join('')}</select></label>
+    <div class="row" style="gap:6px;justify-content:flex-end"><button id="hkSave" class="primary">${hkCfg()?'바꾸기':'시작하기'}</button>${hkCfg()?'<button id="hkCancel">취소</button>':''}</div>
+    <p class="hint" style="font-size:12px;margin:0">처음엔 "너무 쉬워서 안 할 수 없는" 크기로 정해요. 하다 보면 저절로 더 하게 돼요.</p></div>`}
+function hkShow(){const box=$('#hkBody');if(!box)return;const c=hkCfg();
+  if(!c||HK_EDIT){$('#hkSum').textContent=c?'고치는 중':'';box.innerHTML=hkForm(c);return}
+  const S=hkStats(c),t=S.today;$('#hkSum').textContent=S.streak?`${S.streak}일 연속`:'';
+  const dots=hkDays(c).map(x=>`<i class="${x.pre?'pre':x.ok?'ok':x.today?'td':'no'}" title="${x.k}${x.pre?'':` · ${Math.round(x.m)}분`}"></i>`).join('');
+  let tip='';if(S.r14>=7&&S.rate<.5)tip=`최근 ${S.r14}일 중 ${S.ok14}일 성공했어요. 최소 시간을 ${c.min>2?`${[2,5,10,15,20].filter(m=>m<c.min).pop()}분으로 줄이거나`:''} 신호를 더 자주 있는 일로 바꿔 보세요.`;
+  else if(S.r14>=10&&S.rate>=.85&&c.min<20)tip=`최근 ${S.r14}일 중 ${S.ok14}일 성공! 이제 최소 시간을 ${[2,5,10,15,20].find(m=>m>c.min)}분으로 늘려도 좋아요.`;
+  else if(S.n<7)tip='처음 2주가 가장 중요해요. 시간보다 "매일 시작하기"에만 집중하세요.';
+  const ob=c.obst||[];
+  box.innerHTML=`<div class="hk-plan"><span>${esc(c.cue)}</span><b>→</b><span>${esc(c.act)}</span><small>최소 ${c.min}분</small><button data-hked="1" aria-label="습관 고치기">고치기</button></div>
+    <div class="hk-today ${t&&t.ok?'ok':''}">${t&&t.ok?`✓ 오늘 성공 (${Math.round(t.m)}분)`:`오늘 ${t?Math.round(t.m):0}/${c.min}분 · ${esc(c.cue)} 잊지 마세요`}</div>
+    <div class="hk-dots" aria-label="최근 28일">${dots}</div>
+    <div class="hint" style="font-size:12px;display:flex;justify-content:space-between"><span>28일 전</span><span>성공 ${S.ok}/${S.n}일${S.n?` · ${Math.round(S.ok/S.n*100)}%`:''}</span><span>오늘</span></div>
+    ${tip?`<p class="hk-tip">${tip}</p>`:''}
+    <details class="hk-ob"${ob.length?'':''}><summary>막히는 이유 → 대책 ${ob.length?`(${ob.length})`:''}</summary>
+      ${ob.map((o,i)=>`<div class="hk-or"><span>${esc(o.b)}</span><b>→</b><span>${esc(o.f)}</span><button data-hkx="${i}" aria-label="지우기">✕</button></div>`).join('')}
+      <div class="hk-sug">${HK_OB.filter(o=>!ob.some(x=>x.b===o[0])).slice(0,3).map(o=>`<button data-hkob="${HK_OB.indexOf(o)}">+ ${esc(o[0])}</button>`).join('')}</div>
+      ${ob.length<6?`<div class="row hk-oin"><input type="text" id="hkObB" maxlength="30" placeholder="막히는 이유" aria-label="막히는 이유"><input type="text" id="hkObF" maxlength="40" placeholder="대책" aria-label="대책"><button id="hkObAdd">더하기</button></div>`:''}</details>`}
+$('#hkCard').addEventListener('change',e=>{const id=e.target.id;if(id==='hkCueS'){$('#hkCueT').hidden=!!e.target.value;if(!e.target.value)$('#hkCueT').focus()}if(id==='hkActS'){$('#hkActT').hidden=!!e.target.value;if(!e.target.value)$('#hkActT').focus()}});
+$('#hkCard').addEventListener('click',e=>{const c=hkCfg();
+  if(e.target.closest('#hkSave')){const cue=($('#hkCueS').value||$('#hkCueT').value).trim(),act=($('#hkActS').value||$('#hkActT').value).trim();if(!cue||!act)return toast('언제·무엇을 모두 적어 주세요');
+    const n=Object.assign({obst:[]},c||{},{cue,act,min:+$('#hkMin').value});if(!c)n.start=todayKey();LS.set('hook',n);HK_EDIT=false;hkShow();return toast('습관을 정했어요. 작게, 매일!')}
+  if(e.target.closest('#hkCancel')){HK_EDIT=false;return hkShow()}
+  if(e.target.closest('[data-hked]')){HK_EDIT=true;return hkShow()}
+  if(!c)return;const keepOpen=()=>{hkShow();const d=$('#hkCard .hk-ob');if(d)d.open=true};
+  const sg=e.target.closest('[data-hkob]');if(sg){const o=HK_OB[+sg.dataset.hkob];c.obst=(c.obst||[]).concat([{b:o[0],f:o[1]}]).slice(0,6);LS.set('hook',c);return keepOpen()}
+  const x=e.target.closest('[data-hkx]');if(x){c.obst.splice(+x.dataset.hkx,1);LS.set('hook',c);return keepOpen()}
+  if(e.target.closest('#hkObAdd')){const b=$('#hkObB').value.trim(),f=$('#hkObF').value.trim();if(!b||!f)return toast('이유와 대책을 모두 적어 주세요');c.obst=(c.obst||[]).concat([{b,f}]).slice(0,6);LS.set('hook',c);return keepOpen()}});
+window.__hk={cfg:hkCfg,stats:hkStats,show:hkShow};
 /* ---------- 곡 구간 나누기: 곡을 A·B·발전부 같은 구간으로 나눠 이름 붙이고, 구간마다 마디 정확도·채점 판 수를 보고 ▶로 그 구간 연습. vp.form {pid:[{id,n,s,e}]} (마디는 1부터) ---------- */
 const FM_COL=['#007AFF','#AF52DE','#34C759','#FF9500','#FF2D55','#5AC8FA','#FFCC00','#8E8E93'];
 function fmAll(){return LS.get('form',{})}
@@ -4156,7 +4314,7 @@ $('#toneBtn').onclick=()=>{if(TONE.on)return toneEnd(false);toneStart()};
 $('#instSel')&&$('#instSel').addEventListener('change',()=>setTimeout(()=>{if(TONE.on)toneEnd(false);toneShow()},0));toneShow();window.__tone=TONE;
 /* ---------- 조율 탭 갈래 고르기: 카드가 많아 조율·소리 / 귀 훈련 / 악보·이론 / 연주 기술로 걸러 보기(settings.tunerGrp). 숨은 카드로 이동하면 자동으로 '전체' ---------- */
 const TG_N={all:'전체',tune:'조율·소리',ear:'귀 훈련',read:'악보·이론',tech:'연주 기술'};
-const TG_MAP={toneCard:'tune',etCard:'tune',careCard:'tune',humCard:'tune',oscCard:'tune',rngCard:'tune',jiCard:'tune',hbCard:'tune',dsCard:'tune',sclCard:'tune',ladCard:'tech',ewCard:'ear',tsbCard:'tech',earCard:'ear',pmCard:'ear',imCard:'ear',ecCard:'ear',rmCard:'ear',rdCard:'ear',mdCard:'ear',cpCard:'ear',nrCard:'read',tmCard:'read',czCard:'read',nvCard:'read',svCard:'read',fgCard:'read',fbCard:'read',dynCard:'tech',atkCard:'tech',xcCard:'tech',lgCard:'tech',trlCard:'tech',vibCard:'tech',bowCard:'tech',shCard:'tech',hmCard:'tech'};
+const TG_MAP={toneCard:'tune',etCard:'tune',careCard:'tune',humCard:'tune',szCard:'tune',oscCard:'tune',rngCard:'tune',jiCard:'tune',hbCard:'tune',dsCard:'tune',sclCard:'tune',ladCard:'tech',ewCard:'ear',tsbCard:'tech',earCard:'ear',pmCard:'ear',imCard:'ear',ecCard:'ear',rmCard:'ear',rdCard:'ear',mdCard:'ear',cpCard:'ear',nrCard:'read',tmCard:'read',czCard:'read',nvCard:'read',svCard:'read',fgCard:'read',tapeCard:'read',fbCard:'read',dynCard:'tech',atkCard:'tech',xcCard:'tech',lgCard:'tech',trlCard:'tech',vibCard:'tech',bowCard:'tech',shCard:'tech',hmCard:'tech'};
 function tgCards(){const sec=$('#tab-tuner');if(!sec)return [];return [...sec.children].filter(c=>c.classList.contains('card')&&!c.classList.contains('tuner')&&c.id!=='skCard').map(c=>{let g=TG_MAP[c.id];if(!g){const h=c.querySelector('h2');g=h&&/롱톤/.test(h.textContent)?'tech':'tune'}c.dataset.tg=g;return c})}
 function tgSet(g){if(!TG_N[g])g='all';settings.tunerGrp=g;saveSettings();tgApply()}
 /* 연습 찾기: 카드 제목·작은 제목(h3)·설명 글에 검색어가 있으면 갈래와 상관없이 보여 줘요. Enter면 처음 맞는 곳으로 */
@@ -6005,6 +6163,27 @@ function todData(){const L=takes.filter(t=>t&&t.t&&typeof t.score==='number').sl
   B.forEach(b=>{b.avg=b.c?b.sc/b.c:0;b.delta=b.dn>=3?b.d/b.dn:null});
   const srt=[...hrs.keys()].sort((a,b)=>hrs[b]-hrs[a]),peak=srt[0];
   return{n:L.length,hrs,B,peak}}
+/* ---------- 연습 방식 균형: 최근 14일 채점 판을 구간 연습·통연주(처음~끝)·음 기다리기·느린 템포(90% 미만)로 나눠 곡마다 비율과 한 가지 조언. 기기 기록(takes)만 씀 ---------- */
+const MIX_C={seg:['구간 연습','#0A84FF'],full:['통연주','#30D158'],wait:['음 기다리기','#BF5AF2']};
+function mixData(days=14){const t0=Date.now()-days*864e5,len={};takes.forEach(t=>{if(t.pid&&t.em!=null)len[t.pid]=Math.max(len[t.pid]||0,t.em+1)});
+  const by={},all={seg:0,full:0,wait:0,slow:0,n:0};takes.filter(t=>t.t>=t0&&t.pid).forEach(t=>{const o=by[t.pid]=by[t.pid]||{pid:t.pid,name:t.pname||'곡',seg:0,full:0,wait:0,slow:0,n:0,sc:[],len:len[t.pid]||0,last:0};
+    const k=t.wait?'wait':(t.sm===0&&o.len>=4&&t.em>=o.len-1)?'full':'seg';o[k]++;all[k]++;o.n++;all.n++;if(!t.wait&&t.ratio&&t.ratio<.9){o.slow++;all.slow++}if(!t.wait&&t.score!=null)o.sc.push(t.score);o.last=Math.max(o.last,t.t);if(t.pname)o.name=t.pname});
+  const rows=Object.values(by).sort((a,b)=>b.n-a.n).slice(0,5).map(o=>{const play=o.n-o.wait,avg=o.sc.length?Math.round(o.sc.reduce((a,b)=>a+b,0)/o.sc.length):null;let tip;
+    if(o.n>=8&&o.full===0&&o.len>=4)tip=['통으로 한 번','#FF9F0A',`14일 동안 처음부터 끝까지(${o.len}마디) 친 적이 없어요. 주 1~2번은 멈추지 않고 끝까지 쳐 봐요.`];
+    else if(play>=6&&o.seg/play<.4)tip=['구간 연습 더','#0A84FF','통연주가 많아요. 틀리는 마디만 잘라 3~5번 반복하면 더 빨리 늘어요.'];
+    else if(play>=6&&o.slow/play<.15&&avg!=null&&avg<85)tip=['느리게 다듬기','#BF5AF2','점수가 아직 낮은데 느린 템포 연습이 적어요. 80%쯤으로 낮춰 정확하게 친 뒤 올려 봐요.'];
+    else if(o.n<4)tip=['더 쌓이면','rgba(127,127,127,.6)','판이 더 쌓이면 조언해 드려요.'];
+    else tip=['균형 좋아요','#30D158','구간·통연주·템포를 고르게 섞고 있어요.'];
+    return Object.assign(o,{avg,tip})});
+  return{all,rows,days}}
+function renderMix(){const box=$('#mixCard');if(!box)return;const D=mixData(),A=D.all;if(A.n<5){box.hidden=true;return}box.hidden=false;
+  const pct=k=>Math.round(A[k]/A.n*100),play=A.n-A.wait,slowP=play?Math.round(A.slow/play*100):0,fullP=play?Math.round(A.full/play*100):0;
+  const msg=play<3?'음 기다리기 위주로 연습했어요. 익숙해지면 메트로놈에 맞춰 채점해 봐요.':fullP<10?'통연주가 적어요. 곡 흐름을 익히려면 가끔 끝까지 쳐 봐요.':fullP>50?'통연주가 절반을 넘어요. 막히는 곳만 잘라 연습하면 시간 대비 더 늘어요.':slowP<15?'구간·통연주 비율은 좋아요. 느린 템포 연습을 조금 더 섞어 보세요.':'구간 연습과 통연주, 느린 템포를 잘 섞고 있어요 👍';
+  $('#mixSum').textContent=`최근 ${D.days}일 ${A.n}판`;$('#mixBody').innerHTML=`<div class="mix-bar">${['seg','full','wait'].map(k=>A[k]?`<i style="width:${pct(k)}%;background:${MIX_C[k][1]}" title="${MIX_C[k][0]} ${A[k]}판"></i>`:'').join('')}</div>
+    <div class="mix-lg">${['seg','full','wait'].map(k=>`<span style="--c:${MIX_C[k][1]}">${MIX_C[k][0]} ${pct(k)}%</span>`).join('')}<span style="--c:rgba(127,127,127,.6)">느린 템포 ${slowP}%</span></div>
+    <p style="font-size:13px;margin:8px 0 2px">${esc(msg)}</p>
+    ${D.rows.map(o=>`<div class="mix-row"><span class="nm">${esc(o.name)}</span><span class="tg" style="background:${o.tip[1]};color:#fff">${o.tip[0]}</span><div class="mb">${['seg','full','wait'].map(k=>o[k]?`<i style="width:${o[k]/o.n*100}%;background:${MIX_C[k][1]}"></i>`:'').join('')}</div><span class="sm">${o.n}판 · 구간 ${o.seg} · 통 ${o.full}${o.wait?` · 기다리기 ${o.wait}`:''}${o.slow?` · 느리게 ${o.slow}`:''}${o.avg!=null?` · 평균 ${o.avg}점`:''} — ${esc(o.tip[2])}</span></div>`).join('')}`;}
+window.__mix={data:mixData,render:renderMix};
 function renderTod(){const box=$('#todCard');if(!box)return;const T=todData();if(!T){box.hidden=true;return}box.hidden=false;
   const mx=Math.max(...T.hrs),used=T.B.filter(b=>b.c),fmt=v=>(v>0?'+':'')+v.toFixed(1);
   const cmp=used.filter(b=>b.delta!=null).sort((a,b)=>b.delta-a.delta);let tip='';
@@ -6172,8 +6351,9 @@ function renderPlan(){
   try{renderAdh()}catch(e){console.warn('adh',e)}
   try{renderLife()}catch(e){console.warn('life',e)}
   try{renderTod()}catch(e){console.warn('tod',e)}
+  try{renderMix()}catch(e){console.warn('mix',e)}
   try{renderYear()}catch(e){console.warn('year',e)}
-  renderRoutine();try{vpBadges()}catch(e){console.warn('badges',e)}try{renderMonth()}catch(e){console.warn('month',e)}
+  renderRoutine();try{vpBadges()}catch(e){console.warn('badges',e)}try{renderWkr()}catch(e){console.warn('wkr',e)}try{renderMonth()}catch(e){console.warn('month',e)}
   const tk=todayKey(),min=Math.round((practiceLog[tk]||0)/60);$('#todayMin').textContent=min+'분';$('#goalMin').value=settings.goalMin;
   $('#goalFill').style.width=Math.min(100,min/settings.goalMin*100)+'%';$('#streak').textContent=streakDays();
   const dow=new Date().getDay(),done=planDone[tk]||{};const today=plans.filter(p=>p.days.includes(dow));
@@ -6203,6 +6383,7 @@ function renderPlan(){
   try{renderWish()}catch(e){console.warn('wish',e)}
   try{qtShow()}catch(e){console.warn('qt',e)}
   try{cnShow()}catch(e){console.warn('cn',e)}
+  try{hkShow()}catch(e){console.warn('hk',e)}
   try{plNav()}catch(e){console.warn('plnav',e)}
   // 곡별 진행
   DB.all('scores').then(all=>{const out=[];for(const r of all){const tk=takes.filter(t=>t.pid===r.id&&!t.wait);const ks=Object.entries(secState).filter(([k])=>k.startsWith(r.id+':'));if(!ks.length&&!tk.length)continue;

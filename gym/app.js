@@ -276,6 +276,7 @@ function renderToday(){
     ${chlCardHtml()}
     ${wkgCardHtml()}${streakCardHtml()}
     ${sportTodayCard()}
+    ${mythCardHtml()}
     ${linkTodayCard()}
     ${roomCard()}
   </div></div>`;
@@ -1017,6 +1018,28 @@ document.addEventListener('click', ev => { const a=ev.target.closest('[data-pqa]
   if(a){ if(!PQ) return; const q=PQ.qs[PQ.i]; if(q.ans!=null) return; q.ans=a.dataset.pqa; try{ navigator.vibrate && navigator.vibrate(q.ans===EXK[q.k].g?20:[30,40,30]); }catch(er){} return pqDraw(); }
   const m=b.dataset.pq; if(m==='go') PQ={qs:pqMake(), i:0, got:0}; else if(m==='next'){ PQ.i++; if(PQ.i>=PQ.qs.length) pqFinish(); } else if(m==='close') PQ=null; pqDraw(); });
 window.__pq={make:pqMake, get:() => PQ, html:pqCardHtml};
+/* ---------- 집에 있는 물건으로: 물병·배낭·세제 통·쌀 포대·의자·수건·벽·계단으로 대신할 수 있는 동작. 기구 0~1단계(또는 고른 적 있으면) 동작 탭. gym.diy {have:[id], bag:kg} ---------- */
+const DIY=[
+ ['bottle','💧','2L 물병 2개',2,[['curl','물병 컬'],['lateral','물병 레터럴 레이즈'],['dbpress','물병 숄더프레스'],['triext','물병 트라이셉스 익스텐션']]],
+ ['bag','🎒','책 넣은 배낭',0,[['goblet','배낭 안고 스쿼트'],['rdl','배낭 들고 루마니안 데드리프트'],['dbrow','배낭 한 손 로우'],['lunge','배낭 메고 런지'],['pushup','배낭 메고 푸시업(어려움)']]],
+ ['jug','🧴','손잡이 있는 세제·물통',4,[['kbswing','통 스윙(가볍게, 손잡이 꼭 확인)'],['goblet','통 들고 고블릿 스쿼트'],['dbrow','통 한 손 로우']]],
+ ['rice','🍚','쌀 포대 10kg',10,[['goblet','포대 안고 스쿼트'],['bridge','배 위에 얹고 힙 브릿지'],['','포대 들고 제자리 걷기(파머스 캐리)']]],
+ ['chair','🪑','튼튼한 의자',0,[['bulgarian','의자에 뒷발 올리고 스플릿 스쿼트'],['','의자 딥스(팔 뒤로 짚고 내려가기)'],['','의자 짚고 경사 푸시업'],['','의자 스텝업(바퀴 없는 의자만)']]],
+ ['towel','🧺','수건',0,[['','수건 양 끝 잡고 당기며 버티기(로우 느낌)'],['','미끄러운 바닥에서 수건 밟고 뒤 런지'],['hamstretch','수건 걸어 햄스트링 스트레칭']]],
+ ['wall','🧱','벽',0,[['','월싯(벽에 기대 앉아 버티기)'],['','벽 푸시업(가장 쉬운 푸시업)'],['','벽 짚고 종아리 들기']]],
+ ['stairs','🪜','계단',0,[['','계단 스텝업'],['','계단 끝에서 종아리 들기'],['','계단 오르기(오늘 탭에서 층수 기록)']]]];
+function diyCardHtml(){ const C=LS.get('diy',{have:[]}); if((settings.tier||0)>1 && !(C.have||[]).length) return ''; const have=new Set(C.have||[]), bag=+C.bag||8;
+  const sel=DIY.filter(d => have.has(d[0])), moves=new Set(); sel.forEach(d => d[4].forEach(([k]) => { if(k && EXK[k] && EXK[k].t>(settings.tier||0)) moves.add(k); }));
+  return `<div class="card diy-card"><h2>집에 있는 물건으로 ${tip('덤벨이 없어도 물병·배낭·세제 통·쌀 포대 같은 물건으로 무게를 더하거나, 의자·수건·벽·계단으로 동작을 바꿀 수 있어요. 가진 물건을 고르면 할 수 있는 동작을 모아 줘요. 손잡이가 단단한지, 의자가 미끄럽지 않은지 먼저 확인하세요.')}</h2>
+    <div class="chips" style="margin:6px 0">${DIY.map(d => `<button class="chip ${have.has(d[0])?'on':''}" data-diy="${d[0]}">${d[1]} ${d[2]}</button>`).join('')}</div>
+    ${have.has('bag')?`<div class="small" style="margin:4px 0 8px">배낭 무게 <input type="number" id="diyBag" min="1" max="30" step="0.5" value="${bag}" style="width:64px" aria-label="배낭 무게(kg)"> kg <span class="muted">(책 한 권 약 0.5~1kg, 2L 물병 2kg)</span></div>`:''}
+    ${sel.length?sel.map(d => { const kg=d[0]==='bag'?bag:d[3]; return `<div class="diy-it"><b>${d[1]} ${d[2]}${kg?` <small class="muted">약 ${kg}kg</small>`:''}</b><div class="diy-mv">${d[4].map(([k,n]) => k&&EXK[k]?`<button class="diy-b" data-move="${k}">${esc(n)} ›</button>`:`<span class="diy-b t">${esc(n)}</span>`).join('')}</div></div>`; }).join('')
+      +(moves.size?`<p class="small" style="margin:8px 0 0">덤벨·기구가 필요하던 동작 <b>${moves.size}개</b>를 물건으로 해 볼 수 있어요. 무게가 가벼우면 횟수를 늘리거나 천천히(내릴 때 3초) 해 보세요.</p>`:'')
+      :'<p class="small muted" style="margin:4px 0 0">집에 있는 물건을 골라 보세요. 대신할 수 있는 동작을 보여 드려요.</p>'}</div>`; }
+function diyRedraw(){ const el=document.querySelector('.diy-card'); if(!el) return; const w=document.createElement('div'); w.innerHTML=diyCardHtml(); const n=w.firstElementChild; if(!n){ el.remove(); return; } el.replaceWith(n); $$('[data-move]', n).forEach(b => b.onclick = () => openMove(b.dataset.move)); }
+document.addEventListener('click', ev => { const b=ev.target.closest('[data-diy]'); if(!b) return; const C=LS.get('diy',{have:[]}), H=new Set(C.have||[]), k=b.dataset.diy; H.has(k)?H.delete(k):H.add(k); C.have=[...H]; LS.set('diy', C); diyRedraw(); });
+document.addEventListener('change', ev => { if(ev.target && ev.target.id==='diyBag'){ const C=LS.get('diy',{have:[]}); C.bag=Math.min(30,Math.max(1,+ev.target.value||8)); LS.set('diy', C); setTimeout(diyRedraw); } });
+window.__diy={list:DIY, html:diyCardHtml};
 function nextTierHtml(xf){
   const t=settings.tier; if(t>=D.TIERS.length-1) return '';
   const nx=D.TIERS[t+1], add=D.EX.filter(e => e.t===t+1); if(!add.length) return '';
@@ -1036,7 +1059,7 @@ function renderMoves(){
   const xf=exFirsts(), anyLog=Object.keys(xf).length>0;
   const list=D.EX.filter(e => (S.moveG==='all'||e.g===S.moveG) && (!S.moveMine||e.t<=settings.tier) && (!q||e.n.includes(q)) && (!S.moveNew||!xf[e.k]) && (!S.moveFav||prefOf(e.k)>0));
   v.innerHTML = `<div class="hello"><h1>동작 안내</h1><p>동작 ${D.EX.length}개를 기구 단계별로 모았어요. 누르면 3D 시범과 순서, 주의할 점, 내 최고 기록이 보여요.</p></div>
-  ${exploreCardHtml(xf)}${backCardHtml()}${pqCardHtml()}${nextTierHtml(xf)}
+  ${exploreCardHtml(xf)}${backCardHtml()}${pqCardHtml()}${nextTierHtml(xf)}${diyCardHtml()}
   <div class="card"><div class="toolbar"><input type="search" id="mq" placeholder="동작 이름 찾기" value="${esc(S.moveQ)}"><label class="chip ${S.moveMine?'on':''}" id="mine" data-tip="지금 운동방 기구(${esc(tierName())})로 할 수 있는 동작만 보여요."><span>내 기구로 되는 것만</span></label>${anyLog?`<label class="chip ${S.moveNew?'on':''}" id="mnew" data-tip="아직 한 번도 기록하지 않은 동작만 보여요."><span>안 해 본 것만</span></label>`:''}${Object.values(LS.get('pref',{})).some(x => x>0)?`<label class="chip ${S.moveFav?'on':''}" id="mfav" data-tip="자주 넣기로 고른 동작만 보여요."><span>⭐ 자주 넣기</span></label>`:''}</div>
     <div class="chips" style="margin-top:10px">${[['all','전체'],...Object.entries(D.GROUPS)].map(([k,n]) => `<button class="chip ${S.moveG===k?'on':''}" data-g="${k}">${n}</button>`).join('')}</div>
     <div class="moves">${list.map(e => { const b=bestE1(e.k); return `<button class="mv" data-move="${e.k}"><span class="mi">${ico(e.g==='cardio'?'flame':e.g==='mobility'?'moves':'dumbbell')}</span><span class="grow"><b>${esc(e.n)}</b><small>${D.GROUPS[e.g]} · ${D.TIERS[e.t].short}${b?` · 최고 ${Math.round(b)}kg`:''}</small></span>${prefOf(e.k)>0?'<span class="tag pf">⭐</span>':prefOf(e.k)<0?'<span class="tag">계획에서 뺌</span>':''}${anyLog&&!xf[e.k]&&e.t<=settings.tier?'<span class="tag new">처음</span>':''}${DEMO.has(e.k)?'<span class="tag acc">3D 시범</span>':''}${e.t>settings.tier?'<span class="tag">기구 필요</span>':''}</button>`; }).join('') || '<div class="empty"><b>맞는 동작이 없어요</b></div>'}</div></div>`;
@@ -1642,6 +1665,46 @@ function crwAdd(v, t, lid){ const L=LS.get('crowd',[]); const i=lid?L.findIndex(
 function crwGrid(){ const g=[...Array(7)].map(() => CRW_B.map(() => ({s:0,n:0}))); LS.get('crowd',[]).forEach(x => { const d=new Date(x.t), b=crwBlk(d.getHours()); if(b<0) return; const w=(d.getDay()+6)%7, c=g[w][b]; c.s+=x.v; c.n++; }); return g; }
 function crwFinHtml(log){ if(settings.tier!==3) return ''; const cur=(LS.get('crowd',[]).find(x => x.lid===log.id)||{}).v;
   return `<div class="fin-crowd"><small>헬스장 붐볐나요? (덜 붐비는 시간을 찾아 드려요)</small><div class="row" style="gap:6px;margin-top:6px">${[1,2,3].map(v => `<button class="chip ${cur===v?'on':''}" data-crowd="${v}" data-crlid="${log.id}" data-crt="${log.start||Date.now()}">${CRW_V[v][0]}</button>`).join('')}</div></div>`; }
+/* ---------- 회원권 본전 계산: 헬스장·수영·클라이밍 등 회원권과 PT 횟수권. 기간 안 운동한 날(종목권은 그 종목 기록)로 회당 값·일일권과 비교·끝날 때 예상, PT는 남은 횟수와 주당 필요 횟수. gym.pass [{id,k,n,price,start,end,daily,pt,used}] ---------- */
+const PASS_K={gym:['🏋️','헬스장',10000],swim:['🏊','수영장',6000],climb:['🧗','클라이밍',22000],golf:['⛳','골프 연습장',15000],tennis:['🎾','테니스',30000],pt:['🧑‍🏫','PT',0],etc:['🎫','그 밖의 운동',10000]};
+function passDays(p){ const end=p.end<today()?p.end:today(); const set=new Set();
+  S.logs.forEach(l => { if(l.date<p.start||l.date>end) return; if(p.k==='gym'||p.k==='etc'){ if(l.type!=='mob'&&l.type!=='test') set.add(l.date); } else if(SPK[p.k]){ if(l.type==='sport'&&l.sport===p.k) set.add(l.date); } });
+  return set.size; }
+function passCalc(p){ const t=today(), days=Math.max(1,Math.round((parseYmd(p.end)-parseYmd(p.start))/864e5)+1), gone=Math.min(days,Math.max(0,Math.round((parseYmd(t)-parseYmd(p.start))/864e5)+1)), left=Math.max(0,days-gone);
+  if(p.k==='pt'){ const total=+p.pt||0, used=+p.used||0, rem=Math.max(0,total-used), wks=Math.max(1/7,left/7); return {days,gone,left,total,used,rem,per:total?Math.round(p.price/total):0,need:rem?Math.round(rem/wks*10)/10:0,active:t>=p.start&&t<=p.end}; }
+  const n=passDays(p), perWk=SPK[p.k]?(((settings.sportPlan||{})[p.k]||[]).length||1):((settings.days||[]).length||3), proj=n+Math.round(left/7*perWk*.8), per=n?Math.round(p.price/n):null, projPer=proj?Math.round(p.price/proj):null, be=p.daily?Math.ceil(p.price/p.daily):null;
+  return {days,gone,left,n,proj,per,projPer,be,active:t>=p.start&&t<=p.end}; }
+function passCardHtml(){ const L=LS.get('pass',[]), show=L.length || settings.tier===3 || Object.keys(settings.sportPlan||{}).length; if(!show) return '';
+  const t=today(), act=L.filter(p => p.end>=t).sort((a,b) => a.end<b.end?-1:1), old=L.filter(p => p.end<t).sort((a,b) => a.end<b.end?1:-1).slice(0,3);
+  const row=p => { const c=passCalc(p), K=PASS_K[p.k]||PASS_K.etc, nm=p.n||K[1], soon=c.active&&c.left<=14;
+    if(p.k==='pt') return `<div class="ps-it"><div class="spread"><b>${K[0]} ${esc(nm)}</b><span class="small ${soon?'warn':'muted'}">${c.active?`${c.left}일 남음`:p.start>t?'시작 전':'끝남'}</span></div>
+      <div class="ps-bar"><i style="width:${c.total?c.used/c.total*100:0}%"></i></div>
+      <div class="ps-g"><span><b>${c.used}/${c.total}</b><small>쓴 횟수</small></span><span><b>${num(c.per)}</b><small>회당 원</small></span><span><b>${c.rem}</b><small>남은 횟수</small></span></div>
+      ${c.active&&c.rem?`<p class="small ${c.need>3?'warn':''}" style="margin:6px 0 0">끝나기 전에 다 쓰려면 주 ${c.need}번이에요.${c.need>3?' 기간 연장을 물어보세요.':''}</p>`:''}
+      <div class="row" style="gap:6px;margin-top:6px">${c.rem?`<button class="btn sm" data-psuse="${p.id}">+1 수업 들었어요</button>`:''}${c.used?`<button class="btn sm ghost" data-psun="${p.id}">−1</button>`:''}<button class="btn sm ghost" data-psx="${p.id}">지우기</button></div></div>`;
+    const good=c.per!=null&&p.daily&&c.per<=p.daily;
+    return `<div class="ps-it"><div class="spread"><b>${K[0]} ${esc(nm)}</b><span class="small ${soon?'warn':'muted'}">${c.active?`${c.left}일 남음`:p.start>t?'시작 전':'끝남'}</span></div>
+      <div class="ps-bar"><i style="width:${c.gone/c.days*100}%"></i></div>
+      <div class="ps-g"><span><b>${c.n}</b><small>간 날</small></span><span><b class="${c.per==null?'':good?'ok':'warn'}">${c.per==null?'—':num(c.per)}</b><small>회당 원</small></span><span><b>${c.projPer==null?'—':num(c.projPer)}</b><small>${c.active?'끝날 때 예상':'최종'}</small></span></div>
+      <p class="small" style="margin:6px 0 0">${p.daily?(c.n>=c.be?`일일권(${num(p.daily)}원)보다 이미 이득이에요 👍`:`일일권(${num(p.daily)}원) 기준 본전까지 <b>${c.be-c.n}번</b> 더 가면 돼요.`):''}${c.active&&c.left>0?` 계획대로 가면 끝날 때까지 약 ${c.proj}번이에요.${p.daily&&c.proj<c.be&&c.left>=7?(() => { const w=Math.ceil((c.be-c.n)/(c.left/7)); return w>7?' 남은 기간엔 본전 찾기가 어려워요. 다음엔 더 짧은 기간이나 횟수권도 견줘 보세요.':` 본전을 찾으려면 주 ${w}번쯤 가야 해요.`; })():''}`:''}</p>
+      <div class="row" style="gap:6px;margin-top:6px"><button class="btn sm ghost" data-psx="${p.id}">지우기</button></div></div>`; };
+  return `<div class="card ps-card"><div class="spread"><h2>회원권 본전 ${tip('헬스장·수영·클라이밍 같은 회원권은 기간 안에 운동한 날(종목 회원권은 그 종목 기록)로 회당 값을 계산하고, 일일권 값과 비교해 본전까지 몇 번 남았는지 알려 줘요. PT는 쓴 횟수를 눌러 남기면 남은 횟수와 끝나기 전 주당 몇 번 가야 하는지 보여요. 이 기기에만 저장돼요.')}</h2><button class="btn sm" data-psnew>${ico('plus')}더하기</button></div>
+    <div id="psForm" hidden><div class="ps-f"><select id="psK" aria-label="종류">${Object.entries(PASS_K).map(([k,v]) => `<option value="${k}">${v[0]} ${v[1]}</option>`).join('')}</select><input type="text" id="psN" maxlength="16" placeholder="이름(선택)" aria-label="이름"><input type="number" id="psP" min="0" step="1000" placeholder="금액(원)" aria-label="금액"><input type="date" id="psS" value="${t}" aria-label="시작일"><input type="date" id="psE" value="${addDays(t,89)}" aria-label="끝나는 날"><input type="number" id="psD" min="0" step="1000" placeholder="일일권(원)" value="10000" aria-label="일일권 값"><input type="number" id="psT" min="1" max="200" placeholder="PT 횟수" aria-label="PT 횟수" hidden></div><button class="btn sm primary" data-pssave style="margin-top:6px">저장</button></div>
+    ${act.length?act.map(row).join(''):'<p class="small muted" style="margin:6px 0 0">회원권을 더하면 한 번 갈 때 얼마인지, 본전까지 몇 번 남았는지 알려 드려요.</p>'}
+    ${old.length?`<details class="ps-old"><summary class="small muted">지난 회원권 ${old.length}개</summary>${old.map(row).join('')}</details>`:''}</div>`; }
+function passRedraw(){ const el=document.querySelector('.ps-card'); if(!el) return; const w=document.createElement('div'); w.innerHTML=passCardHtml(); el.replaceWith(w.firstElementChild); }
+document.addEventListener('click', ev => { const g=k => ev.target.closest(`[data-${k}]`); const nw=g('psnew'), sv=g('pssave'), us=g('psuse'), un=g('psun'), x=g('psx'); if(!nw&&!sv&&!us&&!un&&!x) return; const L=LS.get('pass',[]);
+  if(nw){ const f=document.getElementById('psForm'); if(f) f.hidden=!f.hidden; return; }
+  if(sv){ const k=$('#psK').value, price=+$('#psP').value||0, st=$('#psS').value, en=$('#psE').value; if(!price) return toast('금액을 적어 주세요'); if(!st||!en||en<st) return toast('기간을 확인해 주세요');
+    const p={id:'p'+Date.now().toString(36), k, n:($('#psN').value||'').trim().slice(0,16), price, start:st, end:en, daily:k==='pt'?0:(+$('#psD').value||0)}; if(k==='pt'){ p.pt=Math.max(1,+$('#psT').value||0); p.used=0; if(!+$('#psT').value) return toast('PT 횟수를 적어 주세요'); }
+    L.push(p); LS.set('pass', L.slice(-10)); toast('회원권을 더했어요'); passRedraw(); return; }
+  const id=(us||un||x).dataset[us?'psuse':un?'psun':'psx'], p=L.find(q => q.id===id); if(!p) return;
+  if(us){ p.used=Math.min(+p.pt||0,(+p.used||0)+1); LS.set('pass', L); toast(`PT ${p.used}/${p.pt}회 기록했어요`); }
+  else if(un){ p.used=Math.max(0,(+p.used||0)-1); LS.set('pass', L); }
+  else if(x){ if(x.dataset.ok!=='1'){ x.dataset.ok='1'; x.textContent='한 번 더 누르면 지워요'; setTimeout(() => { if(x.isConnected){ x.dataset.ok=''; x.textContent='지우기'; } }, 2500); return; } LS.set('pass', L.filter(q => q.id!==id)); }
+  passRedraw(); });
+document.addEventListener('change', ev => { if(ev.target && ev.target.id==='psK'){ const k=ev.target.value, pt=k==='pt'; $('#psT').hidden=!pt; $('#psD').hidden=pt; $('#psD').value=(PASS_K[k]||PASS_K.etc)[2]||''; } });
+window.__pass={calc:passCalc, html:passCardHtml};
 function crowdCardHtml(){ const L=LS.get('crowd',[]); if(settings.tier!==3 && !L.length) return ''; const g=crwGrid(), W='월화수목금토일';
   const cells=[]; g.forEach((r,w) => r.forEach((c,b) => { if(c.n) cells.push({w,b,a:c.s/c.n,n:c.n}); }));
   const plan=new Set(settings.days.map(d => (d+6)%7)), myB=crwBlk(+String(settings.time||'19:00').slice(0,2));
@@ -1678,7 +1741,7 @@ function renderPlan(){
     cells.push(`<button class="cd ${did.length?'did':''} ${ty?'pl':''} ${ds===t?'now':''}" data-day="${ds}" aria-label="${fmtDay(ds)}"><b>${d}</b>${did.length?ico('check'):ty?'<i></i>':''}${bz?'<em></em>':''}</button>`); }
   const next=[0,1,2,3,4,5,6].map(i => addDays(t,i));
   v.innerHTML = `<div class="hello"><h1>내 운동 일정</h1><p>운동할 요일과 시간을 정하면 오늘의 운동 순서가 맞춰지고, 캘린더 앱이나 누크 OS로 보낼 수 있어요.</p></div>
-  ${evCardHtml()}${adhCardHtml()}${crowdCardHtml()}
+  ${evCardHtml()}${adhCardHtml()}${crowdCardHtml()}${passCardHtml()}
   <div class="grid2"><div>
     <div class="card"><h2>운동하는 요일 ${tip('요일 수에 따라 나누는 법이 바뀌어요. 2~3일은 전신, 4일은 상체·하체, 5일은 밀기·당기기·하체·상체·유산소, 6일은 밀기·당기기·하체 두 번이에요.')}</h2>
       <div class="chips">${[1,2,3,4,5,6,0].map(d => `<button class="chip ${settings.days.includes(d)?'on':''}" data-wd="${d}">${WD[d]}</button>`).join('')}</div>
@@ -2158,6 +2221,49 @@ document.addEventListener('click', ev => { const tp=ev.target.closest('[data-sgt
     if(L.length>=60){ toast('곡은 60개까지 담을 수 있어요'); return; } const ex=L.find(x => x.t===t); if(ex){ ex.bpm=bpm; ex.min=min; } else L.push({id:'s'+Date.now().toString(36), t, bpm, min}); LS.set('songs', L); SG_TAPS=[]; toast(`"${t}" ${bpm} BPM · ${({warm:'준비',main:'본 운동',cool:'마무리'})[sgCat(bpm)]}에 담았어요`); sgRedraw(false); return; }
   if(dl){ LS.set('songs', L.filter(x => x.id!==dl.dataset.sgdel)); sgRedraw(true); } });
 window.__sg={mix:sgMix, cat:sgCat};
+/* ---------- 운동 상식 한 줄: 흔한 오해 30가지를 하루 하나씩(날짜 순환), 다음·이전으로 넘겨 보고 "알았어요"로 읽은 수 세기. gym.myth {seen:[i],i} ---------- */
+const MYTH=[
+ ['근육통이 있어야 운동이 잘된 거다','근육통은 새 동작이나 낯선 강도에서 잘 생길 뿐, 효과와 꼭 비례하지 않아요. 기록(무게·횟수)이 느는지가 더 좋은 지표예요.'],
+ ['뱃살은 윗몸일으키기로 뺀다','특정 부위만 살을 빼는 건 어려워요. 체지방은 몸 전체에서 줄어요. 식단과 전신 운동이 먼저예요.'],
+ ['여성이 무게를 들면 몸이 우락부락해진다','근육이 크게 자라려면 오랜 기간 많은 운동량과 식사가 필요해요. 근력 운동은 탄탄함과 뼈 건강에 좋아요.'],
+ ['운동 전에 오래 정적 스트레칭을 해야 한다','운동 직전엔 가볍게 몸을 데우는 동적 준비 운동이 더 맞아요. 오래 버티는 스트레칭은 운동 뒤나 따로 하는 게 좋아요.'],
+ ['땀을 많이 흘릴수록 살이 빠진다','땀은 체온을 식히는 물이에요. 빠진 무게는 물을 마시면 돌아와요. 열량 수지가 살을 결정해요.'],
+ ['매일 같은 부위를 해야 빨리 는다','근육은 쉬는 동안 회복하며 자라요. 같은 부위는 보통 48시간쯤 쉬어 주는 게 좋아요.'],
+ ['유산소를 하면 근육이 다 빠진다','적당한 유산소는 근력 운동과 함께 해도 괜찮아요. 단백질과 근력 운동을 이어 가면 근육은 지킬 수 있어요.'],
+ ['단백질은 운동 직후 30분 안에 꼭 먹어야 한다','하루 전체 단백질 양이 더 중요해요. 끼니마다 나눠 먹으면 충분하고, 시간 창은 생각보다 넓어요.'],
+ ['가벼운 무게로는 근육이 안 큰다','힘들 때까지(실패에 가깝게) 하면 가벼운 무게로 많이 해도 근육은 자라요. 다만 힘을 키우려면 무거운 무게가 필요해요.'],
+ ['스쿼트할 때 무릎이 발끝을 넘으면 안 된다','발목이 굽혀지면 무릎은 자연스럽게 앞으로 나가요. 발 전체로 바닥을 누르고 무릎이 발 방향을 따르는 게 더 중요해요.'],
+ ['나이가 들면 근력 운동은 위험하다','알맞게 시작하면 나이 들수록 근력 운동이 더 중요해요. 넘어짐을 막고 뼈와 혈당 관리에 도움이 돼요.'],
+ ['많이 할수록 무조건 좋다','회복할 수 있는 만큼이 알맞은 양이에요. 잠·컨디션이 나쁜데 운동량만 늘리면 다치기 쉬워요.'],
+ ['공복 유산소가 지방을 훨씬 많이 태운다','하루 전체로 보면 공복 여부보다 총 열량과 꾸준함이 더 중요해요. 편한 때에 하면 돼요.'],
+ ['근육이 지방으로 바뀐다','근육과 지방은 다른 조직이라 서로 바뀌지 않아요. 운동을 쉬면 근육은 줄고, 먹는 양이 그대로면 지방이 늘 수 있을 뿐이에요.'],
+ ['플랭크는 오래 버틸수록 좋다','바른 자세를 지킬 수 있는 시간까지가 의미 있어요. 허리가 처지면 멈추고, 짧게 여러 번이 더 나아요.'],
+ ['운동하면 마음껏 먹어도 된다','30분 운동으로 쓰는 열량은 밥 한 공기 정도일 때가 많아요. 운동과 식단은 함께 가야 해요.'],
+ ['숨은 참고 들어야 힘이 세진다','아주 무거운 한두 번이 아니라면 내리면서 들이쉬고 힘줄 때 내쉬는 게 안전해요. 혈압이 높다면 숨 참기는 피하세요.'],
+ ['체중계 숫자가 그대로면 변화가 없는 거다','근육이 늘고 지방이 줄면 몸무게는 비슷해도 몸은 달라져요. 허리둘레·사진·기록도 함께 보세요.'],
+ ['걷기는 운동이 아니다','빠르게 걷기는 훌륭한 유산소예요. 하루 걸음 수를 늘리는 것만으로도 건강 지표가 좋아져요.'],
+ ['스트레칭하면 근육통이 안 생긴다','운동 뒤 스트레칭이 근육통을 크게 줄이진 못해요. 서서히 강도를 올리고 잘 자는 게 더 효과적이에요.'],
+ ['머신은 프리웨이트보다 효과가 없다','머신도 근육을 충분히 자극해요. 처음엔 자세를 잡기 쉬워 오히려 좋을 수 있어요. 목표와 편함에 맞게 고르면 돼요.'],
+ ['아침 운동이 저녁보다 낫다','가장 좋은 운동 시간은 꾸준히 할 수 있는 시간이에요. 저녁에 힘이 더 나는 사람도 많아요.'],
+ ['물은 목마를 때만 마시면 된다','운동 중엔 목마름이 늦게 와요. 운동 전후와 중간에 조금씩 마셔 주세요. 오래 땀 흘린 날엔 전해질도 챙겨요.'],
+ ['허리가 아프면 무조건 쉬어야 한다','심한 통증이 아니면 가볍게 걷고 움직이는 게 회복에 더 좋을 때가 많아요. 저림·마비가 있으면 꼭 진료를 받으세요.'],
+ ['코어 운동은 복근 운동이다','코어는 배·옆구리·허리·엉덩이까지 몸통 전체예요. 버티기, 들어 올리기, 한쪽으로 들고 걷기도 코어 운동이에요.'],
+ ['근육은 운동하는 동안 자란다','운동은 자극이고, 근육은 쉬고 먹고 자는 동안 회복하며 자라요. 잠이 부족하면 효과도 줄어요.'],
+ ['하루 빠지면 다 망친 거다','한두 번 쉬어도 근력과 체력은 쉽게 줄지 않아요. 중요한 건 다시 돌아오는 거예요.'],
+ ['초보는 무조건 가볍게 많이 해야 한다','초보도 자세를 지킬 수 있는 선에서 조금 무겁게 해도 괜찮아요. 목표 횟수에서 2~3개 남을 정도면 알맞아요.'],
+ ['보충제 없이는 근육이 안 큰다','보충제는 편하게 먹으려는 음식일 뿐이에요. 고기·생선·달걀·콩·우유로 단백질을 채우면 충분해요.'],
+ ['빨리 들수록 효과가 좋다','특히 내릴 때 천천히 조절하면 근육이 더 오래 일해요. 들 때는 힘차게, 내릴 때는 2~3초가 흔한 기준이에요.']];
+function mythIdx(){ const M=LS.get('myth',{}); if(M.d===today() && M.i!=null) return M.i; const d=parseYmd(today()), n=Math.floor(d.getTime()/864e5); return ((n%MYTH.length)+MYTH.length)%MYTH.length; }
+function mythInner(){ const M=LS.get('myth',{seen:[]}), i=mythIdx(), [q,a]=MYTH[i], seen=new Set(M.seen||[]);
+  return `<div class="spread"><h2>💡 운동 상식 한 줄</h2><span class="small muted">${seen.size}/${MYTH.length} 읽음</span></div>
+    <div class="my-q"><span class="my-x">오해</span>${esc(q)}</div><div class="my-a"><span class="my-o">사실</span>${esc(a)}</div>
+    <div class="row" style="gap:6px;margin-top:8px"><button class="btn sm ghost" data-myth="-1" aria-label="이전">‹</button><button class="btn sm ${seen.has(i)?'ghost':'primary'}" data-mythok="${i}">${seen.has(i)?'✓ 읽었어요':'알았어요'}</button><button class="btn sm ghost" data-myth="1" aria-label="다음">›</button><span class="small muted" style="margin-left:auto">${i+1}번</span></div>`; }
+function mythCardHtml(){ return `<div class="card my-card" id="mythCard">${mythInner()}</div>`; }
+document.addEventListener('click', ev => { const nv=ev.target.closest('[data-myth]'), ok=ev.target.closest('[data-mythok]'); if(!nv && !ok) return; const M=LS.get('myth',{seen:[]});
+  if(nv){ M.i=(mythIdx()+(+nv.dataset.myth)+MYTH.length)%MYTH.length; M.d=today(); }
+  if(ok){ const i=+ok.dataset.mythok, S2=new Set(M.seen||[]); S2.has(i)?S2.delete(i):S2.add(i); M.seen=[...S2]; if(S2.size===MYTH.length && !M.all){ M.all=today(); toast('운동 상식 30개를 모두 읽었어요! 🎓'); } }
+  LS.set('myth', M); const el=document.getElementById('mythCard'); if(el) el.innerHTML=mythInner(); });
+window.__myth={list:MYTH, idx:mythIdx};
 function brCardHtml(){ const b=LS.get('breath',{n:{},days:{}}), wk=brWeek(), cnt=b.n||{};
   return `<div class="card br-card"><h2>호흡 코치 ${tip('원이 커질 때 코로 들이쉬고, 작아질 때 입으로 천천히 내쉬어요. 박스 호흡은 운동 전 긴장을 풀 때, 4-7-8은 잠들기 전, 회복 호흡은 내쉬는 숨을 길게 해서 운동 뒤 심박을 빨리 내릴 때 좋아요. 어지러우면 바로 멈추고 평소처럼 숨쉬어요.')}</h2>
     <p class="sub" style="margin:-4px 0 10px">${wk?`이번 주 ${Math.round(wk*10)/10}분 숨 골랐어요`:'2~6분이면 충분해요'}</p>
@@ -3180,7 +3286,7 @@ function renderRecord(){
     ${loadCardHtml()}
     ${lifeCardHtml()}
     ${goalsCardHtml()}${prTlCardHtml()}
-    ${levelCardHtml()}${ratioCardHtml()}${amLogCardHtml()}
+    ${levelCardHtml()}${ratioCardHtml()}${rrCardHtml()}${amLogCardHtml()}
     ${fitCardHtml()}
     ${bcCardHtml()}
     ${flexCardHtml()}
@@ -3213,6 +3319,7 @@ function renderRecord(){
   $$('.gy-card [data-yd]',v).forEach(r => r.addEventListener('click', () => dayDetail(r.dataset.yd)));
   const gw=$('.gy-wrap',v); if(gw) gw.scrollLeft=gw.scrollWidth;
   $$('.gl-card [data-move]',v).forEach(b => b.onclick = () => openMove(b.dataset.move));
+  $$('.rr-card [data-move]',v).forEach(b => b.onclick = () => openMove(b.dataset.move));
   $$('.ws-card [data-move]',v).forEach(b => b.onclick = () => openMove(b.dataset.move));
   $$('.plat-card [data-move]',v).forEach(b => b.onclick = () => openMove(b.dataset.move));
   bindFlex(v); bindRhr(v); bindFit(v);
@@ -3515,6 +3622,29 @@ function ratioScan(){ const L={}; Object.keys(RT_LIFT).forEach(id => L[id]=rtLif
     const r=A.v/B.v, lo=ideal*.85, hi=ideal*1.15, st=r<lo?'low':r>hi?'high':'ok';
     const weak=st==='low'?A:st==='high'?B:null, need=st==='low'?Math.round((ideal*.9*B.v-A.v)*2)/2:st==='high'?Math.round((A.v/(ideal*1.1)-B.v)*2)/2:0;
     return {name, a:A, b:B, r, ideal, lo, hi, st, weak, need}; }); }
+/* ---------- 반복 횟수 구간: 최근 4주 횟수 동작 세트를 1~5(힘)·6~12(근육)·13~20(근지구력)·21+로 나눠 목표(G().reps)와 비교, 세트 느낌(쉬움·딱 좋음·힘듦) 비율, 동작별 평균 횟수. 드롭 세트 제외 ---------- */
+const RR_B=[[1,5,'1~5회','힘','#FF3B30'],[6,12,'6~12회','근육','#FF9500'],[13,20,'13~20회','근지구력','#34C759'],[21,999,'21회+','지구력','#5AC8FA']];
+function rrData(days=28){ const t0=addDays(today(), -days+1), cnt=RR_B.map(() => 0), feel={1:0,2:0,3:0}, by={}; let n=0, inGoal=0; const [lo,hi]=G().reps||[8,12];
+  S.logs.filter(l => l.date>=t0 && l.type!=='sport' && l.type!=='test').forEach(l => (l.items||[]).forEach(it => { const e=EXK[it.k]; if(!e || e.u!=='reps') return;
+    (it.sets||[]).forEach(x => { if(x.done===false || x.drop || !(x.reps>0)) return; const r=x.reps, b=RR_B.findIndex(q => r>=q[0] && r<=q[1]); cnt[b]++; n++; if(r>=lo-1 && r<=hi+1) inGoal++; if(x.rpe) feel[x.rpe]=(feel[x.rpe]||0)+1;
+      const o=by[it.k]=by[it.k]||{k:it.k,s:0,r:0}; o.s++; o.r+=r; }); }));
+  const top=Object.values(by).sort((a,b) => b.s-a.s).slice(0,4).map(o => ({...o, avg:Math.round(o.r/o.s)}));
+  return {cnt, n, inGoal, feel, top, lo, hi}; }
+function rrCardHtml(){ const R=rrData(); if(R.n<12) return ''; const pct=i => Math.round(R.cnt[i]/R.n*100), gp=Math.round(R.inGoal/R.n*100), fn=R.feel[1]+R.feel[2]+R.feel[3];
+  const easy=fn>=6?Math.round(R.feel[1]/fn*100):null, hard=fn>=6?Math.round(R.feel[3]/fn*100):null, gname=G().n;
+  const msg=gp>=60?`목표 "${gname}"에 맞는 ${R.lo}~${R.hi}회 근처 세트가 ${gp}%예요. 잘 맞추고 있어요.`
+    : R.lo<=6 && pct(0)+pct(1)<50 ? `"${gname}"에는 무겁게 ${R.lo}~${R.hi}회가 좋아요. 지금은 가벼운 무게로 많이 하는 세트가 많아요. 무게를 한 칸 올려 보세요.`
+    : R.lo>=12 && pct(0)+pct(1)>50 ? `"${gname}"에는 ${R.lo}~${R.hi}회처럼 조금 가볍게 많이 하는 게 좋아요. 무게를 살짝 낮춰 보세요.`
+    : `목표 횟수(${R.lo}~${R.hi}회) 근처 세트가 ${gp}%예요. 세트마다 이 구간에 들도록 무게를 맞춰 보세요.`;
+  const fmsg=easy!=null&&easy>=50?'세트 절반 넘게 "쉬움"이에요. 무게나 횟수를 올릴 때예요.':hard!=null&&hard>=50?'"힘듦"이 절반을 넘어요. 쉬는 시간을 늘리거나 한 칸 가볍게 해도 좋아요.':'';
+  return `<div class="card rr-card"><h2>반복 횟수 구간 ${tip('최근 4주 동안 끝낸 횟수 동작 세트를 횟수별로 나눠요. 흔히 1~5회는 힘, 6~12회는 근육 키우기, 13~20회는 근지구력에 좋다고 해요. 목표에 맞는 구간(±1회)에 든 세트 비율과, 쉬는 시간 카드에서 고른 세트 느낌도 함께 봐요. 드롭 세트는 빼요.')}</h2>
+    <p class="small muted" style="margin:0 0 6px">최근 4주 ${R.n}세트 · 목표 ${esc(gname)} ${R.lo}~${R.hi}회</p>
+    <div class="rr-bar">${RR_B.map((b,i) => R.cnt[i]?`<i style="width:${pct(i)}%;background:${b[4]}" title="${b[2]} ${R.cnt[i]}세트"></i>`:'').join('')}</div>
+    <div class="rr-lg">${RR_B.map((b,i) => `<span style="--c:${b[4]}"><b>${pct(i)}%</b> ${b[2]} <small>${b[3]}</small></span>`).join('')}</div>
+    <p class="small" style="margin:8px 0 0">${esc(msg)}</p>
+    ${fn>=6?`<div class="rr-feel"><span>세트 느낌</span><i style="flex:${R.feel[1]||0}" class="e" title="쉬움 ${R.feel[1]}"></i><i style="flex:${R.feel[2]||0}" class="m" title="딱 좋음 ${R.feel[2]}"></i><i style="flex:${R.feel[3]||0}" class="h" title="힘듦 ${R.feel[3]}"></i><small>쉬움 ${easy}% · 힘듦 ${hard}%</small></div>${fmsg?`<p class="small muted" style="margin:4px 0 0">${fmsg}</p>`:''}`:''}
+    <div class="rr-top">${R.top.map(o => { const ok=o.avg>=R.lo-1 && o.avg<=R.hi+1; return `<button class="rr-mv" data-move="${o.k}"><span>${esc(EXK[o.k].n)}</span><small>${o.s}세트 · 평균 ${o.avg}회</small><em class="${ok?'ok':o.avg<R.lo?'lo':'hi'}">${ok?'목표 안':o.avg<R.lo?'횟수 적음':'횟수 많음'}</em></button>`; }).join('')}</div></div>`; }
+window.__rr={data:rrData, html:rrCardHtml};
 function ratioCardHtml(){ const R=ratioScan(), have=R.filter(x => !x.none); if(!have.length) return '';
   const weak={}; have.forEach(x => { if(x.weak) weak[x.weak.id]=x.weak; });
   const row=x => { if(x.none) return `<div class="rt-row none"><span>${esc(x.name)}</span><small class="muted">${esc((x.a.v?x.b:x.a).n)} 기록이 생기면 보여요</small></div>`;
