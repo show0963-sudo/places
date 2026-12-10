@@ -422,6 +422,7 @@ const _ashGeo = (() => { const g = new THREE.DodecahedronGeometry(0.14, 0); g.sc
 const _shardGeo = (() => { const g = new THREE.ConeGeometry(0.07, 0.42, 3); g.translate(0, 0.16, 0); g.scale(1, 1, 0.3); return g; })();
 const _paperGeo = (() => { const g = new THREE.PlaneGeometry(0.16, 0.21); g.rotateX(-Math.PI / 2); g.translate(0, 0.012, 0); g.userData.flat = true; return g; })();
 const _inkGeo = (() => { const g = new THREE.CircleGeometry(0.13, 9); const a = g.attributes.position; for(let i = 1; i < a.count; i++){ const k = 0.7 + ((i * 37) % 11) / 18; a.setX(i, a.getX(i) * k); a.setY(i, a.getY(i) * k); } g.rotateX(-Math.PI / 2); g.translate(0, 0.01, 0); g.userData.flat = true; return g; })();
+const _rivetGeo = (() => { const g = new THREE.CylinderGeometry(0.06, 0.07, 0.04, 8); g.translate(0, 0.02, 0); g.userData.flat = true; return g; })(); const _screwGeo = (() => { const a = new THREE.CylinderGeometry(0.05, 0.05, 0.03, 6).toNonIndexed(); const b = new THREE.CylinderGeometry(0.018, 0.018, 0.16, 5); b.rotateZ(Math.PI / 2); b.translate(0.08, 0, 0); const bb = b.toNonIndexed(); const pos = [...a.attributes.position.array, ...bb.attributes.position.array]; const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.computeVertexNormals(); g.translate(0, 0.025, 0); g.userData.flat = true; return g; })();
 const _glyphTex = []; function glyphTex(i){ if(_glyphTex[i]) return _glyphTex[i]; const ch = '가나다라마바사아자ㄱㄴㅎ✦☾ΩΣ'[i % 16]; const c = document.createElement('canvas'); c.width = c.height = 64; const g = c.getContext('2d'); g.fillStyle = '#fff'; g.font = 'bold 44px Pretendard, sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.shadowColor = '#9fd8ff'; g.shadowBlur = 10; g.fillText(ch, 32, 34); return (_glyphTex[i] = new THREE.CanvasTexture(c)); }
 let _mote = null;
 function moteTex(){ if(_mote) return _mote; const c = document.createElement('canvas'); c.width = c.height = 32; const g = c.getContext('2d'); const r = g.createRadialGradient(16, 16, 0, 16, 16, 16); r.addColorStop(0, 'rgba(255,255,255,1)'); r.addColorStop(.35, 'rgba(255,255,255,.55)'); r.addColorStop(1, 'rgba(255,255,255,0)'); g.fillStyle = r; g.fillRect(0, 0, 32, 32); _mote = new THREE.CanvasTexture(c); return _mote; }
@@ -434,7 +435,7 @@ function boardLife(g, A, tufts, blooms, pebs, minX, maxX, minZ, maxZ){
   inst(_bloomGeo, blooms, new THREE.MeshStandardMaterial({ roughness: 0.6, emissive: 0x222222, flatShading: true }), A.bloom || [0xffffff], 1);
   inst(_pebGeo, pebs, new THREE.MeshStandardMaterial({ roughness: 0.95, flatShading: true }), [0x9a958c, 0x8a857c, 0xb0aaa0], 1);
   E.glassMat = null;
-  E.crackMat = null;
+  E.crackMat = null; E.constMat = null;
   if(A.ashen){ // 잿빛 왕좌: 빛나는 갈라진 틈, 검은 재 더미, 타다 남은 숯
     const cm = new THREE.MeshBasicMaterial({ color: 0xff6a1a, toneMapped: false }); E.crackMat = cm;
     const cracks = tufts.filter((_, i) => i % 2 === 0).map(([x, y, z, r]) => [x, y + 0.012, z, r]);
@@ -442,6 +443,13 @@ function boardLife(g, A, tufts, blooms, pebs, minX, maxX, minZ, maxZ){
     inst(_ashGeo, tufts.filter((_, i) => i % 2 === 1), new THREE.MeshStandardMaterial({ roughness: 1, flatShading: true }), [0x2a2426, 0x3a3234, 0x4a4244], 1.3);
     inst(_pebGeo, pebs, new THREE.MeshStandardMaterial({ roughness: 0.9, emissive: 0xff4a10, emissiveIntensity: 0.35, flatShading: true }), [0x1a1416, 0x2a2022], 1.3);
   }
+  if(A.clock){ // 별의 시계탑: 놋쇠 리벳, 흩어진 나사, 바닥에 빛나는 별자리 선
+    inst(_rivetGeo, pebs, new THREE.MeshStandardMaterial({ metalness: 0.7, roughness: 0.3, flatShading: true }), [0xd8a850, 0xb8883a, 0x8a8a96], 1.2);
+    inst(_screwGeo, tufts.filter((_, i) => i % 3 === 0), new THREE.MeshStandardMaterial({ metalness: 0.6, roughness: 0.35, flatShading: true }), [0x9a9aa8, 0xc8984a], 1.1);
+    const pts = []; const R = rng(77); const stars = []; for(let i = 0; i < 14; i++) stars.push([minX + R() * (maxX - minX), minZ + R() * (maxZ - minZ)]);
+    for(let i = 0; i < stars.length; i++){ const a = stars[i]; let bj = -1, bd = 1e9; for(let j = 0; j < stars.length; j++){ if(j === i) continue; const d = Math.hypot(stars[j][0] - a[0], stars[j][1] - a[1]); if(d < bd && d > 1.5){ bd = d; bj = j; } } if(bj >= 0 && bd < 7){ const b = stars[bj]; pts.push(a[0], TOP + 0.03, a[1], b[0], TOP + 0.03, b[1]); } }
+    const lg = new THREE.BufferGeometry(); lg.setAttribute('position', new THREE.Float32BufferAttribute(pts, 3)); const lm = new THREE.LineBasicMaterial({ color: 0xb8a0ff, transparent: true, opacity: 0.55, toneMapped: false }); g.add(new THREE.LineSegments(lg, lm)); E.constMat = lm;
+    for(const [x, z] of stars){ const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: moteTex(), color: 0xd8c8ff, transparent: true, opacity: 0.9, depthWrite: false, blending: THREE.AdditiveBlending })); sp.position.set(x, TOP + 0.15, z); sp.scale.setScalar(0.6); g.add(sp); } }
   E.glyphs = null;
   if(A.library){ // 구름 위 도서관: 흩어진 종이·잉크 얼룩·떠다니는 빛나는 글자
     inst(_paperGeo, tufts.filter((_, i) => i % 3 === 0), new THREE.MeshStandardMaterial({ roughness: 0.9, side: THREE.DoubleSide }), [0xfff8e8, 0xf4ecd8, 0xe8dcc8], 1.1);
@@ -471,6 +479,7 @@ export function updateBoardLife(t, dt){
   if(!E.motes || !E.board || !E.board.visible) return;
   if(E.crackMat) E.crackMat.color.setRGB(1, 0.32 + Math.sin(t * 2.1) * 0.1, 0.05);
   if(E.glassMat) E.glassMat.emissiveIntensity = 0.55 + Math.sin(t * 1.7) * 0.25;
+  if(E.constMat) E.constMat.opacity = 0.4 + Math.sin(t * 1.3) * 0.15;
   if(E.glyphs) for(const sp of E.glyphs){ const u = sp.userData; const k = ((t * u.sp + u.ph) % 1); sp.position.set(u.x + Math.sin(t * 0.5 + u.ph) * 0.4, u.y0 + k * 1.6, u.z + Math.cos(t * 0.4 + u.ph) * 0.3); sp.material.opacity = 0.8 * Math.sin(k * Math.PI); }
   for(const sp of E.motes){ const u = sp.userData, M = u.M;
     const bz = 1 + (E.blizz || 0) * 4; u.y += M.rise * dt * bz; u.x += M.drift * dt * bz + Math.sin(t * 0.7 + u.ph) * 0.15 * dt; u.z += Math.cos(t * 0.5 + u.ph) * 0.12 * dt;
@@ -658,13 +667,17 @@ function clockPillar(g, x, y, z, rand){ const p = new THREE.Group(); p.position.
 const stoneM2 = new THREE.MeshStandardMaterial({ color: 0x5a5874, roughness: 0.8, flatShading: true }); let spinCogs = [];
 let gearState = []; let gearWarnOn = false;
 function initGears(battle){ if(!gearG.parent) E.scene.add(gearG); gearG.clear(); gearState = battle.gears ? battle.gearState() : []; gearWarnOn = false; drawGearArrows(); }
-function drawGearArrows(){ gearG.clear(); for(const gs of gearState){ const h = hubs.get(key(gs.q, gs.r)); if(h) h.dir = gs.dir; const n = gs.ring.length;
+const arcM = new THREE.MeshBasicMaterial({ color: 0xffc860, transparent: true, opacity: 0, depthWrite: false, toneMapped: false, side: THREE.DoubleSide }); const glowRingM = new THREE.MeshBasicMaterial({ color: 0xffd88a, transparent: true, opacity: 0, depthWrite: false, toneMapped: false, blending: THREE.AdditiveBlending, side: THREE.DoubleSide }); let arcs = [];
+function drawGearArrows(){ gearG.clear(); arcs = []; for(const gs of gearState){ const h = hubs.get(key(gs.q, gs.r)); if(h) h.dir = gs.dir; const n = gs.ring.length;
+    { const c = hexPos(gs.q, gs.r), y = hexY(gs.q, gs.r) + 0.12; const R = HW * 1.0; const arc = new THREE.Group(); arc.position.set(c.x, y, c.z);
+      for(let i = 0; i < 3; i++){ const seg = new THREE.Mesh(new THREE.TorusGeometry(R, 0.07, 4, 20, Math.PI * 0.45), arcM); seg.rotation.x = -Math.PI / 2; seg.rotation.z = i * Math.PI * 2 / 3; arc.add(seg); const a = i * Math.PI * 2 / 3 + (gs.dir > 0 ? Math.PI * 0.45 : 0); const head = new THREE.Mesh(new THREE.ConeGeometry(0.2, 0.42, 4), arcM); head.position.set(Math.cos(a) * R, 0, -Math.sin(a) * R); head.rotation.set(0, a, 0); head.rotateZ(gs.dir > 0 ? Math.PI / 2 : -Math.PI / 2); arc.add(head); }
+      const glow = new THREE.Mesh(new THREE.RingGeometry(R * 0.55, R * 1.45, 36), glowRingM); glow.rotation.x = -Math.PI / 2; glow.position.y = -0.06; arc.add(glow); arc.userData.dir = gs.dir; gearG.add(arc); arcs.push(arc); }
     for(let j = 0; j < n; j++){ const a = gs.ring[j], b = gs.ring[(j + gs.dir + n) % n]; const pa = hexPos(a.q, a.r), pb = hexPos(b.q, b.r); const ya = hexY(a.q, a.r) + 0.04;
       const ch = new THREE.Mesh(_chevGeo, arrowM); ch.position.set(pa.x + (pb.x - pa.x) * 0.5, ya, pa.z + (pb.z - pa.z) * 0.5); ch.rotation.y = -Math.atan2(pb.z - pa.z, pb.x - pa.x); ch.scale.setScalar(1.3); gearG.add(ch);
       const ring = new THREE.Mesh(new THREE.RingGeometry(S * 0.78, S * 0.86, 6), arrowM); ring.rotation.x = -Math.PI / 2; ring.rotation.z = Math.PI / 6; ring.position.set(pa.x, ya - 0.005, pa.z); gearG.add(ring); } } }
 export function setGears(state, mode){ if(state) gearState = state; gearWarnOn = mode === 'warn'; drawGearArrows(); if(mode === 'turn') for(const h of hubs.values()) h.fast = 0.7; }
 function updateGears(t){ const dt = 1 / 60; for(const h of hubs.values()){ const sp = 0.25 + (h.fast > 0 ? 6 : 0); if(h.fast > 0) h.fast -= dt; h.cog.rotation.y -= h.dir * sp * dt; h.gem.rotation.y = t; h.gem.position.y = 1.6 + Math.sin(t * 2) * 0.06; }
-  for(const c of spinCogs) c.o.rotation.y = t * c.s; arrowM.opacity = gearWarnOn ? 0.55 + Math.sin(t * 8) * 0.35 : 0.32; arrowM.color.setHex(gearWarnOn ? 0xffb860 : 0xffd88a); }
+  for(const c of spinCogs) c.o.rotation.y = t * c.s; arrowM.opacity = gearWarnOn ? 0.55 + Math.sin(t * 8) * 0.35 : 0.32; arcM.opacity = gearWarnOn ? 0.75 + Math.sin(t * 6) * 0.2 : 0; glowRingM.opacity = gearWarnOn ? 0.06 + Math.sin(t * 6) * 0.03 : 0; for(const a of arcs) a.rotation.y = gearWarnOn ? -a.userData.dir * t * 0.8 : 0; arrowM.color.setHex(gearWarnOn ? 0xffb860 : 0xffd88a); }
 function thronePillar(g, x, y, z){ const p = new THREE.Group(); p.position.set(x, y, z); g.add(p);
   const add = (geo, m, py, sc) => { const o = new THREE.Mesh(geo, m); o.position.y = py; if(sc) o.scale.set(...sc); o.castShadow = true; o.receiveShadow = true; p.add(o); return o; };
   add(new THREE.CylinderGeometry(0.85, 0.95, 0.35, 6), stoneM, 0.17); add(new THREE.CylinderGeometry(0.5, 0.58, 2.2, 6), stoneM, 1.45); add(new THREE.CylinderGeometry(0.75, 0.55, 0.3, 6), stoneM, 2.7);
