@@ -1,5 +1,5 @@
 // 모서리 전술기: 화면 흐름(제목 → 편성 → 전투 → 결과)과 전투 연출
-import { E, THREE, initRenderer, loadAssets, makeUnit, play, clipLen, flash, unflash, buildBoard, hexPos, hexY, clearMarks as clearMarksE, markHex, setSurf, updateSurf, updateCamera, pickHex, toScreen, S, updateGlints, updateBoardLife, setTele, clearTele, setStars, bossDeco, setVents, setVentHot, setWall, clearWalls, setSnow, updateTele } from './engine.js';
+import { E, THREE, initRenderer, loadAssets, makeUnit, play, clipLen, flash, unflash, buildBoard, hexPos, hexY, clearMarks as clearMarksE, markHex, setSurf, updateSurf, updateCamera, pickHex, toScreen, S, updateGlints, updateBoardLife, setTele, clearTele, setStars, bossDeco, setVents, setVentHot, setWall, clearWalls, setSnow, setCrystals, setDrip, updateTele } from './engine.js';
 import { hideWorld } from './world.js';
 import { porImg, icoImg, stepWorld, save, persist, openWorld, openTeam, initMeta, stepPreview, gearVisual, battleMods, afterBattle, rankEntries, achToast, toast as mtoast } from './meta.js';
 import { TIERS, itemName, itemLines, branchPicked, branchOpts, BR_TIERS, STAR_COL } from './gear.js';
@@ -65,7 +65,7 @@ function startBattle(i, partyOverride){
   buildBoard(B, m.act || 1, 5 + i);
   for(const t of B.tiles.values()) if(t.surf) setSurf(t.q, t.r, t.surf, t.t === 'shallow');
   setStars(B.starList());
-  setVents(B.ventList()); setVentHot(null); clearWalls(); setSnow(null);
+  setVents(B.ventList()); setVentHot(null); clearWalls(); setSnow(null); setCrystals(B.crystalList()); setDrip(null);
   for(const u of B.units) spawnView(u);
   E.camYaw = -0.5; E.camPitch = 0.9;
   $('mName').textContent = m.name; $('mGoal').textContent = m.goal;
@@ -84,7 +84,7 @@ function spawnView(u){
   ch.ring.material.color.set(u.side === 'ally' ? 0x3d8bff : 0xff5a4e); ch.disc.material.color.set(u.side === 'ally' ? 0x3d8bff : 0xff5a4e);
   const { x, z } = hexPos(u.q, u.r); ch.obj.position.set(x, hexY(u.q, u.r), z); ch.obj.rotation.y = faceRot(u.face);
   E.scene.add(ch.obj); play(ch, 'Idle');
-  if(u.boss) bossDeco(ch, d.phase ? d.phase.color : 0xffd27a, d.model === 'Skeleton_Mage' ? 2.2 : 2.45);
+  if(u.boss) bossDeco(ch, d.phase ? d.phase.color : 0xffd27a, d.model === 'Skeleton_Mage' ? 2.2 : d.model === 'Skeleton_Minion' ? 2.0 : 2.45);
   const bar = document.createElement('div'); bar.className = 'ubar ' + u.side + (u.boss ? ' boss' : '');
   bar.innerHTML = `<div class="nm">${d.icon || ''} ${u.name}${u.star > 1 ? ` <i class="ust">${'★'.repeat(u.star)}</i>` : ''}</div><div class="hp"><b class="gh"></b><i></i><u class="pv"></u></div><div class="st"></div>`;
   $('bars').appendChild(bar);
@@ -277,7 +277,7 @@ async function onTap(px, py){
   markPreview(u, mode, h.q, h.r, B.preview(u, mode, h.q, h.r));
 }
 function onTapHex(h){ const p = toScreen(new THREE.Vector3(hexPos(h.q, h.r).x, hexY(h.q, h.r), hexPos(h.q, h.r).z)); onTap(p.x, p.y); }
-function tileNote(h){ const t = B.tile(h.q, h.r); const n = []; if(t.star) n.push('별빛 칸: 이번 차례 피해 +30%'); if(t.t === 'hill') n.push('언덕: 원거리 사거리 +1, 피해 +20%'); if(t.t === 'forest') n.push('숲: 원거리 피해 −25%'); if(t.surf === 'water') n.push('물: 들어서면 젖음'); if(t.surf === 'oil') n.push('기름: 불이 닿으면 폭발'); if(t.surf === 'fire') n.push('불길: 들어서면 화상'); if(t.surf === 'ice') n.push('얼음: 미끄러져 멈춤'); if(B.snow && B.snow.has(key(h.q, h.r))) n.push('눈보라 예고 칸: 다음 라운드에 6 피해·둔화'); return n.join(' · ') || '평지'; }
+function tileNote(h){ const t = B.tile(h.q, h.r); const n = []; if(t.star) n.push('별빛 칸: 이번 차례 피해 +30%'); if(t.t === 'hill') n.push('언덕: 원거리 사거리 +1, 피해 +20%'); if(t.t === 'forest') n.push('숲: 원거리 피해 −25%'); if(t.surf === 'water') n.push('물: 들어서면 젖음'); if(t.surf === 'oil') n.push('기름: 불이 닿으면 폭발'); if(t.surf === 'fire') n.push('불길: 들어서면 화상'); if(t.surf === 'ice') n.push('얼음: 미끄러져 멈춤'); if(B.map.abyss) n.push(B.litAt(h.q, h.r) ? '수정빛: 이번 차례 피해 +25%' : B.darkAt(h.q, h.r) ? '어둠: 종유석이 떨어질 수 있어요' : '희미한 빛: 종유석 안전'); if(B.snow && B.snow.has(key(h.q, h.r))) n.push('눈보라 예고 칸: 다음 라운드에 6 피해·둔화'); return n.join(' · ') || '평지'; }
 
 // 화면 누르기(끌면 카메라 돌리기)
 let drag = null;
@@ -398,6 +398,9 @@ async function playOne(e){
     case 'rumble': { setVentHot(e.hexes); sfx.warn(); E.shake = 0.25; await showBanner('🌋 분화구가 달아올라요!', '다음 라운드에 주황 칸으로 용암이 뿜어져요', 1.3); break; }
     case 'erupt': { setVentHot(null); E.shake = 0.8; sfx.boom(); for(const v of e.vents){ const p = hexPos(v.q, v.r); const y = hexY(v.q, v.r); FX.pillar(p.x, p.z, 0.5, 4, 0xff6a1a); FX.glow(p.x, y + 1, p.z, 0xff8a3a, 4, 0.6); FX.shock(p.x, p.z, 2.2, 0xff5a1a); } await showBanner('🌋 분화!', '둘레 칸에 용암이 쏟아졌어요', 0.9); break; }
     case 'wall': { setWall(e.q, e.r, e.on); const p = hexPos(e.q, e.r); const y = hexY(e.q, e.r); if(e.on){ sfx.skill(); FX.burst(p.x, y + 0.8, p.z, 0xbfe8ff, 2, 0.25); FX.shock(p.x, p.z, 1.2, 0x9fe0ff); await wait(0.25); } else if(e.shatter){ sfx.boom(); E.shake = 0.35; FX.burst(p.x, y + 0.7, p.z, 0xe8f8ff, 2.6, 0.3); FX.shock(p.x, p.z, 1.6, 0xbfe8ff); } break; }
+    case 'crystals': { setCrystals(e.list, e.born); if(e.born){ const p = hexPos(e.born[0].q, e.born[0].r); sfx.skill(); FX.burst(p.x, hexY(e.born[0].q, e.born[0].r) + 1, p.z, 0xb08cff, 2.4, 0.3); FX.shock(p.x, p.z, 2.4, 0x9a7aff); await wait(0.25); } break; }
+    case 'dripWarn': { setDrip(e.hexes); sfx.warn(); await showBanner('🪨 천장이 흔들려요!', '다음 라운드에 주황 칸으로 종유석이 떨어져요. 수정 곁은 안전해요', 1.3); break; }
+    case 'dripHit': { setDrip(null); E.shake = 0.7; sfx.boom(); for(const h of e.hexes){ const p = hexPos(h.q, h.r); const y = hexY(h.q, h.r); FX.burst(p.x, y + 0.5, p.z, 0xc8c0e0, 1.8, 0.3); FX.shock(p.x, p.z, 1.1, 0x9a90b8); } await showBanner('🪨 종유석!', '어둠 속 주황 칸에 바위가 떨어졌어요', 0.9); break; }
     case 'snowWarn': { setSnow(e.hexes); sfx.warn(); await showBanner('🌨️ 눈보라가 몰려와요!', '다음 라운드에 파란 두 줄로 눈보라가 몰아쳐요', 1.3); break; }
     case 'snowHit': { setSnow(null); E.shake = 0.5; sfx.boom(); E.blizz = 2; for(const h of e.hexes){ const p = hexPos(h.q, h.r); if(Math.random() < 0.5) FX.burst(p.x, hexY(h.q, h.r) + 0.6, p.z, 0xffffff, 1.8, 0.35); } await showBanner('🌨️ 눈보라!', '파란 줄에 선 모두가 얼어붙는 바람을 맞았어요', 0.9); E.blizz = 0; break; }
     case 'stars': { setStars(e.list, e.born, e.moves); if(e.shift){ sfx.spawn(); await showBanner('✨ 별자리 이동!', '별빛 칸이 자리를 옮겼어요. 먼저 차지하세요!', 1.3); } else { sfx.heavy ? sfx.heavy() : 0; } break; }

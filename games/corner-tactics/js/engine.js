@@ -30,6 +30,9 @@ export const ACT = {
   6: { name: '서리 왕관', grass: 0xe2eaf0, grass2: 0xd0dce6, sky: [0x1a2a44, 0x9fc4e0], fog: 0xb8cce0, key: 0xf2f8ff, fill: 0x7a9ad8, table: 0x161c26, edge: 0xeef4fa, outer: 0x8aa0b8, tree: 0x4f7a7a, quick: 0x7a8a9a,
        decor: ['building_church_red', 'building_tower_A_red', 'flag_blue', 'building_castle_blue', 'building_destroyed'], treeK: 0.2,
        tuft: [0xc8d8e4, 0xb0c4d4], bloom: [0xffffff, 0xbfe8ff, 0xd8e8ff], mote: { col: 0xffffff, rise: -0.45, drift: 0.35, n: 120, size: 0.11 }, hemi: [0xeef6ff, 0x5a6a80, 1.2], rimC: 0xbfe0ff, exp: 0.98 },
+  7: { name: '잠든 심연', grass: 0x6a6a86, grass2: 0x5c5c78, sky: [0x07060e, 0x2a2048], fog: 0x24203a, key: 0xb8a8ff, fill: 0x4a6ad8, table: 0x0a0a12, edge: 0xa8a0d0, outer: 0x1a1828, tree: 0x3a4a5a, quick: 0x3a3448,
+       decor: ['building_destroyed', 'building_tower_A_red', 'rock_single_E', 'barrel', 'tent'], treeK: 0.05,
+       tuft: [0x4a4a6a, 0x6a5a8a], bloom: [0xb08cff, 0x6fe0ff, 0xffffff], mote: { col: 0xb08cff, rise: 0.12, drift: 0.05, n: 90, size: 0.1, blink: true }, hemi: [0xb8b0ff, 0x1a1428, 0.75], rimC: 0x9a7aff, exp: 0.95 },
   4: { name: '별의 첨탑', grass: 0xa8b2cf, grass2: 0x949dbf, sky: [0x150f30, 0x6a5aa8], fog: 0x6a6098, key: 0xece4ff, fill: 0x8a6ad8, table: 0x120e1c, edge: 0xd8d0f0, outer: 0x2e2a52, tree: 0x6a7ab0, quick: 0x4a4a6a,
        decor: ['building_tower_A_red', 'building_castle_blue', 'flag_blue', 'building_church_red', 'building_destroyed'], treeK: 0.12,
        tuft: [0x8a90c0, 0xa8b0d8], bloom: [0xe8dcff, 0x9fe8ff, 0xffd27a], mote: { col: 0xd8ccff, rise: 0.25, drift: 0.15, n: 80, size: 0.12, blink: true }, hemi: [0xe0d8ff, 0x3a3060, 1.15], rimC: 0xb89cff, exp: 1.0 },
@@ -322,7 +325,7 @@ export function buildBoard(battle, actNo = 1, seed = 3){
     else { B.add('hex_grass', x, 0, z, 0, S, tint); }
     E.tileY.set(key(t.q, t.r), y + TOP);
     if(t.t === 'forest') B.add(rand() < 0.5 ? 'trees_A_medium' : 'trees_B_medium', x, y + TOP * 0.2, z, rand() * 6, S * 0.85, A.tree || A.grass);
-    if(t.t === 'rock' && !t.vent) B.add(rand() < 0.5 ? 'mountain_C_grass' : 'mountain_B', x, y, z, rand() * 6, S * 0.75, A.grass);
+    if(t.t === 'rock' && !t.vent && !t.crystal) B.add(rand() < 0.5 ? 'mountain_C_grass' : 'mountain_B', x, y, z, rand() * 6, S * 0.75, A.grass);
     if(t.t === 'shallow' && rand() < 0.3) B.add('waterlily_A', x, -0.08, z, rand() * 6, S);
   }
   // 칸 가장자리 풀 무더기·꽃·조약돌 (칸 가운데는 비워 둬요)
@@ -490,6 +493,27 @@ export function setSnow(hexes){
 }
 function updateWalls(t){ for(const g of wallMap.values()){ if(g.userData.pop !== undefined){ g.userData.pop += 0.016 * 3; const p = Math.min(1, g.userData.pop); g.scale.set(1, p + Math.sin(p * Math.PI) * 0.25, 1); if(p >= 1){ delete g.userData.pop; g.scale.setScalar(1); } } }
   iceM.emissiveIntensity = 0.3 + Math.sin(t * 2) * 0.08; for(const m of snowG.children) m.material.opacity = m.isLine ? 0.6 + Math.sin(t * 6) * 0.35 : 0.36 + Math.sin(t * 6) * 0.14; }
+// 빛 수정: 보라 수정 기둥 + 빛 + 곁 칸 은은한 빛, 종유석 예고 칸
+const crysG = new THREE.Group(); const dripG = new THREE.Group(); const crysMap = new Map();
+const crysM = new THREE.MeshStandardMaterial({ color: 0xc8b0ff, emissive: 0x8a5aff, emissiveIntensity: 0.9, roughness: 0.1, transparent: true, opacity: 0.92, flatShading: true });
+export function setCrystals(list, born){
+  if(!crysG.parent) E.scene.add(crysG); const want = new Set((list || []).map(h => key(h.q, h.r)));
+  for(const [k, g] of crysMap) if(!want.has(k)){ crysG.remove(g); crysMap.delete(k); }
+  for(const h of list || []){ const k = key(h.q, h.r); if(crysMap.has(k)) continue; const { x, z } = hexPos(h.q, h.r); const g = new THREE.Group(); g.position.set(x, hexY(h.q, h.r), z);
+    for(const [ox, oz, hh, r0, rz] of [[0, 0, 1.6, 0.26, 0], [0.28, 0.12, 0.95, 0.17, -0.35], [-0.26, 0.16, 1.1, 0.18, 0.3], [0.05, -0.3, 0.8, 0.15, 0.2]]){ const c = new THREE.Group(); c.add(new THREE.Mesh(new THREE.CylinderGeometry(r0, r0 * 1.1, hh, 6), crysM)); c.children[0].position.y = hh / 2; const tip = new THREE.Mesh(new THREE.ConeGeometry(r0, r0 * 1.8, 6), crysM); tip.position.y = hh + r0 * 0.9; c.add(tip); c.position.set(ox, 0, oz); c.rotation.z = rz; c.traverse(o => { if(o.isMesh) o.castShadow = true; }); g.add(c); }
+    const lit = new THREE.Mesh(new THREE.RingGeometry(0.4, 2.6, 6), new THREE.MeshBasicMaterial({ color: 0x9a7aff, transparent: true, opacity: 0.16, depthWrite: false, blending: THREE.AdditiveBlending, side: THREE.DoubleSide })); lit.rotation.x = -Math.PI / 2; lit.rotation.z = Math.PI / 6; lit.position.y = 0.06; g.add(lit); g.userData.lit = lit;
+    const pl = new THREE.PointLight(0xa080ff, 5, 7, 1.4); pl.position.y = 1.4; g.add(pl); g.userData.pl = pl; g.userData.ph = Math.random() * 6;
+    if(born && born.some(b => b.q === h.q && b.r === h.r)){ g.userData.pop = 0; g.scale.setScalar(0.01); }
+    crysG.add(g); crysMap.set(k, g); }
+}
+export function setDrip(hexes){
+  if(!dripG.parent) E.scene.add(dripG); while(dripG.children.length){ const c = dripG.children.pop(); if(c.material) c.material.dispose(); }
+  for(const h of hexes || []){ const { x, z } = hexPos(h.q, h.r); const y = hexY(h.q, h.r); const m = new THREE.Mesh(hexGeo, new THREE.MeshBasicMaterial({ color: 0xff6a2a, transparent: true, opacity: 0.5, depthWrite: false })); m.position.set(x, y + 0.05, z); dripG.add(m);
+    const l = new THREE.Line(hexLine, new THREE.LineBasicMaterial({ color: 0xe8dcff, transparent: true, opacity: 0.95 })); l.position.set(x, y + 0.07, z); dripG.add(l);
+    const st = new THREE.Mesh(new THREE.ConeGeometry(0.22, 0.9, 6), new THREE.MeshStandardMaterial({ color: 0x9a90b8, roughness: 0.6, flatShading: true })); st.rotation.x = Math.PI; st.position.set(x, y + 4.5, z); st.userData.drop = y + 4.5; dripG.add(st); }
+}
+function updateCrystals(t){ for(const g of crysMap.values()){ const u = g.userData; u.pl.intensity = 4.5 + Math.sin(t * 2 + u.ph) * 1.2; u.lit.material.opacity = 0.13 + Math.sin(t * 2 + u.ph) * 0.05; if(u.pop !== undefined){ u.pop += 0.05; const p = Math.min(1, u.pop); g.scale.setScalar(p + Math.sin(p * Math.PI) * 0.3); if(p >= 1){ delete u.pop; g.scale.setScalar(1); } } }
+  crysM.emissiveIntensity = 0.8 + Math.sin(t * 1.6) * 0.15; for(const c of dripG.children){ if(c.userData.drop !== undefined) c.position.y = c.userData.drop + Math.sin(t * 20 + c.position.x) * 0.04; else c.material.opacity = c.isLine ? 0.6 + Math.sin(t * 7) * 0.35 : 0.38 + Math.sin(t * 7) * 0.15; } }
 // 보스 표시: 떠 있는 왕관 + 후광 고리 + 발밑 문양
 const bossDecos = [];
 export function bossDeco(ch, color = 0xffd27a, head = 1.75){
@@ -505,7 +529,7 @@ export function bossDeco(ch, color = 0xffd27a, head = 1.75){
   bossDecos.push({ g, halo, sig, ch });
 }
 function updateBossDecos(t){ for(let i = bossDecos.length - 1; i >= 0; i--){ const d = bossDecos[i]; if(!d.ch.obj.parent){ bossDecos.splice(i, 1); continue; } d.g.rotation.y = t * 0.8; d.g.position.y = d.g.userData.top + Math.sin(t * 2) * 0.05; d.halo.material.opacity = 0.6 + Math.sin(t * 3) * 0.25; d.sig.rotation.z = t * 0.4; d.sig.material.opacity = 0.35 + Math.sin(t * 2.4) * 0.15; } }
-export function updateTele(t){ updateStars(t); updateBossDecos(t); updateVents(t); updateWalls(t); if(!teleG.children.length) return; const k = (t * 1.2) % 1; for(const c of teleG.children){ if(c.userData.shrink){ c.scale.setScalar(1.1 - k * 0.55); c.material.opacity = 0.3 + k * 0.7; } else c.material.opacity = 0.5 + Math.sin(t * 6) * 0.15; } }
+export function updateTele(t){ updateStars(t); updateBossDecos(t); updateVents(t); updateWalls(t); updateCrystals(t); if(!teleG.children.length) return; const k = (t * 1.2) % 1; for(const c of teleG.children){ if(c.userData.shrink){ c.scale.setScalar(1.1 - k * 0.55); c.material.opacity = 0.3 + k * 0.7; } else c.material.opacity = 0.5 + Math.sin(t * 6) * 0.15; } }
 const surfMats = {
   oil: new THREE.MeshStandardMaterial({ color: 0x6b4a22, roughness: 0.08, metalness: 0.45, transparent: true, opacity: 0.72 }),
   water: new THREE.MeshStandardMaterial({ color: 0x58b7e8, roughness: 0.1, metalness: 0.1, transparent: true, opacity: 0.7 }),
