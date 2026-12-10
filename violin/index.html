@@ -552,6 +552,10 @@ body:not(.inst-piano) .fx-piano{display:none}body:not(.inst-fret) .fx-fret{displ
 .rct-run{width:100%;min-height:48px;border-radius:14px;font-weight:700;margin-bottom:8px}.rct-run.on{background:rgba(52,199,89,.22)!important;border-color:#34C759!important}
 .rct-ph{border-radius:12px;padding:6px 10px;margin-top:6px;background:var(--line)}.rct-ph summary{cursor:pointer;font-weight:700;font-size:14px;padding:4px 0}.rct-ph summary small{font-weight:500;opacity:.7;margin-left:4px}.rct-ph.cur{outline:2px solid var(--accent,#007AFF)}.rct-ph.past{opacity:.7}
 .rct-it{display:flex;align-items:center;gap:8px;padding:6px 0;font-size:14px}.rct-it input{width:20px;height:20px;flex:none}.rct-it span{flex:1}.rct-it .link{flex:none;font-size:12px}
+.ji-target{text-align:center;margin:6px 0}.ji-target b{display:block;font-size:34px;font-weight:800}.ji-target small{font-size:13px;color:var(--txt-2,inherit)}
+.ji-meter{position:relative;height:18px;border-radius:9px;background:var(--line);margin:10px 6px 2px}.ji-zone{position:absolute;left:41.7%;width:16.6%;top:0;bottom:0;border-radius:9px;background:rgba(52,199,89,.3)}.ji-et{position:absolute;top:-4px;bottom:-4px;width:2px;margin-left:-1px;background:var(--txt-2,#8e8e93);opacity:.8}
+.ji-meter i{position:absolute;top:-5px;width:6px;height:28px;margin-left:-3px;border-radius:3px;background:#8e8e93;left:50%;transition:left .08s}.ji-meter i.ok{background:#34C759}.ji-meter i.mid{background:#FF9F0A}
+.ji-scale{display:flex;justify-content:space-between;font-size:11px;color:var(--txt-2,inherit);opacity:.8;margin:0 6px}
 .iv-ans button.ok{background:rgba(52,199,89,.22)!important}.iv-ans button.no{background:rgba(255,59,48,.2)!important}
 .rhy-play{margin:4px 0 10px;padding:14px;border:1px solid var(--line);border-radius:16px;background:var(--bg)}
 .rhy-svg{width:100%;height:70px;display:block;margin:6px 0;color:var(--sub)}
@@ -913,6 +917,20 @@ body:not(.inst-piano) .fx-piano{display:none}body:not(.inst-fret) .fx-fret{displ
     </div>
     <div class="row"><select id="pmLvl" aria-label="범위"><option value="easy">쉬움 · 개방현과 가까운 음</option><option value="scale">보통 · 장음계</option><option value="all">어려움 · 반음까지</option></select><select id="pmShow" aria-label="음 이름"><option value="1">음 이름 보이기</option><option value="0">음 이름 숨기기</option></select><button id="pmBtn" class="primary">시작</button><span id="pmInfo" class="hint"></span></div>
     <div class="tiles" id="pmStats" style="margin-top:10px"></div>
+  </div>
+  <div class="card" style="margin-top:12px" id="jiCard">
+    <h2>드론 위 순정 음정</h2>
+    <p class="hint" data-help="낮은 드론(지속음) 위에서 음정을 내면, 피아노(평균율)와 다른 '잘 울리는 자리'가 있어요. 장3도·장6도는 평균율보다 약 14~16센트 낮게, 단3도·단6도는 약 14~16센트 높게, 완전5도는 2센트 높게 낼 때 맥놀이(와왕 흔들림)가 사라지고 소리가 맑게 울려요. 바늘 가운데가 순정 자리, 회색 선이 평균율 자리예요. 1.2초쯤 그 음을 유지하면 다음으로 넘어가요.">드론을 들으며 음정을 맞춰요. 잘 울리는 순정 자리에 얼마나 가까운지 재요. 6문제예요.</p>
+    <div class="ear-play" id="jiPlay" hidden>
+      <div class="ear-q"><span id="jiN">1 / 6</span><span id="jiQ" class="hint"></span><b id="jiScore">-</b></div>
+      <div class="ji-target"><b id="jiNote">-</b><small id="jiHint"></small></div>
+      <div class="ji-meter"><span class="ji-zone"></span><span class="ji-et" id="jiEt"></span><i id="jiNeedle"></i></div>
+      <div class="ji-scale"><span>−30¢</span><span>순정</span><span>+30¢</span></div>
+      <div class="hint" id="jiInfo" style="text-align:center;min-height:18px;margin-top:6px"></div>
+      <div class="row" style="justify-content:center;margin-top:6px"><button id="jiSkip">넘기기</button></div>
+    </div>
+    <div class="row"><select id="jiRoot" aria-label="드론 음"></select><select id="jiLvl" aria-label="음정"><option value="basic">5도·4도·옥타브·장3도</option><option value="all" selected>3도·6도까지 모두</option></select><button id="jiBtn" class="primary">시작</button><span id="jiNa" class="hint"></span></div>
+    <div class="tiles" id="jiStats" style="margin-top:10px"></div>
   </div>
   <div class="card" style="margin-top:12px" id="ecCard">
     <h2>선율 듣고 따라 하기</h2>
@@ -3282,6 +3300,47 @@ $('#pmBtn').onclick=async()=>{if(PM.on){pmStop();return}if(curInst().drum){toast
 $('#pmAgain').onclick=()=>{if(PM.on&&PM.ph!=='done')pmListen()};
 $('#pmSkip').onclick=()=>{if(PM.on&&PM.ph!=='done'){clearTimeout(PM.tm);pmDone(0,'넘겼어요')}};
 pmShow();
+/* ---------- 드론 위 순정 음정: 드론 위에서 순정률 음정(비율) 대비 센트 오차. vp.ji {best[lv],hist[{t,lv,sc,dev{이름:¢}}],days} ---------- */
+const JI_IV=[['완전5도',7,3/2],['완전4도',5,4/3],['옥타브',12,2],['장3도',4,5/4],['단3도',3,6/5],['장6도',9,5/3],['단6도',8,8/5]];
+const JI_LV={basic:['완전5도','완전4도','옥타브','장3도'],all:JI_IV.map(x=>x[0])};
+const JI={on:false,n:0,q:null,res:[],raf:0,drone:null,hold:0,devs:[],last:0,lv:'all'};
+function jiOk(){const I=curInst();return !(I.drum||I.piano||I.fret)}
+function jiFill(){const I=curInst(),sel=$('#jiRoot');if(!sel)return;sel.innerHTML=I.str.map(([n,m])=>`<option value="${m}">드론 ${n.replace(/\d/,'')}${I.tr?' (실음)':''}</option>`).join('');const ok=jiOk();$('#jiBtn').disabled=!ok;$('#jiNa').textContent=ok?'':'피아노·기타·드럼은 음 높이가 정해져 있어 이 연습이 맞지 않아요'}
+function jiDroneOn(m){jiDroneOff();const a=ensureAudio(),g=a.createGain(),lp=a.createBiquadFilter(),f=midiToFreq(m);lp.type='lowpass';lp.frequency.value=900;g.gain.setValueAtTime(0,a.currentTime);g.gain.linearRampToValueAtTime(.09,a.currentTime+.4);
+  const os=[[f,'sawtooth',.6],[f/2,'sine',.8],[f*1.0015,'sawtooth',.35]].map(([fr,ty,v])=>{const o=a.createOscillator(),og=a.createGain();o.type=ty;o.frequency.value=fr;og.gain.value=v;o.connect(og);og.connect(lp);o.start();return o});lp.connect(g);g.connect(a.destination);JI.drone={g,os}}
+function jiDroneOff(){const d=JI.drone;if(!d)return;JI.drone=null;try{const a=ensureAudio();d.g.gain.cancelScheduledValues(a.currentTime);d.g.gain.setValueAtTime(d.g.gain.value,a.currentTime);d.g.gain.linearRampToValueAtTime(0,a.currentTime+.3);d.os.forEach(o=>o.stop(a.currentTime+.35))}catch(e){}}
+function jiName(m){return NN[((m%12)+12)%12].replace('#','♯')+(Math.floor(m/12)-1)}
+function jiNext(){JI.n++;if(JI.n>6)return jiEnd();const pool=JI_LV[JI.lv],prev=JI.q&&JI.q.nm;let nm;do{nm=pool[Math.floor(Math.random()*pool.length)]}while(nm===prev&&pool.length>1);
+  const iv=JI_IV.find(x=>x[0]===nm),root=+$('#jiRoot').value,tm=root+iv[1],etOff=1200*Math.log2(iv[2])-iv[1]*100;
+  JI.q={nm,semi:iv[1],ratio:iv[2],root,tm,etOff,done:false};JI.hold=0;JI.devs=[];JI.t0=performance.now();
+  $('#jiN').textContent=`${JI.n} / 6`;$('#jiQ').textContent=`드론 위 ${nm}`;$('#jiNote').textContent=jiName(tm);
+  $('#jiHint').textContent=Math.abs(etOff)<1?'평균율과 같아요':`평균율보다 ${Math.abs(Math.round(etOff))}센트 ${etOff<0?'낮게':'높게'}`;
+  $('#jiEt').style.left=`${50+(-etOff)/60*100}%`;$('#jiInfo').textContent='그 음을 길게 내 보세요';$('#jiNeedle').style.left='50%';$('#jiNeedle').className=''}
+function jiLoop(){if(!JI.on)return;JI.raf=requestAnimationFrame(jiLoop);const q=JI.q;if(!q||q.done)return;const now=performance.now(),dt=Math.min(.1,(now-JI.last)/1000);JI.last=now;
+  const p=readPitch();if(!p.f||p.cl<.85){JI.hold=Math.max(0,JI.hold-dt*.5);return}
+  const rootF=midiToFreq(q.root),c=1200*Math.log2(p.f/(rootF*q.ratio)),dev=((c%1200)+1800)%1200-600;
+  if(Math.abs(dev)>45){$('#jiInfo').textContent=`다른 음이에요 · ${jiName(Math.round(69+12*Math.log2(p.f/(settings.aRef||440))))}`;JI.hold=Math.max(0,JI.hold-dt);return}
+  const x=Math.max(-30,Math.min(30,dev));$('#jiNeedle').style.left=`${50+x/60*100}%`;$('#jiNeedle').className=Math.abs(dev)<=5?'ok':Math.abs(dev)<=12?'mid':'';
+  JI.hold+=dt;JI.devs.push(dev);if(JI.devs.length>90)JI.devs.shift();$('#jiInfo').textContent=Math.abs(dev)<=5?'맑게 울려요! 그대로':dev>0?'조금 높아요':'조금 낮아요';
+  if(JI.hold>=1.2){const L=JI.devs.slice(-45).sort((a,b)=>a-b),med=L[Math.floor(L.length/2)],sc=Math.max(0,Math.round(100-Math.max(0,Math.abs(med)-3)*3.2));
+    q.done=true;JI.res.push({nm:q.nm,dev:Math.round(med),sc,et:Math.round(q.etOff)});const avg=Math.round(JI.res.reduce((a,r)=>a+r.sc,0)/JI.res.length);$('#jiScore').textContent=avg+'점';
+    const etLike=Math.abs(q.etOff)>8&&Math.abs(med+q.etOff)<Math.abs(med)*.6;
+    $('#jiInfo').textContent=`${sc}점 · 순정보다 ${med>0?'+':''}${Math.round(med)}¢${etLike?' · 평균율(피아노) 쪽으로 냈어요':''}`;
+    setTimeout(()=>{if(JI.on)jiNext()},1500)}}
+const JI_LN={basic:'기초',all:'모두'};
+function jiEnd(){JI.on=false;cancelAnimationFrame(JI.raf);jiDroneOff();$('#jiPlay').hidden=true;$('#jiBtn').textContent='다시 하기';if(!JI.res.length)return;
+  const sc=Math.round(JI.res.reduce((a,r)=>a+r.sc,0)/JI.res.length),h=LS.get('ji',{best:{},hist:[],days:{}}),tk=todayKey(new Date()),first=!h.days[tk],prev=h.best[JI.lv],better=sc>(prev||0);h.days[tk]=1;if(better)h.best[JI.lv]=sc;
+  const dev={};JI.res.forEach(r=>{dev[r.nm]=r.dev});h.hist=[{t:Date.now(),lv:JI.lv,sc,dev},...h.hist].slice(0,20);LS.set('ji',h);const pts=first?nookAddPoints(3):0;
+  toast(`${sc}점${better&&prev!=null?' · 새 기록!':''}${pts?' · 누크 포인트 +3':''}`);jiShow();vpBadges()}
+function jiShow(){const h=LS.get('ji',{best:{},hist:[]});if(!h.hist.length){$('#jiStats').innerHTML='';return}const l=h.hist[0],agg={};h.hist.slice(0,10).forEach(x=>Object.entries(x.dev||{}).forEach(([k,v])=>{(agg[k]=agg[k]||[]).push(v)}));
+  const tiles=Object.entries(agg).map(([k,v])=>[k,Math.round(v.reduce((a,b)=>a+b,0)/v.length),v.length]).sort((a,b)=>Math.abs(b[1])-Math.abs(a[1])).slice(0,2);
+  $('#jiStats').innerHTML=`<div class="tile"><b>${l.sc}점</b><span>지난 결과 · ${JI_LN[l.lv]}</span></div><div class="tile"><b>${h.best.basic??'-'} / ${h.best.all??'-'}</b><span>최고 기초 / 모두</span></div>`+tiles.map(([k,v,n])=>`<div class="tile"><b>${v>0?'+':''}${v}¢</b><span>${k} 버릇 · ${v>4?'높게':v<-4?'낮게':'잘 맞춤'} (${n}번)</span></div>`).join('')}
+function jiStop(){JI.on=false;cancelAnimationFrame(JI.raf);jiDroneOff();$('#jiPlay').hidden=true;$('#jiBtn').textContent='시작'}
+$('#jiBtn').onclick=async()=>{if(JI.on)return jiStop();if(!jiOk())return;if(!await ensureMic())return;Object.assign(JI,{on:true,n:0,q:null,res:[],lv:$('#jiLvl').value,last:performance.now()});$('#jiScore').textContent='-';$('#jiPlay').hidden=false;$('#jiBtn').textContent='■ 그만하기';
+  jiDroneOn(+$('#jiRoot').value);jiNext();jiLoop()};
+$('#jiSkip').onclick=()=>{if(!JI.on||!JI.q||JI.q.done)return;JI.q.done=true;JI.res.push({nm:JI.q.nm,dev:0,sc:0,skip:1});$('#jiInfo').textContent='넘겼어요';setTimeout(()=>{if(JI.on)jiNext()},500)};
+$('#jiRoot').addEventListener('change',()=>{if(JI.on){jiDroneOn(+$('#jiRoot').value);if(JI.q)Object.assign(JI.q,{root:+$('#jiRoot').value,tm:+$('#jiRoot').value+JI.q.semi});$('#jiNote').textContent=jiName(JI.q.tm)}});
+jiFill();jiShow();window.__ji=JI;{const isel=$('#instSel');isel&&isel.addEventListener('change',()=>setTimeout(()=>{if(!JI.on)jiFill()},50))}
 /* ---------- 음표 읽기: 1분 동안 오선 음표 계이름 맞히기. p=0은 아랫줄, 8은 윗줄 ---------- */
 const NR_KO=['도','레','미','파','솔','라','시'],NR_EN='CDEFGAB',NR_BOT={G:30,C:24,F:18},NR_NM={G:'높은음자리표',C:'가온음자리표',F:'낮은음자리표'};
 const NR={on:false,t:0,score:0,miss:0,cur:null,lock:false,tm:0,wrong:{},rt:[]};
@@ -4245,6 +4304,7 @@ const VP_BADGES=[
   {id:'mem20',g:'🧠',n:'외워서 연주',d:'암보 복습 20번',ok:()=>Object.values(LS.get('mem',{log:{}}).log||{}).reduce((a,b)=>a+b,0)>=20},
   {id:'cad90',g:'𝄂',n:'끝맺음 귀',d:'종지 맞히기 전체 90점',ok:()=>(LS.get('cad',{best:{}}).best||{}).all>=90},
   {id:'run10',g:'🎻',n:'끝까지 연주',d:'발표회 준비에서 통으로 연주 10일',ok:()=>{const r=LS.get('recital',{runs:{},hist:[]});return Object.keys(r.runs||{}).length+(r.hist||[]).reduce((a,h)=>a+(h.runs||0),0)>=10}},
+  {id:'ji90',g:'♮',n:'맑은 울림',d:'드론 위 순정 음정 모두 90점',ok:()=>(LS.get('ji',{best:{}}).best||{}).all>=90},
   {id:'gap90',g:'♩',n:'몸속 메트로놈',d:'속박자 지키기 평균 90점',ok:()=>LS.get('gap',{}).best>=90},
   {id:'shift90',g:'↗',n:'정확한 착지',d:'포지션 이동 보통 이상 90점',ok:()=>{const b=LS.get('shift',{best:{}}).best||{};return(b.mid||0)>=90||(b.hard||0)>=90}},
   {id:'dyn85',g:'f',n:'셈여림 장인',d:'셈여림 따라 하기 85점',ok:()=>LS.get('dyn',{}).best>=85},
