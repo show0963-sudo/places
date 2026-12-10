@@ -399,6 +399,31 @@ function hourCardHtml(){
     <div class="hr-row">${R.by.map(b => `<div class="md-c ${b.c?'':'off'}"><b>${b.em}</b><span>${b.n} ${b.c}번</span><small>${b.c?`${b.aSets}세트 · ${b.aDur}분`:'—'}</small>${b.c?`<small>🏆 ${Math.round(b.prR*100)}%${b.mdR!=null?` · 😄 ${Math.round(b.mdR*100)}%`:''}</small>`:''}</div>`).join('')}</div>
     <p class="small" style="margin:8px 0 0">${tipT}</p></div>`;
 }
+/* 지난번과 비교: 같은 동작이 2개 이상(동작이 1~2개면 1개) 겹치는 가장 최근 운동을 찾아 동작별 가장 좋은 세트·세트 수·운동량·시간을 나란히 보여 줘요 */
+function bestSetOf(it, w){ let b=null; (it.sets||[]).forEach(x => { const v=w&&+x.kg>0?e1rm(+x.kg,+x.reps||0):(+x.reps||0); if(!b||v>b.v) b={v,kg:+x.kg||0,reps:+x.reps||0}; }); return b; }
+function finPrev(log){
+  const ks=new Set((log.items||[]).map(it => it.k)), need=Math.min(2,ks.size); if(!need) return null;
+  for(let i=S.logs.length-1;i>=0;i--){ const l=S.logs[i]; if(l.id===log.id || l.type==='sport' || l.type==='test' || !(l.items||[]).length) continue;
+    const sh=l.items.filter(it => ks.has(it.k) && it.sets.length).length; if(sh>=need) return l; }
+  return null;
+}
+function finCmpHtml(log){
+  const pv=finPrev(log); if(!pv) return '';
+  const fmt=(b,e) => !b?'—':e.w&&b.kg>0?`${b.kg}kg×${b.reps}`:`${b.reps}${e.u==='sec'?'초':e.u==='min'?'분':'회'}`;
+  const rows=[]; let up=0, down=0;
+  log.items.forEach(it => { const e=EXK[it.k]; if(!e) return; const o=pv.items.find(x => x.k===it.k); if(!o||!o.sets.length) return;
+    const a=bestSetOf(o,e.w), b=bestSetOf(it,e.w); if(!a||!b) return; const d=b.v-a.v, eps=e.w?.3:.5, cl=d>eps?'up':d<-eps?'dn':'eq';
+    if(cl==='up') up++; if(cl==='dn') down++;
+    rows.push(`<div class="fc-r ${cl}"><span>${esc(e.n)}</span><small>${fmt(a,e)}</small><i>${cl==='up'?'▲':cl==='dn'?'▼':'='}</i><b>${fmt(b,e)}</b></div>`); });
+  if(!rows.length) return '';
+  const sets=l => l.items.reduce((t,it) => t+it.sets.length,0), s0=sets(pv), s1=sets(log);
+  const vp=pv.vol>0&&log.vol>0?Math.round((log.vol/pv.vol-1)*100):null;
+  const sum=[vp!=null?`운동량 ${vp>0?'+':''}${vp}%`:'', `세트 ${s1===s0?'같음':`${s0}→${s1}`}`, pv.dur&&log.dur?`${pv.dur}→${log.dur}분`:''].filter(Boolean).join(' · ');
+  const msg=up&&!down?'모든 겹친 동작이 지난번보다 좋아졌어요!':up>down?`${up}개 동작이 지난번보다 늘었어요.`:down>up?'지난번보다 조금 가벼웠어요. 컨디션에 맞춘 것도 잘한 거예요.':'지난번과 비슷하게 해냈어요. 꾸준함이 실력이에요.';
+  return `<div class="fin-cmp"><div class="spread"><h3 style="margin:0">지난번과 비교</h3><small class="muted">${fmtDay(pv.date)} · ${esc(pv.name||'')}</small></div>
+    <div class="fc-rows">${rows.slice(0,6).join('')}</div><p class="small" style="margin:6px 0 0"><b>${msg}</b> <span class="muted">${sum}</span></p></div>`;
+}
+window.finCmpHtml=finCmpHtml;
 async function finishSession(){
   const s=S.session; if(!s.items.some(it => it.sets.some(x => x.done))){
     if((s.sports||[]).length){ S.session=null; saveSession(); stopTimer(); wakeLock && wakeLock.release().catch(()=>{}); syncLink(); renderToday(); toast('오늘 연습을 마쳤어요. 기록에 저장했어요'); return; }
@@ -414,6 +439,7 @@ async function finishSession(){
   openSheet(`<h2>수고했어요</h2><p class="sub">${esc(log.name)}, ${fmtDay(log.date)}</p>
     <div class="stats"><div class="stat"><small>시간</small><b>${log.dur}<em>분</em></b></div><div class="stat"><small>운동량</small><b>${num(log.vol)}<em>kg</em></b></div><div class="stat"><small>열량</small><b>${num(log.kcal)}<em>kcal</em></b></div></div>
     ${prs.length?`<h3>새 최고 기록</h3><div class="chips">${prs.map(p => `<span class="tag ok">${esc(EXK[p.k].n)} ${p.kg}kg × ${p.reps}</span>`).join('')}</div>`:''}
+    ${finCmpHtml(log)}
     <div class="fin-lines"><div><b>리그 점수 +${num(Math.max(0, Math.round(lg1-lg0)))}</b><small>이번 주 ${num(Math.round(lg1))}점 · ${esc(LG_TIERS[lgState().tier])}</small></div>${st1>st0?`<div><b>연속 ${st1}일</b><small>${st1>=7?'한 주를 꽉 채웠어요':'내일도 이어 가요'}</small></div>`:''}</div>
     <div class="fin-mood"><small>오늘 운동 어땠어요? (안 골라도 돼요)</small><div class="row" style="gap:6px;flex-wrap:wrap;margin-top:6px">${MOODS.map(([v,em,n]) => `<button class="chip" data-mood="${v}"><span>${em} ${n}</span></button>`).join('')}</div><input type="text" id="finNote" maxlength="80" placeholder="한 줄 메모 (예: 어깨가 가벼웠다)" aria-label="한 줄 메모" style="margin-top:8px;width:100%"></div>
     ${wg.length?`<p class="small" style="margin:10px 0 0">${josa(wg.map(g => D.GROUPS[g]).join('·'),'은','는')} 하루이틀 쉬어 가면 더 좋아요. 다음 운동은 다른 부위가 개운해요.</p>`:''}
