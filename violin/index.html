@@ -1594,9 +1594,10 @@ body:not(.inst-piano) .fx-piano{display:none}body:not(.inst-fret) .fx-fret{displ
   </div>
   <div class="card" style="margin-top:12px" id="clnCard">
     <div class="card-head"><h2>연속 성공 연습</h2><span class="hint" id="clnSum"></span></div>
-    <p class="hint" data-help="어려운 구간을 한 번 잘 친 걸로 끝내지 않고, 실수 없이 몇 번 '연속으로' 칠 때까지 반복해요. 실수하면 0부터 다시 세요. 다 채우면 템포를 조금 올리고, 자꾸 막히면 낮추라고 알려 줘요. 손이 '어쩌다 성공'이 아니라 '늘 성공'을 기억하게 하는 연습법이에요.">실수 없이 정한 횟수만큼 연속으로 치면 통과예요. 틀리면 처음부터 다시 세요.</p>
+    <p class="hint" data-help="어려운 구간을 한 번 잘 친 걸로 끝내지 않고, 실수 없이 몇 번 '연속으로' 칠 때까지 반복해요. 실수하면 0부터 다시 세요. 다 채우면 템포를 조금 올리고, 자꾸 막히면 낮추라고 알려 줘요. 🎼 곡 구간은 연습 탭에서 채점하면 점수 기준으로 ✓·✗가 저절로 세져요(같은 곡·같은 마디일 때). 손이 '어쩌다 성공'이 아니라 '늘 성공'을 기억하게 하는 연습법이에요.">실수 없이 정한 횟수만큼 연속으로 치면 통과예요. 틀리면 처음부터 다시 세요.</p>
     <div class="cln-list" id="clnList"></div>
     <div class="row" style="margin-top:8px"><input type="text" id="clnText" placeholder="예: 에튀드 2번 5~8마디" style="flex:1;min-width:150px" aria-label="반복할 구간"><input type="number" id="clnBpm" placeholder="♩=" min="30" max="240" style="width:64px" aria-label="템포(선택)"><select id="clnGoal" aria-label="연속 횟수"><option value="3">3번 연속</option><option value="5" selected>5번 연속</option><option value="7">7번 연속</option></select><button id="clnAdd">추가</button><button id="clnAuto">약한 구간 넣기</button></div>
+    <div class="row" style="margin-top:6px"><span class="hint">🎼 구간을 채점하면 저절로 세기</span><select id="clnAutoThr" aria-label="자동 세기 기준"><option value="0">끔</option><option value="85">85점 넘으면 ✓</option><option value="90">90점 넘으면 ✓</option><option value="95">95점 넘으면 ✓</option></select></div>
     <div class="tiles" id="clnStats" style="margin-top:10px"></div>
   </div>
   <div class="card" style="margin-top:12px" id="rctCard">
@@ -2629,7 +2630,7 @@ function recordTake(done,secs,aborted){
   LS.set('mstats',mStats);
   const take={t:Date.now(),inst:settings.instrument,pid:piece.id,pname:piece.name,sm:P.sm,em:P.em,ratio:P.ratio,bpm:Math.round(P.baseBpm*P.ratio),score,pitchAcc,timeAcc,meanC,meanT,secs:Math.round(secs),
     notes:done.map(n=>[n.midis[0],n.prev?n.prev.midis[0]:-1,+(n.durQ*60/(P.baseBpm*P.ratio)).toFixed(2),n.res.st==='good'?1:0,n.res.pitchOk?1:0,n.res.timeOk==null?-1:n.res.timeOk?1:0,n.res.cents,n.res.tms])};
-  P.lastTake=take;takes.push(take);if(takes.length>400)takes=takes.slice(-400);LS.set('takes',takes);
+  P.lastTake=take;takes.push(take);if(takes.length>400)takes=takes.slice(-400);LS.set('takes',takes);try{clnFromTake(take)}catch(e){}
   // 자동 템포 / 약점 반복
   let msg='';const key=secKey();
   if(mode==='auto'||mode==='weak'){let r=P.ratio;
@@ -3371,7 +3372,7 @@ function clnRender(){const d=clnData(),tk=todayKey(),lg=d.log[tk]||{n:0,ok:0,c:0
   $('#clnList').innerHTML=d.items.length?d.items.map(it=>{const g=it.goal||5,rate=it.tries?Math.round(it.ok/it.tries*100):0;
     return `<div class="cln-it" data-cid="${it.id}"><div class="grow"><b>${it.pid?'🎼 ':''}${esc(it.t)}</b>
       <div class="cln-dots" aria-label="${it.cur}번 연속 / ${g}번">${Array.from({length:g},(_,i)=>`<i class="${i<it.cur?'on':''}"></i>`).join('')}</div>
-      <small>${it.tries?`${it.tries}번 쳐서 깨끗하게 ${rate}% · 최고 ${it.best}번 연속${it.clears?` · 통과 ${it.clears}번`:''}`:`${g}번 연속으로 깨끗하게 쳐 보세요`}</small>
+      <small>${it.pid&&clnThr()?`🎯 채점 ${clnThr()}점+ 자동 · `:''}${it.tries?`${it.tries}번 쳐서 깨끗하게 ${rate}% · 최고 ${it.best}번 연속${it.clears?` · 통과 ${it.clears}번`:''}`:`${g}번 연속으로 깨끗하게 쳐 보세요`}</small>
       ${it.miss>=4&&it.bpm?`<small class="cln-warn">연속 ${it.miss}번 막혔어요. ♩=${Math.max(30,it.bpm-8)}로 낮춰 보면 어때요? <button class="link" data-cbp="${it.id}|-8">낮추기</button></small>`:it.miss>=4?'<small class="cln-warn">자꾸 막히면 구간을 반으로 나누거나 더 느리게 쳐 보세요</small>':''}</div>
       <div class="cln-btns">${it.bpm?`<span class="cln-bpm"><button data-cbp="${it.id}|-4" aria-label="템포 낮추기">−</button>♩=${it.bpm}<button data-cbp="${it.id}|4" aria-label="템포 올리기">+</button></span>`:''}
         ${it.pid?`<button data-copen="${it.id}">열기</button>`:''}<button class="ok" data-cr="${it.id}|1">✓ 깨끗하게</button><button class="no" data-cr="${it.id}|0">✗ 실수</button><button class="link" data-cdel="${it.id}" aria-label="빼기">빼기</button></div></div>`}).join('')
@@ -3400,7 +3401,12 @@ $('#clnList').addEventListener('click',async e=>{const r=e.target.closest('[data
     switchTab('practice');$('#secStart').value=it.sm+1;$('#secEnd').value=it.em+1;onSectionChange();toast(it.bpm?`♩=${it.bpm} 정도로 쳐 보고, 끝나면 ✓·✗를 눌러요`:'끝나면 일정 탭에서 ✓·✗를 눌러요')}});
 $('#clnAdd').onclick=()=>{const v=$('#clnText').value.trim();if(!v)return;const bp=+$('#clnBpm').value;if(clnAddItem({t:v.slice(0,40),goal:+$('#clnGoal').value||5,bpm:bp>=30&&bp<=240?Math.round(bp):0})){$('#clnText').value='';$('#clnBpm').value='';clnRender()}};
 $('#clnText').addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();$('#clnAdd').click()}});
-$('#clnAuto').onclick=clnAuto;clnRender();window.__cln={rate:clnRate,render:clnRender,total:clnTotal};
+function clnThr(){const v=settings.clnAuto;return v==null?90:+v}
+function clnFromTake(t){if(!t||t.wait||!t.pid)return;const thr=clnThr();if(!thr)return;const d=clnData(),it=d.items.find(x=>x.pid===t.pid&&x.sm===t.sm&&x.em===t.em);if(!it)return;
+  const good=t.score>=thr,before=it.clears||0;clnRate(it.id,good);const nw=clnData().items.find(x=>x.id===it.id);if(!nw||(nw.clears||0)>before)return;
+  setTimeout(()=>toast(good?`연속 성공 연습 ✓ ${nw.cur}/${nw.goal||5} · ${t.score}점`:`연속 성공 연습 ✗ ${t.score}점(기준 ${thr}) · 0부터 다시`,2600),1800)}
+$('#clnAutoThr').value=String(clnThr());$('#clnAutoThr').onchange=e=>{settings.clnAuto=+e.target.value;saveSettings();toast(+e.target.value?`채점 ${e.target.value}점 넘으면 ✓로 세요`:'자동 세기를 껐어요')};
+$('#clnAuto').onclick=clnAuto;clnRender();window.__cln={rate:clnRate,render:clnRender,total:clnTotal,fromTake:clnFromTake};
 /* ---------- 발표회 준비: vp.recital {date,name,done{id:날짜},runs{날짜:1},hist[]} ---------- */
 const RCT_PH=[
   {id:'p4',n:'4주 넘게 남음',from:99,to:22,L:[['slow','어려운 구간을 느린 템포로 다듬기'],['fing','운지·활 방향 정하고 악보에 적기'],['mem','외울 구간을 암보 복습에 넣기']]},
