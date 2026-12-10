@@ -1336,6 +1336,23 @@ function sportTodayCard(){
 document.addEventListener('click', e => { const b=e.target.closest('[data-qsp]'); if(b){ settings.sport=b.dataset.qsp; saveSettings(); go('sport'); } });
 
 /* ---------- 일정 ---------- */
+/* 계획 지킴률: 최근 8주(첫 기록 이후) 어제까지, 운동하는 요일로 정한 날 중 운동한 날 비율. 요일별·주별, 자주 빠지는 요일 ↔ 계획 밖에 자주 한 요일 바꾸기 */
+function adhData(){ const t=today(), did=new Set(S.logs.filter(l => l.type!=='test').map(l => l.date)), firstLog=S.logs.map(l => l.date).sort()[0]; if(!firstLog) return null;
+  let start=addDays(t,-56); if(firstLog>start) start=firstLog; const wd=[0,1,2,3,4,5,6].map(() => ({p:0,d:0,extra:0})), weeks={};
+  for(let d=start; d<t; d=addDays(d,1)){ const w=parseYmd(d).getDay(), plan=settings.days.includes(w), done=did.has(d), wk=isoWeek(d);
+    const W=weeks[wk]||(weeks[wk]={p:0,d:0}); if(plan){ wd[w].p++; W.p++; if(done){ wd[w].d++; W.d++; } } else if(done) wd[w].extra++; }
+  const P=wd.reduce((a,x) => a+x.p,0), Dn=wd.reduce((a,x) => a+x.d,0); return {wd, weeks:Object.entries(weeks).slice(-8), P, Dn, rate:P?Dn/P:null}; }
+function adhCardHtml(){ const A=adhData(); if(!A||A.P<6) return '';
+  const worst=[0,1,2,3,4,5,6].filter(w => A.wd[w].p>=3).sort((a,b) => A.wd[a].d/A.wd[a].p-A.wd[b].d/A.wd[b].p)[0], wr=worst!=null?A.wd[worst].d/A.wd[worst].p:1;
+  const alt=[0,1,2,3,4,5,6].filter(w => !settings.days.includes(w) && A.wd[w].extra>=2).sort((a,b) => A.wd[b].extra-A.wd[a].extra)[0];
+  const pc=Math.round(A.rate*100), msg=pc>=85?'계획을 아주 잘 지키고 있어요.':pc>=60?'대체로 잘 지키고 있어요.':'계획한 날보다 빠진 날이 많아요. 요일 수를 줄이면 더 꾸준해질 수 있어요.';
+  return `<div class="card ad-card"><div class="spread"><h2>계획 지킴률 ${tip('최근 8주 동안 운동하는 요일로 정한 날 중에 실제로 운동한 날의 비율이에요. 오늘은 빼고 어제까지 셌어요.')}</h2><b class="ad-pc ${pc>=85?'ok':pc>=60?'':'bad'}">${pc}%</b></div>
+    <p class="small" style="margin:0 0 8px">계획한 ${A.P}일 중 ${A.Dn}일 운동했어요. ${msg}</p>
+    <div class="ad-wd">${[1,2,3,4,5,6,0].map(w => { const x=A.wd[w], on=settings.days.includes(w), r=x.p?x.d/x.p:null; return `<span class="${on?'on':''} ${r==null?'':r>=.8?'ok':r>=.5?'mid':'bad'}"><b>${WD[w]}</b><i>${on?(r==null?'–':Math.round(r*100)+'%'):(x.extra?'+'+x.extra:'쉼')}</i></span>`; }).join('')}</div>
+    <div class="ad-wk">${A.weeks.map(([k,W]) => `<i title="${k} ${W.d}/${W.p}" style="height:${W.p?Math.max(4,Math.round(W.d/W.p*36)):4}px" class="${W.p&&W.d>=W.p?'full':''}"></i>`).join('')}</div>
+    <small class="muted" style="font-size:11px">주마다 지킨 비율(진한 막대는 계획한 날을 모두 운동한 주)</small>
+    ${worst!=null&&wr<.5?`<p class="small" style="margin:8px 0 0">${WD[worst]}요일은 자주 빠져요(${Math.round(wr*100)}%).${alt!=null?` 계획 밖인 ${WD[alt]}요일에 ${A.wd[alt].extra}번 운동했어요.`:''}</p>${alt!=null?`<button class="btn sm" data-adsw="${worst},${alt}" style="margin-top:6px">${WD[worst]} → ${WD[alt]}요일로 바꾸기</button>`:''}`:''}</div>`; }
+window.adhData=adhData;
 function renderPlan(){
   const v=$('#v-plan'), t=today(), [Y,M]=S.calMonth.split('-').map(Number), first=new Date(Y,M-1,1), days=new Date(Y,M,0).getDate(), off=(first.getDay()+6)%7;
   const busyOn = d => S.busy.filter(b => (b.start||'').slice(0,10)===d);
@@ -1344,6 +1361,7 @@ function renderPlan(){
     cells.push(`<button class="cd ${did.length?'did':''} ${ty?'pl':''} ${ds===t?'now':''}" data-day="${ds}" aria-label="${fmtDay(ds)}"><b>${d}</b>${did.length?ico('check'):ty?'<i></i>':''}${bz?'<em></em>':''}</button>`); }
   const next=[0,1,2,3,4,5,6].map(i => addDays(t,i));
   v.innerHTML = `<div class="hello"><h1>내 운동 일정</h1><p>운동할 요일과 시간을 정하면 오늘의 운동 순서가 맞춰지고, 캘린더 앱이나 누크 OS로 보낼 수 있어요.</p></div>
+  ${adhCardHtml()}
   <div class="grid2"><div>
     <div class="card"><h2>운동하는 요일 ${tip('요일 수에 따라 나누는 법이 바뀌어요. 2~3일은 전신, 4일은 상체·하체, 5일은 밀기·당기기·하체·상체·유산소, 6일은 밀기·당기기·하체 두 번이에요.')}</h2>
       <div class="chips">${[1,2,3,4,5,6,0].map(d => `<button class="chip ${settings.days.includes(d)?'on':''}" data-wd="${d}">${WD[d]}</button>`).join('')}</div>
@@ -1359,6 +1377,7 @@ function renderPlan(){
       <div class="row"><button class="btn primary sm" id="icsOut">${ico('download')}운동 일정 .ics 받기</button><button class="btn sm" id="icsIn2">${ico('upload')}내 일정 .ics 가져오기</button></div>
       ${S.busy.length?`<p class="small muted" style="margin:10px 0 0">가져온 일정 ${S.busy.length}개 <button class="btn sm ghost" id="busyClr">지우기</button></p>`:''}</div>
   </div></div>`;
+  $$('[data-adsw]',v).forEach(b => b.onclick = () => { const [a,c]=b.dataset.adsw.split(',').map(Number); settings.days=[...settings.days.filter(x => x!==a), c].sort(); saveSettings(); renderPlan(); toast(`${WD[a]}요일 대신 ${WD[c]}요일에 운동하도록 바꿨어요`); });
   $$('[data-wd]',v).forEach(b => b.onclick = () => { const d=+b.dataset.wd; settings.days = settings.days.includes(d) ? settings.days.filter(x => x!==d) : [...settings.days, d].sort(); if(settings.days.length<1) settings.days=[d]; saveSettings(); renderPlan(); });
   $('#ptime',v).onchange = e => { settings.time=e.target.value||'19:00'; saveSettings(); renderPlan(); };
   $('#pmin',v).onchange = e => { settings.minutes=+e.target.value; saveSettings(); renderPlan(); };
