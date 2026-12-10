@@ -627,6 +627,8 @@ body:not(.inst-piano) .fx-piano{display:none}body:not(.inst-fret) .fx-fret{displ
 .hum-in input{width:120px}.hum-ch{width:100%;height:auto;margin-top:8px}.hum-ch .hum-ok{fill:#34C759}.hum-ch .hum-warn{fill:#FF9500}.hum-ch .hum-bad{fill:#FF3B30}
 .hum-t-ok{color:#34C759}.hum-t-warn{color:#FF9500}.hum-t-bad{color:#FF3B30}.hum-tip{margin:8px 0 0;padding:8px 10px;border-radius:12px;font-size:14px;line-height:1.5}.hum-tip.ok{background:rgba(52,199,89,.14)}.hum-tip.warn{background:rgba(255,149,0,.14)}.hum-tip.bad{background:rgba(255,59,48,.13)}.hum-out{margin-top:10px}
 .lsn-set{flex-wrap:wrap;gap:8px}.lsn-set label{display:flex;align-items:center;gap:6px}.lsn-ul{margin:4px 0 0;padding-left:18px;font-size:14px;line-height:1.55}.lsn-ul b{margin-right:4px}
+.tsb-sym{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}.tsb-sym button{font-size:13px;padding:7px 11px}.tsb-sym button.on{background:var(--accent,#007AFF);color:#fff}
+.tsb-box{margin-top:10px;padding:10px 12px;border-radius:14px;background:rgba(127,127,127,.08)}.tsb-box h3{margin:4px 0}.tsb-box ul,.tsb-box ol{margin:2px 0 6px;padding-left:20px;font-size:14px;line-height:1.55}
 .im-bar{display:flex;height:12px;border-radius:6px;overflow:hidden;background:rgba(120,120,128,.15);margin-top:10px}.im-bar i{display:block;height:100%}.im-bar .ct{background:#34C759}.im-bar .sc{background:#0A84FF}.im-bar .out{background:#FF9500}
 .iv-ans button.ok{background:rgba(52,199,89,.22)!important}.iv-ans button.no{background:rgba(255,59,48,.2)!important}
 .rhy-play{margin:4px 0 10px;padding:14px;border:1px solid var(--line);border-radius:16px;background:var(--bg)}
@@ -909,6 +911,12 @@ body:not(.inst-piano) .fx-piano{display:none}body:not(.inst-fret) .fx-fret{displ
     <div class="tiles" id="etStats" style="margin-top:10px"></div>
   </div>
   <div class="card ew-card" style="margin-top:12px" id="ewCard" hidden></div>
+  <div class="card" style="margin-top:12px" id="tsbCard">
+    <div class="card-head"><h2>소리 문제 해결사</h2><span class="hint" id="tsbSum"></span></div>
+    <p class="hint" data-help="연습하다 막히는 증상을 고르면 흔한 원인과 바로 해 볼 방법을 알려 주고, 그 문제를 고치는 데 맞는 훈련 카드로 데려가요. 내 악기에 맞는 증상만 보여요. 선생님께 배운 방법이 있으면 그쪽을 먼저 따르세요.">증상을 고르면 원인과 고치는 법, 맞는 훈련으로 데려가요.</p>
+    <div class="tsb-sym" id="tsbSym"></div>
+    <div id="tsbOut"></div>
+  </div>
   <div class="card" style="margin-top:12px" id="earCard">
     <h2>귀 훈련</h2>
     <h3 style="margin:4px 0 4px">음정 구별</h3><p class="hint" data-help="두 음을 차례로 들려줘요. 두 번째 음이 높은지 낮은지 고르면, 맞힐수록 차이를 줄여 내 귀가 몇 센트(¢)까지 구별하는지 재요. 이어폰을 끼면 더 정확해요.">두 번째 음이 높은지 낮은지 골라요. 맞힐수록 차이가 작아져요.</p>
@@ -4004,7 +4012,7 @@ $('#toneBtn').onclick=()=>{if(TONE.on)return toneEnd(false);toneStart()};
 $('#instSel')&&$('#instSel').addEventListener('change',()=>setTimeout(()=>{if(TONE.on)toneEnd(false);toneShow()},0));toneShow();window.__tone=TONE;
 /* ---------- 조율 탭 갈래 고르기: 카드가 많아 조율·소리 / 귀 훈련 / 악보·이론 / 연주 기술로 걸러 보기(settings.tunerGrp). 숨은 카드로 이동하면 자동으로 '전체' ---------- */
 const TG_N={all:'전체',tune:'조율·소리',ear:'귀 훈련',read:'악보·이론',tech:'연주 기술'};
-const TG_MAP={toneCard:'tune',etCard:'tune',careCard:'tune',humCard:'tune',oscCard:'tune',rngCard:'tune',jiCard:'tune',hbCard:'tune',dsCard:'tune',sclCard:'tune',ladCard:'tech',ewCard:'ear',earCard:'ear',pmCard:'ear',imCard:'ear',ecCard:'ear',rmCard:'ear',rdCard:'ear',mdCard:'ear',cpCard:'ear',nrCard:'read',tmCard:'read',czCard:'read',nvCard:'read',svCard:'read',fgCard:'read',fbCard:'read',dynCard:'tech',atkCard:'tech',xcCard:'tech',lgCard:'tech',trlCard:'tech',vibCard:'tech',bowCard:'tech',shCard:'tech',hmCard:'tech'};
+const TG_MAP={toneCard:'tune',etCard:'tune',careCard:'tune',humCard:'tune',oscCard:'tune',rngCard:'tune',jiCard:'tune',hbCard:'tune',dsCard:'tune',sclCard:'tune',ladCard:'tech',ewCard:'ear',tsbCard:'tech',earCard:'ear',pmCard:'ear',imCard:'ear',ecCard:'ear',rmCard:'ear',rdCard:'ear',mdCard:'ear',cpCard:'ear',nrCard:'read',tmCard:'read',czCard:'read',nvCard:'read',svCard:'read',fgCard:'read',fbCard:'read',dynCard:'tech',atkCard:'tech',xcCard:'tech',lgCard:'tech',trlCard:'tech',vibCard:'tech',bowCard:'tech',shCard:'tech',hmCard:'tech'};
 function tgCards(){const sec=$('#tab-tuner');if(!sec)return [];return [...sec.children].filter(c=>c.classList.contains('card')&&!c.classList.contains('tuner')&&c.id!=='skCard').map(c=>{let g=TG_MAP[c.id];if(!g){const h=c.querySelector('h2');g=h&&/롱톤/.test(h.textContent)?'tech':'tune'}c.dataset.tg=g;return c})}
 function tgSet(g){if(!TG_N[g])g='all';settings.tunerGrp=g;saveSettings();tgApply()}
 /* 연습 찾기: 카드 제목·작은 제목(h3)·설명 글에 검색어가 있으면 갈래와 상관없이 보여 줘요. Enter면 처음 맞는 곳으로 */
@@ -5664,6 +5672,34 @@ function ewData(){const R=[],ks=k=>k==='s0'?'조표 없음':(k[0]==='s'?'♯':'�
 function ewGo(x){const e=$(x.el);if(!e)return;let t=e;if(e.classList.contains('ear-play')){let p=e.previousElementSibling;while(p&&p.tagName!=='H3')p=p.previousElementSibling;if(p)t=p}
   const go=()=>{scrollTo({top:t.getBoundingClientRect().top+scrollY-130,behavior:'smooth'});const c=t.tagName==='H3'?t:(t.closest('.card')||t);c.classList.add('sk-flash');setTimeout(()=>c.classList.remove('sk-flash'),1400)};
   if(x.tab!=='tuner')switchTab(x.tab);else{const qi=$('#tgQ');if(qi)qi.value='';if(typeof tgSet==='function'&&settings.tunerGrp&&settings.tunerGrp!=='all'&&settings.tunerGrp!=='ear')tgSet('ear')}setTimeout(go,x.tab!=='tuner'?250:30)}
+/* ---------- 소리 문제 해결사: 증상 → 흔한 원인·바로 해 볼 것·맞는 훈련 카드(ewGo처럼 이동). k: 'bow' 활 현악기만, 'pitch' 음정 내는 악기, 'all' 모두. vp.tsb {n{id:번}} ---------- */
+const TSB=[
+  {id:'scratch',k:'bow',n:'끽끽·긁히는 소리',c:['활 속도에 비해 누르는 힘이 너무 세요','활이 브리지나 지판 쪽으로 미끄러져요','송진이 너무 적거나 많아요'],f:['누르지 말고 팔 무게만 싣고, 활을 조금 더 빠르게 써 봐요','거울을 보며 활이 브리지와 나란한지, 브리지와 지판 사이 가운데에 있는지 봐요','개방현 긴 활 4박씩, 소리가 고를 때까지'],go:[['toneCard','소리 맑기 거울'],['bowCard','활 나누기']]},
+  {id:'airy',k:'bow',n:'소리가 작고 바람 빠진 듯해요',c:['활이 너무 빠르거나 누르는 힘이 모자라요','접촉점이 지판 쪽으로 가 있어요','활털이 너무 느슨해요'],f:['검지로 무게를 조금 더 싣고 활을 천천히','접촉점을 브리지 쪽으로 손가락 하나만큼 옮겨요','활털은 연필 한 자루 들어갈 만큼 조여요'],go:[['toneCard','소리 맑기 거울'],['dynCard','셈여림 따라 하기']]},
+  {id:'start',k:'bow',n:'음 시작이 지저분해요',c:['활이 줄에 닿기 전부터 움직여요','처음 순간 무게가 갑자기 실려요'],f:['활을 줄에 먼저 얹고 살짝 "잡은" 뒤 움직여요','시작하기 직전 숨을 쉬고 박에 맞춰 출발해요'],go:[['atkCard','첫 소리 깨끗이']]},
+  {id:'cross',k:'bow',n:'줄을 넘을 때 옆 줄이 같이 울려요',c:['팔꿈치 높이가 줄마다 안 맞아요','넘어가는 동작이 너무 커요'],f:['줄마다 팔꿈치 높이를 미리 맞춰 두고, 넘기 직전에 작게 옮겨요','두 줄을 오가는 느린 8분음표로 연습해요'],go:[['xcCard','현 넘기기']]},
+  {id:'flat',k:'pitch',n:'음정이 자꾸 낮거나 높아요',c:['손 모양 기준(첫 손가락 자리)이 흔들려요','반음·온음 간격을 손가락이 기억하지 못했어요','소리를 듣지 않고 손 느낌으로만 쳐요'],f:['개방현이나 드론과 같이 울리게 해서 맞는 자리를 귀로 확인해요','틀리는 음만 골라 느리게, 맞는 음을 길게 들어요','음계를 천천히 하며 음마다 확인해요'],go:[['hbCard','음정 버릇 고치기'],['jiCard','드론 위 순정 음정'],['sclCard','음계 음정 점검']]},
+  {id:'shift',k:'bow',n:'포지션을 옮기면 음정이 틀려요',c:['손가락만 가고 손·엄지가 따라가지 않아요','도착할 음을 미리 듣지 않아요'],f:['엄지와 손 전체를 같이 옮겨요','안내 손가락으로 천천히 미끄러지며 도착음을 먼저 소리 내 보고 옮겨요'],go:[['shCard','포지션 이동 정확도']]},
+  {id:'vib',k:'bow',n:'비브라토가 떨리듯 고르지 않아요',c:['손목·팔에 힘이 들어가 있어요','빠르기가 박과 상관없이 흔들려요'],f:['느린 박(4분음표 2번)부터 메트로놈에 맞춰 넓게','엄지와 목 사이 힘을 빼고 손가락 끝만 굴려요'],go:[['vibCard','박자 비브라토']]},
+  {id:'fast',k:'all',n:'빠른 부분이 뭉개져요',c:['손가락(손)이 다음 음을 미리 준비하지 않아요','템포를 너무 빨리 올렸어요'],f:['원템포의 60~70%에서 리듬을 바꿔(점음표 등) 연습해요','틀리지 않는 빠르기에서 4BPM씩 올려요'],go:[['trlCard','트릴 속도'],['lgCard','레가토 이음']]},
+  {id:'beat',k:'all',n:'박자가 점점 빨라지거나 느려져요',c:['쉬는 박·긴 음을 짧게 세요','어려운 곳에서 저절로 느려져요'],f:['메트로놈 소리를 몇 박 끄고 속으로 세는 연습','어려운 마디만 느린 템포로 먼저 고르게'],go:[['gapCard','속박자 지키기','metro'],['pbCard','연주로 박 맞추기','metro']]},
+  {id:'pain',k:'all',n:'손목·어깨·목이 아파요',c:['오래 쉬지 않고 연습해요','엄지·어깨에 힘을 주고 있어요','어깨받침·의자 높이가 몸에 안 맞아요'],f:['25분마다 1~2분 쉬며 풀어 줘요(쉬기 알림)','엄지와 어깨 힘을 빼고 연주해 봐요','통증이 계속되면 연습을 줄이고 선생님이나 병원에 꼭 물어보세요'],go:[]}];
+function tsbOk(x){const I=curInst();if(x.k==='all')return true;if(x.k==='pitch')return !(I.piano||I.drum);return !!I.str&&!(I.piano||I.wind||I.drum||I.fret)}
+let TSB_SEL=null;
+function tsbShow(){const sy=$('#tsbSym');if(!sy)return;const L=TSB.filter(tsbOk);if(TSB_SEL&&!L.find(x=>x.id===TSB_SEL))TSB_SEL=null;
+  sy.innerHTML=L.map(x=>`<button data-tsb="${x.id}" class="${x.id===TSB_SEL?'on':''}" aria-pressed="${x.id===TSB_SEL}">${x.n}</button>`).join('');
+  const x=L.find(y=>y.id===TSB_SEL),out=$('#tsbOut');$('#tsbSum').textContent=`증상 ${L.length}가지`;
+  if(!x){out.innerHTML='';return}
+  const gos=x.go.filter(g=>{const e=$('#'+g[0]);return e&&!e.hidden});
+  out.innerHTML=`<div class="tsb-box"><h3>흔한 원인</h3><ul>${x.c.map(c=>`<li>${c}</li>`).join('')}</ul><h3>바로 해 볼 것</h3><ol>${x.f.map(c=>`<li>${c}</li>`).join('')}</ol>
+    ${gos.length?`<div class="row" style="flex-wrap:wrap;gap:6px;margin-top:8px">${gos.map(g=>`<button class="primary" data-tsbgo="${g[0]}" data-tsbtab="${g[2]||'tuner'}">${g[1]} 하러 가기 ›</button>`).join('')}</div>`:''}
+    ${x.id==='pain'?`<div class="row" style="margin-top:8px"><button data-tsbbrk="1">쉬기 알림 시간 보기 ›</button></div>`:''}</div>`}
+function tsbGo(id,tab){const e=$('#'+id);if(!e)return;const go=()=>{scrollTo({top:e.getBoundingClientRect().top+scrollY-130,behavior:'smooth'});e.classList.add('sk-flash');setTimeout(()=>e.classList.remove('sk-flash'),1400)};
+  if(tab!=='tuner'){switchTab(tab);setTimeout(go,250)}else{const qi=$('#tgQ');if(qi)qi.value='';if(typeof tgSet==='function')tgSet('all');setTimeout(go,30)}}
+$('#tsbSym').addEventListener('click',e=>{const b=e.target.closest('[data-tsb]');if(!b)return;const id=b.dataset.tsb;TSB_SEL=TSB_SEL===id?null:id;if(TSB_SEL){const h=LS.get('tsb',{n:{}});h.n[id]=(h.n[id]||0)+1;LS.set('tsb',h)}tsbShow()});
+$('#tsbOut').addEventListener('click',e=>{const g=e.target.closest('[data-tsbgo]');if(g)return tsbGo(g.dataset.tsbgo,g.dataset.tsbtab);if(e.target.closest('[data-tsbbrk]')){switchTab('plan');setTimeout(()=>{const s=$('#brkSel');if(s){s.scrollIntoView({block:'center',behavior:'smooth'});s.focus()}},250)}});
+$('#instSel')&&$('#instSel').addEventListener('change',()=>setTimeout(tsbShow,0));
+tsbShow();window.__tsb={show:tsbShow,go:tsbGo,L:TSB};
 function ewShow(){const box=$('#ewCard');if(!box)return;const R=ewData();if(!R.length){box.hidden=true;return}box.hidden=false;
   box.innerHTML=`<div class="card-head"><h2>귀 훈련 약점 모음</h2><span class="hint">퀴즈 ${R.length}가지에서 모았어요</span></div>
     ${R.slice(0,6).map((x,i)=>`<div class="ew-row"><div class="grow"><div class="q">${x.q}</div><div class="w">${esc(x.w)}</div></div>${x.r!=null?`<span class="ew-pct ${x.r<.5?'bad':x.r<.75?'mid':''}" title="${x.n}번 중">${Math.round(x.r*100)}%</span>`:`<span class="hint" style="margin:0;white-space:nowrap">${x.v}번 헷갈림</span>`}<button data-ew="${i}">연습 ›</button></div>`).join('')}
