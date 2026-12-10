@@ -778,7 +778,7 @@ export class Battle {
   // 3라운드마다(예고 뒤) 별 수확: 덩굴 위 적은 10 피해+기절, 아군은 별빛. 수확 뒤 덩굴은 씨앗만 남아요
   // 거울 호수의 성: 호수 거울(') 위에 선 이의 물그림자가 위아래가 뒤집힌 자리(같은 세로줄, 맨 아래−줄)에 비쳐요. 2라운드마다(예고 뒤) 그 자리와 둘레를 쳐요:
   // 비친 자리 2칸 안: 아군 물그림자면 적 9(바깥 고리 6)×lakeX 피해+둔화·아군 수호, 적 물그림자면 아군 6(바깥 4) 피해. 예고 때 자리는 고정돼요
-  poolList(){ return [...this.tiles.values()].filter(t => t.pool).map(t => ({ q: t.q, r: t.r })); }
+  poolList(){ return [...this.tiles.values()].filter(t => t.pool).map(t => { const m = this.lakeMirror(t); return { q: t.q, r: t.r, mq: m.q, mr: m.r }; }); }
   lakeMirror(t){ const H = this.map.rows.length; return offsetToAxial(t.ci, H - 1 - t.ri); }
   lakePlans(){ const out = []; for(const t of this.tiles.values()){ if(!t.pool) continue; const v = this.unitAt(t.q, t.r); if(!v || !v.alive) continue; const c = this.lakeMirror(t); if(!this.tile(c.q, c.r)) continue;
       const hexes = [...this.tiles.values()].filter(tt => !BLOCK(tt.t) && dist(tt, c) <= 2).map(tt => ({ q: tt.q, r: tt.r, d: dist(tt, c) })); out.push({ from: { q: t.q, r: t.r }, to: { q: c.q, r: c.r }, side: v.side === 'ally' ? 'ally' : 'enemy', uid: v.uid, hexes }); } return out; }
