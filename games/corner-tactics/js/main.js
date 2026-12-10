@@ -19,6 +19,15 @@ const tweens = [];
 function tween(dur, fn){ return new Promise(res => tweens.push({ t: 0, dur, fn, res })); }
 // 화면 번쩍: 짧게 하얗게 덮었다 사라져요(가상 시계로 움직여 녹화에도 맞아요)
 let _sfl = null;
+// 별시계 관리인 '바늘 낙하': 세 갈래 줄마다 거대한 시계 바늘이 하늘에서 떨어져 꽂혀요
+async function clockNeedles(bv, hexes){ const o = bv.ch.obj.position; const best = {};
+  for(const h of hexes){ const p = P3(h.q, h.r); const a = Math.atan2(p.z - o.z, p.x - o.x); const k = Math.round(a / (Math.PI / 3)); const d = Math.hypot(p.x - o.x, p.z - o.z); if(!best[k] || d > best[k].d) best[k] = { d, p, a }; }
+  const list = Object.values(best).sort((a, b) => b.d - a.d).slice(0, 3); const dk = new THREE.MeshStandardMaterial({ color: 0x1a1a3a, metalness: 0.6, roughness: 0.3 }); const gd = new THREE.MeshStandardMaterial({ color: 0xe8c060, metalness: 0.8, roughness: 0.25, emissive: 0x6a4a10, emissiveIntensity: 0.6 });
+  const ns = list.map(b => { const n = new THREE.Group(); const L = b.d; const shaft = new THREE.Mesh(new THREE.BoxGeometry(L, 0.18, 0.5), dk); shaft.position.x = L / 2; n.add(shaft); const tip = new THREE.Mesh(new THREE.ConeGeometry(0.5, 1.2, 4), gd); tip.rotation.z = -Math.PI / 2; tip.position.x = L + 0.5; n.add(tip); const hub = new THREE.Mesh(new THREE.CylinderGeometry(0.5, 0.5, 0.3, 12), gd); n.add(hub); const orn = new THREE.Mesh(new THREE.TorusGeometry(0.35, 0.08, 6, 12), gd); orn.position.x = L * 0.35; orn.rotation.x = Math.PI / 2; n.add(orn);
+    n.position.set(o.x, o.y + 0.5, o.z); n.rotation.y = -b.a; E.scene.add(n); return { n, b }; });
+  sfx.tick(); await tween(0.45, k => { for(const { n } of ns){ n.position.y = o.y + 0.5 + (1 - k) * 7; n.rotation.z = (1 - k) * 1.1; } });
+  E.shake = 1.0; sfx.rockfall(); screenFlash('#d8c8ff', 0.4, 0.3); for(const { b } of ns){ FX.shards(b.p.x, b.p.y + 0.4, b.p.z, 0xe8c060, 12, 0.8); FX.shock(b.p.x, b.p.z, 1.6, 0xb8a0ff); }
+  tween(0.8, k => { for(const { n } of ns){ n.position.y = o.y + 0.5 - k * 0.6; n.traverse(c => { if(c.material){ c.material.transparent = true; c.material.opacity = 1 - k; } }); } }).then(() => { for(const { n } of ns) E.scene.remove(n); dk.dispose(); gd.dispose(); }); }
 const _pfG = new THREE.PlaneGeometry(0.2, 0.26);
 function pageFlurry(x, y, z, n = 8, col = 0xfff8e8, to = null, dur = 0.9){ const pm = new THREE.MeshBasicMaterial({ color: col, side: THREE.DoubleSide, transparent: true, depthWrite: false }); const list = [];
   for(let i = 0; i < n; i++){ const m = new THREE.Mesh(_pfG, pm); m.userData = { a: Math.random() * 6.28, r: 0.2 + Math.random() * 0.5, sp: 3 + Math.random() * 4, h: 1 + Math.random() * 1.5, d: Math.random() * 0.25 }; m.position.set(x, y, z); E.scene.add(m); list.push(m); }
@@ -455,7 +464,7 @@ async function playOne(e){
     }
     case 'heal': { refreshBar(v.u); floatText(v.u, '+' + e.amt, 'heal'); FX.glow(v.ch.obj.position.x, 1, v.ch.obj.position.z, 0x7dffb0, 2.2, 0.5); sfx.heart(); await wait(0.12); break; }
     case 'status': { refreshBar(v.u); if(e.add === 'frozen'){ v.ch.mats.forEach(m => m.color && m.color.lerp(new THREE.Color(0x9fdcff), 0.5)); } break; }
-    case 'text': { floatText(v.u, e.txt, 'note'); await wait(0.25); break; }
+    case 'text': { if(!v) break; floatText(v.u, e.txt, 'note'); await wait(0.25); break; }
     case 'die': { v.dying = true; play(v.ch, v.u.side === 'enemy' ? 'Death_C_Skeletons' : 'Death_A', { loop: false }); sfx.bone(); await wait(0.35); tween(1.2, k => { v.ch.ring.material.opacity = 1 - k; v.ch.disc.material.opacity = 0.18 * (1 - k); }).then(() => { v.dying = false; v.bar.style.display = 'none'; }); break; }
     case 'spawn': { const u = v.u; const p = P3(e.q, e.r); v.ch.obj.position.copy(p); play(v.ch, 'Spawn_Ground_Skeletons', { loop: false }); v.ch.ring.material.opacity = 0.95; v.ch.disc.material.opacity = 0.18; refreshBar(u); v.bar.style.display = ''; FX.glow(p.x, 0.5, p.z, 0xb48cff, 3, 0.6); sfx.spawn(); await wait(0.8); play(v.ch, 'Idle'); break; }
     case 'push': {
@@ -482,7 +491,7 @@ async function playOne(e){
     case 'gearWarn': { setGears(e.gears, 'warn'); sfx.tick(); await showBanner('⚙️ 톱니바퀴가 감겨요', '다음 라운드에 바퀴 둘레 칸이 화살표 방향으로 한 칸 돌아가요', 1.0); break; }
     case 'gears': { setGears(e.gears, 'turn'); sfx.gear(); E.shake = Math.max(E.shake || 0, 0.15); if(e.by) screenFlash('#e8dcff', 0.3, 0.3);
       const mv = e.moves.map(m => ({ w: views.get(m.uid), a: P3(m.from.q, m.from.r), b: P3(m.to.q, m.to.r) })).filter(m => m.w);
-      for(const m of mv){ FX.glow(m.a.x, 1, m.a.z, 0xffd88a, 2, 0.3); }
+      for(const m of mv){ FX.glow(m.a.x, 1, m.a.z, 0xffd88a, 2, 0.3); FX.shards(m.a.x, 0.5, m.a.z, 0xffc860, 6, 0.5); }
       if(mv.length) await tween(0.55, k => { const kk = k * k * (3 - 2 * k); for(const m of mv){ const o = m.w.ch.obj; o.position.lerpVectors(m.a, m.b, kk); o.position.y += Math.sin(k * Math.PI) * 0.35; o.rotation.y += 0.12; if(Math.random() < 0.25) FX.glow(o.position.x, o.position.y + 0.3, o.position.z, 0xffc870, 0.8, 0.25); } });
       for(const m of mv){ m.w.ch.obj.position.copy(m.b); FX.shock(m.b.x, m.b.z, 1.0, m.w.u.side === 'ally' ? 0xffd88a : 0xb8a0ff); FX.burst(m.b.x, m.b.y + 0.5, m.b.z, 0xffe0a0, 1.6, 0.2); }
       break; }
@@ -533,7 +542,8 @@ async function playOne(e){
       v.ch.obj.scale.multiplyScalar(1.12); const aura = new THREE.Mesh(new THREE.RingGeometry(1.1, 1.45, 40), new THREE.MeshBasicMaterial({ color: 0xff3b30, transparent: true, opacity: 0.7, depthWrite: false, blending: THREE.AdditiveBlending })); aura.rotation.x = -Math.PI / 2; aura.position.y = 0.08; aura.userData.pulse = true; v.ch.obj.add(aura); E.glints.push(aura);
       await showBanner('🔥 ' + e.name, e.line, 2.4); unflash(v.ch); refreshBar(v.u); break; }
     case 'tele': { setTele(e.hexes, e.color); if(e.ends){ setChains({ q: v.u.q, r: v.u.r }, e.ends, e.color); sfx.chain(); } sfx.warn(); const p = v.ch.obj.position; FX.glow(p.x, 1.4, p.z, e.color, 4, 0.8); floatText(v.u, '⚠️ ' + e.name + ' 준비', 'note'); await showBanner('⚠️ ' + e.name, colName(e.color) + ' 칸에서 벗어나세요! 보스의 다음 차례에 떨어져요', 1.6); break; }
-    case 'teleHit': { clearTele(); pullChains(); E.shake = 0.9; sfx.boom ? sfx.boom() : sfx.heavy(); for(const h of e.hexes){ const p = P3(h.q, h.r, 0.2); FX.pillar(p.x, p.z, 0.7, 3.5, e.color, { dur: 0.55 }); FX.burst(p.x, 0.6, p.z, e.color, 2.2, 0.3); } await wait(0.5); break; }
+    case 'teleHit': { const bv = views.get(e.uid); if(bv && bv.u.data.phase && bv.u.data.phase.shape === 'spokes') await clockNeedles(bv, e.hexes);
+      clearTele(); pullChains(); E.shake = 0.9; sfx.boom ? sfx.boom() : sfx.heavy(); for(const h of e.hexes){ const p = P3(h.q, h.r, 0.2); FX.pillar(p.x, p.z, 0.7, 3.5, e.color, { dur: 0.55 }); FX.burst(p.x, 0.6, p.z, e.color, 2.2, 0.3); } await wait(0.5); break; }
     case 'chainEnd': break;
     case 'end': break;
   }
