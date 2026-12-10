@@ -650,6 +650,8 @@ body:not(.inst-piano) .fx-piano{display:none}body:not(.inst-fret) .fx-fret{displ
 .sz-res{display:flex;align-items:center;gap:14px;padding:12px;border-radius:14px;background:rgba(10,132,255,.14);margin-top:10px}.sz-res b{font-size:26px;white-space:nowrap}.sz-res small{display:block;font-size:12px;opacity:.75}
 .sz-scale{display:flex;gap:3px;margin-top:10px}.sz-scale span{flex:1;text-align:center;font-size:11px;padding:6px 0;border-radius:8px;background:var(--line);opacity:.6}.sz-scale span.on{background:#0A84FF;color:#fff;opacity:1;font-weight:700}
 .sz-log{margin-top:10px;font-size:13px}.sz-log div{display:flex;gap:8px;padding:4px 0;border-bottom:1px solid var(--line)}.sz-log div span:first-child{opacity:.65;min-width:74px}.sz-log button{margin-left:auto;font-size:12px}
+.tape-in{flex-wrap:wrap;gap:6px;align-items:center}.tape-in select{width:auto!important}
+.tape-svg{width:100%;height:auto;margin-top:10px;display:block}.tape-tb{width:100%;border-collapse:collapse;font-size:13px;margin-top:8px}.tape-tb td{padding:5px 4px;border-bottom:1px solid var(--line)}.tape-tb td:last-child{text-align:right;font-variant-numeric:tabular-nums}.tape-tb .dot{display:inline-block;width:10px;height:10px;border-radius:3px;margin-right:6px;vertical-align:-1px}
 .im-bar{display:flex;height:12px;border-radius:6px;overflow:hidden;background:rgba(120,120,128,.15);margin-top:10px}.im-bar i{display:block;height:100%}.im-bar .ct{background:#34C759}.im-bar .sc{background:#0A84FF}.im-bar .out{background:#FF9500}
 .iv-ans button.ok{background:rgba(52,199,89,.22)!important}.iv-ans button.no{background:rgba(255,59,48,.2)!important}
 .rhy-play{margin:4px 0 10px;padding:14px;border:1px solid var(--line);border-radius:16px;background:var(--bg)}
@@ -1296,6 +1298,13 @@ body:not(.inst-piano) .fx-piano{display:none}body:not(.inst-fret) .fx-fret{displ
     <div class="row"><select id="fgKey" aria-label="음계"></select><button id="fgPlay">▶ 음계 듣기</button><button id="fgGo" class="ghost">음정 점검하러 가기</button></div>
     <svg class="fb-svg" id="fgSvg" viewBox="0 0 320 150" aria-label="음계 운지표"></svg>
     <div class="hint" id="fgTip" style="text-align:center;min-height:18px"></div>
+  </div>
+  <div class="card" style="margin-top:12px" id="tapeCard">
+    <div class="card-head"><h2>지판 테이프 위치</h2><span class="hint" id="tapeSum"></span></div>
+    <p class="hint" data-help="처음 배울 때 손가락 자리에 얇은 테이프를 붙이면 음정을 잡기 쉬워요. 줄 길이(너트에서 브리지까지 줄이 떠 있는 길이)로 반음마다 거리를 계산해요(평균율). 너트의 지판 쪽 끝에서 재고, 붙인 뒤에는 조율기로 한 번 확인해요. 악기마다 조금씩 다르니 어림값이에요.">처음 배울 때 손가락 자리에 붙일 테이프 위치를 계산해요.</p>
+    <div class="row tape-in"><select id="tapeInst" aria-label="악기"><option value="violin">바이올린</option><option value="viola">비올라</option><option value="cello">첼로</option></select><select id="tapeSz" aria-label="크기"></select><input type="number" id="tapeL" min="150" max="800" step="1" aria-label="줄 길이(mm)" style="width:86px"><span class="hint" style="font-size:12px">mm</span></div>
+    <div class="seg" id="tapeSet" style="margin-top:8px"><button data-tps="maj" class="on">기본(1·2·3·4)</button><button data-tps="both">낮은 2 더하기</button><button data-tps="all">반음 모두</button></div>
+    <div id="tapeOut"></div>
   </div>
   <div class="card" style="margin-top:12px" id="sclCard">
     <h2>음계 음정 점검</h2>
@@ -3541,6 +3550,30 @@ $('#pnList').addEventListener('click',e=>{if(!piece)return;const ck=e.target.clo
   else if(dl){pnSave(piece.id,pnList(piece.id).filter(y=>y.id!==dl.dataset.pndel));pnRender()}
   else if(mm){const m=+mm.dataset.pnm,mx=(measures&&measures.length)||m;$('#secStart').value=m;$('#secEnd').value=Math.min(mx,m+3);onSectionChange();toast(`${m}~${Math.min(mx,m+3)}마디로 잡았어요`)}});
 window.__pn={render:pnRender,list:pnList};
+/* ---------- 지판 테이프 위치: 줄 길이 L(mm)로 너트에서 n반음 거리 = L×(1−2^(−n/12)). 크기별 흔한 줄 길이 기본값, 악기 크기 찾기(vp.size) 마지막 결과로 크기 미리 고름. vp.tape {inst,sz,L,set} ---------- */
+const TAPE_SZ={violin:[['4/4',328],['7/8',316],['3/4',307],['1/2',285],['1/4',264],['1/8',240],['1/10',228],['1/16',215]],viola:[['16.5인치',375],['16인치',365],['15.5인치',355],['15인치',345],['14인치',330],['13인치',310],['12인치',290]],cello:[['4/4',690],['7/8',660],['3/4',640],['1/2',600],['1/4',550],['1/8',500],['1/10',480]]};
+const TAPE_F=[[1,'낮은 1','#8E8E93','low'],[2,'1번 손가락','#FF453A','maj'],[3,'낮은 2','#FF9F0A','both'],[4,'높은 2','#FFD60A','maj'],[5,'3번 손가락','#30D158','maj'],[6,'높은 3','#8E8E93','low'],[7,'4번 손가락','#0A84FF','maj']];
+const TAPE_CELLO=[[1,'반 포지션 1번','#8E8E93','low'],[2,'1번 손가락','#FF453A','maj'],[3,'2번 손가락','#FF9F0A','maj'],[4,'3번 손가락','#FFD60A','maj'],[5,'4번 손가락','#30D158','maj'],[6,'넓힌 4번','#0A84FF','both']];
+function tapeCfg(){return Object.assign({inst:TAPE_SZ[settings.instrument]?settings.instrument:'violin',sz:'',L:0,set:'maj'},LS.get('tape',{}))}
+function tapeFill(){const c=tapeCfg(),list=TAPE_SZ[c.inst]||TAPE_SZ.violin;$('#tapeInst').value=c.inst;
+  let sz=c.sz;if(!sz){const lg=(LS.get('size',{log:[]}).log||[]).filter(x=>x.inst===c.inst).sort((a,b)=>a.d<b.d?1:-1)[0];if(lg){const m=list.find(x=>lg.sz.startsWith(x[0]));if(m)sz=m[0]}}
+  if(!list.some(x=>x[0]===sz))sz=list[0][0];$('#tapeSz').innerHTML=list.map(x=>`<option value="${x[0]}"${x[0]===sz?' selected':''}>${x[0]}</option>`).join('');
+  $('#tapeL').value=c.L||list.find(x=>x[0]===sz)[1];$$('#tapeSet button').forEach(b=>b.classList.toggle('on',b.dataset.tps===c.set));tapeShow()}
+function tapeShow(){const box=$('#tapeOut');if(!box)return;const inst=$('#tapeInst').value,L=+$('#tapeL').value||328,set=tapeCfg().set,dist=n=>L*(1-Math.pow(2,-n/12));
+  const F=(inst==='cello'?TAPE_CELLO:TAPE_F).filter(f=>set==='all'||f[3]==='maj'||(set==='both'&&f[3]==='both'));
+  const span=dist(8)+12,W=320,X=v=>14+v/span*(W-28),strs=inst==='cello'?['A','D','G','C']:inst==='viola'?['A','D','G','C']:['E','A','D','G'];
+  $('#tapeSum').textContent=`줄 ${L}mm`;
+  box.innerHTML=`<svg class="tape-svg" viewBox="0 0 ${W} 96" role="img" aria-label="지판 위 테이프 자리"><rect x="${X(0)-6}" y="10" width="6" height="70" rx="2" fill="#C7A27A"/><rect x="${X(0)}" y="12" width="${W-X(0)-4}" height="66" rx="6" fill="rgba(40,30,25,.9)"/>
+    ${strs.map((n,i)=>`<line x1="${X(0)}" x2="${W-4}" y1="${20+i*16.6}" y2="${20+i*16.6}" stroke="rgba(230,230,230,.75)" stroke-width="${1+i*.45}"/><text x="4" y="${24+i*16.6}" font-size="9" fill="currentColor" opacity=".7">${n}</text>`).join('')}
+    ${F.map(f=>`<rect x="${(X(dist(f[0]))-2).toFixed(1)}" y="12" width="4" height="66" fill="${f[2]}" opacity=".95"/><text x="${X(dist(f[0])).toFixed(1)}" y="92" font-size="9" text-anchor="middle" fill="currentColor">${(dist(f[0])/10).toFixed(1)}</text>`).join('')}
+    <text x="${X(0)}" y="8" font-size="8" fill="currentColor" opacity=".6">너트</text></svg>
+    <table class="tape-tb">${F.map(f=>`<tr><td><span class="dot" style="background:${f[2]}"></span>${f[1]}</td><td class="hint" style="font-size:12px">${f[0]}반음</td><td><b>${(dist(f[0])/10).toFixed(1)}cm</b> <span class="hint" style="font-size:11px">(${Math.round(dist(f[0]))}mm)</span></td></tr>`).join('')}</table>
+    <p class="hint" style="font-size:12px;margin:6px 0 0">${inst==='cello'?'첼로 1포지션은 1번이 온음, 그다음 손가락은 반음씩이에요.':'예를 들어 라장조(D장조)에서 D·A줄은 높은 2, E줄은 낮은 2를 써요.'} 테이프는 1~2mm 폭이 좋아요.</p>`}
+$('#tapeInst').onchange=()=>{const c=tapeCfg();c.inst=$('#tapeInst').value;c.sz='';c.L=0;LS.set('tape',c);tapeFill()};
+$('#tapeSz').onchange=()=>{const c=tapeCfg(),list=TAPE_SZ[c.inst]||TAPE_SZ.violin;c.sz=$('#tapeSz').value;c.L=0;LS.set('tape',c);$('#tapeL').value=list.find(x=>x[0]===c.sz)[1];tapeShow()};
+$('#tapeL').onchange=()=>{const v=+$('#tapeL').value;if(!(v>=150&&v<=800))return toast('줄 길이는 150~800mm로 적어 주세요');const c=tapeCfg();c.L=v;LS.set('tape',c);tapeShow()};
+$('#tapeSet').addEventListener('click',e=>{const b=e.target.closest('[data-tps]');if(!b)return;const c=tapeCfg();c.set=b.dataset.tps;LS.set('tape',c);$$('#tapeSet button').forEach(x=>x.classList.toggle('on',x===b));tapeShow()});
+tapeFill();window.__tape={show:tapeShow,fill:tapeFill};
 /* ---------- 악기 크기 찾기: 바이올린·비올라는 팔 길이(목~손바닥 가운데), 첼로·기타는 키로 크기 어림. 대략 기준표, vp.size {inst,log:[{d,who,inst,v,sz}]} ---------- */
 const SZ_T={violin:{by:'arm',L:[[0,'1/16'],[35.5,'1/10'],[39,'1/8'],[42,'1/4'],[47,'1/2'],[51,'3/4'],[56,'7/8'],[59,'4/4']]},
   viola:{by:'arm',L:[[0,'12인치'],[56,'13인치'],[60,'14인치'],[63,'15인치'],[66,'15.5인치'],[68.5,'16인치'],[71,'16.5인치']]},
@@ -4195,7 +4228,7 @@ $('#toneBtn').onclick=()=>{if(TONE.on)return toneEnd(false);toneStart()};
 $('#instSel')&&$('#instSel').addEventListener('change',()=>setTimeout(()=>{if(TONE.on)toneEnd(false);toneShow()},0));toneShow();window.__tone=TONE;
 /* ---------- 조율 탭 갈래 고르기: 카드가 많아 조율·소리 / 귀 훈련 / 악보·이론 / 연주 기술로 걸러 보기(settings.tunerGrp). 숨은 카드로 이동하면 자동으로 '전체' ---------- */
 const TG_N={all:'전체',tune:'조율·소리',ear:'귀 훈련',read:'악보·이론',tech:'연주 기술'};
-const TG_MAP={toneCard:'tune',etCard:'tune',careCard:'tune',humCard:'tune',szCard:'tune',oscCard:'tune',rngCard:'tune',jiCard:'tune',hbCard:'tune',dsCard:'tune',sclCard:'tune',ladCard:'tech',ewCard:'ear',tsbCard:'tech',earCard:'ear',pmCard:'ear',imCard:'ear',ecCard:'ear',rmCard:'ear',rdCard:'ear',mdCard:'ear',cpCard:'ear',nrCard:'read',tmCard:'read',czCard:'read',nvCard:'read',svCard:'read',fgCard:'read',fbCard:'read',dynCard:'tech',atkCard:'tech',xcCard:'tech',lgCard:'tech',trlCard:'tech',vibCard:'tech',bowCard:'tech',shCard:'tech',hmCard:'tech'};
+const TG_MAP={toneCard:'tune',etCard:'tune',careCard:'tune',humCard:'tune',szCard:'tune',oscCard:'tune',rngCard:'tune',jiCard:'tune',hbCard:'tune',dsCard:'tune',sclCard:'tune',ladCard:'tech',ewCard:'ear',tsbCard:'tech',earCard:'ear',pmCard:'ear',imCard:'ear',ecCard:'ear',rmCard:'ear',rdCard:'ear',mdCard:'ear',cpCard:'ear',nrCard:'read',tmCard:'read',czCard:'read',nvCard:'read',svCard:'read',fgCard:'read',tapeCard:'read',fbCard:'read',dynCard:'tech',atkCard:'tech',xcCard:'tech',lgCard:'tech',trlCard:'tech',vibCard:'tech',bowCard:'tech',shCard:'tech',hmCard:'tech'};
 function tgCards(){const sec=$('#tab-tuner');if(!sec)return [];return [...sec.children].filter(c=>c.classList.contains('card')&&!c.classList.contains('tuner')&&c.id!=='skCard').map(c=>{let g=TG_MAP[c.id];if(!g){const h=c.querySelector('h2');g=h&&/롱톤/.test(h.textContent)?'tech':'tune'}c.dataset.tg=g;return c})}
 function tgSet(g){if(!TG_N[g])g='all';settings.tunerGrp=g;saveSettings();tgApply()}
 /* 연습 찾기: 카드 제목·작은 제목(h3)·설명 글에 검색어가 있으면 갈래와 상관없이 보여 줘요. Enter면 처음 맞는 곳으로 */
