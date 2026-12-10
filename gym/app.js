@@ -181,6 +181,7 @@ function renderToday(){
     <div class="card">
       <div class="spread"><h2>${type?'오늘의 운동':'가벼운 스트레칭'} ${tip(`목표 "${G().n}", 수준 "${lvl().n}", 기구 "${tierName()}", 운동 시간 ${settings.minutes}분에 맞춰 골랐어요. 같은 주에는 같은 동작이 나오고, 지난번 기록을 보고 무게를 조금씩 올려 드려요.`)}</h2><span class="tag acc">${plan.min}분</span></div>
       ${condHtml()}
+      ${sleepHtml()}
       ${type?tminHtml(plan):''}
       ${loadTodayLine()}
       ${done.length?`<p class="small" style="margin:0 0 10px;color:var(--ok)">${ico('check')} 오늘 ${done.length}번 운동했어요. 더 해도 좋아요.</p>`:''}
@@ -247,6 +248,8 @@ function bindRoutines(v, plan){
 }
 function bindPlanButtons(v){
   $$('[data-tmin]',v).forEach(b => b.onclick = () => { const T=LS.get('tmin',{}), n=+b.dataset.tmin, t=today(); Object.keys(T).forEach(d => { if(d<t) delete T[d]; }); if(!n||T[t]===n) delete T[t]; else T[t]=n; LS.set('tmin', T); if(n) LS.set('tminN', (LS.get('tminN',0)||0)+1); renderToday(); });
+  $$('[data-sleep]',v).forEach(b => b.onclick = () => { const Z=LS.get('sleep',{}), n=+b.dataset.sleep, t=today(); if(Z[t]===n) delete Z[t]; else Z[t]=n; LS.set('sleep', Z); renderToday(); });
+  $$('[data-sleeplite]',v).forEach(b => b.onclick = () => { const C=LS.get('cond',{}); C[today()]=1; LS.set('cond', C); toast('오늘은 가볍게 하는 날로 바꿨어요'); renderToday(); });
   $$('[data-cond]',v).forEach(b => b.onclick = () => { const C=LS.get('cond',{}), n=+b.dataset.cond; if(C[today()]===n) delete C[today()]; else C[today()]=n; LS.set('cond', C); renderToday(); });
   $$('[data-move]',v).forEach(b => b.onclick = () => openMove(b.dataset.move));
   $$('[data-swap]',v).forEach(b => b.onclick = () => { const cur=b.dataset.k, sl=b.dataset.slot, c=D.EX.filter(e => e.p===sl && e.t<=settings.tier && e.k!==cur);
@@ -1312,6 +1315,7 @@ function renderRecord(){
     ${weekSetsCardHtml()}
     ${streakCardHtml()}
     ${condCardHtml()}
+    ${sleepCardHtml()}
     ${formCardHtml()}
     <div class="card nb-card"><h2>배지 ${tip('운동 기록으로 저절로 받아요. 회색 배지 아래 막대는 지금까지 얼마나 왔는지예요.')}</h2><div id="nbBody">${window.NookBadges?NookBadges.html('gym.badges', GYM_BADGES):''}</div></div>
     <div class="card"><div class="spread"><h2>랭킹 ${tip('게임방과 같은 누크 공용 랭킹판이에요. 한 사람의 가장 높은 기록만 보여요. 운동량은 직접 적은 값이라 너무 큰 값은 운영자가 숨겨요.')}</h2><button class="btn sm" id="rkUp">${ico('upload')}내 기록 올리기</button></div>
@@ -1543,6 +1547,22 @@ function loadCardHtml(){ const cur=acwr(), z=acwrZone(cur.r), weeks=[7,6,5,4,3,2
 function tminHtml(plan){ const m=tminToday(), O=[15,20,30,45,60].filter(x => x!==settings.minutes);
   return `<div class="cond tmin"><span class="small muted">오늘 시간</span><div class="chips"><button class="chip ${!m?'on':''}" data-tmin="0">평소 ${settings.minutes}분</button>${O.map(x => `<button class="chip ${m===x?'on':''}" data-tmin="${x}">${x}분</button>`).join('')}</div></div>
     ${m?`<p class="small cond-msg">${m<settings.minutes?`오늘은 ${m}분만 해요. 뒤쪽 동작을 덜어 ${plan.items.length}개로 줄였어요${shortDay()&&G().sets+lvl().d>2&&condToday()!==1?'. 세트도 하나씩 줄였어요':''}${shortDay()&&plan.items.some(x => EXK[x.k].u==='min')?'. 유산소는 짧게 했어요':''}. 내일은 다시 평소대로예요.`:`오늘은 ${m}분 여유가 있어요. 평소 동작을 그대로 하고, 시간이 남으면 마지막 세트에 한두 개 더 도전해 봐요.`}</p>`:''}`; }
+/* 어젯밤 잠(gym.sleep {날짜:시간}): 5시간 이하면 가볍게 하는 날을 권하고, 기록 탭에서 잠과 운동량을 비교해요 */
+const SLEEP_O=[[5,'5↓'],[6,'6'],[7,'7'],[8,'8'],[9,'9↑']];
+const sleepToday = () => (LS.get('sleep',{})[today()]||0);
+function sleepHtml(){ const h=sleepToday(), lite=h && h<=5 && condToday()!==1;
+  return `<div class="cond sleep"><span class="small muted">어젯밤 잠(시간)</span><div class="chips">${SLEEP_O.map(([v,n]) => `<button class="chip ${h===v?'on':''}" data-sleep="${v}">${n}</button>`).join('')}</div></div>
+    ${lite?`<p class="small cond-msg">잠이 모자랐어요. 오늘은 가볍게 하는 게 다치지 않고 오래 가는 길이에요. <button class="btn sm" data-sleeplite style="margin-left:6px">가볍게 하기</button></p>`:h>=7&&!condToday()?'<p class="small cond-msg good">푹 잤네요! 오늘은 힘을 내기 좋은 날이에요.</p>':''}`; }
+function sleepCardHtml(){ const Z=LS.get('sleep',{}), keys=Object.keys(Z).sort(); if(keys.length<3) return '';
+  const days=Array.from({length:14}, (_,i) => addDays(today(), i-13)), W=300, bw=W/14, mx=10;
+  const bars=days.map((d,i) => { const v=Z[d]; if(!v) return `<rect x="${i*bw+3}" y="58" width="${bw-6}" height="2" rx="1" fill="currentColor" opacity=".2"/>`; const hh=v/mx*56; return `<rect x="${i*bw+3}" y="${60-hh}" width="${bw-6}" height="${hh}" rx="3" fill="${v<=5?'#FF9F0A':v>=7?'#34C759':'var(--accent,#007AFF)'}"/>`; }).join('');
+  const rec=keys.slice(-14).map(k => Z[k]), avg=rec.reduce((a,x) => a+x,0)/rec.length;
+  const L=S.logs.filter(l => Z[l.date] && l.type!=='sport' && l.type!=='mob'), good=L.filter(l => Z[l.date]>=7), bad=L.filter(l => Z[l.date]<7);
+  const av=a => Math.round(a.reduce((s,l) => s+(+l.vol||0),0)/a.length), cmp=good.length>=2&&bad.length>=2 ? [av(good),av(bad)] : null, pct=cmp&&cmp[1]>0 ? Math.round((cmp[0]/cmp[1]-1)*100) : null;
+  return `<div class="card sl-card"><h2>잠과 운동 ${tip('오늘 탭에서 고른 어젯밤 잠 시간이에요. 7시간 이상 잔 날과 덜 잔 날의 평균 운동량을 비교해요. 각각 두 번 이상 운동한 기록이 있어야 비교해요.')}</h2>
+    <p class="small muted" style="margin:0 0 6px">최근 기록 ${rec.length}일 평균 <b>${avg.toFixed(1)}시간</b> · 7시간 넘긴 날 ${rec.filter(x => x>=7).length}일</p>
+    <svg viewBox="0 0 ${W} 72" class="sl-svg" aria-label="최근 14일 잠"><line x1="0" y1="${60-7/mx*56}" x2="${W}" y2="${60-7/mx*56}" stroke="#34C759" stroke-dasharray="3 3" opacity=".6"/>${bars}<text x="${W-2}" y="${60-7/mx*56-3}" text-anchor="end" font-size="9" fill="currentColor" opacity=".6">7시간</text><text x="2" y="71" font-size="9" fill="currentColor" opacity=".55">2주 전</text><text x="${W-2}" y="71" text-anchor="end" font-size="9" fill="currentColor" opacity=".55">오늘</text></svg>
+    ${cmp?`<p class="small" style="margin:6px 0 0">7시간 넘게 잔 날 평균 운동량 <b>${num(cmp[0])}kg</b>, 덜 잔 날 <b>${num(cmp[1])}kg</b>${pct!=null?` (${pct>=0?pct+'% 많아요':(-pct)+'% 적어요'})`:''}. ${pct>=10?'잘 잔 날 확실히 더 잘 돼요.':'잠이 짧아도 꾸준히 해내고 있어요.'}</p>`:'<p class="small" style="margin:6px 0 0">잠 기록과 운동 기록이 더 쌓이면 잘 잔 날과 비교해 줘요.</p>'}</div>`; }
 function condHtml(){ const c=condToday(), O=[[1,'😫','힘들어요'],[2,'🙂','보통'],[3,'💪','좋아요']];
   return `<div class="cond"><span class="small muted">오늘 컨디션</span><div class="chips">${O.map(([v,i,n]) => `<button class="chip ${c===v?'on':''}" data-cond="${v}">${i} ${n}</button>`).join('')}</div></div>
     ${c===1?'<p class="small cond-msg">가볍게 하는 날이에요. 세트를 하나 줄이고(최소 2세트) 추천 무게·유산소 시간을 낮췄어요. 끝까지 하는 것만으로 충분해요.</p>':c===3?'<p class="small cond-msg good">컨디션 좋은 날이에요! 마지막 세트에서 한두 개 더 도전해 봐요.</p>':''}`; }

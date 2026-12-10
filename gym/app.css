@@ -750,3 +750,5 @@ body.fw-open #nook-rail,body.fw-open #nook-handle,body.fw-open #nook-scrim{displ
 .pg-s.cur{background:var(--accent,#007AFF);border-color:transparent;color:#fff;font-weight:700}
 .pg-s.lock{opacity:.4;cursor:default}
 .pg-bar{height:6px;border-radius:3px;background:var(--line-soft);margin:8px 0 4px;overflow:hidden}.pg-bar i{display:block;height:100%;background:var(--ok);border-radius:3px}
+
+.sl-svg{width:100%;height:76px;display:block;color:var(--txt-2)}
