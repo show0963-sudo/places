@@ -885,6 +885,13 @@ body:not(.inst-piano) .fx-piano{display:none}body:not(.inst-fret) .fx-fret{displ
     <div class="row"><select id="svLvl" aria-label="수준"><option value="easy">쉬움 · 4음 · 이웃한 음</option><option value="mid">보통 · 5음 · 3도까지</option><option value="hard">어려움 · 6음 · 5도까지</option></select><button id="svBtn" class="primary">시작</button><span id="svMsg" class="hint"></span></div>
     <div class="tiles" id="svStats" style="margin-top:10px"></div>
   </div>
+  <div class="card" style="margin-top:12px" id="fgCard">
+    <h2>음계 운지표</h2>
+    <p class="hint" data-help="고른 음계의 음이 첫 자리(1포지션)에서 어디에 있는지 손가락 번호로 보여 줘요. 0은 개방현, 1~4는 검지~새끼손가락이에요. 진한 테두리가 으뜸음, 흐린 점은 옆 줄 개방현으로도 낼 수 있는 자리예요. 점을 누르면 그 음이 나고, ▶ 음계 듣기를 누르면 차례로 짚는 자리를 비춰 줘요. 음계 음정 점검 전에 먼저 보면 좋아요.">음계를 첫 자리에서 어느 손가락으로 짚는지 보여 줘요.</p>
+    <div class="row"><select id="fgKey" aria-label="음계"></select><button id="fgPlay">▶ 음계 듣기</button><button id="fgGo" class="ghost">음정 점검하러 가기</button></div>
+    <svg class="fb-svg" id="fgSvg" viewBox="0 0 320 150" aria-label="음계 운지표"></svg>
+    <div class="hint" id="fgTip" style="text-align:center;min-height:18px"></div>
+  </div>
   <div class="card" style="margin-top:12px" id="sclCard">
     <h2>음계 음정 점검</h2>
     <p class="hint" data-help="고른 음계를 올라갔다 내려와요. 음마다 0.4초 맞추면 다음 음으로 넘어가고, 그 음의 평균 음정(높음 +, 낮음 −)을 적어 둬요. 끝나면 음계의 몇 번째 음이 높거나 낮은 버릇이 있는지 막대로 보여 줘요. 바이올린은 흔히 3·7음이 높고 4음이 낮아지기 쉬워요. 드론을 켜고 해도 좋아요.">음계를 오르내리며 음마다 음정 버릇을 찾아요.</p>
@@ -3032,6 +3039,40 @@ $('#dynBtn').onclick=async()=>{if(DYN.on){dynStop();return}if(curInst().drum){to
   Object.assign(DYN,{on:true,n:0,pats:dynPick(),scores:[]});$('#dynPlay').hidden=false;$('#dynBtn').textContent='■ 그만하기';$('#dynInfo').textContent='';dynRound();dynLoop()};
 window.__dyn=DYN;
 dynShow();
+
+/* ---------- 음계 운지표: 1포지션 손가락 번호(바이올린·비올라 / 첼로 / 기타·베이스) ---------- */
+const FG={hl:null,tm:[]};
+function fgOk(){const I=curInst();return !(I.drum||I.piano||I.wind)}
+function fgCols(){const I=curInst();return I.fret?4:settings.instrument==='cello'?5:7}
+function fgFinger(sm){const I=curInst();if(sm===0)return'0';if(I.fret)return String(sm);if(settings.instrument==='cello')return String([0,1,1,2,3,4][sm]);return String([0,1,1,2,2,3,3,4][sm])}
+function fgKey(){const v=$('#fgKey').value;return SCL_KEYS.find(k=>k[0]===v)||SCL_KEYS[1]}
+function fgPcs(k){const ST=k[0].endsWith('m')?SCL_MIN:SCL_MAJ;return ST.map(x=>(k[1]+x)%12)}
+function fgName(k,m){const ST=k[0].endsWith('m')?SCL_MIN:SCL_MAJ,d=ST.indexOf(((m-k[1])%12+12)%12);if(d<0)return noteName(m);const L=(k[2]+d)%7,acc=((m%12)-SCL_NAT[L]+12+6)%12-6;return SCL_LET[L]+(acc>0?'♯'.repeat(acc):acc<0?'♭'.repeat(-acc):'')}
+function fgDraw(){const I=curInst(),C=fgCols(),S=I.str.length,W=320,H=150,x0=34,x1=W-8,cw=(x1-x0)/(C+1),top=14,rh=(H-30)/S,k=fgKey(),pcs=fgPcs(k);let s='';
+  s+=`<rect x="${x0}" y="${top-4}" width="${x1-x0}" height="${rh*S+8}" rx="6" fill="rgba(127,127,127,.08)"/>`;
+  for(let c=1;c<=C+1;c++){const X=x0+cw*c;s+=`<line x1="${X}" y1="${top-4}" x2="${X}" y2="${top+rh*S+4}" stroke="currentColor" stroke-width="${c===1?3.5:1}" opacity="${c===1?.6:I.fret?.35:.1}"/>`}
+  s+=`<text x="${x0+cw*.5}" y="${H-3}" font-size="9" text-anchor="middle" fill="currentColor" opacity=".45">개방</text>`;
+  const rows=[...I.str].reverse(),hi=I.str[I.str.length-1][1];
+  rows.forEach((st,ri)=>{const y=top+rh*(ri+.5),th=1+(S-1-ri)*.5;
+    s+=`<text x="${x0-8}" y="${y+4}" font-size="11" text-anchor="end" fill="currentColor" opacity=".7">${st[0].replace(/\d/,'')}</text><line x1="${x0}" y1="${y}" x2="${x1}" y2="${y}" stroke="currentColor" stroke-width="${th}" opacity=".5"/>`;
+    for(let c=0;c<=C;c++){const m=st[1]+c;if(!pcs.includes(m%12))continue;const X=x0+cw*(c+.5),tonic=m%12===k[1],next=I.str.find(o=>o[1]===m&&o!==st),r=Math.min(10,rh*.4),on=FG.hl===m;
+      const dim=!!next&&c>0;const fill=on?'#FF9500':tonic?'var(--accent,#007AFF)':'rgba(127,127,127,.55)';
+      s+=`<g class="cell" data-fg="${m}" opacity="${dim&&!on?.4:1}"><rect x="${x0+cw*c+1}" y="${y-rh/2+1}" width="${cw-2}" height="${rh-2}" fill="transparent"/><circle cx="${X}" cy="${y}" r="${r}" fill="${fill}" ${tonic?'stroke="#fff" stroke-width="2"':''}/><text x="${X}" y="${y+4}" font-size="11" font-weight="700" text-anchor="middle" fill="#fff">${fgFinger(c)}</text></g>`}});
+  $('#fgSvg').innerHTML=s}
+function fgStopPlay(){FG.tm.forEach(clearTimeout);FG.tm=[];FG.hl=null}
+function fgPlayScale(){fgStopPlay();const k=fgKey(),I=curInst(),lo=I.str[0][1],C=fgCols(),top=I.str[I.str.length-1][1]+C;let t=lo;while(((t-k[1])%12+12)%12)t++;
+  const ST=k[0].endsWith('m')?SCL_MIN:SCL_MAJ,up=[];for(let o=0;o<3;o++)ST.forEach(x=>{const m=t+12*o+x;if(m<=top)up.push(m)});if(up[up.length-1]%12!==k[1]){while(up.length&&up[up.length-1]%12!==k[1])up.pop()}
+  if(up.length<2){toast('이 악기 첫 자리에선 이 음계를 다 낼 수 없어요');return}const seq=[...up,...up.slice(0,-1).reverse()];
+  seq.forEach((m,i)=>FG.tm.push(setTimeout(()=>{FG.hl=m;pmTone(m,.42);fgDraw();$('#fgTip').textContent=`${fgName(k,m)} · ${i<up.length?'올라가요':'내려와요'}`},i*480)));
+  FG.tm.push(setTimeout(()=>{FG.hl=null;fgDraw();$('#fgTip').textContent=`${k[3]} ${up.length-1>7?'2옥타브':'1옥타브'} · 첫 자리에서 ${up.length}음`},seq.length*480+200))}
+function fgFill(){const sel=$('#fgKey'),v=sel.value||LS.get('sclKey','G');sel.innerHTML=SCL_KEYS.map(k=>`<option value="${k[0]}">${k[3]} (${k[0].replace('b','♭')})</option>`).join('');sel.value=SCL_KEYS.some(k=>k[0]===v)?v:'G';
+  $('#fgCard').hidden=!fgOk();if(fgOk())fgDraw();const k=fgKey();const ac=fgPcs(k).map(p=>fgName(k,p+60)).filter(n=>/[♯♭]/.test(n));$('#fgTip').textContent=`${k[3]} · 조표 ${ac.length?ac.join(' '):'없음'}`}
+$('#fgKey').onchange=()=>{fgStopPlay();fgFill()};
+$('#fgPlay').onclick=()=>fgPlayScale();
+$('#fgGo').onclick=()=>{const v=$('#fgKey').value;const o=[...$('#sclKey').options].find(x=>x.value===v);if(o){$('#sclKey').value=v;LS.set('sclKey',v)}const c=$('#sclCard');c.scrollIntoView({behavior:'smooth',block:'start'});c.classList.add('sk-flash');setTimeout(()=>c.classList.remove('sk-flash'),1600)};
+$('#fgSvg').addEventListener('pointerdown',ev=>{const g=ev.target.closest('[data-fg]');if(!g)return;const m=+g.dataset.fg;pmTone(m,.5);FG.hl=m;fgDraw();$('#fgTip').textContent=`${fgName(fgKey(),m)} (${noteName(m)})`;setTimeout(()=>{if(FG.hl===m){FG.hl=null;fgDraw()}},600)});
+$('#instSel')&&$('#instSel').addEventListener('change',()=>setTimeout(()=>{fgStopPlay();fgFill()},60));
+fgFill();
 
 /* ---------- 악보 용어 맞히기: 빠르기·셈여림·나타냄말·주법(1분, 보기 4개) ---------- */
 // [용어, 뜻, 갈래, 기초?, 현악기만?]
