@@ -604,6 +604,8 @@ h3{font-size:17px;margin:30px 4px 12px}
       {g:'ink-garden', t:'십자 먹줄 2번 안 맞고 피하기', m:st('inkgarden.v2', 'crossDodge'), n:2},
       {g:'workshop', t:'에어 컴프레서로 적 2마리 날리기', m:st('workshop.v1', 'airPush'), n:2},
       {g:'starshard', t:'땅울림 충격파 2번 넘기', m:st('starshard.save.v1', 'rippleDodge'), n:2},
+      {g:'ink-garden', t:'풀 먹인 종이로 50번 때리기', m:st('inkgarden.v2', 'starchHits'), n:50},
+      {g:'metronome', t:'깨지는 콤보 켜고 곡 1번 완주하기', m:st('metrorun.v1', 'brittlePasses'), n:1},
       {g:'string-echo', t:'글리산도 뱀의 돌진 2번 뛰어 넘기', m:st('stringecho.v1', 'glissJump'), n:2},
       {g:'metronome', t:'열쇠 음표 완벽으로 1번 줍기', m:st('metrorun.v1', 'keyNotes'), n:1},
       {g:'string-echo', t:'아첼레란도 기호 2번 밟기', m:st('stringecho.v1', 'accels'), n:2},
@@ -778,6 +780,8 @@ h3{font-size:17px;margin:30px 4px 12px}
       {g:'string-echo', t:'되살리기 전에 다 카포 꽃 3송이 꺾기', m:st('stringecho.v1', 'dcQuick'), n:3},
       {g:'ink-garden', t:'스탠드 불빛 안에서 600번 때리기', m:st('inkgarden.v2', 'lampHits'), n:600},
       {g:'metronome', t:'글리산도 음표 5번 이어 가기', m:st('metrorun.v1', 'glisses'), n:5},
+      {g:'ink-garden', t:'풀 먹인 종이로 얼룩 60마리 지우기', m:st('inkgarden.v2', 'starchKills'), n:60},
+      {g:'metronome', t:'깨지는 콤보 켜고 곡 2번 완주하기', m:st('metrorun.v1', 'brittlePasses'), n:2},
       {g:'one-stroke', t:'먼지 다시 쌓인 방 6개 털기', m:st('onestroke.v1', 'dustRooms'), n:6},
       {g:'workshop', t:'어지러운 용수철 인형 4개 쓰러뜨리기', m:st('workshop.v1', 'springDizzyK'), n:4},
       {g:'starshard', t:'불에 타는 피해로 적 20마리 쓰러뜨리기', m:st('starshard.save.v1', 'burnKills'), n:20},
@@ -1103,6 +1107,8 @@ h3{font-size:17px;margin:30px 4px 12px}
   (function(){
     const box = document.getElementById('news'); if(!box) return;
     const NEWS = [
+      {id:435, g:'metronome', ic:'🧊', t:'새 도전 옵션: 깨지는 콤보', d:'보통 판정도 콤보를 끊어요. 좋아요 이상으로만 이어 가야 해요. 동전 +15%.'},
+      {id:434, g:'ink-garden', ic:'📃', t:'새 보조: 풀 먹인 종이', d:'내 체력이 90% 넘게 남아 있으면 모든 공격 피해 +18%(레벨마다 +6%). 켜져 있을 땐 몸 둘레에 빳빳한 빛줄이 돌아요. 맞지 않고 싸우는 손에게 딱이에요.'},
       {id:433, g:'string-echo', ic:'〰️', t:'새 적: 글리산도 뱀', d:'땅을 기다가 몸을 동그랗게 말면 곧 내 쪽으로 쭉 미끄러져 와요. 제때 뛰어 넘거나, 말았을 때 먼저 쓰러뜨리세요.'},
       {id:432, g:'starshard', ic:'🪓', t:'새 적: 땅울림 해골', d:'가까이 다가와 주황 원을 그린 뒤 도끼로 땅을 쿵! 찍어요. 둘레로 퍼지는 충격파 고리가 지나갈 때 구르거나 원 밖으로 물러나세요. 섬 3·4·5에 나와요.'},
       {id:431, g:'one-stroke', ic:'⏰', t:'새 기록: 정리 시간 적립', d:'방을 정리한 시간을 모두 더해 10분·30분·1시간… 눈금을 넘을 때마다 힌트를 받아요. 마지막 눈금은 20시간이에요.'},
