@@ -591,6 +591,8 @@ h3{font-size:17px;margin:30px 4px 12px}
       {g:'one-stroke', t:'32칸 넘는 넓은 방 1개 새로 정리하기', m:st('onestroke.v1', 'bigRooms'), n:1},
       {g:'starshard', t:'먼 과녁으로 멀리 있는 적 40번 때리기', m:st('starshard.save.v1', 'farHits'), n:40},
       {g:'string-echo', t:'아르페지오 기호로 갈래 화살 5번 쏘기', m:st('stringecho.v1', 'arpShots'), n:5},
+      {g:'ink-garden', t:'박격 얼룩의 포탄 세 발 2번 다 피하기', m:st('inkgarden.v2', 'mortarDodge'), n:2},
+      {g:'metronome', t:'주사위 음표 3번 완벽으로 누르기', m:st('metrorun.v1', 'diceNotes'), n:3},
       {g:'string-echo', t:'서스테인 페달 1번 밟기', m:st('stringecho.v1', 'pedals'), n:1},
       {g:'one-stroke', t:'정리했던 방의 최고 기록 1번 줄이기', m:st('onestroke.v1', 'pbCuts'), n:1},
       {g:'metronome', t:'기울어진 무대를 켜고 곡 1개 완주하기', m:st('metrorun.v1', 'tiltPasses'), n:1},
@@ -896,6 +898,8 @@ h3{font-size:17px;margin:30px 4px 12px}
       {g:'one-stroke', t:'넓은 방 4개 새로 정리하기', m:st('onestroke.v1', 'bigRooms'), n:4},
       {g:'starshard', t:'먼 과녁 한 방으로 적 30마리 쓰러뜨리기', m:st('starshard.save.v1', 'farKills'), n:30},
       {g:'string-echo', t:'아르페지오 갈래 화살로 적 5마리 쓰러뜨리기', m:st('stringecho.v1', 'arpKills'), n:5},
+      {g:'ink-garden', t:'박격 얼룩 8마리 지우기', m:st('inkgarden.v2', 'mortars'), n:8},
+      {g:'metronome', t:'주사위 음표 12번 완벽으로 누르기', m:st('metrorun.v1', 'diceNotes'), n:12},
       {g:'string-echo', t:'페달 메아리 활질로 적 25번 때리기', m:st('stringecho.v1', 'susHits'), n:25},
       {g:'one-stroke', t:'방 최고 기록 5번 줄이기', m:st('onestroke.v1', 'pbCuts'), n:5},
       {g:'metronome', t:'기울어진 무대를 켜고 곡 4개 완주하기', m:st('metrorun.v1', 'tiltPasses'), n:4},
@@ -1069,6 +1073,8 @@ h3{font-size:17px;margin:30px 4px 12px}
   (function(){
     const box = document.getElementById('news'); if(!box) return;
     const NEWS = [
+      {id:417, g:'metronome', ic:'🎲', t:'새 음표: 주사위 음표', d:'완벽으로 누르면 주사위를 굴려 점수 +200, 체력 +5, 콤보 +3 중 하나를 받아요. 6이 나오면 +1000'},
+      {id:416, g:'ink-garden', ic:'💣', t:'새 적: 박격 얼룩', d:'몸을 떨다 먹물 포탄 세 발을 쏘아 올려요. 내가 가는 쪽을 앞질러 떨어지니 바닥 원이 보이면 방향을 확 꺾어요'},
       {id:415, g:'string-echo', ic:'🎼', t:'새 장치: 아르페지오 기호', d:'닿으면 8초 동안 E현 화살이 세 갈래로 펼쳐져요. 갈래 화살은 1 약하지만 위아래 적도 함께 노려요'},
       {id:414, g:'starshard', ic:'🏹', t:'새 축복: 먼 과녁', d:'7 넘게 떨어진 적에게 주는 피해 +25%(겹치면 +45%). 맞붙기의 반대예요. 축복 59종'},
       {id:413, g:'workshop', ic:'⚖️', t:'새 사건: 재료 저울', d:'가장 많은 재료와 가장 적은 재료의 차이 절반을 옮기고, 옮긴 만큼의 반을 덤으로 얹어요. 이미 고르면 동전'},
