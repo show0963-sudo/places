@@ -1148,6 +1148,7 @@ function damageEnemy(e, amt, o = {}){
     if(bl('dawn') && !o.dot && G.run.roomT0 != null && G.run.time - G.run.roomT0 < DAWN_T){ dmg *= 1 + DAWN_K + 0.2 * (bl('dawn') - 1); o.dawnHit = true; statAdd('dawnHits'); if((save.stats.dawnHits || 0) >= 200) unlock('dawn200'); }
     if(bl('pristine') && !o.dot && p.hp >= p.maxHp){ dmg *= 1 + PRIS_K + 0.2 * (bl('pristine') - 1); o.prisHit = true; statAdd('pristineHits'); if((save.stats.pristineHits || 0) >= 200) unlock('pristine200'); }
     if(bl('wealth') && !o.dot){ const wb = wealthBonus(); if(wb > 0){ dmg *= 1 + wb; o.wealthHit = true; if(wb >= 0.2){ statAdd('wealthHits'); if((save.stats.wealthHits || 0) >= 200) unlock('wealth200'); } } }
+    if(bl('medley') && !o.dot){ const mb = medleyBonus(); if(mb > 0){ dmg *= 1 + mb; o.medHit = true; if(mb >= 0.15){ statAdd('medleyHits'); if((save.stats.medleyHits || 0) >= 200) unlock('medley200'); } } }
     if(bl('focus') && !o.dot){ if(p.focusE === e) p.focusN = Math.min(FOC_MAX, (p.focusN || 0) + 1); else { p.focusE = e; p.focusN = 0; } if(p.focusN > 0){ dmg *= 1 + p.focusN * (FOC_K + 0.03 * (bl('focus') - 1)); o.focHit = true; o.focFull = p.focusN >= FOC_MAX; statAdd('focusHits'); if((save.stats.focusHits || 0) >= 200) unlock('focus200'); } }
     if(bl('reserve') && !o.dot && !(p.skillCd > 0) && !(p.hushT > 0)){ dmg *= 1 + RES_K + 0.2 * (bl('reserve') - 1); o.resHit = true; statAdd('reserveHits'); if((save.stats.reserveHits || 0) >= 200) unlock('reserve200'); }
     if(bl('grudge') && !o.dot && p.grudge === e){ dmg *= 1 + GRUDGE_K + 0.25 * (bl('grudge') - 1); o.grudgeHit = true; statAdd('grudgeHits'); if((save.stats.grudgeHits || 0) >= 150) unlock('grudge150'); }
@@ -1203,6 +1204,7 @@ function damageEnemy(e, amt, o = {}){
   if(e.hp <= 0 && o.dazeHit){ statAdd('dazeKills'); if((save.stats.dazeKills || 0) >= 60) unlock('dazeKill'); floaters.add(e.x, 3.4, e.z, '빈틈!', 'crit'); }
   if(e.hp <= 0 && o.dawnHit){ statAdd('dawnKills'); if((save.stats.dawnKills || 0) >= 60) unlock('dawnKill'); }
   if(e.hp <= 0 && o.prisHit){ statAdd('pristineKills'); if((save.stats.pristineKills || 0) >= 60) unlock('pristineKill'); }
+  if(e.hp <= 0 && o.medHit){ statAdd('medleyKills'); if((save.stats.medleyKills || 0) >= 80) unlock('medleyKill'); }
   if(e.hp <= 0 && o.wealthHit){ statAdd('wealthKills'); if((save.stats.wealthKills || 0) >= 80) unlock('wealthKill'); }
   if(e.hp <= 0 && o.focHit){ if(P.focusE === e){ P.focusE = null; P.focusN = 0; } if(o.focFull){ statAdd('focusKills'); if((save.stats.focusKills || 0) >= 40) unlock('focusKill'); floaters.add(e.x, 3.4, e.z, '🔂 끝까지!', 'crit'); } }
   if(e.hp <= 0 && o.resHit){ statAdd('reserveKills'); if((save.stats.reserveKills || 0) >= 60) unlock('reserveKill'); }
@@ -1226,6 +1228,8 @@ function damageEnemy(e, amt, o = {}){
 const DAZE_K = 0.35; // 빈틈 노리기: 기절한 적에게 피해 +35%(겹치면 +60%)
 const DAWN_K = 0.3, DAWN_T = 6; // 기선 제압: 방에 들어선 뒤 6초 동안 피해 +30%(겹치면 +50%)
 const PRIS_K = 0.25; // 흠집 없는 몸: 체력이 가득하면 피해 +25%(겹치면 +45%)
+const MED_K = 0.01, MED_K2 = 0.015, MED_CAP = 0.25, MED_CAP2 = 0.35; // 축복 꾸러미: 가진 축복 가짓수(자기 포함)마다 +1%(겹치면 1.5%), 최대 25%(35%)
+function medleyBonus(){ const lv = bl('medley'); if(!lv || !G.run) return 0; const n = Object.keys(G.run.bless).filter(k => G.run.bless[k] > 0).length; return Math.min(lv > 1 ? MED_CAP2 : MED_CAP, n * (lv > 1 ? MED_K2 : MED_K)); }
 const WEALTH_PER = 8, WEALTH_PER2 = 6, WEALTH_CAP = 0.3, WEALTH_CAP2 = 0.45; // 두둑한 지갑: 들고 있는 동전 8개(겹치면 6개)마다 피해 +1%, 최대 30%(겹치면 45%)
 function wealthBonus(){ const lv = bl('wealth'); if(!lv || !G.run) return 0; return Math.min(lv > 1 ? WEALTH_CAP2 : WEALTH_CAP, Math.floor((G.run.coins || 0) / (lv > 1 ? WEALTH_PER2 : WEALTH_PER)) * 0.01); }
 const FOC_K = 0.06, FOC_MAX = 5; // 한 놈만 패기: 같은 적을 이어 때리면 겹당 +6%(겹치면 +9%), 최대 5겹
