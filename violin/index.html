@@ -554,6 +554,9 @@ body:not(.inst-piano) .fx-piano{display:none}body:not(.inst-fret) .fx-fret{displ
 .pm-meter i{position:absolute;top:-4px;width:6px;height:24px;margin-left:-3px;border-radius:3px;background:var(--miss,#8e8e93);left:50%;transition:left .08s}
 .pm-hold{height:6px;border-radius:3px;background:var(--line);margin:10px 6px 0;overflow:hidden}.pm-hold i{display:block;height:100%;width:0;background:var(--good,#34C759)}
 .sv-zone{left:35.4%;width:29.2%}
+.scl-row{display:flex;flex-wrap:wrap;gap:4px;justify-content:center;margin:6px 0 2px}.scl-row span{min-width:34px;padding:4px 6px;border-radius:8px;background:var(--line);font-size:12px;text-align:center;font-weight:600}
+.scl-row span.cur{background:var(--accent,#007AFF);color:#fff}.scl-row span.ok{background:rgba(52,199,89,.25)}.scl-row span.mid{background:rgba(255,149,0,.28)}.scl-row span.bad{background:rgba(255,59,48,.28)}.scl-row span.miss{opacity:.45;text-decoration:line-through}
+.scl-svg{display:block;width:100%;max-width:440px;height:auto;margin:10px auto 0;color:var(--txt,#1c1c1e)}
 .nr-svg{display:block;width:100%;max-width:420px;height:auto;margin:6px auto 4px;color:var(--txt,#1c1c1e)}
 .nr-ans{display:grid;grid-template-columns:repeat(7,1fr);gap:6px;margin-top:6px}.nr-ans button{min-height:52px;padding:4px 0;font-weight:700;display:flex;flex-direction:column;align-items:center;justify-content:center;line-height:1.1}
 .nr-ans button small{font-size:11px;font-weight:500;opacity:.7}.nr-ans button.ok{background:rgba(52,199,89,.22)!important}.nr-ans button.no{background:rgba(255,59,48,.2)!important}
@@ -849,6 +852,20 @@ body:not(.inst-piano) .fx-piano{display:none}body:not(.inst-fret) .fx-fret{displ
     </div>
     <div class="row"><select id="svLvl" aria-label="수준"><option value="easy">쉬움 · 4음 · 이웃한 음</option><option value="mid">보통 · 5음 · 3도까지</option><option value="hard">어려움 · 6음 · 5도까지</option></select><button id="svBtn" class="primary">시작</button><span id="svMsg" class="hint"></span></div>
     <div class="tiles" id="svStats" style="margin-top:10px"></div>
+  </div>
+  <div class="card" style="margin-top:12px" id="sclCard">
+    <h2>음계 음정 점검</h2>
+    <p class="hint" data-help="고른 음계를 올라갔다 내려와요. 음마다 0.4초 맞추면 다음 음으로 넘어가고, 그 음의 평균 음정(높음 +, 낮음 −)을 적어 둬요. 끝나면 음계의 몇 번째 음이 높거나 낮은 버릇이 있는지 막대로 보여 줘요. 바이올린은 흔히 3·7음이 높고 4음이 낮아지기 쉬워요. 드론을 켜고 해도 좋아요.">음계를 오르내리며 음마다 음정 버릇을 찾아요.</p>
+    <div class="ear-play" id="sclPlay" hidden>
+      <div class="ear-q"><span id="sclN">1 / 15</span><b id="sclNote">-</b></div>
+      <div class="scl-row" id="sclRow"></div>
+      <div class="pm-meter"><span class="pm-zone"></span><i id="sclNeedle"></i></div>
+      <div class="pm-hold"><i id="sclHold"></i></div>
+      <div class="row" style="justify-content:center;margin-top:8px"><button id="sclTone">♪ 이 음 듣기</button><button id="sclSkip">이 음 넘기기</button></div>
+    </div>
+    <div class="row"><select id="sclKey" aria-label="음계"></select><select id="sclOct" aria-label="옥타브"><option value="1">1옥타브</option><option value="2">2옥타브</option></select><button id="sclBtn" class="primary">시작</button><span id="sclInfo" class="hint"></span></div>
+    <div id="sclRes"></div>
+    <div class="tiles" id="sclStats" style="margin-top:10px"></div>
   </div>
 </section>
 
@@ -2858,6 +2875,57 @@ $('#svHear').onclick=()=>{if(SV.on&&SV.mel.length)svHear()};
 $('#svSkip').onclick=()=>{if(!SV.on||SV.ph!=='play')return;while(SV.i<SV.mel.length){SV.mel[SV.i].st='miss';SV.i++}svMelDone()};
 window.__sv=SV;
 svShow();
+
+/* ---------- 음계 음정 점검: 음계를 오르내리며 음마다 평균 음정, 음계 몇 번째 음의 버릇 ---------- */
+const SCL_KEYS=[['C',0,0,'다장조'],['G',7,4,'사장조'],['D',2,1,'라장조'],['A',9,5,'가장조'],['E',4,2,'마장조'],['F',5,3,'바장조'],['Bb',10,6,'내림나장조'],['Eb',3,2,'내림마장조'],
+  ['Am',9,5,'가단조'],['Em',4,2,'마단조'],['Dm',2,1,'라단조'],['Gm',7,4,'사단조']];
+const SCL_MAJ=[0,2,4,5,7,9,11],SCL_MIN=[0,2,3,5,7,8,10],SCL_LET='CDEFGAB',SCL_NAT=[0,2,4,5,7,9,11];
+const SCL={on:false,seq:[],i:0,hold:0,cs:[],raf:0,tm:0,last:0,t0:0,key:null};
+function sclKeyOk(k,oct){const I=curInst(),lo=I.str[0][1],hi=I.str[I.str.length-1][1]+(I.fret||I.piano?12:9);let t=lo;while(((t-k[1])%12+12)%12)t++;return t+12*oct<=hi?t:null}
+function sclFill(){const sel=$('#sclKey'),v=sel.value||LS.get('sclKey','G'),oct=+$('#sclOct').value||1;sel.innerHTML=SCL_KEYS.filter(k=>sclKeyOk(k,1)!=null).map(k=>`<option value="${k[0]}">${k[3]} (${k[0].replace('b','♭')})</option>`).join('');
+  if([...sel.options].some(o=>o.value===v))sel.value=v;$('#sclOct').querySelector('[value="2"]').disabled=sclKeyOk(SCL_KEYS.find(k=>k[0]===sel.value)||SCL_KEYS[1],2)==null;if($('#sclOct').value==='2'&&$('#sclOct').querySelector('[value="2"]').disabled)$('#sclOct').value='1'}
+function sclSeq(k,oct){const t=sclKeyOk(k,oct);if(t==null)return null;const ST=k[0].endsWith('m')?SCL_MIN:SCL_MAJ,up=[];
+  for(let o=0;o<oct;o++)ST.forEach((s,d)=>up.push({m:t+12*o+s,d}));up.push({m:t+12*oct,d:0});const dn=up.slice(0,-1).reverse();
+  return[...up,...dn].map(x=>{const L=(k[2]+x.d)%7,acc=((x.m%12)-SCL_NAT[L]+12+6)%12-6;return{...x,nm:SCL_LET[L]+(acc>0?'♯'.repeat(acc):acc<0?'♭'.repeat(-acc):'')+(Math.floor((x.m-(acc))/12)-1),st:'',c:null}})}
+function sclRow(){$('#sclRow').innerHTML=SCL.seq.map((n,i)=>`<span class="${i===SCL.i&&SCL.on?'cur':n.st}">${n.nm}</span>`).join('');const n=SCL.seq[SCL.i];$('#sclN').textContent=`${Math.min(SCL.i+1,SCL.seq.length)} / ${SCL.seq.length}`;$('#sclNote').textContent=n?n.nm:'-'}
+function sclNext(st){const n=SCL.seq[SCL.i];n.c=SCL.cs.length?median(SCL.cs):null;n.st=st||(n.c==null?'miss':Math.abs(n.c)<10?'ok':Math.abs(n.c)<20?'mid':'bad');SCL.i++;SCL.hold=0;SCL.cs=[];$('#sclHold').style.width='0%';
+  if(SCL.i>=SCL.seq.length)return sclEnd();sclRow()}
+function sclLoop(){if(!SCL.on)return;SCL.raf=requestAnimationFrame(sclLoop);const now=performance.now(),dt=Math.min(.1,(now-SCL.last)/1000);SCL.last=now;const n=SCL.seq[SCL.i];if(!n)return;
+  const r=readPitch(),nd=$('#sclNeedle');
+  if(!(r.f>0&&r.cl>=.85)){nd.style.background='var(--miss,#8e8e93)';SCL.hold=Math.max(0,SCL.hold-dt*.5)}
+  else{const c=1200*Math.log2(r.f/midiToFreq(n.m));nd.style.left=(50+clamp(c,-60,60)/60*50)+'%';
+    if(Math.abs(c)<=50){nd.style.background=Math.abs(c)<=12?'var(--good,#34C759)':'var(--late,#FF9500)';SCL.hold+=dt;SCL.cs.push(c)}else{nd.style.background='var(--bad,#FF3B30)';SCL.hold=Math.max(0,SCL.hold-dt)}}
+  $('#sclHold').style.width=Math.min(100,SCL.hold/.4*100)+'%';if(SCL.hold>=.4)sclNext()}
+function sclDegrees(seq,k){const N=k[0].endsWith('m')?['1','2','♭3','4','5','♭6','♭7']:['1','2','3','4','5','6','7'],S=Array.from({length:7},()=>[]);seq.forEach(n=>{if(n.c!=null)S[n.d].push(n.c)});
+  return S.map((v,i)=>({n:N[i],c:v.length?v.reduce((a,x)=>a+x,0)/v.length:null}))}
+function sclChart(D){const W=320,H=120,y0=60,s=45/30,bw=28;let g=`<line x1="10" y1="${y0}" x2="${W-10}" y2="${y0}" stroke="currentColor" opacity=".35"/><rect x="10" y="${y0-10*s}" width="${W-20}" height="${20*s}" fill="#34C759" opacity=".12" rx="3"/>`;
+  g+=`<text x="12" y="12" font-size="9" fill="currentColor" opacity=".55">높음 +</text><text x="12" y="${H-24}" font-size="9" fill="currentColor" opacity=".55">낮음 −</text>`;
+  D.forEach((d,i)=>{const x=24+i*(W-40)/7+((W-40)/7-bw)/2;g+=`<text x="${x+bw/2}" y="${H-4}" text-anchor="middle" font-size="11" fill="currentColor">${d.n}음</text>`;if(d.c==null)return;
+    const h=clamp(d.c,-30,30)*s,col=Math.abs(d.c)<10?'#34C759':d.c>0?'#FF3B30':'#0A84FF';g+=`<rect x="${x}" y="${h>0?y0-h:y0}" width="${bw}" height="${Math.max(1.5,Math.abs(h))}" rx="3" fill="${col}"/><text x="${x+bw/2}" y="${h>0?y0-h-3:y0-h+10}" text-anchor="middle" font-size="9" fill="currentColor" opacity=".75">${d.c>0?'+':''}${Math.round(d.c)}</text>`});
+  return`<svg class="scl-svg" viewBox="0 0 ${W} ${H}" aria-label="음계 음별 음정">${g}</svg>`}
+function sclEnd(){SCL.on=false;cancelAnimationFrame(SCL.raf);$('#sclPlay').hidden=true;$('#sclBtn').textContent='다시 하기';const k=SCL.key,got=SCL.seq.filter(n=>n.c!=null);
+  if(got.length<SCL.seq.length*.5){$('#sclInfo').textContent='음이 절반도 안 잡혔어요. 마이크 가까이에서 다시 해 봐요';return}
+  const mae=got.reduce((s,n)=>s+Math.abs(n.c),0)/got.length,miss=SCL.seq.length-got.length,D=sclDegrees(SCL.seq,k),wd=Math.max(0,...D.map(d=>d.c==null?0:Math.abs(d.c))),sc=Math.max(0,Math.round(100-Math.max(0,mae-3)*3-Math.max(0,wd-12)-miss*4));
+  const worst=D.filter(d=>d.c!=null).sort((a,b)=>Math.abs(b.c)-Math.abs(a.c))[0],el=((performance.now()-SCL.t0)/1000).toFixed(0);
+  const h=LS.get('scl',{best:{},hist:[],days:{}}),tk=todayKey(new Date()),first=!h.days[tk],better=sc>(h.best[k[0]]||0);h.days[tk]=1;if(better)h.best[k[0]]=sc;
+  h.hist=[{t:Date.now(),key:k[0],sc,mae:Math.round(mae),deg:D.map(d=>d.c==null?null:Math.round(d.c)),inst:settings.instrument},...h.hist].slice(0,30);LS.set('scl',h);
+  const pts=first&&sc>0?nookAddPoints(3):0;
+  $('#sclRes').innerHTML=sclChart(D)+`<p class="hint" style="text-align:center;margin:4px 0 0">${worst&&Math.abs(worst.c)>=10?`${worst.n}음이 평균 ${worst.c>0?'+':''}${Math.round(worst.c)}¢로 가장 ${worst.c>0?'높아요':'낮아요'}. ${(()=>{const I=curInst();return I.fret||I.piano?'조율이나 누르는 힘을 살펴봐요':I.wind?(worst.c>0?'입술·숨을 조금 풀어 봐요':'숨을 조금 더 받쳐 봐요'):(worst.c>0?'손가락을 조금 줄감개 쪽으로 옮겨 봐요':'손가락을 조금 브리지 쪽으로 옮겨 봐요')})()}`:'음마다 고르게 맞았어요 👍'}</p>`;
+  $('#sclInfo').textContent=`${sc}점 · 평균 ±${Math.round(mae)}¢ · ${el}초${miss?` · ${miss}음 넘김`:''}${better&&h.hist.length>1?' · 새 기록!':''}${pts?' · 누크 포인트 +3':''}`;sclShow();vpBadges()}
+function sclStop(){SCL.on=false;cancelAnimationFrame(SCL.raf);$('#sclPlay').hidden=true;$('#sclBtn').textContent='시작'}
+function sclShow(){const h=LS.get('scl',{best:{},hist:[]});if(!h.hist.length){$('#sclStats').innerHTML='';return}const l=h.hist[0],K=Object.fromEntries(SCL_KEYS.map(k=>[k[0],k[3]]));
+  const R=h.hist.slice(0,10),T=Array.from({length:7},(_,i)=>{const v=R.map(x=>x.deg&&x.deg[i]).filter(x=>x!=null);return v.length>=2?v.reduce((a,x)=>a+x,0)/v.length:null});
+  const tw=T.map((c,i)=>({i,c})).filter(x=>x.c!=null&&Math.abs(x.c)>=8).sort((a,b)=>Math.abs(b.c)-Math.abs(a.c))[0];
+  $('#sclStats').innerHTML=`<div class="tile"><b>${l.sc}점</b><span>지난 결과 · ${K[l.key]||l.key}</span></div><div class="tile"><b>±${l.mae}¢</b><span>평균 어긋남 · ${R.slice(0,6).reverse().map(x=>x.sc).join(' → ')}</span></div><div class="tile"><b>${tw?`${tw.i+1}음 ${tw.c>0?'높음':'낮음'}`:'고름'}</b><span>최근 ${R.length}번 버릇${tw?` · 평균 ${tw.c>0?'+':''}${Math.round(tw.c)}¢`:''}</span></div>`}
+$('#sclKey').onchange=()=>{LS.set('sclKey',$('#sclKey').value);sclFill()};
+$('#sclBtn').onclick=async()=>{if(SCL.on){sclStop();return}if(curInst().drum){toast('드럼은 음높이가 없어서 이 연습을 쓸 수 없어요');return}const k=SCL_KEYS.find(x=>x[0]===$('#sclKey').value),seq=k&&sclSeq(k,+$('#sclOct').value);
+  if(!seq){toast('이 악기 음역으로는 이 음계를 할 수 없어요');return}if(!(await ensureMic()))return;
+  Object.assign(SCL,{on:true,seq,i:0,hold:0,cs:[],key:k,t0:performance.now(),last:performance.now()});$('#sclRes').innerHTML='';$('#sclPlay').hidden=false;$('#sclBtn').textContent='■ 그만하기';$('#sclInfo').textContent='';sclRow();sclLoop()};
+$('#sclTone').onclick=()=>{const n=SCL.seq[SCL.i];if(SCL.on&&n)pmTone(n.m,.9)};
+$('#sclSkip').onclick=()=>{if(SCL.on&&SCL.seq[SCL.i])sclNext('miss')};
+$('#instSel')&&$('#instSel').addEventListener('change',()=>setTimeout(sclFill,50));
+window.__scl=SCL;
+sclFill();sclShow();
 setTimeout(()=>{try{skShow()}catch(e){}},0);
 /* ---------- 기초 실력 지도: 귀·박자·악보 연습 8가지를 0~100으로 모아 레이더로, 오늘 할 연습 추천 ---------- */
 const SK=[
@@ -2909,6 +2977,7 @@ const VP_BADGES=[
   {id:'ch100',g:'화',n:'화음 귀',d:'화음 맞히기 7화음 100점',ok:()=>(LS.get('earCh',{best:{}}).best||{}).sev>=100},
   {id:'pb85',g:'♪',n:'박을 타는 연주',d:'연주로 박 맞추기 85점',ok:()=>LS.get('pb',{}).best>=85},
   {id:'gap90',g:'♩',n:'몸속 메트로놈',d:'속박자 지키기 평균 90점',ok:()=>LS.get('gap',{}).best>=90},
+  {id:'scl90',g:'♯',n:'고른 음계',d:'음계 음정 점검 90점',ok:()=>Object.values(LS.get('scl',{best:{}}).best||{}).some(v=>v>=90)},
   {id:'sv90',g:'♩',n:'초견 연주가',d:'초견 연주 보통 이상 90점',ok:()=>{const b=LS.get('sv',{best:{}}).best||{};return(b.mid||0)>=90||(b.hard||0)>=90}},
   {id:'ks100',g:'♯',n:'조표 척척',d:'조표 맞히기 장조·단조 100점',ok:()=>(LS.get('ks',{best:{}}).best||{}).mn>=100},
   {id:'rhy90',g:'♪',n:'리듬 감각',d:'리듬 따라 치기 평균 90점',ok:()=>LS.get('rhy',{}).best>=90},
