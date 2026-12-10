@@ -807,6 +807,7 @@ function renderRecord(){
   $('#rkUp',v).onclick = async () => { const u=await sbUser(); if(!u){ toast('랭킹은 로그인하고 올릴 수 있어요'); return sbLogin(); } try{ await submitRank(); toast('이번 주 기록을 올렸어요'); loadBoard(); } catch(e){ toast(e.message); } };
   loadBoard(); lgLoad();
   $('#mShare',v) && ($('#mShare',v).onclick = () => shareText(monthShareText()));
+  $('#mImg',v) && ($('#mImg',v).onclick = monthImage);
   $$('[data-fgo]',v).forEach(b => b.onclick = () => followMove(b.dataset.fgo, null, {}));
 }
 const boardKey = k => k==='days' ? `month:${today().slice(0,7)}:days` : `week:${isoWeek(today())}:${k}`;
@@ -890,17 +891,26 @@ function streakCardHtml(){ const k=streakInfo();
     <div class="st-row"><div class="st-big">${ico('flame')}<b>${k.n}</b><span>일</span></div><div class="grow"><div class="st-shield">${Array.from({length:k.allow}, (_,i) => `<i class="${i<k.left?'on':''}"></i>`).join('')}</div><small>이번 주 쉬는 날 보호 ${k.left}/${k.allow}번 남음 · 최고 ${k.best}일</small></div></div></div>`; }
 
 /* ---------- 이달의 기록: 이번 달 합계·지난달 비교·이달 최고 기록·리그 흐름 (기기 안 기록만) ---------- */
-function monthStats(ym){ const L=S.logs.filter(l => l.date.slice(0,7)===ym), cam=S.cam.filter(c => c.date.slice(0,7)===ym);
+function monthStats(ym, upto){ const inM=d => d.slice(0,7)===ym && (!upto || +d.slice(8,10)<=upto); const L=S.logs.filter(l => inM(l.date)), cam=S.cam.filter(c => inM(c.date));
   return {n:L.length, days:new Set(L.map(l => l.date)).size, min:L.reduce((a,l) => a+(l.dur||0), 0), vol:L.reduce((a,l) => a+(l.vol||0), 0), kcal:L.reduce((a,l) => a+(l.kcal||0), 0), good:cam.reduce((a,c) => a+(c.good||0), 0)}; }
 function monthPRs(ym){ const best={}, before={}; S.logs.forEach(l => l.items.forEach(it => { const e=EXK[it.k]; if(!e||!e.w) return; it.sets.forEach(x => { const v=e1rm(+x.kg||0, +x.reps||0); if(!(+x.kg>0)) return; const tgt=l.date.slice(0,7)===ym?best:(l.date.slice(0,7)<ym?before:null); if(tgt && (!tgt[it.k]||v>tgt[it.k])) tgt[it.k]=v; }); }));
   return Object.keys(best).filter(k => !before[k] || best[k]>before[k]).map(k => ({k, v:Math.round(best[k]), up:before[k]?Math.round(best[k]-before[k]):null})).sort((a,b) => b.v-a.v).slice(0,4); }
 function monthCardHtml(){ const t=today(), ym=t.slice(0,7), d=parseYmd(t); const pd=new Date(d.getFullYear(), d.getMonth()-1, 1), pym=`${pd.getFullYear()}-${pad(pd.getMonth()+1)}`;
-  const m=monthStats(ym), p=monthStats(pym), prs=monthPRs(ym), hist=(lgState().hist||[]).slice(0,4).reverse(), k=streakInfo();
+  const m=monthStats(ym), p=monthStats(pym, d.getDate()), prs=monthPRs(ym), hist=(lgState().hist||[]).slice(0,4).reverse(), k=streakInfo();
   const diff=(a,b,u) => b? `<em class="${a>=b?'up':'down'}">${a>=b?'+':''}${num(a-b)}${u}</em>`:'';
-  return `<div class="card mo-card"><div class="spread"><h2>${d.getMonth()+1}월 기록 ${tip('이번 달 합계와 지난달 같은 칸 비교예요. 이달 최고 기록은 지난달까지보다 좋아진 동작만 보여요.')}</h2><button class="btn sm" id="mShare">${ico('share')}공유</button></div>
+  return `<div class="card mo-card"><div class="spread"><h2>${d.getMonth()+1}월 기록 ${tip('이번 달 합계와 지난달 같은 기간(1일~오늘 날짜) 비교예요. 이달 최고 기록은 지난달까지보다 좋아진 동작만 보여요.')}</h2><div class="row" style="gap:6px"><button class="btn sm" id="mImg">이미지로 저장</button><button class="btn sm" id="mShare">${ico('share')}공유</button></div></div>
     <div class="stats"><div class="stat"><small>운동한 날</small><b>${m.days}<em>일</em></b>${diff(m.days,p.days,'일')}</div><div class="stat"><small>시간</small><b>${num(m.min)}<em>분</em></b>${diff(m.min,p.min,'분')}</div><div class="stat"><small>바른 자세</small><b>${num(m.good)}<em>회</em></b>${diff(m.good,p.good,'회')}</div><div class="stat"><small>최고 연속</small><b>${k.best}<em>일</em></b></div></div>
     ${prs.length?`<h3 class="mo-h">이달 최고 기록</h3><div class="list">${prs.map(x => `<div class="li"><div class="grow"><b>${esc(EXK[x.k].n)}</b><small>1회 최대 추정</small></div><b>${x.v}kg${x.up?` <em class="up">+${x.up}</em>`:' <em class="up">첫 기록</em>'}</b></div>`).join('')}</div>`:''}
     ${hist.length?`<h3 class="mo-h">리그 흐름</h3><div class="mo-lg">${hist.map(h => `<span class="${h.move>0?'up':h.move<0?'down':''}"><small>${h.wk.slice(5)}주</small><b>${esc(LG_TIERS[h.tier])}</b><small>${h.rank}/${h.n}위</small></span>`).join('')}</div>`:''}</div>`; }
+async function monthImage(){ if(!window.NookShare) return toast('잠시 뒤 다시 눌러 주세요'); const t=today(), ym=t.slice(0,7), d=parseYmd(t);
+  const pd=new Date(d.getFullYear(), d.getMonth()-1, 1), m=monthStats(ym), p=monthStats(`${pd.getFullYear()}-${pad(pd.getMonth()+1)}`, d.getDate()), k=streakInfo(), prs=monthPRs(ym), L=formTrend();
+  const df=(a,b,u) => b?`${a>=b?'+':''}${num(a-b)}${u} (지난달 같은 기간)`:'';
+  const rows=prs.length? prs.slice(0,3).map(x => [EXK[x.k].n, '1회 최대 추정', x.up?`${x.v}kg +${x.up}`:`${x.v}kg`]) : L.filter(x => x.up!=null).slice(0,3).map(x => [EXK[x.k].n, `자세 ${x.n}번 · 최고 ${x.best}점`, `${x.up>=0?'+':''}${x.up}점`]);
+  const bars=[]; for(let i=5;i>=0;i--){ const q=new Date(d.getFullYear(), d.getMonth()-i, 1); bars.push([`${q.getMonth()+1}월`, monthStats(`${q.getFullYear()}-${pad(q.getMonth()+1)}`).min]); }
+  try{ const r=await NookShare.save({room:'운동방', title:`${d.getMonth()+1}월 운동 기록`, sub:`${d.getFullYear()}년 ${d.getMonth()+1}월 1~${d.getDate()}일 · ${LG_TIERS[lgState().tier]} 리그`, file:`gym-${ym}`,
+    stats:[['운동한 날', m.days+'일', df(m.days,p.days,'일')], ['운동 시간', num(m.min)+'분', df(m.min,p.min,'분')], ['바른 자세', num(m.good)+'회', df(m.good,p.good,'회')], ['최고 연속', k.best+'일', '']],
+    rowsTitle: prs.length?'이달 최고 기록':'자세가 좋아진 동작', rows, barsTitle:'6달 운동 시간(분)', bars});
+    if(r==='saved') toast('이미지를 저장했어요'); }catch(e){ toast(e.message); } }
 function monthShareText(){ const ym=today().slice(0,7), m=monthStats(ym); return `${+ym.slice(5)}월 운동 기록: ${m.days}일, ${num(m.min)}분, 바른 자세 ${num(m.good)}회 · 블레스 누크 운동방`; }
 
 /* ---------- 자세 점수 흐름: 카메라 따라 하기(S.cam)의 동작별 점수 변화. 최근 쓴 동작 4개, 최근 10번 선, 처음 3번 평균 대비 최근 3번 평균 ---------- */
@@ -1064,6 +1074,6 @@ function start(){
   NL && NL.onChange(() => { if(S.tab==='today'||S.tab==='link') render(); });
   if('serviceWorker' in navigator && location.protocol==='https:') navigator.serviceWorker.register('sw.js').catch(() => {});
 }
-window.__gym = {S, settings, buildPlan, todayType, targets, isoWeek, importCSV, sessionStats, demo:() => coach, go, addDays, weekStart, today, streakInfo, lgState, lgScoreOf, chlMove, chlMine, formTrend};   // 점검용
+window.__gym = {S, settings, buildPlan, todayType, targets, isoWeek, importCSV, sessionStats, demo:() => coach, go, addDays, weekStart, today, streakInfo, lgState, lgScoreOf, chlMove, chlMine, formTrend, monthImage};   // 점검용
 start();
 })();

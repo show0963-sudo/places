@@ -15,6 +15,7 @@
 <script src="https://cdn.jsdelivr.net/npm/opensheetmusicdisplay@1.8.9/build/opensheetmusicdisplay.min.js"></script>
 <script src="config.js"></script>
 <script src="../shared/nook-link.js"></script>
+<script src="../shared/sharecard.js" defer></script>
 <script src="../shared/nook-home.js"></script>
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css">
 <style>
@@ -2291,10 +2292,15 @@ function renderMonth(){const box=$('#moCard');if(!box)return;const now=new Date(
   const pv=m===0?moStats(y-1,11,now.getDate()):moStats(y,m-1,now.getDate());const diff=(a,b,u)=>pv.min||pv.n||pv.days?`<em class="${a>=b?'up':'down'}">${a>=b?'+':''}${a-b}${u}</em>`:'';
   const six=[];for(let i=5;i>=0;i--){const d=new Date(y,m-i,1);six.push({lb:(d.getMonth()+1)+'월',v:moStats(d.getFullYear(),d.getMonth()).min,now:i===0})}const mx=Math.max(1,...six.map(x=>x.v));
   const g=moGrowth(c);
-  box.innerHTML=`<div class="row" style="justify-content:space-between"><h2 style="margin:0">${m+1}월 연습 리포트</h2><span class="hint" style="margin-right:auto;margin-left:8px">지난달 같은 기간(1~${now.getDate()}일)과 비교</span><button id="moShare">공유</button></div>
+  box.innerHTML=`<div class="row" style="justify-content:space-between"><h2 style="margin:0">${m+1}월 연습 리포트</h2><span class="hint" style="margin-right:auto;margin-left:8px">지난달 같은 기간(1~${now.getDate()}일)과 비교</span><button id="moImg">이미지로 저장</button><button id="moShare">공유</button></div>
     <div class="stats"><div class="stat"><b>${c.days}일</b><span>연습한 날</span>${diff(c.days,pv.days,'일')}</div><div class="stat"><b>${c.min}분</b><span>연습 시간</span>${diff(c.min,pv.min,'분')}</div><div class="stat"><b>${c.n}판</b><span>채점한 연주${c.n?` · 평균 ${c.avg}점`:''}</span>${diff(c.n,pv.n,'판')}</div><div class="stat"><b>${c.best}일</b><span>이달 최고 연속</span></div></div>
     <h3>이달 많이 는 곡</h3>${g.length?`<div class="list">${g.map(o=>`<div class="item"><div class="grow"><div class="name">${esc(o.name)}</div><div class="meta">이달 ${o.n}판 · 최고 ${o.best}점</div></div><span class="pill ${o.up!=null?'ok':''}">${o.up!=null?'+'+o.up+'점':'이달 첫 곡'}</span></div>`).join('')}</div>`:'<div class="hint">이번 달 채점한 연주가 지난달 최고보다 높아지면 여기에 보여요.</div>'}
     <h3>6달 연습 시간</h3><div class="mo-bars">${six.map(x=>`<div class="${x.now?'now':''}" title="${x.lb} ${x.v}분"><b>${x.v||''}</b><i style="height:${Math.max(3,x.v/mx*58)}px"></i>${x.lb}</div>`).join('')}</div>`;
+  $('#moImg').onclick=async()=>{if(!window.NookShare)return toast('잠시 뒤 다시 눌러 주세요');const b=$('#moImg');b.disabled=true;
+    try{const r=await NookShare.save({room:'연습실',title:`${m+1}월 연습 리포트`,sub:`${y}년 ${m+1}월 1~${now.getDate()}일`,file:`practice-${y}-${m+1}`,
+      stats:[['연습한 날',c.days+'일',pv.days||pv.min?(c.days>=pv.days?'+':'')+(c.days-pv.days)+'일 (지난달 같은 기간)':''],['연습 시간',c.min+'분',pv.min?(c.min>=pv.min?'+':'')+(c.min-pv.min)+'분':''],['채점한 연주',c.n+'판',c.n?'평균 '+c.avg+'점':''],['이달 최고 연속',c.best+'일','']],
+      rowsTitle:'이달 많이 는 곡',rows:g.map(o=>[o.name,`이달 ${o.n}판 · 최고 ${o.best}점`,o.up!=null?'+'+o.up+'점':'첫 곡']),barsTitle:'6달 연습 시간(분)',bars:six.map(x=>[x.lb,x.v])});
+      if(r==='saved')toast('이미지를 저장했어요')}catch(e){toast(e.message)}b.disabled=false};
   $('#moShare').onclick=()=>{const t=`${m+1}월 연습 기록: ${c.days}일, ${c.min}분, 채점 ${c.n}판${g[0]&&g[0].up?` · ${g[0].name} +${g[0].up}점`:''} · 블레스 누크 연습실`;
     if(navigator.share)navigator.share({text:t,url:location.href.split('?')[0]}).catch(()=>{});else(navigator.clipboard?navigator.clipboard.writeText(t):Promise.reject()).then(()=>toast('복사했어요'),()=>toast(t))}}
 function renderPlan(){
