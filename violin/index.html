@@ -267,6 +267,9 @@ table.takes td,table.takes th{padding:6px 4px;border-bottom:1px solid var(--line
 table.takes th{color:var(--sub);font-weight:600}
 .cal{display:grid;grid-template-columns:repeat(7,1fr);gap:3px;font-size:11px}
 .cal div{aspect-ratio:1;border-radius:5px;display:flex;align-items:center;justify-content:center;background:var(--bg)}
+.cal div[data-cd]{cursor:pointer;position:relative}.cal div.sel{box-shadow:inset 0 0 0 2px var(--accent)}.cal div.nt::after{content:'';position:absolute;bottom:3px;left:50%;width:4px;height:4px;margin-left:-2px;border-radius:50%;background:var(--warn,#FF9500)}
+.cal-day{margin-top:12px;padding:12px;border-radius:14px;background:var(--bg-s2)}.cal-day h4{margin:0 0 6px;font-size:14px}.cal-day .meta{font-size:12px;color:var(--sub)}.cal-day ul{margin:6px 0 0;padding-left:18px;font-size:13px}
+.cal-day textarea{width:100%;min-height:64px;margin-top:8px;resize:vertical;font:inherit;font-size:13px;padding:8px 10px;border-radius:10px;border:1px solid var(--line-1);background:var(--bg);color:var(--ink);box-sizing:border-box}
 .goalbar{height:10px;border-radius:999px;background:var(--bg);overflow:hidden;margin-top:6px}
 .mo-card .stats{grid-template-columns:repeat(4,1fr)}.mo-card .stat em{display:block;font-style:normal;font-size:11px;font-weight:600;margin-top:2px}.mo-card em.up{color:var(--ok)}.mo-card em.down{color:var(--sub)}
 .mo-card h3{margin:14px 0 6px}.mo-bars{display:flex;gap:6px;align-items:flex-end;height:84px}.mo-bars div{flex:1;display:flex;flex-direction:column;align-items:center;gap:3px;height:100%;justify-content:flex-end;font-size:11px;color:var(--sub)}
@@ -813,6 +816,7 @@ body:not(.inst-piano) .fx-piano{display:none}body:not(.inst-fret) .fx-fret{displ
       <canvas class="chart" id="weekChart"></canvas>
       <h3 id="calTitle">이번 달</h3>
       <div class="cal" id="cal"></div>
+      <div class="cal-day" id="calDay"></div>
     </div>
   </div>
   <div class="card mo-card" id="moCard" style="margin-top:12px"></div>
@@ -2312,6 +2316,16 @@ function renderMonth(){const box=$('#moCard');if(!box)return;const now=new Date(
       if(r==='saved')toast('이미지를 저장했어요')}catch(e){toast(e.message)}b.disabled=false};
   $('#moShare').onclick=()=>{const t=`${m+1}월 연습 기록: ${c.days}일, ${c.min}분, 채점 ${c.n}판${g[0]&&g[0].up?` · ${g[0].name} +${g[0].up}점`:''} · 블레스 누크 연습실`;
     if(navigator.share)navigator.share({text:t,url:location.href.split('?')[0]}).catch(()=>{});else(navigator.clipboard?navigator.clipboard.writeText(t):Promise.reject()).then(()=>toast('복사했어요'),()=>toast(t))}}
+/* ---------- 연습 일지: 달력에서 날을 누르면 그날 시간·채점·메트로놈과 메모(vp.notes)를 보여 줘요 ---------- */
+let NOTES=LS.get('notes',{}),calSel=todayKey();
+function renderCalDay(){const box=$('#calDay');if(!box)return;const k=calSel,[y,m,d]=k.split('-').map(Number),t0=new Date(y,m-1,d).getTime(),t1=t0+864e5;
+  const min=Math.round((practiceLog[k]||0)/60),T=takes.filter(t=>t.t>=t0&&t.t<t1),ML=LS.get('metroLog',{})[k];
+  const by={};for(const t of T){const q=by[t.pid+'|'+t.sm+'|'+t.em]||(by[t.pid+'|'+t.sm+'|'+t.em]={n:t.pname||'곡',sm:t.sm,em:t.em,c:0,b:0});q.c++;q.b=Math.max(q.b,t.score)}
+  const rows=Object.values(by).sort((a,b)=>b.c-a.c).slice(0,5);
+  box.innerHTML=`<h4>${m}월 ${d}일${k===todayKey()?' (오늘)':''}</h4><div class="meta">${min?`연습 ${min}분`:'연습 기록 없음'}${T.length?` · 채점 ${T.length}판`:''}${ML&&ML.plays?` · 메트로놈 러너 ${ML.plays}판`:''}</div>
+    ${rows.length?`<ul>${rows.map(r=>`<li>${esc(r.n)} ${r.sm+1}~${r.em+1}마디 · ${r.c}판 · 최고 ${r.b}점</li>`).join('')}</ul>`:''}
+    <textarea id="calNote" maxlength="600" placeholder="오늘 연습 메모: 잘된 점, 고칠 점, 선생님 말씀…">${esc(NOTES[k]||'')}</textarea>`;
+  let tm=null;$('#calNote').oninput=e=>{clearTimeout(tm);tm=setTimeout(()=>{const v=e.target.value.trim();if(v)NOTES[k]=v;else delete NOTES[k];LS.set('notes',NOTES);const c=$(`[data-cd="${k}"]`);if(c)c.classList.toggle('nt',!!v)},400)}}
 function renderPlan(){
   renderRoutine();try{renderMonth()}catch(e){console.warn('month',e)}
   const tk=todayKey(),min=Math.round((practiceLog[tk]||0)/60);$('#todayMin').textContent=min+'분';$('#goalMin').value=settings.goalMin;
@@ -2333,8 +2347,8 @@ function renderPlan(){
   const first=new Date(y,mo,1).getDay(),nd=new Date(y,mo+1,0).getDate();let cal=DAYS.map(d=>`<div style="background:none;color:var(--sub)">${d}</div>`).join('');
   for(let i=0;i<first;i++)cal+='<div style="background:none"></div>';
   for(let d=1;d<=nd;d++){const m=(practiceLog[todayKey(new Date(y,mo,d))]||0)/60;const a=m<=0?0:Math.min(1,0.25+m/settings.goalMin*0.75);
-    cal+=`<div style="${a?`background:rgba(0,122,255,${a.toFixed(2)});color:${a>0.6?'#fff':'inherit'}`:''};${d===now.getDate()?'outline:2px solid var(--ink)':''}" title="${Math.round(m)}분">${d}</div>`}
-  $('#cal').innerHTML=cal;
+    const dk=todayKey(new Date(y,mo,d));cal+=`<div data-cd="${dk}" class="${NOTES[dk]?'nt':''} ${dk===calSel?'sel':''}" style="${a?`background:rgba(0,122,255,${a.toFixed(2)});color:${a>0.6?'#fff':'inherit'}`:''};${d===now.getDate()?'outline:2px solid var(--ink)':''}" title="${Math.round(m)}분">${d}</div>`}
+  $('#cal').innerHTML=cal;$$('[data-cd]').forEach(c=>c.onclick=()=>{calSel=c.dataset.cd;$$('[data-cd]').forEach(x=>x.classList.toggle('sel',x===c));renderCalDay()});renderCalDay();
   // 곡별 진행
   DB.all('scores').then(all=>{const rows=all.map(r=>{const ks=Object.entries(secState).filter(([k])=>k.startsWith(r.id+':'));const tk=takes.filter(t=>t.pid===r.id);if(!ks.length&&!tk.length)return'';
     const best=tk.length?Math.max(...tk.map(t=>t.score)):'-';
@@ -2375,9 +2389,9 @@ $('#calBtn').onclick=async()=>{if(P.playing)return toast('연주를 멈추고 �
       const med=median(offs),spread=median(offs.map(x=>Math.abs(x-med)));const ms=clamp(Math.round(med*1000),0,400);
       settings.latencyMs=ms;saveSettings();$('#setLat').value=ms;
       info.textContent=`입력 지연 ${ms} ms로 맞췄어요 (${offs.length}번 측정, 흔들림 ±${Math.round(spread*1000)} ms)${spread>0.05?', 흔들림이 커서 한 번 더 해 보길 권해요':''}`}},20)};
-$('#exportBtn').onclick=()=>{const data={settings,takes,practiceLog,secState,mStats,plans,planDone,longtones:LT.hist,routineDone};const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify(data)],{type:'application/json'}));a.download=`violin-practice-${todayKey()}.json`;a.click()};
+$('#exportBtn').onclick=()=>{const data={settings,takes,practiceLog,secState,mStats,plans,planDone,longtones:LT.hist,routineDone,notes:NOTES};const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify(data)],{type:'application/json'}));a.download=`violin-practice-${todayKey()}.json`;a.click()};
 $('#importFile').onchange=async e=>{const f=e.target.files[0];if(!f)return;try{const d=JSON.parse(await f.text());
-  for(const[k,v]of Object.entries({takes:d.takes,log:d.practiceLog,sections:d.secState,mstats:d.mStats,plans:d.plans,planDone:d.planDone,longtones:d.longtones,routineDone:d.routineDone}))if(v)LS.set(k,v);
+  for(const[k,v]of Object.entries({takes:d.takes,log:d.practiceLog,sections:d.secState,mstats:d.mStats,plans:d.plans,planDone:d.planDone,longtones:d.longtones,routineDone:d.routineDone,notes:d.notes}))if(v)LS.set(k,v);
   if(d.settings)LS.set('settings',d.settings);toast('불러왔어요, 새로고침해요');setTimeout(()=>location.reload(),800)}catch(err){toast('백업 파일을 읽지 못했어요')}};
 
 /* ====================== 악보함 ====================== */
