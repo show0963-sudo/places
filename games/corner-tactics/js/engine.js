@@ -69,9 +69,9 @@ export const ACT = {
   34: { name: '반딧불 늪', grass: 0x3e5e48, grass2: 0x30503e, sky: [0x0e1a20, 0x4a6a5a], fog: 0x2a3a34, key: 0xd8e8c8, fill: 0x8ac87a, table: 0x101810, edge: 0x3a4a34, outer: 0x3a5040, tree: 0x3a5a3a, quick: 0x6a6a4a, rockT: 0x7a8a7a,
        decor: ['rock_single_E', 'rock_single_A', 'barrel'], treeK: 0,
        tuft: [0x4a6a42, 0x5a7a4e, 0x3e5a38], bloom: [0xd8ff6a, 0xfff0a0, 0x9aff8a], mote: { col: 0xd8ff6a, rise: 0.06, drift: 0.18, n: 130, size: 0.12, blink: true }, hemi: [0xa8c8b8, 0x101a14, 0.8], rimC: 0xc8ff8a, exp: 0.86, marsh: true },
-  37: { name: '별빛 사막 기차', grass: 0xb0926e, grass2: 0x8e7258, sky: [0x080a26, 0x4a3060], fog: 0x2e2448, key: 0xfff0d8, fill: 0x8a8aff, table: 0x140e1a, edge: 0x6a5040, outer: 0x6a5244, tree: 0x4a6a4a, quick: 0x8a7050, rockT: 0x9a8070,
+  37: { name: '별빛 사막 기차', grass: 0x9a86a8, grass2: 0x76648a, sky: [0x080a26, 0x4a3060], fog: 0x2e2448, key: 0xfff0d8, fill: 0x8a8aff, table: 0x140e1a, edge: 0x6a5040, outer: 0x6a5244, tree: 0x4a6a4a, quick: 0x8a7050, rockT: 0x9a8070,
        decor: ['tent', 'sack', 'rock_single_A'], treeK: 0,
-       tuft: [0xa88a5a, 0xc8a870, 0x8a7048], bloom: [0xffe08a, 0xb8a8ff, 0xffffff], mote: { col: 0xfff0b0, rise: 0.03, drift: 0.5, n: 110, size: 0.1, blink: true }, hemi: [0xe8e0ff, 0x2a2030, 0.95], rimC: 0xffd890, exp: 1.0, desertrail: true },
+       tuft: [0xb8a0c8, 0xc8b0d8, 0x9a86b0], bloom: [0xffe08a, 0xb8a8ff, 0xffffff], mote: { col: 0xfff0b0, rise: 0.03, drift: 0.5, n: 110, size: 0.1, blink: true }, hemi: [0xe8e0ff, 0x2a2030, 0.95], rimC: 0xffd890, exp: 1.0, desertrail: true },
   36: { name: '산호 등대 해구', grass: 0x5a8c86, grass2: 0x3e6a74, sky: [0x06203a, 0x1e7a98], fog: 0x15506a, key: 0xd8f4ff, fill: 0x6ad8ff, table: 0x0a1a24, edge: 0x3a5a6a, outer: 0x2a4a5a, tree: 0x3a6a6a, quick: 0x7a8a8a, rockT: 0x8a9aa8,
        decor: ['rock_single_E', 'rock_single_A', 'barrel'], treeK: 0,
        tuft: [0xff8a8a, 0x5ab8a8, 0xffb08a], bloom: [0xff8ab0, 0xffd0a0, 0x8af0ff], mote: { col: 0xd8f8ff, rise: 0.28, drift: 0.12, n: 120, size: 0.1 }, hemi: [0xc8f0ff, 0x0a2a3a, 0.95], rimC: 0x8af0ff, exp: 0.96, coral: true },
@@ -653,6 +653,15 @@ function boardLife(g, A, tufts, blooms, pebs, minX, maxX, minZ, maxZ, battle){
     inst(barn, pebs, new THREE.MeshStandardMaterial({ roughness: 0.8, flatShading: true }), [0xd8d0c4, 0xc8c0b4, 0xe8e0d8], 1.3);
     const puff = new THREE.IcosahedronGeometry(0.12, 1); puff.scale(1.3, 0.6, 1.1); puff.translate(0, 0.05, 0);
     inst(puff, tufts.filter((_, i) => i % 3 === 0), new THREE.MeshStandardMaterial({ roughness: 1, emissive: 0xcfe4ff, emissiveIntensity: 0.2 }), [0xffffff, 0xf0f6ff], 1.2);
+  }
+  if(A.desertrail){ // 별빛 사막 기차: 모래 물결 자국, 반짝이는 유리 모래, 작은 별 모양 돌
+    const rip = new THREE.TorusGeometry(0.28, 0.018, 3, 14, Math.PI * 0.8); rip.rotateX(-Math.PI / 2); rip.translate(0, 0.012, 0); rip.userData.flat = true;
+    inst(rip, tufts.filter((_, i) => i % 2 === 0), new THREE.MeshStandardMaterial({ roughness: 1 }), [0xc8b8d8, 0xb0a0c4], 1.2);
+    const gl = new THREE.OctahedronGeometry(0.04, 0); gl.translate(0, 0.04, 0);
+    inst(gl, [...tufts.filter((_, i) => i % 3 === 1), ...pebs], new THREE.MeshBasicMaterial({ toneMapped: false }), [0xfff0b0, 0xd8d0ff, 0xffffff], 1.2);
+    const st = new THREE.Shape(); for(let i = 0; i < 10; i++){ const a = i / 10 * Math.PI * 2, r = i % 2 ? 0.05 : 0.12; if(i) st.lineTo(Math.cos(a) * r, Math.sin(a) * r); else st.moveTo(Math.cos(a) * r, Math.sin(a) * r); }
+    const sg = new THREE.ExtrudeGeometry(st, { depth: 0.03, bevelEnabled: false }); sg.rotateX(-Math.PI / 2); sg.userData.flat = true;
+    inst(sg, tufts.filter((_, i) => i % 7 === 3), new THREE.MeshStandardMaterial({ roughness: 0.4, emissive: 0x6a5020, emissiveIntensity: 0.6 }), [0xffd870, 0xffe8a0], 1);
   }
   if(A.coral){ // 산호 등대 해구: 위에서 드는 빛줄기, 작은 산호 가지·조개, 물결 빛 무늬
     const rm = new THREE.MeshBasicMaterial({ map: rayTex(), color: 0x9ae8ff, transparent: true, opacity: 0.25, depthWrite: false, blending: THREE.AdditiveBlending, side: THREE.DoubleSide });
@@ -1334,6 +1343,8 @@ function beltCart(ang){ const o = new THREE.Group(); const r = new THREE.Group()
   for(const x of [-1, 1]) for(const z of [-1, 1]){ const w = new THREE.Mesh(new THREE.CylinderGeometry(0.11, 0.11, 0.05, 10), beltRimM); w.rotation.x = Math.PI / 2; w.position.set(x * S * 0.45, 0.08, z * S * 0.5); r.add(w); }
   const glow = new THREE.Mesh(new THREE.RingGeometry(S * 0.78, S * 0.88, 6), beltGlowM); glow.rotation.x = -Math.PI / 2; glow.rotation.z = Math.PI / 6; glow.position.y = 0.03; o.add(glow);
   const arrows = []; for(let i = 0; i < 3; i++){ const sh = new THREE.Shape(); sh.moveTo(-0.1, -0.16); sh.lineTo(0.08, 0); sh.lineTo(-0.1, 0.16); sh.lineTo(-0.02, 0); sh.lineTo(-0.1, -0.16); const a = new THREE.Mesh(new THREE.ShapeGeometry(sh), beltArrowM); a.rotation.x = -Math.PI / 2; a.position.y = 0.17; r.add(a); arrows.push(a); }
+  const crM = new THREE.MeshStandardMaterial({ color: 0xc89a5a, roughness: 0.8, flatShading: true }); const cr = new THREE.Mesh(new THREE.BoxGeometry(0.28, 0.24, 0.28), crM); cr.position.set(-S * 0.45, 0.28, S * 0.22); cr.rotation.y = 0.3; cr.castShadow = true; r.add(cr); const cr2 = cr.clone(); cr2.scale.setScalar(0.75); cr2.position.set(-S * 0.42, 0.25, -S * 0.25); cr2.rotation.y = -0.4; r.add(cr2);
+  const sk = new THREE.Mesh(new THREE.SphereGeometry(0.13, 8, 6), new THREE.MeshStandardMaterial({ color: 0xd8c8a8, roughness: 0.9, flatShading: true })); sk.scale.y = 0.75; sk.position.set(S * 0.5, 0.24, -S * 0.25); r.add(sk);
   o.userData = { arrows, flash: 0 }; return o; }
 export function setBelts(list, ev, reset){ if(!beltG.parent) E.scene.add(beltG); if(reset){ for(const b of beltObjs) beltG.remove(b.o); beltObjs = []; }
   const want = new Map((list || []).map(h => [key(h.q, h.r), h])); beltObjs = beltObjs.filter(b => { const h = want.get(key(b.q, b.r)); if(h && h.d === b.d) return true; beltG.remove(b.o); return false; });
