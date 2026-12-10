@@ -656,6 +656,7 @@ function win(){
     addCalm();
     addSeven(secs);
     addLoop(id);
+    addLong(id);
     if(save.fav && save.fav[id]){ save.stats.favReplays = (save.stats.favReplays || 0) + 1; if(save.stats.favReplays >= 10) grant('favReplay10'); unlockedNow.push(`♥ 즐겨찾는 방을 또 정리했어요 (${save.stats.favReplays}번째)`); }
     if(!(cur.wi === 0 && cur.li < 3)){ const tg = targetT(L); save.fast = save.fast || {};
       if(secs <= tg){ if(!save.fast[id]){ save.fast[id] = 1; const n = Object.keys(save.fast).length; save.stats.fastRooms = n; unlockedNow.push(`⚡ 번개 목표 ${tg}초 안에 정리! (${n}번째 배지)`); if(n % 6 === 0){ save.hints++; unlockedNow.push('번개 배지 6개마다 힌트 +1'); } if(n >= 20) grant('bolt20'); } }
@@ -865,7 +866,9 @@ const ACH = [
   {id:'route20', name:'길 찾기 탐험가', desc:'새 길로 정리한 방이 20개예요'},
   {id:'grit1', name:'다시 해 보자', desc:'처음부터 다시를 3번 넘게 누르고도 끝내 방을 정리해요'},
   {id:'seven1', name:'행운의 7초', desc:'정리 시간이 7초, 17초, 27초…처럼 끝자리 7초로 끝나요'},
-  {id:'loop1', name:'제자리 한 바퀴', desc:'끝 칸이 정해지지 않은 방을 출발 칸 바로 옆 칸에서 끝내요'},
+  {id:'long1', name:'쭉 뻗은 길', desc:'같은 방향으로 5걸음 넘게 쭉 이어 간 길로 방을 정리해요'},
+  {id:'long12', name:'고속도로 청소', desc:'쭉 뻗은 길로 서로 다른 방 12곳을 정리해요'},
+  {id:'loop1', name:'제자리 한 바퀴', desc:'길의 마지막 4분의 1에서 출발 칸 바로 옆 칸을 다시 지나며 방을 정리해요'},
   {id:'loop12', name:'빙글빙글 정리', desc:'제자리 한 바퀴로 서로 다른 방 12곳을 정리해요'},
   {id:'seven21', name:'일곱 빛깔 행운', desc:'끝자리 7초 정리를 누적 21번 해요'},
   {id:'calm1', name:'사뿐사뿐', desc:'벽이나 막힌 칸에 한 번도 안 부딪히고 5판 이어 정리해요'},
@@ -1658,10 +1661,14 @@ function addRoute(id){ const old = save.ghosts && save.ghosts[id]; if(!old || !o
 const GRIT_MIN = 3, GRIT_N = 3; // 끈기: 처음부터 다시를 3번 이상 누르고도 끝내 정리한 판. 3판마다 힌트 +1
 function addGrit(){ if(restarts < GRIT_MIN) return; const n = save.stats.grits = (save.stats.grits || 0) + 1; save.stats.gritBest = Math.max(save.stats.gritBest || 0, restarts); grant('grit1'); if(n >= 15) grant('grit15');
   if(n % GRIT_N === 0){ save.hints++; unlockedNow.push(`💪 끈기! ${restarts}번 다시 하고 끝내 정리했어요 · 힌트 +1 (${n}판째)`); } else unlockedNow.push(`💪 끈기! ${restarts}번 다시 하고 끝내 정리했어요 (힌트까지 ${GRIT_N - n % GRIT_N}판)`); }
-const LOOP_N = 3, LOOP_MIN = 8; // 제자리 한 바퀴: 정해진 끝 칸이 없는 방에서, 마지막 칸이 출발 칸 바로 옆이면(한 바퀴 돌아 제자리) 방마다 처음 한 번. 3방마다 힌트 +1
-function loopDone(){ if(L.end || path.length < LOOP_MIN) return false; const [sx, sy] = parse(L.start), [ex, ey] = parse(headCell()); return Math.abs(sx - ex) + Math.abs(sy - ey) === 1; }
+const LONG_N = 3, LONG_RUN = 5; // 쭉 뻗은 길: 같은 방향으로 5걸음 넘게(한 줄 6칸) 쭉 이어 간 길로 정리하면 방마다 처음 한 번. 3방마다 힌트 +1
+function longRun(){ let best = 0, run = 0, pd = null; for(let i = 1; i < path.length; i++){ const [ax, ay] = parse(path[i - 1]), [bx, by] = parse(path[i]); if(Math.abs(bx - ax) + Math.abs(by - ay) !== 1){ run = 0; pd = null; continue; } const d = (bx - ax) + ',' + (by - ay); run = d === pd ? run + 1 : 1; pd = d; if(run > best) best = run; } return best; }
+function addLong(id){ const r = longRun(); if(r < LONG_RUN) return; save.stats.longBest = Math.max(save.stats.longBest || 0, r); save.longRooms = save.longRooms || {}; if(save.longRooms[id]) return; save.longRooms[id] = 1; const n = save.stats.longRooms = Object.keys(save.longRooms).length; grant('long1'); if(n >= 12) grant('long12');
+  if(n % LONG_N === 0){ save.hints++; unlockedNow.push(`🛤️ 쭉 뻗은 길! 한 방향으로 ${r}걸음 내달렸어요 · 힌트 +1 (${n}번째 방)`); } else unlockedNow.push(`🛤️ 쭉 뻗은 길! 한 방향으로 ${r}걸음 내달렸어요 (${n}번째 방 · 힌트까지 ${LONG_N - n % LONG_N}방)`); }
+const LOOP_N = 3, LOOP_MIN = 8; // 제자리 한 바퀴: 길의 마지막 4분의 1에서 출발 칸 바로 옆 칸을 다시 지나면(한 바퀴 돌아 제자리 곁) 방마다 처음 한 번. 3방마다 힌트 +1
+function loopDone(){ if(path.length < LOOP_MIN) return false; const [sx, sy] = parse(L.start); return path.slice(Math.floor(path.length * .75)).some(k => { const [x, y] = parse(k); return Math.abs(x - sx) + Math.abs(y - sy) === 1; }); }
 function addLoop(id){ if(!loopDone()) return; save.loopRooms = save.loopRooms || {}; if(save.loopRooms[id]) return; save.loopRooms[id] = 1; const n = save.stats.loopRooms = Object.keys(save.loopRooms).length; grant('loop1'); if(n >= 12) grant('loop12');
-  if(n % LOOP_N === 0){ save.hints++; unlockedNow.push(`🔁 제자리 한 바퀴! 출발 칸 바로 옆에서 끝냈어요 · 힌트 +1 (${n}번째 방)`); } else unlockedNow.push(`🔁 제자리 한 바퀴! 출발 칸 바로 옆에서 끝냈어요 (${n}번째 방 · 힌트까지 ${LOOP_N - n % LOOP_N}방)`); }
+  if(n % LOOP_N === 0){ save.hints++; unlockedNow.push(`🔁 제자리 한 바퀴! 한 바퀴 돌아 출발 칸 곁으로 돌아왔어요 · 힌트 +1 (${n}번째 방)`); } else unlockedNow.push(`🔁 제자리 한 바퀴! 한 바퀴 돌아 출발 칸 곁으로 돌아왔어요 (${n}번째 방 · 힌트까지 ${LOOP_N - n % LOOP_N}방)`); }
 const SEVEN_N = 3; // 행운의 7초: 정리 시간(초)의 끝자리가 7이면 행운 한 장. 3장마다 힌트 +1
 function addSeven(secs){ const s = Math.floor(secs); if(s % 10 !== 7) return; const n = save.stats.sevens = (save.stats.sevens || 0) + 1; grant('seven1'); if(n >= 21) grant('seven21');
   if(n % SEVEN_N === 0){ save.hints++; unlockedNow.push(`🍀 행운의 7초! ${s}초에 정리했어요 · 힌트 +1 (${n}번째)`); } else unlockedNow.push(`🍀 행운의 7초! ${s}초에 정리했어요 (힌트까지 ${SEVEN_N - n % SEVEN_N}번)`); }
