@@ -644,6 +644,7 @@ function win(){
     addEye(prev, stars);
     addHabit();
     addFbtn(stars);
+    addPrac(id, secs);
     if(save.fav && save.fav[id]){ save.stats.favReplays = (save.stats.favReplays || 0) + 1; if(save.stats.favReplays >= 10) grant('favReplay10'); unlockedNow.push(`♥ 즐겨찾는 방을 또 정리했어요 (${save.stats.favReplays}번째)`); }
     if(!(cur.wi === 0 && cur.li < 3)){ const tg = targetT(L); save.fast = save.fast || {};
       if(secs <= tg){ if(!save.fast[id]){ save.fast[id] = 1; const n = Object.keys(save.fast).length; save.stats.fastRooms = n; unlockedNow.push(`⚡ 번개 목표 ${tg}초 안에 정리! (${n}번째 배지)`); if(n % 6 === 0){ save.hints++; unlockedNow.push('번개 배지 6개마다 힌트 +1'); } if(n >= 20) grant('bolt20'); } }
@@ -841,6 +842,8 @@ const ACH = [
   {id:'clock5', name:'네 시간의 정리', desc:'방을 정리한 시간을 모두 더해 4시간을 채워요'},
   {id:'starUp1', name:'다시 해 볼래요', desc:'예전에 정리한 방을 다시 해서 별을 늘려요'},
   {id:'starUp20', name:'별 모으는 완벽주의', desc:'다시 정리해 별을 늘린 방이 누적 20번이에요'},
+  {id:'prac1', name:'연습은 반복', desc:'같은 방을 하루에 세 번 잇달아 정리해요'},
+  {id:'prac10', name:'꾸준한 연습벌레', desc:'반복 연습을 끝낸 날이 누적 10일이에요'},
   {id:'fbtn1', name:'첫 단추', desc:'그날 처음 정리한 방을 별 셋으로 끝내요'},
   {id:'fbtn10', name:'단정한 하루들', desc:'그날 첫 방을 별 셋으로 끝낸 날이 누적 10일이에요'},
   {id:'habit2', name:'이틀 연속 정리', desc:'이틀 연속으로 일반 방을 하나 이상 정리해요'},
@@ -1599,6 +1602,11 @@ function addStarUp(prev, stars){ if(!prev || stars <= prev) return; const n = sa
 const EYE_N = 5;
 function addEye(prev, stars){ if(prev || stars < 3) return; const n = save.stats.firstSight = (save.stats.firstSight || 0) + 1; grant('eye1'); if(n >= 30) grant('eye30');
   if(n % EYE_N === 0){ save.hints++; unlockedNow.push(`👀 첫눈에 별 셋 ${n}번째! 힌트 +1`); } else unlockedNow.push(`👀 첫눈에 별 셋 (힌트까지 ${EYE_N - n % EYE_N}번)`); }
+// 반복 연습: 같은 방을 하루에 PRAC_N번 잇달아 정리하면(사이에 다른 방 없이) 하루 한 번 힌트 +1, 첫 판보다 빨라졌으면 칭찬
+const PRAC_N = 3;
+function addPrac(id, secs){ const dk = todayKey(), q = save.prac && save.prac.d === dk && save.prac.id === id ? save.prac : {d:dk, id, n:0, t0:secs, done:save.prac && save.prac.d === dk ? save.prac.done : false}; q.n++; save.prac = q;
+  if(q.n < 2) return; if(q.n < PRAC_N){ unlockedNow.push(`🎼 반복 연습 ${q.n}/${PRAC_N} · 같은 방을 한 번 더`); return; }
+  if(q.n === PRAC_N){ const cut = q.t0 - secs; if(cut >= 1){ save.stats.pracFaster = (save.stats.pracFaster || 0) + 1; } if(!q.done){ q.done = true; save.hints++; const n = save.stats.pracDays = (save.stats.pracDays || 0) + 1; grant('prac1'); if(n >= 10) grant('prac10'); unlockedNow.push(`🎼 반복 연습 ${PRAC_N}번 완성! 힌트 +1` + (cut >= 1 ? ` · 처음보다 ${Math.floor(cut)}초 빨라졌어요` : '')); } else unlockedNow.push(`🎼 반복 연습 ${PRAC_N}번` + (cut >= 1 ? ` · 처음보다 ${Math.floor(cut)}초 빨라졌어요` : ' · 오늘 힌트는 이미 받았어요')); } }
 // 첫 단추: 그날 처음 정리한 일반 방을 별 셋으로 끝내면 힌트 +1 (하루 한 번, 첫 판만 기회)
 function addFbtn(stars){ const dk = todayKey(); if(save.fbtn === dk) return; save.fbtn = dk;
   if(stars >= 3){ save.hints++; const n = save.stats.firstBtn = (save.stats.firstBtn || 0) + 1; grant('fbtn1'); if(n >= 10) grant('fbtn10'); unlockedNow.push(`👔 첫 단추를 잘 끼웠어요! 오늘 첫 방 별 셋 · 힌트 +1 (${n}번째)`); }

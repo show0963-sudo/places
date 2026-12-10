@@ -638,6 +638,8 @@ h3{font-size:17px;margin:30px 4px 12px}
       {g:'string-echo', t:'크레셴도 고슴도치의 가시 비 2번 피하기', m:st('stringecho.v1', 'crescDodge'), n:2},
       {g:'ink-garden', t:'참빗으로 6마리 넘게 둘러싸인 채 40번 때리기', m:st('inkgarden.v2', 'combHits'), n:40},
       {g:'metronome', t:'그림자 악보를 켜고 1곡 완주', m:st('metrorun.v1', 'shadowPasses'), n:1},
+      {g:'workshop', t:'다림추를 2번 비켜 피하기', m:st('workshop.v1', 'plumbDodge'), n:2},
+      {g:'one-stroke', t:'같은 방 세 번 잇달아 정리하기', m:st('onestroke.v1', 'pracDays'), n:1},
       {g:'string-echo', t:'높은음자리표 자석 2번 밟기', m:st('stringecho.v1', 'clefs'), n:2},
       {g:'one-stroke', t:'예전 방 다시 정리해 별 1번 올리기', m:st('onestroke.v1', 'starUps'), n:1},
       {g:'metronome', t:'깨지는 콤보 켜고 곡 1번 완주하기', m:st('metrorun.v1', 'brittlePasses'), n:1},
@@ -852,6 +854,8 @@ h3{font-size:17px;margin:30px 4px 12px}
       {g:'string-echo', t:'크레셴도 고슴도치 6마리 처치', m:st('stringecho.v1', 'hedges'), n:6},
       {g:'ink-garden', t:'참빗이 꽉 찬 채 얼룩 40마리 지우기', m:st('inkgarden.v2', 'combKills'), n:40},
       {g:'metronome', t:'그림자 악보를 켜고 3곡 완주', m:st('metrorun.v1', 'shadowPasses'), n:3},
+      {g:'workshop', t:'다림추 로봇 6대 부수기', m:st('workshop.v1', 'plumbs'), n:6},
+      {g:'one-stroke', t:'반복 연습을 끝낸 날 3일 모으기', m:st('onestroke.v1', 'pracDays'), n:3},
       {g:'one-stroke', t:'먼지 다시 쌓인 방 6개 털기', m:st('onestroke.v1', 'dustRooms'), n:6},
       {g:'workshop', t:'어지러운 용수철 인형 4개 쓰러뜨리기', m:st('workshop.v1', 'springDizzyK'), n:4},
       {g:'starshard', t:'불에 타는 피해로 적 20마리 쓰러뜨리기', m:st('starshard.save.v1', 'burnKills'), n:20},
@@ -1177,6 +1181,8 @@ h3{font-size:17px;margin:30px 4px 12px}
   (function(){
     const box = document.getElementById('news'); if(!box) return;
     const NEWS = [
+      {id:473, g:'one-stroke', ic:'🎼', t:'새 기능: 반복 연습', d:'같은 방을 하루에 세 번 잇달아 정리하면 하루 한 번 힌트 1개를 받아요. 처음보다 빨라지면 몇 초 줄였는지도 알려 줘요.'},
+      {id:472, g:'workshop', ic:'⚖️', t:'새 적: 다림추 로봇', d:'나를 보면 내 자리와 내가 가던 앞 칸에 추를 겨눠요. 다음 턴 두 칸에 쿵 떨어지니 옆으로 꺾거나 뒤로 물러나요.'},
       {id:471, g:'metronome', ic:'👥', t:'새 도전 옵션: 그림자 악보', d:'음표마다 흐린 그림자가 조금 앞서 달려와요. 그림자에 속지 말고 진한 진짜 음표에 맞춰 눌러요. 완주하면 동전 +20%.'},
       {id:470, g:'ink-garden', ic:'🧹', t:'새 보조: 참빗', d:'둘레에 얼룩이 많을수록 세져요. 150 안의 얼룩 한 마리마다 피해 +3%(최대 8마리). 얼룩 떼 한가운데서 빗질해요.'},
       {id:469, g:'string-echo', ic:'🦔', t:'새 적: 크레셴도 고슴도치', d:'땅을 천천히 걷다 가까워지면 cresc. < 하며 점점 부풀어요. 다 부풀면 가시 다섯 개를 분수처럼 위로 흩뿌리니 멀리 물러나거나 가시 사이 빈틈에 서요.'},
