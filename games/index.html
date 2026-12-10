@@ -520,6 +520,8 @@ h3{font-size:17px;margin:30px 4px 12px}
       {g:'string-echo', t:'조옮김 포털 1번 지나기', m:st('stringecho.v1', 'warps'), n:1},
       {g:'starshard', t:'번개 줄을 구르기로 1번 넘기', m:st('starshard.save.v1', 'zapDodge'), n:1},
       {g:'string-echo', t:'트릴 벌의 음파 줄 2번 뛰어넘기', m:st('stringecho.v1', 'trillJump'), n:2},
+      {g:'ink-garden', t:'흐르는 붓으로 50번 이어 지우기 1번', m:st('inkgarden.v2', 'flowPeaks'), n:1},
+      {g:'metronome', t:'작은 음표를 켜고 곡 1개 완주하기', m:st('metrorun.v1', 'tinyPasses'), n:1},
       {g:'one-stroke', t:'이틀 넘게 안 들른 방 다시 정리하기', m:st('onestroke.v1', 'revisits'), n:1},
       {g:'string-echo', t:'템포 지휘봉 요정 1마리 쓰러뜨리기', m:st('stringecho.v1', 'conductors'), n:1},
       {g:'one-stroke', t:'오늘의 행운 물건 12개 치우기', m:st('onestroke.v1', 'luckyDays'), n:1},
@@ -747,6 +749,8 @@ h3{font-size:17px;margin:30px 4px 12px}
       {g:'string-echo', t:'조옮김 포털 5번 지나기', m:st('stringecho.v1', 'warps'), n:5},
       {g:'starshard', t:'번개 기둥 해골 6마리 쓰러뜨리기', m:st('starshard.save.v1', 'pylons'), n:6},
       {g:'string-echo', t:'트릴 벌 6마리 쓰러뜨리기', m:st('stringecho.v1', 'trills'), n:6},
+      {g:'ink-garden', t:'흐르는 붓 탄력으로 얼룩 300번 때리기', m:st('inkgarden.v2', 'flowHits'), n:300},
+      {g:'metronome', t:'작은 음표를 켜고 곡 4개 완주하기', m:st('metrorun.v1', 'tinyPasses'), n:4},
       {g:'one-stroke', t:'다시 반짝 5번 하기', m:st('onestroke.v1', 'revisits'), n:5},
       {g:'string-echo', t:'템포 지휘봉 요정 5마리 쓰러뜨리기', m:st('stringecho.v1', 'conductors'), n:5},
       {g:'one-stroke', t:'오늘의 행운 물건을 서로 다른 3일 채우기', m:st('onestroke.v1', 'luckyDays'), n:3},
@@ -915,6 +919,8 @@ h3{font-size:17px;margin:30px 4px 12px}
   (function(){
     const box = document.getElementById('news'); if(!box) return;
     const NEWS = [
+      {id:339, g:'metronome', ic:'•', t:'새 도전 옵션: 작은 음표', d:'음표가 콩알만 하게 다가오다 판정선 바로 앞에서 제 크기로 커져요. 동전 +20%'},
+      {id:338, g:'ink-garden', ic:'〰', t:'새 보조: 흐르는 붓', d:'1.2초 안에 이어 지울 때마다 피해 +1%(최대 20%~). 50번 이으면 도장'},
       {id:337, g:'string-echo', ic:'🐝', t:'새 적: 트릴 벌', d:'가슴 높이로 내려와 파르르 떨다가 좌우로 긴 음파 줄을 그어요. 노란 점선이 보이면 뛰어 넘기'},
       {id:336, g:'starshard', ic:'⚡', t:'새 적: 번개 기둥 해골', d:'번개 기둥을 세우고 자기와 기둥 사이에 번개 줄을 이은 채 맴돌아요. 구르기로 넘거나 해골을 쓰러뜨려 전원 차단'},
       {id:335, g:'one-stroke', ic:'🧺', t:'줄줄이 정리', d:'한 붓 안에서 같은 물건 3개 이상을 잇달아 주우면 도장. 10번마다 힌트 +1'},
