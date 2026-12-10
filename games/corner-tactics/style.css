@@ -419,3 +419,31 @@ img.ico{width:44px;height:44px;object-fit:contain;flex:none;filter:drop-shadow(0
 @keyframes titleIn{from{transform:translateY(-14px) scale(.85);opacity:0}to{transform:none;opacity:1}}
 .res-btns{background:linear-gradient(transparent,rgba(255,255,255,.96) 30%)!important;padding-top:18px!important}
 #rankSubmit{margin-bottom:8px}
+/* v0.9 전투 화면 */
+.ubar .hp{position:relative}
+.ubar .hp i{position:relative;z-index:2}
+.ubar .hp .gh{position:absolute;left:0;top:0;bottom:0;background:#fff;opacity:.85;transition:width .6s .45s ease-out;z-index:1}
+.ubar .hp .pv{position:absolute;top:0;bottom:0;width:0;z-index:3;background:repeating-linear-gradient(-45deg,#fff 0 3px,#FFD27A 3px 6px);animation:pvb .7s ease-in-out infinite alternate}
+.ubar.pvk .hp .pv{background:repeating-linear-gradient(-45deg,#fff 0 3px,#FF3B30 3px 6px)}
+.ubar.pvh .hp .pv{background:repeating-linear-gradient(-45deg,#fff 0 3px,#34C759 3px 6px)}
+.ubar.pvk .nm::after{content:' 💀';}
+@keyframes pvb{from{opacity:.45}to{opacity:1}}
+.tip .tbr{display:flex;flex-direction:column;gap:3px}
+.tip .tbr span{display:grid;grid-template-columns:22px 1fr;align-items:center;gap:0 6px;background:#fff;border-radius:10px;padding:4px 8px;font-size:12px;font-weight:800;box-shadow:inset 3px 0 0 var(--c,#34C759)}
+.tip .tbr span i{font-style:normal;font-size:15px;grid-row:1/3;text-align:center}
+.tip .tbr span small{font-size:11px;font-weight:600;color:var(--txt-2)}
+.tip .tbr .t0{--c:#8B5E34}.tip .tbr .t1{--c:#34C759}.tip .tbr .t2{--c:#FF6FA8}
+.skb .pips{position:absolute;top:6px;left:7px;display:flex;gap:3px}
+.skb .pips i{width:6px;height:6px;border-radius:50%;background:#34C759;box-shadow:0 0 0 1px #fff}
+.skb .pips i.t0{background:#8B5E34}.skb .pips i.t2{background:#FF6FA8}
+.tl s{position:absolute;left:6px;right:6px;bottom:-1px;height:4px;border-radius:99px;background:rgba(20,20,30,.5);overflow:hidden;z-index:2}
+.tl s i{display:block;height:100%;background:#34C759}.tl.enemy s i{background:#FF5A4E}
+.tl q{position:absolute;top:-9px;right:-4px;font-size:13px;quotes:none;filter:drop-shadow(0 1px 2px rgba(0,0,0,.4))}
+.tl.again{opacity:.78}
+.ucard .ust{font-style:normal;font-size:12px;letter-spacing:-1px}
+.ucard .ulv,.ucard .ph2{font-style:normal;font-size:11px;font-weight:800;background:var(--accent);color:#fff;border-radius:99px;padding:1px 7px;vertical-align:2px}
+.ucard .ph2{background:#FF3B30}
+.tip .tbr.mini{flex-direction:row;flex-wrap:wrap}
+.tip .tbr.mini span{display:flex;gap:4px;padding:3px 9px 3px 7px;border-radius:99px;font-size:11px}
+.tip .tbr.mini span i{font-size:12px}
+@media (max-height:520px){.tip .tbr{flex-direction:row;flex-wrap:wrap}.tip .tbr span{display:flex;gap:4px;padding:3px 9px 3px 7px;border-radius:99px;font-size:11px}.tip .tbr span small{display:none}.tip .tbr span i{font-size:12px}}

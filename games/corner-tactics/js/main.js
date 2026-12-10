@@ -1,8 +1,8 @@
 // 모서리 전술기: 화면 흐름(제목 → 편성 → 전투 → 결과)과 전투 연출
-import { E, THREE, initRenderer, loadAssets, makeUnit, play, clipLen, flash, unflash, buildBoard, hexPos, hexY, clearMarks, markHex, setSurf, updateSurf, updateCamera, pickHex, toScreen, S, updateGlints, updateBoardLife, setTele, clearTele, updateTele } from './engine.js';
+import { E, THREE, initRenderer, loadAssets, makeUnit, play, clipLen, flash, unflash, buildBoard, hexPos, hexY, clearMarks as clearMarksE, markHex, setSurf, updateSurf, updateCamera, pickHex, toScreen, S, updateGlints, updateBoardLife, setTele, clearTele, updateTele } from './engine.js';
 import { hideWorld } from './world.js';
 import { porImg, icoImg, stepWorld, save, persist, openWorld, openTeam, initMeta, stepPreview, gearVisual, battleMods, afterBattle, rankEntries, achToast, toast as mtoast } from './meta.js';
-import { TIERS, itemName, itemLines } from './gear.js';
+import { TIERS, itemName, itemLines, branchPicked, branchOpts, BR_TIERS, STAR_COL } from './gear.js';
 import { Battle } from './battle.js';
 import { HEROES, ENEMIES, SKILLS, MAPS, CRESTS, STATUS, DUOS, rangeText } from './data.js';
 import { key, dist } from './hex.js';
@@ -82,7 +82,7 @@ function spawnView(u){
   const { x, z } = hexPos(u.q, u.r); ch.obj.position.set(x, hexY(u.q, u.r), z); ch.obj.rotation.y = faceRot(u.face);
   E.scene.add(ch.obj); play(ch, 'Idle');
   const bar = document.createElement('div'); bar.className = 'ubar ' + u.side + (u.boss ? ' boss' : '');
-  bar.innerHTML = `<div class="nm">${d.icon || ''} ${u.name}${u.star > 1 ? ` <i class="ust">${'★'.repeat(u.star)}</i>` : ''}</div><div class="hp"><i></i></div><div class="st"></div>`;
+  bar.innerHTML = `<div class="nm">${d.icon || ''} ${u.name}${u.star > 1 ? ` <i class="ust">${'★'.repeat(u.star)}</i>` : ''}</div><div class="hp"><b class="gh"></b><i></i><u class="pv"></u></div><div class="st"></div>`;
   $('bars').appendChild(bar);
   views.set(u.uid, { ch, u, bar });
 }
@@ -97,11 +97,21 @@ function drawBars(){
 }
 function refreshBar(u){
   const v = views.get(u.uid); if(!v) return;
-  v.bar.querySelector('.hp i').style.width = (u.hp / u.maxhp * 100) + '%';
+  const w = (u.hp / u.maxhp * 100) + '%';
+  v.bar.querySelector('.hp i').style.width = w; v.bar.querySelector('.hp .gh').style.width = w;
   v.bar.querySelector('.st').innerHTML = Object.keys(u.st).map(k => STATUS[k] ? `<span title="${STATUS[k].name}">${STATUS[k].icon}${u.st[k] > 1 && u.st[k] < 9 ? '<sub>' + u.st[k] + '</sub>' : ''}</span>` : '').join('');
   v.bar.classList.toggle('cur', curU === u);
 }
 
+// 고른 대상의 체력 막대에 깎일 만큼 미리 깜빡이기
+function clearMarks(){ clearMarksE(); clearHpPreview(); }
+function clearHpPreview(){ for(const v of views.values()){ const e = v.bar.querySelector('.hp .pv'); e.style.width = '0'; v.bar.classList.remove('pvk', 'pvh'); } }
+function hpPreview(hits){
+  clearHpPreview();
+  for(const h of hits){ const v = views.get(h.u.uid); if(!v) continue; const e = v.bar.querySelector('.hp .pv'); const u = h.u;
+    if(h.amt){ const a = Math.min(h.amt, u.hp); e.style.left = ((u.hp - a) / u.maxhp * 100) + '%'; e.style.width = (a / u.maxhp * 100) + '%'; v.bar.classList.toggle('pvk', h.amt >= u.hp); }
+    else if(h.heal){ const a = Math.min(h.heal, u.maxhp - u.hp); e.style.left = (u.hp / u.maxhp * 100) + '%'; e.style.width = (a / u.maxhp * 100) + '%'; v.bar.classList.add('pvh'); } }
+}
 /* ---------- 전투 흐름 ---------- */
 async function run(){
   await play_(B.flush());
@@ -164,10 +174,13 @@ function renderSkillBar(u, hot){
   const bar = $('skills');
   const locked = u.side === 'ally' ? u.data.skills.filter(s => !u.skills.includes(s)).map((s, i) => ({ id: 'lock', name: SKILLS[s].name, icon: '🔒', dis: true, lockTxt: SKILLS[s].ult ? '★2' : 'Lv 2' })) : [];
   const items = [{ id: 'move', name: u.moved ? '이동 끝' : '이동', icon: '👣', dis: u.moved }, ...u.skills.map(s => ({ id: s, name: SKILLS[s].name, icon: SKILLS[s].icon, dis: !B.canUse(u, s), cd: u.cds[s] || 0 })), ...locked, { id: 'wait', name: '차례 끝', icon: '⏳' }];
-  bar.innerHTML = items.map((it, i) => `<button class="skb ${mode === it.id || hot === it.id ? 'on' : ''} ${it.lockTxt ? 'locked' : it.dis ? 'dis' : ''} ${SKILLS[it.id] && SKILLS[it.id].ult ? 'ult' : ''}" data-id="${it.id}"><span class="i">${it.icon}</span><b>${it.name}</b>${SKILLS[it.id] && SKILLS[it.id].range && !it.lockTxt ? `<small class="rg">${rangeShort(u, SKILLS[it.id])}</small>` : ''}${it.cd ? `<em>${it.cd}</em>` : ''}${it.lockTxt ? `<em class="lk">${it.lockTxt}</em>` : ''}${i >= 1 && i <= 3 && !it.lockTxt && it.id !== 'wait' ? `<kbd>${i}</kbd>` : ''}</button>`).join('');
+  bar.innerHTML = items.map((it, i) => `<button class="skb ${mode === it.id || hot === it.id ? 'on' : ''} ${it.lockTxt ? 'locked' : it.dis ? 'dis' : ''} ${SKILLS[it.id] && SKILLS[it.id].ult ? 'ult' : ''}" data-id="${it.id}"><span class="i">${it.icon}</span><b>${it.name}</b>${SKILLS[it.id] && SKILLS[it.id].range && !it.lockTxt ? `<small class="rg">${rangeShort(u, SKILLS[it.id])}</small>` : ''}${SKILLS[it.id] && !it.lockTxt ? `<span class="pips">${picks(u, it.id).map(x => `<i class="t${x.t}"></i>`).join('')}</span>` : ''}${it.cd ? `<em>${it.cd}</em>` : ''}${it.lockTxt ? `<em class="lk">${it.lockTxt}</em>` : ''}${i >= 1 && i <= 3 && !it.lockTxt && it.id !== 'wait' ? `<kbd>${i}</kbd>` : ''}</button>`).join('');
   bar.querySelectorAll('.skb').forEach(b => b.onclick = () => pressSkill(b.dataset.id));
   bar.querySelectorAll('.skb').forEach(b => { const s = SKILLS[b.dataset.id]; if(s && s.desc) b.title = s.desc; });
 }
+// 이 영웅이 이 기술에 고른 갈래 (뿌리·줄기·꽃)
+const picks = (u, sid) => { if(u.side !== 'ally' || !save.heroes || !save.heroes[u.id]) return []; return branchPicked(save.heroes[u.id], sid).map((bid, t) => ({ t, ...(branchOpts(SKILLS[sid], t).find(x => x.id === bid) || {}) })).filter(x => x.name); };
+const brChips = (u, sid, mini) => { const p = picks(u, sid); if(mini) return p.length ? `<div class="tbr mini">${p.map(x => `<span class="t${x.t}" title="${x.d}"><i>${x.icon}</i>${x.name}</span>`).join('')}</div>` : ''; return p.length ? `<div class="tbr">${p.map(x => `<span class="t${x.t}" title="${BR_TIERS[x.t]}"><i>${x.icon}</i>${x.name}<small>${x.d}</small></span>`).join('')}</div>` : ''; };
 const rangeShort = (u, s) => { const [a, b] = B ? B.rangeOf(u, s) : s.range; if(s.target === 'self') return s.aoe === 'self2' ? '주변2' : s.aoe === 'ring1' ? '둘레1' : '자신'; return (a === b ? b : a + '~' + b) + '칸'; };
 // 사거리 칸 모두 옅게 칠하기
 function markRange(u, id){
@@ -192,7 +205,7 @@ function pressSkill(id){
 function showSkillTip(u, id, n){
   const s = SKILLS[id];
   $('tip').hidden = false;
-  $('tip').innerHTML = `<b>${s.icon} ${s.name} <em class="rgt">${rangeText(s, B.rangeOf(u, s)[1] - s.range[1])}${s.cd ? ` · 대기 ${s.cd}턴` : ''}</em></b><p>${s.desc || ''}</p><small>${n ? (s.target === 'self' ? '한 번 더 누르거나 [실행]' : '노란 칸을 눌러 대상 고르기') : '지금 고를 수 있는 대상이 없어요'}</small>`;
+  $('tip').innerHTML = `<b>${s.icon} ${s.name} <em class="rgt">${rangeText(s, B.rangeOf(u, s)[1] - s.range[1])}${s.cd ? ` · 대기 ${Math.max(1, s.cd - ((u.skMod && u.skMod[id] && u.skMod[id].cd) || 0))}턴` : ''}</em></b><p>${s.desc || ''}</p>${brChips(u, id)}<small>${n ? (s.target === 'self' ? '한 번 더 누르거나 [실행]' : '노란 칸을 눌러 대상 고르기') : '지금 고를 수 있는 대상이 없어요'}</small>`;
 }
 function markPreview(u, id, q, r, pv){
   clearMarks(); const s = SKILLS[id]; markRange(u, id);
@@ -201,8 +214,9 @@ function markPreview(u, id, q, r, pv){
   markHex(q, r, 0xffffff, 0.25);
   $('tip').hidden = false;
   const rows = pv.hits.map(h => `<li class="${h.u.side}"><span>${h.u.data.icon || ''} ${h.u.name}</span>${h.heal ? `<b class="heal">+${h.heal}</b>` : h.amt ? `<b>${h.amt}${h.amt >= h.u.hp ? ' 쓰러뜨림' : ''}</b>` : ''}<i>${(h.tags || []).join(' · ')}</i></li>`).join('');
-  $('tip').innerHTML = `<b>${s.icon} ${s.name} <em class="rgt">${rangeText(s, B.rangeOf(u, s)[1] - s.range[1])}</em></b>${pv.notes.length ? `<div class="notes">${pv.notes.map(n => `<span>${n}</span>`).join('')}</div>` : ''}<ul>${rows || '<li>맞는 대상 없음</li>'}</ul><button class="btn primary" id="doIt">실행</button><small>같은 칸을 한 번 더 눌러도 실행돼요</small>`;
+  $('tip').innerHTML = `<b>${s.icon} ${s.name} <em class="rgt">${rangeText(s, B.rangeOf(u, s)[1] - s.range[1])}</em></b>${brChips(u, id, true)}${pv.notes.length ? `<div class="notes">${pv.notes.map(n => `<span>${n}</span>`).join('')}</div>` : ''}<ul>${rows || '<li>맞는 대상 없음</li>'}</ul><button class="btn primary" id="doIt">실행</button><small>같은 칸을 한 번 더 눌러도 실행돼요</small>`;
   $('doIt').onclick = () => confirmSkill();
+  hpPreview(pv.hits);
 }
 async function confirmSkill(){
   const u = curU; if(!pend || !mode || busy) return;
@@ -263,14 +277,14 @@ addEventListener('keydown', e => {
 /* ---------- 화면 정보 ---------- */
 function renderTimeline(){
   const list = [curU, ...B.forecast(7)];
-  $('timeline').innerHTML = list.map((u, i) => `<div class="tl ${u.side} ${i === 0 ? 'now' : ''}" title="${u.name}"><span>${porImg(u.id, u.side !== 'ally')}</span>${i === 0 ? '<em>지금</em>' : ''}</div>`).join('');
+  $('timeline').innerHTML = list.map((u, i) => `<div class="tl ${u.side} ${i === 0 ? 'now' : ''} ${i > 0 && list.slice(0, i).some(w => w === u) ? 'again' : ''}" title="${u.name} · 체력 ${u.hp}/${u.maxhp}"><span>${porImg(u.id, u.side !== 'ally')}</span><s><i style="width:${u.hp / u.maxhp * 100}%"></i></s>${u.boss ? '<q>👑</q>' : ''}${i === 0 ? '<em>지금</em>' : ''}</div>`).join('');
   $('round').textContent = `${B.round}라운드`;
   $('chain').hidden = B.chain < 1; $('chain').innerHTML = `연계 <b>${B.chain + 1}단</b> 준비 · 피해 +${B.chain * 10}%`;
 }
 function renderUnit(u){
   const d = u.data; const C = d.crest ? CRESTS[d.crest] : null;
   $('ucard').className = 'ucard glass ' + u.side;
-  $('ucard').innerHTML = `<div class="uh"><span class="big">${porImg(u.id, u.side !== 'ally')}</span><div><b>${u.name}</b><small>${d.cls || (u.boss ? '보스' : '적')}${C ? ` · ${C.icon} ${C.name}` : ''}</small></div></div>
+  $('ucard').innerHTML = `<div class="uh"><span class="big">${porImg(u.id, u.side !== 'ally')}</span><div><b>${u.name}${u.side === 'ally' ? ` <i class="ust" style="color:${STAR_COL[(u.star || 1) - 1]}">${'★'.repeat(u.star || 1)}</i>${save.heroes && save.heroes[u.id] ? ` <em class="ulv">Lv ${save.heroes[u.id].lv || 1}</em>` : ''}` : u.boss && u.phase2 ? ' <em class="ph2">2단계</em>' : ''}</b><small>${d.cls || (u.boss ? '보스' : '적')}${C ? ` · ${C.icon} ${C.name}` : ''}</small></div></div>
     <div class="hpline"><span>체력</span><span>${u.hp} / ${u.maxhp}</span></div><div class="bar"><i style="width:${u.hp / u.maxhp * 100}%"></i></div>
     <div class="meta">공격 ${u.atk} · 방어 ${u.def} · 속도 ${Math.round(B.effSpd(u))} · 이동 ${u.mov}${d.front ? ` · 정면 피해 −${d.front * 100}%` : ''}</div>
     <div class="sts">${Object.keys(u.st).map(k => STATUS[k] ? `<span style="--c:${STATUS[k].color}" title="${STATUS[k].desc}">${STATUS[k].icon} ${STATUS[k].name}</span>` : '').join('')}</div>`;
@@ -408,5 +422,5 @@ $('quit').onclick = () => { if(confirmQuit()) { endPlayerTurn(); B.over = 'lose'
 function confirmQuit(){ return true; }
 
 // 녹화·점검용
-window.__ct = { get B(){ return B; }, save, persist, openWorld, openTeam, startBattle, auto(v){ REC_AUTO = v; }, onTap, pressSkill, views, E };
+window.__ct = { get B(){ return B; }, get cur(){ return curU; }, onTapHex, save, persist, openWorld, openTeam, startBattle, auto(v){ REC_AUTO = v; }, onTap, pressSkill, views, E };
 boot();
