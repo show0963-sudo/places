@@ -581,6 +581,8 @@ h3{font-size:17px;margin:30px 4px 12px}
       {g:'starshard', t:'맞붙기로 바로 곁의 적 40번 때리기', m:st('starshard.save.v1', 'brawlHits'), n:40},
       {g:'ink-garden', t:'유도 먹물탄 3번 따돌리기', m:st('inkgarden.v2', 'seekDodge'), n:3},
       {g:'metronome', t:'장미 음표 3번 완벽으로 누르기', m:st('metrorun.v1', 'roseP'), n:3},
+      {g:'workshop', t:'공구 벨트로 재료 5개 더 챙기기', m:st('workshop.v1', 'beltMats'), n:5},
+      {g:'one-stroke', t:'주말 정리 보너스 1번 받기', m:st('onestroke.v1', 'wkendDone'), n:1},
       {g:'string-echo', t:'서스테인 페달 1번 밟기', m:st('stringecho.v1', 'pedals'), n:1},
       {g:'one-stroke', t:'정리했던 방의 최고 기록 1번 줄이기', m:st('onestroke.v1', 'pbCuts'), n:1},
       {g:'metronome', t:'기울어진 무대를 켜고 곡 1개 완주하기', m:st('metrorun.v1', 'tiltPasses'), n:1},
@@ -876,6 +878,8 @@ h3{font-size:17px;margin:30px 4px 12px}
       {g:'starshard', t:'맞붙기 한 방으로 적 30마리 쓰러뜨리기', m:st('starshard.save.v1', 'brawlKills'), n:30},
       {g:'ink-garden', t:'유도탄 얼룩 8마리 지우기', m:st('inkgarden.v2', 'seekers'), n:8},
       {g:'metronome', t:'장미 음표 12번 완벽으로 누르기', m:st('metrorun.v1', 'roseP'), n:12},
+      {g:'workshop', t:'공구 벨트로 재료 20개 더 챙기기', m:st('workshop.v1', 'beltMats'), n:20},
+      {g:'one-stroke', t:'주말 정리 보너스 2번 받기', m:st('onestroke.v1', 'wkendDone'), n:2},
       {g:'string-echo', t:'페달 메아리 활질로 적 25번 때리기', m:st('stringecho.v1', 'susHits'), n:25},
       {g:'one-stroke', t:'방 최고 기록 5번 줄이기', m:st('onestroke.v1', 'pbCuts'), n:5},
       {g:'metronome', t:'기울어진 무대를 켜고 곡 4개 완주하기', m:st('metrorun.v1', 'tiltPasses'), n:4},
@@ -1049,6 +1053,8 @@ h3{font-size:17px;margin:30px 4px 12px}
   (function(){
     const box = document.getElementById('news'); if(!box) return;
     const NEWS = [
+      {id:407, g:'workshop', ic:'🧰', t:'새 부적: 공구 벨트', d:'적을 쓰러뜨릴 때 30% 확률로 그 구역 재료를 하나 더 챙겨요. 보스는 빼고요'},
+      {id:406, g:'one-stroke', ic:'☀️', t:'새 기록: 주말 정리 보너스', d:'토요일이나 일요일에 방 3개를 정리하면 그 주 한 번 힌트 +2'},
       {id:405, g:'metronome', ic:'🌹', t:'새 음표: 장미 음표', d:'완벽으로 누르면 +400, 좋아요 이하로 누르면 가시에 찔려 체력이 6 줄어요. 콤보는 그대로'},
       {id:404, g:'ink-garden', ic:'🎯', t:'새 적: 유도탄 얼룩', d:'보라 점을 깜빡인 뒤 3.5초 동안 나를 쫓는 먹물탄을 쏴요. 탄이 가까이 왔을 때 대시하면 놓쳐요'},
       {id:403, g:'string-echo', ic:'🎹', t:'새 장치: 서스테인 페달', d:'밟으면 8초 동안 G현 활질이 0.3초 뒤 같은 자리에서 한 번 더 울려요. 무대마다 한 번씩 밟을 수 있어요'},

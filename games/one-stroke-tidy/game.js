@@ -634,6 +634,7 @@ function win(){
     if(diceId === id) addDice();
     addTour(cur.wi);
     addFocus(cur.wi);
+    addWkend();
     if(save.fav && save.fav[id]){ save.stats.favReplays = (save.stats.favReplays || 0) + 1; if(save.stats.favReplays >= 10) grant('favReplay10'); unlockedNow.push(`♥ 즐겨찾는 방을 또 정리했어요 (${save.stats.favReplays}번째)`); }
     if(!(cur.wi === 0 && cur.li < 3)){ const tg = targetT(L); save.fast = save.fast || {};
       if(secs <= tg){ if(!save.fast[id]){ save.fast[id] = 1; const n = Object.keys(save.fast).length; save.stats.fastRooms = n; unlockedNow.push(`⚡ 번개 목표 ${tg}초 안에 정리! (${n}번째 배지)`); if(n % 6 === 0){ save.hints++; unlockedNow.push('번개 배지 6개마다 힌트 +1'); } if(n >= 20) grant('bolt20'); } }
@@ -824,6 +825,8 @@ const ACH = [
   {id:'pedo6', name:'부지런한 바퀴', desc:'만보기 눈금을 6개 넘겨요(5,000칸)'},
   {id:'focus1', name:'한 세계 집중', desc:'같은 방 세계에서 방 5개를 잇달아 정리해요'},
   {id:'focus10', name:'몰입의 달인', desc:'한 세계 집중을 누적 10번 해내요'},
+  {id:'wkend1', name:'느긋한 토요일 청소', desc:'주말(토·일)에 방 3개를 정리해 주말 보너스를 받아요'},
+  {id:'wkend4', name:'주말마다 반짝', desc:'주말 보너스를 서로 다른 주말 4번 받아요'},
   {id:'pb1', name:'어제보다 빠르게', desc:'이미 정리한 방에서 내 최고 기록을 1초 이상 줄여요'},
   {id:'pb25', name:'기록 깎는 장인', desc:'방 최고 기록을 누적 25번 줄여요'},
   {id:'tour1', name:'하루 여행', desc:'하루에 서로 다른 방 세계 3곳에서 방을 정리해요'},
@@ -1551,6 +1554,12 @@ function addPedo(){ const i = pedoIdx(), was = save.pedoN || 0; if(i <= was) ret
 function renderPedo(){ const box = $('pedo'); if(!box) return; const st = save.stats.steps || 0, i = pedoIdx(), lo = i ? PEDO[i - 1] : 0, hi = PEDO[Math.min(i, PEDO.length - 1)], pct = i >= PEDO.length ? 100 : Math.round((st - lo) / (hi - lo) * 100);
   box.innerHTML = `<div class="dt"><i style="width:${pct}%"></i></div><b>${st.toLocaleString()}</b>`;
   $('pedoTxt').textContent = i >= PEDO.length ? `· 모든 눈금 완료 (${PEDO.length}/${PEDO.length})` : `· 다음 눈금 ${hi.toLocaleString()}칸 · ${(hi - st).toLocaleString()}칸 남음 (${i}/${PEDO.length})`; }
+// 주말 정리 보너스: 토·일요일에 방을 WKEND_N개 정리하면 그 주말 한 번 힌트 +2
+const WKEND_N = 3;
+function addWkend(){ const dw = new Date().getDay(); if(dw !== 0 && dw !== 6) return; const wk = weekKey(); const w = save.wkend = save.wkend && save.wkend.w === wk ? save.wkend : {w:wk, n:0, done:false};
+  if(w.done) return; w.n++;
+  if(w.n >= WKEND_N){ w.done = true; save.hints += 2; const n = save.stats.wkendDone = (save.stats.wkendDone || 0) + 1; unlockedNow.push(`☀️ 주말 정리 보너스! 방 ${WKEND_N}개 · 힌트 +2 (${n}번째 주말)`); grant('wkend1'); if(n >= 4) grant('wkend4'); }
+  else unlockedNow.push(`☀️ 주말 정리 ${w.n}/${WKEND_N} · ${WKEND_N - w.n}방 더 하면 힌트 +2`); }
 // 기록 단축 수첩: 이미 정리한 방의 최고 기록(초)을 줄일 때마다 세고, PB_N번마다 힌트 +1
 const PB_N = 5;
 function addPb(pb, secs){ const f = Math.floor(secs); if(!pb || f >= pb) return; const n = save.stats.pbCuts = (save.stats.pbCuts || 0) + 1; grant('pb1'); if(n >= 25) grant('pb25');
