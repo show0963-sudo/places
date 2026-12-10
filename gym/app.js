@@ -84,7 +84,7 @@ const settings = Object.assign({ready:false, nick:'', tier:0, goal:'fit', level:
 const saveSettings = () => { LS.set('settings', settings); syncLink(); };
 const S = {
   tab:'today', logs:LS.get('logs', []), session:LS.get('session', null), meals:LS.get('meals', {}), water:LS.get('water', {}), weights:LS.get('weights', []),
-  health:LS.get('health', []), cam:LS.get('cam', []), busy:LS.get('busy', []), swaps:LS.get('swaps', {}), moveG:'all', moveQ:'', moveMine:true, moveNew:false, foodDay:today(), rankBoard:'vol', calMonth:today().slice(0,7)
+  health:LS.get('health', []), cam:LS.get('cam', []), busy:LS.get('busy', []), swaps:LS.get('swaps', {}), moveG:'all', moveQ:'', moveMine:true, moveNew:false, moveFav:false, foodDay:today(), rankBoard:'vol', calMonth:today().slice(0,7)
 };
 const saveLogs = () => LS.set('logs', S.logs), saveSession = () => LS.set('session', S.session);
 const saveMeals = () => LS.set('meals', S.meals);
@@ -126,9 +126,12 @@ const JN={knee:'무릎', back:'허리', shoulder:'어깨', wrist:'손목'};
 const PAIN_ALT={squat:['hinge','lunge'], lunge:['hinge','squat'], hinge:['lunge','squat'], shoulder:['push','pull'], push:['shoulder','arm'], pull:['arm'], core:['core']};
 const painSet = () => (settings.pain||[]).filter(j => JOINT[j]);
 const hurts = k => painSet().some(j => JOINT[j].includes(k));
+/* 동작 좋아요(1)/빼기(-1): 자동 계획이 좋아요 동작을 먼저 넣고, 뺀 동작은 다른 게 있으면 안 넣어요 */
+const prefOf = k => (LS.get('pref',{})[k]||0);
 function pickEx(slot, used, seed){
   const tier=settings.tier, beg=settings.level==='beg';
-  const c=D.EX.filter(e => e.p===slot && tierOK(e) && !used.has(e.k) && !hurts(e.k)).map(e => ({e, s:e.t*2 + (e.easy?(beg?3:-3):0) + (beg&&e.k==='pullup'?-2:0) + (e.u==='min'?1:0)}));
+  let c=D.EX.filter(e => e.p===slot && tierOK(e) && !used.has(e.k) && !hurts(e.k)).map(e => ({e, s:e.t*2 + (e.easy?(beg?3:-3):0) + (beg&&e.k==='pullup'?-2:0) + (e.u==='min'?1:0) + (prefOf(e.k)>0?4:0)}));
+  const c2=c.filter(x => prefOf(x.e.k)>=0); if(c2.length) c=c2;
   if(!c.length) return null; c.sort((a,b) => b.s-a.s); const top=c.filter(x => x.s>=c[0].s-1);
   return top[seed % top.length].e;
 }
@@ -658,15 +661,16 @@ function nextTierHtml(xf){
 function renderMoves(){
   const v=$('#v-moves'), q=S.moveQ.trim();
   const xf=exFirsts(), anyLog=Object.keys(xf).length>0;
-  const list=D.EX.filter(e => (S.moveG==='all'||e.g===S.moveG) && (!S.moveMine||e.t<=settings.tier) && (!q||e.n.includes(q)) && (!S.moveNew||!xf[e.k]));
+  const list=D.EX.filter(e => (S.moveG==='all'||e.g===S.moveG) && (!S.moveMine||e.t<=settings.tier) && (!q||e.n.includes(q)) && (!S.moveNew||!xf[e.k]) && (!S.moveFav||prefOf(e.k)>0));
   v.innerHTML = `<div class="hello"><h1>동작 안내</h1><p>동작 ${D.EX.length}개를 기구 단계별로 모았어요. 누르면 3D 시범과 순서, 주의할 점, 내 최고 기록이 보여요.</p></div>
   ${exploreCardHtml(xf)}${nextTierHtml(xf)}
-  <div class="card"><div class="toolbar"><input type="search" id="mq" placeholder="동작 이름 찾기" value="${esc(S.moveQ)}"><label class="chip ${S.moveMine?'on':''}" id="mine" data-tip="지금 운동방 기구(${esc(tierName())})로 할 수 있는 동작만 보여요."><span>내 기구로 되는 것만</span></label>${anyLog?`<label class="chip ${S.moveNew?'on':''}" id="mnew" data-tip="아직 한 번도 기록하지 않은 동작만 보여요."><span>안 해 본 것만</span></label>`:''}</div>
+  <div class="card"><div class="toolbar"><input type="search" id="mq" placeholder="동작 이름 찾기" value="${esc(S.moveQ)}"><label class="chip ${S.moveMine?'on':''}" id="mine" data-tip="지금 운동방 기구(${esc(tierName())})로 할 수 있는 동작만 보여요."><span>내 기구로 되는 것만</span></label>${anyLog?`<label class="chip ${S.moveNew?'on':''}" id="mnew" data-tip="아직 한 번도 기록하지 않은 동작만 보여요."><span>안 해 본 것만</span></label>`:''}${Object.values(LS.get('pref',{})).some(x => x>0)?`<label class="chip ${S.moveFav?'on':''}" id="mfav" data-tip="자주 넣기로 고른 동작만 보여요."><span>⭐ 자주 넣기</span></label>`:''}</div>
     <div class="chips" style="margin-top:10px">${[['all','전체'],...Object.entries(D.GROUPS)].map(([k,n]) => `<button class="chip ${S.moveG===k?'on':''}" data-g="${k}">${n}</button>`).join('')}</div>
-    <div class="moves">${list.map(e => { const b=bestE1(e.k); return `<button class="mv" data-move="${e.k}"><span class="mi">${ico(e.g==='cardio'?'flame':e.g==='mobility'?'moves':'dumbbell')}</span><span class="grow"><b>${esc(e.n)}</b><small>${D.GROUPS[e.g]} · ${D.TIERS[e.t].short}${b?` · 최고 ${Math.round(b)}kg`:''}</small></span>${anyLog&&!xf[e.k]&&e.t<=settings.tier?'<span class="tag new">처음</span>':''}${DEMO.has(e.k)?'<span class="tag acc">3D 시범</span>':''}${e.t>settings.tier?'<span class="tag">기구 필요</span>':''}</button>`; }).join('') || '<div class="empty"><b>맞는 동작이 없어요</b></div>'}</div></div>`;
+    <div class="moves">${list.map(e => { const b=bestE1(e.k); return `<button class="mv" data-move="${e.k}"><span class="mi">${ico(e.g==='cardio'?'flame':e.g==='mobility'?'moves':'dumbbell')}</span><span class="grow"><b>${esc(e.n)}</b><small>${D.GROUPS[e.g]} · ${D.TIERS[e.t].short}${b?` · 최고 ${Math.round(b)}kg`:''}</small></span>${prefOf(e.k)>0?'<span class="tag pf">⭐</span>':prefOf(e.k)<0?'<span class="tag">계획에서 뺌</span>':''}${anyLog&&!xf[e.k]&&e.t<=settings.tier?'<span class="tag new">처음</span>':''}${DEMO.has(e.k)?'<span class="tag acc">3D 시범</span>':''}${e.t>settings.tier?'<span class="tag">기구 필요</span>':''}</button>`; }).join('') || '<div class="empty"><b>맞는 동작이 없어요</b></div>'}</div></div>`;
   $('#mq',v).oninput = e => { S.moveQ=e.target.value; const pos=e.target.selectionStart; renderMoves(); const m=$('#mq'); m.focus(); m.setSelectionRange(pos,pos); };
   $('#mine',v).onclick = () => { S.moveMine=!S.moveMine; renderMoves(); };
   const mn=$('#mnew',v); mn && (mn.onclick = () => { S.moveNew=!S.moveNew; renderMoves(); });
+  const mf=$('#mfav',v); mf && (mf.onclick = () => { S.moveFav=!S.moveFav; renderMoves(); });
   const xr=$('#exRe',v); xr && (xr.onclick = () => { LS.set('explore', Object.assign(LS.get('explore',{}), {d:today(), n:((LS.get('explore',{}).d===today()?LS.get('explore',{}).n:0)||0)+1})); renderMoves(); });
   { const b=$('#ntSet',v); if(b) b.onclick=openSetup; }
   $$('[data-g]',v).forEach(b => b.onclick = () => { S.moveG=b.dataset.g; renderMoves(); });
@@ -949,9 +953,15 @@ function mountMnote(s, k){ const box=$('#mnBox',s); if(!box) return; const ed=$(
   $('#mnEdit',box) && ($('#mnEdit',box).onclick = () => { ed.hidden=false; $('#mnEdit',box).hidden=true; const ta=$('#mnIn',box); ta.focus(); ta.setSelectionRange(ta.value.length, ta.value.length); });
   $('#mnSave',box).onclick = () => save($('#mnIn',box).value);
   $('#mnDel',box) && ($('#mnDel',box).onclick = () => save('')); }
+function prefRowHtml(k){ const p=prefOf(k);
+  return `<button class="chip ${p>0?'on':''}" data-pref="1" data-tip="오늘의 운동을 자동으로 짤 때 이 동작을 먼저 넣어요."><span>⭐ 자주 넣기</span></button><button class="chip ${p<0?'on':''}" data-pref="-1" data-tip="오늘의 운동을 자동으로 짤 때 같은 칸에 다른 동작이 있으면 이 동작은 넣지 않아요. 동작 화면에서는 그대로 볼 수 있어요."><span>🚫 계획에서 빼기</span></button>`; }
+function bindPref(s, k){ const row=$('#pfRow',s); if(!row) return;
+  row.onclick = ev => { const b=ev.target.closest('[data-pref]'); if(!b) return; const P=LS.get('pref',{}), v=+b.dataset.pref; if(P[k]===v) delete P[k]; else P[k]=v; LS.set('pref',P);
+    row.innerHTML=prefRowHtml(k); toast(P[k]>0?'자동 계획에 먼저 넣을게요':P[k]<0?'자동 계획에서 뺄게요':'원래대로 돌렸어요'); try{ renderMoves(); }catch(e){} }; }
 function openMove(k){
   const e=EXK[k], r=rx(e), h=moveHistory(k), gh=growthHtml(k), best=gh?0:bestE1(k);
   openSheet(`<h2>${esc(e.n)}</h2><p class="sub">${D.GROUPS[e.g]} · ${esc(D.TIERS[e.t].name)}부터 · 지금 목표 ${r.sets>1?r.sets+'세트 × ':''}${r.lo?r.lo+'~':''}${r.target}${r.unit}</p>
+    <div class="pf-row" id="pfRow">${prefRowHtml(k)}</div>
     ${demoHTML(k)}<ol class="steps">${e.cue.map(c => `<li>${esc(c)}</li>`).join('')}</ol>
     <div class="note warn">${esc(e.warn)}</div>
     ${mnoteHtml(k)}
@@ -962,7 +972,7 @@ function openMove(k){
     ${h.length?`<h3>최근 기록</h3><div class="list">${h.map(x => `<div class="li"><div class="grow"><b>${fmtDay(x.date)}</b><small>${x.sets.map(s => (s.kg?s.kg+'kg×':'')+s.reps).join(', ')}</small></div></div>`).join('')}</div>`:''}
     ${e.u==='min'||e.g==='cardio'?`<div class="ivl-pick"><b>${e.u==='min'?'인터벌로 하기':'타바타 4분'}</b><small>${e.u==='min'?`몸 풀기 → 1분 빠르게·2분 천천히 반복 → 마무리, ${r.target}분`:'20초 힘껏 · 10초 쉬기 × 8번, 소리와 진동으로 알려 줘요'}</small><button class="btn sm primary" id="ivGo">${ico('play')}시작</button></div>`:''}
     <div class="foot">${DEMO.has(k)&&e.u!=='min'?`<button class="btn" id="paceGo" data-tip="카메라 없이 3D 시범과 같은 빠르기로 같이 해요. 횟수를 소리로 세 줘요.">${ico('play')}같이 하기</button>`:''}${CAM.has(k)&&e.u!=='min'?`<button class="btn primary" id="camGo" data-tip="3D 시범을 보며 같이 하면 카메라로 횟수를 세고 자세를 봐 줘요. 영상은 이 기기 밖으로 나가지 않아요.">${ico('cam')}카메라로 따라 하기</button>`:''}<a class="btn" href="https://www.youtube.com/results?search_query=${encodeURIComponent(e.n+' 자세')}" target="_blank" rel="noopener">${ico('video')}영상으로 보기</a>${S.session?`<button class="btn primary" id="addNow">${ico('plus')}지금 운동에 넣기</button>`:''}<button class="btn ghost" id="mx">닫기</button></div>`, s => {
-    $('#mx',s).onclick=closeSheet; mountDemo(s, k); mountPlate(s); mountGoal(s, k); mountMnote(s, k);
+    $('#mx',s).onclick=closeSheet; mountDemo(s, k); mountPlate(s); mountGoal(s, k); mountMnote(s, k); bindPref(s, k);
     $('#amGo',s) && ($('#amGo',s).onclick = () => amSheet(k)); pgBind(s, k);
     $('#paceGo',s) && ($('#paceGo',s).onclick = () => { const i=S.session ? S.session.items.findIndex(it => it.k===k && it.sets.some(x => !x.done)) : -1; paceMove(k, i>=0?i:null); });
     $('#camGo',s) && ($('#camGo',s).onclick = () => { const i=S.session ? S.session.items.findIndex(it => it.k===k && it.sets.some(x => !x.done)) : -1; followMove(k, i>=0?i:null); });
