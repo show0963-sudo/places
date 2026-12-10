@@ -267,6 +267,7 @@ function renderToday(){
     ${routinesCardHtml()}
     ${chalCardHtml()}
     ${mobCardHtml()}
+    ${snkCardHtml()}
     ${brCardHtml()}
     ${toolsHtml()}
     ${chlCardHtml()}
@@ -636,6 +637,33 @@ function mobRun(k){ const c=MOB[k], L=c.L; let i=0, t=L[0][2], iv=null; const t0
       try{ gymBadges(); }catch(e){} try{ syncLink(); }catch(e){} toast(`${c.n} 끝! 기록에 넣었어요`); renderToday(); };
     draw(); $('#wuSkip',sh).onclick=() => end(false); $('#wuNext',sh).onclick=() => { if(iv) step(); };
     $('#wuGo',sh).onclick=() => { if(iv) return; $('#wuGo',sh).hidden=true; $('#wuNext',sh).hidden=false; iv=setInterval(() => { if(!document.body.contains($('#wuS',sh))){ clearInterval(iv); return; } t--; if(t<=0) return step(); draw(); }, 1000); }; }); }
+/* ---------- 움직임 간식: 오래 앉아 있다가 1분 짧게 움직이기, 하루 3번 목표. gym.snk {날짜:[{k,t}]} (운동 기록·리그와는 따로) ---------- */
+const SNK=[['stair','🪜','계단 오르내리기','계단 한두 층을 빠르게 오르고 천천히 내려와요.',60],['squat','🦵','의자 스쿼트','의자에 엉덩이가 살짝 닿을 때까지 앉았다 일어나요. 15번쯤.',60],['wallpu','🧱','벽 푸시업','벽에 손을 짚고 가슴이 벽에 가까워지게 굽혔다 펴요.',45],
+  ['calf','🦶','발뒤꿈치 들기','책상을 잡고 발뒤꿈치를 높이 들었다 천천히 내려요.',45],['march','🚶','제자리 빠르게 걷기','무릎을 높이 들며 팔을 크게 흔들어요.',60],['neck','🙆','목·어깨 돌리기','어깨를 크게 뒤로 5번, 앞으로 5번 돌리고 목을 천천히 좌우로 기울여요.',45]];
+const SNK_GOAL=3;
+function snkDay(d){ return (LS.get('snk',{})[d]||[]); }
+function snkStreak(){ let n=0, d=today(); if(snkDay(d).length<SNK_GOAL) d=addDays(d,-1); while(snkDay(d).length>=SNK_GOAL){ n++; d=addDays(d,-1); } return n; }
+function snkCardHtml(){ const td=today(), L=snkDay(td), n=L.length, last=L.length?L[L.length-1].t:0, all=LS.get('snk',{}), hr=new Date().getHours();
+  const since=last?Math.round((Date.now()-last)/60000):null, st=snkStreak();
+  const nudge=n>=SNK_GOAL?'오늘 목표를 채웠어요! 더 움직여도 좋아요.':since!=null&&since>=120&&hr>=9&&hr<22?`마지막 간식이 ${Math.floor(since/60)}시간 전이에요. 1분만 일어나 볼까요?`:n?`오늘 ${n}번 했어요. ${SNK_GOAL-n}번 더 하면 목표예요.`:'오래 앉아 있었다면 1분만 움직여요. 하루 세 번이면 충분해요.';
+  const days=[...Array(7)].map((_,i) => addDays(td,i-6));
+  return `<div class="card snk-card"><div class="spread"><h2>움직임 간식 ${tip('운동이 아니어도, 오래 앉아 있다가 1분 정도 몸을 움직이면 혈당·뻐근함에 도움이 돼요. 하루 세 번이 목표예요. 운동 기록이나 리그 점수와는 따로 세요.')}</h2><span class="small muted">${st?`${st}일 연속`:''}</span></div>
+    <div class="snk-dots">${[...Array(Math.max(SNK_GOAL,n))].map((_,i) => `<i class="${i<n?'on':''}"></i>`).join('')}<span class="small">${n}/${SNK_GOAL}</span></div>
+    <p class="small" style="margin:6px 0 8px">${esc(nudge)}</p>
+    <div class="snk-grid">${SNK.map(x => `<button class="snk-b" data-snk="${x[0]}"><span>${x[1]}</span><b>${x[2]}</b><small>${x[4]}초</small></button>`).join('')}</div>
+    <div class="snk-wk">${days.map(d => { const c=(all[d]||[]).length; return `<span title="${d} ${c}번"><i style="height:${Math.min(1,c/SNK_GOAL)*100}%" class="${c>=SNK_GOAL?'full':''}"></i><small>${'일월화수목금토'[parseYmd(d).getDay()]}</small></span>`; }).join('')}</div></div>`; }
+function snkRun(k){ const x=SNK.find(y => y[0]===k); if(!x) return; const T=x[4]; let t=T, iv=null; const t0=Date.now();
+  openSheet(`<h2>${x[1]} ${esc(x[2])}</h2><p class="sub">${T}초 움직임 간식</p>
+    <div class="wu-now"><b>${esc(x[2])}</b><p>${esc(x[3])}</p><div class="wu-ring"><svg viewBox="0 0 52 52"><circle cx="26" cy="26" r="22"/><circle cx="26" cy="26" r="22" class="on" id="snkC"/></svg><span id="snkS">${t}</span></div></div>
+    <div class="foot"><button class="btn" id="snkX">닫기</button><button class="btn" id="snkDone" hidden>다 했어요</button><button class="btn primary" id="snkGo">${ico('play')}시작</button></div>`, sh => {
+    const C=2*Math.PI*22, draw=() => { $('#snkS',sh).textContent=t; const c=$('#snkC',sh); c.style.strokeDasharray=C; c.style.strokeDashoffset=C*(1-t/T); };
+    const end=ok => { clearInterval(iv); iv=null; closeSheet(); if(!ok) return; if((Date.now()-t0)/1000<T*.5) return toast('절반 넘게 하면 세어 드려요');
+      const A=LS.get('snk',{}), d=today(); (A[d]=A[d]||[]).push({k, t:Date.now()}); Object.keys(A).forEach(z => { if(z<addDays(d,-60)) delete A[z]; }); LS.set('snk', A);
+      const n=A[d].length; toast(n===SNK_GOAL?'오늘 움직임 간식 목표 달성! 🎉':`움직임 간식 ${n}번째예요`); try{ navigator.vibrate && navigator.vibrate(n===SNK_GOAL?[60,60,120]:60); }catch(e){} try{ gymBadges(); }catch(e){} if(!S.session) renderToday(); };
+    draw(); $('#snkX',sh).onclick=() => end(false); $('#snkDone',sh).onclick=() => end(true);
+    $('#snkGo',sh).onclick=() => { if(iv) return; $('#snkGo',sh).hidden=true; $('#snkDone',sh).hidden=false; iv=setInterval(() => { if(!document.body.contains($('#snkS',sh))){ clearInterval(iv); return; } t--; if(t<=0){ try{ beep(); }catch(e){} return end(true); } draw(); }, 1000); }; }); }
+document.addEventListener('click', ev => { const b=ev.target.closest('[data-snk]'); if(b) snkRun(b.dataset.snk); });
+window.__snk={run:snkRun, streak:snkStreak};
 function coolDown(log){ const M=D.EX.filter(e => e.g==='mobility'), by=Object.fromEntries(M.map(e => [e.k, e])), want=[];
   const gs=new Set(log.items.map(it => EXK[it.k] && EXK[it.k].g)); if(gs.has('legs')||gs.has('glute')) want.push('hamstretch','hipopen'); if(gs.has('back')||gs.has('core')||gs.has('chest')||gs.has('shoulder')||gs.has('arm')) want.push('catcow');
   return [...new Set(want)].map(k => by[k]).filter(Boolean).slice(0,2); }
@@ -2880,6 +2908,7 @@ const GYM_BADGES=[
   {id:'ready7', g:'준', n:'준비된 몸', d:'오늘 준비도 7일 기록하기', ok:() => Object.keys(LS.get('ready',{})).length>=7, p:() => [Math.min(7, Object.keys(LS.get('ready',{})).length), 7]},
   {id:'bal0', g:'⚖', n:'좌우 고른 몸', d:'가동 범위·균형·걸음·자세를 모두 재고 좌우·자세 점검이 깨끗하기', ok:() => ['rom','bsway','gait','posture'].every(k => { const v=LS.get(k,null); return v&&(v.hist?v.hist.length:Object.keys(v).length); }) && !bcFind().length},
   {id:'pq8', g:'부', n:'부위 박사', d:'어느 부위 운동일까? 8문제 모두 맞히기', ok:() => (LS.get('pq',{}).best||0)>=8, p:() => [LS.get('pq',{}).best||0, 8]},
+  {id:'snk30', g:'간', n:'자주 움직이는 몸', d:'움직임 간식 30번', ok:() => Object.values(LS.get('snk',{})).reduce((a,l) => a+l.length,0)>=30, p:() => [Math.min(30, Object.values(LS.get('snk',{})).reduce((a,l) => a+l.length,0)), 30]},
   {id:'try10', g:'탐', n:'동작 탐험가', d:'서로 다른 동작 10가지 해 보기', ok:() => Object.keys(exFirsts()).length>=10, p:() => [Math.min(10, Object.keys(exFirsts()).length), 10]},
   {id:'tryall', g:'탐', n:'내 기구 정복', d:'지금 기구로 되는 동작 모두 한 번씩 해 보기', ok:() => { const xf=exFirsts(), p=exPool(); return p.length>0 && p.every(e => xf[e.k]); }, p:() => { const xf=exFirsts(), p=exPool(); return [p.filter(e => xf[e.k]).length, p.length]; }},
   {id:'amrap1', g:'측', n:'내 실력 재기', d:'최대 반복 측정 한 번 하기', ok:() => LS.get('amrap',[]).length>=1},
