@@ -572,6 +572,8 @@ h3{font-size:17px;margin:30px 4px 12px}
       {g:'one-stroke', t:'청소 로봇으로 300칸 지나기(만보기)', m:st('onestroke.v1', 'steps'), n:300},
       {g:'starshard', t:'달리는 힘으로 적 30번 때리기', m:st('starshard.save.v1', 'momentumHits'), n:30},
       {g:'string-echo', t:'작은북 10번 치기', m:st('stringecho.v1', 'snareHits'), n:10},
+      {g:'ink-garden', t:'조여 오는 올가미에서 3번 빠져나가기', m:st('inkgarden.v2', 'lassoDodge'), n:3},
+      {g:'metronome', t:'씨앗 음표 2개를 완벽으로 심기', m:st('metrorun.v1', 'seedNotes'), n:2},
       {g:'one-stroke', t:'이틀 넘게 안 들른 방 다시 정리하기', m:st('onestroke.v1', 'revisits'), n:1},
       {g:'string-echo', t:'템포 지휘봉 요정 1마리 쓰러뜨리기', m:st('stringecho.v1', 'conductors'), n:1},
       {g:'one-stroke', t:'오늘의 행운 물건 12개 치우기', m:st('onestroke.v1', 'luckyDays'), n:1},
@@ -853,6 +855,8 @@ h3{font-size:17px;margin:30px 4px 12px}
       {g:'one-stroke', t:'만보기 눈금 1개 더 넘기기', m:st('onestroke.v1', 'pedoMarks'), n:1},
       {g:'starshard', t:'달리는 힘으로 적 120번 때리기', m:st('starshard.save.v1', 'momentumHits'), n:120},
       {g:'string-echo', t:'작은북 4개 터뜨리기', m:st('stringecho.v1', 'snares'), n:4},
+      {g:'ink-garden', t:'올가미 얼룩 8마리 지우기', m:st('inkgarden.v2', 'lassos'), n:8},
+      {g:'metronome', t:'씨앗을 키워 꽃 3번 피우기', m:st('metrorun.v1', 'seedBlooms'), n:3},
       {g:'one-stroke', t:'다시 반짝 5번 하기', m:st('onestroke.v1', 'revisits'), n:5},
       {g:'string-echo', t:'템포 지휘봉 요정 5마리 쓰러뜨리기', m:st('stringecho.v1', 'conductors'), n:5},
       {g:'one-stroke', t:'오늘의 행운 물건을 서로 다른 3일 채우기', m:st('onestroke.v1', 'luckyDays'), n:3},
@@ -1021,6 +1025,8 @@ h3{font-size:17px;margin:30px 4px 12px}
   (function(){
     const box = document.getElementById('news'); if(!box) return;
     const NEWS = [
+      {id:393, g:'metronome', ic:'🌱', t:'새 음표: 씨앗 음표', d:'완벽으로 누르면 씨앗을 심어요. 그 뒤 완벽 10번을 이으면 꽃이 피며 +2,000, 그 전에 흔들리면 시들어요'},
+      {id:392, g:'ink-garden', ic:'🪢', t:'새 적: 올가미 얼룩', d:'내 둘레에 점선 원을 그린 뒤 밧줄 고리를 조여 와요. 점선일 때 걸어 나가거나 대시로 고리를 뚫어요'},
       {id:391, g:'string-echo', ic:'🥁', t:'새 장치: 작은북', d:'활이나 공명으로 칠 때마다 조각 +1, 다섯 번째에 퍽 터지며 +4 더. 2.5초 안에 터뜨리면 드럼 롤'},
       {id:390, g:'starshard', ic:'🏃', t:'새 축복: 달리는 힘', d:'1.2초 넘게 쉬지 않고 달리는 동안 주는 피해 +25%(2단계 +45%)'},
       {id:389, g:'one-stroke', ic:'👣', t:'새 기록: 만보기', d:'청소 로봇이 지나간 칸이 500·1,000·2,000… 눈금을 넘을 때마다 힌트 +1'},
