@@ -507,6 +507,8 @@ h3{font-size:17px;margin:30px 4px 12px}
       {g:'ink-garden', t:'도장 얼룩의 쾅 3번 피하기', m:st('inkgarden.v2', 'stampDodge'), n:3},
       {g:'metronome', t:'방패 음표 2번 받기', m:st('metrorun.v1', 'shieldNotes'), n:2},
       {g:'workshop', t:'대형 선풍기로 적 2번 벽에 쿵 부딪히기', m:st('workshop.v1', 'fanSlams'), n:2},
+      {g:'starshard', t:'쪼개지는 뼈 해골 2마리 쓰러뜨리기', m:st('starshard.save.v1', 'splitters'), n:2},
+      {g:'string-echo', t:'크레센도 달팽이 2마리 쓰러뜨리기', m:st('stringecho.v1', 'crescs'), n:2},
       {g:'string-echo', t:'템포 지휘봉 요정 1마리 쓰러뜨리기', m:st('stringecho.v1', 'conductors'), n:1},
       {g:'one-stroke', t:'오늘의 행운 물건 12개 치우기', m:st('onestroke.v1', 'luckyDays'), n:1},
       {g:'ink-garden', t:'컴퍼스 펜 끝으로 얼룩 30번 맞히기', m:st('inkgarden.v2', 'compassHits'), n:30},
@@ -720,6 +722,8 @@ h3{font-size:17px;margin:30px 4px 12px}
       {g:'metronome', t:'방패로 놓침 3번 막기', m:st('metrorun.v1', 'shieldSaves'), n:3},
       {g:'workshop', t:'대형 선풍기 3번 켜기', m:st('workshop.v1', 'fans'), n:3},
       {g:'one-stroke', t:'청소부 등급 1번 올리기', m:st('onestroke.v1', 'rankUps'), n:1},
+      {g:'starshard', t:'쪼개진 뼈 조각을 4초 안에 모두 쓰러뜨리기 3번', m:st('starshard.save.v1', 'splitFast'), n:3},
+      {g:'string-echo', t:'커지기 전의 크레센도 달팽이 5마리 쓰러뜨리기', m:st('stringecho.v1', 'crescPiano'), n:5},
       {g:'string-echo', t:'템포 지휘봉 요정 5마리 쓰러뜨리기', m:st('stringecho.v1', 'conductors'), n:5},
       {g:'one-stroke', t:'오늘의 행운 물건을 서로 다른 3일 채우기', m:st('onestroke.v1', 'luckyDays'), n:3},
       {g:'one-stroke', t:'이번 주 대청소 큰 방 정리하기', m:st('onestroke.v1', 'weeklyRooms'), n:1},
@@ -887,6 +891,8 @@ h3{font-size:17px;margin:30px 4px 12px}
   (function(){
     const box = document.getElementById('news'); if(!box) return;
     const NEWS = [
+      {id:325, g:'string-echo', ic:'🐌', t:'새 적: 크레센도 달팽이', d:'가까이 가면 점점 커지고 단단해져요(최대 3단계). 작을 때 먼저 쓰러뜨려요'},
+      {id:324, g:'starshard', ic:'🦴', t:'새 적: 쪼개지는 뼈 해골', d:'쓰러뜨리면 작은 뼈 조각 해골 둘로 갈라져요. 4초 안에 둘 다 쓰러뜨리면 깔끔!'},
       {id:323, g:'one-stroke', ic:'🏅', t:'청소부 등급', d:'정리한 방 수로 견습 청소부부터 전설의 청소부까지 6단계. 오를 때마다 힌트 +1'},
       {id:322, g:'workshop', ic:'🌀', t:'새 방 사건: 대형 선풍기', d:'밟으면 둘레 3칸 적을 바깥으로 날려요. 벽에 부딪힌 적은 쿵 피해'},
       {id:321, g:'metronome', ic:'🛡️', t:'새 음표: 방패 음표', d:'파란 방패 음표를 좋아요 이상으로 누르면 다음 한 번 놓쳐도 콤보와 체력을 지켜 줘요'},
