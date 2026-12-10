@@ -116,6 +116,9 @@ function updatePlayer(dt){
   if(p.counterT > 0){ p.counterT -= dt; if(Math.random() < dt * 18) parts.emit(p.x + (Math.random() - .5) * 1.1, 0.4 + Math.random() * 1.4, p.z + (Math.random() - .5) * 1.1, { n: 1, color: [0xFF8A5C, 0xFFD27A], speed: 0.6, up: 1.2, life: 0.4 }); }
   if(bl('static')){ const was = p.static || 0; p.static = Math.min(1, was + Math.hypot(p.vx || 0, p.vz || 0) * dt / 16); if(was < 1 && p.static >= 1){ floaters.add(p.x, 2.6, p.z, '찌릿!', 'info'); sfx.zap(); }
     if(p.static >= 1 && Math.random() < dt * 16) parts.emit(p.x + (Math.random() - .5) * 1.2, 0.3 + Math.random() * 1.6, p.z + (Math.random() - .5) * 1.2, { n: 1, color: [0x9CE6FF, 0xFFFFFF, 0xFFE27A], speed: 3, up: 0.5, life: 0.18, grav: 0 }); }
+  if(bl('mark')){ p.markCd = (p.markCd ?? 1.5) - dt; // 사냥 표식: 몇 초마다 가장 가까운 적에게 금빛 표식
+    if(p.markCd <= 0 && !enemies.some(e => e.marked && !e.dead)){ let best = null, bd = MARK_R; for(const e of enemies){ if(e.dead || e.state === 'spawn') continue; const d = Math.hypot(e.x - p.x, e.z - p.z); if(d < bd){ bd = d; best = e; } }
+      if(best){ best.marked = true; p.markCd = MARK_CD - 1.5 * (bl('mark') - 1); FX.shock(best.x, best.z, 1.6, 0xFFD23F, { dur: 0.3 }); parts.emit(best.x, 2.4, best.z, { n: 10, color: [0xFFD23F, 0xFFFFFF], speed: 3, up: 2, life: 0.45 }); } else p.markCd = 0.5; } }
   if(p.dashBuff > 0){ p.dashBuff -= dt; if(Math.random() < dt * 22) parts.emit(p.x + (Math.random() - .5) * 1.1, 0.3 + Math.random() * 1.4, p.z + (Math.random() - .5) * 1.1, { n: 1, color: [0xBFF5E0, 0xFFFFFF], speed: 2.5, up: 0.4, life: 0.3 }); }
   if(p.cloverT > 0){ p.cloverT -= dt; if(Math.random() < dt * 14) parts.emit(p.x + (Math.random() - .5) * 1.2, 0.4 + Math.random() * 1.6, p.z + (Math.random() - .5) * 1.2, { n: 1, color: [0x7BE495, 0xC8F7D0], speed: 0.5, up: 1.5, life: 0.6 }); }
   if(p.huntT > 0){ p.huntT -= dt; if(p.huntT <= 0) p.hunt = 0; else if(Math.random() < dt * 4 * p.hunt) parts.emit(p.x + (Math.random() - .5) * 1, 0.3 + Math.random() * 1.4, p.z + (Math.random() - .5) * 1, { n: 1, color: [0xFF5A5F, 0xFFB0A8], speed: 1, up: 1.5, life: 0.4 }); }
@@ -627,6 +630,7 @@ function updateEnemies(dt){
     const d = e.def, dp = dist(e, P), toP = Math.atan2(P.x - e.x, P.z - e.z);
     const seen = P.invis <= 0 && !P.dead;
     e.t -= dt; e.cd -= dt * (e.cdK || 1);
+    if(e.marked && Math.random() < dt * 14){ const a = Math.random() * Math.PI * 2, rr = e.r * (e.boss ? 1 : 1.3); parts.emit(e.x + Math.cos(a) * rr, 0.15, e.z + Math.sin(a) * rr, { n: 1, color: [0xFFD23F, 0xFFF3B0], speed: 0.4, up: 3.2, life: 0.55 }); }
     if(e.drumT > 0){ e.drumT -= dt; e.cd -= dt * 0.6; if(Math.random() < dt * 10) parts.emit(e.x + (Math.random() - .5) * e.r * 2, 0.3 + Math.random() * 1.6, e.z + (Math.random() - .5) * e.r * 2, { n: 1, color: [0xFF5A5F, 0xFFB0A8], speed: 1, up: 2.5, life: 0.35 }); }
     if(e.affix){
       if(e.tag) e.tag.material.opacity = 0.8 + 0.2 * Math.sin(performance.now() / 160);
@@ -800,6 +804,9 @@ function damageEnemy(e, amt, o = {}){
     if(bl('flow')) dmg *= 1 + Math.min(0.35, p.hitCombo * 0.012) * bl('flow');
     if(e.stunVuln) dmg *= 1.5;
     if(p.cloverT > 0) dmg *= 1.25;
+    if(e.marked && !o.noProc){ e.marked = false; o.markHit = true; dmg *= MARK_K + 0.3 * bl('mark'); P.markCd = MARK_CD - 1.5 * (bl('mark') - 1);
+      FX.shock(e.x, e.z, 2.2, 0xFFD23F, { dur: 0.35 }); parts.emit(e.x, 1.6, e.z, { n: 16, color: [0xFFD23F, 0xFFF3B0, 0xFFFFFF], speed: 7, up: 3, life: 0.5 }); floaters.add(e.x, 3.3, e.z, '표식!', 'crit');
+      statAdd('marks'); if((save.stats.marks || 0) >= 30) unlock('mark30'); }
   }
   // 방패 해골: 앞에서 맞으면 많이 막아요
   let guarded = false;
@@ -831,9 +838,11 @@ function damageEnemy(e, amt, o = {}){
     // 맞으면 잠깐 움찔(정예·보스·공격 준비 중은 안 함)
     if(!e.boss && !e.elite && e.state === 'chase' && !guarded && Math.random() < 0.5){ e.state = 'hurt'; e.t = 0.22; play(e.ch, pick(['Hit_A', 'Hit_B']), { loop: false, restart: true, speed: 1.6 }); }
   }
+  if(e.hp <= 0 && o.markHit){ statAdd('markKills'); if((save.stats.markKills || 0) >= 15) unlock('markKill15'); }
   if(e.hp <= 0){ const over = !e.boss && bl('overflow') && !o.overflow ? -e.hp : 0; if(e.boss) killBoss(e); else killEnemy(e); if(over >= 1) overflowHit(e, over); }
 }
 // 넘치는 힘: 적을 쓰러뜨리고 남은 피해가 가장 가까운 적에게 별빛 줄기로 넘어가요(한 번만)
+const MARK_R = 12, MARK_CD = 6, MARK_K = 1.5; // 사냥 표식: 12 안, 6초(겹치면 4.5초), 피해 ×1.8(겹치면 2.1)
 function overflowHit(e, over){
   let best = null, bd = OVERFLOW_R; for(const o of enemies){ if(o.dead || o === e || o.state === 'spawn') continue; const d = Math.hypot(o.x - e.x, o.z - e.z); if(d < bd){ bd = d; best = o; } }
   if(!best) return; const dmg = over * (0.6 + 0.3 * bl('overflow'));

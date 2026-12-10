@@ -45,7 +45,10 @@ const ACH = [
   {id:'bloom30', name:'꽃잎 도약', desc:'공명 꽃을 누적 30번 밟아요'},
   {id:'skills3', name:'세 가지 현 기술', desc:'조율대에서 현 기술을 셋 배워요'},
   {id:'skills4', name:'네 가지 현 기술', desc:'조율대에서 현 기술을 넷 배워요'},
-  {id:'skills5', name:'모든 현 기술', desc:'조율대에서 현 기술 다섯을 모두 배워요'},
+  {id:'skills5', name:'다섯 가지 현 기술', desc:'조율대에서 현 기술을 다섯 배워요'},
+  {id:'skills6', name:'모든 현 기술', desc:'조율대에서 현 기술 여섯을 모두 배워요'},
+  {id:'glide60', name:'길게 늘인 음', desc:'늘임표 활공으로 누적 60초 떠 있어요'},
+  {id:'glideLong', name:'구름 위 페르마타', desc:'한 번의 활공으로 10칸 넘게 날아가 땅에 내려요'},
   {id:'ward20', name:'쉼표의 쉼', desc:'쉼표 방패로 피해를 누적 20번 막아요'},
   {id:'mend10', name:'치유의 선율', desc:'회복의 선율로 체력을 누적 10번 되찾아요'},
   {id:'toad5', name:'북소리 잠재우기', desc:'A현 공명으로 북 두꺼비를 다섯 번 뒤집어요'},
@@ -791,7 +794,7 @@ function bindHold(el, on, off){
 }
 bindHold($('padL'), () => btn.L = true, () => btn.L = false);
 bindHold($('padR'), () => btn.R = true, () => btn.R = false);
-for(const s of 'GDAE') bindHold($('str' + s), () => state === 'play' && press(s), () => s === 'D' && releaseJump());
+for(const s of 'GDAE') bindHold($('str' + s), () => { if(s === 'D') btn.D = true; if(state === 'play') press(s); }, () => { if(s === 'D'){ btn.D = false; releaseJump(); } });
 const has = a => save.abil.includes(a) || (st && st.def.abil.includes(a) && st.def.relic !== a && a !== 'DJ');
 function canDJ(){ return save.abil.includes('DJ'); }
 
@@ -902,6 +905,8 @@ function mendHeal(){
   updateHud(); persist();
 }
 const WARD_CD = 12;
+const GLIDE_VY = 2.4, GLIDE_LONG = 10; // 늘임표 활공: 공중에서 D현을 누르고 있으면 천천히 내려와요
+const jumpHeld = () => btn.D || Object.keys(STRKEY).some(k => STRKEY[k] === 'D' && keys[k]);
 function hurtP(d, from, noWard){
   if(P.inv > 0 || P.dead > 0) return;
   if(save.up.ward && !st.weekly && !noWard && !(st.wardT > 0)){ st.wardT = WARD_CD; P.inv = .8; P.vx = (P.x < from ? -1 : 1) * 4; // 쉼표 방패: 한 번 막아 줘요
@@ -945,6 +950,9 @@ function stepPlayer(dt){
   if(mv) P.vx = clamp(P.vx + mv * acc * dt, -max, max); else { const fr = (P.onG ? 60 : 18) * dt; P.vx = Math.abs(P.vx) < fr ? 0 : P.vx - Math.sign(P.vx) * fr; }
   if(Math.abs(P.vx) > max) P.vx -= Math.sign(P.vx) * 40 * dt;
   P.vy = Math.min(22, P.vy + 60 * dt);
+  if(save.up.glide && !P.onG && !P.zip && P.vy > GLIDE_VY && jumpHeld()){ P.vy = GLIDE_VY; if(!P.glideOn){ P.glideOn = true; P.glideX0 = P.x; if(!save.seenTip.gl && !st.weekly) tip('gl'); }
+    save.stats.glideT = (save.stats.glideT || 0) + dt; if(save.stats.glideT >= 60) grant('glide60'); }
+  else if(P.glideOn && (P.onG || P.dead > 0 || !jumpHeld())){ P.glideOn = false; if(!(P.dead > 0) && Math.abs(P.x - P.glideX0) >= GLIDE_LONG){ save.stats.glideLong = (save.stats.glideLong || 0) + 1; grant('glideLong'); texts.push({x:P.x, y:P.y - 1.6, s:'𝄐 긴 활공!', c:COL.D, t:.9}); } }
   if(st.wardT > 0) st.wardT -= dt;
   if(P.buf > 0){ if(!doJump()) P.buf -= dt; }
   P.x += P.vx * dt; collideX(P, .6, 1.3);
@@ -1412,6 +1420,8 @@ function drawLamp(lp){
 function drawPlayer(D){
   if(P.dead > 0) return;
   const [sx, sy] = world2screen(P.x, P.y);
+  if(P.glideOn){ ctx.save(); ctx.strokeStyle = COL.D; ctx.fillStyle = COL.D; ctx.globalAlpha = .85; ctx.lineWidth = 3; ctx.lineCap = 'round'; const gy = sy - S * 1.75 + Math.sin(T * 8) * 2; // 늘임표 𝄐: 반원 + 점
+    ctx.beginPath(); ctx.arc(sx, gy, S * .42, Math.PI * 1.05, Math.PI * 1.95); ctx.stroke(); ctx.beginPath(); ctx.arc(sx, gy - S * .08, S * .07, 0, TAU); ctx.fill(); ctx.globalAlpha = .25; ctx.beginPath(); ctx.ellipse(sx, sy - S * 1.2, S * .9, S * .18, 0, Math.PI, TAU); ctx.fill(); ctx.restore(); }
   if(save.up.ward && !st.weekly){ const rd = !(st.wardT > 0); ctx.save(); ctx.globalAlpha = rd ? .55 + Math.sin(T * 3) * .12 : .25; ctx.strokeStyle = '#7FB8FF'; ctx.lineWidth = 2; ctx.beginPath();
     if(rd) ctx.arc(sx, sy - S * .7, S * .95, 0, TAU); else ctx.arc(sx, sy - S * .7, S * .95, -Math.PI / 2, -Math.PI / 2 + TAU * (1 - st.wardT / WARD_CD)); ctx.stroke(); ctx.restore(); }
   if(P.inv > 0 && Math.sin(T * 40) > .3) ctx.globalAlpha = .45;
@@ -1653,7 +1663,7 @@ function hudTick(){
   updateGateHint(); tipCheck();
 }
 // 처음 만나는 것마다 한 번씩 알려 줘요
-const TIP_TXT = {lf:'활 발판: 구덩이 위를 오가는 나무 활이에요. 올라타면 함께 실려 가요 · 건너편에 닿으면 뛰어내려요', rs:'박자 가시: 두 칸씩 번갈아 솟아요. 붉게 깜빡이면 곧 솟아요 · 내려간 칸만 밟거나 뛰어넘어요', bl:'금빛 울림 종을 G현 활이나 A현 공명으로 치면 7칸 안 적이 2.5초 얼어붙어요 · 그 틈에 지나가거나 몰아서 쳐요', Z:'구덩이 위 비스듬한 현에 공중에서 손이 닿으면 매달려 주르륵 건너요 · 뛰면 언제든 놓고 더 높이 날 수 있어요', v:'소리굽쇠 나비가 바로 위에 오면 불협 음표를 떨어뜨려요 · 굽쇠가 떨리면 옆으로 비켜요. E현 화살 한 방이면 떨어져요', cb:'건반 다리는 밟고 0.5초 뒤 무너져요 · 멈추지 말고 끝까지 건너요', pd:'빛나는 질주 현판을 밟으면 2.2초 동안 아주 빨라져요 · 그대로 뛰면 넓은 구덩이도 훌쩍 넘어요', sh:'메아리 그림자가 1.5초 늦게 내 발자취를 그대로 따라와요 · 멈추지 말고 10초 버티거나, A현 공명으로 흩어 버려요', hb:'통통 북공은 제자리에서 높이 튀며 오가요 · 높이 떴을 때 밑으로 빠져나가거나, A현 공명으로 멈춰 세워요', U:'구덩이 위 울림 방울에 공중에서 닿으면 톡 터지며 튀어 올라요 · 그다음 한 번 더 뛸 수 있어요, 방울은 3초 뒤 다시 생겨요', B:'박자 발판은 1.4초마다 파랑·주황이 번갈아 나타나요 · 깜빡이면 곧 사라져요, 다음 발판으로 건너뛰어요', m:'음표 두더지는 땅속에 숨어 있다가 가까이 가면 고개를 내밀고 음표를 던져요 · 고개를 내밀었을 때 치거나, A현 공명으로 끌어내요', H:'구덩이 위 금빛 하프 줄을 밟으면 퉁 하고 높이 튕겨요 · 공중에서 한 번 더 뛸 수 있어요', u:'울림 해파리는 몸이 빛나면 둥근 음파를 내뿜어요 · 고리 밖으로 물러서거나 A현 공명으로 톡 터뜨려요', O:'떠 있는 음표 고리 5개를 3초 안에 모두 지나면 울림 조각 보너스를 받아요 · 첫 고리를 지나면 시계가 돌아요', p:'부리 찌르레기는 부리가 번쩍이면 곧게 내리꽂혀요 · 옆으로 비키면 땅에 꽂혀 잠깐 못 움직여요, 그때 쳐요', Q:'반짝이는 고리가 보이면 그 근처에서 A현 공명을 켜 보세요 · 숨은 울림 상자가 드러나요', q:'가시 고슴도치는 앞을 가시 방패로 막아요 · 머리 위로 뛰어넘어 등 뒤를 치거나, A현 공명으로 가시를 풀어요', M:'메트로놈 진자가 박자에 맞춰 흔들려요 · 진자가 멀어질 때 지나가거나, A현 공명으로 잠깐 멈춰요', r:'현 거미는 실에 매달려 있다가 바로 밑을 지나가면 툭 떨어져요 · 눈이 하얘지면 비켜요, G현이나 E현 화살로 끊어요', V:'금빛 오르간 관이 숨을 내쉬면 바람 기둥이 생겨요 · 위에 서면 높이 떠올라요 (2초 불고 1초 쉬어요)', k:'북 두꺼비가 배를 부풀리면 땅울림이 와요 · 뛰어서 넘거나 A현 공명으로 뒤집어요', J:'보라 공명 꽃을 밟으면 높이 튀어 올라요 · 공중에서 한 번 더 뛸 수 있어요', g:'G 글자가 새겨진 발판은 G현(활)을 켜면 3초 동안 밟을 수 있어요', d:'D 발판은 뛰면(D현) 잠깐 단단해져요', a:'A 발판은 A현 공명을 켜면 깨어나요', e:'E 발판은 E현 화살을 쏘면 깨어나요', C:'초록 수정은 A현 공명으로 깨요 · 가까이 가서 켜요', S:'푸른 과녁을 E현 화살로 맞히면 룬 문이 열려요', fall:'떨어지면 체력 1을 잃고 마지막으로 밟은 땅으로 돌아와요'};
+const TIP_TXT = {gl:'늘임표 활공: 공중에서 뛰기(D현)를 계속 누르고 있으면 천천히 내려와요 · 넓은 구덩이를 멀리 건널 수 있어요', lf:'활 발판: 구덩이 위를 오가는 나무 활이에요. 올라타면 함께 실려 가요 · 건너편에 닿으면 뛰어내려요', rs:'박자 가시: 두 칸씩 번갈아 솟아요. 붉게 깜빡이면 곧 솟아요 · 내려간 칸만 밟거나 뛰어넘어요', bl:'금빛 울림 종을 G현 활이나 A현 공명으로 치면 7칸 안 적이 2.5초 얼어붙어요 · 그 틈에 지나가거나 몰아서 쳐요', Z:'구덩이 위 비스듬한 현에 공중에서 손이 닿으면 매달려 주르륵 건너요 · 뛰면 언제든 놓고 더 높이 날 수 있어요', v:'소리굽쇠 나비가 바로 위에 오면 불협 음표를 떨어뜨려요 · 굽쇠가 떨리면 옆으로 비켜요. E현 화살 한 방이면 떨어져요', cb:'건반 다리는 밟고 0.5초 뒤 무너져요 · 멈추지 말고 끝까지 건너요', pd:'빛나는 질주 현판을 밟으면 2.2초 동안 아주 빨라져요 · 그대로 뛰면 넓은 구덩이도 훌쩍 넘어요', sh:'메아리 그림자가 1.5초 늦게 내 발자취를 그대로 따라와요 · 멈추지 말고 10초 버티거나, A현 공명으로 흩어 버려요', hb:'통통 북공은 제자리에서 높이 튀며 오가요 · 높이 떴을 때 밑으로 빠져나가거나, A현 공명으로 멈춰 세워요', U:'구덩이 위 울림 방울에 공중에서 닿으면 톡 터지며 튀어 올라요 · 그다음 한 번 더 뛸 수 있어요, 방울은 3초 뒤 다시 생겨요', B:'박자 발판은 1.4초마다 파랑·주황이 번갈아 나타나요 · 깜빡이면 곧 사라져요, 다음 발판으로 건너뛰어요', m:'음표 두더지는 땅속에 숨어 있다가 가까이 가면 고개를 내밀고 음표를 던져요 · 고개를 내밀었을 때 치거나, A현 공명으로 끌어내요', H:'구덩이 위 금빛 하프 줄을 밟으면 퉁 하고 높이 튕겨요 · 공중에서 한 번 더 뛸 수 있어요', u:'울림 해파리는 몸이 빛나면 둥근 음파를 내뿜어요 · 고리 밖으로 물러서거나 A현 공명으로 톡 터뜨려요', O:'떠 있는 음표 고리 5개를 3초 안에 모두 지나면 울림 조각 보너스를 받아요 · 첫 고리를 지나면 시계가 돌아요', p:'부리 찌르레기는 부리가 번쩍이면 곧게 내리꽂혀요 · 옆으로 비키면 땅에 꽂혀 잠깐 못 움직여요, 그때 쳐요', Q:'반짝이는 고리가 보이면 그 근처에서 A현 공명을 켜 보세요 · 숨은 울림 상자가 드러나요', q:'가시 고슴도치는 앞을 가시 방패로 막아요 · 머리 위로 뛰어넘어 등 뒤를 치거나, A현 공명으로 가시를 풀어요', M:'메트로놈 진자가 박자에 맞춰 흔들려요 · 진자가 멀어질 때 지나가거나, A현 공명으로 잠깐 멈춰요', r:'현 거미는 실에 매달려 있다가 바로 밑을 지나가면 툭 떨어져요 · 눈이 하얘지면 비켜요, G현이나 E현 화살로 끊어요', V:'금빛 오르간 관이 숨을 내쉬면 바람 기둥이 생겨요 · 위에 서면 높이 떠올라요 (2초 불고 1초 쉬어요)', k:'북 두꺼비가 배를 부풀리면 땅울림이 와요 · 뛰어서 넘거나 A현 공명으로 뒤집어요', J:'보라 공명 꽃을 밟으면 높이 튀어 올라요 · 공중에서 한 번 더 뛸 수 있어요', g:'G 글자가 새겨진 발판은 G현(활)을 켜면 3초 동안 밟을 수 있어요', d:'D 발판은 뛰면(D현) 잠깐 단단해져요', a:'A 발판은 A현 공명을 켜면 깨어나요', e:'E 발판은 E현 화살을 쏘면 깨어나요', C:'초록 수정은 A현 공명으로 깨요 · 가까이 가서 켜요', S:'푸른 과녁을 E현 화살로 맞히면 룬 문이 열려요', fall:'떨어지면 체력 1을 잃고 마지막으로 밟은 땅으로 돌아와요'};
 function tip(k){ if(save.seenTip[k] || toastBusy()) return false; save.seenTip[k] = 1; persist(); toast(TIP_TXT[k], true); return true; }
 function toastBusy(){ return $('toast').classList.contains('on') && $('toast').classList.contains('big'); }
 function tipCheck(){
@@ -1720,7 +1730,8 @@ const UPS = [{k:'hp', n:'음표 체력', d:'최대 체력 +1', cost:[60, 140, 26
   {k:'echo', n:'긴 메아리', d:'메아리 발판이 1초 더 오래 단단해요', cost:[200], skill:true},
   {k:'pierce', n:'꿰뚫는 화살', d:'E현 화살이 적 하나를 뚫고 지나가요', cost:[240], skill:true},
   {k:'mend', n:'회복의 선율', d:'적을 8마리 물리칠 때마다 체력 +1 (꽉 차 있으면 울림 조각 +5)', cost:[260], skill:true},
-  {k:'ward', n:'쉼표 방패', d:'12초마다 한 번, 맞을 피해를 쉼표 막이 대신 막아 줘요 (가시·떨어짐은 빼고)', cost:[280], skill:true}];
+  {k:'ward', n:'쉼표 방패', d:'12초마다 한 번, 맞을 피해를 쉼표 막이 대신 막아 줘요 (가시·떨어짐은 빼고)', cost:[280], skill:true},
+  {k:'glide', n:'늘임표 활공', d:'공중에서 D현(뛰기)을 누르고 있으면 늘임표처럼 천천히 내려와요', cost:[300], skill:true}];
 function renderTune(){
   $('tuneShard').textContent = save.shards.toLocaleString();
   const box = $('tuneList'); box.innerHTML = '';
@@ -1728,7 +1739,7 @@ function renderTune(){
     if(u.skill && u === UPS.find(q => q.skill)){ const h = document.createElement('div'); h.className = 'tune-sec'; h.textContent = '현 기술 · 한 번 배우면 계속 써요'; box.appendChild(h); }
     const d = document.createElement('div'); d.className = 'shop' + (u.skill ? ' skill' : '') + (u.skill && max ? ' learned' : '');
     d.innerHTML = `<div class="tx"><b>${u.n}</b><span>${u.d}</span>${u.skill ? '' : `<div class="pips">${[0, 1, 2].map(i => `<i class="${i < lv ? 'on' : ''}"></i>`).join('')}</div>`}</div><button class="buy" ${max || save.shards < cost ? 'disabled' : ''}>${max ? (u.skill ? '배웠어요' : '최대') : `<span class="note"></span>${cost}`}</button>`;
-    d.querySelector('.buy').onclick = () => { if(max || save.shards < cost) return; save.shards -= cost; save.up[u.k] = (save.up[u.k] || 0) + 1; persist(); sfx('relic'); if(UPS.filter(q => !q.skill).every(q => save.up[q.k] >= 3)) grant('upAll'); if(UPS.filter(q => q.skill && save.up[q.k] >= 1).length >= 3) grant('skills3'); if(UPS.filter(q => q.skill && save.up[q.k] >= 1).length >= 4) grant('skills4'); if(UPS.filter(q => q.skill).every(q => save.up[q.k] >= 1)) grant('skills5'); renderTune(); };
+    d.querySelector('.buy').onclick = () => { if(max || save.shards < cost) return; save.shards -= cost; save.up[u.k] = (save.up[u.k] || 0) + 1; persist(); sfx('relic'); if(UPS.filter(q => !q.skill).every(q => save.up[q.k] >= 3)) grant('upAll'); if(UPS.filter(q => q.skill && save.up[q.k] >= 1).length >= 3) grant('skills3'); if(UPS.filter(q => q.skill && save.up[q.k] >= 1).length >= 4) grant('skills4'); if(UPS.filter(q => q.skill && save.up[q.k] >= 1).length >= 5) grant('skills5'); if(UPS.filter(q => q.skill).every(q => save.up[q.k] >= 1)) grant('skills6'); renderTune(); };
     box.appendChild(d); }
 }
 function renderRecords(){

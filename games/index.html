@@ -448,6 +448,8 @@ h3{font-size:17px;margin:30px 4px 12px}
       {g:'string-echo', t:'활 발판으로 구덩이 1번 건너기', m:st('stringecho.v1', 'liftRides'), n:1},
       {g:'one-stroke', t:'곧은 길 배지 1개 받기', m:st('onestroke.v1', 'straightRooms'), n:1},
       {g:'workshop', t:'잠긴 공구 상자 1번 열기', m:st('workshop.v1', 'lockOpen'), n:1},
+      {g:'starshard', t:'사냥 표식 난 적 3번 때리기', m:st('starshard.save.v1', 'marks'), n:3},
+      {g:'string-echo', t:'늘임표 활공으로 10초 떠 있기', m:st('stringecho.v1', 'glideT'), n:10},
       {g:'ink-garden', t:'컴퍼스 펜 끝으로 얼룩 30번 맞히기', m:st('inkgarden.v2', 'compassHits'), n:30},
       {g:'metronome', t:'좁은 판정으로 1곡 완주', m:st('metrorun.v1', 'tightPasses'), n:1},
       {g:'metronome', t:'울렁 흐름으로 1곡 완주', m:st('metrorun.v1', 'wavePasses'), n:1},
@@ -598,6 +600,8 @@ h3{font-size:17px;margin:30px 4px 12px}
       {g:'string-echo', t:'활 발판으로 구덩이 5번 건너기', m:st('stringecho.v1', 'liftRides'), n:5},
       {g:'one-stroke', t:'곧은 길 배지 6개 모으기', m:st('onestroke.v1', 'straightRooms'), n:6},
       {g:'workshop', t:'잠긴 공구 상자 3번 열기', m:st('workshop.v1', 'lockOpen'), n:3},
+      {g:'starshard', t:'표식 일격으로 적 8마리 쓰러뜨리기', m:st('starshard.save.v1', 'markKills'), n:8},
+      {g:'string-echo', t:'한 번의 활공으로 10칸 넘게 2번 날기', m:st('stringecho.v1', 'glideLong'), n:2},
       {g:'one-stroke', t:'이번 주 대청소 큰 방 정리하기', m:st('onestroke.v1', 'weeklyRooms'), n:1},
       {g:'ink-garden', t:'컴퍼스 펜 끝으로 얼룩 200번 맞히기', m:st('inkgarden.v2', 'compassHits'), n:200},
       {g:'metronome', t:'좁은 판정으로 3곡 완주', m:st('metrorun.v1', 'tightPasses'), n:3},
@@ -763,6 +767,8 @@ h3{font-size:17px;margin:30px 4px 12px}
   (function(){
     const box = document.getElementById('news'); if(!box) return;
     const NEWS = [
+      {id:268, g:'starshard', ic:'🎯', t:'새 축복: 사냥 표식', d:'6초마다 가장 가까운 적에게 금빛 표식이 붙어요. 표식 난 적을 때리면 피해가 1.8배예요'},
+      {id:268, g:'string-echo', ic:'𝄐', t:'여섯째 현 기술: 늘임표 활공', d:'조율대에서 배우면 공중에서 뛰기를 누르고 있는 동안 천천히 내려와요. 넓은 구덩이도 멀리 건너요'},
       {id:267, g:'one-stroke', ic:'↱', t:'곧은 길 배지', d:'오른쪽 위에 꺾인 횟수가 보여요. 정답 길만큼만 꺾어 정리하면 배지, 더 적게 꺾으면 지름길 발견이에요'},
       {id:267, g:'workshop', ic:'🔒', t:'잠긴 공구 상자', d:'손대면 자물쇠가 깨어나요. 이 층 적 5마리를 쓰러뜨리면 열리고 반짝이는 장비와 동전이 나와요'},
       {id:266, g:'ink-garden', ic:'🎈', t:'새 적: 먹물 풍선', d:'정원 2~4에 둥실 떠다니는 풍선이 나와요. 터지면 먹물 방울 8개가 사방으로 튀니 멀리서 터뜨려요'},
