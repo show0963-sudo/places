@@ -488,6 +488,8 @@ h3{font-size:17px;margin:30px 4px 12px}
       {g:'ink-garden', t:'압지로 먹물 탄 10발 빨아들이기', m:st('inkgarden.v2', 'blotShots'), n:10},
       {g:'metronome', t:'번쩍 조명으로 1곡 완주하기', m:st('metrorun.v1', 'strobePasses'), n:1},
       {g:'workshop', t:'노란 줄자로 이어 때리기 4번', m:st('workshop.v1', 'tapeHits'), n:4},
+      {g:'starshard', t:'달아나는 동전 도둑 해골 1번 붙잡기', m:st('starshard.save.v1', 'thiefCatch'), n:1},
+      {g:'string-echo', t:'포르테 기호로 세진 공격 3번', m:st('stringecho.v1', 'forteHits'), n:3},
       {g:'ink-garden', t:'컴퍼스 펜 끝으로 얼룩 30번 맞히기', m:st('inkgarden.v2', 'compassHits'), n:30},
       {g:'metronome', t:'좁은 판정으로 1곡 완주', m:st('metrorun.v1', 'tightPasses'), n:1},
       {g:'metronome', t:'울렁 흐름으로 1곡 완주', m:st('metrorun.v1', 'wavePasses'), n:1},
@@ -680,6 +682,8 @@ h3{font-size:17px;margin:30px 4px 12px}
       {g:'metronome', t:'번쩍 조명으로 4곡 완주하기', m:st('metrorun.v1', 'strobePasses'), n:4},
       {g:'workshop', t:'노란 줄자로 이어 때리기 20번', m:st('workshop.v1', 'tapeHits'), n:20},
       {g:'one-stroke', t:'도전 청소 자국 하나 열기', m:st('onestroke.v1', 'reqTrails'), n:1},
+      {g:'starshard', t:'동전 도둑 해골 6마리 쓰러뜨리기', m:st('starshard.save.v1', 'thieves'), n:6},
+      {g:'string-echo', t:'포르테 기호로 세진 공격 15번', m:st('stringecho.v1', 'forteHits'), n:15},
       {g:'one-stroke', t:'이번 주 대청소 큰 방 정리하기', m:st('onestroke.v1', 'weeklyRooms'), n:1},
       {g:'ink-garden', t:'컴퍼스 펜 끝으로 얼룩 200번 맞히기', m:st('inkgarden.v2', 'compassHits'), n:200},
       {g:'metronome', t:'좁은 판정으로 3곡 완주', m:st('metrorun.v1', 'tightPasses'), n:3},
@@ -845,6 +849,8 @@ h3{font-size:17px;margin:30px 4px 12px}
   (function(){
     const box = document.getElementById('news'); if(!box) return;
     const NEWS = [
+      {id:307, g:'string-echo', ic:'𝆑', t:'새 장치: 포르테 기호', d:'적이 몰린 곳 앞 주황 ff에 닿으면 8초 동안 다음 공격 세 번이 1씩 더 아파요'},
+      {id:306, g:'starshard', ic:'🪙', t:'새 적: 동전 도둑 해골', d:'붙어서 동전 15개를 훔쳐 달아나요. 9초 안에 붙잡으면 두 배로 되찾아요'},
       {id:305, g:'one-stroke', ic:'✏️', t:'도전 청소 자국 2가지', d:'곧은 길 10방이면 반듯한 연필선, 완벽 정리 3방이면 왕관 금박 자국이 열려요'},
       {id:304, g:'workshop', ic:'📏', t:'19번째 부적: 노란 줄자', d:'같은 적을 이어서 때릴수록 한 번에 +15%씩, 최대 +60%까지 세져요'},
       {id:303, g:'metronome', ic:'✺', t:'도전 옵션: 번쩍 조명', d:'조명이 번쩍일 때만 음표가 보여요. 판정선 바로 앞은 늘 보여요 · 동전 +25%'},
