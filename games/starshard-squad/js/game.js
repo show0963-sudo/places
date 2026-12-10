@@ -549,7 +549,7 @@ function addFoeProps(ch, d){
   return o;
 }
 const THIEF_STEAL = 15, THIEF_T = 9, THIEF_BACK = 2; // 동전 도둑: 15개 훔쳐 9초 달아나요, 잡으면 두 배
-const FOE_INTRO = { warper: '🌀 순간이동 해골: 거리를 두고 돌다 내 등 뒤에 보라 원을 그려요. 0.8초 뒤 그 자리로 순간이동해 내리치니 원 밖으로 비켜요. 원을 그리는 동안 쓰러뜨리면 주문이 끊겨요', pylon: '⚡ 번개 기둥 해골: 노란 원을 그리고 번개 기둥을 세운 뒤, 기둥과 자기 사이에 번개 줄을 이은 채 내 둘레를 돌아요. 줄에 닿으면 찌릿! 구르기로 넘거나, 해골을 쓰러뜨려 전원을 끊어요', splitter: '🦴 쪼개지는 뼈 해골: 쓰러뜨리면 보라빛으로 갈라져 작은 뼈 조각 해골 둘이 튀어나와요. 4초 안에 둘 다 쓰러뜨리면 깔끔!', thief: '🪙 동전 도둑 해골: 재빨리 다가와 동전을 훔쳐 달아나요. 금빛 반짝이를 흘리며 도망칠 때 9초 안에 쓰러뜨리면 훔친 동전을 두 배로 되찾아요', frost: '❄️ 서리 고리 해골: 멀찍이 돌다 하늘색 원을 그리고 둥글게 퍼지는 서리 고리를 쏴요. 고리에 맞으면 잠깐 느려져요. 고리가 닿는 순간 구르면 뚫고 지나가요', raiser: '💀 뼈 일으키는 해골: 멀찍이 돌며 하늘색 원을 그리고 꼬마 해골 둘을 불러내요. 부른 해골을 쓰러뜨리면 불려 나온 해골도 함께 무너져요', miner: '💣 지뢰 해골: 멀찍이 돌며 발밑에 뼈 지뢰를 깔아요. 지뢰를 밟으면 빨간 원이 생기니 0.5초 안에 빠져나가요. 해골을 먼저 쓰러뜨리면 지뢰가 더 늘지 않아요', boomer: '🪃 부메랑 해골: 파란 띠를 따라 부메랑을 던져요. 부메랑은 갔다가 해골에게 되돌아오니 두 번 피해요. 별빛 거울로 되돌리면 던진 해골이 맞아요', drummer: '🥁 북 치는 해골: 뒤에 숨어 빨간 원을 그리며 북을 쳐요. 원 안 해골들이 3.5초 동안 빨라지고 공격도 잦아져요. 북을 치기 전에 먼저 쓰러뜨려요', webber: '🕸️ 거미줄 해골: 보라 원이 내 발밑에 깔리면 그물이 떨어져요. 원 밖으로 비키면 피하고, 걸리면 끈적한 거미줄 위에서 발이 느려져요. 거미줄 위에서 구르면 찢어져요', charger: '🐂 돌진 뿔 해골: 주황 띠가 길게 깔리면 그 줄을 따라 힘껏 돌진해요. 옆으로 비키거나 구르면 피하고, 바위나 벽 앞으로 유인하면 쿵 부딪혀 오래 어지러워해요', seer: '☄️ 별똥 점성 해골: 지팡이를 들면 별똥 네 개가 차례로 내가 있던 자리에 떨어져요. 노란 원이 보이면 멈추지 말고 계속 움직여요. 주문 중에 쓰러뜨리면 끊겨요', hooker: '🪝 갈고리 해골: 청록 띠가 보이면 갈고리를 던져 끌어당겨요. 띠 밖으로 비키거나 구르면 피해요. 던진 뒤엔 잠깐 빈틈이 생겨요', spinner: '🌀 팽이 도끼 해골: 분홍 원이 보이면 도끼를 휘두르며 빙글빙글 쫓아와요. 멀리 피했다가, 돌다 지쳐 어지러울 때 때려요', digger: '⛏️ 굴착 해골: 땅속으로 파고들어 발밑에서 솟구쳐요. 흙이 들썩이는 갈색 원이 보이면 비켜요. 솟아오른 뒤가 기회예요', bomber: '💣 폭탄 해골: 가까이 오면 심지에 불을 붙여요. 붉은 원 밖으로 굴러요. 무리 속에서 쓰러뜨리면 동료를 날려요', priest: '🏮 등불 사제 해골: 주변 해골을 고치고 초록 보호막을 씌워요. 먼저 쓰러뜨려요' };
+const FOE_INTRO = { jailer: '⛓️ 감옥 해골: 주황 원을 그리고 내 둘레에 4초 동안 창살 감옥을 세워요. 창살에 부딪히면 아프고 튕겨 나와요. 구르기로 빠져나가거나, 해골을 쓰러뜨리면 창살이 무너져요', warper: '🌀 순간이동 해골: 거리를 두고 돌다 내 등 뒤에 보라 원을 그려요. 0.8초 뒤 그 자리로 순간이동해 내리치니 원 밖으로 비켜요. 원을 그리는 동안 쓰러뜨리면 주문이 끊겨요', pylon: '⚡ 번개 기둥 해골: 노란 원을 그리고 번개 기둥을 세운 뒤, 기둥과 자기 사이에 번개 줄을 이은 채 내 둘레를 돌아요. 줄에 닿으면 찌릿! 구르기로 넘거나, 해골을 쓰러뜨려 전원을 끊어요', splitter: '🦴 쪼개지는 뼈 해골: 쓰러뜨리면 보라빛으로 갈라져 작은 뼈 조각 해골 둘이 튀어나와요. 4초 안에 둘 다 쓰러뜨리면 깔끔!', thief: '🪙 동전 도둑 해골: 재빨리 다가와 동전을 훔쳐 달아나요. 금빛 반짝이를 흘리며 도망칠 때 9초 안에 쓰러뜨리면 훔친 동전을 두 배로 되찾아요', frost: '❄️ 서리 고리 해골: 멀찍이 돌다 하늘색 원을 그리고 둥글게 퍼지는 서리 고리를 쏴요. 고리에 맞으면 잠깐 느려져요. 고리가 닿는 순간 구르면 뚫고 지나가요', raiser: '💀 뼈 일으키는 해골: 멀찍이 돌며 하늘색 원을 그리고 꼬마 해골 둘을 불러내요. 부른 해골을 쓰러뜨리면 불려 나온 해골도 함께 무너져요', miner: '💣 지뢰 해골: 멀찍이 돌며 발밑에 뼈 지뢰를 깔아요. 지뢰를 밟으면 빨간 원이 생기니 0.5초 안에 빠져나가요. 해골을 먼저 쓰러뜨리면 지뢰가 더 늘지 않아요', boomer: '🪃 부메랑 해골: 파란 띠를 따라 부메랑을 던져요. 부메랑은 갔다가 해골에게 되돌아오니 두 번 피해요. 별빛 거울로 되돌리면 던진 해골이 맞아요', drummer: '🥁 북 치는 해골: 뒤에 숨어 빨간 원을 그리며 북을 쳐요. 원 안 해골들이 3.5초 동안 빨라지고 공격도 잦아져요. 북을 치기 전에 먼저 쓰러뜨려요', webber: '🕸️ 거미줄 해골: 보라 원이 내 발밑에 깔리면 그물이 떨어져요. 원 밖으로 비키면 피하고, 걸리면 끈적한 거미줄 위에서 발이 느려져요. 거미줄 위에서 구르면 찢어져요', charger: '🐂 돌진 뿔 해골: 주황 띠가 길게 깔리면 그 줄을 따라 힘껏 돌진해요. 옆으로 비키거나 구르면 피하고, 바위나 벽 앞으로 유인하면 쿵 부딪혀 오래 어지러워해요', seer: '☄️ 별똥 점성 해골: 지팡이를 들면 별똥 네 개가 차례로 내가 있던 자리에 떨어져요. 노란 원이 보이면 멈추지 말고 계속 움직여요. 주문 중에 쓰러뜨리면 끊겨요', hooker: '🪝 갈고리 해골: 청록 띠가 보이면 갈고리를 던져 끌어당겨요. 띠 밖으로 비키거나 구르면 피해요. 던진 뒤엔 잠깐 빈틈이 생겨요', spinner: '🌀 팽이 도끼 해골: 분홍 원이 보이면 도끼를 휘두르며 빙글빙글 쫓아와요. 멀리 피했다가, 돌다 지쳐 어지러울 때 때려요', digger: '⛏️ 굴착 해골: 땅속으로 파고들어 발밑에서 솟구쳐요. 흙이 들썩이는 갈색 원이 보이면 비켜요. 솟아오른 뒤가 기회예요', bomber: '💣 폭탄 해골: 가까이 오면 심지에 불을 붙여요. 붉은 원 밖으로 굴러요. 무리 속에서 쓰러뜨리면 동료를 날려요', priest: '🏮 등불 사제 해골: 주변 해골을 고치고 초록 보호막을 씌워요. 먼저 쓰러뜨려요' };
 const CHARGE_LEN = 12, CHARGE_SPD = 17;
 function firstMeet(type){ if(!FOE_INTRO[type]) return; save.seenFoe = save.seenFoe || {}; if(save.seenFoe[type]) return; save.seenFoe[type] = 1; persist(); later(1.2, () => toast(FOE_INTRO[type])); }
 // 갈고리: 띠 안에 있으면 끌려와 맞아요. 띠 밖이나 구르는 중이면 피해요. 던진 뒤엔 1.2초 빈틈
@@ -581,6 +581,16 @@ function mineTexture(){ if(mineTex) return mineTex; const c = document.createEle
 // 뼈 일으키기: 양옆에 꼬마 해골 둘(체력 60%)을 불러요. 부른 해골이 쓰러지면 불려 나온 해골도 함께 무너져요
 const RAISE_MAX = 3, RAISE_N = 2;
 const FROST_R = 10, FROST_T = 1.5, FROST_SLOW = 1.4;
+const CAGE_R = 5.5, CAGE_T = 4, CAGE_HIT_CD = 0.6; // 감옥 해골: 내 둘레 반지름 5.5 창살 4초
+function buildCage(e){
+  if(e.dead || roomCleared || !G.run) return; e.caged = true; const x = P.x, z = P.z;
+  const ring = new THREE.Mesh(new THREE.TorusGeometry(CAGE_R, 0.07, 6, 48).rotateX(Math.PI / 2), new THREE.MeshBasicMaterial({ color: 0xFF8A3D, fog: false })); ring.position.set(x, 1.5, z); E.scene.add(ring);
+  const postGeo = new THREE.CylinderGeometry(0.07, 0.07, 1.6, 6), postMat = new THREE.MeshBasicMaterial({ color: 0xC9A27A, fog: false });
+  for(let i = 0; i < 16; i++){ const a = i / 16 * TAU, p = new THREE.Mesh(postGeo, postMat); p.position.set(Math.sin(a) * CAGE_R, -0.7, Math.cos(a) * CAGE_R); ring.add(p); }
+  hazards.push({ x, z, r: CAGE_R, t: CAGE_T, max: CAGE_T, dps: 0, kind: 'cage', team: 'e', mesh: ring, owner: e, dmg: e.dmg, hitCd: 0, out: false });
+  FX.shock(x, z, CAGE_R, 0xFF8A3D, { dur: 0.4 }); sfx.boom(); shake(0.15); floaters.add(x, 3, z, '철컹!', 'info');
+}
+function cageUp(e){ return hazards.some(h => h.kind === 'cage' && h.owner === e && h.t > 0 && !h.out); }
 const WARP_R = 2.2, WARP_BEHIND = 2.0, WARP_K = 1.2; // 순간이동 해골: 내 등 뒤 2칸에 반지름 2.2 보라 원, 피해 ×1.2
 function warpStrike(e){
   const ox = e.x, oz = e.z, x = e.wtx, z = e.wtz; parts.emit(ox, 1.4, oz, { n: 22, color: [0xB06BFF, 0xFFFFFF], speed: 5, up: 3, life: 0.6 });
@@ -751,6 +761,11 @@ function updateEnemies(dt){
           else { mvx = Math.sin(toP); mvz = Math.cos(toP); e.face = lerpAngle(e.face, toP, 1 - Math.pow(0.001, dt)); want = 'Running_A'; wantSpeed = 1.1;
             if(e.cd <= 0 && dp < d.reach + e.r && seen && G.run.coins > 0){ const amt = Math.min(G.run.coins, THIEF_STEAL + (e.elite ? 10 : 0)); G.run.coins -= amt; e.loot = amt; e.fleeT = THIEF_T; e.stole = true; e.cd = d.cd;
               floaters.add(P.x, 3.2, P.z, '동전 -' + amt, 'crit'); sfx.coin(); parts.emit(P.x, 1.4, P.z, { n: 10, color: [0xFFD23F, 0xFFF3B0], speed: 4, up: 3, life: 0.5 }); statAdd('thiefSteals'); } }
+        } else if(d.jail){ // 감옥 해골: 거리를 두고 돌다 주황 원으로 예고하고 내 둘레에 창살 감옥을 세워요
+          const has = hazards.some(h => h.kind === 'cage' && h.owner === e && h.t > 0), ideal = 7, dir = dp > ideal + 1.5 ? 1 : dp < ideal - 2 ? -1 : 0, side = toP + Math.PI / 2 * e.strafe;
+          mvx = Math.sin(toP) * dir + Math.sin(side) * 0.5; mvz = Math.cos(toP) * dir + Math.cos(side) * 0.5; if(Math.random() < dt * 0.3) e.strafe *= -1;
+          e.face = lerpAngle(e.face, toP, 1 - Math.pow(0.001, dt)); want = 'Running_C'; wantSpeed = 0.75;
+          if(e.cd <= 0 && !has && dp < d.reach){ e.state = 'wind'; e.t = d.wind * (e.elite ? 0.85 : 1); e.tg = tele.circle(P.x, P.z, CAGE_R, e.t, { color: 0xFF8A3D, follow: P }); flash(e.ch, 0xFF8A3D, 0.6); e.ch.flashT = e.t; sfx.warn(); play(e.ch, 'Taunt', { loop: false, restart: true, speed: 1 }); }
         } else if(d.warp){ // 순간이동 해골: 거리를 두고 돌다 내 등 뒤에 보라 원을 그리고 그 자리로 순간이동해 내리쳐요
           const ideal = 8, dir = dp > ideal + 1.5 ? 1 : dp < ideal - 2 ? -1 : 0, side = toP + Math.PI / 2 * e.strafe;
           mvx = Math.sin(toP) * dir + Math.sin(side) * 0.5; mvz = Math.cos(toP) * dir + Math.cos(side) * 0.5; if(Math.random() < dt * 0.3) e.strafe *= -1;
@@ -827,6 +842,7 @@ function updateEnemies(dt){
           if(d.raise){ e.tg = null; raiseBones(e); break; }
           if(d.pylon){ e.tg = null; plantPylon(e); break; }
           if(d.warp){ e.tg = null; warpStrike(e); break; }
+          if(d.jail){ e.tg = null; buildCage(e); break; }
           if(d.frost){ e.tg = null; frostRing(e); if(e.elite) later(0.5, () => frostRing(e)); break; }
           if(d.boom){ e.tg = null; e.boomOut = true; e.thrown = true; shoot(e.x, e.z, e.aim, { team: 'e', speed: BOOM_SPD, dmg: e.dmg, r: 0.55, kind: 'dagger', life: 4, boom: true, owner: e, age: 0 }); sfx.warn(); break; }
           if(d.drum){ e.tg = null; e.drummed = true; let n = 0; for(const o of enemies){ if(o === e || o.dead || o.boss || Math.hypot(o.x - e.x, o.z - e.z) > DRUM_R) continue; o.drumT = DRUM_T; n++; parts.emit(o.x, 1.4, o.z, { n: 6, color: [0xFF5A5F, 0xFFD0C8], speed: 2.5, up: 3, life: 0.5 }); }
@@ -992,6 +1008,7 @@ function killEnemy(e){
     for(let i = 0; i < SPLIT_N; i++){ const a = e.face + Math.PI / 2 + i * Math.PI, x = e.x + Math.sin(a) * 1.4, z = e.z + Math.cos(a) * 1.4; const o = spawnEnemy('minion', x, z); o.splitKid = true; o.splitGrp = grp; grp.n++; o.hp = o.maxHp = o.maxHp * SPLIT_HP; parts.emit(x, 0.8, z, { n: 10, color: [0xC77DFF, 0xFFFFFF], speed: 4, up: 3, life: 0.5 }); }
     FX.shock(e.x, e.z, 2, 0xC77DFF, { dur: 0.35 }); floaters.add(e.x, 2.8, e.z, '쩍!', 'info'); }
   if(e.splitKid && e.splitGrp){ const g = e.splitGrp; g.n--; if(g.n <= 0 && G.run.time - g.t0 <= SPLIT_FAST){ statAdd('splitFast'); if((save.stats.splitFast || 0) >= 5) unlock('splitFast5'); floaters.add(e.x, 3, e.z, '깔끔!', 'crit'); } }
+  if(e.def.jail){ statAdd('jailers'); if((save.stats.jailers || 0) >= 10) unlock('jailer10'); if(cageUp(e)){ statAdd('cageBreak'); if((save.stats.cageBreak || 0) >= 5) unlock('cageBreak5'); floaters.add(e.x, 3.2, e.z, '창살 와르르!', 'crit'); } for(const h of hazards) if(h.kind === 'cage' && h.owner === e) h.t = Math.min(h.t, 0.01); }
   if(e.def.warp){ statAdd('warpers'); if((save.stats.warpers || 0) >= 10) unlock('warper10'); if(e.state === 'wind'){ statAdd('warpCut'); if((save.stats.warpCut || 0) >= 5) unlock('warpCut5'); floaters.add(e.x, 3.2, e.z, '주문 끊김!', 'crit'); } }
   if(e.def.pylon){ statAdd('pylons'); if((save.stats.pylons || 0) >= 10) unlock('pylon10'); if(pylonBeamOn(e)){ statAdd('zapCut'); if((save.stats.zapCut || 0) >= 5) unlock('zapCut5'); floaters.add(e.x, 3.2, e.z, '전원 차단!', 'crit'); } for(const h of hazards) if(h.kind === 'pylon' && h.owner === e) h.t = Math.min(h.t, 0.01); }
   if(e.def.frost){ statAdd('frosts'); if(!e.frosted){ statAdd('frostQuick'); if((save.stats.frostQuick || 0) >= 5) unlock('frostQuick5'); } }
@@ -1283,6 +1300,13 @@ function updateHazards(dt){
       const d = Math.hypot(P.x - h.x, P.z - h.z);
       if(!h.hitDone && Math.abs(d - r * 0.93) < 0.75 && P.iframe <= 0){ h.hitDone = true; hurtPlayer(h.dmg, h); if(h.frost){ P.webT = Math.max(P.webT || 0, FROST_SLOW); floaters.add(P.x, 3, P.z, '꽁꽁!', 'info'); parts.emit(P.x, 1, P.z, { n: 12, color: [0x9CE6FF, 0xFFFFFF], speed: 3, up: 2, life: 0.6 }); } }
       else if(h.frost && !h.hitDone && Math.abs(d - r * 0.93) < 0.75 && P.state === 'dodge'){ h.hitDone = true; statAdd('frostDodge'); if((save.stats.frostDodge || 0) >= 10) unlock('frost10'); floaters.add(P.x, 3, P.z, '고리 뚫기!', 'crit'); }
+    } else if(h.kind === 'cage'){
+      const o = h.owner; h.hitCd -= dt; if(!o || o.dead){ h.t = 0; }
+      else if(!h.out && !P.dead){ h.mesh.material.color.setHex(h.t < 1 && Math.sin(performance.now() / 70) > 0 ? 0xFFFFFF : 0xFF8A3D);
+        const dx = P.x - h.x, dz = P.z - h.z, d = Math.hypot(dx, dz) || 1;
+        if(d > CAGE_R - P.r * 0.4){
+          if(P.state === 'dodge' || P.iframe > 0 && P.state === 'dodge'){ h.out = true; statAdd('cageSlip'); if((save.stats.cageSlip || 0) >= 10) unlock('cageSlip10'); floaters.add(P.x, 3, P.z, '탈옥!', 'crit'); parts.emit(P.x, 1, P.z, { n: 10, color: [0xFF8A3D, 0xFFFFFF], speed: 4, up: 2, life: 0.4 }); }
+          else { const k = (CAGE_R - P.r * 0.4 - 0.3) / d; P.x = h.x + dx * k; P.z = h.z + dz * k; if(h.hitCd <= 0 && P.iframe <= 0){ h.hitCd = CAGE_HIT_CD; hurtPlayer(Math.round(h.dmg * 0.8), { x: P.x + dx / d, z: P.z + dz / d }); parts.emit(P.x, 1.2, P.z, { n: 8, color: [0xFF8A3D, 0xFFD2B0], speed: 4, up: 2, life: 0.35 }); } } } }
     } else if(h.kind === 'pylon'){
       const o = h.owner; h.hitCd -= dt; h.dodgeCd -= dt;
       if(!o || o.dead){ h.t = 0; }
