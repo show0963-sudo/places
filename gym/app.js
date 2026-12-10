@@ -200,7 +200,7 @@ function renderToday(){
       ${awayHtml()}
       ${loadTodayLine()}${rhrTodayLine()}
       ${done.length?`<p class="small" style="margin:0 0 10px;color:var(--ok)">${ico('check')} 오늘 ${done.length}번 운동했어요. 더 해도 좋아요.</p>`:''}
-      <ol class="plan">${plan.items.map((x,j) => { const e=EXK[x.k], r=rx(e), kg=suggestKg(e); return `<li><span class="pn">${j+1}</span><div class="grow"><b>${esc(e.n)}</b><small>${D.GROUPS[e.g]} · ${r.sets>1?`${r.sets}세트 × `:''}${r.lo?`${r.lo}~`:''}${r.target}${r.unit}${kg?` · ${kg}kg 추천${isDeload(x.k)||condToday()===1?' (가볍게)':''}`:''}${x.fin?' · 마무리':''}${r.pg?` · <span class="pg-tag">프로그램 ${r.pg}주차</span>`:''}</small>${amDueToday(x.k)?`<button class="pg-tag due" data-amnow="${x.k}">${amList(x.k).length?'다시 재 볼 때예요':'오늘 실력 재 보기'} ›</button>`:''}</div>
+      <ol class="plan">${(prHint.n=0,'')}${plan.items.map((x,j) => { const e=EXK[x.k], r=rx(e), kg=suggestKg(e); return `<li><span class="pn">${j+1}</span><div class="grow"><b>${esc(e.n)}</b><small>${D.GROUPS[e.g]} · ${r.sets>1?`${r.sets}세트 × `:''}${r.lo?`${r.lo}~`:''}${r.target}${r.unit}${kg?` · ${kg}kg 추천${isDeload(x.k)||condToday()===1?' (가볍게)':''}`:''}${x.fin?' · 마무리':''}${r.pg?` · <span class="pg-tag">프로그램 ${r.pg}주차</span>`:''}${prHint(e,kg,r)}</small>${amDueToday(x.k)?`<button class="pg-tag due" data-amnow="${x.k}">${amList(x.k).length?'다시 재 볼 때예요':'오늘 실력 재 보기'} ›</button>`:''}</div>
         <button class="btn sm ghost" data-swap="${x.i}" data-k="${x.k}" data-slot="${x.slot}" data-tip="같은 부위의 다른 동작으로 바꿔요." aria-label="${esc(e.n)} 다른 동작으로 바꾸기">${ico('swap')}</button><button class="btn sm ghost" data-move="${x.k}" aria-label="${esc(e.n)} 동작 보기">${ico('moves')}</button></li>`; }).join('')}${tsp.map(k => { const sp=SPK[k]; return `<li><span class="pn sp">${spIco(k)}</span><div class="grow"><b>${esc(sp.n)} 연습</b><small>${esc(sp.drills[0].n)} · 카메라 자세 분석</small></div><button class="btn sm ghost" data-qsp="${k}" aria-label="${esc(sp.n)} 보기">${ico('cam')}</button></li>`; }).join('')}</ol>
       <div class="row" style="margin-top:14px">${type||tsp.length?`<button class="btn primary" id="goBtn" data-tip="시범을 보며 카메라로 따라 하면 횟수를 세고, 세트가 끝나면 쉬는 시간 뒤 다음 세트로 저절로 넘어가요. 끝나면 기록도 저절로 저장돼요.">${ico('play')}오늘 운동하기</button>`:''}<button class="btn ${type||tsp.length?'':'primary'}" id="startBtn" data-tip="카메라 없이 세트마다 직접 체크하며 해요.">${ico('check')}직접 체크하며 하기</button>${type?`<button class="btn" id="warmBtn" data-tip="오늘 운동에 맞춘 3분 준비 운동을 따라 해요. 끝나면 바로 오늘 운동으로 이어져요.">${ico('flame')}준비 운동 3분</button>`:''}<button class="btn" id="emomBtn" data-tip="맨몸 동작 2~4개를 1분마다 바꿔 가며, 매 분 정한 횟수를 하고 남은 시간은 쉬어요. 시간 없는 날 짧고 굵게.">${ico('flame')}서킷 EMOM</button><button class="btn" data-go="plan">${ico('plan')}일정 바꾸기</button>${!type?`<button class="btn ghost" id="forceBtn" data-tip="쉬는 날이지만 운동하고 싶을 때 눌러요. 이번 주 순서의 다음 운동을 보여 줘요.">그래도 운동하기</button>`:''}</div>
     </div>
@@ -2809,6 +2809,15 @@ function prTlCardHtml(){
     <p class="small muted" style="margin:0 0 8px">모두 ${ev.length}번 · ${moves}개 동작 · ${head}</p>
     <div class="prt-bars">${months.map((m,i) => `<span class="${i===5?'now':''}"><i style="height:${Math.round(cnt[i]/mx*70)}%"></i><b>${cnt[i]||''}</b><small>${+m.slice(5)}월</small></span>`).join('')}</div>
     <div class="am-lrows" style="margin-top:10px">${last.map(x => `<button class="am-lrow" data-bc="${x.k}"><span class="prt-ic">🏆</span><span class="grow"><b>${esc(EXK[x.k].n)}</b><small>${fmtDay(x.d)} · ${x.w?'추정 1회 최대 ':''}${rnd(x.prev)} → <span class="am-up">${rnd(x.v)}${x.u}</span></small></span></button>`).join('')}</div></div>`;
+}
+/* 오늘 계획에서 신기록이 손에 닿는 동작 표시: 추천 무게로 몇 회면 지난 최고(추정 1RM/횟수)를 넘는지 */
+function prHint(e, kg, r){
+  if(!e || e.u==='min' || condToday()===1 || isDeload(e.k) || (prHint.n||0)>=2) return '';
+  const top=(r.target||0)+2, lo=r.lo||r.target||0;
+  if(e.w && kg>0){ const b=bestE1(e.k); if(!b) return ''; const need=Math.max(1, Math.floor(30*(b/kg-1)+1e-9)+1);
+    if(e1rm(kg,need)<=b) return ''; if(need<lo-1 || need>top) return ''; prHint.n=(prHint.n||0)+1; return `<br><span class="pr-hint">🏆 ${kg}kg × ${need}회면 신기록</span>`; }
+  if(!e.w){ const b=bestReps(e.k); if(!b) return ''; const need=b+1; if(need<lo || need>top+1) return ''; prHint.n=(prHint.n||0)+1; return `<br><span class="pr-hint">🏆 ${need}${e.u==='sec'?'초':'회'}면 신기록</span>`; }
+  return '';
 }
 function amLogCardHtml(){
   const all=LS.get('amrap',[]), by={}; all.forEach(x => { if(EXK[x.k]) (by[x.k]||(by[x.k]=[])).push(x); });
