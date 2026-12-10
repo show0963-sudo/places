@@ -1112,6 +1112,7 @@ function damageEnemy(e, amt, o = {}){
     if(bl('backstab') && !o.dot && !e.boss && e.face != null && Math.abs(angDiff(Math.atan2(p.x - e.x, p.z - e.z), e.face)) > BACK_A){ dmg *= 1 + BACK_K + 0.25 * (bl('backstab') - 1); o.backHit = true; statAdd('backHits'); if((save.stats.backHits || 0) >= 150) unlock('back150'); }
     if(bl('dawn') && !o.dot && G.run.roomT0 != null && G.run.time - G.run.roomT0 < DAWN_T){ dmg *= 1 + DAWN_K + 0.2 * (bl('dawn') - 1); o.dawnHit = true; statAdd('dawnHits'); if((save.stats.dawnHits || 0) >= 200) unlock('dawn200'); }
     if(bl('pristine') && !o.dot && p.hp >= p.maxHp){ dmg *= 1 + PRIS_K + 0.2 * (bl('pristine') - 1); o.prisHit = true; statAdd('pristineHits'); if((save.stats.pristineHits || 0) >= 200) unlock('pristine200'); }
+    if(bl('reserve') && !o.dot && !(p.skillCd > 0) && !(p.hushT > 0)){ dmg *= 1 + RES_K + 0.2 * (bl('reserve') - 1); o.resHit = true; statAdd('reserveHits'); if((save.stats.reserveHits || 0) >= 200) unlock('reserve200'); }
     if(bl('grudge') && !o.dot && p.grudge === e){ dmg *= 1 + GRUDGE_K + 0.25 * (bl('grudge') - 1); o.grudgeHit = true; statAdd('grudgeHits'); if((save.stats.grudgeHits || 0) >= 150) unlock('grudge150'); }
     if(bl('cutin') && !o.dot && !e.boss && e.state === 'wind'){ dmg *= 1 + CUTIN_K + 0.25 * (bl('cutin') - 1); o.cutHit = true; statAdd('cutinHits'); if((save.stats.cutinHits || 0) >= 200) unlock('cutin200'); }
     if(bl('surge') && !o.dot && p.surgeT > 0){ dmg *= 1 + SURGE_K + 0.2 * (bl('surge') - 1); o.surgeHit = true; statAdd('surgeHits'); if((save.stats.surgeHits || 0) >= 200) unlock('surge200'); }
@@ -1165,6 +1166,7 @@ function damageEnemy(e, amt, o = {}){
   if(e.hp <= 0 && o.dazeHit){ statAdd('dazeKills'); if((save.stats.dazeKills || 0) >= 60) unlock('dazeKill'); floaters.add(e.x, 3.4, e.z, '빈틈!', 'crit'); }
   if(e.hp <= 0 && o.dawnHit){ statAdd('dawnKills'); if((save.stats.dawnKills || 0) >= 60) unlock('dawnKill'); }
   if(e.hp <= 0 && o.prisHit){ statAdd('pristineKills'); if((save.stats.pristineKills || 0) >= 60) unlock('pristineKill'); }
+  if(e.hp <= 0 && o.resHit){ statAdd('reserveKills'); if((save.stats.reserveKills || 0) >= 60) unlock('reserveKill'); }
   if(e.hp <= 0 && o.grudgeHit){ statAdd('grudgeKills'); if((save.stats.grudgeKills || 0) >= 40) unlock('grudgeKill'); floaters.add(e.x, 3.4, e.z, '💢 앙갚음!', 'crit'); if(P.grudge === e) P.grudge = null; }
   if(e.hp <= 0 && o.cutHit){ statAdd('cutinKills'); if((save.stats.cutinKills || 0) >= 50) unlock('cutinKill'); floaters.add(e.x, 3.4, e.z, '✂️ 끊었다!', 'crit'); }
   if(e.hp <= 0 && o.surgeHit){ statAdd('surgeKills'); if((save.stats.surgeKills || 0) >= 60) unlock('surgeKill'); }
@@ -1185,6 +1187,7 @@ function damageEnemy(e, amt, o = {}){
 const DAZE_K = 0.35; // 빈틈 노리기: 기절한 적에게 피해 +35%(겹치면 +60%)
 const DAWN_K = 0.3, DAWN_T = 6; // 기선 제압: 방에 들어선 뒤 6초 동안 피해 +30%(겹치면 +50%)
 const PRIS_K = 0.25; // 흠집 없는 몸: 체력이 가득하면 피해 +25%(겹치면 +45%)
+const RES_K = 0.25; // 아껴 둔 힘: 기술이 준비된 동안 피해 +25%(겹치면 +45%)
 const GRUDGE_K = 0.4; // 앙갚음: 마지막으로 나를 다치게 한 적에게 피해 +40%(겹치면 +65%)
 const CUTIN_K = 0.35; // 주문 끊기: 예고(wind) 중인 비보스 적에게 피해 +35%(겹치면 +60%)
 const SURGE_T = 3, SURGE_K = 0.3; // 기술 여운: 영웅 기술 뒤 3초 동안 피해 +30%(겹치면 +50%)
