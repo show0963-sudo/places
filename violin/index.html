@@ -200,6 +200,7 @@ body.inking #inkBtn{background:var(--accent);color:var(--accent-ink);border-colo
 .brk{position:fixed;left:50%;bottom:calc(84px + env(safe-area-inset-bottom));transform:translateX(-50%);z-index:80;width:min(92vw,380px);padding:16px;border-radius:22px;background:var(--card,rgba(255,255,255,.92));backdrop-filter:blur(20px);-webkit-backdrop-filter:blur(20px);box-shadow:0 12px 40px rgba(0,0,0,.25);border:1px solid var(--line-1)}
 .brk-h{display:flex;justify-content:space-between;align-items:center}.brk-h b{font-size:16px}.brk-h span{font-variant-numeric:tabular-nums;font-weight:800;color:var(--accent-text,var(--accent))}
 .brk-s{margin-top:8px;font-size:14px;line-height:1.5}.brk-s small{display:block;color:var(--sub);font-size:12px}.brk-dots{display:flex;gap:5px;margin-top:8px}.brk-dots i{flex:1;height:4px;border-radius:99px;background:var(--line-1)}.brk-dots i.on{background:var(--accent)}
+.rf-card{margin:0 0 12px}.rf-q{margin:10px 0 4px;font-size:13px;font-weight:700;color:var(--txt-2,#555)}.rf-card .chips button.on{background:var(--accent);color:var(--accent-ink,#fff);font-weight:700}.rf-prev{padding:8px 12px;border-radius:12px;background:var(--bg-s2,rgba(127,127,127,.1));font-size:14px;margin:6px 0}.rf-bars{display:flex;gap:3px;align-items:flex-end;height:54px;margin:8px 0 2px}.rf-bars i{flex:1;border-radius:3px 3px 0 0;min-height:2px;background:rgba(127,127,127,.22)}.rf-days{display:flex;gap:3px;font-size:9px;color:var(--muted,#8e8e93)}.rf-days span{flex:1;text-align:center}
 .wg-card{margin:0 0 12px}.wg-row{display:flex;align-items:center;gap:12px;padding:10px 0;border-top:1px solid var(--line-1)}.wg-row:first-of-type{border-top:0}
 .wg-ic{width:30px;height:30px;border-radius:50%;display:grid;place-items:center;background:var(--bg-s2);font-size:13px;font-weight:800;flex:none;color:var(--sub)}.wg-row.ok .wg-ic{background:var(--ok);color:#fff}
 .wg-row .grow{flex:1;min-width:0}.card-head+.wg-row{border-top:0}.wg-row .name{font-size:14px;font-weight:600}.wg-row .goalbar{height:6px;margin-top:6px}.wg-row.ok .goalbar i{background:var(--ok)}.wg-row .meta{font-size:12px;color:var(--sub);margin-top:3px}
@@ -614,6 +615,7 @@ body:not(.inst-piano) .fx-piano{display:none}body:not(.inst-fret) .fx-fret{displ
     <div class="row flow-act"><button id="flowGo" class="primary">시작</button><button id="flowEnd" class="link" style="display:none">그만하기</button></div>
   </div>
   <div class="card wg-card" id="wgCard"></div>
+  <div class="card rf-card" id="rfCard" hidden></div>
   <div class="chl-grid">
     <div class="card chl" id="chlCard"><div class="card-head"><h2>이번 주 도전곡</h2><span class="hint dday" id="chlD"></span></div><div id="chlBody" class="hint">불러오는 중…</div></div>
     <div class="card chl" id="rlyCard"><div class="card-head"><h2>이번 주 릴레이 합주</h2><span class="hint" id="rlyD"></span></div><div id="rlyBody" class="hint">불러오는 중…</div></div>
@@ -3040,6 +3042,41 @@ $('#dynBtn').onclick=async()=>{if(DYN.on){dynStop();return}if(curInst().drum){to
 window.__dyn=DYN;
 dynShow();
 
+/* ---------- 오늘 연습 돌아보기: 집중·기분·잘 된 것·다음 다짐(한 번 누르기), 다음 날 홈에 다짐 보여 주기 ---------- */
+const RF_F=[['😵','흐트러짐'],['🙂','보통'],['🔥','몰입']],RF_M=[['😣','별로'],['😐','그저 그래'],['😊','좋아']];
+const RF_GOOD=['음정','박자','소리·활','새 곡 진도','외워서 연주','꾸준히 함'],RF_NEXT=['음정 다듬기','느린 템포로','어려운 마디만','음계·기초','녹음해서 듣기','푹 쉬기'];
+let rfEdit=false,rfDraft=null;
+function rfDays(n){const out=[];const d=new Date();for(let i=n-1;i>=0;i--){const x=new Date(d);x.setDate(d.getDate()-i);out.push(todayKey(x))}return out}
+function rfShow(){const box=$('#rfCard');if(!box)return;const R=LS.get('refl',{}),tk=todayKey(),min=Math.round((practiceLog[tk]||0)/60),mine=R[tk];
+  const prevK=Object.keys(R).filter(k=>k<tk&&R[k].next).sort().pop(),prev=prevK&&R[prevK],hist=Object.keys(R).length;
+  const showForm=(min>=5&&!mine)||rfEdit;if(!showForm&&!mine&&!prev&&hist<3){box.hidden=true;return}box.hidden=false;
+  let h=`<div class="card-head"><h2>오늘 연습 돌아보기</h2><span class="hint">${min}분 연습</span></div>`;
+  if(prev&&!mine)h+=`<div class="rf-prev">📌 지난번 다짐: <b>${esc(prev.next)}</b>${prev.txt?` · ${esc(prev.txt)}`:''}</div>`;
+  if(showForm){const d=rfDraft||(rfDraft=mine?{...mine,good:[...(mine.good||[])]}:{f:0,m:0,good:[],next:'',txt:''});
+    const seg=(arr,key)=>`<div class="chips">${arr.map((x,i)=>`<button data-rf="${key}" data-v="${i+1}" class="${d[key]===i+1?'on':''}">${x[0]} ${x[1]}</button>`).join('')}</div>`;
+    h+=`<div class="rf-q">집중은 어땠어요?</div>${seg(RF_F,'f')}<div class="rf-q">기분은요?</div>${seg(RF_M,'m')}
+      <div class="rf-q">잘 된 것 (여러 개)</div><div class="chips">${RF_GOOD.map(x=>`<button data-rfg="${x}" class="${d.good.includes(x)?'on':''}">${x}</button>`).join('')}</div>
+      <div class="rf-q">다음엔 이걸 할래요</div><div class="chips">${RF_NEXT.map(x=>`<button data-rfn="${x}" class="${d.next===x?'on':''}">${x}</button>`).join('')}</div>
+      <input id="rfTxt" maxlength="40" placeholder="한 줄 메모 (예: 3번째 줄 시프트)" value="${esc(d.txt||'')}" style="width:100%;margin-top:6px">
+      <div class="row" style="margin-top:10px"><button id="rfSave" class="primary" ${d.f&&d.m?'':'disabled'}>저장</button>${mine?'<button id="rfCancel" class="link">취소</button>':''}<span class="hint">집중·기분만 골라도 돼요</span></div>`}
+  else if(mine){h+=`<div class="rf-prev">${RF_F[mine.f-1][0]} ${RF_F[mine.f-1][1]} · ${RF_M[mine.m-1][0]} ${RF_M[mine.m-1][1]}${mine.good&&mine.good.length?` · 잘 된 것: ${mine.good.join(', ')}`:''}${mine.next?`<br>다음엔: <b>${esc(mine.next)}</b>${mine.txt?` · ${esc(mine.txt)}`:''}`:''} <button id="rfEditB" class="link">고치기</button></div>`}
+  if(hist>=3&&!showForm){const ds=rfDays(14),mx=Math.max(10,...ds.map(k=>(practiceLog[k]||0)/60)),C=['#FF9500','#8E8E93','#34C759'];
+    h+=`<div class="rf-bars">${ds.map(k=>{const m=(practiceLog[k]||0)/60,r=R[k];return`<i title="${k} ${Math.round(m)}분${r?' '+RF_F[r.f-1][1]:''}" style="height:${Math.max(3,m/mx*100)}%;${r?`background:${C[r.f-1]}`:''}"></i>`}).join('')}</div><div class="rf-days">${ds.map((k,i)=>`<span>${i%2?'':+k.slice(8)}</span>`).join('')}</div>`;
+    const ks=Object.keys(R),avg=f=>{const v=ks.filter(k=>f(R[k])).map(k=>(practiceLog[k]||0)/60);return v.length?Math.round(v.reduce((a,x)=>a+x,0)/v.length):null},hot=avg(r=>r.f===3),rest=avg(r=>r.f<3);
+    const cnt={};ks.forEach(k=>(R[k].good||[]).forEach(g=>cnt[g]=(cnt[g]||0)+1));const top=Object.entries(cnt).sort((a,b)=>b[1]-a[1])[0];
+    const tips=[];if(hot!=null&&rest!=null)tips.push(hot>rest?`몰입한 날은 평균 ${hot}분, 아닌 날은 ${rest}분 연습했어요`:`몰입은 길이보다 내용이에요. 몰입한 날 평균 ${hot}분`);if(top)tips.push(`가장 자주 잘 된 것: ${top[0]} (${top[1]}번)`);
+    h+=`<div class="hint" style="margin-top:6px">초록 몰입 · 회색 보통 · 주황 흐트러짐 · 빈 막대는 안 적은 날${tips.length?'<br>'+tips.join(' · '):''}</div>`}
+  box.innerHTML=h;
+  $$('[data-rf]',box).forEach(b=>b.onclick=()=>{rfDraft[b.dataset.rf]=+b.dataset.v;rfShow()});
+  $$('[data-rfg]',box).forEach(b=>b.onclick=()=>{const g=b.dataset.rfg,a=rfDraft.good,i=a.indexOf(g);i>=0?a.splice(i,1):a.push(g);rfShow()});
+  $$('[data-rfn]',box).forEach(b=>b.onclick=()=>{rfDraft.next=rfDraft.next===b.dataset.rfn?'':b.dataset.rfn;rfShow()});
+  $('#rfTxt',box)&&($('#rfTxt',box).oninput=e=>{rfDraft.txt=e.target.value});
+  $('#rfSave',box)&&($('#rfSave',box).onclick=()=>{const R2=LS.get('refl',{}),first=!R2[tk];R2[tk]={f:rfDraft.f,m:rfDraft.m,good:rfDraft.good,next:rfDraft.next,txt:(rfDraft.txt||'').trim().slice(0,40)};LS.set('refl',R2);rfEdit=false;rfDraft=null;
+    const pts=first?nookAddPoints(2):0;toast(`오늘 연습을 돌아봤어요${pts?' · 누크 포인트 +2':''}`);rfShow();vpBadges()});
+  $('#rfCancel',box)&&($('#rfCancel',box).onclick=()=>{rfEdit=false;rfDraft=null;rfShow()});
+  $('#rfEditB',box)&&($('#rfEditB',box).onclick=()=>{rfEdit=true;rfDraft=null;rfShow()});}
+rfShow();
+
 /* ---------- 음계 운지표: 1포지션 손가락 번호(바이올린·비올라 / 첼로 / 기타·베이스) ---------- */
 const FG={hl:null,tm:[]};
 function fgOk(){const I=curInst();return !(I.drum||I.piano||I.wind)}
@@ -3325,6 +3362,7 @@ const VP_BADGES=[
   {id:'echo90',g:'♫',n:'귀로 외우기',d:'선율 듣고 따라 하기 보통 이상 90점',ok:()=>{const b=LS.get('echo',{best:{}}).best||{};return(b.mid||0)>=90||(b.hard||0)>=90}},
   {id:'fb25',g:'▦',n:'지판 지도',d:'지판 위치 맞히기 1분에 25개',ok:()=>Object.values(LS.get('fb',{best:{}}).best||{}).some(v=>v>=25)},
   {id:'term25',g:'𝆑',n:'악보 용어 박사',d:'악보 용어 맞히기 전체 범위 1분에 25개',ok:()=>(LS.get('term',{best:{}}).best||{}).all>=25},
+  {id:'refl7',g:'📝',n:'돌아보는 연주자',d:'오늘 연습 돌아보기 7일',ok:()=>Object.keys(LS.get('refl',{})).length>=7},
   {id:'sv90',g:'♩',n:'초견 연주가',d:'초견 연주 보통 이상 90점',ok:()=>{const b=LS.get('sv',{best:{}}).best||{};return(b.mid||0)>=90||(b.hard||0)>=90}},
   {id:'ks100',g:'♯',n:'조표 척척',d:'조표 맞히기 장조·단조 100점',ok:()=>(LS.get('ks',{best:{}}).best||{}).mn>=100},
   {id:'rhy90',g:'♪',n:'리듬 감각',d:'리듬 따라 치기 평균 90점',ok:()=>LS.get('rhy',{}).best>=90},
@@ -3926,7 +3964,7 @@ function renderGoals(){const box=$('#wgCard');if(!box)return;const s=wgState();l
   const b=box.querySelector('[data-wgo]');if(b)b.onclick=async()=>{const g=s.goals.find(x=>x.kind==='score');ensureAudio();
     if(!piece||piece.id!==g.pid){const r=await DB.get('scores',g.pid);if(!r){toast('악보함에서 지운 곡이에요');return}await openPiece(r)}
     switchTab('practice');$('#secStart').value=g.sm+1;$('#secEnd').value=g.em+1;onSectionChange()}}
-function renderHome(){renderWeek();const tk=todayKey(),min=Math.round((practiceLog[tk]||0)/60),goal=settings.goalMin||30;
+function renderHome(){renderWeek();try{rfShow()}catch(e){console.warn(e)}const tk=todayKey(),min=Math.round((practiceLog[tk]||0)/60),goal=settings.goalMin||30;
   $('#hmDate').textContent=new Date().toLocaleDateString('ko-KR',{timeZone:'Asia/Seoul',month:'long',day:'numeric',weekday:'long'})+', 오늘 연습';
   $('#hmMin').textContent=min;$('#hmGoal').textContent=` / 목표 ${goal}분`;$('#hmFill').style.width=Math.min(100,min/goal*100)+'%';
   const st=streakDays();$('#hmStreak').textContent=min>=goal?'오늘 목표를 채웠어요.':st?`${st}일 연속 연습 중이에요. 오늘도 이어 가요.`:'오늘 첫 연습을 시작해 볼까요?';
