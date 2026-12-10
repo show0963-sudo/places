@@ -25,8 +25,8 @@ const MATS = {wood:{name:'목재', c:'#C98B4F'}, tile:{name:'타일', c:'#69A5FF
 const AREAS = [
   {name:'창고 입구', desc:'먼지와 녹슨 못이 굴러다녀요', floor:'#FFFFFF', alt:'#F6F7FA', wall:'#D9DCE4', mat:'bolt', foes:['dust', 'nail', 'moth'], boss:'dustking'},
   {name:'목공방', desc:'나무좀과 톱밥 유령이 살아요', floor:'#FFF9F1', alt:'#FBF1E2', wall:'#E7D3B8', mat:'wood', foes:['nail', 'worm', 'sawdust', 'fire', 'moth', 'lid', 'tape', 'shadow', 'mallet', 'laser', 'tacker', 'plumb'], boss:'sawbot'},
-  {name:'타일방', desc:'깨진 타일 조각이 몰려다녀요', floor:'#F5FAFF', alt:'#E8F2FE', wall:'#C9DCF2', mat:'tile', foes:['shard', 'worm', 'slime', 'spring', 'sawdust', 'mole', 'glue', 'shadow', 'piggy', 'swap', 'mirror', 'torch', 'grinder'], boss:'golem'},
-  {name:'페인트실', desc:'물감 방울이 튀고 번져요', floor:'#FFF6F8', alt:'#FDE8EE', wall:'#F2CCD8', mat:'paint', foes:['drop', 'slime', 'oil', 'shard', 'robo', 'lid', 'mole', 'glue', 'magnet', 'roller', 'clockbot', 'piggy', 'mirror', 'torch', 'plumb'], boss:'octo'},
+  {name:'타일방', desc:'깨진 타일 조각이 몰려다녀요', floor:'#F5FAFF', alt:'#E8F2FE', wall:'#C9DCF2', mat:'tile', foes:['shard', 'worm', 'slime', 'spring', 'sawdust', 'mole', 'glue', 'shadow', 'piggy', 'swap', 'mirror', 'torch', 'grinder', 'claw'], boss:'golem'},
+  {name:'페인트실', desc:'물감 방울이 튀고 번져요', floor:'#FFF6F8', alt:'#FDE8EE', wall:'#F2CCD8', mat:'paint', foes:['drop', 'slime', 'oil', 'shard', 'robo', 'lid', 'mole', 'glue', 'magnet', 'roller', 'clockbot', 'piggy', 'mirror', 'torch', 'plumb', 'claw'], boss:'octo'},
   {name:'다락 기계실', desc:'고장 난 기계들이 깨어나요', floor:'#F8F7FF', alt:'#EEEBFD', wall:'#D8D2F2', mat:'gear', foes:['robo', 'drop', 'oil', 'fire', 'spring', 'sawdust', 'spark', 'tape', 'magnet', 'roller', 'clockbot', 'swap', 'mallet', 'laser', 'tacker', 'grinder'], boss:'mainbot'}
 ];
 const FLOORS_PER = 4, TOTAL_FLOORS = AREAS.length * FLOORS_PER;
@@ -55,6 +55,7 @@ const FOES = {
   piggy:  {name:'도망 저금통', hp:12, atk:2, def:1, xp:6, ai:'flee', col:'#FF9DB8'},
   swap:   {name:'뒤바뀜 요술 상자', hp:16, atk:6, def:1, xp:9, ai:'swap', col:'#8E5CE0'},
   grinder:{name:'그라인더', hp:18, atk:7, def:2, xp:10, ai:'grind', col:'#3A8F6B'},
+  claw:   {name:'동전 집게', hp:14, atk:4, def:1, xp:9, ai:'steal', col:'#F2B705'},
   plumb:{name:'다림추 로봇', hp:17, atk:7, def:2, xp:10, ai:'plumb', col:'#B0563A'},
   tacker: {name:'타카 총', hp:17, atk:7, def:2, xp:10, ai:'tack', col:'#6A7A90'},
   torch:  {name:'용접 토치', hp:18, atk:7, def:2, xp:10, ai:'torch', col:'#FF8A1F'},
@@ -298,6 +299,8 @@ const ACH = [
   {id:'mirror10', name:'거울 정리', desc:'번쩍 손거울을 누적 10개 치워요'},
   {id:'mirrorDull15', name:'흐린 틈 노리기', desc:'번쩍 손거울이 흐릴 때 누적 15번 때려요'},
   {id:'malletDodge10', name:'헛방 유도', desc:'고무망치 로봇이 망치를 들었을 때 비켜서 누적 10번 헛치게 해요'},
+  {id:'claw10', name:'집게 압수', desc:'동전 집게를 누적 10대 붙잡아요'},
+  {id:'clawBack10', name:'내 동전 돌려줘', desc:'동전 집게가 훔쳐 간 동전을 누적 10번 되찾아요'},
   {id:'piggy10', name:'저금통 사냥꾼', desc:'도망 저금통을 누적 10마리 붙잡아요'},
   {id:'pigLast', name:'아슬아슬 붙잡기', desc:'사라지기 2턴 전 도망 저금통을 붙잡아요'},
   {id:'clockbot12', name:'늦잠 지킴이', desc:'자명종 로봇을 누적 12대 쓰러뜨려요'},
@@ -744,6 +747,7 @@ function killFoe(f){
   if(f.kind === 'laser'){ save.stats.lasers = (save.stats.lasers || 0) + 1; if(save.stats.lasers >= 10) grant('laser10'); if(f.lzT > 0){ save.stats.laserStop = (save.stats.laserStop || 0) + 1; texts.push({x:f.x + .5, y:f.y - .6, v:'전원 뚝!', t:.8, c:'#E0352B'}); } }
   if(f.kind === 'mallet'){ save.stats.mallets = (save.stats.mallets || 0) + 1; if(save.stats.mallets >= 10) grant('mallet10'); if(f.windT > 0){ save.stats.malletStop = (save.stats.malletStop || 0) + 1; texts.push({x:f.x + .5, y:f.y - .6, v:'망치 내려놔!', t:.8, c:'#2F9BD6'}); } }
   if(f.kind === 'swap'){ save.stats.swappers = (save.stats.swappers || 0) + 1; if(save.stats.swappers >= 10) grant('swapper10'); if(f.swapT > 0){ save.stats.swapStop = (save.stats.swapStop || 0) + 1; if(save.stats.swapStop >= 8) grant('swapStop8'); texts.push({x:f.x + .5, y:f.y - .6, v:'요술 끝!', t:.8, c:'#8E5CE0'}); } }
+  if(f.kind === 'claw'){ save.stats.claws = (save.stats.claws || 0) + 1; if(save.stats.claws >= 10) grant('claw10'); if(f.loot > 0){ const g = Math.ceil(f.loot * CLAW_BACK); run.gold += g; save.stats.gold += g; save.stats.clawBack = (save.stats.clawBack || 0) + 1; save.stats.clawBackGold = (save.stats.clawBackGold || 0) + g; if(save.stats.clawBack >= 10) grant('clawBack10'); texts.push({x:f.x + .5, y:f.y - .6, v:'되찾았다! +' + g, t:1, c:'#E8A317', big:true}); for(let i = 0; i < 10; i++){ const a = -Math.PI * Math.random(); fx.push({x:f.x + .5, y:f.y + .5, vx:Math.cos(a) * 2.4, vy:Math.sin(a) * 2.4, t:.6, c:'#FFD23F', r:3}); } f.loot = 0; } }
   if(f.kind === 'piggy'){ const g = PIG_GOLD + run.floor * 3; run.gold += g; save.stats.gold += g; save.stats.piggies = (save.stats.piggies || 0) + 1; save.stats.pigGold = (save.stats.pigGold || 0) + g; if(save.stats.piggies >= 10) grant('piggy10'); if((f.seenT || 0) >= PIG_T - 2) grant('pigLast');
     texts.push({x:f.x + .5, y:f.y - .6, v:'동전 +' + g, t:1, c:'#E8A317'}); for(let i = 0; i < 10; i++){ const a = -Math.PI * Math.random(); fx.push({x:f.x + .5, y:f.y + .5, vx:Math.cos(a) * 2.4, vy:Math.sin(a) * 2.4, t:.6, c:'#FFD23F', r:3}); } sfx('gold'); }
   if(f.kind === 'clockbot'){ save.stats.clockbots = (save.stats.clockbots || 0) + 1; if(save.stats.clockbots >= 12) grant('clockbot12'); if(!f.rang){ save.stats.clockQuiet = (save.stats.clockQuiet || 0) + 1; if(save.stats.clockQuiet >= 8) grant('clockQuiet8'); texts.push({x:f.x + .5, y:f.y - .7, v:'쉿, 꺼졌어요', t:.8, c:'#34C759'}); } }
@@ -1220,6 +1224,15 @@ function foeTurn(f){
     if(dist < SWAP_MIN){ let best = null, bd = dist; for(const [mx, my] of [[1, 0], [-1, 0], [0, 1], [0, -1]]){ const nx = f.x + mx, ny = f.y + my; if(!walk(nx, ny) || foeAt(nx, ny) || (nx === run.x && ny === run.y)) continue; const d = Math.abs(run.x - nx) + Math.abs(run.y - ny); if(d > bd){ bd = d; best = [nx, ny]; } } if(best){ f.x = best[0]; f.y = best[1]; } return; }
     if(dist > SWAP_MAX) stepFoe(f); return;
   }
+  if(f.ai === 'steal'){ // 동전 집게: 다가와 옆에서 동전을 집어 가고, 그다음엔 계속 달아나요(붙잡으면 1.5배로 되찾아요)
+    if(f.loot > 0){ texts.push({x:f.x + .5, y:f.y - .55, v:'💰' + f.loot, t:.6, c:'#E8A317'}); let best = null, bd = dist; for(const [mx, my] of [[1, 0], [-1, 0], [0, 1], [0, -1]]){ const nx = f.x + mx, ny = f.y + my; if(!walk(nx, ny) || foeAt(nx, ny) || (nx === run.x && ny === run.y)) continue; const d = Math.abs(run.x - nx) + Math.abs(run.y - ny); if(d > bd){ bd = d; best = [nx, ny]; } }
+      if(best){ f.face = Math.sign(best[0] - f.x) || f.face; f.x = best[0]; f.y = best[1]; } return; }
+    f.cd = Math.max(0, (f.cd || 0) - 1);
+    if(seesMe && !save.stats.clawSeen){ save.stats.clawSeen = 1; toast('동전 집게가 옆에 오면 동전을 집어 달아나요 · 붙잡으면 1.5배로 되찾아요', true); persist(); }
+    if(dist === 1 && f.cd <= 0 && run.gold > 0){ const g = Math.min(run.gold, CLAW_G + run.floor * CLAW_FL); run.gold -= g; f.loot = g; f.cd = CLAW_CD; save.stats.clawSteals = (save.stats.clawSteals || 0) + 1; save.stats.clawGold = (save.stats.clawGold || 0) + g; sfx('bump');
+      texts.push({x:run.x + .5, y:run.y - .6, v:'집게! 동전 -' + g, t:.9, c:'#E8A317'}); fx.push({shot:true, x:run.x + .5, y:run.y + .5, tx:f.x + .5, ty:f.y + .5, t:.3, max:.3, c:'#FFD23F'}); log(`${J(f.name, '이', '가')} 동전 ${g}개를 집어 달아나요. 붙잡으면 되찾아요`); updateHud(); return; }
+    if(dist === 1){ foeHit(f); return; }
+    if(seesMe){ stepFoe(f); return; } wander(f); return; }
   if(f.ai === 'flee'){ // 도망 저금통: 나를 보면 멀어지는 쪽으로 달아나고, 본 지 PIG_T턴이 지나면 쏙 사라져요
     if(!seesMe && !f.seenT){ wander(f); return; }
     f.seenT = (f.seenT || 0) + 1; if(!save.stats.pigSeen){ save.stats.pigSeen = 1; toast(`도망 저금통이 달아나요 · ${PIG_T}턴 안에 붙잡으면 동전이 우르르! 구석으로 몰아 보세요`, true); persist(); }
@@ -1436,6 +1449,7 @@ function lzSpan(f, ax){ const h = ax === 'h'; let a = h ? f.x : f.y, b = a;
   return [a, b]; }
 const MAL_CD = 3, MAL_K = 1.3, MAL_PUSH = 2, MAL_SLAM = .6; // 고무망치 로봇: 옆에서 한 턴 망치를 들고, 다음 턴 그대로 옆이면 1.3배로 쾅! 2칸 날려 벽·적에 부딪히면 0.6배 더
 const SWAP_CD = 5, SWAP_MIN = 3, SWAP_MAX = 7; // 뒤바뀜 요술 상자: 5턴마다, 3~7칸 거리에서 한 턴 예고 뒤 나와 자리를 바꿔요
+const CLAW_G = 8, CLAW_FL = 2, CLAW_BACK = 1.5, CLAW_CD = 2; // 동전 집게: 옆에 오면 동전 8+층×2개를 집어 달아나요, 붙잡으면 1.5배로 되찾아요
 const PIG_T = 10, PIG_GOLD = 14; // 도망 저금통: 나를 본 지 10턴이면 사라져요, 잡으면 동전 14+층×3
 const RING_T = 5, RING_R = 6, RING_RAGE = 3, RING_RAGE_K = 1.3; // 자명종 로봇: 5턴 째깍, 6칸 안 적 깨우고 3턴 화남(공격 ×1.3)
 function ringAlarm(f){
@@ -1890,6 +1904,14 @@ function drawFoe0(f, x, y, s, t){
       ctx.strokeStyle = 'rgba(214,190,130,.9)'; ctx.lineWidth = sz * .035; ctx.lineCap = 'round';
       for(let i = 0; i < 3; i++){ const bx = -sz * .22 + i * sz * .22, l = sz * (.08 + .06 * (.5 + .5 * Math.sin(t * 2 + i * 2))); ctx.beginPath(); ctx.moveTo(bx, sz * .25); ctx.lineTo(bx, sz * .25 + l); ctx.stroke(); ctx.fillStyle = 'rgba(214,190,130,.9)'; ctx.beginPath(); ctx.arc(bx, sz * .25 + l, sz * .03, 0, TAU); ctx.fill(); }
       break; }
+    case 'claw': { // 동전 집게: 노란 크레인 몸 + 집게 두 갈래(동전을 쥐면 금빛 동전이 보여요)
+      ctx.save(); ctx.translate(0, wob); const op = f.loot > 0 ? .05 : .18 + Math.sin(t * 6) * .06;
+      ctx.fillStyle = '#5B6270'; ctx.fillRect(-sz * .03, -sz * .42, sz * .06, sz * .16);
+      ctx.fillStyle = col; ctx.strokeStyle = '#9A7300'; ctx.lineWidth = sz * .03; rr(-sz * .22, -sz * .28, sz * .44, sz * .26, sz * .06); ctx.fill(); ctx.stroke();
+      ctx.fillStyle = '#2A2C33'; ctx.beginPath(); ctx.arc(-sz * .08, -sz * .15, sz * .035, 0, TAU); ctx.arc(sz * .08, -sz * .15, sz * .035, 0, TAU); ctx.fill();
+      ctx.strokeStyle = '#6E7380'; ctx.lineWidth = sz * .05; ctx.lineCap = 'round'; for(const sd of [-1, 1]){ ctx.beginPath(); ctx.moveTo(sd * sz * .1, -sz * .02); ctx.quadraticCurveTo(sd * sz * (.22 + op), sz * .12, sd * sz * (.06 + op * .5), sz * .28); ctx.stroke(); }
+      if(f.loot > 0){ ctx.fillStyle = '#FFD23F'; ctx.strokeStyle = '#B8860B'; ctx.lineWidth = sz * .02; ctx.beginPath(); ctx.arc(0, sz * .2, sz * .09, 0, TAU); ctx.fill(); ctx.stroke(); }
+      ctx.restore(); break; }
     case 'piggy': { // 도망 저금통: 분홍 돼지 몸 + 동전 구멍 + 짧은 다리, 사라지기 직전엔 깜빡
       const left = PIG_T - (f.seenT || 0), bl = left <= 3 && Math.sin(t * 20) > 0; ctx.save(); ctx.translate(0, wob); if(bl) ctx.globalAlpha = .55;
       ctx.fillStyle = '#E87A9A'; for(const sd of [-1, 1]) for(const fz of [-1, 1]) ctx.fillRect(sd * sz * .14 - sz * .03, sz * .12 + (fz > 0 ? 0 : -sz * .02), sz * .06, sz * .12);

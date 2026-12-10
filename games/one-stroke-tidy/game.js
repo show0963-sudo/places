@@ -647,6 +647,7 @@ function win(){
     addPrac(id, secs);
     addSolo();
     addBack();
+    addSteady();
     if(save.fav && save.fav[id]){ save.stats.favReplays = (save.stats.favReplays || 0) + 1; if(save.stats.favReplays >= 10) grant('favReplay10'); unlockedNow.push(`♥ 즐겨찾는 방을 또 정리했어요 (${save.stats.favReplays}번째)`); }
     if(!(cur.wi === 0 && cur.li < 3)){ const tg = targetT(L); save.fast = save.fast || {};
       if(secs <= tg){ if(!save.fast[id]){ save.fast[id] = 1; const n = Object.keys(save.fast).length; save.stats.fastRooms = n; unlockedNow.push(`⚡ 번개 목표 ${tg}초 안에 정리! (${n}번째 배지)`); if(n % 6 === 0){ save.hints++; unlockedNow.push('번개 배지 6개마다 힌트 +1'); } if(n >= 20) grant('bolt20'); } }
@@ -850,6 +851,8 @@ const ACH = [
   {id:'back1', name:'다시 왔어요', desc:'사흘 넘게 쉬었다가 돌아와 방을 정리해요'},
   {id:'back5', name:'언제든 돌아오는 곳', desc:'쉬었다 돌아온 날이 누적 5번이에요'},
   {id:'solo1', name:'혼자 힘으로', desc:'힌트 없이 일반 방을 10판 잇달아 정리해요'},
+  {id:'steady1', name:'고른 손길', desc:'15칸 넘는 방을 일정한 빠르기로 정리해요'},
+  {id:'steady20', name:'메트로놈 같은 손', desc:'고른 손길 정리를 누적 20번 해요'},
   {id:'solo50', name:'스스로 빛나는 정리', desc:'힌트 없이 일반 방을 50판 잇달아 정리해요'},
   {id:'fbtn10', name:'단정한 하루들', desc:'그날 첫 방을 별 셋으로 끝낸 날이 누적 10일이에요'},
   {id:'habit2', name:'이틀 연속 정리', desc:'이틀 연속으로 일반 방을 하나 이상 정리해요'},
@@ -1615,6 +1618,12 @@ function addBack(){ const today = dayNum(), last = save.lastWin; save.lastWin = 
   save.hints += 2; const n = save.stats.comebacks = (save.stats.comebacks || 0) + 1; save.stats.backGap = Math.max(save.stats.backGap || 0, today - last); grant('back1'); if(n >= 5) grant('back5');
   unlockedNow.push(`🏡 다시 왔어요! ${today - last}일 만의 정리 · 반가워요, 힌트 +2 (${n}번째)`); }
 // 혼자 힘으로: 힌트 없이 일반 방을 잇달아 정리, SOLO_N판마다 힌트 +1 (힌트를 쓰면 처음부터)
+// 고른 손길: 15칸 넘는 방을 한 칸 한 칸 고른 빠르기로(걸음 간격 흔들림 STEADY_CV 이하) 정리하면 하나씩, STEADY_N번마다 힌트 +1
+const STEADY_MIN = 15, STEADY_CV = .45, STEADY_AVG = 1.5, STEADY_N = 3;
+function steadyCv(ts){ const d = []; for(let i = 2; i < ts.length; i++) d.push(ts[i] - ts[i - 1]); if(d.length < STEADY_MIN - 2) return null; const m = d.reduce((a, b) => a + b, 0) / d.length; if(m < STEADY_AVG) return null; const sd = Math.sqrt(d.reduce((a, b) => a + (b - m) * (b - m), 0) / d.length); return sd / m; }
+function addSteady(){ if(path.length < STEADY_MIN) return; const cv = steadyCv(pathT.slice(0, path.length)); if(cv == null) return; const pct = Math.max(0, Math.round((1 - cv) * 100)); save.stats.steadyBest = Math.max(save.stats.steadyBest || 0, pct); if(cv > STEADY_CV) return;
+  const n = save.stats.steadyRuns = (save.stats.steadyRuns || 0) + 1; grant('steady1'); if(n >= 20) grant('steady20');
+  if(n % STEADY_N === 0){ save.hints++; unlockedNow.push(`🎵 고른 손길 ${pct}% · ${n}번째라 힌트 +1`); } else unlockedNow.push(`🎵 고른 손길 ${pct}% (힌트까지 ${STEADY_N - n % STEADY_N}번)`); }
 const SOLO_N = 10;
 function addSolo(){ save.solo = save.solo || {n:0, best:0}; const q = save.solo;
   if(hintsUsed > 0){ if(q.n >= 3) unlockedNow.push(`💡 힌트를 써서 혼자 힘으로 ${q.n}판이 끊겼어요`); q.n = 0; return; }
