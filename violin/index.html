@@ -646,6 +646,10 @@ body:not(.inst-piano) .fx-piano{display:none}body:not(.inst-fret) .fx-fret{displ
 .cn-star{display:inline-flex;gap:2px}.cn-star button{background:none!important;border:0!important;box-shadow:none!important;width:auto!important;height:auto!important;min-width:0!important;min-height:0!important;border-radius:0!important;padding:0 2px!important;font-size:20px!important;line-height:1;color:#FFCC00;opacity:.3}.cn-star button.on{opacity:1}.cn-it input.cn-memo{width:100%;box-sizing:border-box;margin-top:6px;font-size:13px;border-radius:10px}.cn-it.ask{outline:1.5px solid rgba(255,149,0,.6)}
 .mix-bar{display:flex;height:14px;border-radius:8px;overflow:hidden;margin:8px 0 4px;background:var(--line)}.mix-bar i{display:block;height:100%}.mix-lg{display:flex;flex-wrap:wrap;gap:4px 12px;font-size:12px;opacity:.85}.mix-lg span::before{content:'';display:inline-block;width:9px;height:9px;border-radius:3px;margin-right:4px;background:var(--c)}
 .mix-row{display:grid;grid-template-columns:1fr auto;gap:2px 8px;padding:8px 10px;border-radius:12px;background:var(--line);margin-top:6px;font-size:13px}.mix-row .nm{font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.mix-row .tg{font-size:11px;font-weight:700;padding:2px 8px;border-radius:999px;align-self:center}.mix-row .sm{grid-column:1/-1;font-size:11.5px;opacity:.7}.mix-row .mb{grid-column:1/-1;display:flex;height:6px;border-radius:4px;overflow:hidden;background:rgba(127,127,127,.2)}.mix-row .mb i{display:block;height:100%}
+.sz-in{flex-wrap:wrap;gap:6px}.sz-in select,.sz-in input{width:auto!important;flex:1;min-width:84px}
+.sz-res{display:flex;align-items:center;gap:14px;padding:12px;border-radius:14px;background:rgba(10,132,255,.14);margin-top:10px}.sz-res b{font-size:26px;white-space:nowrap}.sz-res small{display:block;font-size:12px;opacity:.75}
+.sz-scale{display:flex;gap:3px;margin-top:10px}.sz-scale span{flex:1;text-align:center;font-size:11px;padding:6px 0;border-radius:8px;background:var(--line);opacity:.6}.sz-scale span.on{background:#0A84FF;color:#fff;opacity:1;font-weight:700}
+.sz-log{margin-top:10px;font-size:13px}.sz-log div{display:flex;gap:8px;padding:4px 0;border-bottom:1px solid var(--line)}.sz-log div span:first-child{opacity:.65;min-width:74px}.sz-log button{margin-left:auto;font-size:12px}
 .im-bar{display:flex;height:12px;border-radius:6px;overflow:hidden;background:rgba(120,120,128,.15);margin-top:10px}.im-bar i{display:block;height:100%}.im-bar .ct{background:#34C759}.im-bar .sc{background:#0A84FF}.im-bar .out{background:#FF9500}
 .iv-ans button.ok{background:rgba(52,199,89,.22)!important}.iv-ans button.no{background:rgba(255,59,48,.2)!important}
 .rhy-play{margin:4px 0 10px;padding:14px;border:1px solid var(--line);border-radius:16px;background:var(--bg)}
@@ -1050,6 +1054,12 @@ body:not(.inst-piano) .fx-piano{display:none}body:not(.inst-fret) .fx-fret{displ
     <div class="row hum-in"><input type="number" id="humV" min="5" max="99" inputmode="numeric" placeholder="방 습도 %" aria-label="방 습도(%)"><button id="humAdd" class="primary">적기</button><span id="humNow" class="hint"></span></div>
     <div id="humChart"></div>
     <div id="humOut"></div>
+  </div>
+  <div class="card" style="margin-top:12px" id="szCard">
+    <div class="card-head"><h2>악기 크기 찾기</h2><span class="hint" id="szSum"></span></div>
+    <p class="hint" data-help="바이올린·비올라는 팔을 옆으로 쭉 펴고 목(목 옆 왼쪽 턱 아래)부터 손바닥 가운데까지 길이로, 첼로·기타는 키로 크기를 어림해요. 손가락이 짧거나 손이 작으면 한 단계 작은 크기가 편할 수 있어요. 아이는 6개월~1년마다 다시 재 보고, 악기점에서 직접 들어 보고 고르는 게 가장 정확해요.">팔 길이나 키로 맞는 악기 크기를 어림하고, 아이가 자라는 기록도 남겨요.</p>
+    <div class="row sz-in"><select id="szInst" aria-label="악기"><option value="violin">바이올린</option><option value="viola">비올라</option><option value="cello">첼로</option><option value="guitar">기타</option></select><input type="number" id="szV" min="40" max="210" step="0.5" inputmode="decimal" placeholder="팔 길이 cm" aria-label="길이(cm)"><input type="text" id="szWho" maxlength="10" placeholder="누구(선택)" aria-label="누구" style="width:90px"><button id="szGo" class="primary">찾기</button></div>
+    <div id="szOut"></div>
   </div>
   <div class="card" style="margin-top:12px" id="oscCard">
     <div class="card-head"><h2>줄 풀림 점검</h2><span class="hint" id="oscSum"></span></div>
@@ -3531,6 +3541,30 @@ $('#pnList').addEventListener('click',e=>{if(!piece)return;const ck=e.target.clo
   else if(dl){pnSave(piece.id,pnList(piece.id).filter(y=>y.id!==dl.dataset.pndel));pnRender()}
   else if(mm){const m=+mm.dataset.pnm,mx=(measures&&measures.length)||m;$('#secStart').value=m;$('#secEnd').value=Math.min(mx,m+3);onSectionChange();toast(`${m}~${Math.min(mx,m+3)}마디로 잡았어요`)}});
 window.__pn={render:pnRender,list:pnList};
+/* ---------- 악기 크기 찾기: 바이올린·비올라는 팔 길이(목~손바닥 가운데), 첼로·기타는 키로 크기 어림. 대략 기준표, vp.size {inst,log:[{d,who,inst,v,sz}]} ---------- */
+const SZ_T={violin:{by:'arm',L:[[0,'1/16'],[35.5,'1/10'],[39,'1/8'],[42,'1/4'],[47,'1/2'],[51,'3/4'],[56,'7/8'],[59,'4/4']]},
+  viola:{by:'arm',L:[[0,'12인치'],[56,'13인치'],[60,'14인치'],[63,'15인치'],[66,'15.5인치'],[68.5,'16인치'],[71,'16.5인치']]},
+  cello:{by:'h',L:[[0,'1/10'],[110,'1/8'],[118,'1/4'],[128,'1/2'],[140,'3/4'],[152,'7/8'],[158,'4/4']]},
+  guitar:{by:'h',L:[[0,'1/4 (30인치)'],[120,'1/2 (34인치)'],[137,'3/4 (36인치)'],[152,'4/4 (39인치)']]}};
+const SZ_N={violin:'바이올린',viola:'비올라',cello:'첼로',guitar:'기타'};
+function szFind(inst,v){const T=SZ_T[inst];if(!T||!(v>0))return null;let i=0;T.L.forEach((x,j)=>{if(v>=x[0])i=j});const nx=T.L[i+1];return{i,sz:T.L[i][1],next:nx?{sz:nx[1],cm:Math.round((nx[0]-v)*10)/10}:null,L:T.L,by:T.by}}
+function szPh(){const inst=$('#szInst').value,by=(SZ_T[inst]||{}).by;$('#szV').placeholder=by==='h'?'키 cm':'팔 길이 cm'}
+function szShow(r){const box=$('#szOut');if(!box)return;const S=LS.get('size',{log:[]}),L=(S.log||[]).slice().sort((a,b)=>a.d<b.d?1:-1);
+  $('#szSum').textContent=L.length?`${L[0].who?L[0].who+' ':''}${SZ_N[L[0].inst]} ${L[0].sz}`:'';
+  let h='';if(r){const inst=$('#szInst').value;h=`<div class="sz-res"><b>${esc(r.sz)}</b><div>${SZ_N[inst]} 크기로 시작해 보세요<small>${r.by==='h'?'키':'팔 길이'} ${$('#szV').value}cm 기준 · ${r.next?`${r.next.cm}cm 더 자라면 ${esc(r.next.sz)}`:'다 큰 크기예요'}</small></div></div>
+    <div class="sz-scale">${r.L.map((x,j)=>`<span class="${j===r.i?'on':''}">${esc(x[1].split(' ')[0])}</span>`).join('')}</div>`}
+  const by={};L.forEach(x=>{const k=(x.who||'나')+'|'+x.inst;(by[k]=by[k]||[]).push(x)});
+  const grow=Object.values(by).filter(a=>a.length>=2).map(a=>{const o=a[a.length-1],n=a[0],mo=Math.max(1,Math.round((new Date(n.d)-new Date(o.d))/(30.4*864e5)));return`${esc(n.who||'나')} ${SZ_N[n.inst]}: ${mo}개월 동안 ${Math.round((n.v-o.v)*10)/10}cm 자랐어요${o.sz!==n.sz?` (${esc(o.sz)} → ${esc(n.sz)})`:''}`});
+  const old=L.find(x=>x.who&&(Date.now()-new Date(x.d))>180*864e5&&!L.some(y=>y.who===x.who&&y.inst===x.inst&&y.d>x.d));
+  h+=L.length?`<div class="sz-log"><div style="border:0;opacity:.8"><b>잰 기록</b></div>${L.slice(0,8).map(x=>`<div><span>${x.d.slice(2).replace(/-/g,'.')}</span><span>${esc(x.who||'나')} · ${SZ_N[x.inst]} ${x.v}cm → <b>${esc(x.sz)}</b></span><button class="link" data-szx="${x.d}|${x.v}|${x.inst}" aria-label="지우기">지우기</button></div>`).join('')}</div>`
+    +(grow.length?`<p class="hint" style="font-size:12px;margin:6px 0 0">${grow.join('<br>')}</p>`:'')+(old?`<p class="hint" style="font-size:12px;margin:6px 0 0">📏 ${esc(old.who)}의 마지막 측정이 6개월 넘었어요. 다시 재 볼 때예요.</p>`:''):'';
+  box.innerHTML=h}
+$('#szInst').onchange=()=>{szPh();const S=LS.get('size',{log:[]});S.inst=$('#szInst').value;LS.set('size',S)};
+$('#szGo').onclick=()=>{const inst=$('#szInst').value,v=+$('#szV').value,T=SZ_T[inst];if(!(v>=(T.by==='h'?60:25)&&v<=(T.by==='h'?210:90)))return toast(T.by==='h'?'키를 cm로 적어 주세요(60~210)':'팔 길이를 cm로 적어 주세요(25~90)');
+  const r=szFind(inst,v),S=LS.get('size',{log:[]});S.log=(S.log||[]).filter(x=>!(x.d===todayKey()&&x.inst===inst&&(x.who||'')===$('#szWho').value.trim()));S.log.push({d:todayKey(),who:$('#szWho').value.trim(),inst,v,sz:r.sz});S.log=S.log.slice(-40);S.inst=inst;LS.set('size',S);szShow(r)};
+$('#szOut').addEventListener('click',e=>{const x=e.target.closest('[data-szx]');if(!x)return;const[d,v,inst]=x.dataset.szx.split('|'),S=LS.get('size',{log:[]});const i=S.log.findIndex(y=>y.d===d&&String(y.v)===v&&y.inst===inst);if(i>=0)S.log.splice(i,1);LS.set('size',S);szShow()});
+(function(){const S=LS.get('size',{}),k=S.inst||(SZ_T[settings.instrument]?settings.instrument:'violin');$('#szInst').value=k;szPh();szShow()})();
+window.__sz={find:szFind,show:szShow};
 /* ---------- 연주회 다이어리: 가 볼·다녀온 연주회(vp.concerts [{id,d,tm,t,who,place,prog,star,memo}] 100개), D-n·캘린더(.ics)·미리 듣기, 다녀온 뒤 별점·한 줄·곡을 배우고 싶은 곡에 담기 ---------- */
 let CN_DEL=null;
 function cnList(){return LS.get('concerts',[])}
@@ -4161,7 +4195,7 @@ $('#toneBtn').onclick=()=>{if(TONE.on)return toneEnd(false);toneStart()};
 $('#instSel')&&$('#instSel').addEventListener('change',()=>setTimeout(()=>{if(TONE.on)toneEnd(false);toneShow()},0));toneShow();window.__tone=TONE;
 /* ---------- 조율 탭 갈래 고르기: 카드가 많아 조율·소리 / 귀 훈련 / 악보·이론 / 연주 기술로 걸러 보기(settings.tunerGrp). 숨은 카드로 이동하면 자동으로 '전체' ---------- */
 const TG_N={all:'전체',tune:'조율·소리',ear:'귀 훈련',read:'악보·이론',tech:'연주 기술'};
-const TG_MAP={toneCard:'tune',etCard:'tune',careCard:'tune',humCard:'tune',oscCard:'tune',rngCard:'tune',jiCard:'tune',hbCard:'tune',dsCard:'tune',sclCard:'tune',ladCard:'tech',ewCard:'ear',tsbCard:'tech',earCard:'ear',pmCard:'ear',imCard:'ear',ecCard:'ear',rmCard:'ear',rdCard:'ear',mdCard:'ear',cpCard:'ear',nrCard:'read',tmCard:'read',czCard:'read',nvCard:'read',svCard:'read',fgCard:'read',fbCard:'read',dynCard:'tech',atkCard:'tech',xcCard:'tech',lgCard:'tech',trlCard:'tech',vibCard:'tech',bowCard:'tech',shCard:'tech',hmCard:'tech'};
+const TG_MAP={toneCard:'tune',etCard:'tune',careCard:'tune',humCard:'tune',szCard:'tune',oscCard:'tune',rngCard:'tune',jiCard:'tune',hbCard:'tune',dsCard:'tune',sclCard:'tune',ladCard:'tech',ewCard:'ear',tsbCard:'tech',earCard:'ear',pmCard:'ear',imCard:'ear',ecCard:'ear',rmCard:'ear',rdCard:'ear',mdCard:'ear',cpCard:'ear',nrCard:'read',tmCard:'read',czCard:'read',nvCard:'read',svCard:'read',fgCard:'read',fbCard:'read',dynCard:'tech',atkCard:'tech',xcCard:'tech',lgCard:'tech',trlCard:'tech',vibCard:'tech',bowCard:'tech',shCard:'tech',hmCard:'tech'};
 function tgCards(){const sec=$('#tab-tuner');if(!sec)return [];return [...sec.children].filter(c=>c.classList.contains('card')&&!c.classList.contains('tuner')&&c.id!=='skCard').map(c=>{let g=TG_MAP[c.id];if(!g){const h=c.querySelector('h2');g=h&&/롱톤/.test(h.textContent)?'tech':'tune'}c.dataset.tg=g;return c})}
 function tgSet(g){if(!TG_N[g])g='all';settings.tunerGrp=g;saveSettings();tgApply()}
 /* 연습 찾기: 카드 제목·작은 제목(h3)·설명 글에 검색어가 있으면 갈래와 상관없이 보여 줘요. Enter면 처음 맞는 곳으로 */
