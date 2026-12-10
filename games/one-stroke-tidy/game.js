@@ -628,6 +628,7 @@ function win(){
     save.stars[id] = Math.max(prev, stars);
     const pb = save.best[id]; if(!pb || secs < pb) save.best[id] = Math.floor(secs);
     addRevisit(id);
+    if(save.fav && save.fav[id]){ save.stats.favReplays = (save.stats.favReplays || 0) + 1; if(save.stats.favReplays >= 10) grant('favReplay10'); unlockedNow.push(`♥ 즐겨찾는 방을 또 정리했어요 (${save.stats.favReplays}번째)`); }
     if(!(cur.wi === 0 && cur.li < 3)){ const tg = targetT(L); save.fast = save.fast || {};
       if(secs <= tg){ if(!save.fast[id]){ save.fast[id] = 1; const n = Object.keys(save.fast).length; save.stats.fastRooms = n; unlockedNow.push(`⚡ 번개 목표 ${tg}초 안에 정리! (${n}번째 배지)`); if(n % 6 === 0){ save.hints++; unlockedNow.push('번개 배지 6개마다 힌트 +1'); } if(n >= 20) grant('bolt20'); } }
       else if(!save.fast[id]) unlockedNow.push(`⚡ 번개 목표 ${tg}초 · ${Math.ceil(secs - tg)}초 모자랐어요`); }
@@ -755,6 +756,7 @@ function showClear(secs, stars){
     if(normal && (n > 0 || streakLost >= 2)){ el.hidden = false; const pips = Array.from({length:5}, (_, i) => `<i class="${i < (n % 5 || (n ? 5 : 0)) ? 'on' : ''}"></i>`).join('');
       el.className = 'streak' + (n && n % 5 === 0 ? ' gold' : '') + (n ? '' : ' lost'); el.innerHTML = n ? `<b>✦ 깔끔 연속 ${n}</b><span class="pips">${pips}</span><small>${n % 5 === 0 ? '힌트 +1 받았어요' : `${5 - n % 5}번 더 별 셋이면 힌트 +1`}</small>` : `<b>깔끔 연속 ${streakLost}에서 멈췄어요</b><small>별 셋으로 풀면 다시 이어져요</small>`; }
     else el.hidden = true; }
+  { const fb = $('favBtn'), normal = !cur.daily && !cur.custom && !cur.ta; fb.hidden = !normal; if(normal){ const id = cur.wi + '-' + cur.li; const paint = () => { const on = !!(save.fav && save.fav[id]); fb.classList.toggle('on', on); fb.setAttribute('aria-pressed', on); fb.textContent = on ? '♥ 즐겨찾는 방' : '♡ 즐겨찾기'; }; paint(); fb.onclick = () => toggleFav(id, paint); } }
   $('cUnlocks').innerHTML = unlockedNow.map(t => `<div>${t}</div>`).join('');
   if(path.length > 1 && !(cur && cur.ta)){ const nm = cur.custom ? (cur.custom.weekly ? '이번 주 대청소 ' + weekKey() : cur.custom.rev ? `${cur.wi + 1}-${cur.li + 1} 거꾸로` : cur.custom.cat !== undefined ? '고양이 손님 방' : cur.custom.guest ? '친구 방' : '나만의 방') : cur.daily ? '오늘의 퍼즐 ' + todayKey() : `${WORLDS[cur.wi].name} ${cur.wi + 1}-${cur.li + 1}`;
     rp = {path:path.slice(), cells:[...L.cells.keys()], tr:curTrail(), title:nm, sub:`한 붓 정리 · ${L.cells.size}칸 · ${fmt(secs)} · ${'★'.repeat(stars)}${'☆'.repeat(3 - stars)}`, file:cur.daily ? todayKey() : cur.custom ? 'room' : (cur.wi + 1) + '-' + (cur.li + 1)};
@@ -802,6 +804,8 @@ const ACH = [
   {id:'weekly1', name:'주말 대청소', desc:'이번 주 대청소 큰 방을 정리하기'},
   {id:'weekly4', name:'한 달 내내 반짝', desc:'서로 다른 4주의 대청소 방을 정리하기'},
   {id:'dark12', name:'어둠 속 지도', desc:'서로 다른 방 12개를 불 끄고 정리하기'},
+  {id:'fav5', name:'아끼는 방 다섯', desc:'즐겨찾는 방을 5개 모아요'},
+  {id:'favReplay10', name:'단골 손님', desc:'즐겨찾는 방을 누적 10번 다시 정리해요'},
   {id:'pure1', name:'단숨에 한 획', desc:'되돌리기·힌트·다시하기 없이 방 정리하기'},
   {id:'pure20', name:'흔들림 없는 손', desc:'서로 다른 방 20개를 한 획 정리하기'},
   {id:'pureDark', name:'어둠 속 한 획', desc:'불 끄고 청소에서 한 번도 안 무르고 정리하기'},
@@ -1439,7 +1443,7 @@ function openLevels(wi){
     const b = document.createElement('button');
     b.className = 'lvl' + (s ? ' done' : '') + (ok ? '' : ' locked') + (save.last === wi + '-' + li ? ' cur' : '');
     const dz = save.dust && save.dust.d === todayKey() && save.dust.ids.includes(wi + '-' + li) && !save.dust.done.includes(wi + '-' + li);
-    b.innerHTML = `${dz ? '<i class="dustb">🪶</i>' : ''}${save.pure && save.pure[wi + '-' + li] ? '<i class="pureb">✍️</i>' : ''}${save.fast && save.fast[wi + '-' + li] ? '<i class="bolt">⚡</i>' : ''}${li + 1}<span class="st">${ok ? [0, 1, 2].map(i => i < s ? STAR : STAR_OFF).join('') : ''}</span>`;
+    b.innerHTML = `${dz ? '<i class="dustb">🪶</i>' : ''}${save.pure && save.pure[wi + '-' + li] ? '<i class="pureb">✍️</i>' : ''}${save.fast && save.fast[wi + '-' + li] ? '<i class="bolt">⚡</i>' : ''}${save.fav && save.fav[wi + '-' + li] ? '<i class="favb">♥</i>' : ''}${li + 1}<span class="st">${ok ? [0, 1, 2].map(i => i < s ? STAR : STAR_OFF).join('') : ''}</span>`;
     b.onclick = () => { if(!ok){ sfx('bad'); return; } sfx('ui'); startLevel(wi, li); };
     box.appendChild(b);
   });
@@ -1487,6 +1491,8 @@ function addRevisit(id){ save.solvedOn = save.solvedOn || {}; const today = dayN
   const n = save.stats.revisits = (save.stats.revisits || 0) + 1; unlockedNow.push(`✨ 다시 반짝! ${today - prev}일 만에 다시 정리했어요`); if(n % REVISIT_HINT === 0){ save.hints++; unlockedNow.push(`다시 반짝 ${REVISIT_HINT}번마다 힌트 +1`); } if(n >= 5) grant('revisit5'); if(today - prev >= 14) grant('revisit14'); }
 // 줄줄이 정리: 한 붓 안에서 같은 물건을 MATCH_N개 이상 잇달아 주우면 도장. 10방마다 힌트 +1
 const MATCH_N = 3, MATCH_HINT = 10;
+// 즐겨찾는 방: 깨끗해진 방을 하트로 모아 두고, 다시 정리하면 셈해요
+function toggleFav(id, paint){ save.fav = save.fav || {}; if(save.fav[id]) delete save.fav[id]; else { save.fav[id] = 1; save.stats.favAdds = (save.stats.favAdds || 0) + 1; if(Object.keys(save.fav).length >= 5) grant('fav5'); } sfx('ui'); persist(); if(paint) paint(); }
 function addMatch(){ let best = 0, run = 0, last = null, mk = null; for(const k of path){ const c = L.cells.get(k); if(!c || !c.item || !ITEM_KO[c.item]) continue; if(c.item === last) run++; else { run = 1; last = c.item; } if(run > best){ best = run; mk = c.item; } }
   if(best < MATCH_N) return; const it = mk; save.stats.matchBest = Math.max(save.stats.matchBest || 0, best); const n = save.stats.matchRooms = (save.stats.matchRooms || 0) + 1;
   unlockedNow.push(`🧺 줄줄이 정리! ${ITEM_KO[it]} ${best}개를 잇달아 주웠어요`); if(n % MATCH_HINT === 0){ save.hints++; unlockedNow.push(`줄줄이 정리 ${MATCH_HINT}번마다 힌트 +1`); } if(best >= 5) grant('match5'); if(n >= 20) grant('match20'); }
