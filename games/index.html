@@ -657,6 +657,8 @@ h3{font-size:17px;margin:30px 4px 12px}
       {g:'metronome', t:'깃털 음표 2번 완벽으로 잡기', m:st('metrorun.v1', 'featherNotes'), n:2},
       {g:'workshop', t:'동전 집게에게서 동전 1번 되찾기', m:st('workshop.v1', 'clawBack'), n:1},
       {g:'one-stroke', t:'고른 손길로 방 1개 정리하기', m:st('onestroke.v1', 'steadyRuns'), n:1},
+      {g:'starshard', t:'십자 칼날 해골의 칼날 2번 피하기', m:st('starshard.save.v1', 'crossDodge'), n:2},
+      {g:'string-echo', t:'수비토 카멜레온의 혀 2번 피하기', m:st('stringecho.v1', 'subDodge'), n:2},
       {g:'string-echo', t:'높은음자리표 자석 2번 밟기', m:st('stringecho.v1', 'clefs'), n:2},
       {g:'one-stroke', t:'예전 방 다시 정리해 별 1번 올리기', m:st('onestroke.v1', 'starUps'), n:1},
       {g:'metronome', t:'깨지는 콤보 켜고 곡 1번 완주하기', m:st('metrorun.v1', 'brittlePasses'), n:1},
@@ -891,6 +893,8 @@ h3{font-size:17px;margin:30px 4px 12px}
       {g:'metronome', t:'깃털 음표로 10,000점 모으기', m:st('metrorun.v1', 'featherPts'), n:10000},
       {g:'workshop', t:'동전 집게 8대 붙잡기', m:st('workshop.v1', 'claws'), n:8},
       {g:'one-stroke', t:'고른 손길로 방 5개 정리하기', m:st('onestroke.v1', 'steadyRuns'), n:5},
+      {g:'starshard', t:'십자 칼날 해골 10마리 쓰러뜨리기', m:st('starshard.save.v1', 'crossers'), n:10},
+      {g:'string-echo', t:'수비토 카멜레온 8마리 찾아 쓰러뜨리기', m:st('stringecho.v1', 'subitos'), n:8},
       {g:'one-stroke', t:'먼지 다시 쌓인 방 6개 털기', m:st('onestroke.v1', 'dustRooms'), n:6},
       {g:'workshop', t:'어지러운 용수철 인형 4개 쓰러뜨리기', m:st('workshop.v1', 'springDizzyK'), n:4},
       {g:'starshard', t:'불에 타는 피해로 적 20마리 쓰러뜨리기', m:st('starshard.save.v1', 'burnKills'), n:20},
@@ -1216,6 +1220,8 @@ h3{font-size:17px;margin:30px 4px 12px}
   (function(){
     const box = document.getElementById('news'); if(!box) return;
     const NEWS = [
+      {id:493, g:'string-echo', ic:'🦎', t:'새 적: 수비토 카멜레온', d:'2번째 무대부터 거의 안 보이게 숨은 카멜레온이 있어요. 가까이 가면 갑자기 나타나 혀를 쭉 내밀어요. 뛰어넘어 피하고, 숨은 채 먼저 치면 기습 +1이에요.'},
+      {id:492, g:'starshard', ic:'✝️', t:'새 적: 십자 칼날 해골', d:'섬 3·4·5에 나오는 십자 칼날 해골이 제자리에서 + 모양 칼날을 휘두르고, 곧바로 X 모양으로 한 번 더 휘둘러요. 두 칼날 사이 틈으로 비키세요.'},
       {id:491, g:'one-stroke', ic:'🎵', t:'새 기록: 고른 손길', d:'15칸 넘는 방을 한 칸 한 칸 고른 빠르기로 정리하면 고른 손길이 하나씩 쌓여요. 3번마다 힌트 +1, 정리 화면에 고르기 %가 나와요.'},
       {id:490, g:'workshop', ic:'🪝', t:'새 적: 동전 집게', d:'타일방과 페인트실의 동전 집게가 옆에 오면 동전을 집어 달아나요. 붙잡으면 훔쳐 간 동전을 1.5배로 되찾아요.'},
       {id:489, g:'metronome', ic:'🪶', t:'새 음표: 깃털 음표', d:'하얀 깃털 음표를 완벽으로 잡으면 체력이 낮을수록 큰 점수를 받아요(체력 100이면 100점, 낮으면 최대 약 6,000점). 위기일수록 집중해 보세요.'},
