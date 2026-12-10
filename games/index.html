@@ -650,6 +650,7 @@ h3{font-size:17px;margin:30px 4px 12px}
       {g:'string-echo', t:'마르카토 덩굴의 가시 2번 비켜 피하기', m:st('stringecho.v1', 'marcDodge'), n:2},
       {g:'ink-garden', t:'구김 종이가 켜진 채 30번 때리기', m:st('inkgarden.v2', 'crumpleHits'), n:30},
       {g:'metronome', t:'반쪽 체력을 켜고 곡 1번 완주하기', m:st('metrorun.v1', 'halfPasses'), n:1},
+      {g:'workshop', t:'대형 전자석으로 적 3마리 끌어당기기', m:st('workshop.v1', 'emagPull'), n:3},
       {g:'string-echo', t:'높은음자리표 자석 2번 밟기', m:st('stringecho.v1', 'clefs'), n:2},
       {g:'one-stroke', t:'예전 방 다시 정리해 별 1번 올리기', m:st('onestroke.v1', 'starUps'), n:1},
       {g:'metronome', t:'깨지는 콤보 켜고 곡 1번 완주하기', m:st('metrorun.v1', 'brittlePasses'), n:1},
@@ -876,6 +877,8 @@ h3{font-size:17px;margin:30px 4px 12px}
       {g:'string-echo', t:'마르카토 덩굴 6개 걷어 내기', m:st('stringecho.v1', 'marcs'), n:6},
       {g:'ink-garden', t:'구김 종이가 켜진 채 얼룩 30마리 지우기', m:st('inkgarden.v2', 'crumpleKills'), n:30},
       {g:'metronome', t:'반쪽 체력을 켜고 곡 3번 완주하기', m:st('metrorun.v1', 'halfPasses'), n:3},
+      {g:'workshop', t:'대형 전자석 3번 켜기', m:st('workshop.v1', 'emags'), n:3},
+      {g:'one-stroke', t:'쉬었다 돌아와 방 정리하기', m:st('onestroke.v1', 'comebacks'), n:1},
       {g:'one-stroke', t:'먼지 다시 쌓인 방 6개 털기', m:st('onestroke.v1', 'dustRooms'), n:6},
       {g:'workshop', t:'어지러운 용수철 인형 4개 쓰러뜨리기', m:st('workshop.v1', 'springDizzyK'), n:4},
       {g:'starshard', t:'불에 타는 피해로 적 20마리 쓰러뜨리기', m:st('starshard.save.v1', 'burnKills'), n:20},
@@ -1201,6 +1204,8 @@ h3{font-size:17px;margin:30px 4px 12px}
   (function(){
     const box = document.getElementById('news'); if(!box) return;
     const NEWS = [
+      {id:485, g:'one-stroke', ic:'🏡', t:'새 기능: 다시 온 날', d:'사흘 넘게 쉬었다가 돌아와 일반 방을 정리하면 반가운 마음으로 힌트 2개를 드려요. 바빴던 날 뒤에도 편하게 돌아오세요.'},
+      {id:484, g:'workshop', ic:'🧲', t:'새 방 이벤트: 대형 전자석', d:'둘레 5칸 적을 내 쪽으로 3칸까지 철커덕 끌어당기고 한 턴 어질하게 해요. 에어 컴프레서의 반대예요. 몰아서 한꺼번에 때려요.'},
       {id:483, g:'metronome', ic:'◐', t:'새 도전 옵션: 반쪽 체력', d:'체력이 50까지만 차요. 하트 음표로도 50을 넘지 못하니 놓침을 아껴요. 켜고 완주하면 동전이 20% 더 붙어요.'},
       {id:482, g:'ink-garden', ic:'📃', t:'새 보조: 구김 종이', d:'맞으면 종이가 구겨지며 3초 동안 모든 공격 피해가 25% 늘어요(레벨마다 +8%). 맞고 나서 바로 되갚아요.'},
       {id:481, g:'string-echo', ic:'🌿', t:'새 적: 마르카토 덩굴', d:'제자리에 선 초록 덩굴이 가까이 오면 내 발밑에 ^ 표시를 찍어요. 0.8초 뒤 그 자리에 가시가 솟으니 표시를 보면 얼른 옆으로 비켜요.'},
