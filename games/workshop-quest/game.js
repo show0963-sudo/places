@@ -24,8 +24,8 @@ const persist = () => { try{ localStorage.setItem(KEY, JSON.stringify(save)); }c
 const MATS = {wood:{name:'목재', c:'#C98B4F'}, tile:{name:'타일', c:'#69A5FF'}, paint:{name:'페인트', c:'#FF7A9A'}, bolt:{name:'나사', c:'#8E939E'}, gear:{name:'톱니', c:'#FFB800'}};
 const AREAS = [
   {name:'창고 입구', desc:'먼지와 녹슨 못이 굴러다녀요', floor:'#FFFFFF', alt:'#F6F7FA', wall:'#D9DCE4', mat:'bolt', foes:['dust', 'nail', 'moth'], boss:'dustking'},
-  {name:'목공방', desc:'나무좀과 톱밥 유령이 살아요', floor:'#FFF9F1', alt:'#FBF1E2', wall:'#E7D3B8', mat:'wood', foes:['nail', 'worm', 'sawdust', 'fire', 'moth', 'lid', 'tape', 'shadow', 'mallet', 'laser', 'tacker', 'plumb'], boss:'sawbot'},
-  {name:'타일방', desc:'깨진 타일 조각이 몰려다녀요', floor:'#F5FAFF', alt:'#E8F2FE', wall:'#C9DCF2', mat:'tile', foes:['shard', 'worm', 'slime', 'spring', 'sawdust', 'mole', 'glue', 'shadow', 'piggy', 'swap', 'mirror', 'torch', 'grinder', 'claw'], boss:'golem'},
+  {name:'목공방', desc:'나무좀과 톱밥 유령이 살아요', floor:'#FFF9F1', alt:'#FBF1E2', wall:'#E7D3B8', mat:'wood', foes:['nail', 'worm', 'sawdust', 'fire', 'moth', 'lid', 'tape', 'shadow', 'mallet', 'laser', 'tacker', 'plumb', 'fogger'], boss:'sawbot'},
+  {name:'타일방', desc:'깨진 타일 조각이 몰려다녀요', floor:'#F5FAFF', alt:'#E8F2FE', wall:'#C9DCF2', mat:'tile', foes:['shard', 'worm', 'slime', 'spring', 'sawdust', 'mole', 'glue', 'shadow', 'piggy', 'swap', 'mirror', 'torch', 'grinder', 'claw', 'fogger'], boss:'golem'},
   {name:'페인트실', desc:'물감 방울이 튀고 번져요', floor:'#FFF6F8', alt:'#FDE8EE', wall:'#F2CCD8', mat:'paint', foes:['drop', 'slime', 'oil', 'shard', 'robo', 'lid', 'mole', 'glue', 'magnet', 'roller', 'clockbot', 'piggy', 'mirror', 'torch', 'plumb', 'claw', 'sprayer'], boss:'octo'},
   {name:'다락 기계실', desc:'고장 난 기계들이 깨어나요', floor:'#F8F7FF', alt:'#EEEBFD', wall:'#D8D2F2', mat:'gear', foes:['robo', 'drop', 'oil', 'fire', 'spring', 'sawdust', 'spark', 'tape', 'magnet', 'roller', 'clockbot', 'swap', 'mallet', 'laser', 'tacker', 'grinder', 'sprayer'], boss:'mainbot'}
 ];
@@ -57,6 +57,7 @@ const FOES = {
   sprayer:{name:'페인트 분무기', hp:17, atk:7, def:2, xp:10, ai:'cone', col:'#FF4F8B'},
   grinder:{name:'그라인더', hp:18, atk:7, def:2, xp:10, ai:'grind', col:'#3A8F6B'},
   claw:   {name:'동전 집게', hp:14, atk:4, def:1, xp:9, ai:'steal', col:'#F2B705'},
+  fogger:{name:'연기 깡통', hp:15, atk:5, def:1, xp:9, ai:'fog', col:'#8C93A8'},
   plumb:{name:'다림추 로봇', hp:17, atk:7, def:2, xp:10, ai:'plumb', col:'#B0563A'},
   tacker: {name:'타카 총', hp:17, atk:7, def:2, xp:10, ai:'tack', col:'#6A7A90'},
   torch:  {name:'용접 토치', hp:18, atk:7, def:2, xp:10, ai:'torch', col:'#FF8A1F'},
@@ -300,6 +301,8 @@ const ACH = [
   {id:'swapStop8', name:'속임수 간파', desc:'뒤바뀜 요술 상자가 자리를 바꾸기 직전(?!)에 누적 8번 부숴요'},
   {id:'plumb10', name:'추 내리기', desc:'다림추 로봇을 누적 10대 부숴요'},
   {id:'plumbDodge10', name:'예측 빗나감', desc:'다림추가 내 자리와 내가 가던 앞 칸에 떨어질 때 둘 다 비켜 누적 10번 피해요'},
+  {id:'fogger10', name:'환기 완료', desc:'연기 깡통을 누적 10개 부숴요'},
+  {id:'fogClear10', name:'연기 걷어 내기', desc:'연기에 휩싸인 채 연기 깡통을 부숴 시야를 되찾기 누적 10번'},
   {id:'sprayer10', name:'분무기 잠그기', desc:'페인트 분무기를 누적 10대 부숴요'},
   {id:'coneDodge10', name:'물감 안 묻히기', desc:'페인트 분무기가 부채꼴로 물감을 뿜을 때 옆으로 비켜 누적 10번 피해요'},
   {id:'grinder10', name:'불티 끄기', desc:'그라인더를 누적 10대 부숴요'},
@@ -562,7 +565,7 @@ const itemAt = (x, y) => items.find(i => i.x === x && i.y === y);
 /* 시야: 둘레 칸까지 직선을 그어 벽에 막히면 멈춰요 */
 function computeVis(){
   vis.fill(0);
-  const r = run.sight + (isBossFloor(run.floor) ? 6 : 0) + (charmIs('lens') ? 2 : 0) - (modIs('dark') ? 1 : 0);
+  const r0 = run.sight + (isBossFloor(run.floor) ? 6 : 0) + (charmIs('lens') ? 2 : 0) - (modIs('dark') ? 1 : 0), r = run.fogT > 0 ? Math.max(2, r0 - FOG_R) : r0; // 연기 깡통: 연기 속이면 시야 -3
   for(let a = 0; a < 360; a += 2){
     const dx = Math.cos(a * Math.PI / 180), dy = Math.sin(a * Math.PI / 180);
     let x = run.x + .5, y = run.y + .5;
@@ -762,6 +765,7 @@ function killFoe(f){
   if(f.kind === 'oil'){ save.stats.oilers = (save.stats.oilers || 0) + 1; if(save.stats.oilers >= 8) grant('oil8'); if(!f.oiled){ save.stats.oilQuick = (save.stats.oilQuick || 0) + 1; if(save.stats.oilQuick >= 5) grant('oilQuick5'); texts.push({x:f.x + .5, y:f.y - .6, v:'기름 잠갔어요', t:.8, c:'#5B6B7A'}); } }
   if(f.kind === 'mirror'){ save.stats.mirrors = (save.stats.mirrors || 0) + 1; if(save.stats.mirrors >= 10) grant('mirror10'); }
   if(f.kind === 'plumb'){ save.stats.plumbs = (save.stats.plumbs || 0) + 1; if(save.stats.plumbs >= 10) grant('plumb10'); if(f.plT > 0){ save.stats.plumbStop = (save.stats.plumbStop || 0) + 1; texts.push({x:f.x + .5, y:f.y - .6, v:'추 멈춤!', t:.8, c:'#B0563A'}); } }
+  if(f.kind === 'fogger'){ save.stats.foggers = (save.stats.foggers || 0) + 1; if(save.stats.foggers >= 10) grant('fogger10'); if(run.fogT > 0 && run.fogBy === f){ run.fogT = 0; save.stats.fogClear = (save.stats.fogClear || 0) + 1; if(save.stats.fogClear >= 10) grant('fogClear10'); texts.push({x:f.x + .5, y:f.y - .6, v:'연기 걷힘!', t:.8, c:'#6E7690'}); computeVis(); } }
   if(f.kind === 'sprayer'){ save.stats.sprayers = (save.stats.sprayers || 0) + 1; if(save.stats.sprayers >= 10) grant('sprayer10'); if(f.cnT > 0){ save.stats.coneStop = (save.stats.coneStop || 0) + 1; texts.push({x:f.x + .5, y:f.y - .6, v:'분무 멈춤!', t:.8, c:'#FF4F8B'}); } }
   if(f.kind === 'grinder'){ save.stats.grinders = (save.stats.grinders || 0) + 1; if(save.stats.grinders >= 10) grant('grinder10'); if(f.grT > 0){ save.stats.grindStop = (save.stats.grindStop || 0) + 1; texts.push({x:f.x + .5, y:f.y - .6, v:'불티 멈춤!', t:.8, c:'#3A8F6B'}); } }
   if(f.kind === 'tacker'){ save.stats.tackers = (save.stats.tackers || 0) + 1; if(save.stats.tackers >= 10) grant('tacker10'); if(f.tkT > 0){ save.stats.tackStop = (save.stats.tackStop || 0) + 1; texts.push({x:f.x + .5, y:f.y - .6, v:'철심 멈춤!', t:.8, c:'#6A7A90'}); } }
@@ -1124,6 +1128,7 @@ const itemName = it => it.it ? (it.it.brand ? BRANDS[it.it.brand].name + '의 ' 
 function endTurn(){
   run.turns++; run.floorTurns++;
   if(run.gearT > 0){ run.gearT--; if(!run.gearT && run.gearN){ run.gearN = 0; texts.push({x:run.x + .5, y:run.y - .6, v:'톱니 멈춤', t:.7, c:'#8A8F99'}); } }
+  if(run.fogT > 0){ run.fogT--; if(!run.fogT){ texts.push({x:run.x + .5, y:run.y - .6, v:'연기가 걷혔어요', t:.8, c:'#6E7690'}); computeVis(); } }
   if(run.guardT > 0){ run.guardT--; if(!run.guardT) log('돌의 가호가 사라졌어요'); }
   if(run.cd) for(const k in run.cd) if(run.cd[k] > 0) run.cd[k]--;
   if(charmIs('whistle')){ run.whN = (run.whN || 0) + 1; if(run.whN >= WH_N){ run.whN = 0; let n = 0; for(const f of foes){ if(f.dead || f.boss || f.sleep) continue; if(Math.max(Math.abs(f.x - run.x), Math.abs(f.y - run.y)) > WH_R) continue; f.held = Math.max(f.held || 0, 1); f.whAt = run.turns; n++; texts.push({x:f.x + .5, y:f.y - .4, v:'!?', t:.7, c:CHARMS.whistle.col}); }
@@ -1185,6 +1190,14 @@ function foeTurn(f){
     if(seesMe && !(f.cd > 0) && Math.max(Math.abs(dx), Math.abs(dy)) <= 5){ f.plCells = plbCells(); f.plT = 1; sfx('ui'); texts.push({x:f.x + .5, y:f.y - .6, v:'똑…', t:.9, c:'#B0563A'});
       if(!save.stats.plumbSeen){ save.stats.plumbSeen = 1; toast('다림추 로봇이 내 자리와 내가 가던 앞 칸을 겨누면 다음 턴 두 칸에 추가 떨어져요 · 옆으로 꺾거나 뒤로 물러나요', true); persist(); } return; }
   }
+  if(f.ai === 'fog'){ // 연기 깡통: 3칸 안에서 나를 보면 칙! 연기를 뿜어 4턴 동안 내 시야를 3칸 줄여요. 그 뒤엔 다가와 부딪혀요
+    if(f.cd > 0) f.cd--;
+    if(seesMe && !(f.cd > 0) && !(run.fogT > 0) && Math.max(Math.abs(dx), Math.abs(dy)) <= FOG_NEAR){ f.cd = FOG_CD; run.fogT = FOG_T; run.fogBy = f; f.zap = .4; save.stats.fogHits = (save.stats.fogHits || 0) + 1; sfx('bump');
+      for(let i = 0; i < 16; i++){ const a = Math.random() * TAU, sp = 1 + Math.random() * 2.5; fx.push({x:f.x + .5, y:f.y + .3, vx:Math.cos(a) * sp + (run.x - f.x) * .8, vy:Math.sin(a) * sp + (run.y - f.y) * .8, t:.7, c:i % 2 ? '#9AA1B5' : '#C9CEDB', r:5}); }
+      texts.push({x:run.x + .5, y:run.y - .6, v:'콜록! 연기', t:.9, c:'#6E7690'}); log(`${J(f.name, '이', '가')} 연기를 뿜어 ${FOG_T}턴 동안 시야가 좁아져요. 깡통을 부수면 걷혀요`); computeVis();
+      if(!save.stats.fogSeen){ save.stats.fogSeen = 1; toast('연기 깡통이 연기를 뿜으면 4턴 동안 시야가 좁아져요 · 깡통을 부수면 바로 걷혀요', true); persist(); } return; }
+    if(dist === 1){ foeHit(f); return; }
+    if(seesMe){ stepFoe(f); return; } wander(f); return; }
   if(f.ai === 'cone'){ // 페인트 분무기: 가까우면(3칸 안) 내 쪽으로 한 턴 부채꼴 예고 → 다음 턴 앞 1칸·2~3칸째 폭 3칸에 물감. 옆으로 빠지거나 뒤로 돌아가면 안전해요
     if(f.cnT > 0){ f.cnT = 0; f.cd = CONE_CD; f.zap = .4; sfx('crit'); shake = Math.max(shake, .1);
       const on = f.cnCells.some(([x, y]) => x === run.x && y === run.y);
@@ -1484,6 +1497,7 @@ const WH_N = 8, WH_R = 3; // 현장 호루라기: 8턴마다 둘레 3칸 적 한
 const MIRR_BACK = .5, MIRR_DULL = 1.3; // 번쩍 손거울: 한 턴씩 번쩍·흐림이 바뀌어요. 번쩍일 때 때리면 피해 절반이 나에게 되돌아오고, 흐릴 때 때리면 1.3배
 const PLB_CD = 3, PLB_K = 1.4; // 다림추 로봇: 한 턴 예고 → 다음 턴 내 자리 + 가던 방향 앞 칸에 추 1.4배
 function plbCells(){ const c = [[run.x, run.y]], lm = run.lastMv; if(lm && walk(run.x + lm[0], run.y + lm[1])) c.push([run.x + lm[0], run.y + lm[1]]); return c; }
+const FOG_T = 4, FOG_R = 3, FOG_NEAR = 3, FOG_CD = 7; // 연기 깡통: 3칸 안에서 나를 보면 칙! 4턴 동안 내 시야 -3(최소 2), 7턴마다
 const CONE_CD = 3, CONE_K = 1.3; // 페인트 분무기: 한 턴 부채꼴 예고 → 다음 턴 내 쪽 앞 1칸 + 2·3칸째 폭 3칸(벽 뒤는 안 닿아요) 물감 1.3배
 function coneCells(f, dx, dy){ const hz = Math.abs(dx) >= Math.abs(dy), ux = hz ? Math.sign(dx) || 1 : 0, uy = hz ? 0 : Math.sign(dy) || 1, px = uy ? 1 : 0, py = ux ? 1 : 0, out = [];
   for(let d = 1; d <= 3; d++){ const cx = f.x + ux * d, cy = f.y + uy * d; if(!walk(cx, cy)) break; for(const w of (d === 1 ? [0] : [-1, 0, 1])){ const x = cx + px * w, y = cy + py * w; if(walk(x, y)) out.push([x, y]); } }
@@ -1672,7 +1686,7 @@ function descend(){
   stairFade = 1;
 }
 let stairFade = 0;
-function persistRun(){ if(!run) return; save.run = {...run, x:undefined, y:undefined}; persist(); }
+function persistRun(){ if(!run) return; save.run = {...run, fogBy:undefined, x:undefined, y:undefined}; persist(); }
 
 /* ───────── 레벨업 ───────── */
 function openLevel(){
@@ -1979,6 +1993,11 @@ function drawFoe0(f, x, y, s, t){
       ctx.fillStyle = '#B0563A'; ctx.beginPath(); ctx.roundRect(-sz * .22, -sz * .2, sz * .44, sz * .24, sz * .08); ctx.fill(); ctx.fillStyle = '#7A3A24'; ctx.fillRect(-sz * .26, -sz * .26, sz * .52, sz * .06);
       ctx.save(); ctx.translate(0, sz * .04); ctx.rotate(sw); ctx.strokeStyle = '#4A3A2A'; ctx.lineWidth = Math.max(1, sz * .02); ctx.beginPath(); ctx.moveTo(0, 0); ctx.lineTo(0, sz * .18); ctx.stroke(); ctx.fillStyle = on ? '#FFD23F' : '#D4A84A'; ctx.beginPath(); ctx.moveTo(-sz * .07, sz * .18); ctx.lineTo(sz * .07, sz * .18); ctx.lineTo(0, sz * .32); ctx.closePath(); ctx.fill(); ctx.restore();
       ctx.fillStyle = '#FFFFFF'; ctx.beginPath(); ctx.arc(-sz * .08, -sz * .09, sz * .035, 0, TAU); ctx.arc(sz * .08, -sz * .09, sz * .035, 0, TAU); ctx.fill(); ctx.fillStyle = '#222'; ctx.beginPath(); ctx.arc(-sz * .07, -sz * .09, sz * .017, 0, TAU); ctx.arc(sz * .09, -sz * .09, sz * .017, 0, TAU); ctx.fill();
+      ctx.restore(); break; }
+    case 'fogger': { // 연기 깡통: 회색 깡통 + 빨간 꼭지 + 위로 피어오르는 연기
+      ctx.save(); ctx.translate(0, wob); ctx.fillStyle = '#8C93A8'; ctx.beginPath(); ctx.roundRect(-sz * .17, -sz * .16, sz * .34, sz * .34, sz * .06); ctx.fill(); ctx.fillStyle = '#6E7690'; ctx.fillRect(-sz * .17, -sz * .04, sz * .34, sz * .05);
+      ctx.fillStyle = '#E0352B'; ctx.fillRect(-sz * .05, -sz * .25, sz * .1, sz * .09); ctx.fillStyle = 'rgba(201,206,219,.8)'; for(let i = 0; i < 3; i++){ const k = (t * .8 + i / 3) % 1; ctx.globalAlpha = 1 - k; ctx.beginPath(); ctx.arc(Math.sin(k * 6 + i) * sz * .06, -sz * (.3 + k * .25), sz * (.05 + k * .06), 0, TAU); ctx.fill(); } ctx.globalAlpha = 1;
+      ctx.fillStyle = '#FFFFFF'; ctx.beginPath(); ctx.arc(-sz * .07, sz * .08, sz * .035, 0, TAU); ctx.arc(sz * .07, sz * .08, sz * .035, 0, TAU); ctx.fill(); ctx.fillStyle = '#222'; ctx.beginPath(); ctx.arc(-sz * .06, sz * .08, sz * .017, 0, TAU); ctx.arc(sz * .08, sz * .08, sz * .017, 0, TAU); ctx.fill();
       ctx.restore(); break; }
     case 'sprayer': { // 페인트 분무기: 분홍 통 + 손잡이 + 노즐, 예고 중엔 노즐에서 물감 방울
       ctx.save(); ctx.translate(0, wob); const on = f.cnT > 0;
@@ -2913,6 +2932,6 @@ addEventListener('pointerdown', () => { audio(); if(actx && actx.state === 'susp
 resize(); showScreen('scrTitle');
 if(window.GameRank) GameRank.init('workshop').then(r => { if(!r) return; showScreen('scrRank'); if(r.error) toast(r.error); else toast(`랭킹에 올렸어요${r.rank ? ' · ' + r.rank + '위' : ''}`); });
 requestAnimationFrame(loop);
-window.__wq = {hurt, killFoe, attack, buildFloorKeep, spawnFoe, endTurn, get seen(){ return seen; }, openShop, buyOffer, get shopAt(){ return shopAt; }, get state(){ return state; }, get run(){ return run; }, get foes(){ return foes; }, get map(){ return map; }, get mw(){ return mw; }, bounty(){ return run.bounty; }, get items(){ return items; }, act:playerAct, descend, sfx, goo, Music, get save(){ return save; },
+window.__wq = {computeVis, get vis(){ return vis; }, hurt, killFoe, attack, buildFloorKeep, spawnFoe, endTurn, get seen(){ return seen; }, openShop, buyOffer, get shopAt(){ return shopAt; }, get state(){ return state; }, get run(){ return run; }, get foes(){ return foes; }, get map(){ return map; }, get mw(){ return mw; }, bounty(){ return run.bounty; }, get items(){ return items; }, act:playerAct, descend, sfx, goo, Music, get save(){ return save; },
   tp:() => { if(run.stairs){ run.x = run.stairs[0]; run.y = run.stairs[1]; computeVis(); updateHud(); } }, god:() => { run.baseHp = 9999; run.hp = 9999; run.baseAtk = 999; }, newRun, startPlay, spawnFoe, walk};
 })();

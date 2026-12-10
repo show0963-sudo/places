@@ -653,6 +653,7 @@ function win(){
     addWeekN();
     addGrit();
     addClimb();
+    addCalm();
     if(save.fav && save.fav[id]){ save.stats.favReplays = (save.stats.favReplays || 0) + 1; if(save.stats.favReplays >= 10) grant('favReplay10'); unlockedNow.push(`♥ 즐겨찾는 방을 또 정리했어요 (${save.stats.favReplays}번째)`); }
     if(!(cur.wi === 0 && cur.li < 3)){ const tg = targetT(L); save.fast = save.fast || {};
       if(secs <= tg){ if(!save.fast[id]){ save.fast[id] = 1; const n = Object.keys(save.fast).length; save.stats.fastRooms = n; unlockedNow.push(`⚡ 번개 목표 ${tg}초 안에 정리! (${n}번째 배지)`); if(n % 6 === 0){ save.hints++; unlockedNow.push('번개 배지 6개마다 힌트 +1'); } if(n >= 20) grant('bolt20'); } }
@@ -861,6 +862,8 @@ const ACH = [
   {id:'route1', name:'다른 길도 있어요', desc:'정리해 본 방을 지난 최고 기록과 다른 길로 정리해요'},
   {id:'route20', name:'길 찾기 탐험가', desc:'새 길로 정리한 방이 20개예요'},
   {id:'grit1', name:'다시 해 보자', desc:'처음부터 다시를 3번 넘게 누르고도 끝내 방을 정리해요'},
+  {id:'calm1', name:'사뿐사뿐', desc:'벽이나 막힌 칸에 한 번도 안 부딪히고 5판 이어 정리해요'},
+  {id:'calm25', name:'고양이 걸음', desc:'부딪히지 않고 이어 정리한 판이 한 번에 25판'},
   {id:'climb1', name:'한 계단씩', desc:'점점 큰 방을 4판 이어서 정리해요'},
   {id:'climb10', name:'꼭대기 방까지', desc:'점점 큰 방 4판 잇기를 누적 10번 해내요'},
   {id:'grit15', name:'꺾이지 않는 손', desc:'처음부터 다시를 3번 넘게 누르고 끝낸 방이 누적 15판'},
@@ -1649,6 +1652,12 @@ function addRoute(id){ const old = save.ghosts && save.ghosts[id]; if(!old || !o
 const GRIT_MIN = 3, GRIT_N = 3; // 끈기: 처음부터 다시를 3번 이상 누르고도 끝내 정리한 판. 3판마다 힌트 +1
 function addGrit(){ if(restarts < GRIT_MIN) return; const n = save.stats.grits = (save.stats.grits || 0) + 1; save.stats.gritBest = Math.max(save.stats.gritBest || 0, restarts); grant('grit1'); if(n >= 15) grant('grit15');
   if(n % GRIT_N === 0){ save.hints++; unlockedNow.push(`💪 끈기! ${restarts}번 다시 하고 끝내 정리했어요 · 힌트 +1 (${n}판째)`); } else unlockedNow.push(`💪 끈기! ${restarts}번 다시 하고 끝내 정리했어요 (힌트까지 ${GRIT_N - n % GRIT_N}판)`); }
+const CALM_N = 5; // 조심 걸음: 막힌 칸·벽에 한 번도 안 부딪히고 정리한 판을 이어 가요. 5판마다 힌트 +1, 부딪히면 처음부터
+function addCalm(){ const q = save.calm = save.calm || {n:0, best:0};
+  if(bumpN > 0){ if(q.n >= 3) unlockedNow.push(`🐾 조심 걸음이 ${q.n}판에서 끊겼어요 (부딪힘 ${bumpN}번)`); q.n = 0; return; }
+  q.n++; if(q.n > q.best){ q.best = q.n; save.stats.calmBest = q.best; } if(q.n >= 25) grant('calm25');
+  if(q.n % CALM_N === 0){ save.hints++; const s = save.stats.calmSets = (save.stats.calmSets || 0) + 1; grant('calm1'); unlockedNow.push(`🐾 조심 걸음 ${q.n}판! 한 번도 안 부딪혔어요 · 힌트 +1 (${s}번째)`); }
+  else if(q.n >= 2) unlockedNow.push(`🐾 조심 걸음 ${q.n}판 · ${CALM_N - q.n % CALM_N}판 더 이으면 힌트 +1`); }
 const CLIMB_N = 4; // 계단 오르기: 바로 전에 정리한 일반 방보다 칸이 더 많은 방을 이어 정리. 4판 이으면 힌트 +1, 다시 처음부터
 function addClimb(){ const c = L.cells.size, q = save.climb = save.climb || {last:0, n:0};
   if(q.last && c > q.last) q.n++; else { if(q.n >= 2) unlockedNow.push(`🪜 계단 오르기가 ${q.n}판에서 끊겼어요 (전보다 작은 방)`); q.n = 1; }
