@@ -92,6 +92,14 @@ export const RULES = {
   legext:{ m:'knee', agg:'max', rest:115, peak:150, good:162, part:135, need:LEG, any:true, checks:[], tip:'옆에서 무릎과 발목이 보이게 찍어요.' },
   legcurl:{ m:'knee', agg:'min', rest:150, peak:105, good:90, part:128, need:LEG, any:true, checks:[], tip:'옆에서 무릎과 발목이 보이게 찍어요.' },
   kneeraise:{ m:'hip', rest:160, peak:115, good:100, part:140, need:[11, 23, 25, 12, 24, 26], any:true, checks:[], tip:'정면이나 옆에서 어깨부터 무릎까지 보이게 찍어요.' },
+  // 12-10: 새 3D 시범 동작
+  legraise:{ m:'hip', rest:155, peak:115, good:100, part:135, need:[11, 23, 25, 12, 24, 26], any:true, checks:[], tip:'옆에서, 누운 몸과 다리가 다 보이게 찍어요.' },
+  deadbug:{ m:'knee', agg:'max', rest:120, peak:155, part:140, need:LEG, any:true, checks:[], tip:'옆에서, 누운 몸과 다리가 다 보이게 찍어요. 한 번 뻗을 때마다 세요.' },
+  burpee:{ m:'lean', rest:25, peak:65, part:45, need:[11, 12, 23, 24], any:true, checks:[], tip:'옆에서 2~3m 떨어져 몸 전체가 보이게 찍어요.' },
+  superman:{ m:'hip', rel:8, need:[11, 23, 25, 12, 24, 26], any:true, checks:[], tip:'옆 바닥에 폰을 세워 엎드린 몸 옆모습이 보이게 해요.' },
+  climber:{ hold:true, need:[11, 23, 25, 12, 24, 26], any:true, checks:[], tip:'옆 바닥에 폰을 세워 몸 옆모습이 다 보이게 해요.' },
+  hipopen:{ hold:true, need:[11, 23, 25, 12, 24, 26], any:true, checks:[], tip:'정면에서 앉은 몸 전체가 보이게 찍어요.' },
+  hamstretch:{ hold:true, need:[11, 23, 25, 12, 24, 26], any:true, checks:[], tip:'옆에서 누운 몸과 든 다리가 보이게 찍어요.' },
   plank:{ hold:true, need:[11, 23, 27, 12, 24, 28], any:true, checks:['line'], tip:'옆 바닥에 폰을 세워 몸 옆모습이 다 보이게 해요.' },
   sideplank:{ hold:true, need:[11, 23, 27, 12, 24, 28], any:true, checks:[], tip:'정면에서 몸 전체가 보이게 해요.' }
 };
