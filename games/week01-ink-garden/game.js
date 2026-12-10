@@ -60,6 +60,7 @@ const ICON = {
   compass:'<circle cx="12" cy="4.5" r="1.8" fill="currentColor"/><path d="M12 6L6.5 20M12 6l5.5 14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/><path d="M4 15.5a9 9 0 0016 0" fill="none" stroke="currentColor" stroke-width="1.6" stroke-dasharray="2 2.4"/>',
   bottle:'<path d="M10 3h4v4l3 3v9a2 2 0 01-2 2H9a2 2 0 01-2-2v-9l3-3z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/><path d="M7 14h10v5a2 2 0 01-2 2H9a2 2 0 01-2-2z" fill="currentColor"/>',
   wind:'<path d="M3 8h11a3 3 0 10-3-3M3 12h15a3 3 0 11-3 3M3 16h7" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>',
+  staple:'<path d="M4 9h13a3 3 0 013 3v1H4z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/><path d="M4 16h16M7 13v3" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>',
   clip:'<path d="M8 7v9a4 4 0 008 0V6a2.5 2.5 0 00-5 0v9a1 1 0 002 0V8" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>',
   power:'<path d="M12 3c3 4.5 6 7.6 6 11a6 6 0 01-12 0c0-3.4 3-6.5 6-11z" fill="currentColor"/>',
   heart:'<path d="M12 20s-7-4.3-8.8-8.5C2 8.5 4 5.2 7.2 5.2c1.9 0 3.3 1 4.8 2.8 1.5-1.8 2.9-2.8 4.8-2.8 3.2 0 5.2 3.3 4 6.3C19 15.7 12 20 12 20z" fill="currentColor"/>',
@@ -109,6 +110,7 @@ const WEAPONS = {
   plane: {name:'종이비행기', evo:'종이학 떼', pair:'wind', desc:['접은 종이비행기가 크게 돌며 얼룩을 꿰뚫어요','더 세게','비행기 +1','더 오래 날아요','비행기 +1'], evoDesc:'종이학 네 마리가 쉬지 않고 날며 얼룩을 쪼아요'},
   bottle:{name:'먹물병', evo:'먹물 호수', pair:'sharpen', desc:['얼룩 무리에 먹물병을 던져 깨뜨리고 웅덩이를 남겨요','더 세게','병 +1','웅덩이가 더 넓고 오래가요','병 +1, 더 자주'], evoDesc:'웅덩이가 크게 번져 얼룩을 느리게 하며 계속 지워요'},
   compass:{name:'컴퍼스', evo:'완벽한 원', pair:'trail', desc:['얼룩 무리 한가운데에 바늘을 꽂고 펜 끝으로 커다란 원을 그려요','더 세게','원이 더 커져요','원 +1','더 세고 자주'], evoDesc:'안팎 두 겹 원을 그리고, 원이 닫히면 안쪽 얼룩을 한가운데로 끌어모아요'},
+  staple:{name:'스테이플러', evo:'철심 비', pair:'still', desc:['가까운 얼룩 쪽으로 철심 3발을 부채꼴로 박아 잠깐 꼼짝 못 하게 해요','철심 +2','더 오래 묶어요','얼룩 하나를 뚫고 지나가요','더 세고 빠르게'], evoDesc:'철심 9발이 사방으로 쏟아지고 1.2초 묶어요'},
   clip:  {name:'종이 클립', evo:'클립 소용돌이', pair:'luck', desc:['던지면 돌아오는 클립','클립 +1','더 멀리','클립 +1','더 세고 빠르게'], evoDesc:'클립이 몸 주변을 휘돌며 돌아와요'}
 };
 const PASSIVES = {
@@ -206,6 +208,9 @@ const ACH = [
   {id:'shake20', name:'탈탈 털기', desc:'달라붙은 먹물 거머리를 대시로 누적 20마리 털어 내요', ink:50},
   {id:'shake3', name:'한꺼번에 탈탈탈', desc:'먹물 거머리 셋을 한 번의 대시로 털어 내요', ink:40},
   {id:'compass300', name:'원 그리기 장인', desc:'컴퍼스 펜 끝으로 얼룩을 누적 300번 맞혀요', ink:60},
+  {id:'staple400', name:'철컥철컥', desc:'스테이플러 철심으로 얼룩을 누적 400번 맞혀요', ink:60},
+  {id:'pin60', name:'꼼짝 마', desc:'철심에 묶인 얼룩을 누적 60마리 지워요', ink:60},
+  {id:'stapleEvo', name:'철심 비', desc:'스테이플러를 철심 비로 진화시켜요', ink:80},
   {id:'circle', name:'완벽한 원', desc:'컴퍼스를 완벽한 원으로 진화시켜요', ink:80},
   {id:'lake', name:'먹물 호수', desc:'먹물병을 먹물 호수로 진화시켜요', ink:80},
   {id:'gold5',    name:'금빛 날갯짓',      desc:'도망치는 금빛 나비를 누적 5마리 잡아요', ink:60},
@@ -475,7 +480,7 @@ cv.addEventListener('pointerup', endStick); cv.addEventListener('pointercancel',
 /* ───────── 게임 상태 ───────── */
 let state = 'menu';
 let tapes = [], tapeLast = null;
-let P, CH, ST, enemies, bullets, eshots, gems, parts, flowers, texts, pools, chests, beams, swings, clips, goo = [], rains = [], planes = [], bottles = [], compasses = [];
+let P, CH, ST, enemies, bullets, eshots, gems, parts, flowers, texts, pools, chests, beams, swings, clips, goo = [], rains = [], planes = [], bottles = [], compasses = [], staples = [];
 let bfx = [];
 let time, kills, spawnAcc, nextId, shake, hitstop, pendingLv, rerolls, events, boss, lastHitAt, run;
 
@@ -504,7 +509,7 @@ function newRun(charId, stageId){
        revive:save.shop.revive ? 1 : 0, moved:0};
   P.w[CH.weapon] = 1;
   recalc(); P.hp = P.maxHp;
-  critters = []; enemies = []; stains = []; splats = []; bullets = []; eshots = []; gems = []; parts = []; flowers = []; texts = []; pools = []; goo = []; tapes = []; tapeLast = null; chests = []; bottles = []; compasses = []; beams = []; swings = []; clips = []; rains = []; planes = [];
+  critters = []; enemies = []; stains = []; splats = []; bullets = []; eshots = []; gems = []; parts = []; flowers = []; texts = []; pools = []; goo = []; tapes = []; tapeLast = null; chests = []; bottles = []; staples = []; compasses = []; beams = []; swings = []; clips = []; rains = []; planes = [];
   time = 0; kills = 0; spawnAcc = 0; nextId = 1; shake = 0; hitstop = 0; pendingLv = 0; boss = null; lastHitAt = 0; bfx = [];
   rerolls = save.shop.reroll || 0;
   run = {charId:CH.id, stage:ST.id, evolved:0, noHitBest:0, win:false, chestsOpened:0, bosses:0};
@@ -881,6 +886,23 @@ function compassWeapon(){
     compasses.push({x:cx, y:cy, R, t:-i * .18, max:.7, a0:Math.random() * TAU, dmg:evo ? 30 : 12 + l * 4 + (l >= 5 ? 6 : 0), hit:new Set(), evo}); }
   sfx('pick');
 }
+// 스테이플러: 가까운 얼룩 쪽 부채꼴로 철심을 박아 잠깐 묶어요(e.pinT). 진화하면 사방 9발
+function stapleWeapon(){
+  if(!P.w.staple) return; const l = P.w.staple, evo = P.evo.staple;
+  if(!cdReady('staple', evo ? 1.3 : [0, 2.2, 2.0, 1.9, 1.8, 1.6][l])) return;
+  const tgt = nearestEnemy(P.x, P.y, 460), base = tgt ? Math.atan2(tgt.y - P.y, tgt.x - P.x) : P.face, n = evo ? 9 : l >= 2 ? 5 : 3, sp = evo ? TAU / n : .2;
+  for(let i = 0; i < n; i++){ const a = base + (evo ? i * sp : (i - (n - 1) / 2) * sp), v = (evo ? 700 : 600 + (l >= 5 ? 90 : 0)) * (1 + .12 * (P.p.wind || 0));
+    staples.push({x:P.x, y:P.y, vx:Math.cos(a) * v, vy:Math.sin(a) * v, a, t:STAPLE_LIFE, dmg:evo ? 22 : 8 + l * 3 + (l >= 5 ? 5 : 0), pin:evo ? 1.2 : l >= 3 ? .85 : .6, pierce:evo ? 3 : l >= 4 ? 1 : 0, hit:new Set()}); }
+  sfx('pick');
+}
+function stepStaples(dt){
+  for(const s of staples){ s.t -= dt; s.x += s.vx * dt; s.y += s.vy * dt; if(s.t <= 0){ s.done = true; continue; }
+    for(const e of enemies){ if(e.dead || s.hit.has(e.id)) continue; if((e.x - s.x) ** 2 + (e.y - s.y) ** 2 < (e.r + 6) ** 2){ s.hit.add(e.id); const was = e.pinT > 0; e.pinT = Math.max(e.pinT || 0, e.boss ? s.pin * .35 : s.pin); damage(e, s.dmg, s.vx * .04, s.vy * .04, 'staple');
+      save.stats.stapleHits = (save.stats.stapleHits || 0) + 1; if(save.stats.stapleHits >= 400) grantAch('staple400'); if(e.dead && was){ save.stats.pinKills = (save.stats.pinKills || 0) + 1; if(save.stats.pinKills >= 60) grantAch('pin60'); }
+      if(s.pierce-- <= 0){ s.done = true; break; } } } }
+  staples = staples.filter(s => !s.done);
+}
+const STAPLE_LIFE = .55;
 function stepCompasses(dt){
   for(const c of compasses){ c.t += dt; if(c.t < 0) continue; const k = Math.min(1, c.t / c.max), a = c.a0 + k * TAU, rs = c.evo ? [c.R, c.R * .55] : [c.R];
     for(const r of rs){ const tx = c.x + Math.cos(a) * r, ty = c.y + Math.sin(a) * r;
@@ -1050,7 +1072,7 @@ function update(dt){
     spawnAcc += dt * 1.2; while(spawnAcc >= 1){ spawnAcc--; if(enemies.length < 60) spawnEnemy(Math.random() < .5 ? 'blot' : 'drop'); }
   }
 
-  weapons(dt); rainWeapon(dt); tapeWeapon(dt); bottleWeapon(); stepBottles(dt); compassWeapon(); stepCompasses(dt);
+  weapons(dt); rainWeapon(dt); tapeWeapon(dt); bottleWeapon(); stepBottles(dt); compassWeapon(); stepCompasses(dt); stapleWeapon(); stepStaples(dt);
   updateEnemies(dt);
   if(state !== 'play') return;
   updateProjectiles(dt); updateBossFx(dt);
@@ -1075,7 +1097,7 @@ function updateEnemies(dt){
     e.ohit -= dt; e.hit = Math.max(0, e.hit - dt); e.wob += dt * 4; e.cd -= dt;
     if(e.rise > 0){ e.rise -= dt; e.cd = Math.max(e.cd, .9); if(e.rise <= 0){ shake = Math.max(shake, .9); hitstop = Math.max(hitstop, .12); sfx('bigkill'); bfx.push({ring:true, x:e.x, y:e.y, t:0, max:.6, r:e.r * 6, col:'#111216', w:10}); puff(e.x, e.y, e.col, 30, 380); } continue; }
     const dx = P.x - e.x, dy = P.y - e.y, d = Math.hypot(dx, dy) || 1;
-    if(e.wet > 0) e.wet -= dt; if(e.sticky > 0) e.sticky -= dt; const wk = (e.wet > 0 ? (CH.id === 'cloud' ? .6 : .75) : 1) * (e.sticky > 0 ? .5 : 1) * Math.pow(.95, P.p.glue || 0);
+    if(e.wet > 0) e.wet -= dt; if(e.sticky > 0) e.sticky -= dt; if(e.pinT > 0) e.pinT -= dt; const wk = (e.wet > 0 ? (CH.id === 'cloud' ? .6 : .75) : 1) * (e.sticky > 0 ? .5 : 1) * (e.pinT > 0 ? .06 : 1) * Math.pow(.95, P.p.glue || 0);
     let vx = dx / d * e.spd * wk, vy = dy / d * e.spd * wk;
     switch(e.kind){
       case 'shell': { // 먹 등딱지 거북: 천천히 몸을 돌려 나를 봐요. 앞에서 때리면 등딱지가 막고, 옆·뒤로 돌아가면 크게 들어가요
@@ -1515,7 +1537,7 @@ function openChest(big){
   // 진화 가능?
   const evoK = Object.keys(P.w).find(k => !P.evo[k] && P.w[k] >= MAX_W && P.p[WEAPONS[k].pair]);
   if(evoK){
-    P.evo[evoK] = true; run.evolved++; save.stats.evolves++; if(evoK === 'rain') grantAch('storm'); if(evoK === 'tape') grantAch('maze'); if(evoK === 'plane') grantAch('crane'); if(evoK === 'bottle') grantAch('lake'); if(evoK === 'compass') grantAch('circle');
+    P.evo[evoK] = true; run.evolved++; save.stats.evolves++; if(evoK === 'rain') grantAch('storm'); if(evoK === 'tape') grantAch('maze'); if(evoK === 'plane') grantAch('crane'); if(evoK === 'bottle') grantAch('lake'); if(evoK === 'compass') grantAch('circle'); if(evoK === 'staple') grantAch('stapleEvo');
     sfx('evo'); shake = Math.max(shake, .4);
     $('chestEyebrow').textContent = '무기 진화';
     $('chestTitle').textContent = WEAPONS[evoK].evo;
@@ -2067,6 +2089,8 @@ function draw(){
   }
   drawTapes(); drawRains();
   // 컴퍼스: 바늘·다리 두 개·그려지는 원
+  for(const s of staples){ ctx.save(); ctx.translate(s.x, s.y); ctx.rotate(s.a); ctx.strokeStyle = TH === 'night' ? '#E6EAF2' : '#7D8794'; ctx.lineWidth = 2.6; ctx.lineCap = 'round'; ctx.beginPath(); ctx.moveTo(-6, -4); ctx.lineTo(5, -4); ctx.lineTo(5, 4); ctx.lineTo(-6, 4); ctx.stroke(); ctx.globalAlpha = .35; ctx.beginPath(); ctx.moveTo(-6, 0); ctx.lineTo(-18, 0); ctx.stroke(); ctx.restore(); }
+  for(const e of enemies){ if(e.dead || !(e.pinT > 0)) continue; ctx.save(); ctx.globalAlpha = Math.min(1, e.pinT * 3); ctx.strokeStyle = TH === 'night' ? '#E6EAF2' : '#5E6774'; ctx.lineWidth = 2.4; ctx.lineCap = 'round'; for(const sx of [-1, 1]){ ctx.beginPath(); ctx.moveTo(e.x + sx * e.r * .55 - 5, e.y - e.r * .2); ctx.lineTo(e.x + sx * e.r * .55 - 5, e.y - e.r * .2 - 6); ctx.lineTo(e.x + sx * e.r * .55 + 5, e.y - e.r * .2 - 6); ctx.lineTo(e.x + sx * e.r * .55 + 5, e.y - e.r * .2); ctx.stroke(); } ctx.restore(); }
   for(const c of compasses){ if(c.t < 0) continue; const k = Math.min(1, c.t / c.max), a = c.a0 + k * TAU, al = c.done ? Math.max(0, c.fade / .35) : 1, col = c.evo ? (TH === 'night' ? '#FFC94D' : '#E89A12') : (TH === 'night' ? '#8FB0FF' : '#3A5BD9');
     ctx.save(); ctx.globalAlpha = al; ctx.lineCap = 'round';
     for(const r of c.evo ? [c.R, c.R * .55] : [c.R]){ ctx.shadowColor = col; ctx.shadowBlur = 10; ctx.strokeStyle = col; ctx.lineWidth = 4.5; ctx.beginPath(); ctx.arc(c.x, c.y, r, c.a0, a); ctx.stroke(); ctx.shadowBlur = 0; ctx.strokeStyle = 'rgba(255,255,255,.8)'; ctx.lineWidth = 1; ctx.beginPath(); ctx.arc(c.x, c.y, r, c.a0, a); ctx.stroke(); }
@@ -2156,7 +2180,7 @@ let demo = null;
 function setupDemo(){
   CH = CHARS.find(c => c.id === save.lastChar) || CHARS[0]; ST = STAGES[save.lastStage] || STAGES[0];
   P = {x:0, y:0, r:16, face:0, inv:0, orbs:[]};
-  enemies = []; bullets = []; eshots = []; gems = []; parts = []; texts = []; pools = []; goo = []; tapes = []; tapeLast = null; chests = []; bottles = []; compasses = []; beams = []; swings = []; clips = []; rains = []; planes = [];
+  enemies = []; bullets = []; eshots = []; gems = []; parts = []; texts = []; pools = []; goo = []; tapes = []; tapeLast = null; chests = []; bottles = []; staples = []; compasses = []; beams = []; swings = []; clips = []; rains = []; planes = [];
   flowers = []; time = 0;
   for(let i = 0; i < 140; i++){ const a = Math.random() * TAU, d = rnd(60, 520); flowers.push({x:Math.cos(a) * d, y:Math.sin(a) * d * .8, c:pick(flowersOf(ST)), s:rnd(3, 6), rot:Math.random() * TAU, g:1, petals:5}); }
   demo = {blobs:Array.from({length:18}, (_, i) => ({a:i / 18 * TAU, d:rnd(200, 360), r:rnd(10, 24), seed:i * 3.1}))};
@@ -2436,7 +2460,7 @@ setupDemo(); showScreen('scrTitle');
 requestAnimationFrame(loop);
 
 // 시험용 훅
-window.__ink = {hurtPlayer, sfx, makeEnemy, damage, killEnemy, get critters(){ return critters; }, get flowers(){ return flowers; }, get tapes(){ return tapes; }, get bfx(){ return bfx; }, get goo(){ return goo; }, get state(){ return state; }, sizes:() => ({flowers:flowers.length, parts:parts.length, stains:stains.length, gems:gems.length, texts:texts.length, bullets:bullets.length, eshots:eshots.length, pools:pools.length, trail:(P.trail || []).length}), get gems(){ return gems; }, get compasses(){ return compasses; }, get P(){ return P; }, get enemies(){ return enemies; }, get save(){ return save; },
+window.__ink = {get staples(){ return staples; }, hurtPlayer, sfx, makeEnemy, damage, killEnemy, get critters(){ return critters; }, get flowers(){ return flowers; }, get tapes(){ return tapes; }, get bfx(){ return bfx; }, get goo(){ return goo; }, get state(){ return state; }, sizes:() => ({flowers:flowers.length, parts:parts.length, stains:stains.length, gems:gems.length, texts:texts.length, bullets:bullets.length, eshots:eshots.length, pools:pools.length, trail:(P.trail || []).length}), get gems(){ return gems; }, get compasses(){ return compasses; }, get P(){ return P; }, get enemies(){ return enemies; }, get save(){ return save; },
   get time(){ return time; }, set time(v){ time = v; while(events.length && events[0].t < v - 1) events.shift(); },
   get boss(){ return boss; }, start:(c, s) => { selChar = c || 'blue'; selStage = s || 0; startRun(); }, give:(k, n) => { for(let i = 0; i < (n || 1); i++){ if(WEAPONS[k]) P.w[k] = Math.min(MAX_W, (P.w[k] || 0) + 1); else P.p[k] = Math.min(MAX_P, (P.p[k] || 0) + 1); } recalc(); renderSlots(); },
   chest:() => openChest(false), unlockAll:() => { ACH.forEach(a => save.ach[a.id] = 1); persist(); }};
