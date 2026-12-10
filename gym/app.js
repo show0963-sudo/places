@@ -221,7 +221,7 @@ function renderToday(){
     ${brCardHtml()}
     ${toolsHtml()}
     ${chlCardHtml()}
-    ${streakCardHtml()}
+    ${wkgCardHtml()}${streakCardHtml()}
     ${sportTodayCard()}
     ${linkTodayCard()}
     ${roomCard()}
@@ -2960,6 +2960,23 @@ function streakInfo(){ const did=new Set(S.logs.map(l => l.date)), t=today(), al
   const s=lgState(); if(n>(s.bestStreak||0)){ s.bestStreak=n; lgSave(s); }
   try{ window.NookLink && NookLink.putWeek('gym', {wk:isoWeek(t), tier:LG_TIERS[s.tier], score:lgScoreOf(), streak:n}); }catch(e){}
   return {n, best:Math.max(n, s.bestStreak||0), allow, left:Math.max(0, allow-usedNow), doneToday:did.has(t)}; }
+/* ---------- 이번 주 내 목표: 월요일마다 지난주 기록·계획으로 세 가지(운동한 날·운동 시간·세트)를 짜고, 채우면 누크 포인트(nook.home.v1 points, 연습실과 같은 곳) */
+function wkgPoints(n){ try{ let h=JSON.parse(localStorage.getItem('nook.home.v1')||'null'); if(!h||typeof h!=='object') h={v:1,rooms:[],points:0}; h.points=(+h.points||0)+n; h.updated=Date.now(); localStorage.setItem('nook.home.v1', JSON.stringify(h)); }catch(e){} }
+function wkgSets(L){ return L.filter(l => l.type!=='sport' && l.type!=='test').reduce((a,l) => a+(l.items||[]).reduce((b,it) => b+(it.sets||[]).filter(x => x.done!==false && (x.reps||x.kg)).length, 0), 0); }
+function wkgPlan(wk){ const lw=addDays(today(),-7), L=weekLogs(lw), pd=new Set(L.map(l => l.date)).size, pm=L.reduce((a,l) => a+(l.dur||0),0), ps=wkgSets(L), plan=settings.days.length||3;
+  const days=Math.min(7, Math.max(2, Math.min(plan, pd+1) || plan)), min=Math.min(900, Math.max(40, Math.round(Math.max(pm*1.1, days*(settings.minutes||45)*.7)/10)*10)), sets=Math.min(200, Math.max(12, Math.round(Math.max(ps*1.1, days*10)/5)*5));
+  return {wk, goals:[{id:'days',target:days},{id:'min',target:min},{id:'sets',target:sets}], claimed:{}, bonus:false}; }
+function wkgState(){ const wk=isoWeek(today()); let st=LS.get('wkgoals', null); if(!st || st.wk!==wk){ st=wkgPlan(wk); LS.set('wkgoals', st); } return st; }
+function wkgProg(g){ const L=weekLogs(today()); return g.id==='days' ? new Set(L.map(l => l.date)).size : g.id==='min' ? L.reduce((a,l) => a+(l.dur||0),0) : wkgSets(L); }
+const WKG_N={days:['일','운동한 날'], min:['분','운동 시간'], sets:['세트','마친 세트']};
+function wkgCardHtml(){ const st=wkgState(); let got=0;
+  const rows=st.goals.map(g => { const v=wkgProg(g), ok=v>=g.target; if(ok && !st.claimed[g.id]){ st.claimed[g.id]=1; wkgPoints(10); got+=10; }
+    const [u,n]=WKG_N[g.id]; return `<div class="wkg-r ${ok?'ok':''}"><span class="wkg-ic">${ok?ico('check'):u}</span><div class="grow"><b>${n} ${g.target}${u}</b><div class="bar"><i style="width:${Math.min(100, v/g.target*100).toFixed(0)}%"></i></div><small>${ok?'채웠어요 · 포인트 +10':`${num(v)}/${num(g.target)}${u} · ${num(g.target-v)}${u} 남음`}</small></div></div>`; }).join('');
+  const all=st.goals.every(g => st.claimed[g.id]); if(all && !st.bonus){ st.bonus=true; wkgPoints(20); got+=20; LS.set('wkgWeeks', (LS.get('wkgWeeks',0)||0)+1); }
+  LS.set('wkgoals', st); if(got) setTimeout(() => toast(all&&got>=20?`이번 주 목표를 모두 채웠어요! 누크 포인트 +${got}`:`목표를 채웠어요! 누크 포인트 +${got}`), 400);
+  const wks=LS.get('wkgWeeks',0)||0, left=7-((new Date().getDay()+6)%7);
+  return `<div class="card wkg-card"><div class="spread"><h2>이번 주 내 목표 ${tip('월요일마다 지난주 기록과 운동 계획을 보고 조금 넘는 목표를 세 가지 짜요. 하나 채울 때마다 누크 포인트 10, 모두 채우면 20을 더 받아요(꾸미기 소품에 써요).')}</h2><span class="small muted">${all?'모두 채웠어요 · 보너스 +20':`${left}일 남음`}${wks?` · 완주 ${wks}주`:''}</span></div>${rows}</div>`; }
+window.wkgState=wkgState;
 function streakCardHtml(){ const k=streakInfo();
   return `<div class="card st-card"><div class="spread"><h2>연속 기록 ${tip(`운동한 날을 이어 세요. 한 주에 ${k.allow}번까지는 쉬어도 끊기지 않아요(계획한 날 수에 맞췄어요). 오늘 아직 안 했어도 끊기지 않아요.`)}</h2>${k.doneToday?`<span class="tag ok">${ico('check')}오늘 완료</span>`:''}</div>
     <div class="st-row"><div class="st-big">${ico('flame')}<b>${k.n}</b><span>일</span></div><div class="grow"><div class="st-shield">${Array.from({length:k.allow}, (_,i) => `<i class="${i<k.left?'on':''}"></i>`).join('')}</div><small>이번 주 쉬는 날 보호 ${k.left}/${k.allow}번 남음 · 최고 ${k.best}일</small></div></div></div>`; }
