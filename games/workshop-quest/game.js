@@ -122,6 +122,7 @@ const CHARMS = {
   belt:   {name:'공구 벨트', desc:'적을 쓰러뜨릴 때 30% 확률로 그 구역 재료를 하나 더 챙겨요. 장비 고치고 만드는 장인을 위한 부적', col:'#8A5A2B'},
   lube:   {name:'윤활 스프레이', desc:'맞을 때 12% 확률로 미끄러지듯 피해를 통째로 피해요. 피한 뒤 첫 공격은 +40% 반격. 매끄럽게 빠져나가는 장인을 위한 부적', col:'#3FA7A0'},
   knee:   {name:'무릎 보호대', desc:'둘레 8칸에 적이 2마리 이상 붙으면 받는 피해 -25%, 3마리 이상이면 -40%. 둘러싸여도 버티는 장인을 위한 부적', col:'#5A6B7D'},
+  watch:  {name:'현장 초시계', desc:'공격 네 번째마다 초시계가 딸깍! 그 한 방이 80% 세게 들어가요. 적이 바뀌어도 이어서 세요', col:'#3A9BDC'},
   wallet: {name:'동전 방패 지갑', desc:'맞을 때 피해의 절반을 동전으로 대신 내요(피해 1당 동전 2). 동전이 모자라면 그만큼만 막아요', col:'#D9A400'},
 };
 function revealCompass(){
@@ -135,6 +136,7 @@ const THERMOS_K = .25, THERMOS_LOW = .35; // 따끈한 보온병: 계단을 내�
 const charmIs = id => run && run.charm === id;
 const TAPE_K = .15, TAPE_MAX = 4; // 노란 줄자: 같은 적 연속 타격
 const SK_N = 3, SK_FAR = 6, SK_K = 1.5, SK_K2 = 1.8; // 롤러스케이트: 같은 방향 3칸+ 달려와 부딪히면 ×1.5, 6칸+ ×1.8
+const WATCH_N = 4, WATCH_K = 1.8; // 현장 초시계: 공격 4번째마다 ×1.8
 const LUBE_P = .12, LUBE_K = 1.4; // 윤활 스프레이: 맞을 때 12% 통째로 피하고, 다음 공격 +40%
 const KNEE_K2 = .25, KNEE_K3 = .4; // 무릎 보호대: 둘레 8칸 적 2마리+ 피해 -25%, 3마리+ -40%
 function kneeMob(){ let n = 0; for(const [dx, dy] of [[1,0],[-1,0],[0,1],[0,-1],[1,1],[1,-1],[-1,1],[-1,-1]]){ const f = foeAt(run.x + dx, run.y + dy); if(f && !f.dead) n++; } return n; }
@@ -233,6 +235,8 @@ const ACH = [
   {id:'belt30', name:'벨트가 묵직해', desc:'공구 벨트로 재료를 누적 30개 더 챙겨요'},
   {id:'beltRun', name:'한 판 공구 수집가', desc:'한 판에 공구 벨트로 재료를 15개 더 챙겨요'},
   {id:'lube30', name:'미끌미끌', desc:'윤활 스프레이로 공격을 누적 30번 피해요'},
+  {id:'watch40', name:'딸깍 리듬', desc:'현장 초시계의 네 번째 한 방을 누적 40번 넣어요'},
+  {id:'watchKill20', name:'정시 마감', desc:'현장 초시계의 네 번째 한 방으로 적을 누적 20마리 쓰러뜨려요'},
   {id:'lubeCounter20', name:'미끄러지며 한 방', desc:'윤활 스프레이로 피한 뒤 반격을 누적 20번 넣어요'},
   {id:'knee60', name:'버티는 무릎', desc:'무릎 보호대로 피해를 누적 60 막아요'},
   {id:'kneeMob', name:'포위도 문제없어', desc:'적 3마리 이상에게 둘러싸인 채 무릎 보호대로 15번 버텨요'},
@@ -617,6 +621,7 @@ function attack(f, mult = 1, pierce = false){
   const sandOn = charmIs('sand') && !attack.extra;
   if(sandOn && f.sanded > 0 && f.def <= 0){ dmg = Math.round(dmg * SAND_K); save.stats.sandSmooth = (save.stats.sandSmooth || 0) + 1; }
   if(run.lubeGo && charmIs('lube') && !attack.extra){ run.lubeGo = false; dmg = Math.round(dmg * LUBE_K); save.stats.lubeCounter = (save.stats.lubeCounter || 0) + 1; if(save.stats.lubeCounter >= 20) grant('lubeCounter20'); texts.push({x:f.x + .5, y:f.y - .45, v:'미끄럼 반격!', t:.8, c:CHARMS.lube.col}); fx.push({ring:true, x:f.x + .5, y:f.y + .5, t:.22, max:.22, c:CHARMS.lube.col}); }
+  let watchGo = false; if(charmIs('watch') && !attack.extra){ run.watchN = ((run.watchN || 0) + 1) % WATCH_N; if(run.watchN === 0){ watchGo = true; dmg = Math.round(dmg * WATCH_K); save.stats.watchHits = (save.stats.watchHits || 0) + 1; if(save.stats.watchHits >= 40) grant('watch40'); texts.push({x:f.x + .5, y:f.y - .7, v:'⏱ 딸깍!', t:.8, c:CHARMS.watch.col}); fx.push({ring:true, x:f.x + .5, y:f.y + .5, t:.3, max:.3, c:CHARMS.watch.col}); } else if(run.watchN === WATCH_N - 1) texts.push({x:run.x + .5, y:run.y - .7, v:'⏱ 다음!', t:.6, c:CHARMS.watch.col}); }
   const viseWas = charmIs('vise') && !attack.extra && f.held > 0;
   if(viseWas){ dmg = Math.round(dmg * VISE_K); save.stats.viseHits = (save.stats.viseHits || 0) + 1; if(save.stats.viseHits >= 40) grant('viseHit40'); }
   if(f.ai === 'shine'){ if(f.shine){ const back = Math.max(1, Math.round(dmg * MIRR_BACK)); save.stats.mirrorBack = (save.stats.mirrorBack || 0) + 1; texts.push({x:f.x + .5, y:f.y - .7, v:'반사! -' + back, t:.8, c:'#5A7A98'}); fx.push({ring:true, x:run.x + .5, y:run.y + .5, t:.3, max:.3, c:'#CFE3F5'}); hurt(back, f.name); }
@@ -626,6 +631,7 @@ function attack(f, mult = 1, pierce = false){
   if(charmIs('vise') && !attack.extra && !f.boss && f.hp > 0 && !viseWas && !(f.held > 0) && Math.random() < VISE_P){ f.held = 1; save.stats.viseHolds = (save.stats.viseHolds || 0) + 1; if(save.stats.viseHolds >= 30) grant('vise30'); texts.push({x:f.x + .5, y:f.y - .7, v:'🗜 꽉!', t:.7, c:CHARMS.vise.col}); }
   if(sandOn){ if(f.hp > 0 && f.def > 0 && (f.sanded || 0) < SAND_MAX){ f.def--; f.sanded = (f.sanded || 0) + 1; save.stats.sandGrind = (save.stats.sandGrind || 0) + 1; if(save.stats.sandGrind >= 40) grant('sand40'); texts.push({x:f.x + .5, y:f.y - .9, v:'슥삭 방어 -1', t:.7, c:CHARMS.sand.col}); fx.push({ring:true, x:f.x + .5, y:f.y + .5, t:.2, max:.2, c:CHARMS.sand.col}); }
     else if(f.hp <= 0 && f.sanded > 0){ save.stats.sandKills = (save.stats.sandKills || 0) + 1; if(save.stats.sandKills >= 20) grant('sandKill20'); } }
+  if(watchGo && f.hp <= 0){ save.stats.watchKills = (save.stats.watchKills || 0) + 1; if(save.stats.watchKills >= 20) grant('watchKill20'); }
   if(battFull && f.hp <= 0){ save.stats.battKills = (save.stats.battKills || 0) + 1; grant('battFull'); }
   texts.push({x:f.x + (f.boss ? 1 : .5), y:f.y, v:dmg, t:.8, c:crit ? '#FF9500' : '#0058BA', big:crit});
   sfx(crit ? 'crit' : 'hit'); vib(crit ? 25 : 10);

@@ -648,6 +648,7 @@ function win(){
     addSolo();
     addBack();
     addSteady();
+    addRoute(id);
     if(save.fav && save.fav[id]){ save.stats.favReplays = (save.stats.favReplays || 0) + 1; if(save.stats.favReplays >= 10) grant('favReplay10'); unlockedNow.push(`♥ 즐겨찾는 방을 또 정리했어요 (${save.stats.favReplays}번째)`); }
     if(!(cur.wi === 0 && cur.li < 3)){ const tg = targetT(L); save.fast = save.fast || {};
       if(secs <= tg){ if(!save.fast[id]){ save.fast[id] = 1; const n = Object.keys(save.fast).length; save.stats.fastRooms = n; unlockedNow.push(`⚡ 번개 목표 ${tg}초 안에 정리! (${n}번째 배지)`); if(n % 6 === 0){ save.hints++; unlockedNow.push('번개 배지 6개마다 힌트 +1'); } if(n >= 20) grant('bolt20'); } }
@@ -853,6 +854,8 @@ const ACH = [
   {id:'solo1', name:'혼자 힘으로', desc:'힌트 없이 일반 방을 10판 잇달아 정리해요'},
   {id:'steady1', name:'고른 손길', desc:'15칸 넘는 방을 일정한 빠르기로 정리해요'},
   {id:'steady20', name:'메트로놈 같은 손', desc:'고른 손길 정리를 누적 20번 해요'},
+  {id:'route1', name:'다른 길도 있어요', desc:'정리해 본 방을 지난 최고 기록과 다른 길로 정리해요'},
+  {id:'route20', name:'길 찾기 탐험가', desc:'새 길로 정리한 방이 20개예요'},
   {id:'solo50', name:'스스로 빛나는 정리', desc:'힌트 없이 일반 방을 50판 잇달아 정리해요'},
   {id:'fbtn10', name:'단정한 하루들', desc:'그날 첫 방을 별 셋으로 끝낸 날이 누적 10일이에요'},
   {id:'habit2', name:'이틀 연속 정리', desc:'이틀 연속으로 일반 방을 하나 이상 정리해요'},
@@ -1624,6 +1627,12 @@ function steadyCv(ts){ const d = []; for(let i = 2; i < ts.length; i++) d.push(t
 function addSteady(){ if(path.length < STEADY_MIN) return; const cv = steadyCv(pathT.slice(0, path.length)); if(cv == null) return; const pct = Math.max(0, Math.round((1 - cv) * 100)); save.stats.steadyBest = Math.max(save.stats.steadyBest || 0, pct); if(cv > STEADY_CV) return;
   const n = save.stats.steadyRuns = (save.stats.steadyRuns || 0) + 1; grant('steady1'); if(n >= 20) grant('steady20');
   if(n % STEADY_N === 0){ save.hints++; unlockedNow.push(`🎵 고른 손길 ${pct}% · ${n}번째라 힌트 +1`); } else unlockedNow.push(`🎵 고른 손길 ${pct}% (힌트까지 ${STEADY_N - n % STEADY_N}번)`); }
+// 새 길 찾기: 최고 기록 유령이 남은 방을 그 길과 다른 길로 정리하면 방마다 한 번, ROUTE_N개마다 힌트 +1
+const ROUTE_N = 4;
+function addRoute(id){ const old = save.ghosts && save.ghosts[id]; if(!old || !old.p || path.length < 6) return; save.routeNew = save.routeNew || {}; if(save.routeNew[id]) return;
+  const a = path.join('|'), b = old.p.join('|'), rb = old.p.slice().reverse().join('|'); if(a === b || a === rb) return;
+  save.routeNew[id] = 1; const n = save.stats.routeRooms = Object.keys(save.routeNew).length; grant('route1'); if(n >= 20) grant('route20');
+  if(n % ROUTE_N === 0){ save.hints++; unlockedNow.push(`🔀 새 길 찾기 ${n}번째 방! 힌트 +1`); } else unlockedNow.push(`🔀 지난번과 다른 길로 정리했어요 (힌트까지 ${ROUTE_N - n % ROUTE_N}방)`); }
 const SOLO_N = 10;
 function addSolo(){ save.solo = save.solo || {n:0, best:0}; const q = save.solo;
   if(hintsUsed > 0){ if(q.n >= 3) unlockedNow.push(`💡 힌트를 써서 혼자 힘으로 ${q.n}판이 끊겼어요`); q.n = 0; return; }

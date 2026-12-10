@@ -661,6 +661,8 @@ h3{font-size:17px;margin:30px 4px 12px}
       {g:'string-echo', t:'수비토 카멜레온의 혀 2번 피하기', m:st('stringecho.v1', 'subDodge'), n:2},
       {g:'ink-garden', t:'압정으로 외톨이 얼룩 40번 때리기', m:st('inkgarden.v2', 'tackHits'), n:40},
       {g:'metronome', t:'늦장 금지를 켜고 1곡 완주하기', m:st('metrorun.v1', 'frontPasses'), n:1},
+      {g:'workshop', t:'현장 초시계 딸깍 한 방 5번 넣기', m:st('workshop.v1', 'watchHits'), n:5},
+      {g:'one-stroke', t:'새 길로 방 1개 정리하기', m:st('onestroke.v1', 'routeRooms'), n:1},
       {g:'string-echo', t:'높은음자리표 자석 2번 밟기', m:st('stringecho.v1', 'clefs'), n:2},
       {g:'one-stroke', t:'예전 방 다시 정리해 별 1번 올리기', m:st('onestroke.v1', 'starUps'), n:1},
       {g:'metronome', t:'깨지는 콤보 켜고 곡 1번 완주하기', m:st('metrorun.v1', 'brittlePasses'), n:1},
@@ -899,6 +901,8 @@ h3{font-size:17px;margin:30px 4px 12px}
       {g:'string-echo', t:'수비토 카멜레온 8마리 찾아 쓰러뜨리기', m:st('stringecho.v1', 'subitos'), n:8},
       {g:'ink-garden', t:'압정으로 외톨이 얼룩 40마리 지우기', m:st('inkgarden.v2', 'tackKills'), n:40},
       {g:'metronome', t:'늦장 금지를 켜고 3곡 완주하기', m:st('metrorun.v1', 'frontPasses'), n:3},
+      {g:'workshop', t:'초시계 딸깍 한 방으로 적 10마리 쓰러뜨리기', m:st('workshop.v1', 'watchKills'), n:10},
+      {g:'one-stroke', t:'새 길로 방 4개 정리하기', m:st('onestroke.v1', 'routeRooms'), n:4},
       {g:'one-stroke', t:'먼지 다시 쌓인 방 6개 털기', m:st('onestroke.v1', 'dustRooms'), n:6},
       {g:'workshop', t:'어지러운 용수철 인형 4개 쓰러뜨리기', m:st('workshop.v1', 'springDizzyK'), n:4},
       {g:'starshard', t:'불에 타는 피해로 적 20마리 쓰러뜨리기', m:st('starshard.save.v1', 'burnKills'), n:20},
@@ -1224,6 +1228,8 @@ h3{font-size:17px;margin:30px 4px 12px}
   (function(){
     const box = document.getElementById('news'); if(!box) return;
     const NEWS = [
+      {id:497, g:'one-stroke', ic:'🔀', t:'새 기록: 새 길 찾기', d:'정리해 본 방을 지난 최고 기록 유령과 다른 길로 정리하면 방마다 한 번씩 쌓여요. 4방마다 힌트 +1이에요.'},
+      {id:496, g:'workshop', ic:'⏱️', t:'새 부적: 현장 초시계', d:'30번째 부적이에요. 공격 네 번째마다 초시계가 딸깍! 그 한 방이 80% 세게 들어가요. 적이 바뀌어도 이어서 세요.'},
       {id:495, g:'metronome', ic:'⇤', t:'새 도전 옵션: 늦장 금지', d:'박자보다 0.03초 넘게 늦은 완벽은 좋아요가 돼요. 박자 앞쪽에 붙여 누르는 연습이 되고, 완주하면 동전 +15%예요.'},
       {id:494, g:'ink-garden', ic:'📌', t:'새 보조: 압정', d:'둘레에 다른 얼룩이 없는 외톨이 얼룩에게 피해 +18%(레벨마다 +7%). 무리에서 떨어져 나온 얼룩부터 콕 찍어 지워요.'},
       {id:493, g:'string-echo', ic:'🦎', t:'새 적: 수비토 카멜레온', d:'2번째 무대부터 거의 안 보이게 숨은 카멜레온이 있어요. 가까이 가면 갑자기 나타나 혀를 쭉 내밀어요. 뛰어넘어 피하고, 숨은 채 먼저 치면 기습 +1이에요.'},
