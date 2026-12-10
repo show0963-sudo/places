@@ -650,6 +650,7 @@ function win(){
     addSteady();
     addRoute(id);
     addRelearn(id);
+    addWeekN();
     if(save.fav && save.fav[id]){ save.stats.favReplays = (save.stats.favReplays || 0) + 1; if(save.stats.favReplays >= 10) grant('favReplay10'); unlockedNow.push(`♥ 즐겨찾는 방을 또 정리했어요 (${save.stats.favReplays}번째)`); }
     if(!(cur.wi === 0 && cur.li < 3)){ const tg = targetT(L); save.fast = save.fast || {};
       if(secs <= tg){ if(!save.fast[id]){ save.fast[id] = 1; const n = Object.keys(save.fast).length; save.stats.fastRooms = n; unlockedNow.push(`⚡ 번개 목표 ${tg}초 안에 정리! (${n}번째 배지)`); if(n % 6 === 0){ save.hints++; unlockedNow.push('번개 배지 6개마다 힌트 +1'); } if(n >= 20) grant('bolt20'); } }
@@ -857,6 +858,8 @@ const ACH = [
   {id:'steady20', name:'메트로놈 같은 손', desc:'고른 손길 정리를 누적 20번 해요'},
   {id:'route1', name:'다른 길도 있어요', desc:'정리해 본 방을 지난 최고 기록과 다른 길로 정리해요'},
   {id:'route20', name:'길 찾기 탐험가', desc:'새 길로 정리한 방이 20개예요'},
+  {id:'weekN1', name:'한 주 스무 방', desc:'한 주(월~일) 동안 일반 방을 20번 정리해요'},
+  {id:'weekN8', name:'여덟 주의 손길', desc:'주간 20방 목표를 서로 다른 8주 채워요'},
   {id:'relearn1', name:'이제 혼자서도', desc:'힌트를 썼던 방을 다음엔 힌트 없이 정리해요'},
   {id:'relearn15', name:'배운 건 내 것', desc:'힌트를 썼던 방 15개를 힌트 없이 다시 정리해요'},
   {id:'solo50', name:'스스로 빛나는 정리', desc:'힌트 없이 일반 방을 50판 잇달아 정리해요'},
@@ -1637,6 +1640,10 @@ function addRoute(id){ const old = save.ghosts && save.ghosts[id]; if(!old || !o
   save.routeNew[id] = 1; const n = save.stats.routeRooms = Object.keys(save.routeNew).length; grant('route1'); if(n >= 20) grant('route20');
   if(n % ROUTE_N === 0){ save.hints++; unlockedNow.push(`🔀 새 길 찾기 ${n}번째 방! 힌트 +1`); } else unlockedNow.push(`🔀 지난번과 다른 길로 정리했어요 (힌트까지 ${ROUTE_N - n % ROUTE_N}방)`); }
 // 이제 혼자서도: 힌트를 쓰고 정리했던 방을 나중에 힌트 없이 다시 정리하면 방마다 한 번, RELEARN_N개마다 힌트 +1
+const WEEKN_GOAL = 20, WEEKN_HINT = 2; // 이번 주 정리: 월~일 한 주 동안 일반 방 20번 정리하면 힌트 +2 (주마다 한 번)
+function addWeekN(){ const wk = weekKey(); if(!save.wkN || save.wkN.w !== wk) save.wkN = {w:wk, n:0, done:false}; const q = save.wkN; q.n++;
+  if(q.n >= WEEKN_GOAL && !q.done){ q.done = true; save.hints += WEEKN_HINT; const g = save.stats.weekGoals = (save.stats.weekGoals || 0) + 1; grant('weekN1'); if(g >= 8) grant('weekN8'); unlockedNow.push(`🗓️ 이번 주 ${WEEKN_GOAL}방 정리 목표 달성! 힌트 +${WEEKN_HINT} (${g}주째)`); }
+  else if(!q.done && q.n % 5 === 0) unlockedNow.push(`🗓️ 이번 주 정리 ${q.n}/${WEEKN_GOAL}방`); }
 const RELEARN_N = 3;
 function addRelearn(id){ save.hinted = save.hinted || {}; const h = save.hinted[id];
   if(hintsUsed > 0){ if(!h) save.hinted[id] = 1; return; }

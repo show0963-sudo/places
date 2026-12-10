@@ -673,6 +673,7 @@ h3{font-size:17px;margin:30px 4px 12px}
       {g:'string-echo', t:'리코셰 오리의 물수제비 돌 1번 넘기', m:st('stringecho.v1', 'ricDodge'), n:1},
       {g:'ink-garden', t:'종이배로 앞쪽 얼룩 30번 때리기', m:st('inkgarden.v2', 'boatHits'), n:30},
       {g:'metronome', t:'조용한 판정을 켜고 곡 1개 완주하기', m:st('metrorun.v1', 'quietPasses'), n:1},
+      {g:'workshop', t:'페인트 분무기 물감 1번 비키기', m:st('workshop.v1', 'coneDodge'), n:1},
       {g:'string-echo', t:'높은음자리표 자석 2번 밟기', m:st('stringecho.v1', 'clefs'), n:2},
       {g:'one-stroke', t:'예전 방 다시 정리해 별 1번 올리기', m:st('onestroke.v1', 'starUps'), n:1},
       {g:'metronome', t:'깨지는 콤보 켜고 곡 1번 완주하기', m:st('metrorun.v1', 'brittlePasses'), n:1},
@@ -923,6 +924,8 @@ h3{font-size:17px;margin:30px 4px 12px}
       {g:'string-echo', t:'리코셰 오리 5마리 쓰러뜨리기', m:st('stringecho.v1', 'ricDucks'), n:5},
       {g:'ink-garden', t:'종이배로 앞쪽 얼룩 40마리 지우기', m:st('inkgarden.v2', 'boatKills'), n:40},
       {g:'metronome', t:'조용한 판정을 켜고 곡 3개 완주하기', m:st('metrorun.v1', 'quietPasses'), n:3},
+      {g:'workshop', t:'페인트 분무기 5대 부수기', m:st('workshop.v1', 'sprayers'), n:5},
+      {g:'one-stroke', t:'한 주 20방 정리 목표 1번 채우기', m:st('onestroke.v1', 'weekGoals'), n:1},
       {g:'one-stroke', t:'먼지 다시 쌓인 방 6개 털기', m:st('onestroke.v1', 'dustRooms'), n:6},
       {g:'workshop', t:'어지러운 용수철 인형 4개 쓰러뜨리기', m:st('workshop.v1', 'springDizzyK'), n:4},
       {g:'starshard', t:'불에 타는 피해로 적 20마리 쓰러뜨리기', m:st('starshard.save.v1', 'burnKills'), n:20},
@@ -1248,6 +1251,8 @@ h3{font-size:17px;margin:30px 4px 12px}
   (function(){
     const box = document.getElementById('news'); if(!box) return;
     const NEWS = [
+      {id:509, g:'workshop', ic:'🎨', t:'새 적: 페인트 분무기', d:'페인트실과 다락 기계실에 나와요. 내 쪽으로 분홍 부채꼴을 그리면 다음 턴 그 칸에 물감을 뿜어요. 부채꼴 옆으로 빠지거나 뒤로 돌아가세요.'},
+      {id:508, g:'one-stroke', ic:'🗓️', t:'새 기록: 이번 주 정리', d:'월요일부터 일요일까지 일반 방을 20번 정리하면 힌트 +2를 받아요. 5방마다 진행도를 알려 줘요.'},
       {id:507, g:'metronome', ic:'🤫', t:'새 도전 옵션: 조용한 판정', d:'판정 글자와 콤보 숫자가 화면에서 사라져요. 소리와 손맛만으로 박자를 믿고 달려 보세요. 동전 +10%예요.'},
       {id:506, g:'ink-garden', ic:'⛵', t:'새 보조: 종이배', d:'달리는 동안 내가 가는 쪽 앞(좌우 45도 안) 얼룩에게 피해 +16%, 레벨마다 +6%예요. 멈추지 않고 밀고 나가는 손에 잘 맞아요.'},
       {id:505, g:'string-echo', ic:'🦆', t:'새 적: 리코셰 오리', d:'하늘색 오리가 날개를 펴고 ric. 하면 돌을 땅에 세 번 통통 튕겨 보내요. 돌이 낮게 튈 때 뛰어넘으세요. 2·3·4·5번 무대에 나와요.'},
