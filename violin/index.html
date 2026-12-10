@@ -568,6 +568,9 @@ body:not(.inst-piano) .fx-piano{display:none}body:not(.inst-fret) .fx-fret{displ
 .xc-dots{display:grid;grid-template-columns:repeat(8,1fr);gap:5px;margin:8px 0 4px}.xc-dots i{font-style:normal;font-size:11px;text-align:center;padding:6px 0;border-radius:8px;background:var(--bg);border:1px solid var(--line);color:var(--txt-2)}.xc-dots i.b{background:rgba(0,122,255,.1)}.xc-dots i.cur{background:var(--accent);color:#fff;border-color:var(--accent)}
 .lad-dots{grid-template-columns:repeat(8,1fr)}.xc-dots i.ok{background:rgba(52,199,89,.28);color:var(--txt)}.xc-dots i.no{background:rgba(255,149,0,.28);color:var(--txt)}
 .lg-env{margin:8px 0 6px}.lg-env svg{width:100%;height:70px;display:block}.lg-env .ln{fill:none;stroke:var(--accent);stroke-width:1.6}.lg-env .gp{fill:rgba(255,149,0,.35)}.lg-env .bd{stroke:var(--line);stroke-width:1}.lg-env text{font-size:8px;fill:var(--txt-2)}
+.rd-ans{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:10px}.rd-ans button{padding:6px 4px;min-height:70px;position:relative;border-radius:14px}.rd-ans button small{position:absolute;left:8px;top:4px;font-size:10px;color:var(--txt-2)}
+.rd-ans svg{width:100%;height:58px;display:block}.rd-ans svg .k{fill:currentColor;stroke:currentColor}.rd-ans svg .ln{stroke:currentColor;opacity:.35}
+.rd-ans button.ok{background:rgba(52,199,89,.22)!important}.rd-ans button.no{background:rgba(255,59,48,.2)!important}
 .iv-ans button.ok{background:rgba(52,199,89,.22)!important}.iv-ans button.no{background:rgba(255,59,48,.2)!important}
 .rhy-play{margin:4px 0 10px;padding:14px;border:1px solid var(--line);border-radius:16px;background:var(--bg)}
 .rhy-svg{width:100%;height:70px;display:block;margin:6px 0;color:var(--sub)}
@@ -968,6 +971,17 @@ body:not(.inst-piano) .fx-piano{display:none}body:not(.inst-fret) .fx-fret{displ
     </div>
     <div class="row"><select id="rmLvl" aria-label="어려움"><option value="plain">기다리기만</option><option value="dist">사이에 다른 음 3개</option></select><button id="rmBtn" class="primary">시작</button><span id="rmInfo" class="hint"></span></div>
     <div class="tiles" id="rmStats" style="margin-top:10px"></div>
+  </div>
+  <div class="card" style="margin-top:12px" id="rdCard">
+    <div class="card-head"><h2>리듬 받아쓰기</h2><span class="hint" id="rdSum"></span></div>
+    <p class="hint" data-help="메트로놈 4박 뒤에 한 마디(4/4) 리듬을 들려줘요. 보기 4개 중 들은 리듬과 같은 악보를 골라요. 다시 듣기는 문제마다 두 번까지 돼요. '기초'는 4분음표·8분음표·4분쉼표·2분음표, '중급'은 16분음표와 점4분음표+8분음표가 더해져요. 8문제이고, 틀린 문제는 정답 리듬을 다시 들려줘요. 악기 없이 귀로만 해요.">한 마디 리듬을 듣고 같은 악보를 골라요. 악보를 보고 바로 리듬이 들리게 해 줘요.</p>
+    <div class="ear-play" id="rdPlay" hidden>
+      <div class="ear-q"><span id="rdN">1 / 8</span><b id="rdScore">0점</b></div>
+      <div class="row" style="justify-content:center;margin-top:6px"><button id="rdAgain">🔁 다시 듣기 <small id="rdLeft"></small></button></div>
+      <div class="rd-ans" id="rdAns"></div>
+    </div>
+    <div class="row"><select id="rdLvl" aria-label="어려움"><option value="basic">기초</option><option value="mid">중급</option></select><select id="rdBpm" aria-label="빠르기"><option value="70">♩=70</option><option value="90" selected>♩=90</option><option value="110">♩=110</option></select><button id="rdBtn" class="primary">시작</button><span id="rdInfo" class="hint"></span></div>
+    <div class="tiles" id="rdStats" style="margin-top:10px"></div>
   </div>
   <div class="card" style="margin-top:12px" id="jiCard">
     <h2>드론 위 순정 음정</h2>
@@ -3540,7 +3554,7 @@ $('#toneBtn').onclick=()=>{if(TONE.on)return toneEnd(false);toneStart()};
 $('#instSel')&&$('#instSel').addEventListener('change',()=>setTimeout(()=>{if(TONE.on)toneEnd(false);toneShow()},0));toneShow();window.__tone=TONE;
 /* ---------- 조율 탭 갈래 고르기: 카드가 많아 조율·소리 / 귀 훈련 / 악보·이론 / 연주 기술로 걸러 보기(settings.tunerGrp). 숨은 카드로 이동하면 자동으로 '전체' ---------- */
 const TG_N={all:'전체',tune:'조율·소리',ear:'귀 훈련',read:'악보·이론',tech:'연주 기술'};
-const TG_MAP={toneCard:'tune',etCard:'tune',careCard:'tune',oscCard:'tune',rngCard:'tune',jiCard:'tune',dsCard:'tune',sclCard:'tune',ladCard:'tech',earCard:'ear',pmCard:'ear',ecCard:'ear',rmCard:'ear',nrCard:'read',tmCard:'read',nvCard:'read',svCard:'read',fgCard:'read',fbCard:'read',dynCard:'tech',atkCard:'tech',xcCard:'tech',lgCard:'tech',trlCard:'tech',vibCard:'tech',bowCard:'tech',shCard:'tech'};
+const TG_MAP={toneCard:'tune',etCard:'tune',careCard:'tune',oscCard:'tune',rngCard:'tune',jiCard:'tune',dsCard:'tune',sclCard:'tune',ladCard:'tech',earCard:'ear',pmCard:'ear',ecCard:'ear',rmCard:'ear',rdCard:'ear',nrCard:'read',tmCard:'read',nvCard:'read',svCard:'read',fgCard:'read',fbCard:'read',dynCard:'tech',atkCard:'tech',xcCard:'tech',lgCard:'tech',trlCard:'tech',vibCard:'tech',bowCard:'tech',shCard:'tech'};
 function tgCards(){const sec=$('#tab-tuner');if(!sec)return [];return [...sec.children].filter(c=>c.classList.contains('card')&&!c.classList.contains('tuner')&&c.id!=='skCard').map(c=>{let g=TG_MAP[c.id];if(!g){const h=c.querySelector('h2');g=h&&/롱톤/.test(h.textContent)?'tech':'tune'}c.dataset.tg=g;return c})}
 function tgSet(g){if(!TG_N[g])g='all';settings.tunerGrp=g;saveSettings();tgApply()}
 function tgApply(){const g=TG_N[settings.tunerGrp]?settings.tunerGrp:'all',L=tgCards(),cnt={all:L.length};L.forEach(c=>{cnt[c.dataset.tg]=(cnt[c.dataset.tg]||0)+1;c.classList.toggle('tg-off',g!=='all'&&c.dataset.tg!==g)});
@@ -3698,6 +3712,55 @@ function xcShow(){const h=LS.get('xc',{best:0,hist:[]});$('#xcBtn').disabled=!xc
   $('#xcTip').textContent=t.join(' ');$('#xcTip').hidden=false}
 $('#xcBtn').onclick=()=>{if(XC.on)return xcStop();xcStart()};
 $('#instSel')&&$('#instSel').addEventListener('change',()=>setTimeout(()=>{if(XC.on)xcStop();xcFill();xcShow()},0));xcFill();xcShow();window.__xc=XC;
+/* ---------- 리듬 받아쓰기: 한 마디 리듬 듣고 보기 4개 중 같은 악보 고르기. 칸(박 단위) 조합, 오답은 칸 하나 바꾸기. vp.rdict {best{basic,mid},hist[{t,lv,sc,bpm}],days,wrong{칸:n}} ---------- */
+const RD_CELL={q:{b:1,on:[0]},ee:{b:1,on:[0,.5]},r:{b:1,on:[]},h:{b:2,on:[0]},ssss:{b:1,on:[0,.25,.5,.75]},dqe:{b:2,on:[0,1.5]},es:{b:1,on:[0,.5,.75]},se:{b:1,on:[0,.25,.5]}};
+const RD_LV={basic:['q','ee','r','h'],mid:['q','ee','r','h','ssss','dqe','es','se']};
+const RD={on:false,lv:'basic',i:0,n:8,sc:0,q:null,left:2,lock:false,bpm:90,res:[]};
+function rdMake(lv){const C=RD_LV[lv];for(let tries=0;tries<50;tries++){const p=[];let b=0;while(b<4){const ok=C.filter(c=>RD_CELL[c].b<=4-b&&!(c==='r'&&p[p.length-1]==='r'));const c=ok[Math.floor(Math.random()*ok.length)];p.push(c);b+=RD_CELL[c].b}if(p.some(c=>c!=='r')&&new Set(p).size>1)return p}return['q','ee','q','r']}
+const rdKey=p=>{let b=0,o=[];p.forEach(c=>{RD_CELL[c].on.forEach(x=>o.push(b+x));b+=RD_CELL[c].b});return o.join(',')};
+function rdQuestion(){const lv=RD.lv,ans=rdMake(lv),C=RD_LV[lv],keys=new Set([rdKey(ans)]),opts=[ans];
+  for(let t=0;opts.length<4&&t<200;t++){const p=[...ans],j=Math.floor(Math.random()*p.length),same=C.filter(c=>RD_CELL[c].b===RD_CELL[p[j]].b&&c!==p[j]);if(!same.length)continue;p[j]=same[Math.floor(Math.random()*same.length)];if(t>60&&p.length>1){const k=(j+1)%p.length,s2=C.filter(c=>RD_CELL[c].b===RD_CELL[p[k]].b&&c!==p[k]);if(s2.length)p[k]=s2[Math.floor(Math.random()*s2.length)]}
+    const k=rdKey(p);if(!keys.has(k)&&k){keys.add(k);opts.push(p)}}
+  while(opts.length<4){const p=rdMake(lv),k=rdKey(p);if(!keys.has(k)){keys.add(k);opts.push(p)}}
+  for(let i=opts.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[opts[i],opts[j]]=[opts[j],opts[i]]}
+  return {ans,opts,correct:opts.indexOf(ans)}}
+function rdSvg(p){const W=240,BW=52,X0=14,Y=34,top=10;let x=X0,g=`<line class="ln" x1="4" x2="${W-4}" y1="${Y}" y2="${Y}"/>`;
+  const head=(hx,hollow)=>`<ellipse class="k" cx="${hx}" cy="${Y}" rx="5.2" ry="3.8" transform="rotate(-20 ${hx} ${Y})"${hollow?' style="fill:none;stroke-width:1.6"':''}/>`,stem=hx=>`<line class="k" x1="${hx+4.6}" x2="${hx+4.6}" y1="${Y-1}" y2="${top}" stroke-width="1.4"/>`;
+  const beam=(a,b,y)=>`<rect class="k" x="${a+4}" y="${y}" width="${b-a+1.2}" height="3.4" stroke="none"/>`,flag=hx=>`<path class="k" d="M${hx+4.6} ${top} q8 6 4 15 q2-8 -4-11z" stroke="none"/>`;
+  p.forEach(c=>{const w=RD_CELL[c].b*BW;
+    if(c==='q'){g+=head(x+8)+stem(x+8)}
+    else if(c==='h'){g+=head(x+8,true)+stem(x+8)}
+    else if(c==='r'){g+=`<path class="k" d="M${x+8} ${Y-16} l6 7 l-6 6 l6 7 q-8-3 -4 6" fill="none" stroke-width="2.2"/>`}
+    else if(c==='ee'){const a=x+6,b=x+30;g+=head(a)+stem(a)+head(b)+stem(b)+beam(a+.6,b,top)}
+    else if(c==='ssss'){const xs=[x+4,x+15,x+26,x+37];xs.forEach(h=>g+=head(h)+stem(h));g+=beam(xs[0]+.6,xs[3],top)+beam(xs[0]+.6,xs[3],top+5.5)}
+    else if(c==='es'){const a=x+6,b=x+26,d=x+38;[a,b,d].forEach(h=>g+=head(h)+stem(h));g+=beam(a+.6,d,top)+beam(b+.6,d,top+5.5)}
+    else if(c==='se'){const a=x+6,b=x+18,d=x+30;[a,b,d].forEach(h=>g+=head(h)+stem(h));g+=beam(a+.6,d,top)+beam(a+.6,b,top+5.5)}
+    else if(c==='dqe'){const a=x+8,b=x+8+BW*1.5;g+=head(a)+stem(a)+`<circle class="k" cx="${a+10}" cy="${Y-1}" r="1.8" stroke="none"/>`+head(b)+stem(b)+flag(b)}
+    x+=w});
+  g+=`<line class="k" x1="${W-6}" x2="${W-6}" y1="${Y-12}" y2="${Y+12}" stroke-width="1.4"/>`;return `<svg viewBox="0 0 ${W} 50" aria-hidden="true">${g}</svg>`}
+function rdTone(t,acc){const a=ensureAudio(),o=a.createOscillator(),g=a.createGain();o.type='triangle';o.frequency.value=acc?988:784;g.gain.setValueAtTime(.0001,t);g.gain.exponentialRampToValueAtTime(.3,t+.004);g.gain.exponentialRampToValueAtTime(.0001,t+.12);o.connect(g);g.connect(a.destination);o.start(t);o.stop(t+.14)}
+function rdPlay(p,count){const a=ensureAudio(),B=60/RD.bpm,c0=a.currentTime+.15,n=count?4:0;for(let k=0;k<n;k++)xcClick(c0+k*B,k===0);let b=0;const t0=c0+n*B;p.forEach(c=>{RD_CELL[c].on.forEach(x=>rdTone(t0+(b+x)*B,b+x===0));b+=RD_CELL[c].b});
+  for(let k=0;k<4;k++)xcClick(t0+k*B,false);return (n+4)*B*1000+200}
+function rdNext(){if(RD.i>=RD.n)return rdEnd();RD.q=rdQuestion();RD.left=2;RD.lock=true;$('#rdN').textContent=`${RD.i+1} / ${RD.n}`;$('#rdScore').textContent=`${RD.sc}점`;$('#rdLeft').textContent='(2)';
+  $('#rdAns').innerHTML=RD.q.opts.map((p,i)=>`<button data-rd="${i}"><small>${i+1}</small>${rdSvg(p)}</button>`).join('');const ms=rdPlay(RD.q.ans,true);setTimeout(()=>{RD.lock=false},Math.min(ms,1200))}
+function rdPick(i){if(!RD.on||RD.lock||!RD.q)return;RD.lock=true;const ok=i===RD.q.correct,bs=$$('#rdAns button');bs[RD.q.correct].classList.add('ok');if(!ok){bs[i].classList.add('no');const pk=RD.q.opts[i],A=RD.q.ans;(pk.length===A.length?A.filter((c,j)=>pk[j]!==c):A).forEach(c=>RD.wrong[c]=(RD.wrong[c]||0)+1)}
+  if(ok)RD.sc+=Math.round(100/RD.n*(RD.left===2?1:RD.left===1?.85:.7));RD.res.push(ok);$('#rdScore').textContent=`${Math.min(100,RD.sc)}점`;RD.i++;
+  if(!ok){const ms=rdPlay(RD.q.ans,false);setTimeout(rdNext,ms+300)}else setTimeout(rdNext,700)}
+function rdStart(){RD.lv=$('#rdLvl').value;RD.bpm=+$('#rdBpm').value;settings.rdLvl=RD.lv;saveSettings();Object.assign(RD,{on:true,i:0,sc:0,res:[],wrong:{}});$('#rdPlay').hidden=false;$('#rdBtn').textContent='■ 그만하기';$('#rdInfo').textContent='';rdNext()}
+function rdStop(){RD.on=false;$('#rdPlay').hidden=true;$('#rdBtn').textContent='시작'}
+function rdEnd(){RD.on=false;$('#rdPlay').hidden=true;$('#rdBtn').textContent='다시 하기';const sc=Math.min(100,RD.sc),right=RD.res.filter(Boolean).length;
+  const h=LS.get('rdict',{best:{},hist:[],days:{},wrong:{}}),tk=todayKey(new Date()),first=!h.days[tk],better=sc>(h.best[RD.lv]||0);h.days[tk]=1;if(better)h.best[RD.lv]=sc;
+  Object.entries(RD.wrong).forEach(([c,n])=>h.wrong[c]=(h.wrong[c]||0)+n);h.hist=[{t:Date.now(),lv:RD.lv,sc,bpm:RD.bpm,right},...h.hist].slice(0,30);LS.set('rdict',h);
+  const pts=first&&sc>0?nookAddPoints(3):0;$('#rdInfo').textContent=`${right}/${RD.n} 맞힘 · ${sc}점${better&&h.hist.length>1?' · 새 기록!':''}${pts?' · 누크 포인트 +3':''}`;rdShow();vpBadges()}
+const RD_NM={q:'4분음표',ee:'8분음표 둘',r:'4분쉼표',h:'2분음표',ssss:'16분음표 넷',dqe:'점4분+8분',es:'8분+16분 둘',se:'16분 둘+8분'};
+function rdShow(){const h=LS.get('rdict',{best:{},hist:[]});$('#rdSum').textContent=h.hist.length?`기초 ${h.best.basic||0} · 중급 ${h.best.mid||0}`:'';if(!h.hist.length){$('#rdStats').innerHTML='';return}const l=h.hist[0];
+  const w=Object.entries(h.wrong||{}).sort((a,b)=>b[1]-a[1]).slice(0,2);
+  $('#rdStats').innerHTML=`<div class="tile"><b>${l.sc}점</b><span>${l.lv==='mid'?'중급':'기초'} · ♩=${l.bpm} · ${h.hist.slice(0,6).reverse().map(x=>x.sc).join(' → ')}</span></div><div class="tile"><b>${l.right}/8</b><span>지난번 맞힘</span></div>${w.length?`<div class="tile"><b style="font-size:15px">${w.map(x=>RD_NM[x[0]]).join(', ')}</b><span>자주 헷갈린 리듬</span></div>`:''}`}
+$('#rdBtn').onclick=()=>{if(RD.on)return rdStop();rdStart()};
+$('#rdAgain').onclick=()=>{if(!RD.on||!RD.q||RD.left<=0||RD.lock)return;RD.left--;$('#rdLeft').textContent=`(${RD.left})`;RD.lock=true;setTimeout(()=>{RD.lock=false},400);rdPlay(RD.q.ans,true)};
+$('#rdAns').addEventListener('click',e=>{const b=e.target.closest('[data-rd]');if(b)rdPick(+b.dataset.rd)});
+document.addEventListener('keydown',e=>{if(!RD.on||/INPUT|SELECT|TEXTAREA/.test(document.activeElement&&document.activeElement.tagName||''))return;const k=+e.key;if(k>=1&&k<=4)rdPick(k-1)});
+if(settings.rdLvl&&RD_LV[settings.rdLvl])$('#rdLvl').value=settings.rdLvl;rdShow();window.__rd=RD;
 /* ---------- 레가토 이음: 고른 줄 위 0,2,4,5,7,5,4,2반음 8음을 한 박씩 이어서. 끊김(소리 꺼진 비율)·음마다 크기 차이(dB 표준편차)·바뀜 때 흔들림. vp.lg {best,hist[{t,sc,bpm,str,gap,db,jit,miss}],days} ---------- */
 const LG={on:false,raf:0,t0:0,beat:1,fr:[],seq:[],bpm:60};const LG_ST=[0,2,4,5,7,5,4,2],LG_N=8;
 function lgOk(){const I=curInst();return !(I.drum||I.piano||I.fret)&&I.str&&I.str.length}
@@ -4833,6 +4896,7 @@ const VP_BADGES=[
   {id:'xc85',g:'⇅',n:'매끄러운 넘김',d:'현 넘기기 85점',ok:()=>LS.get('xc',{}).best>=85},
   {id:'lad120',g:'⇡',n:'빠른 손가락',d:'음계 빠르기 사다리 ♩=120 깨끗하게',ok:()=>Math.max(0,...Object.values(LS.get('lad',{best:{}}).best||{}))>=120},
   {id:'lg85',g:'〰',n:'끊김 없는 노래',d:'레가토 이음 85점',ok:()=>LS.get('lg',{}).best>=85},
+  {id:'rd100',g:'♫',n:'리듬 받아쓰기 달인',d:'리듬 받아쓰기 중급 100점',ok:()=>((LS.get('rdict',{}).best)||{}).mid>=100},
   {id:'gap90',g:'♩',n:'몸속 메트로놈',d:'속박자 지키기 평균 90점',ok:()=>LS.get('gap',{}).best>=90},
   {id:'shift90',g:'↗',n:'정확한 착지',d:'포지션 이동 보통 이상 90점',ok:()=>{const b=LS.get('shift',{best:{}}).best||{};return(b.mid||0)>=90||(b.hard||0)>=90}},
   {id:'dyn85',g:'f',n:'셈여림 장인',d:'셈여림 따라 하기 85점',ok:()=>LS.get('dyn',{}).best>=85},
