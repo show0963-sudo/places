@@ -51,7 +51,7 @@ export const ACT = {
   21: { name: '달빛 온실', grass: 0x5e8e86, grass2: 0x4e7c76, sky: [0x0e1630, 0x8ab0e0], fog: 0x7a90b8, key: 0xe8f0ff, fill: 0x8a9aff, table: 0x1e2a34, edge: 0x3e5a5a, outer: 0x3a5a54, tree: 0x4a8a6a, quick: 0x5a7a6a, rockT: 0x8a9aa8,
        decor: ['building_home_A_blue', 'building_well_blue', 'flag_blue', 'barrel'], treeK: 0.1,
        tuft: [0x5a9a7a, 0x7ab89a, 0x4a8a6a], bloom: [0xd8e4ff, 0xfff4a0, 0xc8b8ff, 0xffffff], mote: { col: 0xd8e8ff, rise: 0.06, drift: 0.08, n: 100, size: 0.11, blink: true }, hemi: [0xe0e8ff, 0x2a3a4a, 1.0], rimC: 0xc8d8ff, exp: 1.02, greenhouse: true },
-  23: { name: '얼음 기차역', grass: 0xaabccc, grass2: 0x94a8ba, sky: [0x5a7aa8, 0xe4eefa], fog: 0xc8d6e4, key: 0xf4f8ff, fill: 0x8aa8e0, table: 0x1e2630, edge: 0x5a6a7a, outer: 0x7a90a4, tree: 0x4a6a6a, quick: 0x8a9aa8, rockT: 0x8a98a8,
+  23: { name: '얼음 기차역', grass: 0xa4b8ca, grass2: 0x8298b0, sky: [0x5a7aa8, 0xe4eefa], fog: 0xc8d6e4, key: 0xf4f8ff, fill: 0x8aa8e0, table: 0x1e2630, edge: 0x5a6a7a, outer: 0x7a90a4, tree: 0x4a6a6a, quick: 0x8a9aa8, rockT: 0x8a98a8,
        decor: ['building_home_A_blue', 'building_tower_A_blue', 'flag_blue', 'building_home_A_red'], treeK: 0.2,
        tuft: [0xe8f0f8, 0xd8e4ee, 0xf4f8ff], bloom: [0xcfe8ff, 0xffffff, 0x9fd0ff, 0xe8b840], mote: { col: 0xffffff, rise: 0.02, drift: 0.9, n: 110, size: 0.13 }, hemi: [0xf4f8ff, 0x6a7a90, 1.15], rimC: 0xd8ecff, exp: 1.02, rail: true },
   22: { name: '종이 바람 마을', grass: 0xc4a982, grass2: 0xa88e68, sky: [0x6aa8e0, 0xfff0e0], fog: 0xe8dcc8, key: 0xfff4e4, fill: 0x9ab8e8, table: 0x4a3428, edge: 0x8a6a4a, outer: 0x8a6a4c, tree: 0xd8603a, quick: 0xa89070, rockT: 0x9a9088,
