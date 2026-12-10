@@ -178,9 +178,16 @@ const B = {
     g.position.set(-0.44, -0.08, 0.1); g.rotation.set(0.2, 0, 0.7); return { bone: 'hips', obj: g }; },
   // 반다나: 머리에 묶은 천과 뒤로 늘어진 매듭
   bandana: (k) => { const g = new THREE.Group(); const m = M(k.c || 0xc8302a); m.side = THREE.DoubleSide;
-    g.add(mesh(new THREE.SphereGeometry(0.64, 14, 8, 0, Math.PI * 2, 0, Math.PI / 2.8), m, 0, 0.5, -0.04, 0, 0, 0, [1, 0.95, 1.05]));
-    g.add(mesh(new THREE.SphereGeometry(0.09, 6, 5), m, 0, 0.55, -0.6)); for(const sd of [-1, 1]) g.add(mesh(new THREE.BoxGeometry(0.12, 0.38, 0.04), m, sd * 0.08, 0.36, -0.64, 0.3, 0, sd * 0.35));
+    g.add(mesh(new THREE.SphereGeometry(0.67, 14, 6, 0, Math.PI * 2, 0, Math.PI / 2.6), m, 0, 0.47, -0.03, -0.1, 0, 0, [1, 0.95, 1.06]));
+    g.add(mesh(new THREE.TorusGeometry(0.56, 0.06, 6, 22), m, 0, 0.6, -0.02, Math.PI / 2 - 0.14, 0, 0));
+    const dot = M(0xf4ece0); for(let i = 0; i < 6; i++){ const a = -0.9 + i * 0.36; g.add(mesh(new THREE.SphereGeometry(0.035, 5, 4), dot, Math.sin(a) * 0.59, 0.62, Math.cos(a) * 0.6)); }
+    g.add(mesh(new THREE.SphereGeometry(0.1, 6, 5), m, 0.12, 0.58, -0.68)); for(const sd of [-1, 1]) g.add(mesh(new THREE.BoxGeometry(0.11, 0.42, 0.04), m, 0.12 + sd * 0.08, 0.36, -0.72, 0.35, 0, sd * 0.4));
+    g.scale.set(0.84, 0.92, 0.84);
     return { bone: 'head', obj: g }; },
+  // 안대: 한쪽 눈을 가린 검은 천과 비스듬한 끈
+  eyepatch: (k) => { const g = new THREE.Group(); const m = M(k.c || 0x1a1418); m.side = THREE.DoubleSide;
+    g.add(mesh(new THREE.TorusGeometry(0.5, 0.025, 5, 24), m, 0, 0.42, 0, Math.PI / 2 - 0.35, 0, 0.3));
+    g.add(mesh(new THREE.CylinderGeometry(0.15, 0.15, 0.04, 10), m, 0.2, 0.38, 0.56, Math.PI / 2 - 0.25, 0, 0.3)); return { bone: 'head', obj: g }; },
   // 산호 왕관: 머리 위로 뻗은 분홍 산호 가지
   coral: (k) => { const g = new THREE.Group(); const m = M(k.c || 0xff7a8a, { roughness: 0.5 });
     for(let i = 0; i < 7; i++){ const a = i / 7 * Math.PI * 2; const x = Math.cos(a) * 0.42, z = Math.sin(a) * 0.42; const h = 0.35 + (i % 3) * 0.12; g.add(mesh(new THREE.ConeGeometry(0.06, h, 5), m, x, 0.85 + h / 2, z, Math.sin(a) * 0.35, 0, -Math.cos(a) * 0.35));

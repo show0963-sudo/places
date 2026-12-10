@@ -181,7 +181,7 @@ export function buildWorld(act, maps, art){
       const st = new THREE.Mesh(new THREE.CylinderGeometry(0.03, 0.03, 0.9, 5), sd); st.position.y = 0.95; hg.add(st);
       hg.position.set(far.x, TOPY, far.z); hg.rotation.z = 0.08; g.add(hg); W.glass = { s1, s2 }; }
   } else W.glass = null;
-  W.boats = []; W.lh = null;
+  W.boats = []; W.lh = null; W.seaPts = null;
   if(act === 10){ // 별바다 항구: 물 위 돛단배, 물가 언덕의 큰 등대(빛이 돌아가요)
     const wood = new THREE.MeshStandardMaterial({ color: 0x7a5236, roughness: 0.85, flatShading: true }); const sailM = new THREE.MeshStandardMaterial({ color: 0xf2ece0, roughness: 0.9, side: THREE.DoubleSide, flatShading: true }); const sailB = new THREE.MeshStandardMaterial({ color: 0x3a5aa8, roughness: 0.9, side: THREE.DoubleSide, flatShading: true });
     const wt = tiles.filter(t => t.kind === 'water' && t.dd > CW * 0.9);
@@ -189,7 +189,7 @@ export function buildWorld(act, maps, art){
       const mast = new THREE.Mesh(new THREE.CylinderGeometry(0.025, 0.03, 1.2, 5), wood); mast.position.y = 0.7; b.add(mast);
       const sh = new THREE.Shape(); sh.moveTo(0, 0); sh.lineTo(0.55, 0); sh.lineTo(0, 0.9); sh.lineTo(0, 0); const sail = new THREE.Mesh(new THREE.ShapeGeometry(sh), R() < 0.4 ? sailB : sailM); sail.position.set(0.03, 0.22, 0); b.add(sail);
       b.position.set(t.x + (R() - 0.5) * 0.4, -0.05, t.z + (R() - 0.5) * 0.4); b.rotation.y = R() * 6.28; b.scale.setScalar(WS * 0.9); b.userData = { ph: R() * 6, y: -0.05 }; g.add(b); W.boats.push(b); }
-    const coast = tiles.filter(t => !t.edge && (t.kind === 'grass' || t.kind === 'meadow') && !t.palm && tiles.some(o => o.kind === 'water' && Math.abs(o.c - t.c) <= 1 && Math.abs(o.r - t.r) <= 1) && !nodes.some(n => Math.abs(n.c - t.c) + Math.abs(n.r - t.r) <= 1)).sort((a, b) => b.dd - a.dd)[0];
+    const coast = tiles.filter(t => !t.edge && t.c >= 6 && t.c <= COLS - 11 && t.r >= 4 && t.r <= ROWS - 5 && (t.kind === 'grass' || t.kind === 'meadow') && !t.palm && tiles.some(o => o.kind === 'water' && Math.abs(o.c - t.c) <= 1 && Math.abs(o.r - t.r) <= 1) && !nodes.some(n => Math.abs(n.c - t.c) + Math.abs(n.r - t.r) <= 1)).sort((a, b) => b.dd - a.dd)[0];
     if(coast){ coast.kind = 'built'; const lh = new THREE.Group(); const white = new THREE.MeshStandardMaterial({ color: 0xf4f0e8, roughness: 0.7, flatShading: true }), red = new THREE.MeshStandardMaterial({ color: 0xc83a32, roughness: 0.7, flatShading: true }), stone = new THREE.MeshStandardMaterial({ color: 0x6a6a72, roughness: 0.95, flatShading: true });
       const base = new THREE.Mesh(new THREE.CylinderGeometry(0.7, 0.85, 0.35, 8), stone); base.position.y = 0.17; base.castShadow = true; lh.add(base);
       for(let i = 0; i < 5; i++){ const c = new THREE.Mesh(new THREE.CylinderGeometry(0.5 - (i + 1) * 0.04, 0.5 - i * 0.04, 0.55, 12), i % 2 ? red : white); c.position.y = 0.62 + i * 0.55; c.castShadow = true; lh.add(c); }
@@ -200,6 +200,8 @@ export function buildWorld(act, maps, art){
       const bm = new THREE.MeshBasicMaterial({ color: 0xfff0b0, transparent: true, opacity: 0.18, depthWrite: false, blending: THREE.AdditiveBlending, side: THREE.DoubleSide });
       for(const sd of [0, Math.PI]){ const cone = new THREE.Mesh(new THREE.ConeGeometry(1.1, len, 16, 1, true), bm); cone.rotation.z = Math.PI / 2; cone.position.x = len / 2; const arm = new THREE.Group(); arm.rotation.y = sd; arm.rotation.z = -0.08; arm.add(cone); pivot.add(arm); }
       lh.position.set(coast.x, TOPY, coast.z); lh.scale.setScalar(0.85); g.add(lh); W.lh = pivot; }
+    const sp = []; for(const t of tiles) if(t.kind === 'water') for(let i = 0; i < 3; i++) sp.push(t.x + (R() - 0.5) * CW * 0.8, -0.1 + TOPY + 0.02, t.z + (R() - 0.5) * CW * 0.8);
+    const sg = new THREE.BufferGeometry(); sg.setAttribute('position', new THREE.Float32BufferAttribute(sp, 3)); W.seaPts = new THREE.Points(sg, new THREE.PointsMaterial({ color: 0xe8f0ff, size: 0.07, transparent: true, opacity: 0.8, depthWrite: false })); g.add(W.seaPts);
   }
   if(act === 8){ // 하늘 정원: 떠 있는 섬 지도 — 땅 칸 아래 바위 뿌리, 아래 구름 바다, 하늘
     const land = tiles.filter(t => t.kind !== 'void'); const geo = new THREE.CylinderGeometry(WS * 0.9, WS * 0.2, 1, 6); geo.translate(0, -0.5, 0);
@@ -244,6 +246,7 @@ export function updateWorld(dt, sideW, botFrac = 0){
   if(W.birds) for(const f of W.birds){ const u = f.userData; u.a += u.v * dt; f.position.set(u.cx + Math.cos(u.a) * u.r, u.y + Math.sin(u.a * 2) * 0.3, u.cz + Math.sin(u.a) * u.r * 0.6); f.rotation.y = Math.atan2(-Math.sin(u.a) * u.v, Math.cos(u.a) * u.v * 0.6) + (u.v > 0 ? 0 : 0); f.lookAt(u.cx + Math.cos(u.a + u.v) * u.r, u.y, u.cz + Math.sin(u.a + u.v) * u.r * 0.6); for(const b of f.children){ const fl = Math.sin(W.t * 9 + b.userData.ph) * 0.5; const a = b.geometry.attributes.position; a.array[4] = fl * 0.18; a.array[13] = fl * 0.18; a.needsUpdate = true; } }
   for(const b of W.boats || []){ b.position.y = b.userData.y + Math.sin(W.t * 1.4 + b.userData.ph) * 0.04; b.rotation.z = Math.sin(W.t * 1.1 + b.userData.ph) * 0.06; }
   if(W.lh) W.lh.rotation.y = W.t * 0.6;
+  if(W.seaPts) W.seaPts.material.opacity = 0.55 + Math.sin(W.t * 1.9) * 0.3;
   if(W.glass){ const k = (W.t * 0.08) % 1; W.glass.s1.scale.setScalar(Math.max(0.05, 1 - k)); W.glass.s2.scale.setScalar(0.35 + k * 0.65); }
   if(W.puffs) for(const p of W.puffs){ p.position.x += p.userData.v * dt; if(p.position.x > (COLS + 14) * CW * 0.5) p.position.x -= (COLS + 14) * CW; }
   for(const c of W.clouds){ c.position.x += c.userData.v * dt; if(c.position.x > COLS * CW * 0.6) c.position.x = -COLS * CW * 0.6; }
