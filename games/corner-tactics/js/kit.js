@@ -564,9 +564,9 @@ const B = {
   // 사막 차양 모자: 넓은 챙과 뒤로 늘어진 목가리개 천, 챙 끝 유리 구슬
   sunshade: (k) => { const g = new THREE.Group(); const m = M(k.c || 0xf0e0c0); m.side = THREE.DoubleSide; const band = M(k.c2 || 0x5ab4c8);
     g.add(mesh(new THREE.CylinderGeometry(1.08, 1.12, 0.05, 22), m, 0, 0.74, 0)); g.add(mesh(new THREE.CylinderGeometry(0.48, 0.62, 0.42, 16), m, 0, 0.96, 0)); g.add(mesh(new THREE.CylinderGeometry(0.63, 0.63, 0.1, 16), band, 0, 0.82, 0));
-    g.add(mesh(new THREE.CylinderGeometry(0.66, 0.6, 0.62, 16, 1, true, Math.PI * 0.6, Math.PI * 0.8), m, 0, 0.42, -0.04));
+    const tails = []; for(const sx of [-1, 1]){ const tl = new THREE.Group(); tl.position.set(sx * 0.14, 0.8, -0.6); const rb = mesh(new THREE.BoxGeometry(0.13, 0.5, 0.025), band, 0, -0.25, 0); tl.add(rb); tl.rotation.set(-0.25, 0, sx * 0.18); g.add(tl); tails.push(tl); }
     const gems = []; for(let i = 0; i < 3; i++){ const a = Math.PI / 2 + (i - 1) * 0.5; const gm = mesh(new THREE.OctahedronGeometry(0.06), glowM(0xb8f0ff), Math.cos(a) * 1.08, 0.66, Math.sin(a) * 1.08); g.add(gm); gems.push(gm); }
-    g.userData.efx = t => { gems.forEach((gm, i) => { gm.position.y = 0.62 + Math.sin(t * 3 + i) * 0.03; }); }; if(k.big) g.scale.setScalar(1.15); return { bone: 'head', obj: g, glint: true }; },
+    g.userData.efx = t => { gems.forEach((gm, i) => { gm.position.y = 0.62 + Math.sin(t * 3 + i) * 0.03; }); tails.forEach((tl, i) => { tl.rotation.x = -0.3 + Math.sin(t * 2.2 + i * 1.7) * 0.12; }); }; if(k.big) g.scale.setScalar(1.15); return { bone: 'head', obj: g, glint: true }; },
   // 유리 조각 고리: 머리 위를 도는 빛나는 유리 조각들
   shardhalo: (k) => { const piv = new THREE.Group(); piv.position.y = k.y || 1.35; const n = k.n || 6; const gm = new THREE.MeshStandardMaterial({ color: k.c || 0xb8f0ff, emissive: k.c || 0xb8f0ff, emissiveIntensity: 0.6, roughness: 0.1, transparent: true, opacity: 0.85, flatShading: true }); const sh = [];
     for(let i = 0; i < n; i++){ const a = i / n * Math.PI * 2; const c = mesh(new THREE.OctahedronGeometry(0.09 + (i % 2) * 0.04), gm, Math.cos(a) * (k.r || 0.8), 0, Math.sin(a) * (k.r || 0.8), 0, 0, 0, [0.6, 1.8, 0.6]); piv.add(c); sh.push(c); }
