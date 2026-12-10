@@ -876,3 +876,5 @@ body.fw-open #nook-rail,body.fw-open #nook-handle,body.fw-open #nook-scrim{displ
 
 .bc-row{display:flex;gap:10px;padding:10px 0;border-top:1px solid var(--line)}.bc-row:first-of-type{border-top:0}.bc-row>i{width:8px;height:8px;border-radius:50%;margin-top:6px;flex-shrink:0;background:var(--warn)}.bc-row.bc-2>i{background:var(--danger)}
 .bc-row b{display:block;font-size:14px}.bc-row small{display:block;color:var(--txt-2);margin-top:2px}.bc-fix{display:flex;flex-wrap:wrap;gap:6px;margin-top:6px}
+
+.ft-in input.ft-auto{border-color:var(--ok)!important}
