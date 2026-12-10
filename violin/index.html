@@ -979,6 +979,21 @@ body:not(.inst-piano) .fx-piano{display:none}body:not(.inst-fret) .fx-fret{displ
     <div class="row"><select id="jiRoot" aria-label="드론 음"></select><select id="jiLvl" aria-label="음정"><option value="basic">5도·4도·옥타브·장3도</option><option value="all" selected>3도·6도까지 모두</option></select><button id="jiBtn" class="primary">시작</button><span id="jiNa" class="hint"></span></div>
     <div class="tiles" id="jiStats" style="margin-top:10px"></div>
   </div>
+  <div class="card" style="margin-top:12px" id="dsCard">
+    <div class="card-head"><h2>겹음 음정 맞추기</h2><span class="hint" id="dsSum"></span></div>
+    <p class="hint" data-help="두 줄을 같이 그어 겹음을 내면, 두 음의 높이를 따로 찾아 그 사이 음정이 순정(맥놀이 없이 울리는 음정)에서 몇 센트 벗어났는지 보여 줘요. 한 줄은 개방현이라 기준이 되고, 짚는 손가락으로 맞춰요. ±6센트 안에서 1초 버티면 다음 문제로 가요. 3도·6도는 평균율 튜너와 달리 순정이 더 맑게 울려요(장3도는 평균율보다 14센트 낮게). 줄이 먼저 잘 조율돼 있어야 해요.">한 줄은 개방현, 한 줄은 손가락으로 겹음을 내서 맑게 울리는 음정을 찾아요. 6문제.</p>
+    <div class="ear-play" id="dsPlay" hidden>
+      <div class="ear-q"><span id="dsN">1 / 6</span><b id="dsScore">0점</b></div>
+      <div class="pm-target"><b id="dsQ">-</b><small id="dsSub">두 줄을 같이 그어요</small></div>
+      <div class="pm-meter ds-meter"><span class="pm-zone"></span><i id="dsNeedle"></i></div>
+      <div class="ji-scale"><span>−30¢ 좁음</span><span>순정</span><span>넓음 +30¢</span></div>
+      <div class="pm-hold"><i id="dsHold"></i></div>
+      <div class="hint" id="dsLive" style="text-align:center;min-height:18px;margin-top:4px"></div>
+      <div class="row" style="justify-content:center;margin-top:6px"><button id="dsHear">♪ 순정 소리 듣기</button><button id="dsSkip">넘기기</button></div>
+    </div>
+    <div class="row"><button id="dsBtn" class="primary">시작</button><span id="dsInfo" class="hint"></span></div>
+    <div class="tiles" id="dsStats" style="margin-top:10px"></div>
+  </div>
   <div class="card" style="margin-top:12px" id="ecCard">
     <h2>선율 듣고 따라 하기</h2>
     <p class="hint" data-help="짧은 선율을 두 번 들려줘요. 악보 없이 귀로 기억해서 같은 순서로 연주해요. 첫 음은 늘 그 조의 으뜸음(도)이에요. 음을 0.25초 맞추면 다음 칸으로 넘어가고, 다른 음을 0.35초 내면 틀린 걸로 쳐요. 한 음에 두 번 틀리면 그 음을 들려주고 넘어가요. 한 번에 맞힐수록 점수가 높아요. 이어폰을 쓰면 마이크에 소리가 덜 섞여요.">들은 선율을 악보 없이 기억해서 연주해요. 6선율이에요.</p>
@@ -3487,7 +3502,7 @@ $('#toneBtn').onclick=()=>{if(TONE.on)return toneEnd(false);toneStart()};
 $('#instSel')&&$('#instSel').addEventListener('change',()=>setTimeout(()=>{if(TONE.on)toneEnd(false);toneShow()},0));toneShow();window.__tone=TONE;
 /* ---------- 조율 탭 갈래 고르기: 카드가 많아 조율·소리 / 귀 훈련 / 악보·이론 / 연주 기술로 걸러 보기(settings.tunerGrp). 숨은 카드로 이동하면 자동으로 '전체' ---------- */
 const TG_N={all:'전체',tune:'조율·소리',ear:'귀 훈련',read:'악보·이론',tech:'연주 기술'};
-const TG_MAP={toneCard:'tune',etCard:'tune',careCard:'tune',oscCard:'tune',rngCard:'tune',jiCard:'tune',sclCard:'tune',earCard:'ear',pmCard:'ear',ecCard:'ear',rmCard:'ear',nrCard:'read',tmCard:'read',nvCard:'read',svCard:'read',fgCard:'read',fbCard:'read',dynCard:'tech',atkCard:'tech',trlCard:'tech',vibCard:'tech',bowCard:'tech',shCard:'tech'};
+const TG_MAP={toneCard:'tune',etCard:'tune',careCard:'tune',oscCard:'tune',rngCard:'tune',jiCard:'tune',dsCard:'tune',sclCard:'tune',earCard:'ear',pmCard:'ear',ecCard:'ear',rmCard:'ear',nrCard:'read',tmCard:'read',nvCard:'read',svCard:'read',fgCard:'read',fbCard:'read',dynCard:'tech',atkCard:'tech',trlCard:'tech',vibCard:'tech',bowCard:'tech',shCard:'tech'};
 function tgCards(){const sec=$('#tab-tuner');if(!sec)return [];return [...sec.children].filter(c=>c.classList.contains('card')&&!c.classList.contains('tuner')&&c.id!=='skCard').map(c=>{let g=TG_MAP[c.id];if(!g){const h=c.querySelector('h2');g=h&&/롱톤/.test(h.textContent)?'tech':'tune'}c.dataset.tg=g;return c})}
 function tgSet(g){if(!TG_N[g])g='all';settings.tunerGrp=g;saveSettings();tgApply()}
 function tgApply(){const g=TG_N[settings.tunerGrp]?settings.tunerGrp:'all',L=tgCards(),cnt={all:L.length};L.forEach(c=>{cnt[c.dataset.tg]=(cnt[c.dataset.tg]||0)+1;c.classList.toggle('tg-off',g!=='all'&&c.dataset.tg!==g)});
@@ -3567,6 +3582,48 @@ $('#rmBtn').onclick=async()=>{if(RM.on){rmStop();return}if(curInst().drum){toast
   if(PM.on)pmStop();Object.assign(RM,{on:true,n:0,res:[],m:0});$('#rmPlay').hidden=false;$('#rmBtn').textContent='■ 그만하기';$('#rmInfo').textContent='';$('#rmScore').textContent='0점';cancelAnimationFrame(RM.raf);RM.raf=requestAnimationFrame(rmLoop);rmRound()};
 $('#rmSkip').onclick=()=>{if(!RM.on||RM.ph==='done')return;rmClear();rmDone(0,`${noteName(RM.m)}였어요 · 넘겼어요`,null)};
 rmShow();window.__rm=RM;
+/* ---------- 겹음 음정 맞추기: 큰 FFT(16384)로 두 음의 기본음을 배음까지 써서 따로 찾고, 음정을 순정 기준 센트로. 한 줄 개방현 + 다른 줄 손가락. vp.ds {best,hist[{t,sc,inst,res[{iv,dev}]}],days,iv{이름:[최근 어긋남]}} ---------- */
+const DS={on:false,an:null,fb:null,q:null,qs:[],n:0,ph:'',t0:0,hold:0,devs:[],res:[],raf:0,tm:0,last:0,lt:0};const DS_IV={3:['단3도',316],4:['장3도',386],5:['완전4도',498],8:['단6도',814],9:['장6도',884],12:['옥타브',1200]},DS_TOL=6,DS_HOLD=1;
+function dsOk(){const I=curInst();return !(I.drum||I.piano||I.fret||I.wind)&&I.str&&I.str.length>1}
+function dsTasks(){const I=curInst(),S=I.str,out=[];for(let i=0;i<S.length-1;i++){const lo=S[i][1],hi=S[i+1][1];
+  [8,9,12].forEach(sm=>{const up=lo+sm,k=up-hi;if(k>=1&&k<=7)out.push({lo,up,sm,fing:'up',txt:`${S[i][0]}현 개방 + ${S[i+1][0]}현 ${noteName(up)}`})});
+  [3,4,5].forEach(sm=>{const low=hi-sm,k=low-lo;if(k>=1&&k<=7)out.push({lo:low,up:hi,sm,fing:'lo',txt:`${S[i][0]}현 ${noteName(low)} + ${S[i+1][0]}현 개방`})})}return out}
+function dsEnsure(){if(DS.an&&DS.an.context===ac)return;DS.an=ac.createAnalyser();DS.an.fftSize=16384;DS.an.smoothingTimeConstant=0;analyser.connect(DS.an);DS.fb=new Float32Array(DS.an.frequencyBinCount)}
+function dsPeak(fb,bw,f,cents){const a=Math.max(2,Math.floor(f*Math.pow(2,-cents/1200)/bw)),b=Math.min(fb.length-2,Math.ceil(f*Math.pow(2,cents/1200)/bw));let bi=-1,bv=-1e9;for(let i=a;i<=b;i++)if(fb[i]>bv){bv=fb[i];bi=i}
+  if(bi<0||bi===a||bi===b)return null;const y0=fb[bi-1],y1=fb[bi],y2=fb[bi+1],d=(y0-y2)/(2*(y0-2*y1+y2)||1);return{f:(bi+Math.max(-.5,Math.min(.5,d)))*bw,db:bv}}
+function dsFind(fb,bw,fe,fo,top){const est=[];let base=null;for(const k of [1,2,3]){const p=dsPeak(fb,bw,fe*k,70);if(p&&p.db>top-45){base=p.f/k;break}}if(!base)return null;
+  for(let k=1;k<=6;k++){const fk=base*k;let clash=false;for(let j=1;j<=8;j++)if(Math.abs(fo*j-fk)<Math.max(18,bw*4)){clash=true;break}if(clash)continue;const p=dsPeak(fb,bw,fk,18);if(p&&p.db>top-50)est.push([p.f/k,Math.pow(10,p.db/20)*k])}
+  if(!est.length)return null;const w=est.reduce((a,x)=>a+x[1],0);return est.reduce((a,x)=>a+x[0]*x[1],0)/w}
+function dsMeasure(q){dsEnsure();DS.an.getFloatFrequencyData(DS.fb);const fb=DS.fb,bw=ac.sampleRate/DS.an.fftSize;let top=-200;for(let i=4;i<fb.length;i++)if(fb[i]>top)top=fb[i];if(top<-75)return null;
+  const fl=midiToFreq(q.lo),fu=midiToFreq(q.up),L=dsFind(fb,bw,fl,fu,top),U=dsFind(fb,bw,fu,fl,top);if(!L||!U)return null;const iv=1200*Math.log2(U/L);if(Math.abs(iv-q.sm*100)>80)return null;
+  return{dev:iv-DS_IV[q.sm][1],L,U}}
+function dsRound(){DS.n++;if(DS.n>6)return dsEnd();const q=DS.qs[(DS.n-1)%DS.qs.length];DS.q=q;Object.assign(DS,{ph:'listen',t0:performance.now(),hold:0,devs:[],last:performance.now()});
+  $('#dsN').textContent=`${DS.n} / 6`;$('#dsQ').textContent=`${DS_IV[q.sm][0]}`;$('#dsSub').textContent=q.txt;$('#dsLive').textContent='두 줄을 같이 그어요';$('#dsHold').style.width='0%';$('#dsNeedle').style.left='50%'}
+function dsLoop(){if(!DS.on)return;DS.raf=requestAnimationFrame(dsLoop);if(DS.ph!=='listen')return;const now=performance.now(),dt=Math.min(.15,(now-DS.last)/1000);if(now-DS.lt<60)return;DS.lt=now;DS.last=now;
+  const m=dsMeasure(DS.q),nd=$('#dsNeedle');
+  if(!m){DS.hold=Math.max(0,DS.hold-dt*.5);nd.style.background='var(--miss,#8e8e93)'}
+  else{const d=m.dev;nd.style.left=(50+clamp(d,-30,30)/30*50)+'%';const ok=Math.abs(d)<=DS_TOL;nd.style.background=ok?'var(--good,#34C759)':Math.abs(d)<=15?'var(--late,#FF9500)':'var(--bad,#FF3B30)';
+    if(ok){DS.hold+=dt;DS.devs.push(d)}else DS.hold=Math.max(0,DS.hold-dt);
+    const up=DS.q.fing==='up';$('#dsLive').textContent=ok?`좋아요! ${d>0?'+':''}${Math.round(d)}¢`:d>0?(up?`넓어요 +${Math.round(d)}¢ · 위 음을 조금 낮게(손가락을 줄감개 쪽으로)`:`넓어요 +${Math.round(d)}¢ · 아래 음을 조금 높게(손가락을 브리지 쪽으로)`):(up?`좁아요 ${Math.round(d)}¢ · 위 음을 조금 높게(브리지 쪽으로)`:`좁아요 ${Math.round(d)}¢ · 아래 음을 조금 낮게(줄감개 쪽으로)`)}
+  $('#dsHold').style.width=Math.min(100,DS.hold/DS_HOLD*100)+'%';const el=(now-DS.t0)/1000;
+  if(DS.hold>=DS_HOLD){const dev=median(DS.devs),sc=Math.max(0,Math.round(100-Math.abs(dev)*2.5-Math.max(0,el-4)*3));dsDone(sc,dev)}else if(el>20)dsDone(0,null)}
+function dsDone(sc,dev){DS.ph='done';DS.res.push({iv:DS_IV[DS.q.sm][0],dev:dev==null?null:+dev.toFixed(1),sc});$('#dsScore').textContent=Math.round(DS.res.reduce((a,x)=>a+x.sc,0)/DS.res.length)+'점';
+  $('#dsLive').textContent=dev==null?'다음 문제로 가요':`${sc}점 · 맑게 울렸어요 (${dev>0?'+':''}${dev.toFixed(1)}¢)`;DS.tm=setTimeout(()=>{if(DS.on)dsRound()},1400)}
+function dsHear(){if(!DS.q)return;const a=ensureAudio(),t=a.currentTime+.05,fl=midiToFreq(DS.q.lo),fu=fl*Math.pow(2,DS_IV[DS.q.sm][1]/1200);
+  [fl,fu].forEach(f=>{const o=a.createOscillator(),g=a.createGain(),flt=a.createBiquadFilter();o.type='sawtooth';o.frequency.value=f;flt.type='lowpass';flt.frequency.value=2400;g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(.09,t+.08);g.gain.setValueAtTime(.09,t+1.6);g.gain.linearRampToValueAtTime(0,t+1.9);o.connect(flt);flt.connect(g);g.connect(a.destination);o.start(t);o.stop(t+2)})}
+function dsStop(){DS.on=false;cancelAnimationFrame(DS.raf);clearTimeout(DS.tm);$('#dsPlay').hidden=true;$('#dsBtn').textContent='시작'}
+function dsEnd(){dsStop();$('#dsBtn').textContent='다시 하기';const R=DS.res,sc=Math.round(R.reduce((a,x)=>a+x.sc,0)/Math.max(1,R.length));
+  const h=LS.get('ds',{best:0,hist:[],days:{},iv:{}}),tk=todayKey(new Date()),first=!h.days[tk],better=sc>(h.best||0);h.days[tk]=1;if(better)h.best=sc;h.iv=h.iv||{};
+  R.forEach(x=>{if(x.dev!=null){h.iv[x.iv]=[x.dev,...(h.iv[x.iv]||[])].slice(0,12)}});h.hist=[{t:Date.now(),sc,inst:settings.instrument,res:R},...h.hist].slice(0,20);LS.set('ds',h);
+  const pts=first&&sc>0?nookAddPoints(3):0;$('#dsInfo').textContent=`평균 ${sc}점${better&&h.hist.length>1?' · 새 기록!':''}${pts?' · 누크 포인트 +3':''}`;dsShow();vpBadges()}
+function dsShow(){const h=LS.get('ds',{best:0,hist:[],iv:{}});$('#dsBtn').disabled=!dsOk()&&!DS.on;if(!dsOk()){$('#dsStats').innerHTML='<p class="hint">두 줄을 같이 긋는 활 현악기에서 써요</p>';$('#dsSum').textContent='';return}
+  $('#dsSum').textContent=h.hist.length?`최고 ${h.best}점`:'';const ivs=Object.entries(h.iv||{}).filter(([,a])=>a.length);if(!h.hist.length){$('#dsStats').innerHTML='';return}
+  $('#dsStats').innerHTML=`<div class="tile"><b>${h.hist[0].sc}점</b><span>지난 결과 · ${h.hist.slice(0,6).reverse().map(x=>x.sc).join(' → ')}</span></div>`+ivs.map(([n,a])=>{const v=a.reduce((x,y)=>x+y,0)/a.length;return`<div class="tile"><b>${v>0?'+':''}${v.toFixed(1)}¢</b><span>${n} 버릇 · ${Math.abs(v)<3?'잘 맞아요':v>0?'넓게 짚는 편':'좁게 짚는 편'}</span></div>`}).join('')}
+$('#dsBtn').onclick=async()=>{if(DS.on){dsStop();return}if(!dsOk()){toast('활 현악기에서 쓸 수 있어요');return}if(!(await ensureMic()))return;dsEnsure();
+  const T=dsTasks();if(!T.length){toast('이 악기 조율로는 문제를 만들 수 없어요');return}const qs=[];const sh=T.slice().sort(()=>Math.random()-.5);for(let i=0;i<6;i++)qs.push(sh[i%sh.length]);
+  Object.assign(DS,{on:true,n:0,res:[],qs});$('#dsPlay').hidden=false;$('#dsBtn').textContent='■ 그만하기';$('#dsInfo').textContent='';$('#dsScore').textContent='0점';cancelAnimationFrame(DS.raf);DS.raf=requestAnimationFrame(dsLoop);dsRound()};
+$('#dsSkip').onclick=()=>{if(!DS.on||DS.ph!=='listen')return;dsDone(0,null)};$('#dsHear').onclick=dsHear;
+$('#instSel')&&$('#instSel').addEventListener('change',()=>setTimeout(()=>{if(DS.on)dsStop();dsShow()},0));dsShow();window.__ds=DS;
 function jiOk(){const I=curInst();return !(I.drum||I.piano||I.fret)}
 function jiFill(){const I=curInst(),sel=$('#jiRoot');if(!sel)return;sel.innerHTML=I.str.map(([n,m])=>`<option value="${m}">드론 ${n.replace(/\d/,'')}${I.tr?' (실음)':''}</option>`).join('');const ok=jiOk();$('#jiBtn').disabled=!ok;$('#jiNa').textContent=ok?'':'피아노·기타·드럼은 음 높이가 정해져 있어 이 연습이 맞지 않아요'}
 function jiDroneOn(m){jiDroneOff();const a=ensureAudio(),g=a.createGain(),lp=a.createBiquadFilter(),f=midiToFreq(m);lp.type='lowpass';lp.frequency.value=900;g.gain.setValueAtTime(0,a.currentTime);g.gain.linearRampToValueAtTime(.09,a.currentTime+.4);
@@ -4616,6 +4673,7 @@ const VP_BADGES=[
   {id:'tone85',g:'✨',n:'맑은 소리',d:'소리 맑기 거울 85점',ok:()=>Object.values(LS.get('tone',{best:{}}).best||{}).some(v=>v>=85)},
   {id:'atk85',g:'♪',n:'깔끔한 첫 소리',d:'첫 소리 깨끗이 평균 85점',ok:()=>LS.get('atk',{}).best>=85},
   {id:'rm90',g:'♫',n:'기억 속 음높이',d:'음 기억하기 평균 90점',ok:()=>Math.max(0,...Object.values(LS.get('rmem',{best:{}}).best||{}))>=90},
+  {id:'ds90',g:'♬',n:'맑은 겹음',d:'겹음 음정 맞추기 평균 90점',ok:()=>LS.get('ds',{}).best>=90},
   {id:'gap90',g:'♩',n:'몸속 메트로놈',d:'속박자 지키기 평균 90점',ok:()=>LS.get('gap',{}).best>=90},
   {id:'shift90',g:'↗',n:'정확한 착지',d:'포지션 이동 보통 이상 90점',ok:()=>{const b=LS.get('shift',{best:{}}).best||{};return(b.mid||0)>=90||(b.hard||0)>=90}},
   {id:'dyn85',g:'f',n:'셈여림 장인',d:'셈여림 따라 하기 85점',ok:()=>LS.get('dyn',{}).best>=85},
