@@ -288,7 +288,7 @@ h3{font-size:17px;margin:30px 4px 12px}
     {href:'https://show0963-sudo.github.io/oath-of-ashes/', ext:true, n:'재의 서약', media:'oath', st:'업데이트', tags:['다크 액션 RPG', '1호작 · 대표작'], d:'3D로 구워 낸 8방향 주인공이 잿빛 들판을 누벼요. 보스 등장 연출과 다듬은 난이도, 62개 장, 업적 40개와 주간 처치 랭킹. PC 키보드를 권해요.'},
     {href:'corner-tactics/', n:'모서리 전술기', media:'tactics', st:'미리 보기', tags:['3D 연계 턴제 전술', '7호작 · 개발 중'], d:'한 칸의 선택이 판을 뒤집는 턴제 전술. 기름에 불을, 물에 번개를 더해 연계를 잇고, 빠른 영웅으로 차례를 당겨요. 영웅 6명, 문장 시너지, 결과가 늘 같은 피해 미리 보기. 1막 전장 9곳, 입으면 보이는 장비, 업적 31개, 랭킹.'},
     {href:'string-echo/', id:'string-echo', n:'현의 메아리', media:'echo', st:'새 게임', tags:['소리 숲 플랫포머', '8호작'], d:'소리를 잃은 숲에서 네 줄의 현을 하나씩 되찾아요. G현 활, D현 도약, A현 공명, E현 화살. 현을 켜면 발판이 깨어나고 울림문이 열려요. 여섯 스테이지와 보너스 여운의 다리·오르간 숲 입구, 악보 24장, 구덩이 위 울림 방울, 통통 북공, 발자취를 따라오는 메아리 그림자, 침묵의 거목 보스, 이번 주 악보 랭킹.', key:'stringecho.v1', ach:50, played:s => (s.stats || {}).plays > 0, line:s => `지난 스테이지 ${Object.values(s.stages || {}).filter(r => r.clears).length}/8 · 악보 ${Object.values(s.stages || {}).reduce((a, r) => a + (r.sheets || []).filter(Boolean).length, 0)}/24`, boards:[['week:' + wk, '이번 주 악보'], ['time', '악장 최단']]},
-    {href:'starshard-squad/', id:'starshard', n:'별조각 원정대', media:'star', st:'업데이트', tags:['3D 액션 로그라이트', '6호작'], d:'꼬마 영웅 다섯이 해골 군단에게서 별조각을 되찾아요. 끌어서 조준하는 기술, 모아 치기, 영웅마다 다른 필살기. 섬 다섯 곳, 별똥을 떨어뜨리는 점성 해골, 보스 다섯, 축복 47종, 끝없는 탑 랭킹.', key:'starshard.save.v1', ach:55, played:s => (s.stats || {}).runs > 0, line:s => `최고 ${fmt((s.best || {}).score)}점 · 탑 ${(s.best || {}).tower || 0}층`, boards:[['week-' + wk, '이번 주'], ['score', '원정 점수']]},
+    {href:'starshard-squad/', id:'starshard', n:'별조각 원정대', media:'star', st:'업데이트', tags:['3D 액션 로그라이트', '6호작'], d:'꼬마 영웅 다섯이 해골 군단에게서 별조각을 되찾아요. 끌어서 조준하는 기술, 모아 치기, 영웅마다 다른 필살기. 섬 다섯 곳, 별똥을 떨어뜨리는 점성 해골, 보스 다섯, 축복 48종, 끝없는 탑 랭킹.', key:'starshard.save.v1', ach:55, played:s => (s.stats || {}).runs > 0, line:s => `최고 ${fmt((s.best || {}).score)}점 · 탑 ${(s.best || {}).tower || 0}층`, boards:[['week-' + wk, '이번 주'], ['score', '원정 점수']]},
     {href:'week01-ink-garden/', id:'ink-garden', n:'잉크 정원', media:'ink', st:'업데이트', tags:['로그라이트 서바이벌', '2호작'], d:'번지는 잉크를 지우면 꽃이 피는 10분 서바이벌. 종이 위에 수채화처럼 번지는 얼룩, 대시·정령 기술·꽃폭풍 필살기. 정령 5명, 무기 14종과 진화, 대시 자국을 남기는 먹물 발자국, 정원 4곳, 먹 서재의 보스 묵향 서예가, 끌어당기는 먹물 소용돌이, 가끔 날아드는 금빛 나비.', key:'inkgarden.v2', ach:53, played:s => (s.stats || {}).runs > 0, line:s => `${fmt(s.stats.runs)}판 · 처치 ${fmt(s.stats.kills)}`, boards:[['week:' + wk, '이번 주'], ['all:0', '종이 정원 최고']]},
     {href:'one-stroke-tidy/', id:'one-stroke', n:'한 붓 정리', media:'puzzle', st:'업데이트', tags:['퍼즐', '3호작'], d:'선 하나로 모든 칸을 지나 방을 정리해요. 손에 잡힐 듯한 물건들이 상자로 쏙 들어가요. 방 8곳 퍼즐 96개, 내 방을 만드는 정리 공방과 매일 바뀌는 고양이 손님 방, 순서 도장, 최고 기록 유령, 오늘의 퍼즐, 3분 타임어택 랭킹.', key:'onestroke.v1', ach:44, played:s => sum(s.stars) > 0, line:s => `별 ${sum(s.stars)}/288 · 푼 퍼즐 ${fmt((s.stats || {}).solved)}`, boards:[['ta-week:' + wk, '이번 주 타임어택'], ['stars', '모은 별']]},
     {href:'workshop-quest/', id:'workshop', n:'작업실 탐험', media:'rpg', st:'업데이트', tags:['로그라이트 RPG', '4호작'], d:'집 아래 다섯 구역, 스무 층을 한 칸씩 내려가요. 회전 망치·돌진·대청소 기술, 보스 5종, 끌어당기는 자석 로봇, 따라 움직이는 그림자, 땅속에서 솟는 뿅 두더지, 현상금 게시판, 피해를 절반으로 막는 수호 석상과 동전을 던지는 소원 우물, 작업대 영구 강화, 5층마다 창고지기가 나오는 깊은 창고 랭킹.', key:'workshop.v1', ach:57, played:s => (s.stats || {}).runs > 0, line:s => `가장 깊이 ${s.stats.deepest || 0}층 · 보스 ${fmt(s.stats.bosses)}`, boards:[['week:' + wk, '이번 주 탐험'], ['deep', '가장 깊이']]},
@@ -472,6 +472,8 @@ h3{font-size:17px;margin:30px 4px 12px}
       {g:'metronome', t:'구멍 난 반주로 1곡 완주하기', m:st('metrorun.v1', 'gapPasses'), n:1},
       {g:'workshop', t:'냄비뚜껑 기사가 뚜껑 든 틈에 3번 때리기', m:st('workshop.v1', 'lidOpen'), n:3},
       {g:'one-stroke', t:'오늘 청소 달력에 도장 찍기', m:st('onestroke.v1', 'calDays'), n:1},
+      {g:'starshard', t:'뼈 방패 조각으로 피해 2번 줄이기', m:st('starshard.save.v1', 'boneBlocks'), n:2},
+      {g:'string-echo', t:'토카타 대포 탄 2번 되받아치기', m:st('stringecho.v1', 'parries'), n:2},
       {g:'ink-garden', t:'컴퍼스 펜 끝으로 얼룩 30번 맞히기', m:st('inkgarden.v2', 'compassHits'), n:30},
       {g:'metronome', t:'좁은 판정으로 1곡 완주', m:st('metrorun.v1', 'tightPasses'), n:1},
       {g:'metronome', t:'울렁 흐름으로 1곡 완주', m:st('metrorun.v1', 'wavePasses'), n:1},
@@ -646,6 +648,8 @@ h3{font-size:17px;margin:30px 4px 12px}
       {g:'metronome', t:'구멍 난 반주로 4곡 완주하기', m:st('metrorun.v1', 'gapPasses'), n:4},
       {g:'workshop', t:'냄비뚜껑 기사 6개 쓰러뜨리기', m:st('workshop.v1', 'lids'), n:6},
       {g:'one-stroke', t:'청소 달력에 서로 다른 4일 도장 찍기', m:st('onestroke.v1', 'calDays'), n:4},
+      {g:'starshard', t:'뼈 방패 조각으로 피해 10번 줄이기', m:st('starshard.save.v1', 'boneBlocks'), n:10},
+      {g:'string-echo', t:'토카타 대포 3개 부수기', m:st('stringecho.v1', 'cannonBreak'), n:3},
       {g:'one-stroke', t:'이번 주 대청소 큰 방 정리하기', m:st('onestroke.v1', 'weeklyRooms'), n:1},
       {g:'ink-garden', t:'컴퍼스 펜 끝으로 얼룩 200번 맞히기', m:st('inkgarden.v2', 'compassHits'), n:200},
       {g:'metronome', t:'좁은 판정으로 3곡 완주', m:st('metrorun.v1', 'tightPasses'), n:3},
@@ -811,6 +815,8 @@ h3{font-size:17px;margin:30px 4px 12px}
   (function(){
     const box = document.getElementById('news'); if(!box) return;
     const NEWS = [
+      {id:280, g:'starshard', ic:'🦴', t:'새 축복: 뼈 방패 조각', d:'적을 쓰러뜨릴 때마다 뼈 조각이 주위를 돌아요(최대 3개, 겹치면 5개). 맞으면 조각 하나당 피해 -10%'},
+      {id:280, g:'string-echo', ic:'💣', t:'새 장치: 토카타 대포', d:'3~5스테이지 평지에서 음표 탄을 쏴요. 날아오는 탄을 G현(활)으로 되받아치면 대포가 부서지고 조각 +3'},
       {id:279, g:'workshop', ic:'🛡️', t:'새 적: 냄비뚜껑 기사', d:'목공방·페인트실에 나와요. 두 턴은 뚜껑으로 막고 한 턴은 뚜껑을 들어 올려요. 노란 ! 가 뜰 때 때리면 1.4배'},
       {id:279, g:'one-stroke', ic:'📅', t:'청소 달력', d:'방을 정리한 날마다 기록 화면 달력에 도장이 찍혀요. 한 달에 7일이면 힌트 +1, 20일이면 힌트 +2'},
       {id:278, g:'ink-garden', ic:'📏', t:'14번째 무기: 30cm 자', d:'가까운 얼룩 쪽으로 긴 자를 탁! 내리쳐 한 줄을 모두 때려요. 스탠드 불빛과 짝을 이루면 네 방향 각도기 쓸기로 진화해요'},
