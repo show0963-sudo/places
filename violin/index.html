@@ -882,8 +882,9 @@ body:not(.inst-piano) .fx-piano{display:none}body:not(.inst-fret) .fx-fret{displ
       <div class="iv-ans" id="ivAns"></div>
       <div class="row" style="justify-content:center;margin-top:8px"><button id="ivAgain">↻ 다시 듣기</button><span class="hint" id="ivInfo"></span></div>
     </div>
-    <div class="row"><select id="ivLvl" aria-label="난이도"><option value="basic">기초 4가지</option><option value="mid">중급 8가지</option><option value="all">전체 12가지</option></select><select id="ivDir" aria-label="소리 방식"><option value="up">위로</option><option value="down">아래로</option><option value="harm">동시에</option></select><button id="ivBtn" class="primary">시작</button></div>
+    <div class="row"><select id="ivLvl" aria-label="난이도"><option value="basic">기초 4가지</option><option value="mid">중급 8가지</option><option value="all">전체 12가지</option></select><select id="ivDir" aria-label="소리 방식"><option value="up">위로</option><option value="down">아래로</option><option value="harm">동시에</option></select><label class="hint" style="display:inline-flex;gap:4px;align-items:center"><input type="checkbox" id="ivFocus"> 약한 음정 더 자주</label><button id="ivBtn" class="primary">시작</button></div>
     <div class="tiles" id="ivStats" style="margin-top:10px"></div>
+    <div id="ivAcc"></div>
     <h3 style="margin:16px 0 4px">화음 맞히기</h3>
     <p class="hint" data-help="세 음 또는 네 음을 한꺼번에 들려준 뒤 한 음씩 펼쳐 들려줘요. 밝게 들리면 장화음, 어둡게 들리면 단화음이에요. 감화음은 좁고 긴장된 소리, 증화음은 떠 있는 듯한 소리예요.">화음을 듣고 종류를 골라요. 10문제예요.</p>
     <div class="ear-play" id="chPlay" hidden>
@@ -3131,12 +3132,12 @@ const IVQ={on:false,n:0,ok:0,q:null,lock:false,lv:'basic',dir:'up',wrong:{}};
 function ivPlayQ(){const q=IVQ.q;if(!q)return;const a=ensureAudio(),t=a.currentTime+.08,f=m=>settings.aRef*Math.pow(2,(m-69)/12);
   const lo=q.root,hi=q.root+q.iv;if(IVQ.dir==='harm'){earTone(f(lo),t,1.3);earTone(f(hi),t,1.3)}else if(IVQ.dir==='down'){earTone(f(hi),t,.75);earTone(f(lo),t+.9,.85)}else{earTone(f(lo),t,.75);earTone(f(hi),t+.9,.85)}
   IVQ.lock=true;setTimeout(()=>{IVQ.lock=false},700)}
-function ivNext(){IVQ.n++;if(IVQ.n>10)return ivEnd();const set=IVL[IVQ.lv];let iv;do{iv=set[Math.floor(Math.random()*set.length)]}while(IVQ.q&&iv===IVQ.q.iv&&set.length>2);
+function ivNext(){IVQ.n++;if(IVQ.n>10)return ivEnd();const set=IVL[IVQ.lv];let iv;do{iv=IVQ.focus?ivWeighted(set):set[Math.floor(Math.random()*set.length)]}while(IVQ.q&&iv===IVQ.q.iv&&set.length>2);
   IVQ.q={iv,root:55+Math.floor(Math.random()*14)};$('#ivN').textContent=`${IVQ.n} / 10`;$('#ivInfo').textContent='';
   $$('#ivAns button').forEach(b=>b.classList.remove('ok','no'));ivPlayQ()}
 function ivAnswer(v){if(!IVQ.on||!IVQ.q||IVQ.lock)return;const q=IVQ.q,right=v===q.iv;IVQ.q=null;
   const b=document.querySelector(`#ivAns [data-iv="${v}"]`),rb=document.querySelector(`#ivAns [data-iv="${q.iv}"]`);b&&b.classList.add(right?'ok':'no');if(!right&&rb)rb.classList.add('ok');
-  if(right)IVQ.ok++;else IVQ.wrong[q.iv]=(IVQ.wrong[q.iv]||0)+1;$('#ivScore').textContent=`${IVQ.ok*10}점`;
+  if(right)IVQ.ok++;else IVQ.wrong[q.iv]=(IVQ.wrong[q.iv]||0)+1;ivAcc(q.iv,right,v);$('#ivScore').textContent=`${IVQ.ok*10}점`;
   $('#ivInfo').textContent=right?'맞았어요':`정답은 ${IVN[q.iv-1][1]}`;IVQ.q={...q,done:true};setTimeout(()=>{IVQ.q=null;ivNext()},right?650:1300)}
 function ivEnd(){IVQ.on=false;$('#ivPlay').hidden=true;$('#ivBtn').textContent='다시 하기';const sc=IVQ.ok*10,key=IVQ.lv+':'+IVQ.dir;
   const h=LS.get('earIv',{best:{},hist:[],days:{}}),tk=todayKey(new Date()),first=!h.days[tk],better=sc>(h.best[key]||0);
@@ -3144,15 +3145,21 @@ function ivEnd(){IVQ.on=false;$('#ivPlay').hidden=true;$('#ivBtn').textContent='
   const pts=first?nookAddPoints(3):0,weak=Object.entries(IVQ.wrong).sort((a,b)=>b[1]-a[1]).slice(0,2).map(([k])=>IVN[k-1][1]);
   $('#ivInfo').textContent='';toast(`${sc}점${better&&h.hist.length>1?' · 새 기록!':''}${weak.length?` · 다시 들어 볼 음정: ${weak.join(', ')}`:''}${pts?' · 누크 포인트 +3':''}`);ivShow();vpBadges()}
 const IVLN={basic:'기초',mid:'중급',all:'전체'},IVDN={up:'위로',down:'아래로',harm:'동시에'};
-function ivShow(){const h=LS.get('earIv',{best:{},hist:[]});if(!h.hist.length){$('#ivStats').innerHTML='';return}const last=h.hist[0];
+/* 음정별 맞힌 비율(vp.earIv.acc {iv:[맞음,전체]}, conf {'정답>고른 것'}) 막대 + "약한 음정 더 자주" */
+function ivAcc(iv,right,v){const h=LS.get('earIv',{best:{},hist:[],days:{}}),A=h.acc||(h.acc={}),a=A[iv]||(A[iv]=[0,0]);a[1]++;if(right)a[0]++;if(!right&&v){const C=h.conf||(h.conf={}),k=iv+'>'+v;C[k]=(C[k]||0)+1}LS.set('earIv',h)}
+function ivWeighted(set){const A=(LS.get('earIv',{}).acc)||{},w=set.map(i=>{const a=A[i];const p=a&&a[1]>=3?a[0]/a[1]:.6;return .25+(1-p)*1.5});let r=Math.random()*w.reduce((x,y)=>x+y,0);for(let i=0;i<set.length;i++){r-=w[i];if(r<=0)return set[i]}return set[set.length-1]}
+function ivAccShow(h){const box=$('#ivAcc');if(!box)return;const A=h.acc||{},ks=IVN.map(x=>x[0]).filter(i=>A[i]&&A[i][1]>=2);if(!ks.length){box.innerHTML='';return}
+  const C=Object.entries(h.conf||{}).sort((a,b)=>b[1]-a[1])[0];
+  box.innerHTML=`<div class="ch-acc">${ks.map(i=>{const p=Math.round(A[i][0]/A[i][1]*100);return`<div class="ch-ar"><span>${IVN[i-1][1]}</span><i><b style="width:${p}%;background:${p>=85?'#34C759':p>=60?'#FF9F0A':'#FF453A'}"></b></i><em>${p}% <small>(${A[i][1]})</small></em></div>`}).join('')}</div>${C&&C[1]>=2?`<p class="hint" style="margin-top:6px">자주 헷갈린 것: ${IVN[+C[0].split('>')[0]-1][1]}를 ${IVN[+C[0].split('>')[1]-1][1]}로 ${C[1]}번</p>`:''}`}
+function ivShow(){const h=LS.get('earIv',{best:{},hist:[]});ivAccShow(h);if(!h.hist.length){$('#ivStats').innerHTML='';return}const last=h.hist[0];
   const bests=Object.entries(h.best).sort((a,b)=>b[1]-a[1]).slice(0,2).map(([k,v])=>{const[l,d]=k.split(':');return`<div class="tile"><b>${v}점</b><span>최고 · ${IVLN[l]} ${IVDN[d]}</span></div>`}).join('');
   $('#ivStats').innerHTML=`<div class="tile"><b>${last.sc}점</b><span>지난 결과 · ${IVLN[last.lv]} ${IVDN[last.dir]}</span></div>${bests}`}
 $('#ivBtn').onclick=()=>{if(IVQ.on){IVQ.on=false;$('#ivPlay').hidden=true;$('#ivBtn').textContent='시작';return}
-  ensureAudio();Object.assign(IVQ,{on:true,n:0,ok:0,q:null,lock:false,lv:$('#ivLvl').value,dir:$('#ivDir').value,wrong:{}});
+  ensureAudio();Object.assign(IVQ,{on:true,n:0,ok:0,q:null,lock:false,lv:$('#ivLvl').value,dir:$('#ivDir').value,wrong:{},focus:$('#ivFocus').checked});settings.ivFocus=IVQ.focus;saveSettings();
   $('#ivAns').innerHTML=IVL[IVQ.lv].slice().sort((a,b)=>a-b).map(v=>`<button data-iv="${v}">${IVN[v-1][1]}</button>`).join('');
   $$('#ivAns button').forEach(b=>b.onclick=()=>ivAnswer(+b.dataset.iv));$('#ivScore').textContent='0점';$('#ivPlay').hidden=false;$('#ivBtn').textContent='■ 그만하기';ivNext()};
 $('#ivAgain').onclick=()=>{if(IVQ.on&&IVQ.q&&!IVQ.q.done)ivPlayQ()};
-ivShow();
+if(settings.ivFocus)$('#ivFocus').checked=true;ivShow();window.__iv=IVQ;
 /* ---------- 음 이름 기억: 기준음 없이 한 음 듣고 이름 맞히기. vp.abs {pool:[pc], best, hist, days, pc:{pc:[맞음,문제]}, conf:{"정답>고른":n}} ---------- */
 const AP_DO=['도','도♯','레','레♯','미','파','파♯','솔','솔♯','라','라♯','시'],AP_ORD=[0,7,2,9,4,11,6,1,8,3,10,5];
 const AP={on:false,n:0,ok:0,q:null,lock:false,pool:[],tm:[]};
