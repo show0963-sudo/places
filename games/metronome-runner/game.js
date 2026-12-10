@@ -134,6 +134,8 @@ const ACH = [
   {id:'cracker10', name:'축제의 밤', desc:'폭죽 음표를 완벽으로 누적 10번 터뜨려요'},
   {id:'crackerBig', name:'하늘 가득 폭죽', desc:'폭죽 음표 한 번으로 1,500점 넘게 받아요 (콤보 150 이상)'},
   {id:'dice10', name:'주사위 굴리는 손', desc:'주사위 음표를 누적 10번 완벽으로 눌러요'},
+  {id:'lantern10', name:'등불지기', desc:'등불 음표를 누적 10번 완벽으로 켜요'},
+  {id:'lanternSave20', name:'등불 덕분에', desc:'등불이 켜진 동안 넉넉해진 판정으로 완벽을 누적 20번 받아요'},
   {id:'bull10', name:'명사수', desc:'과녁 음표의 정중앙을 누적 10번 맞혀요'},
   {id:'bullSong', name:'한 곡에 세 발', desc:'한 곡에서 과녁 음표 정중앙을 3번 맞혀요'},
   {id:'crown10', name:'왕관 수집가', desc:'왕관 음표를 완벽으로 눌러 왕관을 누적 10번 써요'},
@@ -496,6 +498,7 @@ function gimmicks(T, b0, energy, d){
   // 왕관 음표: 완벽으로 누르면 왕관을 써요. 쓰고 있는 동안 완벽마다 +CROWN_P, 완벽이 아니거나 놓치면 왕관이 떨어져요
   if(fe.stage >= 2) for(const n of inBar){ if(n.len || n.flip || n.ghost || n.mate || n.chain || n.gold || n.heart || n.comet || n.echoOf || n.echoSrc || n.accent || n.roll || n.shield || n.snail || n.magnet || n.bolt || n.blaze || n.cracker || n.seed || n.rose || n.dice || n.key || n.lock) continue; const h = Math.abs(Math.sin(n.t * 89.41 + b0 * 3.3) * 31873.7) % 1; if(h < (d === 1 ? .02 : .03)) n.crown = true; }
   if(fe.stage >= 2) for(const n of inBar){ if(n.len || n.flip || n.ghost || n.mate || n.chain || n.gold || n.heart || n.comet || n.echoOf || n.echoSrc || n.accent || n.roll || n.shield || n.snail || n.magnet || n.bolt || n.blaze || n.cracker || n.seed || n.rose || n.dice || n.key || n.lock || n.crown) continue; const h = Math.abs(Math.sin(n.t * 97.13 + b0 * 5.7) * 31873.7) % 1; if(h < (d === 1 ? .02 : .03)) n.bull = true; }
+  if(fe.stage >= 2) for(const n of inBar){ if(n.len || n.flip || n.ghost || n.mate || n.chain || n.gold || n.heart || n.comet || n.echoOf || n.echoSrc || n.accent || n.roll || n.shield || n.snail || n.magnet || n.bolt || n.blaze || n.cracker || n.seed || n.rose || n.dice || n.key || n.lock || n.crown || n.bull) continue; const h = Math.abs(Math.sin(n.t * 103.71 + b0 * 2.7) * 27183.1) % 1; if(h < (d === 1 ? .02 : .03)) n.lantern = true; }
 }
 const SONG_SECS = [['A', 1, 8], ['B', 2, 8], ['A', 2, 8], ['C', 3, 8], ['E', 1, 4]];
 const SONG_LAYS = [SONG_SECS, [['A', 1, 4], ['B', 2, 8], ['C', 3, 8], ['B', 2, 8], ['C', 3, 8], ['E', 1, 4]], [['A', 1, 8], ['B', 2, 8], ['C', 3, 4], ['B', 2, 8], ['C', 3, 8], ['E', 1, 4]]];
@@ -578,10 +581,13 @@ function startTempo(bpm){
   cur = {si:0, gi:-1, diff:0, song:{name:'박자 훈련 · ' + bpm + ' BPM', bpm}, stage:STAGES[0], bpm};
   mode = 'tempo'; begin(buildTempo(bpm));
 }
+function setWin(lk){ const tk = (modOn('tight') ? TIGHT_K : 1) * lk; WIN.p = .055 * tk; WIN.g = .1 * tk; WIN.o = .15 * tk; }
+const LAN_N = 8, LAN_K = 1.3; // 등불 음표: 완벽이면 다음 8개 음표 동안 판정 폭 1.3배
+function lanTick(){ if(!(T.lanN > 0)) return; T.lanN--; if(T.lanN <= 0){ T.lanN = 0; setWin(1); pops.push({s:'🏮 등불이 꺼졌어요', t:.6, max:.6}); } }
 const REL_WIN = .15; // 떼기 음표 허용 폭(초)
 function begin(track){
   audio(); T = track; T.ei = 0; T.ni = 0;
-  { const tk = modOn('tight') ? TIGHT_K : 1; WIN.p = .055 * tk; WIN.g = .1 * tk; WIN.o = .15 * tk; } // 좁은 판정: 판정 폭 0.7배
+  setWin(1); // 좁은 판정: 판정 폭 0.7배 (등불 음표는 잠시 1.3배)
   const flipN = n => { n.lane = 1 - n.lane; if(n.glane != null) n.glane = 1 - n.glane; if(n.trillLast != null) n.trillLast = 1 - n.trillLast; }; // 글리산도·트릴 줄도 같이 뒤집어요
   if(modOn('mirror')) for(const n of T.notes) flipN(n); // 거울 악보: 뛰기·터뜨리기가 서로 바뀌어요
   if(modOn('shuffle')) for(const n of T.notes){ const bar = Math.floor((n.beat || 0) / 4), h = Math.abs(Math.sin(bar * 78.233 + 4.1) * 43758.5453) % 1; if(h < .5) flipN(n); } // 섞인 악보: 마디마다 반쯤 줄이 바뀌어요
@@ -686,6 +692,7 @@ function drawChains(now, hx, sp, gy, ahead){
   }
 }
 function hit(n, k, dt){
+  if(!n.lantern && T.lanN > 0){ if(k === 'p' && Math.abs(dt || 0) > .055 * (modOn('tight') ? TIGHT_K : 1)){ save.stats.lanternSaves = (save.stats.lanternSaves || 0) + 1; if(save.stats.lanternSaves >= 20) grant('lanternSave20'); } lanTick(); }
   counts[k]++; judged++; wsum += WEIGHT[k]; bossDamage(k); n.okHit = true; hitLog.push([n.t, dt, k]);
   if(n.mate && n.mate.okHit){ save.stats.pairs = (save.stats.pairs || 0) + 1; if(save.stats.pairs >= 30) grant('pair30'); pops.push({s:'쌍음!', t:.7, max:.7}); fx.push({ring:true, x:hitX(), y:(laneY(0) + laneY(1)) / 2, t:.35, max:.35, c:'#FFD23F'}); }
   if(n.echoOf && k === 'p' && n.echoOf.j === 'p'){ pts += 300; save.stats.echoP = (save.stats.echoP || 0) + 1; if(save.stats.echoP >= 30) grant('echo30'); pops.push({s:'메아리! +300', t:.6, max:.6}); fx.push({ring:true, x:hitX(), y:laneY(n.lane), t:.35, max:.35, c:'#00B3A4'}); }
@@ -706,6 +713,7 @@ function hit(n, k, dt){
     if(v === 6){ pts += DICE_SIX; save.stats.diceSix = (save.stats.diceSix || 0) + 1; grant('diceSix'); msg = '🎲 6! 대박 +' + DICE_SIX; } else if(v === 5){ combo += DICE_COMBO; msg = '🎲 5 · 콤보 +' + DICE_COMBO; } else if(v >= 3){ life = Math.min(100, life + DICE_LIFE); msg = '🎲 ' + v + ' · 체력 +' + DICE_LIFE; } else { pts += DICE_PTS; msg = '🎲 ' + v + ' · +' + DICE_PTS; }
     T.diceLast = v; pops.push({s:msg, t:.7, max:.7}); }
   if(T.crownN > 0 && !n.crown){ if(k === 'p'){ T.crownN++; pts += CROWN_P; save.stats.crownPts = (save.stats.crownPts || 0) + CROWN_P; if(T.crownN >= 21) grant('crownKing'); } else crownDrop(); }
+  if(n.lantern && k === 'p'){ T.lanN = LAN_N; setWin(LAN_K); save.stats.lanternNotes = (save.stats.lanternNotes || 0) + 1; if(save.stats.lanternNotes >= 10) grant('lantern10'); pops.push({s:'🏮 등불! 다음 ' + LAN_N + '개 판정이 넉넉해요', t:.8, max:.8}); fx.push({ring:true, x:hitX(), y:laneY(n.lane), t:.45, max:.45, c:'#FF9F1C'}); }
   if(n.bull && k === 'p'){ const ex = Math.abs(dt || 0) <= WIN.p * BULL_IN; save.stats.bullNotes = (save.stats.bullNotes || 0) + 1; if(ex){ pts += BULL_PTS; T.bullE = (T.bullE || 0) + 1; save.stats.bullEyes = (save.stats.bullEyes || 0) + 1; if(save.stats.bullEyes >= 10) grant('bull10'); if(T.bullE >= 3) grant('bullSong'); pops.push({s:'🎯 정중앙! +' + BULL_PTS, t:.7, max:.7}); fx.push({ring:true, x:hitX(), y:laneY(n.lane), t:.4, max:.4, c:'#E0352B'}); } else { pts += BULL_NEAR; pops.push({s:'🎯 과녁 +' + BULL_NEAR + ' · 조금만 더 가운데', t:.6, max:.6}); } }
   if(n.crown && k === 'p'){ if(!(T.crownN > 0)){ T.crownN = 1; save.stats.crownNotes = (save.stats.crownNotes || 0) + 1; if(save.stats.crownNotes >= 10) grant('crown10'); pops.push({s:'👑 왕관! 완벽마다 +' + CROWN_P, t:.8, max:.8}); fx.push({ring:true, x:hitX(), y:laneY(n.lane), t:.4, max:.4, c:'#FFC233'}); } }
   else if(n.crown && T.crownN > 0) crownDrop();
@@ -755,6 +763,7 @@ function restPass(rs){
   for(let i = 0; i < 6; i++){ const a = Math.random() * TAU; fx.push({x:hitX(), y:laneY(rs.lane), vx:Math.cos(a) * 60, vy:Math.sin(a) * 60 - 30, t:.4, max:.4, c:'rgba(160,165,175,.9)', r:2 + Math.random() * 2}); }
 }
 function miss(n, isTail){
+  if(!isTail && !n.lantern) lanTick();
   if(cur.song.boss && !bossBroken && bossHp > 0) bossHp = Math.min(1, bossHp + .5 / Math.max(1, T.notes.length));
   if(!isTail) hitLog.push([n.t, null, 'm']);
   if(n.gbar) n.gbar.miss = true;
@@ -1147,6 +1156,7 @@ function drawShieldIcon(x, y, r, c){ ctx.fillStyle = c; ctx.strokeStyle = '#FFFF
 const BULL_IN = .5, BULL_PTS = 600, BULL_NEAR = 150; // 과녁 음표: 완벽 폭의 가운데 절반 안이면 정중앙 +600, 그 밖 완벽은 +150
 const CROWN_P = 100; // 왕관 음표: 왕관을 쓰고 있는 동안 완벽마다 +100
 function crownDrop(){ if(!T || !(T.crownN > 0)) return; const n = T.crownN - 1; T.crownN = 0; save.stats.crownBest = Math.max(save.stats.crownBest || 0, n); pops.push({s:'왕관이 떨어졌어요 · 완벽 ' + n + '번 이어 갔어요', t:.7, max:.7}); }
+function drawLanternIcon(x, y, r){ ctx.save(); ctx.translate(x, y + Math.sin(performance.now() / 260) * 1.2); ctx.fillStyle = '#5A3A1A'; ctx.fillRect(-r * .35, -r * 1.15, r * .7, r * .22); ctx.fillRect(-r * .35, r * .9, r * .7, r * .22); const g = ctx.createRadialGradient(0, 0, 1, 0, 0, r * 1.6); g.addColorStop(0, 'rgba(255,200,80,.55)'); g.addColorStop(1, 'rgba(255,200,80,0)'); ctx.fillStyle = g; ctx.beginPath(); ctx.arc(0, 0, r * 1.6, 0, Math.PI * 2); ctx.fill(); ctx.fillStyle = '#E8452C'; ctx.beginPath(); ctx.ellipse(0, 0, r * .8, r, 0, 0, Math.PI * 2); ctx.fill(); ctx.strokeStyle = '#9A2A14'; ctx.lineWidth = 1.2; ctx.stroke(); ctx.strokeStyle = 'rgba(255,220,150,.8)'; ctx.beginPath(); ctx.moveTo(0, -r); ctx.lineTo(0, r); ctx.moveTo(-r * .45, -r * .85); ctx.quadraticCurveTo(-r * .7, 0, -r * .45, r * .85); ctx.moveTo(r * .45, -r * .85); ctx.quadraticCurveTo(r * .7, 0, r * .45, r * .85); ctx.stroke(); ctx.restore(); }
 function drawBullIcon(x, y, r){ ctx.save(); ctx.translate(x, y); const c = ['#E0352B', '#FFFFFF', '#E0352B', '#FFFFFF']; for(let i = 0; i < 4; i++){ ctx.fillStyle = c[i]; ctx.beginPath(); ctx.arc(0, 0, r * (1 - i * .24), 0, Math.PI * 2); ctx.fill(); } ctx.strokeStyle = '#8A1A12'; ctx.lineWidth = 1.2; ctx.beginPath(); ctx.arc(0, 0, r, 0, Math.PI * 2); ctx.stroke(); ctx.fillStyle = '#FFC233'; ctx.beginPath(); ctx.arc(0, 0, r * .18, 0, Math.PI * 2); ctx.fill(); ctx.restore(); }
 function drawCrownIcon(x, y, r){ ctx.save(); ctx.translate(x, y); ctx.rotate(Math.sin(performance.now() / 320) * .12); ctx.fillStyle = '#FFC233'; ctx.strokeStyle = '#B07A00'; ctx.lineWidth = 1.5; ctx.beginPath(); ctx.moveTo(-r, r * .55); ctx.lineTo(-r, -r * .35); ctx.lineTo(-r * .5, r * .1); ctx.lineTo(0, -r * .7); ctx.lineTo(r * .5, r * .1); ctx.lineTo(r, -r * .35); ctx.lineTo(r, r * .55); ctx.closePath(); ctx.fill(); ctx.stroke(); ctx.fillStyle = '#E0352B'; ctx.beginPath(); ctx.arc(0, r * .2, r * .16, 0, Math.PI * 2); ctx.fill(); ctx.restore(); }
 const KEY_PTS = 1500; // 열쇠·자물쇠 음표: 열쇠·자물쇠 둘 다 완벽이면 +1500
@@ -1281,6 +1291,7 @@ function drawNotes(now, sp, stage){
     if(n.cracker && !n.j){ const cy = (n.lane === 0 ? gy - 70 : y - 40) + Math.sin(now * 8 + i) * 2; drawCrackerIcon(x, cy, 10, now); }
     if(n.blaze && !n.j){ const cy = (n.lane === 0 ? gy - 70 : y - 40) + Math.sin(now * 8 + i) * 2; drawBlazeIcon(x, cy, 10); }
     if(n.dice && !n.j){ const cy = (n.lane === 0 ? gy - 70 : y - 40) + Math.sin(now * 7 + i) * 2; drawDiceIcon(x, cy, 11); }
+    if(n.lantern && !n.j){ const cy = (n.lane === 0 ? gy - 70 : y - 40) + Math.sin(now * 5 + i) * 2; drawLanternIcon(x, cy, 10); }
     if(n.bull && !n.j){ const cy = (n.lane === 0 ? gy - 70 : y - 40) + Math.sin(now * 5 + i) * 2; drawBullIcon(x, cy, 10); }
     if(n.crown && !n.j){ const cy = (n.lane === 0 ? gy - 70 : y - 40) + Math.sin(now * 6 + i) * 2; drawCrownIcon(x, cy, 11); }
     if(n.key && !n.j){ const cy = (n.lane === 0 ? gy - 70 : y - 40) + Math.sin(now * 7 + i) * 2; drawKeyIcon(x, cy, 11); }
@@ -1329,7 +1340,7 @@ function drawNotes(now, sp, stage){
   }
   for(let i = T.ni; i < T.notes.length; i++){ const n = T.notes[i]; if(n.t - now > 2.6) break; if(n.ghost && !T.ghostTold){ T.ghostTold = true; if(!save.stats.ghostSeen){ save.stats.ghostSeen = 1; pops.push({s:'별빛 음표는 사라져도 박자대로 눌러요', t:2, max:2}); } } }
   for(let i = T.ni; i < T.notes.length; i++){ const n = T.notes[i]; if(n.t - now > 2.4) break; if(n.flip && !T.flipTold){ T.flipTold = true; if(!save.stats.flipSeen){ save.stats.flipSeen = 1; pops.push({s:'보라 시소 음표는 마지막에 반대 줄로 뒤집혀요', t:2, max:2}); } } }
-  for(let i = T.ni; i < T.notes.length; i++){ const n = T.notes[i]; if(n.t - now > 2.4) break; if(n.snail && !T.snailTold){ T.snailTold = true; if(!save.stats.snailSeen){ save.stats.snailSeen = 1; pops.push({s:'보라 달팽이 음표 · 느리게 오다 판정선 앞에서 확 빨라져요', t:2, max:2}); } } if(n.cracker && !T.crackTold){ T.crackTold = true; if(!save.stats.crackerSeen){ save.stats.crackerSeen = 1; pops.push({s:'분홍 폭죽 음표 · 완벽으로 누르면 지금 콤보 × 10 점수가 터져요', t:2.2, max:2.2}); } } if(n.bull && !T.bullTold){ T.bullTold = true; if(!save.stats.bullSeen){ save.stats.bullSeen = 1; pops.push({s:'과녁 음표 · 완벽 가운데에 딱 맞추면 정중앙 +' + BULL_PTS, t:2.4, max:2.4}); } }
+  for(let i = T.ni; i < T.notes.length; i++){ const n = T.notes[i]; if(n.t - now > 2.4) break; if(n.snail && !T.snailTold){ T.snailTold = true; if(!save.stats.snailSeen){ save.stats.snailSeen = 1; pops.push({s:'보라 달팽이 음표 · 느리게 오다 판정선 앞에서 확 빨라져요', t:2, max:2}); } } if(n.cracker && !T.crackTold){ T.crackTold = true; if(!save.stats.crackerSeen){ save.stats.crackerSeen = 1; pops.push({s:'분홍 폭죽 음표 · 완벽으로 누르면 지금 콤보 × 10 점수가 터져요', t:2.2, max:2.2}); } } if(n.lantern && !T.lanTold){ T.lanTold = true; if(!save.stats.lanternSeen){ save.stats.lanternSeen = 1; pops.push({s:'등불 음표 · 완벽으로 켜면 다음 ' + LAN_N + '개 음표 판정 폭이 넉넉해져요', t:2.4, max:2.4}); } } if(n.bull && !T.bullTold){ T.bullTold = true; if(!save.stats.bullSeen){ save.stats.bullSeen = 1; pops.push({s:'과녁 음표 · 완벽 가운데에 딱 맞추면 정중앙 +' + BULL_PTS, t:2.4, max:2.4}); } }
   if(n.crown && !T.crownTold){ T.crownTold = true; if(!save.stats.crownSeen){ save.stats.crownSeen = 1; pops.push({s:'왕관 음표 · 완벽이면 왕관을 써요 · 쓰고 있는 동안 완벽마다 +' + CROWN_P + ' · 완벽이 아니면 떨어져요', t:2.4, max:2.4}); } }
     if(n.key && !T.keyTold){ T.keyTold = true; if(!save.stats.keySeen){ save.stats.keySeen = 1; pops.push({s:'열쇠 음표 · 완벽이면 세 음표 뒤 자물쇠가 금빛으로 · 자물쇠도 완벽이면 +' + KEY_PTS.toLocaleString(), t:2.4, max:2.4}); } }
     if(n.dice && !T.diceTold){ T.diceTold = true; if(!save.stats.diceSeen){ save.stats.diceSeen = 1; pops.push({s:'주사위 음표 · 완벽이면 주사위를 굴려요 · 점수, 체력, 콤보 중 하나 · 6이면 +1000', t:2.4, max:2.4}); } } if(n.rose && !T.roseTold){ T.roseTold = true; if(!save.stats.roseSeen){ save.stats.roseSeen = 1; pops.push({s:'분홍 장미 음표 · 완벽이면 +400, 좋아요 이하면 가시에 찔려 체력이 조금 줄어요', t:2.4, max:2.4}); } } if(n.seed && !T.seedTold){ T.seedTold = true; if(!save.stats.seedSeen){ save.stats.seedSeen = 1; pops.push({s:'초록 씨앗 음표 · 완벽으로 심고 완벽 10번을 이으면 꽃이 펴요(+2,000)', t:2.4, max:2.4}); } } if(n.blaze && !T.blazeTold){ T.blazeTold = true; if(!save.stats.blazeSeen){ save.stats.blazeSeen = 1; pops.push({s:'주황 불꽃 음표 · 완벽으로 누르면 다음 8번 점수가 두 배', t:2.2, max:2.2}); } } if(n.bolt && !T.boltTold){ T.boltTold = true; if(!save.stats.boltSeen){ save.stats.boltSeen = 1; pops.push({s:'노란 번개 음표 · 완벽으로 누르면 콤보가 한 번에 +5', t:2.2, max:2.2}); } } if(n.magnet && !T.magTold){ T.magTold = true; if(!save.stats.magSeen){ save.stats.magSeen = 1; pops.push({s:'빨간 자석 음표 · 좋아요 이상이면 다음 좋아요 세 번이 완벽이 돼요', t:2.4, max:2.4}); } } if(n.shield && !T.shieldTold){ T.shieldTold = true; if(!save.stats.shieldSeen){ save.stats.shieldSeen = 1; pops.push({s:'파란 방패 음표 · 좋아요 이상이면 다음 한 번 놓쳐도 지켜 줘요', t:2, max:2}); } } if(n.roll && !T.rollTold){ T.rollTold = true; if(!save.stats.rollSeen){ save.stats.rollSeen = 1; pops.push({s:'빨간 띠는 연타 음표예요 · 끝날 때까지 여러 번 두드려요', t:2.4, max:2.4}); } } if(n.rel && !T.relTold){ T.relTold = true; if(!save.stats.relSeen){ save.stats.relSeen = 1; pops.push({s:'초록 화살표 끝은 떼기 음표예요 · 끝 박자에 맞춰 손을 떼요', t:2.4, max:2.4}); } } if(n.gliss && !T.glissTold){ T.glissTold = true; if(!save.stats.glissSeen){ save.stats.glissSeen = 1; pops.push({s:'파란 비스듬한 띠는 글리산도예요 · 누르고 있다가 꺾이는 곳에서 반대 줄로 옮겨 눌러요', t:2.6, max:2.6}); } } if(n.trill && !T.trillTold){ T.trillTold = true; if(!save.stats.trillSeen){ save.stats.trillSeen = 1; pops.push({s:'보라 띠는 트릴이에요 · 두 줄을 번갈아 두드려요', t:2.4, max:2.4}); } } if(n.accent && !T.accTold){ T.accTold = true; if(!save.stats.accSeen){ save.stats.accSeen = 1; pops.push({s:'주황 > 표시는 강세 음표예요 · 완벽으로 누르면 +200', t:2.2, max:2.2}); } } if(n.comet && !T.cometTold){ T.cometTold = true; if(!save.stats.cometSeen){ save.stats.cometSeen = 1; pops.push({s:'혜성 음표는 빠르게 오다 확 느려져요 · 박자대로 눌러요', t:2.2, max:2.2}); } } if(n.heart && !T.heartTold){ T.heartTold = true; if(!save.stats.heartSeen){ save.stats.heartSeen = 1; pops.push({s:'하트 음표를 좋아요 이상으로 누르면 체력이 차요', t:2, max:2}); } } if(n.mate && !T.pairTold){ T.pairTold = true; if(!save.stats.pairSeen){ save.stats.pairSeen = 1; pops.push({s:'금빛 현으로 이어진 쌍음은 두 줄을 함께 눌러요', t:2, max:2}); } } }
