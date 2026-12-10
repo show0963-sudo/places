@@ -1434,7 +1434,7 @@ function renderSport(){
       <button class="btn primary sm" id="spRec">${ico('plus')}기록하기</button></div>
       <div class="row sp-days" style="margin-top:12px"><span class="small muted">연습 요일 ${tip('고른 요일에는 "오늘 운동하기"에 이 종목 카메라 연습이 함께 들어가고, 누크 OS 일정에도 보여요.')}</span><div class="chips">${[1,2,3,4,5,6,0].map(d => `<button class="chip sm ${((settings.sportPlan||{})[sp.k]||[]).includes(d)?'on':''}" data-spday="${d}">${WD[d]}</button>`).join('')}</div></div>
       <div class="stats" style="margin-top:14px">${stats.map(([n,val]) => `<div class="stat"><small>${esc(n)}</small><b>${esc(val)}</b></div>`).join('')}</div></div>
-    ${sp.k==='run'?runCardHtml():''}
+    ${sp.k==='run'?runCardHtml()+shoeCardHtml():''}
     <div class="card"><h2>카메라 자세 분석 ${tip('폰을 세워 두고 평소처럼 하면 관절을 찾아 한 번 한 번을 자동으로 잡아요. 슬로모션으로 다시 보고, 기준으로 정한 클립과 나란히 전후를 비교해요. 영상은 이 기기 밖으로 나가지 않아요.')}</h2>
       ${sp.hand?`<div class="row" style="margin:0 0 10px"><span class="small muted">주로 쓰는 손</span><div class="seg" id="spHand">${[['R','오른손'],['L','왼손']].map(([k,n]) => `<button data-h="${k}" class="${settings.hand===k?'on':''}">${n}</button>`).join('')}</div></div>`:''}
       <div class="drills">${sp.drills.map(d => { const b=getBase(d.k), cs=camOf(sp.k, d.k), last=cs[cs.length-1], bestM=cs.filter(c => c.date.slice(0,7)===spMonth()).reduce((m,c) => Math.max(m, c.best||c.score), 0);
@@ -1886,6 +1886,26 @@ const RUN_D=[[5,'5km'],[10,'10km'],[21.0975,'하프'],[42.195,'풀코스']];
 const hms=sec => { sec=Math.round(sec); const h=Math.floor(sec/3600), m=Math.floor(sec%3600/60), x=sec%60; return h?`${h}:${pad(m)}:${pad(x)}`:`${m}:${pad(x)}`; };
 function runBase(){ const t=today(), L=spLogs('run').filter(l => !(l.sp||{}).walk && l.date>addDays(t,-56) && +(l.sp||{}).dist>=1.5 && l.dur>0);
   let best=null; L.forEach(l => { const d=+l.sp.dist, T=l.dur*60, t5=T*Math.pow(5/d,1.06); if(!best||t5<best.t5) best={d, T, t5, date:l.date}; }); return best; }
+/* ---------- 러닝화 수명: 신발마다 신기 시작한 날부터 달리기·걷기 기록(sport 'run' sp.dist)을 더해 교체 시기 안내. 날짜가 겹치면 가장 늦게 신기 시작한 신발로 셈. gym.shoes [{id,n,start,end,base,life}] ---------- */
+let SHOE_ADD=false,SHOE_DEL=null;
+function shoeKm(){ const L=LS.get('shoes',[]), km={}; L.forEach(x => km[x.id]=+x.base||0);
+  spLogs('run').forEach(l => { const d=+(l.sp||{}).dist||0; if(!d) return; const c=L.filter(x => x.start<=l.date && (!x.end || l.date<=x.end)).sort((a,b) => a.start<b.start?1:-1)[0]; if(c) km[c.id]+=d; });
+  return km; }
+function shoeCardHtml(){ const L=LS.get('shoes',[]), km=shoeKm(), act=L.filter(x => !x.end), old=L.filter(x => x.end).slice(-3);
+  const row=x => { const k=Math.round(km[x.id]*10)/10, life=+x.life||600, p=k/life, cls=p>=1?'bad':p>=.8?'warn':'ok';
+    return `<div class="shoe-r ${x.end?'old':''}"><div class="grow"><b>👟 ${esc(x.n)}</b><small>${fmtDay(x.start)}부터${x.end?` ~ ${fmtDay(x.end)}`:''} · ${k}km / ${life}km</small><div class="progress shoe-p ${cls}"><i style="width:${Math.min(100,Math.round(p*100))}%"></i></div>
+      ${!x.end?`<small class="shoe-m ${cls}">${p>=1?'바꿀 때가 지났어요. 쿠션이 꺼지면 무릎·정강이에 무리가 가요.':p>=.8?`${Math.max(0,Math.round(life-k))}km 남았어요. 새 신발을 미리 준비해 두면 좋아요.`:'아직 넉넉해요.'}</small>`:''}</div>
+      ${!x.end?`<button class="btn sm ghost" data-shoeend="${x.id}">그만 신기</button>`:`<button class="btn sm ghost ${SHOE_DEL===x.id?'warn':''}" data-shoedel="${x.id}">${SHOE_DEL===x.id?'지울까요?':'✕'}</button>`}</div>`; };
+  return `<div class="card shoe-card"><div class="spread"><h2>러닝화 수명 ${tip('러닝화는 보통 500~800km쯤 달리면 쿠션이 많이 줄어요. 신발마다 신기 시작한 날부터 GPS·직접 기록한 달리기와 걷기 거리를 더해요. 여러 켤레를 같은 기간에 신으면 가장 최근에 신기 시작한 신발로 세요.')}</h2><button class="btn sm" data-shoeadd="1">${ico('plus')}신발 더하기</button></div>
+    ${SHOE_ADD?`<div class="shoe-form"><input type="text" id="shoeN" maxlength="24" placeholder="이름(예: 파란 쿠션화)"><label class="f"><span class="lt">신기 시작한 날</span><input type="date" id="shoeS" value="${today()}" max="${today()}"></label><label class="f"><span class="lt">이미 달린 거리(km)</span><input type="number" id="shoeB" min="0" step="1" value="0" inputmode="numeric"></label><label class="f"><span class="lt">수명(km)</span><select id="shoeL">${[400,500,600,700,800].map(v => `<option value="${v}" ${v===600?'selected':''}>${v}km</option>`).join('')}</select></label><button class="btn sm primary" id="shoeSave">저장</button></div>`:''}
+    ${act.length?act.map(row).join(''):(!SHOE_ADD?'<p class="small muted" style="margin:6px 0 0">달릴 때 신는 신발을 더하면 몇 km 신었는지 저절로 세요.</p>':'')}
+    ${old.length?`<details class="shoe-old"><summary class="small muted">그만 신은 신발 ${old.length}켤레</summary>${old.map(row).join('')}</details>`:''}</div>`; }
+document.addEventListener('click', ev => { const a=ev.target.closest('[data-shoeadd]'), sv=ev.target.closest('#shoeSave'), en=ev.target.closest('[data-shoeend]'), dl=ev.target.closest('[data-shoedel]'); if(!a&&!sv&&!en&&!dl) return;
+  if(a){ SHOE_ADD=!SHOE_ADD; return renderSport(); }
+  if(sv){ const n=$('#shoeN').value.trim()||'내 러닝화', st=$('#shoeS').value||today(); if(st>today()) return toast('오늘까지의 날짜로 골라 주세요'); const L=LS.get('shoes',[]); L.push({id:Date.now().toString(36), n, start:st, base:Math.max(0,+$('#shoeB').value||0), life:+$('#shoeL').value||600}); LS.set('shoes', L.slice(-30)); SHOE_ADD=false; toast(`${n} 더했어요`); return renderSport(); }
+  if(en){ const L=LS.get('shoes',[]), x=L.find(y => y.id===en.dataset.shoeend); if(x){ x.end=today(); LS.set('shoes', L); toast('수고한 신발이에요! 기록은 남겨 둘게요'); } return renderSport(); }
+  if(dl){ const id=dl.dataset.shoedel; if(SHOE_DEL!==id){ SHOE_DEL=id; return renderSport(); } LS.set('shoes', LS.get('shoes',[]).filter(y => y.id!==id)); SHOE_DEL=null; renderSport(); } });
+window.__shoe={km:shoeKm};
 function runCardHtml(){ const b=runBase(), t=today(), wk=[]; for(let i=7;i>=0;i--){ const st=addDays(t,-((parseYmd(t).getDay()+6)%7)-i*7), en=addDays(st,6); wk.push({st, km:spLogs('run').filter(l => l.date>=st&&l.date<=en&&!(l.sp||{}).walk).reduce((a,l) => a+(+(l.sp||{}).dist||0),0)}); }
   const mx=Math.max(5,...wk.map(w => w.km)), p5=b?b.t5/5:0, p10=b?b.t5*Math.pow(2,1.06)/10:0;
   const zones=b?[['쉬운 달리기','대화할 수 있는 빠르기',p5+60,p5+90],['템포','조금 힘든, 20~30분 버틸 빠르기',p10+5,p10+15],['인터벌','400m~1km 빠르게',p5-10,p5-3]]:[];
