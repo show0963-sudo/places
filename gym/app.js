@@ -2500,6 +2500,7 @@ const GYM_BADGES=[
   {id:'amrapUp', g:'측', n:'다시 재니 늘었다', d:'같은 동작을 다시 재서 기록 늘리기', ok:() => { const a=LS.get('amrap',[]), m={}; return a.some(x => { const p=m[x.k]; m[x.k]=x; return p && (x.e1>0 ? x.e1>p.e1 : x.reps>p.reps); }); }},
   {id:'bal4', g:'균', n:'고른 힘', d:'근력 균형 4가지 비율 모두 기준 안', ok:() => { const R=ratioScan(); return R.every(x => !x.none && x.st==='ok'); }},
   {id:'prog1', g:'계', n:'계획대로', d:'4주 근력 프로그램 시작하기', ok:() => (LS.get('progN',0)||0)>=1},
+  {id:'pr10', g:'🏆', n:'신기록 열 번', d:'동작별 최고 기록을 열 번 넘기기', ok:() => prEvents().length>=10, p:() => [Math.min(10, prEvents().length), 10]},
   {id:'plank120', g:'판', n:'흔들림 없는 판자', d:'폰 플랭크 코치로 2분 버티기', ok:() => (LS.get('plankc',{best:0}).best||0)>=120, p:() => [Math.min(120, LS.get('plankc',{best:0}).best||0), 120]},
   {id:'mob10', g:'풀', n:'유연한 하루', d:'몸 풀기 코스 10번', ok:() => Object.values(LS.get('mob',{})).reduce((a,b) => a+b,0)>=10, p:() => [Object.values(LS.get('mob',{})).reduce((a,b) => a+b,0), 10]},
   {id:'lvmid', g:'중', n:'중급 근력', d:'근력 수준에서 중급 하나 이상', ok:() => Object.keys(LV_STD).some(k => { const x=lvFor(k); return x&&!x.none&&x.i>=2; })},
@@ -2545,7 +2546,7 @@ function renderRecord(){
   </div><div>
     ${lgCardHtml()}
     ${loadCardHtml()}
-    ${goalsCardHtml()}
+    ${goalsCardHtml()}${prTlCardHtml()}
     ${levelCardHtml()}${ratioCardHtml()}${amLogCardHtml()}
     ${fitCardHtml()}
     ${bcCardHtml()}
@@ -2786,6 +2787,29 @@ function ratioCardHtml(){ const R=ratioScan(), have=R.filter(x => !x.none); if(!
 /* ---------- 근력 측정 기록: 동작별 최대 반복 측정 흐름·4주 프로그램 상태·다시 잴 때, 아직 안 잰 자주 하는 무게 동작 ---------- */
 function amMini(vals){ if(vals.length<2) return ''; const W=96, H=28, mn=Math.min(...vals), mx=Math.max(...vals), x=i => 3+i*(W-6)/(vals.length-1), y=v => H-4-(v-mn)/((mx-mn)||1)*(H-8);
   return `<svg class="am-mini" viewBox="0 0 ${W} ${H}" aria-hidden="true"><polyline points="${vals.map((v,i) => `${x(i).toFixed(1)},${y(v).toFixed(1)}`).join(' ')}"/><circle cx="${x(vals.length-1).toFixed(1)}" cy="${y(vals[vals.length-1]).toFixed(1)}" r="2.6"/></svg>`; }
+/* 신기록 연대기: 기록을 날짜순으로 훑어 동작별 최고(무게=추정 1RM, 맨몸=횟수/초)를 넘은 순간을 모아요. 첫 기록은 기준이라 빼요 */
+function prEvents(){
+  const best={}, out=[], L=S.logs.slice().sort((a,b) => a.date<b.date?-1:a.date>b.date?1:0);
+  L.forEach(l => { if(l.type==='sport') return; (l.items||[]).forEach(it => { const e=EXK[it.k]; if(!e || e.u==='min') return; let v=0, w=false;
+    (it.sets||[]).forEach(x => { if(x.done===false) return; if(+x.kg>0){ const q=e1rm(+x.kg, +x.reps||0); if(q>v){ v=q; w=true; } } else if(!w) v=Math.max(v, +x.reps||0); });
+    if(!(v>0)) return; const b=best[it.k];
+    if(!b || b.w!==w){ best[it.k]={v,w}; return; }
+    if(v > b.v + (w?0.4:0.5)){ out.push({d:l.date, k:it.k, v, prev:b.v, w, u:w?'kg':e.u==='sec'?'초':'회'}); b.v=v; } }); });
+  return out;
+}
+function prTlCardHtml(){
+  const ev=prEvents(); if(!ev.length) return '';
+  const t=parseYmd(today()), ym=d => d.slice(0,7), months=[];
+  for(let i=5;i>=0;i--){ const d=new Date(t.getFullYear(), t.getMonth()-i, 1); months.push(`${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}`); }
+  const cnt=months.map(m => ev.filter(x => ym(x.d)===m).length), mx=Math.max(1,...cnt), cur=cnt[5], prv=cnt[4];
+  const moves=new Set(ev.map(x => x.k)).size, rnd=x => Math.round(x*10)/10;
+  const last=ev.slice(-5).reverse();
+  const head=cur>prv ? `이번 달 신기록 ${cur}번, 지난달(${prv}번)보다 많아요.` : cur ? `이번 달 신기록 ${cur}번이에요.` : `이번 달은 아직 신기록이 없어요. 지난 기록에서 한 회만 더 해 보세요.`;
+  return `<div class="card prt-card"><h2>신기록 연대기 ${tip('기록을 날짜순으로 훑어서 동작마다 그전 최고를 넘은 날을 모았어요. 무게 동작은 추정 1회 최대 무게, 맨몸 동작은 횟수나 초로 따져요. 동작의 첫 기록은 기준이라 세지 않아요.')}</h2>
+    <p class="small muted" style="margin:0 0 8px">모두 ${ev.length}번 · ${moves}개 동작 · ${head}</p>
+    <div class="prt-bars">${months.map((m,i) => `<span class="${i===5?'now':''}"><i style="height:${Math.round(cnt[i]/mx*70)}%"></i><b>${cnt[i]||''}</b><small>${+m.slice(5)}월</small></span>`).join('')}</div>
+    <div class="am-lrows" style="margin-top:10px">${last.map(x => `<button class="am-lrow" data-bc="${x.k}"><span class="prt-ic">🏆</span><span class="grow"><b>${esc(EXK[x.k].n)}</b><small>${fmtDay(x.d)} · ${x.w?'추정 1회 최대 ':''}${rnd(x.prev)} → <span class="am-up">${rnd(x.v)}${x.u}</span></small></span></button>`).join('')}</div></div>`;
+}
 function amLogCardHtml(){
   const all=LS.get('amrap',[]), by={}; all.forEach(x => { if(EXK[x.k]) (by[x.k]||(by[x.k]=[])).push(x); });
   const cnt={}; S.logs.forEach(l => { if(l.type==='test') return; (l.items||[]).forEach(it => { const e=EXK[it.k]; if(e && e.w && e.u==='reps' && e.t<=settings.tier && it.sets.some(x => x.done!==false && +x.kg>0)) cnt[it.k]=(cnt[it.k]||0)+1; }); });
