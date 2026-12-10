@@ -658,6 +658,7 @@ function win(){
     addLoop(id);
     addLong(id);
     addZig(id);
+    addThink();
     if(save.fav && save.fav[id]){ save.stats.favReplays = (save.stats.favReplays || 0) + 1; if(save.stats.favReplays >= 10) grant('favReplay10'); unlockedNow.push(`♥ 즐겨찾는 방을 또 정리했어요 (${save.stats.favReplays}번째)`); }
     if(!(cur.wi === 0 && cur.li < 3)){ const tg = targetT(L); save.fast = save.fast || {};
       if(secs <= tg){ if(!save.fast[id]){ save.fast[id] = 1; const n = Object.keys(save.fast).length; save.stats.fastRooms = n; unlockedNow.push(`⚡ 번개 목표 ${tg}초 안에 정리! (${n}번째 배지)`); if(n % 6 === 0){ save.hints++; unlockedNow.push('번개 배지 6개마다 힌트 +1'); } if(n >= 20) grant('bolt20'); } }
@@ -868,6 +869,8 @@ const ACH = [
   {id:'grit1', name:'다시 해 보자', desc:'처음부터 다시를 3번 넘게 누르고도 끝내 방을 정리해요'},
   {id:'seven1', name:'행운의 7초', desc:'정리 시간이 7초, 17초, 27초…처럼 끝자리 7초로 끝나요'},
   {id:'long1', name:'쭉 뻗은 길', desc:'같은 방향으로 5걸음 넘게 쭉 이어 간 길로 방을 정리해요'},
+  {id:'think1', name:'숨 고르기', desc:'길 중간에 4초 넘게 멈춰 생각한 뒤, 되돌리기 없이 방을 끝까지 정리해요'},
+  {id:'think15', name:'생각하는 손', desc:'숨 고르고 정리를 누적 15판 해요'},
   {id:'zig1', name:'구불구불 길', desc:'6번 넘게 연달아 방향을 꺾는 계단 길로 방을 정리해요'},
   {id:'zig12', name:'뱀처럼 청소', desc:'구불구불 길로 서로 다른 방 12곳을 정리해요'},
   {id:'long12', name:'고속도로 청소', desc:'쭉 뻗은 길로 서로 다른 방 12곳을 정리해요'},
@@ -1668,6 +1671,10 @@ const LONG_N = 3, LONG_RUN = 5; // 쭉 뻗은 길: 같은 방향으로 5걸음 �
 function longRun(){ let best = 0, run = 0, pd = null; for(let i = 1; i < path.length; i++){ const [ax, ay] = parse(path[i - 1]), [bx, by] = parse(path[i]); if(Math.abs(bx - ax) + Math.abs(by - ay) !== 1){ run = 0; pd = null; continue; } const d = (bx - ax) + ',' + (by - ay); run = d === pd ? run + 1 : 1; pd = d; if(run > best) best = run; } return best; }
 function addLong(id){ const r = longRun(); if(r < LONG_RUN) return; save.stats.longBest = Math.max(save.stats.longBest || 0, r); save.longRooms = save.longRooms || {}; if(save.longRooms[id]) return; save.longRooms[id] = 1; const n = save.stats.longRooms = Object.keys(save.longRooms).length; grant('long1'); if(n >= 12) grant('long12');
   if(n % LONG_N === 0){ save.hints++; unlockedNow.push(`🛤️ 쭉 뻗은 길! 한 방향으로 ${r}걸음 내달렸어요 · 힌트 +1 (${n}번째 방)`); } else unlockedNow.push(`🛤️ 쭉 뻗은 길! 한 방향으로 ${r}걸음 내달렸어요 (${n}번째 방 · 힌트까지 ${LONG_N - n % LONG_N}방)`); }
+const THINK_GAP = 40, THINK_MIN = 10, THINK_N = 3; // 숨 고르고 정리: 10칸 넘는 방에서 길 중간(3걸음째~끝 3걸음 전)에 4초 넘게 멈췄다가 되돌리기 없이 끝까지 정리한 판. 3판마다 힌트 +1
+function thinkGap(){ const n = path.length; if(n < THINK_MIN) return 0; let best = 0; for(let i = 3; i <= n - 3; i++){ const g = (pathT[i] || 0) - (pathT[i - 1] || 0); if(g > best) best = g; } return best; }
+function addThink(){ if(undos > 0) return; const g = thinkGap(); if(g < THINK_GAP) return; const n = save.stats.thinks = (save.stats.thinks || 0) + 1; save.stats.thinkBest = Math.max(save.stats.thinkBest || 0, g); grant('think1'); if(n >= 15) grant('think15'); const sec = (g / 10).toFixed(1);
+  if(n % THINK_N === 0){ save.hints++; unlockedNow.push(`🤔 숨 고르고 정리! ${sec}초 생각하고 한 번에 끝냈어요 · 힌트 +1 (${n}판째)`); } else unlockedNow.push(`🤔 숨 고르고 정리! ${sec}초 생각하고 한 번에 끝냈어요 (힌트까지 ${THINK_N - n % THINK_N}판)`); }
 const ZIG_N = 3, ZIG_RUN = 6; // 구불구불 길: 걸음마다 방향을 바꿔 6번 넘게 연달아 꺾은(계단처럼) 길로 정리하면 방마다 처음 한 번. 3방마다 힌트 +1 — 쭉 뻗은 길의 반대
 function zigRun(){ let best = 0, run = 0, pd = null; for(let i = 1; i < path.length; i++){ const [ax, ay] = parse(path[i - 1]), [bx, by] = parse(path[i]); if(Math.abs(bx - ax) + Math.abs(by - ay) !== 1){ run = 0; pd = null; continue; } const d = (bx - ax) + ',' + (by - ay); run = pd && d !== pd ? run + 1 : 0; pd = d; if(run > best) best = run; } return best; }
 function addZig(id){ const r = zigRun(); if(r < ZIG_RUN) return; save.stats.zigBest = Math.max(save.stats.zigBest || 0, r); save.zigRooms = save.zigRooms || {}; if(save.zigRooms[id]) return; save.zigRooms[id] = 1; const n = save.stats.zigRooms = Object.keys(save.zigRooms).length; grant('zig1'); if(n >= 12) grant('zig12');
