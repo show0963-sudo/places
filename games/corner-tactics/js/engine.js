@@ -42,6 +42,9 @@ export const ACT = {
   18: { name: '무지개 협곡', grass: 0xe8c49a, grass2: 0xdcb48a, sky: [0x4aa0f0, 0xfff0d8], fog: 0xf4dcc0, key: 0xfff4e0, fill: 0x9ab8f0, table: 0x5a3a2a, edge: 0xc8946a, outer: 0xb8805a, tree: 0xd88a6a, quick: 0xb89a7a, rockT: 0xd0805a,
        decor: ['windmill_yellow', 'building_tower_A_red', 'flag_red', 'building_home_A_yellow'], treeK: 0,
        tuft: [0xc8b080, 0xd8c090], bloom: [0xff5a5a, 0xffd040, 0x4a8aff, 0x4ad870], mote: { col: 0xfff0f8, rise: 0.08, drift: 0.4, n: 80, size: 0.12, blink: true }, hemi: [0xfff4e8, 0x8a6a5a, 1.2], rimC: 0xffe0b0, exp: 1.04, prism: true },
+  19: { name: '거꾸로 숲', grass: 0x7aa86a, grass2: 0x6a9a5c, sky: [0x1e3a3a, 0xd8f0c0], fog: 0xa8c8a0, key: 0xfff4d8, fill: 0x7ac8b0, table: 0x3a2a1e, edge: 0x6a5a3a, outer: 0x4a7a4a, tree: 0x5a9a5a, quick: 0x8a7a5a,
+       decor: ['building_watermill_green', 'building_home_A_yellow', 'barrel', 'sack', 'tent'], treeK: 0.34,
+       tuft: [0x6a9a4a, 0x8ab85a, 0x5a8a3a], bloom: [0xffb86a, 0xff7a5a, 0xfff0a0, 0xd8a0ff], mote: { col: 0xfff0a0, rise: 0.05, drift: 0.1, n: 90, size: 0.13, blink: true }, hemi: [0xf0ffe8, 0x4a5a3a, 1.15], rimC: 0xffe0a0, exp: 1.04, wildwood: true },
   11: { name: '거울 숲', grass: 0x84b29e, grass2: 0x74a490, sky: [0x2a2a5a, 0xd8c8f0], fog: 0xc8c0e8, key: 0xf4f0ff, fill: 0x9a8ae0, table: 0x1c1a2a, edge: 0xe8e4f4, outer: 0x6a6a90, tree: 0x9ab8c8, quick: 0x7a8a8a,
        decor: ['building_church_red', 'building_tower_A_red', 'flag_blue', 'building_home_A_blue', 'building_well_blue'], treeK: 0.22,
        tuft: [0x9ab8b0, 0xb8d0c8], bloom: [0xd8c8ff, 0xffffff, 0x9fe8ff], mote: { col: 0xe8e0ff, rise: 0.12, drift: 0.25, n: 90, size: 0.1, blink: true }, hemi: [0xf0ecff, 0x5a5a80, 1.2], rimC: 0xd8c8ff, exp: 1.05, glass: true },
@@ -335,7 +338,7 @@ class Batch {
 }
 export const TOP = 0.2 * S; // 칸 윗면 높이
 export const HILL = 0.55;
-export function buildBoard(battle, actNo = 1, seed = 3){ hubs.clear(); spinCogs = []; recolorAll = (ACT[actNo] || {}).skyloom ? true : (ACT[actNo] || {}).prism ? 0xc8704a : false;
+export function buildBoard(battle, actNo = 1, seed = 3){ hubs.clear(); spinCogs = []; recolorAll = (ACT[actNo] || {}).skyloom ? true : (ACT[actNo] || {}).prism ? 0xc8704a : (ACT[actNo] || {}).wildwood ? 0x6a5038 : false;
   flames.length = 0; smokes.length = 0;
   if(E.board){ E.scene.remove(E.board); }
   const A = ACT[actNo]; const g = new THREE.Group(); const B = new Batch(); const rand = rng(seed);
@@ -367,6 +370,7 @@ export function buildBoard(battle, actNo = 1, seed = 3){ hubs.clear(); spinCogs 
     else if(t.t === 'forest' && A.dreamsea){ coralPile(g, x, y + TOP, z, rand); }
     else if(t.t === 'forest' && A.skyloom){ cloudBush(g, x, y + TOP, z, rand); }
     else if(t.t === 'forest' && A.prism){ prismSpires(g, x, y + TOP, z, rand); }
+    else if(t.t === 'forest' && A.wildwood){ mushPile(g, x, y + TOP, z, rand); }
     else if(t.t === 'forest') B.add(rand() < 0.5 ? 'trees_A_medium' : 'trees_B_medium', x, y + TOP * 0.2, z, rand() * 6, S * 0.85, A.tree || A.grass);
     if(t.t === 'rock' && t.light) B.add('rock_single_A', x, y, z, rand() * 6, S * 0.9, 0x8a8a90);
     if(A.harbor && !A.dreamsea && t.t === 'road') dockPlanks(g, x, y + TOP, z, rand);
@@ -404,6 +408,7 @@ export function buildBoard(battle, actNo = 1, seed = 3){ hubs.clear(); spinCogs 
   }
   B.build(g); recolorAll = false;
   if(A.sky8) skyIslands(g, battle, rand, cx, cz);
+  if(A.wildwood) hangGrove(g, rand, minX, maxX, minZ, maxZ);
   boardLife(g, A, tufts, blooms, pebs, minX, maxX, minZ, maxZ, battle);
   // 기름통
   E.barrels = new Map();
@@ -414,7 +419,7 @@ export function buildBoard(battle, actNo = 1, seed = 3){ hubs.clear(); spinCogs 
   parch.position.set(cx, -0.62, cz); parch.receiveShadow = true; if(!A.sky8) g.add(parch);
   const table = new THREE.Mesh(new THREE.BoxGeometry(w + 18, 1.6, d2 + 18), new THREE.MeshStandardMaterial({ color: A.table, roughness: 0.8 }));
   table.position.set(cx, -1.6, cz); table.receiveShadow = true; if(!A.sky8) g.add(table);
-  cloudG.clear(); cloudMap.clear(); cloudWarnG.clear(); setTimes(battle.timeList ? battle.timeList() : []); setBeams(battle.lightState ? { lights: battle.lightState(), lit: battle.litList() } : null, true); setBeamWarn(null); setMirrors(battle.mirrorList ? battle.mirrorList() : []); setEmbers(null); setFlags([]); initGears(battle); setDreams(battle.dreamList ? battle.dreamList() : [], { init: true }); setPaints(battle.map.prism ? { tiles: battle.paintList() } : { tiles: [] }); setAnchors(battle.map.skyloom ? { list: battle.anchorList(), pairs: battle.threadPairs().map(([a, b]) => ({ a: { q: a.q, r: a.r }, b: { q: b.q, r: b.r } })), live: battle.threadLines().map(L => ({ a: L.a, b: L.b, side: L.side })) } : null); initDawn(battle); setBooks(battle.bookList ? battle.bookList() : [], { init: true }); setMirrorWarn(null); seaStars = null; if(A.harbor) seaSparkle(g, battle, rand); if(battle.map && battle.map.sky) setClouds(battle.cloudList(), true);
+  cloudG.clear(); cloudMap.clear(); cloudWarnG.clear(); setTimes(battle.timeList ? battle.timeList() : []); setBeams(battle.lightState ? { lights: battle.lightState(), lit: battle.litList() } : null, true); setBeamWarn(null); setMirrors(battle.mirrorList ? battle.mirrorList() : []); setEmbers(null); setFlags([]); initGears(battle); setDreams(battle.dreamList ? battle.dreamList() : [], { init: true }); setPaints(battle.map.prism ? { tiles: battle.paintList() } : { tiles: [] }); setFruits(battle.map.wildwood ? battle.fruitList() : [], { init: true }); setAnchors(battle.map.skyloom ? { list: battle.anchorList(), pairs: battle.threadPairs().map(([a, b]) => ({ a: { q: a.q, r: a.r }, b: { q: b.q, r: b.r } })), live: battle.threadLines().map(L => ({ a: L.a, b: L.b, side: L.side })) } : null); initDawn(battle); setBooks(battle.bookList ? battle.bookList() : [], { init: true }); setMirrorWarn(null); seaStars = null; if(A.harbor) seaSparkle(g, battle, rand); if(battle.map && battle.map.sky) setClouds(battle.cloudList(), true);
   E.board = g; E.scene.add(g);
   E.camT.copy(E.boardCenter);
   E.camDist = Math.max(20, E.boardSize * 1.05);
@@ -494,6 +499,12 @@ function boardLife(g, A, tufts, blooms, pebs, minX, maxX, minZ, maxZ, battle){
     inst(stroke, tufts.filter((_, i) => i % 9 === 2), new THREE.MeshStandardMaterial({ roughness: 0.4, side: THREE.DoubleSide, emissive: 0x181010 }), pc, 1.2);
     E.prismMotes = []; for(let i = 0; i < 40; i++){ const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: moteTex(), color: pc[i % pc.length], transparent: true, opacity: 0.8, depthWrite: false, blending: THREE.AdditiveBlending }));
       sp.userData = { x: minX + Math.random() * (maxX - minX), z: minZ + Math.random() * (maxZ - minZ), y0: 0.4 + Math.random() * 2.4, ph: Math.random() * 6.28, sp: 0.1 + Math.random() * 0.15 }; sp.scale.setScalar(0.16 + Math.random() * 0.1); g.add(sp); E.prismMotes.push(sp); } }
+  if(A.wildwood){ // 거꾸로 숲: 떨어진 잎·작은 버섯·떨어진 열매 껍질
+    const leaf = new THREE.PlaneGeometry(0.13, 0.08); leaf.rotateX(-Math.PI / 2); leaf.translate(0, 0.012, 0); leaf.userData.flat = true;
+    inst(leaf, tufts.filter((_, i) => i % 2 === 0), new THREE.MeshStandardMaterial({ roughness: 0.8, side: THREE.DoubleSide }), [0xd8a040, 0xc8702a, 0x8ab84a, 0xe8c060], 1.3);
+    const mush = new THREE.SphereGeometry(0.06, 7, 5, 0, Math.PI * 2, 0, Math.PI / 2); mush.translate(0, 0.05, 0);
+    inst(mush, pebs, new THREE.MeshStandardMaterial({ roughness: 0.6, emissive: 0x201010 }), [0xc84a5a, 0xe8a040, 0xf4ecd8], 1.3);
+  }
   if(A.glass){ // 거울 숲: 은빛 이끼 방석·유리 꽃·땅에 꽂힌 거울 조각
     const moss = tufts.filter((_, i) => i % 2 === 0).map(([x, y, z, r]) => [x, y + 0.01, z, r]);
     inst(_mossGeo, moss, new THREE.MeshStandardMaterial({ roughness: 0.5, metalness: 0.2, emissive: 0x30384a, flatShading: true }), [0xdce8ee, 0xc8dcdc, 0xeef2f8, 0xbcd4d0], 1.3);
@@ -737,6 +748,39 @@ function updatePaints(t){ for(const o of paintObjs){ const u = o.userData; u.gl.
 export function setUnitDye(obj, c){ let d = obj.userData.dye; if(!c){ if(d){ obj.remove(d); obj.userData.dye = null; } return; } if(!d){ d = new THREE.Group(); const drop = new THREE.Mesh(new THREE.SphereGeometry(0.14, 12, 10), new THREE.MeshStandardMaterial({ roughness: 0.1 })); drop.scale.y = 1.25; const tip = new THREE.Mesh(new THREE.ConeGeometry(0.1, 0.18, 10), drop.material); tip.position.y = 0.2; d.add(drop, tip);
     const ring = new THREE.Mesh(new THREE.RingGeometry(0.55, 0.68, 24), new THREE.MeshBasicMaterial({ transparent: true, opacity: 0.75, depthWrite: false, side: THREE.DoubleSide, toneMapped: false })); ring.rotation.x = -Math.PI / 2; d.add(ring); d.userData = { drop, ring }; obj.add(d); obj.userData.dye = d; }
   const col = PAINT_COL[c]; d.userData.drop.material.color.setHex(col); d.userData.drop.material.emissive = new THREE.Color(col).multiplyScalar(0.35); d.userData.ring.material.color.setHex(col); d.userData.drop.position.y = 2.45; d.children[1].position.y = 2.65; d.userData.ring.position.y = 0.06; }
+// 거꾸로 숲: 하늘에서 거꾸로 자란 나무(뿌리는 위, 잎은 아래)와 매달린 열매, 숲 칸은 커다란 버섯 무리
+const barkM = new THREE.MeshStandardMaterial({ color: 0x6a4a32, roughness: 0.9, flatShading: true }); const leafMs = [0x4a8a4a, 0x5aa05a, 0x3a7a4a].map(c => new THREE.MeshStandardMaterial({ color: c, roughness: 0.8, flatShading: true, emissive: 0x0a1a0a }));
+const fruitM = new THREE.MeshStandardMaterial({ color: 0xff7a3a, roughness: 0.25, emissive: 0xff5a1a, emissiveIntensity: 0.55 }); const clodM = new THREE.MeshStandardMaterial({ color: 0x5a4030, roughness: 1, flatShading: true });
+function hangTree(sz, rand){ const g = new THREE.Group(); const L = 2.6 * sz;
+  const trunk = new THREE.Mesh(new THREE.CylinderGeometry(0.22 * sz, 0.12 * sz, L, 7), barkM); trunk.position.y = L / 2; trunk.castShadow = true; g.add(trunk);
+  for(let i = 0; i < 4; i++){ const a = i * 1.57 + rand(); const r = new THREE.Mesh(new THREE.ConeGeometry(0.07 * sz, 1.3 * sz, 5), barkM); r.position.set(Math.cos(a) * 0.35 * sz, L + 0.45 * sz, Math.sin(a) * 0.35 * sz); r.rotation.set(Math.sin(a) * 0.7, 0, -Math.cos(a) * 0.7); g.add(r); }
+  const clod = new THREE.Mesh(new THREE.DodecahedronGeometry(0.55 * sz, 0), clodM); clod.position.y = L + 0.15 * sz; clod.scale.y = 0.5; g.add(clod);
+  for(let i = 0; i < 5; i++){ const a = rand() * 6.28, r = rand() * 0.45 * sz; const m = new THREE.Mesh(new THREE.IcosahedronGeometry((0.4 + rand() * 0.3) * sz, 0), leafMs[i % 3]); m.position.set(Math.cos(a) * r, -0.1 * sz - rand() * 0.5 * sz, Math.sin(a) * r); m.castShadow = true; g.add(m); }
+  return g; }
+function mushPile(g, x, y, z, rand){ const p = new THREE.Group(); p.position.set(x, y, z); g.add(p); const caps = [0xc84a5a, 0xe8a040, 0xb87ad8];
+  for(let i = 0; i < 3; i++){ const h = 0.4 + rand() * 0.6, a = rand() * 6.28, r = i ? 0.3 + rand() * 0.2 : 0; const st = new THREE.Mesh(new THREE.CylinderGeometry(0.06, 0.09, h, 6), new THREE.MeshStandardMaterial({ color: 0xf4ecd8, roughness: 0.8 })); st.position.set(Math.cos(a) * r, h / 2, Math.sin(a) * r); p.add(st);
+    const c = caps[Math.floor(rand() * 3)]; const cap = new THREE.Mesh(new THREE.SphereGeometry(0.22 + h * 0.25, 10, 6, 0, Math.PI * 2, 0, Math.PI / 2), new THREE.MeshStandardMaterial({ color: c, roughness: 0.6, emissive: c, emissiveIntensity: 0.18, flatShading: true })); cap.position.set(st.position.x, h, st.position.z); cap.scale.y = 0.6; cap.castShadow = true; p.add(cap);
+    for(let k = 0; k < 3; k++){ const d = new THREE.Mesh(new THREE.SphereGeometry(0.035, 5, 4), new THREE.MeshBasicMaterial({ color: 0xfff8e8 })); const aa = k * 2.1 + a; d.position.set(cap.position.x + Math.cos(aa) * (0.12 + h * 0.1), h + 0.06 + h * 0.06, cap.position.z + Math.sin(aa) * (0.12 + h * 0.1)); p.add(d); } } }
+function hangGrove(g, rand, minX, maxX, minZ, maxZ){ // 판 둘레 하늘에 거꾸로 매달린 큰 나무들
+  for(let i = 0; i < 16; i++){ const a = i / 16 * Math.PI * 2 + rand() * 0.2; const rx = (maxX - minX) / 2 + 1.5 + rand() * 3, rz = (maxZ - minZ) / 2 + 1.5 + rand() * 2.5; const x = (minX + maxX) / 2 + Math.cos(a) * rx, z = (minZ + maxZ) / 2 + Math.sin(a) * rz; if(z > (minZ + maxZ) / 2 - 2) continue;
+    const t = hangTree(1.1 + rand() * 0.6, rand); t.position.set(x, 4.4 + rand() * 1.8, z); t.rotation.y = rand() * 6; g.add(t); } }
+const fruitG = new THREE.Group(); const fruitMap = new Map(); let fruitWarnOn = false;
+function fruitVine(rand){ const g = new THREE.Group(); const vine = new THREE.Mesh(new THREE.CylinderGeometry(0.05, 0.08, 5, 5), barkM); vine.position.y = 5.8; g.add(vine);
+  const tuft = new THREE.Group(); tuft.position.y = 3.2; g.add(tuft); for(let i = 0; i < 7; i++){ const a = i * 0.9 + rand(); const rr = i ? 0.28 : 0; const m = new THREE.Mesh(new THREE.IcosahedronGeometry(0.26 + rand() * 0.12, 0), leafMs[i % 3]); m.position.set(Math.cos(a) * rr, 0.1 - rand() * 0.2 + (i ? 0 : 0.15), Math.sin(a) * rr); m.castShadow = true; tuft.add(m); } for(let i = 0; i < 3; i++){ const a = i * 2.1; const br = new THREE.Mesh(new THREE.CylinderGeometry(0.02, 0.04, 0.6, 4), barkM); br.position.set(Math.cos(a) * 0.18, 0.4, Math.sin(a) * 0.18); br.rotation.set(Math.sin(a) * 0.6, 0, -Math.cos(a) * 0.6); tuft.add(br); }
+  const fr = new THREE.Group(); fr.position.y = 2.75; const ball = new THREE.Mesh(new THREE.SphereGeometry(0.25, 12, 10), fruitM); ball.castShadow = true; fr.add(ball); const lf = new THREE.Mesh(new THREE.ConeGeometry(0.06, 0.18, 4), leafMs[1]); lf.position.set(0.06, 0.22, 0); lf.rotation.z = -0.6; fr.add(lf); g.add(fr);
+  const glow = new THREE.Sprite(new THREE.SpriteMaterial({ map: moteTex(), color: 0xffb060, transparent: true, opacity: 0.5, depthWrite: false, blending: THREE.AdditiveBlending })); glow.scale.setScalar(1.1); fr.add(glow);
+  const ring = new THREE.Mesh(new THREE.RingGeometry(0.5, 0.62, 24), new THREE.MeshBasicMaterial({ color: 0xffb060, transparent: true, opacity: 0.4, depthWrite: false, side: THREE.DoubleSide, toneMapped: false })); ring.rotation.x = -Math.PI / 2; ring.position.y = 0.05; g.add(ring);
+  g.userData = { fr, glow, ring, tuft, ph: rand() * 6, grow: 1, ripe: true }; return g; }
+export function setFruits(list, e = {}){ if(!fruitG.parent) E.scene.add(fruitG); if(e.init){ fruitG.clear(); fruitMap.clear(); fruitWarnOn = false; } const rand = rng(91);
+  const want = new Set((list || []).map(h => key(h.q, h.r))); for(const [k, o] of fruitMap) if(!want.has(k)){ fruitG.remove(o); fruitMap.delete(k); }
+  for(const h of list || []){ const k = key(h.q, h.r); let o = fruitMap.get(k); if(!o){ o = fruitVine(rand); const { x, z } = hexPos(h.q, h.r); o.position.set(x, hexY(h.q, h.r), z); fruitG.add(o); fruitMap.set(k, o); if(!e.init) o.userData.grow = 0; }
+    const u = o.userData; if(u.ripe !== h.ripe){ u.ripe = h.ripe; if(h.ripe) u.grow = 0; } } if(e.warn !== undefined) fruitWarnOn = e.warn; }
+export function setFruitWarn(on){ fruitWarnOn = on; }
+export function fruitPos(q, r){ const o = fruitMap.get(key(q, r)); return o ? o.position.clone().setY(o.position.y + 2.75) : null; }
+function updateFruits(t){ for(const o of fruitMap.values()){ const u = o.userData; if(u.ripe && u.grow < 1) u.grow = Math.min(1, u.grow + 0.02); const sh = fruitWarnOn && u.ripe ? Math.sin(t * 22 + u.ph) * 0.06 : 0;
+    u.fr.visible = u.ripe; u.fr.scale.setScalar(0.2 + u.grow * 0.8); u.fr.position.set(sh, 2.75 + Math.sin(t * 1.3 + u.ph) * 0.05, 0); u.tuft.rotation.z = sh * 0.6 + Math.sin(t * 0.7 + u.ph) * 0.04;
+    u.glow.material.opacity = fruitWarnOn && u.ripe ? 0.5 + Math.max(0, Math.sin(t * 8 + u.ph)) * 0.45 : 0.35 + Math.sin(t * 1.5 + u.ph) * 0.12;
+    u.ring.visible = u.ripe; u.ring.material.opacity = fruitWarnOn ? 0.45 + Math.max(0, Math.sin(t * 8 + u.ph)) * 0.45 : 0.25 + Math.sin(t * 1.5 + u.ph) * 0.1; u.ring.material.color.setHex(fruitWarnOn ? 0xff8a3a : 0xffb060); } }
 // 깨어난 하늘: 하늘 닻(구름 위 기둥+빛 고리+작은 연)과 닻 사이 하늘 실
 const anchorG = new THREE.Group(); let anchorObjs = [], threadObjs = [];
 const anchorPostM = new THREE.MeshStandardMaterial({ color: 0xf4ecf0, roughness: 0.4, metalness: 0.3, flatShading: true }); const anchorGoldM = new THREE.MeshStandardMaterial({ color: 0xe8c060, metalness: 0.7, roughness: 0.3, emissive: 0x6a4a10, emissiveIntensity: 0.5 });
@@ -879,7 +923,7 @@ export function bossDeco(ch, color = 0xffd27a, head = 1.75){
   bossDecos.push({ g, halo, sig, ch });
 }
 function updateBossDecos(t){ for(let i = bossDecos.length - 1; i >= 0; i--){ const d = bossDecos[i]; if(!d.ch.obj.parent){ bossDecos.splice(i, 1); continue; } d.g.rotation.y = t * 0.8; d.g.position.y = d.g.userData.top + Math.sin(t * 2) * 0.05; d.halo.material.opacity = 0.6 + Math.sin(t * 3) * 0.25; d.sig.rotation.z = t * 0.4; d.sig.material.opacity = 0.35 + Math.sin(t * 2.4) * 0.15; } }
-export function updateTele(t){ updateSky(t, 1 / 60); updateAsh(t); updateBooks(t); updateGears(t); updateDreams(t); updateAnchors(t); updatePaints(t); updateTimes(t); updateBeams(t); updateChains(); updateMirrors(t); updateStars(t); updateBossDecos(t); updateVents(t); updateWalls(t); updateCrystals(t); if(!teleG.children.length) return; const k = (t * 1.2) % 1; for(const c of teleG.children){ if(c.userData.wave){ const u = c.userData; c.position.y = u.y0 + Math.sin(t * 2.4 + u.ph) * 0.12 + (u.foam ? 0 : -0.05); if(!u.foam) c.scale.y = 0.85 + Math.sin(t * 2.4 + u.ph) * 0.2; else c.material.opacity = 0.4 + Math.sin(t * 3 + u.ph) * 0.25; continue; } if(c.userData.shrink){ c.scale.setScalar(1.1 - k * 0.55); c.material.opacity = 0.3 + k * 0.7; } else c.material.opacity = 0.5 + Math.sin(t * 6) * 0.15; } }
+export function updateTele(t){ updateSky(t, 1 / 60); updateAsh(t); updateBooks(t); updateGears(t); updateDreams(t); updateAnchors(t); updatePaints(t); updateFruits(t); updateTimes(t); updateBeams(t); updateChains(); updateMirrors(t); updateStars(t); updateBossDecos(t); updateVents(t); updateWalls(t); updateCrystals(t); if(!teleG.children.length) return; const k = (t * 1.2) % 1; for(const c of teleG.children){ if(c.userData.wave){ const u = c.userData; c.position.y = u.y0 + Math.sin(t * 2.4 + u.ph) * 0.12 + (u.foam ? 0 : -0.05); if(!u.foam) c.scale.y = 0.85 + Math.sin(t * 2.4 + u.ph) * 0.2; else c.material.opacity = 0.4 + Math.sin(t * 3 + u.ph) * 0.25; continue; } if(c.userData.shrink){ c.scale.setScalar(1.1 - k * 0.55); c.material.opacity = 0.3 + k * 0.7; } else c.material.opacity = 0.5 + Math.sin(t * 6) * 0.15; } }
 const surfMats = {
   oil: new THREE.MeshStandardMaterial({ color: 0x6b4a22, roughness: 0.08, metalness: 0.45, transparent: true, opacity: 0.72 }),
   water: new THREE.MeshStandardMaterial({ color: 0x58b7e8, roughness: 0.1, metalness: 0.1, transparent: true, opacity: 0.7 }),

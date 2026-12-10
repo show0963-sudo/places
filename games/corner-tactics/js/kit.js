@@ -313,6 +313,40 @@ const B = {
     g.add(mesh(new THREE.CylinderGeometry(0.57, 0.57, 0.05, 16), pm, 0, 1.03, -0.02)); for(let i = 0; i < 6; i++){ const a = i / 6 * Math.PI * 2 + 0.3; const L = 0.2 + (i % 3) * 0.12; g.add(mesh(new THREE.CylinderGeometry(0.05, 0.06, L, 6), pm, Math.cos(a) * 0.6, 1.0 - L / 2, Math.sin(a) * 0.6 - 0.02)); g.add(mesh(new THREE.SphereGeometry(0.065, 6, 5), pm, Math.cos(a) * 0.6, 1.0 - L, Math.sin(a) * 0.6 - 0.02)); }
     const handle = mesh(new THREE.TorusGeometry(0.5, 0.025, 4, 16, Math.PI), m, 0, 1.0, -0.02, 0, 0, 0); handle.rotation.y = 0.4; g.add(handle);
     if(k.small) g.scale.setScalar(0.85); return { bone: 'head', obj: g }; },
+  // 도토리 모자: 비늘 무늬 깍정이 모자와 꼭지, 옆에 꽂은 잎
+  acornhat: (k) => { const g = new THREE.Group(); const m = M(k.c || 0x9a6a3a, { roughness: 0.95 }); const m2 = M(k.c2 || 0x6a4a2a);
+    const cap = mesh(new THREE.SphereGeometry(0.7, 16, 10, 0, Math.PI * 2, 0, Math.PI * 0.45), m, 0, 0.5, -0.04); cap.scale.set(1, 0.85, 1); g.add(cap);
+    g.add(mesh(new THREE.TorusGeometry(0.66, 0.07, 6, 20), m2, 0, 0.55, -0.04, Math.PI / 2));
+    for(let r = 0; r < 2; r++) for(let i = 0; i < 9; i++){ const a = i / 9 * Math.PI * 2 + r * 0.35; const rr = 0.6 - r * 0.2; g.add(mesh(new THREE.ConeGeometry(0.07, 0.12, 4), m2, Math.cos(a) * rr, 0.68 + r * 0.17, Math.sin(a) * rr - 0.04, Math.sin(a) * 1.1, 0, -Math.cos(a) * 1.1)); }
+    g.add(mesh(new THREE.CylinderGeometry(0.04, 0.06, 0.24, 6), m2, 0.04, 1.12, -0.04, 0, 0, -0.3));
+    const lf = mesh(new THREE.SphereGeometry(0.14, 8, 6), M(0x6ab04a), 0.42, 0.92, 0.0, 0, 0, -0.9, [0.4, 1.6, 0.25]); g.add(lf); g.add(mesh(new THREE.SphereGeometry(0.11, 8, 6), M(0x8ac85a), 0.5, 0.8, -0.12, 0.3, 0, -1.3, [0.4, 1.4, 0.25]));
+    return { bone: 'head', obj: g }; },
+  // 열매 바구니: 등에 멘 엮은 바구니와 넘치는 열매·잎
+  fruitbasket: (k) => { const g = new THREE.Group(); const m = M(k.c || 0xb08a50, { roughness: 0.95 });
+    const bk = mesh(new THREE.CylinderGeometry(0.34, 0.26, 0.5, 12, 1, true), m); bk.material.side = THREE.DoubleSide; g.add(bk); g.add(mesh(new THREE.CylinderGeometry(0.26, 0.26, 0.04, 12), m, 0, -0.25, 0));
+    for(let i = 0; i < 3; i++) g.add(mesh(new THREE.TorusGeometry(0.31 - i * 0.03, 0.025, 4, 16), M(0x8a6a3a), 0, 0.18 - i * 0.18, 0, Math.PI / 2));
+    const fc = [0xff6a3a, 0xffa040, 0xd84a5a, 0xffc040]; for(let i = 0; i < 6; i++){ const a = i * 1.05; g.add(mesh(new THREE.SphereGeometry(0.11, 8, 6), M(fc[i % 4], { roughness: 0.3, emissive: fc[i % 4], emissiveIntensity: 0.2 }), Math.cos(a) * 0.17, 0.3 + (i % 2) * 0.06, Math.sin(a) * 0.17)); }
+    for(let i = 0; i < 3; i++){ const a = i * 2.1; g.add(mesh(new THREE.SphereGeometry(0.1, 6, 5), M(0x5aa04a), Math.cos(a) * 0.22, 0.42, Math.sin(a) * 0.22, 0, a, 0.5, [0.5, 1.4, 0.3])); }
+    g.position.set(0, 0.2, -0.5); g.rotation.set(0.15, 0, 0); return { bone: 'chest', obj: g }; },
+  // 잎 망토: 어깨를 덮는 커다란 잎사귀 겹(크게 옵션)
+  leafcape: (k) => { const g = new THREE.Group(); const cs = [k.c || 0x5aa04a, 0x4a8a3a, 0x7ab85a];
+    for(let i = 0; i < 7; i++){ const a = -1.5 + i * 0.5; const lf = mesh(new THREE.SphereGeometry(0.2, 8, 6), M(cs[i % 3], { roughness: 0.7 }), Math.sin(a) * 0.42, 0.28 - Math.abs(a) * 0.05, Math.cos(a) * -0.32 - 0.05, -0.4, a, 0, [0.9, 0.25, 1.6]); g.add(lf); }
+    for(let i = 0; i < 4; i++){ const a = -0.9 + i * 0.6; g.add(mesh(new THREE.SphereGeometry(0.18, 8, 6), M(cs[(i + 1) % 3]), Math.sin(a) * 0.3, -0.1, -0.42, -0.2, a, 0, [0.7, 1.7, 0.2])); }
+    if(k.big) g.scale.setScalar(1.25); return { bone: 'chest', obj: g }; },
+  // 버섯 갓: 점박이 커다란 버섯 갓 모자(작게 옵션)
+  mushcap: (k) => { const g = new THREE.Group(); const m = M(k.c || 0xc84a5a, { roughness: 0.6 }); const dm = M(k.c2 || 0xfff0e0, { roughness: 0.5 });
+    const cap = mesh(new THREE.SphereGeometry(0.85, 18, 10, 0, Math.PI * 2, 0, Math.PI * 0.5), m, 0, 0.62, -0.03); cap.scale.set(1, 0.62, 1); g.add(cap);
+    g.add(mesh(new THREE.CylinderGeometry(0.84, 0.8, 0.06, 18), M(0xf4e8d0), 0, 0.6, -0.03));
+    for(let i = 0; i < 8; i++){ const a = i / 8 * Math.PI * 2; const rr = i % 2 ? 0.55 : 0.32; const y = 0.62 + Math.sqrt(Math.max(0, 1 - (rr / 0.85) ** 2)) * 0.53; g.add(mesh(new THREE.SphereGeometry(0.09, 7, 5), dm, Math.cos(a) * rr, y, Math.sin(a) * rr - 0.03, 0, 0, 0, [1, 0.4, 1])); }
+    g.add(mesh(new THREE.SphereGeometry(0.1, 7, 5), dm, 0, 1.15, -0.03, 0, 0, 0, [1, 0.4, 1]));
+    if(k.small) g.scale.setScalar(0.85); return { bone: 'head', obj: g }; },
+  // 뿌리 왕관: 위로 거꾸로 뻗은 뿌리 가지와 매달린 빛나는 열매(크게 옵션)
+  rootcrown: (k) => { const g = new THREE.Group(); const bark = M(0x5a3a26, { roughness: 0.95 }); const lf = M(0x5aa04a);
+    g.add(mesh(new THREE.TorusGeometry(0.62, 0.1, 6, 18), bark, 0, 0.8, -0.03, Math.PI / 2));
+    for(let i = 0; i < 7; i++){ const a = i / 7 * Math.PI * 2; const h = 0.55 + (i % 3) * 0.2; const r = mesh(new THREE.ConeGeometry(0.07, h, 5), bark, Math.cos(a) * 0.62, 0.8 + h / 2, Math.sin(a) * 0.62 - 0.03, Math.sin(a) * 0.35, 0, -Math.cos(a) * 0.35); g.add(r);
+      if(i % 2 === 0) g.add(mesh(new THREE.SphereGeometry(0.1, 7, 5), lf, Math.cos(a) * 0.75, 0.95 + h * 0.6, Math.sin(a) * 0.75 - 0.03, 0, a, 0, [0.5, 1.2, 0.3])); }
+    const frs = []; for(let i = 0; i < 3; i++){ const a = i * 2.1 + 0.5; const f = mesh(new THREE.SphereGeometry(0.1, 8, 6), new THREE.MeshStandardMaterial({ color: 0xff8a3a, emissive: 0xff6a1a, emissiveIntensity: 0.8, roughness: 0.3 }), Math.cos(a) * 0.66, 0.62, Math.sin(a) * 0.66 - 0.03); g.add(f); frs.push(f); }
+    if(k.big) g.scale.setScalar(1.15); g.userData.efx = t => { frs.forEach((f, i) => { f.position.y = 0.62 + Math.sin(t * 1.6 + i * 2) * 0.05; }); }; return { bone: 'head', obj: g, glint: true }; },
   // 프리즘 왕관: 머리 위를 도는 일곱 빛 프리즘 결정
   prismcrown: (k) => { const g = new THREE.Group(); const cols = [0xff5a5a, 0xff9a40, 0xffd040, 0x4ad870, 0x4a8aff, 0x6a5aff, 0xb87aff]; const ring = new THREE.Group(); ring.position.y = 1.15; g.add(ring);
     cols.forEach((c, i) => { const a = i / cols.length * Math.PI * 2; const p = mesh(new THREE.OctahedronGeometry(0.13, 0), new THREE.MeshStandardMaterial({ color: c, emissive: c, emissiveIntensity: 0.6, roughness: 0.15, transparent: true, opacity: 0.9 }), Math.cos(a) * 0.62, 0, Math.sin(a) * 0.62); p.scale.y = 1.6; ring.add(p); });
