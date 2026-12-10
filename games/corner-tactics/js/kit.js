@@ -297,8 +297,8 @@ const B = {
     if(k.big) g.scale.setScalar(1.3); g.userData.efx = t => { tents.forEach(x => { x.rotation.x = Math.sin(t * 2 + x.userData.ph) * 0.3; x.rotation.z = Math.cos(t * 1.7 + x.userData.ph) * 0.25; }); bell.scale.y = 0.85 + Math.sin(t * 2) * 0.05; }; return { bone: 'head', obj: g, glint: true }; },
   // 베레모: 납작하게 기운 화가 모자와 꼭지, 물감 얼룩
   beret: (k) => { const g = new THREE.Group(); const m = M(k.c || 0xd84a5a, { roughness: 0.9 });
-    const b = mesh(new THREE.CylinderGeometry(0.78, 0.7, 0.2, 20), m, 0.08, 1.0, -0.06, 0.05, 0, -0.2); g.add(b); const top = mesh(new THREE.SphereGeometry(0.78, 20, 8, 0, Math.PI * 2, 0, Math.PI * 0.32), m, 0.1, 0.92, -0.06, 0.05, 0, -0.2); top.scale.y = 0.75; g.add(top);
-    g.add(mesh(new THREE.CylinderGeometry(0.03, 0.05, 0.14, 6), M(k.c2 || 0x3a3a48), 0.0, 1.24, -0.06, 0, 0, -0.2)); for(const [x, z, c] of [[0.38, 0.3, 0xffd040], [-0.25, 0.45, 0x4a8aff]]) g.add(mesh(new THREE.SphereGeometry(0.07, 8, 6), M(c, { roughness: 0.3 }), x, 1.05, z, 0, 0, 0, [1.4, 0.4, 1.2]));
+    const b = mesh(new THREE.CylinderGeometry(0.8, 0.66, 0.3, 20), m, 0.08, 0.84, -0.06, 0.05, 0, -0.2); g.add(b); const top = mesh(new THREE.SphereGeometry(0.78, 20, 8, 0, Math.PI * 2, 0, Math.PI * 0.32), m, 0.1, 0.8, -0.06, 0.05, 0, -0.2); top.scale.y = 0.75; g.add(top);
+    g.add(mesh(new THREE.CylinderGeometry(0.03, 0.05, 0.14, 6), M(k.c2 || 0x3a3a48), 0.0, 1.12, -0.06, 0, 0, -0.2)); for(const [x, z, c] of [[0.38, 0.3, 0xffd040], [-0.25, 0.45, 0x4a8aff]]) g.add(mesh(new THREE.SphereGeometry(0.07, 8, 6), M(c, { roughness: 0.3 }), x, 0.92, z, 0, 0, 0, [1.4, 0.4, 1.2]));
     return { bone: 'head', obj: g }; },
   // 팔레트: 등에 비스듬히 멘 큰 나무 팔레트와 물감 방울, 꽂힌 붓(크게 옵션)
   palette: (k) => { const g = new THREE.Group(); const wood = M(k.c || 0xe8d0a8, { roughness: 0.7 });

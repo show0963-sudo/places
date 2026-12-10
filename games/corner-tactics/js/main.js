@@ -47,6 +47,15 @@ async function crescentWave(bv, hexes){ if(!hexes.length) return; const o = bv.c
   await tween(0.35, k => { for(const m of ws){ const u = m.userData; m.position.x = u.p.x - Math.cos(u.a) * 1.6 * (1 - k); m.position.z = u.p.z - Math.sin(u.a) * 1.6 * (1 - k); m.position.y = u.p.y + 1.0 - k * 1.3; m.rotation.x = k * 1.3; } });
   E.shake = 1.0; screenFlash('#bfe0ff', 0.45, 0.35); for(const p of ps){ FX.shards(p.x, p.y + 0.3, p.z, 0xcfe8ff, 10, 0.7); FX.shock(p.x, p.z, 1.5, 0x7ab0ff); FX.burst(p.x, p.y + 0.4, p.z, 0xe8f4ff, 2, 0.35); }
   tween(0.6, k => { mat.opacity = 0.85 * (1 - k); moon.material.opacity = 1 - k; for(const m of ws) m.scale.y = Math.max(0.05, 1.1 - k); }).then(() => { for(const m of ws) E.scene.remove(m); E.scene.remove(moon); geo.dispose(); mat.dispose(); moon.geometry.dispose(); moon.material.dispose(); }); }
+// 빛깔 군주 2단계: 하늘에서 물감 덩어리가 쏟아져 튀어요
+async function paintFlood(bv, hexes){ if(!hexes.length) return; const ps = hexes.map(h => P3(h.q, h.r)); const pal = [0xff4a5a, 0xffc830, 0x3a7aff]; const geo = new THREE.SphereGeometry(0.42, 10, 8); const objs = [];
+  screenFlash('#ffe8f4', 0.3, 0.25); sfx.prism();
+  ps.forEach((p, i) => { const c = pal[i % 3]; const m = new THREE.Mesh(geo, new THREE.MeshStandardMaterial({ color: c, emissive: c, emissiveIntensity: 0.45, roughness: 0.15, metalness: 0.1, transparent: true })); m.position.set(p.x + (Math.random() - 0.5) * 0.6, p.y + 9 + Math.random() * 3, p.z + (Math.random() - 0.5) * 0.6); m.scale.set(0.9, 1.25, 0.9); m.userData = { p, c, y0: m.position.y, d: Math.random() * 0.25 }; E.scene.add(m); objs.push(m); });
+  await tween(0.6, k => { for(const m of objs){ const u = m.userData; const kk = Math.min(1, Math.max(0, (k - u.d) / (1 - u.d))); m.position.y = u.y0 + (u.p.y + 0.3 - u.y0) * kk * kk; m.rotation.y = kk * 4; } });
+  E.shake = 1.0; screenFlash('#fff0f8', 0.5, 0.35); sfx.splash();
+  for(const m of objs){ const { p, c } = m.userData; FX.shock(p.x, p.z, S * 1.6, c); FX.shards(p.x, p.y + 0.3, p.z, c, 14, 0.8); FX.burst(p.x, p.y + 0.4, p.z, c, 2.2, 0.35); }
+  await tween(0.45, k => { for(const m of objs){ m.scale.set(0.9 + k * 1.6, Math.max(0.05, 1.25 * (1 - k)), 0.9 + k * 1.6); m.position.y = m.userData.p.y + 0.1; m.material.opacity = 1 - k * 0.6; } });
+  tween(0.5, k => { for(const m of objs) m.material.opacity = 0.4 * (1 - k); }).then(() => { for(const m of objs){ E.scene.remove(m); m.material.dispose(); } geo.dispose(); }); }
 const _pfG = new THREE.PlaneGeometry(0.2, 0.26);
 function pageFlurry(x, y, z, n = 8, col = 0xfff8e8, to = null, dur = 0.9){ const pm = new THREE.MeshBasicMaterial({ color: col, side: THREE.DoubleSide, transparent: true, depthWrite: false }); const list = [];
   for(let i = 0; i < n; i++){ const m = new THREE.Mesh(_pfG, pm); m.userData = { a: Math.random() * 6.28, r: 0.2 + Math.random() * 0.5, sp: 3 + Math.random() * 4, h: 1 + Math.random() * 1.5, d: Math.random() * 0.25 }; m.position.set(x, y, z); E.scene.add(m); list.push(m); }
@@ -486,6 +495,7 @@ async function playOne(e){
       floatText(u, e.amt, (u.side === 'ally' ? 'hurt' : '') + (big ? ' big' : ''), e.tags.filter(t => t !== '연쇄'));
       const p = v.ch.obj.position; FX.burst(p.x, 1.2, p.z, big ? 0xffd27a : 0xffffff, big ? 2.2 : 1.4, 0.16);
       if(big) E.shake = Math.max(E.shake, 0.18);
+      if(e.tags.includes('같은 색')){ const rc = [0xff4a5a, 0xff9a3a, 0xffc830, 0x5ad06a, 0x3a7aff, 0xb05aff]; rc.forEach((c, i) => FX.shock(p.x, p.z, 1.0 + i * 0.35, c, { y: p.y + 0.08 + i * 0.02, dur: 0.55 + i * 0.06 })); FX.shards(p.x, 1.2, p.z, PAINT_COL[u.paint] || 0xffffff, 12, 0.7); FX.pillar(p.x, p.z, 0.35, 2.2, PAINT_COL[u.paint] || 0xffffff, { dur: 0.35 }); E.shake = Math.max(E.shake, 0.22); }
       await wait(0.16);
       if(curU) renderUnit(curU);
       break;
@@ -584,7 +594,7 @@ async function playOne(e){
       v.ch.obj.scale.multiplyScalar(1.12); const aura = new THREE.Mesh(new THREE.RingGeometry(1.1, 1.45, 40), new THREE.MeshBasicMaterial({ color: 0xff3b30, transparent: true, opacity: 0.7, depthWrite: false, blending: THREE.AdditiveBlending })); aura.rotation.x = -Math.PI / 2; aura.position.y = 0.08; aura.userData.pulse = true; v.ch.obj.add(aura); E.glints.push(aura);
       await showBanner('🔥 ' + e.name, e.line, 2.4); unflash(v.ch); refreshBar(v.u); break; }
     case 'tele': { setTele(e.hexes, e.color, { wave: !!(v && v.u.data.phase && v.u.data.phase.shape === 'crescent') }); if(e.ends){ setChains({ q: v.u.q, r: v.u.r }, e.ends, e.color); sfx.chain(); } sfx.warn(); const p = v.ch.obj.position; FX.glow(p.x, 1.4, p.z, e.color, 4, 0.8); floatText(v.u, '⚠️ ' + e.name + ' 준비', 'note'); await showBanner('⚠️ ' + e.name, colName(e.color) + ' 칸에서 벗어나세요! 보스의 다음 차례에 떨어져요', 1.6); break; }
-    case 'teleHit': { const bv = views.get(e.uid); if(bv && bv.u.data.phase && bv.u.data.phase.shape === 'spokes') await clockNeedles(bv, e.hexes); if(bv && bv.u.data.phase && bv.u.data.phase.shape === 'crescent') await crescentWave(bv, e.hexes); if(bv && bv.u.data.phase && bv.u.data.phase.shape === 'bolt') await skyBolt(bv, e.hexes);
+    case 'teleHit': { const bv = views.get(e.uid); if(bv && bv.u.data.phase && bv.u.data.phase.shape === 'spokes') await clockNeedles(bv, e.hexes); if(bv && bv.u.data.phase && bv.u.data.phase.shape === 'crescent') await crescentWave(bv, e.hexes); if(bv && bv.u.data.phase && bv.u.data.phase.shape === 'bolt') await skyBolt(bv, e.hexes); if(bv && bv.u.data.phase && bv.u.data.phase.shape === 'palette') await paintFlood(bv, e.hexes);
       clearTele(); pullChains(); E.shake = 0.9; sfx.boom ? sfx.boom() : sfx.heavy(); for(const h of e.hexes){ const p = P3(h.q, h.r, 0.2); FX.pillar(p.x, p.z, 0.7, 3.5, e.color, { dur: 0.55 }); FX.burst(p.x, 0.6, p.z, e.color, 2.2, 0.3); } await wait(0.5); break; }
     case 'chainEnd': break;
     case 'end': break;
