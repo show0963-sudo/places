@@ -922,3 +922,10 @@ body.fw-open #nook-rail,body.fw-open #nook-handle,body.fw-open #nook-scrim{displ
 .pg-w{padding:7px 6px;border-radius:12px;background:var(--bg-s1);text-align:center;display:flex;flex-direction:column;gap:2px}
 .pg-w b{font-size:15px}.pg-w span{font-size:12px;color:var(--txt-2)}.pg-w small{font-size:11px}
 .pg-w.on{box-shadow:inset 0 0 0 2px var(--accent)}.pg-w.past{opacity:.55}
+
+/* 근력 측정 기록 */
+.am-lrows{display:flex;flex-direction:column;gap:6px}
+.am-lrow{display:flex;align-items:center;gap:10px;text-align:left;border:0;border-radius:14px;padding:9px 12px;background:var(--bg-s1);box-shadow:inset 0 0 0 1px var(--line-soft);cursor:pointer;color:inherit;font:inherit}
+.am-lrow:hover{box-shadow:inset 0 0 0 1.5px var(--accent)}
+.am-lrow .grow{flex:1;min-width:0}.am-lrow b{display:block;font-size:14px}.am-lrow small{color:var(--txt-2);font-size:12px}
+.am-mini{width:96px;height:28px;flex:none}.am-mini polyline{fill:none;stroke:var(--accent);stroke-width:2;stroke-linejoin:round;stroke-linecap:round}.am-mini circle{fill:var(--accent)}
