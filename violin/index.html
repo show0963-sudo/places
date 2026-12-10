@@ -4922,18 +4922,26 @@ const skMax=k=>{const h=LS.get(k,null);if(!h||!(h.hist||[]).length)return null;c
 const skLast=k=>((LS.get(k,{}).hist||[])[0]||{}).t;
 const SK_TECH=[['tone','소리 맑기','tuner','#toneCard'],['atk','첫 소리','tuner','#atkCard'],['ji','순정 음정','tuner','#jiCard',()=>jiOk()],['ds','겹음','tuner','#dsCard',()=>dsOk()],['scl','음계 음정','tuner','#sclCard'],['shift','포지션 이동','tuner','#shCard',()=>shOk()],['dyn','셈여림','tuner','#dynCard'],['xc','현 넘기기','tuner','#xcCard',()=>xcOk()],['lg','레가토','tuner','#lgCard',()=>lgOk()],['lad','음계 빠르기','tuner','#ladCard',()=>ladOk()],['rmem','음 기억','tuner','#rmCard'],['pb','박 맞추기','metro','#pbCard'],['poly','두 손 리듬','metro','#prCard']].map(([k,n,tab,el,ok])=>({k,n,tab,el,ok,f:()=>skMax(k),t:()=>skLast(k)}));
 SK_TECH.forEach(x=>{if(x.k==='lad')x.f=()=>{const b=Object.values((LS.get('lad',{}).best)||{});return b.length?Math.max(0,Math.min(100,Math.round((Math.max(...b)-40)/1.2))):null}});
-function skList(){const v=settings.skView==='tech'?'tech':'base';return v==='tech'?SK_TECH.filter(x=>{try{return !x.ok||x.ok()}catch(e){return true}}):SK}
+const skW=(k,W,d)=>{const b=(LS.get(k,{}).best)||{};if(!((LS.get(k,{}).hist)||[]).length)return null;const v=Object.entries(b).filter(([,x])=>typeof x==='number').map(([l,x])=>x*(W[l]??d));return v.length?Math.round(Math.max(...v)):null};
+const SK_EAR=[SK[0],SK[1],SK[2],
+  {k:'cprog',n:'화음 진행',tab:'tuner',el:'#cpCard',f:()=>skW('cprog',{mid:1,basic:.75},.75),t:()=>skLast('cprog')},
+  {k:'rdict',n:'리듬 받아쓰기',sn:'리듬 받아',tab:'tuner',el:'#rdCard',f:()=>skW('rdict',{mid:1,basic:.75},.75),t:()=>skLast('rdict')},
+  {k:'mdict',n:'선율 받아쓰기',sn:'선율 받아',tab:'tuner',el:'#mdCard',f:()=>skW('mdict',{'5':1,'4':.85,'3':.7},.7),t:()=>skLast('mdict')},
+  SK[3],
+  {k:'echo',n:'선율 따라',tab:'tuner',el:'#ecCard',f:()=>skMax('echo'),t:()=>skLast('echo')},
+  {k:'rmem',n:'음 기억',tab:'tuner',el:'#rmCard',f:()=>skMax('rmem'),t:()=>skLast('rmem')}];
+function skList(){const v=settings.skView;return v==='tech'?SK_TECH.filter(x=>{try{return !x.ok||x.ok()}catch(e){return true}}):v==='ear'?SK_EAR:SK}
 function skGo(x){const go=()=>{const e=$(x.el);if(!e)return;const c=e.closest('.card')||e;c.scrollIntoView({behavior:'smooth',block:'start'});c.classList.add('sk-flash');setTimeout(()=>c.classList.remove('sk-flash'),1400)};if(x.tab!=='tuner')switchTab(x.tab);setTimeout(go,x.tab!=='tuner'?250:0)}
-function skShow(){const box=$('#skCard');if(!box)return;const tech=settings.skView==='tech',L=skList().map(x=>({...x,v:x.f(),last:x.t()})),n=L.length,R=72,cx=100,cy=100;
+function skShow(){const box=$('#skCard');if(!box)return;const tech=settings.skView==='tech',earV=settings.skView==='ear',L=skList().map(x=>({...x,v:x.f(),last:x.t()})),n=L.length,R=72,cx=100,cy=100;
   const pt=(i,r)=>[cx+Math.sin(i/n*2*Math.PI)*r,cy-Math.cos(i/n*2*Math.PI)*r];
   let g='';for(const f of[.25,.5,.75,1])g+=`<polygon points="${L.map((_,i)=>pt(i,R*f).map(v=>v.toFixed(1)).join(',')).join(' ')}" fill="none" stroke="currentColor" opacity=".15"/>`;
-  L.forEach((x,i)=>{const[a,b]=pt(i,R),[tx,ty]=pt(i,R+16);g+=`<line x1="${cx}" y1="${cy}" x2="${a.toFixed(1)}" y2="${b.toFixed(1)}" stroke="currentColor" opacity=".12"/><text x="${tx.toFixed(1)}" y="${(ty+3).toFixed(1)}" text-anchor="middle">${x.n}</text>`});
+  L.forEach((x,i)=>{const[a,b]=pt(i,R),[tx,ty]=pt(i,R+16);g+=`<line x1="${cx}" y1="${cy}" x2="${a.toFixed(1)}" y2="${b.toFixed(1)}" stroke="currentColor" opacity=".12"/><text x="${tx.toFixed(1)}" y="${(ty+3).toFixed(1)}" text-anchor="middle">${x.sn||x.n}</text>`});
   const poly=L.map((x,i)=>pt(i,R*(x.v||0)/100).map(v=>v.toFixed(1)).join(',')).join(' ');
   const done=L.filter(x=>x.v!=null),avg=done.length?Math.round(done.reduce((a,x)=>a+x.v,0)/done.length):0;
   const rec=[...L].sort((a,b)=>(a.v==null?-1:0)-(b.v==null?-1:0)||(a.v??0)-(b.v??0)||(a.last||0)-(b.last||0))[0];
   const days=rec.last?Math.floor((Date.now()-rec.last)/864e5):null;
-  box.innerHTML=`<div class="card-head"><h2>${tech?'소리·기술 지도':'기초 실력 지도'}</h2><span class="hint">${done.length}/${n}가지 해 봄${done.length?` · 평균 ${avg}점`:''}</span></div>
-    <div class="sk-view" role="tablist"><button role="tab" data-skv="base" class="${tech?'':'on'}" aria-selected="${!tech}">기초 실력</button><button role="tab" data-skv="tech" class="${tech?'on':''}" aria-selected="${tech}">소리·기술</button></div>
+  box.innerHTML=`<div class="card-head"><h2>${tech?'소리·기술 지도':earV?'듣기·받아쓰기 지도':'기초 실력 지도'}</h2><span class="hint">${done.length}/${n}가지 해 봄${done.length?` · 평균 ${avg}점`:''}</span></div>
+    <div class="sk-view" role="tablist"><button role="tab" data-skv="base" class="${tech||earV?'':'on'}" aria-selected="${!tech&&!earV}">기초 실력</button><button role="tab" data-skv="tech" class="${tech?'on':''}" aria-selected="${tech}">소리·기술</button><button role="tab" data-skv="ear" class="${earV?'on':''}" aria-selected="${earV}">듣기</button></div>
     <div class="sk-wrap"><svg class="sk-svg" viewBox="-22 0 244 200" role="img" aria-label="기초 실력 레이더">${g}<polygon points="${poly}" fill="rgba(0,122,255,.28)" stroke="#007AFF" stroke-width="2"/>${L.map((x,i)=>{const[a,b]=pt(i,R*(x.v||0)/100);return x.v!=null?`<circle cx="${a.toFixed(1)}" cy="${b.toFixed(1)}" r="3" fill="#007AFF"/>`:''}).join('')}</svg>
     <div class="sk-list">${L.map((x,i)=>`<button class="sk-row" data-sk="${i}"><span>${x.n}</span><i><b style="width:${x.v||0}%"></b></i><em>${x.v==null?'–':x.v}</em></button>`).join('')}</div></div>
     <div class="sk-rec"><span>오늘은 <b>${rec.n}</b> 어때요? ${rec.v==null?'아직 한 번도 안 해 봤어요.':rec===L.reduce((m,x)=>x.v!=null&&x.v<(m.v??101)?x:m,{})?`가장 낮은 칸(${rec.v}점)이에요.`:''}${days!=null&&days>=3?` ${days}일 전에 마지막으로 했어요.`:''}</span><button class="primary" id="skGo">하러 가기</button></div>`;
@@ -4988,6 +4996,7 @@ const VP_BADGES=[
   {id:'rd100',g:'♫',n:'리듬 받아쓰기 달인',d:'리듬 받아쓰기 중급 100점',ok:()=>((LS.get('rdict',{}).best)||{}).mid>=100},
   {id:'md100',g:'✎',n:'귀로 쓰는 악보',d:'선율 받아쓰기 5음 100점',ok:()=>((LS.get('mdict',{}).best)||{})['5']>=100},
   {id:'cp100',g:'Ⅳ',n:'흐름을 듣는 귀',d:'화음 진행 듣기 중급 100점',ok:()=>((LS.get('cprog',{}).best)||{}).mid>=100},
+  {id:'ear9',g:'👂',n:'열린 귀',d:'듣기·받아쓰기 지도 9칸 모두 해 보기',ok:()=>{try{return SK_EAR.every(x=>x.f()!=null)}catch(e){return false}}},
   {id:'gap90',g:'♩',n:'몸속 메트로놈',d:'속박자 지키기 평균 90점',ok:()=>LS.get('gap',{}).best>=90},
   {id:'shift90',g:'↗',n:'정확한 착지',d:'포지션 이동 보통 이상 90점',ok:()=>{const b=LS.get('shift',{best:{}}).best||{};return(b.mid||0)>=90||(b.hard||0)>=90}},
   {id:'dyn85',g:'f',n:'셈여림 장인',d:'셈여림 따라 하기 85점',ok:()=>LS.get('dyn',{}).best>=85},
