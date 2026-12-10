@@ -112,6 +112,7 @@ export function buildWorld(act, maps, art){
     4: [['building_tower_A_red', 'building_church_red', 'fence_stone_straight', 'flag_blue'], ['building_castle_blue', 'building_well_blue', 'crate_B_small'], ['building_destroyed', 'building_tower_A_red', 'rock_single_E', 'barrel'], ['building_church_red', 'building_home_A_blue', 'fence_stone_straight', 'flag_blue']],
     11: [['building_church_red', 'building_well_blue', 'fence_stone_straight', 'flag_blue'], ['building_home_A_blue', 'building_tower_A_red', 'crate_B_small', 'sack'], ['building_castle_blue', 'fence_stone_straight', 'flag_blue', 'barrel'], ['building_home_B_red', 'building_windmill_yellow', 'fence_wood_straight', 'crate_A_big']],
     12: [['building_destroyed', 'fence_stone_straight', 'flag_red', 'barrel'], ['building_castle_blue', 'building_destroyed', 'crate_B_small', 'sack'], ['building_tower_A_red', 'fence_stone_straight', 'flag_red', 'barrel'], ['building_destroyed', 'building_home_B_red', 'fence_wood_straight', 'crate_A_big']],
+    19: [['building_watermill_green', 'building_home_A_yellow', 'fence_wood_straight', 'barrel'], ['building_home_A_yellow', 'tent', 'crate_A_big', 'sack'], ['building_watermill_green', 'fence_wood_straight', 'sack']],
     18: [['windmill_yellow', 'building_home_A_yellow', 'flag_red', 'barrel'], ['building_tower_A_red', 'building_home_B_red', 'crate_A_big', 'sack'], ['building_church_red', 'windmill_yellow', 'fence_wood_straight', 'barrel'], ['building_home_A_yellow', 'building_tower_A_red', 'flag_red', 'crate_B_small']],
     17: [['windmill_yellow', 'building_home_A_red', 'flag_red', 'barrel'], ['building_tower_A_red', 'building_home_B_red', 'crate_A_big', 'sack'], ['building_church_red', 'windmill_yellow', 'fence_wood_straight', 'barrel'], ['building_home_A_red', 'building_tower_A_red', 'flag_red', 'crate_B_small']],
     16: [['building_watermill_green', 'building_home_A_blue', 'flag_blue', 'barrel'], ['building_tower_A_blue', 'building_home_B_red', 'crate_A_big', 'sack'], ['building_church_blue', 'building_watermill_green', 'fence_wood_straight', 'barrel'], ['building_home_A_blue', 'building_tower_A_blue', 'flag_blue', 'crate_B_small']],
@@ -216,6 +217,18 @@ export function buildWorld(act, maps, art){
       const pl = new THREE.PointLight(0xffc070, 6, 9, 1.4); pl.position.set(0, 2.2, 1); gg.add(pl);
       gg.position.set(spot.x, TOPY, spot.z); gg.rotation.y = -0.3; g.add(gg); W.gate = { sun, rays, glow }; }
   }
+  W.hang = null;
+  if(act === 19){ // 거꾸로 숲: 하늘에 거꾸로 떠 있는 거대한 나무 섬(뿌리는 위, 잎은 아래)과 매달린 빛나는 열매
+    const cx = (tiles.reduce((a, t) => a + t.x, 0) / tiles.length), cz = (tiles.reduce((a, t) => a + t.z, 0) / tiles.length); const gg = new THREE.Group();
+    const bark = new THREE.MeshStandardMaterial({ color: 0x6a4a32, roughness: 0.9, flatShading: true }); const leafs = [0x4a8a4a, 0x5aa05a, 0x3a7a4a].map(c => new THREE.MeshStandardMaterial({ color: c, roughness: 0.8, flatShading: true }));
+    const clod = new THREE.Mesh(new THREE.DodecahedronGeometry(2.4, 1), new THREE.MeshStandardMaterial({ color: 0x5a4030, roughness: 1, flatShading: true })); clod.scale.y = 0.45; clod.position.y = 3.2; gg.add(clod);
+    const grassTop = new THREE.Mesh(new THREE.CylinderGeometry(2.3, 2.3, 0.2, 12), new THREE.MeshStandardMaterial({ color: 0x7aa86a, flatShading: true })); grassTop.position.y = 4.15; gg.add(grassTop);
+    const trunk = new THREE.Mesh(new THREE.CylinderGeometry(0.5, 0.3, 3, 8), bark); trunk.position.y = 1.5; gg.add(trunk);
+    for(let i = 0; i < 9; i++){ const a = i / 9 * Math.PI * 2; const r = new THREE.Mesh(new THREE.ConeGeometry(0.16, 2.2, 5), bark); r.position.set(Math.cos(a) * 1.4, 4.4, Math.sin(a) * 1.4); r.rotation.set(Math.sin(a) * 0.9, 0, -Math.cos(a) * 0.9); gg.add(r); }
+    for(let i = 0; i < 12; i++){ const a = R() * 6.28, rr = R() * 1.6; const m = new THREE.Mesh(new THREE.IcosahedronGeometry(0.8 + R() * 0.6, 0), leafs[i % 3]); m.position.set(Math.cos(a) * rr, -0.2 - R() * 1.2, Math.sin(a) * rr); gg.add(m); }
+    const frs = []; for(let i = 0; i < 7; i++){ const a = i / 7 * Math.PI * 2; const f = new THREE.Mesh(new THREE.SphereGeometry(0.22, 10, 8), new THREE.MeshStandardMaterial({ color: 0xff8a3a, emissive: 0xff6a1a, emissiveIntensity: 0.9 })); f.position.set(Math.cos(a) * 1.6, -1.7 - (i % 3) * 0.3, Math.sin(a) * 1.6); gg.add(f); frs.push(f); }
+    const pl = new THREE.PointLight(0xffb060, 5, 10, 1.4); pl.position.y = -2; gg.add(pl);
+    gg.position.set(cx + 2, TOPY + 5.2, cz - 3.5); g.add(gg); W.hang = { g: gg, frs }; }
   W.rainbow = null;
   if(act === 18){ // 무지개 협곡: 협곡 위로 걸린 커다란 무지개 다리
     const cols = [0xff4a5a, 0xff9a40, 0xffd040, 0x4ad870, 0x3a9aff, 0x5a5aff, 0xb87aff]; const gg = new THREE.Group(); const cx = (tiles.reduce((a, t) => a + t.x, 0) / tiles.length), cz = (tiles.reduce((a, t) => a + t.z, 0) / tiles.length);
@@ -352,6 +365,7 @@ export function updateWorld(dt, sideW, botFrac = 0){
   for(const b of W.boats || []){ b.position.y = b.userData.y + Math.sin(W.t * 1.4 + b.userData.ph) * 0.04; b.rotation.z = Math.sin(W.t * 1.1 + b.userData.ph) * 0.06; }
   if(W.lh) W.lh.rotation.y = W.t * 0.6;
   if(W.mir){ W.mir.gl.emissiveIntensity = 0.35 + Math.sin(W.t * 1.5) * 0.15; W.mir.top.rotation.y = W.t; for(const s of W.mir.shards){ const u = s.userData; const a = u.a + W.t * 0.3; s.position.set(Math.cos(a) * u.r, u.y + Math.sin(W.t * 1.2 + u.a) * 0.15, Math.sin(a) * u.r); s.rotation.y = W.t * 2; } }
+  if(W.hang){ W.hang.g.rotation.y = W.t * 0.06; W.hang.g.position.y += Math.sin(W.t * 0.8) * 0.002; W.hang.frs.forEach((f, i) => { f.position.y = -1.7 - (i % 3) * 0.3 + Math.sin(W.t * 1.4 + i) * 0.08; }); }
   if(W.rainbow) W.rainbow.children.forEach((m, i) => { m.material.opacity = 0.45 + Math.sin(W.t * 1.2 + i * 0.5) * 0.12; });
   if(W.kite){ const k = W.kite.kite; k.position.x = Math.sin(W.t * 0.5) * 0.8; k.position.y = 5.5 + Math.sin(W.t * 0.8) * 0.4; k.rotation.z = Math.sin(W.t * 0.6) * 0.25; W.kite.tail.forEach((b, i) => { b.position.x = Math.sin(W.t * 2.4 + i * 0.7) * 0.12 * (i + 1); }); const p = W.kite.str.geometry.attributes.position; p.setXYZ(1, k.position.x, k.position.y - 0.8, 0); p.needsUpdate = true; }
   if(W.moon){ W.moon.moon.position.y = 4.2 + Math.sin(W.t * 0.6) * 0.15; W.moon.glow.material.opacity = 0.5 + Math.sin(W.t * 1.1) * 0.12; W.moon.path.material.opacity = 0.2 + Math.sin(W.t * 2) * 0.06; W.moon.stars.forEach((s, i) => { const a = s.userData.a + W.t * 0.3; s.position.set(Math.cos(a) * 2.2, 4.2 + Math.sin(W.t + i) * 0.4, Math.sin(a) * 2.2); s.rotation.y = W.t * 2; }); }
