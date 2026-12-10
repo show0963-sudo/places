@@ -613,6 +613,7 @@ body:not(.inst-piano) .fx-piano{display:none}body:not(.inst-fret) .fx-fret{displ
 .pr-line{margin-top:8px;padding:10px 12px;border-radius:14px;background:rgba(0,122,255,.12);display:flex;flex-wrap:wrap;align-items:center;gap:4px 10px}.pr-line b{flex:1;min-width:0}.pr-line span{font-variant-numeric:tabular-nums;font-weight:700}.pr-line .lf-bar{flex-basis:100%;margin-top:4px}
 .ptp{display:flex;flex-wrap:wrap;align-items:center;gap:6px;margin-top:10px}.ptp .hint{margin:0 4px 0 0}.ptp button{min-height:32px;padding:0 12px;border-radius:999px;border:1px solid var(--line);background:rgba(120,120,128,.14);color:inherit;font:inherit;font-size:13px;font-weight:700;cursor:pointer}.ptp button small{font-weight:500;opacity:.7;margin-left:2px}
 .item.ptp-ed{outline:2px solid var(--accent,#007AFF);outline-offset:-2px;border-radius:12px}
+.rpx{margin-top:2px}.rpx-t{font-weight:700}.rpx-t.up{color:#34C759}.rpx-t.dn{color:#FF9F0A}
 .im-bar{display:flex;height:12px;border-radius:6px;overflow:hidden;background:rgba(120,120,128,.15);margin-top:10px}.im-bar i{display:block;height:100%}.im-bar .ct{background:#34C759}.im-bar .sc{background:#0A84FF}.im-bar .out{background:#FF9500}
 .iv-ans button.ok{background:rgba(52,199,89,.22)!important}.iv-ans button.no{background:rgba(255,59,48,.2)!important}
 .rhy-play{margin:4px 0 10px;padding:14px;border:1px solid var(--line);border-radius:16px;background:var(--bg)}
@@ -5630,6 +5631,10 @@ function ptpEdit(id){const q=plans.find(x=>x.id===id);if(!q)return;if(PTP_EDIT==
   $$('#planDays input').forEach(c=>c.checked=q.days.includes(+c.value));$('#planAdd').textContent='고치기';$('#planText').focus();renderPlan()}
 function ptpEditEnd(re){PTP_EDIT=null;$('#planAdd').textContent='추가';$('#planText').value='';if(re)renderPlan()}
 window.__ptp={ptpSets,ptpAdd,ptpEdit};
+/* ---------- 레퍼토리 한 줄 더: 최근 30일 채점 연습 시간, 처음 5판과 최근 5판 평균 차이, 오래 쉰 곡 알림 */
+function rpxLine(o){const d=Math.floor((Date.now()-o.last)/864e5),bits=[];if(o.m30)bits.push(`30일 ${o.m30}분`);
+  if(o.trend!=null)bits.push(`<span class="rpx-t ${o.trend>=3?'up':o.trend<=-3?'dn':''}">처음보다 ${o.trend>0?'+':''}${o.trend}점</span>`);
+  if(o.stage[0]!=='완성'&&d>=14)bits.push(`<span class="rpx-t dn">${d}일째 쉬는 중</span>`);return bits.length?`<div class="meta rpx">${bits.join(' · ')}</div>`:''}
 function renderPlan(){
   try{renderAdh()}catch(e){console.warn('adh',e)}
   try{renderLife()}catch(e){console.warn('life',e)}
@@ -5666,10 +5671,11 @@ function renderPlan(){
       const nm=r.nm||Math.max(1,...tk.map(t=>t.em+1)),got=new Set();for(const t of tk)if(t.score>=80)for(let m=t.sm;m<=t.em;m++)got.add(m);const cov=Math.min(1,got.size/nm);
       const stage=bestFull>=90&&cov>=.9?['완성','ok']:best>=75||cov>=.5?['다듬는 중','accent']:['배우는 중',''];
       const by={};for(const t of tk.slice(-60)){const k=t.sm+'-'+t.em;if(!by[k]||t.score>by[k].score)by[k]=t}const weak=Object.values(by).filter(t=>t.score<90).sort((a,b)=>a.score-b.score)[0];
-      out.push({r,tk,best,cov,stage,weak,last:Math.max(r.last||0,...tk.map(t=>t.t))})}
+      const m30=Math.round(tk.filter(t=>t.t>=Date.now()-30*864e5).reduce((a,t)=>a+(+t.secs||0),0)/60);let trend=null;if(tk.length>=6){const S=[...tk].sort((a,b)=>a.t-b.t),a=S.slice(0,Math.min(5,S.length>>1)),z=S.slice(-Math.min(5,S.length>>1)),av=x=>x.reduce((q,t)=>q+t.score,0)/x.length;trend=Math.round(av(z)-av(a))}
+      out.push({r,tk,best,cov,stage,weak,m30,trend,last:Math.max(r.last||0,...tk.map(t=>t.t))})}
     out.sort((a,b)=>b.last-a.last);const done=out.filter(o=>o.stage[0]==='완성').length;if(done>LS.get('repDone',0)){LS.set('repDone',done);toast('완성곡이 생겼어요! 레퍼토리에 올렸어요',3000)}
     $('#progressList').innerHTML=out.length?`<div class="hint" style="margin-bottom:6px">레퍼토리 ${out.length}곡 · 완성 ${done}곡 · 80점 넘은 마디가 늘어날수록 막대가 차요</div>`+out.slice(0,12).map(o=>`<div class="item rp-item"><div class="grow"><div class="name">${esc(o.r.name)} <span class="pill ${o.stage[1]}">${o.stage[0]}</span></div>
-      <div class="goalbar rp-bar"><i style="width:${Math.round(o.cov*100)}%"></i></div><div class="meta">${o.tk.length}판 · 최고 ${o.best||'-'}점 · 마디 ${Math.round(o.cov*100)}%${o.weak?` · 다음: ${o.weak.sm+1}~${o.weak.em+1}마디(${o.weak.score}점)`:''}</div></div>${o.weak?`<button data-rpgo="${esc(o.r.id)}|${o.weak.sm}|${o.weak.em}">연습</button>`:''}</div>`).join(''):'<div class="hint">아직 기록이 없어요.</div>';
+      <div class="goalbar rp-bar"><i style="width:${Math.round(o.cov*100)}%"></i></div><div class="meta">${o.tk.length}판 · 최고 ${o.best||'-'}점 · 마디 ${Math.round(o.cov*100)}%${o.weak?` · 다음: ${o.weak.sm+1}~${o.weak.em+1}마디(${o.weak.score}점)`:''}</div>${rpxLine(o)}</div>${o.weak?`<button data-rpgo="${esc(o.r.id)}|${o.weak.sm}|${o.weak.em}">연습</button>`:''}</div>`).join(''):'<div class="hint">아직 기록이 없어요.</div>';
     $$('[data-rpgo]').forEach(b=>b.onclick=async()=>{const[id,sm,em]=b.dataset.rpgo.split('|');ensureAudio();if(!piece||piece.id!==id){const r=await DB.get('scores',id);if(!r){toast('악보함에서 지운 곡이에요');return}await openPiece(r)}
       switchTab('practice');$('#secStart').value=+sm+1;$('#secEnd').value=+em+1;onSectionChange()})});
   // 테이크
