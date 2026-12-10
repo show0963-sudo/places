@@ -540,6 +540,8 @@ body:not(.inst-piano) .fx-piano{display:none}body:not(.inst-fret) .fx-fret{displ
 .yr-leg{display:flex;gap:4px;align-items:center;font-size:11px;color:var(--txt-2,#8e8e93);justify-content:flex-end;margin-top:4px}.yr-leg i{width:10px;height:10px;border-radius:2px;display:inline-block}
 .yr-dow{display:grid;grid-template-columns:repeat(7,1fr);gap:6px;align-items:end;height:70px;margin-top:8px}.yr-dow div{display:flex;flex-direction:column;align-items:center;justify-content:flex-end;height:100%;font-size:11px;color:var(--txt-2,#8e8e93)}
 .yr-dow i{display:block;width:70%;border-radius:4px 4px 2px 2px;background:var(--accent,#007AFF);min-height:2px;margin-bottom:3px}.yr-dow div.top i{background:#34C759}
+.care-li{display:flex;align-items:center;gap:10px}.care-li .grow{min-width:0}.care-bar{height:6px;border-radius:3px;background:var(--line);overflow:hidden;margin:5px 0 3px}.care-bar i{display:block;height:100%;border-radius:3px;background:var(--good,#34C759)}
+.care-li.warn .care-bar i{background:var(--late,#FF9500)}.care-li.due .care-bar i{background:var(--bad,#FF3B30)}.care-li.due b.cst{color:var(--bad,#FF3B30)}.care-li.unset{flex-wrap:wrap}.care-li.unset .grow{flex:1 1 100%}.care-act{display:flex;gap:8px;margin-left:auto;align-items:center}.care-li input[type=date]{width:150px}
 .pm-target{text-align:center;margin:8px 0}.pm-target b{display:block;font-size:44px;line-height:1.1}.pm-target small{color:var(--txt-2,#8e8e93)}
 .pm-meter{position:relative;height:16px;border-radius:8px;background:var(--line);margin:8px 6px}.pm-zone{position:absolute;left:29.2%;width:41.6%;top:0;bottom:0;background:rgba(52,199,89,.28);border-radius:8px}
 .pm-meter i{position:absolute;top:-4px;width:6px;height:24px;margin-left:-3px;border-radius:3px;background:var(--miss,#8e8e93);left:50%;transition:left .08s}
@@ -785,6 +787,11 @@ body:not(.inst-piano) .fx-piano{display:none}body:not(.inst-fret) .fx-fret{displ
     </div>
     <div class="row"><select id="chLvl" aria-label="난이도"><option value="basic">장·단 2가지</option><option value="tri">세 음 화음 4가지</option><option value="sev">7화음까지 7가지</option></select><select id="chMode" aria-label="소리 방식"><option value="both">함께 → 펼쳐서</option><option value="block">함께만</option><option value="arp">펼쳐서만</option></select><button id="chBtn" class="primary">시작</button></div>
     <div class="tiles" id="chStats" style="margin-top:10px"></div>
+  </div>
+  <div class="card" style="margin-top:12px" id="careCard">
+    <div class="card-head"><h2>악기 관리</h2><span class="hint" id="careSum"></span></div>
+    <p class="hint" data-help="현·리드·헤드 같은 소모품은 연습 시간과 날짜로 닳아요. '오늘 했어요'를 누르면 그날부터 다시 세요. 기준은 흔히 권하는 대략적인 값이라 악기와 연주 습관에 따라 달라요.">마지막으로 바꾼 날부터 연습 시간과 날짜를 세서 알려 줘요.</p>
+    <div class="list" id="careList"></div>
   </div>
   <div class="card" style="margin-top:12px" id="pmCard">
     <h2>듣고 따라 연주</h2>
@@ -2543,6 +2550,21 @@ $('#rhyBtn').onclick=()=>{if(RHY.on){rhyStop();$('#rhyInfo').textContent='';retu
 $('#rhyPad').addEventListener('pointerdown',e=>{e.preventDefault();rhyTap()});
 document.addEventListener('keydown',e=>{if(!RHY.on||e.code!=='Space'||/INPUT|SELECT|TEXTAREA/.test(document.activeElement?.tagName||''))return;e.preventDefault();if(!e.repeat)rhyTap()});
 rhyShow();
+/* ---------- 악기 관리: 소모품마다 바꾼 날부터 연습 시간·날짜를 세서 알림. vp.care {악기:{항목:날짜}} ---------- */
+const CARE={str:[['strings','현 교체',120,180],['rehair','활털 갈기',200,365],['checkup','악기점 점검(브리지·사운드포스트)',0,365]],
+  fret:[['strings','줄 교체',40,90],['neck','넥·줄 높이 점검',0,365]],reed:[['reed','리드 바꾸기',20,30],['swab','패드·몸통 점검',0,365]],
+  flute:[['pads','패드 점검',0,365],['clean','키 청소·기름',0,180]],brass:[['oil','밸브 오일',10,14],['bath','몸통 물 세척',0,90]],
+  piano:[['tune','조율',0,180]],drum:[['heads','헤드 교체',100,180],['sticks','스틱 바꾸기',50,120]]};
+function careKind(){const k=settings.instrument,I=curInst();return I.drum?'drum':I.piano?'piano':I.fret?'fret':k==='flute'?'flute':k==='trumpet'?'brass':I.wind?'reed':'str'}
+function careHours(since){let s=0;for(const [k,v] of Object.entries(practiceLog))if(k>=since)s+=v;return s/3600}
+function careShow(){const box=$('#careList');if(!box)return;const kind=careKind(),all=LS.get('care',{}),mine=all[settings.instrument]||{},tk=todayKey();let due=0;
+  box.innerHTML=CARE[kind].map(([id,n,hLim,dLim])=>{const d=mine[id];if(!d)return`<div class="item care-li unset"><div class="grow"><div class="name">${n}</div><div class="meta">${hLim?`약 ${hLim}시간 또는 `:''}${dLim>=365?'1년':dLim>=30?Math.round(dLim/30)+'달':dLim+'일'}마다 · 마지막 날을 넣으면 세기 시작해요</div></div><div class="care-act"><input type="date" data-cd2="${id}" max="${tk}" aria-label="${n} 마지막 날"><button data-cnow="${id}">오늘 했어요</button></div></div>`;
+    const days=Math.floor((new Date(tk)-new Date(d))/864e5),hrs=careHours(d),fr=Math.max(hLim?hrs/hLim:0,days/dLim),cls=fr>=1?'due':fr>=.8?'warn':'';if(fr>=1)due++;
+    return`<div class="item care-li ${cls}"><div class="grow"><div class="name">${n} <b class="cst">${fr>=1?'바꿀 때예요':fr>=.8?'곧 바꿀 때':''}</b></div><div class="care-bar"><i style="width:${Math.min(100,fr*100).toFixed(0)}%"></i></div><div class="meta">${d.slice(5).replace('-','/')}부터 ${days}일${hLim?` · 연습 ${hrs<10?hrs.toFixed(1):Math.round(hrs)}/${hLim}시간`:''}</div></div><button data-cnow="${id}">오늘 했어요</button></div>`}).join('');
+  $('#careSum').textContent=due?`${due}개 바꿀 때예요`:curInst().name;
+  $$('[data-cnow]',box).forEach(b=>b.onclick=()=>{const a=LS.get('care',{});(a[settings.instrument]||(a[settings.instrument]={}))[b.dataset.cnow]=tk;LS.set('care',a);toast('기록했어요. 오늘부터 다시 세요');careShow()});
+  $$('[data-cd2]',box).forEach(i=>i.onchange=()=>{if(!i.value)return;const a=LS.get('care',{});(a[settings.instrument]||(a[settings.instrument]={}))[i.dataset.cd2]=i.value;LS.set('care',a);careShow()})}
+careShow();
 /* ---------- 화음 맞히기: 장·단·감·증·7화음, 10문제 ---------- */
 const CHD={maj:['장화음',[0,4,7]],min:['단화음',[0,3,7]],dim:['감화음',[0,3,6]],aug:['증화음',[0,4,8]],dom7:['속7화음',[0,4,7,10]],maj7:['장7화음',[0,4,7,11]],min7:['단7화음',[0,3,7,10]]};
 const CHL={basic:['maj','min'],tri:['maj','min','dim','aug'],sev:['maj','min','dim','aug','dom7','maj7','min7']},CHLN={basic:'장·단',tri:'세 음',sev:'7화음'};
@@ -3398,7 +3420,7 @@ function pieceInst(r){if(r.sample)return r.sample;if(r.inst)return r.inst;if(r.n
   if(r.exercise){for(const k in INST)if(r.name.startsWith(INST[k].name+' '))return k;return'violin'}return null}
 function applyInstrument(){const I=curInst();if(typeof analyser!=='undefined'&&analyser&&analyser.fftSize!==(I.fft||2048)){analyser.fftSize=I.fft||2048;anBuf=new Float32Array(analyser.fftSize)}$('#instSel').value=settings.instrument;document.title=I.name+' 연습실';document.body.classList.toggle('inst-drum',!!I.drum);document.body.classList.toggle('inst-piano',!!I.piano);document.body.classList.toggle('inst-fret',!!I.fret);document.body.classList.toggle('inst-wind',!!I.wind);if(I.piano)midiInit();exLabels();renderStrings()}
 function exLabels(){const DR=curInst().drum;$$('[data-ex]').forEach(b=>{if(!b.dataset.l0)b.dataset.l0=b.textContent;b.textContent=DR?DRUM_EX[b.dataset.ex][0]:curInst().piano?PIANO_EX[b.dataset.ex][0]:b.dataset.l0});const k=$('#exKey');if(k)k.disabled=!!DR}
-$('#instSel').onchange=async e=>{if(P.playing||WT.on)stopTake(true);settings.instrument=e.target.value;saveSettings();applyInstrument();
+$('#instSel').onchange=async e=>{if(P.playing||WT.on)stopTake(true);settings.instrument=e.target.value;saveSettings();applyInstrument();try{careShow()}catch(_){}
   const all=await DB.all('scores');const name=SAMPLE_NAME();let smp=all.find(r=>r.sample===settings.instrument||r.name===name);
   if(!smp){smp=await addPiece(name,sampleXML(),'xml',{sample:settings.instrument});toast(`${curInst().name}로 바꿨어요, 악보함에 ${curInst().name}용 샘플을 넣었어요`)}
   else if(smp.sample&&smp.data!==sampleXML()){smp.data=sampleXML();await DB.put('scores',smp)}
