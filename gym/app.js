@@ -131,7 +131,10 @@ function buildPlan(type, date=today()){
 }
 function lastSets(k){ for(let i=S.logs.length-1;i>=0;i--){ const it=S.logs[i].items.find(x => x.k===k && x.sets.some(s => s.done)); if(it) return it.sets.filter(s => s.done); } return null; }
 function suggestKg(e){ const ls=lastSets(e.k); if(!ls || !e.w) return ''; const r=rx(e), kg=Math.max(...ls.map(s => +s.kg||0)); if(!kg) return '';
+  if(isDeload(e.k)){ const st=kg>=20?2.5:1; return Math.max(st, +(Math.round(kg*.9/st)*st).toFixed(1)); }
   const hit=ls.length>=r.sets && ls.every(s => (+s.reps||0) >= r.target); return hit ? +(kg + (kg>=20?2.5:1)).toFixed(1) : kg; }
+/* 가볍게 하는 주(디로드): gym.deload {k: 끝나는 날} */
+const isDeload = k => { const d=LS.get('deload',{})[k]; return !!d && d>=today(); };
 const bw = () => +settings.weight || 65;
 function setVolume(e, s){ if(!s.done || e.u!=='reps') return 0; const kg=e.w?(+s.kg||0):bw()*.6; return kg*(+s.reps||0); }
 function sessionStats(sess){ let vol=0, kcal=0;
@@ -170,7 +173,7 @@ function renderToday(){
       <div class="spread"><h2>${type?'오늘의 운동':'가벼운 스트레칭'} ${tip(`목표 "${G().n}", 수준 "${lvl().n}", 기구 "${tierName()}", 운동 시간 ${settings.minutes}분에 맞춰 골랐어요. 같은 주에는 같은 동작이 나오고, 지난번 기록을 보고 무게를 조금씩 올려 드려요.`)}</h2><span class="tag acc">${plan.min}분</span></div>
       ${loadTodayLine()}
       ${done.length?`<p class="small" style="margin:0 0 10px;color:var(--ok)">${ico('check')} 오늘 ${done.length}번 운동했어요. 더 해도 좋아요.</p>`:''}
-      <ol class="plan">${plan.items.map((x,j) => { const e=EXK[x.k], r=rx(e), kg=suggestKg(e); return `<li><span class="pn">${j+1}</span><div class="grow"><b>${esc(e.n)}</b><small>${D.GROUPS[e.g]} · ${r.sets>1?`${r.sets}세트 × `:''}${r.lo?`${r.lo}~`:''}${r.target}${r.unit}${kg?` · ${kg}kg 추천`:''}${x.fin?' · 마무리':''}</small></div>
+      <ol class="plan">${plan.items.map((x,j) => { const e=EXK[x.k], r=rx(e), kg=suggestKg(e); return `<li><span class="pn">${j+1}</span><div class="grow"><b>${esc(e.n)}</b><small>${D.GROUPS[e.g]} · ${r.sets>1?`${r.sets}세트 × `:''}${r.lo?`${r.lo}~`:''}${r.target}${r.unit}${kg?` · ${kg}kg 추천${isDeload(x.k)?' (가볍게)':''}`:''}${x.fin?' · 마무리':''}</small></div>
         <button class="btn sm ghost" data-swap="${x.i}" data-k="${x.k}" data-slot="${x.slot}" data-tip="같은 부위의 다른 동작으로 바꿔요." aria-label="${esc(e.n)} 다른 동작으로 바꾸기">${ico('swap')}</button><button class="btn sm ghost" data-move="${x.k}" aria-label="${esc(e.n)} 동작 보기">${ico('moves')}</button></li>`; }).join('')}${tsp.map(k => { const sp=SPK[k]; return `<li><span class="pn sp">${spIco(k)}</span><div class="grow"><b>${esc(sp.n)} 연습</b><small>${esc(sp.drills[0].n)} · 카메라 자세 분석</small></div><button class="btn sm ghost" data-qsp="${k}" aria-label="${esc(sp.n)} 보기">${ico('cam')}</button></li>`; }).join('')}</ol>
       <div class="row" style="margin-top:14px">${type||tsp.length?`<button class="btn primary" id="goBtn" data-tip="시범을 보며 카메라로 따라 하면 횟수를 세고, 세트가 끝나면 쉬는 시간 뒤 다음 세트로 저절로 넘어가요. 끝나면 기록도 저절로 저장돼요.">${ico('play')}오늘 운동하기</button>`:''}<button class="btn ${type||tsp.length?'':'primary'}" id="startBtn" data-tip="카메라 없이 세트마다 직접 체크하며 해요.">${ico('check')}직접 체크하며 하기</button>${type?`<button class="btn" id="warmBtn" data-tip="오늘 운동에 맞춘 3분 준비 운동을 따라 해요. 끝나면 바로 오늘 운동으로 이어져요.">${ico('flame')}준비 운동 3분</button>`:''}<button class="btn" data-go="plan">${ico('plan')}일정 바꾸기</button>${!type?`<button class="btn ghost" id="forceBtn" data-tip="쉬는 날이지만 운동하고 싶을 때 눌러요. 이번 주 순서의 다음 운동을 보여 줘요.">그래도 운동하기</button>`:''}</div>
     </div>
@@ -626,6 +629,34 @@ function mountGoal(s, k){ const g=moveGrowth(k); if(!g) return; const box=$('.gr
     $('#glEdit',box) && ($('#glEdit',box).onclick = () => { delete S.goals[k]; draw(); });
     $('#glDel',box) && ($('#glDel',box).onclick = () => { delete S.goals[k]; LS.set('goals', S.goals); toast('목표를 지웠어요'); draw(); }); };
   goalCheck(k); draw(); }
+/* ---------- 정체기 살피기: 무게 동작의 날별 추정 1RM, 최근 3주가 그전 최고를 못 넘으면 제자리 ---------- */
+function plateauScan(){ const t=today(), out=[];
+  D.EX.filter(e => e.w).forEach(e => { const by={};
+    S.logs.forEach(l => l.items.forEach(it => { if(it.k!==e.k) return; it.sets.forEach(s => { if(s.done===false) return; const kg=+s.kg||0, r=+s.reps||0; if(kg>0&&r>0) by[l.date]=Math.max(by[l.date]||0, e1rm(kg, r)); }); }));
+    const L=Object.keys(by).sort().map(d => ({d, v:by[d]})); if(L.length<4) return;
+    const last=L[L.length-1].d; if(addDays(last, 28)<t) return;
+    const cut=addDays(last, -21), rec=L.filter(p => p.d>cut), old=L.filter(p => p.d<=cut); if(rec.length<3||!old.length) return;
+    const ob=Math.max(...old.map(p => p.v)), rb=Math.max(...rec.map(p => p.v)), bp=L.reduce((m,p) => p.v>m.v?p:m, L[0]);
+    const weeks=Math.max(3, Math.floor((parseYmd(last)-parseYmd(bp.d))/(7*864e5)));
+    out.push({k:e.k, e, flat:rb<=ob*1.005, up:rb>ob*1.005, best:Math.round(bp.v), bd:bp.d, weeks, n:rec.length, rb});
+  });
+  // 돌파 확인: 제자리였던 동작이 다시 신기록을 내면 기록
+  const F=LS.get('plat',{}); let br=LS.get('platBreak',0), ch=false;
+  out.forEach(x => { if(x.flat && !F[x.k]){ F[x.k]=x.bd; ch=true; } else if(!x.flat && F[x.k] && x.bd>F[x.k]){ delete F[x.k]; br++; ch=true; toast(`${x.e.n} 정체기를 넘었어요! 🎉`); } });
+  if(ch){ LS.set('plat', F); LS.set('platBreak', br); }
+  return out; }
+function plateauCardHtml(){ const L=plateauScan(); if(!L.length) return '';
+  const flat=L.filter(x => x.flat).sort((a,b) => b.weeks-a.weeks).slice(0,3), up=L.filter(x => x.up), dl=LS.get('deload',{});
+  const alt=e => D.EX.filter(o => o.k!==e.k && o.p===e.p && o.t<=settings.tier).sort((x,y) => (y.w-x.w)||((y.g===e.g)-(x.g===e.g))).slice(0,2);
+  const row=x => { const on=isDeload(x.k), ds=dl[x.k]?parseYmd(dl[x.k]):null, al=alt(x.e);
+    return `<div class="pl-row"><div class="spread"><b>${esc(x.e.n)}</b><span class="pl-tag">${x.weeks}주째 제자리</span></div>
+      <small class="muted">추정 최고 ${x.best}kg · ${fmtDay(x.bd)} · 최근 3주 ${x.n}번 모두 그 아래</small>
+      <div class="row pl-act">${on?`<span class="chip on">가볍게 하는 주 · ${ds.getMonth()+1}/${ds.getDate()}까지</span><button class="btn sm ghost" data-dlx="${x.k}">그만하기</button>`
+        :`<button class="btn sm" data-dl="${x.k}" data-tip="일주일 동안 추천 무게를 10% 낮춰요. 몸이 회복되면 다시 오르기 쉬워요.">가볍게 1주</button>`}
+        ${al.map(o => `<button class="chip" data-move="${o.k}">${esc(o.n)}</button>`).join('')}</div></div>`; };
+  return `<div class="card pl-card"><h2>정체기 살피기 ${tip('무게 동작마다 날별 추정 1회 최대 무게를 보고, 최근 3주(3번 이상) 동안 그전 최고를 못 넘으면 제자리로 봐요. 이럴 땐 일주일 가볍게 하거나, 비슷한 다른 동작으로 자극을 바꾸거나, 횟수 범위를 바꿔 보면 좋아요.')}</h2>
+    ${flat.length?flat.map(row).join(''):`<p class="small" style="margin:0">제자리인 동작이 없어요. 👍</p>`}
+    ${up.length?`<p class="small muted" style="margin:10px 0 0">꾸준히 오르는 중: ${up.slice(0,4).map(x => esc(x.e.n)).join(', ')}${up.length>4?` 외 ${up.length-4}개`:''}</p>`:''}</div>`; }
 function goalsCardHtml(){ const ks=Object.keys(S.goals).filter(k => EXK[k]); if(!ks.length) return ''; ks.forEach(goalCheck);
   const rows=ks.map(k => { const G=S.goals[k], g=moveGrowth(k), best=g?g.best:0, base=Math.min(G.v0, best), pc=Math.max(0, Math.min(100, Math.round((best-base)/Math.max(.1, G.v-base)*100))), eta=goalEta(k, g);
     const sub=G.done||eta&&eta.done?'이뤘어요 🎉':eta&&eta.date?`약 ${parseYmd(eta.date).getMonth()+1}/${parseYmd(eta.date).getDate()}쯤`:eta&&eta.flat?'제자리 — 한 번 더!':'기록을 더 쌓아요';
@@ -1070,6 +1101,7 @@ const gHour=f => S.logs.some(l => l.start && f(new Date(l.start).getHours()));
 const GYM_BADGES=[
   {id:'mob10', g:'풀', n:'유연한 하루', d:'몸 풀기 코스 10번', ok:() => Object.values(LS.get('mob',{})).reduce((a,b) => a+b,0)>=10, p:() => [Object.values(LS.get('mob',{})).reduce((a,b) => a+b,0), 10]},
   {id:'lvmid', g:'중', n:'중급 근력', d:'근력 수준에서 중급 하나 이상', ok:() => Object.keys(LV_STD).some(k => { const x=lvFor(k); return x&&!x.none&&x.i>=2; })},
+  {id:'plat1', g:'↗', n:'정체기 돌파', d:'제자리였던 동작에서 다시 신기록', ok:() => LS.get('platBreak',0)>=1},
   {id:'goal1', g:'🎯', n:'목표 달성', d:'동작 목표 하나 이루기', ok:() => Object.values(S.goals||{}).some(G => G.done)},
   {id:'first', g:'1', n:'첫 운동', d:'운동을 한 번 마쳐요', ok:() => S.logs.length>0},
   {id:'d10', g:'10', n:'열흘 운동', d:'운동한 날 10일', ok:() => gDays()>=10, p:() => [gDays(), 10]},
@@ -1109,6 +1141,7 @@ function renderRecord(){
     ${loadCardHtml()}
     ${goalsCardHtml()}
     ${levelCardHtml()}
+    ${plateauCardHtml()}
     ${weekSetsCardHtml()}
     ${streakCardHtml()}
     ${formCardHtml()}
@@ -1130,6 +1163,9 @@ function renderRecord(){
   const gw=$('.gy-wrap',v); if(gw) gw.scrollLeft=gw.scrollWidth;
   $$('.gl-card [data-move]',v).forEach(b => b.onclick = () => openMove(b.dataset.move));
   $$('.ws-card [data-move]',v).forEach(b => b.onclick = () => openMove(b.dataset.move));
+  $$('.pl-card [data-move]',v).forEach(b => b.onclick = () => openMove(b.dataset.move));
+  $$('[data-dl]',v).forEach(b => b.onclick = () => { const d=LS.get('deload',{}); d[b.dataset.dl]=addDays(today(), 6); LS.set('deload', d); toast('일주일 동안 추천 무게를 10% 낮출게요'); renderRecord(); });
+  $$('[data-dlx]',v).forEach(b => b.onclick = () => { const d=LS.get('deload',{}); delete d[b.dataset.dlx]; LS.set('deload', d); renderRecord(); });
 }
 const boardKey = k => k==='days' ? `month:${today().slice(0,7)}:days` : `week:${isoWeek(today())}:${k}`;
 const boardUnit = {vol:'kg', min:'분', form:'회', days:'일'};
