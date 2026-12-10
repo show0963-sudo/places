@@ -599,6 +599,7 @@ h3{font-size:17px;margin:30px 4px 12px}
       {g:'string-echo', t:'셋잇단 반딧불의 음표 세 발 2번 다 피하기', m:st('stringecho.v1', 'tripDodge'), n:2},
       {g:'ink-garden', t:'새 종이로 체력이 가득한 얼룩 40번 때리기', m:st('inkgarden.v2', 'freshHits'), n:40},
       {g:'metronome', t:'따끔 판정 켜고 곡 1번 완주하기', m:st('metrorun.v1', 'stingPasses'), n:1},
+      {g:'workshop', t:'바이스 집게로 적 3번 묶기', m:st('workshop.v1', 'viseHolds'), n:3},
       {g:'string-echo', t:'서스테인 페달 1번 밟기', m:st('stringecho.v1', 'pedals'), n:1},
       {g:'one-stroke', t:'정리했던 방의 최고 기록 1번 줄이기', m:st('onestroke.v1', 'pbCuts'), n:1},
       {g:'metronome', t:'기울어진 무대를 켜고 곡 1개 완주하기', m:st('metrorun.v1', 'tiltPasses'), n:1},
@@ -912,6 +913,8 @@ h3{font-size:17px;margin:30px 4px 12px}
       {g:'string-echo', t:'셋잇단 반딧불 6마리 쓰러뜨리기', m:st('stringecho.v1', 'trips'), n:6},
       {g:'ink-garden', t:'새 종이로 한 방에 얼룩 40마리 지우기', m:st('inkgarden.v2', 'freshKills'), n:40},
       {g:'metronome', t:'따끔 판정 켜고 곡 2번 완주하기', m:st('metrorun.v1', 'stingPasses'), n:2},
+      {g:'workshop', t:'바이스 집게로 묶인 적 12번 때리기', m:st('workshop.v1', 'viseHits'), n:12},
+      {g:'one-stroke', t:'별 셋 연속 5번 1회 채우기', m:st('onestroke.v1', 's3Sets'), n:1},
       {g:'string-echo', t:'페달 메아리 활질로 적 25번 때리기', m:st('stringecho.v1', 'susHits'), n:25},
       {g:'one-stroke', t:'방 최고 기록 5번 줄이기', m:st('onestroke.v1', 'pbCuts'), n:5},
       {g:'metronome', t:'기울어진 무대를 켜고 곡 4개 완주하기', m:st('metrorun.v1', 'tiltPasses'), n:4},
@@ -1085,6 +1088,8 @@ h3{font-size:17px;margin:30px 4px 12px}
   (function(){
     const box = document.getElementById('news'); if(!box) return;
     const NEWS = [
+      {id:425, g:'one-stroke', ic:'⭐', t:'새 기록: 별 셋 연속', d:'방을 별 셋으로 이어서 정리하면 연속 횟수가 쌓여요. 5번 이을 때마다 힌트 +1, 별 둘이 나오면 처음부터예요.'},
+      {id:424, g:'workshop', ic:'🗜️', t:'26번째 부적: 바이스 집게', d:'때린 적을 25% 확률로 꽉 물어 한 턴 묶어요. 묶인 적은 30% 더 아프게 맞아요. 붙잡고 몰아치는 장인에게 딱이에요.'},
       {id:423, g:'metronome', ic:'🌵', t:'새 도전 옵션: 따끔 판정', d:'완벽이 아니면 따끔해요. 좋아요는 체력 -2, 보통은 -5. 완벽만 노리는 손이라면 동전 +20%를 챙겨 가세요.'},
       {id:422, g:'ink-garden', ic:'📄', t:'새 보조: 새 종이', d:'아직 한 대도 안 맞은 얼룩에게 피해 +20%(레벨마다 +7%). 첫 획 한 번에 지우면 조각이 반짝 피어나요. 체력이 가득한 얼룩 머리 위에 작은 종이가 떠 있어요.'},
       {id:421, g:'string-echo', ic:'✨', t:'새 적: 셋잇단 반딧불', d:'크게 반짝인 뒤 음표 세 발을 부채꼴로 쏴요. 물러서거나 뛰어 피하고, 반짝일 때 E현 화살로 먼저 떨어뜨려요'},
