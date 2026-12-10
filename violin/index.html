@@ -563,6 +563,7 @@ body:not(.inst-piano) .fx-piano{display:none}body:not(.inst-fret) .fx-fret{displ
 .sh-bars{display:flex;gap:4px;align-items:stretch;height:110px;margin:8px 0}.sh-bars>div{flex:1;display:flex;flex-direction:column;align-items:center;font-size:10px;color:var(--muted,#8e8e93)}.sh-bars .bx{flex:1;width:100%;position:relative;border-radius:6px;background:var(--line)}.sh-bars .bx i{position:absolute;left:18%;right:18%;border-radius:3px}.sh-bars .bx:after{content:"";position:absolute;left:0;right:0;top:50%;border-top:1px dashed rgba(127,127,127,.5)}
 .dyn-svg{display:block;width:100%;max-width:440px;height:auto;margin:4px auto;color:var(--txt,#1c1c1e)}
 .nr-svg{display:block;width:100%;max-width:420px;height:auto;margin:6px auto 4px;color:var(--txt,#1c1c1e)}
+.tm-q{text-align:center;font-size:30px;font-weight:800;font-style:italic;margin:14px 0 12px;letter-spacing:.3px}.tm-ans{display:grid;grid-template-columns:1fr 1fr;gap:8px}.tm-ans button{min-height:54px;padding:6px 10px;font-weight:600;font-size:14px;line-height:1.25;border-radius:14px}.tm-ans button.ok{background:rgba(52,199,89,.25)!important}.tm-ans button.no{background:rgba(255,59,48,.22)!important}
 .nr-ans{display:grid;grid-template-columns:repeat(7,1fr);gap:6px;margin-top:6px}.nr-ans button{min-height:52px;padding:4px 0;font-weight:700;display:flex;flex-direction:column;align-items:center;justify-content:center;line-height:1.1}
 .nr-ans button small{font-size:11px;font-weight:500;opacity:.7}.nr-ans button.ok{background:rgba(52,199,89,.22)!important}.nr-ans button.no{background:rgba(255,59,48,.2)!important}
 .rhy-pad{width:100%;min-height:96px;font-size:17px;font-weight:700;border-radius:16px;touch-action:manipulation;transition:background .15s,transform .06s;user-select:none;-webkit-user-select:none}
@@ -858,6 +859,18 @@ body:not(.inst-piano) .fx-piano{display:none}body:not(.inst-fret) .fx-fret{displ
     </div>
     <div class="row"><select id="ksLvl" aria-label="범위"><option value="3">장조 · ♯♭ 3개까지</option><option value="7">장조 · ♯♭ 7개까지</option><option value="mn">장조·단조 섞어서</option></select><button id="ksBtn" class="primary">시작</button></div>
     <div class="tiles" id="ksStats" style="margin-top:10px"></div>
+  </div>
+  <div class="card" style="margin-top:12px" id="tmCard">
+    <h2>악보 용어 맞히기</h2>
+    <p class="hint" data-help="악보에 적힌 이탈리아어 빠르기·셈여림·나타냄말과 주법 용어의 뜻을 4개 중에서 골라요. 1분 동안 몇 개 맞히는지 세요. 틀린 용어는 더 자주 나오고, 끝나면 틀린 용어를 뜻과 함께 정리해 줘요. 현악기를 고르면 활·현 주법 용어도 나와요.">악보의 빠르기·셈여림·주법 용어 뜻을 골라요. 1분 타임어택이에요.</p>
+    <div class="ear-play" id="tmPlay" hidden>
+      <div class="ear-q"><span id="tmT">60초</span><span id="tmCat" class="hint"></span><b id="tmSc">0개</b></div>
+      <div class="tm-q" id="tmQ">-</div>
+      <div class="tm-ans" id="tmAns"></div>
+    </div>
+    <div class="row"><select id="tmLvl" aria-label="범위"><option value="basic">기초 · 자주 보는 말</option><option value="all">전체</option></select><button id="tmBtn" class="primary">시작</button><span id="tmInfo" class="hint"></span></div>
+    <div id="tmRes"></div>
+    <div class="tiles" id="tmStats" style="margin-top:10px"></div>
   </div>
   <div class="card" style="margin-top:12px" id="svCard">
     <h2>초견 연주</h2>
@@ -3020,6 +3033,44 @@ $('#dynBtn').onclick=async()=>{if(DYN.on){dynStop();return}if(curInst().drum){to
 window.__dyn=DYN;
 dynShow();
 
+/* ---------- 악보 용어 맞히기: 빠르기·셈여림·나타냄말·주법(1분, 보기 4개) ---------- */
+// [용어, 뜻, 갈래, 기초?, 현악기만?]
+const TERMS=[
+ ['Largo','아주 느리고 폭넓게','빠르기',1],['Adagio','느리게','빠르기',1],['Andante','걷는 빠르기로','빠르기',1],['Moderato','보통 빠르기로','빠르기',1],['Allegro','빠르게','빠르기',1],['Presto','매우 빠르게','빠르기',1],
+ ['Lento','느리게(무겁게)','빠르기',0],['Larghetto','조금 느리게','빠르기',0],['Andantino','안단테보다 조금 빠르게','빠르기',0],['Allegretto','조금 빠르게','빠르기',1],['Vivace','생기 있고 빠르게','빠르기',0],['Prestissimo','가장 빠르게','빠르기',0],['Grave','장중하고 아주 느리게','빠르기',0],
+ ['accelerando','점점 빠르게','빠르기 바꿈',1],['ritardando','점점 느리게','빠르기 바꿈',1],['rallentando','점점 느리게(넓게)','빠르기 바꿈',0],['a tempo','원래 빠르기로','빠르기 바꿈',1],['Tempo I','처음 빠르기로','빠르기 바꿈',0],['rubato','빠르기를 자유롭게 밀고 당기며','빠르기 바꿈',0],['meno mosso','조금 덜 빠르게','빠르기 바꿈',0],['più mosso','조금 더 빠르게','빠르기 바꿈',0],['fermata','그 음을 충분히 늘여서','빠르기 바꿈',1],
+ ['pianissimo (pp)','아주 여리게','셈여림',1],['piano (p)','여리게','셈여림',1],['mezzo piano (mp)','조금 여리게','셈여림',1],['mezzo forte (mf)','조금 세게','셈여림',1],['forte (f)','세게','셈여림',1],['fortissimo (ff)','아주 세게','셈여림',1],
+ ['crescendo','점점 세게','셈여림',1],['diminuendo','점점 여리게','셈여림',1],['sforzando (sfz)','그 음만 갑자기 세게','셈여림',0],['fortepiano (fp)','세게 바로 여리게','셈여림',0],['subito piano','갑자기 여리게','셈여림',0],['morendo','사라지듯 점점 여리고 느리게','셈여림',0],
+ ['dolce','부드럽게','나타냄말',1],['cantabile','노래하듯이','나타냄말',1],['espressivo','표정을 담아','나타냄말',1],['legato','음을 끊지 않고 이어서','나타냄말',1],['staccato','음을 짧게 끊어서','나타냄말',1],['tenuto','음 길이를 꽉 채워서','나타냄말',0],['marcato','한 음 한 음 힘주어','나타냄말',0],['agitato','격하게, 흥분해서','나타냄말',0],['grazioso','우아하게','나타냄말',0],['maestoso','장엄하게','나타냄말',0],['scherzando','익살스럽게','나타냄말',0],['sostenuto','음을 충분히 끌며','나타냄말',0],['con brio','생기 있게','나타냄말',0],['tranquillo','조용하고 평온하게','나타냄말',0],['leggiero','가볍게','나타냄말',0],['simile','앞과 같은 방법으로','나타냄말',1],
+ ['D.C. (da capo)','처음으로 돌아가서','도돌이',1],['D.S. (dal segno)','𝄋 표시로 돌아가서','도돌이',0],['Fine','끝','도돌이',1],['coda','끝맺는 부분(𝄌)으로','도돌이',0],
+ ['arco','활로 켜기(피치카토 다음에)','현 주법',1,1],['pizzicato','손가락으로 줄 뜯기','현 주법',1,1],['sul tasto','지판 위쪽에서 부드럽게','현 주법',0,1],['sul ponticello','브리지 가까이서 쇳소리 나게','현 주법',0,1],['col legno','활대 나무로','현 주법',0,1],['détaché','활을 바꿔 한 음씩 고르게','현 주법',1,1],['spiccato','활을 줄에서 튕겨 짧게','현 주법',0,1],['martelé','활을 눌렀다 떼며 망치처럼','현 주법',0,1],['tremolo','활을 아주 빠르게 떨며','현 주법',0,1],['con sordino','약음기를 끼우고','현 주법',0,1],['senza sordino','약음기를 빼고','현 주법',0,1],['divisi','파트를 나눠서','현 주법',0,1],['sul G','G현에서만','현 주법',0,1],['flautando','활을 가볍게 빨리, 피리 같은 소리로','현 주법',0,1]];
+const TM={on:false,t0:0,sc:0,miss:0,cur:null,lock:false,raf:0,wrong:{},sw:{},seen:[]};
+function tmPool(){const str=!!curInst().str&&!(curInst().piano||curInst().wind||curInst().drum||curInst().fret),all=$('#tmLvl').value==='all';return TERMS.filter(t=>(all||t[3])&&(!t[4]||str))}
+function tmPick(){const P=tmPool(),w=Object.entries(TM.wrong).filter(([,v])=>v>0).map(([k])=>P.find(t=>t[0]===k)).filter(Boolean);let t,k=0;
+  do{t=w.length&&Math.random()<.35?w[Math.floor(Math.random()*w.length)]:P[Math.floor(Math.random()*P.length)];k++}while((TM.seen.slice(-6).includes(t[0]))&&k<30);TM.seen.push(t[0]);
+  const same=P.filter(x=>x!==t&&x[2]===t[2]&&x[1]!==t[1]),other=P.filter(x=>x!==t&&x[2]!==t[2]&&x[1]!==t[1]),sh=a=>a.map(x=>[Math.random(),x]).sort((a,b)=>a[0]-b[0]).map(x=>x[1]);
+  const opts=[t,...sh(same).slice(0,2),...sh(other)].filter((x,i,a)=>a.findIndex(y=>y[1]===x[1])===i).slice(0,4);TM.cur={t,opts:sh(opts)};TM.lock=false;
+  $('#tmQ').textContent=t[0];$('#tmCat').textContent=t[2];$('#tmAns').innerHTML=TM.cur.opts.map((o,i)=>`<button data-tm="${i}">${o[1]}</button>`).join('')}
+function tmAnswer(i){if(!TM.on||TM.lock||!TM.cur)return;TM.lock=true;const o=TM.cur.opts[i],t=TM.cur.t,ok=o===t,b=$(`#tmAns [data-tm="${i}"]`);
+  if(ok){TM.sc++;TM.wrong[t[0]]=Math.max(0,(TM.wrong[t[0]]||0)-1);if(!(TM.sw[t[0]]>0))TM.sw[t[0]]=-1;b.classList.add('ok');$('#tmSc').textContent=TM.sc+'개';setTimeout(()=>{if(TM.on)tmPick()},260)}
+  else{TM.miss++;TM.wrong[t[0]]=(TM.wrong[t[0]]||0)+1;TM.sw[t[0]]=1;TM.t0-=2000;b.classList.add('no');const k=TM.cur.opts.indexOf(t);$(`#tmAns [data-tm="${k}"]`).classList.add('ok');setTimeout(()=>{if(TM.on)tmPick()},1000)}}
+function tmLoop(){if(!TM.on)return;TM.raf=requestAnimationFrame(tmLoop);const left=Math.max(0,60-(performance.now()-TM.t0)/1000);$('#tmT').textContent=Math.ceil(left)+'초';if(left<=0)tmEnd()}
+function tmEnd(){TM.on=false;cancelAnimationFrame(TM.raf);$('#tmPlay').hidden=true;$('#tmBtn').textContent='다시 하기';const lv=$('#tmLvl').value,sc=TM.sc;
+  const h=LS.get('term',{best:{},hist:[],days:{},wrong:{}}),tk=todayKey(new Date()),first=!h.days[tk],better=sc>(h.best[lv]||0);
+  const wr=Object.entries(TM.sw).filter(([,v])=>v>0).map(([k])=>k);h.wrong=h.wrong||{};Object.entries(TM.sw).forEach(([k,v])=>{h.wrong[k]=Math.max(0,(h.wrong[k]||0)+v);if(!h.wrong[k])delete h.wrong[k]});
+  if(sc>0){h.days[tk]=1;if(better)h.best[lv]=sc;h.hist=[{t:Date.now(),sc,miss:TM.miss,lv},...h.hist].slice(0,20)}LS.set('term',h);
+  const pts=first&&sc>0?nookAddPoints(3):0;$('#tmInfo').textContent=`${sc}개 맞힘 · 틀림 ${TM.miss}${better&&sc>0&&h.hist.length>1?' · 새 기록!':''}${pts?' · 누크 포인트 +3':''}`;
+  $('#tmRes').innerHTML=wr.length?`<div class="hint" style="margin-top:8px">다시 볼 용어</div><div class="list">${wr.map(k=>{const t=TERMS.find(x=>x[0]===k);return t?`<div class="item"><div class="grow"><div class="name"><i>${t[0]}</i></div><div class="meta">${t[1]} · ${t[2]}</div></div></div>`:''}).join('')}</div>`:'';tmShow();vpBadges()}
+function tmStop(){TM.on=false;cancelAnimationFrame(TM.raf);$('#tmPlay').hidden=true;$('#tmBtn').textContent='시작'}
+function tmShow(){const h=LS.get('term',{best:{},hist:[]});if(!h.hist.length){$('#tmStats').innerHTML='';return}const l=h.hist[0],LV={basic:'기초',all:'전체'},nw=Object.keys(h.wrong||{}).length;
+  $('#tmStats').innerHTML=`<div class="tile"><b>${l.sc}개</b><span>지난 결과 · ${LV[l.lv]||''}</span></div><div class="tile"><b>${Object.entries(h.best).map(([k,v])=>`${LV[k]} ${v}`).join(' · ')||'-'}</b><span>내 최고</span></div><div class="tile"><b>${nw}개</b><span>아직 헷갈리는 용어</span></div>`}
+$('#tmAns').addEventListener('click',ev=>{const b=ev.target.closest('[data-tm]');if(b)tmAnswer(+b.dataset.tm)});
+document.addEventListener('keydown',ev=>{if(!TM.on||ev.target.closest('input,select,textarea'))return;const k=+ev.key;if(k>=1&&k<=4){ev.preventDefault();tmAnswer(k-1)}});
+$('#tmBtn').onclick=()=>{if(TM.on){tmStop();return}const h=LS.get('term',{wrong:{}});Object.assign(TM,{on:true,sc:0,miss:0,t0:performance.now(),wrong:{...(h.wrong||{})},sw:{},seen:[]});
+  $('#tmSc').textContent='0개';$('#tmInfo').textContent='';$('#tmRes').innerHTML='';$('#tmPlay').hidden=false;$('#tmBtn').textContent='■ 그만하기';tmPick();tmLoop()};
+window.__tm=TM;
+tmShow();
+
 /* ---------- 지판 위치 맞히기: 음 이름 → 짚는 자리(1분 타임어택, 악기 없이) ---------- */
 const FB={on:false,m:0,t0:0,left:60,sc:0,miss:0,raf:0,show:null,wrong:{}};
 function fbOk(){const I=curInst();return !(I.drum||I.piano||I.wind)}
@@ -3232,6 +3283,7 @@ const VP_BADGES=[
   {id:'scl90',g:'♯',n:'고른 음계',d:'음계 음정 점검 90점',ok:()=>Object.values(LS.get('scl',{best:{}}).best||{}).some(v=>v>=90)},
   {id:'echo90',g:'♫',n:'귀로 외우기',d:'선율 듣고 따라 하기 보통 이상 90점',ok:()=>{const b=LS.get('echo',{best:{}}).best||{};return(b.mid||0)>=90||(b.hard||0)>=90}},
   {id:'fb25',g:'▦',n:'지판 지도',d:'지판 위치 맞히기 1분에 25개',ok:()=>Object.values(LS.get('fb',{best:{}}).best||{}).some(v=>v>=25)},
+  {id:'term25',g:'𝆑',n:'악보 용어 박사',d:'악보 용어 맞히기 전체 범위 1분에 25개',ok:()=>(LS.get('term',{best:{}}).best||{}).all>=25},
   {id:'sv90',g:'♩',n:'초견 연주가',d:'초견 연주 보통 이상 90점',ok:()=>{const b=LS.get('sv',{best:{}}).best||{};return(b.mid||0)>=90||(b.hard||0)>=90}},
   {id:'ks100',g:'♯',n:'조표 척척',d:'조표 맞히기 장조·단조 100점',ok:()=>(LS.get('ks',{best:{}}).best||{}).mn>=100},
   {id:'rhy90',g:'♪',n:'리듬 감각',d:'리듬 따라 치기 평균 90점',ok:()=>LS.get('rhy',{}).best>=90},
