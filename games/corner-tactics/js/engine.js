@@ -69,7 +69,7 @@ export const ACT = {
   34: { name: '반딧불 늪', grass: 0x3e5e48, grass2: 0x30503e, sky: [0x0e1a20, 0x4a6a5a], fog: 0x2a3a34, key: 0xd8e8c8, fill: 0x8ac87a, table: 0x101810, edge: 0x3a4a34, outer: 0x3a5040, tree: 0x3a5a3a, quick: 0x6a6a4a, rockT: 0x7a8a7a,
        decor: ['rock_single_E', 'rock_single_A', 'barrel'], treeK: 0,
        tuft: [0x4a6a42, 0x5a7a4e, 0x3e5a38], bloom: [0xd8ff6a, 0xfff0a0, 0x9aff8a], mote: { col: 0xd8ff6a, rise: 0.06, drift: 0.18, n: 130, size: 0.12, blink: true }, hemi: [0xa8c8b8, 0x101a14, 0.8], rimC: 0xc8ff8a, exp: 0.86, marsh: true },
-  44: { name: '꽃잎 열기구 하늘길', grass: 0xe8b8c8, grass2: 0xd8a0b4, sky: [0x7aa8e8, 0xffd8e8], fog: 0xf0d0e0, key: 0xfff0f4, fill: 0xb8c8ff, table: 0x3a2a34, edge: 0x8a5a6a, outer: 0xb88898, tree: 0xc87a9a, quick: 0xb89a9a, rockT: 0xd8c0c8,
+  44: { name: '꽃잎 열기구 하늘길', grass: 0xeec0cc, grass2: 0xc8909e, sky: [0x7aa8e8, 0xffd8e8], fog: 0xf0d0e0, key: 0xfff0f4, fill: 0xb8c8ff, table: 0x3a2a34, edge: 0x8a5a6a, outer: 0xb88898, tree: 0xc87a9a, quick: 0xb89a9a, rockT: 0xd8c0c8,
        decor: ['barrel', 'sack', 'barrel'], treeK: 0.1,
        tuft: [0xf0c0d0, 0xe8a8bc, 0xffffff], bloom: [0xff8ab8, 0xffd040, 0xffffff], mote: { col: 0xffb8d0, rise: -0.03, drift: 0.18, n: 160, size: 0.11 }, hemi: [0xfff0f8, 0x6a4a5a, 1.05], rimC: 0xffd8e8, exp: 1.0, balloonsky: true },
   43: { name: '노을 진 거인 놀이터', grass: 0xd8b07a, grass2: 0xc89a68, sky: [0x5a3a6a, 0xffa860], fog: 0xe8a878, key: 0xffd8a8, fill: 0xa88ad8, table: 0x2a1a1a, edge: 0x7a4a3a, outer: 0x8a5a44, tree: 0x6a7a3a, quick: 0x9a7a5a, rockT: 0xa88a7a,
@@ -464,6 +464,7 @@ export function buildBoard(battle, actNo = 1, seed = 3){ hubs.clear(); spinCogs 
     else if(t.t === 'forest' && A.whale){ cloudBush(g, x, y + TOP, z, rand); }
     else if(t.t === 'forest' && A.castle){ castlePillar(g, x, y + TOP, z, rand); }
     else if(t.t === 'forest' && (A.rail || A.glacier)){ snowPine(g, x, y + TOP, z, rand); }
+    else if(t.t === 'forest' && A.balloonsky){ blossomTree(g, x, y + TOP, z, rand); }
     else if(t.t === 'forest' && A.circus){ circusProps(g, x, y + TOP, z, rand); }
     else if(t.t === 'forest' && A.paper){ paperScreen(g, x, y + TOP, z, rand); }
     else if(t.t === 'forest') B.add(rand() < 0.5 ? 'trees_A_medium' : 'trees_B_medium', x, y + TOP * 0.2, z, rand() * 6, S * 0.85, A.tree || A.grass);
@@ -474,6 +475,7 @@ export function buildBoard(battle, actNo = 1, seed = 3){ hubs.clear(); spinCogs 
     if(t.hub) gearHub(g, t, x, y, z);
     if(t.t === 'rock' && A.clock && !t.hub) clockPillar(g, x, y, z, rand);
     if(t.t === 'rock' && A.circus) circusDrum(g, x, y + TOP, z, rand);
+    else if(t.t === 'rock' && A.balloonsky){ cloudBush(g, x, y + TOP, z, rand); cloudBush(g, x + 0.2, y + TOP + 0.35, z - 0.1, rand); }
     else if(t.t === 'rock' && A.library && !t.vent && !t.crystal && !t.light && !t.throne && !t.mirror) bookshelf(g, x, y + TOP, z, rand);
     else if(t.t === 'rock' && !t.vent && !t.crystal && !t.light && !t.throne && !t.hub && !A.clock) B.add(rand() < 0.5 && !A.dreamsea && !A.prism ? 'mountain_C_grass' : 'mountain_B', x, y, z, rand() * 6, S * 0.75, A.rockT || A.grass);
     if(t.t === 'shallow' && rand() < 0.3) B.add('waterlily_A', x, -0.08, z, rand() * 6, S);
@@ -500,9 +502,10 @@ export function buildBoard(battle, actNo = 1, seed = 3){ hubs.clear(); spinCogs 
     if(d > 1.5){
       if(k < A.treeK && A.paper) mapleTree(g, x, -0.35 + TOP, z, rand);
       else if(k < A.treeK && A.circus) circusProps(g, x, -0.35 + TOP, z, rand);
+      else if(k < A.treeK && A.balloonsky) blossomTree(g, x, -0.35 + TOP, z, rand);
       else if(k < A.treeK && (A.rail || A.glacier)) snowPine(g, x, -0.35 + TOP, z, rand);
       else if(k < A.treeK) B.add(rand() < 0.5 ? 'trees_A_large' : 'trees_B_large', x, -0.35, z, rand() * 6, S * 1.0, A.tree || A.outer);
-      else if(k < A.treeK + 0.1) B.add(actNo === 2 || A.dreamsea || A.clock || A.prism || A.forge || A.paper || A.rail || A.castle || A.cave || A.fest || A.glassdune || A.glacier || A.observatory || A.dreamisle || A.lakecastle || A.marsh || A.coral || A.desertrail || A.upfall || A.circus ? ['mountain_B', 'rock_single_A', 'hill_single_A', 'rock_single_E'][Math.floor(rand() * 4)] : ['mountain_A_grass_trees', 'mountain_C_grass', 'hills_A_trees'][Math.floor(rand() * 3)], x, -0.35, z, rand() * 6, S * 0.9, A.outer);
+      else if(k < A.treeK + 0.1) B.add(actNo === 2 || A.dreamsea || A.clock || A.prism || A.forge || A.paper || A.rail || A.castle || A.cave || A.fest || A.glassdune || A.glacier || A.observatory || A.dreamisle || A.lakecastle || A.marsh || A.coral || A.desertrail || A.upfall || A.circus || A.balloonsky ? ['mountain_B', 'rock_single_A', 'hill_single_A', 'rock_single_E'][Math.floor(rand() * 4)] : ['mountain_A_grass_trees', 'mountain_C_grass', 'hills_A_trees'][Math.floor(rand() * 3)], x, -0.35, z, rand() * 6, S * 0.9, A.outer);
       else if(k < A.treeK + 0.15) B.add(A.decor[Math.floor(rand() * A.decor.length)], x, -0.35, z, Math.floor(rand() * 6) * Math.PI / 3, S * 1.0);
     }
   }
@@ -1437,6 +1440,12 @@ function upCliff(g, minX, maxX, minZ){ const o = new THREE.Group(); o.position.s
   const pool = new THREE.Mesh(new THREE.CircleGeometry(3.4, 24), new THREE.MeshStandardMaterial({ color: 0x6ac0e8, roughness: 0.05, metalness: 0.3, transparent: true, opacity: 0.7 })); pool.rotation.x = -Math.PI / 2; pool.position.set(0, 0.3, 1.8); o.add(pool);
   [0xff8a8a, 0xffc87a, 0xfff08a, 0x8ae08a, 0x8ac8ff, 0xb89aff].forEach((c, i) => { const a = new THREE.Mesh(new THREE.TorusGeometry(5.2 - i * 0.22, 0.11, 4, 40, Math.PI), new THREE.MeshBasicMaterial({ color: c, transparent: true, opacity: 0.32, depthWrite: false, toneMapped: false })); a.position.set(0, 2.2, 2.6); o.add(a); });
   o.userData = { streaks }; }
+// 꽃잎 열기구 하늘길: 숲 칸 = 분홍 꽃나무(갈색 줄기 + 꽃 뭉치 + 흰 꽃송이)
+function blossomTree(g, x, y, z, rand){ const p = new THREE.Group(); p.position.set(x, y, z); p.rotation.y = rand() * 6.28; g.add(p);
+  const tr = new THREE.Mesh(new THREE.CylinderGeometry(0.07, 0.12, 0.9, 6), new THREE.MeshStandardMaterial({ color: 0x6a4a3a, roughness: 0.9 })); tr.position.y = 0.45; p.add(tr);
+  const cols = [0xffa8c8, 0xff8ab8, 0xffc8dc]; for(let i = 0; i < 5; i++){ const a = i / 5 * 6.28 + rand(), r = 0.18 + rand() * 0.18; const b = new THREE.Mesh(new THREE.IcosahedronGeometry(0.3 + rand() * 0.12, 1), new THREE.MeshStandardMaterial({ color: cols[i % 3], roughness: 0.7, flatShading: true })); b.position.set(Math.cos(a) * r, 0.95 + rand() * 0.3, Math.sin(a) * r); p.add(b); }
+  const top = new THREE.Mesh(new THREE.IcosahedronGeometry(0.34, 1), new THREE.MeshStandardMaterial({ color: 0xffb8d0, roughness: 0.7, flatShading: true })); top.position.y = 1.3; p.add(top);
+  for(let i = 0; i < 6; i++){ const f = new THREE.Mesh(new THREE.SphereGeometry(0.05, 5, 4), new THREE.MeshStandardMaterial({ color: 0xffffff, emissive: 0xffe0f0, emissiveIntensity: 0.4 })); const a = rand() * 6.28; f.position.set(Math.cos(a) * 0.42, 0.9 + rand() * 0.5, Math.sin(a) * 0.42); p.add(f); } }
 // 꽃잎 열기구 하늘길: 줄무늬 열기구(바구니·모래주머니), 땅에 그림자와 다음 칸 화살표. 판 뒤 멀리 떠가는 열기구 함대
 const balG = new THREE.Group(); let balObjs = []; let fleetO = null;
 const BAL_COL = [[0xff8ab8, 0xfff4f8], [0xffd040, 0xff7a4a], [0x8ad8ff, 0xffffff], [0xb88aff, 0xffd8f0]];
