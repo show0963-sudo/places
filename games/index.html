@@ -667,6 +667,8 @@ h3{font-size:17px;margin:30px 4px 12px}
       {g:'string-echo', t:'소스테누토 표지 2번 켜기', m:st('stringecho.v1', 'sosts'), n:2},
       {g:'ink-garden', t:'발자취 얼룩 먹물 3번 따돌리기', m:st('inkgarden.v2', 'traceDodge'), n:3},
       {g:'metronome', t:'조율 음표 2번 완벽으로 울리기', m:st('metrorun.v1', 'tunerNotes'), n:2},
+      {g:'workshop', t:'휴대용 발전기 번개로 적 3번 맞히기', m:st('workshop.v1', 'genHits'), n:3},
+      {g:'one-stroke', t:'힌트 썼던 방 1개를 혼자 다시 정리하기', m:st('onestroke.v1', 'relearns'), n:1},
       {g:'string-echo', t:'높은음자리표 자석 2번 밟기', m:st('stringecho.v1', 'clefs'), n:2},
       {g:'one-stroke', t:'예전 방 다시 정리해 별 1번 올리기', m:st('onestroke.v1', 'starUps'), n:1},
       {g:'metronome', t:'깨지는 콤보 켜고 곡 1번 완주하기', m:st('metrorun.v1', 'brittlePasses'), n:1},
@@ -911,6 +913,8 @@ h3{font-size:17px;margin:30px 4px 12px}
       {g:'string-echo', t:'소스테누토 덤 점프 15번 하기', m:st('stringecho.v1', 'sosJumps'), n:15},
       {g:'ink-garden', t:'발자취 얼룩 12마리 지우기', m:st('inkgarden.v2', 'tracers'), n:12},
       {g:'metronome', t:'조율 음표로 8,000점 모으기', m:st('metrorun.v1', 'tunerPts'), n:8000},
+      {g:'workshop', t:'휴대용 발전기 3번 돌리기', m:st('workshop.v1', 'gens'), n:3},
+      {g:'one-stroke', t:'힌트 썼던 방 3개를 혼자 다시 정리하기', m:st('onestroke.v1', 'relearns'), n:3},
       {g:'one-stroke', t:'먼지 다시 쌓인 방 6개 털기', m:st('onestroke.v1', 'dustRooms'), n:6},
       {g:'workshop', t:'어지러운 용수철 인형 4개 쓰러뜨리기', m:st('workshop.v1', 'springDizzyK'), n:4},
       {g:'starshard', t:'불에 타는 피해로 적 20마리 쓰러뜨리기', m:st('starshard.save.v1', 'burnKills'), n:20},
@@ -1236,6 +1240,8 @@ h3{font-size:17px;margin:30px 4px 12px}
   (function(){
     const box = document.getElementById('news'); if(!box) return;
     const NEWS = [
+      {id:503, g:'one-stroke', ic:'🎓', t:'새 기록: 이제 혼자서도', d:'힌트를 쓰고 정리했던 방을 나중에 힌트 없이 다시 정리하면 방마다 한 번씩 쌓여요. 3방마다 힌트 +1이에요.'},
+      {id:502, g:'workshop', ic:'⚡', t:'새 방 사건: 휴대용 발전기', d:'2층부터 나오는 휴대용 발전기를 돌리면 가장 가까운 적에게 번개가 치고, 3칸 안 다음 적으로 튀며 최대 5마리를 이어 맞혀요.'},
       {id:501, g:'metronome', ic:'🎚️', t:'새 음표: 조율 음표', d:'초록 소리굽쇠 음표를 완벽으로 울리면 바로 앞 16번 판정이 박자에 가까울수록 큰 점수(최대 약 1,400점)를 받아요.'},
       {id:500, g:'ink-garden', ic:'👣', t:'새 적: 발자취 얼룩', d:'발자취 얼룩이 2초 동안 내가 지나간 자리에 보라 점선 동그라미를 남기고, 조금 뒤 그 자리마다 먹물을 터뜨려요. 왔던 길로 되돌아가지 말고 계속 움직여요.'},
       {id:499, g:'string-echo', ic:'🪽', t:'새 장치: 소스테누토 표지', d:'청록 Sos. 표지에 닿으면 10초 동안 공중에서 한 번 더 뛸 수 있어요(두 번 뛰기가 있으면 세 번). 높은 발판과 넓은 구덩이 앞에서 써 보세요.'},
