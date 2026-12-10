@@ -2749,6 +2749,13 @@ async function lifeShare(){ if(!window.NookShare) return toast('잠시 뒤 다�
     rowsTitle:'기록', rows:[d.vol>0?['들어 올린 무게', num(Math.round(d.vol))+'kg', lifeKg(d.vol)]:null, d.reps?['반복', num(d.reps)+'회', '']:null].filter(Boolean), barsTitle:'달마다 운동한 날', bars:ms});
     if(r==='saved') toast('이미지를 저장했어요'); }catch(e){ toast(e.message); } }
 window.lifeShare=lifeShare; window.lifeData=lifeData;
+/* 기록 탭 빠른 이동: 카드가 많아서 맨 위에 카드 제목 칩을 늘어놓고 누르면 그 카드로 스크롤(제목은 h2의 글자만, 물음표·단추 제외) */
+function recNav(v){ const cards=[...v.querySelectorAll(':scope > .card, :scope > .grid2 .card, :scope > div > .card')].filter(c => c.querySelector('h2')); const seen=new Set(), L=[];
+  cards.forEach((c,i) => { const h=c.querySelector('h2'); const t=[...h.childNodes].filter(n => n.nodeType===3).map(n => n.textContent).join('').trim(); if(!t||seen.has(t)) return; seen.add(t); c.id=c.id||'rc-'+i; L.push([c.id,t]); });
+  if(L.length<6) return; const nav=document.createElement('div'); nav.className='rc-nav'; nav.setAttribute('aria-label','기록 카드 바로 가기');
+  nav.innerHTML=L.map(([id,t]) => `<button class="chip" data-rcgo="${id}">${esc(t)}</button>`).join('');
+  const hello=v.querySelector('.hello'); hello?hello.after(nav):v.prepend(nav);
+  nav.querySelectorAll('[data-rcgo]').forEach(b => b.onclick = () => { const c=document.getElementById(b.dataset.rcgo); if(!c) return; const y=c.getBoundingClientRect().top+scrollY-(nav.offsetHeight+(parseFloat(getComputedStyle(nav).top)||0))-12; b.scrollIntoView({inline:'center',block:'nearest'}); scrollTo({top:y,behavior:'smooth'}); c.classList.add('rc-flash'); setTimeout(() => c.classList.remove('rc-flash'),1200); }); }
 function renderRecord(){
   try{ gymBadges(); }catch(e){}
   const v=$('#v-record'), st=weekStats(), weeks=[7,6,5,4,3,2,1,0].map(i => { const d=addDays(weekStart(today()), -7*i); return {d, ...weekStats(d)}; }), mx=Math.max(1, ...weeks.map(w => w.vol));
@@ -2789,6 +2796,7 @@ function renderRecord(){
       <div id="rkBody" style="margin-top:12px"><p class="sub">불러오는 중이에요</p></div>
       <label class="chip ${settings.autoRank?'on':''}" id="autoRk" style="margin-top:12px" data-tip="로그인했을 때 운동을 마치면 이번 주 합계를 자동으로 올려요."><span>운동 마치면 자동으로 올리기</span></label></div>
   </div></div>`;
+  try{ recNav(v); }catch(e){}
   $$('[data-day]',v).forEach(b => b.onclick = () => dayDetail(b.dataset.day));
   $$('#rkSeg button',v).forEach(b => b.onclick = () => { S.rankBoard=b.dataset.r; renderRecord(); });
   $('#autoRk',v).onclick = () => { settings.autoRank=!settings.autoRank; saveSettings(); renderRecord(); };
