@@ -98,6 +98,8 @@ const ACH = [
   {id:'mirror1', name:'거울 속 박자', desc:'거울 악보를 켜고 곡을 완주해요'},
   {id:'mirrorS', name:'뒤집힌 손끝', desc:'거울 악보를 켜고 S 등급'},
   {id:'accent30', name:'힘 있게', desc:'강세 음표를 누적 30번 완벽으로 눌러요'},
+  {id:'snail20', name:'느긋하게, 정확하게', desc:'달팽이 음표를 누적 20번 완벽으로 눌러요'},
+  {id:'snail6', name:'달팽이 조련사', desc:'한 곡에서 달팽이 음표 6개를 완벽으로 눌러요'},
   {id:'shield10', name:'든든한 방패', desc:'방패 음표의 방패로 놓침을 누적 10번 막아요'},
   {id:'shieldBig', name:'콤보 지킴이', desc:'50콤보 넘게 이어 가다 방패로 놓침을 막아요'},
   {id:'accent10', name:'또렷한 첫 박', desc:'한 곡에서 강세 음표 10개를 완벽으로 눌러요'},
@@ -436,6 +438,8 @@ function gimmicks(T, b0, energy, d){
   for(const n of inBar){ if(n.len || n.flip || n.ghost || n.mate || n.chain || n.gold || n.heart) continue; const h = Math.sin(n.t * 53.1 + b0 * 7.9) * 24634.6345; if(h - Math.floor(h) < (d === 1 ? .035 : .028)) n.heart = true; }
   if(fe.stage >= 2) for(const n of inBar){ if(n.len || n.flip || n.ghost || n.mate || n.chain || n.gold || n.heart || n.comet || n.echoOf || Math.abs(n.beat % 4) > .01) continue; const h = Math.abs(Math.sin(n.beat * 61.37 + 4.4) * 43758.5453) % 1; if(h < (d === 1 ? .3 : .38)) n.accent = true; } // 강세 음표: 마디 첫 박 일부에 > 표시, 완벽으로 누르면 +200
   // 방패 음표: 좋아요 이상으로 누르면 방패가 생겨 다음 한 번 놓쳐도 콤보와 체력을 지켜 줘요(난수 안 씀)
+  // 달팽이 음표: 멀리서는 느릿느릿 오다가 판정선 앞에서 확 빨라져요(혜성의 반대). 눈에 속지 말고 박자대로
+  if(fe.stage >= 3) for(const n of inBar){ if(n.len || n.flip || n.ghost || n.mate || n.chain || n.gold || n.heart || n.comet || n.echoOf || n.echoSrc || n.roll || T.notes.some(o => o !== n && o.lane === n.lane && o.t < n.t && n.t - o.t < 1.15)) continue; const h = Math.abs(Math.sin(n.t * 29.17 + b0 * 4.3) * 21911.7) % 1; if(h < (d === 1 ? .2 : .3)) n.snail = true; }
   if(fe.stage >= 3) for(const n of inBar){ if(n.len || n.flip || n.ghost || n.mate || n.chain || n.gold || n.heart || n.comet || n.echoOf || n.echoSrc || n.accent || n.roll) continue; const h = Math.abs(Math.sin(n.t * 47.77 + b0 * 3.3) * 27183.1) % 1; if(h < (d === 1 ? .025 : .035)) n.shield = true; }
 }
 const SONG_SECS = [['A', 1, 8], ['B', 2, 8], ['A', 2, 8], ['C', 3, 8], ['E', 1, 4]];
@@ -644,6 +648,7 @@ function hit(n, k, dt){
     if(!gb.miss && gb.p >= gb.n && !gb.done){ gb.done = true; const bonus = 2000; pts += bonus; save.stats.goldBars = (save.stats.goldBars || 0) + 1; if(save.stats.goldBars >= 10) grant('goldBar10'); pops.push({s:`황금 마디 완벽! +${bonus.toLocaleString()}`, t:1.1, max:1.1, big:true}); ripples.push({t:.7, max:.7, big:true}); sfx('fever'); } }
   if(n.heart && k !== 'o' && !n.healed){ n.healed = true; const was = life; life = Math.min(100, life + 18); heartC++; save.stats.hearts = (save.stats.hearts || 0) + 1; if(save.stats.hearts >= 25) grant('heart25'); if(was < 30){ save.stats.heartSaves = (save.stats.heartSaves || 0) + 1; grant('heartSave'); }
     pops.push({s:was < 100 ? `체력 +${Math.round(life - was)}` : '하트!', t:.7, max:.7}); fx.push({ring:true, x, y:(n.lane === 0 ? laneY(1) - 70 : y - 40), t:.4, max:.4, c:'#FF6B8A'}); for(let i = 0; i < 9; i++){ const a = -Math.PI * (.15 + Math.random() * .7), v = 120 + Math.random() * 150; fx.push({x, y:y - 46, vx:Math.cos(a) * v, vy:Math.sin(a) * v, t:.75, max:.75, c:i % 2 ? '#FF6B8A' : '#FFD0DA', r:3}); } }
+  if(n.snail && k === 'p'){ save.stats.snailP = (save.stats.snailP || 0) + 1; if(save.stats.snailP >= 20) grant('snail20'); T.snailN = (T.snailN || 0) + 1; if(T.snailN >= 6) grant('snail6'); pops.push({s:'달팽이 명중!', t:.6, max:.6}); }
   if(n.comet && k === 'p'){ save.stats.cometP = (save.stats.cometP || 0) + 1; if(save.stats.cometP >= 20) grant('comet20'); pops.push({s:'혜성 명중!', t:.6, max:.6}); for(let i = 0; i < 10; i++){ const a = Math.random() * TAU; fx.push({x, y, vx:Math.cos(a) * 200, vy:Math.sin(a) * 200, t:.5, max:.5, c:i % 2 ? '#82C8FF' : '#FFFFFF', r:2.5}); } }
   if(n.ghost && k === 'p'){ save.stats.ghostP = (save.stats.ghostP || 0) + 1; if(save.stats.ghostP >= 50) grant('ghost50'); for(let i = 0; i < 6; i++){ const a = Math.random() * TAU; fx.push({x, y, vx:Math.cos(a) * 160, vy:Math.sin(a) * 160, t:.6, max:.6, c:'#9DB0FF', r:3}); } }
   for(let i = 0; i < (k === 'p' ? 14 : 8); i++){ const a = Math.random() * TAU, s = 80 + Math.random() * 220; fx.push({x, y, vx:Math.cos(a) * s, vy:Math.sin(a) * s - 60, t:.5, max:.5, c:n.lane ? '#FF9F1C' : cur.stage.acc, r:2 + Math.random() * 3}); }
@@ -1067,6 +1072,7 @@ const DIM_R = .36;
 const BOB_A = 26, BOB_W = 4.2; // 출렁 음표: 최대 26px, 판정선 앞 10%부터는 제자리
 function bobY(n, now, ahead){ const f = (n.t - now) / ahead, k = Math.max(0, Math.min(1, (f - .1) / .3)); return Math.sin(now * BOB_W + n.t * 2.7) * BOB_A * k; }
 const STROBE_P = .6, STROBE_ON = .4, STROBE_SAFE = .14;
+const SNAIL_K = .5, SNAIL_V = .42; // 달팽이 음표: 판정 .5초 전까지는 0.42배 느리게
 const COMET_K = .55, COMET_V = 2.4, BLIND_SAFE = .14, BLIND_N = 5;
 // 울렁 흐름: 판정선에서 0이고 늘 앞으로만 가지만, 거리마다 빨라졌다 느려졌다 해요(기울기 0.42~1.58)
 const WAVE_A = .18, WAVE_W = 3.2;
@@ -1084,7 +1090,7 @@ function gapTick(){
 function sofTick(now){ if(!T || !T.sofs || state !== 'play') return; // 변속 구간을 놓침 없이 지나면 기록
   for(const z of T.sofs){ if(!z.told && z.t0 - now < 2.2){ z.told = true; if(!save.stats.sofSeen){ save.stats.sofSeen = 1; pops.push({s:'🐢🐇 띠는 변속 구간이에요 · 흐름만 바뀌고 박자는 그대로예요', t:2.4, max:2.4}); } }
     if(!z.done && now > z.t1 + .25){ z.done = true; const ns = T.notes.filter(n => n.t >= z.t0 - .01 && n.t < z.t1); if(ns.length && ns.every(n => n.j && n.j !== 'm')){ save.stats.sofZones = (save.stats.sofZones || 0) + 1; if(save.stats.sofZones >= 15) grant('sof15'); pops.push({s:z.k < 1 ? '느린 흐름 통과!' : '빠른 흐름 통과!', t:.7, max:.7}); } } } }
-function cometDt(n, dt){ return n.comet && dt > COMET_K ? COMET_K + (dt - COMET_K) * COMET_V : dt; }
+function cometDt(n, dt){ if(n.snail) return dt > SNAIL_K ? SNAIL_K + (dt - SNAIL_K) * SNAIL_V : dt; return n.comet && dt > COMET_K ? COMET_K + (dt - COMET_K) * COMET_V : dt; }
 function drawCometTail(x, y, n, now, sp){ // 빠를수록 긴 꼬리
   const dt = n.t - now, v = dt > COMET_K ? COMET_V : 1, len = 40 + (v - 1) * 90;
   ctx.save(); const g = ctx.createLinearGradient(x, 0, x + len, 0); g.addColorStop(0, 'rgba(130,200,255,.8)'); g.addColorStop(1, 'rgba(130,200,255,0)');
@@ -1156,6 +1162,7 @@ function drawNotes(now, sp, stage){
       const gl = ctx.createRadialGradient(x, cy, 2, x, cy, 24); gl.addColorStop(0, 'rgba(255,107,138,.5)'); gl.addColorStop(1, 'rgba(255,107,138,0)'); ctx.fillStyle = gl; ctx.beginPath(); ctx.arc(x, cy, 24, 0, TAU); ctx.fill();
       ctx.translate(x, cy); ctx.scale(pu, pu); const hp = r => { ctx.beginPath(); ctx.moveTo(0, r * .9); ctx.bezierCurveTo(-r * 1.4, -r * .1, -r * .7, -r * 1.1, 0, -r * .45); ctx.bezierCurveTo(r * .7, -r * 1.1, r * 1.4, -r * .1, 0, r * .9); ctx.closePath(); };
       hp(16); ctx.fillStyle = '#D93D63'; ctx.fill(); ctx.translate(-1, -1); hp(14.5); ctx.fillStyle = '#FF6B8A'; ctx.fill(); ctx.fillStyle = 'rgba(255,255,255,.7)'; ctx.beginPath(); ctx.ellipse(-6, -6, 3.4, 2.3, -.6, 0, TAU); ctx.fill(); ctx.restore(); }
+    if(n.snail && !n.j){ const sy = n.lane === 0 ? groundY() - 58 : y - 34, far = n.t - now > SNAIL_K; ctx.save(); ctx.globalAlpha *= far ? .95 : .6; ctx.fillStyle = '#C9A0FF'; ctx.beginPath(); ctx.arc(x, sy, 9, 0, TAU); ctx.fill(); ctx.strokeStyle = '#7A4FD0'; ctx.lineWidth = 2; ctx.beginPath(); for(let a2 = 0; a2 < 10; a2 += .4) ctx.lineTo(x + Math.cos(a2 + now * (far ? 1 : 6)) * a2 * .8, sy + Math.sin(a2 + now * (far ? 1 : 6)) * a2 * .8); ctx.stroke(); if(!far){ ctx.strokeStyle = 'rgba(122,79,208,.5)'; ctx.lineWidth = 3; ctx.beginPath(); ctx.moveTo(x + 14, sy); ctx.lineTo(x + 34, sy); ctx.stroke(); } ctx.restore(); }
     if(n.comet && !n.j) drawCometTail(x, n.lane === 0 ? groundY() - 22 : y, n, now, sp);
     if(n.flip && !n.flipped){ drawSeesaw(x, laneY(1 - n.lane), n, now, i); continue; }
     if(n.lane === 0){ // 박자 블록: 윗면·옆면이 있는 입체 상자
@@ -1187,7 +1194,7 @@ function drawNotes(now, sp, stage){
   }
   for(let i = T.ni; i < T.notes.length; i++){ const n = T.notes[i]; if(n.t - now > 2.6) break; if(n.ghost && !T.ghostTold){ T.ghostTold = true; if(!save.stats.ghostSeen){ save.stats.ghostSeen = 1; pops.push({s:'별빛 음표는 사라져도 박자대로 눌러요', t:2, max:2}); } } }
   for(let i = T.ni; i < T.notes.length; i++){ const n = T.notes[i]; if(n.t - now > 2.4) break; if(n.flip && !T.flipTold){ T.flipTold = true; if(!save.stats.flipSeen){ save.stats.flipSeen = 1; pops.push({s:'보라 시소 음표는 마지막에 반대 줄로 뒤집혀요', t:2, max:2}); } } }
-  for(let i = T.ni; i < T.notes.length; i++){ const n = T.notes[i]; if(n.t - now > 2.4) break; if(n.shield && !T.shieldTold){ T.shieldTold = true; if(!save.stats.shieldSeen){ save.stats.shieldSeen = 1; pops.push({s:'파란 방패 음표 · 좋아요 이상이면 다음 한 번 놓쳐도 지켜 줘요', t:2, max:2}); } } if(n.roll && !T.rollTold){ T.rollTold = true; if(!save.stats.rollSeen){ save.stats.rollSeen = 1; pops.push({s:'빨간 띠는 연타 음표예요 · 끝날 때까지 여러 번 두드려요', t:2.4, max:2.4}); } } if(n.rel && !T.relTold){ T.relTold = true; if(!save.stats.relSeen){ save.stats.relSeen = 1; pops.push({s:'초록 화살표 끝은 떼기 음표예요 · 끝 박자에 맞춰 손을 떼요', t:2.4, max:2.4}); } } if(n.gliss && !T.glissTold){ T.glissTold = true; if(!save.stats.glissSeen){ save.stats.glissSeen = 1; pops.push({s:'파란 비스듬한 띠는 글리산도예요 · 누르고 있다가 꺾이는 곳에서 반대 줄로 옮겨 눌러요', t:2.6, max:2.6}); } } if(n.trill && !T.trillTold){ T.trillTold = true; if(!save.stats.trillSeen){ save.stats.trillSeen = 1; pops.push({s:'보라 띠는 트릴이에요 · 두 줄을 번갈아 두드려요', t:2.4, max:2.4}); } } if(n.accent && !T.accTold){ T.accTold = true; if(!save.stats.accSeen){ save.stats.accSeen = 1; pops.push({s:'주황 > 표시는 강세 음표예요 · 완벽으로 누르면 +200', t:2.2, max:2.2}); } } if(n.comet && !T.cometTold){ T.cometTold = true; if(!save.stats.cometSeen){ save.stats.cometSeen = 1; pops.push({s:'혜성 음표는 빠르게 오다 확 느려져요 · 박자대로 눌러요', t:2.2, max:2.2}); } } if(n.heart && !T.heartTold){ T.heartTold = true; if(!save.stats.heartSeen){ save.stats.heartSeen = 1; pops.push({s:'하트 음표를 좋아요 이상으로 누르면 체력이 차요', t:2, max:2}); } } if(n.mate && !T.pairTold){ T.pairTold = true; if(!save.stats.pairSeen){ save.stats.pairSeen = 1; pops.push({s:'금빛 현으로 이어진 쌍음은 두 줄을 함께 눌러요', t:2, max:2}); } } }
+  for(let i = T.ni; i < T.notes.length; i++){ const n = T.notes[i]; if(n.t - now > 2.4) break; if(n.snail && !T.snailTold){ T.snailTold = true; if(!save.stats.snailSeen){ save.stats.snailSeen = 1; pops.push({s:'보라 달팽이 음표 · 느리게 오다 판정선 앞에서 확 빨라져요', t:2, max:2}); } } if(n.shield && !T.shieldTold){ T.shieldTold = true; if(!save.stats.shieldSeen){ save.stats.shieldSeen = 1; pops.push({s:'파란 방패 음표 · 좋아요 이상이면 다음 한 번 놓쳐도 지켜 줘요', t:2, max:2}); } } if(n.roll && !T.rollTold){ T.rollTold = true; if(!save.stats.rollSeen){ save.stats.rollSeen = 1; pops.push({s:'빨간 띠는 연타 음표예요 · 끝날 때까지 여러 번 두드려요', t:2.4, max:2.4}); } } if(n.rel && !T.relTold){ T.relTold = true; if(!save.stats.relSeen){ save.stats.relSeen = 1; pops.push({s:'초록 화살표 끝은 떼기 음표예요 · 끝 박자에 맞춰 손을 떼요', t:2.4, max:2.4}); } } if(n.gliss && !T.glissTold){ T.glissTold = true; if(!save.stats.glissSeen){ save.stats.glissSeen = 1; pops.push({s:'파란 비스듬한 띠는 글리산도예요 · 누르고 있다가 꺾이는 곳에서 반대 줄로 옮겨 눌러요', t:2.6, max:2.6}); } } if(n.trill && !T.trillTold){ T.trillTold = true; if(!save.stats.trillSeen){ save.stats.trillSeen = 1; pops.push({s:'보라 띠는 트릴이에요 · 두 줄을 번갈아 두드려요', t:2.4, max:2.4}); } } if(n.accent && !T.accTold){ T.accTold = true; if(!save.stats.accSeen){ save.stats.accSeen = 1; pops.push({s:'주황 > 표시는 강세 음표예요 · 완벽으로 누르면 +200', t:2.2, max:2.2}); } } if(n.comet && !T.cometTold){ T.cometTold = true; if(!save.stats.cometSeen){ save.stats.cometSeen = 1; pops.push({s:'혜성 음표는 빠르게 오다 확 느려져요 · 박자대로 눌러요', t:2.2, max:2.2}); } } if(n.heart && !T.heartTold){ T.heartTold = true; if(!save.stats.heartSeen){ save.stats.heartSeen = 1; pops.push({s:'하트 음표를 좋아요 이상으로 누르면 체력이 차요', t:2, max:2}); } } if(n.mate && !T.pairTold){ T.pairTold = true; if(!save.stats.pairSeen){ save.stats.pairSeen = 1; pops.push({s:'금빛 현으로 이어진 쌍음은 두 줄을 함께 눌러요', t:2, max:2}); } } }
 }
 // 별빛 음표: 1.3초 전부터 흐려져서 0.45초 전엔 거의 안 보여요(맞히는 순간 다시 반짝)
 function ghostA(n, now){ const left = n.t - now; return left > 1.3 ? 1 : left < .45 ? .1 : .1 + (left - .45) / .85 * .9; }
