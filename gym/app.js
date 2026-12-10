@@ -217,7 +217,7 @@ function renderToday(){
     ${linkTodayCard()}
     ${roomCard()}
   </div></div>`;
-  bindRoomCard(v); chlLoad(); bindRoutines(v, plan); $$('[data-mob]',v).forEach(b => b.onclick = () => mobRun(b.dataset.mob)); $$('[data-br]',v).forEach(b => b.onclick = () => brRun(b.dataset.br)); $$('[data-sn]',v).forEach(b => b.onclick = () => snRun(b.dataset.sn)); $$('[data-rp]',v).forEach(b => b.onclick = () => rpRun(b.dataset.rp)); $$('[data-bs]',v).forEach(b => b.onclick = () => bsRun(b.dataset.bs)); { const tt=$('.tool-tabs .on',v); tt && (tt.parentNode.scrollLeft=Math.max(0, tt.offsetLeft-tt.parentNode.offsetLeft-40)); } $$('[data-tool]',v).forEach(b => b.onclick = () => { settings.toolTab=b.dataset.tool; saveSettings(); const y=window.scrollY; renderToday(); window.scrollTo(0, y); }); $$('[data-pk]',v).forEach(b => b.onclick = () => pkRun(b.dataset.pk)); $$('[data-jp]',v).forEach(b => b.onclick = () => jpRun()); $$('[data-ag]',v).forEach(b => b.onclick = () => b.dataset.ag==='react'?rtRun():agRun(b.dataset.ag)); bindChal(v);
+  bindRoomCard(v); chlLoad(); bindRoutines(v, plan); $$('[data-mob]',v).forEach(b => b.onclick = () => mobRun(b.dataset.mob)); $$('[data-br]',v).forEach(b => b.onclick = () => brRun(b.dataset.br)); $$('[data-sn]',v).forEach(b => b.onclick = () => snRun(b.dataset.sn)); $$('[data-rp]',v).forEach(b => b.onclick = () => rpRun(b.dataset.rp)); $$('[data-bs]',v).forEach(b => b.onclick = () => bsRun(b.dataset.bs)); { const tt=$('.tool-tabs .on',v); tt && (tt.parentNode.scrollLeft=Math.max(0, tt.offsetLeft-tt.parentNode.offsetLeft-40)); } $$('[data-tool]',v).forEach(b => b.onclick = () => { settings.toolTab=b.dataset.tool; saveSettings(); const y=window.scrollY; renderToday(); window.scrollTo(0, y); }); $$('[data-pk]',v).forEach(b => b.onclick = () => pkRun(b.dataset.pk)); $$('[data-gt]',v).forEach(b => b.onclick = () => gtRun(b.dataset.gt)); $$('[data-jp]',v).forEach(b => b.onclick = () => jpRun()); $$('[data-ag]',v).forEach(b => b.onclick = () => b.dataset.ag==='react'?rtRun():agRun(b.dataset.ag)); bindChal(v);
   $('#startBtn',v).onclick = () => startSession(plan);
   $('#emomBtn',v) && ($('#emomBtn',v).onclick = openEmom);
   $('#warmBtn',v) && ($('#warmBtn',v).onclick = () => warmUp(plan, () => ($('#goBtn')||$('#startBtn')).click()));
@@ -1900,7 +1900,7 @@ function ppgRun(onDone){ if(ppgState) return; const el=document.createElement('d
   el.addEventListener('click', ev => { const b=ev.target.closest('[data-pq]'); if(!b) return; if(b.dataset.pq==='x') return close(); if(b.dataset.pq==='go'){ b.disabled=true; start(); } }); }
 window.__ppg={bpm:ppgBpm, st:() => ppgState};
 /* ---------- 폰 도구함: 폰 센서·마이크로 하는 도구 5가지를 한 카드에 모아 고르기(settings.toolTab) ---------- */
-const TOOLS=[['sn','📱','횟수 세기',() => snCardHtml()],['rp','🪢','줄넘기',() => rpCardHtml()],['bs','🦩','균형',() => bsCardHtml()],['ag','👣','민첩성',() => agCardHtml()],['jp','⤒','점프',() => jpCardHtml()],['pk','🧱','플랭크',() => pkCardHtml()]];
+const TOOLS=[['sn','📱','횟수 세기',() => snCardHtml()],['rp','🪢','줄넘기',() => rpCardHtml()],['bs','🦩','균형',() => bsCardHtml()],['ag','👣','민첩성',() => agCardHtml()],['jp','⤒','점프',() => jpCardHtml()],['pk','🧱','플랭크',() => pkCardHtml()],['gt','🚶','걸음 리듬',() => gtCardHtml()]];
 function toolsHtml(){ const k=TOOLS.some(t => t[0]===settings.toolTab)?settings.toolTab:'sn', cur=TOOLS.find(t => t[0]===k);
   let inner=''; try{ inner=cur[3]()||''; }catch(er){ inner=''; }
   inner=inner.replace(/^<div class="card /, '<div class="tool-body ');
@@ -1950,6 +1950,63 @@ function pkRun(goalS){ if(pkState) return; goalS=+goalS||0; const e=EXK.plank; i
   el.addEventListener('click', ev => { const b=ev.target.closest('[data-kq]'); if(!b) return; const a=b.dataset.kq; if(a==='x') return close(); if(a==='save') return st.ph==='run'?save(false):close(); if(a==='go'){ b.disabled=true; start(); } });
   draw(); }
 window.__pk={st:() => pkState, angle:pkAngle};
+/* ---------- 걸음 리듬: 폰을 주머니에 넣고 1분 걷거나 뛰면 분당 걸음(케이던스)·리듬 고르기·좌우 차이를 재요. 박자 소리로 목표 케이던스 연습. gym.gait {n, hist[{t,mode,spm,steps,cv,asym}]} ---------- */
+const GT_SEC=60, GT_WARM=5, GT_MODES={walk:{n:'걷기', bpm:[0,110,120], ok:[100,130]}, run:{n:'달리기', bpm:[0,160,170,180], ok:[165,190]}};
+function gtDetector(){ // feed(가속 크기, ms) → 걸음이면 true. 중력(느린 평균)을 빼고, 최근 봉우리 높이의 45%를 넘어 올라갈 때 한 걸음
+  const d={lp:null, up:false, pk:[], last:-1e9, cur:0};
+  d.feed=(m, t) => { if(d.lp==null) d.lp=m; d.lp+=(m-d.lp)*.04; const h=m-d.lp, avg=d.pk.length?d.pk.reduce((a,b) => a+b,0)/d.pk.length:2.2, thr=Math.max(1.1, avg*.45);
+    if(d.up){ d.cur=Math.max(d.cur,h); if(h<thr*.3){ d.up=false; d.pk.push(d.cur); if(d.pk.length>8) d.pk.shift(); } return false; }
+    if(h>thr && t-d.last>=250){ d.up=true; d.cur=h; d.last=t; return true; } return false; };
+  return d; }
+function gtStats(ts){ const iv=[]; for(let i=1;i<ts.length;i++) iv.push(ts[i]-ts[i-1]); if(iv.length<10) return null;
+  const sorted=iv.slice().sort((a,b) => a-b), med=sorted[sorted.length>>1], ok=iv.map(x => x>med*.6 && x<med*1.6);
+  const good=iv.filter((x,i) => ok[i]), mean=good.reduce((a,b) => a+b,0)/good.length, sd=Math.sqrt(good.reduce((a,b) => a+(b-mean)*(b-mean),0)/good.length);
+  const odd=iv.filter((x,i) => ok[i] && i%2===0), even=iv.filter((x,i) => ok[i] && i%2===1), av=a => a.reduce((x,y) => x+y,0)/(a.length||1);
+  return {spm:Math.round(60000/mean), cv:+(sd/mean).toFixed(3), asym:+(Math.abs(av(odd)-av(even))/mean*100).toFixed(1), steps:ts.length}; }
+function gtTips(r, mode){ const M=GT_MODES[mode], t=[];
+  if(mode==='run'){ if(r.spm<M.ok[0]) t.push(`분당 ${r.spm}걸음은 조금 느려요. 보폭을 줄이고 발을 더 자주 내디디면 무릎 부담이 줄어요. 박자 소리를 ${Math.min(180, Math.ceil((r.spm+8)/5)*5)}에 맞춰 보세요.`); else if(r.spm>195) t.push('아주 빠른 발놀림이에요. 힘이 들면 보폭을 조금 늘려도 돼요.'); }
+  else if(r.spm<M.ok[0]) t.push('걸음이 느긋해요. 운동으로 걸을 땐 분당 100걸음 넘게(조금 숨이 찰 만큼) 걸어 보세요.');
+  if(r.cv>.06) t.push('걸음 간격이 들쭉날쭉해요. 박자 소리를 켜고 일정하게 맞춰 보세요.');
+  if(r.asym>6) t.push(`양발 사이 시간이 ${r.asym}% 차이 나요. 한쪽 다리가 약하거나 불편하면 생길 수 있어요. 한 발 서기·런지로 좌우를 같이 키워요.`);
+  if(!t.length) t.push('고르고 좋은 리듬이에요!'); return t.join(' '); }
+function gtCardHtml(){ const g=LS.get('gait',{n:0,hist:[]}), last=m => (g.hist||[]).find(x => x.mode===m);
+  const row=m => { const l=last(m); return l?`<div class="stat"><small>${GT_MODES[m].n} · 고르기 ${Math.max(0,Math.round(100-l.cv*500))} · 좌우 ${l.asym}%</small><b>${l.spm}<em>걸음/분</em></b></div>`:''; };
+  const sel=settings.gtBpm||{}, chips=m => GT_MODES[m].bpm.map(b => `<button class="chip ${(+sel[m]||0)===b?'on':''}" data-gtb="${m}:${b}">${b?`♪ ${b}`:'박자 끔'}</button>`).join('');
+  return `<div class="card gt-card"><h2>걸음 리듬 ${tip('폰을 바지 앞주머니(또는 허리)에 넣고 1분 동안 걷거나 뛰면 분당 걸음 수(케이던스), 걸음 간격이 얼마나 고른지, 양발 사이 시간 차이를 재요. 달리기는 분당 165~180걸음이 무릎에 부담이 적다고 알려져 있어요. 박자를 고르면 그 빠르기로 딸깍 소리를 내 줘요. 센서 값은 이 기기 밖으로 나가지 않아요.')}</h2>
+    <p class="sub" style="margin:-4px 0 10px">${g.n?`${g.n}번 쟀어요`:'폰을 주머니에 넣고 1분 걸어 보세요'}</p>
+    ${row('walk')||row('run')?`<div class="stats" style="margin-bottom:10px">${row('walk')}${row('run')}</div>`:''}
+    <div class="gt-sel"><span class="small muted">걷기 박자</span><div class="chips">${chips('walk')}</div><span class="small muted">달리기 박자</span><div class="chips">${chips('run')}</div></div>
+    <div class="chips" style="margin-top:10px"><button class="chip" data-gt="walk">🚶 1분 걷기</button><button class="chip" data-gt="run">🏃 1분 달리기</button></div></div>`; }
+document.addEventListener('click', ev => { const b=ev.target.closest('[data-gtb]'); if(!b) return; const [m,v]=b.dataset.gtb.split(':'); settings.gtBpm=Object.assign({}, settings.gtBpm, {[m]:+v}); saveSettings(); $$(`[data-gtb^="${m}:"]`).forEach(x => x.classList.toggle('on', x===b)); });
+let gtState=null;
+function gtClick(st){ if(!st.bpm) return; try{ actx=actx||new (window.AudioContext||window.webkitAudioContext)(); const sp=60/st.bpm; if(st.nextT<actx.currentTime) st.nextT=actx.currentTime+.05;
+  while(st.nextT<actx.currentTime+.25){ const o=actx.createOscillator(), g=actx.createGain(), t=st.nextT; o.frequency.value=1500; g.gain.setValueAtTime(.0001,t); g.gain.exponentialRampToValueAtTime(.3,t+.004); g.gain.exponentialRampToValueAtTime(.0001,t+.05); o.connect(g).connect(actx.destination); o.start(t); o.stop(t+.06); st.nextT+=sp; } }catch(er){} }
+function gtRun(mode){ if(gtState) return; mode=GT_MODES[mode]?mode:'walk'; const M=GT_MODES[mode];
+  const el=document.createElement('div'); el.className='ivl sn gt'; el.setAttribute('role','dialog'); el.setAttribute('aria-label','걸음 리듬'); document.body.appendChild(el); document.documentElement.classList.add('nr-hide');
+  const st=gtState={el, mode, ph:'idle', det:gtDetector(), ts:[], t0:0, iv:0, cd:0, h:null, wl:null, n:0, bpm:+((settings.gtBpm||{})[mode])||0, nextT:0, clk:0};
+  const close=() => { clearInterval(st.iv); clearInterval(st.cd); clearInterval(st.clk); st.h && window.removeEventListener('devicemotion', st.h); st.wl && st.wl.release().catch(()=>{}); el.remove(); gtState=null; document.documentElement.classList.remove('nr-hide'); try{ speechSynthesis.cancel(); }catch(er){} };
+  const draw=(res) => { el.innerHTML=`<header class="ivl-top"><button class="icon-btn" data-gq="x" aria-label="닫기">✕</button><b>걸음 리듬 · ${M.n}</b><span class="ivl-tot">${st.bpm?`♪ ${st.bpm}`:'박자 끔'}</span></header>
+      <div class="sn-main">${res?`<p class="sn-hold">${res.spm}걸음/분</p><div class="stats gt-res"><div class="stat"><small>걸음</small><b>${res.steps}</b></div><div class="stat"><small>고르기</small><b>${Math.max(0,Math.round(100-res.cv*500))}</b></div><div class="stat"><small>좌우 차이</small><b>${res.asym}<em>%</em></b></div></div><p class="small gt-tip">${esc(gtTips(res, mode))}</p>`
+        :`<p class="sn-hold" id="gtMsg">${st.ph==='idle'?`폰을 주머니에 넣고 시작을 누른 뒤 ${M.n}를 시작해요`:'계속 같은 빠르기로'}</p><b class="sn-n" id="gtN">${st.ph==='run'?st.n:'-'}</b><small id="gtS">걸음</small><div class="gt-p"><i id="gtP" style="width:0%"></i></div>`}</div>
+      <div class="ivl-foot">${res?`<button class="btn primary" data-gq="x">${ico('check')}닫기</button>`:st.ph==='idle'?`<button class="btn primary" data-gq="go">${ico('play')}시작 (5초 뒤)</button>`:`<button class="btn" data-gq="x">그만하기</button>`}</div>`; };
+  const finish=() => { clearInterval(st.iv); clearInterval(st.clk); st.h && window.removeEventListener('devicemotion', st.h); st.h=null; const r=gtStats(st.ts); try{ ivSay('끝'); }catch(er){} beep();
+    if(!r){ st.ph='idle'; draw(); const m=$('#gtMsg',el); m && (m.textContent='걸음이 잘 안 잡혔어요. 폰을 주머니에 단단히 넣고 다시 해 봐요'); return; }
+    const g=LS.get('gait',{n:0,hist:[]}); g.n=(g.n||0)+1; g.hist=[{t:Date.now(), mode, ...r}, ...(g.hist||[])].slice(0,30); LS.set('gait', g);
+    try{ gymBadges(); }catch(er){} st.ph='done'; draw(r); render(); };
+  const onMotion=ev => { const a=ev.accelerationIncludingGravity; if(!a||a.x==null) return; const now=performance.now(), m=Math.hypot(a.x, a.y||0, a.z||0);
+    if(st.det.feed(m, now) && st.ph==='run'){ const t=(Date.now()-st.t0)/1000; if(t>=0){ st.ts.push(now); st.n++; const N=$('#gtN',el); N && (N.textContent=st.n); } } };
+  const start=async () => { try{ if(window.DeviceMotionEvent && typeof DeviceMotionEvent.requestPermission==='function'){ const r=await Promise.race([DeviceMotionEvent.requestPermission(), new Promise(ok => setTimeout(() => ok('granted'), 2500))]); if(r==='denied'){ toast('움직임 센서 권한이 꺼져 있어요. 브라우저 설정에서 허용해 주세요'); $$('[data-gq="go"]',el).forEach(x => x.disabled=false); return; } } }catch(er){}
+    st.h=onMotion; window.addEventListener('devicemotion', st.h); try{ navigator.wakeLock && navigator.wakeLock.request('screen').then(w => st.wl=w).catch(()=>{}); }catch(er){}
+    let cd=5; try{ ivSay(`폰을 주머니에 넣고 ${M.n}를 시작해요`); }catch(er){} if(st.bpm){ st.clk=setInterval(() => gtClick(st), 100); gtClick(st); }
+    const m=$('#gtMsg',el); m && (m.textContent=`5초 뒤부터 재요. 지금 ${M.n}를 시작해요`);
+    st.cd=setInterval(() => { if(gtState!==st) return clearInterval(st.cd); cd--; const N=$('#gtN',el); N && (N.textContent=cd>0?cd:'0'); if(cd>0) return;
+      clearInterval(st.cd); st.ph='run'; st.t0=Date.now(); st.ts=[]; st.n=0; try{ ivSay('지금부터 1분'); }catch(er){} draw();
+      st.iv=setInterval(() => { if(gtState!==st || st.ph!=='run') return clearInterval(st.iv); const sec=(Date.now()-st.t0)/1000, P=$('#gtP',el), S=$('#gtS',el); P && (P.style.width=Math.min(100, sec/GT_SEC*100)+'%');
+        const r=st.ts.length>=6?gtStats(st.ts.slice(-20).length>=11?st.ts.slice(-20):st.ts):null; S && (S.textContent=r?`걸음 · 지금 분당 ${r.spm}`:'걸음');
+        if(sec>=GT_SEC) finish(); }, 250); }, 1000); };
+  el.addEventListener('click', ev => { const b=ev.target.closest('[data-gq]'); if(!b) return; const a=b.dataset.gq; if(a==='x') return close(); if(a==='go'){ b.disabled=true; start(); } });
+  draw(); }
+window.__gt={st:() => gtState, stats:gtStats, det:gtDetector};
 /* ---------- 몸 변화 사진: IndexedDB(gym-photos)에만 저장, 긴 변 1000px JPEG로 줄여요. 처음↔최근 밀어서 비교 ---------- */
 const PH={db:null};
 function phDb(){ if(PH.db) return Promise.resolve(PH.db); return new Promise((ok, no) => { const r=indexedDB.open('gym-photos', 1); r.onupgradeneeded=() => r.result.createObjectStore('p', {keyPath:'id'}); r.onsuccess=() => { PH.db=r.result; ok(PH.db); }; r.onerror=() => no(r.error); }); }
@@ -2027,6 +2084,7 @@ const GYM_BADGES=[
   {id:'agil5', g:'민', n:'날쌘 발', d:'풋워크 신호 훈련 5번', ok:() => (LS.get('agil',{n:0}).n||0)>=5, p:() => [Math.min(5, LS.get('agil',{n:0}).n||0), 5]},
   {id:'jump40', g:'뛰', n:'용수철 다리', d:'제자리 점프 40cm 넘기기', ok:() => (LS.get('jump',{best:0}).best||0)>=40, p:() => [Math.min(40, Math.round(LS.get('jump',{best:0}).best||0)), 40]},
   {id:'ppg5', g:'맥', n:'손끝 심박', d:'카메라로 심박 5번 재기', ok:() => (LS.get('ppg',{n:0}).n||0)>=5, p:() => [Math.min(5, LS.get('ppg',{n:0}).n||0), 5]},
+  {id:'gait5', g:'걸', n:'리듬 있는 걸음', d:'걸음 리듬을 5번 재기', ok:() => (LS.get('gait',{n:0}).n||0)>=5, p:() => [Math.min(5, LS.get('gait',{n:0}).n||0), 5]},
   {id:'plank120', g:'판', n:'흔들림 없는 판자', d:'폰 플랭크 코치로 2분 버티기', ok:() => (LS.get('plankc',{best:0}).best||0)>=120, p:() => [Math.min(120, LS.get('plankc',{best:0}).best||0), 120]},
   {id:'mob10', g:'풀', n:'유연한 하루', d:'몸 풀기 코스 10번', ok:() => Object.values(LS.get('mob',{})).reduce((a,b) => a+b,0)>=10, p:() => [Object.values(LS.get('mob',{})).reduce((a,b) => a+b,0), 10]},
   {id:'lvmid', g:'중', n:'중급 근력', d:'근력 수준에서 중급 하나 이상', ok:() => Object.keys(LV_STD).some(k => { const x=lvFor(k); return x&&!x.none&&x.i>=2; })},
