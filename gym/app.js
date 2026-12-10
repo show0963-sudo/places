@@ -404,7 +404,7 @@ async function toggleMirror(s, btn){
 }
 /* ---------- 3D 자세 시범 (coach/) ---------- */
 // coach/moves.js에 자세표가 있는 동작이에요. 새 동작을 넣으면 여기에도 더해요.
-const DEMO = new Set('squat goblet pushup kneepush lunge bridge plank crunch jack pullup kbswing dbbench benchbb dbrow dbpress lateral curl bbcurl rdl deadlift squatbb ohp'.split(' '));
+const DEMO = new Set('squat goblet pushup kneepush lunge bridge plank crunch jack pullup kbswing dbbench benchbb dbrow dbpress lateral curl bbcurl rdl deadlift squatbb ohp sideplank deadbug legraise burpee climber negpull superman catcow hipopen hamstretch triext bbrow bulgarian kneeraise smithsq legext legcurl chestpress hipkick tread bike row'.split(' '));
 /* ---------- 카메라로 따라 하기 (coach/follow.js) ---------- */
 // 3D 시범이 있는 동작과 기구 동작(시범 준비 중)은 카메라로 횟수와 자세를 봐 줘요. 영상은 기기 밖으로 나가지 않아요.
 const CAM = new Set([...DEMO, 'smithsq', 'chestpress', 'bbrow', 'legext', 'legcurl', 'kneeraise']);
@@ -1197,6 +1197,6 @@ function start(){
   NL && NL.onChange(() => { if(S.tab==='today'||S.tab==='link') render(); });
   if('serviceWorker' in navigator && location.protocol==='https:') navigator.serviceWorker.register('sw.js').catch(() => {});
 }
-window.__gym = {S, settings, buildPlan, todayType, targets, isoWeek, importCSV, sessionStats, demo:() => coach, go, addDays, weekStart, today, streakInfo, lgState, lgScoreOf, chlMove, chlMine, formTrend, monthImage, recovery, coolDown, finishSession, startSession, phAll, gymBadges, warmPlan, warmUp};   // 점검용
+window.__gym = {S, settings, buildPlan, todayType, targets, isoWeek, importCSV, sessionStats, demo:() => coach, go, addDays, weekStart, today, streakInfo, lgState, lgScoreOf, chlMove, chlMine, formTrend, monthImage, recovery, coolDown, finishSession, startSession, phAll, gymBadges, warmPlan, warmUp, openMove};   // 점검용
 start();
 })();

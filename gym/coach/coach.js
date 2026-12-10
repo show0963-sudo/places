@@ -165,11 +165,13 @@ function applyPose(rig, P){
   }
   // 다리
   const lat = V3(1, 0, 0).applyQuaternion(Qb);
+  const legs = {};
   for(const s of ['l', 'r']){
     const sg = s === 'l' ? 1 : -1, hip = B['thigh_' + s].getWorldPosition(V3());
     let T = P['f' + s] ? V3(...P['f' + s]) : P['F' + s] ? V3(...P['F' + s]).applyQuaternion(Qb).add(hip) : hip.clone().add(V3(0, -.88, 0));
     const pk = V3(...(P['pk' + s] || [.18 * sg, 0, 1])).applyQuaternion(Qb).normalize();
     const r = ik(hip, T, rig.L.thigh, rig.L.calf, pk);
+    legs[s] = { hip, knee:r.M.clone(), ankle:r.E.clone() };
     const h = r.h;
     aimBone(rig, 'thigh_' + s, r.du, h); aimBone(rig, 'calf_' + s, r.dl, h);
     // 발: 기본은 몸 방향으로 바닥에 평평하게, fd로 방향, ft로 발끝 벌림(도)
@@ -198,6 +200,7 @@ function applyPose(rig, P){
     const f = rig.frames['hand_' + s], axis = f.h.clone().applyQuaternion(_q.copy(hq).multiply(f.q0.clone().invert())).normalize();
     grips[s] = { p:wrist.clone().add(hd.clone().multiplyScalar(gripOff)), axis, dir:hd, want };
   }
+  grips.legs = legs; grips.pel = V3(...P.p);
   rig.root.updateMatrixWorld(true);
   return grips;
 }
@@ -218,8 +221,8 @@ function mix(a, b, t){
 /* ---------- 기구 ---------- */
 function makeProps(dark){
   const metal = new THREE.MeshStandardMaterial({ color:dark ? '#8E93A0' : '#9AA0AC', metalness:.7, roughness:.32 });
-  const iron = new THREE.MeshStandardMaterial({ color:dark ? '#2C2F36' : '#2F333B', metalness:.35, roughness:.55 });
-  const pad = new THREE.MeshStandardMaterial({ color:dark ? '#3A3D46' : '#3B3F48', roughness:.8 });
+  const iron = new THREE.MeshStandardMaterial({ color:dark ? '#565C68' : '#2F333B', metalness:.35, roughness:.55 });
+  const pad = new THREE.MeshStandardMaterial({ color:dark ? '#4B505B' : '#3B3F48', roughness:.8 });
   const matM = new THREE.MeshStandardMaterial({ color:dark ? '#2A4A73' : '#BFD6F5', roughness:.95 });
   const sh = m => { m.castShadow = true; m.receiveShadow = true; return m; };
   const P = {};
@@ -246,8 +249,54 @@ function makeProps(dark){
   P.pullbar = (() => { const g = new THREE.Group(); const b = sh(new THREE.Mesh(new THREE.CylinderGeometry(.016, .016, 1.3, 12).rotateZ(Math.PI / 2), metal)); b.position.y = 2.15; g.add(b);
     for(const s of [-1, 1]){ const p = sh(new THREE.Mesh(new THREE.BoxGeometry(.06, 2.2, .06), iron)); p.position.set(s * .65, 1.1, 0); g.add(p); }
     return g; })();
+  // ----- 머신·유산소 기구 -----
+  const rub = new THREE.MeshStandardMaterial({ color:dark ? '#1E2026' : '#24272E', roughness:.9 });
+  const box = (w, h, d, mat, x = 0, y = 0, z = 0) => { const m = sh(new THREE.Mesh(new THREE.BoxGeometry(w, h, d), mat)); m.position.set(x, y, z); return m; };
+  const cyl = (r, l, mat, axis = 'y', seg = 16) => { const g = new THREE.CylinderGeometry(r, r, l, seg); if(axis === 'x') g.rotateZ(Math.PI / 2); if(axis === 'z') g.rotateX(Math.PI / 2); return sh(new THREE.Mesh(g, mat)); };
+  const beam = (r, mat) => sh(new THREE.Mesh(new THREE.CylinderGeometry(r, r, 1, 10), mat)); // 두 점 사이에 놓는 막대(길이 1)
+  const link = (g, a, b, r = .025, mat = iron) => { const m = beam(r, mat); setBeam(m, V3(...a), V3(...b)); g.add(m); return m; };
+  // 스미스머신: 바가 지나는 면(z=0)이 원점, 레일 x ±.5
+  P.smith = (() => { const g = new THREE.Group();
+    for(const s of [-1, 1]){ g.add(box(.07, 2.25, .07, iron, s * .5, 1.125, 0)); g.add(box(.07, 2.25, .07, iron, s * .5, 1.125, -.62)); g.add(box(.07, .05, .9, iron, s * .5, .025, -.25)); g.add(box(.07, .06, .7, iron, s * .5, 2.22, -.31));
+      const rail = cyl(.012, 2.1, metal); rail.position.set(s * .455, 1.1, 0); g.add(rail); }
+    g.add(box(1.07, .07, .07, iron, 0, 2.22, 0)); g.add(box(1.07, .07, .07, iron, 0, 2.22, -.62));
+    return g; })();
+  // 의자(등받이 각도는 userData.back): 바닥 가운데 기준, 앉는 면 높이 .5
+  P.seat = (() => { const g = new THREE.Group();
+    g.add(box(.42, .08, .44, pad, 0, .46, 0)); g.add(box(.08, .42, .08, iron, 0, .21, -.02)); g.add(box(.5, .04, .62, iron, 0, .02, -.05));
+    const b = new THREE.Group(); b.position.set(0, .5, -.22); b.add(box(.42, .64, .08, pad, 0, .34, -.04)); b.add(box(.06, .5, .05, iron, 0, .2, -.1)); g.add(b); g.userData.back = b;
+    return g; })();
+  // 무게 기둥(웨이트 스택)
+  P.tower = (() => { const g = new THREE.Group(); g.add(box(.36, 1.95, .32, iron, 0, .975, 0)); for(let i = 0; i < 9; i++) g.add(box(.26, .05, .2, metal, 0, .25 + i * .065, .17)); g.add(box(.5, .04, .5, iron, 0, .02, 0)); return g; })();
+  // 패드 롤러와 레버(레그 익스텐션·레그컬·힙 킥백)
+  P.roller = (() => { const g = new THREE.Group(); g.add(cyl(.058, .46, pad, 'x', 20)); g.add(cyl(.012, .52, metal, 'x')); return g; })();
+  P.lever = beam(.024, metal); P.lever2 = beam(.024, metal);
+  // 손잡이(체스트프레스: 세운 손잡이 둘, 로잉·힙 머신: 가로 손잡이)
+  P.hdlL = cyl(.02, .17, rub); P.hdlR = cyl(.02, .17, rub);
+  P.handle = (() => { const g = new THREE.Group(); g.add(cyl(.016, .56, metal, 'x')); for(const s of [-1, 1]){ const c = cyl(.02, .13, rub, 'x'); c.position.x = s * .2; g.add(c); } return g; })();
+  P.cable = beam(.006, iron);
+  // 러닝머신: 발판 윗면 높이 .14
+  P.tread = (() => { const g = new THREE.Group(); g.add(box(.76, .12, 1.75, iron, 0, .06, 0)); g.add(box(.54, .02, 1.6, rub, 0, .13, 0));
+    for(const s of [-1, 1]){ g.add(box(.1, .03, 1.7, pad, s * .32, .135, 0)); link(g, [s * .33, .12, .82], [s * .33, 1.12, .68], .028); link(g, [s * .33, 1.0, .7], [s * .33, 1.0, .25], .018, metal); }
+    const tb = cyl(.02, .7, metal, 'x'); tb.position.set(0, 1.12, .68); g.add(tb); const con = box(.6, .06, .3, pad, 0, 1.2, .74); con.rotation.x = -.5; g.add(con);
+    return g; })();
+  // 실내자전거: 크랭크 가운데 (0,.3,.28), 안장 윗면 .78
+  P.bike = (() => { const g = new THREE.Group(); g.add(box(.08, .06, 1.15, iron, 0, .03, .07)); g.add(box(.5, .05, .08, iron, 0, .03, -.45)); g.add(box(.5, .05, .08, iron, 0, .03, .6));
+    link(g, [0, .05, -.36], [0, .74, -.15], .03); g.add(box(.18, .06, .28, pad, 0, .77, -.14)); link(g, [0, .5, -.27], [0, .3, .28], .03); link(g, [0, .05, .55], [0, 1.06, .44], .03);
+    const ch = cyl(.07, .1, iron, 'x'); ch.position.set(0, .3, .28); g.add(ch); const fw = cyl(.23, .06, metal, 'x', 28); fw.position.set(0, .36, .56); g.add(fw);
+    const hb = cyl(.018, .52, rub, 'x'); hb.position.set(0, 1.07, .44); g.add(hb); for(const s of [-1, 1]) link(g, [s * .24, 1.07, .44], [s * .2, 1.12, .62], .018, rub);
+    return g; })();
+  P.crankL = beam(.016, metal); P.crankR = beam(.016, metal); P.pedL = box(.11, .025, .07, rub); P.pedR = box(.11, .025, .07, rub);
+  // 로잉머신: 레일 윗면 .3, 발판 z .75, 바퀴 z 1.12
+  P.rower = (() => { const g = new THREE.Group(); g.add(box(.12, .06, 2.3, metal, 0, .27, -.05)); g.add(box(.4, .3, .08, iron, 0, .15, -1.15)); g.add(box(.5, .26, .12, iron, 0, .13, 1.0));
+    const fw = cyl(.27, .2, iron, 'x', 32); fw.position.set(0, .44, 1.12); g.add(fw); link(g, [0, .6, 1.05], [0, 1.0, .9], .02); g.add(box(.2, .14, .04, pad, 0, 1.05, .89));
+    for(const s of [-1, 1]){ const f = box(.14, .03, .3, pad, s * .12, .3, .76); f.rotation.x = -.85; g.add(f); }
+    return g; })();
+  P.rseat = box(.3, .06, .3, pad);
   return P;
 }
+const _Y = new THREE.Vector3(0, 1, 0);
+function setBeam(m, a, b){ const d = b.clone().sub(a), l = d.length() || 1e-4; m.position.copy(a).add(b).multiplyScalar(.5); m.scale.set(1, l, 1); m.quaternion.setFromUnitVectors(_Y, d.divideScalar(l)); }
 
 /* ---------- 무대 ---------- */
 export async function createCoach(host, opts = {}){
@@ -316,6 +365,30 @@ export async function createCoach(host, opts = {}){
     if(use.includes('bench')){ const b = props.bench; b.visible = true; b.position.set(...(m.bench?.p || [0, 0, 0])); b.rotation.set(0, (m.bench?.yaw || 0) * D2R, 0); }
     if(use.includes('mat')){ const b = props.mat; b.visible = true; b.position.set(...(m.mat?.p || [0, .006, 0])); b.rotation.set(0, (m.mat?.yaw || 0) * D2R, 0); }
     if(use.includes('pullbar')){ props.pullbar.visible = true; props.pullbar.position.set(0, 0, m.barZ || 0); }
+    const at = (k, o) => { const p = props[k]; p.visible = true; p.position.set(...(o?.p || [0, 0, 0])); p.rotation.set(0, (o?.yaw || 0) * D2R, 0); return p; };
+    if(use.includes('smith')) at('smith', m.smith);
+    if(use.includes('seat')){ const p = at('seat', m.seat); p.userData.back.rotation.x = -(m.seat?.back ?? 8) * D2R; }
+    if(use.includes('tower')) at('tower', m.tower);
+    if(use.includes('tread')) at('tread', m.tread);
+    if(use.includes('rower')){ at('rower', m.rower); const s = props.rseat; s.visible = true; s.position.set(0, .33, grips.pel.z - .03); }
+    if(use.includes('bike')){ const b = at('bike', m.bike); const c = V3(0, .3, .28).add(b.position);
+      for(const s of ['l', 'r']){ const f = grips.legs[s].ankle, sg = s === 'l' ? 1 : -1, x = c.x + sg * .14;
+        // 발목에서 페달까지: 발바닥 아래쪽 앞으로 조금
+        const ped = V3(x, f.y - .07, f.z + .05); const cr = props[s === 'l' ? 'crankL' : 'crankR'], pd = props[s === 'l' ? 'pedL' : 'pedR'];
+        const dir = V3(0, ped.y - c.y, ped.z - c.z).normalize().multiplyScalar(.17); const end = V3(x, c.y + dir.y, c.z + dir.z);
+        cr.visible = pd.visible = true; setBeam(cr, V3(x, c.y, c.z), end); pd.position.copy(end).add(V3(sg * .05, 0, 0)); } }
+    if(use.includes('roller')){ const o = m.roller, ls = o.leg ? [grips.legs[o.leg]] : [grips.legs.l, grips.legs.r];
+      const c = V3(), n = V3();
+      for(const L of ls){ const d = L.ankle.clone().sub(L.knee); c.add(L.knee.clone().addScaledVector(d, o.t ?? .85)); n.add(V3(0, d.z, -d.y).normalize()); }
+      c.multiplyScalar(1 / ls.length); c.addScaledVector(n.normalize(), (o.side ?? 1) * (o.d ?? .1)); if(o.x !== undefined) c.x = o.x;
+      const r = props.roller; r.visible = true; r.position.copy(c); r.rotation.set(0, 0, 0);
+      const pv = V3(...o.pivot); props.lever.visible = true; setBeam(props.lever, pv, V3(pv.x, c.y, c.z)); }
+    if(use.includes('press')){ const pv = m.press.pivot;
+      for(const s of ['l', 'r']){ const g = grips[s], h = props[s === 'l' ? 'hdlL' : 'hdlR'], lv = props[s === 'l' ? 'lever' : 'lever2'], sg = s === 'l' ? 1 : -1;
+        h.visible = lv.visible = true; h.position.copy(g.p); h.quaternion.setFromUnitVectors(_Y, g.axis.clone().normalize());
+        setBeam(lv, g.p.clone().add(V3(sg * .03, 0, 0)), V3(pv[0] * sg, pv[1], pv[2])); } }
+    if(use.includes('handle')){ const h = props.handle, c = grips.l.p.clone().add(grips.r.p).multiplyScalar(.5); h.visible = true; h.position.copy(c); h.rotation.set(0, 0, 0);
+      if(m.cable){ props.cable.visible = true; setBeam(props.cable, c, V3(...m.cable)); } }
   }
 
   function drawTags(m, t){

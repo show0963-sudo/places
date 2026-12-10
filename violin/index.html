@@ -836,6 +836,7 @@ body:not(.inst-piano) .fx-piano{display:none}body:not(.inst-fret) .fx-fret{displ
       <button id="planAdd" class="primary">추가</button>
     </div>
     <div class="list" id="planList" style="margin-top:10px"></div>
+    <div class="row" style="margin-top:10px"><span class="hint">캘린더에 넣기</span><input type="time" id="icsTime" value="19:00" style="width:110px" aria-label="연습 시작 시각"><button id="icsBtn">.ics 받기</button><span class="hint">폰·PC 캘린더 앱에서 열면 매주 반복 일정으로 들어가요</span></div>
   </div>
   <div class="card" style="margin-top:12px">
     <h2>레퍼토리</h2>
@@ -2274,6 +2275,16 @@ function renderCoach(){
 
 /* ====================== 일정·기록 ====================== */
 $('#planDays').innerHTML=DAYS.map((d,i)=>`<label><input type="checkbox" value="${i}" ${i>0&&i<6?'checked':''}><span>${d}</span></label>`).join('');
+/* ---------- 주간 계획 → .ics(매주 반복). 계획이 없으면 매일 목표 분만큼 한 칸 ---------- */
+function icsEsc(t){return String(t).replace(/[\\;,]/g,m=>'\\'+m).replace(/\n/g,'\\n')}
+function icsMake(){const [hh,mm]=($('#icsTime').value||'19:00').split(':').map(Number),BY=['SU','MO','TU','WE','TH','FR','SA'],pad=n=>String(n).padStart(2,'0');
+  const fmt=d=>`${d.getFullYear()}${pad(d.getMonth()+1)}${pad(d.getDate())}T${pad(d.getHours())}${pad(d.getMinutes())}00`,now=new Date(),stamp=new Date().toISOString().replace(/[-:]/g,'').replace(/\.\d+/,'');
+  const items=plans.length?plans.map(p=>({t:p.text,days:p.days,min:+p.min||10})):[{t:`연습 ${settings.goalMin}분`,days:[0,1,2,3,4,5,6],min:settings.goalMin||30}];
+  const ev=items.filter(x=>x.days&&x.days.length).map((x,i)=>{const d=new Date(now);d.setHours(hh,mm,0,0);for(let k=0;k<8&&!x.days.includes(d.getDay());k++)d.setDate(d.getDate()+1);const e=new Date(d.getTime()+x.min*60000);
+    return['BEGIN:VEVENT',`UID:vp-plan-${i}-${Date.now()}@bless-nook`,`DTSTAMP:${stamp}`,`DTSTART:${fmt(d)}`,`DTEND:${fmt(e)}`,`RRULE:FREQ=WEEKLY;BYDAY=${x.days.map(n=>BY[n]).join(',')}`,`SUMMARY:${icsEsc('연습실: '+x.t)}`,`DESCRIPTION:${icsEsc('블레스 누크 연습실 주간 계획 · '+x.min+'분\n'+location.href.split('?')[0])}`,'BEGIN:VALARM','TRIGGER:-PT10M','ACTION:DISPLAY',`DESCRIPTION:${icsEsc('곧 연습 시간이에요')}`,'END:VALARM','END:VEVENT'].join('\r\n')});
+  return['BEGIN:VCALENDAR','VERSION:2.0','PRODID:-//Bless Nook//Practice//KO','CALSCALE:GREGORIAN','X-WR-CALNAME:연습실 계획',...ev,'END:VCALENDAR'].join('\r\n')}
+$('#icsTime').value=settings.icsTime||'19:00';$('#icsTime').onchange=e=>{settings.icsTime=e.target.value;saveSettings()};
+$('#icsBtn').onclick=()=>{const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([icsMake()],{type:'text/calendar'}));a.download='practice-plan.ics';document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),5000);toast(plans.length?`계획 ${plans.length}개를 캘린더 파일로 만들었어요`:'매일 연습 일정을 캘린더 파일로 만들었어요')};
 $('#planAdd').onclick=()=>{const t=$('#planText').value.trim();if(!t)return toast('할 일을 적어 주세요');const days=$$('#planDays input:checked').map(x=>+x.value);if(!days.length)return toast('요일을 고르세요');
   plans.push({id:'k'+Date.now().toString(36),text:t,min:+$('#planMin').value||10,days});LS.set('plans',plans);$('#planText').value='';renderPlan()};
 $('#goalMin').onchange=e=>{settings.goalMin=+e.target.value||30;saveSettings();renderPlan()};
