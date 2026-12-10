@@ -450,6 +450,8 @@ h3{font-size:17px;margin:30px 4px 12px}
       {g:'workshop', t:'잠긴 공구 상자 1번 열기', m:st('workshop.v1', 'lockOpen'), n:1},
       {g:'starshard', t:'사냥 표식 난 적 3번 때리기', m:st('starshard.save.v1', 'marks'), n:3},
       {g:'string-echo', t:'늘임표 활공으로 10초 떠 있기', m:st('stringecho.v1', 'glideT'), n:10},
+      {g:'ink-garden', t:'스테이플러 철심으로 얼룩 30번 맞히기', m:st('inkgarden.v2', 'stapleHits'), n:30},
+      {g:'metronome', t:'변속 구간 1번 놓침 없이 지나기', m:st('metrorun.v1', 'sofZones'), n:1},
       {g:'ink-garden', t:'컴퍼스 펜 끝으로 얼룩 30번 맞히기', m:st('inkgarden.v2', 'compassHits'), n:30},
       {g:'metronome', t:'좁은 판정으로 1곡 완주', m:st('metrorun.v1', 'tightPasses'), n:1},
       {g:'metronome', t:'울렁 흐름으로 1곡 완주', m:st('metrorun.v1', 'wavePasses'), n:1},
@@ -602,6 +604,8 @@ h3{font-size:17px;margin:30px 4px 12px}
       {g:'workshop', t:'잠긴 공구 상자 3번 열기', m:st('workshop.v1', 'lockOpen'), n:3},
       {g:'starshard', t:'표식 일격으로 적 8마리 쓰러뜨리기', m:st('starshard.save.v1', 'markKills'), n:8},
       {g:'string-echo', t:'한 번의 활공으로 10칸 넘게 2번 날기', m:st('stringecho.v1', 'glideLong'), n:2},
+      {g:'ink-garden', t:'철심에 묶인 얼룩 20마리 지우기', m:st('inkgarden.v2', 'pinKills'), n:20},
+      {g:'metronome', t:'변속 구간 8번 놓침 없이 지나기', m:st('metrorun.v1', 'sofZones'), n:8},
       {g:'one-stroke', t:'이번 주 대청소 큰 방 정리하기', m:st('onestroke.v1', 'weeklyRooms'), n:1},
       {g:'ink-garden', t:'컴퍼스 펜 끝으로 얼룩 200번 맞히기', m:st('inkgarden.v2', 'compassHits'), n:200},
       {g:'metronome', t:'좁은 판정으로 3곡 완주', m:st('metrorun.v1', 'tightPasses'), n:3},
@@ -767,6 +771,8 @@ h3{font-size:17px;margin:30px 4px 12px}
   (function(){
     const box = document.getElementById('news'); if(!box) return;
     const NEWS = [
+      {id:269, g:'ink-garden', ic:'📎', t:'13번째 무기: 스테이플러', d:'가까운 얼룩 쪽으로 철심을 부채꼴로 박아 잠깐 꼼짝 못 하게 해요. 고요한 먹과 짝을 이루면 철심 비로 진화해요'},
+      {id:269, g:'metronome', ic:'🐢', t:'변속 구간', d:'3스테이지부터 네 박 동안 흐름이 느려지거나 빨라지는 띠가 나와요. 박자는 그대로니 귀를 믿어요'},
       {id:268, g:'starshard', ic:'🎯', t:'새 축복: 사냥 표식', d:'6초마다 가장 가까운 적에게 금빛 표식이 붙어요. 표식 난 적을 때리면 피해가 1.8배예요'},
       {id:268, g:'string-echo', ic:'𝄐', t:'여섯째 현 기술: 늘임표 활공', d:'조율대에서 배우면 공중에서 뛰기를 누르고 있는 동안 천천히 내려와요. 넓은 구덩이도 멀리 건너요'},
       {id:267, g:'one-stroke', ic:'↱', t:'곧은 길 배지', d:'오른쪽 위에 꺾인 횟수가 보여요. 정답 길만큼만 꺾어 정리하면 배지, 더 적게 꺾으면 지름길 발견이에요'},

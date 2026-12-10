@@ -101,6 +101,7 @@ const ACH = [
   {id:'oneBoss', name:'숨 참고 끝까지', desc:'한 번에 끝을 켜고 보스 곡을 완주해요'},
   {id:'hispeed1', name:'급류 타기', desc:'빠른 흐름을 켜고 곡을 완주해요'},
   {id:'hispeedS', name:'번개 눈썰미', desc:'빠른 흐름을 켜고 S 등급'},
+  {id:'sof15', name:'흐름을 타는 귀', desc:'변속 구간을 놓침 없이 누적 15번 지나요'},
   {id:'trill10', name:'떨리는 손끝', desc:'트릴 음표를 목표만큼 번갈아 두드리기 누적 10번'},
   {id:'roll15', name:'북채 장인', desc:'연타 음표를 목표만큼 두드리기 누적 15번'},
   {id:'rollMad', name:'불타는 손목', desc:'연타 음표를 목표의 두 배 넘게 두드려요'},
@@ -378,6 +379,8 @@ function gimmicks(T, b0, energy, d){
     if(fe.stage >= 4) for(const n of inBar){ if(!n.roll || n.trill) continue; const h = Math.abs(Math.sin(n.beat * 78.233 + 3.1) * 43758.5453) % 1; if(h >= (d === 1 ? .35 : .5)) continue; // 트릴: 연타 일부는 두 줄을 번갈아 두드려요(그동안 반대 줄 음표 없을 때만)
       if(T.notes.some(o => o !== n && o.lane !== n.lane && o.t > n.t - .25 && o.t < n.tl + .25)) continue; n.trill = true; n.trillLast = n.lane; n.rollNeed = Math.max(4, Math.round((n.tl - n.t) * 6)); }
   }
+  if(fe.stage >= 3 && b0 >= 8 && b0 % 8 === 0){ const h = Math.abs(Math.sin(b0 * 31.71 + 5.3) * 43758.5453) % 1; // 변속 구간: 네 박 동안 흐름만 느려지거나 빨라져요(판정 시간은 그대로, r() 안 씀)
+    if(h < (d === 1 ? .3 : .42) && !(T.sofs || []).some(z => z.b0 > b0 - 12)){ (T.sofs = T.sofs || []).push({b0, t0:beatTime(T, b0), t1:beatTime(T, b0 + 4), k:h < (d === 1 ? .15 : .21) ? SOF_SLOW : SOF_FAST}); } }
   if(fe.stage >= 4 && r() < (d === 1 ? .22 : .32)){ // 별자리: 번호 붙은 음표 셋을 모두 좋아요 이상으로 이으면 큰 점수
     const c = inBar.filter(n => !n.len && !n.flip && !n.ghost && !n.mate && !n.chain && !n.echoOf && !n.echoSrc).sort((a, b) => a.t - b.t);
     if(c.length >= 3){ const s0 = Math.floor(r() * (c.length - 2)), trio = c.slice(s0, s0 + 3);
@@ -1015,7 +1018,13 @@ function modAlpha(n, now, ahead){
 const COMET_K = .55, COMET_V = 2.4;
 // 울렁 흐름: 판정선에서 0이고 늘 앞으로만 가지만, 거리마다 빨라졌다 느려졌다 해요(기울기 0.42~1.58)
 const WAVE_A = .18, WAVE_W = 3.2;
-function flowDt(dt){ return state === 'play' && modOn('wave') ? dt + WAVE_A * Math.sin(dt * WAVE_W) : dt; }
+function flowDt(dt){ let d = dt;
+  if(state === 'play' && T && T.sofs && T.sofs.length){ const lo = Math.min(frameNow, frameNow + dt), hi = Math.max(frameNow, frameNow + dt); for(const z of T.sofs){ const ov = Math.min(hi, z.t1) - Math.max(lo, z.t0); if(ov > 0) d += Math.sign(dt) * ov * (z.k - 1); } }
+  return state === 'play' && modOn('wave') ? d + WAVE_A * Math.sin(d * WAVE_W) : d; }
+const SOF_SLOW = .55, SOF_FAST = 1.6; let frameNow = 0;
+function sofTick(now){ if(!T || !T.sofs || state !== 'play') return; // 변속 구간을 놓침 없이 지나면 기록
+  for(const z of T.sofs){ if(!z.told && z.t0 - now < 2.2){ z.told = true; if(!save.stats.sofSeen){ save.stats.sofSeen = 1; pops.push({s:'🐢🐇 띠는 변속 구간이에요 · 흐름만 바뀌고 박자는 그대로예요', t:2.4, max:2.4}); } }
+    if(!z.done && now > z.t1 + .25){ z.done = true; const ns = T.notes.filter(n => n.t >= z.t0 - .01 && n.t < z.t1); if(ns.length && ns.every(n => n.j && n.j !== 'm')){ save.stats.sofZones = (save.stats.sofZones || 0) + 1; if(save.stats.sofZones >= 15) grant('sof15'); pops.push({s:z.k < 1 ? '느린 흐름 통과!' : '빠른 흐름 통과!', t:.7, max:.7}); } } } }
 function cometDt(n, dt){ return n.comet && dt > COMET_K ? COMET_K + (dt - COMET_K) * COMET_V : dt; }
 function drawCometTail(x, y, n, now, sp){ // 빠를수록 긴 꼬리
   const dt = n.t - now, v = dt > COMET_K ? COMET_V : 1, len = 40 + (v - 1) * 90;
@@ -1025,15 +1034,18 @@ function drawCometTail(x, y, n, now, sp){ // 빠를수록 긴 꼬리
   ctx.strokeStyle = 'rgba(90,170,255,.9)'; ctx.lineWidth = 2.5; ctx.beginPath(); ctx.arc(x, y, 27, 0, TAU); ctx.stroke(); ctx.restore();
 }
 function drawNotes(now, sp, stage){
-  const hx = hitX(), gy = groundY(), ahead = (W - hx) / sp + .2;
+  const hx = hitX(), gy = groundY(), ahead = (W - hx) / sp + .2, aheadK = T.sofs && T.sofs.length ? 1 / SOF_SLOW + .1 : 1;
+  if(T.sofs) for(const z of T.sofs){ if(z.t1 < now - .5 || z.t0 - now > ahead * aheadK) continue; const x0 = Math.max(hx - 40, hx + flowDt(z.t0 - now) * sp), x1 = Math.min(W + 10, hx + flowDt(z.t1 - now) * sp); if(x1 <= x0) continue; // 변속 구간 띠
+    const slow = z.k < 1, top = laneY(1) - 44, h = gy - top + 12; ctx.fillStyle = slow ? 'rgba(52,199,89,.10)' : 'rgba(255,59,48,.08)'; ctx.fillRect(x0, top, x1 - x0, h); ctx.fillStyle = slow ? 'rgba(52,199,89,.55)' : 'rgba(255,59,48,.5)'; ctx.fillRect(x0, top, 2, h); ctx.fillRect(x1 - 2, top, 2, h);
+    ctx.font = '800 12px ' + FONT; ctx.textAlign = 'left'; ctx.fillStyle = slow ? '#1E8E3E' : '#C62D23'; ctx.fillText(slow ? '🐢 느리게 ×' + z.k : '🐇 빠르게 ×' + z.k, Math.max(x0 + 6, 8), top - 6); ctx.textAlign = 'center'; }
   // 박자선
   const b0 = Math.ceil(timeBeat(T, Math.max(0, now - .3)));
-  for(let b = b0; b < b0 + 32; b++){ const t = beatTime(T, b); if(t - now > ahead) break; const x = hx + flowDt(t - now) * sp; ctx.fillStyle = b % 4 === 0 ? 'rgba(46,47,51,.12)' : 'rgba(46,47,51,.05)'; ctx.fillRect(x - 1, gy - Math.min(190, H * .22), 2, Math.min(190, H * .22)); }
+  for(let b = b0; b < b0 + 40; b++){ const t = beatTime(T, b); if(t - now > ahead * aheadK) break; const x = hx + flowDt(t - now) * sp; ctx.fillStyle = b % 4 === 0 ? 'rgba(46,47,51,.12)' : 'rgba(46,47,51,.05)'; ctx.fillRect(x - 1, gy - Math.min(190, H * .22), 2, Math.min(190, H * .22)); }
   // 판정 목표
   for(const l of [0, 1]){ const y = laneY(l), ck = cueK(l); ctx.strokeStyle = l ? 'rgba(255,159,28,.55)' : stage.acc; ctx.globalAlpha = .35 + Math.max(flash[l], ck) * .6; ctx.lineWidth = 3 + ck * 2; ctx.beginPath(); ctx.arc(hx, y, 24 + flash[l] * 6 + ck * 6, 0, TAU); ctx.stroke(); ctx.globalAlpha = 1;
     if(ck >= 1 && !IS_TOUCH){ ctx.textAlign = 'center'; ctx.fillStyle = l ? '#E07A00' : stage.acc; ctx.font = '900 18px ' + FONT; ctx.fillText(l ? 'J!' : 'F!', hx, y - 34); } }
   for(let i = T.ni; i < T.notes.length; i++){
-    const n = T.notes[i]; if(n.t - now > ahead) break;
+    const n = T.notes[i]; if(n.t - now > ahead * aheadK) break;
     if(n.j && !n.holding && (!n.len || n.tailDone)) continue;
     const x = hx + cometDt(n, flowDt(n.t - now)) * sp, y = laneY(n.lane);
     if(n.hidden && !n.j) continue;
@@ -1319,7 +1331,7 @@ function render(dt){
   ctx.clearRect(0, 0, W, H);
   if(!T || state === 'menu'){ drawMenuScene(dt); return; }
   const now = songNow(), sp = speedPx(), beat = timeBeat(T, Math.max(0, now)) + Math.min(0, now) * T.o.bpm / 60;
-  const stage = cur.stage;
+  const stage = cur.stage; frameNow = now; sofTick(now);
   ctx.save(); if(shake > 0) ctx.translate((Math.random() - .5) * shake * 10, (Math.random() - .5) * shake * 10);
   drawBg(now, beat, stage, sp);
   drawStageFx(now, beat, stage, sp, dt);
