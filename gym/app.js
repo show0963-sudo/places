@@ -191,7 +191,7 @@ function renderToday(){
       ${sleepHtml()}
       ${painHtml()}
       ${type?tminHtml(plan):''}
-      ${loadTodayLine()}
+      ${loadTodayLine()}${rhrTodayLine()}
       ${done.length?`<p class="small" style="margin:0 0 10px;color:var(--ok)">${ico('check')} 오늘 ${done.length}번 운동했어요. 더 해도 좋아요.</p>`:''}
       <ol class="plan">${plan.items.map((x,j) => { const e=EXK[x.k], r=rx(e), kg=suggestKg(e); return `<li><span class="pn">${j+1}</span><div class="grow"><b>${esc(e.n)}</b><small>${D.GROUPS[e.g]} · ${r.sets>1?`${r.sets}세트 × `:''}${r.lo?`${r.lo}~`:''}${r.target}${r.unit}${kg?` · ${kg}kg 추천${isDeload(x.k)||condToday()===1?' (가볍게)':''}`:''}${x.fin?' · 마무리':''}</small></div>
         <button class="btn sm ghost" data-swap="${x.i}" data-k="${x.k}" data-slot="${x.slot}" data-tip="같은 부위의 다른 동작으로 바꿔요." aria-label="${esc(e.n)} 다른 동작으로 바꾸기">${ico('swap')}</button><button class="btn sm ghost" data-move="${x.k}" aria-label="${esc(e.n)} 동작 보기">${ico('moves')}</button></li>`; }).join('')}${tsp.map(k => { const sp=SPK[k]; return `<li><span class="pn sp">${spIco(k)}</span><div class="grow"><b>${esc(sp.n)} 연습</b><small>${esc(sp.drills[0].n)} · 카메라 자세 분석</small></div><button class="btn sm ghost" data-qsp="${k}" aria-label="${esc(sp.n)} 보기">${ico('cam')}</button></li>`; }).join('')}</ol>
@@ -1285,6 +1285,42 @@ function flexSheet(){ const d=today();
 function bindFlex(v){ const b=$('#fxAdd',v); if(b) b.onclick=flexSheet;
   $$('.fx-card [data-move]',v).forEach(x => x.onclick = () => openMove(x.dataset.move));
   $$('.fx-card [data-fxmob]',v).forEach(x => x.onclick = () => mobRun(x.dataset.fxmob)); }
+
+/* ---------- 쉬는 심박: 맥박에 맞춰 화면을 두드려 재거나 숫자로 적기. gym.rhr [{date, bpm}] · 심박 구간은 카르보넨(여유 심박) 방식 ---------- */
+const HRZ=[['1','회복',.5,.6,'#8E8E93'],['2','지방 연소',.6,.7,'#34C759'],['3','유산소',.7,.8,'#007AFF'],['4','역치',.8,.9,'#FF9500'],['5','최대',.9,1,'#FF3B30']];
+S.rhr=LS.get('rhr', []);
+const hrMax=() => Math.round(208-.7*(+settings.age||30));
+function rhrStat(){ const L=S.rhr, t=today(); if(!L.length) return null;
+  const win=(a,b) => { const v=L.filter(x => x.date>addDays(t,-a) && x.date<=addDays(t,-b)).map(x => x.bpm); return v.length?v.reduce((p,q) => p+q,0)/v.length:null; };
+  const last=L[L.length-1], base=(() => { const v=L.filter(x => x.date<t && x.date>addDays(t,-15)).map(x => x.bpm); return v.length>=3?v.reduce((p,q) => p+q,0)/v.length:null; })();
+  return {last, now7:win(7,0), then7:win(35,28), base, high:last.date===t && base && last.bpm-base>=7}; }
+function rhrTodayLine(){ const r=rhrStat(); if(!r||!r.high) return ''; return `<p class="small ld-line warn">♥ 오늘 쉬는 심박이 평소보다 ${Math.round(r.last.bpm-r.base)}회 높아요. 잠이 모자라거나 피곤할 때 그래요. 오늘은 가볍게 해도 좋아요.</p>`; }
+function rhrCardHtml(){ const L=S.rhr, r=rhrStat(), mx=hrMax();
+  const rest=r?Math.round(r.now7||r.last.bpm):null, res=rest?mx-rest:null;
+  const word=b => b<60?'아주 좋아요':b<70?'좋아요':b<80?'보통':'조금 높아요';
+  return `<div class="card hr-card"><div class="spread"><h2>쉬는 심박 ${tip('아침에 일어나 앉아서 1분 쉰 뒤 재면 가장 정확해요. 꾸준히 운동하면 몇 주에 걸쳐 조금씩 내려가요. 평소보다 확 높은 날은 피로나 감기 신호일 수 있어요. 의료용 측정이 아니에요.')}</h2><button class="btn sm primary" id="hrAdd">${ico('plus')}재기</button></div>
+    ${r?`<div class="hr-top"><b>${r.last.bpm}<em>회/분</em></b><span>${fmtDay(r.last.date)} · ${word(r.last.bpm)}${r.now7&&L.length>=3?` · 최근 7일 평균 ${Math.round(r.now7)}`:''}${r.now7&&r.then7?` · 4주 전보다 ${Math.round(r.now7-r.then7)>0?'+':''}${Math.round(r.now7-r.then7)}`:''}</span></div>
+      ${msSpark(L.slice(-30).map(x => x.bpm)).replace('<svg ','<svg preserveAspectRatio="none" ')}
+      ${r.high?'<p class="small" style="margin:6px 0 0;color:var(--warn)">오늘은 평소보다 높아요. 무리하지 말아요.</p>':''}
+      <div class="hr-z"><div class="small muted" style="margin:10px 0 6px">내 심박 구간 · 최대 심박 약 ${mx}회 (나이 ${+settings.age||30}세 기준)</div>${HRZ.map(z => `<div class="hr-zr"><i style="background:${z[4]}"></i><b>${z[0]} ${z[1]}</b><span>${Math.round(rest+res*z[2])}~${Math.round(rest+res*z[3])}회</span></div>`).join('')}
+        <p class="small muted" style="margin:6px 0 0">인터벌의 빠른 구간은 4구간, 천천히 구간은 2구간이 알맞아요.</p></div>`
+      :'<p class="small muted" style="margin:6px 0 0">20초 동안 맥박에 맞춰 화면을 두드리면 쉬는 심박을 재 줘요. 재 두면 내 몸에 맞는 운동 심박 구간도 알려 줘요.</p>'}</div>`; }
+function rhrSave(bpm){ const d=today(); S.rhr=S.rhr.filter(x => x.date!==d).concat({date:d, bpm}).sort((a,b) => a.date<b.date?-1:1); LS.set('rhr', S.rhr); }
+function rhrSheet(){ const st={taps:[], t0:0, iv:null, dur:20};
+  openSheet(`<h2>쉬는 심박 재기</h2><p class="sub">앉아서 1분 쉰 뒤, 손목 안쪽(엄지 쪽)이나 목 옆에 두 손가락을 대요. 맥박이 뛸 때마다 아래 동그라미를 두드려요.</p>
+    <button class="hr-tap" id="hrTap" type="button"><b id="hrBpm">♥</b><small id="hrSub">눌러서 시작</small></button>
+    <div class="hr-bar"><i id="hrFill"></i></div>
+    <label class="f" style="margin-top:12px"><span class="lt">아니면 숫자로 적기 (회/분)</span><input type="number" inputmode="numeric" min="35" max="130" id="hrNum" placeholder="${S.rhr.length?S.rhr[S.rhr.length-1].bpm:''}"></label>
+    <div class="foot"><button class="btn ghost" id="hrX">닫기</button><button class="btn primary" id="hrOk">${ico('check')}저장</button></div>`, sh => {
+    const calc=() => { const T=st.taps; if(T.length<6) return null; const g=[]; for(let i=1;i<T.length;i++) g.push(T[i]-T[i-1]); g.sort((a,b) => a-b); const m=g[g.length>>1], ok=g.filter(x => Math.abs(x-m)<m*.35); const avg=ok.reduce((a,b) => a+b,0)/ok.length; return Math.round(60000/avg); };
+    const stop=() => { clearInterval(st.iv); st.iv=null; const b=calc(); $('#hrSub',sh).textContent=b?'다 쟀어요 · 저장을 눌러요':'두드린 횟수가 적어요 · 다시 눌러 시작'; if(b){ $('#hrBpm',sh).textContent=b; $('#hrNum',sh).value=b; } st.done=true; };
+    $('#hrTap',sh).onpointerdown=e => { e.preventDefault(); const now=performance.now();
+      if(!st.iv){ if(st.done){ st.done=false; } st.taps=[now]; st.t0=now; $('#hrSub',sh).textContent='계속 두드려요'; $('#hrBpm',sh).textContent='…';
+        st.iv=setInterval(() => { const p=Math.min(1,(performance.now()-st.t0)/(st.dur*1000)); $('#hrFill',sh).style.width=(p*100)+'%'; if(p>=1) stop(); }, 100); return; }
+      st.taps.push(now); const b=calc(); if(b) $('#hrBpm',sh).textContent=b; const el=$('#hrTap',sh); el.classList.remove('beat'); void el.offsetWidth; el.classList.add('beat'); navigator.vibrate&&navigator.vibrate(15); };
+    $('#hrX',sh).onclick=() => { clearInterval(st.iv); closeSheet(); };
+    $('#hrOk',sh).onclick=() => { const v=Math.round(+$('#hrNum',sh).value||calc()||0); if(!(v>=35&&v<=130)) return toast('35~130 사이로 재거나 적어 주세요'); clearInterval(st.iv); rhrSave(v); closeSheet(); renderRecord(); gymBadges(); toast(`쉬는 심박 ${v}회를 적었어요`); }; }); }
+function bindRhr(v){ const b=$('#hrAdd',v); if(b) b.onclick=rhrSheet; }
 /* ---------- 몸 변화 사진: IndexedDB(gym-photos)에만 저장, 긴 변 1000px JPEG로 줄여요. 처음↔최근 밀어서 비교 ---------- */
 const PH={db:null};
 function phDb(){ if(PH.db) return Promise.resolve(PH.db); return new Promise((ok, no) => { const r=indexedDB.open('gym-photos', 1); r.onupgradeneeded=() => r.result.createObjectStore('p', {keyPath:'id'}); r.onsuccess=() => { PH.db=r.result; ok(PH.db); }; r.onerror=() => no(r.error); }); }
@@ -1355,6 +1391,7 @@ const GYM_BADGES=[
   {id:'mob10', g:'풀', n:'유연한 하루', d:'몸 풀기 코스 10번', ok:() => Object.values(LS.get('mob',{})).reduce((a,b) => a+b,0)>=10, p:() => [Object.values(LS.get('mob',{})).reduce((a,b) => a+b,0), 10]},
   {id:'lvmid', g:'중', n:'중급 근력', d:'근력 수준에서 중급 하나 이상', ok:() => Object.keys(LV_STD).some(k => { const x=lvFor(k); return x&&!x.none&&x.i>=2; })},
   {id:'flex3', g:'유', n:'유연성 점검 3번', d:'유연성 점검을 세 날 기록', ok:() => LS.get('flex',[]).length>=3, p:() => [LS.get('flex',[]).length, 3]},
+  {id:'rhr7', g:'♥', n:'내 심장 알기', d:'쉬는 심박 7일 재기', ok:() => LS.get('rhr',[]).length>=7, p:() => [LS.get('rhr',[]).length, 7]},
   {id:'plat1', g:'↗', n:'정체기 돌파', d:'제자리였던 동작에서 다시 신기록', ok:() => LS.get('platBreak',0)>=1},
   {id:'goal1', g:'🎯', n:'목표 달성', d:'동작 목표 하나 이루기', ok:() => Object.values(S.goals||{}).some(G => G.done)},
   {id:'first', g:'1', n:'첫 운동', d:'운동을 한 번 마쳐요', ok:() => S.logs.length>0},
@@ -1396,6 +1433,7 @@ function renderRecord(){
     ${goalsCardHtml()}
     ${levelCardHtml()}
     ${flexCardHtml()}
+    ${rhrCardHtml()}
     ${progCardHtml()}
     ${plateauCardHtml()}
     ${weekSetsCardHtml()}
@@ -1422,7 +1460,7 @@ function renderRecord(){
   $$('.gl-card [data-move]',v).forEach(b => b.onclick = () => openMove(b.dataset.move));
   $$('.ws-card [data-move]',v).forEach(b => b.onclick = () => openMove(b.dataset.move));
   $$('.plat-card [data-move]',v).forEach(b => b.onclick = () => openMove(b.dataset.move));
-  bindFlex(v);
+  bindFlex(v); bindRhr(v);
   $$('.pg-card [data-move]',v).forEach(b => b.onclick = () => openMove(b.dataset.move));
   $$('[data-dl]',v).forEach(b => b.onclick = () => { const d=LS.get('deload',{}); d[b.dataset.dl]=addDays(today(), 6); LS.set('deload', d); toast('일주일 동안 추천 무게를 10% 낮출게요'); renderRecord(); });
   $$('[data-dlx]',v).forEach(b => b.onclick = () => { const d=LS.get('deload',{}); delete d[b.dataset.dlx]; LS.set('deload', d); renderRecord(); });
@@ -1809,7 +1847,7 @@ function renderLink(){
   $('#lkIcs',v).onclick = exportICS; $('#lkIcsIn',v).onclick = () => $('#icsIn').click();
   $('#csvBtn',v).onclick = () => $('#csvIn').click();
   $('#shareWk',v).onclick = () => { const st=weekStats(); shareText(`블레스 누크 운동방 이번 주: ${st.n}회, ${st.min}분, 운동량 ${num(st.vol)}kg`); };
-  $('#bkOut',v).onclick = () => { const data={app:'nook-gym', v:1, at:new Date().toISOString(), settings, logs:S.logs, meals:S.meals, water:S.water, weights:S.weights, health:S.health, sportCam:S.sportCam}; NL.download(`운동방-백업-${today()}.json`, JSON.stringify(data), 'application/json'); };
+  $('#bkOut',v).onclick = () => { const data={app:'nook-gym', v:1, at:new Date().toISOString(), settings, rhr:S.rhr, flex:S.flex, logs:S.logs, meals:S.meals, water:S.water, weights:S.weights, health:S.health, sportCam:S.sportCam}; NL.download(`운동방-백업-${today()}.json`, JSON.stringify(data), 'application/json'); };
   $('#bkIn',v).onclick = () => $('#backupIn').click();
   $('#csvSets',v).onclick = () => exportSetsCSV();
   $('#csvWeeks',v).onclick = () => exportWeeksCSV();
@@ -1843,7 +1881,7 @@ function importCSV(text){
 }
 function shareText(t){ if(navigator.share) navigator.share({text:t, url:'https://show0963-sudo.github.io/places/gym/'}).catch(() => {}); else (navigator.clipboard?navigator.clipboard.writeText(t):Promise.reject()).then(() => toast('복사했어요'), () => toast(t)); }
 $('#backupIn').onchange = async e => { const f=e.target.files[0]; e.target.value=''; if(!f) return; try { const d=JSON.parse(await f.text()); if(d.app!=='nook-gym') throw 0;
-  Object.assign(settings, d.settings||{}); saveSettings(); ['logs','meals','water','weights','health','sportCam'].forEach(k => { if(d[k]){ S[k]=d[k]; LS.set(k, d[k]); } }); toast('백업을 불러왔어요'); render(); } catch(_){ toast('운동방 백업 파일이 아니에요'); } };
+  Object.assign(settings, d.settings||{}); saveSettings(); ['logs','meals','water','weights','health','sportCam','rhr','flex'].forEach(k => { if(d[k]){ S[k]=d[k]; LS.set(k, d[k]); } }); toast('백업을 불러왔어요'); render(); } catch(_){ toast('운동방 백업 파일이 아니에요'); } };
 
 /* ---------- 처음 설정 ---------- */
 function openSetup(){
