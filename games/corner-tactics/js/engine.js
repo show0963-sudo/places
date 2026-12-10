@@ -69,7 +69,7 @@ export const ACT = {
   34: { name: '반딧불 늪', grass: 0x3e5e48, grass2: 0x30503e, sky: [0x0e1a20, 0x4a6a5a], fog: 0x2a3a34, key: 0xd8e8c8, fill: 0x8ac87a, table: 0x101810, edge: 0x3a4a34, outer: 0x3a5040, tree: 0x3a5a3a, quick: 0x6a6a4a, rockT: 0x7a8a7a,
        decor: ['rock_single_E', 'rock_single_A', 'barrel'], treeK: 0,
        tuft: [0x4a6a42, 0x5a7a4e, 0x3e5a38], bloom: [0xd8ff6a, 0xfff0a0, 0x9aff8a], mote: { col: 0xd8ff6a, rise: 0.06, drift: 0.18, n: 130, size: 0.12, blink: true }, hemi: [0xa8c8b8, 0x101a14, 0.8], rimC: 0xc8ff8a, exp: 0.86, marsh: true },
-  36: { name: '산호 등대 해구', grass: 0x5e8e8a, grass2: 0x4c7a80, sky: [0x06203a, 0x1e7a98], fog: 0x15506a, key: 0xd8f4ff, fill: 0x6ad8ff, table: 0x0a1a24, edge: 0x3a5a6a, outer: 0x2a4a5a, tree: 0x3a6a6a, quick: 0x7a8a8a, rockT: 0x8a9aa8,
+  36: { name: '산호 등대 해구', grass: 0x5a8c86, grass2: 0x3e6a74, sky: [0x06203a, 0x1e7a98], fog: 0x15506a, key: 0xd8f4ff, fill: 0x6ad8ff, table: 0x0a1a24, edge: 0x3a5a6a, outer: 0x2a4a5a, tree: 0x3a6a6a, quick: 0x7a8a8a, rockT: 0x8a9aa8,
        decor: ['rock_single_E', 'rock_single_A', 'barrel'], treeK: 0,
        tuft: [0xff8a8a, 0x5ab8a8, 0xffb08a], bloom: [0xff8ab0, 0xffd0a0, 0x8af0ff], mote: { col: 0xd8f8ff, rise: 0.28, drift: 0.12, n: 120, size: 0.1 }, hemi: [0xc8f0ff, 0x0a2a3a, 0.95], rimC: 0x8af0ff, exp: 0.96, coral: true },
   35: { name: '구름 정원의 시계', grass: 0x92bc7c, grass2: 0x7aa46a, sky: [0x5a9ae8, 0xf8f0e4], fog: 0xe8ecf4, key: 0xfff0d8, fill: 0x9ac0f0, table: 0x000000, edge: 0x5a6a4a, outer: 0xffffff, tree: 0xf4f8ff, quick: 0x9a9a7a, rockT: 0xc8b88a,
@@ -1320,13 +1320,16 @@ function gardenTower(g, minX, maxX, minZ){ const o = new THREE.Group(); o.positi
   o.userData = { hm, mm, pend }; }
 // 산호 등대 해구: 산호 등불(가지 산호+빛 구슬), 곁 1칸 빛 고리, 3칸 끌어당김 범위 점선, 판 뒤 가라앉은 등대
 const coralG = new THREE.Group(); let coralObjs = []; let trenchTower = null;
+const coralDeepMs = [0xe0485a, 0xff7a4a, 0xd85aa8].map(c => new THREE.MeshStandardMaterial({ color: c, roughness: 0.5, emissive: c, emissiveIntensity: 0.18, flatShading: true })); const coralRockM = new THREE.MeshStandardMaterial({ color: 0x5a6a72, roughness: 0.9, flatShading: true });
 const coralOrbM = new THREE.MeshBasicMaterial({ color: 0xfff0d8, toneMapped: false });
 const coralNearM = new THREE.MeshBasicMaterial({ color: 0xff9a8a, transparent: true, opacity: 0.3, depthWrite: false, toneMapped: false, side: THREE.DoubleSide });
 const coralRangeM = new THREE.MeshBasicMaterial({ color: 0x8af0ff, transparent: true, opacity: 0.22, depthWrite: false, toneMapped: false, side: THREE.DoubleSide });
 function coralBeacon(){ const o = new THREE.Group(); const rand = Math.random;
-  for(let i = 0; i < 3; i++){ const b = coralBranch(coralMs[i % 4], 0.95 + i * 0.15, 0.11, rand); const a = i / 3 * 6.28; b.position.set(Math.cos(a) * 0.16, 0, Math.sin(a) * 0.16); o.add(b); }
-  const orb = new THREE.Mesh(new THREE.SphereGeometry(0.15, 14, 10), coralOrbM); orb.position.y = 1.45; o.add(orb);
-  const halo = new THREE.Sprite(new THREE.SpriteMaterial({ map: moteTex(), color: 0xffb8a0, transparent: true, opacity: 0.4, depthWrite: false, blending: THREE.AdditiveBlending, toneMapped: false })); halo.position.y = 1.45; halo.scale.setScalar(1.0); o.add(halo);
+  const base = new THREE.Mesh(new THREE.DodecahedronGeometry(0.42, 0), coralRockM); base.scale.set(1.2, 0.45, 1.1); base.position.y = 0.1; base.castShadow = true; o.add(base);
+  for(let i = 0; i < 4; i++){ const b = coralBranch(coralDeepMs[i % 3], i === 0 ? 1.3 : 0.8 + i * 0.12, i === 0 ? 0.18 : 0.13, rand); const a = i / 4 * 6.28 + 0.4; const r0 = i === 0 ? 0 : 0.24; b.position.set(Math.cos(a) * r0, 0.12, Math.sin(a) * r0); b.traverse(m => { if(m.isMesh) m.castShadow = true; }); o.add(b); }
+  const col = new THREE.Mesh(new THREE.CylinderGeometry(0.28, 0.5, 2.4, 12, 1, true), new THREE.MeshBasicMaterial({ color: 0xffb8a0, transparent: true, opacity: 0.12, depthWrite: false, toneMapped: false, blending: THREE.AdditiveBlending, side: THREE.DoubleSide })); col.position.y = 1.2; o.add(col);
+  const orb = new THREE.Mesh(new THREE.SphereGeometry(0.15, 14, 10), coralOrbM); orb.position.y = 1.62; o.add(orb);
+  const halo = new THREE.Sprite(new THREE.SpriteMaterial({ map: moteTex(), color: 0xffb8a0, transparent: true, opacity: 0.4, depthWrite: false, blending: THREE.AdditiveBlending, toneMapped: false })); halo.position.y = 1.62; halo.scale.setScalar(1.0); o.add(halo);
   const near = new THREE.Mesh(new THREE.RingGeometry(S * 1.55, S * 1.75, 6), coralNearM); near.rotation.x = -Math.PI / 2; near.rotation.z = Math.PI / 6; near.position.y = 0.03; o.add(near);
   const fill = new THREE.Mesh(new THREE.CircleGeometry(S * 0.8, 6), coralNearM); fill.rotation.x = -Math.PI / 2; fill.rotation.z = Math.PI / 6; fill.position.y = 0.025; o.add(fill);
   const range = new THREE.Group(); for(let i = 0; i < 36; i++){ if(i % 2) continue; const a0 = i / 36 * Math.PI * 2; const seg = new THREE.Mesh(new THREE.RingGeometry(S * 5.1, S * 5.25, 4, 1, a0, Math.PI / 36), coralRangeM); seg.rotation.x = -Math.PI / 2; range.add(seg); } range.position.y = 0.04; o.add(range);
