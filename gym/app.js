@@ -363,6 +363,42 @@ function moodCardHtml(){
     ${tipT?`<p class="small" style="margin:8px 0 0">${tipT}</p>`:''}
     ${notes.length?`<div class="md-notes">${notes.map(l => `<p class="small"><span class="muted">${fmtDay(l.date)}</span> ${l.mood?moodOf(l.mood)[1]:''} “${esc(l.note)}”</p>`).join('')}</div>`:''}</div>`;
 }
+/* 운동 시간대: log.start 시각으로 새벽·오전·오후·저녁·밤 나눠 횟수·평균 세트·신기록 비율·개운함 비율을 비교해요 */
+const HR_B=[['새벽','🌅',4,8],['오전','☀️',8,12],['오후','🌤️',12,17],['저녁','🌆',17,21],['밤','🌙',21,28]];
+const hrBucket = h => { const x=h<4?h+24:h; return HR_B.findIndex(b => x>=b[2] && x<b[3]); };
+function hourData(){
+  const L=S.logs.filter(l => l.start && l.type!=='sport' && l.type!=='test' && (l.items||[]).length).slice(-120);
+  const hist=new Array(24).fill(0); L.forEach(l => hist[new Date(l.start).getHours()]++);
+  const by=HR_B.map(([n,em]) => ({n,em,c:0,sets:0,pr:0,md:0,mdn:0,dur:0}));
+  L.forEach(l => { const b=by[hrBucket(new Date(l.start).getHours())]; if(!b) return; b.c++; const its=l.items||[];
+    b.sets+=its.reduce((t,it) => t+it.sets.length,0); b.dur+=+l.dur||0; if(its.some(it => it.sets.some(x => x.pr))) b.pr++; if(l.mood){ b.mdn++; if(l.mood===3) b.md++; } });
+  by.forEach(b => { b.aSets=b.c?Math.round(b.sets/b.c):0; b.aDur=b.c?Math.round(b.dur/b.c):0; b.prR=b.c?b.pr/b.c:0; b.mdR=b.mdn?b.md/b.mdn:null; });
+  const hs=L.map(l => { const d=new Date(l.start); return d.getHours()+d.getMinutes()/60; }).sort((a,b) => a-b);
+  const med=hs.length?hs[Math.floor(hs.length/2)]:null;
+  return {L, hist, by, med};
+}
+window.hourData=hourData;
+function hourCardHtml(){
+  const R=hourData(); if(R.L.length<5) return '';
+  const mx=Math.max(1,...R.hist), used=R.by.filter(b => b.c);
+  const top=used.slice().sort((a,b) => b.c-a.c)[0];
+  const cand=used.filter(b => b.c>=3);
+  let tipT='';
+  if(cand.length>=2){
+    const bp=cand.slice().sort((a,b) => b.prR-a.prR)[0], wp=cand.slice().sort((a,b) => a.prR-b.prR)[0];
+    const mdC=cand.filter(b => b.mdn>=2), bm=mdC.slice().sort((a,b) => b.mdR-a.mdR)[0];
+    if(bp.prR-wp.prR>=.15) tipT=`${bp.em} ${bp.n}에 할 때 신기록이 가장 자주 나와요(${Math.round(bp.prR*100)}%, ${wp.n} ${Math.round(wp.prR*100)}%). 무거운 날은 ${josa(bp.n,'으로','로')} 잡아 보세요.`;
+    else if(bm && mdC.length>=2 && bm.mdR>=.5) tipT=`${bm.em} ${bm.n} 운동이 가장 개운하게 끝났어요(개운해요 ${Math.round(bm.mdR*100)}%).`;
+    else tipT='시간대마다 성과가 비슷해요. 지금처럼 편한 시간에 꾸준히 하면 돼요.';
+  } else tipT=`주로 ${top.n}에 운동해요. 다른 시간대도 3번쯤 해 보면 어느 때가 잘 맞는지 비교해 드려요.`;
+  const hm=R.med==null?'':`${Math.floor(R.med)}시${Math.round((R.med%1)*60/10)*10?` ${Math.round((R.med%1)*60/10)*10}분`:''}`;
+  return `<div class="card tod-card"><h2>내 운동 시간대 ${tip('운동을 시작한 시각으로 나눠 봤어요. 신기록은 그날 한 세트라도 최고 기록을 넘은 비율이에요.')}</h2>
+    <p class="small muted" style="margin:0 0 8px">최근 ${R.L.length}번 중 ${top.em} ${top.n} ${top.c}번이 가장 많고, 보통 ${hm}쯤 시작해요.</p>
+    <div class="hr-bars" aria-label="시각별 운동 횟수">${R.hist.map((c,h) => `<i style="height:${Math.round(4+c/mx*40)}px" class="${c?'':'z'}" title="${h}시 ${c}번"></i>`).join('')}</div>
+    <div class="hr-ax small muted"><span>0시</span><span>6시</span><span>12시</span><span>18시</span><span>24시</span></div>
+    <div class="hr-row">${R.by.map(b => `<div class="md-c ${b.c?'':'off'}"><b>${b.em}</b><span>${b.n} ${b.c}번</span><small>${b.c?`${b.aSets}세트 · ${b.aDur}분`:'—'}</small>${b.c?`<small>🏆 ${Math.round(b.prR*100)}%${b.mdR!=null?` · 😄 ${Math.round(b.mdR*100)}%`:''}</small>`:''}</div>`).join('')}</div>
+    <p class="small" style="margin:8px 0 0">${tipT}</p></div>`;
+}
 async function finishSession(){
   const s=S.session; if(!s.items.some(it => it.sets.some(x => x.done))){
     if((s.sports||[]).length){ S.session=null; saveSession(); stopTimer(); wakeLock && wakeLock.release().catch(()=>{}); syncLink(); renderToday(); toast('오늘 연습을 마쳤어요. 기록에 저장했어요'); return; }
@@ -2626,6 +2662,7 @@ function renderRecord(){
     ${streakCardHtml()}
     ${condCardHtml()}
     ${moodCardHtml()}
+    ${hourCardHtml()}
     ${sleepCardHtml()}
     ${formCardHtml()}
     <div class="card nb-card"><h2>배지 ${tip('운동 기록으로 저절로 받아요. 회색 배지 아래 막대는 지금까지 얼마나 왔는지예요.')}</h2><div id="nbBody">${window.NookBadges?NookBadges.html('gym.badges', GYM_BADGES):''}</div></div>
