@@ -99,6 +99,7 @@ export function buildWorld(act, maps, art){
     7: [['building_destroyed', 'rock_single_E', 'barrel', 'crate_A_big'], ['tent', 'tent', 'building_destroyed', 'bucket_arrows'], ['building_tower_A_red', 'building_destroyed', 'rock_single_E', 'sack'], ['building_lumbermill_red', 'resource_lumber', 'crate_B_small', 'barrel']],
     6: [['building_church_red', 'building_tower_A_red', 'fence_stone_straight', 'flag_blue'], ['building_home_A_blue', 'building_well_blue', 'building_windmill_yellow', 'crate_B_small'], ['building_castle_blue', 'building_destroyed', 'rock_single_E', 'sack'], ['tent', 'tent', 'building_home_B_red', 'bucket_arrows']],
     4: [['building_tower_A_red', 'building_church_red', 'fence_stone_straight', 'flag_blue'], ['building_castle_blue', 'building_well_blue', 'crate_B_small'], ['building_destroyed', 'building_tower_A_red', 'rock_single_E', 'barrel'], ['building_church_red', 'building_home_A_blue', 'fence_stone_straight', 'flag_blue']],
+    11: [['building_church_red', 'building_well_blue', 'fence_stone_straight', 'flag_blue'], ['building_home_A_blue', 'building_tower_A_red', 'crate_B_small', 'sack'], ['building_castle_blue', 'fence_stone_straight', 'flag_blue', 'barrel'], ['building_home_B_red', 'building_windmill_yellow', 'fence_wood_straight', 'crate_A_big']],
     10: [['building_watermill_green', 'barrel', 'crate_A_big', 'sack', 'flag_blue'], ['building_tavern_yellow', 'building_home_A_blue', 'barrel', 'crate_B_small'], ['building_market_green', 'tent', 'sack', 'barrel', 'flag_blue'], ['building_tower_A_red', 'building_home_B_red', 'fence_wood_straight', 'crate_A_big']],
     9: [['tent', 'tent', 'building_market_green', 'sack', 'barrel'], ['building_tower_A_red', 'building_destroyed', 'flag_red', 'crate_A_big'], ['building_well_blue', 'tent', 'building_home_B_red', 'sack'], ['building_tavern_yellow', 'tent', 'crate_B_small', 'flag_red']],
     8: [['building_windmill_yellow', 'building_home_A_blue', 'fence_wood_straight', 'flag_blue'], ['building_home_B_red', 'building_well_blue', 'sack', 'crate_B_small'], ['building_tower_A_red', 'building_windmill_yellow', 'barrel'], ['building_tavern_yellow', 'building_market_green', 'fence_wood_straight', 'sack']],
@@ -147,9 +148,9 @@ export function buildWorld(act, maps, art){
   for(let f = 0; f < 2; f++){ const flock = new THREE.Group(); for(let j = 0; j < 5; j++){ const b = new THREE.Mesh(wingG.clone(), birdMat); b.position.set((j % 2 ? 1 : -1) * Math.ceil(j / 2) * 0.32, 0, -Math.ceil(j / 2) * 0.28); b.userData.ph = R() * 6; flock.add(b); }
     flock.userData = { r: 6 + R() * 6, cx: (R() - 0.5) * 10, cz: (R() - 0.5) * 6, v: (0.12 + R() * 0.08) * (f ? -1 : 1), a: R() * 6.28, y: 4.5 + R() * 1.5 }; g.add(flock); W.birds.push(flock); }
   // 길(흙길) · 다리
-  const road = ribbon(roadPts, CW * 0.26, p => near(rivS, p.x, p.z) < CW * 1.0 ? TOPY + 0.12 : TOPY + 0.015, act === 2 ? 0xb88a58 : act === 3 ? 0xa8b0b4 : act === 4 ? 0xc8c0dc : act === 5 ? 0x5a4a44 : act === 6 ? 0xdfe8f0 : act === 7 ? 0x4a4660 : act === 8 ? 0xf2f6fa : act === 9 ? 0xc89a60 : act === 10 ? 0x9a7a58 : 0xb99467, { map: dirtTex() });
+  const road = ribbon(roadPts, CW * 0.26, p => near(rivS, p.x, p.z) < CW * 1.0 ? TOPY + 0.12 : TOPY + 0.015, act === 2 ? 0xb88a58 : act === 3 ? 0xa8b0b4 : act === 4 ? 0xc8c0dc : act === 5 ? 0x5a4a44 : act === 6 ? 0xdfe8f0 : act === 7 ? 0x4a4660 : act === 8 ? 0xf2f6fa : act === 9 ? 0xc89a60 : act === 10 ? 0x9a7a58 : act === 11 ? 0xd8d4e8 : 0xb99467, { map: dirtTex() });
   g.add(road);
-  const edgeL = ribbon(roadPts, CW * 0.32, TOPY + 0.008, act === 2 ? 0x8a6a40 : act === 3 ? 0x6a7478 : act === 4 ? 0x6a6488 : act === 5 ? 0x2e2420 : act === 6 ? 0x8a9aac : act === 7 ? 0x242034 : act === 8 ? 0xb8d0e4 : act === 9 ? 0x8a6038 : act === 10 ? 0x5a4632 : 0x7d6a48); g.add(edgeL);
+  const edgeL = ribbon(roadPts, CW * 0.32, TOPY + 0.008, act === 2 ? 0x8a6a40 : act === 3 ? 0x6a7478 : act === 4 ? 0x6a6488 : act === 5 ? 0x2e2420 : act === 6 ? 0x8a9aac : act === 7 ? 0x242034 : act === 8 ? 0xb8d0e4 : act === 9 ? 0x8a6038 : act === 10 ? 0x5a4632 : act === 11 ? 0x8a86a8 : 0x7d6a48); g.add(edgeL);
   // 다리 난간
   for(const p of roadS){ if(near(rivS, p.x, p.z) < CW * 0.8 && R() < 0.35){ const b = new THREE.Mesh(new THREE.BoxGeometry(0.18, 0.12, 0.18), new THREE.MeshStandardMaterial({ color: 0x6b4a2a })); b.position.set(p.x + (R() - 0.5) * CW * 0.5, TOPY + 0.2, p.z); b.castShadow = true; g.add(b); } }
   // 거점: 받침·깃발·고리
@@ -181,7 +182,17 @@ export function buildWorld(act, maps, art){
       const st = new THREE.Mesh(new THREE.CylinderGeometry(0.03, 0.03, 0.9, 5), sd); st.position.y = 0.95; hg.add(st);
       hg.position.set(far.x, TOPY, far.z); hg.rotation.z = 0.08; g.add(hg); W.glass = { s1, s2 }; }
   } else W.glass = null;
-  W.boats = []; W.lh = null; W.seaPts = null;
+  W.boats = []; W.lh = null; W.seaPts = null; W.mir = null;
+  if(act === 11){ // 거울 숲: 길에서 먼 숲속 빈터에 커다란 거울(은테·흐르는 빛)과 둘레 유리 파편
+    const spot = tiles.filter(t => !t.edge && t.c >= 6 && t.c <= COLS - 11 && t.r >= 4 && t.r <= ROWS - 5 && (t.kind === 'grass' || t.kind === 'meadow') && !nodes.some(n => Math.abs(n.c - t.c) + Math.abs(n.r - t.r) <= 1)).sort((a, b) => b.dd - a.dd)[0];
+    if(spot){ spot.kind = 'built'; const mg = new THREE.Group(); const fr = new THREE.MeshStandardMaterial({ color: 0xe0e4f0, metalness: 0.85, roughness: 0.2 }); const gl = new THREE.MeshStandardMaterial({ color: 0xdfe8ff, emissive: 0x9a8ae0, emissiveIntensity: 0.45, metalness: 0.6, roughness: 0.05, side: THREE.DoubleSide });
+      const ov = new THREE.Group(); ov.position.y = 1.9; ov.scale.set(0.85, 1.3, 1); ov.add(new THREE.Mesh(new THREE.TorusGeometry(1.0, 0.1, 8, 36), fr)); ov.add(new THREE.Mesh(new THREE.CircleGeometry(0.95, 36), gl)); mg.add(ov);
+      for(const sd of [-1, 1]){ const leg = new THREE.Mesh(new THREE.CylinderGeometry(0.06, 0.09, 1.0, 6), fr); leg.position.set(sd * 0.55, 0.45, 0); leg.rotation.z = sd * 0.15; mg.add(leg); }
+      const top = new THREE.Mesh(new THREE.OctahedronGeometry(0.22), new THREE.MeshStandardMaterial({ color: 0xffffff, emissive: 0xc8b8ff, emissiveIntensity: 1.2 })); top.position.y = 3.35; mg.add(top);
+      const shards = []; for(let i = 0; i < 7; i++){ const sh = new THREE.Mesh(new THREE.OctahedronGeometry(0.12 + R() * 0.1), new THREE.MeshStandardMaterial({ color: 0xe8f0ff, emissive: 0xb8a8ff, emissiveIntensity: 0.7, metalness: 0.5, roughness: 0.1 })); sh.userData = { a: i / 7 * 6.28, r: 1.4 + R() * 0.4, y: 0.5 + R() * 1.8 }; mg.add(sh); shards.push(sh); }
+      const pl = new THREE.PointLight(0xc8b8ff, 4, 7, 1.5); pl.position.y = 2; mg.add(pl);
+      mg.position.set(spot.x, TOPY, spot.z); mg.rotation.y = 0.5; g.add(mg); W.mir = { gl, top, shards }; }
+  }
   if(act === 10){ // 별바다 항구: 물 위 돛단배, 물가 언덕의 큰 등대(빛이 돌아가요)
     const wood = new THREE.MeshStandardMaterial({ color: 0x7a5236, roughness: 0.85, flatShading: true }); const sailM = new THREE.MeshStandardMaterial({ color: 0xf2ece0, roughness: 0.9, side: THREE.DoubleSide, flatShading: true }); const sailB = new THREE.MeshStandardMaterial({ color: 0x3a5aa8, roughness: 0.9, side: THREE.DoubleSide, flatShading: true });
     const wt = tiles.filter(t => t.kind === 'water' && t.dd > CW * 0.9);
@@ -246,6 +257,7 @@ export function updateWorld(dt, sideW, botFrac = 0){
   if(W.birds) for(const f of W.birds){ const u = f.userData; u.a += u.v * dt; f.position.set(u.cx + Math.cos(u.a) * u.r, u.y + Math.sin(u.a * 2) * 0.3, u.cz + Math.sin(u.a) * u.r * 0.6); f.rotation.y = Math.atan2(-Math.sin(u.a) * u.v, Math.cos(u.a) * u.v * 0.6) + (u.v > 0 ? 0 : 0); f.lookAt(u.cx + Math.cos(u.a + u.v) * u.r, u.y, u.cz + Math.sin(u.a + u.v) * u.r * 0.6); for(const b of f.children){ const fl = Math.sin(W.t * 9 + b.userData.ph) * 0.5; const a = b.geometry.attributes.position; a.array[4] = fl * 0.18; a.array[13] = fl * 0.18; a.needsUpdate = true; } }
   for(const b of W.boats || []){ b.position.y = b.userData.y + Math.sin(W.t * 1.4 + b.userData.ph) * 0.04; b.rotation.z = Math.sin(W.t * 1.1 + b.userData.ph) * 0.06; }
   if(W.lh) W.lh.rotation.y = W.t * 0.6;
+  if(W.mir){ W.mir.gl.emissiveIntensity = 0.35 + Math.sin(W.t * 1.5) * 0.15; W.mir.top.rotation.y = W.t; for(const s of W.mir.shards){ const u = s.userData; const a = u.a + W.t * 0.3; s.position.set(Math.cos(a) * u.r, u.y + Math.sin(W.t * 1.2 + u.a) * 0.15, Math.sin(a) * u.r); s.rotation.y = W.t * 2; } }
   if(W.seaPts) W.seaPts.material.opacity = 0.55 + Math.sin(W.t * 1.9) * 0.3;
   if(W.glass){ const k = (W.t * 0.08) % 1; W.glass.s1.scale.setScalar(Math.max(0.05, 1 - k)); W.glass.s2.scale.setScalar(0.35 + k * 0.65); }
   if(W.puffs) for(const p of W.puffs){ p.position.x += p.userData.v * dt; if(p.position.x > (COLS + 14) * CW * 0.5) p.position.x -= (COLS + 14) * CW; }

@@ -81,6 +81,8 @@ export const sfx = {
   tick(){ for(let i = 0; i < 4; i++) tone(i % 2 ? 1760 : 1320, 0.04, { type: 'square', vol: 0.05, at: i * 0.16 }); },
   flip(){ noise(0.9, { vol: 0.22, freq: 1800, slide: 0.35, q: 0.8 }); [880, 660, 440].forEach((f, i) => tone(f, 0.3, { type: 'triangle', vol: 0.08, at: 0.1 + i * 0.09 })); tone(1320, 0.5, { type: 'sine', vol: 0.06, at: 0.4, slide: 1.5 }); },
   chain(){ for(let i = 0; i < 7; i++){ tone(1800 + (i % 3) * 400, 0.05, { type: 'square', vol: 0.035, at: i * 0.07 }); noise(0.04, { vol: 0.08, freq: 4000, q: 3, at: i * 0.07 }); } thump(80, 0.4, 0.3, 0.5); },
+  mirror(){ [1568, 2093, 2637, 3136].forEach((f, i) => tone(f, 0.5, { type: 'sine', vol: 0.05, at: i * 0.06, slide: 0.98 })); noise(0.5, { vol: 0.08, freq: 6000, type: 'highpass', at: 0.05 }); tone(523, 0.9, { type: 'triangle', vol: 0.05, at: 0.1, attack: 0.1 }); },
+  reflect(){ tone(2400, 0.15, { type: 'square', vol: 0.05, slide: 0.5 }); noise(0.15, { vol: 0.12, freq: 5000, q: 2 }); tone(1200, 0.25, { type: 'sine', vol: 0.06, at: 0.08, slide: 1.6 }); },
   wind(){ noise(1.5, { vol: 0.28, freq: 700, slide: 2.2, q: 0.5 }); noise(1.2, { vol: 0.12, freq: 1800, slide: 0.5, q: 2, at: 0.25 }); tone(330, 0.9, { type: 'sine', vol: 0.04, slide: 1.3, attack: 0.25 }); },
   fall(){ tone(880, 0.55, { type: 'triangle', vol: 0.09, slide: 0.25 }); noise(0.5, { vol: 0.14, freq: 1400, slide: 0.3, q: 1.2 }); thump(70, 0.5, 0.35, 0.45); },
   cloud(){ [1047, 1319, 1568].forEach((f, i) => tone(f, 0.35, { type: 'sine', vol: 0.05, at: i * 0.06, slide: 0.92 })); noise(0.7, { vol: 0.1, freq: 900, slide: 0.6, q: 0.6 }); },
