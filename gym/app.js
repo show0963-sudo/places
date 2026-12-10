@@ -115,6 +115,7 @@ function rx(e){ // 세트와 목표
   const sets=clamp(g.sets+L.d-(tired?1:0)-(shortDay()&&!tired?1:0), 2, 5);
   if(e.u==='sec') return {sets, target:clamp(g.sec+L.d*10, 20, 60), unit:'초'};
   if(e.g==='core' || e.g==='cardio') return {sets, target:15, unit:'회'};
+  const pg=e.w ? pgNow(e.k) : null; if(pg) return {sets:Math.max(2, pg.sets-(tired?1:0)), target:pg.reps, unit:'회', pg:pg.wk+1};
   return {sets, target:g.reps[1], lo:g.reps[0], unit:'회'};
 }
 const exMin = (e, r) => e.u==='min' ? r.target : r.sets*((e.u==='sec'?r.target:r.target*3.2)+(e.p==='mob'?10:G().rest))/60;
@@ -144,7 +145,8 @@ function buildPlan(type, date=today()){
 }
 function lastSets(k){ for(let i=S.logs.length-1;i>=0;i--){ const it=S.logs[i].items.find(x => x.k===k && x.sets.some(s => s.done)); if(it) return it.sets.filter(s => s.done); } return null; }
 function amLastTest(k){ for(let i=S.logs.length-1;i>=0;i--){ const l=S.logs[i], it=l.items.find(x => x.k===k && x.sets.some(s => s.done)); if(it) return l.type==='test' ? it.sets.find(s => s.done) : null; } return null; }
-function suggestKg(e){ const ls=lastSets(e.k); if(!ls || !e.w) return ''; const r=rx(e); let kg=Math.max(...ls.map(s => +s.kg||0)); if(!kg) return '';
+function suggestKg(e){ const pg=e.w ? pgNow(e.k) : null; if(pg){ const low=isDeload(e.k) || condToday()===1 || soreToday()[e.g]===2, st=pg.kg>=20?2.5:1; return low ? Math.max(st, +(Math.round(pg.kg*.9/st)*st).toFixed(1)) : pg.kg; }
+  const ls=lastSets(e.k); if(!ls || !e.w) return ''; const r=rx(e); let kg=Math.max(...ls.map(s => +s.kg||0)); if(!kg) return '';
   const tst=amLastTest(e.k); if(tst && +tst.kg>0 && +tst.reps>0){ const e1=amE1(+tst.kg, +tst.reps), w=amRound(e1/(1+((r.target||8)+2)/30));
     if(isDeload(e.k) || condToday()===1 || soreToday()[e.g]===2){ const st=w>=20?2.5:1; return Math.max(st, +(Math.round(w*.9/st)*st).toFixed(1)); } return w; }
   if(isDeload(e.k) || condToday()===1 || soreToday()[e.g]===2){ const st=kg>=20?2.5:1; return Math.max(st, +(Math.round(kg*.9/st)*st).toFixed(1)); }
@@ -946,7 +948,7 @@ function openMove(k){
     ${e.u==='min'||e.g==='cardio'?`<div class="ivl-pick"><b>${e.u==='min'?'인터벌로 하기':'타바타 4분'}</b><small>${e.u==='min'?`몸 풀기 → 1분 빠르게·2분 천천히 반복 → 마무리, ${r.target}분`:'20초 힘껏 · 10초 쉬기 × 8번, 소리와 진동으로 알려 줘요'}</small><button class="btn sm primary" id="ivGo">${ico('play')}시작</button></div>`:''}
     <div class="foot">${DEMO.has(k)&&e.u!=='min'?`<button class="btn" id="paceGo" data-tip="카메라 없이 3D 시범과 같은 빠르기로 같이 해요. 횟수를 소리로 세 줘요.">${ico('play')}같이 하기</button>`:''}${CAM.has(k)&&e.u!=='min'?`<button class="btn primary" id="camGo" data-tip="3D 시범을 보며 같이 하면 카메라로 횟수를 세고 자세를 봐 줘요. 영상은 이 기기 밖으로 나가지 않아요.">${ico('cam')}카메라로 따라 하기</button>`:''}<a class="btn" href="https://www.youtube.com/results?search_query=${encodeURIComponent(e.n+' 자세')}" target="_blank" rel="noopener">${ico('video')}영상으로 보기</a>${S.session?`<button class="btn primary" id="addNow">${ico('plus')}지금 운동에 넣기</button>`:''}<button class="btn ghost" id="mx">닫기</button></div>`, s => {
     $('#mx',s).onclick=closeSheet; mountDemo(s, k); mountPlate(s); mountGoal(s, k); mountMnote(s, k);
-    $('#amGo',s) && ($('#amGo',s).onclick = () => amSheet(k));
+    $('#amGo',s) && ($('#amGo',s).onclick = () => amSheet(k)); pgBind(s, k);
     $('#paceGo',s) && ($('#paceGo',s).onclick = () => { const i=S.session ? S.session.items.findIndex(it => it.k===k && it.sets.some(x => !x.done)) : -1; paceMove(k, i>=0?i:null); });
     $('#camGo',s) && ($('#camGo',s).onclick = () => { const i=S.session ? S.session.items.findIndex(it => it.k===k && it.sets.some(x => !x.done)) : -1; followMove(k, i>=0?i:null); });
     $('#ivGo',s) && ($('#ivGo',s).onclick = () => { closeSheet(); const tb=e.u!=='min'; openInterval({k, title:tb?`${e.n} 타바타`:`${e.n} 인터벌`, plan:tb?tabataPlan(8):intervalPlan(k, r.target), onDone:sec => logInterval(k, sec, tb?`${e.n} 타바타`:`${e.n} 인터벌`)}); });
@@ -2265,8 +2267,24 @@ function amHtml(k){
   const lastTxt=!last ? '아직 측정하지 않았어요. 지금 실력을 한 번 재 두면, 알맞은 운동 무게와 횟수를 바로 알려 줘요.'
     : e.w ? `지난 측정 ${fmtDay(last.d)} · ${last.kg}kg × ${last.reps}회 → 추정 1회 최대 <b>${Math.round(last.e1)}kg</b>${days>=AM_DUE?` · <span class="am-due">${days}일 지났어요. 다시 재 볼 때예요</span>`:''}`
     : `지난 측정 ${fmtDay(last.d)} · 쉬지 않고 <b>${last.reps}회</b>${days>=AM_DUE?` · <span class="am-due">${days}일 지났어요. 다시 재 볼 때예요</span>`:''}`;
-  return `<div class="am-card"><div class="spread"><b>최대 반복 측정</b><button class="btn sm ${last&&days<AM_DUE?'':'primary'}" id="amGo">${ico('flame')}측정하기</button></div><p class="small" style="margin:6px 0 0">${lastTxt}</p></div>`;
+  return `<div class="am-card"><div class="spread"><b>최대 반복 측정</b><button class="btn sm ${last&&days<AM_DUE?'':'primary'}" id="amGo">${ico('flame')}측정하기</button></div><p class="small" style="margin:6px 0 0">${lastTxt}</p>${e.w&&last?pgHtml(k):''}</div>`;
 }
+/* ---------- 4주 근력 프로그램: 최대 반복 측정의 트레이닝 기준(추정 1회 최대 × 0.9)으로 주마다 무게·횟수를 바꿔요. gym.prog {k:{tm,start,e1}} ---------- */
+const PG_W=[[.70,8,3,'쌓기'],[.75,6,3,'올리기'],[.82,4,3,'최고'],[.60,8,2,'쉬어 가기']];
+function pgRaw(k){ return LS.get('prog',{})[k]||null; }
+function pgWeek(p){ return Math.floor((parseYmd(today())-parseYmd(p.start))/864e5/7); }
+function pgNow(k){ const p=pgRaw(k); if(!p) return null; const wk=pgWeek(p); if(wk<0||wk>=PG_W.length) return null; const w=PG_W[wk]; return {wk, kg:amRound(p.tm*w[0]), reps:w[1], sets:w[2], name:w[3], tm:p.tm}; }
+function pgStart(k, e1){ const P=LS.get('prog',{}); P[k]={tm:Math.round(e1*.9*10)/10, start:today(), e1}; LS.set('prog', P); LS.set('progN', (LS.get('progN',0)||0)+1); }
+function pgStop(k){ const P=LS.get('prog',{}); delete P[k]; LS.set('prog', P); }
+function pgHtml(k){ const p=pgRaw(k), l=amList(k), last=l[l.length-1];
+  if(!p) return `<div class="pg-box"><div class="spread"><span><b>4주 근력 프로그램</b><small>측정값으로 주마다 무게·횟수를 바꿔 줘요</small></span><button class="btn sm" id="pgGo" data-e1="${last.e1}">시작</button></div></div>`;
+  const wk=pgWeek(p);
+  if(wk>=PG_W.length) return `<div class="pg-box done"><div class="spread"><span><b>4주 프로그램을 마쳤어요</b><small>다시 측정해서 얼마나 늘었는지 확인해 보세요</small></span><button class="btn sm" id="pgEnd">닫기</button></div></div>`;
+  return `<div class="pg-box"><div class="spread"><b>4주 근력 프로그램 · ${wk+1}주차</b><button class="btn sm ghost" id="pgEnd">그만두기</button></div>
+    <div class="pg-wks">${PG_W.map((w,i) => `<div class="pg-w ${i===wk?'on':i<wk?'past':''}"><small>${i+1}주차</small><b>${amRound(p.tm*w[0])}kg</b><span>${w[2]}×${w[1]}회</span><small class="muted">${w[3]}</small></div>`).join('')}</div>
+    <p class="small muted" style="margin:6px 0 0">트레이닝 기준 ${p.tm}kg(추정 1회 최대의 90%). 운동 화면 세트·무게 제안이 이 표를 따라가요.</p></div>`; }
+function pgBind(s, k){ const g=$('#pgGo',s); g && (g.onclick = () => { pgStart(k, +g.dataset.e1); toast('4주 프로그램을 시작했어요'); openMove(k); gymBadges(); });
+  const e=$('#pgEnd',s); e && (e.onclick = () => { pgStop(k); openMove(k); }); }
 function amSheet(k){
   const e=EXK[k], l=amList(k), last=l[l.length-1], b=bestE1(k);
   let kg=e.w ? (last ? last.kg : b ? amRound(b*.75) : (suggestKg(e)||20)) : 0, reps=0;
@@ -2304,8 +2322,9 @@ function amSave(k, kg, reps){
       <h3>다음 운동 목표</h3><p style="margin:4px 0">3세트 × <b>${t}회</b> <span class="muted small">(최대의 약 65%)</span></p>
       <p class="small muted">세트마다 2~3회 여유를 남기는 횟수예요. 쉽게 끝나면 한 회씩 늘려요.</p>`;
   }
-  openSheet(`<h2>${esc(e.n)} 측정 결과</h2>${body}<p class="small muted">${AM_DUE/7}주쯤 지나 다시 재면 얼마나 늘었는지 볼 수 있어요. 기록에도 저장했어요.</p><div class="foot"><button class="btn ghost" id="amBack">동작 보기</button><button class="btn primary" id="amOk">확인</button></div>`, s => {
-    $('#amOk',s).onclick=closeSheet; $('#amBack',s).onclick=() => openMove(k); });
+  openSheet(`<h2>${esc(e.n)} 측정 결과</h2>${body}<p class="small muted">${AM_DUE/7}주쯤 지나 다시 재면 얼마나 늘었는지 볼 수 있어요. 기록에도 저장했어요.</p>${e.w&&e1>0?`<div class="pg-box"><div class="spread"><span><b>이 측정으로 4주 프로그램</b><small>${PG_W.map(w => `${amRound(e1*.9*w[0])}kg ${w[2]}×${w[1]}`).join(' → ')}</small></span><button class="btn sm" id="pgNew">${pgRaw(k)?'새로 시작':'시작'}</button></div></div>`:''}<div class="foot"><button class="btn ghost" id="amBack">동작 보기</button><button class="btn primary" id="amOk">확인</button></div>`, s => {
+    $('#amOk',s).onclick=closeSheet; $('#amBack',s).onclick=() => openMove(k);
+    const pn=$('#pgNew',s); pn && (pn.onclick = () => { pgStart(k, e1); toast('4주 프로그램을 시작했어요'); openMove(k); gymBadges(); }); });
   gymBadges();
 }
 /* ---------- 옆모습 자세 점검: 앞 카메라로 옆으로 선 모습을 자세 인식기로 잡아 목 각도(귀-어깨, 거북목)·어깨-골반·골반-발목 앞뒤 어긋남. 사진은 저장 안 함. gym.posture {hist[{d,cva,sh,hip,side}]} ---------- */
@@ -2461,6 +2480,7 @@ const GYM_BADGES=[
   {id:'amrap1', g:'측', n:'내 실력 재기', d:'최대 반복 측정 한 번 하기', ok:() => LS.get('amrap',[]).length>=1},
   {id:'amrapUp', g:'측', n:'다시 재니 늘었다', d:'같은 동작을 다시 재서 기록 늘리기', ok:() => { const a=LS.get('amrap',[]), m={}; return a.some(x => { const p=m[x.k]; m[x.k]=x; return p && (x.e1>0 ? x.e1>p.e1 : x.reps>p.reps); }); }},
   {id:'bal4', g:'균', n:'고른 힘', d:'근력 균형 4가지 비율 모두 기준 안', ok:() => { const R=ratioScan(); return R.every(x => !x.none && x.st==='ok'); }},
+  {id:'prog1', g:'계', n:'계획대로', d:'4주 근력 프로그램 시작하기', ok:() => (LS.get('progN',0)||0)>=1},
   {id:'plank120', g:'판', n:'흔들림 없는 판자', d:'폰 플랭크 코치로 2분 버티기', ok:() => (LS.get('plankc',{best:0}).best||0)>=120, p:() => [Math.min(120, LS.get('plankc',{best:0}).best||0), 120]},
   {id:'mob10', g:'풀', n:'유연한 하루', d:'몸 풀기 코스 10번', ok:() => Object.values(LS.get('mob',{})).reduce((a,b) => a+b,0)>=10, p:() => [Object.values(LS.get('mob',{})).reduce((a,b) => a+b,0), 10]},
   {id:'lvmid', g:'중', n:'중급 근력', d:'근력 수준에서 중급 하나 이상', ok:() => Object.keys(LV_STD).some(k => { const x=lvFor(k); return x&&!x.none&&x.i>=2; })},
