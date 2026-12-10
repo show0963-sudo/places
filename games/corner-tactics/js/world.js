@@ -84,6 +84,7 @@ export function buildWorld(act, maps, art){
   const VIL = {
     1: [['building_home_A_blue', 'building_windmill_yellow', 'building_well_blue', 'building_home_B_red', 'fence_wood_straight', 'sack'], ['tent', 'tent', 'crate_A_big', 'flag_red', 'barrel', 'bucket_arrows', 'target'], ['building_tavern_yellow', 'building_home_B_red', 'building_market_green', 'barrel', 'crate_B_small'], ['building_lumbermill_red', 'resource_lumber', 'building_home_A_blue', 'fence_wood_straight']],
     2: [['tent', 'tent', 'tent', 'crate_A_big', 'sack', 'barrel', 'flag_red'], ['building_destroyed', 'building_market_green', 'sack', 'crate_B_small', 'barrel'], ['building_well_blue', 'tent', 'building_home_B_red', 'sack'], ['building_destroyed', 'building_destroyed', 'rock_single_E', 'bucket_arrows']],
+    4: [['building_tower_A_red', 'building_church_red', 'fence_stone_straight', 'flag_blue'], ['building_castle_blue', 'building_well_blue', 'crate_B_small'], ['building_destroyed', 'building_tower_A_red', 'rock_single_E', 'barrel'], ['building_church_red', 'building_home_A_blue', 'fence_stone_straight', 'flag_blue']],
     3: [['building_destroyed', 'building_church_red', 'fence_stone_straight', 'barrel'], ['building_watermill_green', 'building_home_A_blue', 'building_destroyed', 'crate_B_small'], ['building_market_green', 'building_destroyed', 'building_well_blue', 'flag_blue'], ['building_destroyed', 'building_tower_A_red', 'fence_stone_straight', 'rock_single_E']],
   }[act] || [];
   const HOUSE = /home|tavern|market|church|lumbermill|watermill|windmill/;
@@ -93,7 +94,7 @@ export function buildWorld(act, maps, art){
     const pick = () => free.shift();
     const put = (name, s = 1, tint) => { const p = pick(); if(!p) return; const q = pos(p.c, p.r); const t = tiles.find(t => t.c === p.c && t.r === p.r); if(t){ if(t.kind === 'forest' || t.kind === 'mount') return; t.kind = 'built'; }
       const jx = (R() - 0.5) * 0.25, jz = (R() - 0.5) * 0.25; B.add(name, q.x + jx, TOPY, q.z + jz, Math.floor(R() * 6) * Math.PI / 3, WS * s, tint); if(HOUSE.test(name)) houses.push({ x: q.x + jx, z: q.z + jz, s }); };
-    if(n.m.boss){ put('building_castle_blue', 1.25); put('building_tower_A_red', 1.05); put('building_tower_A_red', 1.05); put(act === 3 ? 'flag_blue' : 'flag_red', 1.1); put('fence_stone_straight'); put('fence_stone_straight'); put('bucket_arrows'); }
+    if(n.m.boss){ put('building_castle_blue', 1.25); put('building_tower_A_red', 1.05); put('building_tower_A_red', 1.05); put(act >= 3 ? 'flag_blue' : 'flag_red', 1.1); put('fence_stone_straight'); put('fence_stone_straight'); put('bucket_arrows'); }
     else { const set = VIL[i % VIL.length] || []; for(const name of set) put(name, HOUSE.test(name) ? 0.95 : 1); }
   });
   // 길가: 울타리·등불 기둥·이정표·짐수레 자리
@@ -104,7 +105,7 @@ export function buildWorld(act, maps, art){
     if(nodes.some(n => { const np = pos(n.c, n.r); return Math.hypot(np.x - ox, np.z - oz) < CW * 0.8; })) continue;
     const roll = R();
     if(roll < 0.42) lamps.push({ x: ox, z: oz });
-    else if(roll < 0.8){ const ang = Math.atan2(tx, tz); B.add(act === 3 ? 'fence_stone_straight' : 'fence_wood_straight', ox, TOPY, oz, ang, WS * 0.8); }
+    else if(roll < 0.8){ const ang = Math.atan2(tx, tz); B.add(act >= 3 ? 'fence_stone_straight' : 'fence_wood_straight', ox, TOPY, oz, ang, WS * 0.8); }
     else B.add(['barrel', 'crate_B_small', 'sack', 'rock_single_A'][Math.floor(R() * 4)], ox, TOPY, oz, R() * 6, WS * 0.8);
   }
   // 물가 풀·갈대
@@ -129,9 +130,9 @@ export function buildWorld(act, maps, art){
   for(let f = 0; f < 2; f++){ const flock = new THREE.Group(); for(let j = 0; j < 5; j++){ const b = new THREE.Mesh(wingG.clone(), birdMat); b.position.set((j % 2 ? 1 : -1) * Math.ceil(j / 2) * 0.32, 0, -Math.ceil(j / 2) * 0.28); b.userData.ph = R() * 6; flock.add(b); }
     flock.userData = { r: 6 + R() * 6, cx: (R() - 0.5) * 10, cz: (R() - 0.5) * 6, v: (0.12 + R() * 0.08) * (f ? -1 : 1), a: R() * 6.28, y: 4.5 + R() * 1.5 }; g.add(flock); W.birds.push(flock); }
   // 길(흙길) · 다리
-  const road = ribbon(roadPts, CW * 0.26, p => near(rivS, p.x, p.z) < CW * 1.0 ? TOPY + 0.12 : TOPY + 0.015, act === 2 ? 0xb88a58 : act === 3 ? 0xa8b0b4 : 0xb99467, { map: dirtTex() });
+  const road = ribbon(roadPts, CW * 0.26, p => near(rivS, p.x, p.z) < CW * 1.0 ? TOPY + 0.12 : TOPY + 0.015, act === 2 ? 0xb88a58 : act === 3 ? 0xa8b0b4 : act === 4 ? 0xc8c0dc : 0xb99467, { map: dirtTex() });
   g.add(road);
-  const edgeL = ribbon(roadPts, CW * 0.32, TOPY + 0.008, act === 2 ? 0x8a6a40 : act === 3 ? 0x6a7478 : 0x7d6a48); g.add(edgeL);
+  const edgeL = ribbon(roadPts, CW * 0.32, TOPY + 0.008, act === 2 ? 0x8a6a40 : act === 3 ? 0x6a7478 : act === 4 ? 0x6a6488 : 0x7d6a48); g.add(edgeL);
   // 다리 난간
   for(const p of roadS){ if(near(rivS, p.x, p.z) < CW * 0.8 && R() < 0.35){ const b = new THREE.Mesh(new THREE.BoxGeometry(0.18, 0.12, 0.18), new THREE.MeshStandardMaterial({ color: 0x6b4a2a })); b.position.set(p.x + (R() - 0.5) * CW * 0.5, TOPY + 0.2, p.z); b.castShadow = true; g.add(b); } }
   // 거점: 받침·깃발·고리

@@ -1,5 +1,5 @@
 // 모서리 전술기: 화면 흐름(제목 → 편성 → 전투 → 결과)과 전투 연출
-import { E, THREE, initRenderer, loadAssets, makeUnit, play, clipLen, flash, unflash, buildBoard, hexPos, hexY, clearMarks as clearMarksE, markHex, setSurf, updateSurf, updateCamera, pickHex, toScreen, S, updateGlints, updateBoardLife, setTele, clearTele, updateTele } from './engine.js';
+import { E, THREE, initRenderer, loadAssets, makeUnit, play, clipLen, flash, unflash, buildBoard, hexPos, hexY, clearMarks as clearMarksE, markHex, setSurf, updateSurf, updateCamera, pickHex, toScreen, S, updateGlints, updateBoardLife, setTele, clearTele, setStars, updateTele } from './engine.js';
 import { hideWorld } from './world.js';
 import { porImg, icoImg, stepWorld, save, persist, openWorld, openTeam, initMeta, stepPreview, gearVisual, battleMods, afterBattle, rankEntries, achToast, toast as mtoast } from './meta.js';
 import { TIERS, itemName, itemLines, branchPicked, branchOpts, BR_TIERS, STAR_COL } from './gear.js';
@@ -63,6 +63,7 @@ function startBattle(i, partyOverride){
   for(const ov of E.overlays.values()) E.scene.remove(ov); E.overlays.clear(); FX.clearFx(); clearMarks(); clearTele();
   buildBoard(B, m.act || 1, 5 + i);
   for(const t of B.tiles.values()) if(t.surf) setSurf(t.q, t.r, t.surf, t.t === 'shallow');
+  setStars(B.starList());
   for(const u of B.units) spawnView(u);
   E.camYaw = -0.5; E.camPitch = 0.9;
   $('mName').textContent = m.name; $('mGoal').textContent = m.goal;
@@ -259,7 +260,7 @@ async function onTap(px, py){
   markPreview(u, mode, h.q, h.r, B.preview(u, mode, h.q, h.r));
 }
 function onTapHex(h){ const p = toScreen(new THREE.Vector3(hexPos(h.q, h.r).x, hexY(h.q, h.r), hexPos(h.q, h.r).z)); onTap(p.x, p.y); }
-function tileNote(h){ const t = B.tile(h.q, h.r); const n = []; if(t.t === 'hill') n.push('언덕: 원거리 사거리 +1, 피해 +20%'); if(t.t === 'forest') n.push('숲: 원거리 피해 −25%'); if(t.surf === 'water') n.push('물: 들어서면 젖음'); if(t.surf === 'oil') n.push('기름: 불이 닿으면 폭발'); if(t.surf === 'fire') n.push('불길: 들어서면 화상'); if(t.surf === 'ice') n.push('얼음: 미끄러져 멈춤'); return n.join(' · ') || '평지'; }
+function tileNote(h){ const t = B.tile(h.q, h.r); const n = []; if(t.star) n.push('별빛 칸: 이번 차례 피해 +30%'); if(t.t === 'hill') n.push('언덕: 원거리 사거리 +1, 피해 +20%'); if(t.t === 'forest') n.push('숲: 원거리 피해 −25%'); if(t.surf === 'water') n.push('물: 들어서면 젖음'); if(t.surf === 'oil') n.push('기름: 불이 닿으면 폭발'); if(t.surf === 'fire') n.push('불길: 들어서면 화상'); if(t.surf === 'ice') n.push('얼음: 미끄러져 멈춤'); return n.join(' · ') || '평지'; }
 
 // 화면 누르기(끌면 카메라 돌리기)
 let drag = null;
@@ -377,6 +378,7 @@ async function playOne(e){
     case 'steam': { const p = P3(e.q, e.r, 0.5); FX.glow(p.x, p.y, p.z, 0xe8eef5, 2.6, 0.7); break; }
     case 'combo': { $('combo').innerHTML = `연계 <b>${e.lv}단!</b>`; $('combo').hidden = false; $('combo').classList.remove('go'); void $('combo').offsetWidth; $('combo').classList.add('go'); sfx.bless(); timers.push({ at: NOW + 1.2, res: () => $('combo').hidden = true }); break; }
     case 'storm': { E.shake = 0.5; sfx.roar ? sfx.roar() : sfx.heavy(); sandStorm(e.d); await showBanner('🌬️ 모래 폭풍!', '모두 바람 방향으로 1칸 밀려요', 1.1); break; }
+    case 'stars': { setStars(e.list, e.born); if(e.shift){ sfx.spawn(); await showBanner('✨ 별자리 이동!', '별빛 칸이 자리를 옮겼어요. 먼저 차지하세요!', 1.3); } else { sfx.heavy ? sfx.heavy() : 0; } break; }
     case 'tide': { if(!e.n) break; sfx.spawn(); await showBanner('🌊 밀물!', '물가 칸이 물웅덩이가 됐어요. 젖은 적에게 번개를!', 1.3); break; }
     case 'phase': { E.shake = 0.7; sfx.roar ? sfx.roar() : sfx.heavy(); const p = v.ch.obj.position; FX.shock(p.x, p.z, 4.5, 0xff3b30, { dur: 0.8 }); FX.pillar(p.x, p.z, 1.2, 6, 0xff5a2a, { dur: 1.0 }); flash(v.ch, 0xff3b30, 1.6); play(v.ch, 'Cheer', { loop: false });
       v.ch.obj.scale.multiplyScalar(1.12); const aura = new THREE.Mesh(new THREE.RingGeometry(1.1, 1.45, 40), new THREE.MeshBasicMaterial({ color: 0xff3b30, transparent: true, opacity: 0.7, depthWrite: false, blending: THREE.AdditiveBlending })); aura.rotation.x = -Math.PI / 2; aura.position.y = 0.08; aura.userData.pulse = true; v.ch.obj.add(aura); E.glints.push(aura);

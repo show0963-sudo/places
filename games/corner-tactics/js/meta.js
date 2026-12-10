@@ -51,13 +51,18 @@ export const ACH = [
   { id: 'act2', n: '모래 군주 격파', d: '2막 보스 모래 군주 쓰러뜨리기', ok: () => !!(save.stars['a2-7'] || [])[0] },
   { id: 'act2star', n: '사막의 별', d: '2막 별 21개 모두 모으기', ok: () => actStars(2) >= 21 },
   { id: 'sigdodge', n: '붉은 칸 읽기', d: '보스 필살기를 아무도 맞지 않게 피하기', ok: () => (S_().dodge || 0) >= 1 },
-  { id: 'phase2', n: '분노를 꺾다', d: '2단계가 된 보스 셋 모두 쓰러뜨리기', ok: () => ['a1-9', 'a2-7', 'a3-7'].every(id => (save.stars[id] || []).some(Boolean)) },
+  { id: 'phase2', n: '분노를 꺾다', d: '2단계가 된 보스 넷 모두 쓰러뜨리기', ok: () => ['a1-9', 'a2-7', 'a3-7', 'a4-7'].every(id => (save.stars[id] || []).some(Boolean)) },
   { id: 'storm', n: '폭풍을 타고', d: '모래 폭풍이 부는 전장 이기기', ok: () => S_().stormWin >= 1 },
   { id: 'duos2', n: '찰떡 호흡', d: '합동 효과 둘을 켜고 이기기', ok: () => S_().duos2 >= 1 },
   { id: 'eight', n: '여덟 영웅', d: '영웅 여덟 모두 합류', ok: () => save.unlocked.length >= 8 },
   { id: 'nine', n: '아홉 번째 칼', d: '번개 검사 하늘 합류', ok: () => save.unlocked.includes('haneul') },
   { id: 'act3', n: '여왕의 몰락', d: '3막 보스 가라앉은 여왕 쓰러뜨리기', ok: () => !!(save.stars['a3-7'] || [])[0] },
   { id: 'act3star', n: '왕도의 별', d: '3막 별 21개 모두 모으기', ok: () => actStars(3) >= 21 },
+  { id: 'ten', n: '열 번째 별', d: '중력 대검사 세란 합류', ok: () => save.unlocked.includes('seran') },
+  { id: 'act4', n: '성좌의 끝', d: '4막 보스 첨탑의 성좌왕 쓰러뜨리기', ok: () => !!(save.stars['a4-7'] || [])[0] },
+  { id: 'act4star', n: '첨탑의 별', d: '4막 별 21개 모두 모으기', ok: () => actStars(4) >= 21 },
+  { id: 'starlit', n: '별빛 사냥꾼', d: '별빛 칸의 힘으로 30번 공격', ok: () => (S_().starHit || 0) >= 30 },
+  { id: 'vortex', n: '한데 모아', d: '끌어오거나 빨아들인 적을 부딪혀 쓰러뜨리기', ok: () => (S_().gravKill || 0) >= 1 },
   { id: 'tide', n: '밀물 위에서', d: '밀물이 차오르는 전장 5번 이기기', ok: () => (S_().tideWin || 0) >= 5 },
   { id: 'star3', n: '숙련 등급', d: '영웅 하나를 ★3으로 승급', ok: () => HEROES.some(h => (save.heroes[h.id].star || 1) >= 3) },
   { id: 'boom1', n: '불씨 하나', d: '기름 폭발로 적 쓰러뜨리기', ok: () => S_().booms >= 1 },
@@ -108,7 +113,7 @@ export function afterBattle(B, mapIdx){
   save.stars[map.id] = prev.map((x, i) => x || st[i]);
   const S = save.stats; S.battles++;
   S.booms += B.boomKills; S.boomBest = Math.max(S.boomBest || 0, B.boomKills); S.maxChain = Math.max(S.maxChain, B.maxChain);
-  for(const k of ['shock', 'freeze', 'push', 'back', 'swap']) S[k] += B.stat[k] || 0; S.dodge = (S.dodge || 0) + (B.stat.dodge || 0);
+  for(const k of ['shock', 'freeze', 'push', 'back', 'swap']) S[k] += B.stat[k] || 0; S.dodge = (S.dodge || 0) + (B.stat.dodge || 0); S.starHit = (S.starHit || 0) + (B.stat.starHit || 0); S.gravKill = (S.gravKill || 0) + (B.stat.gravKill || 0);
   const out = { win, first, stars: st, xp: [], loot: [], ash: 0, score: 0, best: save.best[map.id] || 0, join: null };
   const party = B.units.filter(u => u.side === 'ally');
   if(win){
@@ -167,6 +172,7 @@ const ACT_ART = {
   1: { river: 'M0,30 C18,36 22,50 30,58 S40,90 52,92 S70,74 100,80', name: '잿빛 국경', next: '다음 지역 · 타는 모래길 →' },
   2: { river: 'M0,88 C20,84 34,92 50,86 S78,70 100,74', name: '타는 모래길', next: '다음 지역 · 가라앉은 왕도 →' },
   3: { river: 'M0,60 C14,58 22,40 34,36 S52,58 64,56 S84,30 100,34', name: '가라앉은 왕도', next: '다음 지역 · 별의 첨탑 →' },
+  4: { river: 'M0,84 C16,80 26,64 38,62 S58,78 70,70 S86,40 100,28', name: '별의 첨탑', next: '다음 지역 · 잿불 화산 (곧 열려요)' },
 };
 function renderWorld(){
   const AM = MAPS.map((m, i) => ({ m, i })).filter(o => o.m.act === selAct); const art = ACT_ART[selAct] || ACT_ART[1];
