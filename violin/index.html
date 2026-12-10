@@ -626,6 +626,7 @@ body:not(.inst-piano) .fx-piano{display:none}body:not(.inst-fret) .fx-fret{displ
 .cz-tl b{position:absolute;top:15px;height:8px;border-radius:4px;background:currentColor;opacity:.85}.cz-yr{display:flex;justify-content:space-between;font-size:10px;opacity:.6;margin-top:2px}
 .hum-in input{width:120px}.hum-ch{width:100%;height:auto;margin-top:8px}.hum-ch .hum-ok{fill:#34C759}.hum-ch .hum-warn{fill:#FF9500}.hum-ch .hum-bad{fill:#FF3B30}
 .hum-t-ok{color:#34C759}.hum-t-warn{color:#FF9500}.hum-t-bad{color:#FF3B30}.hum-tip{margin:8px 0 0;padding:8px 10px;border-radius:12px;font-size:14px;line-height:1.5}.hum-tip.ok{background:rgba(52,199,89,.14)}.hum-tip.warn{background:rgba(255,149,0,.14)}.hum-tip.bad{background:rgba(255,59,48,.13)}.hum-out{margin-top:10px}
+.lsn-set{flex-wrap:wrap;gap:8px}.lsn-set label{display:flex;align-items:center;gap:6px}.lsn-ul{margin:4px 0 0;padding-left:18px;font-size:14px;line-height:1.55}.lsn-ul b{margin-right:4px}
 .im-bar{display:flex;height:12px;border-radius:6px;overflow:hidden;background:rgba(120,120,128,.15);margin-top:10px}.im-bar i{display:block;height:100%}.im-bar .ct{background:#34C759}.im-bar .sc{background:#0A84FF}.im-bar .out{background:#FF9500}
 .iv-ans button.ok{background:rgba(52,199,89,.22)!important}.iv-ans button.no{background:rgba(255,59,48,.2)!important}
 .rhy-play{margin:4px 0 10px;padding:14px;border:1px solid var(--line);border-radius:16px;background:var(--bg)}
@@ -1596,6 +1597,11 @@ body:not(.inst-piano) .fx-piano{display:none}body:not(.inst-fret) .fx-fret{displ
     </div>
   </div>
   <div class="card mo-card" id="moCard" style="margin-top:12px"></div>
+  <div class="card lsn-card" id="lsnCard" style="margin-top:12px"><div class="card-head"><h2>레슨 준비</h2><span class="hint" id="lsnSum"></span></div>
+    <p class="hint" data-help="지난 레슨 다음 날부터 오늘까지 연습한 날·시간, 곡마다 채점 점수가 얼마나 올랐는지, 아직 못 고친 곡 메모, 연습 일지를 한 장으로 모아요. 레슨 가기 전에 복사해서 선생님께 보내거나 이미지로 저장해 보여 드리세요. 레슨을 받은 날 '오늘 레슨 받았어요'를 누르면 그날부터 다시 모아요.">지난 레슨 뒤 연습을 한 장으로 모아 선생님께 보여 드려요.</p>
+    <div class="row lsn-set"><label class="hint">레슨 요일 <select id="lsnWd" aria-label="레슨 요일"><option value="-1">정하지 않음</option><option value="0">일요일</option><option value="1">월요일</option><option value="2">화요일</option><option value="3">수요일</option><option value="4">목요일</option><option value="5">금요일</option><option value="6">토요일</option></select></label><label class="hint">지난 레슨 <input type="date" id="lsnLast" aria-label="지난 레슨 날"></label><button id="lsnDone">오늘 레슨 받았어요</button></div>
+    <div id="lsnBody"></div>
+  </div>
   <div class="card nbk-card" id="nbkCard" style="margin-top:12px" hidden><div class="card-head"><h2>메모 모아 보기</h2><span class="hint" id="nbkSum"></span></div>
     <div class="row"><div class="seg" id="nbkSeg" role="group"><button data-nbk="day" class="on">연습 일지</button><button data-nbk="piece">곡 메모</button></div><input type="search" id="nbkQ" placeholder="찾기: 활, 4번 손가락…" style="flex:1;min-width:140px" aria-label="메모 찾기"></div>
     <div class="nbk-list" id="nbkList"></div></div>
@@ -3179,6 +3185,46 @@ function renderMonth(){const box=$('#moCard');if(!box)return;const now=new Date(
       if(r==='saved')toast('이미지를 저장했어요')}catch(e){toast(e.message)}b.disabled=false};
   $('#moShare').onclick=()=>{const t=`${m+1}월 연습 기록: ${c.days}일, ${c.min}분, 채점 ${c.n}판${g[0]&&g[0].up?` · ${g[0].name} +${g[0].up}점`:''} · 블레스 누크 연습실`;
     if(navigator.share)navigator.share({text:t,url:location.href.split('?')[0]}).catch(()=>{});else(navigator.clipboard?navigator.clipboard.writeText(t):Promise.reject()).then(()=>toast('복사했어요'),()=>toast(t))}}
+/* ---------- 레슨 준비: 지난 레슨 다음 날~오늘 연습 요약(날·분·곡별 점수 변화·남은 곡 메모·일지) → 복사/이미지. vp.lesson {last,wd} ---------- */
+function lsnRange(){const L=LS.get('lesson',{}),now=new Date(),td=todayKey(now);let from;
+  if(L.last===td)from=td;else if(L.last&&L.last<td){const d=new Date(L.last+'T00:00');d.setDate(d.getDate()+1);from=todayKey(d)}else{const d=new Date(now);d.setDate(d.getDate()-6);from=todayKey(d)}return{from,to:td,L}}
+function lsnNext(wd){if(!(wd>=0))return null;const d=new Date();d.setHours(0,0,0,0);let n=(wd-d.getDay()+7)%7;return n}
+async function lsnData(){const {from,to,L}=lsnRange(),t0=new Date(from+'T00:00').getTime(),t1=new Date(to+'T00:00').getTime()+864e5;
+  let sec=0,days=0,nd=0;for(let d=new Date(from+'T00:00');todayKey(d)<=to;d.setDate(d.getDate()+1)){nd++;const s=practiceLog[todayKey(d)]||0;sec+=s;if(s>=60)days++}
+  const tk=takes.filter(t=>t.t>=t0&&t.t<t1&&!t.wait),by={};
+  for(const t of tk){const o=by[t.pid]||(by[t.pid]={pid:t.pid,name:t.pname||'곡',n:0,best:0,first:null,sec:0});o.n++;o.best=Math.max(o.best,t.score);if(o.first==null)o.first=t.score;o.sec+=t.secs||0}
+  for(const t of takes)if(t.t<t0&&by[t.pid])by[t.pid].before=Math.max(by[t.pid].before||0,t.score);
+  const pcs=Object.values(by).sort((a,b)=>b.n-a.n).slice(0,6);
+  const PN=LS.get('pnotes',{}),all=await DB.all('scores').catch(()=>[]),nm={};all.forEach(r=>nm[r.id]=r.name);
+  const open=[];for(const [pid,l] of Object.entries(PN))for(const x of l)if(!x.done)open.push({name:nm[pid]||(takes.find(t=>t.pid===pid)||{}).pname||'곡',m:x.m,t:x.t});
+  const notes=Object.entries(NOTES).filter(([d,v])=>d>=from&&d<=to&&v&&v.trim()).sort((a,b)=>a[0]<b[0]?-1:1);
+  return{from,to,L,nd,days,min:Math.round(sec/60),n:tk.length,avg:tk.length?Math.round(tk.reduce((a,t)=>a+t.score,0)/tk.length):0,pcs,open:open.slice(0,8),notes:notes.slice(-5)}}
+const lsnMd=k=>{const d=new Date(k+'T00:00');return`${d.getMonth()+1}/${d.getDate()}`};
+function lsnText(D){const up=o=>o.before!=null?` (전보다 ${o.best-o.before>=0?'+':''}${o.best-o.before}점)`:'';
+  return [`[레슨 준비] ${lsnMd(D.from)}~${lsnMd(D.to)} 연습 요약`,`· 연습한 날 ${D.days}/${D.nd}일, 총 ${D.min}분${D.n?`, 채점 ${D.n}판 평균 ${D.avg}점`:''}`,
+    ...(D.pcs.length?['','곡별',...D.pcs.map(o=>`· ${o.name}: ${o.n}판, 최고 ${o.best}점${up(o)}`)]:[]),
+    ...(D.open.length?['','물어보고 싶은 것 / 아직 고칠 점',...D.open.map(x=>`· ${x.name}${x.m?` ${x.m}마디`:''}: ${x.t}`)]:[]),
+    ...(D.notes.length?['','연습 일지',...D.notes.map(([d,v])=>`· ${lsnMd(d)} ${v.replace(/\s+/g,' ').slice(0,90)}`)]:[])].join('\n')}
+let LSN_D=null;
+async function renderLsn(){const box=$('#lsnBody');if(!box)return;const D=await lsnData();LSN_D=D;const nx=lsnNext(D.L.wd);
+  $('#lsnWd').value=String(D.L.wd>=0?D.L.wd:-1);$('#lsnLast').value=D.L.last||'';$('#lsnLast').max=D.to;
+  $('#lsnSum').textContent=nx==null?'':nx===0?'오늘 레슨':`레슨까지 ${nx}일`;
+  const up=o=>o.before!=null?`<span class="pill ${o.best>o.before?'ok':''}">${o.best-o.before>=0?'+':''}${o.best-o.before}점</span>`:`<span class="pill">새 곡</span>`;
+  box.innerHTML=`<div class="hint" style="margin:8px 0 4px">${lsnMd(D.from)}~${lsnMd(D.to)} · ${D.L.last===D.to?'오늘 레슨 뒤부터':D.L.last?'지난 레슨 다음 날부터':'최근 7일'}</div>
+    <div class="stats"><div class="stat"><b>${D.days}/${D.nd}일</b><span>연습한 날</span></div><div class="stat"><b>${D.min}분</b><span>연습 시간</span></div><div class="stat"><b>${D.n}판</b><span>채점${D.n?` · 평균 ${D.avg}점`:''}</span></div></div>
+    ${D.pcs.length?`<h3>곡별</h3><div class="list">${D.pcs.map(o=>`<div class="item"><div class="grow"><div class="name">${esc(o.name)}</div><div class="meta">${o.n}판 · 처음 ${o.first}점 → 최고 ${o.best}점</div></div>${up(o)}</div>`).join('')}</div>`:''}
+    ${D.open.length?`<h3>물어볼 것 · 아직 고칠 점</h3><ul class="lsn-ul">${D.open.map(x=>`<li><b>${esc(x.name)}${x.m?` ${x.m}마디`:''}</b> ${esc(x.t)}</li>`).join('')}</ul>`:''}
+    ${D.notes.length?`<h3>연습 일지</h3><ul class="lsn-ul">${D.notes.map(([d,v])=>`<li><b>${lsnMd(d)}</b> ${esc(v.replace(/\s+/g,' ').slice(0,90))}</li>`).join('')}</ul>`:''}
+    ${!D.pcs.length&&!D.open.length&&!D.min?'<p class="hint">아직 이 기간 연습 기록이 없어요. 연습하고 채점하면 여기에 모여요.</p>':''}
+    <div class="row" style="margin-top:10px"><button class="primary" id="lsnCopy">글로 복사</button><button id="lsnImg">이미지로 저장</button></div>`;
+  $('#lsnCopy').onclick=()=>{const t=lsnText(LSN_D);if(navigator.share&&/Mobi|Android/i.test(navigator.userAgent))navigator.share({text:t}).catch(()=>{});else(navigator.clipboard?navigator.clipboard.writeText(t):Promise.reject()).then(()=>toast('복사했어요. 메신저에 붙여 넣어 보내세요'),()=>toast('복사가 안 돼요'))};
+  $('#lsnImg').onclick=async()=>{if(!window.NookShare)return toast('잠시 뒤 다시 눌러 주세요');const b=$('#lsnImg');b.disabled=true;
+    try{const r=await NookShare.save({room:'연습실',title:'레슨 준비',sub:`${lsnMd(D.from)}~${lsnMd(D.to)} 연습 요약`,file:`lesson-${D.to}`,stats:[['연습한 날',`${D.days}/${D.nd}일`,''],['연습 시간',D.min+'분',''],['채점',D.n+'판',D.n?'평균 '+D.avg+'점':'']],
+      rowsTitle:'곡별',rows:D.pcs.map(o=>[o.name,`${o.n}판 · 최고 ${o.best}점`,o.before!=null?(o.best-o.before>=0?'+':'')+(o.best-o.before)+'점':'새 곡']),rowsMax:6});if(r==='saved')toast('이미지를 저장했어요')}catch(e){toast(e.message)}b.disabled=false}}
+$('#lsnWd').onchange=()=>{const L=LS.get('lesson',{});L.wd=+$('#lsnWd').value;LS.set('lesson',L);renderLsn()};
+$('#lsnLast').onchange=()=>{const L=LS.get('lesson',{}),v=$('#lsnLast').value;if(v)L.last=v;else delete L.last;LS.set('lesson',L);renderLsn()};
+$('#lsnDone').onclick=()=>{const L=LS.get('lesson',{});L.last=todayKey();L.n=(L.n||0)+1;LS.set('lesson',L);toast('수고했어요! 내일부터 다음 레슨 준비를 모아요');renderLsn()};
+window.__lsn={data:lsnData,text:lsnText,render:renderLsn};
 /* ---------- 연습 일지: 달력에서 날을 누르면 그날 시간·채점·메트로놈과 메모(vp.notes)를 보여 줘요 ---------- */
 let NOTES=LS.get('notes',{}),calSel=todayKey();
 /* ---------- 연습 일지에 그날 한 훈련: 실력 지도(SK·SK_TECH·SK_EAR) 항목의 hist에서 그날 판 수·최고 점수, 누르면 그 훈련으로 */
@@ -5923,6 +5969,7 @@ function renderPlan(){
     const dk=todayKey(new Date(y,mo,d));cal+=`<div data-cd="${dk}" class="${NOTES[dk]?'nt':''} ${dk===calSel?'sel':''}" style="${a?`background:rgba(0,122,255,${a.toFixed(2)});color:${a>0.6?'#fff':'inherit'}`:''};${d===now.getDate()?'outline:2px solid var(--ink)':''}" title="${Math.round(m)}분">${d}</div>`}
   $('#cal').innerHTML=cal;$$('[data-cd]').forEach(c=>c.onclick=()=>{calSel=c.dataset.cd;$$('[data-cd]').forEach(x=>x.classList.toggle('sel',x===c));renderCalDay()});renderCalDay();
   try{renderNbk()}catch(e){console.warn('nbk',e)}
+  try{renderLsn()}catch(e){console.warn('lsn',e)}
   try{plNav()}catch(e){console.warn('plnav',e)}
   // 곡별 진행
   DB.all('scores').then(all=>{const out=[];for(const r of all){const tk=takes.filter(t=>t.pid===r.id&&!t.wait);const ks=Object.entries(secState).filter(([k])=>k.startsWith(r.id+':'));if(!ks.length&&!tk.length)continue;
