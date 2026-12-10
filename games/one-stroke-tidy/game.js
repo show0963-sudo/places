@@ -138,8 +138,16 @@ function isPortalCell(ports, x, y){ return ports.some(p => p.some(c => c[0] === 
 
 const levelCache = {};
 // 거꾸로 청소: 방향이 정해진 칸(컨베이어·회전판·왁스·문·열쇠)이 없으면 끝에서 시작해 처음으로 돌아와도 풀려요
+// 번개 목표: 방 크기로 정한 목표 시간 안에 다 정리하면 ⚡ 배지
+// 곧은 길: 붓길이 꺾인 횟수. 정답 길보다 적거나 같게 꺾으면 곧은 길 배지
+function bendsOf(p){ let b = 0, d = null; for(let i = 1; i < p.length; i++){ const [ax, ay] = parse(p[i - 1]), [bx, by] = parse(p[i]), dx = bx - ax, dy = by - ay; if(Math.abs(dx) + Math.abs(dy) !== 1){ d = null; continue; } const nd = dx + ',' + dy; if(d && nd !== d) b++; d = nd; } return b; }
+let bendGoal = null;
+function targetT(L){ return Math.round(L.cells.size * .7 + 4); }
 function canReverse(L){ if(!L.end && !(L.solution && L.solution.length)) return false; for(const c of L.cells.values()) if(c.belt !== undefined || c.turn || c.wax || c.gate !== undefined || c.key !== undefined || c.door !== undefined) return false; return true; }
 function revLevel(L){ const sol = L.solution ? L.solution.slice().reverse() : null; return {...L, start:L.end || sol[0], end:L.end ? L.start : L.end, solution:sol || L.solution}; }
+const DARK_R = 1.75; // 불 끄고 청소: 로봇 둘레 1.75칸만 보여요
+function startDark(wi, li){ startLevel(wi, li); cur.dark = true; ghost = null; $('lvName').textContent += ' · 🔦'; $('tip').textContent = '불이 꺼졌어요. 로봇 손전등 둘레만 보여요. 길을 기억하며 모든 칸을 지나요.';
+  if(!save.stats.darkSeen){ save.stats.darkSeen = 1; persist(); setTimeout(() => toastTip('불 끄고 청소: 손전등 둘레만 보여요 · 다섯 방마다 힌트 1개'), 600); } }
 function startRev(wi, li){ const L0 = getLevel(wi, li); startLevel(wi, li, false, {L:revLevel(L0), rev:true}); }
 function getLevel(wi, li){
   const id = wi + '-' + li; if(levelCache[id]) return levelCache[id];
@@ -150,6 +158,20 @@ function getLevel(wi, li){
   return levelCache[id] = lv;
 }
 function todayKey(){ const d = new Date(); return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0'); }
+// 이번 주 대청소: 월요일마다 바뀌는 큰 방 하나. 처음 정리하면 힌트 +3, 다시 풀면 이번 주 최고 기록을 줄여요
+const WEEK_HINTS = 3, WEEK_NEED = 15;
+function weekKey(){ const d = new Date(); d.setHours(0, 0, 0, 0); d.setDate(d.getDate() - (d.getDay() + 6) % 7); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`; }
+function weeklyLevel(){
+  const key = weekKey(); if(levelCache['w' + key]) return levelCache['w' + key];
+  const seed = parseInt(key.replace(/-/g, ''), 10) * 7 + 3, R = rng(seed); let lv = null, s = seed;
+  if(window.OSGen) for(let t = 0; t < 20 && !lv; t++) lv = OSGen.make(s++, {w:8, h:6 + Math.floor(R() * 2), blocks:5 + Math.floor(R() * 3), dock:1, doubles:1 + Math.floor(R() * 2), portals:0, keys:0, maxEasy:.12, attempts:40}); // 처음 배우는 규칙(문·열쇠)은 빼요
+  while(!lv) lv = generate(s++, 42 + Math.floor(R() * 8), 8, 7, 2, 0, 0);
+  return levelCache['w' + key] = lv;
+}
+function weekState(){ const wk = weekKey(); if(!save.weekly || save.weekly.w !== wk) save.weekly = {w:wk, best:null}; return save.weekly; }
+function startWeekly(){ if(totalStars() < WEEK_NEED){ toastTip(`별 ${WEEK_NEED}개를 모으면 이번 주 대청소가 열려요`); return; } audio(); sfx('ui'); startLevel(0, 0, false, {L:weeklyLevel(), weekly:true}); }
+function weeklyHtml(){ const ws = weekState(), open = totalStars() >= WEEK_NEED, L0 = open ? weeklyLevel() : null, d = new Date(), left = 7 - (d.getDay() + 6) % 7;
+  return `<button class="weekly${ws.best ? ' done' : ''}${open ? '' : ' locked'}" id="weeklyBtn"><b>🧹 이번 주 대청소</b><span>${open ? `${L0.w}×${L0.h} 큰 방 · ${ws.best ? `이번 주 최고 ${fmt(ws.best)} · 다시 줄여 봐요` : `처음 정리하면 힌트 +${WEEK_HINTS}`}` : `별 ${WEEK_NEED}개가 있으면 열려요`}</span><em>${left}일 남음</em></button>`; }
 function dailyLevel(){
   const key = todayKey(); if(levelCache['d' + key]) return levelCache['d' + key];
   const seed = parseInt(key.replace(/-/g, ''), 10), R = rng(seed);
@@ -225,6 +247,43 @@ let stepFx = [], winAt = 0;
 let stamps = null;
 // 최고 기록 유령: 다시 푸는 방에서 가장 빨랐던 붓길을 반투명 로봇이 그대로 따라가요
 let pathT = [0], ghost = null;
+// 물 흐르듯: 첫 걸음부터 끝까지 한 칸 사이를 1.6초 넘게 멈추지 않고, 되돌리기 없이 정리하면 보너스
+const FLOW_GAP = 1.6; let flow = {ok:true, last:0};
+// 나비 손님: 아직 안 지난 칸 사이를 팔랑팔랑 옮겨 다녀요. 구석에 몰아 머리로 덮치면 잡혀요. 갇히거나 시간이 지나면 날아가요
+const BFLY_HOP = 1.15, BFLY_TRAP = 2.4; let bfly = null;
+function spawnBfly(){
+  const [sx, sy] = parse(L.start); const opts = [...L.cells.keys()].filter(k => k !== L.start && k !== L.end).map(k => { const [x, y] = parse(k); return [k, Math.abs(x - sx) + Math.abs(y - sy)]; });
+  if(opts.length < 6) return null; opts.sort((a, b) => b[1] - a[1]); const k = opts[Math.floor(Math.random() * Math.max(1, Math.floor(opts.length / 3)))][0];
+  return {k, pk:k, mt:1, t:BFLY_HOP + .6, trap:0, life:Math.max(14, L.cells.size * .7), got:false, gone:0};
+}
+function bflyOpen(k){ const c = L.cells.get(k); return c && k !== L.end && (visits.get(k) || 0) < c.cap && k !== headCell(); }
+function stepBfly(dt){
+  const b = bfly; if(!b || b.got) return; if(b.gone){ b.gone += dt; return; }
+  b.mt = Math.min(1, b.mt + dt * 4); b.life -= dt;
+  if(b.life <= 0){ b.gone = .001; toastTip('나비가 창밖으로 날아갔어요'); return; }
+  const [x, y] = parse(b.k), [hx, hy] = parse(headCell()), near = Math.abs(x - hx) + Math.abs(y - hy) <= 1;
+  const nb = [[1, 0], [-1, 0], [0, 1], [0, -1]].map(([dx, dy]) => (x + dx) + ',' + (y + dy)).filter(bflyOpen);
+  if(!nb.length){ b.trap += dt; if(b.trap > BFLY_TRAP){ b.gone = .001; toastTip('갇힌 나비가 훌쩍 날아갔어요 · 더 빨리 덮쳐요'); } return; }
+  b.trap = 0; b.t -= dt * (near ? 2.6 : 1); if(b.t > 0) return;
+  nb.sort((a, c) => { const [ax, ay] = parse(a), [cx, cy] = parse(c); return (Math.abs(cx - hx) + Math.abs(cy - hy)) - (Math.abs(ax - hx) + Math.abs(ay - hy)) + (Math.random() - .5) * 1.5; });
+  b.pk = b.k; b.k = nb[0]; b.mt = 0; b.t = BFLY_HOP + Math.random() * .5;
+  if(!save.stats.bflySeen){ save.stats.bflySeen = 1; persist(); toastTip('🦋 나비 손님! 안 지난 칸으로 도망쳐요 · 구석에 몰아 덮치면 잡혀요'); }
+}
+function drawBfly(now){
+  const b = bfly; if(!b || b.got && b.gone > 1) return; const [x0, y0] = parse(b.pk), [x1, y1] = parse(b.k), e = b.mt * b.mt * (3 - 2 * b.mt);
+  let X = ox + (x0 + (x1 - x0) * e + .5) * cell, Y = oy + (y0 + (y1 - y0) * e + .5) * cell - Math.sin(e * Math.PI) * cell * .25 + Math.sin(now * 3) * cell * .05, a = 1;
+  if(b.gone){ X += b.gone * cell * 2.2; Y -= b.gone * cell * 3; a = Math.max(0, 1 - b.gone); if(a <= 0) return; }
+  const fl = Math.abs(Math.sin(now * (b.gone ? 26 : 13))), s = cell * .26, trapA = b.trap > 0 && !b.gone ? .5 + .5 * Math.sin(now * 20) : 1;
+  ctx.save(); ctx.globalAlpha = a * trapA; ctx.translate(X, Y); { const hg = ctx.createRadialGradient(0, 0, 0, 0, 0, s * 1.6); hg.addColorStop(0, 'rgba(255,255,255,.85)'); hg.addColorStop(1, 'rgba(255,255,255,0)'); ctx.fillStyle = hg; ctx.beginPath(); ctx.arc(0, 0, s * 1.6, 0, TAU); ctx.fill(); }
+  for(const sd of [-1, 1]){ ctx.save(); ctx.scale(sd * (.25 + fl * .75), 1);
+    ctx.fillStyle = '#FF7AB6'; ctx.beginPath(); ctx.ellipse(s * .55, -s * .35, s * .62, s * .5, -.5, 0, TAU); ctx.fill();
+    ctx.fillStyle = '#FFB547'; ctx.beginPath(); ctx.ellipse(s * .45, s * .35, s * .42, s * .34, .5, 0, TAU); ctx.fill();
+    ctx.fillStyle = 'rgba(255,255,255,.85)'; ctx.beginPath(); ctx.arc(s * .62, -s * .42, s * .14, 0, TAU); ctx.fill(); ctx.restore(); }
+  ctx.fillStyle = '#3A2A4A'; ctx.beginPath(); ctx.ellipse(0, 0, s * .12, s * .5, 0, 0, TAU); ctx.fill();
+  ctx.strokeStyle = '#3A2A4A'; ctx.lineWidth = 1.5; ctx.beginPath(); ctx.moveTo(-s * .05, -s * .45); ctx.quadraticCurveTo(-s * .3, -s * .9, -s * .4, -s * .85); ctx.moveTo(s * .05, -s * .45); ctx.quadraticCurveTo(s * .3, -s * .9, s * .4, -s * .85); ctx.stroke();
+  if(!b.gone && b.life < 4){ ctx.fillStyle = '#FF2D55'; ctx.font = `800 ${Math.max(10, cell * .16)}px Pretendard Variable, sans-serif`; ctx.textAlign = 'center'; ctx.fillText(Math.ceil(b.life), 0, -s * 1.3); }
+  ctx.restore();
+}
 function ghostAt(el){ // el 초 → 화면 좌표(칸 사이는 부드럽게)
   const g = ghost; if(!g) return null; const T = g.t; let i = 0; while(i + 1 < T.length && T[i + 1] / 10 <= el) i++;
   const [a, b] = parse(g.p[i]); let x = a, y = b, done = i >= T.length - 1;
@@ -257,15 +316,17 @@ function startLevel(wi, li, daily, custom){
   path = [L.start]; visits = new Map([[L.start, 1]]); keysHeld = new Set(); undos = 0; bumpN = 0; hintsUsed = 0; hintPath = null; flyers = []; sparks = []; winT = 0;
   restarts = 0; rewinding = false; undoMax = (!daily && wi === 0 && li < 3) ? Infinity : 3 + Math.floor(L.cells.size / 15);
   stamps = custom || (!daily && wi === 0 && li < 3) ? null : pickStamps();
-  pathT = [0]; ghost = !custom && !daily && save.ghosts && save.ghosts[wi + '-' + li] || null; if(ghost && ghost.p[0] !== L.start) ghost = null;
+  bendGoal = !custom && !daily && !(wi === 0 && li < 3) && L.solution ? bendsOf(L.solution) : null;
+  flow = {ok:true, last:0}; pathT = [0]; bfly = !custom && !daily && !(wi === 0 && li < 3) && L.cells.size >= 10 ? spawnBfly() : null; ghost = !custom && !daily && save.ghosts && save.ghosts[wi + '-' + li] || null; if(ghost && ghost.p[0] !== L.start) ghost = null;
+  if(bendGoal !== null && !save.stats.bendSeen){ save.stats.bendSeen = 1; setTimeout(() => toastTip('↱ 꺾임을 목표 안으로 지키면 곧은 길 배지예요'), ghost ? 3200 : 900); }
   if(ghost && !save.stats.ghostSeen){ save.stats.ghostSeen = 1; setTimeout(() => toastTip('반투명 로봇은 이 방의 최고 기록이에요 · 따라잡아 보세요'), 900); }
   const c0 = L.cells.get(L.start); if(c0.key !== undefined) keysHeld.add(c0.key);
   startT = performance.now();
   state = 'play';
   showOnly(null); setHud(true);
-  $('lvWorld').textContent = custom ? (custom.rev ? '거꾸로 청소' : custom.guest ? '손님 방' : '나만의 방') : daily ? '오늘의 퍼즐' : WORLDS[wi].name;
-  $('lvName').textContent = custom ? (custom.rev ? (wi + 1) + '-' + (li + 1) + ' ↺' : L.w + '×' + L.h) : daily ? todayKey().slice(5).replace('-', '월 ') + '일' : (wi + 1) + '-' + (li + 1);
-  if(custom){ $('tip').textContent = custom.rev ? '끝 칸에서 출발해 처음 칸으로 돌아가요. 손이 기억한 길을 뒤집어요.' : custom.guest ? '친구가 만든 방이에요. 모든 칸을 한 번씩 지나요.' : '내가 만든 방을 시험해요. 풀면 공유할 수 있어요.'; $('tip').hidden = false; layout(); updateHud(); Music.start(); return; }
+  $('lvWorld').textContent = custom ? (custom.weekly ? '이번 주 대청소' : custom.rev ? '거꾸로 청소' : custom.guest ? '손님 방' : '나만의 방') : daily ? '오늘의 퍼즐' : WORLDS[wi].name;
+  $('lvName').textContent = custom ? (custom.rev ? (wi + 1) + '-' + (li + 1) + ' ↺' : L.w + '×' + L.h) : daily ? todayKey().slice(5).replace('-', '월 ') + '일' : (wi + 1) + '-' + (li + 1) + (wi === 0 && li < 3 ? '' : ` · ⚡${targetT(L)}초${save.fast && save.fast[wi + '-' + li] ? ' ✓' : ''}`);
+  if(custom){ $('tip').textContent = custom.weekly ? '이번 주에만 열리는 큰 방이에요. 월요일마다 새 방으로 바뀌어요.' : custom.rev ? '끝 칸에서 출발해 처음 칸으로 돌아가요. 손이 기억한 길을 뒤집어요.' : custom.guest ? '친구가 만든 방이에요. 모든 칸을 한 번씩 지나요.' : '내가 만든 방을 시험해요. 풀면 공유할 수 있어요.'; $('tip').hidden = false; layout(); updateHud(); Music.start(); return; }
   if(!daily){ save.last = wi + '-' + li; persist(); }
   layout(); updateHud();
   const w = WORLDS[wi];
@@ -280,6 +341,7 @@ function startLevel(wi, li, daily, custom){
   else if(!daily && w.rule2 && li === w.rule2[1] && !save.seenRule[w.rule2[0]]) showRule(w.rule2[0]);
   Music.start();
 }
+function flowNow(){ return flow.ok && flow.last > 0 && (state !== 'play' || performance.now() - flow.last <= FLOW_GAP * 1000); }
 function totalNeeded(){ let s = 0; for(const c of L.cells.values()) s += c.cap; return s; }
 function stepsDone(){ let s = 0; for(const v of visits.values()) s += v; return s; }
 function updateHud(){
@@ -288,6 +350,7 @@ function updateHud(){
   $('undoBtn').disabled = path.length <= 1;
   { const u = $('undoBtn').querySelector('span'); if(u) u.textContent = undoMax === Infinity ? '되돌리기' : `되돌리기 ${Math.max(0, undoMax - undos)}`; }
   $('hintBtn').disabled = save.hints <= 0;
+  { const bp = $('bendPanel'); if(bp){ bp.hidden = bendGoal === null || !!(cur && cur.ta); if(!bp.hidden){ const b = bendsOf(path); $('bendCount').textContent = b + '/' + bendGoal; bp.classList.toggle('over', b > bendGoal); bp.classList.toggle('done', !!(save.straight && cur && save.straight[cur.wi + '-' + cur.li])); } } }
 }
 const parse = k => k.split(',').map(Number);
 function canEnter(k){
@@ -330,6 +393,7 @@ function tryMove(k){
 }
 function push(k, viaPortal){
   if(!viaPortal) rewinding = false;
+  { const nowT = performance.now(); if(flow.ok && flow.last && nowT - flow.last > FLOW_GAP * 1000) flow.ok = false; flow.last = nowT; }
   path.push(k); visits.set(k, (visits.get(k) || 0) + 1); pathT.length = path.length - 1; pathT.push(Math.round((performance.now() - startT) / 100));
   const c = L.cells.get(k);
   if(c.key !== undefined && !keysHeld.has(c.key)){ keysHeld.add(c.key); sfx('key'); vib(20); }
@@ -338,6 +402,7 @@ function push(k, viaPortal){
   stepFx.push({k, t:0, done:(visits.get(k) || 0) >= c.cap});
   hintPath = hintPath && hintPath[0] === k ? hintPath.slice(1) : hintPath && hintPath.length && hintPath[0] !== k ? null : hintPath;
   save.stats.steps++;
+  if(bfly && !bfly.got && !bfly.gone && k === bfly.k){ bfly.got = true; bfly.gone = .001; tone(1175, .18, 'sine', .05); tone(1568, .25, 'sine', .04, null, null, .12); vib(25); toastTip('🦋 나비를 잡았어요! 끝까지 정리하면 도감에 들어가요'); stepFx.push({k, t:0, done:true}); }
   if(stamps && stamps.includes(k)){ const st = stampState(), i = stamps.indexOf(k);
     if(!st.broken){ tone(660 * Math.pow(1.26, i), .25, 'triangle', .05); if(st.n === 3){ toastTip('도장 1·2·3 순서대로 꾹! 다 정리하면 보너스'); tone(1320, .4, 'sine', .04, null, null, .4); } else toastTip(`도장 ${i + 1} 꾹!`); }
     else { tone(240, .2, 'square', .025); toastTip('도장 순서가 엇갈렸어요 · 되돌려서 다시 찍어도 돼요'); }
@@ -348,7 +413,7 @@ function push(k, viaPortal){
 function undo(force){
   if(path.length <= 1 || state !== 'play') return;
   if(!force && !rewinding){ if(undos >= undoMax){ bump(headCell(), 'noundo'); return; } undos++; }
-  if(!force) rewinding = true;
+  if(!force) rewinding = true; flow.ok = false;
   const pop1 = () => {
     const k = path.pop(); const v = visits.get(k) - 1; if(v <= 0) visits.delete(k); else visits.set(k, v);
     const c = L.cells.get(k);
@@ -537,10 +602,13 @@ function win(){
   save.stats.solved++; save.stats.time += Math.floor(secs);
   if(stars === 3) save.stats.perfect++;
   unlockedNow = [];
+  addAlbum(); addCal();
   if(cur.custom){
     const cc = cur.custom;
     if(cc.rev){ const id = cur.wi + '-' + cur.li; save.revDone = save.revDone || {}; if(!save.revDone[id]){ save.revDone[id] = 1; const n = Object.keys(save.revDone).length; save.stats.revRooms = n; unlockedNow.push(`거꾸로 정리한 방 ${n}개`); if(n % 5 === 0){ save.hints++; unlockedNow.push('거꾸로 5방마다 힌트 +1'); } if(n >= 15) grant('rev15'); } grant('rev1'); persist(); setTimeout(() => showClear(secs, stars), 1100); return; }
     if(cc.cat !== undefined){ const dk = todayKey(); save.catDone = save.catDone && save.catDone.d === dk ? save.catDone : {d:dk, v:[0, 0, 0]}; if(!save.catDone.v[cc.cat]){ save.catDone.v[cc.cat] = 1; save.stats.catRooms = (save.stats.catRooms || 0) + 1; unlockedNow.push('공방 고양이가 꼬리를 흔들어요'); } if(save.catDone.v.every(Boolean)) grant('catDay'); }
+    else if(cc.weekly){ const ws = weekState(); if(!ws.best){ save.hints += WEEK_HINTS; save.stats.weeklyRooms = (save.stats.weeklyRooms || 0) + 1; grant('weekly1'); if(save.stats.weeklyRooms >= 4) grant('weekly4'); unlockedNow.push(`🧹 이번 주 대청소 끝! 힌트 +${WEEK_HINTS} (${save.stats.weeklyRooms}주째)`); }
+      if(!ws.best || secs < ws.best){ if(ws.best) unlockedNow.push(`이번 주 최고 기록을 ${(ws.best - secs).toFixed(1)}초 줄였어요`); ws.best = Math.round(secs * 10) / 10; } }
     else if(cc.guest){ grant('guest'); unlockedNow.push('친구 방을 깨끗하게 정리했어요'); if(cc.code){ save.guests = (save.guests || []).filter(r => r.c !== cc.code); save.guests.unshift({c:cc.code, t:Date.now()}); save.guests.length = Math.min(save.guests.length, 12); } }
     else { grant('maker'); if(!cc.gal) makerState.solved = true; unlockedNow.push('직접 풀어 봤어요. 이제 공유할 수 있어요'); const code = cc.code || makerState.code; if(code){ save.rooms = (save.rooms || []).filter(r => r.c !== code); save.rooms.unshift({c:code, t:Date.now()}); save.rooms.length = Math.min(save.rooms.length, 12); unlockedNow.push('공방 갤러리에 걸어 두었어요'); if(save.rooms.length >= 5) grant('gallery5'); } }
     persist(); setTimeout(() => showClear(secs, stars), 1100); return;
@@ -558,9 +626,21 @@ function win(){
     const prev = save.stars[id] || 0;
     save.stars[id] = Math.max(prev, stars);
     const pb = save.best[id]; if(!pb || secs < pb) save.best[id] = Math.floor(secs);
+    if(!(cur.wi === 0 && cur.li < 3)){ const tg = targetT(L); save.fast = save.fast || {};
+      if(secs <= tg){ if(!save.fast[id]){ save.fast[id] = 1; const n = Object.keys(save.fast).length; save.stats.fastRooms = n; unlockedNow.push(`⚡ 번개 목표 ${tg}초 안에 정리! (${n}번째 배지)`); if(n % 6 === 0){ save.hints++; unlockedNow.push('번개 배지 6개마다 힌트 +1'); } if(n >= 20) grant('bolt20'); } }
+      else if(!save.fast[id]) unlockedNow.push(`⚡ 번개 목표 ${tg}초 · ${Math.ceil(secs - tg)}초 모자랐어요`); }
     { const old = save.ghosts && save.ghosts[id], oldT = old ? old.t[old.t.length - 1] / 10 : Infinity;
       if(old && secs < oldT - .05){ save.stats.ghostWins = (save.stats.ghostWins || 0) + 1; if(save.stats.ghostWins >= 5) grant('ghost5'); unlockedNow.push(`최고 기록 유령을 ${(oldT - secs).toFixed(1)}초 앞질렀어요`); }
       if(secs < oldT){ save.ghosts = save.ghosts || {}; pathT.length = path.length; save.ghosts[id] = {p:path.slice(), t:pathT.slice()}; } }
+    checkDust(id);
+    if(cur.dark){ save.darkDone = save.darkDone || {}; if(!save.darkDone[id]){ save.darkDone[id] = 1; const n = Object.keys(save.darkDone).length; save.stats.darkRooms = n; unlockedNow.push(`🔦 불 끄고 정리한 방 ${n}개`); grant('dark1'); if(n >= 12) grant('dark12'); if(n % 5 === 0){ save.hints++; unlockedNow.push('불 끄고 다섯 방 · 힌트 1개'); } } }
+    if(bendGoal !== null){ const bn = bendsOf(path);
+      if(bn <= bendGoal){ save.straight = save.straight || {}; if(!save.straight[id]){ save.straight[id] = 1; const n = Object.keys(save.straight).length; save.stats.straightRooms = n; unlockedNow.push(`↱ 곧은 길 배지! 꺾임 ${bn}번 (${n}번째)`); grant('straight1'); if(n >= 15) grant('straight15'); if(n % 5 === 0){ save.hints++; unlockedNow.push('곧은 길 배지 5개마다 힌트 +1'); } }
+        if(bn < bendGoal){ save.stats.straighter = (save.stats.straighter || 0) + 1; grant('straighter'); unlockedNow.push(`정답 길보다 ${bendGoal - bn}번 덜 꺾었어요`); } }
+      else if(!save.straight || !save.straight[id]) unlockedNow.push(`↱ 곧은 길 목표 꺾임 ${bendGoal}번 · 이번엔 ${bn}번`); }
+    if(bfly && bfly.got){ const n = save.stats.butterflies = (save.stats.butterflies || 0) + 1; unlockedNow.push(`🦋 나비 손님을 잡았어요 (${n}마리째)`); grant('bfly1'); if(n % 8 === 0){ save.hints++; unlockedNow.push('나비 8마리마다 힌트 +1'); } if(n >= 20) grant('bfly20'); }
+    { const dn = decorCount(); if(dn > (save.decorN || 0)){ unlockedNow.push(`🪴 창틀에 새 소품: ${DECOR.slice(save.decorN || 0, dn).map(d => d.n).join(' · ')}`); save.decorN = dn; save.stats.decor = dn; grant('decor1'); if(dn >= DECOR.length) grant('decorAll'); } }
+    { const mn = masterIds().length; if(mn > (save.stats.masterRooms || 0)){ save.stats.masterRooms = mn; save.hints += MASTER_HINTS; unlockedNow.push(`👑 완벽 정리! 별 셋·번개·곧은 길·불 끄고 배지 넷을 모았어요 (${mn}번째 방 · 힌트 +${MASTER_HINTS})`); grant('master1'); if(mn >= 5) grant('master5'); } }
     if(!prev && (save.stats.solved % 3 === 0)){ save.hints++; unlockedNow.push('퍼즐 3개를 풀어서 힌트 1개를 받았어요'); }
     const after = totalStars();
     for(const w of WORLDS) if(w.need > beforeTotal && w.need <= after) unlockedNow.push(`새 방이 열렸어요: ${w.name}`);
@@ -570,6 +650,8 @@ function win(){
     if(stars === 3){ save.pStreak = (save.pStreak || 0) + 1; save.stats.bestStreak = Math.max(save.stats.bestStreak || 0, save.pStreak); if(save.pStreak % 5 === 0){ save.hints++; unlockedNow.push(`깔끔 연속 ${save.pStreak}번! 힌트 +1`); } if(save.pStreak >= 5) grant('streak5'); if(save.pStreak >= 15) grant('streak15'); }
     else { streakLost = save.pStreak || 0; save.pStreak = 0; }
   }
+  if(flowNow() && path.length >= 8){ save.stats.flowRooms = (save.stats.flowRooms || 0) + 1; const n = save.stats.flowRooms; if(n >= 10) grant('flow10');
+    if(n % 5 === 0){ save.hints++; unlockedNow.push(`〰 물 흐르듯 정리 ${n}번째! 힌트 +1`); } else unlockedNow.push(`〰 물 흐르듯 한 번도 멈추지 않고 정리했어요 (${n}번째)`); }
   { const st = stampState(); if(st && st.n === 3 && !st.broken){ save.stats.stampSets = (save.stats.stampSets || 0) + 1; const n = save.stats.stampSets;
       if(n % 4 === 0){ save.hints++; unlockedNow.push(`순서 도장 ${n}번째 완성! 힌트 +1`); } else unlockedNow.push(`순서 도장 완성 (${n}번째) · ${4 - n % 4}번 더 모으면 힌트 +1`);
       if(n >= 10) grant('stamp10'); } }
@@ -609,12 +691,59 @@ function saveReplay(){
   $('rpSave').textContent = '저장했어요 ✓'; setTimeout(() => { $('rpSave').textContent = '그림 저장'; }, 1600);
 }
 $('rpPlay').onclick = startReplay; $('rpSave').onclick = saveReplay;
+// 오늘의 청소 의뢰: 날마다 셋. 하나 끝낼 때마다 힌트 +1, 셋 다 끝내면 의뢰 도장
+const ORDERS = [
+  {k:'solved', n:3, t:n => `방 ${n}개 정리하기`},
+  {k:'perfect', n:2, t:n => `별 셋으로 방 ${n}개 정리하기`},
+  {k:'flowRooms', n:1, t:() => '멈추지 않고 방 하나 정리하기'},
+  {k:'butterflies', n:1, t:() => '나비 손님 한 마리 잡기'},
+  {k:'steps', n:150, t:n => `${n}칸 지나가기`},
+  {k:'stampSets', n:1, t:() => '도장 1·2·3 순서대로 찍고 정리하기'},
+  {k:'ghostWins', n:1, t:() => '최고 기록 유령 앞지르기'},
+  {k:'straightRooms', n:1, t:() => '곧은 길 배지 하나 받기'}
+];
+function ensureOrders(){
+  const dk = todayKey(); if(save.orders && save.orders.d === dk) return save.orders;
+  let h = 0; for(const c of dk) h = (h * 31 + c.charCodeAt(0)) >>> 0; const pool = ORDERS.map((_, i) => i), pick3 = [];
+  while(pick3.length < 3){ h = (h * 1103515245 + 12345) >>> 0; pick3.push(pool.splice(h % pool.length, 1)[0]); }
+  save.orders = {d:dk, ids:pick3, base:pick3.map(i => save.stats[ORDERS[i].k] || 0), done:[0, 0, 0]}; persist(); return save.orders;
+}
+function orderProg(o, j){ const q = ORDERS[o.ids[j]]; return Math.min(q.n, (save.stats[q.k] || 0) - o.base[j]); }
+function checkOrders(){
+  const o = ensureOrders(); let ch = false;
+  o.ids.forEach((id, j) => { if(o.done[j]) return; const q = ORDERS[id]; if(orderProg(o, j) >= q.n){ o.done[j] = 1; ch = true; save.hints++; save.stats.orders = (save.stats.orders || 0) + 1; unlockedNow.push(`📋 청소 의뢰 완료: ${q.t(q.n)} · 힌트 +1`); } });
+  if(ch && o.done.every(Boolean)){ save.stats.orderDays = (save.stats.orderDays || 0) + 1; grant('orders1'); if(save.stats.orderDays >= 7) grant('orders7'); unlockedNow.push('📋 오늘 의뢰 셋을 모두 끝냈어요!'); }
+  if(ch) persist();
+}
+// 먼지 다시 쌓인 방: 날마다 이미 정리한 방 셋에 먼지가 다시 쌓여요. 힌트 없이 다시 정리하면 하나마다 힌트 +1
+const DUST_N = 3;
+function ensureDust(){
+  const dk = todayKey(); if(save.dust && save.dust.d === dk) return save.dust;
+  const ids = Object.keys(save.stars || {}).filter(id => /^\d+-\d+$/.test(id) && save.stars[id] > 0 && !/^0-[0-2]$/.test(id) && WORLDS[+id.split('-')[0]] && WORLDS[+id.split('-')[0]].levels[+id.split('-')[1]]).sort();
+  let h = 7; for(const c of dk) h = (h * 33 + c.charCodeAt(0)) >>> 0; const pick = [];
+  while(pick.length < DUST_N && ids.length){ h = (h * 1103515245 + 12345) >>> 0; pick.push(ids.splice(h % ids.length, 1)[0]); }
+  save.dust = {d:dk, ids:pick.length >= DUST_N ? pick : [], done:[]}; persist(); return save.dust;
+}
+function dustHtml(){
+  const o = ensureDust(); if(!o.ids.length) return ''; const all = o.ids.every(id => o.done.includes(id));
+  return `<div class="dusty${all ? ' all' : ''}"><div class="oh"><b>🪶 먼지 다시 쌓인 방</b><span>${all ? '오늘 먼지는 다 털었어요' : '힌트 없이 다시 정리하면 하나마다 힌트 +1'}</span></div><div class="drow">` + o.ids.map(id => { const [wi, li] = id.split('-').map(Number), ok = o.done.includes(id); return `<button class="dchip${ok ? ' ok' : ''}" data-id="${id}">${ok ? '✓ ' : '🪶 '}${wi + 1}-${li + 1} <small>${WORLDS[wi].name}</small></button>`; }).join('') + '</div></div>';
+}
+function checkDust(id){
+  const o = ensureDust(); if(!o.ids.includes(id) || o.done.includes(id)) return;
+  if(hintsUsed > 0){ unlockedNow.push('🪶 먼지 쌓인 방은 힌트 없이 정리해야 털려요'); return; }
+  o.done.push(id); save.hints++; const n = save.stats.dustRooms = (save.stats.dustRooms || 0) + 1; unlockedNow.push(`🪶 먼지 다시 털었어요 · 힌트 +1 (${o.done.length}/${o.ids.length})`); grant('dust1'); if(n >= 30) grant('dust30');
+  if(o.done.length >= o.ids.length){ save.stats.dustDays = (save.stats.dustDays || 0) + 1; grant('dustAll'); unlockedNow.push('🪶 오늘 먼지 쌓인 방을 모두 털었어요!'); }
+}
+function ordersHtml(){
+  const o = ensureOrders(), all = o.done.every(Boolean);
+  return `<div class="orders${all ? ' all' : ''}"><div class="oh"><b>📋 오늘의 청소 의뢰</b><span>${all ? '모두 끝냈어요 · 내일 새 의뢰가 와요' : '하나 끝낼 때마다 힌트 +1'}</span></div>` + o.ids.map((id, j) => { const q = ORDERS[id], p = Math.max(0, orderProg(o, j)); return `<div class="orow${o.done[j] ? ' ok' : ''}"><i>${o.done[j] ? '✓' : ''}</i><span>${q.t(q.n)}</span><em>${o.done[j] ? '완료' : p + '/' + q.n}</em></div>`; }).join('') + '</div>';
+}
 function showClear(secs, stars){
-  setHud(false);
+  setHud(false); if(!(cur && cur.ta)) checkOrders();
   const box = $('clearStars'); box.innerHTML = '';
   for(let i = 0; i < 3; i++){ box.insertAdjacentHTML('beforeend', `<svg viewBox="0 0 24 24"><path d="M12 3l2.6 5.6 6 .7-4.5 4.1 1.2 6L12 16.4 6.7 19.4l1.2-6L3.4 9.3l6-.7z" fill="#FFB800"/></svg>`); }
   [...box.children].forEach((s, i) => { if(i < stars) setTimeout(() => { s.classList.add('on'); sfx('star'); }, 250 + i * 260); });
-  $('clearEyebrow').textContent = cur.custom ? (cur.custom.rev ? '거꾸로 청소 완료' : cur.custom.cat !== undefined ? '고양이 손님 방 정리 완료' : cur.custom.guest ? '손님 방 정리 완료' : '나만의 방 완성') : cur.daily ? '오늘의 퍼즐 완료' : `${WORLDS[cur.wi].name} ${cur.wi + 1}-${cur.li + 1}`;
+  $('clearEyebrow').textContent = cur.custom ? (cur.custom.weekly ? '이번 주 대청소 완료' : cur.custom.rev ? '거꾸로 청소 완료' : cur.custom.cat !== undefined ? '고양이 손님 방 정리 완료' : cur.custom.guest ? '손님 방 정리 완료' : '나만의 방 완성') : cur.daily ? '오늘의 퍼즐 완료' : `${WORLDS[cur.wi].name} ${cur.wi + 1}-${cur.li + 1}`;
   $('clearTitle').textContent = stars === 3 ? '한 번에 깔끔하게!' : stars === 2 ? '방이 깨끗해졌어요' : '정리 완료';
   $('cTime').textContent = fmt(secs); $('cUndo').textContent = undos; $('cItems').textContent = L.cells.size;
   { const el = $('cStreak'), n = save.pStreak || 0, normal = !cur.daily && !cur.custom;
@@ -622,7 +751,7 @@ function showClear(secs, stars){
       el.className = 'streak' + (n && n % 5 === 0 ? ' gold' : '') + (n ? '' : ' lost'); el.innerHTML = n ? `<b>✦ 깔끔 연속 ${n}</b><span class="pips">${pips}</span><small>${n % 5 === 0 ? '힌트 +1 받았어요' : `${5 - n % 5}번 더 별 셋이면 힌트 +1`}</small>` : `<b>깔끔 연속 ${streakLost}에서 멈췄어요</b><small>별 셋으로 풀면 다시 이어져요</small>`; }
     else el.hidden = true; }
   $('cUnlocks').innerHTML = unlockedNow.map(t => `<div>${t}</div>`).join('');
-  if(path.length > 1 && !(cur && cur.ta)){ const nm = cur.custom ? (cur.custom.rev ? `${cur.wi + 1}-${cur.li + 1} 거꾸로` : cur.custom.cat !== undefined ? '고양이 손님 방' : cur.custom.guest ? '친구 방' : '나만의 방') : cur.daily ? '오늘의 퍼즐 ' + todayKey() : `${WORLDS[cur.wi].name} ${cur.wi + 1}-${cur.li + 1}`;
+  if(path.length > 1 && !(cur && cur.ta)){ const nm = cur.custom ? (cur.custom.weekly ? '이번 주 대청소 ' + weekKey() : cur.custom.rev ? `${cur.wi + 1}-${cur.li + 1} 거꾸로` : cur.custom.cat !== undefined ? '고양이 손님 방' : cur.custom.guest ? '친구 방' : '나만의 방') : cur.daily ? '오늘의 퍼즐 ' + todayKey() : `${WORLDS[cur.wi].name} ${cur.wi + 1}-${cur.li + 1}`;
     rp = {path:path.slice(), cells:[...L.cells.keys()], tr:curTrail(), title:nm, sub:`한 붓 정리 · ${L.cells.size}칸 · ${fmt(secs)} · ${'★'.repeat(stars)}${'☆'.repeat(3 - stars)}`, file:cur.daily ? todayKey() : cur.custom ? 'room' : (cur.wi + 1) + '-' + (cur.li + 1)};
     $('cReplay').hidden = false; setTimeout(startReplay, 450); }
   else $('cReplay').hidden = true;
@@ -631,7 +760,8 @@ function showClear(secs, stars){
   const nx = nextLevel();
   $('nextBtn').hidden = cur.daily || cur.custom || !nx;
   { const rb = $('revBtn'), ok = !cur.daily && (!cur.custom || cur.custom.rev) && canReverse(L), id = cur.wi + '-' + cur.li; rb.hidden = !ok; if(ok) rb.textContent = cur.custom ? '↺ 거꾸로 다시' : (save.revDone && save.revDone[id] ? '↺ 거꾸로 도전 ✓' : '↺ 거꾸로 도전'); }
-  $('toLevelsBtn').textContent = cur.custom && cur.custom.rev ? '목록' : cur.custom ? (cur.custom.gal ? '공방 갤러리' : '정리 공방') : cur.daily ? '처음으로' : '목록';
+  { const db = $('darkBtn'), id = cur.wi + '-' + cur.li, ok = !cur.daily && !cur.custom && !(cur.wi === 0 && cur.li < 3) && !!save.stars[id]; db.hidden = !ok; if(ok) db.textContent = cur.dark ? '🔦 불 끄고 다시' : (save.darkDone && save.darkDone[id] ? '🔦 불 끄고 도전 ✓' : '🔦 불 끄고 도전'); }
+  $('toLevelsBtn').textContent = cur.custom && (cur.custom.rev || cur.custom.weekly) ? '목록' : cur.custom ? (cur.custom.gal ? '공방 갤러리' : '정리 공방') : cur.daily ? '처음으로' : '목록';
   showOnly('scrClear', true);
 }
 function nextLevel(){
@@ -654,7 +784,34 @@ function renderRank(){
 }
 /* ───────── 업적 ───────── */
 const ACH = [
+  {id:'flow10', name:'물 흐르듯', desc:'한 번도 멈추지 않고(칸 사이 1.6초 안) 되돌리기 없이 방 10개 정리하기'},
+  {id:'decor1', name:'첫 소품', desc:'방을 정리해 창틀에 첫 소품 놓기'},
+  {id:'decorAll', name:'아늑한 창가', desc:'창틀 소품 6가지를 모두 모으기'},
+  {id:'orders1', name:'의뢰 도장', desc:'하루 청소 의뢰 셋을 모두 끝내기'},
+  {id:'orders7', name:'단골 청소부', desc:'청소 의뢰를 모두 끝낸 날 7일 모으기'},
+  {id:'bfly1', name:'나비 손님', desc:'방을 정리하며 나비 한 마리 잡기'},
+  {id:'bfly20', name:'나비 박사', desc:'나비 손님 20마리 잡기'},
+  {id:'bolt20', name:'번개 청소부', desc:'번개 목표 시간 안에 방 20개 정리하기'},
   {id:'rev1', name:'뒤로 걷기', desc:'다 푼 방을 거꾸로 청소하기'},
+  {id:'dark1', name:'손전등 청소부', desc:'다 푼 방을 불 끄고 정리하기'},
+  {id:'weekly1', name:'주말 대청소', desc:'이번 주 대청소 큰 방을 정리하기'},
+  {id:'weekly4', name:'한 달 내내 반짝', desc:'서로 다른 4주의 대청소 방을 정리하기'},
+  {id:'dark12', name:'어둠 속 지도', desc:'서로 다른 방 12개를 불 끄고 정리하기'},
+  {id:'straight1', name:'반듯한 붓질', desc:'곧은 길 목표만큼만 꺾어서 방 정리하기'},
+  {id:'straight15', name:'자로 잰 듯', desc:'서로 다른 방 15개에서 곧은 길 배지 받기'},
+  {id:'straighter', name:'지름길 발견', desc:'정답 길보다 덜 꺾어서 방 정리하기'},
+  {id:'master1', name:'완벽한 정리', desc:'한 방에서 별 셋·번개·곧은 길·불 끄고 배지를 모두 모으기'},
+  {id:'master5', name:'청소의 왕', desc:'완벽 정리한 방 5개 만들기'},
+  {id:'cal7', name:'한 주 내내 반짝', desc:'청소 달력에서 한 달에 7일 청소하기'},
+  {id:'cal20', name:'부지런한 한 달', desc:'청소 달력에서 한 달에 20일 청소하기'},
+  {id:'calDays30', name:'서른 날의 먼지떨이', desc:'청소한 날을 모두 합쳐 30일 채우기'},
+  {id:'album1', name:'도감 첫 메달', desc:'물건 도감에서 첫 메달 받기'},
+  {id:'albumGold', name:'금빛 물건', desc:'물건 하나를 500개 정리해 금메달 받기'},
+  {id:'albumSilver', name:'은빛 도감', desc:'물건 여덟 가지 모두 은메달 받기'},
+  {id:'dust1', name:'먼지 털이', desc:'먼지 다시 쌓인 방을 힌트 없이 다시 정리하기'},
+  {id:'dustAll', name:'오늘 먼지 끝', desc:'하루에 먼지 쌓인 방 셋을 모두 털기'},
+  {id:'dust30', name:'부지런한 손', desc:'먼지 다시 쌓인 방 30개 털기'},
+  {id:'diary10', name:'추억 넘겨 보기', desc:'청소 일기에서 서로 다른 방 10개의 붓길 다시 보기'},
   {id:'rev15', name:'거울 속 청소부', desc:'서로 다른 방 15개를 거꾸로 청소하기'},
   {id:'pathPic', name:'내 붓길 액자', desc:'다 푼 방의 붓길을 그림으로 저장하기'},
   {id:'first', name:'첫 정리', desc:'퍼즐 하나 풀기'},
@@ -757,7 +914,7 @@ addEventListener('keydown', e => {
 $('undoBtn').onclick = () => undo();
 $('restartBtn').onclick = () => { if(state !== 'play' || path.length <= 1) return; if(ta && ta.mara && maraLoseHeart('처음부터 다시')) return; while(path.length > 1) undo(true); restarts++; undos = 0; rewinding = false; sfx('ui'); updateHud(); };
 $('hintBtn').onclick = () => hint();
-$('backBtn').onclick = () => { if(cur && cur.ta){ endTA(); return; } if(cur && cur.custom && cur.custom.rev){ state = 'menu'; setHud(false); openLevels(cur.wi); return; } if(cur && cur.custom){ state = 'menu'; setHud(false); cur.custom.gal ? openGallery() : openMaker(); return; } state = 'menu'; setHud(false); cur && !cur.daily ? openLevels(cur.wi) : showOnly('scrTitle'); };
+$('backBtn').onclick = () => { if(cur && cur.ta){ endTA(); return; } if(cur && cur.custom && cur.custom.weekly){ state = 'menu'; setHud(false); showOnly('scrWorlds'); return; } if(cur && cur.custom && cur.custom.rev){ state = 'menu'; setHud(false); openLevels(cur.wi); return; } if(cur && cur.custom){ state = 'menu'; setHud(false); cur.custom.gal ? openGallery() : openMaker(); return; } state = 'menu'; setHud(false); cur && !cur.daily ? openLevels(cur.wi) : showOnly('scrTitle'); };
 
 /* ───────── 그리기 ───────── */
 /* 구운 그림 (3D로 만들어 위에서 찍은 물건, art/atlas.webp) */
@@ -941,6 +1098,7 @@ function drawBoard(dt){
     if(gp){ ctx.save(); ctx.globalAlpha = .55; ctx.fillStyle = '#FFFFFF'; ctx.beginPath(); ctx.arc(gp.x, gp.y, lw * .95, 0, TAU); ctx.fill(); ctx.strokeStyle = '#AF52DE'; ctx.lineWidth = 2; ctx.setLineDash([4, 4]); ctx.stroke(); ctx.setLineDash([]); ctx.globalAlpha = .5; const [gx0, gy0] = parse(ghost.p[Math.max(0, gp.i - 1)]); drawBot(gp.x, gp.y, Math.atan2(gp.y - (oy + (gy0 + .5) * cell), gp.x - (ox + (gx0 + .5) * cell)) || 0, lw * .9, now, 0); ctx.restore();
       ctx.save(); const tx = gp.done ? '최고 기록 도착' : '최고 기록'; ctx.font = `700 ${Math.max(10, cell * .15)}px Pretendard Variable, sans-serif`; const tw = ctx.measureText(tx).width + 14, th = Math.max(16, cell * .24), ty = gp.y - cell * .5;
       ctx.globalAlpha = .92; ctx.fillStyle = '#F3E8FF'; roundRect(gp.x - tw / 2, ty - th / 2, tw, th, th / 2); ctx.fill(); ctx.fillStyle = '#8E3FC0'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText(tx, gp.x, ty + 1); ctx.restore(); } }
+  if(state === 'play') stepBfly(dt); else if(bfly && bfly.gone) bfly.gone += dt; drawBfly(now);
   // 머리
   const [hx, hy] = pts[pts.length - 1];
   { const [qx, qy] = pts.length > 1 ? pts[pts.length - 2] : [hx - 1, hy]; let ta = Math.atan2(hy - qy, hx - qx);
@@ -952,7 +1110,15 @@ function drawBoard(dt){
     let bx2 = botP.x, by2 = botP.y, a2 = botP.a, sc = 1;
     if(botBump.t > 0){ botBump.t = Math.max(0, botBump.t - dt); const e = botBump.t / .32, o = Math.sin(e * Math.PI) * cell * .16; bx2 += botBump.dx * o + Math.sin(now * 70) * cell * .02 * e; by2 += botBump.dy * o; a2 += Math.sin(now * 55) * .25 * e; }
     if(state === 'win'){ const w = Math.min(1, winT / 1.4); a2 += (1 - Math.pow(1 - w, 3)) * TAU * 2; sc = 1 + Math.abs(Math.sin(winT * 9)) * .18 * Math.max(0, 1 - winT / 2.2); by2 -= Math.abs(Math.sin(winT * 9)) * cell * .12 * Math.max(0, 1 - winT / 2.2); }
-    drawBot(bx2, by2, a2, lw * sc, now, botP.v); }
+    drawBot(bx2, by2, a2, lw * sc, now, botP.v);
+    // 흐름 고리: 첫 걸음 뒤 멈추지 않으면 로봇 둘레에 청록 고리가 줄어들어요. 끊기면 사라져요
+    if(state === 'play' && flow.ok && flow.last && path.length > 1 && path.length < 300){ const left = 1 - (performance.now() - flow.last) / (FLOW_GAP * 1000);
+      if(left > 0){ ctx.save(); ctx.strokeStyle = left < .3 ? '#FF9500' : '#00B3A4'; ctx.globalAlpha = .75; ctx.lineWidth = Math.max(2, cell * .045); ctx.lineCap = 'round'; ctx.beginPath(); ctx.arc(bx2, by2, cell * .46, -Math.PI / 2, -Math.PI / 2 + TAU * left); ctx.stroke(); ctx.restore(); }
+      else if(flow.ok){ flow.ok = false; if(!save.stats.flowTip && path.length >= 4){ save.stats.flowTip = 1; persist(); toastTip('청록 고리는 흐름이에요 · 멈추지 않고 끝까지 그리면 보너스예요'); } } } }
+  // 불 끄고 청소: 손전등 둘레만 밝아요
+  if(cur && cur.dark && state === 'play' && botP){ ctx.save(); const r0 = cell * DARK_R * .6, r1 = cell * DARK_R, g = ctx.createRadialGradient(botP.x, botP.y, r0, botP.x, botP.y, r1);
+    g.addColorStop(0, 'rgba(18,20,36,0)'); g.addColorStop(1, 'rgba(18,20,36,.96)'); ctx.fillStyle = g; ctx.fillRect(0, 0, W, H);
+    ctx.strokeStyle = 'rgba(255,226,122,.55)'; ctx.lineWidth = 2; ctx.setLineDash([3, 6]); ctx.beginPath(); ctx.arc(botP.x, botP.y, r1 * .82, 0, TAU); ctx.stroke(); ctx.setLineDash([]); ctx.restore(); }
   // 다음에 갈 수 있는 칸 표시
   if(state === 'play' && path.length === 1){
     const [cx, cy] = parse(headCell());
@@ -994,6 +1160,29 @@ function drawBoard(dt){
 }
 let idleT = 0, botP = null, botBump = {t:0, dx:0, dy:0};
 // 방 뒷벽: 창문 빛줄기, 선반, 걸레받이
+// 창틀 소품: 서로 다른 방을 정리할수록 창틀에 소품이 하나씩 늘어요(왼쪽: 화분·책·액자, 오른쪽: 시계·램프·고양이 인형)
+const DECOR = [{id:'plant', n:'화분', need:3}, {id:'clock', n:'탁상시계', need:6}, {id:'books', n:'책 더미', need:10}, {id:'lamp', n:'꼬마 램프', need:15}, {id:'frame', n:'사진 액자', need:21}, {id:'cat', n:'고양이 인형', need:28}];
+const decorCount = () => { const k = Object.keys(save.stars || {}).filter(id => save.stars[id] > 0).length; return DECOR.filter(d => k >= d.need).length; };
+function drawDecor(left, x, sy, ww, now){
+  const n = decorCount(); if(!n) return; const has = id => DECOR.findIndex(d => d.id === id) < n, u = ww / 150;
+  ctx.save();
+  const slots = left ? ['plant', 'books', 'frame'] : ['clock', 'lamp', 'cat'], xs = [x + ww * .16, x + ww * .5, x + ww * .84];
+  slots.forEach((id, i) => { if(!has(id)) return; const cx = xs[i], b = sy;
+    if(id === 'plant'){ ctx.fillStyle = '#D9774A'; ctx.beginPath(); ctx.moveTo(cx - 13 * u, b - 18 * u); ctx.lineTo(cx + 13 * u, b - 18 * u); ctx.lineTo(cx + 10 * u, b); ctx.lineTo(cx - 10 * u, b); ctx.fill(); ctx.fillStyle = '#C0613A'; ctx.fillRect(cx - 14 * u, b - 21 * u, 28 * u, 5 * u);
+      ctx.fillStyle = '#4CAF6A'; for(let k = 0; k < 5; k++){ const a = -Math.PI / 2 + (k - 2) * .45 + Math.sin(now * 1.3 + k) * .05; ctx.beginPath(); ctx.ellipse(cx + Math.cos(a) * 12 * u, b - 21 * u + Math.sin(a) * 12 * u, 4.5 * u, 10 * u, a + Math.PI / 2, 0, TAU); ctx.fill(); } }
+    else if(id === 'books'){ [['#5B8DEF', 30, 7], ['#F2B84B', 26, 6], ['#E66A6A', 32, 7]].forEach(([c, w2, h2], k) => { const yy = b - (k + 1) * 7 * u; ctx.fillStyle = c; roundRect(cx - w2 / 2 * u + (k % 2 ? 2 : -2) * u, yy, w2 * u, h2 * u, 1.5 * u); ctx.fill(); ctx.fillStyle = 'rgba(255,255,255,.6)'; ctx.fillRect(cx - w2 / 2 * u + (k % 2 ? 2 : -2) * u + 3 * u, yy + 2 * u, 2 * u, (h2 - 4) * u); }); }
+    else if(id === 'frame'){ ctx.fillStyle = '#B07A4A'; roundRect(cx - 12 * u, b - 30 * u, 24 * u, 28 * u, 3 * u); ctx.fill(); ctx.fillStyle = '#BFE3FF'; ctx.fillRect(cx - 8.5 * u, b - 26.5 * u, 17 * u, 21 * u); ctx.fillStyle = '#7CC47A'; ctx.beginPath(); ctx.moveTo(cx - 8.5 * u, b - 5.5 * u); ctx.lineTo(cx - 2 * u, b - 15 * u); ctx.lineTo(cx + 3 * u, b - 9 * u); ctx.lineTo(cx + 8.5 * u, b - 5.5 * u); ctx.fill(); ctx.fillStyle = '#FFD23F'; ctx.beginPath(); ctx.arc(cx + 4 * u, b - 21 * u, 2.6 * u, 0, TAU); ctx.fill(); }
+    else if(id === 'clock'){ ctx.fillStyle = '#FF7A6B'; ctx.beginPath(); ctx.arc(cx, b - 14 * u, 13 * u, 0, TAU); ctx.fill(); ctx.fillStyle = '#FFF8EE'; ctx.beginPath(); ctx.arc(cx, b - 14 * u, 10 * u, 0, TAU); ctx.fill(); ctx.strokeStyle = '#3A2A2A'; ctx.lineWidth = 1.6 * u; ctx.lineCap = 'round';
+      const hh = now / 60 * TAU, mm = now / 5 * TAU; ctx.beginPath(); ctx.moveTo(cx, b - 14 * u); ctx.lineTo(cx + Math.sin(hh) * 5 * u, b - 14 * u - Math.cos(hh) * 5 * u); ctx.moveTo(cx, b - 14 * u); ctx.lineTo(cx + Math.sin(mm) * 7.5 * u, b - 14 * u - Math.cos(mm) * 7.5 * u); ctx.stroke(); ctx.fillStyle = '#FF7A6B'; ctx.fillRect(cx - 9 * u, b - 3 * u, 4 * u, 3 * u); ctx.fillRect(cx + 5 * u, b - 3 * u, 4 * u, 3 * u); }
+    else if(id === 'lamp'){ const on = .55 + Math.sin(now * 2) * .08, gl = ctx.createRadialGradient(cx, b - 24 * u, 2, cx, b - 24 * u, 34 * u); gl.addColorStop(0, `rgba(255,214,120,${on})`); gl.addColorStop(1, 'rgba(255,214,120,0)'); ctx.fillStyle = gl; ctx.beginPath(); ctx.arc(cx, b - 24 * u, 34 * u, 0, TAU); ctx.fill();
+      ctx.fillStyle = '#6B6F7A'; ctx.fillRect(cx - 1.5 * u, b - 22 * u, 3 * u, 20 * u); ctx.fillRect(cx - 8 * u, b - 3 * u, 16 * u, 3 * u); ctx.fillStyle = '#FFE08A'; ctx.beginPath(); ctx.moveTo(cx - 6 * u, b - 32 * u); ctx.lineTo(cx + 6 * u, b - 32 * u); ctx.lineTo(cx + 12 * u, b - 21 * u); ctx.lineTo(cx - 12 * u, b - 21 * u); ctx.fill(); }
+    else if(id === 'cat'){ const bob = Math.sin(now * 1.5) * 1 * u; ctx.fillStyle = '#F2A65A'; ctx.beginPath(); ctx.ellipse(cx, b - 8 * u, 12 * u, 8 * u, 0, 0, TAU); ctx.fill(); ctx.beginPath(); ctx.arc(cx + 8 * u, b - 17 * u + bob, 7.5 * u, 0, TAU); ctx.fill();
+      ctx.beginPath(); ctx.moveTo(cx + 3 * u, b - 21 * u + bob); ctx.lineTo(cx + 4 * u, b - 28 * u + bob); ctx.lineTo(cx + 8 * u, b - 23 * u + bob); ctx.moveTo(cx + 9 * u, b - 23 * u + bob); ctx.lineTo(cx + 13 * u, b - 28 * u + bob); ctx.lineTo(cx + 14 * u, b - 20 * u + bob); ctx.fill();
+      ctx.strokeStyle = '#F2A65A'; ctx.lineWidth = 3.5 * u; ctx.lineCap = 'round'; ctx.beginPath(); ctx.moveTo(cx - 11 * u, b - 7 * u); ctx.quadraticCurveTo(cx - 20 * u, b - 14 * u + Math.sin(now * 2.2) * 3 * u, cx - 15 * u, b - 22 * u); ctx.stroke();
+      ctx.fillStyle = '#3A2A2A'; ctx.beginPath(); ctx.arc(cx + 6 * u, b - 18 * u + bob, 1.1 * u, 0, TAU); ctx.arc(cx + 11 * u, b - 18 * u + bob, 1.1 * u, 0, TAU); ctx.fill(); }
+  });
+  ctx.restore();
+}
 function drawRoomBack(w, now){
   // 판 양옆 벽에 창문 두 개, 바닥으로 떨어지는 빛줄기
   const side = ox, ww = Math.min(150, side * .5), wh = ww * 1.25;
@@ -1004,6 +1193,7 @@ function drawRoomBack(w, now){
     ctx.strokeStyle = shadeC(w.wall, -.18); ctx.lineWidth = 4; ctx.stroke();
     ctx.beginPath(); ctx.moveTo(x + ww / 2, y); ctx.lineTo(x + ww / 2, y + wh); ctx.moveTo(x, y + wh * .45); ctx.lineTo(x + ww, y + wh * .45); ctx.stroke();
     ctx.fillStyle = shadeC(w.wall, -.1); roundRect(x - 16, y + wh + 8, ww + 32, 9, 4); ctx.fill();
+    drawDecor(left, x, y + wh + 8, ww, now);
     const sway = Math.sin(now * .4 + (left ? 0 : 2)) * 14, dir = left ? 1 : -1, bg = ctx.createLinearGradient(0, y, 0, H); bg.addColorStop(0, 'rgba(255,250,228,.42)'); bg.addColorStop(1, 'rgba(255,250,228,0)');
     ctx.fillStyle = bg; ctx.beginPath(); ctx.moveTo(x + ww * .1, y + wh * .1); ctx.lineTo(x + ww * .9, y + wh * .1); ctx.lineTo(x + ww * .9 + dir * (side * .55) + sway, H); ctx.lineTo(x + ww * .1 + dir * (side * .35) + sway, H); ctx.closePath(); ctx.fill();
   }
@@ -1180,7 +1370,8 @@ $('playBtn').onclick = () => {
 };
 $('dailyBtn').onclick = () => { audio(); sfx('ui'); startLevel(0, 0, true); };
 function renderWorlds(){
-  const box = $('worlds'); box.innerHTML = '';
+  const box = $('worlds'); box.innerHTML = ordersHtml() + weeklyHtml() + dustHtml(); $('weeklyBtn').onclick = startWeekly;
+  box.querySelectorAll('.dchip').forEach(b => b.onclick = () => { const [wi, li] = b.dataset.id.split('-').map(Number); if(!levelUnlocked(wi, li)){ sfx('bad'); return; } sfx('ui'); startLevel(wi, li); });
   const ts = totalStars();
   WORLDS.forEach((w, wi) => {
     const ok = ts >= w.need, got = w.levels.reduce((s, _, li) => s + (save.stars[wi + '-' + li] || 0), 0);
@@ -1213,13 +1404,65 @@ function openLevels(wi){
     const ok = levelUnlocked(wi, li), s = save.stars[wi + '-' + li] || 0;
     const b = document.createElement('button');
     b.className = 'lvl' + (s ? ' done' : '') + (ok ? '' : ' locked') + (save.last === wi + '-' + li ? ' cur' : '');
-    b.innerHTML = `${li + 1}<span class="st">${ok ? [0, 1, 2].map(i => i < s ? STAR : STAR_OFF).join('') : ''}</span>`;
+    const dz = save.dust && save.dust.d === todayKey() && save.dust.ids.includes(wi + '-' + li) && !save.dust.done.includes(wi + '-' + li);
+    b.innerHTML = `${dz ? '<i class="dustb">🪶</i>' : ''}${save.fast && save.fast[wi + '-' + li] ? '<i class="bolt">⚡</i>' : ''}${li + 1}<span class="st">${ok ? [0, 1, 2].map(i => i < s ? STAR : STAR_OFF).join('') : ''}</span>`;
     b.onclick = () => { if(!ok){ sfx('bad'); return; } sfx('ui'); startLevel(wi, li); };
     box.appendChild(b);
   });
   showOnly('scrLevels');
 }
+// 물건 도감: 정리한 물건을 종류별로 세요. 30·150·500개마다 동·은·금 메달(은·금은 힌트 +1)
+const ITEM_KO = {book:'책', sock:'양말', cup:'컵', plant:'화분', ball:'공', paper:'종이', shirt:'셔츠', toy:'장난감'}, ALBUM_T = [30, 150, 500], MEDAL = ['🥉', '🥈', '🥇'];
+const albumTier = n => ALBUM_T.filter(t => n >= t).length;
+function addAlbum(){
+  save.album = save.album || {}; const cnt = {};
+  for(const c of L.cells.values()) if(c.item && ITEM_KO[c.item]) cnt[c.item] = (cnt[c.item] || 0) + 1;
+  for(const k in cnt){ const was = albumTier(save.album[k] || 0); save.album[k] = (save.album[k] || 0) + cnt[k]; const now = albumTier(save.album[k]);
+    if(now > was){ save.stats.albumMedals = ITEMS.reduce((a, it) => a + albumTier(save.album[it] || 0), 0); if(now >= 2) save.hints++; unlockedNow.push(`📒 물건 도감: ${ITEM_KO[k]} ${MEDAL[now - 1]} 메달${now >= 2 ? ' · 힌트 +1' : ''}`); grant('album1'); if(now >= 3) grant('albumGold');
+      if(ITEMS.every(it => albumTier(save.album[it] || 0) >= 2)) grant('albumSilver'); } }
+}
+// 청소 달력: 방을 하나라도 정리한 날에 도장. 한 달에 7일·20일을 채우면 힌트를 받아요
+const CAL_GOALS = [[7, 1], [20, 2]];
+function addCal(){
+  const k = todayKey(), m = k.slice(0, 7); save.cal = save.cal || {}; const first = !save.cal[k]; save.cal[k] = (save.cal[k] || 0) + 1;
+  if(!first) return; save.stats.calDays = Object.keys(save.cal).length; if(save.stats.calDays >= 30) grant('calDays30');
+  const days = Object.keys(save.cal).filter(x => x.startsWith(m)).length; save.calRw = save.calRw || {}; const got = save.calRw[m] || 0;
+  CAL_GOALS.forEach(([n, h], i) => { if(days >= n && got <= i){ save.calRw[m] = i + 1; save.hints += h; unlockedNow.push(`📅 청소 달력: 이번 달 ${n}일 · 힌트 +${h}`); grant(i ? 'cal20' : 'cal7'); } });
+  if(days < 7 && !CAL_GOALS.some(([n]) => n === days)) unlockedNow.push(`📅 청소 달력 도장 · 이번 달 ${days}일째`);
+}
+function renderCal(){
+  const box = $('cal'); if(!box) return; const now = new Date(), y = now.getFullYear(), mo = now.getMonth(), m = y + '-' + String(mo + 1).padStart(2, '0');
+  const cal = save.cal || {}, first = (new Date(y, mo, 1).getDay() + 6) % 7, nd = new Date(y, mo + 1, 0).getDate(), today = now.getDate();
+  const days = Object.keys(cal).filter(x => x.startsWith(m)).length, rw = (save.calRw || {})[m] || 0;
+  $('calCount').textContent = `${mo + 1}월 ${days}일 · 다음 보상 ${rw >= CAL_GOALS.length ? '모두 받음' : CAL_GOALS[rw][0] + '일'}`;
+  let h = '월화수목금토일'.split('').map(w => `<i class="w">${w}</i>`).join('') + '<i></i>'.repeat(first);
+  for(let dd = 1; dd <= nd; dd++){ const n = cal[m + '-' + String(dd).padStart(2, '0')] || 0, lv = n ? Math.min(3, 1 + Math.floor(n / 4)) : 0;
+    h += `<i class="d${lv ? ' l' + lv : ''}${dd === today ? ' today' : ''}" title="${n ? n + '번 정리' : ''}">${n ? '🧹' : dd}</i>`; }
+  box.innerHTML = h;
+}
+function renderAlbum(){
+  const box = $('album'); if(!box) return; const al = save.album || {};
+  $('albumCount').textContent = `메달 ${ITEMS.reduce((a, it) => a + albumTier(al[it] || 0), 0)}/${ITEMS.length * 3}`;
+  box.innerHTML = ITEMS.map(it => { const n = al[it] || 0, t = albumTier(n), next = ALBUM_T[t]; return `<div class="album-card${t ? ' t' + t : ''}"><canvas width="96" height="96" data-it="${it}"></canvas><b>${ITEM_KO[it]} ${t ? MEDAL[t - 1] : ''}</b><span>${n}${next ? ' / ' + next : ' · 완성'}</span><i style="width:${next ? Math.min(100, n / next * 100) : 100}%"></i></div>`; }).join('');
+  box.querySelectorAll('canvas').forEach(c2 => { const keep = ctx; ctx = c2.getContext('2d'); ctx.clearRect(0, 0, 96, 96); if(!(al[c2.dataset.it] > 0)) ctx.globalAlpha = .25; drawItem(c2.dataset.it, 48, 46, 40, 0); ctx.globalAlpha = 1; ctx = keep; });
+}
+// 청소 일기: 가장 빨랐던 붓길(유령 기록)을 방마다 작은 그림으로 모아 봐요. 배지 넷을 다 모은 방엔 왕관
+const MASTER_HINTS = 2;
+function masterIds(){ return Object.keys(save.stars || {}).filter(id => save.stars[id] >= 3 && save.fast && save.fast[id] && save.straight && save.straight[id] && save.darkDone && save.darkDone[id]); }
+function renderDiary(){
+  const box = $('diary'); if(!box) return; const ids = Object.keys(save.ghosts || {}).filter(id => /^\d+-\d+$/.test(id)).sort((a, b) => { const [a1, a2] = a.split('-').map(Number), [b1, b2] = b.split('-').map(Number); return a1 - b1 || a2 - b2; });
+  const ms = new Set(masterIds()); $('diaryCount').textContent = `${ids.length}방 · 👑 ${ms.size}`;
+  if(!ids.length){ box.innerHTML = '<p class="diary-empty">방을 정리하면 가장 빨랐던 붓길이 여기에 그림으로 남아요.</p>'; return; }
+  box.innerHTML = ids.map(id => { const b = [[(save.stars[id] || 0) >= 3, '★'], [save.fast && save.fast[id], '⚡'], [save.straight && save.straight[id], '↱'], [save.darkDone && save.darkDone[id], '🔦']];
+    return `<button class="diary-card${ms.has(id) ? ' master' : ''}" data-id="${id}"><canvas width="160" height="160"></canvas><b>${ms.has(id) ? '👑 ' : ''}${id.split('-').map(v => +v + 1).join('-')}</b><span>${b.map(([on, t]) => `<i class="${on ? 'on' : ''}">${t}</i>`).join('')}</span></button>`; }).join('');
+  const tr = curTrail();
+  box.querySelectorAll('.diary-card').forEach(el => { const id = el.dataset.id, [wi, li] = id.split('-').map(Number), g = save.ghosts[id]; let Lv; try{ Lv = getLevel(wi, li); }catch(e){ return; } if(!Lv || !g) return;
+    const R = {path:g.p, cells:[...Lv.cells.keys()], tr, title:id, sub:''}, cv = el.querySelector('canvas'), c = cv.getContext('2d'); try{ pathArt(c, cv.width, cv.height, R, 1, false); }catch(e){ return; }
+    el.onclick = () => { sfx('ui'); const t0 = performance.now(), dur = Math.min(4, Math.max(1.4, g.p.length * .1)) * 1000; const tick = now => { const k = Math.min(1, (now - t0) / dur); pathArt(c, cv.width, cv.height, R, k * (2 - k), false); if(k < 1 && $('scrRecords').classList.contains('on')) requestAnimationFrame(tick); }; requestAnimationFrame(tick);
+      save.diarySeen = save.diarySeen || {}; if(!save.diarySeen[id]){ save.diarySeen[id] = 1; const n = Object.keys(save.diarySeen).length; save.stats.diaryViews = n; if(n >= 10) grant('diary10'); persist(); } }; });
+}
 function renderRecords(){
+  renderCal(); renderAlbum(); renderDiary();
   const s = save.stats;
   $('recStats').innerHTML = [[s.solved, '푼 퍼즐'], [totalStars(), '모은 별'], [s.perfect, '한 번에 별 3개'], [save.streak + '일', '오늘의 퍼즐 연속']].map(([v, l]) => `<div><b>${v}</b><span>${l}</span></div>`).join('');
   $('achCount').textContent = `${ACH.filter(a => save.ach[a.id]).length}/${ACH.length}`;
@@ -1261,9 +1504,10 @@ function showRule(rule){
 }
 $('ruleOk').onclick = () => { if(ruleShown){ save.seenRule[ruleShown] = 1; persist(); } $('scrRule').classList.remove('on'); state = 'play'; sfx('ui'); };
 $('nextBtn').onclick = () => { const n = nextLevel(); if(n) startLevel(n[0], n[1]); };
-$('retryBtn').onclick = () => cur.custom && cur.custom.rev ? startLevel(cur.wi, cur.li) : startLevel(cur.wi, cur.li, cur.daily);
+$('retryBtn').onclick = () => cur.custom && cur.custom.weekly ? startWeekly() : cur.custom && cur.custom.rev ? startLevel(cur.wi, cur.li) : cur.dark ? startDark(cur.wi, cur.li) : startLevel(cur.wi, cur.li, cur.daily);
+$('darkBtn').onclick = () => startDark(cur.wi, cur.li);
 $('revBtn').onclick = () => startRev(cur.wi, cur.li);
-$('toLevelsBtn').onclick = () => { if(cur.custom && cur.custom.rev){ state = 'menu'; openLevels(cur.wi); return; } if(cur.custom){ state = 'menu'; cur.custom.gal ? openGallery() : openMaker(); return; } if(cur.daily){ state = 'menu'; showOnly('scrTitle'); } else openLevels(cur.wi); };
+$('toLevelsBtn').onclick = () => { if(cur.custom && cur.custom.weekly){ state = 'menu'; showOnly('scrWorlds'); return; } if(cur.custom && cur.custom.rev){ state = 'menu'; openLevels(cur.wi); return; } if(cur.custom){ state = 'menu'; cur.custom.gal ? openGallery() : openMaker(); return; } if(cur.daily){ state = 'menu'; showOnly('scrTitle'); } else openLevels(cur.wi); };
 
 /* ───────── 루프 ───────── */
 let last = performance.now();
@@ -1359,5 +1603,5 @@ $('mkGallery').onclick = () => { audio(); sfx('ui'); openGallery(); };
 { const q = new URLSearchParams(location.search).get('room'), d = q && mkDecode(q); if(d){ const Lv = mkLevel(d), sol = window.OSGen ? OSGen.solve(Lv, [Lv.start], 300000) : null; if(sol){ Lv.solution = [Lv.start].concat(sol); setTimeout(() => startLevel(0, 0, false, {L:Lv, guest:true, code:q}), 300); } } }
 if(window.GameRank) GameRank.init('one-stroke').then(r => { if(!r) return; showOnly('scrRank'); if(r.error) toastTip(r.error); });
 requestAnimationFrame(loop);
-window.__os = {startRev, canReverse, get maker(){ return makerState; }, openMaker, openGallery, catRooms, playCode, mkDecode, sfx, stepSound, get state(){ return state; }, canEnter, tryMove, headCell, get done(){ return stepsDone() >= totalNeeded(); }, get L(){ return L; }, get stamps(){ return stamps; }, get ghost(){ return ghost; }, stampState, get path(){ return path; }, get save(){ return save; }, start:(w, l, d) => startLevel(w, l, d), solve:() => { const sol = L.solution; for(let i = path.length; i < sol.length; i++){ if(L.cells.get(sol[i - 1]).portal !== undefined && L.cells.get(sol[i - 1]).pair === sol[i] && path[path.length - 1] === sol[i]) continue; tryMove(sol[i]); } }, gen:generate, getLevel, hint, completeFrom};
+window.__os = {get bfly(){ return bfly; }, startRev, startDark, startWeekly, weeklyLevel, canReverse, get maker(){ return makerState; }, openMaker, openGallery, catRooms, playCode, mkDecode, sfx, stepSound, get state(){ return state; }, canEnter, tryMove, headCell, get done(){ return stepsDone() >= totalNeeded(); }, get L(){ return L; }, get stamps(){ return stamps; }, get ghost(){ return ghost; }, stampState, get path(){ return path; }, get save(){ return save; }, start:(w, l, d) => startLevel(w, l, d), solve:() => { const sol = L.solution; for(let i = path.length; i < sol.length; i++){ if(L.cells.get(sol[i - 1]).portal !== undefined && L.cells.get(sol[i - 1]).pair === sol[i] && path[path.length - 1] === sol[i]) continue; tryMove(sol[i]); } }, gen:generate, getLevel, hint, completeFrom};
 })();

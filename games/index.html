@@ -169,6 +169,15 @@ h3{font-size:17px;margin:30px 4px 12px}
 .news .nw{position:absolute;top:14px;right:14px;font-size:10px;font-weight:800;color:#fff;background:#FF3B30;border-radius:999px;padding:2px 7px}
 .hl{padding:8px}.hl .note{margin:10px}
 .rcw{font-size:12px;font-weight:600;color:var(--txt-3);margin-left:6px}
+.att{padding:14px 16px;display:flex;gap:16px;align-items:center;flex-wrap:wrap}
+.att .at-n{flex:none;min-width:104px}.att .at-n b{display:block;font-size:26px;font-weight:800;letter-spacing:-.03em;line-height:1.1}.att .at-n small{font-size:12px;color:var(--txt-3)}
+.att .at-row{display:flex;gap:8px;flex:1;justify-content:space-between;min-width:260px}
+.att .at-d{display:flex;flex-direction:column;align-items:center;gap:4px;font-size:11px;color:var(--txt-3);font-weight:600}
+.att .at-d i{width:34px;height:34px;border-radius:50%;display:grid;place-items:center;font-style:normal;font-size:15px;background:var(--chip-bg);box-shadow:inset 0 0 0 1px var(--line-soft)}
+.att .at-d.on i{background:var(--accent);color:#fff;box-shadow:none}.att .at-d.today i{outline:2px solid var(--accent);outline-offset:2px}
+.att .at-d.on.today i{animation:atPop .5s ease-out}
+@keyframes atPop{0%{transform:scale(.4)}70%{transform:scale(1.15)}100%{transform:scale(1)}}
+.att .at-msg{width:100%;font-size:13px;font-weight:700;color:var(--accent);background:var(--accent-soft);border-radius:12px;padding:8px 12px}
 .pickme{padding:14px;display:flex;gap:14px;align-items:center}
 .pickme .pm-img{width:96px;height:96px;border-radius:16px;object-fit:cover;flex:none;background:var(--chip-bg);transition:transform .2s}
 .pickme.rolling .pm-img{animation:pmShake .12s linear infinite}
@@ -230,6 +239,9 @@ h3{font-size:17px;margin:30px 4px 12px}
   <h3>오늘 뭐 하지?</h3>
   <section class="card pickme" id="pickme"></section>
 
+  <h3>출석 도장</h3>
+  <section class="card att" id="att"></section>
+
   <h3>오늘의 미션</h3>
   <section class="card dm" id="daily"></section>
 
@@ -275,12 +287,12 @@ h3{font-size:17px;margin:30px 4px 12px}
   const G = [
     {href:'https://show0963-sudo.github.io/oath-of-ashes/', ext:true, n:'재의 서약', media:'oath', st:'업데이트', tags:['다크 액션 RPG', '1호작 · 대표작'], d:'3D로 구워 낸 8방향 주인공이 잿빛 들판을 누벼요. 보스 등장 연출과 다듬은 난이도, 62개 장, 업적 40개와 주간 처치 랭킹. PC 키보드를 권해요.'},
     {href:'corner-tactics/', n:'모서리 전술기', media:'tactics', st:'미리 보기', tags:['3D 연계 턴제 전술', '7호작 · 개발 중'], d:'한 칸의 선택이 판을 뒤집는 턴제 전술. 기름에 불을, 물에 번개를 더해 연계를 잇고, 빠른 영웅으로 차례를 당겨요. 영웅 6명, 문장 시너지, 결과가 늘 같은 피해 미리 보기. 1막 전장 9곳, 입으면 보이는 장비, 업적 31개, 랭킹.'},
-    {href:'string-echo/', id:'string-echo', n:'현의 메아리', media:'echo', st:'새 게임', tags:['소리 숲 플랫포머', '8호작'], d:'소리를 잃은 숲에서 네 줄의 현을 하나씩 되찾아요. G현 활, D현 도약, A현 공명, E현 화살. 현을 켜면 발판이 깨어나고 울림문이 열려요. 여섯 스테이지와 보너스 여운의 다리·오르간 숲 입구, 악보 24장, 구덩이 위 울림 방울, 통통 북공, 발자취를 따라오는 메아리 그림자, 침묵의 거목 보스, 이번 주 악보 랭킹.', key:'stringecho.v1', ach:49, played:s => (s.stats || {}).plays > 0, line:s => `지난 스테이지 ${Object.values(s.stages || {}).filter(r => r.clears).length}/8 · 악보 ${Object.values(s.stages || {}).reduce((a, r) => a + (r.sheets || []).filter(Boolean).length, 0)}/24`, boards:[['week:' + wk, '이번 주 악보'], ['time', '악장 최단']]},
-    {href:'starshard-squad/', id:'starshard', n:'별조각 원정대', media:'star', st:'업데이트', tags:['3D 액션 로그라이트', '6호작'], d:'꼬마 영웅 다섯이 해골 군단에게서 별조각을 되찾아요. 끌어서 조준하는 기술, 모아 치기, 영웅마다 다른 필살기. 섬 다섯 곳, 별똥을 떨어뜨리는 점성 해골, 보스 다섯, 축복 41종, 끝없는 탑 랭킹.', key:'starshard.save.v1', ach:54, played:s => (s.stats || {}).runs > 0, line:s => `최고 ${fmt((s.best || {}).score)}점 · 탑 ${(s.best || {}).tower || 0}층`, boards:[['week-' + wk, '이번 주'], ['score', '원정 점수']]},
-    {href:'week01-ink-garden/', id:'ink-garden', n:'잉크 정원', media:'ink', st:'업데이트', tags:['로그라이트 서바이벌', '2호작'], d:'번지는 잉크를 지우면 꽃이 피는 10분 서바이벌. 종이 위에 수채화처럼 번지는 얼룩, 대시·정령 기술·꽃폭풍 필살기. 정령 5명, 무기 11종과 진화, 대시 자국을 남기는 먹물 발자국, 정원 4곳, 먹 서재의 보스 묵향 서예가, 끌어당기는 먹물 소용돌이, 가끔 날아드는 금빛 나비.', key:'inkgarden.v2', ach:52, played:s => (s.stats || {}).runs > 0, line:s => `${fmt(s.stats.runs)}판 · 처치 ${fmt(s.stats.kills)}`, boards:[['week:' + wk, '이번 주'], ['all:0', '종이 정원 최고']]},
-    {href:'one-stroke-tidy/', id:'one-stroke', n:'한 붓 정리', media:'puzzle', st:'업데이트', tags:['퍼즐', '3호작'], d:'선 하나로 모든 칸을 지나 방을 정리해요. 손에 잡힐 듯한 물건들이 상자로 쏙 들어가요. 방 8곳 퍼즐 96개, 내 방을 만드는 정리 공방과 매일 바뀌는 고양이 손님 방, 순서 도장, 최고 기록 유령, 오늘의 퍼즐, 3분 타임어택 랭킹.', key:'onestroke.v1', ach:43, played:s => sum(s.stars) > 0, line:s => `별 ${sum(s.stars)}/288 · 푼 퍼즐 ${fmt((s.stats || {}).solved)}`, boards:[['ta-week:' + wk, '이번 주 타임어택'], ['stars', '모은 별']]},
-    {href:'workshop-quest/', id:'workshop', n:'작업실 탐험', media:'rpg', st:'업데이트', tags:['로그라이트 RPG', '4호작'], d:'집 아래 다섯 구역, 스무 층을 한 칸씩 내려가요. 회전 망치·돌진·대청소 기술, 보스 5종, 끌어당기는 자석 로봇, 따라 움직이는 그림자, 땅속에서 솟는 뿅 두더지, 현상금 게시판, 피해를 절반으로 막는 수호 석상과 동전을 던지는 소원 우물, 작업대 영구 강화, 5층마다 창고지기가 나오는 깊은 창고 랭킹.', key:'workshop.v1', ach:55, played:s => (s.stats || {}).runs > 0, line:s => `가장 깊이 ${s.stats.deepest || 0}층 · 보스 ${fmt(s.stats.bosses)}`, boards:[['week:' + wk, '이번 주 탐험'], ['deep', '가장 깊이']]},
-    {href:'metronome-runner/', id:'metronome', n:'메트로놈 러너', media:'rhythm', st:'업데이트', tags:['리듬', '5호작'], d:'박자에 맞춰 뛰고 음표를 터뜨려요. 여섯 무대 18곡 54개 악보, 템포가 바뀌는 보스 곡, 메트로놈 마라톤, 거울 악보·빠른 흐름 도전 옵션, 악기 연습 전 박자 훈련.', key:'metrorun.v1', ach:56, played:s => (s.stats || {}).plays > 0, line:s => `완주 ${fmt(s.stats.passed)}곡 · 마라톤 ${fmt(s.stats.maraBars)}마디`, boards:[['mara-week:' + wk, '이번 주 마라톤'], ['marathon', '마라톤 최고']]}
+    {href:'string-echo/', id:'string-echo', n:'현의 메아리', media:'echo', st:'새 게임', tags:['소리 숲 플랫포머', '8호작'], d:'소리를 잃은 숲에서 네 줄의 현을 하나씩 되찾아요. G현 활, D현 도약, A현 공명, E현 화살. 현을 켜면 발판이 깨어나고 울림문이 열려요. 여섯 스테이지와 보너스 여운의 다리·오르간 숲 입구, 악보 24장, 구덩이 위 울림 방울, 통통 북공, 발자취를 따라오는 메아리 그림자, 침묵의 거목 보스, 이번 주 악보 랭킹.', key:'stringecho.v1', ach:50, played:s => (s.stats || {}).plays > 0, line:s => `지난 스테이지 ${Object.values(s.stages || {}).filter(r => r.clears).length}/8 · 악보 ${Object.values(s.stages || {}).reduce((a, r) => a + (r.sheets || []).filter(Boolean).length, 0)}/24`, boards:[['week:' + wk, '이번 주 악보'], ['time', '악장 최단']]},
+    {href:'starshard-squad/', id:'starshard', n:'별조각 원정대', media:'star', st:'업데이트', tags:['3D 액션 로그라이트', '6호작'], d:'꼬마 영웅 다섯이 해골 군단에게서 별조각을 되찾아요. 끌어서 조준하는 기술, 모아 치기, 영웅마다 다른 필살기. 섬 다섯 곳, 별똥을 떨어뜨리는 점성 해골, 보스 다섯, 축복 47종, 끝없는 탑 랭킹.', key:'starshard.save.v1', ach:55, played:s => (s.stats || {}).runs > 0, line:s => `최고 ${fmt((s.best || {}).score)}점 · 탑 ${(s.best || {}).tower || 0}층`, boards:[['week-' + wk, '이번 주'], ['score', '원정 점수']]},
+    {href:'week01-ink-garden/', id:'ink-garden', n:'잉크 정원', media:'ink', st:'업데이트', tags:['로그라이트 서바이벌', '2호작'], d:'번지는 잉크를 지우면 꽃이 피는 10분 서바이벌. 종이 위에 수채화처럼 번지는 얼룩, 대시·정령 기술·꽃폭풍 필살기. 정령 5명, 무기 14종과 진화, 대시 자국을 남기는 먹물 발자국, 정원 4곳, 먹 서재의 보스 묵향 서예가, 끌어당기는 먹물 소용돌이, 가끔 날아드는 금빛 나비.', key:'inkgarden.v2', ach:53, played:s => (s.stats || {}).runs > 0, line:s => `${fmt(s.stats.runs)}판 · 처치 ${fmt(s.stats.kills)}`, boards:[['week:' + wk, '이번 주'], ['all:0', '종이 정원 최고']]},
+    {href:'one-stroke-tidy/', id:'one-stroke', n:'한 붓 정리', media:'puzzle', st:'업데이트', tags:['퍼즐', '3호작'], d:'선 하나로 모든 칸을 지나 방을 정리해요. 손에 잡힐 듯한 물건들이 상자로 쏙 들어가요. 방 8곳 퍼즐 96개, 내 방을 만드는 정리 공방과 매일 바뀌는 고양이 손님 방, 순서 도장, 최고 기록 유령, 오늘의 퍼즐, 3분 타임어택 랭킹.', key:'onestroke.v1', ach:44, played:s => sum(s.stars) > 0, line:s => `별 ${sum(s.stars)}/288 · 푼 퍼즐 ${fmt((s.stats || {}).solved)}`, boards:[['ta-week:' + wk, '이번 주 타임어택'], ['stars', '모은 별']]},
+    {href:'workshop-quest/', id:'workshop', n:'작업실 탐험', media:'rpg', st:'업데이트', tags:['로그라이트 RPG', '4호작'], d:'집 아래 다섯 구역, 스무 층을 한 칸씩 내려가요. 회전 망치·돌진·대청소 기술, 보스 5종, 끌어당기는 자석 로봇, 따라 움직이는 그림자, 땅속에서 솟는 뿅 두더지, 현상금 게시판, 피해를 절반으로 막는 수호 석상과 동전을 던지는 소원 우물, 작업대 영구 강화, 5층마다 창고지기가 나오는 깊은 창고 랭킹.', key:'workshop.v1', ach:57, played:s => (s.stats || {}).runs > 0, line:s => `가장 깊이 ${s.stats.deepest || 0}층 · 보스 ${fmt(s.stats.bosses)}`, boards:[['week:' + wk, '이번 주 탐험'], ['deep', '가장 깊이']]},
+    {href:'metronome-runner/', id:'metronome', n:'메트로놈 러너', media:'rhythm', st:'업데이트', tags:['리듬', '5호작'], d:'박자에 맞춰 뛰고 음표를 터뜨려요. 여섯 무대 18곡 54개 악보, 템포가 바뀌는 보스 곡, 메트로놈 마라톤, 거울 악보·빠른 흐름 도전 옵션, 악기 연습 전 박자 훈련.', key:'metrorun.v1', ach:58, played:s => (s.stats || {}).plays > 0, line:s => `완주 ${fmt(s.stats.passed)}곡 · 마라톤 ${fmt(s.stats.maraBars)}마디`, boards:[['mara-week:' + wk, '이번 주 마라톤'], ['marathon', '마라톤 최고']]}
   ];
   const esc = t => String(t).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
   let got = 0, total = 0, played = 0;
@@ -309,6 +321,20 @@ h3{font-size:17px;margin:30px 4px 12px}
   const want = new URLSearchParams(location.search).get('g') || (() => { try{ return localStorage.getItem('games.hub.sel'); }catch(e){ return null; } })();
   const start = G.findIndex(g => g.media === want || g.href === want || g.href === want + '/');
   pick(start >= 0 ? start : 0, false);
+  // 출석 도장: 게임방에 들른 날마다 도장. 이어서 오면 연속 일수가 늘어요
+  (() => {
+    const box = document.getElementById('att'); if(!box) return;
+    const KEY = 'games.visit.v1', dk = d => `${d.getFullYear()}-${d.getMonth() + 1}-${d.getDate()}`, now = new Date(), today = dk(now), yest = dk(new Date(now - 864e5));
+    let V = {}; try{ V = JSON.parse(localStorage.getItem(KEY)) || {}; }catch(e){}
+    let fresh = false;
+    if(V.last !== today){ fresh = true; V.streak = V.last === yest ? (V.streak || 0) + 1 : 1; V.best = Math.max(V.best || 0, V.streak); V.total = (V.total || 0) + 1; V.last = today; V.days = [...(V.days || []), today].slice(-14); try{ localStorage.setItem(KEY, JSON.stringify(V)); }catch(e){} }
+    const mon = new Date(now); mon.setHours(0, 0, 0, 0); mon.setDate(mon.getDate() - ((mon.getDay() + 6) % 7));
+    const names = ['월', '화', '수', '목', '금', '토', '일'], set = new Set(V.days || []);
+    const row = names.map((nm, i) => { const d = new Date(mon); d.setDate(mon.getDate() + i); const k = dk(d), on = set.has(k), t = k === today; return `<div class="at-d${on ? ' on' : ''}${t ? ' today' : ''}"><i>${on ? '✓' : d > now ? '' : '·'}</i>${nm}</div>`; }).join('');
+    const ms = {3:'사흘 연속! 손이 풀렸어요', 7:'일주일 연속 출석! 꾸준함이 최고예요', 14:'2주 연속! 게임방 단골이에요', 30:'한 달 연속! 전설의 단골손님'};
+    const msg = fresh && ms[V.streak] ? ms[V.streak] : V.streak >= 2 ? `내일도 오면 ${V.streak + 1}일 연속이에요` : '내일 또 들르면 연속 출석이 시작돼요';
+    box.innerHTML = `<div class="at-n"><b>${V.streak}일 연속</b><small>최고 ${V.best}일 · 모두 ${V.total}일</small></div><div class="at-row">${row}</div><div class="at-msg">${msg}</div>`;
+  })();
   // 오늘 뭐 하지?: 이번 주에 덜 한 게임일수록 잘 뽑히는 주사위. 오늘 뽑은 게임은 기억해 두고, 다시 굴릴 수 있어요
   (() => {
     const box = document.getElementById('pickme'); if(!box) return;
@@ -398,6 +424,76 @@ h3{font-size:17px;margin:30px 4px 12px}
       {g:'string-echo', t:'높이 뜬 통통 북공 밑으로 2번 빠져나가기', m:st('stringecho.v1', 'bounceUnder'), n:2},
       {g:'one-stroke', t:'최고 기록 유령 1번 앞지르기', m:st('onestroke.v1', 'ghostWins'), n:1},
       {g:'workshop', t:'살금 덧신으로 기습 5번', m:st('workshop.v1', 'ambush'), n:5},
+      {g:'workshop', t:'권투 장갑으로 벽에 쾅 3번', m:st('workshop.v1', 'wallSlams'), n:3},
+      {g:'starshard', t:'돌진 뿔 해골의 돌진 3번 피하기', m:st('starshard.save.v1', 'chargeDodge'), n:3},
+      {g:'string-echo', t:'회복의 선율로 체력 1번 되찾기', m:st('stringecho.v1', 'mends'), n:1},
+      {g:'starshard', t:'거미줄 해골의 그물 2번 피하기', m:st('starshard.save.v1', 'webDodge'), n:2},
+      {g:'string-echo', t:'현 줄타기로 구덩이 1번 건너기', m:st('stringecho.v1', 'zips'), n:1},
+      {g:'starshard', t:'정전기 번개로 적 5번 맞히기', m:st('starshard.save.v1', 'staticZaps'), n:5},
+      {g:'string-echo', t:'울림 종으로 적 2마리 얼리기', m:st('stringecho.v1', 'bellStuns'), n:2},
+      {g:'starshard', t:'북 치기 전에 북 치는 해골 1마리 쓰러뜨리기', m:st('starshard.save.v1', 'drumQuick'), n:1},
+      {g:'string-echo', t:'쉼표 방패로 피해 1번 막기', m:st('stringecho.v1', 'wardBlocks'), n:1},
+      {g:'ink-garden', t:'분신이 남은 채로 먹 요술사 1마리 지우기', m:st('inkgarden.v2', 'trickWipes'), n:1},
+      {g:'metronome', t:'흔들 판정선으로 1곡 완주', m:st('metrorun.v1', 'driftPasses'), n:1},
+      {g:'workshop', t:'기름칠 전에 기름 깡통 1개 쓰러뜨리기', m:st('workshop.v1', 'oilQuick'), n:1},
+      {g:'one-stroke', t:'불 끄고 방 1개 정리하기', m:st('onestroke.v1', 'darkRooms'), n:1},
+      {g:'starshard', t:'넘치는 힘으로 피해 3번 넘기기', m:st('starshard.save.v1', 'overflows'), n:3},
+      {g:'string-echo', t:'박자 가시를 안 찔리고 1번 지나가기', m:st('stringecho.v1', 'rspRuns'), n:1},
+      {g:'ink-garden', t:'고요한 먹 샘으로 얼룩 20번 지우기', m:st('inkgarden.v2', 'stillHits'), n:20},
+      {g:'metronome', t:'관객 신청곡 1곡 들려주기', m:st('metrorun.v1', 'requests'), n:1},
+      {g:'ink-garden', t:'먹물 풍선 3개 터뜨리기', m:st('inkgarden.v2', 'balloons'), n:3},
+      {g:'metronome', t:'트릴 음표 1번 끝까지 번갈아 두드리기', m:st('metrorun.v1', 'trills'), n:1},
+      {g:'workshop', t:'전동 드릴로 뒤에 선 적 3번 꿰뚫기', m:st('workshop.v1', 'drillHits'), n:3},
+      {g:'starshard', t:'부메랑을 가고 오는 길 모두 1번 피하기', m:st('starshard.save.v1', 'boomDodge'), n:1},
+      {g:'string-echo', t:'활 발판으로 구덩이 1번 건너기', m:st('stringecho.v1', 'liftRides'), n:1},
+      {g:'one-stroke', t:'곧은 길 배지 1개 받기', m:st('onestroke.v1', 'straightRooms'), n:1},
+      {g:'workshop', t:'잠긴 공구 상자 1번 열기', m:st('workshop.v1', 'lockOpen'), n:1},
+      {g:'starshard', t:'사냥 표식 난 적 3번 때리기', m:st('starshard.save.v1', 'marks'), n:3},
+      {g:'string-echo', t:'늘임표 활공으로 10초 떠 있기', m:st('stringecho.v1', 'glideT'), n:10},
+      {g:'ink-garden', t:'스테이플러 철심으로 얼룩 30번 맞히기', m:st('inkgarden.v2', 'stapleHits'), n:30},
+      {g:'metronome', t:'변속 구간 1번 놓침 없이 지나기', m:st('metrorun.v1', 'sofZones'), n:1},
+      {g:'workshop', t:'수평계를 차고 체력 꽉 찬 채로 5번 때리기', m:st('workshop.v1', 'levelHits'), n:5},
+      {g:'one-stroke', t:'청소 일기에서 붓길 3개 다시 보기', m:st('onestroke.v1', 'diaryViews'), n:3},
+      {g:'starshard', t:'밟은 뼈 지뢰에서 1번 빠져나가기', m:st('starshard.save.v1', 'mineEscape'), n:1},
+      {g:'string-echo', t:'다 카포 꽃 1송이 꺾기', m:st('stringecho.v1', 'dacapos'), n:1},
+      {g:'ink-garden', t:'스탠드 불빛 안에서 100번 때리기', m:st('inkgarden.v2', 'lampHits'), n:100},
+      {g:'metronome', t:'글리산도 음표 1번 이어 가기', m:st('metrorun.v1', 'glisses'), n:1},
+      {g:'one-stroke', t:'먼지 다시 쌓인 방 1개 털기', m:st('onestroke.v1', 'dustRooms'), n:1},
+      {g:'workshop', t:'용수철 인형 뛰어내림 2번 비켜나기', m:st('workshop.v1', 'springDodge'), n:2},
+      {g:'starshard', t:'불씨를 옆 적에게 3번 옮겨붙이기', m:st('starshard.save.v1', 'emberSpread'), n:3},
+      {g:'string-echo', t:'레가토 얼음 2번 미끄러져 건너기', m:st('stringecho.v1', 'iceRuns'), n:2},
+      {g:'ink-garden', t:'펜촉 저격수의 먹줄 3번 피하기', m:st('inkgarden.v2', 'nibDodge'), n:3},
+      {g:'metronome', t:'섞인 악보로 1곡 완주하기', m:st('metrorun.v1', 'shufflePasses'), n:1},
+      {g:'workshop', t:'보조 배터리로 충전한 공격 3번', m:st('workshop.v1', 'battHits'), n:3},
+      {g:'one-stroke', t:'물건 도감 메달 1개 받기', m:st('onestroke.v1', 'albumMedals'), n:1},
+      {g:'starshard', t:'뼈 일으키는 해골 2마리 쓰러뜨리기', m:st('starshard.save.v1', 'raisers'), n:2},
+      {g:'string-echo', t:'아다지오 모래시계 2번 뒤집기', m:st('stringecho.v1', 'adagios'), n:2},
+      {g:'ink-garden', t:'30cm 자로 얼룩 60번 때리기', m:st('inkgarden.v2', 'rulerHits'), n:60},
+      {g:'metronome', t:'구멍 난 반주로 1곡 완주하기', m:st('metrorun.v1', 'gapPasses'), n:1},
+      {g:'workshop', t:'냄비뚜껑 기사가 뚜껑 든 틈에 3번 때리기', m:st('workshop.v1', 'lidOpen'), n:3},
+      {g:'one-stroke', t:'오늘 청소 달력에 도장 찍기', m:st('onestroke.v1', 'calDays'), n:1},
+      {g:'ink-garden', t:'컴퍼스 펜 끝으로 얼룩 30번 맞히기', m:st('inkgarden.v2', 'compassHits'), n:30},
+      {g:'metronome', t:'좁은 판정으로 1곡 완주', m:st('metrorun.v1', 'tightPasses'), n:1},
+      {g:'metronome', t:'울렁 흐름으로 1곡 완주', m:st('metrorun.v1', 'wavePasses'), n:1},
+      {g:'metronome', t:'메아리 음표 2번 완벽으로 받아치기', m:st('metrorun.v1', 'echoP'), n:2},
+      {g:'ink-garden', t:'먹 등딱지 거북 등 뒤 5번 때리기', m:st('inkgarden.v2', 'shellBack'), n:5},
+      {g:'ink-garden', t:'먹물 가시로 얼룩 10번 되갚기', m:st('inkgarden.v2', 'thornHits'), n:10},
+      {g:'workshop', t:'숫돌로 간 날로 6번 때리기', m:st('workshop.v1', 'whetHits'), n:6},
+      {g:'one-stroke', t:'멈추지 않고 방 1개 정리하기', m:st('onestroke.v1', 'flowRooms'), n:1},
+      {g:'workshop', t:'폭죽 상자 터뜨려 적 1마리 휩쓸기', m:st('workshop.v1', 'fireKills'), n:1},
+      {g:'one-stroke', t:'나비 손님 1마리 잡기', m:st('onestroke.v1', 'butterflies'), n:1},
+      {g:'workshop', t:'톱니 리듬 3칸으로 적 1마리 쓰러뜨리기', m:st('workshop.v1', 'gearKills'), n:1},
+      {g:'one-stroke', t:'청소 의뢰 1개 끝내기', m:st('onestroke.v1', 'orders'), n:1},
+      {g:'workshop', t:'불 지핀 화로에서 연장 1번 단련하기', m:st('workshop.v1', 'forges'), n:1},
+      {g:'starshard', t:'별빛 거울로 공격 2번 되돌리기', m:st('starshard.save.v1', 'reflects'), n:2},
+      {g:'string-echo', t:'소리굽쇠 나비 2마리 떨어뜨리기', m:st('stringecho.v1', 'forks'), n:2},
+      {g:'ink-garden', t:'달라붙은 먹물 거머리 대시로 3마리 털기', m:st('inkgarden.v2', 'leechShake'), n:3},
+      {g:'metronome', t:'연타 음표 2번 성공하기', m:st('metrorun.v1', 'rolls'), n:2},
+      {g:'one-stroke', t:'번개 배지 1개 받기', m:st('onestroke.v1', 'fastRooms'), n:1},
+      {g:'starshard', t:'되받아치기 3번', m:st('starshard.save.v1', 'counters'), n:3},
+      {g:'ink-garden', t:'풀칠 수선공 2마리 지우기', m:st('inkgarden.v2', 'menders'), n:2},
+      {g:'workshop', t:'멈춘 시간에 적 2마리 처치', m:st('workshop.v1', 'clockKills'), n:2},
+      {g:'string-echo', t:'건반 다리 2번 건너기', m:st('stringecho.v1', 'crumbCross'), n:2},
       {g:'metronome', t:'혜성 음표 완벽 3번', m:st('metrorun.v1', 'cometP'), n:3},
       {g:'one-stroke', t:'방 하나 거꾸로 청소', m:st('onestroke.v1', 'revRooms'), n:1},
       {g:'ink-garden', t:'인주 방패로 공격 3번 막기', m:st('inkgarden.v2', 'shieldBlocks'), n:3},
@@ -501,6 +597,78 @@ h3{font-size:17px;margin:30px 4px 12px}
       {g:'string-echo', t:'통통 북공 6마리 쓰러뜨리기', m:st('stringecho.v1', 'bouncers'), n:6},
       {g:'one-stroke', t:'최고 기록 유령 4번 앞지르기', m:st('onestroke.v1', 'ghostWins'), n:4},
       {g:'starshard', t:'질풍 일격 20번', m:st('starshard.save.v1', 'dashStrikes'), n:20},
+      {g:'metronome', t:'한 번에 끝으로 2곡 완주', m:st('metrorun.v1', 'onePasses'), n:2},
+      {g:'one-stroke', t:'번개 배지 6개 모으기', m:st('onestroke.v1', 'fastRooms'), n:6},
+      {g:'starshard', t:'벽에 부딪혀 어지러운 돌진 뿔 해골 3마리', m:st('starshard.save.v1', 'crashKills'), n:3},
+      {g:'string-echo', t:'회복의 선율로 체력 6번 되찾기', m:st('stringecho.v1', 'mends'), n:6},
+      {g:'starshard', t:'바닥 거미줄 구르기로 5번 찢기', m:st('starshard.save.v1', 'webTear'), n:5},
+      {g:'string-echo', t:'현 줄타기로 구덩이 6번 건너기', m:st('stringecho.v1', 'zips'), n:6},
+      {g:'starshard', t:'정전기 번개로 적 30번 맞히기', m:st('starshard.save.v1', 'staticZaps'), n:30},
+      {g:'string-echo', t:'울림 종으로 적 12마리 얼리기', m:st('stringecho.v1', 'bellStuns'), n:12},
+      {g:'starshard', t:'북 치기 전에 북 치는 해골 4마리 쓰러뜨리기', m:st('starshard.save.v1', 'drumQuick'), n:4},
+      {g:'string-echo', t:'쉼표 방패로 피해 8번 막기', m:st('stringecho.v1', 'wardBlocks'), n:8},
+      {g:'ink-garden', t:'먹 요술사 6마리 지우기', m:st('inkgarden.v2', 'tricks'), n:6},
+      {g:'metronome', t:'흔들 판정선으로 4곡 완주', m:st('metrorun.v1', 'driftPasses'), n:4},
+      {g:'workshop', t:'기름 깡통 6개 쓰러뜨리기', m:st('workshop.v1', 'oilers'), n:6},
+      {g:'one-stroke', t:'불 끄고 방 5개 정리하기', m:st('onestroke.v1', 'darkRooms'), n:5},
+      {g:'starshard', t:'넘치는 힘으로 피해 20번 넘기기', m:st('starshard.save.v1', 'overflows'), n:20},
+      {g:'string-echo', t:'박자 가시를 안 찔리고 5번 지나가기', m:st('stringecho.v1', 'rspRuns'), n:5},
+      {g:'ink-garden', t:'고요한 먹 샘으로 얼룩 150번 지우기', m:st('inkgarden.v2', 'stillHits'), n:150},
+      {g:'metronome', t:'관객 신청곡 8곡 들려주기', m:st('metrorun.v1', 'requests'), n:8},
+      {g:'ink-garden', t:'먹물 풍선을 멀리서 10개 터뜨리기', m:st('inkgarden.v2', 'balloonFar'), n:10},
+      {g:'metronome', t:'트릴 음표 5번 해내기', m:st('metrorun.v1', 'trills'), n:5},
+      {g:'workshop', t:'전동 드릴로 뒤에 선 적 20번 꿰뚫기', m:st('workshop.v1', 'drillHits'), n:20},
+      {g:'starshard', t:'부메랑 해골 6마리 쓰러뜨리기', m:st('starshard.save.v1', 'boomers'), n:6},
+      {g:'string-echo', t:'활 발판으로 구덩이 5번 건너기', m:st('stringecho.v1', 'liftRides'), n:5},
+      {g:'one-stroke', t:'곧은 길 배지 6개 모으기', m:st('onestroke.v1', 'straightRooms'), n:6},
+      {g:'workshop', t:'잠긴 공구 상자 3번 열기', m:st('workshop.v1', 'lockOpen'), n:3},
+      {g:'starshard', t:'표식 일격으로 적 8마리 쓰러뜨리기', m:st('starshard.save.v1', 'markKills'), n:8},
+      {g:'string-echo', t:'한 번의 활공으로 10칸 넘게 2번 날기', m:st('stringecho.v1', 'glideLong'), n:2},
+      {g:'ink-garden', t:'철심에 묶인 얼룩 20마리 지우기', m:st('inkgarden.v2', 'pinKills'), n:20},
+      {g:'metronome', t:'변속 구간 8번 놓침 없이 지나기', m:st('metrorun.v1', 'sofZones'), n:8},
+      {g:'workshop', t:'수평계로 체력 꽉 찬 채 30번 때리기', m:st('workshop.v1', 'levelHits'), n:30},
+      {g:'one-stroke', t:'배지 넷을 모두 모은 완벽 정리 방 1개 만들기', m:st('onestroke.v1', 'masterRooms'), n:1},
+      {g:'starshard', t:'지뢰 해골 8마리 쓰러뜨리기', m:st('starshard.save.v1', 'miners'), n:8},
+      {g:'string-echo', t:'되살리기 전에 다 카포 꽃 3송이 꺾기', m:st('stringecho.v1', 'dcQuick'), n:3},
+      {g:'ink-garden', t:'스탠드 불빛 안에서 600번 때리기', m:st('inkgarden.v2', 'lampHits'), n:600},
+      {g:'metronome', t:'글리산도 음표 5번 이어 가기', m:st('metrorun.v1', 'glisses'), n:5},
+      {g:'one-stroke', t:'먼지 다시 쌓인 방 6개 털기', m:st('onestroke.v1', 'dustRooms'), n:6},
+      {g:'workshop', t:'어지러운 용수철 인형 4개 쓰러뜨리기', m:st('workshop.v1', 'springDizzyK'), n:4},
+      {g:'starshard', t:'불에 타는 피해로 적 20마리 쓰러뜨리기', m:st('starshard.save.v1', 'burnKills'), n:20},
+      {g:'string-echo', t:'레가토 얼음 8번 안 다치고 건너기', m:st('stringecho.v1', 'iceRuns'), n:8},
+      {g:'ink-garden', t:'펜촉 저격수 6마리 지우기', m:st('inkgarden.v2', 'nibs'), n:6},
+      {g:'metronome', t:'섞인 악보로 4곡 완주하기', m:st('metrorun.v1', 'shufflePasses'), n:4},
+      {g:'workshop', t:'보조 배터리로 충전한 공격 15번', m:st('workshop.v1', 'battHits'), n:15},
+      {g:'one-stroke', t:'물건 도감 메달 4개 모으기', m:st('onestroke.v1', 'albumMedals'), n:4},
+      {g:'starshard', t:'불려 나온 해골을 한꺼번에 무너뜨리기 4번', m:st('starshard.save.v1', 'raiseWipe'), n:4},
+      {g:'string-echo', t:'느려진 적 15마리 쓰러뜨리기', m:st('stringecho.v1', 'adagioKills'), n:15},
+      {g:'ink-garden', t:'30cm 자로 얼룩 300번 때리기', m:st('inkgarden.v2', 'rulerHits'), n:300},
+      {g:'metronome', t:'구멍 난 반주로 4곡 완주하기', m:st('metrorun.v1', 'gapPasses'), n:4},
+      {g:'workshop', t:'냄비뚜껑 기사 6개 쓰러뜨리기', m:st('workshop.v1', 'lids'), n:6},
+      {g:'one-stroke', t:'청소 달력에 서로 다른 4일 도장 찍기', m:st('onestroke.v1', 'calDays'), n:4},
+      {g:'one-stroke', t:'이번 주 대청소 큰 방 정리하기', m:st('onestroke.v1', 'weeklyRooms'), n:1},
+      {g:'ink-garden', t:'컴퍼스 펜 끝으로 얼룩 200번 맞히기', m:st('inkgarden.v2', 'compassHits'), n:200},
+      {g:'metronome', t:'좁은 판정으로 3곡 완주', m:st('metrorun.v1', 'tightPasses'), n:3},
+      {g:'metronome', t:'울렁 흐름으로 3곡 완주', m:st('metrorun.v1', 'wavePasses'), n:3},
+      {g:'metronome', t:'메아리 음표 15번 완벽으로 받아치기', m:st('metrorun.v1', 'echoP'), n:15},
+      {g:'ink-garden', t:'먹 등딱지 거북 4마리 지우기', m:st('inkgarden.v2', 'shells'), n:4},
+      {g:'ink-garden', t:'먹물 가시로 얼룩 80번 되갚기', m:st('inkgarden.v2', 'thornHits'), n:80},
+      {g:'workshop', t:'숫돌로 간 날로 30번 때리기', m:st('workshop.v1', 'whetHits'), n:30},
+      {g:'one-stroke', t:'멈추지 않고 방 5개 정리하기', m:st('onestroke.v1', 'flowRooms'), n:5},
+      {g:'workshop', t:'폭죽 상자로 적 6마리 휩쓸기', m:st('workshop.v1', 'fireKills'), n:6},
+      {g:'one-stroke', t:'나비 손님 5마리 잡기', m:st('onestroke.v1', 'butterflies'), n:5},
+      {g:'workshop', t:'톱니 리듬 3칸으로 적 8마리 쓰러뜨리기', m:st('workshop.v1', 'gearKills'), n:8},
+      {g:'one-stroke', t:'청소 의뢰 셋을 다 끝낸 날 2일', m:st('onestroke.v1', 'orderDays'), n:2},
+      {g:'workshop', t:'불 지핀 화로에서 연장 3번 단련하기', m:st('workshop.v1', 'forges'), n:3},
+      {g:'one-stroke', t:'창틀 소품 3가지 모으기', m:st('onestroke.v1', 'decor'), n:3},
+      {g:'starshard', t:'별빛 거울로 공격 10번 되돌리기', m:st('starshard.save.v1', 'reflects'), n:10},
+      {g:'string-echo', t:'소리굽쇠 나비 6마리 떨어뜨리기', m:st('stringecho.v1', 'forks'), n:6},
+      {g:'ink-garden', t:'달라붙은 먹물 거머리 대시로 15마리 털기', m:st('inkgarden.v2', 'leechShake'), n:15},
+      {g:'metronome', t:'연타 음표 10번 성공하기', m:st('metrorun.v1', 'rolls'), n:10},
+      {g:'starshard', t:'되받아치기 15번', m:st('starshard.save.v1', 'counters'), n:15},
+      {g:'ink-garden', t:'풀칠 수선공 10마리 지우기', m:st('inkgarden.v2', 'menders'), n:10},
+      {g:'workshop', t:'괘종시계 3번 감기', m:st('workshop.v1', 'clocks'), n:3},
+      {g:'string-echo', t:'건반 다리 8번 건너기', m:st('stringecho.v1', 'crumbCross'), n:8},
       {g:'metronome', t:'혜성 음표 완벽 15번', m:st('metrorun.v1', 'cometP'), n:15},
       {g:'one-stroke', t:'방 5개 거꾸로 청소', m:st('onestroke.v1', 'revRooms'), n:5},
       {g:'ink-garden', t:'인주 방패로 공격 15번 막기', m:st('inkgarden.v2', 'shieldBlocks'), n:15},
@@ -643,6 +811,79 @@ h3{font-size:17px;margin:30px 4px 12px}
   (function(){
     const box = document.getElementById('news'); if(!box) return;
     const NEWS = [
+      {id:279, g:'workshop', ic:'🛡️', t:'새 적: 냄비뚜껑 기사', d:'목공방·페인트실에 나와요. 두 턴은 뚜껑으로 막고 한 턴은 뚜껑을 들어 올려요. 노란 ! 가 뜰 때 때리면 1.4배'},
+      {id:279, g:'one-stroke', ic:'📅', t:'청소 달력', d:'방을 정리한 날마다 기록 화면 달력에 도장이 찍혀요. 한 달에 7일이면 힌트 +1, 20일이면 힌트 +2'},
+      {id:278, g:'ink-garden', ic:'📏', t:'14번째 무기: 30cm 자', d:'가까운 얼룩 쪽으로 긴 자를 탁! 내리쳐 한 줄을 모두 때려요. 스탠드 불빛과 짝을 이루면 네 방향 각도기 쓸기로 진화해요'},
+      {id:278, g:'metronome', ic:'🔇', t:'도전 옵션: 구멍 난 반주', d:'다섯째 마디부터 네 마디마다 두 마디씩 반주가 끊겨요. 머릿속 박자로 이어 가요 · 동전 +20%'},
+      {id:277, g:'starshard', ic:'💀', t:'새 적: 뼈 일으키는 해골', d:'3~5섬에서 멀찍이 돌며 꼬마 해골 둘을 불러내요. 부른 해골을 쓰러뜨리면 불려 나온 해골도 와르르 무너져요'},
+      {id:277, g:'string-echo', ic:'⏳', t:'아다지오 모래시계', d:'적이 몰린 곳 앞에 떠 있어요. 닿으면 4.5초 동안 적과 적의 음표가 아주 느려져요'},
+      {id:276, g:'workshop', ic:'🔋', t:'17번째 부적: 보조 배터리', d:'한 턴 쉴 때마다 한 칸씩 충전돼요(최대 3칸). 다음 공격이 칸마다 50% 세게 들어가요'},
+      {id:276, g:'one-stroke', ic:'📒', t:'물건 도감', d:'정리한 책·양말·컵… 여덟 가지 물건을 종류별로 세요. 30·150·500개마다 메달, 은·금메달은 힌트 +1'},
+      {id:275, g:'ink-garden', ic:'🖋️', t:'새 적: 펜촉 저격수', d:'수채화 호수·먹 서재에서 멀리 서서 빨간 조준선을 그려요. 선이 굳으면 먹줄이 쭉 날아오니 옆으로 비켜요'},
+      {id:275, g:'metronome', ic:'🔀', t:'도전 옵션: 섞인 악보', d:'마디마다 절반쯤 두 줄이 서로 바뀌어요. 외운 손 대신 눈을 믿어요 · 동전 +25%'},
+      {id:274, g:'starshard', ic:'🕯️', t:'새 축복: 불씨', d:'치명타가 적에게 불을 붙여요. 불붙은 적이 쓰러지면 가까운 적에게 옮겨붙어 줄줄이 타올라요'},
+      {id:274, g:'string-echo', ic:'🧊', t:'레가토 얼음', d:'2~5스테이지 평지 몇 곳이 미끄러운 얼음이에요. 잘 서지 않으니 미리 속도를 줄이거나 그대로 주르륵 건너요'},
+      {id:273, g:'one-stroke', ic:'🪶', t:'먼지 다시 쌓인 방', d:'날마다 이미 정리한 방 셋에 먼지가 다시 쌓여요. 힌트 없이 다시 정리하면 하나마다 힌트 +1'},
+      {id:273, g:'workshop', ic:'🌀', t:'새 적: 용수철 인형', d:'타일방·다락 기계실에서 몸을 움츠렸다 빨간 칸으로 쿵 뛰어내려요. 비켜나면 어지러워해서 1.5배로 맞아요'},
+      {id:272, g:'ink-garden', ic:'💡', t:'새 보조: 스탠드 불빛', d:'주인공 둘레를 따뜻하게 비춰요. 불빛 안 적은 더 아프게 맞고, 막 쓰러지면 꽃이 더 피어요'},
+      {id:272, g:'metronome', ic:'〰️', t:'새 음표: 글리산도', d:'4번 곡부터 긴 음표가 중간에 다른 줄로 미끄러져요. 누른 채 손을 옮겨 끝까지 이어 가요'},
+      {id:271, g:'starshard', ic:'💣', t:'새 적: 지뢰 해골', d:'멀찍이 돌며 발밑에 뼈 지뢰를 깔아요. 밟으면 빨간 원이 생기니 0.5초 안에 빠져나가요'},
+      {id:271, g:'string-echo', ic:'🌸', t:'새 적: 다 카포 꽃', d:'3~5스테이지 무리 뒤에 피어 5초마다 쓰러진 적 하나를 다시 일으켜요. 꽃부터 먼저 꺾어요'},
+      {id:270, g:'one-stroke', ic:'📔', t:'청소 일기와 완벽 정리', d:'기록 화면에 방마다 가장 빨랐던 붓길 그림이 모여요. 별 셋·번개·곧은 길·불 끄고 배지를 다 모으면 왕관과 힌트 +2'},
+      {id:270, g:'workshop', ic:'🫧', t:'16번째 부적: 수평계', d:'체력이 꽉 차 있으면 피해가 35% 늘어요. 다치지 않고 싸우는 솜씨를 보여 줘요'},
+      {id:269, g:'ink-garden', ic:'📎', t:'13번째 무기: 스테이플러', d:'가까운 얼룩 쪽으로 철심을 부채꼴로 박아 잠깐 꼼짝 못 하게 해요. 고요한 먹과 짝을 이루면 철심 비로 진화해요'},
+      {id:269, g:'metronome', ic:'🐢', t:'변속 구간', d:'3스테이지부터 네 박 동안 흐름이 느려지거나 빨라지는 띠가 나와요. 박자는 그대로니 귀를 믿어요'},
+      {id:268, g:'starshard', ic:'🎯', t:'새 축복: 사냥 표식', d:'6초마다 가장 가까운 적에게 금빛 표식이 붙어요. 표식 난 적을 때리면 피해가 1.8배예요'},
+      {id:268, g:'string-echo', ic:'𝄐', t:'여섯째 현 기술: 늘임표 활공', d:'조율대에서 배우면 공중에서 뛰기를 누르고 있는 동안 천천히 내려와요. 넓은 구덩이도 멀리 건너요'},
+      {id:267, g:'one-stroke', ic:'↱', t:'곧은 길 배지', d:'오른쪽 위에 꺾인 횟수가 보여요. 정답 길만큼만 꺾어 정리하면 배지, 더 적게 꺾으면 지름길 발견이에요'},
+      {id:267, g:'workshop', ic:'🔒', t:'잠긴 공구 상자', d:'손대면 자물쇠가 깨어나요. 이 층 적 5마리를 쓰러뜨리면 열리고 반짝이는 장비와 동전이 나와요'},
+      {id:266, g:'ink-garden', ic:'🎈', t:'새 적: 먹물 풍선', d:'정원 2~4에 둥실 떠다니는 풍선이 나와요. 터지면 먹물 방울 8개가 사방으로 튀니 멀리서 터뜨려요'},
+      {id:266, g:'metronome', ic:'🎼', t:'트릴 음표', d:'4스테이지부터 보라 띠 트릴이 나와요. 두 줄을 번갈아 두드려 채우면 성공이에요'},
+      {id:265, g:'starshard', ic:'🪃', t:'새 적: 부메랑 해골', d:'파란 띠를 따라 부메랑을 던져요. 갔다가 되돌아오니 두 번 피해요. 별빛 거울로 되돌리면 던진 해골이 맞아요'},
+      {id:265, g:'string-echo', ic:'🎻', t:'활 발판', d:'2~5스테이지 넓은 구덩이 위를 나무 활 발판이 오가요. 올라타면 함께 실려 가요'},
+      {id:264, g:'workshop', ic:'🔩', t:'15번째 부적: 전동 드릴', d:'때린 적 바로 뒤 칸의 적도 꿰뚫어 60% 피해를 줘요. 한 줄로 선 둘을 함께 쓰러뜨려 보세요'},
+      {id:264, g:'one-stroke', ic:'🧹', t:'이번 주 대청소', d:'월요일마다 바뀌는 8칸짜리 큰 방. 처음 정리하면 힌트 +3, 다시 풀어 이번 주 기록을 줄여요'},
+      {id:263, g:'ink-garden', ic:'🌀', t:'새 보조: 고요한 먹', d:'잠깐 멈춰 서면 발밑에 먹물 샘이 번져 둘레 얼룩을 지우고 체력을 조금 채워요'},
+      {id:263, g:'metronome', ic:'🎟', t:'오늘의 관객 신청곡', d:'날마다 곡 셋을 조건과 함께 신청받아요. 들려줄 때마다 동전 +15, 모두 들려주면 +30'},
+      {id:262, g:'starshard', ic:'🌊', t:'새 축복: 넘치는 힘', d:'적을 쓰러뜨리고 남은 피해가 가장 가까운 적에게 별빛 줄기로 넘어가요'},
+      {id:262, g:'string-echo', ic:'♩', t:'박자 가시', d:'3·4스테이지 평지에 가시가 두 칸씩 번갈아 솟아요. 붉게 깜빡이면 곧 솟으니 박자를 보고 건너요'},
+      {id:261, g:'workshop', ic:'🛢️', t:'새 적: 기름 깡통', d:'페인트실·다락 기계실에서 거리를 두고 다니며 다친 적을 기름칠해 고쳐요. 먼저 쫓아가 잠가요'},
+      {id:261, g:'one-stroke', ic:'🔦', t:'불 끄고 청소', d:'다 푼 방을 불 끄고 다시 정리해요. 로봇 손전등 둘레만 보여요. 다섯 방마다 힌트 1개'},
+      {id:260, g:'ink-garden', ic:'🎩', t:'새 적: 먹 요술사', d:'자기와 똑같은 분신 셋을 불러내고 자리를 바꿔요. 살짝 비치는 분신 사이에서 진짜를 찾아 지우면 분신이 한꺼번에 사라져요'},
+      {id:260, g:'metronome', ic:'↔', t:'도전 옵션: 흔들 판정선', d:'판정선과 러너가 앞뒤로 천천히 오가요. 박자는 그대로, 눈이 따라가야 해요'},
+      {id:259, g:'starshard', ic:'🥁', t:'새 적: 북 치는 해골', d:'뒤에서 북을 둥둥 울려 주변 해골을 빠르게 만들어요. 북을 치기 전에 먼저 쓰러뜨려요'},
+      {id:259, g:'string-echo', ic:'𝄽', t:'새 현 기술: 쉼표 방패', d:'12초마다 한 번, 맞을 피해를 쉼표 막이가 대신 막아 줘요. 다섯 기술을 다 배우면 새 업적'},
+      {id:258, g:'workshop', ic:'🔥', t:'방 사건: 불 지핀 화로', d:'최대 체력의 25%를 바쳐 지금 든 연장을 +2 단련해요. 체력이 넉넉할 때 밟아요'},
+      {id:258, g:'one-stroke', ic:'🪴', t:'창틀 소품', d:'서로 다른 방을 정리할수록 창틀에 화분·시계·책·램프·액자·고양이 인형이 하나씩 놓여요'},
+      {id:257, g:'ink-garden', ic:'🐢', t:'새 적: 먹 등딱지 거북', d:'늘 나를 향해 천천히 몸을 돌려요. 앞에서 때리면 등딱지가 막고, 대시로 등 뒤를 잡으면 크게 들어가요'},
+      {id:257, g:'metronome', ic:'〽️', t:'메아리 음표', d:'4번째 무대부터, 앞 음표를 치는 순간에야 모습을 드러내는 음표가 나와요. 둘 다 완벽이면 +300'},
+      {id:256, g:'starshard', ic:'⚡', t:'새 축복: 정전기', d:'움직이면 정전기가 모여요. 가득 차면 다음 공격이 번개가 되어 근처 적들에게 튀어요'},
+      {id:256, g:'string-echo', ic:'🔔', t:'울림 종', d:'적이 모인 곳 앞에 금빛 종이 서 있어요. 활이나 공명으로 치면 둘레 적이 2.5초 얼어붙어요'},
+      {id:255, g:'workshop', ic:'⚙️', t:'새 부적: 톱니 리듬', d:'쓰러뜨릴 때마다 톱니가 한 칸 돌아 피해 +20%(최대 3칸). 4턴 안에 다음 적을 쓰러뜨려 리듬을 이어 가요'},
+      {id:255, g:'one-stroke', ic:'📋', t:'오늘의 청소 의뢰', d:'방 고르기 화면에 날마다 의뢰 셋이 와요. 하나 끝낼 때마다 힌트 +1, 셋 다 끝내면 의뢰 도장'},
+      {id:254, g:'ink-garden', ic:'🦔', t:'새 보조: 먹물 가시', d:'맞을 때마다 몸에서 먹물 가시가 터져 둘레 얼룩을 되갚아요. 많이 맞을수록 더 아파요'},
+      {id:254, g:'metronome', ic:'〰️', t:'도전 옵션: 울렁 흐름', d:'음표가 빨라졌다 느려졌다 출렁이며 와요. 판정은 그대로라 눈 말고 박자를 믿어요 · 동전 +25%'},
+      {id:253, g:'starshard', ic:'🕸️', t:'새 적: 거미줄 해골', d:'보라 원이 발밑에 깔리면 그물이 떨어져요. 걸리면 끈적한 거미줄 위에서 느려지고, 구르면 찢어져요'},
+      {id:253, g:'string-echo', ic:'🎻', t:'현 줄타기', d:'구덩이와 비탈 위에 비스듬한 현이 매여 있어요. 공중에서 손이 닿으면 매달려 주르륵 건너요'},
+      {id:252, g:'workshop', ic:'🧨', t:'새 적: 폭죽 상자', d:'옆에 오면 심지에 불이 붙고 2턴 뒤 둘레 한 칸이 펑! 적들 옆으로 몰아 터뜨리면 한꺼번에 휩쓸어요'},
+      {id:252, g:'one-stroke', ic:'🦋', t:'나비 손님', d:'안 지난 칸 사이로 나비가 팔랑팔랑 도망쳐요. 구석에 몰아 덮치고 끝까지 정리하면 도감에 쏙'},
+      {id:251, g:'ink-garden', ic:'🩸', t:'새 적: 먹물 거머리', d:'닿으면 달라붙어 발이 느려지고 체력을 빨아요. 대시 한 번으로 탈탈 털어 내요'},
+      {id:251, g:'metronome', ic:'🥁', t:'연타 음표', d:'4번째 무대부터 빨간 북 띠가 나와요. 끝날 때까지 여러 번 두드리면 +500'},
+      {id:250, g:'starshard', ic:'🪞', t:'새 축복: 별빛 거울', d:'날아오는 화살·마법 구슬을 확률로 되돌려 보내요. 되돌린 건 2배로 아파요'},
+      {id:250, g:'string-echo', ic:'🦋', t:'새 적: 소리굽쇠 나비', d:'바로 위에서 굽쇠를 울려 불협 음표를 떨어뜨려요. 떨리면 옆으로! 화살 한 방이면 떨어져요'},
+      {id:249, g:'workshop', ic:'🪨', t:'방 사건: 숫돌', d:'연장을 갈면 다음 공격 12번이 40% 더 아파요. 층을 내려가도 이어져요'},
+      {id:249, g:'one-stroke', ic:'〰', t:'물 흐르듯 정리', d:'칸 사이 1.6초 안에 멈추지 않고 되돌리기 없이 끝내면 보너스. 5번마다 힌트 +1'},
+      {id:248, g:'ink-garden', ic:'📐', t:'12번째 무기: 컴퍼스', d:'얼룩 무리 한가운데 바늘을 꽂고 커다란 원을 그려요. 먹물 발자국과 짝, 진화하면 두 겹 원으로 끌어모아요'},
+      {id:248, g:'metronome', ic:'◎', t:'도전 옵션: 좁은 판정', d:'판정 폭이 0.7배로 좁아져요. 동전 +30%, 완주·S 등급 업적'},
+      {id:247, g:'starshard', ic:'🐂', t:'새 적: 돌진 뿔 해골', d:'주황 띠를 따라 힘껏 돌진해요. 바위·벽 앞으로 유인하면 쿵! 오래 어지러워해요'},
+      {id:247, g:'string-echo', ic:'💚', t:'현 기술: 회복의 선율', d:'조율대 네 번째 현 기술. 적 8마리마다 체력 +1, 꽉 차 있으면 울림 조각'},
+      {id:246, g:'workshop', ic:'🥊', t:'권투 장갑', d:'13번째 부적. 때린 적을 한 칸 밀치고, 뒤가 벽이면 쾅! 추가 피해'},
+      {id:245, g:'metronome', ic:'❶', t:'도전 옵션: 한 번에 끝', d:'하나라도 놓치면 바로 실패하는 숨막히는 옵션. 동전 +40%, 보스 곡 완주 업적'},
+      {id:245, g:'one-stroke', ic:'⚡', t:'번개 목표 시간', d:'방마다 목표 시간이 생겼어요. 안에 정리하면 목록에 ⚡ 배지, 6개마다 힌트 +1'},
+      {id:244, g:'starshard', ic:'🔥', t:'되받아치기', d:'새 축복. 맞은 뒤 2.5초 안의 첫 공격이 크게 들어가고 둘레 적을 밀쳐 내요'},
+      {id:244, g:'ink-garden', ic:'🩹', t:'풀칠 수선공', d:'멀찍이 떨어져 다친 얼룩을 풀로 고쳐 주는 새 얼룩. 초록 실이 보이면 먼저 지우세요'},
+      {id:240, g:'workshop', ic:'🕰️', t:'낡은 괘종시계', d:'태엽을 감으면 이 층의 적이 4턴 동안 멈춰요. 멈춘 틈에 쓰러뜨리면 업적'},
+      {id:240, g:'string-echo', ic:'🎹', t:'부서지는 건반 다리', d:'밟고 0.5초 뒤 무너지는 건반 발판. 멈추지 말고 끝까지 건너요'},
       {id:235, g:'metronome', ic:'☄️', t:'혜성 음표', d:'2단계부터 멀리서 빠르게 날아오다 판정선 앞에서 확 느려지는 음표. 눈에 속지 말고 박자대로'},
       {id:235, g:'one-stroke', ic:'↺', t:'거꾸로 청소', d:'다 푼 방을 끝 칸에서 출발해 처음 칸으로 돌아오는 도전. 5방마다 힌트 +1'},
       {id:230, g:'starshard', ic:'⏱️', t:'쿨타임 표시 고침', d:'기술·구르기가 다 찼는데 숫자 1과 부채꼴이 남아 덜 찬 것처럼 보이던 문제를 고쳤어요'},

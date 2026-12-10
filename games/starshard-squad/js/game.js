@@ -113,10 +113,17 @@ function updatePlayer(dt){
   p.hitComboT -= dt; if(p.hitComboT <= 0 && p.hitCombo){ p.hitCombo = 0; UI.combo(0); }
   const mv = moveVec(), moving = Math.hypot(mv.x, mv.z) > 0.15;
   if(p.hookPull){ const h = p.hookPull; h.t += dt / 0.22; const k = Math.min(1, h.t), q = 1 - (1 - k) * (1 - k); p.x = h.fx + (h.tx - h.fx) * q; p.z = h.fz + (h.tz - h.fz) * q; if(Math.random() < 0.6) parts.emit(p.x, 1, p.z, { n: 1, color: 0x3DD6C9, speed: 0.5, up: 0.2, life: 0.3, grav: 0 }); if(k >= 1){ p.hookPull = null; collideWorld(p); } }
+  if(p.counterT > 0){ p.counterT -= dt; if(Math.random() < dt * 18) parts.emit(p.x + (Math.random() - .5) * 1.1, 0.4 + Math.random() * 1.4, p.z + (Math.random() - .5) * 1.1, { n: 1, color: [0xFF8A5C, 0xFFD27A], speed: 0.6, up: 1.2, life: 0.4 }); }
+  if(bl('static')){ const was = p.static || 0; p.static = Math.min(1, was + Math.hypot(p.vx || 0, p.vz || 0) * dt / 16); if(was < 1 && p.static >= 1){ floaters.add(p.x, 2.6, p.z, '찌릿!', 'info'); sfx.zap(); }
+    if(p.static >= 1 && Math.random() < dt * 16) parts.emit(p.x + (Math.random() - .5) * 1.2, 0.3 + Math.random() * 1.6, p.z + (Math.random() - .5) * 1.2, { n: 1, color: [0x9CE6FF, 0xFFFFFF, 0xFFE27A], speed: 3, up: 0.5, life: 0.18, grav: 0 }); }
+  if(bl('mark')){ p.markCd = (p.markCd ?? 1.5) - dt; // 사냥 표식: 몇 초마다 가장 가까운 적에게 금빛 표식
+    if(p.markCd <= 0 && !enemies.some(e => e.marked && !e.dead)){ let best = null, bd = MARK_R; for(const e of enemies){ if(e.dead || e.state === 'spawn') continue; const d = Math.hypot(e.x - p.x, e.z - p.z); if(d < bd){ bd = d; best = e; } }
+      if(best){ best.marked = true; p.markCd = MARK_CD - 1.5 * (bl('mark') - 1); FX.shock(best.x, best.z, 1.6, 0xFFD23F, { dur: 0.3 }); parts.emit(best.x, 2.4, best.z, { n: 10, color: [0xFFD23F, 0xFFFFFF], speed: 3, up: 2, life: 0.45 }); } else p.markCd = 0.5; } }
   if(p.dashBuff > 0){ p.dashBuff -= dt; if(Math.random() < dt * 22) parts.emit(p.x + (Math.random() - .5) * 1.1, 0.3 + Math.random() * 1.4, p.z + (Math.random() - .5) * 1.1, { n: 1, color: [0xBFF5E0, 0xFFFFFF], speed: 2.5, up: 0.4, life: 0.3 }); }
   if(p.cloverT > 0){ p.cloverT -= dt; if(Math.random() < dt * 14) parts.emit(p.x + (Math.random() - .5) * 1.2, 0.4 + Math.random() * 1.6, p.z + (Math.random() - .5) * 1.2, { n: 1, color: [0x7BE495, 0xC8F7D0], speed: 0.5, up: 1.5, life: 0.6 }); }
   if(p.huntT > 0){ p.huntT -= dt; if(p.huntT <= 0) p.hunt = 0; else if(Math.random() < dt * 4 * p.hunt) parts.emit(p.x + (Math.random() - .5) * 1, 0.3 + Math.random() * 1.4, p.z + (Math.random() - .5) * 1, { n: 1, color: [0xFF5A5F, 0xFFB0A8], speed: 1, up: 1.5, life: 0.4 }); }
-  let speed = st.spd * (p.tailT > 0 ? 1.25 : 1) * (1 + 0.04 * (p.hunt || 0)); if(p.tailT > 0){ p.tailT -= dt; if(Math.random() < 0.3) parts.emit(p.x, 0.3, p.z, { n: 1, color: [0xBFF5C8, 0x8FE3A8], speed: 1.5, up: 1, life: 0.5 }); }
+  if(p.webT > 0) p.webT -= dt;
+  let speed = st.spd * (p.tailT > 0 ? 1.25 : 1) * (1 + 0.04 * (p.hunt || 0)) * (p.webT > 0 ? 0.45 : 1); if(p.tailT > 0){ p.tailT -= dt; if(Math.random() < 0.3) parts.emit(p.x, 0.3, p.z, { n: 1, color: [0xBFF5C8, 0x8FE3A8], speed: 1.5, up: 1, life: 0.5 }); }
   // 입력 처리
   p.ultLock = Math.max(0, p.ultLock - dt); p.guardT = Math.max(0, p.guardT - dt);
   const free = p.state === 'idle' || p.state === 'move';
@@ -195,6 +202,13 @@ function doAttackHit(c){
     const fx0 = p.x + Math.sin(p.face) * 1.6, fz0 = p.z + Math.cos(p.face) * 1.6; FX.shock(fx0, fz0, 1.6, 0xBFF5E0, { dur: 0.3 });
     for(let i = 1; i <= 4; i++) parts.emit(p.x + Math.sin(p.face) * i * 0.8, 1.0, p.z + Math.cos(p.face) * i * 0.8, { n: 3, color: [0xBFF5E0, 0xFFFFFF], speed: 3, up: 0.6, life: 0.3 });
     floaters.add(p.x, 2.6, p.z, '질풍!', 'crit'); statAdd('dashStrikes'); if((save.stats.dashStrikes || 0) >= 25) unlock('dash25'); }
+  // 되받아치기: 맞은 뒤 2.5초 안의 첫 공격이 크게 들어가고 둘레를 밀쳐요
+  if(p.counterT > 0){ const lv = bl('counter'); p.counterT = 0; c = { ...c, mult: (c.mult || 1) * (1.4 + 0.4 * lv) };
+    FX.shock(p.x, p.z, 2.6, 0xFF8A5C, { dur: 0.35 }); areaHit(p.x, p.z, 2.6, Math.round(st.atk * 0.4 * lv), { noProc: true, push: 3 });
+    floaters.add(p.x, 2.8, p.z, '되받아치기!', 'crit'); statAdd('counters'); if((save.stats.counters || 0) >= 20) unlock('counter20'); }
+  // 정전기: 움직여 모은 전기가 가득 차면 이번 공격이 번개로 튀어요
+  if(p.static >= 1 && bl('static')){ const lv = bl('static'); p.static = 0; const n = chainLightning(p.x, p.z, 2 + lv, Math.round(12 + st.atk * (0.7 + 0.35 * lv)));
+    FX.shock(p.x, p.z, 1.4, 0x9CE6FF, { dur: 0.25 }); if(n){ statAdd('staticZaps', n); if((save.stats.staticZaps || 0) >= 40) unlock('static40'); floaters.add(p.x, 2.8, p.z, '정전기 ×' + n, 'crit'); } }
   const third = p.atkCount % 3 === 0;
   if(c.heavy){ heavyHit(); }
   else if(h.id === 'hunter'){
@@ -530,7 +544,8 @@ function addFoeProps(ch, d){
   ward.position.y = 1; ward.visible = false; ch.obj.add(ward); o.ward = ward;
   return o;
 }
-const FOE_INTRO = { seer: '☄️ 별똥 점성 해골: 지팡이를 들면 별똥 네 개가 차례로 내가 있던 자리에 떨어져요. 노란 원이 보이면 멈추지 말고 계속 움직여요. 주문 중에 쓰러뜨리면 끊겨요', hooker: '🪝 갈고리 해골: 청록 띠가 보이면 갈고리를 던져 끌어당겨요. 띠 밖으로 비키거나 구르면 피해요. 던진 뒤엔 잠깐 빈틈이 생겨요', spinner: '🌀 팽이 도끼 해골: 분홍 원이 보이면 도끼를 휘두르며 빙글빙글 쫓아와요. 멀리 피했다가, 돌다 지쳐 어지러울 때 때려요', digger: '⛏️ 굴착 해골: 땅속으로 파고들어 발밑에서 솟구쳐요. 흙이 들썩이는 갈색 원이 보이면 비켜요. 솟아오른 뒤가 기회예요', bomber: '💣 폭탄 해골: 가까이 오면 심지에 불을 붙여요. 붉은 원 밖으로 굴러요. 무리 속에서 쓰러뜨리면 동료를 날려요', priest: '🏮 등불 사제 해골: 주변 해골을 고치고 초록 보호막을 씌워요. 먼저 쓰러뜨려요' };
+const FOE_INTRO = { raiser: '💀 뼈 일으키는 해골: 멀찍이 돌며 하늘색 원을 그리고 꼬마 해골 둘을 불러내요. 부른 해골을 쓰러뜨리면 불려 나온 해골도 함께 무너져요', miner: '💣 지뢰 해골: 멀찍이 돌며 발밑에 뼈 지뢰를 깔아요. 지뢰를 밟으면 빨간 원이 생기니 0.5초 안에 빠져나가요. 해골을 먼저 쓰러뜨리면 지뢰가 더 늘지 않아요', boomer: '🪃 부메랑 해골: 파란 띠를 따라 부메랑을 던져요. 부메랑은 갔다가 해골에게 되돌아오니 두 번 피해요. 별빛 거울로 되돌리면 던진 해골이 맞아요', drummer: '🥁 북 치는 해골: 뒤에 숨어 빨간 원을 그리며 북을 쳐요. 원 안 해골들이 3.5초 동안 빨라지고 공격도 잦아져요. 북을 치기 전에 먼저 쓰러뜨려요', webber: '🕸️ 거미줄 해골: 보라 원이 내 발밑에 깔리면 그물이 떨어져요. 원 밖으로 비키면 피하고, 걸리면 끈적한 거미줄 위에서 발이 느려져요. 거미줄 위에서 구르면 찢어져요', charger: '🐂 돌진 뿔 해골: 주황 띠가 길게 깔리면 그 줄을 따라 힘껏 돌진해요. 옆으로 비키거나 구르면 피하고, 바위나 벽 앞으로 유인하면 쿵 부딪혀 오래 어지러워해요', seer: '☄️ 별똥 점성 해골: 지팡이를 들면 별똥 네 개가 차례로 내가 있던 자리에 떨어져요. 노란 원이 보이면 멈추지 말고 계속 움직여요. 주문 중에 쓰러뜨리면 끊겨요', hooker: '🪝 갈고리 해골: 청록 띠가 보이면 갈고리를 던져 끌어당겨요. 띠 밖으로 비키거나 구르면 피해요. 던진 뒤엔 잠깐 빈틈이 생겨요', spinner: '🌀 팽이 도끼 해골: 분홍 원이 보이면 도끼를 휘두르며 빙글빙글 쫓아와요. 멀리 피했다가, 돌다 지쳐 어지러울 때 때려요', digger: '⛏️ 굴착 해골: 땅속으로 파고들어 발밑에서 솟구쳐요. 흙이 들썩이는 갈색 원이 보이면 비켜요. 솟아오른 뒤가 기회예요', bomber: '💣 폭탄 해골: 가까이 오면 심지에 불을 붙여요. 붉은 원 밖으로 굴러요. 무리 속에서 쓰러뜨리면 동료를 날려요', priest: '🏮 등불 사제 해골: 주변 해골을 고치고 초록 보호막을 씌워요. 먼저 쓰러뜨려요' };
+const CHARGE_LEN = 12, CHARGE_SPD = 17;
 function firstMeet(type){ if(!FOE_INTRO[type]) return; save.seenFoe = save.seenFoe || {}; if(save.seenFoe[type]) return; save.seenFoe[type] = 1; persist(); later(1.2, () => toast(FOE_INTRO[type])); }
 // 갈고리: 띠 안에 있으면 끌려와 맞아요. 띠 밖이나 구르는 중이면 피해요. 던진 뒤엔 1.2초 빈틈
 function hookThrow(e){
@@ -541,6 +556,50 @@ function hookThrow(e){
   if(hit){ const tx = e.x + Math.sin(a) * 1.7, tz = e.z + Math.cos(a) * 1.7; P.hookPull = { fx: P.x, fz: P.z, tx, tz, t: 0 }; hurtPlayer(e.dmg, e); P.kx = 0; P.kz = 0; floaters.add(P.x, 2.6, P.z, '끌려가요!', 'crit'); FX.shock(P.x, P.z, 1.2, 0x3DD6C9, { dur: 0.3 }); shake(0.18); }
   else if(Math.hypot(P.x - e.x, P.z - e.z) < 13 && !P.dead){ statAdd('hookDodge'); if((save.stats.hookDodge || 0) >= 10) unlock('hook10'); floaters.add(P.x, 2.6, P.z, '비켰어요!', 'heal'); }
   e.state = 'cool'; e.t = 1.2; e.stunVuln = true; later(1.2, () => { e.stunVuln = false; }); play(e.ch, 'Hit_B', { loop: false, restart: true, speed: 0.5 });
+}
+// 거미줄: 내 자리에 보라 원 → 그물이 떨어져 6초 동안 끈적한 거미줄이 깔려요. 위에선 느려지고, 구르면 찢어요
+const OVERFLOW_R = 6;
+const BOOM_LEN = 9, BOOM_SPD = 13, BOOM_OUT = 0.7; // 부메랑 해골
+const DRUM_R = 7, DRUM_T = 3.5, DRUM_SPD = 1.45;
+let webTex = null;
+function webTexture(){ if(webTex) return webTex; const c = document.createElement('canvas'); c.width = c.height = 256; const g = c.getContext('2d'); g.translate(128, 128); g.strokeStyle = 'rgba(255,255,255,.95)'; g.lineWidth = 3;
+  for(let i = 0; i < 10; i++){ const a = i / 10 * Math.PI * 2; g.beginPath(); g.moveTo(0, 0); g.lineTo(Math.cos(a) * 124, Math.sin(a) * 124); g.stroke(); }
+  for(let r = 22; r < 124; r += 20){ g.beginPath(); for(let i = 0; i <= 10; i++){ const a = i / 10 * Math.PI * 2, rr = r * (i % 2 ? .92 : 1); i ? g.lineTo(Math.cos(a) * rr, Math.sin(a) * rr) : g.moveTo(Math.cos(a) * rr, Math.sin(a) * rr); } g.stroke(); }
+  webTex = new THREE.CanvasTexture(c); return webTex; }
+// 지뢰 해골: 멀찍이 맴돌며 발밑에 뼈 지뢰를 깔아요. 밟으면 빨간 원 0.5초 뒤 쾅, 그 사이 빠져나가면 피해요
+const MINE_CD = 3.4, MINE_MAX = 3, MINE_LIFE = 14, MINE_ARM = 0.8, MINE_TRIG = 1.1, MINE_R = 1.9, MINE_WARN = 0.5;
+let mineTex = null;
+function mineTexture(){ if(mineTex) return mineTex; const c = document.createElement('canvas'); c.width = c.height = 128; const g = c.getContext('2d'); g.translate(64, 64);
+  g.fillStyle = '#4A4E5A'; for(let i = 0; i < 8; i++){ const a = i / 8 * Math.PI * 2; g.beginPath(); g.moveTo(Math.cos(a - .18) * 40, Math.sin(a - .18) * 40); g.lineTo(Math.cos(a) * 62, Math.sin(a) * 62); g.lineTo(Math.cos(a + .18) * 40, Math.sin(a + .18) * 40); g.fill(); }
+  g.beginPath(); g.arc(0, 0, 44, 0, Math.PI * 2); g.fill(); g.fillStyle = '#E8E2D4'; g.beginPath(); g.arc(0, -4, 22, 0, Math.PI * 2); g.fill(); g.fillRect(-12, 10, 24, 12);
+  g.fillStyle = '#FF3B30'; g.beginPath(); g.arc(-8, -6, 6, 0, Math.PI * 2); g.arc(8, -6, 6, 0, Math.PI * 2); g.fill(); mineTex = new THREE.CanvasTexture(c); mineTex.colorSpace = THREE.SRGBColorSpace; return mineTex; }
+// 뼈 일으키기: 양옆에 꼬마 해골 둘(체력 60%)을 불러요. 부른 해골이 쓰러지면 불려 나온 해골도 함께 무너져요
+const RAISE_MAX = 3, RAISE_N = 2;
+function raiseBones(e){
+  if(e.dead || roomCleared) return; e.raised = true; const have = enemies.filter(o => !o.dead && o.raisedBy === e).length;
+  for(let i = 0; i < Math.min(RAISE_N, RAISE_MAX - have); i++){ const a = e.face + (i ? 1 : -1) * 1.2, x = e.x + Math.sin(a) * 1.8, z = e.z + Math.cos(a) * 1.8;
+    const o = spawnEnemy('minion', x, z); o.raisedBy = e; o.hp = o.maxHp = o.maxHp * 0.6; parts.emit(x, 0.4, z, { n: 12, color: [0x66F0FF, 0xFFFFFF], speed: 3, up: 4, life: 0.6 }); }
+  FX.shock(e.x, e.z, 2.4, 0x66F0FF, { dur: 0.4 }); floaters.add(e.x, 2.8, e.z, '일어나라!', 'info');
+}
+function dropMine(e){
+  const m = new THREE.Mesh(new THREE.CircleGeometry(0.85, 20).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ map: mineTexture(), transparent: true, opacity: 0.5, depthWrite: false, fog: false }));
+  m.position.set(e.x, 0.06, e.z); E.scene.add(m); hazards.push({ x: e.x, z: e.z, r: MINE_TRIG, t: MINE_LIFE, max: MINE_LIFE, dps: 0, kind: 'mine', team: 'e', mesh: m, tick: 0, arm: MINE_ARM, owner: e, dmg: e.dmg });
+  e.mined = true; e.cd = MINE_CD; e.state = 'cool'; e.t = 0.5; parts.emit(e.x, 0.4, e.z, { n: 8, color: [0x8A8F9C, 0xFF5A3D], speed: 2.5, up: 1.5, life: 0.4 }); sfx.warn();
+}
+function mineBoom(h){ if(!G.run) return; FX.shock(h.x, h.z, MINE_R, 0xFF3B30, { dur: 0.35 }); parts.emit(h.x, 0.6, h.z, { n: 22, color: [0xFF5A3D, 0xFFD23F, 0x4A4E5A], speed: 8, up: 4, life: 0.55 }); sfx.boom(); shake(0.12);
+  if(P.dead) return; if(Math.hypot(P.x - h.x, P.z - h.z) < MINE_R + P.r * 0.3 && !(P.iframe > 0)) hurtPlayer(h.dmg * 1.3, { x: h.x, z: h.z });
+  else { statAdd('mineEscape'); if((save.stats.mineEscape || 0) >= 10) unlock('mine10'); floaters.add(P.x, 2.6, P.z, '지뢰 피했어요!', 'heal'); } }
+function netThrow(e){
+  if(P.dead) return; const x = P.x, z = P.z, R = 2.3; sfx.magic(); FX.shock(e.x, e.z, 1.2, 0xB48CFF, { dur: 0.3 });
+  for(let i = 1; i <= 8; i++){ const k = i / 8; parts.emit(e.x + (x - e.x) * k, 1.2 + Math.sin(k * Math.PI) * 2, e.z + (z - e.z) * k, { n: 1, color: [0xB48CFF, 0xFFFFFF], speed: 0.4, up: 0, life: 0.5, grav: 0 }); }
+  tele.circle(x, z, R, 0.75, { color: 0xB48CFF, onDone: () => { if(!G.run) return;
+    const m = new THREE.Mesh(new THREE.CircleGeometry(R, 28).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ color: 0x9A6BFF, map: webTexture(), transparent: true, opacity: 0.85, depthWrite: false, fog: false }));
+    m.position.set(x, 0.05, z); E.scene.add(m); hazards.push({ x, z, r: R, t: 6, max: 6, dps: 0, kind: 'web', team: 'e', mesh: m, tick: 0 });
+    parts.emit(x, 0.5, z, { n: 14, color: [0xB48CFF, 0xFFFFFF], speed: 4, up: 2, life: 0.5 });
+    const hit = Math.hypot(P.x - x, P.z - z) < R + P.r * 0.4 && !(P.iframe > 0) && !P.dead;
+    if(hit){ hurtPlayer(e.dmg, { x, z }); P.webT = 0.6; floaters.add(P.x, 2.6, P.z, '그물에 걸렸어요!', 'crit'); }
+    else if(!P.dead){ statAdd('webDodge'); if((save.stats.webDodge || 0) >= 10) unlock('web10'); floaters.add(P.x, 2.6, P.z, '그물 피했어요!', 'heal'); } } });
+  e.state = 'cool'; e.t = 1.0; e.stunVuln = true; later(1.0, () => { e.stunVuln = false; }); play(e.ch, 'Hit_B', { loop: false, restart: true, speed: 0.5 });
 }
 // 별똥: 0.38초 간격으로 그때 플레이어가 있는 자리에 노란 원 → 떨어져요. 네 개 다 안 맞으면 피한 것
 function starfall(e){
@@ -594,6 +653,8 @@ function updateEnemies(dt){
     const d = e.def, dp = dist(e, P), toP = Math.atan2(P.x - e.x, P.z - e.z);
     const seen = P.invis <= 0 && !P.dead;
     e.t -= dt; e.cd -= dt * (e.cdK || 1);
+    if(e.marked && Math.random() < dt * 14){ const a = Math.random() * Math.PI * 2, rr = e.r * (e.boss ? 1 : 1.3); parts.emit(e.x + Math.cos(a) * rr, 0.15, e.z + Math.sin(a) * rr, { n: 1, color: [0xFFD23F, 0xFFF3B0], speed: 0.4, up: 3.2, life: 0.55 }); }
+    if(e.drumT > 0){ e.drumT -= dt; e.cd -= dt * 0.6; if(Math.random() < dt * 10) parts.emit(e.x + (Math.random() - .5) * e.r * 2, 0.3 + Math.random() * 1.6, e.z + (Math.random() - .5) * e.r * 2, { n: 1, color: [0xFF5A5F, 0xFFB0A8], speed: 1, up: 2.5, life: 0.35 }); }
     if(e.affix){
       if(e.tag) e.tag.material.opacity = 0.8 + 0.2 * Math.sin(performance.now() / 160);
       if(e.affix === 'swift' && e.state === 'chase' && Math.random() < dt * 14) parts.emit(e.x, 0.4, e.z, { n: 1, color: 0x9CE6FF, speed: 1, up: 0.5, life: 0.35 });
@@ -626,6 +687,17 @@ function updateEnemies(dt){
           mvx = Math.sin(toP) * dir + Math.sin(side) * 0.5; mvz = Math.cos(toP) * dir + Math.cos(side) * 0.5; if(Math.random() < dt * 0.3) e.strafe *= -1;
           e.face = lerpAngle(e.face, toP, 1 - Math.pow(0.001, dt)); want = 'Running_C'; wantSpeed = 0.8;
           if(e.cd <= 0 && dp < d.reach){ e.state = 'wind'; e.t = d.wind * (e.elite ? 0.85 : 1); e.aim = toP; e.tg = tele.circle(e.x, e.z, 1.2, e.t, { color: 0xFFD23D, follow: e }); flash(e.ch, 0xFFD23D, 0.6); e.ch.flashT = e.t; sfx.warn(); play(e.ch, 'Spellcast_Long', { loop: false, restart: true, speed: 0.7 }); }
+        } else if(d.drum){ // 북 치는 해골: 동료 뒤에 머물다 빨간 원을 그리며 북을 쳐 둘레 해골을 빠르게 해요
+          const ideal = 9.5, dir = dp > ideal + 2 ? 1 : dp < ideal - 2.5 ? -1 : 0, side = toP + Math.PI / 2 * e.strafe;
+          mvx = Math.sin(toP) * dir + Math.sin(side) * 0.4; mvz = Math.cos(toP) * dir + Math.cos(side) * 0.4; if(Math.random() < dt * 0.3) e.strafe *= -1;
+          e.face = lerpAngle(e.face, toP, 1 - Math.pow(0.001, dt)); want = 'Running_C'; wantSpeed = 0.75;
+          const allies = enemies.filter(o => o !== e && !o.dead && !o.boss && o.state !== 'spawn' && Math.hypot(o.x - e.x, o.z - e.z) < DRUM_R);
+          if(e.cd <= 0 && allies.length){ e.state = 'wind'; e.t = d.wind; e.tg = tele.circle(e.x, e.z, DRUM_R, e.t, { color: 0xFF5A5F, follow: e }); flash(e.ch, 0xFF5A5F, 0.6); e.ch.flashT = e.t; sfx.warn(); play(e.ch, 'Taunt', { loop: false, restart: true, speed: 1.1 }); }
+        } else if(d.boom){ // 부메랑 해골: 거리를 두고 노려보다 부메랑을 던져요. 갔다가 되돌아오니 두 번 피해야 해요
+          const ideal = 7.5, dir = dp > ideal + 2 ? 1 : dp < ideal - 2.5 ? -1 : 0, side = toP + Math.PI / 2 * e.strafe;
+          mvx = Math.sin(toP) * dir + Math.sin(side) * 0.45; mvz = Math.cos(toP) * dir + Math.cos(side) * 0.45; if(Math.random() < dt * 0.3) e.strafe *= -1;
+          e.face = lerpAngle(e.face, toP, 1 - Math.pow(0.001, dt)); want = 'Running_C'; wantSpeed = 0.8;
+          if(e.cd <= 0 && dp > 3 && dp < d.reach && !e.boomOut){ e.state = 'wind'; e.t = d.wind * (e.elite ? 0.85 : 1); e.aim = toP; e.tg = tele.rect(e.x, e.z, toP, BOOM_LEN, 1.2, e.t, { color: 0x4CC3FF }); flash(e.ch, 0x4CC3FF, 0.6); e.ch.flashT = e.t; sfx.warn(); play(e.ch, '1H_Melee_Attack_Chop', { loop: false, restart: true, speed: 0.8 }); }
         } else if(d.priest){ // 사제: 동료 뒤에 머물며 다친 동료가 있으면 등불을 켜요
           const ideal = 9, dir = dp > ideal + 2 ? 1 : dp < ideal - 2 ? -1 : 0, side = toP + Math.PI / 2 * e.strafe;
           mvx = Math.sin(toP) * dir + Math.sin(side) * 0.4; mvz = Math.cos(toP) * dir + Math.cos(side) * 0.4; if(Math.random() < dt * 0.3) e.strafe *= -1;
@@ -643,6 +715,26 @@ function updateEnemies(dt){
           mvx = Math.sin(toP) * dir + Math.sin(side) * 0.5; mvz = Math.cos(toP) * dir + Math.cos(side) * 0.5; if(Math.random() < dt * 0.3) e.strafe *= -1;
           e.face = lerpAngle(e.face, toP, 1 - Math.pow(0.001, dt)); want = 'Running_C'; wantSpeed = 0.85;
           if(e.cd <= 0 && dp > 2.5 && dp < d.reach){ e.state = 'wind'; e.t = d.wind * (e.elite ? 0.85 : 1); e.aim = toP; e.tg = tele.rect(e.x, e.z, toP, d.reach + 1, 1.1, e.t, { color: 0x3DD6C9 }); flash(e.ch, 0x3DD6C9, 0.6); e.ch.flashT = e.t; sfx.warn(); play(e.ch, '1H_Melee_Attack_Chop', { loop: false, restart: true, speed: 0.5 }); }
+        } else if(d.raise){ // 뼈 일으키는 해골: 멀찍이 맴돌다 하늘색 원으로 예고하고 땅에서 꼬마 해골 둘을 불러내요(최대 3)
+          const ideal = 9, dir = dp > ideal + 1.5 ? 1 : dp < ideal - 2 ? -1 : 0, side = toP + Math.PI / 2 * e.strafe;
+          mvx = Math.sin(toP) * dir + Math.sin(side) * 0.5; mvz = Math.cos(toP) * dir + Math.cos(side) * 0.5; if(Math.random() < dt * 0.3) e.strafe *= -1;
+          e.face = lerpAngle(e.face, toP, 1 - Math.pow(0.001, dt)); want = 'Running_C'; wantSpeed = 0.8;
+          if(e.cd <= 0 && dp < d.reach + 4 && enemies.filter(o => !o.dead && o.raisedBy === e).length < RAISE_MAX){ e.state = 'wind'; e.t = d.wind * (e.elite ? 0.85 : 1); e.tg = tele.circle(e.x, e.z, 2.4, e.t, { color: 0x66F0FF, follow: e }); flash(e.ch, 0x66F0FF, 0.6); e.ch.flashT = e.t; sfx.warn(); play(e.ch, 'Spellcast_Summon', { loop: false, restart: true, speed: 0.9 }); }
+        } else if(d.mine){ // 지뢰: 멀찍이 맴돌다 발밑에 지뢰를 깔아요(최대 3개)
+          const ideal = 6.5, dir = dp > ideal + 1.5 ? 1 : dp < ideal - 2 ? -1 : 0, side = toP + Math.PI / 2 * e.strafe;
+          mvx = Math.sin(toP) * dir + Math.sin(side) * 0.7; mvz = Math.cos(toP) * dir + Math.cos(side) * 0.7; if(Math.random() < dt * 0.4) e.strafe *= -1;
+          e.face = lerpAngle(e.face, toP, 1 - Math.pow(0.001, dt)); want = 'Running_C'; wantSpeed = 0.9;
+          if(e.cd <= 0 && hazards.filter(h => h.kind === 'mine' && h.owner === e && h.t > 0).length < MINE_MAX){ e.state = 'wind'; e.t = d.wind * (e.elite ? 0.85 : 1); e.tg = tele.circle(e.x, e.z, 0.9, e.t, { color: 0xFF3B30, follow: e }); flash(e.ch, 0xFF3B30, 0.5); e.ch.flashT = e.t; }
+        } else if(d.web){ // 거미줄: 거리를 두고 맴돌다 보라 원으로 예고하고 내 자리에 그물을 던져요
+          const ideal = 7.5, dir = dp > ideal + 1.5 ? 1 : dp < ideal - 2 ? -1 : 0, side = toP + Math.PI / 2 * e.strafe;
+          mvx = Math.sin(toP) * dir + Math.sin(side) * 0.5; mvz = Math.cos(toP) * dir + Math.cos(side) * 0.5; if(Math.random() < dt * 0.3) e.strafe *= -1;
+          e.face = lerpAngle(e.face, toP, 1 - Math.pow(0.001, dt)); want = 'Running_C'; wantSpeed = 0.85;
+          if(e.cd <= 0 && dp < d.reach){ e.state = 'wind'; e.t = d.wind * (e.elite ? 0.85 : 1); e.aim = toP; e.tg = tele.circle(e.x, e.z, 1.1, e.t, { color: 0xB48CFF, follow: e }); flash(e.ch, 0xB48CFF, 0.6); e.ch.flashT = e.t; sfx.warn(); play(e.ch, '1H_Ranged_Shoot', { loop: false, restart: true, speed: 0.6 }); }
+        } else if(d.charge){ // 돌진: 거리를 두고 노려보다 주황 띠로 예고하고 한 줄로 돌진해요
+          const ideal = 7, dir = dp > ideal + 2 ? 1 : dp < ideal - 2.5 ? -1 : 0, side = toP + Math.PI / 2 * e.strafe;
+          mvx = Math.sin(toP) * dir + Math.sin(side) * 0.35; mvz = Math.cos(toP) * dir + Math.cos(side) * 0.35; if(Math.random() < dt * 0.3) e.strafe *= -1;
+          e.face = lerpAngle(e.face, toP, 1 - Math.pow(0.001, dt)); want = 'Running_C'; wantSpeed = 0.8;
+          if(e.cd <= 0 && dp > 3 && dp < d.reach){ e.state = 'wind'; e.t = d.wind * (e.elite ? 0.85 : 1); e.aim = toP; e.tg = tele.rect(e.x, e.z, toP, CHARGE_LEN, 1.7, e.t, { color: 0xFF8A3D }); flash(e.ch, 0xFF8A3D, 0.6); e.ch.flashT = e.t; sfx.warn(); play(e.ch, 'Taunt', { loop: false, restart: true, speed: 1.2 }); }
         } else if(d.bomb){ // 폭탄: 곧장 달려와 가까우면 심지에 불을 붙여요
           mvx = Math.sin(toP); mvz = Math.cos(toP); e.face = lerpAngle(e.face, toP, 1 - Math.pow(0.0005, dt)); want = 'Running_C'; wantSpeed = 1.3;
           if(dp < d.reach + P.r){ e.state = 'wind'; e.t = d.wind * (e.elite ? 0.85 : 1); e.tg = tele.circle(e.x, e.z, 2.9, e.t, { color: 0xFF5A3D, follow: e }); flash(e.ch, 0xFF3B30, 0.8); e.ch.flashT = e.t; sfx.warn(); play(e.ch, 'Taunt', { loop: false, restart: true, speed: 1.4 }); }
@@ -669,14 +761,21 @@ function updateEnemies(dt){
         }
         break; }
       case 'wind': {
-        if(!d.ranged) e.face = lerpAngle(e.face, toP, 1 - Math.pow(0.2, dt)); else e.face = lerpAngle(e.face, e.aim, 0.3);
+        if(d.charge) e.face = e.aim; else if(!d.ranged) e.face = lerpAngle(e.face, toP, 1 - Math.pow(0.2, dt)); else e.face = lerpAngle(e.face, e.aim, 0.3);
         want = null;
         if(e.t <= 0){
           e.state = 'cool'; e.t = 0.5; e.cd = d.cd * (0.8 + Math.random() * 0.4) * (e.elite ? 0.75 : 1);
           if(d.spin){ e.tg = null; e.state = 'spin'; e.t = 2.2; e.spinTick = 0; e.spinHit = false; play(e.ch, '2H_Melee_Attack_Spinning', { loop: true, restart: true, speed: 1.4 }); break; }
           if(d.hook){ e.tg = null; hookThrow(e); break; }
+          if(d.charge){ e.tg = null; e.state = 'charge'; e.t = CHARGE_LEN / CHARGE_SPD; e.chHit = false; e.crashed = false; play(e.ch, 'Running_C', { loop: true, restart: true, speed: 1.8 }); sfx.dash ? sfx.dash() : sfx.warn(); break; }
           if(d.bomb){ e.tg = null; bombBlast(e, false); e.selfBoom = true; e.hp = 0; killEnemy(e); break; }
           if(d.star){ e.tg = null; starfall(e); break; }
+          if(d.web){ e.tg = null; netThrow(e); break; }
+          if(d.mine){ e.tg = null; dropMine(e); break; }
+          if(d.raise){ e.tg = null; raiseBones(e); break; }
+          if(d.boom){ e.tg = null; e.boomOut = true; e.thrown = true; shoot(e.x, e.z, e.aim, { team: 'e', speed: BOOM_SPD, dmg: e.dmg, r: 0.55, kind: 'dagger', life: 4, boom: true, owner: e, age: 0 }); sfx.warn(); break; }
+          if(d.drum){ e.tg = null; e.drummed = true; let n = 0; for(const o of enemies){ if(o === e || o.dead || o.boss || Math.hypot(o.x - e.x, o.z - e.z) > DRUM_R) continue; o.drumT = DRUM_T; n++; parts.emit(o.x, 1.4, o.z, { n: 6, color: [0xFF5A5F, 0xFFD0C8], speed: 2.5, up: 3, life: 0.5 }); }
+            FX.shock(e.x, e.z, DRUM_R, 0xFF5A5F, { dur: 0.45 }); FX.shock(e.x, e.z, DRUM_R * 0.5, 0xFFB0A8, { dur: 0.3 }); sfx.boom(); shake(0.08); if(n) floaters.add(e.x, 2.8, e.z, '둥둥!', 'crit'); break; }
           if(d.priest){
             if(e.solo){ e.solo = false; shoot(e.x, e.z, e.aim, { team: 'e', speed: 6.5, dmg: e.dmg, r: 0.5, kind: 'orb', life: 2.6, color: d.eye }); sfx.magic(); }
             else { e.tg = null; for(const o of enemies){ if(o.dead || o.boss || Math.hypot(o.x - e.x, o.z - e.z) > 6.5) continue; o.hp = Math.min(o.maxHp, o.hp + o.maxHp * 0.25); if(o !== e) o.ward = 3.5; parts.emit(o.x, 1.2, o.z, { n: 8, color: [0x8CFF6A, 0xFFFFFF], speed: 2, up: 4, life: 0.6, grav: -3 }); }
@@ -700,6 +799,15 @@ function updateEnemies(dt){
         if(e.t <= 0){ e.state = 'dizzy'; e.t = 1.7; e.stunVuln = true; e.cd = d.cd * (0.8 + Math.random() * 0.4); play(e.ch, 'Hit_B', { loop: false, restart: true, speed: 0.35 }); floaters.add(e.x, 2.8, e.z, '어질어질', 'heal');
           if(!e.spinHit && Math.hypot(P.x - e.x, P.z - e.z) < 7 && !P.dead) statAdd('spinDodge'); }
         break; }
+      case 'charge': { // 한 줄로 내달려요. 맞으면 크게 밀리고, 바위·벽에 부딪히면 오래 어지러워요
+        want = null; e.face = e.aim; const step = CHARGE_SPD * dt, ox = e.x, oz = e.z; e.x += Math.sin(e.aim) * step; e.z += Math.cos(e.aim) * step; collideWorld(e);
+        const moved = Math.hypot(e.x - ox, e.z - oz); if(Math.random() < dt * 30) parts.emit(e.x, 0.2, e.z, { n: 1, color: [0xC9A97C, 0xFFD9B8], speed: 2, up: 2, life: 0.4 });
+        if(!e.chHit && !P.dead && !(P.iframe > 0) && Math.hypot(P.x - e.x, P.z - e.z) < e.r + P.r + 0.35){ e.chHit = true; hurtPlayer(e.dmg * 1.25, e); P.kx = Math.sin(e.aim) * 14; P.kz = Math.cos(e.aim) * 14; FX.shock(P.x, P.z, 1.3, 0xFF8A3D, { dur: 0.3 }); shake(0.22); floaters.add(P.x, 2.6, P.z, '들이받혔어요!', 'crit'); }
+        if(moved < step * 0.45 && e.t < CHARGE_LEN / CHARGE_SPD - 0.08){ e.crashed = true; e.t = 0; shake(0.28); sfx.boom(); FX.shock(e.x, e.z, 1.6, 0xFF8A3D, { dur: 0.35 }); parts.emit(e.x + Math.sin(e.aim) * 0.8, 1, e.z + Math.cos(e.aim) * 0.8, { n: 22, color: [0xC9A97C, 0xFFFFFF, 0x8A8F99], speed: 6, up: 5, life: 0.7 }); floaters.add(e.x, 2.8, e.z, '쿵!', 'crit'); }
+        if(e.t <= 0){ const far = Math.hypot(P.x - e.x, P.z - e.z) < 13;
+          if(!e.chHit && far && !P.dead){ statAdd('chargeDodge'); if((save.stats.chargeDodge || 0) >= 10) unlock('charge10'); floaters.add(P.x, 2.6, P.z, '비켰어요!', 'heal'); }
+          e.state = 'dizzy'; e.t = e.crashed ? 2.6 : 1.2; e.stunVuln = true; e.cd = d.cd * (0.8 + Math.random() * 0.4) * (e.elite ? 0.75 : 1); play(e.ch, 'Hit_B', { loop: false, restart: true, speed: e.crashed ? 0.3 : 0.5 }); if(e.crashed) statAdd('chargeCrash'); }
+        break; }
       case 'dizzy': want = null; if(Math.random() < dt * 8) parts.emit(e.x + Math.sin(performance.now() / 150) * 0.6, 2.5, e.z + Math.cos(performance.now() / 150) * 0.6, { n: 1, color: 0xFFE27A, speed: 0.3, up: 0.2, life: 0.4, grav: 0 }); if(e.t <= 0){ e.state = 'chase'; e.stunVuln = false; } break;
       case 'cool': want = null; if(e.t <= 0) e.state = 'chase'; break;
       case 'hurt': want = null; if(e.t <= 0) e.state = 'chase'; break;
@@ -707,7 +815,7 @@ function updateEnemies(dt){
     // 서로 밀어내기
     for(const o of enemies){ if(o === e || o.dead) continue; const dx = e.x - o.x, dz = e.z - o.z, dd = Math.hypot(dx, dz), m = e.r + o.r; if(dd < m && dd > 0.001){ const k = (m - dd) / dd * 0.5; e.x += dx * k; e.z += dz * k; } }
     const l = Math.hypot(mvx, mvz); if(l > 1){ mvx /= l; mvz /= l; }
-    const spd = e.state === 'chase' ? e.spd : 0;
+    const spd = e.state === 'chase' ? e.spd * (e.drumT > 0 ? DRUM_SPD : 1) : 0;
     e.x += mvx * spd * dt; e.z += mvz * spd * dt;
     collideWorld(e);
     if(want && e.state !== 'spawn') play(e.ch, l > 0.1 ? want : 'Idle_Combat', { speed: l > 0.1 ? wantSpeed : 1 });
@@ -731,6 +839,9 @@ function damageEnemy(e, amt, o = {}){
     if(bl('flow')) dmg *= 1 + Math.min(0.35, p.hitCombo * 0.012) * bl('flow');
     if(e.stunVuln) dmg *= 1.5;
     if(p.cloverT > 0) dmg *= 1.25;
+    if(e.marked && !o.noProc){ e.marked = false; o.markHit = true; dmg *= MARK_K + 0.3 * bl('mark'); P.markCd = MARK_CD - 1.5 * (bl('mark') - 1);
+      FX.shock(e.x, e.z, 2.2, 0xFFD23F, { dur: 0.35 }); parts.emit(e.x, 1.6, e.z, { n: 16, color: [0xFFD23F, 0xFFF3B0, 0xFFFFFF], speed: 7, up: 3, life: 0.5 }); floaters.add(e.x, 3.3, e.z, '표식!', 'crit');
+      statAdd('marks'); if((save.stats.marks || 0) >= 30) unlock('mark30'); }
   }
   // 방패 해골: 앞에서 맞으면 많이 막아요
   let guarded = false;
@@ -756,13 +867,35 @@ function damageEnemy(e, amt, o = {}){
     if(p.ultLock <= 0 && !o.noUlt) p.ult = Math.min(100, (p.ult || 0) + (o.melee ? 1.6 : 1.1) * (e.elite || e.boss ? 1.5 : 1));
     if(!o.noProc){
       p.hitCombo++; p.hitComboT = 2.2; UI.combo(p.hitCombo); if(p.hitCombo >= 30) unlock('combo30');
+      if(bl('ember') && crit){ const was = e.burn > 0; e.burn = Math.max(e.burn, EMBER_T + bl('ember')); if(!was){ statAdd('emberLit'); parts.emit(e.x, 1.2, e.z, { n: 8, color: [0xFF9500, 0xFFD23F], speed: 3, up: 3, life: 0.5, grav: -2 }); } }
       if(bl('poison')){ e.poison = 3; e.poisonDps = st.atk * 0.35 * bl('poison') * (setLv('elem') ? 1.6 : 1); }
       if(bl('frost') && !e.boss && Math.random() < 0.12 * bl('frost') + (setLv('elem') ? 0.08 : 0)){ e.freeze = 1; freezeFx(e); }
     }
     // 맞으면 잠깐 움찔(정예·보스·공격 준비 중은 안 함)
     if(!e.boss && !e.elite && e.state === 'chase' && !guarded && Math.random() < 0.5){ e.state = 'hurt'; e.t = 0.22; play(e.ch, pick(['Hit_A', 'Hit_B']), { loop: false, restart: true, speed: 1.6 }); }
   }
-  if(e.hp <= 0){ if(e.boss) killBoss(e); else killEnemy(e); }
+  if(e.hp <= 0 && o.dot === 'burn'){ statAdd('burnKills'); if((save.stats.burnKills || 0) >= 60) unlock('burn60'); }
+  if(e.hp <= 0 && !e.boss && e.burn > 0 && bl('ember')) emberSpread(e);
+  if(e.hp <= 0 && o.markHit){ statAdd('markKills'); if((save.stats.markKills || 0) >= 15) unlock('markKill15'); }
+  if(e.hp <= 0){ const over = !e.boss && bl('overflow') && !o.overflow ? -e.hp : 0; if(e.boss) killBoss(e); else killEnemy(e); if(over >= 1) overflowHit(e, over); }
+}
+// 넘치는 힘: 적을 쓰러뜨리고 남은 피해가 가장 가까운 적에게 별빛 줄기로 넘어가요(한 번만)
+const MARK_R = 12, MARK_CD = 6, MARK_K = 1.5; // 사냥 표식: 12 안, 6초(겹치면 4.5초), 피해 ×1.8(겹치면 2.1)
+// 불씨: 불붙은 채 쓰러지면 EMBER_R 안 가장 가까운 안 타는 적에게 옮겨붙어요
+const EMBER_T = 1.5, EMBER_R = 5;
+function emberSpread(e){
+  let best = null, bd = EMBER_R; for(const o of enemies){ if(o.dead || o === e || o.state === 'spawn' || o.burn > 0) continue; const d = Math.hypot(o.x - e.x, o.z - e.z); if(d < bd){ bd = d; best = o; } }
+  if(!best) return; best.burn = Math.max(best.burn, EMBER_T + bl('ember'));
+  const n = 8; for(let i = 0; i <= n; i++){ const t = i / n; parts.emit(lerp(e.x, best.x, t), 0.8 + Math.sin(t * Math.PI) * 1.4, lerp(e.z, best.z, t), { n: 2, color: [0xFF9500, 0xFF5A1F, 0xFFD23F], speed: 1, up: 1, life: 0.4, grav: -1 }); }
+  floaters.add(best.x, 2.4, best.z, '옮겨붙음!', 'crit'); statAdd('emberSpread'); if((save.stats.emberSpread || 0) >= 30) unlock('ember30');
+}
+function overflowHit(e, over){
+  let best = null, bd = OVERFLOW_R; for(const o of enemies){ if(o.dead || o === e || o.state === 'spawn') continue; const d = Math.hypot(o.x - e.x, o.z - e.z); if(d < bd){ bd = d; best = o; } }
+  if(!best) return; const dmg = over * (0.6 + 0.3 * bl('overflow'));
+  const n = 10; for(let i = 0; i <= n; i++){ const t = i / n; parts.emit(lerp(e.x, best.x, t), 1.2 + Math.sin(t * Math.PI) * 1.2, lerp(e.z, best.z, t), { n: 2, color: [0xFFD23F, 0xFFFFFF], speed: 1, up: 0.5, life: 0.35 }); }
+  FX.burst(best.x, 1.2, best.z, 0xFFD23F, 2); floaters.add(best.x, 3, best.z, '넘침!', 'crit');
+  statAdd('overflows'); if((save.stats.overflows || 0) >= 30) unlock('overflow30');
+  damageEnemy(best, dmg, { noProc: true, overflow: true });
 }
 function killEnemy(e){
   if(e.dead) return; e.dead = true; e.deadT = 1.6;
@@ -779,6 +912,14 @@ function killEnemy(e){
   if(e.selfBoom){ e.props.bomb.visible = false; e.fly = null; e.deadT = 0.7; return; }
   if(e.def.priest) statAdd('priests');
   if(e.def.hook){ statAdd('hookers'); }
+  if(e.def.charge){ statAdd('chargers'); if(e.state === 'dizzy' && e.crashed){ statAdd('crashKills'); if((save.stats.crashKills || 0) >= 5) unlock('crash5'); } }
+  if(e.def.web) statAdd('webbers');
+  if(e.def.boom){ statAdd('boomers'); if(!e.thrown){ statAdd('boomQuick'); } }
+  if(e.def.raise){ statAdd('raisers'); if(!e.raised){ statAdd('raiserQuick'); if((save.stats.raiserQuick || 0) >= 5) unlock('raiserQuick5'); }
+    let n = 0; for(const o of enemies){ if(o.dead || o.raisedBy !== e) continue; o.hp = 0; killEnemy(o); n++; parts.emit(o.x, 0.8, o.z, { n: 10, color: [0x66F0FF, 0xE8DCC8], speed: 4, up: 3, life: 0.6 }); }
+    if(n){ statAdd('raiseWipe'); if((save.stats.raiseWipe || 0) >= 10) unlock('raiseWipe10'); floaters.add(e.x, 3, e.z, '와르르 ×' + n, 'crit'); } }
+  if(e.def.mine){ statAdd('miners'); if((save.stats.miners || 0) >= 12) unlock('miner12'); }
+  if(e.def.drum){ statAdd('drummers'); if(!e.drummed){ statAdd('drumQuick'); if((save.stats.drumQuick || 0) >= 5) unlock('drumQuick5'); } }
   if(e.def.star){ statAdd('seers'); if(e.state === 'wind') statAdd('seerBreak'); }
   if(e.def.spin){ statAdd('spinners'); if(e.state === 'dizzy'){ statAdd('spinDizzy'); if((save.stats.spinDizzy || 0) >= 10) unlock('spin10'); } }
   if(bl('hunt')){ const was = P.hunt || 0; P.hunt = P.huntT > 0 ? Math.min(5, was + 1) : 1; P.huntT = 2.5 + bl('hunt'); if(P.hunt > was && P.hunt >= 2){ floaters.add(P.x, 2.7, P.z, '사냥 본능 ×' + P.hunt, P.hunt >= 5 ? 'crit' : 'info'); } if(P.hunt === 5 && was === 4){ statAdd('huntMax'); if((save.stats.huntMax || 0) >= 10) unlock('hunt10'); FX.shock(P.x, P.z, 1.6, 0xFF5A5F, { dur: 0.35 }); } }
@@ -1015,6 +1156,12 @@ function updateProjs(dt){
   for(const pr of projs){
     pr.life -= dt; pr.x += pr.vx * dt; pr.z += pr.vz * dt; pr.mesh.position.x = pr.x; pr.mesh.position.z = pr.z;
     if(pr.kind === 'dagger' || pr.kind === 'star') pr.mesh.rotation.y += dt * 20;
+    if(pr.boom){ pr.age += dt; const o = pr.owner; // 부메랑: BOOM_OUT초 날아간 뒤 던진 해골에게 되돌아가요
+      if(!pr.back && pr.age > BOOM_OUT){ pr.back = true; pr.hit = new Set(); if(pr.team === 'e' && !pr.hitP) pr.dodge1 = true; }
+      if(pr.back){ const tx = o && !o.dead ? o.x : pr.x + pr.vx, tz = o && !o.dead ? o.z : pr.z + pr.vz, dx = tx - pr.x, dz = tz - pr.z, dd = Math.hypot(dx, dz) || 1, sp = BOOM_SPD * 1.1;
+        pr.vx = lerp(pr.vx, dx / dd * sp, 1 - Math.pow(0.002, dt)); pr.vz = lerp(pr.vz, dz / dd * sp, 1 - Math.pow(0.002, dt));
+        if(o && !o.dead && dd < 1.1){ pr.life = 0; o.boomOut = false; o.cd = Math.max(o.cd, 1.5); if(pr.team === 'e' && !pr.hitP && pr.dodge1){ statAdd('boomDodge'); if((save.stats.boomDodge || 0) >= 10) unlock('boom10'); floaters.add(P.x, 2.6, P.z, '두 번 다 피했어요', 'info'); } }
+        else if(!o || o.dead){ if(pr.age > BOOM_OUT + 1.6) pr.life = 0; } } }
     if(pr.kind === 'bolt' && Math.random() < 0.6) parts.emit(pr.x, 1.1, pr.z, { n: 1, color: [0xA98CFF, 0xFFFFFF], speed: 0.5, up: 0.2, life: 0.3, grav: 0 });
     if(Math.hypot(pr.x, pr.z) > arena.R + 3) pr.life = 0;
     if(pr.team === 'p'){
@@ -1024,7 +1171,10 @@ function updateProjs(dt){
       const d = Math.hypot(P.x - pr.x, P.z - pr.z);
       if(d < P.r + pr.r && !P.dead){
         if(P.iframe > 0){ if(!pr.dodged && P.state === 'dodge'){ pr.dodged = true; statAdd('dodges'); } }
-        else { hurtPlayer(pr.dmg, pr); pr.life = 0; }
+        else if(bl('reflect') && !pr.reflected && Math.random() < 0.05 + 0.2 * bl('reflect')){ // 별빛 거울: 쏜 쪽으로 되돌려 보내요
+          pr.reflected = true; pr.team = 'p'; pr.vx = -pr.vx * 1.3; pr.vz = -pr.vz * 1.3; pr.dmg = Math.max(pr.dmg * 2, G.run.stats.atk * 1.2); pr.life = 1.6; pr.pierce = 1; pr.hit = new Set(); pr.mesh.rotation.y += Math.PI;
+          statAdd('reflects'); if((save.stats.reflects || 0) >= 15) unlock('reflect15'); floaters.add(P.x, 2.6, P.z, '반사!', 'info'); FX.shock(P.x, P.z, 1.2, 0xBFE6FF, { dur: 0.25 }); parts.emit(pr.x, 1.1, pr.z, { n: 10, color: [0xBFE6FF, 0xFFFFFF, 0xFFE27A], speed: 4, up: 2, life: 0.4 }); sfx.parry ? sfx.parry() : sfx.magic(); }
+        else { hurtPlayer(pr.dmg, pr); pr.hitP = true; if(pr.boom){ if(pr.owner) pr.owner.boomOut = false; } pr.life = 0; }
       }
       for(const o of arena.obstacles){ if(o.dead || !o.solid) continue; if(Math.hypot(o.x - pr.x, o.z - pr.z) < o.r + pr.r) pr.life = 0; }
     }
@@ -1052,6 +1202,15 @@ function updateHazards(dt){
       const k = 1 - h.t / h.max, r = lerp(h.r0, h.r1, k); h.mesh.scale.setScalar(r); h.mesh.material.opacity = 0.85 * (1 - k * 0.6);
       const d = Math.hypot(P.x - h.x, P.z - h.z);
       if(!h.hitDone && Math.abs(d - r * 0.93) < 0.75 && P.iframe <= 0){ h.hitDone = true; hurtPlayer(h.dmg, h); }
+    } else if(h.kind === 'mine'){
+      if(h.arm > 0){ h.arm -= dt; h.mesh.material.opacity = 0.35; }
+      else if(!h.lit){ const bl = Math.sin(performance.now() / 160) > 0.3; h.mesh.material.opacity = 0.95; h.mesh.material.color.setHex(bl ? 0xFFB0A8 : 0xFFFFFF); if(bl && Math.random() < dt * 6) parts.emit(h.x, 0.25, h.z, { n: 1, color: 0xFF3B30, speed: 0.3, up: 1.2, life: 0.35 });
+        if(!P.dead && Math.hypot(P.x - h.x, P.z - h.z) < h.r + P.r * 0.3){ h.lit = true; h.t = MINE_WARN + 0.05; h.mesh.material.color.setHex(0xFF6A5A); tele.circle(h.x, h.z, MINE_R, MINE_WARN, { color: 0xFF3B30, onDone: () => mineBoom(h) }); sfx.warn(); } }
+    } else if(h.kind === 'web'){
+      h.mesh.material.opacity = 0.85 * Math.min(1, h.t / 0.5); h.mesh.rotation.y += dt * 0.15;
+      if(!P.dead && Math.hypot(P.x - h.x, P.z - h.z) < h.r + P.r * 0.3){
+        if(P.state === 'dodge'){ h.t = 0; statAdd('webTear'); if((save.stats.webTear || 0) >= 15) unlock('tear15'); parts.emit(h.x, 0.4, h.z, { n: 18, color: [0xD9C8FF, 0xFFFFFF], speed: 6, up: 2, life: 0.5 }); floaters.add(P.x, 2.6, P.z, '찢었어요!', 'info'); sfx.roll(); }
+        else { if(!(P.webT > 0.1) && Math.random() < 0.3) parts.emit(P.x, 0.3, P.z, { n: 1, color: 0xD9C8FF, speed: 0.5, up: 0.5, life: 0.4 }); P.webT = Math.max(P.webT || 0, 0.12); } }
     } else {
       h.mesh.material.opacity = 0.4 * Math.min(1, h.t / 0.4);
       h.tick -= dt;
@@ -1075,6 +1234,7 @@ function hurtPlayer(amt, src){
   floaters.add(p.x, 2.6, p.z, '-' + dmg, 'me'); flash(p.ch, 0xFF3B30, 1.2); sfx.hurt(); shake(0.3); hitstop = 0.04;
   if(src && src.x !== undefined){ const dx = p.x - src.x, dz = p.z - src.z, d = Math.hypot(dx, dz) || 1; p.kx += dx / d * 6; p.kz += dz / d * 6; }
   if(bl('thorns')) areaHit(p.x, p.z, 3, 15 * bl('thorns'), { noProc: true, push: 2 });
+  if(bl('counter') && p.hp > 0){ p.counterT = 2.5; floaters.add(p.x, 3.2, p.z, '반격 준비', 'info'); }
   if(p.state === 'idle' || p.state === 'move'){ play(p.ch, 'Hit_A', { loop: false, restart: true, speed: 1.6 }); p.state = 'idle'; }
   p.hitCombo = 0; UI.combo(0);
   if(bl('brace') && !p.braceUsed && p.hp > 0 && p.hp < p.maxHp * 0.3){ p.braceUsed = true; healPlayer(Math.round(p.maxHp * 0.3)); p.iframe = Math.max(p.iframe, 1); floaters.add(p.x, 3, p.z, '버팀목!', 'info'); parts.emit(p.x, 1, p.z, { n: 24, color: [0x8FE3A8, 0xFFFFFF], speed: 5, up: 3, life: 0.7 }); sfx.legend(); }
@@ -1159,6 +1319,7 @@ function chainLightning(x, z, n, dmg){
     if(!best) break; hit.add(best); damageEnemy(best, dmg, { noProc: true }); cx = best.x; cz = best.z; pts.push(new THREE.Vector3(cx, 1.2, cz));
   }
   if(pts.length > 1){ FX.bolt(zig(pts)); pts.slice(1).forEach(q => FX.burst(q.x, 1.2, q.z, 0x9CE6FF, 1.8)); sfx.zap(); }
+  return hit.size;
 }
 function zig(pts){ const out = []; for(let i = 0; i < pts.length - 1; i++){ const a = pts[i], b = pts[i + 1]; for(let k = 0; k < 6; k++){ const t = k / 6; out.push(new THREE.Vector3(lerp(a.x, b.x, t) + (k ? (Math.random() - 0.5) * 0.6 : 0), 1.2 + (k ? (Math.random() - 0.5) * 0.5 : 0), lerp(a.z, b.z, t) + (k ? (Math.random() - 0.5) * 0.6 : 0))); } } out.push(pts[pts.length - 1]); return out; }
 
@@ -1709,5 +1870,5 @@ async function boot(){
 G.startRun = startRun; G.dailyDef = dailyDef; G.skipTut = skipTut; G.quitToCamp = quitToCamp; G.enterCamp = enterCamp; G.buildCampHeroes = buildCampHeroes; G.cheer = cheerSelected; G.unlock = unlock; G.statAdd = statAdd; G.input = input;
 G.recompute = () => recompute();
 G.debug = { get info(){ const r = E.renderer.info; return { calls: r.render.calls, tris: r.render.triangles, geos: r.memory.geometries, tex: r.memory.textures }; }, get st(){ return { roomActive, roomCleared, wq: waveQueue.length, waveCd, portal: !!portal, timers: timers.length }; }, get P(){ return P; }, get enemies(){ return enemies; }, get pickups(){ return pickups; }, get arena(){ return arena; }, killAll(){ enemies.forEach(e => { if(!e.boss) killEnemy(e); else e.hp = 0; }); waveQueue = []; }, skip(n){ for(let i = 0; i < n; i++){ G.run.room++; if(G.run.room >= 5){ G.run.room = 0; G.run.island++; } } loadRoom(); }, god(){ P.maxHp = 99999; P.hp = 99999; } };
-window.__G = G; Object.defineProperty(window, '__P', { get: () => P }); window.__dbg = { startDodge, openDice, openAltar, openFork, startTrial, get roomActive(){ return roomActive; }, aimDir, moveVec, loadRoom, damageEnemy, hurtPlayer, spawnEnemy, get enemies(){ return enemies; }, input, openPick, takeBlessing, setLv, get orbiters(){ return orbiters; } };
+window.__G = G; Object.defineProperty(window, '__P', { get: () => P }); window.__dbg = { get hazards(){ return hazards; }, startDodge, openDice, openAltar, openFork, startTrial, get roomActive(){ return roomActive; }, aimDir, moveVec, loadRoom, damageEnemy, hurtPlayer, spawnEnemy, get enemies(){ return enemies; }, input, openPick, takeBlessing, setLv, get orbiters(){ return orbiters; } };
 boot();

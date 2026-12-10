@@ -795,6 +795,7 @@ function renderRecord(){
   </div><div>
     ${lgCardHtml()}
     ${streakCardHtml()}
+    ${formCardHtml()}
     <div class="card"><div class="spread"><h2>랭킹 ${tip('게임방과 같은 누크 공용 랭킹판이에요. 한 사람의 가장 높은 기록만 보여요. 운동량은 직접 적은 값이라 너무 큰 값은 운영자가 숨겨요.')}</h2><button class="btn sm" id="rkUp">${ico('upload')}내 기록 올리기</button></div>
       <div class="seg" id="rkSeg">${[['vol','주간 운동량'],['min','주간 운동 시간'],['form','바른 자세 횟수'],['days','이번 달 운동한 날']].map(([k,n]) => `<button data-r="${k}" class="${S.rankBoard===k?'on':''}">${n}</button>`).join('')}</div>
       <div id="rkBody" style="margin-top:12px"><p class="sub">불러오는 중이에요</p></div>
@@ -806,6 +807,7 @@ function renderRecord(){
   $('#rkUp',v).onclick = async () => { const u=await sbUser(); if(!u){ toast('랭킹은 로그인하고 올릴 수 있어요'); return sbLogin(); } try{ await submitRank(); toast('이번 주 기록을 올렸어요'); loadBoard(); } catch(e){ toast(e.message); } };
   loadBoard(); lgLoad();
   $('#mShare',v) && ($('#mShare',v).onclick = () => shareText(monthShareText()));
+  $$('[data-fgo]',v).forEach(b => b.onclick = () => followMove(b.dataset.fgo, null, {}));
 }
 const boardKey = k => k==='days' ? `month:${today().slice(0,7)}:days` : `week:${isoWeek(today())}:${k}`;
 const boardUnit = {vol:'kg', min:'분', form:'회', days:'일'};
@@ -900,6 +902,17 @@ function monthCardHtml(){ const t=today(), ym=t.slice(0,7), d=parseYmd(t); const
     ${prs.length?`<h3 class="mo-h">이달 최고 기록</h3><div class="list">${prs.map(x => `<div class="li"><div class="grow"><b>${esc(EXK[x.k].n)}</b><small>1회 최대 추정</small></div><b>${x.v}kg${x.up?` <em class="up">+${x.up}</em>`:' <em class="up">첫 기록</em>'}</b></div>`).join('')}</div>`:''}
     ${hist.length?`<h3 class="mo-h">리그 흐름</h3><div class="mo-lg">${hist.map(h => `<span class="${h.move>0?'up':h.move<0?'down':''}"><small>${h.wk.slice(5)}주</small><b>${esc(LG_TIERS[h.tier])}</b><small>${h.rank}/${h.n}위</small></span>`).join('')}</div>`:''}</div>`; }
 function monthShareText(){ const ym=today().slice(0,7), m=monthStats(ym); return `${+ym.slice(5)}월 운동 기록: ${m.days}일, ${num(m.min)}분, 바른 자세 ${num(m.good)}회 · 블레스 누크 운동방`; }
+
+/* ---------- 자세 점수 흐름: 카메라 따라 하기(S.cam)의 동작별 점수 변화. 최근 쓴 동작 4개, 최근 10번 선, 처음 3번 평균 대비 최근 3번 평균 ---------- */
+function formTrend(){ const by={}; S.cam.forEach((c,i) => { if(!(c.score>0) || !EXK[c.k]) return; (by[c.k]||(by[c.k]={k:c.k, v:[], last:0})).v.push(c.score); by[c.k].last=i; });
+  const avg=a => a.reduce((x,y) => x+y, 0)/a.length;
+  return Object.values(by).sort((a,b) => b.last-a.last).slice(0,4).map(o => { const v=o.v.slice(-10), n=o.v.length;
+    const up=n>=4 ? Math.round(avg(o.v.slice(-3))-avg(o.v.slice(0,3))) : null; return {k:o.k, v, n, now:v[v.length-1], best:Math.max(...o.v), up}; }); }
+function formCardHtml(){ const L=formTrend(); if(!L.length) return `<div class="card fm-card"><h2>자세 점수 흐름</h2><div class="empty"><b>카메라로 따라 하면 쌓여요</b>동작마다 자세 점수가 어떻게 좋아지는지 보여 줘요.</div></div>`;
+  const weak=L.filter(x => x.n>=2).sort((a,b) => a.now-b.now)[0];
+  return `<div class="card fm-card"><h2>자세 점수 흐름 ${tip('카메라 따라 하기에서 받은 자세 점수예요. 선은 최근 10번, 오른쪽 숫자는 처음 세 번 평균보다 최근 세 번 평균이 얼마나 좋아졌는지예요(4번 넘게 하면 보여요).')}</h2>
+    <div class="list">${L.map(x => `<div class="li"><div class="grow"><b>${esc(EXK[x.k].n)}</b><small>${x.n}번 · 최고 ${x.best}점</small></div>${spark(x.v)}<b class="fm-now ${x.now>=75?'ok':'warn'}"><span>${x.now}<em>점</em></span>${x.up!=null?`<small class="${x.up>=0?'up':'down'}">${x.up>=0?'+':''}${x.up}</small>`:''}</b></div>`).join('')}</div>
+    ${weak&&weak.now<75?`<div class="fm-tip"><span>${esc(EXK[weak.k].n)} 자세가 가장 아쉬워요. 거울 보며 한 번 더 해 볼까요?</span><button class="btn sm" data-fgo="${weak.k}">${ico('cam')}다시 해 보기</button></div>`:''}</div>`; }
 
 /* ---------- 이번 주 도전 동작: 월요일마다 맨몸 동작 하나, 카메라가 센 바른 자세 횟수(버티기는 초)를 한 주 동안 더해 겨뤄요 ----------
    공용 game_scores(game='gym', board 'week:YYYY-WW:chl:<동작>'). week로 시작해 라운지 순위 소식은 안 생겨요. 기구 없이 누구나 할 수 있는 동작만 돌려요. */
@@ -1051,6 +1064,6 @@ function start(){
   NL && NL.onChange(() => { if(S.tab==='today'||S.tab==='link') render(); });
   if('serviceWorker' in navigator && location.protocol==='https:') navigator.serviceWorker.register('sw.js').catch(() => {});
 }
-window.__gym = {S, settings, buildPlan, todayType, targets, isoWeek, importCSV, sessionStats, demo:() => coach, go, addDays, weekStart, today, streakInfo, lgState, lgScoreOf, chlMove, chlMine};   // 점검용
+window.__gym = {S, settings, buildPlan, todayType, targets, isoWeek, importCSV, sessionStats, demo:() => coach, go, addDays, weekStart, today, streakInfo, lgState, lgScoreOf, chlMove, chlMine, formTrend};   // 점검용
 start();
 })();

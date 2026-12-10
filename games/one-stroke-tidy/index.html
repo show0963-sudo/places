@@ -18,6 +18,7 @@
     <button class="icon-btn glass" id="backBtn" aria-label="퍼즐 목록"><svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
     <div class="panel glass title-panel"><small id="lvWorld">원룸</small><b id="lvName">1-1</b></div>
     <div class="panel glass count"><b id="leftCount">0</b><small>남은 칸</small></div>
+    <div class="panel glass count bend" id="bendPanel" hidden title="정답 길만큼만 꺾으면 곧은 길 배지"><b id="bendCount">0</b><small>↱ 꺾임</small></div>
   </div>
   <div class="tip glass" id="tip" hidden></div>
 </div>
@@ -118,6 +119,12 @@
   <div class="sheet glass wide">
     <div class="sheet-head"><button class="back" data-go="scrTitle" aria-label="뒤로"><svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg></button><h2>기록</h2></div>
     <div class="rec-stats" id="recStats"></div>
+    <div class="label">청소 달력 <span id="calCount"></span></div>
+    <div class="cal" id="cal"></div>
+    <div class="label">물건 도감 <span id="albumCount"></span></div>
+    <div class="album" id="album"></div>
+    <div class="label">청소 일기 <span id="diaryCount"></span></div>
+    <div class="diary" id="diary"></div>
     <div class="label">업적 <span id="achCount"></span></div>
     <div class="ach-list" id="achList"></div>
   </div>
@@ -194,6 +201,7 @@
     <div id="dailySubmit"></div>
     <button class="btn primary" id="nextBtn">다음 퍼즐</button>
     <button class="btn ghost" id="revBtn" hidden>↺ 거꾸로 도전</button>
+    <button class="btn ghost" id="darkBtn" hidden>🔦 불 끄고 도전</button>
     <div class="menu-row">
       <button class="btn ghost" id="retryBtn">다시 하기</button>
       <button class="btn ghost" id="toLevelsBtn">목록</button>
