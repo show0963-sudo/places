@@ -25,9 +25,9 @@ const MATS = {wood:{name:'목재', c:'#C98B4F'}, tile:{name:'타일', c:'#69A5FF
 const AREAS = [
   {name:'창고 입구', desc:'먼지와 녹슨 못이 굴러다녀요', floor:'#FFFFFF', alt:'#F6F7FA', wall:'#D9DCE4', mat:'bolt', foes:['dust', 'nail', 'moth'], boss:'dustking'},
   {name:'목공방', desc:'나무좀과 톱밥 유령이 살아요', floor:'#FFF9F1', alt:'#FBF1E2', wall:'#E7D3B8', mat:'wood', foes:['nail', 'worm', 'sawdust', 'fire', 'moth', 'lid', 'tape', 'shadow', 'mallet', 'laser', 'tacker', 'plumb', 'fogger', 'brace', 'reel', 'hone', 'ratchet', 'seesaw', 'bellows', 'cclamp', 'plate', 'suction', 'scaffold'], boss:'sawbot'},
-  {name:'타일방', desc:'깨진 타일 조각이 몰려다녀요', floor:'#F5FAFF', alt:'#E8F2FE', wall:'#C9DCF2', mat:'tile', foes:['shard', 'worm', 'slime', 'spring', 'sawdust', 'mole', 'glue', 'shadow', 'piggy', 'swap', 'mirror', 'torch', 'grinder', 'claw', 'fogger', 'brace', 'tbox', 'reel', 'hone', 'dustpan', 'jack', 'cord', 'vial'], boss:'golem'},
+  {name:'타일방', desc:'깨진 타일 조각이 몰려다녀요', floor:'#F5FAFF', alt:'#E8F2FE', wall:'#C9DCF2', mat:'tile', foes:['shard', 'worm', 'slime', 'spring', 'sawdust', 'mole', 'glue', 'shadow', 'piggy', 'swap', 'mirror', 'torch', 'grinder', 'claw', 'fogger', 'brace', 'tbox', 'reel', 'hone', 'dustpan', 'jack', 'cord', 'vial', 'roomba'], boss:'golem'},
   {name:'페인트실', desc:'물감 방울이 튀고 번져요', floor:'#FFF6F8', alt:'#FDE8EE', wall:'#F2CCD8', mat:'paint', foes:['drop', 'slime', 'oil', 'shard', 'robo', 'lid', 'mole', 'glue', 'magnet', 'roller', 'clockbot', 'piggy', 'mirror', 'torch', 'plumb', 'claw', 'sprayer', 'mender', 'mimic', 'dustpan', 'jack', 'bellows', 'plate', 'suction', 'scaffold'], boss:'octo'},
-  {name:'다락 기계실', desc:'고장 난 기계들이 깨어나요', floor:'#F8F7FF', alt:'#EEEBFD', wall:'#D8D2F2', mat:'gear', foes:['robo', 'drop', 'oil', 'fire', 'spring', 'sawdust', 'spark', 'tape', 'magnet', 'roller', 'clockbot', 'swap', 'mallet', 'laser', 'tacker', 'grinder', 'sprayer', 'mender', 'tbox', 'mimic', 'ratchet', 'seesaw', 'cclamp', 'cord', 'vial'], boss:'mainbot'}
+  {name:'다락 기계실', desc:'고장 난 기계들이 깨어나요', floor:'#F8F7FF', alt:'#EEEBFD', wall:'#D8D2F2', mat:'gear', foes:['robo', 'drop', 'oil', 'fire', 'spring', 'sawdust', 'spark', 'tape', 'magnet', 'roller', 'clockbot', 'swap', 'mallet', 'laser', 'tacker', 'grinder', 'sprayer', 'mender', 'tbox', 'mimic', 'ratchet', 'seesaw', 'cclamp', 'cord', 'vial', 'roomba'], boss:'mainbot'}
 ];
 const FLOORS_PER = 4, TOTAL_FLOORS = AREAS.length * FLOORS_PER;
 // 적: hp, atk, def, xp, 행동(chase/ranged/split/wander/fast/lunge/glue/pull), 색
@@ -65,6 +65,7 @@ const FOES = {
   jack:{name:'잭 로봇', hp:16, atk:5, def:1, xp:10, ai:'jack', col:'#E8B931'},
   cord:{name:'연장선 로봇', hp:16, atk:6, def:1, xp:10, ai:'cord', col:'#F59F00'},
   vial:{name:'수평계 로봇', hp:18, atk:5, def:1, xp:10, ai:'vial', col:'#2B8A3E'},
+  roomba:{name:'로봇 청소기', hp:18, atk:5, def:1, xp:10, ai:'roomba', col:'#1098AD'},
   scaffold:{name:'비계 로봇', hp:18, atk:5, def:1, xp:10, ai:'scaffold', col:'#E67700'},
   suction:{name:'흡착판 로봇', hp:18, atk:5, def:1, xp:10, ai:'suction', col:'#7048E8'},
   plate:{name:'철판 로봇', hp:16, atk:4, def:1, xp:10, ai:'plate', col:'#868E96'},
@@ -451,6 +452,8 @@ const ACH = [
   {id:'jackDrop10', name:'쉬지 않는 망치', desc:'두 칸 넘게 올라간 잭 로봇을 때려 누적 10번 끌어내려요'},
   {id:'cord10', name:'코드 뽑기', desc:'연장선 로봇을 누적 10대 부숴요'},
   {id:'cordHit15', name:'팽팽한 줄 끝', desc:'줄이 팽팽하게 당겨진 연장선 로봇을 누적 15번 때려요'},
+  {id:'roomba10', name:'청소기 수거', desc:'로봇 청소기를 누적 10대 부숴요'},
+  {id:'roombaHit15', name:'구석으로 몰아', desc:'벽에 두 면 넘게 막힌 칸(구석·좁은 통로)에 낀 로봇 청소기를 누적 15번 때려요'},
   {id:'scaffold10', name:'비계 철거', desc:'비계 로봇을 누적 10대 부숴요'},
   {id:'scaffoldHit15', name:'혼자 선 비계', desc:'곁(둘레 8칸)에 다른 적이 하나도 없는 비계 로봇을 누적 15번 때려요'},
   {id:'suction10', name:'뽁! 떼어 내기', desc:'흡착판 로봇을 누적 10대 부숴요'},
@@ -800,6 +803,7 @@ function attack(f, mult = 1, pierce = false){
     else { mult *= LID_OPEN; save.stats.lidOpen = (save.stats.lidOpen || 0) + 1; if(save.stats.lidOpen >= 15) grant('lidOpen15'); texts.push({x:f.x + .5, y:f.y - .45, v:'빈틈!', t:.8, c:'#FFB800'}); fx.push({ring:true, x:f.x + .5, y:f.y + .5, t:.25, max:.25, c:'#FFB800'}); } }
   if(f.ai === 'cord' && cordTaut(f) && !attack.extra){ mult *= CORD_OPEN; save.stats.cordHit = (save.stats.cordHit || 0) + 1; if(save.stats.cordHit >= 15) grant('cordHit15'); texts.push({x:f.x + .5, y:f.y - .45, v:'팽팽! 휘청', t:.8, c:'#F59F00'}); fx.push({ring:true, x:f.x + .5, y:f.y + .5, t:.22, max:.22, c:'#FFD43B'}); }
   if(f.ai === 'vial' && !attack.extra){ if(f.y === run.y){ mult *= VIAL_OPEN; save.stats.vialHit = (save.stats.vialHit || 0) + 1; if(save.stats.vialHit >= 15) grant('vialHit15'); texts.push({x:f.x + .5, y:f.y - .45, v:'수평! 기포가 흔들려요', t:.8, c:'#FFB800'}); } else { mult *= VIAL_K; save.stats.vialBlock = (save.stats.vialBlock || 0) + 1; texts.push({x:f.x + .5, y:f.y - .45, v:'기울었어요 · 잘 안 들어가요', t:.8, c:'#2B8A3E'}); } }
+  if(f.ai === 'roomba' && !attack.extra){ if(studWalls(f) >= RMB_W){ mult *= RMB_OPEN; save.stats.roombaHit = (save.stats.roombaHit || 0) + 1; if(save.stats.roombaHit >= 15) grant('roombaHit15'); texts.push({x:f.x + .5, y:f.y - .45, v:'구석에 꼈어요 · 삐빅!', t:.8, c:'#FFB800'}); } else { mult *= RMB_K; save.stats.roombaBlock = (save.stats.roombaBlock || 0) + 1; texts.push({x:f.x + .5, y:f.y - .45, v:'휙 비켜 가요', t:.8, c:'#1098AD'}); } }
   if(f.ai === 'scaffold' && !attack.extra){ if(!scfMates(f)){ mult *= SCF_OPEN; save.stats.scaffoldHit = (save.stats.scaffoldHit || 0) + 1; if(save.stats.scaffoldHit >= 15) grant('scaffoldHit15'); texts.push({x:f.x + .5, y:f.y - .45, v:'혼자예요 · 흔들흔들!', t:.8, c:'#FFB800'}); } else { mult *= SCF_K; save.stats.scaffoldBlock = (save.stats.scaffoldBlock || 0) + 1; texts.push({x:f.x + .5, y:f.y - .45, v:'서로 받쳐 버텨요', t:.8, c:'#E67700'}); } }
   if(f.ai === 'suction' && !attack.extra){ if(studWalls(f) > 0){ mult *= SUC_K; save.stats.suctionBlock = (save.stats.suctionBlock || 0) + 1; texts.push({x:f.x + .5, y:f.y - .45, v:'착! 벽에 붙어 버텨요', t:.8, c:'#7048E8'}); } else { mult *= SUC_OPEN; save.stats.suctionHit = (save.stats.suctionHit || 0) + 1; if(save.stats.suctionHit >= 15) grant('suctionHit15'); texts.push({x:f.x + .5, y:f.y - .45, v:'뽁! 붙을 데가 없어요', t:.8, c:'#FFB800'}); } }
   if(f.ai === 'plate'){ if(!(f.plOff > 0)){ mult *= PLATE_K; f.plOff = PLATE_CD; save.stats.plateBreak = (save.stats.plateBreak || 0) + 1; texts.push({x:f.x + .5, y:f.y - .45, v:'탕! 철판이 떨어졌어요', t:.8, c:'#868E96'}); fx.push({ring:true, x:f.x + .5, y:f.y + .5, t:.22, max:.22, c:'#ADB5BD'}); } else if(!attack.extra){ mult *= PLATE_OPEN; save.stats.plateHit = (save.stats.plateHit || 0) + 1; if(save.stats.plateHit >= 15) grant('plateHit15'); texts.push({x:f.x + .5, y:f.y - .45, v:'맨몸!', t:.7, c:'#FFB800'}); } }
@@ -1013,6 +1017,7 @@ function killFoe(f){
   if(f.honed && f.kind !== 'hone'){ save.stats.honeDefuse = (save.stats.honeDefuse || 0) + 1; }
   if(f.kind === 'cord'){ save.stats.cords = (save.stats.cords || 0) + 1; if(save.stats.cords >= 10) grant('cord10'); }
   if(f.kind === 'vial'){ save.stats.vials = (save.stats.vials || 0) + 1; if(save.stats.vials >= 10) grant('vial10'); }
+  if(f.kind === 'roomba'){ save.stats.roombas = (save.stats.roombas || 0) + 1; if(save.stats.roombas >= 10) grant('roomba10'); }
   if(f.kind === 'scaffold'){ save.stats.scaffolds = (save.stats.scaffolds || 0) + 1; if(save.stats.scaffolds >= 10) grant('scaffold10'); }
   if(f.kind === 'suction'){ save.stats.suctions = (save.stats.suctions || 0) + 1; if(save.stats.suctions >= 10) grant('suction10'); }
   if(f.kind === 'plate'){ save.stats.plates = (save.stats.plates || 0) + 1; if(save.stats.plates >= 10) grant('plate10'); }
@@ -1640,6 +1645,9 @@ function foeTurn(f){
   if(f.ai === 'vial'){ // 수평계 로봇: 가로로 나란히(같은 줄) 서서 때리면 받는 피해 ×VIAL_OPEN, 위·아래·비스듬히에서 때리면 ×VIAL_K — 같은 줄로 돌아 들어가 때려요
     if(seesMe && dist <= 3 && !save.stats.vialSeen){ save.stats.vialSeen = 1; toast('수평계 로봇은 위아래나 비스듬히 때리면 잘 안 다쳐요 · 가로로 나란히(같은 줄) 서서 때리면 기포가 흔들려 크게 다쳐요', true); persist(); }
     if(dist === 1){ foeHit(f); return; } if(seesMe){ stepFoe(f); return; } wander(f); return; }
+  if(f.ai === 'roomba'){ // 로봇 청소기: 벽에 두 면 넘게 막힌 칸(구석·좁은 통로)에 끼면 받는 피해 ×RMB_OPEN, 넓은 칸에선 ×RMB_K — 흡착판 로봇(벽 곁이면 단단)의 반대, 구석으로 몰아 때려요
+    if(seesMe && dist <= 3 && !save.stats.roombaSeen){ save.stats.roombaSeen = 1; toast('로봇 청소기는 넓은 바닥에선 휙휙 비켜 잘 안 다쳐요 · 벽에 두 면 넘게 막힌 구석이나 좁은 통로에 꼈을 때 때리면 크게 다쳐요', true); persist(); }
+    if(dist === 1){ foeHit(f); return; } if(seesMe){ stepFoe(f); return; } wander(f); return; }
   if(f.ai === 'scaffold'){ // 비계 로봇: 곁(둘레 8칸)에 다른 적이 붙어 있으면 서로 받쳐 받는 피해 ×SCF_K, 혼자 떨어져 있으면 ×SCF_OPEN — 무리에서 떼어 내 때려요
     if(seesMe && dist <= 3 && !save.stats.scaffoldSeen){ save.stats.scaffoldSeen = 1; toast('비계 로봇은 곁에 다른 적이 붙어 있으면 서로 받쳐 잘 안 다쳐요 · 혼자 떨어졌을 때 때리면 흔들려 크게 다쳐요', true); persist(); }
     if(dist === 1){ foeHit(f); return; } if(seesMe){ stepFoe(f); return; } wander(f); return; }
@@ -1881,6 +1889,7 @@ const LID_BLOCK = .25, LID_OPEN = 1.4;
 const CORD_R = 3, CORD_OPEN = 1.4; // 연장선 로봇: 콘센트(처음 자리)에서 3칸까지만 움직이고, 줄 끝(딱 3칸)에서 맞으면 피해 ×1.4
 function cordTaut(f){ return f.hx != null && Math.max(Math.abs(f.x - f.hx), Math.abs(f.y - f.hy)) >= CORD_R; }
 const VIAL_K = .4, VIAL_OPEN = 1.35; // 수평계 로봇: 같은 줄(가로로 나란히)에서 때리면 ×1.35, 아니면 ×0.4
+const RMB_K = .4, RMB_OPEN = 1.35, RMB_W = 2; // 로봇 청소기: 위아래·양옆 벽(못 가는 칸)이 2면 넘게면 ×1.35, 아니면 ×0.4
 const SCF_K = .4, SCF_OPEN = 1.35; // 비계 로봇: 둘레 8칸에 다른 적이 있으면 ×0.4, 혼자면 ×1.35
 function scfMates(f){ let n = 0; for(const o of foes) if(o !== f && !o.dead && Math.max(Math.abs(o.x - f.x), Math.abs(o.y - f.y)) === 1) n++; return n; }
 const SUC_K = .4, SUC_OPEN = 1.35; // 흡착판 로봇: 곁 벽이 하나라도 있으면 피해 ×0.4, 벽이 하나도 없으면 ×1.35
@@ -2576,6 +2585,14 @@ function drawFoe0(f, x, y, s, t){
       const bx = lv ? Math.sin(tt * 8) * sz * .01 : (run.y < f.y ? -1 : 1) * sz * .1; ctx.fillStyle = '#FCC419'; ctx.beginPath(); ctx.ellipse(bx, -sz * .015, sz * .035, sz * .028, 0, 0, TAU); ctx.fill();
       ctx.fillStyle = '#FFFFFF'; ctx.beginPath(); ctx.arc(-sz * .22, -sz * .02, sz * .04, 0, TAU); ctx.arc(sz * .22, -sz * .02, sz * .04, 0, TAU); ctx.fill(); ctx.fillStyle = '#222'; ctx.beginPath(); ctx.arc(-sz * .22, -sz * .02, sz * .02, 0, TAU); ctx.arc(sz * .22, -sz * .02, sz * .02, 0, TAU); ctx.fill();
       if(lv){ ctx.fillStyle = '#F08C00'; ctx.font = `800 ${Math.round(sz * .14)}px Pretendard Variable, sans-serif`; ctx.textAlign = 'center'; ctx.fillText('수평', 0, -sz * .26); }
+      ctx.restore(); break; }
+    case 'roomba': { // 로봇 청소기: 청록 둥근 몸 + 범퍼 + 빙글 솔, 구석에 끼면(벽 2면 넘게) 빨간 '삐빅' 표시
+      ctx.save(); ctx.translate(0, wob); const stuck = studWalls(f) >= RMB_W, tt = performance.now() / 1000;
+      ctx.fillStyle = '#1098AD'; ctx.beginPath(); ctx.arc(0, 0, sz * .3, 0, TAU); ctx.fill(); ctx.strokeStyle = '#0B7285'; ctx.lineWidth = Math.max(2, sz * .04); ctx.beginPath(); ctx.arc(0, 0, sz * .3, Math.PI * 1.1, Math.PI * 1.9); ctx.stroke();
+      ctx.fillStyle = '#E3FAFC'; ctx.beginPath(); ctx.arc(0, 0, sz * .13, 0, TAU); ctx.fill();
+      ctx.strokeStyle = '#495057'; ctx.lineWidth = Math.max(1, sz * .02); for(let k = 0; k < 3; k++){ const a = tt * (stuck ? 3 : 9) + k * TAU / 3; ctx.beginPath(); ctx.moveTo(-sz * .2, sz * .2); ctx.lineTo(-sz * .2 + Math.cos(a) * sz * .1, sz * .2 + Math.sin(a) * sz * .1); ctx.stroke(); }
+      ctx.fillStyle = stuck ? '#FA5252' : '#51CF66'; ctx.beginPath(); ctx.arc(0, -sz * .19, sz * .035, 0, TAU); ctx.fill();
+      if(stuck){ ctx.fillStyle = '#E03131'; ctx.font = `800 ${Math.round(sz * .14)}px Pretendard Variable, sans-serif`; ctx.textAlign = 'center'; ctx.fillText('삐빅', 0, -sz * .38); }
       ctx.restore(); break; }
     case 'scaffold': { // 비계 로봇: 주황 쇠파이프 사다리꼴 틀 + 가로 발판 + 눈(곁에 동료가 있으면 그쪽으로 이음 막대, 혼자면 기우뚱 + '흔들')
       ctx.save(); ctx.translate(0, wob); const mt = []; for(const o of foes) if(o !== f && !o.dead && Math.max(Math.abs(o.x - f.x), Math.abs(o.y - f.y)) === 1) mt.push([o.x - f.x, o.y - f.y]); const tt = performance.now() / 1000;

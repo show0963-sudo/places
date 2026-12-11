@@ -1012,6 +1012,8 @@ h3{font-size:17px;margin:30px 4px 12px}
       {g:'string-echo', t:'페르덴도시 여우에게서 1번 달아나기', m:st('stringecho.v1', 'foxFlee'), n:1},
       {g:'ink-garden', t:'술래 얼룩에게서 1번 달아나기', m:st('inkgarden.v2', 'fleeRun'), n:1},
       {g:'metronome', t:'테누토 음표 1개 완벽으로 붙들기', m:st('metrorun.v1', 'tenNotes'), n:1},
+      {g:'one-stroke', t:'바느질 길로 방 1곳 정리하기', m:st('onestroke.v1', 'stitchRooms'), n:1},
+      {g:'workshop', t:'구석에 낀 로봇 청소기 1번 때리기', m:st('workshop.v1', 'roombaHit'), n:1},
       {g:'metronome', t:'안대 무대 켜고 곡 1번 완주하기', m:st('metrorun.v1', 'patchPasses'), n:1},
       {g:'metronome', t:'흉터 무대 켜고 곡 1번 완주하기', m:st('metrorun.v1', 'scarPasses'), n:1},
       {g:'string-echo', t:'오스티나토 딱정벌레의 음표 셋 다 넘기 1번', m:st('stringecho.v1', 'ostDodge'), n:1},
@@ -1608,6 +1610,8 @@ h3{font-size:17px;margin:30px 4px 12px}
       {g:'string-echo', t:'페르덴도시 여우 6마리 쓰러뜨리기', m:st('stringecho.v1', 'foxes'), n:6},
       {g:'ink-garden', t:'술래 얼룩 8마리 지우기', m:st('inkgarden.v2', 'flees'), n:8},
       {g:'metronome', t:'테누토 음표로 2,000점 모으기', m:st('metrorun.v1', 'tenPts'), n:2000},
+      {g:'one-stroke', t:'바느질 길로 방 3곳 정리하기', m:st('onestroke.v1', 'stitchRooms'), n:3},
+      {g:'workshop', t:'로봇 청소기 3대 부수기', m:st('workshop.v1', 'roombas'), n:3},
       {g:'string-echo', t:'오스티나토 딱정벌레 5마리 쓰러뜨리기', m:st('stringecho.v1', 'osts'), n:5},
       {g:'one-stroke', t:'끈기로 방 3개 끝내기', m:st('onestroke.v1', 'grits'), n:3},
       {g:'one-stroke', t:'먼지 다시 쌓인 방 6개 털기', m:st('onestroke.v1', 'dustRooms'), n:6},
@@ -1935,6 +1939,8 @@ h3{font-size:17px;margin:30px 4px 12px}
   (function(){
     const box = document.getElementById('news'); if(!box) return;
     const NEWS = [
+      {id:853, g:'workshop', ic:'🤖', t:'새 적: 로봇 청소기', d:'타일방과 다락 기계실에 나와요. 넓은 바닥에선 휙휙 비켜 잘 안 다쳐요. 벽에 두 면 넘게 막힌 구석이나 좁은 통로에 꼈을 때 때리면 크게 다쳐요. 흡착판 로봇의 반대예요. 업적 2개.'},
+      {id:852, g:'one-stroke', ic:'🧵', t:'새 기록: 바느질 길', d:'12칸 넘는 길이 지나간 칸 네모의 가운데 줄(가로든 세로든)을 다섯 번 넘게 넘나들면 기록돼요. 반반 정리(딱 한 번 건너기)의 반대예요. 3방마다 힌트 +1, 업적 2개.'},
       {id:851, g:'metronome', ic:'➖', t:'새 음표: 테누토 음표', d:'완벽으로 누른 뒤 손을 붙들고 있을수록 큰 점수예요. 0.35초면 1,500점, 바로 떼면 100점이에요. 스타카토 음표의 반대예요. 곡 2·3·4·5에 나와요. 업적 2개.'},
       {id:850, g:'ink-garden', ic:'🏃', t:'새 적: 술래 얼룩', d:'정원 2·3에 나와요. "잡는다!" 외친 뒤 1.6초가 지날 때, 얼룩에게서 멀어지는 쪽으로 달리고 있으면 손이 닿지 않아요. 서 있거나 얼룩 쪽으로 달리면 맞아요. 맞불 얼룩의 반대예요. 업적 2개.'},
       {id:849, g:'string-echo', ic:'🦊', t:'새 땅 적: 페르덴도시 여우', d:'1·2번 스테이지에 나와요. perdendosi 하고 캥캥대는 1.6초가 끝날 때, 여우에게서 멀어지는 쪽으로 힘껏 달리고 있으면 버텨요. 서 있거나 여우 쪽으로 달리면 물려요. 아우다체 오소리의 반대예요. 업적 2개.'},
