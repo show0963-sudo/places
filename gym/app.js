@@ -2813,6 +2813,7 @@ function renderFood(){
     ${nxmCardHtml(d)}
     ${shopCardHtml()}
     ${rcpCardHtml()}${mprCardHtml()}
+    ${plnCardHtml()}
     ${fdqCardHtml()}
     ${suppCardHtml(d)}
     ${balanceCardHtml()}${atdCardHtml()}
@@ -3820,6 +3821,45 @@ document.addEventListener('click', ev => { const t=ev.target; let b;
     (S.meals[d]=S.meals[d]||[]).push({slot:sl, q:1, custom:{n:r[2], kcal:r[6], p:r[7], c:r[8], f:r[9]}}); saveMeals();
     const C=rcpSt(); C.made[r[0]]=(C.made[r[0]]||0)+1; C.n++; LS.set('rcp', C); RCP_OPEN=null; toast(`${josa(r[2],"을","를")} ${SLOTS.find(x => x[0]===sl)[1]}에 넣었어요`); renderFood(); } });
 window.__rcp={RCP, rec:rcpRec, left:rcpLeft, html:rcpCardHtml};
+/* ---------- 이번 주 식물 30가지: 채소·과일·곡물·콩·견과·허브를 주(월~일)마다 몇 가지 먹었는지. 식단 기록에서 자동으로 찾고 직접도 체크. gym.plant {wk:{월요일:{k:날}},cust:[{k,n,g}],paid:{월요일:1}} ---------- */
+const PLN_G=[['veg','🥦','채소'],['fruit','🍎','과일'],['grain','🌾','통곡물'],['leg','🫘','콩'],['nut','🥜','견과·씨앗'],['herb','🌿','허브·양념']];
+const PLN=[['broc','브로콜리','veg',['브로콜리']],['cab','양배추','veg',['양배추']],['nap','배추(김치)','veg',['배추','김치']],['spin','시금치','veg',['시금치']],['let','상추','veg',['상추','쌈']],['carr','당근','veg',['당근']],['onion','양파','veg',['양파']],['tom','토마토','veg',['토마토']],['pap','파프리카','veg',['파프리카','피망']],['cuc','오이','veg',['오이']],['zuc','애호박','veg',['애호박','호박']],['mush','버섯','veg',['버섯']],['rad','무','veg',['무생채','깍두기','뭇국']],['pot','감자','veg',['감자']],['swp','고구마','veg',['고구마']],['ksp','깻잎','veg',['깻잎']],['sprout','콩나물','veg',['콩나물']],['sea','김·미역','veg',['미역','다시마','김밥']],['egp','가지','veg',['가지']],['corn','옥수수','veg',['옥수수']],
+  ['ban','바나나','fruit',['바나나']],['app','사과','fruit',['사과']],['berry','블루베리','fruit',['블루베리','베리']],['straw','딸기','fruit',['딸기']],['tang','귤·오렌지','fruit',['귤','오렌지','한라봉']],['grape','포도','fruit',['포도']],['kiwi','키위','fruit',['키위']],['pear','배','fruit',['배 1','배즙']],['pers','감','fruit',['단감','홍시','곶감']],['avo','아보카도','fruit',['아보카도']],['wmel','수박·참외','fruit',['수박','참외','멜론']],['peach','복숭아','fruit',['복숭아']],
+  ['brown','현미','grain',['현미']],['oat','귀리','grain',['오트','귀리']],['wheat','통밀','grain',['통밀']],['barley','보리','grain',['보리']],['multi','잡곡','grain',['잡곡']],['quinoa','퀴노아','grain',['퀴노아']],['buck','메밀','grain',['메밀']],
+  ['soy','대두(두부·된장)','leg',['두부','된장','두유','청국장','콩자반']],['chick','병아리콩','leg',['병아리콩','후무스']],['bean','강낭콩·검은콩','leg',['강낭콩','검은콩','서리태']],['lent','렌틸콩','leg',['렌틸']],['peas','완두콩','leg',['완두']],['edam','풋콩(에다마메)','leg',['에다마메','풋콩']],
+  ['alm','아몬드','nut',['아몬드']],['wal','호두','nut',['호두']],['pea','땅콩','nut',['땅콩']],['cash','캐슈너트','nut',['캐슈']],['ses','참깨·들깨','nut',['참깨','들깨']],['chia','치아씨드','nut',['치아']],['flax','아마씨','nut',['아마씨']],['pump','호박씨','nut',['호박씨']],
+  ['gar','마늘','herb',['마늘']],['gin','생강','herb',['생강']],['scal','파','herb',['대파','쪽파']],['chili','고추·고춧가루','herb',['고추','고춧가루','떡볶이','제육']],['pep','후추','herb',['후추']],['cin','계피','herb',['계피','시나몬']],['basil','바질·허브','herb',['바질','허브','파슬리']],['curry','강황(카레)','herb',['카레','강황']]];
+let PLN_TAB='veg';
+function plnSt(){ const P=Object.assign({wk:{},cust:[],paid:{}}, LS.get('plant',{})); P.wk=P.wk||{}; P.cust=P.cust||[]; P.paid=P.paid||{}; return P; }
+function plnAll(P){ return PLN.concat((P||plnSt()).cust.map(c => [c.k,c.n,c.g,[]])); }
+function plnAuto(ws){ const out={}, L=PLN.filter(p => p[3].length); for(let i=0;i<7;i++){ const d=addDays(ws,i); if(d>today()) break; (S.meals[d]||[]).forEach(m => { const f=foodOf(m); if(!f||!f.n) return; L.forEach(p => { if(!out[p[0]]&&p[3].some(w => f.n.indexOf(w)>=0)) out[p[0]]=d; }); }); } return out; }
+function plnWeek(ws, P){ P=P||plnSt(); const man=P.wk[ws]||{}, auto=plnAuto(ws), all=plnAll(P), got={}; all.forEach(p => { if(man[p[0]]) got[p[0]]={d:man[p[0]],m:1}; else if(auto[p[0]]) got[p[0]]={d:auto[p[0]],a:1}; });
+  let n=0; all.forEach(p => { if(got[p[0]]) n+=p[2]==='herb'?.25:1; }); return {got, n:Math.round(n*4)/4, auto}; }
+function plnPay(){ const ws=weekStart(today()), P=plnSt(), W=plnWeek(ws,P); if(W.n>=30&&!P.paid[ws]){ P.paid[ws]=1; LS.set('plant',P); wkgPoints(10); toast('이번 주 식물 30가지 달성! 누크 포인트 +10'); } }
+function plnCardHtml(){ const P=plnSt(), ws=weekStart(today()), W=plnWeek(ws,P), all=plnAll(P), pct=Math.min(100,W.n/30*100);
+  const by={}; PLN_G.forEach(g => by[g[0]]=all.filter(p => p[2]===g[0]).filter(p => W.got[p[0]]).length);
+  const hist=Array.from({length:8},(_,i) => { const w=addDays(ws,-7*(7-i)); return {w, n:i===7?W.n:plnWeek(w,P).n}; }), mx=Math.max(30,...hist.map(h => h.n));
+  const bars=hist.map(h => `<div class="pln-b${h.w===ws?' now':''}" title="${fmtDay(h.w)}주 ${h.n}가지"><i style="height:${Math.max(2,Math.round(h.n/mx*44))}px" class="${h.n>=30?'ok':''}"></i><small>${h.n?Math.round(h.n):''}</small></div>`).join('');
+  const chips=all.filter(p => p[2]===PLN_TAB).map(p => { const g=W.got[p[0]]; return `<button class="chip pln-c${g?' on':''}${g&&g.a?' auto':''}" data-pln="${p[0]}" ${g&&g.a?'title="식단 기록에서 찾았어요"':''}>${g?(g.a?'🍽 ':'✓ '):''}${esc(p[1])}</button>`; }).join('');
+  const miss=PLN_G.filter(g => g[0]!=='herb'&&!by[g[0]]).map(g => g[2]), dn=Math.max(1,Math.min(7,(parseYmd(today())-parseYmd(ws))/864e5+1)), pace=Math.round(W.n/dn*7);
+  return `<div class="card pln-card"><div class="spread"><h2>🥗 이번 주 식물 30가지 ${tip('채소·과일·통곡물·콩·견과·허브를 일주일(월~일)에 서로 다른 30가지 먹어 보는 도전이에요. 여러 가지 식물을 먹을수록 장 속 미생물이 다양해진다는 연구(American Gut Project)에서 나온 목표예요. 같은 식물은 여러 번 먹어도 한 가지, 허브·양념은 ¼가지로 쳐요. 식단에 적은 음식 이름에서 찾을 수 있는 건 저절로 체크돼요(🍽 표시). 진단이나 치료 목적이 아니에요.')}</h2><span class="small muted">${fmtDay(ws)}~</span></div>
+    <div class="pln-top"><b>${W.n}</b><span>/ 30가지</span><div class="pln-bar"><i style="width:${pct}%"></i></div></div>
+    <p class="small" style="margin:6px 0 8px">${W.n>=30?'🎉 이번 주 30가지를 채웠어요!':`${dn<7?`지금 속도면 일요일에 약 ${pace}가지예요. `:''}${miss.length?`아직 ${josa(miss.join('·'),'이','가')} 없어요.`:'모든 갈래를 골고루 먹고 있어요.'}`}</p>
+    <div class="chips pln-tabs">${PLN_G.map(g => `<button class="chip${PLN_TAB===g[0]?' on':''}" data-plng="${g[0]}">${g[1]} ${g[2]}${by[g[0]]?` <b>${by[g[0]]}</b>`:''}</button>`).join('')}</div>
+    <div class="chips pln-list">${chips}</div>
+    <div class="row" style="gap:6px;margin-top:8px"><input id="plnIn" maxlength="14" placeholder="목록에 없는 ${PLN_G.find(g => g[0]===PLN_TAB)[2]} 더하기" style="flex:1;min-width:0"><button class="btn sm" data-plnadd="1">${ico('plus')}더하기</button></div>
+    <div class="pln-hist">${bars}</div><p class="small muted" style="margin:2px 0 0">최근 8주 · 30가지 넘은 주는 초록</p></div>`; }
+function plnRedraw(){ const el=document.querySelector('.pln-card'); if(!el) return; const w=document.createElement('div'); w.innerHTML=plnCardHtml(); el.replaceWith(w.firstElementChild); }
+function plnAdd(){ const inp=$('#plnIn'); if(!inp) return; const n=inp.value.trim(); if(!n) return; const P=plnSt(); if(plnAll(P).some(p => p[1]===n)){ toast('이미 목록에 있어요'); return; }
+  const k='c'+uid(); P.cust=[...P.cust,{k,n,g:PLN_TAB}].slice(-30); const ws=weekStart(today()); (P.wk[ws]=P.wk[ws]||{})[k]=today(); LS.set('plant',P); plnPay(); plnRedraw(); }
+document.addEventListener('click', ev => { const b=ev.target.closest('[data-pln],[data-plng],[data-plnadd]'); if(!b||!b.closest('.pln-card')) return;
+  if(b.dataset.plng){ PLN_TAB=b.dataset.plng; return plnRedraw(); } if(b.dataset.plnadd) return plnAdd();
+  const k=b.dataset.pln, P=plnSt(), ws=weekStart(today()), W=plnWeek(ws,P); if(W.got[k]&&W.got[k].a){ toast('식단 기록에서 찾은 거라 식단에서 빼면 지워져요'); return; }
+  const m=P.wk[ws]=P.wk[ws]||{}; if(m[k]) delete m[k]; else m[k]=today(); const ks=Object.keys(P.wk).sort(); while(ks.length>12) delete P.wk[ks.shift()]; Object.keys(P.paid).forEach(w => { if(w<addDays(ws,-84)) delete P.paid[w]; });
+  LS.set('plant',P); plnPay(); plnRedraw(); });
+document.addEventListener('keydown', ev => { if(ev.key==='Enter'&&ev.target.id==='plnIn'){ ev.preventDefault(); plnAdd(); } });
+setTimeout(() => { try{ plnPay(); }catch(e){} }, 1600);
+window.__pln={PLN, week:plnWeek, auto:plnAuto, html:plnCardHtml, st:plnSt};
 /* ---------- 도시락 미리 만들기(밀프렙): 단백질·탄수·채소 고르면 내 목표(끼니당 30%)에 맞춘 한 통 구성·장보기 생 무게·만드는 순서, 끼니에 담기. gym.mpr {days,per,pr,cb,vg,oil,n} ---------- */
 const MPR_P=[['chk','닭가슴살',165,31,0,3.6,1.33,'오븐 200℃ 20분 또는 삶기 15분'],['beef','소고기 우둔',180,30,0,6,1.4,'팬에 센 불 3~4분씩'],['pork','돼지 안심',143,26,0,3.5,1.35,'팬에 중불 5분씩, 속까지 익히기'],['salmon','연어',206,22,0,13,1.25,'오븐 200℃ 12분'],['tofu','두부(구이)',110,11,2,6.5,1.1,'물기 빼고 팬에 노릇하게'],['egg','삶은 계란',155,13,1,11,1,'끓는 물 10분 → 찬물']];
 const MPR_C=[['rice','현미밥',150,3,32,1,.42,'쌀','밥솥(현미 모드)'],['swp','고구마(찐)',86,1.6,20,.1,1,'생','찜기 30분 또는 오븐 200℃ 40분'],['pasta','통밀 파스타',150,6,30,1,.4,'마른 면','끓는 물 9~10분'],['pot','감자(찐)',87,2,20,.1,1,'생','찜기 25분'],['oat','오트밀(익힌)',71,2.5,12,1.5,.17,'마른 귀리','우유·물 넣고 전자레인지 2분']];
