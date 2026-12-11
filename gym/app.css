@@ -1160,3 +1160,11 @@ button.pg-tag.due{display:block;margin-top:4px;border:0;cursor:pointer;backgroun
 .ct-tools .ct-x{position:static}
 .ct-mv{border:0;border-radius:999px;width:30px;height:28px;font:inherit;font-size:14px;font-weight:700;cursor:pointer;background:#2a3346;color:#64B5FF;box-shadow:0 2px 8px rgba(0,0,0,.25)}
 .card.ct-off > .ct-tools{opacity:1;pointer-events:auto}
+
+/* 지난 기록 고치기 */
+.dd-btns{display:flex;flex-direction:column;gap:6px;align-items:flex-end}
+.lge-top{display:grid;grid-template-columns:1fr auto;gap:10px;margin:8px 0 12px}.lge-top label{display:flex;flex-direction:column;gap:4px;font-size:12px;opacity:.85}.lge-top input{font:inherit}.lge-top span{display:flex;align-items:center;gap:6px}.lge-top #lgDur{width:76px}
+.lge-it{padding:10px 12px;border-radius:14px;background:rgba(127,127,140,.12);margin-bottom:8px}
+.lge-s{display:flex;align-items:center;gap:6px;margin-top:6px}.lge-s input{width:72px;font:inherit}.lge-s em{font-style:normal;font-size:12px;opacity:.75}
+.lge-n{width:20px;text-align:center;font-size:12px;opacity:.7}
+.lge-x{margin-left:auto;border:0;border-radius:999px;width:28px;height:28px;cursor:pointer;background:rgba(255,69,58,.16);color:#FF6B60;font:inherit}
