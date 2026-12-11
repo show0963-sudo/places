@@ -1364,6 +1364,39 @@ function diyRedraw(){ const el=document.querySelector('.diy-card'); if(!el) retu
 document.addEventListener('click', ev => { const b=ev.target.closest('[data-diy]'); if(!b) return; const C=LS.get('diy',{have:[]}), H=new Set(C.have||[]), k=b.dataset.diy; H.has(k)?H.delete(k):H.add(k); C.have=[...H]; LS.set('diy', C); diyRedraw(); });
 document.addEventListener('change', ev => { if(ev.target && ev.target.id==='diyBag'){ const C=LS.get('diy',{have:[]}); C.bag=Math.min(30,Math.max(1,+ev.target.value||8)); LS.set('diy', C); setTimeout(diyRedraw); } });
 window.__diy={list:DIY, html:diyCardHtml};
+/* ---------- 홈짐 장비 계획: 장비 13가지를 없음/살 것/있음으로, 예산(만원) 안에서 목표에 맞춘 사는 순서·대략 가격대·새로 할 수 있는 동작, 가진 장비로 기구 단계 맞추기 ---------- */
+const GBY_I=[['mat','🧘','요가 매트',1,4,['plank','crunch','catcow'],'바닥 운동·스트레칭 기본','all'],['rope','🪢','줄넘기',.5,2,[],'짧고 센 유산소','cardio'],['band','🎗️','저항 밴드 세트',1,3,[],'몸 풀기·어깨 재활·보조 턱걸이','all'],
+  ['foam','🛞','폼롤러',1,3,[],'운동 뒤 뭉친 곳 풀기','all'],['pbar','🚪','문틀 철봉',2,5,['pullup','negpull','kneeraise'],'등·팔 당기기 운동의 시작','str'],['kb','🔔','케틀벨 (8~16kg)',3,8,['kbswing','goblet'],'하체·엉덩이·심폐를 한 번에','str'],
+  ['adb','🏋️','조절식 덤벨',15,60,['dbbench','dbrow','dbpress','lateral','curl','rdl','bulgarian'],'상체·하체 무게 운동 대부분','str'],['bench','🛋️','접이식 벤치',8,25,['dbbench','bulgarian'],'누워 밀기·한 발 운동','str'],
+  ['bbar','➖','바벨 + 원판',30,80,['bbrow','bbcurl','rdl'],'무거운 무게를 조금씩 올리기','str'],['rack','🧱','파워랙(스쿼트랙)',30,120,['squatbb','benchbb','ohp','deadlift'],'혼자서도 안전하게 무거운 스쿼트·벤치','str'],
+  ['bike','🚲','실내 자전거',15,60,['bike'],'무릎 부담 적은 유산소','cardio'],['rower','🚣','로잉머신',30,150,['row'],'전신 유산소','cardio'],['tread','🏃','러닝머신',60,200,['tread'],'날씨 상관없이 걷기·달리기','cardio']];
+const GBY_PRI={lose:{cardio:1.6,str:1,all:1.2},muscle:{cardio:.6,str:1.6,all:1},strength:{cardio:.5,str:1.8,all:.9},fit:{cardio:1.2,str:1.2,all:1.1},flex:{cardio:.7,str:.7,all:1.8}};
+function gbySt(){ const g=LS.get('gby',{st:{},budget:0}); g.st=g.st||{}; return g; }
+function gbyPlan(){ const g=gbySt(), W=GBY_PRI[settings.goal]||GBY_PRI.fit, I=Object.fromEntries(GBY_I.map(x => [x[0],x]));
+  const want=GBY_I.filter(x => g.st[x[0]]==='want').map(x => { const mid=(x[3]+x[4])/2, need=(x[0]==='bench'&&g.st.adb!=='have'&&g.st.adb!=='want')||(x[0]==='rack'&&g.st.bbar!=='have'&&g.st.bbar!=='want')?.5:1;
+    return {x, mid, v:W[x[7]]*need*(1+x[5].length*.15)/Math.sqrt(mid)}; }).sort((a,b) => b.v-a.v);
+  let sum=0; want.forEach(w => { sum+=w.mid; w.cum=sum; w.fit=!g.budget||sum<=g.budget; });
+  const lo=want.reduce((t,w) => t+w.x[3],0), hi=want.reduce((t,w) => t+w.x[4],0); return {want,lo,hi,g,I}; }
+function gbyTier(g){ const h=k => g.st[k]==='have'; return h('rack')&&h('bbar')?2:h('adb')||h('bbar')?1:0; }
+const gbyWon = v => v<1?`${Math.round(v*10)}천`:`${Math.round(v)}만`;
+function gbyCardHtml(){ const P=gbyPlan(), g=P.g, n=Object.keys(g.st).length, t=gbyTier(g), cur=+settings.tier||0, newMoves=new Set();
+  P.want.forEach(w => w.x[5].forEach(k => { if(EXK[k]&&!S.logs.some(l => (l.items||[]).some(it => it.k===k))) newMoves.add(k); }));
+  const rows=GBY_I.map(x => { const v=g.st[x[0]]||''; return `<div class="gby-r${v?' '+v:''}"><span class="gby-i">${x[1]}</span><div class="grow"><b>${esc(x[2])}</b><small>${esc(x[6])} · ${gbyWon(x[3])}~${gbyWon(x[4])}원</small></div>
+    <div class="gby-s">${[['','없음'],['want','살 것'],['have','있음']].map(([k,l]) => `<button data-gby="${x[0]}:${k}" class="${v===k?'on':''}">${l}</button>`).join('')}</div></div>`; }).join('');
+  const plan=P.want.length?`<div class="gby-plan"><div class="spread"><b>사는 순서 추천</b><span class="small muted">합계 ${gbyWon(P.lo)}~${gbyWon(P.hi)}원</span></div>
+      <ol>${P.want.map(w => `<li class="${w.fit?'':'over'}"><span>${w.x[1]} ${esc(w.x[2])}</span><small>누적 약 ${gbyWon(w.cum)}원${w.fit?'':' · 예산 넘음'}</small><a href="https://search.shopping.naver.com/search/all?query=${encodeURIComponent(w.x[2].replace(/\s*\(.*\)/,'')+' 홈트')}" target="_blank" rel="noopener">찾아보기</a></li>`).join('')}</ol>
+      ${newMoves.size?`<p class="small" style="margin:6px 0 0">새로 할 수 있는 동작: ${[...newMoves].slice(0,8).map(k => `<button class="chip" data-move="${k}">${esc(EXK[k].n)}</button>`).join(' ')}</p>`:''}</div>`:'';
+  const tierMsg=n&&(t>cur||(t<cur&&cur<3))?`<div class="gby-tier">가진 장비로 보면 기구 단계는 <b>${esc((D.TIERS[t]||{}).name||'')}</b>${t>cur?'까지 쓸 수 있어요':'가 맞아요'}. 지금은 ${esc((D.TIERS[cur]||{}).name||'')}이에요. <button class="btn sm" data-gbytier="${t}">${t>cur?'올리기':'맞추기'}</button></div>`:'';
+  return `<div class="card gby-card"><div class="spread"><h2>홈짐 장비 계획 ${tip('가진 장비와 사고 싶은 장비를 표시하면 목표(설정의 운동 목표)와 예산에 맞춰 무엇부터 사면 좋을지 순서를 정해 줘요. 가격대는 새 제품 기준의 대략적인 값이라 실제와 다를 수 있어요. 덤벨 없이 벤치만, 바벨 없이 랙만 사면 쓸모가 적어서 뒤로 밀려요. "있음"으로 표시한 장비로 기구 단계를 맞출 수 있어요.')}</h2>
+      <label class="small gby-b">예산 <input type="number" id="gbyBudget" inputmode="numeric" min="0" step="5" value="${g.budget||''}" placeholder="0"> 만원</label></div>
+    ${tierMsg}${plan}<details class="gby-d"${n?'':' open'}><summary>장비 표시하기 ${n?`<span class="small muted">· 있음 ${Object.values(g.st).filter(v => v==='have').length} · 살 것 ${P.want.length}</span>`:''}</summary><div class="gby-list">${rows}</div></details></div>`; }
+function gbyRedraw(){ const c=$('.gby-card'); if(!c) return; const op=c.querySelector('details')&&c.querySelector('details').open, n=document.createElement('div'); n.innerHTML=gbyCardHtml(); const el=n.firstElementChild; if(op&&el.querySelector('details')) el.querySelector('details').open=true;
+  el.querySelectorAll('[data-move]').forEach(b => b.onclick=() => openMove(b.dataset.move)); c.replaceWith(el); }
+document.addEventListener('click', ev => { const b=ev.target.closest('[data-gby],[data-gbytier]'); if(!b||!b.closest('.gby-card')) return; const g=gbySt();
+  if(b.dataset.gbytier!=null){ settings.tier=+b.dataset.gbytier; saveSettings(); toast(`기구 단계를 ${(D.TIERS[settings.tier]||{}).name}로 맞췄어요`); return render(); }
+  const [k,v]=b.dataset.gby.split(':'); if(v) g.st[k]=v; else delete g.st[k]; LS.set('gby',g); gbyRedraw(); });
+document.addEventListener('change', ev => { if(ev.target.id!=='gbyBudget') return; const g=gbySt(); g.budget=Math.max(0,Math.min(5000,Math.round(+ev.target.value||0))); LS.set('gby',g); setTimeout(gbyRedraw); });
+window.__gby={plan:gbyPlan, tier:gbyTier, html:gbyCardHtml};
 function nextTierHtml(xf){
   const t=settings.tier; if(t>=D.TIERS.length-1) return '';
   const nx=D.TIERS[t+1], add=D.EX.filter(e => e.t===t+1); if(!add.length) return '';
@@ -1383,7 +1416,7 @@ function renderMoves(){
   const xf=exFirsts(), anyLog=Object.keys(xf).length>0;
   const list=D.EX.filter(e => (S.moveG==='all'||e.g===S.moveG) && (!S.moveMine||e.t<=settings.tier) && (!q||e.n.includes(q)) && (!S.moveNew||!xf[e.k]) && (!S.moveFav||prefOf(e.k)>0));
   v.innerHTML = `<div class="hello"><h1>동작 안내</h1><p>동작 ${D.EX.length}개를 기구 단계별로 모았어요. 누르면 3D 시범과 순서, 주의할 점, 내 최고 기록이 보여요.</p></div>
-  ${exploreCardHtml(xf)}${backCardHtml()}${pqCardHtml()}${mmqCardHtml()}${nextTierHtml(xf)}${diyCardHtml()}${vidCardHtml()}
+  ${exploreCardHtml(xf)}${backCardHtml()}${pqCardHtml()}${mmqCardHtml()}${nextTierHtml(xf)}${gbyCardHtml()}${diyCardHtml()}${vidCardHtml()}
   <div class="card"><div class="toolbar"><input type="search" id="mq" placeholder="동작 이름 찾기" value="${esc(S.moveQ)}"><label class="chip ${S.moveMine?'on':''}" id="mine" data-tip="지금 운동방 기구(${esc(tierName())})로 할 수 있는 동작만 보여요."><span>내 기구로 되는 것만</span></label>${anyLog?`<label class="chip ${S.moveNew?'on':''}" id="mnew" data-tip="아직 한 번도 기록하지 않은 동작만 보여요."><span>안 해 본 것만</span></label>`:''}${Object.values(LS.get('pref',{})).some(x => x>0)?`<label class="chip ${S.moveFav?'on':''}" id="mfav" data-tip="자주 넣기로 고른 동작만 보여요."><span>⭐ 자주 넣기</span></label>`:''}</div>
     <div class="chips" style="margin-top:10px">${[['all','전체'],...Object.entries(D.GROUPS)].map(([k,n]) => `<button class="chip ${S.moveG===k?'on':''}" data-g="${k}">${n}</button>`).join('')}</div>
     <div class="moves">${list.map(e => { const b=bestE1(e.k); return `<button class="mv" data-move="${e.k}"><span class="mi">${ico(e.g==='cardio'?'flame':e.g==='mobility'?'moves':'dumbbell')}</span><span class="grow"><b>${esc(e.n)}</b><small>${D.GROUPS[e.g]} · ${D.TIERS[e.t].short}${b?` · 최고 ${Math.round(b)}kg`:''}</small></span>${prefOf(e.k)>0?'<span class="tag pf">⭐</span>':prefOf(e.k)<0?'<span class="tag">계획에서 뺌</span>':''}${anyLog&&!xf[e.k]&&e.t<=settings.tier?'<span class="tag new">처음</span>':''}${DEMO.has(e.k)?'<span class="tag acc">3D 시범</span>':''}${e.t>settings.tier?'<span class="tag">기구 필요</span>':''}</button>`; }).join('') || '<div class="empty"><b>맞는 동작이 없어요</b></div>'}</div></div>`;
