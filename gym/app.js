@@ -411,7 +411,7 @@ function renderToday(){
     </div>
     ${recoveryCardHtml(plan)}
     ${bagCardHtml(plan, type, tsp)}
-    ${wxCardHtml()}${cloCardHtml()}${idrCardHtml()}${tmpCardHtml()}${icpCardHtml()}
+    ${wxCardHtml()}${cloCardHtml()}${idrCardHtml()}${tmpCardHtml()}${icpCardHtml()}${ivbCardHtml()}
   </div><div>
     <div class="card"><div class="spread"><h2>오늘 먹은 것</h2><button class="btn sm" data-go="food">${ico('plus')}적기</button></div>
       ${macroBars(food, tg, true)}</div>
@@ -7314,6 +7314,52 @@ document.addEventListener('click', ev => { const m=ev.target.closest('.icp-card 
   openInterval({k:v.m, plan:icpPlan(v,L), title:`${M[0]} ${ICP_P[v.m][v.p[v.m]][1]}`, onDone:sec => icpLog(v, L, sec)});
 });
 window.__icp={st:icpSt, calc:icpCalc, segs:icpSegs, plan:icpPlan, log:icpLog, html:icpCardHtml};
+/* ---------- ⏱️ 내 인터벌 만들기: 준비 운동·일(초)·쉬기(초)·라운드·세트·세트 사이 쉬기·마무리를 골라 나만의 인터벌 타이머를 짜고 저장(6개), 일 구간마다 동작을 돌아가며(4개까지) 3D 시범·소리로 안내 → openInterval, 기록 logs type ivl. gym.ivb {cur,list 6,n,hist 30} ---------- */
+const IVB_PRE=[['tabata','🔥 타바타',{warm:2,work:20,rest:10,rounds:8,sets:1,srest:60,cool:2}],['3030','⚖️ 30·30',{warm:3,work:30,rest:30,rounds:10,sets:1,srest:60,cool:3}],['4020','💪 40·20 세 세트',{warm:3,work:40,rest:20,rounds:6,sets:3,srest:90,cool:3}],['hiit','🏃 1분 오르막',{warm:5,work:60,rest:90,rounds:6,sets:1,srest:60,cool:5}],['beg','🌱 처음이라면',{warm:3,work:20,rest:40,rounds:6,sets:2,srest:120,cool:3}]];
+const IVB_O={warm:[0,1,2,3,5,8,10],work:[10,15,20,30,40,45,60,90,120,180,240,300],rest:[0,5,10,15,20,30,40,45,60,90,120,180],rounds:Array.from({length:30},(_,i) => i+1),sets:[1,2,3,4,5,6],srest:[0,30,60,90,120,180,240,300],cool:[0,1,2,3,5,8,10]};
+const IVB_L={warm:'몸 풀기',work:'일',rest:'쉬기',rounds:'라운드',sets:'세트',srest:'세트 사이',cool:'마무리'};
+let IVB_DEL='';
+function ivbDef(){ return {name:'내 인터벌', warm:3, work:30, rest:15, rounds:8, sets:2, srest:60, cool:3, mv:['jack','squat','climber']}; }
+function ivbSt(){ const v=LS.get('ivb',null); const o=v&&typeof v==='object'?v:{}; const d=ivbDef(); o.cur=Object.assign({}, d, o.cur||{}); for(const k in IVB_O){ if(!IVB_O[k].includes(+o.cur[k])) o.cur[k]=d[k]; else o.cur[k]=+o.cur[k]; }
+  o.cur.mv=(Array.isArray(o.cur.mv)?o.cur.mv:[]).filter(k => EXK[k]).slice(0,4); o.list=Array.isArray(o.list)?o.list.slice(0,6):[]; o.hist=Array.isArray(o.hist)?o.hist:[]; o.n=+o.n||0; return o; }
+function ivbCands(){ return Object.values(EXK).filter(e => !e.w && e.g!=='mobility' && e.u!=='min').sort((a,b) => (a.g==='cardio'?0:1)-(b.g==='cardio'?0:1) || a.n.localeCompare(b.n,'ko')); }
+function ivbFmt(t){ t=Math.round(t); return t>=60?`${Math.floor(t/60)}분${t%60?` ${t%60}초`:''}`:`${t}초`; }
+function ivbPlan(c){ const P=[{kind:'ready', t:10}], mv=c.mv.length?c.mv:[]; if(c.warm) P.push({kind:'warm', t:c.warm*60, say:`몸 풀기 ${c.warm}분`});
+  let n=0; for(let s=0;s<c.sets;s++){ for(let r=0;r<c.rounds;r++){ const k=mv.length?mv[n%mv.length]:null; n++; P.push({kind:'work', t:c.work, n, k:k||undefined, say:k?EXK[k].n:'힘껏'});
+      const last=r===c.rounds-1; if(!last && c.rest){ const nk=mv.length?mv[n%mv.length]:null; P.push({kind:'rest', t:c.rest, say:nk&&mv.length>1?`쉬어요. 다음은 ${EXK[nk].n}`:'쉬어요'}); } }
+    if(s<c.sets-1){ const t=c.srest||c.rest; if(t) P.push({kind:'rest', t, say:`${s+1}세트 끝. ${ivbFmt(t)} 쉬어요`}); } }
+  if(c.cool) P.push({kind:'cool', t:c.cool*60, say:`마무리 ${c.cool}분`}); return P; }
+function ivbMet(c){ const m=c.mv.map(k => +EXK[k].met||0).filter(Boolean); return m.length?m.reduce((a,b) => a+b,0)/m.length:8; }
+function ivbKcal(c, P, upto){ const wm=ivbMet(c); let left=upto==null?1e9:upto, k=0; for(const p of P){ const t=Math.min(left,p.t); k+=(p.kind==='work'?wm:p.kind==='ready'?1.3:p.kind==='rest'?3:3.5)*bw()*t/3600; left-=t; if(left<=0) break; } return Math.round(k); }
+function ivbCardHtml(){ const v=ivbSt(), c=v.cur, P=ivbPlan(c), tot=P.reduce((a,p) => a+p.t,0), work=P.filter(p => p.kind==='work').reduce((a,p) => a+p.t,0), C=ivbCands();
+  const sel=k => `<label class="ivb-f"><span>${IVB_L[k]}</span><select data-native data-ivbf="${k}" aria-label="${IVB_L[k]}">${IVB_O[k].map(x => `<option value="${x}" ${x===c[k]?'selected':''}>${k==='rounds'?`${x}번`:k==='sets'?`${x}세트`:['warm','cool'].includes(k)?(x?`${x}분`:'없음'):(x?(x%60?`${x}초`:`${x/60}분`):'없음')}</option>`).join('')}</select></label>`;
+  const mvSel=i => `<select data-native data-ivbm="${i}" aria-label="동작 ${i+1}"><option value="">${i?'—':'동작 없이'}</option>${C.map(e => `<option value="${e.k}" ${c.mv[i]===e.k?'selected':''}>${esc(e.n)}${hurts(e.k)?' (아픈 곳)':''}</option>`).join('')}</select>`;
+  return `<div class="card ivb-card"><div class="spread"><h2>⏱️ 내 인터벌 만들기 ${tip('일하는 시간·쉬는 시간·라운드·세트를 골라 나만의 인터벌 타이머를 만들어요. 동작을 고르면 일 구간마다 돌아가며 3D 시범과 목소리로 알려 줘요. 자주 쓰는 건 저장해 두고 한 번에 불러와요. 기록은 오늘 운동에 들어가요.')}</h2>${v.n?`<small class="muted">${v.n}번 했어요</small>`:''}</div>
+    <div class="ivb-pre">${IVB_PRE.map(p => `<button class="chip" data-ivbp="pre:${p[0]}">${p[1]}</button>`).join('')}${v.list.map(x => `<button class="chip ivb-my" data-ivbp="my:${x.id}">⭐ ${esc(x.name)}</button>`).join('')}</div>
+    <div class="ivb-grid">${['warm','work','rest','rounds','sets','srest','cool'].map(sel).join('')}</div>
+    <div class="ivb-mv"><span class="small muted">일 구간 동작(차례로 돌아가요)</span><div>${[0,1,2,3].map(mvSel).join('')}</div></div>
+    <div class="ivb-bar">${P.filter(p => p.kind!=='ready').map(p => `<i style="flex:${p.t};background:${IV_KIND[p.kind][1]}"></i>`).join('')}</div>
+    <div class="ivb-sum"><span><b>${ivbFmt(tot-10)}</b>전체</span><span><b>${ivbFmt(work)}</b>일하는 시간</span><span><b>${P.filter(p => p.kind==='work').length}</b>구간</span><span><b>${ivbKcal(c,P)}</b>kcal 어림</span></div>
+    <div class="row ivb-name"><input type="text" id="ivbName" maxlength="16" value="${esc(c.name)}" aria-label="타이머 이름"><button class="btn sm" data-ivb="save">${v.list.some(x => x.name===c.name)?'덮어쓰기':'저장'}</button>${v.list.some(x => x.name===c.name)?`<button class="btn sm ghost" data-ivb="del">${IVB_DEL===c.name?'정말 지울까요?':'지우기'}</button>`:''}</div>
+    <div class="row" style="margin-top:10px"><button class="btn primary" data-ivb="go" style="flex:1">${ico('play')}시작 · ${ivbFmt(tot-10)}</button></div>
+    ${v.hist[0]?`<p class="small muted" style="margin:8px 0 0">지난번 ${esc(v.hist[0].name)} · ${v.hist[0].min}분 · ${v.hist[0].d.slice(5).replace('-','/')}</p>`:''}</div>`; }
+function ivbRedraw(){ const el=document.querySelector('.ivb-card'); if(!el) return; const w=document.createElement('div'); w.innerHTML=ivbCardHtml(); el.replaceWith(w.firstElementChild); }
+function ivbLog(c, P, sec){ if(sec<60) return toast('1분 넘게 해야 기록에 넣어요'); const now=Date.now(), min=Math.max(1, Math.round(sec/60)), kc=ivbKcal(c,P,sec), mv=c.mv.length?c.mv:['jack'];
+  S.logs.push({id:uid(), date:today(), type:'ivl', k:mv[0], name:`⏱️ ${c.name}`, sub:`${c.work}초·${c.rest}초 × ${c.rounds}${c.sets>1?` × ${c.sets}세트`:''}`, start:now-sec*1000, end:now, dur:min, vol:0, kcal:kc, items:[...new Set(mv)].map(k => ({k, sets:[]})), ivb:1}); saveLogs(); try{ syncLink(); }catch(e){}
+  const v=ivbSt(); v.n++; v.hist=[{d:today(), name:c.name, min, kcal:kc}, ...v.hist].slice(0,30); LS.set('ivb',v); try{ render(); }catch(e){} toast(`${c.name} ${min}분 · ${kc}kcal를 기록했어요`); }
+document.addEventListener('click', ev => { const p=ev.target.closest('.ivb-card [data-ivbp]'), a=ev.target.closest('.ivb-card [data-ivb]'); if(!p&&!a) return; const v=ivbSt();
+  if(p){ const [t,id]=p.dataset.ivbp.split(':'); if(t==='pre'){ const x=IVB_PRE.find(q => q[0]===id); if(!x) return; v.cur=Object.assign({}, v.cur, x[2], {name:x[1].replace(/^\S+\s/,'')}); } else { const x=v.list.find(q => q.id===id); if(!x) return; v.cur=JSON.parse(JSON.stringify(Object.assign({}, x))); delete v.cur.id; }
+    IVB_DEL=''; LS.set('ivb',v); return ivbRedraw(); }
+  const k=a.dataset.ivb, nm=(($('#ivbName')||{}).value||'').trim().slice(0,16)||'내 인터벌'; v.cur.name=nm;
+  if(k==='save'){ const i=v.list.findIndex(x => x.name===nm); const it=Object.assign({}, JSON.parse(JSON.stringify(v.cur)), {id:i>=0?v.list[i].id:uid()}); if(i>=0) v.list[i]=it; else { if(v.list.length>=6) return toast('6개까지 저장해요. 하나를 지우고 저장해요'); v.list.push(it); } LS.set('ivb',v); toast(`'${nm}' 저장했어요`); return ivbRedraw(); }
+  if(k==='del'){ if(IVB_DEL!==nm){ IVB_DEL=nm; return ivbRedraw(); } IVB_DEL=''; v.list=v.list.filter(x => x.name!==nm); LS.set('ivb',v); toast('지웠어요'); return ivbRedraw(); }
+  if(k==='go'){ if(S.session) return toast('지금 하는 운동을 먼저 마쳐요'); LS.set('ivb',v); const c=v.cur, P=ivbPlan(c); openInterval({k:c.mv[0]||'jack', plan:P, title:`⏱️ ${c.name}`, onDone:sec => ivbLog(c,P,sec)}); } });
+document.addEventListener('change', ev => { const f=ev.target.closest&&ev.target.closest('.ivb-card [data-ivbf],.ivb-card [data-ivbm],.ivb-card #ivbName'); if(!f) return; const v=ivbSt();
+  if(f.dataset.ivbf) v.cur[f.dataset.ivbf]=+f.value;
+  else if(f.dataset.ivbm!=null){ const m=[0,1,2,3].map(i => (v.cur.mv[i]||'')); m[+f.dataset.ivbm]=f.value; v.cur.mv=m.filter(Boolean); }
+  else { v.cur.name=f.value.trim().slice(0,16)||'내 인터벌'; LS.set('ivb',v); return; }
+  IVB_DEL=''; LS.set('ivb',v); ivbRedraw(); });
+window.__ivb={st:ivbSt, plan:ivbPlan, kcal:ivbKcal, log:ivbLog};
 /* ---------- 운동 가방 챙기기: 오늘 계획(헬스장·종목·바벨·긴 운동)과 날씨로 챙길 것 목록, 체크는 그날만. gym.bag {cust:[{id,n}],chk:{날짜:[id]},full:{날짜:1},skip:{날짜:1}} ---------- */
 const BAG_GYM=[['g:shoe','실내 운동화'],['g:towel','수건'],['g:bottle','물병'],['g:wear','운동복·여벌 옷'],['g:lock','락커 열쇠·자물쇠'],['g:ear','이어폰']];
 const BAG_SP={run:[['run:shoe','러닝화'],['run:belt','러닝 벨트·폰 밴드'],['run:cap','모자']],swim:[['swim:suit','수영복'],['swim:gog','수경'],['swim:cap','수모'],['swim:wash','샤워용품']],golf:[['golf:glove','골프 장갑'],['golf:ball','공·티'],['golf:shoe','골프화']],
