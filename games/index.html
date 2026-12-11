@@ -802,6 +802,8 @@ h3{font-size:17px;margin:30px 4px 12px}
       {g:'string-echo', t:'볼타 사슴벌레의 1.·2. 내리찍기 1번 피하기', m:st('stringecho.v1', 'voltaDodge'), n:1},
       {g:'ink-garden', t:'스케치북 6종 채우고 얼룩 30번 때리기', m:st('inkgarden.v2', 'sketchHits'), n:30},
       {g:'metronome', t:'브레이크 흐름 켜고 곡 1번 완주하기', m:st('metrorun.v1', 'brakePasses'), n:1},
+      {g:'workshop', t:'외상 장부에 적힌 적 3번 때리기', m:st('workshop.v1', 'ledgerHits'), n:3},
+      {g:'one-stroke', t:'수미상관으로 방 1개 정리하기', m:st('onestroke.v1', 'bookRooms'), n:1},
       {g:'string-echo', t:'오스티나토 딱정벌레의 음표 셋 다 넘기 1번', m:st('stringecho.v1', 'ostDodge'), n:1},
       {g:'one-stroke', t:'처음부터 다시 3번 넘게 하고도 방 1개 끝내기', m:st('onestroke.v1', 'grits'), n:1},
       {g:'string-echo', t:'높은음자리표 자석 2번 밟기', m:st('stringecho.v1', 'clefs'), n:2},
@@ -1184,6 +1186,8 @@ h3{font-size:17px;margin:30px 4px 12px}
       {g:'string-echo', t:'볼타 사슴벌레 6마리 쓰러뜨리기', m:st('stringecho.v1', 'voltas'), n:6},
       {g:'metronome', t:'브레이크 흐름 켜고 곡 3번 완주하기', m:st('metrorun.v1', 'brakePasses'), n:3},
       {g:'ink-garden', t:'스케치북 도감 10종 채운 채 얼룩 30마리 지우기', m:st('inkgarden.v2', 'sketchKills'), n:30},
+      {g:'one-stroke', t:'수미상관으로 방 3개 정리하기', m:st('onestroke.v1', 'bookRooms'), n:3},
+      {g:'workshop', t:'외상 장부에 적힌 적 3마리 쓰러뜨리기', m:st('workshop.v1', 'ledgerKills'), n:3},
       {g:'string-echo', t:'오스티나토 딱정벌레 5마리 쓰러뜨리기', m:st('stringecho.v1', 'osts'), n:5},
       {g:'one-stroke', t:'끈기로 방 3개 끝내기', m:st('onestroke.v1', 'grits'), n:3},
       {g:'one-stroke', t:'먼지 다시 쌓인 방 6개 털기', m:st('onestroke.v1', 'dustRooms'), n:6},
@@ -1511,6 +1515,8 @@ h3{font-size:17px;margin:30px 4px 12px}
   (function(){
     const box = document.getElementById('news'); if(!box) return;
     const NEWS = [
+      {id:641, g:'workshop', ic:'📒', t:'새 부적: 외상 장부 (38종째)', d:'나를 때린 적은 장부에 이름이 적혀 머리 위에 빨간 장부가 떠요. 장부에 적힌 적에게는 45% 더 세게 들어가요. 받은 만큼 꼭 갚아 주세요.'},
+      {id:640, g:'one-stroke', ic:'📚', t:'새 기록: 수미상관', d:'첫걸음과 마지막 걸음이 같은 방향인 길로 방을 정리하면 방마다 한 번 기록돼요. 세 방마다 힌트 +1. 같은 방도 길을 바꾸면 노려 볼 수 있어요.'},
       {id:639, g:'metronome', ic:'⏬', t:'새 도전 옵션: 브레이크 흐름', d:'음표가 멀리서는 쏜살같이 달려오다 판정선 앞 0.8초부터 브레이크를 밟아 절반 아래 속도로 느려져요. 눈에 보이는 속도에 속지 말고 박자를 믿어요. 동전 +15%.'},
       {id:638, g:'ink-garden', ic:'📓', t:'새 보조: 스케치북', d:'이번 판에 지운 얼룩 종류 하나마다 모든 공격 피해 +2%(최대 10종). 처음 보는 얼룩을 지우면 스케치북에 한 장 그려요. 여러 얼룩을 고루 지울수록 세져요.'},
       {id:637, g:'string-echo', ic:'🪲', t:'새 적: 볼타 사슴벌레', d:'volta 하고 울면 내 쪽에 1.·2. 괄호가 생겨요. 가까운 1.을 먼저 내리찍고 0.7초 뒤 먼 2.를 내리찍으니, 2. 쪽에서 기다렸다가 1.이 찍히면 곧바로 파고들어요. 두 번째 무대부터 나와요.'},

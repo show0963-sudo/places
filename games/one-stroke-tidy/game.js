@@ -671,6 +671,7 @@ function win(){
     addPlan();
     addAccel();
     addTwin(id, secs);
+    addBookend(id);
     if(save.fav && save.fav[id]){ save.stats.favReplays = (save.stats.favReplays || 0) + 1; if(save.stats.favReplays >= 10) grant('favReplay10'); unlockedNow.push(`♥ 즐겨찾는 방을 또 정리했어요 (${save.stats.favReplays}번째)`); }
     if(!(cur.wi === 0 && cur.li < 3)){ const tg = targetT(L); save.fast = save.fast || {};
       if(secs <= tg){ if(!save.fast[id]){ save.fast[id] = 1; const n = Object.keys(save.fast).length; save.stats.fastRooms = n; unlockedNow.push(`⚡ 번개 목표 ${tg}초 안에 정리! (${n}번째 배지)`); if(n % 6 === 0){ save.hints++; unlockedNow.push('번개 배지 6개마다 힌트 +1'); } if(n >= 20) grant('bolt20'); } }
@@ -893,6 +894,8 @@ const ACH = [
   {id:'quad1', name:'사방 고르게', desc:'위·아래·왼쪽·오른쪽 걸음 수가 3걸음 안으로 고른 길로 방을 정리해요'},
   {id:'plan1', name:'머릿속 설계', desc:'첫걸음 전에 3초 넘게 길을 그려 보고, 되돌리기 없이 1.5초 넘게 멈추지 않고 정리해요'},
   {id:'twin1', name:'쌍둥이 기록', desc:'바로 전에 정리한 다른 방과 똑같은 초로 방을 정리해요'},
+  {id:'bookend1', name:'수미상관', desc:'첫걸음과 마지막 걸음이 같은 방향인 길로 방을 정리해요'},
+  {id:'bookend10', name:'처음과 끝이 같은 사람', desc:'수미상관으로 서로 다른 방 10개를 정리해요'},
   {id:'twin10', name:'초침 복사기', desc:'쌍둥이 기록을 누적 10번 남겨요'},
   {id:'accel1', name:'점점 빠르게', desc:'방을 셋으로 나눈 걸음 박자가 갈수록 빨라져, 마지막 3분의 1을 처음보다 훨씬 빠르게 정리해요'},
   {id:'accel15', name:'가속 장인', desc:'점점 빠르게 정리를 누적 15판 해요'},
@@ -1748,6 +1751,10 @@ function addAccel(){ const r = accelRun(); if(!r) return; const n = save.stats.a
   if(n % ACC_N === 0){ save.hints++; unlockedNow.push(`🚀 점점 빠르게! ${tx} · 힌트 +1 (${n}판째)`); } else unlockedNow.push(`🚀 점점 빠르게! ${tx} (${n}판째 · 힌트까지 ${ACC_N - n % ACC_N}판)`); }
 function addPlan(){ const r = planRun(); if(!r) return; const n = save.stats.plans = (save.stats.plans || 0) + 1; grant('plan1'); if(n >= 15) grant('plan15'); const tx = `${(r.first / 10).toFixed(1)}초 생각하고 ${(r.run / 10).toFixed(1)}초 만에 한 번에`;
   if(n % PLAN_N === 0){ save.hints++; unlockedNow.push(`🧠 머릿속 설계! ${tx} · 힌트 +1 (${n}판째)`); } else unlockedNow.push(`🧠 머릿속 설계! ${tx} (${n}판째 · 힌트까지 ${PLAN_N - n % PLAN_N}판)`); }
+const BOOK_MIN = 10, BOOK_N = 3, BOOK_AR = {'0,-1':'↑', '0,1':'↓', '-1,0':'←', '1,0':'→'}; // 수미상관: 10걸음 넘는 길의 첫걸음과 마지막 걸음이 같은 방향이면 방마다 처음 한 번, 3방마다 힌트 +1
+function bookendDir(p){ if(!p) p = path; if(p.length < BOOK_MIN + 1) return null; const st = (i) => { const [a, b] = parse(p[i - 1]), [x, y] = parse(p[i]); return (x - a) + ',' + (y - b); }; const f = st(1), l = st(p.length - 1); return f === l && BOOK_AR[f] ? BOOK_AR[f] : null; }
+function addBookend(id){ const d = bookendDir(); if(!d) return; save.bookRooms = save.bookRooms || {}; if(save.bookRooms[id]) return; save.bookRooms[id] = 1; const n = save.stats.bookRooms = Object.keys(save.bookRooms).length; grant('bookend1'); if(n >= 10) grant('bookend10');
+  if(n % BOOK_N === 0){ save.hints++; unlockedNow.push(`📚 수미상관! 첫걸음도 끝걸음도 ${d} · 힌트 +1 (${n}번째 방)`); } else unlockedNow.push(`📚 수미상관! 첫걸음도 끝걸음도 ${d} (${n}번째 방 · 힌트까지 ${BOOK_N - n % BOOK_N}방)`); }
 const QUAD_MIN = 16, QUAD_GAP = 3, QUAD_N = 3; // 사방 고르게: 16걸음 넘는 길에서 위·아래·왼쪽·오른쪽 걸음 수의 차이가 3 이하이면 방마다 처음 한 번, 3방마다 힌트 +1
 function quadDirs(p){ if(!p) p = path; if(p.length < QUAD_MIN) return null; const c = {'1,0':0, '-1,0':0, '0,1':0, '0,-1':0}; for(let i = 1; i < p.length; i++){ const [a, b] = parse(p[i - 1]), [x, y] = parse(p[i]), k = (x - a) + ',' + (y - b); if(k in c) c[k]++; } const v = [c['0,-1'], c['0,1'], c['-1,0'], c['1,0']]; return Math.max(...v) - Math.min(...v) <= QUAD_GAP ? v : null; }
 function addQuad(id){ const v = quadDirs(); if(!v) return; save.quadRooms = save.quadRooms || {}; if(save.quadRooms[id]) return; save.quadRooms[id] = 1; const n = save.stats.quadRooms = Object.keys(save.quadRooms).length; grant('quad1'); if(n >= 10) grant('quad10'); const t = `↑${v[0]} ↓${v[1]} ←${v[2]} →${v[3]}`;
@@ -2079,5 +2086,5 @@ $('mkGallery').onclick = () => { audio(); sfx('ui'); openGallery(); };
 { const q = new URLSearchParams(location.search).get('room'), d = q && mkDecode(q); if(d){ const Lv = mkLevel(d), sol = window.OSGen ? OSGen.solve(Lv, [Lv.start], 300000) : null; if(sol){ Lv.solution = [Lv.start].concat(sol); setTimeout(() => startLevel(0, 0, false, {L:Lv, guest:true, code:q}), 300); } } }
 if(window.GameRank) GameRank.init('one-stroke').then(r => { if(!r) return; showOnly('scrRank'); if(r.error) toastTip(r.error); });
 requestAnimationFrame(loop);
-window.__os = {setStart(v){ startT = v; }, accelRun, halfSplit, quadDirs, get bfly(){ return bfly; }, startRev, startDark, startWeekly, weeklyLevel, canReverse, get maker(){ return makerState; }, openMaker, openGallery, catRooms, playCode, mkDecode, sfx, stepSound, get state(){ return state; }, canEnter, tryMove, headCell, get done(){ return stepsDone() >= totalNeeded(); }, get L(){ return L; }, get stamps(){ return stamps; }, get ghost(){ return ghost; }, stampState, get path(){ return path; }, get save(){ return save; }, start:(w, l, d) => startLevel(w, l, d), solve:() => { const sol = L.solution; for(let i = path.length; i < sol.length; i++){ if(L.cells.get(sol[i - 1]).portal !== undefined && L.cells.get(sol[i - 1]).pair === sol[i] && path[path.length - 1] === sol[i]) continue; tryMove(sol[i]); } }, gen:generate, getLevel, hint, completeFrom};
+window.__os = {setStart(v){ startT = v; }, accelRun, halfSplit, quadDirs, bookendDir, get bfly(){ return bfly; }, startRev, startDark, startWeekly, weeklyLevel, canReverse, get maker(){ return makerState; }, openMaker, openGallery, catRooms, playCode, mkDecode, sfx, stepSound, get state(){ return state; }, canEnter, tryMove, headCell, get done(){ return stepsDone() >= totalNeeded(); }, get L(){ return L; }, get stamps(){ return stamps; }, get ghost(){ return ghost; }, stampState, get path(){ return path; }, get save(){ return save; }, start:(w, l, d) => startLevel(w, l, d), solve:() => { const sol = L.solution; for(let i = path.length; i < sol.length; i++){ if(L.cells.get(sol[i - 1]).portal !== undefined && L.cells.get(sol[i - 1]).pair === sol[i] && path[path.length - 1] === sol[i]) continue; tryMove(sol[i]); } }, gen:generate, getLevel, hint, completeFrom};
 })();

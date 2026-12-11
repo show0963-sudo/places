@@ -134,6 +134,7 @@ const CHARMS = {
   lamp:   {name:'집게 작업등', desc:'둘레 2칸 안에 다른 적이 없는 외톨이 적에게 30% 더 세게 들어가요. 무리에서 떨어진 적을 하나씩 비춰 잡는 장인의 부적', col:'#E0A800'},
   radio: {name:'현장 라디오', desc:'층에 들어선 뒤 처음 30턴 동안 신나는 라디오가 흘러 모든 공격이 35% 더 세게 들어가요. 층마다 서둘러 치고 나가는 부적', col:'#E8590C'},
   holster: {name:'공구 홀스터', desc:'회전 망치나 돌진을 쓰고 나면 다음 공격 두 번이 40% 더 세게 들어가요. 기술을 쓰고 곧바로 몰아치는 장인의 부적', col:'#5F3DC4'},
+  ledger: {name:'외상 장부', desc:'나를 때린 적은 장부에 이름이 적혀요. 장부에 적힌 적에게는 45% 더 세게 들어가요. 받은 만큼 꼭 갚아 주는 장인의 부적', col:'#C92A2A'},
   goggles: {name:'보안경', desc:'적에게 맞은 뒤 내 다음 한 방이 40% 더 세게 들어가요. 튄 파편에 한 번 맞고 나면 눈을 부릅뜨는 앙갚음의 부적', col:'#0CA678'},
   pliers: {name:'롱노즈 펜치', desc:'체력이 절반 아래로 남은 적에게 30% 더 세게 들어가요. 반쯤 풀린 나사를 끝까지 비틀어 빼는 장인의 부적', col:'#2E86C1'},
   crow:   {name:'쇠지렛대', desc:'보스에게 40%, 방어 3 이상인 단단한 적에게 20% 더 세게 들어가요. 큰 상대를 비틀어 여는 장인의 부적', col:'#C0392B'},
@@ -161,6 +162,7 @@ const LAMP_K = 1.3, LAMP_R = 2; // 집게 작업등: 체비셰프 2칸 안에 �
 function lampLone(f){ return !foes.some(o => o !== f && !o.dead && Math.max(Math.abs(o.x - f.x), Math.abs(o.y - f.y)) <= LAMP_R); }
 const HOLS_N = 2, HOLS_K = 1.4; // 공구 홀스터: 회전 망치·돌진을 쓴 뒤 다음 공격 2번 ×1.4
 const RADIO_T = 30, RADIO_K = 1.35; // 현장 라디오: 층 들어선 뒤 30턴 안 모든 공격 ×1.35
+const LEDGER_K = 1.45; // 외상 장부: 나를 때린 적(f.ledger)에게 ×1.45
 const GOG_K = 1.4; // 보안경: 적에게 맞은 뒤 다음 한 방 ×1.4
 const PLIERS_K = 1.3, PLIERS_HP = .5; // 롱노즈 펜치: 체력이 절반 이하인 적 ×1.3(보스 포함)
 const CROW_BOSS = 1.4, CROW_HARD = 1.2, CROW_DEF = 3; // 쇠지렛대: 보스 ×1.4, 방어 3 이상 ×1.2
@@ -285,6 +287,8 @@ const ACH = [
   {id:'radioKill20', name:'신청곡 완료', desc:'현장 라디오가 켜진 채 적을 누적 20마리 쓰러뜨려요'},
   {id:'holster40', name:'뽑자마자 한 방', desc:'공구 홀스터가 켜진 채 누적 40번 때려요'},
   {id:'holsterKill20', name:'연장 바꿔 들기', desc:'공구 홀스터 한 방으로 적을 누적 20마리 쓰러뜨려요'},
+  {id:'ledger40', name:'외상값 받으러 왔어요', desc:'외상 장부에 적힌 적을 누적 40번 때려요'},
+  {id:'ledgerKill20', name:'장부 정리', desc:'외상 장부에 적힌 적을 누적 20마리 쓰러뜨려요'},
   {id:'goggles30', name:'부릅뜬 눈', desc:'보안경으로 맞은 뒤 되받아치기를 누적 30번 해요'},
   {id:'gogglesKill15', name:'파편 값은 치렀어', desc:'보안경 되받아치기 한 방으로 적을 누적 15마리 쓰러뜨려요'},
   {id:'pliers40', name:'끝까지 비틀기', desc:'롱노즈 펜치로 체력이 절반 아래인 적을 누적 40번 때려요'},
@@ -711,6 +715,7 @@ function attack(f, mult = 1, pierce = false){
   let radioGo = false; if(charmIs('radio') && (run.floorTurns || 0) < RADIO_T){ radioGo = true; dmg = Math.round(dmg * RADIO_K); save.stats.radioHits = (save.stats.radioHits || 0) + 1; if(save.stats.radioHits >= 40) grant('radio40'); if(!attack.extra) texts.push({x:f.x + .5, y:f.y - .45, v:'📻 ' + (RADIO_T - (run.floorTurns || 0)), t:.6, c:CHARMS.radio.col}); }
   if(f.marked && !f.dead){ dmg = Math.round(dmg * MARK_K); f.markHit = 1; save.stats.markHits = (save.stats.markHits || 0) + 1; }
   let holsGo = false; if(charmIs('holster') && run.holsN > 0 && !attack.extra){ run.holsN--; holsGo = true; dmg = Math.round(dmg * HOLS_K); save.stats.holsterHits = (save.stats.holsterHits || 0) + 1; if(save.stats.holsterHits >= 40) grant('holster40'); texts.push({x:f.x + .5, y:f.y - .45, v:'🧰 홀스터!' + (run.holsN ? ' ' + run.holsN : ''), t:.6, c:CHARMS.holster.col}); }
+  let ledgerGo = false; if(charmIs('ledger') && f.ledger && !attack.extra){ ledgerGo = true; dmg = Math.round(dmg * LEDGER_K); save.stats.ledgerHits = (save.stats.ledgerHits || 0) + 1; if(save.stats.ledgerHits >= 40) grant('ledger40'); texts.push({x:f.x + .5, y:f.y - .8, v:'외상값!', t:.7, c:CHARMS.ledger.col}); }
   let gogGo = false; if(run.gogArm && charmIs('goggles') && !attack.extra){ run.gogArm = false; gogGo = true; dmg = Math.round(dmg * GOG_K); save.stats.gogHits = (save.stats.gogHits || 0) + 1; if(save.stats.gogHits >= 30) grant('goggles30'); texts.push({x:f.x + .5, y:f.y - .45, v:'🥽 되받아!', t:.6, c:CHARMS.goggles.col}); }
   let pliersGo = false; if(charmIs('pliers') && f.hp <= f.max * PLIERS_HP){ pliersGo = true; dmg = Math.round(dmg * PLIERS_K); save.stats.pliersHits = (save.stats.pliersHits || 0) + 1; if(save.stats.pliersHits >= 40) grant('pliers40'); if(!attack.extra) texts.push({x:f.x + .5, y:f.y - .45, v:'비틀기!', t:.6, c:CHARMS.pliers.col}); }
   let crowGo = false; if(charmIs('crow') && (f.boss || f.def >= CROW_DEF)){ crowGo = true; dmg = Math.round(dmg * (f.boss ? CROW_BOSS : CROW_HARD)); save.stats.crowHits = (save.stats.crowHits || 0) + 1; if(f.boss) save.stats.crowBoss = (save.stats.crowBoss || 0) + 1; if(save.stats.crowHits >= 40) grant('crow40'); if(!attack.extra && !run.crowTold){ run.crowTold = true; texts.push({x:f.x + .5, y:f.y - .7, v:'🔧 지렛대!', t:.7, c:CHARMS.crow.col}); } }
@@ -727,6 +732,7 @@ function attack(f, mult = 1, pierce = false){
   if(crowGo && f.hp <= 0 && f.boss) grant('crowBoss');
   if(radioGo && f.hp <= 0){ save.stats.radioKills = (save.stats.radioKills || 0) + 1; if(save.stats.radioKills >= 20) grant('radioKill20'); }
   if(holsGo && f.hp <= 0){ save.stats.holsterKills = (save.stats.holsterKills || 0) + 1; if(save.stats.holsterKills >= 20) grant('holsterKill20'); }
+  if(ledgerGo && f.hp <= 0){ save.stats.ledgerKills = (save.stats.ledgerKills || 0) + 1; if(save.stats.ledgerKills >= 20) grant('ledgerKill20'); }
   if(gogGo && f.hp <= 0){ save.stats.gogKills = (save.stats.gogKills || 0) + 1; if(save.stats.gogKills >= 15) grant('gogglesKill15'); }
   if(pliersGo && f.hp <= 0){ save.stats.pliersKills = (save.stats.pliersKills || 0) + 1; if(save.stats.pliersKills >= 20) grant('pliersKill20'); }
   if(lampGo && f.hp <= 0){ save.stats.lampKills = (save.stats.lampKills || 0) + 1; if(save.stats.lampKills >= 20) grant('lampKill20'); }
@@ -1686,7 +1692,7 @@ function shoot(f){
   fx.push({shot:true, x:f.x + .5, y:f.y + .5, tx:run.x + .5, ty:run.y + .5, t:.25, max:.25, c:f.col});
   hurt(Math.max(1, Math.round(f.atk * .8) + ri(0, 1) - def()), f.name);
 }
-function foeHit(f){ f.lunge = .12; f.ldir = [Math.sign(run.x - f.x), Math.sign(run.y - f.y)]; const hk = f.honed ? HONE_K : 1; if(f.honed){ f.honed = 0; save.stats.honeHits = (save.stats.honeHits || 0) + 1; texts.push({x:run.x + .5, y:run.y - .8, v:'날 선 일격!', t:.8, c:'#6C7A89'}); } hurt(Math.max(1, Math.round((f.atk + ri(0, 2)) * (f.rage > 0 ? RING_RAGE_K : 1) * hk) - def()), f.name);
+function foeHit(f){ if(charmIs('ledger') && !f.ledger){ f.ledger = 1; save.stats.ledgerTags = (save.stats.ledgerTags || 0) + 1; texts.push({x:f.x + .5, y:f.y - .55, v:'장부에 적음 ✎', t:.8, c:CHARMS.ledger.col}); } f.lunge = .12; f.ldir = [Math.sign(run.x - f.x), Math.sign(run.y - f.y)]; const hk = f.honed ? HONE_K : 1; if(f.honed){ f.honed = 0; save.stats.honeHits = (save.stats.honeHits || 0) + 1; texts.push({x:run.x + .5, y:run.y - .8, v:'날 선 일격!', t:.8, c:'#6C7A89'}); } hurt(Math.max(1, Math.round((f.atk + ri(0, 2)) * (f.rage > 0 ? RING_RAGE_K : 1) * hk) - def()), f.name);
   if(charmIs('thorn') && state === 'play' && !f.dead){ const d = 3 + Math.floor(run.floor / 2); f.hp -= d; f.flash = .15; texts.push({x:f.x + (f.boss ? 1 : .5), y:f.y - .2, v:'따끔 ' + d, t:.8, c:CHARMS.thorn.col}); fx.push({ring:true, x:f.x + .5, y:f.y + .5, t:.25, max:.25, c:CHARMS.thorn.col});
     if(f.hp <= 0){ killFoe(f); save.stats.thornKills = (save.stats.thornKills || 0) + 1; if(save.stats.thornKills >= 10) grant('thorn10'); } } }
 const GUARD_T = 20, CLOCK_T = 4;
@@ -2076,6 +2082,7 @@ function drawHero(x, y, s, face, t){
 // 현상수배 딱지: 머리 위 빨간 표적 + 남은 턴
 const BOUNTY_T = 40;
 function drawFoe(f, x, y, s, t){
+  if(f.ledger && !f.dead && charmIs('ledger')){ ctx.save(); ctx.fillStyle = '#FFF5F5'; ctx.strokeStyle = '#C92A2A'; ctx.lineWidth = Math.max(1.5, s * .04); const bx = x + s * .2, by = y - s * .42, bw = s * .26, bh = s * .2; ctx.fillRect(bx, by, bw, bh); ctx.strokeRect(bx, by, bw, bh); ctx.beginPath(); ctx.moveTo(bx + bw * .2, by + bh * .4); ctx.lineTo(bx + bw * .8, by + bh * .4); ctx.moveTo(bx + bw * .2, by + bh * .7); ctx.lineTo(bx + bw * .65, by + bh * .7); ctx.stroke(); ctx.restore(); }
   if(f.honed && !f.dead){ ctx.save(); ctx.fillStyle = '#FFD23F'; for(let i = 0; i < 3; i++){ const a = t * 4 + i * TAU / 3; ctx.globalAlpha = .6 + .3 * Math.sin(t * 9 + i); ctx.beginPath(); ctx.arc(x + Math.cos(a) * s * .42, y - s * .1 + Math.sin(a) * s * .18, Math.max(1.5, s * .035), 0, TAU); ctx.fill(); } ctx.restore(); }
   if(f.marked && !f.dead){ ctx.save(); ctx.fillStyle = `rgba(169,227,75,${.32 + .1 * Math.sin(t * 5)})`; ctx.beginPath(); ctx.ellipse(x, y + s * .3, s * .42, s * .12, -.08, 0, TAU); ctx.fill(); ctx.strokeStyle = 'rgba(116,184,22,.9)'; ctx.lineWidth = Math.max(2, s * .06); ctx.lineCap = 'round'; ctx.beginPath(); ctx.moveTo(x - s * .32, y - s * .48); ctx.lineTo(x + s * .32, y - s * .52); ctx.stroke(); ctx.restore(); }
   if(f.kind === 'brace' && !f.dead){ ctx.save(); ctx.strokeStyle = f.zap > 0 ? 'rgba(232,160,60,.9)' : 'rgba(181,129,60,.55)'; ctx.lineWidth = Math.max(1.5, s * .04); ctx.setLineDash([s * .1, s * .08]); for(const o of foes){ if(o === f || o.dead || Math.max(Math.abs(o.x - f.x), Math.abs(o.y - f.y)) > BRACE_R) continue; ctx.beginPath(); ctx.moveTo(x, y); ctx.lineTo(x + (o.x - f.x) * s, y + (o.y - f.y) * s); ctx.stroke(); } ctx.setLineDash([]); ctx.restore(); }
