@@ -1941,7 +1941,7 @@ window.planPreviewHtml=planPreviewHtml;
 function dayDetail(d){
   const L=S.logs.filter(l => l.date===d), ty=dayTypeFor(d);
   openSheet(`<h2>${fmtDay(d)}</h2>${L.length?L.map(l => `<div class="li dd-li"><div class="grow"><b>${esc(l.name)}</b><small>${l.dur}분 · ${l.type==='sport'?esc(l.sub||''):`운동량 ${num(l.vol)}kg`} · ${num(l.kcal)}kcal</small><small>${l.items.map(it => esc(EXK[it.k]?EXK[it.k].n:it.k)).join(', ')}</small>${l.mood||l.note?`<small>${l.mood?moodOf(l.mood)[1]+' '+moodOf(l.mood)[2]:''}${l.mood&&l.note?' · ':''}${l.note?'“'+esc(l.note)+'”':''}</small>`:''}${ddSetsHtml(l)}${rpOk(l)?`<div class="row rp-row"><button class="btn sm primary" data-rpgo="${l.id}">${ico('play')}이대로 다시 하기</button><button class="btn sm ghost" data-rpsave="${l.id}">${ico('plus')}루틴으로 저장</button></div>`:''}</div><div class="dd-btns">${lgEditable(l)?`<button class="btn sm ghost" data-lged="${l.id}">✏️ 고치기</button>`:''}<button class="btn sm danger" data-del="${l.id}">지우기</button></div></div>`).join(''):(ty&&d>=today()?planPreviewHtml(d):`<p class="sub">${ty?`${esc(D.DAYS[ty].n)} 운동을 할 날이에요.`:'운동 기록이 없어요.'}</p>`)}
-    <div class="foot"><button class="btn ghost" id="dx">닫기</button></div>`, s => { $('#dx',s).onclick=closeSheet;
+    <div class="foot">${d<=today()?`<button class="btn" id="ddAdd" data-tip="앱 없이 한 운동을 동작·세트로 적어요">${ico('plus')}이 날 운동 적기</button>`:''}<button class="btn ghost" id="dx">닫기</button></div>`, s => { $('#dx',s).onclick=closeSheet; $('#ddAdd',s) && ($('#ddAdd',s).onclick=() => { closeSheet(); lgAddPast(d); });
     $$('[data-rpgo]',s).forEach(b => b.onclick = () => rpGo(b.dataset.rpgo));
     $$('[data-rpsave]',s).forEach(b => b.onclick = () => rpSave(b.dataset.rpsave, b));
     $$('[data-lged]',s).forEach(b => b.onclick = () => lgEdit(b.dataset.lged));
@@ -1949,12 +1949,13 @@ function dayDetail(d){
 }
 /* ---------- 지난 기록 고치기: 기록 시트에서 ✏️ → 이름·시간(분)·동작별 세트 무게/횟수 고치기·세트 빼기·더하기 → 운동량·열량 다시 계산(sessionStats). 종목·몸 풀기 등 세트 없는 기록은 제외, gym.lgEditN */
 function lgEditable(l){ return l && l.type!=='sport' && (l.items||[]).some(it => EXK[it.k] && (it.sets||[]).length); }
-function lgEdit(id){ const l=S.logs.find(x => x.id===id); if(!lgEditable(l)) return; const W=JSON.parse(JSON.stringify(l)), unit=e => e.u==='sec'?'초':e.u==='min'?'분':'회';
+function lgEdit(id, W0, isNew){ const l=isNew ? W0 : S.logs.find(x => x.id===id); if(!l || (!isNew && !W0 && !lgEditable(l))) return; const W=W0 || JSON.parse(JSON.stringify(l)), unit=e => e.u==='sec'?'초':e.u==='min'?'분':'회';
   const body=() => W.items.map((it,i) => { const e=EXK[it.k]; if(!e) return ''; return `<div class="lge-it"><div class="spread"><b>${esc(e.n)}</b><button class="btn sm ghost" data-lgadd="${i}">${ico('plus')}세트</button></div>
     ${(it.sets||[]).map((x,j) => `<div class="lge-s"><span class="lge-n">${j+1}</span>${e.w?`<input type="number" inputmode="decimal" step="0.5" min="0" value="${x.kg??''}" data-lgkg="${i}:${j}" aria-label="${esc(e.n)} ${j+1}세트 무게"><em>kg ×</em>`:''}<input type="number" inputmode="numeric" min="0" value="${x.reps??''}" data-lgr="${i}:${j}" aria-label="${esc(e.n)} ${j+1}세트 ${unit(e)}"><em>${unit(e)}</em><button class="lge-x" data-lgx="${i}:${j}" aria-label="${j+1}세트 빼기">✕</button></div>`).join('')||'<p class="small muted" style="margin:4px 0">세트가 없어요. 이 동작은 저장할 때 빠져요.</p>'}</div>`; }).join('');
-  openSheet(`<h2>기록 고치기</h2><p class="sub">${fmtDay(l.date)} · 잘못 적힌 무게나 횟수를 바로잡아요. 운동량과 열량은 저장할 때 다시 계산해요.</p>
+  openSheet(`<h2>${isNew?'운동 적기':'기록 고치기'}</h2><p class="sub">${fmtDay(l.date)} · ${isNew?'앱 없이 한 운동을 동작·세트로 적어 두면 기록·연속·리그에 함께 들어가요.':'잘못 적힌 무게나 횟수를 바로잡아요.'} 운동량과 열량은 저장할 때 다시 계산해요.</p>
     <div class="lge-top"><label>이름<input type="text" id="lgName" maxlength="30" value="${esc(W.name||'')}"></label><label>운동 시간<span><input type="number" id="lgDur" min="1" max="600" value="${W.dur||1}"> 분</span></label></div>
-    <div id="lgBody">${body()}</div>
+    <div id="lgBody">${body()}</div>${W.items.filter(it => EXK[it.k]).length?'':'<p class="small muted" style="margin:6px 0">아래 단추로 한 동작을 더해 보세요.</p>'}
+    <button class="btn sm" id="lgMove" style="margin-top:8px">${ico('plus')}동작 더하기</button>
     <div class="foot"><button class="btn ghost" id="lgCancel">그만두기</button><button class="btn primary" id="lgSave">저장</button></div>`, sh => {
     const sync=() => { $$('[data-lgkg]',sh).forEach(inp => { const [i,j]=inp.dataset.lgkg.split(':').map(Number); W.items[i].sets[j].kg=Math.max(0, +inp.value||0); }); $$('[data-lgr]',sh).forEach(inp => { const [i,j]=inp.dataset.lgr.split(':').map(Number); W.items[i].sets[j].reps=Math.max(0, Math.round(+inp.value||0)); }); };
     sh.addEventListener('click', ev => { const a=ev.target.closest('[data-lgadd]'), x=ev.target.closest('[data-lgx]'); if(!a&&!x) return; sync();
@@ -1962,13 +1963,19 @@ function lgEdit(id){ const l=S.logs.find(x => x.id===id); if(!lgEditable(l)) ret
       if(x){ const [i,j]=x.dataset.lgx.split(':').map(Number); W.items[i].sets.splice(j,1); }
       $('#lgBody',sh).innerHTML=body(); });
     $('#lgCancel',sh).onclick=() => { closeSheet(); dayDetail(l.date); };
+    $('#lgMove',sh).onclick=() => { sync(); W.name=$('#lgName',sh).value; W.dur=Math.max(1, Math.round(+$('#lgDur',sh).value||W.dur||1));
+      pickMoveSheet(k => { const e=EXK[k]; if(!e) return lgEdit(id, W, isNew); const kg=e.w ? (+suggestKg(e)||0) : 0; W.items.push({k, sets:[0,1,2].map(() => ({kg, reps:e.u==='sec'?30:e.u==='min'?10:10}))}); lgEdit(id, W, isNew); }); };
     $('#lgSave',sh).onclick=() => { sync(); const its=W.items.filter(it => EXK[it.k] && (it.sets||[]).some(x => (+x.reps||0)>0)).map(it => Object.assign(it,{sets:it.sets.filter(x => (+x.reps||0)>0)}));
       if(!its.length) return toast('세트가 하나는 있어야 해요. 기록을 없애려면 지우기를 눌러요');
       const dur=Math.max(1, Math.min(600, Math.round(+$('#lgDur',sh).value||l.dur||1))), st=sessionStats({items:its.map(it => ({k:it.k, sets:it.sets.map(x => Object.assign({},x,{done:true}))})), start:0, end:dur*60000});
+      if(isNew){ const [h,m]=(settings.time||'19:00').split(':').map(Number), st0=parseYmd(W.date); st0.setHours(h||19, m||0, 0, 0);
+        const N={id:uid(), date:W.date, start:+st0, end:+st0+dur*60000, name:($('#lgName',sh).value.trim()||'직접 적은 운동').slice(0,30), type:'custom', dur, vol:st.vol, kcal:st.kcal, items:its, manual:1};
+        S.logs.push(N); S.logs.sort((a,b) => a.date<b.date?-1:a.date>b.date?1:(a.start||0)-(b.start||0)); saveLogs(); LS.set('lgAddN', (+LS.get('lgAddN',0)||0)+1); closeSheet(); render(); try{ syncLink(); }catch(e){} toast('운동을 적었어요'); return dayDetail(N.date); }
       const L=S.logs.find(x => x.id===id); if(!L) return closeSheet();
       L.name=($('#lgName',sh).value.trim()||L.name).slice(0,30); L.dur=dur; L.items=its.concat(W.items.filter(it => !EXK[it.k])); L.vol=st.vol; const n0=(l.items||[]).reduce((a,it) => a+(it.sets||[]).length,0), n1=its.reduce((a,it) => a+it.sets.length,0); L.kcal=Math.max(st.kcal, Math.round((+l.kcal||0)*n1/Math.max(1,n0))); L.edited=Date.now();
       saveLogs(); LS.set('lgEditN', (+LS.get('lgEditN',0)||0)+1); closeSheet(); render(); try{ syncLink(); }catch(e){} toast('기록을 고쳤어요'); dayDetail(L.date); }; }); }
-window.__lge={editable:lgEditable, edit:lgEdit};
+function lgAddPast(d){ lgEdit(null, {date:d, name:'직접 적은 운동', dur:+settings.minutes||45, items:[]}, true); }
+window.__lge={editable:lgEditable, edit:lgEdit, add:lgAddPast};
 function planEvents(){ // 앞으로 운동 일정(요일 반복) → 누크 링크·.ics
   if(!settings.days.length) return [];
   const BY=['SU','MO','TU','WE','TH','FR','SA'], t=today(); let d=t; for(let i=0;i<7 && !settings.days.includes(parseYmd(d).getDay());i++) d=addDays(d,1);
