@@ -845,6 +845,14 @@ const B = {
     for(const sx of [-1, 1]) f.add(mesh(new THREE.SphereGeometry(0.12, 6, 4), lf, sx * 0.2, -0.38, -0.05, 0, 0, sx * 0.8, [1.6, 0.6, 0.2]));
     g.userData.efx = t => { f.rotation.z = -0.35 + Math.sin(t * 0.8) * 0.08; };
     return { bone: 'head', obj: g }; },
+  // 포도 송이: 오른쪽 허리에 매단 보랏빛 포도 한 송이(알 14개 원뿔꼴)+잎 한 장+꼭지, 알 위 반짝이는 이슬 방울
+  grapebunch: (k) => { const g = new THREE.Group(); const gm = M(0x6a3a8a, { roughness: 0.3 }); const gm2 = M(0x8a4aa8, { roughness: 0.3 }); const lf = M(0x5a9a3a); const dw = M(0xf0f8ff, { emissive: 0xc8e8ff, emissiveIntensity: 0.8, transparent: true, opacity: 0.85 });
+    const p = new THREE.Group(); p.position.set(0.6, -0.05, 0.2); g.add(p); p.add(mesh(new THREE.CylinderGeometry(0.012, 0.012, 0.16, 4), M(0x6a4a2a), 0, 0.08, 0));
+    let n = 0; for(let row = 0; row < 5; row++){ const cnt = Math.max(1, 4 - row); for(let i = 0; i < cnt; i++){ const a = i / cnt * Math.PI * 2 + row; const r = cnt > 1 ? 0.07 - row * 0.008 : 0; p.add(mesh(new THREE.SphereGeometry(0.045, 8, 6), n++ % 2 ? gm : gm2, Math.cos(a) * r, -row * 0.06, Math.sin(a) * r)); } }
+    const leaf = mesh(new THREE.CircleGeometry(0.11, 5), lf, 0.06, 0.1, 0.02); leaf.rotation.set(-0.4, 0.6, 0.3); leaf.material.side = THREE.DoubleSide; p.add(leaf);
+    const drops = []; for(let i = 0; i < 3; i++){ const d = mesh(new THREE.SphereGeometry(0.016, 6, 4), dw, Math.cos(i * 2.1) * 0.07, -0.02 - i * 0.07, Math.sin(i * 2.1) * 0.07 + 0.03); p.add(d); drops.push(d); }
+    g.userData.efx = t => { drops.forEach((d, i) => d.scale.setScalar(0.8 + 0.4 * Math.max(0, Math.sin(t * 3 + i * 2)))); p.rotation.z = Math.sin(t * 1.5) * 0.08; };
+    return { bone: 'hips', obj: g }; },
   // 모기향 접시: 왼쪽 허리에 매단 양철 접시 위 초록 모기향(빙글 말린 띠·빨간 불씨), 가는 연기가 모락모락
   coilplate: (k) => { const g = new THREE.Group(); const tin = M(0xb8bcc4, { metalness: 0.5, roughness: 0.4 }); const cg = M(0x3a7a3a); const em = M(0xff5a2a, { emissive: 0xff3a1a, emissiveIntensity: 1.2 }); const sm = M(0xe8e8f0, { transparent: true, opacity: 0.5 });
     const p = new THREE.Group(); p.position.set(-0.62, 0.0, 0.22); p.rotation.set(0.25, 0, 0.25); g.add(p);
