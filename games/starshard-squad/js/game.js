@@ -1344,6 +1344,7 @@ function damageEnemy(e, amt, o = {}){
     if(bl('march') && !o.dot && p.marchN > 0){ dmg *= 1 + p.marchN * (MARCH_K + 0.015 * (bl('march') - 1)); o.marchHit = true; if(p.marchN >= MARCH_MAX) o.marchFull = true; if(p.marchN > 5){ statAdd('marchHits'); if((save.stats.marchHits || 0) >= 200) unlock('march200'); } }
     if(bl('dusk') && !o.dot){ const db = duskBonus(); if(db > 0){ dmg *= 1 + db; o.duskHit = true; if(db >= duskCap() - 1e-9){ o.duskFull = true; if(G.run.duskShown !== G.run.roomT0){ G.run.duskShown = G.run.roomT0; floaters.add(P.x, 3.6, P.z, '🌇 뒷심 가득!', 'crit'); } } if(db >= 0.2){ statAdd('duskHits'); if((save.stats.duskHits || 0) >= 200) unlock('dusk200'); } } }
     if(bl('duel') && !o.dot && e.face != null && Math.abs(angDiff(Math.atan2(p.x - e.x, p.z - e.z), e.face)) < DUEL_A){ dmg *= 1 + DUEL_K + 0.12 * (bl('duel') - 1); o.duelHit = true; statAdd('duelHits'); if((save.stats.duelHits || 0) >= 200) unlock('duel200'); }
+    if(bl('lore') && !o.dot && loreUp(e)){ dmg *= 1 + LORE_K + 0.15 * (bl('lore') - 1); o.loreHit = true; statAdd('loreHits'); if((save.stats.loreHits || 0) >= 200) unlock('lore200'); }
     if(bl('center') && !o.dot && centerUp(e)){ dmg *= 1 + CENTER_K + 0.15 * (bl('center') - 1); o.centerHit = true; statAdd('centerHits'); if((save.stats.centerHits || 0) >= 200) unlock('center200'); }
     if(bl('wallpin') && !o.dot && wallUp(e)){ dmg *= 1 + WALL_K + 0.15 * (bl('wallpin') - 1); o.wallHit = true; statAdd('wallpinHits'); if((save.stats.wallpinHits || 0) >= 200) unlock('wallpin200'); }
     if(bl('stray') && !o.dot && !e.boss && strayUp(e)){ dmg *= 1 + STRAY_K + 0.15 * (bl('stray') - 1); o.strayHit = true; statAdd('strayHits'); if((save.stats.strayHits || 0) >= 200) unlock('stray200'); }
@@ -1411,6 +1412,8 @@ function damageEnemy(e, amt, o = {}){
   if(e.hp <= 0 && o.pulseHit){ statAdd('pulseKills'); if((save.stats.pulseKills || 0) >= 40) unlock('pulseKill'); }
   if(e.hp <= 0 && o.duelHit){ statAdd('duelKills'); if((save.stats.duelKills || 0) >= 60) unlock('duelKill'); }
   if(e.hp <= 0 && o.centerHit){ statAdd('centerKills'); if((save.stats.centerKills || 0) >= 60) unlock('centerKill'); }
+  if(e.hp <= 0 && o.loreHit){ statAdd('loreKills'); if((save.stats.loreKills || 0) >= 60) unlock('loreKill'); }
+  if(e.hp <= 0 && !e.boss && e.type){ if(bl('lore') && P.loreType !== e.type) floaters.add(e.x, 3.6, e.z, '📖 ' + (e.def.name || '') + ' 익힘', 'info'); P.loreType = e.type; }
   if(e.hp <= 0 && o.wallHit){ statAdd('wallpinKills'); if((save.stats.wallpinKills || 0) >= 60) unlock('wallpinKill'); }
   if(e.hp <= 0 && o.strayHit){ statAdd('strayKills'); if((save.stats.strayKills || 0) >= 60) unlock('strayKill'); }
   if(e.hp <= 0 && o.glintHit){ statAdd('glintKills'); if((save.stats.glintKills || 0) >= 60) unlock('glintKill'); }
@@ -1450,6 +1453,8 @@ const DUEL_A = Math.PI / 3, DUEL_K = 0.25; // 정면 승부: 나를 똑바로 �
 const STRAY_R = 4, STRAY_K = 0.3; // 무리 잃은 놈: 둘레 4 안에 다른 적이 없는(다른 적은 어딘가 살아 있는) 적에게 피해 +30%(겹치면 +45%)
 const WALL_D = 3.5, WALL_K = 0.3; // 벽몰이: 섬 가장자리(벽에서 3.5 안)에 있는 적에게 피해 +30%(겹치면 +45%), 보스 포함
 const CENTER_R = 5, CENTER_K = 0.3; // 한복판: 섬 가운데에서 5 안에 있는 적에게 피해 +30%(겹치면 +45%), 보스 포함 — 벽몰이의 반대
+const LORE_K = 0.3; // 익힌 솜씨: 마지막으로 쓰러뜨린 적(보스 빼고)과 같은 종류에게 피해 +30%(겹치면 +45%)
+function loreUp(e){ return !!P.loreType && e.type === P.loreType; }
 function centerUp(e){ return !!arena && Math.hypot(e.x, e.z) < CENTER_R; }
 function wallUp(e){ return !!arena && Math.hypot(e.x, e.z) > arena.R - WALL_D; }
 function strayUp(e){ let other = false; for(const o of enemies){ if(o === e || o.dead || o.state === 'spawn') continue; other = true; if(Math.hypot(o.x - e.x, o.z - e.z) < STRAY_R + (o.r || 0)) return false; } return other; }
