@@ -1301,6 +1301,44 @@ document.addEventListener('click', ev => { const b=ev.target.closest('[data-mmqm
       if(first&&MMQ.ok>0) wkgPoints(3); toast(`${MMQ.ok}/8 맞혔어요${MMQ.ok===8?' 🎉':''}${first&&MMQ.ok>0?' · 누크 포인트 +3':''}`); MMQ.q=null; } else MMQ.q=MMQ.qs[MMQ.i]; }
   mmqRedraw(); });
 window.__mmq={get:() => MMQ, P:MMQ_P, start:mmqStart, html:mmqCardHtml};
+/* ---------- 원판 계산 퀴즈: 바벨 그림의 총무게 맞히기(sum)와 목표 무게의 한쪽 원판 고르기(build) 8문제. 원판 색은 대회 규격(25 빨강·20 파랑·15 노랑·10 초록·5 흰색·2.5 검정·1.25 은색). gym.plq {best{lv},hist,days,wrong{t}} ---------- */
+const PLQ_P=[[25,'#E5484D',96],[20,'#1E7AE6',90],[15,'#F5C518',82],[10,'#2FB35A',72],[5,'#F2F2F7',58],[2.5,'#2B2B2E',48],[1.25,'#A7A9AE',40]];
+const plqN=v => String(Math.round(v*100)/100);
+const PLQ_LV={easy:{bar:[20],pl:[20,10,5],max:3},mid:{bar:[20],pl:[25,20,15,10,5,2.5],max:4},hard:{bar:[20,15],pl:[25,20,15,10,5,2.5,1.25],max:5}};
+let PLQ=null;
+function plqSide(lv){ const L=PLQ_LV[lv], n=1+Math.floor(Math.random()*L.max), out=[]; for(let i=0;i<n;i++) out.push(L.pl[Math.floor(Math.random()*L.pl.length)]); return out.sort((a,b) => b-a); }
+function plqTot(bar,side){ return bar+2*side.reduce((a,b) => a+b,0); }
+function plqKey(side){ return side.slice().sort((a,b) => b-a).join('+'); }
+function plqMake(lv){ const L=PLQ_LV[lv], w=(LS.get('plq',{}).wrong)||{}, pb=.5+((w.build||0)-(w.sum||0))*.05, t=Math.random()<Math.min(.8,Math.max(.2,pb))?'build':'sum', bar=L.bar[Math.floor(Math.random()*L.bar.length)];
+  if(t==='sum'){ const side=plqSide(lv), tot=plqTot(bar,side), st=Math.min(...L.pl)*2, o=new Set([tot]); [st,-st,2*st,-2*st,(side[0]||5),-(side[0]||5),bar===20?-5:5].forEach(d => { if(o.size<4&&tot+d>bar) o.add(Math.round((tot+d)*100)/100); }); for(let k=1;o.size<4;k++) o.add(tot+k*5); return {t,bar,side,ans:tot,opts:[...o].sort(() => Math.random()-.5),pick:null}; }
+  for(let g=0;g<50;g++){ const side=plqSide(lv), tot=plqTot(bar,side), sum=side.reduce((a,b) => a+b,0), good=plqKey(side), o=new Map([[good,side]]);
+    for(let k=0;k<40&&o.size<4;k++){ const x=plqSide(lv), s2=x.reduce((a,b) => a+b,0); if(Math.abs(s2-sum)<.01||Math.abs(s2-sum)>sum*.6+5) continue; const kk=plqKey(x); if(!o.has(kk)) o.set(kk,x); }
+    if(o.size<4){ const half=[sum*2-sum]; [[...side,PLQ_LV[lv].pl.slice(-1)[0]],side.slice(1).length?side.slice(1):[side[0]/2>=1.25?side[0]/2:2.5]].forEach(x => { const kk=plqKey(x); if(o.size<4&&!o.has(kk)&&Math.abs(x.reduce((a,b) => a+b,0)-sum)>.01) o.set(kk,x); }); }
+    if(o.size<4) continue; return {t,bar,side,ans:good,tot,opts:[...o.values()].sort(() => Math.random()-.5),pick:null}; }
+  return plqMake(lv); }
+function plqSvg(bar,side){ const H=110, cy=H/2, plates=[]; let x=70; side.forEach(w => { const p=PLQ_P.find(q => q[0]===w), th=w>=10?14:w>=5?10:8; plates.push(`<rect x="${x}" y="${cy-p[2]/2}" width="${th}" height="${p[2]}" rx="2" fill="${p[1]}" stroke="rgba(0,0,0,.45)"/>`); x+=th+1; });
+  const mir=plates.join(''); return `<svg class="plq-svg" viewBox="0 0 320 ${H}" role="img" aria-label="바벨"><rect x="8" y="${cy-3}" width="304" height="6" rx="3" fill="#8E8E93"/><rect x="60" y="${cy-7}" width="8" height="14" rx="2" fill="#8E8E93"/><rect x="252" y="${cy-7}" width="8" height="14" rx="2" fill="#8E8E93"/>${mir}<g transform="translate(320,0) scale(-1,1)">${mir}</g><text x="160" y="${cy+26}" text-anchor="middle" font-size="12" fill="currentColor" opacity=".7">바 ${bar}kg</text></svg>`; }
+function plqChips(side){ return side.map(w => { const p=PLQ_P.find(q => q[0]===w); return `<i class="plq-ch" style="background:${p[1]};color:${w===5||w===15||w===1.25?'#111':'#fff'}">${plqN(w)}</i>`; }).join(''); }
+function plqInner(){ const st=Object.assign({best:{},hist:[],days:{},wrong:{}},LS.get('plq',{}));
+  if(!PLQ){ const lvN={easy:'쉬움',mid:'보통',hard:'어려움'}, h=st.hist[0]; return `<p class="small muted" style="margin:4px 0 8px">바벨에 낀 원판을 보고 총무게를 맞히거나, 목표 무게를 만들 한쪽 원판을 골라요. 헬스장에서 계산이 빨라져요.</p>
+    <div class="row" style="gap:6px;flex-wrap:wrap">${Object.keys(PLQ_LV).map(k => `<button class="btn sm${k==='mid'?' primary':''}" data-plq="go:${k}">${lvN[k]}${st.best[k]!=null?` · 최고 ${st.best[k]}/8`:''}</button>`).join('')}</div>${h?`<p class="small muted" style="margin:8px 0 0">지난번 ${lvN[h.lv]||''} ${h.ok}/8</p>`:''}`; }
+  if(PLQ.i>=PLQ.qs.length) return `<div class="plq-end"><b>${PLQ.ok}/8</b><span>${PLQ.ok===8?'완벽해요! 🏆':PLQ.ok>=6?'계산이 빨라졌어요':'원판 색부터 익혀 봐요: 빨강 25 · 파랑 20 · 노랑 15 · 초록 10'}</span></div><div class="row" style="gap:6px;justify-content:center;margin-top:8px"><button class="btn sm primary" data-plq="go:${PLQ.lv}">다시</button><button class="btn sm ghost" data-plq="close">닫기</button></div>`;
+  const q=PLQ.qs[PLQ.i], done=q.pick!=null;
+  const body=q.t==='sum'?`<p class="plq-q">이 바벨은 모두 몇 kg일까요?</p>${plqSvg(q.bar,q.side)}<div class="plq-ans">${q.opts.map((o,i) => `<button class="${done?(o===q.ans?'ok':i===q.pick?'no':''):''}" data-plqa="${i}" ${done?'disabled':''}>${plqN(o)}kg</button>`).join('')}</div>`
+    :`<p class="plq-q"><b>${plqN(q.tot)}kg</b>을 만들려면 바(${q.bar}kg) 한쪽에?</p><div class="plq-ans col">${q.opts.map((o,i) => `<button class="${done?(plqKey(o)===q.ans?'ok':i===q.pick?'no':''):''}" data-plqa="${i}" ${done?'disabled':''}>${plqChips(o)}</button>`).join('')}</div>`;
+  const why=done?`<p class="small plq-why">${q.t==='sum'?`${q.bar} + 한쪽 (${q.side.map(plqN).join('+')}) × 2 = <b>${plqN(q.ans)}kg</b>`:`(${plqN(q.tot)} − ${q.bar}) ÷ 2 = 한쪽 <b>${plqN((q.tot-q.bar)/2)}kg</b> → ${q.side.map(plqN).join(' + ')}`}</p><div class="row" style="justify-content:center"><button class="btn sm primary" data-plq="next">${PLQ.i+1>=PLQ.qs.length?'결과 보기':'다음'}</button></div>`:'';
+  return `<div class="spread small"><span>${PLQ.i+1} / ${PLQ.qs.length}</span><b>${PLQ.ok}개</b></div>${body}${why}`; }
+function plqCardHtml(){ return `<div class="card plq-card"><div class="spread"><h2>🏋️ 원판 계산 퀴즈 ${tip('원판 색은 대회 규격을 따랐어요(25kg 빨강, 20kg 파랑, 15kg 노랑, 10kg 초록, 5kg 흰색, 2.5kg 검정, 1.25kg 은색). 헬스장마다 색이 다를 수 있어요. 바는 보통 20kg, 어려움에서는 15kg 바도 나와요. 고정 클립 무게는 빼고 계산해요.')}</h2></div><div id="plqBox">${plqInner()}</div></div>`; }
+function plqRedraw(){ const b=document.getElementById('plqBox'); if(b) b.innerHTML=plqInner(); }
+document.addEventListener('click', ev => { const b=ev.target.closest('[data-plq]'), a=ev.target.closest('[data-plqa]'); if(!b&&!a) return;
+  if(a&&PLQ){ const q=PLQ.qs[PLQ.i]; if(q.pick!=null) return; q.pick=+a.dataset.plqa; const ok=q.t==='sum'?q.opts[q.pick]===q.ans:plqKey(q.opts[q.pick])===q.ans; if(ok) PLQ.ok++; else PLQ.wrong[q.t]=(PLQ.wrong[q.t]||0)+1; try{ navigator.vibrate&&navigator.vibrate(ok?15:[30,40,30]); }catch(e){} return plqRedraw(); }
+  const v=b.dataset.plq;
+  if(v.indexOf('go:')===0){ const lv=v.slice(3); if(!PLQ_LV[lv]) return; PLQ={lv,i:0,ok:0,wrong:{},qs:Array.from({length:8},() => plqMake(lv))}; return plqRedraw(); }
+  if(v==='close'){ PLQ=null; return plqRedraw(); }
+  if(v==='next'&&PLQ){ PLQ.i++; if(PLQ.i>=PLQ.qs.length){ const st=Object.assign({best:{},hist:[],days:{},wrong:{}},LS.get('plq',{})), t=today(), first=!st.days[t]; st.best[PLQ.lv]=Math.max(st.best[PLQ.lv]||0,PLQ.ok); st.hist=[{d:t,lv:PLQ.lv,ok:PLQ.ok}].concat(st.hist).slice(0,30); st.days[t]=1;
+      Object.keys(PLQ.wrong).forEach(k => st.wrong[k]=(st.wrong[k]||0)+PLQ.wrong[k]); ['sum','build'].forEach(k => { if(st.wrong[k]) st.wrong[k]=Math.max(0,st.wrong[k]-(PLQ.wrong[k]?0:1)); }); const ks=Object.keys(st.days).sort(); if(ks.length>120) ks.slice(0,ks.length-120).forEach(x => delete st.days[x]); LS.set('plq',st);
+      if(first&&PLQ.ok>=5){ try{ wkgPoints(3); }catch(e){} toast(`${PLQ.ok}/8 · 누크 포인트 +3`); } } return plqRedraw(); } });
+window.__plq={plqMake,plqTot,plqKey,plqCardHtml,get:() => PLQ};
 function pqCardHtml(){ return `<div class="card pq-card"><div class="spread"><b>어느 부위 운동일까?</b><span class="small muted">${PQ_N}문제</span></div><div id="pqBox">${pqInner()}</div></div>`; }
 function pqDraw(){ const b=document.getElementById('pqBox'); if(b) b.innerHTML=pqInner(); }
 function pqFinish(){ const st=LS.get('pq',{}), sc=PQ.qs.filter(q => q.ans===EXK[q.k].g).length, td=today();
@@ -1549,7 +1587,7 @@ function renderMoves(){
   const xf=exFirsts(), anyLog=Object.keys(xf).length>0;
   const list=D.EX.filter(e => (S.moveG==='all'||e.g===S.moveG) && (!S.moveMine||e.t<=settings.tier) && (!q||e.n.includes(q)) && (!S.moveNew||!xf[e.k]) && (!S.moveFav||prefOf(e.k)>0));
   v.innerHTML = `<div class="hello"><h1>동작 안내</h1><p>동작 ${D.EX.length}개를 기구 단계별로 모았어요. 누르면 3D 시범과 순서, 주의할 점, 내 최고 기록이 보여요.</p></div>
-  ${exploreCardHtml(xf)}${backCardHtml()}${pqCardHtml()}${mmqCardHtml()}${nextTierHtml(xf)}${gbyCardHtml()}${diyCardHtml()}${vidCardHtml()}${gtmCardHtml()}
+  ${exploreCardHtml(xf)}${backCardHtml()}${pqCardHtml()}${mmqCardHtml()}${plqCardHtml()}${nextTierHtml(xf)}${gbyCardHtml()}${diyCardHtml()}${vidCardHtml()}${gtmCardHtml()}
   <div class="card"><div class="toolbar"><input type="search" id="mq" placeholder="동작 이름 찾기" value="${esc(S.moveQ)}"><label class="chip ${S.moveMine?'on':''}" id="mine" data-tip="지금 운동방 기구(${esc(tierName())})로 할 수 있는 동작만 보여요."><span>내 기구로 되는 것만</span></label>${anyLog?`<label class="chip ${S.moveNew?'on':''}" id="mnew" data-tip="아직 한 번도 기록하지 않은 동작만 보여요."><span>안 해 본 것만</span></label>`:''}${Object.values(LS.get('pref',{})).some(x => x>0)?`<label class="chip ${S.moveFav?'on':''}" id="mfav" data-tip="자주 넣기로 고른 동작만 보여요."><span>⭐ 자주 넣기</span></label>`:''}</div>
     <div class="chips" style="margin-top:10px">${[['all','전체'],...Object.entries(D.GROUPS)].map(([k,n]) => `<button class="chip ${S.moveG===k?'on':''}" data-g="${k}">${n}</button>`).join('')}</div>
     <div class="moves">${list.map(e => { const b=bestE1(e.k); return `<button class="mv" data-move="${e.k}"><span class="mi">${ico(e.g==='cardio'?'flame':e.g==='mobility'?'moves':'dumbbell')}</span><span class="grow"><b>${esc(e.n)}</b><small>${D.GROUPS[e.g]} · ${D.TIERS[e.t].short}${b?` · 최고 ${Math.round(b)}kg`:''}</small></span>${prefOf(e.k)>0?'<span class="tag pf">⭐</span>':prefOf(e.k)<0?'<span class="tag">계획에서 뺌</span>':''}${anyLog&&!xf[e.k]&&e.t<=settings.tier?'<span class="tag new">처음</span>':''}${DEMO.has(e.k)?'<span class="tag acc">3D 시범</span>':''}${e.t>settings.tier?'<span class="tag">기구 필요</span>':''}</button>`; }).join('') || '<div class="empty"><b>맞는 동작이 없어요</b></div>'}</div></div>`;
