@@ -1803,7 +1803,7 @@ function gcFrog(sc = 1){ const f = new THREE.Group(); const body = new THREE.Mes
   f.scale.setScalar(sc); return f; }
 function burrowObj(){ const o = new THREE.Group(); const mound = new THREE.Mesh(new THREE.SphereGeometry(0.62, 12, 8, 0, Math.PI * 2, 0, Math.PI / 2), gcM(0x7a5a3a)); mound.scale.y = 0.5; o.add(mound);
   const hole = new THREE.Mesh(new THREE.CircleGeometry(0.24, 14), new THREE.MeshBasicMaterial({ color: 0x1a120a })); hole.position.set(0, 0.2, 0.42); hole.rotation.x = -0.5; o.add(hole);
-  const frog = gcFrog(1.1); frog.position.set(0, 0.24, 0.42); o.add(frog);
+  const frog = gcFrog(1.7); frog.position.set(0, 0.24, 0.48); o.add(frog);
   for(let i = 0; i < 5; i++){ const a = i / 5 * Math.PI * 2 + 0.6; const lf = new THREE.Mesh(new THREE.SphereGeometry(0.09, 5, 3), gcM(0x6ab83a)); lf.scale.set(0.5, 0.25, 1.4); lf.position.set(Math.cos(a) * 0.55, 0.2, Math.sin(a) * 0.5 - 0.05); lf.rotation.y = -a; o.add(lf); }
   const ring = new THREE.Mesh(new THREE.RingGeometry(S * 0.62, S * 0.76, 6), new THREE.MeshBasicMaterial({ color: 0x7ad83a, transparent: true, opacity: 0.85, depthWrite: false, side: THREE.DoubleSide, toneMapped: false })); ring.rotation.x = -Math.PI / 2; ring.rotation.z = Math.PI / 6; ring.position.y = 0.04; o.add(ring);
   o.scale.setScalar(1.4); o.userData = { frog, ring, pulse: 0 }; return o; }
@@ -1818,7 +1818,7 @@ export function setBurrowAim(list){ if(!gcAimG.parent) E.scene.add(gcAimG); gcAi
     const r = new THREE.Mesh(new THREE.RingGeometry(S * 0.62, S * 0.82, 6), gcArM); r.rotation.x = -Math.PI / 2; r.rotation.z = Math.PI / 6; r.position.set(p.x, p.y + 0.06, p.z); gcAimG.add(r);
     for(const h of a.splash){ const q = flyPos(h.q, h.r); const r2 = new THREE.Mesh(new THREE.RingGeometry(S * 0.5, S * 0.6, 6), gcArM); r2.rotation.x = -Math.PI / 2; r2.rotation.z = Math.PI / 6; r2.position.set(q.x, q.y + 0.06, q.z); gcAimG.add(r2); } } }
 function updateBurrows(t){ for(const f of gcObjs){ const u = f.o.userData; if(f.pop !== undefined){ f.pop = Math.min(1, f.pop + 1 / 25); f.o.scale.setScalar(1.4 * (0.2 + 0.8 * f.pop)); if(f.pop >= 1) f.pop = undefined; } u.pulse = Math.max(0, u.pulse - 0.02);
-    const pk = Math.max(0, Math.sin(t * 1.3 + f.q * 1.7)); u.frog.position.y = 0.16 + pk * 0.12 + u.pulse * 0.3; u.frog.visible = u.pulse < 0.6; u.ring.material.opacity = 0.6 + 0.15 * Math.sin(t * 2 + f.q) + u.pulse * 0.25; }
+    const pk = Math.max(0, Math.sin(t * 1.3 + f.q * 1.7)); u.frog.position.y = 0.2 + pk * 0.16 + u.pulse * 0.3; u.frog.rotation.z = Math.sin(t * 3 + f.r) * 0.08 * pk; u.frog.visible = u.pulse < 0.6; u.ring.material.opacity = 0.6 + 0.15 * Math.sin(t * 2 + f.q) + u.pulse * 0.25; }
   for(const h of gcHops){ h.k += 1 / 30; const k = Math.min(1, h.k); const H = 1.6 + h.a.distanceTo(h.b) * 0.3; h.m.position.set(h.a.x + (h.b.x - h.a.x) * k, h.a.y + 0.3 + (h.b.y - h.a.y) * k + Math.sin(k * Math.PI) * H, h.a.z + (h.b.z - h.a.z) * k); h.m.rotation.y = Math.atan2(h.b.x - h.a.x, h.b.z - h.a.z); h.m.rotation.x = (k - 0.5) * 1.2;
     if(h.k >= 1.4){ gcG.remove(h.m); h.dead = true; } } gcHops = gcHops.filter(h => !h.dead); }
 function gcBack(g, minX, maxX, minZ, rand){ const o = new THREE.Group(); o.position.set((minX + maxX) / 2, -0.75, minZ - 3); g.add(o);
