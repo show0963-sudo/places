@@ -941,6 +941,22 @@ body.inst-drum .kw-card{display:none}
 .vdm-scr{padding:0 16px 6px}.vdm-scr[hidden]{display:none}.vdm-scr input{width:100%}
 .vdm-sb{display:flex;gap:8px;justify-content:center;flex-wrap:wrap;margin-top:6px}
 .vdm-foot{display:flex;justify-content:center;gap:8px;padding:10px 14px calc(14px + env(safe-area-inset-bottom))}
+#wpsPrint{display:none}
+@media print{
+ html.wps-on body>*:not(#wpsPrint){display:none!important}
+ html.wps-on,html.wps-on body{background:#fff!important;background-image:none!important;color:#000!important}
+ html.wps-on body::before,html.wps-on body::after,html.wps-on::before,html.wps-on::after{display:none!important}
+ html.wps-on #wpsPrint{display:block;background:#fff;color:#000;font-family:Pretendard,"Malgun Gothic",sans-serif;font-size:11px}
+ #wpsPrint .wp-h{display:flex;justify-content:space-between;align-items:baseline;border-bottom:2px solid #000;padding-bottom:4px;margin-bottom:8px}#wpsPrint .wp-h b{font-size:18px}#wpsPrint .wp-h span{font-size:10px;color:#444}
+ #wpsPrint table{width:100%;border-collapse:collapse;margin-bottom:10px}#wpsPrint th,#wpsPrint td{border:1px solid #888;padding:5px;text-align:center;vertical-align:middle}#wpsPrint th{background:#eee;font-size:10px}
+ #wpsPrint td.l{text-align:left;width:30%}#wpsPrint td.l small{color:#555;font-size:9px;display:block}
+ #wpsPrint .bx{display:inline-block;width:14px;height:14px;border:1.5px solid #000;border-radius:3px}#wpsPrint .off{background:#eee}
+ #wpsPrint .mn{height:22px}#wpsPrint .no{color:#bbb}
+ @page{margin:12mm}
+ #wpsPrint h3{font-size:12px;margin:10px 0 4px}#wpsPrint ul{margin:0;padding-left:0;list-style:none}#wpsPrint li{padding:3px 0;border-bottom:1px dotted #aaa}
+ #wpsPrint .ln{border-bottom:1px solid #999;height:20px}
+ #wpsPrint .cols{display:flex;gap:14px}#wpsPrint .cols>div{flex:1}
+}
 .im-bar{display:flex;height:12px;border-radius:6px;overflow:hidden;background:rgba(120,120,128,.15);margin-top:10px}.im-bar i{display:block;height:100%}.im-bar .ct{background:#34C759}.im-bar .sc{background:#0A84FF}.im-bar .out{background:#FF9500}
 .iv-ans button.ok{background:rgba(52,199,89,.22)!important}.iv-ans button.no{background:rgba(255,59,48,.2)!important}
 .rhy-play{margin:4px 0 10px;padding:14px;border:1px solid var(--line);border-radius:16px;background:var(--bg)}
@@ -2422,6 +2438,7 @@ body.inst-drum .kw-card{display:none}
     <div class="ptp" id="ptpRow"></div>
     <div class="list" id="planList" style="margin-top:10px"></div>
     <div class="row" style="margin-top:10px"><span class="hint">캘린더에 넣기</span><input type="time" id="icsTime" value="19:00" style="width:110px" aria-label="연습 시작 시각"><button id="icsBtn">.ics 받기</button><span class="hint">폰·PC 캘린더 앱에서 열면 매주 반복 일정으로 들어가요</span></div>
+    <div class="row" style="margin-top:8px;gap:8px;flex-wrap:wrap;align-items:center"><button id="wpsBtn">🖨️ 이번 주 연습표 인쇄·PDF</button><label class="hint"><input type="checkbox" id="wpsNext"> 다음 주로</label><span class="hint">보면대에 붙여 두고 한 칸씩 체크해요</span></div>
   </div>
   <div class="card" style="margin-top:12px">
     <h2>레퍼토리</h2>
@@ -8885,6 +8902,25 @@ async function vdmRun(){if(VDM)return;const g=vdmGet();if(!navigator.mediaDevice
   if(d||k){const g=vdmGet();if(d)g.d=+d.dataset.vdmd;if(k)g.cam=k.dataset.vdmc;LS.set('vdm',g);return vdmShow()}
   if(e.target.closest('#vdmGo'))vdmRun()});vdmShow()})();
 window.__vdm={get:vdmGet,run:vdmRun,stop:vdmStop,st:()=>VDM};
+/* ---------- 이번 주 연습표 인쇄: 주간 계획(요일별 칸)·하루 목표 분·레슨 숙제·요즘 연습 곡을 A4 한 장으로. 보면대에 붙여 두고 체크. vp.wps {n} ---------- */
+function wpsHtml(next){const pad=n=>String(n).padStart(2,'0'),now=new Date(),mon=new Date(now);mon.setHours(12,0,0,0);mon.setDate(mon.getDate()-((mon.getDay()+6)%7)+(next?7:0));
+  const days=[...Array(7)].map((_,i)=>{const d=new Date(mon);d.setDate(mon.getDate()+i);return d}),WD='일월화수목금토',goal=+settings.goalMin||30;
+  const items=plans.length?plans.map(p=>({t:p.text,days:p.days||[],min:+p.min||10})):[{t:`연습 ${goal}분`,days:[0,1,2,3,4,5,6],min:goal}];
+  const rows=items.map(x=>`<tr><td class="l">${esc(x.t)}<small>${x.min}분</small></td>${days.map(d=>`<td>${x.days.includes(d.getDay())?'<span class="bx"></span>':'<span class="no">–</span>'}</td>`).join('')}</tr>`).join('');
+  let hw=[];try{hw=hwSt().items.filter(h=>!h.done).slice(0,6)}catch(_){}
+  const seen=new Set(),pcs=[];for(let i=takes.length-1;i>=0&&pcs.length<5;i--){const t=takes[i];if(!t.pname||/^연습:/.test(t.pname)||seen.has(t.pname))continue;seen.add(t.pname);pcs.push(t)}
+  const f=d=>`${d.getMonth()+1}/${d.getDate()}`;
+  return`<div class="wp-h"><b>이번 주 연습표 · ${f(days[0])} ~ ${f(days[6])}</b><span>블레스 누크 연습실 · ${esc(curInst().name)} · 하루 목표 ${goal}분</span></div>
+    <table><thead><tr><th>할 것</th>${days.map(d=>`<th>${WD[d.getDay()]}<br>${f(d)}</th>`).join('')}</tr></thead><tbody>${rows}
+    <tr><td class="l">연습한 시간</td>${days.map(()=>'<td class="mn">___분</td>').join('')}</tr><tr><td class="l">컨디션 (◎ ○ △)</td>${days.map(()=>'<td></td>').join('')}</tr></tbody></table>
+    <div class="cols"><div><h3>레슨 숙제</h3><ul>${hw.length?hw.map(h=>`<li><span class="bx"></span> ${esc(h.t||h.pname||'숙제')}${h.pname&&h.t?` · ${esc(h.pname)}`:''}${h.sm!=null&&h.em!=null?` (${h.sm+1}~${h.em+1}마디)`:''}${h.bpm?` · ${h.bpm}BPM`:''}</li>`).join(''):'<li>&nbsp;</li><li>&nbsp;</li><li>&nbsp;</li>'}</ul></div>
+      <div><h3>요즘 연습하는 곡</h3><ul>${pcs.length?pcs.map(t=>`<li>${esc(t.pname)} <span style="color:#555">· 최근 ${Math.round(t.score||0)}점${t.bpm?` · ${t.bpm}BPM`:''}</span></li>`).join(''):'<li>&nbsp;</li><li>&nbsp;</li>'}</ul></div></div>
+    <h3>이번 주 메모 · 선생님께 물어볼 것</h3><div class="ln"></div><div class="ln"></div><div class="ln"></div>`}
+function wpsPrint(){let el=document.getElementById('wpsPrint');if(!el){el=document.createElement('div');el.id='wpsPrint';document.body.appendChild(el)}
+  el.innerHTML=wpsHtml(!!($('#wpsNext')||{}).checked);document.documentElement.classList.add('wps-on');const L=LS.get('wps',{});L.n=(+L.n||0)+1;LS.set('wps',L);
+  const done=()=>{document.documentElement.classList.remove('wps-on');window.removeEventListener('afterprint',done)};window.addEventListener('afterprint',done);setTimeout(()=>{try{window.print()}catch(e){done()}},60)}
+(function(){const b=$('#wpsBtn');if(b)b.onclick=wpsPrint})();
+window.__wps={html:wpsHtml,print:wpsPrint};
 function ecLoop(){if(!EC.on)return;EC.raf=requestAnimationFrame(ecLoop);if(EC.ph!=='play')return;const now=performance.now(),dt=Math.min(.1,(now-EC.last)/1000);EC.last=now;
   const n=EC.mel[EC.i],r=readPitch(),nd=$('#ecNeedle');
   if(!(r.f>0&&r.cl>=.85)){nd.style.background='var(--miss,#8e8e93)';EC.hold=Math.max(0,EC.hold-dt*.5);EC.wh=Math.max(0,EC.wh-dt);return}
