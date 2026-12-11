@@ -836,6 +836,17 @@ const B = {
     g.add(mesh(new THREE.TorusGeometry(0.645, 0.045, 6, 24), band, 0, 0.56, -0.02, Math.PI / 2 - 0.1, 0, 0));
     for(const sx of [-1, 1]) g.add(mesh(new THREE.BoxGeometry(0.07, 0.6, 0.03), m, sx * 0.14, 0.2, -0.7, 0.25, 0, sx * 0.25));
     if(k.big) g.scale.setScalar(1.15); return { bone: 'head', obj: g }; },
+  // 해달 이마띠: 쪽빛 띠+이마 가운데 해 반쪽(금색, 햇살)과 달 반쪽(남색, 별 하나)이 붙은 둥근 패, 햇살이 천천히 돎
+  sunmoonband: (k) => { const g = new THREE.Group(); const band = M(0x2a3a6a); band.side = THREE.DoubleSide; const gold = M(0xf8b83a, { emissive: 0x6a4a0a }); const navy = M(0x1a2a5a); const wh = M(0xfff8d0, { emissive: 0x8a8a6a });
+    g.add(mesh(new THREE.TorusGeometry(0.66, 0.07, 6, 24), band, 0, 0.55, -0.02, Math.PI / 2 - 0.14, 0, 0));
+    const badge = new THREE.Group(); badge.position.set(0, 0.64, 0.68); badge.rotation.x = -0.14; g.add(badge);
+    badge.add(mesh(new THREE.CylinderGeometry(0.2, 0.2, 0.05, 16, 1, false, 0, Math.PI), gold, 0, 0, 0, Math.PI / 2, 0, 0));
+    badge.add(mesh(new THREE.CylinderGeometry(0.2, 0.2, 0.05, 16, 1, false, Math.PI, Math.PI), navy, 0, 0, 0, Math.PI / 2, 0, 0));
+    badge.add(mesh(new THREE.SphereGeometry(0.035, 5, 4), wh, -0.1, 0.06, 0.03));
+    const rays = new THREE.Group(); rays.position.set(0, 0, -0.01); badge.add(rays);
+    for(let i = 0; i < 5; i++){ const a = -Math.PI / 2 + (i + 0.5) / 5 * Math.PI; rays.add(mesh(new THREE.ConeGeometry(0.04, 0.12, 4), gold, Math.cos(a) * 0.26, Math.sin(a) * 0.26, 0, 0, 0, a - Math.PI / 2)); }
+    g.userData.efx = t => { rays.rotation.z = Math.sin(t * 0.8) * 0.15; };
+    return { bone: 'head', obj: g }; },
   // 개구리 모자: 머리 위 초록 개구리 눈 둘(흰자+검은 눈동자)+빨간 볼, 가끔 눈을 깜빡
   frogcap: (k) => { const g = new THREE.Group(); const gr = M(0x6ab83a); const wh = M(0xffffff); const bk = M(0x1a1a1a); const pk = M(0xf08a8a);
     const eyes = [];
