@@ -225,7 +225,30 @@ function renderTabs(){
 }
 function go(tab){ if(!TABS.some(t=>t[0]===tab)) tab='today'; S.tab=tab; $$('.view').forEach(v => v.classList.toggle('on', v.id==='v-'+tab)); renderTabs(); render(tab); if(location.hash!=='#'+tab) history.replaceState(null, '', '#'+tab); scrollTo({top:0}); }
 document.addEventListener('click', e => { const g=e.target.closest('[data-go]'); if(g){ e.preventDefault(); go(g.dataset.go); } });
-function render(tab=S.tab){ ({today:renderToday, sport:renderSport, moves:renderMoves, plan:renderPlan, food:renderFood, record:renderRecord, link:renderLink})[tab](); }
+function render(tab=S.tab){ ({today:renderToday, sport:renderSport, moves:renderMoves, plan:renderPlan, food:renderFood, record:renderRecord, link:renderLink})[tab](); try{ ctTidy(tab); }catch(e){ console.warn(e); } }
+/* ---------- 카드 정리: 오늘·일정·식단·기록 탭에서 안 쓰는 카드를 숨기고, 맨 아래에서 다시 보이기(제목 h2 글자로 기억, 첫 카드는 숨길 수 없음) */
+const CT_TABS={today:'오늘', plan:'일정', food:'식단', record:'기록'}; let CT_EDIT='';
+function ctTitle(c){ const h=c.querySelector('h2'); return h?[...h.childNodes].filter(n => n.nodeType===3).map(n => n.textContent).join('').trim():''; }
+function ctCards(v){ const seen=new Set(); return [...v.querySelectorAll(':scope > .card, :scope > .grid2 .card, :scope > div > .card')].filter(c => { if(c.closest('.ct-bar')) return false; const t=ctTitle(c); if(!t||seen.has(t)) return false; seen.add(t); c.dataset.ct=t; return true; }); }
+function ctHidden(tab){ const h=LS.get('hideCards',{}); return Array.isArray(h[tab])?h[tab]:[]; }
+function ctSet(tab,list){ const h=LS.get('hideCards',{}); h[tab]=list.slice(0,60); if(!list.length) delete h[tab]; LS.set('hideCards',h); }
+function ctTidy(tab){ if(!CT_TABS[tab]) return; const v=$('#v-'+tab); if(!v) return; v.querySelector('.ct-bar')?.remove();
+  const cards=ctCards(v); if(cards.length<4) return; const hid=ctHidden(tab), edit=CT_EDIT===tab, first=cards[0];
+  cards.forEach(c => { const t=c.dataset.ct, off=hid.includes(t)&&c!==first; c.classList.toggle('ct-hid', off&&!edit); c.classList.toggle('ct-off', off&&edit); c.classList.toggle('ct-ed', edit); c.querySelector(':scope > .ct-x')?.remove();
+    if(edit && c!==first){ const b=document.createElement('button'); b.className='ct-x'; b.dataset.ctx=t; b.type='button'; b.setAttribute('aria-label',(off?'다시 보이기: ':'숨기기: ')+t); b.textContent=off?'↺ 보이기':'✕ 숨기기'; c.prepend(b); } });
+  v.querySelectorAll('[data-rcgo]').forEach(b => { const c=document.getElementById(b.dataset.rcgo); b.hidden=!!(c&&c.classList.contains('ct-hid')); });
+  const live=hid.filter(t => cards.some(c => c.dataset.ct===t && c!==first));
+  const bar=document.createElement('div'); bar.className='ct-bar';
+  bar.innerHTML=edit?`<b>카드 정리 중</b><small>안 보는 카드는 ✕로 숨기세요. 숨긴 카드는 흐리게 보여요.</small><button class="btn sm" data-ctdone="${tab}">다 했어요</button>`
+    :`<button class="btn sm ghost" data-ctedit="${tab}">🧹 카드 정리</button>${live.length?`<small>숨긴 카드 ${live.length}개</small><div class="ct-chips">${live.map(t => `<button class="chip" data-ctshow="${esc(t)}">↺ ${esc(t)}</button>`).join('')}</div>`:`<small>카드 ${cards.length}개 · 안 보는 카드는 숨길 수 있어요</small>`}`;
+  v.append(bar); }
+document.addEventListener('click', e => { const t=e.target.closest('[data-ctx],[data-ctedit],[data-ctdone],[data-ctshow]'); if(!t) return; const tab=S.tab; if(!CT_TABS[tab]) return; e.preventDefault(); e.stopPropagation();
+  if(t.dataset.ctedit){ CT_EDIT=tab; ctTidy(tab); $('#v-'+tab+' .ct-bar')?.scrollIntoView({block:'nearest'}); scrollTo({top:0,behavior:'smooth'}); return; }
+  if(t.dataset.ctdone){ CT_EDIT=''; ctTidy(tab); const n=ctHidden(tab).length; toast(n?`카드 ${n}개를 숨겼어요. 맨 아래에서 다시 볼 수 있어요`:'모든 카드를 보여 줘요'); return; }
+  const name=t.dataset.ctx||t.dataset.ctshow, hid=ctHidden(tab), i=hid.indexOf(name);
+  if(t.dataset.ctshow!=null){ if(i>=0) hid.splice(i,1); ctSet(tab,hid); ctTidy(tab); const c=[...$('#v-'+tab).querySelectorAll('[data-ct]')].find(x => x.dataset.ct===name); if(c){ c.scrollIntoView({block:'center',behavior:'smooth'}); c.classList.add('rc-flash'); setTimeout(() => c.classList.remove('rc-flash'),1200); } return; }
+  if(i>=0) hid.splice(i,1); else hid.push(name); ctSet(tab,hid); ctTidy(tab); }, true);
+window.__ct={tidy:ctTidy, hidden:ctHidden, set:ctSet, edit:t => { CT_EDIT=t||''; ctTidy(S.tab); }};
 function renderTheme(){ const d=document.documentElement.dataset.theme==='dark'; $('#themeBtn').innerHTML = ico(d?'sun':'moon'); }
 $('#themeBtn').onclick = () => { const d=document.documentElement.dataset.theme==='dark'?'light':'dark'; document.documentElement.dataset.theme=d; try{localStorage.setItem('nook-theme', d)}catch(e){} renderTheme(); render(); };
 addEventListener('nook-theme', () => { renderTheme(); render(); }); // 기기 설정은 따르지 않고 누크 테마(기본 라이트)를 따라요
