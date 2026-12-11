@@ -1045,6 +1045,20 @@ body.inst-drum .kw-card{display:none}
 .fam-ck{opacity:.7}.fam-g.ok .fam-ck{color:#30D158;opacity:1}
 .fam-b{padding:0 12px 10px 44px;font-size:13px;line-height:1.5}.fam-b p{margin:0 0 6px}
 .fam-btns{display:flex;gap:6px;flex-wrap:wrap}
+.chf-keys{display:grid;grid-template-columns:repeat(6,1fr);gap:5px;margin:4px 0 8px}
+.chf-k{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;min-height:46px;padding:4px 2px;border-radius:10px;border:1px solid rgba(127,127,127,.35);background:rgba(255,255,255,.12);color:inherit;font:inherit;font-size:13px;cursor:pointer}
+.chf-k.bk{background:rgba(0,0,0,.35)}
+.chf-k.on{background:rgba(100,181,255,.35);border-color:#64B5FF;font-weight:700}
+.chf-k.bass{background:rgba(255,159,10,.35);border-color:#FF9F0A}
+.chf-k small{font-size:9.5px;opacity:.85}
+.chf-tools{display:flex;gap:6px;flex-wrap:wrap}
+.chf-res{display:flex;flex-direction:column;gap:6px;margin-top:10px}
+.chf-r{display:flex;align-items:baseline;gap:10px;padding:10px 12px;border-radius:14px;background:rgba(100,181,255,.14)}
+.chf-r b{font-size:22px}.chf-r span{font-size:12.5px;opacity:.8}
+.chf-r.alt{background:rgba(127,127,127,.1)}.chf-r.alt b{font-size:17px}
+.chf-notes{display:flex;gap:6px;flex-wrap:wrap;justify-content:center}
+.chf-notes span{display:flex;flex-direction:column;align-items:center;min-width:58px;padding:6px 8px;border-radius:12px;background:rgba(127,127,127,.12)}
+.chf-notes b{font-size:18px}.chf-notes small{font-size:11px;opacity:.75}
 .im-bar{display:flex;height:12px;border-radius:6px;overflow:hidden;background:rgba(120,120,128,.15);margin-top:10px}.im-bar i{display:block;height:100%}.im-bar .ct{background:#34C759}.im-bar .sc{background:#0A84FF}.im-bar .out{background:#FF9500}
 .iv-ans button.ok{background:rgba(52,199,89,.22)!important}.iv-ans button.no{background:rgba(255,59,48,.2)!important}
 .rhy-play{margin:4px 0 10px;padding:14px;border:1px solid var(--line);border-radius:16px;background:var(--bg)}
@@ -2019,6 +2033,11 @@ body.inst-drum .kw-card{display:none}
     <p class="hint" data-help="두 음을 고르면 몇 도인지(장·단·완전·증·감), 반음 수, 센트, 진동수 비율, 자리바꿈 음정을 알려 줘요. '음에서 음정 쌓기'는 한 음과 음정을 고르면 그 음정만큼 위나 아래의 음을 바른 이름(철자)으로 찾아 줘요. 도 수는 글자 수로, 종류는 반음 수로 정해져요. 그래서 C–E는 장3도, C–F♭는 같은 소리여도 감4도예요. 화성학 숙제나 겹음·조옮김을 확인할 때 써요.">두 음 사이 음정 이름, 또는 한 음에서 음정만큼 떨어진 음을 찾아요.</p>
     <div class="ivc-seg" role="tablist"><button data-ivcm="two">두 음 → 음정</button><button data-ivcm="build">음에서 음정 쌓기</button></div>
     <div id="ivcBody"></div>
+  </div>
+  <div class="card chf-card" style="margin-top:12px" id="chfCard"><div class="card-head"><h2>화음 계산기</h2><span class="hint" id="chfSum"></span></div>
+    <p class="hint" data-help="'음 → 화음 이름'은 건반에서 음을 누르면 어떤 화음인지 찾아 줘요. 처음 누른 음을 맨 아래 음(베이스)으로 보고, 베이스가 밑음이 아니면 자리바꿈(예: C/E)으로 적어요. 같은 음 묶음이 두 이름으로 읽히면(예: C6 = Am7/C) 모두 보여 줘요. '화음 → 음'은 밑음과 종류를 고르면 바른 철자로 구성음을 알려 줘요. 반주 코드 악보를 읽거나 겹음·아르페지오를 확인할 때 써요.">건반에서 음을 고르면 화음 이름을, 화음 이름을 고르면 구성음을 알려 줘요.</p>
+    <div class="ivc-seg" role="tablist"><button data-chfm="id">음 → 화음 이름</button><button data-chfm="sp">화음 → 음</button></div>
+    <div id="chfBody"></div>
   </div>
   <div class="card" style="margin-top:12px" id="trpCard"><h2>합주 이조표</h2>
     <p class="hint" data-help="클라리넷·트럼펫·색소폰·호른은 악보에 적힌 음과 실제로 나는 소리(콘서트 음)가 달라요. 내 악보의 조와 음을 적으면 다른 악기 악보에서는 무슨 조·무슨 음으로 적히는지 바로 보여 줘요. 바이올린·피아노·플루트는 C 악기(적힌 대로 소리 남)예요. 옥타브(높이)는 악기마다 다르게 적으니 음 이름만 맞춰 봐요.">관악기와 함께 연주할 때, 같은 소리가 악기마다 어떤 조·음으로 적히는지 알려 줘요.</p>
@@ -5989,7 +6008,7 @@ $('#toneBtn').onclick=()=>{if(TONE.on)return toneEnd(false);toneStart()};
 $('#instSel')&&$('#instSel').addEventListener('change',()=>setTimeout(()=>{if(TONE.on)toneEnd(false);toneShow()},0));toneShow();window.__tone=TONE;
 /* ---------- 조율 탭 갈래 고르기: 카드가 많아 조율·소리 / 귀 훈련 / 악보·이론 / 연주 기술로 걸러 보기(settings.tunerGrp). 숨은 카드로 이동하면 자동으로 '전체' ---------- */
 const TG_N={all:'전체',tune:'조율·소리',ear:'귀 훈련',read:'악보·이론',tech:'연주 기술'};
-const TG_MAP={ivcCard:'read',ccgCard:'tech',swgCard:'ear',mntCard:'tech',insCard:'tune',tsrCard:'read',tqoCard:'read',bpqCard:'tech',rmaCard:'tune',civCard:'ear',enhCard:'read',krlCard:'read',osqCard:'tune',dsqCard:'ear',ncqCard:'ear',blnCard:'read',nmxCard:'read',mctCard:'ear',rgtCard:'tune',xprCard:'tech',orcCard:'read',scsCard:'read',ivsCard:'ear',dbmCard:'tune',nttCard:'ear',symCard:'read',svrCard:'tech',fptCard:'tech',axrCard:'read',vpqCard:'tune',mkmCard:'ear',sngCard:'ear',slwCard:'ear',trpCard:'read',glsCard:'read',toneCard:'tune',etCard:'tune',careCard:'tune',humCard:'tune',szCard:'tune',oscCard:'tune',rngCard:'tune',jiCard:'tune',hbCard:'tune',dsCard:'tune',sclCard:'tune',ladCard:'tech',ewCard:'ear',tsbCard:'tech',earCard:'ear',pmCard:'ear',imCard:'ear',ecCard:'ear',rmCard:'ear',rdCard:'ear',mdCard:'ear',cpCard:'ear',nrCard:'read',nwCard:'read',cspCard:'read',rnqCard:'read',tmCard:'read',czCard:'read',nvCard:'read',rnvCard:'read',svCard:'read',fgCard:'read',tapeCard:'read',fbCard:'read',dynCard:'tech',atkCard:'tech',xcCard:'tech',lgCard:'tech',trlCard:'tech',vibCard:'tech',bowCard:'tech',shCard:'tech',hmCard:'tech'};
+const TG_MAP={chfCard:'read',ivcCard:'read',ccgCard:'tech',swgCard:'ear',mntCard:'tech',insCard:'tune',tsrCard:'read',tqoCard:'read',bpqCard:'tech',rmaCard:'tune',civCard:'ear',enhCard:'read',krlCard:'read',osqCard:'tune',dsqCard:'ear',ncqCard:'ear',blnCard:'read',nmxCard:'read',mctCard:'ear',rgtCard:'tune',xprCard:'tech',orcCard:'read',scsCard:'read',ivsCard:'ear',dbmCard:'tune',nttCard:'ear',symCard:'read',svrCard:'tech',fptCard:'tech',axrCard:'read',vpqCard:'tune',mkmCard:'ear',sngCard:'ear',slwCard:'ear',trpCard:'read',glsCard:'read',toneCard:'tune',etCard:'tune',careCard:'tune',humCard:'tune',szCard:'tune',oscCard:'tune',rngCard:'tune',jiCard:'tune',hbCard:'tune',dsCard:'tune',sclCard:'tune',ladCard:'tech',ewCard:'ear',tsbCard:'tech',earCard:'ear',pmCard:'ear',imCard:'ear',ecCard:'ear',rmCard:'ear',rdCard:'ear',mdCard:'ear',cpCard:'ear',nrCard:'read',nwCard:'read',cspCard:'read',rnqCard:'read',tmCard:'read',czCard:'read',nvCard:'read',rnvCard:'read',svCard:'read',fgCard:'read',tapeCard:'read',fbCard:'read',dynCard:'tech',atkCard:'tech',xcCard:'tech',lgCard:'tech',trlCard:'tech',vibCard:'tech',bowCard:'tech',shCard:'tech',hmCard:'tech'};
 function tgCards(){const sec=$('#tab-tuner');if(!sec)return [];return [...sec.children].filter(c=>c.classList.contains('card')&&!c.classList.contains('tuner')&&c.id!=='skCard').map(c=>{let g=TG_MAP[c.id];if(!g){const h=c.querySelector('h2');g=h&&/롱톤/.test(h.textContent)?'tech':'tune'}c.dataset.tg=g;return c})}
 function tgSet(g){if(!TG_N[g])g='all';settings.tunerGrp=g;saveSettings();tgApply()}
 /* 연습 찾기: 카드 제목·작은 제목(h3)·설명 글에 검색어가 있으면 갈래와 상관없이 보여 줘요. Enter면 처음 맞는 곳으로 */
@@ -9481,6 +9500,36 @@ document.addEventListener('click',e=>{const a=e.target.closest('[data-fama]'),o=
   if(k){const id=k.dataset.famok;v.day=v.day||{};const L=v.day[t]||[];if(L.includes(id)){v.day[t]=L.filter(x=>x!==id);v.done[id]=Math.max(0,(v.done[id]||1)-1);if(!v.done[id])delete v.done[id]}else{v.day[t]=L.concat(id);v.done[id]=(v.done[id]||0)+1;if(v.day[t].length===3)toast('오늘의 음악 놀이 3가지를 다 했어요 🎶')}
     const ks=Object.keys(v.day).sort();while(ks.length>120)delete v.day[ks.shift()];LS.set('fam',v);famShow()}});
 window.__fam={st:famSt,today:famToday,show:famShow,play:famPlay,G:FAM_G};
+/* ---------- 화음 계산기: 12건반 고르기(처음 누른 음=베이스) → CHF_T 틀과 맞는 화음 이름(자리바꿈 /베이스), 밑음+종류 → ivcBuild로 철자 맞는 구성음. vp.chf {m,sel[],fl,r,q} ---------- */
+var CHF_T=[['M','','장3화음',[0,4,7],[['P',1],['M',3],['P',5]]],['m','m','단3화음',[0,3,7],[['P',1],['m',3],['P',5]]],['dim','dim','감3화음',[0,3,6],[['P',1],['m',3],['d',5]]],['aug','aug','증3화음',[0,4,8],[['P',1],['M',3],['A',5]]],
+  ['sus2','sus2','서스2',[0,2,7],[['P',1],['M',2],['P',5]]],['sus4','sus4','서스4',[0,5,7],[['P',1],['P',4],['P',5]]],['7','7','딸림7화음',[0,4,7,10],[['P',1],['M',3],['P',5],['m',7]]],['M7','maj7','장7화음',[0,4,7,11],[['P',1],['M',3],['P',5],['M',7]]],
+  ['m7','m7','단7화음',[0,3,7,10],[['P',1],['m',3],['P',5],['m',7]]],['m7b5','m7♭5','반감7화음',[0,3,6,10],[['P',1],['m',3],['d',5],['m',7]]],['dim7','dim7','감7화음',[0,3,6,9],[['P',1],['m',3],['d',5],['d',7]]],['mM7','mM7','단장7화음',[0,3,7,11],[['P',1],['m',3],['P',5],['M',7]]],
+  ['6','6','장6화음',[0,4,7,9],[['P',1],['M',3],['P',5],['M',6]]],['m6','m6','단6화음',[0,3,7,9],[['P',1],['m',3],['P',5],['M',6]]],['add9','add9','add9',[0,2,4,7],[['P',1],['M',9],['M',3],['P',5]]],['7s5','7♯5','증7화음',[0,4,8,10],[['P',1],['M',3],['A',5],['m',7]]]];
+var CHF_SH=['C','C♯','D','D♯','E','F','F♯','G','G♯','A','A♯','B'],CHF_FL=['C','D♭','D','E♭','E','F','G♭','G','A♭','A','B♭','B'],CHF_BK=[1,3,6,8,10];
+function chfSt(){const v=LS.get('chf',null);return Object.assign({m:'id',sel:[0,4,7],fl:0,r:'0:0:4',q:'M'},v&&typeof v==='object'?v:{})}
+function chfId(sel,fl){const N=fl?CHF_FL:CHF_SH,set=[...new Set(sel.map(x=>((x%12)+12)%12))];if(set.length<2)return [];const bass=set[0],out=[];
+  if(set.length===2){const iv=((set[1]-set[0])+12)%12;return [{name:`${N[set[0]]}–${N[set[1]]}`,kind:(typeof IVN!=='undefined'&&IVN[iv-1])?IVN[iv-1][1]:`${iv}반음`,root:set[0],two:1}]}
+  set.forEach(r=>{const iv=set.map(x=>((x-r)+12)%12).sort((a,b)=>a-b);CHF_T.forEach(t=>{const tt=t[3].slice().sort((a,b)=>a-b);if(tt.length===iv.length&&tt.every((x,i)=>x===iv[i])){const inv=r!==bass;out.push({name:`${N[r]}${t[1]}${inv?'/'+N[bass]:''}`,kind:t[2]+(inv?` · ${t[3].indexOf(((bass-r)+12)%12)}전위(자리바꿈)`:' · 기본 자리'),root:r,inv,q:t[0]})}})});
+  return out.sort((a,b)=>(a.inv?1:0)-(b.inv?1:0))}
+function chfSpell(R,q){const T=CHF_T.find(t=>t[0]===q);if(!T)return null;const out=[];for(const [qq,n] of T[4]){const r=n===1?{p:R}:ivcBuild(R,qq,n,1);if(!r||!r.p)return null;out.push(r.p)}return {notes:out,T}}
+function chfPlayMidi(ms){const a=ensureAudio(),t=a.currentTime+.05;ms.forEach((m,i)=>earTone(midiToFreq(m),t+i*.35,.5,.9));ms.forEach(m=>earTone(midiToFreq(m),t+ms.length*.35+.1,1.3,.7))}
+function chfShow(){const box=$('#chfBody');if(!box)return;const v=chfSt(),sum=$('#chfSum');$$('[data-chfm]').forEach(b=>b.classList.toggle('on',b.dataset.chfm===v.m));const N=v.fl?CHF_FL:CHF_SH;
+  if(v.m==='id'){const R=chfId(v.sel,v.fl);if(sum)sum.textContent=R[0]?R[0].name:'';
+    const keys=Array.from({length:12},(_,i)=>{const k=v.sel.indexOf(i);return `<button class="chf-k${CHF_BK.includes(i)?' bk':''}${k>=0?' on':''}${k===0?' bass':''}" data-chfk="${i}" aria-pressed="${k>=0}"><span>${N[i]}</span>${k===0?'<small>베이스</small>':''}</button>`}).join('');
+    box.innerHTML=`<div class="chf-keys">${keys}</div><div class="chf-tools"><button data-chffl="1">${v.fl?'♭ 표기':'♯ 표기'}</button><button data-chfclr="1">지우기</button>${v.sel.length?`<button class="primary" data-chfplay="id">🔊 들어 보기</button>`:''}</div>
+      ${v.sel.length<2?'<p class="hint" style="margin:8px 0 0">음을 두 개 넘게 눌러 보세요. 처음 누른 음이 베이스예요.</p>':R.length?`<div class="chf-res">${R.map((x,i)=>`<div class="chf-r${i?' alt':''}"><b>${esc(x.name)}</b><span>${esc(x.kind)}</span></div>`).join('')}</div>`:'<p class="hint" style="margin:8px 0 0">알려진 화음 틀과 맞지 않아요. 음을 하나 빼거나 바꿔 보세요.</p>'}`}
+  else{const R=ivcPN(v.r),sp=chfSpell(R,v.q),nm=IVC_L[R.l]+IVC_AC[R.a];if(sum)sum.textContent=sp?`${nm}${sp.T[1]}`:'';
+    box.innerHTML=`<div class="ivc-row">${ivcSel('r',v.r,'밑음').replace('data-ivcn=','data-chfn=')}<select data-chfq>${CHF_T.map(t=>`<option value="${t[0]}" ${t[0]===v.q?'selected':''}>${t[1]||'(장)'} · ${t[2]}</option>`).join('')}</select></div>
+      ${sp?`<div class="ivc-out"><div class="ivc-big"><b>${esc(nm+sp.T[1])}</b><span>${sp.T[2]}</span></div><div class="chf-notes">${sp.notes.map((p,i)=>`<span><b>${IVC_L[p.l]}${IVC_AC[p.a]}</b><small>${['밑음','','',''][i]||''}${i?sp.T[4][i][0]==='P'?'완전':sp.T[4][i][0]==='M'?'장':sp.T[4][i][0]==='m'?'단':sp.T[4][i][0]==='A'?'증':'감':''}${i?sp.T[4][i][1]+'도':''}</small></span>`).join('')}</div><button class="ivc-play" data-chfplay="sp">🔊 들어 보기</button></div>`:'<p class="hint" style="margin:8px 0 0">이 밑음에서는 겹임시표보다 멀어져서 적을 수 없어요.</p>'}`}}
+document.addEventListener('click',e=>{const c=e.target.closest('#chfCard');if(!c)return;const v=chfSt(),m=e.target.closest('[data-chfm]'),k=e.target.closest('[data-chfk]'),p=e.target.closest('[data-chfplay]');
+  if(m){v.m=m.dataset.chfm}else if(k){const i=+k.dataset.chfk,j=v.sel.indexOf(i);if(j>=0)v.sel.splice(j,1);else if(v.sel.length<6)v.sel.push(i)}
+  else if(e.target.closest('[data-chffl]'))v.fl=v.fl?0:1;else if(e.target.closest('[data-chfclr]'))v.sel=[];
+  else if(p){try{if(p.dataset.chfplay==='id'){const b=v.sel[0];chfPlayMidi(v.sel.map(x=>60+((x-b+12)%12)+b))}else{const sp=chfSpell(ivcPN(v.r),v.q);if(sp)chfPlayMidi(sp.notes.map(ivcMidi))}}catch(err){}return}else return;
+  LS.set('chf',v);chfShow()});
+document.addEventListener('change',e=>{const c=e.target.closest&&e.target.closest('#chfCard');if(!c)return;const v=chfSt(),n=e.target.closest('[data-chfn]');
+  if(n)v.r=ivcRead(n);else if(e.target.matches('[data-chfq]'))v.q=e.target.value;else return;LS.set('chf',v);chfShow()});
+try{chfShow()}catch(e){console.warn('chf',e)}
+window.__chf={id:chfId,spell:chfSpell,show:chfShow,st:chfSt};
 function ecLoop(){if(!EC.on)return;EC.raf=requestAnimationFrame(ecLoop);if(EC.ph!=='play')return;const now=performance.now(),dt=Math.min(.1,(now-EC.last)/1000);EC.last=now;
   const n=EC.mel[EC.i],r=readPitch(),nd=$('#ecNeedle');
   if(!(r.f>0&&r.cl>=.85)){nd.style.background='var(--miss,#8e8e93)';EC.hold=Math.max(0,EC.hold-dt*.5);EC.wh=Math.max(0,EC.wh-dt);return}
