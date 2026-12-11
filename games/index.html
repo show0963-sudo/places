@@ -974,6 +974,8 @@ h3{font-size:17px;margin:30px 4px 12px}
       {g:'string-echo', t:'디비지 표지에 1번 닿기', m:st('stringecho.v1', 'dvss'), n:1},
       {g:'starshard', t:'배고픈 해골을 1번 달래기', m:st('starshard.save.v1', 'hungryFed'), n:1},
       {g:'string-echo', t:'살탄도 개구리를 뛰어넘어 1번 버티기', m:st('stringecho.v1', 'frogCross'), n:1},
+      {g:'ink-garden', t:'그늘 얼룩의 그늘에 숨어 1번 피하기', m:st('inkgarden.v2', 'shadeHide'), n:1},
+      {g:'metronome', t:'소나기 음표 1번 완벽으로 맞히기', m:st('metrorun.v1', 'showerNotes'), n:1},
       {g:'metronome', t:'안대 무대 켜고 곡 1번 완주하기', m:st('metrorun.v1', 'patchPasses'), n:1},
       {g:'metronome', t:'흉터 무대 켜고 곡 1번 완주하기', m:st('metrorun.v1', 'scarPasses'), n:1},
       {g:'string-echo', t:'오스티나토 딱정벌레의 음표 셋 다 넘기 1번', m:st('stringecho.v1', 'ostDodge'), n:1},
@@ -1532,6 +1534,8 @@ h3{font-size:17px;margin:30px 4px 12px}
       {g:'string-echo', t:'디비지가 켜진 채 적 10번 맞히기', m:st('stringecho.v1', 'dvsHits'), n:10},
       {g:'starshard', t:'배고픈 해골 8마리 쓰러뜨리기', m:st('starshard.save.v1', 'hungrys'), n:8},
       {g:'string-echo', t:'살탄도 개구리 6마리 쓰러뜨리기', m:st('stringecho.v1', 'frogs'), n:6},
+      {g:'ink-garden', t:'그늘 얼룩 8마리 지우기', m:st('inkgarden.v2', 'shades'), n:8},
+      {g:'metronome', t:'소나기 음표로 3,000점 모으기', m:st('metrorun.v1', 'showerPts'), n:3000},
       {g:'string-echo', t:'오스티나토 딱정벌레 5마리 쓰러뜨리기', m:st('stringecho.v1', 'osts'), n:5},
       {g:'one-stroke', t:'끈기로 방 3개 끝내기', m:st('onestroke.v1', 'grits'), n:3},
       {g:'one-stroke', t:'먼지 다시 쌓인 방 6개 털기', m:st('onestroke.v1', 'dustRooms'), n:6},
@@ -1859,6 +1863,8 @@ h3{font-size:17px;margin:30px 4px 12px}
   (function(){
     const box = document.getElementById('news'); if(!box) return;
     const NEWS = [
+      {id:815, g:'metronome', ic:'🌧️', t:'새 음표: 소나기 음표', d:'파란 구름이 달린 음표예요. 바로 앞 2초 안에 맞힌 음표가 많을수록 점수가 커져 최대 1,500점이에요. 빽빽한 구간을 놓치지 말아요. 업적 2개.'},
+      {id:814, g:'ink-garden', ic:'⛱️', t:'새 적: 그늘 얼룩', d:'정원 2·3에 나와요. "그늘로!" 하면 제 등 뒤에 부채꼴 그늘을 드리워요. 2.4초 안에 얼룩을 빙 돌아 그늘에 들어가면 안전해요. 업적 2개.'},
       {id:813, g:'string-echo', ic:'🐸', t:'새 적: 살탄도 개구리', d:'2번 스테이지부터 나와요. "saltando" 하고 웅크리면 1.8초 뒤 덮쳐요. 그 사이 개구리를 훌쩍 뛰어넘어 반대쪽에 서 있으면 버텨요. 업적 2개.'},
       {id:812, g:'starshard', ic:'🍖', t:'새 적: 배고픈 해골', d:'섬 3·4·5에 나와요. "배고파!" 하고 외치면 내 발밑에 주황 고리가 생겨요. 3초 안에 아무 적이나 하나 쓰러뜨리면 잠잠해지고, 못 하면 맞아요. 업적 2개.'},
       {id:811, g:'string-echo', ic:'🎻', t:'새 장치: 디비지 표지', d:'1·2번 스테이지에 보라 div. 표지가 있어요. 닿으면 10초 동안, 곁에 적이 셋 넘게 몰려 있을 때 그은 G현 활질 피해 +1. 솔로의 반대예요. 업적 2개.'},
