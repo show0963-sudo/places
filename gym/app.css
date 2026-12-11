@@ -1740,3 +1740,17 @@ button.pg-tag.due{display:block;margin-top:4px;border:0;cursor:pointer;backgroun
 .jn-wk span{display:flex;flex-direction:column;justify-content:flex-end;align-items:center;height:100%;gap:2px}
 .jn-wk i{display:block;width:60%;background:var(--accent);border-radius:4px 4px 2px 2px;opacity:.85}
 .jn-wk small{font-size:10px;color:var(--txt-3)}
+
+/* 체질량지수 */
+.bmi-top{display:flex;gap:12px;align-items:center;margin:6px 0 10px}
+.bmi-v{align-self:center;min-width:84px;padding:8px 10px;border-radius:14px;text-align:center;background:rgba(127,127,127,.1)}
+.bmi-v b{display:block;font-size:24px;font-variant-numeric:tabular-nums}.bmi-v small{font-size:12px;font-weight:600}
+.bmi-v.bk0 small{color:#5E9CFF}.bmi-v.bk1 small{color:var(--ok)}.bmi-v.bk2 small{color:var(--warn)}.bmi-v.bk3 small,.bmi-v.bk4 small,.bmi-v.bk5 small{color:var(--danger)}
+.bmi-scale{position:relative;display:flex;height:10px;border-radius:999px;overflow:visible;margin:4px 0 2px}
+.bmi-scale i{display:block;height:100%}.bmi-scale i:first-child{border-radius:999px 0 0 999px}.bmi-scale i:last-of-type{border-radius:0 999px 999px 0}
+.bmi-scale .bk0{background:#8FB8FF}.bmi-scale .bk1{background:#34C759}.bmi-scale .bk2{background:#FFCC00}.bmi-scale .bk3{background:#FF9500}.bmi-scale .bk4{background:#FF6B3D}.bmi-scale .bk5{background:#E0352B}
+.bmi-scale b{position:absolute;top:-4px;width:4px;height:18px;margin-left:-2px;border-radius:2px;background:var(--txt);box-shadow:0 0 0 2px var(--bg-s1)}
+.bmi-lab{position:relative;height:16px;font-size:10px}.bmi-lab span{position:absolute;transform:translateX(-50%)}
+.bmi-sp{width:100%;height:auto;display:block;margin-top:8px}
+.bmi-ok{fill:rgba(52,199,89,.14)}.bmi-ln{fill:none;stroke:var(--accent);stroke-width:2;stroke-linejoin:round}.bmi-dt{fill:var(--accent)}
+.bmi-notes p{margin:6px 0 0}
