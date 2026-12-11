@@ -69,7 +69,7 @@ export const ACT = {
   34: { name: '반딧불 늪', grass: 0x3e5e48, grass2: 0x30503e, sky: [0x0e1a20, 0x4a6a5a], fog: 0x2a3a34, key: 0xd8e8c8, fill: 0x8ac87a, table: 0x101810, edge: 0x3a4a34, outer: 0x3a5040, tree: 0x3a5a3a, quick: 0x6a6a4a, rockT: 0x7a8a7a,
        decor: ['rock_single_E', 'rock_single_A', 'barrel'], treeK: 0,
        tuft: [0x4a6a42, 0x5a7a4e, 0x3e5a38], bloom: [0xd8ff6a, 0xfff0a0, 0x9aff8a], mote: { col: 0xd8ff6a, rise: 0.06, drift: 0.18, n: 130, size: 0.12, blink: true }, hemi: [0xa8c8b8, 0x101a14, 0.8], rimC: 0xc8ff8a, exp: 0.86, marsh: true },
-  74: { name: '추석 보름달 강강술래 언덕', grass: 0x8a9058, grass2: 0x6e7648, sky: [0x1a2050, 0xd89a5a], fog: 0x4a4058, key: 0xfff0c8, fill: 0x9a90d0, table: 0x2a2420, edge: 0x6a6040, outer: 0x5a6a3a, tree: 0x3a5a2a, quick: 0x9a9a6a, rockT: 0x8a7a6a,
+  74: { name: '추석 보름달 강강술래 언덕', grass: 0xa0ac68, grass2: 0x84905a, sky: [0x1a2050, 0xd89a5a], fog: 0x4a4058, key: 0xfff0c8, fill: 0x9a90d0, table: 0x2a2420, edge: 0x6a6040, outer: 0x5a6a3a, tree: 0x3a5a2a, quick: 0x9a9a6a, rockT: 0x8a7a6a,
        decor: ['barrel', 'sack', 'barrel'], treeK: 0.22,
        tuft: [0x8a9a4a, 0x6a7a3a, 0xf8d84a], bloom: [0xf8d84a, 0xffffff, 0xe88a3a], mote: { col: 0xfff4c0, rise: 0.003, drift: 0.2, n: 120, size: 0.05 }, hemi: [0xfff0d0, 0x3a3048, 1.15], rimC: 0xffe8a8, exp: 1.05, chuseok: true },
   73: { name: '백중 호미씻이 잔치 마당', grass: 0xb0b060, grass2: 0x90984a, sky: [0x5aa8f0, 0xfff4d8], fog: 0xf0ecd8, key: 0xfff0d0, fill: 0xd0d8e8, table: 0x3a3020, edge: 0x7a6a3a, outer: 0x98a058, tree: 0x4a7a2a, quick: 0xb8b878, rockT: 0x9a8a6a,
@@ -1724,13 +1724,13 @@ function sleepingDragon(g, minX, maxX, minZ){ const o = new THREE.Group(); o.pos
 // 추석 보름달 강강술래 언덕: 달맞이 원(✪) = 칸 위 빛나는 보름달 원판+손잡고 도는 한복 아이 여섯, 칸 고리 금색. 돌 때 아이들이 빨리 돌고 금빛 고리가 퍼짐. 미리 보기 = 맞을 적 금색 고리+옮겨질 칸 쪽 화살표. 숲·판 밖 = 감나무, 바위 = 항아리, 판 뒤 큰 보름달과 언덕
 const ggG = new THREE.Group(); let ggObjs = []; const ggAimG = new THREE.Group();
 const _ggM = {}; const ggM = c => _ggM[c] || (_ggM[c] = new THREE.MeshStandardMaterial({ color: c, roughness: 0.6, flatShading: true }));
-function circleObj(){ const o = new THREE.Group(); const disk = new THREE.Mesh(new THREE.CircleGeometry(S * 0.55, 20), new THREE.MeshBasicMaterial({ color: 0xfff0b0, transparent: true, opacity: 0.85, toneMapped: false, depthWrite: false })); disk.rotation.x = -Math.PI / 2; disk.position.y = 0.05; o.add(disk);
+function circleObj(){ const o = new THREE.Group(); const kidS = 1.4; const disk = new THREE.Mesh(new THREE.CircleGeometry(S * 0.55, 20), new THREE.MeshBasicMaterial({ color: 0xfff0b0, transparent: true, opacity: 0.85, toneMapped: false, depthWrite: false })); disk.rotation.x = -Math.PI / 2; disk.position.y = 0.05; o.add(disk);
   const ring = new THREE.Mesh(new THREE.RingGeometry(S * 0.82, S * 0.95, 6), new THREE.MeshBasicMaterial({ color: 0xf8c84a, transparent: true, opacity: 0.75, depthWrite: false, side: THREE.DoubleSide, toneMapped: false })); ring.rotation.x = -Math.PI / 2; ring.rotation.z = Math.PI / 6; ring.position.y = 0.04; o.add(ring);
   const spin = new THREE.Group(); o.add(spin); const cols = [0xd83a3a, 0x3a6ad8, 0xf8d84a, 0xe85a8a, 0x3aa86a, 0x8a4ad8]; const kids = [];
-  for(let i = 0; i < 6; i++){ const a = i / 6 * Math.PI * 2; const kd = new THREE.Group(); kd.position.set(Math.cos(a) * 0.62, 0, Math.sin(a) * 0.62); kd.rotation.y = -a; spin.add(kd);
+  for(let i = 0; i < 6; i++){ const a = i / 6 * Math.PI * 2; const kd = new THREE.Group(); kd.position.set(Math.cos(a) * 0.68, 0, Math.sin(a) * 0.68); kd.rotation.y = -a; kd.scale.setScalar(kidS); spin.add(kd);
     const skirt = new THREE.Mesh(new THREE.ConeGeometry(0.15, 0.36, 8), ggM(cols[i])); skirt.position.y = 0.2; kd.add(skirt); const top = new THREE.Mesh(new THREE.SphereGeometry(0.08, 6, 5), ggM(0xf8f0e0)); top.position.y = 0.42; kd.add(top);
     const head = new THREE.Mesh(new THREE.SphereGeometry(0.085, 8, 6), ggM(0xf0c8a8)); head.position.y = 0.56; kd.add(head); const hr = new THREE.Mesh(new THREE.SphereGeometry(0.09, 8, 6, 0, Math.PI * 2, 0, Math.PI / 2), ggM(0x1a1410)); hr.position.y = 0.57; kd.add(hr); kids.push(kd); }
-  for(let i = 0; i < 6; i++){ const a = (i + 0.5) / 6 * Math.PI * 2; const arm = new THREE.Mesh(new THREE.BoxGeometry(0.34, 0.03, 0.03), ggM(0xf8f0e0)); arm.position.set(Math.cos(a) * 0.6, 0.4, Math.sin(a) * 0.6); arm.rotation.y = -a + Math.PI / 2; spin.add(arm); }
+  for(let i = 0; i < 6; i++){ const a = (i + 0.5) / 6 * Math.PI * 2; const arm = new THREE.Mesh(new THREE.BoxGeometry(0.34, 0.03, 0.03), ggM(0xf8f0e0)); arm.position.set(Math.cos(a) * 0.66, 0.4 * kidS, Math.sin(a) * 0.66); arm.rotation.y = -a + Math.PI / 2; spin.add(arm); }
   o.userData = { spin, kids, ring, disk, fast: 0 }; return o; }
 export function setCircles(list, ev, reset){ if(!ggG.parent) E.scene.add(ggG); if(reset){ for(const f of ggObjs) ggG.remove(f.o); ggObjs = []; }
   const want = new Map((list || []).map(h => [key(h.q, h.r), h])); ggObjs = ggObjs.filter(f => { if(want.has(key(f.q, f.r))) return true; ggG.remove(f.o); return false; });

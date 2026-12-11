@@ -838,8 +838,8 @@ const B = {
     if(k.big) g.scale.setScalar(1.15); return { bone: 'head', obj: g }; },
   // 댕기 머리: 뒤통수에서 등까지 늘어진 검은 땋은 머리+끝에 매단 빨간 댕기+머리 위 노란 보름달 꽃핀
   daenggi: (k) => { const g = new THREE.Group(); const hair = M(0x1a1410, { roughness: 0.7 }); const rib = M(k.c || 0xd83a3a, { roughness: 0.5 }); rib.side = THREE.DoubleSide;
-    for(let i = 0; i < 7; i++){ g.add(mesh(new THREE.SphereGeometry(0.13 - i * 0.008, 8, 6), hair, (i % 2 ? 0.03 : -0.03), 0.42 - i * 0.17, -0.62 - i * 0.03, 0, 0, 0, [1, 1.25, 0.9])); }
-    const tail = new THREE.Group(); tail.position.set(0, -0.78, -0.82); g.add(tail); tail.add(mesh(new THREE.BoxGeometry(0.2, 0.08, 0.06), rib, 0, 0, 0));
+    for(let i = 0; i < 7; i++){ g.add(mesh(new THREE.SphereGeometry(0.13 - i * 0.008, 8, 6), hair, 0.12 + i * 0.07 + (i % 2 ? 0.03 : -0.03), 0.42 - i * 0.16, -0.58 + i * 0.13, 0, 0, 0, [1, 1.25, 0.9])); }
+    const tail = new THREE.Group(); tail.position.set(0.6, -0.68, 0.3); g.add(tail); tail.add(mesh(new THREE.BoxGeometry(0.2, 0.08, 0.06), rib, 0, 0, 0));
     const strips = []; for(const sx of [-1, 1]){ const st = mesh(new THREE.PlaneGeometry(0.11, 0.55), rib, sx * 0.05, -0.3, 0, 0, 0, sx * 0.12); tail.add(st); strips.push(st); }
     g.add(mesh(new THREE.SphereGeometry(0.1, 8, 6), M(0xf8d84a, { roughness: 0.3, metalness: 0.4 }), 0.32, 0.78, 0.12)); g.add(mesh(new THREE.TorusGeometry(0.1, 0.02, 5, 12), M(0xd83a3a), 0.32, 0.78, 0.13));
     g.userData.efx = t => { strips.forEach((st, i) => { st.rotation.x = Math.sin(t * 2.4 + i) * 0.25; }); tail.rotation.z = Math.sin(t * 1.6) * 0.08; };
