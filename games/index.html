@@ -750,6 +750,8 @@ h3{font-size:17px;margin:30px 4px 12px}
       {g:'metronome', t:'징검다리 음표 2번 완벽으로 맞히기', m:st('metrorun.v1', 'hopNotes'), n:2},
       {g:'workshop', t:'보안경으로 맞은 뒤 3번 되받아치기', m:st('workshop.v1', 'gogHits'), n:3},
       {g:'one-stroke', t:'테두리 따라 정리로 방 1곳 정리하기', m:st('onestroke.v1', 'rimRooms'), n:1},
+      {g:'starshard', t:'투창 해골의 창과 폭발을 1번 비키기', m:st('starshard.save.v1', 'javelinDodge'), n:1},
+      {g:'string-echo', t:'오블리가토 해파리의 음표 방울 1번 따돌리기', m:st('stringecho.v1', 'oblDodge'), n:1},
       {g:'string-echo', t:'오스티나토 딱정벌레의 음표 셋 다 넘기 1번', m:st('stringecho.v1', 'ostDodge'), n:1},
       {g:'one-stroke', t:'처음부터 다시 3번 넘게 하고도 방 1개 끝내기', m:st('onestroke.v1', 'grits'), n:1},
       {g:'string-echo', t:'높은음자리표 자석 2번 밟기', m:st('stringecho.v1', 'clefs'), n:2},
@@ -1080,6 +1082,8 @@ h3{font-size:17px;margin:30px 4px 12px}
       {g:'metronome', t:'징검다리 음표로 3,000점 모으기', m:st('metrorun.v1', 'hopPts'), n:3000},
       {g:'one-stroke', t:'테두리 따라 정리로 방 3곳 정리하기', m:st('onestroke.v1', 'rimRooms'), n:3},
       {g:'workshop', t:'보안경 되받아치기 한 방으로 적 3마리 쓰러뜨리기', m:st('workshop.v1', 'gogKills'), n:3},
+      {g:'starshard', t:'투창 해골 8마리 쓰러뜨리기', m:st('starshard.save.v1', 'javelins'), n:8},
+      {g:'string-echo', t:'오블리가토 해파리 6마리 쓰러뜨리기', m:st('stringecho.v1', 'obls'), n:6},
       {g:'string-echo', t:'오스티나토 딱정벌레 5마리 쓰러뜨리기', m:st('stringecho.v1', 'osts'), n:5},
       {g:'one-stroke', t:'끈기로 방 3개 끝내기', m:st('onestroke.v1', 'grits'), n:3},
       {g:'one-stroke', t:'먼지 다시 쌓인 방 6개 털기', m:st('onestroke.v1', 'dustRooms'), n:6},
@@ -1407,6 +1411,8 @@ h3{font-size:17px;margin:30px 4px 12px}
   (function(){
     const box = document.getElementById('news'); if(!box) return;
     const NEWS = [
+      {id:589, g:'string-echo', ic:'🪼', t:'새 적: 오블리가토 해파리', d:'obbl. ♫ 하고 나를 쫓아오는 음표 방울을 띄워요. 3초 남짓 계속 움직여 따돌리거나 활로 베어 터뜨려요.'},
+      {id:588, g:'starshard', ic:'🔱', t:'새 적: 투창 해골', d:'섬 3·4·5에 나와요. 하늘색 긴 띠를 따라 창을 던지고, 띠 끝에 꽂힌 창이 1초 뒤 둥글게 터져요. 띠 밖으로 비킨 뒤 꽂힌 자리에서도 멀어져요.'},
       {id:587, g:'workshop', ic:'🥽', t:'새 부적: 보안경', d:'적에게 맞은 뒤 내 다음 한 방이 40% 더 세게 들어가요. 맞고 나서 바로 되받아쳐요.'},
       {id:586, g:'one-stroke', ic:'🖼️', t:'새 기록: 테두리 따라 정리', d:'방 가장자리 칸만 12칸 넘게 이어 밟으며 정리하면 그 방이 기록돼요. 3방마다 힌트 +1이에요.'},
       {id:585, g:'metronome', ic:'🪨', t:'새 음표: 징검다리', d:'바로 앞 음표와 다른 줄에서 오면 완벽일 때 1,200점, 같은 줄이면 200점이에요. 줄을 건너뛰며 맞혀요.'},
