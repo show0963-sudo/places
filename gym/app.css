@@ -1168,3 +1168,8 @@ button.pg-tag.due{display:block;margin-top:4px;border:0;cursor:pointer;backgroun
 .lge-s{display:flex;align-items:center;gap:6px;margin-top:6px}.lge-s input{width:72px;font:inherit}.lge-s em{font-style:normal;font-size:12px;opacity:.75}
 .lge-n{width:20px;text-align:center;font-size:12px;opacity:.7}
 .lge-x{margin-left:auto;border:0;border-radius:999px;width:28px;height:28px;cursor:pointer;background:rgba(255,69,58,.16);color:#FF6B60;font:inherit}
+
+/* 식단 빨리 적기 */
+.ffq-y{display:flex;flex-direction:column;align-items:flex-start;gap:2px;width:100%;text-align:left;border:0;border-radius:14px;padding:10px 12px;margin:0 0 10px;font:inherit;color:inherit;cursor:pointer;background:rgba(10,132,255,.14)}
+.ffq-y span{font-weight:700;color:#64B5FF}.ffq-y small{opacity:.8}
+.ffq-n{flex:none;font-style:normal;font-size:12px;opacity:.7}
