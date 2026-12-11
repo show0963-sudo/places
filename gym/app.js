@@ -1994,6 +1994,52 @@ const SEN_G=[
 const SEN_AGE=[[60,'60~64'],[65,'65~69'],[70,'70~74'],[75,'75~79'],[80,'80~84'],[85,'85~89'],[90,'90 이상']];
 const SEN_CS={m:{60:14,65:12,70:12,75:11,80:10,85:8,90:7}, f:{60:12,65:11,70:10,75:10,80:9,85:8,90:4}};
 function senSt(){ const v=LS.get('sen',{}); return Object.assign({age:70, sex:'f', days:{}, re:{d:'',n:0}, min:20, cs:[]}, v&&typeof v==='object'?v:{}); }
+/* ---------- 👫 둘이서 운동: 짝 운동 14가지(PTN_M [id,ico,이름,A 할 일,B 할 일,모션 k,alt 번갈아/sync 함께,단계,MET,안전]) 중 날짜+다시 뽑기로 6개, 40/45초 하고 20초 쉬기(번갈아 동작은 역할 바꿔 두 번), 두 사람 이름으로 openInterval 안내(say), 끝나면 logs type ivl ptn:1. gym.ptn {lv,a,b,w,re{d,n},n,last} ---------- */
+const PTN_M=[
+ ['wsq','🧱','벽 앉기 + 스쿼트','맨몸 스쿼트','벽에 등 대고 앉아 버티기','squat','alt',1,5,'벽 앉기는 무릎이 발끝을 넘지 않게, 허벅지가 바닥과 나란할 만큼만.'],
+ ['rsq','🤝','손잡고 스쿼트','마주 보고 손잡고 함께 앉았다 일어나기','같이 해요','squat','sync',1,4.5,'서로 몸무게를 맡기지 말고 손은 균형만 잡아 줘요.'],
+ ['hfp','🙌','하이파이브 푸시업','마주 보고 푸시업 1번 하고 오른손 하이파이브','같이 해요(다음엔 왼손)','pushup','sync',2,6,'힘들면 무릎 대고 해요. 하이파이브할 때 엉덩이가 들리지 않게.'],
+ ['jkp','⭐','점핑잭 + 플랭크','점핑잭','플랭크로 버티기','jack','alt',1,6,'층간 소음이 걱정되면 점핑잭 대신 팔 벌려 옆으로 걷기.'],
+ ['lnc','👏','런지 손뼉','나란히 서서 런지로 내려가며 손뼉','같이 해요','lunge','sync',1,5,'앞 무릎은 발목 위에, 상체는 곧게.'],
+ ['brs','🌉','브릿지 + 옆 플랭크','글루트 브릿지','사이드 플랭크 버티기(20초씩 양쪽)','bridge','alt',1,4,'브릿지는 허리 말고 엉덩이 힘으로, 위에서 1초 멈춰요.'],
+ ['sit','🔄','윗몸 일으키며 하이파이브','발끝 맞대고 앉아 함께 윗몸 일으키며 하이파이브','같이 해요','crunch','sync',1,4,'목을 당기지 말고 배로 올라와요.'],
+ ['psh','✋','손바닥 밀기','마주 서서 손바닥 맞대고 10초 힘껏 밀고 5초 쉬기','같이 밀어요','pushup','sync',1,3.5,'숨을 참지 말고 내쉬면서 밀어요. 갑자기 놓지 않기.'],
+ ['mcs','⛰️','클라이머 + 의자 자세','마운틴 클라이머','스쿼트 자세로 버티기','climber','alt',2,7,'손목이 아프면 클라이머를 천천히 무릎 당기기로.'],
+ ['twr','🧺','수건 당기기 로우','수건 양 끝 잡고 등 힘으로 천천히 당기기','반대쪽을 잡고 버텨 주기','dbrow','alt',2,4.5,'갑자기 놓으면 넘어져요. 둘 다 무릎을 살짝 굽히고 천천히.'],
+ ['brp','🔥','버피 릴레이','버피 5번','플랭크로 기다리기, 끝나면 터치하고 바꾸기','burpee','alt',2,8,'바닥에 손 짚을 때 허리가 처지지 않게. 힘들면 점프를 빼요.'],
+ ['bbs','🫂','등 맞대고 스쿼트','등을 맞대고 기대어 함께 앉았다 일어나기','같이 해요','squat','sync',2,5,'둘 다 발을 어깨너비로, 천천히 같은 속도로.'],
+ ['lgt','🦵','다리 밀어 주기','누워서 다리 들어 올리기','머리 쪽에 서서 올라온 발을 아래로 살살 밀기','legraise','alt',2,4.5,'세게 밀지 말고 살살. 허리가 뜨면 무릎을 굽혀요.'],
+ ['mir','🪞','거울 점핑','한 사람이 동작(점핑잭·무릎 들기·팔 돌리기)을 바꾸면','그대로 따라 하기, 20초마다 바꾸기','jack','sync',1,5,'웃다가 넘어지지 않게 넓은 곳에서.']];
+const PTN_LV={1:'가볍게',2:'세게'};
+function ptnSt(){ const v=LS.get('ptn',null); const o=v&&typeof v==='object'?v:{}; o.lv=o.lv===2?2:1; o.a=typeof o.a==='string'?o.a:''; o.b=typeof o.b==='string'?o.b:''; o.w=o.w===45?45:40; o.n=+o.n||0; return o; }
+function ptnToday(v){ v=v||ptnSt(); const t=today(), re=v.re&&v.re.d===t?v.re.n:0; let seed=t.split('-').reduce((a,x) => a*31+(+x), 13)+re*89+v.lv*7; const L=PTN_M.filter(m => m[7]<=v.lv), out=[];
+  while(out.length<6 && L.length){ seed=(seed*9301+49297)%233280; out.push(L.splice(Math.floor(seed/233280*L.length),1)[0]); } return {list:out, re}; }
+function ptnWa(s){ const c=s.charCodeAt(s.length-1)-0xAC00; return s+(c>=0&&c<11172&&c%28?'과':'와'); }
+function ptnNames(v){ return [v.a.trim()||'나', v.b.trim()||'짝']; }
+function ptnPlan(v, list){ const [A,B]=ptnNames(v), w=v.w, P=[{kind:'ready',t:10,say:`${A}님, ${B}님, 둘이서 운동 시작해요`},{kind:'warm',t:120,k:'jack',say:'마주 보고 제자리 걷기와 팔 돌리기로 몸을 풀어요'}];
+  list.forEach((m,i) => { const turns=m[6]==='alt'?[[A,B],[B,A]]:[[A,B]];
+    turns.forEach(([x,y],j) => { P.push({kind:'work',t:w,k:m[5],n:P.filter(p => p.kind==='work').length+1,say:m[6]==='alt'?`${m[2]}. ${x}님은 ${m[3]}, ${y}님은 ${m[4]}`:`${m[2]}. ${m[3]}`});
+      const last=i===list.length-1&&j===turns.length-1; if(!last) P.push({kind:'rest',t:20,k:m[5],say:j<turns.length-1?'쉬어요. 이번엔 역할을 바꿔요':`쉬어요. 다음은 ${list[i+1][2]}`}); }); });
+  P.push({kind:'cool',t:120,k:'hamstretch',say:'서로 수고했다고 말하고 천천히 스트레칭해요'}); return P; }
+function ptnMin(v, list){ return Math.round(ptnPlan(v,list).reduce((a,p) => a+p.t,0)/60); }
+function ptnLog(v, list, sec){ if(sec<120) return toast('2분 넘게 해야 기록에 넣어요'); const now=Date.now(), min=Math.max(1, Math.round(sec/60)), met=list.reduce((a,m) => a+m[8],0)/list.length;
+  S.logs.push({id:uid(), date:today(), type:'ivl', name:`👫 둘이서 운동 (${ptnWa(ptnNames(v)[1])} 함께)`, start:now-sec*1000, end:now, dur:min, vol:0, kcal:Math.round(met*bw()*min/60*0.8), items:[], ptn:1}); saveLogs(); try{ syncLink(); }catch(e){}
+  v.n++; v.last=today(); LS.set('ptn', v); try{ render(); }catch(e){} toast(`둘이서 ${min}분 운동을 기록했어요 👫`); }
+function ptnCardHtml(){ const v=ptnSt(), T=ptnToday(v), [A,B]=ptnNames(v), min=ptnMin(v,T.list), q=(typeof quietNow==='function')&&quietNow();
+  return `<div class="card ptn-card"><div class="spread"><h2>👫 둘이서 운동 ${tip('가족·친구·연인과 함께 하는 짝 운동이에요. 날마다 6가지가 나오고, 한 사람이 움직이는 동안 다른 사람이 버티는 "번갈아" 동작은 역할을 바꿔 두 번 해요. 시작을 누르면 두 사람 이름을 불러 가며 안내해요. 함께 하면 덜 지루하고 끝까지 하게 돼요. 몸 상태가 다르면 각자 쉬운 쪽으로 바꿔도 돼요.')}</h2>${v.n?`<small class="muted">함께 ${v.n}번</small>`:''}</div>
+    <div class="ptn-nm"><input type="text" id="ptnA" maxlength="8" placeholder="나" value="${esc(v.a)}"><span>🤝</span><input type="text" id="ptnB" maxlength="8" placeholder="짝 이름" value="${esc(v.b)}"></div>
+    <div class="row" style="gap:6px;margin-top:8px;flex-wrap:wrap"><div class="seg">${[1,2].map(l => `<button class="${v.lv===l?'on':''}" data-ptnl="${l}">${PTN_LV[l]}</button>`).join('')}</div><div class="seg">${[40,45].map(w => `<button class="${v.w===w?'on':''}" data-ptnw="${w}">${w}초</button>`).join('')}</div></div>
+    ${q?'<p class="small muted" style="margin:6px 0 0">🤫 조용히 시간이에요. 점프 동작(점핑잭·버피)은 걷기나 천천히 하기로 바꿔요.</p>':''}
+    <div class="ptn-list">${T.list.map((m,i) => `<details class="ptn-it"><summary><span>${m[1]}</span><b>${i+1}. ${esc(m[2])}</b><em>${m[6]==='alt'?'번갈아 ×2':'함께'}</em></summary><p class="small">${m[6]==='alt'?`<b>${esc(A)}</b>: ${esc(m[3])}<br><b>${esc(B)}</b>: ${esc(m[4])}<br><span class="muted">끝나면 역할을 바꿔요.</span>`:esc(m[3])}</p><p class="small muted">⚠️ ${esc(m[9])}</p></details>`).join('')}</div>
+    <div class="row" style="gap:6px;margin-top:10px"><button class="btn primary" data-ptn="go" style="flex:2">${ico('play')}시작 · 약 ${min}분</button><button class="btn" data-ptn="re" style="flex:1" ${T.re>=3?'disabled':''}>다시 뽑기${T.re?` ${T.re}/3`:''}</button></div></div>`; }
+function ptnRedraw(){ const el=document.querySelector('.ptn-card'); if(!el) return; const w=document.createElement('div'); w.innerHTML=ptnCardHtml(); el.replaceWith(w.firstElementChild); }
+document.addEventListener('click', ev => { const l=ev.target.closest('.ptn-card [data-ptnl]'), w=ev.target.closest('.ptn-card [data-ptnw]'), a=ev.target.closest('.ptn-card [data-ptn]'); if(!l&&!w&&!a) return; const v=ptnSt();
+  if(l){ v.lv=+l.dataset.ptnl; LS.set('ptn',v); return ptnRedraw(); }
+  if(w){ v.w=+w.dataset.ptnw; LS.set('ptn',v); return ptnRedraw(); }
+  if(a.dataset.ptn==='re'){ const t=today(), n=v.re&&v.re.d===t?v.re.n:0; if(n>=3) return; v.re={d:t,n:n+1}; LS.set('ptn',v); return ptnRedraw(); }
+  if(a.dataset.ptn==='go'){ const T=ptnToday(v), [A,B]=ptnNames(v); openInterval({k:T.list[0][5], plan:ptnPlan(v,T.list), title:`👫 ${A} · ${B} 둘이서 운동`, onDone:sec => ptnLog(ptnSt(), T.list, sec)}); } });
+document.addEventListener('change', ev => { const i=ev.target.closest&&ev.target.closest('.ptn-card #ptnA, .ptn-card #ptnB'); if(!i) return; const v=ptnSt(); v[i.id==='ptnA'?'a':'b']=i.value.trim().slice(0,8); LS.set('ptn',v); ptnRedraw(); });
+window.__ptn={st:ptnSt, today:ptnToday, plan:ptnPlan, log:ptnLog};
 function senToday(v){ v=v||senSt(); const t=today(), re=v.re&&v.re.d===t?v.re.n:0; let seed=t.split('-').reduce((a,x) => a*31+(+x), 11)+re*97; const L=SEN_G.slice(), out=[];
   while(out.length<3 && L.length){ seed=(seed*9301+49297)%233280; out.push(L.splice(Math.floor(seed/233280*L.length),1)[0]); } return {list:out, re}; }
 function senCut(v){ return (SEN_CS[v.sex]||SEN_CS.f)[v.age]||10; }
@@ -2235,7 +2281,7 @@ function renderMoves(){
   const xf=exFirsts(), anyLog=Object.keys(xf).length>0;
   const list=D.EX.filter(e => (S.moveG==='all'||e.g===S.moveG) && (!S.moveMine||e.t<=settings.tier) && !e.hide && (!q||e.n.includes(q)) && (!S.moveNew||!xf[e.k]) && (!S.moveFav||prefOf(e.k)>0));
   v.innerHTML = `<div class="hello"><h1>동작 안내</h1><p>동작 ${D.EX.length}개를 기구 단계별로 모았어요. 누르면 3D 시범과 순서, 주의할 점, 내 최고 기록이 보여요.</p></div>
-  ${exploreCardHtml(xf)}${backCardHtml()}${pqCardHtml()}${mmqCardHtml()}${plqCardHtml()}${mfqCardHtml()}${nextTierHtml(xf)}${gbyCardHtml()}${ebcCardHtml()}${nxwCardHtml()}${diyCardHtml()}${kidCardHtml()}${senCardHtml()}${spcCardHtml()}${eqhCardHtml()}${cmvCardHtml()}${vidCardHtml()}${fclCardHtml()}${gtmCardHtml()}${gtqCardHtml()}
+  ${exploreCardHtml(xf)}${backCardHtml()}${pqCardHtml()}${mmqCardHtml()}${plqCardHtml()}${mfqCardHtml()}${nextTierHtml(xf)}${gbyCardHtml()}${ebcCardHtml()}${nxwCardHtml()}${diyCardHtml()}${kidCardHtml()}${senCardHtml()}${ptnCardHtml()}${spcCardHtml()}${eqhCardHtml()}${cmvCardHtml()}${vidCardHtml()}${fclCardHtml()}${gtmCardHtml()}${gtqCardHtml()}
   <div class="card"><div class="toolbar"><input type="search" id="mq" placeholder="동작 이름 찾기" value="${esc(S.moveQ)}"><label class="chip ${S.moveMine?'on':''}" id="mine" data-tip="지금 운동방 기구(${esc(tierName())})로 할 수 있는 동작만 보여요."><span>내 기구로 되는 것만</span></label>${anyLog?`<label class="chip ${S.moveNew?'on':''}" id="mnew" data-tip="아직 한 번도 기록하지 않은 동작만 보여요."><span>안 해 본 것만</span></label>`:''}${Object.values(LS.get('pref',{})).some(x => x>0)?`<label class="chip ${S.moveFav?'on':''}" id="mfav" data-tip="자주 넣기로 고른 동작만 보여요."><span>⭐ 자주 넣기</span></label>`:''}</div>
     <div class="chips" style="margin-top:10px">${[['all','전체'],...Object.entries(D.GROUPS)].map(([k,n]) => `<button class="chip ${S.moveG===k?'on':''}" data-g="${k}">${n}</button>`).join('')}</div>
     <div class="moves">${list.map(e => { const b=bestE1(e.k); return `<button class="mv" data-move="${e.k}"><span class="mi">${ico(e.g==='cardio'?'flame':e.g==='mobility'?'moves':'dumbbell')}</span><span class="grow"><b>${esc(e.n)}</b><small>${D.GROUPS[e.g]} · ${D.TIERS[e.t].short}${b?` · 최고 ${Math.round(b)}kg`:''}</small></span>${prefOf(e.k)>0?'<span class="tag pf">⭐</span>':prefOf(e.k)<0?'<span class="tag">계획에서 뺌</span>':''}${anyLog&&!xf[e.k]&&e.t<=settings.tier?'<span class="tag new">처음</span>':''}${DEMO.has(e.k)?'<span class="tag acc">3D 시범</span>':''}${e.t>settings.tier?'<span class="tag">기구 필요</span>':''}</button>`; }).join('') || '<div class="empty"><b>맞는 동작이 없어요</b></div>'}</div></div>`;
