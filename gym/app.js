@@ -420,7 +420,7 @@ function renderToday(){
     ${pprCardHtml()}${rcmCardHtml()}
     ${chalCardHtml()}
     ${mobCardHtml()}
-    ${snkCardHtml()}
+    ${snkCardHtml()}${hwkCardHtml()}
     ${stCardHtml()}
     ${wlkCardHtml()}${cmtCardHtml()}${jnyCardHtml()}${dogCardHtml()}
     ${brCardHtml()}${pmrCardHtml()}
@@ -981,6 +981,24 @@ function mobRun(k){ const c=MOB[k], L=c.L; let i=0, t=L[0][2], iv=null; const t0
       try{ gymBadges(); }catch(e){} try{ syncLink(); }catch(e){} toast(`${c.n} 끝! 기록에 넣었어요`); renderToday(); };
     draw(); $('#wuSkip',sh).onclick=() => end(false); $('#wuNext',sh).onclick=() => { if(iv) step(); };
     $('#wuGo',sh).onclick=() => { if(iv) return; $('#wuGo',sh).hidden=true; $('#wuNext',sh).hidden=false; iv=setInterval(() => { if(!document.body.contains($('#wuS',sh))){ clearInterval(iv); return; } t--; if(t<=0) return step(); draw(); }, 1000); }; }); }
+/* ---------- 집안일도 움직임: 청소기·걸레질·빨래 등 14가지 집안일 분을 칩으로 더하면 대략 MET로 kcal·중강도(3 MET+) 분, 7일 막대, 오늘 고른 것 빼기. gym.hwk {날:{k:분}} 120일 (운동 기록과 따로) ---------- */
+const HWK_T=[['vac','🧹','청소기',3.3],['mop','🧽','걸레질',3.5],['bath','🛁','욕실 청소',3.5],['win','🪟','창문 닦기',3.2],['bed','🛏️','침대 정리',3.3],['lau','🧺','빨래',2.0],
+  ['dish','🍽️','설거지',1.8],['cook','🍳','요리',2.5],['shop','🛒','장보기',2.3],['carry','📦','분리수거·짐',4.0],['kid','🧸','아이와 놀기',3.0],['plant','🪴','화분·마당',3.5],['car','🚗','손 세차',3.5],['move','🛋️','가구 옮기기',5.8]];
+function hwkSt(){ const v=LS.get('hwk',null); return v&&typeof v==='object'?v:{}; }
+function hwkDay(v,d){ const o=v[d]||{}; let m=0, mod=0, kc=0; for(const [k,n] of Object.entries(o)){ const t=HWK_T.find(x => x[0]===k); if(!t) continue; m+=n; if(t[3]>=3) mod+=n; kc+=t[3]*bw()*n/60; } return {m, mod, kc:Math.round(kc), o}; }
+function hwkCardHtml(){ const v=hwkSt(), t=today(), D=hwkDay(v,t), wk=[]; for(let i=6;i>=0;i--){ const d=addDays(t,-i); wk.push([d, hwkDay(v,d).m]); }
+  const mx=Math.max(30, ...wk.map(x => x[1])), wkMod=wk.reduce((a,[d]) => a+hwkDay(v,d).mod,0), had=Object.entries(D.o).filter(([,n]) => n>0);
+  return `<div class="card hwk-card"><div class="spread"><h2>🧹 집안일도 움직임 ${tip('운동이 아니어도 집안일을 하면 몸을 꽤 써요. 한 일을 누르면 10분씩 더해지고, 일마다 대략적인 운동 강도(MET)로 쓴 열량을 어림해요. 3 MET 이상(청소기·걸레질·짐 나르기 등)은 숨이 조금 차는 중강도 활동이라 주간 활동량에 보탬이 돼요. 운동 기록과는 따로 저장돼요.')}</h2><span class="small muted">${D.m?`오늘 ${D.m}분 · 약 ${D.kc}kcal`:'오늘 아직 없음'}</span></div>
+    <div class="hwk-grid">${HWK_T.map(([k,ic,n,met]) => `<button class="hwk-c${D.o[k]?' on':''}" data-hwkadd="${k}"><span>${ic}</span><b>${n}</b><small>${D.o[k]?`${D.o[k]}분`:`${met} MET`}</small></button>`).join('')}</div>
+    ${had.length?`<div class="hwk-had small">${had.map(([k,n]) => { const x=HWK_T.find(y => y[0]===k); return `<span>${x[1]} ${x[2]} ${n}분 <button class="hwk-x" data-hwkx="${k}" aria-label="${x[2]} 10분 빼기">−10</button></span>`; }).join('')}</div>`:''}
+    <div class="jn-wk hwk-wk">${wk.map(([d,m]) => `<span title="${d} ${m}분"><i style="height:${Math.max(m?8:3, m/mx*100)}%"></i><small>${'일월화수목금토'[parseYmd(d).getDay()]}</small></span>`).join('')}</div>
+    <p class="small muted" style="margin:6px 0 0">이번 7일 집안일 ${wk.reduce((a,x) => a+x[1],0)}분, 그중 중강도 ${wkMod}분${wkMod>=30?' · 걷기 못 한 날에도 몸을 꽤 썼어요 👍':''}</p></div>`; }
+function hwkRedraw(){ const el=document.querySelector('.hwk-card'); if(!el) return; const w=document.createElement('div'); w.innerHTML=hwkCardHtml(); el.replaceWith(w.firstElementChild); }
+document.addEventListener('click', ev => { const a=ev.target.closest('.hwk-card [data-hwkadd]'), x=ev.target.closest('.hwk-card [data-hwkx]'); if(!a&&!x) return; const v=hwkSt(), t=today(), o=v[t]=v[t]||{};
+  if(a){ const k=a.dataset.hwkadd; o[k]=Math.min(600,(o[k]||0)+10); }
+  else { const k=x.dataset.hwkx; o[k]=Math.max(0,(o[k]||0)-10); if(!o[k]) delete o[k]; if(!Object.keys(o).length) delete v[t]; }
+  const ks=Object.keys(v).sort(); ks.slice(0,Math.max(0,ks.length-120)).forEach(d => delete v[d]); LS.set('hwk', v); hwkRedraw(); });
+window.__hwk={st:hwkSt, day:hwkDay, html:hwkCardHtml, T:HWK_T};
 /* ---------- 움직임 간식: 오래 앉아 있다가 1분 짧게 움직이기, 하루 3번 목표. gym.snk {날짜:[{k,t}]} (운동 기록·리그와는 따로) ---------- */
 const SNK=[['stair','🪜','계단 오르내리기','계단 한두 층을 빠르게 오르고 천천히 내려와요.',60],['squat','🦵','의자 스쿼트','의자에 엉덩이가 살짝 닿을 때까지 앉았다 일어나요. 15번쯤.',60],['wallpu','🧱','벽 푸시업','벽에 손을 짚고 가슴이 벽에 가까워지게 굽혔다 펴요.',45],
   ['calf','🦶','발뒤꿈치 들기','책상을 잡고 발뒤꿈치를 높이 들었다 천천히 내려요.',45],['march','🚶','제자리 빠르게 걷기','무릎을 높이 들며 팔을 크게 흔들어요.',60],['neck','🙆','목·어깨 돌리기','어깨를 크게 뒤로 5번, 앞으로 5번 돌리고 목을 천천히 좌우로 기울여요.',45]];

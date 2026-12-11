@@ -1878,3 +1878,12 @@ button.pg-tag.due{display:block;margin-top:4px;border:0;cursor:pointer;backgroun
 .ebc-c span{flex:none;width:20px;height:20px;border-radius:6px;border:1.5px solid rgba(127,127,127,.5);display:grid;place-items:center;font-size:12px;font-weight:700}
 .ebc-c.s1 span{background:#34C759;border-color:#34C759;color:#fff}.ebc-c.s2 span{background:#FFCC00;border-color:#FFCC00;color:#222}.ebc-c.s3 span{background:#FF3B30;border-color:#FF3B30;color:#fff}
 .ebc-tips{margin:8px 0 0;padding-left:18px;line-height:1.6;color:var(--txt-3)}
+
+/* 집안일도 움직임 */
+.hwk-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:5px;margin-top:8px}
+.hwk-c{display:flex;flex-direction:column;align-items:center;gap:1px;padding:6px 2px;min-width:0;border-radius:12px;border:1.5px solid transparent;background:rgba(127,127,127,.1);color:inherit;font:inherit;cursor:pointer;text-align:center}
+.hwk-c span{font-size:18px;line-height:1.1}.hwk-c b{font-size:11.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%;font-weight:600;line-height:1.25}.hwk-c small{font-size:10.5px;color:var(--txt-3)}
+.hwk-c.on{border-color:var(--accent,#007AFF);background:rgba(0,122,255,.14)}.hwk-c.on small{color:var(--accent,#007AFF);font-weight:700}
+.hwk-had{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
+.hwk-had>span{display:inline-flex;align-items:center;gap:4px;padding:3px 4px 3px 9px;border-radius:999px;background:rgba(127,127,127,.1)}
+.hwk-x{border:0;border-radius:999px;padding:2px 7px;font:inherit;font-size:11px;background:rgba(127,127,127,.2);color:inherit;cursor:pointer}
