@@ -845,6 +845,15 @@ const B = {
     for(const sx of [-1, 1]) f.add(mesh(new THREE.SphereGeometry(0.12, 6, 4), lf, sx * 0.2, -0.38, -0.05, 0, 0, sx * 0.8, [1.6, 0.6, 0.2]));
     g.userData.efx = t => { f.rotation.z = -0.35 + Math.sin(t * 0.8) * 0.08; };
     return { bone: 'head', obj: g }; },
+  // 모기향 접시: 왼쪽 허리에 매단 양철 접시 위 초록 모기향(빙글 말린 띠·빨간 불씨), 가는 연기가 모락모락
+  coilplate: (k) => { const g = new THREE.Group(); const tin = M(0xb8bcc4, { metalness: 0.5, roughness: 0.4 }); const cg = M(0x3a7a3a); const em = M(0xff5a2a, { emissive: 0xff3a1a, emissiveIntensity: 1.2 }); const sm = M(0xe8e8f0, { transparent: true, opacity: 0.5 });
+    const p = new THREE.Group(); p.position.set(-0.62, 0.0, 0.22); p.rotation.set(0.25, 0, 0.25); g.add(p);
+    p.add(mesh(new THREE.CylinderGeometry(0.22, 0.2, 0.03, 16), tin, 0, 0, 0));
+    const pts = []; for(let i = 0; i <= 60; i++){ const a = i / 60 * Math.PI * 5; const r = 0.03 + i / 60 * 0.15; pts.push(new THREE.Vector3(Math.cos(a) * r, 0.035, Math.sin(a) * r)); }
+    p.add(mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts), 80, 0.012, 4), cg, 0, 0, 0)); const tip = pts[pts.length - 1]; p.add(mesh(new THREE.SphereGeometry(0.022, 6, 4), em, tip.x, tip.y, tip.z));
+    const puffs = []; for(let i = 0; i < 3; i++){ const s = mesh(new THREE.SphereGeometry(0.04, 6, 4), sm, tip.x, 0.1, tip.z); p.add(s); puffs.push(s); }
+    g.userData.efx = t => { puffs.forEach((s, i) => { const k = (t * 0.6 + i / 3) % 1; s.position.y = 0.06 + k * 0.45; s.position.x = tip.x + Math.sin(k * 6 + i) * 0.05; s.scale.setScalar(0.6 + k * 1.4); s.material.opacity = 0.5 * (1 - k); }); };
+    return { bone: 'hips', obj: g }; },
   // 대나무 채롱: 오른쪽 허리에 찬 작은 대나무 귀뚜라미 집(살 여덟 개·둥근 뚜껑·끈), 안에서 귀뚜라미가 꼼지락
   bamboocage: (k) => { const g = new THREE.Group(); const bm = M(0xc8b06a); const dk = M(0x8a6a3a); const bug = M(0x5a3a1a);
     const c = new THREE.Group(); c.position.set(0.6, 0.0, 0.22); c.rotation.set(0.2, 0, -0.3); g.add(c);
