@@ -775,6 +775,14 @@ const B = {
     for(let i = 0; i < 7; i++){ const a = i / 6 * Math.PI * 2; const x = i ? Math.cos(a) * 0.17 : 0, y = i ? Math.sin(a) * 0.17 : 0; g.add(mesh(new THREE.CylinderGeometry(0.1, 0.1, 0.16, 6), m, x, 0.15 + y, -0.52, Math.PI / 2, 0, 0)); g.add(mesh(new THREE.CylinderGeometry(0.06, 0.06, 0.17, 6), i % 3 ? d : honey, x, 0.15 + y, -0.52, Math.PI / 2, 0, 0)); }
     g.add(mesh(new THREE.SphereGeometry(0.05, 6, 4), honey, 0.05, -0.08, -0.46, 0, 0, 0, [1, 1.6, 1]));
     return { bone: 'chest', obj: g }; },
+  // 항아리 짐: 등에 멘 흙빛 항아리(목·입술·유약 띠)+멜빵
+  jarpack: (k) => { const g = new THREE.Group(); const m = M(k.c || 0xb8643a, { roughness: 0.6 }); const gl = M(k.c2 || 0x3a7a8a, { roughness: 0.2, metalness: 0.1 }); const st = M(0x5a3a22, { roughness: 0.9 });
+    const pts = [[0, 0], [0.13, 0.02], [0.2, 0.12], [0.21, 0.24], [0.16, 0.36], [0.09, 0.42], [0.09, 0.47], [0.12, 0.5]].map(([x, y]) => new THREE.Vector2(x, y));
+    const jar = new THREE.Mesh(new THREE.LatheGeometry(pts, 14), m); m.side = THREE.DoubleSide; jar.position.set(0, -0.05, -0.55); jar.rotation.x = -0.15; g.add(jar);
+    g.add(mesh(new THREE.TorusGeometry(0.205, 0.025, 6, 18), gl, 0, 0.17, -0.565, Math.PI / 2 - 0.15, 0, 0));
+    g.add(mesh(new THREE.TorusGeometry(0.15, 0.02, 6, 16), gl, 0, 0.33, -0.585, Math.PI / 2 - 0.15, 0, 0));
+    for(const sd of [-1, 1]) g.add(mesh(new THREE.BoxGeometry(0.05, 0.62, 0.04), st, sd * 0.17, 0.18, -0.2, 0.25, 0, 0));
+    if(k.big) g.scale.setScalar(1.25); return { bone: 'chest', obj: g }; },
   // 벌 날개: 등에 반투명 타원 날개 두 쌍(진한 테두리), 빠르게 파닥임
   beewings: (k) => { const g = new THREE.Group(); const m = new THREE.MeshStandardMaterial({ color: k.c || 0xeaf6ff, transparent: true, opacity: 0.55, side: THREE.DoubleSide, depthWrite: false, roughness: 0.1, metalness: 0.2 }); const ed = M(k.c2 || 0x3a2a14);
     const ws = []; for(const sd of [-1, 1]) for(const [len, y, tilt] of [[0.85, 0.35, 0.35], [0.6, 0.05, -0.25]]){ const piv = new THREE.Group(); piv.position.set(sd * 0.12, y, -0.45); g.add(piv);
