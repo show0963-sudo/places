@@ -836,6 +836,14 @@ const B = {
     g.add(mesh(new THREE.TorusGeometry(0.645, 0.045, 6, 24), band, 0, 0.56, -0.02, Math.PI / 2 - 0.1, 0, 0));
     for(const sx of [-1, 1]) g.add(mesh(new THREE.BoxGeometry(0.07, 0.6, 0.03), m, sx * 0.14, 0.2, -0.7, 0.25, 0, sx * 0.25));
     if(k.big) g.scale.setScalar(1.15); return { bone: 'head', obj: g }; },
+  // 보릿짚 모자: 넓은 챙 밀짚모자+갈색 띠+띠에 꽂은 보리 이삭 셋(까끄라기 달린 이삭), 이삭이 살랑
+  barleyhat: (k) => { const g = new THREE.Group(); const st = M(0xe8c878, { roughness: 1 }); const bd = M(0x8a4a2a); const ear = M(0xd8b04a); const awn = M(0xf0d890);
+    g.add(mesh(new THREE.CylinderGeometry(0.95, 1.0, 0.05, 24), st, 0, 0.62, 0)); g.add(mesh(new THREE.CylinderGeometry(0.5, 0.58, 0.42, 18), st, 0, 0.84, 0)); g.add(mesh(new THREE.CylinderGeometry(0.59, 0.59, 0.1, 18, 1, true), bd, 0, 0.7, 0));
+    const ears = new THREE.Group(); ears.position.set(0.45, 0.78, 0.25); g.add(ears);
+    for(let i = 0; i < 3; i++){ const e = new THREE.Group(); e.rotation.set(-0.2 + i * 0.15, 0, -0.5 - i * 0.25); ears.add(e); e.add(mesh(new THREE.CylinderGeometry(0.012, 0.012, 0.45, 3), ear, 0, 0.22, 0));
+      for(let j = 0; j < 5; j++){ e.add(mesh(new THREE.SphereGeometry(0.04, 5, 3), ear, (j % 2 ? 0.025 : -0.025), 0.42 + j * 0.06, 0, 0, 0, 0, [0.7, 1.4, 0.7])); e.add(mesh(new THREE.CylinderGeometry(0.004, 0.004, 0.25, 3), awn, (j % 2 ? 0.06 : -0.06), 0.52 + j * 0.06, 0, 0, 0, (j % 2 ? -0.5 : 0.5))); } }
+    g.userData.efx = t => { ears.rotation.z = Math.sin(t * 1.5) * 0.07; };
+    return { bone: 'head', obj: g }; },
   // 이팝 꽃가지: 등에 비스듬히 꽂은 가지 하나+왼쪽 어깨 위로 솟은 하얀 꽃송이 뭉치(가느다란 꽃잎 덩이)+초록 잎, 살랑
   kkotgaji: (k) => { const g = new THREE.Group(); const br = M(0x6a4a2a); const wh = M(0xfbfbf2, { roughness: 0.9 }); const lf = M(0x6ab84a);
     const b = new THREE.Group(); b.position.set(-0.15, 0.1, -0.55); b.rotation.set(-0.15, 0, 0.55); g.add(b);
