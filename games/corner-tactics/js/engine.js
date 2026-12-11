@@ -71,7 +71,7 @@ export const ACT = {
        tuft: [0x4a6a42, 0x5a7a4e, 0x3e5a38], bloom: [0xd8ff6a, 0xfff0a0, 0x9aff8a], mote: { col: 0xd8ff6a, rise: 0.06, drift: 0.18, n: 130, size: 0.12, blink: true }, hemi: [0xa8c8b8, 0x101a14, 0.8], rimC: 0xc8ff8a, exp: 0.86, marsh: true },
   48: { name: '태엽 장난감 병정의 다락', grass: 0xc89a68, grass2: 0xa87a4a, sky: [0x2a1e18, 0x8a6a4a], fog: 0x5a4434, key: 0xffe0b0, fill: 0x8a9ad8, table: 0x2a1a10, edge: 0x6a4a2a, outer: 0x7a5a3a, tree: 0x8a6a4a, quick: 0x9a7a5a, rockT: 0xa8885a,
        decor: ['barrel', 'sack', 'barrel'], treeK: 0.2,
-       tuft: [0xb89060, 0x9a7448, 0xd8b080], bloom: [0xff4a4a, 0x4a8aff, 0xffd040], mote: { col: 0xfff0d0, rise: 0.01, drift: 0.05, n: 160, size: 0.07, blink: true }, hemi: [0xffe8c8, 0x3a2a1a, 0.95], rimC: 0xffd8a0, exp: 1.0, toy: true },
+       tuft: [0xb89060, 0x9a7448, 0xd8b080], bloom: [0xff4a4a, 0x4a8aff, 0xffd040], mote: { col: 0xfff0d0, rise: 0.01, drift: 0.05, n: 160, size: 0.07, blink: true }, hemi: [0xffe8c8, 0x3a2a1a, 0.95], rimC: 0xffd8a0, exp: 1.0, toy: true, noTuft: true },
   47: { name: '꿀벌 왕국의 벌집 성', grass: 0xf0c868, grass2: 0xd89a3a, sky: [0xffe0a0, 0x8ac8ff], fog: 0xffe8c0, key: 0xfff4d8, fill: 0xc8d8ff, table: 0x3a2a14, edge: 0x8a6a2a, outer: 0xb8903a, tree: 0x6a9a3a, quick: 0xb89a5a, rockT: 0xe8b848,
        decor: ['barrel', 'sack', 'barrel'], treeK: 0.22,
        tuft: [0x8ac850, 0xa8d860, 0xffe080], bloom: [0xffffff, 0xff8ab8, 0xffd040], mote: { col: 0xffe060, rise: 0.02, drift: 0.14, n: 130, size: 0.08, blink: true }, hemi: [0xfff4d8, 0x5a4a2a, 1.05], rimC: 0xffe0a0, exp: 1.0, bee: true },
@@ -610,7 +610,7 @@ function boardLife(g, A, tufts, blooms, pebs, minX, maxX, minZ, maxZ, battle){
   const inst = (geo, list, mat, colors, scale) => { if(!list.length) return; const im = new THREE.InstancedMesh(geo, mat, list.length * (geo === _tuftGeo ? 3 : 1)); let k = 0;
     for(const [x, y, z, r] of list){ const reps = geo === _tuftGeo ? 3 : 1; for(let j = 0; j < reps; j++){ const a = j * 2.1 + r * 6; p.set(x + Math.cos(a) * 0.06 * j, y, z + Math.sin(a) * 0.06 * j); q.setFromEuler(geo.userData.flat ? new THREE.Euler(0, a, 0) : new THREE.Euler((r - 0.5) * 0.5 + (j - 1) * 0.25, a, (j - 1) * 0.3)); const s2 = scale * (0.7 + r * 0.6) * (j ? 0.8 : 1); sc.set(s2, s2 * (0.8 + r * 0.5), s2); m4.compose(p, q, sc); im.setMatrixAt(k, m4); col.setHex(colors[(Math.floor(r * 97) + j) % colors.length]); im.setColorAt(k, col); k++; } }
     im.count = k; im.castShadow = false; im.receiveShadow = true; g.add(im); };
-  inst(_tuftGeo, tufts, new THREE.MeshStandardMaterial({ roughness: 0.9, flatShading: true }), A.tuft || [0x7fa860], 1);
+  if(!A.noTuft) inst(_tuftGeo, tufts, new THREE.MeshStandardMaterial({ roughness: 0.9, flatShading: true }), A.tuft || [0x7fa860], 1);
   inst(_bloomGeo, blooms, new THREE.MeshStandardMaterial({ roughness: 0.6, emissive: 0x222222, flatShading: true }), A.bloom || [0xffffff], 1);
   inst(_pebGeo, pebs, new THREE.MeshStandardMaterial({ roughness: 0.95, flatShading: true }), [0x9a958c, 0x8a857c, 0xb0aaa0], 1);
   E.glassMat = null;
@@ -720,6 +720,8 @@ function boardLife(g, A, tufts, blooms, pebs, minX, maxX, minZ, maxZ, battle){
     inst(puff, tufts.filter((_, i) => i % 3 === 0), new THREE.MeshStandardMaterial({ roughness: 1, emissive: 0xcfe4ff, emissiveIntensity: 0.2 }), [0xffffff, 0xf0f6ff], 1.2);
   }
   if(A.toy){ // 다락: 굴러다니는 구슬·나무 바닥 못
+    const gr = new THREE.BoxGeometry(0.7, 0.006, 0.025); gr.translate(0, 0.004, 0); gr.userData.flat = true; // 마루 나뭇결
+    inst(gr, tufts.filter((_, i) => i % 2 === 0), new THREE.MeshStandardMaterial({ roughness: 0.9 }), [0x8a6038, 0x9a7048, 0x7a5430], 1);
     const mb = new THREE.SphereGeometry(0.05, 8, 6); mb.translate(0, 0.05, 0);
     inst(mb, blooms, new THREE.MeshStandardMaterial({ roughness: 0.1, metalness: 0.1, transparent: true, opacity: 0.9 }), [0xff4a4a, 0x4a8aff, 0xffd040, 0x5ad88a], 1.2);
     const nl = new THREE.CylinderGeometry(0.025, 0.025, 0.01, 6); nl.translate(0, 0.01, 0); nl.userData.flat = true;
@@ -1534,7 +1536,7 @@ function sleepingDragon(g, minX, maxX, minZ){ const o = new THREE.Group(); o.pos
   const pile = new THREE.Mesh(new THREE.ConeGeometry(9, 2.2, 14), hoardM); pile.position.set(0, -0.2, 2); o.add(pile);
   o.userData = { belly, head, nost, eye }; }
 // 태엽 장난감 병정의 다락: 도미노(흰 판+검은 점, 넘어질 때 줄 따라 차례로 쓰러짐), 숲 칸 = 알록달록 나무 블록, 바위 칸 = 장난감 북. 판 뒤 비스듬한 다락 지붕·둥근 창 빛줄기·흔들 목마·행진하는 병정
-const domG = new THREE.Group(); let domObjs = []; let atticO = null;
+const domG = new THREE.Group(); let domObjs = []; let domRun = []; const domRunOn = new THREE.MeshBasicMaterial({ color: 0xd8384a, transparent: true, opacity: 0.85, toneMapped: false }); const domRunOff = new THREE.MeshBasicMaterial({ color: 0x5a3a2a, transparent: true, opacity: 0.45 }); let atticO = null;
 const domWhite = new THREE.MeshStandardMaterial({ color: 0xfff8ee, roughness: 0.35 }); const domPip = new THREE.MeshStandardMaterial({ color: 0x1a1a1a, roughness: 0.5 }); const domLine = new THREE.MeshStandardMaterial({ color: 0x3a2a1a });
 function dominoObj(){ const o = new THREE.Group(); const piv = new THREE.Group(); o.add(piv); piv.scale.setScalar(1.4); const b = new THREE.Mesh(new THREE.BoxGeometry(0.26, 1.0, 0.5), domWhite); b.position.y = 0.5; piv.add(b);
   const ln = new THREE.Mesh(new THREE.BoxGeometry(0.27, 0.03, 0.42), domLine); ln.position.y = 0.5; piv.add(ln);
@@ -1545,6 +1547,9 @@ export function setDominos(tiles, ev, reset){ if(!domG.parent) E.scene.add(domG)
   const want = new Map((tiles || []).map(h => [key(h.q, h.r), h])); domObjs = domObjs.filter(f => { if(want.has(key(f.q, f.r))) return true; domG.remove(f.o); return false; });
   for(const [k, h] of want){ let f = domObjs.find(f => key(f.q, f.r) === k); if(!f){ const o = dominoObj(); o.position.copy(flyPos(h.q, h.r)); domG.add(o); f = { o, q: h.q, r: h.r, pop: reset ? undefined : 0 }; domObjs.push(f); }
     const u = f.o.userData; if(h.up){ if(u.want !== 0){ u.want = 0; u.delay = 0; } } }
+  for(const r of domRun) domG.remove(r); domRun = [];
+  for(const [, h] of want){ const nb = want.get(key(h.q + 1, h.r)); if(!nb) continue; const a = flyPos(h.q, h.r), b = flyPos(nb.q, nb.r); const up = h.up && nb.up;
+    const len = a.distanceTo(b); const m = new THREE.Mesh(new THREE.BoxGeometry(len, 0.02, 0.16), up ? domRunOn : domRunOff); m.position.set((a.x + b.x) / 2, Math.max(a.y, b.y) + 0.04, (a.z + b.z) / 2); m.rotation.y = -Math.atan2(b.z - a.z, b.x - a.x); domG.add(m); domRun.push(m); }
   for(const fl of (ev && ev.falls) || []){ const n = fl.line.length; fl.line.forEach((h, i) => { const f = domObjs.find(f => f.q === h.q && f.r === h.r); if(!f) return; const idx = fl.from ? n - 1 - i : i; const u = f.o.userData; u.want = fl.from ? 1.35 : -1.35; u.delay = idx * 0.12; u.t0 = performance.now() / 1000; }); }
   for(const f of domObjs){ const h = want.get(key(f.q, f.r)); if(h && !h.up && f.o.userData.want === 0 && !(ev && ev.falls && ev.falls.length)) f.o.userData.want = -1.35; } }
 function updateDominos(t){ const now = performance.now() / 1000; for(const f of domObjs){ const u = f.o.userData; if(f.pop !== undefined){ f.pop = Math.min(1, f.pop + 1 / 25); f.o.scale.setScalar(0.2 + 0.8 * f.pop); if(f.pop >= 1) f.pop = undefined; }
