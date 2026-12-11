@@ -1344,6 +1344,15 @@ body.inst-drum .kw-card{display:none}
 .psu-r.hot{box-shadow:inset 0 0 0 1.5px rgba(255,159,10,.7)}.psu-r.ok{background:rgba(48,209,88,.14)}.psu-r.ok .n{background:#30D158;color:#06210f}.psu-r.ok .t small{opacity:.55}.psu-r.miss{background:rgba(255,69,58,.16)}.psu-r.miss .n{background:#FF453A;color:#fff}
 .psu-pb{height:6px;border-radius:3px;background:rgba(127,127,127,.2);overflow:hidden;margin-top:10px}.psu-pb i{display:block;height:100%;background:#30D158;transition:width .2s}
 .psu-row{display:flex;gap:6px;margin-top:10px}.psu-row button{flex:1;padding:9px 6px;font-size:13.5px}.psu-row button.sm{flex:0 0 auto;width:auto;padding:9px 14px}
+.mau-set{display:flex;flex-direction:column;gap:8px;margin-top:10px}.mau-row{display:flex;align-items:center;gap:8px;font-size:13.5px}.mau-row>span{flex:0 0 52px;opacity:.8}.mau-row select{flex:1;min-width:0;width:auto}
+.mau-chk{display:flex;gap:12px;flex-wrap:wrap;margin-top:8px;font-size:13.5px}.mau-chk label{display:flex;align-items:center;gap:5px;white-space:nowrap}.mau-chk input{width:auto;margin:0}
+.mau-stage{display:block!important;margin-top:10px;padding:16px;border-radius:18px;background:rgba(127,127,127,.12);text-align:center}.mau-stage small{opacity:.75;font-size:12.5px}.mau-stage h3{margin:6px 0 4px;font-size:20px}.mau-stage p{margin:0;font-size:13px;opacity:.85;line-height:1.45}
+.mau-stage .tm{font-size:40px;font-weight:800;font-variant-numeric:tabular-nums;margin-top:6px;line-height:1.1}.mau-stage.prep{background:rgba(255,159,10,.14)}.mau-stage.play{background:rgba(255,69,58,.14)}.mau-stage.enter{background:rgba(100,181,255,.14)}
+.mau-rec{display:inline-flex;align-items:center;gap:5px;font-size:12px;color:#FF453A;font-weight:700}.mau-rec i{width:8px;height:8px;border-radius:50%;background:#FF453A;display:inline-block;animation:mauBl 1s infinite}@keyframes mauBl{50%{opacity:.2}}
+.mau-stars{display:flex;justify-content:center;gap:6px;margin-top:10px}.mau-stars button{width:auto;padding:8px 10px;font-size:20px;line-height:1}
+.mau-steps{display:flex;gap:4px;margin-top:8px}.mau-steps i{flex:1;height:6px;border-radius:3px;background:rgba(127,127,127,.25)}.mau-steps i.on{background:#FF9F0A}.mau-steps i.done{background:#30D158}
+.mau-res{margin-top:10px;display:flex;flex-direction:column;gap:5px}.mau-res div{display:flex;justify-content:space-between;gap:8px;padding:7px 10px;border-radius:10px;background:rgba(127,127,127,.1);font-size:13px}.mau-res div span:first-child{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.mau-big{text-align:center;margin-top:10px}.mau-big b{font-size:34px}.mau-big small{display:block;opacity:.8;font-size:13px}
 .im-bar{display:flex;height:12px;border-radius:6px;overflow:hidden;background:rgba(120,120,128,.15);margin-top:10px}.im-bar i{display:block;height:100%}.im-bar .ct{background:#34C759}.im-bar .sc{background:#0A84FF}.im-bar .out{background:#FF9500}
 .iv-ans button.ok{background:rgba(52,199,89,.22)!important}.iv-ans button.no{background:rgba(255,59,48,.2)!important}
 .rhy-play{margin:4px 0 10px;padding:14px;border:1px solid var(--line);border-radius:16px;background:var(--bg)}
@@ -3045,6 +3054,11 @@ body.inst-drum .kw-card{display:none}
     <div class="card-head"><h2>합주 친구 구하기 글</h2><span class="hint" id="fndSum"></span></div>
     <p class="hint" data-help="동호회 카페·당근 모임·오픈채팅에 올릴 합주 친구 모집 글을 만들어 줘요. 악기·실력·지역·시간·하고 싶은 곡을 고르면 글이 바로 만들어지고, 복사하거나 폰에서 바로 공유할 수 있어요. 하고 싶은 곡은 '배우고 싶은 곡'에서 가져올 수 있고, 연습 기록 한 줄을 넣으면 꾸준함을 보여 줄 수 있어요. 처음 만날 땐 공개된 장소에서, 전화번호 같은 연락처는 몇 번 이야기를 나눈 뒤에 알려 주세요. 글은 이 기기에만 저장돼요.">악기·실력·시간을 고르면 합주 친구 모집 글을 써 줘요.</p>
     <div id="fndBody"></div>
+  </div>
+  <div class="card" style="margin-top:12px" id="mauCard">
+    <div class="card-head"><h2>🎤 모의 오디션</h2><span class="hint" id="mauSum"></span></div>
+    <p class="hint" data-help="실제 오디션·시험처럼 '한 번만' 연주하는 연습이에요. 곡 1~2개와 그 자리에서 정해지는 음계, 초견을 차례로 해요. 항목마다 준비 시간이 지나면 바로 연주하고, 틀려도 멈추지 않고 끝까지 가요. 다시 하기 단추는 없어요. 끝날 때마다 스스로 1~5점을 매기고, 녹음을 켜면 마지막에 전체를 다시 들을 수 있어요(녹음은 이 화면에만 있고 저장되지 않아요). 연주한 시간은 연습 시간에 더해져요.">실제처럼 한 번만, 멈추지 않고. 곡·음계·초견을 차례로 해요.</p>
+    <div id="mauBody"></div>
   </div>
   <div class="card" style="margin-top:12px" id="rctCard">
     <div class="card-head"><h2>발표회 준비</h2><span class="hint" id="rctD"></span></div>
@@ -11212,6 +11226,63 @@ document.addEventListener('click',ev=>{const t=ev.target.closest&&ev.target.clos
 document.addEventListener('change',ev=>{if(ev.target&&ev.target.id==='instSel')setTimeout(psuShow,0)});
 window.__psu={st:psuSt,get:()=>PSU,show:psuShow};
 try{psuShow()}catch(e){console.warn('psu',e)}
+/* ---------- 🎤 모의 오디션: 곡 1~2(takes·wish)+그 자리에서 뽑는 음계(조·장단)+초견, 입장 10초 → 항목마다 준비(곡·음계 10초, 초견 30초) → 연주(끝 단추) → 1~5점, 다시 하기 없음, 녹음 켜면 micStream 전체 녹음(메모리만), 끝에 요약·addPractice. vp.mau {s1,s2,scale,sight,rec,lv,hist 20,days 120} ---------- */
+var MAU_EZ=[[0,'major'],[1,'major'],[2,'major'],[-1,'major'],[-2,'major'],[0,'minor'],[1,'minor'],[2,'minor']],MAU_RUD=['싱글 스트로크 롤','더블 스트로크 롤','파라디들','플램','드래그','5타 롤'];
+var MAU=null;
+function mauSt(){const v=LS.get('mau',null)||{};v.s1=typeof v.s1==='string'?v.s1:'';v.s2=typeof v.s2==='string'?v.s2:'';v.scale=v.scale!==false;v.sight=v.sight!==false;v.rec=!!v.rec;v.lv=v.lv==='hard'?'hard':'easy';v.hist=Array.isArray(v.hist)?v.hist:[];v.days=v.days&&typeof v.days==='object'?v.days:{};return v}
+function mauSongs(){const seen=new Set(),L=[];for(let i=takes.length-1;i>=0&&L.length<20;i--){const n=(takes[i].pname||'').trim();if(!n||/^연습:/.test(n)||seen.has(n))continue;seen.add(n);L.push(n)}(LS.get('wish',[])||[]).forEach(w=>{const n=(w.t||'').trim();if(n&&!seen.has(n)&&L.length<30){seen.add(n);L.push(n)}});return L}
+function mauScale(lv){const ck=careKind();if(ck==='drum'){const r=MAU_RUD[Math.floor(Math.random()*MAU_RUD.length)],b=[60,72,84,96][Math.floor(Math.random()*4)];return{n:r,d:`4분음표=${b}에서 시작해 두 배 빠르기까지 올렸다 내려요.`}}
+  let f,m;if(lv==='hard'){f=Math.floor(Math.random()*11)-5;m=Math.random()<.5?'major':'minor'}else{const x=MAU_EZ[Math.floor(Math.random()*MAU_EZ.length)];f=x[0];m=x[1]}
+  const nm=keyName({fifths:f,mode:m});return{n:`${nm} 음계`,d:ck==='piano'?'두 옥타브, 양손으로 올라갔다 내려와요.':['flute','brass','reed'].includes(ck)?'편한 음역에서 두 옥타브(어려우면 한 옥타브), 레가토로.':ck==='fret'?'한 자리에서 두 옥타브, 다운·업 번갈아.':'두 옥타브, 한 활에 두 음씩 고르게.'}}
+function mauItems(v){const I=[];[v.s1,v.s2].filter(Boolean).forEach(n=>I.push({k:'song',ico:'🎼',n,d:'처음부터 끝까지, 틀려도 멈추지 않고.',prep:10}));if(v.scale){const x=mauScale(v.lv);I.push({k:'scale',ico:'🪜',n:x.n,d:x.d,prep:10})}if(v.sight)I.push({k:'sight',ico:'👀',n:'초견',d:'아직 안 쳐 본 악보(교본 뒷장 등)를 펼쳐 8마디. 30초 동안 조표·박자·어려운 곳만 훑어봐요.',prep:30});return I}
+function mauFmt(s){s=Math.max(0,Math.round(s));return Math.floor(s/60)+':'+String(s%60).padStart(2,'0')}
+function mauShow(){const box=$('#mauBody');if(!box)return;const v=mauSt(),sum=$('#mauSum');if(sum)sum.textContent=v.hist.length?`${v.hist.length}번`:'';
+  if(!MAU){const L=mauSongs(),opt=sel=>`<option value="">— 없음 —</option>${L.map(n=>`<option ${n===sel?'selected':''}>${esc(n)}</option>`).join('')}${sel&&!L.includes(sel)?`<option selected>${esc(sel)}</option>`:''}`,I=mauItems(v);
+    box.innerHTML=`<div class="mau-set"><div class="mau-row"><span>곡 1</span><select data-mauf="s1" aria-label="곡 1">${opt(v.s1)}</select></div><div class="mau-row"><span>곡 2</span><select data-mauf="s2" aria-label="곡 2">${opt(v.s2)}</select></div></div>
+      ${L.length?'':`<p class="small muted" style="margin:6px 0 0;opacity:.75">채점한 곡이나 배우고 싶은 곡이 생기면 여기서 고를 수 있어요. 음계·초견만으로도 해 볼 수 있어요.</p>`}
+      <div class="mau-chk"><label><input type="checkbox" data-mauc="scale" ${v.scale?'checked':''}> ${careKind()==='drum'?'루디먼트':'음계'}(그 자리에서 뽑기)</label><label><input type="checkbox" data-mauc="sight" ${v.sight?'checked':''}> 초견</label><label><input type="checkbox" data-mauc="rec" ${v.rec?'checked':''}> 전체 녹음</label></div>
+      ${v.scale&&careKind()!=='drum'?`<div class="mau-chk"><label><input type="radio" name="mauLv" data-maulv="easy" ${v.lv==='easy'?'checked':''}> 쉬운 조</label><label><input type="radio" name="mauLv" data-maulv="hard" ${v.lv==='hard'?'checked':''}> 모든 조(♯·♭ 5개까지)</label></div>`:''}
+      <button class="primary" data-mau="go" style="width:100%;margin-top:10px" ${I.length?'':'disabled'}>🚪 입장하기 · ${I.length}가지</button>
+      ${v.hist[0]?`<p class="small muted" style="margin:8px 0 0;opacity:.75">지난번 ${v.hist[0].d.slice(5).replace('-','/')} · ${v.hist[0].n}가지 · 평균 ${v.hist[0].avg.toFixed(1)}점</p>`:''}`;return}
+  const M=MAU,steps=`<div class="mau-steps">${M.items.map((x,i)=>`<i class="${i<M.i?'done':i===M.i?'on':''}"></i>`).join('')}</div>`,rec=M.mr?'<span class="mau-rec"><i></i>녹음 중</span>':'';
+  if(M.ph==='end'){const R=M.items,avg=R.reduce((a,x)=>a+(x.r||0),0)/R.length,low=R.slice().sort((a,b)=>(a.r||0)-(b.r||0))[0];
+    box.innerHTML=`<div class="mau-big"><b>${'★'.repeat(Math.round(avg))}${'☆'.repeat(5-Math.round(avg))}</b><small>평균 ${avg.toFixed(1)}점 · 연주 ${mauFmt(R.reduce((a,x)=>a+(x.sec||0),0))}</small></div>
+      <div class="mau-res">${R.map(x=>`<div><span>${x.ico} ${esc(x.n)}</span><span>${mauFmt(x.sec||0)} · ${x.r}점</span></div>`).join('')}</div>
+      <p class="small" style="margin:10px 0 0;line-height:1.5">${avg>=4?'실전처럼 잘 해냈어요. 날을 바꿔 한 번 더 하면 더 단단해져요.':`가장 아쉬운 건 <b>${esc(low.n)}</b>이에요. 다음 연습은 여기부터 해 봐요.`}</p>
+      ${M.url?`<audio controls src="${M.url}" style="width:100%;margin-top:10px"></audio>`:''}
+      <div class="row" style="gap:6px;margin-top:10px"><button data-mau="close" style="flex:1">닫기</button></div>`;return}
+  if(M.ph==='enter'){box.innerHTML=`${steps}<div class="mau-stage enter"><small>입장 ${rec}</small><h3>천천히 걸어 들어가요</h3><p>악기를 들고, 숨을 길게 두 번. 심사위원에게 가볍게 인사해요.</p><div class="tm" id="mauT">${mauFmt(M.left)}</div></div><div class="row" style="margin-top:8px"><button data-mau="skip" style="flex:1">바로 시작</button></div>`;return}
+  const it=M.items[M.i];
+  if(M.ph==='prep'){box.innerHTML=`${steps}<div class="mau-stage prep"><small>${M.i+1}/${M.items.length} · 준비 ${rec}</small><h3>${it.ico} ${esc(it.n)}</h3><p>${esc(it.d)}</p><div class="tm" id="mauT">${mauFmt(M.left)}</div></div><div class="row" style="margin-top:8px"><button data-mau="skip" style="flex:1">준비됐어요 · 시작</button></div>`;return}
+  if(M.ph==='play'){box.innerHTML=`${steps}<div class="mau-stage play"><small>${M.i+1}/${M.items.length} · 연주 중 ${rec}</small><h3>${it.ico} ${esc(it.n)}</h3><p>멈추지 않고 끝까지. 다시 하기는 없어요.</p><div class="tm" id="mauT">${mauFmt(M.el)}</div></div><div class="row" style="margin-top:8px"><button class="primary" data-mau="done" style="flex:1">■ 끝냈어요</button></div>`;return}
+  if(M.ph==='rate'){box.innerHTML=`${steps}<div class="mau-stage"><small>${M.i+1}/${M.items.length} · ${mauFmt(it.sec)}</small><h3>${it.ico} ${esc(it.n)}</h3><p>방금 연주는 몇 점이었나요?</p><div class="mau-stars">${[1,2,3,4,5].map(n=>`<button data-maur="${n}" aria-label="${n}점">${'★'.repeat(n)}</button>`).join('')}</div></div>`}}
+function mauTick(){const M=MAU;if(!M||M.ph==='end'||M.ph==='rate')return;const now=performance.now(),dt=(now-M.last)/1000;M.last=now;
+  if(M.ph==='play'){M.el+=dt;const t=$('#mauT');if(t)t.textContent=mauFmt(M.el);return}
+  M.left-=dt;const t=$('#mauT');if(t)t.textContent=mauFmt(M.left);if(M.left<=0)mauAdvance()}
+function mauBell(){try{const a=ensureAudio(),t=a.currentTime+.03;earTone(1046.5,t,.25,.45);earTone(1318.5,t+.18,.35,.45)}catch(e){}try{navigator.vibrate&&navigator.vibrate(60)}catch(e){}}
+function mauAdvance(){const M=MAU;if(M.ph==='enter'){M.ph='prep';M.left=M.items[0].prep}else if(M.ph==='prep'){M.ph='play';M.el=0;mauBell()}M.last=performance.now();mauShow()}
+function mauEnd(){const M=MAU;clearInterval(M.iv);M.ph='end';const v=mauSt(),play=M.items.reduce((a,x)=>a+(x.sec||0),0),avg=M.items.reduce((a,x)=>a+(x.r||0),0)/M.items.length;
+  try{if(play>=1)addPractice(Math.round(play))}catch(e){}const d=todayKey(),first=!v.days[d];v.days[d]=1;const ks=Object.keys(v.days).sort();if(ks.length>120){const keep={};ks.slice(-120).forEach(x=>keep[x]=1);v.days=keep}
+  v.hist=[{d,n:M.items.length,avg:Math.round(avg*10)/10,sec:Math.round(play),items:M.items.map(x=>({k:x.k,n:x.n,r:x.r}))},...v.hist].slice(0,20);LS.set('mau',v);let p=0;if(first){try{p=nookAddPoints(3)}catch(e){}}if(p)toast('모의 오디션 완주 · 누크 포인트 +3');
+  if(M.mr){try{M.mr.stop()}catch(e){}}else mauShow()}
+async function mauStart(){const v=mauSt(),items=mauItems(v);if(!items.length)return;MAU={items,i:0,ph:'enter',left:10,el:0,last:performance.now(),mr:null,url:null};
+  if(v.rec&&window.MediaRecorder){let ok=false;try{ok=await ensureMic()}catch(e){}if(ok&&micStream){try{const ch=[],mr=new MediaRecorder(micStream);mr.ondataavailable=e=>{if(e.data&&e.data.size)ch.push(e.data)};mr.onstop=()=>{if(MAU){MAU.mr=null;if(ch.length)MAU.url=URL.createObjectURL(new Blob(ch,{type:mr.mimeType||'audio/webm'}));mauShow()}};mr.start();MAU.mr=mr}catch(e){}}else toast('마이크 없이 진행해요')}
+  MAU.last=performance.now();MAU.iv=setInterval(mauTick,250);mauShow()}
+document.addEventListener('click',ev=>{const t=ev.target.closest&&ev.target.closest('#mauCard [data-mau],#mauCard [data-maur]');if(!t)return;
+  if(t.dataset.maur){const M=MAU;if(!M||M.ph!=='rate')return;M.items[M.i].r=+t.dataset.maur;M.i++;if(M.i>=M.items.length)return mauEnd();M.ph='prep';M.left=M.items[M.i].prep;M.last=performance.now();return mauShow()}
+  const a=t.dataset.mau;
+  if(a==='go')return mauStart();
+  if(!MAU)return;
+  if(a==='skip'){if(MAU.ph==='enter'||MAU.ph==='prep')mauAdvance();return}
+  if(a==='done'){if(MAU.ph!=='play')return;MAU.items[MAU.i].sec=MAU.el;MAU.ph='rate';return mauShow()}
+  if(a==='close'){if(MAU.url)try{URL.revokeObjectURL(MAU.url)}catch(e){}clearInterval(MAU.iv);MAU=null;return mauShow()}});
+document.addEventListener('change',ev=>{const t=ev.target;if(!t||!t.closest||!t.closest('#mauCard'))return;const v=mauSt();
+  if(t.dataset.mauf){v[t.dataset.mauf]=t.value;LS.set('mau',v);return mauShow()}
+  if(t.dataset.mauc){v[t.dataset.mauc]=t.checked;LS.set('mau',v);return mauShow()}
+  if(t.dataset.maulv){v.lv=t.dataset.maulv;LS.set('mau',v);return}});
+document.addEventListener('change',ev=>{if(ev.target&&ev.target.id==='instSel'&&!MAU)setTimeout(mauShow,0)});
+window.__mau={st:mauSt,get:()=>MAU,show:mauShow,items:()=>mauItems(mauSt())};
+try{mauShow()}catch(e){console.warn('mau',e)}
 function ecLoop(){if(!EC.on)return;EC.raf=requestAnimationFrame(ecLoop);if(EC.ph!=='play')return;const now=performance.now(),dt=Math.min(.1,(now-EC.last)/1000);EC.last=now;
   const n=EC.mel[EC.i],r=readPitch(),nd=$('#ecNeedle');
   if(!(r.f>0&&r.cl>=.85)){nd.style.background='var(--miss,#8e8e93)';EC.hold=Math.max(0,EC.hold-dt*.5);EC.wh=Math.max(0,EC.wh-dt);return}
