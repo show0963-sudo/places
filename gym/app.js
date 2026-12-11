@@ -2662,7 +2662,7 @@ function renderSport(){
       <button class="btn primary sm" id="spRec">${ico('plus')}기록하기</button></div>
       <div class="row sp-days" style="margin-top:12px"><span class="small muted">연습 요일 ${tip('고른 요일에는 "오늘 운동하기"에 이 종목 카메라 연습이 함께 들어가고, 누크 OS 일정에도 보여요.')}</span><div class="chips">${[1,2,3,4,5,6,0].map(d => `<button class="chip sm ${((settings.sportPlan||{})[sp.k]||[]).includes(d)?'on':''}" data-spday="${d}">${WD[d]}</button>`).join('')}</div></div>
       <div class="stats" style="margin-top:14px">${stats.map(([n,val]) => `<div class="stat"><small>${esc(n)}</small><b>${esc(val)}</b></div>`).join('')}</div></div>
-    ${sp.k==='run'?r5CardHtml()+runCardHtml()+rcoCardHtml()+shoeCardHtml():''}${sp.k==='swim'?swmCardHtml():''}${sp.k==='golf'?glfCardHtml():''}${sp.k==='climb'?clpCardHtml():''}
+    ${sp.k==='run'?r5CardHtml()+runCardHtml()+rcoCardHtml()+shoeCardHtml():''}${sp.k==='swim'?swmCardHtml():''}${sp.k==='golf'?glfCardHtml():''}${sp.k==='climb'?clpCardHtml():''}${sp.sum==='racket'?rsbCardHtml(sp):''}
     <div class="card"><h2>카메라 자세 분석 ${tip('폰을 세워 두고 평소처럼 하면 관절을 찾아 한 번 한 번을 자동으로 잡아요. 슬로모션으로 다시 보고, 기준으로 정한 클립과 나란히 전후를 비교해요. 영상은 이 기기 밖으로 나가지 않아요.')}</h2>
       ${sp.hand?`<div class="row" style="margin:0 0 10px"><span class="small muted">주로 쓰는 손</span><div class="seg" id="spHand">${[['R','오른손'],['L','왼손']].map(([k,n]) => `<button data-h="${k}" class="${settings.hand===k?'on':''}">${n}</button>`).join('')}</div></div>`:''}
       <div class="drills">${sp.drills.map(d => { const b=getBase(d.k), cs=camOf(sp.k, d.k), last=cs[cs.length-1], bestM=cs.filter(c => c.date.slice(0,7)===spMonth()).reduce((m,c) => Math.max(m, c.best||c.score), 0);
@@ -4378,6 +4378,68 @@ document.addEventListener('click', ev => { const a=ev.target.closest('.clp-card 
   if(a){ const g=a.dataset.clpa; T[g]=Math.min(99,(T[g]||0)+1); } else { const g=x.dataset.clpx; T[g]=(T[g]||0)-1; if(T[g]<=0) delete T[g]; if(!Object.keys(T).length) delete v.days[t]; }
   const ks=Object.keys(v.days).sort(); ks.slice(0,Math.max(0,ks.length-120)).forEach(d => delete v.days[d]); LS.set('clp', v); clpRedraw(); });
 window.__clp={st:clpSt, sum:clpSum, html:clpCardHtml};
+/* ---------- 라켓 경기 점수판: 테니스(0·15·30·40·듀스, 6게임 2차·6-6 타이브레이크 7점)·배드민턴(21점 2점 차, 30점 끝)·탁구(11점 2점 차, 서브 2점마다·10-10부터 1점마다) 점수를 눌러 세고 서브 차례 표시, 되돌리기, 경기 끝나면 recordSport(sp,{kind,opp,sets}) 미리 채움. 상대별 전적(spLogs opp). gym.rsb {cur{k,best,first,opp,dbl,sets[[m,o]],p[m,o],g[m,o],tb,srv,done,at},hist(되돌리기 40),best{k}} ---------- */
+const RSB_R={tennis:{bests:[1,3],def:3},badminton:{bests:[1,3],def:3},pingpong:{bests:[3,5,7],def:5}};
+const RSB_TP=['0','15','30','40'];
+function rsbSt(){ const v=LS.get('rsb',null); const o=v&&typeof v==='object'?v:{}; o.hist=Array.isArray(o.hist)?o.hist:[]; o.best=o.best||{}; return o; }
+function rsbNeed(c){ return Math.floor(c.best/2)+1; }
+function rsbWon(c){ const w=[0,0]; (c.sets||[]).forEach(s => { if(s[0]>s[1]) w[0]++; else if(s[1]>s[0]) w[1]++; }); return w; }
+function rsbSetOver(k,a,b){ const hi=Math.max(a,b), d=Math.abs(a-b);
+  if(k==='badminton') return (hi>=21&&d>=2)||hi>=30;
+  return hi>=11&&d>=2; }
+function rsbPoint(c,who){ // who 0=나 1=상대
+  if(c.done) return; const o=1-who;
+  if(c.k==='tennis'){
+    if(c.tb){ c.p[who]++; const n=c.p[0]+c.p[1]; if(Math.max(...c.p)>=7&&Math.abs(c.p[0]-c.p[1])>=2){ c.g[who]++; rsbEndSet(c); } else if(n%2===1) c.srv=1-c.srv; return; }
+    c.p[who]++;
+    if(c.p[who]>=4&&c.p[who]-c.p[o]>=2){ c.g[who]++; c.p=[0,0]; c.srv=1-c.srv;
+      const g=c.g; if((Math.max(...g)>=6&&Math.abs(g[0]-g[1])>=2)||Math.max(...g)>=7) rsbEndSet(c); else if(g[0]===6&&g[1]===6){ c.tb=1; c.tbSrv=c.srv; } }
+    else if(c.p[0]>=3&&c.p[1]>=3&&c.p[0]===c.p[1]){ c.p=[3,3]; }
+    return; }
+  c.p[who]++;
+  if(c.k==='badminton') c.srv=who;
+  if(rsbSetOver(c.k,c.p[0],c.p[1])){ c.sets.push(c.p.slice()); c.p=[0,0]; c.setFirst=1-(c.setFirst==null?c.first:c.setFirst); if(c.k==='pingpong') c.srv=c.setFirst; if(rsbWon(c).some(x => x>=rsbNeed(c))) c.done=1; return; }
+  if(c.k==='pingpong'){ const n=c.p[0]+c.p[1], sf=c.setFirst==null?c.first:c.setFirst; c.srv = (c.p[0]>=10&&c.p[1]>=10) ? (n%2===0?sf:1-sf) : (Math.floor(n/2)%2===0?sf:1-sf); }
+}
+function rsbEndSet(c){ c.sets.push(c.g.slice()); if(c.tb){ c.tbs=c.tbs||[]; c.tbs[c.sets.length-1]=c.p.slice(); c.srv=1-c.tbSrv; } c.g=[0,0]; c.p=[0,0]; c.tb=0; if(rsbWon(c).some(x => x>=rsbNeed(c))) c.done=1; }
+function rsbPtTxt(c,who){ if(c.k!=='tennis'||c.tb) return String(c.p[who]); const a=c.p[who], b=c.p[1-who];
+  if(a>=3&&b>=3){ return a===b?'듀스':a>b?'AD':'40'; } return RSB_TP[Math.min(3,a)]; }
+function rsbSetsTxt(c){ return (c.sets||[]).map((s,i) => s[0]+'-'+s[1]+(c.tbs&&c.tbs[i]?`(${Math.min(...c.tbs[i])})`:'')).join(' '); }
+function rsbH2H(k){ const m={}; spLogs(k).forEach(l => { const o=l.sp||{}, n=(o.opp||'').trim(); if(!n) return; const s=parseSets(o.sets); if(!s.length) return; const w=s.filter(x => x.me>x.op).length, ls=s.filter(x => x.me<x.op).length, r=w>ls?1:w<ls?-1:0;
+  const e=m[n]=m[n]||{n,w:0,l:0,last:'',res:[]}; if(r>0) e.w++; else if(r<0) e.l++; e.last=l.date; e.res.push(r); });
+  return Object.values(m).sort((a,b) => (b.w+b.l)-(a.w+a.l)||(a.last<b.last?1:-1)).slice(0,6); }
+function rsbCardHtml(sp){ const v=rsbSt(), R=RSB_R[sp.k]||RSB_R.tennis, c=v.cur&&v.cur.k===sp.k?v.cur:null, h2h=rsbH2H(sp.k);
+  const best=v.best[sp.k]||R.def, help='경기하면서 점수를 눌러 세는 점수판이에요. 테니스는 0·15·30·40·듀스와 6-6 타이브레이크, 배드민턴은 21점(20-20부터 2점 차, 30점이면 끝), 탁구는 11점(10-10부터 2점 차)으로 세트를 매겨요. 서브 차례도 표시해요(테니스는 게임마다, 배드민턴은 점수 낸 쪽, 탁구는 2점마다·10-10부터 1점마다). 잘못 눌렀으면 되돌리기. 경기가 끝나면 세트 점수가 채워진 기록 창이 열려요. 폰을 껐다 켜도 이어서 셀 수 있어요.';
+  let body='';
+  if(!c){ body=`<p class="small muted" style="margin:6px 0 0">경기를 시작하면 점수를 눌러 셀 수 있어요.</p>
+    <div class="rsb-set"><label class="f"><span class="lt">상대(별명)</span><input type="text" id="rsbOpp" maxlength="20" placeholder="예: 동호회 민수" list="rsbOppL"><datalist id="rsbOppL">${h2h.map(e => `<option value="${esc(e.n)}">`).join('')}</datalist></label>
+      <div class="rsb-opt"><span class="small muted">세트</span>${R.bests.map(b => `<button class="chip sm ${b===best?'on':''}" data-rsbb="${b}">${b===1?'1세트':b+'세트 중 '+(Math.floor(b/2)+1)+'승'}</button>`).join('')}</div>
+      <div class="rsb-opt"><span class="small muted">먼저 서브</span><button class="chip sm on" data-rsbf="0">나</button><button class="chip sm" data-rsbf="1">상대</button><span class="grow"></span><label class="small" style="display:flex;gap:4px;align-items:center;white-space:nowrap"><input type="checkbox" id="rsbDbl" style="width:auto"> 복식</label></div>
+      <button class="btn primary" data-rsb="start" style="width:100%;margin-top:8px">경기 시작</button></div>`; }
+  else { const won=rsbWon(c), nm=['나', c.opp||'상대'];
+    const side=i => `<button class="rsb-side ${c.srv===i&&!c.done?'srv':''}" data-rsb="${i?'op':'me'}"${c.done?' disabled':''}><span class="rsb-nm">${c.srv===i&&!c.done?'● ':''}${esc(nm[i])}</span><b>${esc(rsbPtTxt(c,i))}</b><small>${sp.k==='tennis'?`게임 ${c.g[i]}${c.tb?' · 타이브레이크':''}`:''} · 세트 ${won[i]}</small></button>`;
+    body=`<div class="rsb-board">${side(0)}${side(1)}</div>
+      <p class="small muted" style="margin:8px 0 0">${c.sets.length?`세트 ${esc(rsbSetsTxt(c))}`:'첫 세트'} · ${c.best===1?'1세트':c.best+'세트 중 '+rsbNeed(c)+'승'}${c.dbl?' · 복식':''}</p>
+      ${c.done?`<div class="rsb-end ${won[0]>won[1]?'win':''}">${won[0]>won[1]?'🏆 이겼어요!':'다음엔 꼭!'} ${esc(rsbSetsTxt(c))}</div>`:''}
+      <div class="row" style="gap:6px;margin-top:8px;flex-wrap:wrap"><button class="btn sm" data-rsb="undo"${v.hist.length?'':' disabled'}>↶ 되돌리기</button><span class="grow"></span>${c.done||c.sets.length?`<button class="btn sm primary" data-rsb="save">기록으로 남기기</button>`:''}<button class="btn sm ghost" data-rsb="quit">${v.quit?'한 번 더 누르면 지워요':'그만두기'}</button></div>`; }
+  const h=h2h.length?`<details class="rsb-h2h"${c?'':' open'}><summary>상대별 전적 ${h2h.length}명</summary>${h2h.map(e => `<div class="rsb-hr"><span>${esc(e.n)}</span><span class="rsb-dots">${e.res.slice(-5).map(r => `<i class="${r>0?'w':r<0?'l':''}"></i>`).join('')}</span><b>${e.w}승 ${e.l}패</b></div>`).join('')}</details>`:'';
+  return `<div class="card rsb-card"><div class="spread"><h2>🎯 경기 점수판 ${tip(help)}</h2>${c&&!c.done?'<span class="small muted">경기 중</span>':''}</div>${body}${h}</div>`; }
+function rsbRedraw(){ const el=document.querySelector('.rsb-card'); if(!el) return; const sp=SPK[settings.sport]; if(!sp) return; const w=document.createElement('div'); w.innerHTML=rsbCardHtml(sp); el.replaceWith(w.firstElementChild); }
+let RSB_F=0;
+document.addEventListener('click', ev => { const t=ev.target.closest('.rsb-card [data-rsb],.rsb-card [data-rsbb],.rsb-card [data-rsbf]'); if(!t) return; const sp=SPK[settings.sport]; if(!sp||sp.sum!=='racket') return; const v=rsbSt();
+  if(t.dataset.rsbb){ v.best[sp.k]=+t.dataset.rsbb; LS.set('rsb',v); const o=$('#rsbOpp')?.value||''; rsbRedraw(); const n=$('#rsbOpp'); if(n) n.value=o; const f=RSB_F; $$('.rsb-card [data-rsbf]').forEach(b => b.classList.toggle('on', +b.dataset.rsbf===f)); return; }
+  if(t.dataset.rsbf){ RSB_F=+t.dataset.rsbf; $$('.rsb-card [data-rsbf]').forEach(b => b.classList.toggle('on', b===t)); return; }
+  const a=t.dataset.rsb;
+  if(a==='start'){ const R=RSB_R[sp.k]||RSB_R.tennis; v.cur={k:sp.k, best:v.best[sp.k]||R.def, first:RSB_F, srv:RSB_F, opp:($('#rsbOpp')?.value||'').trim().slice(0,20), dbl:$('#rsbDbl')?.checked?1:0, sets:[], p:[0,0], g:[0,0], tb:0, at:Date.now()}; v.hist=[]; v.quit=0; LS.set('rsb',v); return rsbRedraw(); }
+  const c=v.cur; if(!c) return;
+  if(a==='me'||a==='op'){ if(c.done) return; v.hist.push(JSON.stringify(c)); v.hist=v.hist.slice(-40); rsbPoint(c, a==='me'?0:1); v.quit=0; LS.set('rsb',v); if(navigator.vibrate) try{navigator.vibrate(15)}catch(e){}
+    if(c.done){ const w=rsbWon(c); toast(w[0]>w[1]?'🏆 경기 승리!':'경기가 끝났어요'); } return rsbRedraw(); }
+  if(a==='undo'){ const p=v.hist.pop(); if(p) v.cur=JSON.parse(p); v.quit=0; LS.set('rsb',v); return rsbRedraw(); }
+  if(a==='quit'){ if(!v.quit){ v.quit=1; LS.set('rsb',v); return rsbRedraw(); } v.cur=null; v.hist=[]; v.quit=0; LS.set('rsb',v); return rsbRedraw(); }
+  if(a==='save'){ const sets=rsbSetsTxt({sets:c.sets}), dur=Math.max(10, Math.min(300, Math.round((Date.now()-(c.at||Date.now()))/60000)||60));
+    v.cur=null; v.hist=[]; v.quit=0; LS.set('rsb',v); rsbRedraw(); return recordSport(sp, {kind:c.dbl?'복식 경기':'단식 경기', opp:c.opp||'', sets, dur}); }
+});
+window.__rsb={st:rsbSt, point:rsbPoint, won:rsbWon, txt:rsbPtTxt, sets:rsbSetsTxt, h2h:rsbH2H, html:rsbCardHtml};
 function shoeCardHtml(){ const L=LS.get('shoes',[]), km=shoeKm(), act=L.filter(x => !x.end), old=L.filter(x => x.end).slice(-3);
   const row=x => { const k=Math.round(km[x.id]*10)/10, life=+x.life||600, p=k/life, cls=p>=1?'bad':p>=.8?'warn':'ok';
     return `<div class="shoe-r ${x.end?'old':''}"><div class="grow"><b>👟 ${esc(x.n)}</b><small>${fmtDay(x.start)}부터${x.end?` ~ ${fmtDay(x.end)}`:''} · ${k}km / ${life}km</small><div class="progress shoe-p ${cls}"><i style="width:${Math.min(100,Math.round(p*100))}%"></i></div>
