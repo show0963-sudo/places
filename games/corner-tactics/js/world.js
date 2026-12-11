@@ -537,6 +537,12 @@ export function buildWorld(act, maps, art){
       const seat = new THREE.Mesh(new THREE.BoxGeometry(0.6, 0.06, 0.22), wood); seat.position.y = 0.65; gg.add(seat);
       gg.position.set(spot.x, TOPY, spot.z); g.add(gg); }
   }
+  if(act === 72){ // 칠석 오작교 은하수 강: 길에서 먼 곳에 까치 둥지 얹힌 나무
+    const spot = tiles.filter(t => !t.edge && t.c >= 6 && t.c <= COLS - 11 && t.r >= 4 && t.r <= ROWS - 5 && (t.kind === 'grass' || t.kind === 'meadow') && !nodes.some(n => Math.abs(n.c - t.c) + Math.abs(n.r - t.r) <= 1)).sort((a, b) => b.dd - a.dd)[0];
+    if(spot){ spot.kind = 'built'; const gg = new THREE.Group(); const tr = new THREE.Mesh(new THREE.CylinderGeometry(0.12, 0.18, 1.8, 6), new THREE.MeshStandardMaterial({ color: 0x5a3a22 })); tr.position.y = 0.9; gg.add(tr);
+      const crown = new THREE.Mesh(new THREE.SphereGeometry(0.75, 10, 8), new THREE.MeshStandardMaterial({ color: 0x2a5a3a })); crown.position.y = 2.0; gg.add(crown); const nest = new THREE.Mesh(new THREE.TorusGeometry(0.28, 0.1, 6, 12), new THREE.MeshStandardMaterial({ color: 0x8a6a42 })); nest.rotation.x = Math.PI / 2; nest.position.y = 2.75; gg.add(nest);
+      gg.position.set(spot.x, TOPY, spot.z); g.add(gg); }
+  }
   W.obs = null;
   if(act === 31){ // 유성우 천문대: 길에서 먼 곳에 둥근 돔 천문대, 위로 별똥별이 지나가요
     const spot = tiles.filter(t => !t.edge && t.c >= 6 && t.c <= COLS - 11 && t.r >= 4 && t.r <= ROWS - 5 && (t.kind === 'grass' || t.kind === 'meadow') && !nodes.some(n => Math.abs(n.c - t.c) + Math.abs(n.r - t.r) <= 1)).sort((a, b) => b.dd - a.dd)[0];
