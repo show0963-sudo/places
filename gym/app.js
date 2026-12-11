@@ -411,7 +411,7 @@ function renderToday(){
     </div>
     ${recoveryCardHtml(plan)}
     ${bagCardHtml(plan, type, tsp)}
-    ${wxCardHtml()}${cloCardHtml()}${idrCardHtml()}
+    ${wxCardHtml()}${cloCardHtml()}${idrCardHtml()}${tmpCardHtml()}
   </div><div>
     <div class="card"><div class="spread"><h2>오늘 먹은 것</h2><button class="btn sm" data-go="food">${ico('plus')}적기</button></div>
       ${macroBars(food, tg, true)}</div>
@@ -6982,6 +6982,47 @@ document.addEventListener('click', ev => { const a=ev.target.closest('.idr-card 
   openInterval({k:ks[0], plan:idrPlan(ks, C.rounds), title:`🏠 실내 서킷 ${C.rounds}라운드`, onDone:sec => idrLog(v, ks, sec)});
 });
 window.__idr={st:idrSt, log:idrLog, calc:idrCalc, plan:idrPlan, moves:idrMoves, html:idrCardHtml};
+/* ---------- 🏃 러닝머신 프로그램: TMP_P 6가지(12-3-30·언덕 피라미드·걷다 뛰다·편한 유산소·30/90 스프린트·입문 걷기) 구간 [분,속도 km/h,경사 %,kind], 속도 단계 TMP_LV ×0.85/1/1.12, ACSM 대사식(걷기 3.5+0.1S+1.8SG, 달리기 3.5+0.2S+0.9SG, S m/분)으로 열량, 구간 표·높이 그래프, openInterval(say로 속도·경사), 끝나면 logs type ivl k tread. gym.tmp {p,lv,n,hist 30} ---------- */
+const TMP_P={c1230:['⛰️','12-3-30 경사 걷기','경사 12%·시속 4.8km로 30분 걷기. 무릎 부담이 적은 유산소로 유명해요.',[[5,4.5,0,'warm'],[30,4.8,12,'work'],[5,4.5,0,'cool']]],
+  hill:['🔺','언덕 피라미드','경사를 2분마다 올렸다 내려요. 다리 힘과 심폐를 함께 써요.',[[5,5,1,'warm'],[2,5.5,2,'easy'],[2,5.5,4,'easy'],[2,5.5,6,'fast'],[2,5.5,8,'fast'],[2,5.5,6,'fast'],[2,5.5,4,'easy'],[2,5.5,2,'easy'],[5,4.5,0,'cool']]],
+  wj:['🔁','걷다 뛰다','2분 가볍게 뛰고 2분 걷기를 6번. 달리기를 시작하는 사람에게 좋아요.',[[5,5,1,'warm'],...Array.from({length:6},() => [[2,8,1,'fast'],[2,5.5,1,'easy']]).flat(),[3,4.5,0,'cool']]],
+  z2:['💚','편한 유산소 40분','말은 할 수 있을 만큼 편하게 오래. 심폐 바탕을 다져요.',[[5,5,1,'warm'],[30,6.5,1,'easy'],[5,5,0,'cool']]],
+  spr:['⚡','30/90 스프린트','30초 힘껏 뛰고 90초 걷기를 8번. 짧고 굵게 끝내요.',[[5,6,1,'warm'],...Array.from({length:8},() => [[.5,12,1,'work'],[1.5,5,1,'rest']]).flat(),[5,4.5,0,'cool']]],
+  beg:['🌱','입문 걷기 20분','운동을 막 시작했거나 오래 쉬었을 때. 살짝 경사를 줘서 걸어요.',[[5,4.5,0,'warm'],[10,5.5,2,'easy'],[5,4.5,0,'cool']]]};
+const TMP_LV=[['slow','느리게',.85],['mid','보통',1],['fast','빠르게',1.12]];
+function tmpSt(){ const v=LS.get('tmp',null); const o=v&&typeof v==='object'?v:{}; if(!TMP_P[o.p]) o.p='c1230'; if(!TMP_LV.some(x => x[0]===o.lv)) o.lv='mid'; o.n=+o.n||0; o.hist=Array.isArray(o.hist)?o.hist:[]; return o; }
+function tmpSegs(v){ const f=TMP_LV.find(x => x[0]===v.lv)[2]; return TMP_P[v.p][3].map(([m,s,g,k]) => ({m, s:Math.round(s*(k==='warm'||k==='cool'?1:f)*10)/10, g, k})); }
+function tmpKcalMin(s,g){ const S=s*1000/60, G=g/100, vo2=s<=6.5?3.5+.1*S+1.8*S*G:3.5+.2*S+.9*S*G; return vo2*bw()/1000*5; }
+function tmpCalc(v){ const L=tmpSegs(v); let min=0, kcal=0, km=0, up=0; L.forEach(x => { min+=x.m; kcal+=tmpKcalMin(x.s,x.g)*x.m; km+=x.s*x.m/60; up+=x.s*x.m/60*1000*x.g/100; }); return {L, min, kcal:Math.round(kcal), km:Math.round(km*10)/10, up:Math.round(up)}; }
+function tmpPlan(L){ const P=[{kind:'ready',t:10}]; L.forEach((x,i) => { const kd=IV_KIND[x.k]?x.k:'easy'; P.push({kind:kd, t:Math.round(x.m*60), k:'tread', say:`${i?'':'시작해요. '}속도 ${x.s}, 경사 ${x.g}퍼센트로 ${x.m>=1?x.m+'분':Math.round(x.m*60)+'초'}`}); }); return P; }
+function tmpLog(v, L, sec){ if(sec<60) return toast('1분 넘게 해야 기록에 넣어요'); let left=Math.max(0,sec-10), kcal=0, km=0; for(const x of L){ const t=Math.min(left, x.m*60); kcal+=tmpKcalMin(x.s,x.g)*t/60; km+=x.s*t/3600; left-=t; if(left<=0) break; }
+  const now=Date.now(), min=Math.max(1, Math.round(sec/60)), P=TMP_P[v.p];
+  S.logs.push({id:uid(), date:today(), type:'ivl', name:`🏃 러닝머신 · ${P[1]}`, start:now-sec*1000, end:now, dur:min, vol:0, kcal:Math.round(kcal), items:[{k:'tread', sets:[{kg:'', reps:String(min), done:true}]}], tmp:v.p}); saveLogs(); try{ syncLink(); }catch(e){}
+  v.n=(+v.n||0)+1; v.hist.unshift({d:today(), p:v.p, min, kcal:Math.round(kcal), km:Math.round(km*10)/10}); v.hist=v.hist.slice(0,30); LS.set('tmp',v); try{ render(); }catch(e){} toast(`러닝머신 ${min}분 · ${Math.round(kcal)}kcal를 기록했어요`); }
+function tmpCardHtml(){ const v=tmpSt(), C=tmpCalc(v), P=TMP_P[v.p], mx=Math.max(...C.L.map(x => x.g), 4), ms=Math.max(...C.L.map(x => x.s));
+  const help='러닝머신에서 따라 하기 좋은 프로그램이에요. 구간마다 속도(시속 km)와 경사(%)를 알려 주고, 바뀔 때 소리와 목소리로 알려 줘요. 열량은 미국스포츠의학회(ACSM) 걷기·달리기 대사식에 내 몸무게를 넣어 어림했어요. 손잡이를 잡으면 실제보다 열량이 적게 써지니 팔을 자연스럽게 흔들어요. 경사가 높을 땐 천천히 올리고, 어지럽거나 가슴이 아프면 바로 멈춰요(안전 키를 꼭 몸에 걸어요). 기계마다 속도·경사가 조금씩 달라요.';
+  const bars=C.L.map(x => `<i class="tmp-b ${x.k}" style="flex:${x.m};height:${Math.max(10,(x.g/mx*60+x.s/ms*40)).toFixed(0)}%" title="${x.m>=1?x.m+'분':x.m*60+'초'} · ${x.s}km/h · ${x.g}%"></i>`).join('');
+  const uniq=[]; C.L.forEach(x => { const l=uniq[uniq.length-1]; if(l&&l.s===x.s&&l.g===x.g&&l.k===x.k) l.m+=x.m; else uniq.push({...x}); });
+  const mid=C.L.slice(1,-1), kf=x => x.m+'|'+x.s+'|'+x.g+'|'+x.k, rep=mid.length>=4 && mid.length%2===0 && mid.every((x,i) => kf(x)===kf(mid[i%2]));
+  const rows=(rep?[C.L[0], {...mid[0], n:mid.length/2}, {...mid[1], n:mid.length/2}, C.L[C.L.length-1]]:uniq).map(x => `<div class="tmp-r"><span>${x.k==='warm'?'몸 풀기':x.k==='cool'?'마무리':x.k==='work'||x.k==='fast'?'세게':'편하게'}</span><span>${x.m>=1?x.m+'분':x.m*60+'초'}${x.n>1?` × ${x.n}`:''}</span><span><b>${x.s}</b> km/h</span><span><b>${x.g}</b>%</span></div>`).join('');
+  const last=v.hist[0];
+  return `<div class="card tmp-card"><div class="spread"><h2>🏃 러닝머신 프로그램 ${tip(help)}</h2>${v.n?`<span class="small muted">${v.n}번 했어요</span>`:''}</div>
+    <div class="row" style="gap:5px;margin-top:8px;flex-wrap:wrap">${Object.entries(TMP_P).map(([k,x]) => `<button class="chip sm ${v.p===k?'on':''}" data-tmpp="${k}">${x[0]} ${x[1]}</button>`).join('')}</div>
+    <p class="small" style="margin:8px 0 0">${esc(P[2])}</p>
+    <div class="tmp-bars">${bars}</div>
+    <div class="tmp-tb"><div class="tmp-r h"><span>구간</span><span>시간</span><span>속도</span><span>경사</span></div>${rows}</div>
+    <div class="row" style="gap:5px;margin-top:8px;align-items:center;flex-wrap:wrap"><span class="small muted">속도</span>${TMP_LV.map(([k,n]) => `<button class="chip sm ${v.lv===k?'on':''}" data-tmpl="${k}">${n}</button>`).join('')}</div>
+    <div class="stats tmp-st"><div class="stat"><small>시간</small><b>${num(C.min)}<em>분</em></b></div><div class="stat"><small>거리</small><b>${C.km}<em>km</em></b></div><div class="stat"><small>오른 높이</small><b>${num(C.up)}<em>m</em></b></div><div class="stat"><small>열량 어림</small><b>${num(C.kcal)}<em>kcal</em></b></div></div>
+    ${v.p==='c1230'?'<p class="small muted" style="margin:6px 0 0">⚠️ 경사 12%는 생각보다 가팔라요. 처음엔 6~8%로 시작해 주마다 조금씩 올려요. 손잡이에 기대지 않아요.</p>':''}
+    <div class="row" style="gap:6px;margin-top:10px;align-items:center"><span class="small muted">${last?`지난번 ${last.d.slice(5).replace('-','/')} ${esc(TMP_P[last.p]?TMP_P[last.p][1]:'')} ${last.min}분`:'안전 키를 몸에 걸고 시작해요'}</span><span class="grow"></span><button class="btn sm primary" data-tmp="go">▶ 따라 하기</button></div></div>`; }
+function tmpRedraw(){ const el=document.querySelector('.tmp-card'); if(!el) return; const w=document.createElement('div'); w.innerHTML=tmpCardHtml(); el.replaceWith(w.firstElementChild); }
+document.addEventListener('click', ev => { const p=ev.target.closest('.tmp-card [data-tmpp]'), l=ev.target.closest('.tmp-card [data-tmpl]'), g=ev.target.closest('.tmp-card [data-tmp]'); if(!p&&!l&&!g) return; const v=tmpSt();
+  if(p){ v.p=p.dataset.tmpp; LS.set('tmp',v); return tmpRedraw(); }
+  if(l){ v.lv=l.dataset.tmpl; LS.set('tmp',v); return tmpRedraw(); }
+  if(S.session) return toast('지금 하는 운동을 먼저 마쳐요'); const L=tmpSegs(v);
+  openInterval({k:'tread', plan:tmpPlan(L), title:`🏃 ${TMP_P[v.p][1]}`, onDone:sec => tmpLog(v, L, sec)});
+});
+window.__tmp={st:tmpSt, calc:tmpCalc, segs:tmpSegs, plan:tmpPlan, log:tmpLog, kcal:tmpKcalMin, html:tmpCardHtml};
 /* ---------- 운동 가방 챙기기: 오늘 계획(헬스장·종목·바벨·긴 운동)과 날씨로 챙길 것 목록, 체크는 그날만. gym.bag {cust:[{id,n}],chk:{날짜:[id]},full:{날짜:1},skip:{날짜:1}} ---------- */
 const BAG_GYM=[['g:shoe','실내 운동화'],['g:towel','수건'],['g:bottle','물병'],['g:wear','운동복·여벌 옷'],['g:lock','락커 열쇠·자물쇠'],['g:ear','이어폰']];
 const BAG_SP={run:[['run:shoe','러닝화'],['run:belt','러닝 벨트·폰 밴드'],['run:cap','모자']],swim:[['swim:suit','수영복'],['swim:gog','수경'],['swim:cap','수모'],['swim:wash','샤워용품']],golf:[['golf:glove','골프 장갑'],['golf:ball','공·티'],['golf:shoe','골프화']],
