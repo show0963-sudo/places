@@ -1723,3 +1723,20 @@ button.pg-tag.due{display:block;margin-top:4px;border:0;cursor:pointer;backgroun
 .cmv-list{display:flex;flex-direction:column;gap:6px;margin-top:8px}.cmv-it{display:flex;flex-wrap:wrap;align-items:center;gap:4px 8px;padding:8px 10px;border-radius:12px;background:rgba(127,127,127,.1)}
 .cmv-it .link{background:none!important;border:0;padding:0;color:inherit;font-weight:600;font-size:14px;text-decoration:underline;text-underline-offset:3px;cursor:pointer}.cmv-it small{flex:1;min-width:140px;font-size:12px;opacity:.75}.cmv-b{display:flex;gap:4px;margin-left:auto}
 .cmv-hid{margin-top:8px}.cmv-hid .cmv-it{margin-top:6px;justify-content:space-between}
+
+/* 걸어서 국토 여행 */
+.jn-pick{display:grid;grid-template-columns:repeat(2,1fr);gap:8px}
+.jn-c{display:flex;flex-direction:column;align-items:flex-start;gap:2px;padding:10px 12px;border-radius:14px;border:1px solid var(--line-1);background:rgba(127,127,127,.08);color:inherit;font:inherit;text-align:left;cursor:pointer}
+.jn-c span{font-size:20px}.jn-c small{color:var(--txt-3)}
+.jn-c:hover{border-color:var(--accent)}
+.jn-svg{width:100%;height:auto;display:block;margin:2px 0 4px}
+.jn-l{stroke:rgba(127,127,127,.35);stroke-width:4;stroke-linecap:round}.jn-l.on{stroke:var(--accent)}
+.jn-dot{fill:var(--bg-s1);stroke:rgba(127,127,127,.6);stroke-width:1.5}.jn-dot.on{fill:var(--accent);stroke:var(--accent)}
+.jn-t{font-size:8.5px;fill:var(--txt-3)}.jn-t.on{fill:var(--txt);font-weight:600}
+.jn-me{fill:#FF9500;stroke:var(--bg-s1);stroke-width:2}
+.jn-now{margin:2px 0 6px}
+.jn-fin{text-align:center;padding:10px;border-radius:14px;background:var(--ok-bg);margin:4px 0 6px}
+.jn-wk{display:grid;grid-template-columns:repeat(7,1fr);gap:4px;height:56px;margin-top:8px;align-items:end}
+.jn-wk span{display:flex;flex-direction:column;justify-content:flex-end;align-items:center;height:100%;gap:2px}
+.jn-wk i{display:block;width:60%;background:var(--accent);border-radius:4px 4px 2px 2px;opacity:.85}
+.jn-wk small{font-size:10px;color:var(--txt-3)}
