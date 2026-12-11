@@ -938,6 +938,8 @@ h3{font-size:17px;margin:30px 4px 12px}
       {g:'string-echo', t:'돌로레 표지에 1번 닿기', m:st('stringecho.v1', 'dlrs'), n:1},
       {g:'ink-garden', t:'윙크 얼룩과 눈 맞추기 1번', m:st('inkgarden.v2', 'winkMeet'), n:1},
       {g:'metronome', t:'둥지 음표 2번 완벽으로 맞히기', m:st('metrorun.v1', 'nestNotes'), n:2},
+      {g:'workshop', t:'줄이 팽팽한 연장선 로봇 1번 때리기', m:st('workshop.v1', 'cordHit'), n:1},
+      {g:'one-stroke', t:'시원한 끝 마디로 방 1곳 정리하기', m:st('onestroke.v1', 'finaleRooms'), n:1},
       {g:'metronome', t:'안대 무대 켜고 곡 1번 완주하기', m:st('metrorun.v1', 'patchPasses'), n:1},
       {g:'metronome', t:'흉터 무대 켜고 곡 1번 완주하기', m:st('metrorun.v1', 'scarPasses'), n:1},
       {g:'string-echo', t:'오스티나토 딱정벌레의 음표 셋 다 넘기 1번', m:st('stringecho.v1', 'ostDodge'), n:1},
@@ -1460,6 +1462,8 @@ h3{font-size:17px;margin:30px 4px 12px}
       {g:'string-echo', t:'돌로레로 적 10번 맞히기', m:st('stringecho.v1', 'dlrHits'), n:10},
       {g:'ink-garden', t:'윙크 얼룩 8마리 지우기', m:st('inkgarden.v2', 'winks'), n:8},
       {g:'metronome', t:'둥지 음표로 3,000점 모으기', m:st('metrorun.v1', 'nestPts'), n:3000},
+      {g:'one-stroke', t:'시원한 끝 마디로 방 3곳 정리하기', m:st('onestroke.v1', 'finaleRooms'), n:3},
+      {g:'workshop', t:'연장선 로봇 3대 부수기', m:st('workshop.v1', 'cords'), n:3},
       {g:'string-echo', t:'오스티나토 딱정벌레 5마리 쓰러뜨리기', m:st('stringecho.v1', 'osts'), n:5},
       {g:'one-stroke', t:'끈기로 방 3개 끝내기', m:st('onestroke.v1', 'grits'), n:3},
       {g:'one-stroke', t:'먼지 다시 쌓인 방 6개 털기', m:st('onestroke.v1', 'dustRooms'), n:6},
@@ -1787,6 +1791,8 @@ h3{font-size:17px;margin:30px 4px 12px}
   (function(){
     const box = document.getElementById('news'); if(!box) return;
     const NEWS = [
+      {id:779, g:'workshop', ic:'🔌', t:'새 적: 연장선 로봇', d:'타일방·다락 기계실에 나와요. 처음 선 자리 콘센트에서 3칸까지만 따라오고, 곁에선 세게 때려요. 줄이 팽팽한 끝자리에서 맞으면 휘청해 피해 ×1.4. 줄 끝으로 꾀어내 때려요. 업적 2개.'},
+      {id:778, g:'one-stroke', ic:'🏃', t:'새 기록: 시원한 끝 마디', d:'12칸 넘는 방을 마지막 곧은 마디가 3칸 넘게, 다른 어느 마디보다 길게 쭉 뻗으며 끝내면 기록돼요. 3방마다 힌트 +1. 시원한 첫 마디의 반대. 업적 2개.'},
       {id:777, g:'metronome', ic:'🪺', t:'새 음표: 둥지 음표', d:'바로 앞 같은 줄 음표를 이어서 맞혀 왔을수록 큰 점수(한 개마다 250점, 6개면 1,500점). 놓치면 처음부터. 징검다리 음표의 반대. 어려움 곡에 가끔 나와요. 업적 2개.'},
       {id:776, g:'ink-garden', ic:'😉', t:'새 적: 윙크 얼룩', d:'정원 2·3에 나와요. "나를 봐!" 하고 윙크하면 1.6초 안에 얼룩 쪽을 바라봐야 해요. 끝날 때 등을 돌리고 있으면 맞아요. 눈맞춤 얼룩의 반대. 업적 2개.'},
       {id:775, g:'string-echo', ic:'🥀', t:'새 장치: 돌로레 표지', d:'보라 con dolore 표지에 닿으면 10초 동안, 적에게 맞은 뒤 2초 안에 그은 G현 활질 피해 +1. 맞으면 곧장 되받아 그어요. 업적 2개.'},
