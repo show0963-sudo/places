@@ -1900,6 +1900,8 @@ body.inst-drum .kw-card{display:none}
       <button data-ex="arp" title="으뜸화음 두 옥타브">아르페지오</button>
       <button data-ex2="thirds" title="도-미, 레-파처럼 한 칸 건너 짝지어 오르내려요. 손가락 간격과 음정 감각을 길러요">3도 음계</button>
       <button data-ex2="four" title="도레미파, 레미파솔처럼 네 음씩 한 칸씩 올라가요. 손가락이 고르게 움직이게 해 줘요">4음 묶음</button>
+      <button data-ex2="rhy" title="같은 음계를 긴-짧은, 짧은-긴 리듬으로 바꿔 쳐요. 고르지 않던 손가락이 드러나고 고르게 다듬어져요">리듬 바꿔 음계</button>
+      <button data-ex2="chrom" title="으뜸음부터 반음씩 한 옥타브 올라갔다 내려와요. 손가락 간격을 좁게, 음정을 또렷하게">반음계</button>
     </div>
   </div>
   <div class="card kw-card" id="kwCard" style="margin-bottom:12px"><div class="card-head"><h2>조성 바퀴</h2><span class="hint" id="kwSum"></span></div>
@@ -3200,11 +3202,20 @@ function makeThirds(k){const mk=scaleDegrees(k),seq=[];for(let i=0;i<7;i++)seq.p
   return buildXML({title:`${keyName(k)} 3도 음계`,fifths:k.fifths,mode:k.mode,bpm:66,measures:packQuarters(seq)})}
 function makeFour(k){const mk=scaleDegrees(k),seq=[];for(let i=0;i<=4;i++)for(let j=0;j<4;j++)seq.push(mk(i+j));for(let i=7;i>=3;i--)for(let j=0;j<4;j++)seq.push(mk(i-j));seq.push(mk(0));
   return buildXML({title:`${keyName(k)} 4음 묶음 음계`,fifths:k.fifths,mode:k.mode,bpm:72,measures:packQuarters(seq)})}
-const EX_KIND={long:['롱톤',makeLong],scale1:['음계 1옥타브',makeScale1],scale:['음계',makeScale],arp:['아르페지오',makeArpeggio],thirds:['3도 음계',makeThirds],four:['4음 묶음 음계',makeFour]};
+/* 리듬 바꿔 음계(긴-짧은 e.+s 두 마디 → 짧은-긴 s+e. 두 마디, 한 옥타브 오르내림)·반음계(으뜸음부터 한 옥타브, 오를 땐 ♯·내릴 땐 ♭) */
+function makeRhy(k){const mk=scaleDegrees(k),seq=[];for(let i=0;i<8;i++)seq.push(mk(i));for(let i=7;i>=0;i--)seq.push(mk(i));
+  const bars=(a,b)=>{const ms=[];for(let i=0;i<16;i+=8){const t=[];for(let j=i;j<i+8;j+=2)t.push(tokName(seq[j])+':'+a,tokName(seq[j+1])+':'+b);ms.push(t.join(' '))}return ms};
+  return buildXML({title:`${keyName(k)} 리듬 바꿔 음계`,fifths:k.fifths,mode:k.mode,bpm:60,measures:[...bars('e.','s'),...bars('s','e.'),tokName(mk(0))+':w']})}
+const CH_SH=[['C',0],['C',1],['D',0],['D',1],['E',0],['F',0],['F',1],['G',0],['G',1],['A',0],['A',1],['B',0]],CH_FL=[['C',0],['D',-1],['D',0],['E',-1],['E',0],['F',0],['G',-1],['G',0],['A',-1],['A',0],['B',-1],['B',0]];
+function chName(m,up){const[l,al]=(up?CH_SH:CH_FL)[((m%12)+12)%12];return{letter:l,al,o:Math.floor(m/12)-1}}
+function makeChrom(k){const t=scaleDegrees(k)(0),PC={C:0,D:2,E:4,F:5,G:7,A:9,B:11},m0=(t.o+1)*12+PC[t.letter]+(t.al||0),seq=[];
+  for(let i=0;i<=12;i++)seq.push(chName(m0+i,true));for(let i=11;i>=0;i--)seq.push(i===0?t:chName(m0+i,false));seq[12]={letter:t.letter,al:t.al||0,o:t.o+1};
+  return buildXML({title:`${keyName(k)} 반음계`,fifths:k.fifths,mode:k.mode,bpm:60,measures:packQuarters(seq)})}
+const EX_KIND={long:['롱톤',makeLong],scale1:['음계 1옥타브',makeScale1],scale:['음계',makeScale],arp:['아르페지오',makeArpeggio],thirds:['3도 음계',makeThirds],four:['4음 묶음 음계',makeFour],rhy:['리듬 바꿔 음계',makeRhy],chrom:['반음계',makeChrom]};
 async function openExercise(kind,k=getKey()){const DR=curInst().drum,T=DR?DRUM_EX:curInst().piano?PIANO_EX:EX_KIND;const[label,fn]=T[kind]||T.scale;const xml=fn(k);const name=(settings.instrument==='violin'?'':curInst().name+' ')+(DR?`연습: ${label}`:`연습: ${keyName(k)} ${label}`);
   const all=await DB.all('scores');let rec=all.find(r=>r.name===name);if(!rec)rec=await addPiece(name,xml,'xml',{exercise:true,inst:settings.instrument});else if(rec.data!==xml){rec.data=xml;await DB.put('scores',rec)}switchTab('practice');await openPiece(rec);setMode('auto')}
 
-const PIANO_EX={long:['다섯 손가락',makeFive],scale1:['음계 1옥타브',makeScale1],scale:['음계 2옥타브',makeScale],arp:['아르페지오',makeArpeggio],thirds:['3도 음계',makeThirds],four:['4음 묶음 음계',makeFour]};
+const PIANO_EX={long:['다섯 손가락',makeFive],scale1:['음계 1옥타브',makeScale1],scale:['음계 2옥타브',makeScale],arp:['아르페지오',makeArpeggio],thirds:['3도 음계',makeThirds],four:['4음 묶음 음계',makeFour],rhy:['리듬 바꿔 음계',makeRhy],chrom:['반음계',makeChrom]};
 function exFill(){const k=piece?getKey():{fifths:0,mode:'major'};
   $('#exInst').innerHTML=Object.keys(INST).map(id=>`<option value="${id}" ${id===settings.instrument?'selected':''}>${INST[id].name}</option>`).join('');
   const opts=[];for(const mode of ['major','minor'])for(let f=-6;f<=6;f++)opts.push(`<option value="${f}|${mode}" ${f===k.fifths&&mode===k.mode?'selected':''}>${keyName({fifths:f,mode})}</option>`);
