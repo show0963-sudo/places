@@ -836,6 +836,15 @@ const B = {
     g.add(mesh(new THREE.TorusGeometry(0.645, 0.045, 6, 24), band, 0, 0.56, -0.02, Math.PI / 2 - 0.1, 0, 0));
     for(const sx of [-1, 1]) g.add(mesh(new THREE.BoxGeometry(0.07, 0.6, 0.03), m, sx * 0.14, 0.2, -0.7, 0.25, 0, sx * 0.25));
     if(k.big) g.scale.setScalar(1.15); return { bone: 'head', obj: g }; },
+  // 해바라기 꽃핀: 머리 오른쪽 위에 꽂은 큰 해바라기 한 송이(노란 꽃잎 두 겹+갈색 씨앗 판+초록 잎 둘), 해를 따라 살짝 갸웃
+  sunflowerhat: (k) => { const g = new THREE.Group(); const pt = M(0xf8c83a); const pt2 = M(0xf0a82a); const sd = M(0x5a3a1a, { roughness: 1 }); const lf = M(0x5aa83a);
+    const f = new THREE.Group(); f.position.set(0.42, 0.95, 0.28); f.rotation.set(-0.35, 0.5, -0.35); g.add(f);
+    for(let i = 0; i < 14; i++){ const a = i / 14 * Math.PI * 2; f.add(mesh(new THREE.SphereGeometry(0.1, 6, 4), i % 2 ? pt : pt2, Math.cos(a) * 0.3, Math.sin(a) * 0.3, 0, 0, 0, a, [1.5, 0.55, 0.3])); }
+    for(let i = 0; i < 10; i++){ const a = (i + 0.5) / 10 * Math.PI * 2; f.add(mesh(new THREE.SphereGeometry(0.08, 6, 4), pt, Math.cos(a) * 0.22, Math.sin(a) * 0.22, 0.03, 0, 0, a, [1.4, 0.55, 0.3])); }
+    f.add(mesh(new THREE.CylinderGeometry(0.19, 0.19, 0.08, 14), sd, 0, 0, 0.05, Math.PI / 2, 0, 0));
+    for(const sx of [-1, 1]) f.add(mesh(new THREE.SphereGeometry(0.12, 6, 4), lf, sx * 0.2, -0.38, -0.05, 0, 0, sx * 0.8, [1.6, 0.6, 0.2]));
+    g.userData.efx = t => { f.rotation.z = -0.35 + Math.sin(t * 0.8) * 0.08; };
+    return { bone: 'head', obj: g }; },
   // 모 다발: 왼쪽 허리에 찬 볏짚 끈으로 묶은 초록 모 다발(가는 잎 여럿+흙 묻은 뿌리), 잎이 살랑
   mobundle: (k) => { const g = new THREE.Group(); const lf = M(0x6ac84a); const lf2 = M(0x4aa83a); const rt = M(0x7a5a3a); const tie = M(0xe0c070);
     const b = new THREE.Group(); b.position.set(-0.62, 0.0, 0.25); b.rotation.set(0.2, 0, 0.35); g.add(b);
