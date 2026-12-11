@@ -782,6 +782,13 @@ body.inst-drum .kw-card{display:none}
 .pjar-ic{position:relative;width:44px;height:54px;border-radius:10px 10px 14px 14px;border:2px solid rgba(255,214,10,.7);overflow:hidden;flex:none}.pjar-ic i{position:absolute;left:0;right:0;bottom:0;background:linear-gradient(#FFD60A,#FF9F0A)}
 .pjar-g{padding:10px;border-radius:14px;background:rgba(127,127,127,.12)}.pjar-gh{display:flex;justify-content:space-between;align-items:baseline}.pjar-bar{height:9px;border-radius:5px;background:rgba(127,127,127,.2);overflow:hidden;margin-top:6px}.pjar-bar i{display:block;height:100%;background:linear-gradient(90deg,#FFD60A,#FF9F0A)}
 .pjar-got{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px;font-size:12px}.pjar-got span{padding:3px 9px;border-radius:999px;background:rgba(255,214,10,.16)}.pjar-got small{opacity:.7}
+.pfr-me{display:flex;align-items:center;justify-content:space-between;gap:8px;margin:4px 0 8px}.pfr-me label{display:flex;align-items:center;gap:6px}.pfr-me input{width:110px}
+.pfr-rows{display:grid;gap:6px}.pfr-r{display:grid;grid-template-columns:22px minmax(0,1.1fr) minmax(0,1fr) auto 22px;align-items:center;gap:8px;padding:8px;border-radius:12px;background:rgba(127,127,127,.1)}.pfr-r.me{background:rgba(10,132,255,.16)}
+.pfr-rk{text-align:center;font-size:15px}.pfr-n{display:grid;min-width:0}.pfr-n span{font-weight:700;font-size:14px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.pfr-n small{font-size:11px;opacity:.75}
+.pfr-bars{display:grid;gap:3px}.pfr-bars i{display:block;height:6px;border-radius:3px;min-width:2px}.pfr-bars i.m,.pfr-lg i.m{background:#0A84FF}.pfr-bars i.t,.pfr-lg i.t{background:#FF9F0A}.pfr-r em{font-style:normal;font-weight:700;font-size:13px}
+.pfr-x{border:0!important;background:none!important;color:inherit;opacity:.6;padding:0!important;min-width:0!important;font-size:12px}
+.pfr-lg{display:flex;gap:12px;margin-top:6px}.pfr-lg span{display:flex;align-items:center;gap:4px}.pfr-lg i{display:inline-block;width:10px;height:6px;border-radius:3px}
+.pfr-in{display:flex;gap:6px;margin-top:8px}.pfr-in input{flex:1;min-width:0}
 .im-bar{display:flex;height:12px;border-radius:6px;overflow:hidden;background:rgba(120,120,128,.15);margin-top:10px}.im-bar i{display:block;height:100%}.im-bar .ct{background:#34C759}.im-bar .sc{background:#0A84FF}.im-bar .out{background:#FF9500}
 .iv-ans button.ok{background:rgba(52,199,89,.22)!important}.iv-ans button.no{background:rgba(255,59,48,.2)!important}
 .rhy-play{margin:4px 0 10px;padding:14px;border:1px solid var(--line);border-radius:16px;background:var(--bg)}
@@ -1889,6 +1896,9 @@ body.inst-drum .kw-card{display:none}
   <div class="card wkr-card" id="wkrCard" style="margin-top:12px"><div class="card-head"><h2>이번 주 돌아보기</h2><span class="hint" id="wkrSum"></span></div>
     <p class="hint" data-help="월요일부터 오늘까지 연습 시간(분)을 요일별로 보여 주고, 지난주 같은 요일까지와 견줘요. 이번 주에 최고 점수를 새로 낸 곡, 가장 오래 친 곡도 모아요. 이미지로 저장해 레슨 선생님이나 친구에게 보여 줄 수 있어요.">월요일부터 오늘까지 한 연습을 한눈에 봐요.</p>
     <div id="wkrBody"></div></div>
+  <div class="card pfr-card" id="pfrCard" style="margin-top:12px"><div class="card-head"><h2>친구와 이번 주 연습</h2><span class="hint" id="pfrSum"></span></div>
+    <p class="hint" data-help="서버에 올리지 않고 이번 주 연습 기록을 짧은 코드로 만들어 메시지로 보내요. 같이 배우는 친구나 레슨 동기가 보낸 메시지를 통째로 붙여 넣으면 나란히 비교해요. 코드에는 이름, 연습한 날, 시간, 채점 판 수, 이번 주 최고 점수, 연속 연습만 들어가요. 주가 바뀌면 새 코드를 주고받아요.">이번 주 연습을 코드로 주고받아 친구와 나란히 비교해요.</p>
+    <div id="pfrBody"></div></div>
   <div class="card mo-card" id="moCard" style="margin-top:12px"></div>
   <div class="card lsn-card" id="lsnCard" style="margin-top:12px"><div class="card-head"><h2>레슨 준비</h2><span class="hint" id="lsnSum"></span></div>
     <p class="hint" data-help="지난 레슨 다음 날부터 오늘까지 연습한 날·시간, 곡마다 채점 점수가 얼마나 올랐는지, 아직 못 고친 곡 메모, 연습 일지를 한 장으로 모아요. 레슨 가기 전에 복사해서 선생님께 보내거나 이미지로 저장해 보여 드리세요. 레슨을 받은 날 '오늘 레슨 받았어요'를 누르면 그날부터 다시 모아요.">지난 레슨 뒤 연습을 한 장으로 모아 선생님께 보여 드려요.</p>
@@ -3687,6 +3697,33 @@ function moStats(y,m,upto){const nd=Math.min(upto||99,new Date(y,m+1,0).getDate(
 function moGrowth(st){const by={};for(const t of st.tk){const o=by[t.pid]||(by[t.pid]={pid:t.pid,name:t.pname||'곡',n:0,best:0});o.n++;o.best=Math.max(o.best,t.score)}
   for(const t of takes)if(t.t<st.t0&&by[t.pid])by[t.pid].before=Math.max(by[t.pid].before||0,t.score);
   return Object.values(by).map(o=>({...o,up:o.before!=null?o.best-o.before:null})).filter(o=>o.up==null||o.up>0).sort((a,b)=>(b.up??-1)-(a.up??-1)||b.best-a.best).slice(0,4)}
+/* ---------- 친구와 이번 주 연습: 서버 없이 '누크연습:' 코드(이름·주 월요일·연습한 날·분·채점 판·이번 주 최고·연속)를 메시지로 주고받아 붙여 넣으면 나란히 막대 비교. vp.pfr {name,list[{n,w,d,m,t,b,k,at}] 8명} (운동방 '친구와 이번 주'와 같은 방식) ---------- */
+const PFR_TAG='누크연습:';
+function pfrWeek(){const d=new Date();d.setHours(0,0,0,0);d.setDate(d.getDate()-((d.getDay()+6)%7));return d}
+function pfrMine(){const d0=pfrWeek(),w=todayKey(d0),P=LS.get('pfr',{name:'',list:[]});let d=0,sec=0;for(let i=0;i<7;i++){const x=new Date(d0);x.setDate(d0.getDate()+i);const v=practiceLog[todayKey(x)]||0;sec+=v;if(v>=60)d++}
+  const T=takes.filter(t=>t.t>=d0.getTime()&&!t.wait);let k=0;try{k=streakDays()||0}catch(e){}
+  return{n:P.name||'나',w,d,m:Math.round(sec/60),t:T.length,b:T.length?Math.max(...T.map(t=>t.score||0)):0,k}}
+function pfrCode(o){const j=JSON.stringify(o);return PFR_TAG+btoa(String.fromCharCode(...new TextEncoder().encode(j))).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'')}
+function pfrDecode(txt){const m=String(txt||'').match(/누크연습:([A-Za-z0-9_-]+)/);if(!m)return null;
+  try{const b=m[1].replace(/-/g,'+').replace(/_/g,'/'),bin=atob(b+'==='.slice((b.length+3)%4)),o=JSON.parse(new TextDecoder().decode(Uint8Array.from(bin,c=>c.charCodeAt(0))));
+    const N=(v,mx)=>Math.max(0,Math.min(mx,Math.round(+v||0)));if(!/^\d{4}-\d{2}-\d{2}$/.test(o.w||''))return null;
+    return{n:String(o.n||'친구').slice(0,12),w:o.w,d:N(o.d,7),m:N(o.m,6000),t:N(o.t,1000),b:N(o.b,100),k:N(o.k,3650)}}catch(e){return null}}
+function pfrShow(){const box=$('#pfrBody');if(!box)return;const me=pfrMine(),P=LS.get('pfr',{name:'',list:[]}),cur=P.list.filter(f=>f.w===me.w),old=P.list.filter(f=>f.w!==me.w);
+  const all=[{...me,me:1},...cur].sort((a,b)=>b.m-a.m),mxM=Math.max(30,...all.map(x=>x.m)),mxT=Math.max(5,...all.map(x=>x.t)),myRank=all.findIndex(x=>x.me)+1;
+  $('#pfrSum').textContent=cur.length?`${all.length}명 중 ${myRank}등`:'';
+  box.innerHTML=`<div class="pfr-me"><label class="hint">내 이름 <input type="text" id="pfrName" maxlength="12" value="${esc(P.name||'')}" placeholder="나" aria-label="친구에게 보일 이름"></label><button id="pfrSend" class="primary">내 코드 보내기</button></div>
+    <div class="pfr-rows">${all.map((x,i)=>`<div class="pfr-r${x.me?' me':''}"><b class="pfr-rk">${i+1}</b><div class="pfr-n"><span>${esc(x.n)}${x.me?' (나)':''}</span><small>${x.d}일 · 채점 ${x.t}판${x.b?` · 최고 ${x.b}점`:''}${x.k?` · 연속 ${x.k}일`:''}</small></div>
+      <div class="pfr-bars"><i class="m" style="width:${(x.m/mxM*100).toFixed(0)}%"></i><i class="t" style="width:${(x.t/mxT*100).toFixed(0)}%"></i></div><em>${x.m}분</em>${x.me?'<span class="pfr-x"></span>':`<button class="pfr-x" data-pfrx="${esc(x.n)}" aria-label="${esc(x.n)} 지우기">✕</button>`}</div>`).join('')}</div>
+    <div class="hint pfr-lg"><span><i class="m"></i>연습 시간</span><span><i class="t"></i>채점 판 수</span></div>
+    ${old.length?`<p class="hint" style="margin:6px 0 0">${old.map(f=>esc(f.n)).join(', ')}의 코드는 지난주 기록이에요. 이번 주 코드를 다시 받아 보세요.</p>`:cur.length?'':'<p class="hint" style="margin:6px 0 0">친구에게 내 코드를 보내고, 친구 코드를 아래에 붙여 넣어 보세요.</p>'}
+    <div class="pfr-in"><input type="text" id="pfrIn" placeholder="친구가 보낸 메시지를 통째로 붙여 넣기" aria-label="친구 코드"><button id="pfrAdd" class="primary">비교</button></div>`;
+  $('#pfrSend').onclick=()=>{const m=pfrMine(),t=`이번 주 연습 ${m.d}일 · ${m.m}분${m.b?` · 최고 ${m.b}점`:''}! 연습실 '친구와 이번 주 연습'에 붙여 넣어 비교해요.\n${pfrCode(m)}`;
+    if(navigator.share&&/Mobi|Android/i.test(navigator.userAgent))navigator.share({text:t}).catch(()=>{});else(navigator.clipboard?navigator.clipboard.writeText(t):Promise.reject()).then(()=>toast('복사했어요. 메시지에 붙여 넣어 보내요')).catch(()=>toast('복사하지 못했어요'))};
+  $('#pfrAdd').onclick=()=>{const o=pfrDecode($('#pfrIn').value);if(!o)return toast('누크연습: 로 시작하는 코드를 찾지 못했어요');const P=LS.get('pfr',{name:'',list:[]});P.list=P.list.filter(f=>f.n!==o.n).concat({...o,at:Date.now()}).slice(-8);LS.set('pfr',P);pfrShow();toast(o.w===todayKey(pfrWeek())?`${o.n} 기록을 넣었어요`:'지난주 코드예요. 이번 주 코드를 받으면 비교돼요')};
+  $('#pfrIn').onkeydown=e=>{if(e.key==='Enter')$('#pfrAdd').click()};
+  $('#pfrName').onchange=e=>{const P=LS.get('pfr',{name:'',list:[]});P.name=e.target.value.trim().slice(0,12);LS.set('pfr',P);setTimeout(pfrShow)};
+  box.querySelectorAll('[data-pfrx]').forEach(b=>b.onclick=()=>{const P=LS.get('pfr',{name:'',list:[]});P.list=P.list.filter(f=>f.n!==b.dataset.pfrx);LS.set('pfr',P);pfrShow()})}
+window.__pfr={mine:pfrMine,code:pfrCode,decode:pfrDecode,show:pfrShow};
 /* ---------- 이번 주 돌아보기: 월~오늘 practiceLog 분 막대(지난주 같은 요일 점선), 지난주 같은 요일까지와 비교, 이번 주 새 최고 점수 곡(그 전 최고 대비), 오래 친 곡(takes secs), NookShare 이미지·글 복사 ---------- */
 function wkrData(){const now=new Date(),d0=new Date(now);d0.setHours(0,0,0,0);d0.setDate(d0.getDate()-((d0.getDay()+6)%7));const td=(now.getDay()+6)%7;
   const day=(base,i)=>{const d=new Date(base);d.setDate(base.getDate()+i);return d},p0=new Date(d0);p0.setDate(d0.getDate()-7);
@@ -7412,7 +7449,7 @@ function renderPlan(){try{bkInfo()}catch(e){}
   try{renderMix()}catch(e){console.warn('mix',e)}
   try{pctRender()}catch(e){console.warn('pct',e)}
   try{renderYear()}catch(e){console.warn('year',e)}
-  renderRoutine();try{vpBadges()}catch(e){console.warn('badges',e)}try{renderWkr()}catch(e){console.warn('wkr',e)}try{renderMonth()}catch(e){console.warn('month',e)}
+  renderRoutine();try{vpBadges()}catch(e){console.warn('badges',e)}try{renderWkr()}catch(e){console.warn('wkr',e)}try{pfrShow()}catch(e){console.warn('pfr',e)}try{renderMonth()}catch(e){console.warn('month',e)}
   const tk=todayKey(),min=Math.round((practiceLog[tk]||0)/60);$('#todayMin').textContent=min+'분';$('#goalMin').value=settings.goalMin;
   $('#goalFill').style.width=Math.min(100,min/settings.goalMin*100)+'%';$('#streak').textContent=streakDays();
   const dow=new Date().getDay(),done=planDone[tk]||{};const today=plans.filter(p=>p.days.includes(dow));
