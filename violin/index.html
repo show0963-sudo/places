@@ -1289,6 +1289,11 @@ body.inst-drum .kw-card{display:none}
 .kbf-kb text{font-size:10px;fill:#666;pointer-events:none}
 .kbf-res{margin-top:10px;font-size:13.5px;line-height:1.6}.kbf-weak{font-size:12.5px;opacity:.85;margin-top:4px}
 .kbf-go{display:flex;gap:6px;margin-top:10px;justify-content:center}.kbf-go button{min-height:0;padding:8px 18px;width:auto}
+.crt-ach{display:flex;flex-wrap:wrap;gap:5px;margin-top:8px}.crt-ach button{font-size:12.5px;padding:5px 10px;border-radius:999px;min-height:0;width:auto}.crt-ach button.on{background:rgba(255,214,10,.28);font-weight:700;box-shadow:inset 0 0 0 1.5px rgba(255,214,10,.7)}
+.crt-f{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-top:8px}.crt-f input{min-width:0}.crt-f .full{grid-column:1/-1}
+.crt-th{display:flex;gap:5px;margin-top:8px}.crt-th button{font-size:12.5px;padding:5px 10px;border-radius:999px;min-height:0;width:auto}.crt-th button.on{box-shadow:inset 0 0 0 2px #64B5FF}
+.crt-pv{display:block;width:100%;margin-top:10px;border-radius:10px;box-shadow:0 2px 10px rgba(0,0,0,.3)}
+.crt-b{display:flex;gap:6px;margin-top:8px}.crt-b button{flex:1;min-height:0;padding:8px 10px}
 .im-bar{display:flex;height:12px;border-radius:6px;overflow:hidden;background:rgba(120,120,128,.15);margin-top:10px}.im-bar i{display:block;height:100%}.im-bar .ct{background:#34C759}.im-bar .sc{background:#0A84FF}.im-bar .out{background:#FF9500}
 .iv-ans button.ok{background:rgba(52,199,89,.22)!important}.iv-ans button.no{background:rgba(255,59,48,.2)!important}
 .rhy-play{margin:4px 0 10px;padding:14px;border:1px solid var(--line);border-radius:16px;background:var(--bg)}
@@ -2870,6 +2875,9 @@ body.inst-drum .kw-card{display:none}
   <div class="card mgf-card" id="mgfCard" style="margin-top:12px"><div class="card-head"><h2>🎁 음악 선물 고르기</h2><span class="hint" id="mgfSum"></span></div>
     <p class="hint" data-help="받는 사람과 그 사람이 다루는 악기, 연주 경력, 예산을 고르면 어울리는 음악 선물을 골라 줘요. 값은 흔한 가격대 어림이라 실제와 달라요. 현·리드·스틱처럼 규격이 있는 소모품은 지금 쓰는 제품 이름을 먼저 슬쩍 알아보면 실패가 적어요. 마음에 드는 것을 선물 목록에 담아 두고, 산 것은 체크해요. 이 기기에만 저장돼요.">연말·생일에 음악 하는 사람에게 줄 선물을 골라 줘요.</p>
     <div id="mgfBody"></div></div>
+  <div class="card crt-card" id="crtCard" style="margin-top:12px"><div class="card-head"><h2>🏅 연습 상장 만들기</h2><span class="hint" id="crtSum"></span></div>
+    <p class="hint" data-help="연습 기록으로 이룬 것(연습 시간·연습한 날·가장 긴 연속·높은 점수·완성한 곡·공연)을 찾아 상장으로 만들어 줘요. 아이나 학생에게 줄 상장은 '직접 쓰기'로 제목과 내용을 적어요. 이미지로 저장하거나 공유하고, 인쇄해서 줄 수도 있어요. 이름과 내용은 이 기기에만 저장돼요.">연습으로 이룬 것을 상장 이미지로 만들어요.</p>
+    <div id="crtBody"></div></div>
   <div class="card yrr-card" id="yrrCard" style="margin-top:12px" hidden></div>
   <div class="card lf-card" id="lfCard" style="margin-top:12px"></div>
   <div class="card vlt-card" id="vltCard" style="margin-top:12px" hidden><div class="card-head"><h2>미래의 나에게</h2><button id="vltNew" class="vlt-nb">새 편지</button></div>
@@ -10689,6 +10697,52 @@ document.addEventListener('pointerdown',e=>{const k=e.target.closest&&e.target.c
 document.addEventListener('click',e=>{const l=e.target.closest('#kbfCard [data-kbfl]'),g=e.target.closest('#kbfCard [data-kbf]');if(l){KBF.lv=l.dataset.kbfl;const v=kbfSt();v.lv=KBF.lv;LS.set('kbf',v);return kbfShow()}if(!g)return;if(g.dataset.kbf==='go')return kbfStart();if(g.dataset.kbf==='quit')return kbfEnd(false)});
 try{kbfShow()}catch(e){console.warn('kbf',e)}
 window.__kbf={KBF,st:kbfSt,pick:kbfPick,tap:kbfTap,end:kbfEnd,spell:kbfSpell,pool:kbfPool};
+/* ---------- 연습 상장 만들기: crtAch 기록으로 이룬 것(연습 시간·날·연속·점수·완성 곡·공연, 넘은 가장 높은 단계) + 직접 쓰기, 1400×1000 캔버스 CRT_TH gold/navy/rose(밝은 종이), 받는 사람·주는 사람·날짜, 저장(certificate-날짜.png)/공유/인쇄. vp.crt {pick,th,to,from,t,body,n} ---------- */
+var CRT_TH={gold:['🟡 금빛',['#fffaf0','#f5e7c4'],'#b8860b','#3a2a10'],navy:['🔵 남색',['#f6f8ff','#dfe6f7'],'#1f3a8a','#16213a'],rose:['🌸 분홍',['#fff7f8','#fbe1e6'],'#c2185b','#3a1622']};
+var CRT={url:null,tok:0};
+function crtSt(){const v=LS.get('crt',null);const o=v&&typeof v==='object'?v:{};if(!CRT_TH[o.th])o.th='gold';o.n=+o.n||0;['to','from','t','body','pick'].forEach(k=>{if(typeof o[k]!=='string')o[k]=''});return o}
+function crtStreak(){const ks=Object.keys(practiceLog).filter(k=>practiceLog[k]>=60).sort();let run=0,best=0,prev=null;ks.forEach(k=>{if(prev){const p=new Date(prev.replace(/-/g,'/'));p.setDate(p.getDate()+1);run=todayKey(p)===k?run+1:1}else run=1;best=Math.max(best,run);prev=k});return best}
+function crtAch(){const out=[],pk=(arr,v)=>{let r=0;arr.forEach(x=>{if(v>=x)r=x});return r};
+  const sec=Object.values(practiceLog).reduce((a,x)=>a+(+x||0),0),hr=sec/3600,hT=pk([10,30,50,100,200,300,500,1000],hr);if(hT)out.push({k:'h'+hT,ico:'⏱️',t:`연습 ${hT}시간 돌파상`,b:`위 사람은 꾸준한 연습으로 모두 ${hT}시간 넘게 악기와 함께하였기에 그 노력을 칭찬하여 이 상장을 드립니다.`});
+  const days=Object.keys(practiceLog).filter(k=>practiceLog[k]>=60).length,dT=pk([30,50,100,200,365,500,1000],days);if(dT)out.push({k:'d'+dT,ico:'📅',t:`연습 ${dT}일 달성상`,b:`위 사람은 ${dT}일 동안 하루하루 악기를 잡으며 연습을 이어 왔기에 그 성실함을 칭찬하여 이 상장을 드립니다.`});
+  const st=crtStreak(),sT=pk([7,14,30,50,100,200,365],st);if(sT)out.push({k:'s'+sT,ico:'🔥',t:`${sT}일 연속 연습상`,b:`위 사람은 하루도 빠짐없이 ${sT}일 동안 연습을 이어 가는 끈기를 보였기에 이 상장을 드립니다.`});
+  const T=(takes||[]).filter(t=>t&&!t.wait&&t.score!=null),best=T.reduce((a,t)=>Math.max(a,+t.score||0),0),bT=pk([90,95,100],best);if(bT)out.push({k:'b'+bT,ico:'🏆',t:bT>=100?'100점 만점상':`${bT}점 돌파상`,b:`위 사람은 연주 채점에서 ${bT>=100?'만점(100점)':bT+'점 넘는 점수'}를 받아 뛰어난 정확함을 보였기에 이 상장을 드립니다.`});
+  const by={};T.forEach(t=>{if(t.pid&&!/^연습:/.test(t.pname||''))by[t.pid]=Math.max(by[t.pid]||0,+t.score||0)});const fin=Object.values(by).filter(s=>s>=90).length,fT=pk([1,3,5,10,20,50],fin);if(fT)out.push({k:'f'+fT,ico:'🎼',t:fT===1?'첫 곡 완성상':`${fT}곡 완성상`,b:`위 사람은 ${fT===1?'첫 곡을':fT+'곡을'} 90점 넘게 연주해 내며 한 곡을 끝까지 완성하는 힘을 보였기에 이 상장을 드립니다.`});
+  const cn=(LS.get('concerts',[])||[]).filter(c=>c&&c.d&&c.d<=todayKey()).length,cT=pk([1,5,10,20],cn);if(cT)out.push({k:'c'+cT,ico:'🎫',t:`공연 ${cT}번 감상상`,b:`위 사람은 공연장을 ${cT}번 찾아 좋은 음악을 귀로 배우는 열정을 보였기에 이 상장을 드립니다.`});
+  return out}
+function crtCur(v,A){if(v.pick==='man'||!A.length)return{k:'man',ico:'✍️',t:v.t||'연습 칭찬상',b:v.body||'위 사람은 꾸준히 즐겁게 연습하며 음악과 가까워졌기에 그 노력을 칭찬하여 이 상장을 드립니다.'};return A.find(a=>a.k===v.pick)||A[A.length-1]}
+function crtWrap(c,s,w){const out=[];let line='';for(const ch of s){if(c.measureText(line+ch).width>w&&line){const sp=line.lastIndexOf(' ');if(sp>line.length*.6){out.push(line.slice(0,sp));line=line.slice(sp+1)+ch}else{out.push(line);line=ch}}else line+=ch}if(line)out.push(line);return out}
+function crtDraw(){const v=crtSt(),A=crtAch(),C=crtCur(v,A),T=CRT_TH[v.th],W=1400,H=1000,cv=document.createElement('canvas');cv.width=W;cv.height=H;const c=cv.getContext('2d'),F='Pretendard, "Apple SD Gothic Neo", "Noto Sans KR", sans-serif';
+  const g=c.createLinearGradient(0,0,W,H);g.addColorStop(0,T[1][0]);g.addColorStop(1,T[1][1]);c.fillStyle=g;c.fillRect(0,0,W,H);
+  c.strokeStyle=T[2];c.lineWidth=10;c.strokeRect(36,36,W-72,H-72);c.lineWidth=2;c.strokeRect(58,58,W-116,H-116);
+  c.fillStyle=T[2];[[58,58],[W-58,58],[58,H-58],[W-58,H-58]].forEach(([x,y])=>{c.beginPath();c.arc(x,y,12,0,Math.PI*2);c.fill()});
+  c.textAlign='center';c.fillStyle=T[3];c.font=`800 112px ${F}`;c.fillText('상    장',W/2,220);
+  c.font=`700 40px ${F}`;c.fillStyle=T[2];c.fillText(`${C.ico} ${C.t}`,W/2,300);
+  c.fillStyle=T[3];c.font=`700 48px ${F}`;c.fillText(`${v.to||'연주자'} 님`,W/2,400);
+  c.font=`400 36px ${F}`;const L=crtWrap(c,C.b,W-360).slice(0,5);L.forEach((l,i)=>c.fillText(l,W/2,490+i*58));
+  const d=new Date(),ds=`${d.getFullYear()}년 ${d.getMonth()+1}월 ${d.getDate()}일`;c.font=`500 34px ${F}`;c.fillText(ds,W/2,H-230);
+  c.font=`800 44px ${F}`;c.fillText(v.from||'블레스 누크 연습실',W/2,H-160);
+  const sx=W/2+Math.min(300,c.measureText(v.from||'블레스 누크 연습실').width/2+90),sy=H-175;c.strokeStyle='rgba(200,30,30,.85)';c.lineWidth=5;c.beginPath();c.arc(sx,sy,46,0,Math.PI*2);c.stroke();c.fillStyle='rgba(200,30,30,.85)';c.font=`800 30px ${F}`;c.fillText('인',sx,sy+11);
+  c.fillStyle=T[2];c.globalAlpha=.12;c.font=`400 260px ${F}`;c.fillText('🎻',W-210,H-90);c.globalAlpha=1;
+  return cv}
+function crtShow(){const box=$('#crtBody');if(!box)return;const v=crtSt(),A=crtAch(),C=crtCur(v,A);$('#crtSum').textContent=v.n?`${v.n}장 만들었어요`:A.length?`받을 수 있는 상 ${A.length}개`:'';
+  let h=`<div class="crt-ach">${A.map(a=>`<button class="${C.k===a.k?'on':''}" data-crtp="${a.k}">${a.ico} ${esc(a.t)}</button>`).join('')}<button class="${C.k==='man'?'on':''}" data-crtp="man">✍️ 직접 쓰기</button></div>`;
+  if(!A.length)h+=`<p class="hint" style="margin:6px 0 0">아직 기록으로 받은 상이 없어요. 연습이 쌓이면 여기에 생겨요. 지금은 직접 써서 만들 수 있어요.</p>`;
+  h+=`<div class="crt-f"><input type="text" data-crtf="to" maxlength="16" placeholder="받는 사람 이름" value="${esc(v.to)}"><input type="text" data-crtf="from" maxlength="20" placeholder="주는 사람 (예: 엄마·선생님)" value="${esc(v.from)}">${C.k==='man'?`<input class="full" type="text" data-crtf="t" maxlength="20" placeholder="상 이름 (예: 연습 왕 상)" value="${esc(v.t)}"><input class="full" type="text" data-crtf="body" maxlength="90" placeholder="칭찬하는 말" value="${esc(v.body)}">`:''}</div>
+    <div class="crt-th">${Object.entries(CRT_TH).map(([k,x])=>`<button class="${v.th===k?'on':''}" data-crtth="${k}">${x[0]}</button>`).join('')}</div>
+    <img class="crt-pv" id="crtImg" alt="상장 미리 보기">
+    <div class="crt-b"><button class="primary" data-crt="save">💾 저장</button>${navigator.share?'<button data-crt="share">📤 공유</button>':''}<button data-crt="print">🖨️ 인쇄</button></div>`;
+  box.innerHTML=h;crtPaint()}
+function crtPaint(){const im=$('#crtImg');if(!im)return;const tok=++CRT.tok;setTimeout(()=>{if(tok!==CRT.tok)return;try{im.src=crtDraw().toDataURL('image/jpeg',.8)}catch(e){}},60)}
+function crtBlob(cb){crtDraw().toBlob(b=>b&&cb(b,`certificate-${todayKey()}.png`),'image/png')}
+document.addEventListener('click',e=>{const p=e.target.closest('#crtCard [data-crtp]'),th=e.target.closest('#crtCard [data-crtth]'),a=e.target.closest('#crtCard [data-crt]');if(!p&&!th&&!a)return;const v=crtSt();
+  if(p){v.pick=p.dataset.crtp;LS.set('crt',v);return crtShow()}if(th){v.th=th.dataset.crtth;LS.set('crt',v);return crtShow()}
+  const k=a.dataset.crt,bump=()=>{const w=crtSt();w.n++;LS.set('crt',w);const s=$('#crtSum');if(s)s.textContent=`${w.n}장 만들었어요`};
+  if(k==='save')return crtBlob((b,n)=>{const u=URL.createObjectURL(b),x=document.createElement('a');x.href=u;x.download=n;document.body.appendChild(x);x.click();x.remove();setTimeout(()=>URL.revokeObjectURL(u),4000);bump();toast('상장을 저장했어요 🏅')});
+  if(k==='share')return crtBlob((b,n)=>{const f=new File([b],n,{type:'image/png'}),p2=navigator.canShare&&navigator.canShare({files:[f]})?{files:[f],text:'연습 상장을 받았어요 🏅'}:{text:'연습 상장을 받았어요 🏅'};navigator.share(p2).then(bump).catch(()=>{})});
+  if(k==='print'){const u=crtDraw().toDataURL('image/png'),fr=document.createElement('iframe');fr.style.cssText='position:fixed;width:0;height:0;border:0;right:0;bottom:0';document.body.appendChild(fr);const d=fr.contentDocument;d.open();d.write(`<!DOCTYPE html><html><head><title>상장</title><style>@page{size:A4 landscape;margin:0}html,body{margin:0;height:100%}img{width:100%;height:100%;object-fit:contain}</style></head><body><img src="${u}"></body></html>`);d.close();setTimeout(()=>{try{fr.contentWindow.focus();fr.contentWindow.print()}catch(er){}bump();setTimeout(()=>fr.remove(),4000)},400)}});
+document.addEventListener('input',e=>{const f=e.target.closest&&e.target.closest('#crtCard [data-crtf]');if(!f)return;const v=crtSt();v[f.dataset.crtf]=f.value.slice(0,+f.maxLength||90);LS.set('crt',v);crtPaint()});
+window.__crt={st:crtSt,ach:crtAch,draw:crtDraw,show:crtShow};
 function ecLoop(){if(!EC.on)return;EC.raf=requestAnimationFrame(ecLoop);if(EC.ph!=='play')return;const now=performance.now(),dt=Math.min(.1,(now-EC.last)/1000);EC.last=now;
   const n=EC.mel[EC.i],r=readPitch(),nd=$('#ecNeedle');
   if(!(r.f>0&&r.cl>=.85)){nd.style.background='var(--miss,#8e8e93)';EC.hold=Math.max(0,EC.hold-dt*.5);EC.wh=Math.max(0,EC.wh-dt);return}
@@ -11369,6 +11423,7 @@ function renderPlan(){try{bkInfo()}catch(e){}
   try{yrrShow()}catch(e){console.warn('yrr',e)}
   try{vnyShow()}catch(e){console.warn('vny',e)}
   try{mgfShow()}catch(e){console.warn('mgf',e)}
+  try{crtShow()}catch(e){console.warn('crt',e)}
   try{renderLife()}catch(e){console.warn('life',e)}try{vltShow()}catch(e){console.warn('vlt',e)}
   try{renderTod()}catch(e){console.warn('tod',e)}
   try{pxpShow()}catch(e){console.warn('pxp',e)}
