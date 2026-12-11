@@ -3223,7 +3223,7 @@ function renderFood(){
     ${pwfCardHtml()}
     ${nxmCardHtml(d)}
     ${shopCardHtml()}
-    ${rcpCardHtml()}${mprCardHtml()}
+    ${rcpCardHtml()}${lblCardHtml()}${mprCardHtml()}
     ${plnCardHtml()}
     ${fdqCardHtml()}
     ${suppCardHtml(d)}
@@ -4374,6 +4374,54 @@ document.addEventListener('click', ev => { const b=ev.target.closest('[data-pwfc
   r.L.forEach(f => (S.meals[d]=S.meals[d]||[]).push({slot, k:f.k, q:1})); saveMeals(); toast(`${(SLOTS.find(x => x[0]===slot)||SLOTS[3])[1]}에 ${r.L.length}가지를 담았어요`); renderFood(); });
 document.addEventListener('change', ev => { if(ev.target.id!=='pwfAt') return; const v=ev.target.value; if(!/^\d\d:\d\d$/.test(v)) return; const P=LS.get('pwf',{eat:{}}); P.at={d:today(),v}; LS.set('pwf',P); setTimeout(pwfRedraw); });
 window.__pwf={need:pwfNeed, pick:pwfPick, at:pwfAt, html:pwfCardHtml};
+/* ---------- 영양 성분표로 적기: 포장 음식 뒷면 표(기준량 g·열량·탄수·당류·단백질·지방·나트륨)를 옮겨 적고 먹은 양(g)만큼 바로 계산해 끼니에 넣기. 적은 표는 다시 쓰게 저장. gym.lbl {list[{id,n,base,k,c,su,p,f,na,used,at}] 40} ---------- */
+const LBL_F=[['k','열량','kcal'],['c','탄수화물','g'],['su','당류','g'],['p','단백질','g'],['f','지방','g'],['na','나트륨','mg']];
+let LBL_D={n:'',base:100,k:'',c:'',su:'',p:'',f:'',na:'',eat:100,id:null};
+function lblSt(){ const v=LS.get('lbl',{}); v.list=Array.isArray(v.list)?v.list:[]; return v; }
+function lblCalc(o){ const base=+o.base>0?+o.base:100, r=(+o.eat>0?+o.eat:base)/base, g=k => (+o[k]||0)*r;
+  const R={r, k:Math.round(g('k')), c:Math.round(g('c')*10)/10, su:Math.round(g('su')*10)/10, p:Math.round(g('p')*10)/10, f:Math.round(g('f')*10)/10, na:Math.round(g('na'))};
+  const K=Math.max(1,+o.k||0), tags=[];
+  if(+o.k>0){ if((+o.p||0)*4/K>=.3) tags.push(['good','고단백']); if((+o.su||0)*4/K>=.25) tags.push(['warn','당 많음']); if((+o.f||0)*9/K>=.5) tags.push(['warn','지방 많음']); if((+o.na||0)/K*100>=300) tags.push(['warn','짠 편']); if((+o.p||0)*4/K<.1&&(+o.su||0)*4/K>=.15) tags.push(['warn','단백질 적음']); }
+  R.tags=tags; return R; }
+function lblCardHtml(){ const v=lblSt(), D=LBL_D, R=lblCalc(D), tg=targets(), sn=rcpSlotNow(), ok=+D.k>0;
+  const pc=(a,b) => b>0?Math.round(a/b*100):0;
+  return `<div class="card lbl-card"><div class="spread"><h2>🏷️ 영양 성분표로 적기 ${tip('과자·음료·도시락처럼 포장된 음식은 뒷면 "영양정보" 표를 그대로 옮겨 적으면 정확해요. 표의 기준량(예: 총 내용량 200g, 100g당, 1회 30g)과 숫자를 넣고, 실제로 먹은 양(g·ml)을 적으면 그만큼 계산해서 끼니에 넣어요. 적은 표는 아래에 저장돼 다음엔 눌러서 바로 써요. 당류·나트륨 하루 기준은 대략 50g·2,000mg으로 잡았어요.')}</h2><span class="small muted">${v.list.length?`저장 ${v.list.length}`:''}</span></div>
+    ${v.list.length?`<div class="lbl-saved">${v.list.slice().sort((a,b) => (b.at||0)-(a.at||0)).slice(0,12).map(x => `<span class="lbl-sv${D.id===x.id?' on':''}"><button data-lblu="${x.id}">${esc(x.n)}<small>${x.k}kcal/${x.base}g</small></button><button class="lbl-x" data-lblx="${x.id}" aria-label="${esc(x.n)} 지우기">✕</button></span>`).join('')}</div>`:''}
+    <div class="lbl-form">
+      <label class="lbl-wide"><span>이름</span><input type="text" id="lblN" maxlength="24" placeholder="예: 단백질 바, 컵라면" value="${esc(D.n)}"></label>
+      <label><span>기준량 g·ml</span><input type="number" inputmode="decimal" min="1" id="lblBase" data-lbf="base" value="${esc(String(D.base))}"></label>
+      ${LBL_F.map(([k,n,u]) => `<label><span>${n} ${u}</span><input type="number" inputmode="decimal" min="0" step="any" data-lbf="${k}" value="${esc(String(D[k]))}"></label>`).join('')}
+    </div>
+    <div class="lbl-eat"><span class="small">먹은 양</span><input type="number" inputmode="decimal" min="1" id="lblEat" data-lbf="eat" value="${esc(String(D.eat))}" aria-label="먹은 양 g"><span class="small">g·ml</span>
+      ${[.5,1,2].map(m => `<button class="chip" data-lblm="${m}">${m===1?'기준량':m===.5?'절반':'2배'}</button>`).join('')}</div>
+    <div id="lblOut" class="lbl-out">${ok?`<div class="lbl-big"><b>${num(R.k)}</b> kcal<span>단백질 <b>${R.p}</b>g · 탄수 ${R.c}g · 지방 ${R.f}g</span></div>
+      <div class="lbl-bars">${[['열량',R.k,tg.kcal,'kcal'],['단백질',R.p,tg.p,'g'],['당류',R.su,50,'g'],['나트륨',R.na,2000,'mg']].map(([n,a,b,u]) => `<div class="lbl-b"><span>${n}</span><i><em style="width:${Math.min(100,pc(a,b))}%" class="${n==='당류'||n==='나트륨'?(pc(a,b)>=40?'hi':''):''}"></em></i><small>${pc(a,b)}%</small></div>`).join('')}</div>
+      <div class="small muted" style="margin-top:4px">막대는 하루 기준 대비예요(열량·단백질은 내 목표).</div>
+      ${R.tags.length?`<div class="lbl-tags">${R.tags.map(([c,t]) => `<span class="lbl-t ${c}">${t}</span>`).join('')}</div>`:''}`
+      :'<p class="small muted">기준량과 열량을 넣으면 먹은 만큼 계산해요.</p>'}</div>
+    <div class="row" style="gap:6px;margin-top:8px;flex-wrap:wrap"><select id="lblSlot" data-native aria-label="끼니" style="width:auto">${SLOTS.map(([k,n]) => `<option value="${k}" ${k===sn?'selected':''}>${n}</option>`).join('')}</select><button class="btn sm primary" data-lbl="add" ${ok?'':'disabled'}>${ico('plus')}${S.foodDay===today()?'오늘':esc(S.foodDay.slice(5).replace('-','/'))} 식단에 넣기</button>${D.id||D.n||D.k!==''?'<button class="btn sm ghost" data-lbl="clear">새로 적기</button>':''}</div></div>`; }
+function lblRedraw(keep){ const el=document.querySelector('.lbl-card'); if(!el) return; const w=document.createElement('div'); w.innerHTML=lblCardHtml(); el.replaceWith(w.firstElementChild);
+  if(keep){ const i=document.querySelector(keep); if(i){ i.focus(); try{ const L=i.value.length; i.setSelectionRange&&i.type==='text'&&i.setSelectionRange(L,L); }catch(_){} } } }
+function lblOutRedraw(){ const el=document.querySelector('.lbl-card #lblOut'); if(!el) return; const w=document.createElement('div'); w.innerHTML=lblCardHtml(); const o=w.querySelector('#lblOut'); if(o) el.innerHTML=o.innerHTML;
+  const b=document.querySelector('.lbl-card [data-lbl="add"]'); if(b) b.disabled=!(+LBL_D.k>0); }
+document.addEventListener('input', ev => { const t=ev.target; if(!t.closest||!t.closest('.lbl-card')) return;
+  if(t.id==='lblN'){ LBL_D.n=t.value; return; }
+  const k=t.dataset.lbf; if(!k) return; LBL_D[k]=t.value; if(k==='base'&&!LBL_D._eatSet) { LBL_D.eat=t.value; const e=document.getElementById('lblEat'); if(e) e.value=t.value; } if(k==='eat') LBL_D._eatSet=1; lblOutRedraw(); });
+document.addEventListener('click', ev => { const t=ev.target; if(!t.closest) return; let b;
+  if((b=t.closest('.lbl-card [data-lblm]'))){ const base=+LBL_D.base>0?+LBL_D.base:100; LBL_D.eat=Math.round(base*+b.dataset.lblm*10)/10; LBL_D._eatSet=1; return lblRedraw(); }
+  if((b=t.closest('.lbl-card [data-lblu]'))){ const x=lblSt().list.find(y => y.id===b.dataset.lblu); if(!x) return; LBL_D={n:x.n, base:x.base, k:x.k, c:x.c??'', su:x.su??'', p:x.p??'', f:x.f??'', na:x.na??'', eat:x.eat||x.base, id:x.id, _eatSet:1}; return lblRedraw(); }
+  if((b=t.closest('.lbl-card [data-lblx]'))){ if(b.dataset.conf!=='1'){ b.dataset.conf='1'; b.textContent='지울까요?'; setTimeout(() => { if(b.isConnected){ b.dataset.conf=''; b.textContent='✕'; } }, 2500); return; }
+    const v=lblSt(); v.list=v.list.filter(y => y.id!==b.dataset.lblx); LS.set('lbl', v); if(LBL_D.id===b.dataset.lblx) LBL_D.id=null; return lblRedraw(); }
+  if((b=t.closest('.lbl-card [data-lbl]'))){ const a=b.dataset.lbl;
+    if(a==='clear'){ LBL_D={n:'',base:100,k:'',c:'',su:'',p:'',f:'',na:'',eat:100,id:null}; return lblRedraw('#lblN'); }
+    if(a==='add'){ const D=LBL_D; if(!(+D.k>0)) return toast('열량을 적어 주세요'); const n=(D.n||'').trim()||'포장 음식', R=lblCalc(D), sl=($('#lblSlot')||{}).value||rcpSlotNow(), d=S.foodDay||today();
+      (S.meals[d]=S.meals[d]||[]).push({slot:sl, q:1, custom:{n:`${n} ${Math.round(+D.eat||+D.base)}g`, kcal:R.k, p:Math.round(R.p), c:Math.round(R.c), f:Math.round(R.f)}}); saveMeals();
+      const v=lblSt(), base=+D.base>0?+D.base:100, rec={n, base, k:+D.k||0, c:+D.c||0, su:+D.su||0, p:+D.p||0, f:+D.f||0, na:+D.na||0, eat:+D.eat||base, at:Date.now()};
+      let x=v.list.find(y => y.id===D.id)||v.list.find(y => y.n===n&&y.base===base);
+      if(x){ Object.assign(x, rec); x.used=(x.used||0)+1; } else { x=Object.assign({id:uid(), used:1}, rec); v.list.push(x); }
+      if(v.list.length>40) v.list=v.list.sort((a,b) => (b.at||0)-(a.at||0)).slice(0,40); LS.set('lbl', v); LBL_D.id=x.id;
+      toast(`${SLOTS.find(y => y[0]===sl)[1]}에 ${n} ${R.k}kcal 넣었어요`); renderFood(); } } });
+window.__lbl={calc:lblCalc, st:lblSt, html:lblCardHtml, D:() => LBL_D};
 function fdqCardHtml(){ return `<div class="card fdq-card"><div class="spread"><h2>음식 눈치 퀴즈 ${tip('식단 탭 음식 목록에서 두 가지를 골라 단백질·열량·열량 대비 단백질을 견줘요. 값은 1회 분량 기준 어림값이에요. 틀린 음식은 다음 판에 더 자주 나와요.')}</h2><span class="small muted">${FDQ_N}문제</span></div><div id="fdqBox">${fdqInner()}</div></div>`; }
 function fdqRedraw(){ const el=$('#fdqBox'); if(el) el.innerHTML=fdqInner(); }
 document.addEventListener('click', ev => { const b=ev.target.closest('[data-fdq],[data-fdqa]'); if(!b) return;
