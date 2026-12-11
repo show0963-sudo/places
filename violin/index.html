@@ -1071,6 +1071,15 @@ body.inst-drum .kw-card{display:none}
 .hzc-tb th,.hzc-tb td{padding:5px 4px;text-align:right;border-bottom:1px solid rgba(127,127,127,.2)}
 .hzc-tb th:first-child,.hzc-tb td:first-child{text-align:left}
 .hzc-tb th{font-weight:500;opacity:.7}
+.skc-row{display:flex;flex-wrap:nowrap;overflow-x:auto;align-items:center;justify-content:safe center;gap:1px;margin:4px 0 6px;padding-bottom:2px}
+.skc-n{display:flex;flex-direction:column;align-items:center;flex:0 0 auto;min-width:30px;padding:5px 2px;border-radius:10px;border:1px solid rgba(127,127,127,.35);background:rgba(255,255,255,.1);color:inherit;font:inherit;cursor:pointer}
+.skc-n b{font-size:14px;white-space:nowrap}.skc-n small{font-size:10px;opacity:.6}
+.skc-n.r{border-color:rgba(100,181,255,.8);background:rgba(100,181,255,.2)}
+.skc-s{font-size:9.5px;opacity:.75;padding:0;flex:0 0 auto;letter-spacing:-.3px}
+.skc-s.h{color:#FF9F0A;opacity:1;font-weight:700}.skc-s.w3{color:#BF5AF2;opacity:1;font-weight:700}
+.skc-rels{display:flex;flex-wrap:wrap;gap:5px;margin-top:6px}
+.skc-rel{font-size:12px;padding:4px 9px;border-radius:999px}
+.skc-rel.on{background:rgba(100,181,255,.3);font-weight:700}
 .im-bar{display:flex;height:12px;border-radius:6px;overflow:hidden;background:rgba(120,120,128,.15);margin-top:10px}.im-bar i{display:block;height:100%}.im-bar .ct{background:#34C759}.im-bar .sc{background:#0A84FF}.im-bar .out{background:#FF9500}
 .iv-ans button.ok{background:rgba(52,199,89,.22)!important}.iv-ans button.no{background:rgba(255,59,48,.2)!important}
 .rhy-play{margin:4px 0 10px;padding:14px;border:1px solid var(--line);border-radius:16px;background:var(--bg)}
@@ -2040,6 +2049,10 @@ body.inst-drum .kw-card{display:none}
     <div class="row"><select id="fgKey" aria-label="음계"></select><button id="fgPlay">▶ 음계 듣기</button><button id="fgGo" class="ghost">음정 점검하러 가기</button></div>
     <svg class="fb-svg" id="fgSvg" viewBox="0 0 320 150" aria-label="음계 운지표"></svg>
     <div class="hint" id="fgTip" style="text-align:center;min-height:18px"></div>
+  </div>
+  <div class="card ivc-card" style="margin-top:12px" id="skcCard"><div class="card-head"><h2>음계 계산기</h2><span class="hint" id="skcSum"></span></div>
+    <p class="hint" data-help="으뜸음과 음계 종류를 고르면 바른 철자로 음계 음을 적어 주고, 음 사이가 온음(온)·반음(반)·증2도(1½)인지 보여 줘요. 장음계·단음계·교회 선법은 조표 수와, 같은 음들로 된 다른 음계(예: C 장조 = D 도리아 = A 자연 단음계)도 알려 줘요. 화성·가락 단음계는 같은 으뜸음 자연 단음계 조표에 임시표를 붙여 써요. 5음 음계·블루스·온음 음계도 있어요. 음을 누르면 그 음이, 🔊 단추는 올라갔다 내려오는 음계가 나요.">으뜸음과 종류를 고르면 음계 음·온음/반음 틀·조표·같은 음을 쓰는 음계를 알려 줘요.</p>
+    <div id="skcBody"></div>
   </div>
   <div class="card ivc-card" style="margin-top:12px" id="ivcCard"><div class="card-head"><h2>음정 계산기</h2><span class="hint" id="ivcSum"></span></div>
     <p class="hint" data-help="두 음을 고르면 몇 도인지(장·단·완전·증·감), 반음 수, 센트, 진동수 비율, 자리바꿈 음정을 알려 줘요. '음에서 음정 쌓기'는 한 음과 음정을 고르면 그 음정만큼 위나 아래의 음을 바른 이름(철자)으로 찾아 줘요. 도 수는 글자 수로, 종류는 반음 수로 정해져요. 그래서 C–E는 장3도, C–F♭는 같은 소리여도 감4도예요. 화성학 숙제나 겹음·조옮김을 확인할 때 써요.">두 음 사이 음정 이름, 또는 한 음에서 음정만큼 떨어진 음을 찾아요.</p>
@@ -6027,7 +6040,7 @@ $('#toneBtn').onclick=()=>{if(TONE.on)return toneEnd(false);toneStart()};
 $('#instSel')&&$('#instSel').addEventListener('change',()=>setTimeout(()=>{if(TONE.on)toneEnd(false);toneShow()},0));toneShow();window.__tone=TONE;
 /* ---------- 조율 탭 갈래 고르기: 카드가 많아 조율·소리 / 귀 훈련 / 악보·이론 / 연주 기술로 걸러 보기(settings.tunerGrp). 숨은 카드로 이동하면 자동으로 '전체' ---------- */
 const TG_N={all:'전체',tune:'조율·소리',ear:'귀 훈련',read:'악보·이론',tech:'연주 기술'};
-const TG_MAP={hzcCard:'tune',chfCard:'read',ivcCard:'read',ccgCard:'tech',swgCard:'ear',mntCard:'tech',insCard:'tune',tsrCard:'read',tqoCard:'read',bpqCard:'tech',rmaCard:'tune',civCard:'ear',enhCard:'read',krlCard:'read',osqCard:'tune',dsqCard:'ear',ncqCard:'ear',blnCard:'read',nmxCard:'read',mctCard:'ear',rgtCard:'tune',xprCard:'tech',orcCard:'read',scsCard:'read',ivsCard:'ear',dbmCard:'tune',nttCard:'ear',symCard:'read',svrCard:'tech',fptCard:'tech',axrCard:'read',vpqCard:'tune',mkmCard:'ear',sngCard:'ear',slwCard:'ear',trpCard:'read',glsCard:'read',toneCard:'tune',etCard:'tune',careCard:'tune',humCard:'tune',szCard:'tune',oscCard:'tune',rngCard:'tune',jiCard:'tune',hbCard:'tune',dsCard:'tune',sclCard:'tune',ladCard:'tech',ewCard:'ear',tsbCard:'tech',earCard:'ear',pmCard:'ear',imCard:'ear',ecCard:'ear',rmCard:'ear',rdCard:'ear',mdCard:'ear',cpCard:'ear',nrCard:'read',nwCard:'read',cspCard:'read',rnqCard:'read',tmCard:'read',czCard:'read',nvCard:'read',rnvCard:'read',svCard:'read',fgCard:'read',tapeCard:'read',fbCard:'read',dynCard:'tech',atkCard:'tech',xcCard:'tech',lgCard:'tech',trlCard:'tech',vibCard:'tech',bowCard:'tech',shCard:'tech',hmCard:'tech'};
+const TG_MAP={skcCard:'read',hzcCard:'tune',chfCard:'read',ivcCard:'read',ccgCard:'tech',swgCard:'ear',mntCard:'tech',insCard:'tune',tsrCard:'read',tqoCard:'read',bpqCard:'tech',rmaCard:'tune',civCard:'ear',enhCard:'read',krlCard:'read',osqCard:'tune',dsqCard:'ear',ncqCard:'ear',blnCard:'read',nmxCard:'read',mctCard:'ear',rgtCard:'tune',xprCard:'tech',orcCard:'read',scsCard:'read',ivsCard:'ear',dbmCard:'tune',nttCard:'ear',symCard:'read',svrCard:'tech',fptCard:'tech',axrCard:'read',vpqCard:'tune',mkmCard:'ear',sngCard:'ear',slwCard:'ear',trpCard:'read',glsCard:'read',toneCard:'tune',etCard:'tune',careCard:'tune',humCard:'tune',szCard:'tune',oscCard:'tune',rngCard:'tune',jiCard:'tune',hbCard:'tune',dsCard:'tune',sclCard:'tune',ladCard:'tech',ewCard:'ear',tsbCard:'tech',earCard:'ear',pmCard:'ear',imCard:'ear',ecCard:'ear',rmCard:'ear',rdCard:'ear',mdCard:'ear',cpCard:'ear',nrCard:'read',nwCard:'read',cspCard:'read',rnqCard:'read',tmCard:'read',czCard:'read',nvCard:'read',rnvCard:'read',svCard:'read',fgCard:'read',tapeCard:'read',fbCard:'read',dynCard:'tech',atkCard:'tech',xcCard:'tech',lgCard:'tech',trlCard:'tech',vibCard:'tech',bowCard:'tech',shCard:'tech',hmCard:'tech'};
 function tgCards(){const sec=$('#tab-tuner');if(!sec)return [];return [...sec.children].filter(c=>c.classList.contains('card')&&!c.classList.contains('tuner')&&c.id!=='skCard').map(c=>{let g=TG_MAP[c.id];if(!g){const h=c.querySelector('h2');g=h&&/롱톤/.test(h.textContent)?'tech':'tune'}c.dataset.tg=g;return c})}
 function tgSet(g){if(!TG_N[g])g='all';settings.tunerGrp=g;saveSettings();tgApply()}
 /* 연습 찾기: 카드 제목·작은 제목(h3)·설명 글에 검색어가 있으면 갈래와 상관없이 보여 줘요. Enter면 처음 맞는 곳으로 */
@@ -9586,6 +9599,39 @@ document.addEventListener('change',e=>{const c=e.target.closest&&e.target.closes
 document.addEventListener('input',e=>{if(e.target.id!=='hzcIn')return;const v=hzcSt();v.hz=+e.target.value||0;LS.set('hzc',v);hzcOut()});
 try{hzcShow()}catch(e){console.warn('hzc',e)}
 window.__hzc={st:hzcSt,near:hzcNear,f:hzcF,cents:hzcCents,show:hzcShow};
+/* ---------- 음계 계산기 (#skcCard): 으뜸음(ivcSel 재사용, data-skcn)+종류 SKC_T [이름,[반음],[글자 칸],묶음,모드 번호] → skcSpell 철자(겹임시표 넘으면 err), 온/반/1½ 틀, 조표(교회 선법은 모드 번호로 으뜸 장조 찾기), 같은 음 쓰는 음계 7개, vp.skc {r,t} ---------- */
+var SKC_T={maj:['장음계',[0,2,4,5,7,9,11],[0,1,2,3,4,5,6],'d',0],nat:['자연 단음계',[0,2,3,5,7,8,10],[0,1,2,3,4,5,6],'d',5],har:['화성 단음계',[0,2,3,5,7,8,11],[0,1,2,3,4,5,6],'h'],mel:['가락 단음계(올라갈 때)',[0,2,3,5,7,9,11],[0,1,2,3,4,5,6],'h'],
+  dor:['도리아',[0,2,3,5,7,9,10],[0,1,2,3,4,5,6],'d',1],phr:['프리지아',[0,1,3,5,7,8,10],[0,1,2,3,4,5,6],'d',2],lyd:['리디아',[0,2,4,6,7,9,11],[0,1,2,3,4,5,6],'d',3],mix:['믹솔리디아',[0,2,4,5,7,9,10],[0,1,2,3,4,5,6],'d',4],loc:['로크리아',[0,1,3,5,6,8,10],[0,1,2,3,4,5,6],'d',6],
+  p5:['장 5음 음계',[0,2,4,7,9],[0,1,2,4,5],'x'],m5:['단 5음 음계',[0,3,5,7,10],[0,2,3,4,6],'x'],blu:['블루스',[0,3,5,6,7,10],[0,2,3,4,4,6],'x'],wt:['온음 음계',[0,2,4,6,8,10],[0,1,2,3,4,5],'x']};
+var SKC_MN=['maj','dor','phr','lyd','mix','nat','loc'];
+function skcSt(){const v=LS.get('skc',null);return Object.assign({r:'0:0:4',t:'maj'},v&&typeof v==='object'?v:{})}
+function skcSpell(R,t){const T=SKC_T[t];if(!T)return null;const m0=ivcMidi(R),out=[];
+  for(let i=0;i<T[1].length;i++){const li=R.l+T[2][i],l=li%7,o=R.o+Math.floor(li/7),nat=12*(o+1)+IVC_LS[l],a=m0+T[1][i]-nat;if(Math.abs(a)>2)return {err:`${ivcName(R).replace(/\d+$/,'')} ${T[0]}은 겹임시표를 넘어 쓰기 어려워요. 딴이름 으뜸음으로 바꿔 보세요`};out.push({l,a,o})}
+  return {notes:out,T}}
+function skcSig(notes){let sh=0,fl=0;notes.forEach(p=>{if(p.a>0)sh+=p.a;else fl-=p.a});return (sh&&fl)||sh>7||fl>7?null:sh?`♯ ${sh}개`:fl?`♭ ${fl}개`:'조표 없음'}
+function skcSteps(ms){const L=ms.concat([ms[0]+12]),out=[];for(let i=1;i<L.length;i++){const d=L[i]-L[i-1];out.push(d===1?'반':d===2?'온':d===3?'1½':d+'반음')}return out}
+function skcPN(p){return IVC_L[p.l]+IVC_AC[p.a]}
+function skcShow(){const box=$('#skcBody');if(!box)return;const v=skcSt(),R=ivcPN(v.r),t=SKC_T[v.t]?v.t:'maj',res=skcSpell(R,t);
+  let h=`<div class="ivc-row">${ivcSel('r',v.r,'으뜸음').replace('data-ivcn=','data-skcn=')}<select data-skct>${Object.entries(SKC_T).map(([k,x])=>`<option value="${k}" ${k===t?'selected':''}>${x[0]}</option>`).join('')}</select></div>`;
+  if(!res||res.err){$('#skcSum').textContent='';box.innerHTML=h+`<p class="hint" style="margin:8px 0 0">${res?res.err:''}</p>`;return}
+  const ns=res.notes,ms=ns.map(ivcMidi),T=res.T,st=skcSteps(ms),nm=skcPN(R)+' '+T[0];$('#skcSum').textContent=nm;
+  h+=`<div class="ivc-out"><div class="ivc-big"><b>${nm}</b><span>${ns.map(skcPN).join(' · ')}</span></div>
+    <div class="skc-row">${ns.map((p,i)=>`<button class="skc-n${i===0?' r':''}" data-skcp="${ms[i]}"><b>${skcPN(p)}</b><small>${i+1}</small></button>${`<span class="skc-s${st[i]==='반'?' h':st[i]==='1½'?' w3':''}">${st[i]}</span>`}`).join('')}<button class="skc-n r" data-skcp="${ms[0]+12}"><b>${skcPN(R)}</b><small>${ns.length===7?8:1}</small></button></div>`;
+  const info=[];
+  if(T[3]==='d'){const sg=skcSig(ns);info.push(`조표: <b>${sg||'조표가 7개를 넘어요. 딴이름 으뜸음으로 써요'}</b>`);const k=T[4],pi=(7-k)%7,par=ns[pi];
+    const rel=SKC_MN.map((mk,j)=>{const p=ns[((j-k)%7+7)%7];return `<button class="skc-rel${mk===t?' on':''}" data-skcgo="${p.l}:${p.a}:${p.o}|${mk}">${skcPN(p)} ${SKC_T[mk][0]}</button>`}).join('');
+    info.push(`${t==='maj'?'':`<b>${skcPN(par)} 장조</b>의 음으로 ${k+1}번째 음부터 시작한 음계예요. `}같은 음을 쓰는 음계:</p><div class="skc-rels">${rel}</div><p class="hint" style="margin:6px 0 0">`)}
+  else if(T[3]==='h'){const nat=skcSpell(R,'nat'),sg=nat&&!nat.err?skcSig(nat.notes):null;info.push(`조표는 ${skcPN(R)} 자연 단음계(${sg||'—'})와 같고, ${t==='har'?'7음':'6·7음'}에 임시표(♮·♯)를 붙여요${t==='mel'?'. 내려올 때는 보통 자연 단음계로 내려와요':''}`)}
+  else info.push(t==='blu'?'블루스는 단 5음 음계에 ♭5(블루 노트)를 더한 음계예요':t==='wt'?'모든 음 사이가 온음이라 으뜸음이 흐릿하고 몽환적인 소리가 나요. 온음 음계는 두 가지뿐이에요':'반음이 없어 어떤 음을 함께 쳐도 잘 부딪히지 않아요. 민요·동요에 많아요');
+  h+=`<p class="hint" style="margin:8px 0 0">${info.join(' · ')}</p><button class="ivc-play" data-skcplay="1">🔊 올라갔다 내려오기</button></div>`;
+  box.innerHTML=h}
+document.addEventListener('click',e=>{const c=e.target.closest('#skcCard');if(!c)return;const p=e.target.closest('[data-skcp]'),g=e.target.closest('[data-skcgo]'),pl=e.target.closest('[data-skcplay]');
+  if(p){earTone(midiToFreq(+p.dataset.skcp),ensureAudio().currentTime+.03,.7);return}
+  if(g){const [r,t]=g.dataset.skcgo.split('|'),v=skcSt();v.r=r;v.t=t;LS.set('skc',v);skcShow();return}
+  if(pl){const v=skcSt(),res=skcSpell(ivcPN(v.r),v.t);if(!res||res.err)return;const ms=res.notes.map(ivcMidi),L=ms.concat([ms[0]+12],ms.slice().reverse()),a=ensureAudio(),t=a.currentTime+.05;L.forEach((m,i)=>earTone(midiToFreq(m),t+i*.32,i===ms.length||i===L.length-1?.8:.36))}});
+document.addEventListener('change',e=>{const c=e.target.closest&&e.target.closest('#skcCard');if(!c)return;const v=skcSt(),n=e.target.closest('[data-skcn]');if(n)v.r=ivcRead(n);else if(e.target.matches('[data-skct]'))v.t=e.target.value;else return;LS.set('skc',v);skcShow()});
+try{skcShow()}catch(e){console.warn('skc',e)}
+window.__skc={st:skcSt,spell:skcSpell,sig:skcSig,steps:skcSteps,show:skcShow};
 function ecLoop(){if(!EC.on)return;EC.raf=requestAnimationFrame(ecLoop);if(EC.ph!=='play')return;const now=performance.now(),dt=Math.min(.1,(now-EC.last)/1000);EC.last=now;
   const n=EC.mel[EC.i],r=readPitch(),nd=$('#ecNeedle');
   if(!(r.f>0&&r.cl>=.85)){nd.style.background='var(--miss,#8e8e93)';EC.hold=Math.max(0,EC.hold-dt*.5);EC.wh=Math.max(0,EC.wh-dt);return}
