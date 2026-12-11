@@ -750,6 +750,9 @@ body.inst-drum .kw-card{display:none}
 .pct-lg{display:flex;flex-wrap:wrap;gap:4px 12px;font-size:12px;opacity:.85;margin-top:8px}.pct-lg i{display:inline-block;width:9px;height:9px;border-radius:3px;margin-right:4px;vertical-align:middle}
 .msn-it{display:flex;gap:12px;align-items:flex-start;padding:12px;border-radius:14px;background:var(--line);border-left:4px solid var(--c)}.msn-ic{font-size:30px;line-height:1}.msn-it small{font-size:11px;color:var(--c);font-weight:700}.msn-it b{display:block;font-size:16px;margin:1px 0 3px}.msn-it p{margin:0;font-size:13px;opacity:.85;line-height:1.5}
 .msn-acts{display:flex;gap:8px;margin-top:10px;flex-wrap:wrap}.msn-bar{height:5px;border-radius:3px;background:var(--line);margin-top:10px;overflow:hidden}.msn-bar i{display:block;height:100%;background:linear-gradient(90deg,#0A84FF,#30D158)}
+.sa-row{display:flex;align-items:center;gap:6px;margin-top:8px}.sa-row .n{width:72px;flex:none;font-size:13px}.sa-row button{flex:1;min-width:0;padding:7px 0;border-radius:10px;border:1px solid rgba(120,120,128,.3);background:rgba(120,120,128,.12);color:inherit;font-size:13px}.sa-row button.on{background:var(--accent);color:#fff;border-color:transparent}
+.sa-h3{font-size:14px;margin:16px 0 4px}.sa-ax{display:grid;grid-template-columns:80px 1fr 34px 46px;align-items:center;gap:8px;margin-top:6px;font-size:13px}.sa-ax b{text-align:right}.sa-bar{height:8px;border-radius:4px;background:rgba(120,120,128,.18);overflow:hidden}.sa-bar i{display:block;height:100%;background:var(--accent)}.sa-ax.low .sa-bar i{background:#FF9F0A}.sa-up{color:#30D158}.sa-dn{color:#FF453A}
+.sa-tip{margin-top:10px;font-size:13px;line-height:1.5}.sa-tip button{margin-left:4px;font-size:12px;padding:4px 10px}.sa-h{display:flex;gap:8px;align-items:center;font-size:13px;padding:7px 0;border-top:1px solid rgba(120,120,128,.18)}.sa-dots{font-variant-numeric:tabular-nums;letter-spacing:1px;flex:none}
 .im-bar{display:flex;height:12px;border-radius:6px;overflow:hidden;background:rgba(120,120,128,.15);margin-top:10px}.im-bar i{display:block;height:100%}.im-bar .ct{background:#34C759}.im-bar .sc{background:#0A84FF}.im-bar .out{background:#FF9500}
 .iv-ans button.ok{background:rgba(52,199,89,.22)!important}.iv-ans button.no{background:rgba(255,59,48,.2)!important}
 .rhy-play{margin:4px 0 10px;padding:14px;border:1px solid var(--line);border-radius:16px;background:var(--bg)}
@@ -1952,6 +1955,11 @@ body.inst-drum .kw-card{display:none}
     <div class="card-head"><h2>점수 흐름</h2><select id="bdPiece" aria-label="곡 고르기"></select></div>
     <div class="bd-bars" id="bdBars"></div>
     <div id="bdCmp"></div>
+  </div>
+  <div class="card" style="margin-top:12px" id="saCard">
+    <div class="card-head"><h2>내 귀로 매기기</h2><span class="hint" id="saN"></span></div>
+    <p class="hint" style="margin:4px 0 0">채점은 음정·박자만 재요. 소리·표현·편안함은 내 귀로 1~5점 매겨 두면 어디가 좋아지고 있는지 보여요.</p>
+    <div id="saBody"></div>
   </div>
   <div class="card" style="margin-top:12px">
     <div class="card-head"><h2>연주 기록</h2><span class="hint" id="bdCount"></span></div>
@@ -7581,7 +7589,7 @@ function renderBoard(){const since=bdSince(),T=takes.filter(t=>t.t>=since).slice
   $('#bdAvg').textContent=T.length?Math.round(T.reduce((s,t)=>s+t.score,0)/T.length):'–';$('#bdBest').textContent=T.length?Math.max(...T.map(t=>t.score)):'–';
   const names={};for(const t of T)if(!names[t.pid])names[t.pid]=t.pname;const ids=Object.keys(names);const sel=$('#bdPiece');const keep=sel.value;
   sel.innerHTML=ids.map(id=>`<option value="${esc(id)}">${esc(names[id])}</option>`).join('');if(ids.includes(keep))sel.value=keep;
-  $('#bdTrendCard').style.display=ids.length?'':'none';bdBars();
+  $('#bdTrendCard').style.display=ids.length?'':'none';bdBars();try{saRender()}catch(e){console.warn('sa',e)}
   let TL=T.filter(t=>(!BDF.piece||t.pid===sel.value)&&(!BDF.audio||t.audio)&&(!BDF.top||t.score>=90)&&(!BDF.star||t.star));if(BDF.sort==='hi')TL=TL.slice().sort((a,b)=>b.score-a.score);if(BDF.sort==='lo')TL=TL.slice().sort((a,b)=>a.score-b.score);
   $$('#bdF [data-bdf]').forEach(b=>b.classList.toggle('on',!!BDF[b.dataset.bdf]));$('#bdSort').value=BDF.sort;const fOn=BDF.piece||BDF.audio||BDF.top||BDF.star;
   $('#bdCount').textContent=T.length?(fOn?`${TL.length}/${T.length}판`:`${T.length}판`):'';
@@ -7604,6 +7612,47 @@ function renderBoard(){const since=bdSince(),T=takes.filter(t=>t.t>=since).slice
   $$('[data-bdp]').forEach(b=>b.onclick=async()=>{const t=takes.find(x=>x.t===+b.dataset.bdp);if(!t)return;ensureAudio();
     if(!piece||piece.id!==t.pid){const r=await DB.get('scores',t.pid);if(!r){toast('악보함에서 지운 곡이에요');return}await openPiece(r)}
     switchTab('practice');$('#secStart').value=t.sm+1;$('#secEnd').value=t.em+1;onSectionChange();fxEnter(true)})}
+/* ---------- 내 귀로 매기기: 연주(또는 오늘 연습)를 음정·박자·소리·표현·편안함 1~5점으로 스스로 매겨요. vp.selfa [{id,d,at,t,pid,pname,sm,em,r{pit,rhy,ton,exp,eas},memo}] 200개. 30일 평균·지난 30일 대비, 가장 낮은 칸 연습 카드로, 음정 내 점수(×20)와 채점 비교 ---------- */
+const SA_AX=[['pit','음정','🎯','sclCard','tuner','음계 음정 점검'],['rhy','박자','🥁','pbCard','metro','연주로 박 맞추기'],['ton','소리','🎻','toneCard','tuner','소리 맑기 거울'],['exp','표현','🌊','dynCard','tuner','셈여림 따라 하기'],['eas','편안함','🙆','','posture','자세 거울']];
+const SA_W=['','많이 아쉬움','아쉬움','보통','좋음','아주 좋음'];
+let SA_PEND={t:null,r:{}};
+function saList(){const v=LS.get('selfa',[]);return Array.isArray(v)?v:[]}
+function saCands(){const done=new Set(saList().map(x=>x.t)),since=Date.now()-2*864e5;return takes.filter(t=>t.t>=since&&!t.wait&&!done.has(t.t)).slice(-8).reverse()}
+function saStats(now){now=now||Date.now();const L=saList(),A=L.filter(x=>x.at>=now-30*864e5),B=L.filter(x=>x.at<now-30*864e5&&x.at>=now-60*864e5);
+  const avg=(X,k)=>{const v=X.map(x=>x.r&&x.r[k]).filter(n=>n>=1&&n<=5);return v.length?v.reduce((a,b)=>a+b,0)/v.length:null};
+  const ax=SA_AX.map(([k,n],i)=>({i,k,n,a:avg(A,k),p:B.length>=2?avg(B,k):null}));
+  const ok=ax.filter(x=>x.a!=null);let low=null;if(A.length>=3&&ok.length){low=ok.reduce((m,x)=>x.a<m.a?x:m,ok[0]);if(ok.every(x=>Math.abs(x.a-low.a)<.05))low=null}
+  const tk={};for(const t of takes)tk[t.t]=t;const lk=A.filter(x=>x.t&&tk[x.t]&&x.r&&x.r.pit);let cmp=null;
+  if(lk.length>=3){const me=lk.reduce((s,x)=>s+x.r.pit*20,0)/lk.length,mc=lk.reduce((s,x)=>s+tk[x.t].score,0)/lk.length;cmp={n:lk.length,me:Math.round(me),mc:Math.round(mc),d:Math.round(me-mc)}}
+  return{n:A.length,all:L.length,ax,low,cmp}}
+function saTkLabel(t){const d=new Date(t.t);return`${esc(t.pname||'곡')} · ${t.sm+1}~${t.em+1}마디 · ${t.score}점 · ${todayKey(d)===todayKey()?'오늘':(d.getMonth()+1)+'/'+d.getDate()} ${d.toTimeString().slice(0,5)}`}
+function saRender(){const box=$('#saBody');if(!box)return;const C=saCands();
+  if(SA_PEND.t==null||(SA_PEND.t&&!C.some(t=>t.t===SA_PEND.t)))SA_PEND.t=C.length?(C.find(t=>t.audio)||C[0]).t:0;
+  const cur=C.find(t=>t.t===SA_PEND.t),full=SA_AX.every(([k])=>SA_PEND.r[k]);
+  let h=`<div class="sa-form"><div class="row" style="gap:8px;align-items:center;margin-top:10px"><select id="saTk" aria-label="매길 연주" style="flex:1;min-width:0">${C.map(t=>`<option value="${t.t}" ${t.t===SA_PEND.t?'selected':''}>${saTkLabel(t)}</option>`).join('')}<option value="0" ${!SA_PEND.t?'selected':''}>오늘 연습 전체</option></select>${cur&&cur.audio?`<button data-sal="${cur.t}" title="매기기 전에 녹음 듣기">🎧 듣기</button>`:''}</div>`;
+  h+=SA_AX.map(([k,n,ic])=>`<div class="sa-row"><span class="n">${ic} ${n}</span>${[1,2,3,4,5].map(v=>`<button data-sa="${k}:${v}" class="${SA_PEND.r[k]===v?'on':''}" title="${SA_W[v]}" aria-label="${n} ${v}점 ${SA_W[v]}">${v}</button>`).join('')}</div>`).join('');
+  h+=`<div class="row" style="gap:8px;margin-top:10px"><input id="saMemo" maxlength="60" placeholder="한 줄 (예: 활이 끝에서 떨렸음)" style="flex:1;min-width:0" value="${esc(SA_PEND.memo||'')}"><button id="saSave" class="primary" ${full?'':'disabled'}>남기기</button></div></div>`;
+  const S=saStats();$('#saN').textContent=S.all?`${S.all}번 매김`:'';
+  if(S.n>=2){h+=`<h3 class="sa-h3">최근 30일 평균 <span class="hint">${S.n}번</span></h3>`+S.ax.map(x=>{if(x.a==null)return'';const dl=x.p!=null?x.a-x.p:null;
+      return`<div class="sa-ax ${S.low&&S.low.k===x.k?'low':''}"><span>${SA_AX[x.i][2]} ${x.n}</span><span class="sa-bar"><i style="width:${Math.round(x.a/5*100)}%"></i></span><b>${x.a.toFixed(1)}</b><span class="${dl==null||Math.abs(dl)<.05?'hint':dl>0?'sa-up':'sa-dn'}">${dl==null?'':Math.abs(dl)<.05?'같음':(dl>0?'▲':'▼')+Math.abs(dl).toFixed(1)}</span></div>`}).join('');
+    if(S.low){const a=SA_AX[S.low.i];h+=`<div class="sa-tip">가장 아쉬운 칸은 <b>${a[1]}</b>이에요. <button data-sago="${S.low.i}">${a[5]} ›</button></div>`}
+    if(S.cmp){const c=S.cmp;h+=`<div class="sa-tip">음정: 내 점수 ${c.me} · 채점 ${c.mc} (${c.n}판) — ${c.d<=-15?'내 귀가 채점보다 엄격해요. 잘된 것도 인정해 주세요.':c.d>=15?'채점이 더 낮아요. 녹음을 들으며 흔들린 음을 찾아봐요.':'내 귀와 채점이 잘 맞아요.'}</div>`}
+  }else if(S.all===0)h+=`<div class="hint" style="margin-top:10px">연주를 하나 고르고 다섯 칸을 매기면 시작돼요. 두 번째부터 평균이 보여요.</div>`;
+  const R=saList().slice(-5).reverse();if(R.length)h+=`<h3 class="sa-h3">최근 매긴 것</h3>`+R.map(x=>{const d=new Date(x.at);return`<div class="sa-h"><span class="hint">${d.getMonth()+1}/${d.getDate()}</span><span style="flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${x.t?esc(x.pname||'곡')+` ${x.sm+1}~${x.em+1}`:'오늘 연습'}${x.memo?` · <span class="hint">${esc(x.memo)}</span>`:''}</span><span class="sa-dots" title="음정·박자·소리·표현·편안함">${SA_AX.map(([k])=>x.r[k]||'–').join(' ')}</span><button class="bd-x" data-sax="${x.id}" aria-label="지우기">✕</button></div>`}).join('');
+  box.innerHTML=h}
+function saSave(){if(!SA_AX.every(([k])=>SA_PEND.r[k]))return;const t=SA_PEND.t?takes.find(x=>x.t===SA_PEND.t):null,m=$('#saMemo');
+  const L=saList();L.push({id:Date.now().toString(36)+Math.random().toString(36).slice(2,5),d:todayKey(),at:Date.now(),t:t?t.t:0,pid:t?t.pid:'',pname:t?t.pname:'',sm:t?t.sm:0,em:t?t.em:0,r:{...SA_PEND.r},memo:(m?m.value:'').trim().slice(0,60)});
+  LS.set('selfa',L.slice(-200));SA_PEND={t:null,r:{}};saRender();toast('내 점수를 남겼어요')}
+$('#saCard').addEventListener('click',async e=>{const b=e.target.closest('button');if(!b)return;
+  if(b.dataset.sa){const[k,v]=b.dataset.sa.split(':');SA_PEND.r[k]=SA_PEND.r[k]===+v?undefined:+v;const m=$('#saMemo');if(m)SA_PEND.memo=m.value;saRender();return}
+  if(b.id==='saSave'){saSave();return}
+  if(b.dataset.sago!=null){const a=SA_AX[+b.dataset.sago];if(!a)return;if(!a[3]){switchTab(a[4]);return}switchTab(a[4]);setTimeout(()=>tsbGo(a[3],a[4]),220);return}
+  if(b.dataset.sal){const nx=b.closest('.sa-form').querySelector('audio');if(nx){nx.remove();return}const v=await DB.get('videos','take|'+b.dataset.sal);if(!v||!v.blob){toast('녹음이 지워졌어요');return}
+    const a=document.createElement('audio');a.controls=true;a.autoplay=true;a.style.width='100%';a.style.marginTop='8px';a.src=URL.createObjectURL(v.blob);b.closest('.row').after(a);return}
+  if(b.dataset.sax){if(!b.dataset.sure){b.dataset.sure='1';b.textContent='지울까요?';b.classList.add('sure');setTimeout(()=>{if(b.isConnected){delete b.dataset.sure;b.textContent='✕';b.classList.remove('sure')}},2600);return}
+    LS.set('selfa',saList().filter(x=>x.id!==b.dataset.sax));saRender();toast('지웠어요')}});
+$('#saCard').addEventListener('change',e=>{if(e.target.id==='saTk'){const m=$('#saMemo');if(m)SA_PEND.memo=m.value;SA_PEND.t=+e.target.value;saRender()}});
+window.__sa={saList,saCands,saStats,saRender};
 /* 그때와 지금: 같은 곡·같은 구간에서 녹음이 남은 가장 처음 판과 가장 최근 판을 나란히 들어요(첫 녹음은 지우지 않고 남겨요) */
 let cmpAud=null;function cmpStop(){if(cmpAud){cmpAud.pause();cmpAud=null}$$('#bdCmp button').forEach(b=>b.classList.remove('on'))}
 async function cmpPlay(ts,btn,next){cmpStop();const v=await DB.get('videos','take|'+ts);if(!v||!v.blob){toast('녹음이 지워졌어요');return}
