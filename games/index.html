@@ -1018,6 +1018,8 @@ h3{font-size:17px;margin:30px 4px 12px}
       {g:'string-echo', t:'술 폰티첼로 표지에 1번 닿기', m:st('stringecho.v1', 'pnts'), n:1},
       {g:'ink-garden', t:'용수철 공책으로 얼룩 30번 때리기', m:st('inkgarden.v2', 'springHits'), n:30},
       {g:'metronome', t:'흔들린 마음 켜고 1곡 완주하기', m:st('metrorun.v1', 'rattlePasses'), n:1},
+      {g:'one-stroke', t:'들머리 날머리로 방 1곳 정리하기', m:st('onestroke.v1', 'trailRooms'), n:1},
+      {g:'workshop', t:'작업 발판으로 3번 이어 때리기', m:st('workshop.v1', 'stoolHits'), n:3},
       {g:'metronome', t:'안대 무대 켜고 곡 1번 완주하기', m:st('metrorun.v1', 'patchPasses'), n:1},
       {g:'metronome', t:'흉터 무대 켜고 곡 1번 완주하기', m:st('metrorun.v1', 'scarPasses'), n:1},
       {g:'string-echo', t:'오스티나토 딱정벌레의 음표 셋 다 넘기 1번', m:st('stringecho.v1', 'ostDodge'), n:1},
@@ -1620,6 +1622,8 @@ h3{font-size:17px;margin:30px 4px 12px}
       {g:'string-echo', t:'술 폰티첼로로 바짝 붙어 10번 맞히기', m:st('stringecho.v1', 'pntHits'), n:10},
       {g:'ink-garden', t:'용수철 공책으로 얼룩 30마리 지우기', m:st('inkgarden.v2', 'springKills'), n:30},
       {g:'metronome', t:'흔들린 마음 켜고 3곡 완주하기', m:st('metrorun.v1', 'rattlePasses'), n:3},
+      {g:'one-stroke', t:'들머리 날머리로 방 3곳 정리하기', m:st('onestroke.v1', 'trailRooms'), n:3},
+      {g:'workshop', t:'작업 발판 3단 넘게 쌓아 적 3마리 쓰러뜨리기', m:st('workshop.v1', 'stoolKills'), n:3},
       {g:'string-echo', t:'오스티나토 딱정벌레 5마리 쓰러뜨리기', m:st('stringecho.v1', 'osts'), n:5},
       {g:'one-stroke', t:'끈기로 방 3개 끝내기', m:st('onestroke.v1', 'grits'), n:3},
       {g:'one-stroke', t:'먼지 다시 쌓인 방 6개 털기', m:st('onestroke.v1', 'dustRooms'), n:6},
@@ -1947,6 +1951,8 @@ h3{font-size:17px;margin:30px 4px 12px}
   (function(){
     const box = document.getElementById('news'); if(!box) return;
     const NEWS = [
+      {id:859, g:'workshop', ic:'🪜', t:'새 부적: 작업 발판', d:'제자리에서 쉬지 않고 연달아 때리면 한 번마다 피해가 10%씩 쌓여요(최대 40%). 한 칸이라도 움직이거나 한 턴 쉬면 처음부터. 버티고 서서 몰아치는 부적이에요. 업적 2개.'},
+      {id:858, g:'one-stroke', ic:'🥾', t:'새 기록: 들머리 날머리', d:'첫 세 마디 길이의 합과 마지막 세 마디 길이의 합이 같은(5칸 이상) 한 붓으로 방을 정리하면 남는 기록이에요. 들어갈 때와 나올 때 걸음이 같아요. 업적 2개.'},
       {id:857, g:'metronome', ic:'😰', t:'새 도전 옵션: 흔들린 마음', d:'완벽이 아닌 판정이나 놓침이 나오면 다음 음표 3개는 완벽 판정 폭이 0.6배로 좁아져요. 한 번 흔들려도 정확히 쳐서 금방 다잡아요. 동전 +15%, 업적 2개.'},
       {id:856, g:'ink-garden', ic:'🌀', t:'새 보조: 용수철 공책', d:'대시한 뒤 1.2초 동안 모든 공격 피해 +20%, 레벨마다 +6%. 휙 파고들자마자 몰아쳐요. 대시를 아끼는 벼루의 반대예요. 업적 2개.'},
       {id:855, g:'string-echo', ic:'🟢', t:'새 장치: 술 폰티첼로 표지', d:'1·2번 스테이지에 연두 pont. 표지가 생겼어요. 닿으면 10초 동안 적에게 바짝 붙어(가로 1칸 남짓 안) 그은 활질 피해가 +1 돼요. 멀리 닿는 테누토의 반대예요. 업적 2개.'},
