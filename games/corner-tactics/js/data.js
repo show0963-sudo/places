@@ -608,7 +608,7 @@ export const HEROES = [
     hp: 48, atk: 15, def: 3, spd: 106, mov: 4, wclass: 'dagger', oclass: null, skills: ['coinflip', 'scattergold', 'dragonroar'],
     lead: { name: '용의 단잠', desc: '용의 숨결 피해 1.5배', all: true, goldX: 1.5 },
     bio: '잠든 용의 창고를 몰래 드나드는 보물 사냥꾼. 금화로 욕심쟁이 적을 꾀어 용의 숨결 앞에 세워요.' },
-  { id: 'dalkom', name: '달콤', cls: '과자 공장 제과장', crest: 'sun', role: '별사탕 기계·슈거 러시', model: 'Knight', icon: '🍬', look: { hue: 330, sat: 0.8, val: 1.05, skin: 0xf6d2bc, kit: [{ t: 'chefhat', c: 0xfff8f4, c2: 0xff7ab8 }, { t: 'apron', c: 0xffb8d8, c2: 0xffffff }, { t: 'candycane', c: 0xffffff, c2: 0xff3a5a }] },
+  { id: 'dalkom', name: '달콤', cls: '과자 공장 제과장', crest: 'sun', role: '별사탕 기계·슈거 러시', model: 'Knight', icon: '🍬', look: { hue: 330, sat: 0.8, val: 1.05, skin: 0xf6d2bc, metal: 0xfff0f6, kit: [{ t: 'chefhat', c: 0xfff8f4, c2: 0xff7ab8 }, { t: 'chefcoat', c: 0xfff8f4, c2: 0xff7ab8 }, { t: 'candycane', c: 0xffffff, c2: 0xff3a5a }] },
     hp: 56, atk: 14, def: 5, spd: 98, mov: 3, wclass: 'sword', oclass: null, skills: ['candyswing', 'candymachine', 'sugarrush'],
     lead: { name: '설탕 한 숟갈', desc: '슈거 러시 피해 1.5배', all: true, candyX: 1.5 },
     bio: '별사탕이 흐르는 공장을 지켜 온 제과장. 동료에게 별사탕을 나눠 주고 한꺼번에 달콤하게 터뜨려요.' },

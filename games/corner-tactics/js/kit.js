@@ -756,7 +756,14 @@ const B = {
     g.add(mesh(new THREE.SphereGeometry(0.42, 12, 10), m, 0, 0.36, 0, 0, 0, 0, [1.15, 0.8, 1.15]));
     for(let i = 0; i < 6; i++){ const a = i / 6 * Math.PI * 2; g.add(mesh(new THREE.SphereGeometry(0.24, 10, 8), m, Math.cos(a) * 0.34, 0.3 + (i % 2) * 0.05, Math.sin(a) * 0.34)); }
     g.add(mesh(new THREE.OctahedronGeometry(0.09, 0), glowM(0xffd040), 0, 0.02, 0.53));
-    g.position.set(0, 0.92, 0); g.scale.setScalar(k.small ? 0.8 : 1); return { bone: 'head', obj: g }; },
+    g.position.set(0, 0.92, 0); g.scale.set(k.small ? 0.72 : 0.9, k.small ? 0.62 : 0.78, k.small ? 0.72 : 0.9); return { bone: 'head', obj: g }; },
+  // 제과장 흰 상의: 두 줄 분홍 단추, 목에 분홍 스카프, 앞에 짧은 분홍 앞치마
+  chefcoat: (k) => { const g = new THREE.Group(); const m = M(k.c || 0xfff8f4, { roughness: 0.8 }); m.side = THREE.DoubleSide; const p = M(k.c2 || 0xff7ab8, { roughness: 0.5 });
+    g.add(mesh(new THREE.CylinderGeometry(0.44, 0.62, 0.62, 18, 1, true), m, 0, -0.04, 0));
+    g.add(mesh(new THREE.TorusGeometry(0.4, 0.07, 6, 18), p, 0, 0.27, 0, Math.PI / 2, 0, 0));
+    for(let i = 0; i < 3; i++) for(const sd of [-1, 1]) g.add(mesh(new THREE.SphereGeometry(0.04, 6, 4), p, sd * 0.12, 0.14 - i * 0.14, 0.47 + i * 0.045));
+    g.add(mesh(new THREE.CylinderGeometry(0.635, 0.66, 0.3, 18, 1, true, -0.9, 1.8), p, 0, -0.42, 0));
+    return { bone: 'chest', obj: g }; },
   // 지팡이 사탕: 등에 비스듬히 멘 빨강·흰 줄무늬 사탕(위는 갈고리)
   candycane: (k) => { const g = new THREE.Group(); const w = M(k.c || 0xffffff, { roughness: 0.35 }); const r = M(k.c2 || 0xff3a5a, { roughness: 0.35 });
     const c = new THREE.Group(); c.position.set(0.35, 0.1, -0.42); c.rotation.set(-0.2, 0, -0.35); g.add(c);
