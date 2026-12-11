@@ -160,6 +160,7 @@ const CHARMS = {
   goggles: {name:'보안경', desc:'적에게 맞은 뒤 내 다음 한 방이 40% 더 세게 들어가요. 튄 파편에 한 번 맞고 나면 눈을 부릅뜨는 앙갚음의 부적', col:'#0CA678'},
   pliers: {name:'롱노즈 펜치', desc:'체력이 절반 아래로 남은 적에게 30% 더 세게 들어가요. 반쯤 풀린 나사를 끝까지 비틀어 빼는 장인의 부적', col:'#2E86C1'},
   crow:   {name:'쇠지렛대', desc:'보스에게 40%, 방어 3 이상인 단단한 적에게 20% 더 세게 들어가요. 큰 상대를 비틀어 여는 장인의 부적', col:'#C0392B'},
+  socket: {name:'소켓 렌치 세트', desc:'바로 앞 공격과 다른 적을 때리면 소켓을 갈아 끼워 25% 더 세게 들어가요. 같은 적을 이어 때리면 그대로. 적 사이를 오가며 하나씩 조이는 장인의 부적 · 노란 줄자의 반대', col:'#0CA678'},
   stool:  {name:'작업 발판', desc:'한 칸도 움직이지 않고 턴마다 이어서 때릴수록 피해 +10%씩 쌓여요(최대 4겹 +40%). 움직이거나 한 턴 쉬면 처음부터. 자리 잡고 버티는 장인의 부적', col:'#E8590C'},
   lift:   {name:'화물 승강기 열쇠', desc:'깊이 내려갈수록 손에 힘이 붙어요. 2층부터 한 층마다 피해 +2%(21층에서 최대 +40%). 오래 버틸수록 든든해지는 부적', col:'#1C7ED6'},
   stamp:  {name:'마감 도장', desc:'이 층에 남은 적이 2마리 이하로 줄면 마감 도장을 쾅! 남은 적에게 40% 더 세게 들어가요. 층 정리를 깔끔하게 마무리하는 장인의 부적', col:'#C92A2A'},
@@ -190,6 +191,7 @@ function lampLone(f){ return !foes.some(o => o !== f && !o.dead && Math.max(Math
 const HOLS_N = 2, HOLS_K = 1.4; // 공구 홀스터: 회전 망치·돌진을 쓴 뒤 다음 공격 2번 ×1.4
 const RADIO_T = 30, RADIO_K = 1.35; // 현장 라디오: 층 들어선 뒤 30턴 안 모든 공격 ×1.35
 const CHK_K = .05, CHK_MAX = 8; // 현장 점검표: 이 층에서 쓰러뜨린 적(보스 빼고) 하나마다 피해 +5%, 최대 8칸(+40%), 층마다 새로
+const SOCKET_K = .25; // 소켓 렌치 세트: 바로 앞 공격(추가타 제외)과 다른 적을 때리면 +25% — 노란 줄자(같은 적을 이어서)의 반대, 첫 공격·앞 적을 쓰러뜨린 뒤 새 적도 '다른 적'
 const STOOL_K = .1, STOOL_MAX = 4; // 작업 발판: 같은 칸에서 바로 앞 턴에 이어 때리면 겹 +1(최대 4), 겹마다 +10% — 노란 줄자(같은 적)와 달리 '같은 자리', 롤러스케이트(달려와 때리기)의 반대
 const LIFT_K = .02, LIFT_MAX = .4, LIFT_HIT = .1; function liftBonus(){ return Math.min(LIFT_MAX, LIFT_K * Math.max(0, (run.floor || 1) - 1)); } // 화물 승강기 열쇠: 2층부터 층마다 +2%(최대 +40%), +10% 넘으면(6층부터) 기록 — 층 안 시간을 보는 라디오·야근 도시락과 달리 '깊이'
 const STAMP_N = 2, STAMP_K = 1.4; function stampOn(){ return foes.filter(f => !f.dead).length <= STAMP_N; } // 마감 도장: 층에 산 적이 2마리 이하면 ×1.4 — 무리를 볼수록 세지는 확성기의 반대
@@ -364,6 +366,8 @@ const ACH = [
   {id:'liftKill20', name:'지하 작업반장', desc:'화물 승강기 열쇠로 +10% 넘게 실어 적을 누적 20마리 쓰러뜨려요'},
   {id:'stool40', name:'발판 위의 장인', desc:'작업 발판을 쌓아 누적 40번 때려요'},
   {id:'stoolKill20', name:'자리를 지켜요', desc:'작업 발판을 3겹 넘게 쌓은 채 적을 누적 20마리 쓰러뜨려요'},
+  {id:'socket40', name:'갈아 끼우기 달인', desc:'소켓 렌치 세트로 적을 바꿔 가며 누적 40번 때려요'},
+  {id:'socketKill20', name:'한 바퀴 조이기', desc:'소켓을 갈아 끼운 한 방으로 적을 누적 20마리 쓰러뜨려요'},
   {id:'apron40', name:'묵직한 주머니', desc:'두둑한 앞치마로 +15% 넘게 실어 누적 40번 때려요'},
   {id:'apronKill20', name:'동전 무게로 마무리', desc:'두둑한 앞치마로 +15% 넘게 실어 적을 누적 20마리 쓰러뜨려요'},
   {id:'cushion40', name:'벽에 기대어', desc:'등받이 방석으로 벽에 기댄 채 누적 40번 때려요'},
@@ -857,6 +861,7 @@ function attack(f, mult = 1, pierce = false){
   let chalkGo = false; if(charmIs('chalk') && !attack.extra && f.hp >= f.max){ chalkGo = true; dmg = Math.round(dmg * CHALK_K); save.stats.chalkHits = (save.stats.chalkHits || 0) + 1; if(save.stats.chalkHits >= 40) grant('chalk40'); texts.push({x:f.x + .5, y:f.y - .75, v:'✏️ 첫 못질!', t:.7, c:CHARMS.chalk.col}); }
   let hornGo = false; if(charmIs('horn') && !attack.extra){ const hn = Math.min(HORN_MAX, hornN() - 1); if(hn > 0){ hornGo = true; dmg = Math.round(dmg * (1 + HORN_K * hn)); save.stats.hornHits = (save.stats.hornHits || 0) + 1; if(save.stats.hornHits >= 40) grant('horn40'); texts.push({x:f.x + .5, y:f.y - .7, v:`📣 확성기 +${Math.round(HORN_K * hn * 100)}%`, t:.7, c:CHARMS.horn.col}); } }
   let poiseGo = false; if(charmIs('poise') && !attack.extra && poiseOn(f)){ poiseGo = true; dmg = Math.round(dmg * POISE_K); save.stats.poiseHits = (save.stats.poiseHits || 0) + 1; if(save.stats.poiseHits >= 40) grant('poise40'); texts.push({x:f.x + .5, y:f.y - .7, v:'⚖️ 평형추!', t:.7, c:CHARMS.poise.col}); }
+  let socketGo = false; if(charmIs('socket') && !attack.extra){ if(run.skF !== f){ if(run.skF !== undefined){ dmg = Math.round(dmg * (1 + SOCKET_K)); socketGo = true; save.stats.socketHits = (save.stats.socketHits || 0) + 1; if(save.stats.socketHits >= 40) grant('socket40'); texts.push({x:f.x + .5, y:f.y - .9, v:'🔧 소켓 교체', t:.7, c:CHARMS.socket.col}); } run.skF = f; } }
   let stoolGo = false; if(charmIs('stool') && !attack.extra){ const same = run.stX === run.x && run.stY === run.y && run.stT === run.turns - 1; run.stN = same ? Math.min(STOOL_MAX, (run.stN || 0) + 1) : 0; run.stX = run.x; run.stY = run.y; run.stT = run.turns; if(run.stN > 0){ dmg = Math.round(dmg * (1 + STOOL_K * run.stN)); stoolGo = run.stN >= 3; save.stats.stoolHits = (save.stats.stoolHits || 0) + 1; if(save.stats.stoolHits >= 40) grant('stool40'); texts.push({x:f.x + .5, y:f.y - .9, v:`🪜 ×${run.stN}`, t:.7, c:CHARMS.stool.col}); } }
   let liftGo = false; if(charmIs('lift') && !attack.extra){ const lb = liftBonus(); if(lb > 0){ dmg = Math.round(dmg * (1 + lb)); if(lb >= LIFT_HIT){ liftGo = true; save.stats.liftHits = (save.stats.liftHits || 0) + 1; if(save.stats.liftHits >= 40) grant('lift40'); texts.push({x:f.x + .5, y:f.y - .9, v:`🛗 +${Math.round(lb * 100)}%`, t:.7, c:CHARMS.lift.col}); } } }
   let stampGo = false; if(charmIs('stamp') && !attack.extra && stampOn()){ stampGo = true; dmg = Math.round(dmg * STAMP_K); save.stats.stampHits = (save.stats.stampHits || 0) + 1; if(save.stats.stampHits >= 40) grant('stamp40'); texts.push({x:f.x + .5, y:f.y - .9, v:'📮 마감!', t:.7, c:CHARMS.stamp.col}); }
@@ -882,6 +887,7 @@ function attack(f, mult = 1, pierce = false){
   if(chkFull && f.hp <= 0){ save.stats.checklistKills = (save.stats.checklistKills || 0) + 1; if(save.stats.checklistKills >= 20) grant('checklistKill20'); }
   if(cushGo && f.hp <= 0){ save.stats.cushionKills = (save.stats.cushionKills || 0) + 1; if(save.stats.cushionKills >= 20) grant('cushionKill20'); }
   if(ovtGo && f.hp <= 0){ save.stats.overtimeKills = (save.stats.overtimeKills || 0) + 1; if(save.stats.overtimeKills >= 20) grant('overtimeKill20'); }
+  if(socketGo && f.hp <= 0){ save.stats.socketKills = (save.stats.socketKills || 0) + 1; if(save.stats.socketKills >= 20) grant('socketKill20'); }
   if(stoolGo && f.hp <= 0){ save.stats.stoolKills = (save.stats.stoolKills || 0) + 1; if(save.stats.stoolKills >= 20) grant('stoolKill20'); }
   if(liftGo && f.hp <= 0){ save.stats.liftKills = (save.stats.liftKills || 0) + 1; if(save.stats.liftKills >= 20) grant('liftKill20'); }
   if(stampGo && f.hp <= 0){ save.stats.stampKills = (save.stats.stampKills || 0) + 1; if(save.stats.stampKills >= 20) grant('stampKill20'); }
@@ -1005,6 +1011,7 @@ function killFoe(f){
   if(run.lockBox && !run.lockBox.open && !f.boss){ const lb = run.lockBox; lb.n++; texts.push({x:lb.x + .5, y:lb.y - .5, v:'🔒 ' + lb.n + '/' + lb.need, t:.8, c:'#B8860B'});
     if(lb.n >= lb.need){ lb.open = 1; lb.openAt = run.floorTurns || 0; sfx('level'); for(let i = 0; i < 3; i++) fx.push({ring:true, x:lb.x + .5, y:lb.y + .5, t:.35 + i * .2, max:.35 + i * .2, c:'#FFD23F'}); toast('🔓 철컥! 공구 상자가 열렸어요 · 가서 꺼내 와요', true); } }
   if(f.boss && charmIs('level') && run.hp >= maxHp()) grant('levelBoss');
+  if(run.skF === f) run.skF = null;
   if(run.tapeF === f){ if(charmIs('tape') && run.tapeN >= TAPE_MAX){ grant('tapeMax'); save.stats.tapeKills = (save.stats.tapeKills || 0) + 1; } run.tapeF = null; run.tapeN = 0; }
   if(alarmOn()){ if(f.boss) grant('alarmBoss'); save.stats.alarmKills = (save.stats.alarmKills || 0) + 1; run.hp = Math.min(maxHp(), run.hp + 3); texts.push({x:run.x + .5, y:run.y - .6, v:'🚨 +3', t:.7, c:'#34C759'}); }
   if(run.freezeT > 0 && !f.boss){ save.stats.clockKills = (save.stats.clockKills || 0) + 1; if(save.stats.clockKills >= 10) grant('clock10'); texts.push({x:f.x + .5, y:f.y - .9, v:'멈춘 틈에!', t:.8, c:'#2F80ED'}); }
@@ -2260,7 +2267,7 @@ function descend(){
   stairFade = 1;
 }
 let stairFade = 0;
-function persistRun(){ if(!run) return; save.run = {...run, fogBy:undefined, gripF:undefined, x:undefined, y:undefined}; persist(); }
+function persistRun(){ if(!run) return; save.run = {...run, fogBy:undefined, gripF:undefined, skF:undefined, x:undefined, y:undefined}; persist(); }
 
 /* ───────── 레벨업 ───────── */
 function openLevel(){
