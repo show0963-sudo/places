@@ -1309,3 +1309,12 @@ button.pg-tag.due{display:block;margin-top:4px;border:0;cursor:pointer;backgroun
 .rcv-td{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}.rcv-x{background:none!important;border:0!important;box-shadow:none!important;padding:0 0 0 4px!important;min-height:0!important;color:inherit;opacity:.6;cursor:pointer}
 .rcv-bars{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;align-items:end;margin-top:12px}.rcv-bars>div{display:flex;flex-direction:column;align-items:center;gap:3px}.rcv-b{display:flex;flex-direction:column-reverse;width:60%;max-width:46px;border-radius:6px;overflow:hidden;background:rgba(255,255,255,.08)}.rcv-b i{display:block;min-height:2px}.rcv-bars small{font-size:11px;opacity:.65}.rcv-bars b{font-size:12px}
 .rk-sauna{background:#FF9F0A}.rk-cold{background:#64D2FF}.rk-bath{background:#BF5AF2}.rk-massage{background:#30D158}.rk-nap{background:#5E5CE6}.rk-walk{background:#FFD60A}
+
+/* 혈압·혈당 기록 */
+.bp-seg{margin:6px 0 8px}.bp-f{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-bottom:10px}.bp-f input[type=number]{width:76px}
+.bp-top{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:8px}.bp-big{padding:10px 12px;border-radius:14px;background:rgba(255,255,255,.07);border-left:4px solid #8e8e93;display:flex;flex-direction:column;gap:2px}
+.bp-big b{font-size:24px;font-weight:800}.bp-big b i{font-size:12px;font-style:normal;opacity:.6;font-weight:600}.bp-big small{font-size:11.5px;opacity:.7}
+.bp-big.ok{border-color:#30D158}.bp-big.mid{border-color:#FFD60A}.bp-big.warn{border-color:#FF9F0A}.bp-big.bad{border-color:#FF453A}
+.bp-ch{width:100%;height:90px;margin-top:10px}.bp-ch polyline{fill:none;stroke-width:1.8;stroke:#64D2FF}.bp-ch polyline.di{stroke:#BF5AF2}.bp-ch line{stroke:rgba(255,255,255,.2);stroke-dasharray:3 3}.bp-ch text{fill:rgba(255,255,255,.45);font-size:8px;text-anchor:end}
+.bp-warn{margin:8px 0 0;padding:8px 10px;border-radius:12px;background:rgba(255,69,58,.16);line-height:1.5}
+.bp-h{margin-top:8px}.bp-hr{display:grid;grid-template-columns:1fr auto auto;gap:8px;align-items:center;padding:2px 0}
