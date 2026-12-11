@@ -96,6 +96,35 @@ const lvl = () => D.LEVELS[settings.level] || D.LEVELS.beg;
 const SPLIT_OPT={auto:{n:'자동',d:'운동하는 요일 수에 맞춰 골라요'},full:{n:'전신',d:'매번 온몸을 고르게 · 주 2~3일에 좋아요',L:['full','fullb']},ul:{n:'상체·하체',d:'상체와 하체를 번갈아 · 주 4일에 좋아요',L:['upper','lower']},ppl:{n:'밀기·당기기·하체',d:'세 갈래로 나눠 더 깊게 · 주 5~6일에 좋아요',L:['push','pull','lower']}};
 const split = () => { const o=SPLIT_OPT[settings.splitK]; return o&&o.L ? o.L : D.SPLITS[clamp(settings.days.length||3, 2, 6)]; };
 function splitRec(){ const n=settings.days.length||3; return n<=3?'full':n===4?'ul':'ppl'; }
+/* ---------- 4주 집중 부위: 키우고 싶은 부위 하나를 고르면 28일 동안 운동하는 날(전신·상하체 등 근력 날) 계획에 그 부위 동작을 하나 더 넣어요(buildPlan, x.focus). 주별 그 부위 세트를 시작 전 4주 평균과 견줌. gym.focus {g,start,n}, gym.focusHist [{g,start,end,before,after}] 10 ---------- */
+const FCS_DAYS=28;
+function fcsGet(){ const f=LS.get('focus',null); return f&&f.g&&f.start?f:null; }
+function fcsActive(){ const f=fcsGet(); if(!f) return null; return today()<addDays(f.start,FCS_DAYS)?Object.assign({n:0},f):null; }
+function fcsSets(g,from,to){ let n=0; S.logs.forEach(l => { if(l.date<from||l.date>to||l.type==='test'||l.type==='sport') return; (l.items||[]).forEach(it => { if(!lpGroupsOf(it.k).includes(g)) return; n+=(it.sets||[]).filter(x => x.done!==false && ((+x.reps||0)>0||(+x.sec||0)>0)).length; }); }); return n; }
+function fcsBefore(g,start){ return Math.round(fcsSets(g,addDays(start,-28),addDays(start,-1))/4*10)/10; }
+function fcsWeeks(f){ const out=[]; for(let w=0;w<4;w++){ const a=addDays(f.start,w*7); if(a>today()) break; out.push({w:w+1, n:fcsSets(f.g,a,addDays(a,6)), cur:today()<=addDays(a,6)}); } return out; }
+function fcsCardHtml(){ const f=fcsGet(), t=today();
+  const head=`<h2>🎯 4주 집중 부위 ${tip('키우고 싶은 부위를 하나 고르면 4주(28일) 동안 근력 운동 날 계획에 그 부위 동작을 하나 더 넣어요. 오늘의 운동 목록에 "집중 부위"라고 표시돼요. 한 부위가 자라려면 주 10~20세트가 흔한 기준이라, 평소보다 주 4~6세트 더 하는 정도가 알맞아요. 주마다 그 부위 세트를 시작 전 4주 평균과 견줘 보여 주고, 4주가 끝나면 결과를 모아 둬요. 그만두면 계획은 바로 원래대로 돌아와요.')}</h2>`;
+  if(!f){ const t0=t, R=REC_G.map(g => [g, Math.round(fcsSets(g,addDays(t0,-27),t0)/4*10)/10]), low=R.slice().sort((a,b) => a[1]-b[1])[0], H=LS.get('focusHist',[]);
+    return `<div class="card fcs-card">${head}<p class="sub" style="margin:-4px 0 10px">어느 부위를 4주 동안 조금 더 키울까요? 숫자는 최근 4주 주평균 세트예요.</p>
+      <div class="fcs-g">${R.map(([g,n]) => `<button class="fcs-b${g===low[0]?' rec':''}" data-fcs="${g}"><b>${esc(D.GROUPS[g])}</b><small>주 ${num(n)}세트${g===low[0]?' · 가장 적음':''}</small></button>`).join('')}</div>
+      ${H.length?`<div class="fcs-h">${H.slice(0,3).map(h => `<span>${esc(D.GROUPS[h.g]||h.g)} ${fmtDay(h.start)} · 주 ${num(h.before)} → ${num(h.after)}세트</span>`).join('')}</div>`:''}</div>`; }
+  const end=addDays(f.start,FCS_DAYS), day=Math.min(FCS_DAYS, Math.round((parseYmd(t)-parseYmd(f.start))/864e5)+1), done=t>=end, W=fcsWeeks(f), before=f.before!=null?f.before:fcsBefore(f.g,f.start), full=W.filter(w => !w.cur), avg=full.length?full.reduce((a,w) => a+w.n,0)/full.length:null, mx=Math.max(before,...W.map(w => w.n),1);
+  return `<div class="card fcs-card">${head}
+    <div class="fcs-top"><b>${esc(D.GROUPS[f.g])}</b><span>${done?'4주 끝!':`${day}일째 / ${FCS_DAYS}일`}</span></div><div class="fcs-bar"><i style="width:${Math.round(day/FCS_DAYS*100)}%"></i></div>
+    <div class="fcs-wk"><div class="fcs-c base"><i style="height:${Math.round(before/mx*60)+4}px"></i><b>${num(before)}</b><small>시작 전</small></div>${W.map(w => `<div class="fcs-c${w.cur?' cur':''}"><i style="height:${Math.round(w.n/mx*60)+4}px"></i><b>${w.n}</b><small>${w.w}주${w.cur?'(진행)':''}</small></div>`).join('')}</div>
+    <p class="small" style="margin:8px 0 0">${avg!=null?`주 평균 ${num(Math.round(avg*10)/10)}세트 · 시작 전보다 ${avg>=before?'+':''}${num(Math.round((avg-before)*10)/10)}세트${avg-before>=3?' 👍':avg-before<1?' · 계획에 넣은 동작을 빠뜨리지 않았는지 봐요':''}`:'첫 주를 채우면 시작 전과 견줘 보여 줘요.'}</p>
+    <div class="row" style="gap:6px;margin-top:10px;justify-content:flex-end">${done?`<button class="btn sm primary" data-fcsend="save">결과 남기고 끝내기</button>`:`<button class="btn sm ghost" data-fcsend="stop">그만두기</button>`}</div></div>`; }
+function fcsRedraw(){ const el=document.querySelector('.fcs-card'); if(!el) return; const w=document.createElement('div'); w.innerHTML=fcsCardHtml(); el.replaceWith(w.firstElementChild); }
+let FCS_DEL=0;
+document.addEventListener('click', ev => { const b=ev.target.closest('[data-fcs]'), e=ev.target.closest('[data-fcsend]'); if(!b&&!e) return;
+  if(b){ const g=b.dataset.fcs; if(!REC_G.includes(g)) return; LS.set('focus',{g,start:today(),n:Math.floor(Math.random()*5),before:fcsBefore(g,today())}); LS.set('focusN',(LS.get('focusN',0)||0)+1); toast(`앞으로 4주 동안 ${D.GROUPS[g]} 동작을 하나 더 넣을게요`); try{ render(); }catch(er){ fcsRedraw(); } return; }
+  const f=fcsGet(); if(!f) return;
+  if(e.dataset.fcsend==='stop'&&Date.now()-FCS_DEL>3000){ FCS_DEL=Date.now(); e.textContent='한 번 더 누르면 그만둬요'; return; }
+  const full=fcsWeeks(f).filter(w => !w.cur), after=full.length?Math.round(full.reduce((a,w) => a+w.n,0)/full.length*10)/10:0;
+  if(full.length){ const H=LS.get('focusHist',[]); H.unshift({g:f.g,start:f.start,end:today(),before:f.before!=null?f.before:fcsBefore(f.g,f.start),after}); LS.set('focusHist',H.slice(0,10)); }
+  LS.set('focus',null); if(e.dataset.fcsend==='save') try{ wkgPoints(10); }catch(er){} toast(e.dataset.fcsend==='save'?'4주 집중 끝! 누크 포인트 +10':'집중 부위를 그만뒀어요. 계획이 원래대로 돌아가요'); try{ render(); }catch(er){ fcsRedraw(); } });
+window.__fcs={fcsGet,fcsActive,fcsSets,fcsWeeks,fcsCardHtml};
 function splitCardHtml(){ const k=SPLIT_OPT[settings.splitK]?settings.splitK:'auto', rec=splitRec(), WDN='일월화수목금토';
   const wk=[...settings.days].sort((a,b) => ((a+6)%7)-((b+6)%7)), sp=split();
   return `<div class="card split-card"><h2>운동 나누는 방식 ${tip('요일마다 어떤 부위를 할지 정하는 방식이에요. 자동이면 운동하는 요일 수에 맞춰 골라요. 바꾸면 이번 주 남은 날부터 새 방식으로 짜요.')}</h2>
@@ -151,6 +180,8 @@ function pickEx(slot, used, seed){
 function buildPlan(type, date=today()){
   const day=D.DAYS[type]||D.DAYS.full, g=G(), used=new Set(), seed=parseInt(isoWeek(date).slice(5),10)+(type.length);
   let list=[]; day.slots.forEach((sl,i) => { const sw=S.swaps[date+':'+i]; let e=(sw&&EXK[sw]&&!used.has(sw)&&!hurts(sw))?EXK[sw]:pickEx(sl, used, seed+i); if(!e && painSet().length){ for(const a of (PAIN_ALT[sl]||[])){ e=pickEx(a, used, seed+i); if(e) break; } } if(e){ used.add(e.k); list.push({k:e.k, slot:sl, i}); } });
+  try{ const F=fcsActive(); if(F && type!=='mob' && type!=='cardio' && D.DAYS[type]){ const c=D.EX.filter(e => e.g===F.g && e.p!=='mob' && e.u!=='min' && tierOK(e) && !used.has(e.k) && !hurts(e.k) && prefOf(e.k)>=0).sort((a,b) => (prefOf(b.k)-prefOf(a.k))||(a.k<b.k?-1:1));
+    if(c.length){ const e=c[(seed+F.n)%c.length]; used.add(e.k); list.splice(Math.min(2,list.length),0,{k:e.k, slot:e.p, i:80, focus:1}); } } }catch(er){}
   if(type!=='mob' && type!=='cardio' && g.cardio){ const e=pickEx('cardio', used, seed); if(e){ used.add(e.k); list.push({k:e.k, slot:'cardio', i:90, fin:1}); } }
   if(g.mob && type!=='mob'){ [0,1].forEach(j => { const e=pickEx('mob', used, seed+j); if(e){ used.add(e.k); list.push({k:e.k, slot:'mob', i:95+j}); } }); }
   // 정한 시간에 맞추기: 뒤에서부터 빼되 첫 두 동작은 남겨요
@@ -306,7 +337,7 @@ function renderToday(){
       ${awayHtml()}
       ${loadTodayLine()}${rhrTodayLine()}
       ${done.length?`<p class="small" style="margin:0 0 10px;color:var(--ok)">${ico('check')} 오늘 ${done.length}번 운동했어요. 더 해도 좋아요.</p>`:''}
-      <ol class="plan">${(prHint.n=0,'')}${plan.items.map((x,j) => { const e=EXK[x.k], r=rx(e), kg=suggestKg(e); return `<li><span class="pn">${j+1}</span><div class="grow"><b>${esc(e.n)}</b><small>${D.GROUPS[e.g]} · ${r.sets>1?`${r.sets}세트 × `:''}${r.lo?`${r.lo}~`:''}${r.target}${r.unit}${kg?` · ${kg}kg 추천${isDeload(x.k)||condToday()===1?' (가볍게)':''}`:''}${x.fin?' · 마무리':''}${r.pg?` · <span class="pg-tag">프로그램 ${r.pg}주차</span>`:''}${prHint(e,kg,r)}${dpHint(e)}</small>${amDueToday(x.k)?`<button class="pg-tag due" data-amnow="${x.k}">${amList(x.k).length?'다시 재 볼 때예요':'오늘 실력 재 보기'} ›</button>`:''}</div>
+      <ol class="plan">${(prHint.n=0,'')}${plan.items.map((x,j) => { const e=EXK[x.k], r=rx(e), kg=suggestKg(e); return `<li><span class="pn">${j+1}</span><div class="grow"><b>${esc(e.n)}</b><small>${D.GROUPS[e.g]} · ${r.sets>1?`${r.sets}세트 × `:''}${r.lo?`${r.lo}~`:''}${r.target}${r.unit}${kg?` · ${kg}kg 추천${isDeload(x.k)||condToday()===1?' (가볍게)':''}`:''}${x.fin?' · 마무리':''}${x.focus?' · <span class="pg-tag fcs-tag">집중 부위</span>':''}${r.pg?` · <span class="pg-tag">프로그램 ${r.pg}주차</span>`:''}${prHint(e,kg,r)}${dpHint(e)}</small>${amDueToday(x.k)?`<button class="pg-tag due" data-amnow="${x.k}">${amList(x.k).length?'다시 재 볼 때예요':'오늘 실력 재 보기'} ›</button>`:''}</div>
         <button class="btn sm ghost" data-swap="${x.i}" data-k="${x.k}" data-slot="${x.slot}" data-tip="같은 부위의 다른 동작으로 바꿔요." aria-label="${esc(e.n)} 다른 동작으로 바꾸기">${ico('swap')}</button><button class="btn sm ghost" data-move="${x.k}" aria-label="${esc(e.n)} 동작 보기">${ico('moves')}</button></li>`; }).join('')}${tsp.map(k => { const sp=SPK[k]; return `<li><span class="pn sp">${spIco(k)}</span><div class="grow"><b>${esc(sp.n)} 연습</b><small>${esc(sp.drills[0].n)} · 카메라 자세 분석</small></div><button class="btn sm ghost" data-qsp="${k}" aria-label="${esc(sp.n)} 보기">${ico('cam')}</button></li>`; }).join('')}</ol>
       <div class="row" style="margin-top:14px">${type||tsp.length?`<button class="btn primary" id="goBtn" data-tip="시범을 보며 카메라로 따라 하면 횟수를 세고, 세트가 끝나면 쉬는 시간 뒤 다음 세트로 저절로 넘어가요. 끝나면 기록도 저절로 저장돼요.">${ico('play')}오늘 운동하기</button>`:''}<button class="btn ${type||tsp.length?'':'primary'}" id="startBtn" data-tip="카메라 없이 세트마다 직접 체크하며 해요.">${ico('check')}직접 체크하며 하기</button>${type?`<button class="btn" id="warmBtn" data-tip="오늘 운동에 맞춘 3분 준비 운동을 따라 해요. 끝나면 바로 오늘 운동으로 이어져요.">${ico('flame')}준비 운동 3분</button>`:''}<button class="btn" id="emomBtn" data-tip="맨몸 동작 2~4개를 1분마다 바꿔 가며, 매 분 정한 횟수를 하고 남은 시간은 쉬어요. 시간 없는 날 짧고 굵게.">${ico('flame')}서킷 EMOM</button><button class="btn" data-go="plan">${ico('plan')}일정 바꾸기</button>${type&&plan.items.length?`<button class="btn ghost" id="planImg" data-tip="오늘 동작·세트·추천 무게를 한 장 이미지로 저장해요. 잠금 화면이나 헬스장에서 보기 좋아요.">${ico('download')}이미지로 저장</button>`:''}${!type?`<button class="btn ghost" id="forceBtn" data-tip="쉬는 날이지만 운동하고 싶을 때 눌러요. 이번 주 순서의 다음 운동을 보여 줘요.">그래도 운동하기</button>`:''}</div>
     </div>
@@ -2640,7 +2671,7 @@ function renderPlan(){
     cells.push(`<button class="cd ${did.length?'did':''} ${ty?'pl':''} ${ds===t?'now':''}" data-day="${ds}" aria-label="${fmtDay(ds)}"><b>${d}</b>${did.length?ico('check'):ty?'<i></i>':''}${bz?'<em></em>':''}</button>`); }
   const next=[0,1,2,3,4,5,6].map(i => addDays(t,i));
   v.innerHTML = `<div class="hello"><h1>내 운동 일정</h1><p>운동할 요일과 시간을 정하면 오늘의 운동 순서가 맞춰지고, 캘린더 앱이나 누크 OS로 보낼 수 있어요.</p></div>
-  ${hcqCardHtml()}${gfwCardHtml()}${wciCardHtml()}${evCardHtml()}${rcCardHtml()}${hkpCardHtml()}${splitCardHtml()}${ghkCardHtml()}${adhCardHtml()}${crowdCardHtml()}${passCardHtml()}${pthCardHtml()}${mtpCardHtml()}${jarCardHtml()}${awyCardHtml()}${cycCardHtml()}
+  ${hcqCardHtml()}${gfwCardHtml()}${wciCardHtml()}${evCardHtml()}${rcCardHtml()}${hkpCardHtml()}${splitCardHtml()}${fcsCardHtml()}${ghkCardHtml()}${adhCardHtml()}${crowdCardHtml()}${passCardHtml()}${pthCardHtml()}${mtpCardHtml()}${jarCardHtml()}${awyCardHtml()}${cycCardHtml()}
   <div class="grid2"><div>
     <div class="card"><h2>운동하는 요일 ${tip('요일 수에 따라 나누는 법이 바뀌어요. 2~3일은 전신, 4일은 상체·하체, 5일은 밀기·당기기·하체·상체·유산소, 6일은 밀기·당기기·하체 두 번이에요.')}</h2>
       <div class="chips">${[1,2,3,4,5,6,0].map(d => `<button class="chip ${settings.days.includes(d)?'on':''}" data-wd="${d}">${WD[d]}</button>`).join('')}</div>
@@ -2694,7 +2725,7 @@ function planPreviewHtml(d){ const t=today(), ty=d===t?todayType():dayTypeFor(d)
   let sets=0; const gs=[]; prHint.n=0;
   const rows=P.items.map((x,j) => { const e=EXK[x.k], r=rx(e), kg=suggestKg(e); sets+=r.sets||1; if(!gs.includes(e.g)) gs.push(e.g);
     const ls=lastSets(x.k), last=ls&&ls.length?ls.reduce((a,b) => ((b.kg||0)*100+(b.reps||0))>((a.kg||0)*100+(a.reps||0))?b:a):null;
-    return `<li><span class="pn">${j+1}</span><div class="grow"><b>${esc(e.n)}</b><small>${D.GROUPS[e.g]} · ${r.sets>1?`${r.sets}세트 × `:''}${r.lo?`${r.lo}~`:''}${r.target}${r.unit}${kg?` · ${kg}kg`:''}${x.fin?' · 마무리':''}${r.pg?` · <span class="pg-tag">프로그램 ${r.pg}주차</span>`:''}${prHint(e,kg,r)}</small>${last?`<small class="muted">지난번 ${last.kg?`${last.kg}kg × `:''}${last.reps}${e.u==='sec'?'초':e.u==='min'?'분':'회'}</small>`:`<small class="muted">처음 해 보는 동작이에요</small>`}</div></li>`; }).join('');
+    return `<li><span class="pn">${j+1}</span><div class="grow"><b>${esc(e.n)}</b><small>${D.GROUPS[e.g]} · ${r.sets>1?`${r.sets}세트 × `:''}${r.lo?`${r.lo}~`:''}${r.target}${r.unit}${kg?` · ${kg}kg`:''}${x.fin?' · 마무리':''}${x.focus?' · <span class="pg-tag fcs-tag">집중 부위</span>':''}${r.pg?` · <span class="pg-tag">프로그램 ${r.pg}주차</span>`:''}${prHint(e,kg,r)}</small>${last?`<small class="muted">지난번 ${last.kg?`${last.kg}kg × `:''}${last.reps}${e.u==='sec'?'초':e.u==='min'?'분':'회'}</small>`:`<small class="muted">처음 해 보는 동작이에요</small>`}</div></li>`; }).join('');
   const days=Math.round((parseYmd(d)-parseYmd(t))/864e5), when=days===0?'오늘':days===1?'내일':`${days}일 뒤`;
   return `<p class="sub">${when} <b>${esc(P.name)}</b> · ${P.items.length}동작 ${sets}세트 · 약 ${P.min}분 · ${gs.map(g => D.GROUPS[g]).join('·')}</p>
     <ol class="plan pv-plan">${rows}</ol><p class="small muted" style="margin:8px 0 0">추천 무게는 지금까지 기록으로 계산했어요. 그 사이 운동하면 저절로 바뀌어요.</p>`; }
