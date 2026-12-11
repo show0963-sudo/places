@@ -5776,7 +5776,42 @@ function ppgRun(onDone){ if(ppgState) return; const el=document.createElement('d
   el.addEventListener('click', ev => { const b=ev.target.closest('[data-pq]'); if(!b) return; if(b.dataset.pq==='x') return close(); if(b.dataset.pq==='go'){ b.disabled=true; start(); } }); }
 window.__ppg={bpm:ppgBpm, st:() => ppgState};
 /* ---------- 폰 도구함: 폰 센서·마이크로 하는 도구 5가지를 한 카드에 모아 고르기(settings.toolTab) ---------- */
-const TOOLS=[['sn','📱','횟수 세기',() => snCardHtml()],['wc','🧮','무게 계산',() => wcCardHtml()],['rp','🪢','줄넘기',() => rpCardHtml()],['bs','🦩','균형',() => bsCardHtml()],['ag','👣','민첩성',() => agCardHtml()],['jp','⤒','점프',() => jpCardHtml()],['pk','🧱','플랭크',() => pkCardHtml()],['gt','🚶','걸음 리듬',() => gtCardHtml()],['rom','📐','가동 범위',() => romCardHtml()],['hrr','💓','심박 회복',() => hrrCardHtml()],['pos','🧍','옆모습 자세',() => posCardHtml()],['step','🪜','스텝 테스트',() => stepCardHtml()],['dly','🎥','지연 거울',() => dlyCardHtml()]];
+const TOOLS=[['sn','📱','횟수 세기',() => snCardHtml()],['wc','🧮','무게 계산',() => wcCardHtml()],['rp','🪢','줄넘기',() => rpCardHtml()],['bs','🦩','균형',() => bsCardHtml()],['ag','👣','민첩성',() => agCardHtml()],['jp','⤒','점프',() => jpCardHtml()],['pk','🧱','플랭크',() => pkCardHtml()],['gt','🚶','걸음 리듬',() => gtCardHtml()],['rom','📐','가동 범위',() => romCardHtml()],['hrr','💓','심박 회복',() => hrrCardHtml()],['pos','🧍','옆모습 자세',() => posCardHtml()],['step','🪜','스텝 테스트',() => stepCardHtml()],['dly','🎥','지연 거울',() => dlyCardHtml()],['tsn','⏱️','시간 감각',() => tsnCardHtml()]];
+/* ---------- ⏱️ 시간 감각(폰 도구함): 시계를 보지 않고 10·30·60·90초를 속으로 세서 맞히기, 3번 한 판 평균 오차 %, 늘 짧게/길게 느끼는 버릇(부호 있는 평균) → 쉬는 시간 조언, 14일 막대. gym.tsn {t,best{t:%},hist 60 [{d,t,e,s}],days{d:%} 120} ---------- */
+const TSN_T=[10,30,60,90], TSN_N=3;
+let TSN={on:0, i:0, run:0, t0:0, res:[], done:null};
+function tsnSt(){ const v=LS.get('tsn',null); const o=v&&typeof v==='object'?v:{}; o.t=TSN_T.includes(+o.t)?+o.t:60; o.best=o.best&&typeof o.best==='object'?o.best:{}; o.hist=Array.isArray(o.hist)?o.hist:[]; o.days=o.days&&typeof o.days==='object'?o.days:{}; return o; }
+function tsnCls(p){ p=Math.abs(p); return p<=5?'g':p<=15?'y':'r'; }
+function tsnBias(v){ const H=v.hist.slice(0,15); if(H.length<3) return null; return Math.round(H.reduce((a,x) => a+x.s, 0)/H.length); }
+function tsnCardHtml(){ const v=tsnSt(), T=v.t, dots=R => `<div class="tsn-dots">${Array.from({length:TSN_N},(_,i) => `<i class="${R[i]!=null?tsnCls(R[i].p):''}"></i>`).join('')}</div>`;
+  let h=`<div class="card tsn-card"><div class="spread"><h2>⏱️ 시간 감각 ${tip('시계를 보지 말고 속으로 초를 세다가, 정한 시간이 됐다 싶을 때 단추를 눌러요. 3번 한 판의 평균 오차를 날마다 기록해요. 쉬는 시간·플랭크·버티기를 감으로 맞출 수 있으면 폰을 덜 보게 돼요. 내가 늘 짧게 느끼는지 길게 느끼는지도 알려 줘요.')}</h2><small class="muted">${v.best[T]!=null?`${T}초 최고 ±${v.best[T]}%`:''}</small></div>`;
+  if(TSN.on){ const R=TSN.res;
+    if(TSN.run) h+=`<button class="tsn-big run" data-tsn="stop"><b>${T}초 됐다 싶으면 누르세요</b><small>${TSN.i+1} / ${TSN_N} · 화면을 보지 말고 속으로 세요</small></button>${dots(R)}<div class="row" style="justify-content:center;margin-top:8px"><button class="btn sm ghost" data-tsn="quit">그만하기</button></div>`;
+    else { const r=R[R.length-1]; h+=`<div class="tsn-res"><b>${r.a.toFixed(1)}초</b><span>${r.d>0?'+':''}${r.d.toFixed(1)}초 · ${r.p>0?'+':''}${r.p}% ${Math.abs(r.p)<=5?'거의 딱 맞아요 🎯':r.d<0?'짧게 느꼈어요':'길게 느꼈어요'}</span></div>
+      <div class="tsn-ax"><i style="left:${Math.max(0,Math.min(100,50+r.p*1.25))}%"></i><span style="left:0">−40%</span><span style="left:50%">${T}초</span><span style="left:100%">+40%</span></div>${dots(R)}
+      <div class="row" style="gap:6px;margin-top:10px"><button class="btn primary" data-tsn="${TSN.i>=TSN_N-1?'end':'next'}" style="flex:1">${TSN.i>=TSN_N-1?'결과 보기':'다음 (눌러서 시작)'}</button></div>`; }
+    return h+'</div>'; }
+  h+=`<div class="chips tsn-t">${TSN_T.map(t => `<button class="chip sm ${t===T?'on':''}" data-tsnt="${t}">${t}초${v.best[t]!=null?` · ±${v.best[t]}%`:''}</button>`).join('')}</div>`;
+  if(TSN.done){ const D=TSN.done; h+=`<div class="tsn-res"><b>평균 ±${D.e}%</b><span>${D.pb?'🏆 새 최고 기록! ':''}${D.e<=5?'몸속 시계가 아주 정확해요':D.e<=10?'좋은 시간 감각이에요':D.e<=20?'조금씩 맞춰 가요':'숫자를 "하나, 둘" 대신 "천일, 천이"처럼 길게 세 봐요'}</span></div>${dots(D.res)}`; }
+  const b=tsnBias(v); if(b!=null && Math.abs(b)>=5) h+=`<p class="small tsn-bias">${b<0?`🐇 평소 시간을 <b>${-b}%</b> 짧게 느끼는 편이에요. 감으로 쉬면 쉬는 시간이 모자라기 쉬우니 조금 더 쉬어도 돼요.`:`🐢 평소 시간을 <b>${b}%</b> 길게 느끼는 편이에요. 감으로 쉬면 쉬는 시간이 늘어지기 쉬우니 일찍 일어나 봐요.`}</p>`;
+  const ks=Object.keys(v.days).sort().slice(-14); if(ks.length){ const mx=Math.max(20,...ks.map(k => v.days[k])); h+=`<div class="tsn-bars">${ks.map(k => `<div title="${k} ±${v.days[k]}%"><i class="${v.days[k]<=5?'g':''}" style="height:${Math.max(4,v.days[k]/mx*100)}%"></i><small>${+k.slice(8)}</small></div>`).join('')}</div><p class="small muted" style="margin:4px 0 0">날마다 가장 좋은 평균 오차(낮을수록 좋아요). 초록은 ±5% 안.</p>`; }
+  h+=`<div class="row" style="gap:6px;margin-top:10px"><button class="btn primary" data-tsn="go" style="flex:1">⏱️ 시작 (${TSN_N}번)</button></div></div>`;
+  return h; }
+function tsnRedraw(){ const el=document.querySelector('.tsn-card'); if(!el) return; const w=document.createElement('div'); w.innerHTML=tsnCardHtml(); el.replaceWith(w.firstElementChild); }
+function tsnBegin(){ TSN.run=1; TSN.t0=performance.now(); try{ navigator.vibrate&&navigator.vibrate(60); }catch(e){} tsnRedraw(); }
+function tsnEnd(){ const v=tsnSt(), T=v.t, R=TSN.res, e=Math.round(R.reduce((a,x) => a+Math.abs(x.p),0)/R.length), s=Math.round(R.reduce((a,x) => a+x.p,0)/R.length), d=today();
+  const pb=v.best[T]==null||e<v.best[T]; if(pb) v.best[T]=e; v.hist.unshift({d,t:T,e,s}); v.hist=v.hist.slice(0,60); v.days[d]=v.days[d]==null?e:Math.min(v.days[d],e);
+  const ks=Object.keys(v.days).sort(); if(ks.length>120){ const keep={}; ks.slice(-120).forEach(k => { keep[k]=v.days[k]; }); v.days=keep; }
+  LS.set('tsn',v); TSN.on=0; TSN.run=0; TSN.done={e,s,pb,res:R.slice()}; if(pb&&v.hist.length>1) toast(`${T}초 시간 감각 새 최고 기록 ±${e}% 🏆`); tsnRedraw(); }
+document.addEventListener('click', ev => { const t=ev.target.closest('.tsn-card [data-tsnt]'), a=ev.target.closest('.tsn-card [data-tsn]'); if(!t&&!a) return;
+  if(t){ if(TSN.on) return; const v=tsnSt(); v.t=+t.dataset.tsnt; LS.set('tsn',v); TSN.done=null; return tsnRedraw(); }
+  const k=a.dataset.tsn;
+  if(k==='go'){ TSN.on=1; TSN.i=0; TSN.res=[]; TSN.done=null; return tsnBegin(); }
+  if(k==='stop'){ if(!TSN.run) return; const T=tsnSt().t, s=(performance.now()-TSN.t0)/1000, dd=s-T; TSN.run=0; TSN.res.push({a:s, d:dd, p:Math.round(dd/T*100)}); try{ navigator.vibrate&&navigator.vibrate([40,60,40]); }catch(e){} return tsnRedraw(); }
+  if(k==='next'){ TSN.i++; return tsnBegin(); }
+  if(k==='end') return tsnEnd();
+  if(k==='quit'){ TSN.on=0; TSN.run=0; return tsnRedraw(); } });
+window.__tsn={st:tsnSt, S:TSN, bias:tsnBias};
 /* ---------- 무게 계산기(폰 도구함): 든 무게 × 횟수 → 추정 1RM(10회 이하 Epley·Brzycki 평균), 퍼센트별 무게·대략 횟수, kg↔lb, 바벨 한쪽 원판. gym.wcalc {kg,reps,u:'kg'|'lb',bar} ---------- */
 const WC_LB=2.20462, WC_P=[[100,1],[95,2],[90,4],[85,6],[80,8],[75,10],[70,12],[65,15],[60,18]];
 function wcGet(){ const w=LS.get('wcalc',null)||{}; return {kg:+w.kg||60, reps:+w.reps||8, u:w.u==='lb'?'lb':'kg', bar:[0,10,15,20].includes(+w.bar)?+w.bar:20}; }
