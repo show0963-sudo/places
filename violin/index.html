@@ -703,6 +703,15 @@ body.inst-drum .kw-card{display:none}
 .rsp-cur{display:flex;align-items:center;gap:10px;padding:10px 12px;border-radius:14px;background:rgba(10,132,255,.12);margin-bottom:6px}.rsp-cur small{opacity:.7}.rsp-cur b{font-size:20px}.rsp-cur button{margin-left:auto}
 .rsp-ok{background:rgba(48,209,88,.18)!important;color:#30D158!important}.rsp-no{background:rgba(255,69,58,.16)!important;color:#FF6B60!important}
 .rsp-done{display:flex;flex-direction:column;gap:4px;margin-top:10px;padding:10px 12px;border-radius:14px;background:rgba(127,127,140,.14)}.rsp-done span{font-size:13px;opacity:.85}
+.hc-hid{display:none!important}
+.hc-ed{position:relative;outline:1.5px dashed rgba(127,127,140,.45);outline-offset:2px}
+.hc-off > :not(.hc-tools){opacity:.38;pointer-events:none}
+.hc-tools{position:absolute;top:-12px;right:14px;z-index:3;display:flex;gap:4px}
+.hc-tools button{border:0;border-radius:999px;min-width:30px;height:28px;padding:0 10px;font:inherit;font-size:13px;font-weight:700;cursor:pointer;background:#2a3346;color:#64B5FF;box-shadow:0 2px 8px rgba(0,0,0,.25)}
+.hc-tools .hc-x{background:#3a2326;color:#FF6B60}.hc-off .hc-tools .hc-x{background:#1f3a28;color:#30D158}
+.hc-bar{display:flex;flex-direction:column;gap:6px;margin:12px 0 4px;padding:10px 14px;border-radius:16px;background:rgba(127,127,140,.12)}
+.hc-bar:empty{display:none}.hc-bar .row{gap:8px;align-items:center}.hc-chips{display:flex;flex-wrap:wrap;gap:6px}
+.hc-bar.on{position:sticky;bottom:calc(84px + env(safe-area-inset-bottom));z-index:6;-webkit-backdrop-filter:blur(16px);backdrop-filter:blur(16px);background:rgba(60,64,80,.6)}
 .im-bar{display:flex;height:12px;border-radius:6px;overflow:hidden;background:rgba(120,120,128,.15);margin-top:10px}.im-bar i{display:block;height:100%}.im-bar .ct{background:#34C759}.im-bar .sc{background:#0A84FF}.im-bar .out{background:#FF9500}
 .iv-ans button.ok{background:rgba(52,199,89,.22)!important}.iv-ans button.no{background:rgba(255,59,48,.2)!important}
 .rhy-play{margin:4px 0 10px;padding:14px;border:1px solid var(--line);border-radius:16px;background:var(--bg)}
@@ -815,6 +824,7 @@ body.inst-drum .kw-card{display:none}
     <div class="card"><div class="card-head"><h2>최근 연습 기록</h2><button class="link" data-go="plan">전체 보기</button></div><div id="hmTakes"></div></div>
     <div class="card"><div class="card-head"><h2>내 최근 랭킹</h2><button class="link" data-go="rank">랭킹 보기</button></div><div id="hmRank"></div></div>
   </div>
+  <div class="hc-bar" id="hcBar"></div>
 </section>
 
 <!-- ================= 연습 ================= -->
@@ -3881,6 +3891,34 @@ $('#vfCard').addEventListener('click',e=>{const v=vfSt(),i=vfIdx(v);const mv=e.t
   if(mv){v.d=todayKey();v.i=(i+(+mv.dataset.vf)+VFACT.length)%VFACT.length;LS.set('vfact',v);return vfShow()}
   if(e.target.closest('[data-vfok]')){const j=v.seen.indexOf(i);if(j>=0)v.seen.splice(j,1);else{v.seen.push(i);if(v.seen.length===VFACT.length)toast('상식 30개를 다 읽었어요! 🎻')}LS.set('vfact',v);vfShow()}});
 window.__vf={list:VFACT,st:vfSt,idx:vfIdx,show:vfShow};
+/* ---------- 홈 카드 정리: 홈의 카드를 숨기거나 ↑↓로 순서를 바꿔요(같은 줄·묶음 안에서). '오늘의 연습'은 숨길 수 없음. 제목 h2 글자로 기억: settings 말고 vp.homeCards {hide:[제목],order:[제목]} */
+let HC_EDIT=false;
+function hcSt(){const v=LS.get('homeCards',{});v.hide=Array.isArray(v.hide)?v.hide:[];v.order=Array.isArray(v.order)?v.order:[];return v}
+function hcTitle(c){const h=c.querySelector('h2');return h?[...h.childNodes].filter(n=>n.nodeType===3).map(n=>n.textContent).join('').trim():''}
+function hcCards(){const sec=$('#tab-home');if(!sec)return[];const seen=new Set();return[...sec.querySelectorAll(':scope > .card, :scope > .chl-grid > .card, :scope > .home-grid > .card')].filter(c=>{if(c.hidden&&!c.classList.contains('hc-hid'))return false;const t=hcTitle(c);if(!t||seen.has(t))return false;seen.add(t);c.dataset.hc=t;return true})}
+function hcApply(cards,order){if(!order.length)return;const idx=new Map(order.map((t,i)=>[t,i])),groups=new Map();cards.forEach(c=>{const p=c.parentElement;if(!groups.has(p))groups.set(p,[]);groups.get(p).push(c)});
+  groups.forEach((G,p)=>{if(G.length<2)return;let last=-1,k=0;const K=G.map(c=>{const i=idx.get(c.dataset.hc);if(i!=null){last=i;k=0;return i}k++;return last+k*.001});
+    const S2=G.map((c,i)=>[c,K[i],i]).sort((a,b)=>a[1]-b[1]||a[2]-b[2]).map(x=>x[0]);if(S2.every((c,i)=>c===G[i]))return;const mk=document.createComment('hc');p.insertBefore(mk,G[0]);S2.forEach(c=>p.insertBefore(c,mk));mk.remove()})}
+function hcTidy(){const bar=$('#hcBar');if(!bar)return;const v=hcSt();let cards=hcCards();if(cards.length<4){bar.innerHTML='';return}
+  hcApply(cards,v.order);cards=hcCards();const keep=c=>c.id==='flowCard';
+  cards.forEach(c=>{const t=c.dataset.hc,off=v.hide.includes(t)&&!keep(c);c.classList.toggle('hc-hid',off&&!HC_EDIT);c.classList.toggle('hc-off',off&&HC_EDIT);c.classList.toggle('hc-ed',HC_EDIT);c.querySelector(':scope > .hc-tools')?.remove();
+    if(HC_EDIT){const sib=[...c.parentElement.children].filter(x=>x.dataset&&x.dataset.hc),j=sib.indexOf(c),w=document.createElement('div');w.className='hc-tools';
+      w.innerHTML=`${j>0?`<button type="button" data-hcmv="-1" data-hcn="${esc(t)}" aria-label="위로: ${esc(t)}">↑</button>`:''}${j<sib.length-1?`<button type="button" data-hcmv="1" data-hcn="${esc(t)}" aria-label="아래로: ${esc(t)}">↓</button>`:''}${keep(c)?'':`<button type="button" class="hc-x" data-hcx="${esc(t)}">${off?'↺ 보이기':'✕ 숨기기'}</button>`}`;if(w.children.length)c.prepend(w)}});
+  const live=v.hide.filter(t=>cards.some(c=>c.dataset.hc===t&&!keep(c)));
+  bar.classList.toggle('on',HC_EDIT);
+  bar.innerHTML=HC_EDIT?`<b>홈 카드 정리 중</b><span class="hint">↑↓로 순서를 바꾸고, 안 보는 카드는 ✕로 숨겨요. '오늘의 연습'은 숨길 수 없어요.</span><div class="row"><button class="primary" data-hcdone="1">다 했어요</button>${v.order.length?'<button data-hcreset="1">순서 처음대로</button>':''}</div>`
+    :`<div class="row"><button class="link" data-hcedit="1">🧹 홈 카드 정리</button><span class="hint">${live.length?`숨긴 카드 ${live.length}개`:`카드 ${cards.length}개 · 숨기거나 순서를 바꿀 수 있어요`}</span></div>${live.length?`<div class="hc-chips">${live.map(t=>`<button class="chip" data-hcshow="${esc(t)}">↺ ${esc(t)}</button>`).join('')}</div>`:''}`}
+$('#tab-home').addEventListener('click',e=>{const t=e.target.closest('[data-hcedit],[data-hcdone],[data-hcreset],[data-hcmv],[data-hcx],[data-hcshow]');if(!t)return;e.preventDefault();e.stopPropagation();const v=hcSt();
+  if(t.dataset.hcedit){HC_EDIT=true;hcTidy();return scrollTo({top:0,behavior:'smooth'})}
+  if(t.dataset.hcdone){HC_EDIT=false;hcTidy();return toast(v.hide.length?`카드 ${v.hide.length}개를 숨겼어요. 홈 맨 아래에서 다시 볼 수 있어요`:'홈 카드를 정리했어요')}
+  if(t.dataset.hcreset){v.order=[];LS.set('homeCards',v);toast('순서를 처음대로 돌렸어요, 새로고침해요');return setTimeout(()=>location.reload(),700)}
+  if(t.dataset.hcmv){const c=hcCards().find(x=>x.dataset.hc===t.dataset.hcn);if(!c)return;const sib=[...c.parentElement.children].filter(x=>x.dataset&&x.dataset.hc),j=sib.indexOf(c),o=sib[j+(+t.dataset.hcmv)];if(!o)return;
+    if(+t.dataset.hcmv<0)c.parentElement.insertBefore(c,o);else c.parentElement.insertBefore(o,c);v.order=hcCards().map(x=>x.dataset.hc);LS.set('homeCards',v);hcTidy();return c.scrollIntoView({block:'center',behavior:'smooth'})}
+  const n=t.dataset.hcx||t.dataset.hcshow,i=v.hide.indexOf(n);if(t.dataset.hcshow!=null){if(i>=0)v.hide.splice(i,1)}else{if(i>=0)v.hide.splice(i,1);else v.hide.push(n)}v.hide=v.hide.slice(0,40);LS.set('homeCards',v);hcTidy();
+  if(t.dataset.hcshow!=null){const c=hcCards().find(x=>x.dataset.hc===n);c&&c.scrollIntoView({block:'center',behavior:'smooth'})}},true);
+{const _rh=renderHome;renderHome=function(){const r=_rh.apply(this,arguments);try{hcTidy()}catch(e){console.warn('hc',e)}return r}}
+window.__hc={st:hcSt,tidy:hcTidy,cards:hcCards,edit:on=>{HC_EDIT=!!on;hcTidy()}};
+
 
 
 /* ---------- 교본 진도표: 스즈키 바이올린 1~4권 곡 순서(+내 목록), 곡 눌러 안 함→배우는 중→다 했어요, 권별 막대, 다음 곡, 🔍 무료 악보 찾기(#osQ). vp.jindo {book,st{'s1:0':1|2},my[],at{}} ---------- */
