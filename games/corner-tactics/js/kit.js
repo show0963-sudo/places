@@ -806,9 +806,9 @@ const B = {
   magpie: (k) => { const g = new THREE.Group(); const b = M(k.c || 0x1a1a22, { roughness: 0.5, metalness: 0.2 }); const w = M(0xf8f8f8, { roughness: 0.6 }); const blu = M(0x2a4ab8, { roughness: 0.4, metalness: 0.3 });
     g.add(mesh(new THREE.SphereGeometry(0.16, 10, 8), b, 0, 0, 0, 0, 0, 0, [0.9, 0.9, 1.3])); g.add(mesh(new THREE.SphereGeometry(0.12, 8, 6), w, 0, -0.04, 0.05, 0, 0, 0, [0.9, 0.8, 1.0]));
     g.add(mesh(new THREE.SphereGeometry(0.1, 8, 6), b, 0, 0.12, 0.17)); g.add(mesh(new THREE.ConeGeometry(0.03, 0.1, 4), M(0x2a2a2a), 0, 0.12, 0.29, Math.PI / 2, 0, 0));
-    for(const sx of [-1, 1]) g.add(mesh(new THREE.SphereGeometry(0.09, 6, 4), sx < 0 ? w : blu, sx * 0.13, 0.02, -0.02, 0, 0, 0, [0.4, 0.8, 1.3]));
-    g.add(mesh(new THREE.BoxGeometry(0.08, 0.025, 0.42), blu, 0, 0.02, -0.34, -0.25, 0, 0));
-    g.position.set(0.5, 0.62, 0.02); g.rotation.y = 0.5; return { bone: 'chest', obj: g }; },
+    for(const sx of [-1, 1]) g.add(mesh(new THREE.SphereGeometry(0.09, 6, 4), blu, sx * 0.13, 0.02, -0.02, 0, 0, 0, [0.4, 0.8, 1.3])); for(const sx of [-1, 1]) g.add(mesh(new THREE.SphereGeometry(0.06, 6, 4), w, sx * 0.15, 0.05, 0.04, 0, 0, 0, [0.4, 0.7, 1.0]));
+    g.add(mesh(new THREE.BoxGeometry(0.09, 0.025, 0.55), blu, 0, 0.0, -0.4, -0.35, 0, 0));
+    g.scale.setScalar(1.45); g.position.set(0.62, 0.5, 0.08); g.rotation.y = 0.9; return { bone: 'chest', obj: g }; },
   // 창포 머리띠: 이마를 두른 초록 띠+뒤로 솟은 창포 잎 넷+보라 창포꽃
   irisband: (k) => { const g = new THREE.Group(); const m = M(k.c || 0x3a8a4a, { roughness: 0.7 }); m.side = THREE.DoubleSide; const fl = M(k.c2 || 0x8a4ad8, { roughness: 0.6 }); fl.side = THREE.DoubleSide;
     g.add(mesh(new THREE.TorusGeometry(0.6, 0.05, 6, 24), m, 0, 0.55, -0.02, Math.PI / 2 - 0.12, 0, 0));
