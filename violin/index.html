@@ -919,6 +919,7 @@ body.inst-drum .kw-card{display:none}
 .bpq-q{text-align:center;font-size:15px;font-weight:700;margin:8px 0 2px}.bpq-sv{display:block;width:100%;max-width:420px;margin:4px auto}.bpq-zones{display:grid;grid-template-columns:repeat(5,1fr);gap:6px;margin-top:8px}.bpq-zones button{min-height:52px;font-size:12px;font-weight:700;border-radius:12px;padding:4px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;line-height:1.2}.bpq-zones button b{font-size:15px}.bpq-zones button:disabled{opacity:1}.bpq-zones button:disabled:not(.ok):not(.no){opacity:.45}.bpq-zones button.ok{background:rgba(52,199,89,.4)!important}.bpq-zones button.no{background:rgba(255,59,48,.22)!important}
 .tqo-q{text-align:center;font-size:15px;font-weight:700;margin:8px 0}.tqo-opts{display:grid;grid-template-columns:repeat(2,1fr);gap:8px}.tqo-opts button{position:relative;min-height:54px;border-radius:14px;font-size:16px;font-weight:800;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px}.tqo-opts button small{font-size:11px;font-weight:600;opacity:.65}.tqo-opts button:disabled{opacity:1}.tqo-opts.end button:not(.pk):not(.no){opacity:.5}.tqo-opts button.pk{background:rgba(10,132,255,.35)!important}.tqo-opts button.no{background:rgba(255,59,48,.25)!important}.tqo-opts button .n{position:absolute;top:4px;left:8px;font-size:12px;font-weight:800;opacity:.85}.tqo-row{display:flex;flex-wrap:wrap;gap:4px;align-items:center;justify-content:center;margin-top:8px;font-size:13px}.tqo-row span{padding:4px 8px;border-radius:10px;background:rgba(127,127,127,.15)}.tqo-row span.x{background:rgba(255,59,48,.25)}.tqo-row i{opacity:.5;font-style:normal}
 .tsr-ts{display:flex;flex-direction:column;align-items:center;font-family:Georgia,serif;font-weight:900;font-size:40px;line-height:.95;margin:6px auto 2px}.tsr-ts i{display:block;width:34px;height:2px;background:currentColor;opacity:.25;margin:2px 0}.tsr-q{text-align:center;font-size:16px;font-weight:700;margin:6px 0 2px}
+.psg-r{border:1px solid rgba(127,127,127,.25);border-radius:14px;padding:8px 10px;margin-top:8px}.psg-r.today{border-color:rgba(10,132,255,.55)}.psg-h{display:flex;justify-content:space-between;gap:6px;align-items:baseline}.psg-h b{font-size:15px}.psg-h span{white-space:nowrap}.psg-m{font-size:12px;opacity:.75;margin:2px 0}.psg-bar{height:6px;border-radius:99px;background:rgba(127,127,127,.2);overflow:hidden;margin:6px 0}.psg-bar i{display:block;height:100%;background:linear-gradient(90deg,#0A84FF,#30D158)}.psg-b{display:flex;gap:6px;flex-wrap:wrap;align-items:center}.psg-b button{font-size:13px;padding:6px 10px;border-radius:10px}.psg-f{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-top:8px}.psg-f input{min-width:0;width:100%}.psg-f .w{grid-column:1/-1}.psg-dots{display:flex;gap:3px;margin-top:4px}.psg-dots i{width:8px;height:8px;border-radius:50%;background:rgba(127,127,127,.25)}.psg-dots i.on{background:#30D158}[data-psgx].arm{color:#FF453A}
 .im-bar{display:flex;height:12px;border-radius:6px;overflow:hidden;background:rgba(120,120,128,.15);margin-top:10px}.im-bar i{display:block;height:100%}.im-bar .ct{background:#34C759}.im-bar .sc{background:#0A84FF}.im-bar .out{background:#FF9500}
 .iv-ans button.ok{background:rgba(52,199,89,.22)!important}.iv-ans button.no{background:rgba(255,59,48,.2)!important}
 .rhy-play{margin:4px 0 10px;padding:14px;border:1px solid var(--line);border-radius:16px;background:var(--bg)}
@@ -2411,6 +2412,11 @@ body.inst-drum .kw-card{display:none}
     <div class="mem-list" id="memList"></div>
     <div class="row" style="margin-top:8px"><input type="text" id="memText" placeholder="예: 사랑의 인사 1~16마디" style="flex:1;min-width:150px" aria-label="외울 구간"><button id="memAdd">추가</button><button id="memAuto">레퍼토리에서 넣기</button></div>
     <div class="tiles" id="memStats" style="margin-top:10px"></div>
+  </div>
+  <div class="card" style="margin-top:12px" id="psgCard">
+    <h2>어려운 구절 모음</h2>
+    <p class="hint" data-help="곡마다 자꾸 걸리는 몇 마디를 모아 두고, 날마다 오래 안 한 것·목표에서 먼 것 3개를 골라 줘요. 메트로놈 단추를 누르면 지금 빠르기로 맞춰지고, 깨끗하게 되면 [+4]로 빠르기를 올려요. 목표 빠르기에 닿으면 '정복'으로 옮겨져요. 기기에만 저장돼요.">자꾸 틀리는 몇 마디만 모아, 날마다 조금씩 빠르기를 올려요.</p>
+    <div id="psgBox"></div>
   </div>
   <div class="card" style="margin-top:12px" id="clnCard">
     <div class="card-head"><h2>연속 성공 연습</h2><span class="hint" id="clnSum"></span></div>
@@ -8640,6 +8646,46 @@ $('#tsrGo').onclick=tsrStart;
 $('#tsrCard').addEventListener('click',e=>{const a=e.target.closest('[data-tsra]');if(a)return tsrAnswer(+a.dataset.tsra);if(e.target.closest('#tsrNext'))tsrNext()});
 try{tsrRender()}catch(e){console.warn('tsr',e)}
 window.__tsr={TSR,make:tsrMake,start:tsrStart,answer:tsrAnswer,next:tsrNext};
+/* ---------- 어려운 구절 모음: 곡·마디·목표/지금 BPM·메모를 모아 두고 날마다 3개 골라 빠르기 올리기. vp.psg {list[{id,pn,s,e,memo,goal,bpm,start,log{날:bpm},done,at}] 40,form} ---------- */
+var PSG_FORM=null;
+function psgSt(){const g=LS.get('psg',null)||{};g.list=g.list||[];return g}
+function psgLast(x){const ks=Object.keys(x.log||{}).sort();return ks[ks.length-1]||''}
+function psgToday(L){const tk=todayKey(),on=L.filter(x=>!x.done),g=LS.get('psg',null)||{};let keep=(g.td&&g.td.d===tk?g.td.ids:[]).filter(id=>L.some(x=>x.id===id));
+  const rank=on.filter(x=>!keep.includes(x.id)).map(x=>{const l=psgLast(x),age=l?Math.round((new Date(tk)-new Date(l))/864e5):30,gap=1-Math.min(1,x.bpm/Math.max(1,x.goal));return {x,s:-Math.min(30,age)-gap*20}}).sort((a,b)=>a.s-b.s);
+  const ids=keep.concat(rank.slice(0,Math.max(0,3-keep.filter(id=>on.some(x=>x.id===id)).length)).map(o=>o.x.id));if(g.list&&(!g.td||g.td.d!==tk||g.td.ids.join()!==ids.join())){g.td={d:tk,ids};LS.set('psg',g)}return ids}
+function psgRow(x,today){const p=Math.round(Math.min(1,(x.bpm-(x.start||x.bpm))/Math.max(1,x.goal-(x.start||x.bpm)))*100),tk=todayKey(),d7=[...Array(7)].map((_,i)=>{const d=new Date();d.setDate(d.getDate()-6+i);return todayKey(d)});
+  return `<div class="psg-r${today?' today':''}"><div class="psg-h"><b>${esc(x.pn||'곡')}${x.s?` · ${x.s}${x.e&&x.e!==x.s?'~'+x.e:''}마디`:''}</b><span class="small">${x.done?'🏆 정복':`${x.bpm} → ${x.goal} BPM`}</span></div>
+    ${x.memo?`<div class="psg-m">📝 ${esc(x.memo)}</div>`:''}${x.done?'':`<div class="psg-bar"><i style="width:${isFinite(p)?Math.max(4,p):4}%"></i></div>`}
+    <div class="psg-b">${x.done?`<span class="small muted">${x.start||''} → ${x.goal} BPM · ${Object.keys(x.log||{}).length}일 연습</span>`:`<button data-psgmet="${x.id}">🎵 ${x.bpm}으로 메트로놈</button><button class="primary" data-psgup="${x.id}">+4 깨끗했어요</button><button data-psgdn="${x.id}">−4</button>`}
+      <span style="margin-left:auto"><button class="ghost" data-psged="${x.id}" aria-label="고치기">✎</button><button class="ghost" data-psgx="${x.id}">✕</button></span></div>
+    ${x.done?'':`<div class="psg-dots" title="최근 7일">${d7.map(d=>`<i class="${x.log&&x.log[d]?'on':''}"></i>`).join('')}${x.log&&x.log[tk]?'<small class="muted" style="margin-left:6px;font-size:11px">오늘 했어요</small>':''}</div>`}</div>`}
+function psgForm(){const f=PSG_FORM,x=f.id?psgSt().list.find(y=>y.id===f.id)||{}:{},names=[...new Set((typeof takes!=='undefined'?takes:[]).filter(t=>t.pname&&!/^연습:/.test(t.pname)).map(t=>t.pname))].slice(0,12);
+  return `<div class="psg-f"><input type="text" class="w" id="psgPn" list="psgPnL" placeholder="곡 이름" value="${esc(x.pn||'')}" aria-label="곡 이름"><datalist id="psgPnL">${names.map(n=>`<option value="${esc(n)}">`).join('')}</datalist>
+    <input id="psgS" type="number" inputmode="numeric" placeholder="시작 마디" value="${x.s||''}" aria-label="시작 마디"><input id="psgE" type="number" inputmode="numeric" placeholder="끝 마디" value="${x.e||''}" aria-label="끝 마디">
+    <input id="psgB" type="number" inputmode="numeric" placeholder="지금 깨끗한 BPM" value="${x.bpm||''}" aria-label="지금 빠르기"><input id="psgG" type="number" inputmode="numeric" placeholder="목표 BPM" value="${x.goal||''}" aria-label="목표 빠르기">
+    <input type="text" class="w" id="psgM" maxlength="60" placeholder="메모 (예: 3번 손가락 높게, 활 가운데)" value="${esc(x.memo||'')}" aria-label="메모">
+    <div class="w row" style="justify-content:flex-end;gap:6px"><button data-psgcancel="1">취소</button><button class="primary" data-psgsave="1">${f.id?'고치기':'담기'}</button></div></div>`}
+function psgRender(){const box=$('#psgBox');if(!box)return;const g=psgSt(),L=g.list,on=L.filter(x=>!x.done),dn=L.filter(x=>x.done),td=psgToday(L),tk=todayKey(),doneToday=on.filter(x=>x.log&&x.log[tk]).length;
+  box.innerHTML=(on.length?`<div class="spread small" style="margin-top:4px"><span>오늘 고른 구절 <b>${td.length}</b>개 · 오늘 한 것 ${doneToday}</span><button data-psgnew="1" class="sm">+ 구절 담기</button></div>
+      ${td.map(id=>psgRow(L.find(x=>x.id===id),true)).join('')}
+      ${on.length>td.length?`<details style="margin-top:8px"><summary class="small">나머지 ${on.length-td.length}개</summary>${on.filter(x=>!td.includes(x.id)).map(x=>psgRow(x,false)).join('')}</details>`:''}`
+    :`<p class="small muted" style="margin:6px 0">아직 담은 구절이 없어요. 자꾸 걸리는 몇 마디를 담아 보세요.</p>${PSG_FORM?'':'<button data-psgnew="1" class="primary">+ 구절 담기</button>'}`)
+    +(PSG_FORM?psgForm():'')+(dn.length?`<details style="margin-top:8px"><summary class="small">🏆 정복한 구절 ${dn.length}</summary>${dn.slice().reverse().map(x=>psgRow(x,false)).join('')}</details>`:'')}
+$('#psgCard').addEventListener('click',e=>{const t=e.target,g=psgSt(),find=id=>g.list.find(x=>x.id===id),b=t.closest('button');if(!b)return;const D=b.dataset,tk=todayKey();
+  if(D.psgnew){PSG_FORM={};return psgRender()}
+  if(D.psgcancel){PSG_FORM=null;return psgRender()}
+  if(D.psged){PSG_FORM={id:D.psged};return psgRender()}
+  if(D.psgsave){const v=id=>($('#'+id)||{}).value||'',pn=v('psgPn').trim().slice(0,40),s=Math.max(0,Math.round(+v('psgS')||0)),e2=Math.max(s,Math.round(+v('psgE')||s)),bpm=Math.round(+v('psgB')),goal=Math.round(+v('psgG'));
+    if(!pn)return toast('곡 이름을 적어 주세요');if(!(bpm>=20&&bpm<=300&&goal>=20&&goal<=300))return toast('빠르기는 20~300 사이로 적어 주세요');if(goal<=bpm&&!PSG_FORM.id)return toast('목표가 지금보다 빨라야 해요');
+    const o={pn,s,e:e2,bpm,goal,memo:v('psgM').trim().slice(0,60)};if(PSG_FORM.id){Object.assign(find(PSG_FORM.id)||{},o)}else{if(g.list.filter(x=>!x.done).length>=40)return toast('구절은 40개까지예요');g.list.push({id:'p'+Date.now().toString(36)+Math.random().toString(36).slice(2,5),...o,start:bpm,log:{},done:0,at:Date.now()})}
+    LS.set('psg',g);PSG_FORM=null;return psgRender()}
+  if(D.psgmet){const x=find(D.psgmet);if(!x)return;try{mSet(x.bpm);switchTab('metro')}catch(er){}return toast(`메트로놈 ${x.bpm}에 맞췄어요`)}
+  if(D.psgup||D.psgdn){const x=find(D.psgup||D.psgdn);if(!x)return;const first=!Object.keys(x.log||{}).length;x.bpm=Math.max(20,Math.min(x.goal,x.bpm+(D.psgup?4:-4)));x.log=x.log||{};x.log[tk]=x.bpm;const ks=Object.keys(x.log).sort();if(ks.length>60)delete x.log[ks[0]];
+    if(D.psgup&&x.bpm>=x.goal){x.done=Date.now();const pts=nookAddPoints(3);toast(`🏆 ${x.pn} 구절 정복! 목표 ${x.goal}에 닿았어요${pts?' · 누크 포인트 +3':''}`)}else if(first)toast('오늘 연습을 적었어요');
+    LS.set('psg',g);return psgRender()}
+  if(D.psgx){if(!b.classList.contains('arm')){b.classList.add('arm');b.textContent='지우기?';return setTimeout(()=>{b.classList.remove('arm');b.textContent='✕'},2500)}g.list=g.list.filter(x=>x.id!==D.psgx);LS.set('psg',g);return psgRender()}});
+try{psgRender()}catch(e){console.warn('psg',e)}
+window.__psg={render:psgRender,today:psgToday,st:psgSt};
 function ecLoop(){if(!EC.on)return;EC.raf=requestAnimationFrame(ecLoop);if(EC.ph!=='play')return;const now=performance.now(),dt=Math.min(.1,(now-EC.last)/1000);EC.last=now;
   const n=EC.mel[EC.i],r=readPitch(),nd=$('#ecNeedle');
   if(!(r.f>0&&r.cl>=.85)){nd.style.background='var(--miss,#8e8e93)';EC.hold=Math.max(0,EC.hold-dt*.5);EC.wh=Math.max(0,EC.wh-dt);return}
