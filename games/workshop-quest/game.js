@@ -24,10 +24,10 @@ const persist = () => { try{ localStorage.setItem(KEY, JSON.stringify(save)); }c
 const MATS = {wood:{name:'목재', c:'#C98B4F'}, tile:{name:'타일', c:'#69A5FF'}, paint:{name:'페인트', c:'#FF7A9A'}, bolt:{name:'나사', c:'#8E939E'}, gear:{name:'톱니', c:'#FFB800'}};
 const AREAS = [
   {name:'창고 입구', desc:'먼지와 녹슨 못이 굴러다녀요', floor:'#FFFFFF', alt:'#F6F7FA', wall:'#D9DCE4', mat:'bolt', foes:['dust', 'nail', 'moth'], boss:'dustking'},
-  {name:'목공방', desc:'나무좀과 톱밥 유령이 살아요', floor:'#FFF9F1', alt:'#FBF1E2', wall:'#E7D3B8', mat:'wood', foes:['nail', 'worm', 'sawdust', 'fire', 'moth', 'lid', 'tape', 'shadow', 'mallet', 'laser', 'tacker', 'plumb', 'fogger', 'brace', 'reel', 'hone', 'ratchet'], boss:'sawbot'},
+  {name:'목공방', desc:'나무좀과 톱밥 유령이 살아요', floor:'#FFF9F1', alt:'#FBF1E2', wall:'#E7D3B8', mat:'wood', foes:['nail', 'worm', 'sawdust', 'fire', 'moth', 'lid', 'tape', 'shadow', 'mallet', 'laser', 'tacker', 'plumb', 'fogger', 'brace', 'reel', 'hone', 'ratchet', 'seesaw'], boss:'sawbot'},
   {name:'타일방', desc:'깨진 타일 조각이 몰려다녀요', floor:'#F5FAFF', alt:'#E8F2FE', wall:'#C9DCF2', mat:'tile', foes:['shard', 'worm', 'slime', 'spring', 'sawdust', 'mole', 'glue', 'shadow', 'piggy', 'swap', 'mirror', 'torch', 'grinder', 'claw', 'fogger', 'brace', 'tbox', 'reel', 'hone', 'dustpan', 'jack'], boss:'golem'},
   {name:'페인트실', desc:'물감 방울이 튀고 번져요', floor:'#FFF6F8', alt:'#FDE8EE', wall:'#F2CCD8', mat:'paint', foes:['drop', 'slime', 'oil', 'shard', 'robo', 'lid', 'mole', 'glue', 'magnet', 'roller', 'clockbot', 'piggy', 'mirror', 'torch', 'plumb', 'claw', 'sprayer', 'mender', 'mimic', 'dustpan', 'jack'], boss:'octo'},
-  {name:'다락 기계실', desc:'고장 난 기계들이 깨어나요', floor:'#F8F7FF', alt:'#EEEBFD', wall:'#D8D2F2', mat:'gear', foes:['robo', 'drop', 'oil', 'fire', 'spring', 'sawdust', 'spark', 'tape', 'magnet', 'roller', 'clockbot', 'swap', 'mallet', 'laser', 'tacker', 'grinder', 'sprayer', 'mender', 'tbox', 'mimic', 'ratchet'], boss:'mainbot'}
+  {name:'다락 기계실', desc:'고장 난 기계들이 깨어나요', floor:'#F8F7FF', alt:'#EEEBFD', wall:'#D8D2F2', mat:'gear', foes:['robo', 'drop', 'oil', 'fire', 'spring', 'sawdust', 'spark', 'tape', 'magnet', 'roller', 'clockbot', 'swap', 'mallet', 'laser', 'tacker', 'grinder', 'sprayer', 'mender', 'tbox', 'mimic', 'ratchet', 'seesaw'], boss:'mainbot'}
 ];
 const FLOORS_PER = 4, TOTAL_FLOORS = AREAS.length * FLOORS_PER;
 // 적: hp, atk, def, xp, 행동(chase/ranged/split/wander/fast/lunge/glue/pull), 색
@@ -63,6 +63,7 @@ const FOES = {
   mender:{name:'수리 공구함', hp:16, atk:4, def:1, xp:10, ai:'mend', col:'#3FA34D'},
   hone:{name:'숫돌 로봇', hp:16, atk:4, def:1, xp:10, ai:'hone', col:'#6C7A89'},
   jack:{name:'잭 로봇', hp:16, atk:5, def:1, xp:10, ai:'jack', col:'#E8B931'},
+  seesaw:{name:'시소 로봇', hp:16, atk:5, def:1, xp:10, ai:'seesaw', col:'#2B8A3E'},
   ratchet:{name:'라쳇 렌치 로봇', hp:15, atk:4, def:1, xp:10, ai:'ratchet', col:'#C2410C'},
   dustpan:{name:'쓰레받기 로봇', hp:14, atk:5, def:1, xp:10, ai:'scoop', col:'#2FB5A0'},
   brace:{name:'버팀목 받침대', hp:18, atk:4, def:2, xp:10, ai:'brace', col:'#B5813C'},
@@ -391,6 +392,8 @@ const ACH = [
   {id:'honeNone10', name:'날 세우기 전에', desc:'숫돌 로봇이 한 번도 날을 갈아 주기 전에 누적 10대 부숴요'},
   {id:'jack10', name:'잭 내리기', desc:'잭 로봇을 누적 10대 부숴요'},
   {id:'jackDrop10', name:'쉬지 않는 망치', desc:'두 칸 넘게 올라간 잭 로봇을 때려 누적 10번 끌어내려요'},
+  {id:'seesaw10', name:'시소 멈추기', desc:'시소 로봇을 누적 10대 부숴요'},
+  {id:'seesawOpen20', name:'기울 때를 노려', desc:'공격 자세로 기운(방어 0) 시소 로봇을 누적 20번 때려요'},
   {id:'ratchet10', name:'톱니 풀기', desc:'라쳇 렌치 로봇을 누적 10대 부숴요'},
   {id:'ratchetReset10', name:'찰칵 끊기', desc:'라쳇 렌치가 두 번 넘게 조였을 때 물러나 톱니를 누적 10번 풀어요'},
   {id:'dustpan10', name:'쓰레받기 비우기', desc:'쓰레받기 로봇을 누적 10대 부숴요'},
@@ -697,6 +700,7 @@ const EPOXY_R = 2, EPOXY_T = 3, EPOXY_G = 10; // 에폭시 통: 둘레 2칸(체�
 const NAIL_LEN = 8; // 못 박는 기계: 네 방향으로 벽까지(최대 8칸) 못을 쏴 줄의 적마다 피해
 const LATHE_N = 6, LATHE_K = .5; // 목선반: 다음 공격 6번이 내 곁(체비셰프 1)의 다른 적도 50% 피해로 휘감아요(보스 포함)
 const TARP_N = 3, TARP_K = .5, TARP_BIG = 5; // 방수포: 주운 뒤 받는 피해 3번을 절반(최소 1)씩 줄여요
+const SS_DEF = 4, SS_ATK = 1.6; // 시소 로봇: 턴마다 방어 자세(방어 +4)와 공격 자세(방어 0, 공격 ×1.6)를 번갈아요 — 공격 자세일 때 때리면 잘 들어가요
 const JK_MAX = 4; // 잭 로봇: 안 맞은 턴마다 방어 +1(최대 4), 맞으면 0
 const BP_N = 6; // 설계 도면: 주운 뒤 보스 빼고 적 6마리를 쓰러뜨릴 때까지 얻는 경험치 두 배
 const FILE_R = 4, FILE_K = .4; // 평줄: 체비셰프 4칸 안 적(보스 포함)의 공격력을 40% 깎아요(최소 1, 한 번만)
@@ -722,6 +726,7 @@ function attack(f, mult = 1, pierce = false){
   if(f.ai === 'burrow' && f.under !== false){ texts.push({x:f.x + .5, y:f.y - .2, v:'땅속이에요', t:.7, c:'#8A6A4A'}); fx.push({ring:true, x:f.x + .5, y:f.y + .5, t:.2, max:.2, c:'#8A6A4A'}); sfx('ui'); return; }
   if(f.ai === 'guard'){ if(lidUp(f)){ mult *= LID_BLOCK; save.stats.lidBlock = (save.stats.lidBlock || 0) + 1; texts.push({x:f.x + .5, y:f.y - .45, v:'팅! 막았어요', t:.8, c:'#8C98A8'}); sfx('ui'); }
     else { mult *= LID_OPEN; save.stats.lidOpen = (save.stats.lidOpen || 0) + 1; if(save.stats.lidOpen >= 15) grant('lidOpen15'); texts.push({x:f.x + .5, y:f.y - .45, v:'빈틈!', t:.8, c:'#FFB800'}); fx.push({ring:true, x:f.x + .5, y:f.y + .5, t:.25, max:.25, c:'#FFB800'}); } }
+  if(f.ai === 'seesaw' && f.ssDef0 != null && !f.ssUp && !attack.extra){ save.stats.seesawOpen = (save.stats.seesawOpen || 0) + 1; if(save.stats.seesawOpen >= 20) grant('seesawOpen20'); texts.push({x:f.x + .5, y:f.y - .45, v:'기운 틈!', t:.7, c:'#E03131'}); }
   if(f.ai === 'mimic' && (f.disg || f.mmT > 0)){ mult *= MIMIC_SPOT; f.disg = false; f.mmT = 0; save.stats.mimicSpot = (save.stats.mimicSpot || 0) + 1; if(save.stats.mimicSpot >= 10) grant('mimicSpot10'); texts.push({x:f.x + .5, y:f.y - .45, v:'정체 발각!', t:.8, c:'#FFB800'}); fx.push({ring:true, x:f.x + .5, y:f.y + .5, t:.25, max:.25, c:'#FFB800'}); }
   if(f.ai === 'spring' && f.dizzy > 0){ mult *= SPRING_HIT; texts.push({x:f.x + .5, y:f.y - .45, v:'어질 틈!', t:.8, c:'#FFB800'}); }
   if(f.ai === 'burrow' && f.upT === 3){ mult *= 2; save.stats.moleBonk = (save.stats.moleBonk || 0) + 1; if(save.stats.moleBonk >= 10) grant('bonk10'); texts.push({x:f.x + .5, y:f.y - .45, v:'딱 맞췄어요!', t:.8, c:'#C98A5A'}); }
@@ -908,6 +913,7 @@ function killFoe(f){
   if(f.kind === 'tbox' && !f.blown){ save.stats.tboxes = (save.stats.tboxes || 0) + 1; if(f.tbN > 0){ save.stats.tboxDefuse = (save.stats.tboxDefuse || 0) + 1; texts.push({x:f.x + .5, y:f.y - .6, v:'해체!', t:.8, c:'#2F9E44'}); } if(save.stats.tboxes >= 10) grant('tbox10'); }
   if(f.kind === 'hone'){ save.stats.hones = (save.stats.hones || 0) + 1; if(save.stats.hones >= 10) grant('hone10'); if(!f.honedN){ save.stats.honeNone = (save.stats.honeNone || 0) + 1; if(save.stats.honeNone >= 10) grant('honeNone10'); } }
   if(f.honed && f.kind !== 'hone'){ save.stats.honeDefuse = (save.stats.honeDefuse || 0) + 1; }
+  if(f.kind === 'seesaw'){ save.stats.seesaws = (save.stats.seesaws || 0) + 1; if(save.stats.seesaws >= 10) grant('seesaw10'); }
   if(f.kind === 'jack'){ save.stats.jacks = (save.stats.jacks || 0) + 1; if(save.stats.jacks >= 10) grant('jack10'); if((f.jkN || 0) >= JK_MAX) save.stats.jackTop = (save.stats.jackTop || 0) + 1; }
   if(f.kind === 'ratchet'){ save.stats.ratchets = (save.stats.ratchets || 0) + 1; if(save.stats.ratchets >= 10) grant('ratchet10'); if((f.rtN || 0) >= RT_MAX){ save.stats.ratchetTop = (save.stats.ratchetTop || 0) + 1; } }
   if(f.kind === 'dustpan'){ save.stats.dustpans = (save.stats.dustpans || 0) + 1; if(save.stats.dustpans >= 10) grant('dustpan10'); if(!f.panN){ save.stats.panNone = (save.stats.panNone || 0) + 1; if(save.stats.panNone >= 10) grant('panNone10'); } else { save.stats.panBig = (save.stats.panBig || 0) + 1; texts.push({x:f.x + .5, y:f.y - .6, v:'와르르 쏟아짐!', t:.8, c:'#2FB5A0'}); } }
@@ -1454,6 +1460,12 @@ function foeTurn(f){
     if(seesMe && dist <= TB_R){ f.tbN = TB_N; f.tbNear = true; f.zap = .3; sfx('ui'); texts.push({x:f.x + .5, y:f.y - .6, v:'째깍 ' + TB_N, t:.8, c:'#E0352B'});
       if(!save.stats.tboxSeen){ save.stats.tboxSeen = 1; toast('타이머 상자가 째깍째깍! 3턴 뒤 둘레 1칸이 펑 터져요 · 먼저 부수거나 멀리 비켜요, 곁의 적도 함께 다쳐요', true); persist(); } }
     return; }
+  if(f.ai === 'seesaw'){ // 시소 로봇: 턴마다 방어 자세(방어 +SS_DEF) ↔ 공격 자세(방어 0, 공격 ×SS_ATK)를 번갈아요, 곁이면 부딪혀요
+    if(f.ssDef0 == null){ f.ssDef0 = f.def; f.ssAtk0 = f.atk; }
+    f.ssUp = !f.ssUp; f.def = f.ssUp ? f.ssDef0 + SS_DEF : 0; f.atk = f.ssUp ? f.ssAtk0 : Math.round(f.ssAtk0 * SS_ATK);
+    if(seesMe) texts.push({x:f.x + .5, y:f.y - .7, v:f.ssUp ? '덜컹 · 방어 자세' : '덜컹 · 공격 자세', t:.6, c:f.ssUp ? '#1C7ED6' : '#E03131'});
+    if(seesMe && !save.stats.seesawSeen){ save.stats.seesawSeen = 1; toast('시소 로봇은 턴마다 방어 자세(파랑)와 공격 자세(빨강)를 번갈아요 · 빨간 공격 자세일 때 방어가 0이니 그때 때려요', true); persist(); }
+    if(dist === 1){ foeHit(f); return; } if(seesMe){ stepFoe(f); return; } wander(f); return; }
   if(f.ai === 'jack'){ // 잭 로봇: 안 맞은 턴마다 끼익 올라가 방어 +1(최대 JK_MAX) · 한 대라도 맞으면 쿵 내려가 0부터, 곁이면 부딪혀요
     const n0 = f.jkN || 0, hit = f.jkHp != null && f.hp < f.jkHp; let n;
     if(hit){ n = 0; if(n0 >= 2){ save.stats.jackDrop = (save.stats.jackDrop || 0) + 1; if(save.stats.jackDrop >= 10) grant('jackDrop10'); texts.push({x:f.x + .5, y:f.y - .7, v:'쿵! 잭 내려감', t:.7, c:'#6C7A89'}); } }
@@ -2333,6 +2345,12 @@ function drawFoe0(f, x, y, s, t){
       ctx.save(); ctx.translate(0, f.tbN > 0 ? Math.sin(t * 30) * sz * .015 : 0); ctx.fillStyle = '#E0352B'; ctx.beginPath(); ctx.roundRect(-sz * .24, -sz * .16, sz * .48, sz * .34, sz * .04); ctx.fill(); ctx.strokeStyle = '#8C1F18'; ctx.lineWidth = sz * .03; ctx.stroke();
       ctx.fillStyle = '#1B1B1F'; ctx.fillRect(-sz * .15, -sz * .1, sz * .3, sz * .14); ctx.fillStyle = f.tbN > 0 ? (f.tbN <= 1 && Math.sin(t * 18) > 0 ? '#FFFFFF' : '#FF4D4D') : '#5A5A62'; ctx.font = `800 ${Math.round(sz * .12)}px Pretendard, sans-serif`; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText(f.tbN > 0 ? '0:0' + f.tbN : '-:--', 0, -sz * .03);
       ctx.strokeStyle = '#F2B705'; ctx.lineWidth = sz * .025; ctx.beginPath(); ctx.moveTo(-sz * .2, sz * .1); ctx.quadraticCurveTo(-sz * .3, -sz * .25, -sz * .05, -sz * .22); ctx.stroke(); ctx.strokeStyle = '#2E86C1'; ctx.beginPath(); ctx.moveTo(sz * .2, sz * .1); ctx.quadraticCurveTo(sz * .3, -sz * .25, sz * .05, -sz * .22); ctx.stroke();
+      ctx.restore(); break; }
+    case 'seesaw': { // 시소 로봇: 초록 받침 + 기운 판(방어 자세 왼쪽 위·파랑 방패, 공격 자세 오른쪽 위·빨강 망치) + 두 눈
+      ctx.save(); ctx.translate(0, wob); const up = !!f.ssUp, ang = (up ? -1 : 1) * .32; ctx.fillStyle = '#2B8A3E'; ctx.beginPath(); ctx.moveTo(-sz * .12, sz * .2); ctx.lineTo(sz * .12, sz * .2); ctx.lineTo(0, -sz * .02); ctx.closePath(); ctx.fill();
+      ctx.save(); ctx.translate(0, -sz * .02); ctx.rotate(ang); ctx.fillStyle = '#8D6E63'; ctx.fillRect(-sz * .32, -sz * .04, sz * .64, sz * .07);
+      ctx.fillStyle = up ? '#1C7ED6' : '#E03131'; ctx.beginPath(); if(up){ ctx.moveTo(-sz * .3, -sz * .06); ctx.lineTo(-sz * .18, -sz * .06); ctx.lineTo(-sz * .18, -sz * .16); ctx.quadraticCurveTo(-sz * .24, -sz * .22, -sz * .3, -sz * .16); } else { ctx.rect(sz * .2, -sz * .2, sz * .1, sz * .14); } ctx.fill(); ctx.restore();
+      ctx.fillStyle = '#FFFFFF'; ctx.beginPath(); ctx.arc(-sz * .05, sz * .1, sz * .03, 0, TAU); ctx.arc(sz * .05, sz * .1, sz * .03, 0, TAU); ctx.fill(); ctx.fillStyle = '#222'; ctx.beginPath(); ctx.arc(-sz * .05, sz * .1, sz * .015, 0, TAU); ctx.arc(sz * .05, sz * .1, sz * .015, 0, TAU); ctx.fill();
       ctx.restore(); break; }
     case 'jack': { // 잭 로봇: 노란 마름모 잭(올라갈수록 키가 커짐) + 위 받침판 + 두 눈, 옆에 칸 4개
       ctx.save(); ctx.translate(0, wob); const jn = f.jkN || 0, hgt = sz * (.12 + jn * .035); ctx.fillStyle = '#4B5563'; ctx.fillRect(-sz * .24, sz * .16, sz * .48, sz * .06);
