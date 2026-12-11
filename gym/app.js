@@ -2079,6 +2079,44 @@ function wciRec(a,D){ const avg=a.reduce((x,y) => x+y,0)/a.length;
   if(avg<=2.25 || (D.r!=null && D.r>1.5) || a[1]<=1 || (D.sore>=4 && avg<3)) return 'easy';
   if(avg>=4 && (D.r==null || D.r<1.2) && D.n>=Math.max(1, (settings.days||[]).length-1)) return 'push';
   return 'keep'; }
+/* ---------- 운동 습관 만들기: "(신호) 하면 (첫 행동)부터, 최소 N분" 약속 → 28일 칸(그날 운동 dur 합 ≥ N분, 몸 풀기 포함), 연속·14일 성공률로 줄이기/늘리기 안내, 걸림돌 대책. gym.hook {cue,act,min,start,obst[{b,f}]} ---------- */
+const GHK_CUE=['퇴근하고 집에 오면','아침에 일어나 물 마신 뒤','점심 먹고 나서','저녁 먹고 30분 뒤','아이 재운 뒤','출근 전'];
+const GHK_ACT=['운동복으로 갈아입기','매트 펴고 2분 스트레칭','스쿼트 10개','신발 신고 문밖으로','헬스장 가방 들고 나가기'];
+const GHK_OB=[['너무 피곤해요','5분만 하고 멈춰도 성공으로 치기'],['시간이 없어요','최소 시간을 줄이거나 아침으로 옮기기'],['귀찮아서 미뤄요','운동복을 전날 밤 잘 보이는 곳에 두기'],['헬스장 가기 멀어요','집에서 하는 짧은 루틴을 하나 정해 두기'],['약속·야근이 잦아요','쉬는 기간이나 주 2번 최소 약속으로 바꾸기'],['휴대폰 보다가 놓쳐요','신호 시간에 폰 알람 맞추기']];
+let GHK_EDIT=false;
+function ghkSt(){ return LS.get('hook',null); }
+function ghkDayMin(d){ return S.logs.filter(l => l.date===d).reduce((a,l) => a+(+l.dur||0),0); }
+function ghkDays(H){ const t=today(); return Array.from({length:28},(_,i) => { const d=addDays(t,i-27), m=ghkDayMin(d); const wd=parseYmd(d).getDay(), plan=!(settings.days||[]).length||(settings.days||[]).includes(wd); return {d, m, st:d<H.start?'pre':m>=H.min?'ok':d===t?'td':plan?'no':'rest'}; }); }
+function ghkStats(H){ const D=ghkDays(H); let st=0; for(let i=D.length-1;i>=0;i--){ const x=D[i]; if(x.st==='ok') st++; else if(x.st==='td'||x.st==='rest') continue; else break; }
+  const R=D.slice(-15).filter(x => x.st==='ok'||x.st==='no'), rate=R.length?Math.round(R.filter(x => x.st==='ok').length/R.length*100):null; return {D, st, rate, n:R.length}; }
+function ghkForm(H){ H=H||{cue:GHK_CUE[0],act:GHK_ACT[0],min:15}; const o=(L,v) => L.map(x => `<option${x===v?' selected':''}>${esc(x)}</option>`).join('')+`<option value=""${L.includes(v)?'':' selected'}>직접 적기</option>`;
+  return `<div class="ghk-form"><label class="small">언제 (신호)<select id="ghkCue">${o(GHK_CUE,H.cue)}</select><input id="ghkCueT" placeholder="예: 샤워하기 전" value="${GHK_CUE.includes(H.cue)?'':esc(H.cue)}" ${GHK_CUE.includes(H.cue)?'hidden':''}></label>
+    <label class="small">첫 행동 (2분이면 되는 것)<select id="ghkAct">${o(GHK_ACT,H.act)}</select><input id="ghkActT" placeholder="예: 덤벨 들기" value="${GHK_ACT.includes(H.act)?'':esc(H.act)}" ${GHK_ACT.includes(H.act)?'hidden':''}></label>
+    <label class="small">최소 운동 시간 <b id="ghkMinV">${H.min}분</b><input type="range" id="ghkMin" min="5" max="40" step="5" value="${H.min}"></label>
+    <div class="row" style="gap:6px"><button class="btn primary" data-ghk="save">약속 정하기</button>${ghkSt()?'<button class="btn" data-ghk="cancel">닫기</button>':''}</div></div>`; }
+function ghkCardHtml(){ const H=ghkSt(); if(!H&&S.logs.length<2&&!GHK_EDIT) return '';
+  let body;
+  if(!H||GHK_EDIT) body=`<p class="small muted" style="margin:0 0 8px">"언제 하면 무엇부터" 정해 두면 의지보다 습관이 먼저 움직여요. 처음엔 작게 시작해요.</p>${ghkForm(H)}`;
+  else { const S0=ghkStats(H), msg=S0.n<7?'일주일만 지켜보고 약속을 다듬어요.':S0.rate<50?`최근 2주 성공률 ${S0.rate}%예요. 최소 시간을 ${Math.max(5,H.min-5)}분으로 줄이거나 신호를 바꿔 봐요.`:S0.rate>=85?`최근 2주 성공률 ${S0.rate}%! 최소 시간을 ${Math.min(40,H.min+5)}분으로 늘려도 좋아요.`:`최근 2주 성공률 ${S0.rate}%. 이대로 꾸준히 가요.`;
+    const adj=S0.n>=7&&(S0.rate<50||S0.rate>=85)?`<button class="btn sm" data-ghkmin="${S0.rate<50?Math.max(5,H.min-5):Math.min(40,H.min+5)}">${S0.rate<50?'줄이기':'늘리기'}</button>`:'';
+    body=`<div class="ghk-promise"><span>🔔 <b>${esc(H.cue)}</b></span><span>👟 <b>${esc(H.act)}</b>부터</span><span>⏱ 최소 <b>${H.min}분</b></span></div>
+      <div class="ghk-grid">${S0.D.map(x => `<i class="${x.st}" title="${x.d} · ${x.m}분"></i>`).join('')}</div>
+      <div class="ghk-stat"><b>${S0.st}일</b> 연속 <span class="small muted">· ${msg}</span> ${adj}</div>
+      <div class="ghk-ob"><span class="small muted">걸림돌이 있나요?</span>${GHK_OB.map((o,i) => `<button class="chip${(H.obst||[]).some(x => x.b===o[0])?' on':''}" data-ghkob="${i}">${esc(o[0])}</button>`).join('')}</div>
+      ${(H.obst||[]).length?`<ul class="ghk-fix">${H.obst.map(x => `<li><b>${esc(x.b)}</b> → ${esc(x.f)}</li>`).join('')}</ul>`:''}`; }
+  return `<div class="card ghk-card"><div class="spread"><h2>운동 습관 만들기 ${tip('운동을 의지로 버티기보다 "신호 → 첫 행동 → 작은 성공"을 되풀이하면 습관이 돼요. 칸은 그날 운동 기록(몸 풀기·인터벌 포함) 시간을 더해 최소 시간을 넘으면 초록이에요. 운동 계획에 없는 요일은 쉬는 날로 쳐서 연속이 끊기지 않아요. 오늘은 아직 테두리만 보여요. 성공률이 낮으면 줄이고, 높으면 조금씩 늘려요.')}</h2>${H&&!GHK_EDIT?'<button class="btn sm" data-ghk="edit">고치기</button>':''}</div>${body}</div>`; }
+function ghkRedraw(){ const c=$('.ghk-card'), h=ghkCardHtml(); if(!c) return; if(!h) return c.remove(); const n=document.createElement('div'); n.innerHTML=h; c.replaceWith(n.firstElementChild); }
+document.addEventListener('click', ev => { const b=ev.target.closest('[data-ghk],[data-ghkob],[data-ghkmin]'); if(!b||!b.closest('.ghk-card')) return; const H=ghkSt();
+  if(b.dataset.ghk==='edit'){ GHK_EDIT=true; return ghkRedraw(); }
+  if(b.dataset.ghk==='cancel'){ GHK_EDIT=false; return ghkRedraw(); }
+  if(b.dataset.ghk==='save'){ const cue=($('#ghkCue').value||($('#ghkCueT').value||'').trim()).slice(0,30), act=($('#ghkAct').value||($('#ghkActT').value||'').trim()).slice(0,30), min=+$('#ghkMin').value||15;
+    if(!cue||!act) return toast('신호와 첫 행동을 적어 주세요'); const nw={...(H||{}), cue, act, min, start:H&&H.start||today(), obst:(H&&H.obst)||[]}; if(H&&(H.cue!==cue||H.act!==act)) nw.start=today();
+    LS.set('hook',nw); GHK_EDIT=false; toast('약속을 정했어요. 오늘부터 세어요'); return ghkRedraw(); }
+  if(b.dataset.ghkmin&&H){ H.min=+b.dataset.ghkmin; LS.set('hook',H); toast(`최소 시간을 ${H.min}분으로 바꿨어요`); return ghkRedraw(); }
+  if(b.dataset.ghkob&&H){ const o=GHK_OB[+b.dataset.ghkob]; H.obst=H.obst||[]; const i=H.obst.findIndex(x => x.b===o[0]); if(i>=0) H.obst.splice(i,1); else H.obst.push({b:o[0], f:o[1]}); H.obst=H.obst.slice(-6); LS.set('hook',H); return ghkRedraw(); } });
+document.addEventListener('change', ev => { const id=ev.target.id; if(id==='ghkCue'||id==='ghkAct'){ const t=$('#'+id+'T'); if(t) t.hidden=!!ev.target.value; } });
+document.addEventListener('input', ev => { if(ev.target.id==='ghkMin'){ const v=$('#ghkMinV'); if(v) v.textContent=ev.target.value+'분'; } });
+window.__ghk={st:ghkSt, stats:ghkStats, html:ghkCardHtml};
 function wciCardHtml(){ if(S.logs.length<3) return ''; const C=wciSt(), wk=isoWeek(today()), cur=C[wk], D=wciData(), full=WCI_Q.every((_,i) => WCI_P[i]);
   const ks=Object.keys(C).sort().slice(-8), hist=ks.map(k => ({k, v:C[k].a.reduce((x,y) => x+y,0)/C[k].a.length, rec:C[k].rec}));
   const dl=`<p class="small muted" style="margin:6px 0 0">지난 7일: 운동 ${D.n}일 · ${num(D.min)}분${D.r!=null?` · 훈련 부하 ${D.r.toFixed(2)}(${acwrZone(D.r).n})`:''}${D.sore?` · 뻐근한 날 ${D.sore}일`:''}</p>`;
@@ -2330,7 +2368,7 @@ function renderPlan(){
     cells.push(`<button class="cd ${did.length?'did':''} ${ty?'pl':''} ${ds===t?'now':''}" data-day="${ds}" aria-label="${fmtDay(ds)}"><b>${d}</b>${did.length?ico('check'):ty?'<i></i>':''}${bz?'<em></em>':''}</button>`); }
   const next=[0,1,2,3,4,5,6].map(i => addDays(t,i));
   v.innerHTML = `<div class="hello"><h1>내 운동 일정</h1><p>운동할 요일과 시간을 정하면 오늘의 운동 순서가 맞춰지고, 캘린더 앱이나 누크 OS로 보낼 수 있어요.</p></div>
-  ${wciCardHtml()}${evCardHtml()}${rcCardHtml()}${splitCardHtml()}${adhCardHtml()}${crowdCardHtml()}${passCardHtml()}${pthCardHtml()}${jarCardHtml()}${awyCardHtml()}${cycCardHtml()}
+  ${wciCardHtml()}${evCardHtml()}${rcCardHtml()}${splitCardHtml()}${ghkCardHtml()}${adhCardHtml()}${crowdCardHtml()}${passCardHtml()}${pthCardHtml()}${jarCardHtml()}${awyCardHtml()}${cycCardHtml()}
   <div class="grid2"><div>
     <div class="card"><h2>운동하는 요일 ${tip('요일 수에 따라 나누는 법이 바뀌어요. 2~3일은 전신, 4일은 상체·하체, 5일은 밀기·당기기·하체·상체·유산소, 6일은 밀기·당기기·하체 두 번이에요.')}</h2>
       <div class="chips">${[1,2,3,4,5,6,0].map(d => `<button class="chip ${settings.days.includes(d)?'on':''}" data-wd="${d}">${WD[d]}</button>`).join('')}</div>
