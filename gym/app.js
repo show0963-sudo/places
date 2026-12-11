@@ -2533,6 +2533,10 @@ document.addEventListener('click', e => { const c=e.target.closest('[data-nxmsc]
   const b=e.target.closest('[data-nxm]'); if(!b) return; const d=S.foodDay, ks=b.dataset.nxm.split(',').filter(k => FOODK[k]); if(!ks.length) return;
   ks.forEach(k => (S.meals[d]=S.meals[d]||[]).push({slot:b.dataset.nxmslot||'s', k, q:1})); saveMeals(); renderFood(); toast(`${(SLOTS.find(x => x[0]===b.dataset.nxmslot)||SLOTS[3])[1]}에 ${ks.length}가지를 넣었어요`); });
 window.__nxm={pick:nxmPick, html:nxmCardHtml};
+/* ---------- 식단 빨리 적기: 최근 30일 먹은 음식 횟수(같은 끼니면 가산) 상위 12개 '자주' 칩 + 어제 같은 끼니 그대로 넣기. 직접 적은 음식(custom)도 이름으로 묶어 다시 고를 수 있음 */
+function foodFreq(slot){ const C=new Map(), t=S.foodDay||today(); for(let i=0;i<30;i++){ const d=addDays(t,-i); (S.meals[d]||[]).forEach(m => { const f=foodOf(m); if(!f) return; const key=m.k||('c:'+(m.custom&&m.custom.n)); const o=C.get(key)||{m, f, n:0, s:0, slot:false}; o.n++; o.s+=1+(m.slot===slot?1.5:0)+(i<7?.5:0); if(m.slot===slot) o.slot=true; if(!C.has(key)) C.set(key,o); }); }
+  return [...C.values()].sort((a,b) => b.s-a.s).slice(0,12); }
+window.__ffq={freq:foodFreq};
 function shopRedraw(){ const el=document.querySelector('.sh-card'); if(!el) return; const w=document.createElement('div'); w.innerHTML=shopCardHtml(); el.replaceWith(w.firstElementChild); }
 document.addEventListener('click', ev => { const t=ev.target, b=t.closest('[data-shp]'); if(b){ const C=shopSt(), k=b.dataset.shp; if(C.pick.includes(k)) C.pick=C.pick.filter(x => x!==k); else { if(C.pick.length>=5) return toast('5개까지 고를 수 있어요'); C.pick.push(k); } LS.set('shop', C); return shopRedraw(); }
   if(t.closest('[data-shcopy]')){ const C=shopSt(), P=targets().p, per=P*C.pct/100*C.days, picks=SHOP_F.filter(f => C.pick.includes(f[0])), each=per/picks.length;
@@ -3345,8 +3349,9 @@ function weightChart(ws){ const W=320, H=110, xs=ws.map((_,i) => 10+i*(W-20)/Mat
   return `<svg viewBox="0 0 ${W} ${H}" class="wchart" role="img" aria-label="몸무게 변화"><polyline points="${pts}" fill="none" stroke="var(--chart-1)" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round"/>${xs.map((x,i) => `<circle cx="${x.toFixed(1)}" cy="${y(ks[i]).toFixed(1)}" r="${i===xs.length-1?4:2.5}" fill="var(--chart-1)"><title>${ws[i].date} ${ws[i].kg}kg</title></circle>`).join('')}</svg>
     <p class="small muted" style="margin:4px 0 0">${last.kg}kg · ${ws.length}번 적은 동안 ${diff>0?'+':''}${diff.toFixed(1)}kg</p>`; }
 function addFoodSheet(slot){
-  let cat='전체'; const cats=['전체',...new Set(D.FOODS.map(f => f.cat))];
-  openSheet(`<h2>${SLOTS.find(s => s[0]===slot)[1]}에 추가</h2><input type="search" id="fq" placeholder="음식 찾기"><div class="chips" id="fc" style="margin-top:8px"></div>
+  const FQ=foodFreq(slot), Y=mealsOf(addDays(S.foodDay,-1)).filter(m => m.slot===slot && foodOf(m)), sn=SLOTS.find(s => s[0]===slot)[1];
+  let cat=FQ.length?'자주':'전체'; const cats=[...(FQ.length?['자주']:[]), '전체',...new Set(D.FOODS.map(f => f.cat))];
+  openSheet(`<h2>${sn}에 추가</h2>${Y.length?`<button class="ffq-y" id="ffqY"><span>↺ 어제 ${esc(sn)} 그대로</span><small>${Y.map(m => esc(foodOf(m).n)).slice(0,3).join(', ')}${Y.length>3?` 외 ${Y.length-3}가지`:''} · ${num(Math.round(Y.reduce((a,m) => a+(foodOf(m).kcal||0)*(m.q||1),0)))}kcal</small></button>`:''}<input type="search" id="fq" placeholder="음식 찾기"><div class="chips" id="fc" style="margin-top:8px"></div>
     <div class="fgrid" style="margin-top:8px"><label class="f"><span class="lt">양</span><select id="fqty">${[.5,1,1.5,2,3].map(q => `<option value="${q}" ${q===1?'selected':''}>${q}인분</option>`).join('')}</select></label></div>
     <div class="moves" id="fl" style="max-height:40vh;overflow:auto"></div>
     <details style="margin-top:10px"><summary class="small">목록에 없는 음식 직접 적기</summary><div class="fgrid" style="margin-top:8px"><label class="f full"><span class="lt">이름</span><input type="text" id="cn" maxlength="30"></label><label class="f"><span class="lt">열량 kcal</span><input type="number" id="ck"></label><label class="f"><span class="lt">단백질 g</span><input type="number" id="cp"></label><label class="f"><span class="lt">탄수 g</span><input type="number" id="cc"></label><label class="f"><span class="lt">지방 g</span><input type="number" id="cf"></label></div><button class="btn sm primary" id="cadd" style="margin-top:8px">넣기</button></details>
@@ -3354,8 +3359,12 @@ function addFoodSheet(slot){
     const add = m => { (S.meals[S.foodDay]=S.meals[S.foodDay]||[]).push(Object.assign({slot, q:+$('#fqty',s).value}, m)); saveMeals(); closeSheet(); renderFood(); };
     const draw = () => { const q=$('#fq',s).value.trim();
       $('#fc',s).innerHTML=cats.map(c => `<button class="chip ${c===cat?'on':''}" data-c="${c}">${c}</button>`).join('');
-      $('#fl',s).innerHTML=D.FOODS.filter(f => (cat==='전체'||f.cat===cat) && (!q||f.n.includes(q))).map(f => `<button class="mv" data-f="${f.k}"><span class="grow"><b>${esc(f.n)}</b><small>${f.kcal}kcal · 단백질 ${f.p}g · 탄수 ${f.c}g · 지방 ${f.f}g</small></span></button>`).join('');
-      $$('[data-c]',s).forEach(b => b.onclick = () => { cat=b.dataset.c; draw(); }); $$('[data-f]',s).forEach(b => b.onclick = () => add({k:b.dataset.f})); };
+      $('#fl',s).innerHTML=cat==='자주'&&!q ? FQ.map((x,i) => { const f=x.f; return `<button class="mv" data-ffq="${i}"><span class="grow"><b>${esc(f.n)}</b><small>${f.kcal}kcal · 단백질 ${f.p||0}g${x.slot?' · 이 끼니에 자주':''}</small></span><em class="ffq-n">${x.n}번</em></button>`; }).join('')
+        : D.FOODS.filter(f => (cat==='전체'||cat==='자주'||f.cat===cat) && (!q||f.n.includes(q))).map(f => `<button class="mv" data-f="${f.k}"><span class="grow"><b>${esc(f.n)}</b><small>${f.kcal}kcal · 단백질 ${f.p}g · 탄수 ${f.c}g · 지방 ${f.f}g</small></span></button>`).join('')
+          + (q ? FQ.filter(x => x.m.custom && x.f.n.includes(q)).map(x => `<button class="mv" data-ffq="${FQ.indexOf(x)}"><span class="grow"><b>${esc(x.f.n)}</b><small>${x.f.kcal}kcal · 직접 적은 음식</small></span></button>`).join('') : '');
+      $$('[data-c]',s).forEach(b => b.onclick = () => { cat=b.dataset.c; draw(); }); $$('[data-f]',s).forEach(b => b.onclick = () => add({k:b.dataset.f}));
+      $$('[data-ffq]',s).forEach(b => b.onclick = () => { const x=FQ[+b.dataset.ffq]; if(!x) return; add(x.m.custom?{custom:Object.assign({},x.m.custom)}:{k:x.m.k}); }); };
+    $('#ffqY',s) && ($('#ffqY',s).onclick = () => { const L=(S.meals[S.foodDay]=S.meals[S.foodDay]||[]); Y.forEach(m => L.push(Object.assign({slot, q:m.q||1}, m.custom?{custom:Object.assign({},m.custom)}:{k:m.k}))); saveMeals(); closeSheet(); renderFood(); toast(`어제 ${sn} ${Y.length}가지를 넣었어요`); });
     $('#fq',s).oninput=draw; $('#fx',s).onclick=closeSheet; draw();
     $('#cadd',s).onclick = () => { const n=$('#cn',s).value.trim(), k=+$('#ck',s).value; if(!n||!(k>=0)) return toast('이름과 열량을 적어 주세요'); add({custom:{n, kcal:k, p:+$('#cp',s).value||0, c:+$('#cc',s).value||0, f:+$('#cf',s).value||0}}); };
   });
