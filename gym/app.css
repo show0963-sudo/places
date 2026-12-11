@@ -1859,3 +1859,22 @@ button.pg-tag.due{display:block;margin-top:4px;border:0;cursor:pointer;backgroun
 .gcp-q{display:flex;gap:8px;align-items:flex-start;width:100%;text-align:left;font-size:12.5px;line-height:1.4;padding:7px 9px;margin-top:5px;border-radius:10px;border:0;background:rgba(127,127,127,.1);color:inherit;cursor:pointer}
 .gcp-q span{flex:none;width:17px;height:17px;border-radius:5px;border:1.5px solid rgba(127,127,127,.6);display:grid;place-items:center;font-size:11px}
 .gcp-q.on{opacity:.65}.gcp-q.on span{background:var(--ok,#34C759);border-color:var(--ok,#34C759);color:#fff}
+
+/* 장비 살 때 점검 */
+.ebc-add{width:100%;margin-top:4px}
+.ebc-f{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin-top:4px;padding:10px;border-radius:14px;background:rgba(127,127,127,.08)}
+.ebc-f>input{flex:1 1 110px;min-width:0}.ebc-f>select{flex:1 1 100%;width:auto}.ebc-f label{display:flex;gap:4px;align-items:center;font-size:13px}
+.ebc-it{margin-top:8px;border-radius:14px;background:rgba(127,127,127,.08);border:1.5px solid transparent;overflow:hidden}
+.ebc-it.best{border-color:rgba(52,199,89,.75)}
+.ebc-h{display:flex;gap:8px;align-items:center;width:100%;padding:10px 12px;background:none;border:0;color:inherit;font:inherit;text-align:left;cursor:pointer}
+.ebc-ic{font-size:20px}
+.ebc-tt{flex:1;min-width:0}.ebc-tt b{display:block;font-size:15px}.ebc-tt small{font-size:12px;color:var(--txt-3)}
+.ebc-sc{font-size:22px;font-weight:800;line-height:1}.ebc-sc small{font-size:11px;font-weight:500;opacity:.6;margin-left:1px}.ebc-sc.bad{color:#FF9500}
+.ebc-ch{opacity:.6}
+.ebc-warn{margin:0 12px 8px;font-size:12px;color:#FF9500;line-height:1.45}
+.ebc-note{margin:0 12px 8px;font-size:12px;color:var(--txt-3);line-height:1.45}
+.ebc-ck{display:flex;flex-direction:column;gap:5px;padding:0 10px 10px}
+.ebc-c{display:flex;gap:8px;align-items:flex-start;width:100%;text-align:left;font:inherit;font-size:12.5px;line-height:1.4;padding:7px 9px;border-radius:10px;border:0;background:rgba(127,127,127,.14);color:inherit;cursor:pointer}
+.ebc-c span{flex:none;width:20px;height:20px;border-radius:6px;border:1.5px solid rgba(127,127,127,.5);display:grid;place-items:center;font-size:12px;font-weight:700}
+.ebc-c.s1 span{background:#34C759;border-color:#34C759;color:#fff}.ebc-c.s2 span{background:#FFCC00;border-color:#FFCC00;color:#222}.ebc-c.s3 span{background:#FF3B30;border-color:#FF3B30;color:#fff}
+.ebc-tips{margin:8px 0 0;padding-left:18px;line-height:1.6;color:var(--txt-3)}
