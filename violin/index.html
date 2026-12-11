@@ -1353,6 +1353,10 @@ body.inst-drum .kw-card{display:none}
 .mau-steps{display:flex;gap:4px;margin-top:8px}.mau-steps i{flex:1;height:6px;border-radius:3px;background:rgba(127,127,127,.25)}.mau-steps i.on{background:#FF9F0A}.mau-steps i.done{background:#30D158}
 .mau-res{margin-top:10px;display:flex;flex-direction:column;gap:5px}.mau-res div{display:flex;justify-content:space-between;gap:8px;padding:7px 10px;border-radius:10px;background:rgba(127,127,127,.1);font-size:13px}.mau-res div span:first-child{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .mau-big{text-align:center;margin-top:10px}.mau-big b{font-size:34px}.mau-big small{display:block;opacity:.8;font-size:13px}
+.rbp-row{display:flex;gap:6px;flex-wrap:wrap;margin-top:8px;align-items:center}.rbp-row button{width:auto;padding:6px 10px;font-size:12.5px}.rbp-row button.on{background:rgba(255,214,10,.24)!important;box-shadow:inset 0 0 0 1.5px #FFD60A}.rbp-row select{width:auto;padding:6px 8px;font-size:13px}
+.rbp-ch{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin-top:10px}.rbp-ch div{padding:10px 4px;border-radius:12px;background:rgba(127,127,127,.12);text-align:center;font-weight:800;font-size:18px}.rbp-ch div small{display:block;font-weight:500;font-size:11px;opacity:.65}.rbp-ch div.on{background:rgba(255,214,10,.22);box-shadow:inset 0 0 0 2px #FFD60A}
+.rbp-gr{display:grid;gap:4px;margin-top:8px}.rbp-gr span{padding:8px 0;border-radius:8px;background:rgba(127,127,127,.1);text-align:center;font-size:14px;font-weight:700;font-variant-numeric:tabular-nums}.rbp-gr span.acc{background:rgba(127,127,127,.2)}.rbp-gr span.on{background:#FFD60A;color:#1c1c1e}.rbp-gr span.rest{opacity:.35}
+.rbp-bpm{display:flex;align-items:center;gap:8px;margin-top:8px;font-size:13px}.rbp-bpm button{width:auto;padding:5px 12px}.rbp-bpm>span{white-space:nowrap}.rbp-bpm>span:last-child{white-space:normal;font-size:12px}.rbp-bpm b{min-width:34px;text-align:center;font-variant-numeric:tabular-nums}
 .im-bar{display:flex;height:12px;border-radius:6px;overflow:hidden;background:rgba(120,120,128,.15);margin-top:10px}.im-bar i{display:block;height:100%}.im-bar .ct{background:#34C759}.im-bar .sc{background:#0A84FF}.im-bar .out{background:#FF9500}
 .iv-ans button.ok{background:rgba(52,199,89,.22)!important}.iv-ans button.no{background:rgba(255,59,48,.2)!important}
 .rhy-play{margin:4px 0 10px;padding:14px;border:1px solid var(--line);border-radius:16px;background:var(--bg)}
@@ -2110,6 +2114,11 @@ body.inst-drum .kw-card{display:none}
     <div class="row" style="gap:8px;flex-wrap:wrap;margin:8px 0"><select id="mctLvl" aria-label="수준" style="width:auto"><option value="easy">쉬움 · 4음</option><option value="mid" selected>보통 · 5음</option><option value="hard">어려움 · 6음</option></select><button class="primary" id="mctGo">시작</button></div>
     <div id="mctBox"></div>
     <div class="tiles" id="mctStats" style="margin-top:10px"></div>
+  </div>
+  <div class="card rbp-card" style="margin-top:12px" id="rbpCard">
+    <div class="card-head"><h2>🎹 코드 반주 패턴</h2><span class="hint" id="rbpSum"></span></div>
+    <p class="hint" data-help="자주 쓰는 코드 진행을 여러 반주 모양(피아노: 화음 누르기·펼침·알베르티·왈츠·발라드 / 기타: 다운 4비트·8비트·칼립소·왈츠·아르페지오)으로 들려주고, 지금 칠 코드와 박을 크게 보여 줘요. 같이 따라 치거나, 선율 악기라면 그 위에 음계·즉흥으로 얹어 연습해요. 조와 빠르기를 바꿀 수 있어요. 들은 시간은 연습 시간에 더해져요.">자주 쓰는 진행을 반주 모양별로 들려주고 지금 코드와 박을 보여 줘요.</p>
+    <div id="rbpBody"></div>
   </div>
   <div class="card cpo-card" style="margin-top:12px" id="cpoCard">
     <div class="card-head"><h2>코드 옮기기·카포</h2><span class="hint" id="cpoSum"></span></div>
@@ -6444,7 +6453,7 @@ $('#toneBtn').onclick=()=>{if(TONE.on)return toneEnd(false);toneStart()};
 $('#instSel')&&$('#instSel').addEventListener('change',()=>setTimeout(()=>{if(TONE.on)toneEnd(false);toneShow()},0));toneShow();window.__tone=TONE;
 /* ---------- 조율 탭 갈래 고르기: 카드가 많아 조율·소리 / 귀 훈련 / 악보·이론 / 연주 기술로 걸러 보기(settings.tunerGrp). 숨은 카드로 이동하면 자동으로 '전체' ---------- */
 const TG_N={all:'전체',tune:'조율·소리',ear:'귀 훈련',read:'악보·이론',tech:'연주 기술'};
-const TG_MAP={abxCard:'tech',wupCard:'tech',mtqCard:'read',abmCard:'ear',kbfCard:'read',brtCard:'tech',frmCard:'ear',cpoCard:'read',rbcCard:'tune',ibcCard:'tune',ifdCard:'tune',skcCard:'read',hzcCard:'tune',chfCard:'read',ivcCard:'read',ccgCard:'tech',swgCard:'ear',mntCard:'tech',insCard:'tune',tsrCard:'read',tqoCard:'read',bpqCard:'tech',rmaCard:'tune',civCard:'ear',enhCard:'read',krlCard:'read',osqCard:'tune',dsqCard:'ear',ncqCard:'ear',blnCard:'read',nmxCard:'read',mctCard:'ear',rgtCard:'tune',xprCard:'tech',orcCard:'read',scsCard:'read',ivsCard:'ear',dbmCard:'tune',nttCard:'ear',symCard:'read',svrCard:'tech',fptCard:'tech',axrCard:'read',vpqCard:'tune',mkmCard:'ear',sngCard:'ear',slwCard:'ear',trpCard:'read',glsCard:'read',toneCard:'tune',etCard:'tune',careCard:'tune',humCard:'tune',szCard:'tune',oscCard:'tune',rngCard:'tune',jiCard:'tune',hbCard:'tune',dsCard:'tune',sclCard:'tune',ladCard:'tech',ewCard:'ear',tsbCard:'tech',earCard:'ear',pmCard:'ear',imCard:'ear',ecCard:'ear',rmCard:'ear',rdCard:'ear',mdCard:'ear',cpCard:'ear',nrCard:'read',nwCard:'read',cspCard:'read',rnqCard:'read',tmCard:'read',czCard:'read',nvCard:'read',rnvCard:'read',svCard:'read',fgCard:'read',tapeCard:'read',fbCard:'read',dynCard:'tech',atkCard:'tech',xcCard:'tech',lgCard:'tech',trlCard:'tech',vibCard:'tech',bowCard:'tech',shCard:'tech',hmCard:'tech'};
+const TG_MAP={rbpCard:'read',abxCard:'tech',wupCard:'tech',mtqCard:'read',abmCard:'ear',kbfCard:'read',brtCard:'tech',frmCard:'ear',cpoCard:'read',rbcCard:'tune',ibcCard:'tune',ifdCard:'tune',skcCard:'read',hzcCard:'tune',chfCard:'read',ivcCard:'read',ccgCard:'tech',swgCard:'ear',mntCard:'tech',insCard:'tune',tsrCard:'read',tqoCard:'read',bpqCard:'tech',rmaCard:'tune',civCard:'ear',enhCard:'read',krlCard:'read',osqCard:'tune',dsqCard:'ear',ncqCard:'ear',blnCard:'read',nmxCard:'read',mctCard:'ear',rgtCard:'tune',xprCard:'tech',orcCard:'read',scsCard:'read',ivsCard:'ear',dbmCard:'tune',nttCard:'ear',symCard:'read',svrCard:'tech',fptCard:'tech',axrCard:'read',vpqCard:'tune',mkmCard:'ear',sngCard:'ear',slwCard:'ear',trpCard:'read',glsCard:'read',toneCard:'tune',etCard:'tune',careCard:'tune',humCard:'tune',szCard:'tune',oscCard:'tune',rngCard:'tune',jiCard:'tune',hbCard:'tune',dsCard:'tune',sclCard:'tune',ladCard:'tech',ewCard:'ear',tsbCard:'tech',earCard:'ear',pmCard:'ear',imCard:'ear',ecCard:'ear',rmCard:'ear',rdCard:'ear',mdCard:'ear',cpCard:'ear',nrCard:'read',nwCard:'read',cspCard:'read',rnqCard:'read',tmCard:'read',czCard:'read',nvCard:'read',rnvCard:'read',svCard:'read',fgCard:'read',tapeCard:'read',fbCard:'read',dynCard:'tech',atkCard:'tech',xcCard:'tech',lgCard:'tech',trlCard:'tech',vibCard:'tech',bowCard:'tech',shCard:'tech',hmCard:'tech'};
 function tgCards(){const sec=$('#tab-tuner');if(!sec)return [];return [...sec.children].filter(c=>c.classList.contains('card')&&!c.classList.contains('tuner')&&c.id!=='skCard').map(c=>{let g=TG_MAP[c.id];if(!g){const h=c.querySelector('h2');g=h&&/롱톤/.test(h.textContent)?'tech':'tune'}c.dataset.tg=g;return c})}
 function tgSet(g){if(!TG_N[g])g='all';settings.tunerGrp=g;saveSettings();tgApply()}
 /* 연습 찾기: 카드 제목·작은 제목(h3)·설명 글에 검색어가 있으면 갈래와 상관없이 보여 줘요. Enter면 처음 맞는 곳으로 */
@@ -11283,6 +11292,44 @@ document.addEventListener('change',ev=>{const t=ev.target;if(!t||!t.closest||!t.
 document.addEventListener('change',ev=>{if(ev.target&&ev.target.id==='instSel'&&!MAU)setTimeout(mauShow,0)});
 window.__mau={st:mauSt,get:()=>MAU,show:mauShow,items:()=>mauItems(mauSt())};
 try{mauShow()}catch(e){console.warn('mau',e)}
+/* ---------- 🎹 코드 반주 패턴: 진행 RBP_P(도수)×조 RBP_K, 패턴 RBP_PAT(피아노 5·기타 5, 한 마디 8칸(왈츠 6칸) 기호 B 베이스·C 화음·1/3/5/8 구성음·D/U 스트럼·- 쉼), 40ms 앞보기 스케줄러로 rbpTone(삼각파 감쇠), 지금 코드·칸 강조, 멈출 때 들은 시간 addPractice. vp.rbp {k,p,pat,bpm,n} ---------- */
+var RBP_K=[['C',0],['G',7],['D',2],['A',9],['F',5],['Bb',10],['Eb',3]],RBP_SH=['C','C#','D','Eb','E','F','F#','G','Ab','A','Bb','B'];
+var RBP_P=[['pop','I–V–vi–IV',[0,4,5,3]],['fifties','I–vi–IV–V',[0,5,3,4]],['canon','캐논 진행',[0,4,5,2,3,0,3,4]],['jazz','ii–V–I',[1,4,0,0]],['minor','vi–IV–I–V',[5,3,0,4]],['folk','I–IV–V–I',[0,3,4,0]]];
+var RBP_PAT={block:['🎹','화음 누르기',8,'C---C---','piano'],broken:['🎹','펼침(1-5-8)',8,'B58358-5','piano'],alberti:['🎹','알베르티',8,'B535B535','piano'],pwaltz:['🎹','왈츠',6,'B-C-C-','piano'],ballad:['🎹','발라드 8분',8,'B5835853','piano'],down4:['🎸','다운 4비트',8,'D-D-D-D-','fret'],beat8:['🎸','8비트',8,'DUDUDUDU','fret'],calypso:['🎸','칼립소',8,'D-DU-UDU','fret'],gwaltz:['🎸','왈츠',6,'B-D-D-','fret'],arp:['🎸','아르페지오',8,'B5835358','fret']};
+var RBP_ST=[0,2,4,5,7,9,11],RBP_Q=['','m','m','','','m','dim'],RBP=null;
+function rbpSt(){const v=LS.get('rbp',null)||{};if(!RBP_K.some(x=>x[0]===v.k))v.k='C';if(!RBP_P.some(x=>x[0]===v.p))v.p='pop';if(!RBP_PAT[v.pat])v.pat=careKind()==='fret'?'beat8':'alberti';v.bpm=Math.max(50,Math.min(160,+v.bpm||80));v.n=+v.n||0;return v}
+function rbpChord(v,deg){const tk=RBP_K.find(x=>x[0]===v.k)[1],root=(tk+RBP_ST[deg])%12,q=RBP_Q[deg],third=q===''?4:3,fifth=q==='dim'?6:7,flat=['F','Bb','Eb'].includes(v.k);
+  const nm=(flat?['C','Db','D','Eb','E','F','Gb','G','Ab','A','Bb','B']:['C','C#','D','D#','E','F','F#','G','G#','A','A#','B'])[root];
+  return{nm:nm+q,root,third,fifth,rom:['I','ii','iii','IV','V','vi','vii°'][deg]}}
+function rbpTone(f,t,dur,v){try{const a=ensureAudio(),o=a.createOscillator(),g=a.createGain();o.type='triangle';o.frequency.value=f;g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(.18*v,t+.008);g.gain.exponentialRampToValueAtTime(.0008,t+dur);o.connect(g);g.connect(a.destination);o.start(t);o.stop(t+dur+.02)}catch(e){}}
+function rbpHit(ch,sym,t,sp){const base=48+ch.root,bass=base-12+(ch.root>7?-0:0),tone=x=>midiToFreq(x),T={B:[bass],'1':[base],'3':[base+ch.third],'5':[base+ch.fifth],'8':[base+12]};
+  if(sym==='C'||sym==='D'||sym==='U'){const ns=[base,base+ch.third,base+ch.fifth,base+12],up=sym==='U';ns.forEach((m,i)=>rbpTone(tone(m),t+(sym==='C'?0:(up?(3-i):i)*.012),sp*(sym==='C'?3.6:1.6),up?.35:.55));if(sym!=='U')rbpTone(tone(bass),t,sp*3.6,.5);return}
+  (T[sym]||[]).forEach(m=>rbpTone(tone(m),t,sp*(sym==='B'?3:2),sym==='B'?.6:.45))}
+function rbpShow(){const box=$('#rbpBody');if(!box)return;const v=rbpSt(),P=RBP_P.find(x=>x[0]===v.p),pat=RBP_PAT[v.pat],chs=P[2].map(d=>rbpChord(v,d)),bar=RBP?RBP.bar%chs.length:-1,step=RBP?RBP.step:-1,ck=careKind();
+  const sum=$('#rbpSum');if(sum)sum.textContent=v.n?`${v.n}번`:'';
+  const pats=Object.entries(RBP_PAT).sort((a,b)=>((a[1][4]===(ck==='fret'?'fret':'piano'))?0:1)-((b[1][4]===(ck==='fret'?'fret':'piano'))?0:1));
+  const sym=x=>x==='D'?'↓':x==='U'?'↑':x==='B'?'B':x==='C'?'●':x==='-'||x===' '?'·':x;
+  box.innerHTML=`<div class="rbp-row"><select data-rbpk aria-label="조">${RBP_K.map(x=>`<option value="${x[0]}" ${v.k===x[0]?'selected':''}>${x[0]} 장조</option>`).join('')}</select>${RBP_P.map(x=>`<button class="${v.p===x[0]?'on':''}" data-rbpp="${x[0]}">${esc(x[1])}</button>`).join('')}</div>
+    <div class="rbp-row">${pats.map(([k,x])=>`<button class="${v.pat===k?'on':''}" data-rbpt="${k}">${x[0]} ${esc(x[1])}</button>`).join('')}</div>
+    <div class="rbp-ch" style="grid-template-columns:repeat(${Math.min(4,chs.length)},1fr)">${chs.map((c,i)=>`<div class="${i===bar?'on':''}">${esc(c.nm)}<small>${c.rom}</small></div>`).join('')}</div>
+    <div class="rbp-gr" style="grid-template-columns:repeat(${pat[2]},1fr)">${pat[3].split('').map((x,i)=>`<span class="${i===step?'on':''} ${x==='-'||x===' '?'rest':''} ${i%(pat[2]===6?2:2)===0?'acc':''}">${sym(x)}</span>`).join('')}</div>
+    <div class="rbp-bpm"><span>빠르기</span><button data-rbpb="-5">−</button><b>${v.bpm}</b><button data-rbpb="5">+</button><span style="opacity:.7">${pat[2]===6?'3/4박자':'4/4박자'} · B 베이스 ● 화음 ↓↑ 스트럼</span></div>
+    <button class="${RBP?'':'primary'}" data-rbp="${RBP?'stop':'go'}" style="width:100%;margin-top:10px">${RBP?'■ 멈춤':'▶ 반주 틀기'}</button>`}
+function rbpSched(){const R=RBP;if(!R)return;const a=ensureAudio(),v=rbpSt(),P=RBP_P.find(x=>x[0]===v.p),pat=RBP_PAT[v.pat],sp=60/v.bpm/2;
+  while(R.next<a.currentTime+.12){const ch=rbpChord(v,P[2][R.qb%P[2].length]),sym=pat[3][R.qs]||'-';if(sym!=='-'&&sym!==' ')rbpHit(ch,sym,R.next,sp);const qb=R.qb,qs=R.qs,at=R.next;setTimeout(()=>{if(RBP===R){R.bar=qb;R.step=qs;rbpPaint()}},Math.max(0,(at-a.currentTime)*1000));
+    R.qs++;if(R.qs>=pat[2]){R.qs=0;R.qb++}R.next+=sp}}
+function rbpPaint(){const R=RBP;if(!R)return;const c=$$('#rbpCard .rbp-ch div'),g=$$('#rbpCard .rbp-gr span'),n=c.length;c.forEach((d,i)=>d.classList.toggle('on',i===R.bar%n));g.forEach((d,i)=>d.classList.toggle('on',i===R.step))}
+function rbpStop(){if(!RBP)return;clearInterval(RBP.iv);const sec=(performance.now()-RBP.t0)/1000;RBP=null;if(sec>=20){try{addPractice(Math.round(sec))}catch(e){}const v=rbpSt();v.n++;LS.set('rbp',v)}rbpShow()}
+document.addEventListener('click',ev=>{const t=ev.target.closest&&ev.target.closest('#rbpCard [data-rbpp],#rbpCard [data-rbpt],#rbpCard [data-rbpb],#rbpCard [data-rbp]');if(!t)return;const v=rbpSt();
+  if(t.dataset.rbpp){v.p=t.dataset.rbpp;LS.set('rbp',v);if(RBP){RBP.qb=0;RBP.qs=0}return rbpShow()}
+  if(t.dataset.rbpt){v.pat=t.dataset.rbpt;LS.set('rbp',v);if(RBP){RBP.qs=0;RBP.qb++}return rbpShow()}
+  if(t.dataset.rbpb){v.bpm=Math.max(50,Math.min(160,v.bpm+ +t.dataset.rbpb));LS.set('rbp',v);return rbpShow()}
+  if(t.dataset.rbp==='go'){const a=ensureAudio();RBP={next:a.currentTime+.1,qb:0,qs:0,bar:-1,step:-1,t0:performance.now()};RBP.iv=setInterval(rbpSched,40);rbpSched();return rbpShow()}
+  if(t.dataset.rbp==='stop')return rbpStop()});
+document.addEventListener('change',ev=>{const t=ev.target;if(t&&t.dataset&&t.dataset.rbpk!=null&&t.closest('#rbpCard')){const v=rbpSt();v.k=t.value;LS.set('rbp',v);rbpShow()}else if(t&&t.id==='instSel'&&!RBP)setTimeout(rbpShow,0)});
+document.addEventListener('visibilitychange',()=>{if(document.hidden&&RBP)rbpStop()});
+window.__rbp={st:rbpSt,chord:rbpChord,get:()=>RBP,show:rbpShow,stop:rbpStop};
+try{rbpShow()}catch(e){console.warn('rbp',e)}
 function ecLoop(){if(!EC.on)return;EC.raf=requestAnimationFrame(ecLoop);if(EC.ph!=='play')return;const now=performance.now(),dt=Math.min(.1,(now-EC.last)/1000);EC.last=now;
   const n=EC.mel[EC.i],r=readPitch(),nd=$('#ecNeedle');
   if(!(r.f>0&&r.cl>=.85)){nd.style.background='var(--miss,#8e8e93)';EC.hold=Math.max(0,EC.hold-dt*.5);EC.wh=Math.max(0,EC.wh-dt);return}
