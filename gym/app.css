@@ -1696,3 +1696,12 @@ button.pg-tag.due{display:block;margin-top:4px;border:0;cursor:pointer;backgroun
 .spc-bar{height:8px;border-radius:5px;background:rgba(127,127,127,.18);overflow:hidden;margin:6px 0}.spc-bar em{display:block;height:100%;background:#34C759;border-radius:5px}
 .spc-no{display:flex;flex-direction:column;gap:6px;margin-top:10px}
 .spc-it{padding:8px 10px;border-radius:12px;background:rgba(255,149,0,.12)}.spc-it .link{font-weight:600;padding:0;font-size:14px;background:none!important;border:0;color:inherit;text-decoration:underline;text-underline-offset:3px;cursor:pointer}.spc-it .tag{margin-left:6px;font-size:11px}.spc-it small{display:block;font-size:12px;opacity:.8;margin-top:2px}
+
+/* 다음에 살 덤벨 */
+.nxw-buy{display:flex;flex-direction:column;gap:6px;margin-top:10px}.nxw-buy>b{font-size:13px;opacity:.8}
+.nxw-b{display:flex;align-items:center;gap:8px;padding:8px 10px;border-radius:14px;background:rgba(127,127,127,.1)}.nxw-b .grow b{display:block;font-size:14px}.nxw-b .grow small{display:block;font-size:12px;opacity:.75}
+.nxw-kg{font-size:22px;font-weight:800;min-width:56px;font-variant-numeric:tabular-nums}.nxw-kg small{font-size:12px;font-weight:600;margin-left:1px}
+.nxw-d{margin-top:10px}.nxw-list{display:flex;flex-direction:column;gap:4px;margin-top:6px}
+.nxw-r{display:grid;grid-template-columns:1fr auto;gap:2px 8px;padding:7px 10px;border-radius:12px;background:rgba(127,127,127,.08);font-size:13px}
+.nxw-r .link{background:none!important;border:0;padding:0;color:inherit;font-weight:600;text-align:left;text-decoration:underline;text-underline-offset:3px;cursor:pointer;font-size:14px}
+.nxw-r small{font-size:12px;opacity:.7}.nxw-r em{font-style:normal;font-size:12px;text-align:right;color:#34C759}.nxw-r.gap em{color:#FF9F0A}.nxw-r.out em,.nxw-r.low em{color:#FF6B5E}
