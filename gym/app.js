@@ -3281,6 +3281,40 @@ document.addEventListener('click', ev => { const b=ev.target.closest('[data-gmt]
   if(a==='del'){ if(b.dataset.sure!=='1'){ b.dataset.sure='1'; b.textContent='지울까요?'; return; } G.items=G.items.filter(x => x.id!==it.id); return save(); } });
 document.addEventListener('change', ev => { const s=ev.target.closest&&ev.target.closest('[data-gmtev]'); if(!s) return; const G=gmtSt(), it=G.items.find(x => x.id===s.dataset.gmtev); if(!it) return; it.ev=+s.value||30; LS.set('gmt',G); setTimeout(gmtRedraw); });
 window.__gmt={st:gmtSt, left:gmtLeft, stat:gmtStat, due:gmtDue, html:gmtCardHtml};
+/* ---------- 운동할 곳 고르기: 헬스장·PT·필라테스 등 체험·상담 후보 6곳 {id,n,k,price 월,dist 분,sc{k:1~5},memo}, GCP_K 7기준 가중 → 100점, 한 달·1년 비용, 1회 값(주 n번 기준 settings.days 수), 최고 .best·정한 곳 .pick, GCP_Q 상담 때 확인할 것 체크, 정하면 회원권 본전 카드 안내. gym.gcp {list,q,pick} ---------- */
+const GCP_K=[['clean','청결·환기',1.2],['eq','내게 필요한 기구',1.3],['crowd','내 시간대 한산함',1.2],['staff','직원·트레이너 친절',1],['shower','샤워·락커',.8],['hours','여는 시간',1],['vibe','분위기·편안함',1]];
+const GCP_TY=[['gym','헬스장'],['pt','PT'],['pil','필라테스·요가'],['box','복싱·크로스핏'],['swim','수영장'],['etc','기타']];
+const GCP_Q=['환불·일시정지(홀딩) 규정이 어떻게 되나요?','내가 가는 시간대에 사람이 얼마나 있나요? (그 시간에 직접 가 보기)','가입비·운동복·락커 값이 따로 있나요?','PT는 몇 회·몇 분이고, 남은 회차는 언제까지 써야 하나요?','양도·환불할 때 수수료가 있나요?','계약서와 영수증을 꼭 받아 두기','첫 달은 짧게(1~3개월) 끊어 보기'];
+let GCP_EDIT=null;
+function gcpSt(){ const v=LS.get('gcp',{}); return Object.assign({list:[], q:{}, pick:''}, v&&typeof v==='object'?v:{}); }
+function gcpScore(t){ const K=GCP_K.filter(k => t.sc&&t.sc[k[0]]); if(!K.length) return null; const w=K.reduce((a,k) => a+k[2],0); return Math.round(K.reduce((a,k) => a+t.sc[k[0]]*k[2],0)/w*20); }
+function gcpWon(n){ return n>=10000 ? (Math.round(n/1000)/10)+'만 원' : Math.round(n).toLocaleString()+'원'; }
+function gcpCardHtml(){ const v=gcpSt(), L=v.list||[], S=L.map(t => ({t, sc:gcpScore(t)})), best=S.filter(x => x.sc!=null).sort((a,b) => b.sc-a.sc)[0], wk=Math.max(1,(settings.days||[]).length||3), qn=GCP_Q.filter((_,i) => v.q[i]).length;
+  const form=t => `<div class="gcp-f"><input id="gcpN" maxlength="16" placeholder="이름 (예: 역 앞 헬스장)" value="${esc(t.n||'')}"><select id="gcpK" data-native style="width:auto">${GCP_TY.map(([k,n]) => `<option value="${k}"${t.k===k?' selected':''}>${n}</option>`).join('')}</select>
+    <label>한 달 <input id="gcpP" type="number" min="0" step="1000" value="${t.price||''}" placeholder="원"></label><label>가는 데 <input id="gcpD" type="number" min="0" max="120" value="${t.dist||''}" placeholder="분">분</label><input id="gcpM" maxlength="60" placeholder="한 줄 메모 (선택)" value="${esc(t.memo||'')}">
+    <div class="row" style="gap:6px"><button class="btn sm primary" data-gcp="save">저장</button><button class="btn sm ghost" data-gcp="cancel">취소</button></div></div>`;
+  const rows=S.map(({t,sc}) => `<div class="gcp-it${best&&best.t.id===t.id&&S.length>1?' best':''}${v.pick===t.id?' pick':''}"><div class="gcp-h"><div class="grow"><b>${esc(t.n)}</b><small>${(GCP_TY.find(x => x[0]===t.k)||GCP_TY[0])[1]}${t.price?` · 한 달 ${gcpWon(t.price)} · 1년 ${gcpWon(t.price*12)} · 1번 약 ${gcpWon(t.price/(wk*4.3))}`:''}${t.dist?` · ${t.dist}분`:''}</small></div><div class="gcp-sc">${sc==null?'—':sc}<small>${sc==null?'별점 매기기':'점'}</small></div></div>
+    <div class="gcp-rs">${GCP_K.map(([k,n]) => `<div class="gcp-r"><span>${n}</span><span class="gcp-st">${[1,2,3,4,5].map(i => `<button class="${(t.sc||{})[k]>=i?'on':''}" data-gcpr="${t.id}:${k}:${i}" aria-label="${n} ${i}점">★</button>`).join('')}</span></div>`).join('')}</div>
+    ${t.dist>=20?'<p class="small" style="margin:4px 0 0;color:var(--warn)">가는 데 20분이 넘으면 꾸준히 다니기 어려울 수 있어요.</p>':''}${t.memo?`<p class="small muted" style="margin:4px 0 0">${esc(t.memo)}</p>`:''}
+    <div class="row" style="gap:6px;flex-wrap:wrap;margin-top:6px"><button class="btn sm ${v.pick===t.id?'primary':'ghost'}" data-gcp="pick" data-id="${t.id}">${v.pick===t.id?'✓ 여기로 정했어요':'여기로 정하기'}</button><button class="btn sm ghost" data-gcp="edit" data-id="${t.id}">고치기</button><button class="btn sm ghost" data-gcp="del" data-id="${t.id}">지우기</button></div></div>`).join('');
+  return `<div class="card gcp-card"><div class="spread"><h2>🏢 운동할 곳 고르기 ${tip('헬스장·PT·필라테스 등을 체험하거나 상담한 뒤 일곱 가지를 별 1~5개로 매겨 나란히 견줘요. 기구·청결·붐빔을 조금 더 무겁게 쳐요. 1번 값은 내 운동 요일 수로 한 달 약 '+wk*4+'번 간다고 어림했어요. 가는 데 오래 걸리면 꾸준히 다니기 어려우니 거리도 함께 봐요. 등록하면 아래 회원권 본전 카드에 넣어 얼마나 다녔는지 챙겨요.')}</h2>${GCP_EDIT||L.length>=6?'':'<button class="btn sm ghost" data-gcp="new">＋ 후보</button>'}</div>
+    ${GCP_EDIT?form(GCP_EDIT==='new'?{}:(L.find(t => t.id===GCP_EDIT)||{})):''}
+    ${L.length?`<div class="gcp-list">${rows}</div>`:GCP_EDIT?'':'<p class="small muted" style="margin:6px 0 0">체험하거나 상담한 곳을 적어 견줘 봐요. 등록 전에 확인할 것도 챙겨 드려요.</p>'}
+    ${v.pick?'<p class="small" style="margin:8px 0 0">✅ 등록했다면 아래 <b>회원권 본전</b>에 넣어 얼마나 다녔는지 챙겨 보세요.</p>':''}
+    <details class="gcp-qd"${L.length?'':' open'}><summary>등록 전에 확인할 것 (${qn}/${GCP_Q.length})</summary>${GCP_Q.map((q,i) => `<button class="gcp-q${v.q[i]?' on':''}" data-gcpq="${i}"><span>${v.q[i]?'✓':''}</span>${q}</button>`).join('')}</details></div>`; }
+function gcpRedraw(openQ){ const el=document.querySelector('.gcp-card'); if(!el) return; const w=document.createElement('div'); w.innerHTML=gcpCardHtml(); const n=w.firstElementChild; if(openQ){ const d=n.querySelector('.gcp-qd'); if(d) d.open=true; } el.replaceWith(n); }
+document.addEventListener('click', ev => { const b=ev.target.closest('[data-gcp]'), r=ev.target.closest('[data-gcpr]'), q=ev.target.closest('[data-gcpq]'); if(!b&&!r&&!q) return; const v=gcpSt();
+  if(r){ const [id,k,n]=r.dataset.gcpr.split(':'), t=v.list.find(x => x.id===id); if(!t) return; t.sc=t.sc||{}; if(t.sc[k]===+n) delete t.sc[k]; else t.sc[k]=+n; LS.set('gcp', v); return gcpRedraw(); }
+  if(q){ const i=q.dataset.gcpq; if(v.q[i]) delete v.q[i]; else v.q[i]=1; LS.set('gcp', v); return gcpRedraw(true); }
+  const k=b.dataset.gcp, id=b.dataset.id;
+  if(k==='new'){ GCP_EDIT='new'; return gcpRedraw(); } if(k==='cancel'){ GCP_EDIT=null; return gcpRedraw(); } if(k==='edit'){ GCP_EDIT=id; return gcpRedraw(); }
+  if(k==='save'){ const n=(($('#gcpN')||{}).value||'').trim(); if(!n) return toast('이름을 적어 주세요');
+    const o={n:n.slice(0,16), k:$('#gcpK').value, price:Math.max(0,+$('#gcpP').value||0), dist:Math.max(0,Math.min(120,+$('#gcpD').value||0)), memo:(($('#gcpM')||{}).value||'').slice(0,60)};
+    if(GCP_EDIT==='new') v.list.push(Object.assign({id:uid(), sc:{}}, o)); else { const t=v.list.find(x => x.id===GCP_EDIT); if(t) Object.assign(t, o); }
+    v.list=v.list.slice(0,6); GCP_EDIT=null; LS.set('gcp', v); return gcpRedraw(); }
+  if(k==='pick'){ v.pick=v.pick===id?'':id; LS.set('gcp', v); if(v.pick) toast('좋은 곳에서 꾸준히 해 봐요 💪'); return gcpRedraw(); }
+  if(k==='del'){ if(b.dataset.sure!=='1'){ b.dataset.sure='1'; b.textContent='정말 지울까요?'; return; } v.list=v.list.filter(x => x.id!==id); if(v.pick===id) v.pick=''; LS.set('gcp', v); return gcpRedraw(); } });
+window.__gcp={st:gcpSt, score:gcpScore, html:gcpCardHtml};
 function passCardHtml(){ const L=LS.get('pass',[]), show=L.length || settings.tier===3 || Object.keys(settings.sportPlan||{}).length; if(!show) return '';
   const t=today(), act=L.filter(p => p.end>=t).sort((a,b) => a.end<b.end?-1:1), old=L.filter(p => p.end<t).sort((a,b) => a.end<b.end?1:-1).slice(0,3);
   const row=p => { const c=passCalc(p), K=PASS_K[p.k]||PASS_K.etc, nm=p.n||K[1], soon=c.active&&c.left<=14;
@@ -3395,7 +3429,7 @@ function renderPlan(){
     cells.push(`<button class="cd ${did.length?'did':''} ${ty?'pl':''} ${ds===t?'now':''}" data-day="${ds}" aria-label="${fmtDay(ds)}"><b>${d}</b>${did.length?ico('check'):ty?'<i></i>':''}${bz?'<em></em>':''}</button>`); }
   const next=[0,1,2,3,4,5,6].map(i => addDays(t,i));
   v.innerHTML = `<div class="hello"><h1>내 운동 일정</h1><p>운동할 요일과 시간을 정하면 오늘의 운동 순서가 맞춰지고, 캘린더 앱이나 누크 OS로 보낼 수 있어요.</p></div>
-  ${hcqCardHtml()}${gfwCardHtml()}${wciCardHtml()}${evCardHtml()}${rcCardHtml()}${hkpCardHtml()}${splitCardHtml()}${afdCardHtml()}${fcsCardHtml()}${ghkCardHtml()}${adhCardHtml()}${crowdCardHtml()}${passCardHtml()}${gmtCardHtml()}${pthCardHtml()}${mtpCardHtml()}${jarCardHtml()}${spdCardHtml()}${awyCardHtml()}${lmvCardHtml()}${cycCardHtml()}
+  ${hcqCardHtml()}${gfwCardHtml()}${wciCardHtml()}${evCardHtml()}${rcCardHtml()}${hkpCardHtml()}${splitCardHtml()}${afdCardHtml()}${fcsCardHtml()}${ghkCardHtml()}${adhCardHtml()}${crowdCardHtml()}${gcpCardHtml()}${passCardHtml()}${gmtCardHtml()}${pthCardHtml()}${mtpCardHtml()}${jarCardHtml()}${spdCardHtml()}${awyCardHtml()}${lmvCardHtml()}${cycCardHtml()}
   <div class="grid2"><div>
     <div class="card"><h2>운동하는 요일 ${tip('요일 수에 따라 나누는 법이 바뀌어요. 2~3일은 전신, 4일은 상체·하체, 5일은 밀기·당기기·하체·상체·유산소, 6일은 밀기·당기기·하체 두 번이에요.')}</h2>
       <div class="chips">${[1,2,3,4,5,6,0].map(d => `<button class="chip ${settings.days.includes(d)?'on':''}" data-wd="${d}">${WD[d]}</button>`).join('')}</div>
