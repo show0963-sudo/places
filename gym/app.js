@@ -3197,6 +3197,71 @@ function hkpOut(){ const st=hkpSt(), R=hkpCalc(st), mo=new Date().getMonth()+1, 
     <div class="hkp-ck">${chk.map(([a,b]) => `<div><b>☐ ${a}</b><small>${b}</small></div>`).join('')}</div>`; }
 function hkpHist(){ const st=hkpSt(), H=st.hist||[]; if(!H.length) return '';
   return `<div class="small muted rc-h">다녀온 산행 ${H.length}</div>${H.slice(0,6).map((x,i) => `<div class="hkp-h"><span>${x.d.slice(5).replace('-','.')} ${esc(x.n||'산행')}</span><small>${x.km}km · ↑${x.up}m · ${hkpDur(x.act)}${x.plan?` (계획 ${hkpDur(x.plan)}, ${x.act<=x.plan?'빨랐어요':'느렸어요'})`:''}</small><button class="btn sm ghost" data-hkpx="${i}" aria-label="지우기">✕</button></div>`).join('')}`; }
+/* ---------- 🎍 새해 운동 다짐: 한 해 목표 3개까지(운동한 날·시간·달리기 km·신기록·가장 긴 연속·새 동작·직접 세기), 기록으로 저절로 셈, 지금쯤 와 있어야 할 곳(속도선)과 남은 주마다 할 몫, 12월 31일에 열리는 나에게 쓰는 편지. 12월엔 다음 해 다짐을 정하고 올해 결과를 함께 봐요. gym.nyr {years:{Y:{goals[{k,t,nm,n,done}],letter,at}},rx} ---------- */
+const NYR_K={days:['📅','운동한 날','일',150],hours:['⏱️','운동 시간','시간',100],run:['🏃','달리기 거리','km',300],prs:['🏆','신기록','번',20],streak:['🔥','가장 긴 연속 운동','일',14],newmv:['🆕','새로 해 본 동작','가지',10],man:['✍️','직접 세기','번',50]};
+let NYR_ED=null;
+function nyrSt(){ const v=LS.get('nyr',null); const o=v&&typeof v==='object'?v:{}; o.years=o.years&&typeof o.years==='object'?o.years:{}; return o; }
+function nyrMainY(){ const t=today(); return +t.slice(0,4)+(t.slice(5,7)==='12'?1:0); }
+function nyrVal(y,g){ const ys=String(y), L=S.logs.filter(l => l.type!=='test' && (l.date||'').slice(0,4)===ys);
+  if(g.k==='days') return new Set(L.map(l => l.date)).size;
+  if(g.k==='hours') return Math.round(L.reduce((a,l) => a+(+l.dur||0),0)/6)/10;
+  if(g.k==='run') return Math.round(L.filter(l => l.type==='sport' && l.sport==='run').reduce((a,l) => a+(+(l.sp||{}).dist||0),0)*10)/10;
+  if(g.k==='prs'){ try{ return prEvents().filter(e => e.d.slice(0,4)===ys).length; }catch(e){ return 0; } }
+  if(g.k==='newmv'){ try{ return Object.values(exFirsts()).filter(d => d.slice(0,4)===ys).length; }catch(e){ return 0; } }
+  if(g.k==='streak'){ const ds=[...new Set(L.map(l => l.date))].sort(); let run=0, best=0, prev=null; ds.forEach(d => { run=prev&&addDays(prev,1)===d?run+1:1; best=Math.max(best,run); prev=d; }); return best; }
+  return +g.n||0; }
+function nyrFrac(y){ const s=parseYmd(`${y}-01-01`), e=parseYmd(`${y+1}-01-01`), t=parseYmd(today()); return Math.max(0, Math.min(1, (t-s)/(e-s))); }
+function nyrRow(y,g,i,past){ const K=NYR_K[g.k]||NYR_K.man, v=nyrVal(y,g), t=Math.max(1,+g.t||K[3]), pct=Math.min(100, v/t*100), f=nyrFrac(y), cum=g.k!=='streak', nm=g.k==='man'?(g.nm||'직접 세기'):K[1], u=g.k==='man'?(g.u||'번'):K[2];
+  let msg='';
+  if(v>=t) msg=`<b class="nyr-ok">해냈어요! 🎉</b>`;
+  else if(past) msg=`<span class="muted">${Math.round(pct)}%까지 왔어요</span>`;
+  else if(f<=0) msg=`<span class="muted">1월 1일부터 세요</span>`;
+  else if(cum){ const exp=t*f, d=v-exp, wk=Math.max(1, Math.ceil((1-f)*52.14)), need=(t-v)/wk; msg=`${d>=0?`<span class="nyr-up">속도보다 ${num1(d)}${u} 앞서요</span>`:`<span class="nyr-dn">속도보다 ${num1(-d)}${u} 뒤져요</span>`} · 남은 ${wk}주 동안 주마다 <b>${num1(need)}${u}</b>`; }
+  else msg=`<span class="muted">지금까지 가장 긴 연속 ${v}일</span>`;
+  return `<div class="nyr-g"><div class="spread"><b>${K[0]} ${esc(nm)}</b><span><b>${num1(v)}</b> / ${num1(t)}${esc(u)}</span></div>
+    <div class="nyr-bar"><i style="width:${pct.toFixed(1)}%"></i>${cum&&!past&&v<t&&f>0&&f<1?`<em style="left:${(f*100).toFixed(1)}%" title="지금쯤 와 있어야 할 곳"></em>`:''}</div>
+    <div class="small nyr-msg">${msg}${g.k==='man'&&!past?`<span class="grow"></span><button class="btn sm ghost" data-nyrm="${y}:${i}:-1" aria-label="하나 빼기">−</button><button class="btn sm" data-nyrm="${y}:${i}:1">+1</button>`:''}</div></div>`; }
+function nyrCheck(){ const st=nyrSt(); let ch=false; Object.entries(st.years).forEach(([y,Y]) => (Y.goals||[]).forEach(g => { if(g.done) return; if(nyrVal(+y,g)>=Math.max(1,+g.t||1) && today().slice(0,4)===y){ g.done=today(); ch=true; try{ wkgPoints(20); }catch(e){} toast(`🎍 다짐 하나를 이뤘어요! 누크 포인트 20`); } })); if(ch) LS.set('nyr',st); }
+function num1(n){ return Number.isInteger(+n)?num(n):(Math.round(n*10)/10).toLocaleString('ko-KR'); }
+function nyrEditHtml(){ const E=NYR_ED, ks=E.goals.map(g => g.k);
+  return `<p class="small muted" style="margin:6px 0 0">${E.y}년에 이루고 싶은 것을 세 가지까지 골라요. 기록에서 저절로 세요.</p>
+    <div class="nyr-ks">${Object.entries(NYR_K).map(([k,x]) => `<button class="chip sm ${ks.includes(k)?'on':''}" data-nyrk="${k}">${x[0]} ${x[1]}</button>`).join('')}</div>
+    ${E.goals.map((g,i) => { const K=NYR_K[g.k]; return `<div class="nyr-ed"><b>${K[0]}</b>${g.k==='man'?`<input type="text" data-nyrnm="${i}" value="${esc(g.nm||'')}" placeholder="예: 플랭크 1분 한 날" maxlength="24" style="flex:1;min-width:120px"><input type="number" data-nyrt="${i}" value="${+g.t||K[3]}" min="1" max="100000" style="width:80px"><input type="text" data-nyru="${i}" value="${esc(g.u||'번')}" maxlength="4" aria-label="단위" style="width:52px">`:`<span class="grow">${K[1]}</span><input type="number" data-nyrt="${i}" value="${+g.t||K[3]}" min="1" max="100000" style="width:90px"><span class="small">${K[2]}</span>`}</div>`; }).join('')}
+    <label class="small" style="display:block;margin-top:10px">✉️ ${E.y}년 12월 31일의 나에게 (그날 열려요)</label>
+    <textarea id="nyrLet" rows="3" maxlength="600" placeholder="한 해 동안 운동하며 바라는 모습을 적어요">${esc(E.letter||'')}</textarea>
+    <div class="row" style="gap:6px;margin-top:8px;justify-content:flex-end"><button class="btn sm ghost" data-nyr="cancel">그만두기</button><button class="btn sm primary" data-nyr="save">다짐 저장</button></div>`; }
+function nyrCardHtml(){ try{ nyrCheck(); }catch(e){} const st=nyrSt(), Y=nyrMainY(), cy=+today().slice(0,4), M=st.years[Y], C=Y!==cy?st.years[cy]:null, t=today();
+  const help='한 해 동안 이루고 싶은 운동 목표를 세 가지까지 정해요. 운동한 날·시간·달리기 거리·신기록·가장 긴 연속·처음 해 본 동작은 기록에서 저절로 세고, "직접 세기"는 +1을 눌러 세요. 막대의 세로선은 지금쯤 와 있어야 할 곳이에요. 다짐 하나를 이루면 누크 포인트 20점을 받아요. 12월이 되면 다음 해 다짐을 미리 정할 수 있고, 편지는 그해 12월 31일에 열려요. 작게 시작해서 꾸준히 하는 다짐이 오래가요.';
+  let body='';
+  if(NYR_ED&&NYR_ED.y===Y) body=nyrEditHtml();
+  else if(!M||!(M.goals||[]).length) body=`<p class="small muted" style="margin:6px 0 0">${Y>cy?`${Y}년까지 ${Math.round((parseYmd(`${Y}-01-01`)-parseYmd(t))/864e5)}일 남았어요. 새해 운동 다짐을 미리 정해 둬요.`:`올해 이루고 싶은 운동 목표를 정해요. 지금 시작해도 늦지 않아요.`}</p>
+    <div class="row" style="margin-top:8px"><button class="btn sm primary" data-nyr="edit">🎍 ${Y}년 다짐 정하기</button></div>`;
+  else { const open=t>=`${Y}-12-31`, dd=Math.round((parseYmd(`${Y}-01-01`)-parseYmd(t))/864e5);
+    body=`${Y>cy?`<p class="small muted" style="margin:6px 0 0">D-${dd} · 1월 1일부터 세기 시작해요.</p>`:''}${M.goals.map((g,i) => nyrRow(Y,g,i,false)).join('')}
+    ${M.letter?(open?`<details class="nyr-let" open><summary>✉️ 연초의 내가 보낸 편지</summary><p>${esc(M.letter).replace(/\n/g,'<br>')}</p></details>`:`<p class="small muted nyr-seal">✉️ 나에게 쓴 편지는 ${Y}년 12월 31일에 열려요 🔒</p>`):''}
+    <div class="row" style="gap:6px;margin-top:8px;justify-content:flex-end"><button class="btn sm ghost" data-nyr="del">${st.rx?'한 번 더 누르면 지워요':'다짐 지우기'}</button><button class="btn sm" data-nyr="edit">고치기</button></div>`; }
+  let prev='';
+  if(C&&(C.goals||[]).length){ const ok=C.goals.filter(g => nyrVal(cy,g)>=Math.max(1,+g.t||1)).length;
+    prev=`<details class="nyr-prev"${body.includes('data-nyr="edit">🎍')?'':' open'}><summary>${cy}년 다짐 · ${C.goals.length}개 중 ${ok}개 이뤘어요</summary>${C.goals.map((g,i) => nyrRow(cy,g,i,true)).join('')}
+      ${C.letter?(t>=`${cy}-12-31`?`<div class="nyr-let"><b class="small">✉️ 연초의 내가 보낸 편지</b><p>${esc(C.letter).replace(/\n/g,'<br>')}</p></div>`:`<p class="small muted nyr-seal">✉️ 편지는 12월 31일에 열려요 🔒</p>`):''}</details>`; }
+  return `<div class="card nyr-card"><div class="spread"><h2>🎍 ${Y}년 운동 다짐 ${tip(help)}</h2>${M&&(M.goals||[]).length&&!(NYR_ED&&NYR_ED.y===Y)?`<span class="small muted">${M.goals.filter(g => nyrVal(Y,g)>=Math.max(1,+g.t||1)).length}/${M.goals.length} 이룸</span>`:''}</div>${body}${prev}</div>`; }
+function nyrRedraw(){ const el=document.querySelector('.nyr-card'); if(!el) return; const w=document.createElement('div'); w.innerHTML=nyrCardHtml(); el.replaceWith(w.firstElementChild); }
+function nyrGrab(){ if(!NYR_ED) return; $$('.nyr-card [data-nyrt]').forEach(x => { const g=NYR_ED.goals[+x.dataset.nyrt]; if(g) g.t=Math.max(1, Math.min(100000, Math.round(+x.value||0)))||NYR_K[g.k][3]; });
+  $$('.nyr-card [data-nyrnm]').forEach(x => { const g=NYR_ED.goals[+x.dataset.nyrnm]; if(g) g.nm=x.value.trim().slice(0,24); });
+  $$('.nyr-card [data-nyru]').forEach(x => { const g=NYR_ED.goals[+x.dataset.nyru]; if(g) g.u=x.value.trim().slice(0,4)||'번'; });
+  const l=$('#nyrLet'); if(l) NYR_ED.letter=l.value.slice(0,600); }
+document.addEventListener('click', ev => { const k=ev.target.closest('.nyr-card [data-nyrk]'), a=ev.target.closest('.nyr-card [data-nyr]'), m=ev.target.closest('.nyr-card [data-nyrm]'); if(!k&&!a&&!m) return; const st=nyrSt(), Y=nyrMainY();
+  if(m){ const [y,i,d]=m.dataset.nyrm.split(':'), g=(st.years[y]?.goals||[])[+i]; if(!g) return; g.n=Math.max(0,(+g.n||0)+(+d)); LS.set('nyr',st); return nyrRedraw(); }
+  if(k){ nyrGrab(); const E=NYR_ED, kk=k.dataset.nyrk, j=E.goals.findIndex(g => g.k===kk); if(j>=0) E.goals.splice(j,1); else { if(E.goals.length>=3) return toast('다짐은 세 가지까지 골라요'); E.goals.push({k:kk, t:NYR_K[kk][3], n:0}); } return nyrRedraw(); }
+  const x=a.dataset.nyr;
+  if(x==='edit'){ const M=st.years[Y]; NYR_ED={y:Y, goals:JSON.parse(JSON.stringify(M?.goals||[])), letter:M?.letter||''}; if(st.rx){ st.rx=0; LS.set('nyr',st); } return nyrRedraw(); }
+  if(x==='cancel'){ NYR_ED=null; return nyrRedraw(); }
+  if(x==='save'){ nyrGrab(); const E=NYR_ED; if(!E.goals.length) return toast('다짐을 하나 이상 골라 주세요'); const old=st.years[E.y]?.goals||[];
+    E.goals.forEach(g => { const o=old.find(z => z.k===g.k); if(o){ g.n=+o.n||0; if(o.done&&(+o.t||0)===(+g.t||0)) g.done=o.done; } });
+    st.years[E.y]={goals:E.goals, letter:E.letter||'', at:st.years[E.y]?.at||today()}; const ks=Object.keys(st.years).sort(); ks.slice(0,-5).forEach(z => { st.years[z]=undefined; }); st.years=JSON.parse(JSON.stringify(st.years)); st.rx=0; LS.set('nyr',st); NYR_ED=null; toast(`🎍 ${E.y}년 다짐을 세웠어요`); return nyrRedraw(); }
+  if(x==='del'){ if(!st.rx){ st.rx=1; LS.set('nyr',st); return nyrRedraw(); } st.years[Y]=undefined; st.years=JSON.parse(JSON.stringify(st.years)); st.rx=0; LS.set('nyr',st); return nyrRedraw(); }
+});
+window.__nyr={st:nyrSt, val:nyrVal, html:nyrCardHtml, K:NYR_K, mainY:nyrMainY};
 /* ---------- ⛷️ 스키·보드 시즌 준비: 갈 날까지 남은 주(6주 전부터) 단계 SKI_P 기초/힘/순발력·균형, 단계별 동작(EXK 맨몸)으로 startGuided('⛷️ 시즌 준비 …'), 동작 없는 훈련(벽에 기대 앉기·한 발 서기·옆으로 점프)은 체크, 주 3번 목표(이름이 ⛷️로 시작하는 기록), 6주 점, 전날 챙길 것. gym.ski {d,k ski/board,chk{주:{i:1}}} ---------- */
 const SKI_P=[{n:'기초 체력',w:[6,5],mv:['squat','lunge','bridge','plank','sideplank','jack'],ex:['벽에 기대 앉기 45초 × 3','한 발 서기 30초 × 양쪽 2번'],why:'허벅지·엉덩이 지구력과 몸통 버티는 힘을 먼저 만들어요.'},
   {n:'다리 힘',w:[4,3],mv:['bulgarian','squat','sideplank','deadbug','climber','bridge'],ex:['벽에 기대 앉기 60초 × 3','옆으로 점프 20번 × 3'],why:'한 다리로 버티는 힘과 옆으로 미는 힘을 키워요. 턴할 때 바깥 다리가 버텨요.'},
@@ -3532,7 +3597,7 @@ function renderPlan(){
     cells.push(`<button class="cd ${did.length?'did':''} ${ty?'pl':''} ${ds===t?'now':''}" data-day="${ds}" aria-label="${fmtDay(ds)}"><b>${d}</b>${did.length?ico('check'):ty?'<i></i>':''}${bz?'<em></em>':''}</button>`); }
   const next=[0,1,2,3,4,5,6].map(i => addDays(t,i));
   v.innerHTML = `<div class="hello"><h1>내 운동 일정</h1><p>운동할 요일과 시간을 정하면 오늘의 운동 순서가 맞춰지고, 캘린더 앱이나 누크 OS로 보낼 수 있어요.</p></div>
-  ${hcqCardHtml()}${gfwCardHtml()}${wciCardHtml()}${evCardHtml()}${rcCardHtml()}${hkpCardHtml()}${skiCardHtml()}${splitCardHtml()}${afdCardHtml()}${fcsCardHtml()}${ghkCardHtml()}${adhCardHtml()}${crowdCardHtml()}${gcpCardHtml()}${passCardHtml()}${gmtCardHtml()}${pthCardHtml()}${mtpCardHtml()}${jarCardHtml()}${spdCardHtml()}${awyCardHtml()}${lmvCardHtml()}${cycCardHtml()}
+  ${hcqCardHtml()}${gfwCardHtml()}${wciCardHtml()}${evCardHtml()}${rcCardHtml()}${nyrCardHtml()}${hkpCardHtml()}${skiCardHtml()}${splitCardHtml()}${afdCardHtml()}${fcsCardHtml()}${ghkCardHtml()}${adhCardHtml()}${crowdCardHtml()}${gcpCardHtml()}${passCardHtml()}${gmtCardHtml()}${pthCardHtml()}${mtpCardHtml()}${jarCardHtml()}${spdCardHtml()}${awyCardHtml()}${lmvCardHtml()}${cycCardHtml()}
   <div class="grid2"><div>
     <div class="card"><h2>운동하는 요일 ${tip('요일 수에 따라 나누는 법이 바뀌어요. 2~3일은 전신, 4일은 상체·하체, 5일은 밀기·당기기·하체·상체·유산소, 6일은 밀기·당기기·하체 두 번이에요.')}</h2>
       <div class="chips">${[1,2,3,4,5,6,0].map(d => `<button class="chip ${settings.days.includes(d)?'on':''}" data-wd="${d}">${WD[d]}</button>`).join('')}</div>

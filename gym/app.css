@@ -1992,3 +1992,17 @@ button.pg-tag.due{display:block;margin-top:4px;border:0;cursor:pointer;backgroun
 .ski-mv{display:flex;flex-wrap:wrap;gap:5px;margin-top:8px}
 .ski-ex{display:flex;flex-direction:column;gap:4px;margin-top:8px;font-size:13px}.ski-ex label{display:flex;gap:6px;align-items:center}
 .ski-bag{margin-top:8px;font-size:13px}.ski-bag summary{font-weight:700;cursor:pointer}
+
+.nyr-ks{display:flex;flex-wrap:wrap;gap:5px;margin-top:8px}
+.nyr-ed{display:flex;gap:6px;align-items:center;margin-top:8px;flex-wrap:wrap}
+.nyr-card textarea{width:100%;margin-top:4px;box-sizing:border-box}
+.nyr-g{margin-top:10px}
+.nyr-bar{position:relative;height:9px;border-radius:6px;background:rgba(127,127,127,.18);margin-top:5px;overflow:visible}
+.nyr-bar i{display:block;height:100%;border-radius:6px;background:linear-gradient(90deg,#ff9f0a,#30d158)}
+.nyr-bar em{position:absolute;top:-3px;width:2px;height:15px;background:var(--text,#e8e8ed);opacity:.75;border-radius:1px}
+.nyr-msg{display:flex;align-items:center;gap:6px;margin-top:4px;flex-wrap:wrap}
+.nyr-up,.nyr-ok{color:#30d158}.nyr-dn{color:#ff9f0a}
+.nyr-let{margin-top:10px;padding:10px;border-radius:12px;background:rgba(255,214,10,.1);border:1px solid rgba(255,214,10,.3)}
+.nyr-let summary{font-weight:700;cursor:pointer}.nyr-let p{margin:6px 0 0;font-size:14px;line-height:1.5}
+.nyr-seal{margin:8px 0 0}
+.nyr-prev{margin-top:12px;border-top:1px solid rgba(127,127,127,.2);padding-top:8px}.nyr-prev summary{font-weight:700;cursor:pointer;font-size:14px}
