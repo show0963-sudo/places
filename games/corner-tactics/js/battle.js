@@ -895,6 +895,9 @@ export class Battle {
       const d = dirTo(t, best); const line = []; for(let k = 1; k <= 4; k++){ const c = this.tile(t.q + DIRS[d][0] * k, t.r + DIRS[d][1] * k); if(!c || BLOCK(c.t)) break; line.push({ q: c.q, r: c.r }); this.sakPetals.set(key(c.q, c.r), 2); this.sakHitAt(c.q, c.r, hits, rides); }
       if(line.length) lays.push({ q: t.q, r: t.r, line }); }
     this.emit({ t: 'sakuras', list: this.cherryList(), petals: this.sakPetalList(), lays, hits, rides, born: [], why }); this.checkEnd(); }
+  sakAim(){ const out = []; for(const t of this.tiles.values()){ if(!t.cherry) continue; let a = 0, f = 0; for(const v of this.units){ if(!v.alive || v.boss || dist(v, t) > 1) continue; if(v.side === 'ally') a++; else f++; }
+      if(!(a > 0 && a >= f)) continue; let best = null; for(const v of this.units) if(v.alive && v.side !== 'ally' && dist(v, t) <= 6 && (!best || dist(v, t) < dist(best, t))) best = v; if(!best) continue;
+      const d = dirTo(t, best); const line = []; for(let k = 1; k <= 4; k++){ const c = this.tile(t.q + DIRS[d][0] * k, t.r + DIRS[d][1] * k); if(!c || BLOCK(c.t)) break; line.push({ q: c.q, r: c.r }); } if(line.length) out.push({ q: t.q, r: t.r, line }); } return out; }
   sakRisk(p, u){ if(u.boss) return 0; let sc = 0; for(const t of this.tiles.values()) if(t.cherry && dist(t, p) <= 1) sc -= u.side === 'ally' ? 3 : 0; if(this.sakPetals && this.sakPetals.has(key(p.q, p.r))) sc += u.side === 'ally' ? -2 : 4; return Math.max(-6, sc); }
   // 얼음 낚시 호수: 얼음 구멍(⊚)은 지나갈 수 있는 낚시터. 라운드마다 구멍 곁 1칸에 아군이 있고 적보다 적지 않으면 입질 +1, 적이 더 많으면 미끼를 뺏겨 입질 0. 입질 2가 되면 월척! 물고기가 튀어 올라 5칸 안 체력이 가장 많은 적을 철썩 6×fishX(+4 합동 icefishing)+기절(보스는 둔화), 곁 아군 4 회복. 'now'(만선 낚시)는 입질과 상관없이 모든 구멍에서 바로 월척
   fishList(){ return [...this.tiles.values()].filter(t => t.fish).map(t => ({ q: t.q, r: t.r, bite: t.bite })); }
