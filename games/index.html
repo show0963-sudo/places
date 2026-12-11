@@ -1024,6 +1024,8 @@ h3{font-size:17px;margin:30px 4px 12px}
       {g:'string-echo', t:'콘 푸오코 멧돼지 기세 1번 꺾기', m:st('stringecho.v1', 'boarCalm'), n:1},
       {g:'ink-garden', t:'맴돌이 얼룩 둘레를 돌아 1번 버티기', m:st('inkgarden.v2', 'loopRun'), n:1},
       {g:'metronome', t:'이슬 음표 1번 완벽으로 맞히기', m:st('metrorun.v1', 'dewNotes'), n:1},
+      {g:'one-stroke', t:'꽈배기 길로 방 1곳 정리하기', m:st('onestroke.v1', 'twistRooms'), n:1},
+      {g:'workshop', t:'작업 지시서 1번 받기', m:st('workshop.v1', 'orders'), n:1},
       {g:'metronome', t:'안대 무대 켜고 곡 1번 완주하기', m:st('metrorun.v1', 'patchPasses'), n:1},
       {g:'metronome', t:'흉터 무대 켜고 곡 1번 완주하기', m:st('metrorun.v1', 'scarPasses'), n:1},
       {g:'string-echo', t:'오스티나토 딱정벌레의 음표 셋 다 넘기 1번', m:st('stringecho.v1', 'ostDodge'), n:1},
@@ -1632,6 +1634,8 @@ h3{font-size:17px;margin:30px 4px 12px}
       {g:'string-echo', t:'콘 푸오코 멧돼지 6마리 쓰러뜨리기', m:st('stringecho.v1', 'boars'), n:6},
       {g:'ink-garden', t:'맴돌이 얼룩 8마리 지우기', m:st('inkgarden.v2', 'loops'), n:8},
       {g:'metronome', t:'이슬 음표로 2,000점 모으기', m:st('metrorun.v1', 'dewPts'), n:2000},
+      {g:'one-stroke', t:'꽈배기 길로 방 3곳 정리하기', m:st('onestroke.v1', 'twistRooms'), n:3},
+      {g:'workshop', t:'작업 지시서 마감 안에 3번 끝내기', m:st('workshop.v1', 'orderDone'), n:3},
       {g:'string-echo', t:'오스티나토 딱정벌레 5마리 쓰러뜨리기', m:st('stringecho.v1', 'osts'), n:5},
       {g:'one-stroke', t:'끈기로 방 3개 끝내기', m:st('onestroke.v1', 'grits'), n:3},
       {g:'one-stroke', t:'먼지 다시 쌓인 방 6개 털기', m:st('onestroke.v1', 'dustRooms'), n:6},
@@ -1959,6 +1963,8 @@ h3{font-size:17px;margin:30px 4px 12px}
   (function(){
     const box = document.getElementById('news'); if(!box) return;
     const NEWS = [
+      {id:865, g:'workshop', ic:'📋', t:'새 이벤트: 작업 지시서', d:'받은 뒤 12턴 안에 적 3마리를 쓰러뜨리면 동전(10+층×3)과 그 구역 재료 2개를 받아요. 늦으면 아무것도 없어요. 시간 안에 끝내는 첫 이벤트예요. 업적 2개.'},
+      {id:864, g:'one-stroke', ic:'🥨', t:'새 기록: 꽈배기 길', d:'한쪽으로 두 번, 반대쪽으로 두 번 꺾기를 두 번 잇달아(왼왼오오왼왼오오) 걸으며 방을 정리하면 남는 기록이에요. 업적 2개.'},
       {id:863, g:'metronome', ic:'💧', t:'새 음표: 이슬 음표', d:'곡 앞쪽에 나올수록 큰 점수를 주는 음표예요. 첫머리에서 완벽이면 1,500점, 끝으로 갈수록 작아져요. 해돋이 음표의 반대예요. 업적 2개.'},
       {id:862, g:'ink-garden', ic:'🌀', t:'새 적: 맴돌이 얼룩', d:'"돌아 봐!" 하면 2.4초 동안 둘레에 점선 고리를 그려요. 그사이 얼룩 둘레를 한쪽으로 90도 넘게 돌면 버티고, 서 있거나 곧장 오가면 맞아요. 업적 2개.'},
       {id:861, g:'string-echo', ic:'🐗', t:'새 적: 콘 푸오코 멧돼지', d:'con fuoco 하고 씩씩대면 1.8초 뒤 들이받아요. 그동안 멧돼지를 한 대라도 맞히면 기세가 꺾여 버텨요. 움직임이 아니라 공격으로 막는 땅 적이에요. 업적 2개.'},
