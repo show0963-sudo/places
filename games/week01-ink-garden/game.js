@@ -71,6 +71,7 @@ const ICON = {
   inkwell:'<path d="M7 9h10l1 10a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2z" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linejoin="round"/><path d="M9 9V6h6v3M7 15h10" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/>',
   ribbon:'<path d="M12 12c-3-5-8-6-8-2s5 3 8 2c3 1 8 2 8-2s-5-3-8 2z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/><path d="M11 13l-3 7M13 13l3 7" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/>',
   boat:'<path d="M3 14h18l-3 5H6z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/><path d="M12 4v10M12 5l6 8h-6" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/>',
+  sachet:'<path d="M8 9h8l2 11H6z" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linejoin="round"/><path d="M9 9c0-2 1-3 3-3s3 1 3 3M12 3v3M10 13c1 1 3 1 4 0" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" opacity=".65"/>',
   lotus:'<path d="M12 20c-3-2-5-5-5-9 2 1 4 3 5 6 1-3 3-5 5-6 0 4-2 7-5 9z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/><path d="M12 17c-1.5-3-1.5-7 0-11 1.5 4 1.5 8 0 11zM4 20h16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" opacity=".65"/>',
   diary:'<path d="M6 3h11a1 1 0 0 1 1 1v16a1 1 0 0 1-1 1H6z" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linejoin="round"/><path d="M9 3v18M12 8h4M12 12h4M12 16h3" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" opacity=".65"/>',
   coat:'<path d="M5 18l9-9 3 3-9 9H5z" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linejoin="round"/><path d="M14 9l3-5 3 3-5 3M9 6h6M7 3h6" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" opacity=".6"/>',
@@ -172,6 +173,7 @@ const PASSIVES = {
   boat:{name:'종이배', desc:'달리는 동안 내가 가는 쪽 앞(좌우 45도 안) 얼룩에게 피해 +16%, 레벨마다 +6% · 멈추지 않고 밀고 나가는 손을 위한 보조'},
   inkwell:{name:'가득 찬 잉크병', desc:'필살기 게이지가 가득 찬 동안 모든 공격 피해 +20%, 레벨마다 +6% · 필살기를 아껴 두고 버티는 손을 위한 보조'},
   ribbon:{name:'리본 끈', desc:'바로 전과 다른 무기로 맞힌 얼룩에게 피해 +17%, 레벨마다 +6% · 무기를 번갈아 엮어 때리는 손을 위한 보조'},
+  sachet:{name:'꽃향 주머니', desc:'필살기 꽃폭풍을 쓴 뒤 6초 동안 꽃향이 남아 모든 공격 피해 +25%, 레벨마다 +8% · 필살기를 아끼지 않고 터뜨려 몰아치는 손을 위한 보조'},
   lotus:{name:'연꽃잎', desc:'맞지 않고 버틴 10초마다 연꽃잎 한 장(최대 5장), 장마다 모든 공격 피해 +4%, 레벨마다 장당 +1% · 맞으면 꽃잎이 모두 져요 · 안 맞고 오래 싸우는 손을 위한 보조'},
   diary:{name:'정원 일기장', desc:'이번 판을 버틴 1분마다 일기 한 장, 장마다 모든 공격 피해 +2%(최대 10장), 레벨마다 장당 +0.5% · 오래 버틸수록 세지는 보조'},
   coat:{name:'덧칠 붓', desc:'같은 얼룩을 때릴 때마다 덧칠이 한 겹씩 쌓여(최대 5겹) 겹마다 피해 +4%, 레벨마다 겹당 +1% · 한 얼룩을 끝까지 칠하는 손을 위한 보조'},
@@ -260,6 +262,8 @@ const ACH = [
   {id:'boatKill', name:'뱃길 내기', desc:'종이배로 앞쪽 얼룩을 누적 150마리 지워요', ink:80},
   {id:'tack500', name:'콕 찍기', desc:'압정으로 외톨이 얼룩을 누적 500번 때려요', ink:60},
   {id:'coat500', name:'다섯 번 덧칠', desc:'덧칠 붓으로 5겹 쌓인 얼룩을 누적 500번 때려요', ink:60},
+  {id:'sachet400', name:'꽃향 가득', desc:'꽃향 주머니가 켜진 채 누적 400번 때려요'},
+  {id:'sachetKill', name:'향기로운 정원', desc:'꽃향 주머니가 켜진 채 얼룩을 누적 150마리 지워요'},
   {id:'lotus500', name:'다섯 장 연꽃', desc:'연꽃잎 5장을 다 피운 채 누적 500번 때려요', ink:60},
   {id:'lotusKill', name:'연못의 정원사', desc:'연꽃잎 5장을 다 피운 채 얼룩을 누적 150마리 지워요', ink:80},
   {id:'diary500', name:'다섯 장째 일기', desc:'정원 일기장이 5장 넘게 쌓인 채 누적 500번 때려요', ink:60},
@@ -523,6 +527,8 @@ function inkwellOn(){ return !!(P && P.p && P.p.inkwell && P.ult >= ULT_NEED && 
 const RIBBON_K0 = .11; // 리본 끈: 그 얼룩을 바로 전에 때린 무기와 다른 무기로 맞히면 피해 +(11+6×레벨)%
 function ribbonSwap(e, src){ if(!src || src === 'seep') return false; const was = e.lastSrc; e.lastSrc = src; return !!was && was !== src; }
 function boatFront(e){ if(!(time - (P.movAt ?? -9) < BOAT_MOVE)) return false; let d = Math.atan2(e.y - P.y, e.x - P.x) - P.face; d = Math.atan2(Math.sin(d), Math.cos(d)); return Math.abs(d) <= BOAT_A; }
+const SACHET_T = 6, SACHET_K0 = .17; // 꽃향 주머니: 꽃폭풍 뒤 6초 동안 피해 +(17+8×레벨)%
+const sachetOn = () => P && P.p && P.p.sachet && P.sachetT > 0;
 const LOTUS_T = 10, LOTUS_MAX = 5, LOTUS_K0 = .03; // 연꽃잎: 안 맞고 버틴 10초마다 한 장(최대 5), 장마다 피해 +(3+1×레벨)%
 const lotusN = () => (P && P.p && P.p.lotus) ? Math.max(0, Math.min(LOTUS_MAX, Math.floor(((time || 0) - (P.lotusAt || 0)) / LOTUS_T))) : 0;
 const DIARY_MAX = 10, DIARY_K0 = .015; // 정원 일기장: 판 시간 1분마다 한 장(최대 10장), 장마다 피해 +(1.5+0.5×레벨)%
@@ -593,6 +599,7 @@ function doSkill(){
 function doUlt(){
   if(state !== 'play' || P.ult < ULT_NEED) return;
   P.ult = 0; P.inv = Math.max(P.inv, 1.2); P.ultLock = 1.5;
+  if(P.p.sachet){ P.sachetT = SACHET_T; save.stats.sachets = (save.stats.sachets || 0) + 1; }
   const S = skScale();
   for(const e of enemies){ if(e.dead) continue; const dx = e.x - P.x, dy = e.y - P.y, d = Math.hypot(dx, dy) || 1;
     if(e.boss) damage(e, e.maxHp * .05 / P.dmgMul, 0, 0, 'ult'); else if(d < 560) damage(e, (e.elite ? 120 : 45) * S, dx / d * 420, dy / d * 420, 'ult'); }
@@ -893,6 +900,7 @@ function damage(e, amt, kx, ky, src){
   if(P.p && P.p.boat && boatFront(e)){ amt *= 1 + BOAT_K0 + .06 * P.p.boat; e.boatAt = time; save.stats.boatHits = (save.stats.boatHits || 0) + 1; if(save.stats.boatHits >= 500) grantAch('boat500'); }
   if(inkwellOn()){ amt *= 1 + INKWELL_K0 + .06 * P.p.inkwell; e.inkwellAt = time; save.stats.inkwellHits = (save.stats.inkwellHits || 0) + 1; if(save.stats.inkwellHits >= 500) grantAch('inkwell500'); }
   if(ribbonSwap(e, src) && P.p && P.p.ribbon){ amt *= 1 + RIBBON_K0 + .06 * P.p.ribbon; e.ribbonAt = time; save.stats.ribbonHits = (save.stats.ribbonHits || 0) + 1; if(save.stats.ribbonHits >= 500) grantAch('ribbon500'); }
+  if(sachetOn()){ amt *= 1 + SACHET_K0 + .08 * P.p.sachet; e.sachetAt = time; save.stats.sachetHits = (save.stats.sachetHits || 0) + 1; if(save.stats.sachetHits >= 400) grantAch('sachet400'); }
   if(P.p && P.p.lotus){ const n = lotusN(); if(n > 0){ amt *= 1 + n * (LOTUS_K0 + .01 * P.p.lotus); e.lotusAt = time; if(n >= LOTUS_MAX){ save.stats.lotusHits = (save.stats.lotusHits || 0) + 1; if(save.stats.lotusHits >= 500) grantAch('lotus500'); } } }
   if(P.p && P.p.diary){ const n = diaryN(); if(n > 0){ amt *= 1 + n * (DIARY_K0 + .005 * P.p.diary); e.diaryAt = time; if(n >= 5){ save.stats.diaryHits = (save.stats.diaryHits || 0) + 1; if(save.stats.diaryHits >= 500) grantAch('diary500'); } } }
   if(P.p && P.p.coat && src !== 'seep'){ const n = e.coatN || 0; if(n > 0){ amt *= 1 + n * (COAT_K0 + .01 * P.p.coat); e.coatAt = time; if(n >= COAT_MAX){ save.stats.coatHits = (save.stats.coatHits || 0) + 1; if(save.stats.coatHits >= 500) grantAch('coat500'); } } e.coatN = Math.min(COAT_MAX, n + 1); }
@@ -977,6 +985,7 @@ function killEnemy(e){
   if(P.p && P.p.boat && e.boatAt > time - .3){ run.boatKills = (run.boatKills || 0) + 1; save.stats.boatKills = (save.stats.boatKills || 0) + 1; if(save.stats.boatKills >= 150) grantAch('boatKill'); }
   if(P.p && P.p.inkwell && e.inkwellAt > time - .3){ run.inkwellKills = (run.inkwellKills || 0) + 1; save.stats.inkwellKills = (save.stats.inkwellKills || 0) + 1; if(save.stats.inkwellKills >= 150) grantAch('inkwellKill'); }
   if(P.p && P.p.ribbon && e.ribbonAt > time - .3){ run.ribbonKills = (run.ribbonKills || 0) + 1; save.stats.ribbonKills = (save.stats.ribbonKills || 0) + 1; if(save.stats.ribbonKills >= 150) grantAch('ribbonKill'); }
+  if(P.p && P.p.sachet && e.sachetAt > time - .3 && sachetOn()){ run.sachetKills = (run.sachetKills || 0) + 1; save.stats.sachetKills = (save.stats.sachetKills || 0) + 1; if(save.stats.sachetKills >= 150) grantAch('sachetKill'); }
   if(P.p && P.p.lotus && e.lotusAt > time - .3 && lotusN() >= LOTUS_MAX){ run.lotusKills = (run.lotusKills || 0) + 1; save.stats.lotusKills = (save.stats.lotusKills || 0) + 1; if(save.stats.lotusKills >= 150) grantAch('lotusKill'); }
   if(P.p && P.p.diary && e.diaryAt > time - .3 && diaryN() >= DIARY_MAX){ run.diaryKills = (run.diaryKills || 0) + 1; save.stats.diaryKills = (save.stats.diaryKills || 0) + 1; if(save.stats.diaryKills >= 150) grantAch('diaryKill'); }
   if(P.p && P.p.coat && e.coatAt > time - .3 && e.coatN >= COAT_MAX){ run.coatKills = (run.coatKills || 0) + 1; save.stats.coatKills = (save.stats.coatKills || 0) + 1; if(save.stats.coatKills >= 150) grantAch('coatKill'); }
@@ -1973,6 +1982,7 @@ function updateProjectiles(dt){
   if(P.quillT > 0) P.quillT -= dt;
   if(P.dewT > 0) P.dewT -= dt;
   if(P.crumpleT > 0) P.crumpleT -= dt;
+  if(P.sachetT > 0) P.sachetT -= dt;
   if(P.p.blotter){ P.blotCd = (P.blotCd || 0) - dt; if(P.blotCd <= 0){ const lv = P.p.blotter, R = blotR(); let n = 0;
     for(const s of eshots){ if(s.t > 0 && (s.x - P.x) ** 2 + (s.y - P.y) ** 2 < R * R){ s.t = 0; n++; parts.push({x:s.x, y:s.y, vx:(P.x - s.x) * 3, vy:(P.y - s.y) * 3, r:3, t:.3, col:'#C9B48A'}); } }
     if(n){ P.blotCd = BLOT_CD0 - lv * .6; P.hp = Math.min(P.maxHp, P.hp + n * (.6 + lv * .2)); bfx.push({ring:true, x:P.x, y:P.y, t:0, max:.35, r:R, col:'#B89A62', w:4}); texts.push({x:P.x, y:P.y - 34, v:'압지 흡수 ×' + n, t:.8});
@@ -2479,6 +2489,7 @@ function draw(){
   if(starchOn()){ ctx.save(); ctx.strokeStyle = TH === 'night' ? 'rgba(255,255,255,.35)' : 'rgba(150,170,200,.45)'; ctx.lineWidth = 1.5; const rr = P.r + 9; ctx.beginPath(); for(let i = 0; i < 4; i++){ const a = time * 1.2 + i * TAU / 4; ctx.moveTo(P.x + Math.cos(a) * rr, P.y + Math.sin(a) * rr); ctx.arc(P.x, P.y, rr, a, a + .7); } ctx.stroke(); ctx.restore(); }
   if(P.p && P.p.tally){ ctx.save(); ctx.strokeStyle = TH === 'night' ? 'rgba(255,200,120,.75)' : 'rgba(200,60,40,.7)'; ctx.lineWidth = 2; ctx.lineCap = 'round'; const n = P.tallyN || 0, bx = P.x - 8, by = P.y - P.r - 22, segs = [[0, 0, 16, 0], [8, 0, 8, 16], [8, 8, 14, 8], [3, 7, 3, 16], [-1, 16, 17, 16]];
     for(let i = 0; i < n; i++){ const q = segs[i]; ctx.beginPath(); ctx.moveTo(bx + q[0], by + q[1]); ctx.lineTo(bx + q[2], by + q[3]); ctx.stroke(); } ctx.restore(); }
+  if(sachetOn()){ ctx.save(); for(let i = 0; i < 6; i++){ const a = time * 1.6 + i / 6 * TAU, rr = 26 + Math.sin(time * 4 + i) * 4; ctx.globalAlpha = Math.min(1, P.sachetT) * .7; ctx.fillStyle = i % 2 ? '#FF9EDB' : '#FFD23F'; ctx.beginPath(); ctx.arc(P.x + Math.cos(a) * rr, P.y + Math.sin(a) * rr - 4, 2.6, 0, TAU); ctx.fill(); } ctx.restore(); }
   if(P.p && P.p.lotus && lotusN() > 0){ ctx.save(); const n = lotusN(); for(let i = 0; i < n; i++){ const a = time * .6 + i / LOTUS_MAX * TAU; ctx.save(); ctx.translate(P.x + Math.cos(a) * 24, P.y + Math.sin(a) * 12 + 10); ctx.rotate(a + Math.PI / 2); ctx.globalAlpha = .85; ctx.fillStyle = n >= LOTUS_MAX ? '#FF7EB6' : '#FFB3D1'; ctx.beginPath(); ctx.ellipse(0, 0, 5, 2.4, 0, 0, TAU); ctx.fill(); ctx.restore(); } ctx.restore(); }
   if(P.p && P.p.diary && diaryN() > 0){ ctx.save(); const n = diaryN(); ctx.globalAlpha = .8; ctx.fillStyle = TH === 'night' ? '#FFE9A8' : '#8A5A00'; ctx.font = '700 10px Pretendard, sans-serif'; ctx.textAlign = 'center'; ctx.fillText('일기 ' + n + (n >= DIARY_MAX ? '★' : '장'), P.x, P.y + 30); ctx.restore(); }
   if(P.p && P.p.boat && time - (P.movAt ?? -9) < BOAT_MOVE){ ctx.save(); ctx.translate(P.x + Math.cos(P.face) * 34, P.y + Math.sin(P.face) * 34); ctx.rotate(P.face); ctx.globalAlpha = .85; ctx.fillStyle = TH === 'night' ? '#EAF4FF' : '#FFFFFF'; ctx.strokeStyle = '#5AA9E6'; ctx.lineWidth = 1.5; ctx.beginPath(); ctx.moveTo(8, 0); ctx.lineTo(-6, -7); ctx.lineTo(-3, 0); ctx.lineTo(-6, 7); ctx.closePath(); ctx.fill(); ctx.stroke(); ctx.restore(); }
@@ -3279,7 +3290,7 @@ setupDemo(); showScreen('scrTitle');
 requestAnimationFrame(loop);
 
 // 시험용 훅
-window.__ink = {get time(){ return time; }, set time(v){ time = v; }, get staples(){ return staples; }, get eshots(){ return eshots; }, get rulers(){ return rulers; }, hurtPlayer, sfx, makeEnemy, damage, killEnemy, get critters(){ return critters; }, get flowers(){ return flowers; }, get tapes(){ return tapes; }, get bfx(){ return bfx; }, get goo(){ return goo; }, get state(){ return state; }, sizes:() => ({flowers:flowers.length, parts:parts.length, stains:stains.length, gems:gems.length, texts:texts.length, bullets:bullets.length, eshots:eshots.length, pools:pools.length, trail:(P.trail || []).length}), get gems(){ return gems; }, get compasses(){ return compasses; }, get P(){ return P; }, get enemies(){ return enemies; }, get save(){ return save; },
+window.__ink = {doUlt, get time(){ return time; }, set time(v){ time = v; }, get staples(){ return staples; }, get eshots(){ return eshots; }, get rulers(){ return rulers; }, hurtPlayer, sfx, makeEnemy, damage, killEnemy, get critters(){ return critters; }, get flowers(){ return flowers; }, get tapes(){ return tapes; }, get bfx(){ return bfx; }, get goo(){ return goo; }, get state(){ return state; }, sizes:() => ({flowers:flowers.length, parts:parts.length, stains:stains.length, gems:gems.length, texts:texts.length, bullets:bullets.length, eshots:eshots.length, pools:pools.length, trail:(P.trail || []).length}), get gems(){ return gems; }, get compasses(){ return compasses; }, get P(){ return P; }, get enemies(){ return enemies; }, get save(){ return save; },
   get time(){ return time; }, set time(v){ time = v; while(events.length && events[0].t < v - 1) events.shift(); },
   get boss(){ return boss; }, start:(c, s) => { selChar = c || 'blue'; selStage = s || 0; startRun(); }, give:(k, n) => { for(let i = 0; i < (n || 1); i++){ if(WEAPONS[k]) P.w[k] = Math.min(MAX_W, (P.w[k] || 0) + 1); else P.p[k] = Math.min(MAX_P, (P.p[k] || 0) + 1); } recalc(); renderSlots(); },
   chest:() => openChest(false), unlockAll:() => { ACH.forEach(a => save.ach[a.id] = 1); persist(); }};
