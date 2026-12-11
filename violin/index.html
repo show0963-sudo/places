@@ -680,6 +680,8 @@ body.inst-drum .kw-card{display:none}
 .lst-acts{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px;align-items:center}.lst-acts button{font-size:12.5px;padding:6px 12px}.lst-acts button[disabled]{opacity:.55}
 .lst-stars{display:inline-flex;gap:2px}.lst-stars button{background:none!important;border:0!important;box-shadow:none!important;padding:2px 3px!important;font-size:20px!important;color:rgba(128,128,128,.55);cursor:pointer}.lst-stars button.on{color:#FFD60A}
 .lst-hist{margin-top:8px;font-size:13px}.lst-hist summary{cursor:pointer;font-weight:600}.lst-hist div{display:flex;justify-content:space-between;gap:8px;padding:5px 0;border-top:1px solid rgba(128,128,128,.15)}.lst-hist span{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.lst-hist small{white-space:nowrap;opacity:.75}.lst-y{color:#FFD60A;font-weight:400}
+.lib-head{margin-top:16px}.lib-head h3{margin:0 0 8px}.lib-tools{display:grid;grid-template-columns:1fr auto;gap:8px;margin-bottom:8px}.lib-tools input{min-width:0}.lib-f{grid-column:1/-1;display:flex;gap:6px;flex-wrap:wrap;order:3}.lib-f button{padding:6px 12px;border-radius:999px;font-size:12.5px}.lib-f button.on{background:var(--accent);color:#fff;font-weight:700}.lib-tools select{width:auto}
+.lib-fav{flex:none;align-self:center;background:none!important;border:0!important;box-shadow:none!important;padding:4px 6px!important;font-size:20px!important;line-height:1;color:rgba(160,160,170,.7);cursor:pointer}.lib-fav.on{color:#FFD60A}
 .im-bar{display:flex;height:12px;border-radius:6px;overflow:hidden;background:rgba(120,120,128,.15);margin-top:10px}.im-bar i{display:block;height:100%}.im-bar .ct{background:#34C759}.im-bar .sc{background:#0A84FF}.im-bar .out{background:#FF9500}
 .iv-ans button.ok{background:rgba(52,199,89,.22)!important}.iv-ans button.no{background:rgba(255,59,48,.2)!important}
 .rhy-play{margin:4px 0 10px;padding:14px;border:1px solid var(--line);border-radius:16px;background:var(--bg)}
@@ -1871,7 +1873,10 @@ body.inst-drum .kw-card{display:none}
       <div class="seg" id="osSeg"><button data-os="p" class="on">솔로·협주곡</button><button data-os="q">현악 4중주</button><button data-os="l">가곡</button><button data-os="">전체</button></div></div>
     <div class="list" id="osList" style="margin-top:10px"></div>
   </div>
-  <h3>내 악보</h3>
+  <div class="lib-head"><h3>내 악보 <span class="hint" id="libN"></span></h3>
+    <div class="lib-tools"><input type="search" id="libQ" placeholder="내 악보에서 찾기" aria-label="내 악보에서 찾기">
+      <div class="lib-f" id="libF"><button data-libf="all" class="on">전체</button><button data-libf="fav">★ 즐겨찾기</button><button data-libf="song">곡</button><button data-libf="ex">연습곡</button></div>
+      <select id="libSort" aria-label="정렬"><option value="last">최근 연 순</option><option value="name">이름 순</option><option value="best">최고 점수 순</option><option value="takes">많이 친 순</option></select></div></div>
   <div class="list" id="libList"></div>
 </section>
 </main>
@@ -3743,6 +3748,12 @@ $('#qtCard').addEventListener('click',e=>{const g=e.target.closest('[data-qtgo]'
 function qtRemind(){const c=qtCfg();if(!c.ask||!qtIsQuiet())return;const k=todayKey();if(LS.get('quietAsk','')===k)return;LS.set('quietAsk',k);
   const M=QT_MUTE[careKind()]||QT_MUTE.str;setTimeout(()=>toast(c.mute?`🌙 조용한 시간이에요. ${qtJ(M[0],'을','를')} 챙겼나요?`:`🌙 조용한 시간이에요. 이웃을 위해 ${qtJ(M[0],'을','를')} 쓰거나 소리 없는 연습도 좋아요`,4200),600)}
 window.__qt={isQuiet:qtIsQuiet,next:qtNext,show:qtShow,cfg:qtCfg};
+
+/* ---------- 내 악보 찾기·걸러 보기·정렬·즐겨찾기: #libQ 글자, #libF 전체/★/곡/연습곡, #libSort 최근·이름·최고 점수·많이 친 순(settings.libView), r.fav는 맨 위 ---------- */
+let LIB_T=0;
+$('#libQ').addEventListener('input',()=>{clearTimeout(LIB_T);LIB_T=setTimeout(()=>renderLibrary(),150)});
+$('#libF').addEventListener('click',e=>{const b=e.target.closest('[data-libf]');if(!b)return;settings.libView=Object.assign({f:'all',sort:'last'},settings.libView,{f:b.dataset.libf});saveSettings();renderLibrary()});
+$('#libSort').addEventListener('change',e=>{settings.libView=Object.assign({f:'all',sort:'last'},settings.libView,{sort:e.target.value});saveSettings();renderLibrary()});
 
 /* ---------- 오늘의 감상곡: LST 30곡 [곡,작곡가,시대,들을 점,검색어] 날짜 순환(안 들은 곡 먼저), 들었어요+별점, 다른 곡, 배우고 싶은 곡 담기, 유튜브 검색. vp.lstn {heard{i:{d,star}},skip{d:i}} ---------- */
 const LST=[['사계 중 "봄" 1악장','비발디','바로크','새소리를 흉내 내는 독주 바이올린의 트릴과 짧은 음을 찾아 들어요.','Vivaldi Spring 1st movement'],
@@ -6606,10 +6617,16 @@ $('#importFile').onchange=async e=>{const f=e.target.files[0];if(!f)return;try{c
   if(d.settings)LS.set('settings',d.settings);toast('불러왔어요, 새로고침해요');setTimeout(()=>location.reload(),800)}catch(err){toast('백업 파일을 읽지 못했어요')}};
 
 /* ====================== 악보함 ====================== */
-async function renderLibrary(){const all=(await DB.all('scores')).sort((a,b)=>(b.last||b.added)-(a.last||a.added));
+async function renderLibrary(){const raw=await DB.all('scores'),LB=settings.libView||{f:'all',sort:'last'},q=(($('#libQ')||{}).value||'').trim().toLowerCase();
+  $$('#libF [data-libf]').forEach(b=>b.classList.toggle('on',b.dataset.libf===LB.f));if($('#libSort'))$('#libSort').value=LB.sort;
+  const st=r=>{const tk=takes.filter(t=>t.pid===r.id&&!t.wait);return{n:tk.length,best:tk.length?Math.max(...tk.map(t=>t.score)):-1}},S0={};raw.forEach(r=>S0[r.id]=st(r));
+  let all=raw.filter(r=>(LB.f==='fav'?r.fav:LB.f==='song'?!r.exercise:LB.f==='ex'?r.exercise:true)&&(!q||String(r.name||'').toLowerCase().includes(q)));
+  const cmp={last:(a,b)=>(b.last||b.added||0)-(a.last||a.added||0),name:(a,b)=>String(a.name).localeCompare(String(b.name),'ko'),best:(a,b)=>S0[b.id].best-S0[a.id].best,takes:(a,b)=>S0[b.id].n-S0[a.id].n}[LB.sort]||((a,b)=>0);
+  all.sort((a,b)=>(b.fav?1:0)-(a.fav?1:0)||cmp(a,b));if($('#libN'))$('#libN').textContent=all.length===raw.length?`${raw.length}개`:`${all.length}/${raw.length}개`;
   $('#libList').innerHTML=all.map(r=>{const tk=takes.filter(t=>t.pid===r.id);const best=tk.length?Math.max(...tk.map(t=>t.score)):null;
-    return`<div class="item"><div class="grow"><div class="name">${r.exercise?'<span class="pill">연습곡</span> ':''}${esc(r.name)}${piece&&piece.id===r.id?' <span class="hint">· 열림</span>':''}</div><div class="meta">${r.last?'최근 '+new Date(r.last).toLocaleDateString():'아직 안 침'}${best!=null?` · 최고 ${best}점 (${tk.length}판)`:''}${r.video?' · 🎬 반주':''}${pieceInst(r)&&pieceInst(r)!==settings.instrument?' · '+INST[pieceInst(r)].name+'용':''}</div></div>
-      <button data-open="${r.id}" class="primary">연습</button><button data-del="${r.id}">삭제</button></div>`}).join('')||'<div class="empty">악보가 없어요.</div>';
+    return`<div class="item"><button class="lib-fav${r.fav?' on':''}" data-libfav="${r.id}" aria-label="${r.fav?'즐겨찾기 빼기':'즐겨찾기'}" aria-pressed="${r.fav?'true':'false'}">${r.fav?'★':'☆'}</button><div class="grow"><div class="name">${r.exercise?'<span class="pill">연습곡</span> ':''}${esc(r.name)}${piece&&piece.id===r.id?' <span class="hint">· 열림</span>':''}</div><div class="meta">${r.last?'최근 '+new Date(r.last).toLocaleDateString():'아직 안 침'}${best!=null?` · 최고 ${best}점 (${tk.length}판)`:''}${r.video?' · 🎬 반주':''}${pieceInst(r)&&pieceInst(r)!==settings.instrument?' · '+INST[pieceInst(r)].name+'용':''}</div></div>
+      <button data-open="${r.id}" class="primary">연습</button><button data-del="${r.id}">삭제</button></div>`}).join('')||`<div class="empty">${raw.length?'맞는 악보가 없어요.':'악보가 없어요.'}</div>`;
+  $$('[data-libfav]').forEach(b=>b.onclick=async()=>{const r=await DB.get('scores',b.dataset.libfav);if(!r)return;r.fav=!r.fav;await DB.put('scores',r);renderLibrary()});
   $$('[data-open]').forEach(b=>b.onclick=async()=>{const r=await DB.get('scores',b.dataset.open);switchTab('practice');openPiece(r)});
   $$('[data-del]').forEach(b=>b.onclick=async()=>{const r=await DB.get('scores',b.dataset.del);if(!confirm(`「${r.name}」을(를) 악보함에서 지울까요?`))return;await DB.del('scores',r.id);try{await DB.del('videos',r.id)}catch(e){}renderLibrary()});}
 /* 링크로 악보 가져오기: 공유 링크는 바로 받는 주소로 바꾸고, 내용으로 MusicXML/MXL 을 가린다 */
