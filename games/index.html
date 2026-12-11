@@ -912,6 +912,8 @@ h3{font-size:17px;margin:30px 4px 12px}
       {g:'one-stroke', t:'나란한 출발과 도착으로 방 1곳 정리하기', m:st('onestroke.v1', 'alignRooms'), n:1},
       {g:'starshard', t:'추격의 칼끝 피해 15번 넣기', m:st('starshard.save.v1', 'chaseHits'), n:15},
       {g:'string-echo', t:'지오코소 표지에 1번 닿기', m:st('stringecho.v1', 'gios'), n:1},
+      {g:'ink-garden', t:'갈지자 얼룩 앞에서 좌우로 흔들어 1번 피하기', m:st('inkgarden.v2', 'zigzagSway'), n:1},
+      {g:'metronome', t:'순풍 음표 2번 완벽으로 맞히기', m:st('metrorun.v1', 'breezeNotes'), n:2},
       {g:'metronome', t:'안대 무대 켜고 곡 1번 완주하기', m:st('metrorun.v1', 'patchPasses'), n:1},
       {g:'metronome', t:'흉터 무대 켜고 곡 1번 완주하기', m:st('metrorun.v1', 'scarPasses'), n:1},
       {g:'string-echo', t:'오스티나토 딱정벌레의 음표 셋 다 넘기 1번', m:st('stringecho.v1', 'ostDodge'), n:1},
@@ -1408,6 +1410,8 @@ h3{font-size:17px;margin:30px 4px 12px}
       {g:'workshop', t:'분필 표시 첫 방으로 적 3마리 쓰러뜨리기', m:st('workshop.v1', 'chalkKills'), n:3},
       {g:'starshard', t:'달려가며 적 10마리 쓰러뜨리기', m:st('starshard.save.v1', 'chaseKills'), n:10},
       {g:'string-echo', t:'지오코소로 적 10번 맞히기', m:st('stringecho.v1', 'gioHits'), n:10},
+      {g:'ink-garden', t:'갈지자 얼룩 8마리 지우기', m:st('inkgarden.v2', 'zigzags'), n:8},
+      {g:'metronome', t:'순풍 음표로 3,000점 모으기', m:st('metrorun.v1', 'breezePts'), n:3000},
       {g:'string-echo', t:'오스티나토 딱정벌레 5마리 쓰러뜨리기', m:st('stringecho.v1', 'osts'), n:5},
       {g:'one-stroke', t:'끈기로 방 3개 끝내기', m:st('onestroke.v1', 'grits'), n:3},
       {g:'one-stroke', t:'먼지 다시 쌓인 방 6개 털기', m:st('onestroke.v1', 'dustRooms'), n:6},
@@ -1735,6 +1739,8 @@ h3{font-size:17px;margin:30px 4px 12px}
   (function(){
     const box = document.getElementById('news'); if(!box) return;
     const NEWS = [
+      {id:753, g:'metronome', ic:'🌬️', t:'새 음표: 순풍 음표', d:'바로 앞 판정들이 한쪽(늘 이르게 또는 늘 늦게)으로 이어진 칸 수만큼 250점씩, 최대 1,500점. 진자 음표의 반대. 업적 2개.'},
+      {id:752, g:'ink-garden', ic:'〰️', t:'새 적: 갈지자 얼룩', d:'"흔들어!" 하면 2.2초 안에 왼쪽·오른쪽으로 방향을 두 번 바꿔 걸어야 해요. 가만히 있거나 한쪽으로만 가면 둘레에 먹물이 퍼져요. 업적 2개.'},
       {id:751, g:'string-echo', ic:'🎈', t:'새 장치: 지오코소 표지', d:'주황 giocoso 표지에 닿으면 10초 동안 뛰었다 땅에 내려선 뒤 0.6초 안에 그은 G현 활질 피해 +1. 그라베의 반대. 업적 2개.'},
       {id:750, g:'starshard', ic:'🏃', t:'새 축복: 추격의 칼끝', d:'그 적을 향해 달려가며 때리면 피해 +25%(겹치면 +38%). 멈춰 서는 평형 자세의 반대. 업적 2개.'},
       {id:749, g:'workshop', ic:'✏️', t:'새 부적: 분필 표시', d:'아직 한 대도 안 맞은 적에게 첫 방이 40% 더 세게 들어가요. 롱노즈 펜치의 반대. 44번째 부적, 업적 2개.'},
