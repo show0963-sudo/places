@@ -807,6 +807,18 @@ const B = {
     if(k.big) g.scale.setScalar(1.4);
     g.userData.efx = t => { for(const b of bubs){ const k2 = (t * 0.3 + b.userData.ph) % 1; b.position.set(-0.6 + Math.sin(t + b.userData.ph * 9) * 0.15 - k2 * 0.3, 1.0 + k2 * 1.2, Math.cos(t * 1.3 + b.userData.ph * 7) * 0.2); b.scale.setScalar(k2 < 0.9 ? 1 : (1 - k2) * 10); } };
     return { bone: 'chest', obj: g, glint: true }; },
+  // 삿갓: 넓고 납작한 원뿔 갓(짚 결 줄)+턱끈
+  satgat: (k) => { const g = new THREE.Group(); const m = M(k.c || 0xd8b878, { roughness: 0.9 }); m.side = THREE.DoubleSide; const dk = M(k.c2 || 0x6a4a2a);
+    const hat = new THREE.Mesh(new THREE.ConeGeometry(0.95, 0.42, 20, 1, true), m); hat.position.y = 1.02; g.add(hat);
+    for(let i = 0; i < 3; i++){ const r = 0.3 + i * 0.25; const ring = mesh(new THREE.TorusGeometry(r, 0.014, 4, 24), dk, 0, 1.235 - r * 0.442, 0, Math.PI / 2, 0, 0); g.add(ring); }
+    g.add(mesh(new THREE.SphereGeometry(0.06, 6, 4), dk, 0, 1.24, 0));
+    if(k.small) g.scale.setScalar(0.8); if(k.big) g.scale.setScalar(1.15); return { bone: 'head', obj: g }; },
+  // 대금: 등에 비스듬히 멘 대나무 피리(마디·구멍·술)
+  bambooflute: (k) => { const g = new THREE.Group(); const m = M(k.c || 0x9ac860, { roughness: 0.5 }); const nd = M(0x6a8a3a); const piv = new THREE.Group(); piv.position.set(0, 0.25, -0.42); piv.rotation.z = 0.9; g.add(piv);
+    piv.add(mesh(new THREE.CylinderGeometry(0.045, 0.045, 1.2, 8), m, 0, 0, 0)); for(const y of [-0.4, -0.05, 0.3]) piv.add(mesh(new THREE.CylinderGeometry(0.052, 0.052, 0.03, 8), nd, 0, y, 0));
+    for(let i = 0; i < 4; i++) piv.add(mesh(new THREE.CylinderGeometry(0.012, 0.012, 0.02, 5), M(0x2a2a1a), 0, -0.3 + i * 0.12, -0.045, Math.PI / 2, 0, 0));
+    piv.add(mesh(new THREE.ConeGeometry(0.05, 0.22, 6), M(0xd83a3a), 0, -0.68, 0, Math.PI, 0, 0));
+    if(k.big) g.scale.setScalar(1.3); return { bone: 'chest', obj: g }; },
   // 벌 날개: 등에 반투명 타원 날개 두 쌍(진한 테두리), 빠르게 파닥임
   beewings: (k) => { const g = new THREE.Group(); const m = new THREE.MeshStandardMaterial({ color: k.c || 0xeaf6ff, transparent: true, opacity: 0.55, side: THREE.DoubleSide, depthWrite: false, roughness: 0.1, metalness: 0.2 }); const ed = M(k.c2 || 0x3a2a14);
     const ws = []; for(const sd of [-1, 1]) for(const [len, y, tilt] of [[0.85, 0.35, 0.35], [0.6, 0.05, -0.25]]){ const piv = new THREE.Group(); piv.position.set(sd * 0.12, y, -0.45); g.add(piv);
