@@ -654,6 +654,13 @@ export function buildWorld(act, maps, art){
       const tray = new THREE.Mesh(new THREE.BoxGeometry(0.8, 0.12, 0.5), new THREE.MeshStandardMaterial({ color: 0x6ab84a })); tray.position.set(0.7, 0.06, 0.3); gg.add(tray);
       gg.position.set(spot.x, TOPY, spot.z); g.add(gg); }
   }
+  if(act === 96){ // 추분 낮과 밤이 같은 메밀꽃 들판: 길에서 먼 곳에 하얀 메밀꽃 밭과 반달 등
+    const spot = tiles.filter(t => !t.edge && t.c >= 6 && t.c <= COLS - 11 && t.r >= 4 && t.r <= ROWS - 5 && (t.kind === 'grass' || t.kind === 'meadow') && !nodes.some(n => Math.abs(n.c - t.c) + Math.abs(n.r - t.r) <= 1)).sort((a, b) => b.dd - a.dd)[0];
+    if(spot){ spot.kind = 'built'; const gg = new THREE.Group(); const fm = new THREE.MeshStandardMaterial({ color: 0xf8f6ee }); for(let i = 0; i < 18; i++){ const f = new THREE.Mesh(new THREE.IcosahedronGeometry(0.1, 0), fm); f.position.set(-0.6 + (i % 6) * 0.24, 0.12, -0.3 + Math.floor(i / 6) * 0.3); gg.add(f); }
+      const post = new THREE.Mesh(new THREE.CylinderGeometry(0.03, 0.03, 0.8, 5), new THREE.MeshStandardMaterial({ color: 0x6a4a2a })); post.position.set(0.8, 0.4, 0); gg.add(post);
+      const lamp = new THREE.Mesh(new THREE.SphereGeometry(0.14, 10, 8), new THREE.MeshBasicMaterial({ color: 0xffd86a })); lamp.position.set(0.8, 0.85, 0); gg.add(lamp);
+      gg.position.set(spot.x, TOPY, spot.z); g.add(gg); }
+  }
   if(act === 95){ // 백로 이슬 맺힌 포도밭: 길에서 먼 곳에 포도 시렁 한 줄
     const spot = tiles.filter(t => !t.edge && t.c >= 6 && t.c <= COLS - 11 && t.r >= 4 && t.r <= ROWS - 5 && (t.kind === 'grass' || t.kind === 'meadow') && !nodes.some(n => Math.abs(n.c - t.c) + Math.abs(n.r - t.r) <= 1)).sort((a, b) => b.dd - a.dd)[0];
     if(spot){ spot.kind = 'built'; const gg = new THREE.Group(); const wm = new THREE.MeshStandardMaterial({ color: 0x7a5a3a }); const lm = new THREE.MeshStandardMaterial({ color: 0x5a9a3a }); const pm = new THREE.MeshStandardMaterial({ color: 0x6a3a8a });

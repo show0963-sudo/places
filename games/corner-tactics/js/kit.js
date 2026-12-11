@@ -845,6 +845,14 @@ const B = {
     for(const sx of [-1, 1]) f.add(mesh(new THREE.SphereGeometry(0.12, 6, 4), lf, sx * 0.2, -0.38, -0.05, 0, 0, sx * 0.8, [1.6, 0.6, 0.2]));
     g.userData.efx = t => { f.rotation.z = -0.35 + Math.sin(t * 0.8) * 0.08; };
     return { bone: 'head', obj: g }; },
+  // 메밀꽃 다발: 등에 비스듬히 진 메밀 다발(붉은 줄기 묶음+하얀 꽃 뭉치 여럿)+새끼줄 띠
+  memilbundle: (k) => { const g = new THREE.Group(); const st = M(0xb8524a); const fl = M(0xf8f6ee, { emissive: 0x404040, emissiveIntensity: 0.3 }); const rope = M(0xc8a868);
+    const p = new THREE.Group(); p.position.set(0.3, 0.3, -0.5); p.rotation.set(-0.25, 0, -0.35); p.scale.setScalar(1.5); g.add(p);
+    for(let i = 0; i < 9; i++){ const a = i / 9 * Math.PI * 2; const r = 0.05 + (i % 3) * 0.02; const h = 0.7 + (i % 4) * 0.08; p.add(mesh(new THREE.CylinderGeometry(0.012, 0.012, h, 4), st, Math.cos(a) * r, h / 2 - 0.2, Math.sin(a) * r));
+      for(let j = 0; j < 3; j++) p.add(mesh(new THREE.IcosahedronGeometry(0.06, 0), fl, Math.cos(a) * (r + 0.05) + (j - 1) * 0.04, h - 0.2 + j * 0.04, Math.sin(a) * (r + 0.05))); }
+    p.add(mesh(new THREE.TorusGeometry(0.1, 0.02, 5, 12), rope, 0, 0.05, 0)).rotation.x = Math.PI / 2;
+    g.userData.efx = t => { p.rotation.z = -0.35 + Math.sin(t * 1.6) * 0.04; };
+    return { bone: 'chest', obj: g }; },
   // 포도 송이: 오른쪽 허리에 매단 보랏빛 포도 한 송이(알 14개 원뿔꼴)+잎 한 장+꼭지, 알 위 반짝이는 이슬 방울
   grapebunch: (k) => { const g = new THREE.Group(); const gm = M(0x6a3a8a, { roughness: 0.3 }); const gm2 = M(0x8a4aa8, { roughness: 0.3 }); const lf = M(0x5a9a3a); const dw = M(0xf0f8ff, { emissive: 0xc8e8ff, emissiveIntensity: 0.8, transparent: true, opacity: 0.85 });
     const p = new THREE.Group(); p.position.set(0.6, -0.05, 0.2); g.add(p); p.add(mesh(new THREE.CylinderGeometry(0.012, 0.012, 0.16, 4), M(0x6a4a2a), 0, 0.08, 0));
