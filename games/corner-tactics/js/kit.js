@@ -802,6 +802,13 @@ const B = {
     g.add(mesh(new THREE.TorusGeometry(0.6, 0.09, 6, 22), b, 0, 0.62, -0.01, Math.PI / 2 - 0.1, 0, 0));
     g.add(mesh(new THREE.IcosahedronGeometry(0.16, 1), b, 0, 1.22, -0.06));
     if(k.big) g.scale.setScalar(1.15); return { bone: 'head', obj: g }; },
+  // 창포 머리띠: 이마를 두른 초록 띠+뒤로 솟은 창포 잎 넷+보라 창포꽃
+  irisband: (k) => { const g = new THREE.Group(); const m = M(k.c || 0x3a8a4a, { roughness: 0.7 }); m.side = THREE.DoubleSide; const fl = M(k.c2 || 0x8a4ad8, { roughness: 0.6 }); fl.side = THREE.DoubleSide;
+    g.add(mesh(new THREE.TorusGeometry(0.6, 0.05, 6, 24), m, 0, 0.55, -0.02, Math.PI / 2 - 0.12, 0, 0));
+    for(let i = 0; i < 4; i++){ const a = -0.5 + i * 0.33; g.add(mesh(new THREE.ConeGeometry(0.05, 0.9, 4), m, Math.sin(a) * 0.5, 0.95, -0.5 + Math.abs(a) * 0.1, -0.45, 0, -a * 0.6, [1, 1, 0.3])); }
+    for(let i = 0; i < 5; i++){ const a = i / 5 * Math.PI * 2; g.add(mesh(new THREE.SphereGeometry(0.09, 6, 4), fl, 0.42 + Math.cos(a) * 0.09, 0.72 + Math.sin(a) * 0.09, 0.32, 0, 0, 0, [1, 1, 0.4])); }
+    g.add(mesh(new THREE.SphereGeometry(0.05, 6, 4), M(0xf8e04a), 0.42, 0.72, 0.35));
+    return { bone: 'head', obj: g }; },
   // 도롱이: 어깨부터 등을 덮는 볏짚 비옷(층층 원뿔 껍질+늘어진 짚 가닥)
   doreongi: (k) => { const g = new THREE.Group(); const m = M(k.c || 0xb89a58, { roughness: 1, flatShading: true }); m.side = THREE.DoubleSide; const m2 = M(0x8a7040, { roughness: 1 });
     for(let i = 0; i < 3; i++) g.add(mesh(new THREE.ConeGeometry(0.62 + i * 0.12, 0.42, 14, 1, true, Math.PI * 0.15, Math.PI * 1.7), i % 2 ? m2 : m, 0, 0.32 - i * 0.26, -0.06, 0, Math.PI, 0));
