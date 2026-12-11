@@ -869,6 +869,12 @@ body.inst-drum .kw-card{display:none}
 .dbm-bar{position:relative;height:12px;border-radius:6px;background:rgba(127,127,127,.22);margin:10px 4px 18px}.dbm-bar i{position:absolute;left:0;top:0;bottom:0;border-radius:6px;transition:width .15s}
 .dbm-bar em{position:absolute;top:14px;transform:translateX(-50%);font-size:10px;font-style:normal;opacity:.6}.dbm-bar em::before{content:'';position:absolute;left:50%;top:-14px;width:1px;height:12px;background:rgba(127,127,127,.6)}
 .dbm-ref{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px}.dbm-ref span{font-size:12px;padding:3px 9px;border-radius:999px;border:1px solid;opacity:.85}.dbm-warn{width:100%;margin:6px 0 0;font-size:13px;color:#FF9F0A}
+.ivs-list{display:flex;flex-direction:column;gap:8px;max-height:620px;overflow:auto;overscroll-behavior:contain}
+.ivs-r{padding:10px 12px;border-radius:14px;background:rgba(127,127,127,.09)}.ivs-r.ok{box-shadow:inset 3px 0 0 #30D158}
+.ivs-h{display:flex;align-items:baseline;gap:8px;flex-wrap:wrap}.ivs-h>b{font-size:15px}
+.ivs-ok{margin-left:auto;font-size:12px;padding:4px 10px;min-height:0;border-radius:999px}.ivs-ok.on{background:rgba(48,209,88,.22)!important;border-color:#30D158!important}
+.ivs-s{display:flex;align-items:center;gap:8px;margin-top:6px;font-size:13.5px;line-height:1.35}.ivs-s button{flex:none;font-size:12px;padding:4px 10px;min-height:0;border-radius:999px}.ivs-s small{opacity:.65}
+.ivs-my{display:grid;grid-template-columns:1fr 1fr auto;gap:6px;margin-top:8px}.ivs-my input{min-width:0;width:100%;font-size:13px;padding:6px 8px}.ivs-my button{font-size:12px;padding:4px 8px;min-height:0}
 .im-bar{display:flex;height:12px;border-radius:6px;overflow:hidden;background:rgba(120,120,128,.15);margin-top:10px}.im-bar i{display:block;height:100%}.im-bar .ct{background:#34C759}.im-bar .sc{background:#0A84FF}.im-bar .out{background:#FF9500}
 .iv-ans button.ok{background:rgba(52,199,89,.22)!important}.iv-ans button.no{background:rgba(255,59,48,.2)!important}
 .rhy-play{margin:4px 0 10px;padding:14px;border:1px solid var(--line);border-radius:16px;background:var(--bg)}
@@ -1296,6 +1302,12 @@ body.inst-drum .kw-card{display:none}
     </div>
     <div class="row"><select id="sqLvl" aria-label="난이도"><option value="basic">장조·단조</option><option value="mid" selected>단음계 3가지까지</option><option value="all">선법까지 8가지</option></select><button id="sqBtn" class="primary">시작</button></div>
     <div class="tiles" id="sqStats" style="margin-top:10px"></div><div id="sqCmp"></div>
+  </div>
+  <div class="card" style="margin-top:12px" id="ivsCard">
+    <h2>음정을 노래로 외우기</h2>
+    <p class="hint" data-help="음정마다 첫 두 음이 그 음정인 노래를 하나씩 붙여 두면, 음정 맞히기나 받아쓰기에서 노래를 떠올려 바로 알아챌 수 있어요. ▲는 올라가는 음정, ▼는 내려가는 음정이에요. 칸을 누르면 그 음정을 들려줘요(으뜸음은 매번 바뀌어요). 추천 노래가 잘 안 떠오르면 '내 노래'에 아는 노래를 적어 두세요. 다 외운 음정은 ✓를 눌러 두고, 위의 '음정 이름 맞히기'로 확인해요.">음정마다 첫 소절이 그 음정인 노래를 붙여 외워요.</p>
+    <div class="ivs-list" id="ivsList"></div>
+    <div class="tiles" id="ivsStats" style="margin-top:10px"></div>
   </div>
   <div class="card" style="margin-top:12px" id="vpqCard">
     <h2>악기 부위 이름 익히기</h2>
@@ -5512,7 +5524,7 @@ $('#toneBtn').onclick=()=>{if(TONE.on)return toneEnd(false);toneStart()};
 $('#instSel')&&$('#instSel').addEventListener('change',()=>setTimeout(()=>{if(TONE.on)toneEnd(false);toneShow()},0));toneShow();window.__tone=TONE;
 /* ---------- 조율 탭 갈래 고르기: 카드가 많아 조율·소리 / 귀 훈련 / 악보·이론 / 연주 기술로 걸러 보기(settings.tunerGrp). 숨은 카드로 이동하면 자동으로 '전체' ---------- */
 const TG_N={all:'전체',tune:'조율·소리',ear:'귀 훈련',read:'악보·이론',tech:'연주 기술'};
-const TG_MAP={dbmCard:'tune',nttCard:'ear',symCard:'read',svrCard:'tech',fptCard:'tech',axrCard:'read',vpqCard:'tune',mkmCard:'ear',sngCard:'ear',slwCard:'ear',trpCard:'read',glsCard:'read',toneCard:'tune',etCard:'tune',careCard:'tune',humCard:'tune',szCard:'tune',oscCard:'tune',rngCard:'tune',jiCard:'tune',hbCard:'tune',dsCard:'tune',sclCard:'tune',ladCard:'tech',ewCard:'ear',tsbCard:'tech',earCard:'ear',pmCard:'ear',imCard:'ear',ecCard:'ear',rmCard:'ear',rdCard:'ear',mdCard:'ear',cpCard:'ear',nrCard:'read',nwCard:'read',cspCard:'read',rnqCard:'read',tmCard:'read',czCard:'read',nvCard:'read',rnvCard:'read',svCard:'read',fgCard:'read',tapeCard:'read',fbCard:'read',dynCard:'tech',atkCard:'tech',xcCard:'tech',lgCard:'tech',trlCard:'tech',vibCard:'tech',bowCard:'tech',shCard:'tech',hmCard:'tech'};
+const TG_MAP={ivsCard:'ear',dbmCard:'tune',nttCard:'ear',symCard:'read',svrCard:'tech',fptCard:'tech',axrCard:'read',vpqCard:'tune',mkmCard:'ear',sngCard:'ear',slwCard:'ear',trpCard:'read',glsCard:'read',toneCard:'tune',etCard:'tune',careCard:'tune',humCard:'tune',szCard:'tune',oscCard:'tune',rngCard:'tune',jiCard:'tune',hbCard:'tune',dsCard:'tune',sclCard:'tune',ladCard:'tech',ewCard:'ear',tsbCard:'tech',earCard:'ear',pmCard:'ear',imCard:'ear',ecCard:'ear',rmCard:'ear',rdCard:'ear',mdCard:'ear',cpCard:'ear',nrCard:'read',nwCard:'read',cspCard:'read',rnqCard:'read',tmCard:'read',czCard:'read',nvCard:'read',rnvCard:'read',svCard:'read',fgCard:'read',tapeCard:'read',fbCard:'read',dynCard:'tech',atkCard:'tech',xcCard:'tech',lgCard:'tech',trlCard:'tech',vibCard:'tech',bowCard:'tech',shCard:'tech',hmCard:'tech'};
 function tgCards(){const sec=$('#tab-tuner');if(!sec)return [];return [...sec.children].filter(c=>c.classList.contains('card')&&!c.classList.contains('tuner')&&c.id!=='skCard').map(c=>{let g=TG_MAP[c.id];if(!g){const h=c.querySelector('h2');g=h&&/롱톤/.test(h.textContent)?'tech':'tune'}c.dataset.tg=g;return c})}
 function tgSet(g){if(!TG_N[g])g='all';settings.tunerGrp=g;saveSettings();tgApply()}
 /* 연습 찾기: 카드 제목·작은 제목(h3)·설명 글에 검색어가 있으면 갈래와 상관없이 보여 줘요. Enter면 처음 맞는 곳으로 */
@@ -7582,6 +7594,38 @@ $('#dbmCal').onclick=async()=>{if(!DBM.on){await dbmStart();toast('1초 뒤에 �
 $('#dbmCard').addEventListener('click',e=>{const b=e.target.closest('[data-dbmoff]');if(!b)return;const H=dbmData();H.off=Math.max(60,Math.min(140,H.off+ +b.dataset.dbmoff));LS.set('dbm',H);if(DBM.lv)DBM.lv+= +b.dataset.dbmoff;dbmRender()});
 try{dbmRender()}catch(e){console.warn('dbm',e)}
 window.__dbm={DBM,start:dbmStart,stop:dbmStop,render:dbmRender,allow:dbmAllow,dose:dbmDose};
+/* ---------- 음정을 노래로 외우기: IVS 12음정 [반음,이름,▲노래,▲계이름,▼노래,▼계이름], [data-ivsp="반음:u|d|h"] earTone 무작위 으뜸음, 내 노래 [data-ivsmy] change, ✓ 외움 [data-ivsok], vp.ivs {my{semi:{u,d}},ok{semi:날},n} ---------- */
+var IVS=[
+ [1,'단2도','죠스 테마','미→파','엘리제를 위하여','미→레#'],
+ [2,'장2도','생일 축하합니다','솔→라','떴다 떴다 비행기','미→레'],
+ [3,'단3도','브람스 자장가','미→솔','나비야','솔→미'],
+ [4,'장3도','성자들의 행진','도→미','베토벤 "운명" 첫 소절','솔→미♭'],
+ [5,'완전4도','바그너 결혼 행진곡','솔→도','아이네 클라이네 나흐트무지크','솔→레'],
+ [6,'증4도(트라이톤)','웨스트 사이드 스토리 "마리아"','도→파#','',''],
+ [7,'완전5도','반짝반짝 작은 별','도→솔','',''],
+ [8,'단6도','조플린 "엔터테이너" 큰 도약','미→도','',''],
+ [9,'장6도','My Bonnie Lies over the Ocean','솔→미','Nobody Knows the Trouble I\'ve Seen','미→솔'],
+ [10,'단7도','스타 트렉 테마','솔→파','',''],
+ [11,'장7도','(옥타브에서 반음 아래로 생각해요)','도→시','',''],
+ [12,'옥타브','오버 더 레인보우','도→높은 도','','']];
+function ivsData(){const d=LS.get('ivs',{});d.my=d.my||{};d.ok=d.ok||{};return d}
+function ivsAcc(){try{return (LS.get('earIv',{}).acc)||{}}catch(e){return {}}}
+function ivsPlay(semi,dir){const a=ensureAudio(),t=a.currentTime+.06,root=55+Math.floor(Math.random()*10),hi=root+semi,F=m=>440*Math.pow(2,(m-69)/12);
+  if(dir==='h'){earTone(F(root),t,1.3,.8);earTone(F(hi),t,1.3,.8);return}const [m1,m2]=dir==='d'?[hi,root]:[root,hi];earTone(F(m1),t,.7,.9);earTone(F(m2),t+.75,.9,.9);
+  const H=ivsData();H.n=(H.n||0)+1;LS.set('ivs',H)}
+function ivsRender(){const box=$('#ivsList');if(!box)return;const H=ivsData(),acc=ivsAcc();
+  box.innerHTML=IVS.map(([n,nm,us,usol,ds,dsol])=>{const my=H.my[n]||{},a=acc[n],pct=a&&a[1]>=3?Math.round(a[0]/a[1]*100):null;
+    return `<div class="ivs-r${H.ok[n]?' ok':''}"><div class="ivs-h"><b>${nm}</b><span class="hint">${n}반음${pct!=null?` · 맞힌 비율 <b style="color:${pct>=80?'#30D158':pct>=60?'#FFD60A':'#FF9F0A'}">${pct}%</b>`:''}</span><button class="ivs-ok${H.ok[n]?' on':''}" data-ivsok="${n}" aria-label="외웠어요">${H.ok[n]?'✓ 외움':'외웠어요'}</button></div>
+      <div class="ivs-s"><button data-ivsp="${n}:u">▲ 듣기</button><span>${us?`<b>${us}</b> <small>${usol}</small>`:'<small>추천 없음</small>'}</span></div>
+      ${ds||n<12?`<div class="ivs-s"><button data-ivsp="${n}:d">▼ 듣기</button><span>${ds?`<b>${ds}</b> <small>${dsol}</small>`:'<small>내 노래를 적어 보세요</small>'}</span></div>`:''}
+      <div class="ivs-my"><input data-ivsmy="${n}:u" placeholder="▲ 내 노래" value="${esc(my.u||'')}" maxlength="40"><input data-ivsmy="${n}:d" placeholder="▼ 내 노래" value="${esc(my.d||'')}" maxlength="40"><button data-ivsp="${n}:h" title="동시에">♫ 함께</button></div></div>`}).join('');
+  const ok=Object.keys(H.ok).length,my=Object.values(H.my).filter(x=>x.u||x.d).length,weak=IVS.filter(x=>{const a=acc[x[0]];return a&&a[1]>=3&&a[0]/a[1]<.6}).map(x=>x[1]);
+  $('#ivsStats').innerHTML=`<div class="tile"><b>${ok}/12</b><span>외운 음정</span></div><div class="tile"><b>${my}</b><span>내 노래 붙인 음정</span></div>`+(weak.length?`<div class="tile"><b style="font-size:15px">${weak.slice(0,2).join('·')}</b><span>맞히기에서 약한 음정</span></div>`:'')}
+$('#ivsCard').addEventListener('click',e=>{const p=e.target.closest('[data-ivsp]');if(p){const [n,d]=p.dataset.ivsp.split(':');return ivsPlay(+n,d)}
+  const o=e.target.closest('[data-ivsok]');if(o){const H=ivsData(),n=o.dataset.ivsok;if(H.ok[n])delete H.ok[n];else{H.ok[n]=todayKey();if(Object.keys(H.ok).length===12)toast('12음정을 모두 외웠어요 🎉')}LS.set('ivs',H);ivsRender()}});
+$('#ivsCard').addEventListener('change',e=>{const i=e.target.closest('[data-ivsmy]');if(!i)return;const [n,d]=i.dataset.ivsmy.split(':'),H=ivsData();H.my[n]=H.my[n]||{};H.my[n][d]=i.value.trim().slice(0,40);if(!H.my[n].u&&!H.my[n].d)delete H.my[n];LS.set('ivs',H);toast('내 노래를 적었어요');setTimeout(ivsRender)});
+try{ivsRender()}catch(e){console.warn('ivs',e)}
+window.__ivs={IVS,render:ivsRender,play:ivsPlay};
 function ecLoop(){if(!EC.on)return;EC.raf=requestAnimationFrame(ecLoop);if(EC.ph!=='play')return;const now=performance.now(),dt=Math.min(.1,(now-EC.last)/1000);EC.last=now;
   const n=EC.mel[EC.i],r=readPitch(),nd=$('#ecNeedle');
   if(!(r.f>0&&r.cl>=.85)){nd.style.background='var(--miss,#8e8e93)';EC.hold=Math.max(0,EC.hold-dt*.5);EC.wh=Math.max(0,EC.wh-dt);return}
