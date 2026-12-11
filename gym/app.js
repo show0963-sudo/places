@@ -1913,6 +1913,7 @@ function renderFood(){
     ${balanceCardHtml()}
     ${measureCardHtml()}
     ${swCardHtml()}
+    ${cafCardHtml()}
     <div class="card ph-card"><div class="spread"><h2>몸 변화 사진 ${tip('같은 자리, 같은 조명에서 2~4주마다 찍으면 변화가 잘 보여요. 사진은 이 기기에만 저장되고 어디에도 올라가지 않아요.')}</h2><label class="btn sm primary">${ico('cam')}사진 넣기<input type="file" accept="image/*" id="phIn" hidden></label></div>
       <div id="phBody"><p class="small muted">불러오는 중이에요</p></div></div>
   </div></div>`;
@@ -1962,6 +1963,37 @@ document.addEventListener('click', ev => { const t=ev.target;
   const x=t.closest('[data-swx]'); if(x){ if(!x.classList.contains('arm')){ x.classList.add('arm'); x.textContent='지우기'; return setTimeout(() => { if(x.isConnected){ x.classList.remove('arm'); x.textContent='✕'; } },2500); }
     LS.set('sweat', LS.get('sweat',[]).filter(y => y.id!==x.dataset.swx)); const card=document.querySelector('.sw-card'); if(card){ const w=document.createElement('div'); w.innerHTML=swCardHtml(); card.replaceWith(w.firstElementChild); } } });
 window.__sw={rate:swRate, html:swCardHtml};
+/* ---------- 카페인 타이머: 마신 음료를 눌러 적으면 반감기 5시간으로 지금 몸속 카페인·잘 시각에 남을 양, 오늘 마지막 커피 시각, 운동 날엔 운동 30~60분 전 추천, 하루 400mg 기준. gym.caf {list[{t,k,mg}] 14일, bed 시} ---------- */
+const CAF_K=[['ame','☕','아메리카노',150],['latte','🥛','라떼',120],['shot','⚡','에스프레소 한 샷',75],['cold','🧊','콜드브루',200],['mix','🟫','커피믹스',50],['green','🍵','녹차',30],['black','🫖','홍차',45],['cola','🥤','콜라',35],['energy','🔋','에너지 음료',80],['pre','💪','운동 전 보충제',200]];
+const CAF_HL=5*3600e3;
+function cafSt(){ const C=LS.get('caf',{list:[],bed:23}); C.list=(C.list||[]).filter(x => x.t>Date.now()-14*864e5); if(C.bed==null) C.bed=23; return C; }
+function cafAt(L, t){ return L.reduce((a,x) => x.t<=t?a+x.mg*Math.pow(.5,(t-x.t)/CAF_HL):a, 0); }
+function cafBed(C){ const n=new Date(), d=new Date(n); d.setHours(0,0,0,0); if(n.getHours()<5) d.setDate(d.getDate()-1); d.setHours(C.bed,0,0,0); if(d.getTime()<Date.now()) d.setDate(d.getDate()+1); return d.getTime(); }
+const cafHM=t => { const d=new Date(t); return `${d.getHours()}:${String(d.getMinutes()).padStart(2,'0')}`; };
+function cafCardHtml(){ const C=cafSt(), now=Date.now(), d0=new Date(); if(d0.getHours()<5) d0.setDate(d0.getDate()-1); d0.setHours(5,0,0,0);
+  const todayL=C.list.filter(x => x.t>=d0.getTime()), tot=todayL.reduce((a,x) => a+x.mg,0), cur=Math.round(cafAt(C.list, now)), bed=cafBed(C), atBed=Math.round(cafAt(C.list, bed));
+  const cut=bed-6*3600e3, wd=new Date().getDay(), wkT=settings.days.includes(wd)&&settings.time?(() => { const [h,m]=String(settings.time).split(':').map(Number), t=new Date(); t.setHours(h,m||0,0,0); return t.getTime(); })():null;
+  let msg=''; if(tot>=400) msg='오늘 400mg을 넘었어요. 남은 하루는 물이나 디카페인으로 바꿔요.';
+    else if(atBed>=50) msg=`잘 시각(${cafHM(bed)})에도 약 ${atBed}mg이 남아 잠들기 어려울 수 있어요. 오늘은 그만 마셔요.`;
+    else if(wkT&&wkT>now) msg=wkT-3600e3<=cut?`운동이 ${cafHM(wkT)}이면 ${cafHM(wkT-3600e3)}~${cafHM(wkT-1800e3)} 사이에 마시면 운동할 때 가장 잘 들어요.`:`운동이 ${cafHM(wkT)}라 늦은 편이에요. 카페인 없이 하거나 반 잔만 마셔요.`;
+    else msg=now<cut?`잠을 생각하면 오늘 커피는 ${cafHM(cut)}까지가 좋아요.`:'지금 마시면 잘 때까지 남아요. 디카페인이나 물을 권해요.';
+  // 그래프: 오늘 6시 ~ 잘 시각+1시간
+  const g0=Math.min(d0.getTime()+3600e3, now-3600e3), g1=Math.max(bed+3600e3, now+3600e3), W=300, H=70, N=60, pts=[]; let mx=100;
+  for(let i=0;i<=N;i++){ const t=g0+(g1-g0)*i/N, v=cafAt(C.list,t); pts.push([t,v]); mx=Math.max(mx,v); }
+  const X=t => ((t-g0)/(g1-g0)*W).toFixed(1), Y=v => (H-4-v/mx*(H-10)).toFixed(1);
+  const svg=`<svg viewBox="0 0 ${W} ${H}" class="caf-g" aria-hidden="true"><line x1="0" x2="${W}" y1="${Y(50)}" y2="${Y(50)}" class="caf-50"/><polygon points="0,${H} ${pts.map(([t,v]) => `${X(t)},${Y(v)}`).join(' ')} ${W},${H}" class="caf-a"/><line x1="${X(now)}" x2="${X(now)}" y1="0" y2="${H}" class="caf-now"/><line x1="${X(bed)}" x2="${X(bed)}" y1="0" y2="${H}" class="caf-bed"/><text x="${Math.min(W-30,+X(bed)+3)}" y="11" class="caf-t">잘 시각</text><text x="${Math.min(W-24,+X(now)+3)}" y="${H-6}" class="caf-t">지금</text></svg>`;
+  return `<div class="card caf-card"><div class="spread"><h2>카페인 타이머 ${tip('마신 음료를 누르면 몸속 카페인을 반감기 5시간으로 어림해요. 운동 30~60분 전에 마시면 힘이 나기 쉽지만, 잘 때 50mg 넘게 남으면 잠이 얕아질 수 있어요. 성인 하루 400mg이 흔한 기준이에요. 사람마다 차이가 커요.')}</h2><label class="small" style="white-space:nowrap">잘 시각 <select id="cafBed" aria-label="잘 시각">${[21,22,23,24,25].map(h => `<option value="${h}"${h===C.bed?' selected':''}>${h%24}시</option>`).join('')}</select></label></div>
+    <div class="caf-nums"><div><b>${cur}</b><small>지금 mg</small></div><div><b class="${atBed>=50?'warn':''}">${atBed}</b><small>잘 때 남을 mg</small></div><div><b class="${tot>=400?'warn':''}">${tot}</b><small>오늘 / 400mg</small></div></div>
+    ${C.list.length?svg:''}<p class="caf-tip">${msg}</p>
+    <div class="caf-add">${CAF_K.map(([k,ic,n,mg]) => `<button data-caf="${k}" title="${n} 약 ${mg}mg">${ic} ${n}<small>${mg}</small></button>`).join('')}</div>
+    <div class="small muted" style="margin-top:6px;display:flex;gap:6px;align-items:center"><span style="white-space:nowrap">마신 때</span><select id="cafAgo" aria-label="마신 때" style="width:auto;flex:none"><option value="0">지금</option><option value="30">30분 전</option><option value="60">1시간 전</option><option value="120">2시간 전</option><option value="180">3시간 전</option></select></div>
+    ${todayL.length?`<div class="caf-list">${todayL.map(x => { const k=CAF_K.find(y => y[0]===x.k)||CAF_K[0]; return `<span>${k[1]} ${cafHM(x.t)} ${k[2]} <button data-cafx="${x.t}" aria-label="지우기">✕</button></span>`; }).join('')}</div>`:''}</div>`; }
+function cafRedraw(){ const el=document.querySelector('.caf-card'); if(!el) return; const w=document.createElement('div'); w.innerHTML=cafCardHtml(); el.replaceWith(w.firstElementChild); }
+document.addEventListener('click', ev => { const b=ev.target.closest('[data-caf]'); if(b){ const k=CAF_K.find(y => y[0]===b.dataset.caf); if(!k) return; const C=cafSt(), ago=+(($('#cafAgo')||{}).value||0);
+    C.list.push({t:Date.now()-ago*60e3, k:k[0], mg:k[3]}); C.list.sort((a,b) => a.t-b.t); LS.set('caf', C); cafRedraw(); return toast(`${k[2]} ${k[3]}mg 적었어요`); }
+  const x=ev.target.closest('[data-cafx]'); if(x){ const C=cafSt(); C.list=C.list.filter(y => y.t!==+x.dataset.cafx); LS.set('caf', C); cafRedraw(); } });
+document.addEventListener('change', ev => { if(ev.target && ev.target.id==='cafBed'){ const C=cafSt(); C.bed=+ev.target.value; LS.set('caf', C); setTimeout(cafRedraw); } });
+window.__caf={at:cafAt, st:cafSt, bed:cafBed, html:cafCardHtml};
 /* ---------- 몸 치수: 허리·엉덩이·가슴·팔·허벅지 둘레(cm). gym.measure [{date, waist, hip, chest, arm, thigh}] ---------- */
 const MS_K=[['waist','허리'],['hip','엉덩이'],['chest','가슴'],['arm','팔'],['thigh','허벅지']];
 S.measure=LS.get('measure', []);
