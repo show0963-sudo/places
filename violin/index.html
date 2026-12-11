@@ -1244,6 +1244,12 @@ body.inst-drum .kw-card{display:none}
 .opc-card{margin:0 0 12px}.opc-prev{margin-top:8px;display:flex;justify-content:center}.opc-prev img{width:min(100%,280px);aspect-ratio:1080/1350;border-radius:14px;box-shadow:0 6px 20px rgba(0,0,0,.35);background:rgba(127,127,127,.15)}
 .opc-th{display:flex;gap:5px;flex-wrap:wrap;justify-content:center;margin-top:10px}.opc-th button,.opc-th label{width:auto;min-width:0;padding:5px 12px;font-size:12.5px;border-radius:999px;cursor:pointer}.opc-th .on{background:rgba(100,181,255,.3)!important;box-shadow:inset 0 0 0 1.5px #64B5FF}
 .opc-th label{display:inline-flex;align-items:center;background:rgba(127,127,127,.16)}
+.crl-list{display:flex;flex-direction:column;gap:8px;margin-top:8px}
+.crl-it{display:grid;grid-template-columns:1fr auto;gap:6px 8px;align-items:center;padding:10px 12px;border-radius:14px;background:rgba(127,127,127,.1)}
+.crl-it b{font-size:14.5px}.crl-it small{display:block;font-size:12px;opacity:.75;margin-top:2px}
+.crl-it .crl-b{display:flex;gap:5px}.crl-it .crl-b button{width:auto;min-width:0;padding:6px 10px;font-size:12.5px}
+.crl-it.done{box-shadow:inset 0 0 0 1.5px rgba(48,209,88,.6)}.crl-sc{font-size:12px;color:#30D158;font-weight:700}
+.crl-it.play{background:rgba(100,181,255,.18)}
 .im-bar{display:flex;height:12px;border-radius:6px;overflow:hidden;background:rgba(120,120,128,.15);margin-top:10px}.im-bar i{display:block;height:100%}.im-bar .ct{background:#34C759}.im-bar .sc{background:#0A84FF}.im-bar .out{background:#FF9500}
 .iv-ans button.ok{background:rgba(52,199,89,.22)!important}.iv-ans button.no{background:rgba(255,59,48,.2)!important}
 .rhy-play{margin:4px 0 10px;padding:14px;border:1px solid var(--line);border-radius:16px;background:var(--bg)}
@@ -3009,6 +3015,11 @@ body.inst-drum .kw-card{display:none}
       <button data-ex2="rhy" title="같은 음계를 긴-짧은, 짧은-긴 리듬으로 바꿔 쳐요. 고르지 않던 손가락이 드러나고 고르게 다듬어져요">리듬 바꿔 음계</button>
       <button data-ex2="chrom" title="으뜸음부터 반음씩 한 옥타브 올라갔다 내려와요. 손가락 간격을 좁게, 음정을 또렷하게">반음계</button>
     </div>
+  </div>
+  <div class="card crl-card" id="crlCard" style="margin-bottom:12px">
+    <div class="card-head"><h2>🎄 캐럴 연습 모음</h2><span class="hint" id="crlSum"></span></div>
+    <p class="hint" data-help="저작권이 끝난 전통 캐럴 멜로디예요. ▶ 미리 듣기로 선율을 듣고, '악보로 연습'을 누르면 내 악보에 들어가 바로 채점하며 연습할 수 있어요. 내 악기 음역에 맞게 옥타브를 맞춰 줘요(기타·관악기는 적힌 음 그대로). 한 번이라도 채점하면 최고 점수가 보여요. 연말 연주회나 가족 모임에서 연주해 보세요.">연말에 연주하기 좋은 캐럴 선율을 듣고 악보로 연습해요.</p>
+    <div id="crlBody"></div>
   </div>
   <div class="card kw-card" id="kwCard" style="margin-bottom:12px"><div class="card-head"><h2>조성 바퀴</h2><span class="hint" id="kwSum"></span></div>
     <p class="hint" data-help="바깥 고리는 장조, 안쪽은 나란한조(단조)예요. 이웃한 조는 샵·플랫이 하나씩만 달라서 옆 칸으로 넓혀 가면 쉬워요. 최근 60일 동안 기초 연습 악보(롱톤·음계·아르페지오)를 연습한 만큼 진하게 칠해요. 칸을 누르면 그 조로 바로 연습할 수 있어요.">여러 조를 고르게 연습했는지 보고, 이웃한 조로 넓혀 가요.</p>
@@ -10388,6 +10399,34 @@ document.addEventListener('click',e=>{const th=e.target.closest('#opcCard [data-
 document.addEventListener('change',e=>{const f=e.target.closest('#opcFile');if(!f||!f.files||!f.files[0])return;if(OPC.url)URL.revokeObjectURL(OPC.url);const u=URL.createObjectURL(f.files[0]),im=new Image();im.onload=()=>{OPC.img=im;OPC.url=u;opcShow()};im.onerror=()=>toast('사진을 열지 못했어요');im.src=u});
 try{opcShow()}catch(e){console.warn('opc',e)}
 window.__opc={st:opcSt,data:opcData,draw:opcDraw,show:opcShow,S:OPC};
+/* ---------- 🎄 캐럴 연습 모음: 전통 캐럴(저작권 끝남) CRL 6곡 buildXML 토큰, crlFit 악기 음역에 맞게 옥타브(fret·wind는 그대로), [data-crlp] earTone 미리 듣기(다시 누르면 멈춤)·[data-crlo] addPiece('캐럴: 이름')+openPiece, 최고 점수 takes pname 같은 것, vp.crl {heard{i:1},open{i:n}} ---------- */
+var CRL=[
+ {n:'징글벨 (흰 눈 사이로)',en:'Jingle Bells',lv:1,f:1,b:4,bpm:112,m:['B4:q B4:q B4:h','B4:q B4:q B4:h','B4:q D5:q G4:q. A4:e','B4:w','C5:q C5:q C5:q. C5:e','C5:q B4:q B4:q B4:e B4:e','B4:q A4:q A4:q B4:q','A4:h D5:h','B4:q B4:q B4:h','B4:q B4:q B4:h','B4:q D5:q G4:q. A4:e','B4:w','C5:q C5:q C5:q. C5:e','C5:q B4:q B4:q B4:e B4:e','D5:q D5:q C5:q A4:q','G4:w']},
+ {n:'고요한 밤 거룩한 밤',en:'Silent Night',lv:1,f:0,b:6,bt:8,bpm:60,m:['G4:q. A4:e G4:q','E4:h.','G4:q. A4:e G4:q','E4:h.','D5:h D5:q','B4:h.','C5:h C5:q','G4:h.','A4:h A4:q','C5:q. B4:e A4:q','G4:q. A4:e G4:q','E4:h.','A4:h A4:q','C5:q. B4:e A4:q','G4:q. A4:e G4:q','E4:h.','D5:h D5:q','F5:q. D5:e B4:q','C5:h.','E5:h.','C5:q G4:q E4:q','G4:q. F4:e D4:q','C4:h.']},
+ {n:'위 위시 유 어 메리 크리스마스',en:'We Wish You a Merry Christmas',lv:2,f:1,b:3,bpm:120,m:['r:h D4:q','G4:q G4:e A4:e G4:e F#4:e','E4:q C4:q E4:q','A4:q A4:e B4:e A4:e G4:e','F#4:q D4:q F#4:q','B4:q B4:e C5:e B4:e A4:e','G4:q E4:q D4:e D4:e','E4:q A4:q F#4:q','G4:h.']},
+ {n:'기쁘다 구주 오셨네 (첫 소절)',en:'Joy to the World',lv:2,f:2,b:2,bpm:84,m:['D5:q C#5:e. B4:s','A4:q. G4:e','F#4:q E4:q','D4:q. A4:e','B4:q. B4:e','C#5:q. C#5:e','D5:h']},
+ {n:'참 반가운 성도여 (첫 소절)',en:'O Come, All Ye Faithful',lv:2,f:1,b:4,bpm:92,m:['r:h. G4:q','G4:h D4:q G4:q','A4:h D4:h','B4:q A4:q B4:q C5:q','B4:h A4:q G4:q','G4:h F#4:q E4:q','F#4:q G4:q A4:q B4:q','F#4:h E4:q. D4:e','D4:w']},
+ {n:'데크 더 홀',en:'Deck the Halls',lv:3,f:1,b:4,bpm:108,m:['D5:q. C5:e B4:q A4:q','G4:q A4:q B4:q G4:q','A4:e B4:e C5:e A4:e B4:q. A4:e','G4:q F#4:q G4:h','D5:q. C5:e B4:q A4:q','G4:q A4:q B4:q G4:q','A4:e B4:e C5:e A4:e B4:q. A4:e','G4:q F#4:q G4:h','A4:q. B4:e C5:q A4:q','B4:q. C5:e D5:q A4:q','B4:e C#5:e D5:q E5:e F#5:e G5:q','F#5:q E5:q D5:h','D5:q. C5:e B4:q A4:q','G4:q A4:q B4:q G4:q','E5:e E5:e E5:e E5:e D5:q. C5:e','B4:q A4:q G4:h']}];
+var CRL_PLAY={i:-1,tok:0};
+function crlSt(){const v=LS.get('crl',null);const o=v&&typeof v==='object'?v:{};o.heard=o.heard||{};o.open=o.open||{};return o}
+function crlMidi(p){const q=p.match(/^([A-G])(#|b)?(\d)$/);if(!q)return null;return 12*(+q[3]+1)+{C:0,D:2,E:4,F:5,G:7,A:9,B:11}[q[1]]+(q[2]==='#'?1:q[2]==='b'?-1:0)}
+function crlShiftTok(tok,sh){if(!sh)return tok;const[p,d]=tok.split(':');if(p==='r')return tok;const q=p.match(/^([A-G#b]+)(\d)$/);return q?`${q[1]}${+q[2]+sh/12}:${d}`:tok}
+function crlFit(c){const I=curInst();if(I.fret||I.wind||I.drum)return 0;const lo=I.lo||(I.str&&I.str[0][1])||48,tr=I.tr?I.tr[1]:0;let mn=999;c.m.forEach(mm=>mm.split(/\s+/).forEach(t=>{const m=crlMidi(t.split(':')[0]);if(m!=null)mn=Math.min(mn,m)}));
+  let sh=0;while(mn+sh+tr<lo)sh+=12;while(mn+sh-12+tr>=lo+3&&sh>-36)sh-=12;return sh}
+function crlXML(c){const sh=crlFit(c);return buildXML({title:c.en,fifths:c.f,beats:c.b,beatType:c.bt||4,bpm:c.bpm,measures:c.m.map(mm=>mm.split(/\s+/).map(t=>crlShiftTok(t,sh)).join(' '))})}
+function crlBest(c){const nm='캐럴: '+c.n;let b=null;(typeof takes!=='undefined'?takes:[]).forEach(t=>{if(t&&t.pname===nm&&!t.wait&&t.score!=null)b=Math.max(b==null?0:b,+t.score)});return b}
+function crlShow(){const box=$('#crlBody');if(!box)return;const v=crlSt(),bs=CRL.map(crlBest),done=bs.filter(x=>x!=null).length;
+  $('#crlSum').textContent=done?`${done} / ${CRL.length}곡 연습`:'';
+  box.innerHTML=`<div class="crl-list">${CRL.map((c,i)=>`<div class="crl-it ${bs[i]!=null?'done':''} ${CRL_PLAY.i===i?'play':''}"><div><b>${esc(c.n)}</b><small>${esc(c.en)} · ${'★'.repeat(c.lv)}${'☆'.repeat(3-c.lv)} · ${c.b}/${c.bt||4}박자 · ${c.m.length}마디${bs[i]!=null?` · <span class="crl-sc">최고 ${bs[i]}점</span>`:''}</small></div>
+    <div class="crl-b"><button data-crlp="${i}">${CRL_PLAY.i===i?'■ 멈춤':'▶ 듣기'}</button><button class="primary" data-crlo="${i}">악보로 연습</button></div></div>`).join('')}</div>`}
+function crlPlay(i){const tok=++CRL_PLAY.tok;if(CRL_PLAY.i===i){CRL_PLAY.i=-1;crlShow();return}CRL_PLAY.i=i;crlShow();const c=CRL[i],I=curInst(),sh=crlFit(c),tr=I.tr?I.tr[1]:0,a=ensureAudio(),q=60/c.bpm*(c.bt===8?.5:1),D={w:4,h:2,q:1,e:.5,s:.25};let t=a.currentTime+.1;
+  c.m.forEach(mm=>mm.split(/\s+/).forEach(tk=>{const[p,d]=tk.split(':'),dot=d.endsWith('.'),du=D[d.replace('.','')]*(dot?1.5:1)*q;if(p!=='r'){const m=crlMidi(p)+sh+tr;earTone((settings.aRef||440)*Math.pow(2,(m-69)/12),t,Math.max(.08,du*.92),.85)}t+=du}));
+  const v=crlSt();v.heard[i]=1;LS.set('crl',v);setTimeout(()=>{if(CRL_PLAY.tok===tok){CRL_PLAY.i=-1;crlShow()}},(t-a.currentTime)*1000+200)}
+async function crlOpen(i){const c=CRL[i],nm='캐럴: '+c.n,xml=crlXML(c);const all=await DB.all('scores');let rec=all.find(r=>r.name===nm);if(!rec)rec=await addPiece(nm,xml,'xml',{inst:settings.instrument});else if(rec.data!==xml){rec.data=xml;await DB.put('scores',rec)}
+  const v=crlSt();v.open[i]=(v.open[i]||0)+1;LS.set('crl',v);switchTab('practice');await openPiece(rec)}
+document.addEventListener('click',e=>{const p=e.target.closest('#crlCard [data-crlp]'),o=e.target.closest('#crlCard [data-crlo]');if(p)return crlPlay(+p.dataset.crlp);if(o){CRL_PLAY.tok++;CRL_PLAY.i=-1;crlOpen(+o.dataset.crlo).catch(er=>{console.warn(er);toast('악보를 열지 못했어요')})}});
+try{crlShow()}catch(e){console.warn('crl',e)}
+window.__crl={C:CRL,fit:crlFit,xml:crlXML,best:crlBest,show:crlShow};
 function ecLoop(){if(!EC.on)return;EC.raf=requestAnimationFrame(ecLoop);if(EC.ph!=='play')return;const now=performance.now(),dt=Math.min(.1,(now-EC.last)/1000);EC.last=now;
   const n=EC.mel[EC.i],r=readPitch(),nd=$('#ecNeedle');
   if(!(r.f>0&&r.cl>=.85)){nd.style.background='var(--miss,#8e8e93)';EC.hold=Math.max(0,EC.hold-dt*.5);EC.wh=Math.max(0,EC.wh-dt);return}
