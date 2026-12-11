@@ -1309,6 +1309,12 @@ body.inst-drum .kw-card{display:none}
 .pan-hd{display:grid;grid-template-columns:70px 1fr 28px;gap:5px;margin-top:5px;align-items:center}.pan-hd input{min-width:0;width:100%}.pan-hd button{width:28px;min-height:0;padding:4px 0}
 .pan-card input[data-panf=peak]{width:100%;box-sizing:border-box}
 .pan-b{display:flex;gap:6px;margin-top:10px}.pan-b button{flex:1;min-height:0;padding:8px 10px}
+.mtq-lv{display:flex;gap:6px;margin-top:8px}.mtq-lv button{flex:1 1 0;min-width:0;padding:8px 6px;font-size:13px;min-height:0}.mtq-lv button.on{background:rgba(100,181,255,.28)!important;box-shadow:inset 0 0 0 1.5px #64B5FF}
+.mtq-top{display:flex;justify-content:space-between;align-items:center;margin-top:8px;font-size:13px}
+.mtq-q{margin:10px 0 6px;padding:12px;border-radius:14px;background:rgba(127,127,127,.12);text-align:center}.mtq-q .mel{font-size:26px;font-weight:800;letter-spacing:.06em}.mtq-q .how{margin-top:6px;font-size:14px}.mtq-q .how b{color:#64B5FF}.mtq-q small{display:block;margin-top:4px;color:var(--txt-2,#8e8e93)}
+.mtq-o{display:grid;grid-template-columns:1fr;gap:6px}.mtq-o button{min-height:0;padding:10px 6px;font-size:18px;font-weight:700;letter-spacing:.04em;white-space:nowrap}.mtq-o button:disabled{opacity:.55}.mtq-o button.ok:disabled{opacity:1}.mtq-o button.ok{background:rgba(52,199,89,.35)!important;box-shadow:inset 0 0 0 2px #34C759}.mtq-o button.no{background:rgba(255,107,107,.3)!important;opacity:.8}
+.mtq-ex{margin:8px 0 0;font-size:13px;line-height:1.5}
+.mtq-b{display:flex;gap:6px;margin-top:10px}.mtq-b button{flex:1;min-height:0;padding:8px 10px}
 .im-bar{display:flex;height:12px;border-radius:6px;overflow:hidden;background:rgba(120,120,128,.15);margin-top:10px}.im-bar i{display:block;height:100%}.im-bar .ct{background:#34C759}.im-bar .sc{background:#0A84FF}.im-bar .out{background:#FF9500}
 .iv-ans button.ok{background:rgba(52,199,89,.22)!important}.iv-ans button.no{background:rgba(255,59,48,.2)!important}
 .rhy-play{margin:4px 0 10px;padding:14px;border:1px solid var(--line);border-radius:16px;background:var(--bg)}
@@ -2062,6 +2068,11 @@ body.inst-drum .kw-card{display:none}
     <p class="hint" data-help="코드 진행을 적으면 다른 키로 옮겨 줘요(노래 키를 낮추거나 반주를 맞출 때). 기타는 카포를 끼우면 같은 손 모양으로 소리가 반음씩 올라가요. '쉬운 모양 찾기'는 카포 0~7프렛 중 손 모양이 가장 쉬운(열린 코드가 많은) 자리를 골라 줘요. '키 → 카포'는 원하는 키를 기타 열린 모양(C·G·D·A·E, Am·Em·Dm)으로 칠 때 카포 자리를 알려 줘요.">코드 진행을 다른 키로 옮기고, 기타 카포 자리를 찾아요.</p>
     <div class="row" style="gap:6px;flex-wrap:wrap;margin-top:6px"><span class="rsp-len" id="cpoMode"></span></div>
     <div id="cpoBody"></div>
+  </div>
+  <div class="card mtq-card" style="margin-top:12px" id="mtqCard">
+    <div class="card-head"><h2>🔀 선율 옮기기 퀴즈</h2><span class="hint" id="mtqSum"></span></div>
+    <p class="hint" data-help="짧은 가락을 정한 음정만큼 옮겼을 때 맞는 음 이름(철자)을 고르는 퀴즈예요. 소리가 같아도 글자가 다르면(예: F♯과 G♭) 틀린 답이에요. 음정은 글자 칸 수(도 수)로 먼저 옮기고, 반음 수로 임시표를 맞추면 쉬워요. 이조 악기(클라리넷·트럼펫·호른·색소폰) 악보로 옮기거나, 노래에 맞게 낮추는 문제도 나와요. 8문제, 한 번에 맞히면 10점이에요.">가락을 다른 높이로 옮겨 적는 힘을 길러요.</p>
+    <div id="mtqBody"></div>
   </div>
   <div class="card ccg-card" style="margin-top:12px" id="ccgCard" hidden>
     <div class="card-head"><h2>1분 코드 바꾸기</h2><span class="hint" id="ccgSum"></span></div>
@@ -6367,7 +6378,7 @@ $('#toneBtn').onclick=()=>{if(TONE.on)return toneEnd(false);toneStart()};
 $('#instSel')&&$('#instSel').addEventListener('change',()=>setTimeout(()=>{if(TONE.on)toneEnd(false);toneShow()},0));toneShow();window.__tone=TONE;
 /* ---------- 조율 탭 갈래 고르기: 카드가 많아 조율·소리 / 귀 훈련 / 악보·이론 / 연주 기술로 걸러 보기(settings.tunerGrp). 숨은 카드로 이동하면 자동으로 '전체' ---------- */
 const TG_N={all:'전체',tune:'조율·소리',ear:'귀 훈련',read:'악보·이론',tech:'연주 기술'};
-const TG_MAP={abmCard:'ear',kbfCard:'read',brtCard:'tech',frmCard:'ear',cpoCard:'read',rbcCard:'tune',ibcCard:'tune',ifdCard:'tune',skcCard:'read',hzcCard:'tune',chfCard:'read',ivcCard:'read',ccgCard:'tech',swgCard:'ear',mntCard:'tech',insCard:'tune',tsrCard:'read',tqoCard:'read',bpqCard:'tech',rmaCard:'tune',civCard:'ear',enhCard:'read',krlCard:'read',osqCard:'tune',dsqCard:'ear',ncqCard:'ear',blnCard:'read',nmxCard:'read',mctCard:'ear',rgtCard:'tune',xprCard:'tech',orcCard:'read',scsCard:'read',ivsCard:'ear',dbmCard:'tune',nttCard:'ear',symCard:'read',svrCard:'tech',fptCard:'tech',axrCard:'read',vpqCard:'tune',mkmCard:'ear',sngCard:'ear',slwCard:'ear',trpCard:'read',glsCard:'read',toneCard:'tune',etCard:'tune',careCard:'tune',humCard:'tune',szCard:'tune',oscCard:'tune',rngCard:'tune',jiCard:'tune',hbCard:'tune',dsCard:'tune',sclCard:'tune',ladCard:'tech',ewCard:'ear',tsbCard:'tech',earCard:'ear',pmCard:'ear',imCard:'ear',ecCard:'ear',rmCard:'ear',rdCard:'ear',mdCard:'ear',cpCard:'ear',nrCard:'read',nwCard:'read',cspCard:'read',rnqCard:'read',tmCard:'read',czCard:'read',nvCard:'read',rnvCard:'read',svCard:'read',fgCard:'read',tapeCard:'read',fbCard:'read',dynCard:'tech',atkCard:'tech',xcCard:'tech',lgCard:'tech',trlCard:'tech',vibCard:'tech',bowCard:'tech',shCard:'tech',hmCard:'tech'};
+const TG_MAP={mtqCard:'read',abmCard:'ear',kbfCard:'read',brtCard:'tech',frmCard:'ear',cpoCard:'read',rbcCard:'tune',ibcCard:'tune',ifdCard:'tune',skcCard:'read',hzcCard:'tune',chfCard:'read',ivcCard:'read',ccgCard:'tech',swgCard:'ear',mntCard:'tech',insCard:'tune',tsrCard:'read',tqoCard:'read',bpqCard:'tech',rmaCard:'tune',civCard:'ear',enhCard:'read',krlCard:'read',osqCard:'tune',dsqCard:'ear',ncqCard:'ear',blnCard:'read',nmxCard:'read',mctCard:'ear',rgtCard:'tune',xprCard:'tech',orcCard:'read',scsCard:'read',ivsCard:'ear',dbmCard:'tune',nttCard:'ear',symCard:'read',svrCard:'tech',fptCard:'tech',axrCard:'read',vpqCard:'tune',mkmCard:'ear',sngCard:'ear',slwCard:'ear',trpCard:'read',glsCard:'read',toneCard:'tune',etCard:'tune',careCard:'tune',humCard:'tune',szCard:'tune',oscCard:'tune',rngCard:'tune',jiCard:'tune',hbCard:'tune',dsCard:'tune',sclCard:'tune',ladCard:'tech',ewCard:'ear',tsbCard:'tech',earCard:'ear',pmCard:'ear',imCard:'ear',ecCard:'ear',rmCard:'ear',rdCard:'ear',mdCard:'ear',cpCard:'ear',nrCard:'read',nwCard:'read',cspCard:'read',rnqCard:'read',tmCard:'read',czCard:'read',nvCard:'read',rnvCard:'read',svCard:'read',fgCard:'read',tapeCard:'read',fbCard:'read',dynCard:'tech',atkCard:'tech',xcCard:'tech',lgCard:'tech',trlCard:'tech',vibCard:'tech',bowCard:'tech',shCard:'tech',hmCard:'tech'};
 function tgCards(){const sec=$('#tab-tuner');if(!sec)return [];return [...sec.children].filter(c=>c.classList.contains('card')&&!c.classList.contains('tuner')&&c.id!=='skCard').map(c=>{let g=TG_MAP[c.id];if(!g){const h=c.querySelector('h2');g=h&&/롱톤/.test(h.textContent)?'tech':'tune'}c.dataset.tg=g;return c})}
 function tgSet(g){if(!TG_N[g])g='all';settings.tunerGrp=g;saveSettings();tgApply()}
 /* 연습 찾기: 카드 제목·작은 제목(h3)·설명 글에 검색어가 있으면 갈래와 상관없이 보여 줘요. Enter면 처음 맞는 곳으로 */
@@ -10876,6 +10887,58 @@ document.addEventListener('input',e=>{const f=e.target.closest&&e.target.closest
 document.addEventListener('change',e=>{if(e.target&&e.target.id==='panSel'){const v=panSt();v.cur=e.target.value;LS.set('pan',v);panShow()}});
 window.__pan={st:panSt,xml:panXml,text:panText,show:panShow,fill:panFill};
 try{panShow()}catch(e){console.warn('pan',e)}
+/* ---------- 🔀 선율 옮기기 퀴즈: 장조 가락 4~5음을 정한 음정만큼 옮긴 철자 고르기(4지선다), ivcBuild로 정답, 오답은 딴이름 한소리·임시표 하나 틀림·음정 하나 어긋남. MTQ_LV easy(C·G·F, 장2·완전4·완전5 위)/mid(조표 3개, 단3·장3·아래 포함, 이조 악기)/hard(조표 5개·반음계 음·단2·장6·증4). 8문제, 한 번에 맞히면 10점. vp.mtq {lv,best{lv},hist 30,days 120}, 하루 첫 판 +3 ---------- */
+var MTQ_LVN={easy:'쉬움',mid:'보통',hard:'어려움'};
+var MTQ_K={easy:['0:0:4','4:0:4','3:0:4'],mid:['0:0:4','4:0:4','3:0:4','1:0:4','6:-1:3','5:0:3','2:-1:4'],hard:['0:0:4','4:0:4','3:0:4','1:0:4','6:-1:3','5:0:3','2:-1:4','2:0:4','5:-1:3','6:0:3','1:-1:4']};
+var MTQ_I={easy:[['M',2,1],['P',4,1],['P',5,1]],mid:[['M',2,1],['m',3,1],['M',3,1],['P',4,1],['P',5,1],['M',2,-1],['m',3,-1],['P',4,-1]],hard:[['m',2,1],['M',2,1],['m',3,1],['M',3,1],['P',4,1],['A',4,1],['P',5,1],['M',6,1],['m',2,-1],['M',2,-1],['m',3,-1],['P',5,-1]]};
+var MTQ_CTX=[['M',2,1,'B♭ 클라리넷·트럼펫 악보로'],['P',5,1,'F 호른 악보로'],['M',6,1,'E♭ 알토 색소폰 악보로'],['P',4,-1,'노래하기 편하게 낮춰서'],['M',2,-1,'한 음 낮춰서']];
+var MTQ_QN={P:'완전',M:'장',m:'단',A:'증',d:'감'};
+var MTQ={on:0,i:0,sc:0,q:null,ans:null,tries:0,res:null};
+function mtqSt(){const v=LS.get('mtq',null);const o=v&&typeof v==='object'?v:{};o.lv=MTQ_LVN[o.lv]?o.lv:'easy';o.best=o.best||{};o.hist=Array.isArray(o.hist)?o.hist:[];o.days=o.days||{};return o}
+function mtqNm(p){return IVC_L[p.l]+(IVC_AC[p.a]||'')}
+function mtqStr(ps){return ps.map(mtqNm).join(' ')}
+function mtqScale(T){const out=[T];[['M',2],['M',3],['P',4],['P',5],['M',6],['M',7]].forEach(([q,n])=>{const r=ivcBuild(T,q,n,1);out.push(r&&r.p?r.p:T)});return out}
+function mtqMake(lv){for(let t=0;t<40;t++){const K=MTQ_K[lv],T=ivcPN(K[Math.floor(Math.random()*K.length)]),sc=mtqScale(T);
+  const len=lv==='easy'?4:5;let d=Math.floor(Math.random()*3)*2;const mel=[];for(let i=0;i<len;i++){mel.push(Object.assign({},sc[d]));d=Math.max(0,Math.min(6,d+[-2,-1,1,1,2,-1][Math.floor(Math.random()*6)]))}
+  if(lv==='hard'&&Math.random()<.6){const j=1+Math.floor(Math.random()*(len-2)),p=mel[j],na=p.a+(Math.random()<.5?1:-1);if(na>=-1&&na<=1)mel[j]={l:p.l,a:na,o:p.o}}
+  let I=MTQ_I[lv][Math.floor(Math.random()*MTQ_I[lv].length)],ctx='';
+  if(lv!=='easy'&&Math.random()<.35){const C=MTQ_CTX.filter(x=>lv==='hard'||x[1]!==6),c=C[Math.floor(Math.random()*C.length)];if(c){I=[c[0],c[1],c[2]];ctx=c[3]}}
+  const ans=mel.map(p=>ivcBuild(p,I[0],I[1],I[2]));if(ans.some(r=>!r||r.err))continue;const A=ans.map(r=>r.p);
+  const opts=[mtqStr(A)],add=s=>{if(s&&!opts.includes(s))opts.push(s)};
+  for(let k=0;k<30&&opts.length<4;k++){const ty=k%3,B=A.map(p=>Object.assign({},p)),j=Math.floor(Math.random()*B.length),p=B[j];
+    if(ty===0){const dl=Math.random()<.5?1:-1,nl=((p.l+dl)%7+7)%7,no=p.o+(p.l+dl>6?1:p.l+dl<0?-1:0),na=ivcMidi(p)-(12*(no+1)+IVC_LS[nl]);if(na<-2||na>2)continue;B[j]={l:nl,a:na,o:no}}
+    else if(ty===1){const na=p.a+(Math.random()<.5?1:-1);if(na<-2||na>2)continue;B[j]={l:p.l,a:na,o:p.o}}
+    else{const alt={M:'m',m:'M',P:Math.random()<.5?'A':'d',A:'P',d:'P'}[I[0]],W=mel.map(x=>ivcBuild(x,alt,I[1],I[2]));if(W.some(r=>!r||r.err))continue;add(mtqStr(W.map(r=>r.p)));continue}
+    add(mtqStr(B))}
+  if(opts.length<4)continue;const right=opts[0];opts.sort(()=>Math.random()-.5);
+  return {mel,T,I,ctx,ans:A,right,opts,ok:false}}return null}
+function mtqIvName(I){return `${MTQ_QN[I[0]]}${I[1]}도 ${I[2]>0?'위':'아래'}로`}
+function mtqPlay(ps,t0){const a=ensureAudio(),t=a.currentTime+.05+(t0||0);ps.forEach((p,i)=>earTone(midiToFreq(ivcMidi(p)),t+i*.42,.4,.8));return ps.length*.42}
+function mtqShow(){const box=$('#mtqBody');if(!box)return;const v=mtqSt(),sum=$('#mtqSum');if(sum)sum.textContent=v.best[v.lv]!=null?`${MTQ_LVN[v.lv]} 최고 ${v.best[v.lv]}점`:'';
+  let h=`<div class="mtq-lv">${Object.keys(MTQ_LVN).map(k=>`<button class="${v.lv===k?'on':''}" data-mtql="${k}" ${MTQ.on?'disabled':''}>${MTQ_LVN[k]}${v.best[k]!=null?` · ${v.best[k]}`:''}</button>`).join('')}</div>`;
+  if(MTQ.on&&MTQ.q){const q=MTQ.q;h+=`<div class="mtq-top"><span>${MTQ.i+1} / 8</span><b>${MTQ.sc}점</b></div>
+    <div class="mtq-q"><div class="mel">${esc(mtqStr(q.mel))}</div><div class="how">${q.ctx?esc(q.ctx)+' · ':''}<b>${mtqIvName(q.I)}</b> 옮기면?</div><small>${esc(mtqNm(q.T))} 장조 가락${q.mel.some((p,i)=>{const sc=mtqScale(q.T);return!sc.some(s=>s.l===p.l&&s.a===p.a)})?' · 임시표 있음':''}</small></div>
+    <div class="mtq-o">${q.opts.map((o,i)=>`<button data-mtqa="${i}" class="${MTQ.ans!=null?(o===q.right?'ok':(MTQ.ans===i?'no':'')):''}" ${MTQ.ans!=null&&q.ok?'disabled':''}>${esc(o)}</button>`).join('')}</div>`;
+    if(MTQ.ans!=null){const T2=ivcBuild(q.T,q.I[0],q.I[1],q.I[2]);h+=`<p class="mtq-ex">${q.ok?'✅ 맞았어요!':'❌ 다시 골라 보세요.'} ${q.ok&&T2&&T2.p?`으뜸음 ${esc(mtqNm(q.T))} → ${esc(mtqNm(T2.p))}, 그래서 ${esc(mtqNm(T2.p))} 장조 음으로 적어요. 글자는 ${q.I[1]-1}칸씩 ${q.I[2]>0?'올리고':'내리고'}, 임시표는 반음 수로 맞춰요.`:'글자 칸 수(도 수)를 먼저 세어 봐요.'}</p>`}
+    h+=`<div class="mtq-b"><button data-mtq="hear">🔊 원래</button>${q.ok?`<button data-mtq="hear2">🔊 옮긴 뒤</button><button class="primary" data-mtq="next">${MTQ.i>=7?'결과 보기':'다음'}</button>`:`<button data-mtq="quit">그만하기</button>`}</div>`}
+  else{if(MTQ.res){const R=MTQ.res;h+=`<div class="mtq-q"><div class="mel">${R.sc}점</div><div class="how">${R.pb?'🏆 새 최고 기록! ':''}${R.sc>=70?'옮겨 적기 실력이 좋아요':'글자 칸 → 임시표 순서로 천천히 해 봐요'}${R.pts?` · +${R.pts}점`:''}</div></div>`}
+    const ks=Object.keys(v.days).sort().slice(-7);if(ks.length)h+=`<p class="hint" style="margin:6px 0 0">최근: ${ks.map(k=>`${+k.slice(5,7)}/${+k.slice(8)} ${v.days[k]}점`).join(' · ')}</p>`;
+    h+=`<div class="mtq-b"><button class="primary" data-mtq="go">🔀 시작 (8문제)</button></div>`}
+  box.innerHTML=h}
+function mtqEnd(){const v=mtqSt(),d=todayKey(),first=!v.days[d],sc=MTQ.sc,pb=v.best[v.lv]==null||sc>v.best[v.lv];if(pb)v.best[v.lv]=sc;v.hist.unshift({d,lv:v.lv,sc});v.hist=v.hist.slice(0,30);v.days[d]=Math.max(v.days[d]||0,sc);
+  const ks=Object.keys(v.days).sort();if(ks.length>120){const keep={};ks.slice(-120).forEach(k=>{keep[k]=v.days[k]});v.days=keep}LS.set('mtq',v);
+  let pts=0;if(first){try{nookAddPoints(3);pts=3}catch(e){}}MTQ.on=0;MTQ.q=null;MTQ.res={sc,pb,pts};mtqShow()}
+document.addEventListener('click',e=>{const l=e.target.closest('#mtqCard [data-mtql]'),a=e.target.closest('#mtqCard [data-mtqa]'),b=e.target.closest('#mtqCard [data-mtq]');if(!l&&!a&&!b)return;
+  if(l){if(MTQ.on)return;const v=mtqSt();v.lv=l.dataset.mtql;LS.set('mtq',v);MTQ.res=null;return mtqShow()}
+  if(a){const q=MTQ.q;if(!q||q.ok)return;const i=+a.dataset.mtqa;MTQ.ans=i;MTQ.tries++;if(q.opts[i]===q.right){q.ok=true;if(MTQ.tries===1)MTQ.sc+=10;else if(MTQ.tries===2)MTQ.sc+=5;try{mtqPlay(q.ans)}catch(er){}}return mtqShow()}
+  const k=b.dataset.mtq,v=mtqSt();
+  if(k==='go'){MTQ.on=1;MTQ.i=0;MTQ.sc=0;MTQ.res=null;MTQ.q=mtqMake(v.lv);MTQ.ans=null;MTQ.tries=0;return mtqShow()}
+  if(k==='hear'&&MTQ.q){try{mtqPlay(MTQ.q.mel)}catch(er){}return}
+  if(k==='hear2'&&MTQ.q){try{mtqPlay(MTQ.q.ans)}catch(er){}return}
+  if(k==='next'){if(MTQ.i>=7)return mtqEnd();MTQ.i++;MTQ.q=mtqMake(v.lv);MTQ.ans=null;MTQ.tries=0;return mtqShow()}
+  if(k==='quit'){MTQ.on=0;MTQ.q=null;return mtqShow()}});
+window.__mtq={st:mtqSt,make:mtqMake,S:MTQ,str:mtqStr};
+try{mtqShow()}catch(e){console.warn('mtq',e)}
 function ecLoop(){if(!EC.on)return;EC.raf=requestAnimationFrame(ecLoop);if(EC.ph!=='play')return;const now=performance.now(),dt=Math.min(.1,(now-EC.last)/1000);EC.last=now;
   const n=EC.mel[EC.i],r=readPitch(),nd=$('#ecNeedle');
   if(!(r.f>0&&r.cl>=.85)){nd.style.background='var(--miss,#8e8e93)';EC.hold=Math.max(0,EC.hold-dt*.5);EC.wh=Math.max(0,EC.wh-dt);return}
