@@ -838,7 +838,7 @@ const B = {
     if(k.big) g.scale.setScalar(1.15); return { bone: 'head', obj: g }; },
   // 해달 이마띠: 쪽빛 띠+이마 가운데 해 반쪽(금색, 햇살)과 달 반쪽(남색, 별 하나)이 붙은 둥근 패, 햇살이 천천히 돎
   sunmoonband: (k) => { const g = new THREE.Group(); const band = M(0x2a3a6a); band.side = THREE.DoubleSide; const gold = M(0xf8b83a, { emissive: 0x6a4a0a }); const navy = M(0x1a2a5a); const wh = M(0xfff8d0, { emissive: 0x8a8a6a });
-    g.add(mesh(new THREE.TorusGeometry(0.66, 0.07, 6, 24), band, 0, 0.55, -0.02, Math.PI / 2 - 0.14, 0, 0));
+    g.add(mesh(new THREE.CylinderGeometry(0.55, 0.58, 0.16, 26, 1, true), band, 0, 0.56, -0.02, -0.14, 0, 0));
     const badge = new THREE.Group(); badge.position.set(0, 0.64, 0.68); badge.rotation.x = -0.14; g.add(badge);
     badge.add(mesh(new THREE.CylinderGeometry(0.2, 0.2, 0.05, 16, 1, false, 0, Math.PI), gold, 0, 0, 0, Math.PI / 2, 0, 0));
     badge.add(mesh(new THREE.CylinderGeometry(0.2, 0.2, 0.05, 16, 1, false, Math.PI, Math.PI), navy, 0, 0, 0, Math.PI / 2, 0, 0));

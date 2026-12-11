@@ -1102,7 +1102,7 @@ async function playOne(e){
     case 'halves': { for(const h of e.born || []){ const p = P3(h.q, h.r); sfx.coin(); FX.burst(p.x, p.y + 1.6, p.z, 0xf8c84a, 1.5, 0.5); }
       if(e.why === 'now' && (e.shines || []).length) await showBanner('☯️ 춘분 낮밤 하나!', '해와 달이 한꺼번에 비춰요', 0.7);
       else if((e.shines || []).some(F => F.side === 'ally')) await showBanner(e.ph === 'night' ? '🌙 달밤' : '☀️ 한낮', e.ph === 'night' ? '달빛이 적을 늦추고 친구를 감싸요' : '햇살이 3칸 안 적을 비춰요', 0.5);
-      if((e.shines || []).some(F => F.side === 'ally')) sfx.swing(); setHalves(e.list, e); setHalfAim([]); if((e.shines || []).length) await wait(0.35);
+      if((e.shines || []).some(F => F.side === 'ally')){ sfx.swing(); screenFlash(e.ph === 'night' ? '#2a3a8a' : '#f8c84a', 0.28, 0.5); } setHalves(e.list, e); setHalfAim([]); if((e.shines || []).length) await wait(0.35);
       for(const F of e.shines || []){ const day = F.ph !== 'night'; for(const h of F.hits){ const q = P3(h.q, h.r); FX.burst(q.x, q.y + 0.8, q.z, F.side !== 'ally' ? 0x6a5a6a : day ? 0xf8c84a : 0x8aa8ff, 1.2, 0.4); FX.shock(q.x, q.z, S * 0.7, day ? 0xf8a81a : 0x4a6aff, { y: q.y + 0.1 }); } for(const h of F.heals){ const q = P3(h.q, h.r); FX.burst(q.x, q.y + 1.0, q.z, 0xc8d8ff, 1.0, 0.4); } }
       if((e.shines || []).some(F => F.hits.length)){ sfx.heavy(); await wait(0.2); } setHalfAim(B.cbAim()); break; }
     case 'burrows': { for(const h of e.born || []){ const p = P3(h.q, h.r); sfx.coin(); FX.burst(p.x, p.y + 0.8, p.z, 0x7ad83a, 1.5, 0.5); }
