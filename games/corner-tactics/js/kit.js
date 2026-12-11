@@ -802,6 +802,14 @@ const B = {
     g.add(mesh(new THREE.TorusGeometry(0.6, 0.09, 6, 22), b, 0, 0.62, -0.01, Math.PI / 2 - 0.1, 0, 0));
     g.add(mesh(new THREE.IcosahedronGeometry(0.16, 1), b, 0, 1.22, -0.06));
     if(k.big) g.scale.setScalar(1.15); return { bone: 'head', obj: g }; },
+  // 집배원 모자: 빨간 납작 원통 모자+앞 검은 챙+금색 우편 휘장(봉투 모양)
+  postcap: (k) => { const g = new THREE.Group(); const m = M(k.c || 0xd83a3a, { roughness: 0.7 }); const gold = M(k.c2 || 0xf0c040, { metalness: 0.4, roughness: 0.4 }); const blk = M(0x2a2a2a, { roughness: 0.5 });
+    g.add(mesh(new THREE.CylinderGeometry(0.66, 0.6, 0.36, 20), m, 0, 0.72, -0.02, -0.1, 0, 0));
+    g.add(mesh(new THREE.CylinderGeometry(0.67, 0.67, 0.06, 20), blk, 0, 0.56, -0.0, -0.1, 0, 0));
+    g.add(mesh(new THREE.CylinderGeometry(0.42, 0.42, 0.04, 16, 1, false, -Math.PI / 2, Math.PI), blk, 0, 0.55, 0.42, -0.18, 0, 0, [1, 1, 0.9]));
+    g.add(mesh(new THREE.BoxGeometry(0.24, 0.16, 0.03), gold, 0, 0.74, 0.64, -0.1, 0, 0));
+    g.add(mesh(new THREE.BoxGeometry(0.2, 0.025, 0.035), M(0xd83a3a), 0, 0.77, 0.66, -0.1, 0, 0));
+    if(k.big) g.scale.setScalar(1.15); return { bone: 'head', obj: g }; },
   // 홍시 베레모: 주홍 감처럼 둥근 털모자+꼭대기 초록 감꼭지 네 잎과 꼭지
   persimmonhat: (k) => { const g = new THREE.Group(); const m = M(k.c || 0xf07a20, { roughness: 0.85 }); const lf = M(k.c2 || 0x3a7a2a, { roughness: 0.8, flatShading: true }); m.side = THREE.DoubleSide; lf.side = THREE.DoubleSide;
     g.add(mesh(new THREE.SphereGeometry(0.66, 16, 8, 0, Math.PI * 2, 0, Math.PI / 2.2), m, 0, 0.52, -0.02, -0.1, 0, 0, [1.04, 0.9, 1.04]));
