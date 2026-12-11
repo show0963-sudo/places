@@ -791,6 +791,14 @@ const B = {
     if(k.big) piv.scale.setScalar(1.5);
     piv.userData.efx = t => { for(const o of tops){ const a = o.userData.a + t * 1.6; o.position.set(Math.cos(a) * 0.62, Math.sin(t * 3 + o.userData.a) * 0.04, Math.sin(a) * 0.62); o.rotation.y = t * 14; o.rotation.z = Math.sin(t * 2 + o.userData.a) * 0.15; } };
     return { wrap: true, obj: piv, glint: true }; },
+  // 연잎 우산: 어깨 위로 비스듬히 든 커다란 연잎(잎맥+가장자리 물결)과 연분홍 꽃봉오리
+  leafbrella: (k) => { const g = new THREE.Group(); const lf = M(k.c || 0x4a9a6a, { roughness: 0.6 }); lf.side = THREE.DoubleSide; const vein = M(0x2a6a44); const stem = M(0x3a7a4a);
+    const piv = new THREE.Group(); piv.position.set(0.32, 0.4, -0.15); piv.rotation.set(-0.25, 0, -0.35); g.add(piv);
+    piv.add(mesh(new THREE.CylinderGeometry(0.025, 0.03, 1.0, 6), stem, 0, 0.5, 0));
+    const leaf = new THREE.Mesh(new THREE.ConeGeometry(0.62, 0.18, 18, 1, true), lf); leaf.position.y = 1.05; leaf.rotation.x = Math.PI; piv.add(leaf);
+    for(let i = 0; i < 8; i++){ const v = mesh(new THREE.BoxGeometry(0.6, 0.012, 0.02), vein, 0, 1.0, 0); v.rotation.y = i * Math.PI / 8; v.position.y = 1.02; piv.add(v); }
+    const bud = mesh(new THREE.SphereGeometry(0.08, 8, 6), M(k.c2 || 0xffb0d0, { roughness: 0.5 }), 0.05, 1.17, 0.05, 0, 0, 0, [1, 1.4, 1]); piv.add(bud);
+    if(k.big) g.scale.setScalar(1.3); return { bone: 'chest', obj: g }; },
   // 벌 날개: 등에 반투명 타원 날개 두 쌍(진한 테두리), 빠르게 파닥임
   beewings: (k) => { const g = new THREE.Group(); const m = new THREE.MeshStandardMaterial({ color: k.c || 0xeaf6ff, transparent: true, opacity: 0.55, side: THREE.DoubleSide, depthWrite: false, roughness: 0.1, metalness: 0.2 }); const ed = M(k.c2 || 0x3a2a14);
     const ws = []; for(const sd of [-1, 1]) for(const [len, y, tilt] of [[0.85, 0.35, 0.35], [0.6, 0.05, -0.25]]){ const piv = new THREE.Group(); piv.position.set(sd * 0.12, y, -0.45); g.add(piv);
