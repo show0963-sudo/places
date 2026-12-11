@@ -387,7 +387,7 @@ function renderToday(){
     ${mobCardHtml()}
     ${snkCardHtml()}
     ${stCardHtml()}
-    ${wlkCardHtml()}${cmtCardHtml()}${jnyCardHtml()}
+    ${wlkCardHtml()}${cmtCardHtml()}${jnyCardHtml()}${dogCardHtml()}
     ${brCardHtml()}${pmrCardHtml()}
     ${sgCardHtml(plan, type, tsp)}
     ${toolsHtml()}
@@ -1023,6 +1023,45 @@ document.addEventListener('click', ev => { const t=ev.target; if(t.closest('#wlk
 document.addEventListener('keydown', ev => { if(ev.key==='Enter' && ev.target && ev.target.id==='wlkN'){ ev.preventDefault(); $('#wlkSave').click(); } });
 document.addEventListener('change', ev => { if(ev.target && ev.target.id==='wlkGoal'){ LS.set('walkGoal', +ev.target.value); setTimeout(wlkRedraw); } });
 window.__wlk={data:wlkData, set:wlkSet, html:wlkCardHtml};
+/* ---------- 반려견과 함께 운동: 크기·활동량으로 하루 산책 목표(분), 오늘 +분, 7일 막대·연속, 내 소모 열량(MET 3), 날씨 캐시(gym.wx)로 발바닥 더위·추위 안내, 함께 하는 놀이 5가지. gym.dog {on,name,size s/m/l,en 0~2,walks{날:분} 400일} ---------- */
+const DOG_T={s:[30,45,60],m:[45,60,90],l:[45,75,105]}, DOG_SZ=[['s','소형 (~10kg)'],['m','중형 (10~25kg)'],['l','대형 (25kg~)']], DOG_EN=['느긋해요','보통','에너지 넘쳐요'];
+const DOG_G=[['🎾','공 던지기 인터벌','공을 던지면 같이 15초 뛰어가요. 10번 하고 2분 걸어요. 개와 사람 모두 인터벌 운동이 돼요.'],['🪜','계단 함께 오르기','공원 계단을 개와 같은 속도로 3번 오르내려요. 관절이 약한 개·강아지는 빼요.'],['🏃','빠르게 걷기 5분 + 천천히 2분','개가 냄새 맡는 시간도 주면서, 빠른 걷기 구간을 섞어요.'],['🧘','산책 중 스쿼트','개가 냄새를 맡는 동안 제자리 스쿼트 10번. 벤치에서는 경사 푸시업.'],['🪢','당기기 놀이 & 런지','터그 놀이를 하는 동안 다리를 앞뒤로 벌려 버티면 하체 버티기 운동이 돼요.']];
+let DOG_EDIT=false, DOG_GO=false;
+function dogSt(){ const v=LS.get('dog',{}); return Object.assign({on:0, name:'', size:'m', en:1, walks:{}}, v&&typeof v==='object'?v:{}); }
+function dogData(v){ v=v||dogSt(); const t=today(), goal=(DOG_T[v.size]||DOG_T.m)[v.en==null?1:v.en], at=d => +v.walks[d]||0, wk=Array.from({length:7},(_,i) => { const d=addDays(t,i-6); return [d, at(d)]; });
+  let streak=0; for(let i=0;i<400;i++){ const d=addDays(t,-i); if(at(d)>=goal) streak++; else if(i>0) break; }
+  const m7=wk.reduce((a,x) => a+x[1],0), kcal=m => Math.round(3*bw()*m/60);
+  return {t, goal, today:at(t), wk, streak, m7, kcal, pct:Math.min(100,Math.round(at(t)/goal*100))}; }
+function dogWx(){ const W=LS.get('wx',{}); if(!W||!W.d||!W.at||Date.now()-W.at>6*3600e3) return ''; const c=W.d.cur||{}, tp=c.temperature_2m!=null?c.temperature_2m:c.apparent_temperature; if(tp==null) return '';
+  if(tp>=30) return `🔥 지금 ${Math.round(tp)}°라 아스팔트가 아주 뜨거워요. 손등을 7초 대 보고 뜨거우면 그늘·흙길로, 이른 아침이나 저녁에 걸어요.`;
+  if(tp>=25) return `☀️ ${Math.round(tp)}°예요. 물을 챙기고 그늘로 걸어요.`;
+  if(tp<=-5) return `❄️ 지금 ${Math.round(tp)}°예요. 짧게 자주 걷고, 염화칼슘 길을 걸은 뒤엔 발을 닦아 줘요.`; return ''; }
+function dogCardHtml(){ const v=dogSt(), nm=esc(v.name||'우리 개');
+  const head=`<div class="spread"><h2>🐕 반려견과 함께 운동 ${tip('개 크기와 활동량으로 하루 산책 목표를 어림해요(나이·건강에 따라 달라요, 수의사 권장이 먼저예요). 산책한 분을 누르면 쌓이고, 함께 걸은 시간으로 내 소모 열량도 어림해요(걷기 강도 기준). 날씨 카드에서 받아 둔 기온으로 발바닥 더위·추위를 알려 줘요. 하루 걸음 카드와는 따로 세요.')}</h2>${v.on&&!DOG_EDIT?`<button class="btn sm ghost" data-dog="edit">고치기</button>`:''}</div>`;
+  if(!v.on||DOG_EDIT){ if(!v.on&&!DOG_EDIT) return `<div class="card dog-card">${head}<p class="small muted" style="margin:4px 0 8px">반려견과 산책하나요? 크기만 알려 주면 하루 산책 목표와 함께 하는 운동을 챙겨 줘요.</p><button class="btn sm primary" data-dog="setup">반려견 등록</button></div>`;
+    return `<div class="card dog-card">${head}<div class="dog-f"><label class="small">이름 <input id="dogName" maxlength="12" value="${esc(v.name)}" placeholder="예: 콩이"></label>
+      <div class="small muted" style="margin-top:8px">크기</div><div class="chips">${DOG_SZ.map(([k,n]) => `<button class="chip${v.size===k?' on':''}" data-dogsz="${k}">${n}</button>`).join('')}</div>
+      <div class="small muted" style="margin-top:8px">활동량</div><div class="chips">${DOG_EN.map((n,i) => `<button class="chip${+v.en===i?' on':''}" data-dogen="${i}">${n}</button>`).join('')}</div>
+      <div class="row" style="gap:6px;justify-content:flex-end;margin-top:10px">${v.on?'<button class="btn sm ghost" data-dog="off">그만 쓰기</button>':''}<button class="btn sm" data-dog="cancel">닫기</button><button class="btn sm primary" data-dog="save">저장</button></div></div></div>`; }
+  const D=dogData(v), mx=Math.max(D.goal,...D.wk.map(x => x[1])), wx=dogWx();
+  return `<div class="card dog-card">${head}
+    <div class="dog-top"><div class="dog-ring" style="--p:${D.pct}"><b>${D.today}</b><small>/${D.goal}분</small></div><div class="small" style="flex:1"><b>${nm}</b>${D.today>=D.goal?' 오늘 산책 목표를 채웠어요 🎉':` 산책 <b>${D.goal-D.today}분</b> 남았어요`}<div class="muted" style="margin-top:2px">오늘 내 소모 약 ${D.kcal(D.today)}kcal${D.streak>1?` · ${D.streak}일 연속`:''} · 7일 ${D.m7}분</div></div></div>
+    <div class="row" style="gap:6px;flex-wrap:wrap;margin:8px 0">${[10,20,30].map(n => `<button class="chip" data-dogadd="${n}">+${n}분</button>`).join('')}${D.today?'<button class="chip ghost" data-dogadd="-10">−10</button>':''}</div>
+    <div class="jn-wk dog-wk">${D.wk.map(([d,m]) => `<span title="${d} ${m}분"><i class="${m>=D.goal?'ok':''}" style="height:${Math.max(m?8:3, m/mx*100)}%"></i><small>${'일월화수목금토'[parseYmd(d).getDay()]}</small></span>`).join('')}</div>
+    ${wx?`<p class="small dog-wx">${wx}</p>`:''}
+    <details class="dog-g"><summary class="small">함께 하는 운동 ${DOG_G.length}가지</summary>${DOG_G.map(g => `<div class="dog-gi"><span>${g[0]}</span><div><b class="small">${g[1]}</b><p class="small muted">${g[2]}</p></div></div>`).join('')}</details></div>`; }
+function dogRedraw(){ const el=document.querySelector('.dog-card'); if(!el) return; const w=document.createElement('div'); w.innerHTML=dogCardHtml(); el.replaceWith(w.firstElementChild); }
+document.addEventListener('click', ev => { const b=ev.target.closest('[data-dog],[data-dogsz],[data-dogen],[data-dogadd]'); if(!b||!b.closest('.dog-card')) return; const v=dogSt();
+  if(b.dataset.dogsz){ v.size=b.dataset.dogsz; LS.set('dog', v); return dogRedraw(); }
+  if(b.dataset.dogen!=null){ v.en=+b.dataset.dogen; LS.set('dog', v); return dogRedraw(); }
+  if(b.dataset.dogadd){ const t=today(), before=dogData(v); v.walks[t]=Math.max(0, Math.min(600, (+v.walks[t]||0)+(+b.dataset.dogadd))); if(!v.walks[t]) delete v.walks[t];
+    const ks=Object.keys(v.walks).sort(); while(ks.length>400) delete v.walks[ks.shift()]; LS.set('dog', v); const after=dogData(v); if(before.today<after.goal&&after.today>=after.goal) toast(`${v.name||'우리 개'} 오늘 산책 목표 달성! 🐕`); return dogRedraw(); }
+  const a=b.dataset.dog;
+  if(a==='setup'||a==='edit'){ DOG_EDIT=true; return dogRedraw(); }
+  if(a==='cancel'){ DOG_EDIT=false; return dogRedraw(); }
+  if(a==='save'){ const n=document.getElementById('dogName'); v.name=n?n.value.trim().slice(0,12):v.name; v.on=1; DOG_EDIT=false; LS.set('dog', v); return dogRedraw(); }
+  if(a==='off'){ v.on=0; DOG_EDIT=false; LS.set('dog', v); return dogRedraw(); } });
+window.__dog={st:dogSt, data:dogData, html:dogCardHtml, wx:dogWx};
 /* ---------- 걸어서 국토 여행: 출발한 날부터 걸음(보폭)·달리기 기록 거리를 모아 실제 길(서울→부산·제주 올레·해파랑길·서울 둘레길)을 따라가요. gym.jny {c,start,steps,run,done[{c,start,end,km,days}] 20} ---------- */
 const JNY_C={
   dulle:{n:'서울 둘레길 한 바퀴',ico:'🌳',km:157,st:[['도봉산역',0],['수락산',18],['불암산',30],['아차산',50],['고덕산',62],['일자산',72],['대모산',92],['관악산',112],['안양천',130],['봉산',145],['북한산',157]]},
