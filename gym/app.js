@@ -353,6 +353,7 @@ function renderToday(){
       ${macroBars(food, tg, true)}</div>
     ${routinesCardHtml()}
     ${rlbCardHtml()}
+    ${pprCardHtml()}
     ${chalCardHtml()}
     ${mobCardHtml()}
     ${snkCardHtml()}
@@ -389,6 +390,33 @@ function routinesCardHtml(){ const L=[...S.routines].sort((a,b) => (b.last||'').
     ${L.length?`<div class="list">${L.map(r => `<div class="li rt-li"><div class="grow"><b>${esc(r.name)}</b><small>${r.items.filter(k => EXK[k]).length}동작 · 약 ${rtMin(r)}분${r.used?` · ${r.used}번 함`:''}</small><small class="rt-mv">${r.items.filter(k => EXK[k]).map(k => esc(EXK[k].n)).join(' · ')}</small></div>
       <button class="btn sm primary" data-rtgo="${r.id}" aria-label="${esc(r.name)} 시작">${ico('play')}</button><button class="btn sm ghost" data-rted="${r.id}" aria-label="${esc(r.name)} 고치기">고치기</button></div>`).join('')}</div>`
     :`<p class="small muted" style="margin:0 0 10px">자주 하는 동작을 묶어 두면 버튼 하나로 시작해요.</p><div class="row" style="gap:6px"><button class="btn sm" id="rtToday">오늘의 운동 저장</button>${S.logs.some(l => l.type!=='sport'&&(l.items||[]).length)?'<button class="btn sm" id="rtLast">최근 운동 저장</button>':''}</div>`}</div>`; }
+/* ---------- 종이 기록지: 오늘 계획이나 내 루틴을 A4 한 장 기록표로 인쇄(또는 PDF 저장). 폰 없이 헬스장에서 적고 나중에 '지난 운동 적기'로 옮겨요. gym.ppr {src,n,ink} ---------- */
+function pprGet(){ const g=LS.get('ppr',{}); return {src:g.src||'plan', n:[1,2,4].includes(+g.n)?+g.n:4, ink:g.ink===0?0:1}; }
+function pprItems(src){ if(src==='plan'){ try{ const ty=todayType(); if(ty&&D.DAYS[ty]){ const p=buildPlan(ty); return {name:`오늘 계획 · ${p.name}`, ks:p.items.map(x => x.k).filter(k => EXK[k])}; } }catch(er){} return {name:'오늘 계획', ks:[]}; }
+  const r=S.routines.find(x => x.id===src); return r?{name:r.name, ks:r.items.filter(k => EXK[k])}:{name:'', ks:[]}; }
+function pprRow(k){ const e=EXK[k], r=rx(e), last=lastSets(k), kg=e.w?(+suggestKg(e)||0):0;
+  const best=last&&last.length?last.reduce((a,x) => (e.w?(+x.kg||0)*(1+(+x.reps||0)/30):(+x.reps||0))>(e.w?(+a.kg||0)*(1+(+a.reps||0)/30):(+a.reps||0))?x:a, last[0]):null;
+  return {e, r, kg, last:best?(e.w&&best.kg?`${best.kg}kg × ${best.reps}`:`${best.reps}${r.unit}`):''}; }
+function pprCardHtml(){ const g=pprGet(), srcs=[['plan','오늘 계획']].concat(S.routines.map(r => [r.id, r.name])); if(!srcs.some(x => x[0]===g.src)) g.src='plan';
+  const I=pprItems(g.src);
+  return `<div class="card ppr-card"><div class="spread"><h2>🖨️ 종이 기록지 ${tip('오늘 계획이나 내 루틴을 A4 한 장짜리 기록표로 뽑아요. 동작마다 목표 세트·횟수, 추천 무게, 지난번 최고가 적혀 있고 빈칸에 무게×횟수를 적으면 돼요. 인쇄 창에서 "PDF로 저장"을 고르면 파일로도 받아요. 적은 기록은 나중에 기록 탭 달력에서 지난 운동 적기로 옮겨요.')}</h2></div>
+    <div class="chips ppr-src">${srcs.map(([id,n]) => `<button class="chip ${id===g.src?'on':''}" data-pprs="${esc(id)}">${esc(n)}</button>`).join('')}</div>
+    <div class="ppr-opt"><span class="small">몇 번 쓸 칸</span><div class="seg">${[1,2,4].map(n => `<button class="${n===g.n?'on':''}" data-pprn="${n}">${n}번</button>`).join('')}</div></div>
+    ${I.ks.length?`<p class="small muted" style="margin:6px 0">${I.ks.length}동작 · ${I.ks.map(k => esc(EXK[k].n)).slice(0,6).join(' · ')}${I.ks.length>6?' …':''}</p><button class="btn sm primary" data-pprgo>🖨️ 기록지 인쇄·PDF</button>`
+      :'<p class="small muted" style="margin:6px 0 0">오늘은 쉬는 날이라 계획이 없어요. 내 루틴을 골라요.</p>'}</div>`; }
+function pprHtml(){ const g=pprGet(), I=pprItems(g.src), cols=g.n, wd='일월화수목금토';
+  const rows=I.ks.map(k => { const x=pprRow(k), boxes=Array.from({length:Math.min(6,x.r.sets)}, () => `<i></i>`).join('');
+    return `<tr><td class="pp-n"><b>${esc(x.e.n)}</b><small>${esc(D.GROUPS[x.e.g]||'')}</small></td><td class="pp-t">${x.r.sets}×${x.r.lo?`${x.r.lo}~`:''}${x.r.target}${x.r.unit}${x.kg?`<br><small>추천 ${x.kg}kg</small>`:''}${x.last?`<br><small>지난번 ${esc(x.last)}</small>`:''}</td>${Array.from({length:cols}, () => `<td class="pp-c"><div class="pp-b">${boxes}</div></td>`).join('')}</tr>`; }).join('');
+  return `<div class="pp-head"><b>${esc(I.name)}</b><span>블레스 누크 운동방 · 칸마다 무게×횟수(또는 초·분)를 적어요</span></div>
+    <table class="pp-t0"><thead><tr><th>동작</th><th>목표</th>${Array.from({length:cols}, (_,i) => `<th>날짜 ____/____</th>`).join('')}</tr></thead><tbody>${rows}</tbody></table>
+    <div class="pp-foot"><span>컨디션 ☐좋음 ☐보통 ☐피곤</span><span>운동 시간 ______분</span><span>메모 ______________________________</span></div>`; }
+function pprPrint(){ const g=pprGet(); if(!pprItems(g.src).ks.length) return toast('기록지에 넣을 동작이 없어요'); let el=document.getElementById('pprPrint'); if(!el){ el=document.createElement('div'); el.id='pprPrint'; document.body.appendChild(el); }
+  el.innerHTML=pprHtml(); el.className=g.n>2?'land':''; document.documentElement.classList.add('ppr-on'); const L=LS.get('ppr',{}); L.cnt=(+L.cnt||0)+1; LS.set('ppr',L);
+  const done=() => { document.documentElement.classList.remove('ppr-on'); window.removeEventListener('afterprint', done); }; window.addEventListener('afterprint', done); setTimeout(() => { try{ window.print(); }catch(er){ done(); } }, 60); }
+document.addEventListener('click', e => { const t=e.target, sb=t.closest('[data-pprs]'), nb=t.closest('[data-pprn]');
+  if(sb||nb){ const L=LS.get('ppr',{}); if(sb) L.src=sb.dataset.pprs; if(nb) L.n=+nb.dataset.pprn; LS.set('ppr',L); const c=t.closest('.ppr-card'); if(c){ const w=document.createElement('div'); w.innerHTML=pprCardHtml(); c.replaceWith(w.firstElementChild); } return; }
+  if(t.closest('[data-pprgo]')) pprPrint(); });
+window.__ppr={get:pprGet, items:pprItems, html:pprHtml, print:pprPrint};
 function rtEdit(r0, draft){ const r=draft||{id:r0?r0.id:uid(), name:r0?r0.name:'', items:r0?[...r0.items]:[], used:r0?r0.used:0, last:r0?r0.last:null};
   openSheet(`<h2>${r0?'루틴 고치기':'루틴 만들기'}</h2><input type="text" id="rtName" maxlength="24" placeholder="예: 월요일 상체" value="${esc(r.name)}" aria-label="루틴 이름">
     <div class="list rt-ed" style="margin-top:10px">${r.items.length?r.items.map((k,i) => `<div class="li"><span class="pn">${i+1}</span><div class="grow"><b>${esc(EXK[k]?EXK[k].n:k)}</b><small>${EXK[k]?D.GROUPS[EXK[k].g]:''}</small></div><button class="btn sm ghost" data-up="${i}" ${i?'':'disabled'} aria-label="위로">↑</button><button class="btn sm ghost" data-dn="${i}" ${i<r.items.length-1?'':'disabled'} aria-label="아래로">↓</button><button class="btn sm ghost" data-rm="${i}" aria-label="빼기">✕</button></div>`).join(''):'<div class="empty"><b>동작을 더해 주세요</b></div>'}</div>
