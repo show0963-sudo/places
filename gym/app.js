@@ -4398,6 +4398,40 @@ window.wkShare=wkShare;
 /* 지금까지 나의 운동: 전체 기록 합계(횟수·시간·들어 올린 무게·횟수·열량)를 친숙한 비유로, 다음 이정표까지 */
 const LF_KG=[['🚗 승용차',1500,'대'],['🐘 코끼리',6000,'마리'],['🚌 버스',12000,'대'],['✈️ 여객기',80000,'대'],['🐋 대왕고래',150000,'마리']];
 const LF_MS=[1,10,25,50,100,150,200,300,365,500,750,1000];
+/* ---------- 미래의 나에게: 30·60·90·180일 뒤에 열리는 편지 + 쓸 때 기록 스냅숏(운동 수·4주 횟수·몸무게·큰 동작 1RM) → 열면 그때와 지금 비교, 답장 쓰기. gym.ltr [{id,at,open,txt,snap,opened}] 20 ---------- */
+const LTR_D=[30,60,90,180]; let LTR_NEW=false, LTR_OPEN=null;
+function ltrSnap(){ const t=today(), L=S.logs.filter(l => l.type!=='test'), c={};
+  L.forEach(l => (l.items||[]).forEach(it => { const e=EXK[it.k]; if(e&&e.u==='reps'&&e.w!==0&&(it.sets||[]).some(x => +x.kg>0)) c[it.k]=(c[it.k]||0)+1; }));
+  const top=Object.entries(c).sort((a,b) => b[1]-a[1]).slice(0,3).map(([k]) => [k, Math.round(bestE1(k)*2)/2]).filter(x => x[1]>0);
+  const w=(S.weights||[]).slice(-1)[0];
+  return {n:L.length, m4:new Set(L.filter(l => l.date>addDays(t,-28)).map(l => l.date)).size, kg:w?+w.kg:null, top, st:(streakInfo()||{}).n||0}; }
+function ltrList(){ return LS.get('ltr',[]); }
+function ltrCmp(a,b){ const row=(n,x,y,u,dec,nt) => { const d=x!=null&&y!=null?Math.round((y-x)*(dec?10:1))/(dec?10:1):null; return `<tr><td>${n}</td><td>${x==null?'-':x+u}</td><td>${y==null?'-':y+u}</td><td class="${nt?'':d>0?'up':d<0?'dn':''}">${d==null||d===0?'':(d>0?'+':'')+d+u}</td></tr>`; };
+  const ks=[...new Set([...(a.top||[]).map(x => x[0])])];
+  return `<table class="ltr-t"><tr><th></th><th>그때</th><th>지금</th><th></th></tr>${row('운동한 횟수',a.n,b.n,'번')}${row('최근 4주 운동한 날',a.m4,b.m4,'일')}${row('몸무게',a.kg,b.kg,'kg',1,1)}${ks.map(k => row(esc((EXK[k]||{}).n||k)+' 1RM',((a.top||[]).find(x => x[0]===k)||[])[1]??null, Math.round(bestE1(k)*2)/2||null,'kg',1)).join('')}</table>`; }
+function ltrCardHtml(){ const L=ltrList(), t=today(), ready=L.filter(x => !x.opened&&x.open<=t), seal=L.filter(x => !x.opened&&x.open>t).sort((a,b) => a.open<b.open?-1:1), done=L.filter(x => x.opened).sort((a,b) => a.open<b.open?1:-1);
+  if(!L.length&&S.logs.length<3&&!LTR_NEW) return '';
+  const dd=d => Math.round((parseYmd(d)-parseYmd(t))/864e5);
+  const form=LTR_NEW||!L.length?`<div class="ltr-form"><textarea id="ltrTxt" maxlength="500" rows="4" placeholder="지금 왜 운동을 하는지, 그때의 나는 어떤 모습이면 좋겠는지 적어 보세요."></textarea>
+      <div class="row" style="gap:6px;flex-wrap:wrap"><span class="small muted">열리는 날</span>${LTR_D.map((d,i) => `<button class="chip${i===1?' on':''}" data-ltrd="${d}">${d}일 뒤</button>`).join('')}</div>
+      <div class="row" style="gap:6px;margin-top:8px"><button class="btn primary" data-ltr="save">봉투에 넣기</button>${L.length?'<button class="btn" data-ltr="cancel">닫기</button>':''}</div></div>`:'';
+  const rd=ready.map(x => `<div class="ltr-env ready"><div class="spread"><b>💌 ${x.at.slice(0,10).replace(/-/g,'.')}의 내가 보낸 편지가 왔어요</b></div><button class="btn primary" data-ltro="${x.id}">열어 보기</button></div>`).join('');
+  const sl=seal.map(x => `<div class="ltr-env"><span>✉️ ${x.at.slice(0,10).replace(/-/g,'.')}에 쓴 편지</span><b>D-${dd(x.open)}</b><button class="btn sm" data-ltre="${x.id}">지금 열기</button></div>`).join('');
+  const op=done.slice(0,3).map(x => `<details class="ltr-op"${x.id===LTR_OPEN?' open':''}><summary>📖 ${x.at.slice(0,10).replace(/-/g,'.')} → ${x.open.replace(/-/g,'.')}</summary><p class="ltr-txt">${esc(x.txt).replace(/\n/g,'<br>')}</p>${ltrCmp(x.snap||{}, x.now||ltrSnap())}<button class="btn sm" data-ltrx="${x.id}">지우기</button></details>`).join('');
+  return `<div class="card ltr-card"><div class="spread"><h2>미래의 나에게 ${tip('지금의 마음을 편지로 적어 봉투에 넣어 두면 정한 날(30~180일 뒤)에 열려요. 쓸 때의 운동 횟수·최근 4주 운동한 날·몸무게·많이 한 무게 동작의 1RM을 함께 담아 두었다가, 열 때 지금 기록과 나란히 보여 줘요. 급하면 "지금 열기"를 두 번 눌러 먼저 열 수도 있어요.')}</h2>${!LTR_NEW&&L.length?'<button class="btn sm" data-ltr="new">새 편지</button>':''}</div>
+    ${rd}${form}${sl}${op}${done.length>3?`<p class="small muted">지난 편지 ${done.length-3}통 더 있어요</p>`:''}</div>`; }
+function ltrRedraw(){ const c=$('.ltr-card'), h=ltrCardHtml(); if(!c) return render(); if(!h) return c.remove(); const n=document.createElement('div'); n.innerHTML=h; c.replaceWith(n.firstElementChild); }
+function ltrOpen(id){ const L=ltrList(), x=L.find(y => y.id===id); if(!x) return; x.opened=today(); x.now=ltrSnap(); LS.set('ltr',L); LTR_OPEN=id; try{ wkgPoints(5); }catch(e){} toast('편지를 열었어요 · 누크 포인트 +5'); ltrRedraw(); }
+document.addEventListener('click', ev => { const b=ev.target.closest('[data-ltr],[data-ltrd],[data-ltro],[data-ltre],[data-ltrx]'); if(!b||!b.closest('.ltr-card')) return;
+  if(b.dataset.ltrd){ b.parentNode.querySelectorAll('[data-ltrd]').forEach(x => x.classList.toggle('on', x===b)); return; }
+  if(b.dataset.ltr==='new'){ LTR_NEW=true; return ltrRedraw(); }
+  if(b.dataset.ltr==='cancel'){ LTR_NEW=false; return ltrRedraw(); }
+  if(b.dataset.ltr==='save'){ const txt=($('#ltrTxt').value||'').trim(); if(txt.length<5) return toast('다섯 글자 넘게 적어 주세요'); const on=b.closest('.ltr-card').querySelector('[data-ltrd].on'), days=on?+on.dataset.ltrd:60;
+    const L=ltrList(); L.push({id:uid(), at:new Date().toISOString(), open:addDays(today(),days), txt:txt.slice(0,500), snap:ltrSnap()}); while(L.length>20) L.shift(); LS.set('ltr',L); LTR_NEW=false; toast(`${days}일 뒤에 열려요`); return ltrRedraw(); }
+  if(b.dataset.ltro) return ltrOpen(b.dataset.ltro);
+  if(b.dataset.ltre){ if(b.dataset.sure!=='1'){ b.dataset.sure='1'; b.textContent='한 번 더 누르면 열어요'; return; } return ltrOpen(b.dataset.ltre); }
+  if(b.dataset.ltrx){ if(b.dataset.sure!=='1'){ b.dataset.sure='1'; b.textContent='한 번 더 누르면 지워요'; return; } LS.set('ltr', ltrList().filter(x => x.id!==b.dataset.ltrx)); return ltrRedraw(); } });
+window.__ltr={snap:ltrSnap, list:ltrList, open:ltrOpen, html:ltrCardHtml};
 function lifeData(){ const L=S.logs.filter(l => l.type!=='test');
   const n=L.length, days=new Set(L.map(l => l.date)).size, min=L.reduce((a,l) => a+(+l.dur||0),0), vol=L.reduce((a,l) => a+(+l.vol||0),0), kcal=L.reduce((a,l) => a+(+l.kcal||0),0);
   let reps=0, sets=0; L.forEach(l => (l.items||[]).forEach(it => { const e=EXK[it.k]; (it.sets||[]).forEach(x => { sets++; if(!e||e.u==='reps') reps+=+x.reps||0; }); }));
@@ -4475,7 +4509,7 @@ function renderRecord(){
   </div><div>
     ${lgCardHtml()}
     ${loadCardHtml()}
-    ${yrCardHtml()}${lifeCardHtml()}
+    ${yrCardHtml()}${lifeCardHtml()}${ltrCardHtml()}
     ${goalsCardHtml()}${prTlCardHtml()}
     ${levelCardHtml()}${ffCardHtml()}${ratioCardHtml()}${rrCardHtml()}${amLogCardHtml()}
     ${fitCardHtml()}
