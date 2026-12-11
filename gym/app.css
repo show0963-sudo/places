@@ -1983,3 +1983,12 @@ button.pg-tag.due{display:block;margin-top:4px;border:0;cursor:pointer;backgroun
 .ouk-days{display:flex;gap:5px;flex-wrap:wrap;margin-top:8px}
 .ouk-prev{margin-top:10px;display:flex;justify-content:center}.ouk-prev img{width:min(100%,300px);aspect-ratio:1080/1350;border-radius:14px;box-shadow:0 6px 20px rgba(0,0,0,.35);background:rgba(127,127,127,.15)}
 .ouk-th{display:flex;gap:5px;flex-wrap:wrap;margin-top:10px;justify-content:center}
+
+/* 스키·보드 시즌 준비 */
+.ski-dots{display:grid;grid-template-columns:repeat(6,1fr);gap:5px;margin-top:8px}
+.ski-dot{display:flex;flex-direction:column;align-items:center;padding:6px 0;border-radius:10px;background:rgba(127,127,127,.12);border:1.5px solid transparent}
+.ski-dot b{font-size:13px}.ski-dot small{font-size:11px;opacity:.7}.ski-dot.some{background:rgba(100,181,255,.18)}.ski-dot.ok{background:rgba(48,209,88,.25)}.ski-dot.cur{border-color:var(--accent,#007AFF)}
+.ski-ph{display:flex;flex-direction:column;gap:2px;margin-top:10px}
+.ski-mv{display:flex;flex-wrap:wrap;gap:5px;margin-top:8px}
+.ski-ex{display:flex;flex-direction:column;gap:4px;margin-top:8px;font-size:13px}.ski-ex label{display:flex;gap:6px;align-items:center}
+.ski-bag{margin-top:8px;font-size:13px}.ski-bag summary{font-weight:700;cursor:pointer}

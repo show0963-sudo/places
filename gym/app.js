@@ -3197,6 +3197,45 @@ function hkpOut(){ const st=hkpSt(), R=hkpCalc(st), mo=new Date().getMonth()+1, 
     <div class="hkp-ck">${chk.map(([a,b]) => `<div><b>☐ ${a}</b><small>${b}</small></div>`).join('')}</div>`; }
 function hkpHist(){ const st=hkpSt(), H=st.hist||[]; if(!H.length) return '';
   return `<div class="small muted rc-h">다녀온 산행 ${H.length}</div>${H.slice(0,6).map((x,i) => `<div class="hkp-h"><span>${x.d.slice(5).replace('-','.')} ${esc(x.n||'산행')}</span><small>${x.km}km · ↑${x.up}m · ${hkpDur(x.act)}${x.plan?` (계획 ${hkpDur(x.plan)}, ${x.act<=x.plan?'빨랐어요':'느렸어요'})`:''}</small><button class="btn sm ghost" data-hkpx="${i}" aria-label="지우기">✕</button></div>`).join('')}`; }
+/* ---------- ⛷️ 스키·보드 시즌 준비: 갈 날까지 남은 주(6주 전부터) 단계 SKI_P 기초/힘/순발력·균형, 단계별 동작(EXK 맨몸)으로 startGuided('⛷️ 시즌 준비 …'), 동작 없는 훈련(벽에 기대 앉기·한 발 서기·옆으로 점프)은 체크, 주 3번 목표(이름이 ⛷️로 시작하는 기록), 6주 점, 전날 챙길 것. gym.ski {d,k ski/board,chk{주:{i:1}}} ---------- */
+const SKI_P=[{n:'기초 체력',w:[6,5],mv:['squat','lunge','bridge','plank','sideplank','jack'],ex:['벽에 기대 앉기 45초 × 3','한 발 서기 30초 × 양쪽 2번'],why:'허벅지·엉덩이 지구력과 몸통 버티는 힘을 먼저 만들어요.'},
+  {n:'다리 힘',w:[4,3],mv:['bulgarian','squat','sideplank','deadbug','climber','bridge'],ex:['벽에 기대 앉기 60초 × 3','옆으로 점프 20번 × 3'],why:'한 다리로 버티는 힘과 옆으로 미는 힘을 키워요. 턴할 때 바깥 다리가 버텨요.'},
+  {n:'순발력·균형',w:[2,1],mv:['jack','burpee','bulgarian','lunge','plank','climber'],ex:['옆으로 점프 30번 × 3','눈 감고 한 발 서기 20초 × 양쪽 2번'],why:'빠르게 방향을 바꾸고 넘어질 뻔할 때 균형을 잡는 힘을 길러요.'}];
+const SKI_K={ski:['⛷️','스키'],board:['🏂','스노보드']};
+const SKI_BAG=['고글·헬멧','장갑·넥워머','선크림(눈에 반사돼요)','물·간식','시즌 첫날은 오전만 타기','첫 런 전에 5분 몸 풀기'];
+function skiSt(){ const v=LS.get('ski',null); const o=v&&typeof v==='object'?v:{}; o.k=SKI_K[o.k]?o.k:'ski'; o.chk=o.chk&&typeof o.chk==='object'?o.chk:{}; return o; }
+function skiInfo(v){ const t=today(); if(!v.d) return null; const days=Math.round((parseYmd(v.d)-parseYmd(t))/864e5); const w=Math.ceil(days/7);
+  const ph=days<0?-1:w>6?0:w>=5?0:w>=3?1:2; return {days, w, ph}; }
+function skiWeekN(ws){ const we=addDays(ws,6); return S.logs.filter(l => l.date>=ws && l.date<=we && /^⛷️/.test(l.name||'')).length; }
+function skiCardHtml(){ const v=skiSt(), I=skiInfo(v), K=SKI_K[v.k], t=today(), ws=weekStart(t);
+  const help='스키·스노보드는 허벅지로 오래 버티고, 한 다리로 밀고, 넘어질 뻔할 때 균형을 잡는 힘이 필요해요. 갈 날을 적으면 6주 전부터 단계별(기초 체력 → 다리 힘 → 순발력·균형) 운동을 짜 줘요. 일주일에 3번이 목표예요. 시즌 첫날은 오전만 타고, 첫 런 전에 몸을 풀면 다치는 일이 줄어요.';
+  if(!v.d||!I||I.days<-14) return `<div class="card ski-card"><div class="spread"><h2>⛷️ 스키·보드 시즌 준비 ${tip(help)}</h2></div>
+    <p class="small muted" style="margin:6px 0 0">스키장 가는 날을 적으면 6주 준비 운동을 짜 줘요.</p>
+    <div class="row" style="gap:6px;margin-top:8px;flex-wrap:wrap">${Object.entries(SKI_K).map(([k,x]) => `<button class="chip sm ${v.k===k?'on':''}" data-skik="${k}">${x[0]} ${x[1]}</button>`).join('')}<input type="date" id="skiD" min="${t}" value="${esc(v.d&&v.d>=t?v.d:'')}" style="flex:1;min-width:140px"><button class="btn sm primary" data-ski="set">정하기</button></div></div>`;
+  const P=I.ph>=0?SKI_P[I.ph]:null, chk=v.chk[ws]||{}, n=skiWeekN(ws);
+  const dots=[6,5,4,3,2,1].map(w => { const wsx=weekStart(addDays(v.d,-7*w)), cnt=skiWeekN(wsx), cur=wsx===ws; return `<span class="ski-dot ${cnt>=3?'ok':cnt?'some':''} ${cur?'cur':''}" title="${w}주 전 ${cnt}번"><b>${w}</b><small>${cnt}</small></span>`; }).join('');
+  let body='';
+  if(I.ph<0) body=`<p style="margin:8px 0 0">시즌 즐기고 있어요! 다녀온 다음 날은 가볍게 걷고 허벅지·엉덩이를 풀어 주세요.</p>`;
+  else body=`<div class="ski-ph"><b>${I.w>6?'미리 시작':`${P.n}`}</b><span class="small muted">${esc(P.why)}</span></div>
+    <div class="ski-mv">${P.mv.filter(k => EXK[k]).map(k => `<button class="chip sm" data-move="${k}">${esc(EXK[k].n)}</button>`).join('')}</div>
+    <div class="ski-ex">${P.ex.map((x,i) => `<label><input type="checkbox" data-skic="${i}"${chk[i]?' checked':''} style="width:auto"> ${esc(x)}</label>`).join('')}</div>
+    <div class="row" style="gap:6px;margin-top:8px;align-items:center"><span class="small">이번 주 <b>${n}</b> / 3번</span><span class="grow"></span><button class="btn sm primary" data-ski="go">▶ 오늘 준비 운동</button></div>`;
+  return `<div class="card ski-card"><div class="spread"><h2>${K[0]} ${K[1]} 시즌 준비 ${tip(help)}</h2><span class="small muted">${I.days>0?`D-${I.days}`:I.days===0?'오늘 가요!':'다녀왔어요'}</span></div>
+    <div class="ski-dots">${dots}</div><p class="small muted" style="margin:3px 0 0">위 숫자 = 몇 주 전, 아래 = 그 주에 한 준비 운동(3번이면 초록)</p>${body}
+    ${I.days>=0&&I.days<=2?`<details class="ski-bag" open><summary>전날 챙길 것</summary>${SKI_BAG.map(x => `<div>· ${esc(x)}</div>`).join('')}</details>`:''}
+    <div class="row" style="gap:6px;margin-top:8px"><span class="small muted">${esc(v.d)} 출발</span><span class="grow"></span><button class="btn sm ghost" data-ski="reset">${v.rx?'한 번 더 누르면 지워요':'날짜 바꾸기'}</button></div></div>`; }
+function skiRedraw(){ const el=document.querySelector('.ski-card'); if(!el) return; const w=document.createElement('div'); w.innerHTML=skiCardHtml(); el.replaceWith(w.firstElementChild); }
+document.addEventListener('click', ev => { const k=ev.target.closest('.ski-card [data-skik]'), a=ev.target.closest('.ski-card [data-ski]'); if(!k&&!a) return; const v=skiSt();
+  if(k){ v.k=k.dataset.skik; LS.set('ski',v); const d=$('#skiD')?.value; skiRedraw(); if(d&&$('#skiD')) $('#skiD').value=d; return; }
+  const x=a.dataset.ski;
+  if(x==='set'){ const d=$('#skiD')?.value; if(!d||d<today()) return toast('가는 날을 골라 주세요'); v.d=d; v.rx=0; LS.set('ski',v); toast('시즌 준비를 시작해요 ⛷️'); return skiRedraw(); }
+  if(x==='reset'){ if(!v.rx){ v.rx=1; LS.set('ski',v); return skiRedraw(); } v.d=''; v.rx=0; v.chk={}; LS.set('ski',v); return skiRedraw(); }
+  if(x==='go'){ const I=skiInfo(v); if(!I||I.ph<0) return; const P=SKI_P[I.ph]; return startGuided({type:'custom', name:`⛷️ 시즌 준비 · ${P.n}`, items:P.mv.filter(m => EXK[m]).map(m => ({k:m}))}, []); }
+});
+document.addEventListener('change', ev => { const c=ev.target.closest('.ski-card [data-skic]'); if(!c) return; const v=skiSt(), ws=weekStart(today()), C=v.chk[ws]=v.chk[ws]||{}; if(c.checked) C[c.dataset.skic]=1; else C[c.dataset.skic]=0;
+  const ks=Object.keys(v.chk).sort(), keep={}; ks.slice(-8).forEach(k => keep[k]=v.chk[k]); v.chk=keep; LS.set('ski',v); });
+document.addEventListener('click', ev => { const b=ev.target.closest&&ev.target.closest('.ski-card [data-move]'); if(b&&!b.onclick) openMove(b.dataset.move); });
+window.__ski={st:skiSt, info:skiInfo, P:SKI_P, html:skiCardHtml, week:skiWeekN};
 function hkpCardHtml(){ const st=hkpSt(), sunPh=HKP_SUN[new Date().getMonth()];
   return `<div class="card hkp-card"><div class="spread"><h2>⛰️ 등산 계획 ${tip('거리와 오르막 높이로 걸리는 시간을 어림해요. 평지 4km에 1시간, 오르막 600m마다 1시간을 더하는 나이스미스 규칙에 가파른 내리막 시간을 조금 보탰어요. 1시간마다 10분 쉬는 것으로 쳐요. 다녀와서 실제 걸린 시간을 남기면 다음 계획부터 내 속도에 맞춰요. 해 지는 시각 기본값은 서울의 그달 대략값이라, 산 이름으로 찾은 시각을 넣으면 더 정확해요. 산행 앱·국립공원 안내의 시간과 함께 보고, 날씨가 나쁘면 미뤄요.')}</h2></div>
     <div class="hkp-f">
@@ -3493,7 +3532,7 @@ function renderPlan(){
     cells.push(`<button class="cd ${did.length?'did':''} ${ty?'pl':''} ${ds===t?'now':''}" data-day="${ds}" aria-label="${fmtDay(ds)}"><b>${d}</b>${did.length?ico('check'):ty?'<i></i>':''}${bz?'<em></em>':''}</button>`); }
   const next=[0,1,2,3,4,5,6].map(i => addDays(t,i));
   v.innerHTML = `<div class="hello"><h1>내 운동 일정</h1><p>운동할 요일과 시간을 정하면 오늘의 운동 순서가 맞춰지고, 캘린더 앱이나 누크 OS로 보낼 수 있어요.</p></div>
-  ${hcqCardHtml()}${gfwCardHtml()}${wciCardHtml()}${evCardHtml()}${rcCardHtml()}${hkpCardHtml()}${splitCardHtml()}${afdCardHtml()}${fcsCardHtml()}${ghkCardHtml()}${adhCardHtml()}${crowdCardHtml()}${gcpCardHtml()}${passCardHtml()}${gmtCardHtml()}${pthCardHtml()}${mtpCardHtml()}${jarCardHtml()}${spdCardHtml()}${awyCardHtml()}${lmvCardHtml()}${cycCardHtml()}
+  ${hcqCardHtml()}${gfwCardHtml()}${wciCardHtml()}${evCardHtml()}${rcCardHtml()}${hkpCardHtml()}${skiCardHtml()}${splitCardHtml()}${afdCardHtml()}${fcsCardHtml()}${ghkCardHtml()}${adhCardHtml()}${crowdCardHtml()}${gcpCardHtml()}${passCardHtml()}${gmtCardHtml()}${pthCardHtml()}${mtpCardHtml()}${jarCardHtml()}${spdCardHtml()}${awyCardHtml()}${lmvCardHtml()}${cycCardHtml()}
   <div class="grid2"><div>
     <div class="card"><h2>운동하는 요일 ${tip('요일 수에 따라 나누는 법이 바뀌어요. 2~3일은 전신, 4일은 상체·하체, 5일은 밀기·당기기·하체·상체·유산소, 6일은 밀기·당기기·하체 두 번이에요.')}</h2>
       <div class="chips">${[1,2,3,4,5,6,0].map(d => `<button class="chip ${settings.days.includes(d)?'on':''}" data-wd="${d}">${WD[d]}</button>`).join('')}</div>
