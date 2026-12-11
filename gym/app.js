@@ -2384,6 +2384,7 @@ function renderFood(){
     ${nxmCardHtml(d)}
     ${shopCardHtml()}
     ${rcpCardHtml()}
+    ${fdqCardHtml()}
     ${suppCardHtml(d)}
     ${balanceCardHtml()}
     ${nrcCardHtml()}
@@ -3162,6 +3163,34 @@ function rcpRec(d){ const L=rcpLeft(d), h=new Date().getHours(), tag=h<10?'b':h>
   return RCP.slice().sort((a,b) => sc(b)-sc(a)).slice(0,6); }
 function rcpList(){ const C=rcpSt(); if(RCP_CAT==='rec') return rcpRec(); if(RCP_CAT==='fav') return RCP.filter(r => C.fav.includes(r[0])); if(RCP_CAT==='quick') return RCP.filter(r => r[5]<=10); return RCP.filter(r => r[3]===RCP_CAT); }
 function rcpSlotNow(){ const h=new Date().getHours(); return h<10?'b':h<15?'l':h<21?'d':'s'; }
+/* ---------- 음식 눈치 퀴즈: 두 음식 중 단백질·열량·단백질 비율이 더 큰 쪽 고르기 8문제(D.FOODS) ---------- */
+const FDQ_N=8, FDQ_T=[['p','단백질이 더 많은 쪽은?',f => f.p,'g'],['kcal','열량이 더 높은 쪽은?',f => f.kcal,'kcal'],['r','열량에 비해 단백질이 더 많은 쪽은?',f => f.kcal?f.p/f.kcal*100:0,'g/100kcal']];
+let FDQ=null;
+function fdqMake(){ const F=D.FOODS.filter(f => f.kcal>0), wr=(LS.get('fdq',{}).wrong)||{}, qs=[], used=new Set();
+  for(let g=0; qs.length<FDQ_N && g<400; g++){ const t=FDQ_T[Math.floor(Math.random()*FDQ_T.length)], wk=Object.keys(wr).filter(k => FOODK[k]);
+    const a=(wk.length&&Math.random()<.3)?FOODK[wk[Math.floor(Math.random()*wk.length)]]:F[Math.floor(Math.random()*F.length)], b=F[Math.floor(Math.random()*F.length)];
+    if(!a||!b||a.k===b.k||used.has(a.k+b.k)) continue; const va=t[2](a), vb=t[2](b), hi=Math.max(va,vb); if(hi<=0||Math.abs(va-vb)/hi<.2) continue;
+    used.add(a.k+b.k); used.add(b.k+a.k); qs.push({t:t[0],a:a.k,b:b.k,ans:va>vb?a.k:b.k,pick:null}); }
+  return {qs,i:0}; }
+function fdqVal(t,f){ const T=FDQ_T.find(x => x[0]===t); const v=T[2](f); return t==='r'?`${v.toFixed(1)} ${T[3]}`:`${Math.round(v)}${T[3]}`; }
+function fdqInner(){ const h=LS.get('fdq',{best:0,hist:[]});
+  if(!FDQ) return `<p class="small muted" style="margin:4px 0 8px">두 음식 중 단백질이나 열량이 더 많은 쪽을 골라요. 장보기·외식 때 눈대중이 좋아져요.</p><div class="row" style="gap:8px;align-items:center"><button class="btn primary" data-fdq="go">시작</button>${h.hist&&h.hist.length?`<span class="small muted">최고 ${h.best}/${FDQ_N} · ${h.hist.length}번 함</span>`:''}</div>`;
+  if(FDQ.i>=FDQ.qs.length){ const ok=FDQ.qs.filter(q => q.pick===q.ans).length; return `<div class="fdq-end"><b>${ok} / ${FDQ.qs.length}</b><span>${ok>=7?'음식 고수예요! 🥇':ok>=5?'눈대중이 좋아요 👍':'틀린 음식은 다음에 더 자주 나와요'}</span></div><div class="row" style="gap:8px"><button class="btn primary" data-fdq="go">다시 하기</button><button class="btn ghost" data-fdq="close">닫기</button></div>`; }
+  const q=FDQ.qs[FDQ.i], T=FDQ_T.find(x => x[0]===q.t), A=FOODK[q.a], B=FOODK[q.b], done=q.pick!=null;
+  const op=f => `<button class="fdq-o ${done?(f.k===q.ans?'ok':f.k===q.pick?'no':''):''}" data-fdqa="${f.k}" ${done?'disabled':''}><b>${esc(f.n)}</b><small>${esc(f.cat)}</small>${done?`<em>${fdqVal(q.t,f)}</em>`:''}</button>`;
+  return `<div class="spread small muted" style="margin:4px 0 6px"><span>${FDQ.i+1} / ${FDQ.qs.length}</span><span>맞힘 ${FDQ.qs.filter(x => x.pick!=null&&x.pick===x.ans).length}</span></div>
+    <p class="fdq-q">${T[1]}</p><div class="fdq-ops">${op(A)}<span class="fdq-vs">vs</span>${op(B)}</div>
+    ${done?`<p class="small" style="margin:8px 0">${q.pick===q.ans?'맞았어요!':'아쉬워요.'} ${esc(A.n)} 단백질 ${A.p}g·${A.kcal}kcal, ${esc(B.n)} 단백질 ${B.p}g·${B.kcal}kcal</p><button class="btn primary" data-fdq="next">${FDQ.i+1>=FDQ.qs.length?'결과 보기':'다음'}</button>`:''}`; }
+function fdqCardHtml(){ return `<div class="card fdq-card"><div class="spread"><h2>음식 눈치 퀴즈 ${tip('식단 탭 음식 목록에서 두 가지를 골라 단백질·열량·열량 대비 단백질을 견줘요. 값은 1회 분량 기준 어림값이에요. 틀린 음식은 다음 판에 더 자주 나와요.')}</h2><span class="small muted">${FDQ_N}문제</span></div><div id="fdqBox">${fdqInner()}</div></div>`; }
+function fdqRedraw(){ const el=$('#fdqBox'); if(el) el.innerHTML=fdqInner(); }
+document.addEventListener('click', ev => { const b=ev.target.closest('[data-fdq],[data-fdqa]'); if(!b) return;
+  if(b.dataset.fdqa){ if(!FDQ) return; const q=FDQ.qs[FDQ.i]; if(!q||q.pick!=null) return; q.pick=b.dataset.fdqa; if(q.pick!==q.ans){ const h=LS.get('fdq',{best:0,hist:[],wrong:{}}); h.wrong=h.wrong||{}; [q.a,q.b].forEach(k => h.wrong[k]=(h.wrong[k]||0)+1); const ks=Object.keys(h.wrong); if(ks.length>30) delete h.wrong[ks[0]]; LS.set('fdq',h); } return fdqRedraw(); }
+  const a=b.dataset.fdq; if(a==='go') FDQ=fdqMake(); else if(a==='close') FDQ=null;
+  else if(a==='next'){ FDQ.i++; if(FDQ.i>=FDQ.qs.length){ const ok=FDQ.qs.filter(q => q.pick===q.ans).length, h=LS.get('fdq',{best:0,hist:[],wrong:{}}), first=!(h.days||{})[today()];
+    FDQ.qs.filter(q => q.pick===q.ans).forEach(q => { if(h.wrong){ [q.a,q.b].forEach(k => { if(h.wrong[k]>1) h.wrong[k]--; else delete h.wrong[k]; }); } });
+    h.best=Math.max(h.best||0,ok); h.hist=[{d:today(),ok}].concat(h.hist||[]).slice(0,30); h.days=h.days||{}; h.days[today()]=1; LS.set('fdq',h); if(first&&ok>0){ wkgPoints(3); toast(`${ok}/${FDQ_N} 맞혔어요 · 누크 포인트 +3`); } } }
+  fdqRedraw(); });
+window.__fdq={make:fdqMake, html:fdqCardHtml, get:() => FDQ};
 function rcpCardHtml(){ const C=rcpSt(), L=rcpLeft(), list=rcpList(), sn=rcpSlotNow();
   const row=r => { const op=RCP_OPEN===r[0], fv=C.fav.includes(r[0]), m=C.made[r[0]]||0;
     return `<div class="rcp-r ${op?'op':''}"><button class="rcp-h" data-rcpo="${r[0]}" aria-expanded="${op}"><span class="rcp-i">${r[1]}</span><span class="grow"><b>${esc(r[2])}</b><small>${r[6]}kcal · 단백질 ${r[7]}g · ${r[5]}분 · ${RCP_T[r[4]]}${m?` · ${m}번 만듦`:''}</small></span><span class="rcp-p">${Math.round(r[7]/r[6]*100)}<small>g/100kcal</small></span></button>
