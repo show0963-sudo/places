@@ -1318,3 +1318,9 @@ button.pg-tag.due{display:block;margin-top:4px;border:0;cursor:pointer;backgroun
 .bp-ch{width:100%;height:90px;margin-top:10px}.bp-ch polyline{fill:none;stroke-width:1.8;stroke:#64D2FF}.bp-ch polyline.di{stroke:#BF5AF2}.bp-ch line{stroke:rgba(255,255,255,.2);stroke-dasharray:3 3}.bp-ch text{fill:rgba(255,255,255,.45);font-size:8px;text-anchor:end}
 .bp-warn{margin:8px 0 0;padding:8px 10px;border-radius:12px;background:rgba(255,69,58,.16);line-height:1.5}
 .bp-h{margin-top:8px}.bp-hr{display:grid;grid-template-columns:1fr auto auto;gap:8px;align-items:center;padding:2px 0}
+
+/* 이달의 운동 빙고 */
+.bng-g{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin-top:8px}
+.bng-c{position:relative;aspect-ratio:1;border-radius:14px;background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.08);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;padding:4px;text-align:center;color:inherit;font:inherit;min-height:0}
+.bng-c span{font-size:22px;line-height:1}.bng-c small{font-size:10.5px;line-height:1.2;opacity:.8;word-break:keep-all}.bng-c.man{border-style:dashed;cursor:pointer}
+.bng-c.ok{background:rgba(48,209,88,.2);border-color:rgba(48,209,88,.55)}.bng-c.ln{background:rgba(255,214,10,.22);border-color:#FFD60A}.bng-c i{position:absolute;top:4px;right:6px;font-style:normal;font-size:11px;color:#30D158;font-weight:800}.bng-c.ln i{color:#FFD60A}

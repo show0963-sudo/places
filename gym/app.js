@@ -330,7 +330,7 @@ function renderToday(){
     ${brCardHtml()}
     ${sgCardHtml(plan, type, tsp)}
     ${toolsHtml()}
-    ${chlCardHtml()}
+    ${chlCardHtml()}${bngCardHtml()}
     ${wkgCardHtml()}${streakCardHtml()}
     ${sportTodayCard()}
     ${mythCardHtml()}
@@ -4955,6 +4955,47 @@ const chlBoard = () => `week:${isoWeek(today())}:chl:${chlMove()}`;
 function chlMine(){ const ws=weekStart(today()), k=chlMove(); return S.cam.filter(c => c.date>=ws && c.k===k).reduce((a,c) => a+(c.good||0), 0); }
 async function chlSubmit(){ const u=await sbUser(); if(!u) return false; const v=chlMine(); if(v<=0) return false;
   await sbReq('/rest/v1/game_scores', {method:'POST', headers:{'Content-Type':'application/json', Prefer:'return=minimal'}, body:JSON.stringify([{game:'gym', board:chlBoard(), nickname:nickOf(u), score:Math.min(v, 20000), detail:{k:chlMove()}}])}); return true; }
+/* ---------- 이달의 운동 빙고: 달마다 섞이는 4×4 칸, 기록으로 저절로 채워지고(직접 칸은 눌러서) 줄마다 포인트 ---------- */
+const BNG_POOL=[
+  ['w3','📅','한 주에 3번',m => { const W={}; m.L.forEach(l => { const w=weekStart(l.date); (W[w]=W[w]||new Set()).add(l.date); }); return Object.values(W).some(x => x.size>=3); }],
+  ['ten','🔟','이달 10번 운동',m => m.days.size>=10],
+  ['new','✨','처음 해 본 동작',m => { const f=exFirsts(); return Object.values(f).some(d => d>=m.from&&d<=m.to); }],
+  ['pr','🏆','신기록 하나',m => prEvents().some(e => e.d>=m.from&&e.d<=m.to)],
+  ['long','⏱️','60분 넘게 운동',m => m.L.some(l => +l.dur>=60)],
+  ['early','🌅','아침 9시 전 운동',m => m.L.some(l => l.start&&new Date(l.start).getHours()<9)],
+  ['mob','🧘','몸 풀기 코스',m => m.A.some(l => l.type==='mob')],
+  ['sport','🏸','종목 운동',m => m.A.some(l => l.type==='sport')],
+  ['run5','🏃','5km 달리기',m => m.A.some(l => l.type==='sport'&&l.sport==='run'&&+((l.sp||{}).dist)>=5)],
+  ['steps','👟','하루 만 걸음',m => { const w=LS.get('walk',{})||{}; return Object.entries(w).some(([d,v]) => d>=m.from&&d<=m.to&&+v>=10000); }],
+  ['stairs','🪜','하루 계단 20층',m => { const w=LS.get('stairs',{})||{}; return Object.entries(w).some(([d,v]) => d>=m.from&&d<=m.to&&+v>=20); }],
+  ['weekend','🎉','주말 운동',m => m.L.some(l => { const g=parseYmd(l.date).getDay(); return g===0||g===6; })],
+  ['streak3','🔥','사흘 연속',m => { const D=[...m.days].sort(); for(let i=2;i<D.length;i++) if(addDays(D[i-2],2)===D[i]&&addDays(D[i-1],1)===D[i]) return true; return false; }],
+  ['mood','😊','개운한 운동 3번',m => m.L.filter(l => +l.mood===3).length>=3],
+  ['vid','📺','영상 따라 하기',m => m.A.some(l => l.vid)],
+  ['rcv','🧖','회복 루틴 60분',m => { const r=LS.get('rcv',[])||[]; return r.filter(x => x.d>=m.from&&x.d<=m.to).reduce((a,x) => a+(+x.min||0),0)>=60; }],
+  ['sets100','💪','이달 세트 100개',m => m.L.reduce((a,l) => a+(l.items||[]).reduce((b,it) => b+(it.sets||[]).filter(z => z.done!==false).length,0),0)>=100],
+  ['m:friend','🤝','친구·가족과 함께',null],['m:place','📍','새 장소에서 운동',null],['m:stretch','🌙','자기 전 스트레칭',null],['m:stairs','🏢','엘리베이터 대신 계단',null],['m:water','💧','하루 물 2L',null],['m:photo','📸','운동 인증 사진',null],['m:outdoor','🌳','밖에서 운동',null]];
+function bngYm(d){ return (d||today()).slice(0,7); }
+function bngSeed(ym){ let h=2166136261; for(const c of 'bingo'+ym){ h^=c.charCodeAt(0); h=Math.imul(h,16777619); } return ()=>{ h^=h<<13; h^=h>>>17; h^=h<<5; return ((h>>>0)%10000)/10000; }; }
+function bngTiles(ym){ const r=bngSeed(ym), auto=BNG_POOL.filter(x => x[3]), man=BNG_POOL.filter(x => !x[3]), sh=A => A.map(x => [r(),x]).sort((a,b) => a[0]-b[0]).map(x => x[1]);
+  const pick=[...sh(auto).slice(0,12), ...sh(man).slice(0,4)]; return sh(pick); }
+function bngState(ym){ ym=ym||bngYm(); const from=ym+'-01', [Y,M]=ym.split('-').map(Number), to=`${ym}-${pad(new Date(Y,M,0).getDate())}`;
+  const A=S.logs.filter(l => l.date>=from&&l.date<=to), L=A.filter(l => l.type!=='test'), m={from,to,A,L,days:new Set(L.map(l => l.date))}, G=LS.get('bingo',{})||{}, g=G[ym]||{};
+  const T=bngTiles(ym).map(x => ({id:x[0],ic:x[1],n:x[2],man:!x[3],ok:x[3]?(()=>{ try{ return !!x[3](m); }catch(e){ return false; } })():!!(g.man||{})[x[0]]}));
+  const lines=[]; for(let i=0;i<4;i++){ lines.push([0,1,2,3].map(j => i*4+j)); lines.push([0,1,2,3].map(j => j*4+i)); } lines.push([0,5,10,15],[3,6,9,12]);
+  const done=lines.filter(l => l.every(i => T[i].ok)); return {ym,T,lines:done,n:T.filter(t => t.ok).length,paid:+g.paid||0}; }
+function bngPay(st){ if(st.lines.length<=st.paid) return 0; const G=LS.get('bingo',{})||{}, g=G[st.ym]||(G[st.ym]={}), add=st.lines.length-(+g.paid||0); g.paid=st.lines.length;
+  for(const k of Object.keys(G)) if(k<bngYm(addDays(today(),-370))) delete G[k]; LS.set('bingo',G); wkgPoints(10*add); return add; }
+function bngCardHtml(){ const st=bngState(), M=+st.ym.slice(5), left=new Date(+st.ym.slice(0,4),M,0).getDate()-parseYmd(today()).getDate();
+  const add=bngPay(st); if(add) setTimeout(() => toast(`빙고 ${add}줄! 누크 포인트 +${10*add}`),300);
+  const inLine=new Set(st.lines.flat());
+  return `<div class="card bng-card"><div class="spread"><h2>${M}월 운동 빙고 ${tip('달마다 새로 섞이는 16칸이에요. 운동 기록·걸음·계단 같은 걸로 저절로 채워지는 칸이 12개, 내가 눌러 채우는 칸(점선)이 4개예요. 가로·세로·대각선 한 줄을 채울 때마다 누크 포인트 10점을 받아요.')}</h2><span class="small muted">${st.n}/16 · 빙고 ${st.lines.length}줄</span></div>
+    <div class="bng-g">${st.T.map((t,i) => `<${t.man?`button data-bngm="${t.id}"`:'div'} class="bng-c${t.ok?' ok':''}${t.man?' man':''}${inLine.has(i)?' ln':''}" title="${esc(t.n)}"><span>${t.ic}</span><small>${esc(t.n)}</small>${t.ok?'<i>✓</i>':''}</${t.man?'button':'div'}>`).join('')}</div>
+    <p class="small muted" style="margin:8px 0 0">${st.lines.length>=10?'모든 줄을 채웠어요! 🎉':st.n>=12?'거의 다 왔어요!':left<=7?`이달이 ${left+1}일 남았어요`:'점선 칸은 직접 눌러 채워요'}</p></div>`; }
+function bngRedraw(){ const el=document.querySelector('.bng-card'); if(!el) return; const w=document.createElement('div'); w.innerHTML=bngCardHtml(); el.replaceWith(w.firstElementChild); }
+document.addEventListener('click', ev => { const b=ev.target.closest('[data-bngm]'); if(!b) return; const ym=bngYm(), G=LS.get('bingo',{})||{}, g=G[ym]||(G[ym]={}); g.man=g.man||{};
+  if(g.man[b.dataset.bngm]) delete g.man[b.dataset.bngm]; else g.man[b.dataset.bngm]=today(); LS.set('bingo',G); bngRedraw(); });
+window.__bng={state:bngState, tiles:bngTiles, html:bngCardHtml};
 function chlCardHtml(){ const k=chlMove(), e=EXK[k], unit=e&&e.u==='sec'?'초':'회', mine=chlMine();
   return `<div class="card chl-card" id="chlCard"><div class="spread"><h2>이번 주 도전 동작 ${tip('월요일마다 바뀌어요. 카메라로 따라 하면 바른 자세로 한 횟수(버티기는 초)만 세서 한 주 동안 더해요. 맨몸 동작이라 누구나 같은 조건으로 겨뤄요.')}</h2><span class="tag acc">${esc(lgLeft())}</span></div>
     <div class="chl-row"><div class="grow"><b class="chl-move">${esc(e?e.n:k)}</b><small>내 기록 <b>${num(mine)}${unit}</b> · 바른 자세만 세요</small></div><button class="btn primary" id="chlGo">${ico('cam')}도전하기</button></div>
