@@ -2662,7 +2662,7 @@ function renderSport(){
       <button class="btn primary sm" id="spRec">${ico('plus')}기록하기</button></div>
       <div class="row sp-days" style="margin-top:12px"><span class="small muted">연습 요일 ${tip('고른 요일에는 "오늘 운동하기"에 이 종목 카메라 연습이 함께 들어가고, 누크 OS 일정에도 보여요.')}</span><div class="chips">${[1,2,3,4,5,6,0].map(d => `<button class="chip sm ${((settings.sportPlan||{})[sp.k]||[]).includes(d)?'on':''}" data-spday="${d}">${WD[d]}</button>`).join('')}</div></div>
       <div class="stats" style="margin-top:14px">${stats.map(([n,val]) => `<div class="stat"><small>${esc(n)}</small><b>${esc(val)}</b></div>`).join('')}</div></div>
-    ${sp.k==='run'?r5CardHtml()+runCardHtml()+rcoCardHtml()+shoeCardHtml():''}${sp.k==='swim'?swmCardHtml():''}${sp.k==='golf'?glfCardHtml():''}
+    ${sp.k==='run'?r5CardHtml()+runCardHtml()+rcoCardHtml()+shoeCardHtml():''}${sp.k==='swim'?swmCardHtml():''}${sp.k==='golf'?glfCardHtml():''}${sp.k==='climb'?clpCardHtml():''}
     <div class="card"><h2>카메라 자세 분석 ${tip('폰을 세워 두고 평소처럼 하면 관절을 찾아 한 번 한 번을 자동으로 잡아요. 슬로모션으로 다시 보고, 기준으로 정한 클립과 나란히 전후를 비교해요. 영상은 이 기기 밖으로 나가지 않아요.')}</h2>
       ${sp.hand?`<div class="row" style="margin:0 0 10px"><span class="small muted">주로 쓰는 손</span><div class="seg" id="spHand">${[['R','오른손'],['L','왼손']].map(([k,n]) => `<button data-h="${k}" class="${settings.hand===k?'on':''}">${n}</button>`).join('')}</div></div>`:''}
       <div class="drills">${sp.drills.map(d => { const b=getBase(d.k), cs=camOf(sp.k, d.k), last=cs[cs.length-1], bestM=cs.filter(c => c.date.slice(0,7)===spMonth()).reduce((m,c) => Math.max(m, c.best||c.score), 0);
@@ -4360,6 +4360,24 @@ function glfRedraw(){ const el=document.querySelector('.glf-card'); if(!el) retu
 document.addEventListener('click', ev => { const f=ev.target.closest('.glf-card [data-glff]'), g=ev.target.closest('.glf-card [data-glfg]'); if(!f&&!g) return; const v=glfSt(); if(f) v.f=f.dataset.glff; else v.goal=+g.dataset.glfg; LS.set('glf', v); glfRedraw(); });
 document.addEventListener('change', ev => { const c=ev.target.closest&&ev.target.closest('.glf-card [data-glfc]'); if(!c) return; const v=glfSt(), m=Math.round(+c.value||0); if(m>0&&m<=350) v.cl[c.dataset.glfc]=m; else delete v.cl[c.dataset.glfc]; LS.set('glf', v); setTimeout(glfRedraw); });
 window.__glf={st:glfSt, rounds:glfRounds, hcp:glfHcp, html:glfCardHtml};
+/* ---------- 볼더링 등급 피라미드: 오늘 완등한 문제를 등급(SP.V) 단추로 +1([data-clpa])·−1([data-clpx]), 60일 등급별 완등 피라미드(위 등급일수록 좁게), 한 등급 아래가 2배 이상이면 탄탄, 최고 등급 3개+·그 아래 6개+면 다음 등급 도전 안내, [data-clprec] recordSport(climb,{grade,sends}) 미리 채움. gym.clp {days{날:{g:n}}} 120일 ---------- */
+function clpSt(){ const v=LS.get('clp',null); const o=v&&typeof v==='object'?v:{}; o.days=o.days||{}; return o; }
+function clpSum(v,n){ const t=today(), from=addDays(t,-(n-1)), S={}; Object.entries(v.days).forEach(([d,o]) => { if(d<from||d>t) return; Object.entries(o).forEach(([g,c]) => { S[g]=(S[g]||0)+c; }); }); return S; }
+function clpCardHtml(){ const V=SP.V||[], v=clpSt(), t=today(), T=v.days[t]||{}, S=clpSum(v,60), gi=g => V.indexOf(g), have=V.filter(g => S[g]), top=have.length?gi(have[have.length-1]):-1, mx=Math.max(1,...Object.values(S));
+  const nT=Object.values(T).reduce((a,b) => a+b,0), tMax=V.filter(g => T[g]).pop();
+  const rows=top>=0?V.slice(0,top+1).reverse():[], weak=[];
+  rows.slice(0,2).forEach(g => { const below=V[gi(g)-1]; if(below&&S[g]&&(S[below]||0)<S[g]*1.5) weak.push(below); });
+  let next=''; if(top>=0){ const g=V[top], b=V[top-1]; if((S[g]||0)>=3&&(!b||(S[b]||0)>=6)&&V[top+1]) next=`최고 등급 ${g}를 ${S[g]}개 풀었어요. 이제 <b>${V[top+1]}</b>에 도전해 봐요 💪`; else if(weak.length) next=`<b>${weak[0]}</b> 문제를 더 많이 풀면 피라미드가 탄탄해져요(위 등급의 1.5~2배쯤).`; else next=`${g}를 3개 넘게 풀면 다음 등급 도전 차례예요.`; }
+  return `<div class="card clp-card"><div class="spread"><h2>🧗 등급 피라미드 ${tip('완등한 문제를 등급별로 세면 피라미드 모양이 나와요. 한 등급 아래 문제를 위 등급의 2배쯤 풀어 두면 기술과 힘이 탄탄해져서 다음 등급이 쉬워져요. 오늘 푼 문제를 등급 단추로 하나씩 더하고, 다 하면 \'오늘 기록으로 남기기\'로 운동 기록에 담아요. 최근 60일을 보여 줘요.')}</h2><span class="small muted">${nT?`오늘 ${nT}개${tMax?` · 최고 ${tMax}`:''}`:'오늘 아직 없음'}</span></div>
+    <div class="clp-btns">${V.map(g => `<button class="${T[g]?'on':''}" data-clpa="${g}">${g}${T[g]?`<small>${T[g]}</small>`:''}</button>`).join('')}</div>
+    ${nT?`<div class="row" style="gap:6px;flex-wrap:wrap;align-items:center;margin-top:8px">${V.filter(g => T[g]).map(g => `<span class="clp-chip">${g} ×${T[g]} <button data-clpx="${g}" aria-label="${g} 하나 빼기">−</button></span>`).join('')}<span class="grow"></span><button class="btn sm primary" data-clprec>오늘 기록으로 남기기</button></div>`:''}
+    ${rows.length?`<div class="clp-pyr">${rows.map(g => `<div class="${weak.includes(g)?'weak':''}"><span>${g}</span><i style="width:${Math.max(6,(S[g]||0)/mx*100)}%"></i><b>${S[g]||0}</b></div>`).join('')}</div><p class="small" style="margin:8px 0 0">${next}</p>`:`<p class="small muted" style="margin:8px 0 0">완등한 문제를 등급 단추로 더하면 60일 피라미드가 그려져요.</p>`}</div>`; }
+function clpRedraw(){ const el=document.querySelector('.clp-card'); if(!el) return; const w=document.createElement('div'); w.innerHTML=clpCardHtml(); el.replaceWith(w.firstElementChild); }
+document.addEventListener('click', ev => { const a=ev.target.closest('.clp-card [data-clpa]'), x=ev.target.closest('.clp-card [data-clpx]'), r=ev.target.closest('.clp-card [data-clprec]'); if(!a&&!x&&!r) return; const v=clpSt(), t=today(), T=v.days[t]=v.days[t]||{};
+  if(r){ const V=SP.V||[], n=Object.values(T).reduce((p,q) => p+q,0), g=V.filter(k => T[k]).pop(); if(!n) return; return recordSport(SPK.climb, {kind:'볼더링', grade:g, sends:n}); }
+  if(a){ const g=a.dataset.clpa; T[g]=Math.min(99,(T[g]||0)+1); } else { const g=x.dataset.clpx; T[g]=(T[g]||0)-1; if(T[g]<=0) delete T[g]; if(!Object.keys(T).length) delete v.days[t]; }
+  const ks=Object.keys(v.days).sort(); ks.slice(0,Math.max(0,ks.length-120)).forEach(d => delete v.days[d]); LS.set('clp', v); clpRedraw(); });
+window.__clp={st:clpSt, sum:clpSum, html:clpCardHtml};
 function shoeCardHtml(){ const L=LS.get('shoes',[]), km=shoeKm(), act=L.filter(x => !x.end), old=L.filter(x => x.end).slice(-3);
   const row=x => { const k=Math.round(km[x.id]*10)/10, life=+x.life||600, p=k/life, cls=p>=1?'bad':p>=.8?'warn':'ok';
     return `<div class="shoe-r ${x.end?'old':''}"><div class="grow"><b>👟 ${esc(x.n)}</b><small>${fmtDay(x.start)}부터${x.end?` ~ ${fmtDay(x.end)}`:''} · ${k}km / ${life}km</small><div class="progress shoe-p ${cls}"><i style="width:${Math.min(100,Math.round(p*100))}%"></i></div>
