@@ -668,6 +668,7 @@ function win(){
     addRetrace();
     addHalf(id);
     addQuad(id);
+    addPlan();
     if(save.fav && save.fav[id]){ save.stats.favReplays = (save.stats.favReplays || 0) + 1; if(save.stats.favReplays >= 10) grant('favReplay10'); unlockedNow.push(`♥ 즐겨찾는 방을 또 정리했어요 (${save.stats.favReplays}번째)`); }
     if(!(cur.wi === 0 && cur.li < 3)){ const tg = targetT(L); save.fast = save.fast || {};
       if(secs <= tg){ if(!save.fast[id]){ save.fast[id] = 1; const n = Object.keys(save.fast).length; save.stats.fastRooms = n; unlockedNow.push(`⚡ 번개 목표 ${tg}초 안에 정리! (${n}번째 배지)`); if(n % 6 === 0){ save.hints++; unlockedNow.push('번개 배지 6개마다 힌트 +1'); } if(n >= 20) grant('bolt20'); } }
@@ -888,6 +889,8 @@ const ACH = [
   {id:'half1', name:'반반 정리', desc:'방을 가운데 줄로 반 나눠 한쪽을 다 정리하고 다른 쪽으로 딱 한 번 건너가요'},
   {id:'half10', name:'절반씩 착착', desc:'반반 정리로 서로 다른 방 10개를 정리해요'},
   {id:'quad1', name:'사방 고르게', desc:'위·아래·왼쪽·오른쪽 걸음 수가 3걸음 안으로 고른 길로 방을 정리해요'},
+  {id:'plan1', name:'머릿속 설계', desc:'첫걸음 전에 3초 넘게 길을 그려 보고, 되돌리기 없이 1.5초 넘게 멈추지 않고 정리해요'},
+  {id:'plan15', name:'설계도 장인', desc:'머릿속 설계로 누적 15판 정리해요'},
   {id:'quad10', name:'나침반 같은 발', desc:'사방 고르게로 서로 다른 방 10개를 정리해요'},
   {id:'close1', name:'한 끗 차이', desc:'방을 최고 기록과 똑같은 초에 정리해요'},
   {id:'close15', name:'꾸준한 기록 손', desc:'아슬아슬 기록을 15번 해요'},
@@ -1726,6 +1729,10 @@ function halfSplit(p){ if(!p) p = path; if(p.length < HALF_MIN) return ''; const
   return test(xs, 0) ? '세로' : test(ys, 1) ? '가로' : ''; }
 function addHalf(id){ const h = halfSplit(); if(!h) return; save.halfRooms = save.halfRooms || {}; if(save.halfRooms[id]) return; save.halfRooms[id] = 1; const n = save.stats.halfRooms = Object.keys(save.halfRooms).length; grant('half1'); if(n >= 10) grant('half10');
   if(n % HALF_N === 0){ save.hints++; unlockedNow.push(`✂️ 반반 정리! 방을 ${h}로 반 나눠 한쪽씩 끝냈어요 · 힌트 +1 (${n}번째 방)`); } else unlockedNow.push(`✂️ 반반 정리! 방을 ${h}로 반 나눠 한쪽씩 끝냈어요 (${n}번째 방 · 힌트까지 ${HALF_N - n % HALF_N}방)`); }
+const PLAN_MIN = 12, PLAN_T = 30, PLAN_GAP = 15, PLAN_N = 3; // 머릿속 설계: 첫걸음까지 3초 넘게 생각하고(데시초 30), 그 뒤로는 되돌리기 없이 1.5초 넘게 멈추지 않고 끝까지 · 3판마다 힌트 +1 (숨 고르고 정리는 도중 멈춤)
+function planRun(){ if(path.length < PLAN_MIN || undos > 0) return null; const t = pathT.slice(0, path.length); if(!(t[1] >= PLAN_T)) return null; let mx = 0; for(let i = 2; i < t.length; i++) mx = Math.max(mx, t[i] - t[i - 1]); return mx <= PLAN_GAP ? {first:t[1], run:t[t.length - 1] - t[1]} : null; }
+function addPlan(){ const r = planRun(); if(!r) return; const n = save.stats.plans = (save.stats.plans || 0) + 1; grant('plan1'); if(n >= 15) grant('plan15'); const tx = `${(r.first / 10).toFixed(1)}초 생각하고 ${(r.run / 10).toFixed(1)}초 만에 한 번에`;
+  if(n % PLAN_N === 0){ save.hints++; unlockedNow.push(`🧠 머릿속 설계! ${tx} · 힌트 +1 (${n}판째)`); } else unlockedNow.push(`🧠 머릿속 설계! ${tx} (${n}판째 · 힌트까지 ${PLAN_N - n % PLAN_N}판)`); }
 const QUAD_MIN = 16, QUAD_GAP = 3, QUAD_N = 3; // 사방 고르게: 16걸음 넘는 길에서 위·아래·왼쪽·오른쪽 걸음 수의 차이가 3 이하이면 방마다 처음 한 번, 3방마다 힌트 +1
 function quadDirs(p){ if(!p) p = path; if(p.length < QUAD_MIN) return null; const c = {'1,0':0, '-1,0':0, '0,1':0, '0,-1':0}; for(let i = 1; i < p.length; i++){ const [a, b] = parse(p[i - 1]), [x, y] = parse(p[i]), k = (x - a) + ',' + (y - b); if(k in c) c[k]++; } const v = [c['0,-1'], c['0,1'], c['-1,0'], c['1,0']]; return Math.max(...v) - Math.min(...v) <= QUAD_GAP ? v : null; }
 function addQuad(id){ const v = quadDirs(); if(!v) return; save.quadRooms = save.quadRooms || {}; if(save.quadRooms[id]) return; save.quadRooms[id] = 1; const n = save.stats.quadRooms = Object.keys(save.quadRooms).length; grant('quad1'); if(n >= 10) grant('quad10'); const t = `↑${v[0]} ↓${v[1]} ←${v[2]} →${v[3]}`;
