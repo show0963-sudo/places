@@ -669,6 +669,7 @@ function win(){
     addHalf(id);
     addQuad(id);
     addPlan();
+    addAccel();
     if(save.fav && save.fav[id]){ save.stats.favReplays = (save.stats.favReplays || 0) + 1; if(save.stats.favReplays >= 10) grant('favReplay10'); unlockedNow.push(`♥ 즐겨찾는 방을 또 정리했어요 (${save.stats.favReplays}번째)`); }
     if(!(cur.wi === 0 && cur.li < 3)){ const tg = targetT(L); save.fast = save.fast || {};
       if(secs <= tg){ if(!save.fast[id]){ save.fast[id] = 1; const n = Object.keys(save.fast).length; save.stats.fastRooms = n; unlockedNow.push(`⚡ 번개 목표 ${tg}초 안에 정리! (${n}번째 배지)`); if(n % 6 === 0){ save.hints++; unlockedNow.push('번개 배지 6개마다 힌트 +1'); } if(n >= 20) grant('bolt20'); } }
@@ -890,6 +891,8 @@ const ACH = [
   {id:'half10', name:'절반씩 착착', desc:'반반 정리로 서로 다른 방 10개를 정리해요'},
   {id:'quad1', name:'사방 고르게', desc:'위·아래·왼쪽·오른쪽 걸음 수가 3걸음 안으로 고른 길로 방을 정리해요'},
   {id:'plan1', name:'머릿속 설계', desc:'첫걸음 전에 3초 넘게 길을 그려 보고, 되돌리기 없이 1.5초 넘게 멈추지 않고 정리해요'},
+  {id:'accel1', name:'점점 빠르게', desc:'방을 셋으로 나눈 걸음 박자가 갈수록 빨라져, 마지막 3분의 1을 처음보다 훨씬 빠르게 정리해요'},
+  {id:'accel15', name:'가속 장인', desc:'점점 빠르게 정리를 누적 15판 해요'},
   {id:'plan15', name:'설계도 장인', desc:'머릿속 설계로 누적 15판 정리해요'},
   {id:'quad10', name:'나침반 같은 발', desc:'사방 고르게로 서로 다른 방 10개를 정리해요'},
   {id:'close1', name:'한 끗 차이', desc:'방을 최고 기록과 똑같은 초에 정리해요'},
@@ -1731,6 +1734,12 @@ function addHalf(id){ const h = halfSplit(); if(!h) return; save.halfRooms = sav
   if(n % HALF_N === 0){ save.hints++; unlockedNow.push(`✂️ 반반 정리! 방을 ${h}로 반 나눠 한쪽씩 끝냈어요 · 힌트 +1 (${n}번째 방)`); } else unlockedNow.push(`✂️ 반반 정리! 방을 ${h}로 반 나눠 한쪽씩 끝냈어요 (${n}번째 방 · 힌트까지 ${HALF_N - n % HALF_N}방)`); }
 const PLAN_MIN = 12, PLAN_T = 30, PLAN_GAP = 15, PLAN_N = 3; // 머릿속 설계: 첫걸음까지 3초 넘게 생각하고(데시초 30), 그 뒤로는 되돌리기 없이 1.5초 넘게 멈추지 않고 끝까지 · 3판마다 힌트 +1 (숨 고르고 정리는 도중 멈춤)
 function planRun(){ if(path.length < PLAN_MIN || undos > 0) return null; const t = pathT.slice(0, path.length); if(!(t[1] >= PLAN_T)) return null; let mx = 0; for(let i = 2; i < t.length; i++) mx = Math.max(mx, t[i] - t[i - 1]); return mx <= PLAN_GAP ? {first:t[1], run:t[t.length - 1] - t[1]} : null; }
+const ACC_MIN = 15, ACC_K = .6, ACC_SLOW = 3, ACC_N = 3; // 점점 빠르게: 첫걸음 뒤 걸음 간격을 셋으로 나눠 평균이 갈수록 줄고, 마지막이 처음의 60% 이하(처음 평균 0.3초 이상) · 3판마다 힌트 +1
+function accelRun(){ if(path.length < ACC_MIN) return null; const t = pathT.slice(0, path.length), g = []; for(let i = 2; i < t.length; i++) g.push(t[i] - t[i - 1]); const k = Math.floor(g.length / 3); if(k < 3) return null;
+  const avg = a => a.reduce((x, y) => x + y, 0) / a.length, a1 = avg(g.slice(0, k)), a2 = avg(g.slice(k, g.length - k)), a3 = avg(g.slice(g.length - k));
+  return a1 >= ACC_SLOW && a1 > a2 && a2 > a3 && a3 <= a1 * ACC_K ? [a1, a2, a3] : null; }
+function addAccel(){ const r = accelRun(); if(!r) return; const n = save.stats.accels = (save.stats.accels || 0) + 1; grant('accel1'); if(n >= 15) grant('accel15'); const tx = r.map(v => (v / 10).toFixed(2) + '초').join(' → ');
+  if(n % ACC_N === 0){ save.hints++; unlockedNow.push(`🚀 점점 빠르게! ${tx} · 힌트 +1 (${n}판째)`); } else unlockedNow.push(`🚀 점점 빠르게! ${tx} (${n}판째 · 힌트까지 ${ACC_N - n % ACC_N}판)`); }
 function addPlan(){ const r = planRun(); if(!r) return; const n = save.stats.plans = (save.stats.plans || 0) + 1; grant('plan1'); if(n >= 15) grant('plan15'); const tx = `${(r.first / 10).toFixed(1)}초 생각하고 ${(r.run / 10).toFixed(1)}초 만에 한 번에`;
   if(n % PLAN_N === 0){ save.hints++; unlockedNow.push(`🧠 머릿속 설계! ${tx} · 힌트 +1 (${n}판째)`); } else unlockedNow.push(`🧠 머릿속 설계! ${tx} (${n}판째 · 힌트까지 ${PLAN_N - n % PLAN_N}판)`); }
 const QUAD_MIN = 16, QUAD_GAP = 3, QUAD_N = 3; // 사방 고르게: 16걸음 넘는 길에서 위·아래·왼쪽·오른쪽 걸음 수의 차이가 3 이하이면 방마다 처음 한 번, 3방마다 힌트 +1
@@ -2064,5 +2073,5 @@ $('mkGallery').onclick = () => { audio(); sfx('ui'); openGallery(); };
 { const q = new URLSearchParams(location.search).get('room'), d = q && mkDecode(q); if(d){ const Lv = mkLevel(d), sol = window.OSGen ? OSGen.solve(Lv, [Lv.start], 300000) : null; if(sol){ Lv.solution = [Lv.start].concat(sol); setTimeout(() => startLevel(0, 0, false, {L:Lv, guest:true, code:q}), 300); } } }
 if(window.GameRank) GameRank.init('one-stroke').then(r => { if(!r) return; showOnly('scrRank'); if(r.error) toastTip(r.error); });
 requestAnimationFrame(loop);
-window.__os = {setStart(v){ startT = v; }, halfSplit, quadDirs, get bfly(){ return bfly; }, startRev, startDark, startWeekly, weeklyLevel, canReverse, get maker(){ return makerState; }, openMaker, openGallery, catRooms, playCode, mkDecode, sfx, stepSound, get state(){ return state; }, canEnter, tryMove, headCell, get done(){ return stepsDone() >= totalNeeded(); }, get L(){ return L; }, get stamps(){ return stamps; }, get ghost(){ return ghost; }, stampState, get path(){ return path; }, get save(){ return save; }, start:(w, l, d) => startLevel(w, l, d), solve:() => { const sol = L.solution; for(let i = path.length; i < sol.length; i++){ if(L.cells.get(sol[i - 1]).portal !== undefined && L.cells.get(sol[i - 1]).pair === sol[i] && path[path.length - 1] === sol[i]) continue; tryMove(sol[i]); } }, gen:generate, getLevel, hint, completeFrom};
+window.__os = {setStart(v){ startT = v; }, accelRun, halfSplit, quadDirs, get bfly(){ return bfly; }, startRev, startDark, startWeekly, weeklyLevel, canReverse, get maker(){ return makerState; }, openMaker, openGallery, catRooms, playCode, mkDecode, sfx, stepSound, get state(){ return state; }, canEnter, tryMove, headCell, get done(){ return stepsDone() >= totalNeeded(); }, get L(){ return L; }, get stamps(){ return stamps; }, get ghost(){ return ghost; }, stampState, get path(){ return path; }, get save(){ return save; }, start:(w, l, d) => startLevel(w, l, d), solve:() => { const sol = L.solution; for(let i = path.length; i < sol.length; i++){ if(L.cells.get(sol[i - 1]).portal !== undefined && L.cells.get(sol[i - 1]).pair === sol[i] && path[path.length - 1] === sol[i]) continue; tryMove(sol[i]); } }, gen:generate, getLevel, hint, completeFrom};
 })();
