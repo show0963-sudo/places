@@ -848,6 +848,10 @@ body.inst-drum .kw-card{display:none}
 .alb-cover{width:72px;height:72px;flex:0 0 72px;border-radius:16px;display:grid;place-content:center;text-align:center;background:linear-gradient(135deg,#0A84FF,#BF5AF2);color:#fff}.alb-cover b{font-size:26px;line-height:1}.alb-cover span{font-size:12px}
 .alb-now{margin-top:8px;font-size:13px;color:#64D2FF}.alb-list{list-style:none;margin:8px 0 0;padding:0;display:grid;gap:4px}.alb-list li{display:flex;align-items:center;gap:6px;padding:6px 8px;border-radius:12px;background:rgba(127,127,127,.08)}.alb-list li.on{background:rgba(10,132,255,.18)}
 .alb-list .grow{display:grid;min-width:0;flex:1}.alb-list b{font-size:14px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.alb-list small{font-size:12px;opacity:.7}.alb-list button{min-height:0;padding:4px 7px;font-size:12px}.alb-list .alb-pl{width:30px;height:30px;border-radius:50%;padding:0;font-weight:700}.alb-un{margin-top:8px}
+.vlt-nb{padding:4px 10px;font-size:13px;min-height:0}.vlt-form textarea{width:100%;box-sizing:border-box;border-radius:12px;padding:10px;font:inherit;background:rgba(127,127,127,.1);color:inherit;border:1px solid rgba(127,127,127,.3);margin:8px 0;resize:vertical}.vlt-form button.on{background:#0A84FF;color:#fff}
+.vlt-env{display:flex;align-items:center;gap:8px;margin-top:8px;padding:10px 12px;border-radius:14px;background:rgba(255,214,10,.12);border:1px dashed rgba(255,214,10,.45)}.vlt-env span{flex:1;font-size:14px}.vlt-env b{color:#FFD60A}.vlt-env.ready{display:grid;background:rgba(255,159,10,.18);border-style:solid}.vlt-env.ready b{color:inherit}
+.vlt-op{margin-top:8px;padding:8px 10px;border-radius:12px;background:rgba(127,127,127,.08)}.vlt-op summary{cursor:pointer;font-weight:600}.vlt-txt{line-height:1.6;margin:8px 0;padding:10px;border-radius:10px;background:rgba(127,127,127,.1)}
+.vlt-t{width:100%;border-collapse:collapse;font-size:13px;margin:6px 0}.vlt-t th,.vlt-t td{padding:4px 6px;text-align:right;border-bottom:1px solid rgba(127,127,127,.15)}.vlt-t td:first-child,.vlt-t th:first-child{text-align:left}.vlt-t td.up{color:#30D158;font-weight:700}.vlt-t td.dn{color:#FF9F0A;font-weight:700}
 .im-bar{display:flex;height:12px;border-radius:6px;overflow:hidden;background:rgba(120,120,128,.15);margin-top:10px}.im-bar i{display:block;height:100%}.im-bar .ct{background:#34C759}.im-bar .sc{background:#0A84FF}.im-bar .out{background:#FF9500}
 .iv-ans button.ok{background:rgba(52,199,89,.22)!important}.iv-ans button.no{background:rgba(255,59,48,.2)!important}
 .rhy-play{margin:4px 0 10px;padding:14px;border:1px solid var(--line);border-radius:16px;background:var(--bg)}
@@ -2104,6 +2108,9 @@ body.inst-drum .kw-card{display:none}
   <div class="card" id="adCard" style="margin-top:12px" hidden></div>
   <div class="card yrr-card" id="yrrCard" style="margin-top:12px" hidden></div>
   <div class="card lf-card" id="lfCard" style="margin-top:12px"></div>
+  <div class="card vlt-card" id="vltCard" style="margin-top:12px" hidden><div class="card-head"><h2>미래의 나에게</h2><button id="vltNew" class="vlt-nb">새 편지</button></div>
+    <p class="hint" data-help="지금의 마음과 바라는 모습을 편지로 적어 봉투에 넣어 두면 정한 날(30~365일 뒤)에 열려요. 쓸 때의 모두 연습한 시간·최근 4주 연습한 날·연속 일수·많이 친 곡의 최고 점수를 함께 담아 두었다가, 열 때 지금과 나란히 보여 줘요. 급하면 '지금 열기'를 두 번 눌러 먼저 열 수 있어요.">정한 날에 열리는 편지와 그때·지금 비교.</p>
+    <div id="vltBody"></div></div>
   <div class="card tod-card" id="todCard" style="margin-top:12px" hidden></div>
   <div class="card pct-card" id="pctCard" style="margin-top:12px"><div class="card-head"><h2>연습 시간 나눠 보기</h2><span class="hint" id="pctSum"></span></div>
     <p class="hint" data-help="연습 시간이 쌓일 때마다 그때 하던 것을 갈래로 나눠 모아요. 기초 연습 악보를 열었으면 음계·기초, 곡을 열었으면 곡, 조율·메트로놈 탭의 훈련이면 귀·박자·기술로 저절로 나누고, 아래 칩으로 오늘 하는 걸 직접 정할 수도 있어요. 흔히 기초 20~30%, 곡 50~60%가 균형 잡힌 연습이라고 해요.">무엇에 시간을 썼는지 음계·곡·훈련으로 나눠 보여 줘요.</p>
@@ -7776,6 +7783,39 @@ function renderTod(){const box=$('#todCard');if(!box)return;const T=todData();if
     ${used.map(b=>`<div class="tod-row"><b>${b.n}</b><div class="grow"><div class="hint" style="margin:0">${b.a}~${b.z}시 · ${b.c}번 · ${b.days.size}일 · 평균 ${Math.round(b.avg)}점</div><div class="lf-bar"><i style="width:${Math.round(b.c/T.n*100)}%"></i></div></div>${b.delta!=null?`<span class="d ${b.delta>=1?'up':b.delta<=-1?'dn':''}" title="같은 곡 평소 점수보다">${fmt(b.delta)}</span>`:'<span class="hint" style="margin:0">—</span>'}</div>`).join('')}
     <p class="hint tod-tip">${tip}</p><p class="hint" style="margin:6px 0 0">오른쪽 숫자는 같은 곡을 다른 때 친 평균보다 몇 점 높은지예요(곡 난이도 차이를 뺐어요).</p>`}
 window.__tod={todData,renderTod};
+/* ---------- 미래의 나에게(연습실 판): 30·90·180·365일 뒤 열리는 편지 + 스냅숏(총 분·28일 연습한 날·연속·많이 친 곡 최고 점수) → 열면 그때·지금 비교. vp.letters [{id,at,open,txt,snap,opened,now}] 20 ---------- */
+var VLT_D=[30,90,180,365],VLT={nw:false,open:null,d:90};
+function vltDay(n){const d=new Date();d.setDate(d.getDate()+n);return todayKey(d)}
+function vltSnap(){let sec=0,d28=0;const lim=vltDay(-28);for(const [k,v] of Object.entries(practiceLog||{})){sec+=+v||0;if(k>lim&&(+v||0)>=60)d28++}
+  const by={};takes.forEach(t=>{if(t.wait||/^연습:/.test(t.pname||''))return;const o=by[t.pid]||(by[t.pid]={n:0,b:0,nm:t.pname||'곡'});o.n++;o.b=Math.max(o.b,t.score||0)});
+  const top=Object.entries(by).sort((a,b)=>b[1].n-a[1].n).slice(0,3).map(([pid,o])=>[pid,o.nm,o.b]);let st=0;try{st=streakDays()}catch(e){}
+  return {min:Math.round(sec/60),d28,st,top,pcs:Object.keys(by).length}}
+function vltBest(pid){let b=null;takes.forEach(t=>{if(t.pid===pid&&!t.wait)b=Math.max(b||0,t.score||0)});return b}
+function vltCmp(a,b){const row=(n,x,y,u)=>{const d=x!=null&&y!=null?y-x:null;return `<tr><td>${n}</td><td>${x==null?'-':x+u}</td><td>${y==null?'-':y+u}</td><td class="${d>0?'up':d<0?'dn':''}">${!d?'':(d>0?'+':'')+d+u}</td></tr>`};
+  const hm=m=>m==null?null:Math.round(m/6)/10;
+  return `<table class="vlt-t"><tr><th></th><th>그때</th><th>지금</th><th></th></tr>${row('모두 연습한 시간',hm(a.min),hm(b.min),'시간')}${row('최근 4주 연습한 날',a.d28,b.d28,'일')}${row('연속 연습',a.st,b.st,'일')}${row('채점한 곡',a.pcs,b.pcs,'곡')}${(a.top||[]).map(x=>row(esc(x[1])+' 최고',x[2],vltBest(x[0]),'점')).join('')}</table>`}
+function vltShow(){const c=$('#vltCard'),box=$('#vltBody');if(!c||!box)return;const L=LS.get('letters',[]),t=todayKey(new Date()),lifeD=Object.keys(practiceLog||{}).length;
+  if(!L.length&&lifeD<3&&!VLT.nw){c.hidden=true;return}c.hidden=false;$('#vltNew').hidden=VLT.nw||!L.length;
+  const fm=d=>d.slice(0,10).replace(/-/g,'.'),dd=d=>Math.round((new Date(d+'T00:00')-new Date(t+'T00:00'))/864e5);
+  const ready=L.filter(x=>!x.opened&&x.open<=t),seal=L.filter(x=>!x.opened&&x.open>t).sort((a,b)=>a.open<b.open?-1:1),done=L.filter(x=>x.opened).sort((a,b)=>a.open<b.open?1:-1);
+  const form=VLT.nw||!L.length?`<div class="vlt-form"><textarea id="vltTxt" maxlength="500" rows="4" placeholder="지금 어떤 곡을 치고 싶은지, 그때의 나는 어떤 연주를 하고 있으면 좋겠는지 적어 보세요."></textarea>
+      <div class="row" style="gap:6px;flex-wrap:wrap;align-items:center"><span class="hint">열리는 날</span>${VLT_D.map(d=>`<button class="${d===VLT.d?'on':''}" data-vltd="${d}">${d===365?'1년':d+'일'} 뒤</button>`).join('')}</div>
+      <div class="row" style="gap:6px;margin-top:8px"><button class="primary" data-vlt="save">봉투에 넣기</button>${L.length?'<button data-vlt="cancel">닫기</button>':''}</div></div>`:'';
+  box.innerHTML=ready.map(x=>`<div class="vlt-env ready"><b>💌 ${fm(x.at)}의 내가 보낸 편지가 왔어요</b><button class="primary" data-vlto="${x.id}">열어 보기</button></div>`).join('')+form
+    +seal.map(x=>`<div class="vlt-env"><span>✉️ ${fm(x.at)}에 쓴 편지</span><b>D-${dd(x.open)}</b><button data-vlte="${x.id}">지금 열기</button></div>`).join('')
+    +done.slice(0,3).map(x=>`<details class="vlt-op"${x.id===VLT.open?' open':''}><summary>📖 ${fm(x.at)} → ${fm(x.open)}</summary><p class="vlt-txt">${esc(x.txt).replace(/\n/g,'<br>')}</p>${vltCmp(x.snap||{},x.now||vltSnap())}<button data-vltx="${x.id}">지우기</button></details>`).join('')
+    +(done.length>3?`<p class="hint">지난 편지 ${done.length-3}통 더 있어요</p>`:'')}
+function vltOpen(id){const L=LS.get('letters',[]),x=L.find(y=>y.id===id);if(!x)return;x.opened=todayKey(new Date());x.now=vltSnap();LS.set('letters',L);VLT.open=id;const pts=nookAddPoints(5);toast(`편지를 열었어요${pts?' · 누크 포인트 +5':''}`);vltShow()}
+$('#vltNew').onclick=()=>{VLT.nw=true;vltShow()};
+$('#vltBody').addEventListener('click',e=>{const b=e.target.closest('[data-vlt],[data-vltd],[data-vlto],[data-vlte],[data-vltx]');if(!b)return;
+  if(b.dataset.vltd){VLT.d=+b.dataset.vltd;$$('#vltBody [data-vltd]').forEach(x=>x.classList.toggle('on',x===b));return}
+  if(b.dataset.vlt==='cancel'){VLT.nw=false;return vltShow()}
+  if(b.dataset.vlt==='save'){const txt=($('#vltTxt').value||'').trim();if(txt.length<5)return toast('다섯 글자 넘게 적어 주세요');const L=LS.get('letters',[]);
+    L.push({id:Date.now().toString(36)+Math.random().toString(36).slice(2,6),at:todayKey(new Date()),open:vltDay(VLT.d),txt:txt.slice(0,500),snap:vltSnap()});while(L.length>20)L.shift();LS.set('letters',L);VLT.nw=false;toast(`${VLT.d===365?'1년':VLT.d+'일'} 뒤에 열려요`);return vltShow()}
+  if(b.dataset.vlto)return vltOpen(b.dataset.vlto);
+  if(b.dataset.vlte){if(b.dataset.sure!=='1'){b.dataset.sure='1';b.textContent='한 번 더 누르면 열어요';return}return vltOpen(b.dataset.vlte)}
+  if(b.dataset.vltx){if(b.dataset.sure!=='1'){b.dataset.sure='1';b.textContent='한 번 더 누르면 지워요';return}LS.set('letters',LS.get('letters',[]).filter(x=>x.id!==b.dataset.vltx));vltShow()}});
+window.__vlt={snap:vltSnap,show:vltShow,open:vltOpen,VLT};
 function renderLife(){const box=$('#lfCard');if(!box)return;const d=lifeData();if(d.days<2){box.hidden=true;return}box.hidden=false;
   const nx=LF_H.find(x=>x>d.h),pr=LF_H.filter(x=>x<=d.h).pop()||0,pct=nx?Math.round((d.h-pr)/(nx-pr)*100):100,mins=Math.round(d.sec/60),ht=mins>=60?`${Math.floor(mins/60)}시간${mins%60?` ${mins%60}분`:''}`:`${mins}분`;
   const [y,m,dd]=d.first.split('-').map(Number),fd=`${y}년 ${m}월 ${dd}일`;
@@ -8021,7 +8061,7 @@ function rpxLine(o){const d=Math.floor((Date.now()-o.last)/864e5),bits=[];if(o.m
 function renderPlan(){try{bkInfo()}catch(e){}
   try{renderAdh()}catch(e){console.warn('adh',e)}
   try{yrrShow()}catch(e){console.warn('yrr',e)}
-  try{renderLife()}catch(e){console.warn('life',e)}
+  try{renderLife()}catch(e){console.warn('life',e)}try{vltShow()}catch(e){console.warn('vlt',e)}
   try{renderTod()}catch(e){console.warn('tod',e)}
   try{renderMix()}catch(e){console.warn('mix',e)}
   try{pctRender()}catch(e){console.warn('pct',e)}
