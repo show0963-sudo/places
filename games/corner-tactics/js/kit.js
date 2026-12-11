@@ -836,6 +836,13 @@ const B = {
     g.add(mesh(new THREE.TorusGeometry(0.645, 0.045, 6, 24), band, 0, 0.56, -0.02, Math.PI / 2 - 0.1, 0, 0));
     for(const sx of [-1, 1]) g.add(mesh(new THREE.BoxGeometry(0.07, 0.6, 0.03), m, sx * 0.14, 0.2, -0.7, 0.25, 0, sx * 0.25));
     if(k.big) g.scale.setScalar(1.15); return { bone: 'head', obj: g }; },
+  // 국화 꽃핀: 머리 옆에 꽂은 커다란 노란 국화(겹겹 가는 꽃잎 3층)+초록 잎 둘+서리 반짝이
+  mumpin: (k) => { const g = new THREE.Group(); const fl = new THREE.Group(); fl.position.set(0.5, 0.72, 0.18); fl.rotation.set(0.2, 0.9, -0.3); fl.scale.setScalar(1.35); g.add(fl); const pm = M(k.c || 0xf8d84a, { roughness: 0.55 }); const pm2 = M(0xf8b81a, { roughness: 0.55 });
+    for(let l = 0; l < 3; l++){ const n = 14 - l * 3; for(let i = 0; i < n; i++){ const a = i / n * Math.PI * 2 + l * 0.2; fl.add(mesh(new THREE.BoxGeometry(0.05, 0.03, 0.26 - l * 0.06), l === 2 ? pm2 : pm, Math.cos(a) * (0.14 - l * 0.04), l * 0.04, Math.sin(a) * (0.14 - l * 0.04), 0.35 + l * 0.25, -a + Math.PI / 2, 0)); } }
+    fl.add(mesh(new THREE.SphereGeometry(0.07, 8, 6), pm2, 0, 0.1, 0)); for(const sx of [-1, 1]) fl.add(mesh(new THREE.SphereGeometry(0.1, 6, 4), M(0x3a8a3a), sx * 0.2, -0.06, -0.12, 0, 0, 0, [1, 0.25, 0.55]));
+    const sp = []; for(let i = 0; i < 4; i++){ const d = mesh(new THREE.OctahedronGeometry(0.035, 0), M(0xf4fbff, { emissive: 0xc8e8ff, emissiveIntensity: 0.8 }), Math.cos(i * 1.6) * 0.25, 0.15, Math.sin(i * 1.6) * 0.25); fl.add(d); sp.push(d); }
+    g.userData.efx = t => { sp.forEach((d, i) => { d.scale.setScalar(0.5 + Math.abs(Math.sin(t * 2.2 + i * 1.3))); }); fl.rotation.z = -0.3 + Math.sin(t * 1.3) * 0.05; };
+    if(k.big) g.scale.setScalar(1.15); return { bone: 'head', obj: g, glint: true }; },
   // 댕기 머리: 뒤통수에서 등까지 늘어진 검은 땋은 머리+끝에 매단 빨간 댕기+머리 위 노란 보름달 꽃핀
   daenggi: (k) => { const g = new THREE.Group(); const hair = M(0x1a1410, { roughness: 0.7 }); const rib = M(k.c || 0xd83a3a, { roughness: 0.5 }); rib.side = THREE.DoubleSide;
     for(let i = 0; i < 7; i++){ g.add(mesh(new THREE.SphereGeometry(0.13 - i * 0.008, 8, 6), hair, 0.12 + i * 0.07 + (i % 2 ? 0.03 : -0.03), 0.42 - i * 0.16, -0.58 + i * 0.13, 0, 0, 0, [1, 1.25, 0.9])); }
