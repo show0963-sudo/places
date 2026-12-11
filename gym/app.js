@@ -3603,6 +3603,51 @@ function hngCardHtml(){ const C=hngSt(), L=C.list, m=C.m, A=L.filter(x => x.m===
     ${ref}
     ${bars.length>=2?`<div class="hng-bars">${bars.map(x => { const v=m==='hold'?x.sec*x.kg:x.sec; return `<i style="height:${Math.max(6,v/mx*100).toFixed(0)}%" class="${x===best?'b':''}" title="${fmtDay(x.d)} ${hngFmt(x.sec)}"></i>`; }).join('')}</div>`:''}
     ${tip2?`<p class="small muted" style="margin:6px 0 0">${tip2}</p>`:''}${m==='l'||m==='r'?bal:''}</div>`; }
+/* ---------- 심폐 체력 재기: 쿠퍼 12분 달리기(거리)·록포트 1.6km 걷기(시간·끝 심박)·쉬는 심박(Uth)으로 최대 산소 섭취량(VO2max) 어림. gym.vo2 [{id,d,k,v,raw}] 40, gym.vo2k ---------- */
+const CFT_K=[['cooper','🏃 12분 달리기','12분 동안 평평한 곳(운동장 트랙이 좋아요)에서 최대한 멀리 달리거나 걸어요. 앱 달리기 기록이나 트랙 바퀴 수로 거리를 적어요.'],['rock','🚶 1.6km 빠르게 걷기','1.6km(트랙 4바퀴)를 뛰지 말고 최대한 빠르게 걸어요. 끝나자마자 15초 맥박×4로 심박을 적어요. 달리기가 부담될 때 좋아요.'],['uth','♥ 쉬는 심박으로','아침에 일어나 잰 쉬는 심박과 나이로 어림해요. 가장 덜 정확하지만 운동 없이 바로 알 수 있어요.']];
+const CFT_N={m:[[33,37,42,46],[31,35,40,44],[29,33,37,42],[26,30,35,39],[22,26,31,35]],f:[[28,32,36,40],[26,30,34,38],[24,28,32,36],[21,25,29,33],[19,22,26,30]]};
+const CFT_L=['낮음','조금 낮음','보통','좋음','아주 좋음'], CFT_C=['#FF453A','#FF9F0A','#8E8E93','#30D158','#0A84FF'];
+const CFT={t0:0,iv:0};
+function cftRow(){ const a=+settings.age||30, i=a<30?0:a<40?1:a<50?2:a<60?3:4; return CFT_N[settings.sex==='f'?'f':'m'][i]; }
+function cftCat(v){ const r=cftRow(); let c=0; r.forEach(x => { if(v>=x) c++; }); return c; }
+function cftRhr(){ try{ const r=rhrStat(); return r?Math.round(r.now7||r.last.bpm):0; }catch(e){ return 0; } }
+function cftCalc(k){ const g=id => (document.getElementById(id)||{}).value||'';
+  if(k==='cooper'){ const m=+g('cftM'); if(!(m>=800&&m<=5000)) return {err:'거리를 800~5000m 사이로 적어 주세요'}; return {v:(m-504.9)/44.73, raw:`${Math.round(m)}m`}; }
+  if(k==='rock'){ const t=String(g('cftT')).trim(), mm=t.match(/^(\d{1,2})(?:[:.](\d{1,2}))?$/), hr=+g('cftHr'); if(!mm) return {err:'걸린 시간을 분:초로 적어 주세요 (예 14:30)'};
+    const min=+mm[1]+(+(mm[2]||0))/60; if(!(min>=8&&min<=40)) return {err:'걸린 시간이 8~40분 사이여야 해요'}; if(!(hr>=60&&hr<=220)) return {err:'끝난 직후 심박을 60~220 사이로 적어 주세요'};
+    const lb=(bodyKg()||+settings.weight||65)*2.2046, v=132.853-.0769*lb-.3877*(+settings.age||30)+6.315*(settings.sex==='f'?0:1)-3.2649*min-.1565*hr; return {v, raw:`${mm[1]}:${String(mm[2]||0).padStart(2,'0')} · ${hr}회`}; }
+  const r=cftRhr(); if(!(r>=35&&r<=110)) return {err:'쉬는 심박 기록이 먼저 필요해요 (기록 탭 쉬는 심박 카드)'}; return {v:15.3*hrMax()/r, raw:`쉬는 심박 ${r}`}; }
+function cftF(v){ return (Math.round(v*10)/10).toFixed(1); }
+function cftCardHtml(){ const L=LS.get('vo2',[]), k=LS.get('vo2k','cooper'), K=CFT_K.find(x => x[0]===k)||CFT_K[0], last=L[L.length-1], first=L[0], row=cftRow(), run=!!CFT.t0;
+  let top='';
+  if(last){ const c=cftCat(last.v), nx=row[c], lo=Math.min(15,row[0]-8), hi=row[3]+10, P=v => Math.max(0,Math.min(100,(v-lo)/(hi-lo)*100));
+    top=`<div class="cf-top"><div><b class="cf-v">${cftF(last.v)}</b><small> mL/kg/분</small></div><span class="cf-cat" style="background:${CFT_C[c]}33;color:${CFT_C[c]}">${CFT_L[c]}</span></div>
+      <div class="cf-band">${[lo,...row].map((x,i) => `<i style="left:${P(x)}%;width:${P(i<4?row[i]:hi)-P(x)}%;background:${CFT_C[i]}"></i>`).join('')}<b style="left:${P(last.v)}%"></b></div>
+      <div class="spread small muted"><span>${+settings.age||30}세 ${settings.sex==='f'?'여성':'남성'} 대략 기준${nx!=null?` · ${CFT_L[c+1]}까지 +${cftF(nx-last.v)}`:''}</span><span>${L.length>1?`처음보다 ${last.v-first.v>=0?'+':''}${cftF(last.v-first.v)}`:''}</span></div>`; }
+  const mx=Math.max(...L.map(x => x.v),40);
+  const hist=L.length>1?`<div class="cf-hist">${L.slice(-8).map(x => `<div title="${esc(x.raw||'')}"><i style="height:${Math.max(6,x.v/mx*56).toFixed(0)}px;background:${CFT_C[cftCat(x.v)]}"></i><small>${+x.d.slice(5,7)}/${+x.d.slice(8)}</small></div>`).join('')}</div>`:'';
+  const form=k==='cooper'?`<div class="row"><input id="cftM" type="number" inputmode="numeric" placeholder="달린 거리 m (예 2400)" aria-label="12분 동안 간 거리"><button class="btn sm${run?' primary':''}" data-cfttm="1">${run?'■ 멈추기':'⏱ 12분 재기'}</button></div>${run?`<div class="cf-clk" id="cftClk">12:00</div>`:''}`
+    :k==='rock'?`<div class="row"><input id="cftT" type="text" inputmode="decimal" placeholder="걸린 시간 (예 14:30)" aria-label="걸린 시간"><input id="cftHr" type="number" inputmode="numeric" placeholder="끝 심박" aria-label="끝난 직후 심박" style="max-width:110px"></div>`
+    :`<p class="small" style="margin:4px 0">요즘 쉬는 심박 <b>${cftRhr()||'—'}</b>회 · 최대 심박 약 ${hrMax()}회</p>`;
+  return `<div class="card cf-card"><h2>🫁 심폐 체력 재기 ${tip('최대 산소 섭취량(VO2max)은 심폐 체력을 가장 잘 보여 주는 숫자예요. 실험실 측정 대신 쉽게 어림하는 방법이라 ±10% 정도 오차가 있어요. 같은 방법으로 2~3달마다 재서 흐름을 보는 게 좋아요. 기준표는 대략적인 참고용이고 진단이 아니에요. 가슴 통증·어지러움이 있으면 바로 멈추고, 지병이 있으면 의사와 먼저 상의하세요.')}</h2>
+    ${top||'<p class="small muted" style="margin:4px 0 8px">아직 잰 적이 없어요. 셋 중 편한 방법으로 한 번 재 보세요.</p>'}${hist}
+    <div class="seg cf-seg">${CFT_K.map(x => `<button class="${x[0]===k?'on':''}" data-cftk="${x[0]}">${x[1]}</button>`).join('')}</div>
+    <p class="small muted" style="margin:6px 0">${K[2]}</p>${form}
+    <div class="row" style="margin-top:6px"><button class="btn sm primary" data-cftsave="1">결과 저장</button></div>
+    ${L.length?`<details class="cf-list"><summary class="small">지난 기록 ${L.length}</summary>${L.slice().reverse().map(x => `<div class="spread small"><span>${fmtDay(x.d)} · ${(CFT_K.find(y => y[0]===x.k)||['','',''])[1]} · ${esc(x.raw||'')}</span><span><b>${cftF(x.v)}</b> <button class="btn sm ghost" data-cftx="${x.id}">✕</button></span></div>`).join('')}</details>`:''}</div>`; }
+function cftRedraw(){ const el=document.querySelector('.cf-card'); if(!el) return; const op=el.querySelector('details[open]'); const w=document.createElement('div'); w.innerHTML=cftCardHtml(); const n=w.firstElementChild; if(op&&n.querySelector('details')) n.querySelector('details').open=true; el.replaceWith(n); }
+function cftTick(){ const c=document.getElementById('cftClk'), left=Math.max(0,720-(Date.now()-CFT.t0)/1000);
+  if(c) c.textContent=`${Math.floor(left/60)}:${String(Math.floor(left%60)).padStart(2,'0')}`;
+  if(left<=0){ clearInterval(CFT.iv); CFT.t0=0; try{ navigator.vibrate&&navigator.vibrate([300,150,300]); }catch(e){} toast('12분 끝! 간 거리를 적어 주세요'); cftRedraw(); } }
+document.addEventListener('click', ev => { const t=ev.target;
+  const kb=t.closest('[data-cftk]'); if(kb){ LS.set('vo2k', kb.dataset.cftk); return cftRedraw(); }
+  if(t.closest('[data-cfttm]')){ if(CFT.t0){ clearInterval(CFT.iv); CFT.t0=0; return cftRedraw(); } CFT.t0=Date.now(); cftRedraw(); CFT.iv=setInterval(cftTick, 500); return; }
+  if(t.closest('[data-cftsave]')){ const k=LS.get('vo2k','cooper'), r=cftCalc(k); if(r.err) return toast(r.err); if(!(r.v>=10&&r.v<=90)) return toast('계산 값이 너무 벗어나요. 숫자를 다시 확인해 주세요');
+    const L=LS.get('vo2',[]), prev=L[L.length-1]; L.push({id:uid(), d:today(), k, v:Math.round(r.v*10)/10, raw:r.raw}); LS.set('vo2', L.slice(-40));
+    if(CFT.t0){ clearInterval(CFT.iv); CFT.t0=0; } cftRedraw(); return toast(prev&&r.v>prev.v?`심폐 체력 ${cftF(r.v)} · 지난번보다 +${cftF(r.v-prev.v)} 👏`:`심폐 체력 ${cftF(r.v)} 저장했어요`); }
+  const x=t.closest('[data-cftx]'); if(x){ if(!x.classList.contains('arm')){ x.classList.add('arm'); x.textContent='지우기?'; return setTimeout(() => { x.classList.remove('arm'); x.textContent='✕'; }, 2500); }
+    LS.set('vo2', LS.get('vo2',[]).filter(r => r.id!==x.dataset.cftx)); cftRedraw(); } });
+window.__cft={cftCalc, cftCat, cftRow, cftCardHtml, CFT};
 function hngRedraw(){ const el=document.querySelector('.hng-card'); if(!el) return; const w=document.createElement('div'); w.innerHTML=hngCardHtml(); el.replaceWith(w.firstElementChild); }
 function hngStop(save){ const sec=HNG.t0?(performance.now()-HNG.t0)/1000:0; clearInterval(HNG.iv); HNG.t0=0; HNG.iv=0;
   if(save){ if(sec<2){ toast('2초가 안 돼서 저장하지 않았어요'); } else { const C=hngSt(), prev=hngBest(C.list,C.m), r={id:Date.now().toString(36)+Math.random().toString(36).slice(2,5), d:today(), m:C.m, sec:Math.round(sec*10)/10}; if(C.m==='hold') r.kg=C.kg;
@@ -5328,6 +5373,7 @@ function renderRecord(){
     ${levelCardHtml()}${ffCardHtml()}${mgrCardHtml()}${ratioCardHtml()}${b3CardHtml()}${rrCardHtml()}${amLogCardHtml()}
     ${fitCardHtml()}
     ${hngCardHtml()}
+    ${cftCardHtml()}
     ${bcCardHtml()}
     ${flexCardHtml()}
     ${rhrCardHtml()}
