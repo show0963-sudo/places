@@ -908,7 +908,7 @@ export class Battle {
       else for(const v of this.units) if(v.alive && v.side === 'ally' && dist(v, t) <= 1){ hits.push({ q: v.q, r: v.r }); this.damage(v, 2, ['팥죽'], null); }
       splashes.push({ q: t.q, r: t.r, side, hits, warms }); }
     this.emit({ t: 'pats', list: this.patList(), splashes, born: [], why }); this.checkEnd(); }
-  patAim(){ const out = []; for(const t of this.tiles.values()){ if(!t.patAt || this.patHold(t) !== 'ally') continue; out.push({ q: t.q, r: t.r, zone: [...this.tiles.values()].filter(z => dist(z, t) <= 2 && !BLOCK(z.t)).map(z => ({ q: z.q, r: z.r })), foes: this.units.filter(v => v.alive && v.side !== 'ally' && dist(v, t) <= 2).map(v => ({ q: v.q, r: v.r })) }); } return out; }
+  patAim(){ const out = []; for(const t of this.tiles.values()){ if(!t.patAt || this.patHold(t) !== 'ally') continue; out.push({ q: t.q, r: t.r, zone: [...this.tiles.values()].filter(z => dist(z, t) <= 2 && !BLOCK(z.t)).map(z => ({ q: z.q, r: z.r })), foes: this.units.filter(v => v.alive && v.side !== 'ally' && dist(v, t) <= 2 && !(v.q === t.q && v.r === t.r)).map(v => ({ q: v.q, r: v.r, d: v.boss ? -1 : dirTo(t, v) })) }); } return out; }
   patRisk(p, u){ if(u.boss) return 0; let sc = 0; for(const t of this.tiles.values()) if(t.patAt && dist(t, p) <= 1) sc -= u.side === 'ally' ? 3 : 1; return Math.max(-6, sc); }
   // 눈 내리는 우체국 언덕: 빨간 우체통(✉) 곁 1칸에 아군이 있고 적보다 적지 않으면 라운드마다 편지가 날아가요. 5칸 안 가장 가까운 적을 맞힌 뒤, 그 적에게서 2칸 안 다음 적에게 튕겨 최대 3명까지(같은 적은 한 번). 맞을 때마다 4×mailX(+4 합동 snowletter)+표식(보스는 피해만). 적이 곁에 더 많으면 가까운 아군 하나에게 3. 'now'(눈송이 편지)는 모든 우체통이 바로 날려요
   mailList(){ return [...this.tiles.values()].filter(t => t.mailAt).map(t => ({ q: t.q, r: t.r })); }
