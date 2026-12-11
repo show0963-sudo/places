@@ -1179,6 +1179,20 @@ body.inst-drum .kw-card{display:none}
 .pnh-lv button{font-size:12.5px;padding:5px 10px;border-radius:999px}
 .pnh-lv button.on{font-weight:700;outline:2px solid #64B5FF;outline-offset:1px}
 .pnh-warn{margin-top:8px;padding:8px 10px;border-radius:12px;background:rgba(255,159,10,.16);font-size:13px;line-height:1.5}
+.cpo-in{width:100%;min-height:54px;margin-top:8px;font-size:15px;letter-spacing:.3px}
+.cpo-ctl{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-top:8px;font-size:13px}
+.cpo-ctl select{width:auto!important;min-width:0!important;flex:none;max-width:110px}
+.cpo-ctl>button{min-width:38px;padding:5px 10px}
+.cpo-out{display:flex;flex-wrap:wrap;gap:5px;margin-top:8px}
+.cpo-out span{min-width:42px;text-align:center;padding:6px 9px;border-radius:10px;background:rgba(100,181,255,.16);font-weight:700;font-size:15px}
+.cpo-out span.ez{background:rgba(48,209,88,.22)}.cpo-out span.bad{background:rgba(255,69,58,.2)}
+.cpo-lb{font-size:12.5px;opacity:.75;margin-top:10px}
+.cpo-best{display:flex;flex-direction:column;gap:6px;margin-top:8px}
+.cpo-best button{text-align:left;padding:8px 10px;font-size:13px}.cpo-best button b{font-size:14px;margin-right:6px}
+.cpo-key{display:grid;grid-template-columns:repeat(6,1fr);gap:5px;margin-top:8px}
+.cpo-key button{padding:7px 0;font-size:13.5px}.cpo-key button.on{background:rgba(100,181,255,.3)!important;font-weight:700}
+.cpo-tb{width:100%;border-collapse:collapse;margin-top:10px;font-size:13.5px}
+.cpo-tb td{padding:6px 4px;border-top:1px solid rgba(127,127,127,.2)}.cpo-tb td:first-child{font-weight:700}.cpo-tb tr.ez td:first-child{color:#30D158}
 .im-bar{display:flex;height:12px;border-radius:6px;overflow:hidden;background:rgba(120,120,128,.15);margin-top:10px}.im-bar i{display:block;height:100%}.im-bar .ct{background:#34C759}.im-bar .sc{background:#0A84FF}.im-bar .out{background:#FF9500}
 .iv-ans button.ok{background:rgba(52,199,89,.22)!important}.iv-ans button.no{background:rgba(255,59,48,.2)!important}
 .rhy-play{margin:4px 0 10px;padding:14px;border:1px solid var(--line);border-radius:16px;background:var(--bg)}
@@ -1908,6 +1922,12 @@ body.inst-drum .kw-card{display:none}
     <div class="row" style="gap:8px;flex-wrap:wrap;margin:8px 0"><select id="mctLvl" aria-label="수준" style="width:auto"><option value="easy">쉬움 · 4음</option><option value="mid" selected>보통 · 5음</option><option value="hard">어려움 · 6음</option></select><button class="primary" id="mctGo">시작</button></div>
     <div id="mctBox"></div>
     <div class="tiles" id="mctStats" style="margin-top:10px"></div>
+  </div>
+  <div class="card cpo-card" style="margin-top:12px" id="cpoCard">
+    <div class="card-head"><h2>코드 옮기기·카포</h2><span class="hint" id="cpoSum"></span></div>
+    <p class="hint" data-help="코드 진행을 적으면 다른 키로 옮겨 줘요(노래 키를 낮추거나 반주를 맞출 때). 기타는 카포를 끼우면 같은 손 모양으로 소리가 반음씩 올라가요. '쉬운 모양 찾기'는 카포 0~7프렛 중 손 모양이 가장 쉬운(열린 코드가 많은) 자리를 골라 줘요. '키 → 카포'는 원하는 키를 기타 열린 모양(C·G·D·A·E, Am·Em·Dm)으로 칠 때 카포 자리를 알려 줘요.">코드 진행을 다른 키로 옮기고, 기타 카포 자리를 찾아요.</p>
+    <div class="row" style="gap:6px;flex-wrap:wrap;margin-top:6px"><span class="rsp-len" id="cpoMode"></span></div>
+    <div id="cpoBody"></div>
   </div>
   <div class="card ccg-card" style="margin-top:12px" id="ccgCard" hidden>
     <div class="card-head"><h2>1분 코드 바꾸기</h2><span class="hint" id="ccgSum"></span></div>
@@ -6171,7 +6191,7 @@ $('#toneBtn').onclick=()=>{if(TONE.on)return toneEnd(false);toneStart()};
 $('#instSel')&&$('#instSel').addEventListener('change',()=>setTimeout(()=>{if(TONE.on)toneEnd(false);toneShow()},0));toneShow();window.__tone=TONE;
 /* ---------- 조율 탭 갈래 고르기: 카드가 많아 조율·소리 / 귀 훈련 / 악보·이론 / 연주 기술로 걸러 보기(settings.tunerGrp). 숨은 카드로 이동하면 자동으로 '전체' ---------- */
 const TG_N={all:'전체',tune:'조율·소리',ear:'귀 훈련',read:'악보·이론',tech:'연주 기술'};
-const TG_MAP={rbcCard:'tune',ibcCard:'tune',ifdCard:'tune',skcCard:'read',hzcCard:'tune',chfCard:'read',ivcCard:'read',ccgCard:'tech',swgCard:'ear',mntCard:'tech',insCard:'tune',tsrCard:'read',tqoCard:'read',bpqCard:'tech',rmaCard:'tune',civCard:'ear',enhCard:'read',krlCard:'read',osqCard:'tune',dsqCard:'ear',ncqCard:'ear',blnCard:'read',nmxCard:'read',mctCard:'ear',rgtCard:'tune',xprCard:'tech',orcCard:'read',scsCard:'read',ivsCard:'ear',dbmCard:'tune',nttCard:'ear',symCard:'read',svrCard:'tech',fptCard:'tech',axrCard:'read',vpqCard:'tune',mkmCard:'ear',sngCard:'ear',slwCard:'ear',trpCard:'read',glsCard:'read',toneCard:'tune',etCard:'tune',careCard:'tune',humCard:'tune',szCard:'tune',oscCard:'tune',rngCard:'tune',jiCard:'tune',hbCard:'tune',dsCard:'tune',sclCard:'tune',ladCard:'tech',ewCard:'ear',tsbCard:'tech',earCard:'ear',pmCard:'ear',imCard:'ear',ecCard:'ear',rmCard:'ear',rdCard:'ear',mdCard:'ear',cpCard:'ear',nrCard:'read',nwCard:'read',cspCard:'read',rnqCard:'read',tmCard:'read',czCard:'read',nvCard:'read',rnvCard:'read',svCard:'read',fgCard:'read',tapeCard:'read',fbCard:'read',dynCard:'tech',atkCard:'tech',xcCard:'tech',lgCard:'tech',trlCard:'tech',vibCard:'tech',bowCard:'tech',shCard:'tech',hmCard:'tech'};
+const TG_MAP={cpoCard:'read',rbcCard:'tune',ibcCard:'tune',ifdCard:'tune',skcCard:'read',hzcCard:'tune',chfCard:'read',ivcCard:'read',ccgCard:'tech',swgCard:'ear',mntCard:'tech',insCard:'tune',tsrCard:'read',tqoCard:'read',bpqCard:'tech',rmaCard:'tune',civCard:'ear',enhCard:'read',krlCard:'read',osqCard:'tune',dsqCard:'ear',ncqCard:'ear',blnCard:'read',nmxCard:'read',mctCard:'ear',rgtCard:'tune',xprCard:'tech',orcCard:'read',scsCard:'read',ivsCard:'ear',dbmCard:'tune',nttCard:'ear',symCard:'read',svrCard:'tech',fptCard:'tech',axrCard:'read',vpqCard:'tune',mkmCard:'ear',sngCard:'ear',slwCard:'ear',trpCard:'read',glsCard:'read',toneCard:'tune',etCard:'tune',careCard:'tune',humCard:'tune',szCard:'tune',oscCard:'tune',rngCard:'tune',jiCard:'tune',hbCard:'tune',dsCard:'tune',sclCard:'tune',ladCard:'tech',ewCard:'ear',tsbCard:'tech',earCard:'ear',pmCard:'ear',imCard:'ear',ecCard:'ear',rmCard:'ear',rdCard:'ear',mdCard:'ear',cpCard:'ear',nrCard:'read',nwCard:'read',cspCard:'read',rnqCard:'read',tmCard:'read',czCard:'read',nvCard:'read',rnvCard:'read',svCard:'read',fgCard:'read',tapeCard:'read',fbCard:'read',dynCard:'tech',atkCard:'tech',xcCard:'tech',lgCard:'tech',trlCard:'tech',vibCard:'tech',bowCard:'tech',shCard:'tech',hmCard:'tech'};
 function tgCards(){const sec=$('#tab-tuner');if(!sec)return [];return [...sec.children].filter(c=>c.classList.contains('card')&&!c.classList.contains('tuner')&&c.id!=='skCard').map(c=>{let g=TG_MAP[c.id];if(!g){const h=c.querySelector('h2');g=h&&/롱톤/.test(h.textContent)?'tech':'tune'}c.dataset.tg=g;return c})}
 function tgSet(g){if(!TG_N[g])g='all';settings.tunerGrp=g;saveSettings();tgApply()}
 /* 연습 찾기: 카드 제목·작은 제목(h3)·설명 글에 검색어가 있으면 갈래와 상관없이 보여 줘요. Enter면 처음 맞는 곳으로 */
@@ -9998,6 +10018,43 @@ document.addEventListener('click',e=>{if(!e.target.closest('#pnhCard'))return;co
 document.addEventListener('change',e=>{if(e.target&&e.target.id==='instSel')setTimeout(()=>{try{pnhShow()}catch(x){}},60)});
 try{pnhShow()}catch(e){console.warn('pnh',e)}
 window.__pnh={st:pnhSt,parts:pnhParts,flag:pnhFlag,show:pnhShow};
+/* ---------- 코드 옮기기·카포 (#cpoCard, ccgCard 앞): CPO_N 12음 이름(♭은 Eb·Ab·Bb), cpoParse 'G D/F# Em7 C' → [{r,q,b}], cpoMove(c,n), 모드 prog(옮기기 −6~+6·카포 0~9 → 실제 소리·쉬운 모양 찾기 0~7 CPO_EZ 열린 코드 수)·key(원하는 키 → 열린 모양별 카포 표), vp.cpo {m,prog,sh,capo,key,min} ---------- */
+var CPO_N=['C','C#','D','Eb','E','F','F#','G','Ab','A','Bb','B'],CPO_I={C:0,'B#':0,'C#':1,Db:1,D:2,'D#':3,Eb:3,E:4,Fb:4,F:5,'E#':5,'F#':6,Gb:6,G:7,'G#':8,Ab:8,A:9,'A#':10,Bb:10,B:11,Cb:11};
+var CPO_EZ=new Set(['C','D','E','G','A','Am','Em','Dm','A7','D7','E7','G7','C7','B7','Am7','Em7','Dm7','Cmaj7','Fmaj7','Amaj7','Dmaj7','Gmaj7','Emaj7','Asus2','Asus4','Dsus2','Dsus4','Esus4','Cadd9','Gsus4','E5','A5','D5','G5']);
+var CPO_MID=new Set(['F','Bm','Bm7','F#m','Fm','B','Bb','Gm','Cm','Fmaj7']);
+function cpoSt(){const v=LS.get('cpo',null);return Object.assign({m:'prog',prog:'G D Em C',sh:0,capo:0,key:7,min:0},v&&typeof v==='object'?v:{})}
+function cpoParse(t){return String(t||'').split(/[\s,|]+/).filter(Boolean).slice(0,32).map(w=>{const m=w.match(/^([A-Ga-g])([#b♯♭]?)([^/]*)(?:\/([A-Ga-g])([#b♯♭]?))?$/);if(!m)return {bad:w};const nm=(l,a)=>l.toUpperCase()+(a==='♯'?'#':a==='♭'?'b':a||'');const r=CPO_I[nm(m[1],m[2])];if(r==null)return {bad:w};return {r,q:m[3]||'',b:m[4]?CPO_I[nm(m[4],m[5])]:null}})}
+function cpoName(c,n){if(c.bad)return c.bad;const r=CPO_N[((c.r+n)%12+12)%12];return r+c.q+(c.b!=null?'/'+CPO_N[((c.b+n)%12+12)%12]:'')}
+function cpoShape(c,n){return c.bad?c.bad:CPO_N[((c.r+n)%12+12)%12]+c.q}
+function cpoCls(x){return CPO_EZ.has(x)?'ez':CPO_MID.has(x)?'':'bad'}
+function cpoBest(P){const R=[];for(let k=0;k<=7;k++){const sh=P.filter(c=>!c.bad).map(c=>cpoShape(c,-k)),ez=sh.filter(x=>CPO_EZ.has(x)).length,hard=sh.filter(x=>!CPO_EZ.has(x)&&!CPO_MID.has(x)).length;R.push({k,sh,sc:ez*2-hard*2-(sh.length-ez-hard)-k*.15,ez,n:sh.length})}return R.sort((a,b)=>b.sc-a.sc).slice(0,3)}
+function cpoShow(){const box=$('#cpoBody');if(!box)return;const v=cpoSt();
+  $('#cpoMode').innerHTML=[['prog','코드 진행 옮기기'],['key','키 → 카포']].map(([k,t])=>`<button class="chip ${v.m===k?'on':''}" data-cpom="${k}">${t}</button>`).join('');
+  if(v.m==='key'){const key=v.key,minor=!!v.min,shapes=minor?[['Am',9],['Em',4],['Dm',2]]:[['C',0],['G',7],['D',2],['A',9],['E',4]];
+    const rows=shapes.map(([n,r])=>({n,c:((key-r)%12+12)%12})).sort((a,b)=>a.c-b.c);$('#cpoSum').textContent=`${CPO_N[key]}${minor?'m':''} 키`;
+    box.innerHTML=`<div class="cpo-ctl"><span>원하는 키</span><div class="seg">${[['0','장조'],['1','단조']].map(([k,t])=>`<button class="${String(v.min?1:0)===k?'on':''}" data-cpomin="${k}">${t}</button>`).join('')}</div></div>
+      <div class="cpo-key">${CPO_N.map((n,i)=>`<button class="${i===key?'on':''}" data-cpok="${i}">${n}${minor?'m':''}</button>`).join('')}</div>
+      <table class="cpo-tb">${rows.map(x=>`<tr class="${x.c<=5?'ez':''}"><td>${x.n} 모양</td><td>${x.c?`카포 <b>${x.c}</b>프렛`:'카포 없이'}</td><td class="hint">${x.c>7?'너무 높아요':x.c<=5?'잘 울려요':''}</td></tr>`).join('')}</table>
+      <p class="hint" style="font-size:12px;margin-top:6px">카포가 너무 높으면(8프렛 넘음) 소리가 얇아져요. 낮은 자리를 먼저 골라요.</p>`;return}
+  const P=cpoParse(v.prog),bad=P.filter(c=>c.bad),sound=P.map(c=>cpoName(c,v.sh+(+v.capo||0))),moved=P.map(c=>cpoName(c,v.sh)),best=cpoBest(P.map(c=>c.bad?c:Object.assign({},c,{r:c.r+v.sh+(+v.capo||0)}))),cnt=P.length-bad.length;
+  $('#cpoSum').textContent=cnt?`${cnt}개 코드`:'';
+  box.innerHTML=`<textarea class="cpo-in" id="cpoIn" rows="2" maxlength="200" placeholder="예: G D Em C" aria-label="코드 진행">${esc(v.prog)}</textarea>
+    <div class="cpo-ctl"><span>옮기기</span><button data-cposh="-1" aria-label="반음 내리기">−</button><b style="min-width:58px;text-align:center">${v.sh>0?'+':''}${v.sh}반음</b><button data-cposh="1" aria-label="반음 올리기">＋</button></div><div class="cpo-ctl"><span>기타 카포</span><select id="cpoCapo" aria-label="카포 프렛">${Array.from({length:10},(_,i)=>`<option value="${i}"${i===+v.capo?' selected':''}>${i?i+'프렛':'없음'}</option>`).join('')}</select></div>
+    ${bad.length?`<p class="hint" style="color:#FF9F0A;font-size:12px">읽지 못한 것: ${bad.map(c=>esc(c.bad)).join(', ')}</p>`:''}
+    ${cnt?`<div class="cpo-lb">${+v.capo?`손 모양 (카포 ${v.capo})`:'옮긴 코드'}</div><div class="cpo-out">${moved.map((x,i)=>`<span class="${cpoCls(cpoShape(P[i],v.sh))}">${esc(x)}</span>`).join('')}</div>
+    ${+v.capo?`<div class="cpo-lb">실제 소리</div><div class="cpo-out">${sound.map(x=>`<span>${esc(x)}</span>`).join('')}</div>`:''}
+    <div class="cpo-lb">쉬운 모양 찾기 (기타, 지금 소리 그대로)</div><div class="cpo-best">${best.map(b=>`<button data-cpobest="${b.k}"><b>${b.k?`카포 ${b.k}`:'카포 없이'}</b>${esc(b.sh.join(' '))} <span class="hint">· 열린 코드 ${b.ez}/${b.n}</span></button>`).join('')}</div>
+    <p class="hint" style="font-size:12px;margin-top:6px">초록은 열린 코드, 빨강은 바레·어려운 모양이에요.</p>`:''}`}
+function cpoSave(f){const v=cpoSt();f(v);LS.set('cpo',v);cpoShow()}
+document.addEventListener('click',e=>{if(!e.target.closest('#cpoCard'))return;let b;
+  if((b=e.target.closest('[data-cpom]')))return cpoSave(v=>v.m=b.dataset.cpom);
+  if((b=e.target.closest('[data-cpomin]')))return cpoSave(v=>v.min=+b.dataset.cpomin);
+  if((b=e.target.closest('[data-cpok]')))return cpoSave(v=>v.key=+b.dataset.cpok);
+  if((b=e.target.closest('[data-cposh]')))return cpoSave(v=>v.sh=Math.max(-6,Math.min(6,(+v.sh||0)+(+b.dataset.cposh))));
+  if((b=e.target.closest('[data-cpobest]'))){const k=+b.dataset.cpobest;return cpoSave(v=>{v.sh=(+v.sh||0)+(+v.capo||0)-k;v.capo=k})}});
+document.addEventListener('change',e=>{if(e.target&&e.target.id==='cpoCapo'){const n=+e.target.value;cpoSave(v=>v.capo=n)}else if(e.target&&e.target.id==='cpoIn'){const t=e.target.value;cpoSave(v=>v.prog=t.slice(0,200))}});
+try{cpoShow()}catch(e){console.warn('cpo',e)}
+window.__cpo={st:cpoSt,parse:cpoParse,name:cpoName,best:cpoBest,show:cpoShow};
 function ecLoop(){if(!EC.on)return;EC.raf=requestAnimationFrame(ecLoop);if(EC.ph!=='play')return;const now=performance.now(),dt=Math.min(.1,(now-EC.last)/1000);EC.last=now;
   const n=EC.mel[EC.i],r=readPitch(),nd=$('#ecNeedle');
   if(!(r.f>0&&r.cl>=.85)){nd.style.background='var(--miss,#8e8e93)';EC.hold=Math.max(0,EC.hold-dt*.5);EC.wh=Math.max(0,EC.wh-dt);return}
