@@ -898,6 +898,9 @@ export class Battle {
         this.stat.melonSplit = (this.stat.melonSplit || 0) + 1; t.melon = -2; harvests.push({ q: t.q, r: t.r, heals, seeds }); }
       else if(f > a){ const who = []; for(const v of this.units) if(v.alive && v.side !== 'ally' && dist(v, t) <= 1){ this.heal(v, 5); who.push({ q: v.q, r: v.r }); } t.melon = -2; steals.push({ q: t.q, r: t.r, who }); } }
     this.emit({ t: 'melons', list: this.melonList(), harvests, steals, born: [], why }); this.checkEnd(); }
+  // 다음 라운드에 쪼개질 익은 수박 → 수박씨 맞을 적 셋(미리 보기)
+  melonAim(){ const out = []; for(const t of this.tiles.values()){ if(!t.melonAt || t.melon <= 0) continue; let a = 0, f = 0; for(const v of this.units){ if(!v.alive || v.boss || dist(v, t) > 1) continue; if(v.side === 'ally') a++; else f++; }
+      if(!(a > 0 && a >= f)) continue; for(const v of this.units.filter(v => v.alive && v.side !== 'ally' && dist(v, t) <= 4).sort((x, y) => dist(x, t) - dist(y, t)).slice(0, 3)) out.push({ q: t.q, r: t.r, tq: v.q, tr: v.r }); } return out; }
   melonRisk(p, u){ if(u.boss) return 0; let sc = 0; for(const t of this.tiles.values()) if(t.melonAt && t.melon > 0 && dist(t, p) <= 1) sc -= u.side === 'ally' ? 3 : 1; return Math.max(-6, sc); }
   // 벚꽃 흩날리는 강둑: 벚나무(✿) 곁 1칸에 아군이 있고 적보다 적지 않으면, 라운드마다 꽃바람이 가장 가까운 적(6칸 안) 쪽으로 곧은 줄 4칸에 벚꽃잎 길을 깔아요(2라운드 남음). 꽃잎이 깔리는 순간과 라운드 시작에 꽃잎 위 적은 4×sakX(+4 합동 springriver)+둔화(보스는 피해만), 꽃잎 위 아군은 2 회복+신속. 'now'(꽃비)는 곁과 상관없이 모든 벚나무에서 깔아요
   cherryList(){ return [...this.tiles.values()].filter(t => t.cherry).map(t => ({ q: t.q, r: t.r })); }
