@@ -2029,3 +2029,13 @@ button.pg-tag.due{display:block;margin-top:4px;border:0;cursor:pointer;backgroun
 .gcr-f{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-top:8px}.gcr-f input{min-width:0;width:100%}.gcr-f .full{grid-column:1/-1}
 .gcr-th{display:flex;flex-wrap:wrap;gap:5px;margin-top:8px}
 .gcr-pv{display:block;width:100%;aspect-ratio:1400/1000;margin-top:10px;border-radius:10px;box-shadow:0 4px 16px rgba(0,0,0,.35);background:rgba(127,127,127,.15)}
+
+/* ⏱️ 시간 감각 */
+.tsn-t{margin-top:8px;flex-wrap:wrap}
+.tsn-big{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;width:100%;min-height:170px;margin-top:10px;border:0;border-radius:20px;background:linear-gradient(135deg,rgba(100,181,255,.28),rgba(100,181,255,.12));color:var(--txt);cursor:pointer;box-shadow:inset 0 0 0 1.5px rgba(100,181,255,.5)}
+.tsn-big b{font-size:20px}.tsn-big small{color:var(--txt-2)}.tsn-big:active{transform:scale(.98)}
+.tsn-res{text-align:center;margin:12px 0 4px}.tsn-res b{display:block;font-size:38px;line-height:1.15}.tsn-res span{color:var(--txt-2);font-size:13px}
+.tsn-ax{position:relative;height:24px;margin:10px 8px 24px;border-radius:6px;background:linear-gradient(90deg,rgba(255,107,107,.25),rgba(255,204,0,.25) 38%,rgba(52,199,89,.35) 46%,rgba(52,199,89,.35) 54%,rgba(255,204,0,.25) 62%,rgba(255,107,107,.25))}.tsn-ax i{position:absolute;top:-3px;width:4px;height:30px;margin-left:-2px;border-radius:2px;background:var(--txt)}.tsn-ax span{position:absolute;top:28px;font-size:11px;color:var(--txt-2);transform:translateX(-50%)}
+.tsn-dots{display:flex;justify-content:center;gap:6px;margin-top:8px}.tsn-dots i{width:10px;height:10px;border-radius:50%;background:rgba(127,127,127,.3)}.tsn-dots i.g{background:#34C759}.tsn-dots i.y{background:#FFCC00}.tsn-dots i.r{background:#FF6B6B}
+.tsn-bias{margin:10px 0 0;padding:8px 10px;border-radius:10px;background:rgba(127,127,127,.12)}
+.tsn-bars{display:flex;align-items:flex-end;gap:4px;height:64px;margin-top:14px}.tsn-bars div{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;height:100%}.tsn-bars i{display:block;width:100%;border-radius:4px 4px 0 0;background:#64B5FF;min-height:3px}.tsn-bars i.g{background:#34C759}.tsn-bars small{font-size:10px;color:var(--txt-2);margin-top:2px}
