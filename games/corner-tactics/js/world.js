@@ -509,6 +509,14 @@ export function buildWorld(act, maps, art){
       const base = new THREE.Mesh(new THREE.CylinderGeometry(0.65, 0.7, 0.3, 10), new THREE.MeshStandardMaterial({ color: 0x9a8a7a })); base.position.y = 0.15; gg.add(base);
       gg.position.set(spot.x, TOPY, spot.z); g.add(gg); }
   }
+  if(act === 68){ // 설날 연날리기 강둑: 길에서 먼 곳에 얼레와 높이 뜬 방패연
+    const spot = tiles.filter(t => !t.edge && t.c >= 6 && t.c <= COLS - 11 && t.r >= 4 && t.r <= ROWS - 5 && (t.kind === 'grass' || t.kind === 'meadow') && !nodes.some(n => Math.abs(n.c - t.c) + Math.abs(n.r - t.r) <= 1)).sort((a, b) => b.dd - a.dd)[0];
+    if(spot){ spot.kind = 'built'; const gg = new THREE.Group(); const wood = new THREE.MeshStandardMaterial({ color: 0x8a5a32 }); const reel = new THREE.Mesh(new THREE.CylinderGeometry(0.3, 0.3, 0.5, 8), wood); reel.rotation.z = Math.PI / 2; reel.position.y = 0.5; gg.add(reel);
+      const post = new THREE.Mesh(new THREE.CylinderGeometry(0.05, 0.05, 0.6, 6), wood); post.position.y = 0.3; gg.add(post);
+      const kite = new THREE.Mesh(new THREE.PlaneGeometry(0.9, 1.1), new THREE.MeshStandardMaterial({ color: 0xf8f4ec, side: THREE.DoubleSide })); kite.position.set(0.6, 2.6, 0); kite.rotation.y = 0.4; gg.add(kite);
+      const dot = new THREE.Mesh(new THREE.CircleGeometry(0.22, 14), new THREE.MeshStandardMaterial({ color: 0xd83a3a, side: THREE.DoubleSide })); dot.position.set(0.6, 2.75, 0.01); dot.rotation.y = 0.4; gg.add(dot);
+      gg.position.set(spot.x, TOPY, spot.z); g.add(gg); }
+  }
   W.obs = null;
   if(act === 31){ // 유성우 천문대: 길에서 먼 곳에 둥근 돔 천문대, 위로 별똥별이 지나가요
     const spot = tiles.filter(t => !t.edge && t.c >= 6 && t.c <= COLS - 11 && t.r >= 4 && t.r <= ROWS - 5 && (t.kind === 'grass' || t.kind === 'meadow') && !nodes.some(n => Math.abs(n.c - t.c) + Math.abs(n.r - t.r) <= 1)).sort((a, b) => b.dd - a.dd)[0];
