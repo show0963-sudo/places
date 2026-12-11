@@ -2662,7 +2662,7 @@ function renderSport(){
       <button class="btn primary sm" id="spRec">${ico('plus')}기록하기</button></div>
       <div class="row sp-days" style="margin-top:12px"><span class="small muted">연습 요일 ${tip('고른 요일에는 "오늘 운동하기"에 이 종목 카메라 연습이 함께 들어가고, 누크 OS 일정에도 보여요.')}</span><div class="chips">${[1,2,3,4,5,6,0].map(d => `<button class="chip sm ${((settings.sportPlan||{})[sp.k]||[]).includes(d)?'on':''}" data-spday="${d}">${WD[d]}</button>`).join('')}</div></div>
       <div class="stats" style="margin-top:14px">${stats.map(([n,val]) => `<div class="stat"><small>${esc(n)}</small><b>${esc(val)}</b></div>`).join('')}</div></div>
-    ${sp.k==='run'?r5CardHtml()+runCardHtml()+rcoCardHtml()+shoeCardHtml():''}${sp.k==='swim'?swmCardHtml():''}${sp.k==='golf'?glfCardHtml():''}${sp.k==='climb'?clpCardHtml():''}${sp.sum==='racket'?rsbCardHtml(sp):''}
+    ${sp.k==='run'?r5CardHtml()+runCardHtml()+rcoCardHtml()+shoeCardHtml():''}${sp.k==='swim'?swmCardHtml():''}${sp.k==='golf'?glfCardHtml():''}${sp.k==='climb'?clpCardHtml():''}${sp.sum==='racket'?rsbCardHtml(sp):''}${sp.k==='boxing'?boxCardHtml():''}
     <div class="card"><h2>카메라 자세 분석 ${tip('폰을 세워 두고 평소처럼 하면 관절을 찾아 한 번 한 번을 자동으로 잡아요. 슬로모션으로 다시 보고, 기준으로 정한 클립과 나란히 전후를 비교해요. 영상은 이 기기 밖으로 나가지 않아요.')}</h2>
       ${sp.hand?`<div class="row" style="margin:0 0 10px"><span class="small muted">주로 쓰는 손</span><div class="seg" id="spHand">${[['R','오른손'],['L','왼손']].map(([k,n]) => `<button data-h="${k}" class="${settings.hand===k?'on':''}">${n}</button>`).join('')}</div></div>`:''}
       <div class="drills">${sp.drills.map(d => { const b=getBase(d.k), cs=camOf(sp.k, d.k), last=cs[cs.length-1], bestM=cs.filter(c => c.date.slice(0,7)===spMonth()).reduce((m,c) => Math.max(m, c.best||c.score), 0);
@@ -4440,6 +4440,53 @@ document.addEventListener('click', ev => { const t=ev.target.closest('.rsb-card 
     v.cur=null; v.hist=[]; v.quit=0; LS.set('rsb',v); rsbRedraw(); return recordSport(sp, {kind:c.dbl?'복식 경기':'단식 경기', opp:c.opp||'', sets, dur}); }
 });
 window.__rsb={st:rsbSt, point:rsbPoint, won:rsbWon, txt:rsbPtTxt, sets:rsbSetsTxt, h2h:rsbH2H, html:rsbCardHtml};
+/* ---------- 복싱 라운드 타이머·콤비 콜: 라운드 수·길이·쉬는 시간, 단계별 콤비(1 잽 2 스트레이트 3 리드 훅 4 뒤 훅 5 리드 어퍼 6 뒤 어퍼 + 피하기)를 간격마다 화면·목소리(ivSay)로 불러 줌, 라운드 끝 10초 전 딱딱 소리, 종 소리 cueBeep, 끝나면 recordSport(boxing,{kind,rounds,dur}). gym.box {r,len,rest,lv,gap,kind,hist 30} ---------- */
+const BOX_N={'1':'잽','2':'스트레이트','3':'훅','4':'뒤 훅','5':'어퍼','6':'뒤 어퍼',S:'슬립',D:'덕',B:'뒤로'};
+const BOX_C={1:['1','1-1','1-2','2','1-1-2','1-2-1','3','2-3'],2:['1-2-3','1-2-3-2','1-1-2','3-2','1-2-5-2','1-6-3-2','2-3-2','1-2-S','1-2-B','5-2'],3:['1-2-3-2','1-2-S-2-3','1-6-3-2','3-4-3','1-2-D-3-2','1-2-3-B-2','5-6-3-2','1-1-2-3-4','S-2-3-2','1-2-5-2-3']};
+const BOX_LV={1:'기초',2:'중급',3:'고급'};
+function boxSt(){ const v=LS.get('box',null); const o=v&&typeof v==='object'?v:{}; o.r=Math.min(12,Math.max(1,+o.r||3)); o.len=[60,90,120,180].includes(+o.len)?+o.len:120; o.rest=[30,45,60].includes(+o.rest)?+o.rest:60; o.lv=BOX_LV[o.lv]?+o.lv:1; o.gap=[3,5,8].includes(+o.gap)?+o.gap:5; o.kind=['섀도복싱','샌드백'].includes(o.kind)?o.kind:'섀도복싱'; o.hist=Array.isArray(o.hist)?o.hist:[]; return o; }
+let BOX=null;
+function boxSay(c){ return c.split('-').map(x => BOX_N[x]||x).join(', '); }
+function boxFmt(s){ s=Math.max(0,Math.ceil(s)); return Math.floor(s/60)+':'+String(s%60).padStart(2,'0'); }
+function boxCardHtml(){ const v=boxSt(), on=!!BOX, last=v.hist.slice(-1)[0];
+  const ch=(k,vals,lab) => `<div class="box-opt"><span class="small muted">${lab}</span>${vals.map(([x,n]) => `<button class="chip sm ${String(v[k])===String(x)?'on':''}" data-boxo="${k}:${x}"${on?' disabled':''}>${n}</button>`).join('')}</div>`;
+  const help='복싱 체육관처럼 라운드와 쉬는 시간을 재 주고, 라운드 중에는 몇 초마다 칠 콤비를 불러 줘요. 숫자는 1 잽, 2 스트레이트, 3 리드 훅, 4 뒤 훅, 5 리드 어퍼, 6 뒤 어퍼예요. 슬립·덕·뒤로는 피하는 동작이에요. 라운드 끝 10초 전엔 딱딱 소리가 나요. 다 끝나면 라운드 수와 시간이 채워진 기록 창이 열려요. 목소리는 폰 설정의 음성으로 나와요.';
+  return `<div class="card box-card"><div class="spread"><h2>🥊 라운드 타이머 ${tip(help)}</h2><span class="small muted">${last?`지난번 ${last.r}R · ${esc(last.d.slice(5).replace('-','/'))}`:''}</span></div>
+    <div id="boxNow" class="box-now ${on?'':'idle'}">${on?boxNowHtml():`<b>${v.r}R × ${boxFmt(v.len)}</b><small>쉬기 ${v.rest}초 · 모두 약 ${Math.round((v.r*v.len+(v.r-1)*v.rest)/60)}분</small>`}</div>
+    ${ch('r',[[1,'1'],[3,'3'],[6,'6'],[9,'9'],[12,'12']],'라운드')}
+    ${ch('len',[[60,'1분'],[90,'1분 30초'],[120,'2분'],[180,'3분']],'길이')}
+    ${ch('rest',[[30,'30초'],[45,'45초'],[60,'1분']],'쉬기')}
+    ${ch('lv',[[1,'기초'],[2,'중급'],[3,'고급']],'콤비')}
+    ${ch('gap',[[8,'느긋'],[5,'보통'],[3,'빠름']],'부르기')}
+    ${ch('kind',[['섀도복싱','섀도'],['샌드백','샌드백']],'방식')}
+    <div class="row" style="gap:6px;margin-top:10px">${on?`<button class="btn" data-box="pause" style="flex:1">${BOX.pause?'▶ 이어 하기':'⏸ 잠깐 멈춤'}</button><button class="btn ghost" data-box="stop" style="flex:1">끝내기</button>`:`<button class="btn primary" data-box="go" style="flex:1">▶ 시작</button>`}</div>
+    <p class="small muted" style="margin:8px 0 0">1 잽 · 2 스트레이트 · 3 훅 · 4 뒤 훅 · 5 어퍼 · 6 뒤 어퍼</p></div>`; }
+function boxNowHtml(){ const b=BOX; if(!b) return ''; const ph=b.ph==='ready'?'준비':b.ph==='rest'?'쉬는 시간':`${b.rd} / ${b.v.r} 라운드`;
+  return `<small class="box-ph ${b.ph}">${ph}${b.pause?' · 멈춤':''}</small><b class="box-t">${boxFmt(b.left)}</b><div class="box-call">${b.ph==='round'&&b.call?`<span>${esc(b.call)}</span><small>${esc(boxSay(b.call))}</small>`:b.ph==='rest'?'<small>숨 고르고 물 한 모금</small>':'<small>가드 올리고 준비</small>'}</div>`; }
+function boxPaint(){ const el=$('#boxNow'); if(!el){ boxStop(true); return; } el.innerHTML=boxNowHtml(); el.className='box-now '+(BOX?BOX.ph:''); }
+function boxBell(n){ for(let i=0;i<n;i++) setTimeout(() => cueBeep(1320,.25), i*260); }
+function boxTick(){ const b=BOX; if(!b||b.pause) return; const now=Date.now(), dt=(now-b.t)/1000; b.t=now; b.left-=dt;
+  if(b.ph==='round'){ b.el+=dt; b.nc-=dt; if(b.nc<=0&&b.left>2){ const L=BOX_C[b.v.lv]; let c; do{ c=L[Math.floor(Math.random()*L.length)]; }while(L.length>1&&c===b.call); b.call=c; b.nc=b.v.gap; ivSay(boxSay(c)); }
+    if(b.left<=10&&!b.w10){ b.w10=1; cueBeep(990,.06); setTimeout(() => cueBeep(990,.06), 180); } }
+  if(b.left<=3&&b.left>0&&b.ph!=='round'){ const s=Math.ceil(b.left); if(b.cd!==s){ b.cd=s; cueBeep(660,.08); } }
+  if(b.left<=0){
+    if(b.ph==='ready'||b.ph==='rest'){ b.rd++; b.ph='round'; b.left=b.v.len; b.nc=1.5; b.w10=0; b.call=''; boxBell(1); ivSay(`${b.rd}라운드 시작`); }
+    else { b.done=b.rd; boxBell(3); if(b.rd>=b.v.r){ return boxFinish(); } b.ph='rest'; b.left=b.v.rest; b.call=''; ivSay('쉬어요'); } }
+  boxPaint(); }
+function boxStop(silent){ if(!BOX) return; clearInterval(BOX.id); BOX.wl&&BOX.wl.release&&BOX.wl.release().catch(()=>{}); BOX=null; try{ speechSynthesis.cancel(); }catch(e){} }
+function boxRedraw(){ const el=document.querySelector('.box-card'); if(!el) return; const w=document.createElement('div'); w.innerHTML=boxCardHtml(); el.replaceWith(w.firstElementChild); }
+function boxFinish(){ const b=BOX; if(!b) return; const r=b.done||0, sec=Math.round(b.el); boxStop(); const v=boxSt();
+  if(r>=1||sec>=60){ v.hist.push({d:today(), r, sec}); v.hist=v.hist.slice(-30); LS.set('box',v); }
+  boxRedraw(); if(r>=1||sec>=60){ toast(`${r}라운드 끝! 수고했어요 🥊`); recordSport(SPK.boxing, {kind:v.kind, rounds:Math.max(1,r), dur:Math.max(1,Math.round(sec/60)+Math.round(Math.max(0,r-1)*v.rest/60))}); } }
+document.addEventListener('click', ev => { const t=ev.target.closest('.box-card [data-box],.box-card [data-boxo]'); if(!t) return;
+  if(t.dataset.boxo){ if(BOX) return; const [k,x]=t.dataset.boxo.split(':'), v=boxSt(); v[k]=k==='kind'?x:+x; LS.set('box',v); return boxRedraw(); }
+  const a=t.dataset.box;
+  if(a==='go'){ if(BOX) return; const v=boxSt(); BOX={v, ph:'ready', left:5, rd:0, done:0, el:0, nc:1.5, call:'', t:Date.now(), pause:0}; try{ navigator.wakeLock&&navigator.wakeLock.request('screen').then(w => { if(BOX) BOX.wl=w; }).catch(()=>{}); }catch(e){} BOX.id=setInterval(boxTick, 200); cueBeep(660,.08); return boxRedraw(); }
+  if(!BOX) return;
+  if(a==='pause'){ BOX.pause=BOX.pause?0:1; BOX.t=Date.now(); if(BOX.pause) try{ speechSynthesis.cancel(); }catch(e){} return boxRedraw(); }
+  if(a==='stop'){ if(BOX.ph==='round') BOX.done=BOX.rd-(BOX.left>BOX.v.len/2?1:0); return boxFinish(); }
+});
+window.__box={st:boxSt, C:BOX_C, say:boxSay, html:boxCardHtml, tick:boxTick, get S(){ return BOX; }};
 function shoeCardHtml(){ const L=LS.get('shoes',[]), km=shoeKm(), act=L.filter(x => !x.end), old=L.filter(x => x.end).slice(-3);
   const row=x => { const k=Math.round(km[x.id]*10)/10, life=+x.life||600, p=k/life, cls=p>=1?'bad':p>=.8?'warn':'ok';
     return `<div class="shoe-r ${x.end?'old':''}"><div class="grow"><b>👟 ${esc(x.n)}</b><small>${fmtDay(x.start)}부터${x.end?` ~ ${fmtDay(x.end)}`:''} · ${k}km / ${life}km</small><div class="progress shoe-p ${cls}"><i style="width:${Math.min(100,Math.round(p*100))}%"></i></div>

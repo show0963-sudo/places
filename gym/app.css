@@ -1959,3 +1959,11 @@ button.pg-tag.due{display:block;margin-top:4px;border:0;cursor:pointer;backgroun
 .rsb-h2h{margin-top:10px}.rsb-h2h summary{cursor:pointer;font-size:13px;font-weight:700}
 .rsb-hr{display:grid;grid-template-columns:1fr auto auto;gap:10px;align-items:center;padding:6px 0;border-bottom:1px solid rgba(127,127,127,.15);font-size:13px}
 .rsb-dots{display:flex;gap:3px}.rsb-dots i{width:9px;height:9px;border-radius:50%;background:rgba(127,127,127,.4)}.rsb-dots i.w{background:#30D158}.rsb-dots i.l{background:#FF453A}
+
+/* 복싱 라운드 타이머 */
+.box-now{margin-top:10px;padding:14px 12px;border-radius:16px;background:rgba(127,127,127,.12);text-align:center;display:flex;flex-direction:column;align-items:center;gap:2px}
+.box-now.round{background:rgba(255,69,58,.16)}.box-now.rest{background:rgba(48,209,88,.14)}.box-now.ready{background:rgba(255,159,10,.14)}
+.box-now b{font-size:22px}.box-now .box-t{font-size:52px;line-height:1.05;font-variant-numeric:tabular-nums}
+.box-ph{font-weight:700;font-size:13px}
+.box-call{min-height:52px;display:flex;flex-direction:column;align-items:center;justify-content:center}.box-call span{font-size:30px;font-weight:800;letter-spacing:1px}.box-call small{font-size:13px;opacity:.8}
+.box-opt{display:flex;gap:5px;align-items:center;flex-wrap:wrap;margin-top:7px}.box-opt>.small{width:46px;flex:0 0 46px}
