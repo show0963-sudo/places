@@ -727,6 +727,10 @@ body.inst-drum .kw-card{display:none}
 .yrr-mo{display:grid;grid-template-columns:repeat(12,1fr);gap:4px;height:80px;margin-top:12px;align-items:end}.yrr-mo>div{display:flex;flex-direction:column;align-items:center;justify-content:flex-end;height:100%;gap:3px}
 .yrr-mo i{display:block;width:100%;border-radius:5px 5px 2px 2px;background:rgba(10,132,255,.5)}.yrr-mo .on i{background:#0A84FF}.yrr-mo small{font-size:10px;opacity:.7}
 .yrr-l{display:grid;gap:4px;margin-top:10px}.yrr-l p{margin:0;font-size:14px}
+.mps{margin-top:14px;border-top:1px solid rgba(127,127,127,.2);padding-top:10px}.mps-h{display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:6px}
+.mps-l{display:flex;flex-wrap:wrap;gap:6px}.mps-c{display:inline-flex;align-items:stretch;border:1px solid rgba(127,127,127,.3);border-radius:14px;overflow:hidden;background:rgba(127,127,127,.1)}.mps-c.on{border-color:#0A84FF;background:rgba(10,132,255,.18)}
+.mps-c button{background:transparent!important;border:0!important;box-shadow:none!important;border-radius:0!important;color:inherit;text-align:left;padding:6px 10px}.mps-c b{display:block;font-size:13px}.mps-c small{display:block;font-size:11px;opacity:.75}
+.mps-c .mps-x{padding:6px 8px;opacity:.6;font-size:12px}.mps-f{display:flex;gap:6px}.mps-f input{flex:1;min-width:0;padding:8px 10px;border-radius:10px;border:1px solid rgba(127,127,127,.35);background:rgba(127,127,127,.12);color:inherit;font:inherit}
 .im-bar{display:flex;height:12px;border-radius:6px;overflow:hidden;background:rgba(120,120,128,.15);margin-top:10px}.im-bar i{display:block;height:100%}.im-bar .ct{background:#34C759}.im-bar .sc{background:#0A84FF}.im-bar .out{background:#FF9500}
 .iv-ans button.ok{background:rgba(52,199,89,.22)!important}.iv-ans button.no{background:rgba(255,59,48,.2)!important}
 .rhy-play{margin:4px 0 10px;padding:14px;border:1px solid var(--line);border-radius:16px;background:var(--bg)}
@@ -1604,6 +1608,7 @@ body.inst-drum .kw-card{display:none}
       <button id="mPlay" class="primary big">▶ 시작</button>
       <button id="mTap" class="big">탭</button>
     </div>
+    <div class="mps" id="mPs" aria-label="메트로놈 저장한 설정"></div>
     <p class="hint" style="text-align:center" data-help="메트로놈을 켜 둔 시간도 연습 시간에 들어가요. 소리 크기는 연습 탭의 메트로놈 볼륨과 같아요."></p>
   </div>
   <div class="card" style="margin-top:12px" id="tpCard">
@@ -3137,6 +3142,31 @@ function mSchedule(){const unitQ=4/+$('#mUnit').value;const spb=60/M.bpm*unitQ;c
 $('#mPlay').onclick=()=>{ensureAudio();if(M.on){M.on=false;clearInterval(M.timer);$('#mPlay').textContent='▶ 시작';addPractice((performance.now()-M.startedAt)/1000);$$('#mDots i').forEach(x=>x.classList.remove('on'));return}
   M.on=true;M.beat=0;M.sub=0;M.bar=0;M.next=ac.currentTime+0.08;M.startedAt=performance.now();M.timer=setInterval(mSchedule,25);$('#mPlay').textContent='■ 정지'};
 let mTaps=[];$('#mTap').onclick=()=>{const t=performance.now();mTaps=mTaps.filter(x=>t-x<2500);mTaps.push(t);if(mTaps.length>=3)mSet(60000/((mTaps[mTaps.length-1]-mTaps[0])/(mTaps.length-1)))};
+// 메트로놈 설정 저장: 곡마다 빠르기·박자·쪼개기·강세·점점 빠르게를 이름 붙여 저장(vp.mpre 12개), 누르면 한 번에 불러옴. 마지막 설정은 vp.mcfg로 다음에도 그대로
+const MPS_SUB={1:'',2:' · 8분',3:' · 셋잇단',4:' · 16분'};var MPS_ADD=false;
+function mpsCur(){return{bpm:M.bpm,beats:+$('#mBeats').value,unit:+$('#mUnit').value,sub:+$('#mSub').value,acc:$('#mAccent').checked,tr:$('#mTrainer').checked?{bars:+$('#mTrBars').value||4,step:+$('#mTrStep').value||2,max:+$('#mTrMax').value||120}:null}}
+function mpsApply(c){if(!c)return;$('#mBeats').value=String(clamp(+c.beats||4,1,12));if([2,4,8].includes(+c.unit))$('#mUnit').value=String(c.unit);if([1,2,3,4].includes(+c.sub))$('#mSub').value=String(c.sub);$('#mAccent').checked=c.acc!==false;
+  $('#mTrainer').checked=!!c.tr;if(c.tr){$('#mTrBars').value=c.tr.bars;$('#mTrStep').value=c.tr.step;$('#mTrMax').value=c.tr.max}$('#mDots').innerHTML='';mSet(+c.bpm||M.bpm);mpsKeep()}
+function mpsKeep(){LS.set('mcfg',mpsCur())}
+function mpsList(){const a=LS.get('mpre',[]);return Array.isArray(a)?a:[]}
+function mpsLabel(c){return`♩${c.bpm} · ${c.beats}/${c.unit}${MPS_SUB[c.sub]||''}${c.tr?` · ↗${c.tr.max}`:''}`}
+function mpsShow(){const box=$('#mPs');if(!box)return;const L=mpsList(),cur=mpsCur(),same=c=>c.bpm===cur.bpm&&c.beats===cur.beats&&c.unit===cur.unit&&c.sub===cur.sub;
+  box.innerHTML=`<div class="mps-h"><span class="hint">저장한 설정</span>${MPS_ADD?'':`<button data-mpsadd="1">+ 지금 설정 저장</button>`}</div>
+    ${MPS_ADD?`<div class="mps-f"><input id="mpsName" maxlength="20" placeholder="예: 미뉴에트 연습"><button class="primary" id="mpsSave">저장</button><button id="mpsCancel">닫기</button></div><div class="hint" style="margin:2px 0 6px">${mpsLabel(cur)}</div>`:''}
+    ${L.length?`<div class="mps-l">${L.map(c=>`<span class="mps-c ${same(c)?'on':''}"><button data-mpsgo="${c.id}"><b>${esc(c.n)}</b><small>${mpsLabel(c)}</small></button><button class="mps-x" data-mpsx="${c.id}" aria-label="${esc(c.n)} 지우기">✕</button></span>`).join('')}</div>`:MPS_ADD?'':'<p class="hint" style="margin:4px 0 0">곡마다 쓰는 빠르기·박자를 저장해 두면 한 번에 불러와요.</p>'}`}
+document.addEventListener('click',e=>{const b=e.target.closest('[data-mpsadd],#mpsSave,#mpsCancel,[data-mpsgo],[data-mpsx]');if(!b)return;
+  if(b.dataset.mpsadd){MPS_ADD=true;mpsShow();const i=$('#mpsName');if(i)i.focus();return}
+  if(b.id==='mpsCancel'){MPS_ADD=false;return mpsShow()}
+  if(b.id==='mpsSave'){const n=($('#mpsName').value||'').trim()||`♩${M.bpm}`,L=mpsList();if(L.length>=12)return toast('12개까지 저장할 수 있어요. 안 쓰는 것을 지워 주세요');
+    L.push(Object.assign({id:'m'+Date.now().toString(36)+Math.random().toString(36).slice(2,5),n:n.slice(0,20)},mpsCur()));LS.set('mpre',L);MPS_ADD=false;mpsShow();return toast('메트로놈 설정을 저장했어요')}
+  if(b.dataset.mpsgo){const c=mpsList().find(x=>x.id===b.dataset.mpsgo);if(!c)return;mpsApply(c);mpsShow();LS.set('mpreUseN',(+LS.get('mpreUseN',0)||0)+1);return toast(`${c.n} · ♩${c.bpm}`)}
+  if(b.dataset.mpsx){if(!b.dataset.sure){b.dataset.sure='1';b.textContent='지울까요?';setTimeout(()=>{if(b.isConnected){delete b.dataset.sure;b.textContent='✕'}},2600);return}LS.set('mpre',mpsList().filter(x=>x.id!==b.dataset.mpsx));mpsShow()}});
+document.addEventListener('keydown',e=>{if(e.target&&e.target.id==='mpsName'&&e.key==='Enter'){const s=$('#mpsSave');if(s)s.click()}});
+['#mBeats','#mUnit','#mSub','#mAccent','#mTrainer','#mTrBars','#mTrStep','#mTrMax'].forEach(q=>{const el=$(q);if(el)el.addEventListener('change',()=>{mpsKeep();mpsShow()})});
+$('#mRange').addEventListener('change',()=>{mpsKeep();mpsShow()});$$('[data-mstep]').forEach(b=>b.addEventListener('click',()=>{mpsKeep();mpsShow()}));
+try{const c0=LS.get('mcfg',null);if(c0){const bpm0=M.bpm;mpsApply(Object.assign({},c0,{bpm:bpm0}))}}catch(_){}
+mpsShow();window.__mps={cur:mpsCur,apply:mpsApply,list:mpsList,show:mpsShow};
+
 
 /* ====================== 연습곡 생성 (MusicXML) ====================== */
 const KEY_MAJ={0:'C',1:'G',2:'D',3:'A',4:'E',5:'B',6:'F#',7:'C#','-1':'F','-2':'Bb','-3':'Eb','-4':'Ab','-5':'Db','-6':'Gb','-7':'Cb'};
