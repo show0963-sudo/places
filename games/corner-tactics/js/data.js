@@ -775,7 +775,7 @@ export const HEROES = [
     hp: 48, atk: 15, def: 3, spd: 106, mov: 4, wclass: 'dagger', oclass: null, skills: ['netswing', 'reedperch', 'dragswarm'],
     lead: { name: '빨간 날개', desc: '고추잠자리 돌진 피해 1.5배', all: true, dragX: 1.5 },
     bio: '단풍 들판에서 잠자리채를 메고 뛰노는 아이. 갈대 횃대에 앉은 고추잠자리들이 은솔의 휘파람에 맞춰 일제히 날아올라요.' },
-  { id: 'nunbit', name: '눈빛', cls: '눈썰매 대장', crest: 'star', role: '썰매 출발대 놓기·눈사태 썰매', model: 'Knight', icon: '🛷', look: { hue: 200, sat: 0.7, val: 1.1, skin: 0xf0c8a8, kit: [{ t: 'earmuff', c: 0xff6a8a, c2: 0xffffff }, { t: 'raincoat', c: 0x4a7ad8, c2: 0xffffff }, { t: 'scarf', c: 0xe83a3a }] },
+  { id: 'nunbit', name: '눈빛', cls: '눈썰매 대장', crest: 'star', role: '썰매 출발대 놓기·눈사태 썰매', model: 'Knight', icon: '🛷', look: { hue: 200, sat: 0.7, val: 1.1, skin: 0xf0c8a8, kit: [{ t: 'beanie', c: 0x3a6ad8, c2: 0xffffff }, { t: 'earmuff', c: 0xff6a8a, c2: 0xffffff }, { t: 'raincoat', c: 0x4a7ad8, c2: 0xffffff }, { t: 'scarf', c: 0xe83a3a }] },
     hp: 56, atk: 14, def: 5, spd: 100, mov: 3, wclass: 'sword', oclass: null, skills: ['snowslash', 'sledramp', 'avasled'],
     lead: { name: '씽씽 썰매', desc: '눈썰매 박치기 피해 1.5배', all: true, sledX: 1.5 },
     bio: '첫눈이 오면 가장 먼저 언덕에 오르는 아이. 썰매 출발대를 척척 놓아 친구들과 함께 적에게 쌩 미끄러져 들이받아요.' },
