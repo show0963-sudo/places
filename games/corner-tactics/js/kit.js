@@ -836,6 +836,13 @@ const B = {
     g.add(mesh(new THREE.TorusGeometry(0.645, 0.045, 6, 24), band, 0, 0.56, -0.02, Math.PI / 2 - 0.1, 0, 0));
     for(const sx of [-1, 1]) g.add(mesh(new THREE.BoxGeometry(0.07, 0.6, 0.03), m, sx * 0.14, 0.2, -0.7, 0.25, 0, sx * 0.25));
     if(k.big) g.scale.setScalar(1.15); return { bone: 'head', obj: g }; },
+  // 입춘첩: 가슴 앞에 매단 '입춘대길' 종이 두 장(빨간 테두리)+금 매듭 끈, 바람에 살랑
+  ipchunscroll: (k) => { const g = new THREE.Group(); const c = document.createElement('canvas'); c.width = 64; c.height = 192; const x = c.getContext('2d'); x.fillStyle = '#f8f0dc'; x.fillRect(0, 0, 64, 192); x.strokeStyle = '#c83a3a'; x.lineWidth = 6; x.strokeRect(3, 3, 58, 186);
+    x.fillStyle = '#1a1a1a'; x.font = 'bold 34px sans-serif'; x.textAlign = 'center'; x.textBaseline = 'middle'; ['입', '춘', '대', '길'].forEach((ch, i) => x.fillText(ch, 32, 30 + i * 44)); const tex = new THREE.CanvasTexture(c); tex.colorSpace = THREE.SRGBColorSpace;
+    const pm = new THREE.MeshStandardMaterial({ map: tex, roughness: 0.9, side: THREE.DoubleSide }); const sheet = new THREE.Group(); sheet.position.set(0, 0.3, 0.62); g.add(sheet);
+    sheet.add(mesh(new THREE.PlaneGeometry(0.22, 0.66), pm, 0, -0.18, 0)); sheet.add(mesh(new THREE.TorusGeometry(0.05, 0.015, 5, 10), M(0xf8c83a, { metalness: 0.4, roughness: 0.4 }), 0, 0.18, 0));
+    g.userData.efx = t => { sheet.rotation.x = 0.12 + Math.sin(t * 2.2) * 0.08; sheet.rotation.z = Math.sin(t * 1.7) * 0.05; };
+    return { bone: 'chest', obj: g }; },
   // 남바위: 정수리가 뚫린 검은 겨울 모자(뒤·귀를 덮음)+갈색 털 테두리+이마 앞 빨간 술 장식+뒤로 늘어진 짧은 댕기
   nambawi: (k) => { const g = new THREE.Group(); const m = M(k.c || 0x1a1a2a, { roughness: 0.6 }); m.side = THREE.DoubleSide; const fur = M(0x8a6a4a, { roughness: 1 }); const red = M(k.c2 || 0xd83a3a, { roughness: 0.6 });
     g.add(mesh(new THREE.SphereGeometry(0.7, 22, 12, Math.PI / 2 + 0.75, Math.PI * 2 - 1.5, 0.42, 1.4), m, 0, 0.42, -0.02));
