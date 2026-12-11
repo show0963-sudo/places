@@ -980,6 +980,11 @@ body.inst-drum .kw-card{display:none}
 .rkp-list{display:flex;flex-direction:column;gap:6px;margin-top:8px}.rkp-it{display:flex;align-items:center;gap:8px;padding:8px 10px;border-radius:12px;background:var(--line)}.rkp-it.due{outline:1.5px solid rgba(255,159,10,.7)}.rkp-it .grow{min-width:0}.rkp-it .grow b{display:block;font-size:14px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.rkp-it .grow small{display:block;font-size:12px;opacity:.75}
 .rkp-ring{width:34px;height:34px;flex:none;border-radius:50%;background:conic-gradient(var(--c,#30D158) calc(var(--p)*1%),rgba(127,127,127,.25) 0);display:flex;align-items:center;justify-content:center;font-size:10px;font-weight:700;position:relative}.rkp-ring::after{content:'';position:absolute;inset:4px;border-radius:50%;background:rgba(30,32,40,.92)}.rkp-ring span{position:relative;z-index:1}
 .rkp-rust{font-size:11px;padding:1px 6px;border-radius:999px;background:rgba(255,159,10,.2);color:#FF9F0A;margin-left:4px}
+.ccg-pairs{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}.ccg-pairs button small{opacity:.7;margin-left:4px;font-size:11px}
+.ccg-shapes{display:flex;justify-content:center;gap:18px;margin:10px 0 4px}.ccg-shapes figure{margin:0;text-align:center}.ccg-shapes figcaption{font-weight:700;font-size:15px;margin-bottom:2px}
+.ccg-big{width:100%;height:120px;border-radius:20px;font-size:22px;font-weight:800;touch-action:manipulation;user-select:none;margin-top:8px}
+.ccg-clock{display:flex;justify-content:space-between;align-items:baseline;margin-top:8px}.ccg-clock b{font-size:34px;font-variant-numeric:tabular-nums}
+.ccg-hist{display:flex;align-items:flex-end;gap:3px;height:46px;margin-top:8px}.ccg-hist i{flex:1;max-width:14px;border-radius:3px 3px 0 0;background:rgba(0,122,255,.55)}
 .im-bar{display:flex;height:12px;border-radius:6px;overflow:hidden;background:rgba(120,120,128,.15);margin-top:10px}.im-bar i{display:block;height:100%}.im-bar .ct{background:#34C759}.im-bar .sc{background:#0A84FF}.im-bar .out{background:#FF9500}
 .iv-ans button.ok{background:rgba(52,199,89,.22)!important}.iv-ans button.no{background:rgba(255,59,48,.2)!important}
 .rhy-play{margin:4px 0 10px;padding:14px;border:1px solid var(--line);border-radius:16px;background:var(--bg)}
@@ -1694,6 +1699,11 @@ body.inst-drum .kw-card{display:none}
     <div class="row" style="gap:8px;flex-wrap:wrap;margin:8px 0"><select id="mctLvl" aria-label="수준" style="width:auto"><option value="easy">쉬움 · 4음</option><option value="mid" selected>보통 · 5음</option><option value="hard">어려움 · 6음</option></select><button class="primary" id="mctGo">시작</button></div>
     <div id="mctBox"></div>
     <div class="tiles" id="mctStats" style="margin-top:10px"></div>
+  </div>
+  <div class="card ccg-card" style="margin-top:12px" id="ccgCard" hidden>
+    <div class="card-head"><h2>1분 코드 바꾸기</h2><span class="hint" id="ccgSum"></span></div>
+    <p class="hint" data-help="기타 코드 두 개를 골라 1분 동안 몇 번 바꿔 잡는지 세요. 줄을 한 번 긁고(스트럼) 다음 코드로 바꿔 다시 긁을 때마다 큰 단추를 눌러요(발로 눌러도 되게 화면 어디든). 코드 바꾸기가 빨라지면 노래 반주가 끊기지 않아요. 같은 짝을 매일 1분씩만 해도 금방 늘어요. 분당 30번이 넘으면 웬만한 노래를 따라갈 수 있어요. 가장 느린 짝을 먼저 추천해요.">두 코드를 1분 동안 몇 번 바꿔 잡는지 세요.</p>
+    <div id="ccgBody"></div>
   </div>
   <div class="card swg-card" style="margin-top:12px" id="swgCard">
     <div class="card-head"><h2>스윙 느낌 익히기</h2><span class="hint" id="swgSum"></span></div>
@@ -5898,7 +5908,7 @@ $('#toneBtn').onclick=()=>{if(TONE.on)return toneEnd(false);toneStart()};
 $('#instSel')&&$('#instSel').addEventListener('change',()=>setTimeout(()=>{if(TONE.on)toneEnd(false);toneShow()},0));toneShow();window.__tone=TONE;
 /* ---------- 조율 탭 갈래 고르기: 카드가 많아 조율·소리 / 귀 훈련 / 악보·이론 / 연주 기술로 걸러 보기(settings.tunerGrp). 숨은 카드로 이동하면 자동으로 '전체' ---------- */
 const TG_N={all:'전체',tune:'조율·소리',ear:'귀 훈련',read:'악보·이론',tech:'연주 기술'};
-const TG_MAP={swgCard:'ear',mntCard:'tech',insCard:'tune',tsrCard:'read',tqoCard:'read',bpqCard:'tech',rmaCard:'tune',civCard:'ear',enhCard:'read',krlCard:'read',osqCard:'tune',dsqCard:'ear',ncqCard:'ear',blnCard:'read',nmxCard:'read',mctCard:'ear',rgtCard:'tune',xprCard:'tech',orcCard:'read',scsCard:'read',ivsCard:'ear',dbmCard:'tune',nttCard:'ear',symCard:'read',svrCard:'tech',fptCard:'tech',axrCard:'read',vpqCard:'tune',mkmCard:'ear',sngCard:'ear',slwCard:'ear',trpCard:'read',glsCard:'read',toneCard:'tune',etCard:'tune',careCard:'tune',humCard:'tune',szCard:'tune',oscCard:'tune',rngCard:'tune',jiCard:'tune',hbCard:'tune',dsCard:'tune',sclCard:'tune',ladCard:'tech',ewCard:'ear',tsbCard:'tech',earCard:'ear',pmCard:'ear',imCard:'ear',ecCard:'ear',rmCard:'ear',rdCard:'ear',mdCard:'ear',cpCard:'ear',nrCard:'read',nwCard:'read',cspCard:'read',rnqCard:'read',tmCard:'read',czCard:'read',nvCard:'read',rnvCard:'read',svCard:'read',fgCard:'read',tapeCard:'read',fbCard:'read',dynCard:'tech',atkCard:'tech',xcCard:'tech',lgCard:'tech',trlCard:'tech',vibCard:'tech',bowCard:'tech',shCard:'tech',hmCard:'tech'};
+const TG_MAP={ccgCard:'tech',swgCard:'ear',mntCard:'tech',insCard:'tune',tsrCard:'read',tqoCard:'read',bpqCard:'tech',rmaCard:'tune',civCard:'ear',enhCard:'read',krlCard:'read',osqCard:'tune',dsqCard:'ear',ncqCard:'ear',blnCard:'read',nmxCard:'read',mctCard:'ear',rgtCard:'tune',xprCard:'tech',orcCard:'read',scsCard:'read',ivsCard:'ear',dbmCard:'tune',nttCard:'ear',symCard:'read',svrCard:'tech',fptCard:'tech',axrCard:'read',vpqCard:'tune',mkmCard:'ear',sngCard:'ear',slwCard:'ear',trpCard:'read',glsCard:'read',toneCard:'tune',etCard:'tune',careCard:'tune',humCard:'tune',szCard:'tune',oscCard:'tune',rngCard:'tune',jiCard:'tune',hbCard:'tune',dsCard:'tune',sclCard:'tune',ladCard:'tech',ewCard:'ear',tsbCard:'tech',earCard:'ear',pmCard:'ear',imCard:'ear',ecCard:'ear',rmCard:'ear',rdCard:'ear',mdCard:'ear',cpCard:'ear',nrCard:'read',nwCard:'read',cspCard:'read',rnqCard:'read',tmCard:'read',czCard:'read',nvCard:'read',rnvCard:'read',svCard:'read',fgCard:'read',tapeCard:'read',fbCard:'read',dynCard:'tech',atkCard:'tech',xcCard:'tech',lgCard:'tech',trlCard:'tech',vibCard:'tech',bowCard:'tech',shCard:'tech',hmCard:'tech'};
 function tgCards(){const sec=$('#tab-tuner');if(!sec)return [];return [...sec.children].filter(c=>c.classList.contains('card')&&!c.classList.contains('tuner')&&c.id!=='skCard').map(c=>{let g=TG_MAP[c.id];if(!g){const h=c.querySelector('h2');g=h&&/롱톤/.test(h.textContent)?'tech':'tune'}c.dataset.tg=g;return c})}
 function tgSet(g){if(!TG_N[g])g='all';settings.tunerGrp=g;saveSettings();tgApply()}
 /* 연습 찾기: 카드 제목·작은 제목(h3)·설명 글에 검색어가 있으면 갈래와 상관없이 보여 줘요. Enter면 처음 맞는 곳으로 */
@@ -9170,6 +9180,46 @@ $('#rkpCard').addEventListener('click',e=>{const v=rkpSt();let b;
   if((b=e.target.closest('[data-rkpiv]'))){v.iv=+b.dataset.rkpiv;LS.set('rkp',v);return rkpShow()}
   if((b=e.target.closest('[data-rkpsnz]'))){v.snz[b.dataset.rkpsnz]=Date.now()+7*864e5;const ks=Object.keys(v.snz);ks.forEach(k=>{if(v.snz[k]<Date.now())delete v.snz[k]});LS.set('rkp',v);toast('1주 뒤에 다시 알려 줄게요');return rkpShow()}});
 window.__rkp={data:rkpData,show:rkpShow,st:rkpSt};
+/* ---------- 1분 코드 바꾸기(기타): CCG_C 열린 코드 모양 [이름,6→1줄 프렛(-1 뮤트)], CCG_P 짝, 60초 동안 큰 단추(또는 카드 아무 데) 누를 때마다 한 번, 3초 준비, 끝나면 짝별 최고·최근, 가장 느린 짝 추천. vp.ccg {pair,best{p:n},hist[{d,p,n}] 60,days} ---------- */
+const CCG_C={C:[-1,3,2,0,1,0],G:[3,2,0,0,0,3],D:[-1,-1,0,2,3,2],A:[-1,0,2,2,2,0],E:[0,2,2,1,0,0],Am:[-1,0,2,2,1,0],Em:[0,2,2,0,0,0],Dm:[-1,-1,0,2,3,1],F:[1,3,3,2,1,1],A7:[-1,0,2,0,2,0],E7:[0,2,0,1,0,0],D7:[-1,-1,0,2,1,2]};
+const CCG_P=['C-G','G-D','D-A','A-E','Am-Em','C-Am','G-Em','D-Dm','Em-C','Am-Dm','E7-A','A7-D','D7-G','C-F','F-G'];
+let CCG={ph:'idle'};
+function ccgOk(){try{return !!curInst().fret&&settings.instrument==='guitar'}catch(e){return false}}
+function ccgSt(){const v=LS.get('ccg',{});v.best=v.best||{};v.hist=Array.isArray(v.hist)?v.hist:[];v.days=v.days||{};if(!CCG_P.includes(v.pair))v.pair='';return v}
+function ccgSvg(nm){const f=CCG_C[nm],W=70,H=86,x0=10,dx=10,y0=16,dy=15,mn=Math.min(...f.filter(x=>x>0)),base=mn>3?mn:1;let h=`<svg viewBox="0 0 ${W} ${H}" width="70" height="86" aria-label="${nm} 코드 모양">`;
+  for(let i=0;i<6;i++)h+=`<line x1="${x0+i*dx}" y1="${y0}" x2="${x0+i*dx}" y2="${y0+4*dy}" stroke="currentColor" stroke-opacity=".55"/>`;
+  for(let j=0;j<=4;j++)h+=`<line x1="${x0}" y1="${y0+j*dy}" x2="${x0+5*dx}" y2="${y0+j*dy}" stroke="currentColor" stroke-opacity="${j===0&&base===1?1:.45}" stroke-width="${j===0&&base===1?3:1}"/>`;
+  f.forEach((v,i)=>{const x=x0+i*dx;if(v<0)h+=`<text x="${x}" y="11" font-size="9" text-anchor="middle" fill="currentColor" opacity=".7">×</text>`;else if(v===0)h+=`<circle cx="${x}" cy="8" r="3" fill="none" stroke="currentColor" stroke-opacity=".8"/>`;else h+=`<circle cx="${x}" cy="${y0+(v-base+.5)*dy}" r="4.2" fill="#0A84FF"/>`});
+  if(nm==='F')h+=`<rect x="${x0-3}" y="${y0+.5*dy-4}" width="${5*dx+6}" height="8" rx="4" fill="#0A84FF" opacity=".85"/>`;
+  return h+'</svg>'}
+function ccgRec(v){const tried=CCG_P.filter(p=>v.best[p]!=null);if(tried.length>=3){const w=tried.filter(p=>!p.includes('F')).sort((a,b)=>v.best[a]-v.best[b])[0];if(w&&v.best[w]<30)return w}return CCG_P.find(p=>v.best[p]==null)||tried.sort((a,b)=>v.best[a]-v.best[b])[0]||CCG_P[0]}
+function ccgShow(){const c=$('#ccgCard');if(!c)return;if(!ccgOk()){c.hidden=true;if(CCG.iv){clearInterval(CCG.iv);CCG={ph:'idle'}}return}c.hidden=false;const v=ccgSt(),box=$('#ccgBody'),rec=ccgRec(v),pair=v.pair||rec,[a,b]=pair.split('-');
+  const bs=Object.values(v.best);$('#ccgSum').textContent=bs.length?`${bs.length}짝 · 최고 ${Math.max(...bs)}번/분`:'';
+  if(CCG.ph==='ready'||CCG.ph==='run'){const left=CCG.ph==='ready'?Math.ceil((CCG.t0-Date.now())/1000):Math.max(0,Math.ceil((CCG.t0+60000-Date.now())/1000)),cur=CCG.n%2===0?a:b,nx=CCG.n%2===0?b:a;
+    box.innerHTML=`<div class="ccg-clock"><span class="hint">${CCG.ph==='ready'?'준비':'남은 시간'}</span><b id="ccgLeft">${CCG.ph==='ready'?left:left+'초'}</b><span class="hint">바꾼 횟수</span><b id="ccgN">${CCG.n}</b></div>
+      <div class="ccg-shapes"><figure style="opacity:${CCG.ph==='run'?1:.5}"><figcaption>${cur}</figcaption>${ccgSvg(cur)}</figure><figure style="opacity:.45"><figcaption>다음 ${nx}</figcaption>${ccgSvg(nx)}</figure></div>
+      <button class="ccg-big primary" id="ccgTap" ${CCG.ph==='ready'?'disabled':''}>${CCG.ph==='ready'?`${a} 잡고 기다려요`:`${nx} 잡으면 누르기`}</button><div class="row" style="margin-top:6px"><button class="link" id="ccgStop">그만하기</button></div>`;return}
+  if(CCG.ph==='done'){const prev=CCG.prev;box.innerHTML=`<div style="margin-top:10px;font-size:20px"><b>${CCG.n}번</b>/분 · ${a}↔${b}${prev!=null&&CCG.n>prev?' · 새 기록! 🎉':prev!=null?` <span class="hint">(최고 ${Math.max(prev,CCG.n)})</span>`:''}</div>
+      <div class="hint" style="font-size:13px;margin-top:4px">${CCG.n>=40?'아주 매끄러워요. 다른 짝으로 넘어가도 좋아요.':CCG.n>=30?'노래 반주를 따라갈 수 있는 빠르기예요.':CCG.n>=15?'좋아요. 손가락을 한꺼번에 옮기는 느낌으로, 줄에서 멀리 떼지 말고.':'처음엔 다 느려요. 두 코드에서 안 움직이는 손가락(같은 자리)을 찾아 그건 그대로 두고 바꿔요.'}</div>
+      <div class="row" style="gap:6px;margin-top:10px"><button id="ccgGo" class="primary" style="flex:1">한 번 더</button><button id="ccgBack">짝 고르기</button></div>${ccgHist(v,pair)}`;return}
+  box.innerHTML=`<div class="ccg-pairs">${CCG_P.map(p=>`<button class="chip ${p===pair?'on':''}" data-ccgp="${p}">${p.replace('-','↔')}${v.best[p]!=null?`<small>${v.best[p]}</small>`:p===rec?'<small>추천</small>':''}</button>`).join('')}</div>
+    <div class="ccg-shapes"><figure><figcaption>${a}</figcaption>${ccgSvg(a)}</figure><figure><figcaption>${b}</figcaption>${ccgSvg(b)}</figure></div>
+    <button id="ccgGo" class="primary" style="width:100%">1분 시작 (3초 준비)</button>${ccgHist(v,pair)}`}
+function ccgHist(v,p){const H=v.hist.filter(x=>x.p===p).slice(0,14).reverse();if(!H.length)return '';const mx=Math.max(...H.map(x=>x.n),1);
+  return`<div class="ccg-hist" title="${p} 최근 기록">${H.map(x=>`<i style="height:${Math.max(8,x.n/mx*100)}%" title="${x.d} ${x.n}번"></i>`).join('')}</div><div class="hint" style="font-size:12px">${p.replace('-','↔')} 최근 ${H.length}번 · 처음 ${H[0].n} → 최근 ${H[H.length-1].n}</div>`}
+function ccgTick(){if(CCG.ph==='ready'){const l=Math.ceil((CCG.t0-Date.now())/1000);if(l<=0){CCG.ph='run';try{const a=ensureAudio();earTone(880,a.currentTime+.02,.15,1)}catch(_){}ccgShow();return}const e=$('#ccgLeft');if(e)e.textContent=l;return}
+  if(CCG.ph==='run'){const l=Math.max(0,Math.ceil((CCG.t0+60000-Date.now())/1000)),e=$('#ccgLeft');if(e)e.textContent=l+'초';if(l<=0)ccgEnd()}}
+function ccgEnd(){clearInterval(CCG.iv);const v=ccgSt(),p=CCG.pair,n=CCG.n,d=todayKey(),first=!v.days[d];try{const a=ensureAudio();earTone(660,a.currentTime+.02,.2,1);earTone(880,a.currentTime+.25,.3,1)}catch(_){}
+  if(n<1){CCG={ph:'idle'};return ccgShow()}const prev=v.best[p];v.best[p]=Math.max(prev||0,n);v.hist.unshift({d,p,n});v.hist=v.hist.slice(0,60);v.days[d]=(v.days[d]||0)+1;const ks=Object.keys(v.days).sort();if(ks.length>120)ks.slice(0,ks.length-120).forEach(k=>delete v.days[k]);LS.set('ccg',v);
+  CCG={ph:'done',n,pair:p,prev};if(first)try{nookAddPoints(3)}catch(_){}ccgShow()}
+$('#ccgCard').addEventListener('pointerdown',e=>{if(CCG.ph!=='run')return;if(e.target.closest('#ccgStop')||e.target.closest('[data-help]')||e.target.closest('.help-q'))return;e.preventDefault();CCG.n++;if(navigator.vibrate)try{navigator.vibrate(15)}catch(_){}ccgShow()});
+$('#ccgCard').addEventListener('click',e=>{const t=e.target,v=ccgSt();let b;
+  if((b=t.closest('[data-ccgp]'))){v.pair=b.dataset.ccgp;LS.set('ccg',v);return ccgShow()}
+  if(t.closest('#ccgStop')){clearInterval(CCG.iv);CCG={ph:'idle'};return ccgShow()}
+  if(t.closest('#ccgBack')){CCG={ph:'idle'};return ccgShow()}
+  if(t.closest('#ccgGo')){const p=v.pair||ccgRec(v);v.pair=p;LS.set('ccg',v);CCG={ph:'ready',pair:p,n:0,t0:Date.now()+3000};CCG.iv=setInterval(ccgTick,200);return ccgShow()}});
+try{ccgShow()}catch(e){}
+window.__ccg={st:ccgSt,show:ccgShow,rec:ccgRec,cur:()=>CCG,end:ccgEnd,ok:ccgOk};
 function ecLoop(){if(!EC.on)return;EC.raf=requestAnimationFrame(ecLoop);if(EC.ph!=='play')return;const now=performance.now(),dt=Math.min(.1,(now-EC.last)/1000);EC.last=now;
   const n=EC.mel[EC.i],r=readPitch(),nd=$('#ecNeedle');
   if(!(r.f>0&&r.cl>=.85)){nd.style.background='var(--miss,#8e8e93)';EC.hold=Math.max(0,EC.hold-dt*.5);EC.wh=Math.max(0,EC.wh-dt);return}
@@ -9372,7 +9422,7 @@ function skShow(){const box=$('#skCard');if(!box)return;const tech=settings.skVi
     <div class="sk-wrap"><svg class="sk-svg" viewBox="-22 0 244 200" role="img" aria-label="기초 실력 레이더">${g}<polygon points="${poly}" fill="rgba(0,122,255,.28)" stroke="#007AFF" stroke-width="2"/>${L.map((x,i)=>{const[a,b]=pt(i,R*(x.v||0)/100);return x.v!=null?`<circle cx="${a.toFixed(1)}" cy="${b.toFixed(1)}" r="3" fill="#007AFF"/>`:''}).join('')}</svg>
     <div class="sk-list">${L.map((x,i)=>`<button class="sk-row" data-sk="${i}"><span>${x.n}</span><i><b style="width:${x.v||0}%"></b></i><em>${x.v==null?'–':x.v}</em></button>`).join('')}</div></div>
     <div class="sk-rec"><span>오늘은 <b>${rec.n}</b> 어때요? ${rec.v==null?'아직 한 번도 안 해 봤어요.':rec===L.reduce((m,x)=>x.v!=null&&x.v<(m.v??101)?x:m,{})?`가장 낮은 칸(${rec.v}점)이에요.`:''}${days!=null&&days>=3?` ${days}일 전에 마지막으로 했어요.`:''}</span><button class="primary" id="skGo">하러 가기</button></div>${skGrowHtml(L)}`;
-  $$('[data-sk]',box).forEach(b=>b.onclick=()=>skGo(L[+b.dataset.sk]));const si=$('#skImg',box);si&&(si.onclick=()=>skShare(L,tech?'소리·기술 지도':earV?'듣기·받아쓰기 지도':'기초 실력 지도'));$$('[data-skv]',box).forEach(b=>b.onclick=()=>{settings.skView=b.dataset.skv;saveSettings();skShow()});$('#skGo',box).onclick=()=>skGo(rec);try{if(!MNT||!MNT.on&&!MNT.done)mntShow()}catch(_){}try{d3Show()}catch(e){}try{ewShow()}catch(e){console.warn('ew',e)}}
+  $$('[data-sk]',box).forEach(b=>b.onclick=()=>skGo(L[+b.dataset.sk]));const si=$('#skImg',box);si&&(si.onclick=()=>skShare(L,tech?'소리·기술 지도':earV?'듣기·받아쓰기 지도':'기초 실력 지도'));$$('[data-skv]',box).forEach(b=>b.onclick=()=>{settings.skView=b.dataset.skv;saveSettings();skShow()});$('#skGo',box).onclick=()=>skGo(rec);try{if(!MNT||!MNT.on&&!MNT.done)mntShow()}catch(_){}try{if(CCG.ph==='idle')ccgShow()}catch(_){}try{d3Show()}catch(e){}try{ewShow()}catch(e){console.warn('ew',e)}}
 /* ---------- 실력 성장: 주마다(월요일 기준) 모든 실력 칸 점수를 vp.skSnap {월요일:{k:점수}}에 모아 두고 4주 전과 비교, 이미지로 저장 ---------- */
 function skMon(d=new Date()){const x=new Date(d);x.setHours(0,0,0,0);x.setDate(x.getDate()-((x.getDay()+6)%7));return todayKey(x)}
 function skNow(){const o={};[...SK,...SK_TECH,...SK_EAR].forEach(x=>{if(o[x.k]!=null)return;try{const v=x.f();if(v!=null)o[x.k]=v}catch(e){}});return o}
