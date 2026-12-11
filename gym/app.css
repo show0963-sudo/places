@@ -1543,3 +1543,21 @@ button.pg-tag.due{display:block;margin-top:4px;border:0;cursor:pointer;backgroun
 .dz-bar{height:6px;border-radius:99px;background:rgba(127,127,127,.2);overflow:hidden;margin:4px 0}
 .dz-bar i{display:block;height:100%;background:linear-gradient(90deg,#0A84FF,#34C759)}
 [data-dzx].arm{color:#FF453A}
+
+/* 심폐 체력 재기 */
+.cf-top{display:flex;justify-content:space-between;align-items:center;margin:4px 0 6px}
+.cf-v{font-size:30px;font-weight:800}
+.cf-cat{font-size:13px;font-weight:700;padding:3px 10px;border-radius:99px}
+.cf-band{position:relative;height:10px;border-radius:99px;overflow:hidden;margin:6px 0 4px;background:rgba(127,127,127,.2)}
+.cf-band i{position:absolute;top:0;bottom:0;opacity:.75}
+.cf-band b{position:absolute;top:-2px;width:4px;height:14px;margin-left:-2px;border-radius:2px;background:currentColor;box-shadow:0 0 0 2px rgba(0,0,0,.35)}
+.cf-hist{display:flex;gap:6px;align-items:flex-end;height:78px;margin:8px 0}
+.cf-hist div{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;gap:2px}
+.cf-hist i{display:block;width:70%;max-width:34px;border-radius:6px 6px 2px 2px}
+.cf-hist small{font-size:10px;opacity:.6}
+.cf-seg{display:flex;gap:6px;flex-wrap:wrap;margin-top:8px}
+.cf-seg button{flex:1;min-width:0;font-size:12px;padding:7px 4px;border-radius:12px;background:rgba(127,127,127,.15);border:0;color:inherit}
+.cf-seg button.on{background:#0A84FF;color:#fff}
+.cf-clk{font-size:34px;font-weight:800;text-align:center;font-variant-numeric:tabular-nums;margin:6px 0}
+.cf-list{margin-top:8px}.cf-list .spread{padding:4px 0;border-top:1px solid rgba(127,127,127,.15)}
+[data-cftx].arm{color:#FF453A}
