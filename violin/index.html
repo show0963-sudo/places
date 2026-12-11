@@ -1009,6 +1009,20 @@ body.inst-drum .kw-card{display:none}
 .trv-tiles{grid-template-columns:repeat(3,1fr)!important}.trv-tiles .tile b{font-size:18px}
 .trv-more summary{cursor:pointer;font-size:13px;margin-top:8px;opacity:.85}
 .trv-x{background:none;border:1px solid rgba(127,127,127,.35);color:inherit;border-radius:999px;padding:4px 12px;font:inherit;font-size:12.5px;cursor:pointer}
+.erg-in{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin:6px 0 4px}
+.erg-in input{width:84px}
+.erg-seg{display:inline-flex;border:1px solid rgba(127,127,127,.35);border-radius:999px;overflow:hidden}
+.erg-seg button{background:none;border:0;color:inherit;font:inherit;font-size:13px;padding:5px 12px;cursor:pointer;border-radius:0}
+.erg-seg button.on{background:rgba(100,181,255,.25);font-weight:600}
+.erg-list{display:flex;flex-direction:column;gap:8px;margin-top:8px}
+.erg-r{display:flex;gap:10px;align-items:center;padding:10px;border-radius:14px;background:rgba(127,127,127,.1);border:1px solid transparent}
+.erg-r.ok{border-color:rgba(48,209,88,.5)}
+.erg-ic{font-size:22px}
+.erg-t{flex:1;min-width:0}.erg-t b{font-size:14px}.erg-t p{margin:2px 0 0;font-size:12.5px;opacity:.75;line-height:1.45}
+.erg-v{display:flex;flex-direction:column;align-items:center;gap:3px;min-width:72px}
+.erg-v b{font-size:22px;font-variant-numeric:tabular-nums}.erg-v small{font-size:11px;opacity:.7}
+.erg-v button{font-size:11.5px;padding:3px 8px;border-radius:999px;background:none;border:1px solid rgba(127,127,127,.4);color:inherit;cursor:pointer;white-space:nowrap}
+.erg-r.ok .erg-v button{border-color:#30D158;color:#30D158}
 .im-bar{display:flex;height:12px;border-radius:6px;overflow:hidden;background:rgba(120,120,128,.15);margin-top:10px}.im-bar i{display:block;height:100%}.im-bar .ct{background:#34C759}.im-bar .sc{background:#0A84FF}.im-bar .out{background:#FF9500}
 .iv-ans button.ok{background:rgba(52,199,89,.22)!important}.iv-ans button.no{background:rgba(255,59,48,.2)!important}
 .rhy-play{margin:4px 0 10px;padding:14px;border:1px solid var(--line);border-radius:16px;background:var(--bg)}
@@ -2210,6 +2224,10 @@ body.inst-drum .kw-card{display:none}
           <div class="row" style="margin-top:10px"><button id="stGo" class="primary">시작</button><button id="stSkip">다음 동작</button><button id="stVideo" title="유튜브에서 이 악기 연주자용 스트레칭 영상을 찾아요">스트레칭 영상 찾기</button></div></div></div>
       <ol class="list st-list" id="stList"></ol>
     </div>
+  </div>
+  <div class="card erg-card" id="ergCard" style="margin-top:12px"><div class="card-head"><h2>내 몸에 맞는 높이</h2><span class="hint" id="ergSum"></span></div>
+    <p class="hint" data-help="키와 악기로 의자·피아노 의자·보면대 높이를 어림해요. 무릎 뒤 높이는 키의 약 25%, 앉은 눈높이는 의자 위로 키의 약 45%, 앉은 팔꿈치 높이는 키의 약 14%라는 평균 몸 비율로 계산해서 사람마다 2~3cm 차이가 나요. 숫자를 출발점으로 맞춘 뒤, 아래 확인할 점을 보며 몸에 편한 쪽으로 조금씩 고쳐요. 아이는 자라면서 석 달마다 다시 재요. 의료 상담이 아니에요.">키만 넣으면 의자·보면대 높이를 알려 줘요. 줄자로 맞춰 보세요.</p>
+    <div id="ergBody"></div>
   </div>
 </section>
 
@@ -9323,6 +9341,31 @@ document.addEventListener('click',e=>{const b=e.target.closest('[data-trv]');if(
   else if(a==='fin'){const D=trvData(v);if(!D||!D.fin)return;v.done=(v.done||[]).concat([{c:v.c,start:v.start,end:todayKey(),days:D.days}]).slice(-20);v.c='';v.start='';v.seen=0;LS.set('trv',v);nookAddPoints(15);toast(`${D.R.n} 순례를 마쳤어요 · 누크 포인트 +15`)}
   trvShow()});
 window.__trv={st:trvSt,data:trvData,show:trvShow,R:TRV_R};
+/* ---------- 내 몸에 맞는 높이: 키·악기 → 의자(무릎 뒤 .25H+2)·피아노 의자(건반 73cm−앉은 팔꿈치 .14H+1, 발 받침)·드럼 의자(.27H+3)·보면대 위 끝(눈높이−10, 앉으면 의자+.45H)·발 받침(기타). vp.erg {ht,pose stand|sit,ok{k:날}} ---------- */
+function ergSt(){const v=LS.get('erg',null);return Object.assign({ht:0,pose:'',ok:{}},v&&typeof v==='object'?v:{})}
+function ergKind(){const k=settings.instrument,I=curInst();return I.piano?'piano':I.drum?'drum':k==='cello'?'cello':(k==='guitar'||k==='bass')?'guitar':I.wind?'wind':'upper'}
+function ergCalc(H,kind,pose){const r=v=>Math.round(v),R=[],sit=pose==='sit'||['piano','drum','cello','guitar'].includes(kind),knee=.25*H+2;let seat=null;
+  if(kind==='piano'){const b=73-.14*H+1;seat=b;R.push(['bench','🪑','피아노 의자',r(b),'팔꿈치가 건반 높이와 같거나 살짝 위에 오고, 팔뚝이 바닥과 나란해요.']);
+    const foot=b-knee-6;if(foot>=4)R.push(['foot','🦶','발 받침',r(foot),'발이 바닥에 안 닿아요. 이 높이의 발 받침을 두면 몸이 흔들리지 않아요.'])}
+  else if(kind==='drum'){seat=.27*H+3;R.push(['seat','🪑','드럼 의자',r(seat),'허벅지가 바닥과 나란하거나 무릎 쪽으로 살짝 내려가요. 페달을 밟는 발목이 편해요.'])}
+  else if(sit){seat=knee+(kind==='cello'?2:0);R.push(['seat','🪑','의자',r(seat),kind==='cello'?'의자 앞쪽 반에 앉아 허벅지가 무릎 쪽으로 살짝 내려가요. 두 발은 바닥에 평평히.':'무릎이 엉덩이와 같거나 살짝 아래, 두 발이 바닥에 평평히 닿아요.']);
+    if(kind==='guitar')R.push(['foot','🦶','왼발 받침(클래식 기타)',13,'12~15cm 받침에 왼발을 올리면 기타 목이 45°쯤 올라가요. 통기타·베이스는 받침 없이 다리를 꼬지 않아요.'])}
+  const eye=sit?(seat||knee)+.45*H:.93*H,top=eye-10;
+  R.push(['stand','🗒️','보면대 위 끝',r(top),sit?'앉았을 때 눈을 살짝 내려 악보 첫 줄이 보여요. 고개를 숙이지 않아요.':'섰을 때 악보 위 끝이 눈보다 조금 아래예요. 고개를 숙이거나 들지 않아요.']);
+  R.push(['dist','📏','눈에서 악보까지',kind==='upper'?60:70,kind==='upper'?'바이올린·비올라는 악기 머리(스크롤) 끝이 보면대에 닿지 않을 만큼, 왼쪽으로 살짝 비스듬히 둬요.':'팔을 뻗었을 때 손끝이 보면대 근처에 오는 거리(60~75cm)예요.']);
+  if(kind==='upper')R.push(['rest','🦴','어깨받침',null,'턱과 쇄골 사이 틈을 어깨받침이 채워요. 손을 떼도 악기가 떨어지지 않고, 어깨를 올리지 않는 높이가 맞아요.']);
+  if(kind==='cello')R.push(['pin','📍','엔드핀',null,'앉았을 때 C줄 줄감개가 왼쪽 귀 옆, 몸통 위쪽이 가슴뼈에 가볍게 닿는 길이로 빼요.']);
+  return {R,sit}}
+function ergShow(){const box=$('#ergBody');if(!box)return;const v=ergSt(),kind=ergKind(),canPose=kind==='upper'||kind==='wind',pose=canPose?(v.pose||'stand'):'sit',H=+v.ht||0,sum=$('#ergSum');
+  const top=`<div class="erg-in"><label>키 <input type="number" id="ergHt" min="100" max="210" inputmode="numeric" value="${H||''}" placeholder="예: 165"> cm</label>${canPose?`<div class="erg-seg">${[['stand','서서'],['sit','앉아서']].map(([k,n])=>`<button data-ergp="${k}" class="${pose===k?'on':''}">${n}</button>`).join('')}</div>`:''}</div>`;
+  if(!(H>=100&&H<=210)){box.innerHTML=top+'<p class="hint" style="margin:8px 0 0">키를 적으면 바로 계산해요.</p>';if(sum)sum.textContent=curInst().name;return}
+  const C=ergCalc(H,kind,pose),done=C.R.filter(x=>v.ok[x[0]]).length;if(sum)sum.textContent=`${curInst().name} · ${done}/${C.R.length} 맞춤`;
+  box.innerHTML=top+`<div class="erg-list">${C.R.map(([k,ic,n,val,tip])=>`<div class="erg-r${v.ok[k]?' ok':''}"><span class="erg-ic">${ic}</span><div class="erg-t"><b>${n}</b><p>${tip}</p></div><div class="erg-v">${val!=null?`<b>${val}</b><small>${k==='dist'?'~75cm':`cm ±2`}</small>`:'<small>맞추기</small>'}<button data-ergok="${k}" aria-pressed="${!!v.ok[k]}">${v.ok[k]?'✓ 맞춤':'맞췄어요'}</button></div></div>`).join('')}</div>
+    <p class="hint" style="margin:8px 0 0">높이는 바닥에서 잰 값이에요.${Object.values(v.ok).length?` 마지막으로 맞춘 날 ${Object.values(v.ok).sort().pop()}.`:''}</p>`}
+document.addEventListener('click',e=>{const p=e.target.closest('[data-ergp]'),o=e.target.closest('[data-ergok]');if(!p&&!o)return;const v=ergSt();
+  if(p)v.pose=p.dataset.ergp;else{const k=o.dataset.ergok;if(v.ok[k])delete v.ok[k];else v.ok[k]=todayKey()}LS.set('erg',v);ergShow()});
+document.addEventListener('change',e=>{if(e.target&&e.target.id==='ergHt'){const v=ergSt(),h=Math.round(+e.target.value);v.ht=h>=100&&h<=210?h:0;LS.set('erg',v);ergShow()}});
+window.__erg={st:ergSt,calc:ergCalc,show:ergShow,kind:ergKind};
 function ecLoop(){if(!EC.on)return;EC.raf=requestAnimationFrame(ecLoop);if(EC.ph!=='play')return;const now=performance.now(),dt=Math.min(.1,(now-EC.last)/1000);EC.last=now;
   const n=EC.mel[EC.i],r=readPitch(),nd=$('#ecNeedle');
   if(!(r.f>0&&r.cl>=.85)){nd.style.background='var(--miss,#8e8e93)';EC.hold=Math.max(0,EC.hold-dt*.5);EC.wh=Math.max(0,EC.wh-dt);return}
@@ -10737,7 +10780,7 @@ function switchTab(t){if(t!=='tuner'&&LT.on)$('#ltBtn').click();if(t!=='tuner'&&
   $$('#tabs button').forEach(b=>b.classList.toggle('on',b.dataset.tab===t||!!(inG&&b.dataset.group)));
   $$('#subtabs button').forEach(b=>b.classList.toggle('on',b.dataset.sub===t));document.body.classList.toggle('in-practice',inG);document.body.classList.toggle('on-home',t==='home');if(t==='posture')stHome(false);
   $$('.tab').forEach(s=>s.classList.toggle('on',s.id==='tab-'+t));
-  if(t==='home'){renderHome();flowRender()}if(t==='coach')renderCoach();if(t==='rank'){renderRank();renderLeague();renderRecital()}if(t==='metro'&&$('#mrToday'))$('#mrToday').textContent=metroTodayLine();if(t==='plan')renderPlan();if(t==='library'){renderLibrary();exFill();try{kwShow()}catch(e){console.warn('kw',e)}if(!$('#osList').innerHTML)osSearch().catch(()=>{})}if(t==='metro')mRender();if(t==='posture')poRender();if(t!=='posture'&&PO.on)poStop();if(t==='more')renderMore();if(t==='board')renderBoard();
+  if(t==='home'){renderHome();flowRender()}if(t==='coach')renderCoach();if(t==='rank'){renderRank();renderLeague();renderRecital()}if(t==='metro'&&$('#mrToday'))$('#mrToday').textContent=metroTodayLine();if(t==='plan')renderPlan();if(t==='library'){renderLibrary();exFill();try{kwShow()}catch(e){console.warn('kw',e)}if(!$('#osList').innerHTML)osSearch().catch(()=>{})}if(t==='metro')mRender();if(t==='posture'){poRender();try{ergShow()}catch(e){console.warn('erg',e)}}if(t!=='posture'&&PO.on)poStop();if(t==='more')renderMore();if(t==='board')renderBoard();
   if(t==='practice')renderPlist();
   if(t==='practice')setTimeout(()=>{if(renderPending&&osmd&&osmd.Sheet&&scoreEl.clientWidth){renderScore();onSectionChange()}drawLane()},0);}
 $$('#tabs button').forEach(b=>b.onclick=()=>switchTab(b.dataset.group?lastSub:b.dataset.tab));
