@@ -759,6 +759,11 @@ body.inst-drum .kw-card{display:none}
 .rnv-bot{min-height:18px;font-size:11px;font-style:italic;font-weight:700;padding-right:4px;text-align:right;white-space:nowrap}.rnv-m.tap .rnv-mid{animation:rnvTap .3s}.rnv-m.hl .rnv-mid{outline:2px solid var(--accent)}
 @keyframes rnvTap{50%{background:rgba(10,132,255,.4)}}.rnv-ans{display:flex;flex-wrap:wrap;align-items:center;gap:4px;min-height:34px;margin-top:10px}.rnv-c{display:inline-flex;align-items:center;justify-content:center;min-width:28px;height:28px;border-radius:8px;background:rgba(10,132,255,.22);font-weight:700}.rnv-ar{opacity:.5}
 .rnv-fb{margin-top:10px;padding:10px 12px;border-radius:12px;font-size:14px;line-height:1.5}.rnv-fb.ok{background:rgba(48,209,88,.16)}.rnv-fb.no{background:rgba(255,69,58,.14)}
+.hw-form input[type=text]{width:100%;margin-top:8px}.hw-opt{gap:6px;flex-wrap:wrap;margin-top:6px;align-items:center}.hw-opt select{width:auto;min-width:0;max-width:150px}.hw-opt input[type=number]{width:64px}
+.hw-list{display:flex;flex-direction:column;gap:8px;margin-top:10px}.hw-it{display:flex;gap:10px;align-items:flex-start;padding:10px;border-radius:14px;background:rgba(120,120,128,.12)}.hw-it.on{background:rgba(48,209,88,.12)}
+.hw-ck{flex:none;width:30px;height:30px;border-radius:50%;padding:0;border:2px solid rgba(160,160,170,.6);background:none;color:#30D158;font-weight:800}.hw-it.on .hw-ck{border-color:#30D158;background:rgba(48,209,88,.2)}
+.hw-it .name{font-weight:600}.hw-it .meta{font-size:12px;opacity:.75;margin-top:2px}.hw-dots{display:flex;gap:3px;margin-top:6px}.hw-dots i{width:10px;height:10px;border-radius:3px;background:rgba(120,120,128,.25)}.hw-dots i.y{background:#30D158}.hw-dots i.td{outline:1.5px solid var(--accent)}
+.hw-btns{display:flex;gap:4px;flex:none}.hw-btns button{padding:4px 8px;font-size:12px}.hw-done{margin-top:10px}.hw-done div{margin-top:4px}.hw-undo{font-size:11px;padding:2px 8px;margin-left:4px}
 .im-bar{display:flex;height:12px;border-radius:6px;overflow:hidden;background:rgba(120,120,128,.15);margin-top:10px}.im-bar i{display:block;height:100%}.im-bar .ct{background:#34C759}.im-bar .sc{background:#0A84FF}.im-bar .out{background:#FF9500}
 .iv-ans button.ok{background:rgba(52,199,89,.22)!important}.iv-ans button.no{background:rgba(255,59,48,.2)!important}
 .rhy-play{margin:4px 0 10px;padding:14px;border:1px solid var(--line);border-radius:16px;background:var(--bg)}
@@ -1833,6 +1838,12 @@ body.inst-drum .kw-card{display:none}
     <p class="hint" data-help="지난 레슨 다음 날부터 오늘까지 연습한 날·시간, 곡마다 채점 점수가 얼마나 올랐는지, 아직 못 고친 곡 메모, 연습 일지를 한 장으로 모아요. 레슨 가기 전에 복사해서 선생님께 보내거나 이미지로 저장해 보여 드리세요. 레슨을 받은 날 '오늘 레슨 받았어요'를 누르면 그날부터 다시 모아요.">지난 레슨 뒤 연습을 한 장으로 모아 선생님께 보여 드려요.</p>
     <div class="row lsn-set"><label class="hint">레슨 요일 <select id="lsnWd" aria-label="레슨 요일"><option value="-1">정하지 않음</option><option value="0">일요일</option><option value="1">월요일</option><option value="2">화요일</option><option value="3">수요일</option><option value="4">목요일</option><option value="5">금요일</option><option value="6">토요일</option></select></label><label class="hint">지난 레슨 <input type="date" id="lsnLast" aria-label="지난 레슨 날"></label><button id="lsnDone">오늘 레슨 받았어요</button></div>
     <div id="lsnBody"></div>
+  </div>
+  <div class="card hw-card" id="hwCard" style="margin-top:12px"><div class="card-head"><h2>레슨 숙제</h2><span class="hint" id="hwSum"></span></div>
+    <p class="hint" data-help="선생님이 내 준 숙제를 적어 두고, 한 날을 체크해요. 곡과 마디를 정해 두면 ▶로 바로 그 구간을 열고, 그 구간을 채점한 날은 저절로 체크돼요. 지난 레슨 다음 날부터 센 날 수를 주 목표와 견줘요. '레슨 준비' 글 복사에도 숙제가 함께 들어가요.">선생님이 내 준 숙제를 적어 두고 한 날을 체크해요.</p>
+    <div class="hw-form"><input type="text" id="hwT" maxlength="60" placeholder="숙제 (예: 3번째 줄 활 나누기 천천히)" aria-label="숙제">
+      <div class="row hw-opt"><select id="hwP" aria-label="곡"><option value="">곡 없이</option></select><input type="number" id="hwA" min="1" max="999" placeholder="마디" aria-label="시작 마디"><span class="hint">~</span><input type="number" id="hwB" min="1" max="999" placeholder="마디" aria-label="끝 마디"><input type="number" id="hwBpm" min="30" max="240" placeholder="♩=" aria-label="목표 빠르기"><select id="hwG" aria-label="주 목표"><option value="3">주 3일</option><option value="4">주 4일</option><option value="5" selected>주 5일</option><option value="7">매일</option></select><button class="primary" id="hwAdd">적기</button></div></div>
+    <div id="hwBody"></div>
   </div>
   <div class="card wish-card" id="wishCard" style="margin-top:12px"><div class="card-head"><h2>배우고 싶은 곡</h2><span class="hint" id="wishSum"></span></div>
     <p class="hint" data-help="언젠가 연주하고 싶은 곡을 모아 두고, 다음에 배울 곡을 골라요. 시작하기 전에 여러 번 들어 두면 선율과 빠르기가 머리에 들어와 훨씬 빨리 익어요. 🎧를 누를 때마다 들은 횟수를 세고, 곡 이름을 누르면 유튜브에서 찾아 들을 수 있어요.">연주하고 싶은 곡을 모으고, 시작 전에 충분히 들어 봐요.</p>
@@ -3669,7 +3680,7 @@ function lsnText(D){const up=o=>o.before!=null?` (전보다 ${o.best-o.before>=0
   return [`[레슨 준비] ${lsnMd(D.from)}~${lsnMd(D.to)} 연습 요약`,`· 연습한 날 ${D.days}/${D.nd}일, 총 ${D.min}분${D.n?`, 채점 ${D.n}판 평균 ${D.avg}점`:''}`,
     ...(D.pcs.length?['','곡별',...D.pcs.map(o=>`· ${o.name}: ${o.n}판, 최고 ${o.best}점${up(o)}`)]:[]),
     ...(D.open.length?['','물어보고 싶은 것 / 아직 고칠 점',...D.open.map(x=>`· ${x.name}${x.m?` ${x.m}마디`:''}: ${x.t}`)]:[]),
-    ...(D.notes.length?['','연습 일지',...D.notes.map(([d,v])=>`· ${lsnMd(d)} ${v.replace(/\s+/g,' ').slice(0,90)}`)]:[])].join('\n')}
+    ...(D.notes.length?['','연습 일지',...D.notes.map(([d,v])=>`· ${lsnMd(d)} ${v.replace(/\s+/g,' ').slice(0,90)}`)]:[]),...(()=>{try{return hwLines()}catch(e){return[]}})()].join('\n')}
 let LSN_D=null;
 async function renderLsn(){const box=$('#lsnBody');if(!box)return;const D=await lsnData();LSN_D=D;const nx=lsnNext(D.L.wd);
   $('#lsnWd').value=String(D.L.wd>=0?D.L.wd:-1);$('#lsnLast').value=D.L.last||'';$('#lsnLast').max=D.to;
@@ -3688,6 +3699,37 @@ async function renderLsn(){const box=$('#lsnBody');if(!box)return;const D=await 
       rowsTitle:'곡별',rows:D.pcs.map(o=>[o.name,`${o.n}판 · 최고 ${o.best}점`,o.before!=null?(o.best-o.before>=0?'+':'')+(o.best-o.before)+'점':'새 곡']),rowsMax:6});if(r==='saved')toast('이미지를 저장했어요')}catch(e){toast(e.message)}b.disabled=false}}
 $('#lsnWd').onchange=()=>{const L=LS.get('lesson',{});L.wd=+$('#lsnWd').value;LS.set('lesson',L);renderLsn()};
 $('#lsnLast').onchange=()=>{const L=LS.get('lesson',{}),v=$('#lsnLast').value;if(v)L.last=v;else delete L.last;LS.set('lesson',L);renderLsn()};
+/* ---------- 레슨 숙제: vp.hw {items[{id,t,pid,pname,sm,em,bpm,g 주 목표 일,log{날:1},done,at}],n} 30개. 지난 레슨 다음 날(lsnRange)부터 한 날 세기, 같은 곡·겹치는 구간 채점한 날은 자동 체크, ▶ 구간 열기, 레슨 준비 글에 숙제 줄 ---------- */
+function hwSt(){const v=LS.get('hw',{});return{items:Array.isArray(v.items)?v.items:[],n:+v.n||0}}
+function hwAuto(x,day){if(!x.pid)return false;const t0=new Date(day+'T00:00').getTime(),t1=t0+864e5;return takes.some(t=>t.pid===x.pid&&t.t>=t0&&t.t<t1&&!t.wait&&(x.sm==null||(t.sm<=x.em&&t.em>=x.sm)))}
+function hwDays(x){const {from,to}=lsnRange(),st=x.at&&x.at>from?x.at:from,out=[];for(let d=new Date(st+'T00:00');todayKey(d)<=to;d.setDate(d.getDate()+1)){const k=todayKey(d);out.push({k,ok:!!(x.log&&x.log[k]),auto:hwAuto(x,k)})}return out}
+function hwLines(){const H=hwSt(),A=H.items.filter(x=>!x.done);if(!A.length)return[];return['','숙제',...A.map(x=>{const D=hwDays(x),n=D.filter(d=>d.ok||d.auto).length;return`· ${x.t}${x.pname?` (${x.pname}${x.sm!=null?` ${x.sm+1}~${x.em+1}마디`:''}${x.bpm?` ♩=${x.bpm}`:''})`:''}: ${n}일 함`})]}
+function hwShow(){const box=$('#hwBody');if(!box)return;const H=hwSt(),td=todayKey(),L=LS.get('lesson',{}),nx=lsnNext(L.wd);
+  const ps=[],seen=new Set();for(let i=takes.length-1;i>=0&&ps.length<12;i--){const t=takes[i];if(!t.pid||seen.has(t.pid)||/^연습:/.test(t.pname||''))continue;seen.add(t.pid);ps.push([t.pid,t.pname||'곡'])}
+  const sel=$('#hwP'),keep=sel.value;sel.innerHTML='<option value="">곡 없이</option>'+ps.map(([id,n])=>`<option value="${esc(id)}">${esc(n)}</option>`).join('');if(ps.some(p=>p[0]===keep))sel.value=keep;
+  const A=H.items.filter(x=>!x.done),Dn=H.items.filter(x=>x.done).slice(-8).reverse();let full=0;
+  const rows=A.map(x=>{const D=hwDays(x),n=D.filter(d=>d.ok||d.auto).length,wk=Math.max(1,Math.ceil(D.length/7)),goal=Math.min(D.length,x.g*wk);if(n>=goal&&goal>0)full++;const tdD=D[D.length-1]||{},on=tdD.ok||tdD.auto;
+    return`<div class="hw-it ${on?'on':''}"><button class="hw-ck" data-hwck="${x.id}" aria-pressed="${on}" ${tdD.auto&&!tdD.ok?'disabled title="오늘 이 구간을 채점해서 저절로 체크됐어요"':''} aria-label="오늘 했어요">${on?'✓':''}</button>
+      <div class="grow"><div class="name">${esc(x.t)}</div><div class="meta">${x.pname?esc(x.pname)+(x.sm!=null?` · ${x.sm+1}~${x.em+1}마디`:'')+' · ':''}${x.bpm?`♩=${x.bpm} · `:''}${n}일 함 · ${x.g>=7?'매일':'주 '+x.g+'일'}${tdD.auto?' · 오늘 채점으로 체크':''}</div>
+      <div class="hw-dots">${D.slice(-14).map(d=>`<i class="${d.ok||d.auto?'y':''} ${d.k===td?'td':''}" title="${lsnMd(d.k)}"></i>`).join('')}</div></div>
+      <div class="hw-btns">${x.pid?`<button data-hwgo="${x.id}" title="이 곡·구간 열기" aria-label="연습하러 가기">▶</button>`:''}<button data-hwdone="${x.id}" title="숙제 끝">끝</button><button class="bd-x" data-hwx="${x.id}" aria-label="지우기">✕</button></div></div>`}).join('');
+  $('#hwSum').textContent=A.length?`${nx==null?'':nx===0?'오늘 레슨 · ':`레슨까지 ${nx}일 · `}${full}/${A.length} 목표 채움`:'';
+  box.innerHTML=(A.length?`<div class="hw-list">${rows}</div>`:`<p class="hint" style="margin-top:8px">${H.n?'남은 숙제가 없어요. 다음 레슨에서 받은 숙제를 적어 두세요.':'레슨에서 받은 숙제를 위 칸에 적어 보세요. 곡과 마디를 고르면 연습하러 바로 갈 수 있어요.'}</p>`)
+    +(Dn.length?`<details class="hw-done"><summary class="hint">끝낸 숙제 ${Dn.length}</summary>${Dn.map(x=>`<div class="hint">✓ ${lsnMd(x.done)} ${esc(x.t)}${x.pname?` · ${esc(x.pname)}`:''} <button class="hw-undo" data-hwun="${x.id}">되돌리기</button></div>`).join('')}</details>`:'')}
+function hwSave(H){H.items=H.items.slice(-30);LS.set('hw',H);hwShow()}
+$('#hwAdd').onclick=()=>{const t=$('#hwT').value.trim();if(!t){toast('숙제를 적어 주세요');$('#hwT').focus();return}const H=hwSt(),pid=$('#hwP').value,a=+$('#hwA').value,b=+$('#hwB').value,bpm=+$('#hwBpm').value;
+  const x={id:Date.now().toString(36)+Math.random().toString(36).slice(2,5),t,g:+$('#hwG').value||5,log:{},at:todayKey()};
+  if(pid){x.pid=pid;x.pname=$('#hwP').selectedOptions[0].textContent;if(a>=1){x.sm=a-1;x.em=Math.max(a,b>=a?b:a)-1}}if(bpm>=30&&bpm<=240)x.bpm=Math.round(bpm);
+  H.items.push(x);H.n++;['#hwT','#hwA','#hwB','#hwBpm','#hwP'].forEach(q=>$(q).value='');hwSave(H);toast('숙제를 적었어요')};
+$('#hwT').onkeydown=e=>{if(e.key==='Enter')$('#hwAdd').click()};
+$('#hwBody').addEventListener('click',async e=>{const b=e.target.closest('button');if(!b)return;const H=hwSt(),id=b.dataset.hwck||b.dataset.hwgo||b.dataset.hwdone||b.dataset.hwx||b.dataset.hwun,x=H.items.find(i=>i.id===id);if(!x)return;
+  if(b.dataset.hwck){const k=todayKey();x.log=x.log||{};if(x.log[k])delete x.log[k];else x.log[k]=1;const ks=Object.keys(x.log).sort();while(ks.length>60)delete x.log[ks.shift()];return hwSave(H)}
+  if(b.dataset.hwdone){x.done=todayKey();hwSave(H);return toast('숙제 끝! 👏')}
+  if(b.dataset.hwun){delete x.done;return hwSave(H)}
+  if(b.dataset.hwx){if(!b.dataset.sure){b.dataset.sure='1';b.textContent='지울까요?';b.classList.add('sure');setTimeout(()=>{if(b.isConnected){delete b.dataset.sure;b.textContent='✕';b.classList.remove('sure')}},2600);return}H.items=H.items.filter(i=>i!==x);return hwSave(H)}
+  if(b.dataset.hwgo){const r=await DB.get('scores',x.pid).catch(()=>null);if(!r){toast('악보함에서 지운 곡이에요');return}ensureAudio();if(!piece||piece.id!==x.pid)await openPiece(r);switchTab('practice');
+    if(x.sm!=null&&measures&&measures.length){$('#secStart').value=Math.min(x.sm,measures.length-1)+1;$('#secEnd').value=Math.min(x.em,measures.length-1)+1;onSectionChange()}toast(x.bpm?`목표 빠르기 ♩=${x.bpm}`:'숙제 구간을 열었어요')}});
+window.__hw={hwSt,hwDays,hwAuto,hwLines,hwShow};
 $('#lsnDone').onclick=()=>{const L=LS.get('lesson',{});L.last=todayKey();L.n=(L.n||0)+1;LS.set('lesson',L);toast('수고했어요! 내일부터 다음 레슨 준비를 모아요');renderLsn()};
 window.__lsn={data:lsnData,text:lsnText,render:renderLsn};
 /* ---------- 연습 일지: 달력에서 날을 누르면 그날 시간·채점·메트로놈과 메모(vp.notes)를 보여 줘요 ---------- */
@@ -7150,6 +7192,7 @@ function renderPlan(){try{bkInfo()}catch(e){}
   $('#cal').innerHTML=cal;$$('[data-cd]').forEach(c=>c.onclick=()=>{calSel=c.dataset.cd;$$('[data-cd]').forEach(x=>x.classList.toggle('sel',x===c));renderCalDay()});renderCalDay();
   try{renderNbk()}catch(e){console.warn('nbk',e)}
   try{renderLsn()}catch(e){console.warn('lsn',e)}
+  try{hwShow()}catch(e){console.warn('hw',e)}
   try{renderCost()}catch(e){console.warn('cost',e)}
   try{renderWish()}catch(e){console.warn('wish',e)}
   try{qtShow()}catch(e){console.warn('qt',e)}
