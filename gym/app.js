@@ -2164,6 +2164,34 @@ function jarForm(J){ J=J||{amt:2000,bonus:300,goal:{n:'',price:50000}};
     <label>갖고 싶은 것<input type="text" id="jarN" maxlength="20" placeholder="예: 새 러닝화" value="${esc((J.goal&&J.goal.n)||'')}"></label>
     <label>값(원)<input type="number" id="jarP" min="1000" step="1000" inputmode="numeric" value="${(J.goal&&J.goal.price)||50000}"></label>
     <div class="row" style="gap:6px;grid-column:1/-1;justify-content:flex-end"><button class="btn primary" id="jarSave">${LS.get('jar',null)?'바꾸기':'저금 시작'}</button>${LS.get('jar',null)?'<button class="btn" id="jarCancel">취소</button>':''}</div></div>`; }
+/* ---------- 운동 지출: 회원권·PT·장비·옷·보충제·대회·기타로 운동에 쓴 돈을 적고 달마다 합계·갈래 막대·운동 1번당 비용·6달 막대·올해 합계. gym.spend [{id,d,c,a,m}] 500 ---------- */
+const SPD_C=[['gym','🏢','회원권','#0A84FF'],['pt','🧑‍🏫','PT·수업','#BF5AF2'],['gear','🏋️','기구·장비','#FF9F0A'],['wear','👟','옷·신발','#30D158'],['supp','🥤','보충제','#FF375F'],['race','🏅','대회·행사','#64D2FF'],['etc','🧾','기타','#8E8E93']];
+let SPD_YM=null, SPD_C0='gym', SPD_DEL={id:null,t:0};
+function spdList(){ const L=LS.get('spend',[]); return Array.isArray(L)?L:[]; }
+function spdYm(d){ return d.slice(0,7); }
+function spdWon(a){ return a>=10000?`${Math.round(a/1000)/10}만원`.replace('.0만','만'):`${num(a)}원`; }
+function spdDays(ym){ return new Set(S.logs.filter(l => l.date.slice(0,7)===ym && l.type!=='test').map(l => l.date)).size; }
+function spdCardHtml(){ const L=spdList(), t=today(), ym=SPD_YM||spdYm(t), M=L.filter(x => spdYm(x.d)===ym).sort((a,b) => b.d<a.d?-1:1), tot=M.reduce((a,x) => a+x.a,0), days=spdDays(ym), y=ym.slice(0,4), yt=L.filter(x => x.d.slice(0,4)===y).reduce((a,x) => a+x.a,0);
+  const by=SPD_C.map(c => [c, M.filter(x => x.c===c[0]).reduce((a,x) => a+x.a,0)]).filter(x => x[1]>0);
+  const mo=[]; for(let i=5;i>=0;i--){ const d=parseYmd(ym+'-01'); d.setMonth(d.getMonth()-i); const k=ymd(d).slice(0,7); mo.push([k, L.filter(x => spdYm(x.d)===k).reduce((a,x) => a+x.a,0)]); } const mx=Math.max(1,...mo.map(x => x[1]));
+  const [yy,mm]=ym.split('-').map(Number);
+  return `<div class="card spd-card"><div class="spread"><h2>💸 운동 지출 ${tip('회원권·PT·장비·운동복·보충제·대회 참가비처럼 운동에 쓴 돈을 적어요. 달마다 합계와 갈래, 그달 운동한 날로 나눈 "운동 1번당" 비용을 보여 줘요. 회원권은 낸 달에 한 번에 들어가니, 1번당 비용은 몇 달 함께 보는 게 좋아요. 이 기기에만 저장돼요.')}</h2><div class="row" style="gap:4px"><button class="btn sm ghost" data-spdm="-1" aria-label="이전 달">‹</button><b class="small">${yy}년 ${mm}월</b><button class="btn sm ghost" data-spdm="1" aria-label="다음 달" ${ym>=spdYm(t)?'disabled':''}>›</button></div></div>
+    <div class="spd-top"><div><small>이달 합계</small><b>${spdWon(tot)}</b></div><div><small>운동한 날</small><b>${days}일</b></div><div><small>1번당</small><b>${tot&&days?spdWon(Math.round(tot/days/100)*100):'—'}</b></div></div>
+    ${by.length?`<div class="spd-bar">${by.map(([c,a]) => `<i style="flex:${a};background:${c[3]}" title="${c[2]} ${spdWon(a)}"></i>`).join('')}</div><div class="spd-lg">${by.map(([c,a]) => `<span><i style="background:${c[3]}"></i>${c[2]} ${spdWon(a)}</span>`).join('')}</div>`:''}
+    <div class="spd-f"><div class="spd-cs">${SPD_C.map(c => `<button class="chip${c[0]===SPD_C0?' on':''}" data-spdc="${c[0]}">${c[1]} ${c[2]}</button>`).join('')}</div>
+      <div class="row" style="gap:6px;margin-top:8px"><input type="date" id="spdD" value="${ym===spdYm(t)?t:ym+'-01'}" max="${t}" style="width:auto"><input type="number" id="spdA" inputmode="numeric" min="0" step="100" placeholder="금액(원)" style="flex:1;min-width:0"></div>
+      <div class="row" style="gap:6px;margin-top:6px"><input id="spdMm" maxlength="30" placeholder="메모 (예: 3개월권)" style="flex:1;min-width:0"><button class="btn sm primary" data-spdadd>적기</button></div></div>
+    ${M.length?`<div class="spd-l">${M.slice(0,12).map(x => { const c=SPD_C.find(q => q[0]===x.c)||SPD_C[6]; return `<div class="spd-r"><span>${c[1]}</span><div><b>${esc(x.m||c[2])}</b><small>${fmtDay(x.d)}</small></div><em>${spdWon(x.a)}</em><button class="btn sm ghost" data-spdx="${x.id}">${SPD_DEL.id===x.id&&Date.now()-SPD_DEL.t<3000?'정말?':'✕'}</button></div>`; }).join('')}${M.length>12?`<p class="small muted" style="margin:4px 0 0">외 ${M.length-12}건</p>`:''}</div>`:'<p class="small muted" style="margin:10px 0 0">이달 적은 지출이 없어요.</p>'}
+    ${mo.some(x => x[1])?`<div class="spd-mo">${mo.map(([k,a]) => `<div class="${k===ym?'on':''}"><i style="height:${Math.round(a/mx*48)+2}px"></i><small>${+k.slice(5)}월</small></div>`).join('')}</div><p class="small muted" style="margin:6px 0 0">${y}년 합계 ${spdWon(yt)}</p>`:''}</div>`; }
+function spdRedraw(){ const el=document.querySelector('.spd-card'); if(!el) return; const w=document.createElement('div'); w.innerHTML=spdCardHtml(); el.replaceWith(w.firstElementChild); }
+document.addEventListener('click', ev => { const m=ev.target.closest('[data-spdm]'), c=ev.target.closest('[data-spdc]'), ad=ev.target.closest('[data-spdadd]'), x=ev.target.closest('[data-spdx]'); if(!m&&!c&&!ad&&!x) return;
+  if(m){ const d=parseYmd((SPD_YM||spdYm(today()))+'-01'); d.setMonth(d.getMonth()+(+m.dataset.spdm)); const k=ymd(d).slice(0,7); if(k>spdYm(today())) return; SPD_YM=k; return spdRedraw(); }
+  if(c){ SPD_C0=c.dataset.spdc; document.querySelectorAll('.spd-card [data-spdc]').forEach(b => b.classList.toggle('on', b===c)); return; }
+  if(ad){ const a=Math.round(+($('#spdA')||{}).value||0), d=($('#spdD')||{}).value||today(), mm=(($('#spdMm')||{}).value||'').trim().slice(0,30); if(!(a>0&&a<=100000000)) return toast('금액을 원 단위로 적어 주세요'); if(d>today()) return toast('앞으로 쓸 돈은 그날 적어요');
+    const L=spdList(); L.push({id:uid(),d,c:SPD_C0,a,m:mm}); LS.set('spend', L.slice(-500)); SPD_YM=spdYm(d); toast(`${spdWon(a)} 적었어요`); return spdRedraw(); }
+  if(x){ const id=x.dataset.spdx; if(SPD_DEL.id!==id||Date.now()-SPD_DEL.t>3000){ SPD_DEL={id,t:Date.now()}; x.textContent='정말?'; return; } LS.set('spend', spdList().filter(y => y.id!==id)); SPD_DEL={id:null,t:0}; spdRedraw(); } });
+document.addEventListener('keydown', ev => { if(ev.key==='Enter'&&(ev.target.id==='spdA'||ev.target.id==='spdMm')){ ev.preventDefault(); const b=document.querySelector('[data-spdadd]'); if(b) b.click(); } });
+window.__spd={spdList,spdDays,spdCardHtml};
 function jarCardHtml(){ const J=LS.get('jar',null);
   const head=`<h2>운동 보상 저금통 ${tip('운동한 날마다 정해 둔 금액을 마음속 저금통에 모아요. 모인 만큼 갖고 싶은 것을 스스로에게 선물하는 약속이에요. 실제 돈이 오가지는 않아요. 저금 시작한 날부터 운동 기록으로 자동 계산해요.')}</h2>`;
   if(!J||JAR_EDIT) return `<div class="card jar-card">${head}${J?'':'<p class="small muted" style="margin:2px 0 8px">갖고 싶은 것을 정하고 운동할 때마다 조금씩 모아 봐요.</p>'}${jarForm(J)}</div>`;
@@ -2709,7 +2737,7 @@ function renderPlan(){
     cells.push(`<button class="cd ${did.length?'did':''} ${ty?'pl':''} ${ds===t?'now':''}" data-day="${ds}" aria-label="${fmtDay(ds)}"><b>${d}</b>${did.length?ico('check'):ty?'<i></i>':''}${bz?'<em></em>':''}</button>`); }
   const next=[0,1,2,3,4,5,6].map(i => addDays(t,i));
   v.innerHTML = `<div class="hello"><h1>내 운동 일정</h1><p>운동할 요일과 시간을 정하면 오늘의 운동 순서가 맞춰지고, 캘린더 앱이나 누크 OS로 보낼 수 있어요.</p></div>
-  ${hcqCardHtml()}${gfwCardHtml()}${wciCardHtml()}${evCardHtml()}${rcCardHtml()}${hkpCardHtml()}${splitCardHtml()}${fcsCardHtml()}${ghkCardHtml()}${adhCardHtml()}${crowdCardHtml()}${passCardHtml()}${pthCardHtml()}${mtpCardHtml()}${jarCardHtml()}${awyCardHtml()}${cycCardHtml()}
+  ${hcqCardHtml()}${gfwCardHtml()}${wciCardHtml()}${evCardHtml()}${rcCardHtml()}${hkpCardHtml()}${splitCardHtml()}${fcsCardHtml()}${ghkCardHtml()}${adhCardHtml()}${crowdCardHtml()}${passCardHtml()}${pthCardHtml()}${mtpCardHtml()}${jarCardHtml()}${spdCardHtml()}${awyCardHtml()}${cycCardHtml()}
   <div class="grid2"><div>
     <div class="card"><h2>운동하는 요일 ${tip('요일 수에 따라 나누는 법이 바뀌어요. 2~3일은 전신, 4일은 상체·하체, 5일은 밀기·당기기·하체·상체·유산소, 6일은 밀기·당기기·하체 두 번이에요.')}</h2>
       <div class="chips">${[1,2,3,4,5,6,0].map(d => `<button class="chip ${settings.days.includes(d)?'on':''}" data-wd="${d}">${WD[d]}</button>`).join('')}</div>
