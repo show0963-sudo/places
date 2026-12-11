@@ -776,6 +776,12 @@ body.inst-drum .kw-card{display:none}
 .csp-grid{display:grid;grid-template-columns:repeat(7,1fr);gap:5px;margin-bottom:8px}.csp-b{padding:9px 0!important;min-width:0!important;font-size:15px;border-radius:10px!important}.csp-b.nat{font-weight:700}.csp-b.on{background:var(--accent,#0A84FF)!important;color:#fff!important}
 .rnq-q{font-style:normal!important;font-size:22px!important}.rnq-q b{font-size:30px;color:#64D2FF;margin-left:4px}
 .rnq-row{display:grid;grid-template-columns:repeat(7,1fr);gap:4px;margin-top:10px}.rnq-row span{display:grid;text-align:center;padding:5px 0;border-radius:10px;background:rgba(127,127,127,.14);font-size:13px;font-weight:700}.rnq-row small{font-size:10px;font-weight:500;opacity:.7}.rnq-row span.on{background:rgba(100,210,255,.25);color:#64D2FF}
+.pjar-f{display:grid;grid-template-columns:1fr 1fr;gap:8px}.pjar-f label{display:grid;gap:4px;font-size:12px;opacity:.9}.pjar-f input,.pjar-f select{width:100%;min-width:0}
+.pjar-btns{grid-column:1/-1;display:flex;gap:6px;justify-content:flex-end;margin-top:6px}
+.pjar-top{display:flex;align-items:center;gap:12px;margin:6px 0 8px}.pjar-top>div:last-child{display:grid;gap:2px}.pjar-top b{font-size:24px}.pjar-top small{font-size:12px;opacity:.75}
+.pjar-ic{position:relative;width:44px;height:54px;border-radius:10px 10px 14px 14px;border:2px solid rgba(255,214,10,.7);overflow:hidden;flex:none}.pjar-ic i{position:absolute;left:0;right:0;bottom:0;background:linear-gradient(#FFD60A,#FF9F0A)}
+.pjar-g{padding:10px;border-radius:14px;background:rgba(127,127,127,.12)}.pjar-gh{display:flex;justify-content:space-between;align-items:baseline}.pjar-bar{height:9px;border-radius:5px;background:rgba(127,127,127,.2);overflow:hidden;margin-top:6px}.pjar-bar i{display:block;height:100%;background:linear-gradient(90deg,#FFD60A,#FF9F0A)}
+.pjar-got{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px;font-size:12px}.pjar-got span{padding:3px 9px;border-radius:999px;background:rgba(255,214,10,.16)}.pjar-got small{opacity:.7}
 .im-bar{display:flex;height:12px;border-radius:6px;overflow:hidden;background:rgba(120,120,128,.15);margin-top:10px}.im-bar i{display:block;height:100%}.im-bar .ct{background:#34C759}.im-bar .sc{background:#0A84FF}.im-bar .out{background:#FF9500}
 .iv-ans button.ok{background:rgba(52,199,89,.22)!important}.iv-ans button.no{background:rgba(255,59,48,.2)!important}
 .rhy-play{margin:4px 0 10px;padding:14px;border:1px solid var(--line);border-radius:16px;background:var(--bg)}
@@ -1916,6 +1922,10 @@ body.inst-drum .kw-card{display:none}
   <div class="card awy-card" id="awyCard" style="margin-top:12px"><div class="card-head"><h2>쉬는 기간</h2><span class="hint" id="awySum"></span></div>
     <p class="hint" data-help="여행·아픔·시험 기간·악기 수리처럼 연습을 못 하는 날을 미리 정해 두면, 그 사이에는 연속 연습이 끊기지 않고 계획 지킴률 계산에서도 빠져요. 손목이나 어깨가 아플 땐 쉬는 게 연습이에요.">연습을 못 하는 날을 미리 정해 두면 연속 연습이 지켜져요.</p>
     <div id="awyBody"></div>
+  </div>
+  <div class="card pjar-card" id="pjarCard" style="margin-top:12px"><div class="card-head"><h2>연습 보상 저금통</h2><span class="hint" id="pjarSum"></span></div>
+    <p class="hint" data-help="연습한 날(5분 넘게)마다 정해 둔 금액을 마음속 저금통에 모아요. 10분마다 보너스도 붙일 수 있어요. 다 모이면 새 줄·송진·악보처럼 갖고 싶던 것을 스스로에게 선물하는 약속이에요. 실제 돈은 오가지 않고, 저금을 시작한 날부터 연습 기록으로 자동 계산해요.">연습한 날마다 조금씩 모아 갖고 싶던 것을 선물해요.</p>
+    <div id="pjarBody"></div>
   </div>
   <div class="card cost-card" id="costCard" style="margin-top:12px"><div class="card-head"><h2>취미 지출</h2><span class="hint" id="costSum"></span></div>
     <p class="hint" data-help="레슨비·현·송진·악보·수리처럼 악기에 쓴 돈을 적으면 달마다 합계와 갈래별 비율, 연습 1시간에 든 돈을 보여 줘요. 이 기기에만 저장돼요.">레슨비·현·악보처럼 악기에 쓴 돈을 적어 둬요.</p>
@@ -7276,6 +7286,34 @@ window.__wish={render:renderWish};
 /* ---------- 취미 지출: 악기에 쓴 돈(vp.spend [{id,d,c,a,m}]) 달마다 합계·갈래 비율·6달 막대·연습 1시간당, 최근 내역(두 번 눌러 지우기) ---------- */
 const COST_C={lesson:['레슨비','#007AFF'],parts:['현·소모품','#34C759'],score:['악보·책','#AF52DE'],repair:['수리·관리','#FF9500'],gear:['악기·장비','#FF3B30'],event:['공연·대회','#5AC8FA'],etc:['기타','#8E8E93']};
 let COST_YM=null,COST_DEL=null;
+/* ---------- 연습 보상 저금통: 연습한 날(practiceLog 300초+)마다 정한 금액 + 10분마다 보너스를 가상으로 모아 목표(갖고 싶은 것)를 선물. 실제 돈 없음. vp.pjar {start,amt,bonus,goal{n,price},got[{n,price,d}] 30} ---------- */
+function pjWon(n){return Math.round(n).toLocaleString('ko-KR')+'원'}
+const PJAR_AMT=[500,1000,2000,3000,5000],PJAR_BN=[0,100,300,500];let PJAR_EDIT=false;
+function pjarEarn(J,from,to){let w=0,days=0;for(const [k,sec] of Object.entries(practiceLog)){if(k<from||(to&&k>to)||!(sec>=300))continue;days++;w+=J.amt+Math.floor(sec/600)*J.bonus}return{w,days}}
+function pjarState(J){const E=pjarEarn(J,J.start),spent=(J.got||[]).reduce((a,x)=>a+x.price,0),bal=E.w-spent,t=todayKey(),d0=new Date();d0.setDate(d0.getDate()-27);let from=todayKey(d0);if(from<J.start)from=J.start;
+  const span=Math.max(7,Math.round((new Date(t)-new Date(from))/864e5)+1),r=pjarEarn(J,from,t),perDay=r.w/span,left=J.goal?Math.max(0,J.goal.price-bal):0,eta=J.goal&&left>0&&perDay>0?Math.ceil(left/perDay):null;return{E,spent,bal,perDay,left,eta}}
+function pjarForm(J){const has=!!LS.get('pjar',null);J=J||{amt:1000,bonus:100,goal:{n:'',price:30000}};
+  return `<div class="pjar-f"><label>연습한 날마다<select id="pjarAmt">${PJAR_AMT.map(a=>`<option value="${a}"${a===J.amt?' selected':''}>${pjWon(a)}</option>`).join('')}</select></label>
+    <label>10분마다 보너스<select id="pjarBn">${PJAR_BN.map(a=>`<option value="${a}"${a===J.bonus?' selected':''}>${a?pjWon(a):'없음'}</option>`).join('')}</select></label>
+    <label>갖고 싶은 것<input type="text" id="pjarN" maxlength="20" placeholder="예: 새 바이올린 줄" value="${esc((J.goal&&J.goal.n)||'')}"></label>
+    <label>값(원)<input type="number" id="pjarP" min="1000" step="1000" inputmode="numeric" value="${(J.goal&&J.goal.price)||30000}"></label>
+    <div class="pjar-btns"><button class="primary" id="pjarSave">${has?'바꾸기':'저금 시작'}</button>${has?'<button id="pjarCancel">취소</button>':''}</div></div>`}
+function pjarShow(){const box=$('#pjarBody');if(!box)return;const J=LS.get('pjar',null);
+  if(!J||PJAR_EDIT){$('#pjarSum').textContent='';box.innerHTML=pjarForm(J);return}
+  const st=pjarState(J),g=J.goal,pct=g?Math.min(100,st.bal/g.price*100):0,ok=g&&st.bal>=g.price;$('#pjarSum').textContent=pjWon(st.bal);
+  box.innerHTML=`<div class="pjar-top"><div class="pjar-ic" aria-hidden="true"><i style="height:${Math.max(6,pct).toFixed(0)}%"></i></div><div><b>${pjWon(st.bal)}</b><small>연습한 날 ${st.E.days}일 · 날마다 ${pjWon(J.amt)}${J.bonus?` + 10분마다 ${pjWon(J.bonus)}`:''}</small></div></div>
+    ${g?`<div class="pjar-g"><div class="pjar-gh"><span>🎁 ${esc(g.n||'목표')}</span><span class="hint">${pjWon(g.price)}</span></div><div class="pjar-bar"><i style="width:${pct.toFixed(1)}%"></i></div>
+      <p class="hint" style="margin:6px 0 0">${ok?'다 모았어요! 스스로에게 선물해요.':st.eta?`${pjWon(st.left)} 남았어요. 지금 속도면 약 ${st.eta}일 뒤예요.`:`${pjWon(st.left)} 남았어요. 오늘 5분만 연습해도 쌓여요.`}</p>
+      ${ok?`<button class="primary" data-pjarget="1" style="margin-top:8px">🎉 선물 받았어요</button>`:''}</div>`:''}
+    ${(J.got||[]).length?`<div class="pjar-got">${J.got.slice(-4).reverse().map(x=>`<span>🎁 ${esc(x.n)} <small>${x.d.slice(5).replace('-','/')}</small></span>`).join('')}</div>`:''}
+    <div class="pjar-btns"><button data-pjaredit="1">고치기</button></div>`}
+document.addEventListener('click',ev=>{const t=ev.target;if(!t.closest||!t.closest('#pjarCard'))return;
+  if(t.closest('#pjarSave')){const n=$('#pjarN').value.trim(),price=Math.round(+$('#pjarP').value||0);if(!n)return toast('갖고 싶은 것을 적어 주세요');if(!(price>=1000&&price<=100000000))return toast('값을 1,000원 넘게 적어 주세요');
+    const J=LS.get('pjar',null)||{start:todayKey(),got:[]};J.amt=+$('#pjarAmt').value;J.bonus=+$('#pjarBn').value;J.goal={n,price};LS.set('pjar',J);PJAR_EDIT=false;pjarShow();return toast('저금통을 정했어요')}
+  if(t.closest('#pjarCancel')){PJAR_EDIT=false;return pjarShow()}
+  if(t.closest('[data-pjaredit]')){PJAR_EDIT=true;return pjarShow()}
+  if(t.closest('[data-pjarget]')){const J=LS.get('pjar',null);if(!J||!J.goal)return;(J.got=J.got||[]).push({n:J.goal.n,price:J.goal.price,d:todayKey()});J.got=J.got.slice(-30);J.goal=null;LS.set('pjar',J);PJAR_EDIT=true;pjarShow();toast('축하해요! 다음 목표를 정해 봐요')}});
+window.__pjar={earn:pjarEarn,state:pjarState,show:pjarShow};
 const costWon=n=>Math.round(n).toLocaleString('ko-KR')+'원';const costShort=n=>n>=10000?(Math.round(n/1000)/10).toLocaleString('ko-KR')+'만원':costWon(n);
 function costMonthSec(y,m){let s=0;const nd=new Date(y,m+1,0).getDate();for(let d=1;d<=nd;d++)s+=practiceLog[todayKey(new Date(y,m,d))]||0;return s}
 function renderCost(){const box=$('#costBody');if(!box)return;const L=LS.get('spend',[]),now=new Date();if(!$('#costD').value)$('#costD').value=todayKey(now);$('#costD').max=todayKey(now);
@@ -7408,6 +7446,7 @@ function renderPlan(){try{bkInfo()}catch(e){}
   try{jdShow()}catch(e){console.warn('jd',e)}
   try{hkShow()}catch(e){console.warn('hk',e)}
   try{awyShow()}catch(e){console.warn('awy',e)}
+  try{pjarShow()}catch(e){console.warn('pjar',e)}
   try{plNav()}catch(e){console.warn('plnav',e)}
   // 곡별 진행
   DB.all('scores').then(all=>{const out=[];for(const r of all){const tk=takes.filter(t=>t.pid===r.id&&!t.wait);const ks=Object.entries(secState).filter(([k])=>k.startsWith(r.id+':'));if(!ks.length&&!tk.length)continue;
