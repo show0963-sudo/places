@@ -156,6 +156,7 @@ export const EXCL = {
   sobok: { base: 'w_knife', name: '이팝 꽃가지 단검', fx: 'star', hex: 0xf4f4ec, sk: { petalstab: { pow: 3 }, shakeipae: { cd: 1 } }, t: '꽃잎 찌르기 위력 +3, 이팝나무 흔들기 대기 −1' },
   dorikkae: { base: 'w_axe', name: '보리 타작 도끼', fx: 'sun', hex: 0xc8a04a, sk: { flailswing: { pow: 3 }, setmillstone: { cd: 1 } }, t: '도리깨질 위력 +3, 맷돌 놓기 대기 −1' },
   deulnyeok: { base: 'w_sword', name: '들녘 낫칼', fx: 'sun', hex: 0x6ab84a, sk: { reapslash: { pow: 3 }, plantsheaf: { cd: 1 } }, t: '보리 베기 위력 +3, 낫 꽂은 볏단 세우기 대기 −1' },
+  songi: { base: 'w_knife', name: '포도 덩굴 낫칼', fx: 'earth', hex: 0x7a4a9a, sk: { grapeflick: { pow: 3 }, settrellis: { cd: 1 } }, t: '포도알 튕기기 위력 +3, 포도 시렁 세우기 대기 −1' },
   budeul: { base: 'w_staff', name: '부들 이삭 지팡이', fx: 'moon', hex: 0x8a6a3a, sk: { smokepuff: { pow: 3 }, lightcoil: { cd: 1 } }, t: '향 연기 훅 위력 +3, 모기향 피우기 대기 −1' },
   seondeul: { base: 'w_sword', name: '선들바람 이슬검', fx: 'moon', hex: 0xc8a86a, sk: { dewslash: { pow: 3 }, freecricket: { cd: 1 } }, t: '이슬 베기 위력 +3, 귀뚜라미 풀어 주기 대기 −1' },
   sinae: { base: 'w_axe', name: '계곡 너럭바위 도끼', fx: 'water', hex: 0x4ab8a8, sk: { valleychop: { pow: 3 }, setbench: { cd: 1 } }, t: '계곡물 도끼질 위력 +3, 평상 펴기 대기 −1' },
@@ -325,6 +326,7 @@ export const STARTER = {
   sinae: ['w_axe', null, null, 'c_barb'],
   seondeul: ['w_sword', null, null, 'c_knight'],
   budeul: ['w_staff', null, null, 'c_mage'],
+  songi: ['w_knife', null, null, 'c_rogue'],
 };
 
 /* ---------- 영웅 성장: 레벨 · 등급(★) · 기술 ---------- */
