@@ -805,7 +805,7 @@ const B = {
   // 도롱이: 어깨부터 등을 덮는 볏짚 비옷(층층 원뿔 껍질+늘어진 짚 가닥)
   doreongi: (k) => { const g = new THREE.Group(); const m = M(k.c || 0xb89a58, { roughness: 1, flatShading: true }); m.side = THREE.DoubleSide; const m2 = M(0x8a7040, { roughness: 1 });
     for(let i = 0; i < 3; i++) g.add(mesh(new THREE.ConeGeometry(0.62 + i * 0.12, 0.42, 14, 1, true, Math.PI * 0.15, Math.PI * 1.7), i % 2 ? m2 : m, 0, 0.32 - i * 0.26, -0.06, 0, Math.PI, 0));
-    for(let i = 0; i < 14; i++){ const a = Math.PI * 0.25 + i / 13 * Math.PI * 1.5; g.add(mesh(new THREE.BoxGeometry(0.05, 0.3, 0.02), m, Math.sin(a) * 0.86, -0.5, Math.cos(a) * 0.86 - 0.06, 0, a, 0)); }
+    for(let i = 0; i < 14; i++){ const a = Math.PI * 0.25 + i / 13 * Math.PI * 1.5; g.add(mesh(new THREE.BoxGeometry(0.05, 0.34, 0.02), m, Math.sin(a) * 0.8, -0.48, Math.cos(a) * 0.8 - 0.06, -0.25 * Math.cos(a), a, 0.25 * Math.sin(a))); }
     return { bone: 'chest', obj: g }; },
   // 쥐불 깡통: 옆구리에 철사로 매단 구멍 뚫린 깡통, 안에서 불씨가 빛남
   firecan: (k) => { const g = new THREE.Group(); const tin = M(k.c || 0x9aa0a8, { metalness: 0.6, roughness: 0.35 }); const glow = new THREE.MeshBasicMaterial({ color: 0xffa040, toneMapped: false }); const hole = M(0x1a1a1a);
