@@ -746,6 +746,8 @@ body.inst-drum .kw-card{display:none}
 .gls-list{display:flex;flex-direction:column;gap:5px;margin-top:10px;max-height:420px;overflow:auto}.gls-it{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.2fr) auto;gap:8px;align-items:center;padding:7px 10px;border-radius:12px;background:var(--line)}
 .gls-t{display:flex;flex-direction:column;min-width:0}.gls-t b{font-style:italic;overflow-wrap:anywhere}.gls-t small{font-size:11px;opacity:.65}.gls-m{font-size:14px}.gls-w{display:inline-block;width:7px;height:7px;border-radius:50%;background:#FF9F0A;margin-left:6px;vertical-align:middle}
 .gls-s{border:0!important;background:none!important;box-shadow:none!important;color:inherit;font-size:20px;line-height:1;padding:4px!important;min-width:0!important;cursor:pointer;opacity:.6}.gls-s.on{color:#FFD60A;opacity:1}
+.pct-row{display:grid;grid-template-columns:34px 1fr 52px;gap:8px;align-items:center;font-size:13px;margin-top:6px}.pct-row b{text-align:right;font-variant-numeric:tabular-nums}.pct-bar{display:flex;height:12px;border-radius:6px;overflow:hidden;background:var(--line)}.pct-bar i{display:block;height:100%}
+.pct-lg{display:flex;flex-wrap:wrap;gap:4px 12px;font-size:12px;opacity:.85;margin-top:8px}.pct-lg i{display:inline-block;width:9px;height:9px;border-radius:3px;margin-right:4px;vertical-align:middle}
 .im-bar{display:flex;height:12px;border-radius:6px;overflow:hidden;background:rgba(120,120,128,.15);margin-top:10px}.im-bar i{display:block;height:100%}.im-bar .ct{background:#34C759}.im-bar .sc{background:#0A84FF}.im-bar .out{background:#FF9500}
 .iv-ans button.ok{background:rgba(52,199,89,.22)!important}.iv-ans button.no{background:rgba(255,59,48,.2)!important}
 .rhy-play{margin:4px 0 10px;padding:14px;border:1px solid var(--line);border-radius:16px;background:var(--bg)}
@@ -1837,6 +1839,11 @@ body.inst-drum .kw-card{display:none}
   <div class="card yrr-card" id="yrrCard" style="margin-top:12px" hidden></div>
   <div class="card lf-card" id="lfCard" style="margin-top:12px"></div>
   <div class="card tod-card" id="todCard" style="margin-top:12px" hidden></div>
+  <div class="card pct-card" id="pctCard" style="margin-top:12px"><div class="card-head"><h2>연습 시간 나눠 보기</h2><span class="hint" id="pctSum"></span></div>
+    <p class="hint" data-help="연습 시간이 쌓일 때마다 그때 하던 것을 갈래로 나눠 모아요. 기초 연습 악보를 열었으면 음계·기초, 곡을 열었으면 곡, 조율·메트로놈 탭의 훈련이면 귀·박자·기술로 저절로 나누고, 아래 칩으로 오늘 하는 걸 직접 정할 수도 있어요. 흔히 기초 20~30%, 곡 50~60%가 균형 잡힌 연습이라고 해요.">무엇에 시간을 썼는지 음계·곡·훈련으로 나눠 보여 줘요.</p>
+    <div id="pctBody"></div>
+    <div class="row" style="gap:6px;flex-wrap:wrap;margin-top:8px;align-items:center"><span class="hint" style="font-size:12px">지금 하는 것</span><span id="pctNow" style="display:flex;gap:6px;flex-wrap:wrap"></span></div>
+  </div>
   <div class="card mix-card" id="mixCard" style="margin-top:12px" hidden><div class="card-head"><h2>연습 방식 균형</h2><span class="hint" id="mixSum"></span></div>
     <p class="hint" data-help="최근 14일 채점 판을 '구간 연습'(곡 일부), '통연주'(첫 마디부터 마지막 마디까지), '음 기다리기'로 나눠요. 흔히 구간 연습 60~80%, 통연주 10~30%, 느린 템포(원템포의 90% 미만) 20% 이상이 효율이 좋다고 해요. 곡 길이는 지금까지 친 가장 뒤 마디로 어림해요.">어떤 방식으로 연습했는지 비율을 보고 한 가지씩 바꿔 봐요.</p>
     <div id="mixBody"></div></div>
@@ -2133,8 +2140,30 @@ let secState=LS.get('sections',{});     // 구간별 다음 템포
 let mStats=LS.get('mstats',{});         // 곡별 마디 오류 누적(감쇠)
 let plans=LS.get('plans',[]);           // 주간 계획
 let planDone=LS.get('planDone',{});     // {날짜:{planId:true}}
-function addPractice(sec){if(sec<1)return;try{brkAdd(sec)}catch(e){}const k=todayKey();practiceLog[k]=(practiceLog[k]||0)+sec;LS.set('log',practiceLog);if($('#tab-plan').classList.contains('on'))renderPlan()}
+function addPractice(sec){if(sec<1)return;try{brkAdd(sec)}catch(e){}try{pctAdd(sec)}catch(e){}const k=todayKey();practiceLog[k]=(practiceLog[k]||0)+sec;LS.set('log',practiceLog);if($('#tab-plan').classList.contains('on'))renderPlan()}
 
+/* ---------- 연습 시간 나눠 보기: addPractice 초를 그때 하던 갈래에 더해요. 자동(열린 탭·악보) 또는 오늘만 직접 고른 갈래. vp.pcat {ov:{d,c}, log:{날:{scale,piece,drill,free}}} 120일 ---------- */
+const PCT=[['scale','음계·기초','#0A84FF'],['piece','곡','#30D158'],['drill','귀·박자·기술','#BF5AF2'],['free','자유 연주','#FF9F0A']];
+function pctData(){return LS.get('pcat',{log:{}})}
+function pctGuess(){const tab=(document.querySelector('section.tab.on')||{}).id||'';if(tab==='tab-tuner'||tab==='tab-metro')return'drill';
+  try{if(piece)return piece.exercise?'scale':'piece'}catch(e){}return'free'}
+function pctCur(){const P=pctData();return P.ov&&P.ov.d===todayKey()&&P.ov.c?P.ov.c:pctGuess()}
+function pctAdd(sec){const P=pctData(),k=todayKey(),c=pctCur();P.log=P.log||{};const o=P.log[k]=P.log[k]||{};o[c]=(o[c]||0)+sec;
+  const ks=Object.keys(P.log).sort();if(ks.length>120)ks.slice(0,ks.length-120).forEach(x=>delete P.log[x]);LS.set('pcat',P)}
+function pctSum(days){const P=pctData(),t={};for(let i=0;i<days;i++){const o=(P.log||{})[todayKey(new Date(Date.now()-i*864e5))]||{};PCT.forEach(([k])=>t[k]=(t[k]||0)+(o[k]||0))}return t}
+function pctBar(t){const tot=PCT.reduce((a,[k])=>a+(t[k]||0),0);return tot?`<div class="pct-bar">${PCT.map(([k,n,c])=>t[k]?`<i style="width:${(t[k]/tot*100).toFixed(1)}%;background:${c}" title="${n} ${Math.round(t[k]/60)}분"></i>`:'').join('')}</div>`:'<div class="pct-bar"></div>'}
+function pctRender(){const box=$('#pctBody');if(!box)return;const td=pctSum(1),wk=pctSum(7),mo=pctSum(28),m=x=>Math.round(x/60),tot=x=>PCT.reduce((a,[k])=>a+(x[k]||0),0);
+  const W=tot(wk),cur=pctCur(),P=pctData(),ov=P.ov&&P.ov.d===todayKey()?P.ov.c:'';
+  $('#pctSum').textContent=W?`7일 ${m(W)}분`:'';
+  if(!tot(mo)){box.innerHTML='<p class="hint" style="font-size:12px;margin:6px 0 0">연습 시간이 쌓이면 여기에 갈래별로 나눠 보여 줘요.</p>'}
+  else{const rows=[['오늘',td],['7일',wk],['4주',mo]].filter(([,x])=>tot(x)).map(([n,x])=>`<div class="pct-row"><span>${n}</span>${pctBar(x)}<b>${m(tot(x))}분</b></div>`).join('');
+    const sc=wk.scale||0,pc=wk.piece||0,dr=wk.drill||0;let tip='';
+    if(W>=20*60){const r=k=>(wk[k]||0)/W;if(r('piece')>.85)tip='곡만 치고 있어요. 하루 5~10분이라도 음계·롱톤으로 시작하면 곡 소리가 더 안정돼요.';else if(r('scale')+r('drill')>.8)tip='기초가 탄탄해요. 이제 그 실력을 곡에 써 볼 시간을 늘려 봐요.';else if(r('free')>.6)tip='자유 연주가 많아요. 악보를 열고 하면 곡·음계로 나눠 기록돼요.';else tip='기초와 곡을 고르게 하고 있어요. 👍'}
+    box.innerHTML=rows+`<div class="pct-lg">${PCT.map(([k,n,c])=>`<span><i style="background:${c}"></i>${n} ${m(wk[k]||0)}분</span>`).join('')}</div>`+(tip?`<p class="hint" style="font-size:12px;margin:6px 0 0">${tip}</p>`:'')}
+  $('#pctNow').innerHTML=`<button class="chip${!ov?' on':''}" data-pctc="">자동 (${PCT.find(x=>x[0]===pctGuess())[1]})</button>`+PCT.map(([k,n])=>`<button class="chip${ov===k?' on':''}" data-pctc="${k}">${n}</button>`).join('')}
+(function(){const c=$('#pctCard');if(!c)return;c.addEventListener('click',e=>{const b=e.target.closest('[data-pctc]');if(!b)return;const P=pctData();P.ov=b.dataset.pctc?{d:todayKey(),c:b.dataset.pctc}:null;LS.set('pcat',P);pctRender();
+  toast(b.dataset.pctc?`오늘 연습은 "${PCT.find(x=>x[0]===b.dataset.pctc)[1]}"로 모아요`:'열린 화면을 보고 저절로 나눠요',1600)})})();
+window.__pct={add:pctAdd,cur:pctCur,sum:pctSum,render:pctRender};
 /* ====================== 오디오 ====================== */
 let ac=null,melGain,metGain,droneGain,accGain;
 function ensureAudio(){
@@ -6995,6 +7024,7 @@ function renderPlan(){try{bkInfo()}catch(e){}
   try{renderLife()}catch(e){console.warn('life',e)}
   try{renderTod()}catch(e){console.warn('tod',e)}
   try{renderMix()}catch(e){console.warn('mix',e)}
+  try{pctRender()}catch(e){console.warn('pct',e)}
   try{renderYear()}catch(e){console.warn('year',e)}
   renderRoutine();try{vpBadges()}catch(e){console.warn('badges',e)}try{renderWkr()}catch(e){console.warn('wkr',e)}try{renderMonth()}catch(e){console.warn('month',e)}
   const tk=todayKey(),min=Math.round((practiceLog[tk]||0)/60);$('#todayMin').textContent=min+'분';$('#goalMin').value=settings.goalMin;
