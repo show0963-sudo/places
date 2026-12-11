@@ -1281,6 +1281,7 @@ function damageEnemy(e, amt, o = {}){
     if(bl('jingle') && !o.dot && G.run.time < (p.jingleT || -1)){ dmg *= 1 + JING_K + 0.12 * (bl('jingle') - 1); o.jingHit = true; statAdd('jingleHits'); if((save.stats.jingleHits || 0) >= 200) unlock('jingle200'); }
     if(bl('march') && !o.dot && p.marchN > 0){ dmg *= 1 + p.marchN * (MARCH_K + 0.015 * (bl('march') - 1)); o.marchHit = true; if(p.marchN >= MARCH_MAX) o.marchFull = true; if(p.marchN > 5){ statAdd('marchHits'); if((save.stats.marchHits || 0) >= 200) unlock('march200'); } }
     if(bl('dusk') && !o.dot){ const db = duskBonus(); if(db > 0){ dmg *= 1 + db; o.duskHit = true; if(db >= duskCap() - 1e-9){ o.duskFull = true; if(G.run.duskShown !== G.run.roomT0){ G.run.duskShown = G.run.roomT0; floaters.add(P.x, 3.6, P.z, '🌇 뒷심 가득!', 'crit'); } } if(db >= 0.2){ statAdd('duskHits'); if((save.stats.duskHits || 0) >= 200) unlock('dusk200'); } } }
+    if(bl('stray') && !o.dot && !e.boss && strayUp(e)){ dmg *= 1 + STRAY_K + 0.15 * (bl('stray') - 1); o.strayHit = true; statAdd('strayHits'); if((save.stats.strayHits || 0) >= 200) unlock('stray200'); }
     if(bl('pulse') && !o.dot && G.run.time >= (p.pulseNext || 0)){ dmg *= 1 + PULSE_K + 0.25 * (bl('pulse') - 1); o.pulseHit = true; p.pulseNext = G.run.time + (bl('pulse') >= 2 ? PULSE_T2 : PULSE_T); floaters.add(p.x, 3.6, p.z, '💓 박동!', 'info'); statAdd('pulseHits'); if((save.stats.pulseHits || 0) >= 150) unlock('pulse150'); }
     if(bl('glint') && !o.dot){ if(G.run.time < (p.glintT || -1)){ dmg *= 1 + GLINT_K + 0.1 * (bl('glint') - 1); o.glintHit = true; statAdd('glintHits'); if((save.stats.glintHits || 0) >= 200) unlock('glint200'); } if(crit){ if(!(G.run.time < (p.glintT || -1))) floaters.add(p.x, 3.6, p.z, '✨ 반짝!', 'info'); p.glintT = G.run.time + GLINT_T; } }
     if(bl('harvest') && !o.dot){ const hb = harvestBonus(); if(hb > 0){ dmg *= 1 + hb; if(hb >= harvestCap() - 1e-9) o.harvFull = true; if(hb >= 0.15){ statAdd('harvestHits'); if((save.stats.harvestHits || 0) >= 200) unlock('harvest200'); } } }
@@ -1343,6 +1344,7 @@ function damageEnemy(e, amt, o = {}){
   if(e.hp <= 0 && o.prisHit){ statAdd('pristineKills'); if((save.stats.pristineKills || 0) >= 60) unlock('pristineKill'); }
   if(e.hp <= 0 && !e.boss && bl('domino')){ if(o.domFull){ statAdd('dominoKills'); if((save.stats.dominoKills || 0) >= 60) unlock('dominoKill'); } P.domN = dominoN() > 0 ? Math.min(DOM_MAX, P.domN + 1) : 1; P.domT = G.run.time; if(P.domN >= 2) floaters.add(e.x, 3.6, e.z, '🎳×' + P.domN, P.domN >= DOM_MAX ? 'crit' : 'heal'); }
   if(e.hp <= 0 && o.pulseHit){ statAdd('pulseKills'); if((save.stats.pulseKills || 0) >= 40) unlock('pulseKill'); }
+  if(e.hp <= 0 && o.strayHit){ statAdd('strayKills'); if((save.stats.strayKills || 0) >= 60) unlock('strayKill'); }
   if(e.hp <= 0 && o.glintHit){ statAdd('glintKills'); if((save.stats.glintKills || 0) >= 60) unlock('glintKill'); }
   if(e.hp <= 0 && o.jingHit){ statAdd('jingleKills'); if((save.stats.jingleKills || 0) >= 60) unlock('jingleKill'); }
   if(e.hp <= 0 && bl('march')){ if(o.marchFull){ statAdd('marchKills'); if((save.stats.marchKills || 0) >= 60) unlock('marchKill'); } const was = P.marchN || 0; P.marchN = Math.min(MARCH_MAX, was + 1); if(P.marchN === MARCH_MAX && was < MARCH_MAX) floaters.add(P.x, 3.6, P.z, '🎖️ 무사 행진 10걸음!', 'crit'); }
@@ -1376,6 +1378,8 @@ const PRIS_K = 0.25; // 흠집 없는 몸: 체력이 가득하면 피해 +25%(�
 const DOM_K = 0.05, DOM_T = 3, DOM_MAX = 5; // 도미노 처치: 쓰러뜨린 뒤 3초 안에 또 쓰러뜨릴 때마다 한 칸(최대 5), 칸마다 +5%(겹치면 +8%)
 function dominoN(){ return P && P.domN > 0 && G.run && G.run.time - (P.domT || 0) < DOM_T ? P.domN : 0; }
 const PULSE_T = 3, PULSE_T2 = 2.5, PULSE_K = 0.5; // 별의 박동: 3초(겹치면 2.5초)마다 고동 뒤 첫 공격(도트 빼고) 피해 +50%(겹치면 +75%)
+const STRAY_R = 4, STRAY_K = 0.3; // 무리 잃은 놈: 둘레 4 안에 다른 적이 없는(다른 적은 어딘가 살아 있는) 적에게 피해 +30%(겹치면 +45%)
+function strayUp(e){ let other = false; for(const o of enemies){ if(o === e || o.dead || o.state === 'spawn') continue; other = true; if(Math.hypot(o.x - e.x, o.z - e.z) < STRAY_R + (o.r || 0)) return false; } return other; }
 const GLINT_T = 2.5, GLINT_K = 0.2; // 반짝 여운: 치명타 뒤 2.5초 동안 피해 +20%(겹치면 +30%)
 const JING_T = 3, JING_K = 0.22; // 짤랑 기세: 동전을 주우면 3초 동안 피해 +22%(겹치면 +34%)
 const MARCH_K = 0.03, MARCH_MAX = 10; // 무사 행진: 다치지 않고 쓰러뜨린 적마다 한 걸음(최대 10), 걸음마다 +3%(겹치면 +4.5%), 맞으면 0
