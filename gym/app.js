@@ -4559,7 +4559,7 @@ function renderRecord(){
     ${plateauCardHtml()}
     ${whmCardHtml()}
     ${weekSetsCardHtml()}
-    ${lpCardHtml()}${injCardHtml()}${rcvCardHtml()}
+    ${lpCardHtml()}${mvbCardHtml()}${injCardHtml()}${rcvCardHtml()}
     ${streakCardHtml()}
     ${condCardHtml()}
     ${moodCardHtml()}${gnCardHtml()}
@@ -4585,7 +4585,7 @@ function renderRecord(){
   $$('.gy-card [data-yd]',v).forEach(r => r.addEventListener('click', () => dayDetail(r.dataset.yd)));
   const gw=$('.gy-wrap',v); if(gw) gw.scrollLeft=gw.scrollWidth;
   $$('.gl-card [data-move]',v).forEach(b => b.onclick = () => openMove(b.dataset.move));
-  $$('.rr-card [data-move],.yr-card [data-move]',v).forEach(b => b.onclick = () => openMove(b.dataset.move));
+  $$('.rr-card [data-move],.yr-card [data-move],.mvb-card [data-move]',v).forEach(b => b.onclick = () => openMove(b.dataset.move));
   $$('.ws-card [data-move]',v).forEach(b => b.onclick = () => openMove(b.dataset.move));
   $$('.plat-card [data-move]',v).forEach(b => b.onclick = () => openMove(b.dataset.move));
   bindFlex(v); bindRhr(v); bindFit(v);
@@ -4936,6 +4936,26 @@ document.addEventListener('click', ev => { const b=ev.target.closest('[data-rcvk
   rcvAdd(RCV_K0,m); const k=RCV_K.find(x => x[0]===RCV_K0); toast(`${k[2]} ${Math.round(m)}분 남겼어요`); rcvRedraw(); });
 document.addEventListener('keydown', ev => { if(ev.key==='Enter'&&ev.target&&ev.target.id==='rcvMin'){ const b=document.querySelector('[data-rcvm="in"]'); if(b) b.click(); } });
 window.__rcv={list:rcvL, add:rcvAdd, week:rcvWeek, html:rcvCardHtml};
+/* ---------- 움직임 균형: 최근 28일 끝낸 세트를 움직임 갈래(p)로 — 밀기:당기기(당기기가 같거나 많게), 스쿼트:힌지, 위·아래(상체 밀기+당기기+어깨 vs 하체), 코어. 모자란 쪽 동작 추천(tierOK·!hurts·prefOf≥0) ---------- */
+const MVB_N={push:'밀기',pull:'당기기',squat:'스쿼트',hinge:'힌지(엉덩이 접기)',lunge:'런지',shoulder:'어깨',arm:'팔',core:'코어'};
+function mvbData(){ const t=today(), from=addDays(t,-27), c={}; let n=0;
+  S.logs.forEach(l => { if(l.date<from||l.type==='test'||l.type==='sport') return; (l.items||[]).forEach(it => { const e=EXK[it.k]; if(!e||!MVB_N[e.p]) return; const k=(it.sets||[]).filter(x => x.done!==false&&(+x.reps>0||+x.kg>0)).length; if(k){ c[e.p]=(c[e.p]||0)+k; n+=k; } }); });
+  const g=k => c[k]||0, up=g('push')+g('pull')+g('shoulder'), low=g('squat')+g('hinge')+g('lunge'), tips=[];
+  const pair=(a,b,lab,ideal,why) => { const A=g(a), B=g(b); if(A+B<6) return null; const r=B/Math.max(1,A); return {a,b,lab,A,B,r,ideal,why}; };
+  const P=[pair('push','pull','밀기 : 당기기',[1,1.5],'당기기가 모자라면 어깨가 앞으로 말리기 쉬워요'),pair('squat','hinge','스쿼트 : 힌지',[.7,1.4],'힌지가 모자라면 엉덩이·햄스트링이 약해져요'),
+    up+low>=6?{a:'up',b:'low',lab:'상체 : 하체',A:up,B:low,r:low/Math.max(1,up),ideal:[.6,1.6],why:'하체를 빼먹으면 걷기·계단 힘이 덜 늘어요'}:null].filter(Boolean);
+  P.forEach(x => { x.ok=x.r>=x.ideal[0]&&x.r<=x.ideal[1]; x.need=x.ok?null:(x.r<x.ideal[0]?x.b:x.a); });
+  const coreR=n?g('core')/n:0; return {c,n,P,coreR}; }
+function mvbPick(need){ const ps=need==='up'?['pull','push','shoulder']:need==='low'?['hinge','squat','lunge']:[need];
+  return D.EX.filter(e => ps.includes(e.p)&&tierOK(e)&&!hurts(e.k)&&(typeof prefOf!=='function'||prefOf(e.k)>=0)).sort((a,b) => ps.indexOf(a.p)-ps.indexOf(b.p)).slice(0,3); }
+function mvbCardHtml(){ const M=mvbData(); if(M.n<12) return ''; const mx=Math.max(...Object.values(M.c),1);
+  const bars=Object.keys(MVB_N).map(k => `<div class="mvb-b"><span>${MVB_N[k]}</span><i style="width:${Math.round((M.c[k]||0)/mx*100)}%"></i><b>${M.c[k]||0}</b></div>`).join('');
+  const rows=M.P.map(x => { const L=x.need?mvbPick(x.need):[], nm=k => k==='up'?'상체':k==='low'?'하체':MVB_N[k];
+    return `<div class="mvb-p ${x.ok?'ok':'no'}"><div class="spread"><b>${x.lab}</b><span>${x.A} : ${x.B} ${x.ok?'✓ 좋아요':'⚠️'}</span></div>${x.ok?'':`<p class="small" style="margin:4px 0">${nm(x.need)} 쪽이 모자라요. ${x.why}.</p>${L.length?`<div class="chips">${L.map(e => `<button class="chip" data-move="${e.k}">${esc(e.n)}</button>`).join('')}</div>`:''}`}</div>`; }).join('');
+  const core=M.coreR<.08?`<p class="small" style="margin:8px 0 0">코어 세트가 ${Math.round(M.coreR*100)}%예요. 운동 끝에 플랭크·데드버그를 2세트씩 더해 봐요.</p>`:'';
+  return `<div class="card mvb-card"><h2>움직임 균형 ${tip('최근 4주 동안 끝낸 세트를 움직임 갈래로 나눠 세요. 밀기(벤치·푸시업)보다 당기기(로우·턱걸이)를 같거나 조금 더, 스쿼트와 힌지(데드리프트·브릿지)는 비슷하게 하면 자세와 관절에 좋아요. 종목·측정 기록은 빼요.')}</h2>
+    <div class="mvb-bars">${bars}</div>${rows||'<p class="small muted">비교할 만큼 세트가 쌓이면 균형을 알려 줘요.</p>'}${core}</div>`; }
+window.__mvb={data:mvbData, pick:mvbPick, html:mvbCardHtml};
 function lpCardHtml(){ const L=lpData(); if(!L.some(x => x.last)) return ''; const mx=14, old=L.filter(x => x.ago==null || x.ago>=8).sort((a,b) => (b.ago==null?999:b.ago)-(a.ago==null?999:a.ago));
   return `<div class="card lp-card"><h2>부위별 마지막 운동 ${tip('부위마다 마지막으로 세트를 한 날이 며칠 전인지 보여 줘요. 막대가 길수록 오래 쉰 거예요. 한 부위를 8일 넘게 안 하면 힘이 조금씩 빠지기 시작해요. 줄을 누르면 그 부위 짧은 운동을 바로 시작할 수 있어요. 종목 연습과 측정은 빼요.')}</h2>
     <div class="lp-list">${L.map(x => { const w=x.ago==null?100:Math.min(100, x.ago/mx*100), cls=x.ago==null?'none':x.ago>=8?'old':x.ago<=3?'fresh':'mid';
