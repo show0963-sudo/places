@@ -799,6 +799,14 @@ const B = {
     for(let i = 0; i < 8; i++){ const v = mesh(new THREE.BoxGeometry(0.6, 0.012, 0.02), vein, 0, 1.0, 0); v.rotation.y = i * Math.PI / 8; v.position.y = 1.02; piv.add(v); }
     const bud = mesh(new THREE.SphereGeometry(0.08, 8, 6), M(k.c2 || 0xffb0d0, { roughness: 0.5 }), 0.05, 1.17, 0.05, 0, 0, 0, [1, 1.4, 1]); piv.add(bud);
     if(k.big) g.scale.setScalar(1.3); return { bone: 'chest', obj: g }; },
+  // 비눗방울 막대: 어깨 위 고리 막대+둥실 떠오르는 무지갯빛 방울들
+  bubblewand: (k) => { const g = new THREE.Group(); const piv = new THREE.Group(); piv.position.set(-0.45, 0.35, 0.05); piv.rotation.z = 0.5; g.add(piv);
+    piv.add(mesh(new THREE.CylinderGeometry(0.025, 0.025, 0.7, 6), M(0xf4f0e8), 0, 0.35, 0)); piv.add(mesh(new THREE.TorusGeometry(0.14, 0.025, 6, 16), M(k.c || 0xffa8d8, { roughness: 0.3 }), 0, 0.82, 0));
+    const bm = new THREE.MeshStandardMaterial({ color: 0xe8f8ff, transparent: true, opacity: 0.45, roughness: 0.05, metalness: 0.3, emissive: 0x6a9ac8, emissiveIntensity: 0.25 }); const bubs = [];
+    for(let i = 0; i < 4; i++){ const b = new THREE.Mesh(new THREE.SphereGeometry(0.07 + i * 0.025, 12, 8), bm); b.userData.ph = i / 4; g.add(b); bubs.push(b); }
+    if(k.big) g.scale.setScalar(1.4);
+    g.userData.efx = t => { for(const b of bubs){ const k2 = (t * 0.3 + b.userData.ph) % 1; b.position.set(-0.6 + Math.sin(t + b.userData.ph * 9) * 0.15 - k2 * 0.3, 1.0 + k2 * 1.2, Math.cos(t * 1.3 + b.userData.ph * 7) * 0.2); b.scale.setScalar(k2 < 0.9 ? 1 : (1 - k2) * 10); } };
+    return { bone: 'chest', obj: g, glint: true }; },
   // 벌 날개: 등에 반투명 타원 날개 두 쌍(진한 테두리), 빠르게 파닥임
   beewings: (k) => { const g = new THREE.Group(); const m = new THREE.MeshStandardMaterial({ color: k.c || 0xeaf6ff, transparent: true, opacity: 0.55, side: THREE.DoubleSide, depthWrite: false, roughness: 0.1, metalness: 0.2 }); const ed = M(k.c2 || 0x3a2a14);
     const ws = []; for(const sd of [-1, 1]) for(const [len, y, tilt] of [[0.85, 0.35, 0.35], [0.6, 0.05, -0.25]]){ const piv = new THREE.Group(); piv.position.set(sd * 0.12, y, -0.45); g.add(piv);

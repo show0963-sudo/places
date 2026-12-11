@@ -51,6 +51,7 @@ export const sfx = {
   coin(){ [1568, 2093, 2637].forEach((f, i) => tone(f, 0.12, { type: 'triangle', vol: 0.02, at: i * 0.05 })); },
   buzz(){ tone(220, 0.5, { type: 'sawtooth', vol: 0.025, slide: 1.05 }); tone(233, 0.5, { type: 'sawtooth', vol: 0.02, slide: 0.97 }); },
   pound(){ if(gate('pd', 90)) noise(0.18, { vol: 0.22, freq: 180, type: 'lowpass' }); },
+  bubble(){ if(gate('bubble', 150)){ tone(700, 0.08, { type: 'sine', vol: 0.05, slide: 0.6 }); tone(980, 0.08, { type: 'sine', vol: 0.04, at: 0.07, slide: 0.5 }); } },
   baa(){ if(gate('baa', 300)){ tone(520, 0.35, { type: 'sawtooth', vol: 0.03, slide: -0.15 }); tone(530, 0.35, { type: 'triangle', vol: 0.04, slide: -0.15, at: 0.02 }); } },
   clack(){ noise(0.05, { vol: 0.06, freq: 2400, type: 'bandpass' }); tone(900, 0.04, { type: 'triangle', vol: 0.03 }); },
   heavy(){ if(gate('hv', 60)) { noise(0.28, { vol: 0.34, freq: 420, slide: 3, q: 0.9 }); thump(110, 0.2, 0.2, 0.08); } },
