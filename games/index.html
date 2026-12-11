@@ -996,6 +996,8 @@ h3{font-size:17px;margin:30px 4px 12px}
       {g:'metronome', t:'까다로운 상자 켜고 1곡 완주하기', m:st('metrorun.v1', 'pickyPasses'), n:1},
       {g:'one-stroke', t:'모서리에서 모서리로 방 1곳 정리하기', m:st('onestroke.v1', 'cornerRooms'), n:1},
       {g:'workshop', t:'혼자 선 비계 로봇 1번 때리기', m:st('workshop.v1', 'scaffoldHit'), n:1},
+      {g:'starshard', t:'맞불 해골에게 달려들어 1번 버티기', m:st('starshard.save.v1', 'braveDare'), n:1},
+      {g:'string-echo', t:'트레몰로 비버를 떨림으로 1번 맞받기', m:st('stringecho.v1', 'beaverTrem'), n:1},
       {g:'metronome', t:'안대 무대 켜고 곡 1번 완주하기', m:st('metrorun.v1', 'patchPasses'), n:1},
       {g:'metronome', t:'흉터 무대 켜고 곡 1번 완주하기', m:st('metrorun.v1', 'scarPasses'), n:1},
       {g:'string-echo', t:'오스티나토 딱정벌레의 음표 셋 다 넘기 1번', m:st('stringecho.v1', 'ostDodge'), n:1},
@@ -1576,6 +1578,8 @@ h3{font-size:17px;margin:30px 4px 12px}
       {g:'ink-garden', t:'마지막 장이 펼쳐진 채 얼룩 30마리 지우기', m:st('inkgarden.v2', 'pageKills'), n:30},
       {g:'one-stroke', t:'모서리에서 모서리로 방 3곳 정리하기', m:st('onestroke.v1', 'cornerRooms'), n:3},
       {g:'workshop', t:'비계 로봇 3대 부수기', m:st('workshop.v1', 'scaffolds'), n:3},
+      {g:'starshard', t:'맞불 해골 8마리 쓰러뜨리기', m:st('starshard.save.v1', 'braves'), n:8},
+      {g:'string-echo', t:'트레몰로 비버 6마리 쓰러뜨리기', m:st('stringecho.v1', 'beavers'), n:6},
       {g:'string-echo', t:'오스티나토 딱정벌레 5마리 쓰러뜨리기', m:st('stringecho.v1', 'osts'), n:5},
       {g:'one-stroke', t:'끈기로 방 3개 끝내기', m:st('onestroke.v1', 'grits'), n:3},
       {g:'one-stroke', t:'먼지 다시 쌓인 방 6개 털기', m:st('onestroke.v1', 'dustRooms'), n:6},
@@ -1903,6 +1907,8 @@ h3{font-size:17px;margin:30px 4px 12px}
   (function(){
     const box = document.getElementById('news'); if(!box) return;
     const NEWS = [
+      {id:837, g:'string-echo', ic:'🦫', t:'새 땅 적: 트레몰로 비버', d:'1·2번 스테이지에 나와요. tremolo 하고 이를 가는 1.8초 동안 곁에서 G·A·E현을 3번 넘게 켜 떨림으로 맞받으면 버텨요. 모자라면 꼬리에 맞아요. 업적 2개.'},
+      {id:836, g:'starshard', ic:'🔥', t:'새 적: 맞불 해골', d:'섬 3·4·5에 나와요. 내 발밑에 빨간 고리를 걸고 "덤벼!" 외친 뒤 1.8초가 지날 때, 그 해골 쪽으로 달려들고 있으면 버텨요. 서 있거나 물러나면 맞아요. 업적 2개.'},
       {id:835, g:'workshop', ic:'🏗️', t:'새 적: 비계 로봇', d:'목공방과 페인트실에 나와요. 곁에 다른 적이 붙어 있으면 서로 받쳐 피해가 0.4배로 줄지만, 혼자 떨어지면 흔들려 1.35배로 다쳐요. 무리에서 떼어 내 때려 보세요. 업적 2개.'},
       {id:834, g:'one-stroke', ic:'🔳', t:'새 기록: 모서리에서 모서리로', d:'12칸 넘는 방을, 지나간 칸들을 감싼 상자의 한 귀퉁이에서 시작해 다른 귀퉁이에서 끝내면 기록돼요. 3방마다 힌트 +1, 업적 2개.'},
       {id:833, g:'metronome', ic:'📦', t:'새 도전 옵션: 까다로운 상자', d:'파란 상자(뛰기) 음표만 완벽 판정 폭이 0.6배로 좁아져요. 주황 풍선은 그대로라, 줄마다 다른 손끝이 필요해요. 동전 +15%, 업적 2개.'},
