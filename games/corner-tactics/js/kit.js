@@ -802,6 +802,14 @@ const B = {
     g.add(mesh(new THREE.TorusGeometry(0.6, 0.09, 6, 22), b, 0, 0.62, -0.01, Math.PI / 2 - 0.1, 0, 0));
     g.add(mesh(new THREE.IcosahedronGeometry(0.16, 1), b, 0, 1.22, -0.06));
     if(k.big) g.scale.setScalar(1.15); return { bone: 'head', obj: g }; },
+  // 운동회 머리띠: 이마에 질끈 묶은 청색 띠+앞 흰 동그라미+뒤로 휘날리는 매듭 끈 두 가닥(efx 펄럭)
+  sportband: (k) => { const g = new THREE.Group(); const b = M(k.c || 0x2a6ae8, { roughness: 0.8 }); const w = M(k.c2 || 0xffffff); b.side = THREE.DoubleSide;
+    g.add(mesh(new THREE.CylinderGeometry(0.575, 0.575, 0.15, 22, 1, true), b, 0, 0.55, -0.02, -0.1, 0, 0));
+    g.add(mesh(new THREE.CircleGeometry(0.085, 12), w, 0, 0.57, 0.58, -0.1, 0, 0));
+    g.add(mesh(new THREE.SphereGeometry(0.08, 6, 5), b, 0, 0.5, -0.62));
+    const tails = []; for(const sx of [-1, 1]){ const t = new THREE.Group(); t.position.set(sx * 0.05, 0.5, -0.64); g.add(t); t.add(mesh(new THREE.BoxGeometry(0.1, 0.42, 0.02), b, 0, -0.2, 0)); t.rotation.set(-0.5, 0, sx * 0.3); tails.push(t); }
+    g.userData.efx = tt => { tails.forEach((t, i) => { t.rotation.x = -0.6 + Math.sin(tt * 7 + i) * 0.2; }); };
+    if(k.big) g.scale.setScalar(1.15); return { bone: 'head', obj: g, glint: true }; },
   // 수박 모자: 반 쪼갠 수박 껍질(초록 바탕+진초록 줄무늬)을 투구처럼 쓰고, 테두리는 흰 속껍질+빨간 과육, 꼭지에 덩굴
   melonhat: (k) => { const g = new THREE.Group(); const m = M(k.c || 0x2a8a3a, { roughness: 0.6 }); const st = M(0x14501e, { roughness: 0.7 }); const w = M(0xf4f0d8); const red = M(k.c2 || 0xe83a4a, { roughness: 0.5 }); m.side = THREE.DoubleSide;
     g.add(mesh(new THREE.SphereGeometry(0.68, 16, 8, 0, Math.PI * 2, 0, Math.PI / 2.2), m, 0, 0.5, -0.02, -0.08, 0, 0, [1, 1.02, 1.04]));
