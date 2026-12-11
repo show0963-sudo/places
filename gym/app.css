@@ -1830,3 +1830,15 @@ button.pg-tag.due{display:block;margin-top:4px;border:0;cursor:pointer;backgroun
 .lmv-sec{font-size:28px;font-weight:800;font-variant-numeric:tabular-nums;min-width:44px;text-align:right}
 .lmv-bar{height:6px;border-radius:3px;background:rgba(127,127,127,.2);margin:8px 0;overflow:hidden}
 .lmv-bar i{display:block;height:100%;background:var(--accent,#007AFF);transition:width .9s linear}
+
+.rco-list{display:flex;flex-direction:column;gap:6px;margin-top:8px}
+.rco-it{padding:10px 12px;border-radius:14px;background:rgba(127,127,127,.08)}
+.rco-h{display:flex;gap:10px;align-items:center}
+.rco-h .grow{flex:1;min-width:0}.rco-h b{display:block;font-size:14px}.rco-h small{color:var(--txt-3);font-size:12px}
+.rco-ic{font-size:24px}
+.rco-bars{display:flex;gap:3px;align-items:flex-end;height:34px;width:82px}
+.rco-bars i{flex:1;border-radius:3px 3px 1px 1px;background:rgba(0,122,255,.45)}
+.rco-bars i.pb{background:var(--ok,#34C759)}
+.rco-f{display:flex;gap:6px;flex-wrap:wrap;align-items:center;margin-top:8px}
+.rco-f input{flex:1;min-width:110px}
+.rco-a{margin-top:6px}

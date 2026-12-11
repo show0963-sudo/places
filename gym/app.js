@@ -2598,7 +2598,7 @@ function renderSport(){
       <button class="btn primary sm" id="spRec">${ico('plus')}기록하기</button></div>
       <div class="row sp-days" style="margin-top:12px"><span class="small muted">연습 요일 ${tip('고른 요일에는 "오늘 운동하기"에 이 종목 카메라 연습이 함께 들어가고, 누크 OS 일정에도 보여요.')}</span><div class="chips">${[1,2,3,4,5,6,0].map(d => `<button class="chip sm ${((settings.sportPlan||{})[sp.k]||[]).includes(d)?'on':''}" data-spday="${d}">${WD[d]}</button>`).join('')}</div></div>
       <div class="stats" style="margin-top:14px">${stats.map(([n,val]) => `<div class="stat"><small>${esc(n)}</small><b>${esc(val)}</b></div>`).join('')}</div></div>
-    ${sp.k==='run'?r5CardHtml()+runCardHtml()+shoeCardHtml():''}
+    ${sp.k==='run'?r5CardHtml()+runCardHtml()+rcoCardHtml()+shoeCardHtml():''}
     <div class="card"><h2>카메라 자세 분석 ${tip('폰을 세워 두고 평소처럼 하면 관절을 찾아 한 번 한 번을 자동으로 잡아요. 슬로모션으로 다시 보고, 기준으로 정한 클립과 나란히 전후를 비교해요. 영상은 이 기기 밖으로 나가지 않아요.')}</h2>
       ${sp.hand?`<div class="row" style="margin:0 0 10px"><span class="small muted">주로 쓰는 손</span><div class="seg" id="spHand">${[['R','오른손'],['L','왼손']].map(([k,n]) => `<button data-h="${k}" class="${settings.hand===k?'on':''}">${n}</button>`).join('')}</div></div>`:''}
       <div class="drills">${sp.drills.map(d => { const b=getBase(d.k), cs=camOf(sp.k, d.k), last=cs[cs.length-1], bestM=cs.filter(c => c.date.slice(0,7)===spMonth()).reduce((m,c) => Math.max(m, c.best||c.score), 0);
@@ -4183,6 +4183,36 @@ let SHOE_ADD=false,SHOE_DEL=null;
 function shoeKm(){ const L=LS.get('shoes',[]), km={}; L.forEach(x => km[x.id]=+x.base||0);
   spLogs('run').forEach(l => { const d=+(l.sp||{}).dist||0; if(!d) return; const c=L.filter(x => x.start<=l.date && (!x.end || l.date<=x.end)).sort((a,b) => a.start<b.start?1:-1)[0]; if(c) km[c.id]+=d; });
   return km; }
+/* ---------- 내 달리기 코스: gym.rco [{id,n,km,ic}] 12개, 러닝 기록(spLogs('run'), 걷기 빼고) 중 sp.course가 그 코스이거나 거리가 ±3% 안이면 그 코스 기록으로 봄, 코스마다 횟수·최고·최근·평균 페이스·최근 8번 막대(짧을수록 높게), [data-rco] new/save/cancel/del(두 번)/run, 직접 적기 #rcoT 'm:ss' → type sport run 기록(sp {kind:'야외',dist,course,sec}), 최고면 toast ---------- */
+const RCO_IC=['🌳','🏞️','🌉','🏙️','⛰️','🏟️'];
+let RCO_OPEN=null, RCO_NEW=false;
+function rcoList(){ const v=LS.get('rco',[]); return Array.isArray(v)?v:[]; }
+function rcoSec(l){ const p=l.sp||{}; return +p.sec || (p.gps&&l.end&&l.start ? (l.end-l.start)/1000 : (+l.dur||0)*60); }
+function rcoRuns(c, all){ const L=all||rcoList(); return spLogs('run').filter(l => { const p=l.sp||{}; if(p.walk) return false; if(p.course) return p.course===c.id; const d=+p.dist||0; if(!d||Math.abs(d-c.km)/c.km>.03) return false; const f=L.find(x => Math.abs(d-x.km)/x.km<=.03); return !!f&&f.id===c.id; }).map(l => ({d:l.date, sec:rcoSec(l), id:l.id})).filter(x => x.sec>30).sort((a,b) => a.d<b.d?-1:a.d>b.d?1:0); }
+function rcoPace(sec, km){ return km ? hms(sec/km) : '—'; }
+function rcoParse(t){ const m=String(t||'').trim().split(':').map(Number); if(m.some(isNaN)) return 0; return m.length===3 ? m[0]*3600+m[1]*60+m[2] : m.length===2 ? m[0]*60+m[1] : 0; }
+function rcoCardHtml(){ const L=rcoList();
+  const rows=L.map(c => { const R=rcoRuns(c, L), best=R.length?R.reduce((a,x) => x.sec<a.sec?x:a):null, last=R[R.length-1], avg=R.length?R.reduce((a,x) => a+x.sec,0)/R.length:0, R8=R.slice(-8), mx=Math.max(...R8.map(x => x.sec),1), mn=Math.min(...R8.map(x => x.sec),mx);
+    const bars=R8.map(x => `<i class="${best&&x.id===best.id?'pb':''}" style="height:${Math.round(30+70*((mx-x.sec)/Math.max(1,mx-mn)))}%" title="${x.d} ${hms(x.sec)}"></i>`).join('');
+    const open=RCO_OPEN===c.id;
+    return `<div class="rco-it"><div class="rco-h"><span class="rco-ic">${c.ic||'🛣️'}</span><div class="grow"><b>${esc(c.n)}</b><small>${c.km}km · ${R.length}번${best?` · 최고 ${hms(best.sec)} (${rcoPace(best.sec,c.km)}/km)`:''}</small></div>${R8.length>1?`<div class="rco-bars">${bars}</div>`:''}</div>
+      ${last?`<p class="small muted" style="margin:6px 0 0">최근 ${last.d.slice(5).replace('-','/')} ${hms(last.sec)}${R.length>1?` · 평균 ${hms(avg)} ${last.sec-best.sec>0?` · 최고보다 +${hms(last.sec-best.sec)}`:' · 최고 기록 🏆'}`:''}</p>`:''}
+      ${open?`<div class="rco-f"><input id="rcoT" placeholder="걸린 시간 예: 25:30" inputmode="numeric"><button class="btn sm primary" data-rco="run" data-id="${c.id}">기록</button><button class="btn sm ghost" data-rco="del" data-id="${c.id}">코스 지우기</button></div>`:`<div class="rco-a"><button class="btn sm ghost" data-rco="open" data-id="${c.id}">⏱ 오늘 이 코스 달렸어요</button></div>`}</div>`; }).join('');
+  return `<div class="card rco-card"><div class="spread"><h2>🛣️ 내 달리기 코스 ${tip('자주 달리는 길을 이름과 거리로 적어 두면, 러닝 기록 가운데 거리가 3% 안으로 같은 기록을 그 코스 기록으로 모아 최고 기록·평균·흐름을 보여 줘요(걷기 기록은 빼요). 직접 시간을 적으면 러닝 기록으로도 남아 러닝화 거리·주간 기록에 들어가요. 막대는 높을수록 빨랐던 날이고, 초록이 최고 기록이에요.')}</h2>${RCO_NEW||L.length>=12?'':'<button class="btn sm ghost" data-rco="new">＋ 코스</button>'}</div>
+    ${RCO_NEW?`<div class="rco-f"><select id="rcoIc" data-native style="width:auto">${RCO_IC.map(x => `<option>${x}</option>`).join('')}</select><input id="rcoN" placeholder="코스 이름 (예: 한강 반환)" maxlength="20"><input id="rcoKm" type="number" step="0.01" min="0.2" max="100" placeholder="km" style="width:76px"><button class="btn sm primary" data-rco="save">저장</button><button class="btn sm ghost" data-rco="cancel">취소</button></div>`:''}
+    ${L.length?`<div class="rco-list">${rows}</div>`:RCO_NEW?'':'<p class="small muted" style="margin:6px 0 0">자주 달리는 길을 하나 적어 두면 그 길에서 얼마나 빨라졌는지 모아 봐요.</p>'}</div>`; }
+function rcoRedraw(){ const el=document.querySelector('.rco-card'); if(!el) return; const w=document.createElement('div'); w.innerHTML=rcoCardHtml(); el.replaceWith(w.firstElementChild); }
+document.addEventListener('click', ev => { const b=ev.target.closest('[data-rco]'); if(!b) return; const k=b.dataset.rco, id=b.dataset.id; let L=rcoList();
+  if(k==='new'){ RCO_NEW=true; return rcoRedraw(); } if(k==='cancel'){ RCO_NEW=false; return rcoRedraw(); }
+  if(k==='open'){ RCO_OPEN=RCO_OPEN===id?null:id; return rcoRedraw(); }
+  if(k==='save'){ const n=($('#rcoN')||{}).value||'', km=Math.round((+($('#rcoKm')||{}).value||0)*100)/100; if(!n.trim()||!(km>=.2&&km<=100)) return toast('이름과 거리(0.2~100km)를 적어 주세요');
+    L.push({id:uid(), n:n.trim().slice(0,20), km, ic:($('#rcoIc')||{}).value||'🛣️'}); LS.set('rco', L.slice(0,12)); RCO_NEW=false; return rcoRedraw(); }
+  if(k==='del'){ if(b.dataset.sure!=='1'){ b.dataset.sure='1'; b.textContent='정말 지울까요?'; return; } LS.set('rco', L.filter(c => c.id!==id)); RCO_OPEN=null; toast('코스를 지웠어요. 러닝 기록은 그대로예요'); return rcoRedraw(); }
+  if(k==='run'){ const c=L.find(x => x.id===id); if(!c) return; const sec=rcoParse(($('#rcoT')||{}).value); if(!(sec>=60&&sec<=6*3600)) return toast('시간을 25:30처럼 적어 주세요');
+    const R=rcoRuns(c, L), prev=R.length?Math.min(...R.map(x => x.sec)):0, dur=Math.max(1,Math.round(sec/60)), now=Date.now(), met=Math.max(6, c.km/(sec/3600));
+    S.logs.push({id:uid(), date:today(), type:'sport', sport:'run', name:'러닝', sub:`${c.n} · ${c.km}km · ${hms(sec)}`, start:now-sec*1000, end:now, dur, vol:0, kcal:Math.round(met*bw()*sec/3600), items:[], sp:{kind:'야외', dist:c.km, course:c.id, sec}}); saveLogs(); try{ syncLink(); }catch(e){}
+    RCO_OPEN=null; toast(prev&&sec<prev?`🏆 ${c.n} 최고 기록! ${hms(prev-sec)} 줄였어요`:`${c.n} ${hms(sec)} 기록했어요`); try{ renderSport(); }catch(e){ rcoRedraw(); } } });
+window.__rco={list:rcoList, runs:rcoRuns, parse:rcoParse, html:rcoCardHtml};
 function shoeCardHtml(){ const L=LS.get('shoes',[]), km=shoeKm(), act=L.filter(x => !x.end), old=L.filter(x => x.end).slice(-3);
   const row=x => { const k=Math.round(km[x.id]*10)/10, life=+x.life||600, p=k/life, cls=p>=1?'bad':p>=.8?'warn':'ok';
     return `<div class="shoe-r ${x.end?'old':''}"><div class="grow"><b>👟 ${esc(x.n)}</b><small>${fmtDay(x.start)}부터${x.end?` ~ ${fmtDay(x.end)}`:''} · ${k}km / ${life}km</small><div class="progress shoe-p ${cls}"><i style="width:${Math.min(100,Math.round(p*100))}%"></i></div>
