@@ -664,6 +664,7 @@ function win(){
     addMow(id);
     addDirs();
     addRim(id);
+    addSprint();
     if(save.fav && save.fav[id]){ save.stats.favReplays = (save.stats.favReplays || 0) + 1; if(save.stats.favReplays >= 10) grant('favReplay10'); unlockedNow.push(`♥ 즐겨찾는 방을 또 정리했어요 (${save.stats.favReplays}번째)`); }
     if(!(cur.wi === 0 && cur.li < 3)){ const tg = targetT(L); save.fast = save.fast || {};
       if(secs <= tg){ if(!save.fast[id]){ save.fast[id] = 1; const n = Object.keys(save.fast).length; save.stats.fastRooms = n; unlockedNow.push(`⚡ 번개 목표 ${tg}초 안에 정리! (${n}번째 배지)`); if(n % 6 === 0){ save.hints++; unlockedNow.push('번개 배지 6개마다 힌트 +1'); } if(n >= 20) grant('bolt20'); } }
@@ -881,6 +882,8 @@ const ACH = [
   {id:'mow6', name:'정원사의 줄무늬', desc:'잔디 깎기 길로 서로 다른 방 6곳을 정리해요'},
   {id:'dir1', name:'사방 첫걸음', desc:'첫걸음을 위·아래·왼쪽·오른쪽으로 한 번씩 내디뎌 방 넷을 정리해요'},
   {id:'rim1', name:'액자 닦기', desc:'방 가장자리 칸만 12칸 넘게 이어 밟으며 정리해요'},
+  {id:'fin1', name:'결승선 질주', desc:'천천히 정리하다 마지막 5걸음을 0.3초 안 간격으로 몰아쳐 끝내요'},
+  {id:'fin15', name:'뒷심 좋은 청소부', desc:'막판 스퍼트를 15번 해요'},
   {id:'rim10', name:'테두리 장인', desc:'테두리 따라 정리로 서로 다른 방 10곳을 정리해요'},
   {id:'dir10', name:'바람개비 청소부', desc:'사방 첫걸음을 10번 채워요'},
   {id:'bal8', name:'저울처럼', desc:'균형 잡힌 길로 서로 다른 방 8곳을 정리해요'},
@@ -1699,6 +1702,10 @@ function mowRows(){ const seg = []; for(let i = 1; i < path.length; i++){ const 
   let best = 0; for(let i = 0; i < seg.length; i++){ const a = seg[i]; if(!a || a.n < 2) continue; let rows = 1, j = i, dir = a; while(j + 2 < seg.length){ const s1 = seg[j + 1], s2 = seg[j + 2]; if(!s1 || !s2 || s1.n !== 1 || s1.dx * dir.dx + s1.dy * dir.dy !== 0 || s2.n < 2 || s2.dx !== -dir.dx || s2.dy !== -dir.dy) break; if(rows > 1 && (s1.dx !== seg[i + 1].dx || s1.dy !== seg[i + 1].dy)) break; rows++; dir = s2; j += 2; } if(rows > best) best = rows; } return best; }
 function addMow(id){ const r = mowRows(); if(r < MOW_ROWS) return; save.stats.mowBest = Math.max(save.stats.mowBest || 0, r); save.mowRooms = save.mowRooms || {}; if(save.mowRooms[id]) return; save.mowRooms[id] = 1; const n = save.stats.mowRooms = Object.keys(save.mowRooms).length; grant('mow1'); if(n >= 6) grant('mow6');
   if(n % MOW_N === 0){ save.hints++; unlockedNow.push(`🚜 잔디 깎기 길! ${r}줄을 나란히 오갔어요 · 힌트 +1 (${n}번째 방)`); } else unlockedNow.push(`🚜 잔디 깎기 길! ${r}줄을 나란히 오갔어요 (${n}번째 방 · 힌트까지 ${MOW_N - n % MOW_N}방)`); }
+const FIN_N = 5, FIN_GAP = 3, FIN_MIN = 12, FIN_HINT = 3; // 막판 스퍼트: 12칸 넘는 방에서 마지막 5걸음을 모두 0.1~0.3초 간격으로 몰아치고, 그 앞 걸음 평균은 0.3초보다 느렸던 판. 3판마다 힌트 +1
+function sprintGaps(){ const n = path.length; if(n < FIN_MIN) return null; const ts = pathT.slice(0, n); const g = []; for(let i = 1; i < n; i++) g.push((ts[i] || 0) - (ts[i - 1] || 0)); const last = g.slice(-FIN_N), early = g.slice(1, -FIN_N); if(last.length < FIN_N || early.length < 3) return null; const avg = early.reduce((a, b) => a + b, 0) / early.length; return {last, avg}; }
+function addSprint(){ const r = sprintGaps(); if(!r) return; if(!(r.avg >= FIN_GAP) || !r.last.every(x => x >= 1 && x <= FIN_GAP)) return; const n = save.stats.sprints = (save.stats.sprints || 0) + 1; grant('fin1'); if(n >= 15) grant('fin15'); const sec = (r.last.reduce((a, b) => a + b, 0) / 10).toFixed(1);
+  if(n % FIN_HINT === 0){ save.hints++; unlockedNow.push(`🏁 막판 스퍼트! 마지막 ${FIN_N}걸음을 ${sec}초 만에 몰아쳤어요 · 힌트 +1 (${n}판째)`); } else unlockedNow.push(`🏁 막판 스퍼트! 마지막 ${FIN_N}걸음을 ${sec}초 만에 몰아쳤어요 (${n}판째 · 힌트까지 ${FIN_HINT - n % FIN_HINT}판)`); }
 const RIM_RUN = 12, RIM_MIN = 16, RIM_N = 3; // 테두리 따라 정리: 방 가장자리(옆 칸이 하나라도 비어 있는) 칸만 12칸 넘게 이어 밟으면 그 방 처음 한 번 기록, 3방마다 힌트 +1
 function rimRun(){ if(path.length < RIM_MIN) return 0; const edge = k => { const [x, y] = parse(k); return [[1, 0], [-1, 0], [0, 1], [0, -1]].some(([dx, dy]) => !L.cells.has((x + dx) + ',' + (y + dy))); }; let n = 0, best = 0; for(const k of path){ if(edge(k)){ n++; if(n > best) best = n; } else n = 0; } return best; }
 function addRim(id){ const r = rimRun(); if(r < RIM_RUN) return; save.stats.rimBest = Math.max(save.stats.rimBest || 0, r); save.rimRooms = save.rimRooms || {}; if(save.rimRooms[id]) return; save.rimRooms[id] = 1; const n = save.stats.rimRooms = Object.keys(save.rimRooms).length; grant('rim1'); if(n >= 10) grant('rim10');
