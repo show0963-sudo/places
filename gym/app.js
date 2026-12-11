@@ -321,6 +321,7 @@ function renderToday(){
     <div class="card"><div class="spread"><h2>오늘 먹은 것</h2><button class="btn sm" data-go="food">${ico('plus')}적기</button></div>
       ${macroBars(food, tg, true)}</div>
     ${routinesCardHtml()}
+    ${rlbCardHtml()}
     ${chalCardHtml()}
     ${mobCardHtml()}
     ${snkCardHtml()}
@@ -392,6 +393,44 @@ function rtImport(){
     setTimeout(() => ta.focus(), 50);
   }); }
 function rtFrom(items, name){ rtEdit(null, {id:uid(), name, items:[...new Set(items.filter(k => EXK[k]))], used:0, last:null}); }
+/* ---------- 루틴 모음: 검증된 기본 묶음 12가지(RLB [id,아이콘,이름,갈래 body/db/bar,설명,주 n회,[동작 'a|b' 대체]]) → 내 기구로 되는 동작으로 바꿔(rlbItems: tierOK 첫 키) 바로 시작 또는 내 루틴에 담기. gym.rlb {cat,n,add} ---------- */
+const RLB=[
+ ['bw','🧍','맨몸 기초 전신','body','처음 시작할 때. 큰 근육부터 고르게',3,['squat','pushup|kneepush','bridge','superman','plank','climber']],
+ ['c7','⏱️','7분 서킷','body','시간 없을 때 쉬지 않고 한 바퀴',4,['jack','squat','pushup|kneepush','crunch','lunge','plank','sideplank','climber']],
+ ['core','🎯','코어 집중','body','허리 덜 아프게, 몸통 버티는 힘',3,['deadbug','plank','sideplank','legraise','superman']],
+ ['leg','🍑','하체·엉덩이','body','다리와 엉덩이를 한 번에',2,['goblet|squat','bulgarian|lunge','bridge','rdl|kbswing','hipkick|bridge']],
+ ['dba','🏋️','덤벨 전신','db','덤벨 한 쌍으로 온몸',3,['goblet','dbbench','dbrow','dbpress','rdl','plank']],
+ ['dbu','💪','덤벨 상체','db','가슴·등·어깨·팔',2,['dbbench','dbrow','dbpress','lateral','curl','triext']],
+ ['s5a','🅰️','바벨 큰 동작 A','bar','A·B를 번갈아 주 3번. 운동 중 📐 세트 방식에서 5×5도 골라요',3,['squatbb','benchbb','bbrow']],
+ ['s5b','🅱️','바벨 큰 동작 B','bar','A·B를 번갈아 주 3번',3,['squatbb','ohp','deadlift']],
+ ['push','➡️','밀기 날','bar','가슴·어깨·삼두',2,['benchbb|dbbench','ohp|dbpress','chestpress|pushup','lateral','triext']],
+ ['pull','⬅️','당기기 날','bar','등·이두',2,['deadlift|rdl','pullup|negpull','bbrow|dbrow','curl|bbcurl']],
+ ['mac','🎰','헬스장 머신 입문','bar','자세 걱정 적은 머신부터',3,['chestpress','smithsq','legcurl','legext','hipkick','kneeraise']],
+ ['cc','🚴','유산소 + 코어','body','숨차게, 그리고 몸통',2,['bike|jack','row|climber','plank','deadbug']]];
+const RLB_C=[['all','전체'],['body','맨몸'],['db','덤벨'],['bar','바벨·머신']];
+let RLB_OPEN=null;
+function rlbItems(t){ const out=[], miss=[]; t[6].forEach(a => { const k=a.split('|').find(k => EXK[k] && tierOK(EXK[k])); if(k){ if(!out.includes(k)) out.push(k); } else miss.push(a.split('|')[0]); }); return {items:out, miss}; }
+function rlbCardHtml(){ const C=LS.get('rlb',{}), cat=RLB_C.some(c => c[0]===C.cat)?C.cat:'all', mine=new Set(S.routines.map(r => r.name));
+  const L=RLB.filter(t => cat==='all'||t[3]===cat).map(t => ({t, ...rlbItems(t)})).filter(x => x.items.length>=Math.ceil(x.t[6].length*.6));
+  const row=x => { const t=x.t, r={name:t[2], items:x.items}, op=RLB_OPEN===t[0], has=mine.has(t[2]);
+    return `<div class="rlb-r ${op?'op':''}"><button class="rlb-h" data-rlbo="${t[0]}" aria-expanded="${op}"><span class="rlb-i">${t[1]}</span><span class="grow"><b>${esc(t[2])}</b><small>${x.items.length}동작 · 약 ${rtMin(r)}분 · 주 ${t[5]}번 · ${esc(t[4])}</small></span>${has?'<em class="rlb-has">담음</em>':''}</button>
+      ${op?`<div class="rlb-d"><ol>${x.items.map(k => { const e=EXK[k], q=rx(e); return `<li><button class="rlb-mv" data-move="${k}">${esc(e.n)}</button> <small class="muted">${q.sets>1?`${q.sets}×`:''}${q.target}${q.unit}</small></li>`; }).join('')}</ol>${x.miss.length?`<p class="small muted" style="margin:0 0 8px">내 기구로는 ${x.miss.length}동작을 뺐어요.</p>`:''}
+        <div class="row" style="gap:6px"><button class="btn sm primary" data-rlbgo="${t[0]}">${ico('play')}바로 시작</button><button class="btn sm ghost" data-rlbadd="${t[0]}" ${has?'disabled':''}>${has?'내 루틴에 있어요':'내 루틴에 담기'}</button></div></div>`:''}</div>`; };
+  return `<div class="card rlb-card"><h2>루틴 모음 ${tip('널리 쓰이는 기본 운동 묶음이에요. 내 기구로 할 수 없는 동작은 할 수 있는 비슷한 동작으로 바꾸거나 빼요. 바로 시작하거나 내 루틴에 담아 고쳐 쓸 수 있어요. 무게와 횟수는 내 기록을 보고 맞춰요.')}</h2>
+    <div class="chips">${RLB_C.map(([k,n]) => `<button class="chip ${cat===k?'on':''}" data-rlbc="${k}">${n}</button>`).join('')}</div>
+    <div class="rlb-list">${L.length?L.map(row).join(''):'<p class="small muted">이 갈래는 지금 기구로 할 수 있는 묶음이 없어요. 기구를 바꾸면 보여요.</p>'}</div></div>`; }
+function rlbRedraw(){ const el=document.querySelector('.rlb-card'); if(!el) return; const w=document.createElement('div'); w.innerHTML=rlbCardHtml(); el.replaceWith(w.firstElementChild); }
+document.addEventListener('click', ev => { const t=ev.target; let b;
+  if((b=t.closest('[data-rlbc]'))){ const C=LS.get('rlb',{}); C.cat=b.dataset.rlbc; LS.set('rlb', C); RLB_OPEN=null; return rlbRedraw(); }
+  if((b=t.closest('[data-rlbo]'))){ RLB_OPEN=RLB_OPEN===b.dataset.rlbo?null:b.dataset.rlbo; return rlbRedraw(); }
+  if((b=t.closest('.rlb-card [data-move]'))){ return openMove(b.dataset.move); }
+  const go=t.closest('[data-rlbgo]'), add=t.closest('[data-rlbadd]'); if(!go && !add) return;
+  const tp=RLB.find(x => x[0]===(go||add).dataset[go?'rlbgo':'rlbadd']); if(!tp) return; const {items}=rlbItems(tp); if(!items.length) return toast('내 기구로 할 수 있는 동작이 없어요');
+  const C=LS.get('rlb',{}); C.n=(C.n||0)+1;
+  if(go){ LS.set('rlb', C); return startGuided({type:'custom', name:tp[2], items:items.map(k => ({k}))}, []); }
+  if(S.routines.some(r => r.name===tp[2])) return toast('이미 내 루틴에 있어요');
+  S.routines.push({id:uid(), name:tp[2], items, used:0, last:null}); saveRoutines(); C.add=(C.add||0)+1; LS.set('rlb', C); toast(`"${tp[2]}" 루틴을 담았어요`); render(); });
+window.__rlb={RLB, items:rlbItems, html:rlbCardHtml};
 function bindRoutines(v, plan){
   $('#rtNew',v) && ($('#rtNew',v).onclick = () => rtEdit(null));
   $('#rtImp',v) && ($('#rtImp',v).onclick = rtImport);
