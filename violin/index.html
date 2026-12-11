@@ -885,6 +885,11 @@ body.inst-drum .kw-card{display:none}
 .scs-row{display:grid;grid-template-columns:repeat(7,1fr);gap:5px}.scs-row button{display:flex;flex-direction:column;align-items:center;gap:1px;padding:8px 0;border-radius:12px;min-height:58px;min-width:0}
 .scs-row button b{font-size:17px}.scs-row button small{font-size:10.5px;opacity:.6}.scs-row button.fix{opacity:1;border-color:#0A84FF!important}
 .scs-row button.ok{background:rgba(48,209,88,.22)!important;border-color:#30D158!important;opacity:1}.scs-row button.no{background:rgba(255,69,58,.2)!important;border-color:#FF453A!important;opacity:1}.scs-row button.no small{opacity:1;color:#FF9F0A;font-weight:700}
+.orc-svg{width:100%;height:auto;display:block;max-width:560px;margin:0 auto}.orc-svg .sec{cursor:pointer;stroke:rgba(0,0,0,.35);stroke-width:1;fill-opacity:.38;transition:fill-opacity .2s}.orc-svg .sec:hover{fill-opacity:.55}.orc-svg .sec.on{fill-opacity:.9;stroke:#FFD60A;stroke-width:2.5;animation:vpqP 1.2s ease-in-out infinite}.orc-svg .sec.seen{fill-opacity:.55}
+.orc-svg text{font-size:9px;font-weight:700;fill:#fff;text-anchor:middle;dominant-baseline:middle;pointer-events:none}.orc-svg .pod{fill:#3A3A3C;stroke:#C7C7CC}.orc-svg .aud{fill:none;stroke:rgba(235,235,245,.35);stroke-dasharray:4 4}
+.orc-lg{display:flex;flex-wrap:wrap;gap:10px;justify-content:center;font-size:11.5px;opacity:.85;margin-top:4px}.orc-lg i{display:inline-block;width:10px;height:10px;border-radius:3px;margin-right:4px;vertical-align:-1px}
+.orc-fam{display:inline-block;font-size:11px;padding:2px 8px;border-radius:999px;margin-left:6px;vertical-align:2px;color:#fff}
+.orc-ops{grid-template-columns:1fr 1fr}.orc-ops button:disabled{opacity:1}
 .im-bar{display:flex;height:12px;border-radius:6px;overflow:hidden;background:rgba(120,120,128,.15);margin-top:10px}.im-bar i{display:block;height:100%}.im-bar .ct{background:#34C759}.im-bar .sc{background:#0A84FF}.im-bar .out{background:#FF9500}
 .iv-ans button.ok{background:rgba(52,199,89,.22)!important}.iv-ans button.no{background:rgba(255,59,48,.2)!important}
 .rhy-play{margin:4px 0 10px;padding:14px;border:1px solid var(--line);border-radius:16px;background:var(--bg)}
@@ -1660,6 +1665,15 @@ body.inst-drum .kw-card{display:none}
     <div class="row" style="margin:8px 0;gap:8px;flex-wrap:wrap"><div class="seg" id="symSeg"><button data-symm="learn" class="on">배우기</button><button data-symm="quiz">퀴즈</button></div><div class="seg" id="symLv"><button data-symlv="easy" class="on">기본</button><button data-symlv="all">전체</button></div></div>
     <div id="symBox"></div>
     <div class="tiles" id="symStats" style="margin-top:10px"></div>
+  </div>
+  <div class="card" style="margin-top:12px" id="orcCard">
+    <h2>오케스트라 자리 지도</h2>
+    <p class="hint" data-help="오케스트라에서 악기들이 어디에 앉는지 익혀요. 흔히 쓰는 자리 배치(제1·제2 바이올린이 왼쪽, 첼로가 오른쪽 앞)를 그렸어요. 곡과 지휘자에 따라 제2 바이올린이 오른쪽에 마주 앉는 등 바뀌기도 해요. '배우기'에서 자리를 누르면 하는 일을 알려 주고, '퀴즈'에서는 반짝이는 자리의 악기를 골라요. 틀린 자리는 다음 퀴즈에 더 자주 나와요.">지휘자 앞에 누가 어디 앉는지, 자리를 누르며 익혀요.</p>
+    <div class="seg" id="orcSeg" style="margin:8px 0"><button data-orcm="learn" class="on">배우기</button><button data-orcm="quiz">퀴즈</button></div>
+    <div id="orcSvg"></div>
+    <div class="orc-lg" id="orcLg"></div>
+    <div id="orcSide" style="margin-top:8px"></div>
+    <div class="tiles" id="orcStats" style="margin-top:10px"></div>
   </div>
   <div class="card" style="margin-top:12px" id="czCard">
     <h2>작곡가와 시대</h2>
@@ -5548,7 +5562,7 @@ $('#toneBtn').onclick=()=>{if(TONE.on)return toneEnd(false);toneStart()};
 $('#instSel')&&$('#instSel').addEventListener('change',()=>setTimeout(()=>{if(TONE.on)toneEnd(false);toneShow()},0));toneShow();window.__tone=TONE;
 /* ---------- 조율 탭 갈래 고르기: 카드가 많아 조율·소리 / 귀 훈련 / 악보·이론 / 연주 기술로 걸러 보기(settings.tunerGrp). 숨은 카드로 이동하면 자동으로 '전체' ---------- */
 const TG_N={all:'전체',tune:'조율·소리',ear:'귀 훈련',read:'악보·이론',tech:'연주 기술'};
-const TG_MAP={scsCard:'read',ivsCard:'ear',dbmCard:'tune',nttCard:'ear',symCard:'read',svrCard:'tech',fptCard:'tech',axrCard:'read',vpqCard:'tune',mkmCard:'ear',sngCard:'ear',slwCard:'ear',trpCard:'read',glsCard:'read',toneCard:'tune',etCard:'tune',careCard:'tune',humCard:'tune',szCard:'tune',oscCard:'tune',rngCard:'tune',jiCard:'tune',hbCard:'tune',dsCard:'tune',sclCard:'tune',ladCard:'tech',ewCard:'ear',tsbCard:'tech',earCard:'ear',pmCard:'ear',imCard:'ear',ecCard:'ear',rmCard:'ear',rdCard:'ear',mdCard:'ear',cpCard:'ear',nrCard:'read',nwCard:'read',cspCard:'read',rnqCard:'read',tmCard:'read',czCard:'read',nvCard:'read',rnvCard:'read',svCard:'read',fgCard:'read',tapeCard:'read',fbCard:'read',dynCard:'tech',atkCard:'tech',xcCard:'tech',lgCard:'tech',trlCard:'tech',vibCard:'tech',bowCard:'tech',shCard:'tech',hmCard:'tech'};
+const TG_MAP={orcCard:'read',scsCard:'read',ivsCard:'ear',dbmCard:'tune',nttCard:'ear',symCard:'read',svrCard:'tech',fptCard:'tech',axrCard:'read',vpqCard:'tune',mkmCard:'ear',sngCard:'ear',slwCard:'ear',trpCard:'read',glsCard:'read',toneCard:'tune',etCard:'tune',careCard:'tune',humCard:'tune',szCard:'tune',oscCard:'tune',rngCard:'tune',jiCard:'tune',hbCard:'tune',dsCard:'tune',sclCard:'tune',ladCard:'tech',ewCard:'ear',tsbCard:'tech',earCard:'ear',pmCard:'ear',imCard:'ear',ecCard:'ear',rmCard:'ear',rdCard:'ear',mdCard:'ear',cpCard:'ear',nrCard:'read',nwCard:'read',cspCard:'read',rnqCard:'read',tmCard:'read',czCard:'read',nvCard:'read',rnvCard:'read',svCard:'read',fgCard:'read',tapeCard:'read',fbCard:'read',dynCard:'tech',atkCard:'tech',xcCard:'tech',lgCard:'tech',trlCard:'tech',vibCard:'tech',bowCard:'tech',shCard:'tech',hmCard:'tech'};
 function tgCards(){const sec=$('#tab-tuner');if(!sec)return [];return [...sec.children].filter(c=>c.classList.contains('card')&&!c.classList.contains('tuner')&&c.id!=='skCard').map(c=>{let g=TG_MAP[c.id];if(!g){const h=c.querySelector('h2');g=h&&/롱톤/.test(h.textContent)?'tech':'tune'}c.dataset.tg=g;return c})}
 function tgSet(g){if(!TG_N[g])g='all';settings.tunerGrp=g;saveSettings();tgApply()}
 /* 연습 찾기: 카드 제목·작은 제목(h3)·설명 글에 검색어가 있으면 갈래와 상관없이 보여 줘요. Enter면 처음 맞는 곳으로 */
@@ -7728,6 +7742,57 @@ $('#scsCard').addEventListener('click',e=>{if(e.target.closest('[data-scsgo]')){
 $('#scsLv').addEventListener('change',()=>{const H=LS.get('scs',{best:{},hist:[]});H.lv=scsLv();LS.set('scs',H);SCS.q=null;scsRender()});
 try{const H=LS.get('scs',{});if(H.lv)$('#scsLv').value=H.lv;scsRender()}catch(e){console.warn('scs',e)}
 window.__scs={SCS,spell:scsSpell,make:scsMake,render:scsRender,name:scsName};
+/* ---------- 오케스트라 자리 지도: 극좌표 부채꼴 자리(배우기) / 반짝이는 자리 악기 고르기(퀴즈 8문제) ---------- */
+var ORC_F={str:['현악기','#0A84FF'],ww:['목관악기','#30D158'],br:['금관악기','#FF9F0A'],pc:['타악기','#BF5AF2'],hp:['뜯는 현악기','#FF6482']};
+var ORC_P=[['vn1','제1 바이올린','바이올린|1','str',[30,80,180,130],'지휘자 왼쪽 맨 앞이에요. 선율을 가장 많이 맡고, 맨 앞 바깥쪽 자리가 악장(콘서트마스터)이에요. 공연 전 조율도 악장이 이끌어요.'],
+  ['vn2','제2 바이올린','바이올린|2','str',[30,80,130,90],'제1 바이올린 옆에서 화음과 리듬을 받쳐요. 선율을 주고받는 곡에서는 무대 오른쪽에 마주 앉기도 해요.'],
+  ['va','비올라','비올라','str',[30,80,90,50],'바이올린보다 조금 크고 5도 낮아요. 가운데 음을 채워 화음을 따뜻하게 하고, 가온음자리표 악보를 읽어요.'],
+  ['vc','첼로','첼로','str',[30,80,50,0],'지휘자 오른쪽 앞에서 앉아 연주해요. 낮은 선율과 베이스를 오가며 노래하듯 깊은 소리를 내요.'],
+  ['cb','더블베이스','베이스','str',[82,114,32,0],'첼로 뒤에 서거나 높은 의자에 앉아요. 적힌 음보다 한 옥타브 낮게 소리 나며 전체의 바닥을 받쳐요.'],
+  ['harp','하프','하프','hp',[82,114,180,148],'무대 왼쪽 가장자리에 놓여요. 줄 47개와 페달 7개로 조를 바꾸고, 반짝이는 펼침화음을 맡아요.'],
+  ['fl','플루트','플루트','ww',[82,114,132,90],'목관 앞줄 왼쪽이에요. 가장 높고 가벼운 목관 소리로, 작은 피콜로도 이 자리에서 맡아요.'],
+  ['ob','오보에','오보에','ww',[82,114,90,48],'목관 앞줄 오른쪽이에요. 공연 전 오케스트라가 함께 맞추는 A음(라)을 오보에가 불어 줘요.'],
+  ['cl','클라리넷','클라리넷','ww',[116,146,128,90],'목관 둘째 줄 왼쪽이에요. 낮은 음부터 높은 음까지 넓게 오가요. B♭ 악기라 악보가 소리보다 한 음 높게 적혀요.'],
+  ['bn','바순','바순','ww',[116,146,90,52],'목관 둘째 줄 오른쪽이에요. 목관의 베이스로, 길게 접힌 관에서 낮고 익살스러운 소리를 내요.'],
+  ['hn','호른','호른','br',[116,146,170,128],'목관 뒤 왼쪽에 앉아요. 나팔이 뒤를 향해 소리가 벽에 맞고 퍼져요. 목관과 금관을 잇는 부드러운 소리예요.'],
+  ['tp','트럼펫','트럼펫','br',[148,178,108,78],'뒤쪽 가운데예요. 가장 높고 밝은 금관 소리로 팡파르와 힘찬 선율을 맡아요.'],
+  ['tbn','트롬본','트롬본','br',[148,178,78,48],'트럼펫 오른쪽이에요. 밀고 당기는 슬라이드로 음을 바꾸고 웅장한 화음을 만들어요.'],
+  ['tuba','튜바','튜바','br',[148,178,48,24],'금관 맨 오른쪽 끝이에요. 금관에서 가장 낮은 소리로 베이스를 받쳐요.'],
+  ['timp','팀파니','팀파니','pc',[148,178,136,108],'맨 뒤 가운데 가까이예요. 페달로 음높이를 맞추는 큰 북이라 으뜸음·딸림음을 울려 화음의 뿌리를 잡아요.'],
+  ['perc','타악기','타악기','pc',[148,178,170,136],'맨 뒤 왼쪽이에요. 큰북·심벌즈·트라이앵글·실로폰 등 곡마다 필요한 악기를 여러 사람이 나눠 맡아요.']];
+var ORC={mode:'learn',sel:null,q:null,i:0,ok:0,qs:[]};
+function orcPt(r,a){const t=a*Math.PI/180;return[(160+r*Math.cos(t)).toFixed(1),(206-r*Math.sin(t)).toFixed(1)]}
+function orcArc(g){const[r0,r1,a0,a1]=g,A=orcPt(r1,a0),B=orcPt(r1,a1),C=orcPt(r0,a1),D=orcPt(r0,a0);return`M${A}A${r1} ${r1} 0 0 1 ${B}L${C}A${r0} ${r0} 0 0 0 ${D}Z`}
+function orcSvgHtml(){const quiz=ORC.mode==='quiz',hl=quiz?(ORC.q?ORC.q.k:null):ORC.sel,seen=(LS.get('orc',{}).seen)||{};
+  let h=`<svg viewBox="-22 22 364 214" class="orc-svg" role="img" aria-label="오케스트라 자리 그림"><path class="aud" d="M-12 222H332"/>`;
+  for(const p of ORC_P){const on=p[0]===hl,g=p[4],m=orcPt((g[0]+g[1])/2,(g[2]+g[3])/2);
+    h+=`<path data-orcp="${p[0]}" class="sec${on?' on':''}${!quiz&&seen[p[0]]&&!on?' seen':''}" fill="${ORC_F[p[3]][1]}" d="${orcArc(g)}"/>`;
+    h+=`<text x="${m[0]}" y="${m[1]}">${quiz?(on?'?':''):p[2].split('|').map((t,i,a)=>`<tspan x="${m[0]}" dy="${i?10:a.length>1?-5:0}">${t}</tspan>`).join('')}</text>`}
+  return h+`<circle class="pod" cx="160" cy="206" r="13"/><text x="160" y="207">지휘</text><text x="160" y="230" style="font-size:8px;opacity:.6">▼ 객석</text></svg>`}
+function orcRender(){$('#orcSvg').innerHTML=orcSvgHtml();document.querySelectorAll('#orcSeg [data-orcm]').forEach(b=>b.classList.toggle('on',b.dataset.orcm===ORC.mode));
+  $('#orcLg').innerHTML=Object.values(ORC_F).map(f=>`<span><i style="background:${f[1]}"></i>${f[0]}</span>`).join('');
+  const side=$('#orcSide'),fam=p=>`<span class="orc-fam" style="background:${ORC_F[p[3]][1]}">${ORC_F[p[3]][0]}</span>`;
+  if(ORC.mode==='learn'){const p=ORC_P.find(x=>x[0]===ORC.sel),seen=(LS.get('orc',{}).seen)||{},n=ORC_P.filter(x=>seen[x[0]]).length;
+    side.innerHTML=p?`<b class="vpq-n">${p[1]}${fam(p)}</b><p class="vpq-d">${p[5]}</p>`:`<p class="hint" style="margin:0">자리를 눌러 보세요. 모두 ${ORC_P.length}곳이에요. 지금까지 ${n}곳을 봤어요.</p>`;
+    side.innerHTML+=`<div class="vpq-chips">${ORC_P.map(x=>`<button data-orcp="${x[0]}" class="${x[0]===ORC.sel?'on':''}">${x[1]}</button>`).join('')}</div>`}
+  else if(!ORC.q)side.innerHTML=`<p class="hint" style="margin:0 0 8px">반짝이는 자리에 앉는 악기를 골라요. 8문제예요.</p><button class="primary" data-orcgo="1">퀴즈 시작</button>`;
+  else{const q=ORC.q,done=q.pick!=null,P=ORC_P.find(x=>x[0]===q.k);side.innerHTML=`<div class="ear-q"><span>${ORC.i+1} / ${ORC.qs.length}</span><b>${ORC.ok}개</b></div><p class="vpq-n" style="margin:4px 0 8px">반짝이는 자리는?</p><div class="vpq-ops orc-ops">${q.ops.map(k=>{const p=ORC_P.find(x=>x[0]===k);return`<button data-orca="${k}" class="${done?(k===q.k?'ok':k===q.pick?'no':''):''}" ${done?'disabled':''}>${p[1]}</button>`}).join('')}</div>${done?`<p class="vpq-d">${P[1]}${fam(P)} · ${P[5]}</p><button class="primary" data-orcnext="1">${ORC.i+1>=ORC.qs.length?'결과 보기':'다음'}</button>`:''}`}
+  const h=LS.get('orc',{best:0,hist:[]}),wr=h.wrong||{},wk=Object.keys(wr).sort((a,b)=>wr[b]-wr[a])[0],wp=wk&&ORC_P.find(x=>x[0]===wk);
+  $('#orcStats').innerHTML=(h.hist||[]).length?`<div class="tile"><b>${h.hist[0].ok}/8</b><span>지난번</span></div><div class="tile"><b>${h.best}/8</b><span>최고</span></div>${wp?`<div class="tile"><b style="font-size:15px">${wp[1]}</b><span>자주 헷갈린 자리</span></div>`:''}`:''}
+function orcStart(){const wr=(LS.get('orc',{}).wrong)||{},all=ORC_P.map(x=>x[0]),pool=[...all].sort(()=>Math.random()-.5),wk=all.filter(k=>wr[k]).sort(()=>Math.random()-.5).slice(0,3),qs=[];
+  const fam=k=>ORC_P.find(x=>x[0]===k)[3];
+  for(const k of [...wk,...pool]){if(qs.length>=8)break;if(qs.some(q=>q.k===k))continue;
+    const same=all.filter(x=>x!==k&&fam(x)===fam(k)).sort(()=>Math.random()-.5),other=all.filter(x=>x!==k&&fam(x)!==fam(k)).sort(()=>Math.random()-.5);
+    const ops=[k,...same.slice(0,2),...other].slice(0,4).sort(()=>Math.random()-.5);qs.push({k,ops,pick:null})}
+  Object.assign(ORC,{qs:qs.sort(()=>Math.random()-.5),i:0,ok:0});ORC.q=ORC.qs[0];orcRender()}
+$('#orcCard').addEventListener('click',e=>{const m=e.target.closest('[data-orcm]');if(m){ORC.mode=m.dataset.orcm;ORC.q=null;return orcRender()}
+  const pt=e.target.closest('[data-orcp]');if(pt&&ORC.mode==='learn'){ORC.sel=pt.dataset.orcp;const h=LS.get('orc',{});h.seen=h.seen||{};h.seen[ORC.sel]=1;LS.set('orc',h);return orcRender()}
+  if(e.target.closest('[data-orcgo]'))return orcStart();
+  const a=e.target.closest('[data-orca]');if(a&&ORC.q&&ORC.q.pick==null){const q=ORC.q;q.pick=a.dataset.orca;const h=LS.get('orc',{best:0,hist:[]});h.wrong=h.wrong||{};if(q.pick===q.k){ORC.ok++;if(h.wrong[q.k])h.wrong[q.k]--;if(!h.wrong[q.k])delete h.wrong[q.k]}else h.wrong[q.k]=(h.wrong[q.k]||0)+1;LS.set('orc',h);return orcRender()}
+  if(e.target.closest('[data-orcnext]')){ORC.i++;if(ORC.i>=ORC.qs.length){const h=LS.get('orc',{best:0,hist:[]}),k=todayKey(),first=!(h.days||{})[k];h.best=Math.max(h.best||0,ORC.ok);h.hist=[{d:Date.now(),ok:ORC.ok}].concat(h.hist||[]).slice(0,30);h.days=h.days||{};h.days[k]=1;LS.set('orc',h);
+      const pts=first&&ORC.ok>=4?nookAddPoints(3):0;toast(`${ORC.ok}/8 맞혔어요${ORC.ok===8?' 🎉':''}${pts?' · 누크 포인트 +3':''}`);ORC.q=null}else ORC.q=ORC.qs[ORC.i];orcRender()}});
+try{orcRender()}catch(e){console.warn('orc',e)}
+window.__orc={ORC,P:ORC_P,start:orcStart,render:orcRender};
 function ecLoop(){if(!EC.on)return;EC.raf=requestAnimationFrame(ecLoop);if(EC.ph!=='play')return;const now=performance.now(),dt=Math.min(.1,(now-EC.last)/1000);EC.last=now;
   const n=EC.mel[EC.i],r=readPitch(),nd=$('#ecNeedle');
   if(!(r.f>0&&r.cl>=.85)){nd.style.background='var(--miss,#8e8e93)';EC.hold=Math.max(0,EC.hold-dt*.5);EC.wh=Math.max(0,EC.wh-dt);return}
