@@ -49,6 +49,7 @@ export const sfx = {
   swing(){ if(gate('sw', 40)) noise(0.16, { vol: 0.25, freq: 900, slide: 2.5, q: 0.8 }); },
   roar(){ noise(1.1, { vol: 0.08, freq: 300, type: 'lowpass', slide: 0.5 }); tone(70, 0.9, { type: 'sawtooth', vol: 0.03, slide: 1.4 }); },
   coin(){ [1568, 2093, 2637].forEach((f, i) => tone(f, 0.12, { type: 'triangle', vol: 0.02, at: i * 0.05 })); },
+  buzz(){ tone(220, 0.5, { type: 'sawtooth', vol: 0.025, slide: 1.05 }); tone(233, 0.5, { type: 'sawtooth', vol: 0.02, slide: 0.97 }); },
   heavy(){ if(gate('hv', 60)) { noise(0.28, { vol: 0.34, freq: 420, slide: 3, q: 0.9 }); thump(110, 0.2, 0.2, 0.08); } },
   hit(crit){ if(!gate('hit', 30)) return; noise(0.07, { vol: 0.35, freq: crit ? 3200 : 1900, q: 1.3, slide: 0.45 }); thump(crit ? 190 : 160, crit ? 0.18 : 0.12, crit ? 0.42 : 0.3); tone(crit ? 520 : 300, 0.08, { type: 'square', vol: 0.08, slide: 0.5 }); if(crit){ tone(1500, 0.3, { type: 'square', vol: 0.03, at: 0.01 }); tone(2250, 0.25, { vol: 0.05, at: 0.01 }); } },
   bone(){ if(!gate('bone', 50)) return; for(let i = 0; i < 3; i++) noise(0.05, { vol: 0.22, freq: 2400 + i * 500, q: 6, at: i * 0.045 }); },
