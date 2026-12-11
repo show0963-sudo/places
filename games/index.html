@@ -980,6 +980,8 @@ h3{font-size:17px;margin:30px 4px 12px}
       {g:'workshop', t:'수평계 로봇과 나란히 서서 1번 때리기', m:st('workshop.v1', 'vialHit'), n:1},
       {g:'starshard', t:'이어 사냥으로 적 15번 때리기', m:st('starshard.save.v1', 'kinHits'), n:15},
       {g:'string-echo', t:'바투타 표지에 1번 닿기', m:st('stringecho.v1', 'btas'), n:1},
+      {g:'ink-garden', t:'먹지로 같은 무기를 거듭 맞혀 30번 때리기', m:st('inkgarden.v2', 'carbonHits'), n:30},
+      {g:'metronome', t:'숨 쉬는 판정 켜고 1곡 완주하기', m:st('metrorun.v1', 'breathPasses'), n:1},
       {g:'metronome', t:'안대 무대 켜고 곡 1번 완주하기', m:st('metrorun.v1', 'patchPasses'), n:1},
       {g:'metronome', t:'흉터 무대 켜고 곡 1번 완주하기', m:st('metrorun.v1', 'scarPasses'), n:1},
       {g:'string-echo', t:'오스티나토 딱정벌레의 음표 셋 다 넘기 1번', m:st('stringecho.v1', 'ostDodge'), n:1},
@@ -1544,6 +1546,8 @@ h3{font-size:17px;margin:30px 4px 12px}
       {g:'workshop', t:'수평계 로봇 3대 부수기', m:st('workshop.v1', 'vials'), n:3},
       {g:'starshard', t:'이어 사냥으로 적 10마리 쓰러뜨리기', m:st('starshard.save.v1', 'kinKills'), n:10},
       {g:'string-echo', t:'바투타 박자에 맞춰 적 10번 맞히기', m:st('stringecho.v1', 'btaHits'), n:10},
+      {g:'metronome', t:'숨 쉬는 판정 켜고 3곡 완주하기', m:st('metrorun.v1', 'breathPasses'), n:3},
+      {g:'ink-garden', t:'먹지로 얼룩 30마리 지우기', m:st('inkgarden.v2', 'carbonKills'), n:30},
       {g:'string-echo', t:'오스티나토 딱정벌레 5마리 쓰러뜨리기', m:st('stringecho.v1', 'osts'), n:5},
       {g:'one-stroke', t:'끈기로 방 3개 끝내기', m:st('onestroke.v1', 'grits'), n:3},
       {g:'one-stroke', t:'먼지 다시 쌓인 방 6개 털기', m:st('onestroke.v1', 'dustRooms'), n:6},
@@ -1871,6 +1875,8 @@ h3{font-size:17px;margin:30px 4px 12px}
   (function(){
     const box = document.getElementById('news'); if(!box) return;
     const NEWS = [
+      {id:821, g:'metronome', ic:'🌬️', t:'새 도전 옵션: 숨 쉬는 판정', d:'8초마다 숨을 들이쉬고 내쉬듯 완벽 판정 폭이 제 폭에서 0.65배까지 좁아졌다 다시 넓어져요. 좁아질 때를 알고 더 또렷이 맞혀 보세요. 동전 +15%, 업적 2개.'},
+      {id:820, g:'ink-garden', ic:'📄', t:'새 보조: 먹지', d:'그 얼룩을 바로 전에 때린 무기와 같은 무기로 또 맞히면 피해가 20% 커져요(레벨마다 +6%). 리본 끈과 반대로, 한 무기로 꾹꾹 눌러 지우는 손을 위한 보조예요. 업적 2개.'},
       {id:819, g:'string-echo', ic:'🥁', t:'새 장치: 바투타 표지', d:'1·2번 스테이지에 분홍 batt. 표지가 생겼어요. 닿으면 10초 동안 2초마다 앞쪽 0.7초 박자에 벤 공격이 1 더 세져요. 박자를 세며 휘둘러 보세요. 업적 2개.'},
       {id:818, g:'starshard', ic:'🏷️', t:'새 축복: 이어 사냥', d:'방금 쓰러뜨린 적과 같은 종류를 때리면 피해가 25% 커져요(레벨마다 +13%). 같은 무리를 연달아 정리할 때 좋아요. 이제 축복 93종, 업적 2개.'},
       {id:817, g:'workshop', ic:'🫧', t:'새 적: 수평계 로봇', d:'타일방·다락 기계실에 나와요. 위아래에서 때리면 잘 안 다쳐요(×0.4). 가로로 나란히, 같은 줄에 서서 때리면 기포가 흔들려 크게 다쳐요(×1.35). 업적 2개.'},

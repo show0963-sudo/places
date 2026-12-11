@@ -92,6 +92,7 @@ const ICON = {
   net:'<circle cx="14" cy="9" r="6" fill="currentColor" opacity=".3"/><circle cx="14" cy="9" r="6" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="M10 13L3 21M11 6l6 6M14 3v12" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/>',
   doormat:'<rect x="3" y="8" width="18" height="10" rx="2" fill="currentColor" opacity=".35"/><path d="M6 11h12M6 15h12M12 3v4M10 5l2 2 2-2" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>',
   sketch:'<rect x="4" y="4" width="16" height="17" rx="2" fill="none" stroke="currentColor" stroke-width="1.9"/><path d="M7 2v4M11 2v4M15 2v4M8 16c2-4 4-4 5-1s3 1 4-3" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/>',
+  carbon:'<rect x="6" y="3" width="12" height="15" rx="1.5" fill="currentColor" opacity=".3"/><rect x="4" y="6" width="12" height="15" rx="1.5" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="M7 11h6M7 15h6" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/>',
   diary:'<path d="M6 3h11a1 1 0 0 1 1 1v16a1 1 0 0 1-1 1H6z" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linejoin="round"/><path d="M9 3v18M12 8h4M12 12h4M12 16h3" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" opacity=".65"/>',
   coat:'<path d="M5 18l9-9 3 3-9 9H5z" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linejoin="round"/><path d="M14 9l3-5 3 3-5 3M9 6h6M7 3h6" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" opacity=".6"/>',
   tack:'<circle cx="12" cy="8" r="5" fill="none" stroke="currentColor" stroke-width="2"/><path d="M12 13v8M8 13h8" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>',
@@ -221,6 +222,7 @@ const PASSIVES = {
   net:{name:'잠자리채', desc:'나에게서 달아나는 얼룩(멀어지는 쪽 좌우 45도 안으로 움직이는)에게 주는 피해 +20%, 레벨마다 +6% · 도망가는 얼룩을 휙 낚아채요'},
   doormat:{name:'현관 매트', desc:'나에게 다가오는 얼룩(이쪽으로 달려오는 좌우 45도 안)에게 주는 피해 +20%, 레벨마다 +6% · 어서 오세요, 문 앞에서 맞이해요'},
   sketch:{name:'스케치북', desc:'이번 판에 지운 얼룩 종류 하나마다 모든 공격 피해 +2%(최대 10종), 레벨마다 종류당 +0.5% · 처음 보는 얼룩을 지우면 스케치북에 한 장 그려요'},
+  carbon:{name:'먹지', desc:'그 얼룩을 바로 전에 때린 무기와 같은 무기로 또 맞히면 피해 +20%, 레벨마다 +6% · 한 무기로 같은 자리를 꾹꾹 눌러 베껴요'},
   lamp:  {name:'스탠드 불빛', desc:'가까이 비춘 얼룩이 받는 피해 +10%, 레벨마다 +6% · 불빛 안에서 지운 얼룩은 조각을 조금 더 떨어뜨려요'},
 };
 const MAX_W = 5, MAX_P = 5, SLOTS_W = 4, SLOTS_P = 4;
@@ -342,6 +344,8 @@ const ACH = [
   {id:'doormatKill', name:'문 앞 손님맞이', desc:'현관 매트로 다가오는 얼룩을 누적 150마리 지워요'},
   {id:'sketch500', name:'여섯 장 스케치', desc:'스케치북에 얼룩 6종 넘게 그린 채 누적 500번 때려요', ink:60},
   {id:'sketchKill', name:'정원 도감 완성', desc:'스케치북 10종을 꽉 채운 채 얼룩을 누적 150마리 지워요', ink:80},
+  {id:'carbon500', name:'눌러 쓴 자국', desc:'먹지로 같은 무기를 거듭 맞혀 얼룩을 누적 500번 때려요', ink:60},
+  {id:'carbonKill', name:'베껴 쓴 정원', desc:'먹지로 얼룩을 누적 150마리 지워요', ink:80},
   {id:'diary500', name:'다섯 장째 일기', desc:'정원 일기장이 5장 넘게 쌓인 채 누적 500번 때려요', ink:60},
   {id:'diaryKill', name:'일기장 가득', desc:'정원 일기장 10장을 꽉 채운 채 얼룩을 누적 150마리 지워요', ink:80},
   {id:'coatKill', name:'꼼꼼한 마무리', desc:'덧칠 붓 5겹 얼룩을 누적 150마리 지워요', ink:80},
@@ -641,6 +645,8 @@ const BOAT_A = Math.PI / 4, BOAT_K0 = .1, BOAT_MOVE = .15; // 종이배: 달리�
 const INKWELL_K0 = .14; // 가득 찬 잉크병: 필살기 게이지가 가득 찬 동안 피해 +(14+6×레벨)%
 function inkwellOn(){ return !!(P && P.p && P.p.inkwell && P.ult >= ULT_NEED && !(P.ultLock > 0)); }
 const RIBBON_K0 = .11; // 리본 끈: 그 얼룩을 바로 전에 때린 무기와 다른 무기로 맞히면 피해 +(11+6×레벨)%
+const CARBON_K0 = .14; // 먹지: 그 얼룩을 바로 전에 때린 무기와 같은 무기로 맞히면 피해 +(14+6×레벨)% — 리본 끈의 반대
+function carbonSame(e, src){ return !!(P.p && P.p.carbon) && !!src && src !== 'seep' && e.lastSrc === src; }
 function ribbonSwap(e, src){ if(!src || src === 'seep') return false; const was = e.lastSrc; e.lastSrc = src; return !!was && was !== src; }
 const MIRROR_A = Math.PI / 4, MIRROR_K0 = .14; // 손거울: 보는 쪽(P.face) 반대 ±45도 뒤 얼룩에게 피해 +(14+6×레벨)%
 const MATCH_HP = .5, MATCH_K0 = .16; // 성냥: 내 체력이 절반 아래면 모든 공격 피해 +(16+6×레벨)%
@@ -1119,6 +1125,7 @@ function damage(e, amt, kx, ky, src){
   if(P.p && P.p.mirror && mirrorBack(e)){ amt *= 1 + MIRROR_K0 + .06 * P.p.mirror; e.mirAt = time; save.stats.mirrorHits = (save.stats.mirrorHits || 0) + 1; if(save.stats.mirrorHits >= 500) grantAch('mirror500'); }
   if(P.p && P.p.boat && boatFront(e)){ amt *= 1 + BOAT_K0 + .06 * P.p.boat; e.boatAt = time; save.stats.boatHits = (save.stats.boatHits || 0) + 1; if(save.stats.boatHits >= 500) grantAch('boat500'); }
   if(inkwellOn()){ amt *= 1 + INKWELL_K0 + .06 * P.p.inkwell; e.inkwellAt = time; save.stats.inkwellHits = (save.stats.inkwellHits || 0) + 1; if(save.stats.inkwellHits >= 500) grantAch('inkwell500'); }
+  if(carbonSame(e, src)){ amt *= 1 + CARBON_K0 + .06 * P.p.carbon; e.cbAt = time; save.stats.carbonHits = (save.stats.carbonHits || 0) + 1; if(save.stats.carbonHits >= 500) grantAch('carbon500'); }
   if(ribbonSwap(e, src) && P.p && P.p.ribbon){ amt *= 1 + RIBBON_K0 + .06 * P.p.ribbon; e.ribbonAt = time; save.stats.ribbonHits = (save.stats.ribbonHits || 0) + 1; if(save.stats.ribbonHits >= 500) grantAch('ribbon500'); }
   if(P.p && P.p.pencase){ const n = pencaseN(); if(n){ amt *= 1 + n * (PCASE_K0 + .01 * P.p.pencase); if(n >= PCASE_FULL){ e.pcAt = time; save.stats.pencaseHits = (save.stats.pencaseHits || 0) + 1; if(save.stats.pencaseHits >= 500) grantAch('pencase500'); } } }
   if(shearsOn(e)){ amt *= 1 + SHEAR_K0 + .07 * P.p.shears; e.shearAt = time; save.stats.shearsHits = (save.stats.shearsHits || 0) + 1; if(save.stats.shearsHits >= 500) grantAch('shears500'); }
@@ -1226,6 +1233,7 @@ function killEnemy(e){
   if(P.p && P.p.comb && e.combAt > time - .3){ run.combKills = (run.combKills || 0) + 1; save.stats.combKills = (save.stats.combKills || 0) + 1; if(run.combKills >= 80) grantAch('combKill'); }
   if(P.p && P.p.boat && e.boatAt > time - .3){ run.boatKills = (run.boatKills || 0) + 1; save.stats.boatKills = (save.stats.boatKills || 0) + 1; if(save.stats.boatKills >= 150) grantAch('boatKill'); }
   if(P.p && P.p.inkwell && e.inkwellAt > time - .3){ run.inkwellKills = (run.inkwellKills || 0) + 1; save.stats.inkwellKills = (save.stats.inkwellKills || 0) + 1; if(save.stats.inkwellKills >= 150) grantAch('inkwellKill'); }
+  if(P.p && P.p.carbon && e.cbAt > time - .3){ run.carbonKills = (run.carbonKills || 0) + 1; save.stats.carbonKills = (save.stats.carbonKills || 0) + 1; if(save.stats.carbonKills >= 150) grantAch('carbonKill'); }
   if(P.p && P.p.ribbon && e.ribbonAt > time - .3){ run.ribbonKills = (run.ribbonKills || 0) + 1; save.stats.ribbonKills = (save.stats.ribbonKills || 0) + 1; if(save.stats.ribbonKills >= 150) grantAch('ribbonKill'); }
   if(P.p && P.p.pencase && e.pcAt > time - .3){ run.pencaseKills = (run.pencaseKills || 0) + 1; save.stats.pencaseKills = (save.stats.pencaseKills || 0) + 1; if(save.stats.pencaseKills >= 150) grantAch('pencaseKill'); }
   if(P.p && P.p.shears && e.shearAt > time - .3){ run.shearsKills = (run.shearsKills || 0) + 1; save.stats.shearsKills = (save.stats.shearsKills || 0) + 1; if(save.stats.shearsKills >= 150) grantAch('shearsKill'); }
@@ -2953,6 +2961,7 @@ function draw(){
   if(P.p && P.p.mirror){ ctx.save(); const a = P.face + Math.PI; ctx.translate(P.x + Math.cos(a) * 30, P.y + Math.sin(a) * 30); ctx.globalAlpha = .8; ctx.fillStyle = TH === 'night' ? 'rgba(200,230,255,.5)' : 'rgba(165,216,255,.6)'; ctx.strokeStyle = TH === 'night' ? '#D0EBFF' : '#4DABF7'; ctx.lineWidth = 2; ctx.beginPath(); ctx.ellipse(0, 0, 6, 8, a, 0, TAU); ctx.fill(); ctx.stroke(); ctx.globalAlpha = .25; ctx.fillStyle = ctx.strokeStyle; ctx.beginPath(); ctx.moveTo(0, 0); ctx.arc(0, 0, 70, a - MIRROR_A, a + MIRROR_A); ctx.closePath(); ctx.fill(); ctx.restore(); }
   if(P.p && P.p.boat && time - (P.movAt ?? -9) < BOAT_MOVE){ ctx.save(); ctx.translate(P.x + Math.cos(P.face) * 34, P.y + Math.sin(P.face) * 34); ctx.rotate(P.face); ctx.globalAlpha = .85; ctx.fillStyle = TH === 'night' ? '#EAF4FF' : '#FFFFFF'; ctx.strokeStyle = '#5AA9E6'; ctx.lineWidth = 1.5; ctx.beginPath(); ctx.moveTo(8, 0); ctx.lineTo(-6, -7); ctx.lineTo(-3, 0); ctx.lineTo(-6, 7); ctx.closePath(); ctx.fill(); ctx.stroke(); ctx.restore(); }
   if(inkwellOn()){ ctx.save(); const k = .5 + .5 * Math.sin(time * 5); ctx.globalAlpha = .35 + .3 * k; ctx.strokeStyle = TH === 'night' ? '#9FC4FF' : '#2D5BD0'; ctx.lineWidth = 2; ctx.setLineDash([3, 5]); ctx.beginPath(); ctx.arc(P.x, P.y, P.r + 10 + k * 3, 0, Math.PI * 2); ctx.stroke(); ctx.setLineDash([]); ctx.restore(); }
+  if(P.p && P.p.carbon){ ctx.save(); for(const e of enemies){ if(e.dead || !(e.cbAt > time - .5)) continue; const x = e.x + e.r * .6, y = e.y - e.r - 10, k = 1 - (time - e.cbAt) / .5; ctx.globalAlpha = .45 + .45 * k; ctx.fillStyle = TH === 'night' ? '#868E96' : '#343A40'; ctx.fillRect(x - 3, y - 7, 9, 11); ctx.fillStyle = TH === 'night' ? '#F8F9FA' : '#FFFFFF'; ctx.strokeStyle = TH === 'night' ? '#ADB5BD' : '#495057'; ctx.lineWidth = 1; ctx.fillRect(x - 6, y - 4, 9, 11); ctx.strokeRect(x - 6, y - 4, 9, 11); ctx.beginPath(); ctx.moveTo(x - 4, y); ctx.lineTo(x + 1, y); ctx.moveTo(x - 4, y + 3); ctx.lineTo(x + 1, y + 3); ctx.stroke(); } ctx.restore(); }
   if(P.p && P.p.ribbon){ ctx.save(); ctx.strokeStyle = '#E86FA8'; ctx.lineWidth = 2; for(const e of enemies){ if(e.dead || !(e.ribbonAt > time - .5)) continue; const x = e.x - e.r * .6, y = e.y - e.r - 9; ctx.beginPath(); ctx.ellipse(x - 4, y, 4, 2.6, -.3, 0, Math.PI * 2); ctx.ellipse(x + 4, y, 4, 2.6, .3, 0, Math.PI * 2); ctx.moveTo(x, y); ctx.lineTo(x - 3, y + 6); ctx.moveTo(x, y); ctx.lineTo(x + 3, y + 6); ctx.stroke(); } ctx.restore(); }
   if(P.p && P.p.coat){ ctx.save(); ctx.fillStyle = TH === 'night' ? '#FFC2E0' : '#C2185B'; for(const e of enemies){ if(e.dead || !(e.coatN > 1) || !(e.coatAt > time - 1)) continue; const n = e.coatN, w = 4, gap = 2, x0 = e.x - (n * w + (n - 1) * gap) / 2, y = e.y + e.r + 5; ctx.globalAlpha = .75; for(let i = 0; i < n; i++) ctx.fillRect(x0 + i * (w + gap), y, w, 3); } ctx.restore(); }
   if(P.p && P.p.tack){ ctx.save(); for(const e of enemies){ if(e.dead || !(e.tackAt > time - .6)) continue; const x = e.x + e.r * .6, y = e.y - e.r - 10; ctx.strokeStyle = TH === 'night' ? '#DDD' : '#555'; ctx.lineWidth = 1.5; ctx.beginPath(); ctx.moveTo(x, y + 3); ctx.lineTo(x, y + 10); ctx.stroke(); ctx.fillStyle = '#E8456B'; ctx.beginPath(); ctx.arc(x, y, 4, 0, Math.PI * 2); ctx.fill(); } ctx.restore(); }
