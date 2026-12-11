@@ -1616,3 +1616,13 @@ button.pg-tag.due{display:block;margin-top:4px;border:0;cursor:pointer;backgroun
 .imp-list{max-height:42vh;overflow:auto}
 .imp-r{display:flex;gap:8px;align-items:center;padding:7px 0;border-top:1px solid rgba(127,127,127,.15)}.imp-r .grow{flex:1;min-width:0}.imp-r b{font-size:13px;display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.imp-r small{font-size:11px;opacity:.65}
 .imp-r select{width:46%!important;flex:0 0 46%;font-size:13px;padding:6px 8px}.imp-r.no b{color:#FF9F0A}
+
+
+/* 지연 거울 */
+.dly-opt{display:flex;align-items:center;gap:10px;margin:6px 0}.dly-opt .small{min-width:56px;opacity:.8}
+.dly-main{flex:1;min-height:0;display:flex;align-items:center;justify-content:center;position:relative;padding:8px}
+.dly-main canvas{max-width:100%;max-height:100%;width:100%;height:auto;object-fit:contain;border-radius:16px;background:#000}
+.dly-main video{position:absolute;width:1px;height:1px;opacity:0;pointer-events:none}
+.dly-wait{position:absolute;left:0;right:0;bottom:24px;text-align:center;font-size:15px;opacity:.9;margin:0}
+.dly-scrub{padding:0 16px 6px}.dly-scrub[hidden]{display:none}.dly-scrub input{width:100%}
+.dly-sb{display:flex;gap:8px;justify-content:center;margin-top:6px;flex-wrap:wrap}
