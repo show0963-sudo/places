@@ -1323,6 +1323,14 @@ body.inst-drum .kw-card{display:none}
 .duo-beats{display:flex;justify-content:center;gap:6px;margin-top:10px}.duo-beats i{width:12px;height:12px;border-radius:50%;background:rgba(127,127,127,.3)}.duo-beats i.on{background:#64B5FF}.duo-beats i.on.a1{background:#FF9F0A}
 .duo-b{display:flex;gap:6px;margin-top:10px}.duo-b button{flex:1;min-height:0;padding:8px 10px}
 .tpq-o{display:grid;grid-template-columns:1fr 1fr;gap:6px}.tpq-o button{min-height:0;padding:12px 6px;font-size:17px;font-weight:700;white-space:nowrap}.tpq-o button.ok{background:rgba(52,199,89,.35)!important;box-shadow:inset 0 0 0 2px #34C759}.tpq-o button.no{background:rgba(255,107,107,.3)!important}.tpq-o button:disabled{opacity:.55}.tpq-o button.ok:disabled{opacity:1}
+.wup-seg{display:flex;gap:6px;margin-top:8px;flex-wrap:wrap}.wup-seg button{flex:1 1 0;min-width:0;padding:7px 6px;font-size:13px}.wup-seg button.on{background:rgba(255,149,0,.26)!important;box-shadow:inset 0 0 0 1.5px #FF9F0A}
+.wup-list{display:flex;flex-direction:column;gap:6px;margin-top:10px}.wup-row{display:flex;align-items:center;gap:10px;padding:8px 10px;border-radius:12px;background:rgba(127,127,127,.1);cursor:pointer;user-select:none}
+.wup-row .i{font-size:20px;width:26px;text-align:center}.wup-row .t{flex:1;min-width:0}.wup-row .t b{display:block;font-size:14px}.wup-row .t small{display:block;font-size:12px;opacity:.7;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.wup-row .s{font-variant-numeric:tabular-nums;font-size:13px;opacity:.85;white-space:nowrap}
+.wup-row.off{opacity:.4}.wup-row.off .t b{text-decoration:line-through}.wup-row.cur{background:rgba(255,149,0,.2);box-shadow:inset 0 0 0 1.5px #FF9F0A}.wup-row.done{opacity:.5}
+.wup-now{margin-top:10px;padding:14px;border-radius:18px;background:rgba(255,149,0,.13);text-align:center}.wup-now .ic{font-size:34px;line-height:1}.wup-now h3{margin:6px 0 2px;font-size:19px}.wup-now p{margin:0;font-size:13px;opacity:.85;line-height:1.45}
+.wup-now .tm{font-size:42px;font-weight:800;font-variant-numeric:tabular-nums;margin-top:6px;line-height:1.1}.wup-pb{height:8px;border-radius:4px;background:rgba(127,127,127,.2);overflow:hidden;margin-top:8px}.wup-pb i{display:block;height:100%;background:#FF9F0A;transition:width .25s linear}
+.wup-bpm{display:flex;align-items:center;gap:8px;margin-top:8px;font-size:13px}.wup-bpm button{width:auto;padding:5px 12px}.wup-bpm b{min-width:34px;text-align:center;font-variant-numeric:tabular-nums}
+.wup-dots{display:flex;gap:5px;margin-top:8px;align-items:center;font-size:12px;opacity:.9}.wup-dots i{width:14px;height:14px;border-radius:50%;background:rgba(127,127,127,.25);display:inline-block}.wup-dots i.on{background:#FF9F0A}
 .im-bar{display:flex;height:12px;border-radius:6px;overflow:hidden;background:rgba(120,120,128,.15);margin-top:10px}.im-bar i{display:block;height:100%}.im-bar .ct{background:#34C759}.im-bar .sc{background:#0A84FF}.im-bar .out{background:#FF9500}
 .iv-ans button.ok{background:rgba(52,199,89,.22)!important}.iv-ans button.no{background:rgba(255,59,48,.2)!important}
 .rhy-play{margin:4px 0 10px;padding:14px;border:1px solid var(--line);border-radius:16px;background:var(--bg)}
@@ -1623,6 +1631,11 @@ body.inst-drum .kw-card{display:none}
       <input type="range" id="droneVol" min="0" max="100" value="35" style="width:120px">
     </div>
     <p class="hint" id="strHint"></p>
+  </div>
+  <div class="card" style="margin-top:12px" id="wupCard">
+    <div class="card-head"><h2>🔥 연습 전 몸풀기 루틴</h2><span class="hint" id="wupSum"></span></div>
+    <p class="hint" data-help="곡을 바로 켜기 전에 5·10·15분 동안 악기에 맞춘 몸풀기를 차례로 안내해요. 단계를 누르면 빼거나 다시 넣을 수 있어요. 메트로놈 표시가 있는 단계는 정한 빠르기로 딸깍 소리가 나요. 한 단계가 끝나면 짧은 소리와 함께 다음으로 넘어가요. 끝까지 하면(또는 1분 넘게 하고 멈추면) 연습 시간에 더해져요. 손목이나 손가락이 아프면 바로 멈추세요.">악기에 맞춘 몸풀기를 단계별로 안내해요. 손이 풀린 뒤에 곡을 켜면 소리도 몸도 편해요.</p>
+    <div id="wupBody"></div>
   </div>
   <div class="card" style="margin-top:12px" id="brtCard">
     <div class="card-head"><h2>숨 길게 내쉬기</h2><span class="hint" id="brtSum"></span></div>
@@ -6395,7 +6408,7 @@ $('#toneBtn').onclick=()=>{if(TONE.on)return toneEnd(false);toneStart()};
 $('#instSel')&&$('#instSel').addEventListener('change',()=>setTimeout(()=>{if(TONE.on)toneEnd(false);toneShow()},0));toneShow();window.__tone=TONE;
 /* ---------- 조율 탭 갈래 고르기: 카드가 많아 조율·소리 / 귀 훈련 / 악보·이론 / 연주 기술로 걸러 보기(settings.tunerGrp). 숨은 카드로 이동하면 자동으로 '전체' ---------- */
 const TG_N={all:'전체',tune:'조율·소리',ear:'귀 훈련',read:'악보·이론',tech:'연주 기술'};
-const TG_MAP={mtqCard:'read',abmCard:'ear',kbfCard:'read',brtCard:'tech',frmCard:'ear',cpoCard:'read',rbcCard:'tune',ibcCard:'tune',ifdCard:'tune',skcCard:'read',hzcCard:'tune',chfCard:'read',ivcCard:'read',ccgCard:'tech',swgCard:'ear',mntCard:'tech',insCard:'tune',tsrCard:'read',tqoCard:'read',bpqCard:'tech',rmaCard:'tune',civCard:'ear',enhCard:'read',krlCard:'read',osqCard:'tune',dsqCard:'ear',ncqCard:'ear',blnCard:'read',nmxCard:'read',mctCard:'ear',rgtCard:'tune',xprCard:'tech',orcCard:'read',scsCard:'read',ivsCard:'ear',dbmCard:'tune',nttCard:'ear',symCard:'read',svrCard:'tech',fptCard:'tech',axrCard:'read',vpqCard:'tune',mkmCard:'ear',sngCard:'ear',slwCard:'ear',trpCard:'read',glsCard:'read',toneCard:'tune',etCard:'tune',careCard:'tune',humCard:'tune',szCard:'tune',oscCard:'tune',rngCard:'tune',jiCard:'tune',hbCard:'tune',dsCard:'tune',sclCard:'tune',ladCard:'tech',ewCard:'ear',tsbCard:'tech',earCard:'ear',pmCard:'ear',imCard:'ear',ecCard:'ear',rmCard:'ear',rdCard:'ear',mdCard:'ear',cpCard:'ear',nrCard:'read',nwCard:'read',cspCard:'read',rnqCard:'read',tmCard:'read',czCard:'read',nvCard:'read',rnvCard:'read',svCard:'read',fgCard:'read',tapeCard:'read',fbCard:'read',dynCard:'tech',atkCard:'tech',xcCard:'tech',lgCard:'tech',trlCard:'tech',vibCard:'tech',bowCard:'tech',shCard:'tech',hmCard:'tech'};
+const TG_MAP={wupCard:'tech',mtqCard:'read',abmCard:'ear',kbfCard:'read',brtCard:'tech',frmCard:'ear',cpoCard:'read',rbcCard:'tune',ibcCard:'tune',ifdCard:'tune',skcCard:'read',hzcCard:'tune',chfCard:'read',ivcCard:'read',ccgCard:'tech',swgCard:'ear',mntCard:'tech',insCard:'tune',tsrCard:'read',tqoCard:'read',bpqCard:'tech',rmaCard:'tune',civCard:'ear',enhCard:'read',krlCard:'read',osqCard:'tune',dsqCard:'ear',ncqCard:'ear',blnCard:'read',nmxCard:'read',mctCard:'ear',rgtCard:'tune',xprCard:'tech',orcCard:'read',scsCard:'read',ivsCard:'ear',dbmCard:'tune',nttCard:'ear',symCard:'read',svrCard:'tech',fptCard:'tech',axrCard:'read',vpqCard:'tune',mkmCard:'ear',sngCard:'ear',slwCard:'ear',trpCard:'read',glsCard:'read',toneCard:'tune',etCard:'tune',careCard:'tune',humCard:'tune',szCard:'tune',oscCard:'tune',rngCard:'tune',jiCard:'tune',hbCard:'tune',dsCard:'tune',sclCard:'tune',ladCard:'tech',ewCard:'ear',tsbCard:'tech',earCard:'ear',pmCard:'ear',imCard:'ear',ecCard:'ear',rmCard:'ear',rdCard:'ear',mdCard:'ear',cpCard:'ear',nrCard:'read',nwCard:'read',cspCard:'read',rnqCard:'read',tmCard:'read',czCard:'read',nvCard:'read',rnvCard:'read',svCard:'read',fgCard:'read',tapeCard:'read',fbCard:'read',dynCard:'tech',atkCard:'tech',xcCard:'tech',lgCard:'tech',trlCard:'tech',vibCard:'tech',bowCard:'tech',shCard:'tech',hmCard:'tech'};
 function tgCards(){const sec=$('#tab-tuner');if(!sec)return [];return [...sec.children].filter(c=>c.classList.contains('card')&&!c.classList.contains('tuner')&&c.id!=='skCard').map(c=>{let g=TG_MAP[c.id];if(!g){const h=c.querySelector('h2');g=h&&/롱톤/.test(h.textContent)?'tech':'tune'}c.dataset.tg=g;return c})}
 function tgSet(g){if(!TG_N[g])g='all';settings.tunerGrp=g;saveSettings();tgApply()}
 /* 연습 찾기: 카드 제목·작은 제목(h3)·설명 글에 검색어가 있으면 갈래와 상관없이 보여 줘요. Enter면 처음 맞는 곳으로 */
@@ -11040,6 +11053,59 @@ document.addEventListener('click',e=>{const l=e.target.closest('#tpqCard [data-t
   if(k==='quit'){TPQ.on=0;TPQ.q=null;return tpqShow()}});
 window.__tpq={make:tpqMake,S:TPQ,st:tpqSt,fmt:tpqFmt};
 try{tpqShow()}catch(e){console.warn('tpq',e)}
+/* ---------- 🔥 연습 전 몸풀기 루틴: careKind별 단계(몸 풀기+악기 5~6단계), 5·10·15분을 비중대로 나눔, 단계 빼기, 메트로놈 단계는 click, 끝나면 addPractice. vp.wup {len,bpm,off{kind:[id]},hist 30,days 120} ---------- */
+const WUP_BODY=['body','🙆','몸 풀기','어깨를 뒤로 크게 돌리고, 손목을 털고, 손가락을 쫙 폈다 주먹 쥐기를 천천히 반복해요.',1,0];
+const WUP_S={
+ str:[['open','🎻','개방현 롱톤','네 줄을 한 줄씩 활 전체로 4박씩 고르게 그어요. 활이 줄과 직각인지 거울로 봐요.',3,1],['fing','✋','손가락 두드리기','활 없이 1·2·3·4번 손가락을 줄 위에 또박또박 떨어뜨렸다 들어요. 손가락 끝으로, 힘은 빼고.',2,0],['scale','🎼','한 옥타브 음계','한 활에 두 음씩 느리게. 으뜸음으로 돌아올 때 음정을 귀로 맞춰요.',3,1],['cross','🔀','현 넘기기','이웃한 두 줄을 오가며 팔 높이만 바꿔요. 손목이 아니라 팔 전체로.',2,1],['shift','↕️','포지션 이동','1포지션과 3포지션 사이를 손가락을 미끄러뜨리며 오가요. 도착 음을 먼저 머릿속으로 들어요.',2,0],['vib','〰️','느린 비브라토','박에 맞춰 한 번씩 천천히 흔들어요. 2·3·4번 손가락 차례로.',2,1]],
+ piano:[['five','🖐️','다섯 손가락','도레미파솔을 양손 레가토로 오르내려요. 손가락 끝이 둥글게 서 있게.',2,1],['scale','🎼','양손 음계','두 옥타브를 천천히. 엄지 넘기기에서 손목이 튀지 않게.',3,1],['arp','🌊','아르페지오','으뜸화음을 펼쳐서 위아래로 쳐요. 팔이 옆으로 부드럽게 따라가게.',2,1],['chord','🎹','화음 누르기','세 화음을 바꿔 누르고, 누른 뒤엔 손 힘을 쭉 빼요.',2,0],['trill','🔁','트릴','2·3번, 3·4번 손가락으로 천천히 시작해 조금씩 빠르게.',2,0],['dyn','🔉','셈여림','한 음을 아주 여리게부터 세게까지 여섯 단계로 쳐요.',1,0]],
+ flute:[['brth','🌬️','숨 고르기','4박 들이쉬고 8박 동안 가늘게 내쉬어요.',2,1],['long','🎵','롱톤','편한 음부터 반음씩 내려가며 8박씩 고르게 불어요.',3,1],['flex','〰️','옥타브·배음','같은 운지로 숨 빠르기만 바꿔 한 옥타브 위아래를 오가요.',2,0],['tongue','👅','텅잉','한 음을 4분·8분·16분음표로 끊어 불어요.',2,1],['scale','🎼','음계','한 옥타브를 레가토로 한 번, 스타카토로 한 번.',2,1],['chrom','🪜','반음계','아는 음역 끝까지 천천히 오르내려요.',1,0]],
+ brass:[['brth','🌬️','숨 고르기','4박 들이쉬고 8박 동안 가늘게 내쉬어요.',2,1],['buzz','💋','버징','마우스피스만으로 편한 음을 4박씩 울려요.',1,0],['long','🎵','롱톤','편한 음부터 반음씩 내려가며 8박씩 고르게.',3,1],['flex','〰️','립 슬러','같은 운지로 배음을 오르내려요. 혀는 쓰지 않고 숨으로만.',2,1],['tongue','👅','텅잉','한 음을 4분·8분·16분음표로 끊어 불어요.',2,1],['scale','🎼','음계','한 옥타브를 레가토로 한 번, 스타카토로 한 번.',2,1]],
+ reed:[['brth','🌬️','숨 고르기','4박 들이쉬고 8박 동안 가늘게 내쉬어요.',2,1],['long','🎵','롱톤','편한 음부터 반음씩 8박씩 고르게. 리드가 떨리는 소리를 들어요.',3,1],['flex','〰️','레지스터 넘기','옥타브(레지스터) 키로 아래위 음을 오가요. 입 모양은 그대로.',2,0],['tongue','👅','텅잉','한 음을 4분·8분·16분음표로 끊어 불어요.',2,1],['scale','🎼','음계','한 옥타브를 레가토로 한 번, 스타카토로 한 번.',2,1],['chrom','🪜','반음계','아는 음역 끝까지 천천히 오르내려요.',1,0]],
+ drum:[['single','🥁','싱글 스트로크','오른손·왼손 번갈아(RLRL) 고르게. 두 손 소리 크기를 맞춰요.',3,1],['double','🔂','더블 스트로크','RRLL. 두 번째 타가 약해지지 않게.',2,1],['para','🔀','파라디들','RLRR LRLL. 첫 타에만 살짝 힘을.',2,1],['acc','❗','액센트','네 타 중 첫 타만 크게, 나머지는 낮은 높이에서.',2,1],['foot','🦶','발','베이스 드럼 4분음표에 하이햇 발을 2·4박에.',2,1],['roll','🌀','롤','천천히 시작해 빠르게, 다시 천천히.',1,0]],
+ fret:[['chrom','🕷️','크로매틱 1234','한 줄에 1·2·3·4번 손가락 하나씩, 여섯 줄을 오르내려요.',3,1],['stretch','✋','손가락 벌리기','1번과 4번 손가락을 넓게 벌려 짚고 3초 쉬기를 반복해요.',1,0],['chord','🎸','코드 바꾸기','자주 쓰는 두 코드를 박마다 바꿔 잡아요.',2,1],['scale','🎼','펜타토닉','펜타토닉 한 자리를 위아래로. 피킹은 다운·업 번갈아.',2,1],['strum','🔁','스트로크','8비트 다운·업. 손목은 문고리 돌리듯 느슨하게.',2,1],['mute','🤫','소리 멈추기','한 번 치고 왼손을 살짝 띄워 소리를 딱 멈춰요.',1,0]]};
+let WUP=null;
+function wupSt(){const v=LS.get('wup',null)||{};if(![5,10,15].includes(v.len))v.len=10;v.bpm=Math.max(40,Math.min(160,+v.bpm||60));v.off=v.off&&typeof v.off==='object'?v.off:{};v.hist=Array.isArray(v.hist)?v.hist:[];v.days=v.days&&typeof v.days==='object'?v.days:{};return v}
+function wupKind(){const k=careKind();return WUP_S[k]?k:'str'}
+function wupSteps(v){const k=wupKind(),off=v.off[k]||[];const all=[WUP_BODY,...WUP_S[k]];const on=all.filter(x=>!off.includes(x[0]));const W=on.reduce((a,x)=>a+x[4],0)||1,tot=v.len*60;
+  return all.map(x=>{const o=!off.includes(x[0]);return{id:x[0],ico:x[1],n:x[2],d:x[3],w:x[4],clk:!!x[5],on:o,sec:o?(x[0]==='body'?Math.min(60,Math.max(30,Math.round(tot*x[4]/W/5)*5)):Math.max(20,Math.round(tot*x[4]/W/5)*5)):0}})}
+function wupFmt(s){s=Math.max(0,Math.ceil(s));return Math.floor(s/60)+':'+String(s%60).padStart(2,'0')}
+function wupWeek(v){const out=[];const d=new Date();for(let i=6;i>=0;i--){const x=new Date(d);x.setDate(d.getDate()-i);const k=x.getFullYear()+'-'+String(x.getMonth()+1).padStart(2,'0')+'-'+String(x.getDate()).padStart(2,'0');out.push(!!v.days[k])}return out}
+function wupStreak(v){let n=0;const d=new Date();if(!v.days[todayKey()])d.setDate(d.getDate()-1);for(;;){const k=d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');if(!v.days[k])break;n++;d.setDate(d.getDate()-1)}return n}
+function wupShow(){const box=$('#wupBody');if(!box)return;const v=wupSt(),st=WUP?WUP.steps:wupSteps(v),on=st.filter(x=>x.on),tot=on.reduce((a,x)=>a+x.sec,0),wk=wupWeek(v),sk=wupStreak(v);
+  const sum=$('#wupSum');if(sum)sum.textContent=v.hist.length?`${v.hist.length>=30?'30+':v.hist.length}번 · 연속 ${sk}일`:'';
+  const rows=st.map((x,i)=>{const cls=!x.on?'off':WUP?(i===WUP.i?'cur':i<WUP.i?'done':''):'';return `<div class="wup-row ${cls}" ${WUP?'':`data-wupx="${x.id}"`}><span class="i">${x.ico}</span><span class="t"><b>${esc(x.n)}${x.clk?' · 딸깍':''}</b><small>${esc(x.d)}</small></span><span class="s">${x.on?wupFmt(x.sec):'뺌'}</span></div>`}).join('');
+  if(!WUP){box.innerHTML=`<div class="wup-seg">${[5,10,15].map(n=>`<button class="${v.len===n?'on':''}" data-wupl="${n}">${n}분</button>`).join('')}</div>
+    <div class="wup-bpm"><span>딸깍 빠르기</span><button data-wupb="-5">−</button><b>${v.bpm}</b><button data-wupb="5">+</button><span class="muted" style="opacity:.7">4분음표 기준</span></div>
+    <div class="wup-list">${rows}</div>
+    <div class="wup-dots"><span>이번 주</span>${wk.map(b=>`<i class="${b?'on':''}"></i>`).join('')}${sk>=2?`<span>🔥 ${sk}일 연속</span>`:''}</div>
+    <button class="primary" data-wup="go" style="width:100%;margin-top:10px">▶ 몸풀기 시작 · ${wupFmt(tot)}</button>`;return}
+  const c=st[WUP.i];box.innerHTML=`<div class="wup-now"><div class="ic">${c.ico}</div><h3>${esc(c.n)}</h3><p>${esc(c.d)}</p><div class="tm" id="wupT">${wupFmt(c.sec-WUP.el)}</div><div class="wup-pb"><i id="wupP" style="width:${Math.min(100,WUP.el/c.sec*100)}%"></i></div>
+    <p style="margin-top:6px;font-size:12px">${WUP.paused?'⏸ 잠시 멈춤':c.clk?`딸깍 ${v.bpm}`:'소리 없이'} · 다음: ${(()=>{const n=st.slice(WUP.i+1).find(x=>x.on);return n?esc(n.n):'끝'})()}</p></div>
+    <div class="row" style="gap:6px;margin-top:8px"><button data-wup="pause" style="flex:1">${WUP.paused?'▶ 이어서':'⏸ 멈춤'}</button><button data-wup="next" style="flex:1">⏭ 다음</button><button data-wup="stop" style="flex:1">■ 끝내기</button></div>
+    <div class="wup-list">${rows}</div>`}
+function wupBeep(){try{const a=ensureAudio(),t=a.currentTime+.03;earTone(880,t,.12,.5);earTone(1175,t+.15,.18,.5)}catch(e){}try{navigator.vibrate&&navigator.vibrate([40,60,40])}catch(e){}}
+function wupTick(){if(!WUP)return;const now=performance.now(),dt=(now-WUP.last)/1000;WUP.last=now;if(WUP.paused)return;const st=WUP.steps,c=st[WUP.i];WUP.el+=dt;WUP.tot+=dt;
+  if(c.clk&&ac){const v=wupSt(),sp=60/v.bpm;if(!WUP.nb||WUP.nb<ac.currentTime)WUP.nb=ac.currentTime+.05;while(WUP.nb<ac.currentTime+.12){click(WUP.nb,WUP.bc%4===0);WUP.bc++;WUP.nb+=sp}}
+  if(WUP.el>=c.sec)return wupNext(true);const t=$('#wupT'),p=$('#wupP');if(t)t.textContent=wupFmt(c.sec-WUP.el);if(p)p.style.width=Math.min(100,WUP.el/c.sec*100)+'%'}
+function wupNext(beep){const st=WUP.steps;let i=WUP.i+1;while(i<st.length&&!st[i].on)i++;if(i>=st.length)return wupEnd(true);if(beep)wupBeep();WUP.i=i;WUP.el=0;WUP.nb=0;WUP.bc=0;wupShow()}
+function wupEnd(full){if(!WUP)return;clearInterval(WUP.iv);const sec=Math.round(WUP.tot),v=wupSt();WUP=null;if(full)wupBeep();
+  if(sec>=60){try{addPractice(sec)}catch(e){}const t=todayKey(),first=!v.days[t];v.days[t]=1;const ks=Object.keys(v.days).sort();if(ks.length>120){const keep={};ks.slice(-120).forEach(k=>keep[k]=1);v.days=keep}
+    v.hist=[{d:t,len:v.len,sec,full:!!full,k:wupKind()},...v.hist].slice(0,30);LS.set('wup',v);let pts=0;if(first&&full){try{pts=nookAddPoints(3)}catch(e){}}
+    toast(full?`몸풀기 끝! ${wupFmt(sec)} 연습에 더했어요${pts?' · 누크 포인트 +3':''}`:`${wupFmt(sec)} 몸풀기를 연습에 더했어요`)}else toast('1분이 안 돼서 기록하지 않았어요');
+  wupShow()}
+document.addEventListener('click',ev=>{const t=ev.target.closest&&ev.target.closest('#wupCard [data-wupl],#wupCard [data-wupb],#wupCard [data-wupx],#wupCard [data-wup]');if(!t)return;const v=wupSt();
+  if(t.dataset.wupl){v.len=+t.dataset.wupl;LS.set('wup',v);return wupShow()}
+  if(t.dataset.wupb){v.bpm=Math.max(40,Math.min(160,v.bpm+ +t.dataset.wupb));LS.set('wup',v);return wupShow()}
+  if(t.dataset.wupx){const k=wupKind(),off=(v.off[k]||[]).slice(),id=t.dataset.wupx,j=off.indexOf(id);if(j>=0)off.splice(j,1);else{const left=wupSteps(v).filter(x=>x.on).length;if(left<=2)return toast('두 단계는 남겨 두어요');off.push(id)}v.off[k]=off;LS.set('wup',v);return wupShow()}
+  const a=t.dataset.wup;
+  if(a==='go'){try{ensureAudio()}catch(e){}const st=wupSteps(v);let i=0;while(i<st.length&&!st[i].on)i++;WUP={steps:st,i,el:0,tot:0,last:performance.now(),paused:false,nb:0,bc:0};WUP.iv=setInterval(wupTick,50);return wupShow()}
+  if(!WUP)return;
+  if(a==='pause'){WUP.paused=!WUP.paused;WUP.nb=0;WUP.last=performance.now();return wupShow()}
+  if(a==='next')return wupNext(false);
+  if(a==='stop')return wupEnd(false)});
+document.addEventListener('change',ev=>{if(ev.target&&ev.target.id==='instSel'&&!WUP)setTimeout(wupShow,0)});
+window.__wup={st:wupSt,steps:()=>wupSteps(wupSt()),get:()=>WUP,show:wupShow};
+try{wupShow()}catch(e){console.warn('wup',e)}
 function ecLoop(){if(!EC.on)return;EC.raf=requestAnimationFrame(ecLoop);if(EC.ph!=='play')return;const now=performance.now(),dt=Math.min(.1,(now-EC.last)/1000);EC.last=now;
   const n=EC.mel[EC.i],r=readPitch(),nd=$('#ecNeedle');
   if(!(r.f>0&&r.cl>=.85)){nd.style.background='var(--miss,#8e8e93)';EC.hold=Math.max(0,EC.hold-dt*.5);EC.wh=Math.max(0,EC.wh-dt);return}
