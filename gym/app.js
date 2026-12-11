@@ -232,17 +232,33 @@ function ctTitle(c){ const h=c.querySelector('h2'); return h?[...h.childNodes].f
 function ctCards(v){ const seen=new Set(); return [...v.querySelectorAll(':scope > .card, :scope > .grid2 .card, :scope > div > .card')].filter(c => { if(c.closest('.ct-bar')) return false; const t=ctTitle(c); if(!t||seen.has(t)) return false; seen.add(t); c.dataset.ct=t; return true; }); }
 function ctHidden(tab){ const h=LS.get('hideCards',{}); return Array.isArray(h[tab])?h[tab]:[]; }
 function ctSet(tab,list){ const h=LS.get('hideCards',{}); h[tab]=list.slice(0,60); if(!list.length) delete h[tab]; LS.set('hideCards',h); }
+function ctOrder(tab){ const o=LS.get('cardOrder',{}); return Array.isArray(o[tab])?o[tab]:[]; }
+function ctOrderSet(tab,list){ const o=LS.get('cardOrder',{}); if(list&&list.length) o[tab]=list.slice(0,80); else delete o[tab]; LS.set('cardOrder',o); }
+/* 카드 순서: 저장한 제목 순서대로 같은 부모 안에서 다시 놓기(저장에 없는 새 카드는 원래 바로 앞 카드 뒤에) */
+function ctApply(v,cards,order){ if(!order.length) return; const idx=new Map(order.map((t,i) => [t,i])), groups=new Map();
+  cards.forEach(c => { const p=c.parentElement; if(!groups.has(p)) groups.set(p,[]); groups.get(p).push(c); });
+  groups.forEach((G,p) => { if(G.length<2) return; let last=-1, k=0; const K=G.map(c => { const i=idx.get(c.dataset.ct); if(i!=null){ last=i; k=0; return i; } k++; return last+k*.001; });
+    const S2=G.map((c,i) => [c,K[i],i]).sort((a,b) => a[1]-b[1]||a[2]-b[2]).map(x => x[0]); if(S2.every((c,i) => c===G[i])) return;
+    const mk=document.createComment('ct'); p.insertBefore(mk,G[0]); S2.forEach(c => p.insertBefore(c,mk)); mk.remove(); });
+  const nav=v.querySelector('.rc-nav'); if(nav){ const pos=el => { const c=document.getElementById(el.dataset.rcgo); return c?[...v.querySelectorAll('[data-ct]')].indexOf(c):999; }; [...nav.children].sort((a,b) => pos(a)-pos(b)).forEach(b => nav.append(b)); } }
 function ctTidy(tab){ if(!CT_TABS[tab]) return; const v=$('#v-'+tab); if(!v) return; v.querySelector('.ct-bar')?.remove();
-  const cards=ctCards(v); if(cards.length<4) return; const hid=ctHidden(tab), edit=CT_EDIT===tab, first=cards[0];
-  cards.forEach(c => { const t=c.dataset.ct, off=hid.includes(t)&&c!==first; c.classList.toggle('ct-hid', off&&!edit); c.classList.toggle('ct-off', off&&edit); c.classList.toggle('ct-ed', edit); c.querySelector(':scope > .ct-x')?.remove();
-    if(edit && c!==first){ const b=document.createElement('button'); b.className='ct-x'; b.dataset.ctx=t; b.type='button'; b.setAttribute('aria-label',(off?'다시 보이기: ':'숨기기: ')+t); b.textContent=off?'↺ 보이기':'✕ 숨기기'; c.prepend(b); } });
+  let cards=ctCards(v); if(cards.length<4) return; const hid=ctHidden(tab), edit=CT_EDIT===tab, first=cards[0], ord=ctOrder(tab);
+  if(ord.length){ ctApply(v,cards,ord); cards=[...v.querySelectorAll('[data-ct]')].filter(c => cards.includes(c)); }
+  cards.forEach(c => { const t=c.dataset.ct, off=hid.includes(t)&&c!==first; c.classList.toggle('ct-hid', off&&!edit); c.classList.toggle('ct-off', off&&edit); c.classList.toggle('ct-ed', edit); c.querySelector(':scope > .ct-tools')?.remove();
+    if(edit){ const w=document.createElement('div'); w.className='ct-tools';
+      const sib=[...c.parentElement.children].filter(x => x.dataset && x.dataset.ct), j=sib.indexOf(c);
+      w.innerHTML=`${j>0?`<button type="button" class="ct-mv" data-ctmv="-1" data-ctname="${esc(t)}" aria-label="위로: ${esc(t)}">↑</button>`:''}${j<sib.length-1?`<button type="button" class="ct-mv" data-ctmv="1" data-ctname="${esc(t)}" aria-label="아래로: ${esc(t)}">↓</button>`:''}${c!==first?`<button type="button" class="ct-x" data-ctx="${esc(t)}" aria-label="${off?'다시 보이기: ':'숨기기: '}${esc(t)}">${off?'↺ 보이기':'✕ 숨기기'}</button>`:''}`;
+      if(w.children.length) c.prepend(w); } });
   v.querySelectorAll('[data-rcgo]').forEach(b => { const c=document.getElementById(b.dataset.rcgo); b.hidden=!!(c&&c.classList.contains('ct-hid')); });
   const live=hid.filter(t => cards.some(c => c.dataset.ct===t && c!==first));
   const bar=document.createElement('div'); bar.className='ct-bar';
-  bar.innerHTML=edit?`<b>카드 정리 중</b><small>안 보는 카드는 ✕로 숨기세요. 숨긴 카드는 흐리게 보여요.</small><button class="btn sm" data-ctdone="${tab}">다 했어요</button>`
+  bar.innerHTML=edit?`<b>카드 정리 중</b><small>↑↓로 순서를 바꾸고, 안 보는 카드는 ✕로 숨기세요. 숨긴 카드는 흐리게 보여요.</small><button class="btn sm" data-ctdone="${tab}">다 했어요</button>${ord.length?`<button class="btn sm ghost" data-ctreset="${tab}">순서 처음대로</button>`:''}`
     :`<button class="btn sm ghost" data-ctedit="${tab}">🧹 카드 정리</button>${live.length?`<small>숨긴 카드 ${live.length}개</small><div class="ct-chips">${live.map(t => `<button class="chip" data-ctshow="${esc(t)}">↺ ${esc(t)}</button>`).join('')}</div>`:`<small>카드 ${cards.length}개 · 안 보는 카드는 숨길 수 있어요</small>`}`;
   v.append(bar); }
-document.addEventListener('click', e => { const t=e.target.closest('[data-ctx],[data-ctedit],[data-ctdone],[data-ctshow]'); if(!t) return; const tab=S.tab; if(!CT_TABS[tab]) return; e.preventDefault(); e.stopPropagation();
+document.addEventListener('click', e => { const t=e.target.closest('[data-ctx],[data-ctedit],[data-ctdone],[data-ctshow],[data-ctmv],[data-ctreset]'); if(!t) return; const tab=S.tab; if(!CT_TABS[tab]) return; e.preventDefault(); e.stopPropagation();
+  if(t.dataset.ctmv){ const v=$('#v-'+tab), c=[...v.querySelectorAll('[data-ct]')].find(x => x.dataset.ct===t.dataset.ctname); if(!c) return; const sib=[...c.parentElement.children].filter(x => x.dataset && x.dataset.ct), j=sib.indexOf(c), o=sib[j+(+t.dataset.ctmv)]; if(!o) return;
+    if(+t.dataset.ctmv<0) c.parentElement.insertBefore(c,o); else c.parentElement.insertBefore(o,c); ctOrderSet(tab,[...v.querySelectorAll('[data-ct]')].map(x => x.dataset.ct)); ctTidy(tab); c.scrollIntoView({block:'center',behavior:'smooth'}); return; }
+  if(t.dataset.ctreset){ ctOrderSet(tab,null); render(tab); toast('카드 순서를 처음대로 돌렸어요'); return; }
   if(t.dataset.ctedit){ CT_EDIT=tab; ctTidy(tab); $('#v-'+tab+' .ct-bar')?.scrollIntoView({block:'nearest'}); scrollTo({top:0,behavior:'smooth'}); return; }
   if(t.dataset.ctdone){ CT_EDIT=''; ctTidy(tab); const n=ctHidden(tab).length; toast(n?`카드 ${n}개를 숨겼어요. 맨 아래에서 다시 볼 수 있어요`:'모든 카드를 보여 줘요'); return; }
   const name=t.dataset.ctx||t.dataset.ctshow, hid=ctHidden(tab), i=hid.indexOf(name);
@@ -250,7 +266,7 @@ document.addEventListener('click', e => { const t=e.target.closest('[data-ctx],[
   if(i>=0) hid.splice(i,1); else hid.push(name); ctSet(tab,hid); ctTidy(tab); }, true);
 [['today','renderToday'],['plan','renderPlan'],['food','renderFood'],['record','renderRecord']].forEach(([t,n]) => { const o={renderToday,renderPlan,renderFood,renderRecord}[n]; const w=function(){ const r=o.apply(this,arguments); try{ ctTidy(t); }catch(e){} return r; };
   if(n==='renderToday') renderToday=w; else if(n==='renderPlan') renderPlan=w; else if(n==='renderFood') renderFood=w; else renderRecord=w; });
-window.__ct={tidy:ctTidy, hidden:ctHidden, set:ctSet, edit:t => { CT_EDIT=t||''; ctTidy(S.tab); }};
+window.__ct={tidy:ctTidy, hidden:ctHidden, set:ctSet, order:ctOrder, setOrder:ctOrderSet, edit:t => { CT_EDIT=t||''; ctTidy(S.tab); }};
 function renderTheme(){ const d=document.documentElement.dataset.theme==='dark'; $('#themeBtn').innerHTML = ico(d?'sun':'moon'); }
 $('#themeBtn').onclick = () => { const d=document.documentElement.dataset.theme==='dark'?'light':'dark'; document.documentElement.dataset.theme=d; try{localStorage.setItem('nook-theme', d)}catch(e){} renderTheme(); render(); };
 addEventListener('nook-theme', () => { renderTheme(); render(); }); // 기기 설정은 따르지 않고 누크 테마(기본 라이트)를 따라요
