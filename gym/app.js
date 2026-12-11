@@ -2775,7 +2775,7 @@ function renderFood(){
     ${pwfCardHtml()}
     ${nxmCardHtml(d)}
     ${shopCardHtml()}
-    ${rcpCardHtml()}
+    ${rcpCardHtml()}${mprCardHtml()}
     ${fdqCardHtml()}
     ${suppCardHtml(d)}
     ${balanceCardHtml()}${atdCardHtml()}
@@ -3783,6 +3783,35 @@ document.addEventListener('click', ev => { const t=ev.target; let b;
     (S.meals[d]=S.meals[d]||[]).push({slot:sl, q:1, custom:{n:r[2], kcal:r[6], p:r[7], c:r[8], f:r[9]}}); saveMeals();
     const C=rcpSt(); C.made[r[0]]=(C.made[r[0]]||0)+1; C.n++; LS.set('rcp', C); RCP_OPEN=null; toast(`${josa(r[2],"을","를")} ${SLOTS.find(x => x[0]===sl)[1]}에 넣었어요`); renderFood(); } });
 window.__rcp={RCP, rec:rcpRec, left:rcpLeft, html:rcpCardHtml};
+/* ---------- 도시락 미리 만들기(밀프렙): 단백질·탄수·채소 고르면 내 목표(끼니당 30%)에 맞춘 한 통 구성·장보기 생 무게·만드는 순서, 끼니에 담기. gym.mpr {days,per,pr,cb,vg,oil,n} ---------- */
+const MPR_P=[['chk','닭가슴살',165,31,0,3.6,1.33,'오븐 200℃ 20분 또는 삶기 15분'],['beef','소고기 우둔',180,30,0,6,1.4,'팬에 센 불 3~4분씩'],['pork','돼지 안심',143,26,0,3.5,1.35,'팬에 중불 5분씩, 속까지 익히기'],['salmon','연어',206,22,0,13,1.25,'오븐 200℃ 12분'],['tofu','두부(구이)',110,11,2,6.5,1.1,'물기 빼고 팬에 노릇하게'],['egg','삶은 계란',155,13,1,11,1,'끓는 물 10분 → 찬물']];
+const MPR_C=[['rice','현미밥',150,3,32,1,.42,'쌀','밥솥(현미 모드)'],['swp','고구마(찐)',86,1.6,20,.1,1,'생','찜기 30분 또는 오븐 200℃ 40분'],['pasta','통밀 파스타',150,6,30,1,.4,'마른 면','끓는 물 9~10분'],['pot','감자(찐)',87,2,20,.1,1,'생','찜기 25분'],['oat','오트밀(익힌)',71,2.5,12,1.5,.17,'마른 귀리','우유·물 넣고 전자레인지 2분']];
+const MPR_V=[['broc','브로콜리',35,2.4,7,.4,'끓는 물 1분 데치기'],['cab','양배추',25,1.3,6,.1,'채 썰어 생으로·쪄서'],['pap','파프리카',31,1,6,.3,'썰어서 생으로'],['spin','시금치',23,2.9,3.6,.4,'데쳐서 물기 꼭'],['tom','방울토마토',18,.9,3.9,.2,'씻어서 그대로']];
+function mprSt(){ return Object.assign({days:5,per:1,pr:'chk',cb:'rice',vg:'broc',oil:1,n:0}, LS.get('mpr',{})); }
+function mprCalc(st){ const tg=targets(), K=tg.kcal*.3, Pt=tg.p*.3, P=MPR_P.find(x => x[0]===st.pr)||MPR_P[0], C=MPR_C.find(x => x[0]===st.cb)||MPR_C[0], V=MPR_V.find(x => x[0]===st.vg)||MPR_V[0], vg=100, oil=st.oil?10:0;
+  let cg=150, pg=120; for(let k=0;k<3;k++){ pg=Math.max(60, Math.min(300, (Pt-C[3]*cg/100-V[3])/P[3]*100)); const rem=K-P[2]*pg/100-V[2]-oil*8.8; cg=Math.max(50, Math.min(300, rem/C[2]*100)); }
+  { const short=K-(P[2]*pg/100+C[2]*cg/100+V[2]+oil*8.8); if(short>40) pg=Math.min(300, pg+short/P[2]*100); }
+  pg=Math.round(pg/10)*10; cg=Math.round(cg/10)*10; const tot={kcal:P[2]*pg/100+C[2]*cg/100+V[2]+oil*8.8, p:P[3]*pg/100+C[3]*cg/100+V[3], c:P[4]*pg/100+C[4]*cg/100+V[4], f:P[5]*pg/100+C[5]*cg/100+V[5]+oil};
+  const boxes=st.days*st.per; return {P,C,V,pg,cg,vg,oil,tot,K,Pt,boxes}; }
+function mprCardHtml(){ const st=mprSt(), R=mprCalc(st), pick=(L,k,key) => `<div class="mpr-ch">${L.map(x => `<button class="chip${x[0]===k?' on':''}" data-mpr="${key}:${x[0]}">${x[1]}</button>`).join('')}</div>`;
+  const raw=g => g>=1000?`${(g/1000).toFixed(1)}kg`:`${Math.round(g/10)*10}g`, eggs=R.P[0]==='egg'?Math.ceil(R.pg*R.boxes/50):0;
+  const steps=[[R.C[8]||'', R.C[1]],[R.P[7], R.P[1]],[R.V[6], R.V[1]]].filter(x => x[0]);
+  return `<div class="card mpr-card"><div class="spread"><h2>🍱 도시락 미리 만들기 ${tip('주말에 며칠 치 도시락을 한 번에 만들어 두는 방법(밀프렙)이에요. 고른 재료로 내 목표 열량·단백질의 30%(한 끼)에 맞춰 한 통 구성을 계산해요. 무게는 익힌 뒤 기준이고, 장보기 양은 익히기 전(생·마른) 무게로 어림했어요. 냉장은 3일 안에 먹고, 그 뒤 날 것은 바로 냉동했다가 전날 밤 냉장실로 옮겨 녹여요.')}</h2><span class="small muted">한 통 ${num(R.tot.kcal)}kcal</span></div>
+    <div class="row small" style="gap:8px;align-items:center;flex-wrap:wrap;margin:4px 0 6px"><select id="mprDays" style="width:auto">${[3,4,5,6,7].map(n => `<option value="${n}"${n===st.days?' selected':''}>${n}일 치</option>`).join('')}</select><select id="mprPer" style="width:auto"><option value="1"${st.per===1?' selected':''}>하루 1통(점심)</option><option value="2"${st.per===2?' selected':''}>하루 2통(점심·저녁)</option></select><label style="display:flex;gap:4px;align-items:center"><input type="checkbox" id="mprOil"${st.oil?' checked':''} style="width:auto">올리브유 1큰술</label></div>
+    <div class="small muted">단백질</div>${pick(MPR_P,st.pr,'pr')}<div class="small muted">탄수화물</div>${pick(MPR_C,st.cb,'cb')}<div class="small muted">채소</div>${pick(MPR_V,st.vg,'vg')}
+    <div class="mpr-box"><div class="mpr-it"><b>${R.P[1]}</b><span>${R.pg}g</span></div><div class="mpr-it"><b>${R.C[1]}</b><span>${R.cg}g</span></div><div class="mpr-it"><b>${R.V[1]}</b><span>${R.vg}g</span></div>${R.oil?'<div class="mpr-it"><b>올리브유</b><span>1큰술</span></div>':''}</div>
+    <p class="small" style="margin:6px 0 0">한 통 열량 <b>${num(R.tot.kcal)}</b>kcal · 단백질 <b>${Math.round(R.tot.p)}</b>g · 탄수 ${Math.round(R.tot.c)}g · 지방 ${Math.round(R.tot.f)}g <span class="muted">(한 끼 목표 ${num(R.K)}kcal·단백질 ${Math.round(R.Pt)}g)</span></p>
+    <div class="mpr-shop"><b class="small">🛒 ${R.boxes}통 장보기(익히기 전 무게)</b><ul class="small"><li>${R.P[1]} ${eggs?`${eggs}개`:raw(R.pg*R.P[6]*R.boxes)}</li><li>${R.C[7]==='생'?R.C[1].replace(/\(.*\)/,''):`${R.C[1].replace(/\(.*\)/,'')} ${R.C[7]}`} ${raw(R.cg*R.C[6]*R.boxes)}</li><li>${R.V[1]} ${raw(R.vg*R.boxes)}</li><li>도시락 통 ${R.boxes}개</li></ul></div>
+    <div class="mpr-shop"><b class="small">👩‍🍳 만드는 순서(약 1시간)</b><ol class="small">${steps.map(([how,n]) => `<li>${n}: ${how}</li>`).join('')}<li>한 김 식힌 뒤 통에 나눠 담기 · ${st.days>3?`${st.days-3}일 치는 바로 냉동`:'모두 냉장'}</li></ol></div>
+    <div class="row" style="gap:8px;margin-top:8px"><button class="btn sm primary" data-mpradd="l">오늘 점심에 한 통 담기</button><button class="btn sm ghost" data-mpradd="d">저녁에 담기</button></div></div>`; }
+function mprRedraw(){ const el=document.querySelector('.mpr-card'); if(!el) return; const w=document.createElement('div'); w.innerHTML=mprCardHtml(); el.replaceWith(w.firstElementChild); }
+function mprPut(o){ LS.set('mpr', Object.assign(mprSt(), o)); }
+document.addEventListener('click', ev => { const b=ev.target.closest('[data-mpr]'); if(b){ const [k,v]=b.dataset.mpr.split(':'); mprPut({[k]:v}); return mprRedraw(); }
+  const a=ev.target.closest('[data-mpradd]'); if(a){ const st=mprSt(), R=mprCalc(st), d=S.foodDay||today(), sl=a.dataset.mpradd;
+    (S.meals[d]=S.meals[d]||[]).push({slot:sl, q:1, custom:{n:`도시락(${R.P[1]}·${R.C[1].replace(/\(.*\)/,'')})`, kcal:Math.round(R.tot.kcal), p:Math.round(R.tot.p), c:Math.round(R.tot.c), f:Math.round(R.tot.f)}}); saveMeals(); mprPut({n:st.n+1});
+    toast(`도시락을 ${sl==='l'?'점심':'저녁'}에 넣었어요`); renderFood(); } });
+document.addEventListener('change', ev => { const t=ev.target; if(t.id==='mprDays') mprPut({days:+t.value}); else if(t.id==='mprPer') mprPut({per:+t.value}); else if(t.id==='mprOil') mprPut({oil:t.checked?1:0}); else return; setTimeout(mprRedraw); });
+window.__mpr={calc:mprCalc, st:mprSt, html:mprCardHtml};
 /* ---------- 단백질 나눠 먹기: 끼니마다 몸무게×0.4g 안팎이면 근육 만들기에 좋다는 연구 기준으로 끼니별 막대 ---------- */
 function protSplitHtml(d){ const per=Math.round(bw()*.4), by=SLOTS.map(([k,n]) => [n, Math.round(mealsOf(d).filter(m => m.slot===k).reduce((a,m) => a+((foodOf(m)||{}).p||0)*(m.q||1),0))]), tot=by.reduce((a,x) => a+x[1],0);
   if(!tot) return ''; const ok=by.filter(x => x[1]>=per*.8).length, mx=Math.max(per*1.6,...by.map(x => x[1]));
