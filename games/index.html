@@ -1040,6 +1040,8 @@ h3{font-size:17px;margin:30px 4px 12px}
       {g:'workshop', t:'소켓 렌치 세트로 적 바꿔 3번 때리기', m:st('workshop.v1', 'socketHits'), n:3},
       {g:'starshard', t:'잔챙이 쓸기로 적 15번 때리기', m:st('starshard.save.v1', 'smallHits'), n:15},
       {g:'string-echo', t:'아 푼타 표지에 1번 닿기', m:st('stringecho.v1', 'puns'), n:1},
+      {g:'ink-garden', t:'묵은 먹으로 오래 버틴 얼룩 30번 때리기', m:st('inkgarden.v2', 'agedHits'), n:30},
+      {g:'metronome', t:'쉼 뒤 판정 켜고 1곡 완주하기', m:st('metrorun.v1', 'restPasses'), n:1},
       {g:'metronome', t:'안대 무대 켜고 곡 1번 완주하기', m:st('metrorun.v1', 'patchPasses'), n:1},
       {g:'metronome', t:'흉터 무대 켜고 곡 1번 완주하기', m:st('metrorun.v1', 'scarPasses'), n:1},
       {g:'string-echo', t:'오스티나토 딱정벌레의 음표 셋 다 넘기 1번', m:st('stringecho.v1', 'ostDodge'), n:1},
@@ -1664,6 +1666,8 @@ h3{font-size:17px;margin:30px 4px 12px}
       {g:'workshop', t:'소켓 렌치 세트 한 방으로 적 3마리 쓰러뜨리기', m:st('workshop.v1', 'socketKills'), n:3},
       {g:'starshard', t:'잔챙이 쓸기로 적 10마리 쓰러뜨리기', m:st('starshard.save.v1', 'smallKills'), n:10},
       {g:'string-echo', t:'아 푼타로 거리 두고 10번 맞히기', m:st('stringecho.v1', 'punHits'), n:10},
+      {g:'ink-garden', t:'묵은 먹으로 오래 버틴 얼룩 30마리 지우기', m:st('inkgarden.v2', 'agedKills'), n:30},
+      {g:'metronome', t:'쉼 뒤 판정 켜고 3곡 완주하기', m:st('metrorun.v1', 'restPasses'), n:3},
       {g:'string-echo', t:'오스티나토 딱정벌레 5마리 쓰러뜨리기', m:st('stringecho.v1', 'osts'), n:5},
       {g:'one-stroke', t:'끈기로 방 3개 끝내기', m:st('onestroke.v1', 'grits'), n:3},
       {g:'one-stroke', t:'먼지 다시 쌓인 방 6개 털기', m:st('onestroke.v1', 'dustRooms'), n:6},
@@ -1991,6 +1995,8 @@ h3{font-size:17px;margin:30px 4px 12px}
   (function(){
     const box = document.getElementById('news'); if(!box) return;
     const NEWS = [
+      {id:881, g:'metronome', ic:'🪷', t:'새 MOD: 쉼 뒤 판정', d:'앞 음표와 그 곡 보통 간격보다 한참 떨어져 쉼 뒤에 오는 음표만 완벽 판정 폭이 0.6배로 좁아요. 빽빽한 판정의 반대예요. 동전 +15%, 업적 2개.'},
+      {id:880, g:'ink-garden', ic:'⏳', t:'새 보조: 묵은 먹', d:'나온 지 12초 넘게 버틴 묵은 얼룩에게 주는 피해 +18%, 레벨마다 +6%. 갓 돋은 얼룩을 노리는 전지가위의 반대예요. 업적 2개.'},
       {id:879, g:'string-echo', ic:'🎻', t:'새 장치: 아 푼타 표지', d:'닿으면 10초 동안, 곁에 적을 붙이지 않고 활 끝이 겨우 닿는 거리에서 그은 G현 활질 피해가 +1 돼요. 바짝 붙는 술 폰티첼로의 반대예요. 업적 2개.'},
       {id:878, g:'starshard', ic:'🧹', t:'새 축복: 잔챙이 쓸기', d:'꼬마·쇠뇌·폭탄·동전 도둑 해골처럼 기본 체력이 적은 작은 해골에게 주는 피해 +30%(겹치면 +45%). 거인 사냥꾼의 반대예요. 축복 98종, 업적 2개.'},
       {id:877, g:'workshop', ic:'🔧', t:'새 부적: 소켓 렌치 세트', d:'바로 앞 공격과 다른 적을 때리면 소켓을 갈아 끼워 25% 더 세게 들어가요. 같은 적만 이어 때리는 노란 줄자의 반대예요. 작업실 부적 51종. 업적 2개.'},
