@@ -2230,6 +2230,43 @@ const HCQ_Q=[
  ['지금 임신 중이거나 출산한 지 6개월이 안 됐나요?','배를 바닥에 대거나 오래 똑바로 눕는 동작, 숨을 참는 동작은 피하고 담당 의사와 상의해요.']];
 var HCQ_P=null;
 function hcqSt(){ return LS.get('hcq',null); }
+/* ---------- 헬스장 첫 4주 길잡이: 주마다 할 일(기록으로 저절로 체크 + 직접 체크)·헬스장 예절, 주를 마치면 포인트. gym.gfw {start,man{id:1},paid{w:1},hide} ---------- */
+const GFW_W=[['익숙해지기','기구 위치를 익히고 몸을 길들여요',[['tour','m','헬스장 한 바퀴 돌며 기구 위치 익히기'],['n3','a','이번 주 운동 3번'],['warm','m','러닝머신·자전거로 10분 몸 데우기'],['mach','a','머신 동작 3가지 해 보기'],['kg','a','든 무게를 기록에 남기기']]],
+  ['기본 동작','큰 동작 하나를 제대로 배워요',[['big','a','스쿼트·벤치프레스·로우 중 하나 해 보기'],['n3','a','이번 주 운동 3번'],['demo','m','동작 화면의 3D 시범 보고 따라 하기'],['rest','m','세트 사이 쉬는 시간 재 보기']]],
+  ['조금씩 올리기','지난주보다 아주 조금만 더 해요',[['pr','a','한 동작 무게나 횟수 늘리기(신기록)'],['n3','a','이번 주 운동 3번'],['cool','m','끝나고 스트레칭 5분']]],
+  ['내 루틴 만들기','이제 혼자서도 이어 갈 수 있어요',[['rt','a','자주 하는 동작을 내 루틴으로 저장'],['n3','a','이번 주 운동 3번'],['cmp','m','기록 탭에서 처음 무게와 지금 비교해 보기']]]];
+const GFW_ETQ=['쓴 기구·의자는 수건으로 닦아요','다 쓴 덤벨·원판은 제자리에','세트 사이 쉴 때 기구를 오래 차지하지 않아요(휴대폰은 잠깐만)','다른 사람이 쓰는 기구는 "몇 세트 남으셨어요?"라고 물어요','거울 앞 바로 앞자리는 비켜 서요','무거운 무게는 혼자 들지 말고 안전바를 걸어요','원판은 양쪽에 똑같이, 바 끝에 클립(고정 장치)을 채워요','덤벨을 바닥에 던지듯 떨어뜨리지 않아요','물병·수건을 챙기고, 실내화나 깨끗한 운동화를 신어요','처음엔 트레이너에게 기구 쓰는 법을 물어봐도 괜찮아요'];
+function gfwSt(){ return Object.assign({start:null,man:{},paid:{},hide:0}, LS.get('gfw',{})); }
+function gfwAuto(id,from,to){ const L=S.logs.filter(l => l.date>=from&&l.date<=to&&l.type!=='test');
+  if(id==='n3') return new Set(L.map(l => l.date)).size>=3;
+  if(id==='kg') return L.some(l => (l.items||[]).some(it => (it.sets||[]).some(x => +x.kg>0)));
+  if(id==='mach') return new Set(L.flatMap(l => (l.items||[]).map(it => it.k)).filter(k => EXK[k]&&EXK[k].t===3)).size>=3;
+  if(id==='big') return L.some(l => (l.items||[]).some(it => /^(squatbb|smithsq|goblet|benchbb|dbbench|chestpress|dbrow|bbrow)$/.test(it.k)));
+  if(id==='pr'){ try{ return prEvents().some(p => p.d>=from&&p.d<=to); }catch(e){ return false; } }
+  if(id==='rt') return (S.routines||[]).length>0;
+  return false; }
+function gfwData(){ const G=gfwSt(); if(!G.start) return null; const t=today(), wi=Math.floor((parseYmd(t)-parseYmd(G.start))/864e5/7);
+  return GFW_W.map((w,i) => { const from=addDays(G.start,i*7), to=addDays(G.start,i*7+6), items=w[2].map(([id,kind,txt]) => ({id,kind,txt,key:`${i}:${id}`,ok:kind==='a'?(i<=wi&&gfwAuto(id,from,to<t?to:t)):!!G.man[`${i}:${id}`]}));
+    return {i,name:w[0],sub:w[1],from,to,items,done:items.every(x => x.ok),cur:i===Math.min(3,Math.max(0,wi)),past:i<wi}; }); }
+function gfwCardHtml(){ const G=gfwSt(); if(G.hide) return ''; if(!G.start&&+settings.tier!==3) return '';
+  const head=`<div class="spread"><h2>🏋️ 헬스장 첫 4주 길잡이 ${tip('헬스장을 처음 다닐 때 4주 동안 할 일을 주마다 나눠 두었어요. 운동 기록으로 알 수 있는 것(초록 자동)은 저절로 체크되고, 나머지는 직접 눌러요. 한 주를 다 채우면 누크 포인트 10점을 받아요. 아래에 헬스장 예절도 모아 두었어요.')}</h2><button class="btn sm ghost" data-gfw="hide" aria-label="숨기기">숨기기</button></div>`;
+  if(!G.start) return `<div class="card gfw-card">${head}<p class="small" style="margin:4px 0 8px">헬스장을 막 시작했나요? 4주 동안 할 일을 하나씩 짚어 드릴게요.</p><button class="btn sm primary" data-gfw="start">오늘부터 시작</button>${gfwEtq()}</div>`;
+  const W=gfwData(), all=W.every(w => w.done), wi=W.findIndex(w => w.cur);
+  return `<div class="card gfw-card">${head}
+    <div class="gfw-steps">${W.map(w => `<span class="${w.done?'ok':''}${w.cur?' on':''}">${w.done?'✓':w.i+1}주</span>`).join('')}</div>
+    ${all?`<p class="small gfw-done">🎉 4주를 모두 마쳤어요! 이제 헬스장이 내 공간이에요. 이 카드는 숨겨도 돼요.</p>`:''}
+    ${W.map(w => `<details class="gfw-w"${w.cur||(!all&&w.i===wi)?' open':''}><summary><b>${w.i+1}주 · ${w.name}</b><small>${w.from.slice(5).replace('-','.')}~${w.to.slice(5).replace('-','.')} · ${w.items.filter(x => x.ok).length}/${w.items.length}</small></summary><p class="small muted" style="margin:4px 0 6px">${w.sub}</p>
+      ${w.items.map(x => x.kind==='a'?`<div class="gfw-it ${x.ok?'ok':''}"><i>${x.ok?'✓':'○'}</i><span>${x.txt}</span><em>자동</em></div>`:`<button class="gfw-it ${x.ok?'ok':''}" data-gfwck="${x.key}"><i>${x.ok?'✓':'○'}</i><span>${x.txt}</span></button>`).join('')}</details>`).join('')}
+    ${gfwEtq()}</div>`; }
+function gfwEtq(){ return `<details class="gfw-w"><summary><b>🤝 헬스장 예절 ${GFW_ETQ.length}가지</b></summary><ol class="small gfw-etq">${GFW_ETQ.map(x => `<li>${x}</li>`).join('')}</ol></details>`; }
+function gfwRedraw(){ const el=document.querySelector('.gfw-card'); if(!el) return; const w=document.createElement('div'); w.innerHTML=gfwCardHtml(); if(w.firstElementChild) el.replaceWith(w.firstElementChild); else el.remove(); }
+function gfwPay(){ const G=gfwSt(), W=gfwData(); if(!W) return; let n=0; W.forEach(w => { if(w.done&&!G.paid[w.i]){ G.paid[w.i]=1; n++; } }); if(n){ LS.set('gfw',G); wkgPoints(10*n); toast(`${n>1?`${n}주`:'한 주'}를 마쳤어요! 누크 포인트 +${10*n}`); } }
+document.addEventListener('click', ev => { const b=ev.target.closest('[data-gfw]'); if(b){ const a=b.dataset.gfw, G=gfwSt();
+    if(a==='start'){ G.start=today(); LS.set('gfw',G); toast('4주 길잡이를 시작했어요. 이번 주 할 일부터 해 봐요'); return gfwRedraw(); }
+    if(a==='hide'){ if(b.dataset.sure!=='1'){ b.dataset.sure='1'; b.textContent='숨길까요?'; return; } G.hide=1; LS.set('gfw',G); return gfwRedraw(); } }
+  const c=ev.target.closest('[data-gfwck]'); if(c){ const G=gfwSt(), k=c.dataset.gfwck; if(G.man[k]) delete G.man[k]; else G.man[k]=1; LS.set('gfw',G); gfwPay(); gfwRedraw(); } });
+setTimeout(() => { try{ gfwPay(); }catch(e){} }, 1500);
+window.__gfw={data:gfwData, st:gfwSt, html:gfwCardHtml, auto:gfwAuto};
 function hcqCardHtml(){ const H=hcqSt(), t=today(), old=H&&H.at&&(parseYmd(t)-parseYmd(H.at))/864e5>365;
   const head=`<div class="spread"><h2>운동 전 건강 체크 ${tip('운동을 시작하거나 강도를 크게 올리기 전에 스스로 확인하는 질문이에요. 모두 "아니요"면 가볍게 시작해 차근차근 올려도 괜찮아요. 하나라도 "예"면 강도를 올리기 전에 의사와 상의해요. 진단이 아니라 스스로 살피는 점검이고, 답은 이 기기에만 저장돼요. 1년마다 또는 몸 상태가 바뀌면 다시 해요.')}</h2>${H&&!HCQ_P?`<button class="btn sm ghost" data-hcqre="1">다시 하기</button>`:''}</div>`;
   if(H&&!HCQ_P){ const yes=H.a.map((v,i) => v?i:-1).filter(i => i>=0);
@@ -2556,7 +2593,7 @@ function renderPlan(){
     cells.push(`<button class="cd ${did.length?'did':''} ${ty?'pl':''} ${ds===t?'now':''}" data-day="${ds}" aria-label="${fmtDay(ds)}"><b>${d}</b>${did.length?ico('check'):ty?'<i></i>':''}${bz?'<em></em>':''}</button>`); }
   const next=[0,1,2,3,4,5,6].map(i => addDays(t,i));
   v.innerHTML = `<div class="hello"><h1>내 운동 일정</h1><p>운동할 요일과 시간을 정하면 오늘의 운동 순서가 맞춰지고, 캘린더 앱이나 누크 OS로 보낼 수 있어요.</p></div>
-  ${hcqCardHtml()}${wciCardHtml()}${evCardHtml()}${rcCardHtml()}${hkpCardHtml()}${splitCardHtml()}${ghkCardHtml()}${adhCardHtml()}${crowdCardHtml()}${passCardHtml()}${pthCardHtml()}${jarCardHtml()}${awyCardHtml()}${cycCardHtml()}
+  ${hcqCardHtml()}${gfwCardHtml()}${wciCardHtml()}${evCardHtml()}${rcCardHtml()}${hkpCardHtml()}${splitCardHtml()}${ghkCardHtml()}${adhCardHtml()}${crowdCardHtml()}${passCardHtml()}${pthCardHtml()}${jarCardHtml()}${awyCardHtml()}${cycCardHtml()}
   <div class="grid2"><div>
     <div class="card"><h2>운동하는 요일 ${tip('요일 수에 따라 나누는 법이 바뀌어요. 2~3일은 전신, 4일은 상체·하체, 5일은 밀기·당기기·하체·상체·유산소, 6일은 밀기·당기기·하체 두 번이에요.')}</h2>
       <div class="chips">${[1,2,3,4,5,6,0].map(d => `<button class="chip ${settings.days.includes(d)?'on':''}" data-wd="${d}">${WD[d]}</button>`).join('')}</div>
