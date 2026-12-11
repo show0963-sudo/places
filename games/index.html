@@ -900,6 +900,8 @@ h3{font-size:17px;margin:30px 4px 12px}
       {g:'one-stroke', t:'들숨 날숨 길로 방 1곳 정리하기', m:st('onestroke.v1', 'breathRooms'), n:1},
       {g:'starshard', t:'무리 사냥 피해 15번 넣기', m:st('starshard.save.v1', 'herdHits'), n:15},
       {g:'string-echo', t:'푸리오소 표지에 1번 닿기', m:st('stringecho.v1', 'furs'), n:1},
+      {g:'ink-garden', t:'나침반 얼룩 바늘 따라 1번 피하기', m:st('inkgarden.v2', 'compassGo'), n:1},
+      {g:'metronome', t:'진자 음표 2번 완벽으로 맞히기', m:st('metrorun.v1', 'pendNotes'), n:2},
       {g:'metronome', t:'안대 무대 켜고 곡 1번 완주하기', m:st('metrorun.v1', 'patchPasses'), n:1},
       {g:'metronome', t:'흉터 무대 켜고 곡 1번 완주하기', m:st('metrorun.v1', 'scarPasses'), n:1},
       {g:'string-echo', t:'오스티나토 딱정벌레의 음표 셋 다 넘기 1번', m:st('stringecho.v1', 'ostDodge'), n:1},
@@ -1384,6 +1386,8 @@ h3{font-size:17px;margin:30px 4px 12px}
       {g:'workshop', t:'안전 고깔로 적 6번 넘어뜨리기', m:st('workshop.v1', 'pylonTrips'), n:6},
       {g:'starshard', t:'무리 속 적 10마리 쓰러뜨리기', m:st('starshard.save.v1', 'herdKills'), n:10},
       {g:'string-echo', t:'푸리오소로 적 10번 맞히기', m:st('stringecho.v1', 'furHits'), n:10},
+      {g:'ink-garden', t:'나침반 얼룩 8마리 지우기', m:st('inkgarden.v2', 'compasses'), n:8},
+      {g:'metronome', t:'진자 음표로 3,000점 모으기', m:st('metrorun.v1', 'pendPts'), n:3000},
       {g:'string-echo', t:'오스티나토 딱정벌레 5마리 쓰러뜨리기', m:st('stringecho.v1', 'osts'), n:5},
       {g:'one-stroke', t:'끈기로 방 3개 끝내기', m:st('onestroke.v1', 'grits'), n:3},
       {g:'one-stroke', t:'먼지 다시 쌓인 방 6개 털기', m:st('onestroke.v1', 'dustRooms'), n:6},
@@ -1711,6 +1715,8 @@ h3{font-size:17px;margin:30px 4px 12px}
   (function(){
     const box = document.getElementById('news'); if(!box) return;
     const NEWS = [
+      {id:741, g:'metronome', ic:'🕰️', t:'새 음표: 진자 음표', d:'바로 앞 판정들이 이르게·늦게 번갈아 흔들릴수록 큰 점수(6번이면 1,500). 사다리 음표가 어긋남 크기를 본다면 진자는 방향을 봐요. 업적 2개.'},
+      {id:740, g:'ink-garden', ic:'🧭', t:'새 적: 나침반 얼룩', d:'"이쪽으로!" 하면 바늘이 동서남북 한쪽을 가리켜요. 1.5초 안에 그쪽으로 80 넘게 걸어가야 먹물을 피해요. 업적 2개.'},
       {id:739, g:'string-echo', ic:'🔥', t:'새 장치: 푸리오소 표지', d:'붉은 furioso 표지에 닿으면 10초 동안 체력이 절반 아래일 때 그은 G현 활질 피해 +1. 마에스토소의 반대. 업적 2개.'},
       {id:738, g:'starshard', ic:'🐃', t:'새 축복: 무리 사냥', d:'둘레 4칸 안에 다른 적이 둘 넘게 모인 적에게 피해 +25%(겹치면 +38%). 무리 잃은 놈의 반대. 업적 2개.'},
       {id:737, g:'workshop', ic:'🚧', t:'새 이벤트: 안전 고깔', d:'세우면 8턴 동안 내 곁으로 새로 다가온 적이 고깔에 걸려 넘어져요. 피해(4+층)에 한 턴 어질. 업적 2개.'},
