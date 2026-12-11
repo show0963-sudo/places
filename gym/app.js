@@ -1703,7 +1703,7 @@ function awyList(){ const a=LS.get('away',[]); return Array.isArray(a)?a.filter(
 function awyOn(d){ return awyList().find(x => x.from<=d && d<=x.to)||null; }
 function awyDays(x){ return Math.round((parseYmd(x.to)-parseYmd(x.from))/864e5)+1; }
 function awyAdd(from, to, why){ if(!from||!to) return '날짜를 골라 주세요'; if(to<from) return '끝나는 날이 시작보다 빨라요';
-  const x={id:Date.now().toString(36), from, to, why:AWY_W[why]?why:'rest'}; if(awyDays(x)>60) return '한 번에 60일까지 정할 수 있어요';
+  const x={id:Date.now().toString(36)+Math.random().toString(36).slice(2,6), from, to, why:AWY_W[why]?why:'rest'}; if(awyDays(x)>60) return '한 번에 60일까지 정할 수 있어요';
   const L=awyList(); if(L.some(a => !(to<a.from || from>a.to))) return '이미 정한 쉬는 기간과 겹쳐요';
   L.push(x); L.sort((a,b) => a.from<b.from?-1:1); LS.set('away', L.slice(-20)); return ''; }
 function awyEnd(id){ const t=today(), L=awyList(), x=L.find(a => a.id===id); if(!x) return; if(x.from>=t) L.splice(L.indexOf(x),1); else x.to=addDays(t,-1); LS.set('away', L); }
