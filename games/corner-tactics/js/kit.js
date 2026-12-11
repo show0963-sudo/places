@@ -788,6 +788,12 @@ const B = {
     g.add(mesh(new THREE.CylinderGeometry(0.3, 0.3, 0.04, 14, 1, false, -0.9, 1.8), M(0x1a1a1a, { roughness: 0.3 }), 0, 0.0, 0.3, 0.12, 0, 0, [1, 1, 1.1]));
     g.add(mesh(new THREE.CircleGeometry(0.11, 6), gd, 0, 0.34, 0.405)); g.add(mesh(new THREE.SphereGeometry(0.11, 10, 8), M(k.c2 === 0xff3a3a ? 0xff3a3a : 0xff4a4a), 0, 0.72, 0.05));
     g.position.set(0, 0.86, -0.02); g.scale.setScalar(k.big ? 1.25 : k.small ? 0.8 : 0.95); return { bone: 'head', obj: g }; },
+  // 양털 모자: 몽글몽글한 흰 털뭉치 여러 개+옆으로 늘어진 작은 양 귀(안쪽 분홍)
+  woolhat: (k) => { const g = new THREE.Group(); const m = M(k.c || 0xffffff, { roughness: 1 }); const pk = M(k.c2 || 0xffb0c8, { roughness: 0.8 });
+    for(let i = 0; i < 8; i++){ const a = i / 8 * Math.PI * 2; g.add(mesh(new THREE.IcosahedronGeometry(0.2, 1), m, Math.cos(a) * 0.3, 0.1 + (i % 2) * 0.05, Math.sin(a) * 0.3)); }
+    g.add(mesh(new THREE.IcosahedronGeometry(0.26, 1), m, 0, 0.28, 0)); for(let i = 0; i < 4; i++){ const a = i / 4 * Math.PI * 2 + 0.4; g.add(mesh(new THREE.IcosahedronGeometry(0.17, 1), m, Math.cos(a) * 0.17, 0.32, Math.sin(a) * 0.17)); }
+    for(const sd of [-1, 1]){ g.add(mesh(new THREE.SphereGeometry(0.1, 8, 6), pk, sd * 0.5, -0.02, 0.05, 0, 0, sd * 0.6, [1.6, 0.6, 0.9])); }
+    g.position.set(0, 0.86, -0.02); g.scale.setScalar(k.big ? 1.25 : k.small ? 0.8 : 1); return { bone: 'head', obj: g }; },
   // 토끼 귀: 머리 위로 쫑긋 선 하얀 귀 두 개(안쪽 분홍), 한쪽은 살짝 접힘
   bunnyears: (k) => { const g = new THREE.Group(); const m = M(k.c || 0xffffff, { roughness: 0.8 }); const pk = M(k.c2 || 0xffa8c0, { roughness: 0.7 });
     for(const sd of [-1, 1]){ const e = new THREE.Group(); e.position.set(sd * 0.2, 0.05, 0); e.rotation.z = -sd * 0.22; if(sd > 0) e.rotation.x = -0.35;
