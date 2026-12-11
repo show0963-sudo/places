@@ -2420,6 +2420,43 @@ function fitSheet(){ const d=today(), st={iv:null};
     $('#ftOk',sh).onclick=() => { const o={date:d}; let any=false; $$('[data-ft]',sh).forEach(i => { if(i.value==='') return; const f=FIT.find(x => x.k===i.dataset.ft), v=Math.round(+i.value); if(v>=0&&v<=f.max){ o[f.k]=v; any=true; } });
       if(!any) return toast('한 칸 이상 적어 주세요'); stop(); const prev=S.fit.find(x => x.date===d); S.fit=S.fit.filter(x => x.date!==d).concat(prev?{...prev, ...o}:o).sort((a,b) => a.date<b.date?-1:1); LS.set('fit', S.fit);
       closeSheet(); renderRecord(); gymBadges(); toast('기초 체력을 적었어요'); }; }); }
+/* ---------- 매달리기·악력 버티기: 철봉 두 손·한 손(왼/오) 매달리기, 물병·덤벨 들고 버티기를 초시계로 재요. 두 손은 성별 대략 기준, 한 손은 좌우 차이, 들고 버티기는 kg×초. gym.hang {m,list[{id,d,m,sec,kg}] 200} ---------- */
+const HNG_M=[['two','🙌','두 손 매달리기'],['l','✋','한 손 · 왼손'],['r','🤚','한 손 · 오른손'],['hold','🪣','들고 버티기']];
+const HNG_REF={m:[30,60,90], f:[15,30,60]}, HNG_LV=['시작','보통','좋음','아주 좋음'];
+const HNG={t0:0, iv:0};
+function hngSt(){ const v=LS.get('hang',{}); return {m:HNG_M.some(x => x[0]===v.m)?v.m:'two', kg:+v.kg||5, list:Array.isArray(v.list)?v.list:[]}; }
+function hngBest(L,m){ const A=L.filter(x => x.m===m); if(!A.length) return null; return A.reduce((b,x) => (m==='hold'?x.sec*x.kg>b.sec*b.kg:x.sec>b.sec)?x:b, A[0]); }
+function hngLv(sec){ const R=HNG_REF[settings.sex==='f'?'f':'m']; let i=0; R.forEach((t,j) => { if(sec>=t) i=j+1; }); return i; }
+function hngFmt(s){ return s>=60?`${Math.floor(s/60)}분 ${String(Math.round(s%60)).padStart(2,'0')}초`:`${(Math.round(s*10)/10).toFixed(1)}초`; }
+function hngCardHtml(){ const C=hngSt(), L=C.list, m=C.m, A=L.filter(x => x.m===m), last=A[A.length-1], best=hngBest(L,m), run=!!HNG.t0, M=HNG_M.find(x => x[0]===m);
+  const bars=A.slice(-10), mx=Math.max(1,...bars.map(x => m==='hold'?x.sec*x.kg:x.sec));
+  const bl=hngBest(L,'l'), br=hngBest(L,'r'); let bal='';
+  if(bl && br){ const lo=bl.sec<br.sec?['왼손',bl,br]:['오른손',br,bl], df=Math.round((lo[2].sec-lo[1].sec)/Math.max(lo[2].sec,.1)*100); bal=`<p class="small ${df>=15?'hng-warn':''}" style="margin:8px 0 0">좌우: 왼손 최고 ${hngFmt(bl.sec)} · 오른손 ${hngFmt(br.sec)}${df>=15?` — <b>${lo[0]}</b>이 ${df}% 짧아요. 약한 손을 먼저, 한 번 더 해요.`:' — 고르게 버텨요. 👍'}</p>`; }
+  let ref='';
+  if(m==='two' && best){ const i=hngLv(best.sec), R=HNG_REF[settings.sex==='f'?'f':'m']; ref=`<div class="hng-lv">${HNG_LV.map((n,j) => `<span class="${j===i?'on':''}">${n}<small>${j?R[j-1]+'초+':''}</small></span>`).join('')}</div>`; }
+  const tip2=best?(m==='hold'?`다음 목표: ${best.kg}kg으로 ${Math.round(best.sec+10)}초, 또는 ${best.kg+2}kg으로 ${Math.round(best.sec)}초.`:`연습: 최고의 60~70%(${Math.round(best.sec*.6)}~${Math.round(best.sec*.7)}초)씩 3번, 주 2~3번이면 늘어요.`):'';
+  return `<div class="card hng-card"><h2>매달리기·악력 버티기 ${tip('손힘(악력)은 전체 근력과 건강을 잘 보여 주는 지표예요. 철봉에 팔을 펴고 매달리거나, 물병·덤벨을 양손에 들고 서서 놓기 직전까지 버틴 시간을 재요. 두 손 매달리기 기준은 성별에 따른 대략값이에요. 어깨가 아프면 멈추세요.')}</h2>
+    <div class="chips">${HNG_M.map(x => `<button class="chip ${x[0]===m?'on':''}" data-hngm="${x[0]}" ${run?'disabled':''}>${x[1]} ${x[2]}</button>`).join('')}</div>
+    ${m==='hold'?`<div class="row" style="gap:6px;margin-top:8px"><span class="small muted">한 손에</span><button class="btn sm ghost" data-hngkg="-1" ${run?'disabled':''}>−</button><b>${C.kg}kg</b><button class="btn sm ghost" data-hngkg="1" ${run?'disabled':''}>＋</button><span class="small muted">물 2L 병 ≈ 2kg</span></div>`:''}
+    <div class="hng-clock ${run?'run':''}" id="hngClock">${run?hngFmt((performance.now()-HNG.t0)/1000):last?hngFmt(last.sec):'0.0초'}</div>
+    <div class="row" style="justify-content:center;gap:8px">${run?`<button class="btn primary" data-hngend="1">내려왔어요 · 저장</button><button class="btn ghost" data-hngx="1">취소</button>`:`<button class="btn primary" data-hngst="1">${M[1]} 시작</button>`}</div>
+    ${best?`<p class="small" style="margin:10px 0 0">최고 <b>${hngFmt(best.sec)}</b>${m==='hold'?` (${best.kg}kg)`:''} · ${fmtDay(best.d)}${last&&last!==best?` · 지난번 ${hngFmt(last.sec)}`:''} · ${A.length}번 잼</p>`:`<p class="small muted" style="margin:10px 0 0">${m==='hold'?'양손에 같은 무게를 들고 서서, 놓기 직전까지 버텨요.':'팔을 쭉 펴고 매달린 순간 시작을 누르고, 내려오면 바로 눌러요.'}</p>`}
+    ${ref}
+    ${bars.length>=2?`<div class="hng-bars">${bars.map(x => { const v=m==='hold'?x.sec*x.kg:x.sec; return `<i style="height:${Math.max(6,v/mx*100).toFixed(0)}%" class="${x===best?'b':''}" title="${fmtDay(x.d)} ${hngFmt(x.sec)}"></i>`; }).join('')}</div>`:''}
+    ${tip2?`<p class="small muted" style="margin:6px 0 0">${tip2}</p>`:''}${m==='l'||m==='r'?bal:''}</div>`; }
+function hngRedraw(){ const el=document.querySelector('.hng-card'); if(!el) return; const w=document.createElement('div'); w.innerHTML=hngCardHtml(); el.replaceWith(w.firstElementChild); }
+function hngStop(save){ const sec=HNG.t0?(performance.now()-HNG.t0)/1000:0; clearInterval(HNG.iv); HNG.t0=0; HNG.iv=0;
+  if(save){ if(sec<2){ toast('2초가 안 돼서 저장하지 않았어요'); } else { const C=hngSt(), prev=hngBest(C.list,C.m), r={id:Date.now().toString(36)+Math.random().toString(36).slice(2,5), d:today(), m:C.m, sec:Math.round(sec*10)/10}; if(C.m==='hold') r.kg=C.kg;
+    C.list.push(r); C.list=C.list.slice(-200); LS.set('hang', C); const nb=prev && (C.m==='hold'?r.sec*r.kg>prev.sec*prev.kg:r.sec>prev.sec);
+    toast(nb?`🏆 새 최고! ${hngFmt(r.sec)}`:`${hngFmt(r.sec)} 저장했어요`); if(nb){ try{ navigator.vibrate && navigator.vibrate([60,40,60]); }catch(e){} } } }
+  hngRedraw(); }
+document.addEventListener('click', ev => { const t=ev.target; let b;
+  if((b=t.closest('[data-hngm]'))){ if(HNG.t0) return; const C=hngSt(); C.m=b.dataset.hngm; LS.set('hang', C); return hngRedraw(); }
+  if((b=t.closest('[data-hngkg]'))){ const C=hngSt(); C.kg=Math.max(1, Math.min(40, C.kg+(+b.dataset.hngkg))); LS.set('hang', C); return hngRedraw(); }
+  if(t.closest('[data-hngst]')){ HNG.t0=performance.now(); clearInterval(HNG.iv); HNG.iv=setInterval(() => { const c=document.getElementById('hngClock'); if(!c){ clearInterval(HNG.iv); HNG.iv=0; HNG.t0=0; return; } c.textContent=hngFmt((performance.now()-HNG.t0)/1000); }, 100); return hngRedraw(); }
+  if(t.closest('[data-hngend]')) return hngStop(true);
+  if(t.closest('[data-hngx]')) return hngStop(false); });
+window.__hng={st:hngSt, best:hngBest, lv:hngLv, html:hngCardHtml, stop:hngStop, H:HNG};
 function bindFit(v){ const b=$('#ftAdd',v); if(b) b.onclick=fitSheet; $$('.ft-card [data-move]',v).forEach(x => x.onclick = () => openMove(x.dataset.move)); }
 
 /* ---------- 6주 도전 프로그램: 처음 최대 기록에 맞춰 주 3번 × 6주 세트를 짜 줘요. gym.chal {id, base, start, done:[날짜], maxes:[{d,v}]}, 끝낸 것 gym.chalDone ---------- */
@@ -3842,6 +3879,7 @@ function renderRecord(){
     ${goalsCardHtml()}${prTlCardHtml()}
     ${levelCardHtml()}${ratioCardHtml()}${rrCardHtml()}${amLogCardHtml()}
     ${fitCardHtml()}
+    ${hngCardHtml()}
     ${bcCardHtml()}
     ${flexCardHtml()}
     ${rhrCardHtml()}
