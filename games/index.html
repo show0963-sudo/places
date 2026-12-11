@@ -986,6 +986,8 @@ h3{font-size:17px;margin:30px 4px 12px}
       {g:'workshop', t:'마감 도장으로 남은 적 3번 때리기', m:st('workshop.v1', 'stampHits'), n:3},
       {g:'starshard', t:'밀물 해골의 밀물을 가장자리로 1번 피하기', m:st('starshard.save.v1', 'tideEscape'), n:1},
       {g:'string-echo', t:'아우다체 오소리에게 달려들어 1번 버티기', m:st('stringecho.v1', 'badgerDare'), n:1},
+      {g:'ink-garden', t:'맞불 얼룩에게 달려들어 1번 버티기', m:st('inkgarden.v2', 'dareCharge'), n:1},
+      {g:'metronome', t:'거북 음표 1번 완벽으로 맞히기', m:st('metrorun.v1', 'turtleNotes'), n:1},
       {g:'metronome', t:'안대 무대 켜고 곡 1번 완주하기', m:st('metrorun.v1', 'patchPasses'), n:1},
       {g:'metronome', t:'흉터 무대 켜고 곡 1번 완주하기', m:st('metrorun.v1', 'scarPasses'), n:1},
       {g:'string-echo', t:'오스티나토 딱정벌레의 음표 셋 다 넘기 1번', m:st('stringecho.v1', 'ostDodge'), n:1},
@@ -1556,6 +1558,8 @@ h3{font-size:17px;margin:30px 4px 12px}
       {g:'workshop', t:'마감 도장으로 남은 적 3마리 쓰러뜨리기', m:st('workshop.v1', 'stampKills'), n:3},
       {g:'starshard', t:'밀물 해골 8마리 쓰러뜨리기', m:st('starshard.save.v1', 'tides'), n:8},
       {g:'string-echo', t:'아우다체 오소리 6마리 쓰러뜨리기', m:st('stringecho.v1', 'badgers'), n:6},
+      {g:'ink-garden', t:'맞불 얼룩 8마리 지우기', m:st('inkgarden.v2', 'dares'), n:8},
+      {g:'metronome', t:'거북 음표로 3,000점 모으기', m:st('metrorun.v1', 'turtlePts'), n:3000},
       {g:'string-echo', t:'오스티나토 딱정벌레 5마리 쓰러뜨리기', m:st('stringecho.v1', 'osts'), n:5},
       {g:'one-stroke', t:'끈기로 방 3개 끝내기', m:st('onestroke.v1', 'grits'), n:3},
       {g:'one-stroke', t:'먼지 다시 쌓인 방 6개 털기', m:st('onestroke.v1', 'dustRooms'), n:6},
@@ -1883,6 +1887,8 @@ h3{font-size:17px;margin:30px 4px 12px}
   (function(){
     const box = document.getElementById('news'); if(!box) return;
     const NEWS = [
+      {id:827, g:'metronome', ic:'🐢', t:'새 음표: 거북 음표', d:'초록 거북이 달린 음표예요. 박자보다 살짝 늦게(약 0.025초, 뒷박) 맞힐수록 점수가 커져 최대 1,500점이에요. 한가운데를 노리는 바늘 음표와 반대로 느긋하게 눌러 보세요. 업적 2개.'},
+      {id:826, g:'ink-garden', ic:'🔥', t:'새 적: 맞불 얼룩', d:'정원 2·3에 나와요. "덤벼!" 하고 외친 뒤 1.6초 만에 불꽃 먹물을 뿜어요. 그 순간 얼룩 쪽으로 달려들고 있으면 버티고, 멈춰 있거나 도망치면 맞아요. 업적 2개.'},
       {id:825, g:'string-echo', ic:'🦡', t:'새 적: 아우다체 오소리', d:'1·2번 스테이지 땅에 나와요. audace 하고 으르렁대면 1.6초 뒤 덤벼요. 그때 오소리 쪽으로 힘껏 달려들고 있으면 버티고, 멈추거나 도망치면 맞아요. 업적 2개.'},
       {id:824, g:'starshard', ic:'🌊', t:'새 적: 밀물 해골', d:'섬 3·4·5에 나와요. 아레나 가운데에 넓은 파란 물을 깔고 2.4초 뒤 밀물이 차올라요. 가운데에 있으면 맞으니 가장자리 마른 땅으로 피하세요. 업적 2개.'},
       {id:823, g:'workshop', ic:'📮', t:'새 부적: 마감 도장', d:'이 층에 남은 적이 2마리 이하로 줄면 남은 적에게 40% 더 세게 들어가요. 층을 깔끔하게 마무리하는 48번째 부적이에요. 업적 2개.'},
