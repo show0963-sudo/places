@@ -861,13 +861,15 @@ export class Battle {
   sheepTick(why){ const X = this.woolX || 1; const moves = [], pens = [];
     for(const sh of this.flock()){
       if(sh.wait){ sh.wait--; if(!sh.wait){ sh.q = sh.q0; sh.r = sh.r0; moves.push({ id: sh.id, q: sh.q, r: sh.r, spawn: true }); } continue; }
-      for(let k = 0; k < 2; k++){ let near = null, nd = 99; for(const v of this.units){ if(!v.alive || v.side === 'ally') continue; const d = dist(v, sh); if(d < nd){ nd = d; near = v; } }
-        if(why !== 'now' && (!near || nd > 4)) break; let best = null, bs = -1e9;
-        for(const [dq, dr] of DIRS){ const t = this.tile(sh.q + dq, sh.r + dr); if(!t || BLOCK(t.t) || this.unitAt(t.q, t.r) || this.sheep.some(o => o !== sh && !o.wait && o.q === t.q && o.r === t.r)) continue;
-          let sc; if(why === 'now') sc = -this.penDist(t) * 10; else { const gain = dist(t, near) - nd; if(gain < 0) continue; sc = gain * 6 - this.penDist(t) * 4; } if(sc > bs){ bs = sc; best = t; } }
-        if(!best) break; sh.q = best.q; sh.r = best.r; moves.push({ id: sh.id, q: sh.q, r: sh.r });
+      for(let k = 0; k < 2; k++){ const best = this.sheepStep(sh, why); if(!best) break; sh.q = best.q; sh.r = best.r; moves.push({ id: sh.id, q: sh.q, r: sh.r });
         if(best.pen){ sh.wait = 2; this.stat.pen = (this.stat.pen || 0) + 1; pens.push({ id: sh.id, q: sh.q, r: sh.r }); for(const v of this.units) if(v.alive && v.side === 'ally'){ this.heal(v, Math.round(6 * X) + (this.duos.cloudflock ? 4 : 0)); this.setSt(v, 'guard', 1); } break; } } }
     this.emit({ t: 'sheep', list: this.sheepList(), moves, pens, why }); this.checkEnd(); }
+  sheepStep(sh, why){ let near = null, nd = 99; for(const v of this.units){ if(!v.alive || v.side === 'ally') continue; const d = dist(v, sh); if(d < nd){ nd = d; near = v; } }
+    if(why !== 'now' && (!near || nd > 4)) return null; let best = null, bs = -1e9;
+    for(const [dq, dr] of DIRS){ const t = this.tile(sh.q + dq, sh.r + dr); if(!t || BLOCK(t.t) || this.unitAt(t.q, t.r) || this.sheep.some(o => o !== sh && !o.wait && o.q === t.q && o.r === t.r)) continue;
+      let sc; if(why === 'now') sc = -this.penDist(t) * 10; else { const gain = dist(t, near) - nd; if(gain < 0) continue; sc = gain * 6 - this.penDist(t) * 4; } if(sc > bs){ bs = sc; best = t; } }
+    return best; }
+  sheepAim(){ const out = []; for(const sh of this.flock()){ if(sh.wait) continue; const q0 = sh.q, r0 = sh.r, path = []; for(let k = 0; k < 2; k++){ const b = this.sheepStep(sh, 'tick'); if(!b) break; path.push({ q: b.q, r: b.r, pen: !!b.pen }); sh.q = b.q; sh.r = b.r; if(b.pen) break; } sh.q = q0; sh.r = r0; if(path.length) out.push({ id: sh.id, q: q0, r: r0, path }); } return out; }
   sheepRisk(p, u){ if(u.side !== 'ally' || u.boss) return 0; const t = this.tile(p.q, p.r); return t && t.pen ? 3 : 0; }
   // 달토끼 떡방아 언덕: 3라운드마다 보름달이 차올라(예고) 다음 라운드에 떡방아 잔치. 떡방아(◉) 곁 1칸에 아군이 더 많으면 2칸 안 아군 5×mochiX 회복+별빛, 곁의 적은 찰떡에 붙어 4×mochiX 피해+기절(보스는 둔화). 적이 더 많으면 2칸 안 적 5 회복+수호. 'now'(보름달)는 모든 떡방아를 아군 잔치로
   mortarList(){ return [...this.tiles.values()].filter(t => t.mortar).map(t => ({ q: t.q, r: t.r })); }
