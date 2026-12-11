@@ -1340,3 +1340,16 @@ button.pg-tag.due{display:block;margin-top:4px;border:0;cursor:pointer;backgroun
 .mm-n{font-size:16px;font-weight:800;display:block}.mm-d{font-size:13px;line-height:1.55;opacity:.85;margin:6px 0 8px}.mm-mv{display:flex;flex-wrap:wrap;gap:4px;margin-bottom:8px}
 .mm-chips{display:flex;flex-wrap:wrap;gap:4px;margin-top:6px}.mm-chips button{font-size:11.5px;padding:4px 8px;border-radius:999px;background:rgba(255,255,255,.07);border:1px solid rgba(255,255,255,.1);color:inherit}.mm-chips button.on{background:var(--accent,#0A84FF);color:#fff}
 .mm-ops{display:grid;gap:6px}.mm-ops .btn{justify-content:center}
+
+.pwf-card .pwf-at{display:flex;align-items:center;gap:6px}.pwf-card .pwf-at input{width:auto;padding:4px 8px}
+.pwf-msg{margin:8px 0 10px;font-weight:600}
+.pwf-line{position:relative;height:34px;border-radius:12px;background:rgba(127,127,127,.12);margin:4px 0 2px}
+.pwf-b{position:absolute;top:4px;bottom:4px;border-radius:9px;display:grid;place-items:center;font-size:14px;background:rgba(127,127,127,.25);overflow:hidden}
+.pwf-b.meal{background:rgba(255,159,10,.28)}.pwf-b.pre{background:rgba(255,214,10,.3)}.pwf-b.work{background:rgba(10,132,255,.35)}.pwf-b.post{background:rgba(48,209,88,.3)}
+.pwf-b.on{outline:2px solid #64D2FF}
+.pwf-now{position:absolute;top:-3px;bottom:-3px;width:2px;background:#FF453A;border-radius:2px}
+.pwf-ax{display:flex;justify-content:space-between;margin-bottom:8px}
+.pwf-sec{margin-top:10px}.pwf-sec .btn.on{background:rgba(48,209,88,.25)}
+.pwf-c{display:grid;grid-template-columns:1fr auto;gap:2px 8px;width:100%;text-align:left;padding:8px 10px;margin-top:6px;border-radius:12px;border:1px solid rgba(127,127,127,.25);background:rgba(127,127,127,.08);color:inherit;font:inherit;cursor:pointer}
+.pwf-c span{font-weight:600;font-size:14px}.pwf-c small{grid-column:1;opacity:.75;font-size:12px}.pwf-c em{grid-row:1/3;grid-column:2;align-self:center;font-style:normal;font-size:12px;color:#64D2FF;font-weight:700}
+.pwf-dots{display:flex;align-items:center;gap:4px;margin-top:12px;flex-wrap:wrap}.pwf-dots i{width:12px;height:12px;border-radius:4px;background:rgba(127,127,127,.2)}.pwf-dots i.h{background:rgba(48,209,88,.45)}.pwf-dots i.b{background:#30D158}

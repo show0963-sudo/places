@@ -2431,6 +2431,7 @@ function renderFood(){
     <div class="card"><div class="spread"><h2>몸무게</h2><div class="row"><input type="number" id="wIn" step="0.1" inputmode="decimal" placeholder="${esc(settings.weight)}" style="width:96px"><button class="btn sm primary" id="wSave">적기</button></div></div>
       <div id="wtBox">${wtChartHtml()}</div>${wgoalHtml()}</div>
     ${protSplitHtml(d)}
+    ${pwfCardHtml()}
     ${nxmCardHtml(d)}
     ${shopCardHtml()}
     ${rcpCardHtml()}
@@ -3231,6 +3232,53 @@ function fdqInner(){ const h=LS.get('fdq',{best:0,hist:[]});
   return `<div class="spread small muted" style="margin:4px 0 6px"><span>${FDQ.i+1} / ${FDQ.qs.length}</span><span>맞힘 ${FDQ.qs.filter(x => x.pick!=null&&x.pick===x.ans).length}</span></div>
     <p class="fdq-q">${T[1]}</p><div class="fdq-ops">${op(A)}<span class="fdq-vs">vs</span>${op(B)}</div>
     ${done?`<p class="small" style="margin:8px 0">${q.pick===q.ans?'맞았어요!':'아쉬워요.'} ${esc(A.n)} 단백질 ${A.p}g·${A.kcal}kcal, ${esc(B.n)} 단백질 ${B.p}g·${B.kcal}kcal</p><button class="btn primary" data-fdq="next">${FDQ.i+1>=FDQ.qs.length?'결과 보기':'다음'}</button>`:''}`; }
+/* ---------- 운동 전후 먹기: 오늘 운동 시각 기준 식사(2~3시간 전)·간식(30~60분 전)·회복(끝나고 2시간 안) 때와 몸무게에 맞춘 탄수·단백질 양, D.FOODS 조합 추천, 먹었어요 체크 14일 ---------- */
+const PWF_PH=[['meal','🍚','든든한 식사',-180,-120],['pre','🍌','가벼운 간식',-60,-30],['work','🏋️','운동',0,0],['post','🥛','회복 먹기',0,120]];
+function pwfAt(){ const P=LS.get('pwf',{}), t=today(); if(P.at&&P.at.d===t&&/^\d\d:\d\d$/.test(P.at.v)) return P.at.v;
+  const l=S.logs.filter(x => x.date===t&&x.start).slice(-1)[0]; if(l&&typeof l.start==='number'){ const z=new Date(l.start); return `${pad(z.getHours())}:${pad(z.getMinutes())}`; } if(l&&/^\d\d:\d\d/.test(l.start)) return String(l.start).slice(0,5); return settings.time||'19:00'; }
+const pwfMin = v => { const [h,m]=String(v).split(':').map(Number); return h*60+(m||0); };
+const pwfHM = m => { m=((Math.round(m)%1440)+1440)%1440; return `${pad(Math.floor(m/60))}:${pad(m%60)}`; };
+function pwfNeed(){ const bw=+settings.weight||65, g=settings.goal||'fit', lose=g==='lose';
+  return { pre:{c:Math.round(Math.min(50,Math.max(20,bw*(lose?.3:.5)))), p:10},
+    post:{p:Math.round(Math.min(40,Math.max(20,bw*.3))), c:Math.round(Math.min(90,Math.max(15,bw*(lose?.3:g==='muscle'||g==='strength'?1:.6))))} }; }
+function pwfPick(kind){ const N=pwfNeed()[kind], F=D.FOODS.filter(f => !['음료','외식'].includes(f.cat)&&f.n.indexOf('라면')<0&&(kind==='post'||(f.f<=7&&['곡류','과일','유제품','간식','단백질'].includes(f.cat)))&&f.kcal<=(kind==='pre'?250:650));
+  const sc=L => { const t={kcal:0,p:0,c:0,f:0}; L.forEach(f => ['kcal','p','c','f'].forEach(x => t[x]+=f[x])); const e=kind==='pre'
+      ? Math.abs(t.c-N.c)/N.c+Math.abs(t.p-N.p)/25+(t.f>10?(t.f-10)/10:0)+(t.kcal>300?(t.kcal-300)/150:0)
+      : Math.abs(t.p-N.p)/N.p*1.3+Math.abs(t.c-N.c)/Math.max(30,N.c)+(t.f>20?(t.f-20)/15:0); return {L,t,e:e+L.length*.06}; };
+  const R=[]; F.forEach((a,i) => { R.push(sc([a])); F.slice(i+1).forEach(b => { if(a.cat!==b.cat||a.cat==='단백질') R.push(sc([a,b])); }); });
+  R.sort((a,b) => a.e-b.e); const out=[], seen=new Set(); for(const r of R){ const k=r.L[0].k; if(seen.has(k)) continue; seen.add(k); out.push(r); if(out.length>=3) break; } return out; }
+function pwfSlot(min){ return min<630?'b':min<900?'l':min<1200?'d':'s'; }
+function pwfCardHtml(){ const P=LS.get('pwf',{eat:{}}), t=today(), at=pwfAt(), W=pwfMin(at), dur=+settings.minutes||45, now=new Date(), nm=now.getHours()*60+now.getMinutes(), N=pwfNeed(), E=(P.eat||{})[t]||{};
+  const ph=nm<W-180?['wait',`운동 ${Math.round((W-nm)/60)}시간쯤 전이에요. ${pwfHM(W-180)}~${pwfHM(W-120)}에 든든하게 먹어 두면 좋아요.`]
+    :nm<W-120?['meal','지금이 식사하기 좋을 때예요. 밥·고기처럼 든든하게 먹어요.']
+    :nm<W-60?['gap',`${pwfHM(W-60)}부터 가벼운 간식을 먹어요. 배가 부르면 건너뛰어도 돼요.`]
+    :nm<W-15?['pre','지금 가벼운 간식을 먹을 때예요. 소화 잘 되는 탄수 위주로 조금만.']
+    :nm<W+dur?['work','운동 시간이에요. 1시간 넘게 하면 물을 15~20분마다 조금씩 마셔요.']
+    :nm<W+dur+120?['post','운동 끝! 2시간 안에 단백질을 챙겨 먹어요.']:['done','오늘 운동 전후 먹기 시간은 지났어요. 내일도 챙겨 봐요.'];
+  const span=[W-200,W+dur+140], X=m => Math.max(0,Math.min(100,(m-span[0])/(span[1]-span[0])*100));
+  const bars=PWF_PH.map(([k,ic,n,a,b]) => { const s0=k==='work'?W:k==='post'?W+dur:W+a, e0=k==='work'?W+dur:k==='post'?W+dur+b:W+b;
+    return `<div class="pwf-b ${k}${ph[0]===k?' on':''}" style="left:${X(s0)}%;width:${Math.max(4,X(e0)-X(s0))}%" title="${n} ${pwfHM(s0)}~${pwfHM(e0)}">${ic}</div>`; }).join('');
+  const nowM=nm>=span[0]&&nm<=span[1]?`<i class="pwf-now" style="left:${X(nm)}%"></i>`:'';
+  const combo=(kind,lab,need) => { const L=pwfPick(kind); return `<div class="pwf-sec"><div class="spread"><b>${lab}</b><button class="btn sm${E[kind]?' on':''}" data-pwfck="${kind}">${E[kind]?'✓ 먹었어요':'먹었어요'}</button></div>
+      <p class="small muted" style="margin:2px 0 6px">${need}</p>${L.map((r,i) => `<button class="pwf-c" data-pwfadd="${kind}:${i}"><span>${r.L.map(f => esc(f.n)).join(' + ')}</span><small>탄수 ${Math.round(r.t.c)}g · 단백질 ${Math.round(r.t.p)}g · ${num(r.t.kcal)}kcal</small><em>+ 담기</em></button>`).join('')}</div>`; };
+  const days=Array.from({length:14},(_,i) => addDays(t,i-13)), dots=days.map(d => { const e=(P.eat||{})[d]||{}; return `<i class="${e.pre&&e.post?'b':e.pre||e.post?'h':''}" title="${d}"></i>`; }).join('');
+  let st=0; for(let i=0;i<60;i++){ const e=(P.eat||{})[addDays(t,-i)]||{}; if(e.post) st++; else if(i>0) break; }
+  return `<div class="card pwf-card"><div class="spread"><h2>운동 전후 먹기 ${tip('운동 2~3시간 전에는 평소 식사, 30~60분 전에는 소화 잘 되는 탄수 위주 간식을 조금, 끝나고 2시간 안에는 단백질(몸무게 1kg당 약 0.3g)과 탄수를 함께 먹으면 힘을 내고 회복하는 데 도움이 돼요. 양은 몸무게와 목표로 어림한 값이에요. 추천 조합의 "담기"를 누르면 오늘 식단에 들어가요. 당뇨 등 질환이 있으면 의사·영양사와 먼저 상의하세요.')}</h2>
+      <label class="small pwf-at">운동 <input type="time" id="pwfAt" value="${at}"></label></div>
+    <p class="pwf-msg">${ph[1]}</p>
+    <div class="pwf-line">${bars}${nowM}</div>
+    <div class="pwf-ax small muted"><span>${pwfHM(W-180)}</span><span>${pwfHM(W)}</span><span>${pwfHM(W+dur+120)}</span></div>
+    ${combo('pre','🍌 운동 전 간식',`${pwfHM(W-60)}~${pwfHM(W-30)} · 탄수 ${N.pre.c}g 안팎 + 단백질 조금, 기름진 건 피해요`)}
+    ${combo('post','🥛 운동 뒤 회복',`${pwfHM(W+dur)}~${pwfHM(W+dur+120)} · 단백질 ${N.post.p}g + 탄수 ${N.post.c}g 안팎`)}
+    <div class="pwf-dots"><span class="small muted">14일</span>${dots}<span class="small muted">${st>=2?`회복 먹기 ${st}일 연속`:''}</span></div></div>`; }
+function pwfRedraw(){ const c=$('.pwf-card'); if(c){ const n=document.createElement('div'); n.innerHTML=pwfCardHtml(); c.replaceWith(n.firstElementChild); } }
+document.addEventListener('click', ev => { const b=ev.target.closest('[data-pwfck],[data-pwfadd]'); if(!b||!b.closest('.pwf-card')) return; const P=LS.get('pwf',{eat:{}}), t=today(); P.eat=P.eat||{};
+  if(b.dataset.pwfck){ const e=P.eat[t]=P.eat[t]||{}, k=b.dataset.pwfck; if(e[k]) delete e[k]; else e[k]=1; if(!Object.keys(e).length) delete P.eat[t];
+    const ks=Object.keys(P.eat).sort(); while(ks.length>90) delete P.eat[ks.shift()]; LS.set('pwf',P); pwfRedraw(); return; }
+  const [kind,i]=b.dataset.pwfadd.split(':'), r=pwfPick(kind)[+i]; if(!r) return; const W=pwfMin(pwfAt()), slot=kind==='pre'?'s':pwfSlot(W+(+settings.minutes||45)+30), d=today();
+  r.L.forEach(f => (S.meals[d]=S.meals[d]||[]).push({slot, k:f.k, q:1})); saveMeals(); toast(`${(SLOTS.find(x => x[0]===slot)||SLOTS[3])[1]}에 ${r.L.length}가지를 담았어요`); renderFood(); });
+document.addEventListener('change', ev => { if(ev.target.id!=='pwfAt') return; const v=ev.target.value; if(!/^\d\d:\d\d$/.test(v)) return; const P=LS.get('pwf',{eat:{}}); P.at={d:today(),v}; LS.set('pwf',P); setTimeout(pwfRedraw); });
+window.__pwf={need:pwfNeed, pick:pwfPick, at:pwfAt, html:pwfCardHtml};
 function fdqCardHtml(){ return `<div class="card fdq-card"><div class="spread"><h2>음식 눈치 퀴즈 ${tip('식단 탭 음식 목록에서 두 가지를 골라 단백질·열량·열량 대비 단백질을 견줘요. 값은 1회 분량 기준 어림값이에요. 틀린 음식은 다음 판에 더 자주 나와요.')}</h2><span class="small muted">${FDQ_N}문제</span></div><div id="fdqBox">${fdqInner()}</div></div>`; }
 function fdqRedraw(){ const el=$('#fdqBox'); if(el) el.innerHTML=fdqInner(); }
 document.addEventListener('click', ev => { const b=ev.target.closest('[data-fdq],[data-fdqa]'); if(!b) return;
