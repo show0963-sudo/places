@@ -1010,6 +1010,8 @@ h3{font-size:17px;margin:30px 4px 12px}
       {g:'workshop', t:'재료 바구니 1번 챙기기', m:st('workshop.v1', 'baskets'), n:1},
       {g:'starshard', t:'외톨이 해골 앞에서 무리에 섞여 1번 숨기', m:st('starshard.save.v1', 'huddleHide'), n:1},
       {g:'string-echo', t:'페르덴도시 여우에게서 1번 달아나기', m:st('stringecho.v1', 'foxFlee'), n:1},
+      {g:'ink-garden', t:'술래 얼룩에게서 1번 달아나기', m:st('inkgarden.v2', 'fleeRun'), n:1},
+      {g:'metronome', t:'테누토 음표 1개 완벽으로 붙들기', m:st('metrorun.v1', 'tenNotes'), n:1},
       {g:'metronome', t:'안대 무대 켜고 곡 1번 완주하기', m:st('metrorun.v1', 'patchPasses'), n:1},
       {g:'metronome', t:'흉터 무대 켜고 곡 1번 완주하기', m:st('metrorun.v1', 'scarPasses'), n:1},
       {g:'string-echo', t:'오스티나토 딱정벌레의 음표 셋 다 넘기 1번', m:st('stringecho.v1', 'ostDodge'), n:1},
@@ -1604,6 +1606,8 @@ h3{font-size:17px;margin:30px 4px 12px}
       {g:'workshop', t:'재료 바구니로 적 5마리 쓰러뜨리기', m:st('workshop.v1', 'basketKills'), n:5},
       {g:'starshard', t:'외톨이 해골 8마리 쓰러뜨리기', m:st('starshard.save.v1', 'huddles'), n:8},
       {g:'string-echo', t:'페르덴도시 여우 6마리 쓰러뜨리기', m:st('stringecho.v1', 'foxes'), n:6},
+      {g:'ink-garden', t:'술래 얼룩 8마리 지우기', m:st('inkgarden.v2', 'flees'), n:8},
+      {g:'metronome', t:'테누토 음표로 2,000점 모으기', m:st('metrorun.v1', 'tenPts'), n:2000},
       {g:'string-echo', t:'오스티나토 딱정벌레 5마리 쓰러뜨리기', m:st('stringecho.v1', 'osts'), n:5},
       {g:'one-stroke', t:'끈기로 방 3개 끝내기', m:st('onestroke.v1', 'grits'), n:3},
       {g:'one-stroke', t:'먼지 다시 쌓인 방 6개 털기', m:st('onestroke.v1', 'dustRooms'), n:6},
@@ -1931,6 +1935,8 @@ h3{font-size:17px;margin:30px 4px 12px}
   (function(){
     const box = document.getElementById('news'); if(!box) return;
     const NEWS = [
+      {id:851, g:'metronome', ic:'➖', t:'새 음표: 테누토 음표', d:'완벽으로 누른 뒤 손을 붙들고 있을수록 큰 점수예요. 0.35초면 1,500점, 바로 떼면 100점이에요. 스타카토 음표의 반대예요. 곡 2·3·4·5에 나와요. 업적 2개.'},
+      {id:850, g:'ink-garden', ic:'🏃', t:'새 적: 술래 얼룩', d:'정원 2·3에 나와요. "잡는다!" 외친 뒤 1.6초가 지날 때, 얼룩에게서 멀어지는 쪽으로 달리고 있으면 손이 닿지 않아요. 서 있거나 얼룩 쪽으로 달리면 맞아요. 맞불 얼룩의 반대예요. 업적 2개.'},
       {id:849, g:'string-echo', ic:'🦊', t:'새 땅 적: 페르덴도시 여우', d:'1·2번 스테이지에 나와요. perdendosi 하고 캥캥대는 1.6초가 끝날 때, 여우에게서 멀어지는 쪽으로 힘껏 달리고 있으면 버텨요. 서 있거나 여우 쪽으로 달리면 물려요. 아우다체 오소리의 반대예요. 업적 2개.'},
       {id:848, g:'starshard', ic:'🫂', t:'새 적: 외톨이 해골', d:'섬 3·4·5에 나와요. "혼자는 싫어!" 외치며 내 발밑에 보라 고리를 건 뒤 2.2초가 지날 때, 다른 해골 곁에 붙어 있으면 무리에 섞여 숨어요. 혼자 떨어져 있으면 맞아요. 업적 2개.'},
       {id:847, g:'workshop', ic:'🪣', t:'새 이벤트: 재료 바구니', d:'층에서 가끔 재료 바구니가 나와요. 챙기면 다음에 쓰러뜨리는 적 5마리(보스 빼고)마다 그 구역 재료가 꼭 1개씩 들어와요. 깊은 층에선 아무 재료나요. 팁 통·수건·건전지의 재료판이에요. 업적 2개.'},
