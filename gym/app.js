@@ -2002,6 +2002,45 @@ function passCalc(p){ const t=today(), days=Math.max(1,Math.round((parseYmd(p.en
   if(p.k==='pt'){ const total=+p.pt||0, used=+p.used||0, rem=Math.max(0,total-used), wks=Math.max(1/7,left/7); return {days,gone,left,total,used,rem,per:total?Math.round(p.price/total):0,need:rem?Math.round(rem/wks*10)/10:0,active:t>=p.start&&t<=p.end}; }
   const n=passDays(p), perWk=SPK[p.k]?(((settings.sportPlan||{})[p.k]||[]).length||1):((settings.days||[]).length||3), proj=n+Math.round(left/7*perWk*.8), per=n?Math.round(p.price/n):null, projPer=proj?Math.round(p.price/proj):null, be=p.daily?Math.ceil(p.price/p.daily):null;
   return {days,gone,left,n,proj,per,projPer,be,active:t>=p.start&&t<=p.end}; }
+/* ---------- PT·코치 숙제: 트레이너가 내 준 동작(또는 글)·세트×횟수·주 N번을 적어 두면, 그 동작을 기록한 날은 자동으로 체크(오늘은 직접 체크도), 이번 주 진행·다음 PT까지 D-n·숙제 보고 글 보내기. gym.pth {items[{id,k,t,sets,reps,wk,at,man{날:1},fin}] 20, next} ---------- */
+let PTH_NEW=null;
+function pthSt(){ const P=LS.get('pth',{items:[],next:''}); P.items=P.items||[]; return P; }
+function pthDays(it, from, to){ const out={}; S.logs.forEach(l => { if(l.date<from||l.date>to||l.type==='test') return; if(it.k&&(l.items||[]).some(x => x.k===it.k&&(x.sets||[]).some(z => z.done!==false&&(+z.reps>0||+z.kg>0)))) out[l.date]='auto'; });
+  Object.keys(it.man||{}).forEach(d => { if(d>=from&&d<=to&&!out[d]) out[d]='man'; }); return out; }
+function pthName(it){ return it.k&&EXK[it.k]?EXK[it.k].n:(it.t||'숙제'); }
+function pthReport(){ const P=pthSt(), ws=weekStart(today()), L=P.items.filter(x => !x.fin);
+  return `PT 숙제 보고 (${ws.slice(5).replace('-','/')} 주)\n`+L.map(it => { const n=Object.keys(pthDays(it, ws, today())).length; return `${n>=it.wk?'✅':'▫️'} ${pthName(it)} ${it.sets}×${it.reps} — 주 ${it.wk}번 중 ${n}번`; }).join('\n'); }
+function pthCardHtml(){ const P=pthSt(), L=P.items.filter(x => !x.fin), ws=weekStart(today()), t=today(), dn=P.next?Math.round((parseYmd(P.next)-parseYmd(t))/864e5):null;
+  const head=`<div class="spread"><h2>PT·코치 숙제 ${tip('트레이너나 코치가 내 준 숙제(동작·세트×횟수·주 몇 번)를 적어 두면, 그 동작을 운동 기록에 넣은 날은 자동으로 체크돼요. 동작이 목록에 없거나 스트레칭처럼 기록하지 않는 숙제는 글로 적고 오늘 칸을 눌러 직접 체크해요. 다음 PT 날을 정하면 남은 날과 함께, 숙제 보고 글을 만들어 보낼 수 있어요.')}</h2>${PTH_NEW?'':'<button class="btn sm" data-pth="new">+ 숙제</button>'}</div>`;
+  if(!L.length&&!PTH_NEW&&!P.items.length) return `<div class="card pth-card">${head}<p class="small muted" style="margin:0">PT나 레슨에서 받은 숙제를 적어 두면 운동 기록으로 자동 체크해요.</p></div>`;
+  const form=PTH_NEW?`<div class="pth-f"><div class="pth-mv"><button class="btn sm" data-pth="pick">${PTH_NEW.k&&EXK[PTH_NEW.k]?`🏋️ ${esc(EXK[PTH_NEW.k].n)} (바꾸기)`:'🏋️ 동작 고르기'}</button><span class="small muted">또는</span><input type="text" id="pthT" maxlength="30" placeholder="글로 적기 (예: 고관절 스트레칭)" value="${esc(PTH_NEW.t||'')}"></div>
+    <div class="pth-nums"><label>세트<input type="number" id="pthS" min="1" max="10" value="${PTH_NEW.sets||3}"></label><label>횟수·초<input type="number" id="pthR" min="1" max="300" value="${PTH_NEW.reps||12}"></label><label>주 몇 번<select id="pthW">${[1,2,3,4,5,6,7].map(n => `<option value="${n}"${n===(PTH_NEW.wk||3)?' selected':''}>${n}번</option>`).join('')}</select></label></div>
+    <div class="row" style="gap:6px;justify-content:flex-end"><button class="btn sm" data-pth="cancel">취소</button><button class="btn sm primary" data-pth="save">넣기</button></div></div>`:'';
+  const DW=['월','화','수','목','금','토','일'];
+  const rows=L.map(it => { const D=pthDays(it, ws, addDays(ws,6)), n=Object.keys(D).length, ok=n>=it.wk;
+    return `<div class="pth-r${ok?' ok':''}"><div class="pth-top"><button class="pth-n" ${it.k?`data-move="${it.k}"`:''}>${esc(pthName(it))}</button><span class="small muted">${it.sets}×${it.reps} · 주 ${it.wk}번</span><b class="pth-c">${n}/${it.wk}${ok?' ✓':''}</b></div>
+      <div class="pth-wk">${DW.map((w,i) => { const d=addDays(ws,i), st=D[d], fut=d>t; return `<button class="pth-d${st?' '+st:''}${d===t?' td':''}" ${fut||st==='auto'?'disabled':''} data-pthck="${it.id}|${d}" title="${st==='auto'?'운동 기록에서 자동 체크':''}"><small>${w}</small>${st?'✓':''}</button>`; }).join('')}</div>
+      <div class="pth-act"><button class="btn sm ghost" data-pth="fin" data-id="${it.id}">숙제 끝</button><button class="btn sm ghost" data-pth="del" data-id="${it.id}">✕</button></div></div>`; }).join('');
+  const done=P.items.filter(x => x.fin).slice(-3).reverse();
+  return `<div class="card pth-card">${head}${form}
+    <div class="pth-next small"><label>다음 PT <input type="date" id="pthNext" value="${P.next||''}"></label>${dn!=null&&dn>=0?`<b>${dn?`D-${dn}`:'오늘'}</b>`:''}${L.length?'<button class="btn sm ghost" data-pth="report">📨 숙제 보고 보내기</button>':''}</div>
+    ${rows}${done.length?`<div class="small muted" style="margin-top:6px">끝낸 숙제: ${done.map(x => esc(pthName(x))).join(', ')}</div>`:''}</div>`; }
+function pthRedraw(){ const el=document.querySelector('.pth-card'); if(!el) return; const w=document.createElement('div'); w.innerHTML=pthCardHtml(); el.replaceWith(w.firstElementChild); }
+document.addEventListener('click', ev => { const t=ev.target, ck=t.closest('[data-pthck]');
+  if(ck){ const [id,d]=ck.dataset.pthck.split('|'), P=pthSt(), it=P.items.find(x => x.id===id); if(!it) return; it.man=it.man||{}; if(it.man[d]) delete it.man[d]; else it.man[d]=1; Object.keys(it.man).forEach(k => { if(k<addDays(today(),-60)) delete it.man[k]; }); LS.set('pth',P); return pthRedraw(); }
+  if(t.closest('.pth-card [data-move]')) return openMove(t.closest('[data-move]').dataset.move);
+  const b=t.closest('[data-pth]'); if(!b) return; const a=b.dataset.pth;
+  const keep=() => { if(!PTH_NEW) return; const g=id => document.getElementById(id); if(g('pthT')) PTH_NEW.t=g('pthT').value; if(g('pthS')) PTH_NEW.sets=+g('pthS').value; if(g('pthR')) PTH_NEW.reps=+g('pthR').value; if(g('pthW')) PTH_NEW.wk=+g('pthW').value; };
+  if(a==='new'){ PTH_NEW={sets:3,reps:12,wk:3}; return pthRedraw(); }
+  if(a==='cancel'){ PTH_NEW=null; return pthRedraw(); }
+  if(a==='pick'){ keep(); return pickMoveSheet(k => { PTH_NEW.k=k; pthRedraw(); }); }
+  if(a==='save'){ keep(); const N=PTH_NEW, txt=(N.t||'').trim(); if(!N.k&&!txt) return toast('동작을 고르거나 숙제를 글로 적어 주세요');
+    const P=pthSt(); P.items.push({id:uid(), k:N.k||null, t:N.k?'':txt, sets:Math.max(1,Math.min(10,N.sets||3)), reps:Math.max(1,Math.min(300,N.reps||12)), wk:N.wk||3, at:today(), man:{}}); P.items=P.items.slice(-20); LS.set('pth',P); PTH_NEW=null; pthRedraw(); return toast('숙제를 적었어요'); }
+  if(a==='fin'){ const P=pthSt(), it=P.items.find(x => x.id===b.dataset.id); if(it){ it.fin=today(); LS.set('pth',P); toast('숙제를 끝냈어요'); } return pthRedraw(); }
+  if(a==='del'){ if(b.dataset.sure!=='1'){ b.dataset.sure='1'; b.textContent='지울까요?'; return; } const P=pthSt(); P.items=P.items.filter(x => x.id!==b.dataset.id); LS.set('pth',P); return pthRedraw(); }
+  if(a==='report') return shareText(pthReport()); });
+document.addEventListener('change', ev => { if(ev.target && ev.target.id==='pthNext'){ const P=pthSt(); P.next=ev.target.value||''; LS.set('pth',P); setTimeout(pthRedraw); } });
+window.__pth={st:pthSt, days:pthDays, report:pthReport, html:pthCardHtml};
 function passCardHtml(){ const L=LS.get('pass',[]), show=L.length || settings.tier===3 || Object.keys(settings.sportPlan||{}).length; if(!show) return '';
   const t=today(), act=L.filter(p => p.end>=t).sort((a,b) => a.end<b.end?-1:1), old=L.filter(p => p.end<t).sort((a,b) => a.end<b.end?1:-1).slice(0,3);
   const row=p => { const c=passCalc(p), K=PASS_K[p.k]||PASS_K.etc, nm=p.n||K[1], soon=c.active&&c.left<=14;
@@ -2069,7 +2108,7 @@ function renderPlan(){
     cells.push(`<button class="cd ${did.length?'did':''} ${ty?'pl':''} ${ds===t?'now':''}" data-day="${ds}" aria-label="${fmtDay(ds)}"><b>${d}</b>${did.length?ico('check'):ty?'<i></i>':''}${bz?'<em></em>':''}</button>`); }
   const next=[0,1,2,3,4,5,6].map(i => addDays(t,i));
   v.innerHTML = `<div class="hello"><h1>내 운동 일정</h1><p>운동할 요일과 시간을 정하면 오늘의 운동 순서가 맞춰지고, 캘린더 앱이나 누크 OS로 보낼 수 있어요.</p></div>
-  ${wciCardHtml()}${evCardHtml()}${rcCardHtml()}${splitCardHtml()}${adhCardHtml()}${crowdCardHtml()}${passCardHtml()}${jarCardHtml()}${awyCardHtml()}
+  ${wciCardHtml()}${evCardHtml()}${rcCardHtml()}${splitCardHtml()}${adhCardHtml()}${crowdCardHtml()}${passCardHtml()}${pthCardHtml()}${jarCardHtml()}${awyCardHtml()}
   <div class="grid2"><div>
     <div class="card"><h2>운동하는 요일 ${tip('요일 수에 따라 나누는 법이 바뀌어요. 2~3일은 전신, 4일은 상체·하체, 5일은 밀기·당기기·하체·상체·유산소, 6일은 밀기·당기기·하체 두 번이에요.')}</h2>
       <div class="chips">${[1,2,3,4,5,6,0].map(d => `<button class="chip ${settings.days.includes(d)?'on':''}" data-wd="${d}">${WD[d]}</button>`).join('')}</div>
