@@ -836,6 +836,13 @@ const B = {
     g.add(mesh(new THREE.TorusGeometry(0.645, 0.045, 6, 24), band, 0, 0.56, -0.02, Math.PI / 2 - 0.1, 0, 0));
     for(const sx of [-1, 1]) g.add(mesh(new THREE.BoxGeometry(0.07, 0.6, 0.03), m, sx * 0.14, 0.2, -0.7, 0.25, 0, sx * 0.25));
     if(k.big) g.scale.setScalar(1.15); return { bone: 'head', obj: g }; },
+  // 모 다발: 왼쪽 허리에 찬 볏짚 끈으로 묶은 초록 모 다발(가는 잎 여럿+흙 묻은 뿌리), 잎이 살랑
+  mobundle: (k) => { const g = new THREE.Group(); const lf = M(0x6ac84a); const lf2 = M(0x4aa83a); const rt = M(0x7a5a3a); const tie = M(0xe0c070);
+    const b = new THREE.Group(); b.position.set(-0.62, 0.0, 0.25); b.rotation.set(0.2, 0, 0.35); g.add(b);
+    b.add(mesh(new THREE.SphereGeometry(0.12, 6, 4), rt, 0, -0.12, 0, 0, 0, 0, [1, 0.6, 1])); b.add(mesh(new THREE.CylinderGeometry(0.1, 0.1, 0.08, 8), tie, 0, 0.02, 0));
+    const leaves = new THREE.Group(); b.add(leaves); for(let i = 0; i < 9; i++){ const a = i / 9 * Math.PI * 2; leaves.add(mesh(new THREE.BoxGeometry(0.025, 0.6, 0.012), i % 2 ? lf : lf2, Math.cos(a) * 0.05, 0.32, Math.sin(a) * 0.05, Math.sin(a) * 0.25, 0, -Math.cos(a) * 0.25)); }
+    g.userData.efx = t => { leaves.rotation.z = Math.sin(t * 1.7) * 0.08; };
+    return { bone: 'hips', obj: g }; },
   // 보릿짚 모자: 넓은 챙 밀짚모자+갈색 띠+띠에 꽂은 보리 이삭 셋(까끄라기 달린 이삭), 이삭이 살랑
   barleyhat: (k) => { const g = new THREE.Group(); const st = M(0xe8c878, { roughness: 1 }); const bd = M(0x8a4a2a); const ear = M(0xd8b04a); const awn = M(0xf0d890);
     g.add(mesh(new THREE.CylinderGeometry(0.95, 1.0, 0.05, 24), st, 0, 0.62, 0)); g.add(mesh(new THREE.CylinderGeometry(0.5, 0.58, 0.42, 18), st, 0, 0.84, 0)); g.add(mesh(new THREE.CylinderGeometry(0.59, 0.59, 0.1, 18, 1, true), bd, 0, 0.7, 0));
