@@ -2081,7 +2081,7 @@ function renderFood(){
       ${sugg.length?`<p class="small" style="margin:12px 0 6px">단백질이 ${num(needP)}g 모자라요. 이런 걸 더해 보세요.</p><div class="chips">${sugg.map(f => `<button class="chip" data-quick="${f.k}">${esc(f.n)}</button>`).join('')}</div>`:''}</div>
     <div class="card"><h2>물 ${tip('하루 8잔(약 2L)을 목표로 해요. 운동한 날은 1~2잔 더 마셔요.')}</h2><div class="cups">${Array.from({length:10}, (_,i) => `<button class="cup ${i<cups?'on':''}" data-cup="${i+1}" aria-label="물 ${i+1}잔">${ico('drop')}</button>`).join('')}</div><p class="small muted" style="margin:8px 0 0">${cups}잔, 약 ${(cups*.25).toFixed(1)}L</p></div>
     <div class="card"><div class="spread"><h2>몸무게</h2><div class="row"><input type="number" id="wIn" step="0.1" inputmode="decimal" placeholder="${esc(settings.weight)}" style="width:96px"><button class="btn sm primary" id="wSave">적기</button></div></div>
-      ${ws.length>1?weightChart(ws):'<p class="small muted" style="margin:6px 0 0">두 번 이상 적으면 변화 그래프가 보여요.</p>'}${wgoalHtml()}</div>
+      <div id="wtBox">${wtChartHtml()}</div>${wgoalHtml()}</div>
     ${protSplitHtml(d)}
     ${nxmCardHtml(d)}
     ${shopCardHtml()}
@@ -3504,6 +3504,28 @@ function phCompare(a, z){ const dk=a.kg&&z.kg?Math.round((z.kg-a.kg)*10)/10:null
     const set=p => { $('#phTop', sh).style.clipPath=`inset(0 0 0 ${p}%)`; $('#phBar', sh).style.left=p+'%'; };
     $('#phR', sh).oninput=e => set(+e.target.value); set(50); $('#phOk', sh).onclick=closeSheet;
     const box=$('#phBox', sh); box.onpointerdown=e => { const mv=ev => { const r=box.getBoundingClientRect(), p=Math.max(0, Math.min(100, (ev.clientX-r.left)/r.width*100)); $('#phR', sh).value=p; set(p); }; mv(e); box.setPointerCapture(e.pointerId); box.onpointermove=mv; box.onpointerup=() => { box.onpointermove=null; }; }; }); }
+/* ---------- 몸무게 추세선: 날짜 축 그래프 + 지수 이동 평균(하루 20%)으로 매일의 출렁임(물·음식) 걸러 보기. 기간 gym.wRange 30/90/365 ---------- */
+function wtTrend(){ const W=S.weights||[]; if(!W.length) return []; const by={}; W.forEach(w => by[w.date]=+w.kg); const out=[]; let t=+W[0].kg, d=W[0].date; const end=today();
+  for(let i=0;i<800 && d<=end;i++){ if(by[d]!=null) t=t+.2*(by[d]-t); out.push({d, t:Math.round(t*100)/100, w:by[d]}); d=addDays(d,1); } return out; }
+function wtAvg(from, to){ const L=(S.weights||[]).filter(w => w.date>=from && w.date<=to).map(w => +w.kg); return L.length?L.reduce((a,b) => a+b,0)/L.length:null; }
+function wtChartHtml(){ const W0=S.weights||[]; if(W0.length<2) return '<p class="small muted" style="margin:6px 0 0">두 번 이상 적으면 변화 그래프와 추세선이 보여요.</p>';
+  const R=+LS.get('wRange',90)||90, t=today(), from=addDays(t,-R+1), TR=wtTrend(), T=TR.filter(x => x.d>=from), P=T.filter(x => x.w!=null);
+  const chips=`<div class="wt-rg">${[[30,'30일'],[90,'90일'],[365,'1년']].map(([v,n]) => `<button class="chip ${v===R?'on':''}" data-wtr="${v}">${n}</button>`).join('')}</div>`;
+  if(P.length<1) return chips+'<p class="small muted" style="margin:6px 0 0">이 기간에 적은 몸무게가 없어요. 기간을 늘려 봐요.</p>';
+  const g=settings.wGoal, vals=[...P.map(x => x.w), ...T.map(x => x.t)], gk=g?+g.kg:null; let mn=Math.min(...vals), mx=Math.max(...vals); if(gk!=null && gk>=mn-3 && gk<=mx+3){ mn=Math.min(mn,gk); mx=Math.max(mx,gk); } mn-=.4; mx+=.4;
+  const Wd=320, H=130, L=30, x=d => L+(parseYmd(d)-parseYmd(from))/864e5/Math.max(1,R-1)*(Wd-L-8), y=k => 8+(mx-k)/(mx-mn)*(H-26);
+  const line=T.map(p => `${x(p.d).toFixed(1)},${y(p.t).toFixed(1)}`).join(' '), ticks=[mx-.4, (mx+mn)/2, mn+.4].map(v => `<text x="${L-4}" y="${(y(v)+3).toFixed(1)}" text-anchor="end" font-size="9" fill="currentColor" opacity=".55">${v.toFixed(1)}</text><line x1="${L}" x2="${Wd-4}" y1="${y(v).toFixed(1)}" y2="${y(v).toFixed(1)}" stroke="currentColor" opacity=".08"/>`).join('');
+  const mon=[]; for(let i=0;i<R;i+=R<=30?7:R<=90?30:91){ const d=addDays(from,i); mon.push(`<text x="${x(d).toFixed(1)}" y="${H-3}" font-size="9" fill="currentColor" opacity=".55">${+d.slice(5,7)}/${+d.slice(8)}</text>`); }
+  const goal=gk!=null && gk>=mn && gk<=mx?`<line x1="${L}" x2="${Wd-4}" y1="${y(gk).toFixed(1)}" y2="${y(gk).toFixed(1)}" stroke="#34C759" stroke-dasharray="4 3" opacity=".8"/><text x="${Wd-6}" y="${(y(gk)-3).toFixed(1)}" text-anchor="end" font-size="9" fill="#34C759">목표 ${gk}</text>`:'';
+  const last=TR[TR.length-1], a7=wtAvg(addDays(t,-6),t), p7=wtAvg(addDays(t,-13),addDays(t,-7)), lastW=W0[W0.length-1], wr=wTrend(), nowT=wr?wr.now:last.t, gap=Math.round((lastW.kg-nowT)*10)/10;
+  const t7=TR.find(x => x.d===addDays(t,-7)), d7=t7?Math.round((last.t-t7.t)*10)/10:null;
+  return chips+`<svg viewBox="0 0 ${Wd} ${H}" class="wchart wt-svg" role="img" aria-label="몸무게 추세">${ticks}${mon.join('')}${goal}
+    ${P.map(p => `<circle cx="${x(p.d).toFixed(1)}" cy="${y(p.w).toFixed(1)}" r="2.6" fill="var(--chart-1)" opacity=".45"><title>${p.d} ${p.w}kg</title></circle>`).join('')}
+    <polyline points="${line}" fill="none" stroke="var(--chart-1)" stroke-width="2.6" stroke-linejoin="round" stroke-linecap="round"/><circle cx="${x(last.d).toFixed(1)}" cy="${y(last.t).toFixed(1)}" r="4" fill="var(--chart-1)"/></svg>
+    <div class="wt-st"><div><b>${nowT.toFixed(1)}</b><small>추세 kg</small></div><div><b>${wr?(wr.perWeek>0?'+':'')+wr.perWeek.toFixed(2):d7==null?'-':(d7>0?'+':'')+d7.toFixed(1)}</b><small>주당 변화</small></div><div><b>${a7!=null?a7.toFixed(1):'-'}</b><small>7일 평균${a7!=null&&p7!=null?` (${a7-p7>0?'+':''}${(a7-p7).toFixed(1)})`:''}</small></div></div>
+    <p class="small muted" style="margin:6px 0 0">점은 그날 잰 값, 선은 출렁임을 걸러 낸 추세예요.${Math.abs(gap)>=.6?` 마지막 잰 값이 추세보다 ${gap>0?gap+'kg 높아요(물·짠 음식일 때가 많아요)':(-gap)+'kg 낮아요'}.`:''}</p>`; }
+document.addEventListener('click', ev => { const b=ev.target.closest('[data-wtr]'); if(!b) return; LS.set('wRange', +b.dataset.wtr); const box=$('#wtBox'); if(box) box.innerHTML=wtChartHtml(); });
+window.__wt={trend:wtTrend, html:wtChartHtml};
 function weightChart(ws){ const W=320, H=110, xs=ws.map((_,i) => 10+i*(W-20)/Math.max(1,ws.length-1)), ks=ws.map(w => w.kg), mn=Math.min(...ks)-.5, mx=Math.max(...ks)+.5, y=k => H-14-(k-mn)/(mx-mn)*(H-28);
   const pts=xs.map((x,i) => `${x.toFixed(1)},${y(ks[i]).toFixed(1)}`).join(' '), last=ws[ws.length-1], diff=last.kg-ws[0].kg;
   return `<svg viewBox="0 0 ${W} ${H}" class="wchart" role="img" aria-label="몸무게 변화"><polyline points="${pts}" fill="none" stroke="var(--chart-1)" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round"/>${xs.map((x,i) => `<circle cx="${x.toFixed(1)}" cy="${y(ks[i]).toFixed(1)}" r="${i===xs.length-1?4:2.5}" fill="var(--chart-1)"><title>${ws[i].date} ${ws[i].kg}kg</title></circle>`).join('')}</svg>
