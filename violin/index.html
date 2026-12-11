@@ -964,6 +964,9 @@ body.inst-drum .kw-card{display:none}
 .lrc-mk{display:flex;flex-wrap:wrap;gap:6px;margin-top:6px}.lrc-mk span{display:inline-flex;align-items:center;gap:4px;font-size:12px;padding:3px 4px 3px 9px;border-radius:12px;background:rgba(10,132,255,.18)}
 .lrc-mk span button{font-size:11px;padding:1px 6px;border-radius:9px;border:0;background:rgba(255,255,255,.12);color:inherit}
 .lrc-last{font-size:12px;opacity:.8;margin-top:4px}
+.bch-strip{display:flex;gap:3px;margin:10px 0 6px;height:22px}.bch-strip i{flex:1;border-radius:6px;background:var(--line);position:relative}.bch-strip i.on{background:rgba(48,209,88,.55)}.bch-strip i.cur{background:rgba(0,122,255,.6)}.bch-strip i b{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font-size:10px;font-weight:600;opacity:.85}
+.bch-now{padding:10px 12px;border-radius:14px;background:var(--line);margin-top:6px}.bch-now .t{font-weight:700;font-size:15px}.bch-dots{display:flex;gap:6px;margin:8px 0}.bch-dots i{width:14px;height:14px;border-radius:50%;border:1.5px solid rgba(127,127,127,.6)}.bch-dots i.on{background:#30D158;border-color:#30D158}
+.bch-btns{display:flex;gap:6px;flex-wrap:wrap}.bch-btns button{flex:1;min-width:80px;white-space:nowrap}
 .im-bar{display:flex;height:12px;border-radius:6px;overflow:hidden;background:rgba(120,120,128,.15);margin-top:10px}.im-bar i{display:block;height:100%}.im-bar .ct{background:#34C759}.im-bar .sc{background:#0A84FF}.im-bar .out{background:#FF9500}
 .iv-ans button.ok{background:rgba(52,199,89,.22)!important}.iv-ans button.no{background:rgba(255,59,48,.2)!important}
 .rhy-play{margin:4px 0 10px;padding:14px;border:1px solid var(--line);border-radius:16px;background:var(--bg)}
@@ -1135,6 +1138,12 @@ body.inst-drum .kw-card{display:none}
     <p class="hint" style="font-size:12px;margin:6px 0">곡 안에서 짧은 구간을 아무 데서나 뽑아 바로 쳐 봐요. 처음부터만 치면 앞부분만 늘어서, 어디서든 시작할 수 있게 해 주는 연습이에요. 자주 틀린 마디가 더 자주 나와요.</p>
     <div class="row" style="gap:6px;flex-wrap:wrap"><span class="hint" style="font-size:12px">길이</span><span class="rsp-len" id="rspLen"></span><span class="hint" style="font-size:12px;margin-left:6px">한 판</span><span class="rsp-len" id="rspN"></span></div>
     <div id="rspBody"></div>
+  </details></div>
+  <div class="card pn-card bch-card" id="bchCard" hidden><details id="bchDet"><summary><b>뒤에서부터 쌓기</b> <span class="hint" id="bchSum"></span></summary>
+    <p class="hint" style="font-size:12px;margin:6px 0">곡의 마지막 구간부터 익히고, 한 칸씩 앞 구간을 덧붙여 가요. 이렇게 하면 늘 이미 익숙한 곳으로 이어지며 끝나서, 곡 끝부분이 가장 탄탄해지고 무대에서 뒤로 갈수록 자신감이 붙어요. 연달아 깨끗하게 친 횟수를 채우면 다음 단계가 열려요.</p>
+    <div class="row" style="gap:6px;flex-wrap:wrap;align-items:center"><span class="hint" style="font-size:12px">나누기</span><span class="rsp-len" id="bchSrc"></span><span class="hint" style="font-size:12px;margin-left:6px">통과</span><span class="rsp-len" id="bchGoal"></span></div>
+    <div class="bch-strip" id="bchStrip" aria-hidden="true"></div>
+    <div id="bchBody"></div>
   </details></div>
   <div class="card ctl ctlbar">
       <div class="seg" id="modeSeg">
@@ -2896,7 +2905,7 @@ function noteMidi(n){const p=n.Pitch;let sh=0;try{sh=n.ParentStaffEntry.ParentSt
 async function openPiece(rec){
   if(P.playing||WT.on)stopTake(true);
   piece=rec;settings.lastPiece=rec.id;if(!rec.exercise){settings.lastSong=rec.id;try{FLOW.pid=rec.id;FLOW.pname=rec.name;flowSave()}catch(e){}}saveSettings();
-  $('#pTitle').textContent=rec.name;$('#pSub').textContent='불러오는 중…';try{pnRender(true);fmRender()}catch(e){}try{rspRender()}catch(e){}try{lrnRender()}catch(e){}
+  $('#pTitle').textContent=rec.name;$('#pSub').textContent='불러오는 중…';try{pnRender(true);fmRender()}catch(e){}try{rspRender()}catch(e){}try{bchRender()}catch(e){}try{lrnRender()}catch(e){}
   scoreReady=false;
   if(!osmd)osmd=new opensheetmusicdisplay.OpenSheetMusicDisplay(scoreEl,{autoResize:false,backend:'svg',drawTitle:true,drawSubtitle:false,drawComposer:true,drawPartNames:true,autoBeam:true,followCursor:false,cursorsOptions:[{type:0,color:'#007AFF',alpha:0.45,follow:false}]});
   try{osmd.EngravingRules.DefaultFontFamily='Pretendard Variable, Pretendard, sans-serif'}catch(e){}  // 악보 글자(제목·파트 이름·셈여림 글)도 Pretendard
@@ -5173,7 +5182,7 @@ function fmRender(){const c=$('#fmCard');if(!c)return;if(!piece||piece.exercise|
     +(weak?`<div class="hint" style="font-size:12px">가장 약한 구간은 <b>${esc(weak.n)}</b>(${Math.round(weak.acc*100)}%)예요. ▶를 누르면 그 구간만 잡아 줘요.</div>`:'')
     +(cover.size<N&&L.length?`<div class="hint" style="font-size:12px">아직 안 나눈 마디가 ${N-cover.size}개 있어요.</div>`:'')
     :`<div class="hint" style="font-size:12px">A·B·코다처럼 이름을 붙여 두면 구간마다 얼마나 정확한지 보고 바로 연습할 수 있어요. 곡은 ${N}마디예요.</div>`;
-  const nx=L.length?Math.max(...L.map(x=>x.e))+1:1;if(!$('#fmS').value||+$('#fmS').value>N)$('#fmS').placeholder=nx<=N?String(nx):'시작';}
+  const nx=L.length?Math.max(...L.map(x=>x.e))+1:1;if(!$('#fmS').value||+$('#fmS').value>N)$('#fmS').placeholder=nx<=N?String(nx):'시작';try{bchRender()}catch(_){}}
 /* ---------- 곡 익히기 단계: 듣기→읽기→느리게 끝까지→구간 다듬기→원템포 통연주→외워서→남 앞에서. vp.lrn {pid:{st:{k:날짜},goal}} 60곡, 기록으로 된 것 같은 단계는 "기록 있음" ---------- */
 const LRN=[['listen','🎧','원곡 듣기','좋은 연주를 3번 넘게 들어 곡의 모양을 귀에 넣어요.'],['read','📖','악보 읽기','조표·박자·어려운 리듬을 확인하고 운지·활 표시를 적어요.'],['slow','🐢','느리게 끝까지','70~80% 빠르기로 처음부터 끝까지 멈추지 않고 쳐요.'],['sect','🔧','어려운 구간 다듬기','틀리는 마디만 잘라 3~5번씩 반복해요.'],['tempo','🎯','원템포 통연주','원래 빠르기로 끝까지 85점 넘게 쳐요.'],['memo','🧠','외워서 연주','악보 없이 처음부터 끝까지 쳐요.'],['stage','🎤','남 앞에서 연주','가족·친구 앞이나 영상으로 한 번 연주해요.']];
 function lrnAll(){return LS.get('lrn',{})}
@@ -5252,6 +5261,46 @@ $('#rspCard').addEventListener('click',e=>{const t=e.target.closest('[data-rsple
   if(t.dataset.rspres!=null&&RSP){const ok=t.dataset.rspres==='1',m=RSP.q[RSP.i],H=v.hist[piece.id]=v.hist[piece.id]||{},h=H[m]=H[m]||[0,0];h[1]++;if(ok)h[0]++;
     if(Object.keys(H).length>200)delete H[Object.keys(H)[0]];RSP.res[RSP.i]=ok;RSP.i++;if(RSP.i>=RSP.q.length){v.rounds++;try{if(navigator.vibrate)navigator.vibrate(30)}catch(_){}}LS.set('rsp',v);rspRender();if(RSP.i<RSP.q.length)rspGo()}});
 window.__rsp={st:rspSt,draw:rspDraw,render:rspRender,cur:()=>RSP};
+/* ---------- 뒤에서부터 쌓기(백워드 체이닝): 곡 구간(vp.form, 2개+) 또는 4·8마디 묶음으로 나눠 마지막 묶음부터 시작, 연달아 깨끗하게 n번이면 앞 묶음을 덧붙임. vp.bch {src,goal,p:{pid:{src,step,ok,tries,at,fin}}} 40곡 ---------- */
+function bchSt(){const v=LS.get('bch',{});v.src=['form','4','8'].includes(v.src)?v.src:'form';v.goal=[2,3,5].includes(+v.goal)?+v.goal:3;v.p=v.p||{};return v}
+function bchChunks(pid,src){const N=measures.length;if(!N)return[];if(src==='form'){const L=fmList(pid);if(L.length>=2)return L.map(x=>({n:x.n,s:x.s,e:x.e}))}
+  const w=src==='8'?8:4,R=[];for(let s=1;s<=N;s+=w)R.push({n:'',s,e:Math.min(N,s+w-1)});
+  if(R.length>1&&R[R.length-1].e-R[R.length-1].s+1<Math.ceil(w/2)){const l=R.pop();R[R.length-1].e=l.e}
+  R.forEach((x,i)=>x.n=String(i+1));return R}
+function bchOf(pid){const v=bchSt();return v.p[pid]||{step:1,ok:0,tries:0}}
+function bchPut(pid,o){const v=bchSt();o.at=Date.now();v.p[pid]=o;const ks=Object.keys(v.p);if(ks.length>40)ks.sort((a,b)=>(v.p[a].at||0)-(v.p[b].at||0)).slice(0,ks.length-40).forEach(k=>delete v.p[k]);LS.set('bch',v)}
+function bchRange(C,step){const k=Math.max(0,C.length-step);return{s:C[k].s,e:C[C.length-1].e,k}}
+function bchRender(){const c=$('#bchCard');if(!c)return;if(!piece||piece.exercise||!measures||measures.length<6){c.hidden=true;return}c.hidden=false;
+  const v=bchSt();let src=v.src;if(src==='form'&&fmList(piece.id).length<2)src='4';
+  const C=bchChunks(piece.id,src);const R=bchOf(piece.id);
+  if(R.src!==src||R.n!==C.length){if(R.src)toast('나누기가 바뀌어 마지막 구간부터 다시 시작해요');R.src=src;R.n=C.length;R.step=1;R.ok=0;R.fin=0;R.tries=0}
+  const step=clamp(R.step||1,1,C.length),rg=bchRange(C,step),fin=!!R.fin&&step>=C.length;
+  $('#bchSrc').innerHTML=[['form','곡 구간'],['4','4마디'],['8','8마디']].map(([k,t])=>`<button class="chip ${v.src===k?'on':''}" data-bchsrc="${k}"${k==='form'&&fmList(piece.id).length<2?' title="곡 구간 나누기에서 2구간 넘게 나누면 쓸 수 있어요"':''}>${t}</button>`).join('');
+  $('#bchGoal').innerHTML=[2,3,5].map(n=>`<button class="chip ${v.goal===n?'on':''}" data-bchgoal="${n}">${n}번</button>`).join('');
+  $('#bchSum').textContent=fin?'다 쌓았어요 🎉':`${step}/${C.length}단계 · ${rg.s}~${rg.e}마디`;
+  $('#bchStrip').innerHTML=C.map((x,i)=>{const on=i>rg.k||(fin&&i>=rg.k),cur=!fin&&i===rg.k;return`<i class="${cur?'cur':on?'on':''}" style="flex:${x.e-x.s+1}" title="${esc(x.n)} ${x.s}~${x.e}마디"><b>${esc(x.n)}</b></i>`}).join('');
+  const add=C[rg.k],note=src==='form'&&fmList(piece.id).length>=2&&v.src==='form'?'':v.src==='form'?'<div class="hint" style="font-size:12px;margin-top:6px">곡 구간을 2개 넘게 나누지 않아 4마디씩 나눴어요.</div>':'';
+  $('#bchBody').innerHTML=fin?`<div class="bch-now"><div class="t">🎉 처음부터 끝까지 다 이어졌어요</div><div class="hint" style="font-size:12px;margin-top:4px">${R.tries||0}번 시도해서 ${C.length}단계를 쌓았어요. 이제 통으로 쳐서 채점해 보거나, 다른 나누기로 한 번 더 해 봐요.</div><div class="bch-btns" style="margin-top:8px"><button data-bch="go">▶ 전체 잡기</button><button class="link" data-bch="reset">처음부터 다시</button></div></div>${note}`
+    :`<div class="bch-now"><div class="t">${step===1?'마지막 구간부터':`앞에 ${esc(add.n)} 덧붙이기`} · ${rg.s}~${rg.e}마디</div>
+      <div class="hint" style="font-size:12px;margin-top:4px">${step===1?'곡의 끝을 먼저 익혀요.':`새로 붙인 ${add.s}~${add.e}마디에서 시작해 끝까지 이어 쳐요. 붙는 자리(${add.e}→${add.e+1}마디)가 끊기지 않게.`} 실수 없이 연달아 ${v.goal}번(✓ 성공) 치면 다음 단계예요.</div>
+      <div class="bch-dots">${Array.from({length:v.goal},(_,i)=>`<i class="${i<R.ok?'on':''}"></i>`).join('')}</div>
+      <div class="bch-btns"><button data-bch="go">▶ 잡기</button><button class="primary" data-bch="ok">✓ 성공</button><button data-bch="no">✗ 실수</button></div>
+      <div class="row" style="margin-top:6px;gap:8px">${step>1?'<button class="link" data-bch="back">← 한 단계 뒤로</button>':''}<button class="link" data-bch="reset" style="margin-left:auto">처음부터</button></div></div>${note}`;
+  bchPut(piece.id,Object.assign(R,{step}))}
+function bchGo(){if(!piece)return;const v=bchSt();let src=v.src;if(src==='form'&&fmList(piece.id).length<2)src='4';const C=bchChunks(piece.id,src);if(!C.length)return;const R=bchOf(piece.id),rg=bchRange(C,R.fin?C.length:(R.step||1));
+  $('#secStart').value=rg.s;$('#secEnd').value=rg.e;onSectionChange();toast(`${rg.s}~${rg.e}마디를 잡았어요`)}
+$('#bchCard').addEventListener('click',e=>{if(!piece)return;const v=bchSt(),sb=e.target.closest('[data-bchsrc]'),gb=e.target.closest('[data-bchgoal]'),b=e.target.closest('[data-bch]');
+  if(sb){v.src=sb.dataset.bchsrc;LS.set('bch',v);return bchRender()}
+  if(gb){v.goal=+gb.dataset.bchgoal;LS.set('bch',v);return bchRender()}
+  if(!b)return;const a=b.dataset.bch,R=bchOf(piece.id),n=R.n||1;
+  if(a==='go')return bchGo();
+  if(a==='ok'){R.ok=(R.ok||0)+1;R.tries=(R.tries||0)+1;if(navigator.vibrate)try{navigator.vibrate(30)}catch(_){}
+    if(R.ok>=v.goal){R.ok=0;if((R.step||1)>=n){R.fin=todayKey();toast('곡 전체를 뒤에서부터 다 쌓았어요 🎉');try{nookAddPoints(5)}catch(_){}}else{R.step=(R.step||1)+1;toast(`통과! 앞 구간을 하나 더 붙여요 (${R.step}/${n})`);bchPut(piece.id,R);bchRender();return bchGo()}}}
+  else if(a==='no'){R.ok=0;R.tries=(R.tries||0)+1}
+  else if(a==='back'){R.step=Math.max(1,(R.step||1)-1);R.ok=0;R.fin=0}
+  else if(a==='reset'){if(b.dataset.conf!=='1'){b.dataset.conf='1';b.textContent='한 번 더 누르면 처음부터';setTimeout(()=>{b.dataset.conf='';b.textContent='처음부터'},2500);return}R.step=1;R.ok=0;R.fin=0;R.tries=0}
+  bchPut(piece.id,R);bchRender()});
+window.__bch={st:bchSt,chunks:bchChunks,of:bchOf,render:bchRender,go:bchGo};
 
 /* ---------- 연속 성공 연습: 구간을 실수 없이 정한 횟수(3·5·7)만큼 연속으로 치면 통과, 실수하면 0부터. 통과하면 템포 +4 제안, 4번 연속 실수면 낮추기 제안. vp.cln {items[{id,t,pid,sm,em,goal,bpm,cur,best,miss,tries,ok,clears,last}], log{날짜:{n,ok,c}}, days} ---------- */
 function clnData(){return LS.get('cln',{items:[],log:{},days:{}})}
@@ -10366,7 +10415,7 @@ function pcRender(){const box=$('#pcSum');if(!box)return;if(!piece||!measures.le
     $('#pcSpark').innerHTML=`<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="최근 ${T.length}판 점수 흐름"><line x1="0" x2="${W}" y1="${Y(90)}" y2="${Y(90)}" stroke="rgba(36,138,61,.35)" stroke-dasharray="3 3"/>
       <polyline points="${T.map((t,i)=>X(i).toFixed(1)+','+Y(t.score).toFixed(1)).join(' ')}" fill="none" stroke="#007AFF" stroke-width="2" stroke-linejoin="round"/>
       ${T.map((t,i)=>`<circle cx="${X(i).toFixed(1)}" cy="${Y(t.score).toFixed(1)}" r="${i===T.length-1?3.5:2}" fill="#007AFF"><title>${t.score}점</title></circle>`).join('')}</svg>`}
-  try{fmRender()}catch(e){}try{rspRender()}catch(e){}try{lrnRender()}catch(e){}}
+  try{fmRender()}catch(e){}try{rspRender()}catch(e){}try{bchRender()}catch(e){}try{lrnRender()}catch(e){}}
 $('#pcGo').onclick=()=>{ensureAudio();fxEnter(true)};
 $('#pcMore').onclick=()=>{const on=!document.body.classList.contains('ctl-open');document.body.classList.toggle('ctl-open',on);$('#pcMore').setAttribute('aria-expanded',String(on));$('#pcMore').textContent=on?'설정 접기':'세부 설정'};
 /* 홈: 이번 주 7일 연습량 */
