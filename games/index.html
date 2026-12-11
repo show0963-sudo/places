@@ -748,6 +748,8 @@ h3{font-size:17px;margin:30px 4px 12px}
       {g:'string-echo', t:'린포르찬도 표지 1번 닿기', m:st('stringecho.v1', 'rinfs'), n:1},
       {g:'ink-garden', t:'얼음땡 얼룩이 노려볼 때 1번 꼼짝 않고 버티기', m:st('inkgarden.v2', 'statueStill'), n:1},
       {g:'metronome', t:'징검다리 음표 2번 완벽으로 맞히기', m:st('metrorun.v1', 'hopNotes'), n:2},
+      {g:'workshop', t:'보안경으로 맞은 뒤 3번 되받아치기', m:st('workshop.v1', 'gogHits'), n:3},
+      {g:'one-stroke', t:'테두리 따라 정리로 방 1곳 정리하기', m:st('onestroke.v1', 'rimRooms'), n:1},
       {g:'string-echo', t:'오스티나토 딱정벌레의 음표 셋 다 넘기 1번', m:st('stringecho.v1', 'ostDodge'), n:1},
       {g:'one-stroke', t:'처음부터 다시 3번 넘게 하고도 방 1개 끝내기', m:st('onestroke.v1', 'grits'), n:1},
       {g:'string-echo', t:'높은음자리표 자석 2번 밟기', m:st('stringecho.v1', 'clefs'), n:2},
@@ -1076,6 +1078,8 @@ h3{font-size:17px;margin:30px 4px 12px}
       {g:'string-echo', t:'린포르찬도로 3번째 활질 10번 맞히기', m:st('stringecho.v1', 'rfHits'), n:10},
       {g:'ink-garden', t:'얼음땡 얼룩 8마리 지우기', m:st('inkgarden.v2', 'statues'), n:8},
       {g:'metronome', t:'징검다리 음표로 3,000점 모으기', m:st('metrorun.v1', 'hopPts'), n:3000},
+      {g:'one-stroke', t:'테두리 따라 정리로 방 3곳 정리하기', m:st('onestroke.v1', 'rimRooms'), n:3},
+      {g:'workshop', t:'보안경 되받아치기 한 방으로 적 3마리 쓰러뜨리기', m:st('workshop.v1', 'gogKills'), n:3},
       {g:'string-echo', t:'오스티나토 딱정벌레 5마리 쓰러뜨리기', m:st('stringecho.v1', 'osts'), n:5},
       {g:'one-stroke', t:'끈기로 방 3개 끝내기', m:st('onestroke.v1', 'grits'), n:3},
       {g:'one-stroke', t:'먼지 다시 쌓인 방 6개 털기', m:st('onestroke.v1', 'dustRooms'), n:6},
@@ -1403,6 +1407,8 @@ h3{font-size:17px;margin:30px 4px 12px}
   (function(){
     const box = document.getElementById('news'); if(!box) return;
     const NEWS = [
+      {id:587, g:'workshop', ic:'🥽', t:'새 부적: 보안경', d:'적에게 맞은 뒤 내 다음 한 방이 40% 더 세게 들어가요. 맞고 나서 바로 되받아쳐요.'},
+      {id:586, g:'one-stroke', ic:'🖼️', t:'새 기록: 테두리 따라 정리', d:'방 가장자리 칸만 12칸 넘게 이어 밟으며 정리하면 그 방이 기록돼요. 3방마다 힌트 +1이에요.'},
       {id:585, g:'metronome', ic:'🪨', t:'새 음표: 징검다리', d:'바로 앞 음표와 다른 줄에서 오면 완벽일 때 1,200점, 같은 줄이면 200점이에요. 줄을 건너뛰며 맞혀요.'},
       {id:584, g:'ink-garden', ic:'❄️', t:'새 적: 얼음땡 얼룩', d:'정원 2·3에 나와요. “얼음!” 하고 눈을 뜬 뒤 1.2초 동안 노려봐요. 그동안 움직이면 먹물이 터지니 딱 멈춰 버텨요.'},
       {id:583, g:'string-echo', ic:'𝆑', t:'새 장치: 린포르찬도 표지', d:'주황 rf. 표지에 닿으면 10초 동안 세 번째 활질(마무리 베기)이 1 더 아프고 더 멀리 밀쳐요. 무대 1~4에 나와요.'},
