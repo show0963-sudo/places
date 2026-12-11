@@ -1127,6 +1127,21 @@ body.inst-drum .kw-card{display:none}
 .tcs-q{display:flex;gap:8px;align-items:flex-start;width:100%;text-align:left;font-size:12.5px;line-height:1.4;padding:7px 9px;margin-top:5px;border-radius:10px}
 .tcs-q span{flex:none;width:17px;height:17px;border-radius:5px;border:1.5px solid rgba(127,127,127,.6);display:grid;place-items:center;font-size:11px}
 .tcs-q.on{opacity:.65}.tcs-q.on span{background:#30D158;border-color:#30D158;color:#fff}
+.ibc-add{width:100%;margin-top:4px}
+.ibc-f{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin-top:4px;padding:10px;border-radius:14px;background:rgba(127,127,127,.1)}
+.ibc-f>input{flex:1 1 120px}.ibc-f label{display:flex;gap:4px;align-items:center;font-size:13px}
+.ibc-it{margin-top:8px;border-radius:14px;background:rgba(127,127,127,.1);border:1.5px solid transparent;overflow:hidden}
+.ibc-it.best{border-color:rgba(48,209,88,.7)}
+.ibc-h{display:flex;gap:8px;align-items:center;width:100%;padding:10px 12px;background:none!important;border:0!important;box-shadow:none!important;color:inherit;font:inherit;text-align:left;border-radius:0!important}
+.ibc-tt{flex:1;min-width:0}.ibc-tt b{display:block;font-size:15px}.ibc-tt small{font-size:12px;opacity:.7}
+.ibc-sc{font-size:22px;font-weight:800;line-height:1}.ibc-sc small{font-size:11px;font-weight:500;opacity:.6;margin-left:1px}.ibc-sc.bad{color:#FF9F0A}
+.ibc-ch{opacity:.6}
+.ibc-warn{margin:0 12px 8px;font-size:12px;color:#FF9F0A;line-height:1.45}
+.ibc-ck{display:flex;flex-direction:column;gap:5px;padding:0 10px 10px}
+.ibc-c{display:flex;gap:8px;align-items:flex-start;width:100%;text-align:left;font-size:12.5px;line-height:1.4;padding:7px 9px;border-radius:10px}
+.ibc-c span{flex:none;width:20px;height:20px;border-radius:6px;border:1.5px solid rgba(127,127,127,.6);display:grid;place-items:center;font-size:12px;font-weight:700}
+.ibc-c.s1 span{background:#30D158;border-color:#30D158;color:#fff}.ibc-c.s2 span{background:#FFD60A;border-color:#FFD60A;color:#222}.ibc-c.s3 span{background:#FF453A;border-color:#FF453A;color:#fff}
+.ibc-tips{margin:8px 0 0;padding-left:18px;font-size:12.5px;line-height:1.6;opacity:.8}
 .im-bar{display:flex;height:12px;border-radius:6px;overflow:hidden;background:rgba(120,120,128,.15);margin-top:10px}.im-bar i{display:block;height:100%}.im-bar .ct{background:#34C759}.im-bar .sc{background:#0A84FF}.im-bar .out{background:#FF9500}
 .iv-ans button.ok{background:rgba(52,199,89,.22)!important}.iv-ans button.no{background:rgba(255,59,48,.2)!important}
 .rhy-play{margin:4px 0 10px;padding:14px;border:1px solid var(--line);border-radius:16px;background:var(--bg)}
@@ -1590,6 +1605,11 @@ body.inst-drum .kw-card{display:none}
     <div class="card-head"><h2>나에게 맞는 악기 찾기</h2><span class="hint" id="ifdSum"></span></div>
     <p class="hint" data-help="두 번째 악기를 고르거나, 가족·친구에게 악기를 권할 때 써요. 질문을 고르면 14가지 악기 가운데 잘 맞는 셋을 이유·주의점과 함께 보여 줘요. 안 고른 질문은 상관없다고 봐요. 같은 칩을 다시 누르면 풀려요. 가격은 입문용 새 악기 대략값이에요. 연습실이 지원하는 악기는 바로 바꿀 수 있어요(기록은 악기마다 따로 남아 있어요).">몇 가지만 고르면 잘 맞을 악기 셋을 골라 줘요.</p>
     <div id="ifdBody"></div>
+  </div>
+  <div class="card ibc-card" style="margin-top:12px" id="ibcCard">
+    <div class="card-head"><h2>악기 살 때 시험해 보기</h2><span class="hint" id="ibcSum"></span></div>
+    <p class="hint" data-help="새 악기나 중고 악기를 고를 때 가게에서 하나하나 확인할 것을 악기 종류에 맞춰 보여 줘요. 항목을 누를 때마다 ✓ 좋음 → △ 애매 → ✕ 문제 → 빈칸으로 바뀌어요. 후보마다 점수(✓ 2점·△ 1점)를 매기고, ✕가 있으면 고치는 값을 물어보거나 피하라고 알려 줘요. 같은 값대 악기를 세 대 이상, 눈 감고 소리로 비교해 보는 게 좋아요. 선생님과 같이 가면 더 좋아요.">가게에서 하나씩 확인하고, 후보 악기를 점수로 견줘요.</p>
+    <div id="ibcBody"></div>
   </div>
   <div class="card ins-card" style="margin-top:12px" id="insCard">
     <div class="card-head"><h2>악기 수첩</h2><span class="hint" id="insSum"></span></div>
@@ -6100,7 +6120,7 @@ $('#toneBtn').onclick=()=>{if(TONE.on)return toneEnd(false);toneStart()};
 $('#instSel')&&$('#instSel').addEventListener('change',()=>setTimeout(()=>{if(TONE.on)toneEnd(false);toneShow()},0));toneShow();window.__tone=TONE;
 /* ---------- 조율 탭 갈래 고르기: 카드가 많아 조율·소리 / 귀 훈련 / 악보·이론 / 연주 기술로 걸러 보기(settings.tunerGrp). 숨은 카드로 이동하면 자동으로 '전체' ---------- */
 const TG_N={all:'전체',tune:'조율·소리',ear:'귀 훈련',read:'악보·이론',tech:'연주 기술'};
-const TG_MAP={ifdCard:'tune',skcCard:'read',hzcCard:'tune',chfCard:'read',ivcCard:'read',ccgCard:'tech',swgCard:'ear',mntCard:'tech',insCard:'tune',tsrCard:'read',tqoCard:'read',bpqCard:'tech',rmaCard:'tune',civCard:'ear',enhCard:'read',krlCard:'read',osqCard:'tune',dsqCard:'ear',ncqCard:'ear',blnCard:'read',nmxCard:'read',mctCard:'ear',rgtCard:'tune',xprCard:'tech',orcCard:'read',scsCard:'read',ivsCard:'ear',dbmCard:'tune',nttCard:'ear',symCard:'read',svrCard:'tech',fptCard:'tech',axrCard:'read',vpqCard:'tune',mkmCard:'ear',sngCard:'ear',slwCard:'ear',trpCard:'read',glsCard:'read',toneCard:'tune',etCard:'tune',careCard:'tune',humCard:'tune',szCard:'tune',oscCard:'tune',rngCard:'tune',jiCard:'tune',hbCard:'tune',dsCard:'tune',sclCard:'tune',ladCard:'tech',ewCard:'ear',tsbCard:'tech',earCard:'ear',pmCard:'ear',imCard:'ear',ecCard:'ear',rmCard:'ear',rdCard:'ear',mdCard:'ear',cpCard:'ear',nrCard:'read',nwCard:'read',cspCard:'read',rnqCard:'read',tmCard:'read',czCard:'read',nvCard:'read',rnvCard:'read',svCard:'read',fgCard:'read',tapeCard:'read',fbCard:'read',dynCard:'tech',atkCard:'tech',xcCard:'tech',lgCard:'tech',trlCard:'tech',vibCard:'tech',bowCard:'tech',shCard:'tech',hmCard:'tech'};
+const TG_MAP={ibcCard:'tune',ifdCard:'tune',skcCard:'read',hzcCard:'tune',chfCard:'read',ivcCard:'read',ccgCard:'tech',swgCard:'ear',mntCard:'tech',insCard:'tune',tsrCard:'read',tqoCard:'read',bpqCard:'tech',rmaCard:'tune',civCard:'ear',enhCard:'read',krlCard:'read',osqCard:'tune',dsqCard:'ear',ncqCard:'ear',blnCard:'read',nmxCard:'read',mctCard:'ear',rgtCard:'tune',xprCard:'tech',orcCard:'read',scsCard:'read',ivsCard:'ear',dbmCard:'tune',nttCard:'ear',symCard:'read',svrCard:'tech',fptCard:'tech',axrCard:'read',vpqCard:'tune',mkmCard:'ear',sngCard:'ear',slwCard:'ear',trpCard:'read',glsCard:'read',toneCard:'tune',etCard:'tune',careCard:'tune',humCard:'tune',szCard:'tune',oscCard:'tune',rngCard:'tune',jiCard:'tune',hbCard:'tune',dsCard:'tune',sclCard:'tune',ladCard:'tech',ewCard:'ear',tsbCard:'tech',earCard:'ear',pmCard:'ear',imCard:'ear',ecCard:'ear',rmCard:'ear',rdCard:'ear',mdCard:'ear',cpCard:'ear',nrCard:'read',nwCard:'read',cspCard:'read',rnqCard:'read',tmCard:'read',czCard:'read',nvCard:'read',rnvCard:'read',svCard:'read',fgCard:'read',tapeCard:'read',fbCard:'read',dynCard:'tech',atkCard:'tech',xcCard:'tech',lgCard:'tech',trlCard:'tech',vibCard:'tech',bowCard:'tech',shCard:'tech',hmCard:'tech'};
 function tgCards(){const sec=$('#tab-tuner');if(!sec)return [];return [...sec.children].filter(c=>c.classList.contains('card')&&!c.classList.contains('tuner')&&c.id!=='skCard').map(c=>{let g=TG_MAP[c.id];if(!g){const h=c.querySelector('h2');g=h&&/롱톤/.test(h.textContent)?'tech':'tune'}c.dataset.tg=g;return c})}
 function tgSet(g){if(!TG_N[g])g='all';settings.tunerGrp=g;saveSettings();tgApply()}
 /* 연습 찾기: 카드 제목·작은 제목(h3)·설명 글에 검색어가 있으면 갈래와 상관없이 보여 줘요. Enter면 처음 맞는 곳으로 */
@@ -9795,6 +9815,36 @@ document.addEventListener('click',e=>{const c=e.target.closest('#tcsCard');if(!c
   if(k==='del'){if(b.dataset.sure!=='1'){b.dataset.sure='1';b.textContent='정말 지울까요?';return}v.list=v.list.filter(x=>x.id!==id);if(v.pick===id)v.pick='';LS.set('tcs',v);return tcsShow()}});
 try{tcsShow()}catch(e){console.warn('tcs',e)}
 window.__tcs={st:tcsSt,score:tcsScore,show:tcsShow};
+/* ---------- 악기 살 때 시험해 보기 (#ibcCard, insCard 앞): IBC_L careKind별 점검 항목, 후보 5개 {id,n,price,used,ck{k:1✓/2△/3✕}}, [data-ibck="id:k"] 눌러 순환, 점수=(✓2+△1)/(점검한 수×2), ✕ 항목 경고, [data-ibc] new/save/cancel/del(두 번)/open, vp.ibc {list,open} ---------- */
+var IBC_L={str:[['top','앞판·옆판에 금이나 들뜬 곳이 없어요'],['neck','넥이 곧고 뒤틀리지 않았어요'],['fb','지판에 홈·패인 곳이 없어요'],['brg','브리지가 곧게 서 있고 휘지 않았어요'],['peg','줄감개가 부드럽게 돌고 잘 버텨요'],['post','f홀로 본 사운드포스트가 제자리예요'],['act','줄 높이가 알맞아 누르기 편해요'],['wolf','모든 줄·높은 자리에서 고르게 울려요(울프톤 없음)'],['bow','활대가 곧고 활털이 넉넉해요'],['case','케이스·지퍼·손잡이가 멀쩡해요'],['paper','제작 정보·영수증·보증을 받을 수 있어요']],
+  fret:[['neck','넥이 곧아요(트러스로드 조절 여유)'],['fret','프렛이 닳거나 들뜨지 않았어요'],['act','줄 높이가 알맞아 누르기 편해요'],['oct','12프렛 음정이 맞아요(옥타브)'],['buzz','어느 자리에서도 지잉 잡음이 없어요'],['body','몸통에 금·들뜬 곳이 없어요'],['elec','(일렉) 노브·잭을 돌려도 잡음이 없어요'],['case','케이스·긱백 상태'],['paper','영수증·보증']],
+  piano:[['keys','모든 건반이 소리 나고 높낮이가 고르게 나요'],['act','건반 무게감이 알맞아요(해머 액션)'],['ped','페달이 모두 잘 움직여요'],['rattle','치면서 덜그럭·끽끽 소리가 없어요'],['hp','헤드폰을 끼고도 잘 들려요'],['tune','(어쿠스틱) 조율·해머 상태를 물어봤어요'],['paper','영수증·보증·배송 설치']],
+  reed:[['keys','키가 걸리지 않고 부드럽게 움직여요'],['pad','패드·코르크에 새는 곳이 없어요'],['dent','찌그러지거나 휜 곳이 없어요'],['low','낮은음까지 쉽게 나요'],['high','높은음까지 고르게 나요'],['mp','마우스피스·리가처가 들어 있어요'],['case','케이스 상태'],['paper','영수증·보증']],
+  flute:[['keys','키가 걸리지 않고 부드럽게 움직여요'],['pad','패드에 새는 곳이 없어요'],['dent','찌그러지거나 휜 곳이 없어요'],['low','낮은 도까지 쉽게 나요'],['high','높은음까지 고르게 나요'],['case','케이스 상태'],['paper','영수증·보증']],
+  brass:[['valve','밸브·슬라이드가 부드럽게 움직여요'],['dent','찌그러진 곳이 없어요'],['leak','새는 곳이 없어요'],['low','낮은음까지 쉽게 나요'],['high','높은음까지 고르게 나요'],['mp','마우스피스가 들어 있어요'],['case','케이스 상태'],['paper','영수증·보증']],
+  drum:[['pad','패드가 고르게 반응해요(옆 패드에 안 번져요)'],['hh','하이햇 페달이 열고 닫힘을 잘 따라와요'],['kick','킥 페달이 부드러워요'],['noise','모듈·케이블 잡음이 없어요'],['rack','랙이 흔들리지 않아요'],['paper','영수증·보증']]};
+var IBC_S=['','✓','△','✕'];
+var IBC_EDIT=false;
+function ibcSt(){const v=LS.get('ibc',null);return Object.assign({list:[],open:''},v&&typeof v==='object'?v:{})}
+function ibcItems(){return IBC_L[careKind()]||IBC_L.str}
+function ibcScore(t,L){const ck=t.ck||{},n=L.filter(x=>ck[x[0]]);if(!n.length)return null;const p=n.reduce((a,x)=>a+(ck[x[0]]===1?2:ck[x[0]]===2?1:0),0);return {pct:Math.round(p/(n.length*2)*100),done:n.length,bad:L.filter(x=>ck[x[0]]===3)}}
+function ibcShow(){const box=$('#ibcBody');if(!box)return;const v=ibcSt(),L=ibcItems(),S=v.list.map(t=>({t,r:ibcScore(t,L)})),best=S.filter(x=>x.r&&!x.r.bad.length&&x.r.done>=Math.ceil(L.length/2)).sort((a,b)=>b.r.pct-a.r.pct)[0];
+  $('#ibcSum').textContent=best&&S.length>1?`가장 좋은 후보 ${best.t.n}`:'';
+  let h=IBC_EDIT?`<div class="ibc-f"><input id="ibcN" maxlength="18" placeholder="후보 이름 (예: 가게 A 3번)"><input id="ibcP" type="number" min="0" step="10000" placeholder="값(원)"><label><input id="ibcU" type="checkbox"> 중고</label><button data-ibc="save">더하기</button><button class="ghost" data-ibc="cancel">취소</button></div>`:(v.list.length<5?`<button class="ibc-add" data-ibc="new">＋ 시험해 볼 악기 더하기</button>`:'');
+  h+=S.map(({t,r})=>{const op=v.open===t.id;return `<div class="ibc-it${best&&best.t.id===t.id&&S.length>1?' best':''}"><button class="ibc-h" data-ibc="open" data-id="${t.id}"><span class="ibc-tt"><b>${esc(t.n)}</b><small>${t.used?'중고 · ':''}${t.price?(t.price>=10000?(Math.round(t.price/1000)/10)+'만 원':t.price+'원'):'값 미정'} · ${r?r.done:0}/${L.length} 점검</small></span><span class="ibc-sc${r&&r.bad.length?' bad':''}">${r?r.pct:'—'}<small>${r?'점':''}</small></span><span class="ibc-ch">${op?'▴':'▾'}</span></button>
+    ${r&&r.bad.length?`<p class="ibc-warn">✕ 문제 ${r.bad.length}개: ${r.bad.slice(0,2).map(x=>'“'+x[1]+'”').join(', ')}${r.bad.length>2?' 외':''}<br>고치는 값을 물어보거나 다른 악기를 봐요</p>`:''}
+    ${op?`<div class="ibc-ck">${L.map(([k,n])=>{const c=(t.ck||{})[k]||0;return `<button class="ibc-c s${c}" data-ibck="${t.id}:${k}"><span>${IBC_S[c]}</span>${n}</button>`}).join('')}<div class="row" style="gap:6px;margin-top:6px"><button class="ghost" data-ibc="del" data-id="${t.id}">후보 지우기</button></div></div>`:''}</div>`}).join('');
+  if(!v.list.length&&!IBC_EDIT)h+=`<ul class="ibc-tips"><li>같은 값대 악기를 세 대 이상 연주해 봐요</li><li>눈 감고 다른 사람이 연주하게 해서 소리로만 골라 봐요</li><li>중고는 수리 이력과 고치는 값을 꼭 물어봐요</li></ul>`;
+  box.innerHTML=h}
+document.addEventListener('click',e=>{const c=e.target.closest('#ibcCard');if(!c)return;const v=ibcSt(),b=e.target.closest('[data-ibc]'),k=e.target.closest('[data-ibck]');
+  if(k){const [id,key]=k.dataset.ibck.split(':'),t=v.list.find(x=>x.id===id);if(!t)return;t.ck=t.ck||{};t.ck[key]=((t.ck[key]||0)+1)%4;if(!t.ck[key])delete t.ck[key];LS.set('ibc',v);return ibcShow()}
+  if(!b)return;const a=b.dataset.ibc,id=b.dataset.id;
+  if(a==='new'){IBC_EDIT=true;return ibcShow()}if(a==='cancel'){IBC_EDIT=false;return ibcShow()}
+  if(a==='open'){v.open=v.open===id?'':id;LS.set('ibc',v);return ibcShow()}
+  if(a==='save'){const n=($('#ibcN').value||'').trim();if(!n){toast('후보 이름을 적어 주세요');return}const t={id:'i'+Date.now().toString(36)+Math.random().toString(36).slice(2,5),n:n.slice(0,18),price:Math.max(0,+$('#ibcP').value||0),used:$('#ibcU').checked?1:0,ck:{}};v.list.push(t);v.list=v.list.slice(0,5);v.open=t.id;IBC_EDIT=false;LS.set('ibc',v);return ibcShow()}
+  if(a==='del'){if(b.dataset.sure!=='1'){b.dataset.sure='1';b.textContent='정말 지울까요?';return}v.list=v.list.filter(x=>x.id!==id);LS.set('ibc',v);return ibcShow()}});
+try{ibcShow()}catch(e){console.warn('ibc',e)}
+window.__ibc={st:ibcSt,items:ibcItems,score:ibcScore,show:ibcShow};
 function ecLoop(){if(!EC.on)return;EC.raf=requestAnimationFrame(ecLoop);if(EC.ph!=='play')return;const now=performance.now(),dt=Math.min(.1,(now-EC.last)/1000);EC.last=now;
   const n=EC.mel[EC.i],r=readPitch(),nd=$('#ecNeedle');
   if(!(r.f>0&&r.cl>=.85)){nd.style.background='var(--miss,#8e8e93)';EC.hold=Math.max(0,EC.hold-dt*.5);EC.wh=Math.max(0,EC.wh-dt);return}
