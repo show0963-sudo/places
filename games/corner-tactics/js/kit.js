@@ -843,7 +843,7 @@ const B = {
     g.add(mesh(new THREE.SphereGeometry(0.1, 8, 5, 0, Math.PI * 2, 0, Math.PI / 2), M(0xf8c83a, { roughness: 0.6, emissive: 0x8a4a00, emissiveIntensity: 0.3 }), 0.16, 0.44, 0.66));
     const steam = []; for(let i = 0; i < 3; i++){ const w = mesh(new THREE.SphereGeometry(0.07, 6, 4), M(0xffffff, { transparent: true, opacity: 0.6 }), 0.1 + i * 0.05, 0.6, 0.64); g.add(w); steam.push(w); }
     g.userData.efx = t => { steam.forEach((w, i) => { const f = (t * 0.6 + i / 3) % 1; w.position.y = 0.55 + f * 0.6; w.position.x = 0.1 + i * 0.05 + Math.sin(t * 2 + i) * 0.06; w.material.opacity = 0.6 * (1 - f); w.scale.setScalar(0.8 + f * 1.2); }); };
-    return { bone: 'chest', obj: g }; },
+    g.position.set(0.04, -0.2, 0.04); return { bone: 'chest', obj: g }; },
   // 갓: 검은 반투명 넓은 챙+높은 원통 모자+흰 갓끈(구슬)+챙 위 눈송이
   gat: (k) => { const g = new THREE.Group(); const m = M(k.c || 0x1a1a22, { roughness: 0.4 }); const brimM = M(k.c || 0x1a1a22, { roughness: 0.4, transparent: true, opacity: 0.72 }); brimM.side = THREE.DoubleSide;
     g.add(mesh(new THREE.CylinderGeometry(1.0, 1.0, 0.02, 28), brimM, 0, 0.72, -0.04, -0.06, 0, 0)); g.add(mesh(new THREE.CylinderGeometry(0.34, 0.38, 0.5, 18), m, 0, 0.98, -0.06, -0.06, 0, 0));
