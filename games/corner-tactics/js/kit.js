@@ -782,6 +782,12 @@ const B = {
       piv.rotation.set(0.25, sd * 0.35, sd * tilt); piv.userData = { sd, tilt }; ws.push(piv); }
     if(k.big) g.scale.setScalar(1.3);
     g.userData.efx = t => { for(const p of ws){ const u = p.userData; p.rotation.y = u.sd * (0.35 + Math.sin(t * 28 + (u.tilt > 0 ? 0 : 1.2)) * 0.35); } }; return { bone: 'chest', obj: g, glint: true }; },
+  // 장난감 병정 모자(샤코): 높은 원통 + 앞 챙 + 금빛 띠·휘장 + 꼭대기 방울
+  shako: (k) => { const g = new THREE.Group(); const m = M(k.c || 0x2a2a3a, { roughness: 0.5 }); const gd = M(k.c2 || 0xffd040, { metalness: 0.6, roughness: 0.3 });
+    g.add(mesh(new THREE.CylinderGeometry(0.36, 0.42, 0.62, 16), m, 0, 0.3, 0)); g.add(mesh(new THREE.CylinderGeometry(0.43, 0.43, 0.07, 16), gd, 0, 0.02, 0)); g.add(mesh(new THREE.CylinderGeometry(0.37, 0.37, 0.05, 16), gd, 0, 0.6, 0));
+    g.add(mesh(new THREE.CylinderGeometry(0.3, 0.3, 0.04, 14, 1, false, -0.9, 1.8), M(0x1a1a1a, { roughness: 0.3 }), 0, 0.0, 0.3, 0.12, 0, 0, [1, 1, 1.1]));
+    g.add(mesh(new THREE.CircleGeometry(0.11, 6), gd, 0, 0.34, 0.405)); g.add(mesh(new THREE.SphereGeometry(0.11, 10, 8), M(k.c2 === 0xff3a3a ? 0xff3a3a : 0xff4a4a), 0, 0.72, 0.05));
+    g.position.set(0, 0.86, -0.02); g.scale.setScalar(k.big ? 1.25 : k.small ? 0.8 : 0.95); return { bone: 'head', obj: g }; },
   // 지팡이 사탕: 등에 비스듬히 멘 빨강·흰 줄무늬 사탕(위는 갈고리)
   candycane: (k) => { const g = new THREE.Group(); const w = M(k.c || 0xffffff, { roughness: 0.35 }); const r = M(k.c2 || 0xff3a5a, { roughness: 0.35 });
     const c = new THREE.Group(); c.position.set(0.35, 0.1, -0.42); c.rotation.set(-0.2, 0, -0.35); g.add(c);
