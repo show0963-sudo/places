@@ -836,6 +836,14 @@ const B = {
     g.add(mesh(new THREE.TorusGeometry(0.645, 0.045, 6, 24), band, 0, 0.56, -0.02, Math.PI / 2 - 0.1, 0, 0));
     for(const sx of [-1, 1]) g.add(mesh(new THREE.BoxGeometry(0.07, 0.6, 0.03), m, sx * 0.14, 0.2, -0.7, 0.25, 0, sx * 0.25));
     if(k.big) g.scale.setScalar(1.15); return { bone: 'head', obj: g }; },
+  // 군고구마 봉지: 가슴 앞 신문지 고깔+자주색 군고구마 셋(하나는 반 갈라 노란 속)+모락모락 김
+  yamcone: (k) => { const g = new THREE.Group(); const pm = M(0xe8e0cc, { roughness: 0.9 }); pm.side = THREE.DoubleSide;
+    const cone = mesh(new THREE.ConeGeometry(0.3, 0.6, 10, 1, true), pm, 0.12, -0.05, 0.62, Math.PI, 0, 0.25); g.add(cone);
+    for(let i = 0; i < 3; i++){ const y = mesh(new THREE.SphereGeometry(0.11, 8, 6), M(0x7a2a4a, { roughness: 0.8 }), 0.04 + i * 0.09, 0.3 + (i % 2) * 0.05, 0.62 + (i - 1) * 0.06, 0.3 * i, 0, 0.5, [0.8, 1.6, 0.8]); g.add(y); }
+    g.add(mesh(new THREE.SphereGeometry(0.1, 8, 5, 0, Math.PI * 2, 0, Math.PI / 2), M(0xf8c83a, { roughness: 0.6, emissive: 0x8a4a00, emissiveIntensity: 0.3 }), 0.16, 0.44, 0.66));
+    const steam = []; for(let i = 0; i < 3; i++){ const w = mesh(new THREE.SphereGeometry(0.07, 6, 4), M(0xffffff, { transparent: true, opacity: 0.6 }), 0.1 + i * 0.05, 0.6, 0.64); g.add(w); steam.push(w); }
+    g.userData.efx = t => { steam.forEach((w, i) => { const f = (t * 0.6 + i / 3) % 1; w.position.y = 0.55 + f * 0.6; w.position.x = 0.1 + i * 0.05 + Math.sin(t * 2 + i) * 0.06; w.material.opacity = 0.6 * (1 - f); w.scale.setScalar(0.8 + f * 1.2); }); };
+    return { bone: 'chest', obj: g }; },
   // 갓: 검은 반투명 넓은 챙+높은 원통 모자+흰 갓끈(구슬)+챙 위 눈송이
   gat: (k) => { const g = new THREE.Group(); const m = M(k.c || 0x1a1a22, { roughness: 0.4 }); const brimM = M(k.c || 0x1a1a22, { roughness: 0.4, transparent: true, opacity: 0.72 }); brimM.side = THREE.DoubleSide;
     g.add(mesh(new THREE.CylinderGeometry(1.0, 1.0, 0.02, 28), brimM, 0, 0.72, -0.04, -0.06, 0, 0)); g.add(mesh(new THREE.CylinderGeometry(0.34, 0.38, 0.5, 18), m, 0, 0.98, -0.06, -0.06, 0, 0));
