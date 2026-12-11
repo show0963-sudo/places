@@ -967,6 +967,11 @@ body.inst-drum .kw-card{display:none}
 .bch-strip{display:flex;gap:3px;margin:10px 0 6px;height:22px}.bch-strip i{flex:1;border-radius:6px;background:var(--line);position:relative}.bch-strip i.on{background:rgba(48,209,88,.55)}.bch-strip i.cur{background:rgba(0,122,255,.6)}.bch-strip i b{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font-size:10px;font-weight:600;opacity:.85}
 .bch-now{padding:10px 12px;border-radius:14px;background:var(--line);margin-top:6px}.bch-now .t{font-weight:700;font-size:15px}.bch-dots{display:flex;gap:6px;margin:8px 0}.bch-dots i{width:14px;height:14px;border-radius:50%;border:1.5px solid rgba(127,127,127,.6)}.bch-dots i.on{background:#30D158;border-color:#30D158}
 .bch-btns{display:flex;gap:6px;flex-wrap:wrap}.bch-btns button{flex:1;min-width:80px;white-space:nowrap}
+.mnt-steps{margin:8px 0;padding-left:20px;font-size:13px;line-height:1.6;opacity:.85}
+.mnt-clock{font-size:46px;font-weight:700;text-align:center;font-variant-numeric:tabular-nums;margin:10px 0 2px;letter-spacing:1px}
+.mnt-bar{position:relative;height:10px;border-radius:6px;background:var(--line);margin:8px 0 14px;overflow:visible}.mnt-bar em{display:block;height:100%;border-radius:6px;background:rgba(0,122,255,.6)}.mnt-bar i{position:absolute;top:-4px;width:3px;height:18px;border-radius:2px;background:#FF9F0A}.mnt-bar s{position:absolute;top:-3px;width:2px;height:16px;background:currentColor;opacity:.5}
+.mnt-res{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:8px}.mnt-res div{padding:8px 10px;border-radius:12px;background:var(--line)}.mnt-res b{display:block;font-size:20px;font-variant-numeric:tabular-nums}.mnt-res small{font-size:12px;opacity:.7}
+.mnt-cl{display:flex;gap:6px;flex-wrap:wrap;margin:6px 0}.mnt-hist{display:flex;align-items:flex-end;gap:3px;height:40px;margin-top:8px}.mnt-hist i{flex:1;max-width:16px;border-radius:3px 3px 0 0;background:rgba(0,122,255,.5)}.mnt-hist i.ok{background:rgba(48,209,88,.65)}
 .im-bar{display:flex;height:12px;border-radius:6px;overflow:hidden;background:rgba(120,120,128,.15);margin-top:10px}.im-bar i{display:block;height:100%}.im-bar .ct{background:#34C759}.im-bar .sc{background:#0A84FF}.im-bar .out{background:#FF9500}
 .iv-ans button.ok{background:rgba(52,199,89,.22)!important}.iv-ans button.no{background:rgba(255,59,48,.2)!important}
 .rhy-play{margin:4px 0 10px;padding:14px;border:1px solid var(--line);border-radius:16px;background:var(--bg)}
@@ -1627,6 +1632,11 @@ body.inst-drum .kw-card{display:none}
       <label class="row" style="gap:6px;font-size:13px;align-items:center"><input type="checkbox" id="slwUp"> 구간 한 바퀴마다 5%씩 올리기(100%까지)</label>
       <div class="hint" id="slwInfo" style="font-size:12px;margin-top:4px"></div>
     </div>
+  </div>
+  <div class="card mnt-card" style="margin-top:12px" id="mntCard">
+    <div class="card-head"><h2>머릿속 연주</h2><span class="hint" id="mntSum"></span></div>
+    <p class="hint" data-help="악기를 내려놓고 눈을 감은 채 곡을 처음부터 끝까지 머릿속으로 연주해요(멘탈 리허설). 손가락 자리, 활 방향, 소리를 실제처럼 떠올리는 게 핵심이에요. 끝나면 머릿속 연주 시간을 내가 실제로 친 시간(처음부터 친 채점 기록, 원래 빠르기 기준)과 비교해요. 비슷할수록 박을 지키며 생생하게 떠올린 거예요. 중간에 기억이 막히면 📍를 눌러 두면 곡의 어느 쯤인지 알려 주고, 곡 메모로 남길 수 있어요. 손이 아프거나 악기가 없을 때, 무대 직전에도 좋아요.">악기 없이 눈 감고 곡을 끝까지 떠올려 봐요. 실제 연주 시간과 비교해요.</p>
+    <div id="mntBody"></div>
   </div>
   <div class="card" style="margin-top:12px" id="sngCard">
     <h2>계이름 노래로 맞히기</h2>
@@ -5870,7 +5880,7 @@ $('#toneBtn').onclick=()=>{if(TONE.on)return toneEnd(false);toneStart()};
 $('#instSel')&&$('#instSel').addEventListener('change',()=>setTimeout(()=>{if(TONE.on)toneEnd(false);toneShow()},0));toneShow();window.__tone=TONE;
 /* ---------- 조율 탭 갈래 고르기: 카드가 많아 조율·소리 / 귀 훈련 / 악보·이론 / 연주 기술로 걸러 보기(settings.tunerGrp). 숨은 카드로 이동하면 자동으로 '전체' ---------- */
 const TG_N={all:'전체',tune:'조율·소리',ear:'귀 훈련',read:'악보·이론',tech:'연주 기술'};
-const TG_MAP={insCard:'tune',tsrCard:'read',tqoCard:'read',bpqCard:'tech',rmaCard:'tune',civCard:'ear',enhCard:'read',krlCard:'read',osqCard:'tune',dsqCard:'ear',ncqCard:'ear',blnCard:'read',nmxCard:'read',mctCard:'ear',rgtCard:'tune',xprCard:'tech',orcCard:'read',scsCard:'read',ivsCard:'ear',dbmCard:'tune',nttCard:'ear',symCard:'read',svrCard:'tech',fptCard:'tech',axrCard:'read',vpqCard:'tune',mkmCard:'ear',sngCard:'ear',slwCard:'ear',trpCard:'read',glsCard:'read',toneCard:'tune',etCard:'tune',careCard:'tune',humCard:'tune',szCard:'tune',oscCard:'tune',rngCard:'tune',jiCard:'tune',hbCard:'tune',dsCard:'tune',sclCard:'tune',ladCard:'tech',ewCard:'ear',tsbCard:'tech',earCard:'ear',pmCard:'ear',imCard:'ear',ecCard:'ear',rmCard:'ear',rdCard:'ear',mdCard:'ear',cpCard:'ear',nrCard:'read',nwCard:'read',cspCard:'read',rnqCard:'read',tmCard:'read',czCard:'read',nvCard:'read',rnvCard:'read',svCard:'read',fgCard:'read',tapeCard:'read',fbCard:'read',dynCard:'tech',atkCard:'tech',xcCard:'tech',lgCard:'tech',trlCard:'tech',vibCard:'tech',bowCard:'tech',shCard:'tech',hmCard:'tech'};
+const TG_MAP={mntCard:'tech',insCard:'tune',tsrCard:'read',tqoCard:'read',bpqCard:'tech',rmaCard:'tune',civCard:'ear',enhCard:'read',krlCard:'read',osqCard:'tune',dsqCard:'ear',ncqCard:'ear',blnCard:'read',nmxCard:'read',mctCard:'ear',rgtCard:'tune',xprCard:'tech',orcCard:'read',scsCard:'read',ivsCard:'ear',dbmCard:'tune',nttCard:'ear',symCard:'read',svrCard:'tech',fptCard:'tech',axrCard:'read',vpqCard:'tune',mkmCard:'ear',sngCard:'ear',slwCard:'ear',trpCard:'read',glsCard:'read',toneCard:'tune',etCard:'tune',careCard:'tune',humCard:'tune',szCard:'tune',oscCard:'tune',rngCard:'tune',jiCard:'tune',hbCard:'tune',dsCard:'tune',sclCard:'tune',ladCard:'tech',ewCard:'ear',tsbCard:'tech',earCard:'ear',pmCard:'ear',imCard:'ear',ecCard:'ear',rmCard:'ear',rdCard:'ear',mdCard:'ear',cpCard:'ear',nrCard:'read',nwCard:'read',cspCard:'read',rnqCard:'read',tmCard:'read',czCard:'read',nvCard:'read',rnvCard:'read',svCard:'read',fgCard:'read',tapeCard:'read',fbCard:'read',dynCard:'tech',atkCard:'tech',xcCard:'tech',lgCard:'tech',trlCard:'tech',vibCard:'tech',bowCard:'tech',shCard:'tech',hmCard:'tech'};
 function tgCards(){const sec=$('#tab-tuner');if(!sec)return [];return [...sec.children].filter(c=>c.classList.contains('card')&&!c.classList.contains('tuner')&&c.id!=='skCard').map(c=>{let g=TG_MAP[c.id];if(!g){const h=c.querySelector('h2');g=h&&/롱톤/.test(h.textContent)?'tech':'tune'}c.dataset.tg=g;return c})}
 function tgSet(g){if(!TG_N[g])g='all';settings.tunerGrp=g;saveSettings();tgApply()}
 /* 연습 찾기: 카드 제목·작은 제목(h3)·설명 글에 검색어가 있으면 갈래와 상관없이 보여 줘요. Enter면 처음 맞는 곳으로 */
@@ -9019,6 +9029,55 @@ async function lrcPlay(id,at){const item=document.querySelector(`.lrc-item[data-
   if(x){if(x.dataset.sure!=='1'){x.dataset.sure='1';x.textContent='지울까요?';return}const id=x.dataset.lrcx;try{await DB.del('videos','lrec|'+id)}catch(_){}LS.set('lrec',lrcList().filter(y=>y.id!==id));lrcShow()}});
   box.addEventListener('keydown',e=>{if(e.target.id==='lrcX'&&e.key==='Enter'){const b=box.querySelector('[data-lrcm="etc"]');b&&b.click()}});lrcShow()})();
 window.__lrc={list:lrcList,start:lrcStart,stop:lrcStop,show:lrcShow,st:()=>LRC};
+/* ---------- 머릿속 연주(멘탈 리허설): 곡(최근 takes, stlEst로 실제 길이) 또는 직접 분 → 눈 감고 끝까지 떠올리는 시간 재기, 📍 막힌 곳(곡의 % → 마디 어림, 곡 메모로), 실제 대비 비율·또렷함 1~5. vp.mnt {pid,min,hist[{d,t,pid,pn,real,sec,marks[],cl}] 60,days{날:n}} ---------- */
+let MNT=null;
+function mntSt(){const v=LS.get('mnt',{});v.hist=Array.isArray(v.hist)?v.hist:[];v.days=v.days||{};v.min=+v.min||3;return v}
+function mntPieces(){const out=[],seen=new Set();try{for(let i=takes.length-1;i>=0&&out.length<8;i--){const t=takes[i];if(!t.pid||seen.has(t.pid)||/^연습:/.test(t.pname||''))continue;seen.add(t.pid);const m=stlEst(t.pid);if(m)out.push({pid:t.pid,n:t.pname||'곡',min:m,N:mntLen(t.pid)})}}catch(e){}return out}
+function mntLen(pid){let N=0;try{takes.forEach(t=>{if(t.pid===pid&&t.em!=null)N=Math.max(N,t.em+1)})}catch(e){}return N}
+function mntFmt(sec){sec=Math.max(0,Math.round(sec));return Math.floor(sec/60)+':'+String(sec%60).padStart(2,'0')}
+function mntPick(){const v=mntSt(),P=mntPieces(),p=v.pid==null?P[0]:P.find(x=>x.pid===v.pid);return p?{pid:p.pid,n:p.n,real:p.min*60,N:p.N}:{pid:null,n:'직접 정한 곡',real:v.min*60,N:0}}
+function mntVerdict(r){return r==null?'':r<.8?'머릿속에서 꽤 빨리 지나갔어요. 건너뛴 곳 없이 박을 세며 한 음씩 떠올려 봐요.':r<.92?'조금 빨랐어요. 쉼표·긴 음도 제 길이만큼 기다려 봐요.':r<=1.08?'실제 빠르기와 거의 같아요. 박을 지키며 생생하게 떠올렸어요 👍':r<=1.25?'조금 느렸어요. 어려운 곳에서 멈칫했는지 돌아봐요.':'많이 느렸어요. 기억이 끊긴 곳을 악보로 다시 확인해 봐요.'}
+function mntStats(){const v=mntSt(),H=v.hist,wk=Date.now()-7*864e5,R=H.filter(x=>x.real>0).slice(0,10).map(x=>x.sec/x.real);
+  return{n:H.length,week:H.filter(x=>x.t>=wk).length,ok:R.filter(r=>r>=.92&&r<=1.08).length,rn:R.length}}
+function mntShow(){const box=$('#mntBody');if(!box)return;const v=mntSt(),st=mntStats();
+  $('#mntSum').textContent=st.n?`${st.n}번${st.week?` · 이번 주 ${st.week}`:''}`:'';
+  if(MNT&&MNT.on){const el=(Date.now()-MNT.t0)/1000,fr=MNT.real?Math.min(1,el/MNT.real):0;
+    box.innerHTML=`<div class="hint" style="text-align:center;font-size:13px;margin-top:6px">🎻 ${esc(MNT.n)} · 눈을 감고 첫 음부터</div><div class="mnt-clock" id="mntClock">${mntFmt(el)}</div>
+      <div class="mnt-bar" id="mntBar"><em style="width:${fr*100}%"></em>${MNT.marks.map(t=>`<i style="left:${Math.min(100,MNT.real?t/MNT.real*100:0)}%"></i>`).join('')}</div>
+      <div class="row" style="gap:6px"><button id="mntMark" style="flex:1">📍 막혔어요${MNT.marks.length?` (${MNT.marks.length})`:''}</button><button id="mntEnd" class="primary" style="flex:1.4">끝까지 떠올렸어요</button></div>
+      <div class="row" style="margin-top:6px"><button id="mntQuit" class="link">그만하기</button><span class="hint" style="font-size:12px;margin-left:auto">화면을 안 봐도 돼요. 끝나면 카드 아무 데나 눌러요</span></div>`;return}
+  if(MNT&&MNT.done){const R=MNT,r=R.real?R.sec/R.real:null;
+    box.innerHTML=`<div class="mnt-res"><div><small>머릿속 연주</small><b>${mntFmt(R.sec)}</b></div><div><small>${R.pid?'실제로 친 시간':'정한 시간'}</small><b>${mntFmt(R.real)}</b></div></div>
+      ${r!=null?`<div class="mnt-bar" style="margin-top:12px"><em style="width:${Math.min(100,r/1.5*100)}%;background:${r>=.92&&r<=1.08?'rgba(48,209,88,.7)':'rgba(255,159,10,.7)'}"></em><s style="left:${100/1.5}%"></s></div><div style="font-size:14px"><b>${Math.round(r*100)}%</b> · ${mntVerdict(r)}</div>`:''}
+      ${R.marks.length?`<div class="hint" style="font-size:13px;margin-top:8px">📍 막힌 곳: ${R.marks.map(t=>{const f=R.real?Math.min(1,t/R.real):0;return R.N?`${Math.min(R.N,Math.floor(f*R.N)+1)}마디쯤`:`${Math.round(f*100)}% 지점`}).join(', ')}${R.pid&&R.N?` <button class="chip" id="mntNote">곡 메모로 남기기</button>`:''}</div>`:''}
+      <div class="hint" style="font-size:13px;margin-top:10px">얼마나 또렷하게 떠올렸어요?</div>
+      <div class="mnt-cl">${[1,2,3,4,5].map(n=>`<button class="chip${R.cl===n?' on':''}" data-mntcl="${n}">${['','흐릿','조금','보통','또렷','생생'][n]}</button>`).join('')}</div>
+      <div class="row" style="gap:6px"><button id="mntSave" class="primary" ${R.cl?'':'disabled'}>저장</button><button id="mntAgain" class="link">저장 안 하고 닫기</button></div>`;return}
+  const P=mntPieces(),cur=mntPick(),H=v.hist.slice(0,14).reverse();
+  box.innerHTML=`<div class="row" style="gap:6px;margin-top:6px;flex-wrap:wrap"><select id="mntP" aria-label="곡" style="flex:1;min-width:150px">${P.map(p=>`<option value="${esc(p.pid)}" ${cur.pid===p.pid?'selected':''}>${esc(p.n)} (약 ${mntFmt(p.min*60)})</option>`).join('')}<option value="" ${cur.pid?'':'selected'}>직접 시간 정하기</option></select>
+      ${cur.pid?'':`<input type="number" id="mntMin" min="0.5" max="30" step="0.5" value="${v.min}" style="width:64px" aria-label="곡 길이(분)"><span class="hint" style="font-size:12px">분</span>`}</div>
+    <ol class="mnt-steps"><li>악기를 내려놓고 편히 앉아 눈을 감아요.</li><li>첫 음의 손가락 자리와 활(내림·올림)을 떠올려요.</li><li>소리·손가락·활을 실제 빠르기로 끝까지 따라가요. 막혀도 멈추지 말고 📍만 눌러요.</li></ol>
+    <button id="mntGo" class="primary" style="width:100%">시작</button>
+    ${H.length?`<div class="mnt-hist" title="최근 머릿속 연주 (초록: 실제와 ±8% 안)">${H.map(x=>{const r=x.real?x.sec/x.real:1;return`<i class="${r>=.92&&r<=1.08?'ok':''}" style="height:${Math.max(12,Math.min(100,(x.cl||3)*20))}%" title="${x.d} ${esc(x.pn)} ${Math.round(r*100)}% · 또렷함 ${x.cl}"></i>`}).join('')}</div><div class="hint" style="font-size:12px">막대 높이는 또렷함, 초록은 실제 빠르기와 거의 같은 날이에요.${st.rn>=3?` 최근 ${st.rn}번 중 ${st.ok}번 맞았어요.`:''}</div>`:''}`}
+function mntTick(){if(!MNT||!MNT.on)return;const el=(Date.now()-MNT.t0)/1000,c=$('#mntClock'),b=$('#mntBar em');if(c)c.textContent=mntFmt(el);if(b&&MNT.real)b.style.width=Math.min(100,el/MNT.real*100)+'%'}
+function mntEnd(){if(!MNT||!MNT.on)return;clearInterval(MNT.iv);const sec=(Date.now()-MNT.t0)/1000;if(sec<10){MNT=null;toast('10초보다 짧아서 기록하지 않았어요');return mntShow()}MNT.on=false;MNT.done=true;MNT.sec=Math.round(sec);if(navigator.vibrate)try{navigator.vibrate([40,60,40])}catch(_){}mntShow()}
+$('#mntCard').addEventListener('change',e=>{const v=mntSt();if(e.target.id==='mntP'){v.pid=e.target.value||'';LS.set('mnt',v);mntShow()}else if(e.target.id==='mntMin'){v.min=Math.max(.5,Math.min(30,+e.target.value||3));LS.set('mnt',v)}});
+$('#mntCard').addEventListener('click',e=>{const t=e.target;
+  if(t.closest('#mntGo')){const p=mntPick();MNT={on:true,t0:Date.now(),marks:[],pid:p.pid,n:p.n,real:p.real,N:p.N};MNT.iv=setInterval(mntTick,250);return mntShow()}
+  if(MNT&&MNT.on){if(t.closest('#mntQuit')){clearInterval(MNT.iv);MNT=null;return mntShow()}
+    if(t.closest('#mntMark')){MNT.marks.push(Math.round((Date.now()-MNT.t0)/1000));if(navigator.vibrate)try{navigator.vibrate(25)}catch(_){}return mntShow()}
+    if(t.closest('[data-help]')||t.closest('.help-q'))return;return mntEnd()}
+  if(!MNT||!MNT.done)return;
+  const cb=t.closest('[data-mntcl]');if(cb){MNT.cl=+cb.dataset.mntcl;return mntShow()}
+  if(t.closest('#mntNote')){const L=pnList(MNT.pid).slice(),ms=[...new Set(MNT.marks.map(s=>Math.min(MNT.N,Math.floor(Math.min(1,s/MNT.real)*MNT.N)+1)))];let n=0;
+    ms.forEach(m=>{if(L.some(x=>x.m===m&&!x.done&&/머릿속/.test(x.t)))return;if(L.length>=40)return;L.push({id:'n'+Date.now().toString(36)+n,t:'머릿속 연주에서 막힘 · 악보로 확인',m,done:false,at:Date.now()});n++});
+    pnSave(MNT.pid,L);t.closest('#mntNote').remove();return toast(n?`곡 메모에 ${n}개 남겼어요`:'이미 메모에 있어요')}
+  if(t.closest('#mntAgain')){MNT=null;return mntShow()}
+  if(t.closest('#mntSave')){if(!MNT.cl)return;const v=mntSt(),d=todayKey(),first=!v.days[d];v.hist.unshift({d,t:Date.now(),pid:MNT.pid,pn:MNT.n,real:Math.round(MNT.real),sec:MNT.sec,marks:MNT.marks.slice(0,20),cl:MNT.cl});v.hist=v.hist.slice(0,60);
+    v.days[d]=(v.days[d]||0)+1;const ks=Object.keys(v.days).sort();if(ks.length>120)ks.slice(0,ks.length-120).forEach(k=>delete v.days[k]);LS.set('mnt',v);
+    if(first)try{nookAddPoints(3)}catch(_){}MNT=null;toast(first?'저장했어요 · 누크 포인트 +3':'저장했어요');return mntShow()}});
+try{mntShow()}catch(e){}
+window.__mnt={st:mntSt,pieces:mntPieces,pick:mntPick,verdict:mntVerdict,show:mntShow,cur:()=>MNT};
 function ecLoop(){if(!EC.on)return;EC.raf=requestAnimationFrame(ecLoop);if(EC.ph!=='play')return;const now=performance.now(),dt=Math.min(.1,(now-EC.last)/1000);EC.last=now;
   const n=EC.mel[EC.i],r=readPitch(),nd=$('#ecNeedle');
   if(!(r.f>0&&r.cl>=.85)){nd.style.background='var(--miss,#8e8e93)';EC.hold=Math.max(0,EC.hold-dt*.5);EC.wh=Math.max(0,EC.wh-dt);return}
@@ -9221,7 +9280,7 @@ function skShow(){const box=$('#skCard');if(!box)return;const tech=settings.skVi
     <div class="sk-wrap"><svg class="sk-svg" viewBox="-22 0 244 200" role="img" aria-label="기초 실력 레이더">${g}<polygon points="${poly}" fill="rgba(0,122,255,.28)" stroke="#007AFF" stroke-width="2"/>${L.map((x,i)=>{const[a,b]=pt(i,R*(x.v||0)/100);return x.v!=null?`<circle cx="${a.toFixed(1)}" cy="${b.toFixed(1)}" r="3" fill="#007AFF"/>`:''}).join('')}</svg>
     <div class="sk-list">${L.map((x,i)=>`<button class="sk-row" data-sk="${i}"><span>${x.n}</span><i><b style="width:${x.v||0}%"></b></i><em>${x.v==null?'–':x.v}</em></button>`).join('')}</div></div>
     <div class="sk-rec"><span>오늘은 <b>${rec.n}</b> 어때요? ${rec.v==null?'아직 한 번도 안 해 봤어요.':rec===L.reduce((m,x)=>x.v!=null&&x.v<(m.v??101)?x:m,{})?`가장 낮은 칸(${rec.v}점)이에요.`:''}${days!=null&&days>=3?` ${days}일 전에 마지막으로 했어요.`:''}</span><button class="primary" id="skGo">하러 가기</button></div>${skGrowHtml(L)}`;
-  $$('[data-sk]',box).forEach(b=>b.onclick=()=>skGo(L[+b.dataset.sk]));const si=$('#skImg',box);si&&(si.onclick=()=>skShare(L,tech?'소리·기술 지도':earV?'듣기·받아쓰기 지도':'기초 실력 지도'));$$('[data-skv]',box).forEach(b=>b.onclick=()=>{settings.skView=b.dataset.skv;saveSettings();skShow()});$('#skGo',box).onclick=()=>skGo(rec);try{d3Show()}catch(e){}try{ewShow()}catch(e){console.warn('ew',e)}}
+  $$('[data-sk]',box).forEach(b=>b.onclick=()=>skGo(L[+b.dataset.sk]));const si=$('#skImg',box);si&&(si.onclick=()=>skShare(L,tech?'소리·기술 지도':earV?'듣기·받아쓰기 지도':'기초 실력 지도'));$$('[data-skv]',box).forEach(b=>b.onclick=()=>{settings.skView=b.dataset.skv;saveSettings();skShow()});$('#skGo',box).onclick=()=>skGo(rec);try{if(!MNT||!MNT.on&&!MNT.done)mntShow()}catch(_){}try{d3Show()}catch(e){}try{ewShow()}catch(e){console.warn('ew',e)}}
 /* ---------- 실력 성장: 주마다(월요일 기준) 모든 실력 칸 점수를 vp.skSnap {월요일:{k:점수}}에 모아 두고 4주 전과 비교, 이미지로 저장 ---------- */
 function skMon(d=new Date()){const x=new Date(d);x.setHours(0,0,0,0);x.setDate(x.getDate()-((x.getDay()+6)%7));return todayKey(x)}
 function skNow(){const o={};[...SK,...SK_TECH,...SK_EAR].forEach(x=>{if(o[x.k]!=null)return;try{const v=x.f();if(v!=null)o[x.k]=v}catch(e){}});return o}
