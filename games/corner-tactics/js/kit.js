@@ -838,9 +838,9 @@ const B = {
     if(k.big) g.scale.setScalar(1.15); return { bone: 'head', obj: g }; },
   // 버들 왕관: 머리 둘레 버들가지 고리+연두 잎 열둘+왼쪽 귀 위에 꽂은 버들피리(연두 관+흰 속), 잎이 살랑
   willowcrown: (k) => { const g = new THREE.Group(); const br = M(0x7a5a2a); const lf = M(0x9ad86a); const pp = M(0xb8e07a); const wh = M(0xf4f8e0);
-    g.add(mesh(new THREE.TorusGeometry(0.6, 0.035, 5, 28), br, 0, 0.72, -0.02, Math.PI / 2 - 0.12, 0, 0));
+    g.add(mesh(new THREE.TorusGeometry(0.6, 0.06, 6, 28), br, 0, 0.72, -0.02, Math.PI / 2 - 0.12, 0, 0));
     const leaves = new THREE.Group(); g.add(leaves);
-    for(let i = 0; i < 12; i++){ const a = i / 12 * Math.PI * 2; leaves.add(mesh(new THREE.SphereGeometry(0.07, 5, 3), lf, Math.sin(a) * 0.62, 0.76 + (i % 2) * 0.04, Math.cos(a) * 0.62 - 0.02, 0, a, 0.5, [0.45, 1.7, 0.25])); }
+    for(let i = 0; i < 16; i++){ const a = i / 16 * Math.PI * 2; leaves.add(mesh(new THREE.SphereGeometry(0.1, 6, 4), lf, Math.sin(a) * 0.64, 0.76 + (i % 2) * 0.05, Math.cos(a) * 0.64 - 0.02, (i % 2 ? 0.5 : -0.3), a + Math.PI / 2, 0, [1.7, 0.35, 0.7])); }
     const pipe = new THREE.Group(); pipe.position.set(-0.55, 0.82, 0.12); pipe.rotation.set(0, 0, 0.5); g.add(pipe);
     pipe.add(mesh(new THREE.CylinderGeometry(0.045, 0.045, 0.42, 8), pp, 0, 0.21, 0)); pipe.add(mesh(new THREE.CylinderGeometry(0.03, 0.03, 0.03, 8), wh, 0, 0.43, 0));
     g.userData.efx = t => { leaves.rotation.y = Math.sin(t * 1.2) * 0.05; };
