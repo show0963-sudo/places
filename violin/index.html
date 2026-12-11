@@ -1357,6 +1357,11 @@ body.inst-drum .kw-card{display:none}
 .rbp-ch{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin-top:10px}.rbp-ch div{padding:10px 4px;border-radius:12px;background:rgba(127,127,127,.12);text-align:center;font-weight:800;font-size:18px}.rbp-ch div small{display:block;font-weight:500;font-size:11px;opacity:.65}.rbp-ch div.on{background:rgba(255,214,10,.22);box-shadow:inset 0 0 0 2px #FFD60A}
 .rbp-gr{display:grid;gap:4px;margin-top:8px}.rbp-gr span{padding:8px 0;border-radius:8px;background:rgba(127,127,127,.1);text-align:center;font-size:14px;font-weight:700;font-variant-numeric:tabular-nums}.rbp-gr span.acc{background:rgba(127,127,127,.2)}.rbp-gr span.on{background:#FFD60A;color:#1c1c1e}.rbp-gr span.rest{opacity:.35}
 .rbp-bpm{display:flex;align-items:center;gap:8px;margin-top:8px;font-size:13px}.rbp-bpm button{width:auto;padding:5px 12px}.rbp-bpm>span{white-space:nowrap}.rbp-bpm>span:last-child{white-space:normal;font-size:12px}.rbp-bpm b{min-width:34px;text-align:center;font-variant-numeric:tabular-nums}
+.bdq-lv{display:flex;gap:6px;margin-top:8px}.bdq-lv button{flex:1;padding:7px 6px;font-size:13px}.bdq-lv button.on{background:rgba(255,159,10,.26)!important;box-shadow:inset 0 0 0 1.5px #FF9F0A}
+.bdq-svg{display:block;width:100%;height:auto;margin-top:10px;border-radius:14px;background:rgba(127,127,127,.08)}
+.bdq-ans{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:10px}.bdq-ans button{padding:14px 6px;font-size:16px;font-weight:700;display:flex;align-items:center;justify-content:center;gap:8px}
+.bdq-ans svg{width:22px;height:22px}.bdq-top{display:flex;justify-content:space-between;font-size:13px;margin-top:8px;opacity:.85}.bdq-msg{min-height:20px;margin:8px 0 0;font-size:13px;text-align:center}
+.bdq-msg.ok{color:#30D158}.bdq-msg.no{color:#FF6961}.bdq-rule{margin:8px 0 0;font-size:12.5px;opacity:.8;line-height:1.5}
 .im-bar{display:flex;height:12px;border-radius:6px;overflow:hidden;background:rgba(120,120,128,.15);margin-top:10px}.im-bar i{display:block;height:100%}.im-bar .ct{background:#34C759}.im-bar .sc{background:#0A84FF}.im-bar .out{background:#FF9500}
 .iv-ans button.ok{background:rgba(52,199,89,.22)!important}.iv-ans button.no{background:rgba(255,59,48,.2)!important}
 .rhy-play{margin:4px 0 10px;padding:14px;border:1px solid var(--line);border-radius:16px;background:var(--bg)}
@@ -1667,6 +1672,11 @@ body.inst-drum .kw-card{display:none}
     <div class="card-head"><h2>🎧 두 가지로 녹음해 귀로 고르기</h2><span class="hint" id="abxSum"></span></div>
     <p class="hint" data-help="활 쓰기·운지·빠르기·비브라토처럼 두 가지 방법 중 어느 쪽이 더 좋은 소리인지 헷갈릴 때 써요. 같은 구절을 A 방법으로 한 번, B 방법으로 한 번 녹음하면, 어느 쪽이 A인지 모르게 섞어서 1번·2번으로 들려줘요. 들어 보고 더 좋은 쪽을 고르고, 순서를 다시 섞어 세 번까지 골라요. 결과를 열면 어느 쪽을 골랐는지 알려 줘요. 매번 같은 쪽을 고르면 귀로도 분명한 차이예요. 녹음은 이 화면에만 있고 저장되거나 올라가지 않아요.">같은 구절을 두 가지 방법으로 녹음하고, 어느 쪽인지 모르게 들어 보며 더 좋은 소리를 골라요.</p>
     <div id="abxBody"></div>
+  </div>
+  <div class="card" style="margin-top:12px" id="bdqCard" hidden>
+    <div class="card-head"><h2>🎻 활 방향 읽기</h2><span class="hint" id="bdqSum"></span></div>
+    <p class="hint" data-help="악보의 이음줄(슬러)과 활 기호를 보고 각 음(또는 이음줄 묶음)을 내림활(⊓)로 할지 올림활(V)로 할지 맞혀요. 기본은 묶음마다 번갈아 가요. 이음줄 안의 음은 한 활로 이어 켜요. 기호가 적혀 있으면 기호가 이겨요. 앞과 같은 방향이 적혀 있으면 활을 다시 놓는(리테이크) 자리예요. 한 판 8문제예요.">이음줄과 활 기호를 보고 묶음마다 내림활·올림활을 맞혀요.</p>
+    <div id="bdqBody"></div>
   </div>
   <div class="card" style="margin-top:12px" id="brtCard">
     <div class="card-head"><h2>숨 길게 내쉬기</h2><span class="hint" id="brtSum"></span></div>
@@ -6453,7 +6463,7 @@ $('#toneBtn').onclick=()=>{if(TONE.on)return toneEnd(false);toneStart()};
 $('#instSel')&&$('#instSel').addEventListener('change',()=>setTimeout(()=>{if(TONE.on)toneEnd(false);toneShow()},0));toneShow();window.__tone=TONE;
 /* ---------- 조율 탭 갈래 고르기: 카드가 많아 조율·소리 / 귀 훈련 / 악보·이론 / 연주 기술로 걸러 보기(settings.tunerGrp). 숨은 카드로 이동하면 자동으로 '전체' ---------- */
 const TG_N={all:'전체',tune:'조율·소리',ear:'귀 훈련',read:'악보·이론',tech:'연주 기술'};
-const TG_MAP={rbpCard:'read',abxCard:'tech',wupCard:'tech',mtqCard:'read',abmCard:'ear',kbfCard:'read',brtCard:'tech',frmCard:'ear',cpoCard:'read',rbcCard:'tune',ibcCard:'tune',ifdCard:'tune',skcCard:'read',hzcCard:'tune',chfCard:'read',ivcCard:'read',ccgCard:'tech',swgCard:'ear',mntCard:'tech',insCard:'tune',tsrCard:'read',tqoCard:'read',bpqCard:'tech',rmaCard:'tune',civCard:'ear',enhCard:'read',krlCard:'read',osqCard:'tune',dsqCard:'ear',ncqCard:'ear',blnCard:'read',nmxCard:'read',mctCard:'ear',rgtCard:'tune',xprCard:'tech',orcCard:'read',scsCard:'read',ivsCard:'ear',dbmCard:'tune',nttCard:'ear',symCard:'read',svrCard:'tech',fptCard:'tech',axrCard:'read',vpqCard:'tune',mkmCard:'ear',sngCard:'ear',slwCard:'ear',trpCard:'read',glsCard:'read',toneCard:'tune',etCard:'tune',careCard:'tune',humCard:'tune',szCard:'tune',oscCard:'tune',rngCard:'tune',jiCard:'tune',hbCard:'tune',dsCard:'tune',sclCard:'tune',ladCard:'tech',ewCard:'ear',tsbCard:'tech',earCard:'ear',pmCard:'ear',imCard:'ear',ecCard:'ear',rmCard:'ear',rdCard:'ear',mdCard:'ear',cpCard:'ear',nrCard:'read',nwCard:'read',cspCard:'read',rnqCard:'read',tmCard:'read',czCard:'read',nvCard:'read',rnvCard:'read',svCard:'read',fgCard:'read',tapeCard:'read',fbCard:'read',dynCard:'tech',atkCard:'tech',xcCard:'tech',lgCard:'tech',trlCard:'tech',vibCard:'tech',bowCard:'tech',shCard:'tech',hmCard:'tech'};
+const TG_MAP={bdqCard:'tech',rbpCard:'read',abxCard:'tech',wupCard:'tech',mtqCard:'read',abmCard:'ear',kbfCard:'read',brtCard:'tech',frmCard:'ear',cpoCard:'read',rbcCard:'tune',ibcCard:'tune',ifdCard:'tune',skcCard:'read',hzcCard:'tune',chfCard:'read',ivcCard:'read',ccgCard:'tech',swgCard:'ear',mntCard:'tech',insCard:'tune',tsrCard:'read',tqoCard:'read',bpqCard:'tech',rmaCard:'tune',civCard:'ear',enhCard:'read',krlCard:'read',osqCard:'tune',dsqCard:'ear',ncqCard:'ear',blnCard:'read',nmxCard:'read',mctCard:'ear',rgtCard:'tune',xprCard:'tech',orcCard:'read',scsCard:'read',ivsCard:'ear',dbmCard:'tune',nttCard:'ear',symCard:'read',svrCard:'tech',fptCard:'tech',axrCard:'read',vpqCard:'tune',mkmCard:'ear',sngCard:'ear',slwCard:'ear',trpCard:'read',glsCard:'read',toneCard:'tune',etCard:'tune',careCard:'tune',humCard:'tune',szCard:'tune',oscCard:'tune',rngCard:'tune',jiCard:'tune',hbCard:'tune',dsCard:'tune',sclCard:'tune',ladCard:'tech',ewCard:'ear',tsbCard:'tech',earCard:'ear',pmCard:'ear',imCard:'ear',ecCard:'ear',rmCard:'ear',rdCard:'ear',mdCard:'ear',cpCard:'ear',nrCard:'read',nwCard:'read',cspCard:'read',rnqCard:'read',tmCard:'read',czCard:'read',nvCard:'read',rnvCard:'read',svCard:'read',fgCard:'read',tapeCard:'read',fbCard:'read',dynCard:'tech',atkCard:'tech',xcCard:'tech',lgCard:'tech',trlCard:'tech',vibCard:'tech',bowCard:'tech',shCard:'tech',hmCard:'tech'};
 function tgCards(){const sec=$('#tab-tuner');if(!sec)return [];return [...sec.children].filter(c=>c.classList.contains('card')&&!c.classList.contains('tuner')&&c.id!=='skCard').map(c=>{let g=TG_MAP[c.id];if(!g){const h=c.querySelector('h2');g=h&&/롱톤/.test(h.textContent)?'tech':'tune'}c.dataset.tg=g;return c})}
 function tgSet(g){if(!TG_N[g])g='all';settings.tunerGrp=g;saveSettings();tgApply()}
 /* 연습 찾기: 카드 제목·작은 제목(h3)·설명 글에 검색어가 있으면 갈래와 상관없이 보여 줘요. Enter면 처음 맞는 곳으로 */
@@ -11330,6 +11340,43 @@ document.addEventListener('change',ev=>{const t=ev.target;if(t&&t.dataset&&t.dat
 document.addEventListener('visibilitychange',()=>{if(document.hidden&&RBP)rbpStop()});
 window.__rbp={st:rbpSt,chord:rbpChord,get:()=>RBP,show:rbpShow,stop:rbpStop};
 try{rbpShow()}catch(e){console.warn('rbp',e)}
+/* ---------- 🎻 활 방향 읽기(현악기만): 8분음표 6~8개를 묶음(이음줄)으로 나누고 첫 묶음 기호, 번갈아·기호 우선·같은 방향 기호면 다시 놓기(hard), 묶음마다 ⊓/V 누르기, 8문제. vp.bdq {lv,best{lv},hist 30,days 120} ---------- */
+var BDQ_LV={easy:['쉬움',[1,1,1,2,2]],mid:['보통',[1,1,2,2,3,4]],hard:['어려움',[1,2,2,3,4]]},BDQ=null;
+function bdqSt(){const v=LS.get('bdq',null)||{};if(!BDQ_LV[v.lv])v.lv='easy';v.best=v.best&&typeof v.best==='object'?v.best:{};v.hist=Array.isArray(v.hist)?v.hist:[];v.days=v.days&&typeof v.days==='object'?v.days:{};return v}
+function bdqMake(lv){const n=6+Math.floor(Math.random()*3),P=BDQ_LV[lv][1],G=[];let left=n;while(left>0){let g=P[Math.floor(Math.random()*P.length)];if(g>left)g=left;G.push(g);left-=g}
+  const start=lv==='easy'?'d':(Math.random()<.7?'d':'u'),groups=[];let at=0;G.forEach((g,i)=>{let dir,mark=null,retake=false;if(i===0){dir=start;mark=start}else{const prev=groups[i-1].dir,alt=prev==='d'?'u':'d';if(lv==='hard'&&Math.random()<.28){dir=prev;mark=prev;retake=true}else{dir=alt;if(lv!=='easy'&&Math.random()<.2)mark=alt}}
+    groups.push({from:at,len:g,dir,mark,retake});at+=g});
+  const pitch=Array.from({length:n},()=>Math.floor(Math.random()*7));return{n,groups,pitch}}
+function bdqDown(x,y,c){return `<path d="M${x-6} ${y} L${x-6} ${y-9} L${x+6} ${y-9} L${x+6} ${y}" fill="none" stroke="${c}" stroke-width="2.2"/><rect x="${x-6.5}" y="${y-10}" width="13" height="3" fill="${c}"/>`}
+function bdqUp(x,y,c){return `<path d="M${x-5} ${y-10} L${x} ${y} L${x+5} ${y-10}" fill="none" stroke="${c}" stroke-width="2"/>`}
+function bdqSvg(Q,cur,res){const W=340,H=150,x0=34,dx=(W-x0-18)/Q.n,yL=[110,100,90,80,70],py=p=>112-p*5,fg='currentColor';let o=`<svg class="bdq-svg" viewBox="0 0 ${W} ${H}" role="img" aria-label="악보">`;
+  yL.forEach(y=>{o+=`<line x1="8" x2="${W-8}" y1="${y}" y2="${y}" stroke="${fg}" stroke-opacity=".35"/>`});
+  Q.groups.forEach((g,gi)=>{const c=gi===cur?'#FF9F0A':res[gi]===true?'#30D158':res[gi]===false?'#FF6961':fg;
+    for(let k=0;k<g.len;k++){const i=g.from+k,x=x0+dx*i+dx/2,y=py(Q.pitch[i]);o+=`<ellipse cx="${x}" cy="${y}" rx="5.6" ry="4.2" transform="rotate(-20 ${x} ${y})" fill="${c}"/><line x1="${x+5}" x2="${x+5}" y1="${y}" y2="${y-28}" stroke="${c}" stroke-width="1.5"/><path d="M${x+5} ${y-28} q7 6 6 14" fill="none" stroke="${c}" stroke-width="1.5"/>`}
+    const xa=x0+dx*g.from+dx/2,xb=x0+dx*(g.from+g.len-1)+dx/2,yTop=Math.min(...Array.from({length:g.len},(_,k)=>py(Q.pitch[g.from+k])))-34;
+    if(g.len>1)o+=`<path d="M${xa} ${yTop+4} Q${(xa+xb)/2} ${yTop-10} ${xb+8} ${yTop+4}" fill="none" stroke="${c}" stroke-width="1.6"/>`;
+    const my=Math.min(yTop-10,40);if(g.mark||res[gi]!=null){const mc=g.mark?c:'#30D158';o+=(g.dir==='d'?bdqDown(xa,my,mc):bdqUp(xa,my,mc))}
+    if(gi===cur)o+=`<rect x="${xa-dx/2+2}" y="12" width="${(xb-xa)+dx-4}" height="${H-22}" rx="8" fill="#FF9F0A" fill-opacity=".1"/>`});
+  return o+'</svg>'}
+function bdqShow(){const c=$('#bdqCard');if(!c)return;const ok=careKind()==='str';c.hidden=!ok;if(!ok)return;const box=$('#bdqBody'),v=bdqSt(),sum=$('#bdqSum');if(sum)sum.textContent=v.best[v.lv]!=null?`최고 ${v.best[v.lv]}%`:'';
+  if(!BDQ){box.innerHTML=`<div class="bdq-lv">${Object.entries(BDQ_LV).map(([k,x])=>`<button class="${v.lv===k?'on':''}" data-bdql="${k}">${x[0]}</button>`).join('')}</div>
+    <p class="bdq-rule">① 첫 묶음은 적힌 기호대로 ② 그다음은 묶음마다 번갈아 ③ 이음줄 안은 한 활 ④ 기호가 적혀 있으면 기호대로${v.lv==='hard'?' — 앞과 같은 방향이면 활을 다시 놓아요':''}</p>
+    <button class="primary" data-bdq="go" style="width:100%;margin-top:10px">▶ 시작 · 8문제</button>${v.hist[0]?`<p class="small muted" style="margin:8px 0 0;opacity:.75">지난번 ${v.hist[0].pct}% (${BDQ_LV[v.hist[0].lv]?BDQ_LV[v.hist[0].lv][0]:''})</p>`:''}`;return}
+  if(BDQ.done){const pct=Math.round(BDQ.ok/BDQ.tot*100);box.innerHTML=`<div style="text-align:center;margin-top:10px"><b style="font-size:34px">${pct}%</b><p class="small" style="margin:4px 0 0">${BDQ.ok}/${BDQ.tot} 묶음 맞힘${BDQ.pb?' · 🏆 새 최고':''}</p></div><p class="bdq-rule">${pct>=90?'활 계획을 잘 읽어요. 실제 곡 악보에서 활 기호를 먼저 연필로 따라 적어 보세요.':'이음줄 묶음을 하나로 세고, 기호가 적힌 곳에서 방향을 다시 맞추는 연습을 해요.'}</p><div class="row" style="gap:6px;margin-top:10px"><button class="primary" data-bdq="go" style="flex:1">다시</button><button data-bdq="quit" style="flex:1">닫기</button></div>`;return}
+  const Q=BDQ.q;box.innerHTML=`<div class="bdq-top"><span>${BDQ.k+1}/8 문제</span><span>${BDQ.ok}/${BDQ.tot} 맞힘</span></div>${bdqSvg(Q,BDQ.g,BDQ.res)}
+    <div class="bdq-ans"><button data-bdqa="d"><svg viewBox="-10 -14 20 18">${bdqDown(0,2,'currentColor')}</svg>내림활</button><button data-bdqa="u"><svg viewBox="-10 -14 20 18">${bdqUp(0,2,'currentColor')}</svg>올림활</button></div><p class="bdq-msg ${BDQ.msg?BDQ.msg[0]:''}">${BDQ.msg?BDQ.msg[1]:'주황색 묶음은 어느 방향일까요?'}</p>`}
+function bdqNext(){BDQ.k++;if(BDQ.k>=8){BDQ.done=true;const v=bdqSt(),pct=Math.round(BDQ.ok/BDQ.tot*100),t=todayKey(),first=!v.days[t];BDQ.pb=v.best[BDQ.lv]==null||pct>v.best[BDQ.lv];if(BDQ.pb)v.best[BDQ.lv]=pct;v.hist=[{d:t,lv:BDQ.lv,pct},...v.hist].slice(0,30);v.days[t]=1;const ks=Object.keys(v.days).sort();if(ks.length>120){const keep={};ks.slice(-120).forEach(x=>keep[x]=1);v.days=keep}LS.set('bdq',v);if(first){let p=0;try{p=nookAddPoints(3)}catch(e){}if(p)toast('누크 포인트 +3')}return bdqShow()}
+  BDQ.q=bdqMake(BDQ.lv);BDQ.g=0;BDQ.res={};BDQ.msg=null;bdqShow()}
+document.addEventListener('click',ev=>{const t=ev.target.closest&&ev.target.closest('#bdqCard [data-bdql],#bdqCard [data-bdq],#bdqCard [data-bdqa]');if(!t)return;const v=bdqSt();
+  if(t.dataset.bdql){v.lv=t.dataset.bdql;LS.set('bdq',v);return bdqShow()}
+  if(t.dataset.bdq==='go'){BDQ={lv:v.lv,k:-1,ok:0,tot:0};return bdqNext()}
+  if(t.dataset.bdq==='quit'){BDQ=null;return bdqShow()}
+  if(t.dataset.bdqa){if(!BDQ||BDQ.done||BDQ.lock)return;const g=BDQ.q.groups[BDQ.g],ok=t.dataset.bdqa===g.dir;BDQ.tot++;if(ok)BDQ.ok++;BDQ.res[BDQ.g]=ok;
+    BDQ.msg=ok?['ok',g.retake?'맞아요! 같은 방향 기호 — 활을 다시 놓는 자리예요.':g.len>1?'맞아요! 이음줄은 한 활로.':'맞아요!']:['no',`${g.dir==='d'?'내림활(⊓)':'올림활(V)'}이에요. ${g.mark?'기호가 적혀 있으면 기호대로예요.':'앞 묶음과 반대로 번갈아요.'}`];try{navigator.vibrate&&navigator.vibrate(ok?15:[40,40,40])}catch(e){}
+    BDQ.g++;if(BDQ.g>=BDQ.q.groups.length){BDQ.lock=true;bdqShow();setTimeout(()=>{if(BDQ){BDQ.lock=false;bdqNext()}},ok?700:1300);return}bdqShow()}});
+document.addEventListener('change',ev=>{if(ev.target&&ev.target.id==='instSel')setTimeout(bdqShow,0)});
+window.__bdq={st:bdqSt,make:bdqMake,get:()=>BDQ,show:bdqShow};
+try{bdqShow()}catch(e){console.warn('bdq',e)}
 function ecLoop(){if(!EC.on)return;EC.raf=requestAnimationFrame(ecLoop);if(EC.ph!=='play')return;const now=performance.now(),dt=Math.min(.1,(now-EC.last)/1000);EC.last=now;
   const n=EC.mel[EC.i],r=readPitch(),nd=$('#ecNeedle');
   if(!(r.f>0&&r.cl>=.85)){nd.style.background='var(--miss,#8e8e93)';EC.hold=Math.max(0,EC.hold-dt*.5);EC.wh=Math.max(0,EC.wh-dt);return}
