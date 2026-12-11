@@ -654,6 +654,14 @@ export function buildWorld(act, maps, art){
       const tray = new THREE.Mesh(new THREE.BoxGeometry(0.8, 0.12, 0.5), new THREE.MeshStandardMaterial({ color: 0x6ab84a })); tray.position.set(0.7, 0.06, 0.3); gg.add(tray);
       gg.position.set(spot.x, TOPY, spot.z); g.add(gg); }
   }
+  if(act === 92){ // 대서 무더위 피하는 계곡 평상: 길에서 먼 곳에 작은 평상과 파라솔, 옆으로 흐르는 물
+    const spot = tiles.filter(t => !t.edge && t.c >= 6 && t.c <= COLS - 11 && t.r >= 4 && t.r <= ROWS - 5 && (t.kind === 'grass' || t.kind === 'meadow') && !nodes.some(n => Math.abs(n.c - t.c) + Math.abs(n.r - t.r) <= 1)).sort((a, b) => b.dd - a.dd)[0];
+    if(spot){ spot.kind = 'built'; const gg = new THREE.Group(); const wd = new THREE.MeshStandardMaterial({ color: 0xb8844a }); const wt = new THREE.MeshStandardMaterial({ color: 0x6ac8e8, transparent: true, opacity: 0.8 });
+      const top = new THREE.Mesh(new THREE.BoxGeometry(1.1, 0.1, 0.8), wd); top.position.y = 0.35; gg.add(top); for(const [x, z] of [[-0.48, -0.32], [0.48, -0.32], [-0.48, 0.32], [0.48, 0.32]]){ const l = new THREE.Mesh(new THREE.BoxGeometry(0.07, 0.35, 0.07), wd); l.position.set(x, 0.17, z); gg.add(l); }
+      const wa = new THREE.Mesh(new THREE.BoxGeometry(2.2, 0.04, 0.5), wt); wa.position.set(0, 0.03, 0.75); gg.add(wa);
+      const pole = new THREE.Mesh(new THREE.CylinderGeometry(0.03, 0.03, 1.4, 5), new THREE.MeshStandardMaterial({ color: 0xeeeeee })); pole.position.set(0.3, 0.7, 0); gg.add(pole); const um = new THREE.Mesh(new THREE.ConeGeometry(0.7, 0.35, 10), new THREE.MeshStandardMaterial({ color: 0xf86a5a })); um.position.set(0.3, 1.4, 0); gg.add(um);
+      gg.position.set(spot.x, TOPY, spot.z); g.add(gg); }
+  }
   if(act === 91){ // 소서 장맛비 쏟아지는 처마 밑: 길에서 먼 곳에 작은 한옥 한 채(흰 벽·검은 기와지붕·들린 추녀)
     const spot = tiles.filter(t => !t.edge && t.c >= 6 && t.c <= COLS - 11 && t.r >= 4 && t.r <= ROWS - 5 && (t.kind === 'grass' || t.kind === 'meadow') && !nodes.some(n => Math.abs(n.c - t.c) + Math.abs(n.r - t.r) <= 1)).sort((a, b) => b.dd - a.dd)[0];
     if(spot){ spot.kind = 'built'; const gg = new THREE.Group(); const wl = new THREE.MeshStandardMaterial({ color: 0xece4d4 }); const rf = new THREE.MeshStandardMaterial({ color: 0x3e424c, flatShading: true }); const wd = new THREE.MeshStandardMaterial({ color: 0x7a4a2a });

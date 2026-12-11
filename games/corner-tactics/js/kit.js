@@ -845,6 +845,15 @@ const B = {
     for(const sx of [-1, 1]) f.add(mesh(new THREE.SphereGeometry(0.12, 6, 4), lf, sx * 0.2, -0.38, -0.05, 0, 0, sx * 0.8, [1.6, 0.6, 0.2]));
     g.userData.efx = t => { f.rotation.z = -0.35 + Math.sin(t * 0.8) * 0.08; };
     return { bone: 'head', obj: g }; },
+  // 합죽선: 등에 비스듬히 멘 커다란 접부채(대나무 살+하얀 한지+파란 물결 무늬), 살랑살랑 부채질
+  buchae: (k) => { const g = new THREE.Group(); const pp = M(0xf8f4e8, { side: THREE.DoubleSide }); const rib = M(0x9a7a4a); const wv = M(0x4aa8d8, { side: THREE.DoubleSide });
+    const f = new THREE.Group(); f.position.set(0.3, 0.5, -0.5); f.rotation.set(0.15, Math.PI, 0.5); f.scale.setScalar(1.3); g.add(f);
+    f.add(mesh(new THREE.RingGeometry(0.22, 0.75, 16, 1, Math.PI * 0.15, Math.PI * 0.7), pp, 0, 0, 0));
+    f.add(mesh(new THREE.RingGeometry(0.46, 0.56, 16, 1, Math.PI * 0.15, Math.PI * 0.7), wv, 0, 0, 0.005));
+    for(let i = 0; i <= 8; i++){ const a = Math.PI * 0.15 + i / 8 * Math.PI * 0.7; f.add(mesh(new THREE.BoxGeometry(0.02, 0.78, 0.015), rib, Math.cos(a) * 0.38, Math.sin(a) * 0.38, -0.01, 0, 0, a - Math.PI / 2)); }
+    f.add(mesh(new THREE.CylinderGeometry(0.04, 0.04, 0.05, 8), rib, 0, 0, 0, Math.PI / 2, 0, 0));
+    g.userData.efx = t => { f.rotation.z = 0.5 + Math.sin(t * 2.4) * 0.1; };
+    return { bone: 'chest', obj: g }; },
   // 박 바가지: 왼쪽 허리에 끈으로 찬 반쪽 박 바가지(누런 겉+하얀 테), 안에 빗물이 찰랑
   bagaji: (k) => { const g = new THREE.Group(); const sh = M(0xd8c47a); const rim = M(0xf4ecd0); const wt = M(0x6ab8f0, { roughness: 0.1, emissive: 0x1a4a7a, emissiveIntensity: 0.3 }); const st = M(0x8a6a3a);
     const b = new THREE.Group(); b.position.set(-0.6, 0.02, 0.22); b.rotation.set(0.35, 0, 0.3); g.add(b);
