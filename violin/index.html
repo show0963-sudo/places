@@ -789,6 +789,14 @@ body.inst-drum .kw-card{display:none}
 .pfr-x{border:0!important;background:none!important;color:inherit;opacity:.6;padding:0!important;min-width:0!important;font-size:12px}
 .pfr-lg{display:flex;gap:12px;margin-top:6px}.pfr-lg span{display:flex;align-items:center;gap:4px}.pfr-lg i{display:inline-block;width:10px;height:6px;border-radius:3px}
 .pfr-in{display:flex;gap:6px;margin-top:8px}.pfr-in input{flex:1;min-width:0}
+.mrf-f{display:grid;gap:8px;padding:10px;border-radius:14px;background:rgba(127,127,127,.1);margin-bottom:8px}.mrf-f input{width:100%;min-width:0}.mrf-f2{display:grid;grid-template-columns:2fr 1fr;gap:8px}
+.mrf-tap{display:flex;align-items:center;gap:8px}.mrf-tap input{width:90px!important;flex:none}.mrf-ch{display:flex;flex-wrap:wrap;gap:6px}.mrf-ch .chip.on{background:#0A84FF!important;color:#fff!important;border-color:transparent!important}
+.mrf-btns{display:flex;gap:6px;justify-content:flex-end}
+.mrf-p{border-top:1px solid rgba(127,127,127,.2)}.mrf-ph{width:100%;display:flex;align-items:baseline;gap:8px;background:none!important;border:0!important;padding:10px 2px!important;color:inherit;text-align:left;min-width:0!important}.mrf-ph b{font-size:15px}.mrf-ph span{flex:1}.mrf-ph i{font-style:normal;opacity:.6}
+.mrf-r{padding:8px 10px;border-radius:12px;background:rgba(127,127,127,.1);margin-bottom:6px}.mrf-r.ref{background:rgba(10,132,255,.16)}.mrf-rt{display:flex;justify-content:space-between;align-items:center;gap:6px}.mrf-rt a{color:inherit;font-weight:700;text-decoration:none}
+.mrf-st{display:flex}.mrf-st button{background:none!important;border:0!important;padding:0 1px!important;min-width:0!important;font-size:15px;color:rgba(127,127,127,.6)}.mrf-st button.on{color:#FFD60A}
+.mrf-meta{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin:4px 0}.mrf-bpm{font-weight:700;color:#64D2FF;font-size:13px}.mrf-c{font-size:11px;padding:2px 8px;border-radius:999px;background:rgba(127,127,127,.18)}
+.mrf-act{display:flex;flex-wrap:wrap;gap:4px}.mrf-act button{font-size:12px;padding:4px 9px!important;min-width:0!important;border-radius:999px}.mrf-act button.on{background:#0A84FF!important;color:#fff!important}.mrf-add{font-size:12px;margin:0 0 8px;padding:4px 10px!important;border-radius:999px}
 .im-bar{display:flex;height:12px;border-radius:6px;overflow:hidden;background:rgba(120,120,128,.15);margin-top:10px}.im-bar i{display:block;height:100%}.im-bar .ct{background:#34C759}.im-bar .sc{background:#0A84FF}.im-bar .out{background:#FF9500}
 .iv-ans button.ok{background:rgba(52,199,89,.22)!important}.iv-ans button.no{background:rgba(255,59,48,.2)!important}
 .rhy-play{margin:4px 0 10px;padding:14px;border:1px solid var(--line);border-radius:16px;background:var(--bg)}
@@ -1915,6 +1923,10 @@ body.inst-drum .kw-card{display:none}
     <p class="hint" data-help="언젠가 연주하고 싶은 곡을 모아 두고, 다음에 배울 곡을 골라요. 시작하기 전에 여러 번 들어 두면 선율과 빠르기가 머리에 들어와 훨씬 빨리 익어요. 🎧를 누를 때마다 들은 횟수를 세고, 곡 이름을 누르면 유튜브에서 찾아 들을 수 있어요.">연주하고 싶은 곡을 모으고, 시작 전에 충분히 들어 봐요.</p>
     <div class="row wish-in"><input type="text" id="wishT" maxlength="40" placeholder="곡 이름(예: 사계 겨울 2악장)" aria-label="곡 이름"><input type="text" id="wishC" maxlength="20" placeholder="작곡가(선택)" aria-label="작곡가" list="wishCl"><datalist id="wishCl"></datalist><select id="wishLv" aria-label="어려움"><option value="1">쉬움</option><option value="2" selected>보통</option><option value="3">어려움</option></select><button id="wishAdd" class="primary">더하기</button></div>
     <div id="wishBody"></div>
+  </div>
+  <div class="card mrf-card" id="mrfCard" style="margin-top:12px"><div class="card-head"><h2>명연주 비교 노트</h2><span class="hint" id="mrfSum"></span></div>
+    <p class="hint" data-help="같은 곡을 여러 연주자로 들어 보고 빠르기(박자를 두드려 재기)와 느낌을 적어 둬요. 곡마다 '내 기준'으로 삼을 연주 하나를 골라 두면, 연습할 때 어떤 소리를 목표로 할지 분명해져요. 연주자 이름을 누르면 유튜브에서 찾아요.">같은 곡을 여러 연주로 듣고 빠르기·느낌을 비교해요.</p>
+    <div id="mrfBody"></div>
   </div>
   <div class="card qt-card" id="qtCard" style="margin-top:12px"><div class="card-head"><h2>조용한 시간 연습</h2><span class="hint" id="qtSum"></span></div>
     <p class="hint" data-help="이웃이 쉬는 밤·이른 아침을 '조용한 시간'으로 정해 두면, 지금 소리 내도 되는지 알려 주고 그 시간엔 소리 없이 할 수 있는 연습(악보 읽기·용어·운지·곡 구간 나누기)으로 바로 데려가요. 조용한 시간에 채점을 시작하면 하루 한 번 약음기를 챙겼는지 물어봐요.">밤·이른 아침엔 소리 없이 할 수 있는 연습으로 바꿔요.</p>
@@ -7294,6 +7306,42 @@ function renderYear(){const box=$('#yrCard');if(!box)return;const now=new Date()
 /* ---------- 메모 모아 보기: 날마다 쓴 연습 일지(vp.notes)와 곡 메모(vp.pnotes)를 한곳에서 찾기. 일지를 누르면 그날 달력으로, 곡 메모를 누르면 그 곡을 열어요 */
 let NBK='day';
 function nbkHi(t,q){const e=esc(t);if(!q)return e;const qe=esc(q).toLowerCase();let out='',i=0;const lo=e.toLowerCase();for(;;){const j=lo.indexOf(qe,i);if(j<0||!qe){out+=e.slice(i);break}out+=e.slice(i,j)+'<mark>'+e.slice(j,j+qe.length)+'</mark>';i=j+qe.length}return out}
+/* ---------- 명연주 비교 노트: 곡마다 여러 연주(연주자·해·BPM 두드려 재기·느낌 칩·★·메모)를 적고 '내 기준' 하나 고르기, 유튜브 찾기. vp.refs {list[{id,p,who,yr,bpm,ch[],star,ref,memo,at}] 120, open 곡} ---------- */
+var MRF_CH=['빠름','느긋함','밝음','어두움','비브라토 풍부','담백함','루바토 자유','박자 정확','힘참','섬세함'];
+var MRF_TAP=[],MRF_FORM=null;
+function mrfSt(){const R=LS.get('refs',{list:[],open:''});R.list=R.list||[];return R}
+function mrfPieces(){const R=mrfSt(),m={};R.list.forEach(x=>{(m[x.p]=m[x.p]||[]).push(x)});return Object.entries(m).sort((a,b)=>Math.max(...b[1].map(x=>x.at))-Math.max(...a[1].map(x=>x.at)))}
+function mrfSugg(){const s=new Set();mrfSt().list.forEach(x=>s.add(x.p));(LS.get('wish',[])||[]).forEach(w=>w.t&&s.add(w.t));takes.slice(-200).forEach(t=>{if(t.pname&&!/^연습:/.test(t.pname))s.add(t.pname)});return[...s].slice(0,40)}
+function mrfShow(){const box=$('#mrfBody');if(!box)return;const R=mrfSt(),P=mrfPieces();$('#mrfSum').textContent=R.list.length?`${P.length}곡 · ${R.list.length}연주`:'';
+  const f=MRF_FORM;const form=f?`<div class="mrf-f"><input type="text" id="mrfP" list="mrfPL" maxlength="40" placeholder="곡 이름" value="${esc(f.p||'')}" aria-label="곡 이름"><datalist id="mrfPL">${mrfSugg().map(x=>`<option value="${esc(x)}">`).join('')}</datalist>
+    <div class="mrf-f2"><input type="text" id="mrfW" maxlength="30" placeholder="연주자(예: 정경화)" value="${esc(f.who||'')}" aria-label="연주자"><input type="number" id="mrfY" min="1900" max="2100" placeholder="녹음 해" value="${f.yr||''}" aria-label="녹음 해"></div>
+    <div class="mrf-tap"><button id="mrfTap">🥁 박자 두드리기</button><input type="number" id="mrfB" min="20" max="300" placeholder="BPM" value="${f.bpm||''}" aria-label="빠르기 BPM"><span class="hint" id="mrfTapN">들으며 박마다 눌러요</span></div>
+    <div class="mrf-ch">${MRF_CH.map(c=>`<button class="chip${(f.ch||[]).includes(c)?' on':''}" data-mrfch="${c}">${c}</button>`).join('')}</div>
+    <input type="text" id="mrfM" maxlength="80" placeholder="메모(예: 2악장 아주 느리게, 끝음 길게)" value="${esc(f.memo||'')}" aria-label="메모">
+    <div class="mrf-btns"><button id="mrfCancel">취소</button><button class="primary" id="mrfSave">${f.id?'고치기':'넣기'}</button></div></div>`:`<div class="mrf-btns" style="justify-content:flex-start"><button class="primary" id="mrfNew">+ 연주 적기</button></div>`;
+  const yt=(p,w)=>'https://www.youtube.com/results?search_query='+encodeURIComponent(`${p} ${w}`);
+  const list=P.map(([p,L])=>{const op=R.open===p||P.length===1,bs=L.filter(x=>x.bpm).map(x=>x.bpm),rg=bs.length>1?`빠르기 ${Math.min(...bs)}~${Math.max(...bs)}`:bs.length?`빠르기 ${bs[0]}`:'',ref=L.find(x=>x.ref);
+    return `<div class="mrf-p${op?' op':''}"><button class="mrf-ph" data-mrfo="${esc(p)}"><b>${esc(p)}</b><span class="hint">${L.length}연주${rg?` · ${rg}`:''}${ref?` · 기준 ${esc(ref.who)}`:''}</span><i>${op?'▾':'▸'}</i></button>
+      ${op?L.sort((a,b)=>(b.ref?1:0)-(a.ref?1:0)||(b.star||0)-(a.star||0)).map(x=>`<div class="mrf-r${x.ref?' ref':''}"><div class="mrf-rt"><a href="${yt(p,x.who)}" target="_blank" rel="noopener">${esc(x.who||'연주자')}${x.yr?` (${x.yr})`:''} ↗</a><span class="mrf-st">${[1,2,3,4,5].map(n=>`<button data-mrfstar="${x.id}:${n}" class="${n<=(x.star||0)?'on':''}" aria-label="별 ${n}">★</button>`).join('')}</span></div>
+        <div class="mrf-meta">${x.bpm?`<span class="mrf-bpm">♩=${x.bpm}</span>`:''}${(x.ch||[]).map(c=>`<span class="mrf-c">${c}</span>`).join('')}${x.memo?`<span class="hint">${esc(x.memo)}</span>`:''}</div>
+        <div class="mrf-act"><button data-mrfref="${x.id}" class="${x.ref?'on':''}">${x.ref?'🎯 내 기준':'내 기준으로'}</button>${x.bpm?`<button data-mrfmet="${x.bpm}">메트로놈 ♩=${x.bpm}</button>`:''}<button data-mrfed="${x.id}">고치기</button><button data-mrfx="${x.id}">✕</button></div></div>`).join('')+`<button class="mrf-add" data-mrfadd="${esc(p)}">+ 이 곡 다른 연주</button>`:''}</div>`}).join('');
+  box.innerHTML=form+(list||(f?'':'<p class="hint" style="margin:8px 0 0">지금 배우는 곡을 두세 연주자로 들어 보고 적어 보세요.</p>'));
+  const g=id=>box.querySelector(id);
+  if(g('#mrfNew'))g('#mrfNew').onclick=()=>{MRF_FORM={ch:[]};MRF_TAP=[];mrfShow();setTimeout(()=>g('#mrfP')&&$('#mrfP').focus(),0)};
+  if(f){$('#mrfCancel').onclick=()=>{MRF_FORM=null;mrfShow()};
+    box.querySelectorAll('[data-mrfch]').forEach(b=>b.onclick=()=>{const c=b.dataset.mrfch;MRF_FORM.ch=MRF_FORM.ch||[];MRF_FORM.ch=MRF_FORM.ch.includes(c)?MRF_FORM.ch.filter(x=>x!==c):MRF_FORM.ch.concat(c).slice(-4);b.classList.toggle('on',MRF_FORM.ch.includes(c))});
+    $('#mrfTap').onclick=()=>{const t=performance.now();if(MRF_TAP.length&&t-MRF_TAP[MRF_TAP.length-1]>2500)MRF_TAP=[];MRF_TAP.push(t);MRF_TAP=MRF_TAP.slice(-12);if(MRF_TAP.length>=3){const d=MRF_TAP.slice(1).map((x,i)=>x-MRF_TAP[i]).sort((a,b)=>a-b),med=d[Math.floor(d.length/2)];$('#mrfB').value=Math.round(60000/med)}$('#mrfTapN').textContent=MRF_TAP.length<3?`${MRF_TAP.length}번 · 더 눌러요`:`${MRF_TAP.length}번 두드림`};
+    $('#mrfSave').onclick=()=>{const p=$('#mrfP').value.trim(),who=$('#mrfW').value.trim();if(!p)return toast('곡 이름을 적어 주세요');if(!who)return toast('연주자를 적어 주세요');
+      const R=mrfSt(),bpm=Math.round(+$('#mrfB').value||0),yr=Math.round(+$('#mrfY').value||0),o={id:MRF_FORM.id||('mrf'+Date.now().toString(36)+Math.random().toString(36).slice(2,5)),p,who,yr:yr>=1900&&yr<=2100?yr:0,bpm:bpm>=20&&bpm<=300?bpm:0,ch:MRF_FORM.ch||[],memo:$('#mrfM').value.trim(),star:MRF_FORM.star||0,ref:!!MRF_FORM.ref,at:Date.now()};
+      const i=R.list.findIndex(x=>x.id===o.id);if(i>=0)R.list[i]=o;else R.list.push(o);R.list=R.list.slice(-120);R.open=p;LS.set('refs',R);MRF_FORM=null;mrfShow();toast(i>=0?'고쳤어요':'연주를 적었어요')}}
+  box.querySelectorAll('[data-mrfo]').forEach(b=>b.onclick=()=>{const R=mrfSt();R.open=R.open===b.dataset.mrfo?'':b.dataset.mrfo;LS.set('refs',R);mrfShow()});
+  box.querySelectorAll('[data-mrfadd]').forEach(b=>b.onclick=()=>{MRF_FORM={p:b.dataset.mrfadd,ch:[]};MRF_TAP=[];mrfShow()});
+  box.querySelectorAll('[data-mrfstar]').forEach(b=>b.onclick=()=>{const [id,n]=b.dataset.mrfstar.split(':'),R=mrfSt(),x=R.list.find(y=>y.id===id);if(!x)return;x.star=x.star===+n?0:+n;LS.set('refs',R);mrfShow()});
+  box.querySelectorAll('[data-mrfref]').forEach(b=>b.onclick=()=>{const R=mrfSt(),x=R.list.find(y=>y.id===b.dataset.mrfref);if(!x)return;const on=!x.ref;R.list.forEach(y=>{if(y.p===x.p)y.ref=false});x.ref=on;LS.set('refs',R);mrfShow();if(on)toast(`${x.who} 연주를 이 곡의 기준으로 삼았어요`)});
+  box.querySelectorAll('[data-mrfmet]').forEach(b=>b.onclick=()=>{try{mSet(+b.dataset.mrfmet)}catch(e){}switchTab('metro');toast(`메트로놈을 ♩=${b.dataset.mrfmet}로 맞췄어요`)});
+  box.querySelectorAll('[data-mrfed]').forEach(b=>b.onclick=()=>{const x=mrfSt().list.find(y=>y.id===b.dataset.mrfed);if(!x)return;MRF_FORM={...x,ch:[...(x.ch||[])]};MRF_TAP=[];mrfShow();$('#mrfCard').scrollIntoView({block:'start',behavior:'smooth'})});
+  box.querySelectorAll('[data-mrfx]').forEach(b=>b.onclick=()=>{if(b.dataset.sure!=='1'){b.dataset.sure='1';b.textContent='지울까요?';return}const R=mrfSt();R.list=R.list.filter(y=>y.id!==b.dataset.mrfx);LS.set('refs',R);mrfShow()})}
+window.__mrf={st:mrfSt,pieces:mrfPieces,show:mrfShow};
 /* ---------- 배우고 싶은 곡: 위시리스트(vp.wish [{id,t,c,lv,st:'some'|'next'|'doing'|'done',ln,at,lt}]), 🎧 들은 횟수, 다음 곡 고르기, 유튜브 찾기 ---------- */
 const WISH_ST={next:['다음에 배울 곡','#FF9500'],doing:['배우는 중','#34C759'],some:['언젠가','#8E8E93'],done:['연주할 수 있어요','#007AFF']};
 const WISH_LV=['','쉬움','보통','어려움'];
@@ -7478,6 +7526,7 @@ function renderPlan(){try{bkInfo()}catch(e){}
   try{hwShow()}catch(e){console.warn('hw',e)}
   try{renderCost()}catch(e){console.warn('cost',e)}
   try{renderWish()}catch(e){console.warn('wish',e)}
+  try{mrfShow()}catch(e){console.warn('mrf',e)}
   try{qtShow()}catch(e){console.warn('qt',e)}
   try{cnShow()}catch(e){console.warn('cn',e)}
   try{jdShow()}catch(e){console.warn('jd',e)}
