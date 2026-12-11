@@ -920,6 +920,7 @@ body.inst-drum .kw-card{display:none}
 .tqo-q{text-align:center;font-size:15px;font-weight:700;margin:8px 0}.tqo-opts{display:grid;grid-template-columns:repeat(2,1fr);gap:8px}.tqo-opts button{position:relative;min-height:54px;border-radius:14px;font-size:16px;font-weight:800;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px}.tqo-opts button small{font-size:11px;font-weight:600;opacity:.65}.tqo-opts button:disabled{opacity:1}.tqo-opts.end button:not(.pk):not(.no){opacity:.5}.tqo-opts button.pk{background:rgba(10,132,255,.35)!important}.tqo-opts button.no{background:rgba(255,59,48,.25)!important}.tqo-opts button .n{position:absolute;top:4px;left:8px;font-size:12px;font-weight:800;opacity:.85}.tqo-row{display:flex;flex-wrap:wrap;gap:4px;align-items:center;justify-content:center;margin-top:8px;font-size:13px}.tqo-row span{padding:4px 8px;border-radius:10px;background:rgba(127,127,127,.15)}.tqo-row span.x{background:rgba(255,59,48,.25)}.tqo-row i{opacity:.5;font-style:normal}
 .tsr-ts{display:flex;flex-direction:column;align-items:center;font-family:Georgia,serif;font-weight:900;font-size:40px;line-height:.95;margin:6px auto 2px}.tsr-ts i{display:block;width:34px;height:2px;background:currentColor;opacity:.25;margin:2px 0}.tsr-q{text-align:center;font-size:16px;font-weight:700;margin:6px 0 2px}
 .psg-r{border:1px solid rgba(127,127,127,.25);border-radius:14px;padding:8px 10px;margin-top:8px}.psg-r.today{border-color:rgba(10,132,255,.55)}.psg-h{display:flex;justify-content:space-between;gap:6px;align-items:baseline}.psg-h b{font-size:15px}.psg-h span{white-space:nowrap}.psg-m{font-size:12px;opacity:.75;margin:2px 0}.psg-bar{height:6px;border-radius:99px;background:rgba(127,127,127,.2);overflow:hidden;margin:6px 0}.psg-bar i{display:block;height:100%;background:linear-gradient(90deg,#0A84FF,#30D158)}.psg-b{display:flex;gap:6px;flex-wrap:wrap;align-items:center}.psg-b button{font-size:13px;padding:6px 10px;border-radius:10px}.psg-f{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-top:8px}.psg-f input{min-width:0;width:100%}.psg-f .w{grid-column:1/-1}.psg-dots{display:flex;gap:3px;margin-top:4px}.psg-dots i{width:8px;height:8px;border-radius:50%;background:rgba(127,127,127,.25)}.psg-dots i.on{background:#30D158}[data-psgx].arm{color:#FF453A}
+.pdl-row{display:flex;align-items:center;gap:8px;padding:7px 0;border-top:1px solid rgba(127,127,127,.15)}.pdl-row:first-child{border-top:0}.pdl-row{flex-wrap:wrap}.pdl-row b{flex:1 1 55%;font-size:14px;min-width:0}.pdl-row button{font-size:12px;padding:5px 10px;min-height:0}.pdl-row .pdl-ctl{display:flex;gap:6px;align-items:center;margin-left:auto}.pdl-row small{display:block;font-weight:400;opacity:.65;font-size:11px}.pdl-key{min-width:74px;text-align:center;font-family:ui-monospace,monospace;font-size:12px;padding:5px 8px;border-radius:8px;background:rgba(127,127,127,.18)}.pdl-key.wait{background:rgba(10,132,255,.35);animation:pdlb 1s infinite}@keyframes pdlb{50%{opacity:.5}}.pdl-flash{position:fixed;left:50%;top:18%;transform:translateX(-50%);z-index:90;padding:10px 18px;border-radius:16px;background:rgba(20,22,30,.85);color:#fff;font-weight:800;font-size:18px;pointer-events:none;transition:opacity .4s}
 .im-bar{display:flex;height:12px;border-radius:6px;overflow:hidden;background:rgba(120,120,128,.15);margin-top:10px}.im-bar i{display:block;height:100%}.im-bar .ct{background:#34C759}.im-bar .sc{background:#0A84FF}.im-bar .out{background:#FF9500}
 .iv-ans button.ok{background:rgba(52,199,89,.22)!important}.iv-ans button.no{background:rgba(255,59,48,.2)!important}
 .rhy-play{margin:4px 0 10px;padding:14px;border:1px solid var(--line);border-radius:16px;background:var(--bg)}
@@ -2440,6 +2441,11 @@ body.inst-drum .kw-card{display:none}
     <div class="card-head"><h2>무대 전 마음 고르기</h2><span class="hint" id="clmSum"></span></div>
     <p class="hint" data-help="발표회·레슨·녹음 전에 손이 떨리고 숨이 가빠질 때 1~3분 숨을 천천히 쉬어요. 내쉬는 숨을 들이쉬는 숨보다 길게 하면 몸이 빨리 가라앉아요. 시작 전과 끝난 뒤 긴장을 0~10으로 적어 두면 어떤 방법이 나에게 맞는지 보여요.">긴장될 때 1~3분, 화면의 원을 따라 숨을 쉬어요.</p>
     <div id="clmBody"></div>
+  </div>
+  <div class="card" style="margin-top:12px" id="pdlCard">
+    <h2>발 페달·키보드로 조작</h2>
+    <p class="hint" data-help="블루투스 악보 넘김 페달은 대부분 키보드처럼 '→·←'나 'Page Down·Page Up' 키를 보내요. 여기서 동작마다 키를 정해 두면 활을 든 채로 발로 녹음 시작·멈춤, 악보 넘기기, 메트로놈, 연습 타이머를 켜고 끌 수 있어요. [키 정하기]를 누른 뒤 페달(또는 키보드 키)을 한 번 밟으면 돼요. 글자 칸에 쓰는 중에는 동작하지 않아요.">활을 든 채로, 발 페달이나 키보드로 녹음·악보 넘기기를 해요.</p>
+    <div id="pdlBox"></div>
   </div>
   <div class="card" style="margin-top:12px">
     <h2>최근 녹음 채점</h2>
@@ -8686,6 +8692,32 @@ $('#psgCard').addEventListener('click',e=>{const t=e.target,g=psgSt(),find=id=>g
   if(D.psgx){if(!b.classList.contains('arm')){b.classList.add('arm');b.textContent='지우기?';return setTimeout(()=>{b.classList.remove('arm');b.textContent='✕'},2500)}g.list=g.list.filter(x=>x.id!==D.psgx);LS.set('psg',g);return psgRender()}});
 try{psgRender()}catch(e){console.warn('psg',e)}
 window.__psg={render:psgRender,today:psgToday,st:psgSt};
+/* ---------- 발 페달·키보드로 조작: 동작마다 키(블루투스 페달은 보통 →·←·PageDown·PageUp)를 정해 두고 어디서나 누르면 녹음 시작·멈춤/악보 아래·위/메트로놈/연습 타이머. vp.pdl {on,map{act:code},n} ---------- */
+var PDL_LEARN=null;
+const PDL_A=[['play','⏺','녹음(채점) 시작·멈춤','연습 탭에서 [시작]과 같아요'],['down','⬇','악보 아래로','악보 창을 한 화면만큼 내려요'],['up','⬆','악보 위로','악보 창을 한 화면만큼 올려요'],['metro','🎵','메트로놈 켜기·끄기','메트로놈 탭의 시작과 같아요'],['timer','⏱','연습 타이머 켜기·끄기','악보 없이 할 때 시간 기록']];
+const PDL_DEF={down:'ArrowRight',up:'ArrowLeft'};
+function pdlSt(){const g=LS.get('pdl',null)||{};if(!g.map)g.map=Object.assign({},PDL_DEF);if(g.on==null)g.on=true;return g}
+function pdlName(c){if(!c)return '없음';const M={ArrowRight:'→',ArrowLeft:'←',ArrowUp:'↑',ArrowDown:'↓',PageDown:'Page Down',PageUp:'Page Up',Space:'스페이스',Enter:'Enter',MediaPlayPause:'재생 키',AudioVolumeUp:'볼륨 +',AudioVolumeDown:'볼륨 −'};return M[c]||c.replace(/^Key/,'').replace(/^Digit/,'')}
+function pdlRender(){const box=$('#pdlBox');if(!box)return;const g=pdlSt();
+  box.innerHTML=`<label class="row" style="gap:8px;margin:6px 0"><input type="checkbox" id="pdlOn" ${g.on?'checked':''}> <span>페달·키 조작 쓰기</span><span class="hint" style="margin-left:auto">${g.n?`지금까지 ${g.n}번 썼어요`:''}</span></label>
+    <div>${PDL_A.map(([k,ic,n,d])=>`<div class="pdl-row"><span>${ic}</span><b>${n}<small>${d}</small></b><span class="pdl-ctl"><span class="pdl-key${PDL_LEARN===k?' wait':''}">${PDL_LEARN===k?'밟아 주세요…':esc(pdlName(g.map[k]))}</span><button data-pdll="${k}">${PDL_LEARN===k?'취소':'키 정하기'}</button>${g.map[k]?`<button class="ghost" data-pdlx="${k}" aria-label="${n} 키 지우기">✕</button>`:''}</span></div>`).join('')}</div>
+    <p class="hint" style="margin-top:6px">스페이스는 연습 탭에서 이미 시작·멈춤이라 따로 정하지 않아도 돼요. 페달이 글자(예: A·B)를 보내도 그대로 정할 수 있어요.</p>`}
+function pdlFlash(t){let el=document.getElementById('pdlFlash');if(!el){el=document.createElement('div');el.id='pdlFlash';el.className='pdl-flash';document.body.appendChild(el)}el.textContent=t;el.style.opacity=1;clearTimeout(el._t);el._t=setTimeout(()=>{el.style.opacity=0},700)}
+function pdlDo(a){const onTab=id=>{const t=$('#tab-'+id);return t&&t.classList.contains('on')};
+  if(a==='play'){if(!onTab('practice'))switchTab('practice');const was=P.playing||WT.on;was?stopTake():$('#playBtn').click();return pdlFlash(was?'■ 멈춤':'⏺ 시작')}
+  if(a==='down'||a==='up'){const w=$('#scoreWrap'),dy=(a==='down'?1:-1)*Math.round((w&&w.clientHeight||400)*.8);if(w&&onTab('practice')&&w.scrollHeight>w.clientHeight+4)w.scrollBy({top:dy,behavior:'smooth'});else window.scrollBy({top:dy,behavior:'smooth'});return pdlFlash(a==='down'?'⬇':'⬆')}
+  if(a==='metro'){const b=$('#mPlay');if(b)b.click();return pdlFlash('🎵 메트로놈')}
+  if(a==='timer'){const b=$('#timerBtn');if(b)b.click();return pdlFlash('⏱ 연습 타이머')}}
+document.addEventListener('keydown',e=>{const code=e.code||e.key;
+  if(PDL_LEARN){if(code==='Escape'){PDL_LEARN=null;return pdlRender()}e.preventDefault();e.stopPropagation();const g=pdlSt();Object.keys(g.map).forEach(k=>{if(g.map[k]===code)delete g.map[k]});g.map[PDL_LEARN]=code;LS.set('pdl',g);toast(`${PDL_A.find(x=>x[0]===PDL_LEARN)[2]} = ${pdlName(code)}`);PDL_LEARN=null;return pdlRender()}
+  if(/INPUT|SELECT|TEXTAREA/.test((e.target&&e.target.tagName)||'')||e.target&&e.target.isContentEditable||e.ctrlKey||e.metaKey||e.altKey)return;
+  const g=pdlSt();if(!g.on)return;const act=Object.keys(g.map).find(k=>g.map[k]===code);if(!act)return;
+  if(act==='play'&&code==='Space'&&$('#tab-practice').classList.contains('on'))return;
+  e.preventDefault();e.stopImmediatePropagation();try{pdlDo(act)}catch(er){console.warn('pdl',er)}g.n=(g.n||0)+1;LS.set('pdl',g)},true);
+$('#pdlCard').addEventListener('click',e=>{const l=e.target.closest('[data-pdll]');if(l){PDL_LEARN=PDL_LEARN===l.dataset.pdll?null:l.dataset.pdll;return pdlRender()}const x=e.target.closest('[data-pdlx]');if(x){const g=pdlSt();delete g.map[x.dataset.pdlx];LS.set('pdl',g);return pdlRender()}});
+$('#pdlCard').addEventListener('change',e=>{if(e.target.id==='pdlOn'){const g=pdlSt();g.on=e.target.checked;LS.set('pdl',g)}});
+try{pdlRender()}catch(e){console.warn('pdl',e)}
+window.__pdl={st:pdlSt,doIt:pdlDo,name:pdlName,get learn(){return PDL_LEARN}};
 function ecLoop(){if(!EC.on)return;EC.raf=requestAnimationFrame(ecLoop);if(EC.ph!=='play')return;const now=performance.now(),dt=Math.min(.1,(now-EC.last)/1000);EC.last=now;
   const n=EC.mel[EC.i],r=readPitch(),nd=$('#ecNeedle');
   if(!(r.f>0&&r.cl>=.85)){nd.style.background='var(--miss,#8e8e93)';EC.hold=Math.max(0,EC.hold-dt*.5);EC.wh=Math.max(0,EC.wh-dt);return}
