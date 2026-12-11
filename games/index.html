@@ -948,6 +948,8 @@ h3{font-size:17px;margin:30px 4px 12px}
       {g:'workshop', t:'야근 도시락으로 적 3번 때리기', m:st('workshop.v1', 'overtimeHits'), n:3},
       {g:'starshard', t:'약자의 반격 피해 15번 넣기', m:st('starshard.save.v1', 'underdogHits'), n:15},
       {g:'string-echo', t:'트란퀼로 표지에 1번 닿기', m:st('stringecho.v1', 'trqs'), n:1},
+      {g:'ink-garden', t:'먹보 얼룩을 1번 배불리 달래기', m:st('inkgarden.v2', 'gluttonFed'), n:1},
+      {g:'metronome', t:'십 단위 음표 1번 완벽으로 맞히기', m:st('metrorun.v1', 'decadeNotes'), n:1},
       {g:'metronome', t:'안대 무대 켜고 곡 1번 완주하기', m:st('metrorun.v1', 'patchPasses'), n:1},
       {g:'metronome', t:'흉터 무대 켜고 곡 1번 완주하기', m:st('metrorun.v1', 'scarPasses'), n:1},
       {g:'string-echo', t:'오스티나토 딱정벌레의 음표 셋 다 넘기 1번', m:st('stringecho.v1', 'ostDodge'), n:1},
@@ -1480,6 +1482,8 @@ h3{font-size:17px;margin:30px 4px 12px}
       {g:'workshop', t:'야근 도시락으로 적 3마리 쓰러뜨리기', m:st('workshop.v1', 'overtimeKills'), n:3},
       {g:'starshard', t:'약자의 반격으로 적 10마리 쓰러뜨리기', m:st('starshard.save.v1', 'underdogKills'), n:10},
       {g:'string-echo', t:'트란퀼로로 적 10번 맞히기', m:st('stringecho.v1', 'trqHits'), n:10},
+      {g:'ink-garden', t:'먹보 얼룩 8마리 지우기', m:st('inkgarden.v2', 'gluttons'), n:8},
+      {g:'metronome', t:'십 단위 음표로 1,500점 모으기', m:st('metrorun.v1', 'decadePts'), n:1500},
       {g:'string-echo', t:'오스티나토 딱정벌레 5마리 쓰러뜨리기', m:st('stringecho.v1', 'osts'), n:5},
       {g:'one-stroke', t:'끈기로 방 3개 끝내기', m:st('onestroke.v1', 'grits'), n:3},
       {g:'one-stroke', t:'먼지 다시 쌓인 방 6개 털기', m:st('onestroke.v1', 'dustRooms'), n:6},
@@ -1807,6 +1811,8 @@ h3{font-size:17px;margin:30px 4px 12px}
   (function(){
     const box = document.getElementById('news'); if(!box) return;
     const NEWS = [
+      {id:789, g:'metronome', ic:'🔟', t:'새 음표: 십 단위 음표', d:'맞힌 뒤 콤보가 10의 배수(10·20·30…)에 딱 맞으면 1,500점, 한 칸 멀어질 때마다 300점씩 줄어요. 콤보를 세며 맞혀요. 어려움 곡에 드물게 나와요. 업적 2개.'},
+      {id:788, g:'ink-garden', ic:'😋', t:'새 적: 먹보 얼룩', d:'정원 2·3에 나와요. "배고파!" 하면 3초 안에 아무 얼룩이나 하나 지워 줘야 잠잠해져요. 못 지우면 먹물을 토해요. 먹보 자신을 지워도 끝나요. 업적 2개.'},
       {id:787, g:'string-echo', ic:'🌊', t:'새 장치: 트란퀼로 표지', d:'청록 tranquillo 표지에 닿으면 10초 동안, 마지막으로 맞은 지 4초가 지났을 때 그은 G현 활질 피해 +1. 맞으면 4초를 다시 기다려요. 돌로레의 반대. 업적 2개.'},
       {id:786, g:'starshard', ic:'🥊', t:'새 축복: 약자의 반격', d:'나보다 체력 비율이 높은(더 멀쩡한) 적에게 피해 +30%(겹치면 +45%). 내 체력만 보는 분노, 적 체력만 보는 처형과 달리 둘을 견줘요. 업적 2개.'},
       {id:785, g:'workshop', ic:'🍱', t:'새 부적: 야근 도시락', d:'층에 들어선 지 40턴이 지나면 모든 공격이 30% 더 세져요. 현장 라디오(처음 30턴)의 반대예요. 천천히 꼼꼼히 정리하는 분께. 작업실 부적 46종, 업적 2개.'},
