@@ -265,6 +265,8 @@ const ACH = [
   {id:'tarpBig', name:'든든한 지붕', desc:'방수포로 한 번에 피해를 5 넘게 줄여요'},
   {id:'hush8', name:'조용한 현장', desc:'백색소음기를 누적 8번 틀어요'},
   {id:'hushBig', name:'다 같이 낮잠', desc:'백색소음기 한 번으로 적을 3마리 넘게 재워요'},
+  {id:'ktimer8', name:'띠리링 요리사', desc:'주방 타이머를 누적 8번 맞춰 놓아요'},
+  {id:'ktimerBig', name:'다 같이 띠리링', desc:'주방 타이머 한 번에 적 3마리 넘게 휘말리게 해요'},
   {id:'tipjar8', name:'팁이 쏠쏠', desc:'팁 통을 누적 8번 챙겨요'},
   {id:'tipjarFull', name:'팁 통 가득', desc:'팁 통 하나로 적 6마리를 모두 쓰러뜨려 팁을 다 받아요'},
   {id:'awl8', name:'콕콕 송곳', desc:'송곳을 누적 8번 챙겨요'},
@@ -659,9 +661,9 @@ function buildFloor(){
     for(let i = 0; i < 4; i++){ const r = pick(rooms), x = r.x + ri(0, r.w - 1), y = r.y + ri(0, r.h - 1); if(map[y * mw + x] === 1 && !itemAt(x, y)) items.push({x, y, k:'gold', v:Math.round((ri(3, 8) + run.floor) * (modIs('dark') ? 1.6 : 1))}); }
     // 방 사건: 커피 머신, 수상한 공구함, 도전의 종 (2층부터 한 층에 하나쯤)
     if(run.floor >= 3 && R() < .32){ for(let k = 0; k < 20; k++){ const r = pick(rooms.slice(1)); if(!r) break; const x = r.x + ri(1, Math.max(1, r.w - 2)), y = r.y + ri(1, Math.max(1, r.h - 2)); if(map[y * mw + x] === 1 && !itemAt(x, y) && !foeAt(x, y)){ items.push({x, y, k:'ev', ev:'shop'}); break; } } }
-    if(run.floor >= 2 && R() < .65){ const ev = pick(['machine', 'toolbox', 'bell', 'well', 'anvil', 'gacha', 'tmap', 'bounty', 'statue', 'clock', 'whet', 'forge', 'lock', 'domino', 'fan', 'sprink', 'vac', 'flood', 'breaker', 'scale', 'air', 'nailgun', 'epoxy', 'emag', 'gen', 'press', 'hoist', 'ringsaw', 'miter', 'sander', 'lathe', 'marker', 'file', 'blueprint', 'tarp', 'pack', 'hush', 'pylon', 'awl', 'tipjar']); for(let k = 0; k < 20; k++){ const r = pick(rooms.slice(1)); if(!r) break; const x = r.x + ri(1, Math.max(1, r.w - 2)), y = r.y + ri(1, Math.max(1, r.h - 2)); if(map[y * mw + x] === 1 && !itemAt(x, y) && !foeAt(x, y)){ items.push({x, y, k:'ev', ev}); break; } } }
+    if(run.floor >= 2 && R() < .65){ const ev = pick(['machine', 'toolbox', 'bell', 'well', 'anvil', 'gacha', 'tmap', 'bounty', 'statue', 'clock', 'whet', 'forge', 'lock', 'domino', 'fan', 'sprink', 'vac', 'flood', 'breaker', 'scale', 'air', 'nailgun', 'epoxy', 'emag', 'gen', 'press', 'hoist', 'ringsaw', 'miter', 'sander', 'lathe', 'marker', 'file', 'blueprint', 'tarp', 'pack', 'hush', 'pylon', 'awl', 'tipjar', 'ktimer']); for(let k = 0; k < 20; k++){ const r = pick(rooms.slice(1)); if(!r) break; const x = r.x + ri(1, Math.max(1, r.w - 2)), y = r.y + ri(1, Math.max(1, r.h - 2)); if(map[y * mw + x] === 1 && !itemAt(x, y) && !foeAt(x, y)){ items.push({x, y, k:'ev', ev}); break; } } }
   }
-  run.floorTurns = 0; run.chkN = 0; run.stuck = 0; run.gripF = null; run.wellAtk = 0; run.guardT = 0; run.freezeT = 0; run.plasterUsed = false; run.helmetUsed = false; run.lockBox = null; goo.clear();
+  run.floorTurns = 0; run.ktm = null; run.chkN = 0; run.stuck = 0; run.gripF = null; run.wellAtk = 0; run.guardT = 0; run.freezeT = 0; run.plasterUsed = false; run.helmetUsed = false; run.lockBox = null; goo.clear();
   if(run.mod){ const m = FLOOR_MODS[run.mod]; setTimeout(() => toast(`${m.ic} ${run.floor}층 ${m.name} · ${m.desc}`, true), 900); save.stats.mods = save.stats.mods || {}; save.stats.mods[run.mod] = 1; save.stats.modFloors = (save.stats.modFloors || 0) + 1; if(Object.keys(save.stats.mods).length >= 4) grant('mods4'); }
   if(charmIs('compass')) revealCompass();
   computeVis();
@@ -1137,6 +1139,11 @@ function roomEvent(it){
     save.stats.hushes = (save.stats.hushes || 0) + 1; save.stats.hushSleeps = (save.stats.hushSleeps || 0) + n; if(save.stats.hushes >= 8) grant('hush8'); if(n >= 3) grant('hushBig');
     sfx(n ? 'heal' : 'ui');
     toast(`📻 백색소음기 · 쉬이… ${n ? `둘레 적 ${n}마리가 ${HUSH_T}턴 동안 깊이 잠들었어요(맞으면 깨요)` : '둘레에 재울 적이 없었어요'}`, true); log(n ? `백색소음기로 적 ${n}마리를 재웠어요` : '백색소음기가 조용히 돌았어요'); persist(); updateHud(); return; }
+  if(it.ev === 'ktimer'){ // 주방 타이머: 그 자리에 놓으면 KT_T턴 뒤 띠리링! 타이머 둘레 2칸 적에게 피해
+    items.splice(items.indexOf(it), 1); run.ktm = {x:it.x, y:it.y, t:KT_T}; sfx('ui');
+    fx.push({ring:true, x:it.x + .5, y:it.y + .5, t:.4, max:.4, c:'#12B886'});
+    save.stats.ktimers = (save.stats.ktimers || 0) + 1; if(save.stats.ktimers >= 8) grant('ktimer8');
+    toast(`⏲️ 주방 타이머 · ${KT_T}턴 뒤 이 자리에서 띠리링! 타이머 둘레 2칸 적에게 ${ktDmg()} 피해 · 적을 이쪽으로 꾀어 와요`, true); log('주방 타이머를 맞춰 놓았어요'); persist(); updateHud(); return; }
   if(it.ev === 'tipjar'){ // 팁 통: 다음에 쓰러뜨리는 적 6마리마다 동전 4+층
     items.splice(items.indexOf(it), 1); run.tipN = (run.tipN || 0) + TIP_N; sfx('gold');
     fx.push({ring:true, x:run.x + .5, y:run.y + .5, t:.4, max:.4, c:'#F59F00'});
@@ -1446,6 +1453,12 @@ const itemName = it => it.it ? (it.it.brand ? BRANDS[it.it.brand].name + '의 ' 
 
 const HUSH_R = 5, HUSH_T = 3; // 백색소음기: 둘레 5칸(체비셰프) 비보스 적을 재우고 3턴 동안은 나를 봐도 안 깨요(맞으면 깨요)
 const PACK_T = 10, PACK_H = 2, PACK_BIG = 15; // 찜질 팩: 10턴 동안 턴마다 체력 +2(다쳤을 때만), 한 팩으로 15 넘게 채우면 packBig
+const KT_T = 6, KT_R = 2, KT_D0 = 10; // 주방 타이머: 놓은 칸에서 6턴 뒤 터져 둘레 2칸(체비셰프) 적에게 10+층×2 피해 — 바로 터지는 유압 프레스와 달리 시간차로 적을 꾀어 와요
+function ktDmg(){ return KT_D0 + run.floor * 2; }
+function ktTick(){ const k = run.ktm; if(!k) return; k.t--; if(k.t > 0) return; run.ktm = null; const d = ktDmg(); let n = 0; sfx('level'); shake = Math.max(shake, .2);
+  for(let i = 0; i < 3; i++) fx.push({ring:true, x:k.x + .5, y:k.y + .5, t:.3 + i * .15, max:.3 + i * .15, c:'#12B886'});
+  for(const f of foes){ if(f.dead || Math.max(Math.abs(f.x - k.x), Math.abs(f.y - k.y)) > KT_R) continue; f.hp -= d; f.flash = .2; n++; texts.push({x:f.x + (f.boss ? 1 : .5), y:f.y - .2, v:'띠리링 ' + d, t:.8, c:'#12B886'}); if(f.hp <= 0) killFoe(f); }
+  save.stats.ktimerHits = (save.stats.ktimerHits || 0) + n; if(n >= 3) grant('ktimerBig'); texts.push({x:k.x + .5, y:k.y - .5, v:n ? `띠리링! 적 ${n}마리` : '띠리링… 아무도 없었어요', t:1, c:'#12B886'}); log(n ? `주방 타이머가 울려 적 ${n}마리가 휘말렸어요` : '주방 타이머가 울렸지만 둘레에 적이 없었어요'); }
 const TIP_N = 6, TIP_G0 = 4; // 팁 통: 다음에 쓰러뜨리는 적 6마리마다 동전 4+층 — 동전을 바로 주는 이벤트(소원 우물·청소기)와 달리 싸워서 받는 팁
 function tipjarPay(f){ if(!(run.tipN > 0)) return; const g = TIP_G0 + run.floor; run.tipN--; run.gold += g; save.stats.gold += g; save.stats.tipKills = (save.stats.tipKills || 0) + 1; save.stats.tipCoins = (save.stats.tipCoins || 0) + g; texts.push({x:f.x + .5, y:f.y - .95, v:`팁 +${g}`, t:.8, c:'#E67700'}); if(!run.tipN){ grant('tipjarFull'); texts.push({x:run.x + .5, y:run.y - .6, v:'팁 통이 비었어요', t:.8, c:'#E67700'}); } }
 const AWL_N = 5, AWL_BIG = 4; // 송곳: 다음 공격 5번(덤 공격 빼고)이 적 방어를 무시, 방어 4 넘는 적을 뚫으면 awlBig — 두꺼운 방어 적(시소·잭·뚜껑)에게 좋음(쇠지렛대 부적은 % 보너스, 이건 방어 무시)
@@ -1467,6 +1480,7 @@ function endTurn(){
   // 적 차례
   const pyOn = run.pylonT > 0, near = f => Math.max(Math.abs(f.x - run.x), Math.abs(f.y - run.y)) <= 1;
   for(const f of foes){ if(f.dead) continue; if(run.freezeT > 0 && !f.boss) continue; const was = pyOn && near(f); foeTurn(f); if(state !== 'play') return; if(pyOn && !was && !f.dead && near(f)) pylonTrip(f); }
+  ktTick(); if(state !== 'play') return;
   if(run.pylonT > 0){ run.pylonT--; if(!run.pylonT) texts.push({x:run.x + .5, y:run.y - .6, v:'고깔을 거뒀어요', t:.8, c:'#E8590C'}); }
   if(run.freezeT > 0){ run.freezeT--; if(!run.freezeT){ log('째깍… 시간이 다시 흘러요'); toast('🕰️ 시간이 다시 흘러요'); } }
   foes = foes.filter(f => !f.dead);
@@ -2800,6 +2814,10 @@ function drawItem(it, x, y, s){
     ctx.fillStyle = '#5C7CFA'; ctx.beginPath(); ctx.roundRect(-s * .22, -s * .16, s * .44, s * .4, s * .12); ctx.fill(); ctx.fillStyle = '#DBE4FF'; ctx.beginPath(); ctx.arc(0, s * .04, s * .12, 0, TAU); ctx.fill();
     ctx.fillStyle = '#5C7CFA'; for(const [dx, dy] of [[-.05, 0], [.05, 0], [0, -.05], [0, .05], [0, 0]]){ ctx.beginPath(); ctx.arc(s * dx, s * (.04 + dy), s * .018, 0, TAU); ctx.fill(); }
     ctx.fillStyle = '#748FFC'; ctx.font = `800 ${s * .16}px Pretendard Variable, sans-serif`; ctx.textAlign = 'center'; ctx.fillText('z', s * .18, -s * .24 - Math.sin(tt * 2) * s * .03); ctx.font = `800 ${s * .12}px Pretendard Variable, sans-serif`; ctx.fillText('z', s * .28, -s * .36 - Math.sin(tt * 2 + 1) * s * .03); }
+  else if(k === 'ev' && it.ev === 'ktimer'){ // 주방 타이머: 초록 동그란 타이머 + 손잡이 + 눈금
+    const tt = performance.now() / 1000, b = Math.sin(tt * 3) * s * .015; ctx.fillStyle = 'rgba(18,184,134,.16)'; ctx.beginPath(); ctx.ellipse(0, s * .3, s * .28, s * .08, 0, 0, TAU); ctx.fill();
+    ctx.fillStyle = '#20C997'; ctx.strokeStyle = '#087F5B'; ctx.lineWidth = s * .03; ctx.beginPath(); ctx.arc(0, b, s * .22, 0, TAU); ctx.fill(); ctx.stroke(); ctx.fillStyle = '#FFFFFF'; ctx.beginPath(); ctx.arc(0, b, s * .15, 0, TAU); ctx.fill();
+    ctx.fillStyle = '#087F5B'; ctx.fillRect(-s * .05, -s * .3 + b, s * .1, s * .08); ctx.strokeStyle = '#E03131'; ctx.lineWidth = s * .03; ctx.beginPath(); ctx.moveTo(0, b); ctx.lineTo(Math.cos(tt * 2) * s * .11, b + Math.sin(tt * 2) * s * .11); ctx.stroke(); }
   else if(k === 'ev' && it.ev === 'tipjar'){ // 팁 통: 유리병 + 금빛 동전 + 'TIP' 띠, 동전이 살짝 튀어요
     const tt = performance.now() / 1000; ctx.fillStyle = 'rgba(245,159,0,.16)'; ctx.beginPath(); ctx.ellipse(0, s * .3, s * .26, s * .08, 0, 0, TAU); ctx.fill();
     ctx.fillStyle = 'rgba(208,235,255,.55)'; ctx.strokeStyle = 'rgba(116,143,252,.8)'; ctx.lineWidth = s * .025; ctx.beginPath(); ctx.roundRect(-s * .18, -s * .2, s * .36, s * .48, s * .08); ctx.fill(); ctx.stroke(); ctx.fillStyle = '#868E96'; ctx.fillRect(-s * .14, -s * .27, s * .28, s * .08);
@@ -2983,6 +3001,7 @@ function drawItem(it, x, y, s){
   if(it.it && it.it.plus){ ctx.restore(); ctx.save(); ctx.translate(x, y); ctx.fillStyle = '#248A3D'; ctx.font = `800 ${s * .2}px Pretendard Variable, sans-serif`; ctx.fillText('+' + it.it.plus, s * .14, -s * .14); }
   ctx.restore();
 }
+function drawKtm(ox, oy){ if(!run.ktm) return;  const k = run.ktm, cx = ox + (k.x + .5) * TS, cy = oy + (k.y + .5) * TS; ctx.save(); ctx.globalAlpha = .18 + (k.t <= 1 ? .12 * Math.sin(performance.now() / 80) : 0); ctx.fillStyle = '#12B886'; ctx.fillRect(ox + (k.x - KT_R) * TS, oy + (k.y - KT_R) * TS, TS * (KT_R * 2 + 1), TS * (KT_R * 2 + 1)); ctx.globalAlpha = 1; ctx.fillStyle = '#FFFFFF'; ctx.strokeStyle = '#087F5B'; ctx.lineWidth = 2; ctx.beginPath(); ctx.arc(cx, cy, TS * .24, 0, TAU); ctx.fill(); ctx.stroke(); ctx.fillStyle = k.t <= 1 ? '#E03131' : '#087F5B'; ctx.font = `800 ${Math.round(TS * .26)}px Pretendard Variable, sans-serif`; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText(k.t, cx, cy + 1); ctx.textBaseline = 'alphabetic'; ctx.restore(); }
 function drawWorldFlat(dt, t, ox, oy, x0, y0, x1, y1, A){
   // 바닥과 벽
   for(let y = y0; y < y1; y++) for(let x = x0; x < x1; x++){
@@ -3008,6 +3027,7 @@ function drawWorldFlat(dt, t, ox, oy, x0, y0, x1, y1, A){
       ctx.strokeStyle = 'rgba(224,53,43,.85)'; ctx.lineWidth = 2; ctx.strokeRect(px + 3, py + 3, TS - 6, TS - 6); }
     const c0 = f.tele.cells[Math.floor(f.tele.cells.length / 2)]; if(c0){ const px = ox + (c0[0] + .5) * TS, py = oy + (c0[1] + .5) * TS - TS * (.1 + Math.abs(Math.sin(t * 6)) * .12); ctx.fillStyle = '#E0352B'; ctx.beginPath(); ctx.arc(px, py, TS * .2, 0, TAU); ctx.fill(); ctx.fillStyle = '#fff'; ctx.font = `900 ${TS * .28}px Pretendard Variable, sans-serif`; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText('!', px, py + 1); ctx.textBaseline = 'alphabetic'; } }
   // 물건
+  drawKtm(ox, oy);
   for(const it of items){ if(!vis[it.y * mw + it.x] && !seen[it.y * mw + it.x]) continue; if(!vis[it.y * mw + it.x]) ctx.globalAlpha = .5; drawItem(it, ox + (it.x + .5) * TS, oy + (it.y + .5) * TS + Math.sin(t * 3 + it.x) * 2, TS); ctx.globalAlpha = 1; }
   // 적 (보간)
   for(const f of foes){
@@ -3049,6 +3069,7 @@ function drawWorld(dt, t, ox, oy, x0, y0, x1, y1, A){
   for(const f of foes) if(f.tele){ const a = .25 + Math.sin(t * 10) * .12; ctx.fillStyle = `rgba(224,53,43,${a})`; for(const [x, y] of f.tele.cells) ctx.fillRect(ox + x * TS + 2, oy + y * TS + 2, TS - 4, TS - 4); }
   // 그릴 것 모으기
   const rows = new Map(); const put = (ry, o) => { const k = Math.floor(ry); if(!rows.has(k)) rows.set(k, []); rows.get(k).push(o); };
+  drawKtm(ox, oy);
   for(const it of items){ const i = it.y * mw + it.x; if(!seen[i]) continue; put(it.y, {z:1, f:() => { if(!vis[i]) ctx.globalAlpha = .5; const cx = ox + (it.x + .5) * TS, cy = oy + (it.y + .5) * TS; ctx.fillStyle = 'rgba(40,35,60,.14)'; ctx.beginPath(); ctx.ellipse(cx, cy + TS * .22, TS * .2, TS * .07, 0, 0, TAU); ctx.fill(); drawItem(it, cx, cy - TS * .05 + Math.sin(t * 3 + it.x) * 2, TS); ctx.globalAlpha = 1; }}); }
   for(const f of foes){
     f.rx += (f.x - f.rx) * Math.min(1, dt * 16); f.ry += (f.y - f.ry) * Math.min(1, dt * 16); f.flash = Math.max(0, f.flash - dt); if(f.pullFx > 0) f.pullFx -= dt;
