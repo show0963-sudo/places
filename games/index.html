@@ -734,6 +734,10 @@ h3{font-size:17px;margin:30px 4px 12px}
       {g:'one-stroke', t:'소용돌이 길로 방 1곳 정리하기', m:st('onestroke.v1', 'spiralRooms'), n:1},
       {g:'starshard', t:'도미노 처치 3칸 넘게 쌓고 20번 때리기', m:st('starshard.save.v1', 'dominoHits'), n:20},
       {g:'string-echo', t:'투티 표지 1번 닿기', m:st('stringecho.v1', 'tuttis'), n:1},
+      {g:'ink-garden', t:'조리개 얼룩의 먹방울 1번 피하기', m:st('inkgarden.v2', 'irisDodge'), n:1},
+      {g:'metronome', t:'횃불 음표 2번 완벽으로 맞히기', m:st('metrorun.v1', 'torchNotes'), n:2},
+      {g:'workshop', t:'각도 절단기로 적 3번 베기', m:st('workshop.v1', 'miterHits'), n:3},
+      {g:'one-stroke', t:'잔디 깎기 길로 방 1곳 정리하기', m:st('onestroke.v1', 'mowRooms'), n:1},
       {g:'string-echo', t:'오스티나토 딱정벌레의 음표 셋 다 넘기 1번', m:st('stringecho.v1', 'ostDodge'), n:1},
       {g:'one-stroke', t:'처음부터 다시 3번 넘게 하고도 방 1개 끝내기', m:st('onestroke.v1', 'grits'), n:1},
       {g:'string-echo', t:'높은음자리표 자석 2번 밟기', m:st('stringecho.v1', 'clefs'), n:2},
@@ -1048,6 +1052,10 @@ h3{font-size:17px;margin:30px 4px 12px}
       {g:'workshop', t:'롱노즈 펜치로 다친 적 3마리 쓰러뜨리기', m:st('workshop.v1', 'pliersKills'), n:3},
       {g:'starshard', t:'도미노 5칸 꽉 채우고 적 10마리 쓰러뜨리기', m:st('starshard.save.v1', 'dominoKills'), n:10},
       {g:'string-echo', t:'투티로 둘레 적 10번 울리기', m:st('stringecho.v1', 'tuttiHits'), n:10},
+      {g:'ink-garden', t:'조리개 얼룩 8마리 지우기', m:st('inkgarden.v2', 'irises'), n:8},
+      {g:'metronome', t:'횃불 음표로 3,000점 모으기', m:st('metrorun.v1', 'torchPts'), n:3000},
+      {g:'one-stroke', t:'잔디 깎기 길로 방 2곳 정리하기', m:st('onestroke.v1', 'mowRooms'), n:2},
+      {g:'workshop', t:'각도 절단기 3번 쓰기', m:st('workshop.v1', 'miters'), n:3},
       {g:'string-echo', t:'오스티나토 딱정벌레 5마리 쓰러뜨리기', m:st('stringecho.v1', 'osts'), n:5},
       {g:'one-stroke', t:'끈기로 방 3개 끝내기', m:st('onestroke.v1', 'grits'), n:3},
       {g:'one-stroke', t:'먼지 다시 쌓인 방 6개 털기', m:st('onestroke.v1', 'dustRooms'), n:6},
@@ -1375,6 +1383,10 @@ h3{font-size:17px;margin:30px 4px 12px}
   (function(){
     const box = document.getElementById('news'); if(!box) return;
     const NEWS = [
+      {id:575, g:'workshop', ic:'📐', t:'새 이벤트: 각도 절단기', d:'2층부터 나와요. 밟으면 네 대각선(X자)으로 벽까지 톱날이 지나가며 줄 위 적마다 피해를 줘요. 못 박는 기계(+자)의 짝이에요.'},
+      {id:574, g:'one-stroke', ic:'🚜', t:'새 기록: 잔디 깎기 길', d:'두 칸 넘게 곧게 갔다 한 칸 옆으로 돌아오는 줄을 세 줄 넘게 나란히 이어 방을 정리하면 기록돼요. 2방마다 힌트 +1이에요.'},
+      {id:573, g:'metronome', ic:'🔥', t:'새 음표: 횃불', d:'횃불이 달린 음표를 완벽으로 맞히면 지금까지 이어 온 콤보가 길수록 큰 점수를 받아요(최대 2,000점).'},
+      {id:572, g:'ink-garden', ic:'🫧', t:'새 적: 조리개 얼룩', d:'정원 2·3에 나와요. 내 둘레에 큰 점선 원을 그린 뒤 먹방울 여덟 개를 가운데로 오므려요. 바큇살 사이 빈틈으로 비켜요.'},
       {id:571, g:'string-echo', ic:'🎻', t:'새 장치: 투티 표지', d:'무대 2~4의 초록 tutti 표지에 닿으면 10초 동안 적을 쓰러뜨릴 때마다 둘레 3칸 안 다른 적에게도 1 피해가 퍼져요.'},
       {id:570, g:'starshard', ic:'🎳', t:'새 축복: 도미노 처치', d:'적을 쓰러뜨린 뒤 3초 안에 또 쓰러뜨릴 때마다 한 칸씩 쌓여 칸마다 피해 +5%(최대 5칸). 이제 축복 72종.'},
       {id:569, g:'workshop', ic:'🔧', t:'새 부적: 롱노즈 펜치', d:'체력이 절반 아래로 남은 적에게 30% 더 세게 들어가요. 반쯤 쓰러뜨린 적을 끝까지 마무리해요.'},

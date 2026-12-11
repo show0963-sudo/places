@@ -217,6 +217,8 @@ const ACH = [
   {id:'genChain', name:'다섯 고리 번개', desc:'휴대용 발전기 한 번에 번개가 적 5마리를 이어 맞혀요'},
   {id:'press8', name:'꾸욱 눌러', desc:'유압 프레스를 누적 8번 내려요'},
   {id:'hoist8', name:'끌어올려 쿵', desc:'체인 호이스트를 누적 8번 써요'},
+  {id:'miter8', name:'비스듬히 자르기', desc:'각도 절단기를 누적 8번 써요'},
+  {id:'miterBig', name:'X자 한 방', desc:'각도 절단기 한 번에 적 3마리 이상을 베어요'},
   {id:'ringsaw8', name:'톱날이 돈다', desc:'원형 톱 레일을 누적 8번 써요'},
   {id:'ringsawBig', name:'바깥 고리 청소', desc:'원형 톱 레일 한 번에 적 4마리 이상을 베어요'},
   {id:'hoistBoss', name:'보스도 번쩍', desc:'체인 호이스트로 보스를 들어 올렸다 떨어뜨려요'},
@@ -543,7 +545,7 @@ function buildFloor(){
     for(let i = 0; i < 4; i++){ const r = pick(rooms), x = r.x + ri(0, r.w - 1), y = r.y + ri(0, r.h - 1); if(map[y * mw + x] === 1 && !itemAt(x, y)) items.push({x, y, k:'gold', v:Math.round((ri(3, 8) + run.floor) * (modIs('dark') ? 1.6 : 1))}); }
     // 방 사건: 커피 머신, 수상한 공구함, 도전의 종 (2층부터 한 층에 하나쯤)
     if(run.floor >= 3 && R() < .32){ for(let k = 0; k < 20; k++){ const r = pick(rooms.slice(1)); if(!r) break; const x = r.x + ri(1, Math.max(1, r.w - 2)), y = r.y + ri(1, Math.max(1, r.h - 2)); if(map[y * mw + x] === 1 && !itemAt(x, y) && !foeAt(x, y)){ items.push({x, y, k:'ev', ev:'shop'}); break; } } }
-    if(run.floor >= 2 && R() < .65){ const ev = pick(['machine', 'toolbox', 'bell', 'well', 'anvil', 'gacha', 'tmap', 'bounty', 'statue', 'clock', 'whet', 'forge', 'lock', 'domino', 'fan', 'sprink', 'vac', 'flood', 'breaker', 'scale', 'air', 'nailgun', 'epoxy', 'emag', 'gen', 'press', 'hoist', 'ringsaw']); for(let k = 0; k < 20; k++){ const r = pick(rooms.slice(1)); if(!r) break; const x = r.x + ri(1, Math.max(1, r.w - 2)), y = r.y + ri(1, Math.max(1, r.h - 2)); if(map[y * mw + x] === 1 && !itemAt(x, y) && !foeAt(x, y)){ items.push({x, y, k:'ev', ev}); break; } } }
+    if(run.floor >= 2 && R() < .65){ const ev = pick(['machine', 'toolbox', 'bell', 'well', 'anvil', 'gacha', 'tmap', 'bounty', 'statue', 'clock', 'whet', 'forge', 'lock', 'domino', 'fan', 'sprink', 'vac', 'flood', 'breaker', 'scale', 'air', 'nailgun', 'epoxy', 'emag', 'gen', 'press', 'hoist', 'ringsaw', 'miter']); for(let k = 0; k < 20; k++){ const r = pick(rooms.slice(1)); if(!r) break; const x = r.x + ri(1, Math.max(1, r.w - 2)), y = r.y + ri(1, Math.max(1, r.h - 2)); if(map[y * mw + x] === 1 && !itemAt(x, y) && !foeAt(x, y)){ items.push({x, y, k:'ev', ev}); break; } } }
   }
   run.floorTurns = 0; run.stuck = 0; run.wellAtk = 0; run.guardT = 0; run.freezeT = 0; run.plasterUsed = false; run.helmetUsed = false; run.lockBox = null; goo.clear();
   if(run.mod){ const m = FLOOR_MODS[run.mod]; setTimeout(() => toast(`${m.ic} ${run.floor}층 ${m.name} · ${m.desc}`, true), 900); save.stats.mods = save.stats.mods || {}; save.stats.mods[run.mod] = 1; save.stats.modFloors = (save.stats.modFloors || 0) + 1; if(Object.keys(save.stats.mods).length >= 4) grant('mods4'); }
@@ -623,6 +625,7 @@ function playerAct(dx, dy){
 let bumpT = 0, bumpDir = [0, 0], shake = 0;
 const EPOXY_R = 2, EPOXY_T = 3, EPOXY_G = 10; // 에폭시 통: 둘레 2칸(체비셰프) 비보스 적을 3턴 굳혀요. 아무도 없으면 동전 10
 const NAIL_LEN = 8; // 못 박는 기계: 네 방향으로 벽까지(최대 8칸) 못을 쏴 줄의 적마다 피해
+const MITER_LEN = 6; // 각도 절단기: 네 대각선으로 벽까지(최대 6칸) 톱날이 지나가며 줄 위 적마다 피해 6+층×1.5
 const RSAW_IN = 2, RSAW_OUT = 4; // 원형 톱 레일: 체비셰프 2~4칸 고리 위 적만 베어요(바로 옆은 안전), 피해 9+층×2
 const HOIST_R = 6; // 체인 호이스트: 6칸 안에서 체력이 가장 많은 적(보스 포함) 하나를 들어 올렸다 떨어뜨려 큰 피해(10+층×2.5) + 한 턴 묶음
 const PRESS_R = 2, PRESS_DEF = 1; // 유압 프레스: 둘레 2칸 적(보스 포함)을 꾸욱 눌러 피해, 방어가 남은 적은 방어 -1(0까지)
@@ -938,6 +941,15 @@ function roomEvent(it){
     save.stats.nailguns = (save.stats.nailguns || 0) + 1; save.stats.nailHits = (save.stats.nailHits || 0) + hitN; save.stats.nailKills = (save.stats.nailKills || 0) + killN; if(save.stats.nailguns >= 8) grant('nail8'); if(hitN >= 3) grant('nailBig');
     sfx('hit'); shake = Math.max(shake, .18); fx.push({ring:true, x:run.x + .5, y:run.y + .5, t:.35, max:.35, c:'#9AA8B6'});
     toast(`🔩 못 박는 기계 · 탕탕탕탕! ${hitN ? `적 ${hitN}번 맞혀 ${dmg}씩 피해${killN ? ` · ${killN}마리 쓰러뜨림` : ''}` : '네 방향 모두 빗나갔어요'}`, true); log(`못 박는 기계로 적 ${hitN}번 맞혔어요`); persist(); updateHud(); return; }
+  if(it.ev === 'miter'){ // 각도 절단기: 네 대각선(X자)으로 벽까지 톱날이 지나가요. 못 박는 기계(+자)와 반대예요
+    items.splice(items.indexOf(it), 1); const dmg = Math.round(6 + run.floor * 1.5); let hitN = 0, killN = 0;
+    for(const [dx, dy] of [[1, 1], [-1, 1], [1, -1], [-1, -1]]){ let len = 0;
+      for(let i = 1; i <= MITER_LEN; i++){ const nx = run.x + dx * i, ny = run.y + dy * i; if(!walk(nx, ny)) break; len = i; const f = foeAt(nx, ny);
+        if(f && !f.dead){ f.hp -= dmg; f.flash = .2; f.sleep = false; hitN++; texts.push({x:f.x + .5, y:f.y - .2, v:'슥 ' + dmg, t:.8, c:'#C0392B'}); if(f.hp <= 0){ killN++; killFoe(f); } } }
+      for(let i = 0; i < 5; i++) fx.push({x:run.x + .5, y:run.y + .5, vx:dx * (5 + i * 2), vy:dy * (5 + i * 2), t:Math.max(.08, len / (5 + i * 2)), c:i % 2 ? '#C9D3DD' : '#C0392B', r:2}); }
+    save.stats.miters = (save.stats.miters || 0) + 1; save.stats.miterHits = (save.stats.miterHits || 0) + hitN; save.stats.miterKills = (save.stats.miterKills || 0) + killN; if(save.stats.miters >= 8) grant('miter8'); if(hitN >= 3) grant('miterBig');
+    sfx(hitN ? 'hit' : 'ui'); shake = Math.max(shake, hitN ? .18 : .05);
+    toast(`📐 각도 절단기 · 슥삭! ${hitN ? `대각선 위 적 ${hitN}마리에게 ${dmg} 피해${killN ? ` · ${killN}마리 쓰러뜨림` : ''}` : '대각선 위에 적이 없었어요'}`, true); log(hitN ? `각도 절단기로 적 ${hitN}마리 베었어요` : '각도 절단기가 헛돌았어요'); persist(); updateHud(); return; }
   if(it.ev === 'ringsaw'){ // 원형 톱 레일: 내 둘레 2~4칸 고리를 톱날이 한 바퀴 돌며 그 위 적을 모두 베어요. 바로 옆 적은 안 닿아요
     items.splice(items.indexOf(it), 1); const dmg = Math.round(9 + run.floor * 2); let hitN = 0, killN = 0;
     for(const f of foes.slice()){ if(f.dead) continue; const d = Math.max(Math.abs(f.x - run.x), Math.abs(f.y - run.y)); if(d < RSAW_IN || d > RSAW_OUT) continue; f.hp -= dmg; f.flash = .2; f.sleep = false; hitN++; texts.push({x:f.x + .5, y:f.y - .2, v:'위잉 ' + dmg, t:.8, c:'#D14B2E'}); if(f.hp <= 0){ killN++; killFoe(f); } }
@@ -2317,6 +2329,11 @@ function drawItem(it, x, y, s){
     ctx.strokeStyle = '#3A3F48'; ctx.lineWidth = s * .04; ctx.beginPath(); ctx.moveTo(-s * .2, -s * .12); ctx.lineTo(-s * .2, -s * .24); ctx.lineTo(s * .2, -s * .24); ctx.lineTo(s * .2, -s * .12); ctx.stroke();
     ctx.fillStyle = '#F2B705'; rr(-s * .26, -s * .12, s * .52, s * .36, s * .05); ctx.fill(); ctx.fillStyle = '#3A3F48'; rr(-s * .18, -s * .04, s * .2, s * .2, s * .03); ctx.fill(); ctx.fillStyle = '#C9D3DD'; ctx.beginPath(); ctx.arc(s * .13, s * .06, s * .06, 0, TAU); ctx.fill();
     ctx.strokeStyle = '#FFD23F'; ctx.lineWidth = s * .03; for(let i = 0; i < 2; i++){ const a = tt * 3 + i * Math.PI, r0 = s * .32; ctx.globalAlpha = .5 + .5 * Math.sin(tt * 9 + i); ctx.beginPath(); ctx.moveTo(Math.cos(a) * r0, -s * .1 + Math.sin(a) * r0 * .5); ctx.lineTo(Math.cos(a) * r0 * 1.2 + s * .04, -s * .1 + Math.sin(a) * r0 * .5 - s * .05); ctx.lineTo(Math.cos(a) * r0 * 1.3, -s * .1 + Math.sin(a) * r0 * .5 + s * .02); ctx.stroke(); } ctx.globalAlpha = 1; }
+  else if(k === 'ev' && it.ev === 'miter'){ // 각도 절단기: 회색 받침 + 비스듬한 팔 + 빨간 톱날
+    const tt = performance.now() / 1000; ctx.fillStyle = 'rgba(192,57,43,.2)'; ctx.beginPath(); ctx.ellipse(0, s * .3, s * .32, s * .08, 0, 0, TAU); ctx.fill();
+    ctx.fillStyle = '#7A8A99'; rr(-s * .3, s * .12, s * .6, s * .12, s * .03); ctx.fill(); ctx.strokeStyle = '#3A3F48'; ctx.lineWidth = s * .05; ctx.lineCap = 'round'; ctx.beginPath(); ctx.moveTo(-s * .2, s * .12); ctx.lineTo(s * .05, -s * .2); ctx.stroke();
+    ctx.save(); ctx.translate(s * .08, -s * .04); ctx.rotate(tt * 6); ctx.fillStyle = '#C0392B'; ctx.beginPath(); for(let i = 0; i < 14; i++){ const a = i / 14 * TAU, r = i % 2 ? s * .1 : s * .15; ctx.lineTo(Math.cos(a) * r, Math.sin(a) * r); } ctx.closePath(); ctx.fill(); ctx.fillStyle = '#C9D3DD'; ctx.beginPath(); ctx.arc(0, 0, s * .04, 0, TAU); ctx.fill(); ctx.restore();
+    ctx.strokeStyle = 'rgba(192,57,43,.55)'; ctx.lineWidth = s * .025; ctx.setLineDash([s * .05, s * .05]); ctx.beginPath(); ctx.moveTo(-s * .38, -s * .38); ctx.lineTo(s * .38, s * .38); ctx.moveTo(s * .38, -s * .38); ctx.lineTo(-s * .38, s * .38); ctx.stroke(); ctx.setLineDash([]); }
   else if(k === 'ev' && it.ev === 'ringsaw'){ // 원형 톱 레일: 둥근 레일 + 도는 빨간 톱날
     const tt = performance.now() / 1000; ctx.fillStyle = 'rgba(209,75,46,.2)'; ctx.beginPath(); ctx.ellipse(0, s * .3, s * .32, s * .08, 0, 0, TAU); ctx.fill();
     ctx.strokeStyle = '#8A93A0'; ctx.lineWidth = s * .04; ctx.beginPath(); ctx.arc(0, 0, s * .27, 0, TAU); ctx.stroke();

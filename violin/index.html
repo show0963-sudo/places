@@ -662,6 +662,12 @@ body:not(.inst-piano) .fx-piano{display:none}body:not(.inst-fret) .fx-fret{displ
 .hk-tip{font-size:12.5px;margin:8px 0 0;padding:8px 10px;border-radius:10px;background:rgba(255,159,10,.14)}
 .hk-ob{margin-top:10px;font-size:13px}.hk-ob summary{cursor:pointer;font-weight:600}.hk-or{display:flex;align-items:center;gap:6px;margin:6px 0;padding:6px 8px;border-radius:10px;background:rgba(128,128,128,.12)}.hk-or b{opacity:.6}.hk-or span{min-width:0}.hk-or button{margin-left:auto;padding:2px 8px;font-size:12px}
 .hk-sug{display:flex;flex-wrap:wrap;gap:6px;margin:6px 0}.hk-sug button{font-size:12px;padding:4px 10px}.hk-oin{gap:6px;flex-wrap:nowrap}.hk-oin input{min-width:0;flex:1}
+:root[data-theme=dark] :is(.fx-sheet,.fx-card,.tt){background:linear-gradient(160deg,rgba(40,44,58,.94),rgba(28,32,44,.9));color:var(--txt)}
+:root[data-theme=dark] .fx-hint .lg{background:rgba(30,34,46,.88)}
+:root[data-theme=dark] .fx-sheet .fx-box{background:rgba(255,255,255,.07)}
+.cnd-card{margin:12px 0 0}.cnd-q{display:flex;align-items:center;gap:10px;margin-top:8px;font-size:13px}.cnd-q>span{width:52px;flex:none;color:var(--txt-2)}.cnd-b{display:flex;gap:6px;flex:1;min-width:0}.cnd-b button{flex:1;min-width:0;padding:8px 4px;border-radius:999px;border:0;background:var(--chip-bg);font-size:13px;white-space:nowrap}.cnd-b button.on{background:var(--accent);color:#fff;font-weight:700}
+.cnd-tip{margin-top:6px;padding:10px 12px;border-radius:14px;background:rgba(48,209,88,.14);font-size:14px}.cnd-tip.mid{background:rgba(255,159,10,.15)}.cnd-tip.bad{background:rgba(255,69,58,.16)}.cnd-tip p{margin:4px 0 6px;font-size:13px;line-height:1.5}.cnd-tip small{opacity:.75}.cnd-tip button{font-size:12px;padding:5px 12px}
+.cnd-st{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin-top:8px}.cnd-st>div{display:grid;gap:2px;padding:8px;border-radius:12px;background:rgba(128,128,128,.12);text-align:center;font-size:12px}.cnd-st b{font-size:16px}.cnd-st small{opacity:.7;font-size:11px}
 .im-bar{display:flex;height:12px;border-radius:6px;overflow:hidden;background:rgba(120,120,128,.15);margin-top:10px}.im-bar i{display:block;height:100%}.im-bar .ct{background:#34C759}.im-bar .sc{background:#0A84FF}.im-bar .out{background:#FF9500}
 .iv-ans button.ok{background:rgba(52,199,89,.22)!important}.iv-ans button.no{background:rgba(255,59,48,.2)!important}
 .rhy-play{margin:4px 0 10px;padding:14px;border:1px solid var(--line);border-radius:16px;background:var(--bg)}
@@ -744,6 +750,10 @@ body:not(.inst-piano) .fx-piano{display:none}body:not(.inst-fret) .fx-fret{displ
       <div class="pc-week" id="hmWeek" aria-label="이번 주 연습"></div>
     </div>
     <div class="hm-act"><button id="hmGo" class="primary big">오늘의 연습 시작</button><div class="hint" id="hmPiece" style="margin-top:6px;text-align:center"></div></div>
+  </div>
+  <div class="card cnd-card" id="cndCard"><div class="card-head"><h2>오늘 컨디션</h2><span class="hint" id="cndSum"></span></div>
+    <p class="hint" data-help="연습 전에 몸과 기분을 두 번만 눌러 알려 주면 오늘에 맞는 연습 방법과 시간을 추천해요. 여러 날 쌓이면 컨디션별 평균 점수와 연습 시간도 보여 줘요. 손·팔이 아프면 무리하지 말고 쉬는 것도 연습이에요.">두 번만 눌러 주면 오늘에 맞게 연습을 추천해요.</p>
+    <div id="cndBody"></div>
   </div>
   <div class="card flow-card" id="flowCard">
     <div class="card-head"><h2>오늘의 연습</h2><span class="hint" id="flowSum"></span></div>
@@ -3709,6 +3719,39 @@ $('#qtCard').addEventListener('click',e=>{const g=e.target.closest('[data-qtgo]'
 function qtRemind(){const c=qtCfg();if(!c.ask||!qtIsQuiet())return;const k=todayKey();if(LS.get('quietAsk','')===k)return;LS.set('quietAsk',k);
   const M=QT_MUTE[careKind()]||QT_MUTE.str;setTimeout(()=>toast(c.mute?`🌙 조용한 시간이에요. ${qtJ(M[0],'을','를')} 챙겼나요?`:`🌙 조용한 시간이에요. 이웃을 위해 ${qtJ(M[0],'을','를')} 쓰거나 소리 없는 연습도 좋아요`,4200),600)}
 window.__qt={isQuiet:qtIsQuiet,next:qtNext,show:qtShow,cfg:qtCfg};
+
+/* ---------- 오늘 컨디션: 연습 전 에너지(1 피곤·2 보통·3 좋음)·손팔(0 괜찮음·1 뻐근·2 아픔)을 눌러 오늘 연습 방법·시간 추천, 날별 vp.cond {날:{e,h}} 90일, 5일+ 쌓이면 에너지별 평균 점수(takes)·분(practiceLog) ---------- */
+const CND_E=[[1,'😪','피곤해요'],[2,'🙂','보통'],[3,'😄','좋아요']],CND_H=[[0,'괜찮아요'],[1,'조금 뻐근'],[2,'아파요']];
+let CND_EDIT=false,cndPend=null;
+function cndAll(){return LS.get('cond',{})}
+function cndTip(c){const g=settings.goalMin||30;
+  if(c.h===2)return{m:Math.min(10,g),t:'손·팔이 아프면 오늘은 쉬거나 10분 안쪽으로 개방현·느린 롱톤만 해요. 아픔이 며칠 가면 레슨 선생님이나 병원에 물어보세요.',go:'brk'};
+  if(c.h===1)return{m:Math.round(g*.7),t:'먼저 1분 몸 풀기를 하고, 힘 빼고 느린 템포로 시작해요. 20분마다 쉬어 가요.',go:'brk'};
+  if(c.e===1)return{m:Math.round(g*.6),t:'피곤한 날엔 익숙한 곡을 통으로 즐겁게, 음계는 느리게 한 번. 새 구간은 내일로 미뤄도 괜찮아요.',go:'flow'};
+  if(c.e===3)return{m:Math.round(g*1.2),t:'집중이 잘되는 날이에요. 가장 어려운 구간부터 먼저 하고, 쉬운 건 뒤로 미뤄요.',go:'flow'};
+  return{m:g,t:'평소 계획대로 해요. 시작 5분은 롱톤·음계로 손을 데워요.',go:'flow'}}
+function cndStats(){const A=cndAll(),by={1:{s:[],m:[]},2:{s:[],m:[]},3:{s:[],m:[]}};
+  for(const[k,c]of Object.entries(A)){if(!by[c.e])continue;const t0=new Date(k+'T00:00:00').getTime(),t1=t0+864e5;const sc=takes.filter(t=>!t.wait&&t.t>=t0&&t.t<t1).map(t=>t.score);if(sc.length)by[c.e].s.push(sc.reduce((a,b)=>a+b,0)/sc.length);const m=(practiceLog[k]||0)/60;if(m>0)by[c.e].m.push(m)}
+  const av=a=>a.length?Math.round(a.reduce((x,y)=>x+y,0)/a.length):null;return{n:Object.keys(A).length,rows:CND_E.map(([e,em,n])=>({e,em,n,s:av(by[e].s),m:av(by[e].m),c:by[e].m.length}))}}
+function cndShow(){const box=$('#cndBody');if(!box)return;const A=cndAll(),k=todayKey(),c=A[k];
+  if(!c||CND_EDIT){const e=c?c.e:0,h=c?c.h:-1;$('#cndSum').textContent='';
+    box.innerHTML=`<div class="cnd-q"><span>몸 상태</span><div class="cnd-b">${CND_E.map(([v,em,n])=>`<button data-cnde="${v}" class="${e===v?'on':''}">${em} ${n}</button>`).join('')}</div></div>
+      <div class="cnd-q"><span>손·팔</span><div class="cnd-b">${CND_H.map(([v,n])=>`<button data-cndh="${v}" class="${h===v?'on':''}">${n}</button>`).join('')}</div></div>`;return}
+  const T=cndTip(c),E=CND_E.find(x=>x[0]===c.e),done=Math.round((practiceLog[k]||0)/60),S=cndStats();
+  $('#cndSum').textContent=`${E[1]} ${E[2]}${c.h?` · 손 ${CND_H[c.h][1]}`:''}`;
+  const rows=S.rows.filter(r=>r.c);const showSt=S.n>=5&&rows.length>=2;
+  box.innerHTML=`<div class="cnd-tip ${c.h===2?'bad':c.h===1||c.e===1?'mid':''}"><b>오늘 추천 ${T.m}분</b>${done?` <small>(지금 ${done}분)</small>`:''}<p>${T.t}</p>
+      <div class="row" style="gap:6px;justify-content:flex-end">${T.go==='brk'?'<button data-cndgo="brk">1분 몸 풀기</button>':''}<button data-cndedit="1" class="link">다시 고르기</button></div></div>
+    ${showSt?`<div class="cnd-st">${rows.map(r=>`<div><span>${r.em} ${r.n}</span><b>${r.s!=null?r.s+'점':'-'}</b><small>평균 ${r.m}분 · ${r.c}일</small></div>`).join('')}</div>${(()=>{const a=S.rows.find(r=>r.e===3),b=S.rows.find(r=>r.e===1);return a&&b&&a.s!=null&&b.s!=null&&Math.abs(a.s-b.s)>=3?`<p class="hint" style="font-size:12px;margin:6px 0 0">컨디션 좋은 날 평균 점수가 ${Math.abs(a.s-b.s)}점 ${a.s>b.s?'높아요. 어려운 연습은 좋은 날에 몰아 해요.':'낮아요. 피곤한 날 오히려 집중이 잘되나 봐요.'}</p>`:''})()}`:`<p class="hint" style="font-size:12px;margin:6px 0 0">${Math.max(0,5-S.n)}일 더 적으면 컨디션별 평균 점수를 비교해 줘요.</p>`}`}
+$('#cndCard').addEventListener('click',e=>{const A=cndAll(),k=todayKey(),cur=(CND_EDIT||!A[k])?(cndPend||A[k]||{e:0,h:-1}):A[k];
+  const be=e.target.closest('[data-cnde]'),bh=e.target.closest('[data-cndh]');
+  if(be||bh){const n={e:be?+be.dataset.cnde:cur.e,h:bh?+bh.dataset.cndh:cur.h};
+    if(n.e&&n.h>=0){A[k]=n;const ks=Object.keys(A).sort();while(ks.length>90)delete A[ks.shift()];LS.set('cond',A);CND_EDIT=false;cndPend=null;cndShow()}
+    else{cndPend=n;$$('#cndCard [data-cnde]').forEach(b=>b.classList.toggle('on',+b.dataset.cnde===n.e));$$('#cndCard [data-cndh]').forEach(b=>b.classList.toggle('on',+b.dataset.cndh===n.h));}
+    return}
+  if(e.target.closest('[data-cndedit]')){CND_EDIT=true;return cndShow()}
+  const g=e.target.closest('[data-cndgo]');if(g&&g.dataset.cndgo==='brk'){try{brkShow()}catch(_){}}});
+window.__cnd={all:cndAll,tip:cndTip,stats:cndStats,show:cndShow};
 
 /* ---------- 연습 습관 만들기: '언제(신호) → 무엇을(작은 행동)'을 정하고 최소 분을 채운 날을 practiceLog로 자동 체크, 28일 점·연속·성공률, 너무 쉽거나 어려우면 조절 안내, 방해 요소 → 대책. vp.hook {cue,act,min,start,obst[{b,f}]} ---------- */
 const HK_CUE=['저녁 먹은 뒤','씻고 나서','퇴근해서 집에 오면','아침 커피 마신 뒤','학교 다녀와서','자기 전 30분'];
@@ -6941,7 +6984,7 @@ function renderGoals(){const box=$('#wgCard');if(!box)return;const s=wgState();l
   const b=box.querySelector('[data-wgo]');if(b)b.onclick=async()=>{const g=s.goals.find(x=>x.kind==='score');ensureAudio();
     if(!piece||piece.id!==g.pid){const r=await DB.get('scores',g.pid);if(!r){toast('악보함에서 지운 곡이에요');return}await openPiece(r)}
     switchTab('practice');$('#secStart').value=g.sm+1;$('#secEnd').value=g.em+1;onSectionChange()}}
-function renderHome(){renderWeek();try{rfShow()}catch(e){console.warn(e)}const tk=todayKey(),min=Math.round((practiceLog[tk]||0)/60),goal=settings.goalMin||30;
+function renderHome(){renderWeek();try{rfShow()}catch(e){console.warn(e)}try{cndShow()}catch(e){console.warn('cnd',e)}const tk=todayKey(),min=Math.round((practiceLog[tk]||0)/60),goal=settings.goalMin||30;
   $('#hmDate').textContent=new Date().toLocaleDateString('ko-KR',{timeZone:'Asia/Seoul',month:'long',day:'numeric',weekday:'long'})+', 오늘 연습';
   $('#hmMin').textContent=min;$('#hmGoal').textContent=` / 목표 ${goal}분`;$('#hmFill').style.width=Math.min(100,min/goal*100)+'%';
   const st=streakDays();$('#hmStreak').textContent=min>=goal?'오늘 목표를 채웠어요.':st?`${st}일 연속 연습 중이에요. 오늘도 이어 가요.`:'오늘 첫 연습을 시작해 볼까요?';
