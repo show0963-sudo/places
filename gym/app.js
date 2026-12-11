@@ -4060,6 +4060,7 @@ function renderRecord(){
     ${rhrCardHtml()}
     ${progCardHtml()}
     ${plateauCardHtml()}
+    ${whmCardHtml()}
     ${weekSetsCardHtml()}
     ${lpCardHtml()}
     ${streakCardHtml()}
@@ -4602,6 +4603,31 @@ function weekSets(s=today()){ const f=Object.fromEntries(WS_G.map(g => [g, 0])),
     if(['squat','lunge'].includes(e.p)) add(e.g==='glute'?'legs':'glute', .5); if(e.p==='hinge'){ add(e.g==='glute'?'legs':'glute', .5); add('back', .5); } }));
   for(const g in f) f[g]=Math.round(f[g]*2)/2; return {f, pp}; }
 function wsPick(g){ return D.EX.filter(e => e.g===g && e.t<=settings.tier && e.u!=='min').sort((a,b) => (b.t-a.t) || (bestE1(b.k)||0)-(bestE1(a.k)||0)).slice(0,2); }
+/* ---------- 주간 권장 운동량: 세계보건기구(WHO) 성인 기준 중강도 유산소 주 150분(격렬하면 1분=2분, 300분이면 더 좋음) + 근력 운동 주 2일. whmWeek(월요일): 종목·인터벌·분 단위 동작을 MET(기록 kcal÷몸무게·시간)로 중강도 3~6/격렬 6+ 나눔, 근력은 무게·맨몸 동작 세트가 있는 날. 8주 막대·연속 주, 65세+ 균형 운동 안내 ---------- */
+function whmMet(l, mins){ if(l.kcal&&mins>0) return l.kcal/(bw()*mins/60); return 5; }
+function whmWeek(ws){ const we=addDays(ws,6), L=S.logs.filter(l => l.date>=ws&&l.date<=we&&l.type!=='test'&&l.type!=='mob'); let mod=0, vig=0; const sd=new Set();
+  L.forEach(l => { const its=l.items||[];
+    if(l.type==='sport'||l.type==='ivl'){ const m=+l.dur||0, met=whmMet(l,m); if(met>=6) vig+=m; else if(met>=3) mod+=m; return; }
+    let cm=0, cmet=0, st=false; its.forEach(it => { const e=EXK[it.k]; if(!e) return; const ds=(it.sets||[]).filter(x => x.done!==false&&(+x.reps>0));
+      if(e.u==='min'||e.p==='cardio'){ const m=e.u==='min'?ds.reduce((a,x) => a+(+x.reps||0),0):0; cm+=m; cmet=Math.max(cmet,e.met||5); }
+      else if(e.p!=='mob'&&e.g!=='mobility'&&ds.length) st=true; });
+    if(cm){ if(cmet>=6) vig+=cm; else mod+=cm; } if(st) sd.add(l.date); });
+  return {ws, mod:Math.round(mod), vig:Math.round(vig), eq:Math.round(mod+vig*2), sd:sd.size}; }
+function whmData(){ const w0=weekStart(today()), W=[]; for(let i=7;i>=0;i--) W.push(whmWeek(addDays(w0,-7*i))); const cur=W[W.length-1], ok=w => w.eq>=150&&w.sd>=2;
+  let streak=0; for(let i=W.length-2;i>=0;i--){ if(ok(W[i])) streak++; else break; } if(ok(cur)) streak++;
+  const first=S.logs.length?S.logs.reduce((a,l) => l.date<a?l.date:a, today()):today(), W2=W.filter(w => addDays(w.ws,6)>=first);
+  return {W:W2.length?W2:[cur], cur, streak, okN:W2.slice(0,-1).filter(ok).length, past:Math.max(0,W2.length-1), ok}; }
+function whmCardHtml(){ if(S.logs.length<2) return ''; const D=whmData(), c=D.cur, dow=(parseYmd(today()).getDay()+6)%7, left=6-dow, a=Math.min(100,c.eq/150*100), sp=Math.min(100,c.sd/2*100);
+  const needA=Math.max(0,150-c.eq), needS=Math.max(0,2-c.sd), age=+settings.age||0;
+  let msg; if(D.ok(c)) msg=c.eq>=300?'이번 주 권장량을 넉넉히 채웠어요. 더 큰 건강 효과 구간(300분+)이에요.':'이번 주 권장량을 채웠어요! 남은 날은 가볍게 움직이거나 쉬어도 좋아요.';
+    else msg=`${needA?`유산소 ${needA}분${left?` (남은 ${left+1}일, 하루 약 ${Math.ceil(needA/(left+1))}분 · 빠르게 걷기도 돼요)`:''}`:''}${needA&&needS?', ':''}${needS?`근력 운동 ${needS}번`:''}만 더 하면 이번 주 권장량이에요.`;
+  const mx=Math.max(300, ...D.W.map(w => w.eq)), bars=D.W.map(w => `<div class="whm-b${D.ok(w)?' ok':''}${w===c?' cur':''}" title="${w.ws.slice(5).replace('-','/')} 주 · 유산소 ${w.eq}분 · 근력 ${w.sd}일"><i style="height:${Math.max(3,Math.min(100,w.eq/mx*100)).toFixed(0)}%"></i><span>${'●'.repeat(Math.min(3,w.sd))||'·'}</span></div>`).join('');
+  return `<div class="card whm-card"><div class="spread"><h2>주간 권장 운동량 ${tip('세계보건기구(WHO)는 성인에게 한 주에 중간 강도 유산소 150~300분(숨이 차지만 말은 할 수 있는 정도), 또는 격렬한 유산소 75~150분과 큰 근육을 쓰는 근력 운동 2일 이상을 권해요. 여기서는 격렬한 운동 1분을 2분으로 쳐요. 종목·인터벌·러닝머신 같은 분 단위 기록을 기록된 열량으로 강도를 나눠 세고, 근력은 무게·맨몸 동작을 한 날을 세요. 걸음 수는 넣지 않았어요.')}</h2><span class="small muted">${D.streak?`${D.streak}주 연속 채움`:`지난 ${D.past}주 중 ${D.okN}주`}</span></div>
+    <div class="whm-rows"><div><div class="spread small"><span>🫀 유산소 (중강도 환산)</span><b>${c.eq} / 150분</b></div><div class="whm-bar${c.eq>=150?' ok':''}"><i style="width:${a.toFixed(1)}%"></i></div><small class="muted">중강도 ${c.mod}분${c.vig?` · 격렬 ${c.vig}분(×2)`:''}</small></div>
+      <div><div class="spread small"><span>💪 근력 운동</span><b>${c.sd} / 2일</b></div><div class="whm-bar${c.sd>=2?' ok':''}"><i style="width:${sp.toFixed(1)}%"></i></div></div></div>
+    <p class="small" style="margin:8px 0 6px">${msg}${age>=65?' 65세 이상은 균형 운동도 주 3일 넣으면 넘어짐을 막는 데 좋아요.':''}</p>
+    ${D.W.length>1?`<div class="whm-wk">${bars}</div><div class="small muted" style="font-size:11px">막대 = 유산소 분 · 점 = 근력 운동 날 · 초록 = 둘 다 채운 주</div>`:''}</div>`; }
+window.__whm={week:whmWeek, data:whmData, html:whmCardHtml};
 function weekSetsCardHtml(){ const {f, pp}=weekSets(), prev=weekSets(addDays(weekStart(today()), -7)).f, any=WS_G.some(g => f[g]>0);
   const dow=(parseYmd(today()).getDay()+6)%7, left=6-dow;
   const low=WS_G.filter(g => f[g]<WS_LO).sort((a,b) => f[a]-f[b]), high=WS_G.filter(g => f[g]>WS_HI);
