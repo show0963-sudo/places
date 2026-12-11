@@ -628,7 +628,7 @@ function win(){
     const prev = save.stars[id] || 0;
     save.stars[id] = Math.max(prev, stars);
     addMedal(cur.wi);
-    const pb = save.best[id]; addPb(pb, secs); if(!pb || secs < pb) save.best[id] = Math.floor(secs);
+    const pb = save.best[id]; addPb(pb, secs); addClose(pb, secs); if(!pb || secs < pb) save.best[id] = Math.floor(secs);
     addWsum(cur.wi);
     addRevisit(id);
     if(diceId === id) addDice();
@@ -883,6 +883,8 @@ const ACH = [
   {id:'mow6', name:'정원사의 줄무늬', desc:'잔디 깎기 길로 서로 다른 방 6곳을 정리해요'},
   {id:'dir1', name:'사방 첫걸음', desc:'첫걸음을 위·아래·왼쪽·오른쪽으로 한 번씩 내디뎌 방 넷을 정리해요'},
   {id:'rim1', name:'액자 닦기', desc:'방 가장자리 칸만 12칸 넘게 이어 밟으며 정리해요'},
+  {id:'close1', name:'한 끗 차이', desc:'방을 최고 기록과 똑같은 초에 정리해요'},
+  {id:'close15', name:'꾸준한 기록 손', desc:'아슬아슬 기록을 15번 해요'},
   {id:'retrace1', name:'한 걸음 물러서기', desc:'다시 하기·힌트 없이 되돌리기를 3번 넘게 써서 길을 고쳐 정리해요'},
   {id:'retrace15', name:'되짚기 장인', desc:'되짚어 정리를 15번 해요'},
   {id:'fin1', name:'결승선 질주', desc:'천천히 정리하다 마지막 5걸음을 0.3초 안 간격으로 몰아쳐 끝내요'},
@@ -1810,6 +1812,9 @@ function addWkend(){ const dw = new Date().getDay(); if(dw !== 0 && dw !== 6) re
   else unlockedNow.push(`☀️ 주말 정리 ${w.n}/${WKEND_N} · ${WKEND_N - w.n}방 더 하면 힌트 +2`); }
 // 기록 단축 수첩: 이미 정리한 방의 최고 기록(초)을 줄일 때마다 세고, PB_N번마다 힌트 +1
 const PB_N = 5;
+const CLOSE_N = 3; // 아슬아슬 기록: 최고 기록과 같은 초에 정리(못 깼지만 똑같이)하면 3번마다 힌트 +1
+function addClose(pb, secs){ const f = Math.floor(secs); if(!pb || f !== pb) return; const n = save.stats.closeCalls = (save.stats.closeCalls || 0) + 1; grant('close1'); if(n >= 15) grant('close15');
+  if(n % CLOSE_N === 0){ save.hints++; unlockedNow.push(`🤏 아슬아슬! 최고 기록 ${pb}초와 똑같아요 · 힌트 +1 (${n}번째)`); } else unlockedNow.push(`🤏 아슬아슬! 최고 기록 ${pb}초와 똑같아요 · 다음엔 1초만 더 빨리 (힌트까지 ${CLOSE_N - n % CLOSE_N}번)`); }
 function addPb(pb, secs){ const f = Math.floor(secs); if(!pb || f >= pb) return; const n = save.stats.pbCuts = (save.stats.pbCuts || 0) + 1; grant('pb1'); if(n >= 25) grant('pb25');
   if(n % PB_N === 0){ save.hints++; unlockedNow.push(`⏱ 기록 단축 ${pb}초 → ${f}초 · ${n}번째라 힌트 +1`); } else unlockedNow.push(`⏱ 기록 단축 ${pb}초 → ${f}초 (힌트까지 ${PB_N - n % PB_N}번)`); }
 // 한 세계 집중: 다른 세계로 넘어가지 않고 같은 세계 방을 FOCUS_N개 잇달아 정리하면 힌트 +1 (다른 세계 방을 정리하면 처음부터)
