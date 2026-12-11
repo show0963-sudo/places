@@ -802,6 +802,13 @@ const B = {
     g.add(mesh(new THREE.TorusGeometry(0.6, 0.09, 6, 22), b, 0, 0.62, -0.01, Math.PI / 2 - 0.1, 0, 0));
     g.add(mesh(new THREE.IcosahedronGeometry(0.16, 1), b, 0, 1.22, -0.06));
     if(k.big) g.scale.setScalar(1.15); return { bone: 'head', obj: g }; },
+  // 쥐불 깡통: 옆구리에 철사로 매단 구멍 뚫린 깡통, 안에서 불씨가 빛남
+  firecan: (k) => { const g = new THREE.Group(); const tin = M(k.c || 0x9aa0a8, { metalness: 0.6, roughness: 0.35 }); const glow = new THREE.MeshBasicMaterial({ color: 0xffa040, toneMapped: false }); const hole = M(0x1a1a1a);
+    g.add(mesh(new THREE.CylinderGeometry(0.2, 0.18, 0.36, 12, 1, true), tin, 0, 0, 0)); g.add(mesh(new THREE.CylinderGeometry(0.15, 0.15, 0.3, 10), glow, 0, 0, 0));
+    for(let i = 0; i < 10; i++){ const a = i / 10 * Math.PI * 2; g.add(mesh(new THREE.SphereGeometry(0.03, 5, 4), i % 2 ? hole : glow, Math.cos(a) * 0.2, (i % 3 - 1) * 0.1, Math.sin(a) * 0.2)); }
+    g.add(mesh(new THREE.TorusGeometry(0.2, 0.012, 4, 14, Math.PI), tin, 0, 0.18, 0, 0, Math.PI / 2, 0));
+    g.add(mesh(new THREE.CylinderGeometry(0.008, 0.008, 0.5, 4), M(0x5a5a5a), 0, 0.6, 0));
+    g.position.set(0.5, -0.35, 0.15); g.rotation.set(0, 0, 0.15); return { bone: 'chest', obj: g }; },
   // 복건: 설날 아이가 쓰는 검은 천 두건(둥근 정수리+뒤로 늘어진 자락+이마 띠+뒤 끈 둘)
   bokgeon: (k) => { const g = new THREE.Group(); const m = M(k.c || 0x1a1a22, { roughness: 0.75 }); const band = M(k.c2 || 0xd83a3a, { roughness: 0.6 });
     g.add(mesh(new THREE.SphereGeometry(0.66, 18, 10, 0, Math.PI * 2, 0, Math.PI / 2), m, 0, 0.52, -0.04, -0.1, 0, 0, [1, 0.95, 1.05]));
