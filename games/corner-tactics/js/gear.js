@@ -156,6 +156,7 @@ export const EXCL = {
   sobok: { base: 'w_knife', name: '이팝 꽃가지 단검', fx: 'star', hex: 0xf4f4ec, sk: { petalstab: { pow: 3 }, shakeipae: { cd: 1 } }, t: '꽃잎 찌르기 위력 +3, 이팝나무 흔들기 대기 −1' },
   dorikkae: { base: 'w_axe', name: '보리 타작 도끼', fx: 'sun', hex: 0xc8a04a, sk: { flailswing: { pow: 3 }, setmillstone: { cd: 1 } }, t: '도리깨질 위력 +3, 맷돌 놓기 대기 −1' },
   deulnyeok: { base: 'w_sword', name: '들녘 낫칼', fx: 'sun', hex: 0x6ab84a, sk: { reapslash: { pow: 3 }, plantsheaf: { cd: 1 } }, t: '보리 베기 위력 +3, 낫 꽂은 볏단 세우기 대기 −1' },
+  baragi: { base: 'w_staff', name: '해바라기 대 지팡이', fx: 'sun', hex: 0xf8c83a, sk: { seedburst: { pow: 3 }, growsunflower: { cd: 1 } }, t: '해바라기 씨 톡 위력 +3, 해바라기 심기 대기 −1' },
   eunha: { base: 'w_gcbow', name: '은하 혜성 석궁', fx: 'star', hex: 0xffc860, sk: { cometshot: { pow: 3 }, laybelt: { cd: 1 } }, t: '혜성 쏘기 위력 +3, 화물칸 깔기 대기 −1' },
   mulbit: { base: 'w_staff', name: '해구 산호 지팡이', fx: 'water', hex: 0xff8a8a, sk: { coralbolt: { pow: 3 }, plantcoral: { cd: 1 } }, t: '산호 빛살 위력 +3, 산호 심기 대기 −1' },
   haru: { base: 'w_sword', name: '정오의 해시계 검', fx: 'sun', hex: 0xffd060, sk: { noonslash: { pow: 3 }, plantdial: { cd: 1 } }, t: '정오 베기 위력 +3, 해시계 세우기 대기 −1' },
@@ -315,6 +316,7 @@ export const STARTER = {
   sobok: ['w_knife', null, null, 'c_rogue'],
   dorikkae: ['w_axe', null, null, 'c_barb'],
   deulnyeok: ['w_sword', null, null, 'c_knight'],
+  baragi: ['w_staff', null, null, 'c_mage'],
 };
 
 /* ---------- 영웅 성장: 레벨 · 등급(★) · 기술 ---------- */
