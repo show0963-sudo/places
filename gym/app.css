@@ -1585,3 +1585,10 @@ button.pg-tag.due{display:block;margin-top:4px;border:0;cursor:pointer;backgroun
 .vc-row input{flex:1;min-width:0}
 .vc-msg{margin-top:6px}
 .vc-undo{background:none;border:0;color:#0A84FF;font:inherit;text-decoration:underline;cursor:pointer;padding:0 4px}
+
+/* 키보드·리모컨 */
+.rmt-k{display:inline-block;font-family:ui-monospace,monospace;font-size:11px;padding:1px 6px;border-radius:6px;background:rgba(127,127,127,.2)}
+.rmt-k.wait{background:rgba(10,132,255,.35)}
+.rmt-row{display:flex;gap:8px;align-items:center;padding:8px 0;border-top:1px solid rgba(127,127,127,.15)}
+.rmt-row .grow{flex:1;min-width:0}.rmt-row small{display:block;opacity:.65;font-size:11px}
+.rmt-row .rmt-k{min-width:64px;text-align:center;padding:4px 6px;font-size:12px}
