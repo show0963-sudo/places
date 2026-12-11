@@ -1193,6 +1193,7 @@ function damageEnemy(e, amt, o = {}){
     if(bl('pristine') && !o.dot && p.hp >= p.maxHp){ dmg *= 1 + PRIS_K + 0.2 * (bl('pristine') - 1); o.prisHit = true; statAdd('pristineHits'); if((save.stats.pristineHits || 0) >= 200) unlock('pristine200'); }
     if(bl('wealth') && !o.dot){ const wb = wealthBonus(); if(wb > 0){ dmg *= 1 + wb; o.wealthHit = true; if(wb >= 0.2){ statAdd('wealthHits'); if((save.stats.wealthHits || 0) >= 200) unlock('wealth200'); } } }
     if(bl('domino') && !o.dot){ const dn = dominoN(); if(dn > 0){ dmg *= 1 + dn * (DOM_K + 0.03 * (bl('domino') - 1)); o.domHit = true; if(dn >= DOM_MAX) o.domFull = true; if(dn >= 3){ statAdd('dominoHits'); if((save.stats.dominoHits || 0) >= 200) unlock('domino200'); } } }
+    if(bl('march') && !o.dot && p.marchN > 0){ dmg *= 1 + p.marchN * (MARCH_K + 0.015 * (bl('march') - 1)); o.marchHit = true; if(p.marchN >= MARCH_MAX) o.marchFull = true; if(p.marchN > 5){ statAdd('marchHits'); if((save.stats.marchHits || 0) >= 200) unlock('march200'); } }
     if(bl('dusk') && !o.dot){ const db = duskBonus(); if(db > 0){ dmg *= 1 + db; o.duskHit = true; if(db >= duskCap() - 1e-9){ o.duskFull = true; if(G.run.duskShown !== G.run.roomT0){ G.run.duskShown = G.run.roomT0; floaters.add(P.x, 3.6, P.z, '🌇 뒷심 가득!', 'crit'); } } if(db >= 0.2){ statAdd('duskHits'); if((save.stats.duskHits || 0) >= 200) unlock('dusk200'); } } }
     if(bl('medley') && !o.dot){ const mb = medleyBonus(); if(mb > 0){ dmg *= 1 + mb; o.medHit = true; if(mb >= 0.15){ statAdd('medleyHits'); if((save.stats.medleyHits || 0) >= 200) unlock('medley200'); } } }
     if(bl('focus') && !o.dot){ if(p.focusE === e) p.focusN = Math.min(FOC_MAX, (p.focusN || 0) + 1); else { p.focusE = e; p.focusN = 0; } if(p.focusN > 0){ dmg *= 1 + p.focusN * (FOC_K + 0.03 * (bl('focus') - 1)); o.focHit = true; o.focFull = p.focusN >= FOC_MAX; statAdd('focusHits'); if((save.stats.focusHits || 0) >= 200) unlock('focus200'); } }
@@ -1251,6 +1252,7 @@ function damageEnemy(e, amt, o = {}){
   if(e.hp <= 0 && o.dawnHit){ statAdd('dawnKills'); if((save.stats.dawnKills || 0) >= 60) unlock('dawnKill'); }
   if(e.hp <= 0 && o.prisHit){ statAdd('pristineKills'); if((save.stats.pristineKills || 0) >= 60) unlock('pristineKill'); }
   if(e.hp <= 0 && !e.boss && bl('domino')){ if(o.domFull){ statAdd('dominoKills'); if((save.stats.dominoKills || 0) >= 60) unlock('dominoKill'); } P.domN = dominoN() > 0 ? Math.min(DOM_MAX, P.domN + 1) : 1; P.domT = G.run.time; if(P.domN >= 2) floaters.add(e.x, 3.6, e.z, '🎳×' + P.domN, P.domN >= DOM_MAX ? 'crit' : 'heal'); }
+  if(e.hp <= 0 && bl('march')){ if(o.marchFull){ statAdd('marchKills'); if((save.stats.marchKills || 0) >= 60) unlock('marchKill'); } const was = P.marchN || 0; P.marchN = Math.min(MARCH_MAX, was + 1); if(P.marchN === MARCH_MAX && was < MARCH_MAX) floaters.add(P.x, 3.6, P.z, '🎖️ 무사 행진 10걸음!', 'crit'); }
   if(e.hp <= 0 && o.duskFull){ statAdd('duskKills'); if((save.stats.duskKills || 0) >= 60) unlock('duskKill'); }
   if(e.hp <= 0 && o.medHit){ statAdd('medleyKills'); if((save.stats.medleyKills || 0) >= 80) unlock('medleyKill'); }
   if(e.hp <= 0 && o.wealthHit){ statAdd('wealthKills'); if((save.stats.wealthKills || 0) >= 80) unlock('wealthKill'); }
@@ -1278,6 +1280,7 @@ const DAWN_K = 0.3, DAWN_T = 6; // 기선 제압: 방에 들어선 뒤 6초 동�
 const PRIS_K = 0.25; // 흠집 없는 몸: 체력이 가득하면 피해 +25%(겹치면 +45%)
 const DOM_K = 0.05, DOM_T = 3, DOM_MAX = 5; // 도미노 처치: 쓰러뜨린 뒤 3초 안에 또 쓰러뜨릴 때마다 한 칸(최대 5), 칸마다 +5%(겹치면 +8%)
 function dominoN(){ return P && P.domN > 0 && G.run && G.run.time - (P.domT || 0) < DOM_T ? P.domN : 0; }
+const MARCH_K = 0.03, MARCH_MAX = 10; // 무사 행진: 다치지 않고 쓰러뜨린 적마다 한 걸음(최대 10), 걸음마다 +3%(겹치면 +4.5%), 맞으면 0
 const DUSK_T0 = 6, DUSK_STEP = 2, DUSK_K = 0.04, DUSK_K2 = 0.06, DUSK_CAP = 0.3, DUSK_CAP2 = 0.45; // 뒷심: 방에 들어선 지 6초 뒤부터 2초마다 +4%(겹치면 +6%), 최대 30%(45%)
 function duskCap(){ return bl('dusk') > 1 ? DUSK_CAP2 : DUSK_CAP; }
 function duskBonus(){ const lv = bl('dusk'); if(!lv || !G.run || G.run.roomT0 == null) return 0; const t = G.run.time - G.run.roomT0 - DUSK_T0; if(t < DUSK_STEP) return 0; return Math.min(duskCap(), Math.floor(t / DUSK_STEP) * (lv > 1 ? DUSK_K2 : DUSK_K)); }
@@ -1732,6 +1735,7 @@ function hurtPlayer(amt, src){
   const r = G.run; r.hitThisRoom = true; if(bossRef) r.bossHit = true;
   { const ge = src && enemies.includes(src) ? src : src && (src.owner || src.pbOwner || src.fbOwner) && enemies.includes(src.owner || src.pbOwner || src.fbOwner) ? (src.owner || src.pbOwner || src.fbOwner) : null; if(ge && !ge.dead && bl('grudge')){ if(p.grudge !== ge) floaters.add(ge.x, 3.4, ge.z, '💢', 'info'); p.grudge = ge; } }
   if(p.shieldUp){ p.shieldUp = false; p.iframe = 0.6; floaters.add(p.x, 2.6, p.z, '막음!', 'info'); parts.emit(p.x, 1.2, p.z, { n: 16, color: 0x9CC8FF, speed: 5, up: 2 }); sfx.freeze(); return; }
+  if(p.marchN > 0){ if(bl('march') && p.marchN >= 5) floaters.add(p.x, 3.2, p.z, '🎖️ 행진 끊김', 'info'); p.marchN = 0; }
   const nb = bl('bone') ? (p.bones || 0) : 0;
   const dmg = Math.max(1, Math.round(amt * (1 - r.stats.armor) * (p.guardT > 0 ? 0.4 : 1) * (curse('frail') ? 1.3 : 1) * (1 - nb * BONE_K)));
   if(nb){ p.bones = 0; statAdd('boneBlocks'); if((save.stats.boneBlocks || 0) >= 20) unlock('bone20'); if(nb >= 5) unlock('boneFull'); floaters.add(p.x, 3.3, p.z, '뼈 방패 -' + Math.round(nb * BONE_K * 100) + '%', 'info'); parts.emit(p.x, 1.2, p.z, { n: 8 + nb * 4, color: [0xF4EEDF, 0xE0D4BC, 0xFFFFFF], speed: 6, up: 3, life: 0.7, size: 1.2 }); sfx.bone(); }
