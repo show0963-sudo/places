@@ -753,6 +753,12 @@ body.inst-drum .kw-card{display:none}
 .sa-row{display:flex;align-items:center;gap:6px;margin-top:8px}.sa-row .n{width:72px;flex:none;font-size:13px}.sa-row button{flex:1;min-width:0;padding:7px 0;border-radius:10px;border:1px solid rgba(120,120,128,.3);background:rgba(120,120,128,.12);color:inherit;font-size:13px}.sa-row button.on{background:var(--accent);color:#fff;border-color:transparent}
 .sa-h3{font-size:14px;margin:16px 0 4px}.sa-ax{display:grid;grid-template-columns:80px 1fr 34px 46px;align-items:center;gap:8px;margin-top:6px;font-size:13px}.sa-ax b{text-align:right}.sa-bar{height:8px;border-radius:4px;background:rgba(120,120,128,.18);overflow:hidden}.sa-bar i{display:block;height:100%;background:var(--accent)}.sa-ax.low .sa-bar i{background:#FF9F0A}.sa-up{color:#30D158}.sa-dn{color:#FF453A}
 .sa-tip{margin-top:10px;font-size:13px;line-height:1.5}.sa-tip button{margin-left:4px;font-size:12px;padding:4px 10px}.sa-h{display:flex;gap:8px;align-items:center;font-size:13px;padding:7px 0;border-top:1px solid rgba(120,120,128,.18)}.sa-dots{font-variant-numeric:tabular-nums;letter-spacing:1px;flex:none}
+.rnv-row{display:flex;flex-wrap:wrap;gap:0;margin-top:8px;padding:4px 0}.rnv-m{display:flex;flex-direction:column;align-items:stretch;min-width:58px;flex:1 1 58px;max-width:90px;padding:0;border:0;border-left:2px solid rgba(160,160,170,.55);border-radius:0;background:none;color:inherit;font:inherit;cursor:pointer}.rnv-m:last-child{border-right:2px solid rgba(160,160,170,.55)}
+.rnv-top{height:20px;font-size:12px;font-weight:700;color:#FF9F0A;padding-left:4px;text-align:left;white-space:nowrap}.rnv-m.v .rnv-top{border-top:2px solid #FF9F0A;border-left:2px solid #FF9F0A;margin:0 4px}
+.rnv-mid{display:flex;align-items:center;justify-content:space-between;height:46px;background:rgba(120,120,128,.16);margin:0 2px;border-radius:8px}.rnv-mid b{font-size:20px}.rnv-mid i{font-style:normal;font-weight:800;font-size:15px;color:var(--accent);width:16px;text-align:center}
+.rnv-bot{min-height:18px;font-size:11px;font-style:italic;font-weight:700;padding-right:4px;text-align:right;white-space:nowrap}.rnv-m.tap .rnv-mid{animation:rnvTap .3s}.rnv-m.hl .rnv-mid{outline:2px solid var(--accent)}
+@keyframes rnvTap{50%{background:rgba(10,132,255,.4)}}.rnv-ans{display:flex;flex-wrap:wrap;align-items:center;gap:4px;min-height:34px;margin-top:10px}.rnv-c{display:inline-flex;align-items:center;justify-content:center;min-width:28px;height:28px;border-radius:8px;background:rgba(10,132,255,.22);font-weight:700}.rnv-ar{opacity:.5}
+.rnv-fb{margin-top:10px;padding:10px 12px;border-radius:12px;font-size:14px;line-height:1.5}.rnv-fb.ok{background:rgba(48,209,88,.16)}.rnv-fb.no{background:rgba(255,69,58,.14)}
 .im-bar{display:flex;height:12px;border-radius:6px;overflow:hidden;background:rgba(120,120,128,.15);margin-top:10px}.im-bar i{display:block;height:100%}.im-bar .ct{background:#34C759}.im-bar .sc{background:#0A84FF}.im-bar .out{background:#FF9500}
 .iv-ans button.ok{background:rgba(52,199,89,.22)!important}.iv-ans button.no{background:rgba(255,59,48,.2)!important}
 .rhy-play{margin:4px 0 10px;padding:14px;border:1px solid var(--line);border-radius:16px;background:var(--bg)}
@@ -1424,6 +1430,20 @@ body.inst-drum .kw-card{display:none}
     </div>
     <div class="row"><select id="nvLvl" aria-label="범위"><option value="easy">기초 · 2/4 3/4 4/4</option><option value="hard">점음표·16분음표·6/8까지</option></select><button id="nvBtn" class="primary">시작</button><span id="nvInfo" class="hint"></span></div>
     <div class="tiles" id="nvStats" style="margin-top:10px"></div>
+  </div>
+  <div class="card" style="margin-top:12px" id="rnvCard">
+    <h2>도돌이표 따라가기</h2>
+    <p class="hint" data-help="악보의 마디 칸을 실제로 연주하는 순서대로 눌러요. ‖: :‖ 도돌이표는 한 번 되돌아가요. 1. 2. 괄호는 처음엔 1번, 되돌아온 뒤엔 2번으로 가요. D.C.는 처음으로, D.S.는 § 표시로 돌아가요. 돌아간 뒤에는 도돌이를 다시 하지 않고(괄호는 마지막 것), Fine에서 끝나거나 To ⊕에서 ⊕로 건너뛰어요.">악보 순서를 따라 마디를 차례로 눌러요. 레슨·합주에서 길을 잃지 않게요.</p>
+    <div class="ear-play" id="rnvPlay" hidden>
+      <div class="ear-q"><span id="rnvQ">1/6</span><span id="rnvHint" class="hint"></span><b id="rnvSc">0개</b></div>
+      <div class="rnv-score" id="rnvScore"></div>
+      <div class="rnv-ans" id="rnvAns"></div>
+      <div class="row" style="gap:8px;margin-top:8px"><button id="rnvBack">⌫ 하나 지우기</button><button id="rnvOk" class="primary">확인</button></div>
+      <div id="rnvFb"></div>
+    </div>
+    <div class="row"><select id="rnvLvl" aria-label="수준"><option value="easy">쉬움 · 도돌이표</option><option value="mid">보통 · 1·2번 괄호, D.C. al Fine</option><option value="hard">어려움 · D.S. al Coda까지</option></select><button id="rnvBtn" class="primary">시작</button><span id="rnvInfo" class="hint"></span></div>
+    <div id="rnvRes"></div>
+    <div class="tiles" id="rnvStats" style="margin-top:10px"></div>
   </div>
   <div class="card" style="margin-top:12px" id="svCard">
     <h2>초견 연주</h2>
@@ -4972,7 +4992,7 @@ $('#toneBtn').onclick=()=>{if(TONE.on)return toneEnd(false);toneStart()};
 $('#instSel')&&$('#instSel').addEventListener('change',()=>setTimeout(()=>{if(TONE.on)toneEnd(false);toneShow()},0));toneShow();window.__tone=TONE;
 /* ---------- 조율 탭 갈래 고르기: 카드가 많아 조율·소리 / 귀 훈련 / 악보·이론 / 연주 기술로 걸러 보기(settings.tunerGrp). 숨은 카드로 이동하면 자동으로 '전체' ---------- */
 const TG_N={all:'전체',tune:'조율·소리',ear:'귀 훈련',read:'악보·이론',tech:'연주 기술'};
-const TG_MAP={slwCard:'ear',trpCard:'read',glsCard:'read',toneCard:'tune',etCard:'tune',careCard:'tune',humCard:'tune',szCard:'tune',oscCard:'tune',rngCard:'tune',jiCard:'tune',hbCard:'tune',dsCard:'tune',sclCard:'tune',ladCard:'tech',ewCard:'ear',tsbCard:'tech',earCard:'ear',pmCard:'ear',imCard:'ear',ecCard:'ear',rmCard:'ear',rdCard:'ear',mdCard:'ear',cpCard:'ear',nrCard:'read',tmCard:'read',czCard:'read',nvCard:'read',svCard:'read',fgCard:'read',tapeCard:'read',fbCard:'read',dynCard:'tech',atkCard:'tech',xcCard:'tech',lgCard:'tech',trlCard:'tech',vibCard:'tech',bowCard:'tech',shCard:'tech',hmCard:'tech'};
+const TG_MAP={slwCard:'ear',trpCard:'read',glsCard:'read',toneCard:'tune',etCard:'tune',careCard:'tune',humCard:'tune',szCard:'tune',oscCard:'tune',rngCard:'tune',jiCard:'tune',hbCard:'tune',dsCard:'tune',sclCard:'tune',ladCard:'tech',ewCard:'ear',tsbCard:'tech',earCard:'ear',pmCard:'ear',imCard:'ear',ecCard:'ear',rmCard:'ear',rdCard:'ear',mdCard:'ear',cpCard:'ear',nrCard:'read',tmCard:'read',czCard:'read',nvCard:'read',rnvCard:'read',svCard:'read',fgCard:'read',tapeCard:'read',fbCard:'read',dynCard:'tech',atkCard:'tech',xcCard:'tech',lgCard:'tech',trlCard:'tech',vibCard:'tech',bowCard:'tech',shCard:'tech',hmCard:'tech'};
 function tgCards(){const sec=$('#tab-tuner');if(!sec)return [];return [...sec.children].filter(c=>c.classList.contains('card')&&!c.classList.contains('tuner')&&c.id!=='skCard').map(c=>{let g=TG_MAP[c.id];if(!g){const h=c.querySelector('h2');g=h&&/롱톤/.test(h.textContent)?'tech':'tune'}c.dataset.tg=g;return c})}
 function tgSet(g){if(!TG_N[g])g='all';settings.tunerGrp=g;saveSettings();tgApply()}
 /* 연습 찾기: 카드 제목·작은 제목(h3)·설명 글에 검색어가 있으면 갈래와 상관없이 보여 줘요. Enter면 처음 맞는 곳으로 */
@@ -6387,6 +6407,53 @@ $('#czFact').addEventListener('click',ev=>{if(!ev.target.closest('#czNext'))retu
 $('#czBtn').onclick=()=>{if(CZ.on){CZ.on=false;$('#czPlay').hidden=true;$('#czBtn').textContent='시작';return}Object.assign(CZ,{on:true,i:0,sc:0,sw:{},qs:czMake($('#czMode').value)});
   $('#czSc').textContent='0개';$('#czInfo').textContent='';$('#czRes').innerHTML='';$('#czPlay').hidden=false;$('#czBtn').textContent='■ 그만하기';czShow1()};
 czStats();window.__cz=CZ;
+/* ---------- 도돌이표 따라가기: 마디 칸(A,B,…)에 ‖: :‖·1./2. 괄호·D.C./D.S.·Fine·§·To ⊕/⊕를 붙여 연주 순서대로 누르기. rnvPlay가 규칙대로 순서를 만들어 채점. 6문제, vp.rnv {best{lv:{c,s}},hist,days} ---------- */
+const RNV_LV={easy:['rep','rep2'],mid:['rep','volta','dcf','dcfr'],hard:['volta','dcfr','dsc','dcc','dsf']};
+const RNV_TIP={rep:'‖: 에서 :‖ 까지를 한 번 더 해요.',rep2:'도돌이 묶음마다 한 번씩 되돌아가요.',volta:'처음엔 1. 괄호까지, 되돌아온 뒤엔 1.을 건너뛰고 2.로 가요.',dcf:'D.C.는 처음으로 돌아가 Fine에서 끝나요.',dcfr:'D.C.로 돌아간 뒤에는 도돌이를 다시 하지 않아요.',dsc:'D.S.는 §로 돌아가, To ⊕에서 ⊕ 칸으로 건너뛰어요.',dcc:'D.C. 뒤엔 괄호는 마지막(2.)만, To ⊕에서 ⊕로 건너뛰어요.',dsf:'D.S.로 §에 돌아가 Fine에서 끝나요.'};
+const RNV={on:false,q:0,n:6,sc:0,lv:'easy',M:null,ans:[],kind:'',t0:0,done:false,wrong:{}};
+const rnvR=(a,b)=>a+Math.floor(Math.random()*(b-a+1));
+function rnvMake(kind){const M=[],add=(o={})=>{M.push(Object.assign({l:String.fromCharCode(65+M.length)},o));return M.length-1};
+  if(kind==='rep'){const n=rnvR(3,5),s=rnvR(0,n-2),e=rnvR(s+1,n-1);for(let i=0;i<n;i++)add({pre:i===s&&s>0?'‖:':'',post:i===e?':‖':''})}
+  else if(kind==='rep2'){const a=rnvR(0,1);for(let i=0;i<a;i++)add();add({pre:a?'‖:':''});add({post:':‖'});add({pre:'‖:'});if(Math.random()<.5)add();add({post:':‖'});if(Math.random()<.5)add()}
+  else if(kind==='volta'){const a=rnvR(0,1);for(let i=0;i<a;i++)add();add({pre:a?'‖:':''});if(Math.random()<.6)add();add({v:1,post:':‖'});add({v:2});if(Math.random()<.5)add()}
+  else if(kind==='dcf'){const n=rnvR(4,5),f=rnvR(1,n-2);for(let i=0;i<n;i++)add({fine:i===f,bot:i===n-1?'D.C. al Fine':''})}
+  else if(kind==='dcfr'){add({});add({post:':‖',fine:Math.random()<.5});if(!M[1].fine){add({fine:true})}add();add({bot:'D.C. al Fine'})}
+  else if(kind==='dsc'){add();add({seg:true});add({toc:true});add({});if(Math.random()<.5)add();M[M.length-1].bot='D.S. al Coda';add({coda:true});if(Math.random()<.5)add()}
+  else if(kind==='dcc'){add({});add({toc:true});add({v:1,post:':‖'});add({v:2,bot:'D.C. al Coda'});add({coda:true})}
+  else if(kind==='dsf'){add({pre:'‖:'});add({post:':‖'});add({seg:true});add({fine:true});add({bot:'D.S. al Fine'})}
+  M.forEach(m=>{if(m.pre==='‖:'&&M.indexOf(m)===0)m.pre=''});return M}
+function rnvPlay(M){const out=[];let i=0,pass=1,jumped=false,g=0;const done=new Set();
+  const startOf=e=>{for(let j=e;j>=0;j--)if(M[j].pre==='‖:')return j;return 0};
+  while(i<M.length&&g++<200){const m=M[i];
+    if(m.v===1&&(pass===2||jumped)){i++;continue}
+    out.push(m.l);if(m.v===2)pass=1;
+    if(jumped&&m.fine)break;
+    if(jumped&&m.toc){const c=M.findIndex(x=>x.coda);if(c>=0){i=c;continue}}
+    if(m.post===':‖'&&!jumped&&!done.has(i)){done.add(i);pass=2;i=startOf(i);continue}
+    if(m.bot){if(jumped)break;jumped=true;pass=1;i=/D\.S\./.test(m.bot)?Math.max(0,M.findIndex(x=>x.seg)):0;continue}
+    i++}
+  return out}
+function rnvBoxes(M,hl){return`<div class="rnv-row">${M.map((m,i)=>`<button class="rnv-m ${m.v?'v':''} ${hl&&hl.includes(i)?'hl':''}" data-rnvi="${i}" aria-label="${m.l} 마디"><span class="rnv-top">${m.v?m.v+'.':m.seg?'§':m.coda?'⊕':m.fine?'Fine':m.toc?'To ⊕':''}</span><span class="rnv-mid"><i>${m.pre||''}</i><b>${m.l}</b><i>${m.post||''}</i></span><span class="rnv-bot">${m.bot||''}</span></button>`).join('')}</div>`}
+function rnvNew(){const ks=RNV_LV[RNV.lv];let kind,M,a,g=0;kind=ks[rnvR(0,ks.length-1)];M=rnvMake(kind);a=rnvPlay(M);
+  RNV.M=M;RNV.kind=kind;RNV.right=a;RNV.ans=[];RNV.done=false;$('#rnvScore').innerHTML=rnvBoxes(M);$('#rnvFb').innerHTML='';$('#rnvQ').textContent=`${RNV.q+1}/${RNV.n}`;$('#rnvHint').textContent=`${a.length}칸을 눌러요`;rnvAnsShow()}
+function rnvAnsShow(){$('#rnvAns').innerHTML=RNV.ans.length?RNV.ans.map(l=>`<span class="rnv-c">${l}</span>`).join('<span class="rnv-ar">›</span>'):'<span class="hint">마디 칸을 순서대로 눌러요</span>';$('#rnvOk').disabled=RNV.done||!RNV.ans.length}
+function rnvStart(){RNV.lv=$('#rnvLvl').value;Object.assign(RNV,{on:true,q:0,sc:0,t0:performance.now(),wrong:{}});$('#rnvPlay').hidden=false;$('#rnvRes').innerHTML='';$('#rnvBtn').textContent='그만';$('#rnvSc').textContent='0개';rnvNew()}
+function rnvCheck(){if(RNV.done)return;RNV.done=true;const ok=RNV.ans.join('')===RNV.right.join('');if(ok)RNV.sc++;else RNV.wrong[RNV.kind]=(RNV.wrong[RNV.kind]||0)+1;$('#rnvSc').textContent=RNV.sc+'개';
+  $('#rnvFb').innerHTML=`<div class="rnv-fb ${ok?'ok':'no'}">${ok?'맞았어요! ':'아쉬워요. '}바른 순서: <b>${RNV.right.join(' › ')}</b><div class="hint">${RNV_TIP[RNV.kind]||''}</div><button id="rnvNext" class="primary" style="margin-top:8px">${RNV.q+1>=RNV.n?'결과 보기':'다음 문제'}</button></div>`;rnvAnsShow();$('#rnvOk').disabled=true}
+function rnvEnd(show){RNV.on=false;$('#rnvPlay').hidden=true;$('#rnvBtn').textContent='시작';if(!show){rnvStats();return}
+  const sec=Math.round((performance.now()-RNV.t0)/1000),h=LS.get('rnv',{best:{},hist:[],days:{}}),d=todayKey(),first=!h.days[d];h.days[d]=(h.days[d]||0)+1;
+  const b=h.best[RNV.lv],nb=!b||RNV.sc>b.c||(RNV.sc===b.c&&sec<b.s);if(nb)h.best[RNV.lv]={c:RNV.sc,s:sec};h.hist.push({t:Date.now(),lv:RNV.lv,c:RNV.sc,n:RNV.n,s:sec,w:RNV.wrong});h.hist=h.hist.slice(-60);LS.set('rnv',h);
+  const pts=first&&RNV.sc>=4?nookAddPoints(3):0,weak=Object.entries(RNV.wrong).sort((a,b)=>b[1]-a[1]).map(([k])=>RNV_TIP[k])[0];
+  $('#rnvRes').innerHTML=`<div class="hint" style="margin-top:10px"><b style="color:var(--ink)">${RNV.n}문제 중 ${RNV.sc}개</b> · ${sec}초${nb?' · 🏆 최고 기록':''}${pts?` · 누크 포인트 +${pts}`:''}${weak?`<br>다시 볼 규칙: ${weak}`:''}${RNV.sc===RNV.n&&RNV.lv!=='hard'?'<br>다 맞혔어요. 한 단계 올려 볼까요?':''}</div>`;rnvStats()}
+function rnvStats(){const h=LS.get('rnv',{best:{},hist:[],days:{}}),el=$('#rnvStats');if(!el)return;const L=[['easy','쉬움'],['mid','보통'],['hard','어려움']];
+  el.innerHTML=h.hist.length?L.map(([k,n])=>{const b=h.best[k];return`<div class="tile"><span>${n} 최고</span><b>${b?`${b.c}/6`:'–'}</b><small class="hint">${b?b.s+'초':''}</small></div>`}).join('')+`<div class="tile"><span>푼 판</span><b>${h.hist.length}</b></div>`:''}
+$('#rnvBtn').onclick=()=>RNV.on?rnvEnd(false):rnvStart();
+$('#rnvScore').addEventListener('click',e=>{const b=e.target.closest('[data-rnvi]');if(!b||!RNV.on||RNV.done)return;const m=RNV.M[+b.dataset.rnvi];if(!m||RNV.ans.length>=30)return;RNV.ans.push(m.l);b.classList.remove('tap');void b.offsetWidth;b.classList.add('tap');rnvAnsShow()});
+$('#rnvBack').onclick=()=>{if(RNV.done)return;RNV.ans.pop();rnvAnsShow()};
+$('#rnvOk').onclick=rnvCheck;
+$('#rnvFb').addEventListener('click',e=>{if(e.target.id!=='rnvNext')return;RNV.q++;if(RNV.q>=RNV.n)rnvEnd(true);else rnvNew()});
+try{rnvStats()}catch(e){}
+window.__rnv={RNV,make:rnvMake,play:rnvPlay,check:rnvCheck,end:rnvEnd};
 /* ---------- 마디 채우기: 박자표에 맞게 빈 음표 고르기(16분음표=1 단위). vp.nv {best[lv], hist, days, wrong{값}} ---------- */
 const NV_N={16:'온음표',12:'점2분음표',8:'2분음표',6:'점4분음표',4:'4분음표',3:'점8분음표',2:'8분음표',1:'16분음표'};
 const NV_LV={easy:{v:[16,8,4,2],ts:[[2,4],[3,4],[4,4]]},hard:{v:[16,12,8,6,4,3,2,1],ts:[[2,4],[3,4],[4,4],[6,8],[3,8]]}};
