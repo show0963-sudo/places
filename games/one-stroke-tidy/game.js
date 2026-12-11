@@ -662,6 +662,7 @@ function win(){
     addBal(id);
     addSpiral(id);
     addMow(id);
+    addDirs();
     if(save.fav && save.fav[id]){ save.stats.favReplays = (save.stats.favReplays || 0) + 1; if(save.stats.favReplays >= 10) grant('favReplay10'); unlockedNow.push(`♥ 즐겨찾는 방을 또 정리했어요 (${save.stats.favReplays}번째)`); }
     if(!(cur.wi === 0 && cur.li < 3)){ const tg = targetT(L); save.fast = save.fast || {};
       if(secs <= tg){ if(!save.fast[id]){ save.fast[id] = 1; const n = Object.keys(save.fast).length; save.stats.fastRooms = n; unlockedNow.push(`⚡ 번개 목표 ${tg}초 안에 정리! (${n}번째 배지)`); if(n % 6 === 0){ save.hints++; unlockedNow.push('번개 배지 6개마다 힌트 +1'); } if(n >= 20) grant('bolt20'); } }
@@ -877,6 +878,8 @@ const ACH = [
   {id:'spiral10', name:'회오리 청소부', desc:'소용돌이 길로 서로 다른 방 10곳을 정리해요'},
   {id:'mow1', name:'잔디 깎기 길', desc:'두 칸 넘게 곧게 갔다 한 칸 옆으로 돌아오는 줄을 세 줄 넘게 이어 방을 정리해요'},
   {id:'mow6', name:'정원사의 줄무늬', desc:'잔디 깎기 길로 서로 다른 방 6곳을 정리해요'},
+  {id:'dir1', name:'사방 첫걸음', desc:'첫걸음을 위·아래·왼쪽·오른쪽으로 한 번씩 내디뎌 방 넷을 정리해요'},
+  {id:'dir10', name:'바람개비 청소부', desc:'사방 첫걸음을 10번 채워요'},
   {id:'bal8', name:'저울처럼', desc:'균형 잡힌 길로 서로 다른 방 8곳을 정리해요'},
   {id:'think1', name:'숨 고르기', desc:'길 중간에 4초 넘게 멈춰 생각한 뒤, 되돌리기 없이 방을 끝까지 정리해요'},
   {id:'think15', name:'생각하는 손', desc:'숨 고르고 정리를 누적 15판 해요'},
@@ -1693,6 +1696,10 @@ function mowRows(){ const seg = []; for(let i = 1; i < path.length; i++){ const 
   let best = 0; for(let i = 0; i < seg.length; i++){ const a = seg[i]; if(!a || a.n < 2) continue; let rows = 1, j = i, dir = a; while(j + 2 < seg.length){ const s1 = seg[j + 1], s2 = seg[j + 2]; if(!s1 || !s2 || s1.n !== 1 || s1.dx * dir.dx + s1.dy * dir.dy !== 0 || s2.n < 2 || s2.dx !== -dir.dx || s2.dy !== -dir.dy) break; if(rows > 1 && (s1.dx !== seg[i + 1].dx || s1.dy !== seg[i + 1].dy)) break; rows++; dir = s2; j += 2; } if(rows > best) best = rows; } return best; }
 function addMow(id){ const r = mowRows(); if(r < MOW_ROWS) return; save.stats.mowBest = Math.max(save.stats.mowBest || 0, r); save.mowRooms = save.mowRooms || {}; if(save.mowRooms[id]) return; save.mowRooms[id] = 1; const n = save.stats.mowRooms = Object.keys(save.mowRooms).length; grant('mow1'); if(n >= 6) grant('mow6');
   if(n % MOW_N === 0){ save.hints++; unlockedNow.push(`🚜 잔디 깎기 길! ${r}줄을 나란히 오갔어요 · 힌트 +1 (${n}번째 방)`); } else unlockedNow.push(`🚜 잔디 깎기 길! ${r}줄을 나란히 오갔어요 (${n}번째 방 · 힌트까지 ${MOW_N - n % MOW_N}방)`); }
+const DIR_NAME = {'0,-1':'위', '0,1':'아래', '-1,0':'왼쪽', '1,0':'오른쪽'}; // 사방 첫걸음: 방을 정리할 때 첫걸음 방향을 모아 네 방향을 다 채우면 힌트 +1(다시 처음부터)
+function addDirs(){ if(path.length < 2) return; const [ax, ay] = parse(path[0]), [bx, by] = parse(path[1]), d = (bx - ax) + ',' + (by - ay); if(!DIR_NAME[d]) return; save.dirs = save.dirs || {}; if(save.dirs[d]) return; save.dirs[d] = 1; const n = Object.keys(save.dirs).length;
+  if(n >= 4){ save.dirs = {}; save.hints++; const k = save.stats.dirSets = (save.stats.dirSets || 0) + 1; grant('dir1'); if(k >= 10) grant('dir10'); unlockedNow.push(`✳️ 사방 첫걸음! 위·아래·왼쪽·오른쪽을 다 채웠어요 · 힌트 +1 (${k}번째)`); }
+  else { const left = Object.keys(DIR_NAME).filter(q => !save.dirs[q]).map(q => DIR_NAME[q]).join('·'); unlockedNow.push(`✳️ 첫걸음 ${DIR_NAME[d]} 모음 (${n}/4 · 남은 방향 ${left})`); } }
 const THINK_GAP = 40, THINK_MIN = 10, THINK_N = 3; // 숨 고르고 정리: 10칸 넘는 방에서 길 중간(3걸음째~끝 3걸음 전)에 4초 넘게 멈췄다가 되돌리기 없이 끝까지 정리한 판. 3판마다 힌트 +1
 function thinkGap(){ const n = path.length; if(n < THINK_MIN) return 0; let best = 0; for(let i = 3; i <= n - 3; i++){ const g = (pathT[i] || 0) - (pathT[i - 1] || 0); if(g > best) best = g; } return best; }
 function addThink(){ if(undos > 0) return; const g = thinkGap(); if(g < THINK_GAP) return; const n = save.stats.thinks = (save.stats.thinks || 0) + 1; save.stats.thinkBest = Math.max(save.stats.thinkBest || 0, g); grant('think1'); if(n >= 15) grant('think15'); const sec = (g / 10).toFixed(1);

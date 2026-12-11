@@ -742,6 +742,8 @@ h3{font-size:17px;margin:30px 4px 12px}
       {g:'string-echo', t:'사자 함성 2번 뛰어넘기', m:st('stringecho.v1', 'ffDodge'), n:2},
       {g:'ink-garden', t:'꽃향 주머니가 켜진 채 30번 때리기', m:st('inkgarden.v2', 'sachetHits'), n:30},
       {g:'metronome', t:'조여 오는 판정으로 곡 1번 완주하기', m:st('metrorun.v1', 'squeezePasses'), n:1},
+      {g:'workshop', t:'타이머 상자가 터질 때 1번 비켜 서기', m:st('workshop.v1', 'tboxDodge'), n:1},
+      {g:'one-stroke', t:'첫걸음 네 방향을 모두 모아 사방 첫걸음 1번 채우기', m:st('onestroke.v1', 'dirSets'), n:1},
       {g:'string-echo', t:'오스티나토 딱정벌레의 음표 셋 다 넘기 1번', m:st('stringecho.v1', 'ostDodge'), n:1},
       {g:'one-stroke', t:'처음부터 다시 3번 넘게 하고도 방 1개 끝내기', m:st('onestroke.v1', 'grits'), n:1},
       {g:'string-echo', t:'높은음자리표 자석 2번 밟기', m:st('stringecho.v1', 'clefs'), n:2},
@@ -1064,6 +1066,8 @@ h3{font-size:17px;margin:30px 4px 12px}
       {g:'string-echo', t:'포르티시모 사자 6마리 물리치기', m:st('stringecho.v1', 'lions'), n:6},
       {g:'ink-garden', t:'꽃향 주머니가 켜진 채 얼룩 30마리 지우기', m:st('inkgarden.v2', 'sachetKills'), n:30},
       {g:'metronome', t:'조여 오는 판정으로 곡 3번 완주하기', m:st('metrorun.v1', 'squeezePasses'), n:3},
+      {g:'one-stroke', t:'사방 첫걸음 2번 채우기', m:st('onestroke.v1', 'dirSets'), n:2},
+      {g:'workshop', t:'타이머 상자 3개를 터지기 전에 부수기', m:st('workshop.v1', 'tboxes'), n:3},
       {g:'string-echo', t:'오스티나토 딱정벌레 5마리 쓰러뜨리기', m:st('stringecho.v1', 'osts'), n:5},
       {g:'one-stroke', t:'끈기로 방 3개 끝내기', m:st('onestroke.v1', 'grits'), n:3},
       {g:'one-stroke', t:'먼지 다시 쌓인 방 6개 털기', m:st('onestroke.v1', 'dustRooms'), n:6},
@@ -1391,6 +1395,8 @@ h3{font-size:17px;margin:30px 4px 12px}
   (function(){
     const box = document.getElementById('news'); if(!box) return;
     const NEWS = [
+      {id:581, g:'workshop', ic:'⏲️', t:'새 적: 타이머 상자', d:'타일방·다락 기계실에 나와요. 3칸 안에서 나를 보면 째깍 3턴 뒤 둘레 1칸이 펑 터져요. 먼저 부수거나 비켜 서요. 곁의 적도 함께 다쳐요.'},
+      {id:580, g:'one-stroke', ic:'✳️', t:'새 기록: 사방 첫걸음', d:'방을 정리할 때 첫걸음 방향(위·아래·왼쪽·오른쪽)을 모아요. 네 방향을 다 모으면 힌트 +1이에요.'},
       {id:579, g:'metronome', ic:'⊐⊏', t:'새 도전 옵션: 조여 오는 판정', d:'콤보가 쌓일수록 완벽 판정 폭이 좁아져 콤보 150에 0.6배가 돼요. 끊기면 다시 넓어져요. 동전 +20%예요.'},
       {id:578, g:'ink-garden', ic:'💐', t:'새 보조: 꽃향 주머니', d:'필살기 꽃폭풍을 쓴 뒤 6초 동안 모든 공격 피해 +25%(레벨마다 +8%). 필살기를 터뜨리고 바로 몰아쳐요.'},
       {id:577, g:'string-echo', ic:'🦁', t:'새 적: 포르티시모 사자', d:'무대 1~4에 나와요. ff! 하고 입을 벌리면 땅을 따라 양쪽으로 함성 고리가 퍼져요. 고리가 지나갈 때 뛰어 있으면 안전해요.'},
