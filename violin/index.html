@@ -991,6 +991,24 @@ body.inst-drum .kw-card{display:none}
 .stk-pick{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}.stk-pick button{font-size:22px;padding:4px 8px;border-radius:12px;background:var(--line);border:0;cursor:pointer}
 .stk-form{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:8px}.stk-form label{display:flex;flex-direction:column;gap:3px;font-size:12px}.stk-form .w{grid-column:1/-1}.stk-form input,.stk-form select{width:100%;box-sizing:border-box}
 .stk-done{text-align:center;padding:14px;border-radius:16px;background:rgba(255,204,0,.12);margin-top:10px}.stk-done b{display:block;font-size:18px;margin:4px 0}
+.trv-pick{display:grid;grid-template-columns:1fr;gap:8px}
+.trv-c{display:flex;flex-direction:column;align-items:flex-start;gap:2px;padding:10px 12px;border-radius:14px;border:1px solid rgba(127,127,127,.3);background:rgba(127,127,127,.1);color:inherit;font:inherit;text-align:left;cursor:pointer}
+.trv-c span{font-size:20px}.trv-c small{opacity:.7;font-size:12px}
+.trv-head{font-size:14px;margin:2px 0 2px}
+.trv-svg{width:100%;height:auto;display:block;margin:2px 0 4px}
+.trv-l{stroke:rgba(127,127,127,.4);stroke-width:4;stroke-linecap:round}.trv-l.on{stroke:#64B5FF}
+.trv-dot{fill:rgba(40,44,58,1);stroke:rgba(160,160,170,.8);stroke-width:1.5}.trv-dot.on{fill:#64B5FF;stroke:#64B5FF}
+.trv-t{font-size:8.5px;fill:currentColor;opacity:.6}.trv-t.on{opacity:1;font-weight:600}
+.trv-me{fill:#FF9F0A;stroke:rgba(30,32,40,1);stroke-width:2}
+.trv-now{font-size:13px;margin:2px 0 8px}
+.trv-fin{text-align:center;padding:10px;border-radius:14px;background:rgba(48,209,88,.16);margin:4px 0 8px;font-size:13px}
+.trv-tiles{margin:6px 0 8px}
+.trv-pc{padding:10px 12px;border-radius:14px;background:rgba(255,214,140,.08);border:1px dashed rgba(255,190,90,.45);margin-top:8px;font-size:13px}
+.trv-pc p{margin:4px 0 6px;line-height:1.5}.trv-pc a{color:#64B5FF;text-decoration:none;font-size:12.5px}
+.trv-pc-h{display:block}
+.trv-tiles{grid-template-columns:repeat(3,1fr)!important}.trv-tiles .tile b{font-size:18px}
+.trv-more summary{cursor:pointer;font-size:13px;margin-top:8px;opacity:.85}
+.trv-x{background:none;border:1px solid rgba(127,127,127,.35);color:inherit;border-radius:999px;padding:4px 12px;font:inherit;font-size:12.5px;cursor:pointer}
 .im-bar{display:flex;height:12px;border-radius:6px;overflow:hidden;background:rgba(120,120,128,.15);margin-top:10px}.im-bar i{display:block;height:100%}.im-bar .ct{background:#34C759}.im-bar .sc{background:#0A84FF}.im-bar .out{background:#FF9500}
 .iv-ans button.ok{background:rgba(52,199,89,.22)!important}.iv-ans button.no{background:rgba(255,59,48,.2)!important}
 .rhy-play{margin:4px 0 10px;padding:14px;border:1px solid var(--line);border-radius:16px;background:var(--bg)}
@@ -2462,6 +2480,10 @@ body.inst-drum .kw-card{display:none}
   <div class="card stk-card" id="stkCard" style="margin-top:12px"><div class="card-head"><h2>칭찬 스티커판</h2><span class="hint" id="stkSum"></span></div>
     <p class="hint" data-help="아이와 함께 쓰기 좋은 연습 스티커판이에요. 정한 시간 넘게 연습한 날은 저절로 칸이 채워지고, 칸을 눌러 스티커 모양을 바꿀 수 있어요. 연습 기록이 없는 날도 '오늘 붙이기'로 직접 붙일 수 있어요(어른이 확인해 주세요). 판이 다 차면 미리 정한 선물을 받고 새 판을 시작해요. 한마디 칭찬도 남길 수 있어요.">연습한 날마다 스티커를 붙여 판을 채우면 약속한 선물을 받아요.</p>
     <div id="stkBody"></div>
+  </div>
+  <div class="card trv-card" id="trvCard" style="margin-top:12px"><div class="card-head"><h2>음악 도시 순례</h2><span class="hint" id="trvSum"></span></div>
+    <p class="hint" data-help="길을 고른 날부터 연습한 시간만큼 작곡가와 바이올린 이야기가 있는 도시를 따라 나아가요. 도시에 닿으면 그곳 이야기와 들어 볼 곡이 담긴 엽서를 받아요. 들어 보기를 누르면 유튜브에서 찾아요. 하루 평균은 최근 2주(출발 뒤) 연습 시간으로 어림해요. 길을 끝까지 가면 누크 포인트 15점을 받아요.">연습한 시간만큼 음악 도시를 따라 여행하고 엽서를 모아요.</p>
+    <div id="trvBody"></div>
   </div>
   <div class="card gpl-card" id="gplCard" style="margin-top:12px"><div class="card-head"><h2>장비 장만 계획</h2><span class="hint" id="gplSum"></span></div>
     <p class="hint" data-help="악기에 맞는 소모품·장비를 없음·살 것·있음으로 표시하고 예산(만원)을 적으면, 연습에 먼저 도움이 되는 것부터 사는 순서를 정해 줘요. 가격대는 새 제품 기준의 대략적인 값이라 실제와 다를 수 있어요. '샀어요'에 금액을 적으면 아래 취미 지출에도 함께 적혀요.">악기별 장비를 표시하고 예산 안에서 사는 순서를 정해요.</p>
@@ -9263,6 +9285,44 @@ $('#stkCard').addEventListener('click',e=>{const t=e.target;let v=stkSt();let b;
   if((b=t.closest('#stkReset'))){if(b.dataset.conf!=='1'){b.dataset.conf='1';b.textContent='한 번 더 누르면 지금 판을 접어요';setTimeout(()=>{if(b.isConnected){b.dataset.conf='';b.textContent='판 바꾸기'}},2500);return}v.cur=null;LS.set('stk',v);return stkShow()}});
 $('#stkCard').addEventListener('change',e=>{if(e.target.id!=='stkNote')return;const v=stkSt();if(!v||!v.cur)return;v.cur.note=e.target.value.trim().slice(0,40);LS.set('stk',v);toast('칭찬을 남겼어요')});
 window.__stk={st:stkSt,days:stkDays,show:stkShow};
+/* ---------- 음악 도시 순례: 고른 날부터 practiceLog 시간으로 도시를 따라가며 엽서 모으기. TRV_R 길 {n,ico,st[[도시,시간,이야기,들어 볼 곡]]}, vp.trv {c,start,seen,done[{c,start,end,days}] 20} ---------- */
+var TRV_R={
+  it:{n:'바이올린의 고향 이탈리아',ico:'🇮🇹',st:[['크레모나',0,'아마티·과르네리·스트라디바리 공방이 있던 도시예요. 오늘날 바이올린 모양이 여기서 다듬어졌어요.','Stradivarius violin sound'],['로마',5,'코렐리가 바이올린 소나타와 합주 협주곡의 틀을 세웠어요. 바이올린 연주법의 아버지로 불려요.','Corelli La Folia violin'],['베네치아',10,'비발디가 피에타 고아원 소녀 오케스트라를 가르치며 협주곡 수백 곡을 썼어요.','Vivaldi Four Seasons Spring violin'],['파도바',15,'타르티니가 꿈에서 악마가 켠 곡을 옮겼다는 「악마의 트릴」 소나타가 태어났어요.','Tartini Devil\'s Trill sonata'],['제노바',24,'파가니니가 태어난 곳이에요. 그가 아끼던 바이올린 「대포」가 지금도 시청에 있어요.','Paganini Caprice 24']]},
+  de:{n:'독일·오스트리아 고전의 길',ico:'🏰',st:[['아이제나흐',0,'바흐가 1685년에 태어난 도시예요. 무반주 바이올린 소나타와 파르티타는 바이올린의 성경이라 불려요.','Bach Partita 2 Chaconne violin'],['라이프치히',8,'바흐가 27년 동안 토마스 교회 칸토르로 일했고, 멘델스존 바이올린 협주곡이 게반트하우스에서 처음 연주됐어요.','Mendelssohn violin concerto e minor'],['본',16,'베토벤이 태어난 집이 박물관으로 남아 있어요. 바이올린 소나타 「봄」을 들어 봐요.','Beethoven Spring sonata violin'],['잘츠부르크',26,'모차르트가 태어난 도시예요. 그의 아버지 레오폴트는 바이올린 교본을 쓴 선생님이었어요.','Mozart violin concerto 3'],['빈',40,'하이든·베토벤·슈베르트·브람스가 살았던 음악의 수도예요. 크라이슬러도 빈에서 태어났어요.','Kreisler Liebesfreud']]},
+  ea:{n:'동쪽으로, 낭만의 길',ico:'🌲',st:[['프라하',0,'드보르자크와 스메타나의 도시예요. 「유머레스크」는 바이올린 소품으로 사랑받아요.','Dvorak Humoresque violin'],['부다페스트',12,'리스트와 바르토크의 고향이에요. 헝가리 출신 요아힘에게 브람스가 협주곡을 바쳤어요.','Brahms Hungarian Dance 5 violin'],['바르샤바',25,'쇼팽의 도시이자, 바이올리니스트 비에니아프스키의 나라예요. 그의 「전설」을 들어 봐요.','Wieniawski Legende violin'],['상트페테르부르크',42,'차이콥스키가 공부한 곳이에요. 그의 협주곡은 처음에 너무 어렵다며 연주를 거절당했어요.','Tchaikovsky violin concerto'],['모스크바',60,'차이콥스키 음악원이 있고, 오이스트라흐 같은 거장이 나왔어요. 하차투리안 협주곡도 들어 봐요.','Khachaturian violin concerto Oistrakh']]}};
+var TRV_STOP=0;
+function trvSt(){const v=LS.get('trv',null);return Object.assign({c:'',start:'',seen:0,done:[]},v&&typeof v==='object'?v:{})}
+function trvFmt(m){m=Math.max(0,Math.round(m));const h=Math.floor(m/60),r=m%60;return h?(r?`${h}시간 ${r}분`:`${h}시간`):`${r}분`}
+function trvShort(m){return m>=60?`${(Math.round(m/6)/10)}시간`:`${Math.round(m)}분`}
+function trvData(v){v=v||trvSt();const R=TRV_R[v.c];if(!R||!v.start)return null;const t=todayKey(),tot=R.st[R.st.length-1][1]*60;
+  let min=0;Object.keys(practiceLog).forEach(d=>{if(d>=v.start&&d<=t)min+=(practiceLog[d]||0)/60});
+  const days=Math.max(1,Math.round((new Date(t+'T00:00')-new Date(v.start+'T00:00'))/864e5)+1),w=Math.min(14,days);let rec=0;for(let i=0;i<w;i++){const d=new Date();d.setDate(d.getDate()-i);rec+=(practiceLog[todayKey(d)]||0)/60}
+  const avg=rec/w,at=Math.min(min,tot),reached=R.st.filter(x=>x[1]*60<=at),next=R.st.find(x=>x[1]*60>at)||null,left=tot-at;
+  return {R,min,tot,at,days,avg,reached,next,left,pct:tot?at/tot*100:100,eta:avg>=1?Math.ceil(left/avg):null,fin:min>=tot}}
+function trvSvg(D){const x0=14,x1=306,T=D.tot||1,X=m=>x0+(x1-x0)*m/T,px=X(D.at),n=D.R.st.length;
+  const st=D.R.st.map((s,i)=>{const x=X(s[1]*60),on=s[1]*60<=D.at,up=i%2===0;return `<circle cx="${x}" cy="30" r="${on?4.2:3.4}" class="trv-dot${on?' on':''}"/><text x="${x}" y="${up?17:50}" text-anchor="${i===0?'start':i===n-1?'end':'middle'}" class="trv-t${on?' on':''}">${esc(s[0])}</text>`}).join('');
+  return `<svg viewBox="0 0 320 58" class="trv-svg" role="img" aria-label="${esc(D.R.n)} ${Math.floor(D.pct)}%"><line x1="${x0}" y1="30" x2="${x1}" y2="30" class="trv-l"/><line x1="${x0}" y1="30" x2="${px}" y2="30" class="trv-l on"/>${st}<circle cx="${px}" cy="30" r="6.5" class="trv-me"/></svg>`}
+function trvCardOf(s,big){const q='https://www.youtube.com/results?search_query='+encodeURIComponent(s[3]);return `<div class="trv-pc${big?' big':''}"><div class="trv-pc-h">💌 <b>${esc(s[0])}</b>${big?'<span class="hint">에서 온 엽서</span>':''}</div><p>${esc(s[2])}</p><a href="${q}" target="_blank" rel="noopener">🎧 들어 보기 · ${esc(s[3])}</a></div>`}
+function trvShow(){const box=$('#trvBody');if(!box)return;const v=trvSt(),D=trvData(v),sum=$('#trvSum');
+  if(!D){if(sum)sum.textContent=v.done.length?`다녀온 길 ${v.done.length}`:'';
+    box.innerHTML=`<div class="trv-pick">${Object.entries(TRV_R).map(([k,R])=>`<button class="trv-c" data-trv="go:${k}"><span>${R.ico}</span><b>${esc(R.n)}</b><small>${R.st.map(x=>x[0]).join(' · ')}</small><small>연습 ${R.st[R.st.length-1][1]}시간</small></button>`).join('')}</div>`+
+      (v.done.length?`<p class="hint" style="margin:8px 0 0">다녀온 길: ${v.done.slice(-4).reverse().map(x=>`${(TRV_R[x.c]||{}).ico||''} ${esc((TRV_R[x.c]||{}).n||x.c)} ${x.days}일`).join(' · ')}</p>`:'');return}
+  if(D.reached.length>(v.seen||0)){const last=D.reached[D.reached.length-1];if(v.seen>0||D.reached.length>1)toast(`📮 ${last[0]}에 닿았어요! 엽서가 왔어요`);v.seen=D.reached.length;LS.set('trv',v)}
+  if(sum)sum.textContent=`${D.days}일째`;
+  const last=D.reached[D.reached.length-1],older=D.reached.slice(0,-1).reverse();
+  box.innerHTML=`<div class="trv-head">${D.R.ico} ${esc(D.R.n)} <span class="hint">· ${trvFmt(D.at)} / ${trvFmt(D.tot)} (${Math.floor(D.pct)}%)</span></div>${trvSvg(D)}
+    ${D.fin?`<div class="trv-fin">🎉 <b>${esc(D.R.n)}</b> · 끝까지 다녀왔어요! ${D.days}일 동안 ${trvFmt(D.min)} 연습했어요.<div style="margin-top:8px"><button class="primary" data-trv="fin">기록 남기고 다음 길 고르기</button></div></div>`
+      :`<div class="trv-now">다음 도시 <b>${esc(D.next[0])}</b>까지 남은 연습 <b>${trvFmt(D.next[1]*60-D.at)}</b></div>`}
+    <div class="tiles trv-tiles"><div class="tile"><b>${trvShort(D.avg)}</b><span>2주 하루 평균</span></div><div class="tile"><b>${trvShort(D.left)}</b><span>끝까지 남은 연습</span></div><div class="tile"><b>${D.fin?'도착':D.eta!=null?D.eta+'일':'–'}</b><span>${D.fin?'다 왔어요':'이대로면 도착까지'}</span></div></div>
+    ${trvCardOf(last,true)}
+    ${older.length?`<details class="trv-more"><summary>모은 엽서 ${D.reached.length}장 모두 보기</summary>${older.map(s=>trvCardOf(s,false)).join('')}</details>`:''}
+    <div style="text-align:right;margin-top:8px"><button class="trv-x" data-trv="stop">${TRV_STOP?'한 번 더 누르면 그만둬요':'이 길 그만두기'}</button></div>`}
+document.addEventListener('click',e=>{const b=e.target.closest('[data-trv]');if(!b)return;const [a,k]=b.dataset.trv.split(':'),v=trvSt();
+  if(a==='go'&&TRV_R[k]){v.c=k;v.start=todayKey();v.seen=1;TRV_STOP=0;LS.set('trv',v);toast(`${TRV_R[k].st[0][0]}에서 출발해요 ${TRV_R[k].ico}`)}
+  else if(a==='stop'){if(!TRV_STOP){TRV_STOP=1;trvShow();setTimeout(()=>{if(TRV_STOP){TRV_STOP=0;trvShow()}},4000);return}TRV_STOP=0;v.c='';v.start='';v.seen=0;LS.set('trv',v)}
+  else if(a==='fin'){const D=trvData(v);if(!D||!D.fin)return;v.done=(v.done||[]).concat([{c:v.c,start:v.start,end:todayKey(),days:D.days}]).slice(-20);v.c='';v.start='';v.seen=0;LS.set('trv',v);nookAddPoints(15);toast(`${D.R.n} 순례를 마쳤어요 · 누크 포인트 +15`)}
+  trvShow()});
+window.__trv={st:trvSt,data:trvData,show:trvShow,R:TRV_R};
 function ecLoop(){if(!EC.on)return;EC.raf=requestAnimationFrame(ecLoop);if(EC.ph!=='play')return;const now=performance.now(),dt=Math.min(.1,(now-EC.last)/1000);EC.last=now;
   const n=EC.mel[EC.i],r=readPitch(),nd=$('#ecNeedle');
   if(!(r.f>0&&r.cl>=.85)){nd.style.background='var(--miss,#8e8e93)';EC.hold=Math.max(0,EC.hold-dt*.5);EC.wh=Math.max(0,EC.wh-dt);return}
@@ -9984,6 +10044,7 @@ function renderPlan(){try{bkInfo()}catch(e){}
   try{awyShow()}catch(e){console.warn('awy',e)}
   try{pjarShow()}catch(e){console.warn('pjar',e)}
   try{stkShow()}catch(e){console.warn('stk',e)}
+  try{trvShow()}catch(e){console.warn('trv',e)}
   try{plNav()}catch(e){console.warn('plnav',e)}
   // 곡별 진행
   DB.all('scores').then(all=>{const out=[];for(const r of all){const tk=takes.filter(t=>t.pid===r.id&&!t.wait);const ks=Object.entries(secState).filter(([k])=>k.startsWith(r.id+':'));if(!ks.length&&!tk.length)continue;
