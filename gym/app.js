@@ -3396,7 +3396,7 @@ function renderFood(){
     <div class="card"><h2>물 ${tip('하루 8잔(약 2L)을 목표로 해요. 운동한 날은 1~2잔 더 마셔요.')}</h2><div class="cups">${Array.from({length:10}, (_,i) => `<button class="cup ${i<cups?'on':''}" data-cup="${i+1}" aria-label="물 ${i+1}잔">${ico('drop')}</button>`).join('')}</div><p class="small muted" style="margin:8px 0 0">${cups}잔, 약 ${(cups*.25).toFixed(1)}L</p></div>
     <div class="card"><div class="spread"><h2>몸무게</h2><div class="row"><input type="number" id="wIn" step="0.1" inputmode="decimal" placeholder="${esc(settings.weight)}" style="width:96px"><button class="btn sm primary" id="wSave">적기</button></div></div>
       <div id="wtBox">${wtChartHtml()}</div>${wgoalHtml()}</div>
-    ${wjpCardHtml()}
+    ${wjpCardHtml()}${bmiCardHtml()}
     ${protSplitHtml(d)}
     ${pwfCardHtml()}
     ${nxmCardHtml(d)}
@@ -3463,6 +3463,32 @@ function wjpData(){ const W=S.weights||[]; if(W.length<4) return null; const las
   const H={up:0,dn:0,c:{}}; W.filter(w => w.date>=addDays(today(),-60)).forEach(w => { const bb=wjpBase(w.date); if(bb==null) return; const df=+w.kg-bb; if(Math.abs(df)<.7) return; const dd=df>0?'up':'dn'; H[dd]++; const seen={}; wjpWhy(w.date).F.forEach(f => { if((f[1]===dd||f[1]==='both')&&!seen[f[0]]){ seen[f[0]]=1; const k=dd+':'+f[0]; H.c[k]=H.c[k]||[0,f[3]]; H.c[k][0]++; } }); });
   let pat=null; ['up','dn'].forEach(dd => { if(H[dd]<3) return; Object.entries(H.c).filter(([k]) => k.indexOf(dd+':')===0).forEach(([k,v]) => { if(v[0]/H[dd]>=.5&&(!pat||v[0]/H[dd]>pat.r)) pat={dd,n:H[dd],m:v[0],name:v[1],r:v[0]/H[dd]}; }); });
   return {last, b, diff, dir, F, food:R.food, pat}; }
+/* ---------- 체질량지수(BMI)와 건강 체중: 마지막 몸무게·키 → BMI, 대한비만학회 기준 6구간, 키에 맞는 건강 체중(18.5~22.9), 90일 흐름, 허리둘레 복부비만(남 90·여 85cm), 근육 많은 사람·청소년 안내. 저장 없음 ---------- */
+const BMI_CAT=[[18.5,'저체중','bk0'],[23,'정상','bk1'],[25,'비만 전 단계','bk2'],[30,'1단계 비만','bk3'],[35,'2단계 비만','bk4'],[99,'3단계 비만','bk5']];
+function bmiCat(v){ for(let i=0;i<BMI_CAT.length;i++) if(v<BMI_CAT[i][0]) return i; return BMI_CAT.length-1; }
+function bmiData(){ const ht=+settings.height||0; if(!(ht>=100&&ht<=230)) return {need:1}; const m=ht/100, m2=m*m, kg=bodyKg(), v=kg/m2, ci=bmiCat(v);
+  const lo=Math.round(18.5*m2*10)/10, hi=Math.round(22.9*m2*10)/10, gap=kg<lo?Math.round((lo-kg)*10)/10:kg>hi?Math.round((kg-hi)*10)/10:0;
+  const st=addDays(today(),-90), ser=(S.weights||[]).filter(w => w.date>=st && w.kg>0).map(w => [w.date, w.kg/m2]);
+  let waist=null; for(let i=(S.measure||[]).length-1;i>=0;i--){ if(S.measure[i].waist!=null){ waist=+S.measure[i].waist; break; } }
+  const wLim=settings.sex==='f'?85:90, age=+settings.age||0;
+  return {ht, kg, v:Math.round(v*10)/10, ci, lo, hi, gap, ser, waist, wLim, belly:waist!=null&&waist>=wLim, teen:age>0&&age<19, muscle:(()=>{ try{ return (typeof ffSeries==='function') && (ffSeries().slice(-1)[0]||{}).adj>=21; }catch(e){ return false; } })()}; }
+function bmiSpark(D){ const P=D.ser; if(P.length<2) return ''; const W=280, H=64, ys=P.map(p => p[1]), lo=Math.min(...ys)-1, hi=Math.max(...ys)+1, t0=parseYmd(P[0][0]).getTime(), t1=Math.max(t0+864e5, parseYmd(P[P.length-1][0]).getTime());
+  const X=d => 6+(W-12)*(parseYmd(d).getTime()-t0)/(t1-t0), Y=v => 4+(H-8)*(1-(v-lo)/(hi-lo));
+  const cl=v => Math.max(0,Math.min(H,Y(v))), bh=cl(18.5)-cl(22.9), band=bh>0?`<rect x="0" y="${cl(22.9)}" width="${W}" height="${bh}" class="bmi-ok"/>`:'';
+  return `<svg viewBox="0 0 ${W} ${H}" class="bmi-sp" role="img" aria-label="90일 BMI 흐름">${band}<polyline points="${P.map(p => `${X(p[0]).toFixed(1)},${Y(p[1]).toFixed(1)}`).join(' ')}" class="bmi-ln"/><circle cx="${X(P[P.length-1][0])}" cy="${Y(P[P.length-1][1])}" r="3.5" class="bmi-dt"/></svg><div class="small muted" style="display:flex;justify-content:space-between"><span>${fmtDay(P[0][0])}</span><span>${band?'초록 띠 = 정상 범위':'90일 흐름'}</span><span>${fmtDay(P[P.length-1][0])}</span></div>`; }
+function bmiCardHtml(){ const D=bmiData();
+  const head=`<h2>📐 체질량지수(BMI) ${tip('BMI는 몸무게(kg)를 키(m)의 제곱으로 나눈 값이에요. 대한비만학회 기준으로 18.5 미만 저체중, 23 미만 정상, 25 미만 비만 전 단계, 30 미만 1단계, 35 미만 2단계, 그 이상 3단계 비만이에요. 허리둘레가 남자 90cm·여자 85cm 이상이면 복부비만으로 봐요. 근육이 많으면 BMI가 높게 나오니 체지방률·근육량 지수와 함께 보세요. 18세 이하는 나이별 백분위 기준이 따로 있어요. 진단이 아니라 참고용이에요.')}</h2>`;
+  if(D.need) return `<div class="card bmi-card">${head}<p class="small muted" style="margin:6px 0 0">설정에서 키를 적으면 BMI와 키에 맞는 건강 체중 범위를 보여 줘요.</p></div>`;
+  const C=BMI_CAT[D.ci], pos=Math.max(0,Math.min(100,(D.v-15)/(40-15)*100)), edges=[15,18.5,23,25,30,35,40];
+  const scale=`<div class="bmi-scale">${edges.slice(0,-1).map((e,i) => `<i class="bk${i}" style="width:${(edges[i+1]-e)/25*100}%"></i>`).join('')}<b style="left:${pos}%"></b></div><div class="bmi-lab small muted">${[18.5,23,25,30,35].map(e => `<span style="left:${(e-15)/25*100}%">${e}</span>`).join('')}</div>`;
+  const msg=D.gap===0?`키 ${D.ht}cm의 정상 범위(<b>${D.lo}~${D.hi}kg</b>) 안에 있어요.`:D.kg<D.lo?`정상 범위(<b>${D.lo}~${D.hi}kg</b>)까지 <b>${D.gap}kg</b> 모자라요. 단백질과 근력 운동으로 천천히 늘려요.`:`정상 범위(<b>${D.lo}~${D.hi}kg</b>)보다 <b>${D.gap}kg</b> 많아요. 한 주 0.5kg 안쪽으로 천천히 줄이는 게 좋아요.`;
+  const notes=[]; if(D.muscle) notes.push('💪 근육량 지수가 높은 편이라 BMI가 실제보다 높게 나올 수 있어요. 체지방률로 함께 판단해요.');
+  if(D.teen) notes.push('🧒 18세 이하는 나이·성별 백분위로 판단해요. 이 값은 어른 기준이라 참고만 해요.');
+  if(D.waist!=null) notes.push(D.belly?`📏 허리 ${D.waist}cm로 복부비만 기준(${D.wLim}cm) 이상이에요. 걷기·유산소를 늘리면 허리부터 줄어요.`:`📏 허리 ${D.waist}cm로 복부비만 기준(${D.wLim}cm)보다 작아요.`);
+  else notes.push('📏 몸 치수에 허리둘레를 적으면 복부비만도 함께 봐 드려요.');
+  return `<div class="card bmi-card">${head}<div class="bmi-top"><div class="bmi-v ${C[2]}"><b>${D.v.toFixed(1)}</b><small>${C[1]}</small></div><div class="small" style="flex:1">${msg}<div class="muted" style="margin-top:2px">${D.kg}kg · ${D.ht}cm</div></div></div>
+    ${scale}${bmiSpark(D)}<div class="bmi-notes">${notes.map(n => `<p class="small">${n}</p>`).join('')}</div></div>`; }
+window.__bmi={data:bmiData, html:bmiCardHtml, cat:bmiCat};
 function wjpCardHtml(){ const X=wjpData(); if(!X) return ''; const r1=v => (Math.round(v*10)/10).toFixed(1), sg=X.diff>0?'+':'';
   const head=`<h2>⚖️ 몸무게가 튄 까닭 ${tip('하루 몸무게는 물·음식·소금 때문에 1~2kg씩 오르내려요. 마지막으로 잰 값을 그전 몸무게의 추세(최근 기록일수록 무겁게 친 평균)와 견줘서 0.5kg 넘게 다르면, 전날 기록에서 물 무게를 흔드는 까닭을 찾아 보여 줘요. 식단·술·잠·물·땀·운동·주기 기록을 읽기만 해요. 지방 1kg은 약 7,700kcal라 하루 만에 지방으로 1kg이 늘거나 빠지기는 어려워요. 의료 진단이 아니에요.')}</h2>`;
   const top=`<div class="wjp-top ${X.dir}"><b>${r1(+X.last.kg)}kg</b><span>${X.dir==='eq'?`추세 ${r1(X.b)}kg과 비슷해요`:`추세 ${r1(X.b)}kg보다 <em>${sg}${r1(X.diff)}kg</em>`}</span><small>${fmtDay(X.last.date)}</small></div>`;
