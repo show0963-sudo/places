@@ -885,6 +885,9 @@ export class Battle {
       for(const v of L.hits){ if(mine){ this.damage(v, Math.round(4 * X) + (this.duos.redwings ? 4 : 0), ['고추잠자리'], null); this.stat.dragHit = (this.stat.dragHit || 0) + 1; if(v.alive) this.setSt(v, 'mark', v.boss ? 1 : 2); } else this.damage(v, 3, ['고추잠자리'], null); }
       if(mine) this.stat.dragDash = (this.stat.dragDash || 0) + 1; dashes.push({ q: t.q, r: t.r, d: L.d, len, ally: mine, hits: L.hits.map(v => ({ q: v.q, r: v.r })) }); }
     this.emit({ t: 'drags', list: this.perchList(), dashes, born: [], why }); this.checkEnd(); }
+  dragAim(){ const out = []; for(const t of this.tiles.values()){ if(!t.perch) continue; let a = 0, f = 0; for(const v of this.units){ if(!v.alive || v.boss || dist(v, t) > 1) continue; if(v.side === 'ally') a++; else f++; }
+      const mine = a > 0 && a >= f; if(!mine && !(f > a)) continue; const L = this.dragLine(t, mine ? 'enemy' : 'ally'); if(!L) continue; const end = L.hits[L.hits.length - 1];
+      out.push({ q: t.q, r: t.r, d: L.d, len: Math.max(dist(end, t), 1), ally: mine, hits: L.hits.map(v => ({ q: v.q, r: v.r })) }); } return out; }
   dragRisk(p, u){ if(u.boss) return 0; let sc = 0; for(const t of this.tiles.values()) if(t.perch && dist(t, p) <= 1) sc -= u.side === 'ally' ? 3 : 1; return Math.max(-6, sc); }
   // 계단식 녹차 밭: 차나무(♧)마다 찻잎(0~3). 라운드마다 곁 1칸에 아군이 더 많으면 찻잎 +1(따기), 적이 더 많으면 −1(짓밟기). 찻잎 3이면 햇차를 우려 2칸 안 적 5×teaX(+4 합동 greentea)+둔화(보스는 피해만), 2칸 안 아군 3 회복+수호, 찻잎 0으로. 'now'(햇차 우리기)는 찻잎이 1 이상인 차나무를 모두 바로 우려요
   teaList(){ return [...this.tiles.values()].filter(t => t.tea).map(t => ({ q: t.q, r: t.r, leaf: t.leaf })); }
