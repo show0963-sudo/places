@@ -858,6 +858,8 @@ h3{font-size:17px;margin:30px 4px 12px}
       {g:'workshop', t:'저울 평형추로 체력 많은 적 3번 때리기', m:st('workshop.v1', 'poiseHits'), n:3},
       {g:'starshard', t:'감시 해골이 지켜볼 때 1번 꼼짝 않고 버티기', m:st('starshard.save.v1', 'wardenStill'), n:1},
       {g:'string-echo', t:'타셋 나무늘보의 쉼표 1번 지키기', m:st('stringecho.v1', 'tacetQuiet'), n:1},
+      {g:'ink-garden', t:'현관 매트로 다가오는 얼룩 30번 때리기', m:st('inkgarden.v2', 'doormatHits'), n:30},
+      {g:'metronome', t:'달아오르는 흐름으로 곡 1번 완주하기', m:st('metrorun.v1', 'heatPasses'), n:1},
       {g:'metronome', t:'안대 무대 켜고 곡 1번 완주하기', m:st('metrorun.v1', 'patchPasses'), n:1},
       {g:'metronome', t:'흉터 무대 켜고 곡 1번 완주하기', m:st('metrorun.v1', 'scarPasses'), n:1},
       {g:'string-echo', t:'오스티나토 딱정벌레의 음표 셋 다 넘기 1번', m:st('stringecho.v1', 'ostDodge'), n:1},
@@ -1300,6 +1302,8 @@ h3{font-size:17px;margin:30px 4px 12px}
       {g:'workshop', t:'저울 평형추로 적 3마리 쓰러뜨리기', m:st('workshop.v1', 'poiseKills'), n:3},
       {g:'starshard', t:'감시 해골 8마리 쓰러뜨리기', m:st('starshard.save.v1', 'wardens'), n:8},
       {g:'string-echo', t:'타셋 나무늘보 6마리 쓰러뜨리기', m:st('stringecho.v1', 'tacets'), n:6},
+      {g:'metronome', t:'달아오르는 흐름으로 곡 3번 완주하기', m:st('metrorun.v1', 'heatPasses'), n:3},
+      {g:'ink-garden', t:'현관 매트로 다가오는 얼룩 30마리 지우기', m:st('inkgarden.v2', 'doormatKills'), n:30},
       {g:'string-echo', t:'오스티나토 딱정벌레 5마리 쓰러뜨리기', m:st('stringecho.v1', 'osts'), n:5},
       {g:'one-stroke', t:'끈기로 방 3개 끝내기', m:st('onestroke.v1', 'grits'), n:3},
       {g:'one-stroke', t:'먼지 다시 쌓인 방 6개 털기', m:st('onestroke.v1', 'dustRooms'), n:6},
@@ -1627,6 +1631,8 @@ h3{font-size:17px;margin:30px 4px 12px}
   (function(){
     const box = document.getElementById('news'); if(!box) return;
     const NEWS = [
+      {id:699, g:'metronome', ic:'🔥', t:'새 도전 옵션: 달아오르는 흐름', d:'콤보가 쌓일수록 음표가 빨라져 콤보 100이면 1.35배로 달려와요. 놓치면 제 속도로 돌아와요. 동전 +15%, 업적 2개.'},
+      {id:698, g:'ink-garden', ic:'🚪', t:'새 보조: 현관 매트', d:'나에게 달려오는 얼룩에게 주는 피해 +20%, 레벨마다 +6%. 다가오는 얼룩을 문 앞에서 맞이해요. 업적 2개.'},
       {id:697, g:'string-echo', ic:'🦥', t:'새 적: 타셋 나무늘보', d:'tacet 하면 곁 7칸이 1.8초 동안 쉼표 구역이 돼요. 그동안 활질·물결·화살을 켜면 맞고, 뛰거나 걷는 건 괜찮아요. 업적 2개.'},
       {id:696, g:'starshard', ic:'👁️', t:'새 적: 감시 해골', d:'내 발밑에 파란 눈 고리를 걸어요. 2초 동안 지켜보는 사이 움직이거나 구르면 맞아요. 채찍 해골과 반대로 꼼짝 말고 서 있어요. 업적 2개.'},
       {id:695, g:'workshop', ic:'⚖️', t:'새 부적: 저울 평형추', d:'남은 체력이 나보다 많거나 같은 적에게 40% 더 세게 들어가요. 보스와 덩치 큰 적에게 든든해요. 작업실 부적 41종. 업적 2개.'},
