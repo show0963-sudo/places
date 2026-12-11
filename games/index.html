@@ -848,6 +848,8 @@ h3{font-size:17px;margin:30px 4px 12px}
       {g:'string-echo', t:'소토 보체 부엉이의 소리 쐐기 1번 피하기', m:st('stringecho.v1', 'sottoDodge'), n:1},
       {g:'ink-garden', t:'이젤로 멈춰 선 얼룩 30번 때리기', m:st('inkgarden.v2', 'easelHits'), n:30},
       {g:'metronome', t:'구름 무대로 곡 1번 완주하기', m:st('metrorun.v1', 'cloudPasses'), n:1},
+      {g:'workshop', t:'올라간 잭 로봇 1번 끌어내리기', m:st('workshop.v1', 'jackDrop'), n:1},
+      {g:'one-stroke', t:'부드러운 길로 방 1개 정리하기', m:st('onestroke.v1', 'smoothRooms'), n:1},
       {g:'metronome', t:'안대 무대 켜고 곡 1번 완주하기', m:st('metrorun.v1', 'patchPasses'), n:1},
       {g:'metronome', t:'흉터 무대 켜고 곡 1번 완주하기', m:st('metrorun.v1', 'scarPasses'), n:1},
       {g:'string-echo', t:'오스티나토 딱정벌레의 음표 셋 다 넘기 1번', m:st('stringecho.v1', 'ostDodge'), n:1},
@@ -1280,6 +1282,8 @@ h3{font-size:17px;margin:30px 4px 12px}
       {g:'string-echo', t:'소토 보체 부엉이 6마리 쓰러뜨리기', m:st('stringecho.v1', 'sottos'), n:6},
       {g:'metronome', t:'구름 무대로 곡 3번 완주하기', m:st('metrorun.v1', 'cloudPasses'), n:3},
       {g:'ink-garden', t:'이젤로 멈춰 선 얼룩 30마리 지우기', m:st('inkgarden.v2', 'easelKills'), n:30},
+      {g:'one-stroke', t:'부드러운 길로 방 3개 정리하기', m:st('onestroke.v1', 'smoothRooms'), n:3},
+      {g:'workshop', t:'잭 로봇 3대 부수기', m:st('workshop.v1', 'jacks'), n:3},
       {g:'string-echo', t:'오스티나토 딱정벌레 5마리 쓰러뜨리기', m:st('stringecho.v1', 'osts'), n:5},
       {g:'one-stroke', t:'끈기로 방 3개 끝내기', m:st('onestroke.v1', 'grits'), n:3},
       {g:'one-stroke', t:'먼지 다시 쌓인 방 6개 털기', m:st('onestroke.v1', 'dustRooms'), n:6},
@@ -1607,6 +1611,8 @@ h3{font-size:17px;margin:30px 4px 12px}
   (function(){
     const box = document.getElementById('news'); if(!box) return;
     const NEWS = [
+      {id:689, g:'workshop', ic:'🔩', t:'새 적: 잭 로봇', d:'안 맞은 턴마다 끼익 올라가 방어가 1씩(최대 +4) 단단해져요. 한 대라도 맞으면 쿵 내려가니 쉬지 말고 때려요. 타일방·페인트실에 나와요. 업적 2개.'},
+      {id:688, g:'one-stroke', ic:'🍃', t:'새 기록: 부드러운 길', d:'12칸 넘는 방을 꺾은 횟수가 걸음 수의 45% 아래인 길로 정리하면 방마다 한 번 기록돼요. 3방마다 힌트 +1. 업적 2개.'},
       {id:687, g:'metronome', ic:'☁️', t:'새 도전 옵션: 구름 무대', d:'흐름 한가운데 구름 띠 뒤로 음표가 잠깐 숨었다 다시 나와요. 숨은 동안의 박자를 이어 세요. 동전 +15%, 업적 2개.'},
       {id:686, g:'ink-garden', ic:'🎨', t:'새 보조: 이젤', d:'예고하느라 멈춰 서 있는 얼룩에게 주는 피해 +20%, 레벨마다 +6%. 큰 공격을 준비하는 얼룩을 먼저 지워요. 업적 2개.'},
       {id:685, g:'string-echo', ic:'🦉', t:'새 적: 소토 보체 부엉이', d:'sotto voce 하면 내 쪽으로 점점 넓어지는 소리 쐐기를 내뿜어요. 부엉이 바로 곁은 머리 위로만 지나가니 바짝 다가서거나 8칸 밖으로 물러나요. 업적 2개.'},
