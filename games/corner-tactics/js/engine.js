@@ -1546,7 +1546,11 @@ function sleepingDragon(g, minX, maxX, minZ){ const o = new THREE.Group(); o.pos
   const pile = new THREE.Mesh(new THREE.ConeGeometry(9, 2.2, 14), hoardM); pile.position.set(0, -0.2, 2); o.add(pile);
   o.userData = { belly, head, nost, eye }; }
 // 김 오르는 온천 골짜기: 온천(돌 테두리+옥빛 물+피어오르는 김), 바위 칸 = 눈 얹은 바위, 숲 = 눈 소나무. 판 뒤 눈 덮인 산·목욕집·붉은 등불·김 기둥
-const springG = new THREE.Group(); let springObjs = []; let valleyO = null;
+const springG = new THREE.Group(); let springObjs = []; let valleyO = null; const chillSet = new Set(); const chillM = new THREE.MeshBasicMaterial({ color: 0xbfe8ff, toneMapped: false });
+export function setUnitChill(obj, on){ let d = obj.userData.chill; if(!on){ if(d){ springG.remove(d); obj.userData.chill = null; chillSet.delete(d); } return; } if(d) return;
+  if(!springG.parent) E.scene.add(springG); d = new THREE.Group(); d.userData.obj = obj;
+  for(let i = 0; i < 3; i++){ const arm = new THREE.Mesh(new THREE.BoxGeometry(0.62, 0.08, 0.08), chillM); arm.rotation.z = i * Math.PI / 3; d.add(arm); for(const sd of [-1, 1]){ const tip = new THREE.Mesh(new THREE.BoxGeometry(0.16, 0.06, 0.06), chillM); tip.position.set(Math.cos(i * Math.PI / 3) * sd * 0.24, Math.sin(i * Math.PI / 3) * sd * 0.24, 0); tip.rotation.z = i * Math.PI / 3 + Math.PI / 2; d.add(tip); } }
+  springG.add(d); obj.userData.chill = d; chillSet.add(d); }
 const springWater = new THREE.MeshStandardMaterial({ color: 0x5ad0c8, emissive: 0x2a8a88, emissiveIntensity: 0.45, roughness: 0.08, metalness: 0.1, transparent: true, opacity: 0.92 });
 const springStone = new THREE.MeshStandardMaterial({ color: 0x7a7e80, roughness: 0.9, flatShading: true }); const steamM = new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.4, depthWrite: false });
 function springObj(){ const o = new THREE.Group(); const w = new THREE.Mesh(new THREE.CylinderGeometry(S * 0.8, S * 0.8, 0.08, 6), springWater); w.rotation.y = Math.PI / 6; w.position.y = 0.05; o.add(w);
@@ -1560,6 +1564,7 @@ export function setSprings(list, ev, reset){ if(!springG.parent) E.scene.add(spr
 function updateSprings(t){ for(const f of springObjs){ const u = f.o.userData; if(f.pop !== undefined){ f.pop = Math.min(1, f.pop + 1 / 30); f.o.scale.setScalar(0.2 + 0.8 * f.pop); if(f.pop >= 1) f.pop = undefined; }
     const k = (t * 0.4 + f.q * 0.13) % 1; u.rip.scale.setScalar(1 + k * 2.6); u.rip.material.opacity = 0.5 * (1 - k);
     for(const pf of u.puffs){ const a = (t * 0.32 + pf.userData.ph + f.r * 0.07) % 1; pf.position.set(pf.userData.dx + Math.sin(t + pf.userData.ph * 6) * 0.15, 0.25 + a * 1.9, Math.cos(t * 0.8 + pf.userData.ph * 5) * 0.15); pf.scale.setScalar(0.6 + a * 1.4); pf.material.opacity = 0.42 * Math.sin(a * Math.PI); } }
+  for(const d of chillSet){ const ob = d.userData.obj; if(!ob.parent || !ob.visible){ d.visible = false; continue; } d.visible = true; ob.getWorldPosition(d.position); d.position.y += 1.75 + Math.sin(t * 2.5) * 0.06; d.position.x -= 0.62; d.quaternion.copy(E.camera.quaternion); d.rotateZ(t * 0.8); d.scale.setScalar(0.9 + 0.12 * Math.sin(t * 5)); }
   if(valleyO){ const d = valleyO.userData; for(const pf of d.puffs){ const a = (t * 0.12 + pf.userData.ph) % 1; pf.position.set(pf.userData.x + Math.sin(t * 0.5 + pf.userData.ph * 6) * 0.6, pf.userData.y + a * 7, pf.userData.z); pf.scale.setScalar(1 + a * 2.5); pf.material.opacity = 0.35 * Math.sin(a * Math.PI); }
     for(const l of d.lanterns) l.rotation.z = Math.sin(t * 1.3 + l.userData.k) * 0.12; } }
 function snowRock(g, x, y, z, rand){ const p = new THREE.Group(); p.position.set(x, y, z); p.rotation.y = rand() * 6.28; g.add(p);
@@ -1569,14 +1574,14 @@ function snowRock(g, x, y, z, rand){ const p = new THREE.Group(); p.position.set
 function onsenValley(g, minX, maxX, minZ){ const o = new THREE.Group(); o.position.set((minX + maxX) / 2, -0.8, minZ - 10); g.add(o); valleyO = o;
   const rockM = new THREE.MeshStandardMaterial({ color: 0x6a7480, roughness: 1, flatShading: true }); const snowM = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.8, flatShading: true });
   for(const [mx, h, r, mz] of [[-12, 11, 6, -4], [-4, 14, 7, -7], [5, 12, 6.5, -5], [13, 10, 5.5, -3]]){ const m = new THREE.Mesh(new THREE.ConeGeometry(r, h, 7), rockM); m.position.set(mx, h / 2, mz); o.add(m); const c = new THREE.Mesh(new THREE.ConeGeometry(r * 0.42, h * 0.42, 7), snowM); c.position.set(mx, h * 0.79 + 0.02, mz); o.add(c); }
-  const house = new THREE.Group(); house.position.set(-5, 0, 2); o.add(house); const wood = new THREE.MeshStandardMaterial({ color: 0x6a4a32, roughness: 0.85 });
+  const house = new THREE.Group(); house.position.set(-1.5, 0, 1); o.add(house); const wood = new THREE.MeshStandardMaterial({ color: 0x6a4a32, roughness: 0.85 });
   const wall = new THREE.Mesh(new THREE.BoxGeometry(5, 2.4, 2.6), wood); wall.position.y = 1.2; house.add(wall); const paper = new THREE.Mesh(new THREE.PlaneGeometry(3.6, 1.2), new THREE.MeshBasicMaterial({ color: 0xffe8b8, toneMapped: false })); paper.position.set(0, 1.3, 1.31); house.add(paper);
   const roof = new THREE.Mesh(new THREE.ConeGeometry(4.2, 1.8, 4), new THREE.MeshStandardMaterial({ color: 0x2a3a3a, roughness: 0.7, flatShading: true })); roof.rotation.y = Math.PI / 4; roof.scale.set(1.3, 1, 0.75); roof.position.y = 3.3; house.add(roof);
   const rsnow = new THREE.Mesh(new THREE.ConeGeometry(4.25, 0.6, 4), snowM); rsnow.rotation.y = Math.PI / 4; rsnow.scale.set(1.3, 1, 0.75); rsnow.position.y = 3.95; house.add(rsnow);
   const lanterns = []; for(let i = 0; i < 4; i++){ const l = new THREE.Group(); l.position.set(-1.8 + i * 1.2, 2.3, 1.45); house.add(l); const lb = new THREE.Mesh(new THREE.SphereGeometry(0.22, 10, 8), new THREE.MeshBasicMaterial({ color: 0xff5a3a, toneMapped: false })); lb.scale.y = 1.3; lb.position.y = -0.3; l.add(lb); l.userData.k = i; lanterns.push(l); }
-  const pool = new THREE.Mesh(new THREE.CylinderGeometry(2.6, 2.6, 0.2, 18), springWater); pool.position.set(4, 0.1, 3); o.add(pool);
-  for(let i = 0; i < 14; i++){ const a = i / 14 * Math.PI * 2; const st = new THREE.Mesh(new THREE.DodecahedronGeometry(0.4, 0), springStone); st.position.set(4 + Math.cos(a) * 2.7, 0.2, 3 + Math.sin(a) * 2.7); st.scale.y = 0.6; o.add(st); }
-  const puffs = []; for(let i = 0; i < 10; i++){ const pf = new THREE.Mesh(new THREE.SphereGeometry(0.6, 8, 6), steamM.clone()); pf.userData = { ph: i / 10, x: 4 + (i % 3 - 1) * 1.2, y: 0.4, z: 3 + (i % 2 ? 0.6 : -0.6) }; o.add(pf); puffs.push(pf); }
+  const pool = new THREE.Mesh(new THREE.CylinderGeometry(2.6, 2.6, 0.2, 18), springWater); pool.position.set(6, 0.1, 3); o.add(pool);
+  for(let i = 0; i < 14; i++){ const a = i / 14 * Math.PI * 2; const st = new THREE.Mesh(new THREE.DodecahedronGeometry(0.4, 0), springStone); st.position.set(6 + Math.cos(a) * 2.7, 0.2, 3 + Math.sin(a) * 2.7); st.scale.y = 0.6; o.add(st); }
+  const puffs = []; for(let i = 0; i < 10; i++){ const pf = new THREE.Mesh(new THREE.SphereGeometry(0.6, 8, 6), steamM.clone()); pf.userData = { ph: i / 10, x: 6 + (i % 3 - 1) * 1.2, y: 0.4, z: 3 + (i % 2 ? 0.6 : -0.6) }; o.add(pf); puffs.push(pf); }
   o.userData = { puffs, lanterns }; }
 // 태엽 장난감 병정의 다락: 도미노(흰 판+검은 점, 넘어질 때 줄 따라 차례로 쓰러짐), 숲 칸 = 알록달록 나무 블록, 바위 칸 = 장난감 북. 판 뒤 비스듬한 다락 지붕·둥근 창 빛줄기·흔들 목마·행진하는 병정
 const domG = new THREE.Group(); let domObjs = []; let domRun = []; const domRunOn = new THREE.MeshBasicMaterial({ color: 0xd8384a, transparent: true, opacity: 0.85, toneMapped: false }); const domRunOff = new THREE.MeshBasicMaterial({ color: 0x5a3a2a, transparent: true, opacity: 0.45 }); let atticO = null;
