@@ -69,9 +69,9 @@ export const ACT = {
   34: { name: '반딧불 늪', grass: 0x3e5e48, grass2: 0x30503e, sky: [0x0e1a20, 0x4a6a5a], fog: 0x2a3a34, key: 0xd8e8c8, fill: 0x8ac87a, table: 0x101810, edge: 0x3a4a34, outer: 0x3a5040, tree: 0x3a5a3a, quick: 0x6a6a4a, rockT: 0x7a8a7a,
        decor: ['rock_single_E', 'rock_single_A', 'barrel'], treeK: 0,
        tuft: [0x4a6a42, 0x5a7a4e, 0x3e5a38], bloom: [0xd8ff6a, 0xfff0a0, 0x9aff8a], mote: { col: 0xd8ff6a, rise: 0.06, drift: 0.18, n: 130, size: 0.12, blink: true }, hemi: [0xa8c8b8, 0x101a14, 0.8], rimC: 0xc8ff8a, exp: 0.86, marsh: true },
-  51: { name: '달토끼 떡방아 언덕', grass: 0x6a7c5a, grass2: 0x56684a, sky: [0x0a1030, 0x34407a], fog: 0x2a3456, key: 0xe4ecff, fill: 0x6a7ad8, table: 0x1a1e2a, edge: 0x3a4a3a, outer: 0x4a5a44, tree: 0x2a4a3a, quick: 0x6a7a5a, rockT: 0x7a7a84,
+  51: { name: '달토끼 떡방아 언덕', grass: 0x7e9468, grass2: 0x667c56, sky: [0x0a1030, 0x34407a], fog: 0x2a3456, key: 0xe4ecff, fill: 0x6a7ad8, table: 0x1a1e2a, edge: 0x3a4a3a, outer: 0x4a5a44, tree: 0x2a4a3a, quick: 0x6a7a5a, rockT: 0x7a7a84,
        decor: ['barrel', 'sack', 'barrel'], treeK: 0.25,
-       tuft: [0x7a9a5a, 0x8aa86a, 0xc8c8a0], bloom: [0xffffff, 0xfff0c0, 0xffc8d8], mote: { col: 0xfff4b0, rise: 0.012, drift: 0.25, n: 70, size: 0.07, blink: true }, hemi: [0xb8c8ff, 0x2a2a3a, 0.95], rimC: 0xfff4c8, exp: 1.05, moonhill: true },
+       tuft: [0x7a9a5a, 0x8aa86a, 0xc8c8a0], bloom: [0xffffff, 0xfff0c0, 0xffc8d8], mote: { col: 0xfff4b0, rise: 0.012, drift: 0.25, n: 70, size: 0.07, blink: true }, hemi: [0xc8d4ff, 0x3a3a4a, 1.25], rimC: 0xfff4c8, exp: 1.12, moonhill: true },
   50: { name: '모래성 바닷가', grass: 0xe8d4a0, grass2: 0xd2b984, sky: [0x3a9ae8, 0xe8f6ff], fog: 0xd8ecf4, key: 0xfff8e8, fill: 0x8ac0e8, table: 0x2a3a4a, edge: 0xb89a68, outer: 0xc8b080, tree: 0x3a8a4a, quick: 0xc8b48a, rockT: 0x9a8a7a,
        decor: ['barrel', 'sack', 'barrel'], treeK: 0.25,
        tuft: [0xe8d4a0], bloom: [0xffb0c0, 0xffffff, 0xffd8a8], mote: { col: 0xffffff, rise: 0.01, drift: 0.3, n: 90, size: 0.06, blink: true }, hemi: [0xf4fbff, 0x8a7a5a, 1.1], rimC: 0xfff4d8, exp: 1.02, beach: true, noTuft: true },
@@ -1574,7 +1574,7 @@ function mortarObj(){ const o = new THREE.Group(); const body = new THREE.Mesh(n
   const band = new THREE.Mesh(new THREE.TorusGeometry(0.43, 0.035, 6, 18), new THREE.MeshStandardMaterial({ color: 0x3a2a1a })); band.rotation.x = Math.PI / 2; band.position.y = 0.3; o.add(band);
   const mochi = new THREE.Mesh(new THREE.SphereGeometry(0.36, 14, 8), mochiM); mochi.scale.y = 0.45; mochi.position.y = 0.78; o.add(mochi);
   const pest = new THREE.Group(); pest.position.set(0.15, 0.85, 0); o.add(pest); const handle = new THREE.Mesh(new THREE.CylinderGeometry(0.035, 0.035, 1.3, 6), new THREE.MeshStandardMaterial({ color: 0xc8a070 })); handle.position.set(0.55, 0.45, 0); handle.rotation.z = -1.0; pest.add(handle);
-  const head = new THREE.Mesh(new THREE.CylinderGeometry(0.14, 0.14, 0.5, 10), mortarWood); head.rotation.z = Math.PI / 2 - 1.0; head.position.set(0.02, 0.1, 0); pest.add(head);
+  const head = new THREE.Mesh(new THREE.CylinderGeometry(0.2, 0.2, 0.6, 12), new THREE.MeshStandardMaterial({ color: 0xb8865a, roughness: 0.7, flatShading: true })); head.rotation.z = Math.PI / 2 - 1.0; head.position.set(0.02, 0.1, 0); pest.add(head);
   const ring = new THREE.Mesh(new THREE.RingGeometry(S * 0.8, S * 0.92, 6), new THREE.MeshBasicMaterial({ color: 0xffd860, transparent: true, opacity: 0.4, depthWrite: false, side: THREE.DoubleSide, toneMapped: false })); ring.rotation.x = -Math.PI / 2; ring.rotation.z = Math.PI / 6; ring.position.y = 0.04; o.add(ring);
   const zone = new THREE.Mesh(new THREE.CircleGeometry(S * 2.6, 32), new THREE.MeshBasicMaterial({ color: 0xffe890, transparent: true, opacity: 0, depthWrite: false, toneMapped: false })); zone.rotation.x = -Math.PI / 2; zone.position.y = 0.03; o.add(zone);
   const inner = new THREE.Group(); inner.scale.setScalar(1.4); for(const c of [body, rim, band, mochi, pest]){ o.remove(c); inner.add(c); } o.add(inner);
@@ -1587,7 +1587,7 @@ function updateMortars(t){ for(const f of mortarObjs){ const u = f.o.userData; i
     u.bonk = Math.max(0, u.bonk - 0.02); const lift = mortarWarn ? 0.25 + 0.2 * Math.abs(Math.sin(t * 3 + f.q)) : 0; u.pest.rotation.z = lift - (u.bonk > 0.85 ? (u.bonk - 0.85) * 4 : 0); u.mochi.scale.y = 0.45 - u.bonk * 0.15; u.mochi.scale.x = u.mochi.scale.z = 1 + u.bonk * 0.2;
     u.ring.material.opacity = mortarWarn ? 0.6 + 0.3 * Math.sin(t * 5) : 0.4; u.ring.material.color.setHex(mortarWarn ? 0xffe060 : 0xd8b860); u.zone.material.opacity = mortarWarn ? 0.08 + 0.04 * Math.sin(t * 3) : u.bonk * 0.25; }
   if(moonO){ const d = moonO.userData; d.arm.rotation.z = -0.6 + Math.abs(Math.sin(t * 2.2)) * 1.1; d.halo.material.opacity = 0.18 + 0.06 * Math.sin(t * 0.8) + (mortarWarn ? 0.15 : 0); } }
-function moonRise(g, minX, maxX, minZ){ const o = new THREE.Group(); o.position.set((minX + maxX) / 2 + 3, 6, minZ - 22); g.add(o); moonO = o;
+function moonRise(g, minX, maxX, minZ){ const o = new THREE.Group(); o.position.set(minX + 3, 2.6, minZ - 5); o.scale.setScalar(0.55); g.add(o); moonO = o;
   const moon = new THREE.Mesh(new THREE.CircleGeometry(5, 48), new THREE.MeshBasicMaterial({ color: 0xfff4c8, toneMapped: false })); o.add(moon);
   const halo = new THREE.Mesh(new THREE.CircleGeometry(7.5, 48), new THREE.MeshBasicMaterial({ color: 0xfff0b0, transparent: true, opacity: 0.2, depthWrite: false, toneMapped: false })); halo.position.z = -0.1; o.add(halo);
   const sh = new THREE.MeshBasicMaterial({ color: 0xd8c890, toneMapped: false }); const rab = new THREE.Group(); rab.position.set(-0.8, -1.2, 0.05); o.add(rab);
@@ -1596,7 +1596,6 @@ function moonRise(g, minX, maxX, minZ){ const o = new THREE.Group(); o.position.
   const mor = new THREE.Mesh(new THREE.PlaneGeometry(1.2, 0.9), sh); mor.position.set(1.9, -0.5, 0); rab.add(mor); const arm = new THREE.Group(); arm.position.set(0.5, 0.5, 0.01); rab.add(arm);
   const stick = new THREE.Mesh(new THREE.PlaneGeometry(1.8, 0.14), sh); stick.position.x = 0.9; arm.add(stick); const mh = new THREE.Mesh(new THREE.PlaneGeometry(0.35, 0.6), sh); mh.position.x = 1.8; arm.add(mh);
   const pts = []; for(let i = 0; i < 260; i++) pts.push((Math.random() - 0.5) * 90, Math.random() * 22 - 4, -6 - Math.random() * 6); const sg = new THREE.BufferGeometry(); sg.setAttribute('position', new THREE.Float32BufferAttribute(pts, 3)); o.add(new THREE.Points(sg, new THREE.PointsMaterial({ color: 0xffffff, size: 0.18, toneMapped: false })));
-  const hm = new THREE.MeshStandardMaterial({ color: 0x1a2a2a, roughness: 1, flatShading: true }); for(const [hx, hr, hh] of [[-16, 9, 5], [-4, 11, 4], [9, 10, 5.5], [20, 8, 4]]){ const h = new THREE.Mesh(new THREE.SphereGeometry(hr, 16, 8, 0, Math.PI * 2, 0, Math.PI / 2), hm); h.scale.y = hh / hr; h.position.set(hx - 3, -6.8, 6); o.add(h); }
   o.userData = { arm, halo }; }
 // 모래성 바닷가: 모래성(탑 넷+가운데 성채+깃발: 아군 파랑·적 빨강·주인 없음 흰색), 숲 = 야자수, 바위 = 불가사리 바위. 판 뒤 바다·밀려오는 파도·파라솔·갈매기
 const sandG = new THREE.Group(); let sandObjs = []; let seaO = null;
