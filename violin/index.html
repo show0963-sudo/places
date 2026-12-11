@@ -1156,6 +1156,16 @@ body.inst-drum .kw-card{display:none}
 .rbc-svg{width:100%;height:auto;margin-top:8px;display:block}
 .rbc-leg{display:flex;gap:12px;font-size:11.5px;opacity:.75;margin-top:2px}
 .rbc-leg i{display:inline-block;width:10px;height:3px;border-radius:2px;margin-right:4px;vertical-align:middle}
+.ivt-f{display:grid;grid-template-columns:1fr 1fr;gap:6px 10px;margin-top:4px}
+.ivt-f label{display:flex;flex-direction:column;gap:3px;font-size:12px;opacity:.85;min-width:0}
+.ivt-f label.w{grid-column:1/-1}
+.ivt-f input{width:100%;min-width:0}
+.ivt-th{display:flex;gap:6px;margin-top:8px;flex-wrap:wrap}
+.ivt-th button{display:flex;align-items:center;gap:6px;font-size:13px;padding:5px 10px;border-radius:999px}
+.ivt-th button i{width:14px;height:14px;border-radius:50%;display:block}
+.ivt-th button.on{outline:2px solid #64B5FF;outline-offset:1px}
+.ivt-pv{display:block;width:100%;max-width:340px;margin:10px auto 0;border-radius:14px;box-shadow:0 6px 22px rgba(0,0,0,.35)}
+.ivt-empty{margin-top:8px;font-size:13px;opacity:.75}
 .im-bar{display:flex;height:12px;border-radius:6px;overflow:hidden;background:rgba(120,120,128,.15);margin-top:10px}.im-bar i{display:block;height:100%}.im-bar .ct{background:#34C759}.im-bar .sc{background:#0A84FF}.im-bar .out{background:#FF9500}
 .iv-ans button.ok{background:rgba(52,199,89,.22)!important}.iv-ans button.no{background:rgba(255,59,48,.2)!important}
 .rhy-play{margin:4px 0 10px;padding:14px;border:1px solid var(--line);border-radius:16px;background:var(--bg)}
@@ -2769,6 +2779,11 @@ body.inst-drum .kw-card{display:none}
     <div class="card-head"><h2>내 연주회 프로그램</h2><span class="hint" id="stlSum"></span></div>
     <p class="hint" data-help="발표회·작은 집 연주회·버스킹에서 칠 곡을 순서대로 담아 전체 시간을 어림해요. 곡 길이는 처음 마디부터 친 채점 기록이 있으면 원래 빠르기로 바꿔 넣고, 없으면 직접 적어요. 곡 사이 인사·조율 시간과 쉬는 시간도 더해요. 곡마다 최근 30일 최고 점수로 준비 정도를 보여 주고, 다 짜면 프로그램 글을 복사해 초대 문자에 붙일 수 있어요. 순서는 보통 몸이 풀리는 곡 → 가장 어려운 곡 → 밝고 짧은 곡으로 끝내면 좋아요.">칠 곡을 순서대로 담아 전체 시간과 준비 정도를 봐요.</p>
     <div id="stlBody"></div>
+  </div>
+  <div class="card ivt-card" style="margin-top:12px" id="ivtCard">
+    <div class="card-head"><h2>연주회 초대장</h2><span class="hint" id="ivtSum"></span></div>
+    <p class="hint" data-help="위 '내 연주회 프로그램'의 제목·날짜·곡 순서로 초대장 그림을 만들어요. 시각·장소·연주하는 사람·한마디를 적고 색을 고르면 바로 미리 보기가 바뀌어요. '그림 저장'은 이 기기에 그림 파일로 내려받고, 폰에서는 '보내기'로 메신저에 바로 보낼 수 있어요. 적은 내용은 이 기기에만 저장돼요.">작은 집 연주회·발표회에 가족과 친구를 불러요.</p>
+    <div id="ivtBody"></div>
   </div>
   <div class="card" style="margin-top:12px" id="rctCard">
     <div class="card-head"><h2>발표회 준비</h2><span class="hint" id="rctD"></span></div>
@@ -8897,7 +8912,7 @@ function stlShow(){const box=$('#stlBody');if(!box)return;const st=stlSt(),T=stl
     ${nomin?`<p class="hint" style="margin:4px 0 0">${nomin}곡은 길이를 몰라 빠졌어요. 분을 적어 주세요.</p>`:''}${weak.length?`<p class="hint" style="margin:4px 0 0">🔶 ${weak.map(x=>esc(x.n)).join(', ')}: 최근 점수가 70점 아래예요. 순서를 가운데로 옮기거나 더 다듬어요.</p>`:''}
     <div class="row" style="gap:6px;margin-top:10px;justify-content:flex-end"><button id="stlCopy" class="primary">📋 프로그램 글 복사</button><button id="stlClear">비우기</button></div>`:''}`}
 var STL_CLR=0;
-function stlSave(st){LS.set('setl',st);stlShow()}
+function stlSave(st){LS.set('setl',st);stlShow();try{ivtShow()}catch(e){}}
 function stlAdd(n,pid){n=String(n||'').trim().slice(0,40);if(!n)return;const st=stlSt();if(st.list.length>=15)return toast('15곡까지 담을 수 있어요');st.list.push({id:Date.now().toString(36)+Math.random().toString(36).slice(2,5),n,pid:pid||null,min:pid?stlEst(pid):null});stlSave(st)}
 $('#stlCard').addEventListener('click',e=>{let b;const st=stlSt();
   if(e.target.closest('#stlAdd')){stlAdd($('#stlN').value);return}
@@ -9893,6 +9908,47 @@ document.addEventListener('click',e=>{if(!e.target.closest('#rbcCard [data-rbcre
 document.addEventListener('change',e=>{if(e.target&&e.target.id==='instSel')setTimeout(()=>{try{rbcShow();ibcShow()}catch(x){}},50)});
 try{rbcShow()}catch(e){console.warn('rbc',e)}
 window.__rbc={st:rbcSt,cost:rbcCost,meet:rbcMeet,show:rbcShow};
+/* ---------- 연주회 초대장 (#ivtCard, stlCard 다음): vp.setl 제목·날짜·곡으로 1080×1350 캔버스 그림, 시각·장소·연주자·한마디·색 IVT_TH 3가지, 입력마다 미리 보기(input 때 그림만), 그림 저장(a download)·보내기(navigator.share 파일), stlSave 뒤 ivtShow. vp.ivt {time,place,who,msg,th} ---------- */
+var IVT_TH={night:['밤하늘',['#1B2340','#3A2C5A'],'#F5F1E6','#E8C170'],cream:['크림',['#FBF6EC','#F1E4CC'],'#3A2A22','#9C2F3A'],sky:['하늘',['#E6F2FF','#CFE6FF'],'#16324F','#007AFF']};
+function ivtSt(){const v=LS.get('ivt',null);const o=Object.assign({time:'',place:'',who:'',msg:'편하게 들으러 오세요',th:'night'},v&&typeof v==='object'?v:{});if(!IVT_TH[o.th])o.th='night';return o}
+function ivtDate(d){if(!d)return '';const x=new Date(d+'T00:00:00');if(isNaN(x))return d;return `${x.getFullYear()}년 ${x.getMonth()+1}월 ${x.getDate()}일 (${'일월화수목금토'[x.getDay()]})`}
+function ivtTime(t){if(!t)return '';const [h,m]=t.split(':').map(Number);return `${h<12?'오전':'오후'} ${h%12||12}시${m?` ${m}분`:''}`}
+function ivtWrap(c,txt,max){const out=[];let line='';for(const ch of String(txt)){const t=line+ch;if(c.measureText(t).width>max&&line){out.push(line);line=ch}else line=t}if(line)out.push(line);return out}
+function ivtDraw(){const st=stlSt(),v=ivtSt(),T=IVT_TH[v.th],W=1080,H=1350,cv=document.createElement('canvas');cv.width=W;cv.height=H;const c=cv.getContext('2d'),F='Pretendard, "Apple SD Gothic Neo", "Noto Sans KR", sans-serif';
+  const g=c.createLinearGradient(0,0,W,H);g.addColorStop(0,T[1][0]);g.addColorStop(1,T[1][1]);c.fillStyle=g;c.fillRect(0,0,W,H);
+  c.strokeStyle=T[3];c.globalAlpha=.55;c.lineWidth=3;c.strokeRect(48,48,W-96,H-96);c.globalAlpha=.25;c.strokeRect(62,62,W-124,H-124);c.globalAlpha=1;
+  c.textAlign='center';c.fillStyle=T[3];c.font=`600 34px ${F}`;c.fillText('— 초 대 합 니 다 —',W/2,170);
+  c.fillStyle=T[2];c.font=`800 76px ${F}`;let y=275;ivtWrap(c,st.title||'나의 작은 연주회',W-220).slice(0,2).forEach(l=>{c.fillText(l,W/2,y);y+=92});
+  if(v.who){c.font=`500 36px ${F}`;c.globalAlpha=.85;c.fillText(`연주 ${v.who}`,W/2,y+6);c.globalAlpha=1;y+=60}
+  y+=20;c.fillStyle=T[3];c.fillRect(W/2-60,y,120,4);y+=70;
+  c.fillStyle=T[2];c.font=`700 40px ${F}`;const when=[ivtDate(st.date),ivtTime(v.time)].filter(Boolean).join(' · ');if(when){c.fillText(when,W/2,y);y+=58}
+  if(v.place){c.font=`500 36px ${F}`;ivtWrap(c,'📍 '+v.place,W-220).slice(0,2).forEach(l=>{c.fillText(l,W/2,y);y+=50})}
+  y+=40;const L=st.list,maxN=L.length>8?7:8;
+  if(L.length){c.fillStyle=T[3];c.font=`700 30px ${F}`;c.fillText('프로그램',W/2,y);y+=58;c.textAlign='left';c.fillStyle=T[2];
+    L.slice(0,maxN).forEach((x,i)=>{c.font=`700 34px ${F}`;c.globalAlpha=.6;c.fillText(String(i+1).padStart(2,'0'),170,y);c.globalAlpha=1;c.font=`500 36px ${F}`;const nm=ivtWrap(c,x.n,W-420)[0]+(ivtWrap(c,x.n,W-420).length>1?'…':'');c.fillText(nm,240,y);
+      if(x.min){c.textAlign='right';c.font=`400 28px ${F}`;c.globalAlpha=.6;c.fillText(`${stlFmt(+x.min)}`,W-170,y);c.globalAlpha=1;c.textAlign='left'}y+=56;
+      if(st.inter.at===i+1&&i+1<L.length&&i+1<maxN){c.textAlign='center';c.font=`400 26px ${F}`;c.globalAlpha=.6;c.fillText(`쉬는 시간 ${st.inter.min}분`,W/2,y-8);c.globalAlpha=1;c.textAlign='left';y+=40}});
+    if(L.length>maxN){c.textAlign='center';c.font=`400 30px ${F}`;c.globalAlpha=.7;c.fillText(`외 ${L.length-maxN}곡`,W/2,y);c.globalAlpha=1;y+=50}
+    c.textAlign='center';c.font=`400 28px ${F}`;c.globalAlpha=.7;c.fillText(`전체 약 ${stlFmt(stlTot(st).all)}`,W/2,y+6);c.globalAlpha=1}
+  if(v.msg){c.textAlign='center';c.fillStyle=T[2];c.font=`500 34px ${F}`;let yy=H-150;const ls=ivtWrap(c,v.msg,W-240).slice(0,2);yy-=(ls.length-1)*46;ls.forEach(l=>{c.fillText(l,W/2,yy);yy+=46})}
+  c.textAlign='center';c.fillStyle=T[3];c.font=`500 22px ${F}`;c.globalAlpha=.7;c.fillText('Bless Nook · 연습실',W/2,H-78);c.globalAlpha=1;return cv}
+function ivtPrev(){const im=$('#ivtPv');if(!im)return;try{im.src=ivtDraw().toDataURL('image/png')}catch(e){console.warn('ivt',e)}}
+function ivtShow(){const box=$('#ivtBody');if(!box)return;const st=stlSt(),v=ivtSt();$('#ivtSum').textContent=st.list.length?`${st.list.length}곡`:'';
+  const f=(k,n,ty,ph,w)=>`<label${w?' class="w"':''}>${n}<input type="${ty}" data-ivtf="${k}" value="${esc(v[k]||'')}"${ph?` placeholder="${ph}"`:''} maxlength="40"></label>`;
+  box.innerHTML=`${st.list.length?'':`<p class="ivt-empty">위 '내 연주회 프로그램'에 곡을 담으면 초대장에 곡 순서도 들어가요.</p>`}<div class="ivt-f">${f('time','시각','time')}${f('who','연주하는 사람','text','예: 바이올린 지우')}${f('place','장소','text','예: 우리 집 거실',1)}${f('msg','한마디','text','',1)}</div>
+    <div class="ivt-th">${Object.entries(IVT_TH).map(([k,t])=>`<button class="${v.th===k?'on':''}" data-ivtth="${k}"><i style="background:linear-gradient(135deg,${t[1][0]},${t[1][1]});border:2px solid ${t[3]}"></i>${t[0]}</button>`).join('')}</div>
+    ${st.date?'':`<p class="ivt-empty">날짜는 '내 연주회 프로그램'에서 정해요.</p>`}<img class="ivt-pv" id="ivtPv" alt="초대장 미리 보기">
+    <div class="row" style="gap:6px;margin-top:10px;justify-content:center"><button class="primary" data-ivt="save">그림 저장</button>${navigator.share?`<button data-ivt="share">보내기</button>`:''}</div>`;
+  ivtPrev()}
+document.addEventListener('input',e=>{const f=e.target.closest&&e.target.closest('#ivtCard [data-ivtf]');if(!f)return;const v=ivtSt();v[f.dataset.ivtf]=String(f.value).slice(0,40);LS.set('ivt',v);clearTimeout(ivtShow._t);ivtShow._t=setTimeout(ivtPrev,250)});
+document.addEventListener('click',async e=>{if(!e.target.closest('#ivtCard'))return;const th=e.target.closest('[data-ivtth]'),b=e.target.closest('[data-ivt]');
+  if(th){const v=ivtSt();v.th=th.dataset.ivtth;LS.set('ivt',v);return ivtShow()}
+  if(!b)return;const cv=ivtDraw(),name=`invitation-${stlSt().date||todayKey()}.png`;
+  const blob=await new Promise(r=>cv.toBlob(r,'image/png'));if(!blob)return toast('그림을 만들지 못했어요');
+  if(b.dataset.ivt==='share'){try{const file=new File([blob],name,{type:'image/png'});if(navigator.canShare&&!navigator.canShare({files:[file]}))throw 0;await navigator.share({files:[file],title:stlSt().title||'연주회 초대장'});return}catch(x){if(x&&x.name==='AbortError')return}}
+  const u=URL.createObjectURL(blob),a=document.createElement('a');a.href=u;a.download=name;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),4000);toast('초대장 그림을 저장했어요')});
+try{ivtShow()}catch(e){console.warn('ivt',e)}
+window.__ivt={st:ivtSt,draw:ivtDraw,show:ivtShow,TH:IVT_TH};
 function ecLoop(){if(!EC.on)return;EC.raf=requestAnimationFrame(ecLoop);if(EC.ph!=='play')return;const now=performance.now(),dt=Math.min(.1,(now-EC.last)/1000);EC.last=now;
   const n=EC.mel[EC.i],r=readPitch(),nd=$('#ecNeedle');
   if(!(r.f>0&&r.cl>=.85)){nd.style.background='var(--miss,#8e8e93)';EC.hold=Math.max(0,EC.hold-dt*.5);EC.wh=Math.max(0,EC.wh-dt);return}
