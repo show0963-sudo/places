@@ -1930,6 +1930,43 @@ document.addEventListener('click', ev => { const t=ev.target; let b;
     else if(b.dataset.wciact==='min'){ settings.minutes=Math.min(120,(+settings.minutes||45)+5); saveSettings(); cur.act=1; LS.set('wci', C); toast(`운동 시간을 ${settings.minutes}분으로 늘렸어요`); }
     return wciRedraw(); } });
 window.__wci={st:wciSt, data:wciData, rec:wciRec, html:wciCardHtml};
+/* ---------- 대회·기록 일지: 마라톤·트레일·수영·자전거·철인·등산 대회 등 나간(나갈) 대회를 모아요. 다가오는 대회 D-n·목표 기록·.ics, 지난 대회 완주 기록·페이스(거리 아는 종류)·종류별 최고 기록 🏆. gym.races [{id,d,k,n,t 초,goal 초,memo}] 60 ---------- */
+const RC_K=[['run5','5km',5],['run10','10km',10],['half','하프 마라톤',21.0975],['full','풀 마라톤',42.195],['trail','트레일 러닝',0],['swim','수영',0],['bike','자전거',0],['tri','철인 3종',0],['hike','등산 대회',0],['etc','그 밖의 대회',0]];
+const RCK=Object.fromEntries(RC_K.map(x => [x[0],x]));
+let RC_EDIT=null, RC_OPEN=false;
+function rcSec(v){ const p=String(v||'').trim().split(':').map(Number); if(!p.length||p.some(x => !isFinite(x)||x<0)||!String(v||'').trim()) return 0; return p.length===3?p[0]*3600+p[1]*60+p[2]:p.length===2?p[0]*60+p[1]:p[0]*60; }
+function rcFmt(s){ s=Math.round(s); const h=Math.floor(s/3600), m=Math.floor(s%3600/60), x=s%60; return h?`${h}:${pad(m)}:${pad(x)}`:`${m}:${pad(x)}`; }
+function rcPace(r){ const k=RCK[r.k]; return k&&k[2]&&r.t?`${rcFmt(r.t/k[2])}/km`:''; }
+function rcBest(L){ const b={}; L.forEach(r => { if(r.t&&r.d<=today()&&(!b[r.k]||r.t<b[r.k].t)) b[r.k]=r; }); return b; }
+function rcForm(r){ r=r||{k:'run10',d:addDays(today(),30)}; const fut=r.d>today();
+  return `<div class="rc-f"><label>종류<select id="rcK">${RC_K.map(([k,n]) => `<option value="${k}"${k===r.k?' selected':''}>${n}</option>`).join('')}</select></label><label>날짜<input type="date" id="rcD" value="${r.d}"></label>
+    <label class="w2">대회 이름<input type="text" id="rcN" maxlength="30" placeholder="예: 서울 하프 마라톤" value="${esc(r.n||'')}"></label>
+    <label>완주 기록<input type="text" id="rcT" inputmode="numeric" placeholder="1:52:30" value="${r.t?rcFmt(r.t):''}"></label><label>목표 기록<input type="text" id="rcG" inputmode="numeric" placeholder="2:00:00" value="${r.goal?rcFmt(r.goal):''}"></label>
+    <label class="w2">메모<input type="text" id="rcM" maxlength="60" placeholder="날씨·컨디션·다음에 바꿀 점" value="${esc(r.memo||'')}"></label>
+    <div class="w2 row" style="gap:6px;justify-content:flex-end"><button class="btn sm" data-rc="cancel">취소</button><button class="btn sm primary" data-rc="save">${RC_EDIT?'고치기':'넣기'}</button></div></div>`; }
+function rcCardHtml(){ const L=LS.get('races',[]).slice().sort((a,b) => a.d<b.d?-1:1), t=today(), up=L.filter(r => r.d>=t&&!r.t), past=L.filter(r => r.d<t||r.t).reverse(), B=rcBest(L), ed=RC_EDIT?L.find(r => r.id===RC_EDIT):null;
+  const head=`<div class="spread"><h2>대회·기록 일지 ${tip('마라톤·트레일·수영·자전거·철인·등산 대회처럼 나갈 대회와 다녀온 대회를 모아요. 다가오는 대회는 남은 날과 목표 기록을 보여 주고 캘린더 파일(.ics)로 넣을 수 있어요. 다녀온 대회에 완주 기록을 적으면 거리를 아는 종목은 1km 페이스를, 종류마다 가장 좋은 기록에 🏆를 붙여요. 기록은 1:52:30처럼 적어요.')}</h2>${RC_OPEN||RC_EDIT?'':'<button class="btn sm" data-rc="new">+ 대회</button>'}</div>`;
+  if(!L.length&&!RC_OPEN) return `<div class="card rc-card">${head}<p class="small muted" style="margin:0">나갈 대회나 다녀온 대회를 넣으면 기록과 최고 기록을 모아 줘요.</p></div>`;
+  const best=Object.values(B), row=r => { const k=RCK[r.k]||RC_K[9], dd=Math.round((parseYmd(r.d)-parseYmd(t))/864e5), pb=B[r.k]&&B[r.k].id===r.id, gd=r.t&&r.goal?r.t-r.goal:null;
+    return `<div class="rc-r${r.d>=t&&!r.t?' up':''}"><div class="rc-d">${r.d>=t&&!r.t?`<b>${dd?`D-${dd}`:'D-day'}</b>`:`<b>${r.d.slice(2).replace(/-/g,'.')}</b>`}<small>${esc(k[1])}</small></div>
+      <div class="rc-t"><span>${pb?'🏆 ':''}${esc(r.n||k[1])}</span><small>${r.t?`${rcFmt(r.t)}${rcPace(r)?` · ${rcPace(r)}`:''}${gd!=null?` · 목표보다 ${gd<=0?`${rcFmt(-gd)} 빨리 ✓`:`${rcFmt(gd)} 늦게`}`:''}`:r.goal?`목표 ${rcFmt(r.goal)}${k[2]?` (${rcFmt(r.goal/k[2])}/km)`:''}`:r.d<t?'완주 기록을 적어 주세요':'목표 기록을 정해 보세요'}${r.memo?` · ${esc(r.memo)}`:''}</small></div>
+      <div class="rc-b">${r.d>=t&&!r.t?`<button class="btn sm ghost" data-rc="ics" data-id="${r.id}" title="캘린더에 넣기">📅</button>`:''}<button class="btn sm ghost" data-rc="edit" data-id="${r.id}">고치기</button><button class="btn sm ghost" data-rc="del" data-id="${r.id}" aria-label="지우기">✕</button></div></div>`; };
+  return `<div class="card rc-card">${head}${RC_OPEN||RC_EDIT?rcForm(ed):''}
+    ${best.length?`<div class="rc-pb">${best.map(r => `<span>🏆 ${esc(RCK[r.k][1])} <b>${rcFmt(r.t)}</b></span>`).join('')}</div>`:''}
+    ${up.length?`<div class="small muted rc-h">다가오는 대회</div>${up.map(row).join('')}`:''}${past.length?`<div class="small muted rc-h">다녀온 대회 ${past.length}</div>${past.slice(0,8).map(row).join('')}`:''}</div>`; }
+function rcRedraw(){ const el=document.querySelector('.rc-card'); if(!el) return; const w=document.createElement('div'); w.innerHTML=rcCardHtml(); el.replaceWith(w.firstElementChild); }
+document.addEventListener('click', ev => { const b=ev.target.closest('[data-rc]'); if(!b) return; const a=b.dataset.rc, id=b.dataset.id;
+  if(a==='new'){ RC_OPEN=true; RC_EDIT=null; return rcRedraw(); }
+  if(a==='cancel'){ RC_OPEN=false; RC_EDIT=null; return rcRedraw(); }
+  if(a==='edit'){ RC_EDIT=id; RC_OPEN=false; return rcRedraw(); }
+  if(a==='save'){ const d=$('#rcD').value, n=$('#rcN').value.trim(), tv=$('#rcT').value, gv=$('#rcG').value, T=rcSec(tv), G=rcSec(gv); if(!/^\d{4}-\d{2}-\d{2}$/.test(d)) return toast('날짜를 골라 주세요');
+    if((tv.trim()&&!T)||(gv.trim()&&!G)) return toast('기록은 1:52:30처럼 적어 주세요'); if(T&&d>today()) return toast('완주 기록은 대회 날이 지나야 적을 수 있어요');
+    const L=LS.get('races',[]), r={id:RC_EDIT||uid(), d, k:$('#rcK').value, n, t:T||0, goal:G||0, memo:$('#rcM').value.trim()}, i=L.findIndex(x => x.id===r.id);
+    const isPB=T&&!L.some(x => x.id!==r.id&&x.k===r.k&&x.t&&x.t<=T)&&L.some(x => x.id!==r.id&&x.k===r.k&&x.t); if(i>=0) L[i]=r; else L.push(r); LS.set('races', L.slice(-60)); RC_OPEN=false; RC_EDIT=null; rcRedraw();
+    return toast(isPB?`🏆 ${RCK[r.k][1]} 최고 기록이에요!`:i>=0?'고쳤어요':'대회를 넣었어요'); }
+  if(a==='ics'){ const r=LS.get('races',[]).find(x => x.id===id); if(!r) return; const nm=r.n||RCK[r.k][1]; NL.download(`대회-${r.d}.ics`, NL.toICS([{id:'gym-race-'+r.id, title:`대회: ${nm}`, start:`${r.d}T07:00`, end:`${r.d}T12:00`, alarm:1440, note:`${RCK[r.k][1]}${r.goal?` · 목표 ${rcFmt(r.goal)}`:''}`}], '블레스 누크 운동방')); return toast('.ics 파일을 받았어요. 캘린더 앱에서 열어 주세요'); }
+  if(a==='del'){ if(b.dataset.sure!=='1'){ b.dataset.sure='1'; b.textContent='지울까요?'; return; } LS.set('races', LS.get('races',[]).filter(x => x.id!==id)); rcRedraw(); } });
+window.__rc={sec:rcSec, fmt:rcFmt, best:rcBest, html:rcCardHtml};
 function evCardHtml(){ const ev=LS.get('ev',null);
   if(!ev || !EV_T[ev.t]) return `<div class="card ev-card"><div class="spread"><h2>D-데이 목표 ${tip('대회·등산·촬영처럼 날짜가 정해진 목표를 정하면, 남은 주에 맞춰 이번 주에 얼마나 하면 좋을지 알려 줘요.')}</h2></div>
     <p class="small" style="margin:6px 0 8px">날짜가 정해진 목표가 있나요? 고르고 날짜를 넣어 주세요.</p>
@@ -2032,7 +2069,7 @@ function renderPlan(){
     cells.push(`<button class="cd ${did.length?'did':''} ${ty?'pl':''} ${ds===t?'now':''}" data-day="${ds}" aria-label="${fmtDay(ds)}"><b>${d}</b>${did.length?ico('check'):ty?'<i></i>':''}${bz?'<em></em>':''}</button>`); }
   const next=[0,1,2,3,4,5,6].map(i => addDays(t,i));
   v.innerHTML = `<div class="hello"><h1>내 운동 일정</h1><p>운동할 요일과 시간을 정하면 오늘의 운동 순서가 맞춰지고, 캘린더 앱이나 누크 OS로 보낼 수 있어요.</p></div>
-  ${wciCardHtml()}${evCardHtml()}${splitCardHtml()}${adhCardHtml()}${crowdCardHtml()}${passCardHtml()}${jarCardHtml()}${awyCardHtml()}
+  ${wciCardHtml()}${evCardHtml()}${rcCardHtml()}${splitCardHtml()}${adhCardHtml()}${crowdCardHtml()}${passCardHtml()}${jarCardHtml()}${awyCardHtml()}
   <div class="grid2"><div>
     <div class="card"><h2>운동하는 요일 ${tip('요일 수에 따라 나누는 법이 바뀌어요. 2~3일은 전신, 4일은 상체·하체, 5일은 밀기·당기기·하체·상체·유산소, 6일은 밀기·당기기·하체 두 번이에요.')}</h2>
       <div class="chips">${[1,2,3,4,5,6,0].map(d => `<button class="chip ${settings.days.includes(d)?'on':''}" data-wd="${d}">${WD[d]}</button>`).join('')}</div>
