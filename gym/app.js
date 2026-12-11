@@ -201,6 +201,32 @@ function suggestKg(e){ const pg=e.w ? pgNow(e.k) : null; if(pg){ const low=isDel
   if(hit && fl.length && fl.includes(3)) return kg; // 다 했지만 힘들었으면 한 번 더 같은 무게
   if(hit && fl.length>=2 && fl.every(v => v===1)) return +(kg + st*2).toFixed(1); // 다 쉬웠으면 두 칸
   return hit ? +(kg + st).toFixed(1) : kg; }
+/* ---------- 다음에 살 덤벨·케틀벨: 내 기록으로 동작마다 지금 추천 무게(_suggestKg0, 가진 무게로 맞추기 전)와 가진 무게(gym.wkit)를 견줘 맞음/빈틈(위아래 15%+)/넘음(가장 무거운 것보다)을 보고, 표준 무게 중 여러 동작을 채우는 무게 순으로 사면 좋은 것 3개. "샀어요"는 gym.wkit에 더함. 앞으로 8주 +10% 어림도 ---------- */
+function nxwData(){ const w=wkGet(), seen=new Set(), R=[];
+  for(let i=S.logs.length-1;i>=0;i--){ const l=S.logs[i]; if(l.type==='test') continue; (l.items||[]).forEach(it => { const k=it.k; if(seen.has(k)) return; if(!(WK_DB.has(k)||WK_KB.has(k))) return; const e=EXK[k]; if(!e) return; seen.add(k);
+    let raw=0; try{ raw=+_suggestKg0(e)||0; }catch(_){ } if(!(raw>0)) return; const t=WK_KB.has(k)||(k==='goblet'&&!w.db.length&&w.kb.length)?'kb':'db', own=t==='kb'?w.kb:w.db;
+    const below=own.filter(x => x<=raw+1e-6).pop(), above=own.find(x => x>=raw-1e-6), O=t==='kb'?WK_KBO:WK_DBO;
+    const ideal=O.reduce((b,x) => Math.abs(x-raw)<Math.abs(b-raw)?x:b, O[0]), fut=O.find(x => x>=raw*1.1-1e-6)||O[O.length-1];
+    let st='ok'; if(!own.length) st='none'; else if(above==null) st='out'; else if(below==null) st='low'; else if(Math.abs(above-raw)>1e-6&&Math.abs(below-raw)>1e-6&&(above-below)/below>.15&&Math.min(above-raw,raw-below)/raw>.07) st='gap';
+    R.push({k,n:e.n,t,raw:+raw.toFixed(1),below,above,ideal,fut,st}); }); if(seen.size>=16) break; }
+  const need=R.filter(x => x.st==='out'||x.st==='gap'||x.st==='none'), buy=[], left=new Set(need.map(x => x.k));
+  for(let r=0;r<3&&left.size;r++){ let best=null;
+    ['db','kb'].forEach(t => { const O=t==='kb'?WK_KBO:WK_DBO, own=t==='kb'?w.kb:w.db; O.forEach(kg => { if(own.some(y => Math.abs(y-kg)<1e-6)||buy.some(b => b.t===t&&b.kg===kg)) return; let sc=0; const now=[], later=[];
+      need.forEach(x => { if(x.t!==t||!left.has(x.k)) return; if(Math.abs(kg-x.raw)/x.raw<=.08){ sc+=x.st==='gap'?2:3; now.push(x.n); } else if(Math.abs(kg-x.fut)/x.fut<=.08){ sc+=1; later.push(x.n); } });
+      if(sc&&(!best||sc>best.sc||(sc===best.sc&&kg<best.kg))) best={t,kg,sc,now,later}; }); });
+    if(!best) break; buy.push(best); need.forEach(x => { if(best.now.includes(x.n)||best.later.includes(x.n)) left.delete(x.k); }); }
+  return {w,R,buy}; }
+function nxwCardHtml(){ const g=LS.get('wkit',null); const D=nxwData(); if(!D.R.length) return ''; if(!g && (settings.tier||0)>1) return '';
+  const own=[D.w.db.length?`덤벨 ${D.w.db.join('·')}kg`:'',D.w.kb.length?`케틀벨 ${D.w.kb.join('·')}kg`:''].filter(Boolean).join(' / ');
+  const SL={ok:['맞아요','ok'],gap:['사이가 멀어요','gap'],out:['더 무거운 게 필요해요','out'],low:['가장 가벼운 것보다 가벼워요','low'],none:['가진 무게 없음','out']};
+  const rows=D.R.map(x => { const [lb,c]=SL[x.st]; return `<div class="nxw-r ${c}"><button class="link" data-move="${x.k}">${esc(x.n)}</button><span>지금 ${x.raw}kg</span><small>${x.st==='ok'?`${x.below===x.raw||x.above==null?x.below:x.above}kg로 맞춰요`:x.st==='gap'?`${x.below}kg와 ${x.above}kg 사이`:x.st==='out'&&x.below!=null?`가장 무거운 ${x.below}kg`:x.st==='low'?`${x.above}kg부터 있어요`:''}</small><em>${lb}</em></div>`; }).join('');
+  const buy=D.buy.length?`<div class="nxw-buy"><b>사면 좋은 무게</b>${D.buy.map((c,i) => `<div class="nxw-b"><span class="nxw-kg">${c.kg}<small>kg</small></span><div class="grow"><b>${c.t==='kb'?'케틀벨':'덤벨 한 쌍'}</b><small>${c.now.length?`지금 ${c.now.slice(0,3).map(esc).join('·')}`:''}${c.now.length&&c.later.length?' · ':''}${c.later.length?`두어 달 뒤 ${c.later.slice(0,3).map(esc).join('·')}`:''}</small></div><a class="btn sm ghost" href="https://search.shopping.naver.com/search/all?query=${encodeURIComponent((c.t==='kb'?'케틀벨 ':'덤벨 ')+c.kg+'kg')}" target="_blank" rel="noopener">찾기</a><button class="btn sm" data-nxwbuy="${c.t}|${c.kg}">샀어요</button></div>`).join('')}</div>`
+    :'<p class="small" style="margin:8px 0 0">지금 가진 무게로 하는 동작이 다 맞아요 👍</p>';
+  return `<div class="card nxw-card"><div class="spread"><h2>🏋️ 다음에 살 덤벨 ${tip('내 기록으로 동작마다 지금 들면 좋을 무게를 계산해서, 가진 덤벨·케틀벨과 견줘요. 가장 무거운 것보다 무거워야 하거나, 위아래 무게 차이가 커서 딱 맞는 게 없으면 표시해요. 여러 동작을 한 번에 채우는 무게부터 추천하고, 두어 달 뒤(약 10% 무거워진다고 어림) 필요한 무게도 같이 봐요. 가진 무게는 동작 탭 "가진 무게"에서 바꿔요.')}</h2><button class="btn sm ghost" data-wkset>가진 무게</button></div>
+    <p class="small muted" style="margin:4px 0 0">${own?`가진 것: ${esc(own)}`:'가진 무게를 적어 두면 더 정확해요.'}</p>${buy}<details class="nxw-d"><summary class="small">동작별로 보기 (${D.R.length})</summary><div class="nxw-list">${rows}</div></details></div>`; }
+function nxwRedraw(){ const el=document.querySelector('.nxw-card'); if(!el) return; const w=document.createElement('div'); w.innerHTML=nxwCardHtml(); const n=w.firstElementChild; if(!n) return el.remove(); const op=el.querySelector('details')&&el.querySelector('details').open; if(op&&n.querySelector('details')) n.querySelector('details').open=true; n.querySelectorAll('[data-move]').forEach(b => b.onclick=() => openMove(b.dataset.move)); el.replaceWith(n); }
+document.addEventListener('click', ev => { const t=ev.target; if(!t.closest) return; const b=t.closest('.nxw-card [data-nxwbuy]'); if(b){ const [ty,kg]=b.dataset.nxwbuy.split('|'), v=+kg, W=LS.get('wkit',{})||{}; const L=(W[ty]||[]).map(Number); if(!L.some(x => Math.abs(x-v)<1e-6)) L.push(v); W[ty]=L.sort((p,q) => p-q); LS.set('wkit',W); toast(`${ty==='kb'?'케틀벨':'덤벨'} ${v}kg를 가진 무게에 넣었어요`); return nxwRedraw(); } });
+window.__nxw={data:nxwData, html:nxwCardHtml};
 /* ---------- 가진 덤벨·케틀벨 무게: gym.wkit {db:[kg], kb:[kg]}. 고르면 추천 무게·세트 +/−가 가진 무게로만 움직여요(집에서 2.5kg 단위가 없을 때) ---------- */
 const WK_DB=new Set('goblet dbbench dbrow dbpress lateral curl triext bulgarian'.split(' ')), WK_KB=new Set(['kbswing']);
 const WK_DBO=[1,2,3,4,5,6,7,8,9,10,12,12.5,14,15,16,17.5,18,20,22.5,24,25,27.5,30,32.5,35,40], WK_KBO=[4,6,8,10,12,14,16,20,24,28,32];
@@ -1853,7 +1879,7 @@ function renderMoves(){
   const xf=exFirsts(), anyLog=Object.keys(xf).length>0;
   const list=D.EX.filter(e => (S.moveG==='all'||e.g===S.moveG) && (!S.moveMine||e.t<=settings.tier) && (!q||e.n.includes(q)) && (!S.moveNew||!xf[e.k]) && (!S.moveFav||prefOf(e.k)>0));
   v.innerHTML = `<div class="hello"><h1>동작 안내</h1><p>동작 ${D.EX.length}개를 기구 단계별로 모았어요. 누르면 3D 시범과 순서, 주의할 점, 내 최고 기록이 보여요.</p></div>
-  ${exploreCardHtml(xf)}${backCardHtml()}${pqCardHtml()}${mmqCardHtml()}${plqCardHtml()}${mfqCardHtml()}${nextTierHtml(xf)}${gbyCardHtml()}${diyCardHtml()}${spcCardHtml()}${vidCardHtml()}${fclCardHtml()}${gtmCardHtml()}${gtqCardHtml()}
+  ${exploreCardHtml(xf)}${backCardHtml()}${pqCardHtml()}${mmqCardHtml()}${plqCardHtml()}${mfqCardHtml()}${nextTierHtml(xf)}${gbyCardHtml()}${nxwCardHtml()}${diyCardHtml()}${spcCardHtml()}${vidCardHtml()}${fclCardHtml()}${gtmCardHtml()}${gtqCardHtml()}
   <div class="card"><div class="toolbar"><input type="search" id="mq" placeholder="동작 이름 찾기" value="${esc(S.moveQ)}"><label class="chip ${S.moveMine?'on':''}" id="mine" data-tip="지금 운동방 기구(${esc(tierName())})로 할 수 있는 동작만 보여요."><span>내 기구로 되는 것만</span></label>${anyLog?`<label class="chip ${S.moveNew?'on':''}" id="mnew" data-tip="아직 한 번도 기록하지 않은 동작만 보여요."><span>안 해 본 것만</span></label>`:''}${Object.values(LS.get('pref',{})).some(x => x>0)?`<label class="chip ${S.moveFav?'on':''}" id="mfav" data-tip="자주 넣기로 고른 동작만 보여요."><span>⭐ 자주 넣기</span></label>`:''}</div>
     <div class="chips" style="margin-top:10px">${[['all','전체'],...Object.entries(D.GROUPS)].map(([k,n]) => `<button class="chip ${S.moveG===k?'on':''}" data-g="${k}">${n}</button>`).join('')}</div>
     <div class="moves">${list.map(e => { const b=bestE1(e.k); return `<button class="mv" data-move="${e.k}"><span class="mi">${ico(e.g==='cardio'?'flame':e.g==='mobility'?'moves':'dumbbell')}</span><span class="grow"><b>${esc(e.n)}</b><small>${D.GROUPS[e.g]} · ${D.TIERS[e.t].short}${b?` · 최고 ${Math.round(b)}kg`:''}</small></span>${prefOf(e.k)>0?'<span class="tag pf">⭐</span>':prefOf(e.k)<0?'<span class="tag">계획에서 뺌</span>':''}${anyLog&&!xf[e.k]&&e.t<=settings.tier?'<span class="tag new">처음</span>':''}${DEMO.has(e.k)?'<span class="tag acc">3D 시범</span>':''}${e.t>settings.tier?'<span class="tag">기구 필요</span>':''}</button>`; }).join('') || '<div class="empty"><b>맞는 동작이 없어요</b></div>'}</div></div>`;
