@@ -1431,6 +1431,40 @@ document.addEventListener('click', ev => { const b=ev.target.closest('[data-gtmc
   else if(b.dataset.gtmok){ const k=b.dataset.gtmok; if(g.known[k]) delete g.known[k]; else { g.known[k]=today(); if(Object.keys(g.known).length===GTM.length) toast('용어 '+GTM.length+'개를 모두 알아요 🎉'); } }
   LS.set('gtm',g); gtmRedraw(); });
 window.__gtm={GTM,today:gtmToday,rows:gtmRows,st:gtmSt};
+/* ---------- 운동 용어 퀴즈: 용어 사전 GTM으로 8문제 — 뜻 보고 용어 고르기/용어 보고 뜻 고르기(보기 4, 같은 갈래 먼저), 틀린 말 가중, ☆ 외울 것만. gym.gtq {best,hist 30,days,wrong{k:n},m} ---------- */
+let GTQ=null;
+function gtqSt(){ const g=LS.get('gtq',null)||{}; g.hist=g.hist||[]; g.days=g.days||{}; g.wrong=g.wrong||{}; g.m=g.m||'all'; g.best=g.best||0; return g; }
+function gtqPool(m){ const st=gtmSt().star; return m==='star'&&st.length>=4?GTM.filter(x => st.includes(x[0])):GTM; }
+function gtqMake(m){ const P=gtqPool(m), w=gtqSt().wrong, used=new Set(), Q=[];
+  for(let n=0;n<8&&used.size<P.length;n++){ const L=P.filter(x => !used.has(x[0])), ws=L.map(x => 1+Math.min(4,(w[x[0]]||0))); let r=Math.random()*ws.reduce((a,b) => a+b,0), i=0; for(;i<L.length;i++){ r-=ws[i]; if(r<=0) break; }
+    const a=L[Math.min(i,L.length-1)]; used.add(a[0]); const same=GTM.filter(x => x!==a&&x[3]===a[3]).sort(() => Math.random()-.5), other=GTM.filter(x => x!==a&&x[3]!==a[3]).sort(() => Math.random()-.5);
+    const opts=[a,...same.slice(0,2),...other].slice(0,4).sort(() => Math.random()-.5); Q.push({a, opts, t:Math.random()<.5?'def':'term', pick:null}); }
+  return Q; }
+function gtqDef(x){ return x[4].replace(new RegExp(x[1].replace(/\(.*\)/,'').replace(/[.*+?^${}()|[\]\\]/g,'\\$&'),'g'),'○○'); }
+function gtqBox(){ const g=gtqSt();
+  if(!GTQ){ const st=gtmSt().star.length;
+    return `<p class="small muted" style="margin:4px 0 8px">사전에 있는 운동 용어 ${GTM.length}개로 8문제를 내요. 뜻을 보고 용어를, 용어를 보고 뜻을 골라요.</p>
+      <div class="row" style="gap:6px;flex-wrap:wrap"><button class="chip${g.m==='all'?' on':''}" data-gtqm="all">전체</button><button class="chip${g.m==='star'?' on':''}" data-gtqm="star" ${st<4?'disabled title="☆ 4개 이상 모으면 돼요"':''}>☆ 외울 것만 ${st}</button><button class="btn sm primary" data-gtq="go" style="margin-left:auto">시작</button></div>
+      ${g.hist.length?`<div class="gtq-tiles"><div><b>${g.hist[0].ok}/8</b><small>지난번</small></div><div><b>${g.best}/8</b><small>최고</small></div><div><b>${Object.keys(g.days).length}</b><small>푼 날</small></div></div>`:''}
+      ${(() => { const wr=Object.entries(g.wrong).filter(([,v]) => v>=2).sort((a,b) => b[1]-a[1]).slice(0,4).map(([k]) => GTM.find(x => x[0]===k)).filter(Boolean); return wr.length?`<p class="small" style="margin:8px 0 0">자주 헷갈린 말 ${wr.map(x => `<span class="gtq-w">${x[1]}</span>`).join(' ')}</p>`:''; })()}`; }
+  const q=GTQ.q[GTQ.i], done=q.pick!=null;
+  return `<div class="spread small muted"><span>${GTQ.i+1} / ${GTQ.q.length}</span><b>${GTQ.ok}개</b></div>
+    <div class="gtq-q">${q.t==='def'?`<small>이 뜻의 용어는?</small><p>${esc(gtqDef(q.a))}</p>`:`<small>이 말의 뜻은?</small><b>${q.a[1]}</b> <span class="muted">${q.a[2]}</span>`}</div>
+    <div class="gtq-opts${q.t==='term'?' long':''}">${q.opts.map((o,i) => `<button data-gtqa="${i}" class="${done?(o===q.a?'ok':i===q.pick?'no':''):''}" ${done?'disabled':''}>${q.t==='def'?`${o[1]}<small>${o[2]}</small>`:esc(gtqDef(o))}</button>`).join('')}</div>
+    ${done?`<div class="gtq-why">${q.opts[q.pick]===q.a?'맞았어요! ':`정답은 <b>${q.a[1]}</b>. `}${esc(q.a[4])}</div><div class="row" style="justify-content:flex-end;gap:6px;margin-top:6px"><button class="btn sm ghost" data-gtq="close">그만</button><button class="btn sm primary" data-gtq="next">${GTQ.i+1>=GTQ.q.length?'결과 보기':'다음'}</button></div>`:''}`; }
+function gtqCardHtml(){ return `<div class="card gtq-card"><h2>🧠 운동 용어 퀴즈 ${tip('위 "운동 용어 사전"의 말로 퀴즈를 내요. 틀린 말은 다음에 더 자주 나와요. 사전에서 ☆를 4개 이상 모으면 외울 것만 풀 수도 있어요. 하루 첫 판에 5개 이상 맞히면 누크 포인트 +3.')}</h2><div id="gtqBox">${gtqBox()}</div></div>`; }
+function gtqDraw(){ const b=document.getElementById('gtqBox'); if(b) b.innerHTML=gtqBox(); }
+document.addEventListener('click', ev => { const t=ev.target; if(!t.closest||!t.closest('.gtq-card')) return;
+  const m=t.closest('[data-gtqm]'); if(m&&!m.disabled){ const g=gtqSt(); g.m=m.dataset.gtqm; LS.set('gtq',g); return gtqDraw(); }
+  const a=t.closest('[data-gtqa]'); if(a&&GTQ){ const q=GTQ.q[GTQ.i]; if(q.pick!=null) return; q.pick=+a.dataset.gtqa; if(q.opts[q.pick]===q.a) GTQ.ok++; else GTQ.miss[q.a[0]]=(GTQ.miss[q.a[0]]||0)+1; return gtqDraw(); }
+  const b=t.closest('[data-gtq]'); if(!b) return; const k=b.dataset.gtq;
+  if(k==='go'){ GTQ={q:gtqMake(gtqSt().m), i:0, ok:0, miss:{}}; return gtqDraw(); }
+  if(k==='close'){ GTQ=null; return gtqDraw(); }
+  if(k==='next'&&GTQ){ GTQ.i++; if(GTQ.i<GTQ.q.length) return gtqDraw();
+    const g=gtqSt(), d=today(), first=!g.days[d]; Object.entries(GTQ.miss).forEach(([x,v]) => g.wrong[x]=(g.wrong[x]||0)+v); GTQ.q.forEach(q => { if(q.opts[q.pick]===q.a&&g.wrong[q.a[0]]) g.wrong[q.a[0]]=Math.max(0,g.wrong[q.a[0]]-.5); });
+    g.best=Math.max(g.best,GTQ.ok); g.hist=[{d, ok:GTQ.ok}].concat(g.hist).slice(0,30); g.days[d]=1; const ks=Object.keys(g.days).sort(); if(ks.length>120) ks.slice(0,ks.length-120).forEach(x => delete g.days[x]);
+    LS.set('gtq',g); const pts=first&&GTQ.ok>=5; if(pts) wkgPoints(3); toast(`${GTQ.ok}/8 맞혔어요${GTQ.ok===8?' 🎉':''}${pts?' · 누크 포인트 +3':''}`); GTQ=null; return gtqDraw(); } });
+window.__gtq={gtqMake, gtqDef, gtqCardHtml, get GTQ(){ return GTQ; }};
 /* ---------- 따라 하는 운동 영상: 유튜브 등 홈트 영상 주소를 갈래(VID_C)·분·별점과 모아 두고, 다 하면 [했어요]로 기록(type 'ivl', items [], MET 갈래별 → 주간 권장 운동량·리그에 들어감)·횟수·마지막 날. 오늘 뭐 할지 모를 때 [골라 줘](안 한 지 오래·별점 높은 것). gym.vids [{id,u,t,c,min,star,n,last}] 50 ---------- */
 const VID_C=[['all','💪','전신',5],['up','🙆','상체',4.5],['low','🦵','하체',5],['core','🔥','코어',4],['cardio','🏃','유산소',7],['yoga','🧘','요가·스트레칭',2.8],['dance','💃','댄스',6]];
 let VID_FORM=null, VID_F='', VID_PICK=null;
@@ -1587,7 +1621,7 @@ function renderMoves(){
   const xf=exFirsts(), anyLog=Object.keys(xf).length>0;
   const list=D.EX.filter(e => (S.moveG==='all'||e.g===S.moveG) && (!S.moveMine||e.t<=settings.tier) && (!q||e.n.includes(q)) && (!S.moveNew||!xf[e.k]) && (!S.moveFav||prefOf(e.k)>0));
   v.innerHTML = `<div class="hello"><h1>동작 안내</h1><p>동작 ${D.EX.length}개를 기구 단계별로 모았어요. 누르면 3D 시범과 순서, 주의할 점, 내 최고 기록이 보여요.</p></div>
-  ${exploreCardHtml(xf)}${backCardHtml()}${pqCardHtml()}${mmqCardHtml()}${plqCardHtml()}${nextTierHtml(xf)}${gbyCardHtml()}${diyCardHtml()}${vidCardHtml()}${gtmCardHtml()}
+  ${exploreCardHtml(xf)}${backCardHtml()}${pqCardHtml()}${mmqCardHtml()}${plqCardHtml()}${nextTierHtml(xf)}${gbyCardHtml()}${diyCardHtml()}${vidCardHtml()}${gtmCardHtml()}${gtqCardHtml()}
   <div class="card"><div class="toolbar"><input type="search" id="mq" placeholder="동작 이름 찾기" value="${esc(S.moveQ)}"><label class="chip ${S.moveMine?'on':''}" id="mine" data-tip="지금 운동방 기구(${esc(tierName())})로 할 수 있는 동작만 보여요."><span>내 기구로 되는 것만</span></label>${anyLog?`<label class="chip ${S.moveNew?'on':''}" id="mnew" data-tip="아직 한 번도 기록하지 않은 동작만 보여요."><span>안 해 본 것만</span></label>`:''}${Object.values(LS.get('pref',{})).some(x => x>0)?`<label class="chip ${S.moveFav?'on':''}" id="mfav" data-tip="자주 넣기로 고른 동작만 보여요."><span>⭐ 자주 넣기</span></label>`:''}</div>
     <div class="chips" style="margin-top:10px">${[['all','전체'],...Object.entries(D.GROUPS)].map(([k,n]) => `<button class="chip ${S.moveG===k?'on':''}" data-g="${k}">${n}</button>`).join('')}</div>
     <div class="moves">${list.map(e => { const b=bestE1(e.k); return `<button class="mv" data-move="${e.k}"><span class="mi">${ico(e.g==='cardio'?'flame':e.g==='mobility'?'moves':'dumbbell')}</span><span class="grow"><b>${esc(e.n)}</b><small>${D.GROUPS[e.g]} · ${D.TIERS[e.t].short}${b?` · 최고 ${Math.round(b)}kg`:''}</small></span>${prefOf(e.k)>0?'<span class="tag pf">⭐</span>':prefOf(e.k)<0?'<span class="tag">계획에서 뺌</span>':''}${anyLog&&!xf[e.k]&&e.t<=settings.tier?'<span class="tag new">처음</span>':''}${DEMO.has(e.k)?'<span class="tag acc">3D 시범</span>':''}${e.t>settings.tier?'<span class="tag">기구 필요</span>':''}</button>`; }).join('') || '<div class="empty"><b>맞는 동작이 없어요</b></div>'}</div></div>`;
