@@ -135,6 +135,7 @@ const CHARMS = {
   lamp:   {name:'집게 작업등', desc:'둘레 2칸 안에 다른 적이 없는 외톨이 적에게 30% 더 세게 들어가요. 무리에서 떨어진 적을 하나씩 비춰 잡는 장인의 부적', col:'#E0A800'},
   radio: {name:'현장 라디오', desc:'층에 들어선 뒤 처음 30턴 동안 신나는 라디오가 흘러 모든 공격이 35% 더 세게 들어가요. 층마다 서둘러 치고 나가는 부적', col:'#E8590C'},
   holster: {name:'공구 홀스터', desc:'회전 망치나 돌진을 쓰고 나면 다음 공격 두 번이 40% 더 세게 들어가요. 기술을 쓰고 곧바로 몰아치는 장인의 부적', col:'#5F3DC4'},
+  checklist: {name:'현장 점검표', desc:'이 층에서 적을 쓰러뜨릴 때마다 점검표에 한 칸씩 체크돼 피해 +5%(최대 8칸 +40%). 계단을 내려가면 새 점검표로 바뀌어요. 한 층을 싹 훑는 장인의 부적', col:'#1971C2'},
   ledger: {name:'외상 장부', desc:'나를 때린 적은 장부에 이름이 적혀요. 장부에 적힌 적에게는 45% 더 세게 들어가요. 받은 만큼 꼭 갚아 주는 장인의 부적', col:'#C92A2A'},
   goggles: {name:'보안경', desc:'적에게 맞은 뒤 내 다음 한 방이 40% 더 세게 들어가요. 튄 파편에 한 번 맞고 나면 눈을 부릅뜨는 앙갚음의 부적', col:'#0CA678'},
   pliers: {name:'롱노즈 펜치', desc:'체력이 절반 아래로 남은 적에게 30% 더 세게 들어가요. 반쯤 풀린 나사를 끝까지 비틀어 빼는 장인의 부적', col:'#2E86C1'},
@@ -163,6 +164,7 @@ const LAMP_K = 1.3, LAMP_R = 2; // 집게 작업등: 체비셰프 2칸 안에 �
 function lampLone(f){ return !foes.some(o => o !== f && !o.dead && Math.max(Math.abs(o.x - f.x), Math.abs(o.y - f.y)) <= LAMP_R); }
 const HOLS_N = 2, HOLS_K = 1.4; // 공구 홀스터: 회전 망치·돌진을 쓴 뒤 다음 공격 2번 ×1.4
 const RADIO_T = 30, RADIO_K = 1.35; // 현장 라디오: 층 들어선 뒤 30턴 안 모든 공격 ×1.35
+const CHK_K = .05, CHK_MAX = 8; // 현장 점검표: 이 층에서 쓰러뜨린 적(보스 빼고) 하나마다 피해 +5%, 최대 8칸(+40%), 층마다 새로
 const LEDGER_K = 1.45; // 외상 장부: 나를 때린 적(f.ledger)에게 ×1.45
 const GOG_K = 1.4; // 보안경: 적에게 맞은 뒤 다음 한 방 ×1.4
 const PLIERS_K = 1.3, PLIERS_HP = .5; // 롱노즈 펜치: 체력이 절반 이하인 적 ×1.3(보스 포함)
@@ -290,6 +292,8 @@ const ACH = [
   {id:'radioKill20', name:'신청곡 완료', desc:'현장 라디오가 켜진 채 적을 누적 20마리 쓰러뜨려요'},
   {id:'holster40', name:'뽑자마자 한 방', desc:'공구 홀스터가 켜진 채 누적 40번 때려요'},
   {id:'holsterKill20', name:'연장 바꿔 들기', desc:'공구 홀스터 한 방으로 적을 누적 20마리 쓰러뜨려요'},
+  {id:'checklist40', name:'점검 완료', desc:'현장 점검표 8칸이 꽉 찬 채 누적 40번 때려요'},
+  {id:'checklistKill20', name:'꼼꼼한 마무리', desc:'현장 점검표 8칸이 꽉 찬 채 적을 누적 20마리 쓰러뜨려요'},
   {id:'ledger40', name:'외상값 받으러 왔어요', desc:'외상 장부에 적힌 적을 누적 40번 때려요'},
   {id:'ledgerKill20', name:'장부 정리', desc:'외상 장부에 적힌 적을 누적 20마리 쓰러뜨려요'},
   {id:'goggles30', name:'부릅뜬 눈', desc:'보안경으로 맞은 뒤 되받아치기를 누적 30번 해요'},
@@ -590,7 +594,7 @@ function buildFloor(){
     if(run.floor >= 3 && R() < .32){ for(let k = 0; k < 20; k++){ const r = pick(rooms.slice(1)); if(!r) break; const x = r.x + ri(1, Math.max(1, r.w - 2)), y = r.y + ri(1, Math.max(1, r.h - 2)); if(map[y * mw + x] === 1 && !itemAt(x, y) && !foeAt(x, y)){ items.push({x, y, k:'ev', ev:'shop'}); break; } } }
     if(run.floor >= 2 && R() < .65){ const ev = pick(['machine', 'toolbox', 'bell', 'well', 'anvil', 'gacha', 'tmap', 'bounty', 'statue', 'clock', 'whet', 'forge', 'lock', 'domino', 'fan', 'sprink', 'vac', 'flood', 'breaker', 'scale', 'air', 'nailgun', 'epoxy', 'emag', 'gen', 'press', 'hoist', 'ringsaw', 'miter', 'sander', 'lathe', 'marker', 'file']); for(let k = 0; k < 20; k++){ const r = pick(rooms.slice(1)); if(!r) break; const x = r.x + ri(1, Math.max(1, r.w - 2)), y = r.y + ri(1, Math.max(1, r.h - 2)); if(map[y * mw + x] === 1 && !itemAt(x, y) && !foeAt(x, y)){ items.push({x, y, k:'ev', ev}); break; } } }
   }
-  run.floorTurns = 0; run.stuck = 0; run.wellAtk = 0; run.guardT = 0; run.freezeT = 0; run.plasterUsed = false; run.helmetUsed = false; run.lockBox = null; goo.clear();
+  run.floorTurns = 0; run.chkN = 0; run.stuck = 0; run.wellAtk = 0; run.guardT = 0; run.freezeT = 0; run.plasterUsed = false; run.helmetUsed = false; run.lockBox = null; goo.clear();
   if(run.mod){ const m = FLOOR_MODS[run.mod]; setTimeout(() => toast(`${m.ic} ${run.floor}층 ${m.name} · ${m.desc}`, true), 900); save.stats.mods = save.stats.mods || {}; save.stats.mods[run.mod] = 1; save.stats.modFloors = (save.stats.modFloors || 0) + 1; if(Object.keys(save.stats.mods).length >= 4) grant('mods4'); }
   if(charmIs('compass')) revealCompass();
   computeVis();
@@ -721,6 +725,7 @@ function attack(f, mult = 1, pierce = false){
   let radioGo = false; if(charmIs('radio') && (run.floorTurns || 0) < RADIO_T){ radioGo = true; dmg = Math.round(dmg * RADIO_K); save.stats.radioHits = (save.stats.radioHits || 0) + 1; if(save.stats.radioHits >= 40) grant('radio40'); if(!attack.extra) texts.push({x:f.x + .5, y:f.y - .45, v:'📻 ' + (RADIO_T - (run.floorTurns || 0)), t:.6, c:CHARMS.radio.col}); }
   if(f.marked && !f.dead){ dmg = Math.round(dmg * MARK_K); f.markHit = 1; save.stats.markHits = (save.stats.markHits || 0) + 1; }
   let holsGo = false; if(charmIs('holster') && run.holsN > 0 && !attack.extra){ run.holsN--; holsGo = true; dmg = Math.round(dmg * HOLS_K); save.stats.holsterHits = (save.stats.holsterHits || 0) + 1; if(save.stats.holsterHits >= 40) grant('holster40'); texts.push({x:f.x + .5, y:f.y - .45, v:'🧰 홀스터!' + (run.holsN ? ' ' + run.holsN : ''), t:.6, c:CHARMS.holster.col}); }
+  let chkFull = false; if(charmIs('checklist') && run.chkN > 0 && !attack.extra){ dmg = Math.round(dmg * (1 + CHK_K * run.chkN)); if(run.chkN >= CHK_MAX){ chkFull = true; save.stats.checklistHits = (save.stats.checklistHits || 0) + 1; if(save.stats.checklistHits >= 40) grant('checklist40'); } }
   let ledgerGo = false; if(charmIs('ledger') && f.ledger && !attack.extra){ ledgerGo = true; dmg = Math.round(dmg * LEDGER_K); save.stats.ledgerHits = (save.stats.ledgerHits || 0) + 1; if(save.stats.ledgerHits >= 40) grant('ledger40'); texts.push({x:f.x + .5, y:f.y - .8, v:'외상값!', t:.7, c:CHARMS.ledger.col}); }
   let gogGo = false; if(run.gogArm && charmIs('goggles') && !attack.extra){ run.gogArm = false; gogGo = true; dmg = Math.round(dmg * GOG_K); save.stats.gogHits = (save.stats.gogHits || 0) + 1; if(save.stats.gogHits >= 30) grant('goggles30'); texts.push({x:f.x + .5, y:f.y - .45, v:'🥽 되받아!', t:.6, c:CHARMS.goggles.col}); }
   let pliersGo = false; if(charmIs('pliers') && f.hp <= f.max * PLIERS_HP){ pliersGo = true; dmg = Math.round(dmg * PLIERS_K); save.stats.pliersHits = (save.stats.pliersHits || 0) + 1; if(save.stats.pliersHits >= 40) grant('pliers40'); if(!attack.extra) texts.push({x:f.x + .5, y:f.y - .45, v:'비틀기!', t:.6, c:CHARMS.pliers.col}); }
@@ -738,6 +743,7 @@ function attack(f, mult = 1, pierce = false){
   if(crowGo && f.hp <= 0 && f.boss) grant('crowBoss');
   if(radioGo && f.hp <= 0){ save.stats.radioKills = (save.stats.radioKills || 0) + 1; if(save.stats.radioKills >= 20) grant('radioKill20'); }
   if(holsGo && f.hp <= 0){ save.stats.holsterKills = (save.stats.holsterKills || 0) + 1; if(save.stats.holsterKills >= 20) grant('holsterKill20'); }
+  if(chkFull && f.hp <= 0){ save.stats.checklistKills = (save.stats.checklistKills || 0) + 1; if(save.stats.checklistKills >= 20) grant('checklistKill20'); }
   if(ledgerGo && f.hp <= 0){ save.stats.ledgerKills = (save.stats.ledgerKills || 0) + 1; if(save.stats.ledgerKills >= 20) grant('ledgerKill20'); }
   if(gogGo && f.hp <= 0){ save.stats.gogKills = (save.stats.gogKills || 0) + 1; if(save.stats.gogKills >= 15) grant('gogglesKill15'); }
   if(pliersGo && f.hp <= 0){ save.stats.pliersKills = (save.stats.pliersKills || 0) + 1; if(save.stats.pliersKills >= 20) grant('pliersKill20'); }
@@ -854,6 +860,7 @@ function killFoe(f){
   if(run.tapeF === f){ if(charmIs('tape') && run.tapeN >= TAPE_MAX){ grant('tapeMax'); save.stats.tapeKills = (save.stats.tapeKills || 0) + 1; } run.tapeF = null; run.tapeN = 0; }
   if(alarmOn()){ if(f.boss) grant('alarmBoss'); save.stats.alarmKills = (save.stats.alarmKills || 0) + 1; run.hp = Math.min(maxHp(), run.hp + 3); texts.push({x:run.x + .5, y:run.y - .6, v:'🚨 +3', t:.7, c:'#34C759'}); }
   if(run.freezeT > 0 && !f.boss){ save.stats.clockKills = (save.stats.clockKills || 0) + 1; if(save.stats.clockKills >= 10) grant('clock10'); texts.push({x:f.x + .5, y:f.y - .9, v:'멈춘 틈에!', t:.8, c:'#2F80ED'}); }
+  if(charmIs('checklist') && !f.boss && (run.chkN || 0) < CHK_MAX){ run.chkN = (run.chkN || 0) + 1; save.stats.checklistTicks = (save.stats.checklistTicks || 0) + 1; texts.push({x:run.x + .5, y:run.y - .95, v:'📋 ' + run.chkN + '/' + CHK_MAX + (run.chkN >= CHK_MAX ? ' 완료!' : ''), t:.8, c:CHARMS.checklist.col}); }
   if(charmIs('sponge') && run.hp < maxHp()){ run.hp = Math.min(maxHp(), run.hp + 2); texts.push({x:run.x + .5, y:run.y - .6, v:'+2', t:.7, c:'#34C759'}); }
   if(charmIs('spark') && !run.sparking){ let best = null, bd = 99; for(const o of foes){ if(o.dead || o === f) continue; const d = Math.max(Math.abs(o.x - f.x), Math.abs(o.y - f.y)); if(d <= 3 && d < bd){ bd = d; best = o; } }
     if(best){ const d = Math.max(2, Math.round(atkOf(run.weapon) * .6)); best.hp -= d; best.flash = .15; best.sleep = false; texts.push({x:best.x + (best.boss ? 1 : .5), y:best.y - .2, v:'찌릿 ' + d, t:.8, c:CHARMS.spark.col});
