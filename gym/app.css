@@ -1688,3 +1688,11 @@ button.pg-tag.due{display:block;margin-top:4px;border:0;cursor:pointer;backgroun
 .lbl-tags{display:flex;gap:6px;flex-wrap:wrap;margin-top:8px}
 .lbl-t{font-size:12px;padding:3px 9px;border-radius:999px;background:rgba(127,127,127,.15)}
 .lbl-t.good{background:rgba(52,199,89,.2);color:#34C759}.lbl-t.warn{background:rgba(255,149,0,.2);color:#FF9F0A}
+
+/* 우리 집 운동 공간 */
+.spc-form{display:grid;grid-template-columns:repeat(3,1fr);gap:6px 8px;margin-top:8px}
+.spc-form label{display:flex;flex-direction:column;gap:3px;font-size:12px}.spc-form label span{opacity:.7}.spc-form input{width:100%;box-sizing:border-box}
+.spc-sum{display:flex;align-items:baseline;gap:6px;margin-top:12px}.spc-sum b{font-size:26px}.spc-sum span{font-size:14px;opacity:.85}
+.spc-bar{height:8px;border-radius:5px;background:rgba(127,127,127,.18);overflow:hidden;margin:6px 0}.spc-bar em{display:block;height:100%;background:#34C759;border-radius:5px}
+.spc-no{display:flex;flex-direction:column;gap:6px;margin-top:10px}
+.spc-it{padding:8px 10px;border-radius:12px;background:rgba(255,149,0,.12)}.spc-it .link{font-weight:600;padding:0;font-size:14px;background:none!important;border:0;color:inherit;text-decoration:underline;text-underline-offset:3px;cursor:pointer}.spc-it .tag{margin-left:6px;font-size:11px}.spc-it small{display:block;font-size:12px;opacity:.8;margin-top:2px}

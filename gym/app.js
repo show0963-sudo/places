@@ -1746,6 +1746,49 @@ document.addEventListener('click', ev => { const t=ev.target, st=t.closest('[dat
     x.n=(x.n||0)+1; x.last=today(); LS.set('vids',L); VID_PICK=null; vidRedraw(); return toast(`${x.t} ${x.min}분을 기록했어요`); }
   if(a==='del'){ if(b.dataset.sure!=='1'){ b.dataset.sure='1'; b.textContent='지울까요?'; return; } LS.set('vids', vidL().filter(y => y.id!==id)); vidRedraw(); } });
 window.__vid={list:vidL, pick:vidPick, html:vidCardHtml};
+/* ---------- 우리 집 운동 공간: 가로·세로·천장(cm)과 바닥으로 내 키(settings.height)에 맞춰 동작마다 공간이 맞는지(누워서 길이·팔 뻗은 높이·바 길이·기구 자리), 안 맞는 동작은 이유·요령, 한 번에 계획에서 빼기(gym.pref −1, 내가 뺀 것만 gym.spc.set으로 되돌림). gym.spc {w,l,h,fl,set[]} · 기구 단계 2 이하 ---------- */
+const SPC_FL=[['wood','마루'],['tile','타일·장판'],['carpet','카펫'],['mat','운동 매트']];
+const SPC_R=[
+  ['lie',['pushup','kneepush','plank','sideplank','deadbug','crunch','legraise','climber','superman','bridge','catcow','hipopen','hamstretch'],(o)=>o.l>=o.ht+20&&o.w>=80,o=>`누우면 길이 ${o.ht+20}cm·폭 80cm가 필요해요`,'몸을 대각선으로 놓으면 길이가 더 나와요.'],
+  ['jump',['burpee','jack'],(o)=>o.h>=o.reach+25&&o.l>=150,o=>`팔 뻗고 뛰면 천장 ${o.reach+25}cm가 필요해요`,'점프 없이 한 발씩 옮기는 방식(스텝 버피·스텝 잭)으로 바꿔요.'],
+  ['over',['dbpress','ohp'],(o)=>o.h>=o.reach+15,o=>`머리 위로 들면 천장 ${o.reach+15}cm가 필요해요`,'의자에 앉아서 하면 천장이 낮아도 돼요.'],
+  ['bar',['squatbb','benchbb','deadlift','bbrow','bbcurl'],(o)=>o.w>=180&&o.l>=150,()=>'바벨 길이에 양옆 여유까지 폭 180cm가 필요해요','짧은 고정 바벨이나 덤벨로 바꿔요.'],
+  ['bench',['dbbench'],(o)=>o.l>=200&&o.w>=140,()=>'벤치에 누워 팔을 벌리면 길이 200·폭 140cm가 필요해요','바닥에 누워 하는 플로어 프레스로 바꿔요.'],
+  ['swing',['kbswing'],(o)=>o.l>=200&&o.w>=100&&o.h>=o.ht+10,()=>'앞뒤로 흔들 길이 200cm가 필요해요','고블릿 스쿼트·루마니안 데드리프트로 바꿔요.'],
+  ['lunge',['lunge','bulgarian'],(o)=>o.l>=180,()=>'앞으로 디디면 길이 180cm가 필요해요','제자리 스플릿 스쿼트로 하면 덜 필요해요.'],
+  ['mach',['tread','row','bike'],(o,k)=>k==='tread'?o.l>=250&&o.w>=90:k==='row'?o.l>=260&&o.w>=90:o.l>=120&&o.w>=70,(o,k)=>k==='tread'?'러닝머신 뒤 여유까지 길이 250·폭 90cm가 필요해요':k==='row'?'로잉머신은 길이 260·폭 90cm가 필요해요':'실내자전거는 120×70cm가 필요해요','기구는 벽에 붙이지 말고 뒤쪽을 비워 둬요.']];
+function spcSt(){ const v=LS.get('spc',{}); v.set=Array.isArray(v.set)?v.set:[]; return v; }
+function spcCheck(v){ v=v||spcSt(); const ht=+settings.height||170, o={w:+v.w||0,l:+v.l||0,h:+v.h||0,ht,reach:Math.round(ht*1.33)}; if(!(o.w>0&&o.l>0&&o.h>0)) return null;
+  if(o.w>o.l){ const t=o.w; o.w=o.l; o.l=t; }
+  const tier=settings.tier||0, ok=[], no=[];
+  SPC_R.forEach(([g,ks,f,why,fix]) => ks.forEach(k => { const e=EXK[k]; if(!e||(e.t||0)>tier) return; (f(o,k)?ok:no).push({k,g,why:why(o,k),fix}); }));
+  return {o,ok,no}; }
+function spcCardHtml(){ if((settings.tier||0)>2) return ''; const v=spcSt(), R=spcCheck(v), P=LS.get('pref',{}), ht=+settings.height||0;
+  const inp=(k,n,ph) => `<label><span>${n}</span><input type="number" inputmode="numeric" min="50" max="2000" data-spc="${k}" value="${v[k]||''}" placeholder="${ph}"></label>`;
+  let body='';
+  if(R){ const off=R.no.filter(x => P[x.k]===-1).length, all=R.ok.length+R.no.length;
+    body=`<div class="spc-sum"><b>${R.ok.length}</b><span>/ ${all}개 동작이 이 공간에 맞아요</span></div>
+      <div class="spc-bar"><em style="width:${all?R.ok.length/all*100:0}%"></em></div>
+      <div class="small muted">팔 뻗은 높이 약 ${R.o.reach}cm(키 ${R.o.ht}cm 기준)${ht?'':' · 내 몸 정보에 키를 넣으면 더 정확해요'}</div>
+      ${R.no.length?`<div class="spc-no">${R.no.map(x => `<div class="spc-it"><button class="link" data-move="${x.k}">${esc(EXK[x.k].n)}</button>${P[x.k]===-1?'<span class="tag">빼 둠</span>':''}<small>${esc(x.why)} · ${esc(x.fix)}</small></div>`).join('')}</div>
+        <div class="row" style="gap:6px;margin-top:8px;flex-wrap:wrap">${off<R.no.length?`<button class="btn sm" data-spcact="off">🚫 안 맞는 ${R.no.length-off}개 계획에서 빼기</button>`:''}${v.set.length?`<button class="btn sm ghost" data-spcact="undo">↺ 뺀 것 되돌리기 (${v.set.length})</button>`:''}</div>`
+        :'<p class="small" style="margin:8px 0 0">지금 기구로 하는 동작이 모두 들어가요 👍</p>'}
+      <p class="small muted" style="margin:8px 0 0">${({wood:'마루는 미끄러질 수 있어요. 매트를 깔고 덤벨은 내려놓을 때 고무판 위에.',tile:'타일·장판은 딱딱하고 소리가 울려요. 두꺼운 매트를 깔아요.',carpet:'카펫은 푹신해 손목엔 좋지만 한 발 동작에선 흔들릴 수 있어요.',mat:'매트 위라 누워서·무릎 대는 동작이 편해요. 점프는 미끄럼 없는 매트에서만.'})[v.fl||'wood']}</p>`; }
+  else body='<p class="small muted" style="margin:6px 0 0">운동할 자리의 가로·세로와 천장 높이를 줄자로 재서 넣으면, 지금 기구로 하는 동작마다 공간이 맞는지 알려 줘요.</p>';
+  return `<div class="card spc-card"><div class="spread"><h2>📏 우리 집 운동 공간 ${tip('운동할 바닥의 가로·세로와 천장 높이(cm)를 넣으면 내 키로 누웠을 때 길이, 팔을 머리 위로 뻗은 높이(키의 약 1.33배), 바벨 길이, 기구 자리를 따져 동작마다 맞는지 봐요. 대략적인 기준이라 실제로 한 번 천천히 해 보고 정해요. 안 맞는 동작은 한 번에 계획에서 뺄 수 있고, 되돌리기를 누르면 여기서 뺀 것만 다시 넣어요.')}</h2></div>
+    <div class="spc-form">${inp('w','가로 cm','200')}${inp('l','세로 cm','300')}${inp('h','천장 cm','230')}</div>
+    <div class="row" style="gap:6px;margin-top:6px;flex-wrap:wrap"><span class="small muted">바닥</span>${SPC_FL.map(([k,n]) => `<button class="chip ${(v.fl||'wood')===k?'on':''}" data-spcfl="${k}">${n}</button>`).join('')}</div>
+    <div id="spcOut">${body}</div></div>`; }
+function spcRedraw(){ const el=document.querySelector('.spc-card'); if(!el) return; const w=document.createElement('div'); w.innerHTML=spcCardHtml(); const n=w.firstElementChild; if(!n) return el.remove(); const o=n.querySelector('#spcOut'), c=el.querySelector('#spcOut'); if(o&&c) c.innerHTML=o.innerHTML; const fl=n.querySelector('.spc-form+.row'), cf=el.querySelector('.spc-form+.row'); if(fl&&cf) cf.innerHTML=fl.innerHTML; }
+document.addEventListener('input', ev => { const t=ev.target; if(!t.dataset||!t.dataset.spc||!t.closest('.spc-card')) return; const v=spcSt(), x=+t.value; if(x>0) v[t.dataset.spc]=Math.min(2000,Math.round(x)); else delete v[t.dataset.spc]; LS.set('spc', v); spcRedraw(); });
+document.addEventListener('click', ev => { const t=ev.target; if(!t.closest) return; let b;
+  if((b=t.closest('.spc-card [data-move]'))){ if(!b.onclick) openMove(b.dataset.move); return; }
+  if((b=t.closest('.spc-card [data-spcfl]'))){ const v=spcSt(); v.fl=b.dataset.spcfl; LS.set('spc', v); return spcRedraw(); }
+  if((b=t.closest('.spc-card [data-spcact]'))){ const v=spcSt(), P=LS.get('pref',{});
+    if(b.dataset.spcact==='off'){ const R=spcCheck(v); if(!R) return; let n=0; R.no.forEach(x => { if(P[x.k]===-1) return; if(P[x.k]===1) return; P[x.k]=-1; if(!v.set.includes(x.k)) v.set.push(x.k); n++; }); LS.set('pref',P); LS.set('spc',v); toast(n?`${n}개 동작을 계획에서 뺐어요`:'⭐ 자주 넣기로 고른 동작은 그대로 뒀어요'); }
+    else { let n=0; v.set.forEach(k => { if(P[k]===-1){ delete P[k]; n++; } }); v.set=[]; LS.set('pref',P); LS.set('spc',v); toast(`${n}개 동작을 다시 넣었어요`); }
+    return spcRedraw(); } });
+window.__spc={check:spcCheck, st:spcSt, html:spcCardHtml};
 function diyCardHtml(){ const C=LS.get('diy',{have:[]}); if((settings.tier||0)>1 && !(C.have||[]).length) return ''; const have=new Set(C.have||[]), bag=+C.bag||8;
   const sel=DIY.filter(d => have.has(d[0])), moves=new Set(); sel.forEach(d => d[4].forEach(([k]) => { if(k && EXK[k] && EXK[k].t>(settings.tier||0)) moves.add(k); }));
   return `<div class="card diy-card"><h2>집에 있는 물건으로 ${tip('덤벨이 없어도 물병·배낭·세제 통·쌀 포대 같은 물건으로 무게를 더하거나, 의자·수건·벽·계단으로 동작을 바꿀 수 있어요. 가진 물건을 고르면 할 수 있는 동작을 모아 줘요. 손잡이가 단단한지, 의자가 미끄럽지 않은지 먼저 확인하세요.')}</h2>
@@ -1810,7 +1853,7 @@ function renderMoves(){
   const xf=exFirsts(), anyLog=Object.keys(xf).length>0;
   const list=D.EX.filter(e => (S.moveG==='all'||e.g===S.moveG) && (!S.moveMine||e.t<=settings.tier) && (!q||e.n.includes(q)) && (!S.moveNew||!xf[e.k]) && (!S.moveFav||prefOf(e.k)>0));
   v.innerHTML = `<div class="hello"><h1>동작 안내</h1><p>동작 ${D.EX.length}개를 기구 단계별로 모았어요. 누르면 3D 시범과 순서, 주의할 점, 내 최고 기록이 보여요.</p></div>
-  ${exploreCardHtml(xf)}${backCardHtml()}${pqCardHtml()}${mmqCardHtml()}${plqCardHtml()}${mfqCardHtml()}${nextTierHtml(xf)}${gbyCardHtml()}${diyCardHtml()}${vidCardHtml()}${fclCardHtml()}${gtmCardHtml()}${gtqCardHtml()}
+  ${exploreCardHtml(xf)}${backCardHtml()}${pqCardHtml()}${mmqCardHtml()}${plqCardHtml()}${mfqCardHtml()}${nextTierHtml(xf)}${gbyCardHtml()}${diyCardHtml()}${spcCardHtml()}${vidCardHtml()}${fclCardHtml()}${gtmCardHtml()}${gtqCardHtml()}
   <div class="card"><div class="toolbar"><input type="search" id="mq" placeholder="동작 이름 찾기" value="${esc(S.moveQ)}"><label class="chip ${S.moveMine?'on':''}" id="mine" data-tip="지금 운동방 기구(${esc(tierName())})로 할 수 있는 동작만 보여요."><span>내 기구로 되는 것만</span></label>${anyLog?`<label class="chip ${S.moveNew?'on':''}" id="mnew" data-tip="아직 한 번도 기록하지 않은 동작만 보여요."><span>안 해 본 것만</span></label>`:''}${Object.values(LS.get('pref',{})).some(x => x>0)?`<label class="chip ${S.moveFav?'on':''}" id="mfav" data-tip="자주 넣기로 고른 동작만 보여요."><span>⭐ 자주 넣기</span></label>`:''}</div>
     <div class="chips" style="margin-top:10px">${[['all','전체'],...Object.entries(D.GROUPS)].map(([k,n]) => `<button class="chip ${S.moveG===k?'on':''}" data-g="${k}">${n}</button>`).join('')}</div>
     <div class="moves">${list.map(e => { const b=bestE1(e.k); return `<button class="mv" data-move="${e.k}"><span class="mi">${ico(e.g==='cardio'?'flame':e.g==='mobility'?'moves':'dumbbell')}</span><span class="grow"><b>${esc(e.n)}</b><small>${D.GROUPS[e.g]} · ${D.TIERS[e.t].short}${b?` · 최고 ${Math.round(b)}kg`:''}</small></span>${prefOf(e.k)>0?'<span class="tag pf">⭐</span>':prefOf(e.k)<0?'<span class="tag">계획에서 뺌</span>':''}${anyLog&&!xf[e.k]&&e.t<=settings.tier?'<span class="tag new">처음</span>':''}${DEMO.has(e.k)?'<span class="tag acc">3D 시범</span>':''}${e.t>settings.tier?'<span class="tag">기구 필요</span>':''}</button>`; }).join('') || '<div class="empty"><b>맞는 동작이 없어요</b></div>'}</div></div>`;
