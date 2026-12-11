@@ -836,6 +836,8 @@ h3{font-size:17px;margin:30px 4px 12px}
       {g:'string-echo', t:'루바토 카멜레온의 혀 1번 피하기', m:st('stringecho.v1', 'rubatoDodge'), n:1},
       {g:'ink-garden', t:'성냥불이 붙은 채 얼룩 30번 때리기', m:st('inkgarden.v2', 'matchHits'), n:30},
       {g:'metronome', t:'유령 무대 켜고 곡 1번 완주하기', m:st('metrorun.v1', 'phantomPasses'), n:1},
+      {g:'workshop', t:'두둑한 앞치마로 +15% 넘게 3번 때리기', m:st('workshop.v1', 'apronHits'), n:3},
+      {g:'one-stroke', t:'앞뒤 같은 마디로 방 1개 정리하기', m:st('onestroke.v1', 'palinRooms'), n:1},
       {g:'metronome', t:'안대 무대 켜고 곡 1번 완주하기', m:st('metrorun.v1', 'patchPasses'), n:1},
       {g:'metronome', t:'흉터 무대 켜고 곡 1번 완주하기', m:st('metrorun.v1', 'scarPasses'), n:1},
       {g:'string-echo', t:'오스티나토 딱정벌레의 음표 셋 다 넘기 1번', m:st('stringecho.v1', 'ostDodge'), n:1},
@@ -1256,6 +1258,8 @@ h3{font-size:17px;margin:30px 4px 12px}
       {g:'string-echo', t:'루바토 카멜레온 6마리 쓰러뜨리기', m:st('stringecho.v1', 'rubatos'), n:6},
       {g:'metronome', t:'유령 무대 켜고 곡 3번 완주하기', m:st('metrorun.v1', 'phantomPasses'), n:3},
       {g:'ink-garden', t:'성냥불이 붙은 채 얼룩 30마리 지우기', m:st('inkgarden.v2', 'matchKills'), n:30},
+      {g:'one-stroke', t:'앞뒤 같은 마디로 방 3개 정리하기', m:st('onestroke.v1', 'palinRooms'), n:3},
+      {g:'workshop', t:'두둑한 앞치마로 적 3마리 쓰러뜨리기', m:st('workshop.v1', 'apronKills'), n:3},
       {g:'string-echo', t:'오스티나토 딱정벌레 5마리 쓰러뜨리기', m:st('stringecho.v1', 'osts'), n:5},
       {g:'one-stroke', t:'끈기로 방 3개 끝내기', m:st('onestroke.v1', 'grits'), n:3},
       {g:'one-stroke', t:'먼지 다시 쌓인 방 6개 털기', m:st('onestroke.v1', 'dustRooms'), n:6},
@@ -1583,6 +1587,8 @@ h3{font-size:17px;margin:30px 4px 12px}
   (function(){
     const box = document.getElementById('news'); if(!box) return;
     const NEWS = [
+      {id:677, g:'workshop', ic:'🪙', t:'새 부적: 두둑한 앞치마 (40종째)', d:'가진 동전 15개마다 피해 +3%, 동전 150개면 최대 +30%예요. 상점에서 쓰지 않고 모아 둘수록 손이 묵직해져요. 업적 2개.'},
+      {id:676, g:'one-stroke', ic:'🔃', t:'새 기록: 앞뒤 같은 마디', d:'곧은 마디 길이 일곱 개가 앞으로 읽어도 뒤로 읽어도 같으면(예: 1·1·2·3·2·1·1) 방마다 처음 한 번 기록돼요. 3방마다 힌트 +1, 업적 2개.'},
       {id:675, g:'metronome', ic:'👻', t:'새 도전 옵션: 유령 무대', d:'음표 다섯 개 중 하나쯤이 유령이 되어 판정선 바로 앞에서야 나타나요. 어느 음표가 숨을지 몰라 박자 소리를 믿어야 해요. 동전 +20%, 업적 2개.'},
       {id:674, g:'ink-garden', ic:'🔥', t:'새 보조: 성냥', d:'내 체력이 절반 아래로 떨어지면 성냥불이 붙어 모든 공격 피해 +22%(레벨마다 +6%). 위기에서 더 뜨겁게 맞서요. 업적 2개.'},
       {id:673, g:'string-echo', ic:'🦎', t:'새 적: 루바토 카멜레온', d:'"rubato ≫" 하면 낮은 혀를 내 쪽으로 7칸 뻗어요. 처음엔 느릿느릿 오다 끝에서 확 빨라지니, 혀끝이 가까워질 때 맞춰 뛰어넘어요. 무대 1~5, 업적 2개.'},

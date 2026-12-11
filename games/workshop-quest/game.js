@@ -138,6 +138,7 @@ const CHARMS = {
   holster: {name:'공구 홀스터', desc:'회전 망치나 돌진을 쓰고 나면 다음 공격 두 번이 40% 더 세게 들어가요. 기술을 쓰고 곧바로 몰아치는 장인의 부적', col:'#5F3DC4'},
   checklist: {name:'현장 점검표', desc:'이 층에서 적을 쓰러뜨릴 때마다 점검표에 한 칸씩 체크돼 피해 +5%(최대 8칸 +40%). 계단을 내려가면 새 점검표로 바뀌어요. 한 층을 싹 훑는 장인의 부적', col:'#1971C2'},
   ledger: {name:'외상 장부', desc:'나를 때린 적은 장부에 이름이 적혀요. 장부에 적힌 적에게는 45% 더 세게 들어가요. 받은 만큼 꼭 갚아 주는 장인의 부적', col:'#C92A2A'},
+  apron: {name:'두둑한 앞치마', desc:'앞치마 주머니에 든 동전 15개마다 피해 +3%(최대 동전 150개 +30%). 동전을 쓰지 않고 모아 둘수록 손이 묵직해지는 장인의 부적', col:'#B08900'},
   goggles: {name:'보안경', desc:'적에게 맞은 뒤 내 다음 한 방이 40% 더 세게 들어가요. 튄 파편에 한 번 맞고 나면 눈을 부릅뜨는 앙갚음의 부적', col:'#0CA678'},
   pliers: {name:'롱노즈 펜치', desc:'체력이 절반 아래로 남은 적에게 30% 더 세게 들어가요. 반쯤 풀린 나사를 끝까지 비틀어 빼는 장인의 부적', col:'#2E86C1'},
   crow:   {name:'쇠지렛대', desc:'보스에게 40%, 방어 3 이상인 단단한 적에게 20% 더 세게 들어가요. 큰 상대를 비틀어 여는 장인의 부적', col:'#C0392B'},
@@ -166,6 +167,8 @@ function lampLone(f){ return !foes.some(o => o !== f && !o.dead && Math.max(Math
 const HOLS_N = 2, HOLS_K = 1.4; // 공구 홀스터: 회전 망치·돌진을 쓴 뒤 다음 공격 2번 ×1.4
 const RADIO_T = 30, RADIO_K = 1.35; // 현장 라디오: 층 들어선 뒤 30턴 안 모든 공격 ×1.35
 const CHK_K = .05, CHK_MAX = 8; // 현장 점검표: 이 층에서 쓰러뜨린 적(보스 빼고) 하나마다 피해 +5%, 최대 8칸(+40%), 층마다 새로
+const APRON_STEP = 15, APRON_K = .03, APRON_MAX = .3, APRON_HIT = .15; // 두둑한 앞치마: 가진 동전 15개마다 피해 +3%, 최대 +30%(동전 150), +15% 넘으면 apronHits
+function apronBonus(){ return Math.min(APRON_MAX, Math.floor((run.gold || 0) / APRON_STEP) * APRON_K); }
 const LEDGER_K = 1.45; // 외상 장부: 나를 때린 적(f.ledger)에게 ×1.45
 const GOG_K = 1.4; // 보안경: 적에게 맞은 뒤 다음 한 방 ×1.4
 const PLIERS_K = 1.3, PLIERS_HP = .5; // 롱노즈 펜치: 체력이 절반 이하인 적 ×1.3(보스 포함)
@@ -297,6 +300,8 @@ const ACH = [
   {id:'holsterKill20', name:'연장 바꿔 들기', desc:'공구 홀스터 한 방으로 적을 누적 20마리 쓰러뜨려요'},
   {id:'checklist40', name:'점검 완료', desc:'현장 점검표 8칸이 꽉 찬 채 누적 40번 때려요'},
   {id:'checklistKill20', name:'꼼꼼한 마무리', desc:'현장 점검표 8칸이 꽉 찬 채 적을 누적 20마리 쓰러뜨려요'},
+  {id:'apron40', name:'묵직한 주머니', desc:'두둑한 앞치마로 +15% 넘게 실어 누적 40번 때려요'},
+  {id:'apronKill20', name:'동전 무게로 마무리', desc:'두둑한 앞치마로 +15% 넘게 실어 적을 누적 20마리 쓰러뜨려요'},
   {id:'ledger40', name:'외상값 받으러 왔어요', desc:'외상 장부에 적힌 적을 누적 40번 때려요'},
   {id:'ledgerKill20', name:'장부 정리', desc:'외상 장부에 적힌 적을 누적 20마리 쓰러뜨려요'},
   {id:'goggles30', name:'부릅뜬 눈', desc:'보안경으로 맞은 뒤 되받아치기를 누적 30번 해요'},
@@ -732,6 +737,7 @@ function attack(f, mult = 1, pierce = false){
   if(f.marked && !f.dead){ dmg = Math.round(dmg * MARK_K); f.markHit = 1; save.stats.markHits = (save.stats.markHits || 0) + 1; }
   let holsGo = false; if(charmIs('holster') && run.holsN > 0 && !attack.extra){ run.holsN--; holsGo = true; dmg = Math.round(dmg * HOLS_K); save.stats.holsterHits = (save.stats.holsterHits || 0) + 1; if(save.stats.holsterHits >= 40) grant('holster40'); texts.push({x:f.x + .5, y:f.y - .45, v:'🧰 홀스터!' + (run.holsN ? ' ' + run.holsN : ''), t:.6, c:CHARMS.holster.col}); }
   let chkFull = false; if(charmIs('checklist') && run.chkN > 0 && !attack.extra){ dmg = Math.round(dmg * (1 + CHK_K * run.chkN)); if(run.chkN >= CHK_MAX){ chkFull = true; save.stats.checklistHits = (save.stats.checklistHits || 0) + 1; if(save.stats.checklistHits >= 40) grant('checklist40'); } }
+  let apronGo = false; if(charmIs('apron') && !attack.extra){ const ab = apronBonus(); if(ab > 0){ dmg = Math.round(dmg * (1 + ab)); if(ab >= APRON_HIT){ apronGo = true; save.stats.apronHits = (save.stats.apronHits || 0) + 1; if(save.stats.apronHits >= 40) grant('apron40'); } } }
   let ledgerGo = false; if(charmIs('ledger') && f.ledger && !attack.extra){ ledgerGo = true; dmg = Math.round(dmg * LEDGER_K); save.stats.ledgerHits = (save.stats.ledgerHits || 0) + 1; if(save.stats.ledgerHits >= 40) grant('ledger40'); texts.push({x:f.x + .5, y:f.y - .8, v:'외상값!', t:.7, c:CHARMS.ledger.col}); }
   let gogGo = false; if(run.gogArm && charmIs('goggles') && !attack.extra){ run.gogArm = false; gogGo = true; dmg = Math.round(dmg * GOG_K); save.stats.gogHits = (save.stats.gogHits || 0) + 1; if(save.stats.gogHits >= 30) grant('goggles30'); texts.push({x:f.x + .5, y:f.y - .45, v:'🥽 되받아!', t:.6, c:CHARMS.goggles.col}); }
   let pliersGo = false; if(charmIs('pliers') && f.hp <= f.max * PLIERS_HP){ pliersGo = true; dmg = Math.round(dmg * PLIERS_K); save.stats.pliersHits = (save.stats.pliersHits || 0) + 1; if(save.stats.pliersHits >= 40) grant('pliers40'); if(!attack.extra) texts.push({x:f.x + .5, y:f.y - .45, v:'비틀기!', t:.6, c:CHARMS.pliers.col}); }
@@ -750,6 +756,7 @@ function attack(f, mult = 1, pierce = false){
   if(radioGo && f.hp <= 0){ save.stats.radioKills = (save.stats.radioKills || 0) + 1; if(save.stats.radioKills >= 20) grant('radioKill20'); }
   if(holsGo && f.hp <= 0){ save.stats.holsterKills = (save.stats.holsterKills || 0) + 1; if(save.stats.holsterKills >= 20) grant('holsterKill20'); }
   if(chkFull && f.hp <= 0){ save.stats.checklistKills = (save.stats.checklistKills || 0) + 1; if(save.stats.checklistKills >= 20) grant('checklistKill20'); }
+  if(apronGo && f.hp <= 0){ save.stats.apronKills = (save.stats.apronKills || 0) + 1; if(save.stats.apronKills >= 20) grant('apronKill20'); }
   if(ledgerGo && f.hp <= 0){ save.stats.ledgerKills = (save.stats.ledgerKills || 0) + 1; if(save.stats.ledgerKills >= 20) grant('ledgerKill20'); }
   if(gogGo && f.hp <= 0){ save.stats.gogKills = (save.stats.gogKills || 0) + 1; if(save.stats.gogKills >= 15) grant('gogglesKill15'); }
   if(pliersGo && f.hp <= 0){ save.stats.pliersKills = (save.stats.pliersKills || 0) + 1; if(save.stats.pliersKills >= 20) grant('pliersKill20'); }

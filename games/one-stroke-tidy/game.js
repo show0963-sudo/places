@@ -675,7 +675,7 @@ function win(){
     addMid(id);
     addSeg(id);
     addGoal(id);
-    addWaist(id); addStretch(id);
+    addWaist(id); addStretch(id); addPalin(id);
     if(save.fav && save.fav[id]){ save.stats.favReplays = (save.stats.favReplays || 0) + 1; if(save.stats.favReplays >= 10) grant('favReplay10'); unlockedNow.push(`♥ 즐겨찾는 방을 또 정리했어요 (${save.stats.favReplays}번째)`); }
     if(!(cur.wi === 0 && cur.li < 3)){ const tg = targetT(L); save.fast = save.fast || {};
       if(secs <= tg){ if(!save.fast[id]){ save.fast[id] = 1; const n = Object.keys(save.fast).length; save.stats.fastRooms = n; unlockedNow.push(`⚡ 번개 목표 ${tg}초 안에 정리! (${n}번째 배지)`); if(n % 6 === 0){ save.hints++; unlockedNow.push('번개 배지 6개마다 힌트 +1'); } if(n >= 20) grant('bolt20'); } }
@@ -903,6 +903,8 @@ const ACH = [
   {id:'mid10', name:'정확한 반환점', desc:'한가운데 반환점으로 서로 다른 방 10개를 정리해요'},
   {id:'seg1', name:'고른 마디', desc:'같은 길이(2칸 넘게)의 곧은 마디를 3번 연달아 이어 밟으며 방을 정리해요'},
   {id:'waist1', name:'곧은 허리', desc:'길에서 가장 긴 곧은 마디(4칸 넘게)를 길 한가운데 3분의 1 안에서 밟으며 방을 정리해요'},
+  {id:'palin1', name:'앞뒤 같은 마디', desc:'곧은 마디 길이 일곱 개가 앞으로 읽어도 뒤로 읽어도 같게(예: 1·1·2·3·2·1·1) 걸으며 방을 정리해요'},
+  {id:'palin10', name:'거꾸로 읽어도', desc:'앞뒤 같은 마디로 서로 다른 방 10개를 정리해요'},
   {id:'stretch1', name:'늘어나는 마디', desc:'곧은 마디 길이가 세 번 연달아 점점 길어지게(마지막은 3칸 넘게) 걸으며 방을 정리해요'},
   {id:'stretch10', name:'쭉쭉 뻗기', desc:'늘어나는 마디로 서로 다른 방 10개를 정리해요'},
   {id:'waist10', name:'허리 펴고', desc:'곧은 허리로 서로 다른 방 10개를 정리해요'},
@@ -1785,6 +1787,11 @@ function segRun(p){ if(!p) p = path; const seg = []; let pd = null, c = 0; for(l
 const STR_RUN = 3, STR_TOP = 3, STR_MIN = 12, STR_N = 3; // 늘어나는 마디: 12칸 넘는 길에서 곧은 마디 길이가 3번 연달아 점점 길어지고(예: 1·2·3) 마지막이 3칸 넘으면 방마다 처음 한 번, 3방마다 힌트 +1
 function stretchRun(p){ if(!p) p = path; if(p.length < STR_MIN) return null; const seg = []; let pd = null, c = 0; for(let i = 1; i < p.length; i++){ const [a, b] = parse(p[i - 1]), [x, y] = parse(p[i]), d = Math.abs(x - a) + Math.abs(y - b) === 1 ? (x - a) + ',' + (y - b) : null; if(d && d === pd) c++; else { if(c) seg.push(pd ? c : 0); c = d ? 1 : 0; } pd = d; } if(c) seg.push(c);
   let best = null, r = 1; for(let i = 1; i < seg.length; i++){ if(seg[i - 1] > 0 && seg[i] > seg[i - 1]){ r++; if(r >= STR_RUN && seg[i] >= STR_TOP && (!best || r > best.n)) best = {n:r, lens:seg.slice(i - r + 1, i + 1)}; } else r = 1; } return best; }
+const PAL_W = 7, PAL_MIN = 12, PAL_N = 3; // 앞뒤 같은 마디: 12칸 넘는 길에서 곧은 마디 길이 일곱 개가 앞으로 읽어도 뒤로 읽어도 같으면(예: 1·1·2·3·2·1·1) 방마다 처음 한 번, 3방마다 힌트 +1
+function palinRun(p){ if(!p) p = path; if(p.length < PAL_MIN) return null; const seg = []; let pd = null, c = 0; for(let i = 1; i < p.length; i++){ const [a, b] = parse(p[i - 1]), [x, y] = parse(p[i]), d = Math.abs(x - a) + Math.abs(y - b) === 1 ? (x - a) + ',' + (y - b) : null; if(d && d === pd) c++; else { if(c) seg.push(pd ? c : 0); c = d ? 1 : 0; } pd = d; } if(c) seg.push(c);
+  for(let i = 0; i + PAL_W <= seg.length; i++){ const t = seg.slice(i, i + PAL_W); if(t.includes(0) || new Set(t).size < 2) continue; let ok = true; for(let k = 0; k < PAL_W >> 1; k++) if(t[k] !== t[PAL_W - 1 - k]) ok = false; if(ok) return {lens:t, at:i + 1}; } return null; }
+function addPalin(id){ const r = palinRun(); if(!r) return; save.palinRooms = save.palinRooms || {}; if(save.palinRooms[id]) return; save.palinRooms[id] = 1; const n = save.stats.palinRooms = Object.keys(save.palinRooms).length; grant('palin1'); if(n >= 10) grant('palin10'); const t = `마디 ${r.lens.join('·')}칸`;
+  if(n % PAL_N === 0){ save.hints++; unlockedNow.push(`🔃 앞뒤 같은 마디! ${t} · 힌트 +1 (${n}번째 방)`); } else unlockedNow.push(`🔃 앞뒤 같은 마디! ${t} (${n}번째 방 · 힌트까지 ${PAL_N - n % PAL_N}방)`); }
 function addStretch(id){ const r = stretchRun(); if(!r) return; save.stretchRooms = save.stretchRooms || {}; if(save.stretchRooms[id]) return; save.stretchRooms[id] = 1; const n = save.stats.stretchRooms = Object.keys(save.stretchRooms).length; grant('stretch1'); if(n >= 10) grant('stretch10'); const t = `마디 ${r.lens.join('→')}칸`;
   if(n % STR_N === 0){ save.hints++; unlockedNow.push(`📈 늘어나는 마디! ${t} · 힌트 +1 (${n}번째 방)`); } else unlockedNow.push(`📈 늘어나는 마디! ${t} (${n}번째 방 · 힌트까지 ${STR_N - n % STR_N}방)`); }
 function addSeg(id){ const r = segRun(); if(!r) return; save.segRooms = save.segRooms || {}; if(save.segRooms[id]) return; save.segRooms[id] = 1; const n = save.stats.segRooms = Object.keys(save.segRooms).length; grant('seg1'); if(n >= 10) grant('seg10'); const t = `${r.len}칸 마디 ${r.n}번 연달아`;
@@ -2124,5 +2131,5 @@ $('mkGallery').onclick = () => { audio(); sfx('ui'); openGallery(); };
 { const q = new URLSearchParams(location.search).get('room'), d = q && mkDecode(q); if(d){ const Lv = mkLevel(d), sol = window.OSGen ? OSGen.solve(Lv, [Lv.start], 300000) : null; if(sol){ Lv.solution = [Lv.start].concat(sol); setTimeout(() => startLevel(0, 0, false, {L:Lv, guest:true, code:q}), 300); } } }
 if(window.GameRank) GameRank.init('one-stroke').then(r => { if(!r) return; showOnly('scrRank'); if(r.error) toastTip(r.error); });
 requestAnimationFrame(loop);
-window.__os = {setStart(v){ startT = v; }, accelRun, halfSplit, quadDirs, bookendDir, midCenter, segRun, goalRun, waistRun, stretchRun, get bfly(){ return bfly; }, startRev, startDark, startWeekly, weeklyLevel, canReverse, get maker(){ return makerState; }, openMaker, openGallery, catRooms, playCode, mkDecode, sfx, stepSound, get state(){ return state; }, canEnter, tryMove, headCell, get done(){ return stepsDone() >= totalNeeded(); }, get L(){ return L; }, get stamps(){ return stamps; }, get ghost(){ return ghost; }, stampState, get path(){ return path; }, get save(){ return save; }, start:(w, l, d) => startLevel(w, l, d), solve:() => { const sol = L.solution; for(let i = path.length; i < sol.length; i++){ if(L.cells.get(sol[i - 1]).portal !== undefined && L.cells.get(sol[i - 1]).pair === sol[i] && path[path.length - 1] === sol[i]) continue; tryMove(sol[i]); } }, gen:generate, getLevel, hint, completeFrom};
+window.__os = {setStart(v){ startT = v; }, accelRun, halfSplit, quadDirs, bookendDir, midCenter, segRun, goalRun, waistRun, stretchRun, palinRun, get bfly(){ return bfly; }, startRev, startDark, startWeekly, weeklyLevel, canReverse, get maker(){ return makerState; }, openMaker, openGallery, catRooms, playCode, mkDecode, sfx, stepSound, get state(){ return state; }, canEnter, tryMove, headCell, get done(){ return stepsDone() >= totalNeeded(); }, get L(){ return L; }, get stamps(){ return stamps; }, get ghost(){ return ghost; }, stampState, get path(){ return path; }, get save(){ return save; }, start:(w, l, d) => startLevel(w, l, d), solve:() => { const sol = L.solution; for(let i = path.length; i < sol.length; i++){ if(L.cells.get(sol[i - 1]).portal !== undefined && L.cells.get(sol[i - 1]).pair === sol[i] && path[path.length - 1] === sol[i]) continue; tryMove(sol[i]); } }, gen:generate, getLevel, hint, completeFrom};
 })();
