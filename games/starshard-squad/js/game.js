@@ -1561,6 +1561,7 @@ function damageEnemy(e, amt, o = {}){
     if(bl('hop') && !o.dot){ if(P.hopE && P.hopE !== e){ dmg *= 1 + HOP_K + 0.13 * (bl('hop') - 1); o.hopHit = true; statAdd('hopHits'); if((save.stats.hopHits || 0) >= 200) unlock('hop200'); } P.hopE = e; }
     if(bl('underdog') && !o.dot && underdogUp(e)){ dmg *= 1 + UNDERDOG_K + 0.15 * (bl('underdog') - 1); o.underdogHit = true; statAdd('underdogHits'); if((save.stats.underdogHits || 0) >= 200) unlock('underdog200'); }
     if(bl('fester') && !o.dot && festerUp(e)){ dmg *= 1 + FESTER_K + 0.15 * (bl('fester') - 1); o.festerHit = true; statAdd('festerHits'); if((save.stats.festerHits || 0) >= 200) unlock('fester200'); }
+    if(bl('small') && !o.dot && smallOne(e)){ dmg *= 1 + SMALL_K + 0.15 * (bl('small') - 1); o.smallHit = true; statAdd('smallHits'); if((save.stats.smallHits || 0) >= 200) unlock('small200'); }
     if(bl('veteran') && !o.dot && (e.age || 0) >= VET_T){ dmg *= 1 + VET_K + 0.13 * (bl('veteran') - 1); o.vetHit = true; statAdd('veteranHits'); if((save.stats.veteranHits || 0) >= 200) unlock('veteran200'); }
     if(bl('fresh') && !o.dot && (e.age || 0) < FRESH_T){ dmg *= 1 + FRESH_K + 0.15 * (bl('fresh') - 1); o.freshHit = true; statAdd('freshHits'); if((save.stats.freshHits || 0) >= 200) unlock('fresh200'); }
     if(bl('juggle') && !o.dot && Math.hypot(e.kx || 0, e.kz || 0) >= JUG_V){ dmg *= 1 + JUG_K + 0.13 * (bl('juggle') - 1); o.jugHit = true; statAdd('juggleHits'); if((save.stats.juggleHits || 0) >= 200) unlock('juggle200'); }
@@ -1646,6 +1647,7 @@ function damageEnemy(e, amt, o = {}){
   if(e.hp <= 0 && o.hopHit){ statAdd('hopKills'); if((save.stats.hopKills || 0) >= 60) unlock('hopKill'); }
   if(e.hp <= 0 && o.underdogHit){ statAdd('underdogKills'); if((save.stats.underdogKills || 0) >= 60) unlock('underdogKill'); }
   if(e.hp <= 0 && o.festerHit){ statAdd('festerKills'); if((save.stats.festerKills || 0) >= 60) unlock('festerKill'); }
+  if(e.hp <= 0 && o.smallHit){ statAdd('smallKills'); if((save.stats.smallKills || 0) >= 60) unlock('smallKill'); }
   if(e.hp <= 0 && o.vetHit){ statAdd('veteranKills'); if((save.stats.veteranKills || 0) >= 60) unlock('veteranKill'); floaters.add(e.x, 3.4, e.z, '🕰️ 오래 버텼지!', 'crit'); }
   if(e.hp <= 0 && o.freshHit){ statAdd('freshKills'); if((save.stats.freshKills || 0) >= 60) unlock('freshKill'); floaters.add(e.x, 3.4, e.z, '🐣 눈 뜨자마자!', 'crit'); }
   if(e.hp <= 0 && o.jugHit){ statAdd('juggleKills'); if((save.stats.juggleKills || 0) >= 60) unlock('juggleKill'); floaters.add(e.x, 3.4, e.z, '🏓 받아쳤다!', 'crit'); }
@@ -1704,6 +1706,8 @@ function underdogUp(e){ return P && P.maxHp > 0 && e.maxHp > 0 && e.hp / e.maxHp
 const FESTER_K = 0.3; // 곪은 상처: 독(e.poison) 또는 불(e.burn)이 남은 적에게 직접 피해 +30%(겹치면 +45%), 보스 포함 — 얼음 깨기(언 적)의 독·불 짝꿍
 function festerUp(e){ return (e.poison || 0) > 0 || (e.burn || 0) > 0; }
 const CHASE_V = 2, CHASE_COS = 0.7, CHASE_K = 0.25; // 추격의 칼끝: 내가 속도 2 넘게 그 적 쪽(±45°)으로 달리며 때리면 피해 +25%(겹치면 +38%) — 평형 자세(멈춤)의 반대, 보스 포함
+const SMALL_K = 0.3, SMALL_HP = 36; // 잔챙이 쓸기: 기본 체력(data hp) 36 이하이고 정예·보스가 아닌 적에게 직접 피해 +30%(겹치면 +45%) — 거인 사냥꾼(보스·정예)의 반대
+function smallOne(e){ return !e.boss && !e.elite && !!e.def && (e.def.hp || 99) <= SMALL_HP; }
 const VET_K = 0.25, VET_T = 10; // 오래 버틴 놈: 땅에서 올라온 지 10초 넘은 적에게 직접 피해 +25%(겹치면 +38%) — 갓 깨어난 놈(2.5초 안)의 반대, 뒷심(방 시간)과 달리 적마다 따로
 const FRESH_K = 0.3, FRESH_T = 2.5; // 갓 깨어난 놈: 땅에서 올라온(spawn 끝난) 지 2.5초 안 된 적에게 직접 피해 +30%(겹치면 +45%) — 기선 제압(방 들어선 6초)과 달리 적마다 따로, 늦게 나온 적도
 const JUG_K = 0.25, JUG_V = 2; // 밀려난 놈 쫓기: 밀쳐져 뒤로 튕겨 가는 중(넉백 속도 2 넘게)인 적에게 직접 피해 +25%(겹치면 +38%) — 빈틈 노리기(기절)와 달리 '밀려나는 동안', 보스는 안 밀리니 해당 없음
@@ -2847,5 +2851,5 @@ async function boot(){
 G.startRun = startRun; G.dailyDef = dailyDef; G.skipTut = skipTut; G.quitToCamp = quitToCamp; G.enterCamp = enterCamp; G.buildCampHeroes = buildCampHeroes; G.cheer = cheerSelected; G.unlock = unlock; G.statAdd = statAdd; G.input = input;
 G.recompute = () => recompute();
 G.debug = { get info(){ const r = E.renderer.info; return { calls: r.render.calls, tris: r.render.triangles, geos: r.memory.geometries, tex: r.memory.textures }; }, get st(){ return { roomActive, roomCleared, wq: waveQueue.length, waveCd, portal: !!portal, timers: timers.length }; }, get P(){ return P; }, get enemies(){ return enemies; }, get pickups(){ return pickups; }, get arena(){ return arena; }, killAll(){ enemies.forEach(e => { if(!e.boss) killEnemy(e); else e.hp = 0; }); waveQueue = []; }, skip(n){ for(let i = 0; i < n; i++){ G.run.room++; if(G.run.room >= 5){ G.run.room = 0; G.run.island++; } } loadRoom(); }, god(){ P.maxHp = 99999; P.hp = 99999; } };
-window.__G = G; Object.defineProperty(window, '__P', { get: () => P }); window.__dbg = { get arenaR(){ return arena ? arena.R : 0; }, tideIn, huddleMate, ferrySide, vaneOn, get hazards(){ return hazards; }, hurtPlayer, dropPickup, startDodge, openDice, openAltar, openFork, startTrial, get roomActive(){ return roomActive; }, aimDir, moveVec, loadRoom, damageEnemy, hurtPlayer, spawnEnemy, get enemies(){ return enemies; }, input, openPick, takeBlessing, setLv, get orbiters(){ return orbiters; }, get projs(){ return projs; }, get arena(){ return arena; } };
+window.__G = G; Object.defineProperty(window, '__P', { get: () => P }); window.__dbg = { get arenaR(){ return arena ? arena.R : 0; }, tideIn, smallOne, huddleMate, ferrySide, vaneOn, get hazards(){ return hazards; }, hurtPlayer, dropPickup, startDodge, openDice, openAltar, openFork, startTrial, get roomActive(){ return roomActive; }, aimDir, moveVec, loadRoom, damageEnemy, hurtPlayer, spawnEnemy, get enemies(){ return enemies; }, input, openPick, takeBlessing, setLv, get orbiters(){ return orbiters; }, get projs(){ return projs; }, get arena(){ return arena; } };
 boot();
