@@ -2142,7 +2142,7 @@ document.addEventListener('click', ev => { const b=ev.target.closest('[data-caf]
 document.addEventListener('change', ev => { if(ev.target && ev.target.id==='cafBed'){ const C=cafSt(); C.bed=+ev.target.value; LS.set('caf', C); setTimeout(cafRedraw); } });
 window.__caf={at:cafAt, st:cafSt, bed:cafBed, html:cafCardHtml};
 /* ---------- 몸 치수: 허리·엉덩이·가슴·팔·허벅지 둘레(cm). gym.measure [{date, waist, hip, chest, arm, thigh}] ---------- */
-const MS_K=[['waist','허리'],['hip','엉덩이'],['chest','가슴'],['arm','팔'],['thigh','허벅지']];
+const MS_K=[['waist','허리'],['hip','엉덩이'],['neck','목'],['chest','가슴'],['arm','팔'],['thigh','허벅지']];
 S.measure=LS.get('measure', []);
 function msSpark(vals){ const v=vals.filter(x => x!=null); if(v.length<2) return ''; const W=80, H=22, mn=Math.min(...v), mx=Math.max(...v), sp=(mx-mn)||1;
   return `<svg class="ms-sp" viewBox="0 0 ${W} ${H}" aria-hidden="true"><polyline points="${v.map((x,i) => `${(i*(W-4)/(v.length-1)+2).toFixed(1)},${(H-2-(x-mn)/sp*(H-4)).toFixed(1)}`).join(' ')}"/></svg>`; }
@@ -2153,7 +2153,37 @@ function measureCardHtml(){ const L=S.measure, last=L[L.length-1], first=L[0], h
   return `<div class="card ms-card"><div class="spread"><h2>몸 치수 ${tip('줄자로 같은 자리를 2~4주마다 재면 몸무게로는 안 보이는 변화가 보여요. 허리는 배꼽 높이, 엉덩이는 가장 넓은 곳, 팔·허벅지는 가장 굵은 곳을 재요. 이 기기에만 저장돼요.')}</h2><button class="btn sm primary" id="msAdd">${ico('plus')}재기</button></div>
     ${L.length?`<div class="ms-rows">${rows}</div>
       <p class="small muted" style="margin:8px 0 0">${fmtDay(last.date)} 기록${first!==last?` · 처음(${fmtDay(first.date)})과 비교`:''}${whtr?` · 허리/키 ${whtr.toFixed(2)} ${whtr<.5?'(건강 범위)':'(0.5 아래가 좋아요)'}`:''}${whr?` · 허리/엉덩이 ${whr.toFixed(2)}`:''}</p>`
-      :'<p class="small muted" style="margin:6px 0 0">처음 한 번 재 두면 다음부터 얼마나 변했는지 보여 줘요.</p>'}</div>`; }
+      :'<p class="small muted" style="margin:6px 0 0">처음 한 번 재 두면 다음부터 얼마나 변했는지 보여 줘요.</p>'}${bfHtml()}</div>`; }
+/* ---------- 체지방률 어림: 몸 치수(허리·목·여성은 엉덩이)와 키로 미 해군 둘레 공식. 그날 몸무게로 지방·제지방 kg ---------- */
+const BF_CAT={m:[[6,'필수 지방'],[14,'운동선수'],[18,'탄탄함'],[25,'보통'],[99,'높음']], f:[[14,'필수 지방'],[21,'운동선수'],[25,'탄탄함'],[32,'보통'],[99,'높음']]};
+function bfCalc(wa,nk,hp,ht,sex){ if(!wa||!nk||!ht) return null; let v;
+  if(sex==='f'){ if(!hp||wa+hp-nk<=0) return null; v=495/(1.29579-.35004*Math.log10(wa+hp-nk)+.221*Math.log10(ht))-450; }
+  else { if(wa-nk<=0) return null; v=495/(1.0324-.19077*Math.log10(wa-nk)+.15456*Math.log10(ht))-450; }
+  return v>2&&v<60?Math.round(v*10)/10:null; }
+function bfKgAt(d){ let w=null; S.weights.forEach(x => { if(x.date<=d) w=x.kg; }); if(w==null){ const f=S.weights.find(x => x.date>d); w=f&&f.date<=addDays(d,7)?f.kg:null; } return w; }
+function bfSeries(){ const ht=+settings.height||0, sex=settings.sex==='f'?'f':'m', cur={}, out=[];
+  S.measure.forEach(r => { ['waist','neck','hip'].forEach(k => { if(r[k]!=null) cur[k]=r[k]; }); if(r.waist==null&&r.neck==null&&r.hip==null) return;
+    const v=bfCalc(cur.waist,cur.neck,cur.hip,ht,sex); if(v!=null){ const kg=bfKgAt(r.date); out.push({d:r.date, v, kg, fat:kg?Math.round(kg*v/10)/10:null, lean:kg?Math.round(kg*(100-v)/10)/10:null}); } });
+  return out; }
+function bfCat(v){ const C=BF_CAT[settings.sex==='f'?'f':'m']; for(let i=0;i<C.length;i++) if(v<C[i][0]) return i; return C.length-1; }
+function bfHtml(){ const L=bfSeries(), sex=settings.sex==='f'?'f':'m', ht=+settings.height||0;
+  const need=[]; if(!ht) need.push('키(설정)'); if(!S.measure.some(r => r.neck!=null)) need.push('목'); if(!S.measure.some(r => r.waist!=null)) need.push('허리'); if(sex==='f'&&!S.measure.some(r => r.hip!=null)) need.push('엉덩이');
+  const head=`<div class="bf-hd"><b>체지방률 어림</b> ${tip('미 해군이 쓰는 둘레 공식으로 어림해요. 남성은 허리·목·키, 여성은 허리·엉덩이·목·키를 써요. 목은 울대 바로 아래, 허리는 남성은 배꼽 높이·여성은 가장 가는 곳을 재요. 체지방계·DEXA와 3~4%쯤 다를 수 있지만 같은 방법으로 꾸준히 재면 흐름은 잘 보여요.')}</div>`;
+  if(!L.length) return `<div class="bf">${head}<p class="small muted" style="margin:4px 0 0">${need.length?need.join('·')+'까지 채우면':'치수를 다시 재면'} 체지방률을 어림해 드려요.</p></div>`;
+  const last=L[L.length-1], first=L[0], C=BF_CAT[sex], ci=bfCat(last.v), lo=sex==='f'?8:3, hi=sex==='f'?42:35;
+  const pos=v => Math.max(0, Math.min(100, (v-lo)/(hi-lo)*100)).toFixed(1);
+  let prev=lo; const segs=C.map(([u,n],i) => { const a=pos(prev), b=pos(Math.min(u,hi)); prev=u; return `<i class="bf-s s${i}" style="left:${a}%;width:${(b-a).toFixed(1)}%" title="${n}"></i>`; }).join('');
+  const dv=L.length>1?Math.round((last.v-first.v)*10)/10:null;
+  let chg=''; if(L.length>1){ chg=`처음(${fmtDay(first.d)})보다 ${dv>0?'+':''}${dv}%p`; if(first.lean!=null&&last.lean!=null){ const dl=Math.round((last.lean-first.lean)*10)/10, df=Math.round((last.fat-first.fat)*10)/10; chg+=` · 지방 ${df>0?'+':''}${df}kg · 제지방 ${dl>0?'+':''}${dl}kg`; } }
+  const tgt=ci>=3?C[2][0]-.1:null;
+  const goal=tgt&&last.kg?` "${C[2][1]}"(${C[2][0]}% 아래)까지 지방 약 ${Math.max(.1, Math.round(last.kg*(last.v-tgt)/(100-tgt)*10)/10)}kg이에요(근육은 그대로일 때).`:'';
+  return `<div class="bf">${head}
+    <div class="bf-top"><b class="bf-v">${last.v}<em>%</em></b><span class="bf-c c${ci}">${C[ci][1]}</span>${last.kg?`<span class="small muted">지방 ${last.fat}kg · 제지방 ${last.lean}kg</span>`:'<span class="small muted">몸무게를 적으면 지방 kg도 보여요</span>'}</div>
+    <div class="bf-bar">${segs}<b class="bf-m" style="left:${pos(last.v)}%"></b></div>
+    <div class="bf-lb"><span>${lo}%</span><span>${sex==='f'?'여성':'남성'} 기준</span><span>${hi}%</span></div>
+    ${L.length>1?`<div class="bf-tr">${msSpark(L.map(x => x.v))}<small class="${dv<0?'dn':dv>0?'up':''}">${chg}</small></div>`:''}
+    ${goal?`<p class="small muted" style="margin:4px 0 0">${goal}</p>`:''}</div>`; }
+window.__bf={calc:bfCalc, series:bfSeries, html:bfHtml};
 function measureSheet(){ const last=S.measure[S.measure.length-1]||{}, d=today();
   openSheet(`<h2>몸 치수 재기</h2><p class="sub">${fmtDay(d)} · 모르는 칸은 비워 둬도 돼요</p><div class="ms-form">${MS_K.map(([k,n]) => `<label class="f"><span class="lt">${n} cm</span><input type="number" inputmode="decimal" step="0.1" min="10" max="250" data-ms="${k}" placeholder="${last[k]!=null?last[k]:''}"></label>`).join('')}</div>
     <div class="foot"><button class="btn ghost" id="msX">닫기</button><button class="btn primary" id="msOk">${ico('check')}저장</button></div>`, sh => {
