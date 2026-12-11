@@ -1272,6 +1272,13 @@ body.inst-drum .kw-card{display:none}
 .fsk-bar .ml{position:absolute;top:10px;height:10px;border-radius:5px;background:#64B5FF}.fsk-bar .ml.bad{background:#ff9f0a}
 .fsk-bar small{position:absolute;top:-1px;font-size:10px;opacity:.6;transform:translateX(-50%)}
 .fsk-x{margin-top:8px;font-size:13px;line-height:1.5}.fsk-b{display:flex;gap:6px;margin-top:8px}.fsk-b button{min-height:0;padding:6px 12px;font-size:13px;width:auto}
+.mgf-row{display:flex;gap:8px;align-items:flex-start;margin-top:8px}.mgf-row>span{font-size:12px;opacity:.75;width:62px;flex:0 0 62px;padding-top:6px}.mgf-row>div{display:flex;flex-wrap:wrap;gap:5px}
+.mgf-row button{font-size:12.5px;padding:5px 10px;border-radius:999px;min-height:0;width:auto}.mgf-row button.on{background:rgba(100,181,255,.3);font-weight:700}
+.mgf-res{display:flex;flex-direction:column;gap:6px;margin-top:10px}
+.mgf-it{display:flex;gap:10px;align-items:center;padding:9px 10px;border-radius:12px;background:rgba(127,127,127,.12)}.mgf-it small{display:block;font-size:12px;opacity:.8;margin-top:2px;line-height:1.4}.mgf-ico{font-size:22px}
+.mgf-it button{min-height:0;padding:5px 12px;font-size:13px;width:auto;flex:0 0 auto}
+.mgf-list{margin-top:10px}.mgf-list summary{font-weight:700;cursor:pointer;font-size:14px}
+.mgf-li{display:flex;gap:8px;align-items:center;padding:5px 0;font-size:13px}.mgf-li input{width:auto}.mgf-li button{min-height:0;padding:3px 9px;width:auto}.mgf-li.got span{text-decoration:line-through;opacity:.6}
 .im-bar{display:flex;height:12px;border-radius:6px;overflow:hidden;background:rgba(120,120,128,.15);margin-top:10px}.im-bar i{display:block;height:100%}.im-bar .ct{background:#34C759}.im-bar .sc{background:#0A84FF}.im-bar .out{background:#FF9500}
 .iv-ans button.ok{background:rgba(52,199,89,.22)!important}.iv-ans button.no{background:rgba(255,59,48,.2)!important}
 .rhy-play{margin:4px 0 10px;padding:14px;border:1px solid var(--line);border-radius:16px;background:var(--bg)}
@@ -2845,6 +2852,9 @@ body.inst-drum .kw-card{display:none}
   <div class="card vny-card" id="vnyCard" style="margin-top:12px"><div class="card-head"><h2 id="vnyH">새해 연습 다짐</h2><span class="hint" id="vnySum"></span></div>
     <p class="hint" data-help="한 해 동안 이루고 싶은 연습 목표를 세 가지까지 정해요. 연습한 날·연습 시간·새로 시작한 곡·최고 점수·가장 긴 연속·공연 다녀오기는 기록에서 저절로 세고, '직접 세기'는 +1을 눌러 세요. 막대의 세로선은 지금쯤 와 있어야 할 곳이에요. 다짐 하나를 이루면 누크 포인트 20점을 받아요. 12월이 되면 다음 해 다짐을 미리 정할 수 있고, 편지는 그해 12월 31일에 열려요. 작게 시작해 꾸준히 하는 다짐이 오래가요. 이 기기에만 저장돼요.">한 해 연습 목표를 정하면 기록에서 저절로 세 줘요.</p>
     <div id="vnyBody"></div></div>
+  <div class="card mgf-card" id="mgfCard" style="margin-top:12px"><div class="card-head"><h2>🎁 음악 선물 고르기</h2><span class="hint" id="mgfSum"></span></div>
+    <p class="hint" data-help="받는 사람과 그 사람이 다루는 악기, 연주 경력, 예산을 고르면 어울리는 음악 선물을 골라 줘요. 값은 흔한 가격대 어림이라 실제와 달라요. 현·리드·스틱처럼 규격이 있는 소모품은 지금 쓰는 제품 이름을 먼저 슬쩍 알아보면 실패가 적어요. 마음에 드는 것을 선물 목록에 담아 두고, 산 것은 체크해요. 이 기기에만 저장돼요.">연말·생일에 음악 하는 사람에게 줄 선물을 골라 줘요.</p>
+    <div id="mgfBody"></div></div>
   <div class="card yrr-card" id="yrrCard" style="margin-top:12px" hidden></div>
   <div class="card lf-card" id="lfCard" style="margin-top:12px"></div>
   <div class="card vlt-card" id="vltCard" style="margin-top:12px" hidden><div class="card-head"><h2>미래의 나에게</h2><button id="vltNew" class="vlt-nb">새 편지</button></div>
@@ -10559,6 +10569,71 @@ document.addEventListener('click',ev=>{const k=ev.target.closest('#vnyCard [data
   if(x==='del'){if(!st.rx){st.rx=1;LS.set('vny',st);return vnyShow()}const keep={};Object.keys(st.years).filter(z=>z!==String(Y)).forEach(z=>keep[z]=st.years[z]);st.years=keep;st.rx=0;LS.set('vny',st);return vnyShow()}
 });
 window.__vny={st:vnySt,val:vnyVal,show:vnyShow,K:VNY_K,mainY:vnyMainY};
+/* ---------- 음악 선물 고르기: 받는 사람(MGF_W)·악기(MGF_K, 처음엔 careKind)·경력(MGF_L)·예산(MGF_B) → MGF_I 점수 위 5, 규격 소모품 안내, 선물 목록(누구에게·샀어요). 운동방 #1218 운동 선물 고르기의 연습실 판. vp.mgf {w,k,l,b,list 30 [{id,i,to,got}]} ---------- */
+var MGF_W={par:['👵','부모님'],fr:['🧑‍🤝‍🧑','친구'],lov:['💞','연인·배우자'],kid:['🧒','아이'],tch:['🧑‍🏫','선생님'],me:['🙋','나에게']};
+var MGF_K={str:['🎻','현악기'],fret:['🎸','기타'],piano:['🎹','피아노'],wind:['🎷','관악기'],drum:['🥁','드럼'],none:['🎧','악기 없음']};
+var MGF_L={none:'관심만 있어요',beg:'배우는 중',adv:'오래 했어요'};
+var MGF_B=[[10000,'1만 원'],[30000,'3만 원'],[50000,'5만 원'],[100000,'10만 원'],[300000,'그 이상']];
+var MGF_OPEN=false;
+/* [id,ico,이름,악기(all=모두),경력(빈=모두),사람(빈=모두),가격 낮음,높음,까닭,규격 있음] */
+var MGF_I=[
+ ['tuner','🎯','클립 튜너',['str','fret','wind'],['beg','adv'],[],10000,30000,'악기에 집게처럼 꽂아 음을 맞춰요. 몇 개 있어도 늘 쓸모 있어요.',0],
+ ['metro','⏱️','메트로놈(소리 크고 작은 것)',['all'],['beg','adv'],[],15000,40000,'폰보다 손이 빨리 가요. 이어폰 단자가 있으면 밤 연습에 좋아요.',0],
+ ['stand','🗒️','접이식 보면대 + 가방',['all'],['beg','adv'],[],20000,50000,'레슨·합주에 들고 다녀요. 무겁지 않은 것으로.',0],
+ ['light','💡','보면대 조명(집게형)',['all'],['beg','adv'],['par','fr','lov','me','tch'],15000,35000,'밤 연습에 악보가 잘 보여요. 충전식이 편해요.',0],
+ ['pen','✏️','악보 연필·지우개·포스트잇 묶음',['all'],['beg','adv'],[],5000,15000,'작지만 레슨마다 꼭 쓰는 것들. 덤으로 좋아요.',0],
+ ['folder','📁','악보 파일·바인더',['all'],['beg','adv'],[],10000,25000,'흩어진 악보를 정리해요. 넘기기 쉬운 것으로.',0],
+ ['strings','🧵','여분 현 한 세트',['str','fret'],['beg','adv'],['fr','lov','me','tch'],15000,80000,'끊어지면 바로 필요해요. 지금 쓰는 현 이름을 먼저 알아봐요.',1],
+ ['rosin','🟫','송진',['str'],['beg','adv'],[],8000,30000,'오래 쓰는 소모품. 가루가 적은 것이 인기예요.',0],
+ ['humid','💧','악기 가습·제습 팩',['str','fret'],['beg','adv'],[],10000,30000,'겨울 건조에서 나무 악기를 지켜요.',0],
+ ['mute','🤫','연습용 약음기',['str','wind'],['beg','adv'],[],10000,40000,'아파트에서 밤에도 소리를 줄여 연습해요. 악기 크기를 확인해요.',1],
+ ['shoulder','🎻','어깨 받침',['str'],['beg','adv'],['me','lov','fr'],20000,80000,'몸에 맞아야 해서 함께 고르거나 교환 가능한 곳에서.',1],
+ ['capo','🗜️','카포',['fret'],['beg','adv'],[],8000,30000,'노래 반주에 꼭 필요해요. 하나 더 있으면 늘 반가워요.',0],
+ ['picks','🔺','피크 묶음·피크 케이스',['fret'],['beg','adv'],[],5000,15000,'두께가 여러 가지인 묶음이면 취향을 찾게 도와줘요.',0],
+ ['strap','🎗️','기타 스트랩(이름 새기기)',['fret'],['beg','adv'],[],15000,50000,'매일 메는 거라 이름을 새기면 특별해요.',0],
+ ['gstand','🪜','기타 스탠드',['fret'],['beg','adv'],[],15000,40000,'꺼내기 쉬우면 더 자주 쳐요.',0],
+ ['phones','🎧','밀폐형 헤드폰',['piano','drum','fret'],['beg','adv'],['par','fr','lov','me','kid'],40000,200000,'디지털 피아노·전자 드럼·앰프를 밤에도 마음껏.',0],
+ ['pedal','🦶','서스테인 페달',['piano'],['beg','adv'],[],15000,60000,'디지털 피아노에 딸린 작은 페달을 바꾸면 느낌이 확 달라요.',0],
+ ['bench','🪑','높이 조절 피아노 의자',['piano'],['beg','adv'],['par','lov','me','kid'],50000,150000,'바른 높이가 손목·허리를 지켜요.',0],
+ ['cover','🧺','건반 덮개',['piano'],['beg','adv'],[],10000,30000,'먼지를 막고 방이 깔끔해 보여요.',0],
+ ['reeds','🎋','리드 한 상자',['wind'],['beg','adv'],['fr','lov','me','tch'],20000,60000,'소모품이라 늘 필요해요. 쓰는 두께(호수)를 먼저 알아봐요.',1],
+ ['swab','🧽','관악기 청소 세트',['wind'],['beg','adv'],[],10000,30000,'연주 뒤 습기를 닦아 악기를 오래 써요.',0],
+ ['valve','🛢️','밸브 오일·코르크 그리스',['wind'],['beg','adv'],[],8000,20000,'작지만 실속 있는 관리용품.',0],
+ ['sticks','🥢','드럼 스틱 두어 쌍',['drum'],['beg','adv'],[],15000,40000,'금방 닳는 소모품. 쓰는 굵기(5A·7A)를 알아봐요.',1],
+ ['pad','🟢','연습용 패드',['drum'],['beg','adv'],[],20000,60000,'조용히 손 연습. 메트로놈과 함께 주면 좋아요.',0],
+ ['ear','🦻','연주자용 귀마개',['drum','wind','fret'],['beg','adv'],[],15000,50000,'큰 소리에서 귀를 지켜요. 소리가 고르게 줄어드는 것으로.',0],
+ ['book','📘','좋아하는 곡 악보집',['all'],['beg','adv'],[],12000,35000,'좋아하는 가수·영화 음악 악보면 연습이 즐거워져요. 수준을 맞춰요.',0],
+ ['theory','📗','쉬운 음악 이론 책',['all'],['none','beg'],[],12000,25000,'악보 읽기와 화음이 잡히면 실력이 빨리 늘어요.',0],
+ ['ticket','🎫','공연 관람권',['all'],[],['par','fr','lov','me','tch','kid'],30000,150000,'물건보다 경험. 그 사람 악기가 나오는 공연이면 더 좋아요.',0],
+ ['lesson','🧑‍🏫','레슨 몇 번 이용권',['all'],['none','beg'],['par','lov','me','kid'],100000,300000,'처음엔 바른 자세를 배우는 게 가장 큰 선물이에요.',0],
+ ['ukulele','🪕','입문용 우쿨렐레',['none','fret'],['none'],['kid','fr','lov','par','me'],40000,120000,'줄이 넷이라 쉽고 작아서 누구나 금방 노래 반주를 해요.',0],
+ ['kalimba','🎶','칼림바',['none'],['none','beg'],['kid','fr','lov','par','co','me'],20000,60000,'엄지로 튕기는 작은 악기. 숫자 악보로 바로 쳐요.',0],
+ ['harmonica','🎵','하모니카',['none','wind'],['none','beg'],[],20000,70000,'주머니에 들어가는 첫 악기. 다장조 10홀로 시작해요.',0],
+ ['kidperc','🪇','아이 타악기 세트',['none','drum'],['none'],['kid'],15000,40000,'흔들고 두드리며 박자를 몸으로 익혀요.',0],
+ ['vinyl','💿','좋아하는 연주자 음반(LP·CD)',['all'],[],['par','fr','lov','tch','me'],20000,60000,'두고두고 들으며 그 사람 연주를 떠올려요.',0],
+ ['rec','🎙️','폰 연결 마이크',['all'],['beg','adv'],['fr','lov','me'],40000,150000,'연주를 녹음해 들어 보면 실력이 쑥 늘어요.',0],
+ ['case','🧳','가벼운 악기 케이스',['str','fret','wind'],['adv'],['lov','me','par'],80000,300000,'오래 한 사람일수록 반가운 큰 선물. 악기 크기를 꼭 확인해요.',1],
+ ['pnote','📓','연습 노트·오선 노트',['all','none'],[],[],5000,15000,'연습한 것·배운 것을 적으면 실력이 보여요. 오선 노트면 곡도 적어요.',0],
+ ['mysong','🎼','그 사람을 위한 연주 한 곡(녹음)',['all','none'],[],[],0,0,'돈 없이도 가장 기억에 남아요. 그 사람이 좋아하는 곡을 연습해 녹음해 보내요.',0],
+ ['tchcard','💌','손편지 + 작은 송진·피크·리드',['all','none'],[],['tch'],5000,20000,'선생님께는 값보다 마음. 연습한 곡 이름을 적어 드리면 기뻐하세요.',0]];
+function mgfSt(){const v=LS.get('mgf',null);const o=v&&typeof v==='object'?v:{};if(!MGF_W[o.w])o.w='fr';if(!MGF_K[o.k]){const c=careKind();o.k=c==='flute'||c==='brass'||c==='reed'?'wind':MGF_K[c]?c:'str'}if(!MGF_L[o.l])o.l='beg';if(o.k==='none')o.l='none';else if(o.l==='none')o.l='beg';o.b=MGF_B.some(x=>x[0]===+o.b)?+o.b:30000;o.list=Array.isArray(o.list)?o.list:[];return o}
+function mgfPick(v){return MGF_I.map(x=>{const[,,,ks,ls,who,lo,hi]=x;let sc=0;const kOK=ks.includes(v.k),aOK=ks.includes('all')&&v.k!=='none';if(kOK)sc+=4;else if(aOK)sc+=1.5;else return null;
+  if(ls.length&&!ls.includes(v.l))return null;if(who.length&&!who.includes(v.w))return null;if(who.includes(v.w))sc+=1;if(lo>v.b)return null;sc+=hi<=v.b?2:1;if(lo>=v.b*.35)sc+=1;if(x[9])sc-=.5;return{x,sc}}).filter(Boolean).sort((a,b)=>b.sc-a.sc||a.x[6]-b.x[6]).slice(0,5)}
+function mgfWon(n){return n>=10000?`${(n/10000).toLocaleString('ko-KR')}만`:n.toLocaleString('ko-KR')}
+function mgfShow(){const box=$('#mgfBody');if(!box)return;const v=mgfSt(),R=mgfPick(v),got=v.list.filter(z=>z.got).length;$('#mgfSum').textContent=v.list.length?`목록 ${v.list.length} · 샀어요 ${got}`:'';
+  const chips=(o,key)=>Object.entries(o).map(([k,x])=>`<button class="${v[key]===k?'on':''}" data-mgf="${key}:${k}">${Array.isArray(x)?x[0]+' '+x[1]:x}</button>`).join('');
+  let h=`<div class="mgf-row"><span>누구에게</span><div>${chips(MGF_W,'w')}</div></div><div class="mgf-row"><span>악기</span><div>${chips(MGF_K,'k')}</div></div>${v.k==='none'?'':`<div class="mgf-row"><span>경력</span><div>${chips({beg:MGF_L.beg,adv:MGF_L.adv},'l')}</div></div>`}
+    <div class="mgf-row"><span>예산</span><div>${MGF_B.map(([n,l])=>`<button class="${v.b===n?'on':''}" data-mgf="b:${n}">${l}${n<300000?' 안':''}</button>`).join('')}</div></div>`;
+  h+=`<div class="mgf-res">${R.length?R.map(({x})=>{const inL=v.list.some(z=>z.i===x[0]&&z.to===v.w);return `<div class="mgf-it"><b class="mgf-ico">${x[1]}</b><div style="flex:1;min-width:0"><b>${esc(x[2])}</b> <span class="hint" style="margin:0">${x[7]?`${mgfWon(x[6])}~${mgfWon(x[7])}원`:'돈 들지 않아요'}</span><small>${esc(x[8])}${x[9]?' 📏 규격·크기가 있어요: 미리 알아보거나 교환 영수증을 함께.':''}</small></div><button data-mgfadd="${x[0]}"${inL?' disabled':''}>${inL?'담았어요':'담기'}</button></div>`}).join(''):'<p class="hint">이 예산으로 맞는 선물이 없어요. 예산을 올려 보세요.</p>'}</div>`;
+  if(v.list.length)h+=`<details class="mgf-list"${MGF_OPEN?' open':''}><summary>내 선물 목록 ${v.list.length}</summary>${v.list.map(z=>{const x=MGF_I.find(q=>q[0]===z.i);if(!x)return '';return `<label class="mgf-li ${z.got?'got':''}"><input type="checkbox" data-mgfck="${z.id}"${z.got?' checked':''}><span style="flex:1">${MGF_W[z.to]?MGF_W[z.to][0]+' '+MGF_W[z.to][1]:''} · ${x[1]} ${esc(x[2])}</span><button data-mgfx="${z.id}" aria-label="빼기">✕</button></label>`}).join('')}</details>`;
+  box.innerHTML=h}
+document.addEventListener('click',e=>{const c=e.target.closest('#mgfCard [data-mgf]'),a=e.target.closest('#mgfCard [data-mgfadd]'),x=e.target.closest('#mgfCard [data-mgfx]');if(!c&&!a&&!x)return;e.preventDefault();const v=mgfSt();
+  if(c){const[k,val]=c.dataset.mgf.split(':');v[k]=k==='b'?+val:val;LS.set('mgf',v);return mgfShow()}
+  if(a){if(v.list.length>=30)return toast('목록은 30개까지 담아요');v.list.push({id:Date.now().toString(36)+Math.random().toString(36).slice(2,6),i:a.dataset.mgfadd,to:v.w,got:0});LS.set('mgf',v);MGF_OPEN=true;toast('선물 목록에 담았어요 🎁');return mgfShow()}
+  if(x){v.list=v.list.filter(z=>z.id!==x.dataset.mgfx);LS.set('mgf',v);MGF_OPEN=true;return mgfShow()}});
+document.addEventListener('change',e=>{const k=e.target.closest&&e.target.closest('#mgfCard [data-mgfck]');if(!k)return;const v=mgfSt(),z=v.list.find(q=>q.id===k.dataset.mgfck);if(!z)return;z.got=k.checked?1:0;LS.set('mgf',v);MGF_OPEN=true;mgfShow()});
+document.addEventListener('toggle',e=>{if(e.target.classList&&e.target.classList.contains('mgf-list'))MGF_OPEN=e.target.open},true);
+window.__mgf={st:mgfSt,pick:mgfPick,I:MGF_I,show:mgfShow};
 function ecLoop(){if(!EC.on)return;EC.raf=requestAnimationFrame(ecLoop);if(EC.ph!=='play')return;const now=performance.now(),dt=Math.min(.1,(now-EC.last)/1000);EC.last=now;
   const n=EC.mel[EC.i],r=readPitch(),nd=$('#ecNeedle');
   if(!(r.f>0&&r.cl>=.85)){nd.style.background='var(--miss,#8e8e93)';EC.hold=Math.max(0,EC.hold-dt*.5);EC.wh=Math.max(0,EC.wh-dt);return}
@@ -11238,6 +11313,7 @@ function renderPlan(){try{bkInfo()}catch(e){}
   try{renderAdh()}catch(e){console.warn('adh',e)}
   try{yrrShow()}catch(e){console.warn('yrr',e)}
   try{vnyShow()}catch(e){console.warn('vny',e)}
+  try{mgfShow()}catch(e){console.warn('mgf',e)}
   try{renderLife()}catch(e){console.warn('life',e)}try{vltShow()}catch(e){console.warn('vlt',e)}
   try{renderTod()}catch(e){console.warn('tod',e)}
   try{pxpShow()}catch(e){console.warn('pxp',e)}
