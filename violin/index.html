@@ -930,6 +930,7 @@ body.inst-drum .kw-card{display:none}
 .ins-row{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin-top:8px}
 .ins-warn{color:#FF9F0A;font-weight:600;font-size:13px;margin:6px 0 0}
 .ins-tot{display:flex;gap:8px;margin:8px 0}.ins-tot div{flex:1;background:rgba(120,120,128,.12);border-radius:12px;padding:8px;text-align:center}.ins-tot b{display:block;font-size:16px}.ins-tot small{font-size:11px;opacity:.7}
+.csv-row{gap:8px;flex-wrap:wrap;align-items:center}
 .im-bar{display:flex;height:12px;border-radius:6px;overflow:hidden;background:rgba(120,120,128,.15);margin-top:10px}.im-bar i{display:block;height:100%}.im-bar .ct{background:#34C759}.im-bar .sc{background:#0A84FF}.im-bar .out{background:#FF9500}
 .iv-ans button.ok{background:rgba(52,199,89,.22)!important}.iv-ans button.no{background:rgba(255,59,48,.2)!important}
 .rhy-play{margin:4px 0 10px;padding:14px;border:1px solid var(--line);border-radius:16px;background:var(--bg)}
@@ -2474,6 +2475,7 @@ body.inst-drum .kw-card{display:none}
     <div class="row" style="margin-top:12px"><button id="micTestBtn">마이크 확인</button><div class="meter"><i id="micLvl"></i></div><span id="micInfo" class="hint"></span></div>
     <div class="row" style="margin-top:8px"><button id="calBtn">입력 지연 자동 맞추기</button><span id="calInfo" class="hint">딸깍 소리 10번에 맞춰 개방현을 짧게(피치카토도 좋아요) 치면 지연을 재서 위 칸에 넣어요. 이어폰을 바꾸면 다시 하세요.</span></div>
     <div class="row" style="margin-top:12px"><button id="exportBtn">기록 백업 받기</button><label class="hint"><input type="file" id="importFile" accept=".json"> 백업 불러오기</label></div>
+    <div class="row csv-row" style="margin-top:8px"><button id="csvDay">📅 날마다 연습 표(CSV)</button><button id="csvTk">🎯 채점 기록 표(CSV)</button><span class="hint" id="csvInfo">엑셀·구글 시트에서 열려요</span></div>
     <div id="bkInfo" class="bk-info hint"></div><div id="bkPanel" class="bk-panel" hidden></div>
   </div>
 </section>
@@ -8804,6 +8806,22 @@ function insKeep(){if(!INS_ADD)return;const g=id=>document.getElementById(id);if
   if(a==='copy'){const s2=insText();(navigator.clipboard?navigator.clipboard.writeText(s2):Promise.reject()).then(()=>toast('복사했어요. 보험·신고 서류에 붙여 넣어요'),()=>toast(s2,6000))}})})();
 try{insShow()}catch(_){}
 window.__ins={st:insSt,show:insShow,text:insText};
+/* ---------- 기록 표로 내보내기: 날마다 연습(분·갈래·채점·일지)과 채점 기록을 CSV로. 엑셀 한글 깨짐 막으려고 BOM ---------- */
+function vcsvCell(v){v=v==null?'':String(v);return /[",\n\r]/.test(v)?'"'+v.replace(/"/g,'""')+'"':v}
+function vcsvSave(name,rows){const t='﻿'+rows.map(r=>r.map(vcsvCell).join(',')).join('\r\n');const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([t],{type:'text/csv;charset=utf-8'}));a.download=name;document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},500)}
+function vcsvDays(){const pc=(LS.get('pcat',{}).log)||{},WD='일월화수목금토',byDay={};
+  takes.forEach(t=>{const k=todayKey(new Date(t.t));const o=byDay[k]||(byDay[k]={n:0,best:null});o.n++;if(!t.wait&&t.score!=null)o.best=Math.max(o.best==null?0:o.best,Math.round(t.score))});
+  const ks=[...new Set(Object.keys(practiceLog).concat(Object.keys(byDay),Object.keys(NOTES||{}).filter(k=>NOTES[k])))].filter(k=>/^\d{4}-\d{2}-\d{2}$/.test(k)).sort();
+  const m=x=>x?Math.round(x/60):'';
+  const rows=[['날짜','요일','연습(분)','음계(분)','곡(분)','기초 훈련(분)','자유(분)','채점 판 수','최고 점수','연습 일지']];
+  ks.forEach(k=>{const p=pc[k]||{},b=byDay[k]||{},n=NOTES&&NOTES[k];rows.push([k,WD[new Date(k+'T12:00').getDay()],practiceLog[k]?Math.round(practiceLog[k]/60):0,m(p.scale),m(p.piece),m(p.drill),m(p.free),b.n||'',b.best==null?'':b.best,typeof n==='string'?n:n&&n.t?n.t:''])});
+  return rows}
+function vcsvTakes(){const rows=[['날짜','시각','악기','곡','시작 마디','끝 마디','빠르기(%)','BPM','점수','음정(%)','박자(%)','연주 시간(초)','방식','보관','메모']];
+  takes.slice().sort((a,b)=>a.t-b.t).forEach(t=>{const d=new Date(t.t),r=v=>v==null||isNaN(v)?'':Math.round(v);rows.push([todayKey(d),String(d.getHours()).padStart(2,'0')+':'+String(d.getMinutes()).padStart(2,'0'),t.inst||'',t.pname||'',t.sm!=null?t.sm+1:'',t.em!=null?t.em+1:'',t.ratio?Math.round(t.ratio*100):'',t.bpm||'',r(t.score),r(t.pitchAcc),r(t.timeAcc),t.secs||'',t.wait?'기다림 모드':'채점',t.star?'★':'',t.memo||''])});
+  return rows}
+(function(){const st=todayKey();const d=$('#csvDay'),k=$('#csvTk');if(d)d.onclick=()=>{const R=vcsvDays();if(R.length<2)return toast('아직 연습 기록이 없어요');vcsvSave(`nook-practice-days-${st}.csv`,R);LS.set('csvN',(+LS.get('csvN',0)||0)+1);toast(`${R.length-1}일 치를 표로 받았어요`)};
+  if(k)k.onclick=()=>{const R=vcsvTakes();if(R.length<2)return toast('아직 채점 기록이 없어요');vcsvSave(`nook-practice-takes-${st}.csv`,R);LS.set('csvN',(+LS.get('csvN',0)||0)+1);toast(`${R.length-1}판을 표로 받았어요`)}})();
+window.__vcsv={days:vcsvDays,takes:vcsvTakes,cell:vcsvCell};
 function ecLoop(){if(!EC.on)return;EC.raf=requestAnimationFrame(ecLoop);if(EC.ph!=='play')return;const now=performance.now(),dt=Math.min(.1,(now-EC.last)/1000);EC.last=now;
   const n=EC.mel[EC.i],r=readPitch(),nd=$('#ecNeedle');
   if(!(r.f>0&&r.cl>=.85)){nd.style.background='var(--miss,#8e8e93)';EC.hold=Math.max(0,EC.hold-dt*.5);EC.wh=Math.max(0,EC.wh-dt);return}
