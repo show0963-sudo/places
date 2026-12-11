@@ -1682,7 +1682,7 @@ function ynKite(){ const k = new THREE.Group(); const paper = new THREE.MeshStan
   const top = new THREE.Mesh(new THREE.CircleGeometry(0.2, 14, 0, Math.PI), new THREE.MeshBasicMaterial({ color: 0xd83a3a, side: THREE.DoubleSide, toneMapped: false })); top.position.set(0, 0.38, 0.01); k.add(top);
   const cols = [0xd83a3a, 0xf8c03a, 0x3a9a5a, 0x3a7ad8]; for(let i = 0; i < 4; i++){ const st = new THREE.Mesh(new THREE.PlaneGeometry(0.9, 0.07), new THREE.MeshBasicMaterial({ color: cols[i], side: THREE.DoubleSide, toneMapped: false })); st.position.set(0, -0.32 - i * 0.07, 0.01); k.add(st); }
   const stick = ynM(0x8a6a4a); for(const [w, h, x, y, rz] of [[0.025, 1.16, 0, 0, 0], [0.92, 0.025, 0, 0.56, 0], [0.025, 1.46, 0, 0, 0.66], [0.025, 1.46, 0, 0, -0.66]]){ const b = new THREE.Mesh(new THREE.BoxGeometry(w, h, 0.02), stick); b.position.set(x, y, -0.01); b.rotation.z = rz; k.add(b); }
-  k.scale.setScalar(1.25); return k; }
+  k.scale.setScalar(1.7); return k; }
 function reelObj(){ const o = new THREE.Group(); const w = ynM(0x9a6a3a), w2 = ynM(0x6a4426);
   const stake = new THREE.Mesh(new THREE.CylinderGeometry(0.06, 0.04, 0.6, 6), w2); stake.position.y = 0.3; o.add(stake);
   const reel = new THREE.Group(); reel.position.y = 0.62; o.add(reel); for(const sx of [-0.22, 0.22]){ const plate = new THREE.Mesh(new THREE.CylinderGeometry(0.3, 0.3, 0.05, 6), w); plate.rotation.z = Math.PI / 2; plate.position.x = sx; reel.add(plate); }
@@ -1694,7 +1694,7 @@ function reelObj(){ const o = new THREE.Group(); const w = ynM(0x9a6a3a), w2 = y
 const _ynV = new THREE.Vector3();
 export function setYeons(list, ev, reset){ if(!ynG.parent) E.scene.add(ynG); if(reset){ for(const f of ynObjs){ ynG.remove(f.o); ynG.remove(f.o.userData.kite); ynG.remove(f.o.userData.str); } ynObjs = []; for(const d of ynBits) ynG.remove(d); ynBits = []; }
   const want = new Map((list || []).map(h => [key(h.q, h.r), h])); ynObjs = ynObjs.filter(f => { if(want.has(key(f.q, f.r))) return true; ynG.remove(f.o); ynG.remove(f.o.userData.kite); ynG.remove(f.o.userData.str); return false; });
-  for(const [k, h] of want){ let f = ynObjs.find(f => key(f.q, f.r) === k); if(!f){ const o = reelObj(); o.position.copy(flyPos(h.q, h.r)); ynG.add(o); ynG.add(o.userData.kite); ynG.add(o.userData.str); f = { o, q: h.q, r: h.r, pop: reset ? undefined : 0 }; ynObjs.push(f); const p = flyPos(h.next.q, h.next.r); o.userData.kite.position.set(p.x, p.y + 3.2, p.z); }
+  for(const [k, h] of want){ let f = ynObjs.find(f => key(f.q, f.r) === k); if(!f){ const o = reelObj(); o.position.copy(flyPos(h.q, h.r)); ynG.add(o); ynG.add(o.userData.kite); ynG.add(o.userData.str); f = { o, q: h.q, r: h.r, pop: reset ? undefined : 0 }; ynObjs.push(f); const p = flyPos(h.next.q, h.next.r); o.userData.kite.position.set(p.x, p.y + 4.0, p.z); }
     f.next = h.next; }
   for(const D of (ev && ev.dives) || []){ const f = ynObjs.find(f => f.q === D.q && f.r === D.r); if(!f) continue; f.dive = 0; f.spot = D.spot; f.side = D.side; } }
 const ynZoneM = new THREE.MeshBasicMaterial({ color: 0x2a7aff, transparent: true, opacity: 0.32, depthWrite: false, toneMapped: false, side: THREE.DoubleSide }); const ynHitM = new THREE.MeshBasicMaterial({ color: 0x0a3ac8, transparent: true, opacity: 0.9, depthWrite: false, toneMapped: false, side: THREE.DoubleSide });
@@ -1703,10 +1703,10 @@ export function setYeonAim(list){ if(!ynAimG.parent) E.scene.add(ynAimG); ynAimG
     for(const f of a.foes){ const p = flyPos(f.q, f.r); const r = new THREE.Mesh(new THREE.RingGeometry(S * 0.62, S * 0.78, 6), ynHitM); r.rotation.x = -Math.PI / 2; r.rotation.z = Math.PI / 6; r.position.set(p.x, p.y + 0.06, p.z); ynAimG.add(r); } } }
 function updateYeons(t){ for(const f of ynObjs){ const u = f.o.userData; if(f.pop !== undefined){ f.pop = Math.min(1, f.pop + 1 / 25); f.o.scale.setScalar(0.2 + 0.8 * f.pop); if(f.pop >= 1) f.pop = undefined; }
     u.ring.material.opacity = 0.55 + 0.2 * Math.sin(t * 3 + f.q); const k = u.kite;
-    if(f.dive !== undefined && f.spot){ f.dive += 1 / 45; const sp = flyPos(f.spot.q, f.spot.r); const ph = f.dive < 0.4 ? f.dive / 0.4 : f.dive < 0.55 ? 1 : 1 - (f.dive - 0.55) / 0.45; const y = sp.y + 3.2 - ph * 2.5; _ynV.set(sp.x, y, sp.z); k.position.lerp(_ynV, 0.25); u.reel.rotation.x += 0.4;
+    if(f.dive !== undefined && f.spot){ f.dive += 1 / 45; const sp = flyPos(f.spot.q, f.spot.r); const ph = f.dive < 0.4 ? f.dive / 0.4 : f.dive < 0.55 ? 1 : 1 - (f.dive - 0.55) / 0.45; const y = sp.y + 4.0 - ph * 3.3; _ynV.set(sp.x, y, sp.z); k.position.lerp(_ynV, 0.25); u.reel.rotation.x += 0.4;
       if(f.dive >= 0.4 && !f.burst){ f.burst = true; for(let i = 0; i < 18; i++){ const b = new THREE.Mesh(new THREE.BoxGeometry(0.1, 0.1, 0.02), ynM([0xd83a3a, 0xf8c03a, 0x3a9a5a, 0x3a7ad8][i % 4])); b.position.set(sp.x, sp.y + 0.8, sp.z); const a = i / 18 * 6.28; b.userData = { vx: Math.cos(a) * 0.05, vz: Math.sin(a) * 0.05, vy: 0.07 + Math.random() * 0.04, y0: sp.y, spin: Math.random() * 0.3 }; ynG.add(b); ynBits.push(b); } }
       if(f.dive >= 1){ f.dive = undefined; f.burst = false; } }
-    else if(f.next){ const p = flyPos(f.next.q, f.next.r); _ynV.set(p.x + Math.sin(t * 0.9 + f.q) * 0.25, p.y + 3.2 + Math.sin(t * 1.3 + f.r) * 0.15, p.z); k.position.lerp(_ynV, 0.03); }
+    else if(f.next){ const p = flyPos(f.next.q, f.next.r); _ynV.set(p.x + Math.sin(t * 0.9 + f.q) * 0.25, p.y + 4.0 + Math.sin(t * 1.3 + f.r) * 0.15, p.z); k.position.lerp(_ynV, 0.03); }
     k.rotation.set(-0.35, Math.sin(t * 0.7 + f.q) * 0.25, Math.sin(t * 1.1 + f.r) * 0.18); k.lookAt(E.camera ? E.camera.position : k.position); k.rotation.z += Math.sin(t * 1.1 + f.r) * 0.18;
     const pos = u.str.geometry.attributes.position; pos.setXYZ(0, f.o.position.x, f.o.position.y + 0.62, f.o.position.z); pos.setXYZ(1, k.position.x, k.position.y - 0.6, k.position.z); pos.needsUpdate = true; }
   for(const d of ynBits){ const v = d.userData; v.vy -= 0.005; d.position.x += v.vx; d.position.z += v.vz; d.position.y += v.vy; d.rotation.x += v.spin; d.rotation.y += v.spin; if(d.position.y < v.y0 + 0.05){ ynG.remove(d); v.dead = true; } } ynBits = ynBits.filter(d => !d.userData.dead); }
