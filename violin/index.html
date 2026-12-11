@@ -731,6 +731,9 @@ body.inst-drum .kw-card{display:none}
 .mps-l{display:flex;flex-wrap:wrap;gap:6px}.mps-c{display:inline-flex;align-items:stretch;border:1px solid rgba(127,127,127,.3);border-radius:14px;overflow:hidden;background:rgba(127,127,127,.1)}.mps-c.on{border-color:#0A84FF;background:rgba(10,132,255,.18)}
 .mps-c button{background:transparent!important;border:0!important;box-shadow:none!important;border-radius:0!important;color:inherit;text-align:left;padding:6px 10px}.mps-c b{display:block;font-size:13px}.mps-c small{display:block;font-size:11px;opacity:.75}
 .mps-c .mps-x{padding:6px 8px;opacity:.6;font-size:12px}.mps-f{display:flex;gap:6px}.mps-f input{flex:1;min-width:0;padding:8px 10px;border-radius:10px;border:1px solid rgba(127,127,127,.35);background:rgba(127,127,127,.12);color:inherit;font:inherit}
+.mterm{text-align:center;font-size:14px;opacity:.85;margin:-4px 0 8px}.mterm-row{display:flex;flex-wrap:wrap;justify-content:center;gap:4px;margin-bottom:10px}
+.mterm-row button{padding:4px 10px!important;font-size:12px!important;min-height:0!important;border-radius:999px!important}.mterm-row button.on{background:#0A84FF!important;color:#fff!important;border-color:transparent!important}
+.mdots.mute i{opacity:.35}
 .im-bar{display:flex;height:12px;border-radius:6px;overflow:hidden;background:rgba(120,120,128,.15);margin-top:10px}.im-bar i{display:block;height:100%}.im-bar .ct{background:#34C759}.im-bar .sc{background:#0A84FF}.im-bar .out{background:#FF9500}
 .iv-ans button.ok{background:rgba(52,199,89,.22)!important}.iv-ans button.no{background:rgba(255,59,48,.2)!important}
 .rhy-play{margin:4px 0 10px;padding:14px;border:1px solid var(--line);border-radius:16px;background:var(--bg)}
@@ -1586,6 +1589,8 @@ body.inst-drum .kw-card{display:none}
   <div class="card mr-card"><div class="card-head"><h2>게임으로 박자 연습</h2><span class="hint" id="mrToday"></span></div><p class="hint" style="margin:0 0 10px">게임방 메트로놈 러너를 하면 박자 연습으로 쳐서 연속 연습과 주간 리그 점수에 넣어 드려요.</p><a class="btn primary" href="../games/metronome-runner/">메트로놈 러너 하러 가기</a></div>
   <div class="card">
     <div class="mbpm"><span id="mBpm">100</span><span style="font-size:20px;color:var(--sub)"> BPM</span></div>
+    <div class="mterm" id="mTerm" aria-live="polite"></div>
+    <div class="mterm-row" id="mTermRow"><button data-mterm="52" title="아주 느리게 · 40~59">Largo</button><button data-mterm="66" title="느리게 · 60~72">Adagio</button><button data-mterm="80" title="걷는 빠르기 · 73~85">Andante</button><button data-mterm="96" title="보통 빠르기 · 86~108">Moderato</button><button data-mterm="120" title="조금 빠르게 · 109~131">Allegretto</button><button data-mterm="144" title="빠르게 · 132~167">Allegro</button><button data-mterm="180" title="매우 빠르게 · 168~">Presto</button></div>
     <div class="mdots" id="mDots"></div>
     <div class="row" style="justify-content:center">
       <button data-mstep="-5">−5</button><button data-mstep="-1">−1</button>
@@ -1599,6 +1604,10 @@ body.inst-drum .kw-card{display:none}
       <span class="lbl" style="min-width:auto">쪼개기</span>
       <select id="mSub"><option value="1">없음</option><option value="2">8분</option><option value="3">셋잇단</option><option value="4">16분</option></select>
       <label><input type="checkbox" id="mAccent" checked> 첫 박 강세</label>
+    </div>
+    <div class="row" style="justify-content:center;margin-top:12px">
+      <span class="lbl" style="min-width:auto" title="정해 둔 마디만큼 소리를 끄고 속으로 박을 세요. 다시 소리가 날 때 박이 맞으면 박자가 몸에 붙은 거예요">소리 끄고 세기</span>
+      <select id="mGap"><option value="0">끄기</option><option value="1-1">1마디 켜고 1마디 끄기</option><option value="2-2">2마디 켜고 2마디 끄기</option><option value="3-1">3마디 켜고 1마디 끄기</option><option value="4-4">4마디 켜고 4마디 끄기</option></select>
     </div>
     <div class="row" style="justify-content:center;margin-top:12px">
       <label><input type="checkbox" id="mTrainer"> 점점 빠르게:</label>
@@ -3127,7 +3136,7 @@ ltRenderHist();
 /* ====================== 메트로놈 ====================== */
 const M={on:false,bpm:LS.get('mbpm',100),beat:0,sub:0,next:0,timer:null,bar:0,startedAt:0};
 $('#mBeats').innerHTML=Array.from({length:12},(_,i)=>`<option ${i+1===4?'selected':''}>${i+1}</option>`).join('');
-function mRender(){$('#mBpm').textContent=M.bpm;$('#mRange').value=M.bpm;const n=+$('#mBeats').value;
+function mRender(){$('#mBpm').textContent=M.bpm;$('#mRange').value=M.bpm;try{$('#mTerm').textContent=tsTerm(M.bpm);$$('#mTermRow [data-mterm]').forEach(b=>b.classList.toggle('on',tsTerm(+b.dataset.mterm)===tsTerm(M.bpm)))}catch(_){}const n=+$('#mBeats').value;
   if($('#mDots').children.length!==n)$('#mDots').innerHTML=Array.from({length:n},(_,i)=>`<i class="${i===0&&$('#mAccent').checked?'acc':''}"></i>`).join('')}
 function mSet(b){M.bpm=clamp(Math.round(b),30,240);LS.set('mbpm',M.bpm);mRender()}
 $('#mRange').oninput=e=>mSet(+e.target.value);
@@ -3135,21 +3144,26 @@ $$('[data-mstep]').forEach(b=>b.onclick=()=>mSet(M.bpm+ +b.dataset.mstep));
 $('#mBeats').onchange=mRender;$('#mAccent').onchange=()=>{$('#mDots').innerHTML='';mRender()};
 function mSchedule(){const unitQ=4/+$('#mUnit').value;const spb=60/M.bpm*unitQ;const subs=+$('#mSub').value;const n=+$('#mBeats').value;
   while(M.next<ac.currentTime+0.12){const isBeat=M.sub===0;const acc=isBeat&&M.beat===0&&$('#mAccent').checked;
-    click(M.next,acc,!isBeat);
+    const mut=mGapMuted();if(!mut)click(M.next,acc,!isBeat);
+    if(isBeat){const b=M.beat,mb=mut;setTimeout(()=>{const d=$('#mDots');if(d)d.classList.toggle('mute',mb)},Math.max(0,(M.next-ac.currentTime)*1000));}
     if(isBeat){const b=M.beat,d=(M.next-ac.currentTime)*1000;setTimeout(()=>{$$('#mDots i').forEach((x,i)=>x.classList.toggle('on',i===b))},Math.max(0,d))}
     M.next+=spb/subs;M.sub++;if(M.sub>=subs){M.sub=0;M.beat++;if(M.beat>=n){M.beat=0;M.bar++;
       if($('#mTrainer').checked&&M.bar%Math.max(1,+$('#mTrBars').value)===0&&M.bpm<+$('#mTrMax').value)mSet(Math.min(+$('#mTrMax').value,M.bpm+ +$('#mTrStep').value))}}}}
 $('#mPlay').onclick=()=>{ensureAudio();if(M.on){M.on=false;clearInterval(M.timer);$('#mPlay').textContent='▶ 시작';addPractice((performance.now()-M.startedAt)/1000);$$('#mDots i').forEach(x=>x.classList.remove('on'));return}
   M.on=true;M.beat=0;M.sub=0;M.bar=0;M.next=ac.currentTime+0.08;M.startedAt=performance.now();M.timer=setInterval(mSchedule,25);$('#mPlay').textContent='■ 정지'};
+// 소리 끄고 세기: '켜는 마디-끄는 마디' 되풀이(M.bar 기준), 끄는 동안 점만 움직이고 흐리게. vp.mgap
+function mGapMuted(){const v=($('#mGap')||{}).value||'0';if(v==='0')return false;const[a,b]=v.split('-').map(Number);return(M.bar%(a+b))>=a}
+{const g=$('#mGap');if(g){const v=LS.get('mgap','0');if([...g.options].some(o=>o.value===v))g.value=v;g.onchange=()=>LS.set('mgap',g.value)}}
+setTimeout(()=>{try{mRender()}catch(_){}},0);$$('#mTermRow [data-mterm]').forEach(b=>b.onclick=()=>{mSet(+b.dataset.mterm);try{mpsKeep();mpsShow()}catch(_){}});
 let mTaps=[];$('#mTap').onclick=()=>{const t=performance.now();mTaps=mTaps.filter(x=>t-x<2500);mTaps.push(t);if(mTaps.length>=3)mSet(60000/((mTaps[mTaps.length-1]-mTaps[0])/(mTaps.length-1)))};
 // 메트로놈 설정 저장: 곡마다 빠르기·박자·쪼개기·강세·점점 빠르게를 이름 붙여 저장(vp.mpre 12개), 누르면 한 번에 불러옴. 마지막 설정은 vp.mcfg로 다음에도 그대로
 const MPS_SUB={1:'',2:' · 8분',3:' · 셋잇단',4:' · 16분'};var MPS_ADD=false;
-function mpsCur(){return{bpm:M.bpm,beats:+$('#mBeats').value,unit:+$('#mUnit').value,sub:+$('#mSub').value,acc:$('#mAccent').checked,tr:$('#mTrainer').checked?{bars:+$('#mTrBars').value||4,step:+$('#mTrStep').value||2,max:+$('#mTrMax').value||120}:null}}
+function mpsCur(){return{bpm:M.bpm,beats:+$('#mBeats').value,unit:+$('#mUnit').value,sub:+$('#mSub').value,acc:$('#mAccent').checked,tr:$('#mTrainer').checked?{bars:+$('#mTrBars').value||4,step:+$('#mTrStep').value||2,max:+$('#mTrMax').value||120}:null,gap:($('#mGap')||{}).value||'0'}}
 function mpsApply(c){if(!c)return;$('#mBeats').value=String(clamp(+c.beats||4,1,12));if([2,4,8].includes(+c.unit))$('#mUnit').value=String(c.unit);if([1,2,3,4].includes(+c.sub))$('#mSub').value=String(c.sub);$('#mAccent').checked=c.acc!==false;
-  $('#mTrainer').checked=!!c.tr;if(c.tr){$('#mTrBars').value=c.tr.bars;$('#mTrStep').value=c.tr.step;$('#mTrMax').value=c.tr.max}$('#mDots').innerHTML='';mSet(+c.bpm||M.bpm);mpsKeep()}
+  $('#mTrainer').checked=!!c.tr;if(c.tr){$('#mTrBars').value=c.tr.bars;$('#mTrStep').value=c.tr.step;$('#mTrMax').value=c.tr.max}if(c.gap&&$('#mGap')&&[...$('#mGap').options].some(o=>o.value===c.gap)){$('#mGap').value=c.gap;LS.set('mgap',c.gap)}$('#mDots').innerHTML='';mSet(+c.bpm||M.bpm);mpsKeep()}
 function mpsKeep(){LS.set('mcfg',mpsCur())}
 function mpsList(){const a=LS.get('mpre',[]);return Array.isArray(a)?a:[]}
-function mpsLabel(c){return`♩${c.bpm} · ${c.beats}/${c.unit}${MPS_SUB[c.sub]||''}${c.tr?` · ↗${c.tr.max}`:''}`}
+function mpsLabel(c){return`♩${c.bpm} · ${c.beats}/${c.unit}${MPS_SUB[c.sub]||''}${c.tr?` · ↗${c.tr.max}`:''}${c.gap&&c.gap!=='0'?` · 🔇${c.gap}`:''}`}
 function mpsShow(){const box=$('#mPs');if(!box)return;const L=mpsList(),cur=mpsCur(),same=c=>c.bpm===cur.bpm&&c.beats===cur.beats&&c.unit===cur.unit&&c.sub===cur.sub;
   box.innerHTML=`<div class="mps-h"><span class="hint">저장한 설정</span>${MPS_ADD?'':`<button data-mpsadd="1">+ 지금 설정 저장</button>`}</div>
     ${MPS_ADD?`<div class="mps-f"><input id="mpsName" maxlength="20" placeholder="예: 미뉴에트 연습"><button class="primary" id="mpsSave">저장</button><button id="mpsCancel">닫기</button></div><div class="hint" style="margin:2px 0 6px">${mpsLabel(cur)}</div>`:''}
