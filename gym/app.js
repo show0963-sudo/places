@@ -1260,6 +1260,77 @@ const DIY=[
  ['towel','🧺','수건',0,[['','수건 양 끝 잡고 당기며 버티기(로우 느낌)'],['','미끄러운 바닥에서 수건 밟고 뒤 런지'],['hamstretch','수건 걸어 햄스트링 스트레칭']]],
  ['wall','🧱','벽',0,[['','월싯(벽에 기대 앉아 버티기)'],['','벽 푸시업(가장 쉬운 푸시업)'],['','벽 짚고 종아리 들기']]],
  ['stairs','🪜','계단',0,[['','계단 스텝업'],['','계단 끝에서 종아리 들기'],['','계단 오르기(오늘 탭에서 층수 기록)']]]];
+/* ---------- 운동 용어 사전: 헬스·홈트에서 자주 듣는 말 GTM 44개(갈래 GTM_C), 찾기 #gtmQ(입력은 목록만 다시), 갈래·☆ 칩, 오늘의 용어(날짜 시드, 아직 모르는 말 먼저) '알아요' 체크, 관련 동작 [data-gtmmv] → openMove. gym.gtm {star,known,cat} */
+const GTM_C=[['all','전체'],['star','☆ 외울 것'],['set','세트·횟수'],['int','강도'],['prog','프로그램'],['body','몸·근육'],['food','영양'],['card','유산소']];
+const GTM=[
+ ['rep','반복(렙)','Rep','set','동작을 한 번 해내는 것. "10회"는 10렙이에요.'],
+ ['set','세트','Set','set','쉬지 않고 이어서 한 반복 묶음. "3×10"은 10회씩 3세트예요.'],
+ ['rest','세트 사이 쉬기','Rest','set','무거운 근력은 2~3분, 근육 키우기는 1~2분, 가벼운 지구력은 30~60초가 보통이에요.'],
+ ['superset','슈퍼세트','Superset','set','두 동작을 쉬지 않고 번갈아 해요. 밀기·당기기처럼 쓰는 근육이 다른 짝이면 시간이 줄어요.'],
+ ['dropset','드롭 세트','Drop set','set','힘이 다할 때쯤 무게를 20%쯤 줄여 바로 이어서 더 해요. 마지막 세트에만 가끔 써요.'],
+ ['amrap','AMRAP','As Many Reps As Possible','set','정한 무게로 할 수 있는 만큼, 또는 정한 시간 안에 최대한 많이 하는 방식이에요.','pushup'],
+ ['emom','EMOM','Every Minute On the Minute','set','매 분이 시작될 때 정한 횟수를 하고, 남은 시간은 쉬어요.'],
+ ['circuit','서킷','Circuit','set','여러 동작을 한 바퀴씩 돌아가며 해요. 쉬는 시간이 짧아 숨도 같이 차요.','burpee'],
+ ['wuset','준비 세트','Warm-up set','set','본 세트 전에 가벼운 무게로 2~3번 몸을 데워요. 무거울수록 단계를 더 둬요.'],
+ ['tempo','템포(3-1-1 같은 숫자)','Tempo','set','내리기·멈춤·올리기에 걸리는 초예요. 3-1-1은 3초 내리고 1초 멈추고 1초에 올려요.'],
+ ['1rm','1RM','One-Rep Max','int','딱 한 번 들 수 있는 가장 무거운 무게예요. 이 앱은 여러 번 든 기록으로 어림해요.','squatbb'],
+ ['rpe','RPE(힘든 정도)','Rate of Perceived Exertion','int','세트가 얼마나 힘들었는지 1~10으로 매겨요. 8이면 "2번은 더 할 수 있었다"예요.'],
+ ['rir','RIR(남은 횟수)','Reps In Reserve','int','세트를 끝냈을 때 더 할 수 있었던 횟수예요. RIR 2 = RPE 8.'],
+ ['fail','실패 지점','Failure','int','한 번도 더 못 할 때까지 하는 것. 매 세트 가면 회복이 오래 걸려 마지막 세트에만 가끔 가요.'],
+ ['po','점진적 과부하','Progressive Overload','int','무게·횟수·세트를 조금씩 늘려야 몸이 계속 바뀌어요. 이 앱이 무게를 조금씩 올려 주는 이유예요.'],
+ ['vol','운동량(볼륨)','Volume','int','무게 × 횟수 × 세트의 합. 근육을 키우는 데는 부위마다 주에 10~20세트쯤이 흔한 기준이에요.'],
+ ['inten','강도(%1RM)','Intensity','int','1RM에 견준 무게 비율이에요. 80% 넘으면 근력, 60~80%는 근비대 쪽에 가까워요.'],
+ ['deload','디로드(가볍게 주간)','Deload','prog','4~8주마다 한 주쯤 무게나 세트를 줄여 몸을 회복시켜요. 쉬는 게 아니라 가볍게 해요.'],
+ ['split','분할','Split','prog','부위나 동작을 날마다 나눠 하는 방식이에요. 전신·상하체·PPL이 대표적이에요.'],
+ ['ppl','PPL(밀기·당기기·하체)','Push Pull Legs','prog','가슴·어깨·삼두(밀기), 등·이두(당기기), 하체로 나눠요. 주 5~6번 할 때 잘 맞아요.'],
+ ['plateau','정체기','Plateau','prog','몇 주째 기록이 그대로인 때예요. 잠·식사·운동량·동작 바꾸기를 살펴봐요.'],
+ ['period','주기화','Periodization','prog','몇 주 단위로 강도와 양을 바꿔 가며 계획해요. 이 앱의 4주 근력 프로그램이 짧은 예예요.'],
+ ['compound','다관절 동작','Compound','prog','여러 관절이 함께 움직이는 큰 동작. 스쿼트·데드리프트·벤치프레스처럼 무게를 많이 다뤄요.','deadlift'],
+ ['iso','고립 동작','Isolation','prog','한 관절만 움직여 한 근육을 집중해요. 컬·레그 익스텐션 같은 동작이에요.','curl'],
+ ['hyper','근비대','Hypertrophy','body','근육이 커지는 것. 무게보다 충분한 세트와 단백질·잠이 함께 있어야 해요.'],
+ ['doms','지연성 근육통','DOMS','body','운동 1~3일 뒤 오는 뻐근함이에요. 정상이지만, 찌르거나 한쪽만 아픈 통증은 다른 것이니 쉬어요.'],
+ ['rom','가동 범위','Range of Motion','body','관절이 움직이는 범위예요. 끝까지 움직일수록 근육이 고르게 쓰여요.'],
+ ['core','코어','Core','body','배·옆구리·허리·엉덩이까지 몸통을 버티는 근육 묶음이에요.','plank'],
+ ['post','후면 사슬','Posterior Chain','body','엉덩이·햄스트링·등처럼 몸 뒤쪽 근육 줄기. 오래 앉아 있으면 약해지기 쉬워요.','rdl'],
+ ['ecc','내리는 구간(신장성)','Eccentric','body','근육이 늘어나며 버티는 구간이에요. 천천히 내리면 자극이 커요.','negpull'],
+ ['mmc','마음-근육 연결','Mind-Muscle Connection','body','지금 쓰는 근육을 느끼며 움직이는 것. 가벼운 무게나 고립 동작에서 특히 도움이 돼요.'],
+ ['brace','복압(브레이싱)','Bracing','body','숨을 들이마시고 배 둘레를 단단히 조여 허리를 지켜요. 무거운 스쿼트·데드리프트 전에 해요.','squatbb'],
+ ['bmr','기초대사량','BMR','food','가만히 누워만 있어도 쓰는 하루 열량이에요.'],
+ ['tdee','하루 소모 열량','TDEE','food','기초대사량에 움직임·운동을 더한 하루 총 열량. 이보다 적게 먹으면 빠지고 많이 먹으면 쪄요.'],
+ ['macro','매크로(탄단지)','Macros','food','탄수화물·단백질·지방 세 가지 영양소예요. 식단 탭의 목표가 이걸로 나뉘어요.'],
+ ['cut','감량기(컷)','Cut','food','근육은 지키며 살을 빼는 기간. 하루 300~500kcal 적게, 단백질은 넉넉히 먹어요.'],
+ ['bulk','증량기(벌크)','Bulk','food','근육을 늘리려 조금 더 먹는 기간. 하루 200~300kcal 더 먹는 "깨끗한" 벌크를 많이 권해요.'],
+ ['recomp','리컴프','Recomposition','food','살을 빼면서 근육도 늘리는 것. 처음 시작하거나 다시 시작한 사람에게 잘 일어나요.'],
+ ['z2','존 2','Zone 2','card','말은 할 수 있지만 노래는 어려운 편한 유산소(최대 심박 60~70%). 오래 할수록 심폐 바탕이 튼튼해져요.','bike'],
+ ['hiit','HIIT(고강도 인터벌)','High-Intensity Interval Training','card','아주 힘든 짧은 구간과 쉬는 구간을 번갈아 해요. 짧은 시간에 심폐를 끌어올려요.','burpee'],
+ ['liss','LISS(저강도 꾸준히)','Low-Intensity Steady State','card','걷기·가벼운 자전거처럼 낮은 강도로 오래 해요. 회복 날에도 좋아요.','tread'],
+ ['vo2','최대 산소 섭취량','VO2max','card','몸이 1분에 쓸 수 있는 산소의 최대량. 심폐 체력을 가장 잘 보여 주는 숫자예요.'],
+ ['cad','케이던스','Cadence','card','1분에 걷거나 뛰는 걸음 수예요. 달리기는 165~180이 흔해요.'],
+ ['neat','일상 활동 열량','NEAT','card','운동이 아닌 걷기·계단·서서 일하기로 쓰는 열량. 생각보다 커서 걸음 수가 중요해요.']];
+function gtmSt(){ const g=LS.get('gtm',null)||{}; g.star=g.star||[]; g.known=g.known||{}; g.cat=g.cat||'all'; return g; }
+let GTM_Q='';
+function gtmNorm(t){ return String(t||'').toLowerCase().replace(/\s+/g,''); }
+function gtmToday(){ const g=gtmSt(), d=today(); if(g.td&&g.td.d===d){ const x=GTM.find(y => y[0]===g.td.k); if(x) return x; } const seed=[...d].reduce((a,c) => a*31+c.charCodeAt(0)>>>0, 7), un=GTM.filter(x => !g.known[x[0]]), L=un.length?un:GTM, x=L[seed%L.length]; g.td={d,k:x[0]}; LS.set('gtm',g); return x; }
+function gtmRows(){ const g=gtmSt(), q=gtmNorm(GTM_Q), st=new Set(g.star);
+  const L=GTM.filter(x => (g.cat==='all'||(g.cat==='star'?st.has(x[0]):x[3]===g.cat)) && (!q||gtmNorm(x[1]+x[2]+x[4]).includes(q)));
+  if(!L.length) return `<p class="small muted" style="margin:8px 2px">${g.cat==='star'&&!st.size?'☆를 누르면 외울 것에 모여요.':'맞는 용어가 없어요.'}</p>`;
+  return L.map(x => { const mv=x[5]&&EXK[x[5]]; return `<div class="gtm-r${g.known[x[0]]?' ok':''}"><div class="gtm-h"><b>${x[1]}</b><span class="small muted">${x[2]}</span><button class="gtm-st${st.has(x[0])?' on':''}" data-gtms="${x[0]}" aria-label="외울 것">${st.has(x[0])?'★':'☆'}</button></div><p>${x[4]}</p>${mv?`<button class="btn sm ghost gtm-mv" data-gtmmv="${x[5]}">💪 ${esc(mv.n)} 보기</button>`:''}</div>`; }).join(''); }
+function gtmCardHtml(){ const t=gtmToday(), g=gtmSt(), kn=Object.keys(g.known).length, cnt={};
+  GTM.forEach(x => cnt[x[3]]=(cnt[x[3]]||0)+1);
+  return `<div class="card gtm-card"><div class="spread"><h2>운동 용어 사전 ${tip('헬스장이나 영상에서 자주 듣는 말을 쉽게 풀었어요. 한글·영어 줄임말 모두 찾을 수 있어요. 날마다 "오늘의 용어"가 하나 나오고, 알아요를 누르면 아직 모르는 말이 먼저 나와요. ☆는 외울 것에 모아요.')}</h2><span class="small muted">${kn}/${GTM.length} 알아요</span></div>
+    <div class="gtm-today"><span class="small muted">오늘의 용어</span><b>${t[1]} <small>${t[2]}</small></b><p>${t[4]}</p><button class="btn sm ${g.known[t[0]]?'ghost':'primary'}" data-gtmok="${t[0]}">${g.known[t[0]]?'✓ 알아요 (취소)':'알아요'}</button></div>
+    <input type="search" id="gtmQ" placeholder="예: RPE, 디로드, 존 2" value="${esc(GTM_Q)}" aria-label="용어 찾기" style="width:100%;margin-top:10px">
+    <div class="chips gtm-c">${GTM_C.map(c => `<button class="chip${g.cat===c[0]?' on':''}" data-gtmc="${c[0]}">${c[1]}${c[0]==='all'?'':c[0]==='star'?` ${g.star.length}`:` ${cnt[c[0]]||0}`}</button>`).join('')}</div>
+    <div class="gtm-list" id="gtmList">${gtmRows()}</div></div>`; }
+function gtmRedraw(){ const el=document.querySelector('.gtm-card'); if(!el) return; const w=document.createElement('div'); w.innerHTML=gtmCardHtml(); el.replaceWith(w.firstElementChild); }
+document.addEventListener('input', ev => { if(ev.target&&ev.target.id==='gtmQ'){ GTM_Q=ev.target.value; const l=document.getElementById('gtmList'); if(l) l.innerHTML=gtmRows(); } });
+document.addEventListener('click', ev => { const b=ev.target.closest('[data-gtmc],[data-gtms],[data-gtmok],[data-gtmmv]'); if(!b||!b.closest('.gtm-card')) return; const g=gtmSt();
+  if(b.dataset.gtmmv) return openMove(b.dataset.gtmmv);
+  if(b.dataset.gtmc){ g.cat=b.dataset.gtmc; }
+  else if(b.dataset.gtms){ const k=b.dataset.gtms, i=g.star.indexOf(k); if(i>=0) g.star.splice(i,1); else g.star.push(k); }
+  else if(b.dataset.gtmok){ const k=b.dataset.gtmok; if(g.known[k]) delete g.known[k]; else { g.known[k]=today(); if(Object.keys(g.known).length===GTM.length) toast('용어 '+GTM.length+'개를 모두 알아요 🎉'); } }
+  LS.set('gtm',g); gtmRedraw(); });
+window.__gtm={GTM,today:gtmToday,rows:gtmRows,st:gtmSt};
 /* ---------- 따라 하는 운동 영상: 유튜브 등 홈트 영상 주소를 갈래(VID_C)·분·별점과 모아 두고, 다 하면 [했어요]로 기록(type 'ivl', items [], MET 갈래별 → 주간 권장 운동량·리그에 들어감)·횟수·마지막 날. 오늘 뭐 할지 모를 때 [골라 줘](안 한 지 오래·별점 높은 것). gym.vids [{id,u,t,c,min,star,n,last}] 50 ---------- */
 const VID_C=[['all','💪','전신',5],['up','🙆','상체',4.5],['low','🦵','하체',5],['core','🔥','코어',4],['cardio','🏃','유산소',7],['yoga','🧘','요가·스트레칭',2.8],['dance','💃','댄스',6]];
 let VID_FORM=null, VID_F='', VID_PICK=null;
@@ -1416,7 +1487,7 @@ function renderMoves(){
   const xf=exFirsts(), anyLog=Object.keys(xf).length>0;
   const list=D.EX.filter(e => (S.moveG==='all'||e.g===S.moveG) && (!S.moveMine||e.t<=settings.tier) && (!q||e.n.includes(q)) && (!S.moveNew||!xf[e.k]) && (!S.moveFav||prefOf(e.k)>0));
   v.innerHTML = `<div class="hello"><h1>동작 안내</h1><p>동작 ${D.EX.length}개를 기구 단계별로 모았어요. 누르면 3D 시범과 순서, 주의할 점, 내 최고 기록이 보여요.</p></div>
-  ${exploreCardHtml(xf)}${backCardHtml()}${pqCardHtml()}${mmqCardHtml()}${nextTierHtml(xf)}${gbyCardHtml()}${diyCardHtml()}${vidCardHtml()}
+  ${exploreCardHtml(xf)}${backCardHtml()}${pqCardHtml()}${mmqCardHtml()}${nextTierHtml(xf)}${gbyCardHtml()}${diyCardHtml()}${vidCardHtml()}${gtmCardHtml()}
   <div class="card"><div class="toolbar"><input type="search" id="mq" placeholder="동작 이름 찾기" value="${esc(S.moveQ)}"><label class="chip ${S.moveMine?'on':''}" id="mine" data-tip="지금 운동방 기구(${esc(tierName())})로 할 수 있는 동작만 보여요."><span>내 기구로 되는 것만</span></label>${anyLog?`<label class="chip ${S.moveNew?'on':''}" id="mnew" data-tip="아직 한 번도 기록하지 않은 동작만 보여요."><span>안 해 본 것만</span></label>`:''}${Object.values(LS.get('pref',{})).some(x => x>0)?`<label class="chip ${S.moveFav?'on':''}" id="mfav" data-tip="자주 넣기로 고른 동작만 보여요."><span>⭐ 자주 넣기</span></label>`:''}</div>
     <div class="chips" style="margin-top:10px">${[['all','전체'],...Object.entries(D.GROUPS)].map(([k,n]) => `<button class="chip ${S.moveG===k?'on':''}" data-g="${k}">${n}</button>`).join('')}</div>
     <div class="moves">${list.map(e => { const b=bestE1(e.k); return `<button class="mv" data-move="${e.k}"><span class="mi">${ico(e.g==='cardio'?'flame':e.g==='mobility'?'moves':'dumbbell')}</span><span class="grow"><b>${esc(e.n)}</b><small>${D.GROUPS[e.g]} · ${D.TIERS[e.t].short}${b?` · 최고 ${Math.round(b)}kg`:''}</small></span>${prefOf(e.k)>0?'<span class="tag pf">⭐</span>':prefOf(e.k)<0?'<span class="tag">계획에서 뺌</span>':''}${anyLog&&!xf[e.k]&&e.t<=settings.tier?'<span class="tag new">처음</span>':''}${DEMO.has(e.k)?'<span class="tag acc">3D 시범</span>':''}${e.t>settings.tier?'<span class="tag">기구 필요</span>':''}</button>`; }).join('') || '<div class="empty"><b>맞는 동작이 없어요</b></div>'}</div></div>`;
