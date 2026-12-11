@@ -922,6 +922,14 @@ body.inst-drum .kw-card{display:none}
 .psg-r{border:1px solid rgba(127,127,127,.25);border-radius:14px;padding:8px 10px;margin-top:8px}.psg-r.today{border-color:rgba(10,132,255,.55)}.psg-h{display:flex;justify-content:space-between;gap:6px;align-items:baseline}.psg-h b{font-size:15px}.psg-h span{white-space:nowrap}.psg-m{font-size:12px;opacity:.75;margin:2px 0}.psg-bar{height:6px;border-radius:99px;background:rgba(127,127,127,.2);overflow:hidden;margin:6px 0}.psg-bar i{display:block;height:100%;background:linear-gradient(90deg,#0A84FF,#30D158)}.psg-b{display:flex;gap:6px;flex-wrap:wrap;align-items:center}.psg-b button{font-size:13px;padding:6px 10px;border-radius:10px}.psg-f{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-top:8px}.psg-f input{min-width:0;width:100%}.psg-f .w{grid-column:1/-1}.psg-dots{display:flex;gap:3px;margin-top:4px}.psg-dots i{width:8px;height:8px;border-radius:50%;background:rgba(127,127,127,.25)}.psg-dots i.on{background:#30D158}[data-psgx].arm{color:#FF453A}
 .pdl-row{display:flex;align-items:center;gap:8px;padding:7px 0;border-top:1px solid rgba(127,127,127,.15)}.pdl-row:first-child{border-top:0}.pdl-row{flex-wrap:wrap}.pdl-row b{flex:1 1 55%;font-size:14px;min-width:0}.pdl-row button{font-size:12px;padding:5px 10px;min-height:0}.pdl-row .pdl-ctl{display:flex;gap:6px;align-items:center;margin-left:auto}.pdl-row small{display:block;font-weight:400;opacity:.65;font-size:11px}.pdl-key{min-width:74px;text-align:center;font-family:ui-monospace,monospace;font-size:12px;padding:5px 8px;border-radius:8px;background:rgba(127,127,127,.18)}.pdl-key.wait{background:rgba(10,132,255,.35);animation:pdlb 1s infinite}@keyframes pdlb{50%{opacity:.5}}.pdl-flash{position:fixed;left:50%;top:18%;transform:translateX(-50%);z-index:90;padding:10px 18px;border-radius:16px;background:rgba(20,22,30,.85);color:#fff;font-weight:800;font-size:18px;pointer-events:none;transition:opacity .4s}
 .dct-bar{display:flex;flex-wrap:wrap;gap:6px;margin:8px 0 6px}.dct-bar button{font-size:12px;padding:5px 10px;border-radius:99px;min-height:0}.dct-bar .dct-mic{margin-left:auto}.dct-bar .dct-mic.on{background:rgba(255,69,58,.35)!important}.dct-live{font-size:13px;opacity:.7;font-style:italic;margin:0 0 6px;padding:6px 10px;border-radius:10px;background:rgba(127,127,127,.12)}
+.ins-dl{display:grid;grid-template-columns:auto 1fr;gap:4px 12px;font-size:13px;margin:8px 0}.ins-dl dt{opacity:.65}.ins-dl dd{margin:0;word-break:break-all}
+.ins-f{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:8px 0}.ins-f label{display:grid;gap:3px;font-size:12px;opacity:.9}.ins-f input,.ins-f textarea{min-width:0;width:100%;box-sizing:border-box}.ins-f .wide{grid-column:1/-1}
+.ins-w{display:flex;flex-wrap:wrap;gap:6px}.ins-w button{font-size:12px;padding:4px 10px;border-radius:14px;border:1px solid rgba(120,120,128,.35);background:transparent;color:inherit}.ins-w button.on{background:rgba(10,132,255,.25);border-color:#0A84FF}
+.ins-rep{display:flex;gap:10px;padding:8px 0;border-top:1px solid rgba(120,120,128,.18);font-size:13px}.ins-rep .grow{flex:1;min-width:0}.ins-rep small{display:block;opacity:.7;font-size:11px;margin-top:2px}.ins-rep .ins-d{opacity:.7;font-variant-numeric:tabular-nums;white-space:nowrap}
+.ins-tag{display:inline-block;font-size:11px;padding:1px 7px;border-radius:9px;background:rgba(120,120,128,.2);margin:2px 4px 0 0}
+.ins-row{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin-top:8px}
+.ins-warn{color:#FF9F0A;font-weight:600;font-size:13px;margin:6px 0 0}
+.ins-tot{display:flex;gap:8px;margin:8px 0}.ins-tot div{flex:1;background:rgba(120,120,128,.12);border-radius:12px;padding:8px;text-align:center}.ins-tot b{display:block;font-size:16px}.ins-tot small{font-size:11px;opacity:.7}
 .im-bar{display:flex;height:12px;border-radius:6px;overflow:hidden;background:rgba(120,120,128,.15);margin-top:10px}.im-bar i{display:block;height:100%}.im-bar .ct{background:#34C759}.im-bar .sc{background:#0A84FF}.im-bar .out{background:#FF9500}
 .iv-ans button.ok{background:rgba(52,199,89,.22)!important}.iv-ans button.no{background:rgba(255,59,48,.2)!important}
 .rhy-play{margin:4px 0 10px;padding:14px;border:1px solid var(--line);border-radius:16px;background:var(--bg)}
@@ -1374,6 +1382,11 @@ body.inst-drum .kw-card{display:none}
     <div class="card-head"><h2>악기 관리</h2><span class="hint" id="careSum"></span></div>
     <p class="hint" data-help="현·리드·헤드 같은 소모품은 연습 시간과 날짜로 닳아요. '오늘 했어요'를 누르면 그날부터 다시 세요. 기준은 흔히 권하는 대략적인 값이라 악기와 연주 습관에 따라 달라요.">마지막으로 바꾼 날부터 연습 시간과 날짜를 세서 알려 줘요.</p>
     <div class="list" id="careList"></div>
+  </div>
+  <div class="card ins-card" style="margin-top:12px" id="insCard">
+    <div class="card-head"><h2>악기 수첩</h2><span class="hint" id="insSum"></span></div>
+    <p class="hint" data-help="악기마다 제작자·연도·일련번호·구입 정보와 공방에 맡긴 수리·조정 기록을 적어 두는 곳이에요. 보험이나 도난 신고, 되팔 때 필요한 정보를 한 번에 복사할 수 있어요. 활털·정기 점검을 적으면 위 '악기 관리' 날짜도 함께 바뀌어요. 이 기기에만 저장돼요.">악기 정보와 수리 기록을 한곳에 적어 둬요.</p>
+    <div id="insBody"></div>
   </div>
   <div class="card" style="margin-top:12px" id="rmaCard">
     <div class="card-head"><h2>연습 방 울림 재기</h2><span class="hint" id="rmaSum"></span></div>
@@ -5761,7 +5774,7 @@ $('#toneBtn').onclick=()=>{if(TONE.on)return toneEnd(false);toneStart()};
 $('#instSel')&&$('#instSel').addEventListener('change',()=>setTimeout(()=>{if(TONE.on)toneEnd(false);toneShow()},0));toneShow();window.__tone=TONE;
 /* ---------- 조율 탭 갈래 고르기: 카드가 많아 조율·소리 / 귀 훈련 / 악보·이론 / 연주 기술로 걸러 보기(settings.tunerGrp). 숨은 카드로 이동하면 자동으로 '전체' ---------- */
 const TG_N={all:'전체',tune:'조율·소리',ear:'귀 훈련',read:'악보·이론',tech:'연주 기술'};
-const TG_MAP={tsrCard:'read',tqoCard:'read',bpqCard:'tech',rmaCard:'tune',civCard:'ear',enhCard:'read',krlCard:'read',osqCard:'tune',dsqCard:'ear',ncqCard:'ear',blnCard:'read',nmxCard:'read',mctCard:'ear',rgtCard:'tune',xprCard:'tech',orcCard:'read',scsCard:'read',ivsCard:'ear',dbmCard:'tune',nttCard:'ear',symCard:'read',svrCard:'tech',fptCard:'tech',axrCard:'read',vpqCard:'tune',mkmCard:'ear',sngCard:'ear',slwCard:'ear',trpCard:'read',glsCard:'read',toneCard:'tune',etCard:'tune',careCard:'tune',humCard:'tune',szCard:'tune',oscCard:'tune',rngCard:'tune',jiCard:'tune',hbCard:'tune',dsCard:'tune',sclCard:'tune',ladCard:'tech',ewCard:'ear',tsbCard:'tech',earCard:'ear',pmCard:'ear',imCard:'ear',ecCard:'ear',rmCard:'ear',rdCard:'ear',mdCard:'ear',cpCard:'ear',nrCard:'read',nwCard:'read',cspCard:'read',rnqCard:'read',tmCard:'read',czCard:'read',nvCard:'read',rnvCard:'read',svCard:'read',fgCard:'read',tapeCard:'read',fbCard:'read',dynCard:'tech',atkCard:'tech',xcCard:'tech',lgCard:'tech',trlCard:'tech',vibCard:'tech',bowCard:'tech',shCard:'tech',hmCard:'tech'};
+const TG_MAP={insCard:'tune',tsrCard:'read',tqoCard:'read',bpqCard:'tech',rmaCard:'tune',civCard:'ear',enhCard:'read',krlCard:'read',osqCard:'tune',dsqCard:'ear',ncqCard:'ear',blnCard:'read',nmxCard:'read',mctCard:'ear',rgtCard:'tune',xprCard:'tech',orcCard:'read',scsCard:'read',ivsCard:'ear',dbmCard:'tune',nttCard:'ear',symCard:'read',svrCard:'tech',fptCard:'tech',axrCard:'read',vpqCard:'tune',mkmCard:'ear',sngCard:'ear',slwCard:'ear',trpCard:'read',glsCard:'read',toneCard:'tune',etCard:'tune',careCard:'tune',humCard:'tune',szCard:'tune',oscCard:'tune',rngCard:'tune',jiCard:'tune',hbCard:'tune',dsCard:'tune',sclCard:'tune',ladCard:'tech',ewCard:'ear',tsbCard:'tech',earCard:'ear',pmCard:'ear',imCard:'ear',ecCard:'ear',rmCard:'ear',rdCard:'ear',mdCard:'ear',cpCard:'ear',nrCard:'read',nwCard:'read',cspCard:'read',rnqCard:'read',tmCard:'read',czCard:'read',nvCard:'read',rnvCard:'read',svCard:'read',fgCard:'read',tapeCard:'read',fbCard:'read',dynCard:'tech',atkCard:'tech',xcCard:'tech',lgCard:'tech',trlCard:'tech',vibCard:'tech',bowCard:'tech',shCard:'tech',hmCard:'tech'};
 function tgCards(){const sec=$('#tab-tuner');if(!sec)return [];return [...sec.children].filter(c=>c.classList.contains('card')&&!c.classList.contains('tuner')&&c.id!=='skCard').map(c=>{let g=TG_MAP[c.id];if(!g){const h=c.querySelector('h2');g=h&&/롱톤/.test(h.textContent)?'tech':'tune'}c.dataset.tg=g;return c})}
 function tgSet(g){if(!TG_N[g])g='all';settings.tunerGrp=g;saveSettings();tgApply()}
 /* 연습 찾기: 카드 제목·작은 제목(h3)·설명 글에 검색어가 있으면 갈래와 상관없이 보여 줘요. Enter면 처음 맞는 곳으로 */
@@ -8738,6 +8751,59 @@ $('#pdlCard').addEventListener('click',e=>{const l=e.target.closest('[data-pdll]
 $('#pdlCard').addEventListener('change',e=>{if(e.target.id==='pdlOn'){const g=pdlSt();g.on=e.target.checked;LS.set('pdl',g)}});
 try{pdlRender()}catch(e){console.warn('pdl',e)}
 window.__pdl={st:pdlSt,doIt:pdlDo,name:pdlName,get learn(){return PDL_LEARN}};
+/* ---------- 악기 수첩: 악기 정보(제작자·연도·일련번호·구입·감정가·보험)와 공방 수리 기록. vp.ins {p:{악기:{…}},rep:[{id,inst,d,shop,w,cost,memo}] 80} ---------- */
+var INS_F=[['mk','제작자·상표','예: 독일 공방 / 상표 이름'],['yr','제작 연도','예: 1998'],['sn','일련번호','라벨·몸통 안쪽 번호'],['buy','구입한 날','','date'],['price','구입 가격(원)','','num'],['from','구입처',''],['val','감정가(원)','','num'],['insTo','보험 끝나는 날','','date'],['memo','특징 메모','긁힌 곳·색·케이스 등','wide']];
+var INS_W={str:[['bridge','브리지 조정'],['post','사운드포스트'],['peg','줄감개(펙)'],['board','지판 손질'],['crack','갈라짐·떨어짐 수리'],['rehair','활털 갈기'],['varnish','칠 손보기'],['checkup','정기 점검']],
+ other:[['checkup','정기 점검'],['adjust','조정'],['parts','부품 교체'],['clean','청소'],['fix','고장 수리'],['tune','조율']]};
+var INS_EDIT=false,INS_ADD=null;
+function insSt(){const g=LS.get('ins',{});g.p=g.p||{};g.rep=Array.isArray(g.rep)?g.rep:[];return g}
+function insWork(){return careKind()==='str'?INS_W.str:INS_W.other}
+function insWName(k){const x=INS_W.str.concat(INS_W.other).find(w=>w[0]===k);return x?x[1]:k}
+function insWon(n){return Math.round(+n||0).toLocaleString('ko-KR')+'원'}
+function insDays(d){return Math.round((new Date(d)-new Date(todayKey()))/864e5)}
+function insText(){const G=insSt(),inst=settings.instrument,p=G.p[inst]||{},R=G.rep.filter(r=>r.inst===inst);
+  const L=[`[내 악기 정보] ${curInst().name}`];INS_F.forEach(([k,n,,t])=>{if(p[k])L.push(`${n}: ${t==='num'?insWon(p[k]):p[k]}`)});
+  if(R.length){L.push('수리·점검 기록:');R.slice(-8).forEach(r=>L.push(`- ${r.d} ${r.w.map(insWName).join(', ')}${r.shop?` (${r.shop})`:''}${r.cost?` ${insWon(r.cost)}`:''}`))}
+  return L.join('\n')}
+function insShow(){const box=$('#insBody');if(!box)return;const G=insSt(),inst=settings.instrument,p=G.p[inst]||{},R=G.rep.filter(r=>r.inst===inst).sort((a,b)=>a.d<b.d?1:-1),tk=todayKey();
+  const has=INS_F.some(([k])=>p[k]);
+  const last=R.find(r=>r.w.includes('checkup')),nextCk=last?(()=>{const d=new Date(last.d);d.setFullYear(d.getFullYear()+1);return todayKey(d)})():'';
+  const ins=p.insTo?insDays(p.insTo):null, ck=nextCk?insDays(nextCk):null;
+  const tot=R.reduce((a,r)=>a+(+r.cost||0),0), yr=R.filter(r=>r.d.slice(0,4)===tk.slice(0,4)).reduce((a,r)=>a+(+r.cost||0),0);
+  $('#insSum').textContent=R.length?`수리 ${R.length}번`:has?curInst().name:'';
+  let h='';
+  if(INS_EDIT){h+=`<div class="ins-f">${INS_F.map(([k,n,ph,t])=>`<label class="${t==='wide'?'wide':''}">${n}${t==='wide'?`<textarea data-insf="${k}" rows="2" maxlength="120" placeholder="${ph}">${esc(p[k]||'')}</textarea>`:`<input data-insf="${k}" type="${t==='date'?'date':t==='num'?'number':'text'}" ${t==='num'?'min="0" step="1000" inputmode="numeric"':'maxlength="40"'} placeholder="${ph}" value="${esc(String(p[k]||''))}">`}</label>`).join('')}</div>
+    <div class="ins-row" style="justify-content:flex-end"><button data-ins="cancel">취소</button><button class="primary" data-ins="psave">저장</button></div>`}
+  else if(has){h+=`<dl class="ins-dl">${INS_F.filter(([k])=>p[k]).map(([k,n,,t])=>`<dt>${n}</dt><dd>${t==='num'?insWon(p[k]):esc(String(p[k]))}${k==='buy'?` <small style="opacity:.6">(${Math.max(0,Math.floor(-insDays(p[k])/365))}년째)</small>`:''}</dd>`).join('')}</dl>`}
+  else h+=`<p class="hint" style="margin:6px 0">${esc(curInst().name)} 정보를 아직 안 적었어요. 일련번호와 사진 위치를 적어 두면 잃어버렸을 때 도움이 돼요.</p>`;
+  if(ins!=null&&ins<=30)h+=`<p class="ins-warn">${ins<0?`보험이 ${-ins}일 전에 끝났어요`:`보험이 ${ins?`${ins}일 뒤`:'오늘'} 끝나요`}</p>`;
+  if(ck!=null&&ck<=30)h+=`<p class="ins-warn">정기 점검 ${ck<0?`${-ck}일 지났어요`:`${ck}일 남았어요`} (마지막 ${last.d.slice(2).replace(/-/g,'.')})</p>`;
+  if(!INS_EDIT)h+=`<div class="ins-row"><button data-ins="edit">${has?'정보 고치기':'+ 악기 정보 적기'}</button>${has||R.length?'<button data-ins="copy">📋 정보 글 복사</button>':''}${INS_ADD?'':'<button data-ins="add">+ 수리·점검 기록</button>'}</div>`;
+  if(INS_ADD){const A=INS_ADD;h+=`<div class="ins-f" style="margin-top:12px"><label>날짜<input type="date" id="insD" max="${tk}" value="${A.d||tk}"></label><label>공방·맡긴 곳<input type="text" id="insShop" maxlength="30" value="${esc(A.shop||'')}"></label>
+    <div class="wide"><div style="font-size:12px;opacity:.9;margin-bottom:4px">한 일 (여럿 고르기)</div><div class="ins-w">${insWork().map(([k,n])=>`<button data-insw="${k}" class="${A.w.includes(k)?'on':''}">${n}</button>`).join('')}</div></div>
+    <label>비용(원)<input type="number" id="insCost" min="0" step="1000" inputmode="numeric" value="${A.cost||''}"></label><label>메모<input type="text" id="insMemo" maxlength="60" value="${esc(A.memo||'')}"></label>
+    <label class="wide" style="display:flex;gap:6px;align-items:center"><input type="checkbox" id="insSpend" ${A.sp!==false?'checked':''} style="width:auto"> 비용을 취미 지출(수리·관리)에도 적기</label></div>
+    <div class="ins-row" style="justify-content:flex-end"><button data-ins="cancel">취소</button><button class="primary" data-ins="rsave">넣기</button></div>`}
+  if(R.length){h+=`<div class="ins-tot"><div><b>${R.length}번</b><small>수리·점검</small></div><div><b>${insWon(yr)}</b><small>올해 비용</small></div><div><b>${insWon(tot)}</b><small>모두</small></div></div>`;
+    h+=R.slice(0,12).map(r=>`<div class="ins-rep"><span class="ins-d">${r.d.slice(2).replace(/-/g,'.')}</span><div class="grow">${r.w.map(w=>`<span class="ins-tag">${esc(insWName(w))}</span>`).join('')}<small>${[r.shop,r.cost?insWon(r.cost):'',r.memo].filter(Boolean).map(esc).join(' · ')}</small></div><button class="link" data-insx="${r.id}" aria-label="지우기">✕</button></div>`).join('')}
+  box.innerHTML=h}
+function insKeep(){if(!INS_ADD)return;const g=id=>document.getElementById(id);if(g('insD'))INS_ADD.d=g('insD').value;if(g('insShop'))INS_ADD.shop=g('insShop').value;if(g('insCost'))INS_ADD.cost=g('insCost').value;if(g('insMemo'))INS_ADD.memo=g('insMemo').value;if(g('insSpend'))INS_ADD.sp=g('insSpend').checked}
+(function(){const box=$('#insBody');if(!box)return;box.addEventListener('click',e=>{const t=e.target,b=t.closest('[data-ins]'),w=t.closest('[data-insw]'),x=t.closest('[data-insx]');const G=insSt(),inst=settings.instrument;
+  if(w){insKeep();const k=w.dataset.insw;INS_ADD.w=INS_ADD.w.includes(k)?INS_ADD.w.filter(y=>y!==k):INS_ADD.w.concat(k);return insShow()}
+  if(x){if(x.dataset.sure!=='1'){x.dataset.sure='1';x.textContent='지울까요?';return}G.rep=G.rep.filter(r=>r.id!==x.dataset.insx);LS.set('ins',G);return insShow()}
+  if(!b)return;const a=b.dataset.ins;
+  if(a==='edit'){INS_EDIT=true;INS_ADD=null;return insShow()}
+  if(a==='add'){INS_ADD={w:[],d:todayKey()};INS_EDIT=false;return insShow()}
+  if(a==='cancel'){INS_EDIT=false;INS_ADD=null;return insShow()}
+  if(a==='psave'){const p={};$$('[data-insf]',box).forEach(i=>{const v=(i.value||'').trim();if(v)p[i.dataset.insf]=i.type==='number'?Math.max(0,Math.round(+v)):v.slice(0,120)});G.p[inst]=p;LS.set('ins',G);INS_EDIT=false;toast('악기 정보를 저장했어요');return insShow()}
+  if(a==='rsave'){insKeep();const A=INS_ADD;if(!A.w.length)return toast('한 일을 하나 이상 골라 주세요');const d=A.d&&A.d<=todayKey()?A.d:todayKey(),cost=Math.max(0,Math.round(+A.cost||0));
+    G.rep.push({id:'r'+Date.now().toString(36)+Math.random().toString(36).slice(2,5),inst,d,shop:(A.shop||'').trim().slice(0,30),w:A.w,cost,memo:(A.memo||'').trim().slice(0,60)});G.rep=G.rep.slice(-80);LS.set('ins',G);
+    const care=LS.get('care',{}),m=care[inst]||(care[inst]={});let cu=0;['rehair','checkup'].forEach(k=>{if(A.w.includes(k)&&(!m[k]||m[k]<d)){m[k]=d;cu++}});if(cu){LS.set('care',care);try{careShow()}catch(_){}try{insShow()}catch(_){}}
+    if(cost&&A.sp!==false){const S=LS.get('spend',[]);S.push({id:'s'+Date.now().toString(36)+Math.random().toString(36).slice(2,5),d,c:'repair',a:cost,m:('수리: '+A.w.map(insWName).join(', ')).slice(0,40)});LS.set('spend',S.slice(-500));try{renderCost()}catch(_){}}
+    INS_ADD=null;toast(cu?'기록했어요. 악기 관리 날짜도 바꿨어요':'수리 기록을 넣었어요');return insShow()}
+  if(a==='copy'){const s2=insText();(navigator.clipboard?navigator.clipboard.writeText(s2):Promise.reject()).then(()=>toast('복사했어요. 보험·신고 서류에 붙여 넣어요'),()=>toast(s2,6000))}})})();
+try{insShow()}catch(_){}
+window.__ins={st:insSt,show:insShow,text:insText};
 function ecLoop(){if(!EC.on)return;EC.raf=requestAnimationFrame(ecLoop);if(EC.ph!=='play')return;const now=performance.now(),dt=Math.min(.1,(now-EC.last)/1000);EC.last=now;
   const n=EC.mel[EC.i],r=readPitch(),nd=$('#ecNeedle');
   if(!(r.f>0&&r.cl>=.85)){nd.style.background='var(--miss,#8e8e93)';EC.hold=Math.max(0,EC.hold-dt*.5);EC.wh=Math.max(0,EC.wh-dt);return}
@@ -10320,7 +10386,7 @@ function pieceInst(r){if(r.sample)return r.sample;if(r.inst)return r.inst;if(r.n
   if(r.exercise){for(const k in INST)if(r.name.startsWith(INST[k].name+' '))return k;return'violin'}return null}
 function applyInstrument(){const I=curInst();if(typeof analyser!=='undefined'&&analyser&&analyser.fftSize!==(I.fft||2048)){analyser.fftSize=I.fft||2048;anBuf=new Float32Array(analyser.fftSize)}$('#instSel').value=settings.instrument;document.title=I.name+' 연습실';document.body.classList.toggle('inst-drum',!!I.drum);document.body.classList.toggle('inst-piano',!!I.piano);document.body.classList.toggle('inst-fret',!!I.fret);document.body.classList.toggle('inst-wind',!!I.wind);if(I.piano)midiInit();exLabels();renderStrings()}
 function exLabels(){const DR=curInst().drum;$$('[data-ex]').forEach(b=>{if(!b.dataset.l0)b.dataset.l0=b.textContent;b.textContent=DR?DRUM_EX[b.dataset.ex][0]:curInst().piano?PIANO_EX[b.dataset.ex][0]:b.dataset.l0});$$('[data-ex2]').forEach(b=>b.hidden=!!DR);const k=$('#exKey');if(k)k.disabled=!!DR}
-$('#instSel').onchange=async e=>{if(P.playing||WT.on)stopTake(true);settings.instrument=e.target.value;saveSettings();applyInstrument();try{careShow()}catch(_){}
+$('#instSel').onchange=async e=>{if(P.playing||WT.on)stopTake(true);settings.instrument=e.target.value;saveSettings();applyInstrument();try{careShow()}catch(_){}try{insShow()}catch(_){}
   const all=await DB.all('scores');const name=SAMPLE_NAME();let smp=all.find(r=>r.sample===settings.instrument||r.name===name);
   if(!smp){smp=await addPiece(name,sampleXML(),'xml',{sample:settings.instrument});toast(`${curInst().name}로 바꿨어요, 악보함에 ${curInst().name}용 샘플을 넣었어요`)}
   else if(smp.sample&&smp.data!==sampleXML()){smp.data=sampleXML();await DB.put('scores',smp)}
