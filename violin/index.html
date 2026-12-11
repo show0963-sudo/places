@@ -814,6 +814,8 @@ body.inst-drum .kw-card{display:none}
 .tcl-g{display:grid;grid-template-columns:repeat(2,1fr);gap:8px;margin-top:8px}.tcl-g label{display:flex;flex-direction:column;gap:4px;font-size:12px;opacity:.9}.tcl-g input,.tcl-g select{width:100%}
 .tcl-out{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:8px;margin-top:10px}.tcl-out .hint{grid-column:1/-1}.tcl-big{padding:10px 12px;border-radius:14px;background:rgba(255,255,255,.07);display:flex;flex-direction:column;gap:2px}.tcl-big span{font-size:12px;opacity:.75}.tcl-big b{font-size:24px;font-weight:800}.tcl-big b[data-tclbpm]{cursor:pointer;color:#64D2FF}.tcl-big.up b{color:#FF9F0A}.tcl-big small{font-size:11.5px;opacity:.65}
 .tcl-eq{display:grid;grid-template-columns:repeat(4,1fr);gap:6px}.tcl-eq button{display:flex;flex-direction:column;align-items:center;gap:2px;padding:8px 4px;border-radius:12px;min-height:56px}.tcl-eq button small{font-size:11px;opacity:.75}.tcl-eq button b{font-size:18px}.tcl-eq button.on{outline:2px solid var(--accent)}
+.sng-q{text-align:center;font-size:44px;font-weight:800;margin:10px 0 8px;transition:color .2s}.sng-q.ok{color:#30D158}.sng-q.no{color:#FF9F0A}
+.sng-hold{height:6px;border-radius:3px;background:rgba(255,255,255,.1);overflow:hidden;margin-top:8px}.sng-hold i{display:block;height:100%;width:0;background:#30D158;transition:width .08s}
 .im-bar{display:flex;height:12px;border-radius:6px;overflow:hidden;background:rgba(120,120,128,.15);margin-top:10px}.im-bar i{display:block;height:100%}.im-bar .ct{background:#34C759}.im-bar .sc{background:#0A84FF}.im-bar .out{background:#FF9500}
 .iv-ans button.ok{background:rgba(52,199,89,.22)!important}.iv-ans button.no{background:rgba(255,59,48,.2)!important}
 .rhy-play{margin:4px 0 10px;padding:14px;border:1px solid var(--line);border-radius:16px;background:var(--bg)}
@@ -1401,6 +1403,21 @@ body.inst-drum .kw-card{display:none}
       <label class="row" style="gap:6px;font-size:13px;align-items:center"><input type="checkbox" id="slwUp"> 구간 한 바퀴마다 5%씩 올리기(100%까지)</label>
       <div class="hint" id="slwInfo" style="font-size:12px;margin-top:4px"></div>
     </div>
+  </div>
+  <div class="card" style="margin-top:12px" id="sngCard">
+    <h2>계이름 노래로 맞히기</h2>
+    <p class="hint" data-help="먼저 도·미·솔·도를 들려줘요. 그다음 화면에 나온 계이름(이동 도)을 목소리로 불러요. 높이(옥타브)는 상관없고, 음이 ±40센트 안에서 0.5초 버티면 맞아요. 8초 안에 못 맞히면 정답 음을 들려주고 넘어가요. 악기 없이 귀와 목소리로 음정 감각을 키우는 훈련이에요. 조용한 곳에서 해요.">도를 듣고, 나온 계이름을 목소리로 불러요.</p>
+    <div class="ear-play" id="sngPlay" hidden>
+      <div class="ear-q"><span id="sngN">1 / 10</span><span class="hint" id="sngKey"></span><b id="sngSc">0점</b></div>
+      <div class="sng-q" id="sngQ">-</div>
+      <div class="pm-meter"><span class="pm-zone sv-zone"></span><i id="sngNeedle"></i></div>
+      <div class="sng-hold"><i id="sngHold"></i></div>
+      <div class="hint" id="sngInfo" style="text-align:center;margin-top:6px;min-height:18px"></div>
+      <div class="row" style="justify-content:center;margin-top:6px"><button id="sngHear">↻ 도 다시</button><button id="sngSkip">넘기기</button></div>
+    </div>
+    <div class="row"><select id="sngLvl" aria-label="수준"><option value="easy">쉬움 · 도 미 솔</option><option value="mid" selected>보통 · 장음계 7음</option><option value="hard">어려움 · 반음까지</option></select><button id="sngBtn" class="primary">시작</button></div>
+    <div class="tiles" id="sngStats" style="margin-top:10px"></div>
+    <div class="hint" id="sngWeak" style="margin-top:6px"></div>
   </div>
   <div class="card" style="margin-top:12px" id="ecCard">
     <h2>선율 듣고 따라 하기</h2>
@@ -5315,7 +5332,7 @@ $('#toneBtn').onclick=()=>{if(TONE.on)return toneEnd(false);toneStart()};
 $('#instSel')&&$('#instSel').addEventListener('change',()=>setTimeout(()=>{if(TONE.on)toneEnd(false);toneShow()},0));toneShow();window.__tone=TONE;
 /* ---------- 조율 탭 갈래 고르기: 카드가 많아 조율·소리 / 귀 훈련 / 악보·이론 / 연주 기술로 걸러 보기(settings.tunerGrp). 숨은 카드로 이동하면 자동으로 '전체' ---------- */
 const TG_N={all:'전체',tune:'조율·소리',ear:'귀 훈련',read:'악보·이론',tech:'연주 기술'};
-const TG_MAP={slwCard:'ear',trpCard:'read',glsCard:'read',toneCard:'tune',etCard:'tune',careCard:'tune',humCard:'tune',szCard:'tune',oscCard:'tune',rngCard:'tune',jiCard:'tune',hbCard:'tune',dsCard:'tune',sclCard:'tune',ladCard:'tech',ewCard:'ear',tsbCard:'tech',earCard:'ear',pmCard:'ear',imCard:'ear',ecCard:'ear',rmCard:'ear',rdCard:'ear',mdCard:'ear',cpCard:'ear',nrCard:'read',nwCard:'read',cspCard:'read',rnqCard:'read',tmCard:'read',czCard:'read',nvCard:'read',rnvCard:'read',svCard:'read',fgCard:'read',tapeCard:'read',fbCard:'read',dynCard:'tech',atkCard:'tech',xcCard:'tech',lgCard:'tech',trlCard:'tech',vibCard:'tech',bowCard:'tech',shCard:'tech',hmCard:'tech'};
+const TG_MAP={sngCard:'ear',slwCard:'ear',trpCard:'read',glsCard:'read',toneCard:'tune',etCard:'tune',careCard:'tune',humCard:'tune',szCard:'tune',oscCard:'tune',rngCard:'tune',jiCard:'tune',hbCard:'tune',dsCard:'tune',sclCard:'tune',ladCard:'tech',ewCard:'ear',tsbCard:'tech',earCard:'ear',pmCard:'ear',imCard:'ear',ecCard:'ear',rmCard:'ear',rdCard:'ear',mdCard:'ear',cpCard:'ear',nrCard:'read',nwCard:'read',cspCard:'read',rnqCard:'read',tmCard:'read',czCard:'read',nvCard:'read',rnvCard:'read',svCard:'read',fgCard:'read',tapeCard:'read',fbCard:'read',dynCard:'tech',atkCard:'tech',xcCard:'tech',lgCard:'tech',trlCard:'tech',vibCard:'tech',bowCard:'tech',shCard:'tech',hmCard:'tech'};
 function tgCards(){const sec=$('#tab-tuner');if(!sec)return [];return [...sec.children].filter(c=>c.classList.contains('card')&&!c.classList.contains('tuner')&&c.id!=='skCard').map(c=>{let g=TG_MAP[c.id];if(!g){const h=c.querySelector('h2');g=h&&/롱톤/.test(h.textContent)?'tech':'tune'}c.dataset.tg=g;return c})}
 function tgSet(g){if(!TG_N[g])g='all';settings.tunerGrp=g;saveSettings();tgApply()}
 /* 연습 찾기: 카드 제목·작은 제목(h3)·설명 글에 검색어가 있으면 갈래와 상관없이 보여 줘요. Enter면 처음 맞는 곳으로 */
@@ -6996,6 +7013,42 @@ function ecMelDone(){EC.ph='done';const N=EC.mel.length,per=EC.mel.map((n,i)=>i=
   $('#ecScore').textContent=Math.round(EC.scores.reduce((a,x)=>a+x,0)/EC.scores.length)+'점';const first=EC.mel.slice(1).filter(n=>n.st==='ok').length;
   $('#ecInfo').textContent=`${sc}점 · 한 번에 ${first}/${N-1}음${EC.hears?` · 다시 듣기 ${EC.hears}번`:''} · 정답을 들려줄게요`;ecDraw();
   EC.tm=setTimeout(()=>{if(!EC.on)return;const ms=ecHear(EC.mel);EC.tm=setTimeout(()=>{if(EC.on)ecRound()},ms+800)},500)}
+/* ---------- 계이름 노래로 맞히기: 도·미·솔·도를 듣고 계이름을 목소리로(옥타브 무관 ±40¢ 0.5초) ---------- */
+var SNG_D={0:'도',1:'도♯',2:'레',3:'미♭',4:'미',5:'파',6:'파♯',7:'솔',8:'솔♯',9:'라',10:'시♭',11:'시'};
+var SNG_LV={easy:[0,4,7],mid:[0,2,4,5,7,9,11],hard:[0,1,2,3,4,5,6,7,8,9,10,11]};
+var SNG_KEYS=[[60,'C'],[62,'D'],[65,'F'],[67,'G'],[57,'A'],[64,'E'],[58,'B♭']];
+var SNG={on:false,lv:'mid',i:0,n:10,score:0,ok:0,miss:0,tonic:60,key:'C',deg:0,t0:0,hold:0,last:0,raf:0,ph:'',res:[]};
+function sngHz(m){return settings.aRef*Math.pow(2,(m-69)/12)}
+function sngCad(){const a=ensureAudio(),t=a.currentTime+.08,m=SNG.tonic;[0,4,7,12].forEach((d,i)=>earTone(sngHz(m+d),t+i*.42,.4,.8));return 4*.42+.1}
+function sngErr(f){if(!(f>0))return null;const c=1200*Math.log2(f/sngHz(SNG.tonic)),rel=((c-SNG.deg*100)%1200+1200)%1200;return rel>600?rel-1200:rel}
+function sngPick(){const P=SNG_LV[SNG.lv],acc=(LS.get('sng',{}).acc)||{};const weak=P.filter(d=>{const a=acc[d];return a&&a[1]>=3&&a[0]/a[1]<.7});
+  let d;for(let g=0;g<6;g++){d=(weak.length&&Math.random()<.35)?weak[Math.floor(Math.random()*weak.length)]:P[Math.floor(Math.random()*P.length)];if(d!==SNG.deg||P.length<2)break}return d}
+function sngNext(){if(SNG.i>=SNG.n)return sngEnd();SNG.i++;SNG.deg=sngPick();
+  SNG.hold=0;SNG.ph='listen';$('#sngN').textContent=`${SNG.i} / ${SNG.n}`;$('#sngQ').textContent=SNG_D[SNG.deg];$('#sngQ').className='sng-q';$('#sngInfo').textContent='도·미·솔·도를 들어요';
+  const w=sngCad();setTimeout(()=>{if(!SNG.on||SNG.ph!=='listen')return;SNG.ph='sing';SNG.t0=performance.now();SNG.last=SNG.t0;$('#sngInfo').textContent=(w=>{const c=w.replace(/[♯♭]/g,"").slice(-1).charCodeAt(0)-0xAC00;return`${w}${c>=0&&c%28?"을":"를"} 불러요`})(SNG_D[SNG.deg])},w*1000)}
+function sngJudge(ok){if(SNG.ph!=='sing')return;SNG.ph='wait';const el=(performance.now()-SNG.t0)/1000,h=LS.get('sng',{best:{},hist:[],days:{},acc:{}});h.acc=h.acc||{};const a=h.acc[SNG.deg]||(h.acc[SNG.deg]=[0,0]);a[1]++;
+  if(ok){a[0]++;SNG.ok++;const pts=Math.max(5,Math.round(10-Math.max(0,el-2)*1.2));SNG.score+=pts;$('#sngQ').className='sng-q ok';$('#sngInfo').textContent=`맞았어요 +${pts} · ${el.toFixed(1)}초`;try{navigator.vibrate&&navigator.vibrate(40)}catch(e){}}
+  else{SNG.miss++;$('#sngQ').className='sng-q no';$('#sngInfo').textContent=`정답 음을 들어 봐요`;const ac2=ensureAudio(),t=ac2.currentTime+.05;earTone(sngHz(SNG.tonic),t,.45,.8);earTone(sngHz(SNG.tonic+SNG.deg),t+.55,.8,.9)}
+  LS.set('sng',h);$('#sngSc').textContent=SNG.score+'점';setTimeout(()=>{if(SNG.on)sngNext()},ok?900:1800)}
+function sngLoop(){if(!SNG.on)return;SNG.raf=requestAnimationFrame(sngLoop);if(SNG.ph!=='sing')return;const now=performance.now(),dt=Math.min(.1,(now-SNG.last)/1000);SNG.last=now;
+  let r=null;try{r=readPitch()}catch(e){}const e=r&&r.f>0&&(r.cl||0)>.8?sngErr(r.f):null,nd=$('#sngNeedle');
+  if(nd){nd.style.left=e==null?'50%':(50+Math.max(-50,Math.min(50,e/2)))+'%';nd.style.opacity=e==null?.3:1}
+  if(e!=null&&Math.abs(e)<=40)SNG.hold+=dt;else SNG.hold=Math.max(0,SNG.hold-dt*1.5);$('#sngHold').style.width=Math.min(100,SNG.hold/.5*100)+'%';
+  if(SNG.hold>=.5)return sngJudge(true);if((now-SNG.t0)/1000>8)return sngJudge(false)}
+async function sngStart(){if(SNG.on)return sngStop('멈췄어요');const ok=await ensureMic();if(!ok)return;const k=SNG_KEYS[Math.floor(Math.random()*SNG_KEYS.length)];
+  Object.assign(SNG,{on:true,lv:$('#sngLvl').value,i:0,score:0,ok:0,miss:0,tonic:k[0],key:k[1],deg:-1,ph:''});$('#sngKey').textContent=`도 = ${k[1]}`;$('#sngSc').textContent='0점';
+  $('#sngPlay').hidden=false;$('#sngBtn').textContent='그만';cancelAnimationFrame(SNG.raf);sngLoop();sngNext()}
+function sngStop(msg){SNG.on=false;SNG.ph='';cancelAnimationFrame(SNG.raf);$('#sngPlay').hidden=true;$('#sngBtn').textContent='시작';if(msg)$('#sngInfo').textContent=msg}
+function sngEnd(){const h=LS.get('sng',{best:{},hist:[],days:{},acc:{}}),k=todayKey(),first=!h.days[k],sc=Math.min(100,SNG.score),prev=h.best[SNG.lv]||0;h.best[SNG.lv]=Math.max(prev,sc);
+  h.hist.unshift({d:Date.now(),lv:SNG.lv,sc,ok:SNG.ok,n:SNG.n,key:SNG.key});h.hist=h.hist.slice(0,30);h.days[k]=1;LS.set('sng',h);sngStop();
+  const pts=first&&SNG.ok>0?nookAddPoints(3):0;toast(`${SNG.ok}/${SNG.n} 맞혔어요 · ${sc}점${sc>prev&&prev?' · 새 기록!':''}${pts?' · 누크 포인트 +3':''}`,3500);sngShow()}
+function sngShow(){const h=LS.get('sng',{best:{},hist:[],acc:{}});if(!(h.hist||[]).length){$('#sngStats').innerHTML='';$('#sngWeak').textContent='';return}
+  const LN={easy:'쉬움',mid:'보통',hard:'어려움'},l=h.hist[0];
+  $('#sngStats').innerHTML=`<div class="tile"><b>${l.sc}점</b><span>지난번 · ${LN[l.lv]}</span></div>`+['easy','mid','hard'].filter(v=>h.best[v]!=null).map(v=>`<div class="tile"><b>${h.best[v]}점</b><span>최고 · ${LN[v]}</span></div>`).join('');
+  const A=Object.entries(h.acc||{}).filter(([,a])=>a[1]>=3).map(([d,a])=>[+d,a[0]/a[1]]).sort((x,y)=>x[1]-y[1]);
+  $('#sngWeak').textContent=A.length&&A[0][1]<.8?`잘 안 맞는 계이름: ${A.slice(0,3).filter(x=>x[1]<.8).map(x=>`${SNG_D[x[0]]} ${Math.round(x[1]*100)}%`).join(' · ')} · 피아노나 악기로 그 음을 먼저 불러 보며 익혀요`:''}
+$('#sngBtn').onclick=sngStart;$('#sngHear').onclick=()=>{if(SNG.on)sngCad()};$('#sngSkip').onclick=()=>{if(SNG.on&&SNG.ph==='sing')sngJudge(false)};
+sngShow();window.__sng={SNG,sngErr,sngPick,sngStart,sngStop,sngJudge,sngShow};
 function ecLoop(){if(!EC.on)return;EC.raf=requestAnimationFrame(ecLoop);if(EC.ph!=='play')return;const now=performance.now(),dt=Math.min(.1,(now-EC.last)/1000);EC.last=now;
   const n=EC.mel[EC.i],r=readPitch(),nd=$('#ecNeedle');
   if(!(r.f>0&&r.cl>=.85)){nd.style.background='var(--miss,#8e8e93)';EC.hold=Math.max(0,EC.hold-dt*.5);EC.wh=Math.max(0,EC.wh-dt);return}
