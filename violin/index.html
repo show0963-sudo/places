@@ -835,6 +835,10 @@ body.inst-drum .kw-card{display:none}
 .vpq-ops{display:grid;grid-template-columns:1fr;gap:6px}.vpq-ops button{min-height:42px;font-size:13.5px}.vpq-ops button.ok{background:rgba(52,199,89,.28)!important}.vpq-ops button.no{background:rgba(255,59,48,.25)!important}
 @media(max-width:420px){.vpq-wrap{grid-template-columns:42% 1fr;gap:8px}}
 .axr-svg{display:block;width:100%;max-width:520px;margin:6px auto 10px;color:inherit}.axr-ans{grid-template-columns:1fr 1fr 1fr!important}.axr-ans button{font-size:20px!important;font-weight:800!important}.axr-ans small{display:block;font-size:11px;font-weight:600;opacity:.7}.axr-why{min-height:20px;margin:10px 2px 4px;font-size:14px;line-height:1.5}.axr-why b{color:#64D2FF}
+.fpt-top{display:flex;gap:12px;align-items:center;flex-wrap:wrap;margin:8px 0}.fpt-big{flex:1 1 180px;text-align:center}.fpt-pat{display:flex;justify-content:center;gap:8px;margin-bottom:4px}.fpt-pat span{width:46px;height:56px;display:grid;place-items:center;border-radius:14px;background:rgba(127,127,127,.15);font-size:30px;font-weight:800;transition:transform .06s}.fpt-pat span.on{background:#0A84FF;color:#fff;transform:scale(1.12)}
+.fpt-ctl{display:grid;gap:8px;flex:1 1 180px}.fpt-ctl #fptBpm{font-size:22px;min-width:44px;text-align:center}.fpt-ctl select{width:auto}
+.fpt-rate{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin:6px 0;padding:8px 10px;border-radius:12px;background:rgba(10,132,255,.14)}.fpt-rate span{font-weight:700;margin-right:4px}.fpt-rate[hidden]{display:none}
+.fpt-grid{display:grid;grid-template-columns:repeat(6,1fr);gap:5px;margin-top:8px}.fpt-grid button{display:grid;padding:6px 0;border-radius:10px;min-height:0;font-size:13px;background:rgba(127,127,127,.12)}.fpt-grid button small{font-size:10px;opacity:.75}.fpt-grid button.none{opacity:.6}.fpt-grid button.on{outline:2px solid #64D2FF}
 .im-bar{display:flex;height:12px;border-radius:6px;overflow:hidden;background:rgba(120,120,128,.15);margin-top:10px}.im-bar i{display:block;height:100%}.im-bar .ct{background:#34C759}.im-bar .sc{background:#0A84FF}.im-bar .out{background:#FF9500}
 .iv-ans button.ok{background:rgba(52,199,89,.22)!important}.iv-ans button.no{background:rgba(255,59,48,.2)!important}
 .rhy-play{margin:4px 0 10px;padding:14px;border:1px solid var(--line);border-radius:16px;background:var(--bg)}
@@ -1716,6 +1720,19 @@ body.inst-drum .kw-card{display:none}
     <div class="row"><select id="lgStr" aria-label="시작 줄"></select><select id="lgBpm" aria-label="빠르기"><option value="50">♩=50</option><option value="60" selected>♩=60</option><option value="80">♩=80</option><option value="100">♩=100</option></select><button id="lgBtn" class="primary">시작</button><span id="lgInfo" class="hint"></span></div>
     <div class="tiles" id="lgStats" style="margin-top:10px"></div>
     <p class="tone-tip" id="lgTip" hidden></p>
+  </div>
+  <div class="card" style="margin-top:12px" id="fptCard">
+    <h2>손가락 패턴 연습</h2>
+    <p class="hint" data-help="왼손(피아노는 오른손·왼손 따로) 네 손가락 1·2·3·4를 고르게 쓰는 연습이에요. 순서를 바꾼 24가지 패턴을 한 줄에서 되풀이해요(예: 1-3-2-4). 박자에 맞춰 반짝이는 숫자를 따라 누르고, 30초가 끝나면 깨끗했는지 스스로 매겨요. 깨끗하면 그 패턴의 기록 빠르기가 올라가고 다음엔 4만큼 빠르게 시작해요. 칸 색이 진할수록 빠르게 해낸 패턴이고, 회색은 아직 안 한 패턴이에요. '오늘의 패턴'은 안 해 봤거나 느린 것부터 골라요. 손이 아프면 바로 멈춰요.">1·2·3·4 손가락 순서 24가지를 박자에 맞춰 고르게.</p>
+    <div class="fpt-top"><div class="fpt-big" id="fptBig"></div><div class="fpt-ctl">
+      <div class="row" style="gap:6px"><button id="fptMinus" aria-label="느리게">−</button><b id="fptBpm">60</b><span class="hint">bpm</span><button id="fptPlus" aria-label="빠르게">+</button></div>
+      <select id="fptSub" aria-label="한 박에 몇 음"><option value="1">한 박에 1음</option><option value="2">한 박에 2음</option><option value="4">한 박에 4음</option></select>
+      <div class="row" style="gap:6px"><button id="fptGo" class="primary">▶ 30초</button><button id="fptPick">오늘의 패턴</button></div>
+    </div></div>
+    <div class="fpt-rate" id="fptRate" hidden><span>어땠어요?</span><button data-fptr="ok">✓ 깨끗했어요</button><button data-fptr="no">✗ 흔들렸어요</button></div>
+    <div class="fpt-grid" id="fptGrid"></div>
+    <div class="tiles" id="fptStats" style="margin-top:10px"></div>
+    <div class="hint" id="fptWeak" style="margin-top:6px"></div>
   </div>
   <div class="card" style="margin-top:12px" id="trlCard">
     <h2>트릴 속도</h2>
@@ -5423,7 +5440,7 @@ $('#toneBtn').onclick=()=>{if(TONE.on)return toneEnd(false);toneStart()};
 $('#instSel')&&$('#instSel').addEventListener('change',()=>setTimeout(()=>{if(TONE.on)toneEnd(false);toneShow()},0));toneShow();window.__tone=TONE;
 /* ---------- 조율 탭 갈래 고르기: 카드가 많아 조율·소리 / 귀 훈련 / 악보·이론 / 연주 기술로 걸러 보기(settings.tunerGrp). 숨은 카드로 이동하면 자동으로 '전체' ---------- */
 const TG_N={all:'전체',tune:'조율·소리',ear:'귀 훈련',read:'악보·이론',tech:'연주 기술'};
-const TG_MAP={axrCard:'read',vpqCard:'tune',mkmCard:'ear',sngCard:'ear',slwCard:'ear',trpCard:'read',glsCard:'read',toneCard:'tune',etCard:'tune',careCard:'tune',humCard:'tune',szCard:'tune',oscCard:'tune',rngCard:'tune',jiCard:'tune',hbCard:'tune',dsCard:'tune',sclCard:'tune',ladCard:'tech',ewCard:'ear',tsbCard:'tech',earCard:'ear',pmCard:'ear',imCard:'ear',ecCard:'ear',rmCard:'ear',rdCard:'ear',mdCard:'ear',cpCard:'ear',nrCard:'read',nwCard:'read',cspCard:'read',rnqCard:'read',tmCard:'read',czCard:'read',nvCard:'read',rnvCard:'read',svCard:'read',fgCard:'read',tapeCard:'read',fbCard:'read',dynCard:'tech',atkCard:'tech',xcCard:'tech',lgCard:'tech',trlCard:'tech',vibCard:'tech',bowCard:'tech',shCard:'tech',hmCard:'tech'};
+const TG_MAP={fptCard:'tech',axrCard:'read',vpqCard:'tune',mkmCard:'ear',sngCard:'ear',slwCard:'ear',trpCard:'read',glsCard:'read',toneCard:'tune',etCard:'tune',careCard:'tune',humCard:'tune',szCard:'tune',oscCard:'tune',rngCard:'tune',jiCard:'tune',hbCard:'tune',dsCard:'tune',sclCard:'tune',ladCard:'tech',ewCard:'ear',tsbCard:'tech',earCard:'ear',pmCard:'ear',imCard:'ear',ecCard:'ear',rmCard:'ear',rdCard:'ear',mdCard:'ear',cpCard:'ear',nrCard:'read',nwCard:'read',cspCard:'read',rnqCard:'read',tmCard:'read',czCard:'read',nvCard:'read',rnvCard:'read',svCard:'read',fgCard:'read',tapeCard:'read',fbCard:'read',dynCard:'tech',atkCard:'tech',xcCard:'tech',lgCard:'tech',trlCard:'tech',vibCard:'tech',bowCard:'tech',shCard:'tech',hmCard:'tech'};
 function tgCards(){const sec=$('#tab-tuner');if(!sec)return [];return [...sec.children].filter(c=>c.classList.contains('card')&&!c.classList.contains('tuner')&&c.id!=='skCard').map(c=>{let g=TG_MAP[c.id];if(!g){const h=c.querySelector('h2');g=h&&/롱톤/.test(h.textContent)?'tech':'tune'}c.dataset.tg=g;return c})}
 function tgSet(g){if(!TG_N[g])g='all';settings.tunerGrp=g;saveSettings();tgApply()}
 /* 연습 찾기: 카드 제목·작은 제목(h3)·설명 글에 검색어가 있으면 갈래와 상관없이 보여 줘요. Enter면 처음 맞는 곳으로 */
@@ -7284,6 +7301,43 @@ $('#vpqCard').addEventListener('click',e=>{const m=e.target.closest('[data-vpqm]
       const pts=first&&VPQ.ok>0?nookAddPoints(3):0;toast(`${VPQ.ok}/8 맞혔어요${VPQ.ok===8?' 🎉':''}${pts?' · 누크 포인트 +3':''}`);VPQ.q=null}else VPQ.q=VPQ.qs[VPQ.i];vpqRender()}});
 function vpqShow(){const c=$('#vpqCard');if(!c)return;let ok=true;try{ok=careKind()==='str'}catch(e){}c.hidden=!ok;if(ok)vpqRender()}
 try{vpqShow()}catch(e){console.warn('vpq',e)}
+/* ---------- 손가락 패턴 연습: 1·2·3·4 순서 24가지를 클릭 박자에 맞춰 30초 되풀이, 스스로 ✓/✗ 매기기 → 패턴별 최고 bpm 지도(현악기·기타·피아노) ---------- */
+var FPT_ALL=(()=>{const o=[],r=(a,b)=>{if(!b.length)return o.push(a.join(''));b.forEach((x,i)=>r([...a,x],b.filter((_,j)=>j!==i)))};r([],['1','2','3','4']);return o})();
+var FPT={on:false,pat:'1234',bpm:60,t0:0,next:0,i:0,tm:0,raf:0,end:0,ran:false};
+function fptOk(){try{const k=careKind();return k==='str'||k==='fret'||k==='piano'}catch(e){return true}}
+function fptData(){const h=LS.get('fpt',{bpm:{},last:{},days:{},sub:2,n:0});h.bpm=h.bpm||{};h.last=h.last||{};h.days=h.days||{};return h}
+function fptPickToday(){const h=fptData(),tk=todayKey(new Date());let seed=0;for(const c of tk)seed=(seed*31+c.charCodeAt(0))%9973;
+  const L=FPT_ALL.map((p,i)=>[p,(h.bpm[p]||0)+(h.last[p]===tk?40:0)+((i*7+seed)%24)/24]).sort((a,b)=>a[1]-b[1]);return L[0][0]}
+function fptClick(t,acc){const a=ensureAudio(),o=a.createOscillator(),g=a.createGain();o.type='square';o.frequency.value=acc?1600:1050;g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(acc?.18:.1,t+.002);g.gain.exponentialRampToValueAtTime(.001,t+.035);o.connect(g);g.connect(a.destination);o.start(t);o.stop(t+.05)}
+function fptStep(){return 60/FPT.bpm/(+$('#fptSub').value||2)}
+function fptSched(){if(!FPT.on)return;const a=ensureAudio(),sub=+$('#fptSub').value||2;while(FPT.next<a.currentTime+.15&&FPT.next<FPT.end){fptClick(FPT.next,FPT.i%sub===0);FPT.i++;FPT.next+=fptStep()}
+  if(a.currentTime>=FPT.end)return fptStop(true);FPT.tm=setTimeout(fptSched,40)}
+function fptFrame(){if(!FPT.on)return;const a=ensureAudio(),k=Math.max(0,Math.floor((a.currentTime-FPT.t0)/fptStep())),left=Math.max(0,Math.ceil(FPT.end-a.currentTime));fptBig(a.currentTime<FPT.t0?-1:k%4,left);FPT.raf=requestAnimationFrame(fptFrame)}
+function fptBig(on,left){$('#fptBig').innerHTML=`<div class="fpt-pat">${[...FPT.pat].map((c,i)=>`<span class="${i===on?'on':''}">${c}</span>`).join('')}</div><div class="hint">${FPT.on?(on<0?'준비…':`${left}초 남음`):`이 패턴 최고 ${fptData().bpm[FPT.pat]||'-'} bpm`}</div>`}
+function fptStart(){if(FPT.on)return fptStop(false);const a=ensureAudio();FPT.on=true;FPT.ran=false;FPT.i=0;FPT.t0=a.currentTime+60/FPT.bpm;
+  for(let j=0;j<4;j++)fptClick(a.currentTime+.05+j*(60/FPT.bpm)*.25,false);FPT.next=FPT.t0;FPT.end=FPT.t0+30;$('#fptGo').textContent='■ 멈추기';$('#fptRate').hidden=true;fptSched();fptFrame()}
+function fptStop(done){FPT.on=false;clearTimeout(FPT.tm);cancelAnimationFrame(FPT.raf);$('#fptGo').textContent='▶ 30초';
+  const ran=done||(ensureAudio().currentTime-FPT.t0>=10);$('#fptRate').hidden=!ran;fptBig(-2,0);if(ran)try{navigator.vibrate&&navigator.vibrate(80)}catch(e){}}
+function fptRate(ok){const h=fptData(),tk=todayKey(new Date()),p=FPT.pat,sub=+$('#fptSub').value||2,eff=Math.round(FPT.bpm*sub/2);h.n=(h.n||0)+1;h.last[p]=tk;h.sub=sub;let msg;
+  if(ok){const first=!h.days[tk];h.days[tk]=(h.days[tk]||0)+1;const prev=h.bpm[p]||0;if(eff>prev)h.bpm[p]=eff;const pts=first?nookAddPoints(3):0;
+    FPT.bpm=Math.min(200,FPT.bpm+4);msg=`${eff>prev&&prev?'새 기록! ':''}${p} 패턴 ${eff} bpm${pts?' · 누크 포인트 +3':''} · 다음엔 ${FPT.bpm} bpm`}
+  else{FPT.bpm=Math.max(40,FPT.bpm-4);msg=`괜찮아요. ${FPT.bpm} bpm으로 조금 느리게 다시 해 봐요`}
+  const ks=Object.keys(h.days).sort();while(ks.length>120)delete h.days[ks.shift()];LS.set('fpt',h);$('#fptRate').hidden=true;toast(msg);fptShow()}
+function fptShow(){const c=$('#fptCard');if(!c)return;const ok=fptOk();c.hidden=!ok;if(!ok){if(FPT.on)fptStop(false);return}
+  const h=fptData(),vals=Object.values(h.bpm),mx=Math.max(60,...vals,0),mn=vals.length?Math.min(...vals):0;$('#fptBpm').textContent=FPT.bpm;
+  $('#fptGrid').innerHTML=FPT_ALL.map(p=>{const v=h.bpm[p]||0,a=v?.18+.62*Math.min(1,(v-40)/Math.max(20,mx-40)):0;return `<button data-fptp="${p}" class="${p===FPT.pat?'on':''}${v?'':' none'}" style="${v?`background:rgba(48,209,88,${a.toFixed(2)})`:''}"><b>${p}</b><small>${v||'-'}</small></button>`}).join('');
+  const done=vals.length,avg=done?Math.round(vals.reduce((a,b)=>a+b,0)/done):0,days=Object.keys(h.days).length;
+  $('#fptStats').innerHTML=done?`<div class="tile"><b>${done}/24</b><span>해낸 패턴</span></div><div class="tile"><b>${avg}</b><span>평균 bpm</span></div><div class="tile"><b>${days}일</b><span>연습한 날</span></div>`:'';
+  const slow=Object.entries(h.bpm).sort((a,b)=>a[1]-b[1]).slice(0,3);
+  $('#fptWeak').textContent=done<24?`아직 안 한 패턴 ${24-done}개 · 오늘의 패턴을 누르면 안 한 것부터 골라요`:slow.length&&mx-mn>=12?`느린 패턴: ${slow.map(([p,v])=>`${p} ${v}`).join(', ')} · 다른 패턴보다 ${mx-mn} bpm 느려요`:'24가지가 고르게 빨라요. 한 박에 4음으로 올려 봐요';
+  if(!FPT.on)fptBig(-2,0)}
+$('#fptGo').onclick=()=>fptStart();$('#fptPick').onclick=()=>{if(FPT.on)fptStop(false);FPT.pat=fptPickToday();const v=fptData().bpm[FPT.pat];if(v)FPT.bpm=Math.min(200,Math.round(v*2/(+$('#fptSub').value||2))+4);fptShow()};
+$('#fptMinus').onclick=()=>{FPT.bpm=Math.max(40,FPT.bpm-4);$('#fptBpm').textContent=FPT.bpm};$('#fptPlus').onclick=()=>{FPT.bpm=Math.min(200,FPT.bpm+4);$('#fptBpm').textContent=FPT.bpm};
+$('#fptSub').onchange=()=>{const h=fptData();h.sub=+$('#fptSub').value;LS.set('fpt',h)};
+$('#fptGrid').addEventListener('click',e=>{const b=e.target.closest('[data-fptp]');if(!b||FPT.on)return;FPT.pat=b.dataset.fptp;$('#fptRate').hidden=true;fptShow()});
+$('#fptRate').addEventListener('click',e=>{const b=e.target.closest('[data-fptr]');if(b)fptRate(b.dataset.fptr==='ok')});
+try{$('#fptSub').value=String(fptData().sub||2);FPT.pat=fptPickToday();fptShow()}catch(e){console.warn('fpt',e)}
+window.__fpt={FPT,ALL:FPT_ALL,rate:fptRate,start:fptStart,stop:fptStop,pick:fptPickToday,show:fptShow};
 window.__vpq={VPQ,P:VPQ_P,start:vpqStart,render:vpqRender,show:vpqShow};
 function ecLoop(){if(!EC.on)return;EC.raf=requestAnimationFrame(ecLoop);if(EC.ph!=='play')return;const now=performance.now(),dt=Math.min(.1,(now-EC.last)/1000);EC.last=now;
   const n=EC.mel[EC.i],r=readPitch(),nd=$('#ecNeedle');
