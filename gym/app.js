@@ -330,7 +330,7 @@ function renderToday(){
     ${brCardHtml()}
     ${sgCardHtml(plan, type, tsp)}
     ${toolsHtml()}
-    ${chlCardHtml()}${bngCardHtml()}${dceCardHtml()}
+    ${chlCardHtml()}${bngCardHtml()}${dceCardHtml()}${thdCardHtml()}
     ${wkgCardHtml()}${streakCardHtml()}
     ${sportTodayCard()}
     ${tbkCardHtml()}
@@ -5876,6 +5876,55 @@ function bngRedraw(){ const el=document.querySelector('.bng-card'); if(!el) retu
 document.addEventListener('click', ev => { const b=ev.target.closest('[data-bngm]'); if(!b) return; const ym=bngYm(), G=LS.get('bingo',{})||{}, g=G[ym]||(G[ym]={}); g.man=g.man||{};
   if(g.man[b.dataset.bngm]) delete g.man[b.dataset.bngm]; else g.man[b.dataset.bngm]=today(); LS.set('bingo',G); bngRedraw(); });
 window.__bng={state:bngState, tiles:bngTiles, html:bngCardHtml};
+/* ---------- 나만의 30일 도전: 맨몸 동작 하나를 정해 날마다 조금씩 늘리기(7일째마다 쉬기 선택), 한 날은 운동 기록에도 남김. gym.thd {cur{k,start,base,inc,rest,log{날:{n,id}}},hist[] 10} ---------- */
+let THD_EDIT=false;
+function thdMoves(){ return D.EX.filter(e => e.t===0&&!e.w&&(e.u==='reps'||e.u==='sec')&&e.p!=='mob'); }
+function thdSt(){ return Object.assign({cur:null,hist:[]}, LS.get('thd',{})); }
+function thdIdx(c,d){ return Math.round((parseYmd(d)-parseYmd(c.start))/864e5); }
+function thdRest(c,i){ return !!c.rest&&i%7===6; }
+function thdTarget(c,i){ let n=0; for(let j=0;j<i;j++) if(!thdRest(c,j)) n++; return c.base+c.inc*n; }
+function thdInfo(c){ const t=today(), ti=thdIdx(c,t), cells=[]; let done=0, need=0, streak=0, run=0;
+  for(let i=0;i<30;i++){ const d=addDays(c.start,i), r=thdRest(c,i), L=c.log[d], tg=thdTarget(c,i); let st=r?'rest':L?(L.n>=tg?'ok':'part'):d<t?'miss':d===t?'now':'fut';
+    if(!r&&d<=t){ need+=d<t||L?1:0; } if(st==='ok'||st==='part') done++; cells.push({i,d,st,tg,n:L?L.n:0}); }
+  for(let i=Math.min(29,ti);i>=0;i--){ const x=cells[i]; if(x.st==='rest') continue; if(x.st==='ok'||x.st==='part'){ streak++; } else if(x.st==='now') continue; else break; }
+  const total=cells.filter(x => x.st!=='rest').length; return {cells, ti, done, total, streak, over:ti>29}; }
+function thdFinish(st, why){ const c=st.cur; if(!c) return; const I=thdInfo(c), pct=Math.round(I.done/I.total*100), last=c.base+c.inc*(I.total-1);
+  st.hist=[{k:c.k, start:c.start, end:today(), done:I.done, total:I.total, top:Math.max(0,...Object.values(c.log).map(x => x.n)), goal:last, why}].concat(st.hist||[]).slice(0,10); st.cur=null; LS.set('thd',st);
+  if(why==='end'&&pct>=80){ wkgPoints(20); toast(`30일 도전 ${pct}% 완주! 누크 포인트 +20`); } }
+function thdForm(){ const L=thdMoves(), k0=(L.find(e => e.k==='pushup')||L[0]).k;
+  return `<div class="thd-f"><label class="w2">동작<select id="thdK">${L.map(e => `<option value="${e.k}"${e.k===k0?' selected':''}>${esc(e.n)}${e.u==='sec'?' (초)':''}</option>`).join('')}</select></label>
+    <label>첫날 목표<input type="number" id="thdB" min="1" max="300" value="10" inputmode="numeric"></label><label>날마다 더하기<select id="thdI"><option value="1">+1</option><option value="2" selected>+2</option><option value="3">+3</option><option value="5">+5</option><option value="10">+10</option></select></label>
+    <label class="w2 thd-ck"><input type="checkbox" id="thdR" checked> 7일째마다 쉬기(쉬는 날은 늘리지 않아요)</label><p class="small muted w2" id="thdPrev" style="margin:0">${thdPrevTxt(k0,10,2,true)}</p>
+    <div class="row w2" style="gap:6px;justify-content:flex-end">${thdSt().cur?'<button class="btn sm ghost" data-thd="cancel">취소</button>':''}<button class="btn sm primary" data-thd="start">오늘 시작</button></div></div>`; }
+function thdPrevTxt(k,b,inc,r){ if(k==null){ k=($('#thdK')||{}).value; b=+(($('#thdB')||{}).value)||0; inc=+(($('#thdI')||{}).value)||1; r=($('#thdR')||{}).checked; } const e=EXK[k]; if(!e||!b) return ''; const c={base:b,inc,rest:r?1:0}, last=thdTarget(c,29), u=e.u==='sec'?'초':'회';
+  return `30일째 목표 ${last}${u}${last>(e.u==='sec'?300:150)?' · 꽤 많아요. 더하기를 줄여 봐요':''}`; }
+function thdCardHtml(){ const st=thdSt(), c=st.cur;
+  const head=`<div class="spread"><h2>📅 나만의 30일 도전 ${tip('맨몸 동작 하나를 골라 첫날 목표와 날마다 더할 수를 정해요. 30일 동안 하루 목표가 조금씩 올라가요. "7일째마다 쉬기"를 켜면 일곱째 날마다 쉬고 그날은 늘리지 않아요. 한 날을 누르면 운동 기록에도 남아요. 못 한 날이 있어도 다음 날 목표는 그대로 올라가니 할 수 있는 만큼만 해요. 30일 중 80% 넘게 하면 누크 포인트 20점을 받아요. 아프면 쉬어요.')}</h2>${c&&!THD_EDIT?'<button class="btn sm ghost" data-thd="new">바꾸기</button>':''}</div>`;
+  if(!c||THD_EDIT){ const H=(st.hist||[])[0]; return `<div class="card thd-card">${head}${!c?'<p class="small" style="margin:0 0 6px">하루 몇 분이면 되는 작은 도전으로 30일을 채워 봐요.</p>':''}${thdForm()}${H?`<p class="small muted" style="margin:8px 0 0">지난 도전: ${esc((EXK[H.k]||{}).n||H.k)} ${H.done}/${H.total}일 · 최고 ${H.top}${(EXK[H.k]||{}).u==='sec'?'초':'회'}</p>`:''}</div>`; }
+  const e=EXK[c.k]||{n:c.k,u:'reps'}, u=e.u==='sec'?'초':'회', I=thdInfo(c), t=today();
+  if(I.over){ thdFinish(st,'end'); return thdCardHtml(); }
+  const ti=I.ti, rest=thdRest(c,ti), tg=thdTarget(c,ti), L=c.log[t];
+  const now=rest?`<div class="thd-now rest"><b>오늘은 쉬는 날 🌿</b><small>내일 목표 ${thdTarget(c,ti+1)}${u}</small></div>`
+    :L?`<div class="thd-now ok"><b>${ti+1}일째 ${L.n}${u} 했어요 ✓</b><small>${L.n>=tg?'목표 달성!':`목표 ${tg}${u} 중 ${L.n}${u}`} · 내일 ${thdTarget(c,ti+1)}${u}</small><button class="btn sm ghost" data-thd="undo">↺ 되돌리기</button></div>`
+    :`<div class="thd-now"><div class="grow"><small>${ti+1}일째 오늘 목표</small><b>${esc(e.n)} ${tg}${u}</b>${e.u!=='sec'&&tg>=30?`<small>${Math.ceil(tg/Math.min(25,Math.ceil(tg/3)))}세트로 나눠도 돼요</small>`:''}</div><div class="thd-in"><input type="number" id="thdN" min="1" max="999" value="${tg}" inputmode="numeric" aria-label="한 ${u==='초'?'초':'횟수'}"><button class="btn primary" data-thd="done">✓ 했어요</button></div></div>`;
+  const grid=I.cells.map(x => `<i class="thd-c ${x.st}${x.i===ti?' td':''}" title="${x.i+1}일째 ${x.st==='rest'?'쉬는 날':`목표 ${x.tg}${u}${x.n?` · ${x.n}${u}`:''}`}">${x.st==='rest'?'·':x.i+1}</i>`).join('');
+  return `<div class="card thd-card">${head}<p class="small muted" style="margin:0 0 6px">${esc(e.n)} · 첫날 ${c.base}${u}, 날마다 +${c.inc}${u}${c.rest?' · 7일째 쉼':''} · ${I.done}/${I.total}일 했어요${I.streak>=2?` · ${I.streak}일 연속 🔥`:''}</p>${now}<div class="thd-grid">${grid}</div>
+    <div class="row" style="justify-content:flex-end;margin-top:6px"><button class="btn sm ghost" data-thd="quit">${THD_QUIT?'한 번 더 누르면 그만둬요':'그만두기'}</button></div></div>`; }
+let THD_QUIT=false;
+function thdRedraw(){ const el=document.querySelector('.thd-card'); if(!el) return; const w=document.createElement('div'); w.innerHTML=thdCardHtml(); el.replaceWith(w.firstElementChild); const p=$('#thdPrev'); if(p) p.textContent=thdPrevTxt(); }
+document.addEventListener('click', ev => { const b=ev.target.closest('.thd-card [data-thd]'); if(!b) return; const a=b.dataset.thd, st=thdSt(), c=st.cur; if(a!=='quit') THD_QUIT=false;
+  if(a==='new'){ THD_EDIT=true; return thdRedraw(); } if(a==='cancel'){ THD_EDIT=false; return thdRedraw(); }
+  if(a==='start'){ const k=$('#thdK').value, base=Math.round(+$('#thdB').value||0), inc=+$('#thdI').value||1; if(!EXK[k]) return; if(!(base>=1&&base<=300)) return toast('첫날 목표를 1~300 사이로 적어 주세요');
+    if(c) thdFinish(st,'change'); const s2=thdSt(); s2.cur={k, start:today(), base, inc, rest:$('#thdR').checked?1:0, log:{}}; LS.set('thd',s2); THD_EDIT=false; toast('30일 도전을 시작했어요! 오늘부터 하루씩'); return thdRedraw(); }
+  if(!c) return; const t=today(), e=EXK[c.k];
+  if(a==='done'){ const n=Math.round(+(($('#thdN')||{}).value)||0); if(!(n>=1&&n<=999)) return toast('한 만큼 숫자로 적어 주세요'); const sec=e.u==='sec'?n:n*3, min=Math.max(1,Math.round(sec/60)), now=Date.now(), id=uid();
+    S.logs.push({id, date:t, type:'ivl', name:`30일 도전 · ${e.n}`, sub:`${thdIdx(c,t)+1}일째`, start:now-sec*1000, end:now, dur:min, vol:0, kcal:Math.round((e.met||4)*bw()*sec/3600), items:[{k:c.k, sets:[{kg:'', reps:String(n), done:true}]}]});
+    saveLogs(); try{ syncLink(); }catch(er){} c.log[t]={n,id}; LS.set('thd',st); const tg=thdTarget(c,thdIdx(c,t)); toast(n>=tg?`${thdIdx(c,t)+1}일째 성공! 💪`:'기록했어요. 할 수 있는 만큼이 최고예요'); return thdRedraw(); }
+  if(a==='undo'){ const L=c.log[t]; if(!L) return; S.logs=S.logs.filter(l => l.id!==L.id); saveLogs(); delete c.log[t]; LS.set('thd',st); return thdRedraw(); }
+  if(a==='quit'){ if(!THD_QUIT){ THD_QUIT=true; return thdRedraw(); } THD_QUIT=false; thdFinish(st,'quit'); return thdRedraw(); } });
+document.addEventListener('input', ev => { if(['thdK','thdB','thdI','thdR'].includes(ev.target.id)){ const p=$('#thdPrev'); if(p) p.textContent=thdPrevTxt(); } });
+document.addEventListener('change', ev => { if(['thdK','thdI','thdR'].includes(ev.target.id)){ const p=$('#thdPrev'); if(p) p.textContent=thdPrevTxt(); } });
+window.__thd={st:thdSt, info:thdInfo, target:thdTarget, html:thdCardHtml};
 function chlCardHtml(){ const k=chlMove(), e=EXK[k], unit=e&&e.u==='sec'?'초':'회', mine=chlMine();
   return `<div class="card chl-card" id="chlCard"><div class="spread"><h2>이번 주 도전 동작 ${tip('월요일마다 바뀌어요. 카메라로 따라 하면 바른 자세로 한 횟수(버티기는 초)만 세서 한 주 동안 더해요. 맨몸 동작이라 누구나 같은 조건으로 겨뤄요.')}</h2><span class="tag acc">${esc(lgLeft())}</span></div>
     <div class="chl-row"><div class="grow"><b class="chl-move">${esc(e?e.n:k)}</b><small>내 기록 <b>${num(mine)}${unit}</b> · 바른 자세만 세요</small></div><button class="btn primary" id="chlGo">${ico('cam')}도전하기</button></div>
