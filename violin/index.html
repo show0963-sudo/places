@@ -821,6 +821,10 @@ body.inst-drum .kw-card{display:none}
 .mkm-svg .nh{fill:#fff}.mkm-svg .stem{stroke:#fff;stroke-width:1.3}.mkm-svg .lab{fill:rgba(255,255,255,.75);font-size:10px;text-anchor:middle}.mkm-svg .rest{fill:#fff;font-size:20px;text-anchor:middle}.mkm-svg .tie{stroke:rgba(255,255,255,.6);stroke-width:2;stroke-dasharray:3 3}
 .mkm-pal{display:grid;grid-template-columns:repeat(5,1fr);gap:6px;margin-top:8px}.mkm-pal button{display:flex;flex-direction:column;align-items:center;padding:6px 2px;min-height:48px;border-radius:12px}.mkm-pal small{font-size:10.5px;opacity:.65}
 .mkm-list{margin-top:8px;display:flex;flex-direction:column;gap:6px}.mkm-it{display:flex;gap:6px}.mkm-ld{flex:1;display:flex;flex-direction:column;align-items:flex-start;text-align:left;padding:8px 10px;border-radius:12px}.mkm-ld small{opacity:.65;font-size:11px}.mkm-x{flex:none;padding:0 12px}
+.vbg-card{margin:0 0 12px}.vbg-g{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin-top:8px}
+.vbg-c{position:relative;aspect-ratio:1;border-radius:14px;background:rgba(255,255,255,.06)!important;border:1px solid rgba(255,255,255,.08)!important;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;padding:4px!important;text-align:center;color:inherit;font:inherit;min-height:0!important;box-shadow:none!important}
+.vbg-c span{font-size:22px;line-height:1}.vbg-c small{font-size:10.5px;line-height:1.2;opacity:.8;word-break:keep-all}.vbg-c.man{border-style:dashed!important;cursor:pointer}
+.vbg-c.ok{background:rgba(48,209,88,.2)!important;border-color:rgba(48,209,88,.55)!important}.vbg-c.ln{background:rgba(255,214,10,.22)!important;border-color:#FFD60A!important}.vbg-c i{position:absolute;top:4px;right:6px;font-style:normal;font-size:11px;color:#30D158;font-weight:800}.vbg-c.ln i{color:#FFD60A}
 .im-bar{display:flex;height:12px;border-radius:6px;overflow:hidden;background:rgba(120,120,128,.15);margin-top:10px}.im-bar i{display:block;height:100%}.im-bar .ct{background:#34C759}.im-bar .sc{background:#0A84FF}.im-bar .out{background:#FF9500}
 .iv-ans button.ok{background:rgba(52,199,89,.22)!important}.iv-ans button.no{background:rgba(255,59,48,.2)!important}
 .rhy-play{margin:4px 0 10px;padding:14px;border:1px solid var(--line);border-radius:16px;background:var(--bg)}
@@ -930,6 +934,10 @@ body.inst-drum .kw-card{display:none}
   <div class="card msn-card" id="msnCard"><div class="card-head"><h2>오늘의 도전 카드</h2><span class="hint" id="msnSum"></span></div>
     <p class="hint" data-help="날마다 색다른 연습 도전을 한 장 뽑아 줘요. 평소 안 하던 방식으로 치면 귀와 손이 새로 깨어나요. 해냈으면 '해냈어요'를 눌러 모아요. 마음에 안 들면 하루 두 번까지 다시 뽑을 수 있어요.">하루 한 장, 평소와 다른 방식으로 쳐 보는 짧은 도전이에요.</p>
     <div id="msnBody"></div>
+  </div>
+  <div class="card vbg-card" id="vbgCard"><div class="card-head"><h2 id="vbgH">이달의 연습 빙고</h2><span class="hint" id="vbgSum"></span></div>
+    <p class="hint" data-help="달마다 새로 섞이는 16칸이에요. 연습 시간·채점·귀 훈련 같은 기록으로 저절로 채워지는 칸이 12개, 내가 눌러 채우는 칸(점선)이 4개예요. 가로·세로·대각선 한 줄을 채울 때마다 누크 포인트 10점을 받아요.">기록으로 채워지는 16칸, 한 줄마다 포인트를 받아요.</p>
+    <div id="vbgBody"></div>
   </div>
   <div class="card rf-card" id="rfCard" hidden></div>
   <div class="chl-grid">
@@ -4482,6 +4490,43 @@ $('#msnCard').addEventListener('click',e=>{const b=e.target.closest('[data-msn]'
   if(v.done[v.i]===todayKey())delete v.done[v.i];else{v.done[v.i]=todayKey();const got=msnPool().filter(i=>v.done[i]).length;toast(got===msnPool().length?'도전 카드를 모두 모았어요! 🏆':`도전 성공! ${got}장째 모았어요`)}
   LS.set('msn',v);msnShow()});
 window.__msn={st:msnSt,today:msnToday,show:msnShow,pool:msnPool};
+/* ---------- 이달의 연습 빙고: 달마다 섞이는 4×4, 기록으로 자동(12)+직접(4), 줄마다 누크 포인트 10 ---------- */
+var VBG_POOL=[
+  ['d5','📅','한 주에 5일 연습',m=>{const W={};m.days.forEach(d=>{const x=new Date(d+'T00:00:00'),k=todayKey(new Date(x-((x.getDay()+6)%7)*864e5));W[k]=(W[k]||0)+1});return Object.values(W).some(n=>n>=5)}],
+  ['d15','🗓️','이달 15일 연습',m=>m.days.length>=15],
+  ['m60','⏱️','하루 60분 연습',m=>m.days.some(d=>(practiceLog[d]||0)>=3600)],
+  ['s90','🎯','채점 90점 넘기',m=>m.T.some(t=>t.score>=90)],
+  ['tk20','🎻','채점 20판',m=>m.T.length>=20],
+  ['newp','🆕','새 곡 첫 채점',m=>{const first={};for(const t of takes){if(!t||!t.pid||/^연습:/.test(t.pname||''))continue;if(!first[t.pid]||t.t<first[t.pid])first[t.pid]=t.t}return Object.values(first).some(x=>x>=m.t0&&x<m.t1)}],
+  ['scale','🎼','음계 악보 채점',m=>m.T.some(t=>/^연습:/.test(t.pname||''))],
+  ['ear3','👂','훈련 3가지 하기',m=>m.quiz>=3],
+  ['st5','🔥','5일 연속 연습',m=>{let r=0;for(const d of m.days){r=(r&&m.prev===vbgPrev(d))?r+1:1;m.prev=d;if(r>=5)return true}return false}],
+  ['early','🌅','아침 9시 전 채점',m=>m.T.some(t=>new Date(t.t).getHours()<9)],
+  ['lst','🎧','감상곡 3곡 듣기',m=>{const h=(LS.get('lstn',{})||{}).heard||{};return Object.values(h).filter(x=>x&&x.d>=m.from&&x.d<=m.to).length>=3}],
+  ['p3','📈','한 곡을 사흘 연습',m=>{const D={};m.T.forEach(t=>{if(!t.pid)return;(D[t.pid]=D[t.pid]||new Set()).add(todayKey(new Date(t.t)))});return Object.values(D).some(x=>x.size>=3)}],
+  ['conc','🎫','공연 보러 가기',m=>(LS.get('concerts',[])||[]).some(c=>c&&c.d>=m.from&&c.d<=m.to&&c.d<=todayKey())],
+  ['mkm','✍️','선율 만들어 저장',m=>((LS.get('mkm',{})||{}).saved||[]).some(x=>x.at>=m.t0&&x.at<m.t1)],
+  ['star','⭐','연주 하나 보관',m=>m.T.some(t=>t.star)],
+  ['m30','🌙','30분 넘긴 날 10일',m=>m.days.filter(d=>(practiceLog[d]||0)>=1800).length>=10],
+  ['m:show','🙋','누군가 앞에서 연주',null],['m:lesson','👩‍🏫','레슨 받기',null],['m:care','🧴','악기 닦고 손질',null],['m:video','📹','연주 영상 찍기',null],['m:duet','🎶','함께 연주하기',null],['m:sheet','📄','새 악보 구하기',null],['m:slow','🐢','아주 느리게 한 곡',null]];
+function vbgPrev(d){const x=new Date(d+'T12:00:00');x.setDate(x.getDate()-1);return todayKey(x)}
+function vbgYm(){return todayKey().slice(0,7)}
+function vbgTiles(ym){let h=2166136261;for(const c of 'vbingo'+ym){h^=c.charCodeAt(0);h=Math.imul(h,16777619)}const r=()=>{h^=h<<13;h^=h>>>17;h^=h<<5;return((h>>>0)%10000)/10000};
+  const sh=A=>A.map(x=>[r(),x]).sort((a,b)=>a[0]-b[0]).map(x=>x[1]);return sh([...sh(VBG_POOL.filter(x=>x[3])).slice(0,12),...sh(VBG_POOL.filter(x=>!x[3])).slice(0,4)])}
+function vbgState(ym){ym=ym||vbgYm();const[Y,M]=ym.split('-').map(Number),from=ym+'-01',to=`${ym}-${String(new Date(Y,M,0).getDate()).padStart(2,'0')}`,t0=new Date(Y,M-1,1).getTime(),t1=new Date(Y,M,1).getTime();
+  const days=Object.keys(practiceLog).filter(d=>d>=from&&d<=to&&(practiceLog[d]||0)>=60).sort(),T=takes.filter(t=>t&&!t.wait&&t.t>=t0&&t.t<t1);
+  let quiz=0;try{for(let i=0;i<localStorage.length;i++){const k=localStorage.key(i);if(!k||!k.startsWith('vp.'))continue;const v=localStorage.getItem(k);if(!v||v.indexOf('"days"')<0)continue;try{const o=JSON.parse(v);if(o&&o.days&&typeof o.days==='object'&&Object.keys(o.days).some(d=>d>=from&&d<=to))quiz++}catch(e){}}}catch(e){}
+  const m={from,to,t0,t1,days,T,quiz},G=LS.get('bingo',{})||{},g=G[ym]||{};
+  const L=vbgTiles(ym).map(x=>({id:x[0],ic:x[1],n:x[2],man:!x[3],ok:x[3]?(()=>{try{return!!x[3](m)}catch(e){return false}})():!!(g.man||{})[x[0]]}));
+  const lines=[];for(let i=0;i<4;i++){lines.push([0,1,2,3].map(j=>i*4+j));lines.push([0,1,2,3].map(j=>j*4+i))}lines.push([0,5,10,15],[3,6,9,12]);
+  return{ym,L,lines:lines.filter(l=>l.every(i=>L[i].ok)),n:L.filter(t=>t.ok).length,paid:+g.paid||0}}
+function vbgShow(){const box=$('#vbgBody');if(!box)return;const st=vbgState(),M=+st.ym.slice(5);$('#vbgH').textContent=`${M}월 연습 빙고`;$('#vbgSum').textContent=`${st.n}/16 · 빙고 ${st.lines.length}줄`;
+  if(st.lines.length>st.paid){const G=LS.get('bingo',{})||{},g=G[st.ym]||(G[st.ym]={}),add=st.lines.length-(+g.paid||0);g.paid=st.lines.length;LS.set('bingo',G);const pts=nookAddPoints(10*add);setTimeout(()=>toast(`빙고 ${add}줄!${pts?` 누크 포인트 +${10*add}`:''}`),300)}
+  const inL=new Set(st.lines.flat());
+  box.innerHTML=`<div class="vbg-g">${st.L.map((t,i)=>`<${t.man?`button data-vbgm="${t.id}"`:'div'} class="vbg-c${t.ok?' ok':''}${t.man?' man':''}${inL.has(i)?' ln':''}" title="${esc(t.n)}"><span>${t.ic}</span><small>${esc(t.n)}</small>${t.ok?'<i>✓</i>':''}</${t.man?'button':'div'}>`).join('')}</div>`}
+$('#vbgCard').addEventListener('click',e=>{const b=e.target.closest('[data-vbgm]');if(!b)return;const ym=vbgYm(),G=LS.get('bingo',{})||{},g=G[ym]||(G[ym]={});g.man=g.man||{};
+  if(g.man[b.dataset.vbgm])delete g.man[b.dataset.vbgm];else g.man[b.dataset.vbgm]=todayKey();LS.set('bingo',G);vbgShow()});
+window.__vbg={state:vbgState,tiles:vbgTiles,show:vbgShow};
 const VFACT=[
 ['송진은 많이 바를수록 소리가 좋아져요','너무 많으면 거친 소리와 하얀 가루만 늘어요. 보통 몇 시간 연습마다 활털에 몇 번 문지르면 충분해요.'],
 ['연습이 끝나도 활털은 감아 둔 채로 둬도 돼요','활털을 늘 풀어 둬야 활대가 휘지 않아요. 케이스에 넣기 전에 나사를 풀어 주세요.'],
@@ -8460,7 +8505,7 @@ function renderGoals(){const box=$('#wgCard');if(!box)return;const s=wgState();l
   const b=box.querySelector('[data-wgo]');if(b)b.onclick=async()=>{const g=s.goals.find(x=>x.kind==='score');ensureAudio();
     if(!piece||piece.id!==g.pid){const r=await DB.get('scores',g.pid);if(!r){toast('악보함에서 지운 곡이에요');return}await openPiece(r)}
     switchTab('practice');$('#secStart').value=g.sm+1;$('#secEnd').value=g.em+1;onSectionChange()}}
-function renderHome(){renderWeek();try{rfShow()}catch(e){console.warn(e)}try{cndShow()}catch(e){console.warn('cnd',e)}try{lstShow()}catch(e){console.warn('lst',e)}try{bdyShow()}catch(e){console.warn('bdy',e)}try{vfShow()}catch(e){console.warn('vf',e)}try{msnShow()}catch(e){console.warn('msn',e)}const tk=todayKey(),min=Math.round((practiceLog[tk]||0)/60),goal=settings.goalMin||30;
+function renderHome(){renderWeek();try{rfShow()}catch(e){console.warn(e)}try{cndShow()}catch(e){console.warn('cnd',e)}try{lstShow()}catch(e){console.warn('lst',e)}try{bdyShow()}catch(e){console.warn('bdy',e)}try{vfShow()}catch(e){console.warn('vf',e)}try{msnShow()}catch(e){console.warn('msn',e)}try{vbgShow()}catch(e){console.warn('vbg',e)}const tk=todayKey(),min=Math.round((practiceLog[tk]||0)/60),goal=settings.goalMin||30;
   $('#hmDate').textContent=new Date().toLocaleDateString('ko-KR',{timeZone:'Asia/Seoul',month:'long',day:'numeric',weekday:'long'})+', 오늘 연습';
   $('#hmMin').textContent=min;$('#hmGoal').textContent=` / 목표 ${goal}분`;$('#hmFill').style.width=Math.min(100,min/goal*100)+'%';
   const st=streakDays();$('#hmStreak').textContent=min>=goal?'오늘 목표를 채웠어요.':st?`${st}일 연속 연습 중이에요. 오늘도 이어 가요.`:'오늘 첫 연습을 시작해 볼까요?';{const aw=min<goal&&awyHomeLine();if(aw)$('#hmStreak').textContent=aw}
