@@ -868,6 +868,7 @@ export class Battle {
   // 비눗방울 빨래터: 빨래통(⊙)은 라운드마다 곁 빈 칸에 비눗방울을 불어요(최대 6개). 비눗방울은 4칸 안 가장 가까운 적에게 한 칸씩 떠가다, 적 곁에 닿으면 톡 터져 6×bubX(+4 합동 bubblebath)+기절(보스는 둔화), 터진 칸 곁 아군은 2 회복. 3라운드가 지나면 저절로 터져요. 'now'는 모든 방울이 곁의 적에게 터져요(곁에 없으면 5칸 안 가장 가까운 적에게 날아가 터짐)
   suds(){ if(!this.soap) this.soap = []; return this.soap; }
   soapList(){ return this.suds().map(b => ({ id: b.id, q: b.q, r: b.r })); }
+  soapAim(){ const out = []; for(const b of this.suds()){ let best = null, bd = 99; for(const v of this.units) if(v.alive && v.side !== 'ally' && dist(v, b) <= 4 && dist(v, b) < bd){ bd = dist(v, b); best = v; } if(best) out.push({ q: b.q, r: b.r, tq: best.q, tr: best.r }); } return out; }
   soapAt(q, r){ return this.suds().find(b => b.q === q && b.r === r); }
   soapPop(b, why){ const X = this.bubX || 1; const hits = [];
     for(const v of this.units){ if(!v.alive || dist(v, b) > 1) continue; if(v.side !== 'ally'){ this.damage(v, Math.round(6 * X) + (this.duos.bubblebath ? 4 : 0), ['비눗방울'], null); if(v.alive) this.setSt(v, v.boss ? 'slow' : 'stun', 1); this.stat.bubHit = (this.stat.bubHit || 0) + 1; hits.push({ q: v.q, r: v.r }); } else { this.heal(v, 2); } }
