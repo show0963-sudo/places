@@ -805,7 +805,7 @@ const B = {
   // 복건: 설날 아이가 쓰는 검은 천 두건(둥근 정수리+뒤로 늘어진 자락+이마 띠+뒤 끈 둘)
   bokgeon: (k) => { const g = new THREE.Group(); const m = M(k.c || 0x1a1a22, { roughness: 0.75 }); const band = M(k.c2 || 0xd83a3a, { roughness: 0.6 });
     g.add(mesh(new THREE.SphereGeometry(0.66, 18, 10, 0, Math.PI * 2, 0, Math.PI / 2), m, 0, 0.52, -0.04, -0.1, 0, 0, [1, 0.95, 1.05]));
-    g.add(mesh(new THREE.ConeGeometry(0.22, 0.5, 4), m, 0, 1.12, -0.12, -0.35, Math.PI / 4, 0, [1, 1, 0.5]));
+    g.add(mesh(new THREE.SphereGeometry(0.3, 10, 6), m, 0, 1.08, -0.2, -0.5, 0, 0, [1.1, 0.5, 0.8]));
     g.add(mesh(new THREE.BoxGeometry(0.9, 0.55, 0.08), m, 0, 0.3, -0.62, 0.15, 0, 0));
     g.add(mesh(new THREE.TorusGeometry(0.645, 0.045, 6, 24), band, 0, 0.56, -0.02, Math.PI / 2 - 0.1, 0, 0));
     for(const sx of [-1, 1]) g.add(mesh(new THREE.BoxGeometry(0.07, 0.6, 0.03), m, sx * 0.14, 0.2, -0.7, 0.25, 0, sx * 0.25));
