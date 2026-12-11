@@ -92,7 +92,17 @@ const saveMeals = () => LS.set('meals', S.meals);
 /* ---------- 운동 만들기 ---------- */
 const G = () => D.GOALS[settings.goal] || D.GOALS.fit;
 const lvl = () => D.LEVELS[settings.level] || D.LEVELS.beg;
-const split = () => D.SPLITS[clamp(settings.days.length||3, 2, 6)];
+/* 운동 나누는 방식: settings.splitK auto(요일 수에 맞춰)·full 전신·ul 상체/하체·ppl 밀기/당기기/하체 */
+const SPLIT_OPT={auto:{n:'자동',d:'운동하는 요일 수에 맞춰 골라요'},full:{n:'전신',d:'매번 온몸을 고르게 · 주 2~3일에 좋아요',L:['full','fullb']},ul:{n:'상체·하체',d:'상체와 하체를 번갈아 · 주 4일에 좋아요',L:['upper','lower']},ppl:{n:'밀기·당기기·하체',d:'세 갈래로 나눠 더 깊게 · 주 5~6일에 좋아요',L:['push','pull','lower']}};
+const split = () => { const o=SPLIT_OPT[settings.splitK]; return o&&o.L ? o.L : D.SPLITS[clamp(settings.days.length||3, 2, 6)]; };
+function splitRec(){ const n=settings.days.length||3; return n<=3?'full':n===4?'ul':'ppl'; }
+function splitCardHtml(){ const k=SPLIT_OPT[settings.splitK]?settings.splitK:'auto', rec=splitRec(), WDN='일월화수목금토';
+  const wk=[...settings.days].sort((a,b) => ((a+6)%7)-((b+6)%7)), sp=split();
+  return `<div class="card split-card"><h2>운동 나누는 방식 ${tip('요일마다 어떤 부위를 할지 정하는 방식이에요. 자동이면 운동하는 요일 수에 맞춰 골라요. 바꾸면 이번 주 남은 날부터 새 방식으로 짜요.')}</h2>
+    <div class="split-opts">${Object.entries(SPLIT_OPT).map(([id,o]) => `<button class="split-o ${id===k?'on':''}" data-split="${id}"><b>${o.n}${id===rec?' <span class="tag new">추천</span>':''}</b><small>${o.d}</small></button>`).join('')}</div>
+    ${wk.length?`<div class="split-wk">${wk.map((d,i) => `<span><b>${WDN[d]}</b>${esc(D.DAYS[sp[i % sp.length]].n)}</span>`).join('')}</div>`:'<p class="small muted" style="margin:8px 0 0">운동하는 요일을 먼저 골라 주세요.</p>'}</div>`; }
+document.addEventListener('click', e => { const b=e.target.closest('[data-split]'); if(!b) return; settings.splitK=b.dataset.split; saveSettings(); LS.set('splitN', (LS.get('splitN',0)||0)+1); toast(`${SPLIT_OPT[settings.splitK].n} 방식으로 짤게요`); render(); });
+window.__split={get:split, rec:splitRec};
 const weekLogs = (s=today()) => S.logs.filter(l => isoWeek(l.date)===isoWeek(s));
 function dayTypeFor(date){
   const wd=parseYmd(date).getDay(); if(!settings.days.includes(wd)) return null;
@@ -1879,7 +1889,7 @@ function renderPlan(){
     cells.push(`<button class="cd ${did.length?'did':''} ${ty?'pl':''} ${ds===t?'now':''}" data-day="${ds}" aria-label="${fmtDay(ds)}"><b>${d}</b>${did.length?ico('check'):ty?'<i></i>':''}${bz?'<em></em>':''}</button>`); }
   const next=[0,1,2,3,4,5,6].map(i => addDays(t,i));
   v.innerHTML = `<div class="hello"><h1>내 운동 일정</h1><p>운동할 요일과 시간을 정하면 오늘의 운동 순서가 맞춰지고, 캘린더 앱이나 누크 OS로 보낼 수 있어요.</p></div>
-  ${evCardHtml()}${adhCardHtml()}${crowdCardHtml()}${passCardHtml()}${jarCardHtml()}${awyCardHtml()}
+  ${evCardHtml()}${splitCardHtml()}${adhCardHtml()}${crowdCardHtml()}${passCardHtml()}${jarCardHtml()}${awyCardHtml()}
   <div class="grid2"><div>
     <div class="card"><h2>운동하는 요일 ${tip('요일 수에 따라 나누는 법이 바뀌어요. 2~3일은 전신, 4일은 상체·하체, 5일은 밀기·당기기·하체·상체·유산소, 6일은 밀기·당기기·하체 두 번이에요.')}</h2>
       <div class="chips">${[1,2,3,4,5,6,0].map(d => `<button class="chip ${settings.days.includes(d)?'on':''}" data-wd="${d}">${WD[d]}</button>`).join('')}</div>
