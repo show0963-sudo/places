@@ -379,7 +379,7 @@ function renderToday(){
       ${macroBars(food, tg, true)}</div>
     ${routinesCardHtml()}
     ${rlbCardHtml()}
-    ${pprCardHtml()}
+    ${pprCardHtml()}${rcmCardHtml()}
     ${chalCardHtml()}
     ${mobCardHtml()}
     ${snkCardHtml()}
@@ -416,6 +416,33 @@ function routinesCardHtml(){ const L=[...S.routines].sort((a,b) => (b.last||'').
     ${L.length?`<div class="list">${L.map(r => `<div class="li rt-li"><div class="grow"><b>${esc(r.name)}</b><small>${r.items.filter(k => EXK[k]).length}동작 · 약 ${rtMin(r)}분${r.used?` · ${r.used}번 함`:''}</small><small class="rt-mv">${r.items.filter(k => EXK[k]).map(k => esc(EXK[k].n)).join(' · ')}</small></div>
       <button class="btn sm primary" data-rtgo="${r.id}" aria-label="${esc(r.name)} 시작">${ico('play')}</button><button class="btn sm ghost" data-rted="${r.id}" aria-label="${esc(r.name)} 고치기">고치기</button></div>`).join('')}</div>`
     :`<p class="small muted" style="margin:0 0 10px">자주 하는 동작을 묶어 두면 버튼 하나로 시작해요.</p><div class="row" style="gap:6px"><button class="btn sm" id="rtToday">오늘의 운동 저장</button>${S.logs.some(l => l.type!=='sport'&&(l.items||[]).length)?'<button class="btn sm" id="rtLast">최근 운동 저장</button>':''}</div>`}</div>`; }
+/* ---------- 루틴 견주기: 오늘 계획·내 루틴 둘을 골라 동작 수·세트·시간(exMin)·부위별 세트(D.GROUPS)·밀기 대 당기기·하체 대 상체·한쪽에만 있는 동작을 나란히. gym.rcm {a,b} ---------- */
+function rcmStat(src){ const it=pprItems(src), G={}; let sets=0, min=5, push=0, pull=0, low=0, up=0;
+  it.ks.forEach(k => { const e=EXK[k], r=rx(e), n=e.u==='min'?1:(r.sets||0); sets+=e.u==='min'?0:n; min+=exMin(e,r); G[e.g]=(G[e.g]||0)+n;
+    if(e.p==='push'||e.p==='shoulder') push+=n; if(e.p==='pull') pull+=n; if(['squat','hinge','lunge'].includes(e.p)) low+=n; if(['push','pull','shoulder','arm'].includes(e.p)) up+=n; });
+  return {name:it.name, ks:it.ks, sets, min:Math.round(min), G, push, pull, low, up}; }
+function rcmCardHtml(){ const srcs=[['plan','오늘 계획']].concat(S.routines.map(r => [r.id, r.name])); if(srcs.length<2) return '';
+  const g=LS.get('rcm',{}); let a=srcs.some(x => x[0]===g.a)?g.a:srcs[0][0], b=srcs.some(x => x[0]===g.b)?g.b:(srcs.find(x => x[0]!==a)||srcs[1])[0];
+  const A=rcmStat(a), B=rcmStat(b), sel=(id,v) => `<select id="${id}" data-native aria-label="견줄 루틴" style="width:100%">${srcs.map(([k,n]) => `<option value="${esc(k)}" ${k===v?'selected':''}>${esc(n)}</option>`).join('')}</select>`;
+  const gs=Object.keys(D.GROUPS).filter(k => A.G[k]||B.G[k]), mx=Math.max(1,...gs.map(k => Math.max(A.G[k]||0,B.G[k]||0)));
+  const onlyA=A.ks.filter(k => !B.ks.includes(k)), onlyB=B.ks.filter(k => !A.ks.includes(k));
+  const ratio=x => x.pull?(x.push/x.pull).toFixed(1):x.push?'밀기만':'-';
+  const notes=[]; const dm=B.min-A.min, ds=B.sets-A.sets;
+  if(Math.abs(dm)>=5) notes.push(`B가 약 ${Math.abs(dm)}분 ${dm>0?'길어요':'짧아요'}`); if(Math.abs(ds)>=3) notes.push(`세트는 B가 ${Math.abs(ds)}개 ${ds>0?'많아요':'적어요'}`);
+  [[A,'A'],[B,'B']].forEach(([x,n]) => { if(x.push>=4&&x.pull===0) notes.push(`${n}는 밀기만 있고 당기기가 없어요. 로우·풀업을 하나 넣으면 어깨에 좋아요`); else if(x.pull&&x.push/x.pull>=2) notes.push(`${n}는 밀기가 당기기의 ${ratio(x)}배예요`); });
+  gs.forEach(k => { const x=A.G[k]||0, y=B.G[k]||0; if(!x&&y>=3) notes.push(`A에는 ${D.GROUPS[k]} 운동이 없어요`); else if(!y&&x>=3) notes.push(`B에는 ${D.GROUPS[k]} 운동이 없어요`); });
+  const col=(x,lab) => `<div class="rcm-col"><span class="rcm-tag ${lab}">${lab.toUpperCase()}</span><div class="rcm-n"><b>${x.ks.length}</b><small>동작</small></div><div class="rcm-n"><b>${x.sets}</b><small>세트</small></div><div class="rcm-n"><b>${x.min}</b><small>분</small></div></div>`;
+  return `<div class="card rcm-card"><div class="spread"><h2>⚖️ 루틴 견주기 ${tip('오늘 계획과 저장한 루틴 중 두 개를 골라 나란히 봐요. 세트·시간은 지금 목표(세트·횟수·쉬는 시간) 기준 어림이에요. 부위별 세트는 동작의 주 부위로만 셌어요. 밀기(가슴·어깨) 대 당기기(등) 세트가 비슷하면 어깨 균형에 좋아요.')}</h2></div>
+    <div class="rcm-sel"><label><span class="rcm-tag a">A</span>${sel('rcmA',a)}</label><label><span class="rcm-tag b">B</span>${sel('rcmB',b)}</label></div>
+    <div class="rcm-top">${col(A,'a')}${col(B,'b')}</div>
+    ${gs.length?`<div class="rcm-g">${gs.map(k => { const x=A.G[k]||0, y=B.G[k]||0; return `<div class="rcm-gr"><span>${esc(D.GROUPS[k])}</span><div class="rcm-bars"><i class="a" style="width:${x/mx*100}%"></i><i class="b" style="width:${y/mx*100}%"></i></div><small>${x} · ${y}</small></div>`; }).join('')}</div>`:''}
+    <div class="rcm-meta small"><span>밀기:당기기 A ${A.push}:${A.pull} · B ${B.push}:${B.pull}</span><span>하체:상체 A ${A.low}:${A.up} · B ${B.low}:${B.up}</span></div>
+    ${onlyA.length||onlyB.length?`<div class="rcm-only">${onlyA.length?`<div><span class="rcm-tag a">A만</span>${onlyA.map(k => `<button class="chip" data-move="${k}">${esc(EXK[k].n)}</button>`).join('')}</div>`:''}${onlyB.length?`<div><span class="rcm-tag b">B만</span>${onlyB.map(k => `<button class="chip" data-move="${k}">${esc(EXK[k].n)}</button>`).join('')}</div>`:''}</div>`:'<p class="small muted" style="margin:8px 0 0">두 루틴의 동작이 같아요.</p>'}
+    ${notes.length?`<ul class="rcm-notes">${notes.slice(0,4).map(t => `<li>${esc(t)}</li>`).join('')}</ul>`:''}</div>`; }
+function rcmRedraw(){ const el=document.querySelector('.rcm-card'); if(!el) return; const w=document.createElement('div'); w.innerHTML=rcmCardHtml(); const n=w.firstElementChild; if(!n) return el.remove(); el.replaceWith(n); }
+document.addEventListener('change', ev => { const t=ev.target; if(t.id!=='rcmA'&&t.id!=='rcmB') return; const g=LS.get('rcm',{}); g[t.id==='rcmA'?'a':'b']=t.value; LS.set('rcm',g); setTimeout(rcmRedraw); });
+document.addEventListener('click', ev => { const b=ev.target.closest&&ev.target.closest('.rcm-card [data-move]'); if(b&&!b.onclick) openMove(b.dataset.move); });
+window.__rcm={stat:rcmStat, html:rcmCardHtml};
 /* ---------- 종이 기록지: 오늘 계획이나 내 루틴을 A4 한 장 기록표로 인쇄(또는 PDF 저장). 폰 없이 헬스장에서 적고 나중에 '지난 운동 적기'로 옮겨요. gym.ppr {src,n,ink} ---------- */
 function pprGet(){ const g=LS.get('ppr',{}); return {src:g.src||'plan', n:[1,2,4].includes(+g.n)?+g.n:4, ink:g.ink===0?0:1}; }
 function pprItems(src){ if(src==='plan'){ try{ const ty=todayType(); if(ty&&D.DAYS[ty]){ const p=buildPlan(ty); return {name:`오늘 계획 · ${p.name}`, ks:p.items.map(x => x.k).filter(k => EXK[k])}; } }catch(er){} return {name:'오늘 계획', ks:[]}; }
