@@ -135,7 +135,10 @@ const JOINT={knee:['squat','lunge','bulgarian','goblet','squatbb','smithsq','leg
 const JN={knee:'무릎', back:'허리', shoulder:'어깨', wrist:'손목'};
 const PAIN_ALT={squat:['hinge','lunge'], lunge:['hinge','squat'], hinge:['lunge','squat'], shoulder:['push','pull'], push:['shoulder','arm'], pull:['arm'], core:['core']};
 const painSet = () => (settings.pain||[]).filter(j => JOINT[j]);
-const hurts = k => painSet().some(j => JOINT[j].includes(k));
+/* 조용한 운동(층간소음): settings.quiet 0|'night'|'on'. 밤(21시~8시)에 하거나 항상 켜면 뛰는 동작·시끄러운 기구를 아픈 곳처럼 빼요 */
+const QUIET_X=['burpee','jack','tread','row'];
+function quietNow(){ const q=settings.quiet; if(q==='on') return true; if(q!=='night') return false; const night=h => h>=21||h<8, th=parseInt(String(settings.time||'19').split(':')[0],10); return night(new Date().getHours()) || night(th); }
+const hurts = k => painSet().some(j => JOINT[j].includes(k)) || (QUIET_X.includes(k) && quietNow());
 /* 동작 좋아요(1)/빼기(-1): 자동 계획이 좋아요 동작을 먼저 넣고, 뺀 동작은 다른 게 있으면 안 넣어요 */
 const prefOf = k => (LS.get('pref',{})[k]||0);
 function pickEx(slot, used, seed){
@@ -298,6 +301,7 @@ function renderToday(){
       ${condHtml()}
       ${sleepHtml()}
       ${painHtml()}
+      ${quietHtml()}
       ${type?tminHtml(plan):''}
       ${awayHtml()}
       ${loadTodayLine()}${rhrTodayLine()}
@@ -405,6 +409,7 @@ window.planImg=planImg;
 function bindPlanButtons(v){
   bindAway(v);
   $$('[data-tmin]',v).forEach(b => b.onclick = () => { const T=LS.get('tmin',{}), n=+b.dataset.tmin, t=today(); Object.keys(T).forEach(d => { if(d<t) delete T[d]; }); if(!n||T[t]===n) delete T[t]; else T[t]=n; LS.set('tmin', T); if(n) LS.set('tminN', (LS.get('tminN',0)||0)+1); renderToday(); });
+  $$('[data-quiet]',v).forEach(b => b.onclick = () => { const k=b.dataset.quiet, q=k==='0'?0:k; settings.quiet=q; saveSettings(); if(q) LS.set('quietN', (LS.get('quietN',0)||0)+1); toast(q==='on'?'뛰는 동작을 빼고 조용히 할게요':q==='night'?'밤 9시~아침 8시엔 조용한 동작만 골라요':'조용한 운동을 껐어요'); renderToday(); });
   $$('[data-pain]',v).forEach(b => b.onclick = () => { const j=b.dataset.pain, P=new Set(painSet()); if(P.has(j)) P.delete(j); else P.add(j); settings.pain=[...P]; saveSettings(); if(P.has(j)) LS.set('painN', (LS.get('painN',0)||0)+1); toast(P.has(j)?`${JN[j]}에 부담 큰 동작을 뺐어요`:`${JN[j]} 피하기를 풀었어요`); renderToday(); });
   $$('[data-sleep]',v).forEach(b => b.onclick = () => { const Z=LS.get('sleep',{}), n=+b.dataset.sleep, t=today(); if(Z[t]===n) delete Z[t]; else Z[t]=n; LS.set('sleep', Z); renderToday(); });
   $$('[data-sleeplite]',v).forEach(b => b.onclick = () => { const C=LS.get('cond',{}); C[today()]=1; LS.set('cond', C); toast('오늘은 가볍게 하는 날로 바꿨어요'); renderToday(); });
@@ -4185,6 +4190,11 @@ function sleepCardHtml(){ const Z=LS.get('sleep',{}), keys=Object.keys(Z).sort()
     <p class="small muted" style="margin:0 0 6px">최근 기록 ${rec.length}일 평균 <b>${avg.toFixed(1)}시간</b> · 7시간 넘긴 날 ${rec.filter(x => x>=7).length}일</p>
     <svg viewBox="0 0 ${W} 72" class="sl-svg" aria-label="최근 14일 잠"><line x1="0" y1="${60-7/mx*56}" x2="${W}" y2="${60-7/mx*56}" stroke="#34C759" stroke-dasharray="3 3" opacity=".6"/>${bars}<text x="${W-2}" y="${60-7/mx*56-3}" text-anchor="end" font-size="9" fill="currentColor" opacity=".6">7시간</text><text x="2" y="71" font-size="9" fill="currentColor" opacity=".55">2주 전</text><text x="${W-2}" y="71" text-anchor="end" font-size="9" fill="currentColor" opacity=".55">오늘</text></svg>
     ${cmp?`<p class="small" style="margin:6px 0 0">7시간 넘게 잔 날 평균 운동량 <b>${num(cmp[0])}kg</b>, 덜 잔 날 <b>${num(cmp[1])}kg</b>${pct!=null?` (${pct>=0?pct+'% 많아요':(-pct)+'% 적어요'})`:''}. ${pct>=10?'잘 잔 날 확실히 더 잘 돼요.':'잠이 짧아도 꾸준히 해내고 있어요.'}</p>`:'<p class="small" style="margin:6px 0 0">잠 기록과 운동 기록이 더 쌓이면 잘 잔 날과 비교해 줘요.</p>'}</div>`; }
+const QT_TIP=['발뒤꿈치로 쿵 내려오지 말고 발 앞쪽으로 살며시 디뎌요','덤벨·케틀벨은 매트 위에 무릎 높이에서 내려놓아요','점프 대신 한 발씩 옆으로 딛는 걸음(조용한 점핑잭)으로 바꿔요','두꺼운 매트(1.5cm 이상)나 요가 매트 두 겹이면 울림이 많이 줄어요','버피는 뛰지 말고 일어서서 팔만 위로 뻗어요','런지는 앞으로 내딛지 말고 제자리(스플릿 스쿼트)로 해요'];
+function quietHtml(){ const q=settings.quiet||0, on=quietNow(), n=on?D.EX.filter(e => e.t<=settings.tier && QUIET_X.includes(e.k)).length:0, ti=QT_TIP[(new Date().getDate())%QT_TIP.length];
+  return `<div class="cond qt-row"><span class="small muted">조용히 ${tip('아파트·원룸처럼 층간소음이 걱정될 때 켜요. 버피·점핑잭처럼 뛰는 동작과 러닝머신·로잉머신을 빼고 다른 동작으로 골라요. "밤에만"은 운동 시간이나 지금 시각이 밤 9시~아침 8시일 때만 켜져요.')}</span><div class="chips">${[[0,'끔'],['night','밤에만'],['on','항상']].map(([k,t]) => `<button class="chip ${q===k?'on':''}" data-quiet="${k}">${t}</button>`).join('')}</div></div>
+    ${on?`<p class="small cond-msg qt-msg">🤫 조용한 운동${n?` · 뛰는 동작 ${n}개를 뺐어요`:''}. ${ti}.</p>`:''}`; }
+window.__qt={now:quietNow, html:quietHtml};
 function painHtml(){ const P=painSet(), n=P.length?D.EX.filter(e => e.t<=settings.tier && hurts(e.k)).length:0;
   return `<div class="cond pain"><span class="small muted">아픈 곳 ${tip('관절이 아프면 눌러 두세요. 그 관절에 부담이 큰 동작은 오늘의 운동·서킷·부위 운동에서 빼고 다른 동작으로 골라요. 다시 누르면 풀려요. 날마다 지워지지 않고 풀 때까지 이어져요.')}</span><div class="chips">${Object.keys(JOINT).map(j => `<button class="chip ${P.includes(j)?'on':''}" data-pain="${j}">${JN[j]}</button>`).join('')}</div></div>
     ${P.length?`<p class="small cond-msg">${P.map(j => JN[j]).join('·')}에 부담이 큰 동작 ${n}개는 빼고 골랐어요. 아픈 동작은 억지로 하지 말고, 통증이 며칠 넘게 가면 쉬면서 전문가와 상의해요.</p>`:''}`; }
