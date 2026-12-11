@@ -770,6 +770,8 @@ h3{font-size:17px;margin:30px 4px 12px}
       {g:'one-stroke', t:'최고 기록과 같은 초에 방 1번 정리하기', m:st('onestroke.v1', 'closeCalls'), n:1},
       {g:'starshard', t:'짤랑 기세로 강한 공격 20번', m:st('starshard.save.v1', 'jingleHits'), n:20},
       {g:'string-echo', t:'페산테 표지 1개 닿기', m:st('stringecho.v1', 'pess'), n:1},
+      {g:'ink-garden', t:'울타리 얼룩의 울타리 1번 피하기', m:st('inkgarden.v2', 'fenceDodge'), n:1},
+      {g:'metronome', t:'백합 음표 2번 완벽으로 맞히기', m:st('metrorun.v1', 'lilyNotes'), n:2},
       {g:'string-echo', t:'오스티나토 딱정벌레의 음표 셋 다 넘기 1번', m:st('stringecho.v1', 'ostDodge'), n:1},
       {g:'one-stroke', t:'처음부터 다시 3번 넘게 하고도 방 1개 끝내기', m:st('onestroke.v1', 'grits'), n:1},
       {g:'string-echo', t:'높은음자리표 자석 2번 밟기', m:st('stringecho.v1', 'clefs'), n:2},
@@ -1120,6 +1122,8 @@ h3{font-size:17px;margin:30px 4px 12px}
       {g:'workshop', t:'현장 라디오가 켜진 채 적 3마리 쓰러뜨리기', m:st('workshop.v1', 'radioKills'), n:3},
       {g:'starshard', t:'짤랑 기세가 켜진 채 10마리 처치', m:st('starshard.save.v1', 'jingleKills'), n:10},
       {g:'string-echo', t:'페산테로 적 10번 휘청이게 하기', m:st('stringecho.v1', 'pesHits'), n:10},
+      {g:'ink-garden', t:'울타리 얼룩 8마리 지우기', m:st('inkgarden.v2', 'fences'), n:8},
+      {g:'metronome', t:'백합 음표로 3,000점 모으기', m:st('metrorun.v1', 'lilyPts'), n:3000},
       {g:'string-echo', t:'오스티나토 딱정벌레 5마리 쓰러뜨리기', m:st('stringecho.v1', 'osts'), n:5},
       {g:'one-stroke', t:'끈기로 방 3개 끝내기', m:st('onestroke.v1', 'grits'), n:3},
       {g:'one-stroke', t:'먼지 다시 쌓인 방 6개 털기', m:st('onestroke.v1', 'dustRooms'), n:6},
@@ -1447,6 +1451,8 @@ h3{font-size:17px;margin:30px 4px 12px}
   (function(){
     const box = document.getElementById('news'); if(!box) return;
     const NEWS = [
+      {id:609, g:'metronome', ic:'🌸', t:'새 음표: 백합 음표', d:'그 곡에서 놓침·괜찮아요가 하나도 없으면 1,500점, 하나마다 250점씩 줄어요. 깨끗하게 달린 만큼 피어나요.'},
+      {id:608, g:'ink-garden', ic:'🚧', t:'새 적: 울타리 얼룩', d:'내가 달려가는 앞쪽에 점선을 긋고, 0.8초 뒤 2.5초 동안 먹 울타리를 세워요. 점선이 보이면 방향을 틀어요.'},
       {id:607, g:'string-echo', ic:'🪨', t:'새 장치: 페산테 표지', d:'회색 pes. 표지에 닿으면 10초 동안 활로 벤 적이 1.2초 휘청해요. 예고하던 적도 멈추니 몰아쳐 베어요.'},
       {id:606, g:'starshard', ic:'🪙', t:'새 축복: 짤랑 기세', d:'동전을 주울 때마다 3초 동안 주는 피해가 22% 세져요. 동전을 쓸어 담으며 다음 적에게 달려들어요. 이제 축복 75종.'},
       {id:605, g:'workshop', ic:'📻', t:'새 부적: 현장 라디오', d:'층에 들어선 뒤 처음 30턴 동안 모든 공격이 35% 세져요. 층마다 서둘러 치고 나가요. 이제 부적 36종.'},
