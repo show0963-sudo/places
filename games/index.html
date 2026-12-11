@@ -782,6 +782,8 @@ h3{font-size:17px;margin:30px 4px 12px}
       {g:'one-stroke', t:'사방 고르게로 방 1개 정리하기', m:st('onestroke.v1', 'quadRooms'), n:1},
       {g:'starshard', t:'긴 여정으로 세진 채 20번 때리기', m:st('starshard.save.v1', 'journeyHits'), n:20},
       {g:'string-echo', t:'스피카토 표지에 1번 닿기', m:st('stringecho.v1', 'spics'), n:1},
+      {g:'ink-garden', t:'블라인드 얼룩의 먹 줄 1번 피하기', m:st('inkgarden.v2', 'blindsDodge'), n:1},
+      {g:'metronome', t:'저울 음표 2번 완벽으로 맞히기', m:st('metrorun.v1', 'libraNotes'), n:2},
       {g:'string-echo', t:'오스티나토 딱정벌레의 음표 셋 다 넘기 1번', m:st('stringecho.v1', 'ostDodge'), n:1},
       {g:'one-stroke', t:'처음부터 다시 3번 넘게 하고도 방 1개 끝내기', m:st('onestroke.v1', 'grits'), n:1},
       {g:'string-echo', t:'높은음자리표 자석 2번 밟기', m:st('stringecho.v1', 'clefs'), n:2},
@@ -1144,6 +1146,8 @@ h3{font-size:17px;margin:30px 4px 12px}
       {g:'one-stroke', t:'사방 고르게로 방 3개 정리하기', m:st('onestroke.v1', 'quadRooms'), n:3},
       {g:'starshard', t:'긴 여정으로 적 10마리 쓰러뜨리기', m:st('starshard.save.v1', 'journeyKills'), n:10},
       {g:'string-echo', t:'스피카토로 공중에서 베고 10번 튀어 오르기', m:st('stringecho.v1', 'spicHits'), n:10},
+      {g:'ink-garden', t:'블라인드 얼룩 8마리 지우기', m:st('inkgarden.v2', 'blinds'), n:8},
+      {g:'metronome', t:'저울 음표로 3,000점 모으기', m:st('metrorun.v1', 'libraPts'), n:3000},
       {g:'string-echo', t:'오스티나토 딱정벌레 5마리 쓰러뜨리기', m:st('stringecho.v1', 'osts'), n:5},
       {g:'one-stroke', t:'끈기로 방 3개 끝내기', m:st('onestroke.v1', 'grits'), n:3},
       {g:'one-stroke', t:'먼지 다시 쌓인 방 6개 털기', m:st('onestroke.v1', 'dustRooms'), n:6},
@@ -1471,6 +1475,8 @@ h3{font-size:17px;margin:30px 4px 12px}
   (function(){
     const box = document.getElementById('news'); if(!box) return;
     const NEWS = [
+      {id:621, g:'metronome', ic:'⚖️', t:'새 음표: 저울 음표', d:'지금까지 맞힌 뛰기 줄과 터뜨리기 줄 수가 고를수록 큰 점수(최대 1,500)를 줘요. 한쪽만 잘 맞히면 저울이 기울어요.'},
+      {id:620, g:'ink-garden', ic:'🪟', t:'새 적: 블라인드 얼룩', d:'내 둘레에 가로 줄 일곱 개를 그어, 한 줄 건너 한 줄씩 두 번 내리쳐요. 첫 줄이 칠 땐 사이 줄로, 다음엔 다시 한 칸 옮겨요.'},
       {id:619, g:'string-echo', ic:'🎻', t:'새 장치: 스피카토 표지', d:'닿으면 10초 동안 공중에서 활로 적을 벨 때 1 더 아프고 통 튀어 올라요. 튄 뒤엔 두 번 뛰기도 다시 돼요.'},
       {id:618, g:'starshard', ic:'🧭', t:'새 축복: 긴 여정', d:'이번 원정에서 정리한 방 하나마다 주는 피해가 1.5%씩, 최대 30%까지 늘어요. 깊이 들어갈수록 단단해져요.'},
       {id:617, g:'workshop', ic:'🧰', t:'새 적: 미믹 공구함', d:'평범한 공구함인 척 바닥에 놓여 있다가 곁에 오면 덜컥거려요. 다음 턴에 물리기 전에 먼저 때리면 1.5배로 아파요.'},
