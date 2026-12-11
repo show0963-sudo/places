@@ -24,10 +24,10 @@ const persist = () => { try{ localStorage.setItem(KEY, JSON.stringify(save)); }c
 const MATS = {wood:{name:'목재', c:'#C98B4F'}, tile:{name:'타일', c:'#69A5FF'}, paint:{name:'페인트', c:'#FF7A9A'}, bolt:{name:'나사', c:'#8E939E'}, gear:{name:'톱니', c:'#FFB800'}};
 const AREAS = [
   {name:'창고 입구', desc:'먼지와 녹슨 못이 굴러다녀요', floor:'#FFFFFF', alt:'#F6F7FA', wall:'#D9DCE4', mat:'bolt', foes:['dust', 'nail', 'moth'], boss:'dustking'},
-  {name:'목공방', desc:'나무좀과 톱밥 유령이 살아요', floor:'#FFF9F1', alt:'#FBF1E2', wall:'#E7D3B8', mat:'wood', foes:['nail', 'worm', 'sawdust', 'fire', 'moth', 'lid', 'tape', 'shadow', 'mallet', 'laser', 'tacker', 'plumb', 'fogger', 'brace', 'reel', 'hone', 'ratchet', 'seesaw', 'bellows'], boss:'sawbot'},
+  {name:'목공방', desc:'나무좀과 톱밥 유령이 살아요', floor:'#FFF9F1', alt:'#FBF1E2', wall:'#E7D3B8', mat:'wood', foes:['nail', 'worm', 'sawdust', 'fire', 'moth', 'lid', 'tape', 'shadow', 'mallet', 'laser', 'tacker', 'plumb', 'fogger', 'brace', 'reel', 'hone', 'ratchet', 'seesaw', 'bellows', 'cclamp'], boss:'sawbot'},
   {name:'타일방', desc:'깨진 타일 조각이 몰려다녀요', floor:'#F5FAFF', alt:'#E8F2FE', wall:'#C9DCF2', mat:'tile', foes:['shard', 'worm', 'slime', 'spring', 'sawdust', 'mole', 'glue', 'shadow', 'piggy', 'swap', 'mirror', 'torch', 'grinder', 'claw', 'fogger', 'brace', 'tbox', 'reel', 'hone', 'dustpan', 'jack'], boss:'golem'},
   {name:'페인트실', desc:'물감 방울이 튀고 번져요', floor:'#FFF6F8', alt:'#FDE8EE', wall:'#F2CCD8', mat:'paint', foes:['drop', 'slime', 'oil', 'shard', 'robo', 'lid', 'mole', 'glue', 'magnet', 'roller', 'clockbot', 'piggy', 'mirror', 'torch', 'plumb', 'claw', 'sprayer', 'mender', 'mimic', 'dustpan', 'jack', 'bellows'], boss:'octo'},
-  {name:'다락 기계실', desc:'고장 난 기계들이 깨어나요', floor:'#F8F7FF', alt:'#EEEBFD', wall:'#D8D2F2', mat:'gear', foes:['robo', 'drop', 'oil', 'fire', 'spring', 'sawdust', 'spark', 'tape', 'magnet', 'roller', 'clockbot', 'swap', 'mallet', 'laser', 'tacker', 'grinder', 'sprayer', 'mender', 'tbox', 'mimic', 'ratchet', 'seesaw'], boss:'mainbot'}
+  {name:'다락 기계실', desc:'고장 난 기계들이 깨어나요', floor:'#F8F7FF', alt:'#EEEBFD', wall:'#D8D2F2', mat:'gear', foes:['robo', 'drop', 'oil', 'fire', 'spring', 'sawdust', 'spark', 'tape', 'magnet', 'roller', 'clockbot', 'swap', 'mallet', 'laser', 'tacker', 'grinder', 'sprayer', 'mender', 'tbox', 'mimic', 'ratchet', 'seesaw', 'cclamp'], boss:'mainbot'}
 ];
 const FLOORS_PER = 4, TOTAL_FLOORS = AREAS.length * FLOORS_PER;
 // 적: hp, atk, def, xp, 행동(chase/ranged/split/wander/fast/lunge/glue/pull), 색
@@ -63,6 +63,7 @@ const FOES = {
   mender:{name:'수리 공구함', hp:16, atk:4, def:1, xp:10, ai:'mend', col:'#3FA34D'},
   hone:{name:'숫돌 로봇', hp:16, atk:4, def:1, xp:10, ai:'hone', col:'#6C7A89'},
   jack:{name:'잭 로봇', hp:16, atk:5, def:1, xp:10, ai:'jack', col:'#E8B931'},
+  cclamp:{name:'C클램프 로봇', hp:16, atk:4, def:1, xp:10, ai:'grip', col:'#5C7CFA'},
   bellows:{name:'풀무 로봇', hp:16, atk:5, def:1, xp:10, ai:'bellows', col:'#A0522D'},
   seesaw:{name:'시소 로봇', hp:16, atk:5, def:1, xp:10, ai:'seesaw', col:'#2B8A3E'},
   ratchet:{name:'라쳇 렌치 로봇', hp:15, atk:4, def:1, xp:10, ai:'ratchet', col:'#C2410C'},
@@ -407,6 +408,8 @@ const ACH = [
   {id:'honeNone10', name:'날 세우기 전에', desc:'숫돌 로봇이 한 번도 날을 갈아 주기 전에 누적 10대 부숴요'},
   {id:'jack10', name:'잭 내리기', desc:'잭 로봇을 누적 10대 부숴요'},
   {id:'jackDrop10', name:'쉬지 않는 망치', desc:'두 칸 넘게 올라간 잭 로봇을 때려 누적 10번 끌어내려요'},
+  {id:'cclamp10', name:'클램프 풀기 장인', desc:'C클램프 로봇을 누적 10대 부숴요'},
+  {id:'gripFree15', name:'나사 반대로', desc:'C클램프 로봇에게 물린 채 때려 누적 15번 풀려나요'},
   {id:'bellows10', name:'풀무 바람 빼기', desc:'풀무 로봇을 누적 10대 부숴요'},
   {id:'bellowsPop15', name:'부풀 때 푹', desc:'바람을 들이켜 부푼 풀무 로봇을 때려 누적 15번 바람을 빼요'},
   {id:'seesaw10', name:'시소 멈추기', desc:'시소 로봇을 누적 10대 부숴요'},
@@ -636,7 +639,7 @@ function buildFloor(){
     if(run.floor >= 3 && R() < .32){ for(let k = 0; k < 20; k++){ const r = pick(rooms.slice(1)); if(!r) break; const x = r.x + ri(1, Math.max(1, r.w - 2)), y = r.y + ri(1, Math.max(1, r.h - 2)); if(map[y * mw + x] === 1 && !itemAt(x, y) && !foeAt(x, y)){ items.push({x, y, k:'ev', ev:'shop'}); break; } } }
     if(run.floor >= 2 && R() < .65){ const ev = pick(['machine', 'toolbox', 'bell', 'well', 'anvil', 'gacha', 'tmap', 'bounty', 'statue', 'clock', 'whet', 'forge', 'lock', 'domino', 'fan', 'sprink', 'vac', 'flood', 'breaker', 'scale', 'air', 'nailgun', 'epoxy', 'emag', 'gen', 'press', 'hoist', 'ringsaw', 'miter', 'sander', 'lathe', 'marker', 'file', 'blueprint', 'tarp', 'pack', 'hush', 'pylon']); for(let k = 0; k < 20; k++){ const r = pick(rooms.slice(1)); if(!r) break; const x = r.x + ri(1, Math.max(1, r.w - 2)), y = r.y + ri(1, Math.max(1, r.h - 2)); if(map[y * mw + x] === 1 && !itemAt(x, y) && !foeAt(x, y)){ items.push({x, y, k:'ev', ev}); break; } } }
   }
-  run.floorTurns = 0; run.chkN = 0; run.stuck = 0; run.wellAtk = 0; run.guardT = 0; run.freezeT = 0; run.plasterUsed = false; run.helmetUsed = false; run.lockBox = null; goo.clear();
+  run.floorTurns = 0; run.chkN = 0; run.stuck = 0; run.gripF = null; run.wellAtk = 0; run.guardT = 0; run.freezeT = 0; run.plasterUsed = false; run.helmetUsed = false; run.lockBox = null; goo.clear();
   if(run.mod){ const m = FLOOR_MODS[run.mod]; setTimeout(() => toast(`${m.ic} ${run.floor}층 ${m.name} · ${m.desc}`, true), 900); save.stats.mods = save.stats.mods || {}; save.stats.mods[run.mod] = 1; save.stats.modFloors = (save.stats.modFloors || 0) + 1; if(Object.keys(save.stats.mods).length >= 4) grant('mods4'); }
   if(charmIs('compass')) revealCompass();
   computeVis();
@@ -705,6 +708,7 @@ function playerAct(dx, dy){
   const f = foeAt(nx, ny);
   if(f){ const lm = run.lastMv; run.skGo = charmIs('skate') && lm && lm[0] === dx && lm[1] === dy && (run.skN || 0) >= SK_N ? run.skN : 0; run.lastMv = null; attack(f); run.skGo = 0; run.skN = 0; endTurn(); return; }
   if(!walk(nx, ny)){ sfx('bump'); bumpT = .12; bumpDir = [dx, dy]; return; }
+  if(run.gripF){ const g = run.gripF; if(g.dead || Math.max(Math.abs(g.x - run.x), Math.abs(g.y - run.y)) > 1) run.gripF = null; else { bumpT = .12; bumpDir = [dx, dy]; sfx('bump'); save.stats.gripHeld = (save.stats.gripHeld || 0) + 1; texts.push({x:run.x + .5, y:run.y - .6, v:'🗜️ 꽉 물려 못 움직여요', t:.8, c:'#5C7CFA'}); fx.push({ring:true, x:run.x + .5, y:run.y + .5, t:.3, max:.3, c:'#5C7CFA'}); log('C클램프에 물려 한 걸음도 못 뗐어요 · 때리면 풀려요'); endTurn(); return; } }
   if(run.stuck > 0){ run.stuck--; goo.delete(run.y * mw + run.x); bumpT = .12; bumpDir = [dx, dy]; sfx('bump'); fx.push({ring:true, x:run.x + .5, y:run.y + .7, t:.3, max:.3, c:'#E8D9A8'}); log('끈적이에서 발을 떼어냈어요'); endTurn(); return; }
   { const lm = run.lastMv; run.skN = lm && lm[0] === dx && lm[1] === dy ? (run.skN || 0) + 1 : 1; }
   run.x = nx; run.y = ny; heroWalk = .22; sfx('step'); tut.moves++; run.lastMv = [dx, dy];
@@ -743,6 +747,7 @@ function attack(f, mult = 1, pierce = false){
   if(f.ai === 'burrow' && f.under !== false){ texts.push({x:f.x + .5, y:f.y - .2, v:'땅속이에요', t:.7, c:'#8A6A4A'}); fx.push({ring:true, x:f.x + .5, y:f.y + .5, t:.2, max:.2, c:'#8A6A4A'}); sfx('ui'); return; }
   if(f.ai === 'guard'){ if(lidUp(f)){ mult *= LID_BLOCK; save.stats.lidBlock = (save.stats.lidBlock || 0) + 1; texts.push({x:f.x + .5, y:f.y - .45, v:'팅! 막았어요', t:.8, c:'#8C98A8'}); sfx('ui'); }
     else { mult *= LID_OPEN; save.stats.lidOpen = (save.stats.lidOpen || 0) + 1; if(save.stats.lidOpen >= 15) grant('lidOpen15'); texts.push({x:f.x + .5, y:f.y - .45, v:'빈틈!', t:.8, c:'#FFB800'}); fx.push({ring:true, x:f.x + .5, y:f.y + .5, t:.25, max:.25, c:'#FFB800'}); } }
+  if(f.ai === 'grip' && run.gripF === f && !attack.extra){ run.gripF = null; f.gripCd = GRIP_CD; save.stats.gripFree = (save.stats.gripFree || 0) + 1; if(save.stats.gripFree >= 15) grant('gripFree15'); texts.push({x:run.x + .5, y:run.y - .6, v:'끼익~ 풀려났어요', t:.8, c:'#5C7CFA'}); }
   if(f.ai === 'bellows' && f.bwC && !attack.extra){ f.bwC = 0; save.stats.bellowsPop = (save.stats.bellowsPop || 0) + 1; if(save.stats.bellowsPop >= 15) grant('bellowsPop15'); texts.push({x:f.x + .5, y:f.y - .45, v:'피식~ 바람 빠짐', t:.8, c:'#A0522D'}); }
   if(f.ai === 'seesaw' && f.ssDef0 != null && !f.ssUp && !attack.extra){ save.stats.seesawOpen = (save.stats.seesawOpen || 0) + 1; if(save.stats.seesawOpen >= 20) grant('seesawOpen20'); texts.push({x:f.x + .5, y:f.y - .45, v:'기운 틈!', t:.7, c:'#E03131'}); }
   if(f.ai === 'mimic' && (f.disg || f.mmT > 0)){ mult *= MIMIC_SPOT; f.disg = false; f.mmT = 0; save.stats.mimicSpot = (save.stats.mimicSpot || 0) + 1; if(save.stats.mimicSpot >= 10) grant('mimicSpot10'); texts.push({x:f.x + .5, y:f.y - .45, v:'정체 발각!', t:.8, c:'#FFB800'}); fx.push({ring:true, x:f.x + .5, y:f.y + .5, t:.25, max:.25, c:'#FFB800'}); }
@@ -935,6 +940,7 @@ function killFoe(f){
   if(f.kind === 'tbox' && !f.blown){ save.stats.tboxes = (save.stats.tboxes || 0) + 1; if(f.tbN > 0){ save.stats.tboxDefuse = (save.stats.tboxDefuse || 0) + 1; texts.push({x:f.x + .5, y:f.y - .6, v:'해체!', t:.8, c:'#2F9E44'}); } if(save.stats.tboxes >= 10) grant('tbox10'); }
   if(f.kind === 'hone'){ save.stats.hones = (save.stats.hones || 0) + 1; if(save.stats.hones >= 10) grant('hone10'); if(!f.honedN){ save.stats.honeNone = (save.stats.honeNone || 0) + 1; if(save.stats.honeNone >= 10) grant('honeNone10'); } }
   if(f.honed && f.kind !== 'hone'){ save.stats.honeDefuse = (save.stats.honeDefuse || 0) + 1; }
+  if(f.kind === 'cclamp'){ save.stats.cclamps = (save.stats.cclamps || 0) + 1; if(save.stats.cclamps >= 10) grant('cclamp10'); if(run.gripF === f) run.gripF = null; }
   if(f.kind === 'bellows'){ save.stats.bellows = (save.stats.bellows || 0) + 1; if(save.stats.bellows >= 10) grant('bellows10'); }
   if(f.kind === 'seesaw'){ save.stats.seesaws = (save.stats.seesaws || 0) + 1; if(save.stats.seesaws >= 10) grant('seesaw10'); }
   if(f.kind === 'jack'){ save.stats.jacks = (save.stats.jacks || 0) + 1; if(save.stats.jacks >= 10) grant('jack10'); if((f.jkN || 0) >= JK_MAX) save.stats.jackTop = (save.stats.jackTop || 0) + 1; }
@@ -1503,6 +1509,12 @@ function foeTurn(f){
     if(seesMe && dist <= TB_R){ f.tbN = TB_N; f.tbNear = true; f.zap = .3; sfx('ui'); texts.push({x:f.x + .5, y:f.y - .6, v:'째깍 ' + TB_N, t:.8, c:'#E0352B'});
       if(!save.stats.tboxSeen){ save.stats.tboxSeen = 1; toast('타이머 상자가 째깍째깍! 3턴 뒤 둘레 1칸이 펑 터져요 · 먼저 부수거나 멀리 비켜요, 곁의 적도 함께 다쳐요', true); persist(); } }
     return; }
+  if(f.ai === 'grip'){ // C클램프 로봇: 곁이면 나를 꽉 물어(run.gripF) 그 뒤로는 걸어서 못 떠나요 — 클램프를 한 대 때리면 풀려요 · 물고 있는 동안은 보통처럼 때려요
+    if(f.gripCd > 0) f.gripCd--;
+    if(dist === 1){ if(run.gripF !== f && !run.gripF && !(f.gripCd > 0)){ run.gripF = f; f.lunge = .15; f.ldir = [Math.sign(dx), Math.sign(dy)]; sfx('hit'); shake = Math.max(shake, .12); save.stats.gripBites = (save.stats.gripBites || 0) + 1; texts.push({x:run.x + .5, y:run.y - .7, v:'철컥! 물렸어요', t:.8, c:'#5C7CFA'}); log(`${J(f.name, '이', '가')} 철컥! 나를 꽉 물었어요 · 때려야 풀려요`);
+        if(!save.stats.cclampSeen){ save.stats.cclampSeen = 1; toast('C클램프 로봇이 철컥 물면 걸어서 떠날 수 없어요 · 클램프를 한 대 때리면 끼익 풀려요', true); persist(); } return; }
+      foeHit(f); return; }
+    if(seesMe){ stepFoe(f); return; } wander(f); return; }
   if(f.ai === 'bellows'){ // 풀무 로봇: 곁이면 한 턴 바람을 들이켜 부풀고(f.bwC), 다음 턴에도 곁이면 훅! 나를 BW_PUSH칸 밀어내요 · 벽·적에 막힌 칸마다 쾅 피해 · 부풀 때 때리면 바람이 빠져요
     if(f.bwC){ f.bwC = 0; f.lunge = .15; f.ldir = [Math.sign(dx), Math.sign(dy)];
       if(dist === 1){ const dir = [Math.sign(dx), Math.sign(dy)]; let moved = 0, slam = 0; for(let i = 0; i < BW_PUSH; i++){ const nx = run.x + dir[0], ny = run.y + dir[1]; if(walk(nx, ny) && !foeAt(nx, ny)){ run.x = nx; run.y = ny; moved++; } else slam++; }
@@ -1802,6 +1814,7 @@ function rollTurn(f, dx, dy, dist, seesMe){
 }
 // 자석 로봇: 같은 줄 2~5칸이면 한 턴 자석을 켜고, 다음 턴 그 줄에 있으면 바로 앞까지 끌어당겨 때려요
 const BW_PUSH = 2, BW_SLAM = 1.4; // 풀무 로봇: 2칸 밀기, 막힌 칸마다 공격 ×1.4
+const GRIP_CD = 2; // C클램프 로봇: 풀려난 뒤 2턴 동안은 다시 물지 않아요
 function pullTurn(f, dx, dy, dist, seesMe){
   if(f.tele){
     const t = f.tele; f.tele = null; f.cd = 3; f.lunge = .2; f.ldir = t.dir; f.pullFx = .45;
@@ -2062,7 +2075,7 @@ function descend(){
   stairFade = 1;
 }
 let stairFade = 0;
-function persistRun(){ if(!run) return; save.run = {...run, fogBy:undefined, x:undefined, y:undefined}; persist(); }
+function persistRun(){ if(!run) return; save.run = {...run, fogBy:undefined, gripF:undefined, x:undefined, y:undefined}; persist(); }
 
 /* ───────── 레벨업 ───────── */
 function openLevel(){
@@ -2400,6 +2413,12 @@ function drawFoe0(f, x, y, s, t){
       ctx.save(); ctx.translate(0, f.tbN > 0 ? Math.sin(t * 30) * sz * .015 : 0); ctx.fillStyle = '#E0352B'; ctx.beginPath(); ctx.roundRect(-sz * .24, -sz * .16, sz * .48, sz * .34, sz * .04); ctx.fill(); ctx.strokeStyle = '#8C1F18'; ctx.lineWidth = sz * .03; ctx.stroke();
       ctx.fillStyle = '#1B1B1F'; ctx.fillRect(-sz * .15, -sz * .1, sz * .3, sz * .14); ctx.fillStyle = f.tbN > 0 ? (f.tbN <= 1 && Math.sin(t * 18) > 0 ? '#FFFFFF' : '#FF4D4D') : '#5A5A62'; ctx.font = `800 ${Math.round(sz * .12)}px Pretendard, sans-serif`; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText(f.tbN > 0 ? '0:0' + f.tbN : '-:--', 0, -sz * .03);
       ctx.strokeStyle = '#F2B705'; ctx.lineWidth = sz * .025; ctx.beginPath(); ctx.moveTo(-sz * .2, sz * .1); ctx.quadraticCurveTo(-sz * .3, -sz * .25, -sz * .05, -sz * .22); ctx.stroke(); ctx.strokeStyle = '#2E86C1'; ctx.beginPath(); ctx.moveTo(sz * .2, sz * .1); ctx.quadraticCurveTo(sz * .3, -sz * .25, sz * .05, -sz * .22); ctx.stroke();
+      ctx.restore(); break; }
+    case 'cclamp': { // C클램프 로봇: 파란 C자 몸통 + 나사 손잡이(물면 조여 돌아감) + 두 눈
+      ctx.save(); ctx.translate(0, wob); const bite = run.gripF === f, tt = performance.now() / 1000; ctx.strokeStyle = '#4263EB'; ctx.lineWidth = sz * .1; ctx.lineCap = 'round'; ctx.beginPath(); ctx.arc(0, 0, sz * .22, Math.PI * .3, Math.PI * 1.7); ctx.stroke();
+      ctx.fillStyle = '#ADB5BD'; ctx.fillRect(sz * .12, -sz * .22, sz * .05, bite ? sz * .3 : sz * .2); ctx.fillStyle = '#495057'; ctx.save(); ctx.translate(sz * .145, -sz * .26); ctx.rotate(bite ? tt * 6 : 0); ctx.fillRect(-sz * .1, -sz * .02, sz * .2, sz * .04); ctx.restore();
+      ctx.fillStyle = '#FFFFFF'; ctx.beginPath(); ctx.arc(-sz * .1, -sz * .02, sz * .04, 0, TAU); ctx.arc(-sz * .01, -sz * .02, sz * .04, 0, TAU); ctx.fill(); ctx.fillStyle = '#222'; ctx.beginPath(); ctx.arc(-sz * .1, -sz * .02, sz * .02, 0, TAU); ctx.arc(-sz * .01, -sz * .02, sz * .02, 0, TAU); ctx.fill();
+      if(bite){ ctx.fillStyle = '#5C7CFA'; ctx.font = `800 ${Math.round(sz * .16)}px Pretendard Variable, sans-serif`; ctx.textAlign = 'center'; ctx.fillText('꽉', 0, -sz * .34); }
       ctx.restore(); break; }
     case 'bellows': { // 풀무 로봇: 갈색 가죽 주머니(부풀면 커짐) + 나무 손잡이 둘 + 앞 쇠 주둥이 + 두 눈
       ctx.save(); ctx.translate(0, wob); const k = f.bwC ? 1.25 + Math.sin(performance.now() / 120) * .04 : 1; ctx.fillStyle = '#8D6E63'; ctx.fillRect(-sz * .3, -sz * .26, sz * .08, sz * .2); ctx.fillRect(sz * .22, -sz * .26, sz * .08, sz * .2);
