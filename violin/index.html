@@ -904,6 +904,7 @@ body.inst-drum .kw-card{display:none}
 .mct-ops button.ok{background:rgba(52,199,89,.25)!important;outline:2px solid #30D158}.mct-ops button.ok polyline{stroke:#30D158}.mct-ops button.ok circle{fill:#30D158}.mct-ops button.no{background:rgba(255,59,48,.22)!important}.mct-ops button:disabled{opacity:1}.mct-ops button.pl circle.on{fill:#FFD60A}
 .nmx-t{width:100%;border-collapse:collapse;font-size:13.5px}.nmx-t th{font-size:11.5px;opacity:.7;font-weight:600;text-align:left;padding:4px 6px}.nmx-t td{padding:7px 6px;border-top:1px solid rgba(120,120,128,.2)}.nmx-t tr[data-nmxp]{cursor:pointer}.nmx-t tr[data-nmxp]:hover td{background:rgba(120,120,128,.1)}.nmx-t tr.acc td{opacity:.85}.nmx-t td b{font-weight:800}
 .nmx-q{font-size:30px;font-weight:800;text-align:center;margin:6px 0 2px}.nmx-sub{text-align:center;font-size:12.5px;opacity:.75;margin-bottom:8px}
+.bln-wrap{overflow-x:auto;-webkit-overflow-scrolling:touch;margin:6px 0 4px;padding-bottom:2px}.bln-svg{display:block;height:96px;max-width:none;color:var(--txt-1,currentColor);touch-action:manipulation}.bln-svg .gap{cursor:pointer}.bln-acc{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}.bln-acc span{font-size:12px;padding:3px 9px;border-radius:999px;background:rgba(127,127,127,.14)}.bln-acc span.lo{background:rgba(255,159,10,.22)}
 .im-bar{display:flex;height:12px;border-radius:6px;overflow:hidden;background:rgba(120,120,128,.15);margin-top:10px}.im-bar i{display:block;height:100%}.im-bar .ct{background:#34C759}.im-bar .sc{background:#0A84FF}.im-bar .out{background:#FF9500}
 .iv-ans button.ok{background:rgba(52,199,89,.22)!important}.iv-ans button.no{background:rgba(255,59,48,.2)!important}
 .rhy-play{margin:4px 0 10px;padding:14px;border:1px solid var(--line);border-radius:16px;background:var(--bg)}
@@ -1753,6 +1754,18 @@ body.inst-drum .kw-card{display:none}
     <div class="row"><select id="rnvLvl" aria-label="수준"><option value="easy">쉬움 · 도돌이표</option><option value="mid">보통 · 1·2번 괄호, D.C. al Fine</option><option value="hard">어려움 · D.S. al Coda까지</option></select><button id="rnvBtn" class="primary">시작</button><span id="rnvInfo" class="hint"></span></div>
     <div id="rnvRes"></div>
     <div class="tiles" id="rnvStats" style="margin-top:10px"></div>
+  </div>
+  <div class="card" style="margin-top:12px" id="blnCard">
+    <h2>마디줄 긋기</h2>
+    <p class="hint" data-help="박자표 위 숫자는 한 마디에 몇 박이 들어가는지, 아래 숫자는 어떤 음표를 한 박으로 세는지 알려 줘요. 4/4는 4분음표 넷, 3/8은 8분음표 셋, 2/2는 2분음표 둘이 한 마디예요. 음표 사이를 눌러 마디줄을 넣고 확인을 눌러요. 다시 누르면 지워져요. 확인한 뒤에는 마디마다 박 수가 나오고, 첫 박을 세게 쳐서 들려줘요.">마디줄이 지워진 악보예요. 음표 사이를 눌러 마디를 나눠요. 10문제.</p>
+    <div class="ear-play" id="blnPlay" hidden>
+      <div class="ear-q"><span id="blnQ">1/10</span><span id="blnHint" class="hint"></span><b id="blnSc">0개</b></div>
+      <div class="bln-wrap"><svg class="bln-svg" id="blnSvg" aria-label="마디줄 넣기 악보"></svg></div>
+      <div class="row" style="gap:8px;margin-top:8px"><button id="blnClr">지우기</button><button id="blnOk" class="primary">확인</button><button id="blnHear" hidden>🔊 들어 보기</button><button id="blnNext" class="primary" hidden>다음 ›</button></div>
+      <div id="blnFb" class="hint" style="margin-top:6px"></div>
+    </div>
+    <div class="row"><select id="blnLvl" aria-label="수준"><option value="easy">쉬움 · 2분·4분·8분음표</option><option value="mid">보통 · 점음표·온음표</option><option value="hard">어려움 · 6/8·3/8·2/2·16분음표</option></select><button id="blnBtn" class="primary">시작</button><span id="blnInfo" class="hint"></span></div>
+    <div class="tiles" id="blnStats" style="margin-top:10px"></div>
   </div>
   <div class="card" style="margin-top:12px" id="svCard">
     <h2>초견 연주</h2>
@@ -5621,7 +5634,7 @@ $('#toneBtn').onclick=()=>{if(TONE.on)return toneEnd(false);toneStart()};
 $('#instSel')&&$('#instSel').addEventListener('change',()=>setTimeout(()=>{if(TONE.on)toneEnd(false);toneShow()},0));toneShow();window.__tone=TONE;
 /* ---------- 조율 탭 갈래 고르기: 카드가 많아 조율·소리 / 귀 훈련 / 악보·이론 / 연주 기술로 걸러 보기(settings.tunerGrp). 숨은 카드로 이동하면 자동으로 '전체' ---------- */
 const TG_N={all:'전체',tune:'조율·소리',ear:'귀 훈련',read:'악보·이론',tech:'연주 기술'};
-const TG_MAP={nmxCard:'read',mctCard:'ear',rgtCard:'tune',xprCard:'tech',orcCard:'read',scsCard:'read',ivsCard:'ear',dbmCard:'tune',nttCard:'ear',symCard:'read',svrCard:'tech',fptCard:'tech',axrCard:'read',vpqCard:'tune',mkmCard:'ear',sngCard:'ear',slwCard:'ear',trpCard:'read',glsCard:'read',toneCard:'tune',etCard:'tune',careCard:'tune',humCard:'tune',szCard:'tune',oscCard:'tune',rngCard:'tune',jiCard:'tune',hbCard:'tune',dsCard:'tune',sclCard:'tune',ladCard:'tech',ewCard:'ear',tsbCard:'tech',earCard:'ear',pmCard:'ear',imCard:'ear',ecCard:'ear',rmCard:'ear',rdCard:'ear',mdCard:'ear',cpCard:'ear',nrCard:'read',nwCard:'read',cspCard:'read',rnqCard:'read',tmCard:'read',czCard:'read',nvCard:'read',rnvCard:'read',svCard:'read',fgCard:'read',tapeCard:'read',fbCard:'read',dynCard:'tech',atkCard:'tech',xcCard:'tech',lgCard:'tech',trlCard:'tech',vibCard:'tech',bowCard:'tech',shCard:'tech',hmCard:'tech'};
+const TG_MAP={blnCard:'read',nmxCard:'read',mctCard:'ear',rgtCard:'tune',xprCard:'tech',orcCard:'read',scsCard:'read',ivsCard:'ear',dbmCard:'tune',nttCard:'ear',symCard:'read',svrCard:'tech',fptCard:'tech',axrCard:'read',vpqCard:'tune',mkmCard:'ear',sngCard:'ear',slwCard:'ear',trpCard:'read',glsCard:'read',toneCard:'tune',etCard:'tune',careCard:'tune',humCard:'tune',szCard:'tune',oscCard:'tune',rngCard:'tune',jiCard:'tune',hbCard:'tune',dsCard:'tune',sclCard:'tune',ladCard:'tech',ewCard:'ear',tsbCard:'tech',earCard:'ear',pmCard:'ear',imCard:'ear',ecCard:'ear',rmCard:'ear',rdCard:'ear',mdCard:'ear',cpCard:'ear',nrCard:'read',nwCard:'read',cspCard:'read',rnqCard:'read',tmCard:'read',czCard:'read',nvCard:'read',rnvCard:'read',svCard:'read',fgCard:'read',tapeCard:'read',fbCard:'read',dynCard:'tech',atkCard:'tech',xcCard:'tech',lgCard:'tech',trlCard:'tech',vibCard:'tech',bowCard:'tech',shCard:'tech',hmCard:'tech'};
 function tgCards(){const sec=$('#tab-tuner');if(!sec)return [];return [...sec.children].filter(c=>c.classList.contains('card')&&!c.classList.contains('tuner')&&c.id!=='skCard').map(c=>{let g=TG_MAP[c.id];if(!g){const h=c.querySelector('h2');g=h&&/롱톤/.test(h.textContent)?'tech':'tune'}c.dataset.tg=g;return c})}
 function tgSet(g){if(!TG_N[g])g='all';settings.tunerGrp=g;saveSettings();tgApply()}
 /* 연습 찾기: 카드 제목·작은 제목(h3)·설명 글에 검색어가 있으면 갈래와 상관없이 보여 줘요. Enter면 처음 맞는 곳으로 */
@@ -8038,6 +8051,58 @@ $('#nmxCard').addEventListener('click',e=>{const m=e.target.closest('[data-nmxm]
       const ks=Object.keys(st.days).sort();if(ks.length>120)ks.slice(0,ks.length-120).forEach(x=>delete st.days[x]);LS.set('nmx',st);const pts=first&&NMX.ok>=6?nookAddPoints(3):0;toast(`${NMX.ok}/10 맞혔어요${NMX.ok===10?' 🎉':''}${pts?' · 누크 포인트 +3':''}`);NMX.q=null}else NMX.q=NMX.qs[NMX.i];nmxRender()}});
 try{nmxRender()}catch(e){console.warn('nmx',e)}
 window.__nmx={NMX,SP:NMX_SP,name:nmxName,key:nmxKey,make:nmxMake};
+/* ---------- 마디줄 긋기: 박자표 보고 음표 사이에 마디줄 넣기(16분음표=1). vp.bln {best{lv:{c,s}},hist,days,acc{ts:[ok,n]}} ---------- */
+var BLN_LV={easy:{v:[8,4,2],ts:[[2,4],[3,4],[4,4]],bars:[2,3],max:11},mid:{v:[16,12,8,6,4,2],ts:[[2,4],[3,4],[4,4]],bars:[3],max:12},hard:{v:[12,8,6,4,3,2,1],ts:[[3,4],[4,4],[6,8],[3,8],[2,2]],bars:[3,4],max:14}};
+var BL={on:false,n:0,sc:0,q:null,sel:new Set(),done:false,t0:0,res:[],acc:{}};
+function blnTsKey(ts){return ts[0]+'/'+ts[1]}
+function blnFill(len,vals){const out=[];let r=len,g=0;while(r>0&&g<40){g++;const ok=vals.filter(v=>v<=r&&!(v===16&&r!==16)&&(r-v===0||r-v>=Math.min(...vals)));if(!ok.length){out.push(r);break}
+  let tot=ok.reduce((a,v)=>a+v,0),x=Math.random()*tot,v=ok[0];for(const o of ok){x-=o;if(x<=0){v=o;break}}out.push(v);r-=v}return out}
+function blnMake(lv){const L=BLN_LV[lv]||BLN_LV.easy,h=LS.get('bln',{acc:{}}),acc=h.acc||{};
+  const w=L.ts.map(t=>{const a=acc[blnTsKey(t)];return a&&a[1]>=3&&a[0]/a[1]<.8?2.5:1}),tw=w.reduce((a,b)=>a+b,0);let x=Math.random()*tw,ts=L.ts[0];for(let i=0;i<L.ts.length;i++){x-=w[i];if(x<=0){ts=L.ts[i];break}}
+  const len=ts[0]*16/ts[1],vals=L.v.filter(v=>v<=len);let notes,bars,k=0;
+  do{bars=L.bars[Math.floor(Math.random()*L.bars.length)];notes=[];for(let b=0;b<bars;b++)notes.push(...blnFill(len,vals));k++}while((notes.length>L.max||notes.length<bars+2)&&k<30);
+  const ans=new Set();let c=0;notes.forEach((v,i)=>{c+=v;if(c%len===0&&i<notes.length-1)ans.add(i)});return{ts,len,notes,ans,bars}}
+var BLN_STEP=32,BLN_X0=58;
+function blnX(i){return BLN_X0+i*BLN_STEP+10}
+function blnDraw(){const q=BL.q;if(!q)return;const n=q.notes.length,W=BLN_X0+n*BLN_STEP+18,L=56;let h='';
+  for(let k=0;k<5;k++)h+=`<line x1="6" y1="${36+k*7}" x2="${W-4}" y2="${36+k*7}" stroke="currentColor" opacity=".35"/>`;
+  h+=`<line x1="${W-8}" y1="36" x2="${W-8}" y2="64" stroke="currentColor" stroke-width="1.6" opacity=".7"/><line x1="${W-4}" y1="36" x2="${W-4}" y2="64" stroke="currentColor" stroke-width="3" opacity=".7"/>`;
+  h+=`<text x="26" y="49" font-size="17" font-weight="800" text-anchor="middle" fill="currentColor">${q.ts[0]}</text><text x="26" y="64" font-size="17" font-weight="800" text-anchor="middle" fill="currentColor">${q.ts[1]}</text>`;
+  q.notes.forEach((v,i)=>{h+=nvGlyph(blnX(i),v,L,'currentColor')});
+  for(let i=0;i<n-1;i++){const gx=blnX(i)+BLN_STEP/2+3,on=BL.sel.has(i),a=q.ans.has(i);let ln='';
+    if(BL.done){if(on&&a)ln=`<line x1="${gx}" y1="36" x2="${gx}" y2="64" stroke="#34C759" stroke-width="2.4"/>`;else if(on)ln=`<line x1="${gx}" y1="36" x2="${gx}" y2="64" stroke="#FF453A" stroke-width="2.4"/><text x="${gx}" y="31" font-size="11" text-anchor="middle" fill="#FF453A">✕</text>`;else if(a)ln=`<line x1="${gx}" y1="36" x2="${gx}" y2="64" stroke="#34C759" stroke-width="2.4" stroke-dasharray="4 3"/>`}
+    else if(on)ln=`<line x1="${gx}" y1="36" x2="${gx}" y2="64" stroke="currentColor" stroke-width="1.8"/>`;
+    else ln=`<line x1="${gx}" y1="40" x2="${gx}" y2="60" stroke="currentColor" opacity=".12" stroke-dasharray="2 3"/>`;
+    h+=`<g class="gap" data-blng="${i}"><rect x="${gx-13}" y="14" width="26" height="62" fill="transparent"/>${ln}</g>`}
+  const cuts=BL.done?[...BL.sel].sort((a,b)=>a-b):[];if(BL.done){const u=16/q.ts[1];let st=0;[...cuts,n-1].forEach(e=>{let s=0;for(let i=st;i<=e;i++)s+=q.notes[i];const ok=s===q.len,cx=(blnX(st)+blnX(e))/2+4,b=s/u;
+      h+=`<text x="${cx}" y="88" font-size="11" font-weight="700" text-anchor="middle" fill="${ok?'#30D158':'#FF9F0A'}">${Number.isInteger(b)?b:b.toFixed(1)}/${q.ts[0]}</text>`;st=e+1})}
+  const sv=$('#blnSvg');sv.setAttribute('viewBox',`0 0 ${W} 96`);sv.setAttribute('width',W);sv.innerHTML=h}
+function blnPick(){BL.n++;if(BL.n>10)return blnEnd();BL.q=blnMake($('#blnLvl').value);BL.sel=new Set();BL.done=false;
+  $('#blnQ').textContent=BL.n+'/10';$('#blnHint').textContent=`${BL.q.ts[0]}/${BL.q.ts[1]}박자 · ${BL.q.ts[1]===2?'2분':BL.q.ts[1]===4?'4분':'8분'}음표 ${BL.q.ts[0]}개가 한 마디`;
+  $('#blnFb').textContent='';$('#blnOk').hidden=false;$('#blnClr').hidden=false;$('#blnHear').hidden=true;$('#blnNext').hidden=true;blnDraw();const w=$('#blnSvg').parentNode;if(w)w.scrollLeft=0}
+function blnCheck(){if(!BL.q||BL.done)return;const q=BL.q;if(!BL.sel.size){$('#blnFb').textContent='음표 사이를 눌러 마디줄을 넣어요';return}
+  BL.done=true;const ok=BL.sel.size===q.ans.size&&[...q.ans].every(i=>BL.sel.has(i)),k=blnTsKey(q.ts);const a=BL.acc[k]||[0,0];a[1]++;if(ok){a[0]++;BL.sc++}BL.acc[k]=a;BL.res.push(ok);
+  $('#blnSc').textContent=BL.sc+'개';const miss=[...q.ans].filter(i=>!BL.sel.has(i)).length,extra=[...BL.sel].filter(i=>!q.ans.has(i)).length;
+  $('#blnFb').textContent=ok?'맞아요! 마디마다 박이 꼭 찼어요.':`${miss?`빠진 마디줄 ${miss}개(초록 점선)`:''}${miss&&extra?' · ':''}${extra?`잘못 넣은 줄 ${extra}개(빨강)`:''} · 아래 숫자가 ${q.ts[0]}이 되어야 해요`;
+  $('#blnOk').hidden=true;$('#blnClr').hidden=true;$('#blnHear').hidden=false;$('#blnNext').hidden=false;$('#blnNext').textContent=BL.n>=10?'결과 보기':'다음 ›';blnDraw()}
+function blnHear(){const q=BL.q;if(!q)return;const a=ensureAudio(),u=(q.ts[1]===8?.36:q.ts[1]===2?.9:.6)/(16/q.ts[1]);let t=a.currentTime+.08,c=0;
+  q.notes.forEach(v=>{const down=c%q.len===0;earTone(down?880:660,t,Math.max(.1,v*u*.85),down?1.5:.7);t+=v*u;c+=v})}
+function blnEnd(){BL.on=false;$('#blnPlay').hidden=true;$('#blnBtn').textContent='다시 하기';const lv=$('#blnLvl').value,c=BL.sc,sec=Math.round((performance.now()-BL.t0)/1000);
+  const h=LS.get('bln',{best:{},hist:[],days:{},acc:{}}),tk=todayKey(new Date()),first=!h.days[tk],b=h.best[lv],better=!b||c>b.c||(c===b.c&&sec<b.s);
+  h.acc=h.acc||{};Object.entries(BL.acc).forEach(([k,v])=>{const o=h.acc[k]||[0,0];h.acc[k]=[o[0]+v[0],o[1]+v[1]]});
+  if(BL.res.length){h.days[tk]=1;if(better)h.best[lv]={c,s:sec};h.hist=[{t:Date.now(),c,s:sec,lv},...(h.hist||[])].slice(0,30)}
+  const days=h.days,ks=Object.keys(days).sort();if(ks.length>120)ks.slice(0,ks.length-120).forEach(k=>delete days[k]);LS.set('bln',h);
+  const pts=first&&c>=6?nookAddPoints(3):0;$('#blnInfo').textContent=`10문제 중 ${c}개 · ${Math.floor(sec/60)}분 ${sec%60}초${better&&h.hist.length>1?' · 새 기록!':''}${pts?' · 누크 포인트 +3':''}`;blnShow()}
+function blnShow(){const h=LS.get('bln',{best:{},hist:[],acc:{}});if(!(h.hist||[]).length){$('#blnStats').innerHTML='';return}const l=h.hist[0],LV={easy:'쉬움',mid:'보통',hard:'어려움'};
+  const acc=Object.entries(h.acc||{}).filter(([,v])=>v[1]>=2).sort((a,b)=>a[1][0]/a[1][1]-b[1][0]/b[1][1]);
+  $('#blnStats').innerHTML=`<div class="tile"><b>${l.c}/10</b><span>지난 결과 · ${LV[l.lv]||''}</span></div>`+Object.entries(h.best||{}).map(([k,v])=>`<div class="tile"><b>${v.c}/10</b><span>최고 · ${LV[k]} · ${v.s}초</span></div>`).join('')+
+    (acc.length?`<div class="bln-acc" style="grid-column:1/-1">${acc.map(([k,v])=>{const p=Math.round(v[0]/v[1]*100);return`<span class="${p<80?'lo':''}">${k} ${p}%</span>`}).join('')}</div>`:'')}
+$('#blnSvg').addEventListener('pointerdown',ev=>{const g=ev.target.closest('[data-blng]');if(!g||!BL.on||BL.done)return;ev.preventDefault();const i=+g.dataset.blng;if(BL.sel.has(i))BL.sel.delete(i);else BL.sel.add(i);blnDraw()});
+$('#blnClr').onclick=()=>{BL.sel=new Set();blnDraw()};$('#blnOk').onclick=blnCheck;$('#blnNext').onclick=blnPick;$('#blnHear').onclick=blnHear;
+$('#blnBtn').onclick=()=>{if(BL.on){BL.on=false;$('#blnPlay').hidden=true;$('#blnBtn').textContent='시작';return}
+  Object.assign(BL,{on:true,n:0,sc:0,t0:performance.now(),res:[],acc:{}});$('#blnSc').textContent='0개';$('#blnInfo').textContent='';$('#blnPlay').hidden=false;$('#blnBtn').textContent='■ 그만하기';blnPick()};
+blnShow();window.__bln={BL,make:blnMake,draw:blnDraw,check:blnCheck,pick:blnPick};
+
 function ecLoop(){if(!EC.on)return;EC.raf=requestAnimationFrame(ecLoop);if(EC.ph!=='play')return;const now=performance.now(),dt=Math.min(.1,(now-EC.last)/1000);EC.last=now;
   const n=EC.mel[EC.i],r=readPitch(),nd=$('#ecNeedle');
   if(!(r.f>0&&r.cl>=.85)){nd.style.background='var(--miss,#8e8e93)';EC.hold=Math.max(0,EC.hold-dt*.5);EC.wh=Math.max(0,EC.wh-dt);return}
