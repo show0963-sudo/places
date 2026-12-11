@@ -107,6 +107,7 @@ export const ENEMIES = {
   roller: { model: 'Skeleton_Warrior', name: '바위 굴림 해골', hp: 62, dmg: 12, spd: 2.6, r: 0.75, reach: 11, cd: 5.5, wind: 0.9, coin: 5, score: 35, weapon: 'Skeleton_Axe', eye: 0xB8875A, tint: 0xE8DDCF, roller: true },
   lobber: { model: 'Skeleton_Warrior', name: '투석 해골', hp: 58, dmg: 11, spd: 2.6, r: 0.75, reach: 11, cd: 5.5, wind: 0.8, coin: 5, score: 35, weapon: 'Skeleton_Axe', eye: 0xFFD43B, tint: 0xEDE6D6, lobber: true },
   anchor: { model: 'Skeleton_Warrior', name: '닻 해골', hp: 60, dmg: 11, spd: 2.6, r: 0.75, reach: 10, cd: 5.5, wind: 0.9, coin: 5, score: 35, weapon: 'Skeleton_Axe', eye: 0x5C7CFA, tint: 0xE0E6F8, anchor: true },
+  toller: { model: 'Skeleton_Mage', name: '종지기 해골', hp: 56, dmg: 12, spd: 2.5, r: 0.75, reach: 8, cd: 6, wind: 1.15, coin: 5, score: 35, weapon: 'Skeleton_Staff', eye: 0xE8B04B, tint: 0xF2E8D2, toller: true },
   javelin: { model: 'Skeleton_Warrior', name: '투창 해골', hp: 56, dmg: 11, spd: 2.7, r: 0.75, reach: 12, cd: 5.5, wind: 0.8, coin: 5, score: 35, weapon: 'Skeleton_Blade', eye: 0x74C0FC, tint: 0xE3ECF4, javelin: true },
   fissure: { model: 'Skeleton_Warrior', name: '균열 해골', hp: 60, dmg: 11, spd: 2.8, r: 0.75, reach: 8, cd: 5.0, wind: 0.8, coin: 5, score: 35, weapon: 'Skeleton_Axe', eye: 0xE08A3A, tint: 0xF4E6D6, fissure: true },
   gale: { model: 'Skeleton_Mage', name: '돌풍 해골', hp: 52, dmg: 10, spd: 2.7, r: 0.75, reach: 7, cd: 5.0, wind: 0.9, coin: 5, score: 35, weapon: 'Skeleton_Staff', eye: 0xBFE8FF, tint: 0xEEF6FB, gale: true },
@@ -124,11 +125,11 @@ export const ISLANDS = [
   { id: 'river', name: '물빛 강가', sub: '물레방아와 연꽃이 있는 섬', sky: [0xA8E4F0, 0xF1FFFC], fog: 0xD5F3F3, ground: 'hex_grass', tint: 0x86D69A, outer: 0x74C88C, pack: 'hex', water: true,
     mix: { minion: 4, warrior: 2, rogue: 3, bomber: 2 }, boss: 'archer', music: 1 },
   { id: 'pumpkin', name: '호박 언덕', sub: '노란 단풍과 오래된 비석의 섬', sky: [0xFFD9A8, 0xFFF6E8], fog: 0xFFE9CC, ground: 'hex_grass', tint: 0xEDBB72, outer: 0xD99A55, pack: 'hal',
-    mix: { minion: 4, warrior: 2, rogue: 1, mage: 3, bomber: 2, priest: 1, spinner: 1, hooker: 1, seer: 1, charger: 1, webber: 1, drummer: 1, boomer: 1, miner: 1, raiser: 1, frost: 1, thief: 1, splitter: 1, pylon: 1, warper: 1, jailer: 1, mirage: 1, aimer: 1, hush: 1, vortex: 1, leech: 1, ripple: 1, comet: 1, beacon: 1, pinball: 1, flamer: 1, crosser: 1, fanbow: 1, ringblade: 1, tempest: 1, gale: 1, fissure: 1, wisp: 1, roller: 1, javelin: 1, lobber: 1, anchor: 1 }, boss: 'witch', music: 2 },
+    mix: { minion: 4, warrior: 2, rogue: 1, mage: 3, bomber: 2, priest: 1, spinner: 1, hooker: 1, seer: 1, charger: 1, webber: 1, drummer: 1, boomer: 1, miner: 1, raiser: 1, frost: 1, thief: 1, splitter: 1, pylon: 1, warper: 1, jailer: 1, mirage: 1, aimer: 1, hush: 1, vortex: 1, leech: 1, ripple: 1, comet: 1, beacon: 1, pinball: 1, flamer: 1, crosser: 1, fanbow: 1, ringblade: 1, tempest: 1, gale: 1, fissure: 1, wisp: 1, roller: 1, javelin: 1, lobber: 1, anchor: 1, toller: 1 }, boss: 'witch', music: 2 },
   { id: 'peak', name: '구름 산길', sub: '바위와 구름 사이 높은 섬', sky: [0xC9D6FF, 0xF7F8FF], fog: 0xE4E9FF, ground: 'hex_road_A', tint: 0xC9CAD8, outer: 0x9CCB80, pack: 'hex', rocky: true,
-    mix: { minion: 3, warrior: 3, rogue: 2, mage: 2, bomber: 2, priest: 1, digger: 2, spinner: 2, hooker: 2, seer: 2, charger: 2, webber: 2, drummer: 1, boomer: 2, miner: 2, raiser: 1, frost: 1, thief: 1, splitter: 1, pylon: 1, warper: 1, jailer: 1, mirage: 1, aimer: 1, hush: 1, vortex: 1, leech: 1, ripple: 1, comet: 1, beacon: 1, pinball: 1, flamer: 1, crosser: 1, fanbow: 1, ringblade: 1, tempest: 1, gale: 1, fissure: 1, wisp: 1, roller: 1, javelin: 1, lobber: 1, anchor: 1 }, boss: 'giant', music: 3 },
+    mix: { minion: 3, warrior: 3, rogue: 2, mage: 2, bomber: 2, priest: 1, digger: 2, spinner: 2, hooker: 2, seer: 2, charger: 2, webber: 2, drummer: 1, boomer: 2, miner: 2, raiser: 1, frost: 1, thief: 1, splitter: 1, pylon: 1, warper: 1, jailer: 1, mirage: 1, aimer: 1, hush: 1, vortex: 1, leech: 1, ripple: 1, comet: 1, beacon: 1, pinball: 1, flamer: 1, crosser: 1, fanbow: 1, ringblade: 1, tempest: 1, gale: 1, fissure: 1, wisp: 1, roller: 1, javelin: 1, lobber: 1, anchor: 1, toller: 1 }, boss: 'giant', music: 3 },
   { id: 'castle', name: '별빛 성', sub: '별조각을 훔친 해골왕의 성', sky: [0xC7B8FF, 0xFFF0FA], fog: 0xEADFFF, ground: 'floor', tint: 0xFFFFFF, pack: 'dun',
-    mix: { minion: 3, warrior: 3, rogue: 2, mage: 3, bomber: 2, priest: 2, digger: 2, spinner: 2, hooker: 2, seer: 2, charger: 2, webber: 1, drummer: 2, boomer: 1, miner: 2, raiser: 2, frost: 2, thief: 1, splitter: 1, pylon: 1, warper: 1, jailer: 1, mirage: 1, aimer: 1, hush: 1, vortex: 1, leech: 1, ripple: 1, comet: 1, beacon: 1, pinball: 1, flamer: 1, crosser: 1, fanbow: 1, ringblade: 1, tempest: 1, gale: 1, fissure: 1, wisp: 1, roller: 1, javelin: 1, lobber: 1, anchor: 1 }, boss: 'king', music: 4 },
+    mix: { minion: 3, warrior: 3, rogue: 2, mage: 3, bomber: 2, priest: 2, digger: 2, spinner: 2, hooker: 2, seer: 2, charger: 2, webber: 1, drummer: 2, boomer: 1, miner: 2, raiser: 2, frost: 2, thief: 1, splitter: 1, pylon: 1, warper: 1, jailer: 1, mirage: 1, aimer: 1, hush: 1, vortex: 1, leech: 1, ripple: 1, comet: 1, beacon: 1, pinball: 1, flamer: 1, crosser: 1, fanbow: 1, ringblade: 1, tempest: 1, gale: 1, fissure: 1, wisp: 1, roller: 1, javelin: 1, lobber: 1, anchor: 1, toller: 1 }, boss: 'king', music: 4 },
 ];
 export const ROOM_PLAN = ['battle', 'battle', 'fork', 'elite', 'boss'];
 
@@ -321,6 +322,8 @@ export const ACH = [
   { id: 'lobber10', name: '돌팔매 그만', desc: '투석 해골을 누적 10마리 쓰러뜨려요' },
   { id: 'lobberDodge15', name: '앞질러도 못 맞혀', desc: '투석 해골이 앞질러 던진 돌 세 개를 한 번도 안 맞고 누적 15번 피해요' },
   { id: 'anchor10', name: '닻 올려', desc: '닻 해골을 누적 10마리 쓰러뜨려요' },
+  { id: 'toller10', name: '종소리 멎다', desc: '종지기 해골을 누적 10마리 쓰러뜨려요' },
+  { id: 'tollerDodge15', name: '고요한 자리', desc: '종지기 해골의 종소리를 초록 고요 원에 숨어 누적 15번 피해요' },
   { id: 'anchorDodge15', name: '닻도 사슬도 비켜', desc: '닻 해골의 닻과 끌려오는 사슬을 한 번도 안 맞고 누적 15번 피해요' },
   { id: 'javelin10', name: '창 꺾기', desc: '투창 해골을 누적 10마리 쓰러뜨려요' },
   { id: 'javelinDodge15', name: '창도 불꽃도 피해', desc: '투창 해골의 창과 꽂힌 자리 폭발을 한 번도 안 맞고 누적 15번 비켜요' },
