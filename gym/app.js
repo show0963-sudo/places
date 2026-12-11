@@ -3800,6 +3800,7 @@ function renderRecord(){
     ${progCardHtml()}
     ${plateauCardHtml()}
     ${weekSetsCardHtml()}
+    ${lpCardHtml()}
     ${streakCardHtml()}
     ${condCardHtml()}
     ${moodCardHtml()}${gnCardHtml()}
@@ -4091,6 +4092,19 @@ function openPartSheet(g){ if(S.session) return toast('지금 하는 운동을 �
     $('#ptGo',sh).onclick = () => { closeSheet(); LS.set('part', LS.get('part',0)+1); startGuided(plan()); };
     $('#ptGo2',sh).onclick = () => { closeSheet(); LS.set('part', LS.get('part',0)+1); startSession(plan()); }; }); }
 document.addEventListener('click', ev => { const so=ev.target.closest('[data-sore]'); if(so){ const SO=LS.get('sore',{}), t=today(), g=so.dataset.sore; Object.keys(SO).forEach(d => { if(d<addDays(t,-7)) delete SO[d]; }); const m=SO[t]||{}; m[g]=((m[g]||0)+1)%3; if(!m[g]) delete m[g]; SO[t]=m; LS.set('sore', SO); LS.set('soreN', (LS.get('soreN',0)||0)+1); return render(); } });
+/* ---------- 부위별 마지막 운동: 부위마다 마지막으로 세트를 한 날·며칠 전·28일 동안 한 날 수, 8일+ 쉰 부위는 주황, 누르면 그 부위 짧은 운동 ---------- */
+function lpGroupsOf(k){ const e=EXK[k]; if(!e || e.p==='mob' || e.g==='mobility' || e.g==='cardio') return []; const g=[e.g]; if(e.g==='legs' && ['hinge','lunge'].includes(e.p)) g.push('glute'); if(e.g==='glute') g.push('legs'); return g.filter(x => REC_G.includes(x)); }
+function lpData(){ const t=today(), from=addDays(t,-27), last={}, days={};
+  S.logs.forEach(l => { if(l.type==='test' || l.type==='sport') return; const gs=new Set(); (l.items||[]).forEach(it => { if((it.sets||[]).some(x => x.done!==false && ((+x.reps||0)>0 || (+x.sec||0)>0 || (+x.min||0)>0))) lpGroupsOf(it.k).forEach(g => gs.add(g)); });
+    gs.forEach(g => { if(!last[g] || l.date>last[g]) last[g]=l.date; if(l.date>=from){ (days[g]=days[g]||new Set()).add(l.date); } }); });
+  return REC_G.map(g => ({g, last:last[g]||null, ago:last[g]?Math.round((parseYmd(t)-parseYmd(last[g]))/864e5):null, n:days[g]?days[g].size:0})); }
+function lpCardHtml(){ const L=lpData(); if(!L.some(x => x.last)) return ''; const mx=14, old=L.filter(x => x.ago==null || x.ago>=8).sort((a,b) => (b.ago==null?999:b.ago)-(a.ago==null?999:a.ago));
+  return `<div class="card lp-card"><h2>부위별 마지막 운동 ${tip('부위마다 마지막으로 세트를 한 날이 며칠 전인지 보여 줘요. 막대가 길수록 오래 쉰 거예요. 한 부위를 8일 넘게 안 하면 힘이 조금씩 빠지기 시작해요. 줄을 누르면 그 부위 짧은 운동을 바로 시작할 수 있어요. 종목 연습과 측정은 빼요.')}</h2>
+    <div class="lp-list">${L.map(x => { const w=x.ago==null?100:Math.min(100, x.ago/mx*100), cls=x.ago==null?'none':x.ago>=8?'old':x.ago<=3?'fresh':'mid';
+      return `<button class="lp-r ${cls}" data-lpg="${x.g}"><span class="lp-n">${D.GROUPS[x.g]}</span><span class="lp-b"><i style="width:${Math.max(4,w).toFixed(0)}%"></i></span><span class="lp-a">${x.ago==null?'기록 없음':x.ago===0?'오늘':x.ago===1?'어제':x.ago+'일 전'}</span><small>${x.n?`4주 ${x.n}번`:''}</small></button>`; }).join('')}</div>
+    <p class="small ${old.length?'':'muted'}" style="margin:8px 0 0">${old.length?`오래 쉰 부위: <b>${old.slice(0,3).map(x => D.GROUPS[x.g]).join('·')}</b>. 다음 운동에 한두 동작 넣어 봐요.`:'모든 부위를 일주일 안에 골고루 했어요. 👍'}</p></div>`; }
+document.addEventListener('click', ev => { const b=ev.target.closest('[data-lpg]'); if(b) openPartSheet(b.dataset.lpg); });
+window.__lp={data:lpData, html:lpCardHtml};
 document.addEventListener('click', ev => { const t=ev.target.closest('.rec-card [data-g], .rec-card [data-rg]'); if(!t) return; openPartSheet(t.dataset.g||t.dataset.rg); });
 document.addEventListener('keydown', ev => { if(ev.key!=='Enter') return; const t=ev.target.closest && ev.target.closest('.rec-card [data-rg]'); if(t) openPartSheet(t.dataset.rg); });
 
