@@ -1030,6 +1030,8 @@ h3{font-size:17px;margin:30px 4px 12px}
       {g:'string-echo', t:'레트로그레이드 표지에 1번 닿기', m:st('stringecho.v1', 'rtgs'), n:1},
       {g:'ink-garden', t:'조용한 책상으로 얼룩 30번 때리기', m:st('inkgarden.v2', 'quietHits'), n:30},
       {g:'metronome', t:'빽빽한 판정 켜고 1곡 완주하기', m:st('metrorun.v1', 'densePasses'), n:1},
+      {g:'one-stroke', t:'벽에서 벽까지로 방 1곳 정리하기', m:st('onestroke.v1', 'spanRooms'), n:1},
+      {g:'workshop', t:'겁먹은 압력계 로봇 1번 때리기', m:st('workshop.v1', 'gaugeHit'), n:1},
       {g:'metronome', t:'안대 무대 켜고 곡 1번 완주하기', m:st('metrorun.v1', 'patchPasses'), n:1},
       {g:'metronome', t:'흉터 무대 켜고 곡 1번 완주하기', m:st('metrorun.v1', 'scarPasses'), n:1},
       {g:'string-echo', t:'오스티나토 딱정벌레의 음표 셋 다 넘기 1번', m:st('stringecho.v1', 'ostDodge'), n:1},
@@ -1644,6 +1646,8 @@ h3{font-size:17px;margin:30px 4px 12px}
       {g:'string-echo', t:'레트로그레이드로 뒤돌아 10번 맞히기', m:st('stringecho.v1', 'rtgHits'), n:10},
       {g:'ink-garden', t:'조용한 책상으로 얼룩 30마리 지우기', m:st('inkgarden.v2', 'quietKills'), n:30},
       {g:'metronome', t:'빽빽한 판정 켜고 3곡 완주하기', m:st('metrorun.v1', 'densePasses'), n:3},
+      {g:'one-stroke', t:'벽에서 벽까지로 방 3곳 정리하기', m:st('onestroke.v1', 'spanRooms'), n:3},
+      {g:'workshop', t:'압력계 로봇 3대 부수기', m:st('workshop.v1', 'gauges'), n:3},
       {g:'string-echo', t:'오스티나토 딱정벌레 5마리 쓰러뜨리기', m:st('stringecho.v1', 'osts'), n:5},
       {g:'one-stroke', t:'끈기로 방 3개 끝내기', m:st('onestroke.v1', 'grits'), n:3},
       {g:'one-stroke', t:'먼지 다시 쌓인 방 6개 털기', m:st('onestroke.v1', 'dustRooms'), n:6},
@@ -1971,6 +1975,8 @@ h3{font-size:17px;margin:30px 4px 12px}
   (function(){
     const box = document.getElementById('news'); if(!box) return;
     const NEWS = [
+      {id:871, g:'workshop', ic:'🧭', t:'새 적: 압력계 로봇', d:'내 체력을 읽는 로봇이에요. 체력이 70% 넘게 남아 있을 때 때리면 겁먹어 크게 다치고, 다쳐 있으면 기세등등해 잘 안 다쳐요. 목공방·페인트실에 나와요. 업적 2개.'},
+      {id:870, g:'one-stroke', ic:'🧱', t:'새 기록: 벽에서 벽까지', d:'지나간 칸 네모의 한쪽 끝에서 맞은편 끝까지 단숨에 가로지르는 곧은 마디를 셋 넘게 넣어 방을 정리하면 남는 기록이에요. 업적 2개.'},
       {id:869, g:'metronome', ic:'🐝', t:'새 도전 옵션: 빽빽한 판정', d:'바로 앞 음표와 그 곡 보통 간격보다 훨씬 바짝 붙어 오는 음표는 완벽 판정 폭이 0.6배로 좁아요. 연타 구간에서 또박또박. 몰려 오는 음표가 10개 넘는 곡이어야 완주로 쳐요. 동전 +15%, 업적 2개.'},
       {id:868, g:'ink-garden', ic:'🔕', t:'새 보조: 조용한 책상', d:'내 둘레에 얼룩이 둘 넘지 않으면 모든 공격 피해 +20%(레벨마다 +6%). 몰려오기 전에 한 놈씩 정리해요. 참빗의 반대예요. 업적 2개.'},
       {id:867, g:'string-echo', ic:'↩️', t:'새 장치: 레트로그레이드', d:'보라 retro. 표지에 닿으면 10초 동안, 지나온 쪽(왼쪽)을 보고 그은 G현 활질이 1 더 아파요. 뒤쫓아오는 적에게 돌아서서 베어요. 업적 2개.'},
