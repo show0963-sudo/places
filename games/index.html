@@ -766,6 +766,8 @@ h3{font-size:17px;margin:30px 4px 12px}
       {g:'string-echo', t:'디미누엔도 박쥐의 고리 1번 피하기', m:st('stringecho.v1', 'dimDodge'), n:1},
       {g:'ink-garden', t:'은 골무로 바로 곁 얼룩 30번 때리기', m:st('inkgarden.v2', 'thimbleHits'), n:30},
       {g:'metronome', t:'끊기는 흐름 켜고 곡 1번 완주하기', m:st('metrorun.v1', 'chopPasses'), n:1},
+      {g:'workshop', t:'현장 라디오가 켜진 채 3번 때리기', m:st('workshop.v1', 'radioHits'), n:3},
+      {g:'one-stroke', t:'최고 기록과 같은 초에 방 1번 정리하기', m:st('onestroke.v1', 'closeCalls'), n:1},
       {g:'string-echo', t:'오스티나토 딱정벌레의 음표 셋 다 넘기 1번', m:st('stringecho.v1', 'ostDodge'), n:1},
       {g:'one-stroke', t:'처음부터 다시 3번 넘게 하고도 방 1개 끝내기', m:st('onestroke.v1', 'grits'), n:1},
       {g:'string-echo', t:'높은음자리표 자석 2번 밟기', m:st('stringecho.v1', 'clefs'), n:2},
@@ -1112,6 +1114,8 @@ h3{font-size:17px;margin:30px 4px 12px}
       {g:'string-echo', t:'디미누엔도 박쥐 6마리 쓰러뜨리기', m:st('stringecho.v1', 'dims'), n:6},
       {g:'metronome', t:'끊기는 흐름 켜고 곡 3번 완주하기', m:st('metrorun.v1', 'chopPasses'), n:3},
       {g:'ink-garden', t:'은 골무로 바로 곁 얼룩 30마리 지우기', m:st('inkgarden.v2', 'thimbleKills'), n:30},
+      {g:'one-stroke', t:'아슬아슬 기록 3번 하기', m:st('onestroke.v1', 'closeCalls'), n:3},
+      {g:'workshop', t:'현장 라디오가 켜진 채 적 3마리 쓰러뜨리기', m:st('workshop.v1', 'radioKills'), n:3},
       {g:'string-echo', t:'오스티나토 딱정벌레 5마리 쓰러뜨리기', m:st('stringecho.v1', 'osts'), n:5},
       {g:'one-stroke', t:'끈기로 방 3개 끝내기', m:st('onestroke.v1', 'grits'), n:3},
       {g:'one-stroke', t:'먼지 다시 쌓인 방 6개 털기', m:st('onestroke.v1', 'dustRooms'), n:6},
@@ -1439,6 +1443,8 @@ h3{font-size:17px;margin:30px 4px 12px}
   (function(){
     const box = document.getElementById('news'); if(!box) return;
     const NEWS = [
+      {id:605, g:'workshop', ic:'📻', t:'새 부적: 현장 라디오', d:'층에 들어선 뒤 처음 30턴 동안 모든 공격이 35% 세져요. 층마다 서둘러 치고 나가요. 이제 부적 36종.'},
+      {id:604, g:'one-stroke', ic:'🤏', t:'새 기록: 아슬아슬 기록', d:'최고 기록과 똑같은 초에 방을 정리하면 기록돼요. 3번마다 힌트 +1. 다음엔 1초만 더 빨리!'},
       {id:603, g:'metronome', ic:'▚', t:'새 도전 옵션: 끊기는 흐름', d:'음표가 1초에 8번만 뚝뚝 움직여요. 판정 시각은 그대로라 박자 소리를 믿고 눌러야 해요. 동전 +15%.'},
       {id:602, g:'ink-garden', ic:'🪡', t:'새 보조: 은 골무', d:'바로 곁(110 안)에 붙은 얼룩에게 주는 피해가 20% 세져요. 레벨마다 6%씩 더. 얼룩 무리 속으로 파고들어요.'},
       {id:601, g:'string-echo', ic:'🦇', t:'새 적: 디미누엔도 박쥐', d:'dim. > 하고 내 자리에 점선 고리를 그린 뒤, 고리를 가운데로 오므려요. 가운데 서 있으면 맞으니 고리 밖으로 빠져요.'},
