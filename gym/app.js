@@ -4222,7 +4222,7 @@ function renderRecord(){
     ${plateauCardHtml()}
     ${whmCardHtml()}
     ${weekSetsCardHtml()}
-    ${lpCardHtml()}${injCardHtml()}
+    ${lpCardHtml()}${injCardHtml()}${rcvCardHtml()}
     ${streakCardHtml()}
     ${condCardHtml()}
     ${moodCardHtml()}${gnCardHtml()}
@@ -4565,6 +4565,40 @@ document.addEventListener('click', ev => { const b=ev.target.closest('[data-inj]
     const L=injL(); L.push(x); injSave(L); if(x.pain) injPainSync(); INJ_FORM=false; toast(x.pain?`${JN[p]}에 부담 큰 동작을 계획에서 뺐어요`:'남겼어요. 날마다 통증을 눌러 주세요'); }
   injRedraw(); });
 window.__inj={list:injL, stat:injStat, html:injCardHtml, sync:injPainSync};
+/* ---------- 회복 루틴 기록: 사우나·냉수·반신욕·마사지·낮잠 분 기록, 주간 합계·4주 막대·근력 운동 날 냉수 안내 ---------- */
+const RCV_K=[['sauna','🧖','사우나',15,'주 2~3번, 한 번에 15~20분이면 충분해요. 술 마신 뒤나 어지러울 땐 하지 말고, 나와서 물을 꼭 마셔요.'],
+  ['cold','🧊','냉수·얼음물',3,'짧게 1~3분이면 돼요. 근력 운동 바로 뒤에 하면 근육이 자라는 신호가 줄 수 있다는 연구가 있어, 근육을 키우는 날엔 몇 시간 띄워요.'],
+  ['bath','🛁','반신욕',15,'38~40도 물에 10~20분, 잠들기 1~2시간 전에 하면 잠드는 데 도움이 돼요.'],
+  ['massage','💆','마사지·마사지건',10,'뭉친 곳을 부위마다 1~2분씩, 아플 만큼 세게 하지 않아요.'],
+  ['nap','😴','낮잠',20,'20분 안쪽으로 짧게, 오후 3시 전에 자면 밤잠을 덜 방해해요.'],
+  ['walk','🚶','가벼운 산책',20,'운동 다음 날 가볍게 걸으면 뻐근함이 빨리 풀려요.']];
+let RCV_K0='sauna';
+function rcvL(){ const a=LS.get('rcv',[]); return Array.isArray(a)?a.filter(x => x&&x.d&&x.k&&x.min>0):[]; }
+function rcvAdd(k,min,d){ const L=rcvL(); L.push({id:uid(),d:d||today(),k,min:Math.round(min),t:Date.now()}); LS.set('rcv',L.slice(-400)); }
+function rcvWeek(off){ const ws=addDays(weekStart(today()),-7*(off||0)), we=addDays(ws,6), by={}; let tot=0, days=new Set();
+  for(const x of rcvL()) if(x.d>=ws&&x.d<=we){ by[x.k]=(by[x.k]||0)+x.min; tot+=x.min; days.add(x.d); } return {ws,by,tot,days:days.size}; }
+function rcvColdWarn(){ const t=today(), c=rcvL().filter(x => x.d===t&&x.k==='cold'); if(!c.length) return '';
+  const str=S.logs.filter(l => l.date===t&&l.type!=='sport'&&l.type!=='test'&&(l.items||[]).some(it => (it.sets||[]).some(z => +z.kg>0)));
+  return str.length?'<p class="rcv-warn small">💡 오늘 무게 운동을 했어요. 근육을 키우는 게 목표라면 냉수는 운동 직후보다 몇 시간 뒤가 나아요.</p>':''; }
+function rcvCardHtml(){ const L=rcvL(), W=rcvWeek(0), P=rcvWeek(1), K=RCV_K.find(x => x[0]===RCV_K0)||RCV_K[0], t=today();
+  const head=`<div class="spread"><h2>회복 루틴 기록 ${tip('운동만큼 쉬는 것도 몸을 만들어요. 사우나·냉수·반신욕·마사지·낮잠·가벼운 산책을 한 시간만 남기면 주마다 얼마나 회복에 시간을 썼는지 보여 줘요. 심장·혈압 질환이 있거나 임신 중이면 사우나·냉수 전에 의사와 상담하세요.')}</h2><span class="small muted">이번 주 ${W.tot}분</span></div>`;
+  const pick=`<div class="rcv-k">${RCV_K.map(([k,ic,n]) => `<button class="chip ${k===K[0]?'on':''}" data-rcvk="${k}">${ic} ${n}${W.by[k]?` <small>${W.by[k]}</small>`:''}</button>`).join('')}</div>
+    <div class="rcv-add"><span class="small">${K[1]} ${K[2]}</span>${[...new Set([Math.max(1,Math.round(K[3]/2)),K[3],K[3]*2])].map(m => `<button class="btn sm" data-rcvm="${m}">+${m}분</button>`).join('')}<input type="number" id="rcvMin" min="1" max="240" placeholder="분" inputmode="numeric"><button class="btn sm primary" data-rcvm="in">남기기</button></div>
+    <p class="rcv-tip small muted">${K[4]}</p>`;
+  const wk=[3,2,1,0].map(o => rcvWeek(o)), mx=Math.max(30,...wk.map(w => w.tot));
+  const bars=`<div class="rcv-bars">${wk.map((w,i) => `<div><span class="rcv-b" style="height:${Math.round(w.tot/mx*52)+2}px">${RCV_K.filter(k => w.by[k[0]]).map(k => `<i class="rk-${k[0]}" style="flex:${w.by[k[0]]}"></i>`).join('')}</span><small>${i===3?'이번 주':`${3-i}주 전`}</small><b>${w.tot}분</b></div>`).join('')}</div>`;
+  const cmp=P.tot||W.tot?`<p class="small" style="margin:6px 0 0">이번 주 ${W.days}일 회복에 시간을 썼어요${P.tot?` · 지난주 ${P.tot}분${W.tot>P.tot?' 보다 많아요 👍':W.tot<P.tot?'보다 적어요':'과 같아요'}`:''}</p>`:'';
+  const todays=L.filter(x => x.d===t).slice(-4).reverse();
+  const tl=todays.length?`<div class="rcv-td">${todays.map(x => { const k=RCV_K.find(y => y[0]===x.k)||RCV_K[0]; return `<span class="chip">${k[1]} ${k[2]} ${x.min}분 <button class="rcv-x" data-rcvx="${x.id}" aria-label="빼기">✕</button></span>`; }).join('')}</div>`:'';
+  return `<div class="card rcv-card">${head}${pick}${tl}${rcvColdWarn()}${L.length?bars+cmp:''}</div>`; }
+function rcvRedraw(){ const el=document.querySelector('.rcv-card'); if(!el) return; const w=document.createElement('div'); w.innerHTML=rcvCardHtml(); el.replaceWith(w.firstElementChild); }
+document.addEventListener('click', ev => { const b=ev.target.closest('[data-rcvk],[data-rcvm],[data-rcvx]'); if(!b) return;
+  if(b.dataset.rcvk){ RCV_K0=b.dataset.rcvk; return rcvRedraw(); }
+  if(b.dataset.rcvx){ LS.set('rcv', rcvL().filter(x => x.id!==b.dataset.rcvx)); return rcvRedraw(); }
+  let m=b.dataset.rcvm==='in'?+($('#rcvMin')||{}).value:+b.dataset.rcvm; if(!(m>=1&&m<=240)) return toast('1~240분 사이로 적어 주세요');
+  rcvAdd(RCV_K0,m); const k=RCV_K.find(x => x[0]===RCV_K0); toast(`${k[2]} ${Math.round(m)}분 남겼어요`); rcvRedraw(); });
+document.addEventListener('keydown', ev => { if(ev.key==='Enter'&&ev.target&&ev.target.id==='rcvMin'){ const b=document.querySelector('[data-rcvm="in"]'); if(b) b.click(); } });
+window.__rcv={list:rcvL, add:rcvAdd, week:rcvWeek, html:rcvCardHtml};
 function lpCardHtml(){ const L=lpData(); if(!L.some(x => x.last)) return ''; const mx=14, old=L.filter(x => x.ago==null || x.ago>=8).sort((a,b) => (b.ago==null?999:b.ago)-(a.ago==null?999:a.ago));
   return `<div class="card lp-card"><h2>부위별 마지막 운동 ${tip('부위마다 마지막으로 세트를 한 날이 며칠 전인지 보여 줘요. 막대가 길수록 오래 쉰 거예요. 한 부위를 8일 넘게 안 하면 힘이 조금씩 빠지기 시작해요. 줄을 누르면 그 부위 짧은 운동을 바로 시작할 수 있어요. 종목 연습과 측정은 빼요.')}</h2>
     <div class="lp-list">${L.map(x => { const w=x.ago==null?100:Math.min(100, x.ago/mx*100), cls=x.ago==null?'none':x.ago>=8?'old':x.ago<=3?'fresh':'mid';
