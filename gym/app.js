@@ -5262,10 +5262,37 @@ async function phLoad(v){ const body=$('#phBody', v), inp=$('#phIn', v); if(!bod
   if(!L.length){ body.innerHTML='<div class="empty"><b>첫 사진을 넣어 보세요</b>두 장부터 처음과 지금을 밀어서 비교할 수 있어요.</div>'; return; }
   const a=L[0], z=L[L.length-1], days=Math.round((parseYmd(z.date)-parseYmd(a.date))/864e5);
   body.innerHTML=`<div class="ph-grid">${L.slice(-6).reverse().map(x => `<button class="ph-th" data-ph="${x.id}"><img src="${phUrl(x.blob)}" alt=""><small>${fmtDay(x.date).replace(/ \(.\)$/, '')}${x.kg?` · ${x.kg}kg`:''}</small></button>`).join('')}</div>
-    ${L.length>1?`<button class="btn sm" id="phCmp" style="margin-top:10px">처음과 지금 비교 · ${days}일 사이</button>`:''}<p class="small muted" style="margin:8px 0 0">${L.length}장 · 이 기기에만 저장돼요</p>`;
+    ${L.length>1?`<div class="row" style="gap:6px;margin-top:10px;flex-wrap:wrap"><button class="btn sm" id="phCmp">처음과 지금 비교 · ${days}일 사이</button>${L.length>=3?`<button class="btn sm" id="phLap">🎞️ 타임랩스 ${L.length}장</button>`:''}</div>`:''}<p class="small muted" style="margin:8px 0 0">${L.length}장 · 이 기기에만 저장돼요</p>`;
   $$('[data-ph]', body).forEach(b => b.onclick = () => phView(L, L.findIndex(x => x.id===b.dataset.ph), v));
   $('#phCmp', body) && ($('#phCmp', body).onclick = () => phCompare(a, z));
+  $('#phLap', body) && ($('#phLap', body).onclick = () => phLapse(L));
 }
+/* ---------- 몸 사진 타임랩스: 모은 사진을 날짜순으로 이어 보기(날짜·며칠째·몸무게 글자), 속도·멈춤, 캔버스를 webm 영상으로 저장(기기 안에서만). gym.phLapse {spd,n} ---------- */
+const LAP_SPD=[[1.2,'느리게'],[.7,'보통'],[.35,'빠르게']];
+async function phLapse(L0){ const L=L0.length>80?L0.filter((_,i) => i%Math.ceil(L0.length/80)===0||i===L0.length-1):L0.slice(), cfg=LS.get('phLapse',{}); let spd=LAP_SPD.some(x => x[0]===cfg.spd)?cfg.spd:.7;
+  openSheet(`<h2>🎞️ 몸 변화 타임랩스</h2><p class="sub">${L.length}장 · ${fmtDay(L[0].date)} → ${fmtDay(L[L.length-1].date)}</p><canvas id="lapCv" class="lap-cv" width="360" height="480"></canvas>
+    <div class="row lap-ctl"><button class="btn sm" id="lapP">⏸</button><div class="seg">${LAP_SPD.map(([v,n]) => `<button data-lapspd="${v}" class="${v===spd?'on':''}">${n}</button>`).join('')}</div></div>
+    <div class="foot">${window.MediaRecorder&&HTMLCanvasElement.prototype.captureStream?'<button class="btn" id="lapRec">🎬 영상으로 저장</button>':''}<button class="btn primary" id="lapOk">닫기</button></div>`, async sh => {
+    const cv=$('#lapCv', sh), cx=cv.getContext('2d'); let ims=[];
+    try{ ims=await Promise.all(L.map(x => createImageBitmap(x.blob))); }catch(e){ toast('사진을 열지 못했어요'); return; }
+    const W=ims[0].width, H=ims[0].height, sc=Math.min(1, 720/Math.max(W,H)); cv.width=Math.round(W*sc); cv.height=Math.round(H*sc);
+    const d0=parseYmd(L[0].date), st={i:0, t:performance.now(), play:true, raf:0, rec:null};
+    const cover=(im, a) => { const r=Math.max(cv.width/im.width, cv.height/im.height), w=im.width*r, h=im.height*r; cx.globalAlpha=a; cx.drawImage(im, (cv.width-w)/2, (cv.height-h)/2, w, h); cx.globalAlpha=1; };
+    const label=i => { const x=L[i], dn=Math.round((parseYmd(x.date)-d0)/864e5), fs=Math.max(14, Math.round(cv.width/22)); cx.fillStyle='rgba(0,0,0,.55)'; cx.fillRect(0, cv.height-fs*2.6, cv.width, fs*2.6);
+      cx.fillStyle='#fff'; cx.font=`700 ${fs}px Pretendard, sans-serif`; cx.fillText(`${x.date.replace(/-/g,'.')}${x.kg?` · ${x.kg}kg`:''}`, fs*.7, cv.height-fs*1.35); cx.font=`${Math.round(fs*.8)}px Pretendard, sans-serif`; cx.fillText(dn?`${dn}일째`:'처음', fs*.7, cv.height-fs*.45);
+      const p=(i+1)/L.length; cx.fillStyle='#0A84FF'; cx.fillRect(0, cv.height-4, cv.width*p, 4); };
+    const draw=now => { if(!document.body.contains(cv)){ cancelAnimationFrame(st.raf); return; } st.raf=requestAnimationFrame(draw); if(!st.play) return;
+      const dur=spd*1000, fade=Math.min(250, dur*.35), el=now-st.t; if(el>=dur){ st.t=now; if(st.i>=L.length-1){ if(st.rec){ st.rec.stop(); st.rec=null; } st.i=0; } else st.i++; }
+      const e2=now-st.t, a=st.i>0&&e2<fade?e2/fade:1; cx.fillStyle='#000'; cx.fillRect(0,0,cv.width,cv.height); if(a<1) cover(ims[st.i-1], 1); cover(ims[st.i], a); label(st.i); };
+    st.raf=requestAnimationFrame(draw); phLapse.st=st;
+    $('#lapP', sh).onclick=e => { st.play=!st.play; e.target.textContent=st.play?'⏸':'▶'; st.t=performance.now(); };
+    $$('[data-lapspd]', sh).forEach(b => b.onclick=() => { spd=+b.dataset.lapspd; $$('[data-lapspd]', sh).forEach(x => x.classList.toggle('on', x===b)); const c=LS.get('phLapse',{}); c.spd=spd; LS.set('phLapse',c); });
+    $('#lapOk', sh).onclick=() => { if(st.rec){ try{ st.rec.onstop=null; st.rec.stop(); }catch(e){} st.rec=null; } cancelAnimationFrame(st.raf); closeSheet(); };
+    const rb=$('#lapRec', sh); if(rb) rb.onclick=() => { if(st.rec) return; const types=['video/webm;codecs=vp9','video/webm;codecs=vp8','video/webm','video/mp4'], mt=types.find(t => MediaRecorder.isTypeSupported&&MediaRecorder.isTypeSupported(t));
+      let rec; try{ rec=new MediaRecorder(cv.captureStream(30), mt?{mimeType:mt, videoBitsPerSecond:2500000}:undefined); }catch(e){ return toast('이 브라우저에서는 영상으로 저장할 수 없어요'); }
+      const ch=[]; rec.ondataavailable=e => e.data.size&&ch.push(e.data); rec.onstop=() => { rb.disabled=false; rb.textContent='🎬 영상으로 저장'; const ty=rec.mimeType||'video/webm', b=new Blob(ch, {type:ty}), a=document.createElement('a'); a.href=URL.createObjectURL(b); a.download=`nook-body-timelapse-${today()}.${/mp4/.test(ty)?'mp4':'webm'}`; document.body.appendChild(a); a.click(); setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 1000); const c=LS.get('phLapse',{}); c.n=(+c.n||0)+1; LS.set('phLapse',c); toast('타임랩스 영상을 받았어요'); };
+      st.i=0; st.t=performance.now(); st.play=true; $('#lapP', sh).textContent='⏸'; rec.start(500); st.rec=rec; rb.disabled=true; rb.textContent='녹화 중… 한 바퀴 돌면 저장'; }; }); }
+window.__lap={run:phLapse};
 function phView(L, i, v){ const x=L[i]; openSheet(`<h2>${fmtDay(x.date)}</h2>${x.kg?`<p class="sub">몸무게 ${x.kg}kg</p>`:''}<img class="ph-big" src="${phUrl(x.blob)}" alt="">
   <div class="foot"><button class="btn" id="phDel">지우기</button>${L.length>1&&i>0?'<button class="btn" id="phVs">처음과 비교</button>':''}<button class="btn primary" id="phOk">닫기</button></div>`, sh => {
   $('#phOk', sh).onclick=closeSheet; $('#phVs', sh) && ($('#phVs', sh).onclick=() => phCompare(L[0], x));
