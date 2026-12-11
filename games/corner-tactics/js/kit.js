@@ -788,8 +788,14 @@ const B = {
     g.add(mesh(new THREE.CylinderGeometry(0.3, 0.3, 0.04, 14, 1, false, -0.9, 1.8), M(0x1a1a1a, { roughness: 0.3 }), 0, 0.0, 0.3, 0.12, 0, 0, [1, 1, 1.1]));
     g.add(mesh(new THREE.CircleGeometry(0.11, 6), gd, 0, 0.34, 0.405)); g.add(mesh(new THREE.SphereGeometry(0.11, 10, 8), M(k.c2 === 0xff3a3a ? 0xff3a3a : 0xff4a4a), 0, 0.72, 0.05));
     g.position.set(0, 0.86, -0.02); g.scale.setScalar(k.big ? 1.25 : k.small ? 0.8 : 0.95); return { bone: 'head', obj: g }; },
-  // 밀짚모자: 넓은 챙+낮은 둥근 머리+빨간 띠
-  strawhat: (k) => { const g = new THREE.Group(); const m = M(k.c || 0xf0d08a, { roughness: 0.9 }); const rb = M(k.c2 || 0xd8384a, { roughness: 0.6 });
+  // 토끼 귀: 머리 위로 쫑긋 선 하얀 귀 두 개(안쪽 분홍), 한쪽은 살짝 접힘
+  bunnyears: (k) => { const g = new THREE.Group(); const m = M(k.c || 0xffffff, { roughness: 0.8 }); const pk = M(k.c2 || 0xffa8c0, { roughness: 0.7 });
+    for(const sd of [-1, 1]){ const e = new THREE.Group(); e.position.set(sd * 0.2, 0.05, 0); e.rotation.z = -sd * 0.22; if(sd > 0) e.rotation.x = -0.35;
+      e.add(mesh(new THREE.SphereGeometry(0.13, 12, 10), m, 0, 0.36, 0, 0, 0, 0, [0.75, 3.0, 0.45])); e.add(mesh(new THREE.SphereGeometry(0.09, 10, 8), pk, 0, 0.36, 0.035, 0, 0, 0, [0.6, 2.6, 0.3])); g.add(e); }
+    g.add(mesh(new THREE.TorusGeometry(0.36, 0.04, 6, 20, Math.PI), M(0xffd040, { metalness: 0.3 }), 0, -0.05, 0));
+    g.position.set(0, 0.88, -0.02); g.scale.setScalar(k.big ? 1.25 : k.small ? 0.8 : 1); return { bone: 'head', obj: g }; },
+  // 바닷가 밀짚모자: 넓은 챙+낮은 둥근 머리+빨간 띠
+  beachhat: (k) => { const g = new THREE.Group(); const m = M(k.c || 0xf0d08a, { roughness: 0.9 }); const rb = M(k.c2 || 0xd8384a, { roughness: 0.6 });
     g.add(mesh(new THREE.CylinderGeometry(0.8, 0.82, 0.04, 24), m, 0, 0.0, 0)); g.add(mesh(new THREE.CylinderGeometry(0.4, 0.44, 0.36, 18), m, 0, 0.18, 0)); g.add(mesh(new THREE.SphereGeometry(0.4, 18, 8, 0, Math.PI * 2, 0, Math.PI / 2), m, 0, 0.36, 0, 0, 0, 0, [1, 0.35, 1]));
     g.add(mesh(new THREE.CylinderGeometry(0.445, 0.445, 0.1, 20), rb, 0, 0.07, 0));
     g.position.set(0, 0.86, -0.02); g.rotation.x = -0.08; g.scale.setScalar(k.big ? 1.25 : k.small ? 0.8 : 1); return { bone: 'head', obj: g }; },

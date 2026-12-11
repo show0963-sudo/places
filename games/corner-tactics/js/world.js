@@ -240,7 +240,7 @@ export function buildWorld(act, maps, art){
       const pool = new THREE.Mesh(new THREE.CircleGeometry(1.3, 20), new THREE.MeshBasicMaterial({ color: 0x8ad8ff, transparent: true, opacity: 0.5, depthWrite: false })); pool.rotation.x = -Math.PI / 2; pool.position.set(2.2, 0.05, 1.2); gg.add(pool);
       gg.position.set(spot.x, TOPY, spot.z); g.add(gg); W.glassspire = { pool }; }
   }
-  W.dlh = null; W.lcf = []; W.wil = []; W.sund = null; W.tlh = null; W.dtr = null; W.upf = []; W.giz = []; W.carou = null; W.bigtop = null; W.umb = null; W.swing = null; W.bal = null; W.gold = null; W.lolly = null; W.hive = null; W.toyS = null; W.steamP = []; W.flagS = null;
+  W.dlh = null; W.lcf = []; W.wil = []; W.sund = null; W.tlh = null; W.dtr = null; W.upf = []; W.giz = []; W.carou = null; W.bigtop = null; W.umb = null; W.swing = null; W.bal = null; W.gold = null; W.lolly = null; W.hive = null; W.toyS = null; W.steamP = []; W.flagS = null; W.pestle = null;
   if(act === 32){ // 꿈꾸는 등대 섬: 길에서 먼 곳에 줄무늬 등대, 꼭대기 빛이 빙글빙글 돌아요
     const spot = tiles.filter(t => !t.edge && t.c >= 6 && t.c <= COLS - 11 && t.r >= 4 && t.r <= ROWS - 5 && (t.kind === 'grass' || t.kind === 'meadow') && !nodes.some(n => Math.abs(n.c - t.c) + Math.abs(n.r - t.r) <= 1)).sort((a, b) => b.dd - a.dd)[0];
     if(spot){ spot.kind = 'built'; const gg = new THREE.Group(); const wh = new THREE.MeshStandardMaterial({ color: 0xf4eef4, roughness: 0.7, flatShading: true }); const rd = new THREE.MeshStandardMaterial({ color: 0xc86a8a, roughness: 0.7, flatShading: true });
@@ -390,6 +390,13 @@ export function buildWorld(act, maps, art){
     if(spot){ spot.kind = 'built'; const gg = new THREE.Group(); const sm = new THREE.MeshStandardMaterial({ color: 0xe8c888, roughness: 0.95, flatShading: true });
       const base = new THREE.Mesh(new THREE.CylinderGeometry(0.9, 1.0, 0.4, 8), sm); base.position.y = 0.2; gg.add(base); for(let i = 0; i < 4; i++){ const a = i / 4 * Math.PI * 2 + 0.78; const tw = new THREE.Mesh(new THREE.CylinderGeometry(0.22, 0.26, 0.8, 8), sm); tw.position.set(Math.cos(a) * 0.65, 0.7, Math.sin(a) * 0.65); gg.add(tw); }
       const keep = new THREE.Mesh(new THREE.CylinderGeometry(0.35, 0.4, 1.3, 10), sm); keep.position.y = 1.0; gg.add(keep); const fl = new THREE.Mesh(new THREE.PlaneGeometry(0.6, 0.35), new THREE.MeshBasicMaterial({ color: 0x3a8aff, side: THREE.DoubleSide })); fl.geometry.translate(0.3, 0, 0); fl.position.y = 2.0; gg.add(fl); W.flagS = fl;
+      gg.position.set(spot.x, TOPY, spot.z); g.add(gg); }
+  }
+  if(act === 51){ // 달토끼 떡방아 언덕: 길에서 먼 곳에 떡메가 오르내리는 커다란 떡방아
+    const spot = tiles.filter(t => !t.edge && t.c >= 6 && t.c <= COLS - 11 && t.r >= 4 && t.r <= ROWS - 5 && (t.kind === 'grass' || t.kind === 'meadow') && !nodes.some(n => Math.abs(n.c - t.c) + Math.abs(n.r - t.r) <= 1)).sort((a, b) => b.dd - a.dd)[0];
+    if(spot){ spot.kind = 'built'; const gg = new THREE.Group(); const wood = new THREE.MeshStandardMaterial({ color: 0x8a5a34, flatShading: true });
+      const body = new THREE.Mesh(new THREE.CylinderGeometry(0.7, 0.55, 1.0, 12), wood); body.position.y = 0.5; gg.add(body); const mochi = new THREE.Mesh(new THREE.SphereGeometry(0.5, 12, 8), new THREE.MeshStandardMaterial({ color: 0xfffaf0 })); mochi.scale.y = 0.45; mochi.position.y = 1.02; gg.add(mochi);
+      const pest = new THREE.Group(); pest.position.set(0, 1.2, 0); gg.add(pest); const hd = new THREE.Mesh(new THREE.CylinderGeometry(0.2, 0.2, 0.7, 10), wood); hd.rotation.z = Math.PI / 2; hd.position.set(0, 0.6, 0); pest.add(hd); const hn = new THREE.Mesh(new THREE.CylinderGeometry(0.05, 0.05, 1.4, 6), new THREE.MeshStandardMaterial({ color: 0xc8a070 })); hn.position.set(0.9, 0.6, 0); hn.rotation.z = Math.PI / 2; pest.add(hn); W.pestle = pest;
       gg.position.set(spot.x, TOPY, spot.z); g.add(gg); }
   }
   W.obs = null;
@@ -661,6 +668,7 @@ export function updateWorld(dt, sideW, botFrac = 0){
   if(W.lolly) W.lolly.rotation.y = W.t * 0.8;
   if(W.hive) W.hive.rotation.y = W.t * 1.6;
   if(W.toyS) W.toyS.rotation.z = W.t * 2;
+  if(W.pestle) W.pestle.position.y = 1.2 + Math.abs(Math.sin(W.t * 2.4)) * 0.6;
   if(W.flagS) W.flagS.rotation.y = Math.sin(W.t * 3) * 0.4;
   for(const pf of W.steamP){ const a = (W.t * 0.3 + pf.userData.ph) % 1; pf.position.set(Math.sin(W.t + pf.userData.ph * 6) * 0.2, 0.3 + a * 1.6, 0); pf.scale.setScalar(0.6 + a * 1.4); pf.material.opacity = 0.4 * Math.sin(a * Math.PI); }
   if(W.gold){ W.gold.rotation.y = W.t * 2; W.gold.scale.setScalar(0.6 + 0.5 * Math.abs(Math.sin(W.t * 1.7))); }
