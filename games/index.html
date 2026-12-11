@@ -817,6 +817,8 @@ h3{font-size:17px;margin:30px 4px 12px}
       {g:'one-stroke', t:'고른 마디로 방 1개 정리하기', m:st('onestroke.v1', 'segRooms'), n:1},
       {g:'starshard', t:'별의 박동 한 방 15번 터뜨리기', m:st('starshard.save.v1', 'pulseHits'), n:15},
       {g:'string-echo', t:'포르테피아노 표지 1번 닿기', m:st('stringecho.v1', 'fps'), n:1},
+      {g:'ink-garden', t:'목줄 얼룩의 목줄 1번 버티기', m:st('inkgarden.v2', 'leashHold'), n:1},
+      {g:'metronome', t:'거울 음표 2개 완벽으로 맞히기', m:st('metrorun.v1', 'mirrorNotes'), n:2},
       {g:'metronome', t:'흉터 무대 켜고 곡 1번 완주하기', m:st('metrorun.v1', 'scarPasses'), n:1},
       {g:'string-echo', t:'오스티나토 딱정벌레의 음표 셋 다 넘기 1번', m:st('stringecho.v1', 'ostDodge'), n:1},
       {g:'one-stroke', t:'처음부터 다시 3번 넘게 하고도 방 1개 끝내기', m:st('onestroke.v1', 'grits'), n:1},
@@ -1216,6 +1218,8 @@ h3{font-size:17px;margin:30px 4px 12px}
       {g:'workshop', t:'쓸어 담기 전에 쓰레받기 로봇 3대 부수기', m:st('workshop.v1', 'panNone'), n:3},
       {g:'starshard', t:'별의 박동 한 방으로 적 10마리 쓰러뜨리기', m:st('starshard.save.v1', 'pulseKills'), n:10},
       {g:'string-echo', t:'포르테피아노 첫 한 방 10번 넣기', m:st('stringecho.v1', 'fpHits'), n:10},
+      {g:'ink-garden', t:'목줄 얼룩 8마리 지우기', m:st('inkgarden.v2', 'leashes'), n:8},
+      {g:'metronome', t:'거울 음표로 3,000점 모으기', m:st('metrorun.v1', 'mirrorPts'), n:3000},
       {g:'string-echo', t:'오스티나토 딱정벌레 5마리 쓰러뜨리기', m:st('stringecho.v1', 'osts'), n:5},
       {g:'one-stroke', t:'끈기로 방 3개 끝내기', m:st('onestroke.v1', 'grits'), n:3},
       {g:'one-stroke', t:'먼지 다시 쌓인 방 6개 털기', m:st('onestroke.v1', 'dustRooms'), n:6},
@@ -1543,6 +1547,8 @@ h3{font-size:17px;margin:30px 4px 12px}
   (function(){
     const box = document.getElementById('news'); if(!box) return;
     const NEWS = [
+      {id:657, g:'metronome', ic:'🪞', t:'새 음표: 거울 음표', d:'바로 앞에 맞힌 음표와 똑같은 박자 어긋남으로 완벽을 맞히면 최대 1,500점. 30ms 넘게 달라지면 100점이에요. 일정한 손맛을 지키는 사람에게 유리해요. 업적 2개.'},
+      {id:656, g:'ink-garden', ic:'🪢', t:'새 적: 목줄 얼룩', d:'"묶어라!" 하면 내 자리에 청록 말뚝을 박고 목줄을 걸어요. 2.5초 동안 말뚝에서 90 넘게 멀어지면 목줄이 끊어지며 아파요. 원 안에서 버티며 다른 얼룩을 피해요. 정원 2·3에 나와요.'},
       {id:655, g:'string-echo', ic:'🎻', t:'새 장치: 포르테피아노 표지', d:'빨간 fp 표지에 닿으면 10초 동안 아직 한 대도 안 맞은 적에게 주는 첫 한 방이 1 더 아파요. 한 번 치고 바로 다음 새 적으로 옮겨 가요. 업적 2개.'},
       {id:654, g:'starshard', ic:'💓', t:'새 축복: 별의 박동 (79종째)', d:'3초(겹치면 2.5초)마다 별이 한 번 고동쳐요. 고동 뒤 첫 공격은 피해 +50%(겹치면 +75%). 마구 휘두르기보다 숨을 고르고 큰 한 방을 노려요. 업적 2개.'},
       {id:653, g:'workshop', ic:'🧹', t:'새 적: 쓰레받기 로봇', d:'타일방·페인트실에 나와요. 둘레 3칸 안에서 다른 적이 쓰러지면 부스러기를 쓸어 담아 체력 +5·공격 +1씩 커져요(최대 4번). 걸음은 2턴에 1칸으로 느리니 먼저 달려가 부수거나 멀리 떼어 놓고 싸워요.'},
