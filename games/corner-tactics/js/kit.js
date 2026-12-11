@@ -775,6 +775,13 @@ const B = {
     for(let i = 0; i < 7; i++){ const a = i / 6 * Math.PI * 2; const x = i ? Math.cos(a) * 0.17 : 0, y = i ? Math.sin(a) * 0.17 : 0; g.add(mesh(new THREE.CylinderGeometry(0.1, 0.1, 0.16, 6), m, x, 0.15 + y, -0.52, Math.PI / 2, 0, 0)); g.add(mesh(new THREE.CylinderGeometry(0.06, 0.06, 0.17, 6), i % 3 ? d : honey, x, 0.15 + y, -0.52, Math.PI / 2, 0, 0)); }
     g.add(mesh(new THREE.SphereGeometry(0.05, 6, 4), honey, 0.05, -0.08, -0.46, 0, 0, 0, [1, 1.6, 1]));
     return { bone: 'chest', obj: g }; },
+  // 벌 날개: 등에 반투명 타원 날개 두 쌍(진한 테두리), 빠르게 파닥임
+  beewings: (k) => { const g = new THREE.Group(); const m = new THREE.MeshStandardMaterial({ color: k.c || 0xeaf6ff, transparent: true, opacity: 0.55, side: THREE.DoubleSide, depthWrite: false, roughness: 0.1, metalness: 0.2 }); const ed = M(k.c2 || 0x3a2a14);
+    const ws = []; for(const sd of [-1, 1]) for(const [len, y, tilt] of [[0.85, 0.35, 0.35], [0.6, 0.05, -0.25]]){ const piv = new THREE.Group(); piv.position.set(sd * 0.12, y, -0.45); g.add(piv);
+      const w = new THREE.Mesh(new THREE.CircleGeometry(len / 2, 16), m); w.scale.set(1, 0.42, 1); w.position.set(sd * len / 2, 0, 0); piv.add(w); const rim = new THREE.Mesh(new THREE.RingGeometry(len / 2 - 0.02, len / 2, 24), ed); rim.scale.set(1, 0.42, 1); rim.position.copy(w.position); piv.add(rim);
+      piv.rotation.set(0.25, sd * 0.35, sd * tilt); piv.userData = { sd, tilt }; ws.push(piv); }
+    if(k.big) g.scale.setScalar(1.3);
+    g.userData.efx = t => { for(const p of ws){ const u = p.userData; p.rotation.y = u.sd * (0.35 + Math.sin(t * 28 + (u.tilt > 0 ? 0 : 1.2)) * 0.35); } }; return { bone: 'chest', obj: g, glint: true }; },
   // 지팡이 사탕: 등에 비스듬히 멘 빨강·흰 줄무늬 사탕(위는 갈고리)
   candycane: (k) => { const g = new THREE.Group(); const w = M(k.c || 0xffffff, { roughness: 0.35 }); const r = M(k.c2 || 0xff3a5a, { roughness: 0.35 });
     const c = new THREE.Group(); c.position.set(0.35, 0.1, -0.42); c.rotation.set(-0.2, 0, -0.35); g.add(c);
