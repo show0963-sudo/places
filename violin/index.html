@@ -1166,6 +1166,19 @@ body.inst-drum .kw-card{display:none}
 .ivt-th button.on{outline:2px solid #64B5FF;outline-offset:1px}
 .ivt-pv{display:block;width:100%;max-width:340px;margin:10px auto 0;border-radius:14px;box-shadow:0 6px 22px rgba(0,0,0,.35)}
 .ivt-empty{margin-top:8px;font-size:13px;opacity:.75}
+.pnh-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin-top:6px}
+.pnh-c{display:flex;flex-direction:column;align-items:center;gap:2px;padding:8px 2px;border-radius:12px;font-size:12px;line-height:1.25;border:1.5px solid transparent!important;min-width:0}
+.pnh-c span{font-size:19px}.pnh-c.on{border-color:#64B5FF!important;background:rgba(100,181,255,.22)!important}
+.pnh-c i{display:flex;gap:2px;height:5px;margin-top:2px}.pnh-c i b{width:5px;height:5px;border-radius:50%;background:rgba(127,127,127,.3)}
+.pnh-c i b.l1{background:#FFD60A}.pnh-c i b.l2{background:#FF9F0A}.pnh-c i b.l3{background:#FF453A}
+.pnh-box{margin-top:10px;padding:10px 12px;border-radius:14px;background:rgba(127,127,127,.1)}
+.pnh-box ol{margin:6px 0 0;padding-left:20px;font-size:13.5px;line-height:1.6}
+.pnh-red{margin-top:8px;padding:8px 10px;border-radius:12px;border:1.5px solid rgba(255,69,58,.6);background:rgba(255,69,58,.1);font-size:13px}
+.pnh-red b{color:#FF6961}.pnh-red ul{margin:4px 0 0;padding-left:18px;line-height:1.55}
+.pnh-lv{display:flex;gap:5px;align-items:center;flex-wrap:wrap;margin-top:10px;font-size:13px}
+.pnh-lv button{font-size:12.5px;padding:5px 10px;border-radius:999px}
+.pnh-lv button.on{font-weight:700;outline:2px solid #64B5FF;outline-offset:1px}
+.pnh-warn{margin-top:8px;padding:8px 10px;border-radius:12px;background:rgba(255,159,10,.16);font-size:13px;line-height:1.5}
 .im-bar{display:flex;height:12px;border-radius:6px;overflow:hidden;background:rgba(120,120,128,.15);margin-top:10px}.im-bar i{display:block;height:100%}.im-bar .ct{background:#34C759}.im-bar .sc{background:#0A84FF}.im-bar .out{background:#FF9500}
 .iv-ans button.ok{background:rgba(52,199,89,.22)!important}.iv-ans button.no{background:rgba(255,59,48,.2)!important}
 .rhy-play{margin:4px 0 10px;padding:14px;border:1px solid var(--line);border-radius:16px;background:var(--bg)}
@@ -2661,6 +2674,10 @@ body.inst-drum .kw-card{display:none}
   <div class="card ilv-card" id="ilvCard" style="margin-top:12px"><div class="card-head"><h2>섞어 연습 타이머</h2><span class="hint" id="ilvSum"></span></div>
     <p class="hint" data-help="한 가지를 오래 붙잡기보다 2~4가지를 몇 분씩 번갈아 연습하면, 그 자리에선 조금 더 어렵게 느껴져도 다음 날 더 잘 남는다고 알려져 있어요(섞어 연습, 인터리빙). 할 것들을 담고 한 칸 시간과 바퀴 수를 고르면, 순서를 섞어 시간마다 종소리로 바꿀 때를 알려 줘요. 연습 타이머도 함께 켜져서 연습 시간에 들어가요. 바퀴마다 순서가 바뀌어요.">2~4가지를 몇 분씩 번갈아 연습해요. 바꿀 때 종이 울려요.</p>
     <div id="ilvBody"></div>
+  </div>
+  <div class="card pnh-card" id="pnhCard" style="margin-top:12px"><div class="card-head"><h2>연주하다 아플 때</h2><span class="hint" id="pnhSum"></span></div>
+    <p class="hint" data-help="연주하는 사람에게 흔한 아픔(손목·손가락·어깨·턱·입술·허리·손끝·귀)마다 오늘 해 볼 것과 병원에 가야 하는 신호를 모았어요. 아픈 곳을 누르고 오늘 아픈 정도를 남기면 7일 흐름을 보여 주고, 같은 곳이 며칠째 아프면 진료를 권해요. 일반적인 안내이고 진단이나 치료가 아니에요. 아픔은 멈추라는 신호라 참고 연습하지 않아요.">아픈 곳을 누르면 오늘 할 일과 병원 신호가 나와요.</p>
+    <div id="pnhBody"></div>
   </div>
   <div class="card slm-card" id="slmCard" style="margin-top:12px"><div class="card-head"><h2>연습이 잘 안될 때</h2><span class="hint" id="slmSum"></span></div>
     <p class="hint" data-help="연습하기 싫거나 늘지 않는 것 같을 때, 지금 마음에 가까운 것을 골라요. 바로 해 볼 수 있는 방법 네 가지와 그 연습으로 가는 단추가 나와요. '해 볼게요'를 눌러 두면 일주일 뒤에 나아졌는지 물어봐요. 몸이 계속 아프면 연습보다 전문의 상담이 먼저예요.">지금 마음에 가까운 걸 고르면 바로 해 볼 방법을 알려 줘요.</p>
@@ -9949,6 +9966,38 @@ document.addEventListener('click',async e=>{if(!e.target.closest('#ivtCard'))ret
   const u=URL.createObjectURL(blob),a=document.createElement('a');a.href=u;a.download=name;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),4000);toast('초대장 그림을 저장했어요')});
 try{ivtShow()}catch(e){console.warn('ivt',e)}
 window.__ivt={st:ivtSt,draw:ivtDraw,show:ivtShow,TH:IVT_TH};
+/* ---------- 연주하다 아플 때 (#pnhCard, slmCard 앞): PNH_P 8부위 [k,ico,이름,악기(''=모두/str/wind/sf),할 일[],병원 신호[]], careKind로 턱(현)·입술(관)·손끝(현·기타) 거름, 펼친 곳에서 오늘 아픈 정도 0~3 [data-pnhl], 7일 점·같은 곳 5일 중 3일 아픔 2+면 진료 권함·오늘 심함이면 쉬기, vp.pnh {log{날:{k:lv}}} 120일, 진단 아님 ---------- */
+var PNH_P=[['wrist','✋','손목·팔','',['오늘은 15분씩 나눠 짧게 해요','손목을 꺾지 않고 팔과 곧게 이어지게 해요','빠른 구절은 템포를 확 낮추거나 빼요','쉬는 동안 손을 털고 가볍게 늘려요'],['손가락이 저리거나 감각이 둔하면','밤에 저려서 깨면','붓고 화끈거리거나 1~2주 넘게 이어지면 → 정형외과·재활의학과']],
+  ['finger','👍','손가락·엄지','',['누르는 힘을 반으로 줄여 소리가 나는 만큼만 눌러 봐요','엄지가 꽉 쥐고 있지 않은지 살펴요','손가락 하나씩 천천히 펴고 오므려요'],['손가락이 걸리거나 딸깍 튀면(방아쇠 손가락)','관절이 붓고 아침에 뻣뻣하면 → 진료']],
+  ['shoulder','💪','어깨·목','',['어깨받침·의자·보면대 높이를 다시 맞춰요','25~30분마다 쉬고 어깨를 으쓱했다 툭 내려요','거울로 어깨가 올라가 있지 않은지 봐요'],['팔이나 손으로 저림이 뻗치면','두통과 함께 심하게 아프면 → 진료']],
+  ['jaw','😬','턱','str',['턱을 꽉 물지 않게, 윗니와 아랫니 사이를 살짝 띄워요','턱받침 높이·모양이 맞는지 점검해요','연습 뒤 따뜻한 수건으로 찜질해요'],['입이 잘 안 벌어지거나','딸깍 소리와 아픔이 계속되면 → 치과(턱관절)']],
+  ['lip','👄','입술','wind',['오늘은 롱톤만 짧게, 세게 누르지 않아요','마우스피스를 입술에 덜 누르는지 살펴요','연습 뒤 입술을 보습하고 하루 쉬어도 좋아요'],['상처가 일주일 넘게 안 낫거나','입술 감각이 이상하면 → 진료']],
+  ['back','🪑','허리·등','',['의자 앞쪽에 앉고 발바닥을 바닥에 붙여요','서서·앉아서 번갈아 연습해요','쉬는 동안 일어나 걸어요'],['다리로 저림이 내려가거나 힘이 빠지면 → 진료']],
+  ['tip','☝️','손끝 물집','sf',['오늘은 짧게, 물집은 터뜨리지 않아요','손을 씻은 뒤 보습해요(연습 바로 전엔 피해요)','줄 높이가 너무 높지 않은지 점검해요'],['붉게 붓고 열이 나거나 고름이 생기면 → 병원']],
+  ['ear','👂','귀 울림','',['연습 뒤 조용한 곳에서 귀를 쉬게 해요','\'소리 크기 재기\'로 연습 방 소리를 재 봐요','오래 연습할 땐 음악용 귀마개를 써요'],['울림이 하루 넘게 가거나','한쪽이 잘 안 들리면 → 바로 이비인후과']]];
+var PNH_LV=['없음','조금','아픔','심함'];
+var PNH_OPEN=null;
+function pnhSt(){const v=LS.get('pnh',null);const o=v&&typeof v==='object'?v:{};o.log=o.log||{};return o}
+function pnhParts(){const k=careKind(),w=k==='reed'||k==='flute'||k==='brass';return PNH_P.filter(p=>!p[3]||(p[3]==='str'&&k==='str')||(p[3]==='wind'&&w)||(p[3]==='sf'&&(k==='str'||k==='fret')))}
+function pnhDays(n){const out=[],d=new Date();for(let i=n-1;i>=0;i--){const x=new Date(d);x.setDate(d.getDate()-i);out.push(todayKey(x))}return out}
+function pnhFlag(v,k){const D=pnhDays(5),hit=D.filter(d=>((v.log[d]||{})[k]||0)>=2).length;return hit>=3}
+function pnhShow(){const box=$('#pnhBody');if(!box)return;const v=pnhSt(),P=pnhParts(),D7=pnhDays(7),tk=todayKey(),T=v.log[tk]||{},S=P.find(p=>p[0]===PNH_OPEN);
+  const sore=P.filter(p=>D7.some(d=>((v.log[d]||{})[p[0]]||0)>0));$('#pnhSum').textContent=sore.length?`7일 동안 ${sore.map(p=>p[2]).join('·')}`:'';
+  const flags=P.filter(p=>pnhFlag(v,p[0])),sev=P.filter(p=>T[p[0]]===3);
+  let h=`${sev.length?`<div class="pnh-warn">오늘 심하게 아픈 곳: <b>${sev.map(p=>p[2]).join('·')}</b>. 오늘은 악기를 내려놓고 쉬어요.</div>`:''}${flags.length?`<div class="pnh-warn"><b>${flags.map(p=>p[2]).join('·')}</b>: 5일 중 3일 넘게 아팠어요. 혼자 버티지 말고 진료를 받아 봐요.</div>`:''}
+    <div class="pnh-grid">${P.map(p=>`<button class="pnh-c${PNH_OPEN===p[0]?' on':''}" data-pnh="${p[0]}"><span>${p[1]}</span>${p[2]}<i>${D7.map(d=>{const l=(v.log[d]||{})[p[0]]||0;return `<b class="l${l}"></b>`}).join('')}</i></button>`).join('')}</div>`;
+  if(S){const cur=T[S[0]]||0;h+=`<div class="pnh-box"><b>${S[1]} ${S[2]}</b><ol>${S[4].map(x=>`<li>${esc(x)}</li>`).join('')}</ol><div class="pnh-red"><b>이럴 땐 진료를 받아요</b><ul>${S[5].map(x=>`<li>${esc(x)}</li>`).join('')}</ul></div>
+    <div class="pnh-lv"><span>오늘 이곳</span>${PNH_LV.map((n,i)=>`<button class="${cur===i&&(i>0||S[0] in T)?'on':''}" data-pnhl="${S[0]}:${i}">${n}</button>`).join('')}</div>
+    <div class="row" style="gap:6px;margin-top:8px"><button class="ghost" data-pnhgo="posture">스트레칭 5분 하러 가기</button></div></div>`}
+  else h+=`<p class="hint" style="margin:8px 0 0">아래 점 7개는 지난 7일 아픈 정도예요(노랑 조금·주황 아픔·빨강 심함).</p>`;
+  box.innerHTML=h}
+document.addEventListener('click',e=>{if(!e.target.closest('#pnhCard'))return;const p=e.target.closest('[data-pnh]'),l=e.target.closest('[data-pnhl]'),g=e.target.closest('[data-pnhgo]');
+  if(p){PNH_OPEN=PNH_OPEN===p.dataset.pnh?null:p.dataset.pnh;return pnhShow()}
+  if(l){const [k,n]=l.dataset.pnhl.split(':'),v=pnhSt(),tk=todayKey(),o=v.log[tk]=v.log[tk]||{};o[k]=+n;const ks=Object.keys(v.log).sort();ks.slice(0,Math.max(0,ks.length-120)).forEach(d=>delete v.log[d]);LS.set('pnh',v);pnhShow();if(+n===3)toast('오늘은 쉬어요. 내일 다시 살펴봐요');return}
+  if(g){switchTab(g.dataset.pnhgo)}});
+document.addEventListener('change',e=>{if(e.target&&e.target.id==='instSel')setTimeout(()=>{try{pnhShow()}catch(x){}},60)});
+try{pnhShow()}catch(e){console.warn('pnh',e)}
+window.__pnh={st:pnhSt,parts:pnhParts,flag:pnhFlag,show:pnhShow};
 function ecLoop(){if(!EC.on)return;EC.raf=requestAnimationFrame(ecLoop);if(EC.ph!=='play')return;const now=performance.now(),dt=Math.min(.1,(now-EC.last)/1000);EC.last=now;
   const n=EC.mel[EC.i],r=readPitch(),nd=$('#ecNeedle');
   if(!(r.f>0&&r.cl>=.85)){nd.style.background='var(--miss,#8e8e93)';EC.hold=Math.max(0,EC.hold-dt*.5);EC.wh=Math.max(0,EC.wh-dt);return}
