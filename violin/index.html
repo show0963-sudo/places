@@ -721,6 +721,9 @@ body.inst-drum .kw-card{display:none}
 .awy-why{display:flex;flex-wrap:wrap;gap:6px}.awy-why .chip.on{background:#0A84FF!important;color:#fff!important;border-color:transparent!important}
 .awy-form{margin-bottom:6px}.awy-form input[type=date]{margin-left:4px;padding:6px 8px;border-radius:10px;border:1px solid rgba(127,127,127,.35);background:transparent;color:inherit;font:inherit;color-scheme:dark}
 .awy-past summary{cursor:pointer;margin-top:8px}
+.bd-st{background:transparent!important;border:0!important;box-shadow:none!important;padding:0 4px!important;margin-left:2px;vertical-align:-1px;height:auto!important;min-width:0!important;font-size:17px;line-height:1;opacity:.6;color:inherit}.bd-st.on{opacity:1;color:#FFD60A}
+.bd-memo{display:block;font-style:normal;font-size:12px;opacity:.85;margin-top:2px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.bd-mrow{display:flex;gap:6px;padding:6px 0 10px}.bd-mrow input{flex:1;min-width:0;padding:8px 10px;border-radius:10px;border:1px solid rgba(127,127,127,.35);background:rgba(127,127,127,.12);color:inherit;font:inherit}
 .im-bar{display:flex;height:12px;border-radius:6px;overflow:hidden;background:rgba(120,120,128,.15);margin-top:10px}.im-bar i{display:block;height:100%}.im-bar .ct{background:#34C759}.im-bar .sc{background:#0A84FF}.im-bar .out{background:#FF9500}
 .iv-ans button.ok{background:rgba(52,199,89,.22)!important}.iv-ans button.no{background:rgba(255,59,48,.2)!important}
 .rhy-play{margin:4px 0 10px;padding:14px;border:1px solid var(--line);border-radius:16px;background:var(--bg)}
@@ -1880,7 +1883,7 @@ body.inst-drum .kw-card{display:none}
   </div>
   <div class="card" style="margin-top:12px">
     <div class="card-head"><h2>연주 기록</h2><span class="hint" id="bdCount"></span></div>
-    <div class="bdf" id="bdF"><button data-bdf="piece" title="위 점수 흐름에서 고른 곡만 보여요">고른 곡만</button><button data-bdf="audio">🎧 녹음 있는 것</button><button data-bdf="top">90점 이상</button><select id="bdSort" aria-label="정렬"><option value="new">최신 순</option><option value="hi">점수 높은 순</option><option value="lo">점수 낮은 순</option></select></div>
+    <div class="bdf" id="bdF"><button data-bdf="piece" title="위 점수 흐름에서 고른 곡만 보여요">고른 곡만</button><button data-bdf="audio">🎧 녹음 있는 것</button><button data-bdf="top">90점 이상</button><button data-bdf="star" title="☆를 눌러 보관한 연주만">★ 보관한 것</button><select id="bdSort" aria-label="정렬"><option value="new">최신 순</option><option value="hi">점수 높은 순</option><option value="lo">점수 낮은 순</option></select></div>
     <div id="bdList"></div>
   </div>
 </section>
@@ -2866,7 +2869,7 @@ function recordTake(done,secs,aborted){
   LS.set('mstats',mStats);
   const take={t:Date.now(),inst:settings.instrument,pid:piece.id,pname:piece.name,sm:P.sm,em:P.em,ratio:P.ratio,bpm:Math.round(P.baseBpm*P.ratio),score,pitchAcc,timeAcc,meanC,meanT,secs:Math.round(secs),
     notes:done.map(n=>[n.midis[0],n.prev?n.prev.midis[0]:-1,+(n.durQ*60/(P.baseBpm*P.ratio)).toFixed(2),n.res.st==='good'?1:0,n.res.pitchOk?1:0,n.res.timeOk==null?-1:n.res.timeOk?1:0,n.res.cents,n.res.tms])};
-  P.lastTake=take;takes.push(take);if(takes.length>400)takes=takes.slice(-400);LS.set('takes',takes);try{clnFromTake(take)}catch(e){}
+  P.lastTake=take;takes.push(take);if(takes.length>400)takes=tkTrim(takes);LS.set('takes',takes);try{clnFromTake(take)}catch(e){}
   // 자동 템포 / 약점 반복
   let msg='';const key=secKey();
   if(mode==='auto'||mode==='weak'){let r=P.ratio;
@@ -2948,7 +2951,7 @@ function finishWait(aborted){if(!WT.on)return;WT.on=false;clearInterval(WT.iv);c
   for(const m in per){const o=ms[m]||[0,0];ms[m]=[o[0]*0.7+per[m][0],o[1]*0.7+per[m][1]]}LS.set('mstats',mStats);
   const take={t:Date.now(),inst:settings.instrument,wait:true,pid:piece.id,pname:piece.name,sm:WT.sm,em:WT.em,ratio:0,bpm:0,score,pitchAcc:score,timeAcc:null,meanC,meanT:0,secs:Math.round(secs),
     notes:done.map(n=>[n.midis[0],n.prev?n.prev.midis[0]:-1,0.5,n.res.st==='good'?1:0,n.res.pitchOk?1:0,-1,n.res.cents,null])};
-  takes.push(take);if(takes.length>400)takes=takes.slice(-400);LS.set('takes',takes);
+  takes.push(take);if(takes.length>400)takes=tkTrim(takes);LS.set('takes',takes);
   if(FX.on){FX.pauseM=-1;setTimeout(()=>fxCard(take,done),0)}
   const slow=Object.entries(per).map(([m,p])=>[+m,p[2]/p[0]]).sort((a,b)=>b[1]-a[1]).slice(0,3).filter(x=>x[1]>1500);
   const avg=Math.round(done.reduce((s,n)=>s+n.res.waitMs,0)/N/100)/10,hints=done.filter(n=>n.res.hinted).length;
@@ -7137,7 +7140,7 @@ function fxFinish(){const notes=evNotes.filter(n=>n.m>=FX.sm&&n.m<=FX.em&&n.res)
   document.body.classList.remove('fxs-open');fxCard(t,notes)}
 async function fxSaveAudio(t){try{const b=takeBlob||await Promise.race([takeBlobWait,new Promise(r=>setTimeout(()=>r(null),4000))]);if(!b)return;
   const id='take|'+t.t;await DB.put('videos',{id,blob:b,take:true});t.audio=1;LS.set('takes',takes);
-  if(!takes.some(x=>x!==t&&x.audio&&x.pid===t.pid&&x.sm===t.sm&&x.em===t.em))t.first=1;const keep=LS.get('takeAudio',[]);keep.push(id);while(keep.length>30){const firsts=keep.filter(k=>{const x=takes.find(y=>'take|'+y.t===k);return x&&x.first});let ix=firsts.length>10?keep.indexOf(firsts[0]):keep.findIndex(k=>{const x=takes.find(y=>'take|'+y.t===k);return!(x&&x.first)});if(ix<0)ix=0;const old=keep.splice(ix,1)[0];try{await DB.del('videos',old)}catch(e){}
+  if(!takes.some(x=>x!==t&&x.audio&&x.pid===t.pid&&x.sm===t.sm&&x.em===t.em))t.first=1;const keep=LS.get('takeAudio',[]);keep.push(id);const tkSt=k=>{const x=takes.find(y=>'take|'+y.t===k);return!!(x&&x.star)};while(keep.filter(k=>!tkSt(k)).length>30){const firsts=keep.filter(k=>!tkSt(k)).filter(k=>{const x=takes.find(y=>'take|'+y.t===k);return x&&x.first});let ix=firsts.length>10?keep.indexOf(firsts[0]):keep.findIndex(k=>{const x=takes.find(y=>'take|'+y.t===k);return!(x&&x.first)&&!(x&&x.star)});if(ix<0)ix=keep.findIndex(k=>!tkSt(k));if(ix<0)break;const old=keep.splice(ix,1)[0];try{await DB.del('videos',old)}catch(e){}
     const ot=takes.find(x=>'take|'+x.t===old);if(ot)delete ot.audio}LS.set('takeAudio',keep);LS.set('takes',takes)}catch(e){}}
 // 짧은 안내 3줄: 가장 약한 마디, 박자 버릇, 잘된 곳
 function fxTips(t,notes){const per={};for(const n of notes){const p=per[n.m]||(per[n.m]={n:0,bad:0,c:[],tm:[]});p.n++;if(n.res.st!=='good')p.bad++;
@@ -7272,8 +7275,15 @@ function fxFrame(){if(!FX.on)return;
   const done=evNotes.filter(n=>n.res&&n.m>=FX.sm&&n.m<=FX.em),good=done.filter(n=>n.res.st==='good').length;
   const meas=$('#liveMeasure').textContent||'';$('#fxMeas').innerHTML=esc(meas)+(done.length>=4?`<span class="fx-acc">정확 ${Math.round(good/done.length*100)}%</span>`:'')}
 
+/* 연주 보관(★)·한 줄 메모: t.star=1이면 녹음이 자동 정리(30개)에서 빠지고 400판 넘을 때도 남아요(20판까지). t.memo 80자. vp.tkStarN */
+const TK_STAR_MAX=20;
+function tkTrim(L){const old=L.slice(0,-400).filter(t=>t.star);return old.concat(L.slice(-400))}
+function tkStar(ts){const t=takes.find(x=>x.t===ts);if(!t)return null;if(!t.star&&takes.filter(x=>x.star).length>=TK_STAR_MAX){toast(`보관은 ${TK_STAR_MAX}판까지예요. 다른 보관을 풀어 주세요`);return null}
+  if(t.star)delete t.star;else{t.star=1;LS.set('tkStarN',(+LS.get('tkStarN',0)||0)+1)}LS.set('takes',takes);return!!t.star}
+function tkMemo(ts,v){const t=takes.find(x=>x.t===ts);if(!t)return;v=String(v||'').trim().slice(0,80);if(v)t.memo=v;else delete t.memo;LS.set('takes',takes)}
+window.__tk={star:tkStar,memo:tkMemo,trim:tkTrim};
 /* ---------- 결과표: 연주할 때마다 자동으로 쌓이는 기록 ---------- */
-let bdRange='week';const BDF={piece:false,audio:false,top:false,sort:'new',n:60};
+let bdRange='week';const BDF={piece:false,audio:false,top:false,star:false,sort:'new',n:60};
 function bdSince(){const d=new Date();d.setHours(0,0,0,0);if(bdRange==='week'){d.setDate(d.getDate()-((d.getDay()+6)%7));return d.getTime()}if(bdRange==='month'){d.setDate(1);return d.getTime()}return 0}
 function renderBoard(){const since=bdSince(),T=takes.filter(t=>t.t>=since).slice().reverse();
   let sec=0;for(const k in practiceLog){const[y,m,dd]=k.split('-').map(Number);if(new Date(y,m-1,dd).getTime()>=since)sec+=practiceLog[k]}
@@ -7282,17 +7292,21 @@ function renderBoard(){const since=bdSince(),T=takes.filter(t=>t.t>=since).slice
   const names={};for(const t of T)if(!names[t.pid])names[t.pid]=t.pname;const ids=Object.keys(names);const sel=$('#bdPiece');const keep=sel.value;
   sel.innerHTML=ids.map(id=>`<option value="${esc(id)}">${esc(names[id])}</option>`).join('');if(ids.includes(keep))sel.value=keep;
   $('#bdTrendCard').style.display=ids.length?'':'none';bdBars();
-  let TL=T.filter(t=>(!BDF.piece||t.pid===sel.value)&&(!BDF.audio||t.audio)&&(!BDF.top||t.score>=90));if(BDF.sort==='hi')TL=TL.slice().sort((a,b)=>b.score-a.score);if(BDF.sort==='lo')TL=TL.slice().sort((a,b)=>a.score-b.score);
-  $$('#bdF [data-bdf]').forEach(b=>b.classList.toggle('on',!!BDF[b.dataset.bdf]));$('#bdSort').value=BDF.sort;const fOn=BDF.piece||BDF.audio||BDF.top;
+  let TL=T.filter(t=>(!BDF.piece||t.pid===sel.value)&&(!BDF.audio||t.audio)&&(!BDF.top||t.score>=90)&&(!BDF.star||t.star));if(BDF.sort==='hi')TL=TL.slice().sort((a,b)=>b.score-a.score);if(BDF.sort==='lo')TL=TL.slice().sort((a,b)=>a.score-b.score);
+  $$('#bdF [data-bdf]').forEach(b=>b.classList.toggle('on',!!BDF[b.dataset.bdf]));$('#bdSort').value=BDF.sort;const fOn=BDF.piece||BDF.audio||BDF.top||BDF.star;
   $('#bdCount').textContent=T.length?(fOn?`${TL.length}/${T.length}판`:`${T.length}판`):'';
   $('#bdList').innerHTML=TL.length?TL.slice(0,BDF.n).map(t=>{const d=new Date(t.t),today=todayKey(d)===todayKey();
       const when=(today?'오늘 ':`${d.getMonth()+1}/${d.getDate()} `)+d.toTimeString().slice(0,5);
       const col=t.score>=90?'var(--ok)':t.score>=70?'var(--ink)':'var(--danger)';
-      return`<div class="bd-row"><div class="t"><b>${esc(t.pname||'')}</b><span>${when} · ${t.sm+1}~${t.em+1}마디${t.wait?' · 음 기다리기':` · ${t.bpm} BPM`}</span></div>
+      return`<div class="bd-row"><div class="t"><b>${esc(t.pname||'')}<button class="bd-st ${t.star?'on':''}" data-bdstar="${t.t}" aria-label="${t.star?'보관 풀기':'보관하기'}" title="${t.star?'보관 풀기':'보관하기 · 녹음이 자동으로 지워지지 않아요'}">${t.star?'★':'☆'}</button><button class="bd-st" data-bdmemo="${t.t}" aria-label="한 줄 메모" title="한 줄 메모">✎</button></b><span>${when} · ${t.sm+1}~${t.em+1}마디${t.wait?' · 음 기다리기':` · ${t.bpm} BPM`}</span>${t.memo?`<em class="bd-memo">📝 ${esc(t.memo)}</em>`:''}</div>
         <span class="s" style="color:${col}">${t.score}</span>${t.audio?`<button data-bdl="${t.t}" aria-label="녹음 듣기">듣기</button>`:''}<button data-bdp="${t.t}" class="primary" title="같은 곡, 같은 구간으로 바로 연습">다시</button><button class="bd-x" data-bdx="${t.t}" aria-label="이 기록 지우기" title="이 기록 지우기">✕</button></div>`}).join('')+(TL.length>BDF.n?`<button class="bd-more" data-bdmore="1">${TL.length-BDF.n}판 더 보기</button>`:'')
     :T.length?`<div class="bd-empty">고른 조건에 맞는 기록이 없어요.</div>`:`<div class="bd-empty">아직 기록이 없어요. 연습 목록에서 곡을 누르면 바로 시작하고, 끝나면 여기에 모여요.</div>`;
   $$('[data-bdl]').forEach(b=>b.onclick=async()=>{const row=b.closest('.bd-row');const old=row.nextElementSibling;if(old&&old.tagName==='AUDIO'){old.remove();return}
     const v=await DB.get('videos','take|'+b.dataset.bdl);if(!v||!v.blob){toast('녹음이 지워졌어요');return}const a=document.createElement('audio');a.controls=true;a.autoplay=true;a.style.width='100%';a.src=URL.createObjectURL(v.blob);row.after(a)});
+  $$('[data-bdstar]').forEach(b=>b.onclick=()=>{const r=tkStar(+b.dataset.bdstar);if(r==null)return;toast(r?'보관했어요. 녹음이 자동으로 지워지지 않아요':'보관을 풀었어요');renderBoard()});
+  $$('[data-bdmemo]').forEach(b=>b.onclick=()=>{const row=b.closest('.bd-row'),nx=row.nextElementSibling;if(nx&&nx.classList.contains('bd-mrow')){nx.remove();return}
+    const t=takes.find(x=>x.t===+b.dataset.bdmemo);if(!t)return;const w=document.createElement('div');w.className='bd-mrow';w.innerHTML=`<input maxlength="80" placeholder="예: 3마디 활 너무 빨랐음" value="${esc(t.memo||'')}"><button class="primary">저장</button>`;row.after(w);
+    const inp=w.querySelector('input'),save=()=>{tkMemo(t.t,inp.value);renderBoard();toast(inp.value.trim()?'메모를 남겼어요':'메모를 지웠어요')};inp.focus();inp.onkeydown=e=>{if(e.key==='Enter')save();if(e.key==='Escape')w.remove()};w.querySelector('button').onclick=save});
   $$('[data-bdx]').forEach(b=>b.onclick=async()=>{if(!b.dataset.sure){b.dataset.sure='1';b.textContent='지울까요?';b.classList.add('sure');setTimeout(()=>{if(b.isConnected){delete b.dataset.sure;b.textContent='✕';b.classList.remove('sure')}},2600);return}
     const ts=+b.dataset.bdx,t=takes.find(x=>x.t===ts);if(!t)return;takes=takes.filter(x=>x!==t);LS.set('takes',takes);
     if(t.audio){try{await DB.del('videos','take|'+ts)}catch(e){}LS.set('takeAudio',LS.get('takeAudio',[]).filter(k=>k!=='take|'+ts))}
