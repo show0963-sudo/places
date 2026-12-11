@@ -902,6 +902,8 @@ h3{font-size:17px;margin:30px 4px 12px}
       {g:'string-echo', t:'푸리오소 표지에 1번 닿기', m:st('stringecho.v1', 'furs'), n:1},
       {g:'ink-garden', t:'나침반 얼룩 바늘 따라 1번 피하기', m:st('inkgarden.v2', 'compassGo'), n:1},
       {g:'metronome', t:'진자 음표 2번 완벽으로 맞히기', m:st('metrorun.v1', 'pendNotes'), n:2},
+      {g:'workshop', t:'C클램프 로봇에게서 1번 풀려나기', m:st('workshop.v1', 'gripFree'), n:1},
+      {g:'one-stroke', t:'돌아선 끝걸음으로 방 1곳 정리하기', m:st('onestroke.v1', 'turnRooms'), n:1},
       {g:'metronome', t:'안대 무대 켜고 곡 1번 완주하기', m:st('metrorun.v1', 'patchPasses'), n:1},
       {g:'metronome', t:'흉터 무대 켜고 곡 1번 완주하기', m:st('metrorun.v1', 'scarPasses'), n:1},
       {g:'string-echo', t:'오스티나토 딱정벌레의 음표 셋 다 넘기 1번', m:st('stringecho.v1', 'ostDodge'), n:1},
@@ -1388,6 +1390,8 @@ h3{font-size:17px;margin:30px 4px 12px}
       {g:'string-echo', t:'푸리오소로 적 10번 맞히기', m:st('stringecho.v1', 'furHits'), n:10},
       {g:'ink-garden', t:'나침반 얼룩 8마리 지우기', m:st('inkgarden.v2', 'compasses'), n:8},
       {g:'metronome', t:'진자 음표로 3,000점 모으기', m:st('metrorun.v1', 'pendPts'), n:3000},
+      {g:'one-stroke', t:'돌아선 끝걸음으로 방 3곳 정리하기', m:st('onestroke.v1', 'turnRooms'), n:3},
+      {g:'workshop', t:'C클램프 로봇 3대 부수기', m:st('workshop.v1', 'cclamps'), n:3},
       {g:'string-echo', t:'오스티나토 딱정벌레 5마리 쓰러뜨리기', m:st('stringecho.v1', 'osts'), n:5},
       {g:'one-stroke', t:'끈기로 방 3개 끝내기', m:st('onestroke.v1', 'grits'), n:3},
       {g:'one-stroke', t:'먼지 다시 쌓인 방 6개 털기', m:st('onestroke.v1', 'dustRooms'), n:6},
@@ -1715,6 +1719,8 @@ h3{font-size:17px;margin:30px 4px 12px}
   (function(){
     const box = document.getElementById('news'); if(!box) return;
     const NEWS = [
+      {id:743, g:'workshop', ic:'🗜️', t:'새 적: C클램프 로봇', d:'목공방·다락 기계실에 나와요. 곁에 오면 철컥 물어 걸어서 떠날 수 없게 해요. 클램프를 한 대 때리면 풀려나고, 그 뒤 2턴은 다시 물지 않아요. 업적 2개.'},
+      {id:742, g:'one-stroke', ic:'↩️', t:'새 기록: 돌아선 끝걸음', d:'마지막 걸음이 첫걸음과 정반대 방향이면 방마다 처음 한 번 기록돼요. 수미상관의 반대. 3방마다 힌트 +1, 업적 2개.'},
       {id:741, g:'metronome', ic:'🕰️', t:'새 음표: 진자 음표', d:'바로 앞 판정들이 이르게·늦게 번갈아 흔들릴수록 큰 점수(6번이면 1,500). 사다리 음표가 어긋남 크기를 본다면 진자는 방향을 봐요. 업적 2개.'},
       {id:740, g:'ink-garden', ic:'🧭', t:'새 적: 나침반 얼룩', d:'"이쪽으로!" 하면 바늘이 동서남북 한쪽을 가리켜요. 1.5초 안에 그쪽으로 80 넘게 걸어가야 먹물을 피해요. 업적 2개.'},
       {id:739, g:'string-echo', ic:'🔥', t:'새 장치: 푸리오소 표지', d:'붉은 furioso 표지에 닿으면 10초 동안 체력이 절반 아래일 때 그은 G현 활질 피해 +1. 마에스토소의 반대. 업적 2개.'},
