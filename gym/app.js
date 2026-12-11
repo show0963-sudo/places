@@ -1909,6 +1909,7 @@ function renderFood(){
     <div class="card"><div class="spread"><h2>몸무게</h2><div class="row"><input type="number" id="wIn" step="0.1" inputmode="decimal" placeholder="${esc(settings.weight)}" style="width:96px"><button class="btn sm primary" id="wSave">적기</button></div></div>
       ${ws.length>1?weightChart(ws):'<p class="small muted" style="margin:6px 0 0">두 번 이상 적으면 변화 그래프가 보여요.</p>'}${wgoalHtml()}</div>
     ${protSplitHtml(d)}
+    ${shopCardHtml()}
     ${suppCardHtml(d)}
     ${balanceCardHtml()}
     ${measureCardHtml()}
@@ -2431,6 +2432,27 @@ function gpsRun(){ if(gpsState) return; if(!navigator.geolocation){ toast('이 �
     {enableHighAccuracy:true, maximumAge:0, timeout:20000});
   st.iv=setInterval(() => { if(!document.body.contains(el)) return clearInterval(st.iv); if(st.started) draw(); }, 1000); draw(); }
 window.__gps={add:gpsAdd, dist:gpsDist, st:() => gpsState};
+/* ---------- 단백질 장보기: 하루 목표 단백질(targets().p) 중 정한 몫(50~90%)을 고른 식품(최대 5)으로 나눠 1주일 살 양(개·g·모·스쿱), 이번 주 체크. gym.shop {pick[],pct,days,chk{주:{id:1}}} ---------- */
+const SHOP_F=[['egg','🥚','계란',6,1,'개'],['chick','🍗','닭가슴살',23,100,'g'],['tofu','🧈','두부',24,300,'모'],['greek','🥣','그릭요거트',10,100,'g'],['milk','🥛','우유',6.5,200,'ml'],['tuna','🐟','참치캔',20,100,'g'],['beef','🥩','소고기 우둔',21,100,'g'],['pork','🐖','돼지 안심',22,100,'g'],['salmon','🍣','연어',20,100,'g'],['mack','🐟','고등어',20,100,'g'],['shake','🥤','단백질 쉐이크',24,1,'스쿱'],['bean','🫘','콩·병아리콩(삶은)',9,100,'g']];
+function shopSt(){ const C=LS.get('shop',{}); C.pick=C.pick||['egg','chick','greek']; C.pct=C.pct||70; C.days=C.days||7; C.chk=C.chk||{}; return C; }
+function shopAmt(f, g){ const [,, , p, per, u]=f, n=g/p; if(u==='개'||u==='스쿱') return {v:Math.ceil(n*per), u};
+  if(u==='모') return {v:Math.ceil(n), u, sub:`${Math.ceil(n)*300}g`}; const amt=Math.ceil(n*per/50)*50; return amt>=1000&&u==='g'?{v:(amt/1000).toFixed(amt%1000?1:0), u:'kg'}:amt>=1000&&u==='ml'?{v:(amt/1000).toFixed(amt%1000?1:0), u:'L'}:{v:amt, u}; }
+function shopCardHtml(){ const C=shopSt(), P=targets().p, wk=isoWeek(today()), ck=C.chk[wk]||{}, per=P*C.pct/100*C.days, picks=SHOP_F.filter(f => C.pick.includes(f[0])), each=picks.length?per/picks.length:0;
+  const rows=picks.map(f => { const a=shopAmt(f, each); return `<label class="sh-r${ck[f[0]]?' ok':''}"><input type="checkbox" data-shck="${f[0]}"${ck[f[0]]?' checked':''}><span>${f[1]} ${f[2]}</span><b>${a.v}${a.u}</b><small>${a.sub?a.sub+' · ':''}단백질 ${Math.round(each)}g</small></label>`; }).join('');
+  const done=picks.filter(f => ck[f[0]]).length;
+  return `<div class="card sh-card"><div class="spread"><h2>단백질 장보기 ${tip('하루 목표 단백질 중 끼니에서 따로 챙길 몫을 고른 식품으로 나눠 일주일에 살 양을 계산해요. 밥·국 같은 평소 식사에서도 단백질이 들어오니 70% 정도가 알맞아요. 식품 단백질 양은 대략적인 값이에요.')}</h2><span class="small muted">${picks.length?`${done}/${picks.length} 샀어요`:''}</span></div>
+    <p class="small" style="margin:2px 0 8px">하루 목표 <b>${P}g</b> 중 <select id="shPct" aria-label="장보기로 채울 몫">${[50,60,70,80,90].map(v => `<option value="${v}"${v===C.pct?' selected':''}>${v}%</option>`).join('')}</select> × <select id="shDays" aria-label="며칠 치">${[3,5,7].map(v => `<option value="${v}"${v===C.days?' selected':''}>${v}일</option>`).join('')}</select> = <b>${Math.round(per)}g</b></p>
+    <div class="sh-pick">${SHOP_F.map(f => `<button class="chip ${C.pick.includes(f[0])?'on':''}" data-shp="${f[0]}">${f[1]} ${f[2]}</button>`).join('')}</div>
+    ${picks.length?`<div class="sh-list">${rows}</div><div class="row" style="justify-content:flex-end;gap:6px;margin-top:8px"><button class="btn sm" data-shcopy="1">목록 복사</button></div>`:'<p class="small muted">식품을 1~5개 골라 주세요.</p>'}</div>`; }
+function shopRedraw(){ const el=document.querySelector('.sh-card'); if(!el) return; const w=document.createElement('div'); w.innerHTML=shopCardHtml(); el.replaceWith(w.firstElementChild); }
+document.addEventListener('click', ev => { const t=ev.target, b=t.closest('[data-shp]'); if(b){ const C=shopSt(), k=b.dataset.shp; if(C.pick.includes(k)) C.pick=C.pick.filter(x => x!==k); else { if(C.pick.length>=5) return toast('5개까지 고를 수 있어요'); C.pick.push(k); } LS.set('shop', C); return shopRedraw(); }
+  if(t.closest('[data-shcopy]')){ const C=shopSt(), P=targets().p, per=P*C.pct/100*C.days, picks=SHOP_F.filter(f => C.pick.includes(f[0])), each=per/picks.length;
+    const txt=`단백질 장보기 (${C.days}일 치)\n`+picks.map(f => { const a=shopAmt(f, each); return `- ${f[2]} ${a.v}${a.u}`; }).join('\n'); return shareText(txt); } });
+document.addEventListener('change', ev => { const t=ev.target; if(!t) return;
+  if(t.dataset && t.dataset.shck){ const C=shopSt(), wk=isoWeek(today()); const ck=C.chk[wk]=C.chk[wk]||{}; if(t.checked) ck[t.dataset.shck]=1; else delete ck[t.dataset.shck];
+    const ks=Object.keys(C.chk).sort(); while(ks.length>8) delete C.chk[ks.shift()]; LS.set('shop', C); return setTimeout(shopRedraw); }
+  if(t.id==='shPct'||t.id==='shDays'){ const C=shopSt(); C.pct=+$('#shPct').value; C.days=+$('#shDays').value; LS.set('shop', C); setTimeout(shopRedraw); } });
+window.__shop={st:shopSt, amt:shopAmt, html:shopCardHtml};
 /* ---------- 단백질 나눠 먹기: 끼니마다 몸무게×0.4g 안팎이면 근육 만들기에 좋다는 연구 기준으로 끼니별 막대 ---------- */
 function protSplitHtml(d){ const per=Math.round(bw()*.4), by=SLOTS.map(([k,n]) => [n, Math.round(mealsOf(d).filter(m => m.slot===k).reduce((a,m) => a+((foodOf(m)||{}).p||0)*(m.q||1),0))]), tot=by.reduce((a,x) => a+x[1],0);
   if(!tot) return ''; const ok=by.filter(x => x[1]>=per*.8).length, mx=Math.max(per*1.6,...by.map(x => x[1]));
