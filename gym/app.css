@@ -1592,3 +1592,19 @@ button.pg-tag.due{display:block;margin-top:4px;border:0;cursor:pointer;backgroun
 .rmt-row{display:flex;gap:8px;align-items:center;padding:8px 0;border-top:1px solid rgba(127,127,127,.15)}
 .rmt-row .grow{flex:1;min-width:0}.rmt-row small{display:block;opacity:.65;font-size:11px}
 .rmt-row .rmt-k{min-width:64px;text-align:center;padding:4px 6px;font-size:12px}
+
+
+/* 기구 관리 일지 */
+.gmt-row{display:flex;gap:8px;align-items:flex-start;padding:8px 0;border-top:1px solid rgba(127,127,127,.15)}
+.gmt-row .grow{flex:1;min-width:0}.gmt-row b{font-size:14px}.gmt-row small{display:block;font-size:11px;opacity:.75;margin-top:2px}
+.gmt-row select{width:auto;font-size:11px;padding:1px 4px}
+.gmt-row .ns-trigger{min-height:0;padding:1px 6px 1px 8px;font-size:11px;border-radius:8px;gap:2px;vertical-align:baseline}.gmt-row .ns-trigger .ns-c{width:12px;height:12px}
+.gmt-ic{font-size:20px;line-height:1.3}
+.gmt-act{display:flex;flex-direction:column;gap:4px;align-items:flex-end}
+.gmt-bar{height:5px;border-radius:3px;background:rgba(127,127,127,.18);margin-top:5px;overflow:hidden}.gmt-bar i{display:block;height:100%;background:#30D158;border-radius:3px}
+.gmt-row.soon .gmt-bar i{background:#FF9F0A}.gmt-row.late .gmt-bar i,.gmt-row.new .gmt-bar i{background:#FF453A}
+.gmt-row.late b::after{content:' · 지남';color:#FF453A;font-size:11px}
+.gmt-tip{opacity:.85!important;color:#0A84FF}
+.gmt-due{color:#FF9F0A;font-weight:600}
+.gmt-sug{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}.gmt-sug small{opacity:.6}
+.gmt-f{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px;align-items:center}.gmt-f input{flex:1;min-width:150px}.gmt-f select{width:auto}

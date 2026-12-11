@@ -2759,6 +2759,49 @@ document.addEventListener('click', ev => { const t=ev.target, ck=t.closest('[dat
   if(a==='report') return shareText(pthReport()); });
 document.addEventListener('change', ev => { if(ev.target && ev.target.id==='pthNext'){ const P=pthSt(); P.next=ev.target.value||''; LS.set('pth',P); setTimeout(pthRedraw); } });
 window.__pth={st:pthSt, days:pthDays, report:pthReport, html:pthCardHtml};
+/* ---------- 기구 관리 일지: 집에 둔 운동 기구를 언제 닦고 조이고 기름칠했는지 적어 두면 다음 할 날을 알려 줘요. gym.gmt {items[{id,p,n,ic,ev,last,log}] 20} ---------- */
+const GMT_P=[['mat','🧘','매트 닦기',7,0,'땀이 밴 매트는 미끄럽고 냄새가 나요. 물에 희석한 중성 세제로 닦고 그늘에서 말려요.'],
+ ['roller','🧽','폼롤러·손잡이 닦기',14,0,'손이 닿는 곳은 세균이 잘 남아요. 알코올 솜이나 물티슈로 닦아요.'],
+ ['band','🎗️','고무 밴드 갈라짐 보기',30,0,'늘여서 하얗게 튼 곳이나 갈라진 곳이 있으면 끊어질 수 있어 바꿔요. 햇빛 닿는 곳에 두지 않아요.'],
+ ['db','🏋️','덤벨·케틀벨 나사·손잡이',30,0,'조립식 덤벨은 칼라(조임쇠)가 풀리면 원판이 빠져요. 쓰기 전에 꽉 조였는지 봐요.'],
+ ['bench','🪑','벤치 볼트·쿠션',60,1,'흔들림이 있으면 볼트를 다시 조이고, 쿠션이 찢어졌으면 테이프로 막아 땀이 스미지 않게 해요.'],
+ ['bar','🔩','바벨 닦고 기름칠',30,1,'솔로 손잡이 홈의 초크·땀을 털고, 녹이 오르기 쉬우면 얇게 기름을 발라 닦아 내요.'],
+ ['floor','🧹','바닥 고무판 아래 청소',30,1,'고무판 아래에 먼지와 습기가 차면 곰팡이가 생겨요. 들어서 닦고 말려요.'],
+ ['rack','🧱','랙·케이블 볼트 점검',60,2,'볼트·안전바·케이블에 풀림이나 닳은 곳이 없는지 봐요. 케이블이 보풀이 일면 바로 바꿔요.'],
+ ['tread','🏃','러닝머신 벨트 윤활',90,2,'사용 설명서의 윤활제로 벨트 아래를 발라요. 전원을 끄고 플러그를 뽑은 뒤 해요.']];
+const GMT_EV=[7,14,30,60,90,180];
+let GMT_NEW=null;
+function gmtSt(){ const g=LS.get('gmt',{}); g.items=Array.isArray(g.items)?g.items:[]; return g; }
+function gmtLeft(it, t){ if(!it.last) return -1e9; return it.ev-Math.round((parseYmd(t||today())-parseYmd(it.last))/864e5); }
+function gmtStat(it, t){ const l=gmtLeft(it,t); if(l<=-1e8) return 'new'; if(l<0) return 'late'; if(l<=Math.max(2,Math.round(it.ev*.15))) return 'soon'; return 'ok'; }
+function gmtDue(t){ return gmtSt().items.filter(it => ['late','new'].includes(gmtStat(it,t))||gmtLeft(it,t)===0).length; }
+function gmtCardHtml(){ const G=gmtSt(), tr=settings.tier; if(tr===3&&!G.items.length) return ''; const t=today();
+  const head=`<div class="spread"><h2>🔧 기구 관리 일지 ${tip('집에 둔 매트·덤벨·벤치·러닝머신 같은 기구를 언제 닦고 조이고 기름칠했는지 적어 두면, 다음에 할 날을 알려 줘요. 할 일을 하고 "했어요"를 누르면 그날부터 다시 세요. 흔들림·갈라짐·이상한 소리가 있으면 고치기 전까지 쓰지 마세요. 이 기기에만 저장돼요.')}</h2><span class="small muted">${G.items.length?`${G.items.length}가지`:''}</span></div>`;
+  const have=new Set(G.items.map(x => x.p).filter(Boolean)), sug=GMT_P.filter(p => !have.has(p[0]) && p[4]<=Math.max(tr,0));
+  const L=G.items.slice().sort((a,b) => gmtLeft(a,t)-gmtLeft(b,t));
+  const rows=L.map(it => { const st=gmtStat(it,t), l=gmtLeft(it,t), pct=st==='new'?0:Math.max(0,Math.min(100,Math.round(l/it.ev*100)));
+    const lab=st==='new'?'아직 안 적었어요':l<0?`${-l}일 지났어요`:l===0?'오늘 할 차례':`${l}일 남음`;
+    const pr=it.p&&GMT_P.find(p => p[0]===it.p);
+    return `<div class="gmt-row ${st}"><span class="gmt-ic">${it.ic||'🔧'}</span><div class="grow"><b>${esc(it.n)}</b><small>${lab}${it.last?` · 마지막 ${+it.last.slice(5,7)}/${+it.last.slice(8)}`:''} · <select data-gmtev="${it.id}" aria-label="몇 일마다">${GMT_EV.concat(GMT_EV.includes(it.ev)?[]:[it.ev]).sort((a,b)=>a-b).map(d => `<option value="${d}" ${d===it.ev?'selected':''}>${d}일마다</option>`).join('')}</select></small>
+      <div class="gmt-bar"><i style="width:${pct}%"></i></div>${pr&&st!=='ok'?`<small class="gmt-tip">${esc(pr[5])}</small>`:''}${it.log&&it.log.length>1?`<small class="muted">지난 기록 ${it.log.slice(-4).reverse().map(d => `${+d.slice(5,7)}/${+d.slice(8)}`).join(' · ')}</small>`:''}</div>
+      <div class="gmt-act">${it.last===t?`<button class="btn sm ghost" data-gmt="undo" data-id="${it.id}">되돌리기</button>`:`<button class="btn sm primary" data-gmt="done" data-id="${it.id}">✓ 했어요</button>`}<button class="btn sm ghost" data-gmt="del" data-id="${it.id}" aria-label="지우기">✕</button></div></div>`; }).join('');
+  const due=L.filter(it => ['late','new'].includes(gmtStat(it,t))||gmtLeft(it,t)===0).length;
+  const form=GMT_NEW?`<div class="gmt-f"><input type="text" id="gmtN" maxlength="24" placeholder="예: 실내 자전거 체인 기름칠" value="${esc(GMT_NEW.n||'')}"><select id="gmtE">${GMT_EV.map(d => `<option value="${d}" ${d===(GMT_NEW.ev||30)?'selected':''}>${d}일마다</option>`).join('')}</select><button class="btn sm" data-gmt="cancel">취소</button><button class="btn sm primary" data-gmt="save">넣기</button></div>`:'';
+  const chips=sug.length||!GMT_NEW?`<div class="gmt-sug">${sug.map(p => `<button class="chip" data-gmt="add" data-k="${p[0]}">${p[1]} ${esc(p[2])} <small>${p[3]}일</small></button>`).join('')}${GMT_NEW?'':'<button class="chip" data-gmt="new">+ 직접 적기</button>'}</div>`:'';
+  return `<div class="card gmt-card">${head}${G.items.length?`<p class="small ${due?'gmt-due':'muted'}" style="margin:0 0 6px">${due?`손볼 것 ${due}가지가 있어요`:'모두 제때 손봤어요 👍'}</p>${rows}`:'<p class="small muted" style="margin:0 0 6px">집에 있는 기구를 골라 넣으면 닦고 조일 때를 알려 줘요.</p>'}${form}${chips}</div>`; }
+function gmtRedraw(){ const el=document.querySelector('.gmt-card'); if(!el) return; const w=document.createElement('div'); w.innerHTML=gmtCardHtml(); el.replaceWith(w.firstElementChild||document.createComment('gmt')); }
+document.addEventListener('click', ev => { const b=ev.target.closest('[data-gmt]'); if(!b) return; const a=b.dataset.gmt, G=gmtSt(), t=today(), it=G.items.find(x => x.id===b.dataset.id);
+  const save=() => { G.items=G.items.slice(-20); LS.set('gmt',G); gmtRedraw(); };
+  if(a==='add'){ const p=GMT_P.find(x => x[0]===b.dataset.k); if(!p||G.items.some(x => x.p===p[0])) return; G.items.push({id:uid(), p:p[0], n:p[2], ic:p[1], ev:p[3], last:'', log:[]}); return save(); }
+  if(a==='new'){ GMT_NEW={ev:30}; return gmtRedraw(); }
+  if(a==='cancel'){ GMT_NEW=null; return gmtRedraw(); }
+  if(a==='save'){ const n=(document.getElementById('gmtN')||{}).value||'', e=+((document.getElementById('gmtE')||{}).value||30); if(!n.trim()){ GMT_NEW={n, ev:e}; return toast('할 일을 적어 주세요'); } G.items.push({id:uid(), p:'', n:n.trim().slice(0,24), ic:'🔧', ev:e, last:'', log:[]}); GMT_NEW=null; return save(); }
+  if(!it) return;
+  if(a==='done'){ it.log=(it.log||[]).filter(d => d!==t).concat(t).slice(-12); it.last=t; save(); return toast(`${it.n} 했어요. ${it.ev}일 뒤에 알려 드릴게요`); }
+  if(a==='undo'){ it.log=(it.log||[]).filter(d => d!==t); it.last=it.log[it.log.length-1]||''; return save(); }
+  if(a==='del'){ if(b.dataset.sure!=='1'){ b.dataset.sure='1'; b.textContent='지울까요?'; return; } G.items=G.items.filter(x => x.id!==it.id); return save(); } });
+document.addEventListener('change', ev => { const s=ev.target.closest&&ev.target.closest('[data-gmtev]'); if(!s) return; const G=gmtSt(), it=G.items.find(x => x.id===s.dataset.gmtev); if(!it) return; it.ev=+s.value||30; LS.set('gmt',G); setTimeout(gmtRedraw); });
+window.__gmt={st:gmtSt, left:gmtLeft, stat:gmtStat, due:gmtDue, html:gmtCardHtml};
 function passCardHtml(){ const L=LS.get('pass',[]), show=L.length || settings.tier===3 || Object.keys(settings.sportPlan||{}).length; if(!show) return '';
   const t=today(), act=L.filter(p => p.end>=t).sort((a,b) => a.end<b.end?-1:1), old=L.filter(p => p.end<t).sort((a,b) => a.end<b.end?1:-1).slice(0,3);
   const row=p => { const c=passCalc(p), K=PASS_K[p.k]||PASS_K.etc, nm=p.n||K[1], soon=c.active&&c.left<=14;
@@ -2873,7 +2916,7 @@ function renderPlan(){
     cells.push(`<button class="cd ${did.length?'did':''} ${ty?'pl':''} ${ds===t?'now':''}" data-day="${ds}" aria-label="${fmtDay(ds)}"><b>${d}</b>${did.length?ico('check'):ty?'<i></i>':''}${bz?'<em></em>':''}</button>`); }
   const next=[0,1,2,3,4,5,6].map(i => addDays(t,i));
   v.innerHTML = `<div class="hello"><h1>내 운동 일정</h1><p>운동할 요일과 시간을 정하면 오늘의 운동 순서가 맞춰지고, 캘린더 앱이나 누크 OS로 보낼 수 있어요.</p></div>
-  ${hcqCardHtml()}${gfwCardHtml()}${wciCardHtml()}${evCardHtml()}${rcCardHtml()}${hkpCardHtml()}${splitCardHtml()}${fcsCardHtml()}${ghkCardHtml()}${adhCardHtml()}${crowdCardHtml()}${passCardHtml()}${pthCardHtml()}${mtpCardHtml()}${jarCardHtml()}${spdCardHtml()}${awyCardHtml()}${cycCardHtml()}
+  ${hcqCardHtml()}${gfwCardHtml()}${wciCardHtml()}${evCardHtml()}${rcCardHtml()}${hkpCardHtml()}${splitCardHtml()}${fcsCardHtml()}${ghkCardHtml()}${adhCardHtml()}${crowdCardHtml()}${passCardHtml()}${gmtCardHtml()}${pthCardHtml()}${mtpCardHtml()}${jarCardHtml()}${spdCardHtml()}${awyCardHtml()}${cycCardHtml()}
   <div class="grid2"><div>
     <div class="card"><h2>운동하는 요일 ${tip('요일 수에 따라 나누는 법이 바뀌어요. 2~3일은 전신, 4일은 상체·하체, 5일은 밀기·당기기·하체·상체·유산소, 6일은 밀기·당기기·하체 두 번이에요.')}</h2>
       <div class="chips">${[1,2,3,4,5,6,0].map(d => `<button class="chip ${settings.days.includes(d)?'on':''}" data-wd="${d}">${WD[d]}</button>`).join('')}</div>
