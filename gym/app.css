@@ -1282,3 +1282,13 @@ button.pg-tag.due{display:block;margin-top:4px;border:0;cursor:pointer;backgroun
 .vid-r{display:flex;gap:10px;align-items:center;padding:8px 0;border-top:1px solid rgba(128,128,128,.18)}.vid-r.pk{background:rgba(10,132,255,.12);border-radius:12px;padding:8px;border-top:0}.vid-ic{width:36px;height:36px;flex:none;border-radius:12px;display:grid;place-items:center;font-size:18px;background:rgba(128,128,128,.16)}
 .vid-t{flex:1;min-width:0;display:grid;gap:2px}.vid-t a{color:inherit;font-weight:700;text-decoration:none;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.vid-t small{font-size:12px;opacity:.75}.vid-st{display:flex}.vid-st button{border:0;background:none;padding:0 1px;font-size:14px;color:rgba(128,128,128,.6);cursor:pointer}.vid-st button.on{color:#FFD60A}
 .vid-b{display:grid;gap:4px;justify-items:end;flex:none}.vid-b span{display:flex;gap:2px}.vid-b .ghost{padding:3px 7px}
+
+/* 생리 주기와 운동 */
+.cyc-f{display:flex;flex-wrap:wrap;gap:8px 12px;align-items:center;margin:6px 0 8px}.cyc-f .row{width:100%}
+.cyc-now{display:flex;gap:10px;align-items:center;margin-top:6px}.cyc-now small{display:block;opacity:.75;margin-top:2px;line-height:1.4}.cyc-ic{font-size:24px;width:40px;height:40px;display:grid;place-items:center;border-radius:12px;background:rgba(255,255,255,.08);flex:none}
+.cyc-bar{display:flex;gap:2px;margin:10px 0 4px}.cyc-bar i{flex:1;height:12px;border-radius:3px;opacity:.55}.cyc-bar i.now{opacity:1;outline:2px solid currentColor;outline-offset:1px}
+.c-men{background:#FF6B81}.c-fol{background:#30D158}.c-ovu{background:#FFD60A}.c-lut{background:#FF9F0A}.c-pms{background:#BF5AF2}
+.cyc-lg{display:flex;flex-wrap:wrap;gap:4px 10px;opacity:.75}.cyc-lg span{display:inline-flex;align-items:center;gap:4px}.cyc-lg i{width:8px;height:8px;border-radius:2px;display:inline-block}
+.cyc-tip{margin:8px 0 0;padding:8px 10px;border-radius:12px;background:rgba(255,255,255,.06);line-height:1.5}
+.cyc-st{margin-top:10px}.cyc-sr{display:grid;grid-template-columns:repeat(auto-fit,minmax(90px,1fr));gap:6px}.cyc-sr div{padding:6px 8px;border-radius:10px;background:rgba(255,255,255,.06);display:flex;flex-direction:column}.cyc-sr span{font-size:12px;opacity:.8}.cyc-sr small{opacity:.6;font-size:11px}
+.cyc-h{margin-top:8px}.cyc-hr{display:flex;justify-content:space-between;align-items:center;padding:2px 0}
