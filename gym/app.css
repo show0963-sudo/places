@@ -1384,3 +1384,14 @@ button.pg-tag.due{display:block;margin-top:4px;border:0;cursor:pointer;backgroun
 
 .mvb-bars{display:grid;gap:4px;margin:6px 0 10px}.mvb-b{display:grid;grid-template-columns:110px 1fr 34px;align-items:center;gap:8px;font-size:13px}.mvb-b i{height:10px;border-radius:5px;background:#0A84FF;min-width:2px}.mvb-b b{text-align:right}
 .mvb-p{padding:8px 10px;border-radius:12px;margin-top:6px;background:rgba(127,127,127,.08)}.mvb-p.ok{background:rgba(48,209,88,.1)}.mvb-p.no{background:rgba(255,159,10,.12)}
+
+/* 운동 용어 사전 */
+.gtm-today{margin-top:8px;padding:12px;border-radius:14px;background:rgba(10,132,255,.12);border:1px solid rgba(10,132,255,.3)}
+.gtm-today b{display:block;font-size:17px;margin:2px 0}.gtm-today b small{font-size:12px;font-weight:500;opacity:.7}.gtm-today p{margin:4px 0 8px;font-size:14px;line-height:1.5}
+.gtm-c{display:flex;flex-wrap:wrap;gap:6px;margin:8px 0}
+.gtm-list{display:flex;flex-direction:column;gap:6px;max-height:460px;overflow:auto}
+.gtm-r{padding:9px 11px;border-radius:12px;background:rgba(127,127,127,.09)}.gtm-r.ok{opacity:.75}
+.gtm-h{display:flex;align-items:baseline;gap:6px;flex-wrap:wrap}.gtm-h b{font-size:15px}
+.gtm-r p{margin:4px 0 0;font-size:13.5px;line-height:1.5}
+.gtm-st{margin-left:auto;background:none!important;border:0!important;box-shadow:none!important;font-size:18px;padding:0 4px;min-height:0;color:#FFB800;cursor:pointer}
+.gtm-mv{margin-top:6px;font-size:12.5px;padding:4px 10px;min-height:0;border-radius:999px}
