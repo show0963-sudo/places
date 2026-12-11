@@ -1561,3 +1561,20 @@ button.pg-tag.due{display:block;margin-top:4px;border:0;cursor:pointer;backgroun
 .cf-clk{font-size:34px;font-weight:800;text-align:center;font-variant-numeric:tabular-nums;margin:6px 0}
 .cf-list{margin-top:8px}.cf-list .spread{padding:4px 0;border-top:1px solid rgba(127,127,127,.15)}
 [data-cftx].arm{color:#FF453A}
+
+/* 운동 용어 퀴즈 */
+.gtq-tiles{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin-top:10px}
+.gtq-tiles div{padding:8px;border-radius:12px;background:rgba(127,127,127,.12);text-align:center}
+.gtq-tiles b{display:block;font-size:18px}.gtq-tiles small{opacity:.65;font-size:11px}
+.gtq-w{display:inline-block;padding:2px 8px;margin:2px;border-radius:99px;background:rgba(255,159,10,.2)}
+.gtq-q{margin:8px 0;padding:10px 12px;border-radius:14px;background:rgba(127,127,127,.12)}
+.gtq-q small{display:block;opacity:.65;font-size:12px;margin-bottom:4px}.gtq-q p{margin:0;line-height:1.5}.gtq-q b{font-size:20px}
+.gtq-opts{display:grid;grid-template-columns:repeat(2,1fr);gap:8px}
+.gtq-opts.long{grid-template-columns:1fr}
+.gtq-opts button{min-height:50px;padding:8px 10px;border-radius:12px;border:1px solid rgba(127,127,127,.25);background:rgba(127,127,127,.1);color:inherit;font:inherit;font-weight:700;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;text-align:center}
+.gtq-opts.long button{font-weight:500;font-size:13px;line-height:1.45;align-items:flex-start;text-align:left}
+.gtq-opts button small{font-size:11px;opacity:.6;font-weight:500}
+.gtq-opts button:disabled{opacity:1}.gtq-opts button:disabled:not(.ok):not(.no){opacity:.45}
+.gtq-opts button.ok{background:rgba(52,199,89,.35);border-color:rgba(52,199,89,.7)}
+.gtq-opts button.no{background:rgba(255,59,48,.22);border-color:rgba(255,59,48,.5)}
+.gtq-why{margin-top:8px;font-size:13px;line-height:1.55;padding:8px 10px;border-radius:12px;background:rgba(127,127,127,.12)}
