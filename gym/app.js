@@ -327,7 +327,7 @@ function renderToday(){
     ${snkCardHtml()}
     ${stCardHtml()}
     ${wlkCardHtml()}${cmtCardHtml()}
-    ${brCardHtml()}
+    ${brCardHtml()}${pmrCardHtml()}
     ${sgCardHtml(plan, type, tsp)}
     ${toolsHtml()}
     ${chlCardHtml()}${bngCardHtml()}${dceCardHtml()}${thdCardHtml()}
@@ -3740,6 +3740,46 @@ function brRun(k){ const c=BR[k], cyc=c.P.reduce((a,p) => a+p[1],0); let mins=se
       iv=setInterval(() => { if(!document.body.contains(ring)){ clearInterval(iv); iv=null; return; } left--; const el=Math.round((Date.now()-t0)/1000), rem=Math.max(0, mins*60-el);
         $('#brLeft',sh).textContent=`남은 시간 ${Math.floor(rem/60)}:${String(rem%60).padStart(2,'0')}`;
         if(left<=0){ const nx=(pi+1)%c.P.length; if(nx===0){ done++; if(el>=mins*60){ finish(true); closeSheet(); renderToday(); return; } } phase(nx); } else $('#brS',sh).textContent=left; }, 1000); }; }); }
+/* ---------- 근육 힘 줬다 풀기(점진적 근육 이완): 부위마다 5초 힘 주고 10~12초 풀기를 원·음성으로 안내. 짧게 6곳/온몸 10곳, 시작 전·끝난 뒤 긴장 1~5, gym.pmr {n,hist[{d,c,sec,b,a}] 60,days{날:분}}. 다음 날 아침 잠(gym.sleep[d+1])과 견주기 ---------- */
+const PMR_P=[['✊','손·아래팔','두 주먹을 꽉 쥐어요'],['💪','위팔','팔꿈치를 굽혀 알통에 힘을 줘요'],['🤷','어깨','어깨를 귀 쪽으로 끌어올려요'],['😣','얼굴','눈을 꼭 감고 얼굴을 찡그려요'],['🙆','목','턱을 가슴 쪽으로 살짝 당겨 버텨요'],['🫁','가슴·등','숨을 크게 들이쉬고 어깨뼈를 모아요'],['🎯','배','배꼽을 등 쪽으로 당겨 단단히 해요'],['🍑','엉덩이','엉덩이를 꽉 조여요'],['🦵','허벅지','무릎을 펴고 허벅지 앞에 힘을 줘요'],['🦶','종아리·발','발가락을 몸 쪽으로 당겨요']];
+const PMR_C={short:{n:'짧게 6곳',ico:'🌙',d:'잠들기 전 3분',ps:[0,2,3,6,8,9],t:5,r:10},full:{n:'온몸 10곳',ico:'😌',d:'긴장 많은 날 5분',ps:[0,1,2,3,4,5,6,7,8,9],t:5,r:12}};
+function pmrSt(){ const p=LS.get('pmr',null)||{}; p.n=p.n||0; p.hist=Array.isArray(p.hist)?p.hist:[]; p.days=p.days||{}; return p; }
+function pmrStats(){ const p=pmrSt(), d0=addDays(today(),-6), wk=Object.entries(p.days).filter(([d]) => d>=d0).reduce((a,[,m]) => a+m,0), ba=p.hist.filter(h => h.b&&h.a).slice(0,10), drop=ba.length>=2?ba.reduce((a,h) => a+(h.b-h.a),0)/ba.length:null;
+  const Z=LS.get('sleep',{}), on=[], off=[]; for(let i=1;i<=30;i++){ const d=addDays(today(),-i), z=Z[addDays(d,1)]; if(!z) continue; (p.days[d]?on:off).push(z); } const av=a => a.reduce((x,y) => x+y,0)/a.length;
+  return {p, wk:Math.round(wk*10)/10, drop, sleep:on.length>=3&&off.length>=3?{on:av(on),off:av(off),n:on.length}:null}; }
+function pmrCardHtml(){ const S0=pmrStats(), p=S0.p, r1=v => Math.round(v*10)/10;
+  const info=[S0.wk?`이번 주 ${S0.wk}분`:'', S0.drop!=null?`긴장 평균 ${S0.drop>0?'−':'+'}${r1(Math.abs(S0.drop))}`:'', S0.sleep?`한 날 밤 잠 ${r1(S0.sleep.on)}시간 · 안 한 날 ${r1(S0.sleep.off)}시간`:''].filter(Boolean);
+  return `<div class="card pmr-card"><h2>😌 근육 힘 줬다 풀기 ${tip('점진적 근육 이완이에요. 한 부위에 5초 동안 70% 정도로 힘을 꽉 줬다가, 한꺼번에 풀고 10초쯤 풀린 느낌을 느껴요. 손에서 발끝까지 차례로 하면 몸의 긴장이 줄고 잠들기 쉬워진다고 알려져 있어요. 누워서 해도 돼요. 아픈 곳이나 쥐가 나는 곳은 힘을 약하게 주거나 건너뛰어요. 시작 전·끝난 뒤 긴장 정도를 고르면 효과를 모아 보여 주고, 잠 기록이 있으면 한 날 밤과 안 한 날 밤의 잠을 견줘요. 치료가 아니에요.')}</h2>
+    <p class="sub" style="margin:-4px 0 10px">${info.length?info.join(' · '):'힘을 줬다 풀면 풀린 느낌이 더 또렷해져요'}</p>
+    <div class="mob-grid">${Object.entries(PMR_C).map(([k,c]) => `<button class="mob-b" data-pmr="${k}"><span class="mob-i">${c.ico}</span><b>${c.n}</b><small>${c.d} · 힘 ${c.t}초·풀기 ${c.r}초${p.hist.filter(h => h.c===k).length?` · ${p.hist.filter(h => h.c===k).length}번`:''}</small></button>`).join('')}</div></div>`; }
+function pmrRun(k){ const c=PMR_C[k], steps=c.ps.map(i => PMR_P[i]), total=steps.length*(c.t+c.r); let iv=null, t0=0, si=0, ph='', left=0, before=0, after=0;
+  const lv=(id,cur) => `<div class="seg pmr-lv" id="${id}" role="group">${[1,2,3,4,5].map(n => `<button data-pl="${n}" class="${n===cur?'on':''}">${n}</button>`).join('')}</div>`;
+  openSheet(`<h2>${c.ico} 근육 힘 줬다 풀기 · ${c.n}</h2><p class="sub">편하게 앉거나 누워요. 힘은 70%쯤만, 아프면 약하게.</p>
+    <div class="pmr-pre" id="pmrPre"><p class="small" style="margin:6px 0">지금 몸이 얼마나 굳어 있나요? <span class="muted">(1 편함 ~ 5 많이 굳음, 건너뛰어도 돼요)</span></p>${lv('pmrB',0)}</div>
+    <div class="br-stage"><div class="br-ring" id="pmrRing"></div><div class="br-txt"><b id="pmrPh">준비</b><span id="pmrS"></span></div></div>
+    <div class="pmr-now" id="pmrNow"><b>${steps[0][0]} ${steps[0][1]}</b><span>${steps[0][2]}</span></div>
+    <div class="pmr-dots">${steps.map((x,j) => `<i data-pd="${j}" title="${esc(x[1])}">${x[0]}</i>`).join('')}</div>
+    <p class="sub" id="pmrLeft" style="text-align:center;margin:8px 0 0">${steps.length}곳 · 약 ${Math.round(total/6)/10}분</p>
+    <div class="pmr-post" id="pmrPost" hidden><p class="small" style="margin:6px 0">끝! 지금은 얼마나 굳어 있나요?</p>${lv('pmrA',0)}</div>
+    <div class="foot"><button class="btn" id="pmrClose">닫기</button><button class="btn primary" id="pmrGo">${ico('play')}시작</button></div>`, sh => {
+    const ring=$('#pmrRing',sh), say=t => { try{ ivSay(t); }catch(e){} };
+    const save=() => { const sec=Math.round((Date.now()-t0)/1000); if(!t0||sec<60) return false; const p=pmrSt(); p.n++; p.hist.unshift({d:today(),c:k,sec,b:before||0,a:after||0}); p.hist=p.hist.slice(0,60); p.days[today()]=Math.round(((p.days[today()]||0)+sec/60)*10)/10;
+      const ks=Object.keys(p.days).sort(); if(ks.length>120) ks.slice(0,ks.length-120).forEach(x => delete p.days[x]); LS.set('pmr', p); t0=0; return true; };
+    const show=j => { si=j; const x=steps[j]; $('#pmrNow',sh).innerHTML=`<b>${x[0]} ${esc(x[1])}</b><span>${esc(x[2])}</span>`; $$('[data-pd]',sh).forEach(d => { d.classList.toggle('on', +d.dataset.pd===j); d.classList.toggle('done', +d.dataset.pd<j); }); };
+    const phase=(j,w) => { show(j); ph=w; left=w==='t'?c.t:c.r; $('#pmrPh',sh).textContent=w==='t'?'힘 주기':'풀기'; $('#pmrS',sh).textContent=left;
+      ring.style.transitionDuration=(w==='t'?1.2:2.5)+'s'; ring.classList.toggle('pmr-t', w==='t'); ring.classList.toggle('big', w==='r');
+      navigator.vibrate && navigator.vibrate(w==='t'?[60]:[20,60,20]); say(w==='t'?`${steps[j][1]}, ${steps[j][2]}`:'후, 풀어요. 풀린 느낌을 느껴요'); };
+    const end=() => { clearInterval(iv); iv=null; ring.classList.remove('pmr-t'); ring.classList.add('big'); $('#pmrPh',sh).textContent='끝!'; $('#pmrS',sh).textContent=''; $$('[data-pd]',sh).forEach(d => d.classList.add('done'));
+      $('#pmrPost',sh).hidden=false; $('#pmrGo',sh).innerHTML=`${ico('check')}저장`; $('#pmrLeft',sh).textContent='천천히 숨 쉬며 잠시 그대로 있어요'; say('끝났어요. 천천히 숨 쉬어요'); };
+    sh.addEventListener('click', e => { const b=e.target.closest('[data-pl]'); if(!b) return; const g=b.closest('.pmr-lv'), n=+b.dataset.pl, on=b.classList.contains('on'); $$('[data-pl]',g).forEach(x => x.classList.remove('on')); if(!on) b.classList.add('on'); if(g.id==='pmrB') before=on?0:n; else after=on?0:n; });
+    $('#pmrClose',sh).onclick=() => { const was=!!iv||!!t0; clearInterval(iv); iv=null; const ok=save(); try{ speechSynthesis.cancel(); }catch(e){} closeSheet(); if(ok) toast('기록했어요'); if(was) renderToday(); };
+    $('#pmrGo',sh).onclick=() => { if(!iv&&t0){ const ok=save(); closeSheet(); toast(ok?(before&&after?`긴장 ${before} → ${after}${after<before?' · 한결 풀렸어요':''}`:'근육 이완 기록했어요'):'1분 넘게 하면 기록에 넣어 드려요'); renderToday(); return; }
+      if(iv){ clearInterval(iv); iv=null; end(); return; }
+      t0=Date.now(); $('#pmrPre',sh).hidden=true; $('#pmrGo',sh).innerHTML='■ 끝내기'; phase(0,'t');
+      iv=setInterval(() => { if(!document.body.contains(ring)){ clearInterval(iv); iv=null; return; } left--; const el=Math.round((Date.now()-t0)/1000), rem=Math.max(0,total-el); $('#pmrLeft',sh).textContent=`남은 시간 ${Math.floor(rem/60)}:${String(rem%60).padStart(2,'0')}`;
+        if(left<=0){ if(ph==='t') phase(si,'r'); else if(si+1<steps.length) phase(si+1,'t'); else end(); } else $('#pmrS',sh).textContent=left; }, 1000); }; }); }
+document.addEventListener('click', ev => { const b=ev.target.closest('[data-pmr]'); if(b&&PMR_C[b.dataset.pmr]) pmrRun(b.dataset.pmr); });
+window.__pmr={PMR_P,PMR_C,pmrSt,pmrStats,pmrCardHtml,pmrRun};
 /* ---------- GPS 달리기: watchPosition으로 거리·페이스·1km 구간. 정확도 35m 넘는 점·순간 이동(초속 12m 넘음)은 버림. 위치는 기기 밖으로 안 나감 ---------- */
 let gpsState=null;
 function gpsDist(a,b){ const R=6371000, r=x => x*Math.PI/180, dLa=r(b.la-a.la), dLo=r(b.lo-a.lo), h=Math.sin(dLa/2)**2+Math.cos(r(a.la))*Math.cos(r(b.la))*Math.sin(dLo/2)**2; return 2*R*Math.asin(Math.sqrt(h)); }
