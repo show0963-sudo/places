@@ -716,6 +716,11 @@ body.inst-drum .kw-card{display:none}
 .bd-x.sure{opacity:1;color:#FF6B60!important;border-color:rgba(255,69,58,.5)!important}
 .cd-fix{font-size:12px;margin-left:6px}
 .cd-fixrow{display:flex;flex-wrap:wrap;align-items:center;gap:6px;margin:6px 0;padding:8px 10px;border-radius:12px;background:rgba(127,127,140,.12)}.cd-fixrow input{width:72px}
+.awy-r{display:flex;align-items:center;gap:10px;padding:8px 0;border-top:1px solid rgba(127,127,127,.2)}.awy-t{flex:1;display:grid;gap:2px;min-width:0}.awy-t small{font-size:12px;opacity:.75}
+.awy-ic{width:36px;height:36px;border-radius:12px;display:grid;place-items:center;font-size:18px;background:rgba(127,127,127,.16);flex:none}.awy-r.now .awy-ic{background:rgba(10,132,255,.25)}
+.awy-why{display:flex;flex-wrap:wrap;gap:6px}.awy-why .chip.on{background:#0A84FF!important;color:#fff!important;border-color:transparent!important}
+.awy-form{margin-bottom:6px}.awy-form input[type=date]{margin-left:4px;padding:6px 8px;border-radius:10px;border:1px solid rgba(127,127,127,.35);background:transparent;color:inherit;font:inherit;color-scheme:dark}
+.awy-past summary{cursor:pointer;margin-top:8px}
 .im-bar{display:flex;height:12px;border-radius:6px;overflow:hidden;background:rgba(120,120,128,.15);margin-top:10px}.im-bar i{display:block;height:100%}.im-bar .ct{background:#34C759}.im-bar .sc{background:#0A84FF}.im-bar .out{background:#FF9500}
 .iv-ans button.ok{background:rgba(52,199,89,.22)!important}.iv-ans button.no{background:rgba(255,59,48,.2)!important}
 .rhy-play{margin:4px 0 10px;padding:14px;border:1px solid var(--line);border-radius:16px;background:var(--bg)}
@@ -1754,6 +1759,10 @@ body.inst-drum .kw-card{display:none}
   <div class="card hk-card" id="hkCard" style="margin-top:12px"><div class="card-head"><h2>연습 습관 만들기</h2><span class="hint" id="hkSum"></span></div>
     <p class="hint" data-help="'언제 → 무엇을'을 미리 정해 두면(예: 저녁 먹은 뒤 → 악기 꺼내 롱톤 2분) 마음먹지 않아도 연습이 시작돼요. 최소 시간만 채우면 성공이라 피곤한 날도 이어 갈 수 있어요. 연습 시간은 연습 기록에서 자동으로 세요. 막히는 이유와 대책도 적어 두면 좋아요.">'언제 → 무엇을'을 정해 두고 아주 작게 시작해요.</p>
     <div id="hkBody"></div>
+  </div>
+  <div class="card awy-card" id="awyCard" style="margin-top:12px"><div class="card-head"><h2>쉬는 기간</h2><span class="hint" id="awySum"></span></div>
+    <p class="hint" data-help="여행·아픔·시험 기간·악기 수리처럼 연습을 못 하는 날을 미리 정해 두면, 그 사이에는 연속 연습이 끊기지 않고 계획 지킴률 계산에서도 빠져요. 손목이나 어깨가 아플 땐 쉬는 게 연습이에요.">연습을 못 하는 날을 미리 정해 두면 연속 연습이 지켜져요.</p>
+    <div id="awyBody"></div>
   </div>
   <div class="card cost-card" id="costCard" style="margin-top:12px"><div class="card-head"><h2>취미 지출</h2><span class="hint" id="costSum"></span></div>
     <p class="hint" data-help="레슨비·현·송진·악보·수리처럼 악기에 쓴 돈을 적으면 달마다 합계와 갈래별 비율, 연습 1시간에 든 돈을 보여 줘요. 이 기기에만 저장돼요.">레슨비·현·악보처럼 악기에 쓴 돈을 적어 둬요.</p>
@@ -3323,9 +3332,44 @@ function ptmShow(){const el=$('#ptmStats');if(!el)return;const h=LS.get('ptm',{h
 $('#ptmMic').checked=!!settings.tmMic;$('#ptmMic').onchange=e=>{settings.tmMic=e.target.checked;saveSettings();if(e.target.checked){toast('타이머를 켜면 소리로 실제 연주 시간도 재요. 소리는 저장하지 않아요');if(timer.on)ptmStart()}else{PTM.on=false;clearInterval(PTM.iv);$('#ptmDot').hidden=true}};
 ptmShow();window.__ptm=PTM;
 
+// 쉬는 기간: 여행·아픔·시험·악기 수리 때 날짜를 정해 두면 그 사이엔 연속 연습이 끊기지 않고 계획 지킴률에서도 빠져요. vp.away [{id,from,to,why}] 20개
+const AWY_W={trip:['✈️','여행'],sick:['🤕','아픔·다침'],exam:['📚','시험·바쁜 때'],fix:['🔧','악기 수리'],rest:['🛌','쉬어 가기']};
+var AWY_EDIT=false,AWY_WHY='trip';
+function awyList(){const a=LS.get('away',[]);return Array.isArray(a)?a.filter(x=>x&&x.from&&x.to):[]}
+function awyOn(k){return awyList().find(x=>x.from<=k&&k<=x.to)||null}
+function awyDt(k){return new Date(k.replace(/-/g,'/'))}
+function awyN(a,b){return Math.round((awyDt(b)-awyDt(a))/864e5)}
+function awyDays(x){return awyN(x.from,x.to)+1}
+function awyFmt(k){return awyDt(k).toLocaleDateString('ko-KR',{month:'long',day:'numeric',weekday:'short'})}
+function awyAdd(from,to,why){if(!from||!to)return'날짜를 골라 주세요';if(to<from)return'끝나는 날이 시작보다 빨라요';
+  const x={id:Date.now().toString(36)+Math.random().toString(36).slice(2,6),from,to,why:AWY_W[why]?why:'rest'};if(awyDays(x)>60)return'한 번에 60일까지 정할 수 있어요';
+  const L=awyList();if(L.some(a=>!(to<a.from||from>a.to)))return'이미 정한 쉬는 기간과 겹쳐요';
+  L.push(x);L.sort((a,b)=>a.from<b.from?-1:1);LS.set('away',L.slice(-20));return''}
+function awyEnd(id){const t=todayKey(),L=awyList(),x=L.find(a=>a.id===id);if(!x)return;if(x.from>=t)L.splice(L.indexOf(x),1);else{const y=new Date();y.setDate(y.getDate()-1);x.to=todayKey(y)}LS.set('away',L)}
+function awyDel(id){LS.set('away',awyList().filter(a=>a.id!==id))}
+function awyRow(x,t){const[ic,n]=AWY_W[x.why]||AWY_W.rest,now=x.from<=t&&t<=x.to,fut=x.from>t;
+  const sub=now?`쉬는 중 · ${awyN(t,x.to)+1}일 남음`:fut?`${awyN(t,x.from)}일 뒤 시작 · ${awyDays(x)}일`:`${awyDays(x)}일 쉬었어요`;
+  return`<div class="awy-r ${now?'now':''}"><span class="awy-ic">${ic}</span><div class="awy-t"><b>${esc(n)}</b><small>${awyFmt(x.from)} ~ ${awyFmt(x.to)}</small><small>${sub}</small></div>${now?`<button class="btn" data-awyend="${x.id}">오늘 끝내기</button>`:fut?`<button class="btn" data-awydel="${x.id}">빼기</button>`:''}</div>`}
+function awyShow(){const box=$('#awyBody');if(!box)return;const t=todayKey(),L=awyList(),cur=L.filter(x=>x.to>=t),past=L.filter(x=>x.to<t).slice(-3).reverse(),off=past.reduce((a,x)=>a+awyDays(x),0);
+  const on=awyOn(t);$('#awySum').textContent=on?'쉬는 중':cur.length?`예정 ${cur.length}`:'';
+  const t7=new Date();t7.setDate(t7.getDate()+6);
+  const form=AWY_EDIT?`<div class="awy-form"><div class="awy-why">${Object.entries(AWY_W).map(([k,[ic,n]])=>`<button class="chip ${k===AWY_WHY?'on':''}" data-awywhy="${k}">${ic} ${n}</button>`).join('')}</div>
+    <div class="row" style="gap:8px;flex-wrap:wrap;margin-top:8px"><label class="hint">시작 <input type="date" id="awyFrom" value="${t}"></label><label class="hint">끝 <input type="date" id="awyTo" value="${todayKey(t7)}"></label></div>
+    <div class="row" style="justify-content:flex-end;gap:6px;margin-top:8px"><button class="btn" id="awyCancel">닫기</button><button class="btn primary" id="awySave">정하기</button></div></div>`:`<div class="row" style="justify-content:flex-end"><button class="btn" data-awynew="1">+ 쉬는 기간 정하기</button></div>`;
+  box.innerHTML=form+cur.map(x=>awyRow(x,t)).join('')+(past.length?`<details class="awy-past"><summary class="hint">지난 쉬는 기간 · ${off}일</summary>${past.map(x=>awyRow(x,t)).join('')}</details>`:'')}
+function awyHomeLine(){const t=todayKey(),x=awyOn(t);if(!x)return'';const[ic,n]=AWY_W[x.why]||AWY_W.rest;return`${ic} ${n} 쉬는 중 · ${awyFmt(x.to)}까지, 연속 연습 ${streakDays()}일은 그대로 지켜져요.`}
+document.addEventListener('click',e=>{const b=e.target.closest('[data-awynew],[data-awywhy],#awySave,#awyCancel,[data-awyend],[data-awydel]');if(!b)return;
+  if(b.dataset.awynew)AWY_EDIT=true;
+  else if(b.dataset.awywhy){AWY_WHY=b.dataset.awywhy;document.querySelectorAll('[data-awywhy]').forEach(x=>x.classList.toggle('on',x===b));return}
+  else if(b.id==='awySave'){const er=awyAdd($('#awyFrom').value,$('#awyTo').value,AWY_WHY);if(er)return toast(er);AWY_EDIT=false;toast('쉬는 기간을 정했어요. 그동안 연속 연습이 지켜져요')}
+  else if(b.id==='awyCancel')AWY_EDIT=false;
+  else if(b.dataset.awyend){awyEnd(b.dataset.awyend);toast('돌아온 걸 환영해요! 롱톤부터 가볍게 시작해요')}
+  else if(b.dataset.awydel){if(!b.dataset.sure){b.dataset.sure='1';b.textContent='한 번 더';return}awyDel(b.dataset.awydel)}
+  awyShow();try{renderAdh()}catch(_){} });
+window.__awy={list:awyList,on:awyOn,add:awyAdd,end:awyEnd,show:awyShow,streak:()=>streakDays(),adh:()=>adhData()};
 // 연속 연습: 한 주(월~일)에 2번까지는 쉬어도 끊기지 않아요. 오늘은 아직 안 했어도 끊기지 않아요.
-function streakDays(){let n=0;const d=new Date();const ML0=LS.get('metroLog',{}),t0=todayKey(d);if(!(practiceLog[t0]>=60||(ML0[t0]&&ML0[t0].plays>0)))d.setDate(d.getDate()-1);const ML=LS.get('metroLog',{}),did=k=>practiceLog[k]>=60||!!(ML[k]&&ML[k].plays>0);const keys=[...new Set(Object.keys(practiceLog).concat(Object.keys(ML)))].filter(did).sort();if(!keys.length)return 0;const first=keys[0],rest={};
-  for(let i=0;i<730;i++){const k=todayKey(d);if(k<first)break;if(did(k))n++;else{const m=new Date(d);m.setDate(m.getDate()-((m.getDay()+6)%7));const w=todayKey(m);rest[w]=(rest[w]||0)+1;if(rest[w]>2)break}d.setDate(d.getDate()-1)}return n}
+function streakDays(){let n=0;const d=new Date();const ML0=LS.get('metroLog',{}),t0=todayKey(d);if(!(practiceLog[t0]>=60||(ML0[t0]&&ML0[t0].plays>0)))d.setDate(d.getDate()-1);const ML=LS.get('metroLog',{}),did=k=>practiceLog[k]>=60||!!(ML[k]&&ML[k].plays>0);const keys=[...new Set(Object.keys(practiceLog).concat(Object.keys(ML)))].filter(did).sort();if(!keys.length)return 0;const first=keys[0],rest={},AW=awyList(),off=k=>AW.some(a=>a.from<=k&&k<=a.to);
+  for(let i=0;i<730;i++){const k=todayKey(d);if(k<first)break;if(did(k))n++;else if(off(k)){}else{const m=new Date(d);m.setDate(m.getDate()-((m.getDay()+6)%7));const w=todayKey(m);rest[w]=(rest[w]||0)+1;if(rest[w]>2)break}d.setDate(d.getDate()-1)}return n}
 // 오늘의 연습 루틴: 목표 시간을 나눠 조율→롱톤→음계→약점→곡. 누르면 그 연습으로 바로 간다.
 let routineDone=LS.get('routineDone',{});
 function renderRoutine(){const tk=todayKey(),done=routineDone[tk]||{},G=settings.goalMin;const k=piece?getKey():{fifths:0,mode:'major'};
@@ -6486,7 +6530,7 @@ function adhData(){const ks=Object.keys(practiceLog).filter(k=>practiceLog[k]>0)
   const end=new Date();end.setHours(0,0,0,0);const st=new Date(end);st.setDate(st.getDate()-56);const f=new Date(ks[0].replace(/-/g,'/'));if(f>st)st.setTime(f.getTime());
   const wd=[0,1,2,3,4,5,6].map(()=>({p:0,d:0,full:0,extra:0})),wk=[];
   for(const d=new Date(st);d<end;d.setDate(d.getDate()+1)){const w=d.getDay(),k=todayKey(d),sec=practiceLog[k]||0,need=pd[w];if(w===1||!wk.length)wk.push({p:0,d:0});const W=wk[wk.length-1];
-    if(need>0){wd[w].p++;W.p++;if(sec>=60){wd[w].d++;W.d++}if(sec>=need*60*.9)wd[w].full++}else if(sec>=60)wd[w].extra++}
+    if(need>0&&!awyOn(k)){wd[w].p++;W.p++;if(sec>=60){wd[w].d++;W.d++}if(sec>=need*60*.9)wd[w].full++}else if(sec>=60)wd[w].extra++}
   const P=wd.reduce((a,x)=>a+x.p,0),Dn=wd.reduce((a,x)=>a+x.d,0),F=wd.reduce((a,x)=>a+x.full,0);return{pd,wd,wk:wk.slice(-8),P,Dn,F}}
 function renderAdh(){const box=$('#adCard');if(!box)return;const A=adhData();if(!A||A.P<6){box.hidden=true;return}box.hidden=false;
   const pc=Math.round(A.Dn/A.P*100),fp=Math.round(A.F/A.P*100),worst=[0,1,2,3,4,5,6].filter(w=>A.wd[w].p>=3).sort((a,b)=>A.wd[a].d/A.wd[a].p-A.wd[b].d/A.wd[b].p)[0],wr=worst!=null?A.wd[worst].d/A.wd[worst].p:1;
@@ -6733,6 +6777,7 @@ function renderPlan(){try{bkInfo()}catch(e){}
   try{cnShow()}catch(e){console.warn('cn',e)}
   try{jdShow()}catch(e){console.warn('jd',e)}
   try{hkShow()}catch(e){console.warn('hk',e)}
+  try{awyShow()}catch(e){console.warn('awy',e)}
   try{plNav()}catch(e){console.warn('plnav',e)}
   // 곡별 진행
   DB.all('scores').then(all=>{const out=[];for(const r of all){const tk=takes.filter(t=>t.pid===r.id&&!t.wait);const ks=Object.entries(secState).filter(([k])=>k.startsWith(r.id+':'));if(!ks.length&&!tk.length)continue;
@@ -7339,7 +7384,7 @@ function renderGoals(){const box=$('#wgCard');if(!box)return;const s=wgState();l
 function renderHome(){renderWeek();try{rfShow()}catch(e){console.warn(e)}try{cndShow()}catch(e){console.warn('cnd',e)}try{lstShow()}catch(e){console.warn('lst',e)}try{vfShow()}catch(e){console.warn('vf',e)}const tk=todayKey(),min=Math.round((practiceLog[tk]||0)/60),goal=settings.goalMin||30;
   $('#hmDate').textContent=new Date().toLocaleDateString('ko-KR',{timeZone:'Asia/Seoul',month:'long',day:'numeric',weekday:'long'})+', 오늘 연습';
   $('#hmMin').textContent=min;$('#hmGoal').textContent=` / 목표 ${goal}분`;$('#hmFill').style.width=Math.min(100,min/goal*100)+'%';
-  const st=streakDays();$('#hmStreak').textContent=min>=goal?'오늘 목표를 채웠어요.':st?`${st}일 연속 연습 중이에요. 오늘도 이어 가요.`:'오늘 첫 연습을 시작해 볼까요?';
+  const st=streakDays();$('#hmStreak').textContent=min>=goal?'오늘 목표를 채웠어요.':st?`${st}일 연속 연습 중이에요. 오늘도 이어 가요.`:'오늘 첫 연습을 시작해 볼까요?';{const aw=min<goal&&awyHomeLine();if(aw)$('#hmStreak').textContent=aw}
   $('#hmPiece').textContent=piece?piece.name:'';
   const dow=new Date().getDay(),done=planDone[tk]||{},today=plans.filter(p=>p.days.includes(dow));
   $('#hmTodo').innerHTML=today.length?today.slice(0,5).map(p=>`<label class="item"><input type="checkbox" data-hpd="${p.id}" ${done[p.id]?'checked':''}><div class="grow"><div class="name" style="${done[p.id]?'text-decoration:line-through;opacity:.6':''}">${esc(p.text)}</div><div class="meta">${p.min}분</div></div></label>`).join('')
