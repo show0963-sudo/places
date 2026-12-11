@@ -825,6 +825,15 @@ body.inst-drum .kw-card{display:none}
 .vbg-c{position:relative;aspect-ratio:1;border-radius:14px;background:rgba(255,255,255,.06)!important;border:1px solid rgba(255,255,255,.08)!important;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;padding:4px!important;text-align:center;color:inherit;font:inherit;min-height:0!important;box-shadow:none!important}
 .vbg-c span{font-size:22px;line-height:1}.vbg-c small{font-size:10.5px;line-height:1.2;opacity:.8;word-break:keep-all}.vbg-c.man{border-style:dashed!important;cursor:pointer}
 .vbg-c.ok{background:rgba(48,209,88,.2)!important;border-color:rgba(48,209,88,.55)!important}.vbg-c.ln{background:rgba(255,214,10,.22)!important;border-color:#FFD60A!important}.vbg-c i{position:absolute;top:4px;right:6px;font-style:normal;font-size:11px;color:#30D158;font-weight:800}.vbg-c.ln i{color:#FFD60A}
+.vpq-wrap{display:grid;grid-template-columns:minmax(150px,44%) 1fr;gap:12px;align-items:start}.vpq-svg{width:100%;height:auto;display:block}
+.vpq-svg .wood{fill:#B5652B}.vpq-svg .wood.d{fill:#8A4A1C}.vpq-svg .peg{fill:#2b2018}.vpq-svg .board{fill:#1c1c1e}.vpq-svg .nut{fill:#e8e2d6}.vpq-svg .fh{fill:none;stroke:#2b1608;stroke-width:3;stroke-linecap:round}
+.vpq-svg .br{fill:#E9D3A9}.vpq-svg .tp{fill:#1c1c1e}.vpq-svg .ft{fill:#C7C7CC}.vpq-svg .cr{fill:#2b2018}.vpq-svg .str{stroke:#D1D1D6;stroke-width:.7}
+.vpq-svg .stick{fill:none;stroke:#7A3E12;stroke-width:4;stroke-linecap:round}.vpq-svg .hairl{stroke:#F2EFE6;stroke-width:3}.vpq-svg .tipp{fill:#F2EFE6}.vpq-svg .frg{fill:#1c1c1e;stroke:#C7C7CC;stroke-width:1}.vpq-svg .scr{fill:#C7C7CC}
+.vpq-svg .mk{cursor:pointer}.vpq-svg .mk circle{fill:rgba(100,210,255,.35);stroke:#64D2FF;stroke-width:1.5}.vpq-svg .mk .c{fill:#64D2FF;stroke:none}.vpq-svg .mk.on circle{fill:rgba(255,214,10,.4);stroke:#FFD60A;animation:vpqP 1.2s ease-in-out infinite}.vpq-svg .mk.on .c{fill:#FFD60A}
+@keyframes vpqP{50%{stroke-width:4}}
+.vpq-n{font-size:17px;font-weight:800;display:block}.vpq-d{font-size:13px;line-height:1.55;opacity:.85;margin:6px 0 10px}.vpq-chips{display:flex;flex-wrap:wrap;gap:4px;margin-top:8px}.vpq-chips button{font-size:11.5px;padding:4px 8px;min-height:0;border-radius:999px}.vpq-chips button.on{background:var(--accent)!important;color:#fff!important}
+.vpq-ops{display:grid;grid-template-columns:1fr;gap:6px}.vpq-ops button{min-height:42px;font-size:13.5px}.vpq-ops button.ok{background:rgba(52,199,89,.28)!important}.vpq-ops button.no{background:rgba(255,59,48,.25)!important}
+@media(max-width:420px){.vpq-wrap{grid-template-columns:42% 1fr;gap:8px}}
 .im-bar{display:flex;height:12px;border-radius:6px;overflow:hidden;background:rgba(120,120,128,.15);margin-top:10px}.im-bar i{display:block;height:100%}.im-bar .ct{background:#34C759}.im-bar .sc{background:#0A84FF}.im-bar .out{background:#FF9500}
 .iv-ans button.ok{background:rgba(52,199,89,.22)!important}.iv-ans button.no{background:rgba(255,59,48,.2)!important}
 .rhy-play{margin:4px 0 10px;padding:14px;border:1px solid var(--line);border-radius:16px;background:var(--bg)}
@@ -1252,6 +1261,13 @@ body.inst-drum .kw-card{display:none}
     </div>
     <div class="row"><select id="sqLvl" aria-label="난이도"><option value="basic">장조·단조</option><option value="mid" selected>단음계 3가지까지</option><option value="all">선법까지 8가지</option></select><button id="sqBtn" class="primary">시작</button></div>
     <div class="tiles" id="sqStats" style="margin-top:10px"></div><div id="sqCmp"></div>
+  </div>
+  <div class="card" style="margin-top:12px" id="vpqCard">
+    <h2>악기 부위 이름 익히기</h2>
+    <p class="hint" data-help="바이올린과 활의 부위 이름을 익혀요. '배우기'에서는 점을 누르면 이름과 하는 일을 알려 줘요. '퀴즈'에서는 반짝이는 곳의 이름을 네 개 중에서 골라요. 레슨에서 선생님이 '브리지 가까이', '프로그 쪽으로' 같은 말을 할 때 바로 알아들을 수 있어요. 비올라·첼로도 이름은 거의 같아요.">점을 눌러 이름을 익히고, 퀴즈로 확인해요.</p>
+    <div class="seg" id="vpqSeg" style="margin:8px 0"><button data-vpqm="learn" class="on">배우기</button><button data-vpqm="quiz">퀴즈</button></div>
+    <div class="vpq-wrap"><div id="vpqSvg"></div><div class="vpq-side" id="vpqSide"></div></div>
+    <div class="tiles" id="vpqStats" style="margin-top:10px"></div>
   </div>
   <div class="card" style="margin-top:12px" id="careCard">
     <div class="card-head"><h2>악기 관리</h2><span class="hint" id="careSum"></span></div>
@@ -5392,7 +5408,7 @@ $('#toneBtn').onclick=()=>{if(TONE.on)return toneEnd(false);toneStart()};
 $('#instSel')&&$('#instSel').addEventListener('change',()=>setTimeout(()=>{if(TONE.on)toneEnd(false);toneShow()},0));toneShow();window.__tone=TONE;
 /* ---------- 조율 탭 갈래 고르기: 카드가 많아 조율·소리 / 귀 훈련 / 악보·이론 / 연주 기술로 걸러 보기(settings.tunerGrp). 숨은 카드로 이동하면 자동으로 '전체' ---------- */
 const TG_N={all:'전체',tune:'조율·소리',ear:'귀 훈련',read:'악보·이론',tech:'연주 기술'};
-const TG_MAP={mkmCard:'ear',sngCard:'ear',slwCard:'ear',trpCard:'read',glsCard:'read',toneCard:'tune',etCard:'tune',careCard:'tune',humCard:'tune',szCard:'tune',oscCard:'tune',rngCard:'tune',jiCard:'tune',hbCard:'tune',dsCard:'tune',sclCard:'tune',ladCard:'tech',ewCard:'ear',tsbCard:'tech',earCard:'ear',pmCard:'ear',imCard:'ear',ecCard:'ear',rmCard:'ear',rdCard:'ear',mdCard:'ear',cpCard:'ear',nrCard:'read',nwCard:'read',cspCard:'read',rnqCard:'read',tmCard:'read',czCard:'read',nvCard:'read',rnvCard:'read',svCard:'read',fgCard:'read',tapeCard:'read',fbCard:'read',dynCard:'tech',atkCard:'tech',xcCard:'tech',lgCard:'tech',trlCard:'tech',vibCard:'tech',bowCard:'tech',shCard:'tech',hmCard:'tech'};
+const TG_MAP={vpqCard:'tune',mkmCard:'ear',sngCard:'ear',slwCard:'ear',trpCard:'read',glsCard:'read',toneCard:'tune',etCard:'tune',careCard:'tune',humCard:'tune',szCard:'tune',oscCard:'tune',rngCard:'tune',jiCard:'tune',hbCard:'tune',dsCard:'tune',sclCard:'tune',ladCard:'tech',ewCard:'ear',tsbCard:'tech',earCard:'ear',pmCard:'ear',imCard:'ear',ecCard:'ear',rmCard:'ear',rdCard:'ear',mdCard:'ear',cpCard:'ear',nrCard:'read',nwCard:'read',cspCard:'read',rnqCard:'read',tmCard:'read',czCard:'read',nvCard:'read',rnvCard:'read',svCard:'read',fgCard:'read',tapeCard:'read',fbCard:'read',dynCard:'tech',atkCard:'tech',xcCard:'tech',lgCard:'tech',trlCard:'tech',vibCard:'tech',bowCard:'tech',shCard:'tech',hmCard:'tech'};
 function tgCards(){const sec=$('#tab-tuner');if(!sec)return [];return [...sec.children].filter(c=>c.classList.contains('card')&&!c.classList.contains('tuner')&&c.id!=='skCard').map(c=>{let g=TG_MAP[c.id];if(!g){const h=c.querySelector('h2');g=h&&/롱톤/.test(h.textContent)?'tech':'tune'}c.dataset.tg=g;return c})}
 function tgSet(g){if(!TG_N[g])g='all';settings.tunerGrp=g;saveSettings();tgApply()}
 /* 연습 찾기: 카드 제목·작은 제목(h3)·설명 글에 검색어가 있으면 갈래와 상관없이 보여 줘요. Enter면 처음 맞는 곳으로 */
@@ -7150,6 +7166,44 @@ $('#mkmSave').onclick=()=>{const n=$('#mkmName').value.trim()||`내 선율 ${mkm
   if(i>=0)st.saved[i]=o;else{if(st.saved.length>=20)return toast('20개까지 저장해요. 하나를 지워 주세요');st.saved.unshift(o)}mkmPut({saved:st.saved});mkmList();toast(i>=0?'고쳐 저장했어요':'저장했어요. 악기로 따라 쳐 봐요')};
 (function(){const st=mkmSt();if(st.cur)MKM.notes=st.cur.slice();$('#mkmKey').value=st.key;$('#mkmBpm').value=String(st.bpm);try{mkmStaff();mkmList()}catch(e){console.warn('mkm',e)}})();
 window.__mkm={MKM,mkmTip,mkmLetter,mkmStaff,mkmRand};
+/* ---------- 악기 부위 이름 익히기: SVG 바이올린·활 점 누르기(배우기) / 반짝이는 곳 이름 고르기(퀴즈 8문제) ---------- */
+var VPQ_P=[['scroll','스크롤',100,20,'악기 맨 위 소용돌이 장식이에요. 악기를 세워 둘 때 잡지 말아요.'],['peg','줄감개(펙)',100,50,'줄을 감아 크게 조율해요. 밀어 넣으며 돌려야 풀리지 않아요.'],['nut','너트',100,80,'지판 위쪽 끝에서 줄을 받치는 작은 턱이에요. 개방현 길이가 여기서 시작해요.'],
+  ['neck','목(넥)',88,112,'왼손이 감싸는 곳이에요. 엄지와 검지 사이에 가볍게 올려요.'],['board','지판',100,165,'손가락으로 줄을 누르는 검은 판이에요. 프렛이 없어서 귀로 음정을 맞춰요.'],['string','현(줄)',111,215,'왼쪽부터 G·D·A·E 네 줄이에요. 3~6개월마다 갈아 주면 소리가 맑아요.'],
+  ['fhole','f홀',72,268,'몸통 안의 소리가 나오는 구멍이에요. 모양이 f를 닮았어요.'],['bridge','브리지(줄받침)',100,262,'줄의 떨림을 몸통에 전해요. 조율하다 기울면 바로 세워야 해요.'],['post','사운드포스트',118,280,'몸통 안 브리지 옆에 세운 작은 나무 기둥이에요(밖에서는 f홀로 보여요). 쓰러지면 악기점에 가요.'],
+  ['fine','미세 조율기',100,306,'작은 나사로 음을 조금씩 맞춰요. 대개 E줄에 달려 있어요.'],['tail','테일피스(줄걸이판)',100,330,'줄의 아래쪽 끝을 걸어 두는 판이에요.'],['chin','턱받침',68,372,'턱을 올려 악기를 받쳐요. 어깨받침과 함께 자세를 편하게 해 줘요.'],['end','엔드 버튼',100,402,'몸통 맨 아래 단추예요. 테일피스 줄이 여기에 걸려요.'],
+  ['tip','활끝(팁)',178,30,'활의 위쪽 끝이에요. 여기서 그을 때는 무게가 덜 실려서 팔로 눌러 줘야 해요.'],['stick','활대',186,190,'활의 나무(또는 카본) 막대예요. 휘어진 곡선이 탄력을 만들어요.'],['hair','활털',170,205,'말총으로 줄을 문질러 소리를 내요. 송진을 발라야 소리가 나요.'],['frog','프로그(손잡이)',174,368,'활을 잡는 손잡이 쪽이에요. 여기서 그을 때 무게가 가장 많이 실려요.'],['screw','나사',176,404,'돌려서 활털을 조이고 풀어요. 연습이 끝나면 꼭 풀어 둬요.']];
+var VPQ={mode:'learn',sel:null,q:null,i:0,ok:0,qs:[]};
+function vpqSvgHtml(){const hl=VPQ.mode==='quiz'&&VPQ.q?VPQ.q.k:null,sel=VPQ.mode==='learn'?VPQ.sel:null;
+  let h=`<svg viewBox="0 0 210 420" class="vpq-svg" role="img" aria-label="바이올린과 활 그림">
+  <path class="wood" d="M100 196c-30 0-52 8-56 30-3 16 8 24 8 34s-14 14-16 40c-3 40 24 92 64 92s67-52 64-92c-2-26-16-30-16-40s11-18 8-34c-4-22-26-30-56-30z"/>
+  <path class="wood d" d="M92 86h16l3 112H89z"/><circle class="wood" cx="100" cy="20" r="11"/><circle class="wood d" cx="100" cy="20" r="5"/><rect class="wood" x="93" y="30" width="14" height="52" rx="4"/>
+  <rect class="peg" x="78" y="40" width="15" height="5" rx="2"/><rect class="peg" x="78" y="58" width="15" height="5" rx="2"/><rect class="peg" x="107" y="48" width="15" height="5" rx="2"/><rect class="peg" x="107" y="66" width="15" height="5" rx="2"/>
+  <path class="board" d="M93 80h14l6 170H87z"/><rect class="nut" x="92" y="78" width="16" height="3"/>
+  <path class="fh" d="M70 248c6 4-4 10 2 16s-4 10 2 16"/><path class="fh" d="M130 248c-6 4 4 10-2 16s4 10-2 16"/>
+  <path class="br" d="M84 266l3-8h26l3 8z"/><path class="tp" d="M91 296h18l6 52H85z"/><circle class="ft" cx="112" cy="306" r="2.5"/>
+  <path class="cr" d="M60 362c4-10 30-12 40-4 2 10-20 22-34 18-6-2-8-8-6-14z"/><circle class="tp" cx="100" cy="398" r="4"/>
+  ${[94,98,102,106].map((x,i)=>`<line class="str" x1="${96+i*2.7}" y1="80" x2="${x}" y2="298"/>`).join('')}
+  <path class="stick" d="M180 22C190 120 190 280 178 384"/><line class="hairl" x1="170" y1="34" x2="170" y2="360"/><path class="tipp" d="M170 34l10-14 4 6z"/><rect class="frg" x="166" y="356" width="14" height="28" rx="3"/><rect class="scr" x="172" y="384" width="6" height="22" rx="2"/>`;
+  for(const p of VPQ_P){const on=p[0]===hl||p[0]===sel;if(VPQ.mode==='quiz'&&!on)continue;h+=`<g data-vpqp="${p[0]}" class="mk${on?' on':''}"><circle cx="${p[2]}" cy="${p[3]}" r="${on?9:7}"/><circle cx="${p[2]}" cy="${p[3]}" r="3" class="c"/></g>`}
+  return h+'</svg>'}
+function vpqRender(){$('#vpqSvg').innerHTML=vpqSvgHtml();document.querySelectorAll('#vpqSeg [data-vpqm]').forEach(b=>b.classList.toggle('on',b.dataset.vpqm===VPQ.mode));const side=$('#vpqSide');
+  if(VPQ.mode==='learn'){const p=VPQ_P.find(x=>x[0]===VPQ.sel);side.innerHTML=p?`<b class="vpq-n">${p[1]}</b><p class="vpq-d">${p[4]}</p>`:`<p class="hint" style="margin:0">점을 눌러 보세요. 모두 ${VPQ_P.length}곳이에요.</p>`;
+    side.innerHTML+=`<div class="vpq-chips">${VPQ_P.map(x=>`<button data-vpqp="${x[0]}" class="${x[0]===VPQ.sel?'on':''}">${x[1]}</button>`).join('')}</div>`}
+  else if(!VPQ.q){const h=LS.get('vpq',{});side.innerHTML=`<p class="hint" style="margin:0 0 8px">반짝이는 곳의 이름을 골라요. 8문제예요.</p><button class="primary" data-vpqgo="1">퀴즈 시작</button>`}
+  else{const q=VPQ.q,done=q.pick!=null;side.innerHTML=`<div class="ear-q"><span>${VPQ.i+1} / ${VPQ.qs.length}</span><b>${VPQ.ok}개</b></div><p class="vpq-n" style="margin:4px 0 8px">반짝이는 곳은?</p><div class="vpq-ops">${q.ops.map(k=>{const p=VPQ_P.find(x=>x[0]===k);return`<button data-vpqa="${k}" class="${done?(k===q.k?'ok':k===q.pick?'no':''):''}" ${done?'disabled':''}>${p[1]}</button>`}).join('')}</div>${done?`<p class="vpq-d">${VPQ_P.find(x=>x[0]===q.k)[4]}</p><button class="primary" data-vpqnext="1">${VPQ.i+1>=VPQ.qs.length?'결과 보기':'다음'}</button>`:''}`}
+  const h=LS.get('vpq',{best:0,hist:[]});$('#vpqStats').innerHTML=(h.hist||[]).length?`<div class="tile"><b>${h.hist[0].ok}/8</b><span>지난번</span></div><div class="tile"><b>${h.best}/8</b><span>최고</span></div>`:''}
+function vpqStart(){const wr=(LS.get('vpq',{}).wrong)||{},all=VPQ_P.map(x=>x[0]),pool=[...all].sort(()=>Math.random()-.5),wk=all.filter(k=>wr[k]);const qs=[];
+  for(const k of [...wk.sort(()=>Math.random()-.5).slice(0,3),...pool]){if(qs.length>=8)break;if(qs.some(q=>q.k===k))continue;const ops=[k,...all.filter(x=>x!==k).sort(()=>Math.random()-.5).slice(0,3)].sort(()=>Math.random()-.5);qs.push({k,ops,pick:null})}
+  Object.assign(VPQ,{qs,i:0,ok:0,q:qs[0]});vpqRender()}
+$('#vpqCard').addEventListener('click',e=>{const m=e.target.closest('[data-vpqm]');if(m){VPQ.mode=m.dataset.vpqm;VPQ.q=null;return vpqRender()}
+  const pt=e.target.closest('[data-vpqp]');if(pt&&VPQ.mode==='learn'){VPQ.sel=pt.dataset.vpqp;const h=LS.get('vpq',{});h.seen=h.seen||{};h.seen[VPQ.sel]=1;LS.set('vpq',h);return vpqRender()}
+  if(e.target.closest('[data-vpqgo]'))return vpqStart();
+  const a=e.target.closest('[data-vpqa]');if(a&&VPQ.q&&VPQ.q.pick==null){const q=VPQ.q;q.pick=a.dataset.vpqa;const h=LS.get('vpq',{best:0,hist:[]});h.wrong=h.wrong||{};if(q.pick===q.k){VPQ.ok++;if(h.wrong[q.k])h.wrong[q.k]--;if(!h.wrong[q.k])delete h.wrong[q.k]}else h.wrong[q.k]=(h.wrong[q.k]||0)+1;LS.set('vpq',h);return vpqRender()}
+  if(e.target.closest('[data-vpqnext]')){VPQ.i++;if(VPQ.i>=VPQ.qs.length){const h=LS.get('vpq',{best:0,hist:[]}),k=todayKey(),first=!(h.days||{})[k];h.best=Math.max(h.best||0,VPQ.ok);h.hist=[{d:Date.now(),ok:VPQ.ok}].concat(h.hist||[]).slice(0,30);h.days=h.days||{};h.days[k]=1;LS.set('vpq',h);
+      const pts=first&&VPQ.ok>0?nookAddPoints(3):0;toast(`${VPQ.ok}/8 맞혔어요${VPQ.ok===8?' 🎉':''}${pts?' · 누크 포인트 +3':''}`);VPQ.q=null}else VPQ.q=VPQ.qs[VPQ.i];vpqRender()}});
+function vpqShow(){const c=$('#vpqCard');if(!c)return;let ok=true;try{ok=careKind()==='str'}catch(e){}c.hidden=!ok;if(ok)vpqRender()}
+try{vpqShow()}catch(e){console.warn('vpq',e)}
+window.__vpq={VPQ,P:VPQ_P,start:vpqStart,render:vpqRender,show:vpqShow};
 function ecLoop(){if(!EC.on)return;EC.raf=requestAnimationFrame(ecLoop);if(EC.ph!=='play')return;const now=performance.now(),dt=Math.min(.1,(now-EC.last)/1000);EC.last=now;
   const n=EC.mel[EC.i],r=readPitch(),nd=$('#ecNeedle');
   if(!(r.f>0&&r.cl>=.85)){nd.style.background='var(--miss,#8e8e93)';EC.hold=Math.max(0,EC.hold-dt*.5);EC.wh=Math.max(0,EC.wh-dt);return}
