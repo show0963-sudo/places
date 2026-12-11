@@ -852,6 +852,10 @@ body.inst-drum .kw-card{display:none}
 .vlt-env{display:flex;align-items:center;gap:8px;margin-top:8px;padding:10px 12px;border-radius:14px;background:rgba(255,214,10,.12);border:1px dashed rgba(255,214,10,.45)}.vlt-env span{flex:1;font-size:14px}.vlt-env b{color:#FFD60A}.vlt-env.ready{display:grid;background:rgba(255,159,10,.18);border-style:solid}.vlt-env.ready b{color:inherit}
 .vlt-op{margin-top:8px;padding:8px 10px;border-radius:12px;background:rgba(127,127,127,.08)}.vlt-op summary{cursor:pointer;font-weight:600}.vlt-txt{line-height:1.6;margin:8px 0;padding:10px;border-radius:10px;background:rgba(127,127,127,.1)}
 .vlt-t{width:100%;border-collapse:collapse;font-size:13px;margin:6px 0}.vlt-t th,.vlt-t td{padding:4px 6px;text-align:right;border-bottom:1px solid rgba(127,127,127,.15)}.vlt-t td:first-child,.vlt-t th:first-child{text-align:left}.vlt-t td.up{color:#30D158;font-weight:700}.vlt-t td.dn{color:#FF9F0A;font-weight:700}
+.gpl-plan{margin:8px 0;padding:10px 12px;border-radius:14px;background:rgba(127,127,127,.1)}.gpl-plan ol{margin:6px 0 0;padding-left:20px}.gpl-plan li{margin:6px 0;line-height:1.6}.gpl-plan li span{font-weight:600}.gpl-plan li small{opacity:.7;margin:0 6px}.gpl-plan li a{font-size:12px;color:#64D2FF;margin-right:6px}.gpl-plan li button{min-height:0;padding:3px 9px;font-size:12px}.gpl-plan li.over{opacity:.6}
+.gpl-buy{display:inline-flex;gap:4px;align-items:center}.gpl-buy input{width:96px;padding:3px 6px}
+.gpl-d summary{cursor:pointer;font-weight:600;margin:6px 0}.gpl-list{display:grid;gap:6px;margin-top:6px}.gpl-r{display:flex;align-items:center;gap:8px;padding:6px 8px;border-radius:12px;background:rgba(127,127,127,.08)}.gpl-r.have{background:rgba(48,209,88,.12)}.gpl-r.want{background:rgba(255,159,10,.12)}.gpl-i{font-size:20px}.gpl-t{display:grid;flex:1;min-width:0}.gpl-t b{font-size:14px}.gpl-t small{font-size:12px;opacity:.7}
+.gpl-s{display:flex;gap:2px}.gpl-s button{min-height:0;padding:4px 7px;font-size:12px;border-radius:8px}.gpl-s button.on{background:#0A84FF;color:#fff}
 .im-bar{display:flex;height:12px;border-radius:6px;overflow:hidden;background:rgba(120,120,128,.15);margin-top:10px}.im-bar i{display:block;height:100%}.im-bar .ct{background:#34C759}.im-bar .sc{background:#0A84FF}.im-bar .out{background:#FF9500}
 .iv-ans button.ok{background:rgba(52,199,89,.22)!important}.iv-ans button.no{background:rgba(255,59,48,.2)!important}
 .rhy-play{margin:4px 0 10px;padding:14px;border:1px solid var(--line);border-radius:16px;background:var(--bg)}
@@ -2097,6 +2101,9 @@ body.inst-drum .kw-card{display:none}
     <p class="hint" data-help="연습한 날(5분 넘게)마다 정해 둔 금액을 마음속 저금통에 모아요. 10분마다 보너스도 붙일 수 있어요. 다 모이면 새 줄·송진·악보처럼 갖고 싶던 것을 스스로에게 선물하는 약속이에요. 실제 돈은 오가지 않고, 저금을 시작한 날부터 연습 기록으로 자동 계산해요.">연습한 날마다 조금씩 모아 갖고 싶던 것을 선물해요.</p>
     <div id="pjarBody"></div>
   </div>
+  <div class="card gpl-card" id="gplCard" style="margin-top:12px"><div class="card-head"><h2>장비 장만 계획</h2><span class="hint" id="gplSum"></span></div>
+    <p class="hint" data-help="악기에 맞는 소모품·장비를 없음·살 것·있음으로 표시하고 예산(만원)을 적으면, 연습에 먼저 도움이 되는 것부터 사는 순서를 정해 줘요. 가격대는 새 제품 기준의 대략적인 값이라 실제와 다를 수 있어요. '샀어요'에 금액을 적으면 아래 취미 지출에도 함께 적혀요.">악기별 장비를 표시하고 예산 안에서 사는 순서를 정해요.</p>
+    <div id="gplBody"></div></div>
   <div class="card cost-card" id="costCard" style="margin-top:12px"><div class="card-head"><h2>취미 지출</h2><span class="hint" id="costSum"></span></div>
     <p class="hint" data-help="레슨비·현·송진·악보·수리처럼 악기에 쓴 돈을 적으면 달마다 합계와 갈래별 비율, 연습 1시간에 든 돈을 보여 줘요. 이 기기에만 저장돼요.">레슨비·현·악보처럼 악기에 쓴 돈을 적어 둬요.</p>
     <div class="row cost-in"><select id="costC" aria-label="갈래"><option value="lesson">레슨비</option><option value="parts">현·소모품</option><option value="score">악보·책</option><option value="repair">수리·관리</option><option value="gear">악기·장비</option><option value="event">공연·대회</option><option value="etc">기타</option></select><input type="number" id="costA" min="0" step="1000" inputmode="numeric" placeholder="금액(원)" aria-label="금액"><input type="text" id="costM" maxlength="30" placeholder="메모(선택)" aria-label="메모"><input type="date" id="costD" aria-label="날짜"><button id="costAdd" class="primary">적기</button></div>
@@ -7988,6 +7995,30 @@ $('#costBody').addEventListener('click',e=>{const n=e.target.closest('[data-cost
   if(n){const [y,m]=COST_YM.split('-').map(Number),d=new Date(y,m-1+(+n.dataset.costm),1);COST_YM=todayKey(d).slice(0,7);COST_DEL=null;return renderCost()}
   if(x){const id=x.dataset.costx;if(COST_DEL!==id){COST_DEL=id;return renderCost()}LS.set('spend',LS.get('spend',[]).filter(y=>y.id!==id));COST_DEL=null;toast('지웠어요');renderCost()}});
 window.__cost={render:renderCost};
+/* ---------- 장비 장만 계획: careKind별 장비 목록 [k,아이콘,이름,최저·최고 만원,지출 갈래,우선(1 높음),설명] 없음/살 것/있음 + 예산 → 사는 순서, '샀어요' 금액 → vp.spend 함께 적기. vp.gpl {st,budget} ---------- */
+var GPL_I={str:[['rosin','🟫','송진',.5,3,'parts',1,'소리가 미끄러지면 먼저'],['str','🧵','줄 세트',3,12,'parts',1,'3~6개월마다 갈면 소리가 맑아요'],['tuner','🎯','클립 튜너',1,3,'gear',2,'조율을 빠르고 정확하게'],['stand','🗒️','보면대',1,5,'gear',1,'바른 자세의 시작'],['rest','🦴','어깨받침',2,10,'gear',1,'목·어깨 긴장 줄이기'],['mute','🔇','연습용 약음기',1,4,'gear',2,'밤 연습·소음 걱정'],['hum','💧','습도 팩·습도계',1,4,'repair',2,'갈라짐 막기'],['mic','🎙️','녹음용 마이크',5,20,'gear',3,'내 소리를 또렷하게 듣기'],['case','🧳','가벼운 케이스',10,40,'gear',3,'레슨 오갈 때'],['bow','🏹','활 업그레이드',20,150,'gear',3,'소리 폭이 넓어져요']],
+  piano:[['stand','🗒️','보면대 조명',1,4,'gear',2,'악보 그림자 없애기'],['bench','🪑','높이 조절 의자',5,20,'gear',1,'팔 높이가 맞아야 손이 편해요'],['pedal','🦶','서스테인 페달',2,8,'gear',1,'디지털 피아노 필수'],['hp','🎧','헤드폰',3,20,'gear',1,'밤에도 연습'],['metro','⏱️','메트로놈',1,5,'gear',2,'박자 연습'],['mic','🎙️','녹음용 마이크',5,20,'gear',3,'내 소리 듣기'],['book','📕','교본·연습곡집',1,4,'score',2,'단계에 맞는 연습곡']],
+  fret:[['pick','🔺','피크 묶음',.3,1,'parts',1,'두께별로 써 보기'],['str','🧵','줄 세트',1,4,'parts',1,'녹슬면 바로 교체'],['tuner','🎯','클립 튜너',1,3,'gear',1,'조율을 빠르고 정확하게'],['capo','🗜️','카포',1,3,'gear',2,'쉬운 코드로 여러 조'],['strap','🎗️','스트랩',1,4,'gear',2,'서서 치기'],['stand','🗒️','보면대',1,5,'gear',2,'악보 보며 바른 자세'],['amp','🔊','연습용 앰프',8,30,'gear',3,'일렉 기타라면'],['case','🧳','긱백',3,15,'gear',3,'오갈 때 보호']],
+  wind:[['reed','🎋','리드·소모품',1,4,'parts',1,'목관이라면 여러 장 돌려 쓰기'],['clean','🧽','청소 키트',1,3,'repair',1,'연주 뒤 습기 닦기'],['tuner','🎯','튜너',1,3,'gear',1,'음정 맞추기'],['stand','🗒️','보면대',1,5,'gear',1,'바른 자세'],['istand','🎷','악기 스탠드',2,6,'gear',2,'쉬는 동안 안전하게'],['mute','🔇','약음기',2,10,'gear',2,'금관 밤 연습'],['mic','🎙️','녹음용 마이크',5,20,'gear',3,'내 소리 듣기']],
+  drum:[['pad','🥁','연습 패드',2,6,'gear',1,'조용히 손 연습'],['stick','🥢','스틱 2벌',1,3,'parts',1,'닳으면 바꾸기'],['ear','🎧','소음 차단 귀마개',1,4,'gear',1,'귀 보호'],['metro','⏱️','메트로놈',1,5,'gear',1,'박자 연습'],['throne','🪑','드럼 의자',4,15,'gear',2,'높이 맞추기'],['mute','🔇','드럼 뮤트 패드',3,10,'gear',2,'소음 줄이기']]};
+var GPL={buy:null};
+function gplKind(){let k='str';try{k=careKind()}catch(e){}return k==='flute'||k==='brass'||k==='reed'?'wind':GPL_I[k]?k:'str'}
+function gplWon(v){return v<1?`${Math.round(v*10)}천`:`${Math.round(v*10)/10}만`}
+function gplShow(){const box=$('#gplBody');if(!box)return;const kd=gplKind(),I=GPL_I[kd],G=LS.get('gpl',{st:{},budget:0});G.st=G.st||{};
+  const want=I.filter(x=>G.st[x[0]]==='want').map(x=>({x,mid:(x[3]+x[4])/2})).sort((a,b)=>a.x[6]-b.x[6]||a.mid-b.mid);let cum=0;want.forEach(w=>{cum+=w.mid;w.cum=cum;w.fit=!G.budget||cum<=G.budget});
+  const have=I.filter(x=>G.st[x[0]]==='have').length;$('#gplSum').textContent=want.length||have?`있음 ${have} · 살 것 ${want.length}`:'';
+  const q=x=>`https://search.shopping.naver.com/search/all?query=${encodeURIComponent((kd==='str'?(curInst().name||'바이올린')+' ':'')+x[2])}`;
+  box.innerHTML=`<div class="row" style="gap:6px;align-items:center;margin:6px 0"><span class="hint">예산</span><input id="gplBudget" type="number" inputmode="numeric" min="0" step="1" value="${G.budget||''}" placeholder="0" style="width:80px"><span class="hint">만원</span></div>
+    ${want.length?`<div class="gpl-plan"><div class="row" style="justify-content:space-between"><b>사는 순서</b><span class="hint">합계 약 ${gplWon(cum)}원</span></div><ol>${want.map(w=>`<li class="${w.fit?'':'over'}"><span>${w.x[1]} ${esc(w.x[2])}</span><small>누적 약 ${gplWon(w.cum)}원${w.fit?'':' · 예산 넘음'}</small>
+      <a href="${q(w.x)}" target="_blank" rel="noopener">찾아보기</a>${GPL.buy===w.x[0]?`<span class="gpl-buy"><input id="gplAmt" type="number" inputmode="numeric" placeholder="금액(원)" value="${Math.round(w.mid*10000)}"><button class="primary" data-gplok="${w.x[0]}">적기</button></span>`:`<button data-gplbuy="${w.x[0]}">샀어요</button>`}</li>`).join('')}</ol></div>`:''}
+    <details class="gpl-d"${want.length||have?'':' open'}><summary>장비 표시하기</summary><div class="gpl-list">${I.map(x=>{const v=G.st[x[0]]||'';return `<div class="gpl-r ${v}"><span class="gpl-i">${x[1]}</span><div class="gpl-t"><b>${esc(x[2])}</b><small>${esc(x[7])} · ${gplWon(x[3])}~${gplWon(x[4])}원</small></div><div class="gpl-s">${[['','없음'],['want','살 것'],['have','있음']].map(([k,l])=>`<button data-gpl="${x[0]}:${k}" class="${v===k?'on':''}">${l}</button>`).join('')}</div></div>`}).join('')}</div></details>`;const d=box.querySelector('.gpl-d');if(d&&GPL.open)d.open=true;if(d)d.ontoggle=()=>{GPL.open=d.open}}
+$('#gplBody').addEventListener('click',e=>{const G=LS.get('gpl',{st:{},budget:0});G.st=G.st||{};const I=GPL_I[gplKind()];
+  const b=e.target.closest('[data-gpl]');if(b){const [k,v]=b.dataset.gpl.split(':');if(v)G.st[k]=v;else delete G.st[k];LS.set('gpl',G);GPL.buy=null;return gplShow()}
+  const y=e.target.closest('[data-gplbuy]');if(y){GPL.buy=y.dataset.gplbuy;gplShow();const a=$('#gplAmt');if(a)a.focus();return}
+  const ok=e.target.closest('[data-gplok]');if(ok){const k=ok.dataset.gplok,x=I.find(z=>z[0]===k),a=Math.round(+($('#gplAmt')||{}).value||0);G.st[k]='have';LS.set('gpl',G);GPL.buy=null;
+    if(x&&a>0){const L=LS.get('spend',[]);L.push({id:Date.now().toString(36)+Math.random().toString(36).slice(2,5),d:todayKey(new Date()),c:x[5],a,m:x[2]});LS.set('spend',L.slice(-500));try{renderCost()}catch(_){}toast(`${x[2]} ${a.toLocaleString('ko-KR')}원을 취미 지출에 적었어요`)}else toast('있음으로 바꿨어요');gplShow()}});
+$('#gplBody').addEventListener('change',e=>{if(e.target.id!=='gplBudget')return;const G=LS.get('gpl',{st:{},budget:0});G.budget=Math.max(0,Math.min(5000,Math.round(+e.target.value||0)));LS.set('gpl',G);setTimeout(gplShow)});
+window.__gpl={show:gplShow,kind:gplKind,I:GPL_I};
 async function renderNbk(){const box=$('#nbkCard');if(!box)return;const N=Object.entries(NOTES).filter(([,v])=>v&&v.trim()),PN=LS.get('pnotes',{}),pc=Object.values(PN).reduce((a,l)=>a+l.length,0);
   box.hidden=!N.length&&!pc;if(box.hidden)return;$('#nbkSum').textContent=`일지 ${N.length}일 · 곡 메모 ${pc}개`;
   $$('[data-nbk]',box).forEach(b=>b.classList.toggle('on',b.dataset.nbk===NBK));const q=$('#nbkQ').value.trim().toLowerCase(),L=$('#nbkList');
@@ -8093,7 +8124,7 @@ function renderPlan(){try{bkInfo()}catch(e){}
   try{renderNbk()}catch(e){console.warn('nbk',e)}
   try{renderLsn()}catch(e){console.warn('lsn',e)}
   try{hwShow()}catch(e){console.warn('hw',e)}
-  try{renderCost()}catch(e){console.warn('cost',e)}
+  try{renderCost()}catch(e){console.warn('cost',e)}try{gplShow()}catch(e){console.warn('gpl',e)}
   try{renderWish()}catch(e){console.warn('wish',e)}
   try{mrfShow()}catch(e){console.warn('mrf',e)}
   try{qtShow()}catch(e){console.warn('qt',e)}
