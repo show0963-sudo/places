@@ -988,6 +988,8 @@ h3{font-size:17px;margin:30px 4px 12px}
       {g:'string-echo', t:'아우다체 오소리에게 달려들어 1번 버티기', m:st('stringecho.v1', 'badgerDare'), n:1},
       {g:'ink-garden', t:'맞불 얼룩에게 달려들어 1번 버티기', m:st('inkgarden.v2', 'dareCharge'), n:1},
       {g:'metronome', t:'거북 음표 1번 완벽으로 맞히기', m:st('metrorun.v1', 'turtleNotes'), n:1},
+      {g:'one-stroke', t:'세 봉우리 길로 방 1곳 정리하기', m:st('onestroke.v1', 'peakRooms'), n:1},
+      {g:'workshop', t:'충전 건전지 1번 챙기기', m:st('workshop.v1', 'cells'), n:1},
       {g:'metronome', t:'안대 무대 켜고 곡 1번 완주하기', m:st('metrorun.v1', 'patchPasses'), n:1},
       {g:'metronome', t:'흉터 무대 켜고 곡 1번 완주하기', m:st('metrorun.v1', 'scarPasses'), n:1},
       {g:'string-echo', t:'오스티나토 딱정벌레의 음표 셋 다 넘기 1번', m:st('stringecho.v1', 'ostDodge'), n:1},
@@ -1560,6 +1562,8 @@ h3{font-size:17px;margin:30px 4px 12px}
       {g:'string-echo', t:'아우다체 오소리 6마리 쓰러뜨리기', m:st('stringecho.v1', 'badgers'), n:6},
       {g:'ink-garden', t:'맞불 얼룩 8마리 지우기', m:st('inkgarden.v2', 'dares'), n:8},
       {g:'metronome', t:'거북 음표로 3,000점 모으기', m:st('metrorun.v1', 'turtlePts'), n:3000},
+      {g:'one-stroke', t:'세 봉우리 길로 방 3곳 정리하기', m:st('onestroke.v1', 'peakRooms'), n:3},
+      {g:'workshop', t:'충전 건전지로 적 5마리 쓰러뜨리기', m:st('workshop.v1', 'cellKills'), n:5},
       {g:'string-echo', t:'오스티나토 딱정벌레 5마리 쓰러뜨리기', m:st('stringecho.v1', 'osts'), n:5},
       {g:'one-stroke', t:'끈기로 방 3개 끝내기', m:st('onestroke.v1', 'grits'), n:3},
       {g:'one-stroke', t:'먼지 다시 쌓인 방 6개 털기', m:st('onestroke.v1', 'dustRooms'), n:6},
@@ -1887,6 +1891,8 @@ h3{font-size:17px;margin:30px 4px 12px}
   (function(){
     const box = document.getElementById('news'); if(!box) return;
     const NEWS = [
+      {id:829, g:'workshop', ic:'🔋', t:'새 이벤트: 충전 건전지', d:'2층부터 방에서 주울 수 있어요. 챙기면 다음에 쓰러뜨리는 적 5마리마다 회전 망치와 돌진 대기가 1턴씩 줄어요. 오른쪽 아래 🔋 숫자로 남은 수를 보여 줘요. 업적 2개.'},
+      {id:828, g:'one-stroke', ic:'⛰️', t:'새 기록: 세 봉우리 길', d:'12칸 넘는 방을 가장 긴 곧은 마디(2칸 넘게)가 세 번 넘게 나오도록 정리하면 기록돼요. 3방마다 힌트 +1, 업적 2개.'},
       {id:827, g:'metronome', ic:'🐢', t:'새 음표: 거북 음표', d:'초록 거북이 달린 음표예요. 박자보다 살짝 늦게(약 0.025초, 뒷박) 맞힐수록 점수가 커져 최대 1,500점이에요. 한가운데를 노리는 바늘 음표와 반대로 느긋하게 눌러 보세요. 업적 2개.'},
       {id:826, g:'ink-garden', ic:'🔥', t:'새 적: 맞불 얼룩', d:'정원 2·3에 나와요. "덤벼!" 하고 외친 뒤 1.6초 만에 불꽃 먹물을 뿜어요. 그 순간 얼룩 쪽으로 달려들고 있으면 버티고, 멈춰 있거나 도망치면 맞아요. 업적 2개.'},
       {id:825, g:'string-echo', ic:'🦡', t:'새 적: 아우다체 오소리', d:'1·2번 스테이지 땅에 나와요. audace 하고 으르렁대면 1.6초 뒤 덤벼요. 그때 오소리 쪽으로 힘껏 달려들고 있으면 버티고, 멈추거나 도망치면 맞아요. 업적 2개.'},
