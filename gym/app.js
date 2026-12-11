@@ -1655,6 +1655,43 @@ document.addEventListener('click', ev => { const b=ev.target.closest('[data-pwq]
       const ks=Object.keys(st.days).sort(); if(ks.length>120){ const keep={}; ks.slice(-120).forEach(x => { keep[x]=1; }); st.days=keep; } LS.set('pwq',st);
       if(first&&PWQ.ok>=5){ try{ wkgPoints(3); }catch(e){} toast(`${PWQ.ok}/8 · 누크 포인트 +3`); } } return pwqRedraw(); } });
 window.__pwq={make:pwqMake, lifts:pwqLifts, S:() => PWQ};
+/* ---------- ✅ 큰 동작 셋업 점검: 무거운 세트 전에 동작별 셋업 6가지를 하나씩 눌러 확인(🔊 읽어 주기), 세트 뒤 놓친 것 표시 → 동작별 자주 놓치는 것·지킴률. gym.sck {k,n{k},miss{k:[6]},hist 60} ---------- */
+const SCK_L={
+ squatbb:['🏋️','바벨 백스쿼트',[['발 자리','어깨너비, 발끝은 살짝 바깥으로. 무게는 발 가운데에.'],['바 위치','바를 승모근 위(하이바)나 날개뼈 위(로우바)에 얹고 손으로 꽉 쥐어요.'],['숨 채우고 배에 힘','코로 크게 들이쉬어 배를 360도로 부풀리고 단단히 잠가요.'],['가슴 세우기','시선은 앞 2~3m 바닥, 가슴과 등 위쪽을 편 채로.'],['무릎 방향','내려갈 때 무릎이 발끝 방향으로 나가요. 안으로 모이지 않게.'],['깊이·올라오기','엉덩이를 무릎 높이 근처까지, 올라올 땐 가슴과 엉덩이가 같이.']]],
+ benchbb:['🛏️','바벨 벤치프레스',[['눈 위치','누웠을 때 바가 눈 바로 위에 오게 자리 잡아요.'],['날개뼈 모으기','날개뼈를 뒤로 모으고 아래로 내려 벤치에 박아요.'],['발 단단히','발바닥 전체로 바닥을 밀어요. 엉덩이는 벤치에 붙인 채.'],['그립·손목','손목을 세워 바가 손바닥 아래쪽(뒤꿈치)에 얹히게.'],['내리는 자리','명치~가슴 아래로 천천히, 팔꿈치는 몸에서 45~70도.'],['안전','세이프티 바 높이나 보조자를 먼저 확인해요.']]],
+ deadlift:['⛓️','데드리프트',[['바와 발','바가 발 가운데 위에 오게 서요(정강이와 약 3cm).'],['그립','팔은 다리 바로 바깥으로 똑바로 내려 바를 쥐어요.'],['정강이 붙이기','무릎을 굽혀 정강이가 바에 닿을 때까지.'],['등 펴기','가슴을 들고 등을 길게. 겨드랑이로 바를 눌러 몸에 붙여요.'],['숨 채우기','들이쉬어 배를 잠그고, 바닥을 발로 밀어내듯 시작해요.'],['몸 가까이','바가 다리를 스치듯 올라오고, 위에서 허리를 젖히지 않아요.']]],
+ ohp:['🙌','오버헤드 프레스',[['그립 너비','어깨보다 조금 넓게, 아래팔이 바닥과 수직이 되게.'],['바 자리','쇄골 위에 바를 얹고 팔꿈치는 바보다 살짝 앞에.'],['엉덩이·배 조이기','엉덩이와 배에 힘을 줘 허리가 뒤로 꺾이지 않게.'],['턱 빼기','바가 지나갈 길을 위해 턱을 살짝 뒤로 당겨요.'],['머리 넣기','바가 이마를 지나면 머리를 팔 사이로 넣어요.'],['머리 위 잠그기','바가 발 가운데 위에 오게 팔을 끝까지 펴요.']]],
+ bbrow:['🚣','바벨 로우',[['힌지 자세','무릎을 살짝 굽히고 엉덩이를 뒤로 빼 상체를 45도 안팎으로.'],['등 펴기','가슴을 들고 등은 평평하게 유지해요.'],['그립','어깨너비, 팔은 곧게 내려요.'],['배에 힘','숨을 채워 상체 각도가 흔들리지 않게.'],['당기는 길','바를 배꼽 쪽으로, 팔꿈치는 뒤로 당겨요.'],['반동 없이','상체를 일으켜 반동을 쓰지 않아요. 천천히 내려요.']]],
+ pullup:['🧗','턱걸이',[['그립','어깨보다 조금 넓게, 엄지까지 감싸 쥐어요.'],['완전히 매달리기','팔을 다 편 채 시작해요.'],['어깨 내리기','먼저 어깨를 귀에서 멀리 내려 날개뼈를 잡아요.'],['몸 고정','배와 엉덩이에 힘, 다리는 모으고 흔들지 않게.'],['가슴으로 당기기','팔꿈치를 옆구리 쪽으로 끌어내리며 가슴을 바로.'],['천천히 내려오기','2~3초 동안 끝까지 내려와요.']]]};
+let SCK={ck:new Set(), mode:'check', rv:new Set()};
+function sckSt(){ const v=LS.get('sck',null); const o=v&&typeof v==='object'?v:{}; if(!SCK_L[o.k]) o.k='squatbb'; o.n=o.n||{}; o.miss=o.miss||{}; o.hist=Array.isArray(o.hist)?o.hist:[]; return o; }
+function sckTop(v, k){ const m=v.miss[k]||[]; return m.map((c,i) => [c,i]).filter(x => x[0]>0).sort((a,b) => b[0]-a[0]).slice(0,2); }
+function sckRate(v, k){ const h=v.hist.filter(x => x.k===k).slice(0,10); if(!h.length) return null; const miss=h.reduce((a,x) => a+x.m.length,0); return Math.round(100*(1-miss/(h.length*6))); }
+function sckCardHtml(){ const v=sckSt(), L=SCK_L[v.k], C=L[2], top=sckTop(v,v.k), rate=sckRate(v,v.k), all=SCK.ck.size===C.length;
+  const head=`<div class="spread"><h2>✅ 큰 동작 셋업 점검 ${tip('무거운 세트 전에 동작마다 셋업 여섯 가지를 하나씩 눌러 확인해요. 🔊을 누르면 차례로 읽어 줘요. 세트가 끝나면 놓친 것을 표시해 두면 자주 놓치는 것을 다음번 맨 위에 알려 줘요. 통증이 있으면 무게를 내리고 전문가에게 자세를 봐 달라고 해요.')}</h2>${rate!=null?`<small class="muted">최근 지킴 ${rate}%</small>`:''}</div>`;
+  const chips=`<div class="sck-l">${Object.entries(SCK_L).map(([k,x]) => `<button class="chip ${v.k===k?'on':''}" data-sckl="${k}">${x[0]} ${esc(x[1])}${v.n[k]?` <small>${v.n[k]}</small>`:''}</button>`).join('')}</div>`;
+  const warn=top.length?`<div class="sck-warn">⚠️ 자주 놓쳐요: ${top.map(x => `<b>${esc(C[x[1]][0])}</b>`).join(' · ')}</div>`:'';
+  if(SCK.mode==='rev') return `<div class="card sck-card">${head}${chips}<p class="small" style="margin:10px 0 4px">방금 세트에서 <b>놓친 것</b>을 눌러요.</p>
+    <div class="sck-list">${C.map((c,i) => `<button class="sck-r ${SCK.rv.has(i)?'miss':''}" data-sckr="${i}"><span class="n">${SCK.rv.has(i)?'✕':i+1}</span><span class="t"><b>${esc(c[0])}</b></span></button>`).join('')}</div>
+    <div class="row" style="gap:6px;margin-top:10px"><button class="btn primary" data-sck="save" style="flex:2">${SCK.rv.size?`${SCK.rv.size}개 놓침으로 저장`:'다 지켰어요 · 저장'}</button><button class="btn ghost" data-sck="back" style="flex:1">돌아가기</button></div></div>`;
+  return `<div class="card sck-card">${head}${chips}${warn}
+    <div class="sck-list">${C.map((c,i) => `<button class="sck-r ${SCK.ck.has(i)?'ok':''} ${top.some(x => x[1]===i)?'hot':''}" data-scki="${i}"><span class="n">${SCK.ck.has(i)?'✓':i+1}</span><span class="t"><b>${esc(c[0])}</b><small>${esc(c[1])}</small></span></button>`).join('')}</div>
+    <div class="sck-pb"><i style="width:${SCK.ck.size/C.length*100}%"></i></div>
+    <div class="row" style="gap:6px;margin-top:10px">${all?`<button class="btn primary" data-sck="rev" style="flex:2">💪 준비 끝 · 세트 뒤 돌아보기</button>`:`<button class="btn" data-sck="say" style="flex:1">🔊 읽어 주기</button><button class="btn ghost" data-sck="allok" style="flex:1">모두 확인</button>`}<button class="btn ghost" data-sck="clr" style="flex:0 0 auto">↺</button></div></div>`; }
+function sckRedraw(){ const el=document.querySelector('.sck-card'); if(!el) return; const w=document.createElement('div'); w.innerHTML=sckCardHtml(); el.replaceWith(w.firstElementChild); }
+document.addEventListener('click', ev => { const t=ev.target.closest('.sck-card [data-sckl],.sck-card [data-scki],.sck-card [data-sckr],.sck-card [data-sck]'); if(!t) return; const v=sckSt(), C=SCK_L[v.k][2];
+  if(t.dataset.sckl){ v.k=t.dataset.sckl; LS.set('sck',v); SCK={ck:new Set(), mode:'check', rv:new Set()}; return sckRedraw(); }
+  if(t.dataset.scki!=null){ const i=+t.dataset.scki; if(SCK.ck.has(i)) SCK.ck.delete(i); else { SCK.ck.add(i); try{ navigator.vibrate&&navigator.vibrate(12); }catch(e){} } return sckRedraw(); }
+  if(t.dataset.sckr!=null){ const i=+t.dataset.sckr; if(SCK.rv.has(i)) SCK.rv.delete(i); else SCK.rv.add(i); return sckRedraw(); }
+  const a=t.dataset.sck;
+  if(a==='say'){ const left=C.filter((c,i) => !SCK.ck.has(i)); ivSay(left.map(c => c[0]).join('. ')); return; }
+  if(a==='allok'){ C.forEach((c,i) => SCK.ck.add(i)); return sckRedraw(); }
+  if(a==='clr'){ SCK={ck:new Set(), mode:'check', rv:new Set()}; return sckRedraw(); }
+  if(a==='rev'){ SCK.mode='rev'; SCK.rv=new Set(); return sckRedraw(); }
+  if(a==='back'){ SCK.mode='check'; return sckRedraw(); }
+  if(a==='save'){ const m=[...SCK.rv].sort((x,y) => x-y); v.n[v.k]=(v.n[v.k]||0)+1; const mm=(v.miss[v.k]||[0,0,0,0,0,0]).slice(0,6); while(mm.length<6) mm.push(0); m.forEach(i => { mm[i]++; }); v.miss[v.k]=mm;
+    v.hist=[{d:today(), k:v.k, m}, ...v.hist].slice(0,60); LS.set('sck',v); SCK={ck:new Set(), mode:'check', rv:new Set()}; toast(m.length?`다음엔 ${C[m[0]][0]}부터 챙겨요`:'셋업을 다 지켰어요 👏'); return sckRedraw(); } });
+window.__sck={st:sckSt, get:() => SCK};
 /* ---------- 자세 실수 고치기 퀴즈: 동작 화면 "흔한 실수"(MF)로 8문제 — 실수 보고 고치는 법 고르기/고치는 법 보고 어떤 실수인지 고르기, 틀린 것 가중. gym.mfq {best,hist 30,days,wrong{'키:i':n}} ---------- */
 let MFQ=null;
 function mfqItems(){ const G=new Map(); Object.entries(MF).forEach(([k,arr]) => { if(!EXK[k]) return; if(!G.has(arr)) G.set(arr,[]); G.get(arr).push(k); });
@@ -2360,7 +2397,7 @@ function renderMoves(){
   const xf=exFirsts(), anyLog=Object.keys(xf).length>0;
   const list=D.EX.filter(e => (S.moveG==='all'||e.g===S.moveG) && (!S.moveMine||e.t<=settings.tier) && !e.hide && (!q||e.n.includes(q)) && (!S.moveNew||!xf[e.k]) && (!S.moveFav||prefOf(e.k)>0));
   v.innerHTML = `<div class="hello"><h1>동작 안내</h1><p>동작 ${D.EX.length}개를 기구 단계별로 모았어요. 누르면 3D 시범과 순서, 주의할 점, 내 최고 기록이 보여요.</p></div>
-  ${exploreCardHtml(xf)}${backCardHtml()}${pqCardHtml()}${mmqCardHtml()}${plqCardHtml()}${pwqCardHtml()}${mfqCardHtml()}${nextTierHtml(xf)}${gbyCardHtml()}${ebcCardHtml()}${nxwCardHtml()}${diyCardHtml()}${kidCardHtml()}${senCardHtml()}${ptnCardHtml()}${spcCardHtml()}${eqhCardHtml()}${cmvCardHtml()}${vidCardHtml()}${fclCardHtml()}${gtmCardHtml()}${gtqCardHtml()}
+  ${exploreCardHtml(xf)}${backCardHtml()}${pqCardHtml()}${mmqCardHtml()}${plqCardHtml()}${pwqCardHtml()}${mfqCardHtml()}${sckCardHtml()}${nextTierHtml(xf)}${gbyCardHtml()}${ebcCardHtml()}${nxwCardHtml()}${diyCardHtml()}${kidCardHtml()}${senCardHtml()}${ptnCardHtml()}${spcCardHtml()}${eqhCardHtml()}${cmvCardHtml()}${vidCardHtml()}${fclCardHtml()}${gtmCardHtml()}${gtqCardHtml()}
   <div class="card"><div class="toolbar"><input type="search" id="mq" placeholder="동작 이름 찾기" value="${esc(S.moveQ)}"><label class="chip ${S.moveMine?'on':''}" id="mine" data-tip="지금 운동방 기구(${esc(tierName())})로 할 수 있는 동작만 보여요."><span>내 기구로 되는 것만</span></label>${anyLog?`<label class="chip ${S.moveNew?'on':''}" id="mnew" data-tip="아직 한 번도 기록하지 않은 동작만 보여요."><span>안 해 본 것만</span></label>`:''}${Object.values(LS.get('pref',{})).some(x => x>0)?`<label class="chip ${S.moveFav?'on':''}" id="mfav" data-tip="자주 넣기로 고른 동작만 보여요."><span>⭐ 자주 넣기</span></label>`:''}</div>
     <div class="chips" style="margin-top:10px">${[['all','전체'],...Object.entries(D.GROUPS)].map(([k,n]) => `<button class="chip ${S.moveG===k?'on':''}" data-g="${k}">${n}</button>`).join('')}</div>
     <div class="moves">${list.map(e => { const b=bestE1(e.k); return `<button class="mv" data-move="${e.k}"><span class="mi">${ico(e.g==='cardio'?'flame':e.g==='mobility'?'moves':'dumbbell')}</span><span class="grow"><b>${esc(e.n)}</b><small>${D.GROUPS[e.g]} · ${D.TIERS[e.t].short}${b?` · 최고 ${Math.round(b)}kg`:''}</small></span>${prefOf(e.k)>0?'<span class="tag pf">⭐</span>':prefOf(e.k)<0?'<span class="tag">계획에서 뺌</span>':''}${anyLog&&!xf[e.k]&&e.t<=settings.tier?'<span class="tag new">처음</span>':''}${DEMO.has(e.k)?'<span class="tag acc">3D 시범</span>':''}${e.t>settings.tier?'<span class="tag">기구 필요</span>':''}</button>`; }).join('') || '<div class="empty"><b>맞는 동작이 없어요</b></div>'}</div></div>`;
