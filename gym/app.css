@@ -1209,3 +1209,5 @@ button.pg-tag.due{display:block;margin-top:4px;border:0;cursor:pointer;backgroun
 .qt-msg{margin:-4px 0 10px}
 
 .wlk-wk{position:relative}.wlk-wk i{background:rgba(0,122,255,.3)}.wlk-wk i.ok{background:rgba(52,199,89,.75)}.wlk-wk i.on{outline:2px solid var(--accent,#007AFF);outline-offset:1px}.wlk-g{position:absolute;left:0;right:0;height:0;border-top:1.5px dashed rgba(52,199,89,.7);pointer-events:none}
+
+.wt-rg{display:flex;gap:6px;margin-top:8px}.wt-svg{color:inherit}.wt-st{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin-top:6px}.wt-st div{padding:6px 8px;border-radius:12px;background:rgba(127,127,127,.1);text-align:center}.wt-st b{display:block;font-size:17px;font-variant-numeric:tabular-nums}.wt-st small{font-size:11px;color:var(--muted)}
