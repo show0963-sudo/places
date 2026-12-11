@@ -3371,6 +3371,43 @@ document.addEventListener('change', ev => { const c=ev.target.closest('.ski-card
   const ks=Object.keys(v.chk).sort(), keep={}; ks.slice(-8).forEach(k => keep[k]=v.chk[k]); v.chk=keep; LS.set('ski',v); });
 document.addEventListener('click', ev => { const b=ev.target.closest&&ev.target.closest('.ski-card [data-move]'); if(b&&!b.onclick) openMove(b.dataset.move); });
 window.__ski={st:skiSt, info:skiInfo, P:SKI_P, html:skiCardHtml, week:skiWeekN};
+/* ---------- 🧪 운동 실험실: 궁금한 것 하나(GXP_P 6 + 직접)를 A/B로 나눠 운동한 날마다 표시하고 느낌 1~5를 매겨, 방법별 평균 느낌·볼륨·세트를 비교(각 3일+면 판정: 느낌 0.5+ 또는 볼륨 8%+ 차). 오늘은 적게 한 쪽 추천. gym.gxp {cur{id,q,a,b,start,days{d:{arm,r}}},hist 10} ---------- */
+const GXP_P=[['☕','운동 전 커피가 도움이 될까?','커피 마시고','안 마시고'],['🕖','언제 운동하면 더 잘될까?','아침·점심','저녁'],['🎧','음악이 도움이 될까?','음악 들으며','조용히'],['⏱️','쉬는 시간을 길게 하면?','90초 안팎','3분 안팎'],['🍌','운동 전에 먹으면?','조금 먹고','공복으로'],['🔥','준비 운동을 길게 하면?','10분','3분']];
+function gxpSt(){ const v=LS.get('gxp',null); const o=v&&typeof v==='object'?v:{}; o.hist=Array.isArray(o.hist)?o.hist:[]; if(o.cur&&typeof o.cur!=='object') o.cur=null; if(o.cur) o.cur.days=o.cur.days&&typeof o.cur.days==='object'?o.cur.days:{}; return o; }
+function gxpDay(d){ const L=S.logs.filter(l => l.date===d && l.type!=='test'); return {n:L.length, vol:L.reduce((a,l) => a+(+l.vol||0),0), sets:L.reduce((a,l) => a+(l.items||[]).reduce((b,it) => b+(it.sets||[]).filter(x => x.done!==false).length,0),0), min:L.reduce((a,l) => a+(+l.dur||0),0)}; }
+function gxpCalc(c){ const R={a:{n:0,r:0,rn:0,vol:0,sets:0,min:0},b:{n:0,r:0,rn:0,vol:0,sets:0,min:0}};
+  Object.entries(c.days).forEach(([d,x]) => { const s=R[x.arm]; if(!s) return; const D=gxpDay(d); s.n++; if(x.r){ s.r+=x.r; s.rn++; } s.vol+=D.vol; s.sets+=D.sets; s.min+=D.min; });
+  ['a','b'].forEach(k => { const s=R[k]; s.ra=s.rn?s.r/s.rn:null; s.va=s.n?s.vol/s.n:0; s.sa=s.n?s.sets/s.n:0; s.ma=s.n?s.min/s.n:0; });
+  let win=null, why=''; if(R.a.n>=3&&R.b.n>=3){ const dr=(R.a.ra!=null&&R.b.ra!=null)?R.a.ra-R.b.ra:0, mx=Math.max(R.a.va,R.b.va), dv=mx>0?(R.a.va-R.b.va)/mx:0;
+    if(Math.abs(dr)>=.5){ win=dr>0?'a':'b'; why=`느낌이 평균 ${Math.abs(dr).toFixed(1)}점 더 좋았어요`; } else if(Math.abs(dv)>=.08){ win=dv>0?'a':'b'; why=`운동량(볼륨)이 ${Math.round(Math.abs(dv)*100)}% 더 많았어요`; } else { win='tie'; why='두 방법의 차이가 거의 없어요. 편한 쪽을 골라도 돼요'; } }
+  return {R, win, why}; }
+function gxpCardHtml(){ const v=gxpSt(), c=v.cur, t=today();
+  let h=`<div class="card gxp-card"><div class="spread"><h2>🧪 운동 실험실 ${tip('"커피를 마시면 더 잘될까?"처럼 궁금한 것 하나를 정해, 운동한 날마다 A 방법인지 B 방법인지 표시하고 그날 느낌을 1~5로 매겨요. 방법마다 3일 넘게 쌓이면 평균 느낌과 운동량(무게×횟수)을 견줘서 나에게 맞는 쪽을 알려 줘요. 한 번에 하나만 바꾸는 게 요령이에요. 기록은 이 기기에만 남아요.')}</h2>${v.hist.length?`<small class="muted">끝낸 실험 ${v.hist.length}개</small>`:''}</div>`;
+  if(!c){ h+=`<p class="small muted" style="margin:4px 0 8px">궁금한 것을 하나 골라 2~4주 동안 견줘 봐요.</p><div class="gxp-ps">${GXP_P.map((p,i) => `<button class="gxp-p" data-gxpp="${i}"><span>${p[0]}</span><b>${esc(p[1])}</b><small>${esc(p[2])} vs ${esc(p[3])}</small></button>`).join('')}</div>
+    <details class="gxp-own"><summary>✍️ 직접 정하기</summary><div class="gxp-f"><input type="text" id="gxpQ" maxlength="40" placeholder="궁금한 것 (예: 스트레칭을 먼저 하면?)"><input type="text" id="gxpA" maxlength="16" placeholder="A 방법"><input type="text" id="gxpB" maxlength="16" placeholder="B 방법"><button class="btn primary" data-gxp="own">시작</button></div></details>`;
+    if(v.hist.length) h+=`<div class="gxp-hist"><div class="small muted" style="margin:10px 0 4px">지난 실험</div>${v.hist.slice(0,5).map(x => `<div class="gxp-hi"><b>${esc(x.q)}</b><small>${x.win==='tie'?'비슷해요':x.win?`👉 ${esc(x.win==='a'?x.a:x.b)}`:'판정 전에 끝냄'} · ${x.n}일</small></div>`).join('')}</div>`;
+    return h+'</div>'; }
+  const {R,win,why}=gxpCalc(c), td=c.days[t], did=gxpDay(t).n>0, sug=R.a.n<=R.b.n?'a':'b', days=Object.keys(c.days).length, wk=Math.floor((parseYmd(t)-parseYmd(c.start))/864e5/7)+1;
+  h+=`<div class="gxp-q"><b>${esc(c.q)}</b><small>${wk}주째 · 기록한 날 ${days}일</small></div>
+    <div class="gxp-today"><div class="small">${td?'오늘은':'오늘은 어떻게 했나요?'} ${!td?`<span class="muted">(오늘 추천: <b>${esc(sug==='a'?c.a:c.b)}</b>)</span>`:''}</div>
+      <div class="gxp-arm">${['a','b'].map(k => `<button class="${td&&td.arm===k?'on':''}" data-gxpa="${k}">${k.toUpperCase()} · ${esc(c[k])}</button>`).join('')}</div>
+      ${td?`<div class="small" style="margin-top:8px">오늘 운동 느낌</div><div class="gxp-r">${[1,2,3,4,5].map(n => `<button class="${td.r===n?'on':''}" data-gxpr="${n}">${['😫','😕','🙂','😊','🤩'][n-1]}<small>${n}</small></button>`).join('')}</div>${did?'':'<p class="small muted" style="margin:6px 0 0">오늘 운동 기록이 아직 없어요. 운동을 마치면 운동량도 함께 견줘요.</p>'}`:''}</div>
+    <div class="gxp-cmp">${['a','b'].map(k => { const s=R[k]; return `<div class="gxp-col ${win===k?'win':''}"><small>${k.toUpperCase()}</small><b>${esc(c[k])}</b><div class="gxp-st"><span>${s.n}일</span><span>느낌 ${s.ra!=null?s.ra.toFixed(1):'-'}</span><span>볼륨 ${s.n?num(Math.round(s.va))+'kg':'-'}</span><span>세트 ${s.n?Math.round(s.sa*10)/10:'-'}</span></div></div>`; }).join('')}</div>
+    <p class="small gxp-v">${win?(win==='tie'?`🤝 ${why}.`:`🏆 <b>${esc(c[win])}</b> 쪽이 나아요. ${why}.`):`방법마다 3일씩 쌓이면 알려 줄게요 (지금 A ${R.a.n}일 · B ${R.b.n}일).`}</p>
+    <div class="row" style="gap:6px;margin-top:8px"><button class="btn" data-gxp="end" style="flex:1">실험 끝내기</button><button class="btn ghost" data-gxp="cancel" style="flex:1">그만두기</button></div></div>`;
+  return h; }
+function gxpRedraw(){ const el=document.querySelector('.gxp-card'); if(!el) return; const w=document.createElement('div'); w.innerHTML=gxpCardHtml(); el.replaceWith(w.firstElementChild); }
+function gxpStart(q,a,b){ const v=gxpSt(); v.cur={id:uid(), q, a, b, start:today(), days:{}}; LS.set('gxp',v); toast('실험을 시작했어요 🧪 운동한 날마다 A·B를 표시해요'); gxpRedraw(); }
+document.addEventListener('click', ev => { const p=ev.target.closest('.gxp-card [data-gxpp]'), a=ev.target.closest('.gxp-card [data-gxpa]'), r=ev.target.closest('.gxp-card [data-gxpr]'), b=ev.target.closest('.gxp-card [data-gxp]'); if(!p&&!a&&!r&&!b) return;
+  const v=gxpSt(), t=today();
+  if(p){ const x=GXP_P[+p.dataset.gxpp]; return x&&gxpStart(x[1],x[2],x[3]); }
+  if(a&&v.cur){ const k=a.dataset.gxpa, d=v.cur.days[t]; if(d&&d.arm===k){ const keep={}; Object.keys(v.cur.days).forEach(x => { if(x!==t) keep[x]=v.cur.days[x]; }); v.cur.days=keep; } else v.cur.days[t]={arm:k, r:d?d.r:0}; LS.set('gxp',v); return gxpRedraw(); }
+  if(r&&v.cur&&v.cur.days[t]){ const n=+r.dataset.gxpr; v.cur.days[t].r=v.cur.days[t].r===n?0:n; LS.set('gxp',v); return gxpRedraw(); }
+  if(!b) return; const k=b.dataset.gxp;
+  if(k==='own'){ const q=(($('#gxpQ')||{}).value||'').trim(), A=(($('#gxpA')||{}).value||'').trim(), B=(($('#gxpB')||{}).value||'').trim(); if(!q||!A||!B) return toast('궁금한 것과 A·B 방법을 모두 적어 주세요'); return gxpStart(q,A,B); }
+  if(k==='end'&&v.cur){ const {win}=gxpCalc(v.cur); v.hist.unshift({q:v.cur.q, a:v.cur.a, b:v.cur.b, win, n:Object.keys(v.cur.days).length, end:t}); v.hist=v.hist.slice(0,10); v.cur=null; LS.set('gxp',v); toast('실험 결과를 남겼어요'); return gxpRedraw(); }
+  if(k==='cancel'&&v.cur){ if(!b.dataset.sure){ b.dataset.sure=1; b.textContent='한 번 더 누르면 그만둬요'; setTimeout(() => { if(b.isConnected){ b.dataset.sure=''; b.textContent='그만두기'; } }, 3000); return; } v.cur=null; LS.set('gxp',v); return gxpRedraw(); } });
+window.__gxp={st:gxpSt, calc:gxpCalc, day:gxpDay};
 function hkpCardHtml(){ const st=hkpSt(), sunPh=HKP_SUN[new Date().getMonth()];
   return `<div class="card hkp-card"><div class="spread"><h2>⛰️ 등산 계획 ${tip('거리와 오르막 높이로 걸리는 시간을 어림해요. 평지 4km에 1시간, 오르막 600m마다 1시간을 더하는 나이스미스 규칙에 가파른 내리막 시간을 조금 보탰어요. 1시간마다 10분 쉬는 것으로 쳐요. 다녀와서 실제 걸린 시간을 남기면 다음 계획부터 내 속도에 맞춰요. 해 지는 시각 기본값은 서울의 그달 대략값이라, 산 이름으로 찾은 시각을 넣으면 더 정확해요. 산행 앱·국립공원 안내의 시간과 함께 보고, 날씨가 나쁘면 미뤄요.')}</h2></div>
     <div class="hkp-f">
@@ -3667,7 +3704,7 @@ function renderPlan(){
     cells.push(`<button class="cd ${did.length?'did':''} ${ty?'pl':''} ${ds===t?'now':''}" data-day="${ds}" aria-label="${fmtDay(ds)}"><b>${d}</b>${did.length?ico('check'):ty?'<i></i>':''}${bz?'<em></em>':''}</button>`); }
   const next=[0,1,2,3,4,5,6].map(i => addDays(t,i));
   v.innerHTML = `<div class="hello"><h1>내 운동 일정</h1><p>운동할 요일과 시간을 정하면 오늘의 운동 순서가 맞춰지고, 캘린더 앱이나 누크 OS로 보낼 수 있어요.</p></div>
-  ${hcqCardHtml()}${gfwCardHtml()}${wciCardHtml()}${evCardHtml()}${rcCardHtml()}${nyrCardHtml()}${gftCardHtml()}${hkpCardHtml()}${skiCardHtml()}${splitCardHtml()}${afdCardHtml()}${fcsCardHtml()}${ghkCardHtml()}${adhCardHtml()}${crowdCardHtml()}${gcpCardHtml()}${passCardHtml()}${gmtCardHtml()}${pthCardHtml()}${mtpCardHtml()}${jarCardHtml()}${spdCardHtml()}${awyCardHtml()}${lmvCardHtml()}${cycCardHtml()}
+  ${hcqCardHtml()}${gfwCardHtml()}${wciCardHtml()}${evCardHtml()}${rcCardHtml()}${nyrCardHtml()}${gftCardHtml()}${gxpCardHtml()}${hkpCardHtml()}${skiCardHtml()}${splitCardHtml()}${afdCardHtml()}${fcsCardHtml()}${ghkCardHtml()}${adhCardHtml()}${crowdCardHtml()}${gcpCardHtml()}${passCardHtml()}${gmtCardHtml()}${pthCardHtml()}${mtpCardHtml()}${jarCardHtml()}${spdCardHtml()}${awyCardHtml()}${lmvCardHtml()}${cycCardHtml()}
   <div class="grid2"><div>
     <div class="card"><h2>운동하는 요일 ${tip('요일 수에 따라 나누는 법이 바뀌어요. 2~3일은 전신, 4일은 상체·하체, 5일은 밀기·당기기·하체·상체·유산소, 6일은 밀기·당기기·하체 두 번이에요.')}</h2>
       <div class="chips">${[1,2,3,4,5,6,0].map(d => `<button class="chip ${settings.days.includes(d)?'on':''}" data-wd="${d}">${WD[d]}</button>`).join('')}</div>
