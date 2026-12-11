@@ -836,6 +836,15 @@ const B = {
     g.add(mesh(new THREE.TorusGeometry(0.645, 0.045, 6, 24), band, 0, 0.56, -0.02, Math.PI / 2 - 0.1, 0, 0));
     for(const sx of [-1, 1]) g.add(mesh(new THREE.BoxGeometry(0.07, 0.6, 0.03), m, sx * 0.14, 0.2, -0.7, 0.25, 0, sx * 0.25));
     if(k.big) g.scale.setScalar(1.15); return { bone: 'head', obj: g }; },
+  // 차 바구니: 오른쪽 허리에 찬 대바구니(엮은 띠 무늬)+안에 소복한 연두 찻잎+어깨로 넘어가는 끈, 찻잎이 살짝 들썩
+  chabaguni: (k) => { const g = new THREE.Group(); const bm = M(0xc8a060); const bd = M(0x8a6a3a); const lf = M(0x8ad85a); const lf2 = M(0x5aa83a);
+    const b = new THREE.Group(); b.position.set(0.62, -0.05, 0.25); b.rotation.set(0.15, 0, -0.15); g.add(b);
+    b.add(mesh(new THREE.CylinderGeometry(0.3, 0.22, 0.36, 12, 1, true), bm, 0, 0, 0)); b.add(mesh(new THREE.CircleGeometry(0.22, 12), bd, 0, -0.18, 0, Math.PI / 2, 0, 0));
+    for(let i = 0; i < 3; i++) b.add(mesh(new THREE.TorusGeometry(0.235 + i * 0.03, 0.018, 4, 16), bd, 0, -0.12 + i * 0.12, 0, Math.PI / 2, 0, 0));
+    const pile = new THREE.Group(); b.add(pile); for(let i = 0; i < 9; i++){ const a = i * 2.3; pile.add(mesh(new THREE.SphereGeometry(0.08, 5, 3), i % 3 ? lf : lf2, Math.cos(a) * 0.14 * (i % 2 + 0.5), 0.2 + (i % 3) * 0.03, Math.sin(a) * 0.14 * (i % 2 + 0.5), 0.4, a, 0, [0.6, 0.3, 1.5])); }
+    g.add(mesh(new THREE.TorusGeometry(0.62, 0.025, 4, 20, Math.PI * 0.9), bd, 0.2, 0.35, 0.1, 0.3, 0, 2.1));
+    g.userData.efx = t => { pile.position.y = Math.abs(Math.sin(t * 2)) * 0.02; };
+    return { bone: 'hips', obj: g }; },
   // 버들 왕관: 머리 둘레 버들가지 고리+연두 잎 열둘+왼쪽 귀 위에 꽂은 버들피리(연두 관+흰 속), 잎이 살랑
   willowcrown: (k) => { const g = new THREE.Group(); const br = M(0x7a5a2a); const lf = M(0x9ad86a); const pp = M(0xb8e07a); const wh = M(0xf4f8e0);
     g.add(mesh(new THREE.TorusGeometry(0.6, 0.06, 6, 28), br, 0, 0.72, -0.02, Math.PI / 2 - 0.12, 0, 0));
