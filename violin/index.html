@@ -1142,6 +1142,20 @@ body.inst-drum .kw-card{display:none}
 .ibc-c span{flex:none;width:20px;height:20px;border-radius:6px;border:1.5px solid rgba(127,127,127,.6);display:grid;place-items:center;font-size:12px;font-weight:700}
 .ibc-c.s1 span{background:#30D158;border-color:#30D158;color:#fff}.ibc-c.s2 span{background:#FFD60A;border-color:#FFD60A;color:#222}.ibc-c.s3 span{background:#FF453A;border-color:#FF453A;color:#fff}
 .ibc-tips{margin:8px 0 0;padding-left:18px;font-size:12.5px;line-height:1.6;opacity:.8}
+.rbc-f{display:grid;grid-template-columns:1fr 1fr;gap:6px 10px;margin-top:4px}
+.rbc-f label{display:flex;flex-direction:column;gap:3px;font-size:12px;opacity:.85}
+.rbc-f input{width:100%;min-width:0}
+.rbc-f .rbc-ck{flex-direction:row;align-items:center;gap:6px;grid-column:1/-1;font-size:13px;opacity:1}
+.rbc-f .rbc-ck input{width:auto;flex:none;margin:0}
+.rbc-res{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:10px}
+.rbc-b{padding:10px 12px;border-radius:14px;background:rgba(127,127,127,.1);border:1.5px solid transparent}
+.rbc-b.win{border-color:rgba(48,209,88,.7)}
+.rbc-b small{display:block;font-size:12px;opacity:.7}.rbc-b b{font-size:20px}
+.rbc-b .rbc-sub{font-size:11.5px;opacity:.65;margin-top:3px;line-height:1.4}
+.rbc-say{margin:10px 0 0;font-size:13px;line-height:1.5}
+.rbc-svg{width:100%;height:auto;margin-top:8px;display:block}
+.rbc-leg{display:flex;gap:12px;font-size:11.5px;opacity:.75;margin-top:2px}
+.rbc-leg i{display:inline-block;width:10px;height:3px;border-radius:2px;margin-right:4px;vertical-align:middle}
 .im-bar{display:flex;height:12px;border-radius:6px;overflow:hidden;background:rgba(120,120,128,.15);margin-top:10px}.im-bar i{display:block;height:100%}.im-bar .ct{background:#34C759}.im-bar .sc{background:#0A84FF}.im-bar .out{background:#FF9500}
 .iv-ans button.ok{background:rgba(52,199,89,.22)!important}.iv-ans button.no{background:rgba(255,59,48,.2)!important}
 .rhy-play{margin:4px 0 10px;padding:14px;border:1px solid var(--line);border-radius:16px;background:var(--bg)}
@@ -1610,6 +1624,11 @@ body.inst-drum .kw-card{display:none}
     <div class="card-head"><h2>악기 살 때 시험해 보기</h2><span class="hint" id="ibcSum"></span></div>
     <p class="hint" data-help="새 악기나 중고 악기를 고를 때 가게에서 하나하나 확인할 것을 악기 종류에 맞춰 보여 줘요. 항목을 누를 때마다 ✓ 좋음 → △ 애매 → ✕ 문제 → 빈칸으로 바뀌어요. 후보마다 점수(✓ 2점·△ 1점)를 매기고, ✕가 있으면 고치는 값을 물어보거나 피하라고 알려 줘요. 같은 값대 악기를 세 대 이상, 눈 감고 소리로 비교해 보는 게 좋아요. 선생님과 같이 가면 더 좋아요.">가게에서 하나씩 확인하고, 후보 악기를 점수로 견줘요.</p>
     <div id="ibcBody"></div>
+  </div>
+  <div class="card rbc-card" style="margin-top:12px" id="rbcCard">
+    <div class="card-head"><h2>빌릴까 살까</h2><span class="hint" id="rbcSum"></span></div>
+    <p class="hint" data-help="악기를 몇 달 빌리는 값과 사서 쓰다 파는 값을 견줘요. 사는 쪽은 산 값에서 나중에 팔 때 받을 값을 빼고, 한 달 관리비(줄·조율·수리)를 더해요. 빌리는 쪽은 보증금·설치비와 달마다 내는 값을 더해요. 대여료 일부를 살 때 깎아 주는 곳이면 그 비율을 적어요. 아이 현악기는 보통 1~2년마다 한 치수씩 커져서, 사면 그때마다 새로 사고 파는 값이 더 들어요. 값은 직접 적은 어림이라 가게마다 달라요.">처음 몇 달은 빌릴지, 바로 살지 한 달 단위로 견줘요.</p>
+    <div id="rbcBody"></div>
   </div>
   <div class="card ins-card" style="margin-top:12px" id="insCard">
     <div class="card-head"><h2>악기 수첩</h2><span class="hint" id="insSum"></span></div>
@@ -6120,7 +6139,7 @@ $('#toneBtn').onclick=()=>{if(TONE.on)return toneEnd(false);toneStart()};
 $('#instSel')&&$('#instSel').addEventListener('change',()=>setTimeout(()=>{if(TONE.on)toneEnd(false);toneShow()},0));toneShow();window.__tone=TONE;
 /* ---------- 조율 탭 갈래 고르기: 카드가 많아 조율·소리 / 귀 훈련 / 악보·이론 / 연주 기술로 걸러 보기(settings.tunerGrp). 숨은 카드로 이동하면 자동으로 '전체' ---------- */
 const TG_N={all:'전체',tune:'조율·소리',ear:'귀 훈련',read:'악보·이론',tech:'연주 기술'};
-const TG_MAP={ibcCard:'tune',ifdCard:'tune',skcCard:'read',hzcCard:'tune',chfCard:'read',ivcCard:'read',ccgCard:'tech',swgCard:'ear',mntCard:'tech',insCard:'tune',tsrCard:'read',tqoCard:'read',bpqCard:'tech',rmaCard:'tune',civCard:'ear',enhCard:'read',krlCard:'read',osqCard:'tune',dsqCard:'ear',ncqCard:'ear',blnCard:'read',nmxCard:'read',mctCard:'ear',rgtCard:'tune',xprCard:'tech',orcCard:'read',scsCard:'read',ivsCard:'ear',dbmCard:'tune',nttCard:'ear',symCard:'read',svrCard:'tech',fptCard:'tech',axrCard:'read',vpqCard:'tune',mkmCard:'ear',sngCard:'ear',slwCard:'ear',trpCard:'read',glsCard:'read',toneCard:'tune',etCard:'tune',careCard:'tune',humCard:'tune',szCard:'tune',oscCard:'tune',rngCard:'tune',jiCard:'tune',hbCard:'tune',dsCard:'tune',sclCard:'tune',ladCard:'tech',ewCard:'ear',tsbCard:'tech',earCard:'ear',pmCard:'ear',imCard:'ear',ecCard:'ear',rmCard:'ear',rdCard:'ear',mdCard:'ear',cpCard:'ear',nrCard:'read',nwCard:'read',cspCard:'read',rnqCard:'read',tmCard:'read',czCard:'read',nvCard:'read',rnvCard:'read',svCard:'read',fgCard:'read',tapeCard:'read',fbCard:'read',dynCard:'tech',atkCard:'tech',xcCard:'tech',lgCard:'tech',trlCard:'tech',vibCard:'tech',bowCard:'tech',shCard:'tech',hmCard:'tech'};
+const TG_MAP={rbcCard:'tune',ibcCard:'tune',ifdCard:'tune',skcCard:'read',hzcCard:'tune',chfCard:'read',ivcCard:'read',ccgCard:'tech',swgCard:'ear',mntCard:'tech',insCard:'tune',tsrCard:'read',tqoCard:'read',bpqCard:'tech',rmaCard:'tune',civCard:'ear',enhCard:'read',krlCard:'read',osqCard:'tune',dsqCard:'ear',ncqCard:'ear',blnCard:'read',nmxCard:'read',mctCard:'ear',rgtCard:'tune',xprCard:'tech',orcCard:'read',scsCard:'read',ivsCard:'ear',dbmCard:'tune',nttCard:'ear',symCard:'read',svrCard:'tech',fptCard:'tech',axrCard:'read',vpqCard:'tune',mkmCard:'ear',sngCard:'ear',slwCard:'ear',trpCard:'read',glsCard:'read',toneCard:'tune',etCard:'tune',careCard:'tune',humCard:'tune',szCard:'tune',oscCard:'tune',rngCard:'tune',jiCard:'tune',hbCard:'tune',dsCard:'tune',sclCard:'tune',ladCard:'tech',ewCard:'ear',tsbCard:'tech',earCard:'ear',pmCard:'ear',imCard:'ear',ecCard:'ear',rmCard:'ear',rdCard:'ear',mdCard:'ear',cpCard:'ear',nrCard:'read',nwCard:'read',cspCard:'read',rnqCard:'read',tmCard:'read',czCard:'read',nvCard:'read',rnvCard:'read',svCard:'read',fgCard:'read',tapeCard:'read',fbCard:'read',dynCard:'tech',atkCard:'tech',xcCard:'tech',lgCard:'tech',trlCard:'tech',vibCard:'tech',bowCard:'tech',shCard:'tech',hmCard:'tech'};
 function tgCards(){const sec=$('#tab-tuner');if(!sec)return [];return [...sec.children].filter(c=>c.classList.contains('card')&&!c.classList.contains('tuner')&&c.id!=='skCard').map(c=>{let g=TG_MAP[c.id];if(!g){const h=c.querySelector('h2');g=h&&/롱톤/.test(h.textContent)?'tech':'tune'}c.dataset.tg=g;return c})}
 function tgSet(g){if(!TG_N[g])g='all';settings.tunerGrp=g;saveSettings();tgApply()}
 /* 연습 찾기: 카드 제목·작은 제목(h3)·설명 글에 검색어가 있으면 갈래와 상관없이 보여 줘요. Enter면 처음 맞는 곳으로 */
@@ -9845,6 +9864,35 @@ document.addEventListener('click',e=>{const c=e.target.closest('#ibcCard');if(!c
   if(a==='del'){if(b.dataset.sure!=='1'){b.dataset.sure='1';b.textContent='정말 지울까요?';return}v.list=v.list.filter(x=>x.id!==id);LS.set('ibc',v);return ibcShow()}});
 try{ibcShow()}catch(e){console.warn('ibc',e)}
 window.__ibc={st:ibcSt,items:ibcItems,score:ibcScore,show:ibcShow};
+/* ---------- 빌릴까 살까 (#rbcCard, ibcCard 앞): 산 값·팔 때 받을 %·한 달 관리비 vs 보증금·월 대여료·대여료 깎아 주는 %, 아이 현악기 치수 바뀜(18개월마다 새로 사기), 쓸 달 수 합계·만나는 달·누적 선 SVG. vp.rbc {[careKind]:{buy,res,mt,rent,dep,cr,mo,grow}} ---------- */
+var RBC_D={str:[60,50,.5,3,0,50,12],fret:[40,45,.3,2,0,0,12],piano:[120,45,1,4,10,30,12],reed:[150,55,1,5,0,50,12],flute:[100,55,.7,4,0,50,12],brass:[120,55,.7,5,0,50,12],drum:[80,40,.5,4,5,0,12]};
+var RBC_F=[['buy','살 값(만 원)'],['res','팔 때 받을 값(%)'],['mt','한 달 관리비(만 원)'],['rent','한 달 대여료(만 원)'],['dep','보증금·설치비(만 원)'],['cr','대여료 깎아 줌(%)'],['mo','쓸 기간(달)']];
+function rbcSt(){const all=LS.get('rbc',{}),k=careKind(),d=RBC_D[k]||RBC_D.str,c=Object.assign({buy:d[0],res:d[1],mt:d[2],rent:d[3],dep:d[4],cr:d[5],mo:d[6],grow:0},all&&all[k]||{});return {all:all||{},k,c}}
+function rbcCost(c,m){const grow=c.grow&&careKind()==='str',n=grow?Math.max(1,Math.ceil(m/18)):1,b=n*c.buy*(1-c.res/100)+c.mt*m,r=c.dep+c.rent*m;return {buy:b,rent:r,n}}
+function rbcMeet(c){let r=null;for(let m=120;m>=1;m--){const x=rbcCost(c,m);if(x.rent>=x.buy)r=m;else break}return r}
+function rbcMan(v){v=Math.round(v*10)/10;return (v>=100?Math.round(v):v)+'만 원'}
+function rbcOut(){const box=$('#rbcOut');if(!box)return;const {c}=rbcSt(),m=Math.max(1,c.mo|0),x=rbcCost(c,m),meet=rbcMeet(c),win=x.rent<=x.buy?'rent':'buy',cred=c.cr>0?Math.min(c.buy,c.rent*m*c.cr/100):0;
+  const say=win==='rent'?(meet?`${m}개월만 쓴다면 빌리는 게 ${rbcMan(x.buy-x.rent)} 덜 들어요. <b>${meet}개월</b>을 넘게 쓸 것 같으면 사는 쪽이 나아져요.`:`이 값이면 오래 써도 빌리는 쪽이 덜 들어요.`)
+    :`${m}개월 쓴다면 사는 게 ${rbcMan(x.rent-x.buy)} 덜 들어요${meet?` (만나는 달 ${meet}개월)`:''}. 그만둘 걱정이 크면 처음 두세 달만 빌려 봐요.`;
+  const M=Math.max(24,Math.min(60,Math.max(meet||0,m)+6)),W=300,H=110,pad=4,mx=Math.max(rbcCost(c,M).rent,rbcCost(c,M).buy,1);
+  const pt=(k)=>{let p='';for(let i=0;i<=M;i++){const y=i?rbcCost(c,i)[k]:(k==='rent'?c.dep:rbcCost(c,1).n*c.buy*(1-c.res/100));p+=(i?'L':'M')+(pad+i/M*(W-2*pad)).toFixed(1)+','+(H-pad-y/mx*(H-2*pad)).toFixed(1)}return p};
+  const X=i=>(pad+i/M*(W-2*pad)).toFixed(1);
+  box.innerHTML=`<div class="rbc-res"><div class="rbc-b${win==='rent'?' win':''}"><small>빌리기 · ${m}개월</small><b>${rbcMan(x.rent)}</b><div class="rbc-sub">한 달 ${rbcMan(c.rent)}${c.dep?` + 처음 ${rbcMan(c.dep)}`:''}${cred?`<br>그 뒤 사면 ${rbcMan(cred)} 깎아 줌`:''}</div></div>
+    <div class="rbc-b${win==='buy'?' win':''}"><small>사기 · ${m}개월</small><b>${rbcMan(x.buy)}</b><div class="rbc-sub">${x.n>1?`치수 바뀜 ${x.n}번 사고 팔기`:`${rbcMan(c.buy)}에 사서 ${rbcMan(c.buy*c.res/100)}에 팔기`}${c.mt?` · 관리 ${rbcMan(c.mt*m)}`:''}</div></div></div>
+    <p class="rbc-say">${say}</p>
+    <svg class="rbc-svg" viewBox="0 0 ${W} ${H}" role="img" aria-label="달마다 쌓이는 값"><line x1="${pad}" x2="${W-pad}" y1="${H-pad}" y2="${H-pad}" stroke="rgba(127,127,127,.4)"/>${m<=M?`<line x1="${X(m)}" x2="${X(m)}" y1="${pad}" y2="${H-pad}" stroke="rgba(127,127,127,.45)" stroke-dasharray="3 3"/>`:''}<path d="${pt('rent')}" fill="none" stroke="#64B5FF" stroke-width="2.2"/><path d="${pt('buy')}" fill="none" stroke="#30D158" stroke-width="2.2"/>${meet&&meet<=M?`<circle cx="${X(meet)}" cy="${(H-pad-rbcCost(c,meet).rent/mx*(H-2*pad)).toFixed(1)}" r="4" fill="#FFD60A"/>`:''}<text x="${W-pad}" y="${H-8}" text-anchor="end" font-size="9" fill="currentColor" opacity=".6">${M}개월</text></svg>
+    <div class="rbc-leg"><span><i style="background:#64B5FF"></i>빌리기</span><span><i style="background:#30D158"></i>사기</span>${meet&&meet<=M?`<span><i style="background:#FFD60A"></i>만나는 달</span>`:''}<span>점선: 쓸 기간</span></div>`;
+  $('#rbcSum').textContent=meet?`${meet}개월부터 사는 게 나아요`:''}
+function rbcShow(){const box=$('#rbcBody');if(!box)return;const {k,c}=rbcSt();
+  box.innerHTML=`<div class="rbc-f">${RBC_F.map(([f,n])=>`<label>${n}<input type="number" inputmode="decimal" min="0" step="${f==='mt'?'0.1':f==='res'||f==='cr'?'5':'1'}" data-rbcf="${f}" value="${c[f]}"></label>`).join('')}${k==='str'?`<label class="rbc-ck"><input type="checkbox" data-rbcf="grow"${c.grow?' checked':''}> 아이 악기라 치수가 커져요(18개월마다)</label>`:''}</div><div id="rbcOut"></div><div class="row" style="gap:6px;margin-top:8px"><button class="ghost" data-rbcreset>기본값으로</button></div>`;
+  rbcOut()}
+document.addEventListener('input',e=>{const f=e.target.closest&&e.target.closest('#rbcCard [data-rbcf]');if(!f)return;const {all,k,c}=rbcSt(),key=f.dataset.rbcf;
+  if(key==='grow')c.grow=f.checked?1:0;else{let v=Math.max(0,+f.value||0);if(key==='res'||key==='cr')v=Math.min(100,v);if(key==='mo')v=Math.min(120,Math.max(1,Math.round(v)||1));c[key]=v}
+  all[k]=c;LS.set('rbc',all);rbcOut()});
+document.addEventListener('click',e=>{if(!e.target.closest('#rbcCard [data-rbcreset]'))return;const {all,k}=rbcSt();delete all[k];LS.set('rbc',all);rbcShow()});
+document.addEventListener('change',e=>{if(e.target&&e.target.id==='instSel')setTimeout(()=>{try{rbcShow();ibcShow()}catch(x){}},50)});
+try{rbcShow()}catch(e){console.warn('rbc',e)}
+window.__rbc={st:rbcSt,cost:rbcCost,meet:rbcMeet,show:rbcShow};
 function ecLoop(){if(!EC.on)return;EC.raf=requestAnimationFrame(ecLoop);if(EC.ph!=='play')return;const now=performance.now(),dt=Math.min(.1,(now-EC.last)/1000);EC.last=now;
   const n=EC.mel[EC.i],r=readPitch(),nd=$('#ecNeedle');
   if(!(r.f>0&&r.cl>=.85)){nd.style.background='var(--miss,#8e8e93)';EC.hold=Math.max(0,EC.hold-dt*.5);EC.wh=Math.max(0,EC.wh-dt);return}
