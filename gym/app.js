@@ -426,7 +426,7 @@ function renderToday(){
     ${brCardHtml()}${pmrCardHtml()}
     ${sgCardHtml(plan, type, tsp)}
     ${toolsHtml()}
-    ${chlCardHtml()}${bngCardHtml()}${dceCardHtml()}${thdCardHtml()}
+    ${chlCardHtml()}${bngCardHtml()}${dceCardHtml()}${dckCardHtml()}${thdCardHtml()}
     ${wkgCardHtml()}${streakCardHtml()}
     ${sportTodayCard()}
     ${tbkCardHtml()}
@@ -1854,6 +1854,51 @@ function dceCardHtml(){ const G0=LS.get('dice',{lv:'mid',rounds:8,hist:[],days:{
         :`<div class="row" style="justify-content:center"><button class="btn primary" data-dce="roll"${D0.spin?' disabled':''}>🎲 굴리기</button></div>`}
         <div class="row" style="justify-content:flex-end;margin-top:6px"><button class="btn sm" data-dce="end">여기까지 할래요</button></div>`; } }
   return `<div class="card dce-card"><h2>🎲 주사위 운동 ${tip('맨몸 동작 6개에 주사위 눈 1~6을 붙여요. 주사위 두 개를 굴려 첫째 눈은 동작, 둘째 눈 × 난이도(쉬움 3·보통 4·힘듦 5회, 버티기는 5·8·10초)는 횟수예요. 판마다 한 번 다시 굴릴 수 있어요. 동작은 날마다 바뀌고, 아픈 곳·조용히 모드에서 피할 동작은 빠져요. 끝나면 기록에 넣을 수 있어요.')}</h2>${body}</div>`; }
+/* ---------- 🃏 카드 덱 운동: 트럼프 52장(전체·반 26·짧게 13)을 섞어 한 장씩 — 무늬=동작(♠ 하체·♥ 밀기·♦ 코어·♣ 유산소, 아픈 곳·조용히면 다음 후보), 숫자=횟수(A 11·J Q K 10, 쉬움은 ×0.6), 조커 2장(30초 플랭크·1분 쉬기). 덱을 다 넘긴 시간이 기록, 끝나면 logs type ivl. gym.dck {size,lv,joker,best{size:초},hist 20,days 120} ---------- */
+const DCK_S=[['♠','spade','하체',['squat','lunge','bridge']],['♥','heart','밀기',['pushup','kneepush','plank']],['♦','dia','코어',['crunch','deadbug','legraise']],['♣','club','유산소',['jack','climber','burpee']]];
+const DCK_R=['A','2','3','4','5','6','7','8','9','10','J','Q','K'], DCK_SZ={52:'전체 52장',26:'반 26장',13:'짧게 13장'}, DCK_LV={easy:['쉬움',.6],mid:['보통',1]};
+let DCK=null;
+function dckSt(){ const v=LS.get('dck',null); const o=v&&typeof v==='object'?v:{}; o.size=[52,26,13].includes(+o.size)?+o.size:26; o.lv=DCK_LV[o.lv]?o.lv:'mid'; o.joker=o.joker!==false; o.best=o.best||{}; o.hist=Array.isArray(o.hist)?o.hist:[]; o.days=o.days||{}; return o; }
+function dckMove(si){ const L=DCK_S[si][3]; return L.find(k => EXK[k] && !hurts(k)) || L.find(k => EXK[k]) || 'squat'; }
+function dckReps(r, lv){ const base=r===0?11:r>=10?10:r+1; return Math.max(2, Math.round(base*DCK_LV[lv][1])); }
+function dckDeal(v){ const all=[]; for(let s=0;s<4;s++) for(let r=0;r<13;r++) all.push({s,r}); for(let i=all.length-1;i>0;i--){ const j=Math.floor(Math.random()*(i+1)); [all[i],all[j]]=[all[j],all[i]]; }
+  const d=all.slice(0,v.size); if(v.joker){ const nj=v.size>=26?2:1; for(let i=0;i<nj;i++) d.splice(Math.floor(Math.random()*(d.length+1)),0,{j:i%2}); } return d; }
+function dckFmt(sec){ sec=Math.round(sec); return `${Math.floor(sec/60)}:${String(sec%60).padStart(2,'0')}`; }
+function dckCardHtml(){ const v=dckSt();
+  const head=`<div class="spread"><h2>🃏 카드 덱 운동 ${tip('트럼프 카드를 섞어 한 장씩 뒤집어요. 무늬가 동작(♠ 하체 · ♥ 밀기 · ♦ 코어 · ♣ 유산소), 숫자가 횟수예요(A는 11, J·Q·K는 10). 조커가 나오면 30초 플랭크나 1분 쉬기. 덱을 다 넘기는 데 걸린 시간이 기록이에요. 아픈 곳이나 조용히 시간이면 그 무늬의 다른 동작으로 바뀌어요.')}</h2>${v.best[v.size]?`<small class="muted">${DCK_SZ[v.size].split(' ')[0]} 최고 ${dckFmt(v.best[v.size])}</small>`:''}</div>`;
+  if(!DCK){ return `<div class="card dck-card">${head}
+    <div class="dck-map">${DCK_S.map((s,i) => { const k=dckMove(i); return `<button class="dck-sm ${s[1]}" data-move="${k}"><b>${s[0]}</b><span>${esc(EXK[k].n)}</span></button>`; }).join('')}</div>
+    <div class="row" style="gap:6px;margin-top:8px;flex-wrap:wrap"><div class="seg">${Object.entries(DCK_SZ).map(([k,n]) => `<button class="${v.size===+k?'on':''}" data-dcko="size:${k}">${n.split(' ')[0]} ${k}</button>`).join('')}</div><div class="seg">${Object.entries(DCK_LV).map(([k,x]) => `<button class="${v.lv===k?'on':''}" data-dcko="lv:${k}">${x[0]}</button>`).join('')}</div><label class="small dck-j"><input type="checkbox" data-dckj ${v.joker?'checked':''}> 조커</label></div>
+    <p class="small muted" style="margin:8px 0 0">${DCK_SZ[v.size]} · 대략 ${Math.round(v.size*6.5*DCK_LV[v.lv][1]*2.6/60)+1}분${v.hist[0]?` · 지난번 ${dckFmt(v.hist[0].sec)}`:''}</p>
+    <div class="row" style="margin-top:10px"><button class="btn primary" data-dck="go" style="flex:1">${ico('play')}섞고 시작</button></div></div>`; }
+  if(DCK.done){ const D=DCK.done; return `<div class="card dck-card">${head}<div class="dck-end"><b>${dckFmt(D.sec)}</b><span>${D.pb?'🏆 새 최고 기록! ':''}${D.n}장 · ${D.reps}회</span></div><div class="row" style="gap:6px;margin-top:10px"><button class="btn primary" data-dck="save" style="flex:1">${ico('check')}기록하기</button><button class="btn ghost" data-dck="quit" style="flex:1">닫기</button></div></div>`; }
+  const c=DCK.deck[DCK.i], left=DCK.deck.length-DCK.i;
+  let face;
+  if(c.j!=null) face=`<div class="dck-face joker"><b>🃏</b><span>${c.j?'1분 쉬기':'30초 플랭크'}</span><small>조커</small></div>`;
+  else { const S=DCK_S[c.s], k=dckMove(c.s), n=dckReps(c.r,DCK.lv), u=EXK[k].u==='sec'?'초':'회'; face=`<div class="dck-face ${S[1]}"><i>${DCK_R[c.r]}${S[0]}</i><b>${n}${u}</b><span>${esc(EXK[k].n)}</span><em>${S[0]}</em></div>`; }
+  return `<div class="card dck-card">${head}<div class="spread small"><span>${DCK.i+1} / ${DCK.deck.length}장 · 남은 ${left}장</span><b id="dckT">${dckFmt((Date.now()-DCK.t0)/1000)}</b></div>
+    <div class="dck-bar"><i style="width:${DCK.i/DCK.deck.length*100}%"></i></div>${face}
+    <div class="row" style="gap:6px;margin-top:10px"><button class="btn primary" data-dck="next" style="flex:2">${ico('check')}했어요 · 다음 장</button><button class="btn ghost" data-dck="stop" style="flex:1">그만</button></div></div>`; }
+function dckRedraw(){ const c=$('.dck-card'); if(c){ const n=document.createElement('div'); n.innerHTML=dckCardHtml(); c.replaceWith(n.firstElementChild); } }
+function dckTick(){ if(!DCK||DCK.done) return clearInterval(DCK&&DCK.iv); const t=$('#dckT'); if(!t) return; t.textContent=dckFmt((Date.now()-DCK.t0)/1000); }
+function dckFinish(part){ const sec=(Date.now()-DCK.t0)/1000, v=dckSt(), n=part?DCK.i:DCK.deck.length, reps=DCK.log.reduce((a,x) => a+(EXK[x.k].u==='sec'?0:x.n),0);
+  const full=!part && n===DCK.deck.length, pb=full && (!v.best[DCK.size] || sec<v.best[DCK.size]); clearInterval(DCK.iv); DCK.done={sec, n, reps, pb, full}; }
+document.addEventListener('click', ev => { const o=ev.target.closest('.dck-card [data-dcko]'), a=ev.target.closest('.dck-card [data-dck]'); if(!o&&!a) return; const v=dckSt();
+  if(o){ const [k,x]=o.dataset.dcko.split(':'); v[k]=k==='size'?+x:x; LS.set('dck',v); return dckRedraw(); }
+  const k=a.dataset.dck;
+  if(k==='go'){ DCK={deck:dckDeal(v), i:0, t0:Date.now(), size:v.size, lv:v.lv, log:[]}; DCK.iv=setInterval(dckTick,1000); try{ navigator.vibrate&&navigator.vibrate(30); }catch(e){} return dckRedraw(); }
+  if(!DCK) return;
+  if(k==='next'){ const c=DCK.deck[DCK.i]; if(c.j==null){ const kk=dckMove(c.s); DCK.log.push({k:kk, n:dckReps(c.r,DCK.lv)}); } else if(!c.j) DCK.log.push({k:'plank', n:30});
+    DCK.i++; try{ navigator.vibrate&&navigator.vibrate(15); }catch(e){} if(DCK.i>=DCK.deck.length) dckFinish(false); return dckRedraw(); }
+  if(k==='stop'){ if(DCK.i<3){ clearInterval(DCK.iv); DCK=null; return dckRedraw(); } dckFinish(true); return dckRedraw(); }
+  if(k==='quit'){ DCK=null; return dckRedraw(); }
+  if(k==='save'&&DCK.done){ const D=DCK.done, now=Date.now(), min=Math.max(1,Math.round(D.sec/60)), by={}; DCK.log.forEach(x => { (by[x.k]=by[x.k]||[]).push({kg:'', reps:String(x.n), done:true}); });
+    const met=DCK.log.reduce((t,x) => t+(EXK[x.k].met||4),0)/Math.max(1,DCK.log.length);
+    S.logs.push({id:uid(), date:today(), type:'ivl', name:'🃏 카드 덱 운동', sub:`${D.n}장 · ${dckFmt(D.sec)}`, start:now-D.sec*1000, end:now, dur:min, vol:0, kcal:Math.round(met*bw()*min/60), items:Object.entries(by).map(([k2,sets]) => ({k:k2, sets}))}); saveLogs(); try{ syncLink(); }catch(e){}
+    const t=today(), first=!v.days[t]; if(D.pb) v.best[DCK.size]=Math.round(D.sec); v.hist=[{d:t, size:DCK.size, n:D.n, sec:Math.round(D.sec), full:D.full}, ...v.hist].slice(0,20); v.days[t]=1; const ks=Object.keys(v.days).sort(); if(ks.length>120){ const keep={}; ks.slice(-120).forEach(x => { keep[x]=1; }); v.days=keep; } LS.set('dck',v);
+    DCK=null; let pts=0; if(first){ try{ wkgPoints(3); pts=3; }catch(e){} } toast(`카드 덱 운동 ${min}분을 기록했어요${pts?' · 누크 포인트 +3':''}`); return render(); } });
+document.addEventListener('change', ev => { const j=ev.target.closest&&ev.target.closest('.dck-card [data-dckj]'); if(!j) return; const v=dckSt(); v.joker=j.checked; LS.set('dck',v); dckRedraw(); });
+window.__dck={st:dckSt, deal:dckDeal, reps:dckReps, get:() => DCK};
 function dceRedraw(){ const c=$('.dce-card'); if(c){ const n=document.createElement('div'); n.innerHTML=dceCardHtml(); c.replaceWith(n.firstElementChild); } }
 function dceRoll(){ if(!DCE||DCE.spin) return; DCE.spin=true; let k=0; dceRedraw(); const tm=setInterval(() => { k++; DCE.cur={a:1+Math.floor(Math.random()*6), b:1+Math.floor(Math.random()*6)}; const el=$('.dce-roll'); if(el) el.innerHTML=dcePips(DCE.cur.a)+dcePips(DCE.cur.b);
     if(k>=8){ clearInterval(tm); DCE.spin=false; try{ navigator.vibrate&&navigator.vibrate(40); }catch(e){} dceRedraw(); } }, 70); }
