@@ -661,6 +661,7 @@ function win(){
     addThink();
     addBal(id);
     addSpiral(id);
+    addMow(id);
     if(save.fav && save.fav[id]){ save.stats.favReplays = (save.stats.favReplays || 0) + 1; if(save.stats.favReplays >= 10) grant('favReplay10'); unlockedNow.push(`♥ 즐겨찾는 방을 또 정리했어요 (${save.stats.favReplays}번째)`); }
     if(!(cur.wi === 0 && cur.li < 3)){ const tg = targetT(L); save.fast = save.fast || {};
       if(secs <= tg){ if(!save.fast[id]){ save.fast[id] = 1; const n = Object.keys(save.fast).length; save.stats.fastRooms = n; unlockedNow.push(`⚡ 번개 목표 ${tg}초 안에 정리! (${n}번째 배지)`); if(n % 6 === 0){ save.hints++; unlockedNow.push('번개 배지 6개마다 힌트 +1'); } if(n >= 20) grant('bolt20'); } }
@@ -874,6 +875,8 @@ const ACH = [
   {id:'bal1', name:'균형 잡힌 길', desc:'16칸 넘는 방을 왼쪽·오른쪽으로 꺾은 수가 똑같은 길로 정리해요'},
   {id:'spiral1', name:'소용돌이 길', desc:'한쪽으로만 다섯 번 넘게 연달아 꺾는 길로 방을 정리해요'},
   {id:'spiral10', name:'회오리 청소부', desc:'소용돌이 길로 서로 다른 방 10곳을 정리해요'},
+  {id:'mow1', name:'잔디 깎기 길', desc:'두 칸 넘게 곧게 갔다 한 칸 옆으로 돌아오는 줄을 세 줄 넘게 이어 방을 정리해요'},
+  {id:'mow6', name:'정원사의 줄무늬', desc:'잔디 깎기 길로 서로 다른 방 6곳을 정리해요'},
   {id:'bal8', name:'저울처럼', desc:'균형 잡힌 길로 서로 다른 방 8곳을 정리해요'},
   {id:'think1', name:'숨 고르기', desc:'길 중간에 4초 넘게 멈춰 생각한 뒤, 되돌리기 없이 방을 끝까지 정리해요'},
   {id:'think15', name:'생각하는 손', desc:'숨 고르고 정리를 누적 15판 해요'},
@@ -1685,6 +1688,11 @@ const SPIRAL_RUN = 5, SPIRAL_N = 3; // 소용돌이 길: 반대쪽으로 꺾지 
 function spiralRun(){ let best = 0, run = 0, sg = 0, pd = null; for(let i = 1; i < path.length; i++){ const [ax, ay] = parse(path[i - 1]), [bx, by] = parse(path[i]), dx = bx - ax, dy = by - ay; if(Math.abs(dx) + Math.abs(dy) !== 1){ run = 0; pd = null; continue; } if(pd && (pd[0] !== dx || pd[1] !== dy)){ const c = Math.sign(pd[0] * dy - pd[1] * dx); if(c !== 0){ run = c === sg ? run + 1 : 1; sg = c; if(run > best) best = run; } } pd = [dx, dy]; } return best; }
 function addSpiral(id){ const r = spiralRun(); if(r < SPIRAL_RUN) return; save.stats.spiralBest = Math.max(save.stats.spiralBest || 0, r); save.spiralRooms = save.spiralRooms || {}; if(save.spiralRooms[id]) return; save.spiralRooms[id] = 1; const n = save.stats.spiralRooms = Object.keys(save.spiralRooms).length; grant('spiral1'); if(n >= 10) grant('spiral10');
   if(n % SPIRAL_N === 0){ save.hints++; unlockedNow.push(`🌀 소용돌이 길! 한쪽으로만 ${r}번 이어 꺾었어요 · 힌트 +1 (${n}번째 방)`); } else unlockedNow.push(`🌀 소용돌이 길! 한쪽으로만 ${r}번 이어 꺾었어요 (${n}번째 방 · 힌트까지 ${SPIRAL_N - n % SPIRAL_N}방)`); }
+const MOW_ROWS = 3, MOW_N = 2; // 잔디 깎기 길: 2칸 넘게 곧게 → 옆으로 1칸 → 반대로 2칸 넘게 …를 같은 옆 방향으로 3줄 넘게 이어 정리하면 방마다 처음 한 번. 2방마다 힌트 +1
+function mowRows(){ const seg = []; for(let i = 1; i < path.length; i++){ const [ax, ay] = parse(path[i - 1]), [bx, by] = parse(path[i]), dx = bx - ax, dy = by - ay; if(Math.abs(dx) + Math.abs(dy) !== 1){ seg.push(null); continue; } const l = seg[seg.length - 1]; if(l && l.dx === dx && l.dy === dy) l.n++; else seg.push({dx, dy, n:1}); }
+  let best = 0; for(let i = 0; i < seg.length; i++){ const a = seg[i]; if(!a || a.n < 2) continue; let rows = 1, j = i, dir = a; while(j + 2 < seg.length){ const s1 = seg[j + 1], s2 = seg[j + 2]; if(!s1 || !s2 || s1.n !== 1 || s1.dx * dir.dx + s1.dy * dir.dy !== 0 || s2.n < 2 || s2.dx !== -dir.dx || s2.dy !== -dir.dy) break; if(rows > 1 && (s1.dx !== seg[i + 1].dx || s1.dy !== seg[i + 1].dy)) break; rows++; dir = s2; j += 2; } if(rows > best) best = rows; } return best; }
+function addMow(id){ const r = mowRows(); if(r < MOW_ROWS) return; save.stats.mowBest = Math.max(save.stats.mowBest || 0, r); save.mowRooms = save.mowRooms || {}; if(save.mowRooms[id]) return; save.mowRooms[id] = 1; const n = save.stats.mowRooms = Object.keys(save.mowRooms).length; grant('mow1'); if(n >= 6) grant('mow6');
+  if(n % MOW_N === 0){ save.hints++; unlockedNow.push(`🚜 잔디 깎기 길! ${r}줄을 나란히 오갔어요 · 힌트 +1 (${n}번째 방)`); } else unlockedNow.push(`🚜 잔디 깎기 길! ${r}줄을 나란히 오갔어요 (${n}번째 방 · 힌트까지 ${MOW_N - n % MOW_N}방)`); }
 const THINK_GAP = 40, THINK_MIN = 10, THINK_N = 3; // 숨 고르고 정리: 10칸 넘는 방에서 길 중간(3걸음째~끝 3걸음 전)에 4초 넘게 멈췄다가 되돌리기 없이 끝까지 정리한 판. 3판마다 힌트 +1
 function thinkGap(){ const n = path.length; if(n < THINK_MIN) return 0; let best = 0; for(let i = 3; i <= n - 3; i++){ const g = (pathT[i] || 0) - (pathT[i - 1] || 0); if(g > best) best = g; } return best; }
 function addThink(){ if(undos > 0) return; const g = thinkGap(); if(g < THINK_GAP) return; const n = save.stats.thinks = (save.stats.thinks || 0) + 1; save.stats.thinkBest = Math.max(save.stats.thinkBest || 0, g); grant('think1'); if(n >= 15) grant('think15'); const sec = (g / 10).toFixed(1);
