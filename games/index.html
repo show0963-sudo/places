@@ -1006,6 +1006,8 @@ h3{font-size:17px;margin:30px 4px 12px}
       {g:'string-echo', t:'포르찬도 표지에 1번 닿기', m:st('stringecho.v1', 'fzds'), n:1},
       {g:'ink-garden', t:'탁구채로 밀려나는 얼룩 30번 때리기', m:st('inkgarden.v2', 'paddleHits'), n:30},
       {g:'metronome', t:'떨리는 손 켜고 1곡 완주하기', m:st('metrorun.v1', 'nervePasses'), n:1},
+      {g:'one-stroke', t:'소라 껍데기 걸음으로 방 1곳 정리하기', m:st('onestroke.v1', 'fibRooms'), n:1},
+      {g:'workshop', t:'재료 바구니 1번 챙기기', m:st('workshop.v1', 'baskets'), n:1},
       {g:'metronome', t:'안대 무대 켜고 곡 1번 완주하기', m:st('metrorun.v1', 'patchPasses'), n:1},
       {g:'metronome', t:'흉터 무대 켜고 곡 1번 완주하기', m:st('metrorun.v1', 'scarPasses'), n:1},
       {g:'string-echo', t:'오스티나토 딱정벌레의 음표 셋 다 넘기 1번', m:st('stringecho.v1', 'ostDodge'), n:1},
@@ -1596,6 +1598,8 @@ h3{font-size:17px;margin:30px 4px 12px}
       {g:'string-echo', t:'포르찬도로 첫 활질 10번 맞히기', m:st('stringecho.v1', 'fzdHits'), n:10},
       {g:'metronome', t:'떨리는 손 켜고 3곡 완주하기', m:st('metrorun.v1', 'nervePasses'), n:3},
       {g:'ink-garden', t:'탁구채로 밀려나는 얼룩 30마리 지우기', m:st('inkgarden.v2', 'paddleKills'), n:30},
+      {g:'one-stroke', t:'소라 껍데기 걸음으로 방 3곳 정리하기', m:st('onestroke.v1', 'fibRooms'), n:3},
+      {g:'workshop', t:'재료 바구니로 적 5마리 쓰러뜨리기', m:st('workshop.v1', 'basketKills'), n:5},
       {g:'string-echo', t:'오스티나토 딱정벌레 5마리 쓰러뜨리기', m:st('stringecho.v1', 'osts'), n:5},
       {g:'one-stroke', t:'끈기로 방 3개 끝내기', m:st('onestroke.v1', 'grits'), n:3},
       {g:'one-stroke', t:'먼지 다시 쌓인 방 6개 털기', m:st('onestroke.v1', 'dustRooms'), n:6},
@@ -1923,6 +1927,8 @@ h3{font-size:17px;margin:30px 4px 12px}
   (function(){
     const box = document.getElementById('news'); if(!box) return;
     const NEWS = [
+      {id:847, g:'workshop', ic:'🪣', t:'새 이벤트: 재료 바구니', d:'층에서 가끔 재료 바구니가 나와요. 챙기면 다음에 쓰러뜨리는 적 5마리(보스 빼고)마다 그 구역 재료가 꼭 1개씩 들어와요. 깊은 층에선 아무 재료나요. 팁 통·수건·건전지의 재료판이에요. 업적 2개.'},
+      {id:846, g:'one-stroke', ic:'🐚', t:'새 기록: 소라 껍데기 걸음', d:'12칸 이상 길에서 곧은 마디 네 개가 1·1·2·3처럼 앞 두 마디를 더한 길이로 이어지면(거꾸로도) 기록돼요. 소라 껍데기처럼 점점 넓게 도는 피보나치 길이에요. 3방마다 힌트 +1, 업적 2개.'},
       {id:845, g:'metronome', ic:'🫨', t:'새 도전 옵션: 떨리는 손', d:'체력이 줄수록 손이 떨려 완벽 판정 폭이 좁아져요. 체력 50이면 0.8배, 바닥이면 0.6배예요. 놓침이 놓침을 부르니 체력을 높게 지켜요. 동전 +15%, 업적 2개.'},
       {id:844, g:'ink-garden', ic:'🏓', t:'새 보조: 탁구채', d:'방금 맞고 뒤로 밀려나는 얼룩에게 주는 피해 +20%, 레벨마다 +6%. 밀쳐 낸 얼룩을 곧장 한 번 더 때려요. 보스는 해당 없어요. 업적 2개.'},
       {id:843, g:'string-echo', ic:'🟠', t:'새 장치: 포르찬도 표지', d:'1·2번 스테이지에 주황 fz 표지가 생겼어요. 닿으면 10초 동안 이어 긋기의 첫 활질(한 번 쉬었다 처음 긋는 활)만 피해가 +1 돼요. 세 번째 마무리 베기를 세게 하는 린포르찬도의 반대예요. 업적 2개.'},
