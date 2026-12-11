@@ -3262,6 +3262,76 @@ document.addEventListener('click', ev => { const k=ev.target.closest('.nyr-card 
   if(x==='del'){ if(!st.rx){ st.rx=1; LS.set('nyr',st); return nyrRedraw(); } st.years[Y]=undefined; st.years=JSON.parse(JSON.stringify(st.years)); st.rx=0; LS.set('nyr',st); return nyrRedraw(); }
 });
 window.__nyr={st:nyrSt, val:nyrVal, html:nyrCardHtml, K:NYR_K, mainY:nyrMainY};
+/* ---------- 🎁 운동 선물 고르기: 받는 사람(GFT_W)·즐기는 운동(GFT_S)·예산(GFT_B) → GFT_I 선물 점수(운동 맞음·사람 맞음·예산 안) 위 5개, 사이즈 타는 것은 교환 안내, 선물 목록에 담기(누구에게·샀어요 체크). gym.gft {w,s,b,list[{id,i,to,got}] 30} ---------- */
+const GFT_W={par:['👵','부모님'],fr:['🧑‍🤝‍🧑','친구'],lov:['💞','연인·배우자'],kid:['🧒','아이'],co:['💼','동료'],me:['🙋','나에게']};
+const GFT_S={any:['✨','아직 모름·입문'],run:['🏃','러닝'],gym:['🏋️','헬스·홈트'],yoga:['🧘','요가·필라테스'],hike:['⛰️','등산·캠핑'],swim:['🏊','수영'],golf:['⛳','골프'],bike:['🚴','자전거'],racket:['🎾','라켓 운동']};
+const GFT_B=[[10000,'1만 원'],[30000,'3만 원'],[50000,'5만 원'],[100000,'10만 원'],[300000,'그 이상']];
+/* [id,ico,이름,운동(any면 다 맞음),사람(빈 배열이면 다),가격 낮음,높음,까닭,사이즈 타면 1] */
+const GFT_I=[
+ ['band','🎗️','고무 밴드 세트',['any','gym','yoga'],[],10000,25000,'가볍고 어디서나 근력·스트레칭에 써요. 처음 시작하는 사람에게 부담이 없어요.',0],
+ ['bottle','🥤','보온·보냉 물병',['any','run','gym','hike','golf','bike','racket','yoga'],[],15000,40000,'운동하는 사람이면 누구나 매일 써요. 이름을 새기면 더 특별해요.',0],
+ ['towel','🧺','빨리 마르는 스포츠 수건',['gym','swim','yoga','hike','golf','racket'],[],10000,25000,'땀 닦고 바로 말라 가방에 늘 넣어 다니기 좋아요.',0],
+ ['mat','🧘','두꺼운 요가 매트',['any','yoga','gym'],[],25000,80000,'홈트·스트레칭의 시작. 10mm 안팎이면 무릎이 덜 아파요.',0],
+ ['roller','🌀','폼롤러',['any','run','gym','yoga','hike','bike'],[],15000,40000,'운동 뒤 뭉친 근육을 풀어요. 부모님 등 풀기에도 좋아요.',0],
+ ['mball','⚪','마사지 볼·땅콩 볼',['any','run','gym','yoga','golf','racket'],[],8000,20000,'발바닥·어깨처럼 좁은 곳을 풀어요. 작고 싸서 덤으로 주기 좋아요.',0],
+ ['massgun','🔫','마사지건',['run','gym','hike','bike','racket','golf'],['fr','lov','par','me'],60000,200000,'운동 뒤 회복용. 소음이 작고 가벼운 걸 골라요.',0],
+ ['socks','🧦','기능성 운동 양말 묶음',['run','hike','gym','racket','golf'],[],10000,30000,'물집을 줄여 주는 소모품이라 몇 켤레 있어도 늘 반가워요.',1],
+ ['runbelt','👝','러닝 벨트(폰 주머니)',['run'],[],15000,35000,'달릴 때 폰·열쇠가 흔들리지 않아요.',0],
+ ['headlamp','🔦','러닝·등산 머리 전등',['run','hike'],[],20000,50000,'겨울엔 해가 빨리 져요. 어두운 길에서 지켜 줘요.',0],
+ ['gloves','🧤','터치 되는 운동 장갑',['run','hike','bike','golf'],[],12000,35000,'겨울 바깥 운동 필수품. 폰을 끼운 채로 써요.',1],
+ ['neck','🧣','넥워머·비니',['run','hike','bike','golf'],[],10000,30000,'얇고 땀이 잘 빠지는 걸로 고르면 겨울 내내 써요.',0],
+ ['watch','⌚','스마트워치·심박 밴드',['run','gym','swim','bike','hike'],['lov','par','me','fr'],60000,400000,'심박·걸음을 저절로 재요. 부모님께는 화면 큰 것, 넘어짐 감지가 있으면 좋아요.',0],
+ ['racedeal','🎟️','마라톤 대회 참가비',['run'],['fr','lov','me'],30000,80000,'목표가 생기면 꾸준해져요. 같이 나가면 더 좋아요.',0],
+ ['dumbbell','🏋️','무게 조절 덤벨',['gym'],['lov','me','fr'],60000,300000,'홈트를 한 단계 올려요. 둘 자리와 바닥 소음을 먼저 확인해요.',0],
+ ['kb','🔔','케틀벨',['gym'],['lov','me','fr'],25000,70000,'하나로 온몸 운동. 여자 8~12kg, 남자 12~16kg로 시작이 흔해요.',0],
+ ['pullbar','🚪','문틀 철봉',['gym'],['lov','me','fr','kid'],20000,50000,'매달리기만 해도 좋아요. 문틀 두께를 먼저 재요.',0],
+ ['strap','🪢','리프팅 스트랩·손목 보호대',['gym'],['fr','lov','me'],10000,30000,'무거운 당기기 운동을 하는 사람에게 실속 있어요.',0],
+ ['shaker','🥛','쉐이커 + 단백질 맛보기 묶음',['gym'],['fr','lov','me','co'],15000,40000,'여러 맛을 조금씩 보내면 입맛에 맞는 걸 찾게 도와줘요.',0],
+ ['gymbag','🎒','운동 가방(신발 칸)',['gym','swim','yoga','racket','golf'],[],30000,90000,'젖은 옷·신발을 따로 넣는 칸이 있으면 오래 써요.',0],
+ ['yblock','🧱','요가 블록·스트랩',['yoga'],[],10000,25000,'몸이 뻣뻣한 사람도 동작을 따라 하게 도와줘요.',0],
+ ['pclass','🎫','요가·필라테스 체험 수업권',['yoga','any'],['par','fr','lov','me','co'],20000,80000,'물건보다 경험. 한 번 가 보면 맞는지 알 수 있어요.',0],
+ ['poles','🦯','등산 스틱 한 쌍',['hike'],['par','fr','lov','me'],30000,100000,'무릎 부담을 덜어 줘요. 부모님 선물로 특히 좋아요.',0],
+ ['cramp','⛓️','아이젠(미끄럼 방지)',['hike'],['par','fr','lov','me'],15000,40000,'겨울 산·빙판길 필수. 신발 크기에 맞는지 봐요.',1],
+ ['thermos','☕','산행용 보온병',['hike','golf'],[],20000,50000,'추운 날 정상에서 따뜻한 차 한 잔.',0],
+ ['goggle','🥽','수경(김 서림 방지)',['swim'],[],15000,45000,'소모품이라 늘 하나 더 있으면 좋아요.',0],
+ ['swcap','🧢','실리콘 수모·방수 가방',['swim'],[],10000,30000,'젖은 수영복을 넣는 방수 가방이 은근히 쓸모 있어요.',0],
+ ['gball','⛳','골프공 한 더즌·이름 새기기',['golf'],[],25000,70000,'잃어버려도 또 필요한 소모품. 이름을 새기면 선물 느낌이 나요.',0],
+ ['gglove','🧤','골프 장갑',['golf'],[],15000,35000,'손 크기를 알아야 해요. 교환 영수증을 꼭 넣어요.',1],
+ ['pmat','🟩','퍼팅 연습 매트',['golf'],['par','fr','lov','me','co'],25000,70000,'집에서 짧게 연습해요.',0],
+ ['blight','💡','자전거 앞뒤 등',['bike'],[],20000,60000,'밤길 안전. 충전식이면 편해요.',0],
+ ['bgloves','🚴','자전거 장갑·버프',['bike'],[],15000,40000,'손 저림과 찬바람을 막아요.',1],
+ ['grip','🎾','라켓 그립·오버그립 묶음',['racket'],[],8000,20000,'자주 바꾸는 소모품이라 실속 있어요.',0],
+ ['shuttle','🏸','셔틀콕·테니스공 묶음',['racket'],[],15000,40000,'운동하는 사람은 늘 모자라요.',0],
+ ['rope','🪢','줄넘기(무게 있는 것)',['any','gym','racket'],['kid','fr','lov','me'],10000,30000,'짧은 시간에 땀이 나요. 아이에겐 길이 조절되는 것으로.',0],
+ ['kball','⚽','아이용 공·원반 놀이 세트',['any'],['kid'],10000,30000,'밖에서 함께 노는 시간을 선물해요.',0],
+ ['step','🪜','스텝 박스',['any','gym'],['par','me','lov'],25000,60000,'계단 오르기를 집에서. 부모님 다리 힘 운동에 좋아요.',0],
+ ['ptpass','🧑‍🏫','PT·수업 몇 회 이용권',['gym','yoga','swim','golf','racket'],['lov','par','me'],100000,400000,'처음 배우는 사람에게는 물건보다 바른 자세를 배우는 게 큰 선물이에요.',0],
+ ['book','📖','운동·건강 책',['any','run','gym','yoga','hike'],[],15000,25000,'운동을 막 시작한 사람에게 방향을 잡아 줘요.',0]];
+let GFT_OPEN=false;
+function gftSt(){ const v=LS.get('gft',null); const o=v&&typeof v==='object'?v:{}; if(!GFT_W[o.w]) o.w='fr'; if(!GFT_S[o.s]) o.s='any'; o.b=GFT_B.some(x => x[0]===+o.b)?+o.b:30000; o.list=Array.isArray(o.list)?o.list:[]; return o; }
+function gftPick(v){ return GFT_I.map(x => { const [id,,,sp,who,lo,hi]=x; let sc=0; const sOK=sp.includes(v.s)||v.s!=='any'&&sp.includes('any'); if(sp.includes(v.s)) sc+=v.s==='any'?2:4; else if(v.s!=='any'&&sp.includes('any')) sc+=1; else return null;
+    if(who.length && !who.includes(v.w)) return null; if(who.includes(v.w)) sc+=1;
+    if(lo>v.b) return null; sc+= hi<=v.b?2:1; sc+= lo>=v.b*.35?1:0; if(x[8]) sc-=.5; return {x, sc, sOK}; }).filter(Boolean).sort((a,b) => b.sc-a.sc || a.x[5]-b.x[5]).slice(0,5); }
+function gftWon(n){ return n>=10000?`${(n/10000).toLocaleString('ko-KR')}만`:n.toLocaleString('ko-KR'); }
+function gftCardHtml(){ const v=gftSt(), R=gftPick(v), got=v.list.filter(x => x.got).length;
+  const help='받는 사람과 그 사람이 즐기는 운동, 예산을 고르면 어울리는 운동 선물을 골라 줘요. 값은 흔한 가격대 어림이라 실제와 달라요. 장갑·양말처럼 사이즈가 있는 것은 교환 영수증을 함께 넣어요. 마음에 드는 것을 선물 목록에 담아 두고, 산 것은 체크해요. 이 기기에만 저장돼요.';
+  const chips=(o,key,cur) => Object.entries(o).map(([k,x]) => `<button class="chip sm ${cur===k?'on':''}" data-gft="${key}:${k}">${x[0]} ${x[1]}</button>`).join('');
+  return `<div class="card gft-card"><div class="spread"><h2>🎁 운동 선물 고르기 ${tip(help)}</h2>${v.list.length?`<span class="small muted">목록 ${v.list.length} · 샀어요 ${got}</span>`:''}</div>
+    <p class="small muted" style="margin:4px 0 0">연말·생일에 운동하는 사람에게 줄 선물을 골라 줘요.</p>
+    <div class="gft-row"><span>누구에게</span><div>${chips(GFT_W,'w',v.w)}</div></div>
+    <div class="gft-row"><span>즐기는 운동</span><div>${chips(GFT_S,'s',v.s)}</div></div>
+    <div class="gft-row"><span>예산</span><div>${GFT_B.map(([n,l]) => `<button class="chip sm ${v.b===n?'on':''}" data-gft="b:${n}">${l}${n<300000?' 안':''}</button>`).join('')}</div></div>
+    <div class="gft-res">${R.length?R.map(({x}) => { const inL=v.list.some(z => z.i===x[0]&&z.to===v.w); return `<div class="gft-it"><b class="gft-ico">${x[1]}</b><div class="grow"><b>${esc(x[2])}</b> <span class="small muted">${gftWon(x[5])}~${gftWon(x[6])}원</span><small>${esc(x[7])}${x[8]?' 📏 사이즈가 있어요: 교환 영수증을 함께.':''}</small></div><button class="btn sm ${inL?'ghost':''}" data-gftadd="${x[0]}"${inL?' disabled':''}>${inL?'담았어요':'담기'}</button></div>`; }).join(''):'<p class="small muted">이 예산으로 맞는 선물이 없어요. 예산을 올려 보세요.</p>'}</div>
+    ${v.list.length?`<details class="gft-list"${GFT_OPEN?' open':''}><summary>내 선물 목록 ${v.list.length}</summary>${v.list.map(z => { const x=GFT_I.find(q => q[0]===z.i); if(!x) return ''; return `<label class="gft-li ${z.got?'got':''}"><input type="checkbox" data-gftck="${z.id}"${z.got?' checked':''} style="width:auto"><span class="grow">${GFT_W[z.to]?GFT_W[z.to][0]+' '+GFT_W[z.to][1]:''} · ${x[1]} ${esc(x[2])}</span><button class="btn sm ghost" data-gftx="${z.id}" aria-label="빼기">✕</button></label>`; }).join('')}</details>`:''}</div>`; }
+function gftRedraw(){ const el=document.querySelector('.gft-card'); if(!el) return; const w=document.createElement('div'); w.innerHTML=gftCardHtml(); el.replaceWith(w.firstElementChild); }
+document.addEventListener('click', ev => { const c=ev.target.closest('.gft-card [data-gft]'), a=ev.target.closest('.gft-card [data-gftadd]'), x=ev.target.closest('.gft-card [data-gftx]'); if(!c&&!a&&!x) return; ev.preventDefault(); const v=gftSt();
+  if(c){ const [k,val]=c.dataset.gft.split(':'); v[k]=k==='b'?+val:val; LS.set('gft',v); return gftRedraw(); }
+  if(a){ if(v.list.length>=30) return toast('목록은 30개까지 담아요'); v.list.push({id:uid(), i:a.dataset.gftadd, to:v.w, got:0}); LS.set('gft',v); GFT_OPEN=true; toast('선물 목록에 담았어요 🎁'); return gftRedraw(); }
+  if(x){ v.list=v.list.filter(z => z.id!==x.dataset.gftx); LS.set('gft',v); GFT_OPEN=true; return gftRedraw(); }
+});
+document.addEventListener('change', ev => { const k=ev.target.closest&&ev.target.closest('.gft-card [data-gftck]'); if(!k) return; const v=gftSt(), z=v.list.find(q => q.id===k.dataset.gftck); if(!z) return; z.got=k.checked?1:0; LS.set('gft',v); GFT_OPEN=true; gftRedraw(); });
+document.addEventListener('toggle', ev => { if(ev.target.classList&&ev.target.classList.contains('gft-list')) GFT_OPEN=ev.target.open; }, true);
+window.__gft={st:gftSt, pick:gftPick, I:GFT_I, html:gftCardHtml};
 /* ---------- ⛷️ 스키·보드 시즌 준비: 갈 날까지 남은 주(6주 전부터) 단계 SKI_P 기초/힘/순발력·균형, 단계별 동작(EXK 맨몸)으로 startGuided('⛷️ 시즌 준비 …'), 동작 없는 훈련(벽에 기대 앉기·한 발 서기·옆으로 점프)은 체크, 주 3번 목표(이름이 ⛷️로 시작하는 기록), 6주 점, 전날 챙길 것. gym.ski {d,k ski/board,chk{주:{i:1}}} ---------- */
 const SKI_P=[{n:'기초 체력',w:[6,5],mv:['squat','lunge','bridge','plank','sideplank','jack'],ex:['벽에 기대 앉기 45초 × 3','한 발 서기 30초 × 양쪽 2번'],why:'허벅지·엉덩이 지구력과 몸통 버티는 힘을 먼저 만들어요.'},
   {n:'다리 힘',w:[4,3],mv:['bulgarian','squat','sideplank','deadbug','climber','bridge'],ex:['벽에 기대 앉기 60초 × 3','옆으로 점프 20번 × 3'],why:'한 다리로 버티는 힘과 옆으로 미는 힘을 키워요. 턴할 때 바깥 다리가 버텨요.'},
@@ -3597,7 +3667,7 @@ function renderPlan(){
     cells.push(`<button class="cd ${did.length?'did':''} ${ty?'pl':''} ${ds===t?'now':''}" data-day="${ds}" aria-label="${fmtDay(ds)}"><b>${d}</b>${did.length?ico('check'):ty?'<i></i>':''}${bz?'<em></em>':''}</button>`); }
   const next=[0,1,2,3,4,5,6].map(i => addDays(t,i));
   v.innerHTML = `<div class="hello"><h1>내 운동 일정</h1><p>운동할 요일과 시간을 정하면 오늘의 운동 순서가 맞춰지고, 캘린더 앱이나 누크 OS로 보낼 수 있어요.</p></div>
-  ${hcqCardHtml()}${gfwCardHtml()}${wciCardHtml()}${evCardHtml()}${rcCardHtml()}${nyrCardHtml()}${hkpCardHtml()}${skiCardHtml()}${splitCardHtml()}${afdCardHtml()}${fcsCardHtml()}${ghkCardHtml()}${adhCardHtml()}${crowdCardHtml()}${gcpCardHtml()}${passCardHtml()}${gmtCardHtml()}${pthCardHtml()}${mtpCardHtml()}${jarCardHtml()}${spdCardHtml()}${awyCardHtml()}${lmvCardHtml()}${cycCardHtml()}
+  ${hcqCardHtml()}${gfwCardHtml()}${wciCardHtml()}${evCardHtml()}${rcCardHtml()}${nyrCardHtml()}${gftCardHtml()}${hkpCardHtml()}${skiCardHtml()}${splitCardHtml()}${afdCardHtml()}${fcsCardHtml()}${ghkCardHtml()}${adhCardHtml()}${crowdCardHtml()}${gcpCardHtml()}${passCardHtml()}${gmtCardHtml()}${pthCardHtml()}${mtpCardHtml()}${jarCardHtml()}${spdCardHtml()}${awyCardHtml()}${lmvCardHtml()}${cycCardHtml()}
   <div class="grid2"><div>
     <div class="card"><h2>운동하는 요일 ${tip('요일 수에 따라 나누는 법이 바뀌어요. 2~3일은 전신, 4일은 상체·하체, 5일은 밀기·당기기·하체·상체·유산소, 6일은 밀기·당기기·하체 두 번이에요.')}</h2>
       <div class="chips">${[1,2,3,4,5,6,0].map(d => `<button class="chip ${settings.days.includes(d)?'on':''}" data-wd="${d}">${WD[d]}</button>`).join('')}</div>
