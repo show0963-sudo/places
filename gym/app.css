@@ -1331,3 +1331,12 @@ button.pg-tag.due{display:block;margin-top:4px;border:0;cursor:pointer;backgroun
 .fdq-o b{font-size:14px;line-height:1.3;word-break:keep-all}.fdq-o small{font-size:11px;opacity:.6}.fdq-o em{font-style:normal;font-weight:800;font-size:15px;margin-top:2px}
 .fdq-o.ok{background:rgba(48,209,88,.22);border-color:#30D158}.fdq-o.no{background:rgba(255,69,58,.2);border-color:#FF453A}.fdq-o[disabled]{cursor:default}
 .fdq-end{display:flex;flex-direction:column;align-items:center;gap:4px;margin:6px 0 10px}.fdq-end b{font-size:30px}.fdq-end span{font-size:13px;opacity:.8}
+
+/* 근육 이름 익히기 */
+.mm-seg{margin:6px 0 8px}.mm-wrap{display:grid;grid-template-columns:minmax(150px,46%) 1fr;gap:12px;align-items:start}.mm-svg{width:100%;height:auto;display:block}
+.mm-b *{fill:rgba(255,255,255,.14);stroke:rgba(255,255,255,.28);stroke-width:1}.mm-t{fill:rgba(255,255,255,.55);font-size:10px;text-anchor:middle}
+.mm-svg .mk{cursor:pointer}.mm-svg .mk circle{fill:rgba(255,99,99,.3);stroke:#FF6B6B;stroke-width:1.4}.mm-svg .mk .c{fill:#FF6B6B;stroke:none}.mm-svg .mk.on circle{fill:rgba(255,214,10,.4);stroke:#FFD60A;animation:mmP 1.2s ease-in-out infinite}.mm-svg .mk.on .c{fill:#FFD60A}
+@keyframes mmP{50%{stroke-width:4}}
+.mm-n{font-size:16px;font-weight:800;display:block}.mm-d{font-size:13px;line-height:1.55;opacity:.85;margin:6px 0 8px}.mm-mv{display:flex;flex-wrap:wrap;gap:4px;margin-bottom:8px}
+.mm-chips{display:flex;flex-wrap:wrap;gap:4px;margin-top:6px}.mm-chips button{font-size:11.5px;padding:4px 8px;border-radius:999px;background:rgba(255,255,255,.07);border:1px solid rgba(255,255,255,.1);color:inherit}.mm-chips button.on{background:var(--accent,#0A84FF);color:#fff}
+.mm-ops{display:grid;gap:6px}.mm-ops .btn{justify-content:center}

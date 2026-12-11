@@ -1189,6 +1189,56 @@ function pqInner(){
     ${done?`${pqBody(e.g)}<p class="small" style="margin:6px 0">${q.ans===e.g?'맞았어요!':`<b>${D.GROUPS[e.g]}</b> 운동이에요.`} ${e.cue&&e.cue[0]?esc(e.cue[0]):''}</p>
       <div class="row" style="gap:8px"><button class="btn primary" data-pq="next">${PQ.i+1>=PQ.qs.length?'결과 보기':'다음'}</button><button class="btn ghost" data-move="${e.k}">${ico('play')}시범 보기</button></div>`:''}`;
 }
+/* ---------- 근육 이름 익히기: 앞·뒤 몸 그림 점 누르기(배우기)·반짝이는 근육 이름 고르기(퀴즈 8문제), 근육마다 대표 동작 ---------- */
+const MMQ_P=[['pec','대흉근(가슴)',38,74,'팔을 앞으로 밀고 모아요. 미는 동작의 주인공이에요.',['benchbb','pushup','dbbench','chestpress']],
+  ['delt','삼각근(어깨)',22,62,'팔을 앞·옆·뒤로 들어 올려요. 어깨를 둥글게 감싸요.',['ohp','dbpress','lateral']],
+  ['bi','이두근(위팔 앞)',15,94,'팔꿈치를 굽혀요. 당기는 동작에서도 함께 일해요.',['curl','bbcurl','pullup']],
+  ['fore','전완근(아래팔)',10,126,'손목과 손가락을 움직이고 쥐는 힘을 만들어요.',['deadlift','pullup']],
+  ['abs','복직근(배)',50,104,'몸통을 앞으로 말고, 버틸 때 허리를 지켜요.',['crunch','legraise','plank','deadbug']],
+  ['obl','복사근(옆구리)',37,112,'몸통을 비틀고 옆으로 굽혀요.',['sideplank','climber']],
+  ['quad','대퇴사두근(허벅지 앞)',41,170,'무릎을 펴요. 앉았다 일어설 때 가장 많이 써요.',['squat','squatbb','legext','lunge']],
+  ['add','내전근(허벅지 안쪽)',50,160,'다리를 안쪽으로 모아요. 넓게 서는 스쿼트에서 많이 써요.',['goblet','squat']],
+  ['tib','전경골근(정강이)',40,232,'발끝을 들어 올려요. 걷고 달릴 때 발을 받쳐요.',['tread']],
+  ['trap','승모근(등 위)',165,56,'어깨를 으쓱 올리고 날개뼈를 모아요.',['bbrow','deadlift']],
+  ['rdelt','후면 삼각근(어깨 뒤)',140,64,'팔을 뒤로 당겨요. 둥근 어깨를 펴는 데 좋아요.',['dbrow','bbrow']],
+  ['tri','삼두근(위팔 뒤)',127,94,'팔꿈치를 펴요. 미는 동작을 끝까지 밀어 줘요.',['triext','pushup','benchbb']],
+  ['lat','광배근(넓은 등)',148,96,'팔을 아래·뒤로 당겨요. 등을 넓어 보이게 해요.',['pullup','negpull','dbrow','row']],
+  ['erec','척추기립근(허리)',165,118,'허리를 곧게 세워요. 들어 올릴 때 등을 펴 줘요.',['deadlift','superman','rdl']],
+  ['glute','둔근(엉덩이)',155,146,'엉덩이를 펴고 골반을 받쳐요. 몸에서 가장 큰 근육이에요.',['bridge','hipkick','rdl','kbswing']],
+  ['ham','햄스트링(허벅지 뒤)',155,184,'무릎을 굽히고 엉덩이를 펴요.',['legcurl','rdl','deadlift']],
+  ['calf','비복근(종아리)',155,230,'발뒤꿈치를 들어요. 걷고 뛸 때 몸을 밀어 줘요.',['jack','tread']]];
+let MMQ={mode:'learn',sel:null,qs:[],i:0,ok:0,q:null};
+function mmqSvg(){ const hl=MMQ.mode==='quiz'&&MMQ.q?MMQ.q.k:null, sel=MMQ.mode==='learn'?MMQ.sel:null;
+  const fig=x => `<g transform="translate(${x},0)" class="mm-b"><circle cx="40" cy="22" r="13"/><rect x="34" y="34" width="12" height="10" rx="3"/><path d="M18 50q22-10 44 0l-2 58q-2 22-6 30H26q-4-8-6-30z"/>
+    <path d="M18 52q-10 4-10 18l-2 60 8 2 6-56zM62 52q10 4 10 18l2 60-8 2-6-56z"/><path d="M26 136h28l-2 72-2 48h-9l-1-60-1 60h-9l-2-48z"/></g>`;
+  let h=`<svg viewBox="0 0 220 270" class="mm-svg" role="img" aria-label="몸 앞뒤 그림">${fig(0)}${fig(115)}<text x="40" y="268" class="mm-t">앞</text><text x="155" y="268" class="mm-t">뒤</text>`;
+  for(const p of MMQ_P){ const on=p[0]===hl||p[0]===sel; if(MMQ.mode==='quiz'&&!on) continue; h+=`<g data-mmqp="${p[0]}" class="mk${on?' on':''}"><circle cx="${p[2]}" cy="${p[3]}" r="${on?8:6}"/><circle cx="${p[2]}" cy="${p[3]}" r="2.6" class="c"/></g>`; }
+  return h+'</svg>'; }
+function mmqMoves(p){ const L=p[5].filter(k => EXK[k]); return L.length?`<div class="mm-mv">${L.map(k => `<button class="chip" data-move="${k}">${esc(EXK[k].n)}</button>`).join('')}</div>`:''; }
+function mmqSide(){ const h=LS.get('mmq',{best:0,hist:[]});
+  if(MMQ.mode==='learn'){ const p=MMQ_P.find(x => x[0]===MMQ.sel); return (p?`<b class="mm-n">${p[1]}</b><p class="mm-d">${p[4]}</p>${mmqMoves(p)}`:`<p class="small muted" style="margin:0">점을 눌러 보세요. 모두 ${MMQ_P.length}곳이에요.</p>`)
+      +`<div class="mm-chips">${MMQ_P.map(x => `<button class="${x[0]===MMQ.sel?'on':''}" data-mmqp="${x[0]}">${x[1].split('(')[0]}</button>`).join('')}</div>`; }
+  if(!MMQ.q) return `<p class="small muted" style="margin:0 0 8px">반짝이는 근육의 이름을 골라요. 8문제예요.</p><button class="btn primary" data-mmq="go">퀴즈 시작</button>${(h.hist||[]).length?`<p class="small muted" style="margin:8px 0 0">최고 ${h.best}/8 · 지난번 ${h.hist[0].ok}/8</p>`:''}`;
+  const q=MMQ.q, done=q.pick!=null, P=k => MMQ_P.find(x => x[0]===k);
+  return `<div class="spread small muted"><span>${MMQ.i+1} / ${MMQ.qs.length}</span><span>맞힘 ${MMQ.ok}</span></div><p class="mm-n" style="margin:4px 0 8px">반짝이는 근육은?</p>
+    <div class="mm-ops">${q.ops.map(k => `<button class="btn ${done?(k===q.k?'pq-ok':k===q.pick?'pq-no':''):''}" data-mmqa="${k}" ${done?'disabled':''}>${P(k)[1]}</button>`).join('')}</div>
+    ${done?`<p class="mm-d">${P(q.k)[4]}</p><button class="btn primary" data-mmq="next">${MMQ.i+1>=MMQ.qs.length?'결과 보기':'다음'}</button>`:''}`; }
+function mmqCardHtml(){ return `<div class="card mmq-card"><div class="spread"><h2>근육 이름 익히기 ${tip('앞·뒤 몸 그림에서 점을 누르면 근육 이름과 하는 일, 그 근육을 쓰는 대표 동작을 알려 줘요. 퀴즈에서는 반짝이는 곳의 이름을 네 개 중에서 골라요. 동작 설명에 나오는 근육 이름이 더 쉽게 들어와요.')}</h2></div>
+  <div class="seg mm-seg"><button class="${MMQ.mode==='learn'?'on':''}" data-mmqm="learn">배우기</button><button class="${MMQ.mode==='quiz'?'on':''}" data-mmqm="quiz">퀴즈</button></div>
+  <div class="mm-wrap"><div class="mm-fig">${mmqSvg()}</div><div class="mm-side">${mmqSide()}</div></div></div>`; }
+function mmqRedraw(){ const el=document.querySelector('.mmq-card'); if(!el) return; const w=document.createElement('div'); w.innerHTML=mmqCardHtml(); const n=w.firstElementChild; el.replaceWith(n); n.querySelectorAll('[data-move]').forEach(b => b.onclick=() => openMove(b.dataset.move)); }
+function mmqStart(){ const wr=(LS.get('mmq',{}).wrong)||{}, all=MMQ_P.map(x => x[0]), sh=A => A.map(x => [Math.random(),x]).sort((a,b) => a[0]-b[0]).map(x => x[1]);
+  const order=[...sh(all.filter(k => wr[k])).slice(0,3), ...sh(all)], qs=[]; for(const k of order){ if(qs.length>=8) break; if(qs.some(q => q.k===k)) continue; qs.push({k, ops:sh([k,...sh(all.filter(x => x!==k)).slice(0,3)]), pick:null}); }
+  MMQ=Object.assign(MMQ,{qs,i:0,ok:0,q:qs[0]}); }
+document.addEventListener('click', ev => { const b=ev.target.closest('[data-mmqm],[data-mmqp],[data-mmq],[data-mmqa]'); if(!b||!b.closest('.mmq-card')) return;
+  if(b.dataset.mmqm){ MMQ.mode=b.dataset.mmqm; MMQ.q=null; return mmqRedraw(); }
+  if(b.dataset.mmqp){ if(MMQ.mode!=='learn') return; MMQ.sel=b.dataset.mmqp; return mmqRedraw(); }
+  if(b.dataset.mmqa){ const q=MMQ.q; if(!q||q.pick!=null) return; q.pick=b.dataset.mmqa; const h=LS.get('mmq',{best:0,hist:[]}); h.wrong=h.wrong||{}; if(q.pick===q.k){ MMQ.ok++; if(h.wrong[q.k]>1) h.wrong[q.k]--; else delete h.wrong[q.k]; } else h.wrong[q.k]=(h.wrong[q.k]||0)+1; LS.set('mmq',h); return mmqRedraw(); }
+  const a=b.dataset.mmq; if(a==='go') mmqStart();
+  else if(a==='next'){ MMQ.i++; if(MMQ.i>=MMQ.qs.length){ const h=LS.get('mmq',{best:0,hist:[]}), first=!(h.days||{})[today()]; h.best=Math.max(h.best||0,MMQ.ok); h.hist=[{d:today(),ok:MMQ.ok}].concat(h.hist||[]).slice(0,30); h.days=h.days||{}; h.days[today()]=1; LS.set('mmq',h);
+      if(first&&MMQ.ok>0) wkgPoints(3); toast(`${MMQ.ok}/8 맞혔어요${MMQ.ok===8?' 🎉':''}${first&&MMQ.ok>0?' · 누크 포인트 +3':''}`); MMQ.q=null; } else MMQ.q=MMQ.qs[MMQ.i]; }
+  mmqRedraw(); });
+window.__mmq={get:() => MMQ, P:MMQ_P, start:mmqStart, html:mmqCardHtml};
 function pqCardHtml(){ return `<div class="card pq-card"><div class="spread"><b>어느 부위 운동일까?</b><span class="small muted">${PQ_N}문제</span></div><div id="pqBox">${pqInner()}</div></div>`; }
 function pqDraw(){ const b=document.getElementById('pqBox'); if(b) b.innerHTML=pqInner(); }
 function pqFinish(){ const st=LS.get('pq',{}), sc=PQ.qs.filter(q => q.ans===EXK[q.k].g).length, td=today();
@@ -1278,7 +1328,7 @@ function renderMoves(){
   const xf=exFirsts(), anyLog=Object.keys(xf).length>0;
   const list=D.EX.filter(e => (S.moveG==='all'||e.g===S.moveG) && (!S.moveMine||e.t<=settings.tier) && (!q||e.n.includes(q)) && (!S.moveNew||!xf[e.k]) && (!S.moveFav||prefOf(e.k)>0));
   v.innerHTML = `<div class="hello"><h1>동작 안내</h1><p>동작 ${D.EX.length}개를 기구 단계별로 모았어요. 누르면 3D 시범과 순서, 주의할 점, 내 최고 기록이 보여요.</p></div>
-  ${exploreCardHtml(xf)}${backCardHtml()}${pqCardHtml()}${nextTierHtml(xf)}${diyCardHtml()}${vidCardHtml()}
+  ${exploreCardHtml(xf)}${backCardHtml()}${pqCardHtml()}${mmqCardHtml()}${nextTierHtml(xf)}${diyCardHtml()}${vidCardHtml()}
   <div class="card"><div class="toolbar"><input type="search" id="mq" placeholder="동작 이름 찾기" value="${esc(S.moveQ)}"><label class="chip ${S.moveMine?'on':''}" id="mine" data-tip="지금 운동방 기구(${esc(tierName())})로 할 수 있는 동작만 보여요."><span>내 기구로 되는 것만</span></label>${anyLog?`<label class="chip ${S.moveNew?'on':''}" id="mnew" data-tip="아직 한 번도 기록하지 않은 동작만 보여요."><span>안 해 본 것만</span></label>`:''}${Object.values(LS.get('pref',{})).some(x => x>0)?`<label class="chip ${S.moveFav?'on':''}" id="mfav" data-tip="자주 넣기로 고른 동작만 보여요."><span>⭐ 자주 넣기</span></label>`:''}</div>
     <div class="chips" style="margin-top:10px">${[['all','전체'],...Object.entries(D.GROUPS)].map(([k,n]) => `<button class="chip ${S.moveG===k?'on':''}" data-g="${k}">${n}</button>`).join('')}</div>
     <div class="moves">${list.map(e => { const b=bestE1(e.k); return `<button class="mv" data-move="${e.k}"><span class="mi">${ico(e.g==='cardio'?'flame':e.g==='mobility'?'moves':'dumbbell')}</span><span class="grow"><b>${esc(e.n)}</b><small>${D.GROUPS[e.g]} · ${D.TIERS[e.t].short}${b?` · 최고 ${Math.round(b)}kg`:''}</small></span>${prefOf(e.k)>0?'<span class="tag pf">⭐</span>':prefOf(e.k)<0?'<span class="tag">계획에서 뺌</span>':''}${anyLog&&!xf[e.k]&&e.t<=settings.tier?'<span class="tag new">처음</span>':''}${DEMO.has(e.k)?'<span class="tag acc">3D 시범</span>':''}${e.t>settings.tier?'<span class="tag">기구 필요</span>':''}</button>`; }).join('') || '<div class="empty"><b>맞는 동작이 없어요</b></div>'}</div></div>`;
