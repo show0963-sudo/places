@@ -838,11 +838,11 @@ const B = {
     if(k.big) g.scale.setScalar(1.15); return { bone: 'head', obj: g }; },
   // 남바위: 정수리가 뚫린 검은 겨울 모자(뒤·귀를 덮음)+갈색 털 테두리+이마 앞 빨간 술 장식+뒤로 늘어진 짧은 댕기
   nambawi: (k) => { const g = new THREE.Group(); const m = M(k.c || 0x1a1a2a, { roughness: 0.6 }); m.side = THREE.DoubleSide; const fur = M(0x8a6a4a, { roughness: 1 }); const red = M(k.c2 || 0xd83a3a, { roughness: 0.6 });
-    g.add(mesh(new THREE.CylinderGeometry(0.6, 0.68, 0.5, 20, 1, true, Math.PI * 0.25, Math.PI * 1.5), m, 0, 0.62, -0.02));
-    g.add(mesh(new THREE.TorusGeometry(0.62, 0.07, 6, 20), fur, 0, 0.86, -0.02, Math.PI / 2, 0, 0)); g.add(mesh(new THREE.TorusGeometry(0.68, 0.06, 6, 20, Math.PI * 1.5), fur, 0, 0.38, -0.02, Math.PI / 2, 0, Math.PI * 0.75));
-    for(const sx of [-1, 1]) g.add(mesh(new THREE.SphereGeometry(0.2, 8, 6), m, sx * 0.64, 0.32, -0.05, 0, 0, 0, [0.5, 1.2, 1]));
-    g.add(mesh(new THREE.SphereGeometry(0.1, 8, 6), red, 0, 0.9, 0.6)); for(let i = 0; i < 5; i++) g.add(mesh(new THREE.CylinderGeometry(0.018, 0.012, 0.2, 4), red, -0.08 + i * 0.04, 0.78, 0.63));
-    g.add(mesh(new THREE.BoxGeometry(0.16, 0.5, 0.03), m, 0, 0.3, -0.7, 0.2, 0, 0));
+    g.add(mesh(new THREE.SphereGeometry(0.7, 22, 12, Math.PI / 2 + 0.75, Math.PI * 2 - 1.5, 0.42, 1.4), m, 0, 0.42, -0.02));
+    g.add(mesh(new THREE.TorusGeometry(0.29, 0.06, 6, 18), fur, 0, 1.05, -0.02, Math.PI / 2, 0, 0));
+    const edge = new THREE.Group(); edge.position.set(0, 0.42, -0.02); g.add(edge); for(let i = 0; i <= 8; i++){ const th = 0.42 + i / 8 * 1.4; for(const sd of [-1, 1]){ const ph = Math.PI / 2 + sd * 0.75; edge.add(mesh(new THREE.SphereGeometry(0.075, 6, 4), fur, -0.71 * Math.cos(ph) * Math.sin(th), 0.71 * Math.cos(th), 0.71 * Math.sin(ph) * Math.sin(th))); } }
+    g.add(mesh(new THREE.SphereGeometry(0.1, 8, 6), red, 0, 1.12, 0.22)); for(let i = 0; i < 5; i++) g.add(mesh(new THREE.CylinderGeometry(0.018, 0.012, 0.22, 4), red, -0.08 + i * 0.04, 0.98, 0.3, 0.5, 0, 0));
+    g.add(mesh(new THREE.BoxGeometry(0.16, 0.5, 0.03), m, 0, 0.05, -0.72, 0.2, 0, 0));
     if(k.big) g.scale.setScalar(1.15); return { bone: 'head', obj: g }; },
   // 책보: 등에 비스듬히 멘 보자기 책 꾸러미(쪽빛 보자기+매듭 귀+책 모서리)+가슴 앞 짧은 매듭 끈
   chaekbo: (k) => { const g = new THREE.Group(); const cl = M(k.c || 0x3a6ab8, { roughness: 0.85 }); const pat = M(0xf4e8c8, { roughness: 0.8 });
