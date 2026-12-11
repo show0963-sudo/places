@@ -156,6 +156,7 @@ export const EXCL = {
   sobok: { base: 'w_knife', name: '이팝 꽃가지 단검', fx: 'star', hex: 0xf4f4ec, sk: { petalstab: { pow: 3 }, shakeipae: { cd: 1 } }, t: '꽃잎 찌르기 위력 +3, 이팝나무 흔들기 대기 −1' },
   dorikkae: { base: 'w_axe', name: '보리 타작 도끼', fx: 'sun', hex: 0xc8a04a, sk: { flailswing: { pow: 3 }, setmillstone: { cd: 1 } }, t: '도리깨질 위력 +3, 맷돌 놓기 대기 −1' },
   deulnyeok: { base: 'w_sword', name: '들녘 낫칼', fx: 'sun', hex: 0x6ab84a, sk: { reapslash: { pow: 3 }, plantsheaf: { cd: 1 } }, t: '보리 베기 위력 +3, 낫 꽂은 볏단 세우기 대기 −1' },
+  seondeul: { base: 'w_sword', name: '선들바람 이슬검', fx: 'moon', hex: 0xc8a86a, sk: { dewslash: { pow: 3 }, freecricket: { cd: 1 } }, t: '이슬 베기 위력 +3, 귀뚜라미 풀어 주기 대기 −1' },
   sinae: { base: 'w_axe', name: '계곡 너럭바위 도끼', fx: 'water', hex: 0x4ab8a8, sk: { valleychop: { pow: 3 }, setbench: { cd: 1 } }, t: '계곡물 도끼질 위력 +3, 평상 펴기 대기 −1' },
   maru: { base: 'w_knife', name: '처마 낙숫물 단검', fx: 'water', hex: 0x5a9ad8, sk: { dripknife: { pow: 3 }, seteave: { cd: 1 } }, t: '빗방울 찌르기 위력 +3, 처마 끝 받치기 대기 −1' },
   baragi: { base: 'w_staff', name: '해바라기 대 지팡이', fx: 'sun', hex: 0xf8c83a, sk: { seedburst: { pow: 3 }, growsunflower: { cd: 1 } }, t: '해바라기 씨 톡 위력 +3, 해바라기 심기 대기 −1' },
@@ -321,6 +322,7 @@ export const STARTER = {
   baragi: ['w_staff', null, null, 'c_mage'],
   maru: ['w_knife', null, null, 'c_rogue'],
   sinae: ['w_axe', null, null, 'c_barb'],
+  seondeul: ['w_sword', null, null, 'c_knight'],
 };
 
 /* ---------- 영웅 성장: 레벨 · 등급(★) · 기술 ---------- */

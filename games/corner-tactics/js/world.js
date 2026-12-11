@@ -654,6 +654,13 @@ export function buildWorld(act, maps, art){
       const tray = new THREE.Mesh(new THREE.BoxGeometry(0.8, 0.12, 0.5), new THREE.MeshStandardMaterial({ color: 0x6ab84a })); tray.position.set(0.7, 0.06, 0.3); gg.add(tray);
       gg.position.set(spot.x, TOPY, spot.z); g.add(gg); }
   }
+  if(act === 93){ // 입추 첫 귀뚜라미 우는 툇마루: 길에서 먼 곳에 둥근 초가지붕 집 한 채와 억새
+    const spot = tiles.filter(t => !t.edge && t.c >= 6 && t.c <= COLS - 11 && t.r >= 4 && t.r <= ROWS - 5 && (t.kind === 'grass' || t.kind === 'meadow') && !nodes.some(n => Math.abs(n.c - t.c) + Math.abs(n.r - t.r) <= 1)).sort((a, b) => b.dd - a.dd)[0];
+    if(spot){ spot.kind = 'built'; const gg = new THREE.Group(); const wall = new THREE.Mesh(new THREE.BoxGeometry(1.2, 0.5, 0.8), new THREE.MeshStandardMaterial({ color: 0xd8cca8 })); wall.position.y = 0.25; gg.add(wall);
+      const roof = new THREE.Mesh(new THREE.SphereGeometry(0.85, 12, 6, 0, Math.PI * 2, 0, Math.PI / 2), new THREE.MeshStandardMaterial({ color: 0xb89a5a })); roof.scale.set(1, 0.45, 0.7); roof.position.y = 0.5; gg.add(roof);
+      for(let i = 0; i < 5; i++){ const s = new THREE.Mesh(new THREE.ConeGeometry(0.03, 0.7, 4), new THREE.MeshStandardMaterial({ color: 0xc8b878 })); s.position.set(0.9 + (i % 3) * 0.1, 0.35, -0.2 + i * 0.1); gg.add(s); }
+      gg.position.set(spot.x, TOPY, spot.z); g.add(gg); }
+  }
   if(act === 92){ // 대서 무더위 피하는 계곡 평상: 길에서 먼 곳에 작은 평상과 파라솔, 옆으로 흐르는 물
     const spot = tiles.filter(t => !t.edge && t.c >= 6 && t.c <= COLS - 11 && t.r >= 4 && t.r <= ROWS - 5 && (t.kind === 'grass' || t.kind === 'meadow') && !nodes.some(n => Math.abs(n.c - t.c) + Math.abs(n.r - t.r) <= 1)).sort((a, b) => b.dd - a.dd)[0];
     if(spot){ spot.kind = 'built'; const gg = new THREE.Group(); const wd = new THREE.MeshStandardMaterial({ color: 0xb8844a }); const wt = new THREE.MeshStandardMaterial({ color: 0x6ac8e8, transparent: true, opacity: 0.8 });

@@ -845,6 +845,15 @@ const B = {
     for(const sx of [-1, 1]) f.add(mesh(new THREE.SphereGeometry(0.12, 6, 4), lf, sx * 0.2, -0.38, -0.05, 0, 0, sx * 0.8, [1.6, 0.6, 0.2]));
     g.userData.efx = t => { f.rotation.z = -0.35 + Math.sin(t * 0.8) * 0.08; };
     return { bone: 'head', obj: g }; },
+  // 대나무 채롱: 오른쪽 허리에 찬 작은 대나무 귀뚜라미 집(살 여덟 개·둥근 뚜껑·끈), 안에서 귀뚜라미가 꼼지락
+  bamboocage: (k) => { const g = new THREE.Group(); const bm = M(0xc8b06a); const dk = M(0x8a6a3a); const bug = M(0x5a3a1a);
+    const c = new THREE.Group(); c.position.set(0.6, 0.0, 0.22); c.rotation.set(0.2, 0, -0.3); g.add(c);
+    c.add(mesh(new THREE.CylinderGeometry(0.17, 0.17, 0.04, 12), dk, 0, -0.14, 0)); c.add(mesh(new THREE.ConeGeometry(0.2, 0.12, 12), bm, 0, 0.2, 0));
+    for(let i = 0; i < 8; i++){ const a = i / 8 * Math.PI * 2; c.add(mesh(new THREE.CylinderGeometry(0.012, 0.012, 0.3, 4), bm, Math.cos(a) * 0.15, 0.01, Math.sin(a) * 0.15)); }
+    const b = mesh(new THREE.SphereGeometry(0.06, 6, 4), bug, 0, -0.08, 0, 0, 0, 0, [1.6, 0.8, 1]); c.add(b);
+    c.add(mesh(new THREE.CylinderGeometry(0.01, 0.01, 0.25, 4), dk, 0, 0.36, 0));
+    g.userData.efx = t => { b.position.x = Math.sin(t * 3) * 0.04; b.rotation.y = t * 1.5; };
+    return { bone: 'hips', obj: g }; },
   // 합죽선: 등에 비스듬히 멘 커다란 접부채(대나무 살+하얀 한지+파란 물결 무늬), 살랑살랑 부채질
   buchae: (k) => { const g = new THREE.Group(); const pp = M(0xf8f4e8, { side: THREE.DoubleSide }); const rib = M(0x9a7a4a); const wv = M(0x4aa8d8, { side: THREE.DoubleSide });
     const f = new THREE.Group(); f.position.set(0.3, 0.5, -0.5); f.rotation.set(0.15, Math.PI, 0.5); f.scale.setScalar(1.3); g.add(f);
