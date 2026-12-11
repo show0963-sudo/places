@@ -128,6 +128,7 @@ export const EXCL = {
   eunsol: { base: 'w_knife', name: '단풍잎 잠자리채', fx: 'sun', hex: 0xe8603a, sk: { netswing: { pow: 3 }, reedperch: { cd: 1 } }, t: '잠자리채 휘두르기 위력 +3, 갈대 횃대 꽂기 대기 −1' },
   nunbit: { base: 'w_sword', name: '눈꽃 썰매 검', fx: 'star', hex: 0xbfe8ff, sk: { snowslash: { pow: 3 }, sledramp: { cd: 1 } }, t: '눈보라 베기 위력 +3, 썰매 출발대 놓기 대기 −1' },
   chansol: { base: 'w_axe', name: '얼음 깨는 큰도끼', fx: 'moon', hex: 0x8ad0ff, sk: { icechop: { pow: 3 }, drillhole: { cd: 1 } }, t: '얼음 깨기 도끼질 위력 +3, 얼음 구멍 뚫기 대기 −1' },
+  kkotbi: { base: 'w_staff', name: '벚꽃 가지 지팡이', fx: 'sun', hex: 0xffb8d0, sk: { petalbolt: { pow: 3 }, plantcherry: { cd: 1 } }, t: '꽃잎 화살 위력 +3, 벚나무 심기 대기 −1' },
   eunha: { base: 'w_gcbow', name: '은하 혜성 석궁', fx: 'star', hex: 0xffc860, sk: { cometshot: { pow: 3 }, laybelt: { cd: 1 } }, t: '혜성 쏘기 위력 +3, 화물칸 깔기 대기 −1' },
   mulbit: { base: 'w_staff', name: '해구 산호 지팡이', fx: 'water', hex: 0xff8a8a, sk: { coralbolt: { pow: 3 }, plantcoral: { cd: 1 } }, t: '산호 빛살 위력 +3, 산호 심기 대기 −1' },
   haru: { base: 'w_sword', name: '정오의 해시계 검', fx: 'sun', hex: 0xffd060, sk: { noonslash: { pow: 3 }, plantdial: { cd: 1 } }, t: '정오 베기 위력 +3, 해시계 세우기 대기 −1' },
@@ -259,6 +260,7 @@ export const STARTER = {
   eunsol: ['w_knife', null, null, 'c_rogue'],
   nunbit: ['w_sword', null, null, 'c_knight'],
   chansol: ['w_axe', null, null, 'c_barb'],
+  kkotbi: ['w_staff', null, null, 'c_mage'],
 };
 
 /* ---------- 영웅 성장: 레벨 · 등급(★) · 기술 ---------- */
