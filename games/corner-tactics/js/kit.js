@@ -838,7 +838,7 @@ const B = {
     if(k.big) g.scale.setScalar(1.15); return { bone: 'head', obj: g }; },
   // 책보: 등에 비스듬히 멘 보자기 책 꾸러미(쪽빛 보자기+매듭 귀+책 모서리)+가슴 앞 짧은 매듭 끈
   chaekbo: (k) => { const g = new THREE.Group(); const cl = M(k.c || 0x3a6ab8, { roughness: 0.85 }); const pat = M(0xf4e8c8, { roughness: 0.8 });
-    const pack = new THREE.Group(); pack.position.set(0, 0.05, -0.62); pack.rotation.set(0.1, 0, 0.35); g.add(pack);
+    const pack = new THREE.Group(); pack.position.set(-0.1, 0.42, -0.6); pack.rotation.set(0.15, 0, 0.45); pack.scale.setScalar(1.35); g.add(pack);
     pack.add(mesh(new THREE.BoxGeometry(0.72, 0.5, 0.26), cl)); pack.add(mesh(new THREE.BoxGeometry(0.66, 0.08, 0.2), pat, 0, 0.29, 0));
     for(const sx of [-1, 1]){ pack.add(mesh(new THREE.ConeGeometry(0.08, 0.22, 5), cl, sx * 0.4, 0.3, 0.02, 0, 0, -sx * 0.9)); }
     pack.add(mesh(new THREE.SphereGeometry(0.09, 6, 5), cl, 0, 0.3, 0.1)); for(let i = 0; i < 3; i++) pack.add(mesh(new THREE.CircleGeometry(0.05, 6), pat, -0.22 + i * 0.22, -0.05, 0.135));
