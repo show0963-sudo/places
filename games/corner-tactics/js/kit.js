@@ -836,6 +836,14 @@ const B = {
     g.add(mesh(new THREE.TorusGeometry(0.645, 0.045, 6, 24), band, 0, 0.56, -0.02, Math.PI / 2 - 0.1, 0, 0));
     for(const sx of [-1, 1]) g.add(mesh(new THREE.BoxGeometry(0.07, 0.6, 0.03), m, sx * 0.14, 0.2, -0.7, 0.25, 0, sx * 0.25));
     if(k.big) g.scale.setScalar(1.15); return { bone: 'head', obj: g }; },
+  // 갓: 검은 반투명 넓은 챙+높은 원통 모자+흰 갓끈(구슬)+챙 위 눈송이
+  gat: (k) => { const g = new THREE.Group(); const m = M(k.c || 0x1a1a22, { roughness: 0.4 }); const brimM = M(k.c || 0x1a1a22, { roughness: 0.4, transparent: true, opacity: 0.72 }); brimM.side = THREE.DoubleSide;
+    g.add(mesh(new THREE.CylinderGeometry(1.0, 1.0, 0.02, 28), brimM, 0, 0.72, -0.04, -0.06, 0, 0)); g.add(mesh(new THREE.CylinderGeometry(0.34, 0.38, 0.5, 18), m, 0, 0.98, -0.06, -0.06, 0, 0));
+    g.add(mesh(new THREE.TorusGeometry(0.39, 0.025, 5, 18), M(0x3a3a44), 0, 0.75, -0.04, Math.PI / 2 - 0.06, 0, 0));
+    for(const sx of [-1, 1]){ for(let i = 0; i < 5; i++) g.add(mesh(new THREE.SphereGeometry(0.035, 6, 4), M(0xf4f0e4), sx * (0.56 - i * 0.03), 0.6 - i * 0.14, 0.2 + i * 0.04)); }
+    const flakes = []; for(let i = 0; i < 5; i++){ const f = mesh(new THREE.OctahedronGeometry(0.04, 0), M(0xffffff, { emissive: 0xc8e8ff, emissiveIntensity: 0.6 }), Math.cos(i * 1.3) * 0.75, 0.76, Math.sin(i * 1.3) * 0.75); g.add(f); flakes.push(f); }
+    g.userData.efx = t => { flakes.forEach((f, i) => { f.rotation.y = t * 2 + i; }); };
+    if(k.big) g.scale.setScalar(1.15); return { bone: 'head', obj: g, glint: true }; },
   // 고무 대야: 등에 멘 빨간 고무 대야(비스듬)+삐져나온 배춧잎 셋+멜빵 끈
   gomutub: (k) => { const g = new THREE.Group(); const m = M(k.c || 0xd83a3a, { roughness: 0.45 }); m.side = THREE.DoubleSide; const lf = M(0x8ac85a, { roughness: 0.6 }); lf.side = THREE.DoubleSide; const wh = M(0xf4f8e0, { roughness: 0.6 });
     const tub = new THREE.Group(); tub.position.set(0, 0.2, -0.62); tub.rotation.x = -1.2; g.add(tub); tub.add(mesh(new THREE.CylinderGeometry(0.52, 0.4, 0.3, 18, 1, true), m, 0, 0, 0)); tub.add(mesh(new THREE.CircleGeometry(0.4, 18), m, 0, -0.15, 0, Math.PI / 2, 0, 0)); tub.add(mesh(new THREE.TorusGeometry(0.52, 0.04, 6, 20), m, 0, 0.15, 0, Math.PI / 2, 0, 0));
