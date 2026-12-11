@@ -783,6 +783,14 @@ const B = {
     g.add(mesh(new THREE.TorusGeometry(0.15, 0.02, 6, 16), gl, 0, 0.33, -0.585, Math.PI / 2 - 0.15, 0, 0));
     for(const sd of [-1, 1]) g.add(mesh(new THREE.BoxGeometry(0.05, 0.62, 0.04), st, sd * 0.17, 0.18, -0.2, 0.25, 0, 0));
     if(k.big) g.scale.setScalar(1.25); return { bone: 'chest', obj: g }; },
+  // 팽이: 허리 둘레를 도는 작은 팽이 두 개(원뿔 몸통+색 띠+꼭지), 빙글빙글 자전
+  spintop: (k) => { const piv = new THREE.Group(); piv.position.y = k.big ? 0.9 : 0.75; const tops = [];
+    for(let i = 0; i < 2; i++){ const t = new THREE.Group(); const body = mesh(new THREE.ConeGeometry(0.13, 0.2, 10), M(k.c || 0xe8a030, { roughness: 0.4 }), 0, 0, 0, Math.PI, 0, 0); t.add(body);
+      t.add(mesh(new THREE.CylinderGeometry(0.135, 0.135, 0.05, 10), M(k.c2 || 0x3a6ad8, { roughness: 0.3 }), 0, 0.1, 0)); t.add(mesh(new THREE.CylinderGeometry(0.02, 0.02, 0.1, 6), M(0x5a3a22), 0, 0.17, 0));
+      t.userData.a = i * Math.PI; piv.add(t); tops.push(t); }
+    if(k.big) piv.scale.setScalar(1.5);
+    piv.userData.efx = t => { for(const o of tops){ const a = o.userData.a + t * 1.6; o.position.set(Math.cos(a) * 0.62, Math.sin(t * 3 + o.userData.a) * 0.04, Math.sin(a) * 0.62); o.rotation.y = t * 14; o.rotation.z = Math.sin(t * 2 + o.userData.a) * 0.15; } };
+    return { wrap: true, obj: piv, glint: true }; },
   // 벌 날개: 등에 반투명 타원 날개 두 쌍(진한 테두리), 빠르게 파닥임
   beewings: (k) => { const g = new THREE.Group(); const m = new THREE.MeshStandardMaterial({ color: k.c || 0xeaf6ff, transparent: true, opacity: 0.55, side: THREE.DoubleSide, depthWrite: false, roughness: 0.1, metalness: 0.2 }); const ed = M(k.c2 || 0x3a2a14);
     const ws = []; for(const sd of [-1, 1]) for(const [len, y, tilt] of [[0.85, 0.35, 0.35], [0.6, 0.05, -0.25]]){ const piv = new THREE.Group(); piv.position.set(sd * 0.12, y, -0.45); g.add(piv);
