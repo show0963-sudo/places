@@ -1238,6 +1238,7 @@ function damageEnemy(e, amt, o = {}){
     if(bl('jingle') && !o.dot && G.run.time < (p.jingleT || -1)){ dmg *= 1 + JING_K + 0.12 * (bl('jingle') - 1); o.jingHit = true; statAdd('jingleHits'); if((save.stats.jingleHits || 0) >= 200) unlock('jingle200'); }
     if(bl('march') && !o.dot && p.marchN > 0){ dmg *= 1 + p.marchN * (MARCH_K + 0.015 * (bl('march') - 1)); o.marchHit = true; if(p.marchN >= MARCH_MAX) o.marchFull = true; if(p.marchN > 5){ statAdd('marchHits'); if((save.stats.marchHits || 0) >= 200) unlock('march200'); } }
     if(bl('dusk') && !o.dot){ const db = duskBonus(); if(db > 0){ dmg *= 1 + db; o.duskHit = true; if(db >= duskCap() - 1e-9){ o.duskFull = true; if(G.run.duskShown !== G.run.roomT0){ G.run.duskShown = G.run.roomT0; floaters.add(P.x, 3.6, P.z, '🌇 뒷심 가득!', 'crit'); } } if(db >= 0.2){ statAdd('duskHits'); if((save.stats.duskHits || 0) >= 200) unlock('dusk200'); } } }
+    if(bl('harvest') && !o.dot){ const hb = harvestBonus(); if(hb > 0){ dmg *= 1 + hb; if(hb >= harvestCap() - 1e-9) o.harvFull = true; if(hb >= 0.15){ statAdd('harvestHits'); if((save.stats.harvestHits || 0) >= 200) unlock('harvest200'); } } }
     if(bl('journey') && !o.dot){ const jb = journeyBonus(); if(jb > 0){ dmg *= 1 + jb; if(jb >= 0.15){ o.jourHit = true; statAdd('journeyHits'); if((save.stats.journeyHits || 0) >= 200) unlock('journey200'); } } }
     if(bl('medley') && !o.dot){ const mb = medleyBonus(); if(mb > 0){ dmg *= 1 + mb; o.medHit = true; if(mb >= 0.15){ statAdd('medleyHits'); if((save.stats.medleyHits || 0) >= 200) unlock('medley200'); } } }
     if(bl('focus') && !o.dot){ if(p.focusE === e) p.focusN = Math.min(FOC_MAX, (p.focusN || 0) + 1); else { p.focusE = e; p.focusN = 0; } if(p.focusN > 0){ dmg *= 1 + p.focusN * (FOC_K + 0.03 * (bl('focus') - 1)); o.focHit = true; o.focFull = p.focusN >= FOC_MAX; statAdd('focusHits'); if((save.stats.focusHits || 0) >= 200) unlock('focus200'); } }
@@ -1299,6 +1300,7 @@ function damageEnemy(e, amt, o = {}){
   if(e.hp <= 0 && o.jingHit){ statAdd('jingleKills'); if((save.stats.jingleKills || 0) >= 60) unlock('jingleKill'); }
   if(e.hp <= 0 && bl('march')){ if(o.marchFull){ statAdd('marchKills'); if((save.stats.marchKills || 0) >= 60) unlock('marchKill'); } const was = P.marchN || 0; P.marchN = Math.min(MARCH_MAX, was + 1); if(P.marchN === MARCH_MAX && was < MARCH_MAX) floaters.add(P.x, 3.6, P.z, '🎖️ 무사 행진 10걸음!', 'crit'); }
   if(e.hp <= 0 && o.duskFull){ statAdd('duskKills'); if((save.stats.duskKills || 0) >= 60) unlock('duskKill'); }
+  if(e.hp <= 0 && bl('harvest') && G.run){ if(o.harvFull){ statAdd('harvestKills'); if((save.stats.harvestKills || 0) >= 60) unlock('harvestKill'); } if(!e.boss){ if(G.run.harvRoom !== G.run.roomT0){ G.run.harvRoom = G.run.roomT0; G.run.harvN = 0; } const was = harvestBonus(); G.run.harvN = (G.run.harvN || 0) + 1; if(was < harvestCap() - 1e-9 && harvestBonus() >= harvestCap() - 1e-9) floaters.add(P.x, 3.6, P.z, '🌾 수확 가득!', 'crit'); } }
   if(e.hp <= 0 && o.jourHit){ statAdd('journeyKills'); if((save.stats.journeyKills || 0) >= 60) unlock('journeyKill'); }
   if(e.hp <= 0 && o.medHit){ statAdd('medleyKills'); if((save.stats.medleyKills || 0) >= 80) unlock('medleyKill'); }
   if(e.hp <= 0 && o.wealthHit){ statAdd('wealthKills'); if((save.stats.wealthKills || 0) >= 80) unlock('wealthKill'); }
@@ -1332,6 +1334,9 @@ const DUSK_T0 = 6, DUSK_STEP = 2, DUSK_K = 0.04, DUSK_K2 = 0.06, DUSK_CAP = 0.3,
 function duskCap(){ return bl('dusk') > 1 ? DUSK_CAP2 : DUSK_CAP; }
 function duskBonus(){ const lv = bl('dusk'); if(!lv || !G.run || G.run.roomT0 == null) return 0; const t = G.run.time - G.run.roomT0 - DUSK_T0; if(t < DUSK_STEP) return 0; return Math.min(duskCap(), Math.floor(t / DUSK_STEP) * (lv > 1 ? DUSK_K2 : DUSK_K)); }
 const MED_K = 0.01, MED_K2 = 0.015, MED_CAP = 0.25, MED_CAP2 = 0.35; // 축복 꾸러미: 가진 축복 가짓수(자기 포함)마다 +1%(겹치면 1.5%), 최대 25%(35%)
+const HARV_K = 0.03, HARV_K2 = 0.045, HARV_CAP = 0.3, HARV_CAP2 = 0.45; // 한 방 수확: 지금 방에서 쓰러뜨린 적마다 피해 +3%(겹치면 4.5%), 최대 30%(45%), 새 방에서 0
+function harvestCap(){ return bl('harvest') > 1 ? HARV_CAP2 : HARV_CAP; }
+function harvestBonus(){ const lv = bl('harvest'); if(!lv || !G.run || G.run.harvRoom !== G.run.roomT0) return 0; return Math.min(harvestCap(), (G.run.harvN || 0) * (lv > 1 ? HARV_K2 : HARV_K)); }
 const JOUR_K = 0.015, JOUR_K2 = 0.0225, JOUR_CAP = 0.3, JOUR_CAP2 = 0.45; // 긴 여정: 이번 원정에서 정리한 방마다 피해 +1.5%(겹치면 2.25%), 최대 30%(45%)
 function journeyBonus(){ const lv = bl('journey'); if(!lv || !G.run) return 0; return Math.min(lv > 1 ? JOUR_CAP2 : JOUR_CAP, (G.run.roomsCleared || 0) * (lv > 1 ? JOUR_K2 : JOUR_K)); }
 function medleyBonus(){ const lv = bl('medley'); if(!lv || !G.run) return 0; const n = Object.keys(G.run.bless).filter(k => G.run.bless[k] > 0).length; return Math.min(lv > 1 ? MED_CAP2 : MED_CAP, n * (lv > 1 ? MED_K2 : MED_K)); }
