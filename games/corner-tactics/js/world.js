@@ -449,6 +449,12 @@ export function buildWorld(act, maps, art){
       for(let i = 0; i < 3; i++){ const rr = 1.0 - i * 0.28; const tier = new THREE.Mesh(new THREE.CylinderGeometry(rr, rr + 0.05, 0.28, 16), soil); tier.position.y = 0.14 + i * 0.28; gg.add(tier); const hedge = new THREE.Mesh(new THREE.TorusGeometry(rr - 0.06, 0.08, 6, 20), tea); hedge.rotation.x = Math.PI / 2; hedge.position.y = 0.3 + i * 0.28; gg.add(hedge); }
       gg.position.set(spot.x, TOPY, spot.z); g.add(gg); }
   }
+  if(act === 59){ // 고추잠자리 단풍 들판: 길에서 먼 곳에 단풍나무 한 그루
+    const spot = tiles.filter(t => !t.edge && t.c >= 6 && t.c <= COLS - 11 && t.r >= 4 && t.r <= ROWS - 5 && (t.kind === 'grass' || t.kind === 'meadow') && !nodes.some(n => Math.abs(n.c - t.c) + Math.abs(n.r - t.r) <= 1)).sort((a, b) => b.dd - a.dd)[0];
+    if(spot){ spot.kind = 'built'; const gg = new THREE.Group(); const bark = new THREE.MeshStandardMaterial({ color: 0x5a3a26 }); const tr = new THREE.Mesh(new THREE.CylinderGeometry(0.12, 0.18, 1.4, 7), bark); tr.position.y = 0.7; gg.add(tr);
+      [0xd8503a, 0xe8843a, 0xf0b84a, 0xc8402e, 0xe86a3a].forEach((c, i) => { const b = new THREE.Mesh(new THREE.IcosahedronGeometry(0.55, 0), new THREE.MeshStandardMaterial({ color: c, flatShading: true })); const a = i / 5 * Math.PI * 2; b.position.set(i ? Math.cos(a) * 0.45 : 0, i ? 1.5 : 2.0, i ? Math.sin(a) * 0.45 : 0); gg.add(b); });
+      gg.position.set(spot.x, TOPY, spot.z); g.add(gg); }
+  }
   W.obs = null;
   if(act === 31){ // 유성우 천문대: 길에서 먼 곳에 둥근 돔 천문대, 위로 별똥별이 지나가요
     const spot = tiles.filter(t => !t.edge && t.c >= 6 && t.c <= COLS - 11 && t.r >= 4 && t.r <= ROWS - 5 && (t.kind === 'grass' || t.kind === 'meadow') && !nodes.some(n => Math.abs(n.c - t.c) + Math.abs(n.r - t.r) <= 1)).sort((a, b) => b.dd - a.dd)[0];

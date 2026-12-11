@@ -783,6 +783,13 @@ const B = {
     g.add(mesh(new THREE.TorusGeometry(0.15, 0.02, 6, 16), gl, 0, 0.33, -0.585, Math.PI / 2 - 0.15, 0, 0));
     for(const sd of [-1, 1]) g.add(mesh(new THREE.BoxGeometry(0.05, 0.62, 0.04), st, sd * 0.17, 0.18, -0.2, 0.25, 0, 0));
     if(k.big) g.scale.setScalar(1.25); return { bone: 'chest', obj: g }; },
+  // 잠자리채: 등에 비스듬히 멘 긴 나무 자루+끝의 둥근 테+하얀 그물 주머니(어깨 위로 쑥 솟음)
+  netpole: (k) => { const g = new THREE.Group(); const w = M(k.c || 0x8a6a42, { roughness: 0.8 }); const nm = new THREE.MeshStandardMaterial({ color: k.c2 || 0xf4f0e0, transparent: true, opacity: 0.6, side: THREE.DoubleSide, roughness: 0.9 });
+    const piv = new THREE.Group(); piv.position.set(0.05, 0.2, -0.36); piv.rotation.set(0.15, 0, -0.5); g.add(piv);
+    piv.add(mesh(new THREE.CylinderGeometry(0.025, 0.03, 1.7, 6), w, 0, 0.55, 0));
+    const hoop = mesh(new THREE.TorusGeometry(0.2, 0.02, 6, 18), w, 0, 1.6, 0, Math.PI / 2, 0, 0); piv.add(hoop);
+    const net = new THREE.Mesh(new THREE.ConeGeometry(0.2, 0.36, 12, 1, true), nm); net.position.set(0, 1.6, -0.18); net.rotation.x = -Math.PI / 2; piv.add(net);
+    if(k.big) g.scale.setScalar(1.25); return { bone: 'chest', obj: g }; },
   // 찻잎 바구니: 등에 멘 대나무 바구니(아래가 좁은 원통+엮은 띠 세 줄)+위로 삐죽 나온 찻잎+어깨끈
   teabasket: (k) => { const g = new THREE.Group(); const m = M(k.c || 0xc89a5a, { roughness: 0.9 }); const bd = M(0x8a6a3a, { roughness: 0.9 }); const lf = M(k.c2 || 0x6ac04a, { roughness: 0.6 }); lf.side = THREE.DoubleSide;
     const bk = new THREE.Mesh(new THREE.CylinderGeometry(0.24, 0.16, 0.5, 12, 1, true), m); m.side = THREE.DoubleSide; bk.position.set(0, 0.1, -0.5); bk.rotation.x = -0.12; g.add(bk); const bot = new THREE.Mesh(new THREE.CircleGeometry(0.16, 12), bd); bot.rotation.x = Math.PI / 2; bot.position.set(0, -0.15, -0.47); g.add(bot);
