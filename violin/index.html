@@ -1301,6 +1301,14 @@ body.inst-drum .kw-card{display:none}
 .abm-ax{position:relative;height:26px;margin:12px 8px 26px;border-radius:6px;background:linear-gradient(90deg,rgba(255,107,107,.25),rgba(255,204,0,.25) 35%,rgba(52,199,89,.35) 45%,rgba(52,199,89,.35) 55%,rgba(255,204,0,.25) 65%,rgba(255,107,107,.25))}.abm-ax i{position:absolute;top:-3px;width:4px;height:32px;margin-left:-2px;border-radius:2px;background:var(--txt,#fff)}.abm-ax span{position:absolute;top:30px;font-size:11px;color:var(--txt-2,#8e8e93);transform:translateX(-50%)}
 .abm-bars{display:flex;align-items:flex-end;gap:4px;height:70px;margin-top:22px}.abm-bars div{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;height:100%}.abm-bars i{display:block;width:100%;border-radius:4px 4px 0 0;background:#64B5FF;min-height:3px}.abm-bars i.g{background:#34C759}.abm-bars small{font-size:10px;color:var(--txt-2,#8e8e93);margin-top:2px}
 .abm-b{display:flex;gap:6px;margin-top:10px}.abm-b button{flex:1;min-height:0;padding:8px 10px}
+.pan-sel{display:flex;gap:6px;margin-top:8px}.pan-sel select{flex:1;min-width:0}.pan-sel button{width:auto;min-height:0;padding:6px 10px;white-space:nowrap}
+.pan-meter{height:6px;border-radius:3px;background:var(--line);margin:10px 0 4px;overflow:hidden}.pan-meter i{display:block;height:100%;background:#34C759}
+.pan-g{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-top:8px}.pan-g label{display:flex;flex-direction:column;gap:3px;font-size:12px;color:var(--txt-2,#8e8e93);min-width:0}.pan-g input,.pan-g select{min-width:0;width:100%}.pan-g .full{grid-column:1/-1}
+.pan-h{margin:12px 0 4px;font-size:13px;font-weight:700}.pan-h small{font-weight:400;color:var(--txt-2,#8e8e93);margin-left:4px}
+.pan-c{display:flex;flex-wrap:wrap;gap:5px}.pan-c button{font-size:12.5px;padding:5px 10px;border-radius:999px;min-height:0;width:auto}.pan-c button.on{background:var(--accent,#007AFF);color:#fff}
+.pan-hd{display:grid;grid-template-columns:70px 1fr 28px;gap:5px;margin-top:5px;align-items:center}.pan-hd input{min-width:0;width:100%}.pan-hd button{width:28px;min-height:0;padding:4px 0}
+.pan-card input[data-panf=peak]{width:100%;box-sizing:border-box}
+.pan-b{display:flex;gap:6px;margin-top:10px}.pan-b button{flex:1;min-height:0;padding:8px 10px}
 .im-bar{display:flex;height:12px;border-radius:6px;overflow:hidden;background:rgba(120,120,128,.15);margin-top:10px}.im-bar i{display:block;height:100%}.im-bar .ct{background:#34C759}.im-bar .sc{background:#0A84FF}.im-bar .out{background:#FF9500}
 .iv-ans button.ok{background:rgba(52,199,89,.22)!important}.iv-ans button.no{background:rgba(255,59,48,.2)!important}
 .rhy-play{margin:4px 0 10px;padding:14px;border:1px solid var(--line);border-radius:16px;background:var(--bg)}
@@ -3093,6 +3101,11 @@ body.inst-drum .kw-card{display:none}
     <div class="card-head"><h2>🎤 함께 부르기 조 고르기</h2><span class="hint" id="fskSum"></span></div>
     <p class="hint" data-help="가족·친구가 함께 노래할 때 선율이 너무 높거나 낮으면 다들 힘들어요. 곡과 부를 사람을 고르면, 선율의 가장 낮은 음과 높은 음이 그 사람들이 편하게 부르는 음역에 들어오도록 몇 반음 올리거나 내릴지 골라 줘요. 남자 어른은 보통 적힌 음보다 한 옥타브 아래로 부르니 '어른'에 함께 들어가요. 편한 음역은 일반적인 어림이라 사람마다 달라요. 캐럴은 바꾼 조로 미리 들어 볼 수 있고, 내 악기가 이조 악기면 악보에 적을 조를, 기타면 카포 자리를 알려 줘요.">부를 사람에게 맞는 조를 골라 줘요.</p>
     <div id="fskBody"></div>
+  </div>
+  <div class="card pan-card" id="panCard" style="margin-bottom:12px">
+    <div class="card-head"><h2>📝 곡 분석 노트</h2><span class="hint" id="panSum"></span></div>
+    <p class="hint" data-help="연습하기 전에 곡을 한 번 읽어 두면 더 빨리 늘어요. 작곡가와 시대, 조·박자·빠르기, 형식, 분위기, 가장 높아지는 곳, 어려운 마디와 풀 방법, 연주 목표를 한 장에 적어요. 악보함의 MusicXML 악보는 '악보에서 채우기'로 조·박자·빠르기·작곡가를 읽어 와요. 다 적으면 글로 복사해서 레슨 때 선생님께 보여 줄 수 있어요. 노트는 이 기기에만 저장돼요.">곡을 연습하기 전에 한 장으로 읽어 둬요.</p>
+    <div id="panBody"></div>
   </div>
   <div class="card kw-card" id="kwCard" style="margin-bottom:12px"><div class="card-head"><h2>조성 바퀴</h2><span class="hint" id="kwSum"></span></div>
     <p class="hint" data-help="바깥 고리는 장조, 안쪽은 나란한조(단조)예요. 이웃한 조는 샵·플랫이 하나씩만 달라서 옆 칸으로 넓혀 가면 쉬워요. 최근 60일 동안 기초 연습 악보(롱톤·음계·아르페지오)를 연습한 만큼 진하게 칠해요. 칸을 누르면 그 조로 바로 연습할 수 있어요.">여러 조를 고르게 연습했는지 보고, 이웃한 조로 넓혀 가요.</p>
@@ -10801,6 +10814,68 @@ document.addEventListener('click',async e=>{const t=e.target.closest('#abmCard [
 document.addEventListener('change',e=>{if(e.target&&e.target.id==='instSel'){ABM.done=null;try{abmShow()}catch(er){}}});
 window.__abm={st:abmSt,S:ABM,targets:abmTargets,fold:abmFold,show:abmShow};
 try{abmShow()}catch(e){console.warn('abm',e)}
+/* ---------- 📝 곡 분석 노트: 악보함 곡(DB scores, 기초 연습 제외)이나 직접 적은 곡마다 작곡가·시대·조·박자·빠르기·형식·분위기·클라이맥스·어려운 마디(풀 방법)·연주 목표·들어 본 연주, 채운 정도 막대, MusicXML에서 채우기(fifths·mode·beats·per-minute·composer), 글로 복사. vp.pan {cur,notes{id:{name,...,at}} 40} ---------- */
+var PAN_ERA=['','바로크','고전','낭만','근현대','영화·게임','대중음악','민요·전통'],PAN_FORM=['두도막','세도막','론도','소나타','변주곡','춤곡','미뉴에트','자유'],PAN_MOOD=['밝은','슬픈','씩씩한','우아한','장난스러운','웅장한','고요한','애틋한','신나는','신비로운'];
+var PAN_F=[['comp','작곡가'],['era','시대'],['key','조'],['time','박자'],['tempo','빠르기'],['form','형식'],['mood','분위기'],['peak','가장 높아지는 곳'],['hard','어려운 곳'],['goal','연주 목표']];
+var PAN={list:[],tok:0};
+function panSt(){const v=LS.get('pan',null);const o=v&&typeof v==='object'?v:{};o.notes=o.notes&&typeof o.notes==='object'?o.notes:{};if(typeof o.cur!=='string')o.cur='';return o}
+function panNote(v,id){const n=v.notes[id]||{};['name','comp','era','key','time','tempo','peak','goal','heard'].forEach(k=>{if(typeof n[k]!=='string')n[k]=''});n.form=Array.isArray(n.form)?n.form:[];n.mood=Array.isArray(n.mood)?n.mood:[];n.hard=Array.isArray(n.hard)?n.hard:[];return n}
+function panFill(n){return PAN_F.filter(([k])=>Array.isArray(n[k])?n[k].length&&(k!=='hard'||n.hard.some(x=>x.m||x.t)):!!n[k]).length}
+function panSave(v,id,n){n.at=Date.now();v.notes[id]=n;const ids=Object.keys(v.notes).sort((a,b)=>(v.notes[b].at||0)-(v.notes[a].at||0));if(ids.length>40){const keep={};ids.slice(0,40).forEach(k=>{keep[k]=v.notes[k]});v.notes=keep}LS.set('pan',v)}
+function panXml(x){const o={};if(typeof x!=='string'||x.indexOf('<')<0)return o;const g=re=>{const m=x.match(re);return m?m[1].trim():''};
+  const f=g(/<fifths>\s*(-?\d+)\s*<\/fifths>/),md=g(/<mode>\s*(\w+)\s*<\/mode>/);if(f!==''){const k={fifths:+f,mode:md==='minor'?'minor':'major'};try{o.key=keyName(k)}catch(e){}}
+  const b=g(/<beats>\s*(\d+)\s*<\/beats>/),bt=g(/<beat-type>\s*(\d+)\s*<\/beat-type>/);if(b&&bt)o.time=`${b}/${bt}`;
+  const pm=g(/<per-minute>\s*([\d.]+)\s*<\/per-minute>/)||g(/tempo="([\d.]+)"/);if(pm)o.tempo=`4분음표 = ${Math.round(+pm)}`;
+  const c=g(/<creator[^>]*type="composer"[^>]*>([^<]+)<\/creator>/);if(c)o.comp=c;return o}
+function panText(n){const L=[`📝 곡 분석 노트: ${n.name||'(곡 이름 없음)'}`];
+  if(n.comp||n.era)L.push(`작곡가: ${[n.comp,n.era&&`(${n.era})`].filter(Boolean).join(' ')}`);
+  const m=[n.key,n.time,n.tempo].filter(Boolean);if(m.length)L.push(`조·박자·빠르기: ${m.join(' · ')}`);
+  if(n.form.length)L.push(`형식: ${n.form.join(', ')}`);if(n.mood.length)L.push(`분위기: ${n.mood.join(', ')}`);if(n.peak)L.push(`가장 높아지는 곳: ${n.peak}`);
+  const H=n.hard.filter(x=>x.m||x.t);if(H.length){L.push('어려운 곳:');H.forEach(x=>L.push(`- ${x.m?x.m+'마디':''}${x.m&&x.t?': ':''}${x.t||''}`))}
+  if(n.goal)L.push(`연주 목표: ${n.goal}`);if(n.heard)L.push(`들어 본 연주: ${n.heard}`);return L.join('\n')}
+async function panShow(){const box=$('#panBody');if(!box)return;const tok=++PAN.tok;let all=[];try{all=await DB.all('scores')}catch(e){}if(tok!==PAN.tok)return;
+  PAN.list=all.filter(r=>r&&!r.exercise&&r.name).sort((a,b)=>(b.last||b.added||0)-(a.last||a.added||0)).slice(0,60);
+  const v=panSt(),own=Object.keys(v.notes).filter(k=>k.startsWith('m_')),opts=[...PAN.list.map(r=>[r.id,r.name]),...own.map(k=>[k,'✍️ '+(v.notes[k].name||'직접 적은 곡')])];
+  if(!v.cur||!opts.some(o=>o[0]===v.cur)){v.cur=opts.length?opts[0][0]:'';LS.set('pan',v)}
+  const done=Object.values(v.notes).filter(n=>panFill(panNote({notes:{x:n}},'x'))>=8).length,sum=$('#panSum');if(sum)sum.textContent=Object.keys(v.notes).length?`노트 ${Object.keys(v.notes).length}곡${done?` · 꼼꼼히 ${done}곡`:''}`:'';
+  let h=`<div class="pan-sel"><select id="panSel" aria-label="곡 고르기">${opts.length?opts.map(o=>`<option value="${esc(o[0])}" ${o[0]===v.cur?'selected':''}>${esc(o[1])}${v.notes[o[0]]?' · 📝':''}</option>`).join(''):'<option value="">악보함에 곡이 없어요</option>'}</select><button data-pan="new">✍️ 직접 적기</button></div>`;
+  if(!v.cur){box.innerHTML=h+`<p class="hint" style="margin:8px 0 0">악보함에 곡을 넣거나 '직접 적기'로 곡 이름을 적어 시작해요.</p>`;return}
+  const rec=PAN.list.find(r=>r.id===v.cur),n=panNote(v,v.cur);if(!n.name)n.name=rec?rec.name:'';const fl=panFill(n),hard=n.hard.length?n.hard:[{m:'',t:''}];
+  const canX=rec&&typeof rec.data==='string'&&rec.data.indexOf('<score')>=0;
+  h+=`<div class="pan-meter"><i style="width:${fl*10}%"></i></div><p class="hint" style="margin:0">${fl}/10 채웠어요${fl>=8?' · 곡을 잘 읽어 뒀어요 👍':fl<=2?' · 아는 것부터 하나씩 적어 봐요':''}</p>
+  <div class="pan-g">${v.cur.startsWith('m_')?`<label class="full">곡 이름<input type="text" data-panf="name" maxlength="40" value="${esc(n.name)}" placeholder="예: 사계 중 겨울 2악장"></label>`:''}
+    <label>작곡가<input type="text" data-panf="comp" maxlength="30" value="${esc(n.comp)}" placeholder="예: 비발디"></label>
+    <label>시대<select data-panf="era">${PAN_ERA.map(e=>`<option value="${e}" ${n.era===e?'selected':''}>${e||'고르기'}</option>`).join('')}</select></label>
+    <label>조<input type="text" data-panf="key" maxlength="20" value="${esc(n.key)}" placeholder="예: 바 단조"></label>
+    <label>박자<input type="text" data-panf="time" maxlength="10" value="${esc(n.time)}" placeholder="예: 3/4"></label>
+    <label class="full">빠르기<input type="text" data-panf="tempo" maxlength="30" value="${esc(n.tempo)}" placeholder="예: Largo, 4분음표 60"></label></div>
+  ${canX?`<div class="pan-b" style="margin-top:6px"><button data-pan="xml">🎼 악보에서 채우기</button></div>`:''}
+  <div class="pan-h">형식<small>여러 개 골라도 돼요</small></div><div class="pan-c">${PAN_FORM.map(f=>`<button class="${n.form.includes(f)?'on':''}" data-panc="form:${f}">${f}</button>`).join('')}</div>
+  <div class="pan-h">분위기<small>3개까지</small></div><div class="pan-c">${PAN_MOOD.map(f=>`<button class="${n.mood.includes(f)?'on':''}" data-panc="mood:${f}">${f}</button>`).join('')}</div>
+  <div class="pan-h">가장 높아지는 곳<small>클라이맥스 마디나 부분</small></div><input type="text" data-panf="peak" maxlength="40" value="${esc(n.peak)}" placeholder="예: 24마디 포르티시모">
+  <div class="pan-h">어려운 곳과 풀 방법<small>6곳까지</small></div>${hard.map((x,i)=>`<div class="pan-hd"><input type="text" inputmode="numeric" data-panh="${i}:m" maxlength="9" value="${esc(x.m||'')}" placeholder="마디"><input type="text" data-panh="${i}:t" maxlength="50" value="${esc(x.t||'')}" placeholder="예: 3포지션 이동 → 느리게 리듬 바꿔"><button data-panhx="${i}" aria-label="지우기">✕</button></div>`).join('')}
+  ${hard.length<6?`<div class="pan-b" style="margin-top:6px"><button data-pan="hadd">＋ 어려운 곳 더하기</button></div>`:''}
+  <div class="pan-g"><label class="full">연주 목표<input type="text" data-panf="goal" maxlength="60" value="${esc(n.goal)}" placeholder="예: 숨 쉬듯 긴 프레이즈, 다음 달 발표회"></label><label class="full">들어 본 연주<input type="text" data-panf="heard" maxlength="40" value="${esc(n.heard)}" placeholder="예: 좋아하는 연주자 이름"></label></div>
+  <div class="pan-b"><button class="primary" data-pan="copy">📋 글로 복사</button>${navigator.share?'<button data-pan="share">📤 공유</button>':''}${v.notes[v.cur]?'<button data-pan="del">🗑️ 노트 지우기</button>':''}</div>`;
+  box.innerHTML=h}
+function panCur(){const v=panSt();const rec=PAN.list.find(r=>r.id===v.cur),n=panNote(v,v.cur);if(!n.name&&rec)n.name=rec.name;return{v,n,rec}}
+document.addEventListener('click',async e=>{const c=e.target.closest('#panCard [data-panc]'),a=e.target.closest('#panCard [data-pan]'),x=e.target.closest('#panCard [data-panhx]');if(!c&&!a&&!x)return;const {v,n,rec}=panCur();
+  if(c){const [k,val]=c.dataset.panc.split(':'),arr=n[k],i=arr.indexOf(val);if(i>=0)arr.splice(i,1);else{if(k==='mood'&&arr.length>=3)return toast('분위기는 3개까지 골라요');arr.push(val)}panSave(v,v.cur,n);return panShow()}
+  if(x){n.hard.splice(+x.dataset.panhx,1);panSave(v,v.cur,n);return panShow()}
+  const k=a.dataset.pan;
+  if(k==='new'){const id='m_'+Date.now().toString(36);v.cur=id;v.notes[id]=Object.assign(panNote(v,id),{name:'',at:Date.now()});LS.set('pan',v);await panShow();const i=$('#panCard [data-panf="name"]');if(i)i.focus();return}
+  if(k==='xml'){if(!rec)return;const o=panXml(rec.data);let m=0;Object.entries(o).forEach(([f,val])=>{if(!n[f]){n[f]=val;m++}});panSave(v,v.cur,n);toast(m?`악보에서 ${m}칸을 채웠어요`:'악보에서 새로 채울 칸이 없어요');return panShow()}
+  if(k==='hadd'){if(n.hard.length<1)n.hard.push({m:'',t:''});n.hard.push({m:'',t:''});panSave(v,v.cur,n);return panShow()}
+  if(k==='copy'){const t=panText(n);try{await navigator.clipboard.writeText(t);toast('분석 노트를 복사했어요 📋')}catch(er){toast('복사하지 못했어요')}return}
+  if(k==='share'){navigator.share({text:panText(n)}).catch(()=>{});return}
+  if(k==='del'){if(!a.dataset.sure){a.dataset.sure=1;a.textContent='한 번 더 누르면 지워요';setTimeout(()=>{if(a.isConnected){a.dataset.sure='';a.textContent='🗑️ 노트 지우기'}},3000);return}
+    const keep={};Object.keys(v.notes).forEach(id=>{if(id!==v.cur)keep[id]=v.notes[id]});v.notes=keep;if(v.cur.startsWith('m_'))v.cur='';LS.set('pan',v);toast('노트를 지웠어요');return panShow()}});
+document.addEventListener('input',e=>{const f=e.target.closest&&e.target.closest('#panCard [data-panf],#panCard [data-panh]');if(!f)return;const {v,n}=panCur();
+  if(f.dataset.panf){n[f.dataset.panf]=f.value.slice(0,+f.maxLength>0?+f.maxLength:60)}else{const [i,k]=f.dataset.panh.split(':');while(n.hard.length<=+i)n.hard.push({m:'',t:''});n.hard[+i][k]=f.value.slice(0,60)}
+  panSave(v,v.cur,n);const fl=panFill(n),m=$('#panCard .pan-meter i');if(m)m.style.width=fl*10+'%';if(f.dataset.panf==='era')panShow()});
+document.addEventListener('change',e=>{if(e.target&&e.target.id==='panSel'){const v=panSt();v.cur=e.target.value;LS.set('pan',v);panShow()}});
+window.__pan={st:panSt,xml:panXml,text:panText,show:panShow,fill:panFill};
+try{panShow()}catch(e){console.warn('pan',e)}
 function ecLoop(){if(!EC.on)return;EC.raf=requestAnimationFrame(ecLoop);if(EC.ph!=='play')return;const now=performance.now(),dt=Math.min(.1,(now-EC.last)/1000);EC.last=now;
   const n=EC.mel[EC.i],r=readPitch(),nd=$('#ecNeedle');
   if(!(r.f>0&&r.cl>=.85)){nd.style.background='var(--miss,#8e8e93)';EC.hold=Math.max(0,EC.hold-dt*.5);EC.wh=Math.max(0,EC.wh-dt);return}
@@ -12222,7 +12297,7 @@ function switchTab(t){if(t!=='tuner'&&LT.on)$('#ltBtn').click();if(t!=='tuner'&&
   $$('#tabs button').forEach(b=>b.classList.toggle('on',b.dataset.tab===t||!!(inG&&b.dataset.group)));
   $$('#subtabs button').forEach(b=>b.classList.toggle('on',b.dataset.sub===t));document.body.classList.toggle('in-practice',inG);document.body.classList.toggle('on-home',t==='home');if(t==='posture')stHome(false);
   $$('.tab').forEach(s=>s.classList.toggle('on',s.id==='tab-'+t));
-  if(t==='home'){renderHome();flowRender()}if(t==='coach')renderCoach();if(t==='rank'){renderRank();renderLeague();renderRecital()}if(t==='metro'&&$('#mrToday'))$('#mrToday').textContent=metroTodayLine();if(t==='plan')renderPlan();if(t==='library'){renderLibrary();exFill();try{kwShow()}catch(e){console.warn('kw',e)}if(!$('#osList').innerHTML)osSearch().catch(()=>{})}if(t==='metro')mRender();if(t==='posture'){poRender();try{ergShow()}catch(e){console.warn('erg',e)}}if(t!=='posture'&&PO.on)poStop();if(t==='more')renderMore();if(t==='board')renderBoard();
+  if(t==='home'){renderHome();flowRender()}if(t==='coach')renderCoach();if(t==='rank'){renderRank();renderLeague();renderRecital()}if(t==='metro'&&$('#mrToday'))$('#mrToday').textContent=metroTodayLine();if(t==='plan')renderPlan();if(t==='library'){renderLibrary();exFill();try{kwShow()}catch(e){console.warn('kw',e)}try{panShow()}catch(e){}if(!$('#osList').innerHTML)osSearch().catch(()=>{})}if(t==='metro')mRender();if(t==='posture'){poRender();try{ergShow()}catch(e){console.warn('erg',e)}}if(t!=='posture'&&PO.on)poStop();if(t==='more')renderMore();if(t==='board')renderBoard();
   if(t==='practice')renderPlist();
   if(t==='practice')setTimeout(()=>{if(renderPending&&osmd&&osmd.Sheet&&scoreEl.clientWidth){renderScore();onSectionChange()}drawLane()},0);}
 $$('#tabs button').forEach(b=>b.onclick=()=>switchTab(b.dataset.group?lastSub:b.dataset.tab));
