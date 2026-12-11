@@ -2670,6 +2670,7 @@ function renderFood(){
     ${swCardHtml()}
     ${cafCardHtml()}
     ${alcCardHtml()}
+    ${fexCardHtml()}
     ${fstCardHtml()}
     <div class="card ph-card"><div class="spread"><h2>몸 변화 사진 ${tip('같은 자리, 같은 조명에서 2~4주마다 찍으면 변화가 잘 보여요. 사진은 이 기기에만 저장되고 어디에도 올라가지 않아요.')}</h2><label class="btn sm primary">${ico('cam')}사진 넣기<input type="file" accept="image/*" id="phIn" hidden></label></div>
       <div id="phBody"><p class="small muted">불러오는 중이에요</p></div></div>
@@ -2788,6 +2789,33 @@ document.addEventListener('click', ev => { const b=ev.target.closest('[data-alc]
   const x=ev.target.closest('[data-alcx]'); if(x){ const A=alcSt(), it=A.list.find(y => y.id===x.dataset.alcx); if(!it) return; if((it.n||1)>1) it.n--; else A.list=A.list.filter(y => y!==it); LS.set('alc',A); alcRedraw(); } });
 document.addEventListener('change', ev => { if(ev.target&&ev.target.id==='alcGoal'){ const A=alcSt(); A.goal=+ev.target.value; LS.set('alc',A); setTimeout(alcRedraw); } });
 window.__alc={st:alcSt, stats:alcStats, html:alcCardHtml, K:ALC_K};
+
+/* ---------- 음식 ↔ 운동 환산: 고른 음식 열량을 내 몸무게로 활동별 몇 분인지(MET×3.5×kg/200 kcal/분), 오늘 운동 열량은 음식 몇 개인지. 음식은 그날 먹은 것+자주 묻는 것+찾기(#fexQ). gym.fex {k,n} */
+const FEX_A=[['walk','🚶','걷기',3.5],['brisk','🚶‍♀️','빠르게 걷기',4.3],['bike','🚴','자전거',7],['lift','🏋️','근력 운동',5],['stairs','🪜','계단 오르기',8],['run','🏃','달리기(8km/h)',8.3],['swim','🏊','수영',7],['rope','🪢','줄넘기',11]];
+const FEX_POP=['치킨 2조각','라면 1개','짜장면 1그릇','피자 2조각','햄버거 세트','떡볶이 1인분','카페라테','맥주 500ml','밥 한 공기(210g)','김밥 1줄'];
+let FEX_Q='';
+function fexSt(){ const g=LS.get('fex',null)||{}; return g; }
+function fexFood(){ const g=fexSt(); return (g.k&&FOODK[g.k])||D.FOODS.find(f => f.n==='치킨 2조각')||D.FOODS[0]; }
+function fexMin(kcal,met){ const kg=bw()||70; return kcal/(met*3.5*kg/200); }
+function fexChips(){ const d=S.foodDay||today(), eaten=[...new Set(mealsOf(d).map(m => m.k).filter(k => k&&FOODK[k]))].slice(0,6).map(k => FOODK[k]), cur=fexFood().k, q=FEX_Q.trim().replace(/\s+/g,'').replace(/떼/g,'테');
+  const pop=FEX_POP.map(n => D.FOODS.find(f => f.n===n)).filter(Boolean), found=q?D.FOODS.filter(f => f.n.replace(/\s+/g,'').replace(/떼/g,'테').includes(q)&&f.kcal>=30).slice(0,10):[];
+  const chip=f => `<button class="chip${f.k===cur?' on':''}" data-fexk="${f.k}">${esc(f.n)} <small>${f.kcal}</small></button>`;
+  const curF=FOODK[cur], extra=curF&&!eaten.includes(curF)?chip(curF):'';
+  return q?(found.length?found.map(chip).join(''):'<span class="small muted">맞는 음식이 없어요</span>'):((eaten.length?`<span class="small muted fex-l">오늘 먹은 것</span>${eaten.map(chip).join('')}`:'')+(extra?`<span class="small muted fex-l">고른 음식</span>${extra}`:'')+`<span class="small muted fex-l">자주 궁금한 것</span>${pop.filter(f => f!==curF).map(chip).join('')}`); }
+function fexBody(){ const f=fexFood(), L=FEX_A.map(a => [a, fexMin(f.kcal,a[3])]), mx=Math.max(...L.map(x => x[1]));
+  return `<div class="fex-sel"><b>${esc(f.n)}</b><span>${f.kcal}kcal</span></div>
+    <div class="fex-rows">${L.map(([a,m]) => `<div class="fex-r"><span>${a[1]} ${a[2]}</span><i style="width:${Math.max(4,m/mx*100).toFixed(1)}%"></i><b>${m>=90?(m/60).toFixed(1)+'시간':Math.round(m)+'분'}</b></div>`).join('')}</div>`; }
+function fexCardHtml(){ const kg=bw()||70, burned=Math.round(S.logs.filter(l => l.date===(S.foodDay||today())).reduce((a,l) => a+(l.kcal||0),0)), eq=[['밥 한 공기(210g)','밥','공기'],['라면 1개','라면','개'],['바나나 1개','바나나','개']].map(([n,l,u]) => { const f=D.FOODS.find(y => y.n===n); return f&&{kcal:f.kcal,l,u}; }).filter(Boolean);
+  return `<div class="card fex-card"><div class="spread"><h2>음식 ↔ 운동 환산 ${tip(`음식 하나의 열량을 태우려면 내 몸무게(${kg}kg)로 활동마다 대략 몇 분이 걸리는지 보여 줘요. 활동 강도(MET)로 어림한 값이라 실제와 차이가 있어요. 운동으로 태우는 것보다 덜 먹는 쪽이 훨씬 쉽다는 걸 감 잡는 용도예요.`)}</h2></div>
+    <input type="search" id="fexQ" placeholder="음식 찾기 (예: 치킨, 라떼)" value="${esc(FEX_Q)}" aria-label="음식 찾기" style="width:100%">
+    <div class="chips fex-chips" id="fexChips">${fexChips()}</div>
+    <div id="fexBody">${fexBody()}</div>
+    ${burned>0?`<p class="fex-rev">🔥 오늘 운동으로 약 <b>${num(burned)}kcal</b> = ${eq.map(f => `${f.l} <b>${(burned/f.kcal).toFixed(1)}${f.u}</b>`).join(' · ')}</p>`:''}</div>`; }
+function fexRedraw(){ const el=document.querySelector('.fex-card'); if(!el) return; const w=document.createElement('div'); w.innerHTML=fexCardHtml(); el.replaceWith(w.firstElementChild); }
+document.addEventListener('input', ev => { if(ev.target&&ev.target.id==='fexQ'){ FEX_Q=ev.target.value; const c=document.getElementById('fexChips'); if(c) c.innerHTML=fexChips(); } });
+document.addEventListener('click', ev => { const b=ev.target.closest('[data-fexk]'); if(!b||!b.closest('.fex-card')) return; const g=fexSt(); g.k=b.dataset.fexk; g.n=(g.n||0)+1; LS.set('fex',g);
+  $$('#fexChips [data-fexk]').forEach(x => x.classList.toggle('on', x===b)); const bd=document.getElementById('fexBody'); if(bd) bd.innerHTML=fexBody(); });
+window.__fex={min:fexMin, food:fexFood, A:FEX_A, html:fexCardHtml};
 /* ---------- 공복 시간(간헐적 단식) 타이머: 마지막 끼니 끝에 [공복 시작] → 경과 시간 고리·단계, [먹기 시작]으로 끝. FST_P 12/14/16/18시간, 최근 14일 점(끝난 날 기준 목표 채움)·7일 평균·연속, 운동 날엔 운동 뒤 단백질 끼니 안내. gym.fast {plan,on:{s}|null,hist[{s,e}] 60} ---------- */
 const FST_P=[12,14,16,18], FST_ST=[[0,'소화하는 중'],[4,'혈당이 내려가는 중'],[8,'저장한 당을 쓰는 중'],[12,'지방을 더 쓰기 시작'],[16,'목표 시간 넘김']];
 function fstSt(){ const F=LS.get('fast',{plan:16,on:null,hist:[]}); F.hist=(F.hist||[]).filter(x => x.e>x.s).slice(-60); if(!FST_P.includes(F.plan)) F.plan=16; return F; }
