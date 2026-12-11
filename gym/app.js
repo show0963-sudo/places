@@ -2640,6 +2640,7 @@ function renderFood(){
     ${bpCardHtml()}
     ${swCardHtml()}
     ${cafCardHtml()}
+    ${alcCardHtml()}
     ${fstCardHtml()}
     <div class="card ph-card"><div class="spread"><h2>몸 변화 사진 ${tip('같은 자리, 같은 조명에서 2~4주마다 찍으면 변화가 잘 보여요. 사진은 이 기기에만 저장되고 어디에도 올라가지 않아요.')}</h2><label class="btn sm primary">${ico('cam')}사진 넣기<input type="file" accept="image/*" id="phIn" hidden></label></div>
       <div id="phBody"><p class="small muted">불러오는 중이에요</p></div></div>
@@ -2721,6 +2722,43 @@ document.addEventListener('click', ev => { const b=ev.target.closest('[data-caf]
   const x=ev.target.closest('[data-cafx]'); if(x){ const C=cafSt(); C.list=C.list.filter(y => y.t!==+x.dataset.cafx); LS.set('caf', C); cafRedraw(); } });
 document.addEventListener('change', ev => { if(ev.target && ev.target.id==='cafBed'){ const C=cafSt(); C.bed=+ev.target.value; LS.set('caf', C); setTimeout(cafRedraw); } });
 window.__caf={at:cafAt, st:cafSt, bed:cafBed, html:cafCardHtml};
+
+/* ---------- 술과 운동: 마신 술을 눌러 적으면 알코올 g·열량, 이번 주 마신 날(목표 gym.alc.goal 일 이하)·8주 막대·안 마신 연속 날, 다음 날 운동 예정이면 안내, 마신 다음 날 운동(세트·시간) 비교. gym.alc {list[{id,d,t,k,n}] 400, goal}. 하루는 새벽 5시 경계 */
+const ALC_K=[['soju','🍶','소주 1잔',50,16.5,56],['sojub','🍾','소주 1병',360,16.5,400],['beer','🍺','맥주 500cc',500,4.5,220],['wine','🍷','와인 1잔',150,13,125],['mak','🥣','막걸리 1사발',250,6,115],['hb','🥃','하이볼 1잔',350,7,180],['shot','🥃','양주 1샷',30,40,70]];
+function alcSt(){ const a=LS.get('alc',null)||{}; a.list=a.list||[]; a.goal=a.goal==null?2:a.goal; return a; }
+function alcDay(t){ const d=new Date(t||Date.now()); if(d.getHours()<5) d.setDate(d.getDate()-1); return ymd(d); }
+function alcG(x){ const k=ALC_K.find(y => y[0]===x.k); return k?k[3]*k[4]/100*.789*(x.n||1):0; }
+function alcKcal(x){ const k=ALC_K.find(y => y[0]===x.k); return k?k[5]*(x.n||1):0; }
+function alcStats(A){ const t=alcDay(), byD={}; A.list.forEach(x => { const o=byD[x.d]=byD[x.d]||{g:0,kcal:0}; o.g+=alcG(x); o.kcal+=alcKcal(x); });
+  const ws=weekStart(t), wk=[]; for(let i=7;i>=0;i--){ const a=addDays(ws,-7*i), b=addDays(a,6); let g=0,days=0,kcal=0; Object.entries(byD).forEach(([d,o]) => { if(d>=a&&d<=b){ g+=o.g; kcal+=o.kcal; days++; } }); wk.push({a,g,days,kcal}); }
+  const ds=Object.keys(byD).sort(), last=ds.filter(d => d<=t).pop(); let free=null; if(A.list.length){ free=last?Math.round((parseYmd(t)-parseYmd(last))/864e5):null; }
+  // 마신 다음 날 운동 vs 그 밖
+  const lg=S.logs.filter(l => l.type!=='test'&&l.type!=='sport'&&l.date>=(ds[0]||t)), sets=l => (l.items||[]).reduce((a,it) => a+(it.sets||[]).filter(x => x.done!==false).length,0), aft=[], oth=[];
+  lg.forEach(l => (byD[addDays(l.date,-1)]?aft:oth).push(l));
+  const avg=(L,f) => L.length?L.reduce((a,l) => a+f(l),0)/L.length:0, cmp=aft.length>=3&&oth.length>=3?{n:aft.length,sa:avg(aft,sets),so:avg(oth,sets),da:avg(aft,l => +l.dur||0),do:avg(oth,l => +l.dur||0)}:null;
+  return {t,byD,wk,free,cmp,today:byD[t]||{g:0,kcal:0}}; }
+function alcCardHtml(){ const A=alcSt(), St=alcStats(A), t=St.t, cw=St.wk[St.wk.length-1], todayL=A.list.filter(x => x.d===t), tmw=parseYmd(addDays(t,1)).getDay(), wkTmw=(settings.days||[]).includes(tmw);
+  let msg='';
+  if(St.today.g>0&&wkTmw) msg=`내일이 운동하는 날이에요. 물을 술의 1.5배쯤 같이 마시고, 오늘은 일찍 자요. 내일은 평소 무게의 90%로 시작해 봐요.`;
+  else if(St.today.g>=40) msg='오늘 알코올이 꽤 많아요(40g+). 내일 무거운 운동은 하루 미루고 걷기·스트레칭을 권해요.';
+  else if(cw.days>A.goal) msg=`이번 주 마신 날이 목표(${A.goal}일)를 넘었어요. 남은 날은 쉬어 가요.`;
+  else if(St.free!=null&&St.free>=7) msg=`${St.free}일째 안 마셨어요. 잠과 회복이 좋아지는 때예요 👏`;
+  else msg='알코올은 근육 회복(단백질 합성)을 줄이고 잠을 얕게 해요. 운동한 날 밤에는 특히 줄여요.';
+  const mx=Math.max(40,...St.wk.map(w => w.g)), bars=St.wk.map((w,i) => `<div title="${w.a} 주 · ${Math.round(w.g)}g · ${w.days}일"><i style="height:${Math.max(2,Math.round(w.g/mx*44))}px" class="${w.days>A.goal?'over':''}${i===7?' now':''}"></i><small>${i===7?'이번':parseYmd(w.a).getMonth()+1+'/'+parseYmd(w.a).getDate()}</small></div>`).join('');
+  const C=St.cmp, cmpHtml=C?`<p class="small" style="margin:8px 0 0">🔎 마신 다음 날 운동 ${C.n}번: 평균 <b>${C.sa.toFixed(1)}세트·${Math.round(C.da)}분</b>, 그 밖의 날은 ${C.so.toFixed(1)}세트·${Math.round(C.do)}분${C.sa<C.so*.9?' — 다음 날 운동이 눈에 띄게 줄어요.':C.sa>=C.so*.97?' — 큰 차이는 없어요.':'.'}</p>`:'';
+  return `<div class="card alc-card"><div class="spread"><h2>술과 운동 ${tip('마신 술을 눌러 적으면 알코올 양(g)과 열량을 어림해요. 이번 주 마신 날 수를 목표와 견주고, 마신 다음 날 운동이 어땠는지도 비교해 줘요. 술 열량은 식단 합계에 저절로 들어가지 않아요. 세계보건기구는 "건강에 안전한 음주량은 없다"고 봐요. 진단이나 치료 안내가 아니에요.')}</h2><label class="small" style="display:flex;gap:4px;align-items:center;white-space:nowrap">주 <select id="alcGoal" style="width:auto">${[0,1,2,3,4].map(n => `<option value="${n}"${A.goal===n?' selected':''}>${n}일</option>`).join('')}</select> 이하</label></div>
+    <div class="caf-nums"><div><b>${Math.round(St.today.g)}</b><small>오늘 알코올 g</small></div><div><b class="${cw.days>A.goal?'warn':''}">${cw.days}<span style="font-size:13px">/${A.goal}일</span></b><small>이번 주 마신 날</small></div><div><b>${St.free==null?'–':St.free}</b><small>안 마신 날째</small></div></div>
+    ${A.list.length?`<div class="alc-bars">${bars}</div><p class="small muted" style="margin:2px 0 0">주별 알코올 g · 주황은 목표보다 많이 마신 주 · 이번 주 ${Math.round(cw.kcal)}kcal</p>`:''}
+    <p class="caf-tip">${msg}</p>
+    <div class="caf-add">${ALC_K.map(([k,ic,n,ml,abv,kc]) => `<button data-alc="${k}" title="${n} 알코올 약 ${Math.round(ml*abv/100*.789)}g · ${kc}kcal">${ic} ${n}<small>${kc}kcal</small></button>`).join('')}</div>
+    ${todayL.length?`<div class="caf-list">${todayL.map(x => { const k=ALC_K.find(y => y[0]===x.k)||ALC_K[0]; return `<span>${k[1]} ${k[2]}${x.n>1?' ×'+x.n:''} <button data-alcx="${x.id}" aria-label="지우기">✕</button></span>`; }).join('')}</div>`:''}
+    ${cmpHtml}</div>`; }
+function alcRedraw(){ const el=document.querySelector('.alc-card'); if(!el) return; const w=document.createElement('div'); w.innerHTML=alcCardHtml(); el.replaceWith(w.firstElementChild); }
+document.addEventListener('click', ev => { const b=ev.target.closest('[data-alc]'); if(b&&b.closest('.alc-card')){ const k=ALC_K.find(y => y[0]===b.dataset.alc); if(!k) return; const A=alcSt(), d=alcDay(), same=A.list.find(x => x.d===d&&x.k===k[0]);
+    if(same) same.n=(same.n||1)+1; else A.list.push({id:uid(), d, t:Date.now(), k:k[0], n:1}); A.list=A.list.slice(-400); LS.set('alc',A); alcRedraw(); return toast(`${k[2]} 적었어요`); }
+  const x=ev.target.closest('[data-alcx]'); if(x){ const A=alcSt(), it=A.list.find(y => y.id===x.dataset.alcx); if(!it) return; if((it.n||1)>1) it.n--; else A.list=A.list.filter(y => y!==it); LS.set('alc',A); alcRedraw(); } });
+document.addEventListener('change', ev => { if(ev.target&&ev.target.id==='alcGoal'){ const A=alcSt(); A.goal=+ev.target.value; LS.set('alc',A); setTimeout(alcRedraw); } });
+window.__alc={st:alcSt, stats:alcStats, html:alcCardHtml, K:ALC_K};
 /* ---------- 공복 시간(간헐적 단식) 타이머: 마지막 끼니 끝에 [공복 시작] → 경과 시간 고리·단계, [먹기 시작]으로 끝. FST_P 12/14/16/18시간, 최근 14일 점(끝난 날 기준 목표 채움)·7일 평균·연속, 운동 날엔 운동 뒤 단백질 끼니 안내. gym.fast {plan,on:{s}|null,hist[{s,e}] 60} ---------- */
 const FST_P=[12,14,16,18], FST_ST=[[0,'소화하는 중'],[4,'혈당이 내려가는 중'],[8,'저장한 당을 쓰는 중'],[12,'지방을 더 쓰기 시작'],[16,'목표 시간 넘김']];
 function fstSt(){ const F=LS.get('fast',{plan:16,on:null,hist:[]}); F.hist=(F.hist||[]).filter(x => x.e>x.s).slice(-60); if(!FST_P.includes(F.plan)) F.plan=16; return F; }
