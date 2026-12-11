@@ -783,6 +783,13 @@ const B = {
     g.add(mesh(new THREE.TorusGeometry(0.15, 0.02, 6, 16), gl, 0, 0.33, -0.585, Math.PI / 2 - 0.15, 0, 0));
     for(const sd of [-1, 1]) g.add(mesh(new THREE.BoxGeometry(0.05, 0.62, 0.04), st, sd * 0.17, 0.18, -0.2, 0.25, 0, 0));
     if(k.big) g.scale.setScalar(1.25); return { bone: 'chest', obj: g }; },
+  // 얼음 낚싯대: 어깨에 멘 짧은 낚싯대(손잡이+릴)+늘어진 낚싯줄+끝에 매달린 파란 물고기(파닥임)
+  fishrod: (k) => { const g = new THREE.Group(); const w = M(k.c || 0x6a4a2a, { roughness: 0.7 }); const fm = M(k.c2 || 0x5ab0e8, { roughness: 0.4, metalness: 0.2 }); const line = new THREE.MeshBasicMaterial({ color: 0xffffff });
+    const piv = new THREE.Group(); piv.position.set(-0.28, 0.62, -0.25); piv.rotation.set(0.35, 0, 0.75); g.add(piv);
+    piv.add(mesh(new THREE.CylinderGeometry(0.02, 0.035, 1.3, 6), w, 0, 0.4, 0)); piv.add(mesh(new THREE.CylinderGeometry(0.07, 0.07, 0.06, 10), M(0x3a3a42), 0.05, -0.05, 0, 0, 0, Math.PI / 2));
+    const hang = new THREE.Group(); hang.position.set(0, 1.05, 0); piv.add(hang); const ln = new THREE.Mesh(new THREE.CylinderGeometry(0.006, 0.006, 0.45, 3), line); ln.position.y = -0.22; hang.add(ln);
+    const fish = new THREE.Group(); fish.position.y = -0.5; hang.add(fish); const body = new THREE.Mesh(new THREE.SphereGeometry(0.09, 8, 6), fm); body.scale.set(0.6, 1.7, 0.4); fish.add(body); const tail = new THREE.Mesh(new THREE.ConeGeometry(0.07, 0.12, 3), fm); tail.position.y = -0.19; tail.rotation.x = Math.PI; fish.add(tail);
+    if(k.big) g.scale.setScalar(1.25); g.userData.efx = t => { hang.rotation.z = -piv.rotation.z + Math.sin(t * 2.2) * 0.15; fish.rotation.y = Math.sin(t * 9) * 0.5; }; return { bone: 'chest', obj: g, glint: true }; },
   // 털모자: 머리에 꼭 맞는 니트 반구+접힌 골 띠+꼭대기 방울
   beanie: (k) => { const g = new THREE.Group(); const m = M(k.c || 0x3a6ad8, { roughness: 1 }); const b = M(k.c2 || 0xffffff, { roughness: 1, flatShading: true }); m.side = THREE.DoubleSide;
     g.add(mesh(new THREE.SphereGeometry(0.66, 16, 8, 0, Math.PI * 2, 0, Math.PI / 2.3), m, 0, 0.5, -0.02, -0.08, 0, 0, [1, 1.05, 1.05]));
