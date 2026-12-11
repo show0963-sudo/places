@@ -1022,6 +1022,8 @@ h3{font-size:17px;margin:30px 4px 12px}
       {g:'workshop', t:'작업 발판으로 3번 이어 때리기', m:st('workshop.v1', 'stoolHits'), n:3},
       {g:'starshard', t:'건너편 해골 앞에서 반대쪽으로 1번 건너가기', m:st('starshard.save.v1', 'ferryCross'), n:1},
       {g:'string-echo', t:'콘 푸오코 멧돼지 기세 1번 꺾기', m:st('stringecho.v1', 'boarCalm'), n:1},
+      {g:'ink-garden', t:'맴돌이 얼룩 둘레를 돌아 1번 버티기', m:st('inkgarden.v2', 'loopRun'), n:1},
+      {g:'metronome', t:'이슬 음표 1번 완벽으로 맞히기', m:st('metrorun.v1', 'dewNotes'), n:1},
       {g:'metronome', t:'안대 무대 켜고 곡 1번 완주하기', m:st('metrorun.v1', 'patchPasses'), n:1},
       {g:'metronome', t:'흉터 무대 켜고 곡 1번 완주하기', m:st('metrorun.v1', 'scarPasses'), n:1},
       {g:'string-echo', t:'오스티나토 딱정벌레의 음표 셋 다 넘기 1번', m:st('stringecho.v1', 'ostDodge'), n:1},
@@ -1628,6 +1630,8 @@ h3{font-size:17px;margin:30px 4px 12px}
       {g:'workshop', t:'작업 발판 3단 넘게 쌓아 적 3마리 쓰러뜨리기', m:st('workshop.v1', 'stoolKills'), n:3},
       {g:'starshard', t:'건너편 해골 8마리 쓰러뜨리기', m:st('starshard.save.v1', 'ferries'), n:8},
       {g:'string-echo', t:'콘 푸오코 멧돼지 6마리 쓰러뜨리기', m:st('stringecho.v1', 'boars'), n:6},
+      {g:'ink-garden', t:'맴돌이 얼룩 8마리 지우기', m:st('inkgarden.v2', 'loops'), n:8},
+      {g:'metronome', t:'이슬 음표로 2,000점 모으기', m:st('metrorun.v1', 'dewPts'), n:2000},
       {g:'string-echo', t:'오스티나토 딱정벌레 5마리 쓰러뜨리기', m:st('stringecho.v1', 'osts'), n:5},
       {g:'one-stroke', t:'끈기로 방 3개 끝내기', m:st('onestroke.v1', 'grits'), n:3},
       {g:'one-stroke', t:'먼지 다시 쌓인 방 6개 털기', m:st('onestroke.v1', 'dustRooms'), n:6},
@@ -1955,6 +1959,8 @@ h3{font-size:17px;margin:30px 4px 12px}
   (function(){
     const box = document.getElementById('news'); if(!box) return;
     const NEWS = [
+      {id:863, g:'metronome', ic:'💧', t:'새 음표: 이슬 음표', d:'곡 앞쪽에 나올수록 큰 점수를 주는 음표예요. 첫머리에서 완벽이면 1,500점, 끝으로 갈수록 작아져요. 해돋이 음표의 반대예요. 업적 2개.'},
+      {id:862, g:'ink-garden', ic:'🌀', t:'새 적: 맴돌이 얼룩', d:'"돌아 봐!" 하면 2.4초 동안 둘레에 점선 고리를 그려요. 그사이 얼룩 둘레를 한쪽으로 90도 넘게 돌면 버티고, 서 있거나 곧장 오가면 맞아요. 업적 2개.'},
       {id:861, g:'string-echo', ic:'🐗', t:'새 적: 콘 푸오코 멧돼지', d:'con fuoco 하고 씩씩대면 1.8초 뒤 들이받아요. 그동안 멧돼지를 한 대라도 맞히면 기세가 꺾여 버텨요. 움직임이 아니라 공격으로 막는 땅 적이에요. 업적 2개.'},
       {id:860, g:'starshard', ic:'⛴️', t:'새 적: 건너편 해골', d:'"건너가!" 외치며 아레나를 가운데 선으로 반 갈라 제 쪽 절반을 칠해요. 2.4초 안에 선 너머 반대쪽 절반으로 건너가면 피해요. 업적 2개.'},
       {id:859, g:'workshop', ic:'🪜', t:'새 부적: 작업 발판', d:'제자리에서 쉬지 않고 연달아 때리면 한 번마다 피해가 10%씩 쌓여요(최대 40%). 한 칸이라도 움직이거나 한 턴 쉬면 처음부터. 버티고 서서 몰아치는 부적이에요. 업적 2개.'},
