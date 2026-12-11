@@ -1879,6 +1879,7 @@ function renderFood(){
     ${suppCardHtml(d)}
     ${balanceCardHtml()}
     ${measureCardHtml()}
+    ${swCardHtml()}
     <div class="card ph-card"><div class="spread"><h2>몸 변화 사진 ${tip('같은 자리, 같은 조명에서 2~4주마다 찍으면 변화가 잘 보여요. 사진은 이 기기에만 저장되고 어디에도 올라가지 않아요.')}</h2><label class="btn sm primary">${ico('cam')}사진 넣기<input type="file" accept="image/*" id="phIn" hidden></label></div>
       <div id="phBody"><p class="small muted">불러오는 중이에요</p></div></div>
   </div></div>`;
@@ -1893,6 +1894,41 @@ function renderFood(){
   $('#bodyBtn',v).onclick = openBody;
   $('#msAdd',v) && ($('#msAdd',v).onclick = measureSheet);
 }
+/* ---------- 땀 계산기: 운동 전후 몸무게+마신 물+시간으로 시간당 땀 양(L/h)과 빠진 비율, 운동 중 15~20분마다 마실 양·끝나고 채울 양. gym.sweat [{id,d,k,pre,post,drink,min}] 40개 ---------- */
+const SW_K=[['gym','헬스'],['run','달리기'],['sport','종목'],['etc','기타']];
+function swRate(x){ const loss=x.pre-x.post; return Math.max(0,(loss+(x.drink||0)/1000)/(x.min/60)); }
+function swTodayMin(){ const t=today(); return S.logs.filter(l => l.date===t).reduce((a,l) => a+(+l.dur||0),0); }
+function swCardHtml(){ const L=LS.get('sweat',[]), last=L.slice(-5), avg=last.length?last.reduce((a,x) => a+swRate(x),0)/last.length:0, kg=bodyKg();
+  const by=SW_K.map(([k,n]) => { const a=L.filter(x => x.k===k).slice(-5); return a.length?{n, r:a.reduce((s,x) => s+swRate(x),0)/a.length, c:a.length}:null; }).filter(Boolean);
+  const per=Math.round(avg*1000/4/10)*10, tm=swTodayMin()||60;
+  const rows=L.slice(-5).reverse().map(x => { const loss=x.pre-x.post, pct=loss/x.pre*100, r=swRate(x);
+    return `<div class="sw-r"><span>${fmtDay(x.d)} · ${(SW_K.find(k => k[0]===x.k)||SW_K[3])[1]} ${x.min}분</span><b>${r.toFixed(2)} L/h</b><small class="${pct>=2?'bad':''}">${loss>0?`−${pct.toFixed(1)}%`:'±0'}${pct>=2?' 많이 빠짐':''}</small><button class="sw-x" data-swx="${x.id}" aria-label="지우기">✕</button></div>`; }).join('');
+  return `<div class="card sw-card"><h2>땀 계산기 ${tip('운동 전후에 몸무게를 재고 마신 물과 운동 시간을 적으면 한 시간에 땀을 얼마나 흘리는지 알 수 있어요. 빠진 1kg은 물 약 1L예요. 몸무게의 2% 넘게 빠지면 힘과 집중이 떨어지기 쉬워요. 소변을 보면 그만큼 더 빠지니 운동 전에 미리 다녀오세요.')}</h2>
+    ${L.length?`<div class="sw-sum"><div><b>${avg.toFixed(2)}</b><small>L/시간 (최근 ${last.length}번)</small></div><p>운동 중엔 <b>15분마다 약 ${per}ml</b>, 1시간이면 ${(avg).toFixed(1)}L쯤 빠져요.${avg>=1.5?' 땀이 많은 편이라 오래 할 땐 전해질 음료도 챙기세요.':''}</p></div>
+      ${by.length>1?`<div class="sw-by">${by.map(b => `<span>${b.n} <b>${b.r.toFixed(2)}</b></span>`).join('')}</div>`:''}
+      <div class="sw-list">${rows}</div>`:`<p class="small muted" style="margin:4px 0 8px">운동 전후 몸무게를 한 번 재 보면 나에게 맞는 물 마시는 양을 알려 줘요.</p>`}
+    <details class="sw-f"${L.length?'':' open'}><summary>오늘 운동 적기</summary>
+      <div class="sw-g"><label>운동<select id="swK">${SW_K.map(([k,n]) => `<option value="${k}">${n}</option>`).join('')}</select></label>
+      <label>시간(분)<input type="number" id="swMin" min="10" max="300" inputmode="numeric" value="${tm}"></label>
+      <label>운동 전 kg<input type="number" id="swPre" step="0.1" inputmode="decimal" placeholder="${kg}"></label>
+      <label>운동 후 kg<input type="number" id="swPost" step="0.1" inputmode="decimal" placeholder="${kg}"></label>
+      <label>마신 물(ml)<input type="number" id="swDr" min="0" max="5000" step="50" inputmode="numeric" value="0"></label>
+      <button class="btn primary" id="swSave">계산하기</button></div></details>
+    <div id="swOut"></div></div>`; }
+document.addEventListener('click', ev => { const t=ev.target;
+  if(t.closest('#swSave')){ const g=id => parseFloat(($('#'+id)||{}).value), pre=g('swPre'), post=g('swPost'), dr=g('swDr')||0, min=g('swMin');
+    if(!(pre>20&&pre<300&&post>20&&post<300)) return toast('운동 전후 몸무게를 kg으로 적어 주세요');
+    if(Math.abs(pre-post)>5||post>pre+1) return toast('몸무게 차이가 너무 커요. 다시 확인해 주세요');
+    if(!(min>=10&&min<=300)) return toast('운동 시간을 10~300분으로 적어 주세요');
+    const x={id:'w'+Date.now().toString(36), d:today(), k:$('#swK').value, pre, post, drink:Math.max(0,Math.min(5000,dr)), min:Math.round(min)};
+    const L=LS.get('sweat',[]).concat(x).slice(-40); LS.set('sweat', L);
+    const loss=pre-post, pct=loss/pre*100, r=swRate(x), back=Math.max(0,loss*1.5);
+    const card=document.querySelector('.sw-card'); if(card){ const w=document.createElement('div'); w.innerHTML=swCardHtml(); card.replaceWith(w.firstElementChild); }
+    const o=$('#swOut'); if(o) o.innerHTML=`<div class="sw-res ${pct>=2?'bad':''}"><b>한 시간에 ${r.toFixed(2)}L</b> 흘렸어요. ${loss>0?`몸무게의 ${pct.toFixed(1)}%가 빠졌어요${pct>=2?' — 다음엔 중간에 더 자주 마셔요':''}.`:'잘 채우면서 했어요.'}${back>=.1?`<br>지금부터 몇 시간에 걸쳐 <b>${(back).toFixed(1)}L</b>쯤 나눠 마시면 채워져요.`:''}</div>`;
+    return; }
+  const x=t.closest('[data-swx]'); if(x){ if(!x.classList.contains('arm')){ x.classList.add('arm'); x.textContent='지우기'; return setTimeout(() => { if(x.isConnected){ x.classList.remove('arm'); x.textContent='✕'; } },2500); }
+    LS.set('sweat', LS.get('sweat',[]).filter(y => y.id!==x.dataset.swx)); const card=document.querySelector('.sw-card'); if(card){ const w=document.createElement('div'); w.innerHTML=swCardHtml(); card.replaceWith(w.firstElementChild); } } });
+window.__sw={rate:swRate, html:swCardHtml};
 /* ---------- 몸 치수: 허리·엉덩이·가슴·팔·허벅지 둘레(cm). gym.measure [{date, waist, hip, chest, arm, thigh}] ---------- */
 const MS_K=[['waist','허리'],['hip','엉덩이'],['chest','가슴'],['arm','팔'],['thigh','허벅지']];
 S.measure=LS.get('measure', []);
