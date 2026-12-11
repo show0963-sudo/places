@@ -754,6 +754,8 @@ h3{font-size:17px;margin:30px 4px 12px}
       {g:'string-echo', t:'오블리가토 해파리의 음표 방울 1번 따돌리기', m:st('stringecho.v1', 'oblDodge'), n:1},
       {g:'ink-garden', t:'편지 봉투가 켜진 채 30번 때리기', m:st('inkgarden.v2', 'envHits'), n:30},
       {g:'metronome', t:'맨 무대로 곡 1번 완주하기', m:st('metrorun.v1', 'barePasses'), n:1},
+      {g:'workshop', t:'벨트 샌더로 적 3마리 갈기', m:st('workshop.v1', 'sanderHits'), n:3},
+      {g:'one-stroke', t:'막판 스퍼트로 방 1번 정리하기', m:st('onestroke.v1', 'sprints'), n:1},
       {g:'string-echo', t:'오스티나토 딱정벌레의 음표 셋 다 넘기 1번', m:st('stringecho.v1', 'ostDodge'), n:1},
       {g:'one-stroke', t:'처음부터 다시 3번 넘게 하고도 방 1개 끝내기', m:st('onestroke.v1', 'grits'), n:1},
       {g:'string-echo', t:'높은음자리표 자석 2번 밟기', m:st('stringecho.v1', 'clefs'), n:2},
@@ -1088,6 +1090,8 @@ h3{font-size:17px;margin:30px 4px 12px}
       {g:'string-echo', t:'오블리가토 해파리 6마리 쓰러뜨리기', m:st('stringecho.v1', 'obls'), n:6},
       {g:'ink-garden', t:'편지 봉투가 켜진 채 얼룩 30마리 지우기', m:st('inkgarden.v2', 'envKills'), n:30},
       {g:'metronome', t:'맨 무대로 곡 3번 완주하기', m:st('metrorun.v1', 'barePasses'), n:3},
+      {g:'one-stroke', t:'막판 스퍼트로 방 3번 정리하기', m:st('onestroke.v1', 'sprints'), n:3},
+      {g:'workshop', t:'벨트 샌더 3번 쓰기', m:st('workshop.v1', 'sanders'), n:3},
       {g:'string-echo', t:'오스티나토 딱정벌레 5마리 쓰러뜨리기', m:st('stringecho.v1', 'osts'), n:5},
       {g:'one-stroke', t:'끈기로 방 3개 끝내기', m:st('onestroke.v1', 'grits'), n:3},
       {g:'one-stroke', t:'먼지 다시 쌓인 방 6개 털기', m:st('onestroke.v1', 'dustRooms'), n:6},
@@ -1415,6 +1419,8 @@ h3{font-size:17px;margin:30px 4px 12px}
   (function(){
     const box = document.getElementById('news'); if(!box) return;
     const NEWS = [
+      {id:593, g:'workshop', ic:'🪚', t:'새 이벤트: 벨트 샌더', d:'주우면 둘레 3칸 안 적의 방어를 모두 갈아 0으로 만들고 살짝 긁어요. 단단한 적이 몰린 곳에서 써요.'},
+      {id:592, g:'one-stroke', ic:'🏁', t:'새 기록: 막판 스퍼트', d:'천천히 정리하다 마지막 5걸음을 0.3초 안 간격으로 몰아쳐 끝내면 기록돼요. 3판마다 힌트 +1이에요.'},
       {id:591, g:'metronome', ic:'◌', t:'새 도전 옵션: 맨 무대', d:'박자선과 판정 목표 고리가 사라져요. 러너 발밑과 박자 소리를 기준 삼아 눌러요. 동전 +15%예요.'},
       {id:590, g:'ink-garden', ic:'✉️', t:'새 보조: 편지 봉투', d:'레벨이 오를 때마다 8초 동안 모든 공격 피해 +24%(레벨마다 +8%)예요. 조각을 부지런히 모아 자주 레벨을 올려요.'},
       {id:589, g:'string-echo', ic:'🪼', t:'새 적: 오블리가토 해파리', d:'obbl. ♫ 하고 나를 쫓아오는 음표 방울을 띄워요. 3초 남짓 계속 움직여 따돌리거나 활로 베어 터뜨려요.'},
