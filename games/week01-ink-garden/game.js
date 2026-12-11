@@ -80,6 +80,7 @@ const ICON = {
   match:'<path d="M12 3c2 3 4 5 4 8a4 4 0 0 1-8 0c0-2 1-3 2-4 0 2 1 3 2 3 0-3-1-5 0-7z" fill="currentColor"/><path d="M11 15h2v6h-2z" fill="currentColor" opacity=".6"/>',
   stepst:'<ellipse cx="6" cy="17" rx="3.5" ry="2.2" fill="currentColor" opacity=".35" stroke="currentColor" stroke-width="1.6"/><ellipse cx="12.5" cy="12" rx="3.5" ry="2.2" fill="currentColor" opacity=".35" stroke="currentColor" stroke-width="1.6"/><ellipse cx="18.5" cy="7" rx="3" ry="2" fill="currentColor" opacity=".35" stroke="currentColor" stroke-width="1.6"/>',
   doll:'<circle cx="12" cy="6" r="3" fill="currentColor" opacity=".3" stroke="currentColor" stroke-width="1.8"/><path d="M12 9v7M6 11.5h12M12 16l-3.5 5M12 16l3.5 5" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/>',
+  label:'<path d="M4 8.5 9.5 3H20v10.5L14.5 19z" fill="currentColor" opacity=".3" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/><circle cx="15.5" cy="7.5" r="1.6" fill="currentColor"/><path d="M9 13.5l3-3" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/>',
   egg:'<path d="M12 3c3.6 0 6 5.2 6 9.4A6 6 0 0 1 6 12.4C6 8.2 8.4 3 12 3z" fill="currentColor" opacity=".3" stroke="currentColor" stroke-width="1.8"/><path d="M12 9v4l2.5 1.5" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/>',
   setsq:'<path d="M4 20L20 4v16z" fill="currentColor" opacity=".3"/><path d="M4 20L20 4v16z" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linejoin="round"/><path d="M14 14h3v3" fill="none" stroke="currentColor" stroke-width="1.4"/>',
   graph:'<rect x="4" y="4" width="16" height="16" rx="2" fill="none" stroke="currentColor" stroke-width="1.9"/><path d="M9.3 4v16M14.7 4v16M4 9.3h16M4 14.7h16" stroke="currentColor" stroke-width="1.2"/>',
@@ -208,6 +209,7 @@ const PASSIVES = {
   match:{name:'성냥', desc:'내 체력이 절반 아래로 떨어지면 성냥불이 붙어 모든 공격 피해 +22%, 레벨마다 +6% · 위기에서 더 뜨겁게 맞서는 손을 위해'},
   stepst:{name:'징검돌', desc:'골무보다 멀고 망원경보다 가까운 가운데 거리(110~220)에 있는 얼룩에게 주는 피해 +18%, 레벨마다 +6% · 너무 붙지도 멀지도 않게 한 걸음 사이를 지켜요'},
   doll:{name:'종이 인형', desc:'얼룩의 남은 체력 비율이 내 남은 체력 비율보다 높으면 그 얼룩에게 주는 피해 +20%, 레벨마다 +6% · 다친 몸으로 성한 얼룩에 맞서요'},
+  label:{name:'이름표', desc:'바로 전에 지운 얼룩과 같은 종류의 얼룩에게 주는 피해 +24%, 레벨마다 +6% · 같은 얼룩을 줄줄이 지워 나가요'},
   egg:{name:'달걀 타이머', desc:'8초마다 띵! 울리는 마지막 2초 동안 모든 공격 피해 +22%, 레벨마다 +6% · 타이머가 울리는 때에 맞춰 몰아쳐요'},
   setsq:{name:'삼각자', desc:'나와 대각선으로 비스듬히 선(45도 사선 좌우 12도 안) 얼룩에게 주는 피해 +18%, 레벨마다 +6% · 모눈종이의 반대, 사선으로 비켜 서서 지워요'},
   graph:{name:'모눈종이', desc:'나와 가로·세로로 반듯하게 줄을 선(좌우·위아래 12도 안) 얼룩에게 주는 피해 +18%, 레벨마다 +6% · 모눈 칸 따라 반듯하게 몰아 세워 지워요'},
@@ -314,6 +316,8 @@ const ACH = [
   {id:'matchKill', name:'불씨 정리', desc:'성냥불이 붙은 채 얼룩을 누적 150마리 지워요'},
   {id:'doll500', name:'작아도 맞선다', desc:'종이 인형이 힘을 낼 때 얼룩을 누적 500번 때려요', ink:60},
   {id:'dollKill', name:'종이 인형의 용기', desc:'종이 인형이 힘을 낼 때 얼룩을 누적 150마리 지워요', ink:80},
+  {id:'label500', name:'같은 이름, 또 만났네', desc:'이름표가 맞는 얼룩을 누적 500번 때려요', ink:60},
+  {id:'labelKill', name:'이름표 정리 끝', desc:'이름표가 맞는 얼룩을 누적 150마리 지워요', ink:80},
   {id:'egg500', name:'띵! 지금이야', desc:'달걀 타이머가 울리는 동안 얼룩을 누적 500번 때려요', ink:60},
   {id:'eggKill', name:'잘 익은 타이밍', desc:'달걀 타이머가 울리는 동안 얼룩을 누적 150마리 지워요', ink:80},
   {id:'stepst500', name:'한 걸음 사이', desc:'징검돌로 가운데 거리의 얼룩을 누적 500번 때려요', ink:60},
@@ -655,6 +659,8 @@ const GRAPH_A = Math.PI / 15, GRAPH_K0 = .12; // 모눈종이: 나→얼룩 방�
 const SETSQ_A = Math.PI / 15, SETSQ_K0 = .12; // 삼각자: 나→얼룩 방향이 45도 사선(네 방향)에서 ±12도 안이면 피해 +(12+6×레벨)% — 모눈종이(가로·세로 축)의 반대
 const DOLL_K0 = .14; // 종이 인형: 얼룩 체력 비율 > 내 체력 비율이면 그 얼룩에게 +(14+6×레벨)% — 내 체력만 보는 성냥·풀 먹인 종이와 달리 둘을 견줘요
 function dollUp(e){ return !!(P.p && P.p.doll) && P.maxHp > 0 && e.maxHp > 0 && e.hp / e.maxHp > P.hp / P.maxHp; }
+const LABEL_K0 = .18; // 이름표: 바로 전에 지운 얼룩과 같은 종류(kind)면 피해 +(18+6×레벨)% — 위치·체력이 아닌 '종류'를 보는 첫 보조
+function labelOn(e){ return !!(P.p && P.p.label) && !!P.lastKind && e.kind === P.lastKind; }
 const EGG_P = 8, EGG_W = 2, EGG_K0 = .16; // 달걀 타이머: 판 시간 8초 주기의 마지막 2초(띵! 울림) 동안 모든 공격 피해 +(16+6×레벨)% — 시간 주기로 켜지는 보조
 function eggOn(){ return !!(P.p && P.p.egg) && (time % EGG_P) >= EGG_P - EGG_W; }
 const STEPST_K0 = .12; // 징검돌: 나와 가장자리 거리가 THIM_R 110~SPY_R 220(가운데 거리)인 얼룩에게 피해 +(12+6×레벨)% — 은 골무(가까이)·망원경(멀리) 사이
@@ -1094,6 +1100,7 @@ function damage(e, amt, kx, ky, src){
   if(P.p && P.p.comb){ const n = combN(); if(n){ amt *= 1 + n * (COMB_K0 + .01 * P.p.comb); if(n >= 6){ save.stats.combHits = (save.stats.combHits || 0) + 1; if(save.stats.combHits >= 600) grantAch('comb600'); } if(n >= COMB_MAX) e.combAt = time; } }
   if(matchOn()){ amt *= 1 + MATCH_K0 + .06 * P.p.match; e.mtAt = time; save.stats.matchHits = (save.stats.matchHits || 0) + 1; if(save.stats.matchHits >= 500) grantAch('match500'); }
   if(dollUp(e)){ amt *= 1 + DOLL_K0 + .06 * P.p.doll; e.dollAt = time; save.stats.dollHits = (save.stats.dollHits || 0) + 1; if(save.stats.dollHits >= 500) grantAch('doll500'); }
+  if(labelOn(e)){ amt *= 1 + LABEL_K0 + .06 * P.p.label; e.lblAt = time; save.stats.labelHits = (save.stats.labelHits || 0) + 1; if(save.stats.labelHits >= 500) grantAch('label500'); }
   if(eggOn()){ amt *= 1 + EGG_K0 + .06 * P.p.egg; e.eggAt = time; save.stats.eggHits = (save.stats.eggHits || 0) + 1; if(save.stats.eggHits >= 500) grantAch('egg500'); }
   if(P.p && P.p.stepst && stepstMid(e)){ amt *= 1 + STEPST_K0 + .06 * P.p.stepst; e.stepAt = time; save.stats.stepstHits = (save.stats.stepstHits || 0) + 1; if(save.stats.stepstHits >= 500) grantAch('stepst500'); }
   if(P.p && P.p.setsq && setsqDiag(e)){ amt *= 1 + SETSQ_K0 + .06 * P.p.setsq; e.ssqAt = time; save.stats.setsqHits = (save.stats.setsqHits || 0) + 1; if(save.stats.setsqHits >= 500) grantAch('setsq500'); }
@@ -1187,6 +1194,8 @@ function killEnemy(e){
   e.dead = true; kills++; addStain(e);
   if(P.p && P.p.match && e.mtAt > time - .3){ run.matchKills = (run.matchKills || 0) + 1; save.stats.matchKills = (save.stats.matchKills || 0) + 1; if(save.stats.matchKills >= 150) grantAch('matchKill'); }
   if(P.p && P.p.doll && e.dollAt > time - .3){ save.stats.dollKills = (save.stats.dollKills || 0) + 1; if(save.stats.dollKills >= 150) grantAch('dollKill'); }
+  if(P.p && P.p.label && e.lblAt > time - .3){ save.stats.labelKills = (save.stats.labelKills || 0) + 1; if(save.stats.labelKills >= 150) grantAch('labelKill'); }
+  if(P.lastKind !== e.kind){ P.lastKind = e.kind; if(P.p && P.p.label) P.lblFlash = time; }
   if(P.p && P.p.egg && e.eggAt > time - .3){ save.stats.eggKills = (save.stats.eggKills || 0) + 1; if(save.stats.eggKills >= 150) grantAch('eggKill'); }
   if(P.p && P.p.stepst && e.stepAt > time - .3){ save.stats.stepstKills = (save.stats.stepstKills || 0) + 1; if(save.stats.stepstKills >= 150) grantAch('stepstKill'); }
   if(P.p && P.p.setsq && e.ssqAt > time - .3){ save.stats.setsqKills = (save.stats.setsqKills || 0) + 1; if(save.stats.setsqKills >= 150) grantAch('setsqKill'); }
@@ -2921,6 +2930,7 @@ function draw(){
   if(P.p && P.p.doll){ const k = P.maxHp > 0 ? Math.max(0, P.hp / P.maxHp) : 1, x = P.x - 26, y = P.y - 30, c = TH === 'night' ? '#FFC9C9' : '#C92A2A'; ctx.save(); ctx.globalAlpha = .85; ctx.strokeStyle = c; ctx.fillStyle = TH === 'night' ? '#FFF5F5' : '#FFFFFF'; ctx.lineWidth = 1.5; ctx.lineCap = 'round';
     ctx.beginPath(); ctx.arc(x, y - 7, 3.2, 0, TAU); ctx.fill(); ctx.stroke(); ctx.beginPath(); ctx.moveTo(x, y - 4); ctx.lineTo(x, y + 3); ctx.moveTo(x - 5, y - 1 - (1 - k) * 3); ctx.lineTo(x + 5, y - 1 - (1 - k) * 3); ctx.moveTo(x, y + 3); ctx.lineTo(x - 3, y + 8); ctx.moveTo(x, y + 3); ctx.lineTo(x + 3, y + 8); ctx.stroke();
     ctx.globalAlpha = .5; ctx.fillStyle = c; ctx.fillRect(x - 6, y + 10, 12 * k, 2); ctx.restore(); }
+  if(P.p && P.p.label && P.lastKind){ const x = P.x, y = P.y + 30, c = (ENEMY[P.lastKind] && ENEMY[P.lastKind].col) || '#495057', f = P.lblFlash > time - .5 ? 1 + (P.lblFlash - time + .5) * .6 : 1; ctx.save(); ctx.globalAlpha = .85; ctx.translate(x, y); ctx.scale(f, f); ctx.fillStyle = TH === 'night' ? '#F8F9FA' : '#FFFFFF'; ctx.strokeStyle = TH === 'night' ? '#ADB5BD' : '#495057'; ctx.lineWidth = 1.2; ctx.beginPath(); ctx.moveTo(-9, -5); ctx.lineTo(7, -5); ctx.lineTo(11, 0); ctx.lineTo(7, 5); ctx.lineTo(-9, 5); ctx.closePath(); ctx.fill(); ctx.stroke(); ctx.fillStyle = c; ctx.beginPath(); ctx.arc(-3, 0, 3, 0, TAU); ctx.fill(); ctx.fillStyle = TH === 'night' ? '#ADB5BD' : '#495057'; ctx.beginPath(); ctx.arc(7, 0, 1.1, 0, TAU); ctx.fill(); ctx.restore(); }
   if(P.p && P.p.egg){ const on = eggOn(), k = (time % EGG_P) / EGG_P, x = P.x + 26, y = P.y - 30; ctx.save(); ctx.globalAlpha = on ? .95 : .7; ctx.fillStyle = TH === 'night' ? '#FFF3BF' : '#FFF9DB'; ctx.strokeStyle = on ? '#F59F00' : '#ADB5BD'; ctx.lineWidth = 1.5; ctx.beginPath(); ctx.ellipse(x, y, 6, 8, 0, 0, TAU); ctx.fill(); ctx.stroke(); ctx.strokeStyle = on ? '#F08C00' : '#868E96'; ctx.lineWidth = 2; ctx.beginPath(); ctx.arc(x, y + 1, 4, -Math.PI / 2, -Math.PI / 2 + TAU * k); ctx.stroke(); if(on){ ctx.fillStyle = '#F08C00'; ctx.font = '800 10px Pretendard, sans-serif'; ctx.textAlign = 'center'; ctx.fillText('띵!', x, y - 12 + Math.sin(time * 20) * 1.5); } ctx.restore(); }
   if(P.p && P.p.stepst){ ctx.save(); ctx.globalAlpha = .05; ctx.fillStyle = TH === 'night' ? '#C0EB75' : '#5C940D'; ctx.beginPath(); ctx.arc(P.x, P.y, SPY_R, 0, TAU); ctx.arc(P.x, P.y, THIM_R, 0, TAU, true); ctx.fill(); ctx.globalAlpha = .35; for(let i = 0; i < 6; i++){ const a = i * TAU / 6 + time * .2; ctx.beginPath(); ctx.ellipse(P.x + Math.cos(a) * 165, P.y + Math.sin(a) * 165, 7, 4.5, a, 0, TAU); ctx.fill(); } ctx.restore(); }
   if(P.p && P.p.setsq){ ctx.save(); ctx.globalAlpha = .16; ctx.strokeStyle = TH === 'night' ? '#FFD8A8' : '#E8590C'; ctx.lineWidth = 1; ctx.setLineDash([4, 6]); ctx.beginPath(); ctx.moveTo(P.x - 184, P.y - 184); ctx.lineTo(P.x + 184, P.y + 184); ctx.moveTo(P.x - 184, P.y + 184); ctx.lineTo(P.x + 184, P.y - 184); ctx.stroke(); ctx.setLineDash([]); ctx.restore(); }
