@@ -738,6 +738,9 @@ body.inst-drum .kw-card{display:none}
 .lrn-bar{display:flex;gap:3px;margin:8px 0 6px}.lrn-bar i{flex:1;height:6px;border-radius:3px;background:var(--line)}.lrn-bar i.on{background:#30D158}.lrn-bar i.cur{background:rgba(10,132,255,.6)}
 .lrn-list{display:flex;flex-direction:column;gap:5px}.lrn-it{display:flex;align-items:flex-start;gap:10px;text-align:left;padding:7px 10px;border-radius:12px;background:var(--line);border:0;color:inherit;font:inherit;cursor:pointer;width:100%}.lrn-it .ck{flex:none;width:24px;height:24px;border-radius:8px;display:grid;place-items:center;font-size:14px;background:rgba(127,127,127,.18)}.lrn-it.on .ck{background:#30D158;color:#fff;font-weight:700}.lrn-it.on b{opacity:.7}
 .lrn-it .tx{display:flex;flex-direction:column;gap:1px;font-size:14px}.lrn-it small{font-size:12px;opacity:.7}.lrn-it small.au{color:#30D158;opacity:1}.lrn-it small.ds{opacity:.8}.lrn-it.cur{outline:1.5px solid rgba(10,132,255,.7)}
+.slw-bar{position:relative;height:28px;border-radius:10px;background:var(--line);margin:12px 0 4px;cursor:pointer;touch-action:manipulation}.slw-bar .ab{position:absolute;top:0;bottom:0;background:rgba(10,132,255,.35);border-radius:6px}.slw-bar .pos{position:absolute;top:-3px;bottom:-3px;width:3px;margin-left:-1px;border-radius:2px;background:#FF9F0A}
+.slw-bar .mk{position:absolute;bottom:100%;transform:translateX(-50%);font-size:10px;line-height:16px;min-width:16px;text-align:center;border-radius:8px;background:rgba(191,90,242,.85);color:#fff;margin-bottom:2px;cursor:pointer}
+.slw-t{display:flex;justify-content:space-between;font-size:12px;opacity:.75;font-variant-numeric:tabular-nums}.slw-ctl{gap:6px;flex-wrap:wrap;margin-top:8px}.slw-ctl button.on{background:rgba(10,132,255,.25);outline:1.5px solid rgba(10,132,255,.7)}.slw-sp{gap:6px;flex-wrap:wrap;align-items:center;margin-top:8px}.slw-sp #slwRates{display:flex;gap:4px;flex-wrap:wrap}.slw-sp b{font-variant-numeric:tabular-nums;margin-left:4px}
 .im-bar{display:flex;height:12px;border-radius:6px;overflow:hidden;background:rgba(120,120,128,.15);margin-top:10px}.im-bar i{display:block;height:100%}.im-bar .ct{background:#34C759}.im-bar .sc{background:#0A84FF}.im-bar .out{background:#FF9500}
 .iv-ans button.ok{background:rgba(52,199,89,.22)!important}.iv-ans button.no{background:rgba(255,59,48,.2)!important}
 .rhy-play{margin:4px 0 10px;padding:14px;border:1px solid var(--line);border-radius:16px;background:var(--bg)}
@@ -1305,6 +1308,18 @@ body.inst-drum .kw-card{display:none}
     </div>
     <div class="row"><button id="dsBtn" class="primary">시작</button><span id="dsInfo" class="hint"></span></div>
     <div class="tiles" id="dsStats" style="margin-top:10px"></div>
+  </div>
+  <div class="card" style="margin-top:12px" id="slwCard"><h2>귀로 따라 배우기</h2>
+    <p class="hint" data-help="악보 없는 곡이나 녹음한 레슨을 느리게, 같은 구간을 되풀이해 들으며 따라 해요. 음높이는 그대로 두고 빠르기만 바꿔요. 파일은 이 기기에서만 재생되고 어디에도 올라가지 않아요. 구간 표시와 마지막 빠르기는 파일 이름별로 기억해요.">음원 파일(mp3·m4a·wav·영상)을 열어 빠르기를 낮추고 A~B 구간을 되풀이해요.</p>
+    <div class="row" style="gap:8px;align-items:center"><input type="file" id="slwFile" accept="audio/*,video/*" aria-label="음원 파일"><span class="hint" id="slwName" style="font-size:12px"></span></div>
+    <div id="slwBody" hidden>
+      <div class="slw-bar" id="slwBar"><i class="ab" id="slwAB"></i><i class="pos" id="slwPos"></i><span id="slwMk"></span></div>
+      <div class="slw-t"><span id="slwCur">0:00</span><span id="slwAbT"></span><span id="slwDur">0:00</span></div>
+      <div class="row slw-ctl"><button data-slw="back">−5초</button><button class="primary" data-slw="play" id="slwPlay">▶ 재생</button><button data-slw="fwd">+5초</button><button data-slw="a" id="slwA">A</button><button data-slw="b" id="slwB">B</button><button data-slw="clr">구간 풀기</button><button data-slw="mark">📍 표시</button></div>
+      <div class="row slw-sp"><span class="lbl">빠르기</span><span id="slwRates"></span><b id="slwRate">100%</b></div>
+      <label class="row" style="gap:6px;font-size:13px;align-items:center"><input type="checkbox" id="slwUp"> 구간 한 바퀴마다 5%씩 올리기(100%까지)</label>
+      <div class="hint" id="slwInfo" style="font-size:12px;margin-top:4px"></div>
+    </div>
   </div>
   <div class="card" style="margin-top:12px" id="ecCard">
     <h2>선율 듣고 따라 하기</h2>
@@ -2663,6 +2678,45 @@ function setMode(m){mode=m;pcSoon();$$('#modeSeg button').forEach(b=>b.classList
 function applyWeakWindow(){const W=P.weak;const w=W.queue[W.idx];$('#secStart').value=w[0]+1;$('#secEnd').value=w[1]+1;
   const st=secState[secKey()];setRatio(st?st.ratio:0.75);$('#loopSel').value='999';$('#recChk').checked=true;}
 
+/* ---------- 귀로 따라 배우기: 기기 음원을 음높이 그대로 느리게(preservesPitch), A~B 되풀이·한 바퀴마다 +5%, 표시. vp.slw {files:{이름|길이:{a,b,r,marks[]}},n,loops} ---------- */
+const SLW_R=[.5,.6,.7,.8,.9,1];const SLW={el:null,url:null,key:'',a:null,b:null,loops:0};
+function slwData(){return LS.get('slw',{files:{},n:0,loops:0})}
+function slwFmt(t){t=Math.max(0,t||0);return Math.floor(t/60)+':'+String(Math.floor(t%60)).padStart(2,'0')}
+function slwSave(){if(!SLW.key||!SLW.el)return;const D=slwData(),f=D.files[SLW.key]||{marks:[]};f.a=SLW.a;f.b=SLW.b;f.r=SLW.el.playbackRate;f.at=Date.now();D.files[SLW.key]=f;
+  const ks=Object.keys(D.files);if(ks.length>30)ks.sort((x,y)=>(D.files[x].at||0)-(D.files[y].at||0)).slice(0,ks.length-30).forEach(k=>delete D.files[k]);LS.set('slw',D)}
+function slwFile(){const D=slwData();return(D.files[SLW.key]||{marks:[]})}
+function slwSetRate(r){if(!SLW.el)return;r=Math.round(clamp(r,.5,1)*100)/100;const e=SLW.el;e.preservesPitch=true;e.mozPreservesPitch=true;e.webkitPreservesPitch=true;e.playbackRate=r;slwUi();slwSave()}
+function slwUi(){const e=SLW.el;if(!e)return;const d=e.duration||0,pc=t=>d?(t/d*100).toFixed(2)+'%':'0%';
+  $('#slwPos').style.left=pc(e.currentTime);$('#slwCur').textContent=slwFmt(e.currentTime);$('#slwDur').textContent=slwFmt(d);
+  const ab=$('#slwAB');if(SLW.a!=null){const b=SLW.b!=null?SLW.b:e.currentTime;ab.style.left=pc(Math.min(SLW.a,b));ab.style.width=d?(Math.abs(b-SLW.a)/d*100).toFixed(2)+'%':'0';ab.hidden=false}else ab.hidden=true;
+  $('#slwAbT').textContent=SLW.a!=null&&SLW.b!=null?`A ${slwFmt(SLW.a)} ~ B ${slwFmt(SLW.b)}${SLW.loops?` · ${SLW.loops}바퀴`:''}`:SLW.a!=null?`A ${slwFmt(SLW.a)} ~ B를 눌러요`:'';
+  $('#slwA').classList.toggle('on',SLW.a!=null);$('#slwB').classList.toggle('on',SLW.b!=null);$('#slwPlay').textContent=e.paused?'▶ 재생':'⏸ 멈춤';
+  const r=e.playbackRate;$('#slwRate').textContent=Math.round(r*100)+'%';$$('#slwRates [data-slwr]').forEach(b=>b.classList.toggle('on',Math.abs(+b.dataset.slwr-r)<.001))}
+function slwMarks(){const e=SLW.el,d=e&&e.duration,M=slwFile().marks||[];$('#slwMk').innerHTML=d?M.map((t,i)=>`<b class="mk" style="left:${(t/d*100).toFixed(2)}%" data-slwm="${i}" title="${slwFmt(t)}">${i+1}</b>`).join(''):'';
+  $('#slwInfo').innerHTML=M.length?`표시 ${M.length}개 · 숫자를 누르면 그 자리로, 빠르게 두 번 누르면 지워요.`:'좋은 자리에서 📍 표시를 누르면 숫자 표시가 생겨요.'}
+function slwTick(){const e=SLW.el;if(!e)return;if(SLW.a!=null&&SLW.b!=null&&SLW.b>SLW.a&&e.currentTime>=SLW.b){e.currentTime=SLW.a;SLW.loops++;const D=slwData();D.loops=(D.loops||0)+1;LS.set('slw',D);
+    if($('#slwUp').checked&&e.playbackRate<1){slwSetRate(e.playbackRate+.05);toast(`빠르기 ${Math.round(e.playbackRate*100)}%`,1200)}}
+  slwUi()}
+$('#slwRates').innerHTML=SLW_R.map(r=>`<button class="chip" data-slwr="${r}">${Math.round(r*100)}</button>`).join('');
+$('#slwFile').addEventListener('change',ev=>{const f=ev.target.files&&ev.target.files[0];if(!f)return;if(SLW.el){SLW.el.pause();SLW.el.ontimeupdate=null}if(SLW.url)URL.revokeObjectURL(SLW.url);
+  const e=document.createElement(f.type.startsWith('video')?'video':'audio');e.preload='auto';SLW.url=URL.createObjectURL(f);e.src=SLW.url;SLW.el=e;SLW.a=SLW.b=null;SLW.loops=0;$('#slwName').textContent=f.name;
+  e.ontimeupdate=slwTick;e.onplay=e.onpause=slwUi;e.onended=()=>{slwUi()};
+  e.onloadedmetadata=()=>{SLW.key=f.name.slice(0,60)+'|'+Math.round(e.duration||0);const F=slwFile();if(F.a!=null){SLW.a=F.a;SLW.b=F.b}slwSetRate(F.r||.8);$('#slwBody').hidden=false;slwMarks();slwUi();
+    const D=slwData();D.n=(D.n||0)+1;LS.set('slw',D);if(F.a!=null)toast('지난번 구간과 빠르기를 불러왔어요',1800)};
+  e.onerror=()=>toast('이 파일은 재생할 수 없어요')});
+$('#slwCard').addEventListener('click',ev=>{const e=SLW.el;if(!e)return;const r=ev.target.closest('[data-slwr]');if(r)return slwSetRate(+r.dataset.slwr);
+  const m=ev.target.closest('[data-slwm]');if(m){const D=slwData(),F=D.files[SLW.key];if(!F)return;const i=+m.dataset.slwm;if(m.dataset.c==='1'){F.marks.splice(i,1);LS.set('slw',D);slwMarks();return}m.dataset.c='1';setTimeout(()=>{if(m)m.dataset.c=''},600);e.currentTime=F.marks[i];slwUi();return}
+  const bar=ev.target.closest('#slwBar');if(bar&&e.duration){const R=bar.getBoundingClientRect();e.currentTime=clamp((ev.clientX-R.left)/R.width,0,1)*e.duration;slwUi();return}
+  const b=ev.target.closest('[data-slw]');if(!b)return;const k=b.dataset.slw;
+  if(k==='play'){if(e.paused){if(SLW.a!=null&&SLW.b!=null&&(e.currentTime<SLW.a||e.currentTime>=SLW.b))e.currentTime=SLW.a;e.play().catch(()=>toast('재생하지 못했어요'))}else e.pause()}
+  else if(k==='back')e.currentTime=Math.max(0,e.currentTime-5);
+  else if(k==='fwd')e.currentTime=Math.min(e.duration||0,e.currentTime+5);
+  else if(k==='a'){SLW.a=e.currentTime;if(SLW.b!=null&&SLW.b<=SLW.a)SLW.b=null;SLW.loops=0;slwSave()}
+  else if(k==='b'){if(SLW.a==null){SLW.a=Math.max(0,e.currentTime-4)}if(e.currentTime-SLW.a<.5)return toast('A보다 조금 뒤에서 B를 눌러요');SLW.b=e.currentTime;SLW.loops=0;e.currentTime=SLW.a;slwSave()}
+  else if(k==='clr'){SLW.a=SLW.b=null;SLW.loops=0;slwSave()}
+  else if(k==='mark'){const D=slwData(),F=D.files[SLW.key]||{marks:[]};F.marks=(F.marks||[]).concat(+e.currentTime.toFixed(2)).sort((x,y)=>x-y).slice(0,20);F.at=Date.now();D.files[SLW.key]=F;LS.set('slw',D);slwMarks();toast(`${slwFmt(e.currentTime)}에 표시했어요`,1200)}
+  slwUi()});
+window.__slw={st:SLW,rate:slwSetRate,data:slwData};
 /* ====================== 반주 영상 ====================== */
 const video=$('#video');let videoReady=false,videoUrl=null;
 /* ---------- 유튜브 반주: 키 없이 검색 링크 + 고른 영상을 반주로(IFrame Player). 키는 선택, 이 기기 localStorage에만 ---------- */
@@ -4816,7 +4870,7 @@ $('#toneBtn').onclick=()=>{if(TONE.on)return toneEnd(false);toneStart()};
 $('#instSel')&&$('#instSel').addEventListener('change',()=>setTimeout(()=>{if(TONE.on)toneEnd(false);toneShow()},0));toneShow();window.__tone=TONE;
 /* ---------- 조율 탭 갈래 고르기: 카드가 많아 조율·소리 / 귀 훈련 / 악보·이론 / 연주 기술로 걸러 보기(settings.tunerGrp). 숨은 카드로 이동하면 자동으로 '전체' ---------- */
 const TG_N={all:'전체',tune:'조율·소리',ear:'귀 훈련',read:'악보·이론',tech:'연주 기술'};
-const TG_MAP={toneCard:'tune',etCard:'tune',careCard:'tune',humCard:'tune',szCard:'tune',oscCard:'tune',rngCard:'tune',jiCard:'tune',hbCard:'tune',dsCard:'tune',sclCard:'tune',ladCard:'tech',ewCard:'ear',tsbCard:'tech',earCard:'ear',pmCard:'ear',imCard:'ear',ecCard:'ear',rmCard:'ear',rdCard:'ear',mdCard:'ear',cpCard:'ear',nrCard:'read',tmCard:'read',czCard:'read',nvCard:'read',svCard:'read',fgCard:'read',tapeCard:'read',fbCard:'read',dynCard:'tech',atkCard:'tech',xcCard:'tech',lgCard:'tech',trlCard:'tech',vibCard:'tech',bowCard:'tech',shCard:'tech',hmCard:'tech'};
+const TG_MAP={slwCard:'ear',toneCard:'tune',etCard:'tune',careCard:'tune',humCard:'tune',szCard:'tune',oscCard:'tune',rngCard:'tune',jiCard:'tune',hbCard:'tune',dsCard:'tune',sclCard:'tune',ladCard:'tech',ewCard:'ear',tsbCard:'tech',earCard:'ear',pmCard:'ear',imCard:'ear',ecCard:'ear',rmCard:'ear',rdCard:'ear',mdCard:'ear',cpCard:'ear',nrCard:'read',tmCard:'read',czCard:'read',nvCard:'read',svCard:'read',fgCard:'read',tapeCard:'read',fbCard:'read',dynCard:'tech',atkCard:'tech',xcCard:'tech',lgCard:'tech',trlCard:'tech',vibCard:'tech',bowCard:'tech',shCard:'tech',hmCard:'tech'};
 function tgCards(){const sec=$('#tab-tuner');if(!sec)return [];return [...sec.children].filter(c=>c.classList.contains('card')&&!c.classList.contains('tuner')&&c.id!=='skCard').map(c=>{let g=TG_MAP[c.id];if(!g){const h=c.querySelector('h2');g=h&&/롱톤/.test(h.textContent)?'tech':'tune'}c.dataset.tg=g;return c})}
 function tgSet(g){if(!TG_N[g])g='all';settings.tunerGrp=g;saveSettings();tgApply()}
 /* 연습 찾기: 카드 제목·작은 제목(h3)·설명 글에 검색어가 있으면 갈래와 상관없이 보여 줘요. Enter면 처음 맞는 곳으로 */
