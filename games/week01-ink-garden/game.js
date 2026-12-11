@@ -96,6 +96,7 @@ const ICON = {
   lastpage:'<path d="M5 4h9l5 5v11H5z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/><path d="M14 4v5h5" fill="currentColor" opacity=".35"/><path d="M8 13h8M8 16.5h5" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/>',
   paddle:'<circle cx="10" cy="10" r="6.5" fill="currentColor" opacity=".35" stroke="currentColor" stroke-width="1.8"/><path d="M14.5 14.5l5 5" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/><circle cx="18.5" cy="5.5" r="2" fill="currentColor"/>',
   spring:'<path d="M5 19c0-3 4-3 4-6s-4-3-4-6 4-3 4-3" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/><path d="M12 6h7M12 12h7M12 18h7" stroke="currentColor" stroke-width="2" stroke-linecap="round" opacity=".6"/>',
+  quiet:'<circle cx="12" cy="12" r="3" fill="currentColor"/><circle cx="12" cy="12" r="8" fill="none" stroke="currentColor" stroke-width="2" stroke-dasharray="3 3" opacity=".6"/>',
   diary:'<path d="M6 3h11a1 1 0 0 1 1 1v16a1 1 0 0 1-1 1H6z" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linejoin="round"/><path d="M9 3v18M12 8h4M12 12h4M12 16h3" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" opacity=".65"/>',
   coat:'<path d="M5 18l9-9 3 3-9 9H5z" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linejoin="round"/><path d="M14 9l3-5 3 3-5 3M9 6h6M7 3h6" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" opacity=".6"/>',
   tack:'<circle cx="12" cy="8" r="5" fill="none" stroke="currentColor" stroke-width="2"/><path d="M12 13v8M8 13h8" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>',
@@ -229,6 +230,7 @@ const PASSIVES = {
   lastpage:{name:'마지막 장', desc:'경험치 막대가 4분의 3 넘게 찼을 때(레벨업 직전) 모든 공격 피해 +20%, 레벨마다 +6% · 다음 장을 넘기기 직전의 두근거림'},
   paddle:{name:'탁구채', desc:'방금 맞고 뒤로 밀려나는(튕겨 가는) 얼룩에게 주는 피해 +20%, 레벨마다 +6% · 밀쳐 낸 얼룩을 곧장 한 번 더'},
   spring:{name:'용수철 공책', desc:'대시한 뒤 1.2초 동안 모든 공격 피해 +20%, 레벨마다 +6% · 휙 파고들자마자 몰아쳐요(벼루의 반대)'},
+  quiet:{name:'조용한 책상', desc:'내 둘레(260 안)에 얼룩이 둘 넘지 않으면 모든 공격 피해 +20%, 레벨마다 +6% · 몰려오기 전에 한 놈씩 정리해요(참빗의 반대)'},
   lamp:  {name:'스탠드 불빛', desc:'가까이 비춘 얼룩이 받는 피해 +10%, 레벨마다 +6% · 불빛 안에서 지운 얼룩은 조각을 조금 더 떨어뜨려요'},
 };
 const MAX_W = 5, MAX_P = 5, SLOTS_W = 4, SLOTS_P = 4;
@@ -358,6 +360,8 @@ const ACH = [
   {id:'paddleKill', name:'스매시!', desc:'탁구채로 밀려나는 얼룩을 누적 150마리 지워요', ink:80},
   {id:'spring500', name:'통통 튀는 붓', desc:'용수철 공책이 튀는 동안 얼룩을 누적 500번 때려요', ink:60},
   {id:'springKill', name:'튀어 올라 한 획', desc:'용수철 공책이 튀는 동안 얼룩을 누적 150마리 지워요', ink:80},
+  {id:'quiet500', name:'고요 속의 붓질', desc:'조용한 책상이 고요한 동안 얼룩을 누적 500번 때려요', ink:60},
+  {id:'quietKill', name:'소리 없이 한 획', desc:'조용한 책상이 고요한 동안 얼룩을 누적 150마리 지워요', ink:80},
   {id:'diary500', name:'다섯 장째 일기', desc:'정원 일기장이 5장 넘게 쌓인 채 누적 500번 때려요', ink:60},
   {id:'diaryKill', name:'일기장 가득', desc:'정원 일기장 10장을 꽉 채운 채 얼룩을 누적 150마리 지워요', ink:80},
   {id:'coatKill', name:'꼼꼼한 마무리', desc:'덧칠 붓 5겹 얼룩을 누적 150마리 지워요', ink:80},
@@ -665,6 +669,9 @@ const BOAT_A = Math.PI / 4, BOAT_K0 = .1, BOAT_MOVE = .15; // 종이배: 달리�
 const INKWELL_K0 = .14; // 가득 찬 잉크병: 필살기 게이지가 가득 찬 동안 피해 +(14+6×레벨)%
 function inkwellOn(){ return !!(P && P.p && P.p.inkwell && P.ult >= ULT_NEED && !(P.ultLock > 0)); }
 const RIBBON_K0 = .11; // 리본 끈: 그 얼룩을 바로 전에 때린 무기와 다른 무기로 맞히면 피해 +(11+6×레벨)%
+const QUIET_R = 260, QUIET_N = 2, QUIET_K0 = .14; // 조용한 책상: 내 둘레 260 안 살아 있는 얼룩이 2마리 이하면 모든 공격 피해 +(14+6×레벨)% — 참빗(둘레 얼룩이 많을수록)의 반대
+function quietN(){ let n = 0; for(const o of enemies){ if(o.dead) continue; if(Math.hypot(o.x - P.x, o.y - P.y) < QUIET_R) n++; } return n; }
+const quietOn = () => !!(P.p && P.p.quiet) && quietN() <= QUIET_N;
 const SPRING_T = 1.2, SPRING_K0 = .14; // 용수철 공책: 대시(P.dashAt)한 뒤 1.2초 동안 모든 공격 피해 +(14+6×레벨)% — 벼루(대시 안 하고 버티기)의 반대
 const springOn = () => !!(P.p && P.p.spring) && time - (P.dashAt ?? -9) < SPRING_T;
 const PADDLE_V = 120, PADDLE_K0 = .14; // 탁구채: 밀려나는 속도(넉백) 120 넘게 튕겨 가는 얼룩에게 피해 +(14+6×레벨)% — 별조각 '밀려난 놈 쫓기'의 잉크판, 이번 타의 넉백은 뒤에 붙어 안 셈
@@ -1164,6 +1171,7 @@ function damage(e, amt, kx, ky, src){
   if(P.p && P.p.mirror && mirrorBack(e)){ amt *= 1 + MIRROR_K0 + .06 * P.p.mirror; e.mirAt = time; save.stats.mirrorHits = (save.stats.mirrorHits || 0) + 1; if(save.stats.mirrorHits >= 500) grantAch('mirror500'); }
   if(P.p && P.p.boat && boatFront(e)){ amt *= 1 + BOAT_K0 + .06 * P.p.boat; e.boatAt = time; save.stats.boatHits = (save.stats.boatHits || 0) + 1; if(save.stats.boatHits >= 500) grantAch('boat500'); }
   if(inkwellOn()){ amt *= 1 + INKWELL_K0 + .06 * P.p.inkwell; e.inkwellAt = time; save.stats.inkwellHits = (save.stats.inkwellHits || 0) + 1; if(save.stats.inkwellHits >= 500) grantAch('inkwell500'); }
+  if(quietOn()){ amt *= 1 + QUIET_K0 + .06 * P.p.quiet; e.qtAt = time; save.stats.quietHits = (save.stats.quietHits || 0) + 1; if(save.stats.quietHits >= 500) grantAch('quiet500'); }
   if(springOn()){ amt *= 1 + SPRING_K0 + .06 * P.p.spring; e.sprAt = time; save.stats.springHits = (save.stats.springHits || 0) + 1; if(save.stats.springHits >= 500) grantAch('spring500'); }
   if(paddleOn(e)){ amt *= 1 + PADDLE_K0 + .06 * P.p.paddle; e.pdAt = time; P.pdFlash = time; save.stats.paddleHits = (save.stats.paddleHits || 0) + 1; if(save.stats.paddleHits >= 500) grantAch('paddle500'); }
   if(pageOn()){ amt *= 1 + PAGE_K0 + .06 * P.p.lastpage; e.pgAt = time; save.stats.pageHits = (save.stats.pageHits || 0) + 1; if(save.stats.pageHits >= 500) grantAch('page500'); }
@@ -1275,6 +1283,7 @@ function killEnemy(e){
   if(P.p && P.p.comb && e.combAt > time - .3){ run.combKills = (run.combKills || 0) + 1; save.stats.combKills = (save.stats.combKills || 0) + 1; if(run.combKills >= 80) grantAch('combKill'); }
   if(P.p && P.p.boat && e.boatAt > time - .3){ run.boatKills = (run.boatKills || 0) + 1; save.stats.boatKills = (save.stats.boatKills || 0) + 1; if(save.stats.boatKills >= 150) grantAch('boatKill'); }
   if(P.p && P.p.inkwell && e.inkwellAt > time - .3){ run.inkwellKills = (run.inkwellKills || 0) + 1; save.stats.inkwellKills = (save.stats.inkwellKills || 0) + 1; if(save.stats.inkwellKills >= 150) grantAch('inkwellKill'); }
+  if(P.p && P.p.quiet && e.qtAt > time - .3){ run.quietKills = (run.quietKills || 0) + 1; save.stats.quietKills = (save.stats.quietKills || 0) + 1; if(save.stats.quietKills >= 150) grantAch('quietKill'); }
   if(P.p && P.p.spring && e.sprAt > time - .3){ run.springKills = (run.springKills || 0) + 1; save.stats.springKills = (save.stats.springKills || 0) + 1; if(save.stats.springKills >= 150) grantAch('springKill'); }
   if(P.p && P.p.paddle && e.pdAt > time - .3){ run.paddleKills = (run.paddleKills || 0) + 1; save.stats.paddleKills = (save.stats.paddleKills || 0) + 1; if(save.stats.paddleKills >= 150) grantAch('paddleKill'); }
   if(P.p && P.p.lastpage && e.pgAt > time - .3){ run.pageKills = (run.pageKills || 0) + 1; save.stats.pageKills = (save.stats.pageKills || 0) + 1; if(save.stats.pageKills >= 150) grantAch('pageKill'); }
@@ -3046,6 +3055,7 @@ function draw(){
   if(P.p && P.p.mirror){ ctx.save(); const a = P.face + Math.PI; ctx.translate(P.x + Math.cos(a) * 30, P.y + Math.sin(a) * 30); ctx.globalAlpha = .8; ctx.fillStyle = TH === 'night' ? 'rgba(200,230,255,.5)' : 'rgba(165,216,255,.6)'; ctx.strokeStyle = TH === 'night' ? '#D0EBFF' : '#4DABF7'; ctx.lineWidth = 2; ctx.beginPath(); ctx.ellipse(0, 0, 6, 8, a, 0, TAU); ctx.fill(); ctx.stroke(); ctx.globalAlpha = .25; ctx.fillStyle = ctx.strokeStyle; ctx.beginPath(); ctx.moveTo(0, 0); ctx.arc(0, 0, 70, a - MIRROR_A, a + MIRROR_A); ctx.closePath(); ctx.fill(); ctx.restore(); }
   if(P.p && P.p.boat && time - (P.movAt ?? -9) < BOAT_MOVE){ ctx.save(); ctx.translate(P.x + Math.cos(P.face) * 34, P.y + Math.sin(P.face) * 34); ctx.rotate(P.face); ctx.globalAlpha = .85; ctx.fillStyle = TH === 'night' ? '#EAF4FF' : '#FFFFFF'; ctx.strokeStyle = '#5AA9E6'; ctx.lineWidth = 1.5; ctx.beginPath(); ctx.moveTo(8, 0); ctx.lineTo(-6, -7); ctx.lineTo(-3, 0); ctx.lineTo(-6, 7); ctx.closePath(); ctx.fill(); ctx.stroke(); ctx.restore(); }
   if(inkwellOn()){ ctx.save(); const k = .5 + .5 * Math.sin(time * 5); ctx.globalAlpha = .35 + .3 * k; ctx.strokeStyle = TH === 'night' ? '#9FC4FF' : '#2D5BD0'; ctx.lineWidth = 2; ctx.setLineDash([3, 5]); ctx.beginPath(); ctx.arc(P.x, P.y, P.r + 10 + k * 3, 0, Math.PI * 2); ctx.stroke(); ctx.setLineDash([]); ctx.restore(); }
+  if(P.p && P.p.quiet){ const on = quietOn(), x = P.x + 24, y = P.y - 22; ctx.save(); ctx.globalAlpha = on ? .9 : .35; ctx.strokeStyle = on ? '#1971C2' : (TH === 'night' ? '#ADB5BD' : '#868E96'); ctx.fillStyle = ctx.strokeStyle; ctx.lineWidth = 1.5; ctx.setLineDash([2, 2]); ctx.beginPath(); ctx.arc(x, y, 6 + (on ? Math.sin(time * 2) : 0), 0, Math.PI * 2); ctx.stroke(); ctx.setLineDash([]); ctx.beginPath(); ctx.arc(x, y, 2, 0, Math.PI * 2); ctx.fill(); ctx.restore(); }
   if(P.p && P.p.spring){ const on = springOn(), k = on ? 1 - (time - P.dashAt) / SPRING_T : 0, x = P.x - 24, y = P.y + 22; ctx.save(); ctx.globalAlpha = on ? .95 : .45; ctx.strokeStyle = on ? '#2F9E44' : (TH === 'night' ? '#ADB5BD' : '#868E96'); ctx.lineWidth = 2; ctx.lineCap = 'round'; ctx.beginPath(); for(let i = 0; i <= 12; i++){ const yy = y + 7 - i * (on ? 1.3 + k * .4 : 1); const xx = x + (i % 2 ? 4 : -4); if(!i) ctx.moveTo(xx, yy); else ctx.lineTo(xx, yy); } ctx.stroke(); ctx.restore(); }
   if(P.p && P.p.paddle){ const on = (P.pdFlash || -9) > time - .35, x = P.x + 24, y = P.y + 22; ctx.save(); ctx.globalAlpha = on ? .95 : .45; ctx.fillStyle = on ? '#FA5252' : (TH === 'night' ? '#ADB5BD' : '#868E96'); ctx.beginPath(); ctx.arc(x, y, 5.5, 0, TAU); ctx.fill(); ctx.strokeStyle = TH === 'night' ? '#DEE2E6' : '#495057'; ctx.lineWidth = 2.2; ctx.lineCap = 'round'; ctx.beginPath(); ctx.moveTo(x + 3.5, y + 3.5); ctx.lineTo(x + 8, y + 8); ctx.stroke(); if(on){ ctx.fillStyle = '#FFFFFF'; ctx.beginPath(); ctx.arc(x - 9, y - 6, 2.2, 0, TAU); ctx.fill(); } ctx.restore(); }
   if(P.p && P.p.lastpage){ const k = P.next > 0 ? Math.min(1, P.xp / P.next) : 0, on = pageOn(), x = P.x - 24, y = P.y - 34; ctx.save(); ctx.globalAlpha = on ? .95 : .5; ctx.fillStyle = TH === 'night' ? '#F8F9FA' : '#FFFFFF'; ctx.strokeStyle = on ? '#F08C00' : (TH === 'night' ? '#ADB5BD' : '#868E96'); ctx.lineWidth = 1.3; ctx.beginPath(); ctx.moveTo(x - 5, y - 7); ctx.lineTo(x + 2, y - 7); ctx.lineTo(x + 5, y - 4); ctx.lineTo(x + 5, y + 7); ctx.lineTo(x - 5, y + 7); ctx.closePath(); ctx.fill(); ctx.stroke(); ctx.fillStyle = on ? '#F08C00' : '#ADB5BD'; ctx.fillRect(x - 3.5, y + 5.5 - 10 * k, 7, 10 * k); if(on){ ctx.globalAlpha = .5 + .4 * Math.sin(time * 8); ctx.beginPath(); ctx.arc(x, y, 10, 0, TAU); ctx.stroke(); } ctx.restore(); }
@@ -4060,7 +4070,7 @@ setupDemo(); showScreen('scrTitle');
 requestAnimationFrame(loop);
 
 // 시험용 훅
-window.__ink = {loopOn, loopStep, springOn, fleeOn, crowdMate, doUlt, get time(){ return time; }, set time(v){ time = v; }, get staples(){ return staples; }, get eshots(){ return eshots; }, get rulers(){ return rulers; }, hurtPlayer, sfx, makeEnemy, damage, killEnemy, get critters(){ return critters; }, get flowers(){ return flowers; }, get tapes(){ return tapes; }, get bfx(){ return bfx; }, get goo(){ return goo; }, get state(){ return state; }, sizes:() => ({flowers:flowers.length, parts:parts.length, stains:stains.length, gems:gems.length, texts:texts.length, bullets:bullets.length, eshots:eshots.length, pools:pools.length, trail:(P.trail || []).length}), get gems(){ return gems; }, get compasses(){ return compasses; }, get P(){ return P; }, get enemies(){ return enemies; }, get save(){ return save; },
+window.__ink = {quietOn, quietN, loopOn, loopStep, springOn, fleeOn, crowdMate, doUlt, get time(){ return time; }, set time(v){ time = v; }, get staples(){ return staples; }, get eshots(){ return eshots; }, get rulers(){ return rulers; }, hurtPlayer, sfx, makeEnemy, damage, killEnemy, get critters(){ return critters; }, get flowers(){ return flowers; }, get tapes(){ return tapes; }, get bfx(){ return bfx; }, get goo(){ return goo; }, get state(){ return state; }, sizes:() => ({flowers:flowers.length, parts:parts.length, stains:stains.length, gems:gems.length, texts:texts.length, bullets:bullets.length, eshots:eshots.length, pools:pools.length, trail:(P.trail || []).length}), get gems(){ return gems; }, get compasses(){ return compasses; }, get P(){ return P; }, get enemies(){ return enemies; }, get save(){ return save; },
   get time(){ return time; }, set time(v){ time = v; while(events.length && events[0].t < v - 1) events.shift(); },
   get boss(){ return boss; }, start:(c, s) => { selChar = c || 'blue'; selStage = s || 0; startRun(); }, give:(k, n) => { for(let i = 0; i < (n || 1); i++){ if(WEAPONS[k]) P.w[k] = Math.min(MAX_W, (P.w[k] || 0) + 1); else P.p[k] = Math.min(MAX_P, (P.p[k] || 0) + 1); } recalc(); renderSlots(); },
   chest:() => openChest(false), unlockAll:() => { ACH.forEach(a => save.ach[a.id] = 1); persist(); }};
