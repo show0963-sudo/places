@@ -764,6 +764,12 @@ body.inst-drum .kw-card{display:none}
 .hw-ck{flex:none;width:30px;height:30px;border-radius:50%;padding:0;border:2px solid rgba(160,160,170,.6);background:none;color:#30D158;font-weight:800}.hw-it.on .hw-ck{border-color:#30D158;background:rgba(48,209,88,.2)}
 .hw-it .name{font-weight:600}.hw-it .meta{font-size:12px;opacity:.75;margin-top:2px}.hw-dots{display:flex;gap:3px;margin-top:6px}.hw-dots i{width:10px;height:10px;border-radius:3px;background:rgba(120,120,128,.25)}.hw-dots i.y{background:#30D158}.hw-dots i.td{outline:1.5px solid var(--accent)}
 .hw-btns{display:flex;gap:4px;flex:none}.hw-btns button{padding:4px 8px;font-size:12px}.hw-done{margin-top:10px}.hw-done div{margin-top:4px}.hw-undo{font-size:11px;padding:2px 8px;margin-left:4px}
+.clm-chips{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}.clm-chips button{padding:6px 12px;border-radius:999px;font-size:13px}.clm-chips button.on{background:var(--accent);color:#fff;border-color:transparent}
+.clm-row{display:flex;gap:6px;margin-top:8px}.clm-row select{width:auto;min-width:0;flex:1}.clm-sl{display:flex;align-items:center;gap:8px;margin:10px 0}.clm-sl input{flex:1}.clm-sl b{min-width:22px;text-align:right;font-size:18px}
+.clm-run{text-align:center}.clm-ring{position:relative;width:220px;height:220px;margin:12px auto 6px;border-radius:50%;border:2px dashed rgba(160,160,170,.35);display:flex;align-items:center;justify-content:center}
+.clm-ball{position:absolute;inset:0;border-radius:50%;background:radial-gradient(circle at 40% 35%,rgba(100,210,255,.75),rgba(10,132,255,.35));transform:scale(.55);transition:background .6s}.clm-ball.out{background:radial-gradient(circle at 40% 35%,rgba(48,209,88,.6),rgba(48,209,88,.25))}.clm-ball.hold,.clm-ball.hold2{background:radial-gradient(circle at 40% 35%,rgba(191,90,242,.6),rgba(191,90,242,.25))}
+.clm-txt{position:relative;display:flex;flex-direction:column;align-items:center}.clm-txt b{font-size:20px}.clm-txt span{font-size:34px;font-weight:800;font-variant-numeric:tabular-nums}
+.clm-after{margin-top:8px}.clm-hist{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}.clm-hist span{font-size:12px;padding:3px 8px;border-radius:8px;background:rgba(120,120,128,.16)}
 .im-bar{display:flex;height:12px;border-radius:6px;overflow:hidden;background:rgba(120,120,128,.15);margin-top:10px}.im-bar i{display:block;height:100%}.im-bar .ct{background:#34C759}.im-bar .sc{background:#0A84FF}.im-bar .out{background:#FF9500}
 .iv-ans button.ok{background:rgba(52,199,89,.22)!important}.iv-ans button.no{background:rgba(255,59,48,.2)!important}
 .rhy-play{margin:4px 0 10px;padding:14px;border:1px solid var(--line);border-radius:16px;background:var(--bg)}
@@ -1936,6 +1942,11 @@ body.inst-drum .kw-card{display:none}
     <div class="card-head"><h2>발표회 준비</h2><span class="hint" id="rctD"></span></div>
     <p class="hint" data-help="발표회·레슨 발표·오디션 날짜를 넣으면 남은 기간에 맞춰 할 일을 단계별로 보여 줘요. 처음부터 끝까지 멈추지 않고 '통으로 연주'한 날을 세어, 무대에서도 끝까지 이어 가는 힘을 길러요. 모의 발표는 폰 녹음이나 가족 앞에서 실제처럼 한 번 해 보는 거예요.">날짜를 넣으면 남은 기간에 맞춰 할 일을 단계별로 알려 줘요.</p>
     <div id="rctBody"></div>
+  </div>
+  <div class="card" style="margin-top:12px" id="clmCard">
+    <div class="card-head"><h2>무대 전 마음 고르기</h2><span class="hint" id="clmSum"></span></div>
+    <p class="hint" data-help="발표회·레슨·녹음 전에 손이 떨리고 숨이 가빠질 때 1~3분 숨을 천천히 쉬어요. 내쉬는 숨을 들이쉬는 숨보다 길게 하면 몸이 빨리 가라앉아요. 시작 전과 끝난 뒤 긴장을 0~10으로 적어 두면 어떤 방법이 나에게 맞는지 보여요.">긴장될 때 1~3분, 화면의 원을 따라 숨을 쉬어요.</p>
+    <div id="clmBody"></div>
   </div>
   <div class="card" style="margin-top:12px">
     <h2>최근 녹음 채점</h2>
@@ -4553,6 +4564,48 @@ function clnFromTake(t){if(!t||t.wait||!t.pid)return;const thr=clnThr();if(!thr)
   setTimeout(()=>toast(good?`연속 성공 연습 ✓ ${nw.cur}/${nw.goal||5} · ${t.score}점`:`연속 성공 연습 ✗ ${t.score}점(기준 ${thr}) · 0부터 다시`,2600),1800)}
 $('#clnAutoThr').value=String(clnThr());$('#clnAutoThr').onchange=e=>{settings.clnAuto=+e.target.value;saveSettings();toast(+e.target.value?`채점 ${e.target.value}점 넘으면 ✓로 세요`:'자동 세기를 껐어요')};
 $('#clnAuto').onclick=clnAuto;clnRender();window.__cln={rate:clnRate,render:clnRender,total:clnTotal,fromTake:clnFromTake};
+/* ---------- 무대 전 마음 고르기: 숨 고르기 원(CLM_P 4-6 내쉬기 길게·4-4-4-4 상자·4-7-8), 1~3분, 시작 전·끝난 뒤 긴장 0~10, 상황(연주·레슨·녹음·그냥). vp.calm {pat,min,ctx,hist[{t,ctx,pat,sec,b,a}] 60} ---------- */
+const CLM_P={long:['내쉬기 길게',[['in',4],['out',6]]],box:['상자 숨',[['in',4],['hold',4],['out',4],['hold2',4]]],s478:['4-7-8',[['in',4],['hold',7],['out',8]]]};
+const CLM_W={in:'들이쉬어요',hold:'멈춰요',out:'내쉬어요',hold2:'멈춰요'};
+const CLM_C=[['stage','🎻 연주 전'],['lesson','👩‍🏫 레슨 전'],['rec','🎙 녹음 전'],['any','🌿 그냥']];
+const CLM_TIP=['떨림은 몸이 준비됐다는 신호예요. 없애려 하기보다 "설렌다"고 이름 붙여 봐요.','첫 두 마디만 생각해요. 곡 전체는 손이 기억하고 있어요.','어깨를 귀에서 멀리 내리고, 활 잡은 손가락 힘을 한 번 풀어요.','관객 대신 방 뒤쪽 벽의 한 점을 보며 연주해 봐요.','실수해도 박을 놓지 말고 다음 마디로 가요. 듣는 사람은 흐름을 기억해요.','손이 차면 따뜻한 물에 1분 담그거나 주먹을 쥐었다 펴요.','연주 전 마지막 한 번은 천천히, 소리를 크게 내 봐요.','"잘해야 해" 대신 "들려주고 싶은 소리"를 떠올려요.'];
+const CLM={on:false,t0:0,raf:0,pend:null};
+function clmSt(){const v=LS.get('calm',{});return{pat:CLM_P[v.pat]?v.pat:'long',min:[1,2,3].includes(+v.min)?+v.min:2,ctx:CLM_C.some(c=>c[0]===v.ctx)?v.ctx:'stage',b:v.b>=0?+v.b:5,hist:Array.isArray(v.hist)?v.hist:[]}}
+function clmPhase(pat,el){const P=CLM_P[pat][1],cyc=P.reduce((a,p)=>a+p[1],0);let t=el%cyc;for(let i=0;i<P.length;i++){if(t<P[i][1])return{k:P[i][0],left:P[i][1]-t,len:P[i][1],f:t/P[i][1],i};t-=P[i][1]}return{k:P[0][0],left:P[0][1],len:P[0][1],f:0,i:0}}
+function clmStats(){const H=clmSt().hist.filter(x=>x.a!=null&&x.b!=null);if(!H.length)return null;const d=H.reduce((s,x)=>s+(x.b-x.a),0)/H.length,by={};H.forEach(x=>{(by[x.pat]=by[x.pat]||[]).push(x.b-x.a)});
+  const best=Object.entries(by).filter(([,v])=>v.length>=2).map(([k,v])=>[k,v.reduce((a,b)=>a+b,0)/v.length]).sort((a,b)=>b[1]-a[1])[0];return{n:H.length,d,best}}
+function clmShow(){const box=$('#clmBody');if(!box||CLM.on)return;const C=clmSt(),st=clmStats();
+  $('#clmSum').textContent=C.hist.length?`${C.hist.length}번`:'';
+  if(CLM.pend){const p=CLM.pend;box.innerHTML=`<div class="clm-after"><b>${Math.round(p.sec/60*10)/10}분 숨 골랐어요.</b> 지금 긴장은 얼마나요?
+      <div class="clm-sl"><span>0</span><input type="range" id="clmA" min="0" max="10" step="1" value="${Math.max(0,p.b-2)}" aria-label="끝난 뒤 긴장"><span>10</span><b id="clmAv">${Math.max(0,p.b-2)}</b></div>
+      <div class="row" style="gap:6px"><button class="primary" id="clmSave">남기기</button><button id="clmSkip">건너뛰기</button></div><p class="hint" style="margin-top:8px">💡 ${CLM_TIP[Math.floor(Math.random()*CLM_TIP.length)]}</p></div>`;return}
+  box.innerHTML=`<div class="clm-chips">${CLM_C.map(([k,n])=>`<button class="${C.ctx===k?'on':''}" data-clmc="${k}">${n}</button>`).join('')}</div>
+    <div class="clm-row"><select id="clmPat" aria-label="숨 쉬는 법">${Object.entries(CLM_P).map(([k,v])=>`<option value="${k}" ${C.pat===k?'selected':''}>${v[0]} · ${v[1].map(p=>p[1]).join('-')}</option>`).join('')}</select><select id="clmMin" aria-label="시간">${[1,2,3].map(m=>`<option value="${m}" ${C.min===m?'selected':''}>${m}분</option>`).join('')}</select></div>
+    <div class="clm-sl"><span class="hint">지금 긴장</span><input type="range" id="clmB" min="0" max="10" step="1" value="${C.b}" aria-label="지금 긴장"><b id="clmBv">${C.b}</b></div>
+    <div class="row"><button class="primary" id="clmGo">숨 고르기 시작</button></div>
+    ${st?`<p class="hint" style="margin-top:10px">${st.n}번 평균 긴장 <b style="color:var(--ink)">${st.d>=0?'−':'+'}${Math.abs(st.d).toFixed(1)}</b>${st.best?` · 나에게 잘 맞는 법: ${CLM_P[st.best[0]][0]}`:''}</p>`:''}
+    ${C.hist.length?`<div class="clm-hist">${C.hist.slice(-8).reverse().map(x=>{const d=new Date(x.t);return`<span>${d.getMonth()+1}/${d.getDate()} ${(CLM_C.find(c=>c[0]===x.ctx)||['',''])[1].split(' ')[0]} ${x.b}${x.a!=null?`→${x.a}`:''}</span>`}).join('')}</div>`:''}`}
+function clmSave(o){const C=clmSt();C.hist.push(o);C.hist=C.hist.slice(-60);LS.set('calm',Object.assign(LS.get('calm',{}),{hist:C.hist}))}
+function clmSet(k,v){const c=LS.get('calm',{});c[k]=v;LS.set('calm',c)}
+function clmStart(){const C=clmSt();CLM.on=true;CLM.t0=performance.now();CLM.pat=C.pat;CLM.dur=C.min*60;CLM.b=C.b;CLM.ctx=C.ctx;let lastK='';
+  $('#clmBody').innerHTML=`<div class="clm-run"><div class="clm-ring"><div class="clm-ball" id="clmBall"></div><div class="clm-txt"><b id="clmW">들이쉬어요</b><span id="clmN">4</span></div></div><div class="hint" id="clmLeft"></div><div class="row" style="justify-content:center"><button id="clmStop">그만하기</button></div></div>`;
+  $('#clmStop').onclick=()=>clmEnd(true);
+  const tick=()=>{if(!CLM.on)return;const el=(performance.now()-CLM.t0)/1000;if(el>=CLM.dur)return clmEnd(true);const ph=clmPhase(CLM.pat,el),ball=$('#clmBall');if(!ball){CLM.on=false;return}
+    const sc=ph.k==='in'?.55+.45*ph.f:ph.k==='out'?1-.45*ph.f:ph.k==='hold'?1:.55;ball.style.transform=`scale(${sc.toFixed(3)})`;ball.className='clm-ball '+ph.k;
+    if(ph.k+ph.i!==lastK){lastK=ph.k+ph.i;$('#clmW').textContent=CLM_W[ph.k];try{navigator.vibrate&&navigator.vibrate(ph.k==='in'?30:ph.k==='out'?[15,40,15]:0)}catch(e){}}
+    $('#clmN').textContent=Math.ceil(ph.left);const lf=Math.ceil(CLM.dur-el);$('#clmLeft').textContent=`남은 시간 ${Math.floor(lf/60)}:${String(lf%60).padStart(2,'0')}`;CLM.raf=requestAnimationFrame(tick)};
+  CLM.raf=requestAnimationFrame(tick)}
+function clmEnd(ask){if(!CLM.on)return;CLM.on=false;cancelAnimationFrame(CLM.raf);const sec=Math.min(CLM.dur,Math.round((performance.now()-CLM.t0)/1000));
+  if(sec<20){toast('20초보다 짧아서 남기지 않았어요');CLM.pend=null}else CLM.pend={t:Date.now(),ctx:CLM.ctx,pat:CLM.pat,sec,b:CLM.b};clmShow()}
+$('#clmBody').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;
+  if(b.dataset.clmc){clmSet('ctx',b.dataset.clmc);return clmShow()}
+  if(b.id==='clmGo')return clmStart();
+  if(b.id==='clmSave'||b.id==='clmSkip'){const p=CLM.pend;if(!p)return;if(b.id==='clmSave')p.a=+$('#clmA').value;clmSave(p);CLM.pend=null;const first=!LS.get('calm',{}).d||LS.get('calm',{}).d!==todayKey();clmSet('d',todayKey());
+    toast(p.a!=null?(p.b-p.a>0?`긴장이 ${p.b-p.a}만큼 내려갔어요`:'남겼어요. 숨 고르기는 할수록 빨리 돼요'):'남겼어요');clmShow()}});
+$('#clmBody').addEventListener('input',e=>{const t=e.target;if(t.id==='clmB'){$('#clmBv').textContent=t.value;clmSet('b',+t.value)}if(t.id==='clmA')$('#clmAv').textContent=t.value});
+$('#clmBody').addEventListener('change',e=>{const t=e.target;if(t.id==='clmPat')clmSet('pat',t.value);if(t.id==='clmMin')clmSet('min',+t.value)});
+try{clmShow()}catch(e){console.warn('clm',e)}
+window.__clm={CLM,clmSt,clmPhase,clmStats,clmStart,clmEnd};
 /* ---------- 발표회 준비: vp.recital {date,name,done{id:날짜},runs{날짜:1},hist[]} ---------- */
 const RCT_PH=[
   {id:'p4',n:'4주 넘게 남음',from:99,to:22,L:[['slow','어려운 구간을 느린 템포로 다듬기'],['fing','운지·활 방향 정하고 악보에 적기'],['mem','외울 구간을 암보 복습에 넣기']]},
