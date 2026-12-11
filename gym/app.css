@@ -1417,3 +1417,11 @@ button.pg-tag.due{display:block;margin-top:4px;border:0;cursor:pointer;backgroun
 .fex-r{display:grid;grid-template-columns:118px 1fr 58px;align-items:center;gap:8px;font-size:13px}
 .fex-r i{display:block;height:10px;border-radius:5px;background:linear-gradient(90deg,#0A84FF,#5AC8FA)}.fex-r b{text-align:right;font-variant-numeric:tabular-nums}
 .fex-rev{margin:10px 0 0;font-size:13.5px;line-height:1.5}
+
+/* 3대 운동 합계 */
+.b3-top{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:8px 0}.b3-top>div{padding:10px;border-radius:14px;background:rgba(127,127,127,.1);text-align:center}
+.b3-top b{display:block;font-size:22px;font-weight:800;font-variant-numeric:tabular-nums}.b3-top small{font-size:11.5px;opacity:.7}
+.b3-lifts{display:grid;grid-template-columns:repeat(3,1fr);gap:6px}.b3-lifts>div{display:flex;flex-direction:column;align-items:center;gap:2px;padding:8px 4px;border-radius:12px;border:1px solid rgba(127,127,127,.25);font-size:12.5px}
+.b3-lifts b{font-size:15px}.b3-lifts .none{opacity:.8}.b3-lifts .btn{font-size:11px;padding:3px 8px}
+.b3-bar{height:10px;border-radius:5px;background:rgba(127,127,127,.2);overflow:hidden}.b3-bar i{display:block;height:100%;border-radius:5px;background:linear-gradient(90deg,#0A84FF,#30D158)}
+.b3-goal{margin-top:10px;display:flex;flex-direction:column;gap:4px}.b3-sp{width:100%;height:auto;display:block;color:inherit}
