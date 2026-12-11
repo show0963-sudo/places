@@ -808,6 +808,8 @@ h3{font-size:17px;margin:30px 4px 12px}
       {g:'string-echo', t:'아타카 표지 1번 닿기', m:st('stringecho.v1', 'attaccas'), n:1},
       {g:'ink-garden', t:'조준경 얼룩의 저격 1번 피하기', m:st('inkgarden.v2', 'scopeDodge'), n:1},
       {g:'metronome', t:'진주 음표 2번 완벽으로 맞히기', m:st('metrorun.v1', 'pearlNotes'), n:2},
+      {g:'workshop', t:'평줄로 적 3마리 무디게 하기', m:st('workshop.v1', 'fileTags'), n:3},
+      {g:'one-stroke', t:'한가운데 반환점으로 방 1개 정리하기', m:st('onestroke.v1', 'midRooms'), n:1},
       {g:'string-echo', t:'오스티나토 딱정벌레의 음표 셋 다 넘기 1번', m:st('stringecho.v1', 'ostDodge'), n:1},
       {g:'one-stroke', t:'처음부터 다시 3번 넘게 하고도 방 1개 끝내기', m:st('onestroke.v1', 'grits'), n:1},
       {g:'string-echo', t:'높은음자리표 자석 2번 밟기', m:st('stringecho.v1', 'clefs'), n:2},
@@ -1196,6 +1198,8 @@ h3{font-size:17px;margin:30px 4px 12px}
       {g:'string-echo', t:'아타카로 활 대기 10번 풀기', m:st('stringecho.v1', 'attaccaResets'), n:10},
       {g:'ink-garden', t:'조준경 얼룩 8마리 지우기', m:st('inkgarden.v2', 'scopes'), n:8},
       {g:'metronome', t:'진주 음표로 3,000점 모으기', m:st('metrorun.v1', 'pearlPts'), n:3000},
+      {g:'one-stroke', t:'한가운데 반환점으로 방 3개 정리하기', m:st('onestroke.v1', 'midRooms'), n:3},
+      {g:'workshop', t:'평줄 3번 쓰기', m:st('workshop.v1', 'files'), n:3},
       {g:'string-echo', t:'오스티나토 딱정벌레 5마리 쓰러뜨리기', m:st('stringecho.v1', 'osts'), n:5},
       {g:'one-stroke', t:'끈기로 방 3개 끝내기', m:st('onestroke.v1', 'grits'), n:3},
       {g:'one-stroke', t:'먼지 다시 쌓인 방 6개 털기', m:st('onestroke.v1', 'dustRooms'), n:6},
@@ -1523,6 +1527,8 @@ h3{font-size:17px;margin:30px 4px 12px}
   (function(){
     const box = document.getElementById('news'); if(!box) return;
     const NEWS = [
+      {id:647, g:'workshop', ic:'🪚', t:'새 방 사건: 평줄', d:'2층부터 나오는 평줄을 주우면 둘레 4칸 안 적의 날을 스윽스윽 갈아 공격력을 40% 깎아요(보스 포함, 한 번만). 무뎌진 적 머리 위엔 회색 줄무늬가 남아요.'},
+      {id:646, g:'one-stroke', ic:'🪃', t:'새 기록: 한가운데 반환점', d:'길의 딱 절반 걸음째에 방 한가운데 칸을 지나며 정리하면 방마다 한 번 기록돼요. 세 방마다 힌트 +1. 반환점을 가운데로 맞추는 길을 찾아보세요.'},
       {id:645, g:'metronome', ic:'🦪', t:'새 음표: 진주 음표', d:'하얀 진주가 달린 음표예요. 완벽으로 맞히면 지금까지 친 음표 중 완벽 비율이 높을수록 큰 점수(최대 1,500)를 받아요. 처음부터 흔들림 없이 쳐 두세요.'},
       {id:644, g:'ink-garden', ic:'🎯', t:'새 적: 조준경 얼룩', d:'"겨냥!" 하면 내 자리에 주황 조준선이 생겨 2초 동안 느리게 따라와요. 그 뒤 잠깐 멈췄다 그 자리를 쏘니, 멈추지 말고 계속 움직여 조준선을 떼어 놓아요. 정원 2·3에 나와요.'},
       {id:643, g:'string-echo', ic:'↻', t:'새 장치: 아타카 표지', d:'보라 attacca 표지에 닿으면 10초 동안 적을 쓰러뜨릴 때마다 A현 음파와 E현 화살 대기가 곧바로 풀려요. 쓰러뜨리고 쉬지 않고 다음 적으로! 무대 1~4에 있어요.'},
