@@ -1094,6 +1094,22 @@ body.inst-drum .kw-card{display:none}
 .ifd-tx p{margin:4px 0 0;font-size:12.5px;line-height:1.5}
 .ifd-go{margin-top:6px;font-size:12px;padding:4px 10px;border-radius:999px}
 .ifd-now{display:inline-block;margin-top:6px;font-size:11.5px;opacity:.65}
+.tvp-top{display:flex;flex-wrap:wrap;gap:8px;align-items:center;justify-content:space-between}
+.tvp-top label{display:flex;gap:6px;align-items:center;font-size:13px}
+.tvp-top select{width:auto}
+.tvp-chk{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-top:8px}
+.tvp-c{display:flex;gap:8px;align-items:center;text-align:left;font-size:12.5px;padding:8px 10px;border-radius:12px;line-height:1.35}
+.tvp-c span{flex:none;width:18px;height:18px;border-radius:6px;border:1.5px solid rgba(127,127,127,.6);display:grid;place-items:center;font-size:12px}
+.tvp-c.on{background:rgba(48,209,88,.16)}.tvp-c.on span{background:#30D158;border-color:#30D158;color:#fff}
+.tvp-m{display:flex;flex-direction:column;gap:5px;margin-top:8px}
+.tvp-r{display:flex;gap:6px;align-items:center}
+.tvp-ck{flex:none;width:34px;height:34px;padding:0;border-radius:10px;font-size:15px}
+.tvp-r.on .tvp-ck{background:#30D158;color:#fff}
+.tvp-go{flex:1;text-align:left;font-size:13.5px;padding:7px 12px;border-radius:10px}
+.tvp-go small{opacity:.6;margin-left:4px}
+.tvp-back{margin-top:10px;padding:10px 12px;border-radius:14px;background:rgba(100,181,255,.12);font-size:13px;line-height:1.55}
+.tvp-back span{opacity:.8;font-size:12.5px}
+.tvp-away{margin-top:6px;font-size:12px;padding:4px 10px;border-radius:999px}
 .im-bar{display:flex;height:12px;border-radius:6px;overflow:hidden;background:rgba(120,120,128,.15);margin-top:10px}.im-bar i{display:block;height:100%}.im-bar .ct{background:#34C759}.im-bar .sc{background:#0A84FF}.im-bar .out{background:#FF9500}
 .iv-ans button.ok{background:rgba(52,199,89,.22)!important}.iv-ans button.no{background:rgba(255,59,48,.2)!important}
 .rhy-play{margin:4px 0 10px;padding:14px;border:1px solid var(--line);border-radius:16px;background:var(--bg)}
@@ -2587,6 +2603,10 @@ body.inst-drum .kw-card{display:none}
   <div class="card awy-card" id="awyCard" style="margin-top:12px"><div class="card-head"><h2>쉬는 기간</h2><span class="hint" id="awySum"></span></div>
     <p class="hint" data-help="여행·아픔·시험 기간·악기 수리처럼 연습을 못 하는 날을 미리 정해 두면, 그 사이에는 연속 연습이 끊기지 않고 계획 지킴률 계산에서도 빠져요. 손목이나 어깨가 아플 땐 쉬는 게 연습이에요.">연습을 못 하는 날을 미리 정해 두면 연속 연습이 지켜져요.</p>
     <div id="awyBody"></div>
+  </div>
+  <div class="card tvp-card" id="tvpCard" style="margin-top:12px"><div class="card-head"><h2>여행·출장 중 연습</h2><span class="hint" id="tvpSum"></span></div>
+    <p class="hint" data-help="여행을 떠날 때 악기를 가져가면 챙길 것을, 못 가져가면 악기 없이 하루 15~20분 할 수 있는 연습을 골라 줘요. 연습 이름을 누르면 그 카드로 가요. 돌아와서는 쉰 날 수에 맞춰 첫날 연습 양과 빠르기를 알려 줘요. 항공사마다 악기 기내 반입 규정이 달라 꼭 미리 확인해요. 쉬는 기간 카드에 여행으로 적어 두면 연속 연습이 끊기지 않아요.">여행 가서도 감을 잃지 않게: 챙길 것·악기 없이 하는 연습·돌아온 날 계획.</p>
+    <div id="tvpBody"></div>
   </div>
   <div class="card pjar-card" id="pjarCard" style="margin-top:12px"><div class="card-head"><h2>연습 보상 저금통</h2><span class="hint" id="pjarSum"></span></div>
     <p class="hint" data-help="연습한 날(5분 넘게)마다 정해 둔 금액을 마음속 저금통에 모아요. 10분마다 보너스도 붙일 수 있어요. 다 모이면 새 줄·송진·악보처럼 갖고 싶던 것을 스스로에게 선물하는 약속이에요. 실제 돈은 오가지 않고, 저금을 시작한 날부터 연습 기록으로 자동 계산해요.">연습한 날마다 조금씩 모아 갖고 싶던 것을 선물해요.</p>
@@ -9689,6 +9709,36 @@ document.addEventListener('click',e=>{const c=e.target.closest('#ifdCard');if(!c
   if(g){const sel=$('#instSel'),k=g.dataset.ifdgo;if(!sel||!INST[k])return;sel.value=k;sel.dispatchEvent(new Event('change'));setTimeout(ifdShow,50)}});
 try{ifdShow()}catch(e){console.warn('ifd',e)}
 window.__ifd={st:ifdSt,rank:ifdRank,show:ifdShow,A:IFD_A};
+/* ---------- 여행·출장 중 연습 (#tvpCard, 일정 탭 awyCard 다음): 여행 날 수·악기 가져감 여부, TVP_BAG careKind별 챙길 것 체크, TVP_M 악기 없이 하는 연습(카드로 tsbGo) 오늘 체크, tvpBack 쉰 날 수 → 돌아온 날 계획. vp.tvp {days,bring,chk{k},done{날:[id]}} ---------- */
+var TVP_BAG={str:[['case','하드케이스·케이스 커버'],['hum','습도 팩(건조한 기내·호텔)'],['mute','호텔용 연습 약음기'],['str','여분 줄 한 세트'],['ros','송진·닦는 천'],['air','항공사 악기 기내 반입 규정 확인'],['photo','악기 사진·일련번호(악기 수첩)'],['ins','악기 보험·도난 대비']],
+  fret:[['case','하드케이스 또는 두꺼운 긱백'],['hum','습도 팩'],['str','여분 줄·피크'],['tun','클립 튜너·카포'],['air','항공사 악기 기내 반입 규정 확인'],['photo','악기 사진·일련번호']],
+  piano:[['kb','접이식·휴대용 건반(있으면)'],['hp','헤드폰'],['sc','악보 파일(폰·태블릿)'],['pad','손가락 연습용 책상 패드 대신 수건']],
+  reed:[['case','악기 케이스'],['reed','리드 케이스·여분 리드'],['cln','청소 천·스왑'],['air','항공사 악기 기내 반입 규정 확인'],['photo','악기 사진·일련번호']],
+  flute:[['case','악기 케이스'],['cln','청소봉·천'],['air','항공사 악기 기내 반입 규정 확인'],['photo','악기 사진·일련번호']],
+  brass:[['case','악기 케이스'],['mute','호텔용 연습 약음기'],['mp','마우스피스(악기 없이 버징 연습)'],['oil','밸브 오일'],['air','항공사 악기 기내 반입 규정 확인']],
+  drum:[['pad','연습 패드'],['stk','스틱'],['met','메트로놈(앱)']]};
+var TVP_M=[['mnt','🎬','머릿속 연주',5,'mntCard','tuner'],['sng','🎤','계이름 노래로 맞히기',3,'sngCard','tuner'],['rd','👂','리듬 받아쓰기',3,'rdCard','tuner'],['nr','🎼','음표 읽기',2,'nrCard','tuner'],['tm','📖','악보 용어 맞히기',2,'tmCard','tuner'],['lst','🎧','오늘의 감상곡',5,'lstCard','home']];
+function tvpSt(){const v=LS.get('tvp',null);return Object.assign({days:5,bring:1,chk:{},done:{}},v&&typeof v==='object'?v:{})}
+function tvpBack(d){return d<=3?['평소대로','쉰 날이 짧아요. 평소 연습을 그대로 해도 돼요.']:d<=7?['첫날 20분 · 빠르기 90%','음계·롱톤으로 손과 소리를 먼저 깨우고, 곡은 익숙한 부분부터.']:d<=14?['첫 3일 하루 15~20분 · 빠르기 80%','하루에 몰아서 하지 말고 짧게 나눠요. 손끝·입술이 다시 단단해질 때까지 천천히.']:['첫 주 하루 15분 두 번 · 빠르기 70%','기초 연습부터 다시 쌓아요. 손·어깨가 아프면 바로 멈춰요.']}
+function tvpShow(){const box=$('#tvpBody');if(!box)return;const v=tvpSt(),k=careKind(),B=TVP_BAG[k]||TVP_BAG.str,t=todayKey(new Date()),dn=v.done[t]||[],back=tvpBack(+v.days||0);
+  const got=B.filter(x=>v.chk[x[0]]).length,min=TVP_M.filter(m=>dn.includes(m[0])).reduce((a,m)=>a+m[3],0);
+  $('#tvpSum').textContent=v.bring?`챙김 ${got}/${B.length}`:`오늘 ${min}분`;
+  box.innerHTML=`<div class="tvp-top"><label>여행 <select id="tvpDays">${[2,3,4,5,7,10,14,21,30].map(d=>`<option value="${d}" ${d===+v.days?'selected':''}>${d}일</option>`).join('')}</select></label>
+    <div class="ivc-seg"><button data-tvpb="1" class="${v.bring?'on':''}">악기 가져가요</button><button data-tvpb="0" class="${v.bring?'':'on'}">못 가져가요</button></div></div>
+    ${v.bring?`<div class="tvp-chk">${B.map(([id,n])=>`<button class="tvp-c${v.chk[id]?' on':''}" data-tvpc="${id}"><span>${v.chk[id]?'✓':''}</span>${n}</button>`).join('')}</div>
+      <p class="hint" style="margin:6px 0 0">호텔에서는 약음기를 끼우고 낮 시간에, 15~20분씩 짧게 해요.${got===B.length?' 다 챙겼어요 👍':''}</p>`
+    :`<div class="tvp-m">${TVP_M.map(([id,ic,n,m,cd,tab])=>`<div class="tvp-r${dn.includes(id)?' on':''}"><button class="tvp-ck" data-tvpd="${id}" aria-label="했어요">${dn.includes(id)?'✓':''}</button><button class="tvp-go" data-tvpgo="${cd}:${tab}">${ic} ${n} <small>${m}분</small></button></div>`).join('')}</div>
+      <p class="hint" style="margin:6px 0 0">오늘 ${min}분 / 20분${min>=15?' · 오늘 몫 다 했어요 👏':''} · 책상 위에서 손가락 번호대로 두드리는 것도 좋아요.</p>`}
+    <div class="tvp-back"><b>🏠 돌아온 날</b> ${v.days}일 쉬면 <b>${back[0]}</b><br><span>${back[1]}</span><br><button class="tvp-away" data-tvpaway="1">쉬는 기간에 여행으로 적기 →</button></div>`}
+document.addEventListener('click',e=>{const c=e.target.closest('#tvpCard');if(!c)return;const v=tvpSt(),b=e.target.closest('[data-tvpb]'),k=e.target.closest('[data-tvpc]'),d=e.target.closest('[data-tvpd]'),g=e.target.closest('[data-tvpgo]'),a=e.target.closest('[data-tvpaway]');
+  if(b){v.bring=+b.dataset.tvpb;LS.set('tvp',v);return tvpShow()}
+  if(k){const id=k.dataset.tvpc;if(v.chk[id])delete v.chk[id];else v.chk[id]=1;LS.set('tvp',v);return tvpShow()}
+  if(d){const t=todayKey(new Date()),L=v.done[t]||[],id=d.dataset.tvpd;v.done[t]=L.includes(id)?L.filter(x=>x!==id):L.concat([id]);const ks=Object.keys(v.done).sort();ks.slice(0,Math.max(0,ks.length-60)).forEach(x=>delete v.done[x]);LS.set('tvp',v);return tvpShow()}
+  if(g){const [cd,tab]=g.dataset.tvpgo.split(':');if(tab==='tuner'){switchTab('tuner');setTimeout(()=>tsbGo(cd,'tuner'),60)}else tsbGo(cd,tab);return}
+  if(a){tsbGo('awyCard','plan')}});
+document.addEventListener('change',e=>{if(e.target.id!=='tvpDays')return;const v=tvpSt();v.days=+e.target.value;LS.set('tvp',v);tvpShow()});
+try{tvpShow()}catch(e){console.warn('tvp',e)}
+window.__tvp={st:tvpSt,back:tvpBack,show:tvpShow,BAG:TVP_BAG,M:TVP_M};
 function ecLoop(){if(!EC.on)return;EC.raf=requestAnimationFrame(ecLoop);if(EC.ph!=='play')return;const now=performance.now(),dt=Math.min(.1,(now-EC.last)/1000);EC.last=now;
   const n=EC.mel[EC.i],r=readPitch(),nd=$('#ecNeedle');
   if(!(r.f>0&&r.cl>=.85)){nd.style.background='var(--miss,#8e8e93)';EC.hold=Math.max(0,EC.hold-dt*.5);EC.wh=Math.max(0,EC.wh-dt);return}
@@ -10408,6 +10458,7 @@ function renderPlan(){try{bkInfo()}catch(e){}
   try{jdShow()}catch(e){console.warn('jd',e)}
   try{hkShow()}catch(e){console.warn('hk',e)}
   try{awyShow()}catch(e){console.warn('awy',e)}
+  try{tvpShow()}catch(e){}
   try{pjarShow()}catch(e){console.warn('pjar',e)}
   try{stkShow()}catch(e){console.warn('stk',e)}
   try{trvShow()}catch(e){console.warn('trv',e)}
