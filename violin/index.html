@@ -1241,6 +1241,9 @@ body.inst-drum .kw-card{display:none}
 .brt-ball{width:150px;height:150px;border-radius:50%;background:radial-gradient(circle at 35% 35%,#9fd3ff,#3a8ee6);transform:scale(.35);opacity:.9}
 .brt-lab{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;pointer-events:none;text-shadow:0 1px 4px #0008}.brt-lab b{font-size:30px}.brt-lab small{font-size:13px}
 .brt-bars{display:grid;grid-template-columns:repeat(14,1fr);gap:3px;height:64px;align-items:end;margin-top:10px}.brt-bars i{display:block;border-radius:3px 3px 0 0;background:rgba(127,127,127,.45)}.brt-bars i.pb{background:#30D158}
+.opc-card{margin:0 0 12px}.opc-prev{margin-top:8px;display:flex;justify-content:center}.opc-prev img{width:min(100%,280px);aspect-ratio:1080/1350;border-radius:14px;box-shadow:0 6px 20px rgba(0,0,0,.35);background:rgba(127,127,127,.15)}
+.opc-th{display:flex;gap:5px;flex-wrap:wrap;justify-content:center;margin-top:10px}.opc-th button,.opc-th label{width:auto;min-width:0;padding:5px 12px;font-size:12.5px;border-radius:999px;cursor:pointer}.opc-th .on{background:rgba(100,181,255,.3)!important;box-shadow:inset 0 0 0 1.5px #64B5FF}
+.opc-th label{display:inline-flex;align-items:center;background:rgba(127,127,127,.16)}
 .im-bar{display:flex;height:12px;border-radius:6px;overflow:hidden;background:rgba(120,120,128,.15);margin-top:10px}.im-bar i{display:block;height:100%}.im-bar .ct{background:#34C759}.im-bar .sc{background:#0A84FF}.im-bar .out{background:#FF9500}
 .iv-ans button.ok{background:rgba(52,199,89,.22)!important}.iv-ans button.no{background:rgba(255,59,48,.2)!important}
 .rhy-play{margin:4px 0 10px;padding:14px;border:1px solid var(--line);border-radius:16px;background:var(--bg)}
@@ -1354,6 +1357,11 @@ body.inst-drum .kw-card{display:none}
   <div class="card vbg-card" id="vbgCard"><div class="card-head"><h2 id="vbgH">이달의 연습 빙고</h2><span class="hint" id="vbgSum"></span></div>
     <p class="hint" data-help="달마다 새로 섞이는 16칸이에요. 연습 시간·채점·귀 훈련 같은 기록으로 저절로 채워지는 칸이 12개, 내가 눌러 채우는 칸(점선)이 4개예요. 가로·세로·대각선 한 줄을 채울 때마다 누크 포인트 10점을 받아요.">기록으로 채워지는 16칸, 한 줄마다 포인트를 받아요.</p>
     <div id="vbgBody"></div>
+  </div>
+  <div class="card opc-card" id="opcCard" hidden>
+    <div class="card-head"><h2>📸 오늘 연습 인증</h2><span class="hint" id="opcSum"></span></div>
+    <p class="hint" data-help="오늘 연습한 시간·채점한 판·최고 점수·연습한 곡·해 본 훈련 수·연속 일수로 인증 이미지를 만들어요. 테마를 고르거나 내 사진(악기·연습실)을 배경으로 쓸 수 있어요(사진은 이 화면에서만 쓰고 저장하지 않아요). 저장하거나 인스타그램·카톡으로 바로 공유해요. 오늘 1분 넘게 연습하면 보여요.">오늘 연습을 사진 한 장으로 남겨요.</p>
+    <div id="opcBody"></div>
   </div>
   <div class="card rf-card" id="rfCard" hidden></div>
   <div class="chl-grid">
@@ -10339,6 +10347,47 @@ document.addEventListener('click',e=>{const m=e.target.closest('#brtCard [data-b
   if(a==='stop'){BRT.lad=null;cancelAnimationFrame(BRT.raf);return brtShow()}});
 try{brtShow()}catch(e){console.warn('brt',e)}
 window.__brt={st:brtSt,record:brtRecord,show:brtShow,S:BRT};
+/* ---------- 📸 오늘 연습 인증: 홈 rfCard 앞, 오늘 practiceLog 60초+면 보임. opcData 분·목표·takes 오늘(채점 판·최고 점수 !wait·곡 이름 '연습:' 빼고)·훈련 수(vp.* 객체의 days[오늘])·streakDays, opcDraw 1080×1350 OPC_TH 4 + 내 사진(메모리만), 저장(ASCII 파일명)·공유. vp.opc {th,n} ---------- */
+var OPC_TH={night:['밤',['#141a2e','#2b1f4a'],'#ffffff','#7cc4ff'],wood:['나무',['#2b1a10','#6b3f22'],'#fff6ec','#ffc27a'],cream:['크림',['#fbf6ec','#efe2c8'],'#3a2a18','#b06a1f'],sky:['하늘',['#e8f4ff','#c7e2ff'],'#123052','#1f6fd1']};
+var OPC={img:null,url:null};
+function opcSt(){const v=LS.get('opc',null);const o=v&&typeof v==='object'?v:{};o.th=OPC_TH[o.th]?o.th:'night';o.n=+o.n||0;return o}
+function opcData(){const tk=todayKey(),d0=new Date();d0.setHours(0,0,0,0);const t0=d0.getTime(),T=(typeof takes!=='undefined'?takes:[]).filter(t=>t&&t.t>=t0);
+  const sc=T.filter(t=>!t.wait&&t.score!=null).map(t=>+t.score),names=[];T.forEach(t=>{const n=(t.pname||'').trim();if(n&&!/^연습:/.test(n)&&!names.includes(n))names.push(n)});
+  let tr=0;try{for(let i=0;i<localStorage.length;i++){const k=localStorage.key(i);if(!k||k.indexOf('vp.')!==0)continue;const raw=localStorage.getItem(k);if(!raw||raw.indexOf('"days"')<0)continue;try{const o=JSON.parse(raw);if(o&&o.days&&typeof o.days==='object'&&!Array.isArray(o.days)&&o.days[tk])tr++}catch(e){}}}catch(e){}
+  let st=0;try{st=streakDays()}catch(e){}
+  return {d:d0,min:Math.round((practiceLog[tk]||0)/60),goal:settings.goalMin||30,takes:T.length,best:sc.length?Math.max(...sc):null,names,tr,st,inst:(curInst().name||'')}}
+function opcRR(c,x,y,w,h,r){c.beginPath();c.moveTo(x+r,y);c.arcTo(x+w,y,x+w,y+h,r);c.arcTo(x+w,y+h,x,y+h,r);c.arcTo(x,y+h,x,y,r);c.arcTo(x,y,x+w,y,r);c.closePath()}
+function opcDraw(){const v=opcSt(),T=OPC_TH[v.th],D=opcData(),W=1080,H=1350,cv=document.createElement('canvas');cv.width=W;cv.height=H;const c=cv.getContext('2d'),F='Pretendard, "Apple SD Gothic Neo", "Noto Sans KR", sans-serif';
+  let fg=T[2],ac=T[3];const ph=!!OPC.img;
+  if(ph){const im=OPC.img,r=Math.max(W/im.width,H/im.height),w=im.width*r,h=im.height*r;c.drawImage(im,(W-w)/2,(H-h)/2,w,h);const g=c.createLinearGradient(0,0,0,H);g.addColorStop(0,'rgba(0,0,0,.4)');g.addColorStop(.45,'rgba(0,0,0,.12)');g.addColorStop(1,'rgba(0,0,0,.8)');c.fillStyle=g;c.fillRect(0,0,W,H);fg='#ffffff';ac='#ffffff'}
+  else{const g=c.createLinearGradient(0,0,W,H);g.addColorStop(0,T[1][0]);g.addColorStop(1,T[1][1]);c.fillStyle=g;c.fillRect(0,0,W,H);c.globalAlpha=.09;c.strokeStyle=ac;c.lineWidth=4;for(let i=0;i<5;i++){c.beginPath();c.moveTo(0,980+i*34);c.bezierCurveTo(W*.3,930+i*34,W*.7,1040+i*34,W,990+i*34);c.stroke()}c.globalAlpha=1}
+  c.textAlign='left';c.fillStyle=fg;c.font=`900 120px ${F}`;c.fillText('오늘 연습',80,210);c.fillStyle=ac;c.font=`800 120px ${F}`;c.fillText('완료 ✓',80,340);
+  c.fillStyle=fg;c.globalAlpha=.85;c.font=`600 38px ${F}`;const d=D.d;c.fillText(`${d.getFullYear()}. ${d.getMonth()+1}. ${d.getDate()} (${'일월화수목금토'[d.getDay()]})${D.inst?' · '+D.inst:''}`,86,410);c.globalAlpha=1;
+  const st=[[D.min+'분','연습 시간'],[D.takes?D.takes+'판':'-','채점'],[D.best!=null?D.best+'점':'-','최고 점수'],[D.tr?D.tr+'가지':'-','훈련']];
+  const top=ph?H-680:500;c.textAlign='center';
+  st.forEach((x,i)=>{const cx=80+((W-160)/4)*(i+.5),bw=(W-160)/4-16;c.fillStyle=ph?'rgba(255,255,255,.14)':'rgba(127,127,127,.16)';opcRR(c,cx-bw/2,top,bw,150,26);c.fill();c.fillStyle=fg;c.font=`800 46px ${F}`;c.fillText(x[0],cx,top+78);c.globalAlpha=.75;c.font=`500 28px ${F}`;c.fillText(x[1],cx,top+122);c.globalAlpha=1});
+  let y=top+210;const gp=Math.min(1,D.min/D.goal);c.fillStyle=ph?'rgba(255,255,255,.18)':'rgba(127,127,127,.22)';opcRR(c,84,y,W-168,22,11);c.fill();if(gp>0){c.fillStyle=ac;opcRR(c,84,y,Math.max(22,(W-168)*gp),22,11);c.fill()}
+  c.textAlign='left';c.fillStyle=fg;c.font=`500 30px ${F}`;c.globalAlpha=.85;c.fillText(gp>=1?`목표 ${D.goal}분 달성!`:`목표 ${D.goal}분 중 ${D.min}분`,86,y+70);c.globalAlpha=1;y+=150;
+  if(D.names.length){c.fillStyle=ac;c.font=`700 30px ${F}`;c.fillText('오늘 연습한 곡',86,y);y+=58;D.names.slice(0,ph?2:4).forEach(n=>{c.fillStyle=fg;c.font=`600 40px ${F}`;let t='♪ '+n;while(c.measureText(t).width>W-180&&t.length>3)t=t.slice(0,-2)+'…';c.fillText(t,86,y);y+=62});
+    if(D.names.length>(ph?2:4)){c.globalAlpha=.7;c.font=`400 30px ${F}`;c.fillText(`외 ${D.names.length-(ph?2:4)}곡`,86,y-10);c.globalAlpha=1}}
+  c.fillStyle=fg;c.font=`700 38px ${F}`;if(D.st>=2)c.fillText(`🔥 ${D.st}일 연속`,86,H-90);
+  c.textAlign='right';c.globalAlpha=.7;c.font=`600 30px ${F}`;c.fillText('누크 연습실',W-86,H-92);c.globalAlpha=1;return cv}
+function opcShow(){const card=$('#opcCard'),box=$('#opcBody');if(!card||!box)return;if(!OPC_TH)return;const tk=todayKey();if(!((practiceLog[tk]||0)>=60)){card.hidden=true;return}card.hidden=false;const v=opcSt();
+  $('#opcSum').textContent=v.n?`${v.n}장 만들었어요`:'';
+  box.innerHTML=`<div class="opc-prev"><img id="opcImg" alt="오늘 연습 인증 미리 보기"></div>
+    <div class="opc-th">${Object.entries(OPC_TH).map(([k,t])=>`<button data-opcth="${k}" class="${v.th===k&&!OPC.img?'on':''}">${t[0]}</button>`).join('')}<label class="${OPC.img?'on':''}">📷 내 사진<input type="file" accept="image/*" id="opcFile" hidden></label>${OPC.img?'<button data-opc="nophoto">사진 빼기</button>':''}</div>
+    <div class="row" style="gap:6px;margin-top:8px"><button class="primary" data-opc="save" style="flex:1">💾 저장</button>${navigator.share?'<button data-opc="share" style="flex:1">📤 공유</button>':''}</div>`;
+  try{$('#opcImg').src=opcDraw().toDataURL('image/jpeg',.85)}catch(e){console.warn('opc',e)}}
+function opcBlob(cb){opcDraw().toBlob(b=>cb(b,`practice-${todayKey()}.jpg`),'image/jpeg',.92)}
+document.addEventListener('click',e=>{const th=e.target.closest('#opcCard [data-opcth]'),a=e.target.closest('#opcCard [data-opc]');if(!th&&!a)return;
+  if(th){const v=opcSt();v.th=th.dataset.opcth;LS.set('opc',v);if(OPC.url)URL.revokeObjectURL(OPC.url);OPC.img=null;OPC.url=null;return opcShow()}
+  const k=a.dataset.opc,bump=()=>{const v=opcSt();v.n++;LS.set('opc',v);const s0=$('#opcSum');if(s0)s0.textContent=`${v.n}장 만들었어요`};
+  if(k==='nophoto'){if(OPC.url)URL.revokeObjectURL(OPC.url);OPC.img=null;OPC.url=null;return opcShow()}
+  if(k==='save')return opcBlob((b,n)=>{const u=URL.createObjectURL(b),x=document.createElement('a');x.href=u;x.download=n;document.body.appendChild(x);x.click();x.remove();setTimeout(()=>URL.revokeObjectURL(u),4000);bump();toast('인증 이미지를 저장했어요 📸')});
+  if(k==='share')return opcBlob((b,n)=>{const f=new File([b],n,{type:'image/jpeg'}),p=navigator.canShare&&navigator.canShare({files:[f]})?{files:[f],text:'오늘 연습 완료! #오늘의연습'}:{text:'오늘 연습 완료! #오늘의연습'};navigator.share(p).then(bump).catch(()=>{})})});
+document.addEventListener('change',e=>{const f=e.target.closest('#opcFile');if(!f||!f.files||!f.files[0])return;if(OPC.url)URL.revokeObjectURL(OPC.url);const u=URL.createObjectURL(f.files[0]),im=new Image();im.onload=()=>{OPC.img=im;OPC.url=u;opcShow()};im.onerror=()=>toast('사진을 열지 못했어요');im.src=u});
+try{opcShow()}catch(e){console.warn('opc',e)}
+window.__opc={st:opcSt,data:opcData,draw:opcDraw,show:opcShow,S:OPC};
 function ecLoop(){if(!EC.on)return;EC.raf=requestAnimationFrame(ecLoop);if(EC.ph!=='play')return;const now=performance.now(),dt=Math.min(.1,(now-EC.last)/1000);EC.last=now;
   const n=EC.mel[EC.i],r=readPitch(),nd=$('#ecNeedle');
   if(!(r.f>0&&r.cl>=.85)){nd.style.background='var(--miss,#8e8e93)';EC.hold=Math.max(0,EC.hold-dt*.5);EC.wh=Math.max(0,EC.wh-dt);return}
@@ -11789,7 +11838,7 @@ function renderGoals(){const box=$('#wgCard');if(!box)return;const s=wgState();l
   const b=box.querySelector('[data-wgo]');if(b)b.onclick=async()=>{const g=s.goals.find(x=>x.kind==='score');ensureAudio();
     if(!piece||piece.id!==g.pid){const r=await DB.get('scores',g.pid);if(!r){toast('악보함에서 지운 곡이에요');return}await openPiece(r)}
     switchTab('practice');$('#secStart').value=g.sm+1;$('#secEnd').value=g.em+1;onSectionChange()}}
-function renderHome(){renderWeek();try{rfShow()}catch(e){console.warn(e)}try{cndShow()}catch(e){console.warn('cnd',e)}try{lstShow()}catch(e){console.warn('lst',e)}try{bdyShow()}catch(e){console.warn('bdy',e)}try{vfShow()}catch(e){console.warn('vf',e)}try{msnShow()}catch(e){console.warn('msn',e)}try{vbgShow()}catch(e){console.warn('vbg',e)}const tk=todayKey(),min=Math.round((practiceLog[tk]||0)/60),goal=settings.goalMin||30;
+function renderHome(){renderWeek();try{opcShow()}catch(e){console.warn('opc',e)}try{rfShow()}catch(e){console.warn(e)}try{cndShow()}catch(e){console.warn('cnd',e)}try{lstShow()}catch(e){console.warn('lst',e)}try{bdyShow()}catch(e){console.warn('bdy',e)}try{vfShow()}catch(e){console.warn('vf',e)}try{msnShow()}catch(e){console.warn('msn',e)}try{vbgShow()}catch(e){console.warn('vbg',e)}const tk=todayKey(),min=Math.round((practiceLog[tk]||0)/60),goal=settings.goalMin||30;
   $('#hmDate').textContent=new Date().toLocaleDateString('ko-KR',{timeZone:'Asia/Seoul',month:'long',day:'numeric',weekday:'long'})+', 오늘 연습';
   $('#hmMin').textContent=min;$('#hmGoal').textContent=` / 목표 ${goal}분`;$('#hmFill').style.width=Math.min(100,min/goal*100)+'%';
   const st=streakDays();$('#hmStreak').textContent=min>=goal?'오늘 목표를 채웠어요.':st?`${st}일 연속 연습 중이에요. 오늘도 이어 가요.`:'오늘 첫 연습을 시작해 볼까요?';{const aw=min<goal&&awyHomeLine();if(aw)$('#hmStreak').textContent=aw}
