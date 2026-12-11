@@ -1032,6 +1032,8 @@ h3{font-size:17px;margin:30px 4px 12px}
       {g:'metronome', t:'빽빽한 판정 켜고 1곡 완주하기', m:st('metrorun.v1', 'densePasses'), n:1},
       {g:'one-stroke', t:'벽에서 벽까지로 방 1곳 정리하기', m:st('onestroke.v1', 'spanRooms'), n:1},
       {g:'workshop', t:'겁먹은 압력계 로봇 1번 때리기', m:st('workshop.v1', 'gaugeHit'), n:1},
+      {g:'starshard', t:'풍향계 해골 화살 따라 1번 달리기', m:st('starshard.save.v1', 'vaneRide'), n:1},
+      {g:'string-echo', t:'브릴란테 까치 반짝이 1번 줍기', m:st('stringecho.v1', 'magpieGrab'), n:1},
       {g:'metronome', t:'안대 무대 켜고 곡 1번 완주하기', m:st('metrorun.v1', 'patchPasses'), n:1},
       {g:'metronome', t:'흉터 무대 켜고 곡 1번 완주하기', m:st('metrorun.v1', 'scarPasses'), n:1},
       {g:'string-echo', t:'오스티나토 딱정벌레의 음표 셋 다 넘기 1번', m:st('stringecho.v1', 'ostDodge'), n:1},
@@ -1648,6 +1650,8 @@ h3{font-size:17px;margin:30px 4px 12px}
       {g:'metronome', t:'빽빽한 판정 켜고 3곡 완주하기', m:st('metrorun.v1', 'densePasses'), n:3},
       {g:'one-stroke', t:'벽에서 벽까지로 방 3곳 정리하기', m:st('onestroke.v1', 'spanRooms'), n:3},
       {g:'workshop', t:'압력계 로봇 3대 부수기', m:st('workshop.v1', 'gauges'), n:3},
+      {g:'starshard', t:'풍향계 해골 8마리 쓰러뜨리기', m:st('starshard.save.v1', 'vanes'), n:8},
+      {g:'string-echo', t:'브릴란테 까치 6마리 쓰러뜨리기', m:st('stringecho.v1', 'magpies'), n:6},
       {g:'string-echo', t:'오스티나토 딱정벌레 5마리 쓰러뜨리기', m:st('stringecho.v1', 'osts'), n:5},
       {g:'one-stroke', t:'끈기로 방 3개 끝내기', m:st('onestroke.v1', 'grits'), n:3},
       {g:'one-stroke', t:'먼지 다시 쌓인 방 6개 털기', m:st('onestroke.v1', 'dustRooms'), n:6},
@@ -1975,6 +1979,8 @@ h3{font-size:17px;margin:30px 4px 12px}
   (function(){
     const box = document.getElementById('news'); if(!box) return;
     const NEWS = [
+      {id:873, g:'string-echo', ic:'🐦', t:'새 적: 브릴란테 까치', d:'brillante ✦ 하고 울면 내 양옆 3칸 땅에 반짝이 둘을 떨궈요. 2초 안에 하나라도 밟으면 버티고 조각도 +1, 못 닿으면 쪼여요. 업적 2개.'},
+      {id:872, g:'starshard', ic:'🧭', t:'새 적: 풍향계 해골', d:'"바람 따라!" 외치며 내 발밑에 노란 화살을 그려요. 2.2초 뒤 그 화살 쪽으로 달리고 있으면 바람을 타고 피해요. 서 있거나 다른 쪽으로 달리면 맞아요. 업적 2개.'},
       {id:871, g:'workshop', ic:'🧭', t:'새 적: 압력계 로봇', d:'내 체력을 읽는 로봇이에요. 체력이 70% 넘게 남아 있을 때 때리면 겁먹어 크게 다치고, 다쳐 있으면 기세등등해 잘 안 다쳐요. 목공방·페인트실에 나와요. 업적 2개.'},
       {id:870, g:'one-stroke', ic:'🧱', t:'새 기록: 벽에서 벽까지', d:'지나간 칸 네모의 한쪽 끝에서 맞은편 끝까지 단숨에 가로지르는 곧은 마디를 셋 넘게 넣어 방을 정리하면 남는 기록이에요. 업적 2개.'},
       {id:869, g:'metronome', ic:'🐝', t:'새 도전 옵션: 빽빽한 판정', d:'바로 앞 음표와 그 곡 보통 간격보다 훨씬 바짝 붙어 오는 음표는 완벽 판정 폭이 0.6배로 좁아요. 연타 구간에서 또박또박. 몰려 오는 음표가 10개 넘는 곡이어야 완주로 쳐요. 동전 +15%, 업적 2개.'},
