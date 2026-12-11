@@ -814,8 +814,8 @@ const B = {
     g.add(mesh(new THREE.SphereGeometry(0.06, 6, 4), dk, 0, 1.24, 0));
     if(k.small) g.scale.setScalar(0.8); if(k.big) g.scale.setScalar(1.15); return { bone: 'head', obj: g }; },
   // 대금: 등에 비스듬히 멘 대나무 피리(마디·구멍·술)
-  bambooflute: (k) => { const g = new THREE.Group(); const m = M(k.c || 0x9ac860, { roughness: 0.5 }); const nd = M(0x6a8a3a); const piv = new THREE.Group(); piv.position.set(0, 0.25, -0.42); piv.rotation.z = 0.9; g.add(piv);
-    piv.add(mesh(new THREE.CylinderGeometry(0.045, 0.045, 1.2, 8), m, 0, 0, 0)); for(const y of [-0.4, -0.05, 0.3]) piv.add(mesh(new THREE.CylinderGeometry(0.052, 0.052, 0.03, 8), nd, 0, y, 0));
+  bambooflute: (k) => { const g = new THREE.Group(); const m = M(k.c || 0x9ac860, { roughness: 0.5 }); const nd = M(0x6a8a3a); const piv = new THREE.Group(); piv.position.set(0.3, 0.75, -0.32); piv.rotation.set(0.2, 0, 0.6); g.add(piv);
+    piv.add(mesh(new THREE.CylinderGeometry(0.055, 0.055, 1.5, 8), m, 0, 0, 0)); for(const y of [-0.4, -0.05, 0.3]) piv.add(mesh(new THREE.CylinderGeometry(0.052, 0.052, 0.03, 8), nd, 0, y, 0));
     for(let i = 0; i < 4; i++) piv.add(mesh(new THREE.CylinderGeometry(0.012, 0.012, 0.02, 5), M(0x2a2a1a), 0, -0.3 + i * 0.12, -0.045, Math.PI / 2, 0, 0));
     piv.add(mesh(new THREE.ConeGeometry(0.05, 0.22, 6), M(0xd83a3a), 0, -0.68, 0, Math.PI, 0, 0));
     if(k.big) g.scale.setScalar(1.3); return { bone: 'chest', obj: g }; },
