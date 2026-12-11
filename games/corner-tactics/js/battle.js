@@ -890,6 +890,8 @@ export class Battle {
       const heals = []; for(const v of this.units) if(v.alive && v.side === 'ally' && dist(v, t) <= 1){ this.heal(v, 4); heals.push({ q: v.q, r: v.r }); }
       catches.push({ q: t.q, r: t.r, tq: best.q, tr: best.r, heals }); }
     this.emit({ t: 'fishes', list: this.fishList(), catches, steals, born: [], why }); this.checkEnd(); }
+  fishAim(){ const out = []; for(const t of this.tiles.values()){ if(!t.fish) continue; let a = 0, f = 0; for(const v of this.units){ if(!v.alive || v.boss || dist(v, t) > 1) continue; if(v.side === 'ally') a++; else f++; }
+      if(!(a > 0 && a >= f && t.bite + 1 >= 2)) continue; let best = null; for(const v of this.units) if(v.alive && v.side !== 'ally' && dist(v, t) <= 5 && (!best || v.hp > best.hp)) best = v; if(best) out.push({ q: t.q, r: t.r, tq: best.q, tr: best.r }); } return out; }
   fishRisk(p, u){ if(u.boss) return 0; let sc = 0; for(const t of this.tiles.values()) if(t.fish && dist(t, p) <= 1) sc -= u.side === 'ally' ? 3 : 1; return Math.max(-6, sc); }
   // 눈썰매 타는 언덕: 썰매 출발대(◢) 위에서 라운드를 맞은 유닛(보스 제외)은 썰매를 타고 곧게 미끄러져요(아군은 동쪽, 적은 서쪽, 최대 6칸, 바위·유닛 앞에서 멈춤). 멈춘 앞 칸에 상대가 있으면 박치기: 아군이 받으면 (3+미끄러진 칸)×sledX(+4 합동 snowday)+기절(보스는 둔화), 적이 받으면 3+칸/2. 아군 썰매꾼은 신속. 'now'(눈사태 썰매)는 출발대 위 아군 모두와 시전자가 함께 미끄러져요
   sledList(){ return [...this.tiles.values()].filter(t => t.sled).map(t => ({ q: t.q, r: t.r })); }
