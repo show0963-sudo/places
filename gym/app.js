@@ -567,7 +567,7 @@ function vcApply(text, v){ const s=S.session; if(!s) return; const p=vcParse(tex
   if(e.u!=='min') restThen(n.i); navigator.vibrate && navigator.vibrate(30); renderSession(v); }
 function vcHtml(){ const s=S.session; if(!s) return ''; const sid=s.start||s.id||s.name; if(VC.sid!==sid){ VC.sid=sid; VC.msg=''; VC.last=null; } if(!nextStep()&&!VC.msg) return ''; const sr=!!vcSR(), n=nextStep(), it=n&&s.items[n.i], e=it&&EXK[it.k];
   return `<div class="card vc-card"><div class="vc-row">${sr?`<button class="btn sm ${VC.on?'danger':''}" data-vcmic="1" aria-label="말로 세트 적기">${VC.on?'■ 듣는 중…':'🎙️ 말로'}</button>`:''}<input type="text" id="vcIn" enterkeyhint="done" placeholder="${e?`${n.j+1}세트 · 예: ${e.w?'60 8':'12'}`:'세트를 다 했어요'}" aria-label="다음 세트 빠르게 적기"><button class="btn sm primary" data-vcgo="1">적기</button></div>
-    ${VC.msg?`<div class="vc-msg small">${esc(VC.msg)}${VC.last?' <button class="vc-undo" data-vcundo="1">되돌리기</button>':''}</div>`:`<div class="vc-msg small muted">${sr?'"60킬로 8개", "12회"처럼 말하거나 적으면 다음 세트를 채우고 마침으로 표시해요.':'"60 8"(무게 횟수)이나 "12"(횟수)를 적으면 다음 세트를 채우고 마침으로 표시해요.'}</div>`}</div>`; }
+    ${VC.msg?`<div class="vc-msg small">${esc(VC.msg)}${VC.last?' <button class="vc-undo" data-vcundo="1">되돌리기</button>':''}</div>`:`<div class="vc-msg small">${rmtLine()}</div><div class="vc-msg small muted">${sr?'"60킬로 8개", "12회"처럼 말하거나 적으면 다음 세트를 채우고 마침으로 표시해요.':'"60 8"(무게 횟수)이나 "12"(횟수)를 적으면 다음 세트를 채우고 마침으로 표시해요.'}</div>`}</div>`; }
 function vcListen(v){ const SR=vcSR(); if(!SR) return; if(VC.on&&VC.rec){ try{ VC.rec.stop(); }catch(e){} VC.on=false; return renderSession(v); }
   try{ const r=new SR(); r.lang='ko-KR'; r.interimResults=false; r.maxAlternatives=1; VC.rec=r; VC.on=true;
     r.onresult=ev => { const t=(ev.results[0]&&ev.results[0][0]&&ev.results[0][0].transcript)||''; VC.on=false; vcApply(t, v); };
@@ -578,6 +578,38 @@ function vcBind(v){ const inp=$('#vcIn',v); if(!inp) return; const go=() => { co
   inp.onkeydown=ev => { if(ev.key==='Enter'){ ev.preventDefault(); go(); } };
   const g=$('[data-vcgo]',v); if(g) g.onclick=go; const m=$('[data-vcmic]',v); if(m) m.onclick=() => vcListen(v); const u=$('[data-vcundo]',v); if(u) u.onclick=() => vcApply('취소', v); }
 window.__vc={vcParse, vcApply, VC};
+/* ---------- 키보드·리모컨으로 세트 체크: 운동 중 화면에서 정한 키(블루투스 키보드·악보 페달·발표 리모컨)로 다음 세트 마침/쉬기 건너뛰기/쉬기 +15초. gym.rmt {on,map{act:code},n} ---------- */
+let RMT_LEARN=null;
+const RMT_A=[['done','✅','다음 세트 마침','적힌 무게·횟수 그대로 마침 표시하고 쉬는 시간 시작'],['skip','⏭','쉬기 건너뛰기','쉬는 시간을 바로 끝내요'],['add','➕','쉬기 +15초','쉬는 시간을 15초 늘려요']];
+const RMT_DEF={done:'Space', skip:'ArrowRight', add:'ArrowUp'};
+function rmtSt(){ const g=LS.get('rmt',null)||{}; if(!g.map) g.map=Object.assign({},RMT_DEF); if(g.on==null) g.on=true; return g; }
+function rmtName(c){ const M={ArrowRight:'→',ArrowLeft:'←',ArrowUp:'↑',ArrowDown:'↓',PageDown:'Page Down',PageUp:'Page Up',Space:'스페이스',Enter:'Enter',MediaPlayPause:'재생 키'}; return c?(M[c]||c.replace(/^Key/,'').replace(/^Digit/,'')):'없음'; }
+function rmtLine(){ const g=rmtSt(); if(!g.on) return `<button class="vc-undo" data-rmtset="1">🎮 키보드·리모컨으로 체크하기</button>`;
+  return `🎮 ${RMT_A.filter(a => g.map[a[0]]).map(a => `${a[2]} <b class="rmt-k">${esc(rmtName(g.map[a[0]]))}</b>`).join(' · ')} <button class="vc-undo" data-rmtset="1">바꾸기</button>`; }
+function rmtSheetHtml(){ const g=rmtSt();
+  return `<h2>🎮 키보드·리모컨으로 체크</h2><p class="small muted">블루투스 키보드, 악보 넘김 페달, 발표용 리모컨은 대부분 키보드 키(→ ← Page Down 스페이스 등)를 보내요. 동작마다 키를 정하면 폰을 만지지 않고 세트를 체크할 수 있어요. 카메라 셔터 리모컨(볼륨 키)은 브라우저가 못 받는 경우가 많아요.</p>
+    <label class="row" style="gap:8px;margin:8px 0"><input type="checkbox" id="rmtOn" ${g.on?'checked':''}> 쓰기</label>
+    ${RMT_A.map(([k,ic,n,d]) => `<div class="rmt-row"><span>${ic}</span><div class="grow"><b>${n}</b><small>${d}</small></div><span class="rmt-k${RMT_LEARN===k?' wait':''}">${RMT_LEARN===k?'눌러 주세요…':esc(rmtName(g.map[k]))}</span><button class="btn sm" data-rmtl="${k}">${RMT_LEARN===k?'취소':'키 정하기'}</button></div>`).join('')}
+    <div class="foot"><button class="btn primary" data-rmtclose="1">닫기</button></div>`; }
+function rmtSheetDraw(){ const el=document.querySelector('.rmt-sheet'); if(el) el.innerHTML=rmtSheetHtml(); }
+function rmtOpen(){ openSheet(`<div class="rmt-sheet">${rmtSheetHtml()}</div>`); }
+function rmtDo(a){ const s=S.session; if(!s) return;
+  if(a==='done'){ const n=nextStep(); if(!n) return toast('남은 세트가 없어요'); const it=s.items[n.i], e=EXK[it.k], x=it.sets[n.j];
+    if(e.w&&!x.kg){ const pv=it.sets.slice(0,n.j).reverse().find(y => y.kg); if(pv) x.kg=pv.kg; } x.done=true; saveSession(); if(e.u!=='min') restThen(n.i); navigator.vibrate && navigator.vibrate(30);
+    renderToday(); return toast(`✓ ${e.n} ${n.j+1}세트`); }
+  const b=document.querySelector(`#timer [data-t="${a==='skip'?'0':'15'}"]`); if(b&&!$('#timer').hidden){ b.click(); toast(a==='skip'?'⏭ 쉬기 끝':'➕ 15초'); } }
+document.addEventListener('keydown', e => { const code=e.code||e.key;
+  if(RMT_LEARN){ if(code==='Escape'){ RMT_LEARN=null; return rmtSheetDraw(); } e.preventDefault(); e.stopPropagation(); const g=rmtSt(); Object.keys(g.map).forEach(k => { if(g.map[k]===code) delete g.map[k]; }); g.map[RMT_LEARN]=code; LS.set('rmt',g); RMT_LEARN=null; return rmtSheetDraw(); }
+  if(!S.session||e.ctrlKey||e.metaKey||e.altKey) return; const tg=e.target; if(tg&&(/INPUT|SELECT|TEXTAREA|BUTTON/.test(tg.tagName)||tg.isContentEditable)) return;
+  if(!$('#sheetWrap').hidden) return; const v=$('#v-today'); if(!v||!v.offsetParent||!v.querySelector('.vc-card,.sticky-sum')) return;
+  const g=rmtSt(); if(!g.on) return; const act=Object.keys(g.map).find(k => g.map[k]===code); if(!act) return;
+  e.preventDefault(); e.stopImmediatePropagation(); try{ rmtDo(act); }catch(er){ console.warn('rmt',er); } g.n=(g.n||0)+1; LS.set('rmt',g); }, true);
+document.addEventListener('click', ev => { const t=ev.target;
+  if(t.closest('[data-rmtset]')){ RMT_LEARN=null; return rmtOpen(); }
+  const l=t.closest('[data-rmtl]'); if(l){ RMT_LEARN=RMT_LEARN===l.dataset.rmtl?null:l.dataset.rmtl; return rmtSheetDraw(); }
+  if(t.closest('[data-rmtclose]')){ RMT_LEARN=null; closeSheet(); return renderToday(); } });
+document.addEventListener('change', ev => { if(ev.target&&ev.target.id==='rmtOn'){ const g=rmtSt(); g.on=ev.target.checked; LS.set('rmt',g); } });
+window.__rmt={rmtSt, rmtDo, rmtName, get learn(){ return RMT_LEARN; }};
 function renderSession(v){
   const s=S.session, st=sessionStats(s);
   v.innerHTML = `<div class="hello"><h1>${esc(s.name)}</h1><p>${s.guided?'자세 도우미가 동작마다 시범과 카메라를 열고, 횟수를 세고, 쉬는 시간 뒤 다음 세트로 넘어가요.':'"이어서 하기"를 누르면 시범과 카메라가 세트마다 횟수를 세고 저절로 기록해요. 직접 체크해도 돼요.'}</p></div>
