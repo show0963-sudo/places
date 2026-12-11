@@ -1361,3 +1361,10 @@ button.pg-tag.due{display:block;margin-top:4px;border:0;cursor:pointer;backgroun
 .dce-big{text-align:center;font-size:20px;font-weight:700;margin:6px 0 4px}.dce-big b{color:#64D2FF;margin-left:4px}
 .dce-opt{gap:6px;margin-top:6px;flex-wrap:wrap;align-items:center}.dce-opt .chip.on{background:#0A84FF;color:#fff}
 .dce-sum{display:flex;flex-wrap:wrap;gap:6px;justify-content:center}.dce-sum span{padding:6px 10px;border-radius:10px;background:rgba(127,127,127,.12);font-size:13px}
+
+.gby-card .gby-b{display:flex;align-items:center;gap:6px}.gby-card .gby-b input{width:80px;padding:4px 8px}
+.gby-tier{margin:8px 0;padding:8px 10px;border-radius:12px;background:rgba(10,132,255,.14);font-size:14px;line-height:1.5}
+.gby-plan{margin:8px 0;padding:10px 12px;border-radius:14px;background:rgba(127,127,127,.1)}.gby-plan ol{margin:6px 0 0;padding-left:20px}.gby-plan li{margin:5px 0}.gby-plan li span{font-weight:600}.gby-plan li small{opacity:.7;margin-left:6px}.gby-plan li a{margin-left:8px;font-size:12px;color:#64D2FF}.gby-plan li.over{opacity:.55}
+.gby-d summary{cursor:pointer;font-weight:600;margin:6px 0}.gby-list{display:grid;gap:6px}
+.gby-r{display:flex;align-items:center;gap:8px;padding:6px 8px;border-radius:12px;background:rgba(127,127,127,.08)}.gby-r.have{background:rgba(48,209,88,.12)}.gby-r.want{background:rgba(255,159,10,.12)}.gby-r .grow{display:grid;min-width:0}.gby-r b{font-size:14px}.gby-r small{font-size:12px;opacity:.7}.gby-i{font-size:20px}
+.gby-s{display:flex;gap:2px;flex:0 0 auto}.gby-s button{padding:4px 7px;font-size:12px;border-radius:8px;border:1px solid rgba(127,127,127,.3);background:transparent;color:inherit;min-height:0}.gby-s button.on{background:#0A84FF;color:#fff;border-color:#0A84FF}
