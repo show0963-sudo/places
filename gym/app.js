@@ -389,7 +389,7 @@ function renderToday(){
   const type=todayType(), done=S.logs.filter(l => l.date===t), plan=buildPlan(type||'mob'), st=weekStats(), tsp=todaySports();
   const food=foodTotals(t), tg=targets();
   v.innerHTML = `<div class="hello"><h1>${fmtDay(t)}</h1><p>${type?`오늘은 <b>${esc(D.DAYS[type].n)}</b> 날이에요. ${esc(tierName())} 기구로 ${plan.min}분 짜 두었어요.`:tsp.length?'':'오늘은 쉬는 날이에요. 가볍게 몸을 풀면 내일 운동이 더 잘 돼요.'}${tsp.length?` 오늘은 <b>${tsp.map(k => esc(SPK[k].n)).join('·')}</b> 연습도 있어요.`:''}</p></div>
-  ${awyTodayHtml()}${r5TodayHtml()}${cycTodayHtml()}${hbCardHtml()}<div class="grid2"><div>
+  ${awyTodayHtml()}${r5TodayHtml()}${cycTodayHtml()}${hbCardHtml()}${oukCardHtml()}<div class="grid2"><div>
     <div class="card">
       <div class="spread"><h2>${type?'오늘의 운동':'가벼운 스트레칭'} ${tip(`목표 "${G().n}", 수준 "${lvl().n}", 기구 "${tierName()}", 운동 시간 ${settings.minutes}분에 맞춰 골랐어요. 같은 주에는 같은 동작이 나오고, 지난번 기록을 보고 무게를 조금씩 올려 드려요.`)}</h2><span class="tag acc">${plan.min}분</span></div>
       ${readyHtml(plan)}
@@ -7157,6 +7157,58 @@ const HB=[['move','🏋️','운동'],['water','💧','물 8잔'],['prot','🥚'
 function hbDay(d){ const tg=targets(), L=S.logs.filter(l => l.date===d), ft=mealsOf(d).length?foodTotals(d):null, W=LS.get('walk',{}), H=(S.health||[]).find(h => h.date===d), steps=W[d]!=null?W[d]:(H&&H.steps)||0, goal=+LS.get('walkGoal',7000)||7000, sl=(LS.get('sleep',{})[d])||0, cups=(S.water||{})[d]||0;
   const v={move:[L.length?1:0, L.length?`${L.reduce((a,l) => a+(l.dur||0),0)}분`:'아직'], water:[Math.min(1,cups/8), `${cups}/8잔`], prot:[ft?Math.min(1,ft.p/(tg.p*.9)):0, ft?`${Math.round(ft.p)}/${tg.p}g`:'안 적음'], walk:[Math.min(1,steps/goal), steps?`${num(steps)}보`:'안 적음'], sleep:[sl?Math.min(1,sl/7):0, sl?`${sl>=9?'9+':sl}시간`:'안 적음']};
   const n=Object.values(v).filter(x => x[0]>=1).length; return {v, n}; }
+/* ---------- 📸 오운완 카드: 최근 3일 운동 기록(test 제외)으로 1080×1350 인증 이미지(날짜·이름·시간·세트·볼륨·kcal·동작 4개 최고 세트·연속 일), OUK_TH 테마 4, 기기 사진을 배경으로(메모리만, 저장 안 함), 저장(a download)·공유(navigator.share 파일). gym.ouk {th,n} ---------- */
+const OUK_TH={night:['밤',['#141a2e','#2b1f4a'],'#ffffff','#7cc4ff'],fire:['불꽃',['#2a0f0f','#7a2a12'],'#fff4ea','#ffb35c'],mint:['민트',['#e9fbf4','#bfeedd'],'#103b2f','#0e9f6e'],mono:['흑백',['#0d0d0d','#2a2a2a'],'#f5f5f5','#bdbdbd']};
+let OUK={id:null, img:null, url:null};
+function oukSt(){ const v=LS.get('ouk',null); const o=v&&typeof v==='object'?v:{}; o.th=OUK_TH[o.th]?o.th:'night'; o.n=+o.n||0; return o; }
+function oukLogs(){ const t=today(), from=addDays(t,-2); return S.logs.filter(l => l.date>=from && l.date<=t && l.type!=='test').slice(-6).reverse(); }
+function oukData(l){ const items=(l.items||[]).filter(it => EXK[it.k]).map(it => { const e=EXK[it.k], done=(it.sets||[]).filter(s => s.done!==false && (s.reps||s.kg)); if(!done.length) return null;
+    const b=done.reduce((m,s) => { const sc=(+s.kg||0)*100+(+s.reps||0); return sc>m.sc?{sc,s}:m; }, {sc:-1,s:null}).s;
+    const u=e.u==='sec'?'초':e.u==='min'?'분':'회'; return {n:e.n, sets:done.length, best:e.w&&+b.kg?`${+b.kg}kg × ${+b.reps||0}`:`${+b.reps||0}${u}`}; }).filter(Boolean);
+  const sets=items.reduce((a,x) => a+x.sets, 0);
+  return {d:l.date, name:l.name||'운동', dur:+l.dur||0, sets, vol:Math.round(+l.vol||0), kcal:Math.round(+l.kcal||0), items, sub:l.sub||''}; }
+function oukDate(d){ const x=parseYmd(d); return `${x.getFullYear()}. ${x.getMonth()+1}. ${x.getDate()} (${'일월화수목금토'[x.getDay()]})`; }
+function oukDraw(l){ const v=oukSt(), T=OUK_TH[v.th], D=oukData(l), W=1080, H=1350, cv=document.createElement('canvas'); cv.width=W; cv.height=H; const c=cv.getContext('2d'), F='Pretendard, "Apple SD Gothic Neo", "Noto Sans KR", sans-serif';
+  let fg=T[2], ac=T[3];
+  if(OUK.img){ const im=OUK.img, r=Math.max(W/im.width, H/im.height), w=im.width*r, h=im.height*r; c.drawImage(im,(W-w)/2,(H-h)/2,w,h); const g=c.createLinearGradient(0,0,0,H); g.addColorStop(0,'rgba(0,0,0,.35)'); g.addColorStop(.45,'rgba(0,0,0,.15)'); g.addColorStop(1,'rgba(0,0,0,.78)'); c.fillStyle=g; c.fillRect(0,0,W,H); fg='#ffffff'; }
+  else { const g=c.createLinearGradient(0,0,W,H); g.addColorStop(0,T[1][0]); g.addColorStop(1,T[1][1]); c.fillStyle=g; c.fillRect(0,0,W,H); c.globalAlpha=.08; c.fillStyle=ac; c.beginPath(); c.arc(W-120,180,320,0,7); c.fill(); c.beginPath(); c.arc(80,H-160,260,0,7); c.fill(); c.globalAlpha=1; }
+  c.fillStyle=fg; c.textAlign='left'; c.font=`900 150px ${F}`; c.fillText('오운완', 80, 230);
+  c.fillStyle=OUK.img?'#ffffff':ac; c.font=`600 40px ${F}`; c.fillText(oukDate(D.d), 86, 300);
+  c.fillStyle=fg; c.font=`700 54px ${F}`; let nm=D.name; while(c.measureText(nm).width>W-170&&nm.length>2) nm=nm.slice(0,-2)+'…'; c.fillText(nm, 84, 395);
+  const st=[[D.dur?D.dur+'분':'-','시간'],[D.sets?D.sets+'세트':'-','세트'],[D.vol?(D.vol>=10000?(Math.round(D.vol/100)/10)+'t':D.vol.toLocaleString()+'kg'):'-','볼륨'],[D.kcal?D.kcal+'kcal':'-','열량']];
+  const top=OUK.img?H-600:470; c.textAlign='center';
+  st.forEach((x,i) => { const cx=80+((W-160)/4)*(i+.5); c.fillStyle=OUK.img?'rgba(255,255,255,.14)':'rgba(127,127,127,.16)'; const bw2=(W-160)/4-16; oukRR(c,cx-bw2/2,top,bw2,150,26); c.fill();
+    c.fillStyle=fg; c.font=`800 44px ${F}`; c.fillText(x[0],cx,top+78); c.globalAlpha=.75; c.font=`500 28px ${F}`; c.fillText(x[1],cx,top+122); c.globalAlpha=1; });
+  let y=top+230; c.textAlign='left';
+  if(D.items.length){ D.items.slice(0,OUK.img?2:5).forEach(it => { c.fillStyle=fg; c.font=`600 40px ${F}`; let n=it.n; while(c.measureText(n).width>560&&n.length>2) n=n.slice(0,-2)+'…'; c.fillText(n,90,y);
+      c.textAlign='right'; c.fillStyle=OUK.img?'#ffffff':ac; c.font=`700 38px ${F}`; c.fillText(it.best,W-90,y); c.globalAlpha=.6; c.fillStyle=fg; c.font=`400 28px ${F}`; c.fillText(`${it.sets}세트`,W-90,y+38); c.globalAlpha=1; c.textAlign='left'; y+=92; });
+    if(D.items.length>(OUK.img?2:5)){ c.globalAlpha=.7; c.fillStyle=fg; c.font=`400 30px ${F}`; c.fillText(`외 ${D.items.length-(OUK.img?2:5)}가지 동작`,90,y-20); c.globalAlpha=1; } }
+  else if(D.sub){ c.fillStyle=fg; c.font=`500 40px ${F}`; c.fillText(D.sub.slice(0,30),90,y); }
+  let sk=0; try{ sk=streakInfo().n; }catch(e){}
+  c.fillStyle=fg; c.font=`700 38px ${F}`; c.textAlign='left'; if(sk>=2) c.fillText(`🔥 ${sk}일 연속`, 86, H-90);
+  c.textAlign='right'; c.globalAlpha=.7; c.font=`600 30px ${F}`; c.fillText('누크 운동방', W-86, H-92); c.globalAlpha=1;
+  return cv; }
+function oukRR(c,x,y,w,h,r){ c.beginPath(); c.moveTo(x+r,y); c.arcTo(x+w,y,x+w,y+h,r); c.arcTo(x+w,y+h,x,y+h,r); c.arcTo(x,y+h,x,y,r); c.arcTo(x,y,x+w,y,r); c.closePath(); }
+function oukCardHtml(){ const L=oukLogs(); if(!L.length) return ''; const v=oukSt(); if(!L.some(l => l.id===OUK.id)) OUK.id=L[0].id; setTimeout(oukPaint,0);
+  return `<div class="card ouk-card"><div class="spread"><h2>📸 오운완 카드 ${tip('오늘 운동 완료! 운동 기록으로 인증 사진을 만들어요. 시간·세트·볼륨·열량과 동작별 최고 세트, 연속 일수가 들어가요. 내 사진을 배경으로 쓸 수 있어요(사진은 이 화면에서만 쓰고 저장하지 않아요). 저장하거나 인스타그램·카톡으로 바로 공유해요. 최근 3일 기록을 고를 수 있어요.')}</h2>${v.n?`<span class="small muted">${v.n}장 만들었어요</span>`:''}</div>
+    ${L.length>1?`<div class="ouk-days">${L.map(l => `<button class="chip sm ${l.id===OUK.id?'on':''}" data-oukd="${esc(l.id)}">${l.date===today()?'오늘':esc(l.date.slice(5).replace('-','/'))} · ${esc((l.name||'운동').slice(0,10))}</button>`).join('')}</div>`:''}
+    <div class="ouk-prev"><img id="oukImg" alt="오운완 카드 미리 보기"></div>
+    <div class="ouk-th">${Object.entries(OUK_TH).map(([k,t]) => `<button class="chip sm ${v.th===k&&!OUK.img?'on':''}" data-oukth="${k}">${t[0]}</button>`).join('')}<label class="chip sm ${OUK.img?'on':''}" style="cursor:pointer">📷 내 사진<input type="file" accept="image/*" id="oukFile" hidden></label>${OUK.img?'<button class="chip sm" data-ouk="nophoto">사진 빼기</button>':''}</div>
+    <div class="row" style="gap:6px;margin-top:8px"><button class="btn primary" data-ouk="save" style="flex:1">${ico('check')}저장</button>${navigator.share?'<button class="btn" data-ouk="share" style="flex:1">공유</button>':''}</div></div>`; }
+function oukPaint(){ const img=$('#oukImg'); if(!img) return; const l=S.logs.find(x => x.id===OUK.id); if(!l) return; try{ img.src=oukDraw(l).toDataURL('image/jpeg',.85); }catch(e){ console.warn('ouk',e); } }
+function oukRedraw(){ const el=document.querySelector('.ouk-card'); if(!el) return; const w=document.createElement('div'); w.innerHTML=oukCardHtml(); if(!w.firstElementChild) return el.remove(); el.replaceWith(w.firstElementChild); oukPaint(); }
+function oukBlob(cb){ const l=S.logs.find(x => x.id===OUK.id); if(!l) return; oukDraw(l).toBlob(b => cb(b, `ouk-${l.date}.jpg`), 'image/jpeg', .92); }
+document.addEventListener('click', ev => { const d=ev.target.closest('.ouk-card [data-oukd]'), th=ev.target.closest('.ouk-card [data-oukth]'), a=ev.target.closest('.ouk-card [data-ouk]'); if(!d&&!th&&!a) return;
+  if(d){ OUK.id=d.dataset.oukd; return oukRedraw(); }
+  if(th){ const v=oukSt(); v.th=th.dataset.oukth; LS.set('ouk',v); if(OUK.url) URL.revokeObjectURL(OUK.url); OUK.img=null; OUK.url=null; return oukRedraw(); }
+  const k=a.dataset.ouk;
+  if(k==='nophoto'){ if(OUK.url) URL.revokeObjectURL(OUK.url); OUK.img=null; OUK.url=null; return oukRedraw(); }
+  const bump=() => { const v=oukSt(); v.n++; LS.set('ouk',v); };
+  if(k==='save') return oukBlob((b,n) => { const u=URL.createObjectURL(b), x=document.createElement('a'); x.href=u; x.download=n; document.body.appendChild(x); x.click(); x.remove(); setTimeout(() => URL.revokeObjectURL(u), 4000); bump(); toast('오운완 카드를 저장했어요 📸'); });
+  if(k==='share') return oukBlob((b,n) => { const f=new File([b], n, {type:'image/jpeg'}); const p=navigator.canShare&&navigator.canShare({files:[f]})?{files:[f], text:'오늘 운동 완료! #오운완'}:{text:'오늘 운동 완료! #오운완'}; navigator.share(p).then(bump).catch(()=>{}); });
+});
+document.addEventListener('change', ev => { const f=ev.target.closest('#oukFile'); if(!f||!f.files||!f.files[0]) return; const file=f.files[0]; if(OUK.url) URL.revokeObjectURL(OUK.url); const u=URL.createObjectURL(file), im=new Image(); im.onload=() => { OUK.img=im; OUK.url=u; oukRedraw(); }; im.onerror=() => toast('사진을 열지 못했어요'); im.src=u; });
+window.__ouk={st:oukSt, logs:oukLogs, data:oukData, draw:oukDraw, S:OUK};
 function hbCardHtml(){ const t=today(), D=hbDay(t), past=Array.from({length:14},(_,i) => { const d=addDays(t,i-13); return [d, d===t?D.n:hbDay(d).n]; });
   let streak=0; for(let i=past.length-1;i>=0;i--){ if(past[i][1]>=4) streak++; else if(past[i][0]!==t) break; }
   return `<div class="card hb-card"><div class="spread"><h2>오늘 건강 습관 ${tip('이미 적은 기록으로 저절로 체크해요. 운동(몸 풀기 포함), 물 8잔, 단백질 목표 90%, 하루 걸음 목표, 어젯밤 잠 7시간. 다섯 중 넷 이상 채운 날이 이어지면 연속으로 세요. 칸을 누르면 적는 곳으로 가요.')}</h2><span class="small muted">${D.n}/5${streak>1?` · ${streak}일 연속`:''}</span></div>

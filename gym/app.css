@@ -1978,3 +1978,8 @@ button.pg-tag.due{display:block;margin-top:4px;border:0;cursor:pointer;backgroun
 .bat-bars{display:grid;grid-template-columns:repeat(10,1fr);gap:4px;height:80px;margin-top:10px;align-items:end}
 .bat-bars>div{display:flex;flex-direction:column;justify-content:flex-end;align-items:center;height:100%;gap:2px}
 .bat-bars i{display:block;width:70%;border-radius:4px 4px 0 0;background:rgba(127,127,127,.45)}.bat-bars i.hi{background:#30D158}.bat-bars small{font-size:10px;opacity:.7}
+
+/* 오운완 카드 */
+.ouk-days{display:flex;gap:5px;flex-wrap:wrap;margin-top:8px}
+.ouk-prev{margin-top:10px;display:flex;justify-content:center}.ouk-prev img{width:min(100%,300px);aspect-ratio:1080/1350;border-radius:14px;box-shadow:0 6px 20px rgba(0,0,0,.35);background:rgba(127,127,127,.15)}
+.ouk-th{display:flex;gap:5px;flex-wrap:wrap;margin-top:10px;justify-content:center}
