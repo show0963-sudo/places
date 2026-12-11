@@ -78,6 +78,7 @@ const ICON = {
   sachet:'<path d="M8 9h8l2 11H6z" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linejoin="round"/><path d="M9 9c0-2 1-3 3-3s3 1 3 3M12 3v3M10 13c1 1 3 1 4 0" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" opacity=".65"/>',
   lotus:'<path d="M12 20c-3-2-5-5-5-9 2 1 4 3 5 6 1-3 3-5 5-6 0 4-2 7-5 9z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/><path d="M12 17c-1.5-3-1.5-7 0-11 1.5 4 1.5 8 0 11zM4 20h16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" opacity=".65"/>',
   match:'<path d="M12 3c2 3 4 5 4 8a4 4 0 0 1-8 0c0-2 1-3 2-4 0 2 1 3 2 3 0-3-1-5 0-7z" fill="currentColor"/><path d="M11 15h2v6h-2z" fill="currentColor" opacity=".6"/>',
+  stepst:'<ellipse cx="6" cy="17" rx="3.5" ry="2.2" fill="currentColor" opacity=".35" stroke="currentColor" stroke-width="1.6"/><ellipse cx="12.5" cy="12" rx="3.5" ry="2.2" fill="currentColor" opacity=".35" stroke="currentColor" stroke-width="1.6"/><ellipse cx="18.5" cy="7" rx="3" ry="2" fill="currentColor" opacity=".35" stroke="currentColor" stroke-width="1.6"/>',
   setsq:'<path d="M4 20L20 4v16z" fill="currentColor" opacity=".3"/><path d="M4 20L20 4v16z" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linejoin="round"/><path d="M14 14h3v3" fill="none" stroke="currentColor" stroke-width="1.4"/>',
   graph:'<rect x="4" y="4" width="16" height="16" rx="2" fill="none" stroke="currentColor" stroke-width="1.9"/><path d="M9.3 4v16M14.7 4v16M4 9.3h16M4 14.7h16" stroke="currentColor" stroke-width="1.2"/>',
   easel:'<path d="M12 3v3M7 21l5-15 5 15M9 15h6" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"/><rect x="6" y="5" width="12" height="8" rx="1.5" fill="currentColor" opacity=".35"/>',
@@ -203,6 +204,7 @@ const PASSIVES = {
   fresh:{name:'새 종이', desc:'아직 한 번도 안 맞은(체력이 가득한) 얼룩에게 주는 피해 +20%, 레벨마다 +7% · 첫 획 한 번에 지우면 조각이 반짝 피어나요'},
   period:{name:'마침표', desc:'체력이 4분의 1 아래로 남은 얼룩에게 주는 피해 +28%, 레벨마다 +8% · 다 쓴 문장에 콕 찍는 마무리'},
   match:{name:'성냥', desc:'내 체력이 절반 아래로 떨어지면 성냥불이 붙어 모든 공격 피해 +22%, 레벨마다 +6% · 위기에서 더 뜨겁게 맞서는 손을 위해'},
+  stepst:{name:'징검돌', desc:'골무보다 멀고 망원경보다 가까운 가운데 거리(110~220)에 있는 얼룩에게 주는 피해 +18%, 레벨마다 +6% · 너무 붙지도 멀지도 않게 한 걸음 사이를 지켜요'},
   setsq:{name:'삼각자', desc:'나와 대각선으로 비스듬히 선(45도 사선 좌우 12도 안) 얼룩에게 주는 피해 +18%, 레벨마다 +6% · 모눈종이의 반대, 사선으로 비켜 서서 지워요'},
   graph:{name:'모눈종이', desc:'나와 가로·세로로 반듯하게 줄을 선(좌우·위아래 12도 안) 얼룩에게 주는 피해 +18%, 레벨마다 +6% · 모눈 칸 따라 반듯하게 몰아 세워 지워요'},
   easel:{name:'이젤', desc:'멈춰 선 얼룩(예고하느라 서 있거나 안 움직이는 얼룩)에게 주는 피해 +20%, 레벨마다 +6% · 가만히 선 모델은 그리기 쉬워요'},
@@ -306,6 +308,8 @@ const ACH = [
   {id:'lotusKill', name:'연못의 정원사', desc:'연꽃잎 5장을 다 피운 채 얼룩을 누적 150마리 지워요', ink:80},
   {id:'match500', name:'꺼지지 않는 불', desc:'성냥불이 붙은 채 누적 500번 때려요'},
   {id:'matchKill', name:'불씨 정리', desc:'성냥불이 붙은 채 얼룩을 누적 150마리 지워요'},
+  {id:'stepst500', name:'한 걸음 사이', desc:'징검돌로 가운데 거리의 얼룩을 누적 500번 때려요', ink:60},
+  {id:'stepstKill', name:'징검다리 건너기', desc:'징검돌로 가운데 거리의 얼룩을 누적 150마리 지워요', ink:80},
   {id:'setsq500', name:'비스듬한 눈금', desc:'삼각자로 대각선에 선 얼룩을 누적 500번 때려요', ink:60},
   {id:'setsqKill', name:'사선 정리', desc:'삼각자로 대각선에 선 얼룩을 누적 150마리 지워요', ink:80},
   {id:'graph500', name:'반듯한 모눈', desc:'모눈종이로 가로·세로 줄 선 얼룩을 누적 500번 때려요'},
@@ -635,6 +639,8 @@ function easelOn(e){ return !!(P.p && P.p.easel) && !e.boss && (e.mv ?? 99) < EA
 function matchOn(){ return !!(P.p && P.p.match) && P.hp <= P.maxHp * MATCH_HP && P.hp > 0; }
 const GRAPH_A = Math.PI / 15, GRAPH_K0 = .12; // 모눈종이: 나→얼룩 방향이 가로·세로 축에서 ±12도 안이면 피해 +(12+6×레벨)%
 const SETSQ_A = Math.PI / 15, SETSQ_K0 = .12; // 삼각자: 나→얼룩 방향이 45도 사선(네 방향)에서 ±12도 안이면 피해 +(12+6×레벨)% — 모눈종이(가로·세로 축)의 반대
+const STEPST_K0 = .12; // 징검돌: 나와 가장자리 거리가 THIM_R 110~SPY_R 220(가운데 거리)인 얼룩에게 피해 +(12+6×레벨)% — 은 골무(가까이)·망원경(멀리) 사이
+function stepstMid(e){ const d = Math.hypot(e.x - P.x, e.y - P.y) - (e.r || 0); return d >= THIM_R && d <= SPY_R; }
 function setsqDiag(e){ const a = Math.abs(Math.atan2(e.y - P.y, e.x - P.x)); return Math.min(Math.abs(a - Math.PI / 4), Math.abs(a - Math.PI * 3 / 4)) <= SETSQ_A; }
 function graphAxis(e){ const a = Math.abs(Math.atan2(e.y - P.y, e.x - P.x)); const d = Math.min(a, Math.abs(a - Math.PI / 2), Math.abs(Math.PI - a)); return d <= GRAPH_A; }
 function mirrorBack(e){ let d = Math.atan2(e.y - P.y, e.x - P.x) - P.face - Math.PI; d = Math.atan2(Math.sin(d), Math.cos(d)); return Math.abs(d) <= MIRROR_A; }
@@ -1062,6 +1068,7 @@ function damage(e, amt, kx, ky, src){
   if(flowbOn()){ amt *= 1 + Math.min(P.flowN, FLOWB_CAP0 + 5 * P.p.flowb) / 100; if(P.flowN >= 5){ save.stats.flowHits = (save.stats.flowHits || 0) + 1; } }
   if(P.p && P.p.comb){ const n = combN(); if(n){ amt *= 1 + n * (COMB_K0 + .01 * P.p.comb); if(n >= 6){ save.stats.combHits = (save.stats.combHits || 0) + 1; if(save.stats.combHits >= 600) grantAch('comb600'); } if(n >= COMB_MAX) e.combAt = time; } }
   if(matchOn()){ amt *= 1 + MATCH_K0 + .06 * P.p.match; e.mtAt = time; save.stats.matchHits = (save.stats.matchHits || 0) + 1; if(save.stats.matchHits >= 500) grantAch('match500'); }
+  if(P.p && P.p.stepst && stepstMid(e)){ amt *= 1 + STEPST_K0 + .06 * P.p.stepst; e.stepAt = time; save.stats.stepstHits = (save.stats.stepstHits || 0) + 1; if(save.stats.stepstHits >= 500) grantAch('stepst500'); }
   if(P.p && P.p.setsq && setsqDiag(e)){ amt *= 1 + SETSQ_K0 + .06 * P.p.setsq; e.ssqAt = time; save.stats.setsqHits = (save.stats.setsqHits || 0) + 1; if(save.stats.setsqHits >= 500) grantAch('setsq500'); }
   if(P.p && P.p.graph && graphAxis(e)){ amt *= 1 + GRAPH_K0 + .06 * P.p.graph; e.grAt = time; save.stats.graphHits = (save.stats.graphHits || 0) + 1; if(save.stats.graphHits >= 500) grantAch('graph500'); }
   { const ik = inkstoneK(); if(ik > 0){ amt *= 1 + ik * (INKSTONE_K0 + .06 * P.p.inkstone); if(ik >= 1){ e.inkstAt = time; save.stats.inkstoneHits = (save.stats.inkstoneHits || 0) + 1; if(save.stats.inkstoneHits >= 500) grantAch('inkstone500'); } } }
@@ -1152,6 +1159,7 @@ function killEnemy(e){
   if(e.kind === 'decoy'){ e.dead = true; puff(e.x, e.y, '#B49BFF', 6, 140); return; } // 분신은 보상 없이 사라져요
   e.dead = true; kills++; addStain(e);
   if(P.p && P.p.match && e.mtAt > time - .3){ run.matchKills = (run.matchKills || 0) + 1; save.stats.matchKills = (save.stats.matchKills || 0) + 1; if(save.stats.matchKills >= 150) grantAch('matchKill'); }
+  if(P.p && P.p.stepst && e.stepAt > time - .3){ save.stats.stepstKills = (save.stats.stepstKills || 0) + 1; if(save.stats.stepstKills >= 150) grantAch('stepstKill'); }
   if(P.p && P.p.setsq && e.ssqAt > time - .3){ save.stats.setsqKills = (save.stats.setsqKills || 0) + 1; if(save.stats.setsqKills >= 150) grantAch('setsqKill'); }
   if(P.p && P.p.graph && e.grAt > time - .3){ run.graphKills = (run.graphKills || 0) + 1; save.stats.graphKills = (save.stats.graphKills || 0) + 1; if(save.stats.graphKills >= 150) grantAch('graphKill'); }
   if(P.p && P.p.inkstone && e.inkstAt > time - .3){ save.stats.inkstoneKills = (save.stats.inkstoneKills || 0) + 1; if(save.stats.inkstoneKills >= 150) grantAch('inkstoneKill'); }
@@ -2850,6 +2858,7 @@ function draw(){
   if(kiteOn()){ ctx.save(); const sw = Math.sin(time * 3) * 6, kx = P.x - Math.cos(P.face) * 46 + sw, ky = P.y - Math.sin(P.face) * 46 - 40; ctx.globalAlpha = .85; ctx.strokeStyle = TH === 'night' ? '#DEE2E6' : '#495057'; ctx.lineWidth = 1; ctx.beginPath(); ctx.moveTo(P.x, P.y); ctx.quadraticCurveTo((P.x + kx) / 2 - sw, (P.y + ky) / 2 + 12, kx, ky + 9); ctx.stroke(); ctx.fillStyle = '#FFFFFF'; ctx.strokeStyle = '#E03131'; ctx.lineWidth = 1.6; ctx.beginPath(); ctx.rect(kx - 8, ky - 9, 16, 18); ctx.fill(); ctx.stroke(); ctx.beginPath(); ctx.arc(kx, ky, 3.5, 0, TAU); ctx.strokeStyle = '#1C7ED6'; ctx.stroke(); ctx.restore(); }
   if(P.p && P.p.doormat){ ctx.save(); ctx.fillStyle = TH === 'night' ? '#E9C46A' : '#B5835A'; ctx.globalAlpha = .55; for(const e of enemies){ if(e.dead || !doormatOn(e) || Math.hypot(e.x - P.x, e.y - P.y) > 700) continue; const a = Math.atan2(P.y - e.y, P.x - e.x); ctx.save(); ctx.translate(e.x + Math.cos(a) * (e.r + 8), e.y + Math.sin(a) * (e.r + 8)); ctx.rotate(a); ctx.fillRect(-4, -8, 8, 16); ctx.restore(); } ctx.restore(); }
   if(P.p && P.p.easel){ ctx.save(); ctx.strokeStyle = TH === 'night' ? '#FFD8A8' : '#A0662E'; ctx.lineWidth = 1.6; ctx.globalAlpha = .7; for(const e of enemies){ if(e.dead || !easelOn(e) || Math.hypot(e.x - P.x, e.y - P.y) > 700) continue; const bx = e.x, by = e.y + e.r + 3; ctx.beginPath(); ctx.moveTo(bx - 6, by + 9); ctx.lineTo(bx, by); ctx.lineTo(bx + 6, by + 9); ctx.moveTo(bx, by); ctx.lineTo(bx, by + 9); ctx.stroke(); } ctx.restore(); }
+  if(P.p && P.p.stepst){ ctx.save(); ctx.globalAlpha = .05; ctx.fillStyle = TH === 'night' ? '#C0EB75' : '#5C940D'; ctx.beginPath(); ctx.arc(P.x, P.y, SPY_R, 0, TAU); ctx.arc(P.x, P.y, THIM_R, 0, TAU, true); ctx.fill(); ctx.globalAlpha = .35; for(let i = 0; i < 6; i++){ const a = i * TAU / 6 + time * .2; ctx.beginPath(); ctx.ellipse(P.x + Math.cos(a) * 165, P.y + Math.sin(a) * 165, 7, 4.5, a, 0, TAU); ctx.fill(); } ctx.restore(); }
   if(P.p && P.p.setsq){ ctx.save(); ctx.globalAlpha = .16; ctx.strokeStyle = TH === 'night' ? '#FFD8A8' : '#E8590C'; ctx.lineWidth = 1; ctx.setLineDash([4, 6]); ctx.beginPath(); ctx.moveTo(P.x - 184, P.y - 184); ctx.lineTo(P.x + 184, P.y + 184); ctx.moveTo(P.x - 184, P.y + 184); ctx.lineTo(P.x + 184, P.y - 184); ctx.stroke(); ctx.setLineDash([]); ctx.restore(); }
   if(P.p && P.p.graph){ ctx.save(); ctx.globalAlpha = .16; ctx.strokeStyle = TH === 'night' ? '#A5D8FF' : '#1C7ED6'; ctx.lineWidth = 1; ctx.setLineDash([4, 6]); ctx.beginPath(); ctx.moveTo(P.x - 260, P.y); ctx.lineTo(P.x + 260, P.y); ctx.moveTo(P.x, P.y - 260); ctx.lineTo(P.x, P.y + 260); ctx.stroke(); ctx.setLineDash([]); ctx.restore(); }
   if(P.p && P.p.mirror){ ctx.save(); const a = P.face + Math.PI; ctx.translate(P.x + Math.cos(a) * 30, P.y + Math.sin(a) * 30); ctx.globalAlpha = .8; ctx.fillStyle = TH === 'night' ? 'rgba(200,230,255,.5)' : 'rgba(165,216,255,.6)'; ctx.strokeStyle = TH === 'night' ? '#D0EBFF' : '#4DABF7'; ctx.lineWidth = 2; ctx.beginPath(); ctx.ellipse(0, 0, 6, 8, a, 0, TAU); ctx.fill(); ctx.stroke(); ctx.globalAlpha = .25; ctx.fillStyle = ctx.strokeStyle; ctx.beginPath(); ctx.moveTo(0, 0); ctx.arc(0, 0, 70, a - MIRROR_A, a + MIRROR_A); ctx.closePath(); ctx.fill(); ctx.restore(); }
