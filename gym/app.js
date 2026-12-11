@@ -3591,6 +3591,37 @@ async function lifeShare(){ if(!window.NookShare) return toast('잠시 뒤 다�
     rowsTitle:'기록', rows:[d.vol>0?['들어 올린 무게', num(Math.round(d.vol))+'kg', lifeKg(d.vol)]:null, d.reps?['반복', num(d.reps)+'회', '']:null].filter(Boolean), barsTitle:'달마다 운동한 날', bars:ms});
     if(r==='saved') toast('이미지를 저장했어요'); }catch(e){ toast(e.message); } }
 window.lifeShare=lifeShare; window.lifeData=lifeData;
+/* ---------- 한 해 운동 결산: 12월 1일~다음 해 1월 15일(또는 gym.yrOpen 고른 해)에 그해 기록을 모아 보여 주고 이미지로 저장. 달마다 운동한 날·가장 많이 한 동작·신기록·가장 긴 연속·요일 ---------- */
+function yrYear(){ const t=today(), y=+t.slice(0,4), md=t.slice(5); return md>='12-01'?y:md<='01-15'?y-1:null; }
+function yrData(y){ const L=S.logs.filter(l => l.type!=='test' && l.date.slice(0,4)===String(y)); if(L.length<5) return null;
+  const dset=new Set(L.map(l => l.date)), days=dset.size, min=L.reduce((a,l) => a+(+l.dur||0),0), vol=L.reduce((a,l) => a+(+l.vol||0),0), kcal=L.reduce((a,l) => a+(+l.kcal||0),0);
+  const mo=Array(12).fill(0); dset.forEach(d => mo[+d.slice(5,7)-1]++);
+  const mv={}; let sets=0; L.forEach(l => (l.items||[]).forEach(it => { const n=(it.sets||[]).filter(x => x.done!==false).length; sets+=n; if(EXK[it.k]) mv[it.k]=(mv[it.k]||0)+n; }));
+  const top=Object.entries(mv).sort((a,b) => b[1]-a[1]).slice(0,3);
+  const wd=Array(7).fill(0); dset.forEach(d => wd[parseYmd(d).getDay()]++); const bw=wd.indexOf(Math.max(...wd));
+  const ds=[...dset].sort(); let run=0, best=0, prev=null; ds.forEach(d => { run=prev&&addDays(prev,1)===d?run+1:1; best=Math.max(best,run); prev=d; });
+  let prs=[]; try{ prs=prEvents().filter(e => e.d.slice(0,4)===String(y)); }catch(e){}
+  const bm=mo.indexOf(Math.max(...mo)), sp=L.filter(l => l.type==='sport').length;
+  return {y, n:L.length, days, min, vol, kcal, sets, mo, bm, top, bw, best, prs:prs.length, first:ds[0], sp}; }
+function yrCardHtml(){ const y=+(LS.get('yrOpen',0)||0)||yrYear(); if(!y) return ''; const d=yrData(y); if(!d) return '';
+  const hr=Math.round(d.min/60), mx=Math.max(1,...d.mo), WDN='일월화수목금토';
+  return `<div class="card yr-card"><div class="spread"><h2>${y}년 운동 결산 ${tip('그해 1월 1일부터 지금까지의 기록을 모았어요. 12월부터 다음 해 1월 중순까지 보여요. 이미지로 저장해 한 해를 돌아봐요.')}</h2><button class="btn sm ghost" id="yrImg">이미지로 저장</button></div>
+    <p class="small muted" style="margin:0 0 8px">${fmtDay(d.first)}에 첫 운동, 모두 ${num(d.n)}번 운동했어요.</p>
+    <div class="stats"><div class="stat"><small>운동한 날</small><b>${num(d.days)}<em>일</em></b></div><div class="stat"><small>시간</small><b>${num(hr)}<em>시간</em></b></div><div class="stat"><small>세트</small><b>${num(d.sets)}</b></div><div class="stat"><small>신기록</small><b>${num(d.prs)}<em>번</em></b></div></div>
+    <div class="yr-mo">${d.mo.map((v,i) => `<div class="${i===d.bm?'on':''}" title="${i+1}월 ${v}일"><i style="height:${Math.max(v?6:2, v/mx*100).toFixed(0)}%"></i><small>${i+1}</small></div>`).join('')}</div>
+    <div class="lf-lines"><p>📅 가장 열심히 한 달은 <b>${d.bm+1}월</b>(${d.mo[d.bm]}일), 가장 자주 한 요일은 <b>${WDN[d.bw]}요일</b>이에요.</p>
+      <p>🔥 가장 길게 이어 간 연속 운동 <b>${d.best}일</b></p>
+      ${d.top.length?`<p>💪 가장 많이 한 동작 ${d.top.map(([k,n]) => `<button class="chip" data-move="${k}">${esc(EXK[k].n)} ${n}세트</button>`).join(' ')}</p>`:''}
+      ${d.vol>0?`<p>🏋️ 들어 올린 무게 <b>${num(Math.round(d.vol))}kg</b> · ${lifeKg(d.vol)}</p>`:''}${d.kcal>=500?`<p>🍜 라면 <b>${num(Math.floor(d.kcal/500))}그릇</b>만큼 태웠어요</p>`:''}</div></div>`; }
+async function yrShare(){ if(!window.NookShare) return toast('잠시 뒤 다시 눌러 주세요'); const y=+(LS.get('yrOpen',0)||0)||yrYear(), d=y&&yrData(y); if(!d) return;
+  const bars=[0,2,4,6,8,10].map(i => [`${i+1}~${i+2}월`, d.mo[i]+d.mo[i+1]]);
+  try{ const r=await NookShare.save({room:'운동방', title:`${y}년 운동 결산`, sub:`운동한 날 ${d.days}일 · 가장 긴 연속 ${d.best}일`, file:`gym-${y}-recap`,
+    stats:[['운동한 날', num(d.days)+'일', ''], ['시간', num(Math.round(d.min/60))+'시간', ''], ['세트', num(d.sets), ''], ['신기록', num(d.prs)+'번', '']],
+    rowsTitle:'가장 많이 한 동작', rows:d.top.map(([k,n]) => [EXK[k].n, n+'세트', '']), barsTitle:'두 달마다 운동한 날', bars});
+    if(r==='saved') toast('이미지를 저장했어요'); LS.set('yrShareN', (LS.get('yrShareN',0)||0)+1); }catch(e){ toast(e.message); } }
+document.addEventListener('click', ev => { if(ev.target.closest('#yrImg')) yrShare(); });
+window.__yr={data:yrData, year:yrYear, html:yrCardHtml};
+
 /* 기록 탭 빠른 이동: 카드가 많아서 맨 위에 카드 제목 칩을 늘어놓고 누르면 그 카드로 스크롤(제목은 h2의 글자만, 물음표·단추 제외) */
 function recNav(v){ const cards=[...v.querySelectorAll(':scope > .card, :scope > .grid2 .card, :scope > div > .card')].filter(c => c.querySelector('h2')); const seen=new Set(), L=[];
   cards.forEach((c,i) => { const h=c.querySelector('h2'); const t=[...h.childNodes].filter(n => n.nodeType===3).map(n => n.textContent).join('').trim(); if(!t||seen.has(t)) return; seen.add(t); c.id=c.id||'rc-'+i; L.push([c.id,t]); });
@@ -3616,7 +3647,7 @@ function renderRecord(){
   </div><div>
     ${lgCardHtml()}
     ${loadCardHtml()}
-    ${lifeCardHtml()}
+    ${yrCardHtml()}${lifeCardHtml()}
     ${goalsCardHtml()}${prTlCardHtml()}
     ${levelCardHtml()}${ratioCardHtml()}${rrCardHtml()}${amLogCardHtml()}
     ${fitCardHtml()}
@@ -3651,7 +3682,7 @@ function renderRecord(){
   $$('.gy-card [data-yd]',v).forEach(r => r.addEventListener('click', () => dayDetail(r.dataset.yd)));
   const gw=$('.gy-wrap',v); if(gw) gw.scrollLeft=gw.scrollWidth;
   $$('.gl-card [data-move]',v).forEach(b => b.onclick = () => openMove(b.dataset.move));
-  $$('.rr-card [data-move]',v).forEach(b => b.onclick = () => openMove(b.dataset.move));
+  $$('.rr-card [data-move],.yr-card [data-move]',v).forEach(b => b.onclick = () => openMove(b.dataset.move));
   $$('.ws-card [data-move]',v).forEach(b => b.onclick = () => openMove(b.dataset.move));
   $$('.plat-card [data-move]',v).forEach(b => b.onclick = () => openMove(b.dataset.move));
   bindFlex(v); bindRhr(v); bindFit(v);
