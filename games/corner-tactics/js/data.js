@@ -1099,7 +1099,7 @@ export const HEROES = [
     hp: 52, atk: 15, def: 3, spd: 100, mov: 3, wclass: 'staff', oclass: null, skills: ['rainleaf', 'plantsprout', 'gogufest'],
     lead: { name: '곡우 전에 딴 첫물 차', desc: '봄비 찻잎 피해 1.5배', all: true, gwX: 1.5 },
     bio: '곡우 봄비가 내리기 전, 가장 여린 첫물 찻잎을 따는 아이. 허리에 대바구니를 차고 차나무 싹을 심으면, 봄비 머금은 찻잎이 빗방울을 튕기며 장난꾸러기 쪽으로 쑥쑥 번져 가요.' },
-  { id: 'sobok', name: '소복', cls: '이팝꽃 고갯길 지기', crest: 'star', role: '이팝나무 흔들기·이팝꽃 눈보라', model: 'Rogue', icon: '🌳', look: { hue: 200, sat: 0.15, val: 0.95, skin: 0xf0c8a8, kit: [{ t: 'kkotgaji' }, { t: 'raincoat', c: 0xf4f4ec, c2: 0x7aa84a }, { t: 'scarf', c: 0x8ac85a }] },
+  { id: 'sobok', name: '소복', cls: '이팝꽃 고갯길 지기', crest: 'star', role: '이팝나무 흔들기·이팝꽃 눈보라', model: 'Rogue', icon: '🌳', look: { hue: 200, sat: 0.12, val: 2.6, skin: 0xf0c8a8, kit: [{ t: 'kkotgaji' }, { t: 'raincoat', c: 0xf4f4ec, c2: 0x7aa84a }, { t: 'scarf', c: 0x8ac85a }] },
     hp: 54, atk: 15, def: 4, spd: 104, mov: 3, wclass: 'dagger', oclass: null, skills: ['petalstab', 'shakeipae', 'ipaestorm'],
     lead: { name: '쌀밥처럼 소복소복', desc: '이팝꽃 피해 1.5배', all: true, ipX: 1.5 },
     bio: '여름 문턱 입하, 고갯길 이팝나무 아래를 지키는 아이. 등에 하얀 꽃가지를 꽂고 다니며 나무를 흔들면, 쌀밥 같은 꽃잎이 소복소복 쏟아져 친구를 감싸고 장난꾸러기를 때려요.' },
