@@ -2022,3 +2022,4 @@ button.pg-tag.due{display:block;margin-top:4px;border:0;cursor:pointer;backgroun
 .tmp-b{display:block;border-radius:3px 3px 0 0;background:#5AC8FA;min-width:2px}.tmp-b.warm,.tmp-b.cool{background:#34C759}.tmp-b.fast{background:#FF9500}.tmp-b.work{background:#FF3B30}.tmp-b.rest{background:rgba(90,200,250,.55)}
 .tmp-tb{margin-top:8px;font-size:13px}.tmp-r{display:grid;grid-template-columns:1.1fr 1fr 1fr .8fr;gap:6px;padding:4px 2px;border-bottom:1px solid rgba(127,127,127,.15)}.tmp-r.h{font-size:11.5px;opacity:.65}
 .tmp-st{margin-top:10px}
+.icp-card .tmp-r{grid-template-columns:.8fr .9fr .9fr 1.3fr}
