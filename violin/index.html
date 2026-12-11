@@ -741,6 +741,8 @@ body.inst-drum .kw-card{display:none}
 .slw-bar{position:relative;height:28px;border-radius:10px;background:var(--line);margin:12px 0 4px;cursor:pointer;touch-action:manipulation}.slw-bar .ab{position:absolute;top:0;bottom:0;background:rgba(10,132,255,.35);border-radius:6px}.slw-bar .pos{position:absolute;top:-3px;bottom:-3px;width:3px;margin-left:-1px;border-radius:2px;background:#FF9F0A}
 .slw-bar .mk{position:absolute;bottom:100%;transform:translateX(-50%);font-size:10px;line-height:16px;min-width:16px;text-align:center;border-radius:8px;background:rgba(191,90,242,.85);color:#fff;margin-bottom:2px;cursor:pointer}
 .slw-t{display:flex;justify-content:space-between;font-size:12px;opacity:.75;font-variant-numeric:tabular-nums}.slw-ctl{gap:6px;flex-wrap:wrap;margin-top:8px}.slw-ctl button.on{background:rgba(10,132,255,.25);outline:1.5px solid rgba(10,132,255,.7)}.slw-sp{gap:6px;flex-wrap:wrap;align-items:center;margin-top:8px}.slw-sp #slwRates{display:flex;gap:4px;flex-wrap:wrap}.slw-sp b{font-variant-numeric:tabular-nums;margin-left:4px}
+.trp-out{display:flex;flex-direction:column;gap:6px;margin-top:10px}.trp-r{display:grid;grid-template-columns:1fr auto;gap:2px 10px;padding:8px 12px;border-radius:12px;background:var(--line)}.trp-r.me{outline:1.5px solid rgba(10,132,255,.7)}
+.trp-h,.trp-k{display:flex;flex-direction:column}.trp-h small,.trp-k small{font-size:11px;opacity:.7}.trp-k{text-align:right}.trp-n{grid-column:1/-1;font-variant-numeric:tabular-nums;letter-spacing:.5px;font-size:14px;opacity:.9}
 .im-bar{display:flex;height:12px;border-radius:6px;overflow:hidden;background:rgba(120,120,128,.15);margin-top:10px}.im-bar i{display:block;height:100%}.im-bar .ct{background:#34C759}.im-bar .sc{background:#0A84FF}.im-bar .out{background:#FF9500}
 .iv-ans button.ok{background:rgba(52,199,89,.22)!important}.iv-ans button.no{background:rgba(255,59,48,.2)!important}
 .rhy-play{margin:4px 0 10px;padding:14px;border:1px solid var(--line);border-radius:16px;background:var(--bg)}
@@ -1422,6 +1424,12 @@ body.inst-drum .kw-card{display:none}
     <div class="row"><select id="fgKey" aria-label="음계"></select><button id="fgPlay">▶ 음계 듣기</button><button id="fgGo" class="ghost">음정 점검하러 가기</button></div>
     <svg class="fb-svg" id="fgSvg" viewBox="0 0 320 150" aria-label="음계 운지표"></svg>
     <div class="hint" id="fgTip" style="text-align:center;min-height:18px"></div>
+  </div>
+  <div class="card" style="margin-top:12px" id="trpCard"><h2>합주 이조표</h2>
+    <p class="hint" data-help="클라리넷·트럼펫·색소폰·호른은 악보에 적힌 음과 실제로 나는 소리(콘서트 음)가 달라요. 내 악보의 조와 음을 적으면 다른 악기 악보에서는 무슨 조·무슨 음으로 적히는지 바로 보여 줘요. 바이올린·피아노·플루트는 C 악기(적힌 대로 소리 남)예요. 옥타브(높이)는 악기마다 다르게 적으니 음 이름만 맞춰 봐요.">관악기와 함께 연주할 때, 같은 소리가 악기마다 어떤 조·음으로 적히는지 알려 줘요.</p>
+    <div class="row" style="gap:6px;flex-wrap:wrap;align-items:center"><span class="lbl">내 악보</span><select id="trpFrom" aria-label="내 악기 종류" style="width:auto"></select><select id="trpKey" aria-label="조" style="width:auto"></select><select id="trpMode" aria-label="장조 단조" style="width:auto"><option value="0">장조</option><option value="1">단조</option></select></div>
+    <div class="row" style="gap:6px;margin-top:6px"><input type="text" id="trpNotes" maxlength="80" placeholder="음 이름(선택): 예) G A B C D E F# G" style="flex:1;min-width:160px" aria-label="옮길 음 이름"></div>
+    <div id="trpOut" class="trp-out"></div>
   </div>
   <div class="card" style="margin-top:12px" id="tapeCard">
     <div class="card-head"><h2>지판 테이프 위치</h2><span class="hint" id="tapeSum"></span></div>
@@ -3868,6 +3876,31 @@ $('#pnList').addEventListener('click',e=>{if(!piece)return;const ck=e.target.clo
   else if(dl){pnSave(piece.id,pnList(piece.id).filter(y=>y.id!==dl.dataset.pndel));pnRender()}
   else if(mm){const m=+mm.dataset.pnm,mx=(measures&&measures.length)||m;$('#secStart').value=m;$('#secEnd').value=Math.min(mx,m+3);onSectionChange();toast(`${m}~${Math.min(mx,m+3)}마디로 잡았어요`)}});
 window.__pn={render:pnRender,list:pnList};
+/* ---------- 합주 이조표: 이조 악기 묶음 [id,이름,글자 이동,반음 이동](콘서트 → 적힌 음). 내 악보(from)의 조·음을 다른 묶음 표기로. vp.trp {from,key,mode,notes} ---------- */
+const TRP=[['C','C 악기','바이올린·비올라·첼로·피아노·플루트·오보에',0,0],['Bb','B♭ 악기','클라리넷·트럼펫·소프라노/테너 색소폰',1,2],['Eb','E♭ 악기','알토·바리톤 색소폰',5,9],['F','F 악기','호른·잉글리시 호른',4,7],['A','A 악기','A 클라리넷',2,3]];
+const TRP_L='CDEFGAB',TRP_NAT=[0,2,4,5,7,9,11],TRP_F={F:-1,C:0,G:1,D:2,A:3,E:4,B:5},TRP_KEYS=['C','G','D','A','E','B','F#','C#','F','Bb','Eb','Ab','Db','Gb'];
+function trpParse(t){const m=String(t||'').trim().match(/^([A-Ga-g])(##|x|#|♯|bb|♭♭|b|♭)?$/);if(!m)return null;const a=m[2]||'';return{L:TRP_L.indexOf(m[1].toUpperCase()),a:/##|x/.test(a)?2:/bb|♭♭/.test(a)?-2:/#|♯/.test(a)?1:/b|♭/.test(a)?-1:0}}
+function trpName(n){return TRP_L[n.L]+(['𝄫','♭','','♯','𝄪'][n.a+2]||'')}
+function trpMove(n,dl,ds){const L=((n.L+dl)%7+7)%7;let a=(((TRP_NAT[n.L]+n.a+ds)-TRP_NAT[L])%12+12)%12;if(a>6)a-=12;return{L,a}}
+function trpFifths(n,minor){return TRP_F[TRP_L[n.L]]+7*n.a-(minor?3:0)}
+function trpKeyFix(n,minor){const f=trpFifths(n,minor);if(Math.abs(f)<=6&&Math.abs(n.a)<2)return n;const g=f>0?f-12:f+12;
+  const MJ=['Cb','Gb','Db','Ab','Eb','Bb','F','C','G','D','A','E','B','F#','C#'],nm=MJ[g+7];if(!nm)return n;const p=trpParse(nm);return minor?trpMove(p,5,9):p}
+function trpSig(f){return f===0?'조표 없음':f>0?`♯${f}`:`♭${-f}`}
+function trpConv(n,from,to){const A=TRP.find(x=>x[0]===from),B=TRP.find(x=>x[0]===to);return trpMove(n,B[3]-A[3],B[4]-A[4])}
+function trpRender(){const o=$('#trpOut');if(!o)return;const st=LS.get('trp',{});const from=$('#trpFrom').value,key=trpParse($('#trpKey').value),minor=$('#trpMode').value==='1',raw=$('#trpNotes').value;
+  st.from=from;st.key=$('#trpKey').value;st.mode=minor?1:0;st.notes=raw;LS.set('trp',st);
+  const toks=raw.split(/[\s,·]+/).filter(Boolean).slice(0,24),ns=toks.map(trpParse),bad=toks.filter((t,i)=>!ns[i]);
+  o.innerHTML=TRP.map(x=>{const k=trpKeyFix(trpConv(key,from,x[0]),minor),f=trpFifths(k,minor),me=x[0]===from;
+    const notes=toks.length?ns.map(n=>n?trpName(trpConv(n,from,x[0])):'?').join(' '):'';
+    return`<div class="trp-r${me?' me':''}"><div class="trp-h"><b>${x[1]}</b><small>${x[2]}</small></div><div class="trp-k"><b>${trpName(k)} ${minor?'단조':'장조'}</b><small>${trpSig(f)}${me?' · 내 악보':''}</small></div>${notes?`<div class="trp-n">${notes}</div>`:''}</div>`}).join('')
+    +(bad.length?`<p class="hint" style="font-size:12px;margin:6px 0 0">알아듣지 못한 음: ${bad.map(esc).join(', ')} (C, F#, Bb처럼 적어요)</p>`:'')
+    +(from!=='C'?`<p class="hint" style="font-size:12px;margin:6px 0 0">실제로 나는 소리(콘서트 음)는 C 악기 줄과 같아요.</p>`:'')}
+(function trpInit(){const f=$('#trpFrom'),k=$('#trpKey');if(!f)return;f.innerHTML=TRP.map(x=>`<option value="${x[0]}">${x[1]}</option>`).join('');
+  k.innerHTML=TRP_KEYS.map(x=>`<option value="${x}">${trpName(trpParse(x))}</option>`).join('');
+  const st=LS.get('trp',null),ci=settings.instrument;f.value=st&&st.from?st.from:(ci==='clarinet'||ci==='trumpet')?'Bb':ci==='sax'?'Eb':'C';
+  if(st){if(st.key)k.value=st.key;$('#trpMode').value=String(st.mode||0);$('#trpNotes').value=st.notes||''}else k.value='C';
+  ['change','input'].forEach(ev=>$('#trpCard').addEventListener(ev,e=>{if(e.target.matches('select,input'))trpRender()}));trpRender()})();
+window.__trp={conv:trpConv,parse:trpParse,name:trpName,fix:trpKeyFix,fifths:trpFifths};
 /* ---------- 지판 테이프 위치: 줄 길이 L(mm)로 너트에서 n반음 거리 = L×(1−2^(−n/12)). 크기별 흔한 줄 길이 기본값, 악기 크기 찾기(vp.size) 마지막 결과로 크기 미리 고름. vp.tape {inst,sz,L,set} ---------- */
 const TAPE_SZ={violin:[['4/4',328],['7/8',316],['3/4',307],['1/2',285],['1/4',264],['1/8',240],['1/10',228],['1/16',215]],viola:[['16.5인치',375],['16인치',365],['15.5인치',355],['15인치',345],['14인치',330],['13인치',310],['12인치',290]],cello:[['4/4',690],['7/8',660],['3/4',640],['1/2',600],['1/4',550],['1/8',500],['1/10',480]]};
 const TAPE_F=[[1,'낮은 1','#8E8E93','low'],[2,'1번 손가락','#FF453A','maj'],[3,'낮은 2','#FF9F0A','both'],[4,'높은 2','#FFD60A','maj'],[5,'3번 손가락','#30D158','maj'],[6,'높은 3','#8E8E93','low'],[7,'4번 손가락','#0A84FF','maj']];
@@ -4870,7 +4903,7 @@ $('#toneBtn').onclick=()=>{if(TONE.on)return toneEnd(false);toneStart()};
 $('#instSel')&&$('#instSel').addEventListener('change',()=>setTimeout(()=>{if(TONE.on)toneEnd(false);toneShow()},0));toneShow();window.__tone=TONE;
 /* ---------- 조율 탭 갈래 고르기: 카드가 많아 조율·소리 / 귀 훈련 / 악보·이론 / 연주 기술로 걸러 보기(settings.tunerGrp). 숨은 카드로 이동하면 자동으로 '전체' ---------- */
 const TG_N={all:'전체',tune:'조율·소리',ear:'귀 훈련',read:'악보·이론',tech:'연주 기술'};
-const TG_MAP={slwCard:'ear',toneCard:'tune',etCard:'tune',careCard:'tune',humCard:'tune',szCard:'tune',oscCard:'tune',rngCard:'tune',jiCard:'tune',hbCard:'tune',dsCard:'tune',sclCard:'tune',ladCard:'tech',ewCard:'ear',tsbCard:'tech',earCard:'ear',pmCard:'ear',imCard:'ear',ecCard:'ear',rmCard:'ear',rdCard:'ear',mdCard:'ear',cpCard:'ear',nrCard:'read',tmCard:'read',czCard:'read',nvCard:'read',svCard:'read',fgCard:'read',tapeCard:'read',fbCard:'read',dynCard:'tech',atkCard:'tech',xcCard:'tech',lgCard:'tech',trlCard:'tech',vibCard:'tech',bowCard:'tech',shCard:'tech',hmCard:'tech'};
+const TG_MAP={slwCard:'ear',trpCard:'read',toneCard:'tune',etCard:'tune',careCard:'tune',humCard:'tune',szCard:'tune',oscCard:'tune',rngCard:'tune',jiCard:'tune',hbCard:'tune',dsCard:'tune',sclCard:'tune',ladCard:'tech',ewCard:'ear',tsbCard:'tech',earCard:'ear',pmCard:'ear',imCard:'ear',ecCard:'ear',rmCard:'ear',rdCard:'ear',mdCard:'ear',cpCard:'ear',nrCard:'read',tmCard:'read',czCard:'read',nvCard:'read',svCard:'read',fgCard:'read',tapeCard:'read',fbCard:'read',dynCard:'tech',atkCard:'tech',xcCard:'tech',lgCard:'tech',trlCard:'tech',vibCard:'tech',bowCard:'tech',shCard:'tech',hmCard:'tech'};
 function tgCards(){const sec=$('#tab-tuner');if(!sec)return [];return [...sec.children].filter(c=>c.classList.contains('card')&&!c.classList.contains('tuner')&&c.id!=='skCard').map(c=>{let g=TG_MAP[c.id];if(!g){const h=c.querySelector('h2');g=h&&/롱톤/.test(h.textContent)?'tech':'tune'}c.dataset.tg=g;return c})}
 function tgSet(g){if(!TG_N[g])g='all';settings.tunerGrp=g;saveSettings();tgApply()}
 /* 연습 찾기: 카드 제목·작은 제목(h3)·설명 글에 검색어가 있으면 갈래와 상관없이 보여 줘요. Enter면 처음 맞는 곳으로 */
