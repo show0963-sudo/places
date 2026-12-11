@@ -1193,6 +1193,21 @@ body.inst-drum .kw-card{display:none}
 .cpo-key button{padding:7px 0;font-size:13.5px}.cpo-key button.on{background:rgba(100,181,255,.3)!important;font-weight:700}
 .cpo-tb{width:100%;border-collapse:collapse;margin-top:10px;font-size:13.5px}
 .cpo-tb td{padding:6px 4px;border-top:1px solid rgba(127,127,127,.2)}.cpo-tb td:first-child{font-weight:700}.cpo-tb tr.ez td:first-child{color:#30D158}
+.pxp-pre{display:flex;flex-direction:column;gap:5px;margin-top:8px}
+.pxp-pre button{text-align:left;padding:8px 10px;font-size:13px}.pxp-pre button.on{outline:2px solid #64B5FF;outline-offset:1px}
+.pxp-pre button small{display:block;opacity:.7;font-size:11.5px}
+.pxp-f{display:grid;grid-template-columns:1fr;gap:6px;margin-top:8px}
+.pxp-f input,.pxp-f select{width:100%;min-width:0}
+.pxp-ab{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:10px}
+.pxp-ab>div{padding:10px;border-radius:14px;background:rgba(127,127,127,.1);border:1.5px solid transparent}
+.pxp-ab>div.win{border-color:rgba(48,209,88,.7)}
+.pxp-ab .t{font-size:12px;opacity:.75;min-height:2.6em}.pxp-ab b{display:block;font-size:20px;margin-top:4px}.pxp-ab small{display:block;font-size:11.5px;opacity:.7}
+.pxp-ab button{width:100%;margin-top:8px}.pxp-ab button.on{background:rgba(100,181,255,.35)!important;font-weight:700}
+.pxp-days{display:flex;gap:3px;flex-wrap:wrap;margin-top:8px}
+.pxp-days i{width:16px;height:16px;border-radius:5px;font-size:10px;font-style:normal;display:grid;place-items:center;font-weight:700;color:#fff}
+.pxp-days i.a{background:#64B5FF}.pxp-days i.b{background:#BF5AF2}
+.pxp-say{margin:10px 0 0;font-size:13px;line-height:1.5}
+.pxp-hist{margin-top:10px;font-size:12.5px;opacity:.85;line-height:1.6}
 .im-bar{display:flex;height:12px;border-radius:6px;overflow:hidden;background:rgba(120,120,128,.15);margin-top:10px}.im-bar i{display:block;height:100%}.im-bar .ct{background:#34C759}.im-bar .sc{background:#0A84FF}.im-bar .out{background:#FF9500}
 .iv-ans button.ok{background:rgba(52,199,89,.22)!important}.iv-ans button.no{background:rgba(255,59,48,.2)!important}
 .rhy-play{margin:4px 0 10px;padding:14px;border:1px solid var(--line);border-radius:16px;background:var(--bg)}
@@ -2754,6 +2769,9 @@ body.inst-drum .kw-card{display:none}
     <div id="pctBody"></div>
     <div class="row" style="gap:6px;flex-wrap:wrap;margin-top:8px;align-items:center"><span class="hint" style="font-size:12px">지금 하는 것</span><span id="pctNow" style="display:flex;gap:6px;flex-wrap:wrap"></span></div>
   </div>
+  <div class="card pxp-card" id="pxpCard" style="margin-top:12px"><div class="card-head"><h2>연습 실험실</h2><span class="hint" id="pxpSum"></span></div>
+    <p class="hint" data-help="두 가지 연습 방법 중 나에게 더 잘 맞는 쪽을 직접 실험해 봐요. 곡 하나와 방법 A·B를 정하고, 연습하는 날마다 오늘은 A인지 B인지 눌러요(번갈아 하면 좋아요). 그날 채점 최고 점수와, 다음에 연습한 날 첫 판 점수가 얼마나 올랐는지(기억에 남은 정도)를 방법별로 견줘요. 방법마다 3일 넘게 쌓이면 결과를 믿을 만해요.">두 연습 방법 중 무엇이 더 잘 맞는지 직접 견줘요.</p>
+    <div id="pxpBody"></div></div>
   <div class="card mix-card" id="mixCard" style="margin-top:12px" hidden><div class="card-head"><h2>연습 방식 균형</h2><span class="hint" id="mixSum"></span></div>
     <p class="hint" data-help="최근 14일 채점 판을 '구간 연습'(곡 일부), '통연주'(첫 마디부터 마지막 마디까지), '음 기다리기'로 나눠요. 흔히 구간 연습 60~80%, 통연주 10~30%, 느린 템포(원템포의 90% 미만) 20% 이상이 효율이 좋다고 해요. 곡 길이는 지금까지 친 가장 뒤 마디로 어림해요.">어떤 방식으로 연습했는지 비율을 보고 한 가지씩 바꿔 봐요.</p>
     <div id="mixBody"></div></div>
@@ -10055,6 +10073,40 @@ document.addEventListener('click',e=>{if(!e.target.closest('#cpoCard'))return;le
 document.addEventListener('change',e=>{if(e.target&&e.target.id==='cpoCapo'){const n=+e.target.value;cpoSave(v=>v.capo=n)}else if(e.target&&e.target.id==='cpoIn'){const t=e.target.value;cpoSave(v=>v.prog=t.slice(0,200))}});
 try{cpoShow()}catch(e){console.warn('cpo',e)}
 window.__cpo={st:cpoSt,parse:cpoParse,name:cpoName,best:cpoBest,show:cpoShow};
+/* ---------- 연습 실험실 (#pxpCard, mixCard 앞): PXP_P 6가지 방법 짝+직접 적기, 곡은 최근 takes 곡, 날마다 [data-pxpd] A/B 표시, pxpCalc: 그날 그 곡 takes(!wait) 최고 평균·다음 연습 날 첫 판 − 그날 첫 판 평균, 방법마다 3일+면 결론, [data-pxp] new/start/cancel/end/del, vp.pxp {cur{id,q,a,b,pid,pname,start,days{날:'a'|'b'}},hist 10} ---------- */
+var PXP_P=[['느리게 vs 원래 빠르기','70% 빠르기로 시작해 올리기','처음부터 원래 빠르기로'],['구간 반복 vs 처음부터','어려운 구간만 반복','처음부터 끝까지 여러 번'],['메트로놈 켜고 vs 끄고','메트로놈 켜고 연습','메트로놈 없이 연습'],['짧게 여러 번 vs 한 번 길게','10분씩 2~3번 나눠서','한 번에 길게'],['녹음 듣기 vs 안 듣기','한 판 녹음해 듣고 고치기','듣지 않고 계속 치기'],['머릿속 연습 더하기','악기 전에 5분 악보만 보며 머릿속 연주','바로 악기로 연습']];
+var PXP_NEW=null;
+function pxpSt(){const v=LS.get('pxp',null);const o=v&&typeof v==='object'?v:{};o.hist=Array.isArray(o.hist)?o.hist:[];o.cur=o.cur||null;return o}
+function pxpSongs(){const seen=new Map();try{for(let i=takes.length-1;i>=0&&seen.size<10;i--){const t=takes[i];if(!t.pid||t.wait||/^연습:/.test(t.pname||'')||seen.has(t.pid))continue;seen.set(t.pid,t.pname||'곡')}}catch(e){}return [...seen]}
+function pxpCalc(c){const byDay={};try{takes.forEach(t=>{if(t.pid!==c.pid||t.wait||t.score==null)return;const d=todayKey(new Date(t.t));if(d<c.start)return;(byDay[d]=byDay[d]||[]).push(t)})}catch(e){}
+  const ds=Object.keys(byDay).sort();Object.values(byDay).forEach(a=>a.sort((x,y)=>x.t-y.t));const R={a:{n:0,best:[],gain:[]},b:{n:0,best:[],gain:[]}};
+  Object.entries(c.days||{}).forEach(([d,k])=>{const r=R[k];if(!r)return;r.n++;const L=byDay[d];if(!L)return;r.best.push(Math.max(...L.map(t=>t.score)));const nx=ds.find(x=>x>d);if(nx)r.gain.push(byDay[nx][0].score-L[0].score)});
+  const av=a=>a.length?Math.round(a.reduce((x,y)=>x+y,0)/a.length*10)/10:null;['a','b'].forEach(k=>{R[k].bestAv=av(R[k].best);R[k].gainAv=av(R[k].gain)});
+  const ok=R.a.gain.length>=3&&R.b.gain.length>=3;let win=null;if(ok){const d=R.a.gainAv-R.b.gainAv;win=Math.abs(d)<1?'tie':d>0?'a':'b'}return {R,ok,win}}
+function pxpShow(){const box=$('#pxpBody');if(!box)return;const v=pxpSt(),c=v.cur,tk=todayKey();
+  if(!c){$('#pxpSum').textContent=v.hist.length?`실험 ${v.hist.length}번`:'';
+    if(PXP_NEW){const P=PXP_NEW,songs=pxpSongs();box.innerHTML=`<div class="pxp-pre">${PXP_P.map((p,i)=>`<button class="${P.i===i?'on':''}" data-pxpp="${i}"><b>${p[0]}</b><small>A ${p[1]} · B ${p[2]}</small></button>`).join('')}<button class="${P.i===-1?'on':''}" data-pxpp="-1"><b>직접 정하기</b></button></div>
+      <div class="pxp-f">${P.i===-1?`<input id="pxpA" maxlength="30" placeholder="방법 A" value="${esc(P.a||'')}"><input id="pxpB" maxlength="30" placeholder="방법 B" value="${esc(P.b||'')}">`:''}
+      ${songs.length?`<select id="pxpSong" aria-label="실험할 곡">${songs.map(([id,n])=>`<option value="${esc(id)}">${esc(n)}</option>`).join('')}</select>`:`<p class="hint">채점한 곡이 있어야 실험할 수 있어요. 먼저 곡을 한 번 채점해 봐요.</p>`}</div>
+      <div class="row" style="gap:6px;margin-top:8px"><button class="primary" data-pxp="start"${songs.length?'':' disabled'}>실험 시작</button><button class="ghost" data-pxp="cancel">취소</button></div>`;return}
+    box.innerHTML=`<button class="primary" style="width:100%;margin-top:6px" data-pxp="new">＋ 새 실험 시작</button>${v.hist.length?`<div class="pxp-hist">${v.hist.slice().reverse().map(h=>`• ${esc(h.pname)} · ${esc(h.q)}: ${h.win==='a'?`<b>A ${esc(h.a)}</b>가 더 잘 맞았어요`:h.win==='b'?`<b>B ${esc(h.b)}</b>가 더 잘 맞았어요`:h.win==='tie'?'비슷했어요':'결론 없이 끝냈어요'}`).join('<br>')}</div>`:''}`;return}
+  const {R,ok,win}=pxpCalc(c),today=c.days[tk],nd=Object.keys(c.days).length,sug=R.a.n<=R.b.n?'a':'b';$('#pxpSum').textContent=`${nd}일째`;
+  const col=(k,lab,txt)=>{const r=R[k];return `<div class="${ok&&win===k?'win':''}"><div class="t"><b style="display:inline;font-size:13px">${lab}</b> ${esc(txt)}</div><b>${r.gainAv==null?'—':(r.gainAv>0?'+':'')+r.gainAv}</b><small>다음 연습 첫 판 변화 · ${r.gain.length}번</small><small>그날 최고 평균 ${r.bestAv??'—'}점 · ${r.n}일</small><button class="${today===k?'on':''}" data-pxpd="${k}">${today===k?'✓ 오늘 '+lab:'오늘은 '+lab}${!today&&sug===k?' (추천)':''}</button></div>`};
+  box.innerHTML=`<div style="margin-top:6px;font-size:14px"><b>${esc(c.pname)}</b> · ${esc(c.q)}</div><div class="pxp-ab">${col('a','A',c.a)}${col('b','B',c.b)}</div>
+    <div class="pxp-days">${Object.keys(c.days).sort().map(d=>`<i class="${c.days[d]}" title="${d}">${c.days[d].toUpperCase()}</i>`).join('')}</div>
+    <p class="pxp-say">${ok?(win==='tie'?'두 방법이 비슷해요. 편한 쪽을 골라도 돼요.':`<b>${win.toUpperCase()} ${esc(c[win])}</b> 쪽이 다음 날까지 더 많이 남았어요.`):`방법마다 '다음 연습' 기록이 3번씩 쌓이면 결과가 나와요. 오늘 방법을 고르고 이 곡을 채점해 봐요.`}</p>
+    <div class="row" style="gap:6px;margin-top:8px"><button data-pxp="end">실험 끝내기</button><button class="ghost" data-pxp="del">지우기</button></div>`}
+document.addEventListener('click',e=>{if(!e.target.closest('#pxpCard'))return;let b;const v=pxpSt();
+  if((b=e.target.closest('[data-pxpp]'))){const i=+b.dataset.pxpp;PXP_NEW={i,a:i>=0?PXP_P[i][1]:'',b:i>=0?PXP_P[i][2]:''};return pxpShow()}
+  if((b=e.target.closest('[data-pxpd]'))&&v.cur){const k=b.dataset.pxpd,tk=todayKey();if(v.cur.days[tk]===k)delete v.cur.days[tk];else v.cur.days[tk]=k;LS.set('pxp',v);return pxpShow()}
+  if(!(b=e.target.closest('[data-pxp]')))return;const a=b.dataset.pxp;
+  if(a==='new'){PXP_NEW={i:0,a:PXP_P[0][1],b:PXP_P[0][2]};return pxpShow()}if(a==='cancel'){PXP_NEW=null;return pxpShow()}
+  if(a==='start'){const P=PXP_NEW;if(!P)return;const A=P.i===-1?($('#pxpA').value||'').trim():P.a,B=P.i===-1?($('#pxpB').value||'').trim():P.b;if(!A||!B){toast('방법 A와 B를 적어 주세요');return}
+    const sel=$('#pxpSong'),pid=sel&&sel.value;if(!pid)return;const pname=sel.options[sel.selectedIndex].text;v.cur={id:'x'+Date.now().toString(36),q:P.i>=0?PXP_P[P.i][0]:'직접 정한 실험',a:A.slice(0,30),b:B.slice(0,30),pid,pname,start:todayKey(),days:{}};PXP_NEW=null;LS.set('pxp',v);return pxpShow()}
+  if(a==='end'){const {win,ok}=pxpCalc(v.cur);v.hist.push({q:v.cur.q,a:v.cur.a,b:v.cur.b,pname:v.cur.pname,start:v.cur.start,end:todayKey(),win:ok?win:null});v.hist=v.hist.slice(-10);v.cur=null;LS.set('pxp',v);toast('실험 결과를 남겼어요');return pxpShow()}
+  if(a==='del'){if(b.dataset.sure!=='1'){b.dataset.sure='1';b.textContent='정말 지울까요?';return}v.cur=null;LS.set('pxp',v);return pxpShow()}});
+document.addEventListener('change',e=>{if(e.target&&(e.target.id==='pxpA'||e.target.id==='pxpB')&&PXP_NEW){PXP_NEW[e.target.id==='pxpA'?'a':'b']=e.target.value}});
+window.__pxp={st:pxpSt,calc:pxpCalc,show:pxpShow,P:PXP_P};
 function ecLoop(){if(!EC.on)return;EC.raf=requestAnimationFrame(ecLoop);if(EC.ph!=='play')return;const now=performance.now(),dt=Math.min(.1,(now-EC.last)/1000);EC.last=now;
   const n=EC.mel[EC.i],r=readPitch(),nd=$('#ecNeedle');
   if(!(r.f>0&&r.cl>=.85)){nd.style.background='var(--miss,#8e8e93)';EC.hold=Math.max(0,EC.hold-dt*.5);EC.wh=Math.max(0,EC.wh-dt);return}
@@ -10735,6 +10787,7 @@ function renderPlan(){try{bkInfo()}catch(e){}
   try{yrrShow()}catch(e){console.warn('yrr',e)}
   try{renderLife()}catch(e){console.warn('life',e)}try{vltShow()}catch(e){console.warn('vlt',e)}
   try{renderTod()}catch(e){console.warn('tod',e)}
+  try{pxpShow()}catch(e){console.warn('pxp',e)}
   try{renderMix()}catch(e){console.warn('mix',e)}
   try{pctRender()}catch(e){console.warn('pct',e)}
   try{renderYear()}catch(e){console.warn('year',e)}
