@@ -864,7 +864,7 @@ async function playOne(e){
         await Promise.all(pr); if(e.why === 'now') await showBanner('🌟 반딧불 밤!', '반디가 풀어 준 반딧불 떼가 적을 쏘아요', 0.7); } break; }
     case 'pots': { const born = e.born || []; if(born.length){ for(const b of born){ if(b.kq !== undefined){ const p = P3(b.kq, b.kr); FX.burst(p.x, p.y + 0.5, p.z, 0xff8a2a, 1.4, 0.4); } } sfx.whoosh ? sfx.whoosh() : sfx.coin(); }
       setPots(e.list, e); if(born.some(b => b.kq !== undefined)) await wait(0.7);
-      for(const br of e.breaks || []){ const p = P3(br.q, br.r); sfx.shatter(); FX.shards(p.x, p.y + 0.5, p.z, 0xb8643a); FX.shards(p.x, p.y + 0.5, p.z, br.ally ? 0x3a8a9a : 0x8a4a2a); FX.shock(p.x, p.z, S * 1.1, br.ally ? 0xffa040 : 0xff4a4a, { y: p.y + 0.12 }); E.shake = Math.max(E.shake, 0.35); await wait(0.2); }
+      for(const br of e.breaks || []){ const p = P3(br.q, br.r); sfx.shatter(); FX.shards(p.x, p.y + 0.5, p.z, 0xb8643a, 14, 1.0); FX.shards(p.x, p.y + 0.5, p.z, br.ally ? 0x3a8a9a : 0x8a4a2a, 10, 0.9); FX.burst(p.x, p.y + 0.5, p.z, 0xffd0a0, 1.4, 0.35); for(const h of br.hits || []){ const hp = P3(h.q, h.r); FX.shards(hp.x, hp.y + 0.9, hp.z, 0xb8643a, 6, 0.6); } FX.shock(p.x, p.z, S * 1.1, br.ally ? 0xffa040 : 0xff4a4a, { y: p.y + 0.12 }); E.shake = Math.max(E.shake, 0.35); await wait(0.2); }
       if(e.why === 'now') await showBanner('🔥 가마 대폭발!', '모든 도자기가 한꺼번에 깨져요', 0.7); break; }
     case 'sheep': { for(const h of e.born || []){ const p = P3(h.q, h.r); sfx.coin(); FX.burst(p.x, p.y + 0.6, p.z, 0xffffff, 1.6, 0.5); }
       setSheep(e.list, e); if((e.moves || []).length){ sfx.baa(); await wait(0.45); } setSheepAim(B.sheepAim());
