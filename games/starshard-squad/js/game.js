@@ -1387,6 +1387,7 @@ function damageEnemy(e, amt, o = {}){
     if(bl('march') && !o.dot && p.marchN > 0){ dmg *= 1 + p.marchN * (MARCH_K + 0.015 * (bl('march') - 1)); o.marchHit = true; if(p.marchN >= MARCH_MAX) o.marchFull = true; if(p.marchN > 5){ statAdd('marchHits'); if((save.stats.marchHits || 0) >= 200) unlock('march200'); } }
     if(bl('dusk') && !o.dot){ const db = duskBonus(); if(db > 0){ dmg *= 1 + db; o.duskHit = true; if(db >= duskCap() - 1e-9){ o.duskFull = true; if(G.run.duskShown !== G.run.roomT0){ G.run.duskShown = G.run.roomT0; floaters.add(P.x, 3.6, P.z, '🌇 뒷심 가득!', 'crit'); } } if(db >= 0.2){ statAdd('duskHits'); if((save.stats.duskHits || 0) >= 200) unlock('dusk200'); } } }
     if(bl('duel') && !o.dot && e.face != null && Math.abs(angDiff(Math.atan2(p.x - e.x, p.z - e.z), e.face)) < DUEL_A){ dmg *= 1 + DUEL_K + 0.12 * (bl('duel') - 1); o.duelHit = true; statAdd('duelHits'); if((save.stats.duelHits || 0) >= 200) unlock('duel200'); }
+    if(bl('chase') && !o.dot && chaseUp(e)){ dmg *= 1 + CHASE_K + 0.13 * (bl('chase') - 1); o.chaseHit = true; statAdd('chaseHits'); if((save.stats.chaseHits || 0) >= 200) unlock('chase200'); }
     if(bl('herd') && !o.dot && herdUp(e)){ dmg *= 1 + HERD_K + 0.13 * (bl('herd') - 1); o.herdHit = true; statAdd('herdHits'); if((save.stats.herdHits || 0) >= 200) unlock('herd200'); }
     if(bl('drill') && !o.dot){ const dn = drillStep(e); if(dn > 0){ dmg *= 1 + dn * (DRILL_K + 0.02 * (bl('drill') - 1)); if(dn >= DRILL_MAX){ o.drillFull = true; statAdd('drillHits'); if((save.stats.drillHits || 0) >= 200) unlock('drill200'); if(p.drillShown !== e){ p.drillShown = e; floaters.add(e.x, 3.6, e.z, '🔩 끝까지 파고듦!', 'crit'); } } } }
     if(bl('lore') && !o.dot && loreUp(e)){ dmg *= 1 + LORE_K + 0.15 * (bl('lore') - 1); o.loreHit = true; statAdd('loreHits'); if((save.stats.loreHits || 0) >= 200) unlock('lore200'); }
@@ -1461,6 +1462,7 @@ function damageEnemy(e, amt, o = {}){
   if(e.hp <= 0 && o.loreHit){ statAdd('loreKills'); if((save.stats.loreKills || 0) >= 60) unlock('loreKill'); }
   if(e.hp <= 0 && !e.boss && e.type){ if(bl('lore') && P.loreType !== e.type) floaters.add(e.x, 3.6, e.z, '📖 ' + (e.def.name || '') + ' 익힘', 'info'); P.loreType = e.type; }
   if(e.hp <= 0 && o.wallHit){ statAdd('wallpinKills'); if((save.stats.wallpinKills || 0) >= 60) unlock('wallpinKill'); }
+  if(e.hp <= 0 && o.chaseHit){ statAdd('chaseKills'); if((save.stats.chaseKills || 0) >= 60) unlock('chaseKill'); floaters.add(e.x, 3.4, e.z, '🏃 따라잡았다!', 'crit'); }
   if(e.hp <= 0 && o.herdHit){ statAdd('herdKills'); if((save.stats.herdKills || 0) >= 60) unlock('herdKill'); }
   if(e.hp <= 0 && o.strayHit){ statAdd('strayKills'); if((save.stats.strayKills || 0) >= 60) unlock('strayKill'); }
   if(e.hp <= 0 && o.glintHit){ statAdd('glintKills'); if((save.stats.glintKills || 0) >= 60) unlock('glintKill'); }
@@ -1506,6 +1508,8 @@ const LORE_K = 0.3; // 익힌 솜씨: 마지막으로 쓰러뜨린 적(보스 �
 function loreUp(e){ return !!P.loreType && e.type === P.loreType; }
 function centerUp(e){ return !!arena && Math.hypot(e.x, e.z) < CENTER_R; }
 function wallUp(e){ return !!arena && Math.hypot(e.x, e.z) > arena.R - WALL_D; }
+const CHASE_V = 2, CHASE_COS = 0.7, CHASE_K = 0.25; // 추격의 칼끝: 내가 속도 2 넘게 그 적 쪽(±45°)으로 달리며 때리면 피해 +25%(겹치면 +38%) — 평형 자세(멈춤)의 반대, 보스 포함
+function chaseUp(e){ const vx = P.vx || 0, vz = P.vz || 0, v = Math.hypot(vx, vz); if(v < CHASE_V || P.state === 'dodge') return false; const dx = e.x - P.x, dz = e.z - P.z, d = Math.hypot(dx, dz) || 1; return (vx * dx + vz * dz) / (v * d) > CHASE_COS; }
 const HERD_R = 4, HERD_N = 2, HERD_K = 0.25; // 무리 사냥: 둘레 4 안에 다른 적이 2마리 넘게 있는 적에게 피해 +25%(겹치면 +38%) — 무리 잃은 놈의 반대, 보스 포함
 function herdUp(e){ let n = 0; for(const o of enemies){ if(o === e || o.dead || o.state === 'spawn') continue; if(Math.hypot(o.x - e.x, o.z - e.z) < HERD_R + (o.r || 0) && ++n >= HERD_N) return true; } return false; }
 function strayUp(e){ let other = false; for(const o of enemies){ if(o === e || o.dead || o.state === 'spawn') continue; other = true; if(Math.hypot(o.x - e.x, o.z - e.z) < STRAY_R + (o.r || 0)) return false; } return other; }
