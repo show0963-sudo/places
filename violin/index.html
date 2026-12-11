@@ -913,6 +913,7 @@ body.inst-drum .kw-card{display:none}
 .osq-ans{display:grid;grid-template-columns:repeat(auto-fit,minmax(64px,1fr));gap:8px;margin-top:8px}.osq-ans button{min-height:60px;border-radius:14px;font-size:20px;font-weight:800;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px}.osq-ans button small{font-size:11px;font-weight:600;opacity:.6}.osq-ans button:disabled{opacity:1}.osq-ans button:disabled:not(.ok):not(.no){opacity:.45}.osq-ans button.ok{background:rgba(52,199,89,.4)!important}.osq-ans button.no{background:rgba(255,59,48,.25)!important}.osq-ans button.hl{outline:2px solid rgba(10,132,255,.8)}
 .krl-q{text-align:center;font-size:19px;font-weight:800;margin:10px 0 2px}.krl-src{text-align:center;font-size:12px;opacity:.7}.krl-ans{display:grid;grid-template-columns:repeat(2,1fr);gap:8px;margin-top:10px}.krl-ans button{min-height:54px;font-size:16px;font-weight:800;border-radius:14px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px}.krl-ans button small{font-size:11px;font-weight:600;opacity:.65}.krl-ans button:disabled{opacity:1}.krl-ans button:disabled:not(.ok):not(.no){opacity:.45}.krl-ans button.ok{background:rgba(52,199,89,.4)!important}.krl-ans button.no{background:rgba(255,59,48,.22)!important}.krl-why{margin-top:8px;font-size:13px;line-height:1.55;padding:8px 10px;border-radius:12px;background:rgba(127,127,127,.12)}.krl-map{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin-top:8px;font-size:12px}.krl-map div{padding:6px 8px;border-radius:10px;background:rgba(127,127,127,.12);text-align:center}.krl-map div b{display:block;font-size:14px}.krl-map div.me{background:rgba(10,132,255,.3)}
 .enh-q{text-align:center;font-size:20px;font-weight:800;margin:10px 0 2px}.enh-ans{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin-top:10px}.enh-ans button{min-height:56px;font-size:21px;font-weight:800;border-radius:14px}.enh-ans button:disabled{opacity:1}.enh-ans button:disabled:not(.ok):not(.no){opacity:.45}.enh-ans button.ok{background:rgba(52,199,89,.4)!important}.enh-ans button.no{background:rgba(255,59,48,.22)!important}.enh-kb{display:block;width:100%;max-width:300px;margin:10px auto 0}.enh-why{margin-top:8px;font-size:13px;line-height:1.55;padding:8px 10px;border-radius:12px;background:rgba(127,127,127,.12)}
+.ilv-it{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}.ilv-it span{display:inline-flex;align-items:center;gap:6px;padding:6px 6px 6px 12px;border-radius:999px;background:rgba(10,132,255,.22);font-size:13px;font-weight:700}.ilv-it span button{min-height:0;width:22px;height:22px;padding:0;border-radius:50%;font-size:12px;line-height:1}.ilv-sug{display:flex;flex-wrap:wrap;gap:6px;margin-top:6px}.ilv-sug button{font-size:12px;padding:5px 10px;border-radius:999px;min-height:0}.ilv-run{margin-top:10px;padding:14px;border-radius:16px;background:rgba(10,132,255,.14);text-align:center}.ilv-run b{display:block;font-size:22px;margin:2px 0}.ilv-run .ilv-tm{font-size:34px;font-weight:800;font-variant-numeric:tabular-nums}.ilv-run small{display:block;font-size:12px;opacity:.75}.ilv-seq{display:flex;gap:3px;margin-top:10px}.ilv-seq i{flex:1;height:6px;border-radius:3px;background:rgba(127,127,127,.25)}.ilv-seq i.done{background:#30D158}.ilv-seq i.on{background:#0A84FF}
 .im-bar{display:flex;height:12px;border-radius:6px;overflow:hidden;background:rgba(120,120,128,.15);margin-top:10px}.im-bar i{display:block;height:100%}.im-bar .ct{background:#34C759}.im-bar .sc{background:#0A84FF}.im-bar .out{background:#FF9500}
 .iv-ans button.ok{background:rgba(52,199,89,.22)!important}.iv-ans button.no{background:rgba(255,59,48,.2)!important}
 .rhy-play{margin:4px 0 10px;padding:14px;border:1px solid var(--line);border-radius:16px;background:var(--bg)}
@@ -2289,6 +2290,10 @@ body.inst-drum .kw-card{display:none}
   <div class="card exm-card" id="exmCard" style="margin-top:12px"><div class="card-head"><h2>시험·콩쿠르 기록</h2><span class="hint" id="exmSum"></span></div>
     <p class="hint" data-help="급수·등급 시험, 콩쿠르, 오디션·입시, 발표회처럼 평가받는 무대를 모아요. 다가오는 날은 남은 날을 세고 캘린더(.ics)에 넣을 수 있어요. 다녀온 뒤에는 결과·점수와 심사평, 다음에 고칠 점을 적어 두면 다음 준비 때 한눈에 보여요. 발표회 준비 카드와 함께 쓰면 좋아요.">급수 시험·콩쿠르·오디션의 결과와 심사평을 모아요.</p>
     <div id="exmBody"></div>
+  </div>
+  <div class="card ilv-card" id="ilvCard" style="margin-top:12px"><div class="card-head"><h2>섞어 연습 타이머</h2><span class="hint" id="ilvSum"></span></div>
+    <p class="hint" data-help="한 가지를 오래 붙잡기보다 2~4가지를 몇 분씩 번갈아 연습하면, 그 자리에선 조금 더 어렵게 느껴져도 다음 날 더 잘 남는다고 알려져 있어요(섞어 연습, 인터리빙). 할 것들을 담고 한 칸 시간과 바퀴 수를 고르면, 순서를 섞어 시간마다 종소리로 바꿀 때를 알려 줘요. 연습 타이머도 함께 켜져서 연습 시간에 들어가요. 바퀴마다 순서가 바뀌어요.">2~4가지를 몇 분씩 번갈아 연습해요. 바꿀 때 종이 울려요.</p>
+    <div id="ilvBody"></div>
   </div>
   <div class="card slm-card" id="slmCard" style="margin-top:12px"><div class="card-head"><h2>연습이 잘 안될 때</h2><span class="hint" id="slmSum"></span></div>
     <p class="hint" data-help="연습하기 싫거나 늘지 않는 것 같을 때, 지금 마음에 가까운 것을 골라요. 바로 해 볼 수 있는 방법 네 가지와 그 연습으로 가는 단추가 나와요. '해 볼게요'를 눌러 두면 일주일 뒤에 나아졌는지 물어봐요. 몸이 계속 아프면 연습보다 전문의 상담이 먼저예요.">지금 마음에 가까운 걸 고르면 바로 해 볼 방법을 알려 줘요.</p>
@@ -8359,6 +8364,41 @@ $('#enhGo').onclick=enhStart;
 $('#enhCard').addEventListener('click',e=>{if(e.target.closest('#enhHear'))return enhPlay();const a=e.target.closest('[data-enha]');if(a)return enhAnswer(+a.dataset.enha);if(e.target.closest('#enhNext'))enhNext()});
 try{enhRender()}catch(e){console.warn('enh',e)}
 window.__enh={ENH,make:enhMake,pc:enhPc,nm:enhNm,start:enhStart,answer:enhAnswer,next:enhNext};
+/* ---------- 섞어 연습 타이머(인터리빙): 할 것 2~6개를 한 칸 2/3/5분 × 바퀴 2~4로 섞어 차례로, 바꿀 때 plrChime·진동, 연습 타이머 함께 켬, vp.ilv {items[t],blk,rnd,hist[{d,min,n}] 60,days{날:분}} ---------- */
+var ILV={on:false,seq:[],i:0,t0:0,iv:0,start:0};
+function ilvSt(){const v=LS.get('ilv',null)||{};v.items=Array.isArray(v.items)?v.items.slice(0,6):[];v.blk=[2,3,5].includes(+v.blk)?+v.blk:3;v.rnd=[2,3,4].includes(+v.rnd)?+v.rnd:2;v.hist=Array.isArray(v.hist)?v.hist:[];v.days=v.days||{};return v}
+function ilvSug(st){const out=[],seen=new Set(st.items);try{for(let i=takes.length-1;i>=0&&out.length<3;i--){const t=takes[i],n=t.pname||'';if(!t.pid||/^연습:/.test(n)||seen.has(n))continue;seen.add(n);out.push(n)}}catch(e){}
+  ['음계','롱톤','약한 마디','새 곡 초견','리듬 연습'].forEach(x=>{if(!seen.has(x)&&out.length<7)out.push(x)});return out}
+function ilvMakeSeq(n,r){const seq=[];for(let k=0;k<r;k++){let o=[...Array(n).keys()].sort(()=>Math.random()-.5);if(seq.length&&o[0]===seq[seq.length-1]&&n>1)o.push(o.shift());seq.push(...o)}return seq}
+function ilvShow(){const box=$('#ilvBody');if(!box)return;const st=ilvSt(),d0=(()=>{const d=new Date();d.setDate(d.getDate()-6);return todayKey(d)})(),wk=Object.entries(st.days).filter(([d])=>d>=d0),wm=wk.reduce((a,[,m])=>a+m,0);
+  $('#ilvSum').textContent=wk.length?`이번 주 ${wk.length}일 · ${Math.round(wm)}분`:'';
+  if(ILV.on){const blk=ILV.blk*60,el=Math.floor((Date.now()-ILV.t0)/1000),left=Math.max(0,blk-el),cur=ILV.items[ILV.seq[ILV.i]],nx=ILV.seq[ILV.i+1]!=null?ILV.items[ILV.seq[ILV.i+1]]:null;
+    box.innerHTML=`<div class="ilv-run"><small>${ILV.i+1} / ${ILV.seq.length}칸 · 지금</small><b>${esc(cur)}</b><div class="ilv-tm">${Math.floor(left/60)}:${String(left%60).padStart(2,'0')}</div><small>${nx?`다음: ${esc(nx)}`:'마지막 칸이에요'}</small>
+      <div class="ilv-seq">${ILV.seq.map((x,j)=>`<i class="${j<ILV.i?'done':j===ILV.i?'on':''}" title="${esc(ILV.items[x])}"></i>`).join('')}</div>
+      <div class="row" style="justify-content:center;gap:8px;margin-top:10px"><button id="ilvSkip">다음 칸으로</button><button id="ilvStop">■ 그만</button></div></div>`;return}
+  const sug=ilvSug(st),tot=st.items.length*st.blk*st.rnd;
+  box.innerHTML=`<div class="ilv-it">${st.items.length?st.items.map((t,i)=>`<span>${esc(t)}<button data-ilvx="${i}" aria-label="${esc(t)} 빼기">✕</button></span>`).join(''):'<span style="background:rgba(127,127,127,.14);padding-right:12px">아직 담은 게 없어요</span>'}</div>
+    <div class="row" style="gap:6px;margin-top:8px"><input id="ilvT" maxlength="24" placeholder="할 것 (예: 2악장 12~20마디)" style="flex:1;min-width:0"><button id="ilvAdd">담기</button></div>
+    ${sug.length&&st.items.length<6?`<div class="ilv-sug">${sug.map(x=>`<button data-ilvs="${esc(x)}">+ ${esc(x)}</button>`).join('')}</div>`:''}
+    <div class="row" style="gap:8px;flex-wrap:wrap;margin-top:10px;align-items:center"><span class="hint">한 칸</span><div class="seg" role="group">${[2,3,5].map(m=>`<button data-ilvb="${m}" class="${m===st.blk?'on':''}">${m}분</button>`).join('')}</div><span class="hint">바퀴</span><div class="seg" role="group">${[2,3,4].map(m=>`<button data-ilvr="${m}" class="${m===st.rnd?'on':''}">${m}</button>`).join('')}</div></div>
+    <div class="row" style="margin-top:10px;align-items:center"><button id="ilvGo" class="primary" ${st.items.length<2?'disabled':''}>시작</button><span class="hint">${st.items.length<2?'두 가지 넘게 담으면 시작할 수 있어요':`${st.items.length}가지 × ${st.rnd}바퀴 · ${tot}분`}</span></div>`}
+function ilvTick(){if(!ILV.on)return;const el=(Date.now()-ILV.t0)/1000;if(el>=ILV.blk*60)ilvNext(true);else ilvShow()}
+function ilvNext(auto){ILV.i++;if(ILV.i>=ILV.seq.length)return ilvEnd(true);ILV.t0=Date.now();try{plrChime()}catch(e){}try{navigator.vibrate&&navigator.vibrate([80,60,80])}catch(e){}if(auto)toast(`이제 '${ILV.items[ILV.seq[ILV.i]]}' ${ILV.blk}분`,2500);ilvShow()}
+function ilvStart(){const st=ilvSt();if(st.items.length<2)return;if(!timer.on)$('#timerBtn').click();clearInterval(ILV.iv);Object.assign(ILV,{on:true,items:st.items.slice(),blk:st.blk,seq:ilvMakeSeq(st.items.length,st.rnd),i:0,t0:Date.now(),start:Date.now()});ILV.iv=setInterval(ilvTick,1000);try{plrChime()}catch(e){}ilvShow()}
+function ilvEnd(full){clearInterval(ILV.iv);const min=Math.round((Date.now()-ILV.start)/6000)/10,n=full?ILV.seq.length:ILV.i;ILV.on=false;
+  if(min>=2){const st=ilvSt(),k=todayKey(),first=!st.days[k];st.hist=[{d:Date.now(),min,n,k:ILV.items.length}].concat(st.hist).slice(0,60);st.days[k]=Math.round(((st.days[k]||0)+min)*10)/10;const ks=Object.keys(st.days).sort();if(ks.length>120)ks.slice(0,ks.length-120).forEach(x=>delete st.days[x]);LS.set('ilv',st);
+    const pts=first&&full&&min>=10?nookAddPoints(2):0;if(full)try{plrChime()}catch(e){}toast(full?`섞어 연습 ${Math.round(min)}분 끝! 내일 한 번 더 치면 차이가 느껴져요${pts?' · 누크 포인트 +2':''}`:`${Math.round(min)}분 기록했어요`,3500)}
+  else toast('2분 넘게 하면 기록에 넣어 드려요');ilvShow()}
+function ilvAdd(t){t=String(t||'').trim().slice(0,24);if(!t)return;const st=ilvSt();if(st.items.includes(t))return toast('이미 담았어요');if(st.items.length>=6)return toast('여섯 가지까지 담을 수 있어요');st.items.push(t);LS.set('ilv',st);ilvShow()}
+$('#ilvCard').addEventListener('click',e=>{let b;if(e.target.closest('#ilvGo'))return ilvStart();if(e.target.closest('#ilvSkip'))return ilvNext(false);if(e.target.closest('#ilvStop'))return ilvEnd(false);
+  if(e.target.closest('#ilvAdd')){ilvAdd($('#ilvT').value);const i=$('#ilvT');if(i)i.focus();return}
+  if((b=e.target.closest('[data-ilvs]')))return ilvAdd(b.dataset.ilvs);
+  if((b=e.target.closest('[data-ilvx]'))){const st=ilvSt();st.items.splice(+b.dataset.ilvx,1);LS.set('ilv',st);return ilvShow()}
+  if((b=e.target.closest('[data-ilvb]'))){const st=ilvSt();st.blk=+b.dataset.ilvb;LS.set('ilv',st);return ilvShow()}
+  if((b=e.target.closest('[data-ilvr]'))){const st=ilvSt();st.rnd=+b.dataset.ilvr;LS.set('ilv',st);return ilvShow()}});
+$('#ilvCard').addEventListener('keydown',e=>{if(e.key==='Enter'&&e.target.id==='ilvT'){e.preventDefault();ilvAdd(e.target.value)}});
+try{ilvShow()}catch(e){console.warn('ilv',e)}
+window.__ilv={ILV,ilvSt,ilvStart,ilvNext,ilvEnd,ilvMakeSeq};
 function ecLoop(){if(!EC.on)return;EC.raf=requestAnimationFrame(ecLoop);if(EC.ph!=='play')return;const now=performance.now(),dt=Math.min(.1,(now-EC.last)/1000);EC.last=now;
   const n=EC.mel[EC.i],r=readPitch(),nd=$('#ecNeedle');
   if(!(r.f>0&&r.cl>=.85)){nd.style.background='var(--miss,#8e8e93)';EC.hold=Math.max(0,EC.hold-dt*.5);EC.wh=Math.max(0,EC.wh-dt);return}
