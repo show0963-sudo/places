@@ -523,6 +523,13 @@ export function buildWorld(act, maps, art){
       const fire = new THREE.Mesh(new THREE.ConeGeometry(0.35, 0.7, 6), new THREE.MeshBasicMaterial({ color: 0xff7a2a, toneMapped: false })); fire.position.y = 1.85; gg.add(fire);
       gg.position.set(spot.x, TOPY, spot.z); g.add(gg); }
   }
+  if(act === 70){ // 봄비 내리는 모내기 논: 길에서 먼 곳에 허수아비
+    const spot = tiles.filter(t => !t.edge && t.c >= 6 && t.c <= COLS - 11 && t.r >= 4 && t.r <= ROWS - 5 && (t.kind === 'grass' || t.kind === 'meadow') && !nodes.some(n => Math.abs(n.c - t.c) + Math.abs(n.r - t.r) <= 1)).sort((a, b) => b.dd - a.dd)[0];
+    if(spot){ spot.kind = 'built'; const gg = new THREE.Group(); const wood = new THREE.MeshStandardMaterial({ color: 0x8a6a42 }); const post = new THREE.Mesh(new THREE.CylinderGeometry(0.06, 0.06, 1.8, 6), wood); post.position.y = 0.9; gg.add(post);
+      const arm = new THREE.Mesh(new THREE.CylinderGeometry(0.05, 0.05, 1.3, 6), wood); arm.rotation.z = Math.PI / 2; arm.position.y = 1.4; gg.add(arm); const body = new THREE.Mesh(new THREE.ConeGeometry(0.35, 0.8, 8), new THREE.MeshStandardMaterial({ color: 0xc8a050 })); body.position.y = 1.15; gg.add(body);
+      const hat = new THREE.Mesh(new THREE.ConeGeometry(0.4, 0.3, 10), new THREE.MeshStandardMaterial({ color: 0xd8b870 })); hat.position.y = 1.95; gg.add(hat);
+      gg.position.set(spot.x, TOPY, spot.z); g.add(gg); }
+  }
   W.obs = null;
   if(act === 31){ // 유성우 천문대: 길에서 먼 곳에 둥근 돔 천문대, 위로 별똥별이 지나가요
     const spot = tiles.filter(t => !t.edge && t.c >= 6 && t.c <= COLS - 11 && t.r >= 4 && t.r <= ROWS - 5 && (t.kind === 'grass' || t.kind === 'meadow') && !nodes.some(n => Math.abs(n.c - t.c) + Math.abs(n.r - t.r) <= 1)).sort((a, b) => b.dd - a.dd)[0];
