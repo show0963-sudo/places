@@ -811,6 +811,9 @@ body.inst-drum .kw-card{display:none}
 .bdy-top{display:flex;flex-wrap:wrap;gap:4px 8px;align-items:baseline}.bdy-top b{font-size:16px}.bdy-top small{opacity:.7;font-size:12px}.bdy-k{font-size:11px;padding:1px 7px;border-radius:999px;background:rgba(255,255,255,.12)}
 .bdy-p{color:var(--txt);text-decoration:none;font-size:13.5px}.bdy-it button{font-size:12.5px;padding:6px 12px}.bdy-it button.on{background:rgba(48,209,88,.25)!important}
 .bdy-mo summary{cursor:pointer;margin-top:4px}.bdy-r{display:flex;gap:8px;align-items:baseline;padding:4px 0;font-size:13px;border-top:1px solid rgba(255,255,255,.06)}.bdy-r span{width:34px;opacity:.6;flex:none}.bdy-r small{opacity:.6;margin-left:auto;text-align:right}.bdy-r.on b::after{content:' ✓';color:#30D158}
+.tcl-g{display:grid;grid-template-columns:repeat(2,1fr);gap:8px;margin-top:8px}.tcl-g label{display:flex;flex-direction:column;gap:4px;font-size:12px;opacity:.9}.tcl-g input,.tcl-g select{width:100%}
+.tcl-out{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:8px;margin-top:10px}.tcl-out .hint{grid-column:1/-1}.tcl-big{padding:10px 12px;border-radius:14px;background:rgba(255,255,255,.07);display:flex;flex-direction:column;gap:2px}.tcl-big span{font-size:12px;opacity:.75}.tcl-big b{font-size:24px;font-weight:800}.tcl-big b[data-tclbpm]{cursor:pointer;color:#64D2FF}.tcl-big.up b{color:#FF9F0A}.tcl-big small{font-size:11.5px;opacity:.65}
+.tcl-eq{display:grid;grid-template-columns:repeat(4,1fr);gap:6px}.tcl-eq button{display:flex;flex-direction:column;align-items:center;gap:2px;padding:8px 4px;border-radius:12px;min-height:56px}.tcl-eq button small{font-size:11px;opacity:.75}.tcl-eq button b{font-size:18px}.tcl-eq button.on{outline:2px solid var(--accent)}
 .im-bar{display:flex;height:12px;border-radius:6px;overflow:hidden;background:rgba(120,120,128,.15);margin-top:10px}.im-bar i{display:block;height:100%}.im-bar .ct{background:#34C759}.im-bar .sc{background:#0A84FF}.im-bar .out{background:#FF9500}
 .iv-ans button.ok{background:rgba(52,199,89,.22)!important}.iv-ans button.no{background:rgba(255,59,48,.2)!important}
 .rhy-play{margin:4px 0 10px;padding:14px;border:1px solid var(--line);border-radius:16px;background:var(--bg)}
@@ -1785,6 +1788,21 @@ body.inst-drum .kw-card{display:none}
     </div>
     <div class="mps" id="mPs" aria-label="메트로놈 저장한 설정"></div>
     <p class="hint" style="text-align:center" data-help="메트로놈을 켜 둔 시간도 연습 시간에 들어가요. 소리 크기는 연습 탭의 메트로놈 볼륨과 같아요."></p>
+  </div>
+  <div class="card" style="margin-top:12px" id="tclCard">
+    <h2>빠르기 계산기</h2>
+    <p class="hint" data-help="마디 수·박자표·빠르기로 곡이 몇 분 걸리는지 어림해요. 시험·콩쿠르처럼 시간 제한이 있으면 목표 시간을 넣어 맞는 빠르기를 찾아요. 아래 '음표 바꿔 세기'는 같은 빠르기를 다른 음표로 셀 때 숫자를 알려 줘요(예: 4분음표 60 = 8분음표 120). 숫자를 누르면 메트로놈에 바로 들어가요.">곡 길이와 목표 시간, 음표 바꿔 세기를 한 번에 계산해요.</p>
+    <div class="tcl-g">
+      <label>마디 <input type="number" id="tclBars" min="1" max="2000" inputmode="numeric"></label>
+      <label>박자표 <select id="tclTs"><option>2/4</option><option>3/4</option><option>4/4</option><option>2/2</option><option>3/8</option><option>6/8</option><option>9/8</option><option>12/8</option><option>5/4</option></select></label>
+      <label>빠르기 <input type="number" id="tclBpm" min="20" max="300" inputmode="numeric"></label>
+      <label>기준 음표 <select id="tclU"><option value="e">8분음표</option><option value="q">4분음표</option><option value="dq">점4분음표</option><option value="h">2분음표</option></select></label>
+      <label>도돌이로 더 치는 마디 <input type="number" id="tclRep" min="0" max="2000" inputmode="numeric"></label>
+      <label>목표 시간 <input type="text" id="tclGoal" placeholder="예: 5:00" maxlength="6" inputmode="numeric"></label>
+    </div>
+    <div id="tclOut" class="tcl-out"></div>
+    <h3 style="margin:12px 0 6px">음표 바꿔 세기</h3>
+    <div id="tclEq" class="tcl-eq"></div>
   </div>
   <div class="card" style="margin-top:12px" id="tpCard">
     <h2>템포 올리기 계획</h2>
@@ -3418,6 +3436,25 @@ $('#mBeats').innerHTML=Array.from({length:12},(_,i)=>`<option ${i+1===4?'selecte
 function mRender(){$('#mBpm').textContent=M.bpm;$('#mRange').value=M.bpm;try{$('#mTerm').textContent=tsTerm(M.bpm);$$('#mTermRow [data-mterm]').forEach(b=>b.classList.toggle('on',tsTerm(+b.dataset.mterm)===tsTerm(M.bpm)))}catch(_){}const n=+$('#mBeats').value;
   if($('#mDots').children.length!==n)$('#mDots').innerHTML=Array.from({length:n},(_,i)=>`<i class="${i===0&&$('#mAccent').checked?'acc':''}"></i>`).join('')}
 function mSet(b){M.bpm=clamp(Math.round(b),30,240);LS.set('mbpm',M.bpm);mRender()}
+/* ---------- 빠르기 계산기: 곡 길이·목표 시간에 맞는 빠르기·음표 바꿔 세기, 숫자 누르면 메트로놈 ---------- */
+var TCL_Q={e:.5,q:1,dq:1.5,h:2},TCL_N={e:'8분음표',q:'4분음표',dq:'점4분음표',h:'2분음표'};
+function tclGet(){const h=LS.get('tcl',{});let bars=+h.bars||0;if(!bars){try{if(typeof measures!=='undefined'&&measures&&measures.length)bars=measures.length}catch(e){}}
+  const ts=/^\d+\/\d+$/.test(h.ts||'')?h.ts:'4/4',u=TCL_Q[h.u]?h.u:(/^(6|9|12)\/8$/.test(ts)?'dq':'q');return{bars:bars||32,ts,bpm:+h.bpm||M.bpm||100,u,rep:Math.max(0,+h.rep||0),goal:h.goal||''}}
+function tclSec(o){const[n,d]=o.ts.split('/').map(Number),barQ=n*4/d,beats=(o.bars+o.rep)*barQ/TCL_Q[o.u];return beats*60/o.bpm}
+function tclFmt(s){s=Math.round(s);return`${Math.floor(s/60)}:${String(s%60).padStart(2,'0')}`}
+function tclParse(t){t=String(t||'').trim();if(!t)return 0;const m=t.match(/^(\d{1,3})(?::(\d{1,2}))?$/);if(!m)return 0;return m[2]!=null?(+m[1])*60+(+m[2]):(+m[1])*60}
+function tclRender(){const o=tclGet(),f=(id,v)=>{const el=$(id);if(el&&document.activeElement!==el)el.value=v};
+  f('#tclBars',o.bars);f('#tclTs',o.ts);f('#tclBpm',o.bpm);f('#tclU',o.u);f('#tclRep',o.rep||'');f('#tclGoal',o.goal);
+  const sec=tclSec(o),g=tclParse(o.goal),out=$('#tclOut');if(!out)return;let h=`<div class="tcl-big"><span>이 빠르기로</span><b>${tclFmt(sec)}</b><small>${o.bars+o.rep}마디 · ${TCL_N[o.u]} ${o.bpm}</small></div>`;
+  if(g>0){const need=Math.ceil(o.bpm*sec/g),diff=need-o.bpm;h+=`<div class="tcl-big ${diff>0?'up':''}"><span>${tclFmt(g)} 안에 끝내려면</span><b data-tclbpm="${need}">${need}</b><small>${diff>0?`지금보다 ${diff} 빠르게`:diff<0?`${-diff}만큼 여유 있어요`:'딱 맞아요'}</small></div>`}
+  out.innerHTML=h+'<p class="hint" style="margin:6px 0 0;font-size:11px">숫자를 누르면 메트로놈 빠르기로 들어가요. 늘이거나 줄이는 곳·쉬는 시간은 빠져 있어요.</p>';
+  $('#tclEq').innerHTML=Object.keys(TCL_Q).map(k=>{const v=Math.round(o.bpm*TCL_Q[o.u]/TCL_Q[k]);return`<button data-tclbpm="${v}" class="${k===o.u?'on':''}"><small>${TCL_N[k]}</small><b>${v}</b></button>`}).join('')}
+function tclSave(){const h={bars:Math.max(1,Math.min(2000,+$('#tclBars').value||1)),ts:$('#tclTs').value,bpm:Math.max(20,Math.min(300,+$('#tclBpm').value||M.bpm)),u:$('#tclU').value,rep:Math.max(0,Math.min(2000,+$('#tclRep').value||0)),goal:$('#tclGoal').value.trim()};LS.set('tcl',h);tclRender()}
+['#tclBars','#tclBpm','#tclRep','#tclGoal'].forEach(id=>{const el=$(id);if(el)el.addEventListener('input',tclSave)});
+['#tclTs','#tclU'].forEach(id=>{const el=$(id);if(el)el.addEventListener('change',tclSave)});
+$('#tclCard').addEventListener('click',e=>{const b=e.target.closest('[data-tclbpm]');if(!b)return;const v=+b.dataset.tclbpm;if(v<30||v>240)return toast('메트로놈은 30~240까지예요');mSet(v);toast(`메트로놈을 ${v}로 맞췄어요`)});
+try{tclRender()}catch(e){console.warn('tcl',e)}
+window.__tcl={get:tclGet,sec:tclSec,parse:tclParse,render:tclRender};
 $('#mRange').oninput=e=>mSet(+e.target.value);
 $$('[data-mstep]').forEach(b=>b.onclick=()=>mSet(M.bpm+ +b.dataset.mstep));
 $('#mBeats').onchange=mRender;$('#mAccent').onchange=()=>{$('#mDots').innerHTML='';mRender()};
