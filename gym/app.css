@@ -1487,3 +1487,8 @@ button.pg-tag.due{display:block;margin-top:4px;border:0;cursor:pointer;backgroun
 .nac-items{display:flex;flex-wrap:wrap;gap:6px}.nac-items span{font-size:12px;padding:3px 10px;border-radius:999px;background:rgba(127,127,127,.14)}.nac-items b{font-weight:800}
 .nac-add .chip{font-size:13px}.nac-add .chip.on{background:rgba(255,159,10,.18);border-color:rgba(255,159,10,.5)}.nac-add b{color:#FF9F0A}
 .nac-hist{display:flex;align-items:flex-end;gap:8px;height:76px;margin-top:10px}.nac-b{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;height:100%}.nac-b i{width:100%;max-width:28px;border-radius:5px 5px 2px 2px}.nac-b small{font-size:10px;color:var(--txt-2)}
+
+/* 그때의 나 */
+.tbk-list{display:grid;gap:6px}.tbk-r{display:flex;align-items:center;gap:10px;width:100%;text-align:left;padding:10px;border-radius:14px;background:rgba(128,128,128,.1);border:0;color:inherit;font:inherit;cursor:pointer}
+.tbk-lab{flex:none;width:56px;font-size:12px;font-weight:800;color:var(--accent-text,#64B5FF);text-align:center}.tbk-r .grow{min-width:0;display:grid;gap:2px}.tbk-r .grow b{font-size:14px}.tbk-r small{font-size:11px;color:var(--txt-2)}
+.tbk-mv{font-size:13px}.tbk-mv em{font-style:normal;font-weight:800}.tbk-mv em.up{color:#30D158}.tbk-mv em.dn{color:#FF9F0A}.tbk-note{font-style:italic}.tbk-go{flex:none;opacity:.5;font-size:18px}

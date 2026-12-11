@@ -333,6 +333,7 @@ function renderToday(){
     ${chlCardHtml()}${bngCardHtml()}${dceCardHtml()}
     ${wkgCardHtml()}${streakCardHtml()}
     ${sportTodayCard()}
+    ${tbkCardHtml()}
     ${mythCardHtml()}
     ${linkTodayCard()}
     ${roomCard()}
@@ -3652,6 +3653,28 @@ function mythInner(){ const M=LS.get('myth',{seen:[]}), i=mythIdx(), [q,a]=MYTH[
   return `<div class="spread"><h2>💡 운동 상식 한 줄</h2><span class="small muted">${seen.size}/${MYTH.length} 읽음</span></div>
     <div class="my-q"><span class="my-x">오해</span>${esc(q)}</div><div class="my-a"><span class="my-o">사실</span>${esc(a)}</div>
     <div class="row" style="gap:6px;margin-top:8px"><button class="btn sm ghost" data-myth="-1" aria-label="이전">‹</button><button class="btn sm ${seen.has(i)?'ghost':'primary'}" data-mythok="${i}">${seen.has(i)?'✓ 읽었어요':'알았어요'}</button><button class="btn sm ghost" data-myth="1" aria-label="다음">›</button><span class="small muted" style="margin-left:auto">${i+1}번</span></div>`; }
+/* ---------- 그때의 나: 1년·반년·3달·한 달·1주 전 이맘때 운동을 꺼내 같은 동작의 지금 기록과 견줌. 저장 없음(기록만 읽음) ---------- */
+const TBK_P=[[365,'1년 전',7],[182,'반년 전',5],[91,'3달 전',4],[30,'한 달 전',3],[7,'1주 전',1]];
+function tbkFmt(b,e){ return !b?'—':e.w&&b.kg>0?`${num(b.kg)}kg×${b.reps}`:`${b.reps}${e.u==='sec'?'초':e.u==='min'?'분':'회'}`; }
+function tbkData(){ const t=today(), L=(S.logs||[]).filter(l => l.type!=='test'&&l.date<t), used=new Set(), out=[];
+  TBK_P.forEach(([days,lab,win]) => { const tg=addDays(t,-days); let best=null, bd=1e9; L.forEach(l => { if(used.has(l)) return; const dd=Math.abs((parseYmd(l.date)-parseYmd(tg))/864e5); if(dd<=win&&dd<bd){ bd=dd; best=l; } }); if(!best) return; used.add(best);
+    const r={lab, l:best, d:best.date, since:L.filter(x => x.date>best.date).length+((S.logs||[]).some(x => x.date===t&&x.type!=='test')?1:0)};
+    if(best.type!=='sport'){ const its=(best.items||[]).filter(it => EXK[it.k]&&(it.sets||[]).some(x => +x.reps>0)).sort((a,b) => (b.sets||[]).length-(a.sets||[]).length);
+      for(const it of its){ const e=EXK[it.k], then=bestSetOf({sets:it.sets.filter(x => x.done!==false)}, e.w); if(!then||!(then.v>0)) continue; let now=null;
+        (S.logs||[]).forEach(x => { if(x.date<=best.date||x.date<addDays(t,-45)||x.type==='test') return; (x.items||[]).forEach(j => { if(j.k!==it.k) return; const b=bestSetOf({sets:(j.sets||[]).filter(z => z.done!==false)}, e.w); if(b&&(!now||b.v>now.v)) now=b; }); });
+        r.mv={e, then, now, pct:now?Math.round((now.v/then.v-1)*100):null}; break; } }
+    out.push(r); });
+  return out.slice(0,3); }
+function tbkCardHtml(){ const R=tbkData(); if(!R.length) return '';
+  const row=r => { const l=r.l, m=r.mv; let cmp='';
+    if(m){ cmp=m.now?`<span class="tbk-mv">${esc(m.e.n)} ${tbkFmt(m.then,m.e)} → 지금 <b>${tbkFmt(m.now,m.e)}</b> <em class="${m.pct>0?'up':m.pct<0?'dn':''}">${m.pct?`${m.pct>0?'+':''}${m.pct}%`:'그대로'}</em></span>`:`<span class="tbk-mv">${esc(m.e.n)} ${tbkFmt(m.then,m.e)} · 요즘은 안 하고 있어요</span>`; }
+    else if(l.type==='sport') cmp=`<span class="tbk-mv">${esc(l.sub||'')}</span>`;
+    return `<button class="tbk-r" data-tbk="${l.date}"><span class="tbk-lab">${r.lab}</span><span class="grow"><b>${l.date.slice(0,4)!==today().slice(0,4)?l.date.slice(0,4)+'년 ':''}${fmtDay(l.date)} · ${esc(l.name||'운동')}${l.dur?` ${l.dur}분`:''}</b>${cmp}${l.note?`<small class="tbk-note">“${esc(String(l.note).slice(0,40))}”</small>`:''}<small>그 뒤로 ${r.since}번 더 운동했어요</small></span><span class="tbk-go">›</span></button>`; };
+  const ups=R.filter(r => r.mv&&r.mv.pct!=null&&r.mv.pct>0).length;
+  return `<div class="card tbk-card"><h2>⏳ 그때의 나 ${tip('1년·반년·3달·한 달·1주 전 이맘때 했던 운동을 꺼내 보여 줘요. 그날 가장 많이 한 동작을 최근 45일 안의 가장 좋은 세트와 견줘요(무게 동작은 추정 1RM 기준). 누르면 그날 기록이 열려요. 기록을 읽기만 하고 따로 저장하지 않아요.')}</h2>
+    ${ups?`<p class="small" style="margin:0 0 6px">${ups===R.filter(r => r.mv&&r.mv.pct!=null).length?'그때보다 모두 좋아졌어요. 👏':'그때보다 좋아진 동작이 있어요.'}</p>`:''}<div class="tbk-list">${R.map(row).join('')}</div></div>`; }
+document.addEventListener('click', ev => { const b=ev.target.closest('.tbk-card [data-tbk]'); if(b) dayDetail(b.dataset.tbk); });
+window.__tbk={data:tbkData, html:tbkCardHtml};
 function mythCardHtml(){ return `<div class="card my-card" id="mythCard">${mythInner()}</div>`; }
 document.addEventListener('click', ev => { const nv=ev.target.closest('[data-myth]'), ok=ev.target.closest('[data-mythok]'); if(!nv && !ok) return; const M=LS.get('myth',{seen:[]});
   if(nv){ M.i=(mythIdx()+(+nv.dataset.myth)+MYTH.length)%MYTH.length; M.d=today(); }
