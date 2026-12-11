@@ -1645,3 +1645,8 @@ button.pg-tag.due{display:block;margin-top:4px;border:0;cursor:pointer;backgroun
  #pprPrint .pp-foot{display:flex;gap:18px;margin-top:10px;font-size:11px}
 }
 @page{margin:12mm}
+
+
+/* 몸 사진 타임랩스 */
+.lap-cv{display:block;width:100%;max-height:60vh;object-fit:contain;border-radius:14px;background:#000;margin:6px 0}
+.lap-ctl{gap:10px;align-items:center;justify-content:center;margin:6px 0}
