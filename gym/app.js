@@ -294,7 +294,7 @@ function renderToday(){
   const type=todayType(), done=S.logs.filter(l => l.date===t), plan=buildPlan(type||'mob'), st=weekStats(), tsp=todaySports();
   const food=foodTotals(t), tg=targets();
   v.innerHTML = `<div class="hello"><h1>${fmtDay(t)}</h1><p>${type?`오늘은 <b>${esc(D.DAYS[type].n)}</b> 날이에요. ${esc(tierName())} 기구로 ${plan.min}분 짜 두었어요.`:tsp.length?'':'오늘은 쉬는 날이에요. 가볍게 몸을 풀면 내일 운동이 더 잘 돼요.'}${tsp.length?` 오늘은 <b>${tsp.map(k => esc(SPK[k].n)).join('·')}</b> 연습도 있어요.`:''}</p></div>
-  ${awyTodayHtml()}${hbCardHtml()}<div class="grid2"><div>
+  ${awyTodayHtml()}${r5TodayHtml()}${hbCardHtml()}<div class="grid2"><div>
     <div class="card">
       <div class="spread"><h2>${type?'오늘의 운동':'가벼운 스트레칭'} ${tip(`목표 "${G().n}", 수준 "${lvl().n}", 기구 "${tierName()}", 운동 시간 ${settings.minutes}분에 맞춰 골랐어요. 같은 주에는 같은 동작이 나오고, 지난번 기록을 보고 무게를 조금씩 올려 드려요.`)}</h2><span class="tag acc">${plan.min}분</span></div>
       ${readyHtml(plan)}
@@ -1022,6 +1022,43 @@ function savePace(st){ if(paceState!==st) return; const e=EXK[st.k], n=Math.max(
   const c=LS.get('pace',0)+1; LS.set('pace', c); }
 function closePace(){ const st=paceState; if(!st) return; paceState=null; clearInterval(st.id); st.coach && st.coach.dispose(); st.el.remove(); document.documentElement.classList.remove('nr-hide'); try{ speechSynthesis.cancel(); }catch(e){} }
 function closeIv(){ const st=ivState; if(!st) return; ivState=null; clearInterval(st.id); st.coach && st.coach.dispose(); st.wl && st.wl.release().catch(()=>{}); st.el.remove(); document.documentElement.classList.remove('nr-hide'); try{ speechSynthesis.cancel(); }catch(e){} }
+/* ---------- 달리기 입문 8주: 걷기에서 30분 쉬지 않고 달리기까지. 주 3번, 5분 걷기 준비·마무리 사이에 R5_W 주차별 [달리기초,걷기초]×n 구간을 인터벌 코치(새 구간 jog/wlk)로. 회차는 다 마쳐야(80%+) 다음으로, 힘들면 같은 회차 다시·한 주 되돌리기. 로그는 tread 인터벌(type ivl) + gym.r5 {start,w,s,done[{d,w,s,sec,full}]} ---------- */
+const r5S=t => t>=60?`${Math.floor(t/60)}분${t%60?` ${t%60}초`:""}`:`${t}초`;
+Object.assign(IV_KIND, {jog:['달리기','#FF9F0A',1.3], wlk:['걷기','#5AC8FA',.6]});
+const R5_W=[[[60,90],6],[[90,120],6],[[[90,90],[180,180]],2],[[[180,90],[300,150]],2],[[300,180],3],[[600,180],2],[[1200,0],1],[[1800,0],1]];
+const R5_TIP=['처음엔 숨이 차도 괜찮아요. 말할 수 있을 만큼 천천히 달려요.','달리기가 조금 길어졌어요. 속도보다 끝까지 가는 게 먼저예요.','3분 달리기가 나와요. 보폭을 좁게, 발은 몸 아래로.','5분 달리기! 걷는 시간에 숨을 충분히 고르고 가요.','5분씩 세 번. 이번 주가 지나면 몸이 확 달라져요.','10분 달리기 두 번. 천천히 달려도 멈추지 않는 게 목표예요.','20분 쉬지 않고! 처음 페이스를 아주 느리게 잡아요.','마지막 주 30분. 이걸 마치면 5km에 거의 다 왔어요.'];
+function r5Segs(w){ const [x,n]=R5_W[w], seq=Array.isArray(x[0])?x:[x], out=[]; for(let i=0;i<n;i++) seq.forEach(([r,wk]) => { out.push({kind:'jog', t:r}); if(wk) out.push({kind:'wlk', t:wk}); }); if(out.length&&out[out.length-1].kind==='wlk') out.pop(); return out; }
+function r5Plan(w){ const segs=r5Segs(w); let n=0; return [{kind:'warm', t:300, say:'5분 걸으며 몸을 풀어요'}, ...segs.map(p => p.kind==='jog'?{...p, say:`달리기 ${r5S(p.t)}${++n>1?`, ${n}번째`:''}`}:{...p, say:`걸어요 ${r5S(p.t)}`}), {kind:'cool', t:300, say:'5분 걸으며 마무리해요'}]; }
+function r5St(){ return LS.get('r5', null); }
+function r5Run(w){ return r5Segs(w).filter(p => p.kind==='jog').reduce((a,p) => a+p.t,0); }
+function r5Desc(w){ const [x,n]=R5_W[w], seq=Array.isArray(x[0])?x:[x], f=([r,wk]) => `달리기 ${r5S(r)}${wk?` · 걷기 ${r5S(wk)}`:''}`; return n>1?`(${seq.map(f).join(' → ')}) × ${n}`:seq.map(f).join(' → '); }
+function r5Go(){ const R=r5St(); if(!R) return; if(S.session) return toast('지금 하는 운동을 먼저 마쳐요'); const w=R.w, sN=R.s, plan=r5Plan(w), total=plan.reduce((a,p) => a+p.t,0);
+  openInterval({k:'tread', plan, title:`달리기 입문 ${w+1}주 ${sN+1}회`, onDone:sec => r5Done(w, sN, sec, sec>=total*.8)}); }
+function r5Done(w, sN, sec, full){ const R=r5St(); if(!R) return; logInterval('tread', sec, `달리기 입문 ${w+1}주 ${sN+1}회`); if(sec<30) return;
+  R.done=(R.done||[]).concat({d:today(), w, s:sN, sec:Math.round(sec), full:!!full}).slice(-60);
+  if(full&&R.w===w&&R.s===sN){ R.s++; if(R.s>=3){ R.s=0; R.w++; } }
+  if(R.w>=R5_W.length){ R.fin=today(); toast('🎉 달리기 입문 8주를 마쳤어요! 이제 30분을 쉬지 않고 달려요'); } else if(full) toast(`다음은 ${R.w+1}주 ${R.s+1}회예요`); else toast('끝까지 못 갔어요. 다음에 같은 회차를 한 번 더 해요');
+  LS.set('r5', R); render(); }
+function r5Due(R){ const last=(R.done||[]).slice(-1)[0]; return !R.fin && (!last || last.d<addDays(today(),-1)); }
+function r5TodayHtml(){ const R=r5St(); if(!R||R.fin||!r5Due(R)) return ''; const last=(R.done||[]).slice(-1)[0], gap=last?Math.round((parseYmd(today())-parseYmd(last.d))/864e5):0;
+  return `<div class="card r5-today"><span>🏃 달리기 입문 <b>${R.w+1}주 ${R.s+1}회</b> · ${r5Desc(R.w)}${gap>=7?` <em>${gap}일 쉬었어요</em>`:''}</span><span class="row" style="gap:6px;flex:none"><button class="btn sm ghost" data-r5="more">자세히</button><button class="btn sm primary" data-r5="go">▶ 시작</button></span></div>`; }
+function r5CardHtml(){ const R=r5St(), head=`<h2>달리기 입문 8주 ${tip('걷기만 하던 사람이 8주 동안 주 3번, 한 번에 30분쯤씩 해서 30분을 쉬지 않고 달리도록 돕는 과정이에요. 매번 5분 걷기로 몸을 풀고, 달리기·걷기를 번갈아 한 뒤 5분 걸으며 마무리해요. 화면과 음성이 구간을 알려 줘요. 회차를 끝까지(80% 넘게) 마쳐야 다음 회차로 넘어가요. 힘들면 같은 회차를 다시 해도 되고, 한 주 되돌려도 돼요. 숨이 차서 말을 못 할 정도면 너무 빠른 거예요. 가슴 통증·어지럼이 있으면 바로 멈춰요.')}</h2>`;
+  if(!R) return `<div class="card r5-card">${head}<p class="small" style="margin:0 0 8px">1주차는 <b>1분 달리기 · 1분 30초 걷기 × 6번</b>부터예요. 8주 뒤엔 30분을 쉬지 않고 달려요.</p><div class="r5-wk">${R5_W.map((_,i) => `<i title="${i+1}주 · 달리기 ${Math.round(r5Run(i)/60)}분" style="height:${Math.round(6+r5Run(i)/1800*34)}px"></i>`).join('')}</div><button class="btn primary" data-r5="start">8주 과정 시작하기</button></div>`;
+  const done=R.done||[], wk=Math.min(R.w, R5_W.length-1), pc=Math.round(Math.min(24, R.w*3+R.s)/24*100), wkDone=done.filter(x => x.d>=addDays(today(),-6)).length;
+  const dots=R5_W.map((_,i) => `<span class="r5-w ${i<R.w?'ok':i===R.w&&!R.fin?'on':''}"><b>${i+1}</b>${[0,1,2].map(j => `<i class="${i<R.w||(i===R.w&&j<R.s)?'ok':''}"></i>`).join('')}</span>`).join('');
+  const body=R.fin?`<p class="small" style="margin:6px 0">🎉 ${fmtDay(R.fin)}에 8주를 마쳤어요. 이제 30분 달리기를 주 3번 이어 가거나, 거리를 조금씩 늘려 5km에 도전해요.</p>`
+    :`<div class="r5-now"><div><b>${R.w+1}주 ${R.s+1}회</b><span class="small muted">${r5Desc(wk)} · 약 ${Math.round((r5Plan(wk).reduce((a,p) => a+p.t,0))/60)}분</span></div><button class="btn primary" data-r5="go">▶ 시작</button></div><p class="small r5-tip">${R5_TIP[wk]}</p>`;
+  const last=done.slice(-4).reverse().map(x => `<span class="${x.full?'':'part'}">${fmtDay(x.d)} · ${x.w+1}주 ${x.s+1}회 ${x.full?'✓':'중간까지'}</span>`).join('');
+  return `<div class="card r5-card">${head}<div class="r5-bar"><i style="width:${pc}%"></i></div><div class="small muted" style="margin:4px 0 8px">${pc}% · 최근 7일 ${wkDone}번${done.length?` · 모두 ${done.filter(x => x.full).length}회 마침`:''}</div>
+    <div class="r5-dots">${dots}</div>${body}${last?`<div class="r5-last">${last}</div>`:''}
+    <div class="row" style="gap:6px;margin-top:8px">${!R.fin&&R.w>0?`<button class="btn sm ghost" data-r5="back">한 주 되돌리기</button>`:''}<button class="btn sm ghost" data-r5="reset">${R.fin?'처음부터 다시':'그만두기'}</button></div></div>`; }
+document.addEventListener('click', ev => { const b=ev.target.closest('[data-r5]'); if(!b) return; const a=b.dataset.r5;
+  if(a==='start'){ LS.set('r5', {start:today(), w:0, s:0, done:[]}); toast('달리기 입문 1주 1회부터 시작해요'); return render(); }
+  if(a==='go') return r5Go();
+  if(a==='more'){ settings.sport='run'; saveSettings(); return go('sport'); }
+  if(a==='back'){ const R=r5St(); if(!R) return; R.w=Math.max(0,R.w-1); R.s=0; LS.set('r5',R); toast(`${R.w+1}주 1회로 되돌렸어요`); return render(); }
+  if(a==='reset'){ if(b.dataset.sure!=='1'){ b.dataset.sure='1'; b.textContent='한 번 더 누르면 지워요'; return; } localStorage.removeItem('gym.r5'); toast('달리기 입문을 그만뒀어요'); return render(); } });
+window.__r5={st:r5St, segs:r5Segs, plan:r5Plan, done:r5Done, due:r5Due, desc:r5Desc};
 function logInterval(k, sec, name){ if(sec<30) return toast('30초 넘게 해야 기록에 넣어요'); const e=EXK[k], min=Math.max(1, Math.round(sec/60)), now=Date.now();
   const item={k, sets:[{kg:'', reps:String(e.u==='min'?min:e.u==='sec'?Math.round(sec):Math.round(sec/60*12)), done:true}]};
   S.logs.push({id:uid(), date:today(), type:'ivl', name, start:now-sec*1000, end:now, dur:min, vol:0, kcal:Math.round(e.met*bw()*min/60), items:[item]}); saveLogs(); syncLink(); toast(`${name} ${min}분을 기록했어요`); }
@@ -1631,7 +1668,7 @@ function renderSport(){
       <button class="btn primary sm" id="spRec">${ico('plus')}기록하기</button></div>
       <div class="row sp-days" style="margin-top:12px"><span class="small muted">연습 요일 ${tip('고른 요일에는 "오늘 운동하기"에 이 종목 카메라 연습이 함께 들어가고, 누크 OS 일정에도 보여요.')}</span><div class="chips">${[1,2,3,4,5,6,0].map(d => `<button class="chip sm ${((settings.sportPlan||{})[sp.k]||[]).includes(d)?'on':''}" data-spday="${d}">${WD[d]}</button>`).join('')}</div></div>
       <div class="stats" style="margin-top:14px">${stats.map(([n,val]) => `<div class="stat"><small>${esc(n)}</small><b>${esc(val)}</b></div>`).join('')}</div></div>
-    ${sp.k==='run'?runCardHtml()+shoeCardHtml():''}
+    ${sp.k==='run'?r5CardHtml()+runCardHtml()+shoeCardHtml():''}
     <div class="card"><h2>카메라 자세 분석 ${tip('폰을 세워 두고 평소처럼 하면 관절을 찾아 한 번 한 번을 자동으로 잡아요. 슬로모션으로 다시 보고, 기준으로 정한 클립과 나란히 전후를 비교해요. 영상은 이 기기 밖으로 나가지 않아요.')}</h2>
       ${sp.hand?`<div class="row" style="margin:0 0 10px"><span class="small muted">주로 쓰는 손</span><div class="seg" id="spHand">${[['R','오른손'],['L','왼손']].map(([k,n]) => `<button data-h="${k}" class="${settings.hand===k?'on':''}">${n}</button>`).join('')}</div></div>`:''}
       <div class="drills">${sp.drills.map(d => { const b=getBase(d.k), cs=camOf(sp.k, d.k), last=cs[cs.length-1], bestM=cs.filter(c => c.date.slice(0,7)===spMonth()).reduce((m,c) => Math.max(m, c.best||c.score), 0);
