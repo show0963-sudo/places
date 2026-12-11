@@ -861,20 +861,25 @@ export class Battle {
     this.emitTramps({ leaps, hits, why }); this.checkEnd(); }
   // 팽이 도는 장날 마당: 팽이(◍) 곁 1칸에 아군이 적보다 많으면 가장 가까운 아군이 채찍질 → 팽이가 그 반대쪽으로 최대 4칸 굴러가다(최대 5칸, 적이 걸리는 방향을 골라요) 유닛에 부딪히면 멈춰요. 부딪힌 게 적이면 7×topX(+4 합동 topspin)+기절(보스는 둔화), 곁의 적이 더 많으면 반대로 아군을 향해 굴러 4 피해. 'now'면 모든 팽이를 아군이 채찍질
   topList(){ return [...this.tiles.values()].filter(t => t.top).map(t => ({ q: t.q, r: t.r })); }
-  topTick(why){ const X = this.topX || 1; const spins = []; const done = new Set();
-    for(const t0 of [...this.tiles.values()]){ if(!t0.top || done.has(t0)) continue;
+  topPick(t0, why){
       const near = this.units.filter(v => v.alive && dist(v, t0) === 1); const al = near.filter(v => v.side === 'ally'), fo = near.filter(v => v.side !== 'ally' && !v.boss);
-      let side = null; if(why === 'now') side = 'ally'; else if(al.length > fo.length) side = 'ally'; else if(fo.length > al.length) side = 'foe'; if(!side) continue;
+      let side = null; if(why === 'now') side = 'ally'; else if(al.length > fo.length) side = 'ally'; else if(fo.length > al.length) side = 'foe'; if(!side) return null;
       const roll = d => { let cur = t0, hit = null; const path = []; for(let k = 0; k < 5; k++){ const nq = cur.q + DIRS[d][0], nr = cur.r + DIRS[d][1]; const nt = this.tile(nq, nr); if(!nt || BLOCK(nt.t) || nt.top) break; const v = this.unitAt(nq, nr); if(v && v.alive){ hit = v; break; } cur = nt; path.push({ q: nq, r: nr }); } return { cur, hit, path }; };
       const ws = side === 'ally' ? al : fo; const cands = ws.map(w => [w, dirTo(w, t0)]).concat(DIRS.map((_, i) => [ws[0] || null, i]));
       let pick = null; for(const [w, dd] of cands){ const r0 = roll(dd); const good = r0.hit && (side === 'ally' ? r0.hit.side !== 'ally' : r0.hit.side === 'ally'); if(!pick || (good && !pick.good)) pick = Object.assign(r0, { w, good }); }
-      if(!pick) continue; const whip = pick.w; const { cur, hit, path } = pick;
+      if(!pick) return null; const whip = pick.w; const { cur, hit, path } = pick;
+      return { side, whip, cur, hit, path };
+    }
+  topTick(why){ const X = this.topX || 1; const spins = []; const done = new Set();
+    for(const t0 of [...this.tiles.values()]){ if(!t0.top || done.has(t0)) continue;
+      const pk = this.topPick(t0, why); if(!pk) continue; const { side, whip, cur, hit, path } = pk;
       t0.top = false; cur.top = true; done.add(cur); const sp = { from: { q: t0.q, r: t0.r }, to: { q: cur.q, r: cur.r }, path, ally: side === 'ally', hit: null, whip: whip ? whip.id : null };
       if(hit){ if(side === 'ally' && hit.side !== 'ally'){ this.damage(hit, Math.round(7 * X) + (this.duos.topspin ? 4 : 0), ['팽이 박치기'], null); if(hit.alive) this.setSt(hit, hit.boss ? 'slow' : 'stun', 1); this.stat.topHit = (this.stat.topHit || 0) + 1; }
         else if(side !== 'ally' && hit.side === 'ally'){ this.damage(hit, 4, ['팽이 박치기'], null); }
         sp.hit = { q: hit.q, r: hit.r }; }
       if(side === 'ally') this.stat.topSpin = (this.stat.topSpin || 0) + 1; spins.push(sp); }
     this.emit({ t: 'tops', list: this.topList(), born: [], spins, why }); }
+  topAim(){ const out = []; for(const t0 of this.tiles.values()){ if(!t0.top) continue; const pk = this.topPick(t0, 'tick'); if(!pk) continue; const path = pk.path.slice(); if(pk.hit) path.push({ q: pk.hit.q, r: pk.hit.r, hit: true }); if(path.length) out.push({ q: t0.q, r: t0.r, path, ally: pk.side === 'ally' }); } return out; }
   topRisk(p, u){ if(u.boss) return 0; let r = 0; for(const t of this.tiles.values()) if(t.top && dist(t, p) === 1) r += u.side === 'ally' ? -2 : 0; return r; }
   // 도자기 가마 마을: 도자기(⚱) 칸 위의 유닛이 공격을 맞으면 도자기가 깨져 조각이 튀어요. 아군이 깨면 그 칸과 곁의 적 모두 6×potX(+4 합동 potters) 피해+둔화(보스는 피해만), 적이 깨면 곁 아군 4 피해. 가마(⌂)는 2라운드마다 2칸 안 적이 선 칸(없으면 빈 칸)에 새 도자기를 구워 내요
   potList(){ return [...this.tiles.values()].filter(t => t.pot).map(t => ({ q: t.q, r: t.r })); }
