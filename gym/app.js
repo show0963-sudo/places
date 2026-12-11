@@ -2051,6 +2051,30 @@ function balanceData(){ const tg=targets(), base=Math.round(tg.bmr*1.2), t=today
   if(W.length>=3){ const xs=W.map(w => (parseYmd(w.date)-parseYmd(t))/864e5), ys=W.map(w => +w.kg), mx=xs.reduce((a,b) => a+b,0)/xs.length, my=ys.reduce((a,b) => a+b,0)/ys.length;
     const sxx=xs.reduce((s,x) => s+(x-mx)**2, 0); if(sxx>0 && xs[xs.length-1]-xs[0]>=7) real=xs.reduce((s,x,i) => s+(x-mx)*(ys[i]-my), 0)/sxx*7; }
   return {days, L, net, base, real, pred:net==null?null:net*7/7700}; }
+/* ---------- 7일 식단 성적표: 적은 날마다 열량(목표 ±10%)·단백질(90%+)·탄수·지방을 목표와 견줘 칸으로, 평균 비율·가장 자주 모자란 것 한마디 ---------- */
+function nrcData(days=7){ const tg=targets(), t=today(), out=[];
+  for(let i=days-1;i>=0;i--){ const d=addDays(t,-i), L=mealsOf(d); if(!L.length){ out.push({d, none:true}); continue; } const x=foodTotals(d);
+    out.push({d, kcal:x.kcal, p:x.p, c:x.c, f:x.f, ok:{kcal:Math.abs(x.kcal-tg.kcal)<=tg.kcal*.1, p:x.p>=tg.p*.9, c:Math.abs(x.c-tg.c)<=tg.c*.2, f:x.f<=tg.f*1.2}, part:x.kcal<tg.bmr*.5 || (i===0 && x.kcal<tg.kcal*.7), now:i===0 && x.kcal<tg.kcal*.7}); }
+  const L=out.filter(x => !x.none && !x.part), n=L.length, avg=k => n?L.reduce((a,x) => a+x[k],0)/n:0, cnt=k => L.filter(x => x.ok[k]).length;
+  const cal=avg('kcal')||1, ratio={p:Math.round(avg('p')*4/cal*100), c:Math.round(avg('c')*4/cal*100), f:Math.round(avg('f')*9/cal*100)};
+  return {tg, out, n, avg:{kcal:avg('kcal'), p:avg('p'), c:avg('c'), f:avg('f')}, cnt:{kcal:cnt('kcal'), p:cnt('p'), c:cnt('c'), f:cnt('f')}, ratio}; }
+function nrcCardHtml(){ const R=nrcData(); if(R.n<2) return ''; const tg=R.tg, K=[['kcal','열량'],['p','단백질'],['c','탄수'],['f','지방']];
+  const cell=(x,k) => { if(x.none) return '<i class="nr-c no" title="안 적음"></i>'; if(x.part) return `<i class="nr-c pt" title="${x.now?'오늘은 아직 먹는 중':'일부만 적음'}"></i>`; const v=x[k], g=tg[k], ok=x.ok[k], hi=v>g;
+    return `<i class="nr-c ${ok?'ok':hi?'hi':'lo'}" title="${x.d} ${num(v)}${k==='kcal'?'kcal':'g'} / 목표 ${num(g)}">${ok?'':hi?'▲':'▼'}</i>`; };
+  const pct=(v,g) => Math.round(v/g*100), miss=K.map(([k,n]) => ({k,n,m:R.n-R.cnt[k]})).sort((a,b) => b.m-a.m)[0];
+  let msg; if(miss.m<=1) msg='🎉 이번 주 식단이 목표와 잘 맞아요. 이대로 이어 가요.';
+  else if(miss.k==='p') msg=`단백질이 ${miss.m}일 모자랐어요. 끼니마다 손바닥만 한 단백질(달걀 2개·닭가슴살 1팩·두부 반 모)을 하나씩 더해 봐요.`;
+  else if(miss.k==='kcal') msg=R.avg.kcal>tg.kcal?`열량이 목표보다 ${num(R.avg.kcal-tg.kcal)}kcal쯤 많은 날이 잦아요. 간식·음료부터 줄여 봐요.`:`열량이 목표보다 ${num(tg.kcal-R.avg.kcal)}kcal쯤 모자란 날이 잦아요. 너무 적게 먹으면 운동 힘이 떨어져요.`;
+  else if(miss.k==='c') msg=R.avg.c>tg.c?'탄수화물이 많은 날이 잦아요. 밥 양을 2/3로, 단 음료를 물로 바꿔 봐요.':'탄수화물이 적은 날이 잦아요. 운동 전 끼니엔 밥·고구마·바나나를 챙겨요.';
+  else msg='지방이 많은 날이 잦아요. 튀김·크림 소스를 구이·찜으로 바꿔 봐요.';
+  return `<div class="card nrc-card"><div class="spread"><h2>7일 식단 성적표 ${tip(`식단을 적은 날만 목표와 견줘요. 열량은 목표 ±10%, 단백질은 90% 넘게, 탄수는 ±20%, 지방은 120% 아래면 초록이에요. ▲는 많음, ▼는 모자람. 하루 기초대사량 절반도 안 적은 날과 아직 목표의 70%가 안 된 오늘은 빗금으로 두고 빼요.`)}</h2><span class="small muted">${R.n}일 적음</span></div>
+    <div class="nr-grid"><span></span>${R.out.map(x => `<small>${'일월화수목금토'[parseYmd(x.d).getDay()]}</small>`).join('')}<span></span>
+      ${K.map(([k,n]) => `<b>${n}</b>${R.out.map(x => cell(x,k)).join('')}<small class="nr-n">${R.cnt[k]}/${R.n}</small>`).join('')}</div>
+    <div class="nr-avg">${K.map(([k,n]) => `<div><small>${n} 평균</small><b>${num(R.avg[k])}<em>${k==='kcal'?'kcal':'g'}</em></b><small>목표의 ${pct(R.avg[k],tg[k])}%</small></div>`).join('')}</div>
+    <div class="nr-ratio" title="평균 열량 비율"><i style="width:${R.ratio.c}%;background:#FF9F0A"></i><i style="width:${R.ratio.p}%;background:#0A84FF"></i><i style="width:${R.ratio.f}%;background:#BF5AF2"></i></div>
+    <p class="small muted" style="margin:4px 0 0">열량 비율 탄수 ${R.ratio.c}% · 단백질 ${R.ratio.p}% · 지방 ${R.ratio.f}%</p>
+    <p class="small" style="margin:8px 0 0">${msg}</p></div>`; }
+window.__nrc={data:nrcData, html:nrcCardHtml};
 function balanceCardHtml(){ const B=balanceData(); if(!B.L.length) return '';
   const mx=Math.max(...B.days.map(x => Math.max(x.in, x.out)), 1), H=90, bw=13;
   const bars=B.days.map((x,i) => { const X=12+i*44, hi=x.in/mx*H, ho=x.out/mx*H, dd=parseYmd(x.d);
@@ -2087,6 +2111,7 @@ function renderFood(){
     ${shopCardHtml()}
     ${suppCardHtml(d)}
     ${balanceCardHtml()}
+    ${nrcCardHtml()}
     ${measureCardHtml()}
     ${swCardHtml()}
     ${cafCardHtml()}
