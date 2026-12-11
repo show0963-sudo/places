@@ -836,6 +836,14 @@ const B = {
     g.add(mesh(new THREE.TorusGeometry(0.645, 0.045, 6, 24), band, 0, 0.56, -0.02, Math.PI / 2 - 0.1, 0, 0));
     for(const sx of [-1, 1]) g.add(mesh(new THREE.BoxGeometry(0.07, 0.6, 0.03), m, sx * 0.14, 0.2, -0.7, 0.25, 0, sx * 0.25));
     if(k.big) g.scale.setScalar(1.15); return { bone: 'head', obj: g }; },
+  // 버들강아지: 오른쪽 귀 뒤에 꽂은 버들가지 둘+보송보송 은회색 꽃눈+연두 잎, 살랑
+  beodeul: (k) => { const g = new THREE.Group(); const br = M(0x7a4a2a); const fz = M(0xe8e4dc, { roughness: 1 }); const lf = M(0x8ac85a);
+    const tw = new THREE.Group(); tw.position.set(0.5, 0.55, 0.05); tw.rotation.set(0, 0, -0.35); g.add(tw);
+    for(const [ox, ln, rz] of [[0, 0.9, 0], [0.08, 0.7, -0.35]]){ const b = new THREE.Group(); b.position.x = ox; b.rotation.z = rz; tw.add(b); b.add(mesh(new THREE.CylinderGeometry(0.015, 0.02, ln, 4), br, 0, ln / 2, 0));
+      for(let i = 0; i < 4; i++){ const y = 0.2 + i * (ln - 0.25) / 3; const sd = i % 2 ? 1 : -1; b.add(mesh(new THREE.SphereGeometry(0.055, 6, 5), fz, sd * 0.05, y, 0.01, 0, 0, sd * 0.5, [0.8, 1.5, 0.8])); }
+      b.add(mesh(new THREE.SphereGeometry(0.05, 5, 3), lf, 0.04, ln, 0, 0, 0, 0.4, [0.5, 1.6, 0.3])); }
+    g.userData.efx = t => { tw.rotation.z = -0.35 + Math.sin(t * 1.6) * 0.06; };
+    return { bone: 'head', obj: g }; },
   // 입춘첩: 가슴 앞에 매단 '입춘대길' 종이 두 장(빨간 테두리)+금 매듭 끈, 바람에 살랑
   ipchunscroll: (k) => { const g = new THREE.Group(); const c = document.createElement('canvas'); c.width = 64; c.height = 192; const x = c.getContext('2d'); x.fillStyle = '#f8f0dc'; x.fillRect(0, 0, 64, 192); x.strokeStyle = '#c83a3a'; x.lineWidth = 6; x.strokeRect(3, 3, 58, 186);
     x.fillStyle = '#1a1a1a'; x.font = 'bold 34px sans-serif'; x.textAlign = 'center'; x.textBaseline = 'middle'; ['입', '춘', '대', '길'].forEach((ch, i) => x.fillText(ch, 32, 30 + i * 44)); const tex = new THREE.CanvasTexture(c); tex.colorSpace = THREE.SRGBColorSpace;
