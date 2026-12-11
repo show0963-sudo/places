@@ -1034,6 +1034,17 @@ body.inst-drum .kw-card{display:none}
 .ivc-big{display:flex;flex-direction:column;align-items:center;padding:10px;border-radius:14px;background:rgba(100,181,255,.12);margin-bottom:8px}
 .ivc-big b{font-size:26px}.ivc-big b small{font-size:14px;opacity:.7;margin-left:2px}.ivc-big span{font-size:12.5px;opacity:.8}
 .ivc-play{margin-top:8px}
+.fam-age{display:inline-flex;border:1px solid rgba(127,127,127,.35);border-radius:999px;overflow:hidden;margin:4px 0 8px}
+.fam-age button{background:none;border:0;color:inherit;font:inherit;font-size:13px;padding:6px 12px;cursor:pointer;border-radius:0}
+.fam-age button.on{background:rgba(100,181,255,.25);font-weight:600}
+.fam-list{display:flex;flex-direction:column;gap:6px}
+.fam-g{border-radius:14px;background:rgba(127,127,127,.1);border:1px solid transparent;overflow:hidden}
+.fam-g.ok{border-color:rgba(48,209,88,.5)}
+.fam-h{display:flex;gap:10px;align-items:center;width:100%;padding:10px 12px;background:none;border:0;color:inherit;font:inherit;text-align:left;cursor:pointer;border-radius:0}
+.fam-ic{font-size:22px}.fam-t{flex:1;min-width:0}.fam-t b{display:block;font-size:14px}.fam-t small{opacity:.7;font-size:12px}
+.fam-ck{opacity:.7}.fam-g.ok .fam-ck{color:#30D158;opacity:1}
+.fam-b{padding:0 12px 10px 44px;font-size:13px;line-height:1.5}.fam-b p{margin:0 0 6px}
+.fam-btns{display:flex;gap:6px;flex-wrap:wrap}
 .im-bar{display:flex;height:12px;border-radius:6px;overflow:hidden;background:rgba(120,120,128,.15);margin-top:10px}.im-bar i{display:block;height:100%}.im-bar .ct{background:#34C759}.im-bar .sc{background:#0A84FF}.im-bar .out{background:#FF9500}
 .iv-ans button.ok{background:rgba(52,199,89,.22)!important}.iv-ans button.no{background:rgba(255,59,48,.2)!important}
 .rhy-play{margin:4px 0 10px;padding:14px;border:1px solid var(--line);border-radius:16px;background:var(--bg)}
@@ -2518,6 +2529,10 @@ body.inst-drum .kw-card{display:none}
   <div class="card trv-card" id="trvCard" style="margin-top:12px"><div class="card-head"><h2>음악 도시 순례</h2><span class="hint" id="trvSum"></span></div>
     <p class="hint" data-help="길을 고른 날부터 연습한 시간만큼 작곡가와 바이올린 이야기가 있는 도시를 따라 나아가요. 도시에 닿으면 그곳 이야기와 들어 볼 곡이 담긴 엽서를 받아요. 들어 보기를 누르면 유튜브에서 찾아요. 하루 평균은 최근 2주(출발 뒤) 연습 시간으로 어림해요. 길을 끝까지 가면 누크 포인트 15점을 받아요.">연습한 시간만큼 음악 도시를 따라 여행하고 엽서를 모아요.</p>
     <div id="trvBody"></div>
+  </div>
+  <div class="card fam-card" id="famCard" style="margin-top:12px"><div class="card-head"><h2>아이와 음악 놀이</h2><span class="hint" id="famSum"></span></div>
+    <p class="hint" data-help="악기를 배우는 아이(또는 배우기 전 아이)와 10분 놀면서 박자·음높이·셈여림 감각을 키우는 놀이 16가지예요. 나이대를 고르면 오늘 할 놀이 3가지를 골라 줘요(하루 세 번 다시 뽑기). 🔊가 있는 놀이는 앱이 소리를 내 줘요. 놀이를 누르면 하는 법과 무엇이 좋아지는지 나와요. 잘하고 못하고보다 즐거운 게 먼저예요.">놀면서 박자·음높이 감각을 키워요. 오늘의 놀이 3가지.</p>
+    <div id="famBody"></div>
   </div>
   <div class="card gpl-card" id="gplCard" style="margin-top:12px"><div class="card-head"><h2>장비 장만 계획</h2><span class="hint" id="gplSum"></span></div>
     <p class="hint" data-help="악기에 맞는 소모품·장비를 없음·살 것·있음으로 표시하고 예산(만원)을 적으면, 연습에 먼저 도움이 되는 것부터 사는 순서를 정해 줘요. 가격대는 새 제품 기준의 대략적인 값이라 실제와 다를 수 있어요. '샀어요'에 금액을 적으면 아래 취미 지출에도 함께 적혀요.">악기별 장비를 표시하고 예산 안에서 사는 순서를 정해요.</p>
@@ -9423,6 +9438,49 @@ document.addEventListener('change',e=>{const c=e.target.closest&&e.target.closes
 document.addEventListener('click',e=>{const m=e.target.closest('[data-ivcm]'),p=e.target.closest('[data-ivcplay]');if(m){const v=ivcSt();v.m=m.dataset.ivcm;LS.set('ivc',v);ivcShow()}else if(p){try{ivcPlay(p.dataset.ivcplay.split(',').map(Number))}catch(err){}}});
 try{ivcShow()}catch(e){console.warn('ivc',e)}
 window.__ivc={calc:ivcCalc,build:ivcBuild,show:ivcShow,st:ivcSt,name:ivcName};
+/* ---------- 아이와 음악 놀이: FAM_G 16 [id,ico,이름,나이 s/a/sa,방법,좋아지는 것,소리 echo/hl/stop/dyn/scale/tempo|''], 날짜+다시 뽑기 시드 3가지, 🔊 famPlay(earTone), 했어요 체크. vp.fam {age,done{id:n},re{d,n},day{날:[id]}} ---------- */
+var FAM_G=[
+  ['echo','👏','메아리 손뼉','sa','앱이 들려주는 4박 리듬을 듣고 아이가 손뼉으로 똑같이 따라 쳐요. 맞히면 아이가 낸 리듬을 어른이 따라 쳐요.','리듬 기억·박자','echo'],
+  ['hl','🎢','높을까 낮을까','sa','두 음을 들려주면 둘째 음이 높으면 두 팔을 위로, 낮으면 쪼그려 앉아요. 같으면 손뼉!','음높이 구별','hl'],
+  ['stop','🧊','음악 얼음 땡','s','음악이 나오는 동안 춤추다가 멈추면 그 자세로 얼음! 흔들리면 다음 판에 술래.','듣고 반응하기·집중','stop'],
+  ['dyn','🦁','크게 작게 동물','s','소리가 크면 사자처럼 크게, 작으면 생쥐처럼 살금살금 걸어요.','셈여림 느끼기','dyn'],
+  ['tempo','🐢','거북이 토끼 걸음','s','박자가 느리면 거북이처럼, 빨라지면 토끼처럼 박에 맞춰 걸어요.','빠르기 변화·박 느끼기','tempo'],
+  ['stairs','🪜','도레미 계단','sa','음이 하나씩 올라갈 때마다 계단(또는 쿠션)을 한 칸 올라가요. 내려오면 같이 내려와요.','음계·음 사이 거리','scale'],
+  ['name','🔤','내 이름 리듬','sa','가족 이름을 손뼉으로 쳐요. 하-준(긴 짧) 처럼 글자마다 한 번씩. 맞혀 보기 놀이로!','말과 리듬 잇기',''],
+  ['animal','🐸','악기로 동물 흉내','s','어른이 악기로 새·고양이·코끼리 소리를 흉내 내면 아이가 무슨 동물인지 맞혀요.','음색·높낮이 상상',''],
+  ['cond','🪄','꼬마 지휘자','sa','아이가 지휘자! 손을 빨리 흔들면 빠르게, 크게 흔들면 크게 어른이 연주해요.','빠르기·셈여림 이끌기',''],
+  ['finish','🎤','노래 이어 부르기','sa','어른이 동요 앞부분을 부르다 멈추면 아이가 뒷부분을 이어 불러요. 음을 바꿔 시작해 봐요.','음정 기억·조옮김 감각',''],
+  ['draw','🖍️','그림 악보','sa','아이가 ●(짧게)와 ━(길게)를 4개 그려요. 어른이 그대로 연주하고, 바꿔서도 해요.','악보 읽기의 시작',''],
+  ['ball','🏀','첫 박에 공 튀기기','a','노래를 부르며 마디 첫 박에만 공을 튀겨요. 3박자 노래로 바꿔도 해 봐요.','박자(마디) 느끼기',''],
+  ['shaker','🫙','집 안 악기 만들기','s','빈 병에 쌀·콩을 넣어 흔들기 악기를 만들고, 소리를 비교해요. 함께 박에 맞춰 흔들어요.','소리 탐색·박',''],
+  ['teacher','👩‍🏫','선생님 놀이','a','아이가 선생님이 되어 어른 연주를 듣고 칭찬 하나·고칠 점 하나를 말해 줘요.','듣는 귀·말로 표현',''],
+  ['ticket','🎟️','거실 연주회 티켓','sa','아이가 티켓과 프로그램을 그리고, 인형 관객 앞에서 한 곡씩 연주해요. 인사도 연습!','무대 연습·자신감',''],
+  ['hide','🔍','소리 숨바꼭질','a','메트로놈을 켠 폰을 숨기고 소리만 듣고 찾아요. 소리를 작게 할수록 어려워요.','소리 방향 듣기','']];
+var FAM_A=[['s','유아 3~6살'],['a','초등 7~12살']],FAM_OPEN=null,FAM_PLAY=null;
+function famSt(){const v=LS.get('fam',null);return Object.assign({age:'s',done:{},re:{d:'',n:0},day:{}},v&&typeof v==='object'?v:{})}
+function famToday(v){v=v||famSt();const P=FAM_G.filter(g=>g[3].includes(v.age)),t=todayKey(),re=v.re&&v.re.d===t?v.re.n:0;let seed=t.split('-').reduce((a,x)=>a*31+(+x),11)+re*97;const L=P.slice(),out=[];
+  while(out.length<3&&L.length){seed=(seed*9301+49297)%233280;out.push(L.splice(Math.floor(seed/233280*L.length),1)[0])}return {list:out,re}}
+function famPlay(k){const a=ensureAudio(),t=a.currentTime+.08,F=m=>midiToFreq(m),r=n=>Math.floor(Math.random()*n);let info='';
+  if(k==='echo'){const pats=[[1,1,1,1],[1,1,2],[2,1,1],[.5,.5,1,1,1],[1,.5,.5,2],[.5,.5,.5,.5,2]],p=pats[r(pats.length)],b=.5;let x=t;p.forEach(d=>{earTone(F(84),x,.08,1.2);x+=d*b});info='잘 듣고 손뼉으로 따라 쳐요'}
+  else if(k==='hl'){const m=60+r(12),d=[-5,-4,-3,-2,0,2,3,4,5][r(9)];earTone(F(m),t,.6);earTone(F(m+d),t+.8,.6);info=`정답: ${d>0?'높아요 ⬆️':d<0?'낮아요 ⬇️':'같아요 👏'}`;setTimeout(()=>{const el=$('#famInfo');if(el)el.textContent=info},1700);return 'wait'}
+  else if(k==='stop'){const sc=[60,62,64,65,67,69,71,72],n=8+r(12);for(let i=0;i<n;i++)earTone(F(sc[r(8)]),t+i*.32,.28,.9);info='음악이 멈추면 얼음!'}
+  else if(k==='dyn'){const v=[1.4,.25,1.4,.25].sort(()=>Math.random()-.5);v.forEach((vv,i)=>{for(let j=0;j<3;j++)earTone(F(55+12*(vv<1?1:0)),t+i*1.6+j*.45,.35,vv)});info='큰 소리엔 사자, 작은 소리엔 생쥐'}
+  else if(k==='tempo'){let x=t;[.9,.9,.9,.9,.7,.55,.45,.4,.35,.35,.35,.35,.5,.7,.9,.9].forEach(d=>{earTone(F(79),x,.06,1);x+=d});info='박에 맞춰 걸어요'}
+  else if(k==='scale'){const sc=[60,62,64,65,67,69,71,72],up=Math.random()<.5,n=3+r(5),st=up?0:7;for(let i=0;i<n;i++){const m=sc[Math.max(0,Math.min(7,st+(up?i:-i)))];earTone(F(m),t+i*.6,.5)}info=up?'올라가요 ⬆️':'내려가요 ⬇️'}
+  return info}
+function famShow(){const box=$('#famBody');if(!box)return;const v=famSt(),T=famToday(v),t=todayKey(),dd=(v.day&&v.day[t])||[],tot=Object.values(v.done||{}).reduce((a,n)=>a+n,0),sum=$('#famSum');
+  if(sum)sum.textContent=tot?`${tot}번 놀았어요 · ${Object.keys(v.done).length}가지`:'';
+  box.innerHTML=`<div class="fam-age">${FAM_A.map(([k,n])=>`<button data-fama="${k}" class="${v.age===k?'on':''}">${n}</button>`).join('')}</div>
+    <div class="fam-list">${T.list.map(g=>{const on=FAM_OPEN===g[0],ok=dd.includes(g[0]);return `<div class="fam-g${ok?' ok':''}"><button class="fam-h" data-famo="${g[0]}"><span class="fam-ic">${g[1]}</span><span class="fam-t"><b>${g[2]}${g[6]?' 🔊':''}</b><small>${g[5]}</small></span><span class="fam-ck">${ok?'✓':on?'▴':'▾'}</span></button>${on?`<div class="fam-b"><p>${g[4]}</p><div class="fam-btns">${g[6]?`<button class="primary" data-famp="${g[6]}">🔊 소리 내기</button>`:''}<button data-famok="${g[0]}">${ok?'✓ 했어요':'했어요'}</button></div><p class="hint" id="famInfo" style="margin:6px 0 0;min-height:16px"></p></div>`:''}</div>`}).join('')}</div>
+    <div style="display:flex;gap:8px;align-items:center;margin-top:8px"><span class="hint">오늘 ${dd.length}/3</span><span style="flex:1"></span>${T.re<3?'<button data-famre="1">🔀 다른 놀이</button>':''}</div>`}
+document.addEventListener('click',e=>{const a=e.target.closest('[data-fama]'),o=e.target.closest('[data-famo]'),p=e.target.closest('[data-famp]'),k=e.target.closest('[data-famok]'),r=e.target.closest('[data-famre]');if(!a&&!o&&!p&&!k&&!r)return;const v=famSt(),t=todayKey();
+  if(a){v.age=a.dataset.fama;FAM_OPEN=null;LS.set('fam',v);return famShow()}
+  if(o){FAM_OPEN=FAM_OPEN===o.dataset.famo?null:o.dataset.famo;return famShow()}
+  if(p){let msg='';try{msg=famPlay(p.dataset.famp)}catch(err){msg='소리를 낼 수 없어요'}const el=$('#famInfo');if(el&&msg!=='wait')el.textContent=msg||'';else if(el)el.textContent='잘 들어 보세요…';return}
+  if(r){v.re={d:t,n:(v.re&&v.re.d===t?v.re.n:0)+1};FAM_OPEN=null;LS.set('fam',v);return famShow()}
+  if(k){const id=k.dataset.famok;v.day=v.day||{};const L=v.day[t]||[];if(L.includes(id)){v.day[t]=L.filter(x=>x!==id);v.done[id]=Math.max(0,(v.done[id]||1)-1);if(!v.done[id])delete v.done[id]}else{v.day[t]=L.concat(id);v.done[id]=(v.done[id]||0)+1;if(v.day[t].length===3)toast('오늘의 음악 놀이 3가지를 다 했어요 🎶')}
+    const ks=Object.keys(v.day).sort();while(ks.length>120)delete v.day[ks.shift()];LS.set('fam',v);famShow()}});
+window.__fam={st:famSt,today:famToday,show:famShow,play:famPlay,G:FAM_G};
 function ecLoop(){if(!EC.on)return;EC.raf=requestAnimationFrame(ecLoop);if(EC.ph!=='play')return;const now=performance.now(),dt=Math.min(.1,(now-EC.last)/1000);EC.last=now;
   const n=EC.mel[EC.i],r=readPitch(),nd=$('#ecNeedle');
   if(!(r.f>0&&r.cl>=.85)){nd.style.background='var(--miss,#8e8e93)';EC.hold=Math.max(0,EC.hold-dt*.5);EC.wh=Math.max(0,EC.wh-dt);return}
@@ -10145,6 +10203,7 @@ function renderPlan(){try{bkInfo()}catch(e){}
   try{pjarShow()}catch(e){console.warn('pjar',e)}
   try{stkShow()}catch(e){console.warn('stk',e)}
   try{trvShow()}catch(e){console.warn('trv',e)}
+  try{famShow()}catch(e){console.warn('fam',e)}
   try{plNav()}catch(e){console.warn('plnav',e)}
   // 곡별 진행
   DB.all('scores').then(all=>{const out=[];for(const r of all){const tk=takes.filter(t=>t.pid===r.id&&!t.wait);const ks=Object.entries(secState).filter(([k])=>k.startsWith(r.id+':'));if(!ks.length&&!tk.length)continue;
