@@ -802,6 +802,15 @@ const B = {
     g.add(mesh(new THREE.TorusGeometry(0.6, 0.09, 6, 22), b, 0, 0.62, -0.01, Math.PI / 2 - 0.1, 0, 0));
     g.add(mesh(new THREE.IcosahedronGeometry(0.16, 1), b, 0, 1.22, -0.06));
     if(k.big) g.scale.setScalar(1.15); return { bone: 'head', obj: g }; },
+  // 수박 모자: 반 쪼갠 수박 껍질(초록 바탕+진초록 줄무늬)을 투구처럼 쓰고, 테두리는 흰 속껍질+빨간 과육, 꼭지에 덩굴
+  melonhat: (k) => { const g = new THREE.Group(); const m = M(k.c || 0x2a8a3a, { roughness: 0.6 }); const st = M(0x14501e, { roughness: 0.7 }); const w = M(0xf4f0d8); const red = M(k.c2 || 0xe83a4a, { roughness: 0.5 }); m.side = THREE.DoubleSide;
+    g.add(mesh(new THREE.SphereGeometry(0.68, 16, 8, 0, Math.PI * 2, 0, Math.PI / 2.2), m, 0, 0.5, -0.02, -0.08, 0, 0, [1, 1.02, 1.04]));
+    for(let i = 0; i < 8; i++){ const a = i / 8 * Math.PI * 2; const s1 = mesh(new THREE.TorusGeometry(0.69, 0.035, 4, 14, Math.PI / 2.3), st, 0, 0.5, -0.02, 0, a, Math.PI / 2); g.add(s1); }
+    g.add(mesh(new THREE.TorusGeometry(0.66, 0.05, 6, 22), w, 0, 0.56, -0.02, Math.PI / 2 - 0.08, 0, 0));
+    g.add(mesh(new THREE.TorusGeometry(0.62, 0.06, 6, 22), red, 0, 0.53, -0.02, Math.PI / 2 - 0.08, 0, 0));
+    g.add(mesh(new THREE.CylinderGeometry(0.03, 0.04, 0.2, 5), st, 0.03, 1.2, -0.05, 0, 0, 0.4));
+    g.add(mesh(new THREE.TorusGeometry(0.08, 0.02, 4, 10, Math.PI * 1.4), st, 0.12, 1.28, -0.05, 0, 0, 0));
+    if(k.big) g.scale.setScalar(1.15); return { bone: 'head', obj: g }; },
   // 귀마개: 머리 위로 넘어가는 반원 띠+양쪽 귀를 덮는 복슬복슬 털 뭉치
   earmuff: (k) => { const g = new THREE.Group(); const b = M(k.c2 || 0xffffff, { roughness: 0.6 }); const f = M(k.c || 0xff6a8a, { roughness: 1, flatShading: true });
     g.add(mesh(new THREE.TorusGeometry(0.7, 0.045, 6, 20, Math.PI), b, 0, 0.36, 0.02));
