@@ -71,6 +71,7 @@ const ICON = {
   inkwell:'<path d="M7 9h10l1 10a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2z" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linejoin="round"/><path d="M9 9V6h6v3M7 15h10" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/>',
   ribbon:'<path d="M12 12c-3-5-8-6-8-2s5 3 8 2c3 1 8 2 8-2s-5-3-8 2z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/><path d="M11 13l-3 7M13 13l3 7" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/>',
   boat:'<path d="M3 14h18l-3 5H6z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/><path d="M12 4v10M12 5l6 8h-6" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/>',
+  pencase:'<rect x="3.5" y="9" width="17" height="10" rx="2.5" fill="none" stroke="currentColor" stroke-width="1.9"/><path d="M7 9V4.5M11 9V3.5M15 9V5M18 9V6.5" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/><path d="M3.5 13h17" stroke="currentColor" stroke-width="1.4"/>',
   thimble:'<path d="M7 20V10a5 5 0 0110 0v10z" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linejoin="round"/><path d="M5.5 20h13" stroke="currentColor" stroke-width="2" stroke-linecap="round"/><circle cx="10" cy="12" r=".9" fill="currentColor"/><circle cx="14" cy="12" r=".9" fill="currentColor"/><circle cx="12" cy="15" r=".9" fill="currentColor"/>',
   envelope:'<path d="M4 7h16v11H4z" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linejoin="round"/><path d="M4 7l8 6 8-6" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round" opacity=".7"/>',
   sachet:'<path d="M8 9h8l2 11H6z" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linejoin="round"/><path d="M9 9c0-2 1-3 3-3s3 1 3 3M12 3v3M10 13c1 1 3 1 4 0" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" opacity=".65"/>',
@@ -175,6 +176,7 @@ const PASSIVES = {
   boat:{name:'종이배', desc:'달리는 동안 내가 가는 쪽 앞(좌우 45도 안) 얼룩에게 피해 +16%, 레벨마다 +6% · 멈추지 않고 밀고 나가는 손을 위한 보조'},
   inkwell:{name:'가득 찬 잉크병', desc:'필살기 게이지가 가득 찬 동안 모든 공격 피해 +20%, 레벨마다 +6% · 필살기를 아껴 두고 버티는 손을 위한 보조'},
   ribbon:{name:'리본 끈', desc:'바로 전과 다른 무기로 맞힌 얼룩에게 피해 +17%, 레벨마다 +6% · 무기를 번갈아 엮어 때리는 손을 위한 보조'},
+  pencase:{name:'꽉 찬 필통', desc:'가진 무기 한 가지마다 모든 공격 피해 +4%, 레벨마다 가지당 +1% · 무기를 여러 갈래로 모으는 손을 위한 보조'},
   thimble:{name:'은 골무', desc:'바로 곁(110 안)에 붙은 얼룩에게 주는 피해 +20%, 레벨마다 +6% · 얼룩 무리 속으로 파고드는 손을 위한 보조'},
   envelope:{name:'편지 봉투', desc:'레벨이 오를 때마다 8초 동안 축하 편지가 날아와 모든 공격 피해 +24%, 레벨마다 +8% · 조각을 부지런히 모아 자주 레벨을 올리는 손을 위한 보조'},
   sachet:{name:'꽃향 주머니', desc:'필살기 꽃폭풍을 쓴 뒤 6초 동안 꽃향이 남아 모든 공격 피해 +25%, 레벨마다 +8% · 필살기를 아끼지 않고 터뜨려 몰아치는 손을 위한 보조'},
@@ -266,6 +268,8 @@ const ACH = [
   {id:'boatKill', name:'뱃길 내기', desc:'종이배로 앞쪽 얼룩을 누적 150마리 지워요', ink:80},
   {id:'tack500', name:'콕 찍기', desc:'압정으로 외톨이 얼룩을 누적 500번 때려요', ink:60},
   {id:'coat500', name:'다섯 번 덧칠', desc:'덧칠 붓으로 5겹 쌓인 얼룩을 누적 500번 때려요', ink:60},
+  {id:'pencase500', name:'필통 가득', desc:'꽉 찬 필통으로 무기 4가지 이상 든 채 누적 500번 때려요'},
+  {id:'pencaseKill', name:'연장 총동원', desc:'꽉 찬 필통으로 무기 4가지 이상 든 채 얼룩을 누적 150마리 지워요'},
   {id:'thimble500', name:'바늘 끝 버티기', desc:'은 골무로 바로 곁 얼룩을 누적 500번 때려요'},
   {id:'thimbleKill', name:'코앞 정리', desc:'은 골무로 바로 곁 얼룩을 누적 150마리 지워요'},
   {id:'envelope400', name:'축하 편지 더미', desc:'편지 봉투가 켜진 채 누적 400번 때려요'},
@@ -541,6 +545,8 @@ function inkwellOn(){ return !!(P && P.p && P.p.inkwell && P.ult >= ULT_NEED && 
 const RIBBON_K0 = .11; // 리본 끈: 그 얼룩을 바로 전에 때린 무기와 다른 무기로 맞히면 피해 +(11+6×레벨)%
 function ribbonSwap(e, src){ if(!src || src === 'seep') return false; const was = e.lastSrc; e.lastSrc = src; return !!was && was !== src; }
 function boatFront(e){ if(!(time - (P.movAt ?? -9) < BOAT_MOVE)) return false; let d = Math.atan2(e.y - P.y, e.x - P.x) - P.face; d = Math.atan2(Math.sin(d), Math.cos(d)); return Math.abs(d) <= BOAT_A; }
+const PCASE_K0 = .03, PCASE_FULL = 4; // 꽉 찬 필통: 가진 무기 가짓수 × (3+1×레벨)% 피해, 4가지 이상이면 기록
+function pencaseN(){ return P && P.p && P.p.pencase && P.w ? Object.keys(P.w).filter(k => P.w[k] > 0).length : 0; }
 const THIM_R = 110, THIM_K0 = .14; // 은 골무: 나와 가장자리 거리 110 안 얼룩에게 피해 +(14+6×레벨)%
 const thimbleNear = e => P && P.p && P.p.thimble && Math.hypot(e.x - P.x, e.y - P.y) - (e.r || 0) < THIM_R;
 const ENV_T = 8, ENV_K0 = .16; // 편지 봉투: 레벨이 오르면 8초 동안 피해 +(16+8×레벨)%
@@ -926,6 +932,7 @@ function damage(e, amt, kx, ky, src){
   if(P.p && P.p.boat && boatFront(e)){ amt *= 1 + BOAT_K0 + .06 * P.p.boat; e.boatAt = time; save.stats.boatHits = (save.stats.boatHits || 0) + 1; if(save.stats.boatHits >= 500) grantAch('boat500'); }
   if(inkwellOn()){ amt *= 1 + INKWELL_K0 + .06 * P.p.inkwell; e.inkwellAt = time; save.stats.inkwellHits = (save.stats.inkwellHits || 0) + 1; if(save.stats.inkwellHits >= 500) grantAch('inkwell500'); }
   if(ribbonSwap(e, src) && P.p && P.p.ribbon){ amt *= 1 + RIBBON_K0 + .06 * P.p.ribbon; e.ribbonAt = time; save.stats.ribbonHits = (save.stats.ribbonHits || 0) + 1; if(save.stats.ribbonHits >= 500) grantAch('ribbon500'); }
+  if(P.p && P.p.pencase){ const n = pencaseN(); if(n){ amt *= 1 + n * (PCASE_K0 + .01 * P.p.pencase); if(n >= PCASE_FULL){ e.pcAt = time; save.stats.pencaseHits = (save.stats.pencaseHits || 0) + 1; if(save.stats.pencaseHits >= 500) grantAch('pencase500'); } } }
   if(thimbleNear(e)){ amt *= 1 + THIM_K0 + .06 * P.p.thimble; e.thimAt = time; save.stats.thimbleHits = (save.stats.thimbleHits || 0) + 1; if(save.stats.thimbleHits >= 500) grantAch('thimble500'); }
   if(envOn()){ amt *= 1 + ENV_K0 + .08 * P.p.envelope; e.envAt = time; save.stats.envHits = (save.stats.envHits || 0) + 1; if(save.stats.envHits >= 400) grantAch('envelope400'); }
   if(sachetOn()){ amt *= 1 + SACHET_K0 + .08 * P.p.sachet; e.sachetAt = time; save.stats.sachetHits = (save.stats.sachetHits || 0) + 1; if(save.stats.sachetHits >= 400) grantAch('sachet400'); }
@@ -1013,6 +1020,7 @@ function killEnemy(e){
   if(P.p && P.p.boat && e.boatAt > time - .3){ run.boatKills = (run.boatKills || 0) + 1; save.stats.boatKills = (save.stats.boatKills || 0) + 1; if(save.stats.boatKills >= 150) grantAch('boatKill'); }
   if(P.p && P.p.inkwell && e.inkwellAt > time - .3){ run.inkwellKills = (run.inkwellKills || 0) + 1; save.stats.inkwellKills = (save.stats.inkwellKills || 0) + 1; if(save.stats.inkwellKills >= 150) grantAch('inkwellKill'); }
   if(P.p && P.p.ribbon && e.ribbonAt > time - .3){ run.ribbonKills = (run.ribbonKills || 0) + 1; save.stats.ribbonKills = (save.stats.ribbonKills || 0) + 1; if(save.stats.ribbonKills >= 150) grantAch('ribbonKill'); }
+  if(P.p && P.p.pencase && e.pcAt > time - .3){ run.pencaseKills = (run.pencaseKills || 0) + 1; save.stats.pencaseKills = (save.stats.pencaseKills || 0) + 1; if(save.stats.pencaseKills >= 150) grantAch('pencaseKill'); }
   if(P.p && P.p.thimble && e.thimAt > time - .3){ run.thimbleKills = (run.thimbleKills || 0) + 1; save.stats.thimbleKills = (save.stats.thimbleKills || 0) + 1; if(save.stats.thimbleKills >= 150) grantAch('thimbleKill'); }
   if(P.p && P.p.envelope && e.envAt > time - .3 && envOn()){ run.envKills = (run.envKills || 0) + 1; save.stats.envKills = (save.stats.envKills || 0) + 1; if(save.stats.envKills >= 150) grantAch('envelopeKill'); }
   if(P.p && P.p.sachet && e.sachetAt > time - .3 && sachetOn()){ run.sachetKills = (run.sachetKills || 0) + 1; save.stats.sachetKills = (save.stats.sachetKills || 0) + 1; if(save.stats.sachetKills >= 150) grantAch('sachetKill'); }
@@ -2548,6 +2556,7 @@ function draw(){
   if(starchOn()){ ctx.save(); ctx.strokeStyle = TH === 'night' ? 'rgba(255,255,255,.35)' : 'rgba(150,170,200,.45)'; ctx.lineWidth = 1.5; const rr = P.r + 9; ctx.beginPath(); for(let i = 0; i < 4; i++){ const a = time * 1.2 + i * TAU / 4; ctx.moveTo(P.x + Math.cos(a) * rr, P.y + Math.sin(a) * rr); ctx.arc(P.x, P.y, rr, a, a + .7); } ctx.stroke(); ctx.restore(); }
   if(P.p && P.p.tally){ ctx.save(); ctx.strokeStyle = TH === 'night' ? 'rgba(255,200,120,.75)' : 'rgba(200,60,40,.7)'; ctx.lineWidth = 2; ctx.lineCap = 'round'; const n = P.tallyN || 0, bx = P.x - 8, by = P.y - P.r - 22, segs = [[0, 0, 16, 0], [8, 0, 8, 16], [8, 8, 14, 8], [3, 7, 3, 16], [-1, 16, 17, 16]];
     for(let i = 0; i < n; i++){ const q = segs[i]; ctx.beginPath(); ctx.moveTo(bx + q[0], by + q[1]); ctx.lineTo(bx + q[2], by + q[3]); ctx.stroke(); } ctx.restore(); }
+  if(P.p && P.p.pencase){ const n = pencaseN(); ctx.save(); const cols = ['#E03131', '#1971C2', '#2F9E44', '#F08C00', '#7048E8', '#0C8599', '#C2255C', '#495057']; for(let i = 0; i < n; i++){ const x = P.x - (n - 1) * 3.5 + i * 7, y = P.y + P.r + 12; ctx.fillStyle = cols[i % cols.length]; ctx.globalAlpha = n >= PCASE_FULL ? .85 : .55; ctx.fillRect(x - 1.5, y - 5, 3, 9); ctx.beginPath(); ctx.moveTo(x - 1.5, y + 4); ctx.lineTo(x + 1.5, y + 4); ctx.lineTo(x, y + 7); ctx.fill(); } ctx.restore(); }
   if(P.p && P.p.thimble){ ctx.save(); ctx.strokeStyle = TH === 'night' ? 'rgba(206,212,218,.28)' : 'rgba(134,142,150,.3)'; ctx.lineWidth = 1.5; ctx.setLineDash([3, 9]); ctx.lineDashOffset = -time * 12; ctx.beginPath(); ctx.arc(P.x, P.y, THIM_R, 0, TAU); ctx.stroke(); ctx.setLineDash([]); ctx.restore(); }
   if(envOn()){ ctx.save(); const ex = P.x + Math.cos(time * 2.2) * 30, ey = P.y - 30 + Math.sin(time * 4.4) * 5; ctx.globalAlpha = Math.min(1, P.envT) * .9; ctx.translate(ex, ey); ctx.rotate(Math.sin(time * 3) * .25); ctx.fillStyle = '#FFF8E7'; ctx.strokeStyle = '#E8590C'; ctx.lineWidth = 1.6; ctx.fillRect(-8, -5.5, 16, 11); ctx.strokeRect(-8, -5.5, 16, 11); ctx.beginPath(); ctx.moveTo(-8, -5.5); ctx.lineTo(0, 1); ctx.lineTo(8, -5.5); ctx.stroke(); ctx.fillStyle = '#E03131'; ctx.beginPath(); ctx.arc(0, 1, 2, 0, TAU); ctx.fill(); ctx.restore(); }
   if(sachetOn()){ ctx.save(); for(let i = 0; i < 6; i++){ const a = time * 1.6 + i / 6 * TAU, rr = 26 + Math.sin(time * 4 + i) * 4; ctx.globalAlpha = Math.min(1, P.sachetT) * .7; ctx.fillStyle = i % 2 ? '#FF9EDB' : '#FFD23F'; ctx.beginPath(); ctx.arc(P.x + Math.cos(a) * rr, P.y + Math.sin(a) * rr - 4, 2.6, 0, TAU); ctx.fill(); } ctx.restore(); }
