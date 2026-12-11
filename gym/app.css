@@ -1292,3 +1292,12 @@ button.pg-tag.due{display:block;margin-top:4px;border:0;cursor:pointer;backgroun
 .cyc-tip{margin:8px 0 0;padding:8px 10px;border-radius:12px;background:rgba(255,255,255,.06);line-height:1.5}
 .cyc-st{margin-top:10px}.cyc-sr{display:grid;grid-template-columns:repeat(auto-fit,minmax(90px,1fr));gap:6px}.cyc-sr div{padding:6px 8px;border-radius:10px;background:rgba(255,255,255,.06);display:flex;flex-direction:column}.cyc-sr span{font-size:12px;opacity:.8}.cyc-sr small{opacity:.6;font-size:11px}
 .cyc-h{margin-top:8px}.cyc-hr{display:flex;justify-content:space-between;align-items:center;padding:2px 0}
+
+/* 부상 회복 일지 */
+.inj-f{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:6px 0 10px}.inj-f input[type=text]{flex:1;min-width:160px}
+.inj-r{padding:10px 0;border-top:1px solid rgba(255,255,255,.08)}.inj-r:first-of-type{border-top:0}.inj-bt{display:flex;gap:4px}
+.inj-pn{display:grid;grid-template-columns:repeat(11,1fr);gap:3px}.inj-pn button{min-height:30px;padding:0;font-size:12px;border-radius:8px;background:rgba(255,255,255,.07);border:1px solid transparent;color:inherit}
+.inj-pn button.on.g{background:#30D158;color:#06210f}.inj-pn button.on.y{background:#FF9F0A;color:#2a1700}.inj-pn button.on.r{background:#FF453A;color:#fff}
+.inj-sp{display:flex;align-items:flex-end;gap:2px;height:32px;margin-top:8px}.inj-sp i{flex:1;border-radius:2px;min-height:2px}.inj-sp i.e{height:3px;background:rgba(255,255,255,.15)}.inj-sp i.o{height:0}
+.inj-g{margin:8px 0 0;padding:8px 10px;border-radius:12px;background:rgba(255,255,255,.06);line-height:1.5}
+.inj-past{margin-top:8px}.inj-pr{display:flex;justify-content:space-between;gap:8px;padding:3px 0}

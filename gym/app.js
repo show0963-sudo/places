@@ -4222,7 +4222,7 @@ function renderRecord(){
     ${plateauCardHtml()}
     ${whmCardHtml()}
     ${weekSetsCardHtml()}
-    ${lpCardHtml()}
+    ${lpCardHtml()}${injCardHtml()}
     ${streakCardHtml()}
     ${condCardHtml()}
     ${moodCardHtml()}${gnCardHtml()}
@@ -4520,6 +4520,51 @@ function lpData(){ const t=today(), from=addDays(t,-27), last={}, days={};
   S.logs.forEach(l => { if(l.type==='test' || l.type==='sport') return; const gs=new Set(); (l.items||[]).forEach(it => { if((it.sets||[]).some(x => x.done!==false && ((+x.reps||0)>0 || (+x.sec||0)>0 || (+x.min||0)>0))) lpGroupsOf(it.k).forEach(g => gs.add(g)); });
     gs.forEach(g => { if(!last[g] || l.date>last[g]) last[g]=l.date; if(l.date>=from){ (days[g]=days[g]||new Set()).add(l.date); } }); });
   return REC_G.map(g => ({g, last:last[g]||null, ago:last[g]?Math.round((parseYmd(t)-parseYmd(last[g]))/864e5):null, n:days[g]?days[g].size:0})); }
+/* ---------- 부상 회복 일지: 다친 곳·날마다 통증 0~10·복귀 단계, 무릎·허리·어깨·손목은 '아픈 곳 피하기'와 이어짐 ---------- */
+const INJ_P=[['knee','무릎'],['back','허리'],['shoulder','어깨'],['wrist','손목'],['ankle','발목'],['elbow','팔꿈치'],['hip','엉덩이·고관절'],['neck','목'],['ham','허벅지 뒤'],['calf','종아리'],['etc','다른 곳']];
+const INJ_S={l:'왼쪽',r:'오른쪽',b:'양쪽',n:''};
+let INJ_FORM=false;
+function injL(){ const a=LS.get('inj',[]); return Array.isArray(a)?a.filter(x => x&&x.id&&x.p):[]; }
+function injSave(L){ LS.set('inj', L.slice(-30)); }
+function injName(x){ const p=(INJ_P.find(y => y[0]===x.p)||INJ_P[INJ_P.length-1])[1]; return (INJ_S[x.side]?INJ_S[x.side]+' ':'')+p; }
+function injDays(x, t){ return Math.round((parseYmd(t||today())-parseYmd(x.start))/864e5)+1; }
+function injStat(x){ const t=today(), E=Object.entries(x.log||{}).filter(([d]) => d<=t).sort((a,b) => a[0]<b[0]?-1:1), v=E.map(e => +e[1]);
+  const last=E.length?E[E.length-1]:null, a3=v.slice(-3), b3=v.slice(-6,-3), avg=A => A.length?A.reduce((s,n) => s+n,0)/A.length:null;
+  const ok3=a3.length===3&&a3.every(n => n<=2), tr=(a3.length&&b3.length)?avg(a3)-avg(b3):null;
+  const now=last?+last[1]:null, stage=now==null?null:ok3?'back':now<=2?'easy':now<=5?'rest':'stop';
+  return {E,last,now,stage,tr,ok3,peak:v.length?Math.max(...v):null,today:(x.log||{})[t]}; }
+const INJ_G={back:['🟢','복귀 단계','사흘 연속 통증 2 이하예요. 그 부위 운동을 평소 무게의 절반으로 시작해 주마다 10~20%씩 올려요. 다시 아프면 한 단계 내려요.'],
+  easy:['🟡','가볍게','통증 없는 범위에서 가볍게 움직여도 좋아요. 아픈 동작은 빼고, 다음 날 더 아프지 않은지 살펴요.'],
+  rest:['🟠','그 부위는 쉬기','그 부위는 쉬고 다른 부위나 걷기만 해요. 붓거나 열이 나면 얼음찜질을 해요.'],
+  stop:['🔴','쉬기','오늘은 쉬어요. 통증이 사흘 넘게 이어지거나 붓기·저림이 있으면 병원에서 진료를 받아요.']};
+function injSpark(x){ const t=today(), cells=[]; for(let i=20;i>=0;i--){ const d=addDays(t,-i), v=(x.log||{})[d], ok=d>=x.start; cells.push(`<i class="${v==null?(ok?'e':'o'):''}" style="${v!=null?`height:${4+v*2.6}px;background:${v<=2?'#30D158':v<=5?'#FF9F0A':'#FF453A'}`:''}" title="${fmtDay(d)}${v!=null?' · '+v:''}"></i>`); } return `<div class="inj-sp">${cells.join('')}</div>`; }
+function injRow(x){ const st=injStat(x), g=st.stage?INJ_G[st.stage]:null, tv=st.today;
+  const tr=st.tr==null?'':st.tr<=-1?' · 나아지는 중 ↘':st.tr>=1?' · 더 아파지는 중 ↗':' · 비슷해요';
+  return `<div class="inj-r"><div class="spread"><div><b>${esc(injName(x))}</b> <small class="muted">${injDays(x)}일째${x.memo?' · '+esc(x.memo):''}</small></div><span class="inj-bt"><button class="btn sm" data-injdone="${x.id}">다 나았어요</button><button class="btn sm ghost" data-injx="${x.id}" aria-label="지우기">✕</button></span></div>
+    <div class="small" style="margin:6px 0 4px">오늘 통증 ${tv!=null?`<b>${tv}</b>`:'<span class="muted">눌러서 남겨요</span>'}${st.peak!=null?` · 가장 셀 때 ${st.peak}`:''}${tr}</div>
+    <div class="inj-pn">${[0,1,2,3,4,5,6,7,8,9,10].map(n => `<button class="${tv===n?'on':''} ${n<=2?'g':n<=5?'y':'r'}" data-injp="${x.id}:${n}">${n}</button>`).join('')}</div>
+    ${injSpark(x)}${g?`<p class="inj-g small"><b>${g[0]} ${g[1]}</b> ${g[2]}</p>`:''}${x.pain?`<p class="small muted" style="margin:4px 0 0">'아픈 곳 피하기'에 ${josa(JN[x.p],'을','를')} 넣어 계획에서 부담 큰 동작을 빼고 있어요.</p>`:''}</div>`; }
+function injCardHtml(){ const L=injL(), on=L.filter(x => !x.done), past=L.filter(x => x.done).slice(-5).reverse();
+  const head=`<div class="spread"><h2>부상 회복 일지 ${tip('다친 곳과 날마다 통증(0 없음 ~ 10 아주 심함)을 남기면 나아지는 흐름과 지금 해도 되는 운동 정도를 알려 줘요. 무릎·허리·어깨·손목은 오늘 탭의 \'아픈 곳 피하기\'와 이어져 계획에서 그 관절에 부담 큰 동작이 빠져요. 의료 진단이 아니니 심하거나 오래가면 병원에 가 보세요.')}</h2>${INJ_FORM?'':'<button class="btn sm" data-inj="new">+ 다친 곳</button>'}</div>`;
+  const form=INJ_FORM?`<div class="inj-f"><select id="injP" style="width:auto">${INJ_P.map(([k,n]) => `<option value="${k}">${n}</option>`).join('')}</select><select id="injS" style="width:auto"><option value="n">쪽 없음</option><option value="l">왼쪽</option><option value="r">오른쪽</option><option value="b">양쪽</option></select>
+    <label class="small">다친 날 <input type="date" id="injD" value="${today()}" max="${today()}"></label><input type="text" id="injM" maxlength="30" placeholder="어떻게 (예: 데드리프트 하다 삐끗)">
+    <label class="small"><input type="checkbox" id="injAv" checked> 무릎·허리·어깨·손목이면 계획에서 빼기</label><div class="row" style="gap:6px;justify-content:flex-end;width:100%"><button class="btn sm" data-inj="cancel">닫기</button><button class="btn sm primary" data-inj="save">남기기</button></div></div>`:'';
+  if(!L.length&&!INJ_FORM) return `<div class="card inj-card">${head}<p class="small muted" style="margin:4px 0 0">다치거나 삐끗했을 때 남겨 두면 회복 흐름을 보며 무리하지 않게 돌아올 수 있어요.</p></div>`;
+  return `<div class="card inj-card">${head}${form}${on.map(injRow).join('')}${!on.length&&!INJ_FORM?'<p class="small muted" style="margin:4px 0 0">지금 낫는 중인 곳이 없어요 👍</p>':''}
+    ${past.length?`<details class="inj-past"><summary class="small">지난 부상 ${L.filter(x => x.done).length}번</summary>${past.map(x => `<div class="inj-pr small"><span>${esc(injName(x))}</span><span class="muted">${fmtDay(x.start)} · ${injDays(x,x.done)}일 만에 나음</span></div>`).join('')}</details>`:''}</div>`; }
+function injRedraw(){ const el=document.querySelector('.inj-card'); if(!el) return; const w=document.createElement('div'); w.innerHTML=injCardHtml(); el.replaceWith(w.firstElementChild); }
+function injPainSync(){ const L=injL(), want=new Set(L.filter(x => !x.done&&x.pain).map(x => x.p)), own=new Set(LS.get('injPain',[])||[]), P=new Set(painSet());
+  for(const j of own) if(!want.has(j)) P.delete(j); for(const j of want) P.add(j); settings.pain=[...P]; saveSettings(); LS.set('injPain',[...want]); }
+document.addEventListener('click', ev => { const b=ev.target.closest('[data-inj],[data-injp],[data-injdone],[data-injx]'); if(!b) return;
+  if(b.dataset.injp){ const [id,n]=b.dataset.injp.split(':'), L=injL(), x=L.find(y => y.id===id); if(!x) return; x.log=x.log||{}; const t=today(); if(x.log[t]===+n) delete x.log[t]; else x.log[t]=+n; injSave(L); return injRedraw(); }
+  if(b.dataset.injdone){ const L=injL(), x=L.find(y => y.id===b.dataset.injdone); if(!x) return; x.done=today(); injSave(L); injPainSync(); toast(`${injName(x)} 회복을 축하해요! 천천히 돌아가요`); return injRedraw(); }
+  if(b.dataset.injx){ if(b.dataset.sure!=='1'){ b.dataset.sure='1'; b.textContent='지울까요?'; return; } injSave(injL().filter(y => y.id!==b.dataset.injx)); injPainSync(); return injRedraw(); }
+  const a=b.dataset.inj; if(a==='new') INJ_FORM=true; else if(a==='cancel') INJ_FORM=false;
+  else if(a==='save'){ const p=$('#injP').value, d=$('#injD').value||today(); if(d>today()) return toast('앞으로의 날은 고를 수 없어요');
+    const x={id:uid(), p, side:$('#injS').value, start:d, memo:$('#injM').value.trim().slice(0,30), log:{}, pain:!!(JOINT[p]&&$('#injAv').checked), at:Date.now()};
+    const L=injL(); L.push(x); injSave(L); if(x.pain) injPainSync(); INJ_FORM=false; toast(x.pain?`${JN[p]}에 부담 큰 동작을 계획에서 뺐어요`:'남겼어요. 날마다 통증을 눌러 주세요'); }
+  injRedraw(); });
+window.__inj={list:injL, stat:injStat, html:injCardHtml, sync:injPainSync};
 function lpCardHtml(){ const L=lpData(); if(!L.some(x => x.last)) return ''; const mx=14, old=L.filter(x => x.ago==null || x.ago>=8).sort((a,b) => (b.ago==null?999:b.ago)-(a.ago==null?999:a.ago));
   return `<div class="card lp-card"><h2>부위별 마지막 운동 ${tip('부위마다 마지막으로 세트를 한 날이 며칠 전인지 보여 줘요. 막대가 길수록 오래 쉰 거예요. 한 부위를 8일 넘게 안 하면 힘이 조금씩 빠지기 시작해요. 줄을 누르면 그 부위 짧은 운동을 바로 시작할 수 있어요. 종목 연습과 측정은 빼요.')}</h2>
     <div class="lp-list">${L.map(x => { const w=x.ago==null?100:Math.min(100, x.ago/mx*100), cls=x.ago==null?'none':x.ago>=8?'old':x.ago<=3?'fresh':'mid';
