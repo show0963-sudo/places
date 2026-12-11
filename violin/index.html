@@ -1080,6 +1080,20 @@ body.inst-drum .kw-card{display:none}
 .skc-rels{display:flex;flex-wrap:wrap;gap:5px;margin-top:6px}
 .skc-rel{font-size:12px;padding:4px 9px;border-radius:999px}
 .skc-rel.on{background:rgba(100,181,255,.3);font-weight:700}
+.ifd-q{display:flex;flex-direction:column;gap:7px;margin-top:6px}
+.ifd-r{display:flex;gap:8px;align-items:center}
+.ifd-r>span{flex:0 0 76px;font-size:12.5px;opacity:.75}
+.ifd-res{display:flex;flex-direction:column;gap:6px;margin-top:12px}
+.ifd-it{display:flex;gap:10px;align-items:flex-start;padding:10px 12px;border-radius:14px;background:rgba(127,127,127,.1)}
+.ifd-it.best{background:rgba(100,181,255,.16)}
+.ifd-ic{font-size:24px;line-height:1.2}
+.ifd-tx{flex:1;min-width:0}
+.ifd-tx b{display:block;font-size:14.5px}.ifd-tx b small{font-weight:400;font-size:11.5px;opacity:.65;margin-left:4px}
+.ifd-tx>span{display:block;font-size:12px;opacity:.8;margin-top:2px}
+.ifd-tx em{font-style:normal;color:#FF9F0A}
+.ifd-tx p{margin:4px 0 0;font-size:12.5px;line-height:1.5}
+.ifd-go{margin-top:6px;font-size:12px;padding:4px 10px;border-radius:999px}
+.ifd-now{display:inline-block;margin-top:6px;font-size:11.5px;opacity:.65}
 .im-bar{display:flex;height:12px;border-radius:6px;overflow:hidden;background:rgba(120,120,128,.15);margin-top:10px}.im-bar i{display:block;height:100%}.im-bar .ct{background:#34C759}.im-bar .sc{background:#0A84FF}.im-bar .out{background:#FF9500}
 .iv-ans button.ok{background:rgba(52,199,89,.22)!important}.iv-ans button.no{background:rgba(255,59,48,.2)!important}
 .rhy-play{margin:4px 0 10px;padding:14px;border:1px solid var(--line);border-radius:16px;background:var(--bg)}
@@ -1538,6 +1552,11 @@ body.inst-drum .kw-card{display:none}
     <div class="card-head"><h2>악기 관리</h2><span class="hint" id="careSum"></span></div>
     <p class="hint" data-help="현·리드·헤드 같은 소모품은 연습 시간과 날짜로 닳아요. '오늘 했어요'를 누르면 그날부터 다시 세요. 기준은 흔히 권하는 대략적인 값이라 악기와 연주 습관에 따라 달라요.">마지막으로 바꾼 날부터 연습 시간과 날짜를 세서 알려 줘요.</p>
     <div class="list" id="careList"></div>
+  </div>
+  <div class="card ifd-card" style="margin-top:12px" id="ifdCard">
+    <div class="card-head"><h2>나에게 맞는 악기 찾기</h2><span class="hint" id="ifdSum"></span></div>
+    <p class="hint" data-help="두 번째 악기를 고르거나, 가족·친구에게 악기를 권할 때 써요. 질문을 고르면 14가지 악기 가운데 잘 맞는 셋을 이유·주의점과 함께 보여 줘요. 안 고른 질문은 상관없다고 봐요. 같은 칩을 다시 누르면 풀려요. 가격은 입문용 새 악기 대략값이에요. 연습실이 지원하는 악기는 바로 바꿀 수 있어요(기록은 악기마다 따로 남아 있어요).">몇 가지만 고르면 잘 맞을 악기 셋을 골라 줘요.</p>
+    <div id="ifdBody"></div>
   </div>
   <div class="card ins-card" style="margin-top:12px" id="insCard">
     <div class="card-head"><h2>악기 수첩</h2><span class="hint" id="insSum"></span></div>
@@ -6040,7 +6059,7 @@ $('#toneBtn').onclick=()=>{if(TONE.on)return toneEnd(false);toneStart()};
 $('#instSel')&&$('#instSel').addEventListener('change',()=>setTimeout(()=>{if(TONE.on)toneEnd(false);toneShow()},0));toneShow();window.__tone=TONE;
 /* ---------- 조율 탭 갈래 고르기: 카드가 많아 조율·소리 / 귀 훈련 / 악보·이론 / 연주 기술로 걸러 보기(settings.tunerGrp). 숨은 카드로 이동하면 자동으로 '전체' ---------- */
 const TG_N={all:'전체',tune:'조율·소리',ear:'귀 훈련',read:'악보·이론',tech:'연주 기술'};
-const TG_MAP={skcCard:'read',hzcCard:'tune',chfCard:'read',ivcCard:'read',ccgCard:'tech',swgCard:'ear',mntCard:'tech',insCard:'tune',tsrCard:'read',tqoCard:'read',bpqCard:'tech',rmaCard:'tune',civCard:'ear',enhCard:'read',krlCard:'read',osqCard:'tune',dsqCard:'ear',ncqCard:'ear',blnCard:'read',nmxCard:'read',mctCard:'ear',rgtCard:'tune',xprCard:'tech',orcCard:'read',scsCard:'read',ivsCard:'ear',dbmCard:'tune',nttCard:'ear',symCard:'read',svrCard:'tech',fptCard:'tech',axrCard:'read',vpqCard:'tune',mkmCard:'ear',sngCard:'ear',slwCard:'ear',trpCard:'read',glsCard:'read',toneCard:'tune',etCard:'tune',careCard:'tune',humCard:'tune',szCard:'tune',oscCard:'tune',rngCard:'tune',jiCard:'tune',hbCard:'tune',dsCard:'tune',sclCard:'tune',ladCard:'tech',ewCard:'ear',tsbCard:'tech',earCard:'ear',pmCard:'ear',imCard:'ear',ecCard:'ear',rmCard:'ear',rdCard:'ear',mdCard:'ear',cpCard:'ear',nrCard:'read',nwCard:'read',cspCard:'read',rnqCard:'read',tmCard:'read',czCard:'read',nvCard:'read',rnvCard:'read',svCard:'read',fgCard:'read',tapeCard:'read',fbCard:'read',dynCard:'tech',atkCard:'tech',xcCard:'tech',lgCard:'tech',trlCard:'tech',vibCard:'tech',bowCard:'tech',shCard:'tech',hmCard:'tech'};
+const TG_MAP={ifdCard:'tune',skcCard:'read',hzcCard:'tune',chfCard:'read',ivcCard:'read',ccgCard:'tech',swgCard:'ear',mntCard:'tech',insCard:'tune',tsrCard:'read',tqoCard:'read',bpqCard:'tech',rmaCard:'tune',civCard:'ear',enhCard:'read',krlCard:'read',osqCard:'tune',dsqCard:'ear',ncqCard:'ear',blnCard:'read',nmxCard:'read',mctCard:'ear',rgtCard:'tune',xprCard:'tech',orcCard:'read',scsCard:'read',ivsCard:'ear',dbmCard:'tune',nttCard:'ear',symCard:'read',svrCard:'tech',fptCard:'tech',axrCard:'read',vpqCard:'tune',mkmCard:'ear',sngCard:'ear',slwCard:'ear',trpCard:'read',glsCard:'read',toneCard:'tune',etCard:'tune',careCard:'tune',humCard:'tune',szCard:'tune',oscCard:'tune',rngCard:'tune',jiCard:'tune',hbCard:'tune',dsCard:'tune',sclCard:'tune',ladCard:'tech',ewCard:'ear',tsbCard:'tech',earCard:'ear',pmCard:'ear',imCard:'ear',ecCard:'ear',rmCard:'ear',rdCard:'ear',mdCard:'ear',cpCard:'ear',nrCard:'read',nwCard:'read',cspCard:'read',rnqCard:'read',tmCard:'read',czCard:'read',nvCard:'read',rnvCard:'read',svCard:'read',fgCard:'read',tapeCard:'read',fbCard:'read',dynCard:'tech',atkCard:'tech',xcCard:'tech',lgCard:'tech',trlCard:'tech',vibCard:'tech',bowCard:'tech',shCard:'tech',hmCard:'tech'};
 function tgCards(){const sec=$('#tab-tuner');if(!sec)return [];return [...sec.children].filter(c=>c.classList.contains('card')&&!c.classList.contains('tuner')&&c.id!=='skCard').map(c=>{let g=TG_MAP[c.id];if(!g){const h=c.querySelector('h2');g=h&&/롱톤/.test(h.textContent)?'tech':'tune'}c.dataset.tg=g;return c})}
 function tgSet(g){if(!TG_N[g])g='all';settings.tunerGrp=g;saveSettings();tgApply()}
 /* 연습 찾기: 카드 제목·작은 제목(h3)·설명 글에 검색어가 있으면 갈래와 상관없이 보여 줘요. Enter면 처음 맞는 곳으로 */
@@ -9632,6 +9651,44 @@ document.addEventListener('click',e=>{const c=e.target.closest('#skcCard');if(!c
 document.addEventListener('change',e=>{const c=e.target.closest&&e.target.closest('#skcCard');if(!c)return;const v=skcSt(),n=e.target.closest('[data-skcn]');if(n)v.r=ivcRead(n);else if(e.target.matches('[data-skct]'))v.t=e.target.value;else return;LS.set('skc',v);skcShow()});
 try{skcShow()}catch(e){console.warn('skc',e)}
 window.__skc={st:skcSt,spell:skcSpell,sig:skcSig,steps:skcSteps,show:skcShow};
+/* ---------- 나에게 맞는 악기 찾기 (#ifdCard): IFD_Q 7질문 칩 [data-ifdq="k:v"](다시 누르면 풀림), IFD_A 14악기 점수·이유, INST에 있으면 [data-ifdgo] #instSel 바꾸기, vp.ifd {a} ---------- */
+var IFD_Q=[['cost','예산',[['lo','50만 원 안'],['hi','더 써도 돼요']]],['quiet','소리',[['q','조용해야 해요'],['ok','괜찮아요']]],['role','하고 싶은 것',[['solo','혼자 반주까지'],['ens','합주·오케스트라'],['band','밴드']]],
+  ['genre','장르',[['cl','클래식'],['pop','팝·가요'],['jz','재즈'],['rk','록']]],['carry','들고 다니기',[['y','가볍게'],['n','집에 둬요']]],['fast','첫 곡까지',[['y','빨리'],['n','오래 걸려도']]],['sing','노래하며',[['y','같이 부르고 싶어요']]]];
+// [k,ico,이름,INST키,비용1~3,조용함1~3,반주0/1,합주 e/b/eb/'',장르,휴대1~3,쉬움1~3,노래0/1,가격 글,한 줄]
+var IFD_A=[['violin','🎻','바이올린','violin',2,1,0,'e','cl pop',3,1,0,'30~80만 원','음정을 손으로 만들어 처음 1년이 어렵지만, 오케스트라·실내악에서 노래하는 선율을 맡아요. 약음기로 소리를 줄일 수 있어요.'],
+  ['viola','🎻','비올라','viola',2,1,0,'e','cl',3,1,0,'40~100만 원','바이올린보다 낮고 따뜻해요. 오케스트라·실내악에서 늘 반가워하는 악기예요.'],
+  ['cello','🎻','첼로','cello',3,1,0,'e','cl pop',1,2,0,'70~200만 원','앉아서 연주해 자세가 편하고 음역이 사람 목소리와 비슷해요. 크고 무거워요.'],
+  ['piano','🎹','디지털 피아노','piano',2,3,1,'','cl pop jz',1,2,1,'50~150만 원','건반만 누르면 바른 음이 나 시작이 쉬워요. 헤드폰을 끼면 밤에도 쳐요. 혼자 화음·반주까지 돼요.'],
+  ['guitar','🎸','통기타','guitar',1,2,1,'b','pop rk',2,3,1,'15~50만 원','코드 몇 개로 금방 노래 반주를 해요. 손끝이 아프다가 2~3주면 굳어요.'],
+  ['eguitar','⚡','일렉기타','guitar',2,3,0,'b','rk pop jz',2,2,0,'30~80만 원(앰프 포함)','헤드폰 앰프로 조용히 연습해요. 밴드의 꽃이에요.'],
+  ['bass','🎸','베이스 기타','bass',2,3,0,'b','rk pop jz',2,2,0,'30~80만 원(앰프 포함)','밴드·재즈의 뼈대예요. 늘 사람이 모자라 합주에 끼기 쉬워요.'],
+  ['uke','🪕','우쿨렐레','',1,2,1,'','pop',3,3,1,'5~20만 원','작고 가볍고 싸요. 코드가 쉬워 며칠이면 노래 반주를 해요.'],
+  ['flute','🪈','플루트','flute',2,1,0,'eb','cl pop jz',3,2,0,'50~150만 원','가볍고 맑은 소리예요. 처음엔 소리 내기가 어지러울 수 있어요.'],
+  ['clarinet','🎷','클라리넷','clarinet',2,1,0,'eb','cl jz',3,2,0,'50~150만 원','부드러운 소리로 클래식·재즈를 오가요. 리드(갈대 조각)를 사서 써요.'],
+  ['sax','🎷','색소폰','sax',3,1,0,'b','jz pop',2,2,0,'100~300만 원','재즈·가요 선율에 멋진 소리예요. 소리가 커서 연습실이나 방음이 필요해요.'],
+  ['trumpet','🎺','트럼펫','trumpet',2,1,0,'eb','cl jz pop',3,1,0,'50~150만 원','밝고 힘찬 소리예요. 입술 힘이 붙을 때까지 꾸준함이 필요해요. 약음기가 있어요.'],
+  ['drum','🥁','전자 드럼','drum',3,2,0,'b','rk pop jz',1,2,0,'60~200만 원','박자 감각이 확 늘어요. 헤드폰을 써도 발 진동이 아래층에 가니 방진 매트를 깔아요.'],
+  ['kalimba','🎶','칼림바','',1,3,1,'','pop',3,3,0,'3~10만 원','엄지로 튕기는 작은 악기예요. 조용하고 바로 동요·가요를 쳐요.']];
+function ifdSt(){const v=LS.get('ifd',null);return Object.assign({a:{}},v&&typeof v==='object'?v:{})}
+function ifdScore(x,a){let sc=0;const why=[],bad=[];const W=(ok,w,t,n,nt)=>{if(ok){sc+=w;if(t)why.push(t)}else if(n){sc-=n;if(nt)bad.push(nt)}};
+  if(a.cost)W(a.cost==='hi'||x[4]<=2,a.cost==='lo'?(x[4]===1?2.5:1):0,a.cost==='lo'&&x[4]===1?'싸게 시작':'',x[4]>=3?4:0,'값이 나가는 편');
+  if(a.quiet)W(a.quiet==='ok'||x[5]>=3,a.quiet==='q'?3:0,a.quiet==='q'?'조용히 연습 가능':'',x[5]<=1?4:1.5,x[5]<=1?'소리가 커요':'조금 울려요');
+  if(a.role)W(a.role==='solo'?x[6]===1:a.role==='ens'?x[7].includes('e'):x[7].includes('b'),3,{solo:'혼자 반주까지',ens:'합주·오케스트라에 딱',band:'밴드에서 써요'}[a.role],2,'');
+  if(a.genre)W(x[8].includes(a.genre),2.5,{cl:'클래식',pop:'팝·가요',jz:'재즈',rk:'록'}[a.genre]+'에 잘 어울려요',1,'');
+  if(a.carry)W(a.carry==='n'||x[9]>=2,a.carry==='y'?(x[9]>=3?2:.5):0,a.carry==='y'&&x[9]>=3?'가벼워요':'',3,'크고 무거워요');
+  if(a.fast)W(a.fast==='n'||x[10]>=2,a.fast==='y'?(x[10]>=3?2.5:.5):1,a.fast==='y'&&x[10]>=3?'첫 곡이 빨라요':a.fast==='n'&&x[10]===1?'깊이 있게 오래 즐겨요':'',2.5,'처음이 어려운 편');
+  if(a.sing)W(x[11]===1,3,'노래하며 치기 좋아요',3,'노래하며 치기 어려워요');
+  return {x,sc,why,bad}}
+function ifdRank(a){return IFD_A.map(x=>ifdScore(x,a)).sort((p,q)=>q.sc-p.sc)}
+function ifdShow(){const box=$('#ifdBody');if(!box)return;const v=ifdSt(),a=v.a||{},n=IFD_Q.filter(q=>a[q[0]]).length,R=ifdRank(a).slice(0,3),cur=settings.instrument;
+  $('#ifdSum').textContent=n?`${R[0].x[2]} 추천`:'';
+  box.innerHTML=`<div class="ifd-q">${IFD_Q.map(([k,l,o])=>`<div class="ifd-r"><span>${l}</span><div class="hzc-chips">${o.map(([ov,on])=>`<button class="${a[k]===ov?'on':''}" data-ifdq="${k}:${ov}">${on}</button>`).join('')}</div></div>`).join('')}</div>
+    ${n?`<div class="ifd-res">${R.map((r,i)=>{const x=r.x,ik=x[3]&&INST[x[3]]?x[3]:'';return `<div class="ifd-it${i===0?' best':''}"><span class="ifd-ic">${x[1]}</span><div class="ifd-tx"><b>${i+1}. ${x[2]} <small>${x[12]}</small></b><span>${r.why.slice(0,4).join(' · ')}${r.bad.length?` <em>· ${r.bad[0]}</em>`:''}</span><p>${x[13]}</p>${ik?(ik===cur?'<span class="ifd-now">지금 연습실 악기</span>':`<button class="ifd-go" data-ifdgo="${ik}">연습실을 ${INST[ik].name||x[2]}로 바꾸기</button>`):''}</div></div>`}).join('')}</div>`:'<p class="hint" style="margin:8px 0 0">질문 몇 개만 골라도 잘 맞을 악기 셋을 찾아 줘요.</p>'}`}
+document.addEventListener('click',e=>{const c=e.target.closest('#ifdCard');if(!c)return;const q=e.target.closest('[data-ifdq]'),g=e.target.closest('[data-ifdgo]');
+  if(q){const v=ifdSt(),[k,o]=q.dataset.ifdq.split(':');v.a=v.a||{};if(v.a[k]===o)delete v.a[k];else v.a[k]=o;LS.set('ifd',v);ifdShow();return}
+  if(g){const sel=$('#instSel'),k=g.dataset.ifdgo;if(!sel||!INST[k])return;sel.value=k;sel.dispatchEvent(new Event('change'));setTimeout(ifdShow,50)}});
+try{ifdShow()}catch(e){console.warn('ifd',e)}
+window.__ifd={st:ifdSt,rank:ifdRank,show:ifdShow,A:IFD_A};
 function ecLoop(){if(!EC.on)return;EC.raf=requestAnimationFrame(ecLoop);if(EC.ph!=='play')return;const now=performance.now(),dt=Math.min(.1,(now-EC.last)/1000);EC.last=now;
   const n=EC.mel[EC.i],r=readPitch(),nd=$('#ecNeedle');
   if(!(r.f>0&&r.cl>=.85)){nd.style.background='var(--miss,#8e8e93)';EC.hold=Math.max(0,EC.hold-dt*.5);EC.wh=Math.max(0,EC.wh-dt);return}
