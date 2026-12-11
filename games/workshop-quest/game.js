@@ -271,6 +271,8 @@ const ACH = [
   {id:'ktimer8', name:'띠리링 요리사', desc:'주방 타이머를 누적 8번 맞춰 놓아요'},
   {id:'ktimerBig', name:'다 같이 띠리링', desc:'주방 타이머 한 번에 적 3마리 넘게 휘말리게 해요'},
   {id:'tipjar8', name:'팁이 쏠쏠', desc:'팁 통을 누적 8번 챙겨요'},
+  {id:'towel8', name:'땀 닦고 또 한 판', desc:'땀 닦는 수건을 누적 8번 챙겨요'},
+  {id:'towelFull', name:'수건 흠뻑', desc:'수건 하나로 적 5마리를 모두 쓰러뜨려 땀을 다 닦아요'},
   {id:'tipjarFull', name:'팁 통 가득', desc:'팁 통 하나로 적 6마리를 모두 쓰러뜨려 팁을 다 받아요'},
   {id:'awl8', name:'콕콕 송곳', desc:'송곳을 누적 8번 챙겨요'},
   {id:'awlBig', name:'한 점 뚫기', desc:'송곳으로 방어 4 넘는 적의 방어를 뚫고 때려요'},
@@ -668,7 +670,7 @@ function buildFloor(){
     for(let i = 0; i < 4; i++){ const r = pick(rooms), x = r.x + ri(0, r.w - 1), y = r.y + ri(0, r.h - 1); if(map[y * mw + x] === 1 && !itemAt(x, y)) items.push({x, y, k:'gold', v:Math.round((ri(3, 8) + run.floor) * (modIs('dark') ? 1.6 : 1))}); }
     // 방 사건: 커피 머신, 수상한 공구함, 도전의 종 (2층부터 한 층에 하나쯤)
     if(run.floor >= 3 && R() < .32){ for(let k = 0; k < 20; k++){ const r = pick(rooms.slice(1)); if(!r) break; const x = r.x + ri(1, Math.max(1, r.w - 2)), y = r.y + ri(1, Math.max(1, r.h - 2)); if(map[y * mw + x] === 1 && !itemAt(x, y) && !foeAt(x, y)){ items.push({x, y, k:'ev', ev:'shop'}); break; } } }
-    if(run.floor >= 2 && R() < .65){ const ev = pick(['machine', 'toolbox', 'bell', 'well', 'anvil', 'gacha', 'tmap', 'bounty', 'statue', 'clock', 'whet', 'forge', 'lock', 'domino', 'fan', 'sprink', 'vac', 'flood', 'breaker', 'scale', 'air', 'nailgun', 'epoxy', 'emag', 'gen', 'press', 'hoist', 'ringsaw', 'miter', 'sander', 'lathe', 'marker', 'file', 'blueprint', 'tarp', 'pack', 'hush', 'pylon', 'awl', 'tipjar', 'ktimer']); for(let k = 0; k < 20; k++){ const r = pick(rooms.slice(1)); if(!r) break; const x = r.x + ri(1, Math.max(1, r.w - 2)), y = r.y + ri(1, Math.max(1, r.h - 2)); if(map[y * mw + x] === 1 && !itemAt(x, y) && !foeAt(x, y)){ items.push({x, y, k:'ev', ev}); break; } } }
+    if(run.floor >= 2 && R() < .65){ const ev = pick(['machine', 'toolbox', 'bell', 'well', 'anvil', 'gacha', 'tmap', 'bounty', 'statue', 'clock', 'whet', 'forge', 'lock', 'domino', 'fan', 'sprink', 'vac', 'flood', 'breaker', 'scale', 'air', 'nailgun', 'epoxy', 'emag', 'gen', 'press', 'hoist', 'ringsaw', 'miter', 'sander', 'lathe', 'marker', 'file', 'blueprint', 'tarp', 'pack', 'hush', 'pylon', 'awl', 'tipjar', 'ktimer', 'towel']); for(let k = 0; k < 20; k++){ const r = pick(rooms.slice(1)); if(!r) break; const x = r.x + ri(1, Math.max(1, r.w - 2)), y = r.y + ri(1, Math.max(1, r.h - 2)); if(map[y * mw + x] === 1 && !itemAt(x, y) && !foeAt(x, y)){ items.push({x, y, k:'ev', ev}); break; } } }
   }
   run.floorTurns = 0; run.ktm = null; run.chkN = 0; run.stuck = 0; run.gripF = null; run.wellAtk = 0; run.guardT = 0; run.freezeT = 0; run.plasterUsed = false; run.helmetUsed = false; run.lockBox = null; goo.clear();
   if(run.mod){ const m = FLOOR_MODS[run.mod]; setTimeout(() => toast(`${m.ic} ${run.floor}층 ${m.name} · ${m.desc}`, true), 900); save.stats.mods = save.stats.mods || {}; save.stats.mods[run.mod] = 1; save.stats.modFloors = (save.stats.modFloors || 0) + 1; if(Object.keys(save.stats.mods).length >= 4) grant('mods4'); }
@@ -955,7 +957,7 @@ function killFoe(f){
   tut.kill = 1;
   if(!f.boss) corpses.push({k:f.kind, x:f.rx, y:f.ry, face:f.face || 1, size:f.size || 1, t:0});
   f.dead = true; run.kills++; save.stats.kills++;
-  tipjarPay(f);
+  tipjarPay(f); towelWipe(f);
   if(f.marked && f.markHit){ save.stats.markKills = (save.stats.markKills || 0) + 1; }
   if(f.wet > 0){ save.stats.wetKills = (save.stats.wetKills || 0) + 1; }
   if(charmIs('gear')){ const was = run.gearN || 0; if(was >= 3){ save.stats.gearKills = (save.stats.gearKills || 0) + 1; if(save.stats.gearKills >= 15) grant('gear15'); }
@@ -1155,6 +1157,11 @@ function roomEvent(it){
     fx.push({ring:true, x:it.x + .5, y:it.y + .5, t:.4, max:.4, c:'#12B886'});
     save.stats.ktimers = (save.stats.ktimers || 0) + 1; if(save.stats.ktimers >= 8) grant('ktimer8');
     toast(`⏲️ 주방 타이머 · ${KT_T}턴 뒤 이 자리에서 띠리링! 타이머 둘레 2칸 적에게 ${ktDmg()} 피해 · 적을 이쪽으로 꾀어 와요`, true); log('주방 타이머를 맞춰 놓았어요'); persist(); updateHud(); return; }
+  if(it.ev === 'towel'){ // 땀 닦는 수건: 다음에 쓰러뜨리는 적 5마리마다 체력 3+층
+    items.splice(items.indexOf(it), 1); run.towelN = (run.towelN || 0) + TOWEL_N; sfx('heal');
+    fx.push({ring:true, x:run.x + .5, y:run.y + .5, t:.4, max:.4, c:'#0CA678'});
+    save.stats.towels = (save.stats.towels || 0) + 1; if(save.stats.towels >= 8) grant('towel8');
+    toast(`🧺 땀 닦는 수건 · 다음에 쓰러뜨리는 적 ${run.towelN}마리마다 땀을 닦고 체력 +${TOWEL_H0 + run.floor}`, true); log('땀 닦는 수건을 챙겼어요'); persist(); updateHud(); return; }
   if(it.ev === 'tipjar'){ // 팁 통: 다음에 쓰러뜨리는 적 6마리마다 동전 4+층
     items.splice(items.indexOf(it), 1); run.tipN = (run.tipN || 0) + TIP_N; sfx('gold');
     fx.push({ring:true, x:run.x + .5, y:run.y + .5, t:.4, max:.4, c:'#F59F00'});
@@ -1471,6 +1478,8 @@ function ktTick(){ const k = run.ktm; if(!k) return; k.t--; if(k.t > 0) return; 
   for(const f of foes){ if(f.dead || Math.max(Math.abs(f.x - k.x), Math.abs(f.y - k.y)) > KT_R) continue; f.hp -= d; f.flash = .2; n++; texts.push({x:f.x + (f.boss ? 1 : .5), y:f.y - .2, v:'띠리링 ' + d, t:.8, c:'#12B886'}); if(f.hp <= 0) killFoe(f); }
   save.stats.ktimerHits = (save.stats.ktimerHits || 0) + n; if(n >= 3) grant('ktimerBig'); texts.push({x:k.x + .5, y:k.y - .5, v:n ? `띠리링! 적 ${n}마리` : '띠리링… 아무도 없었어요', t:1, c:'#12B886'}); log(n ? `주방 타이머가 울려 적 ${n}마리가 휘말렸어요` : '주방 타이머가 울렸지만 둘레에 적이 없었어요'); }
 const TIP_N = 6, TIP_G0 = 4; // 팁 통: 다음에 쓰러뜨리는 적 6마리마다 동전 4+층 — 동전을 바로 주는 이벤트(소원 우물·청소기)와 달리 싸워서 받는 팁
+const TOWEL_N = 5, TOWEL_H0 = 3; // 땀 닦는 수건: 다음에 쓰러뜨리는 적 5마리마다 체력 3+층 — 바로 채우는 찜질 팩과 달리 싸워서 채워요(팁 통의 체력판)
+function towelWipe(f){ if(!(run.towelN > 0)) return; const h = TOWEL_H0 + run.floor, before = run.hp; run.towelN--; if(run.hp > 0) run.hp = Math.min(maxHp(), run.hp + h); const g = run.hp - before; save.stats.towelKills = (save.stats.towelKills || 0) + 1; save.stats.towelHeal = (save.stats.towelHeal || 0) + g; texts.push({x:run.x + .5, y:run.y - .95, v:g ? `🧺 +${g}` : '🧺 개운!', t:.8, c:'#0CA678'}); if(!run.towelN){ grant('towelFull'); texts.push({x:run.x + .5, y:run.y - .6, v:'수건이 흠뻑 젖었어요', t:.8, c:'#0CA678'}); } }
 function tipjarPay(f){ if(!(run.tipN > 0)) return; const g = TIP_G0 + run.floor; run.tipN--; run.gold += g; save.stats.gold += g; save.stats.tipKills = (save.stats.tipKills || 0) + 1; save.stats.tipCoins = (save.stats.tipCoins || 0) + g; texts.push({x:f.x + .5, y:f.y - .95, v:`팁 +${g}`, t:.8, c:'#E67700'}); if(!run.tipN){ grant('tipjarFull'); texts.push({x:run.x + .5, y:run.y - .6, v:'팁 통이 비었어요', t:.8, c:'#E67700'}); } }
 const AWL_N = 5, AWL_BIG = 4; // 송곳: 다음 공격 5번(덤 공격 빼고)이 적 방어를 무시, 방어 4 넘는 적을 뚫으면 awlBig — 두꺼운 방어 적(시소·잭·뚜껑)에게 좋음(쇠지렛대 부적은 % 보너스, 이건 방어 무시)
 const PYLON_T = 8, PYLON_D0 = 4, PYLON_BIG = 3; // 안전 고깔: 8턴 동안 적 차례에 내 곁(체비셰프 1)으로 새로 들어온 적이 피해(4+층) + 한 턴 어질(held), 한 번에 3번 넘게 걸리면 pylonBig — 다가오는 적을 맞받는 함정
@@ -2840,6 +2849,12 @@ function drawItem(it, x, y, s){
     const tt = performance.now() / 1000, b = Math.sin(tt * 3) * s * .015; ctx.fillStyle = 'rgba(18,184,134,.16)'; ctx.beginPath(); ctx.ellipse(0, s * .3, s * .28, s * .08, 0, 0, TAU); ctx.fill();
     ctx.fillStyle = '#20C997'; ctx.strokeStyle = '#087F5B'; ctx.lineWidth = s * .03; ctx.beginPath(); ctx.arc(0, b, s * .22, 0, TAU); ctx.fill(); ctx.stroke(); ctx.fillStyle = '#FFFFFF'; ctx.beginPath(); ctx.arc(0, b, s * .15, 0, TAU); ctx.fill();
     ctx.fillStyle = '#087F5B'; ctx.fillRect(-s * .05, -s * .3 + b, s * .1, s * .08); ctx.strokeStyle = '#E03131'; ctx.lineWidth = s * .03; ctx.beginPath(); ctx.moveTo(0, b); ctx.lineTo(Math.cos(tt * 2) * s * .11, b + Math.sin(tt * 2) * s * .11); ctx.stroke(); }
+  else if(k === 'ev' && it.ev === 'towel'){ // 땀 닦는 수건: 접힌 초록 수건 두 장 + 줄무늬 + 김
+    const tt = performance.now() / 1000; ctx.fillStyle = 'rgba(12,166,120,.16)'; ctx.beginPath(); ctx.ellipse(0, s * .3, s * .3, s * .08, 0, 0, TAU); ctx.fill();
+    ctx.fillStyle = '#C3FAE8'; ctx.strokeStyle = '#0CA678'; ctx.lineWidth = s * .025; ctx.beginPath(); ctx.roundRect(-s * .26, s * .04, s * .52, s * .2, s * .06); ctx.fill(); ctx.stroke();
+    ctx.fillStyle = '#E6FCF5'; ctx.beginPath(); ctx.roundRect(-s * .22, -s * .14, s * .44, s * .19, s * .06); ctx.fill(); ctx.stroke();
+    ctx.fillStyle = '#20C997'; ctx.fillRect(-s * .22, -s * .07, s * .44, s * .035); ctx.fillRect(-s * .26, s * .11, s * .52, s * .035);
+    ctx.strokeStyle = 'rgba(12,166,120,.45)'; ctx.lineWidth = s * .02; for(let i = -1; i <= 1; i++){ const o = (tt * .6 + i * .33) % 1; ctx.globalAlpha = 1 - o; ctx.beginPath(); ctx.moveTo(i * s * .1, -s * .18 - o * s * .2); ctx.quadraticCurveTo(i * s * .1 + s * .04, -s * .24 - o * s * .2, i * s * .1, -s * .3 - o * s * .2); ctx.stroke(); } ctx.globalAlpha = 1; }
   else if(k === 'ev' && it.ev === 'tipjar'){ // 팁 통: 유리병 + 금빛 동전 + 'TIP' 띠, 동전이 살짝 튀어요
     const tt = performance.now() / 1000; ctx.fillStyle = 'rgba(245,159,0,.16)'; ctx.beginPath(); ctx.ellipse(0, s * .3, s * .26, s * .08, 0, 0, TAU); ctx.fill();
     ctx.fillStyle = 'rgba(208,235,255,.55)'; ctx.strokeStyle = 'rgba(116,143,252,.8)'; ctx.lineWidth = s * .025; ctx.beginPath(); ctx.roundRect(-s * .18, -s * .2, s * .36, s * .48, s * .08); ctx.fill(); ctx.stroke(); ctx.fillStyle = '#868E96'; ctx.fillRect(-s * .14, -s * .27, s * .28, s * .08);
@@ -3125,6 +3140,7 @@ function drawWorld(dt, t, ox, oy, x0, y0, x1, y1, A){
     if(charmIs('helmet') && !run.helmetUsed){ ctx.save(); ctx.fillStyle = CHARMS.helmet.col; ctx.beginPath(); ctx.arc(hx, hy - TS * .5, TS * .17, Math.PI, 0); ctx.fill(); ctx.fillRect(hx - TS * .22, hy - TS * .51, TS * .44, TS * .05); ctx.fillStyle = 'rgba(255,255,255,.6)'; ctx.fillRect(hx - TS * .02, hy - TS * .66, TS * .04, TS * .14); ctx.restore(); }
     if(charmIs('batt')){ const n = run.batN || 0; ctx.save(); const bx = hx - TS * .2, by = hy - TS * .66, bw = TS * .4, bh = TS * .14; ctx.fillStyle = 'rgba(255,255,255,.85)'; rr(bx, by, bw, bh, TS * .03); ctx.fill(); ctx.strokeStyle = CHARMS.batt.col; ctx.lineWidth = 1.6; ctx.stroke(); ctx.fillStyle = CHARMS.batt.col; ctx.fillRect(bx + bw, by + bh * .3, TS * .03, bh * .4);
       for(let i = 0; i < BATT_MAX; i++){ ctx.globalAlpha = i < n ? (n >= BATT_MAX ? .7 + .3 * Math.sin(t * 10) : 1) : .15; ctx.fillRect(bx + 2 + i * (bw - 4) / BATT_MAX, by + 2, (bw - 4) / BATT_MAX - 2, bh - 4); } ctx.restore(); }
+    if(run.towelN > 0){ ctx.save(); ctx.fillStyle = '#0CA678'; ctx.font = `800 ${Math.round(TS * .18)}px Pretendard Variable, sans-serif`; ctx.textAlign = 'center'; ctx.fillText('🧺 ' + run.towelN, hx - TS * .62, hy + TS * .78); ctx.restore(); }
     if(run.tipN > 0){ ctx.save(); ctx.fillStyle = '#E67700'; ctx.font = `800 ${Math.round(TS * .18)}px Pretendard Variable, sans-serif`; ctx.textAlign = 'center'; ctx.fillText('🪙 ' + run.tipN, hx - TS * .62, hy - TS * .45); ctx.restore(); }
     if(run.awlN > 0){ ctx.save(); ctx.fillStyle = '#4263EB'; ctx.font = `800 ${Math.round(TS * .18)}px Pretendard Variable, sans-serif`; ctx.textAlign = 'center'; ctx.fillText('🪛 ' + run.awlN, hx + TS * .62, hy - TS * .45); ctx.restore(); }
     if(run.pylonT > 0){ ctx.save(); ctx.fillStyle = '#E8590C'; ctx.font = `800 ${Math.round(TS * .18)}px Pretendard Variable, sans-serif`; ctx.textAlign = 'center'; ctx.fillText('🚧 고깔 ' + run.pylonT + '턴', hx, hy + TS * .78); ctx.restore(); }
