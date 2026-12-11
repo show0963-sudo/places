@@ -2388,6 +2388,7 @@ function renderFood(){
     ${balanceCardHtml()}
     ${nrcCardHtml()}
     ${measureCardHtml()}
+    ${bpCardHtml()}
     ${swCardHtml()}
     ${cafCardHtml()}
     ${fstCardHtml()}
@@ -2510,6 +2511,55 @@ const MS_K=[['waist','허리'],['hip','엉덩이'],['neck','목'],['chest','가�
 S.measure=LS.get('measure', []);
 function msSpark(vals){ const v=vals.filter(x => x!=null); if(v.length<2) return ''; const W=80, H=22, mn=Math.min(...v), mx=Math.max(...v), sp=(mx-mn)||1;
   return `<svg class="ms-sp" viewBox="0 0 ${W} ${H}" aria-hidden="true"><polyline points="${v.map((x,i) => `${(i*(W-4)/(v.length-1)+2).toFixed(1)},${(H-2-(x-mn)/sp*(H-4)).toFixed(1)}`).join(' ')}"/></svg>`; }
+/* ---------- 혈압·혈당 기록: 집에서 잰 값을 남기고 구간·흐름·운동 시작 전후 평균을 봐요(진단 아님) ---------- */
+const BP_CAT=[['정상','ok',(s,d) => s<120&&d<80],['주의','mid',(s,d) => s<130&&d<80],['고혈압 전단계','warn',(s,d) => s<140&&d<90],['고혈압 1기','bad',(s,d) => s<160&&d<100],['고혈압 2기','bad',() => true]];
+const GL_CAT=[['정상','ok',v => v<100],['공복혈당장애','warn',v => v<126],['당뇨 의심','bad',() => true]];
+let BP_MODE='bp', BP_FORM=false;
+function bpL(){ const a=LS.get('bp',[]); return Array.isArray(a)?a.filter(x => x&&x.d&&(x.s>0||x.g>0)).sort((a,b) => (a.d+(a.tm||''))<(b.d+(b.tm||''))?-1:1):[]; }
+function bpCat(sv,dv){ return BP_CAT.find(c => c[2](sv,dv)); }
+function glCat(v){ return GL_CAT.find(c => c[2](v)); }
+function bpAvg(A,k){ const v=A.map(x => +x[k]).filter(n => n>0); return v.length?Math.round(v.reduce((a,b) => a+b,0)/v.length):null; }
+function bpStats(){ const L=bpL(), t=today(), r14=L.filter(x => x.d>addDays(t,-14)), p14=L.filter(x => x.d<=addDays(t,-14)&&x.d>addDays(t,-28));
+  const B=L.filter(x => x.s>0), G=L.filter(x => x.g>0), first=B.slice(0,5), lastB=B.slice(-5);
+  return {L,B,G,r:{s:bpAvg(r14,'s'),d:bpAvg(r14,'di'),hr:bpAvg(r14,'hr'),g:bpAvg(r14,'g'),n:r14.length},p:{s:bpAvg(p14,'s'),d:bpAvg(p14,'di'),g:bpAvg(p14,'g')},
+    since:B.length>=10?{s0:bpAvg(first,'s'),d0:bpAvg(first,'di'),s1:bpAvg(lastB,'s'),d1:bpAvg(lastB,'di'),from:first[0].d}:null}; }
+function bpChart(A,k1,k2,lo,hi,lines){ if(A.length<2) return ''; const W=300,H=90,n=A.length,X=i => (6+i*(W-12)/(n-1)).toFixed(1),Y=v => (H-4-(Math.max(lo,Math.min(hi,v))-lo)/(hi-lo)*(H-8)).toFixed(1);
+  const pl=k => `<polyline class="${k}" points="${A.map((x,i) => X(i)+','+Y(+x[k])).join(' ')}"/>`;
+  return `<svg class="bp-ch" viewBox="0 0 ${W} ${H}" preserveAspectRatio="none" aria-hidden="true">${lines.map(v => `<line x1="0" x2="${W}" y1="${Y(v)}" y2="${Y(v)}"/><text x="${W-2}" y="${+Y(v)-2}">${v}</text>`).join('')}${pl(k1)}${k2?pl(k2):''}</svg>`; }
+function bpCardHtml(){ const st=bpStats(), L=st.L, t=today();
+  const head=`<div class="spread"><h2>혈압·혈당 기록 ${tip('집에서 잰 혈압(아침·저녁 같은 때, 5분 쉬고 앉아서)과 공복 혈당을 남기면 구간과 흐름을 보여 줘요. 운동을 꾸준히 하면 혈압·혈당이 조금씩 내려가는 경우가 많아요. 구간은 대한고혈압학회·당뇨병학회 기준을 따랐고, 진단은 병원에서 받아요. 쉬는 혈압이 180/110을 넘거나 가슴 통증·어지럼이 있으면 운동하지 말고 병원에 가요.')}</h2>${BP_FORM?'':'<button class="btn sm" data-bp="new">+ 재기</button>'}</div>`;
+  const seg=`<div class="seg bp-seg"><button class="${BP_MODE==='bp'?'on':''}" data-bpm="bp">혈압</button><button class="${BP_MODE==='gl'?'on':''}" data-bpm="gl">공복 혈당</button></div>`;
+  const now=new Date(), tm=`${pad(now.getHours())}:${pad(now.getMinutes())}`;
+  const form=BP_FORM?`<div class="bp-f">${BP_MODE==='bp'?`<label class="small">수축기 <input type="number" id="bpS" min="60" max="260" inputmode="numeric" placeholder="120"></label><label class="small">이완기 <input type="number" id="bpD" min="30" max="160" inputmode="numeric" placeholder="80"></label><label class="small">맥박 <input type="number" id="bpH" min="30" max="220" inputmode="numeric" placeholder="선택"></label>`
+      :`<label class="small">공복 혈당 <input type="number" id="bpG" min="40" max="500" inputmode="numeric" placeholder="95"> mg/dL</label>`}
+    <label class="small">날짜 <input type="date" id="bpDt" value="${t}" max="${t}"></label><label class="small">시각 <input type="time" id="bpTm" value="${tm}"></label>
+    <div class="row" style="gap:6px;justify-content:flex-end;width:100%"><button class="btn sm" data-bp="cancel">닫기</button><button class="btn sm primary" data-bp="save">남기기</button></div></div>`:'';
+  let body='';
+  if(BP_MODE==='bp'){ const B=st.B.slice(-30), last=B[B.length-1];
+    if(!last) body='<p class="small muted" style="margin:6px 0 0">집에서 잰 혈압을 남겨 보세요. 아침에 일어나 1시간 안, 화장실 다녀와서 재는 게 좋아요.</p>';
+    else { const c=bpCat(last.s,last.di), cc=st.r.s?bpCat(st.r.s,st.r.d):c;
+      body=`<div class="bp-top"><div class="bp-big ${c[1]}"><b>${last.s}/${last.di}</b><small>${fmtDay(last.d)}${last.tm?' '+last.tm:''} · ${c[0]}${last.hr?` · 맥박 ${last.hr}`:''}</small></div>
+        ${st.r.n>=2?`<div class="bp-big ${cc[1]}"><b>${st.r.s}/${st.r.d}</b><small>최근 2주 평균 · ${cc[0]}${st.p.s?` · 그 전 2주 ${st.p.s}/${st.p.d}`:''}</small></div>`:''}</div>
+        ${bpChart(B,'s','di',50,180,[120,80])}
+        ${st.since?`<p class="small" style="margin:6px 0 0">처음 다섯 번(${fmtDay(st.since.from)}~) ${st.since.s0}/${st.since.d0} → 최근 다섯 번 ${st.since.s1}/${st.since.d1}${st.since.s1<st.since.s0-2?' · 내려가고 있어요 👍':''}</p>`:''}
+        ${last.s>=180||last.di>=110?'<p class="bp-warn small">⚠️ 마지막 값이 아주 높아요. 오늘은 운동하지 말고 다시 재 보고, 그래도 높으면 병원에 가요.</p>':''}`; } }
+  else { const G=st.G.slice(-30), last=G[G.length-1];
+    if(!last) body='<p class="small muted" style="margin:6px 0 0">8시간 넘게 굶은 아침에 잰 혈당을 남겨 보세요.</p>';
+    else { const c=glCat(last.g);
+      body=`<div class="bp-top"><div class="bp-big ${c[1]}"><b>${last.g}<i> mg/dL</i></b><small>${fmtDay(last.d)} · ${c[0]}</small></div>${st.r.g?`<div class="bp-big ${glCat(st.r.g)[1]}"><b>${st.r.g}</b><small>최근 2주 평균${st.p.g?` · 그 전 ${st.p.g}`:''}</small></div>`:''}</div>${bpChart(G,'g','',60,180,[100,126])}`; } }
+  const rec=L.slice(-4).reverse();
+  return `<div class="card bp-card">${head}${seg}${form}${body}${rec.length?`<details class="bp-h"><summary class="small">최근 기록 ${L.length}개</summary>${rec.map(x => `<div class="bp-hr small"><span>${fmtDay(x.d)} ${x.tm||''}</span><span>${x.s?`${x.s}/${x.di}${x.hr?' · '+x.hr:''}`:''}${x.g?`혈당 ${x.g}`:''}</span><button class="btn sm ghost" data-bpx="${x.id}" aria-label="지우기">✕</button></div>`).join('')}</details>`:''}</div>`; }
+function bpRedraw(){ const el=document.querySelector('.bp-card'); if(!el) return; const w=document.createElement('div'); w.innerHTML=bpCardHtml(); el.replaceWith(w.firstElementChild); }
+document.addEventListener('click', ev => { const b=ev.target.closest('[data-bp],[data-bpm],[data-bpx]'); if(!b) return;
+  if(b.dataset.bpm){ BP_MODE=b.dataset.bpm; return bpRedraw(); }
+  if(b.dataset.bpx){ if(b.dataset.sure!=='1'){ b.dataset.sure='1'; b.textContent='지울까요?'; return; } LS.set('bp', bpL().filter(x => x.id!==b.dataset.bpx)); return bpRedraw(); }
+  const a=b.dataset.bp; if(a==='new') BP_FORM=true; else if(a==='cancel') BP_FORM=false;
+  else if(a==='save'){ const d=$('#bpDt').value||today(), tm=$('#bpTm').value||''; if(d>today()) return toast('앞으로의 날은 고를 수 없어요'); const x={id:uid(),d,tm,at:Date.now()};
+    if(BP_MODE==='bp'){ const sv=+$('#bpS').value, dv=+$('#bpD').value, hv=+$('#bpH').value; if(!(sv>=60&&sv<=260&&dv>=30&&dv<=160&&sv>dv)) return toast('혈압을 다시 확인해 주세요 (예: 120 / 80)'); x.s=sv; x.di=dv; if(hv>=30&&hv<=220) x.hr=hv; }
+    else { const g=+$('#bpG').value; if(!(g>=40&&g<=500)) return toast('혈당을 40~500 사이로 적어 주세요'); x.g=g; }
+    const L=bpL(); L.push(x); LS.set('bp', L.slice(-300)); BP_FORM=false; toast(x.s?`${x.s}/${x.di} · ${bpCat(x.s,x.di)[0]}`:`혈당 ${x.g} · ${glCat(x.g)[0]}`); }
+  bpRedraw(); });
+window.__bp={list:bpL, cat:bpCat, gcat:glCat, stats:bpStats, html:bpCardHtml};
 function measureCardHtml(){ const L=S.measure, last=L[L.length-1], first=L[0], ht=+settings.height||0;
   const lv=k => { for(let i=L.length-1;i>=0;i--) if(L[i][k]!=null) return L[i][k]; return null; }, wa=lv('waist'), hp=lv('hip'), whr=wa&&hp?wa/hp:null, whtr=wa&&ht?wa/ht:null;
   const rows=MS_K.map(([k,n]) => { const vs=L.map(x => x[k]).filter(x => x!=null), cur=vs[vs.length-1], d=vs.length>1?Math.round((cur-vs[0])*10)/10:null;
