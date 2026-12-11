@@ -906,6 +906,8 @@ h3{font-size:17px;margin:30px 4px 12px}
       {g:'one-stroke', t:'돌아선 끝걸음으로 방 1곳 정리하기', m:st('onestroke.v1', 'turnRooms'), n:1},
       {g:'starshard', t:'심벌즈 해골의 챙! 순간 굴러 1번 피하기', m:st('starshard.save.v1', 'cymbalRoll'), n:1},
       {g:'string-echo', t:'레지에로 나비 바람을 공중에서 1번 피하기', m:st('stringecho.v1', 'legAir'), n:1},
+      {g:'ink-garden', t:'벼루를 가득 채운 채 얼룩 30번 때리기', m:st('inkgarden.v2', 'inkstoneHits'), n:30},
+      {g:'metronome', t:'식어 가는 흐름으로 곡 1번 완주하기', m:st('metrorun.v1', 'coolPasses'), n:1},
       {g:'metronome', t:'안대 무대 켜고 곡 1번 완주하기', m:st('metrorun.v1', 'patchPasses'), n:1},
       {g:'metronome', t:'흉터 무대 켜고 곡 1번 완주하기', m:st('metrorun.v1', 'scarPasses'), n:1},
       {g:'string-echo', t:'오스티나토 딱정벌레의 음표 셋 다 넘기 1번', m:st('stringecho.v1', 'ostDodge'), n:1},
@@ -1396,6 +1398,8 @@ h3{font-size:17px;margin:30px 4px 12px}
       {g:'workshop', t:'C클램프 로봇 3대 부수기', m:st('workshop.v1', 'cclamps'), n:3},
       {g:'starshard', t:'심벌즈 해골 8마리 쓰러뜨리기', m:st('starshard.save.v1', 'cymbals'), n:8},
       {g:'string-echo', t:'레지에로 나비 6마리 쓰러뜨리기', m:st('stringecho.v1', 'legs'), n:6},
+      {g:'metronome', t:'식어 가는 흐름으로 곡 3번 완주하기', m:st('metrorun.v1', 'coolPasses'), n:3},
+      {g:'ink-garden', t:'벼루를 가득 채운 채 얼룩 30마리 지우기', m:st('inkgarden.v2', 'inkstoneKills'), n:30},
       {g:'string-echo', t:'오스티나토 딱정벌레 5마리 쓰러뜨리기', m:st('stringecho.v1', 'osts'), n:5},
       {g:'one-stroke', t:'끈기로 방 3개 끝내기', m:st('onestroke.v1', 'grits'), n:3},
       {g:'one-stroke', t:'먼지 다시 쌓인 방 6개 털기', m:st('onestroke.v1', 'dustRooms'), n:6},
@@ -1723,6 +1727,8 @@ h3{font-size:17px;margin:30px 4px 12px}
   (function(){
     const box = document.getElementById('news'); if(!box) return;
     const NEWS = [
+      {id:747, g:'metronome', ic:'🧊', t:'새 MOD: 식어 가는 흐름', d:'콤보가 없을 땐 음표가 1.35배로 빠르다가 콤보가 쌓일수록 식어 콤보 100에 제 속도가 돼요. 놓치면 다시 빨라져요. 달아오르는 흐름의 반대. 동전 +15%, 업적 2개.'},
+      {id:746, g:'ink-garden', ic:'🪨', t:'새 보조: 벼루', d:'대시하지 않고 버틴 시간만큼 먹이 갈려 피해가 늘어요. 6초면 가득 차 +20%(레벨마다 +6%). 대시하면 처음부터. 깃털 펜의 반대. 업적 2개.'},
       {id:745, g:'string-echo', ic:'🦋', t:'새 땅 적: 레지에로 나비', d:'leggiero 하고 1.4초 날갯짓한 뒤 바람이 땅을 휩쓸어요. 그 순간 곁 7칸에서 땅에 서 있으면 맞으니, 막대가 다 줄 때 맞춰 뛰어요. 업적 2개.'},
       {id:744, g:'starshard', ic:'🥁', t:'새 적: 심벌즈 해골', d:'섬 3·4·5에 나와요. 내 발밑에 파란 고리를 걸고 조이다가 챙! 하는 순간 구르고 있어야 피해요. 너무 일찍 구르면 소용없어요. 업적 2개.'},
       {id:743, g:'workshop', ic:'🗜️', t:'새 적: C클램프 로봇', d:'목공방·다락 기계실에 나와요. 곁에 오면 철컥 물어 걸어서 떠날 수 없게 해요. 클램프를 한 대 때리면 풀려나고, 그 뒤 2턴은 다시 물지 않아요. 업적 2개.'},
