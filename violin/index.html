@@ -668,6 +668,9 @@ body:not(.inst-piano) .fx-piano{display:none}body:not(.inst-fret) .fx-fret{displ
 .cnd-card{margin:12px 0 0}.cnd-q{display:flex;align-items:center;gap:10px;margin-top:8px;font-size:13px}.cnd-q>span{width:52px;flex:none;color:var(--txt-2)}.cnd-b{display:flex;gap:6px;flex:1;min-width:0}.cnd-b button{flex:1;min-width:0;padding:8px 4px;border-radius:999px;border:0;background:var(--chip-bg);font-size:13px;white-space:nowrap}.cnd-b button.on{background:var(--accent);color:#fff;font-weight:700}
 .cnd-tip{margin-top:6px;padding:10px 12px;border-radius:14px;background:rgba(48,209,88,.14);font-size:14px}.cnd-tip.mid{background:rgba(255,159,10,.15)}.cnd-tip.bad{background:rgba(255,69,58,.16)}.cnd-tip p{margin:4px 0 6px;font-size:13px;line-height:1.5}.cnd-tip small{opacity:.75}.cnd-tip button{font-size:12px;padding:5px 12px}
 .cnd-st{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin-top:8px}.cnd-st>div{display:grid;gap:2px;padding:8px;border-radius:12px;background:rgba(128,128,128,.12);text-align:center;font-size:12px}.cnd-st b{font-size:16px}.cnd-st small{opacity:.7;font-size:11px}
+.kw-wrap{display:flex;justify-content:center}.kw-svg{width:min(100%,300px);height:auto}.kw-s{cursor:pointer}.kw-s path{stroke:rgba(20,22,30,.6);stroke-width:1.2;transition:filter .15s}.kw-s text{fill:var(--txt);text-anchor:middle;font-weight:600;pointer-events:none}.kw-s:hover path{filter:brightness(1.25)}.kw-s.sel path{stroke:#FFD60A;stroke-width:2.6}.kw-s.nx path{stroke:#FF9F0A;stroke-width:2;stroke-dasharray:4 3}.kw-c{fill:var(--txt-3);text-anchor:middle}
+.kw-sel{margin-top:8px;padding:10px 12px;border-radius:14px;background:rgba(10,132,255,.12);font-size:14px}.kw-sel small{display:block;font-size:12px;opacity:.8;margin-top:2px}.kw-go{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}.kw-go button{flex:1;min-width:0;font-size:12.5px;padding:7px 8px;white-space:nowrap}
+body.inst-drum .kw-card{display:none}
 .im-bar{display:flex;height:12px;border-radius:6px;overflow:hidden;background:rgba(120,120,128,.15);margin-top:10px}.im-bar i{display:block;height:100%}.im-bar .ct{background:#34C759}.im-bar .sc{background:#0A84FF}.im-bar .out{background:#FF9500}
 .iv-ans button.ok{background:rgba(52,199,89,.22)!important}.iv-ans button.no{background:rgba(255,59,48,.2)!important}
 .rhy-play{margin:4px 0 10px;padding:14px;border:1px solid var(--line);border-radius:16px;background:var(--bg)}
@@ -1822,6 +1825,10 @@ body:not(.inst-piano) .fx-piano{display:none}body:not(.inst-fret) .fx-fret{displ
       <button data-ex="scale" title="두 옥타브 올라갔다 내려와요">음계 2옥타브</button>
       <button data-ex="arp" title="으뜸화음 두 옥타브">아르페지오</button>
     </div>
+  </div>
+  <div class="card kw-card" id="kwCard" style="margin-bottom:12px"><div class="card-head"><h2>조성 바퀴</h2><span class="hint" id="kwSum"></span></div>
+    <p class="hint" data-help="바깥 고리는 장조, 안쪽은 나란한조(단조)예요. 이웃한 조는 샵·플랫이 하나씩만 달라서 옆 칸으로 넓혀 가면 쉬워요. 최근 60일 동안 기초 연습 악보(롱톤·음계·아르페지오)를 연습한 만큼 진하게 칠해요. 칸을 누르면 그 조로 바로 연습할 수 있어요.">여러 조를 고르게 연습했는지 보고, 이웃한 조로 넓혀 가요.</p>
+    <div id="kwBody"></div>
   </div>
   <div class="card">
     <h2>악보 넣기</h2>
@@ -3719,6 +3726,33 @@ $('#qtCard').addEventListener('click',e=>{const g=e.target.closest('[data-qtgo]'
 function qtRemind(){const c=qtCfg();if(!c.ask||!qtIsQuiet())return;const k=todayKey();if(LS.get('quietAsk','')===k)return;LS.set('quietAsk',k);
   const M=QT_MUTE[careKind()]||QT_MUTE.str;setTimeout(()=>toast(c.mute?`🌙 조용한 시간이에요. ${qtJ(M[0],'을','를')} 챙겼나요?`:`🌙 조용한 시간이에요. 이웃을 위해 ${qtJ(M[0],'을','를')} 쓰거나 소리 없는 연습도 좋아요`,4200),600)}
 window.__qt={isQuiet:qtIsQuiet,next:qtNext,show:qtShow,cfg:qtCfg};
+
+/* ---------- 조성 바퀴: 5도권 바깥 장조·안쪽 나란한조, 최근 60일 기초 연습(take.pname '연습: E 장조 롱톤') 판 수로 진하기, 칸 누르면 판 수·최고·종류별 + openExercise, 다음 조 추천(연습한 조의 이웃 중 14일 안 한 것) ---------- */
+const KW_POS=[0,1,2,3,4,5,6,-5,-4,-3,-2,-1];let KW_SEL=null;
+function kwF(letter,minor){const T=minor?KEY_MIN:KEY_MAJ;for(const[f,n]of Object.entries(T))if(n===letter){const v=+f;return v===-6||v===-7?v+12:v===7?-5:v}return null}
+function kwData(){const now=Date.now(),by={},re=/([A-G](?:#|b)?) (장조|단조) (.+)$/;
+  for(const t of takes){if(t.wait||t.t<now-60*864e5)continue;const m=re.exec(t.pname||'');if(!m)continue;const minor=m[2]==='단조',f=kwF(m[1],minor);if(f==null)continue;
+    const k=(minor?'m':'M')+f,o=by[k]||(by[k]={n:0,best:0,last:0,kinds:{}});o.n++;o.best=Math.max(o.best,t.score||0);o.last=Math.max(o.last,t.t);o.kinds[m[3]]=(o.kinds[m[3]]||0)+1}
+  return by}
+function kwNext(by){const done=Object.keys(by);if(!done.length)return'M0';const cand=[];
+  for(const k of done){const minor=k[0]==='m',f=+k.slice(1),i=KW_POS.indexOf(f);for(const d of[1,-1]){const nf=KW_POS[(i+d+12)%12],nk=(minor?'m':'M')+nf,o=by[nk];if(!o||o.last<Date.now()-14*864e5)cand.push([nk,o?o.n:0,by[k].n])}}
+  cand.sort((a,b)=>a[1]-b[1]||b[2]-a[2]);return cand.length?cand[0][0]:null}
+function kwName(k){const minor=k[0]==='m',f=+k.slice(1);return keyName({fifths:f,mode:minor?'minor':'major'})}
+function kwShow(){const box=$('#kwBody');if(!box)return;const by=kwData(),mx=Math.max(1,...Object.values(by).map(o=>o.n)),nx=kwNext(by);
+  const C=120,arc=(r1,r2,i)=>{const a0=(i*30-15-90)*Math.PI/180,a1=(i*30+15-90)*Math.PI/180,P=(r,a)=>`${(C+r*Math.cos(a)).toFixed(1)},${(C+r*Math.sin(a)).toFixed(1)}`;return`M${P(r2,a0)}A${r2},${r2} 0 0 1 ${P(r2,a1)}L${P(r1,a1)}A${r1},${r1} 0 0 0 ${P(r1,a0)}Z`};
+  const seg=(k,r1,r2,i,lab,fs)=>{const o=by[k],a=o?.25+.75*o.n/mx:0,rl=(r1+r2)/2,an=(i*30-90)*Math.PI/180;
+    return`<g class="kw-s${KW_SEL===k?' sel':''}${nx===k?' nx':''}" data-kw="${k}" role="button" tabindex="0" aria-label="${kwName(k)}${o?` ${o.n}판`:''}"><path d="${arc(r1,r2,i)}" style="fill:${o?`rgba(10,132,255,${a.toFixed(2)})`:'rgba(128,128,128,.14)'}"/><text x="${(C+rl*Math.cos(an)).toFixed(1)}" y="${(C+rl*Math.sin(an)+fs*.35).toFixed(1)}" font-size="${fs}">${lab}</text></g>`};
+  const G=[];KW_POS.forEach((f,i)=>{const M=f===6?'F#':KEY_MAJ[f],m=f===6?'d#':KEY_MIN[f].toLowerCase();G.push(seg('M'+f,80,116,i,M,13),seg('m'+f,46,80,i,m,10.5))});const hi=x=>/kw-s (sel|nx)/.test(x),svg=G.filter(x=>!hi(x)).join('')+G.filter(hi).join('');
+  const n=Object.keys(by).length;$('#kwSum').textContent=`${n}/24 조`;
+  const sel=KW_SEL?by[KW_SEL]:null,DR=curInst().drum,T=curInst().piano?PIANO_EX:EX_KIND;
+  box.innerHTML=`<div class="kw-wrap"><svg viewBox="0 0 240 240" class="kw-svg">${svg}<text x="120" y="116" class="kw-c" font-size="11">장조 바깥</text><text x="120" y="131" class="kw-c" font-size="11">단조 안쪽</text></svg></div>
+    ${KW_SEL?`<div class="kw-sel"><b>${kwName(KW_SEL)}</b> <small>${sel?`최근 60일 ${sel.n}판 · 최고 ${Math.round(sel.best)}점 · ${Object.entries(sel.kinds).map(([k,v])=>`${k} ${v}`).join(', ')}`:'아직 연습 안 했어요'}</small>
+      ${DR?'':`<div class="kw-go">${Object.entries(T).map(([k,[l]])=>`<button data-kwex="${k}">${l}</button>`).join('')}</div>`}</div>`
+    :`<p class="hint" style="font-size:12.5px;margin:6px 0 0">${nx?`다음 추천: <b>${kwName(nx)}</b> (점선 칸) — 연습한 조의 이웃이라 손에 금방 익어요.`:'고르게 잘하고 있어요!'} 칸을 누르면 그 조로 연습해요.</p>`}`}
+$('#kwCard').addEventListener('click',e=>{const g=e.target.closest('[data-kw]');if(g){KW_SEL=KW_SEL===g.dataset.kw?null:g.dataset.kw;return kwShow()}
+  const x=e.target.closest('[data-kwex]');if(x&&KW_SEL){const minor=KW_SEL[0]==='m',f=+KW_SEL.slice(1);openExercise(x.dataset.kwex,{fifths:f,mode:minor?'minor':'major'})}});
+$('#kwCard').addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){const g=e.target.closest('[data-kw]');if(g){e.preventDefault();g.dispatchEvent(new MouseEvent('click',{bubbles:true}))}}});
+window.__kw={data:kwData,next:kwNext,show:kwShow};
 
 /* ---------- 오늘 컨디션: 연습 전 에너지(1 피곤·2 보통·3 좋음)·손팔(0 괜찮음·1 뻐근·2 아픔)을 눌러 오늘 연습 방법·시간 추천, 날별 vp.cond {날:{e,h}} 90일, 5일+ 쌓이면 에너지별 평균 점수(takes)·분(practiceLog) ---------- */
 const CND_E=[[1,'😪','피곤해요'],[2,'🙂','보통'],[3,'😄','좋아요']],CND_H=[[0,'괜찮아요'],[1,'조금 뻐근'],[2,'아파요']];
@@ -6952,7 +6986,7 @@ function switchTab(t){if(t!=='tuner'&&LT.on)$('#ltBtn').click();if(t!=='tuner'&&
   $$('#tabs button').forEach(b=>b.classList.toggle('on',b.dataset.tab===t||!!(inG&&b.dataset.group)));
   $$('#subtabs button').forEach(b=>b.classList.toggle('on',b.dataset.sub===t));document.body.classList.toggle('in-practice',inG);document.body.classList.toggle('on-home',t==='home');if(t==='posture')stHome(false);
   $$('.tab').forEach(s=>s.classList.toggle('on',s.id==='tab-'+t));
-  if(t==='home'){renderHome();flowRender()}if(t==='coach')renderCoach();if(t==='rank'){renderRank();renderLeague();renderRecital()}if(t==='metro'&&$('#mrToday'))$('#mrToday').textContent=metroTodayLine();if(t==='plan')renderPlan();if(t==='library'){renderLibrary();exFill();if(!$('#osList').innerHTML)osSearch().catch(()=>{})}if(t==='metro')mRender();if(t==='posture')poRender();if(t!=='posture'&&PO.on)poStop();if(t==='more')renderMore();if(t==='board')renderBoard();
+  if(t==='home'){renderHome();flowRender()}if(t==='coach')renderCoach();if(t==='rank'){renderRank();renderLeague();renderRecital()}if(t==='metro'&&$('#mrToday'))$('#mrToday').textContent=metroTodayLine();if(t==='plan')renderPlan();if(t==='library'){renderLibrary();exFill();try{kwShow()}catch(e){console.warn('kw',e)}if(!$('#osList').innerHTML)osSearch().catch(()=>{})}if(t==='metro')mRender();if(t==='posture')poRender();if(t!=='posture'&&PO.on)poStop();if(t==='more')renderMore();if(t==='board')renderBoard();
   if(t==='practice')renderPlist();
   if(t==='practice')setTimeout(()=>{if(renderPending&&osmd&&osmd.Sheet&&scoreEl.clientWidth){renderScore();onSectionChange()}drawLane()},0);}
 $$('#tabs button').forEach(b=>b.onclick=()=>switchTab(b.dataset.group?lastSub:b.dataset.tab));
