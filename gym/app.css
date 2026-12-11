@@ -1785,3 +1785,10 @@ button.pg-tag.due{display:block;margin-top:4px;border:0;cursor:pointer;backgroun
 .dog-g{margin-top:8px}.dog-g summary{cursor:pointer;color:var(--txt-2)}
 .dog-gi{display:flex;gap:8px;margin-top:8px}.dog-gi span{font-size:20px}.dog-gi p{margin:2px 0 0}
 .dog-f input{margin-left:6px;width:140px}
+
+/* 바깥 운동 옷차림 */
+.clo-feel{display:flex;align-items:baseline;gap:8px;margin:6px 0 8px}.clo-feel b{font-size:28px;font-variant-numeric:tabular-nums}.clo-feel span{font-size:13px;color:var(--txt-3)}
+.clo-l{display:grid;grid-template-columns:repeat(auto-fit,minmax(120px,1fr));gap:6px}
+.clo-l div{display:flex;flex-direction:column;gap:2px;padding:10px;border-radius:14px;background:rgba(127,127,127,.08)}
+.clo-l span{font-size:22px}.clo-l small{font-size:11px;color:var(--txt-3)}.clo-l b{font-size:13.5px;line-height:1.4}
+.clo-n{margin-top:8px}.clo-n p{margin:4px 0 0}

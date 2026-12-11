@@ -376,7 +376,7 @@ function renderToday(){
     </div>
     ${recoveryCardHtml(plan)}
     ${bagCardHtml(plan, type, tsp)}
-    ${wxCardHtml()}
+    ${wxCardHtml()}${cloCardHtml()}
   </div><div>
     <div class="card"><div class="spread"><h2>오늘 먹은 것</h2><button class="btn sm" data-go="food">${ico('plus')}적기</button></div>
       ${macroBars(food, tg, true)}</div>
@@ -6293,6 +6293,27 @@ async function wxFetch(force){ const W=LS.get('wx',{}); if(!W.loc || wxBusy) ret
     W.d={cur, uv:f.hourly.uv_index?f.hourly.uv_index[i0]:null, pm10:aq('pm10',ai), pm25:aq('pm2_5',ai), hours}; W.at=Date.now(); W.err=0; LS.set('wx', W);
   }catch(e){ W.err=Date.now(); LS.set('wx', W); }
   wxBusy=false; const b=document.getElementById('wxBody'); if(b) b.innerHTML=wxInner(); }
+/* ---------- 바깥 운동 옷차림: 날씨 캐시(gym.wx 6시간 안 체감·바람·비·자외선·미세먼지) 또는 직접 고른 기온 + 활동(달리기 +10°·걷기 +5°·자전거 0°, 바람 5m/s+면 −3°)으로 '움직일 때 체감' → 위·아래·더할 것, 비·자외선·미세먼지 안내. gym.clo {act,man} ---------- */
+const CLO_ACT=[['run','🏃','달리기',10],['walk','🚶','걷기·등산',5],['bike','🚲','자전거',0]];
+const CLO_B=[[24,'🎽','민소매·반팔 땀 잘 마르는 옷','반바지',''],[16,'👕','반팔','반바지',''],[10,'👕','얇은 긴팔(또는 반팔+토시)','반바지나 얇은 레깅스',''],[4,'🧥','긴팔 + 얇은 바람막이','긴 레깅스·트레이닝 바지','얇은 장갑'],[-3,'🧥','기모 긴팔 + 바람막이','기모 레깅스','장갑·귀 덮는 모자·넥워머'],[-99,'🧣','속옷(땀 마르는) + 기모 + 방풍 3겹','기모 레깅스 + 바람막이 바지','두꺼운 장갑·모자·넥워머, 얼굴 보호']];
+function cloSt(){ const v=LS.get('clo',{}); return Object.assign({act:'run', man:null}, v&&typeof v==='object'?v:{}); }
+function cloWx(){ const W=LS.get('wx',{}); if(!W||!W.d||!W.at||Date.now()-W.at>6*3600e3) return null; const c=W.d.cur||{}; const t=c.apparent_temperature!=null?c.apparent_temperature:c.temperature_2m; if(t==null) return null;
+  return {t, wind:c.wind_speed_10m||0, rain:(c.precipitation||0)>0.2||(c.weather_code>=51&&c.weather_code<=99), snow:c.weather_code>=71&&c.weather_code<=86, uv:W.d.uv, pm:(typeof wxPmLv==='function')?wxPmLv(W.d.pm10,W.d.pm25):0, loc:(W.loc&&W.loc.n)||''}; }
+function cloCalc(base, act, wind){ const A=CLO_ACT.find(a => a[0]===act)||CLO_ACT[0], feel=base+A[3]-(wind>=5?3:0); const B=CLO_B.find(b => feel>=b[0])||CLO_B[CLO_B.length-1]; return {feel:Math.round(feel), B, A}; }
+function cloCardHtml(){ const v=cloSt(), w=cloWx(), base=w&&v.man==null?w.t:(v.man!=null?v.man:10), R=cloCalc(base, v.act, w&&v.man==null?w.wind:0);
+  const notes=[]; if(w&&v.man==null){ if(w.rain) notes.push(w.snow?'❄️ 눈이 와요. 미끄럼 방지 신발, 방수 겉옷.':'☔ 비가 와요. 챙 있는 모자와 방수 겉옷, 젖어도 무겁지 않은 옷.'); if(w.uv!=null&&w.uv>=6) notes.push(`😎 자외선 ${Math.round(w.uv)}로 강해요. 선크림·모자·선글라스.`); if(w.pm>=2) notes.push('😷 미세먼지가 나빠요. 실내 운동이 더 좋아요.'); if(w.wind>=5) notes.push(`💨 바람 ${Math.round(w.wind)}m/s라 3° 더 춥게 쳤어요.`); }
+  if(R.feel<4) notes.push('🧤 손·귀가 먼저 시려요. 몸이 데워지면 장갑을 벗어 주머니에.');
+  return `<div class="card clo-card"><div class="spread"><h2>👕 바깥 운동 옷차림 ${tip('움직이면 몸이 데워져서 실제보다 따뜻하게 느껴져요. 달리기는 체감 온도에 약 10°, 빠르게 걷기·등산은 5°를 더하고, 자전거는 바람 때문에 그대로 봐요. 그 "움직일 때 체감"으로 옷을 골라요. 출발할 때 살짝 춥다 싶으면 딱 맞아요. 날씨 카드에서 받아 둔 날씨를 쓰고, 없으면 기온을 직접 골라요.')}</h2><span class="small muted">${w&&v.man==null?`${esc(w.loc)} 체감 ${Math.round(w.t)}°`:'기온 직접'}</span></div>
+    <div class="chips" style="margin:6px 0">${CLO_ACT.map(a => `<button class="chip${v.act===a[0]?' on':''}" data-cloa="${a[0]}">${a[1]} ${a[2]}</button>`).join('')}</div>
+    <div class="clo-feel"><b>${R.feel}°</b><span>${esc(R.A[2])}할 때 체감${R.A[3]?` (+${R.A[3]}°)`:''}</span></div>
+    <div class="clo-l"><div><span>${R.B[1]}</span><small>위</small><b>${R.B[2]}</b></div><div><span>👖</span><small>아래</small><b>${R.B[3]}</b></div>${R.B[4]?`<div><span>🧤</span><small>더할 것</small><b>${R.B[4]}</b></div>`:''}</div>
+    ${notes.length?`<div class="clo-n">${notes.map(n => `<p class="small">${n}</p>`).join('')}</div>`:''}
+    <div class="row small" style="gap:6px;align-items:center;flex-wrap:wrap;margin-top:8px"><span class="muted">기온 직접</span>${[-10,-5,0,5,10,15,20,25,30].map(t => `<button class="chip${v.man===t?' on':''}" data-clot="${t}">${t}°</button>`).join('')}${w&&v.man!=null?'<button class="chip ghost" data-clot="wx">날씨 따라</button>':''}</div></div>`; }
+function cloRedraw(){ const el=document.querySelector('.clo-card'); if(!el) return; const w=document.createElement('div'); w.innerHTML=cloCardHtml(); el.replaceWith(w.firstElementChild); }
+document.addEventListener('click', ev => { const a=ev.target.closest('[data-cloa]'), t=ev.target.closest('[data-clot]'); if(!a&&!t) return; const v=cloSt();
+  if(a) v.act=a.dataset.cloa; else { const x=t.dataset.clot; v.man=x==='wx'?null:(v.man===+x?null:+x); }
+  LS.set('clo', v); cloRedraw(); });
+window.__clo={st:cloSt, calc:cloCalc, wx:cloWx, html:cloCardHtml};
 function wxInner(){ const W=LS.get('wx',{});
   if(!W.loc) return `<p class="small" style="margin:6px 0 8px">지금 바깥에서 뛰거나 걸어도 괜찮은지 날씨·체감 온도·미세먼지·자외선으로 알려 줘요. 위치는 이 기기에만 저장해요.</p>
     <button class="btn sm primary" data-wx="geo">${ico('sun')}내 위치로 보기</button><div class="chips" style="margin-top:8px">${WX_CITY.map((c,i) => `<button class="chip" data-wxc="${i}">${c[0]}</button>`).join('')}</div>`;
