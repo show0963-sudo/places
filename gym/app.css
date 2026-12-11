@@ -1804,3 +1804,16 @@ button.pg-tag.due{display:block;margin-top:4px;border:0;cursor:pointer;backgroun
 .sen-hist span{flex:1;max-width:36px;border-radius:6px 6px 3px 3px;background:rgba(255,149,0,.55);position:relative}
 .sen-hist span.ok{background:rgba(52,199,89,.6)}
 .sen-hist em{position:absolute;top:-15px;left:0;right:0;text-align:center;font-size:10px;font-style:normal;color:var(--txt-3)}
+
+.afd-q{display:flex;flex-direction:column;gap:8px;margin-top:8px}
+.afd-r{display:flex;gap:10px;align-items:center}
+.afd-r>span{flex:0 0 64px}
+.afd-res{display:flex;flex-direction:column;gap:6px;margin-top:10px}
+.afd-it{display:flex;gap:10px;align-items:center;padding:10px 12px;border-radius:14px;background:rgba(127,127,127,.08)}
+.afd-it.best{background:rgba(0,122,255,.12)}
+.afd-it .grow{flex:1;min-width:0}
+.afd-it b{display:block;font-size:14px}
+.afd-it small{display:block;color:var(--txt-3);font-size:12px}
+.afd-it small em{font-style:normal;color:var(--warn,#FF9500)}
+.afd-it p{margin:3px 0 0;font-size:12.5px;line-height:1.45}
+.afd-ic{font-size:24px}

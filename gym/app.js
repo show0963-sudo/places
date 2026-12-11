@@ -128,6 +128,41 @@ document.addEventListener('click', ev => { const b=ev.target.closest('[data-fcs]
   if(full.length){ const H=LS.get('focusHist',[]); H.unshift({g:f.g,start:f.start,end:today(),before:f.before!=null?f.before:fcsBefore(f.g,f.start),after}); LS.set('focusHist',H.slice(0,10)); }
   LS.set('focus',null); if(e.dataset.fcsend==='save') try{ wkgPoints(10); }catch(er){} toast(e.dataset.fcsend==='save'?'4주 집중 끝! 누크 포인트 +10':'집중 부위를 그만뒀어요. 계획이 원래대로 돌아가요'); try{ render(); }catch(er){ fcsRedraw(); } });
 window.__fcs={fcsGet,fcsActive,fcsSets,fcsWeeks,fcsCardHtml};
+/* ---------- 나에게 맞는 운동 찾기: 7가지 질문(누구와·어디서·겨루기·비용·관절·목표·시간) 칩으로 고르면 18가지 활동 점수 매겨 위 3개+이유, 종목(SPK)이면 내 종목에 넣기. gym.afd {a{q:v},open} ---------- */
+const AFD_Q=[['who','누구와',[['solo','혼자'],['grp','여럿이']]],['where','어디서',[['in','실내'],['out','바깥']]],['comp','겨루기',[['y','좋아요'],['n','싫어요']]],['cost','비용',[['lo','적게'],['hi','괜찮아요']]],
+  ['joint','무릎·허리',[['ok','괜찮아요'],['soft','부담 적게']]],['goal','바라는 것',[['h','심폐·체중'],['s','근력'],['f','유연성'],['m','스트레스 풀기']]],['time','한 번에',[['short','30분 안'],['long','1시간도 OK']]]];
+// [k,ico,이름,who s/g/b,where i/o/b,겨루기 0/1,비용 1~3,충격 1~3,목표,시간 s/l/b,SPK키,한 줄]
+const AFD_A=[['run','🏃','달리기','b','o',0,1,3,'hm','b','run','신발 하나로 바로 시작. 처음엔 걷기와 번갈아요.'],['walk','🚶','빠르게 걷기','s','o',0,1,1,'hm','b','','숨이 조금 찰 만큼 빠르게. 관절 부담이 가장 적어요.'],
+  ['swim','🏊','수영','s','i',0,2,1,'hs','l','swim','온몸을 쓰고 관절 부담이 적어요. 강습으로 시작하면 빨라요.'],['bike','🚲','자전거','s','o',0,2,1,'hm','l','','무릎 충격이 적어요. 헬멧은 꼭.'],
+  ['climb','🧗','클라이밍','b','i',0,2,2,'sm','l','climb','문제를 푸는 재미로 하는 근력 운동이에요. 손가락·어깨는 천천히.'],['yoga','🧘','요가','g','i',0,2,1,'fm','l','','유연성과 마음 다스리기에 좋아요. 집에서 영상으로도 돼요.'],
+  ['pilates','🤸','필라테스','g','i',0,3,1,'fs','l','','몸통 근력과 자세에 좋아요. 기구 수업은 비용이 들어요.'],['badminton','🏸','배드민턴','g','i',1,1,2,'hm','l','badminton','동네 체육관에서 싸게 시작해요. 땀이 많이 나요.'],
+  ['tennis','🎾','테니스','g','o',1,3,2,'hm','l','tennis','처음엔 강습이 필요해요. 오래 즐길 수 있는 운동이에요.'],['pingpong','🏓','탁구','g','i',1,1,1,'m','l','pingpong','좁은 곳에서도 되고 반응 속도가 좋아져요.'],
+  ['hike','⛰️','등산','b','o',0,1,2,'hsm','l','','다리 힘과 기분 전환에 좋아요. 내려올 때 무릎을 조심해요.'],['dance','💃','댄스','g','i',0,2,2,'hm','l','','음악이 있어 시간 가는 줄 몰라요.'],
+  ['boxing','🥊','복싱','b','i',1,2,2,'hsm','l','boxing','스트레스가 확 풀려요. 스파링 없이 미트·샌드백만 해도 돼요.'],['weights','🏋️','웨이트(헬스)','s','i',0,2,1,'s','b','','근력에 가장 확실해요. 이 운동방 계획이 바로 도와줘요.'],
+  ['golf','⛳','골프','g','o',1,3,1,'m','l','golf','사람을 만나며 걷는 운동이에요. 비용이 드는 편이에요.'],['home','🏠','홈트(맨몸)','s','i',0,1,2,'hs','s','','20분이면 충분해요. 오늘 탭 계획을 그대로 따라 해요.'],
+  ['rope','🪢','줄넘기','s','b',0,1,3,'h','s','','짧고 굵게 심폐를 올려요. 층간 소음과 발목을 조심해요.'],['futsal','⚽','풋살','g','o',1,1,3,'hm','l','','함께 뛰는 재미가 커요. 방향 전환이 많아 발목을 풀고 해요.']];
+function afdSt(){ const v=LS.get('afd',{}); return Object.assign({a:{}, open:false}, v&&typeof v==='object'?v:{}); }
+function afdScore(x,a){ let sc=0; const why=[], bad=[];
+  const W=(ok,w,txt,neg,ntxt) => { if(ok){ sc+=w; if(txt) why.push(txt); } else if(neg){ sc-=neg; if(ntxt) bad.push(ntxt); } };
+  if(a.who) W(x[3]==='b'||(a.who==='solo'?x[3]==='s':x[3]==='g'), 2, a.who==='solo'?'혼자 할 수 있어요':'함께 해요', 3, a.who==='solo'?'상대가 필요해요':'주로 혼자 해요');
+  if(a.where) W(x[4]==='b'||(a.where==='in'?x[4]==='i':x[4]==='o'), 2, a.where==='in'?'실내':'바깥', 2, a.where==='in'?'바깥 운동':'실내 운동');
+  if(a.comp) W(a.comp==='y'?x[5]===1:x[5]===0, 1.5, a.comp==='y'?'겨루는 재미':'', 2, a.comp==='y'?'':'겨루기가 많아요');
+  if(a.cost) W(a.cost==='hi'||x[6]<=1, a.cost==='lo'?2:0, a.cost==='lo'?'돈이 적게 들어요':'', x[6]>=3?4:2, '비용이 드는 편');
+  if(a.joint) W(a.joint==='ok'||x[7]<=1, a.joint==='soft'?2:0, a.joint==='soft'?'관절 부담 적음':'', x[7]>=3?5:1.5, '충격이 있어요');
+  if(a.goal) W(x[8].includes(a.goal), 3, {h:'심폐·체중',s:'근력',f:'유연성',m:'스트레스 풀기'}[a.goal]+'에 좋아요', 1, '');
+  if(a.time) W(x[9]==='b'||(a.time==='short'?x[9]==='s':x[9]==='l'), 1.5, a.time==='short'?'짧게 끝나요':'', 2, a.time==='short'?'한 번에 오래 걸려요':'');
+  return {x, sc, why, bad}; }
+function afdRank(a){ return AFD_A.map(x => afdScore(x,a)).sort((p,q) => q.sc-p.sc); }
+function afdCardHtml(){ const v=afdSt(), a=v.a||{}, n=AFD_Q.filter(q => a[q[0]]).length, R=afdRank(a).slice(0,3), mine=settings.sports||[];
+  return `<div class="card afd-card"><div class="spread"><h2>🧭 나에게 맞는 운동 찾기 ${tip('일곱 가지를 고르면 18가지 활동 가운데 잘 맞을 것을 골라 이유와 함께 보여 줘요. 안 고른 질문은 상관없다고 봐요. 같은 칩을 다시 누르면 풀려요. 종목 탭에서 기록할 수 있는 운동은 "내 종목에 넣기"로 바로 더해요. 지병이 있거나 오래 쉬었다면 의사와 먼저 상의해요.')}</h2><button class="btn sm ghost" data-afd="tog">${v.open?'접기':n?'다시 고르기':'고르기'}</button></div>
+    ${v.open?`<div class="afd-q">${AFD_Q.map(([k,l,o]) => `<div class="afd-r"><span class="small muted">${l}</span><div class="chips">${o.map(([ov,on]) => `<button class="chip${a[k]===ov?' on':''}" data-afdq="${k}:${ov}">${on}</button>`).join('')}</div></div>`).join('')}</div>`:''}
+    ${n?`<div class="afd-res">${R.map((r,i) => { const x=r.x, sk=x[10]&&SPK[x[10]]?x[10]:'', has=sk&&mine.includes(sk); return `<div class="afd-it${i===0?' best':''}"><span class="afd-ic">${x[1]}</span><div class="grow"><b>${i+1}. ${x[2]}</b><small>${r.why.slice(0,4).join(' · ')}${r.bad.length?` <em>· ${r.bad[0]}</em>`:''}</small><p>${x[11]}</p></div>${sk?(has?'<span class="small muted">내 종목</span>':`<button class="btn sm ghost" data-afdadd="${sk}">＋ 내 종목</button>`):''}</div>`; }).join('')}</div>`:`<p class="small muted" style="margin:8px 0 0">질문 몇 개만 골라도 어울리는 운동 3가지를 찾아 줘요.</p>`}</div>`; }
+function afdRedraw(){ const el=document.querySelector('.afd-card'); if(!el) return; const w=document.createElement('div'); w.innerHTML=afdCardHtml(); el.replaceWith(w.firstElementChild); }
+document.addEventListener('click', ev => { const t=ev.target.closest('[data-afd]'), q=ev.target.closest('[data-afdq]'), ad=ev.target.closest('[data-afdadd]'); if(!t&&!q&&!ad) return; const v=afdSt();
+  if(t){ v.open=!v.open; LS.set('afd', v); return afdRedraw(); }
+  if(q){ const [k,o]=q.dataset.afdq.split(':'); v.a=v.a||{}; if(v.a[k]===o) delete v.a[k]; else v.a[k]=o; LS.set('afd', v); return afdRedraw(); }
+  if(ad){ const k=ad.dataset.afdadd; if(!SPK[k]) return; settings.sports=(settings.sports||[]).filter(x => x!==k).concat([k]); saveSettings(); afdRedraw(); toast(`${SPK[k].n||k}을(를) 내 종목에 넣었어요. 종목 탭에서 기록해요`); } });
+window.__afd={st:afdSt, rank:afdRank, html:afdCardHtml, A:AFD_A};
 function splitCardHtml(){ const k=SPLIT_OPT[settings.splitK]?settings.splitK:'auto', rec=splitRec(), WDN='일월화수목금토';
   const wk=[...settings.days].sort((a,b) => ((a+6)%7)-((b+6)%7)), sp=split();
   return `<div class="card split-card"><h2>운동 나누는 방식 ${tip('요일마다 어떤 부위를 할지 정하는 방식이에요. 자동이면 운동하는 요일 수에 맞춰 골라요. 바꾸면 이번 주 남은 날부터 새 방식으로 짜요.')}</h2>
@@ -3329,7 +3364,7 @@ function renderPlan(){
     cells.push(`<button class="cd ${did.length?'did':''} ${ty?'pl':''} ${ds===t?'now':''}" data-day="${ds}" aria-label="${fmtDay(ds)}"><b>${d}</b>${did.length?ico('check'):ty?'<i></i>':''}${bz?'<em></em>':''}</button>`); }
   const next=[0,1,2,3,4,5,6].map(i => addDays(t,i));
   v.innerHTML = `<div class="hello"><h1>내 운동 일정</h1><p>운동할 요일과 시간을 정하면 오늘의 운동 순서가 맞춰지고, 캘린더 앱이나 누크 OS로 보낼 수 있어요.</p></div>
-  ${hcqCardHtml()}${gfwCardHtml()}${wciCardHtml()}${evCardHtml()}${rcCardHtml()}${hkpCardHtml()}${splitCardHtml()}${fcsCardHtml()}${ghkCardHtml()}${adhCardHtml()}${crowdCardHtml()}${passCardHtml()}${gmtCardHtml()}${pthCardHtml()}${mtpCardHtml()}${jarCardHtml()}${spdCardHtml()}${awyCardHtml()}${cycCardHtml()}
+  ${hcqCardHtml()}${gfwCardHtml()}${wciCardHtml()}${evCardHtml()}${rcCardHtml()}${hkpCardHtml()}${splitCardHtml()}${afdCardHtml()}${fcsCardHtml()}${ghkCardHtml()}${adhCardHtml()}${crowdCardHtml()}${passCardHtml()}${gmtCardHtml()}${pthCardHtml()}${mtpCardHtml()}${jarCardHtml()}${spdCardHtml()}${awyCardHtml()}${cycCardHtml()}
   <div class="grid2"><div>
     <div class="card"><h2>운동하는 요일 ${tip('요일 수에 따라 나누는 법이 바뀌어요. 2~3일은 전신, 4일은 상체·하체, 5일은 밀기·당기기·하체·상체·유산소, 6일은 밀기·당기기·하체 두 번이에요.')}</h2>
       <div class="chips">${[1,2,3,4,5,6,0].map(d => `<button class="chip ${settings.days.includes(d)?'on':''}" data-wd="${d}">${WD[d]}</button>`).join('')}</div>
