@@ -712,6 +712,10 @@ body.inst-drum .kw-card{display:none}
 .hc-bar{display:flex;flex-direction:column;gap:6px;margin:12px 0 4px;padding:10px 14px;border-radius:16px;background:rgba(127,127,140,.12)}
 .hc-bar:empty{display:none}.hc-bar .row{gap:8px;align-items:center}.hc-chips{display:flex;flex-wrap:wrap;gap:6px}
 .hc-bar.on{position:sticky;bottom:calc(84px + env(safe-area-inset-bottom));z-index:6;-webkit-backdrop-filter:blur(16px);backdrop-filter:blur(16px);background:rgba(60,64,80,.6)}
+.bd-x{min-width:30px;padding:6px 8px!important;font-size:12px!important;opacity:.6;background:transparent!important;border:1px solid rgba(127,127,140,.35)!important}
+.bd-x.sure{opacity:1;color:#FF6B60!important;border-color:rgba(255,69,58,.5)!important}
+.cd-fix{font-size:12px;margin-left:6px}
+.cd-fixrow{display:flex;flex-wrap:wrap;align-items:center;gap:6px;margin:6px 0;padding:8px 10px;border-radius:12px;background:rgba(127,127,140,.12)}.cd-fixrow input{width:72px}
 .im-bar{display:flex;height:12px;border-radius:6px;overflow:hidden;background:rgba(120,120,128,.15);margin-top:10px}.im-bar i{display:block;height:100%}.im-bar .ct{background:#34C759}.im-bar .sc{background:#0A84FF}.im-bar .out{background:#FF9500}
 .iv-ans button.ok{background:rgba(52,199,89,.22)!important}.iv-ans button.no{background:rgba(255,59,48,.2)!important}
 .rhy-play{margin:4px 0 10px;padding:14px;border:1px solid var(--line);border-radius:16px;background:var(--bg)}
@@ -3431,10 +3435,15 @@ function renderCalDay(){const box=$('#calDay');if(!box)return;const k=calSel,[y,
   const min=Math.round((practiceLog[k]||0)/60),T=takes.filter(t=>t.t>=t0&&t.t<t1),ML=LS.get('metroLog',{})[k];
   const by={};for(const t of T){const q=by[t.pid+'|'+t.sm+'|'+t.em]||(by[t.pid+'|'+t.sm+'|'+t.em]={n:t.pname||'곡',sm:t.sm,em:t.em,c:0,b:0});q.c++;q.b=Math.max(q.b,t.score)}
   const rows=Object.values(by).sort((a,b)=>b.c-a.c).slice(0,5);
-  box.innerHTML=`<h4>${m}월 ${d}일${k===todayKey()?' (오늘)':''}</h4><div class="meta">${min?`연습 ${min}분`:'연습 시간 기록 없음'}${T.length?` · 채점 ${T.length}판`:''}${ML&&ML.plays?` · 메트로놈 러너 ${ML.plays}판`:''}</div>
+  box.innerHTML=`<h4>${m}월 ${d}일${k===todayKey()?' (오늘)':''}</h4><div class="meta">${min?`연습 ${min}분`:'연습 시간 기록 없음'}${T.length?` · 채점 ${T.length}판`:''}${ML&&ML.plays?` · 메트로놈 러너 ${ML.plays}판`:''}${k<=todayKey()?` <button class="link cd-fix" id="cdFix">✏️ 시간 고치기</button>`:''}</div>
+    <div class="cd-fixrow" id="cdFixRow" hidden><span class="hint">이날 연습</span><input type="number" id="cdFixMin" min="0" max="720" value="${min}" inputmode="numeric" aria-label="이날 연습 시간(분)"><span class="hint">분</span><button class="primary" id="cdFixSave">저장</button><button id="cdFixNo">그만두기</button><span class="hint" style="font-size:11px">타이머를 깜빡했거나 켜 둔 채로 둔 날을 바로잡아요</span></div>
     ${rows.length?`<ul>${rows.map(r=>`<li>${esc(r.n)} ${r.sm+1}~${r.em+1}마디 · ${r.c}판 · 최고 ${r.b}점</li>`).join('')}</ul>`:''}
     ${(()=>{try{const Q=cdQuiz(t0,t1);return Q.length?`<div class="cdq-h">그날 한 훈련 ${Q.length}가지</div><div class="cdq">${Q.map((q,i)=>`<button data-cdq="${i}" title="${esc(q.n)} 하러 가기">${esc(q.n)} <small>${q.c}판${q.b!=null?` · ${q.b}점`:''}</small></button>`).join('')}</div>`:''}catch(e){return ''}})()}
     <textarea id="calNote" maxlength="600" placeholder="오늘 연습 메모: 잘된 점, 고칠 점, 선생님 말씀…">${esc(NOTES[k]||'')}</textarea>`;
+  $('#cdFix')&&($('#cdFix').onclick=()=>{$('#cdFixRow').hidden=false;$('#cdFixMin').focus();$('#cdFixMin').select()});
+  $('#cdFixNo')&&($('#cdFixNo').onclick=()=>{$('#cdFixRow').hidden=true});
+  $('#cdFixSave')&&($('#cdFixSave').onclick=()=>{const v=Math.max(0,Math.min(720,Math.round(+$('#cdFixMin').value||0)));if(v)practiceLog[k]=v*60;else delete practiceLog[k];LS.set('log',practiceLog);
+    const F=LS.get('logFix',{});F[k]={from:min,to:v,at:Date.now()};LS.set('logFix',F);toast(`${m}월 ${d}일 연습을 ${v}분으로 고쳤어요`);try{renderPlan()}catch(e){renderCalDay()}});
   let tm=null;$('#calNote').oninput=e=>{clearTimeout(tm);tm=setTimeout(()=>{const v=e.target.value.trim();if(v)NOTES[k]=v;else delete NOTES[k];LS.set('notes',NOTES);const c=$(`[data-cd="${k}"]`);if(c)c.classList.toggle('nt',!!v)},400)}}
 /* ---------- 배지: shared/nook-badges.js, 받은 날은 vp.badges ---------- */
 const vDays=()=>Object.values(practiceLog).filter(x=>x>=60).length,vMin=()=>Math.round(Object.values(practiceLog).reduce((a,b)=>a+b,0)/60),vBest=()=>takes.reduce((a,t)=>Math.max(a,t.score||0),0),vPieces=()=>new Set(takes.map(t=>t.pid)).size;
@@ -7216,10 +7225,14 @@ function renderBoard(){const since=bdSince(),T=takes.filter(t=>t.t>=since).slice
       const when=(today?'오늘 ':`${d.getMonth()+1}/${d.getDate()} `)+d.toTimeString().slice(0,5);
       const col=t.score>=90?'var(--ok)':t.score>=70?'var(--ink)':'var(--danger)';
       return`<div class="bd-row"><div class="t"><b>${esc(t.pname||'')}</b><span>${when} · ${t.sm+1}~${t.em+1}마디${t.wait?' · 음 기다리기':` · ${t.bpm} BPM`}</span></div>
-        <span class="s" style="color:${col}">${t.score}</span>${t.audio?`<button data-bdl="${t.t}" aria-label="녹음 듣기">듣기</button>`:''}<button data-bdp="${t.t}" class="primary" title="같은 곡, 같은 구간으로 바로 연습">다시</button></div>`}).join('')+(TL.length>BDF.n?`<button class="bd-more" data-bdmore="1">${TL.length-BDF.n}판 더 보기</button>`:'')
+        <span class="s" style="color:${col}">${t.score}</span>${t.audio?`<button data-bdl="${t.t}" aria-label="녹음 듣기">듣기</button>`:''}<button data-bdp="${t.t}" class="primary" title="같은 곡, 같은 구간으로 바로 연습">다시</button><button class="bd-x" data-bdx="${t.t}" aria-label="이 기록 지우기" title="이 기록 지우기">✕</button></div>`}).join('')+(TL.length>BDF.n?`<button class="bd-more" data-bdmore="1">${TL.length-BDF.n}판 더 보기</button>`:'')
     :T.length?`<div class="bd-empty">고른 조건에 맞는 기록이 없어요.</div>`:`<div class="bd-empty">아직 기록이 없어요. 연습 목록에서 곡을 누르면 바로 시작하고, 끝나면 여기에 모여요.</div>`;
   $$('[data-bdl]').forEach(b=>b.onclick=async()=>{const row=b.closest('.bd-row');const old=row.nextElementSibling;if(old&&old.tagName==='AUDIO'){old.remove();return}
     const v=await DB.get('videos','take|'+b.dataset.bdl);if(!v||!v.blob){toast('녹음이 지워졌어요');return}const a=document.createElement('audio');a.controls=true;a.autoplay=true;a.style.width='100%';a.src=URL.createObjectURL(v.blob);row.after(a)});
+  $$('[data-bdx]').forEach(b=>b.onclick=async()=>{if(!b.dataset.sure){b.dataset.sure='1';b.textContent='지울까요?';b.classList.add('sure');setTimeout(()=>{if(b.isConnected){delete b.dataset.sure;b.textContent='✕';b.classList.remove('sure')}},2600);return}
+    const ts=+b.dataset.bdx,t=takes.find(x=>x.t===ts);if(!t)return;takes=takes.filter(x=>x!==t);LS.set('takes',takes);
+    if(t.audio){try{await DB.del('videos','take|'+ts)}catch(e){}LS.set('takeAudio',LS.get('takeAudio',[]).filter(k=>k!=='take|'+ts))}
+    LS.set('takeDelN',(+LS.get('takeDelN',0)||0)+1);renderBoard();toast('기록을 지웠어요. 연습 시간은 그대로예요')});
   $$('[data-bdp]').forEach(b=>b.onclick=async()=>{const t=takes.find(x=>x.t===+b.dataset.bdp);if(!t)return;ensureAudio();
     if(!piece||piece.id!==t.pid){const r=await DB.get('scores',t.pid);if(!r){toast('악보함에서 지운 곡이에요');return}await openPiece(r)}
     switchTab('practice');$('#secStart').value=t.sm+1;$('#secEnd').value=t.em+1;onSectionChange();fxEnter(true)})}
