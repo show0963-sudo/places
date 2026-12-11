@@ -1705,3 +1705,14 @@ button.pg-tag.due{display:block;margin-top:4px;border:0;cursor:pointer;backgroun
 .nxw-r{display:grid;grid-template-columns:1fr auto;gap:2px 8px;padding:7px 10px;border-radius:12px;background:rgba(127,127,127,.08);font-size:13px}
 .nxw-r .link{background:none!important;border:0;padding:0;color:inherit;font-weight:600;text-align:left;text-decoration:underline;text-underline-offset:3px;cursor:pointer;font-size:14px}
 .nxw-r small{font-size:12px;opacity:.7}.nxw-r em{font-style:normal;font-size:12px;text-align:right;color:#34C759}.nxw-r.gap em{color:#FF9F0A}.nxw-r.out em,.nxw-r.low em{color:#FF6B5E}
+
+/* 루틴 견주기 */
+.rcm-sel{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:8px}.rcm-sel label{display:flex;align-items:center;gap:6px;min-width:0}.rcm-sel select{min-width:0}
+.rcm-tag{display:inline-flex;align-items:center;justify-content:center;min-width:22px;height:22px;padding:0 6px;border-radius:7px;font-size:11px;font-weight:800;color:#fff;flex:none}.rcm-tag.a{background:#0A84FF}.rcm-tag.b{background:#BF5AF2}
+.rcm-top{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:10px}.rcm-col{display:flex;align-items:center;gap:8px;padding:8px 10px;border-radius:14px;background:rgba(127,127,127,.1)}
+.rcm-n{display:flex;flex-direction:column;align-items:center;flex:1}.rcm-n b{font-size:18px;font-variant-numeric:tabular-nums}.rcm-n small{font-size:11px;opacity:.7}
+.rcm-g{display:flex;flex-direction:column;gap:5px;margin-top:10px}.rcm-gr{display:grid;grid-template-columns:54px 1fr 44px;align-items:center;gap:6px;font-size:12px}.rcm-gr small{text-align:right;opacity:.75;font-variant-numeric:tabular-nums}
+.rcm-bars{display:flex;flex-direction:column;gap:2px}.rcm-bars i{display:block;height:6px;border-radius:4px;min-width:2px}.rcm-bars i.a{background:#0A84FF}.rcm-bars i.b{background:#BF5AF2}
+.rcm-meta{display:flex;flex-wrap:wrap;gap:4px 12px;margin-top:8px;opacity:.85}
+.rcm-only{display:flex;flex-direction:column;gap:6px;margin-top:8px}.rcm-only>div{display:flex;flex-wrap:wrap;gap:4px;align-items:center}
+.rcm-notes{margin:8px 0 0;padding-left:18px;font-size:13px;line-height:1.55}
