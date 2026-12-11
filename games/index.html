@@ -892,6 +892,8 @@ h3{font-size:17px;margin:30px 4px 12px}
       {g:'metronome', t:'사다리 음표 2번 완벽으로 맞히기', m:st('metrorun.v1', 'ladderNotes'), n:2},
       {g:'workshop', t:'등받이 방석으로 벽에 기대 3번 때리기', m:st('workshop.v1', 'cushionHits'), n:3},
       {g:'one-stroke', t:'네 창 차례로 방 1개 정리하기', m:st('onestroke.v1', 'quartRooms'), n:1},
+      {g:'starshard', t:'손짓 해골의 금빛 원 안으로 들어가 1번 피하기', m:st('starshard.save.v1', 'beckonIn'), n:1},
+      {g:'string-echo', t:'라크리모소 사슴에게 등 돌려 1번 피하기', m:st('stringecho.v1', 'lacAway'), n:1},
       {g:'metronome', t:'안대 무대 켜고 곡 1번 완주하기', m:st('metrorun.v1', 'patchPasses'), n:1},
       {g:'metronome', t:'흉터 무대 켜고 곡 1번 완주하기', m:st('metrorun.v1', 'scarPasses'), n:1},
       {g:'string-echo', t:'오스티나토 딱정벌레의 음표 셋 다 넘기 1번', m:st('stringecho.v1', 'ostDodge'), n:1},
@@ -1368,6 +1370,8 @@ h3{font-size:17px;margin:30px 4px 12px}
       {g:'metronome', t:'사다리 음표로 3,000점 모으기', m:st('metrorun.v1', 'ladderPts'), n:3000},
       {g:'one-stroke', t:'네 창 차례로 방 3개 정리하기', m:st('onestroke.v1', 'quartRooms'), n:3},
       {g:'workshop', t:'등받이 방석으로 적 3마리 쓰러뜨리기', m:st('workshop.v1', 'cushionKills'), n:3},
+      {g:'starshard', t:'손짓 해골 8마리 쓰러뜨리기', m:st('starshard.save.v1', 'beckons'), n:8},
+      {g:'string-echo', t:'라크리모소 사슴 6마리 쓰러뜨리기', m:st('stringecho.v1', 'lacs'), n:6},
       {g:'string-echo', t:'오스티나토 딱정벌레 5마리 쓰러뜨리기', m:st('stringecho.v1', 'osts'), n:5},
       {g:'one-stroke', t:'끈기로 방 3개 끝내기', m:st('onestroke.v1', 'grits'), n:3},
       {g:'one-stroke', t:'먼지 다시 쌓인 방 6개 털기', m:st('onestroke.v1', 'dustRooms'), n:6},
@@ -1695,6 +1699,8 @@ h3{font-size:17px;margin:30px 4px 12px}
   (function(){
     const box = document.getElementById('news'); if(!box) return;
     const NEWS = [
+      {id:733, g:'string-echo', ic:'🦌', t:'새 땅 적: 라크리모소 사슴', d:'lacrimoso 하고 1.6초 울다가 눈물을 튀겨요. 그때 곁 7칸에서 사슴 쪽을 보고 있으면 맞으니 반대쪽으로 돌아서요. 업적 2개.'},
+      {id:732, g:'starshard', ic:'🫴', t:'새 적: 손짓 해골', d:'멈춰 서서 제 둘레에 금빛 원을 그리고 손짓해요. 2.2초 뒤 원 밖에 있으면 아파요. 다른 해골과 반대로 곁으로 뛰어들어요. 업적 2개.'},
       {id:731, g:'workshop', ic:'🪑', t:'새 부적: 등받이 방석', d:'내가 벽에 두 면 이상 기대 선 채(구석·좁은 통로) 때리면 30% 더 세게 들어가요. 벽 탐지기의 반대. 43번째 부적, 업적 2개.'},
       {id:730, g:'one-stroke', ic:'🪟', t:'새 기록: 네 창 차례로', d:'12칸 넘는 방을 가운데 십자로 네 구역으로 나눠 한 구역씩 다 돌고 다음 구역으로, 되돌아가지 않게 정리하면 방마다 기록돼요. 3방마다 힌트 +1. 업적 2개.'},
       {id:729, g:'metronome', ic:'🪜', t:'새 음표: 사다리 음표', d:'바로 앞 판정들이 박자에서 멀어지지 않고(0.02초 넘게 늦거나 이르지 않게) 이어진 칸 수 × 250점, 6칸이면 1,500점. 놓치면 끊겨요. 어려움 곡에 숨어 있어요. 업적 2개.'},
