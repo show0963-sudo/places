@@ -834,6 +834,7 @@ body.inst-drum .kw-card{display:none}
 .vpq-n{font-size:17px;font-weight:800;display:block}.vpq-d{font-size:13px;line-height:1.55;opacity:.85;margin:6px 0 10px}.vpq-chips{display:flex;flex-wrap:wrap;gap:4px;margin-top:8px}.vpq-chips button{font-size:11.5px;padding:4px 8px;min-height:0;border-radius:999px}.vpq-chips button.on{background:var(--accent)!important;color:#fff!important}
 .vpq-ops{display:grid;grid-template-columns:1fr;gap:6px}.vpq-ops button{min-height:42px;font-size:13.5px}.vpq-ops button.ok{background:rgba(52,199,89,.28)!important}.vpq-ops button.no{background:rgba(255,59,48,.25)!important}
 @media(max-width:420px){.vpq-wrap{grid-template-columns:42% 1fr;gap:8px}}
+.axr-svg{display:block;width:100%;max-width:520px;margin:6px auto 10px;color:inherit}.axr-ans{grid-template-columns:1fr 1fr 1fr!important}.axr-ans button{font-size:20px!important;font-weight:800!important}.axr-ans small{display:block;font-size:11px;font-weight:600;opacity:.7}.axr-why{min-height:20px;margin:10px 2px 4px;font-size:14px;line-height:1.5}.axr-why b{color:#64D2FF}
 .im-bar{display:flex;height:12px;border-radius:6px;overflow:hidden;background:rgba(120,120,128,.15);margin-top:10px}.im-bar i{display:block;height:100%}.im-bar .ct{background:#34C759}.im-bar .sc{background:#0A84FF}.im-bar .out{background:#FF9500}
 .iv-ans button.ok{background:rgba(52,199,89,.22)!important}.iv-ans button.no{background:rgba(255,59,48,.2)!important}
 .rhy-play{margin:4px 0 10px;padding:14px;border:1px solid var(--line);border-radius:16px;background:var(--bg)}
@@ -1541,6 +1542,20 @@ body.inst-drum .kw-card{display:none}
     <div class="row"><select id="rnqLvl" aria-label="범위"><option value="easy">쉬움 · 장조 I~vi 이름</option><option value="mid">보통 · 장조 모두, 양쪽</option><option value="hard">어려움 · 단조까지</option></select><button id="rnqBtn" class="primary">시작</button><span id="rnqInfo" class="hint"></span></div>
     <div class="tiles" id="rnqStats" style="margin-top:10px"></div>
     <div class="hint" id="rnqWeak" style="margin-top:6px"></div>
+  </div>
+  <div class="card" style="margin-top:12px" id="axrCard">
+    <h2>임시표 따라 읽기</h2>
+    <p class="hint" data-help="악보의 ♯·♭·♮(임시표)가 어디까지 효력이 있는지 익혀요. 규칙은 네 가지예요. ① 조표는 모든 옥타브의 같은 글자 음에 붙어요. ② 마디 안에서 붙은 임시표는 그 마디가 끝날 때까지 같은 자리(같은 줄·칸) 음에 계속 붙어요. ③ 마디선을 넘으면 사라지고 다시 조표대로 읽어요. ④ 같은 글자라도 옥타브가 다르면(다른 줄·칸) 원칙상 따라가지 않아요. 파란 음표가 어떤 음인지 ♭·♮·♯ 중에서 골라요. 10문제를 풀고, 답하면 이유를 알려 주고 그 마디를 들려줘요. 틀린 규칙은 더 자주 나와요.">파란 음표에 ♯·♭이 붙는지, 마디 안 임시표 규칙대로 읽어요.</p>
+    <div class="ear-play" id="axrPlay" hidden>
+      <div class="ear-q"><span id="axrN">1/10</span><span class="hint" id="axrKey"></span><b id="axrSc">0개</b></div>
+      <svg id="axrSvg" class="axr-svg" viewBox="0 0 340 150" role="img" aria-label="문제 악보"></svg>
+      <div class="tm-ans axr-ans" id="axrAns"></div>
+      <div class="axr-why" id="axrWhy"></div>
+      <div class="row" id="axrNx" hidden><button id="axrHear">🔊 이 마디 듣기</button><button id="axrNext" class="primary">다음</button></div>
+    </div>
+    <div class="row"><select id="axrLvl" aria-label="범위"><option value="easy">쉬움 · 조표 없이 한 마디</option><option value="mid">보통 · 조표와 제자리표</option><option value="hard">어려움 · 두 마디·옥타브</option></select><button id="axrBtn" class="primary">시작</button><span id="axrInfo" class="hint"></span></div>
+    <div class="tiles" id="axrStats" style="margin-top:10px"></div>
+    <div class="hint" id="axrWeak" style="margin-top:6px"></div>
   </div>
   <div class="card" style="margin-top:12px" id="tmCard">
     <h2>악보 용어 맞히기</h2>
@@ -5408,7 +5423,7 @@ $('#toneBtn').onclick=()=>{if(TONE.on)return toneEnd(false);toneStart()};
 $('#instSel')&&$('#instSel').addEventListener('change',()=>setTimeout(()=>{if(TONE.on)toneEnd(false);toneShow()},0));toneShow();window.__tone=TONE;
 /* ---------- 조율 탭 갈래 고르기: 카드가 많아 조율·소리 / 귀 훈련 / 악보·이론 / 연주 기술로 걸러 보기(settings.tunerGrp). 숨은 카드로 이동하면 자동으로 '전체' ---------- */
 const TG_N={all:'전체',tune:'조율·소리',ear:'귀 훈련',read:'악보·이론',tech:'연주 기술'};
-const TG_MAP={vpqCard:'tune',mkmCard:'ear',sngCard:'ear',slwCard:'ear',trpCard:'read',glsCard:'read',toneCard:'tune',etCard:'tune',careCard:'tune',humCard:'tune',szCard:'tune',oscCard:'tune',rngCard:'tune',jiCard:'tune',hbCard:'tune',dsCard:'tune',sclCard:'tune',ladCard:'tech',ewCard:'ear',tsbCard:'tech',earCard:'ear',pmCard:'ear',imCard:'ear',ecCard:'ear',rmCard:'ear',rdCard:'ear',mdCard:'ear',cpCard:'ear',nrCard:'read',nwCard:'read',cspCard:'read',rnqCard:'read',tmCard:'read',czCard:'read',nvCard:'read',rnvCard:'read',svCard:'read',fgCard:'read',tapeCard:'read',fbCard:'read',dynCard:'tech',atkCard:'tech',xcCard:'tech',lgCard:'tech',trlCard:'tech',vibCard:'tech',bowCard:'tech',shCard:'tech',hmCard:'tech'};
+const TG_MAP={axrCard:'read',vpqCard:'tune',mkmCard:'ear',sngCard:'ear',slwCard:'ear',trpCard:'read',glsCard:'read',toneCard:'tune',etCard:'tune',careCard:'tune',humCard:'tune',szCard:'tune',oscCard:'tune',rngCard:'tune',jiCard:'tune',hbCard:'tune',dsCard:'tune',sclCard:'tune',ladCard:'tech',ewCard:'ear',tsbCard:'tech',earCard:'ear',pmCard:'ear',imCard:'ear',ecCard:'ear',rmCard:'ear',rdCard:'ear',mdCard:'ear',cpCard:'ear',nrCard:'read',nwCard:'read',cspCard:'read',rnqCard:'read',tmCard:'read',czCard:'read',nvCard:'read',rnvCard:'read',svCard:'read',fgCard:'read',tapeCard:'read',fbCard:'read',dynCard:'tech',atkCard:'tech',xcCard:'tech',lgCard:'tech',trlCard:'tech',vibCard:'tech',bowCard:'tech',shCard:'tech',hmCard:'tech'};
 function tgCards(){const sec=$('#tab-tuner');if(!sec)return [];return [...sec.children].filter(c=>c.classList.contains('card')&&!c.classList.contains('tuner')&&c.id!=='skCard').map(c=>{let g=TG_MAP[c.id];if(!g){const h=c.querySelector('h2');g=h&&/롱톤/.test(h.textContent)?'tech':'tune'}c.dataset.tg=g;return c})}
 function tgSet(g){if(!TG_N[g])g='all';settings.tunerGrp=g;saveSettings();tgApply()}
 /* 연습 찾기: 카드 제목·작은 제목(h3)·설명 글에 검색어가 있으면 갈래와 상관없이 보여 줘요. Enter면 처음 맞는 곳으로 */
@@ -6147,6 +6162,72 @@ $('#rnqBtn').onclick=()=>{if(RNQ.on){RNQ.on=false;clearTimeout(RNQ.tm);$('#rnqPl
   const acc=(LS.get('rnq',{}).acc)||{};Object.assign(RNQ,{on:true,t:60,score:0,miss:0,cur:null,acc:{},accAll:JSON.parse(JSON.stringify(acc)),lv:$('#rnqLvl').value});
   $('#rnqPlay').hidden=false;$('#rnqBtn').textContent='■ 그만하기';$('#rnqInfo').textContent='';$('#rnqSc').textContent='0개';rnqNext();rnqTick()};
 rnqShow();window.__rnq={RNQ,rnqKeyChords,rnqNext,rnqAnswer};
+/* ---------- 임시표 따라 읽기: 조표·마디 안 임시표·마디선·옥타브 규칙으로 파란 음표가 ♭/♮/♯ 중 무엇인지(높은음자리표 10문제) ---------- */
+var AXR_SH=[8,5,9,6,3,7,4],AXR_FL=[4,7,3,6,2,5,1],AXR_SC={carry:'마디 안 임시표 유지',none:'조표대로',cancel:'제자리표',bar:'마디선 지나면 사라짐',oct:'다른 옥타브는 따로'};
+var AXR_LV={easy:{ks:[0],sc:['carry','none','carry'],bars:1},mid:{ks:[1,2,3,-1,-2,-3],sc:['carry','none','cancel'],bars:1},hard:{ks:[0,1,2,3,-1,-2,-3,4,-4],sc:['carry','none','cancel','bar','oct'],bars:2}};
+var AXR={on:false,i:0,n:10,ok:0,lv:'easy',q:null,acc:{},t0:0,lock:false};
+var axrLet=p=>(30+p)%7,axrSym=a=>a>0?'♯':a<0?'♭':'♮',axrRnd=A=>A[Math.floor(Math.random()*A.length)];
+function axrKsMap(ks){const m={},L=ks>0?AXR_SH:AXR_FL;for(let i=0;i<Math.abs(ks);i++)m[axrLet(L[i])]=ks>0?1:-1;return m}
+function axrSolve(q){const km=axrKsMap(q.ks),last=q.bars[q.bars.length-1],m={};for(let i=0;i<last.length-1;i++){const x=last[i];if(x.a!=null)m[x.p]=x.a}
+  const t=last[last.length-1];return m[t.p]!=null?m[t.p]:(km[axrLet(t.p)]||0)}
+function axrMake(lv){const L=AXR_LV[lv]||AXR_LV.easy,h=LS.get('axr',{acc:{}}).acc||{};
+  const w=L.sc.map(k=>{const v=h[k];return .5+(v&&v[1]>=3?(1-v[0]/v[1])*2:0)});let r=Math.random()*w.reduce((a,b)=>a+b,0),sc=L.sc[0];for(let i=0;i<w.length;i++){if((r-=w[i])<0){sc=L.sc[i];break}}
+  let ks=axrRnd(L.ks),km=axrKsMap(ks);
+  if(sc==='cancel'&&!Object.keys(km).length){ks=axrRnd([1,2,-1,-2]);km=axrKsMap(ks)}
+  let tp;const inK=p=>km[axrLet(p)]!=null;
+  for(let g=0;g<40;g++){tp=Math.floor(Math.random()*9);if(sc==='cancel'&&!inK(tp))continue;if(sc==='oct'&&!(tp+7<=9||tp-7>=-1))continue;break}
+  const kv=km[axrLet(tp)]||0,other=()=>{const o=[-1,0,1].filter(a=>a!==kv);return axrRnd(o)};
+  const fill=n=>{const a=[];for(let i=0;i<n;i++){let p;do{p=-1+Math.floor(Math.random()*11)}while(axrLet(p)===axrLet(tp));a.push({p,a:Math.random()<.22?axrRnd([1,-1]):null})}return a};
+  const bars=[];if(L.bars>1)bars.push(fill(4));const cur=fill(3);
+  const put=(arr,x)=>{arr.splice(Math.floor(Math.random()*(arr.length+1)),0,x)};
+  if(sc==='carry')put(cur,{p:tp,a:other()});
+  else if(sc==='cancel')put(cur,{p:tp,a:0});
+  else if(sc==='bar'){bars[0]=bars[0]||fill(4);put(bars[0],{p:tp,a:other()});if(Math.random()<.5)put(cur,{p:tp,a:null})}
+  else if(sc==='oct')put(cur,{p:tp+7<=9?tp+7:tp-7,a:other()});
+  else if(Math.random()<.5)put(cur,{p:tp,a:null});
+  if(L.bars>1&&!bars.length)bars.push(fill(4));
+  cur.push({p:tp,a:null,t:1});bars.push(cur);const q={ks,bars,sc,tp};q.ans=axrSolve(q);return q}
+function axrDraw(q,res){const Y=v=>104-v*7,F="'Noto Music','Bravura','Segoe UI Symbol',serif";let h=[0,2,4,6,8].map(v=>`<line x1="8" y1="${Y(v)}" x2="334" y2="${Y(v)}" stroke="currentColor" stroke-width="1.3" opacity=".55"/>`).join('');
+  h+=`<text x="12" y="${Y(2)+18}" font-size="60" font-family="${F}" fill="currentColor">𝄞</text>`;
+  const L=q.ks>0?AXR_SH:AXR_FL;let x=52;for(let i=0;i<Math.abs(q.ks);i++){h+=`<text x="${x}" y="${Y(L[i])+(q.ks>0?6:3)}" font-size="20" fill="currentColor" text-anchor="middle">${q.ks>0?'♯':'♭'}</text>`;x+=10}
+  const x0=Math.max(x+10,66),nn=q.bars.reduce((a,b)=>a+b.length,0),bw=q.bars.length,step=(330-x0-bw*12)/nn;let cx=x0+step*.6;
+  q.bars.forEach((bar,bi)=>{bar.forEach(n=>{const col=n.t?(res==null?'#64D2FF':res?'#30D158':'#FF453A'):'currentColor',y=Y(n.p);
+      for(let v=-2;v>=n.p;v-=2)h+=`<line x1="${cx-12}" y1="${Y(v)}" x2="${cx+12}" y2="${Y(v)}" stroke="currentColor" stroke-width="1.3" opacity=".7"/>`;for(let v=10;v<=n.p;v+=2)h+=`<line x1="${cx-12}" y1="${Y(v)}" x2="${cx+12}" y2="${Y(v)}" stroke="currentColor" stroke-width="1.3" opacity=".7"/>`;
+      if(n.a!=null)h+=`<text x="${cx-17}" y="${y+6}" font-size="19" fill="currentColor" text-anchor="middle">${axrSym(n.a)}</text>`;
+      if(n.t&&res!=null)h+=`<text x="${cx-17}" y="${y+6}" font-size="19" fill="${col}" text-anchor="middle" opacity=".9">${q.ans?axrSym(q.ans):''}</text>`;
+      const up=n.p<4;h+=`<ellipse cx="${cx}" cy="${y}" rx="7.5" ry="5.4" transform="rotate(-20 ${cx} ${y})" fill="${col}"/><line x1="${up?cx+6.6:cx-6.6}" y1="${y}" x2="${up?cx+6.6:cx-6.6}" y2="${up?y-30:y+30}" stroke="${col}" stroke-width="1.5"/>`;
+      if(n.t)h+=`<text x="${cx}" y="${Math.min(Y(n.p)-38,Y(9)-8)}" font-size="13" font-weight="800" fill="${col}" text-anchor="middle">?</text>`;cx+=step});
+    const bx=cx-step*.4+4;h+=`<line x1="${bx}" y1="${Y(8)}" x2="${bx}" y2="${Y(0)}" stroke="currentColor" stroke-width="${bi===bw-1?2.6:1.3}" opacity=".7"/>`;cx+=12});
+  $('#axrSvg').innerHTML=h}
+function axrName(p,a){return NR_EN[axrLet(p)]+(a>0?'♯':a<0?'♭':'')}
+function axrWhy(q){const t=q.tp,km=axrKsMap(q.ks),kv=km[axrLet(t)]||0,nm=NR_EN[axrLet(t)],ans=axrName(t,q.ans);
+  if(q.sc==='carry')return `같은 마디 앞에서 같은 자리에 ${axrSym(q.ans)}이 붙었어요. 마디가 끝날 때까지 이어져서 ${ans}예요.`;
+  if(q.sc==='cancel')return `조표로는 ${nm}${axrSym(kv)}지만 같은 마디 앞에서 ♮(제자리표)로 풀었어요. 그래서 그냥 ${nm}예요.`;
+  if(q.sc==='bar')return `앞 마디의 임시표는 마디선을 넘으면 사라져요. 조표대로 ${ans}예요.`;
+  if(q.sc==='oct')return `같은 ${nm}라도 옥타브가 다른 자리의 임시표는 따라가지 않아요. 조표대로 ${ans}예요.`;
+  return kv?`이 마디에 따로 붙은 임시표가 없어서 조표대로 ${ans}예요.`:(q.ks?`조표에 ${nm}가 없고 이 마디에 임시표도 없어서 그냥 ${nm}예요.`:`조표도 임시표도 없어서 그냥 ${nm}예요.`)}
+function axrMidi(p,a){return 12+irSemi(30+p)+a}
+function axrPlay(q){const a=ensureAudio(),km=axrKsMap(q.ks),last=q.bars[q.bars.length-1];let t=a.currentTime+.06;const m={};
+  last.forEach(n=>{if(n.a!=null)m[n.p]=n.a;const ac=n.t?q.ans:(m[n.p]!=null?m[n.p]:(km[axrLet(n.p)]||0));earTone((settings.aRef||440)*Math.pow(2,(axrMidi(n.p,ac)-69)/12),t,n.t?.9:.42,.8);t+=n.t?.9:.45})}
+function axrNext(){if(AXR.i>=AXR.n)return axrEnd();const q=axrMake(AXR.lv);AXR.q=q;AXR.lock=false;$('#axrN').textContent=`${AXR.i+1}/${AXR.n}`;
+  $('#axrKey').textContent=q.ks?`조표 ${axrSym(q.ks>0?1:-1)} ${Math.abs(q.ks)}개`:'조표 없음';axrDraw(q,null);
+  $('#axrAns').innerHTML=[-1,0,1].map(a=>`<button data-axra="${a}">${axrName(q.tp,a)}<small> ${a>0?'올림':a<0?'내림':'제자리'}</small></button>`).join('');$('#axrWhy').textContent='';$('#axrNx').hidden=true}
+function axrAnswer(a){if(!AXR.on||AXR.lock||!AXR.q)return;AXR.lock=true;const q=AXR.q,ok=a===q.ans,v=AXR.acc[q.sc]||(AXR.acc[q.sc]=[0,0]);v[1]++;if(ok){AXR.ok++;v[0]++}
+  $('#axrAns').querySelectorAll('button').forEach(b=>{const x=+b.dataset.axra;if(x===q.ans)b.classList.add('ok');else if(x===a)b.classList.add('no')});
+  axrDraw(q,ok);$('#axrWhy').innerHTML=`<b>${ok?'맞아요':'아쉬워요'}</b> · ${axrWhy(q)}`;$('#axrSc').textContent=`${AXR.ok}개`;AXR.i++;$('#axrNext').textContent=AXR.i>=AXR.n?'결과 보기':'다음';$('#axrNx').hidden=false;try{axrPlay(q)}catch(e){}}
+function axrEnd(){AXR.on=false;$('#axrPlay').hidden=true;$('#axrBtn').textContent='다시 하기';const lv=AXR.lv,sec=Math.round((performance.now()-AXR.t0)/1000);
+  const h=LS.get('axr',{best:{},hist:[],days:{},acc:{}}),tk=todayKey(new Date()),first=!h.days[tk],prev=h.best[lv]||0,better=AXR.ok>prev;h.days[tk]=1;if(better)h.best[lv]=AXR.ok;
+  h.hist=[{t:Date.now(),lv,n:AXR.ok,sec},...(h.hist||[])].slice(0,30);h.acc=h.acc||{};for(const [k,[o,n]] of Object.entries(AXR.acc)){const x=h.acc[k]||(h.acc[k]=[0,0]);x[0]+=o;x[1]+=n}LS.set('axr',h);
+  const pts=first&&AXR.ok>0?nookAddPoints(3):0;$('#axrInfo').textContent=`${AXR.n}문제 중 ${AXR.ok}개 · ${sec}초${better&&prev?' · 새 기록!':''}${pts?' · 누크 포인트 +3':''}`;axrShow()}
+function axrShow(){const h=LS.get('axr',{best:{},hist:[],acc:{}});if(!(h.hist||[]).length){$('#axrStats').innerHTML='';$('#axrWeak').textContent='';return}const l=h.hist[0],LN={easy:'쉬움',mid:'보통',hard:'어려움'};
+  $('#axrStats').innerHTML=`<div class="tile"><b>${l.n}/10</b><span>지난 결과 · ${LN[l.lv]} · ${l.sec}초</span></div><div class="tile"><b>${h.best[l.lv]||0}/10</b><span>${LN[l.lv]} 최고</span></div>`;
+  const w=Object.entries(h.acc||{}).filter(([,v])=>v[1]>=3).map(([k,v])=>[k,Math.round(v[0]/v[1]*100)]).sort((a,b)=>a[1]-b[1]);
+  $('#axrWeak').textContent=w.length?`규칙별 정답률: ${w.slice(0,3).map(([k,p])=>`${AXR_SC[k]} ${p}%`).join(', ')}${w[0][1]<80?` · '${AXR_SC[w[0][0]]}' 문제가 더 자주 나와요`:''}`:''}
+$('#axrAns').addEventListener('click',e=>{const b=e.target.closest('[data-axra]');if(b)axrAnswer(+b.dataset.axra)});
+$('#axrNext').onclick=()=>{if(AXR.on)axrNext()};$('#axrHear').onclick=()=>{if(AXR.q)try{axrPlay(AXR.q)}catch(e){}};
+$('#axrBtn').onclick=()=>{if(AXR.on){AXR.on=false;$('#axrPlay').hidden=true;$('#axrBtn').textContent='시작';return}ensureAudio();
+  Object.assign(AXR,{on:true,i:0,ok:0,acc:{},q:null,lv:$('#axrLvl').value,t0:performance.now()});$('#axrPlay').hidden=false;$('#axrBtn').textContent='■ 그만하기';$('#axrInfo').textContent='';$('#axrSc').textContent='0개';axrNext()};
+axrShow();window.__axr={AXR,axrMake,axrSolve,axrAnswer,axrNext};
 /* ---------- 속박자 지키기: 8박 소리 → N박 조용히 두드리기 → 4박 소리. 박마다 어긋난 ms, 끌림/서두름 ---------- */
 const GAP={on:false,n:0,tm:[],taps:[],res:[],t0:0,spb:.75,sil:8,raf:0};const GAP_SIL=[4,8,8,12,16];
 function gapRound(){GAP.n++;if(GAP.n>5)return gapEnd();const a=ensureAudio(),spb=60/+$('#gapBpm').value,sil=GAP_SIL[GAP.n-1],t0=a.currentTime+.3;Object.assign(GAP,{spb,sil,t0,taps:[]});
