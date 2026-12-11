@@ -783,6 +783,12 @@ const B = {
     g.add(mesh(new THREE.TorusGeometry(0.15, 0.02, 6, 16), gl, 0, 0.33, -0.585, Math.PI / 2 - 0.15, 0, 0));
     for(const sd of [-1, 1]) g.add(mesh(new THREE.BoxGeometry(0.05, 0.62, 0.04), st, sd * 0.17, 0.18, -0.2, 0.25, 0, 0));
     if(k.big) g.scale.setScalar(1.25); return { bone: 'chest', obj: g }; },
+  // 벚꽃 화관: 머리에 두른 초록 덩굴 고리+다섯 잎 벚꽃 여섯 송이
+  sakuracrown: (k) => { const g = new THREE.Group(); const fl = M(k.c || 0xffb8d0, { roughness: 0.6 }); fl.side = THREE.DoubleSide; const vine = M(k.c2 || 0x6aa84a, { roughness: 0.8 }); const ct = M(0xf0d040);
+    g.add(mesh(new THREE.TorusGeometry(0.6, 0.045, 6, 22), vine, 0, 0.66, -0.02, Math.PI / 2 - 0.12, 0, 0));
+    for(let i = 0; i < 6; i++){ const a = i / 6 * Math.PI * 2; const b = new THREE.Group(); b.position.set(Math.sin(a) * 0.6, 0.68 + Math.cos(a) * 0.07, Math.cos(a) * 0.6); b.lookAt(Math.sin(a) * 2, 0.9, Math.cos(a) * 2); g.add(b);
+      for(let p = 0; p < 5; p++){ const pa = p / 5 * Math.PI * 2; const pt = new THREE.Mesh(new THREE.CircleGeometry(0.075, 6), fl); pt.position.set(Math.cos(pa) * 0.07, Math.sin(pa) * 0.07, 0); b.add(pt); } b.add(mesh(new THREE.SphereGeometry(0.035, 5, 4), ct, 0, 0, 0.01)); }
+    if(k.big) g.scale.setScalar(1.15); return { bone: 'head', obj: g }; },
   // 얼음 낚싯대: 어깨에 멘 짧은 낚싯대(손잡이+릴)+늘어진 낚싯줄+끝에 매달린 파란 물고기(파닥임)
   fishrod: (k) => { const g = new THREE.Group(); const w = M(k.c || 0x6a4a2a, { roughness: 0.7 }); const fm = M(k.c2 || 0x5ab0e8, { roughness: 0.4, metalness: 0.2 }); const line = new THREE.MeshBasicMaterial({ color: 0xffffff });
     const piv = new THREE.Group(); piv.position.set(-0.28, 0.62, -0.25); piv.rotation.set(0.35, 0, 0.75); g.add(piv);
