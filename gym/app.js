@@ -3376,6 +3376,24 @@ document.addEventListener('click', ev => { const t=ev.target;
   const x=t.closest('[data-frx]'); if(x){ LS.set('friends', LS.get('friends',[]).filter(f => f.n!==x.dataset.frx)); frRedraw(); } });
 document.addEventListener('change', ev => { if(ev.target && ev.target.id==='frName'){ LS.set('frName', ev.target.value.trim().slice(0,12)); setTimeout(frRedraw); } });
 window.__fr={mine:frMine, code:frCode, decode:frDecode, html:frCardHtml};
+/* ---------- 전체 기록 보기: 시트에서 이름·동작 찾기, 갈래(근력·종목·유산소·몸 풀기·측정) 칩, 달마다 묶음과 합계, 줄 누르면 dayDetail ---------- */
+const HS_G=[['all','전체'],['str','근력'],['sport','종목'],['cardio','유산소'],['mob','몸 풀기'],['test','측정']];
+function hsKind(l){ const t=l.type||''; if(t==='sport') return 'sport'; if(t==='mob') return 'mob'; if(t==='test') return 'test'; if(['ivl','rope','agil','emom'].includes(t)) return 'cardio';
+  const it=l.items||[]; if(it.length && it.every(x => { const e=EXK[x.k]; return e && (e.u==='min' || e.p==='cardio'); })) return 'cardio'; return 'str'; }
+let HS={g:'all', q:''};
+function hsRows(){ const q=HS.q.trim().toLowerCase(), L=S.logs.filter(l => (HS.g==='all'||hsKind(l)===HS.g) && (!q || String(l.name||'').toLowerCase().includes(q) || String(l.sub||'').toLowerCase().includes(q) || (l.items||[]).some(x => EXK[x.k] && EXK[x.k].n.toLowerCase().includes(q)))).slice().reverse();
+  if(!L.length) return '<div class="empty"><b>맞는 기록이 없어요</b></div>'; const by={}; L.forEach(l => (by[l.date.slice(0,7)]=by[l.date.slice(0,7)]||[]).push(l));
+  return `<p class="small muted" style="margin:0 0 6px">${L.length}번 · ${num(L.reduce((a,l) => a+(+l.dur||0),0))}분 · ${new Set(L.map(l => l.date)).size}일</p>`+Object.entries(by).map(([ym,a]) => `<div class="hs-m"><div class="hs-mh"><b>${+ym.slice(0,4)}년 ${+ym.slice(5)}월</b><small>${a.length}번 · ${num(a.reduce((s,l) => s+(+l.dur||0),0))}분</small></div>
+    ${a.map(l => { const k=hsKind(l), mv=(l.items||[]).map(x => EXK[x.k]&&EXK[x.k].n).filter(Boolean); return `<button class="hs-r" data-hsday="${l.date}"><span class="hs-k ${k}">${HS_G.find(g => g[0]===k)[1]}</span><div><b>${esc(l.name||'운동')}</b><small>${fmtDay(l.date)}${l.dur?` · ${l.dur}분`:''}${l.vol?` · ${num(l.vol)}kg`:''}${l.type==='sport'&&l.sub?' · '+esc(l.sub):''}</small>${mv.length?`<small class="hs-mv">${esc(mv.slice(0,4).join(', '))}${mv.length>4?` 외 ${mv.length-4}`:''}</small>`:''}</div>${l.mood?`<em>${moodOf(l.mood)[1]}</em>`:''}</button>`; }).join('')}</div>`).join(''); }
+function hsOpen(){ HS={g:'all', q:''}; openSheet(`<h2>전체 기록</h2><input type="search" id="hsQ" placeholder="운동 이름·동작 찾기 (예: 스쿼트)" aria-label="기록 찾기">
+  <div class="chips hs-g" style="margin:8px 0">${HS_G.map(([k,n]) => `<button class="chip ${k==='all'?'on':''}" data-hsg="${k}">${n}</button>`).join('')}</div><div id="hsList" class="hs-list">${hsRows()}</div><div class="foot"><button class="btn" id="hsClose">닫기</button></div>`); }
+document.addEventListener('click', ev => { const t=ev.target;
+  if(t.closest('#hsOpen')) return hsOpen();
+  if(t.closest('#hsClose')) return closeSheet();
+  const g=t.closest('[data-hsg]'); if(g){ HS.g=g.dataset.hsg; $$('[data-hsg]').forEach(b => b.classList.toggle('on', b===g)); const L=$('#hsList'); if(L) L.innerHTML=hsRows(); return; }
+  const r=t.closest('[data-hsday]'); if(r){ dayDetail(r.dataset.hsday); } });
+document.addEventListener('input', ev => { if(ev.target && ev.target.id==='hsQ'){ HS.q=ev.target.value; const L=$('#hsList'); if(L) L.innerHTML=hsRows(); } });
+window.__hs={kind:hsKind, rows:hsRows, open:hsOpen};
 function wkReviewHtml(){ const w=wkData(); if(!w.cur.n && !w.prev.n) return ''; const mx=Math.max(30,...w.min), WDK=['월','화','수','목','금','토','일'];
   const dv=(a,b,u) => !b ? '' : a===b ? '같음' : `<span class="${a>b?'am-up':'am-dn'}">${a>b?'+':''}${num(a-b)}${u}</span>`;
   return `<div class="wk-bars">${w.days.map((d,i) => `<span class="${d===today()?'now':''} ${d>today()?'fut':''}"><i style="height:${Math.max(3,Math.round(w.min[i]/mx*46))}px"></i><small>${WDK[i]}</small></span>`).join('')}</div>
@@ -3432,7 +3450,7 @@ function renderRecord(){
     <div class="card"><h2>8주 운동량 ${tip('주마다 들어 올린 무게 × 횟수의 합이에요. 막대 위에 손을 올리면 숫자가 보여요.')}</h2>
       <div class="bars8">${weeks.map((w,i) => `<div class="b8" data-tip="${parseYmd(w.d).getMonth()+1}/${parseYmd(w.d).getDate()} 주: ${num(w.vol)}kg, ${w.n}회, ${w.min}분"><i style="height:${Math.max(2, w.vol/mx*100)}%" class="${i===7?'now':''}"></i><small>${i===7?'이번 주':(parseYmd(w.d).getMonth()+1)+'/'+parseYmd(w.d).getDate()}</small></div>`).join('')}</div></div>
     <div class="card"><h2>최고 기록 ${tip('동작마다 가장 좋은 세트로 계산한 1회 최대 무게 추정치 순서예요.')}</h2>${prl.length?`<div class="list">${prl.map(([k,p]) => `<div class="li"><div class="grow"><b>${esc(EXK[k].n)}</b><small>${p.kg}kg × ${p.reps} · ${fmtDay(p.date)}</small></div><b>${Math.round(p.v)}kg</b></div>`).join('')}</div>`:'<div class="empty"><b>아직 무게 기록이 없어요</b>운동을 마치면 여기에 쌓여요.</div>'}</div>
-    <div class="card"><h2>최근 운동</h2>${S.logs.length?`<div class="list">${S.logs.slice(-8).reverse().map(l => `<button class="li" data-day="${l.date}"><div class="grow"><b>${esc(l.name)}</b><small>${fmtDay(l.date)} · ${l.dur}분 · ${l.type==='sport'?esc(l.sub||''):num(l.vol)+'kg'}</small></div></button>`).join('')}</div>`:'<div class="empty"><b>아직 기록이 없어요</b></div>'}</div>
+    <div class="card"><div class="spread"><h2>최근 운동</h2>${S.logs.length>3?`<button class="btn sm" id="hsOpen">전체 기록 ${S.logs.length}</button>`:''}</div>${S.logs.length?`<div class="list">${S.logs.slice(-8).reverse().map(l => `<button class="li" data-day="${l.date}"><div class="grow"><b>${esc(l.name)}</b><small>${fmtDay(l.date)} · ${l.dur}분 · ${l.type==='sport'?esc(l.sub||''):num(l.vol)+'kg'}</small></div></button>`).join('')}</div>`:'<div class="empty"><b>아직 기록이 없어요</b></div>'}</div>
   </div><div>
     ${lgCardHtml()}
     ${loadCardHtml()}
