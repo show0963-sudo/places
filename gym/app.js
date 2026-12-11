@@ -2948,7 +2948,27 @@ function ppgRun(onDone){ if(ppgState) return; const el=document.createElement('d
   el.addEventListener('click', ev => { const b=ev.target.closest('[data-pq]'); if(!b) return; if(b.dataset.pq==='x') return close(); if(b.dataset.pq==='go'){ b.disabled=true; start(); } }); }
 window.__ppg={bpm:ppgBpm, st:() => ppgState};
 /* ---------- 폰 도구함: 폰 센서·마이크로 하는 도구 5가지를 한 카드에 모아 고르기(settings.toolTab) ---------- */
-const TOOLS=[['sn','📱','횟수 세기',() => snCardHtml()],['rp','🪢','줄넘기',() => rpCardHtml()],['bs','🦩','균형',() => bsCardHtml()],['ag','👣','민첩성',() => agCardHtml()],['jp','⤒','점프',() => jpCardHtml()],['pk','🧱','플랭크',() => pkCardHtml()],['gt','🚶','걸음 리듬',() => gtCardHtml()],['rom','📐','가동 범위',() => romCardHtml()],['hrr','💓','심박 회복',() => hrrCardHtml()],['pos','🧍','옆모습 자세',() => posCardHtml()],['step','🪜','스텝 테스트',() => stepCardHtml()]];
+const TOOLS=[['sn','📱','횟수 세기',() => snCardHtml()],['wc','🧮','무게 계산',() => wcCardHtml()],['rp','🪢','줄넘기',() => rpCardHtml()],['bs','🦩','균형',() => bsCardHtml()],['ag','👣','민첩성',() => agCardHtml()],['jp','⤒','점프',() => jpCardHtml()],['pk','🧱','플랭크',() => pkCardHtml()],['gt','🚶','걸음 리듬',() => gtCardHtml()],['rom','📐','가동 범위',() => romCardHtml()],['hrr','💓','심박 회복',() => hrrCardHtml()],['pos','🧍','옆모습 자세',() => posCardHtml()],['step','🪜','스텝 테스트',() => stepCardHtml()]];
+/* ---------- 무게 계산기(폰 도구함): 든 무게 × 횟수 → 추정 1RM(10회 이하 Epley·Brzycki 평균), 퍼센트별 무게·대략 횟수, kg↔lb, 바벨 한쪽 원판. gym.wcalc {kg,reps,u:'kg'|'lb',bar} ---------- */
+const WC_LB=2.20462, WC_P=[[100,1],[95,2],[90,4],[85,6],[80,8],[75,10],[70,12],[65,15],[60,18]];
+function wcGet(){ const w=LS.get('wcalc',null)||{}; return {kg:+w.kg||60, reps:+w.reps||8, u:w.u==='lb'?'lb':'kg', bar:[0,10,15,20].includes(+w.bar)?+w.bar:20}; }
+function wcOut(){ const w=wcGet(), kg=w.u==='lb' ? w.kg/WC_LB : w.kg, e=amE1(kg, w.reps), f=v => w.u==='lb' ? `${Math.round(v*WC_LB)}lb` : `${Math.round(v*2)/2}kg`, alt=v => w.u==='lb' ? `${Math.round(v*2)/2}kg` : `${Math.round(v*WC_LB)}lb`;
+  if(!(e>0)) return '<p class="small muted">무게와 횟수를 적어 주세요.</p>';
+  const rows=WC_P.map(([p,r]) => { const v0=e*p/100, v=w.bar&&w.u==='kg' ? Math.max(w.bar, Math.round(v0/2.5)*2.5) : v0, pl=w.bar&&w.u==='kg' ? platesFor(v, w.bar) : null;
+    return `<tr><td>${p}%</td><td><b>${f(v)}</b><small>${alt(v)}</small></td><td>약 ${r}회</td><td class="wc-pl">${pl&&pl.out.length?`한쪽 ${pl.out.join('+')}`:''}</td></tr>`; }).join('');
+  return `<div class="wc-e"><small>추정 1회 최대(1RM)</small><b>${f(e)}</b><span>${alt(e)}${w.reps>10?' · 10회 넘으면 덜 정확해요':''}</span></div>
+    <table class="wc-t"><thead><tr><th>강도</th><th>무게</th><th>할 수 있는 횟수</th><th>${w.bar&&w.u==='kg'?`바 ${w.bar}kg`:''}</th></tr></thead><tbody>${rows}</tbody></table>`; }
+function wcCardHtml(){ const w=wcGet();
+  return `<div class="card wc-card"><h2>무게 계산기 ${tip('방금 든 무게와 횟수로 1회 최대 무게(1RM)를 어림하고, 강도별로 몇 kg을 몇 번 들 수 있는지 보여 줘요. 파운드(lb) 원판 헬스장이면 lb로 바꿔요. 바벨 원판은 가진 원판 설정을 따라요.')}</h2>
+    <div class="wc-in"><label>무게<input type="number" inputmode="decimal" step="0.5" min="0" id="wcKg" value="${w.kg}"></label><div class="seg wc-u"><button class="${w.u==='kg'?'on':''}" data-wcu="kg">kg</button><button class="${w.u==='lb'?'on':''}" data-wcu="lb">lb</button></div>
+      <label>횟수<input type="number" inputmode="numeric" min="1" max="30" id="wcR" value="${w.reps}"></label><label>바<select id="wcBar">${[0,10,15,20].map(b => `<option value="${b}" ${b===w.bar?'selected':''}>${b?b+'kg':'없음'}</option>`).join('')}</select></label></div>
+    <div id="wcOut">${wcOut()}</div></div>`; }
+function wcSave(p){ LS.set('wcalc', Object.assign(wcGet(), p)); const o=document.getElementById('wcOut'); if(o) o.innerHTML=wcOut(); }
+document.addEventListener('input', e => { const t=e.target; if(t.id==='wcKg') wcSave({kg:Math.max(0, +t.value||0)}); else if(t.id==='wcR') wcSave({reps:Math.max(1, Math.min(30, Math.round(+t.value||1)))}); });
+document.addEventListener('change', e => { if(e.target.id==='wcBar') wcSave({bar:+e.target.value}); });
+document.addEventListener('click', e => { const b=e.target.closest('[data-wcu]'); if(!b) return; const w=wcGet(), u=b.dataset.wcu; if(u===w.u) return;
+  const kg=u==='lb' ? Math.round(w.kg*WC_LB) : Math.round(w.kg/WC_LB*2)/2; wcSave({u, kg}); const i=document.getElementById('wcKg'); if(i) i.value=kg; document.querySelectorAll('[data-wcu]').forEach(x => x.classList.toggle('on', x===b)); });
+window.__wc={out:wcOut, get:wcGet};
 /* 다시 잴 때가 된 측정 도구: 마지막 측정이 28일 넘으면 탭에 점·위에 칩 */
 const TOOL_DUE_D=28;
 function toolLast(){ const ms=d => d?parseYmd(d).getTime():0, h=k => ((LS.get(k,{}).hist)||[])[0], r=LS.get('rom',{});
