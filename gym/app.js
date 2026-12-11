@@ -1210,6 +1210,43 @@ const DIY=[
  ['towel','🧺','수건',0,[['','수건 양 끝 잡고 당기며 버티기(로우 느낌)'],['','미끄러운 바닥에서 수건 밟고 뒤 런지'],['hamstretch','수건 걸어 햄스트링 스트레칭']]],
  ['wall','🧱','벽',0,[['','월싯(벽에 기대 앉아 버티기)'],['','벽 푸시업(가장 쉬운 푸시업)'],['','벽 짚고 종아리 들기']]],
  ['stairs','🪜','계단',0,[['','계단 스텝업'],['','계단 끝에서 종아리 들기'],['','계단 오르기(오늘 탭에서 층수 기록)']]]];
+/* ---------- 따라 하는 운동 영상: 유튜브 등 홈트 영상 주소를 갈래(VID_C)·분·별점과 모아 두고, 다 하면 [했어요]로 기록(type 'ivl', items [], MET 갈래별 → 주간 권장 운동량·리그에 들어감)·횟수·마지막 날. 오늘 뭐 할지 모를 때 [골라 줘](안 한 지 오래·별점 높은 것). gym.vids [{id,u,t,c,min,star,n,last}] 50 ---------- */
+const VID_C=[['all','💪','전신',5],['up','🙆','상체',4.5],['low','🦵','하체',5],['core','🔥','코어',4],['cardio','🏃','유산소',7],['yoga','🧘','요가·스트레칭',2.8],['dance','💃','댄스',6]];
+let VID_FORM=null, VID_F='', VID_PICK=null;
+function vidL(){ return LS.get('vids',[])||[]; }
+function vidOk(u){ return /^https?:\/\/[^\s]+$/i.test(u||''); }
+function vidPick(){ const L=vidL(); if(!L.length) return null; const t=today(); return L.map(x => ({x, s:(x.last?Math.min(30,Math.round((parseYmd(t)-parseYmd(x.last))/864e5)):40)+(x.star||0)*4+Math.random()*6})).sort((a,b) => b.s-a.s)[0].x; }
+function vidCardHtml(){ const L=vidL(), f=VID_FORM, C=Object.fromEntries(VID_C.map(c => [c[0],c])), cats=[...new Set(L.map(x => x.c))], shown=L.filter(x => !VID_F||x.c===VID_F).sort((a,b) => (b.star||0)-(a.star||0)||(b.n||0)-(a.n||0));
+  const wkN=S.logs.filter(l => l.vid&&l.date>=weekStart(today())).length;
+  const head=`<div class="spread"><h2>따라 하는 운동 영상 ${tip('유튜브 같은 곳에서 즐겨 따라 하는 홈트 영상 주소를 모아 두는 곳이에요. 영상을 다 따라 하면 [했어요]를 눌러 운동 기록에 넣어요. 갈래에 맞춰 열량을 어림하고, 주간 권장 운동량·리그에도 들어가요. 뭘 할지 모를 때 [골라 줘]는 오래 안 한 영상과 별점 높은 영상을 먼저 골라요.')}</h2>${f?'':'<button class="btn sm" data-vid="new">+ 영상</button>'}</div>`;
+  const form=f?`<div class="vid-f"><input type="url" id="vidU" placeholder="영상 주소 (https://…)" value="${esc(f.u||'')}" inputmode="url"><input type="text" id="vidT" maxlength="40" placeholder="이름 (예: 20분 전신 타바타)" value="${esc(f.t||'')}">
+    <div class="vid-f2"><select id="vidC">${VID_C.map(([k,ic,n]) => `<option value="${k}"${k===(f.c||'all')?' selected':''}>${ic} ${n}</option>`).join('')}</select><label class="small">분 <input type="number" id="vidM" min="1" max="180" value="${f.min||20}"></label></div>
+    <div class="row" style="gap:6px;justify-content:flex-end"><button class="btn sm" data-vid="cancel">취소</button><button class="btn sm primary" data-vid="save">${f.id?'고치기':'넣기'}</button></div></div>`:'';
+  if(!L.length) return `<div class="card vid-card">${head}${form}${f?'':'<p class="small muted" style="margin:0">즐겨 따라 하는 홈트 영상 주소를 모아 두면, 다 하고 한 번 눌러 기록해요.</p>'}</div>`;
+  const pk=VID_PICK&&L.find(x => x.id===VID_PICK);
+  const row=x => { const c=C[x.c]||VID_C[0]; return `<div class="vid-r${pk&&pk.id===x.id?' pk':''}"><div class="vid-ic">${c[1]}</div><div class="vid-t"><a href="${esc(x.u)}" target="_blank" rel="noopener">${esc(x.t||'영상')} ↗</a><small>${c[2]} · ${x.min}분${x.n?` · ${x.n}번 함`:''}${x.last?` · 마지막 ${x.last.slice(5).replace('-','/')}`:''}</small>
+      <span class="vid-st">${[1,2,3].map(n => `<button data-vidstar="${x.id}:${n}" class="${n<=(x.star||0)?'on':''}" aria-label="별 ${n}">★</button>`).join('')}</span></div>
+      <div class="vid-b"><button class="btn sm primary" data-vid="done" data-id="${x.id}">✓ 했어요</button><span><button class="btn sm ghost" data-vid="edit" data-id="${x.id}">고치기</button><button class="btn sm ghost" data-vid="del" data-id="${x.id}" aria-label="지우기">✕</button></span></div></div>`; };
+  return `<div class="card vid-card">${head}${form}
+    <div class="vid-top"><button class="btn sm" data-vid="pick">🎲 골라 줘</button><span class="small muted">${L.length}개 · 이번 주 ${wkN}번 따라 함</span></div>
+    ${cats.length>1?`<div class="vid-cats"><button class="chip${VID_F?'':' on'}" data-vidf="">전체</button>${cats.map(c => `<button class="chip${VID_F===c?' on':''}" data-vidf="${c}">${(C[c]||VID_C[0])[1]} ${(C[c]||VID_C[0])[2]}</button>`).join('')}</div>`:''}
+    ${pk?`<div class="small vid-pkm">오늘은 <b>${esc(pk.t||'이 영상')}</b> 어때요?</div>${row(pk)}`:''}${shown.filter(x => !pk||x.id!==pk.id).slice(0,10).map(row).join('')}</div>`; }
+function vidRedraw(){ const el=document.querySelector('.vid-card'); if(!el) return; const w=document.createElement('div'); w.innerHTML=vidCardHtml(); el.replaceWith(w.firstElementChild); }
+document.addEventListener('click', ev => { const t=ev.target, st=t.closest('[data-vidstar]');
+  if(st){ const [id,n]=st.dataset.vidstar.split(':'), L=vidL(), x=L.find(y => y.id===id); if(!x) return; x.star=x.star===+n?0:+n; LS.set('vids',L); return vidRedraw(); }
+  const fb=t.closest('[data-vidf]'); if(fb){ VID_F=fb.dataset.vidf; VID_PICK=null; return vidRedraw(); }
+  const b=t.closest('[data-vid]'); if(!b) return; const a=b.dataset.vid, id=b.dataset.id;
+  if(a==='new'){ VID_FORM={c:'all',min:20}; return vidRedraw(); }
+  if(a==='cancel'){ VID_FORM=null; return vidRedraw(); }
+  if(a==='edit'){ const x=vidL().find(y => y.id===id); if(x){ VID_FORM={...x}; vidRedraw(); document.querySelector('.vid-card').scrollIntoView({block:'start',behavior:'smooth'}); } return; }
+  if(a==='save'){ const u=$('#vidU').value.trim(), tt=$('#vidT').value.trim(), m=Math.round(+$('#vidM').value||0); if(!vidOk(u)) return toast('https://로 시작하는 주소를 넣어 주세요'); if(!(m>=1&&m<=180)) return toast('분을 1~180 사이로 적어 주세요');
+    const L=vidL(), o={...(VID_FORM.id?L.find(y => y.id===VID_FORM.id)||{}:{}), id:VID_FORM.id||uid(), u, t:tt||'운동 영상', c:$('#vidC').value, min:m}, i=L.findIndex(y => y.id===o.id); if(i>=0) L[i]=o; else L.push(o); LS.set('vids', L.slice(-50)); VID_FORM=null; vidRedraw(); return toast(i>=0?'고쳤어요':'영상을 넣었어요'); }
+  if(a==='pick'){ const x=vidPick(); VID_PICK=x?x.id:null; VID_F=''; return vidRedraw(); }
+  if(a==='done'){ const L=vidL(), x=L.find(y => y.id===id); if(!x) return; const c=VID_C.find(y => y[0]===x.c)||VID_C[0], now=Date.now();
+    S.logs.push({id:uid(), date:today(), type:'ivl', vid:x.id, name:x.t||'운동 영상', sub:`${c[2]} 영상 따라 하기`, start:now-x.min*60e3, end:now, dur:x.min, vol:0, kcal:Math.round(c[3]*bw()*x.min/60), items:[]}); saveLogs(); try{ syncLink(); }catch(e){}
+    x.n=(x.n||0)+1; x.last=today(); LS.set('vids',L); VID_PICK=null; vidRedraw(); return toast(`${x.t} ${x.min}분을 기록했어요`); }
+  if(a==='del'){ if(b.dataset.sure!=='1'){ b.dataset.sure='1'; b.textContent='지울까요?'; return; } LS.set('vids', vidL().filter(y => y.id!==id)); vidRedraw(); } });
+window.__vid={list:vidL, pick:vidPick, html:vidCardHtml};
 function diyCardHtml(){ const C=LS.get('diy',{have:[]}); if((settings.tier||0)>1 && !(C.have||[]).length) return ''; const have=new Set(C.have||[]), bag=+C.bag||8;
   const sel=DIY.filter(d => have.has(d[0])), moves=new Set(); sel.forEach(d => d[4].forEach(([k]) => { if(k && EXK[k] && EXK[k].t>(settings.tier||0)) moves.add(k); }));
   return `<div class="card diy-card"><h2>집에 있는 물건으로 ${tip('덤벨이 없어도 물병·배낭·세제 통·쌀 포대 같은 물건으로 무게를 더하거나, 의자·수건·벽·계단으로 동작을 바꿀 수 있어요. 가진 물건을 고르면 할 수 있는 동작을 모아 줘요. 손잡이가 단단한지, 의자가 미끄럽지 않은지 먼저 확인하세요.')}</h2>
@@ -1241,7 +1278,7 @@ function renderMoves(){
   const xf=exFirsts(), anyLog=Object.keys(xf).length>0;
   const list=D.EX.filter(e => (S.moveG==='all'||e.g===S.moveG) && (!S.moveMine||e.t<=settings.tier) && (!q||e.n.includes(q)) && (!S.moveNew||!xf[e.k]) && (!S.moveFav||prefOf(e.k)>0));
   v.innerHTML = `<div class="hello"><h1>동작 안내</h1><p>동작 ${D.EX.length}개를 기구 단계별로 모았어요. 누르면 3D 시범과 순서, 주의할 점, 내 최고 기록이 보여요.</p></div>
-  ${exploreCardHtml(xf)}${backCardHtml()}${pqCardHtml()}${nextTierHtml(xf)}${diyCardHtml()}
+  ${exploreCardHtml(xf)}${backCardHtml()}${pqCardHtml()}${nextTierHtml(xf)}${diyCardHtml()}${vidCardHtml()}
   <div class="card"><div class="toolbar"><input type="search" id="mq" placeholder="동작 이름 찾기" value="${esc(S.moveQ)}"><label class="chip ${S.moveMine?'on':''}" id="mine" data-tip="지금 운동방 기구(${esc(tierName())})로 할 수 있는 동작만 보여요."><span>내 기구로 되는 것만</span></label>${anyLog?`<label class="chip ${S.moveNew?'on':''}" id="mnew" data-tip="아직 한 번도 기록하지 않은 동작만 보여요."><span>안 해 본 것만</span></label>`:''}${Object.values(LS.get('pref',{})).some(x => x>0)?`<label class="chip ${S.moveFav?'on':''}" id="mfav" data-tip="자주 넣기로 고른 동작만 보여요."><span>⭐ 자주 넣기</span></label>`:''}</div>
     <div class="chips" style="margin-top:10px">${[['all','전체'],...Object.entries(D.GROUPS)].map(([k,n]) => `<button class="chip ${S.moveG===k?'on':''}" data-g="${k}">${n}</button>`).join('')}</div>
     <div class="moves">${list.map(e => { const b=bestE1(e.k); return `<button class="mv" data-move="${e.k}"><span class="mi">${ico(e.g==='cardio'?'flame':e.g==='mobility'?'moves':'dumbbell')}</span><span class="grow"><b>${esc(e.n)}</b><small>${D.GROUPS[e.g]} · ${D.TIERS[e.t].short}${b?` · 최고 ${Math.round(b)}kg`:''}</small></span>${prefOf(e.k)>0?'<span class="tag pf">⭐</span>':prefOf(e.k)<0?'<span class="tag">계획에서 뺌</span>':''}${anyLog&&!xf[e.k]&&e.t<=settings.tier?'<span class="tag new">처음</span>':''}${DEMO.has(e.k)?'<span class="tag acc">3D 시범</span>':''}${e.t>settings.tier?'<span class="tag">기구 필요</span>':''}</button>`; }).join('') || '<div class="empty"><b>맞는 동작이 없어요</b></div>'}</div></div>`;
