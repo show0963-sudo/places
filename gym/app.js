@@ -2109,6 +2109,7 @@ function renderFood(){
     ${protSplitHtml(d)}
     ${nxmCardHtml(d)}
     ${shopCardHtml()}
+    ${rcpCardHtml()}
     ${suppCardHtml(d)}
     ${balanceCardHtml()}
     ${nrcCardHtml()}
@@ -2711,6 +2712,53 @@ document.addEventListener('change', ev => { const t=ev.target; if(!t) return;
     const ks=Object.keys(C.chk).sort(); while(ks.length>8) delete C.chk[ks.shift()]; LS.set('shop', C); return setTimeout(shopRedraw); }
   if(t.id==='shPct'||t.id==='shDays'){ const C=shopSt(); C.pct=+$('#shPct').value; C.days=+$('#shDays').value; LS.set('shop', C); setTimeout(shopRedraw); } });
 window.__shop={st:shopSt, amt:shopAmt, html:shopCardHtml};
+
+/* ---------- 고단백 간단 레시피: RCP 16가지 [id,아이콘,이름,갈래 b아침/s간식/m식사,도구 none/mw/pan/af,분,kcal,p,c,f,[재료],[만드는 법]]. 그날 남은 단백질·열량에 맞는 것 먼저, 펼쳐서 재료·방법, 끼니 골라 식단에 넣기(custom). gym.rcp {fav[],made{id:n},n} ---------- */
+const RCP=[
+ ['yog','🥣','그릭요거트 오트 볼','b','none',3,290,18,40,6,['그릭요거트 150g','오트밀 20g','바나나 ½개','꿀 조금'],['그릇에 요거트를 담아요','오트밀과 썬 바나나를 올려요','꿀을 살짝 뿌려요']],
+ ['egg','🥚','전자레인지 달걀찜','b','mw',5,190,19,2,11,['달걀 2개','달걀흰자 2개','물 50ml','소금·파 조금'],['달걀·흰자·물·소금을 잘 풀어요','랩을 씌우고 구멍을 몇 개 내요','전자레인지에 2분 30초, 30초씩 더 보며 익혀요']],
+ ['ovn','🫙','단백질 오버나이트 오트','b','none',5,380,32,45,8,['오트밀 40g','우유 200ml','단백질 파우더 1스쿱','베리 한 줌'],['통에 오트밀·우유·파우더를 섞어요','냉장고에서 하룻밤 불려요','아침에 베리를 올려 먹어요']],
+ ['toa','🍞','달걀 치즈 토스트','b','pan',8,390,22,32,18,['식빵 2장','달걀 2개','슬라이스 치즈 1장'],['팬에 달걀을 스크램블해요','빵 위에 달걀·치즈를 올려요','뚜껑 덮고 약불에 1분 녹여요']],
+ ['shk','🥤','바나나 단백질 쉐이크','s','none',2,280,27,35,4,['단백질 파우더 1스쿱','바나나 1개','우유 또는 물 250ml','얼음'],['모두 믹서에 넣어요','30초 갈아요','운동 끝나고 30분 안에 마시면 좋아요']],
+ ['tof','🍳','두부 스크램블','s','pan',10,260,22,6,16,['두부 반 모(150g)','달걀 1개','양파·파프리카 조금','간장 1작은술'],['두부 물기를 빼고 으깨요','채소를 볶다가 두부를 넣어요','달걀을 풀어 넣고 간장으로 간해요']],
+ ['sdu','🍲','순두부 달걀국','s','pan',10,200,16,6,12,['순두부 1봉(350g) 반','달걀 1개','대파','국간장'],['물 300ml에 국간장을 넣고 끓여요','순두부를 숟가락으로 떠 넣어요','달걀을 풀어 두르고 대파를 넣어요']],
+ ['shr','🦐','새우 달걀 볶음','s','pan',10,300,30,5,17,['냉동 새우 100g','달걀 2개','대파','소금·후추'],['새우를 해동해 물기를 닦아요','팬에 새우를 먼저 익혀요','달걀을 부어 부드럽게 섞어 볶아요']],
+ ['atf','🧈','에어프라이어 두부 구이','s','af',20,330,20,25,16,['두부 1모 반(200g)','전분 1큰술','간장·올리고당 소스'],['두부를 깍둑 썰어 전분을 묻혀요','에어프라이어 190도 15분, 중간에 뒤집어요','소스에 버무려요']],
+ ['kfr','🍚','닭가슴살 김치볶음밥','m','pan',15,520,38,65,11,['밥 1공기','닭가슴살 100g','김치 한 줌','달걀 1개'],['김치와 썬 닭가슴살을 볶아요','밥을 넣고 고루 볶아요','달걀 프라이를 올려요']],
+ ['tun','🍙','참치마요 주먹밥(가볍게)','m','none',10,420,26,55,10,['밥 1공기','참치캔 ½(기름 뺌)','그릭요거트 1큰술','김'],['참치 기름을 꼭 짜요','요거트와 섞어 마요 대신 써요','밥에 넣고 뭉쳐 김을 둘러요']],
+ ['wrp','🌯','닭가슴살 또띠아 랩','m','pan',10,430,35,40,13,['또띠아 1장','닭가슴살 100g','양상추·토마토','머스터드'],['닭가슴살을 데워 찢어요','또띠아를 팬에 살짝 데워요','채소·닭·소스를 올려 말아요']],
+ ['bef','🥩','소고기 우둔 덮밥','m','pan',15,520,35,70,9,['밥 1공기','소고기 우둔 100g','양파 ½개','간장·설탕 조금'],['양파를 볶아요','고기를 넣고 간장·설탕으로 졸여요','밥 위에 올려요']],
+ ['sal','🐟','연어 포케','m','none',10,560,32,60,20,['밥 ⅔공기','연어 100g','아보카도 ¼개','오이·간장'],['연어·아보카도·오이를 깍둑 썰어요','밥 위에 올려요','간장 조금과 참깨를 뿌려요']],
+ ['pas','🍝','닭가슴살 샐러드 파스타','m','pan',15,480,36,55,11,['파스타 60g','닭가슴살 100g','방울토마토·루콜라','올리브유 1작은술'],['파스타를 삶아 찬물에 헹궈요','닭가슴살·채소를 썰어 넣어요','올리브유·소금·후추로 버무려요']],
+ ['box','🍠','고구마 닭가슴살 도시락','m','mw',5,400,30,50,5,['고구마 1개(150g)','훈제 닭가슴살 1팩','브로콜리 한 줌'],['고구마를 전자레인지에 5분 익혀요','닭가슴살을 1분 데워요','데친 브로콜리와 담아요']]];
+const RCP_T={none:'불 없이',mw:'전자레인지',pan:'팬',af:'에어프라이어'}, RCP_C=[['rec','✨ 추천'],['fav','☆ 저장'],['b','아침'],['s','간식'],['m','식사'],['quick','10분 안']];
+let RCP_CAT='rec', RCP_OPEN=null;
+function rcpSt(){ const v=LS.get('rcp',{}); return {fav:Array.isArray(v.fav)?v.fav:[], made:v.made||{}, n:+v.n||0}; }
+function rcpLeft(d){ const tg=targets(), t=foodTotals(d||S.foodDay||today()); return {p:Math.max(0,Math.round(tg.p-t.p)), kcal:Math.round(tg.kcal-t.kcal)}; }
+function rcpRec(d){ const L=rcpLeft(d), h=new Date().getHours(), tag=h<10?'b':h>=20?'s':'m';
+  const sc=r => { let v=r[7]/r[6]*100; if(L.kcal>0 && r[6]>L.kcal+150) v-=8; if(L.p>0 && r[7]>L.p+25) v-=2; if(r[3]===tag) v+=2; return v; };
+  return RCP.slice().sort((a,b) => sc(b)-sc(a)).slice(0,6); }
+function rcpList(){ const C=rcpSt(); if(RCP_CAT==='rec') return rcpRec(); if(RCP_CAT==='fav') return RCP.filter(r => C.fav.includes(r[0])); if(RCP_CAT==='quick') return RCP.filter(r => r[5]<=10); return RCP.filter(r => r[3]===RCP_CAT); }
+function rcpSlotNow(){ const h=new Date().getHours(); return h<10?'b':h<15?'l':h<21?'d':'s'; }
+function rcpCardHtml(){ const C=rcpSt(), L=rcpLeft(), list=rcpList(), sn=rcpSlotNow();
+  const row=r => { const op=RCP_OPEN===r[0], fv=C.fav.includes(r[0]), m=C.made[r[0]]||0;
+    return `<div class="rcp-r ${op?'op':''}"><button class="rcp-h" data-rcpo="${r[0]}" aria-expanded="${op}"><span class="rcp-i">${r[1]}</span><span class="grow"><b>${esc(r[2])}</b><small>${r[6]}kcal · 단백질 ${r[7]}g · ${r[5]}분 · ${RCP_T[r[4]]}${m?` · ${m}번 만듦`:''}</small></span><span class="rcp-p">${Math.round(r[7]/r[6]*100)}<small>g/100kcal</small></span></button>
+      ${op?`<div class="rcp-d"><div class="chips">${r[10].map(x => `<span class="chip">${esc(x)}</span>`).join('')}</div><ol>${r[11].map(x => `<li>${esc(x)}</li>`).join('')}</ol>
+        <p class="small muted" style="margin:0 0 8px">탄수 ${r[8]}g · 지방 ${r[9]}g · 1인분 대략 값이에요.</p>
+        <div class="row" style="gap:6px;flex-wrap:wrap"><select id="rcpSlot" aria-label="끼니">${SLOTS.map(([k,n]) => `<option value="${k}" ${k===sn?'selected':''}>${n}</option>`).join('')}</select><button class="btn sm primary" data-rcpadd="${r[0]}">${ico('plus')}${S.foodDay===today()?'오늘':fmtDay(S.foodDay)} 식단에 넣기</button><button class="btn sm ghost" data-rcpfav="${r[0]}" aria-pressed="${fv}">${fv?'★ 저장됨':'☆ 저장'}</button></div></div>`:''}</div>`; };
+  return `<div class="card rcp-card"><h2>🍳 고단백 간단 레시피 ${tip('집에서 10~20분이면 만드는 단백질 많은 음식이에요. 숫자는 1인분 대략 값이고, 오른쪽 숫자는 100kcal당 단백질(g)이라 클수록 가볍게 단백질을 채워요. "추천"은 보고 있는 날 남은 단백질·열량과 지금 시간에 맞춰 골라요.')}</h2>
+    <p class="small" style="margin:0 0 8px">${L.p>0?`${S.foodDay===today()?'오늘':fmtDay(S.foodDay)} 단백질 <b>${L.p}g</b> 남았어요${L.kcal>0?` · 열량 ${num(L.kcal)}kcal 여유`:' · 열량은 다 찼어요'}.`:'단백질 목표를 채웠어요. 👍 내일 끼니를 미리 골라 둬도 좋아요.'}</p>
+    <div class="chips rcp-cats">${RCP_C.map(([k,n]) => `<button class="chip ${RCP_CAT===k?'on':''}" data-rcpc="${k}">${n}${k==='fav'&&C.fav.length?` ${C.fav.length}`:''}</button>`).join('')}</div>
+    <div class="rcp-list">${list.length?list.map(row).join(''):`<p class="small muted">${RCP_CAT==='fav'?'레시피를 펼쳐 ☆ 저장을 누르면 여기 모여요.':'맞는 레시피가 없어요.'}</p>`}</div></div>`; }
+function rcpRedraw(){ const el=document.querySelector('.rcp-card'); if(!el) return; const w=document.createElement('div'); w.innerHTML=rcpCardHtml(); el.replaceWith(w.firstElementChild); }
+document.addEventListener('click', ev => { const t=ev.target; let b;
+  if((b=t.closest('[data-rcpc]'))){ RCP_CAT=b.dataset.rcpc; RCP_OPEN=null; return rcpRedraw(); }
+  if((b=t.closest('[data-rcpo]'))){ RCP_OPEN=RCP_OPEN===b.dataset.rcpo?null:b.dataset.rcpo; return rcpRedraw(); }
+  if((b=t.closest('[data-rcpfav]'))){ const C=rcpSt(), k=b.dataset.rcpfav; C.fav=C.fav.includes(k)?C.fav.filter(x => x!==k):[...C.fav,k].slice(-16); LS.set('rcp', C); return rcpRedraw(); }
+  if((b=t.closest('[data-rcpadd]'))){ const r=RCP.find(x => x[0]===b.dataset.rcpadd); if(!r) return; const sl=($('#rcpSlot')||{}).value||rcpSlotNow(), d=S.foodDay||today();
+    (S.meals[d]=S.meals[d]||[]).push({slot:sl, q:1, custom:{n:r[2], kcal:r[6], p:r[7], c:r[8], f:r[9]}}); saveMeals();
+    const C=rcpSt(); C.made[r[0]]=(C.made[r[0]]||0)+1; C.n++; LS.set('rcp', C); RCP_OPEN=null; toast(`${josa(r[2],"을","를")} ${SLOTS.find(x => x[0]===sl)[1]}에 넣었어요`); renderFood(); } });
+window.__rcp={RCP, rec:rcpRec, left:rcpLeft, html:rcpCardHtml};
 /* ---------- 단백질 나눠 먹기: 끼니마다 몸무게×0.4g 안팎이면 근육 만들기에 좋다는 연구 기준으로 끼니별 막대 ---------- */
 function protSplitHtml(d){ const per=Math.round(bw()*.4), by=SLOTS.map(([k,n]) => [n, Math.round(mealsOf(d).filter(m => m.slot===k).reduce((a,m) => a+((foodOf(m)||{}).p||0)*(m.q||1),0))]), tot=by.reduce((a,x) => a+x[1],0);
   if(!tot) return ''; const ok=by.filter(x => x[1]>=per*.8).length, mx=Math.max(per*1.6,...by.map(x => x[1]));
