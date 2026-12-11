@@ -783,6 +783,11 @@ const B = {
     g.add(mesh(new THREE.TorusGeometry(0.15, 0.02, 6, 16), gl, 0, 0.33, -0.585, Math.PI / 2 - 0.15, 0, 0));
     for(const sd of [-1, 1]) g.add(mesh(new THREE.BoxGeometry(0.05, 0.62, 0.04), st, sd * 0.17, 0.18, -0.2, 0.25, 0, 0));
     if(k.big) g.scale.setScalar(1.25); return { bone: 'chest', obj: g }; },
+  // 귀마개: 머리 위로 넘어가는 반원 띠+양쪽 귀를 덮는 복슬복슬 털 뭉치
+  earmuff: (k) => { const g = new THREE.Group(); const b = M(k.c2 || 0xffffff, { roughness: 0.6 }); const f = M(k.c || 0xff6a8a, { roughness: 1, flatShading: true });
+    g.add(mesh(new THREE.TorusGeometry(0.7, 0.045, 6, 20, Math.PI), b, 0, 0.36, 0.02));
+    for(const sd of [-1, 1]){ g.add(mesh(new THREE.IcosahedronGeometry(0.2, 1), f, sd * 0.7, 0.34, 0.02, 0, 0, 0, [0.6, 1, 1])); for(let i = 0; i < 5; i++){ const a = i / 5 * Math.PI * 2; g.add(mesh(new THREE.SphereGeometry(0.07, 5, 4), f, sd * 0.76, 0.34 + Math.sin(a) * 0.15, 0.02 + Math.cos(a) * 0.15)); } }
+    if(k.big) g.scale.setScalar(1.15); return { bone: 'head', obj: g }; },
   // 잠자리채: 등에 비스듬히 멘 긴 나무 자루+끝의 둥근 테+하얀 그물 주머니(어깨 위로 쑥 솟음)
   netpole: (k) => { const g = new THREE.Group(); const w = M(k.c || 0x8a6a42, { roughness: 0.8 }); const nm = new THREE.MeshStandardMaterial({ color: k.c2 || 0xf4f0e0, transparent: true, opacity: 0.6, side: THREE.DoubleSide, roughness: 0.9 });
     const piv = new THREE.Group(); piv.position.set(0.05, 0.2, -0.36); piv.rotation.set(0.15, 0, -0.5); g.add(piv);
