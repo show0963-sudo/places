@@ -1662,3 +1662,29 @@ button.pg-tag.due{display:block;margin-top:4px;border:0;cursor:pointer;backgroun
 .fcl-two{display:grid;grid-template-columns:1fr 1fr;gap:6px}.fcl-two figure{margin:0}.fcl-two video{width:100%;max-height:50vh;border-radius:12px;background:#000;display:block}.fcl-two figcaption{font-size:11px;opacity:.8;text-align:center;margin-top:3px}
 .fclr-main{flex:1;min-height:0;display:flex;align-items:center;justify-content:center;position:relative;padding:8px}.fclr-main video{max-width:100%;max-height:100%;border-radius:16px;background:#000}
 .fclr-cd{position:absolute;font-size:96px;font-weight:800;text-shadow:0 4px 20px rgba(0,0,0,.6)}
+
+/* 영양 성분표로 적기 */
+.lbl-saved{display:flex;flex-wrap:wrap;gap:6px;margin:8px 0}
+.lbl-sv{display:inline-flex;align-items:stretch;border-radius:12px;background:rgba(127,127,127,.12);overflow:hidden}
+.lbl-sv.on{outline:1.5px solid var(--acc,#007AFF)}
+.lbl-sv button{border:0;background:none;color:inherit;font:inherit;font-size:13px;padding:6px 8px;cursor:pointer;text-align:left}
+.lbl-sv button small{display:block;font-size:11px;opacity:.65}
+.lbl-sv .lbl-x{opacity:.55;padding:6px 8px 6px 2px}
+.lbl-form{display:grid;grid-template-columns:repeat(2,1fr);gap:6px 8px;margin-top:8px}
+.lbl-form label{display:flex;flex-direction:column;gap:3px;font-size:12px}
+.lbl-form label span{opacity:.7}
+.lbl-form .lbl-wide{grid-column:1/-1}
+.lbl-form input{width:100%;box-sizing:border-box}
+.lbl-eat{display:flex;align-items:center;gap:6px;flex-wrap:wrap;margin-top:10px}
+.lbl-eat input{width:84px}
+.lbl-out{margin-top:10px;padding:10px 12px;border-radius:14px;background:rgba(127,127,127,.1)}
+.lbl-big{font-size:14px}.lbl-big b{font-size:22px}.lbl-big span{display:block;font-size:13px;opacity:.8;margin-top:2px}
+.lbl-bars{display:flex;flex-direction:column;gap:5px;margin-top:8px}
+.lbl-b{display:grid;grid-template-columns:52px 1fr 40px;align-items:center;gap:6px;font-size:12px}
+.lbl-b i{height:8px;border-radius:5px;background:rgba(127,127,127,.18);overflow:hidden}
+.lbl-b em{display:block;height:100%;background:#34C759;border-radius:5px}
+.lbl-b em.hi{background:#FF9500}
+.lbl-b small{text-align:right;font-variant-numeric:tabular-nums;opacity:.75}
+.lbl-tags{display:flex;gap:6px;flex-wrap:wrap;margin-top:8px}
+.lbl-t{font-size:12px;padding:3px 9px;border-radius:999px;background:rgba(127,127,127,.15)}
+.lbl-t.good{background:rgba(52,199,89,.2);color:#34C759}.lbl-t.warn{background:rgba(255,149,0,.2);color:#FF9F0A}
