@@ -4116,13 +4116,13 @@ function renderLink(){
       ${hs.length?`<div class="stats" style="margin-top:12px"><div class="stat"><small>7일 평균 걸음</small><b>${num(avg)}</b></div><div class="stat"><small>가져온 날</small><b>${S.health.length}<em>일</em></b></div></div>`:''}</div>
     <div class="card"><h2>나누기와 백업</h2><div class="row"><button class="btn sm" id="shareWk">${ico('share')}이번 주 나누기</button><button class="btn sm" id="bkOut">${ico('download')}백업 파일 저장</button><button class="btn sm" id="bkIn">${ico('upload')}백업 불러오기</button></div>
       <div class="row" style="margin-top:8px"><button class="btn sm" id="csvSets" data-tip="세트마다 한 줄씩(날짜·동작·무게·횟수·느낌) 엑셀이나 구글 시트에서 바로 열 수 있게 저장해요.">${ico('download')}세트 기록 CSV</button><button class="btn sm" id="csvWeeks" data-tip="주마다 운동한 날·시간·운동량·열량·부위별 세트를 한 줄로 저장해요.">${ico('download')}주별 요약 CSV</button></div>
-      <p class="small muted" style="margin:10px 0 0">운동·식단 기록은 이 기기에만 있어요. 기기를 바꿀 때 백업 파일로 옮겨요.</p></div>
+      <p class="small muted" style="margin:10px 0 0">운동·식단 기록은 이 기기에만 있어요. 기기를 바꿀 때 백업 파일로 옮겨요.</p>${gbkInfoHtml()}<div id="gbkPanel" class="gbk-panel" hidden></div></div>
   </div></div>`;
   $('#shareT',v).onclick = () => { settings.share=!settings.share; saveSettings(); renderLink(); };
   $('#lkIcs',v).onclick = exportICS; $('#lkIcsIn',v).onclick = () => $('#icsIn').click();
   $('#csvBtn',v).onclick = () => $('#csvIn').click();
   $('#shareWk',v).onclick = () => { const st=weekStats(); shareText(`블레스 누크 운동방 이번 주: ${st.n}회, ${st.min}분, 운동량 ${num(st.vol)}kg`); };
-  $('#bkOut',v).onclick = () => { const data={app:'nook-gym', v:1, at:new Date().toISOString(), settings, rhr:S.rhr, flex:S.flex, fit:S.fit, supp:LS.get('supp',null), logs:S.logs, meals:S.meals, water:S.water, weights:S.weights, health:S.health, sportCam:S.sportCam}; NL.download(`운동방-백업-${today()}.json`, JSON.stringify(data), 'application/json'); };
+  $('#bkOut',v).onclick = () => { const ls=gbkKeys(); const data={app:'nook-gym', v:2, at:new Date().toISOString(), ls, settings, rhr:S.rhr, flex:S.flex, fit:S.fit, supp:LS.get('supp',null), logs:S.logs, meals:S.meals, water:S.water, weights:S.weights, health:S.health, sportCam:S.sportCam}; const txt=JSON.stringify(data); NL.download(`운동방-백업-${today()}.json`, txt, 'application/json'); localStorage.setItem('gym.bkAt', String(Date.now())); toast(`백업 파일을 저장했어요 (${gbkKB(txt.length)})`); const el=$('#gbkInfo'); if(el) el.outerHTML=gbkInfoHtml(); };
   $('#bkIn',v).onclick = () => $('#backupIn').click();
   $('#csvSets',v).onclick = () => exportSetsCSV();
   $('#csvWeeks',v).onclick = () => exportWeeksCSV();
@@ -4156,7 +4156,28 @@ function importCSV(text){
 }
 function shareText(t){ if(navigator.share) navigator.share({text:t, url:'https://show0963-sudo.github.io/places/gym/'}).catch(() => {}); else (navigator.clipboard?navigator.clipboard.writeText(t):Promise.reject()).then(() => toast('복사했어요'), () => toast(t)); }
 $('#backupIn').onchange = async e => { const f=e.target.files[0]; e.target.value=''; if(!f) return; try { const d=JSON.parse(await f.text()); if(d.app!=='nook-gym') throw 0;
+  if(d.v>=2 && d.ls && typeof d.ls==='object'){ gbkPreview(d); return; }
   Object.assign(settings, d.settings||{}); saveSettings(); ['logs','meals','water','weights','health','sportCam','rhr','flex','fit','supp'].forEach(k => { if(d[k]){ S[k]=d[k]; LS.set(k, d[k]); } }); toast('백업을 불러왔어요'); render(); } catch(_){ toast('운동방 백업 파일이 아니에요'); } };
+
+/* ---------- 전체 백업: 이 기기의 운동방 기록(gym.* 모든 칸: 루틴·목표·회원권·신발·저금통·카드 정리 등)을 한 파일로. 불러오기는 미리 보기 → 바꾸기(파일에 있는 칸만 덮고 새로고침). 몸 변화 사진(IndexedDB)은 빠짐, 예전 파일은 옛 방식 */
+function gbkKeys(){ const o={}; for(let i=0;i<localStorage.length;i++){ const k=localStorage.key(i); if(k && k.startsWith('gym.') && k!=='gym.bkAt') o[k]=localStorage.getItem(k); } return o; }
+function gbkKB(n){ return n>=1048576?(n/1048576).toFixed(1)+' MB':Math.max(1,Math.round(n/1024))+' KB'; }
+function gbkInfoHtml(){ const ks=gbkKeys(), n=Object.keys(ks).length, sz=Object.values(ks).reduce((a,v) => a+(v?v.length:0),0), at=+localStorage.getItem('gym.bkAt')||0, d=at?Math.floor((Date.now()-at)/864e5):-1, old=(d<0||d>30)&&S.logs.length>=10;
+  return `<p class="small gbk-info" id="gbkInfo"><span class="${old?'gbk-old':''}">${d<0?'아직 백업한 적 없어요':d<1?'마지막 백업 오늘':`마지막 백업 ${d}일 전`}</span> · 기록 칸 ${n}개(${gbkKB(sz)})<br><span class="muted">백업 파일에는 운동·식단 기록과 루틴·목표·회원권·러닝화 같은 모든 운동방 설정이 들어가요. 몸 변화 사진은 빠져요.</span></p>`; }
+let GBK_PEND=null;
+function gbkPreview(d){ const p=$('#gbkPanel'); if(!p){ toast('연결 탭에서 다시 불러와 주세요'); return; } GBK_PEND=d; const cur=gbkKeys(), ks=Object.keys(d.ls).filter(k => k.startsWith('gym.'));
+  const cnt=k => { try{ const v=JSON.parse(d.ls[k]||'null'); return Array.isArray(v)?v.length:v&&typeof v==='object'?Object.keys(v).length:0; }catch(e){ return 0; } };
+  const nl=cnt('gym.logs'), days=(() => { try{ return new Set(JSON.parse(d.ls['gym.logs']||'[]').map(l => l.date)).size; }catch(e){ return 0; } })(), chg=ks.filter(k => k in cur && cur[k]!==d.ls[k]).length, add=ks.filter(k => !(k in cur)).length;
+  p.hidden=false; p.innerHTML=`<b>${d.at?new Date(d.at).toLocaleDateString('ko-KR',{year:'numeric',month:'long',day:'numeric'}):''} 백업 미리 보기</b>
+  <div class="gbk-g"><span>운동 기록<b>${nl}번</b></span><span>운동한 날<b>${days}일</b></span><span>루틴<b>${cnt('gym.routines')}개</b></span><span>기록 칸<b>${ks.length}개</b></span></div>
+  <p class="small muted">이 기기와 다른 칸 ${chg}개는 백업 내용으로 바뀌고, 새 칸 ${add}개가 더해져요. 백업에 없는 칸과 몸 변화 사진은 그대로 둬요.</p>
+  <div class="row"><button class="btn sm primary" data-gbk="ok">이 백업으로 바꾸기</button><button class="btn sm ghost" data-gbk="no">그만두기</button></div>`;
+  p.scrollIntoView({block:'nearest', behavior:'smooth'}); }
+document.addEventListener('click', e => { const t=e.target.closest('[data-gbk]'); if(!t) return; const p=$('#gbkPanel');
+  if(t.dataset.gbk==='no' || !GBK_PEND){ GBK_PEND=null; if(p){ p.hidden=true; p.innerHTML=''; } return; }
+  try{ Object.entries(GBK_PEND.ls).forEach(([k,v]) => { if(k.startsWith('gym.') && typeof v==='string') localStorage.setItem(k,v); }); GBK_PEND=null; toast('불러왔어요, 새로고침해요'); setTimeout(() => location.reload(), 800); }
+  catch(err){ toast('기기 저장 공간이 모자라 다 불러오지 못했어요'); } });
+window.__gbk={keys:gbkKeys, preview:gbkPreview};
 
 /* ---------- 처음 설정 ---------- */
 function openSetup(){
