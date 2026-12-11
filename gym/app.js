@@ -2855,6 +2855,7 @@ function renderFood(){
     <div class="card"><h2>물 ${tip('하루 8잔(약 2L)을 목표로 해요. 운동한 날은 1~2잔 더 마셔요.')}</h2><div class="cups">${Array.from({length:10}, (_,i) => `<button class="cup ${i<cups?'on':''}" data-cup="${i+1}" aria-label="물 ${i+1}잔">${ico('drop')}</button>`).join('')}</div><p class="small muted" style="margin:8px 0 0">${cups}잔, 약 ${(cups*.25).toFixed(1)}L</p></div>
     <div class="card"><div class="spread"><h2>몸무게</h2><div class="row"><input type="number" id="wIn" step="0.1" inputmode="decimal" placeholder="${esc(settings.weight)}" style="width:96px"><button class="btn sm primary" id="wSave">적기</button></div></div>
       <div id="wtBox">${wtChartHtml()}</div>${wgoalHtml()}</div>
+    ${wjpCardHtml()}
     ${protSplitHtml(d)}
     ${pwfCardHtml()}
     ${nxmCardHtml(d)}
@@ -2895,6 +2896,42 @@ function swTodayMin(){ const t=today(); return S.logs.filter(l => l.date===t).re
 const NAC_KW=[['짜장면',2400],['짬뽕',3000],['김치찌개',1900],['된장찌개',1600],['순두부',1700],['부대찌개',2500],['국밥',2200],['라면',1800],['칼국수',2300],['냉면',2600],['우동',2100],['떡볶이',1300],['편의점 도시락',1600],['도시락',1500],['제육',1300],['불고기',900],['비빔밥',1100],['김밥',1000],['햄버거',1600],['피자',1200],['치킨',1100],['샐러드',500],['훈제',700],['참치',400],['식빵',200],['프로틴바',200],['쉐이크',150],['우유',100],['그릭',50],['흰자',160],['달걀',70],['닭가슴살',60],['연어',60],['소고기',60],['목살',70],['두부',10],['맥주',20]];
 const NAC_ADD=[['kim','🥬','김치 한 접시',300],['soup','🍲','국·찌개 국물 다 마심',800],['sauce','🥢','쌈장·소스 한 숟갈',350],['jang','🧂','장아찌·젓갈',600],['snack','🍿','과자 한 봉지',300],['ham','🥓','햄·소시지 한 줌',500],['noodle','🍜','라면 국물 남김',-900]];
 const NAC_GOAL=2000;
+/* ---------- 몸무게가 튄 까닭: 마지막으로 잰 몸무게를 그전 30일 지수 평균(α .25)과 견줘 ±0.5kg 넘게 튀면, 전날 기록(나트륨 nacDay·탄수·열량·술 alc·큰 운동·잠·물·땀·주기 cycInfo)에서 물 무게를 흔드는 까닭을 찾아 보여 줘요. 60일 동안 튄 날의 잦은 까닭도. 읽기만 함 ---------- */
+function wjpBase(d){ const W=(S.weights||[]).filter(w => w.date<d && w.date>=addDays(d,-30)); if(W.length<3) return null; let e=+W[0].kg; W.slice(1).forEach(w => { e=e+.25*(+w.kg-e); }); return e; }
+function wjpAvgC(d){ const a=[]; for(let i=2;i<=15;i++){ const x=addDays(d,-i); if(mealsOf(x).length>=2) a.push(foodTotals(x).c); } return a.length>=3?a.reduce((p,q) => p+q,0)/a.length:null; }
+function wjpWhy(d){ const p=addDays(d,-1), F=[], tg=targets(), ml=mealsOf(p).length;
+  if(ml){ const na=nacDay(p).tot; if(na>=NAC_GOAL*1.3) F.push(['salt','up','🧂','짠 음식',`전날 나트륨 약 ${num(Math.round(na/100)*100)}mg`,'소금 1g에 물 100g쯤을 몸이 붙잡아요. 1~3일이면 빠져요.']);
+    else if(ml>=2&&na>0&&na<NAC_GOAL*.5) F.push(['salt','dn','🧂','싱거운 식사',`전날 나트륨 약 ${num(Math.round(na/100)*100)}mg`,'소금이 적으면 붙잡던 물이 빠져 가벼워져요.']);
+    const ft=foodTotals(p), ac=wjpAvgC(d);
+    if(ac!=null&&ft.c>=ac*1.3&&ft.c-ac>=40) F.push(['carb','up','🍚','탄수 많이',`전날 탄수 ${num(Math.round(ft.c))}g · 평소 ${num(Math.round(ac))}g`,'탄수 1g은 근육·간에 물 3g쯤과 함께 저장돼요. 지방이 는 게 아니에요.']);
+    else if(ac!=null&&ml>=2&&ft.c<=ac*.6) F.push(['carb','dn','🍚','탄수 적게',`전날 탄수 ${num(Math.round(ft.c))}g · 평소 ${num(Math.round(ac))}g`,'저장된 탄수가 쓰이며 물도 함께 빠져요. 다시 먹으면 돌아와요.']);
+    if(ft.kcal>=tg.kcal*1.25) F.push(['kcal','up','🍽','많이 먹은 날',`전날 ${num(Math.round(ft.kcal))}kcal · 목표 ${num(tg.kcal)}`,'아직 몸속을 지나는 음식 무게도 저울에 올라가요.']);
+    else if(ml>=2&&ft.kcal<=tg.kcal*.6) F.push(['kcal','dn','🍽','적게 먹은 날',`전날 ${num(Math.round(ft.kcal))}kcal`,'속이 비어 가벼운 것이라 하루 이틀이면 돌아와요.']); }
+  const A=alcSt(), ag=A.list.filter(x => x.d===p).reduce((a,x) => a+alcG(x),0); if(ag>=14) F.push(['alc','both','🍺','술',`전날 알코올 약 ${Math.round(ag)}g`,'처음엔 소변으로 물이 빠지고, 짠 안주와 함께면 다음 날 붙어요.']);
+  const L=S.logs.filter(l => (l.date===p||l.date===addDays(d,-2))&&l.type!=='test'), legs=L.reduce((a,l) => a+(l.items||[]).reduce((b,it) => b+((lpGroupsOf(it.k).some(g => g==='legs'||g==='glute'))?(it.sets||[]).filter(x => x.done!==false).length:0),0),0),
+    gap=L.length&&!S.logs.some(l => l.date<L[0].date&&l.date>=addDays(L[0].date,-6)&&l.type!=='test');
+  if(legs>=8) F.push(['work','up','🦵','하체 운동 뒤',`이틀 안 하체 ${legs}세트`,'근육이 회복하며 물을 머금어요. 2~4일 가요. 운동이 잘 먹힌 신호예요.']);
+  else if(gap&&L.length) F.push(['work','up','🏋️','오랜만의 운동',`엿새 넘게 쉬다 다시 함`,'쉬다 운동하면 근육에 물과 탄수가 다시 차요.']);
+  const sl=(LS.get('sleep',{})[d]); if(sl&&sl<=5) F.push(['sleep','up','😴','짧은 잠',`어젯밤 ${sl}시간 이하`,'잠이 모자라면 스트레스 호르몬이 늘어 물을 붙잡기 쉬워요.']);
+  const cu=S.water[p]; if(ml&&cu!=null&&cu<=3) F.push(['water','both','💧','물 적게',`전날 물 ${cu}잔`,'물이 모자라면 몸이 아끼느라 오히려 붙잡기도 해요.']);
+  const sw=(LS.get('sweat',[])||[]).filter(x => x.d===p||x.d===d), sl2=sw.reduce((a,x) => a+Math.max(0,(+x.pre||0)-(+x.post||0)),0); if(sl2>=.6) F.push(['sweat','dn','💦','땀',`땀으로 ${Math.round(sl2*10)/10}kg 빠짐`,'물을 채우면 돌아와요. 지방이 빠진 게 아니에요.']);
+  try{ const c=cycInfo(d); if(c&&!c.stale&&(c.k==='pms'||c.k==='men')) F.push(['cyc','up','🌙',c.k==='men'?'월경 중':'월경 전',`주기 ${c.day}일째`,'이때는 물이 1~2kg 늘 수 있어요. 끝나면 빠져요.']); }catch(e){}
+  return {F, food:ml>0}; }
+function wjpData(){ const W=S.weights||[]; if(W.length<4) return null; const last=W[W.length-1]; if(last.date<addDays(today(),-7)) return null; const b=wjpBase(last.date); if(b==null) return null;
+  const diff=+last.kg-b, dir=diff>=.5?'up':diff<=-.5?'dn':'eq', R=wjpWhy(last.date), F=R.F.filter(f => f[1]===dir||f[1]==='both');
+  const H={up:0,dn:0,c:{}}; W.filter(w => w.date>=addDays(today(),-60)).forEach(w => { const bb=wjpBase(w.date); if(bb==null) return; const df=+w.kg-bb; if(Math.abs(df)<.7) return; const dd=df>0?'up':'dn'; H[dd]++; const seen={}; wjpWhy(w.date).F.forEach(f => { if((f[1]===dd||f[1]==='both')&&!seen[f[0]]){ seen[f[0]]=1; const k=dd+':'+f[0]; H.c[k]=H.c[k]||[0,f[3]]; H.c[k][0]++; } }); });
+  let pat=null; ['up','dn'].forEach(dd => { if(H[dd]<3) return; Object.entries(H.c).filter(([k]) => k.indexOf(dd+':')===0).forEach(([k,v]) => { if(v[0]/H[dd]>=.5&&(!pat||v[0]/H[dd]>pat.r)) pat={dd,n:H[dd],m:v[0],name:v[1],r:v[0]/H[dd]}; }); });
+  return {last, b, diff, dir, F, food:R.food, pat}; }
+function wjpCardHtml(){ const X=wjpData(); if(!X) return ''; const r1=v => (Math.round(v*10)/10).toFixed(1), sg=X.diff>0?'+':'';
+  const head=`<h2>⚖️ 몸무게가 튄 까닭 ${tip('하루 몸무게는 물·음식·소금 때문에 1~2kg씩 오르내려요. 마지막으로 잰 값을 그전 몸무게의 추세(최근 기록일수록 무겁게 친 평균)와 견줘서 0.5kg 넘게 다르면, 전날 기록에서 물 무게를 흔드는 까닭을 찾아 보여 줘요. 식단·술·잠·물·땀·운동·주기 기록을 읽기만 해요. 지방 1kg은 약 7,700kcal라 하루 만에 지방으로 1kg이 늘거나 빠지기는 어려워요. 의료 진단이 아니에요.')}</h2>`;
+  const top=`<div class="wjp-top ${X.dir}"><b>${r1(+X.last.kg)}kg</b><span>${X.dir==='eq'?`추세 ${r1(X.b)}kg과 비슷해요`:`추세 ${r1(X.b)}kg보다 <em>${sg}${r1(X.diff)}kg</em>`}</span><small>${fmtDay(X.last.date)}</small></div>`;
+  let body;
+  if(X.dir==='eq') body=`<p class="small muted" style="margin:8px 0 0">흔들림 없이 추세대로예요. 같은 시각(아침, 화장실 다녀온 뒤)에 재면 이렇게 고르게 나와요.</p>`;
+  else body=(X.F.length?`<div class="wjp-l">${X.F.map(f => `<div class="wjp-r"><i>${f[2]}</i><div><b>${esc(f[3])}</b><small>${esc(f[4])}</small><p>${esc(f[5])}</p></div></div>`).join('')}</div>`:`<p class="small muted" style="margin:8px 0 0">기록에서 뚜렷한 까닭을 못 찾았어요.${X.food?'':' 전날 식단을 적으면 소금·탄수 쪽도 살펴 줘요.'} 재는 시각이나 옷, 화장실 다녀온 때가 달랐는지 떠올려 봐요.</p>`)
+    +`<p class="small wjp-tip">${X.dir==='up'?'지방은 하루에 이만큼 늘 수 없어요. 대개 사흘 안에 추세로 돌아와요. 굶어서 맞추지 말고 평소대로 먹고 물을 마셔요.':'반가운 숫자지만 물이 빠진 몫이 커요. 며칠 뒤 다시 오를 수 있으니 추세선을 봐요.'}</p>`;
+  const pat=X.pat?`<p class="small wjp-pat">📌 최근 60일 동안 ${X.pat.dd==='up'?'늘어난':'줄어든'} ${X.pat.n}번 중 ${X.pat.m}번이 "${esc(X.pat.name)}" 다음 날이었어요.</p>`:'';
+  return `<div class="card wjp-card">${head}${top}${body}${pat}</div>`; }
+window.__wjp={wjpBase,wjpWhy,wjpData,wjpCardHtml};
 function nacOf(name){ const n=String(name||''); const k=NAC_KW.find(x => n.indexOf(x[0])>=0); return k?k[1]:null; }
 function nacDay(d){ const items=[]; let unk=0; (S.meals[d]||[]).forEach(m => { const f=foodOf(m); if(!f) return; const v=nacOf(f.n); if(v==null){ unk++; return; } const mg=Math.round(v*(+m.q||1)); if(mg>0) items.push([f.n,mg]); });
   const A=(LS.get('nac',{})[d])||{}; NAC_ADD.forEach(a => { const c=A[a[0]]||0; if(c) items.push([`${a[2]}${c>1?` ×${c}`:''}`, a[3]*c]); });
