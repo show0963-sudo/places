@@ -774,6 +774,8 @@ body.inst-drum .kw-card{display:none}
 .csp-q{font-size:15px}.csp-q b{font-size:24px;margin-right:4px}
 .csp-pick{display:flex;gap:8px;justify-content:center;flex-wrap:wrap;margin:10px 0 8px}.csp-s{min-width:46px;padding:8px 10px;border-radius:12px;text-align:center;font-size:18px;font-weight:700;background:rgba(127,127,127,.16)}.csp-s.ok{background:rgba(48,209,88,.25);color:#30D158}.csp-s.bad{background:rgba(255,69,58,.22);color:#FF6961}.csp-ans{width:100%;text-align:center;font-size:13px;color:#30D158}
 .csp-grid{display:grid;grid-template-columns:repeat(7,1fr);gap:5px;margin-bottom:8px}.csp-b{padding:9px 0!important;min-width:0!important;font-size:15px;border-radius:10px!important}.csp-b.nat{font-weight:700}.csp-b.on{background:var(--accent,#0A84FF)!important;color:#fff!important}
+.rnq-q{font-style:normal!important;font-size:22px!important}.rnq-q b{font-size:30px;color:#64D2FF;margin-left:4px}
+.rnq-row{display:grid;grid-template-columns:repeat(7,1fr);gap:4px;margin-top:10px}.rnq-row span{display:grid;text-align:center;padding:5px 0;border-radius:10px;background:rgba(127,127,127,.14);font-size:13px;font-weight:700}.rnq-row small{font-size:10px;font-weight:500;opacity:.7}.rnq-row span.on{background:rgba(100,210,255,.25);color:#64D2FF}
 .im-bar{display:flex;height:12px;border-radius:6px;overflow:hidden;background:rgba(120,120,128,.15);margin-top:10px}.im-bar i{display:block;height:100%}.im-bar .ct{background:#34C759}.im-bar .sc{background:#0A84FF}.im-bar .out{background:#FF9500}
 .iv-ans button.ok{background:rgba(52,199,89,.22)!important}.iv-ans button.no{background:rgba(255,59,48,.2)!important}
 .rhy-play{margin:4px 0 10px;padding:14px;border:1px solid var(--line);border-radius:16px;background:var(--bg)}
@@ -1428,6 +1430,19 @@ body.inst-drum .kw-card{display:none}
     <div class="row"><select id="cspLvl" aria-label="범위"><option value="easy">쉬움 · 장·단3화음</option><option value="mid">보통 · +감·증3화음, 모든 조</option><option value="hard">어려움 · +7화음</option></select><button id="cspBtn" class="primary">시작</button><span id="cspInfo" class="hint"></span></div>
     <div class="tiles" id="cspStats" style="margin-top:10px"></div>
     <div class="hint" id="cspWeak" style="margin-top:6px"></div>
+  </div>
+  <div class="card" style="margin-top:12px" id="rnqCard">
+    <h2>조 안의 화음 찾기</h2>
+    <p class="hint" data-help="조마다 음계의 각 음 위에 쌓은 화음을 로마 숫자로 불러요. 장조는 I·IV·V가 장3화음, ii·iii·vi가 단3화음, vii°가 감3화음이에요. 단조(화성 단음계)는 i·iv가 단, V·VI가 장, III+가 증, ii°·vii°가 감이에요. '이름 찾기'는 조와 로마 숫자를 보고 화음 이름을, '숫자 찾기'는 화음 이름을 보고 몇 도 화음인지 골라요. 1분 동안 맞힌 수를 세고, 틀리면 3초가 줄어요. 답하면 그 조의 화음이 모두 나오고 소리도 들려줘요. 반주 악보의 코드를 보고 곡의 흐름을 읽는 데 도움이 돼요.">조와 로마 숫자로 화음 이름을, 또는 그 반대를 골라요.</p>
+    <div class="ear-play" id="rnqPlay" hidden>
+      <div class="ear-q"><span id="rnqT">60초</span><span class="hint" id="rnqKey"></span><b id="rnqSc">0개</b></div>
+      <div class="tm-q rnq-q" id="rnqQ">-</div>
+      <div class="tm-ans" id="rnqAns"></div>
+      <div class="rnq-row" id="rnqRow"></div>
+    </div>
+    <div class="row"><select id="rnqLvl" aria-label="범위"><option value="easy">쉬움 · 장조 I~vi 이름</option><option value="mid">보통 · 장조 모두, 양쪽</option><option value="hard">어려움 · 단조까지</option></select><button id="rnqBtn" class="primary">시작</button><span id="rnqInfo" class="hint"></span></div>
+    <div class="tiles" id="rnqStats" style="margin-top:10px"></div>
+    <div class="hint" id="rnqWeak" style="margin-top:6px"></div>
   </div>
   <div class="card" style="margin-top:12px" id="tmCard">
     <h2>악보 용어 맞히기</h2>
@@ -5116,7 +5131,7 @@ $('#toneBtn').onclick=()=>{if(TONE.on)return toneEnd(false);toneStart()};
 $('#instSel')&&$('#instSel').addEventListener('change',()=>setTimeout(()=>{if(TONE.on)toneEnd(false);toneShow()},0));toneShow();window.__tone=TONE;
 /* ---------- 조율 탭 갈래 고르기: 카드가 많아 조율·소리 / 귀 훈련 / 악보·이론 / 연주 기술로 걸러 보기(settings.tunerGrp). 숨은 카드로 이동하면 자동으로 '전체' ---------- */
 const TG_N={all:'전체',tune:'조율·소리',ear:'귀 훈련',read:'악보·이론',tech:'연주 기술'};
-const TG_MAP={slwCard:'ear',trpCard:'read',glsCard:'read',toneCard:'tune',etCard:'tune',careCard:'tune',humCard:'tune',szCard:'tune',oscCard:'tune',rngCard:'tune',jiCard:'tune',hbCard:'tune',dsCard:'tune',sclCard:'tune',ladCard:'tech',ewCard:'ear',tsbCard:'tech',earCard:'ear',pmCard:'ear',imCard:'ear',ecCard:'ear',rmCard:'ear',rdCard:'ear',mdCard:'ear',cpCard:'ear',nrCard:'read',nwCard:'read',cspCard:'read',tmCard:'read',czCard:'read',nvCard:'read',rnvCard:'read',svCard:'read',fgCard:'read',tapeCard:'read',fbCard:'read',dynCard:'tech',atkCard:'tech',xcCard:'tech',lgCard:'tech',trlCard:'tech',vibCard:'tech',bowCard:'tech',shCard:'tech',hmCard:'tech'};
+const TG_MAP={slwCard:'ear',trpCard:'read',glsCard:'read',toneCard:'tune',etCard:'tune',careCard:'tune',humCard:'tune',szCard:'tune',oscCard:'tune',rngCard:'tune',jiCard:'tune',hbCard:'tune',dsCard:'tune',sclCard:'tune',ladCard:'tech',ewCard:'ear',tsbCard:'tech',earCard:'ear',pmCard:'ear',imCard:'ear',ecCard:'ear',rmCard:'ear',rdCard:'ear',mdCard:'ear',cpCard:'ear',nrCard:'read',nwCard:'read',cspCard:'read',rnqCard:'read',tmCard:'read',czCard:'read',nvCard:'read',rnvCard:'read',svCard:'read',fgCard:'read',tapeCard:'read',fbCard:'read',dynCard:'tech',atkCard:'tech',xcCard:'tech',lgCard:'tech',trlCard:'tech',vibCard:'tech',bowCard:'tech',shCard:'tech',hmCard:'tech'};
 function tgCards(){const sec=$('#tab-tuner');if(!sec)return [];return [...sec.children].filter(c=>c.classList.contains('card')&&!c.classList.contains('tuner')&&c.id!=='skCard').map(c=>{let g=TG_MAP[c.id];if(!g){const h=c.querySelector('h2');g=h&&/롱톤/.test(h.textContent)?'tech':'tune'}c.dataset.tg=g;return c})}
 function tgSet(g){if(!TG_N[g])g='all';settings.tunerGrp=g;saveSettings();tgApply()}
 /* 연습 찾기: 카드 제목·작은 제목(h3)·설명 글에 검색어가 있으면 갈래와 상관없이 보여 줘요. Enter면 처음 맞는 곳으로 */
@@ -5815,6 +5830,46 @@ $('#cspBtn').onclick=()=>{if(CSP.on){CSP.on=false;clearTimeout(CSP.tm);$('#cspPl
   const acc=(LS.get('csp',{}).acc)||{};Object.assign(CSP,{on:true,t:60,score:0,miss:0,cur:null,pick:[],acc:{},accAll:JSON.parse(JSON.stringify(acc)),lv:$('#cspLvl').value});
   $('#cspPlay').hidden=false;$('#cspBtn').textContent='■ 그만하기';$('#cspInfo').textContent='';$('#cspSc').textContent='0개';cspNext();cspTick()};
 cspShow();window.__csp={CSP,cspSpell,cspNext,cspTap,cspCheck};
+/* ---------- 조 안의 화음 찾기: 조(장조·화성 단음계)의 각 도 위 3화음을 로마 숫자로. 'D 장조의 V는?'(name) / 'D 장조에서 Bm은?'(num) 4지선다, 1분·−3초, 답하면 그 조 화음 줄·소리. CSP 철자 재사용, 겹임시표 화음 뺌. vp.rnq {best{lv},hist,days,acc{숫자:[맞음,전체]}} ---------- */
+const RNQ_SC={M:[0,2,4,5,7,9,11],m:[0,2,3,5,7,8,11]};
+const RNQ_N={M:['I','ii','iii','IV','V','vi','vii°'],m:['i','ii°','III+','iv','V','VI','vii°']};
+const RNQ_KEYS={M:['C0','G0','D0','A0','E0','B0','F1','F0','B-1','E-1','A-1','D-1','G-1'],m:['A0','E0','B0','F1','C1','G1','D0','G0','C0','F0','B-1','E-1']};
+const RNQ_LV={easy:{modes:['M'],keys:{M:['C0','G0','D0','A0','F0','B-1','E-1']},deg:[0,1,2,3,4,5],types:['name']},mid:{modes:['M'],keys:null,deg:[0,1,2,3,4,5,6],types:['name','num']},hard:{modes:['M','m'],keys:null,deg:[0,1,2,3,4,5,6],types:['name','num']}};
+const RNQ={on:false,t:0,score:0,miss:0,cur:null,lock:false,tm:0,acc:{},accAll:{},lv:'easy'};
+function rnqKeyChords(mode,kr){const rl=CSP_L.indexOf(kr[0]),ra=+kr.slice(1),rs=CSP_ST[rl]+ra,sc=RNQ_SC[mode];
+  const notes=sc.map((semi,i)=>{const l=(rl+i)%7;let a=(rs+semi)-CSP_ST[l]-(rl+i>=7?12:0);while(a>6)a-=12;while(a<-6)a+=12;return [l,a]});
+  return notes.map((n,i)=>{const tri=[n,notes[(i+2)%7],notes[(i+4)%7]],pc=x=>(CSP_ST[x[0]]+x[1]+120)%12,t=(pc(tri[1])-pc(n)+12)%12,f=(pc(tri[2])-pc(n)+12)%12;
+    const suf=t===4&&f===7?'':t===3&&f===7?'m':t===3&&f===6?'dim':t===4&&f===8?'aug':'?';return {i,num:RNQ_N[mode][i],root:n,sp:tri,name:cspNm(n[0],n[1])+suf,ok:cspOk(tri)}})}
+const rnqKeyName=(mode,kr)=>`${cspNm(CSP_L.indexOf(kr[0]),+kr.slice(1))} ${mode==='M'?'장조':'단조'}`;
+function rnqNext(){const L=RNQ_LV[RNQ.lv];let c,g=0;
+  do{const mode=L.modes[Math.floor(Math.random()*L.modes.length)],ks=(L.keys&&L.keys[mode])||RNQ_KEYS[mode],kr=ks[Math.floor(Math.random()*ks.length)],ch=rnqKeyChords(mode,kr);
+    const wn=L.deg.filter(i=>{const v=RNQ.accAll[RNQ_N[mode][i]];return v&&v[1]>=2&&v[0]/v[1]<.8});const i=wn.length&&Math.random()<.35?wn[Math.floor(Math.random()*wn.length)]:L.deg[Math.floor(Math.random()*L.deg.length)];
+    const type=L.types[Math.floor(Math.random()*L.types.length)];c={mode,kr,ch,i,type,x:ch[i]}}
+  while((!c.x.ok||c.x.name.includes('?')||(RNQ.cur&&RNQ.cur.kr===c.kr&&RNQ.cur.i===c.i))&&++g<80);
+  const pool=c.ch.filter(y=>y.i!==c.i&&L.deg.includes(y.i)&&y.ok).sort(()=>Math.random()-.5).slice(0,3),opts=[c.x,...pool].sort(()=>Math.random()-.5);
+  c.opts=opts.map(y=>c.type==='name'?y.name:y.num);c.ans=c.type==='name'?c.x.name:c.x.num;RNQ.cur=c;RNQ.lock=false;
+  $('#rnqKey').textContent=c.type==='name'?'화음 이름 찾기':'몇 도 화음?';
+  $('#rnqQ').innerHTML=c.type==='name'?`${rnqKeyName(c.mode,c.kr)}의 <b>${c.x.num}</b>`:`${rnqKeyName(c.mode,c.kr)}에서 <b>${c.x.name}</b>`;
+  $('#rnqAns').innerHTML=c.opts.map(o=>`<button data-rnqa="${o}">${o}</button>`).join('');$('#rnqRow').innerHTML=''}
+function rnqAnswer(o){if(!RNQ.on||RNQ.lock||!RNQ.cur)return;const c=RNQ.cur,ok=o===c.ans,k=c.x.num;RNQ.lock=true;
+  const v=RNQ.acc[k]||(RNQ.acc[k]=[0,0]),va=RNQ.accAll[k]||(RNQ.accAll[k]=[0,0]);v[1]++;va[1]++;if(ok){RNQ.score++;v[0]++;va[0]++}else{RNQ.miss++;RNQ.t-=3}
+  $('#rnqAns').querySelectorAll('button').forEach(b=>{if(b.dataset.rnqa===c.ans)b.classList.add('ok');else if(b.dataset.rnqa===o)b.classList.add('no')});
+  $('#rnqRow').innerHTML=c.ch.map(y=>`<span class="${y.i===c.i?'on':''}"><small>${y.num}</small>${y.ok?y.name:'-'}</span>`).join('');
+  cspPlay(c.x.sp);$('#rnqSc').textContent=`${RNQ.score}개`;setTimeout(()=>{if(RNQ.on)rnqNext()},ok?900:2000)}
+function rnqTick(){if(!RNQ.on)return;RNQ.t-=.1;$('#rnqT').textContent=`${Math.max(0,Math.ceil(RNQ.t))}초`;if(RNQ.t<=0)return rnqEnd();RNQ.tm=setTimeout(rnqTick,100)}
+function rnqEnd(){RNQ.on=false;clearTimeout(RNQ.tm);$('#rnqPlay').hidden=true;$('#rnqBtn').textContent='다시 하기';const lv=RNQ.lv;
+  const h=LS.get('rnq',{best:{},hist:[],days:{},acc:{}}),tk=todayKey(new Date()),first=!h.days[tk],prev=h.best[lv]||0,better=RNQ.score>prev;h.days[tk]=1;if(better)h.best[lv]=RNQ.score;
+  h.hist=[{t:Date.now(),lv,n:RNQ.score,miss:RNQ.miss},...h.hist].slice(0,30);h.acc=h.acc||{};for(const [q,[o,n]] of Object.entries(RNQ.acc)){const a=h.acc[q]||(h.acc[q]=[0,0]);a[0]+=o;a[1]+=n}LS.set('rnq',h);
+  const pts=first&&RNQ.score>0?nookAddPoints(3):0;$('#rnqInfo').textContent=`${RNQ.score}개 맞혔어요${RNQ.miss?` · ${RNQ.miss}개 틀림`:''}${better&&prev?' · 새 기록!':''}${pts?' · 누크 포인트 +3':''}`;rnqShow()}
+function rnqShow(){const h=LS.get('rnq',{best:{},hist:[],acc:{}});if(!h.hist.length){$('#rnqStats').innerHTML='';$('#rnqWeak').textContent='';return}const l=h.hist[0],LN={easy:'쉬움',mid:'보통',hard:'어려움'};
+  $('#rnqStats').innerHTML=`<div class="tile"><b>${l.n}개</b><span>지난 결과 · ${LN[l.lv]}</span></div><div class="tile"><b>${h.best[l.lv]||0}개</b><span>${LN[l.lv]} 최고</span></div>`;
+  const w=Object.entries(h.acc||{}).filter(([,v])=>v[1]>=3).map(([q,v])=>[q,Math.round(v[0]/v[1]*100)]).sort((a,b)=>a[1]-b[1]);
+  $('#rnqWeak').textContent=w.length?`약한 화음: ${w.slice(0,3).map(([q,p])=>`${q} ${p}%`).join(', ')}${w[0][1]<80?` · ${w[0][0]} 화음이 더 자주 나와요`:''}`:''}
+$('#rnqAns').addEventListener('click',e=>{const b=e.target.closest('[data-rnqa]');if(b)rnqAnswer(b.dataset.rnqa)});
+$('#rnqBtn').onclick=()=>{if(RNQ.on){RNQ.on=false;clearTimeout(RNQ.tm);$('#rnqPlay').hidden=true;$('#rnqBtn').textContent='시작';return}ensureAudio();
+  const acc=(LS.get('rnq',{}).acc)||{};Object.assign(RNQ,{on:true,t:60,score:0,miss:0,cur:null,acc:{},accAll:JSON.parse(JSON.stringify(acc)),lv:$('#rnqLvl').value});
+  $('#rnqPlay').hidden=false;$('#rnqBtn').textContent='■ 그만하기';$('#rnqInfo').textContent='';$('#rnqSc').textContent='0개';rnqNext();rnqTick()};
+rnqShow();window.__rnq={RNQ,rnqKeyChords,rnqNext,rnqAnswer};
 /* ---------- 속박자 지키기: 8박 소리 → N박 조용히 두드리기 → 4박 소리. 박마다 어긋난 ms, 끌림/서두름 ---------- */
 const GAP={on:false,n:0,tm:[],taps:[],res:[],t0:0,spb:.75,sil:8,raf:0};const GAP_SIL=[4,8,8,12,16];
 function gapRound(){GAP.n++;if(GAP.n>5)return gapEnd();const a=ensureAudio(),spb=60/+$('#gapBpm').value,sil=GAP_SIL[GAP.n-1],t0=a.currentTime+.3;Object.assign(GAP,{spb,sil,t0,taps:[]});
