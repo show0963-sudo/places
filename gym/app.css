@@ -2056,3 +2056,12 @@ button.pg-tag.due{display:block;margin-top:4px;border:0;cursor:pointer;backgroun
 .ptn-nm{display:grid;grid-template-columns:1fr auto 1fr;gap:6px;align-items:center;margin-top:8px}.ptn-nm input{min-width:0;width:100%}.ptn-nm span{font-size:20px}
 .ptn-list{display:flex;flex-direction:column;gap:5px;margin-top:10px}
 .ptn-it{border-radius:12px;background:rgba(127,127,127,.12);padding:0 10px}.ptn-it summary{display:flex;align-items:center;gap:8px;padding:9px 0;cursor:pointer;list-style:none}.ptn-it summary::-webkit-details-marker{display:none}.ptn-it summary span{font-size:18px}.ptn-it summary b{flex:1;font-size:14px}.ptn-it summary em{font-style:normal;font-size:11.5px;color:var(--txt-2);white-space:nowrap}.ptn-it p{margin:0 0 8px}
+
+/* 🃏 카드 덱 운동 */
+.dck-map{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin-top:8px}.dck-sm{display:flex;flex-direction:column;align-items:center;gap:2px;padding:8px 4px;border:0;border-radius:12px;background:rgba(127,127,127,.14);color:var(--txt);cursor:pointer}.dck-sm b{font-size:22px;line-height:1}.dck-sm span{font-size:11.5px;text-align:center;line-height:1.25}
+.dck-sm.heart b,.dck-sm.dia b{color:#FF5A5F}.dck-j{display:flex;align-items:center;gap:4px;white-space:nowrap}.dck-j input{width:auto}
+.dck-bar{height:5px;border-radius:3px;background:rgba(127,127,127,.25);margin:6px 0 10px;overflow:hidden}.dck-bar i{display:block;height:100%;background:var(--accent)}
+.dck-face{position:relative;margin:0 auto;width:min(180px,60%);aspect-ratio:5/7;border-radius:18px;background:#FBFBFD;color:#1C1C1E;box-shadow:0 10px 30px rgba(0,0,0,.45);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;text-shadow:none}.dck-face *{text-shadow:none}
+.dck-face i{position:absolute;left:12px;top:10px;font-style:normal;font-weight:800;font-size:20px}.dck-face em{position:absolute;right:12px;bottom:8px;font-style:normal;font-size:26px;transform:rotate(180deg)}
+.dck-face b{font-size:44px;font-weight:900;line-height:1}.dck-face span{font-size:16px;font-weight:700}.dck-face.heart,.dck-face.dia{color:#D7263D}.dck-face.joker{background:linear-gradient(160deg,#2B1F4A,#4B2A6B);color:#fff}.dck-face.joker b{font-size:60px}.dck-face.joker small{opacity:.7}
+.dck-end{text-align:center;margin:10px 0}.dck-end b{display:block;font-size:42px;font-weight:900}.dck-end span{color:var(--txt-2);font-size:13px}
