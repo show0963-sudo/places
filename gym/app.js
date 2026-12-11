@@ -330,7 +330,7 @@ function renderToday(){
     ${brCardHtml()}
     ${sgCardHtml(plan, type, tsp)}
     ${toolsHtml()}
-    ${chlCardHtml()}${bngCardHtml()}
+    ${chlCardHtml()}${bngCardHtml()}${dceCardHtml()}
     ${wkgCardHtml()}${streakCardHtml()}
     ${sportTodayCard()}
     ${mythCardHtml()}
@@ -1266,6 +1266,61 @@ let VID_FORM=null, VID_F='', VID_PICK=null;
 function vidL(){ return LS.get('vids',[])||[]; }
 function vidOk(u){ return /^https?:\/\/[^\s]+$/i.test(u||''); }
 function vidPick(){ const L=vidL(); if(!L.length) return null; const t=today(); return L.map(x => ({x, s:(x.last?Math.min(30,Math.round((parseYmd(t)-parseYmd(x.last))/864e5)):40)+(x.star||0)*4+Math.random()*6})).sort((a,b) => b.s-a.s)[0].x; }
+/* ---------- 주사위 운동: 맨몸 동작 6개(날짜 시드·섞기)를 주사위 두 개로 — 첫째 눈=동작, 둘째 눈×난이도=횟수/초. 5·8·10판, 판마다 한 번 다시 굴리기, 끝나면 기록(type ivl)에 넣기 ---------- */
+const DCE_LV={easy:['쉬움',3,5],mid:['보통',4,8],hard:['힘듦',5,10]}, DCE_P=['push','squat','core','cardio','lunge','hinge'];
+let DCE=null;
+function dceMoves(shuf){ const t=today(); let seed=0; for(const c of t+(shuf||'')) seed=(seed*31+c.charCodeAt(0))%100003;
+  const ok=D.EX.filter(e => e.t===0&&!e.w&&(e.u==='reps'||e.u==='sec')&&!['mob','pull'].includes(e.p)&&!hurts(e.k)&&(typeof prefOf!=='function'||prefOf(e.k)>=0));
+  const out=[], used=new Set(); let i=0;
+  for(const p of DCE_P){ const L=ok.filter(e => e.p===p&&!used.has(e.k)); if(L.length){ const e=L[(seed+i*7)%L.length]; out.push(e); used.add(e.k); } i++; }
+  const rest=ok.filter(e => !used.has(e.k)); while(out.length<6&&rest.length){ const e=rest.splice((seed+out.length*5)%rest.length,1)[0]; out.push(e); used.add(e.k); }
+  return out.slice(0,6); }
+function dceAmt(e,n,lv){ const L=DCE_LV[lv]||DCE_LV.mid; return e.u==='sec'?n*L[2]:n*L[1]; }
+function dcePips(n){ const P={1:[4],2:[0,8],3:[0,4,8],4:[0,2,6,8],5:[0,2,4,6,8],6:[0,2,3,5,6,8]}[n]||[]; return `<span class="dce-die">${Array.from({length:9},(_,i) => `<i class="${P.includes(i)?'on':''}"></i>`).join('')}</span>`; }
+function dceCardHtml(){ const G0=LS.get('dice',{lv:'mid',rounds:8,hist:[],days:{}}), M=dceMoves(G0.shuf&&G0.shuf.d===today()?G0.shuf.n:''), lv=G0.lv||'mid';
+  let body='';
+  if(!DCE){ const last=(G0.hist||[])[0];
+    body=`<div class="dce-faces">${M.map((e,i) => `<div><b>${dcePips(i+1)}</b><span>${esc(e.n)}</span><small>${e.u==='sec'?'초':'회'}</small></div>`).join('')}</div>
+      <div class="row dce-opt"><span class="small muted">난이도</span>${Object.entries(DCE_LV).map(([k,v]) => `<button class="chip${k===lv?' on':''}" data-dcelv="${k}">${v[0]}</button>`).join('')}</div>
+      <div class="row dce-opt"><span class="small muted">판 수</span>${[5,8,10].map(n => `<button class="chip${n===(G0.rounds||8)?' on':''}" data-dcern="${n}">${n}판</button>`).join('')}<button class="chip" data-dce="shuf">🔀 동작 섞기</button></div>
+      <button class="btn primary" data-dce="go" style="width:100%;margin-top:8px">🎲 시작</button>
+      ${last?`<p class="small muted" style="margin:8px 0 0">지난번 ${last.d.slice(5).replace('-','/')} · ${last.n}판 · ${last.min}분${(G0.hist||[]).length>1?` · 지금까지 ${(G0.hist||[]).length}번`:''}</p>`:''}`;
+  } else { const D0=DCE, r=D0.cur;
+    if(D0.i>=D0.rounds){ const tot={}; D0.log.forEach(x => { tot[x.k]=(tot[x.k]||0)+x.a; });
+      body=`<p class="dce-big">🎉 ${D0.rounds}판 끝!</p><div class="dce-sum">${Object.entries(tot).map(([k,a]) => `<span>${esc(EXK[k].n)} <b>${a}${EXK[k].u==='sec'?'초':'회'}</b></span>`).join('')}</div>
+        <div class="row" style="margin-top:10px"><button class="btn primary" data-dce="save">기록에 넣기</button><button class="btn" data-dce="quit">그냥 닫기</button></div>`;
+    } else { const e=r&&M[r.a-1];
+      body=`<div class="spread small muted"><span>${D0.i+1} / ${D0.rounds}판</span><span>${D0.log.length?`한 것 ${D0.log.length}판`:''}</span></div>
+        <div class="dce-roll${D0.spin?' spin':''}">${dcePips(r?r.a:1)}${dcePips(r?r.b:1)}</div>
+        ${r&&!D0.spin?`<p class="dce-big">${esc(e.n)} <b>${dceAmt(e,r.b,D0.lv)}${e.u==='sec'?'초':'회'}</b></p><p class="small muted" style="text-align:center;margin:0 0 8px">${esc((e.cue||[])[0]||'')}</p>
+          <div class="row" style="justify-content:center"><button class="btn primary" data-dce="done">✓ 했어요</button>${D0.re?'':`<button class="btn" data-dce="re">다시 굴리기</button>`}<button class="btn" data-dce="skip">건너뛰기</button></div>`
+        :`<div class="row" style="justify-content:center"><button class="btn primary" data-dce="roll"${D0.spin?' disabled':''}>🎲 굴리기</button></div>`}
+        <div class="row" style="justify-content:flex-end;margin-top:6px"><button class="btn sm" data-dce="end">여기까지 할래요</button></div>`; } }
+  return `<div class="card dce-card"><h2>🎲 주사위 운동 ${tip('맨몸 동작 6개에 주사위 눈 1~6을 붙여요. 주사위 두 개를 굴려 첫째 눈은 동작, 둘째 눈 × 난이도(쉬움 3·보통 4·힘듦 5회, 버티기는 5·8·10초)는 횟수예요. 판마다 한 번 다시 굴릴 수 있어요. 동작은 날마다 바뀌고, 아픈 곳·조용히 모드에서 피할 동작은 빠져요. 끝나면 기록에 넣을 수 있어요.')}</h2>${body}</div>`; }
+function dceRedraw(){ const c=$('.dce-card'); if(c){ const n=document.createElement('div'); n.innerHTML=dceCardHtml(); c.replaceWith(n.firstElementChild); } }
+function dceRoll(){ if(!DCE||DCE.spin) return; DCE.spin=true; let k=0; dceRedraw(); const tm=setInterval(() => { k++; DCE.cur={a:1+Math.floor(Math.random()*6), b:1+Math.floor(Math.random()*6)}; const el=$('.dce-roll'); if(el) el.innerHTML=dcePips(DCE.cur.a)+dcePips(DCE.cur.b);
+    if(k>=8){ clearInterval(tm); DCE.spin=false; try{ navigator.vibrate&&navigator.vibrate(40); }catch(e){} dceRedraw(); } }, 70); }
+document.addEventListener('click', ev => { const b=ev.target.closest('[data-dce],[data-dcelv],[data-dcern]'); if(!b||!b.closest('.dce-card')) return; const G0=LS.get('dice',{lv:'mid',rounds:8,hist:[],days:{}});
+  if(b.dataset.dcelv){ G0.lv=b.dataset.dcelv; LS.set('dice',G0); return dceRedraw(); }
+  if(b.dataset.dcern){ G0.rounds=+b.dataset.dcern; LS.set('dice',G0); return dceRedraw(); }
+  const a=b.dataset.dce, M=dceMoves(G0.shuf&&G0.shuf.d===today()?G0.shuf.n:'');
+  if(a==='shuf'){ G0.shuf={d:today(), n:((G0.shuf&&G0.shuf.d===today()?G0.shuf.n:0)||0)+1}; LS.set('dice',G0); return dceRedraw(); }
+  if(a==='go'){ if(M.length<6) return toast('고를 수 있는 맨몸 동작이 모자라요'); DCE={i:0, rounds:G0.rounds||8, lv:G0.lv||'mid', log:[], cur:null, re:false, spin:false, t0:Date.now(), M}; return dceRoll(); }
+  if(!DCE) return;
+  if(a==='roll') return dceRoll();
+  if(a==='re'){ DCE.re=true; return dceRoll(); }
+  if(a==='done'||a==='skip'){ if(a==='done'&&DCE.cur){ const e=DCE.M[DCE.cur.a-1]; DCE.log.push({k:e.k, a:dceAmt(e,DCE.cur.b,DCE.lv)}); } DCE.i++; DCE.cur=null; DCE.re=false; if(DCE.i<DCE.rounds) return dceRoll(); return dceRedraw(); }
+  if(a==='end'){ if(!DCE.log.length){ DCE=null; return dceRedraw(); } DCE.rounds=DCE.i; return dceRedraw(); }
+  if(a==='quit'){ DCE=null; return dceRedraw(); }
+  if(a==='save'){ const now=Date.now(), sec=Math.max(60,(now-DCE.t0)/1000), min=Math.max(1,Math.round(sec/60)), by={};
+    DCE.log.forEach(x => (by[x.k]=by[x.k]||[]).push({kg:'', reps:String(x.a), done:true}));
+    const met=DCE.log.reduce((t,x) => t+(EXK[x.k].met||4),0)/Math.max(1,DCE.log.length);
+    S.logs.push({id:uid(), date:today(), type:'ivl', name:'주사위 운동', sub:`${DCE.rounds}판 · ${DCE_LV[DCE.lv][0]}`, start:now-sec*1000, end:now, dur:min, vol:0, kcal:Math.round(met*bw()*min/60), items:Object.entries(by).map(([k,sets]) => ({k, sets}))});
+    saveLogs(); try{ syncLink(); }catch(e){}
+    const tk=today(), first=!(G0.days||{})[tk]; G0.days=G0.days||{}; G0.days[tk]=1; const ks=Object.keys(G0.days).sort(); while(ks.length>120) delete G0.days[ks.shift()];
+    G0.hist=[{d:tk, n:DCE.rounds, min, lv:DCE.lv}, ...(G0.hist||[])].slice(0,30); LS.set('dice',G0); DCE=null;
+    let pts=0; if(first){ try{ wkgPoints(3); pts=3; }catch(e){} } toast(`주사위 운동 ${min}분을 기록했어요${pts?' · 누크 포인트 +3':''}`); return render(); } });
+window.__dce={moves:dceMoves, amt:dceAmt, get:() => DCE, html:dceCardHtml};
 function vidCardHtml(){ const L=vidL(), f=VID_FORM, C=Object.fromEntries(VID_C.map(c => [c[0],c])), cats=[...new Set(L.map(x => x.c))], shown=L.filter(x => !VID_F||x.c===VID_F).sort((a,b) => (b.star||0)-(a.star||0)||(b.n||0)-(a.n||0));
   const wkN=S.logs.filter(l => l.vid&&l.date>=weekStart(today())).length;
   const head=`<div class="spread"><h2>따라 하는 운동 영상 ${tip('유튜브 같은 곳에서 즐겨 따라 하는 홈트 영상 주소를 모아 두는 곳이에요. 영상을 다 따라 하면 [했어요]를 눌러 운동 기록에 넣어요. 갈래에 맞춰 열량을 어림하고, 주간 권장 운동량·리그에도 들어가요. 뭘 할지 모를 때 [골라 줘]는 오래 안 한 영상과 별점 높은 영상을 먼저 골라요.')}</h2>${f?'':'<button class="btn sm" data-vid="new">+ 영상</button>'}</div>`;
