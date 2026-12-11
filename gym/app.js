@@ -2866,6 +2866,7 @@ function renderFood(){
     ${nrcCardHtml()}
     ${measureCardHtml()}${ibdCardHtml()}
     ${bpCardHtml()}
+    ${nacCardHtml(d)}
     ${swCardHtml()}
     ${cafCardHtml()}
     ${alcCardHtml()}
@@ -2889,6 +2890,33 @@ function renderFood(){
 const SW_K=[['gym','헬스'],['run','달리기'],['sport','종목'],['etc','기타']];
 function swRate(x){ const loss=x.pre-x.post; return Math.max(0,(loss+(x.drink||0)/1000)/(x.min/60)); }
 function swTodayMin(){ const t=today(); return S.logs.filter(l => l.date===t).reduce((a,l) => a+(+l.dur||0),0); }
+/* ---------- 나트륨 어림: 식단 음식 이름으로 하루 나트륨을 어림하고 김치·국물·소스 같은 곁들임을 더해 WHO 2,000mg과 견줌. gym.nac {날:{k:n}} 30일 ---------- */
+const NAC_KW=[['짜장면',2400],['짬뽕',3000],['김치찌개',1900],['된장찌개',1600],['순두부',1700],['부대찌개',2500],['국밥',2200],['라면',1800],['칼국수',2300],['냉면',2600],['우동',2100],['떡볶이',1300],['편의점 도시락',1600],['도시락',1500],['제육',1300],['불고기',900],['비빔밥',1100],['김밥',1000],['햄버거',1600],['피자',1200],['치킨',1100],['샐러드',500],['훈제',700],['참치',400],['식빵',200],['프로틴바',200],['쉐이크',150],['우유',100],['그릭',50],['흰자',160],['달걀',70],['닭가슴살',60],['연어',60],['소고기',60],['목살',70],['두부',10],['맥주',20]];
+const NAC_ADD=[['kim','🥬','김치 한 접시',300],['soup','🍲','국·찌개 국물 다 마심',800],['sauce','🥢','쌈장·소스 한 숟갈',350],['jang','🧂','장아찌·젓갈',600],['snack','🍿','과자 한 봉지',300],['ham','🥓','햄·소시지 한 줌',500],['noodle','🍜','라면 국물 남김',-900]];
+const NAC_GOAL=2000;
+function nacOf(name){ const n=String(name||''); const k=NAC_KW.find(x => n.indexOf(x[0])>=0); return k?k[1]:null; }
+function nacDay(d){ const items=[]; let unk=0; (S.meals[d]||[]).forEach(m => { const f=foodOf(m); if(!f) return; const v=nacOf(f.n); if(v==null){ unk++; return; } const mg=Math.round(v*(+m.q||1)); if(mg>0) items.push([f.n,mg]); });
+  const A=(LS.get('nac',{})[d])||{}; NAC_ADD.forEach(a => { const c=A[a[0]]||0; if(c) items.push([`${a[2]}${c>1?` ×${c}`:''}`, a[3]*c]); });
+  const tot=Math.max(0, items.reduce((a,x) => a+x[1],0)); return {tot, items:items.filter(x => x[1]>0).sort((a,b) => b[1]-a[1]), unk, add:A, n:(S.meals[d]||[]).length}; }
+function nacCardHtml(d){ d=d||today(); const R=nacDay(d), pct=Math.min(150, R.tot/NAC_GOAL*100), col=R.tot>NAC_GOAL*1.5?'hi':R.tot>NAC_GOAL?'mid':'ok';
+  const days=Array.from({length:7},(_,i) => { const x=addDays(d,i-6), r=nacDay(x); return {x, v:r.tot, n:r.n+Object.keys(r.add).length}; }), mx=Math.max(NAC_GOAL*1.6,...days.map(z => z.v));
+  const logged=days.filter(z => z.n), avg=logged.length?Math.round(logged.reduce((a,z) => a+z.v,0)/logged.length):0;
+  const bars=days.map(z => `<div class="nac-b" title="${fmtDay(z.x)} ${num(z.v)}mg"><i class="${z.v>NAC_GOAL*1.5?'hi':z.v>NAC_GOAL?'mid':'ok'}" style="height:${z.n?Math.max(3,Math.round(z.v/mx*56)):0}px"></i><small>${'일월화수목금토'[parseYmd(z.x).getDay()]}</small></div>`).join('');
+  const sw=(LS.get('sweat',[])||[]).filter(x => x.d===d), swLoss=sw.reduce((a,x) => a+Math.max(0,(+x.pre||0)-(+x.post||0)+(+x.drink||0)/1000),0);
+  const tipT=R.tot>NAC_GOAL?(R.items[0]?`가장 많은 건 ${esc(R.items[0][0])}(${num(R.items[0][1])}mg)이에요. 국물을 절반 남기면 국·찌개 나트륨이 40%쯤 줄어요.`:''):R.tot?'좋아요. 이대로면 하루 권장량 안이에요.':'식단을 적으면 음식 이름으로 나트륨을 어림해요.';
+  return `<div class="card nac-card"><div class="spread"><h2>🧂 나트륨 어림 ${tip('식단에 적은 음식 이름으로 하루 나트륨을 어림해요. 김치·국물·소스처럼 따로 적지 않는 곁들임은 아래 칩으로 더해요. 세계보건기구(WHO)는 하루 2,000mg(소금 5g) 아래를 권해요. 국·찌개·면 요리 국물에 나트륨이 가장 많이 들어 있어요. 값은 1인분 대략 값이라 식당·제품마다 많이 달라요. 땀을 많이 흘린 날은 조금 더 필요할 수 있어요. 혈압·신장 질환이 있으면 의사 안내를 따르세요. 진단이 아니에요.')}</h2><span class="small muted">${d===today()?'오늘':fmtDay(d)}</span></div>
+    <div class="nac-top"><b class="${col}">${num(R.tot)}</b><span>mg / ${num(NAC_GOAL)}mg · 소금 약 ${(R.tot*2.54/1000).toFixed(1)}g</span><div class="nac-bar"><i class="${col}" style="width:${pct/1.5}%"></i><s style="left:${100/1.5}%"></s></div></div>
+    <p class="small" style="margin:6px 0 8px">${tipT}${R.unk?` <span class="muted">(${R.unk}가지는 이름으로 알 수 없어 빼고 셌어요)</span>`:''}${swLoss>=1?` 오늘 땀으로 ${swLoss.toFixed(1)}kg 빠졌다면 나트륨도 조금 더 필요해요.`:''}</p>
+    ${R.items.length?`<div class="nac-items">${R.items.slice(0,5).map(x => `<span>${esc(x[0])} <b>${num(x[1])}</b></span>`).join('')}</div>`:''}
+    <div class="small muted" style="margin:8px 0 4px">곁들임 더하기 · 누를 때마다 하나씩, 길게 누르면 하나 빼기</div>
+    <div class="chips nac-add">${NAC_ADD.map(a => { const c=R.add[a[0]]||0; return `<button class="chip${c?' on':''}" data-nac="${a[0]}">${a[1]} ${a[2]}${c?` <b>${c}</b>`:''}</button>`; }).join('')}${Object.keys(R.add).length?'<button class="chip ghost" data-nac="clr">↺ 곁들임 지우기</button>':''}</div>
+    <div class="nac-hist">${bars}</div><p class="small muted" style="margin:2px 0 0">최근 7일${avg?` · 적은 날 평균 ${num(avg)}mg`:''} · 주황은 2,000mg 넘음, 빨강은 3,000mg 넘음</p></div>`; }
+function nacRedraw(){ const el=document.querySelector('.nac-card'); if(!el) return; const w=document.createElement('div'); w.innerHTML=nacCardHtml(S.foodDay||today()); el.replaceWith(w.firstElementChild); }
+document.addEventListener('click', ev => { const b=ev.target.closest('[data-nac]'); if(!b||!b.closest('.nac-card')) return; const d=S.foodDay||today(), P=LS.get('nac',{}), k=b.dataset.nac;
+  if(k==='clr') delete P[d]; else { const A=P[d]=P[d]||{}; A[k]=Math.min(5,(A[k]||0)+1); }
+  const ks=Object.keys(P).sort(); while(ks.length>30) delete P[ks.shift()]; LS.set('nac',P); nacRedraw(); });
+document.addEventListener('contextmenu', ev => { const b=ev.target.closest('.nac-card [data-nac]'); if(!b||b.dataset.nac==='clr') return; ev.preventDefault(); const d=S.foodDay||today(), P=LS.get('nac',{}), A=P[d]||{}, k=b.dataset.nac; if(!A[k]) return; A[k]--; if(!A[k]) delete A[k]; if(!Object.keys(A).length) delete P[d]; LS.set('nac',P); nacRedraw(); });
+window.__nac={day:nacDay, of:nacOf, html:nacCardHtml};
 function swCardHtml(){ const L=LS.get('sweat',[]), last=L.slice(-5), avg=last.length?last.reduce((a,x) => a+swRate(x),0)/last.length:0, kg=bodyKg();
   const by=SW_K.map(([k,n]) => { const a=L.filter(x => x.k===k).slice(-5); return a.length?{n, r:a.reduce((s,x) => s+swRate(x),0)/a.length, c:a.length}:null; }).filter(Boolean);
   const per=Math.round(avg*1000/4/10)*10, tm=swTodayMin()||60;
