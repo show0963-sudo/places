@@ -1338,6 +1338,41 @@ document.addEventListener('click', ev => { const b=ev.target.closest('[data-plq]
   if(v==='next'&&PLQ){ PLQ.i++; if(PLQ.i>=PLQ.qs.length){ const st=Object.assign({best:{},hist:[],days:{},wrong:{}},LS.get('plq',{})), t=today(), first=!st.days[t]; st.best[PLQ.lv]=Math.max(st.best[PLQ.lv]||0,PLQ.ok); st.hist=[{d:t,lv:PLQ.lv,ok:PLQ.ok}].concat(st.hist).slice(0,30); st.days[t]=1;
       Object.keys(PLQ.wrong).forEach(k => st.wrong[k]=(st.wrong[k]||0)+PLQ.wrong[k]); ['sum','build'].forEach(k => { if(st.wrong[k]) st.wrong[k]=Math.max(0,st.wrong[k]-(PLQ.wrong[k]?0:1)); }); const ks=Object.keys(st.days).sort(); if(ks.length>120) ks.slice(0,ks.length-120).forEach(x => delete st.days[x]); LS.set('plq',st);
       if(first&&PLQ.ok>=5){ try{ wkgPoints(3); }catch(e){} toast(`${PLQ.ok}/8 · 누크 포인트 +3`); } } return plqRedraw(); } });
+/* ---------- 자세 실수 고치기 퀴즈: 동작 화면 "흔한 실수"(MF)로 8문제 — 실수 보고 고치는 법 고르기/고치는 법 보고 어떤 실수인지 고르기, 틀린 것 가중. gym.mfq {best,hist 30,days,wrong{'키:i':n}} ---------- */
+let MFQ=null;
+function mfqItems(){ const G=new Map(); Object.entries(MF).forEach(([k,arr]) => { if(!EXK[k]) return; if(!G.has(arr)) G.set(arr,[]); G.get(arr).push(k); });
+  const out=[]; G.forEach((keys,arr) => arr.forEach((x,i) => out.push({id:keys[0]+':'+i, keys, mis:x[0], fix:x[1]}))); return out; }
+function mfqSt(){ const g=LS.get('mfq',null)||{}; g.hist=g.hist||[]; g.days=g.days||{}; g.wrong=g.wrong||{}; g.best=g.best||0; return g; }
+function mfqMake(){ const A=mfqItems(), w=mfqSt().wrong, used=new Set(), Q=[];
+  for(let n=0;n<8;n++){ const L=A.filter(x => !used.has(x.id)), ws=L.map(x => 1+Math.min(4,w[x.id]||0)); let r=Math.random()*ws.reduce((a,b) => a+b,0), i=0; for(;i<L.length;i++){ r-=ws[i]; if(r<=0) break; }
+    const a=L[Math.min(i,L.length-1)]; used.add(a.id); const t=Math.random()<.6?'fix':'mis';
+    const same=A.filter(x => x!==a&&x.keys===a.keys), other=A.filter(x => x.keys!==a.keys&&x[t]!==a[t]).sort(() => Math.random()-.5);
+    const pool=(t==='mis'?same:[]).concat(other), opts=[a]; for(const x of pool){ if(opts.length>=4) break; if(!opts.some(o => o[t]===x[t])) opts.push(x); }
+    Q.push({a, t, k:a.keys[Math.floor(Math.random()*a.keys.length)], opts:opts.sort(() => Math.random()-.5), pick:null}); }
+  return Q; }
+function mfqBox(){ const g=mfqSt();
+  if(!MFQ) return `<p class="small muted" style="margin:4px 0 8px">동작 화면의 "흔한 실수" ${mfqItems().length}가지로 8문제를 내요. 실수를 보고 고치는 법을, 고치는 법을 보고 어떤 실수인지 골라요.</p>
+    <div class="row"><button class="btn sm primary" data-mfq="go">시작</button></div>
+    ${g.hist.length?`<div class="gtq-tiles"><div><b>${g.hist[0].ok}/8</b><small>지난번</small></div><div><b>${g.best}/8</b><small>최고</small></div><div><b>${Object.keys(g.days).length}</b><small>푼 날</small></div></div>`:''}`;
+  const q=MFQ.q[MFQ.i], done=q.pick!=null, nm=EXK[q.k].n;
+  return `<div class="spread small muted"><span>${MFQ.i+1} / ${MFQ.q.length}</span><b>${MFQ.ok}개</b></div>
+    <div class="gtq-q"><small>${esc(nm)} · ${q.t==='fix'?'이 실수, 어떻게 고칠까요?':'이렇게 고치라는 건 어떤 실수 때문일까요?'}</small><p><b style="font-size:16px">${esc(q.t==='fix'?q.a.mis:q.a.fix)}</b></p></div>
+    <div class="gtq-opts long">${q.opts.map((o,i) => `<button data-mfqa="${i}" class="${done?(o===q.a?'ok':i===q.pick?'no':''):''}" ${done?'disabled':''}>${esc(q.t==='fix'?o.fix:o.mis)}</button>`).join('')}</div>
+    ${done?`<div class="gtq-why">${q.opts[q.pick]===q.a?'맞았어요! ':''}<b>${esc(q.a.mis)}</b> → ${esc(q.a.fix)}${q.opts[q.pick]!==q.a&&q.t==='fix'?`<br><span class="muted">고른 답은 ${esc(EXK[q.opts[q.pick].keys[0]].n)}의 "${esc(q.opts[q.pick].mis)}" 실수를 고치는 법이에요.</span>`:''}</div>
+      <div class="row" style="justify-content:space-between;gap:6px;margin-top:6px"><button class="btn sm ghost" data-mfqmv="${q.k}">${esc(nm)} 보기 ›</button><span><button class="btn sm ghost" data-mfq="close">그만</button> <button class="btn sm primary" data-mfq="next">${MFQ.i+1>=MFQ.q.length?'결과 보기':'다음'}</button></span></div>`:''}`; }
+function mfqCardHtml(){ return `<div class="card mfq-card"><h2>🎯 자세 실수 고치기 퀴즈 ${tip('동작마다 자주 하는 실수와 고치는 법을 퀴즈로 익혀요. 틀린 것은 다음에 더 자주 나와요. 답한 뒤 동작 화면으로 가서 시범도 볼 수 있어요. 하루 첫 판에 5개 이상 맞히면 누크 포인트 +3.')}</h2><div id="mfqBox">${mfqBox()}</div></div>`; }
+function mfqDraw(){ const b=document.getElementById('mfqBox'); if(b) b.innerHTML=mfqBox(); }
+document.addEventListener('click', ev => { const t=ev.target; if(!t.closest||!t.closest('.mfq-card')) return;
+  const mv=t.closest('[data-mfqmv]'); if(mv) return openMove(mv.dataset.mfqmv);
+  const a=t.closest('[data-mfqa]'); if(a&&MFQ){ const q=MFQ.q[MFQ.i]; if(q.pick!=null) return; q.pick=+a.dataset.mfqa; if(q.opts[q.pick]===q.a) MFQ.ok++; else MFQ.miss[q.a.id]=(MFQ.miss[q.a.id]||0)+1; return mfqDraw(); }
+  const b=t.closest('[data-mfq]'); if(!b) return; const k=b.dataset.mfq;
+  if(k==='go'){ MFQ={q:mfqMake(), i:0, ok:0, miss:{}}; return mfqDraw(); }
+  if(k==='close'){ MFQ=null; return mfqDraw(); }
+  if(k==='next'&&MFQ){ MFQ.i++; if(MFQ.i<MFQ.q.length) return mfqDraw();
+    const g=mfqSt(), d=today(), first=!g.days[d]; Object.entries(MFQ.miss).forEach(([x,v]) => g.wrong[x]=(g.wrong[x]||0)+v); MFQ.q.forEach(q => { if(q.opts[q.pick]===q.a&&g.wrong[q.a.id]) g.wrong[q.a.id]=Math.max(0,g.wrong[q.a.id]-.5); });
+    g.best=Math.max(g.best,MFQ.ok); g.hist=[{d, ok:MFQ.ok}].concat(g.hist).slice(0,30); g.days[d]=1; const ks=Object.keys(g.days).sort(); if(ks.length>120) ks.slice(0,ks.length-120).forEach(x => delete g.days[x]);
+    LS.set('mfq',g); const pts=first&&MFQ.ok>=5; if(pts) wkgPoints(3); toast(`${MFQ.ok}/8 맞혔어요${MFQ.ok===8?' 🎉':''}${pts?' · 누크 포인트 +3':''}`); MFQ=null; return mfqDraw(); } });
+window.__mfq={mfqItems, mfqMake, mfqCardHtml, get MFQ(){ return MFQ; }};
 window.__plq={plqMake,plqTot,plqKey,plqCardHtml,get:() => PLQ};
 function pqCardHtml(){ return `<div class="card pq-card"><div class="spread"><b>어느 부위 운동일까?</b><span class="small muted">${PQ_N}문제</span></div><div id="pqBox">${pqInner()}</div></div>`; }
 function pqDraw(){ const b=document.getElementById('pqBox'); if(b) b.innerHTML=pqInner(); }
@@ -1621,7 +1656,7 @@ function renderMoves(){
   const xf=exFirsts(), anyLog=Object.keys(xf).length>0;
   const list=D.EX.filter(e => (S.moveG==='all'||e.g===S.moveG) && (!S.moveMine||e.t<=settings.tier) && (!q||e.n.includes(q)) && (!S.moveNew||!xf[e.k]) && (!S.moveFav||prefOf(e.k)>0));
   v.innerHTML = `<div class="hello"><h1>동작 안내</h1><p>동작 ${D.EX.length}개를 기구 단계별로 모았어요. 누르면 3D 시범과 순서, 주의할 점, 내 최고 기록이 보여요.</p></div>
-  ${exploreCardHtml(xf)}${backCardHtml()}${pqCardHtml()}${mmqCardHtml()}${plqCardHtml()}${nextTierHtml(xf)}${gbyCardHtml()}${diyCardHtml()}${vidCardHtml()}${gtmCardHtml()}${gtqCardHtml()}
+  ${exploreCardHtml(xf)}${backCardHtml()}${pqCardHtml()}${mmqCardHtml()}${plqCardHtml()}${mfqCardHtml()}${nextTierHtml(xf)}${gbyCardHtml()}${diyCardHtml()}${vidCardHtml()}${gtmCardHtml()}${gtqCardHtml()}
   <div class="card"><div class="toolbar"><input type="search" id="mq" placeholder="동작 이름 찾기" value="${esc(S.moveQ)}"><label class="chip ${S.moveMine?'on':''}" id="mine" data-tip="지금 운동방 기구(${esc(tierName())})로 할 수 있는 동작만 보여요."><span>내 기구로 되는 것만</span></label>${anyLog?`<label class="chip ${S.moveNew?'on':''}" id="mnew" data-tip="아직 한 번도 기록하지 않은 동작만 보여요."><span>안 해 본 것만</span></label>`:''}${Object.values(LS.get('pref',{})).some(x => x>0)?`<label class="chip ${S.moveFav?'on':''}" id="mfav" data-tip="자주 넣기로 고른 동작만 보여요."><span>⭐ 자주 넣기</span></label>`:''}</div>
     <div class="chips" style="margin-top:10px">${[['all','전체'],...Object.entries(D.GROUPS)].map(([k,n]) => `<button class="chip ${S.moveG===k?'on':''}" data-g="${k}">${n}</button>`).join('')}</div>
     <div class="moves">${list.map(e => { const b=bestE1(e.k); return `<button class="mv" data-move="${e.k}"><span class="mi">${ico(e.g==='cardio'?'flame':e.g==='mobility'?'moves':'dumbbell')}</span><span class="grow"><b>${esc(e.n)}</b><small>${D.GROUPS[e.g]} · ${D.TIERS[e.t].short}${b?` · 최고 ${Math.round(b)}kg`:''}</small></span>${prefOf(e.k)>0?'<span class="tag pf">⭐</span>':prefOf(e.k)<0?'<span class="tag">계획에서 뺌</span>':''}${anyLog&&!xf[e.k]&&e.t<=settings.tier?'<span class="tag new">처음</span>':''}${DEMO.has(e.k)?'<span class="tag acc">3D 시범</span>':''}${e.t>settings.tier?'<span class="tag">기구 필요</span>':''}</button>`; }).join('') || '<div class="empty"><b>맞는 동작이 없어요</b></div>'}</div></div>`;
