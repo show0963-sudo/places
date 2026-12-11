@@ -4715,7 +4715,7 @@ function renderRecord(){
     ${loadCardHtml()}
     ${yrCardHtml()}${lifeCardHtml()}${ltrCardHtml()}
     ${goalsCardHtml()}${prTlCardHtml()}
-    ${levelCardHtml()}${ffCardHtml()}${ratioCardHtml()}${rrCardHtml()}${amLogCardHtml()}
+    ${levelCardHtml()}${ffCardHtml()}${ratioCardHtml()}${b3CardHtml()}${rrCardHtml()}${amLogCardHtml()}
     ${fitCardHtml()}
     ${hngCardHtml()}
     ${bcCardHtml()}
@@ -5189,6 +5189,27 @@ function rrCardHtml(){ const R=rrData(); if(R.n<12) return ''; const pct=i => Ma
     ${fn>=6?`<div class="rr-feel"><span>세트 느낌</span><i style="flex:${R.feel[1]||0}" class="e" title="쉬움 ${R.feel[1]}"></i><i style="flex:${R.feel[2]||0}" class="m" title="딱 좋음 ${R.feel[2]}"></i><i style="flex:${R.feel[3]||0}" class="h" title="힘듦 ${R.feel[3]}"></i><small>쉬움 ${easy}% · 힘듦 ${hard}%</small></div>${fmsg?`<p class="small muted" style="margin:4px 0 0">${fmsg}</p>`:''}`:''}
     <div class="rr-top">${R.top.map(o => { const ok=o.avg>=R.lo-1 && o.avg<=R.hi+1; return `<button class="rr-mv" data-move="${o.k}"><span>${esc(EXK[o.k].n)}</span><small>${o.s}세트 · 평균 ${o.avg}회</small><em class="${ok?'ok':o.avg<R.lo?'lo':'hi'}">${ok?'목표 안':o.avg<R.lo?'횟수 적음':'횟수 많음'}</em></button>`; }).join('')}</div></div>`; }
 window.__rr={data:rrData, html:rrCardHtml};
+/* ---------- 3대 운동 합계: 스쿼트·벤치·데드 추정 1RM(rtLift) 합계, DOTS 점수(몸무게·성별), 대략 단계, 목표 합계 gym.b3.goal, 달마다 합계 흐름(그때까지 최고). 기록 없는 종목은 동작 칩 [data-b3mv] */
+const B3_IDS=['squat','bench','deadlift'];
+const B3_LV=[[0,'입문'],[200,'초보'],[280,'중급'],[360,'상급'],[440,'고급'],[520,'엘리트']];
+function b3Dots(total,bwKg,f){ const C=f?[-57.96288,13.6175032,-0.1126655495,0.0005158568,-0.0000010706]:[-307.75076,24.0900756,-0.1918759221,0.0007391293,-0.000001093], w=Math.min(f?150:210,Math.max(40,bwKg)); const den=C[0]+C[1]*w+C[2]*w*w+C[3]*w**3+C[4]*w**4; return den>0?total*500/den:0; }
+function b3Hist(){ const best={}, out={}, L=S.logs.filter(l => l.items&&l.items.length).slice().sort((a,b) => a.date<b.date?-1:1);
+  L.forEach(l => { l.items.forEach(it => B3_IDS.forEach(id => { const f=(RT_LIFT[id][1].find(([kk]) => kk===it.k)||[])[1]; if(!f) return; it.sets.forEach(x => { if(+x.kg>0&&x.done!==false) best[id]=Math.max(best[id]||0, e1rm(+x.kg,+x.reps)*f); }); }));
+    if(B3_IDS.every(id => best[id])) out[l.date.slice(0,7)]=Math.round(B3_IDS.reduce((a,id) => a+best[id],0)); });
+  return Object.entries(out).slice(-12); }
+function b3CardHtml(){ const L=B3_IDS.map(id => rtLift(id)); if(!L.some(x => x.v>0)) return ''; const tot=Math.round(L.reduce((a,x) => a+x.v,0)), full=L.every(x => x.v>0), f=settings.sex==='f', kg=bw(), dots=full?b3Dots(tot,kg,f):0;
+  const g=LS.get('b3',null)||{}, goal=g.goal||Math.max(100,Math.ceil((tot+1)/50)*50), pct=Math.min(100,tot/goal*100), lv=[...B3_LV].reverse().find(x => dots>=x[0])||B3_LV[0], H=b3Hist();
+  let spark=''; if(H.length>=2){ const W=280,Hh=56, mn=Math.min(...H.map(x => x[1])), mx=Math.max(...H.map(x => x[1]),mn+1), X=i => 8+i/(H.length-1)*(W-16), Y=v => Hh-8-(v-mn)/(mx-mn)*(Hh-20);
+    spark=`<svg viewBox="0 0 ${W} ${Hh}" class="b3-sp" aria-hidden="true"><polyline points="${H.map((x,i) => `${X(i).toFixed(1)},${Y(x[1]).toFixed(1)}`).join(' ')}" fill="none" stroke="#0A84FF" stroke-width="2.2" stroke-linejoin="round"/>${H.map((x,i) => `<circle cx="${X(i).toFixed(1)}" cy="${Y(x[1]).toFixed(1)}" r="2.6" fill="#0A84FF"/>`).join('')}<text x="8" y="${Hh-1}" font-size="9" fill="currentColor" opacity=".6">${H[0][0].slice(2).replace('-','.')}</text><text x="${W-8}" y="${Hh-1}" font-size="9" fill="currentColor" opacity=".6" text-anchor="end">${H[H.length-1][0].slice(2).replace('-','.')}</text></svg>`; }
+  return `<div class="card b3-card"><div class="spread"><h2>3대 운동 합계 ${tip('스쿼트·벤치프레스·데드리프트의 추정 1RM(여러 번 든 기록으로 어림한 한 번 최대 무게)을 더했어요. 스미스머신 스쿼트는 90%로 쳐요. DOTS는 몸무게가 다른 사람끼리 견줄 수 있게 바꾼 점수로, 단계는 대략적인 참고예요. 실제 1RM 도전은 보조자와 안전바를 꼭 갖추고 해요.')}</h2><label class="small" style="display:flex;gap:4px;align-items:center;white-space:nowrap">목표 <input id="b3Goal" type="number" inputmode="numeric" min="50" max="1000" step="10" value="${goal}" style="width:76px">kg</label></div>
+    <div class="b3-top"><div><b>${num(tot)}</b><small>합계 kg${full?'':' (일부)'}</small></div>${full?`<div><b>${Math.round(dots)}</b><small>DOTS · ${lv[1]}</small></div><div><b>${(tot/kg).toFixed(1)}</b><small>몸무게의 배</small></div>`:''}</div>
+    <div class="b3-lifts">${L.map(x => x.v>0?`<div><span>${x.n}</span><b>${x.v}kg</b></div>`:`<div class="none"><span>${x.n}</span>${x.k&&EXK[x.k]?`<button class="btn sm ghost" data-b3mv="${x.k}">기록 없음 · 보기</button>`:'<small>기구 없음</small>'}</div>`).join('')}</div>
+    <div class="b3-goal"><div class="b3-bar"><i style="width:${pct.toFixed(1)}%"></i></div><span class="small muted">${tot>=goal?'목표를 넘었어요! 🎉 새 목표를 정해 봐요':`목표 ${num(goal)}kg까지 ${num(goal-tot)}kg`}</span></div>
+    ${spark?`<p class="small muted" style="margin:10px 0 2px">달마다 합계(그때까지의 최고)</p>${spark}`:''}</div>`; }
+function b3Redraw(){ const el=document.querySelector('.b3-card'); if(!el) return; const w=document.createElement('div'); w.innerHTML=b3CardHtml(); const n=w.firstElementChild; if(n) el.replaceWith(n); }
+document.addEventListener('click', ev => { const b=ev.target.closest('[data-b3mv]'); if(b&&b.closest('.b3-card')) openMove(b.dataset.b3mv); });
+document.addEventListener('change', ev => { if(ev.target&&ev.target.id==='b3Goal'){ const v=Math.round(+ev.target.value||0); if(v<50||v>1000) return; const g=LS.get('b3',null)||{}; g.goal=v; LS.set('b3',g); setTimeout(b3Redraw); } });
+window.__b3={dots:b3Dots, hist:b3Hist, html:b3CardHtml};
 function ratioCardHtml(){ const R=ratioScan(), have=R.filter(x => !x.none); if(!have.length) return '';
   const weak={}; have.forEach(x => { if(x.weak) weak[x.weak.id]=x.weak; });
   const row=x => { if(x.none) return `<div class="rt-row none"><span>${esc(x.name)}</span><small class="muted">${esc((x.a.v?x.b:x.a).n)} 기록이 생기면 보여요</small></div>`;
