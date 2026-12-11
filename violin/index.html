@@ -907,6 +907,9 @@ body.inst-drum .kw-card{display:none}
 .bln-wrap{overflow-x:auto;-webkit-overflow-scrolling:touch;margin:6px 0 4px;padding-bottom:2px}.bln-svg{display:block;height:96px;max-width:none;color:var(--txt-1,currentColor);touch-action:manipulation}.bln-svg .gap{cursor:pointer}.bln-acc{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}.bln-acc span{font-size:12px;padding:3px 9px;border-radius:999px;background:rgba(127,127,127,.14)}.bln-acc span.lo{background:rgba(255,159,10,.22)}
 .ncq-ans{display:grid;grid-template-columns:repeat(auto-fit,minmax(54px,1fr));gap:8px;margin-top:8px}.ncq-ans button{min-height:56px;font-size:22px;font-weight:800;border-radius:14px}.ncq-ans button:disabled{opacity:1}.ncq-ans button:disabled:not(.ok):not(.no){opacity:.45}.ncq-ans button.ok{background:rgba(52,199,89,.4)!important}.ncq-ans button.no{background:rgba(255,59,48,.22)!important}.ncq-notes{display:flex;flex-wrap:wrap;gap:6px;justify-content:center;margin-top:8px}.ncq-notes span{padding:4px 10px;border-radius:999px;background:rgba(127,127,127,.16);font-size:13px;font-weight:700}.ncq-notes span.on{background:rgba(10,132,255,.35)}.ncq-acc{display:flex;flex-wrap:wrap;gap:6px;grid-column:1/-1}.ncq-acc span{font-size:12px;padding:3px 9px;border-radius:999px;background:rgba(127,127,127,.14)}.ncq-acc span.lo{background:rgba(255,159,10,.22)}
 .dsq-ans{display:grid;grid-template-columns:repeat(auto-fit,minmax(90px,1fr));gap:8px;margin-top:8px}.dsq-ans button{min-height:62px;border-radius:14px;font-weight:700;font-size:14px;line-height:1.25;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px}.dsq-ans button small{font-size:11px;font-weight:500;opacity:.65}.dsq-ans button:disabled{opacity:1}.dsq-ans button:disabled:not(.ok):not(.no){opacity:.45}.dsq-ans button.ok{background:rgba(52,199,89,.4)!important}.dsq-ans button.no{background:rgba(255,59,48,.25)!important}.dsq-fb{margin:10px 0 0;text-align:center;font-size:13px}.dsq-fb b{font-size:15px}
+.slm-sit{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:8px}.slm-sit button{min-height:64px;border-radius:14px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;font-size:13px;font-weight:700;padding:6px 4px;line-height:1.2}.slm-sit button span{font-size:22px}.slm-sit button.on{background:rgba(10,132,255,.32)!important;outline:2px solid rgba(10,132,255,.7)}
+.slm-tips{margin-top:10px;display:grid;gap:6px}.slm-tip{display:flex;align-items:center;gap:8px;padding:8px 10px;border-radius:12px;background:rgba(127,127,127,.12)}.slm-tip p{flex:1;margin:0;font-size:13px;line-height:1.4}.slm-tip button{flex:none;font-size:12px;padding:6px 10px;border-radius:999px}.slm-tip button.on{background:rgba(52,199,89,.3)!important}
+.slm-ask{margin-top:10px;padding:10px;border-radius:12px;background:rgba(255,159,10,.14);font-size:13px}.slm-ask .row{gap:6px;margin-top:6px}.slm-hist{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px}.slm-hist span{font-size:12px;padding:3px 9px;border-radius:999px;background:rgba(127,127,127,.14)}.slm-hist span.ok{background:rgba(52,199,89,.2)}
 .im-bar{display:flex;height:12px;border-radius:6px;overflow:hidden;background:rgba(120,120,128,.15);margin-top:10px}.im-bar i{display:block;height:100%}.im-bar .ct{background:#34C759}.im-bar .sc{background:#0A84FF}.im-bar .out{background:#FF9500}
 .iv-ans button.ok{background:rgba(52,199,89,.22)!important}.iv-ans button.no{background:rgba(255,59,48,.2)!important}
 .rhy-play{margin:4px 0 10px;padding:14px;border:1px solid var(--line);border-radius:16px;background:var(--bg)}
@@ -2262,6 +2265,10 @@ body.inst-drum .kw-card{display:none}
   <div class="card exm-card" id="exmCard" style="margin-top:12px"><div class="card-head"><h2>시험·콩쿠르 기록</h2><span class="hint" id="exmSum"></span></div>
     <p class="hint" data-help="급수·등급 시험, 콩쿠르, 오디션·입시, 발표회처럼 평가받는 무대를 모아요. 다가오는 날은 남은 날을 세고 캘린더(.ics)에 넣을 수 있어요. 다녀온 뒤에는 결과·점수와 심사평, 다음에 고칠 점을 적어 두면 다음 준비 때 한눈에 보여요. 발표회 준비 카드와 함께 쓰면 좋아요.">급수 시험·콩쿠르·오디션의 결과와 심사평을 모아요.</p>
     <div id="exmBody"></div>
+  </div>
+  <div class="card slm-card" id="slmCard" style="margin-top:12px"><div class="card-head"><h2>연습이 잘 안될 때</h2><span class="hint" id="slmSum"></span></div>
+    <p class="hint" data-help="연습하기 싫거나 늘지 않는 것 같을 때, 지금 마음에 가까운 것을 골라요. 바로 해 볼 수 있는 방법 네 가지와 그 연습으로 가는 단추가 나와요. '해 볼게요'를 눌러 두면 일주일 뒤에 나아졌는지 물어봐요. 몸이 계속 아프면 연습보다 전문의 상담이 먼저예요.">지금 마음에 가까운 걸 고르면 바로 해 볼 방법을 알려 줘요.</p>
+    <div id="slmBody"></div>
   </div>
   <div class="card hk-card" id="hkCard" style="margin-top:12px"><div class="card-head"><h2>연습 습관 만들기</h2><span class="hint" id="hkSum"></span></div>
     <p class="hint" data-help="'언제 → 무엇을'을 미리 정해 두면(예: 저녁 먹은 뒤 → 악기 꺼내 롱톤 2분) 마음먹지 않아도 연습이 시작돼요. 최소 시간만 채우면 성공이라 피곤한 날도 이어 갈 수 있어요. 연습 시간은 연습 기록에서 자동으로 세요. 막히는 이유와 대책도 적어 두면 좋아요.">'언제 → 무엇을'을 정해 두고 아주 작게 시작해요.</p>
@@ -8191,6 +8198,34 @@ $('#dsqGo').onclick=dsqStart;
 $('#dsqCard').addEventListener('click',e=>{if(e.target.closest('#dsqHear'))return dsqPlay(false);if(e.target.closest('#dsqMel'))return dsqPlay(true);const a=e.target.closest('[data-dsqa]');if(a)return dsqAnswer(a.dataset.dsqa);if(e.target.closest('#dsqNext'))dsqNext()});
 try{dsqRender()}catch(e){console.warn('dsq',e)}
 window.__dsq={DSQ,cls:dsqCls,name:dsqName,start:dsqStart,answer:dsqAnswer,next:dsqNext};
+
+/* ---------- 연습이 잘 안될 때: 지루함·정체·시간·통증·무대 긴장·어려운 곡 → 방법 4가지와 그 카드로 가는 단추, 일주일 뒤 나아졌는지. vp.slump {hist[{id,d,k,tips[],ok}] 20} ---------- */
+var SLM=[['bore','😴','지루해요',[['오늘의 도전 카드 한 장 — 평소 안 하던 짧은 과제로 기분 바꾸기','msnCard'],['아는 음계를 리듬·주법만 바꿔서 치기','svrCard'],['반주에 맞춰 즉흥으로 놀아 보기','imCard'],['배우고 싶은 곡 하나를 골라 들어 보기','wishCard']]],
+  ['stuck','📉','안 느는 것 같아요',[['점수 흐름에서 한 달 전과 지금을 견줘 보기','bdTrendCard'],['지금까지 쌓인 연습 시간 돌아보기','lfCard'],['짧은 구간 하나를 연속으로 성공할 때까지','clnCard'],['내 귀로 매기고 가장 낮은 칸 하나만 고치기','saCard']]],
+  ['time','⏰','시간이 없어요',[['2분짜리 아주 작은 습관부터 다시 시작','hkCard'],['밤·이른 아침에도 할 수 있는 조용한 연습','qtCard'],['오늘은 가장 약한 구간 한 곳만 10분',null],['쉬는 기간을 정해 두고 마음 편히 쉬기','awyCard']]],
+  ['pain','🤕','몸이 아파요',[['연습 전후 스트레칭 5분','tab-posture'],['아픈 동안은 쉬는 기간으로 연속 기록 지키기','awyCard'],['20~25분마다 쉬고 어깨·턱·엄지 힘 빼기',null],['통증이 며칠 계속되면 연습보다 전문의 상담 먼저',null]]],
+  ['nerve','😰','무대가 떨려요',[['호흡으로 무대 전 마음 고르기','clmCard'],['발표회 준비 체크리스트 채우기','rctCard'],['가족·친구 앞에서 미리 한 번 연주하기(가짜 무대)',null],['녹음 켜고 실수해도 멈추지 않고 끝까지 연주하기',null]]],
+  ['hard','🧗','곡이 너무 어려워요',[['템포를 낮춰 계획적으로 올리기','tpCard'],['레슨에서 물어볼 것 적어 두기','lsnCard'],['어려운 마디만 떼어 리듬을 바꿔 연습',null],['한 단계 쉬운 곡을 함께 하며 성공 경험 쌓기','wishCard']]]];
+var SLM_SEL=null;
+function slmSt(){return Object.assign({hist:[]},LS.get('slump',{}))}
+function slmDue(st){const t=Date.now();return st.hist.find(h=>h.ok==null&&h.tips&&h.tips.length&&t-h.at>=7*864e5)}
+function slmTab(id){const e=document.getElementById(id);if(!e)return null;if(e.classList.contains('tab'))return e.id.replace('tab-','');const s=e.closest('section.tab');return s?s.id.replace('tab-',''):null}
+function slmGo(id){const tab=slmTab(id);if(!tab)return;if(id.indexOf('tab-')===0){switchTab(tab);scrollTo({top:0,behavior:'smooth'});return}if(tab==='tuner'){switchTab('tuner');setTimeout(()=>tsbGo(id,'tuner'),250);return}tsbGo(id,tab)}
+function slmShow(){const box=$('#slmBody');if(!box)return;const st=slmSt(),due=slmDue(st),cur=SLM_SEL?SLM.find(x=>x[0]===SLM_SEL):null,tk=todayKey(),h=cur?st.hist.find(x=>x.k===cur[0]&&x.d===tk):null,tips=(h&&h.tips)||[];
+  const kn=k=>(SLM.find(x=>x[0]===k)||[0,'',''])[2],ok=st.hist.filter(x=>x.ok===1).length,ans=st.hist.filter(x=>x.ok!=null).length;
+  $('#slmSum').textContent=ans?`나아진 적 ${ok}/${ans}번`:'';
+  box.innerHTML=(due?`<div class="slm-ask">일주일 전(${due.d.slice(5).replace('-','/')}) "${kn(due.k)}"라고 했어요. 지금은 어때요?<div class="row"><button class="primary" data-slmok="${due.id}:1">나아졌어요</button><button data-slmok="${due.id}:0">아직 그대로예요</button></div></div>`:'')+
+    `<div class="slm-sit">${SLM.map(x=>`<button data-slm="${x[0]}" class="${SLM_SEL===x[0]?'on':''}"><span>${x[1]}</span>${x[2]}</button>`).join('')}</div>`+
+    (cur?`<div class="slm-tips">${cur[3].map((t,i)=>`<div class="slm-tip"><p>${esc(t[0])}</p>${t[1]&&document.getElementById(t[1])?`<button data-slmgo="${t[1]}">열기 ›</button>`:''}<button data-slmt="${i}" class="${tips.includes(i)?'on':''}">${tips.includes(i)?'✓ 해 볼게요':'해 볼게요'}</button></div>`).join('')}</div>`:'')+
+    (st.hist.length?`<div class="slm-hist">${st.hist.slice(0,6).map(x=>`<span class="${x.ok===1?'ok':''}">${x.d.slice(5).replace('-','/')} ${kn(x.k)}${x.ok===1?' → 나아짐':x.ok===0?' → 그대로':''}</span>`).join('')}</div>`:'')}
+function slmPick(k){SLM_SEL=SLM_SEL===k?null:k;if(SLM_SEL){const st=slmSt(),tk=todayKey();if(!st.hist.some(x=>x.k===k&&x.d===tk)){st.hist=[{id:Date.now().toString(36)+Math.random().toString(36).slice(2,5),d:tk,k,tips:[],ok:null,at:Date.now()}].concat(st.hist).slice(0,20);LS.set('slump',st)}}slmShow()}
+$('#slmBody').addEventListener('click',e=>{let b;
+  if((b=e.target.closest('[data-slm]')))return slmPick(b.dataset.slm);
+  if((b=e.target.closest('[data-slmgo]')))return slmGo(b.dataset.slmgo);
+  if((b=e.target.closest('[data-slmt]'))){const st=slmSt(),h=st.hist.find(x=>x.k===SLM_SEL&&x.d===todayKey());if(!h)return;const i=+b.dataset.slmt;h.tips=h.tips.includes(i)?h.tips.filter(x=>x!==i):[...h.tips,i];LS.set('slump',st);if(h.tips.length===1&&!b.classList.contains('on'))toast('일주일 뒤에 나아졌는지 물어볼게요');return slmShow()}
+  if((b=e.target.closest('[data-slmok]'))){const[id,v]=b.dataset.slmok.split(':'),st=slmSt(),h=st.hist.find(x=>x.id===id);if(!h)return;h.ok=+v;LS.set('slump',st);if(+v===1){const pts=nookAddPoints(2);toast(`다행이에요! 🎉${pts?' 누크 포인트 +2':''}`)}else toast('괜찮아요. 다른 방법도 골라 봐요');if(+v===0)SLM_SEL=h.k;return slmShow()}});
+try{slmShow()}catch(e){console.warn('slm',e)}
+window.__slm={SLM,show:slmShow,pick:slmPick,go:slmGo,tab:slmTab,due:slmDue};
 
 function ecLoop(){if(!EC.on)return;EC.raf=requestAnimationFrame(ecLoop);if(EC.ph!=='play')return;const now=performance.now(),dt=Math.min(.1,(now-EC.last)/1000);EC.last=now;
   const n=EC.mel[EC.i],r=readPitch(),nd=$('#ecNeedle');
