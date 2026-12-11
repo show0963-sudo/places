@@ -411,7 +411,7 @@ function renderToday(){
     </div>
     ${recoveryCardHtml(plan)}
     ${bagCardHtml(plan, type, tsp)}
-    ${wxCardHtml()}${cloCardHtml()}
+    ${wxCardHtml()}${cloCardHtml()}${idrCardHtml()}
   </div><div>
     <div class="card"><div class="spread"><h2>오늘 먹은 것</h2><button class="btn sm" data-go="food">${ico('plus')}적기</button></div>
       ${macroBars(food, tg, true)}</div>
@@ -6875,6 +6875,43 @@ function wxInner(){ const W=LS.get('wx',{});
     ${j.r.length?`<p class="small" style="margin:8px 0 4px">${j.r.map(esc).join(' · ')}</p>`:''}
     ${bt?`<p class="small wx-best">${ico('timer')} 12시간 안 가장 좋은 때: <b>${wxHourName(bt.t)}</b> (체감 ${Math.round(bt.at)}°, 비 ${bt.pp||0}%${bt.pm10!=null||bt.pm25!=null?`, 미세먼지 ${WX_PM[bt.pm]}`:''})</p>`:''}
     <div class="row" style="gap:8px;margin-top:8px;flex-wrap:wrap">${j.lv<2?`<button class="btn sm primary" data-wx="run">${ico('play')}바깥에서 GPS 달리기</button>`:`<span class="small muted">오늘 짜 둔 운동이나 몸 풀기 코스를 실내에서 해 보세요.</span>`}<button class="btn sm ghost" data-wx="re" data-tip="지금 날씨로 다시 불러와요.">${ico('swap')}${age<1?'방금':age+'분 전'}</button><button class="btn sm ghost" data-wx="loc">위치 바꾸기</button></div>`; }
+/* ---------- 🏠 실내로 바꾸기: 비·눈·추위·미세먼지로 바깥 운동(달리기·걷기·자전거·등산)을 못 할 때 같은 열량의 맨몸 서킷(40초 하고 20초 쉬기 × 동작 수 = 1라운드)으로 바꿔 줘요. 아픈 곳·조용히 모드면 IDR_ALT로 바꿈, openInterval로 진행, 끝나면 logs type ivl. gym.idr {a,min,n,last} ---------- */
+const IDR_A={run:['🏃','달리기',8.3,['squat','jack','lunge','climber','plank']],walk:['🚶','걷기',3.5,['squat','bridge','lunge','superman','catcow']],bike:['🚴','자전거',6.8,['squat','lunge','bridge','climber','deadbug']],hike:['🥾','등산',6.0,['lunge','squat','bridge','sideplank','climber']]};
+const IDR_ALT={jack:'squat',burpee:'lunge',climber:'deadbug',lunge:'bridge',squat:'bridge',plank:'deadbug',sideplank:'deadbug',superman:'bridge',catcow:'deadbug',bridge:'deadbug'};
+function idrSt(){ const v=LS.get('idr',null); const o=v&&typeof v==='object'?v:{}; o.a=IDR_A[o.a]?o.a:'run'; o.min=[20,30,45,60].includes(+o.min)?+o.min:30; o.n=+o.n||0; return o; }
+function idrMoves(a){ const out=[], sw=[]; IDR_A[a][3].forEach(k => { let m=k, g=0; while(m && (!EXK[m] || hurts(m) || out.includes(m)) && g<4){ m=IDR_ALT[m]; g++; } if(m && EXK[m] && !hurts(m) && !out.includes(m)){ out.push(m); if(m!==k) sw.push([k,m]); } }); return {ks:out, sw}; }
+function idrCalc(v){ const A=IDR_A[v.a], w=bw(), goal=Math.round(A[2]*w*v.min/60), M=idrMoves(v.a); if(M.ks.length<2) return {goal, M, ok:false};
+  const met=M.ks.reduce((s,k) => s+(EXK[k].met||4),0)/M.ks.length, eff=(met*40+2*20)/60, L=M.ks.length, perR=eff*w*L/60, need=Math.max(2, Math.min(12, Math.round((goal-2.5*w*4/60)/perR))), base=Math.max(2, Math.min(12, Math.round((v.min-4)/L))), rounds=v.fit?Math.max(base,need):base;
+  return {goal, M, ok:true, met, rounds, need, base, min:rounds*L+4, kcal:Math.round(rounds*perR+2.5*w*4/60)}; }
+function idrPlan(ks, rounds){ const P=[{kind:'ready',t:10},{kind:'warm',t:120,k:ks[0],say:'가볍게 제자리 걷기로 몸을 풀어요'}];
+  for(let r=0;r<rounds;r++) ks.forEach((k,i) => { const e=EXK[k]; P.push({kind:'work',t:40,k,n:r*ks.length+i+1,say:`${r+1}라운드, ${e.n}`}); P.push({kind:'rest',t:20,k:ks[(i+1)%ks.length],say:`쉬어요. 다음은 ${EXK[ks[(i+1)%ks.length]].n}`}); });
+  P.pop(); P.push({kind:'cool',t:120,k:'catcow',say:'천천히 숨 고르며 마무리해요'}); return P; }
+function idrLog(v, ks, sec){ if(sec<120) return toast('2분 넘게 해야 기록에 넣어요'); const now=Date.now(), min=Math.max(1, Math.round(sec/60)), work=Math.max(0, sec-130), segs=Math.floor(work/60+.2), items=ks.map(k => ({k, sets:[]}));
+  for(let s=0;s<segs;s++){ const it=items[s%ks.length], e=EXK[it.k]; it.sets.push({kg:'', reps:String(e.u==='sec'?40:Math.round(40/3.5)), done:true}); }
+  const met=ks.reduce((s,k) => s+(EXK[k].met||4),0)/ks.length, A=IDR_A[v.a];
+  S.logs.push({id:uid(), date:today(), type:'ivl', name:`🏠 실내로 바꾼 ${A[1]}`, start:now-sec*1000, end:now, dur:min, vol:0, kcal:Math.round(((met*40+2*20)/60)*bw()*min/60), items:items.filter(x => x.sets.length), idr:v.a}); saveLogs(); try{ syncLink(); }catch(e){}
+  v.n=(+v.n||0)+1; v.last=today(); LS.set('idr', v); try{ render(); }catch(e){} toast(`실내 서킷 ${min}분을 기록했어요`); }
+function idrCardHtml(){ const v=idrSt(), A=IDR_A[v.a], C=idrCalc(v), q=quietNow();
+  const help='비·눈·한파·미세먼지로 바깥 운동을 못 하는 날, 하려던 운동과 비슷한 열량을 쓰는 맨몸 서킷으로 바꿔 줘요. 한 동작을 40초 하고 20초 쉬며, 동작 4~5개가 한 라운드(4~5분)예요. 앞뒤로 2분씩 몸 풀기·마무리가 붙어요. 열량은 몸무게와 운동 강도(MET)로 어림한 값이에요. 러닝머신이나 실내 자전거가 있으면 같은 시간 그대로 해도 돼요(러닝머신은 경사 1%가 바깥 달리기와 비슷해요). 아픈 곳이나 조용히 모드를 켜 두면 그에 맞는 동작으로 바꿔요.';
+  const body=!C.ok?`<p class="small muted" style="margin:8px 0 0">지금 아픈 곳·조용히 설정으로는 맨몸 서킷을 짜기 어려워요. 오늘은 가볍게 스트레칭해요.</p>`:
+    `<div class="idr-cmp"><div><small>바깥 ${A[1]} ${v.min}분</small><b>${num(C.goal)}<em>kcal</em></b></div><span>→</span><div class="on"><small>실내 서킷 ${C.rounds}라운드 · ${C.min}분</small><b>${num(C.kcal)}<em>kcal</em></b></div></div>
+    <div class="idr-mv">${C.M.ks.map((k,i) => `<button class="chip sm" data-move="${k}">${i+1}. ${esc(EXK[k].n)}</button>`).join('')}</div>
+    ${C.need>C.base?`<label class="small idr-fit"><input type="checkbox" data-idrfit${v.fit?' checked':''} style="width:auto"> ${A[1]} 열량에 가깝게 늘리기 (${C.need}라운드 · ${C.need*C.M.ks.length+4}분)</label>`:''}${C.M.sw.length?`<p class="small muted" style="margin:6px 0 0">${q?'🤫 조용히 모드·':''}아픈 곳에 맞춰 바꿨어요: ${C.M.sw.map(([a,b]) => `${esc(EXK[a]?.n||a)} → ${esc(EXK[b].n)}`).join(', ')}</p>`:''}
+    <div class="row" style="gap:6px;margin-top:10px;align-items:center"><span class="small muted">${v.n?`지금까지 ${v.n}번 실내로 바꿨어요`:'40초 하고 20초 쉬기'}</span><span class="grow"></span><button class="btn sm primary" data-idr="go">▶ 실내 서킷 시작</button></div>`;
+  return `<div class="card idr-card"><div class="spread"><h2>🏠 실내로 바꾸기 ${tip(help)}</h2></div>
+    <p class="small muted" style="margin:4px 0 0">날씨 때문에 못 나가는 날, 하려던 바깥 운동을 맨몸 서킷으로 바꿔요.</p>
+    <div class="row" style="gap:5px;margin-top:8px;flex-wrap:wrap">${Object.entries(IDR_A).map(([k,x]) => `<button class="chip sm ${v.a===k?'on':''}" data-idra="${k}">${x[0]} ${x[1]}</button>`).join('')}</div>
+    <div class="row" style="gap:5px;margin-top:6px;flex-wrap:wrap">${[20,30,45,60].map(m => `<button class="chip sm ${v.min===m?'on':''}" data-idrm="${m}">${m}분</button>`).join('')}</div>${body}</div>`; }
+function idrRedraw(){ const el=document.querySelector('.idr-card'); if(!el) return; const w=document.createElement('div'); w.innerHTML=idrCardHtml(); el.replaceWith(w.firstElementChild); }
+document.addEventListener('click', ev => { const a=ev.target.closest('.idr-card [data-idra]'), m=ev.target.closest('.idr-card [data-idrm]'), g=ev.target.closest('.idr-card [data-idr],.idr-card [data-idrfit]'), mv=ev.target.closest('.idr-card [data-move]'); if(!a&&!m&&!g&&!mv) return; const v=idrSt();
+  if(mv){ if(!mv.onclick) openMove(mv.dataset.move); return; }
+  if(a){ v.a=a.dataset.idra; LS.set('idr',v); return idrRedraw(); }
+  if(m){ v.min=+m.dataset.idrm; LS.set('idr',v); return idrRedraw(); }
+  if(g.matches('[data-idrfit]')){ v.fit=g.checked?1:0; LS.set('idr',v); return idrRedraw(); }
+  if(S.session) return toast('지금 하는 운동을 먼저 마쳐요'); const C=idrCalc(v); if(!C.ok) return; const ks=C.M.ks;
+  openInterval({k:ks[0], plan:idrPlan(ks, C.rounds), title:`🏠 실내 서킷 ${C.rounds}라운드`, onDone:sec => idrLog(v, ks, sec)});
+});
+window.__idr={st:idrSt, log:idrLog, calc:idrCalc, plan:idrPlan, moves:idrMoves, html:idrCardHtml};
 /* ---------- 운동 가방 챙기기: 오늘 계획(헬스장·종목·바벨·긴 운동)과 날씨로 챙길 것 목록, 체크는 그날만. gym.bag {cust:[{id,n}],chk:{날짜:[id]},full:{날짜:1},skip:{날짜:1}} ---------- */
 const BAG_GYM=[['g:shoe','실내 운동화'],['g:towel','수건'],['g:bottle','물병'],['g:wear','운동복·여벌 옷'],['g:lock','락커 열쇠·자물쇠'],['g:ear','이어폰']];
 const BAG_SP={run:[['run:shoe','러닝화'],['run:belt','러닝 벨트·폰 밴드'],['run:cap','모자']],swim:[['swim:suit','수영복'],['swim:gog','수경'],['swim:cap','수모'],['swim:wash','샤워용품']],golf:[['golf:glove','골프 장갑'],['golf:ball','공·티'],['golf:shoe','골프화']],
