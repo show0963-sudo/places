@@ -1889,6 +1889,8 @@ body.inst-drum .kw-card{display:none}
       <button data-ex="scale1" title="한 옥타브 올라갔다 내려와요">음계 1옥타브</button>
       <button data-ex="scale" title="두 옥타브 올라갔다 내려와요">음계 2옥타브</button>
       <button data-ex="arp" title="으뜸화음 두 옥타브">아르페지오</button>
+      <button data-ex2="thirds" title="도-미, 레-파처럼 한 칸 건너 짝지어 오르내려요. 손가락 간격과 음정 감각을 길러요">3도 음계</button>
+      <button data-ex2="four" title="도레미파, 레미파솔처럼 네 음씩 한 칸씩 올라가요. 손가락이 고르게 움직이게 해 줘요">4음 묶음</button>
     </div>
   </div>
   <div class="card kw-card" id="kwCard" style="margin-bottom:12px"><div class="card-head"><h2>조성 바퀴</h2><span class="hint" id="kwSum"></span></div>
@@ -3184,18 +3186,24 @@ function makeLong(k){const mk=scaleDegrees(k);const up=[...Array(8).keys()].map(
   return buildXML({title:`${keyName(k)} 롱톤`,fifths:k.fifths,mode:k.mode,bpm:60,measures:seq.map(n=>tokName(n)+':w')})}
 function makeFive(k){const mk=scaleDegrees(k);const up=[0,1,2,3,4].map(mk);const seq=[...up,...up.slice(0,4).reverse(),...up,...up.slice(0,4).reverse()];
   return buildXML({title:`${keyName(k)} 다섯 손가락`,fifths:k.fifths,mode:k.mode,bpm:80,measures:packQuarters(seq)})}
-const EX_KIND={long:['롱톤',makeLong],scale1:['음계 1옥타브',makeScale1],scale:['음계',makeScale],arp:['아르페지오',makeArpeggio]};
+/* 음계 변형: 3도(1-3,2-4…·내려올 때 8-6,7-5…)와 4음 묶음(1234,2345…·내려올 때 8765,7654…), 한 옥타브 */
+function makeThirds(k){const mk=scaleDegrees(k),seq=[];for(let i=0;i<7;i++)seq.push(mk(i),mk(i+2));seq.push(mk(7));for(let i=7;i>=2;i--)seq.push(mk(i),mk(i-2));seq.push(mk(0));
+  return buildXML({title:`${keyName(k)} 3도 음계`,fifths:k.fifths,mode:k.mode,bpm:66,measures:packQuarters(seq)})}
+function makeFour(k){const mk=scaleDegrees(k),seq=[];for(let i=0;i<=4;i++)for(let j=0;j<4;j++)seq.push(mk(i+j));for(let i=7;i>=3;i--)for(let j=0;j<4;j++)seq.push(mk(i-j));seq.push(mk(0));
+  return buildXML({title:`${keyName(k)} 4음 묶음 음계`,fifths:k.fifths,mode:k.mode,bpm:72,measures:packQuarters(seq)})}
+const EX_KIND={long:['롱톤',makeLong],scale1:['음계 1옥타브',makeScale1],scale:['음계',makeScale],arp:['아르페지오',makeArpeggio],thirds:['3도 음계',makeThirds],four:['4음 묶음 음계',makeFour]};
 async function openExercise(kind,k=getKey()){const DR=curInst().drum,T=DR?DRUM_EX:curInst().piano?PIANO_EX:EX_KIND;const[label,fn]=T[kind]||T.scale;const xml=fn(k);const name=(settings.instrument==='violin'?'':curInst().name+' ')+(DR?`연습: ${label}`:`연습: ${keyName(k)} ${label}`);
   const all=await DB.all('scores');let rec=all.find(r=>r.name===name);if(!rec)rec=await addPiece(name,xml,'xml',{exercise:true,inst:settings.instrument});else if(rec.data!==xml){rec.data=xml;await DB.put('scores',rec)}switchTab('practice');await openPiece(rec);setMode('auto')}
 
-const PIANO_EX={long:['다섯 손가락',makeFive],scale1:['음계 1옥타브',makeScale1],scale:['음계 2옥타브',makeScale],arp:['아르페지오',makeArpeggio]};
+const PIANO_EX={long:['다섯 손가락',makeFive],scale1:['음계 1옥타브',makeScale1],scale:['음계 2옥타브',makeScale],arp:['아르페지오',makeArpeggio],thirds:['3도 음계',makeThirds],four:['4음 묶음 음계',makeFour]};
 function exFill(){const k=piece?getKey():{fifths:0,mode:'major'};
   $('#exInst').innerHTML=Object.keys(INST).map(id=>`<option value="${id}" ${id===settings.instrument?'selected':''}>${INST[id].name}</option>`).join('');
   const opts=[];for(const mode of ['major','minor'])for(let f=-6;f<=6;f++)opts.push(`<option value="${f}|${mode}" ${f===k.fifths&&mode===k.mode?'selected':''}>${keyName({fifths:f,mode})}</option>`);
   $('#exKey').innerHTML=`<optgroup label="장조">${opts.slice(0,13).join('')}</optgroup><optgroup label="단조">${opts.slice(13).join('')}</optgroup>`}
-$$('[data-ex]').forEach(b=>b.onclick=async()=>{const inst=$('#exInst').value,[f,mode]=$('#exKey').value.split('|');
+$$('[data-ex],[data-ex2]').forEach(b=>b.onclick=async()=>{const inst=$('#exInst').value,[f,mode]=$('#exKey').value.split('|');
   if(inst&&inst!==settings.instrument){$('#instSel').value=inst;await $('#instSel').onchange({target:{value:inst}})}
-  await openExercise(b.dataset.ex,{fifths:+f,mode})});
+  if(b.dataset.ex2&&curInst().drum)return toast('드럼에는 없는 연습이에요');
+  await openExercise(b.dataset.ex||b.dataset.ex2,{fifths:+f,mode})});
 $('#ltScore').onclick=()=>openExercise('long');
 
 /* ====================== 추천 ====================== */
@@ -7466,7 +7474,7 @@ function poRender(){$('#poTips').innerHTML=(PO_TIPS[settings.instrument]||PO_TIP
 function pieceInst(r){if(r.sample)return r.sample;if(r.inst)return r.inst;if(r.name==='미뉴에트 G장조 (바흐 BWV Anh.114)')return'violin';
   if(r.exercise){for(const k in INST)if(r.name.startsWith(INST[k].name+' '))return k;return'violin'}return null}
 function applyInstrument(){const I=curInst();if(typeof analyser!=='undefined'&&analyser&&analyser.fftSize!==(I.fft||2048)){analyser.fftSize=I.fft||2048;anBuf=new Float32Array(analyser.fftSize)}$('#instSel').value=settings.instrument;document.title=I.name+' 연습실';document.body.classList.toggle('inst-drum',!!I.drum);document.body.classList.toggle('inst-piano',!!I.piano);document.body.classList.toggle('inst-fret',!!I.fret);document.body.classList.toggle('inst-wind',!!I.wind);if(I.piano)midiInit();exLabels();renderStrings()}
-function exLabels(){const DR=curInst().drum;$$('[data-ex]').forEach(b=>{if(!b.dataset.l0)b.dataset.l0=b.textContent;b.textContent=DR?DRUM_EX[b.dataset.ex][0]:curInst().piano?PIANO_EX[b.dataset.ex][0]:b.dataset.l0});const k=$('#exKey');if(k)k.disabled=!!DR}
+function exLabels(){const DR=curInst().drum;$$('[data-ex]').forEach(b=>{if(!b.dataset.l0)b.dataset.l0=b.textContent;b.textContent=DR?DRUM_EX[b.dataset.ex][0]:curInst().piano?PIANO_EX[b.dataset.ex][0]:b.dataset.l0});$$('[data-ex2]').forEach(b=>b.hidden=!!DR);const k=$('#exKey');if(k)k.disabled=!!DR}
 $('#instSel').onchange=async e=>{if(P.playing||WT.on)stopTake(true);settings.instrument=e.target.value;saveSettings();applyInstrument();try{careShow()}catch(_){}
   const all=await DB.all('scores');const name=SAMPLE_NAME();let smp=all.find(r=>r.sample===settings.instrument||r.name===name);
   if(!smp){smp=await addPiece(name,sampleXML(),'xml',{sample:settings.instrument});toast(`${curInst().name}로 바꿨어요, 악보함에 ${curInst().name}용 샘플을 넣었어요`)}
