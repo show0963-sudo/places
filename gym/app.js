@@ -411,7 +411,7 @@ function renderToday(){
     </div>
     ${recoveryCardHtml(plan)}
     ${bagCardHtml(plan, type, tsp)}
-    ${wxCardHtml()}${cloCardHtml()}${idrCardHtml()}${tmpCardHtml()}${icpCardHtml()}${ivbCardHtml()}${frcCardHtml()}
+    ${wxCardHtml()}${cloCardHtml()}${idrCardHtml()}${tmpCardHtml()}${icpCardHtml()}${ivbCardHtml()}${frcCardHtml()}${tvgCardHtml()}
   </div><div>
     <div class="card"><div class="spread"><h2>오늘 먹은 것</h2><button class="btn sm" data-go="food">${ico('plus')}적기</button></div>
       ${macroBars(food, tg, true)}</div>
@@ -7485,6 +7485,48 @@ document.addEventListener('click', ev => { const o=ev.target.closest('.frc-card 
     if(!F.part && !F.skip && T>=60 && (!v.best[key] || T<v.best[key].t)) v.best[key]={t:Math.round(T), sp:F.sp.map(x => Math.round(x)), d:today()};
     v.hist=[{d:today(), c:F.c, m:F.m, lv:F.lv, t:Math.round(T), part:!!F.part}, ...v.hist].slice(0,30); LS.set('frc',v); try{ F.wl&&F.wl.release(); }catch(e){} FRC=null; toast(`레이스 ${frcFmt(T)} 기록했어요`); try{ render(); }catch(e){} } });
 window.__frc={st:frcSt, segs:frcSegs, get:() => FRC};
+/* ---------- 📺 TV 보며 운동 게임: 드라마·스포츠 중계·예능마다 "이런 장면이 나오면 이 운동" 규칙 6개, 장면 단추를 누르면 횟수가 쌓이고(쉬움 ×0.6·빡세게 ×1.5, 아픈 곳은 대체 동작), 끝나면 logs type ivl. gym.tvg {s,lv,best{s},hist 30} ---------- */
+const TVG_S={drama:['🎭','드라마',[['📛','이름을 부를 때','squat',5],['😢','누가 울 때','plank',20],['🤗','포옹·고백 장면','pushup',5],['📱','전화가 울릴 때','jack',15],['🌀','회상 장면','lunge',6],['📺','광고·다음 회 예고','burpee',3]]],
+ sports:['⚽','스포츠 중계',[['🥅','골·득점','burpee',5],['🟨','파울·반칙','squat',10],['🔁','선수 교체','jack',20],['📹','다시 보기(리플레이)','plank',20],['⏸️','작전 시간·하프타임','crunch',15],['📺','광고','lunge',10]]],
+ variety:['😂','예능',[['🤣','다 같이 크게 웃을 때','squat',5],['👏','박수 소리','jack',10],['🎮','게임 시작','lunge',8],['😱','벌칙 받을 때','burpee',3],['🍜','먹는 장면','bridge',10],['📺','광고','plank',30]]]};
+const TVG_ALT={squat:'bridge',lunge:'bridge',burpee:'jack',jack:'climber',pushup:'kneepush',crunch:'deadbug',plank:'deadbug',bridge:'deadbug'};
+const TVG_LV={easy:['쉬움',.6],std:['보통',1],hard:['빡세게',1.5]};
+let TVG=null;
+function tvgSt(){ const v=LS.get('tvg',null); const o=v&&typeof v==='object'?v:{}; if(!TVG_S[o.s]) o.s='drama'; if(!TVG_LV[o.lv]) o.lv='std'; o.best=o.best||{}; o.hist=Array.isArray(o.hist)?o.hist:[]; return o; }
+function tvgMove(k){ let x=k, n=0; while(EXK[x] && hurts(x) && TVG_ALT[x] && n<3){ x=TVG_ALT[x]; n++; } return EXK[x]?x:k; }
+function tvgAmt(base, k, lv){ const e=EXK[k], f=TVG_LV[lv][1]; return e&&e.u==='sec' ? Math.max(10, Math.round(base*f/5)*5) : Math.max(2, Math.round(base*f)); }
+function tvgUnit(k){ return EXK[k]&&EXK[k].u==='sec'?'초':'회'; }
+function tvgFmt(t){ t=Math.round(t); return `${Math.floor(t/60)}:${String(t%60).padStart(2,'0')}`; }
+function tvgRules(v){ return TVG_S[v.s][2].map(([ico,n,k,b]) => { const m=tvgMove(k); return {ico, n, k:m, a:tvgAmt(b, m, v.lv), alt:m!==k}; }); }
+function tvgCardHtml(){ const v=tvgSt(), S0=TVG_S[v.s], R=TVG?TVG.rules:tvgRules(v);
+  const head=`<div class="spread"><h2>📺 TV 보며 운동 게임 ${tip('드라마·스포츠 중계·예능을 보면서, 정해 둔 장면이 나오면 그 운동을 해요. 장면 단추를 누르면 횟수가 쌓여요. 소파에서 일어나 움직이는 시간이 늘어나요. 아픈 곳이 있으면 다른 동작으로 바뀌어요. 밤늦게면 뛰는 동작 대신 조용한 동작을 골라 보세요.')}</h2>${v.best[v.s]?`<small class="muted">최고 ${v.best[v.s]}번</small>`:''}</div>`;
+  if(TVG&&TVG.done){ const D=TVG.done; return `<div class="card tvg-card">${head}<div class="tvg-end"><b>${D.hits}번 움직였어요</b><span>${S0[0]} ${S0[1]} · ${tvgFmt(D.sec)}${D.pb?' · 🏆 최고 기록':''}</span></div>
+    <div class="tvg-sum">${Object.entries(D.by).map(([k,a]) => `<div><span>${esc(EXK[k].n)}</span><b>${a}${tvgUnit(k)}</b></div>`).join('')}</div>
+    <div class="row" style="gap:6px;margin-top:10px"><button class="btn primary" data-tvg="save" style="flex:2">${ico('check')}기록하기</button><button class="btn ghost" data-tvg="quit" style="flex:1">닫기</button></div></div>`; }
+  if(TVG){ const hits=TVG.log.length; return `<div class="card tvg-card">${head}<div class="tvg-top"><span>${S0[0]} ${S0[1]} 보는 중</span><b id="tvgT">${tvgFmt((Date.now()-TVG.t0)/1000)}</b><em>${hits}번</em></div>
+    <div class="tvg-grid">${R.map((r,i) => `<button class="tvg-b" data-tvgh="${i}"><span class="i">${r.ico}</span><b>${esc(r.n)}</b><small>${esc(EXK[r.k].n)} ${r.a}${tvgUnit(r.k)}</small>${TVG.cnt[i]?`<em>${TVG.cnt[i]}</em>`:''}</button>`).join('')}</div>
+    ${TVG.last!=null?`<p class="small tvg-now" id="tvgNow">지금: <b>${esc(EXK[R[TVG.last].k].n)} ${R[TVG.last].a}${tvgUnit(R[TVG.last].k)}</b>!</p>`:'<p class="small muted tvg-now">장면이 나오면 눌러요.</p>'}
+    <div class="row" style="gap:6px;margin-top:8px">${hits?`<button class="btn ghost sm" data-tvg="undo">↶ 방금 것 취소</button>`:''}<button class="btn sm" data-tvg="end" style="margin-left:auto">다 봤어요</button></div></div>`; }
+  return `<div class="card tvg-card">${head}<div class="seg" style="margin-top:8px">${Object.entries(TVG_S).map(([k,x]) => `<button class="${v.s===k?'on':''}" data-tvgo="s:${k}">${x[0]} ${x[1]}</button>`).join('')}</div>
+    <div class="seg" style="margin-top:6px">${Object.entries(TVG_LV).map(([k,x]) => `<button class="${v.lv===k?'on':''}" data-tvgo="lv:${k}">${x[0]}</button>`).join('')}</div>
+    <div class="tvg-rules">${R.map(r => `<div><span>${r.ico} ${esc(r.n)}</span><b>${esc(EXK[r.k].n)} ${r.a}${tvgUnit(r.k)}${r.alt?' <small>(대체)</small>':''}</b></div>`).join('')}</div>
+    <div class="row" style="margin-top:10px"><button class="btn primary" data-tvg="go" style="flex:1">${ico('play')}보면서 시작</button></div>
+    ${v.hist[0]?`<p class="small muted" style="margin:8px 0 0">지난번 ${v.hist[0].d.slice(5).replace('-','/')} · ${TVG_S[v.hist[0].s]?TVG_S[v.hist[0].s][1]:''} ${v.hist[0].hits}번 · ${v.hist[0].min}분</p>`:''}</div>`; }
+function tvgRedraw(){ const el=document.querySelector('.tvg-card'); if(!el) return; const w=document.createElement('div'); w.innerHTML=tvgCardHtml(); el.replaceWith(w.firstElementChild); }
+function tvgTick(){ if(!TVG||TVG.done) return; const t=$('#tvgT'); if(t) t.textContent=tvgFmt((Date.now()-TVG.t0)/1000); }
+document.addEventListener('click', ev => { const o=ev.target.closest('.tvg-card [data-tvgo]'), h=ev.target.closest('.tvg-card [data-tvgh]'), a=ev.target.closest('.tvg-card [data-tvg]'); if(!o&&!h&&!a) return; const v=tvgSt();
+  if(o){ if(TVG) return; const [k,x]=o.dataset.tvgo.split(':'); v[k]=x; LS.set('tvg',v); return tvgRedraw(); }
+  if(h){ if(!TVG||TVG.done) return; const i=+h.dataset.tvgh; TVG.log.push(i); TVG.cnt[i]=(TVG.cnt[i]||0)+1; TVG.last=i; try{ navigator.vibrate&&navigator.vibrate(40); }catch(e){} try{ const r=TVG.rules[i]; ivSay(`${EXK[r.k].n} ${r.a}${tvgUnit(r.k)==='초'?'초':'개'}`); }catch(e){} return tvgRedraw(); }
+  const k=a.dataset.tvg;
+  if(k==='go'){ TVG={s:v.s, lv:v.lv, rules:tvgRules(v), t0:Date.now(), log:[], cnt:{}, last:null}; TVG.iv=setInterval(tvgTick, 1000); return tvgRedraw(); }
+  if(!TVG) return;
+  if(k==='undo'){ const i=TVG.log.pop(); if(i!=null){ TVG.cnt[i]--; } TVG.last=TVG.log.length?TVG.log[TVG.log.length-1]:null; return tvgRedraw(); }
+  if(k==='end'){ clearInterval(TVG.iv); if(!TVG.log.length){ TVG=null; return tvgRedraw(); } const by={}; TVG.log.forEach(i => { const r=TVG.rules[i]; by[r.k]=(by[r.k]||0)+r.a; }); const hits=TVG.log.length; TVG.done={sec:(Date.now()-TVG.t0)/1000, hits, by, pb:hits>(v.best[TVG.s]||0)}; return tvgRedraw(); }
+  if(k==='quit'){ clearInterval(TVG.iv); TVG=null; return tvgRedraw(); }
+  if(k==='save'){ const D=TVG.done, S0=TVG_S[TVG.s], now=Date.now(), min=Math.max(1, Math.round(D.sec/60)), work=Object.entries(D.by).reduce((x,[k2,a2]) => x+(EXK[k2].u==='sec'?a2:a2*3),0), kc=Math.round((2*bw()*Math.max(0,D.sec-work)/3600)+(6*bw()*Math.min(D.sec,work)/3600));
+    S.logs.push({id:uid(), date:today(), type:'ivl', k:Object.keys(D.by)[0]||'squat', name:`📺 TV 보며 운동 · ${S0[1]}`, sub:`${D.hits}번 · ${tvgFmt(D.sec)}`, start:now-D.sec*1000, end:now, dur:min, vol:0, kcal:kc, items:Object.entries(D.by).map(([k2,a2]) => ({k:k2, sets:[{kg:'', reps:String(a2), done:true}]})), tvg:TVG.s}); saveLogs(); try{ syncLink(); }catch(e){}
+    if(D.pb) v.best[TVG.s]=D.hits; const first=!v.hist.some(h2 => h2.d===today()); v.hist=[{d:today(), s:TVG.s, hits:D.hits, min}, ...v.hist].slice(0,30); LS.set('tvg',v); if(first){ try{ wkgPoints(3); }catch(e){} } TVG=null; toast(`TV 보며 ${D.hits}번 움직였어요`); try{ render(); }catch(e){} } });
+window.__tvg={st:tvgSt, rules:() => tvgRules(tvgSt()), get:() => TVG};
 /* ---------- 운동 가방 챙기기: 오늘 계획(헬스장·종목·바벨·긴 운동)과 날씨로 챙길 것 목록, 체크는 그날만. gym.bag {cust:[{id,n}],chk:{날짜:[id]},full:{날짜:1},skip:{날짜:1}} ---------- */
 const BAG_GYM=[['g:shoe','실내 운동화'],['g:towel','수건'],['g:bottle','물병'],['g:wear','운동복·여벌 옷'],['g:lock','락커 열쇠·자물쇠'],['g:ear','이어폰']];
 const BAG_SP={run:[['run:shoe','러닝화'],['run:belt','러닝 벨트·폰 밴드'],['run:cap','모자']],swim:[['swim:suit','수영복'],['swim:gog','수경'],['swim:cap','수모'],['swim:wash','샤워용품']],golf:[['golf:glove','골프 장갑'],['golf:ball','공·티'],['golf:shoe','골프화']],
