@@ -1431,6 +1431,7 @@ function damageEnemy(e, amt, o = {}){
     if(bl('dusk') && !o.dot){ const db = duskBonus(); if(db > 0){ dmg *= 1 + db; o.duskHit = true; if(db >= duskCap() - 1e-9){ o.duskFull = true; if(G.run.duskShown !== G.run.roomT0){ G.run.duskShown = G.run.roomT0; floaters.add(P.x, 3.6, P.z, '🌇 뒷심 가득!', 'crit'); } } if(db >= 0.2){ statAdd('duskHits'); if((save.stats.duskHits || 0) >= 200) unlock('dusk200'); } } }
     if(bl('duel') && !o.dot && e.face != null && Math.abs(angDiff(Math.atan2(p.x - e.x, p.z - e.z), e.face)) < DUEL_A){ dmg *= 1 + DUEL_K + 0.12 * (bl('duel') - 1); o.duelHit = true; statAdd('duelHits'); if((save.stats.duelHits || 0) >= 200) unlock('duel200'); }
     if(bl('thrift') && !o.dot){ const tb = thriftBonus(); if(tb > 0){ dmg *= 1 + tb; if(tb >= 0.2){ o.thriftHit = true; statAdd('thriftHits'); if((save.stats.thriftHits || 0) >= 200) unlock('thrift200'); } } }
+    if(bl('underdog') && !o.dot && underdogUp(e)){ dmg *= 1 + UNDERDOG_K + 0.15 * (bl('underdog') - 1); o.underdogHit = true; statAdd('underdogHits'); if((save.stats.underdogHits || 0) >= 200) unlock('underdog200'); }
     if(bl('fester') && !o.dot && festerUp(e)){ dmg *= 1 + FESTER_K + 0.15 * (bl('fester') - 1); o.festerHit = true; statAdd('festerHits'); if((save.stats.festerHits || 0) >= 200) unlock('fester200'); }
     if(bl('chase') && !o.dot && chaseUp(e)){ dmg *= 1 + CHASE_K + 0.13 * (bl('chase') - 1); o.chaseHit = true; statAdd('chaseHits'); if((save.stats.chaseHits || 0) >= 200) unlock('chase200'); }
     if(bl('herd') && !o.dot && herdUp(e)){ dmg *= 1 + HERD_K + 0.13 * (bl('herd') - 1); o.herdHit = true; statAdd('herdHits'); if((save.stats.herdHits || 0) >= 200) unlock('herd200'); }
@@ -1508,6 +1509,7 @@ function damageEnemy(e, amt, o = {}){
   if(e.hp <= 0 && !e.boss && e.type){ if(bl('lore') && P.loreType !== e.type) floaters.add(e.x, 3.6, e.z, '📖 ' + (e.def.name || '') + ' 익힘', 'info'); P.loreType = e.type; }
   if(e.hp <= 0 && o.wallHit){ statAdd('wallpinKills'); if((save.stats.wallpinKills || 0) >= 60) unlock('wallpinKill'); }
   if(e.hp <= 0 && o.thriftHit){ statAdd('thriftKills'); if((save.stats.thriftKills || 0) >= 60) unlock('thriftKill'); }
+  if(e.hp <= 0 && o.underdogHit){ statAdd('underdogKills'); if((save.stats.underdogKills || 0) >= 60) unlock('underdogKill'); }
   if(e.hp <= 0 && o.festerHit){ statAdd('festerKills'); if((save.stats.festerKills || 0) >= 60) unlock('festerKill'); }
   if(e.hp <= 0 && o.chaseHit){ statAdd('chaseKills'); if((save.stats.chaseKills || 0) >= 60) unlock('chaseKill'); floaters.add(e.x, 3.4, e.z, '🏃 따라잡았다!', 'crit'); }
   if(e.hp <= 0 && o.herdHit){ statAdd('herdKills'); if((save.stats.herdKills || 0) >= 60) unlock('herdKill'); }
@@ -1555,6 +1557,8 @@ const LORE_K = 0.3; // 익힌 솜씨: 마지막으로 쓰러뜨린 적(보스 �
 function loreUp(e){ return !!P.loreType && e.type === P.loreType; }
 function centerUp(e){ return !!arena && Math.hypot(e.x, e.z) < CENTER_R; }
 function wallUp(e){ return !!arena && Math.hypot(e.x, e.z) > arena.R - WALL_D; }
+const UNDERDOG_K = 0.3; // 약자의 반격: 적의 체력 비율(hp/maxHp)이 내 체력 비율보다 높으면 직접 피해 +30%(겹치면 +45%), 보스 포함
+function underdogUp(e){ return P && P.maxHp > 0 && e.maxHp > 0 && e.hp / e.maxHp > P.hp / P.maxHp; }
 const FESTER_K = 0.3; // 곪은 상처: 독(e.poison) 또는 불(e.burn)이 남은 적에게 직접 피해 +30%(겹치면 +45%), 보스 포함 — 얼음 깨기(언 적)의 독·불 짝꿍
 function festerUp(e){ return (e.poison || 0) > 0 || (e.burn || 0) > 0; }
 const CHASE_V = 2, CHASE_COS = 0.7, CHASE_K = 0.25; // 추격의 칼끝: 내가 속도 2 넘게 그 적 쪽(±45°)으로 달리며 때리면 피해 +25%(겹치면 +38%) — 평형 자세(멈춤)의 반대, 보스 포함
