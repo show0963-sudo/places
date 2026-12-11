@@ -1817,3 +1817,16 @@ button.pg-tag.due{display:block;margin-top:4px;border:0;cursor:pointer;backgroun
 .afd-it small em{font-style:normal;color:var(--warn,#FF9500)}
 .afd-it p{margin:3px 0 0;font-size:12.5px;line-height:1.45}
 .afd-ic{font-size:24px}
+
+.lmv-tl{display:flex;flex-wrap:wrap;gap:5px;margin-top:10px}
+.lmv-p{font-size:12px;padding:4px 9px;border-radius:999px;background:rgba(127,127,127,.12)}
+.lmv-p b{margin-right:4px;font-variant-numeric:tabular-nums}
+.lmv-p.walk{background:rgba(52,199,89,.18)}
+.lmv-jet{margin-top:10px;padding:10px 12px;border-radius:14px;background:rgba(0,122,255,.1);font-size:13px;line-height:1.5}
+.lmv-box{margin-top:12px}
+.lmv-run{display:flex;gap:10px;align-items:center;padding:10px 12px;border-radius:14px;background:rgba(0,122,255,.12)}
+.lmv-run .grow{flex:1;min-width:0}.lmv-run p{margin:3px 0 0;font-size:12.5px;line-height:1.45}
+.lmv-ic{font-size:28px}
+.lmv-sec{font-size:28px;font-weight:800;font-variant-numeric:tabular-nums;min-width:44px;text-align:right}
+.lmv-bar{height:6px;border-radius:3px;background:rgba(127,127,127,.2);margin:8px 0;overflow:hidden}
+.lmv-bar i{display:block;height:100%;background:var(--accent,#007AFF);transition:width .9s linear}
