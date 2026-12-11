@@ -1716,3 +1716,10 @@ button.pg-tag.due{display:block;margin-top:4px;border:0;cursor:pointer;backgroun
 .rcm-meta{display:flex;flex-wrap:wrap;gap:4px 12px;margin-top:8px;opacity:.85}
 .rcm-only{display:flex;flex-direction:column;gap:6px;margin-top:8px}.rcm-only>div{display:flex;flex-wrap:wrap;gap:4px;align-items:center}
 .rcm-notes{margin:8px 0 0;padding-left:18px;font-size:13px;line-height:1.55}
+
+/* 내가 만든 동작 */
+.cmv-form{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:8px}.cmv-form label{display:flex;flex-direction:column;gap:3px;font-size:12px;min-width:0}.cmv-form label>span{opacity:.7}
+.cmv-form .cmv-w{grid-column:1/-1}.cmv-form input[type=text],.cmv-form select{width:100%;box-sizing:border-box}.cmv-form .cmv-ck{flex-direction:row;align-items:center;gap:6px;font-size:13px;grid-column:1/-1}
+.cmv-list{display:flex;flex-direction:column;gap:6px;margin-top:8px}.cmv-it{display:flex;flex-wrap:wrap;align-items:center;gap:4px 8px;padding:8px 10px;border-radius:12px;background:rgba(127,127,127,.1)}
+.cmv-it .link{background:none!important;border:0;padding:0;color:inherit;font-weight:600;font-size:14px;text-decoration:underline;text-underline-offset:3px;cursor:pointer}.cmv-it small{flex:1;min-width:140px;font-size:12px;opacity:.75}.cmv-b{display:flex;gap:4px;margin-left:auto}
+.cmv-hid{margin-top:8px}.cmv-hid .cmv-it{margin-top:6px;justify-content:space-between}
