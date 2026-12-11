@@ -1608,3 +1608,11 @@ button.pg-tag.due{display:block;margin-top:4px;border:0;cursor:pointer;backgroun
 .gmt-due{color:#FF9F0A;font-weight:600}
 .gmt-sug{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}.gmt-sug small{opacity:.6}
 .gmt-f{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px;align-items:center}.gmt-f input{flex:1;min-width:150px}.gmt-f select{width:auto}
+
+
+/* 다른 앱 기록 가져오기 */
+.imp-st{display:flex;gap:8px;margin:10px 0}.imp-st div{flex:1;text-align:center;background:rgba(127,127,127,.12);border-radius:12px;padding:8px}.imp-st b{display:block;font-size:18px}.imp-st small{font-size:11px;opacity:.7}
+.imp-h{font-size:14px;margin:12px 0 4px}.imp-u{gap:6px;align-items:center}
+.imp-list{max-height:42vh;overflow:auto}
+.imp-r{display:flex;gap:8px;align-items:center;padding:7px 0;border-top:1px solid rgba(127,127,127,.15)}.imp-r .grow{flex:1;min-width:0}.imp-r b{font-size:13px;display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.imp-r small{font-size:11px;opacity:.65}
+.imp-r select{width:46%!important;flex:0 0 46%;font-size:13px;padding:6px 8px}.imp-r.no b{color:#FF9F0A}
