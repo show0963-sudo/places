@@ -1425,3 +1425,8 @@ button.pg-tag.due{display:block;margin-top:4px;border:0;cursor:pointer;backgroun
 .b3-lifts b{font-size:15px}.b3-lifts .none{opacity:.8}.b3-lifts .btn{font-size:11px;padding:3px 8px}
 .b3-bar{height:10px;border-radius:5px;background:rgba(127,127,127,.2);overflow:hidden}.b3-bar i{display:block;height:100%;border-radius:5px;background:linear-gradient(90deg,#0A84FF,#30D158)}
 .b3-goal{margin-top:10px;display:flex;flex-direction:column;gap:4px}.b3-sp{width:100%;height:auto;display:block;color:inherit}
+
+/* 몸 변화 속도 기대치 */
+.mgr-t{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:8px 0}.mgr-t>div{padding:10px 6px;border-radius:14px;background:rgba(127,127,127,.1);text-align:center}
+.mgr-t b{display:block;font-size:17px;font-weight:800;font-variant-numeric:tabular-nums}.mgr-t small{font-size:11.5px;opacity:.7}
+.mgr-msg{margin:6px 0 0;font-size:14px;line-height:1.5}.mgr-msg.warn{color:#FF9F0A}

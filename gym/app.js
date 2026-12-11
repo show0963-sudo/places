@@ -2930,6 +2930,26 @@ function ffSeries(){ const ht=(+settings.height||0)/100; if(!ht) return []; cons
   man.forEach(x => { const kg=bfKgAt(x.d)||(+settings.weight||0); if(kg && x.bf>2 && x.bf<60) pts[x.d]={d:x.d, bf:+x.bf, kg, src:'직접'}; });
   return Object.values(pts).sort((a,b) => a.d<b.d?-1:1).map(x => { const lean=x.kg*(1-x.bf/100), f=lean/(ht*ht); return {...x, lean:Math.round(lean*10)/10, ff:Math.round(f*10)/10, adj:Math.round((f+6.1*(1.8-ht))*10)/10}; }); }
 function ffCat(v){ const C=FF_CAT[settings.sex==='f'?'f':'m']; for(let i=0;i<C.length;i++) if(v<C[i][0]) return i; return C.length-1; }
+/* ---------- 몸 변화 속도 기대치: 운동 경력(첫 근력 기록 또는 직접 고름 gym.mgr.lv)별 한 달 근육 증가 어림(몸무게의 1~1.5%/0.5~1%/0.25~0.5%, 여성 ×0.5), 감량 안전 속도 주 0.5~1%, 지금 몸무게 흐름 wTrend·제지방 흐름 ffSeries와 견줌 */
+const MGR_LV={b:['처음 1년',[1,1.5]],i:['1~3년',[.5,1]],a:['3년 넘게',[.25,.5]]};
+function mgrAuto(){ const L=S.logs.filter(l => (l.items||[]).some(it => (it.sets||[]).some(x => +x.kg>0))).map(l => l.date).sort(); if(!L.length) return {lv:'b',mo:0}; const mo=Math.max(0,(parseYmd(today())-parseYmd(L[0]))/864e5/30.4); return {lv:mo<12?'b':mo<36?'i':'a',mo}; }
+function mgrCardHtml(){ const kg=bw(), f=settings.sex==='f', g=LS.get('mgr',null)||{}, A=mgrAuto(), lv=g.lv&&MGR_LV[g.lv]?g.lv:A.lv, R=MGR_LV[lv][1].map(r => kg*r/100*(f?.5:1)), loss=[kg*.005,kg*.01], T=wTrend(28), goal=settings.goal||'fit';
+  const fm=x => x<1?x.toFixed(2):x.toFixed(1); let msg='', cls='';
+  if(T){ const pw=T.perWeek, pm=pw*4.35;
+    if(pw<-loss[1]*1.05){ msg=`몸무게가 주 ${fm(-pw)}kg씩 줄고 있어요. 안전 범위(주 ${fm(loss[0])}~${fm(loss[1])}kg)보다 빨라 근육도 함께 빠질 수 있어요. 단백질을 챙기고 조금 더 먹어요.`; cls='warn'; }
+    else if(pw<-loss[0]*.6){ msg=`주 ${fm(-pw)}kg씩 줄고 있어요. 근육을 지키며 빼기 좋은 속도예요 👍`; }
+    else if(pm>R[1]*1.6&&pm>.4){ msg=`한 달에 약 ${fm(pm)}kg씩 늘고 있어요. 근육만으로는 한 달 ${fm(R[0])}~${fm(R[1])}kg이 보통이라, 나머지는 지방일 가능성이 커요.${goal==='muscle'||goal==='strength'?' 하루 열량을 200kcal쯤 줄여 봐요.':''}`; cls='warn'; }
+    else if(pm>.15){ msg=`한 달에 약 ${fm(pm)}kg씩 늘고 있어요. 근육이 느는 속도(${fm(R[0])}~${fm(R[1])}kg)와 잘 맞아요 👍`; }
+    else msg=`몸무게가 거의 그대로예요(주 ${pw>=0?'+':''}${fm(pw)}kg).${goal==='muscle'?' 근육을 늘리려면 조금 더 먹어야 해요.':' 운동을 꾸준히 하면 몸무게가 같아도 몸 구성은 바뀔 수 있어요.'}`; }
+  else msg='몸무게를 4주 동안 3번 넘게 적으면 지금 흐름과 견줘 드려요.';
+  const FF=ffSeries(), f0=FF.length>=2?FF[0]:null, f1=FF.length>=2?FF[FF.length-1]:null, days=f0?(parseYmd(f1.d)-parseYmd(f0.d))/864e5:0, ffLine=f0&&days>=28?(() => { const m=(f1.lean-f0.lean)/(days/30.4); return `<p class="small" style="margin:6px 0 0">💪 제지방(근육 등)이 한 달에 <b>${m>=0?'+':''}${fm(m)}kg</b> 바뀌었어요(${f0.d.slice(5)}~${f1.d.slice(5)}, 둘레·체지방 기록 기준). 기대 범위 ${fm(R[0])}~${fm(R[1])}kg${m>=R[0]?' 안에 들거나 넘었어요 👏':'보다 느려요. 운동량·단백질·잠을 살펴봐요.'}</p>`; })():'';
+  return `<div class="card mgr-card"><div class="spread"><h2>몸 변화 속도 기대치 ${tip('운동 경력에 따라 한 달에 늘 수 있는 근육량은 대략 정해져 있어요(처음 1년은 몸무게의 1~1.5%, 1~3년은 0.5~1%, 그 뒤는 0.25~0.5%, 여성은 대략 그 절반). 살을 뺄 때는 주에 몸무게의 0.5~1%가 근육을 지키기 좋은 속도예요. 연구로 알려진 어림값이라 사람마다 다르고, 진단이 아니에요.')}</h2><select id="mgrLv" aria-label="운동 경력" style="width:auto">${[['','자동'],...Object.entries(MGR_LV).map(([k,v]) => [k,v[0]])].map(([k,n]) => `<option value="${k}"${(g.lv||'')===k?' selected':''}>${n}${k===''?` (${MGR_LV[A.lv][0]})`:''}</option>`).join('')}</select></div>
+    <div class="mgr-t"><div><b>${fm(R[0])}~${fm(R[1])}</b><small>한 달 근육 kg</small></div><div><b>${fm(R[0]*12*(lv==='b'?.8:1))}~${fm(R[1]*12*(lv==='b'?.8:1))}</b><small>1년 근육 kg</small></div><div><b>${fm(loss[0])}~${fm(loss[1])}</b><small>감량 주 kg</small></div></div>
+    <p class="mgr-msg ${cls}">${msg}</p>${ffLine}
+    <p class="small muted" style="margin:6px 0 0">몸무게 ${kg}kg · 운동 ${A.mo>=1?Math.floor(A.mo)+'개월째':'시작'} 기준. 1년 값은 근육이 늘수록 느려지는 걸 어림한 거예요.</p></div>`; }
+function mgrRedraw(){ const el=document.querySelector('.mgr-card'); if(!el) return; const w=document.createElement('div'); w.innerHTML=mgrCardHtml(); el.replaceWith(w.firstElementChild); }
+document.addEventListener('change', ev => { if(ev.target&&ev.target.id==='mgrLv'){ const g=LS.get('mgr',null)||{}; g.lv=ev.target.value||null; LS.set('mgr',g); setTimeout(mgrRedraw); } });
+window.__mgr={auto:mgrAuto, html:mgrCardHtml};
 function ffCardHtml(){ const ht=+settings.height||0, L=ffSeries(), sex=settings.sex==='f'?'f':'m', C=FF_CAT[sex];
   const form=`<div class="row ff-in" style="gap:6px;margin-top:8px"><span class="small muted">체지방률 직접</span><input type="number" id="ffBf" min="3" max="59" step="0.1" placeholder="예: 18.5" inputmode="decimal" style="width:90px"><span class="small">%</span><button class="btn sm" data-ffadd="1">적기</button></div>`;
   const head=`<h2>근육량 지수(FFMI) ${tip('키에 비해 근육(정확히는 지방을 뺀 몸무게)이 얼마나 많은지 보는 지수예요. 제지방 kg ÷ 키(m)²이고, 키가 다른 사람끼리 견주려고 보정값도 함께 보여요. 체지방률은 몸 치수(식단 탭) 어림이나 인바디 같은 기계 값을 직접 적은 것을 써요. 구간은 운동하는 성인을 위한 대략값이에요.')}</h2>`;
@@ -4715,7 +4735,7 @@ function renderRecord(){
     ${loadCardHtml()}
     ${yrCardHtml()}${lifeCardHtml()}${ltrCardHtml()}
     ${goalsCardHtml()}${prTlCardHtml()}
-    ${levelCardHtml()}${ffCardHtml()}${ratioCardHtml()}${b3CardHtml()}${rrCardHtml()}${amLogCardHtml()}
+    ${levelCardHtml()}${ffCardHtml()}${mgrCardHtml()}${ratioCardHtml()}${b3CardHtml()}${rrCardHtml()}${amLogCardHtml()}
     ${fitCardHtml()}
     ${hngCardHtml()}
     ${bcCardHtml()}
