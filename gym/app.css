@@ -1125,3 +1125,15 @@ button.pg-tag.due{display:block;margin-top:4px;border:0;cursor:pointer;backgroun
 .hs-list{max-height:58vh;overflow:auto}.hs-m{margin-bottom:10px}.hs-mh{display:flex;justify-content:space-between;align-items:baseline;padding:4px 2px;position:sticky;top:0;background:var(--bg-opaque,#1c1c1e);z-index:1}.hs-mh small{opacity:.7;font-size:12px}
 .hs-r{display:flex;align-items:center;gap:10px;width:100%;padding:8px 10px;margin-top:4px;border:0;border-radius:12px;background:rgba(128,128,128,.1);color:inherit;text-align:left;cursor:pointer}.hs-r>div{display:grid;flex:1;min-width:0}.hs-r b{font-size:14px}.hs-r small{font-size:11.5px;opacity:.75}.hs-r .hs-mv{opacity:.6;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.hs-r em{font-style:normal;font-size:18px}
 .hs-k{flex:none;font-size:10.5px;font-weight:700;padding:3px 7px;border-radius:999px;background:rgba(10,132,255,.2);color:#64B0FF}.hs-k.sport{background:rgba(255,159,10,.2);color:#FF9F0A}.hs-k.cardio{background:rgba(255,69,58,.18);color:#FF6961}.hs-k.mob{background:rgba(48,209,88,.18);color:#30D158}.hs-k.test{background:rgba(191,90,242,.2);color:#BF5AF2}
+
+/* 카드 정리 */
+.card.ct-hid{display:none!important}
+.card.ct-ed{position:relative;outline:1.5px dashed rgba(127,127,140,.45);outline-offset:2px}
+
+.card.ct-off > :not(.ct-x){pointer-events:none;opacity:.38}
+.ct-x{position:absolute;top:-12px;right:14px;z-index:3;box-shadow:0 2px 8px rgba(0,0,0,.25);border:0;border-radius:999px;padding:5px 10px;font:inherit;font-size:12px;font-weight:600;cursor:pointer;background:#3a2326;color:#FF6B60}
+.card.ct-off .ct-x{background:#1f3a28;color:#30D158;opacity:1}
+.ct-bar{display:flex;flex-wrap:wrap;align-items:center;gap:8px 10px;margin:14px 0 6px;padding:12px 14px;border-radius:16px;background:rgba(127,127,140,.12)}
+.ct-bar small{opacity:.75}
+.ct-bar .ct-chips{display:flex;flex-wrap:wrap;gap:6px;width:100%}
+.ct-bar:has([data-ctdone]){position:sticky;bottom:calc(84px + env(safe-area-inset-bottom));z-index:6;-webkit-backdrop-filter:blur(16px);backdrop-filter:blur(16px);background:rgba(60,64,80,.55)}
