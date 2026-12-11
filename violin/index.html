@@ -875,6 +875,12 @@ body.inst-drum .kw-card{display:none}
 .ivs-ok{margin-left:auto;font-size:12px;padding:4px 10px;min-height:0;border-radius:999px}.ivs-ok.on{background:rgba(48,209,88,.22)!important;border-color:#30D158!important}
 .ivs-s{display:flex;align-items:center;gap:8px;margin-top:6px;font-size:13.5px;line-height:1.35}.ivs-s button{flex:none;font-size:12px;padding:4px 10px;min-height:0;border-radius:999px}.ivs-s small{opacity:.65}
 .ivs-my{display:grid;grid-template-columns:1fr 1fr auto;gap:6px;margin-top:8px}.ivs-my input{min-width:0;width:100%;font-size:13px;padding:6px 8px}.ivs-my button{font-size:12px;padding:4px 8px;min-height:0}
+.rpd-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(140px,1fr));gap:6px}.rpd-grid.q{grid-template-columns:1fr 1fr}
+.rpd-grid button{display:flex;flex-direction:column;align-items:center;gap:2px;padding:8px 6px;border-radius:12px;min-height:0;line-height:1.25;position:relative}
+.rpd-grid button b{font-size:12.5px}.rpd-grid button span{font-size:12px;opacity:.7;font-family:ui-monospace,monospace}.rpd-grid button.on{outline:2px solid #0A84FF}
+.rpd-grid button.wr::after{content:'';position:absolute;top:6px;right:6px;width:7px;height:7px;border-radius:50%;background:#FF9F0A}
+.rpd-grid button.ok{background:rgba(48,209,88,.22)!important;border-color:#30D158!important;opacity:1}.rpd-grid button.no{background:rgba(255,69,58,.2)!important;border-color:#FF453A!important;opacity:1}
+.rpd-svg{width:100%;height:auto;display:block;color:inherit;margin:0 auto}.rpd-grid.q .rpd-svg{max-height:70px}
 .im-bar{display:flex;height:12px;border-radius:6px;overflow:hidden;background:rgba(120,120,128,.15);margin-top:10px}.im-bar i{display:block;height:100%}.im-bar .ct{background:#34C759}.im-bar .sc{background:#0A84FF}.im-bar .out{background:#FF9500}
 .iv-ans button.ok{background:rgba(52,199,89,.22)!important}.iv-ans button.no{background:rgba(255,59,48,.2)!important}
 .rhy-play{margin:4px 0 10px;padding:14px;border:1px solid var(--line);border-radius:16px;background:var(--bg)}
@@ -1948,6 +1954,13 @@ body.inst-drum .kw-card{display:none}
     </div>
     <div class="mps" id="mPs" aria-label="메트로놈 저장한 설정"></div>
     <p class="hint" style="text-align:center" data-help="메트로놈을 켜 둔 시간도 연습 시간에 들어가요. 소리 크기는 연습 탭의 메트로놈 볼륨과 같아요."></p>
+  </div>
+  <div class="card" style="margin-top:12px" id="rpdCard">
+    <h2>리듬 패턴 사전</h2>
+    <p class="hint" data-help="악보에 자주 나오는 리듬 모양 14가지를 세는 법(1 e & a)과 함께 모았어요. 칸을 누르면 박 소리와 함께 그 리듬을 두 번 들려줘요. 소리 내어 세면서 손뼉을 같이 쳐 보세요. '퀴즈'는 들려준 리듬이 어느 모양인지 네 개 중에서 골라요(8문제). 처음 보는 곡에서 어려운 리듬이 나오면 여기서 먼저 들어 보세요.">자주 나오는 리듬 모양을 세는 법과 소리로 익혀요.</p>
+    <div class="row" style="margin:8px 0;gap:8px;flex-wrap:wrap"><div class="seg" id="rpdSeg"><button data-rpdm="learn" class="on">사전</button><button data-rpdm="quiz">퀴즈</button></div><select id="rpdBpm" aria-label="빠르기" style="width:auto"><option value="60">♩=60</option><option value="80" selected>♩=80</option><option value="100">♩=100</option></select></div>
+    <div id="rpdBox"></div>
+    <div class="tiles" id="rpdStats" style="margin-top:10px"></div>
   </div>
   <div class="card" style="margin-top:12px" id="tclCard">
     <h2>빠르기 계산기</h2>
@@ -7626,6 +7639,53 @@ $('#ivsCard').addEventListener('click',e=>{const p=e.target.closest('[data-ivsp]
 $('#ivsCard').addEventListener('change',e=>{const i=e.target.closest('[data-ivsmy]');if(!i)return;const [n,d]=i.dataset.ivsmy.split(':'),H=ivsData();H.my[n]=H.my[n]||{};H.my[n][d]=i.value.trim().slice(0,40);if(!H.my[n].u&&!H.my[n].d)delete H.my[n];LS.set('ivs',H);toast('내 노래를 적었어요');setTimeout(ivsRender)});
 try{ivsRender()}catch(e){console.warn('ivs',e)}
 window.__ivs={IVS,render:ivsRender,play:ivsPlay};
+/* ---------- 리듬 패턴 사전: RPD 14 [k,이름,세는 법,[박 길이(음수=쉼표)]] SVG 악보(빔·꼬리·점·셋잇단), 박 클릭+음 2번 들려주기, 퀴즈 8문제 4지선다, vp.rpd {best,hist,days,wrong,seen,bpm} ---------- */
+var RPD=[
+ ['q','4분음표','1',[1]],['e2','8분음표 둘','1 &',[.5,.5]],['s4','16분음표 넷','1 e & a',[.25,.25,.25,.25]],
+ ['ess','8분 + 16분 둘','1 & a',[.5,.25,.25]],['sse','16분 둘 + 8분','1 e &',[.25,.25,.5]],
+ ['dot','붓점(점8분 + 16분)','1 . . a',[.75,.25]],['lom','거꾸로 붓점(16분 + 점8분)','1 e . .',[.25,.75]],
+ ['ses','16분-8분-16분','1 e . a',[.25,.5,.25]],['tri','셋잇단음표','1 트 렛',[1/3,1/3,1/3]],
+ ['off','8분쉼표 + 8분(뒷박)','(1) &',[-.5,.5]],['h','2분음표','1 (2)',[2]],
+ ['dq','점4분 + 8분','1 (2) &',[1.5,.5]],['syn','당김음(8-4-8)','1 & (2) &',[.5,1,.5]],['srs','16분 쉼 + 16분 셋','(1) e & a',[-.25,.25,.25,.25]]];
+var RPD_Q={mode:'learn',qs:[],i:0,ok:0,q:null,sel:null,tm:[]};
+function rpdData(){return LS.get('rpd',{best:0,hist:[],days:{},wrong:{},seen:{}})}
+function rpdSvg(x){const D=x[3],T=D.reduce((a,b)=>a+Math.abs(b),0),W=Math.max(70,64*T),xs=[];let on=0;D.forEach(d=>{xs.push(12+on/T*(W-26));on+=Math.abs(d)});
+  const SY=12,HY=44,L='stroke="currentColor" stroke-width="1.6"';let g=`<line x1="2" y1="${HY}" x2="${W-2}" y2="${HY}" stroke="currentColor" stroke-opacity=".35"/>`;
+  const runs=[];let cur=[];D.forEach((d,i)=>{if(d>0&&d<1){cur.push(i)}else{if(cur.length)runs.push(cur);cur=[]}});if(cur.length)runs.push(cur);
+  D.forEach((d,i)=>{const x=xs[i],a=Math.abs(d);if(d<0){g+=a>=.5?`<path d="M${x-3} ${HY-12} q4 4 7 -1 l-5 16" fill="none" ${L} stroke-width="2"/><circle cx="${x-2}" cy="${HY-12}" r="2.2" fill="currentColor"/>`:`<path d="M${x-3} ${HY-14} q4 4 7 -1 l-7 22 M${x-5} ${HY-6} q4 4 7 -1" fill="none" ${L} stroke-width="2"/><circle cx="${x-2}" cy="${HY-14}" r="2" fill="currentColor"/><circle cx="${x-4}" cy="${HY-6}" r="2" fill="currentColor"/>`;return}
+    const hollow=a>=2;g+=`<ellipse cx="${x}" cy="${HY}" rx="5.6" ry="4" transform="rotate(-20 ${x} ${HY})" ${hollow?`fill="none" ${L}`:'fill="currentColor"'}/><line x1="${x+5}" y1="${HY-1}" x2="${x+5}" y2="${SY}" ${L}/>`;
+    if(a===.75||a===1.5)g+=`<circle cx="${x+11}" cy="${HY-1}" r="1.9" fill="currentColor"/>`});
+  runs.forEach(r=>{const sx=i=>xs[i]+5;if(r.length===1){const i=r[0],a=D[i],x=sx(i),n=a<=.25?2:1;for(let k=0;k<n;k++)g+=`<path d="M${x} ${SY+k*6} q9 6 5 16" fill="none" ${L}/>`;return}
+    g+=`<rect x="${sx(r[0])}" y="${SY}" width="${sx(r[r.length-1])-sx(r[0])+1.2}" height="3.6" fill="currentColor"/>`;
+    r.forEach((i,j)=>{if(Math.abs(D[i]-.25)>.01)return;const nx=r[j+1],pv=r[j-1];if(nx!=null&&Math.abs(D[nx]-.25)<.01)g+=`<rect x="${sx(i)}" y="${SY+6}" width="${sx(nx)-sx(i)}" height="3.4" fill="currentColor"/>`;
+      else if(!(pv!=null&&Math.abs(D[pv]-.25)<.01))g+=nx!=null?`<rect x="${sx(i)}" y="${SY+6}" width="9" height="3.4" fill="currentColor"/>`:`<rect x="${sx(i)-9}" y="${SY+6}" width="9" height="3.4" fill="currentColor"/>`});
+    if(r.length===3&&Math.abs(D[r[0]]-1/3)<.01)g+=`<text x="${(sx(r[0])+sx(r[2]))/2}" y="${SY-3}" font-size="10" font-weight="700" text-anchor="middle" fill="currentColor">3</text>`});
+  return `<svg class="rpd-svg" viewBox="0 0 ${W} 54" style="max-width:${W*1.5}px" aria-hidden="true">${g}</svg>`}
+function rpdStop(){RPD_Q.tm.forEach(clearTimeout);RPD_Q.tm=[]}
+function rpdPlay(k){const x=RPD.find(y=>y[0]===k);if(!x)return;rpdStop();const a=ensureAudio(),bpm=+($('#rpdBpm').value||80),sp=60/bpm,T=x[3].reduce((s,d)=>s+Math.abs(d),0),t0=a.currentTime+.1,reps=2,beats=T*reps+1;
+  const click=(t,hi)=>{const o=a.createOscillator(),g=a.createGain();o.type='square';o.frequency.value=hi?1600:1100;g.gain.setValueAtTime(.0001,t);g.gain.exponentialRampToValueAtTime(.12,t+.002);g.gain.exponentialRampToValueAtTime(.0001,t+.05);o.connect(g).connect(a.destination);o.start(t);o.stop(t+.06)};
+  for(let b=0;b<beats;b++)click(t0+b*sp,b%T===0);
+  for(let r=0;r<reps;r++){let on=0;x[3].forEach(d=>{const st=t0+(1+r*T+on)*sp;if(d>0)earTone(523.25,st,Math.max(.09,Math.min(.5,d*sp*.8)),.8);on+=Math.abs(d)})}
+  const H=rpdData();H.seen=H.seen||{};H.seen[k]=1;LS.set('rpd',H)}
+function rpdRender(){const box=$('#rpdBox');if(!box)return;const H=rpdData();$$('#rpdSeg [data-rpdm]').forEach(b=>b.classList.toggle('on',b.dataset.rpdm===RPD_Q.mode));
+  if(RPD_Q.mode==='learn')box.innerHTML=`<div class="rpd-grid">${RPD.map(x=>`<button data-rpdp="${x[0]}" class="${(H.seen||{})[x[0]]?'seen':''}${(H.wrong||{})[x[0]]?' wr':''}">${rpdSvg(x)}<b>${x[1]}</b><span>${x[2]}</span></button>`).join('')}</div>`;
+  else if(!RPD_Q.q)box.innerHTML=`<p class="hint" style="margin:0 0 8px">박 소리 한 마디 뒤에 리듬을 두 번 들려줘요. 어느 모양인지 골라요. 8문제예요.</p><button class="primary" data-rpdgo="1">▶ 퀴즈 시작</button>`;
+  else{const q=RPD_Q.q,done=q.pick!=null,x=RPD.find(y=>y[0]===q.k);box.innerHTML=`<div class="ear-q"><span>${RPD_Q.i+1} / ${RPD_Q.qs.length}</span><b>${RPD_Q.ok}개</b></div><div class="row" style="justify-content:center;margin:6px 0 10px"><button data-rpdre="1">🔊 다시 듣기</button></div>
+    <div class="rpd-grid q">${q.ops.map(k=>{const o=RPD.find(y=>y[0]===k);return`<button data-rpda="${k}" class="${done?(k===q.k?'ok':k===q.pick?'no':''):''}" ${done?'disabled':''}>${rpdSvg(o)}${done?`<b>${o[1]}</b>`:''}</button>`}).join('')}</div>
+    ${done?`<p class="hint" style="margin:8px 0">정답: <b>${x[1]}</b> · 세기 ${x[2]}</p><button class="primary" data-rpdnext="1">${RPD_Q.i+1>=RPD_Q.qs.length?'결과 보기':'다음'}</button>`:''}`}
+  const h=H.hist||[];$('#rpdStats').innerHTML=`<div class="tile"><b>${Object.keys(H.seen||{}).length}/${RPD.length}</b><span>들어 본 리듬</span></div>`+(h.length?`<div class="tile"><b>${h[0].ok}/8</b><span>지난번</span></div><div class="tile"><b>${H.best||0}/8</b><span>최고</span></div>`:'')}
+function rpdStart(){const wr=rpdData().wrong||{},all=RPD.map(x=>x[0]),w=all.filter(k=>wr[k]).sort(()=>Math.random()-.5).slice(0,3),qs=[];
+  for(const k of [...w,...[...all].sort(()=>Math.random()-.5)]){if(qs.length>=8)break;if(qs.some(q=>q.k===k))continue;qs.push({k,ops:[k,...all.filter(y=>y!==k).sort(()=>Math.random()-.5).slice(0,3)].sort(()=>Math.random()-.5),pick:null})}
+  Object.assign(RPD_Q,{qs,i:0,ok:0,q:qs[0]});rpdRender();rpdPlay(qs[0].k)}
+$('#rpdCard').addEventListener('click',e=>{const m=e.target.closest('[data-rpdm]');if(m){RPD_Q.mode=m.dataset.rpdm;RPD_Q.q=null;rpdStop();return rpdRender()}
+  const p=e.target.closest('[data-rpdp]');if(p){rpdPlay(p.dataset.rpdp);$$('#rpdBox [data-rpdp]').forEach(b=>b.classList.toggle('on',b===p));p.classList.add('seen');return}
+  if(e.target.closest('[data-rpdgo]'))return rpdStart();if(e.target.closest('[data-rpdre]')&&RPD_Q.q)return rpdPlay(RPD_Q.q.k);
+  const a=e.target.closest('[data-rpda]');if(a&&RPD_Q.q&&RPD_Q.q.pick==null){const q=RPD_Q.q;q.pick=a.dataset.rpda;const H=rpdData();H.wrong=H.wrong||{};if(q.pick===q.k){RPD_Q.ok++;if(H.wrong[q.k])H.wrong[q.k]--;if(!H.wrong[q.k])delete H.wrong[q.k]}else H.wrong[q.k]=(H.wrong[q.k]||0)+1;LS.set('rpd',H);return rpdRender()}
+  if(e.target.closest('[data-rpdnext]')){RPD_Q.i++;if(RPD_Q.i>=RPD_Q.qs.length){const H=rpdData(),k=todayKey(),first=!(H.days||{})[k];H.best=Math.max(H.best||0,RPD_Q.ok);H.hist=[{d:Date.now(),ok:RPD_Q.ok}].concat(H.hist||[]).slice(0,30);H.days=H.days||{};H.days[k]=1;Object.keys(H.days).sort().slice(0,-120).forEach(d=>delete H.days[d]);LS.set('rpd',H);
+      const pts=first&&RPD_Q.ok>=4?nookAddPoints(3):0;toast(`${RPD_Q.ok}/8 맞혔어요${RPD_Q.ok===8?' 🎉':''}${pts?' · 누크 포인트 +3':''}`);RPD_Q.q=null;rpdRender()}else{RPD_Q.q=RPD_Q.qs[RPD_Q.i];rpdRender();rpdPlay(RPD_Q.q.k)}}});
+$('#rpdBpm').addEventListener('change',e=>{const H=rpdData();H.bpm=+e.target.value;LS.set('rpd',H)});
+try{const H=rpdData();if(H.bpm)$('#rpdBpm').value=String(H.bpm);rpdRender()}catch(e){console.warn('rpd',e)}
+window.__rpd={RPD,Q:RPD_Q,svg:rpdSvg,play:rpdPlay,start:rpdStart,render:rpdRender};
 function ecLoop(){if(!EC.on)return;EC.raf=requestAnimationFrame(ecLoop);if(EC.ph!=='play')return;const now=performance.now(),dt=Math.min(.1,(now-EC.last)/1000);EC.last=now;
   const n=EC.mel[EC.i],r=readPitch(),nd=$('#ecNeedle');
   if(!(r.f>0&&r.cl>=.85)){nd.style.background='var(--miss,#8e8e93)';EC.hold=Math.max(0,EC.hold-dt*.5);EC.wh=Math.max(0,EC.wh-dt);return}
