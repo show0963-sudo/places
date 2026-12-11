@@ -985,6 +985,12 @@ body.inst-drum .kw-card{display:none}
 .ccg-big{width:100%;height:120px;border-radius:20px;font-size:22px;font-weight:800;touch-action:manipulation;user-select:none;margin-top:8px}
 .ccg-clock{display:flex;justify-content:space-between;align-items:baseline;margin-top:8px}.ccg-clock b{font-size:34px;font-variant-numeric:tabular-nums}
 .ccg-hist{display:flex;align-items:flex-end;gap:3px;height:46px;margin-top:8px}.ccg-hist i{flex:1;max-width:14px;border-radius:3px 3px 0 0;background:rgba(0,122,255,.55)}
+.stk-board{display:grid;grid-template-columns:repeat(5,1fr);gap:6px;margin-top:10px}.stk-c{aspect-ratio:1;border-radius:14px;border:1.5px dashed rgba(127,127,127,.45);display:flex;align-items:center;justify-content:center;font-size:26px;background:none;color:inherit;padding:0;cursor:pointer;position:relative}
+.stk-c.on{border-style:solid;border-color:rgba(255,204,0,.55);background:rgba(255,204,0,.1)}.stk-c.on.pop{animation:stkPop .5s ease}.stk-c small{position:absolute;bottom:2px;right:5px;font-size:9px;opacity:.6}.stk-c.goal{border-color:rgba(255,159,10,.8)}
+@keyframes stkPop{0%{transform:scale(.4)}60%{transform:scale(1.15)}100%{transform:scale(1)}}
+.stk-pick{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}.stk-pick button{font-size:22px;padding:4px 8px;border-radius:12px;background:var(--line);border:0;cursor:pointer}
+.stk-form{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:8px}.stk-form label{display:flex;flex-direction:column;gap:3px;font-size:12px}.stk-form .w{grid-column:1/-1}.stk-form input,.stk-form select{width:100%;box-sizing:border-box}
+.stk-done{text-align:center;padding:14px;border-radius:16px;background:rgba(255,204,0,.12);margin-top:10px}.stk-done b{display:block;font-size:18px;margin:4px 0}
 .im-bar{display:flex;height:12px;border-radius:6px;overflow:hidden;background:rgba(120,120,128,.15);margin-top:10px}.im-bar i{display:block;height:100%}.im-bar .ct{background:#34C759}.im-bar .sc{background:#0A84FF}.im-bar .out{background:#FF9500}
 .iv-ans button.ok{background:rgba(52,199,89,.22)!important}.iv-ans button.no{background:rgba(255,59,48,.2)!important}
 .rhy-play{margin:4px 0 10px;padding:14px;border:1px solid var(--line);border-radius:16px;background:var(--bg)}
@@ -2452,6 +2458,10 @@ body.inst-drum .kw-card{display:none}
   <div class="card pjar-card" id="pjarCard" style="margin-top:12px"><div class="card-head"><h2>연습 보상 저금통</h2><span class="hint" id="pjarSum"></span></div>
     <p class="hint" data-help="연습한 날(5분 넘게)마다 정해 둔 금액을 마음속 저금통에 모아요. 10분마다 보너스도 붙일 수 있어요. 다 모이면 새 줄·송진·악보처럼 갖고 싶던 것을 스스로에게 선물하는 약속이에요. 실제 돈은 오가지 않고, 저금을 시작한 날부터 연습 기록으로 자동 계산해요.">연습한 날마다 조금씩 모아 갖고 싶던 것을 선물해요.</p>
     <div id="pjarBody"></div>
+  </div>
+  <div class="card stk-card" id="stkCard" style="margin-top:12px"><div class="card-head"><h2>칭찬 스티커판</h2><span class="hint" id="stkSum"></span></div>
+    <p class="hint" data-help="아이와 함께 쓰기 좋은 연습 스티커판이에요. 정한 시간 넘게 연습한 날은 저절로 칸이 채워지고, 칸을 눌러 스티커 모양을 바꿀 수 있어요. 연습 기록이 없는 날도 '오늘 붙이기'로 직접 붙일 수 있어요(어른이 확인해 주세요). 판이 다 차면 미리 정한 선물을 받고 새 판을 시작해요. 한마디 칭찬도 남길 수 있어요.">연습한 날마다 스티커를 붙여 판을 채우면 약속한 선물을 받아요.</p>
+    <div id="stkBody"></div>
   </div>
   <div class="card gpl-card" id="gplCard" style="margin-top:12px"><div class="card-head"><h2>장비 장만 계획</h2><span class="hint" id="gplSum"></span></div>
     <p class="hint" data-help="악기에 맞는 소모품·장비를 없음·살 것·있음으로 표시하고 예산(만원)을 적으면, 연습에 먼저 도움이 되는 것부터 사는 순서를 정해 줘요. 가격대는 새 제품 기준의 대략적인 값이라 실제와 다를 수 있어요. '샀어요'에 금액을 적으면 아래 취미 지출에도 함께 적혀요.">악기별 장비를 표시하고 예산 안에서 사는 순서를 정해요.</p>
@@ -9220,6 +9230,39 @@ $('#ccgCard').addEventListener('click',e=>{const t=e.target,v=ccgSt();let b;
   if(t.closest('#ccgGo')){const p=v.pair||ccgRec(v);v.pair=p;LS.set('ccg',v);CCG={ph:'ready',pair:p,n:0,t0:Date.now()+3000};CCG.iv=setInterval(ccgTick,200);return ccgShow()}});
 try{ccgShow()}catch(e){}
 window.__ccg={st:ccgSt,show:ccgShow,rec:ccgRec,cur:()=>CCG,end:ccgEnd,ok:ccgOk};
+/* ---------- 칭찬 스티커판: 판 크기 10/20/30칸, 하루 min분+ 연습(practiceLog 초)한 날 자동 스티커(날짜 시드 모양), 칸 눌러 모양 바꾸기, 기록 없는 날 '오늘 붙이기'(손으로), 다 차면 선물·새 판. vp.stk {min,size,reward,cur{start,st{날:{e,m}},note},done[{start,end,reward,size}] 20} ---------- */
+const STK_E=['⭐','🌟','🎻','🎵','🌈','🍀','🐣','🦄','🍓','🎈','🐬','🌻'];
+let STK_PICK=null;
+function stkSt(){const v=LS.get('stk',null);return v}
+function stkDays(v){const c=v.cur,S=Object.assign({},c.st||{}),min=v.min*60;Object.keys(practiceLog).forEach(d=>{if(d>=c.start&&d<=todayKey()&&(practiceLog[d]||0)>=min&&!S[d])S[d]={e:STK_E[(d.split('-').reduce((a,x)=>a*31+(+x),7))%STK_E.length],a:1}});
+  return Object.keys(S).sort().slice(0,v.size).map(d=>Object.assign({d},S[d]))}
+function stkShow(){const box=$('#stkBody');if(!box)return;const v=stkSt();
+  if(!v||!v.cur){$('#stkSum').textContent='';const o=v||{min:10,size:20,reward:''};
+    box.innerHTML=`<div class="stk-form"><label><span>하루 연습</span><select id="stkMin">${[5,10,15,20,30].map(m=>`<option value="${m}" ${m===o.min?'selected':''}>${m}분 넘게</option>`).join('')}</select></label>
+      <label><span>판 크기</span><select id="stkSize">${[10,20,30].map(n=>`<option value="${n}" ${n===o.size?'selected':''}>${n}칸</option>`).join('')}</select></label>
+      <label class="w"><span>다 채우면 받을 선물</span><input type="text" id="stkRw" maxlength="30" placeholder="예: 좋아하는 간식, 새 악보, 공원 나들이" value="${esc(o.reward||'')}"></label></div>
+      <button id="stkStart" class="primary" style="width:100%;margin-top:8px">스티커판 시작</button>${(o.done||[]).length?`<div class="hint" style="font-size:12px;margin-top:6px">지금까지 ${o.done.length}판을 채웠어요 🎉</div>`:''}`;return}
+  const L=stkDays(v),n=L.length,full=n>=v.size,td=todayKey(),hasToday=L.some(x=>x.d===td);
+  $('#stkSum').textContent=full?'다 채웠어요! 🎉':`${n}/${v.size}칸`;
+  const cells=Array.from({length:v.size},(_,i)=>{const x=L[i];if(x){const d=x.d.slice(5).replace('-','/');return`<button class="stk-c on${x.d===STK_PICK?' sel':''}${x.d===v.cur.pop?' pop':''}" data-stkc="${x.d}" title="${d}${x.m?' · 손으로 붙임':''}">${x.e}<small>${d}</small></button>`}
+    return`<div class="stk-c${i===v.size-1?' goal':''}" aria-hidden="true">${i===v.size-1?'🎁':''}</div>`}).join('');
+  box.innerHTML=`<div class="stk-board">${cells}</div>
+    ${STK_PICK?`<div class="hint" style="font-size:12px;margin-top:8px">${STK_PICK.slice(5).replace('-','/')} 스티커 바꾸기</div><div class="stk-pick">${STK_E.map(e=>`<button data-stke="${e}">${e}</button>`).join('')}${(v.cur.st[STK_PICK]||{}).m?'<button data-stkdel="1" style="font-size:13px">떼기</button>':''}</div>`:''}
+    ${full?`<div class="stk-done">🎁<b>${esc(v.reward||'약속한 선물')}</b><span class="hint">${n}일 연습했어요. 정말 잘했어요!</span><div class="row" style="justify-content:center;gap:6px;margin-top:8px"><button id="stkNew" class="primary">선물 받고 새 판 시작</button></div></div>`
+      :`<div class="row" style="gap:6px;margin-top:10px;align-items:center">${hasToday?'<span class="hint" style="font-size:13px">오늘 스티커를 받았어요 ✓</span>':`<button id="stkToday">오늘 붙이기</button><span class="hint" style="font-size:12px">${Math.round((practiceLog[td]||0)/60)}분 / ${v.min}분</span>`}<span class="hint" style="font-size:12px;margin-left:auto">${v.reward?`🎁 ${esc(v.reward)}까지 ${v.size-n}칸`:''}</span></div>`}
+    <div class="row" style="gap:6px;margin-top:8px"><input type="text" id="stkNote" maxlength="40" placeholder="칭찬 한마디 (예: 오늘 활이 정말 곧았어!)" value="${esc(v.cur.note||'')}" style="flex:1"><button class="link" id="stkReset" style="font-size:12px">판 바꾸기</button></div>`;
+  if(v.cur.pop){delete v.cur.pop;LS.set('stk',v)}}
+$('#stkCard').addEventListener('click',e=>{const t=e.target;let v=stkSt();let b;
+  if(t.closest('#stkStart')){const o=v||{};o.min=+$('#stkMin').value||10;o.size=+$('#stkSize').value||20;o.reward=($('#stkRw').value||'').trim();o.done=o.done||[];o.cur={start:todayKey(),st:{},note:''};LS.set('stk',o);toast('스티커판을 시작했어요');return stkShow()}
+  if(!v||!v.cur)return;
+  if((b=t.closest('[data-stkc]'))){STK_PICK=STK_PICK===b.dataset.stkc?null:b.dataset.stkc;return stkShow()}
+  if((b=t.closest('[data-stke]'))&&STK_PICK){const o=v.cur.st[STK_PICK]||{};o.e=b.dataset.stke;v.cur.st[STK_PICK]=o;LS.set('stk',v);STK_PICK=null;return stkShow()}
+  if(t.closest('[data-stkdel]')&&STK_PICK){delete v.cur.st[STK_PICK];LS.set('stk',v);STK_PICK=null;return stkShow()}
+  if(t.closest('#stkToday')){const d=todayKey();v.cur.st[d]={e:STK_E[Math.floor(Math.random()*STK_E.length)],m:1};v.cur.pop=d;LS.set('stk',v);if(navigator.vibrate)try{navigator.vibrate([30,40,30])}catch(_){}const L=stkDays(v);toast(L.length>=v.size?'판을 다 채웠어요! 🎉':'스티커를 붙였어요');return stkShow()}
+  if(t.closest('#stkNew')){const L=stkDays(v);v.done=(v.done||[]).concat([{start:v.cur.start,end:todayKey(),reward:v.reward,size:v.size}]).slice(-20);v.cur=null;LS.set('stk',v);try{nookAddPoints(10)}catch(_){}toast('선물 받기 완료! 새 판을 시작해요');return stkShow()}
+  if((b=t.closest('#stkReset'))){if(b.dataset.conf!=='1'){b.dataset.conf='1';b.textContent='한 번 더 누르면 지금 판을 접어요';setTimeout(()=>{if(b.isConnected){b.dataset.conf='';b.textContent='판 바꾸기'}},2500);return}v.cur=null;LS.set('stk',v);return stkShow()}});
+$('#stkCard').addEventListener('change',e=>{if(e.target.id!=='stkNote')return;const v=stkSt();if(!v||!v.cur)return;v.cur.note=e.target.value.trim().slice(0,40);LS.set('stk',v);toast('칭찬을 남겼어요')});
+window.__stk={st:stkSt,days:stkDays,show:stkShow};
 function ecLoop(){if(!EC.on)return;EC.raf=requestAnimationFrame(ecLoop);if(EC.ph!=='play')return;const now=performance.now(),dt=Math.min(.1,(now-EC.last)/1000);EC.last=now;
   const n=EC.mel[EC.i],r=readPitch(),nd=$('#ecNeedle');
   if(!(r.f>0&&r.cl>=.85)){nd.style.background='var(--miss,#8e8e93)';EC.hold=Math.max(0,EC.hold-dt*.5);EC.wh=Math.max(0,EC.wh-dt);return}
@@ -9940,6 +9983,7 @@ function renderPlan(){try{bkInfo()}catch(e){}
   try{hkShow()}catch(e){console.warn('hk',e)}
   try{awyShow()}catch(e){console.warn('awy',e)}
   try{pjarShow()}catch(e){console.warn('pjar',e)}
+  try{stkShow()}catch(e){console.warn('stk',e)}
   try{plNav()}catch(e){console.warn('plnav',e)}
   // 곡별 진행
   DB.all('scores').then(all=>{const out=[];for(const r of all){const tk=takes.filter(t=>t.pid===r.id&&!t.wait);const ks=Object.entries(secState).filter(([k])=>k.startsWith(r.id+':'));if(!ks.length&&!tk.length)continue;
