@@ -940,6 +940,8 @@ h3{font-size:17px;margin:30px 4px 12px}
       {g:'metronome', t:'둥지 음표 2번 완벽으로 맞히기', m:st('metrorun.v1', 'nestNotes'), n:2},
       {g:'workshop', t:'줄이 팽팽한 연장선 로봇 1번 때리기', m:st('workshop.v1', 'cordHit'), n:1},
       {g:'one-stroke', t:'시원한 끝 마디로 방 1곳 정리하기', m:st('onestroke.v1', 'finaleRooms'), n:1},
+      {g:'starshard', t:'맴돌이 해골 고리를 빙 돌아 1번 풀기', m:st('starshard.save.v1', 'circlerRun'), n:1},
+      {g:'string-echo', t:'리솔루토 숫양에게 맞서 1번 버티기', m:st('stringecho.v1', 'ramFace'), n:1},
       {g:'metronome', t:'안대 무대 켜고 곡 1번 완주하기', m:st('metrorun.v1', 'patchPasses'), n:1},
       {g:'metronome', t:'흉터 무대 켜고 곡 1번 완주하기', m:st('metrorun.v1', 'scarPasses'), n:1},
       {g:'string-echo', t:'오스티나토 딱정벌레의 음표 셋 다 넘기 1번', m:st('stringecho.v1', 'ostDodge'), n:1},
@@ -1464,6 +1466,8 @@ h3{font-size:17px;margin:30px 4px 12px}
       {g:'metronome', t:'둥지 음표로 3,000점 모으기', m:st('metrorun.v1', 'nestPts'), n:3000},
       {g:'one-stroke', t:'시원한 끝 마디로 방 3곳 정리하기', m:st('onestroke.v1', 'finaleRooms'), n:3},
       {g:'workshop', t:'연장선 로봇 3대 부수기', m:st('workshop.v1', 'cords'), n:3},
+      {g:'starshard', t:'맴돌이 해골 8마리 쓰러뜨리기', m:st('starshard.save.v1', 'circlers'), n:8},
+      {g:'string-echo', t:'리솔루토 숫양 6마리 쓰러뜨리기', m:st('stringecho.v1', 'rams'), n:6},
       {g:'string-echo', t:'오스티나토 딱정벌레 5마리 쓰러뜨리기', m:st('stringecho.v1', 'osts'), n:5},
       {g:'one-stroke', t:'끈기로 방 3개 끝내기', m:st('onestroke.v1', 'grits'), n:3},
       {g:'one-stroke', t:'먼지 다시 쌓인 방 6개 털기', m:st('onestroke.v1', 'dustRooms'), n:6},
@@ -1791,6 +1795,8 @@ h3{font-size:17px;margin:30px 4px 12px}
   (function(){
     const box = document.getElementById('news'); if(!box) return;
     const NEWS = [
+      {id:781, g:'string-echo', ic:'🐏', t:'새 적: 리솔루토 숫양', d:'2번 스테이지부터 나와요. "risoluto" 하고 머리를 낮추면 1.4초 뒤 들이받아요. 숫양 쪽을 마주 보고 있으면 버티고, 등을 보이면 맞아요. 라크리모소 사슴의 반대. 업적 2개.'},
+      {id:780, g:'starshard', ic:'🌀', t:'새 적: 맴돌이 해골', d:'섬 3·4·5에 나와요. 멈춰 서서 나를 청록 고리로 묶으면 2.4초 안에 해골 둘레를 90° 넘게 빙 돌아야 풀려요. 다가가거나 물러서기만 하면 맞아요. 업적 2개.'},
       {id:779, g:'workshop', ic:'🔌', t:'새 적: 연장선 로봇', d:'타일방·다락 기계실에 나와요. 처음 선 자리 콘센트에서 3칸까지만 따라오고, 곁에선 세게 때려요. 줄이 팽팽한 끝자리에서 맞으면 휘청해 피해 ×1.4. 줄 끝으로 꾀어내 때려요. 업적 2개.'},
       {id:778, g:'one-stroke', ic:'🏃', t:'새 기록: 시원한 끝 마디', d:'12칸 넘는 방을 마지막 곧은 마디가 3칸 넘게, 다른 어느 마디보다 길게 쭉 뻗으며 끝내면 기록돼요. 3방마다 힌트 +1. 시원한 첫 마디의 반대. 업적 2개.'},
       {id:777, g:'metronome', ic:'🪺', t:'새 음표: 둥지 음표', d:'바로 앞 같은 줄 음표를 이어서 맞혀 왔을수록 큰 점수(한 개마다 250점, 6개면 1,500점). 놓치면 처음부터. 징검다리 음표의 반대. 어려움 곡에 가끔 나와요. 업적 2개.'},
