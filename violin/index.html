@@ -1208,6 +1208,20 @@ body.inst-drum .kw-card{display:none}
 .pxp-days i.a{background:#64B5FF}.pxp-days i.b{background:#BF5AF2}
 .pxp-say{margin:10px 0 0;font-size:13px;line-height:1.5}
 .pxp-hist{margin-top:10px;font-size:12.5px;opacity:.85;line-height:1.6}
+.tmap-top{display:flex;gap:6px;align-items:center;flex-wrap:wrap;margin-top:6px}
+.tmap-top select{width:auto!important;min-width:0!important;flex:1 1 140px}
+.tmap-top input[type=text]{flex:1 1 140px;min-width:0;border-radius:12px;padding:8px 10px;background:rgba(127,127,127,.14);border:1px solid rgba(127,127,127,.3);color:inherit;font-size:14px}
+.tmap-row{display:grid;grid-template-columns:22px 1fr 1fr 1fr 1fr 30px;gap:5px;align-items:end;margin-top:6px}
+.tmap-row label{display:flex;flex-direction:column;gap:2px;font-size:11px;opacity:.8;min-width:0}
+.tmap-row input,.tmap-row select{width:100%!important;min-width:0!important;padding-left:6px;padding-right:4px}
+.tmap-row .n{font-weight:700;opacity:.6;padding-bottom:8px;text-align:center}
+.tmap-row button{padding:6px 0;min-width:0}
+.tmap-row.on{background:rgba(100,181,255,.14);border-radius:10px}
+.tmap-bar{display:flex;height:16px;border-radius:8px;overflow:hidden;margin-top:10px;background:rgba(127,127,127,.15)}
+.tmap-bar i{display:block;height:100%;border-right:1px solid rgba(0,0,0,.35)}
+.tmap-now{margin-top:10px;padding:10px 12px;border-radius:14px;background:rgba(100,181,255,.14);display:flex;gap:12px;align-items:center}
+.tmap-now b{font-size:26px;font-variant-numeric:tabular-nums}.tmap-now small{display:block;font-size:12px;opacity:.75}
+.tmap-dots{display:flex;gap:4px;flex-wrap:wrap}.tmap-dots i{width:12px;height:12px;border-radius:50%;background:rgba(127,127,127,.3)}.tmap-dots i.a{width:14px;height:14px}.tmap-dots i.on{background:#64B5FF}
 .im-bar{display:flex;height:12px;border-radius:6px;overflow:hidden;background:rgba(120,120,128,.15);margin-top:10px}.im-bar i{display:block;height:100%}.im-bar .ct{background:#34C759}.im-bar .sc{background:#0A84FF}.im-bar .out{background:#FF9500}
 .iv-ans button.ok{background:rgba(52,199,89,.22)!important}.iv-ans button.no{background:rgba(255,59,48,.2)!important}
 .rhy-play{margin:4px 0 10px;padding:14px;border:1px solid var(--line);border-radius:16px;background:var(--bg)}
@@ -2524,6 +2538,11 @@ body.inst-drum .kw-card{display:none}
     <div id="tclOut" class="tcl-out"></div>
     <h3 style="margin:12px 0 6px">음표 바꿔 세기</h3>
     <div id="tclEq" class="tcl-eq"></div>
+  </div>
+  <div class="card tmap-card" style="margin-top:12px" id="tmapCard">
+    <div class="card-head"><h2>곡 흐름 메트로놈</h2><span class="hint" id="tmapSum"></span></div>
+    <p class="hint" data-help="곡 중간에 박자나 빠르기가 바뀌는 곳을 구간으로 나눠 적으면, 메트로놈이 그 순서대로 따라가요. 구간마다 마디 수·박자표·빠르기를 적고, '끝 빠르기'를 다르게 하면 그 구간 동안 점점 느려지거나(리타르단도) 빨라져요(아첼레란도). 시작하면 한 마디 미리 세고 들어가요. 6/8·9/8·12/8은 셋씩 묶어 센박을 울려요.">박자·빠르기가 바뀌는 곡을 구간 순서대로 따라가요.</p>
+    <div id="tmapBody"></div>
   </div>
   <div class="card" style="margin-top:12px" id="tpCard">
     <h2>템포 올리기 계획</h2>
@@ -10107,6 +10126,49 @@ document.addEventListener('click',e=>{if(!e.target.closest('#pxpCard'))return;le
   if(a==='del'){if(b.dataset.sure!=='1'){b.dataset.sure='1';b.textContent='정말 지울까요?';return}v.cur=null;LS.set('pxp',v);return pxpShow()}});
 document.addEventListener('change',e=>{if(e.target&&(e.target.id==='pxpA'||e.target.id==='pxpB')&&PXP_NEW){PXP_NEW[e.target.id==='pxpA'?'a':'b']=e.target.value}});
 window.__pxp={st:pxpSt,calc:pxpCalc,show:pxpShow,P:PXP_P};
+/* ---------- 곡 흐름 메트로놈 (#tmapCard, tpCard 앞, 메트로놈 탭): 구간 {bars,ts,bpm,to} 순서대로 click() 예약(끝 빠르기로 박마다 선형 변화), 첫 구간 박자로 한 마디 미리 세기, 6/8·9/8·12/8 셋씩 센박, 반복, 지금 구간·마디·bpm 표시, vp.tmap {list[{id,n,secs}] 8,cur,loop} ---------- */
+var TMAP_TS=['2/4','3/4','4/4','5/4','6/8','7/8','9/8','12/8','2/2','3/8'];
+var TMAP_P={on:false,q:[],i:0,timer:null,t0:0,ui:[]};
+function tmapSt(){const v=LS.get('tmap',null);const o=v&&typeof v==='object'?v:{};o.list=Array.isArray(o.list)?o.list:[];if(!o.list.length)o.list=[{id:'m1',n:'예시: 왈츠 → 느려짐 → 행진',secs:[{bars:8,ts:'3/4',bpm:120,to:120},{bars:4,ts:'3/4',bpm:120,to:84},{bars:8,ts:'4/4',bpm:100,to:100}]}];if(!o.list.find(x=>x.id===o.cur))o.cur=o.list[0].id;return o}
+function tmapCur(v){return v.list.find(x=>x.id===v.cur)}
+function tmapBeats(ts){const [a]=ts.split('/').map(Number);return a||4}
+function tmapAcc(ts,b){if(b===0)return 2;const [a,d]=ts.split('/').map(Number);if(d===8&&a%3===0&&a>3&&b%3===0)return 1;if(ts==='5/4'&&b===3)return 1;if(ts==='7/8'&&(b===2||b===4))return 1;if(ts==='4/4'&&b===2)return 1;return 0}
+function tmapPlan(m){const Q=[];let t=0,bar=0;const s0=m.secs[0];if(!s0)return {Q,len:0};const nb0=tmapBeats(s0.ts);for(let b=0;b<nb0;b++){Q.push({t,acc:b===0?2:0,pre:1,sec:-1,bar:0,beat:b,bpm:s0.bpm});t+=60/s0.bpm}
+  m.secs.forEach((s,si)=>{const nb=tmapBeats(s.ts),tot=Math.max(1,s.bars)*nb;let k=0;for(let r=0;r<Math.max(1,s.bars);r++){bar++;for(let b=0;b<nb;b++){const bpm=s.bpm+((s.to||s.bpm)-s.bpm)*(tot>1?k/(tot-1):0);Q.push({t,acc:tmapAcc(s.ts,b),sec:si,bar,beat:b,bpm:Math.round(bpm)});t+=60/Math.max(20,bpm);k++}}});return {Q,len:t}}
+function tmapSecTime(m){return m.secs.map(s=>{const nb=tmapBeats(s.ts),n=Math.max(1,s.bars)*nb,a=s.bpm,b=s.to||s.bpm;return n*60/((a+b)/2)})}
+function tmapFmt(sec){sec=Math.round(sec);return Math.floor(sec/60)+':'+String(sec%60).padStart(2,'0')}
+function tmapStop(){TMAP_P.on=false;clearInterval(TMAP_P.timer);TMAP_P.ui.forEach(clearTimeout);TMAP_P.ui=[];if(TMAP_P.st)try{addPractice((performance.now()-TMAP_P.st)/1000)}catch(e){}TMAP_P.st=0;tmapShow()}
+function tmapStart(){const v=tmapSt(),m=tmapCur(v);if(!m||!m.secs.length)return;ensureAudio();const P=tmapPlan(m);TMAP_P.q=P.Q;TMAP_P.i=0;TMAP_P.on=true;TMAP_P.t0=ac.currentTime+.15;TMAP_P.st=performance.now();tmapShow();
+  TMAP_P.timer=setInterval(()=>{if(!TMAP_P.on)return;while(TMAP_P.i<TMAP_P.q.length&&TMAP_P.t0+TMAP_P.q[TMAP_P.i].t<ac.currentTime+.15){const e=TMAP_P.q[TMAP_P.i],when=TMAP_P.t0+e.t;click(when,e.acc===2,e.acc===0&&!e.pre?false:false);if(e.acc===1)click(when+.0001,false,true);
+      TMAP_P.ui.push(setTimeout(()=>tmapNow(e),Math.max(0,(when-ac.currentTime)*1000)));TMAP_P.i++}
+    if(TMAP_P.i>=TMAP_P.q.length){const last=TMAP_P.q[TMAP_P.q.length-1],end=TMAP_P.t0+last.t+60/last.bpm;if(ac.currentTime>=end-.05){if(tmapSt().loop){const P2=tmapPlan(m);TMAP_P.q=P2.Q.filter(x=>!x.pre);const off=TMAP_P.q.length?TMAP_P.q[0].t:0;TMAP_P.q.forEach(x=>x.t-=off);TMAP_P.i=0;TMAP_P.t0=end}else{clearInterval(TMAP_P.timer);setTimeout(tmapStop,200)}}}},25)}
+function tmapNow(e){const box=$('#tmapNow');if(!box)return;const v=tmapSt(),m=tmapCur(v);if(!m)return;const s=e.sec>=0?m.secs[e.sec]:m.secs[0],nb=tmapBeats(s.ts);
+  box.innerHTML=`<div><small>${e.pre?'미리 세기':`구간 ${e.sec+1} · ${s.ts}`}</small><b>${e.pre?'준비':e.bar+'마디'}</b></div><div><small>빠르기</small><b>${e.bpm}</b></div><div class="tmap-dots">${Array.from({length:nb},(_,i)=>`<i class="${tmapAcc(s.ts,i)?'a':''} ${i===e.beat?'on':''}"></i>`).join('')}</div>`;
+  $$('#tmapCard .tmap-row').forEach((r,i)=>r.classList.toggle('on',i===e.sec))}
+function tmapShow(){const box=$('#tmapBody');if(!box)return;const v=tmapSt(),m=tmapCur(v);const T=tmapSecTime(m),tot=T.reduce((a,b)=>a+b,0),bars=m.secs.reduce((a,s)=>a+(+s.bars||0),0);$('#tmapSum').textContent=`${bars}마디 · 약 ${tmapFmt(tot)}`;
+  const cols=['#64B5FF','#30D158','#FFD60A','#FF9F0A','#BF5AF2','#FF453A'];
+  box.innerHTML=`<div class="tmap-top"><select id="tmapSel" aria-label="저장한 흐름">${v.list.map(x=>`<option value="${x.id}"${x.id===v.cur?' selected':''}>${esc(x.n)}</option>`).join('')}</select><button data-tmap="new">＋ 새 흐름</button><button class="ghost" data-tmap="del">지우기</button></div>
+    <div class="tmap-top"><input id="tmapN" type="text" maxlength="24" value="${esc(m.n)}" aria-label="흐름 이름"></div>
+    ${m.secs.map((s,i)=>`<div class="tmap-row"><span class="n">${i+1}</span><label>마디<input type="number" min="1" max="400" data-tmapf="${i}:bars" value="${s.bars}"></label><label>박자표<select data-tmapf="${i}:ts">${TMAP_TS.map(t=>`<option${t===s.ts?' selected':''}>${t}</option>`).join('')}</select></label><label>빠르기<input type="number" min="20" max="300" data-tmapf="${i}:bpm" value="${s.bpm}"></label><label>끝 빠르기<input type="number" min="20" max="300" data-tmapf="${i}:to" value="${s.to||s.bpm}"></label><button class="ghost" data-tmapx="${i}" aria-label="${i+1}구간 빼기"${m.secs.length<2?' disabled':''}>×</button></div>`).join('')}
+    <div class="tmap-top"><button data-tmap="add"${m.secs.length>=12?' disabled':''}>＋ 구간 더하기</button><label style="display:flex;gap:4px;align-items:center;font-size:13px;white-space:nowrap;flex:0 0 auto"><input type="checkbox" id="tmapLoop"${v.loop?' checked':''} style="width:auto"> 반복</label></div>
+    <div class="tmap-bar">${m.secs.map((s,i)=>`<i style="width:${tot?T[i]/tot*100:0}%;background:${cols[i%cols.length]}" title="구간 ${i+1} ${tmapFmt(T[i])}"></i>`).join('')}</div>
+    ${TMAP_P.on?`<div class="tmap-now" id="tmapNow"><div><small>미리 세기</small><b>준비</b></div></div>`:''}
+    <button class="${TMAP_P.on?'':'primary'}" style="width:100%;margin-top:10px" data-tmap="${TMAP_P.on?'stop':'go'}">${TMAP_P.on?'■ 멈추기':'▶ 흐름대로 시작'}</button>`}
+function tmapEdit(f){const v=tmapSt(),m=tmapCur(v);f(m,v);LS.set('tmap',v);if(!TMAP_P.on)tmapShow()}
+document.addEventListener('click',e=>{if(!e.target.closest('#tmapCard'))return;let b;
+  if((b=e.target.closest('[data-tmapx]'))){if(TMAP_P.on)return;const i=+b.dataset.tmapx;return tmapEdit(m=>{if(m.secs.length>1)m.secs.splice(i,1)})}
+  if(!(b=e.target.closest('[data-tmap]')))return;const a=b.dataset.tmap;
+  if(a==='go')return tmapStart();if(a==='stop')return tmapStop();if(TMAP_P.on)return;
+  if(a==='add')return tmapEdit(m=>{const l=m.secs[m.secs.length-1]||{ts:'4/4',bpm:100};m.secs.push({bars:4,ts:l.ts,bpm:l.to||l.bpm,to:l.to||l.bpm})});
+  if(a==='new'){const v=tmapSt();if(v.list.length>=8){toast('흐름은 8개까지 저장해요');return}const id='m'+Date.now().toString(36);v.list.push({id,n:'새 흐름 '+(v.list.length+1),secs:[{bars:8,ts:'4/4',bpm:100,to:100}]});v.cur=id;LS.set('tmap',v);return tmapShow()}
+  if(a==='del'){if(b.dataset.sure!=='1'){b.dataset.sure='1';b.textContent='정말 지울까요?';return}const v=tmapSt();v.list=v.list.filter(x=>x.id!==v.cur);v.cur=null;LS.set('tmap',v);return tmapShow()}});
+document.addEventListener('change',e=>{const t=e.target;if(!t||!t.closest||!t.closest('#tmapCard'))return;
+  if(t.id==='tmapSel'){if(TMAP_P.on)tmapStop();const v=tmapSt();v.cur=t.value;LS.set('tmap',v);return tmapShow()}
+  if(t.id==='tmapLoop'){const v=tmapSt();v.loop=t.checked?1:0;LS.set('tmap',v);return}
+  if(t.id==='tmapN'){const n=(t.value||'').trim().slice(0,24);if(n)tmapEdit(m=>m.n=n);return}
+  const f=t.dataset.tmapf;if(!f)return;const [i,k]=f.split(':');tmapEdit(m=>{const s=m.secs[+i];if(!s)return;if(k==='ts')s.ts=t.value;else{let n=Math.round(+t.value||0);n=k==='bars'?Math.max(1,Math.min(400,n)):Math.max(20,Math.min(300,n||s.bpm));const keep=k==='bpm'&&(s.to||s.bpm)===s.bpm;s[k]=n;if(keep)s.to=n}})});
+try{tmapShow()}catch(e){console.warn('tmap',e)}
+window.__tmap={st:tmapSt,plan:tmapPlan,secTime:tmapSecTime,show:tmapShow,get P(){return TMAP_P}};
 function ecLoop(){if(!EC.on)return;EC.raf=requestAnimationFrame(ecLoop);if(EC.ph!=='play')return;const now=performance.now(),dt=Math.min(.1,(now-EC.last)/1000);EC.last=now;
   const n=EC.mel[EC.i],r=readPitch(),nd=$('#ecNeedle');
   if(!(r.f>0&&r.cl>=.85)){nd.style.background='var(--miss,#8e8e93)';EC.hold=Math.max(0,EC.hold-dt*.5);EC.wh=Math.max(0,EC.wh-dt);return}
