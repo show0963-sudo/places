@@ -738,6 +738,8 @@ h3{font-size:17px;margin:30px 4px 12px}
       {g:'metronome', t:'횃불 음표 2번 완벽으로 맞히기', m:st('metrorun.v1', 'torchNotes'), n:2},
       {g:'workshop', t:'각도 절단기로 적 3번 베기', m:st('workshop.v1', 'miterHits'), n:3},
       {g:'one-stroke', t:'잔디 깎기 길로 방 1곳 정리하기', m:st('onestroke.v1', 'mowRooms'), n:1},
+      {g:'starshard', t:'굴러오는 바위 3번 비키기', m:st('starshard.save.v1', 'rollerDodge'), n:3},
+      {g:'string-echo', t:'사자 함성 2번 뛰어넘기', m:st('stringecho.v1', 'ffDodge'), n:2},
       {g:'string-echo', t:'오스티나토 딱정벌레의 음표 셋 다 넘기 1번', m:st('stringecho.v1', 'ostDodge'), n:1},
       {g:'one-stroke', t:'처음부터 다시 3번 넘게 하고도 방 1개 끝내기', m:st('onestroke.v1', 'grits'), n:1},
       {g:'string-echo', t:'높은음자리표 자석 2번 밟기', m:st('stringecho.v1', 'clefs'), n:2},
@@ -1056,6 +1058,8 @@ h3{font-size:17px;margin:30px 4px 12px}
       {g:'metronome', t:'횃불 음표로 3,000점 모으기', m:st('metrorun.v1', 'torchPts'), n:3000},
       {g:'one-stroke', t:'잔디 깎기 길로 방 2곳 정리하기', m:st('onestroke.v1', 'mowRooms'), n:2},
       {g:'workshop', t:'각도 절단기 3번 쓰기', m:st('workshop.v1', 'miters'), n:3},
+      {g:'starshard', t:'바위 굴림 해골 8마리 쓰러뜨리기', m:st('starshard.save.v1', 'rollers'), n:8},
+      {g:'string-echo', t:'포르티시모 사자 6마리 물리치기', m:st('stringecho.v1', 'lions'), n:6},
       {g:'string-echo', t:'오스티나토 딱정벌레 5마리 쓰러뜨리기', m:st('stringecho.v1', 'osts'), n:5},
       {g:'one-stroke', t:'끈기로 방 3개 끝내기', m:st('onestroke.v1', 'grits'), n:3},
       {g:'one-stroke', t:'먼지 다시 쌓인 방 6개 털기', m:st('onestroke.v1', 'dustRooms'), n:6},
@@ -1383,6 +1387,8 @@ h3{font-size:17px;margin:30px 4px 12px}
   (function(){
     const box = document.getElementById('news'); if(!box) return;
     const NEWS = [
+      {id:577, g:'string-echo', ic:'🦁', t:'새 적: 포르티시모 사자', d:'무대 1~4에 나와요. ff! 하고 입을 벌리면 땅을 따라 양쪽으로 함성 고리가 퍼져요. 고리가 지나갈 때 뛰어 있으면 안전해요.'},
+      {id:576, g:'starshard', ic:'🪨', t:'새 적: 바위 굴림 해골', d:'섬 3·4·5에 나와요. 갈색 긴 띠를 그린 뒤 큰 바위를 굴려 보내요. 띠 밖으로 옆으로 비키거나 구르기로 뚫고 지나가요.'},
       {id:575, g:'workshop', ic:'📐', t:'새 이벤트: 각도 절단기', d:'2층부터 나와요. 밟으면 네 대각선(X자)으로 벽까지 톱날이 지나가며 줄 위 적마다 피해를 줘요. 못 박는 기계(+자)의 짝이에요.'},
       {id:574, g:'one-stroke', ic:'🚜', t:'새 기록: 잔디 깎기 길', d:'두 칸 넘게 곧게 갔다 한 칸 옆으로 돌아오는 줄을 세 줄 넘게 나란히 이어 방을 정리하면 기록돼요. 2방마다 힌트 +1이에요.'},
       {id:573, g:'metronome', ic:'🔥', t:'새 음표: 횃불', d:'횃불이 달린 음표를 완벽으로 맞히면 지금까지 이어 온 콤보가 길수록 큰 점수를 받아요(최대 2,000점).'},
