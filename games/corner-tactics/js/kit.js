@@ -843,7 +843,7 @@ const B = {
     g.add(mesh(new THREE.TorusGeometry(0.675, 0.045, 6, 24), M(0xd83a3a), 0, 0.58, -0.04, Math.PI / 2 - 0.08, 0, 0));
     const top = new THREE.Group(); top.position.set(0, 1.16, -0.1); g.add(top);
     top.add(mesh(new THREE.CylinderGeometry(0.03, 0.03, 0.2, 5), M(0x8a6a3a), 0, 0.05, 0)); for(let i = 0; i < 6; i++){ const a = i / 6 * Math.PI * 2; top.add(mesh(new THREE.SphereGeometry(0.08, 6, 4), M(i % 2 ? 0xf8d84a : 0xd83a3a), Math.cos(a) * 0.08, 0.16, Math.sin(a) * 0.08)); }
-    const spin = new THREE.Group(); spin.position.y = 0.18; top.add(spin); const segs = []; for(let i = 0; i < 9; i++){ const sg = mesh(new THREE.BoxGeometry(0.2, 0.012, 0.08), wh, 0.1 + i * 0.19, -i * 0.018, 0); spin.add(sg); segs.push(sg); }
+    const spin = new THREE.Group(); spin.position.y = 0.18; spin.rotation.z = 0.22; top.add(spin); const segs = []; for(let i = 0; i < 12; i++){ const sg = mesh(new THREE.BoxGeometry(0.2, 0.012, 0.08), wh, 0.1 + i * 0.19, -i * 0.018, 0); spin.add(sg); segs.push(sg); }
     g.userData.efx = t => { spin.rotation.y = t * 5; segs.forEach((sg, i) => { sg.position.y = -i * 0.018 + Math.sin(t * 6 - i * 0.6) * 0.04 * i; }); };
     if(k.big) g.scale.setScalar(1.15); return { bone: 'head', obj: g, glint: true }; },
   // 팥죽 주걱: 등에 비스듬히 멘 커다란 나무 주걱(납작한 타원 머리에 팥죽 자국)
