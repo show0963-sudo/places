@@ -146,6 +146,7 @@ const CHARMS = {
   apron: {name:'두둑한 앞치마', desc:'앞치마 주머니에 든 동전 15개마다 피해 +3%(최대 동전 150개 +30%). 동전을 쓰지 않고 모아 둘수록 손이 묵직해지는 장인의 부적', col:'#B08900'},
   cushion: {name:'등받이 방석', desc:'내가 벽에 두 면 이상 기대 선(구석이나 좁은 통로) 채로 때리면 30% 더 세게 들어가요. 등을 벽에 붙이고 버티는 장인의 부적 · 벽 탐지기의 반대', col:'#9C6644'},
   chalk: {name:'분필 표시', desc:'아직 한 대도 안 맞은(체력이 가득한) 적에게 첫 방이 40% 더 세게 들어가요. 새 적마다 분필로 표시해 두고 첫 못을 박는 장인의 부적 · 롱노즈 펜치의 반대', col:'#ADB5BD'},
+  plane: {name:'마루 대패', desc:'사방 네 칸 모두 벽 없이 탁 트인 바닥에 선 적에게 30% 더 세게 들어가요. 넓은 마루 한가운데로 끌어내 대패질하는 장인의 부적 · 벽 탐지기의 반대', col:'#C08A4B'},
   horn: {name:'현장 확성기', desc:'내 둘레 2칸 안에 적이 둘 이상 몰려 있으면, 한 마리 더 늘 때마다 피해 +15%(최대 +45%). 우르르 몰려온 적을 한꺼번에 상대하는 장인의 부적', col:'#E8590C'},
   poise: {name:'저울 평형추', desc:'지금 남은 체력이 나보다 많거나 같은 적에게 40% 더 세게 들어가요. 덩치 큰 상대와 맞설 때 무게를 맞춰 주는 장인의 부적', col:'#6C7A89'},
   goggles: {name:'보안경', desc:'적에게 맞은 뒤 내 다음 한 방이 40% 더 세게 들어가요. 튄 파편에 한 번 맞고 나면 눈을 부릅뜨는 앙갚음의 부적', col:'#0CA678'},
@@ -181,6 +182,7 @@ const CHK_K = .05, CHK_MAX = 8; // 현장 점검표: 이 층에서 쓰러뜨린 
 const APRON_STEP = 15, APRON_K = .03, APRON_MAX = .3, APRON_HIT = .15; // 두둑한 앞치마: 가진 동전 15개마다 피해 +3%, 최대 +30%(동전 150), +15% 넘으면 apronHits
 const POISE_K = 1.4; // 저울 평형추: 때리기 직전 적 남은 체력 ≥ 내 남은 체력이면 ×1.4(보스 포함)
 const HORN_R = 2, HORN_K = .15, HORN_MAX = 3; // 현장 확성기: 내 둘레 체비셰프 2칸 안 산 적이 n마리면(2+) ×(1+.15×(n-1)), 최대 +45%
+const PLANE_K = 1.3; // 마루 대패: 적 둘레 네 칸에 벽이 하나도 없으면(studWalls(f) === 0) ×1.3 — 벽 탐지기(구석)의 반대
 const CHALK_K = 1.4; // 분필 표시: 체력이 가득한(f.hp ≥ f.max) 적을 때리면 ×1.4 — 롱노즈 펜치(약한 적)의 반대
 function hornN(){ let n = 0; for(const o of foes) if(!o.dead && Math.max(Math.abs(o.x - run.x), Math.abs(o.y - run.y)) <= HORN_R) n++; return n; }
 function poiseOn(f){ return !!f && f.hp >= (run.hp || 0); }
@@ -331,6 +333,8 @@ const ACH = [
   {id:'cushion40', name:'벽에 기대어', desc:'등받이 방석으로 벽에 기댄 채 누적 40번 때려요'},
   {id:'cushionKill20', name:'등 뒤는 든든', desc:'등받이 방석을 실은 한 방으로 적을 누적 20마리 쓰러뜨려요'},
   {id:'chalk40', name:'첫 못질', desc:'분필 표시로 성한 적에게 첫 방을 누적 40번 넣어요'},
+  {id:'plane40', name:'탁 트인 마루', desc:'마루 대패로 트인 바닥의 적을 누적 40번 때려요'},
+  {id:'planeKill20', name:'대팻밥 날리기', desc:'마루 대패를 실은 공격으로 적을 누적 20마리 쓰러뜨려요'},
   {id:'chalkKill20', name:'한 번에 표시 끝', desc:'분필 표시를 실은 첫 방으로 적을 누적 20마리 쓰러뜨려요'},
   {id:'horn40', name:'우르르 맞이', desc:'현장 확성기로 적이 몰렸을 때 누적 40번 때려요'},
   {id:'hornKill20', name:'몰려온 손님 정리', desc:'현장 확성기를 실은 한 방으로 적을 누적 20마리 쓰러뜨려요'},
@@ -792,6 +796,7 @@ function attack(f, mult = 1, pierce = false){
   let holsGo = false; if(charmIs('holster') && run.holsN > 0 && !attack.extra){ run.holsN--; holsGo = true; dmg = Math.round(dmg * HOLS_K); save.stats.holsterHits = (save.stats.holsterHits || 0) + 1; if(save.stats.holsterHits >= 40) grant('holster40'); texts.push({x:f.x + .5, y:f.y - .45, v:'🧰 홀스터!' + (run.holsN ? ' ' + run.holsN : ''), t:.6, c:CHARMS.holster.col}); }
   let chkFull = false; if(charmIs('checklist') && run.chkN > 0 && !attack.extra){ dmg = Math.round(dmg * (1 + CHK_K * run.chkN)); if(run.chkN >= CHK_MAX){ chkFull = true; save.stats.checklistHits = (save.stats.checklistHits || 0) + 1; if(save.stats.checklistHits >= 40) grant('checklist40'); } }
   let cushGo = false; if(charmIs('cushion') && !attack.extra && cushOn()){ cushGo = true; dmg = Math.round(dmg * CUSH_K); save.stats.cushionHits = (save.stats.cushionHits || 0) + 1; if(save.stats.cushionHits >= 40) grant('cushion40'); texts.push({x:f.x + .5, y:f.y - .7, v:'🪑 등받이!', t:.7, c:CHARMS.cushion.col}); }
+  let planeGo = false; if(charmIs('plane') && !attack.extra && studWalls(f) === 0){ planeGo = true; dmg = Math.round(dmg * PLANE_K); save.stats.planeHits = (save.stats.planeHits || 0) + 1; if(save.stats.planeHits >= 40) grant('plane40'); texts.push({x:f.x + .5, y:f.y - .95, v:'🪚 탁 트인 마루!', t:.7, c:CHARMS.plane.col}); }
   let chalkGo = false; if(charmIs('chalk') && !attack.extra && f.hp >= f.max){ chalkGo = true; dmg = Math.round(dmg * CHALK_K); save.stats.chalkHits = (save.stats.chalkHits || 0) + 1; if(save.stats.chalkHits >= 40) grant('chalk40'); texts.push({x:f.x + .5, y:f.y - .75, v:'✏️ 첫 못질!', t:.7, c:CHARMS.chalk.col}); }
   let hornGo = false; if(charmIs('horn') && !attack.extra){ const hn = Math.min(HORN_MAX, hornN() - 1); if(hn > 0){ hornGo = true; dmg = Math.round(dmg * (1 + HORN_K * hn)); save.stats.hornHits = (save.stats.hornHits || 0) + 1; if(save.stats.hornHits >= 40) grant('horn40'); texts.push({x:f.x + .5, y:f.y - .7, v:`📣 확성기 +${Math.round(HORN_K * hn * 100)}%`, t:.7, c:CHARMS.horn.col}); } }
   let poiseGo = false; if(charmIs('poise') && !attack.extra && poiseOn(f)){ poiseGo = true; dmg = Math.round(dmg * POISE_K); save.stats.poiseHits = (save.stats.poiseHits || 0) + 1; if(save.stats.poiseHits >= 40) grant('poise40'); texts.push({x:f.x + .5, y:f.y - .7, v:'⚖️ 평형추!', t:.7, c:CHARMS.poise.col}); }
@@ -815,6 +820,7 @@ function attack(f, mult = 1, pierce = false){
   if(holsGo && f.hp <= 0){ save.stats.holsterKills = (save.stats.holsterKills || 0) + 1; if(save.stats.holsterKills >= 20) grant('holsterKill20'); }
   if(chkFull && f.hp <= 0){ save.stats.checklistKills = (save.stats.checklistKills || 0) + 1; if(save.stats.checklistKills >= 20) grant('checklistKill20'); }
   if(cushGo && f.hp <= 0){ save.stats.cushionKills = (save.stats.cushionKills || 0) + 1; if(save.stats.cushionKills >= 20) grant('cushionKill20'); }
+  if(planeGo && f.hp <= 0){ save.stats.planeKills = (save.stats.planeKills || 0) + 1; if(save.stats.planeKills >= 20) grant('planeKill20'); }
   if(chalkGo && f.hp <= 0){ save.stats.chalkKills = (save.stats.chalkKills || 0) + 1; if(save.stats.chalkKills >= 20) grant('chalkKill20'); }
   if(hornGo && f.hp <= 0){ save.stats.hornKills = (save.stats.hornKills || 0) + 1; if(save.stats.hornKills >= 20) grant('hornKill20'); }
   if(poiseGo && f.hp <= 0){ save.stats.poiseKills = (save.stats.poiseKills || 0) + 1; if(save.stats.poiseKills >= 20) grant('poiseKill20'); }

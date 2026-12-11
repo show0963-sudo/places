@@ -926,6 +926,8 @@ h3{font-size:17px;margin:30px 4px 12px}
       {g:'string-echo', t:'솔로 표지에 1번 닿기', m:st('stringecho.v1', 'solos'), n:1},
       {g:'ink-garden', t:'발끝 얼룩 앞에서 대시를 참고 1번 버티기', m:st('inkgarden.v2', 'tiptoeQuiet'), n:1},
       {g:'metronome', t:'오뚝이 음표 2번 완벽으로 맞히기', m:st('metrorun.v1', 'tumbleNotes'), n:2},
+      {g:'one-stroke', t:'시원한 첫 마디로 방 1곳 정리하기', m:st('onestroke.v1', 'launchRooms'), n:1},
+      {g:'workshop', t:'마루 대패로 트인 바닥의 적 3번 때리기', m:st('workshop.v1', 'planeHits'), n:3},
       {g:'metronome', t:'안대 무대 켜고 곡 1번 완주하기', m:st('metrorun.v1', 'patchPasses'), n:1},
       {g:'metronome', t:'흉터 무대 켜고 곡 1번 완주하기', m:st('metrorun.v1', 'scarPasses'), n:1},
       {g:'string-echo', t:'오스티나토 딱정벌레의 음표 셋 다 넘기 1번', m:st('stringecho.v1', 'ostDodge'), n:1},
@@ -1436,6 +1438,8 @@ h3{font-size:17px;margin:30px 4px 12px}
       {g:'string-echo', t:'솔로로 적 10번 맞히기', m:st('stringecho.v1', 'soloHits'), n:10},
       {g:'ink-garden', t:'발끝 얼룩 8마리 지우기', m:st('inkgarden.v2', 'tiptoes'), n:8},
       {g:'metronome', t:'오뚝이 음표로 3,000점 모으기', m:st('metrorun.v1', 'tumblePts'), n:3000},
+      {g:'one-stroke', t:'시원한 첫 마디로 방 3곳 정리하기', m:st('onestroke.v1', 'launchRooms'), n:3},
+      {g:'workshop', t:'마루 대패로 적 3마리 쓰러뜨리기', m:st('workshop.v1', 'planeKills'), n:3},
       {g:'string-echo', t:'오스티나토 딱정벌레 5마리 쓰러뜨리기', m:st('stringecho.v1', 'osts'), n:5},
       {g:'one-stroke', t:'끈기로 방 3개 끝내기', m:st('onestroke.v1', 'grits'), n:3},
       {g:'one-stroke', t:'먼지 다시 쌓인 방 6개 털기', m:st('onestroke.v1', 'dustRooms'), n:6},
@@ -1763,6 +1767,8 @@ h3{font-size:17px;margin:30px 4px 12px}
   (function(){
     const box = document.getElementById('news'); if(!box) return;
     const NEWS = [
+      {id:767, g:'workshop', ic:'🪚', t:'새 부적: 마루 대패', d:'사방 네 칸이 모두 탁 트인 바닥에 선 적에게 30% 더 세게 들어가요. 구석에 몰린 적에 강한 벽 탐지기의 반대예요. 작업실 부적 45종. 업적 2개.'},
+      {id:766, g:'one-stroke', ic:'💨', t:'새 기록: 시원한 첫 마디', d:'12칸 넘는 방을 첫 곧은 마디가 혼자 가장 길게(3칸 넘게) 뻗어 나가며 정리해요. 방마다 처음 한 번, 3방마다 힌트 +1. 업적 2개.'},
       {id:765, g:'metronome', ic:'🪆', t:'새 음표: 오뚝이 음표', d:'주황 오뚝이가 달린 음표. 바로 앞 6번 판정 안에 놓침·괜찮아요가 있으면 가까울수록 큰 점수(바로 앞이면 1,500). 실수 뒤 다시 일어서요. 백합 음표의 반대. 업적 2개.'},
       {id:764, g:'ink-garden', ic:'🤫', t:'새 적: 발끝 얼룩', d:'"살금살금…" 하고 귀를 쫑긋 세우면 2.4초 동안 대시하면 먹물이 터져요. 걸어서 피하는 건 괜찮아요. 허들 얼룩의 반대. 정원 2·3. 업적 2개.'},
       {id:763, g:'string-echo', ic:'🎤', t:'새 장치: 솔로 표지', d:'청록 solo 표지에 닿으면 10초 동안 곁 6칸 안 적이 딱 하나일 때 그은 G현 활질 피해 +1. 투티의 반대. 업적 2개.'},
