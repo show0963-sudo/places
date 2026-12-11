@@ -665,6 +665,7 @@ function win(){
     addDirs();
     addRim(id);
     addSprint();
+    addRetrace();
     if(save.fav && save.fav[id]){ save.stats.favReplays = (save.stats.favReplays || 0) + 1; if(save.stats.favReplays >= 10) grant('favReplay10'); unlockedNow.push(`♥ 즐겨찾는 방을 또 정리했어요 (${save.stats.favReplays}번째)`); }
     if(!(cur.wi === 0 && cur.li < 3)){ const tg = targetT(L); save.fast = save.fast || {};
       if(secs <= tg){ if(!save.fast[id]){ save.fast[id] = 1; const n = Object.keys(save.fast).length; save.stats.fastRooms = n; unlockedNow.push(`⚡ 번개 목표 ${tg}초 안에 정리! (${n}번째 배지)`); if(n % 6 === 0){ save.hints++; unlockedNow.push('번개 배지 6개마다 힌트 +1'); } if(n >= 20) grant('bolt20'); } }
@@ -882,6 +883,8 @@ const ACH = [
   {id:'mow6', name:'정원사의 줄무늬', desc:'잔디 깎기 길로 서로 다른 방 6곳을 정리해요'},
   {id:'dir1', name:'사방 첫걸음', desc:'첫걸음을 위·아래·왼쪽·오른쪽으로 한 번씩 내디뎌 방 넷을 정리해요'},
   {id:'rim1', name:'액자 닦기', desc:'방 가장자리 칸만 12칸 넘게 이어 밟으며 정리해요'},
+  {id:'retrace1', name:'한 걸음 물러서기', desc:'다시 하기·힌트 없이 되돌리기를 3번 넘게 써서 길을 고쳐 정리해요'},
+  {id:'retrace15', name:'되짚기 장인', desc:'되짚어 정리를 15번 해요'},
   {id:'fin1', name:'결승선 질주', desc:'천천히 정리하다 마지막 5걸음을 0.3초 안 간격으로 몰아쳐 끝내요'},
   {id:'fin15', name:'뒷심 좋은 청소부', desc:'막판 스퍼트를 15번 해요'},
   {id:'rim10', name:'테두리 장인', desc:'테두리 따라 정리로 서로 다른 방 10곳을 정리해요'},
@@ -1706,6 +1709,9 @@ const FIN_N = 5, FIN_GAP = 3, FIN_MIN = 12, FIN_HINT = 3; // 막판 스퍼트: 1
 function sprintGaps(){ const n = path.length; if(n < FIN_MIN) return null; const ts = pathT.slice(0, n); const g = []; for(let i = 1; i < n; i++) g.push((ts[i] || 0) - (ts[i - 1] || 0)); const last = g.slice(-FIN_N), early = g.slice(1, -FIN_N); if(last.length < FIN_N || early.length < 3) return null; const avg = early.reduce((a, b) => a + b, 0) / early.length; return {last, avg}; }
 function addSprint(){ const r = sprintGaps(); if(!r) return; if(!(r.avg >= FIN_GAP) || !r.last.every(x => x >= 1 && x <= FIN_GAP)) return; const n = save.stats.sprints = (save.stats.sprints || 0) + 1; grant('fin1'); if(n >= 15) grant('fin15'); const sec = (r.last.reduce((a, b) => a + b, 0) / 10).toFixed(1);
   if(n % FIN_HINT === 0){ save.hints++; unlockedNow.push(`🏁 막판 스퍼트! 마지막 ${FIN_N}걸음을 ${sec}초 만에 몰아쳤어요 · 힌트 +1 (${n}판째)`); } else unlockedNow.push(`🏁 막판 스퍼트! 마지막 ${FIN_N}걸음을 ${sec}초 만에 몰아쳤어요 (${n}판째 · 힌트까지 ${FIN_HINT - n % FIN_HINT}판)`); }
+const RETRACE_MIN = 3, RETRACE_N = 3; // 되짚어 정리: 다시 하기·힌트 없이 되돌리기만 3번 넘게 써서 길을 고쳐 끝까지 정리한 판. 3판마다 힌트 +1 (끈기는 처음부터 다시)
+function addRetrace(){ if(undos < RETRACE_MIN || restarts > 0 || hintsUsed > 0) return; const n = save.stats.retraces = (save.stats.retraces || 0) + 1; save.stats.retraceBest = Math.max(save.stats.retraceBest || 0, undos); grant('retrace1'); if(n >= 15) grant('retrace15');
+  if(n % RETRACE_N === 0){ save.hints++; unlockedNow.push(`⏪ 되짚어 정리! 되돌리기 ${undos}번으로 길을 고쳐 끝냈어요 · 힌트 +1 (${n}판째)`); } else unlockedNow.push(`⏪ 되짚어 정리! 되돌리기 ${undos}번으로 길을 고쳐 끝냈어요 (힌트까지 ${RETRACE_N - n % RETRACE_N}판)`); }
 const RIM_RUN = 12, RIM_MIN = 16, RIM_N = 3; // 테두리 따라 정리: 방 가장자리(옆 칸이 하나라도 비어 있는) 칸만 12칸 넘게 이어 밟으면 그 방 처음 한 번 기록, 3방마다 힌트 +1
 function rimRun(){ if(path.length < RIM_MIN) return 0; const edge = k => { const [x, y] = parse(k); return [[1, 0], [-1, 0], [0, 1], [0, -1]].some(([dx, dy]) => !L.cells.has((x + dx) + ',' + (y + dy))); }; let n = 0, best = 0; for(const k of path){ if(edge(k)){ n++; if(n > best) best = n; } else n = 0; } return best; }
 function addRim(id){ const r = rimRun(); if(r < RIM_RUN) return; save.stats.rimBest = Math.max(save.stats.rimBest || 0, r); save.rimRooms = save.rimRooms || {}; if(save.rimRooms[id]) return; save.rimRooms[id] = 1; const n = save.stats.rimRooms = Object.keys(save.rimRooms).length; grant('rim1'); if(n >= 10) grant('rim10');
