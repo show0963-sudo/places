@@ -836,6 +836,16 @@ const B = {
     g.add(mesh(new THREE.TorusGeometry(0.645, 0.045, 6, 24), band, 0, 0.56, -0.02, Math.PI / 2 - 0.1, 0, 0));
     for(const sx of [-1, 1]) g.add(mesh(new THREE.BoxGeometry(0.07, 0.6, 0.03), m, sx * 0.14, 0.2, -0.7, 0.25, 0, sx * 0.25));
     if(k.big) g.scale.setScalar(1.15); return { bone: 'head', obj: g }; },
+  // 상모: 검은 전립(둥근 모자+넓은 챙)+꼭대기 꽃술(빨강·노랑)+빙글빙글 도는 긴 흰 끈
+  sangmo: (k) => { const g = new THREE.Group(); const m = M(k.c || 0x2a2a2a, { roughness: 0.7 }); m.side = THREE.DoubleSide; const wh = M(0xfafaf4, { roughness: 0.5 }); wh.side = THREE.DoubleSide;
+    g.add(mesh(new THREE.SphereGeometry(0.68, 16, 8, 0, Math.PI * 2, 0, Math.PI / 2), m, 0, 0.52, -0.04, -0.08, 0, 0, [1, 0.95, 1.05]));
+    g.add(mesh(new THREE.CylinderGeometry(0.98, 0.98, 0.03, 24), m, 0, 0.62, -0.02, -0.08, 0, 0));
+    g.add(mesh(new THREE.TorusGeometry(0.675, 0.045, 6, 24), M(0xd83a3a), 0, 0.58, -0.04, Math.PI / 2 - 0.08, 0, 0));
+    const top = new THREE.Group(); top.position.set(0, 1.16, -0.1); g.add(top);
+    top.add(mesh(new THREE.CylinderGeometry(0.03, 0.03, 0.2, 5), M(0x8a6a3a), 0, 0.05, 0)); for(let i = 0; i < 6; i++){ const a = i / 6 * Math.PI * 2; top.add(mesh(new THREE.SphereGeometry(0.08, 6, 4), M(i % 2 ? 0xf8d84a : 0xd83a3a), Math.cos(a) * 0.08, 0.16, Math.sin(a) * 0.08)); }
+    const spin = new THREE.Group(); spin.position.y = 0.18; top.add(spin); const segs = []; for(let i = 0; i < 9; i++){ const sg = mesh(new THREE.BoxGeometry(0.2, 0.012, 0.08), wh, 0.1 + i * 0.19, -i * 0.018, 0); spin.add(sg); segs.push(sg); }
+    g.userData.efx = t => { spin.rotation.y = t * 5; segs.forEach((sg, i) => { sg.position.y = -i * 0.018 + Math.sin(t * 6 - i * 0.6) * 0.04 * i; }); };
+    if(k.big) g.scale.setScalar(1.15); return { bone: 'head', obj: g, glint: true }; },
   // 팥죽 주걱: 등에 비스듬히 멘 커다란 나무 주걱(납작한 타원 머리에 팥죽 자국)
   riceladle: (k) => { const g = new THREE.Group(); const w = M(k.c || 0xc8a070, { roughness: 0.8 }); const juk = M(0x8a2a2a, { roughness: 0.5 });
     g.add(mesh(new THREE.CylinderGeometry(0.05, 0.06, 1.3, 6), w, 0, 0, 0));
