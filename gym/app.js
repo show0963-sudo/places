@@ -2324,6 +2324,52 @@ function rcForm(r){ r=r||{k:'run10',d:addDays(today(),30)}; const fut=r.d>today(
     <label>완주 기록<input type="text" id="rcT" inputmode="numeric" placeholder="1:52:30" value="${r.t?rcFmt(r.t):''}"></label><label>목표 기록<input type="text" id="rcG" inputmode="numeric" placeholder="2:00:00" value="${r.goal?rcFmt(r.goal):''}"></label>
     <label class="w2">메모<input type="text" id="rcM" maxlength="60" placeholder="날씨·컨디션·다음에 바꿀 점" value="${esc(r.memo||'')}"></label>
     <div class="w2 row" style="gap:6px;justify-content:flex-end"><button class="btn sm" data-rc="cancel">취소</button><button class="btn sm primary" data-rc="save">${RC_EDIT?'고치기':'넣기'}</button></div></div>`; }
+/* ---------- 운동 약속: 친구·가족과 함께 운동할 날 잡기, 초대 글·캘린더 파일, 지난 약속 지켰는지와 함께한 사람. gym.mtp {list[{id,d,tm,who,place,k,st ok|no,at}] 60} ---------- */
+const MTP_K=[['gym','🏋️','헬스'],['run','🏃','러닝'],['walk','🚶','걷기'],['hike','⛰️','등산'],['bike','🚲','자전거'],['swim','🏊','수영'],['ball','🏸','구기'],['yoga','🧘','요가·필라테스'],['etc','✨','그 밖의 운동']];
+let MTP_OPEN=false, MTP_EDIT=null, MTP_DEL=null;
+function mtpList(){ return (LS.get('mtp',{list:[]}).list)||[]; }
+function mtpSave(L){ L.sort((a,b) => (a.d+a.tm)<(b.d+b.tm)?-1:1); while(L.length>60) L.shift(); LS.set('mtp',{list:L}); }
+function mtpK(k){ return MTP_K.find(x => x[0]===k)||MTP_K[MTP_K.length-1]; }
+function mtpNextDay(){ const ds=(settings.days||[]).map(Number); for(let i=1;i<=7;i++){ const d=addDays(today(),i); if(!ds.length||ds.includes(parseYmd(d).getDay())) return d; } return addDays(today(),1); }
+function mtpLogged(d){ return (S.logs||[]).some(l => l.date===d&&l.type!=='test'); }
+function mtpStats(L){ const past=L.filter(x => x.st), ok=past.filter(x => x.st==='ok'), who={};
+  ok.forEach(x => String(x.who||'').split(/[,·、]/).map(w => w.trim()).filter(Boolean).forEach(w => who[w]=(who[w]||0)+1));
+  const ym=today().slice(0,7); return {n:past.length, ok:ok.length, pct:past.length?Math.round(ok.length/past.length*100):0, who:Object.entries(who).sort((a,b) => b[1]-a[1]).slice(0,4), month:L.filter(x => x.d.slice(0,7)===ym).length}; }
+function mtpInvite(x){ const K=mtpK(x.k); return `[누크 운동 약속] ${fmtDay(x.d)}${x.tm?` ${x.tm}`:''}${x.place?` · ${x.place}`:''} · ${K[2]} 같이 해요! ${K[1]}`; }
+function mtpForm(x){ x=x||{d:mtpNextDay(),tm:settings.time||'19:00',k:'gym'};
+  return `<div class="rc-f"><label>날짜<input type="date" id="mtpD" value="${x.d}"></label><label>시각<input type="time" id="mtpT" value="${esc(x.tm||'')}"></label>
+    <label class="w2">함께할 사람<input type="text" id="mtpW" maxlength="30" placeholder="예: 민지, 회사 동기" value="${esc(x.who||'')}"></label>
+    <label>운동<select id="mtpK">${MTP_K.map(k => `<option value="${k[0]}"${k[0]===x.k?' selected':''}>${k[1]} ${k[2]}</option>`).join('')}</select></label><label>장소<input type="text" id="mtpP" maxlength="24" placeholder="예: 한강 반포" value="${esc(x.place||'')}"></label>
+    <div class="row w2" style="gap:6px;justify-content:flex-end"><button class="btn sm ghost" data-mtp="cancel">취소</button><button class="btn sm primary" data-mtp="save">저장</button></div></div>`; }
+function mtpCardHtml(){ const L=mtpList(), t=today(), up=L.filter(x => x.d>=t&&!x.st), wait=L.filter(x => x.d<t&&!x.st).reverse(), done=L.filter(x => x.st).reverse(), St=mtpStats(L), ed=MTP_EDIT?L.find(x => x.id===MTP_EDIT):null;
+  const dd=d => { const n=Math.round((parseYmd(d)-parseYmd(t))/864e5); return n===0?'오늘':n===1?'내일':`D-${n}`; };
+  const head=`<div class="spread"><h2>🤝 운동 약속 ${tip('친구·가족·동료와 함께 운동할 날을 잡아 둬요. 초대 글을 보내거나 캘린더 파일(.ics, 2시간 전 알림)로 넣을 수 있어요. 약속한 날이 지나면 했는지 눌러 남겨요. 그날 운동 기록이 있으면 알려 드려요. 함께한 사람과 약속 지킨 비율이 쌓여요. 누군가와 약속하면 혼자보다 운동을 덜 거르게 된다는 연구가 많아요.')}</h2>${MTP_OPEN||MTP_EDIT?'':'<button class="btn sm" data-mtp="new">+ 약속</button>'}</div>`;
+  const row=(x,kind) => { const K=mtpK(x.k), del=MTP_DEL===x.id;
+    return `<div class="mtp-r ${kind}"><div class="mtp-i">${K[1]}</div><div class="grow"><b>${fmtDay(x.d)}${x.tm?` ${esc(x.tm)}`:''}</b><small>${esc(K[2])}${x.who?` · ${esc(x.who)}`:''}${x.place?` · ${esc(x.place)}`:''}</small></div>
+      ${kind==='up'?`<span class="mtp-dd${x.d===t?' now':''}">${dd(x.d)}</span><div class="mtp-b"><button class="btn sm ghost" data-mtp="inv" data-id="${x.id}" title="초대 글 보내기">💬</button><button class="btn sm ghost" data-mtp="ics" data-id="${x.id}" title="캘린더에 넣기">📅</button><button class="btn sm ghost" data-mtp="edit" data-id="${x.id}">고치기</button><button class="btn sm ghost" data-mtp="del" data-id="${x.id}">${del?'한 번 더':'✕'}</button></div>`
+      :kind==='wait'?`<div class="mtp-b">${mtpLogged(x.d)?'<span class="small mtp-lg">그날 기록 있음</span>':''}<button class="btn sm primary" data-mtp="ok" data-id="${x.id}">✓ 했어요</button><button class="btn sm ghost" data-mtp="no" data-id="${x.id}">못 했어요</button></div>`
+      :`<span class="mtp-st ${x.st}">${x.st==='ok'?'✓ 함께함':'✗ 못 함'}</span><button class="btn sm ghost" data-mtp="undo" data-id="${x.id}" aria-label="되돌리기">↺</button>`}</div>`; };
+  return `<div class="card mtp-card">${head}${MTP_OPEN||MTP_EDIT?mtpForm(ed):''}
+    ${St.n?`<div class="mtp-sum"><div><b>${St.ok}<small>/${St.n}</small></b><span>지킨 약속 ${St.pct}%</span></div><div><b>${St.month}</b><span>이달 약속</span></div>${St.who.length?`<div class="mtp-who">${St.who.map(([w,n]) => `<span>${esc(w)} <b>${n}</b></span>`).join('')}</div>`:''}</div>`:''}
+    ${wait.length?`<div class="small muted rc-h">함께했나요?</div>${wait.slice(0,5).map(x => row(x,'wait')).join('')}`:''}
+    ${up.length?`<div class="small muted rc-h">다가오는 약속</div>${up.slice(0,6).map(x => row(x,'up')).join('')}`:''}
+    ${done.length?`<details class="mtp-old"><summary class="small muted">지난 약속 ${done.length}</summary>${done.slice(0,10).map(x => row(x,'done')).join('')}</details>`:''}
+    ${!L.length&&!MTP_OPEN?'<p class="small muted" style="margin:4px 0 0">함께 운동할 사람과 날을 잡아 두면 덜 거르게 돼요. [+ 약속]을 눌러 시작해요.</p>':''}</div>`; }
+function mtpRedraw(){ const el=document.querySelector('.mtp-card'); if(!el) return; const w=document.createElement('div'); w.innerHTML=mtpCardHtml(); el.replaceWith(w.firstElementChild); }
+document.addEventListener('click', ev => { const b=ev.target.closest('[data-mtp]'); if(!b||!b.closest('.mtp-card')) return; const a=b.dataset.mtp, id=b.dataset.id, L=mtpList(), x=L.find(r => r.id===id);
+  if(a!=='del') MTP_DEL=null;
+  if(a==='new'){ MTP_OPEN=true; MTP_EDIT=null; return mtpRedraw(); } if(a==='cancel'){ MTP_OPEN=false; MTP_EDIT=null; return mtpRedraw(); } if(a==='edit'){ MTP_EDIT=id; MTP_OPEN=false; return mtpRedraw(); }
+  if(a==='save'){ const d=($('#mtpD')||{}).value; if(!/^\d{4}-\d\d-\d\d$/.test(d||'')) return toast('날짜를 골라 주세요'); const r={d, tm:($('#mtpT')||{}).value||'', who:(($('#mtpW')||{}).value||'').trim().slice(0,30), place:(($('#mtpP')||{}).value||'').trim().slice(0,24), k:($('#mtpK')||{}).value||'gym'};
+    if(MTP_EDIT){ const o=L.find(q => q.id===MTP_EDIT); if(o) Object.assign(o,r); } else L.push(Object.assign({id:uid(), st:null, at:Date.now()}, r));
+    mtpSave(L); MTP_OPEN=false; MTP_EDIT=null; toast(r.d<today()?'지난 약속으로 적었어요':`${fmtDay(r.d)} 약속을 잡았어요`); return mtpRedraw(); }
+  if(!x) return;
+  if(a==='inv') return shareText(mtpInvite(x));
+  if(a==='ics'){ const K=mtpK(x.k), st=x.tm||settings.time||'19:00', [h,m]=st.split(':').map(Number), e=`${String(Math.min(23,h+1)).padStart(2,'0')}:${String(m||0).padStart(2,'0')}`;
+    NL.download(`운동약속-${x.d}.ics`, NL.toICS([{id:'gym-meet-'+x.id, title:`${K[2]}${x.who?` · ${x.who}`:''}`, start:`${x.d}T${st}`, end:`${x.d}T${e}`, alarm:120, note:`누크 운동 약속${x.place?` · ${x.place}`:''}`}], '블레스 누크 운동방')); return toast('.ics 파일을 받았어요. 캘린더 앱에서 열어 주세요'); }
+  if(a==='del'){ if(MTP_DEL!==id){ MTP_DEL=id; return mtpRedraw(); } MTP_DEL=null; mtpSave(L.filter(r => r.id!==id)); return mtpRedraw(); }
+  if(a==='ok'||a==='no'){ x.st=a; x.sd=today(); mtpSave(L); if(a==='ok'){ const P=LS.get('mtpPaid',{}); if(!P[today()]){ P[today()]=1; const ks=Object.keys(P).sort(); while(ks.length>30) delete P[ks.shift()]; LS.set('mtpPaid',P); wkgPoints(2); toast('약속을 지켰어요! 누크 포인트 +2'); } else toast('잘했어요! 👏'); } return mtpRedraw(); }
+  if(a==='undo'){ x.st=null; mtpSave(L); return mtpRedraw(); } });
+window.__mtp={list:mtpList, stats:mtpStats, invite:mtpInvite, html:mtpCardHtml};
 function rcCardHtml(){ const L=LS.get('races',[]).slice().sort((a,b) => a.d<b.d?-1:1), t=today(), up=L.filter(r => r.d>=t&&!r.t), past=L.filter(r => r.d<t||r.t).reverse(), B=rcBest(L), ed=RC_EDIT?L.find(r => r.id===RC_EDIT):null;
   const head=`<div class="spread"><h2>대회·기록 일지 ${tip('마라톤·트레일·수영·자전거·철인·등산 대회처럼 나갈 대회와 다녀온 대회를 모아요. 다가오는 대회는 남은 날과 목표 기록을 보여 주고 캘린더 파일(.ics)로 넣을 수 있어요. 다녀온 대회에 완주 기록을 적으면 거리를 아는 종목은 1km 페이스를, 종류마다 가장 좋은 기록에 🏆를 붙여요. 기록은 1:52:30처럼 적어요.')}</h2>${RC_OPEN||RC_EDIT?'':'<button class="btn sm" data-rc="new">+ 대회</button>'}</div>`;
   if(!L.length&&!RC_OPEN) return `<div class="card rc-card">${head}<p class="small muted" style="margin:0">나갈 대회나 다녀온 대회를 넣으면 기록과 최고 기록을 모아 줘요.</p></div>`;
@@ -2593,7 +2639,7 @@ function renderPlan(){
     cells.push(`<button class="cd ${did.length?'did':''} ${ty?'pl':''} ${ds===t?'now':''}" data-day="${ds}" aria-label="${fmtDay(ds)}"><b>${d}</b>${did.length?ico('check'):ty?'<i></i>':''}${bz?'<em></em>':''}</button>`); }
   const next=[0,1,2,3,4,5,6].map(i => addDays(t,i));
   v.innerHTML = `<div class="hello"><h1>내 운동 일정</h1><p>운동할 요일과 시간을 정하면 오늘의 운동 순서가 맞춰지고, 캘린더 앱이나 누크 OS로 보낼 수 있어요.</p></div>
-  ${hcqCardHtml()}${gfwCardHtml()}${wciCardHtml()}${evCardHtml()}${rcCardHtml()}${hkpCardHtml()}${splitCardHtml()}${ghkCardHtml()}${adhCardHtml()}${crowdCardHtml()}${passCardHtml()}${pthCardHtml()}${jarCardHtml()}${awyCardHtml()}${cycCardHtml()}
+  ${hcqCardHtml()}${gfwCardHtml()}${wciCardHtml()}${evCardHtml()}${rcCardHtml()}${hkpCardHtml()}${splitCardHtml()}${ghkCardHtml()}${adhCardHtml()}${crowdCardHtml()}${passCardHtml()}${pthCardHtml()}${mtpCardHtml()}${jarCardHtml()}${awyCardHtml()}${cycCardHtml()}
   <div class="grid2"><div>
     <div class="card"><h2>운동하는 요일 ${tip('요일 수에 따라 나누는 법이 바뀌어요. 2~3일은 전신, 4일은 상체·하체, 5일은 밀기·당기기·하체·상체·유산소, 6일은 밀기·당기기·하체 두 번이에요.')}</h2>
       <div class="chips">${[1,2,3,4,5,6,0].map(d => `<button class="chip ${settings.days.includes(d)?'on':''}" data-wd="${d}">${WD[d]}</button>`).join('')}</div>
