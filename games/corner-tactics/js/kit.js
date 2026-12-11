@@ -785,9 +785,9 @@ const B = {
     if(k.big) g.scale.setScalar(1.25); return { bone: 'chest', obj: g }; },
   // 찻잎 바구니: 등에 멘 대나무 바구니(아래가 좁은 원통+엮은 띠 세 줄)+위로 삐죽 나온 찻잎+어깨끈
   teabasket: (k) => { const g = new THREE.Group(); const m = M(k.c || 0xc89a5a, { roughness: 0.9 }); const bd = M(0x8a6a3a, { roughness: 0.9 }); const lf = M(k.c2 || 0x6ac04a, { roughness: 0.6 }); lf.side = THREE.DoubleSide;
-    const bk = new THREE.Mesh(new THREE.CylinderGeometry(0.24, 0.16, 0.5, 12, 1, true), m); m.side = THREE.DoubleSide; bk.position.set(0, 0.1, -0.5); bk.rotation.x = -0.12; g.add(bk);
+    const bk = new THREE.Mesh(new THREE.CylinderGeometry(0.24, 0.16, 0.5, 12, 1, true), m); m.side = THREE.DoubleSide; bk.position.set(0, 0.1, -0.5); bk.rotation.x = -0.12; g.add(bk); const bot = new THREE.Mesh(new THREE.CircleGeometry(0.16, 12), bd); bot.rotation.x = Math.PI / 2; bot.position.set(0, -0.15, -0.47); g.add(bot);
     for(const y of [-0.08, 0.1, 0.28]) g.add(mesh(new THREE.TorusGeometry(0.2 + y * 0.16, 0.022, 5, 16), bd, 0, y + 0.02, -0.5 - y * 0.06, Math.PI / 2 - 0.12, 0, 0));
-    for(let i = 0; i < 7; i++){ const a = i / 7 * Math.PI * 2; const l = new THREE.Mesh(new THREE.PlaneGeometry(0.12, 0.26), lf); l.position.set(Math.cos(a) * 0.13, 0.42, -0.53 + Math.sin(a) * 0.13); l.rotation.set(Math.sin(a) * 0.5, a, Math.cos(a) * 0.5); g.add(l); }
+    for(let i = 0; i < 9; i++){ const a = i / 9 * Math.PI * 2; const l = new THREE.Mesh(new THREE.PlaneGeometry(0.16, 0.5), lf); l.position.set(Math.cos(a) * 0.15, 0.6, -0.53 + Math.sin(a) * 0.15); l.rotation.set(Math.sin(a) * 0.5, a, Math.cos(a) * 0.5); g.add(l); }
     for(const sd of [-1, 1]) g.add(mesh(new THREE.BoxGeometry(0.05, 0.62, 0.04), bd, sd * 0.17, 0.18, -0.2, 0.25, 0, 0));
     if(k.big) g.scale.setScalar(1.25); return { bone: 'chest', obj: g }; },
   // 팽이: 허리 둘레를 도는 작은 팽이 두 개(원뿔 몸통+색 띠+꼭지), 빙글빙글 자전
