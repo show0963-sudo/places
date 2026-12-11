@@ -1526,3 +1526,20 @@ button.pg-tag.due{display:block;margin-top:4px;border:0;cursor:pointer;backgroun
 .spd-f{margin-top:12px;padding-top:10px;border-top:1px solid var(--line-1,rgba(120,120,128,.2))}.spd-cs{display:flex;flex-wrap:wrap;gap:6px}
 .spd-l{display:flex;flex-direction:column;gap:6px;margin-top:10px}.spd-r{display:flex;align-items:center;gap:8px;padding:6px 8px;border-radius:12px;background:rgba(128,128,128,.08)}.spd-r>span{font-size:18px}.spd-r div{flex:1;min-width:0}.spd-r b{display:block;font-size:13px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.spd-r small{font-size:11px;color:var(--txt-2)}.spd-r em{font-style:normal;font-weight:700;font-size:13px}
 .spd-mo{display:flex;gap:6px;align-items:flex-end;margin-top:12px;height:66px}.spd-mo div{flex:1;display:flex;flex-direction:column;align-items:center;gap:2px}.spd-mo i{display:block;width:70%;border-radius:4px 4px 1px 1px;background:rgba(10,132,255,.45)}.spd-mo div.on i{background:#0A84FF}.spd-mo small{font-size:10px;color:var(--txt-2)}
+
+/* 친구 도전장 */
+.dz-mk{display:flex;flex-direction:column;gap:6px;margin:6px 0 8px}
+.dz-list{display:flex;flex-direction:column;gap:8px;margin:6px 0}
+.dz-r{border:1px solid rgba(127,127,127,.25);border-radius:14px;padding:8px 10px}
+.dz-r.win{border-color:rgba(52,199,89,.6)}
+.dz-r.lose{opacity:.7}
+.dz-h{display:flex;justify-content:space-between;align-items:center;gap:6px}
+.dz-mv{background:none;border:0;padding:0;color:#0A84FF;font:inherit;cursor:pointer;text-decoration:underline}
+.dz-st{font-size:12px;padding:2px 8px;border-radius:99px}
+.dz-st.on{background:rgba(10,132,255,.15);color:#0A84FF}
+.dz-st.win{background:rgba(52,199,89,.18);color:#248A3D}
+.dz-st.lose{background:rgba(127,127,127,.18)}
+.dz-t{margin:3px 0}
+.dz-bar{height:6px;border-radius:99px;background:rgba(127,127,127,.2);overflow:hidden;margin:4px 0}
+.dz-bar i{display:block;height:100%;background:linear-gradient(90deg,#0A84FF,#34C759)}
+[data-dzx].arm{color:#FF453A}

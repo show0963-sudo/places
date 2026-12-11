@@ -5121,6 +5121,55 @@ function frCardHtml(){ const me=frMine(), F=LS.get('friends',[]), cur=F.filter(f
     <div class="small muted fr-lg"><span><i class="m"></i>운동 시간</span><span><i class="s"></i>세트</span></div>
     ${old.length?`<p class="small muted" style="margin:6px 0 0">${old.map(f => esc(f.n)).join(', ')}의 코드는 다른 주 기록이에요. 이번 주 코드를 다시 받아 보세요.</p>`:''}
     <div class="row fr-in"><input type="text" id="frIn" placeholder="친구가 보낸 메시지를 통째로 붙여 넣기" aria-label="친구 코드"><button class="btn sm primary" id="frAdd">비교</button></div></div>`; }
+/* ---------- 친구 도전장: 내가 해 본 동작의 최고 세트를 '누크도전:' 코드로 보내고, 친구 코드를 붙여 넣으면 기한 안에 그 세트를 넘는지 기록으로 자동 판정. gym.duel {list[{id,from,k,kg,r,dl,d,won,wonAt}] 12} ---------- */
+const DZ_TAG='누크도전:', DZ_DL=[3,7,14];
+function dzDays(a,b){ return Math.round((parseYmd(b)-parseYmd(a))/864e5); }
+function dzMoves(){ const c={}; S.logs.forEach(l => { if(l.type==='sport') return; (l.items||[]).forEach(it => { const e=EXK[it.k]; if(!e||e.u!=='reps') return;
+    (it.sets||[]).forEach(s => { if(s.done===false||!(+s.reps>0)) return; const o=c[it.k]||(c[it.k]={k:it.k,n:0,kg:0,r:0,e1:0}); o.n++;
+      const kg=+s.kg||0, r=+s.reps||0; if(kg>0){ const v=e1rm(kg,r); if(v>o.e1){ o.e1=v; o.kg=kg; o.r=r; } } else if(!o.e1 && r>o.r){ o.r=r; } }); }); });
+  return Object.values(c).sort((a,b) => b.n-a.n).slice(0,12); }
+function dzCode(o){ const j=JSON.stringify(o); return DZ_TAG+btoa(String.fromCharCode(...new TextEncoder().encode(j))).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,''); }
+function dzDecode(t){ const m=String(t||'').match(/누크도전:([A-Za-z0-9_-]+)/); if(!m) return null;
+  try{ const b=m[1].replace(/-/g,'+').replace(/_/g,'/'), bin=atob(b+'==='.slice((b.length+3)%4)), o=JSON.parse(new TextDecoder().decode(Uint8Array.from(bin, c => c.charCodeAt(0))));
+    if(!EXK[o.k]) return null; const kg=Math.max(0,Math.min(500,Math.round((+o.kg||0)*4)/4)), r=Math.max(1,Math.min(200,Math.round(+o.r||0)));
+    return {n:String(o.n||'친구').slice(0,12), k:o.k, kg, r, dl:DZ_DL.includes(+o.dl)?+o.dl:7}; }catch(e){ return null; } }
+function dzBestSince(c){ let best=null; S.logs.forEach(l => { if(l.date<c.d) return; (l.items||[]).forEach(it => { if(it.k!==c.k) return; (it.sets||[]).forEach(s => { if(s.done===false) return;
+    const kg=+s.kg||0, r=+s.reps||0; if(!(r>0)) return; const v=c.kg>0?(kg>0?e1rm(kg,r):0):r; if(!best||v>best.v) best={v,kg,r,d:l.date};
+    if(!c.won){ const ok=c.kg>0?(kg>0&&((kg>=c.kg&&r>=c.r)||e1rm(kg,r)>=e1rm(c.kg,c.r)-1e-9)):r>=c.r; if(ok && l.date<=addDays(c.d,c.dl)){ c.won=l.date; c.wonAt=Date.now(); c.ws={kg,r}; } } }); }); });
+  return best; }
+function dzSync(){ const g=LS.get('duel',{list:[]}); let nw=[]; (g.list||[]).forEach(c => { const was=c.won; c.best=dzBestSince(c); if(c.won&&!was) nw.push(c); });
+  if(nw.length){ LS.set('duel',{...g, list:g.list.map(c => { const {best,...r}=c; return r; })}); nw.forEach(c => { toast(`🏆 ${c.n}의 도전을 이겼어요!`); wkgPoints(5); }); }
+  return g.list||[]; }
+function dzTgt(c){ return c.kg>0?`${(+c.kg).toString()}kg × ${c.r}회`:`${c.r}회`; }
+function dzCardHtml(){ const mv=dzMoves(); const L=dzSync(), t=today(); if(!mv.length && !L.length) return '';
+  const sel=LS.get('duelPick','')||(mv[0]&&mv[0].k)||'', me=mv.find(x => x.k===sel)||mv[0], dl=LS.get('duelDl',7);
+  const rows=L.slice().sort((a,b) => (a.won?1:0)-(b.won?1:0) || b.at-a.at).map(c => { const end=addDays(c.d,c.dl), left=dzDays(t,end), lost=!c.won&&left<0, e=EXK[c.k];
+    const st=c.won?`<b class="dz-st win">이김 ✓</b>`:lost?`<b class="dz-st lose">기한 지남</b>`:`<b class="dz-st on">${left===0?'오늘까지':'D-'+left}</b>`;
+    const b=c.best, pg=b?(c.kg>0?Math.min(100,b.v/e1rm(c.kg,c.r)*100):Math.min(100,b.r/c.r*100)):0;
+    const bt=b?(c.kg>0?`받은 뒤 최고 ${b.kg}kg × ${b.r}회`:`받은 뒤 최고 ${b.r}회`):'받은 뒤 아직 기록 없음';
+    return `<div class="dz-r${c.won?' win':lost?' lose':''}"><div class="dz-h"><span><b>${esc(c.n)}</b>의 도전 · <button class="dz-mv" data-move="${c.k}">${esc(e?e.n:c.k)}</button></span>${st}</div>
+      <div class="dz-t small">목표 <b>${dzTgt(c)}</b> · ${fmtDay(end)}까지</div>
+      <div class="dz-bar"><i style="width:${(c.won?100:pg).toFixed(0)}%"></i></div><div class="spread small muted"><span>${c.won?`${fmtDay(c.won)}에 ${c.ws?(c.kg>0?c.ws.kg+'kg × '+c.ws.r+'회':c.ws.r+'회'):''}로 넘었어요`:bt}</span>
+      <span>${(c.won||lost)?`<button class="btn sm" data-dzrep="${c.id}">결과 보내기</button> `:''}<button class="btn sm ghost" data-dzx="${c.id}">✕</button></span></div></div>`; }).join('');
+  return `<div class="card dz-card"><h2>⚔️ 친구 도전장 ${tip('내 최고 세트를 코드로 보내 친구에게 도전해요. 친구가 보낸 코드를 붙여 넣으면, 받은 날부터 기한 안에 같은 무게·횟수(또는 같은 1RM 어림)를 넘는 세트를 했는지 기록에서 자동으로 판정해요. 서버에 올리지 않아요. 무리하지 말고 자세가 먼저예요.')}</h2>
+    ${me?`<div class="dz-mk"><div class="row"><select id="dzK" aria-label="도전할 동작" style="width:auto;flex:1">${mv.map(x => `<option value="${x.k}"${x.k===me.k?' selected':''}>${esc(EXK[x.k].n)}</option>`).join('')}</select>
+      <select id="dzDl" aria-label="기한" style="width:auto">${DZ_DL.map(d => `<option value="${d}"${d===+dl?' selected':''}>${d}일 안에</option>`).join('')}</select></div>
+      <div class="spread"><span class="small">내 최고 세트 <b>${me.kg>0?`${me.kg}kg × ${me.r}회`:`${me.r}회`}</b></span><button class="btn sm primary" data-dzsend="1">도전장 보내기</button></div></div>`:''}
+    ${rows?`<div class="dz-list">${rows}</div>`:`<p class="small muted" style="margin:6px 0">받은 도전장이 없어요. 친구에게 먼저 보내 보세요.</p>`}
+    <div class="row fr-in"><input type="text" id="dzIn" placeholder="친구가 보낸 도전장 메시지를 붙여 넣기" aria-label="도전장 코드"><button class="btn sm" id="dzAdd">받기</button></div></div>`; }
+function dzRedraw(){ const el=document.querySelector('.dz-card'); if(!el) return; const w=document.createElement('div'); w.innerHTML=dzCardHtml(); const n=w.firstElementChild; if(!n) return el.remove(); el.replaceWith(n); n.querySelectorAll('[data-move]').forEach(b => b.onclick = () => openMove(b.dataset.move)); }
+document.addEventListener('change', ev => { const t=ev.target; if(t.id==='dzK'){ LS.set('duelPick', t.value); setTimeout(dzRedraw); } if(t.id==='dzDl'){ LS.set('duelDl', +t.value); } });
+document.addEventListener('click', ev => { const t=ev.target;
+  if(t.closest('[data-dzsend]')){ const k=($('#dzK')||{}).value, me=dzMoves().find(x => x.k===k); if(!me) return; const dl=+(($('#dzDl')||{}).value)||7, n=LS.get('frName','')||'친구';
+    const o={n, k, kg:me.kg, r:me.r, dl}; return shareText(`⚔️ ${n}의 도전장! ${EXK[k].n} ${dzTgt(o)}, ${dl}일 안에 넘어 볼래요? 운동방 '친구 도전장'에 붙여 넣어요.\n${dzCode(o)}`); }
+  if(t.closest('#dzAdd')){ const o=dzDecode(($('#dzIn')||{}).value); if(!o) return toast('누크도전: 로 시작하는 코드를 찾지 못했어요');
+    const g=LS.get('duel',{list:[]}); if((g.list||[]).some(c => c.n===o.n&&c.k===o.k&&c.kg===o.kg&&c.r===o.r&&!c.won&&dzDays(today(),addDays(c.d,c.dl))>=0)) return toast('이미 받은 도전장이에요');
+    g.list=(g.list||[]).concat({id:uid(), from:o.n, ...o, d:today(), at:Date.now()}).slice(-12); LS.set('duel', g); dzRedraw(); return toast(`${o.n}의 도전장을 받았어요`); }
+  const r=t.closest('[data-dzrep]'); if(r){ const c=(LS.get('duel',{list:[]}).list||[]).find(x => x.id===r.dataset.dzrep); if(!c) return; const e=EXK[c.k], n=LS.get('frName','')||'나';
+    return shareText(c.won?`🏆 ${n}: 네 도전(${e.n} ${dzTgt(c)}) 넘었어! ${c.ws?(c.kg>0?c.ws.kg+'kg × '+c.ws.r+'회':c.ws.r+'회'):''}`:`😅 ${n}: ${e.n} ${dzTgt(c)} 도전은 이번엔 못 넘었어. 다음엔 꼭!`); }
+  const x=t.closest('[data-dzx]'); if(x){ if(!x.classList.contains('arm')){ x.classList.add('arm'); x.textContent='지우기?'; return setTimeout(() => { x.classList.remove('arm'); x.textContent='✕'; }, 2500); }
+    const g=LS.get('duel',{list:[]}); g.list=(g.list||[]).filter(c => c.id!==x.dataset.dzx); LS.set('duel', g); dzRedraw(); } });
+window.__dz={dzMoves, dzCode, dzDecode, dzSync, dzCardHtml};
 function frRedraw(){ const el=document.querySelector('.fr-card'); if(!el) return; const w=document.createElement('div'); w.innerHTML=frCardHtml(); el.replaceWith(w.firstElementChild); }
 document.addEventListener('click', ev => { const t=ev.target;
   if(t.closest('[data-frsend]')){ const me=frMine(); return shareText(`이번 주 운동 ${me.d}일 · ${me.m}분 · ${me.s}세트! 운동방 '친구와 이번 주'에 붙여 넣어 비교해요.\n${frCode(me)}`); }
@@ -5264,6 +5313,7 @@ function renderRecord(){
   <div class="grid2"><div>
     <div class="card"><div class="spread"><h2>이번 주</h2>${st.n?'<button class="btn sm ghost" id="wkImg" data-tip="이번 주 운동을 한 장짜리 이미지로 저장해요.">이미지로 저장</button>':''}</div><div class="stats"><div class="stat"><small>운동</small><b>${st.n}<em>회</em></b></div><div class="stat"><small>시간</small><b>${st.min}<em>분</em></b></div><div class="stat"><small>운동량</small><b>${num(st.vol)}<em>kg</em></b></div><div class="stat"><small>열량</small><b>${num(st.kcal)}<em>kcal</em></b></div></div>${wkReviewHtml()}</div>
     ${frCardHtml()}
+    ${dzCardHtml()}
     ${monthCardHtml()}
     ${yearCardHtml()}
     <div class="card"><h2>8주 운동량 ${tip('주마다 들어 올린 무게 × 횟수의 합이에요. 막대 위에 손을 올리면 숫자가 보여요.')}</h2>
@@ -5311,7 +5361,7 @@ function renderRecord(){
   $$('.gy-card [data-yd]',v).forEach(r => r.addEventListener('click', () => dayDetail(r.dataset.yd)));
   const gw=$('.gy-wrap',v); if(gw) gw.scrollLeft=gw.scrollWidth;
   $$('.gl-card [data-move]',v).forEach(b => b.onclick = () => openMove(b.dataset.move));
-  $$('.rr-card [data-move],.yr-card [data-move],.mvb-card [data-move]',v).forEach(b => b.onclick = () => openMove(b.dataset.move));
+  $$('.dz-card [data-move],.rr-card [data-move],.yr-card [data-move],.mvb-card [data-move]',v).forEach(b => b.onclick = () => openMove(b.dataset.move));
   $$('.ws-card [data-move]',v).forEach(b => b.onclick = () => openMove(b.dataset.move));
   $$('.plat-card [data-move]',v).forEach(b => b.onclick = () => openMove(b.dataset.move));
   bindFlex(v); bindRhr(v); bindFit(v);
