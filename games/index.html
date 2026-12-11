@@ -844,6 +844,8 @@ h3{font-size:17px;margin:30px 4px 12px}
       {g:'metronome', t:'대나무 음표 2번 완벽으로 맞히기', m:st('metrorun.v1', 'bambooNotes'), n:2},
       {g:'workshop', t:'방수포 1번 덮어쓰기', m:st('workshop.v1', 'tarps'), n:1},
       {g:'one-stroke', t:'물결 길로 방 1개 정리하기', m:st('onestroke.v1', 'waveRooms'), n:1},
+      {g:'starshard', t:'족쇄 해골의 족쇄 1번 구르지 않고 버티기', m:st('starshard.save.v1', 'shackleHold'), n:1},
+      {g:'string-echo', t:'소토 보체 부엉이의 소리 쐐기 1번 피하기', m:st('stringecho.v1', 'sottoDodge'), n:1},
       {g:'metronome', t:'안대 무대 켜고 곡 1번 완주하기', m:st('metrorun.v1', 'patchPasses'), n:1},
       {g:'metronome', t:'흉터 무대 켜고 곡 1번 완주하기', m:st('metrorun.v1', 'scarPasses'), n:1},
       {g:'string-echo', t:'오스티나토 딱정벌레의 음표 셋 다 넘기 1번', m:st('stringecho.v1', 'ostDodge'), n:1},
@@ -1272,6 +1274,8 @@ h3{font-size:17px;margin:30px 4px 12px}
       {g:'metronome', t:'대나무 음표로 3,000점 모으기', m:st('metrorun.v1', 'bambooPts'), n:3000},
       {g:'one-stroke', t:'물결 길로 방 3개 정리하기', m:st('onestroke.v1', 'waveRooms'), n:3},
       {g:'workshop', t:'방수포로 피해 6번 줄이기', m:st('workshop.v1', 'tarpHits'), n:6},
+      {g:'starshard', t:'족쇄 해골 8마리 쓰러뜨리기', m:st('starshard.save.v1', 'shacklers'), n:8},
+      {g:'string-echo', t:'소토 보체 부엉이 6마리 쓰러뜨리기', m:st('stringecho.v1', 'sottos'), n:6},
       {g:'string-echo', t:'오스티나토 딱정벌레 5마리 쓰러뜨리기', m:st('stringecho.v1', 'osts'), n:5},
       {g:'one-stroke', t:'끈기로 방 3개 끝내기', m:st('onestroke.v1', 'grits'), n:3},
       {g:'one-stroke', t:'먼지 다시 쌓인 방 6개 털기', m:st('onestroke.v1', 'dustRooms'), n:6},
@@ -1599,6 +1603,8 @@ h3{font-size:17px;margin:30px 4px 12px}
   (function(){
     const box = document.getElementById('news'); if(!box) return;
     const NEWS = [
+      {id:685, g:'string-echo', ic:'🦉', t:'새 적: 소토 보체 부엉이', d:'sotto voce 하면 내 쪽으로 점점 넓어지는 소리 쐐기를 내뿜어요. 부엉이 바로 곁은 머리 위로만 지나가니 바짝 다가서거나 8칸 밖으로 물러나요. 업적 2개.'},
+      {id:684, g:'starshard', ic:'⛓️', t:'새 적: 족쇄 해골', d:'내 발목에 회색 족쇄를 채워요. 2.4초 동안 구르면 사슬이 당겨져 아프니, 족쇄가 풀릴 때까지 걸어서 피해요. 업적 2개.'},
       {id:683, g:'workshop', ic:'⛺', t:'새 이벤트: 방수포', d:'파란 방수포를 주우면 다음에 받는 피해 3번을 절반으로 줄여요. 보스 앞에서 아껴 줍기 좋아요. 업적 2개.'},
       {id:682, g:'one-stroke', ic:'🌊', t:'새 기록: 물결 길', d:'왼쪽·오른쪽을 번갈아 3번 넘게 꺾되 꺾는 사이 2칸 넘게 곧게 걸으면 방마다 한 번 기록돼요. 3방마다 힌트 +1. 업적 2개.'},
       {id:681, g:'metronome', ic:'🎋', t:'새 음표: 대나무 음표', d:'바로 앞 음표들을 얼마나 고르게 맞혔는지로 점수를 줘요. 늘 같은 만큼 어긋나도 고르면 만점 1,500점. 업적 2개.'},
