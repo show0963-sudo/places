@@ -6316,7 +6316,7 @@ function renderRecord(){
     ${plateauCardHtml()}
     ${whmCardHtml()}
     ${weekSetsCardHtml()}
-    ${lpCardHtml()}${mvbCardHtml()}${injCardHtml()}${rcvCardHtml()}
+    ${lpCardHtml()}${mvbCardHtml()}${injCardHtml()}${fsaCardHtml()}${rcvCardHtml()}
     ${streakCardHtml()}
     ${condCardHtml()}
     ${moodCardHtml()}${gnCardHtml()}
@@ -6635,6 +6635,34 @@ function lpData(){ const t=today(), from=addDays(t,-27), last={}, days={};
   S.logs.forEach(l => { if(l.type==='test' || l.type==='sport') return; const gs=new Set(); (l.items||[]).forEach(it => { if((it.sets||[]).some(x => x.done!==false && ((+x.reps||0)>0 || (+x.sec||0)>0 || (+x.min||0)>0))) lpGroupsOf(it.k).forEach(g => gs.add(g)); });
     gs.forEach(g => { if(!last[g] || l.date>last[g]) last[g]=l.date; if(l.date>=from){ (days[g]=days[g]||new Set()).add(l.date); } }); });
   return REC_G.map(g => ({g, last:last[g]||null, ago:last[g]?Math.round((parseYmd(t)-parseYmd(last[g]))/864e5):null, n:days[g]?days[g].size:0})); }
+/* ---------- 운동 중 이럴 땐(응급 대처): FSA_S 10가지 상황 [k,ico,이름,한 줄,할 일[],119·병원 신호[]], 칩 눌러 펼침(FSA_OPEN 메모리), 신호 상자에 tel:119, 내 응급 정보 gym.fsa {info{blood,cond,allergy,meds,cname,cphone}} 이 기기에만, 진단 아님 문구 ---------- */
+const FSA_S=[
+  ['cramp','🦵','쥐(근육 경련)','갑자기 근육이 뭉치고 당길 때',['바로 멈추고 앉아요','뭉친 근육을 천천히 반대쪽으로 늘려요(종아리면 발끝을 몸 쪽으로)','가볍게 주무르고, 물·이온음료를 조금씩 마셔요','풀린 뒤 그날은 가볍게 마무리해요'],['자주 반복되거나 붓고 붉어지면 진료를 받아요']],
+  ['sprain','🦶','발목·손목 삠','접질려 붓고 아플 때',['멈추고 다친 곳에 무게를 싣지 않아요','심장보다 높게 올려 두어요','붕대로 가볍게 감아 부기를 줄여요(저리면 느슨하게)','아플 땐 냉찜질 15~20분(얼음은 수건에 싸서)','2~3일 뒤부터 아프지 않은 만큼 조금씩 움직여요'],['발을 디딜 수 없거나 모양이 이상하면','저리거나 감각이 둔하면 → 병원']],
+  ['heat','🥵','더위 먹음','어지럽고 메스껍고 땀이 많이 날 때',['그늘·시원한 곳으로 옮겨 쉬어요','옷을 느슨하게 하고 젖은 수건·부채로 식혀요','정신이 또렷하면 물·이온음료를 조금씩 마셔요'],['헛소리·의식이 흐리면','몸이 뜨겁고 땀이 멎었으면','토해서 못 마시면 → 119, 기다리는 동안 계속 식혀요']],
+  ['faint','💫','어지러울 때','핑 돌거나 눈앞이 하얘질 때',['바로 멈추고 앉거나 누워요','누웠으면 다리를 조금 올려요','오래 굶었으면 단 음료를 조금 마셔요','괜찮아져도 그날은 쉬어요'],['정신을 잃었거나','가슴이 아프거나 숨이 몹시 차면 → 119']],
+  ['chest','❤️','가슴 통증·숨참','가슴이 조이거나 숨이 안 쉬어질 때',['바로 멈추고 편하게 앉아요','119에 전화하고 혼자 있지 않아요','스스로 운전해서 가지 않아요'],['의식이 없고 숨이 이상하면 바로 가슴 압박(심폐소생술)과 자동 심장 충격기(AED)를 찾아요 → 119']],
+  ['head','🤕','머리 부딪힘','넘어지거나 공·기구에 맞았을 때',['그날 운동은 그만해요','24시간은 혼자 있지 말고 지켜봐요','아프면 냉찜질, 진통제는 상담 뒤에'],['잠깐이라도 정신을 잃었거나','토하기를 반복하거나 두통이 심해지면','말이 어눌하거나 한쪽 힘이 빠지면 → 119']],
+  ['nose','🩸','코피','공에 맞거나 건조할 때',['앉아서 고개를 살짝 앞으로 숙여요(뒤로 젖히지 않아요)','콧방울 양쪽을 10분 동안 꾹 눌러요','멈춘 뒤 코를 세게 풀지 않아요'],['20분 넘게 안 멈추거나','머리를 다친 뒤 났다면 → 병원']],
+  ['hypo','🍬','저혈당','당뇨 약을 먹는데 떨리고 식은땀·멍해질 때',['멈추고 당 15g(사탕 3~4개, 주스 반 컵)을 먹어요','15분 뒤에도 그대로면 한 번 더','나아지면 간식을 조금 더 먹어요'],['정신이 흐리면 입에 넣지 말고 → 119']],
+  ['cut','🩹','까짐·베임','넘어지거나 기구에 긁혔을 때',['흐르는 물로 깨끗이 씻어요','깨끗한 천으로 눌러 피를 멈춰요','밴드나 거즈로 덮어요'],['10분 눌러도 피가 계속 나거나 깊으면','녹슨 것에 다쳤으면(파상풍) → 병원']],
+  ['back','🧍','허리 삐끗','들다가 허리가 찌릿할 때',['멈추고 편한 자세를 찾아요','하루 종일 누워 있기보다 아프지 않은 만큼 천천히 걸어요','무거운 것 들기는 며칠 쉬어요'],['다리가 저리거나 힘이 빠지면','대소변이 이상하면 → 바로 응급실']]];
+const FSA_I=[['blood','혈액형','예: A+'],['cond','앓는 병','예: 천식, 고혈압'],['allergy','알레르기','예: 벌, 땅콩'],['meds','먹는 약','예: 혈압약'],['cname','비상 연락','예: 가족'],['cphone','연락처','010-…']];
+let FSA_OPEN=null;
+function fsaSt(){ const v=LS.get('fsa',null); const o=v&&typeof v==='object'?v:{}; o.info=o.info||{}; return o; }
+function fsaTel(p){ return String(p||'').replace(/[^0-9+]/g,''); }
+function fsaCardHtml(){ const v=fsaSt(), I=v.info, S=FSA_S.find(x => x[0]===FSA_OPEN), filled=FSA_I.filter(([k]) => I[k]).length, tel=fsaTel(I.cphone);
+  return `<div class="card fsa-card"><div class="spread"><h2>🩹 운동 중 이럴 땐 ${tip('운동하다 흔히 생기는 일에 먼저 할 일과, 병원·119가 필요한 신호를 모았어요. 일반적인 응급 처치 안내이고 진단이나 치료가 아니에요. 조금이라도 위험해 보이면 망설이지 말고 119에 전화해요. 내 응급 정보는 이 기기에만 저장돼요.')}</h2><a class="btn sm fsa-119" href="tel:119">📞 119</a></div>
+    <div class="fsa-grid">${FSA_S.map(([k,ic,n]) => `<button class="fsa-c${FSA_OPEN===k?' on':''}" data-fsa="${k}"><span>${ic}</span>${n}</button>`).join('')}</div>
+    ${S?`<div class="fsa-box"><b>${S[1]} ${S[2]}</b><small class="muted"> · ${S[3]}</small><ol>${S[4].map(x => `<li>${x}</li>`).join('')}</ol><div class="fsa-red"><b>이럴 땐 바로 도움을 받아요</b><ul>${S[5].map(x => `<li>${x}</li>`).join('')}</ul></div></div>`:`<p class="small muted" style="margin:8px 0 0">상황을 누르면 먼저 할 일이 나와요.</p>`}
+    <details class="fsa-me"${filled?'':''}><summary>🆘 내 응급 정보 ${filled?`<span class="small muted">${filled}/${FSA_I.length}칸</span>`:'<span class="small muted">비어 있음</span>'}</summary>
+      <p class="small muted" style="margin:4px 0 6px">다쳤을 때 주변 사람이나 구급대원에게 보여 줄 수 있어요.</p>
+      <div class="fsa-f">${FSA_I.map(([k,n,ph]) => `<label>${n}<input data-fsai="${k}" value="${esc(I[k]||'')}" placeholder="${ph}" maxlength="30" type="${k==='cphone'?'tel" inputmode="tel':'text'}"></label>`).join('')}</div>
+      ${tel?`<a class="btn sm ghost" style="margin-top:8px" href="tel:${tel}">📞 ${esc(I.cname||'비상 연락')}에게 전화</a>`:''}</details></div>`; }
+function fsaRedraw(){ const el=document.querySelector('.fsa-card'); if(!el) return; const op=el.querySelector('details.fsa-me')&&el.querySelector('details.fsa-me').open, w=document.createElement('div'); w.innerHTML=fsaCardHtml(); const n=w.firstElementChild; if(op) n.querySelector('details.fsa-me').open=true; el.replaceWith(n); }
+document.addEventListener('click', ev => { const b=ev.target.closest('.fsa-card [data-fsa]'); if(!b) return; FSA_OPEN=FSA_OPEN===b.dataset.fsa?null:b.dataset.fsa; fsaRedraw(); });
+document.addEventListener('change', ev => { const f=ev.target.closest&&ev.target.closest('.fsa-card [data-fsai]'); if(!f) return; const v=fsaSt(); const val=String(f.value||'').trim().slice(0,30); if(val) v.info[f.dataset.fsai]=val; else delete v.info[f.dataset.fsai]; LS.set('fsa', v); setTimeout(fsaRedraw); });
+window.__fsa={st:fsaSt, S:FSA_S, html:fsaCardHtml};
 /* ---------- 부상 회복 일지: 다친 곳·날마다 통증 0~10·복귀 단계, 무릎·허리·어깨·손목은 '아픈 곳 피하기'와 이어짐 ---------- */
 const INJ_P=[['knee','무릎'],['back','허리'],['shoulder','어깨'],['wrist','손목'],['ankle','발목'],['elbow','팔꿈치'],['hip','엉덩이·고관절'],['neck','목'],['ham','허벅지 뒤'],['calf','종아리'],['etc','다른 곳']];
 const INJ_S={l:'왼쪽',r:'오른쪽',b:'양쪽',n:''};
