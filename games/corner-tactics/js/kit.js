@@ -845,6 +845,15 @@ const B = {
     for(const sx of [-1, 1]) f.add(mesh(new THREE.SphereGeometry(0.12, 6, 4), lf, sx * 0.2, -0.38, -0.05, 0, 0, sx * 0.8, [1.6, 0.6, 0.2]));
     g.userData.efx = t => { f.rotation.z = -0.35 + Math.sin(t * 0.8) * 0.08; };
     return { bone: 'head', obj: g }; },
+  // 박 바가지: 왼쪽 허리에 끈으로 찬 반쪽 박 바가지(누런 겉+하얀 테), 안에 빗물이 찰랑
+  bagaji: (k) => { const g = new THREE.Group(); const sh = M(0xd8c47a); const rim = M(0xf4ecd0); const wt = M(0x6ab8f0, { roughness: 0.1, emissive: 0x1a4a7a, emissiveIntensity: 0.3 }); const st = M(0x8a6a3a);
+    const b = new THREE.Group(); b.position.set(-0.6, 0.02, 0.22); b.rotation.set(0.35, 0, 0.3); g.add(b);
+    b.add(mesh(new THREE.SphereGeometry(0.22, 12, 8, 0, Math.PI * 2, Math.PI / 2, Math.PI / 2), sh, 0, 0, 0));
+    b.add(mesh(new THREE.TorusGeometry(0.215, 0.025, 4, 18), rim, 0, 0, 0, Math.PI / 2, 0, 0));
+    const w = mesh(new THREE.CircleGeometry(0.19, 14), wt, 0, -0.04, 0, -Math.PI / 2, 0, 0); b.add(w);
+    for(const sx of [-1, 1]) b.add(mesh(new THREE.CylinderGeometry(0.012, 0.012, 0.32, 4), st, sx * 0.14, 0.14, 0, 0, 0, -sx * 0.45));
+    g.userData.efx = t => { w.position.y = -0.04 + Math.sin(t * 2.2) * 0.012; b.rotation.z = 0.3 + Math.sin(t * 1.6) * 0.05; };
+    return { bone: 'hips', obj: g }; },
   // 모 다발: 왼쪽 허리에 찬 볏짚 끈으로 묶은 초록 모 다발(가는 잎 여럿+흙 묻은 뿌리), 잎이 살랑
   mobundle: (k) => { const g = new THREE.Group(); const lf = M(0x6ac84a); const lf2 = M(0x4aa83a); const rt = M(0x7a5a3a); const tie = M(0xe0c070);
     const b = new THREE.Group(); b.position.set(-0.62, 0.0, 0.25); b.rotation.set(0.2, 0, 0.35); g.add(b);

@@ -654,6 +654,14 @@ export function buildWorld(act, maps, art){
       const tray = new THREE.Mesh(new THREE.BoxGeometry(0.8, 0.12, 0.5), new THREE.MeshStandardMaterial({ color: 0x6ab84a })); tray.position.set(0.7, 0.06, 0.3); gg.add(tray);
       gg.position.set(spot.x, TOPY, spot.z); g.add(gg); }
   }
+  if(act === 91){ // 소서 장맛비 쏟아지는 처마 밑: 길에서 먼 곳에 작은 한옥 한 채(흰 벽·검은 기와지붕·들린 추녀)
+    const spot = tiles.filter(t => !t.edge && t.c >= 6 && t.c <= COLS - 11 && t.r >= 4 && t.r <= ROWS - 5 && (t.kind === 'grass' || t.kind === 'meadow') && !nodes.some(n => Math.abs(n.c - t.c) + Math.abs(n.r - t.r) <= 1)).sort((a, b) => b.dd - a.dd)[0];
+    if(spot){ spot.kind = 'built'; const gg = new THREE.Group(); const wl = new THREE.MeshStandardMaterial({ color: 0xece4d4 }); const rf = new THREE.MeshStandardMaterial({ color: 0x3e424c, flatShading: true }); const wd = new THREE.MeshStandardMaterial({ color: 0x7a4a2a });
+      const wall = new THREE.Mesh(new THREE.BoxGeometry(1.4, 0.6, 0.8), wl); wall.position.y = 0.3; gg.add(wall); for(const x of [-0.68, 0, 0.68]){ const p = new THREE.Mesh(new THREE.BoxGeometry(0.07, 0.6, 0.07), wd); p.position.set(x, 0.3, 0.42); gg.add(p); }
+      const roof = new THREE.Mesh(new THREE.CylinderGeometry(0.7, 0.7, 1.9, 3, 1), rf); roof.rotation.z = Math.PI / 2; roof.rotation.x = Math.PI; roof.scale.set(1, 1, 0.6); roof.position.y = 0.85; gg.add(roof);
+      for(const sx of [-1, 1]){ const t = new THREE.Mesh(new THREE.ConeGeometry(0.06, 0.35, 5), rf); t.position.set(sx * 1.0, 0.65, 0.45); t.rotation.z = -sx * 0.9; gg.add(t); }
+      gg.position.set(spot.x, TOPY, spot.z); g.add(gg); }
+  }
   if(act === 90){ // 하지 가장 긴 낮의 해바라기 언덕: 길에서 먼 곳에 큰 해바라기 셋과 원두막
     const spot = tiles.filter(t => !t.edge && t.c >= 6 && t.c <= COLS - 11 && t.r >= 4 && t.r <= ROWS - 5 && (t.kind === 'grass' || t.kind === 'meadow') && !nodes.some(n => Math.abs(n.c - t.c) + Math.abs(n.r - t.r) <= 1)).sort((a, b) => b.dd - a.dd)[0];
     if(spot){ spot.kind = 'built'; const gg = new THREE.Group(); const st = new THREE.MeshStandardMaterial({ color: 0x5a8a3a }); const pt = new THREE.MeshStandardMaterial({ color: 0xf8c83a }); const ct = new THREE.MeshStandardMaterial({ color: 0x5a3a1a });
