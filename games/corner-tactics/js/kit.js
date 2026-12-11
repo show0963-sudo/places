@@ -783,6 +783,12 @@ const B = {
     g.add(mesh(new THREE.TorusGeometry(0.15, 0.02, 6, 16), gl, 0, 0.33, -0.585, Math.PI / 2 - 0.15, 0, 0));
     for(const sd of [-1, 1]) g.add(mesh(new THREE.BoxGeometry(0.05, 0.62, 0.04), st, sd * 0.17, 0.18, -0.2, 0.25, 0, 0));
     if(k.big) g.scale.setScalar(1.25); return { bone: 'chest', obj: g }; },
+  // 털모자: 머리에 꼭 맞는 니트 반구+접힌 골 띠+꼭대기 방울
+  beanie: (k) => { const g = new THREE.Group(); const m = M(k.c || 0x3a6ad8, { roughness: 1 }); const b = M(k.c2 || 0xffffff, { roughness: 1, flatShading: true }); m.side = THREE.DoubleSide;
+    g.add(mesh(new THREE.SphereGeometry(0.66, 16, 8, 0, Math.PI * 2, 0, Math.PI / 2.3), m, 0, 0.5, -0.02, -0.08, 0, 0, [1, 1.05, 1.05]));
+    g.add(mesh(new THREE.TorusGeometry(0.6, 0.09, 6, 22), b, 0, 0.62, -0.01, Math.PI / 2 - 0.1, 0, 0));
+    g.add(mesh(new THREE.IcosahedronGeometry(0.16, 1), b, 0, 1.22, -0.06));
+    if(k.big) g.scale.setScalar(1.15); return { bone: 'head', obj: g }; },
   // 귀마개: 머리 위로 넘어가는 반원 띠+양쪽 귀를 덮는 복슬복슬 털 뭉치
   earmuff: (k) => { const g = new THREE.Group(); const b = M(k.c2 || 0xffffff, { roughness: 0.6 }); const f = M(k.c || 0xff6a8a, { roughness: 1, flatShading: true });
     g.add(mesh(new THREE.TorusGeometry(0.7, 0.045, 6, 20, Math.PI), b, 0, 0.36, 0.02));

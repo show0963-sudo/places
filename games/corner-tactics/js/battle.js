@@ -892,6 +892,7 @@ export class Battle {
         else this.damage(e, 3 + Math.floor(P.n / 2), ['눈썰매 박치기'], null); hits.push({ q: e.q, r: e.r, ally }); }
       rides.push({ uid: v.uid, from, to: { q: v.q, r: v.r }, n: P.n, ally }); }
     this.emit({ t: 'sleds', list: this.sledList(), rides, hits, born: [], why }); this.checkEnd(); }
+  sledAim(){ return [...this.tiles.values()].filter(t => t.sled).map(t => { const v = this.unitAt(t.q, t.r); const who = v && !v.boss ? (v.side === 'ally' ? 'ally' : 'foe') : null; const d = who === 'foe' ? 3 : 0; const P = this.sledPeek(t, d); const hit = P.hit && who && P.hit.side !== v.side ? { q: P.hit.q, r: P.hit.r } : null; return { q: t.q, r: t.r, d, n: P.n, who, hit }; }); }
   sledRisk(p, u){ if(u.boss) return 0; const t = this.tile(p.q, p.r); if(!t || !t.sled) return 0; const P = this.sledPeek(p, u.side === 'ally' ? 0 : 3); return P.hit && P.hit.side !== u.side && P.hit !== u ? (u.side === 'ally' ? -6 : -2) : (u.side === 'ally' ? -1 : 0); }
   // 고추잠자리 단풍 들판: 갈대 횃대(⚘)마다 고추잠자리. 라운드마다 횃대 곁 1칸에 아군이 있고 적보다 적지 않으면, 잠자리가 6방향 중 적이 가장 많이 걸리는 곧은 줄(5칸, 바위·깊은 물에서 멈춤)로 돌진해 줄 위 적 모두 4×dragX(+4 합동 redwings)+표식. 적만 곁에 있으면 아군 쪽 줄로 돌진해 3 피해. 'now'(고추잠자리 떼)는 곁과 상관없이 모든 횃대에서 아군 돌진
   perchList(){ return [...this.tiles.values()].filter(t => t.perch).map(t => ({ q: t.q, r: t.r })); }
