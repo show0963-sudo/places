@@ -797,6 +797,12 @@ body.inst-drum .kw-card{display:none}
 .mrf-st{display:flex}.mrf-st button{background:none!important;border:0!important;padding:0 1px!important;min-width:0!important;font-size:15px;color:rgba(127,127,127,.6)}.mrf-st button.on{color:#FFD60A}
 .mrf-meta{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin:4px 0}.mrf-bpm{font-weight:700;color:#64D2FF;font-size:13px}.mrf-c{font-size:11px;padding:2px 8px;border-radius:999px;background:rgba(127,127,127,.18)}
 .mrf-act{display:flex;flex-wrap:wrap;gap:4px}.mrf-act button{font-size:12px;padding:4px 9px!important;min-width:0!important;border-radius:999px}.mrf-act button.on{background:#0A84FF!important;color:#fff!important}.mrf-add{font-size:12px;margin:0 0 8px;padding:4px 10px!important;border-radius:999px}
+.exm-f{display:grid;gap:8px;padding:10px;border-radius:14px;background:rgba(127,127,127,.1);margin-bottom:8px}.exm-f input,.exm-f select{width:100%;min-width:0}.exm-f2{display:grid;grid-template-columns:1fr 1fr;gap:8px}.exm-btns{display:flex;gap:6px;justify-content:flex-end}
+.exm-st{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin:8px 0}.exm-st>div{display:grid;text-align:center;padding:8px 4px;border-radius:12px;background:rgba(127,127,127,.12)}.exm-st b{font-size:20px}.exm-st span{font-size:11px;opacity:.75}
+.exm-nxs{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin:4px 0 8px;font-size:12px}.exm-nxs span{padding:3px 9px;border-radius:999px;background:rgba(255,159,10,.18)}
+.exm-r{display:flex;gap:10px;padding:10px 0;border-top:1px solid rgba(127,127,127,.2)}.exm-ic{width:36px;height:36px;flex:none;border-radius:12px;display:grid;place-items:center;font-size:18px;background:rgba(127,127,127,.16)}.exm-r.up .exm-ic{background:rgba(255,159,10,.25)}.exm-r.win .exm-ic{background:rgba(255,214,10,.28)}
+.exm-t{flex:1;min-width:0;display:grid;gap:2px}.exm-h{display:flex;gap:8px;align-items:baseline;flex-wrap:wrap}.exm-h b{font-size:15px}.exm-h em{font-style:normal;font-weight:700;color:#FF9F0A}.exm-res{font-size:13px;font-weight:700;color:#FFD60A}.exm-t small{font-size:12px;opacity:.75}
+.exm-fb{font-size:13px;opacity:.9;font-style:italic}.exm-nx{font-size:12px;color:#FF9F0A}.exm-b{display:flex;flex-direction:column;gap:4px;flex:none}.exm-b button{font-size:12px;padding:4px 8px!important;min-width:0!important;border-radius:999px}
 .im-bar{display:flex;height:12px;border-radius:6px;overflow:hidden;background:rgba(120,120,128,.15);margin-top:10px}.im-bar i{display:block;height:100%}.im-bar .ct{background:#34C759}.im-bar .sc{background:#0A84FF}.im-bar .out{background:#FF9500}
 .iv-ans button.ok{background:rgba(52,199,89,.22)!important}.iv-ans button.no{background:rgba(255,59,48,.2)!important}
 .rhy-play{margin:4px 0 10px;padding:14px;border:1px solid var(--line);border-radius:16px;background:var(--bg)}
@@ -1936,6 +1942,10 @@ body.inst-drum .kw-card{display:none}
     <p class="hint" data-help="가 볼 연주회를 적어 두면 며칠 남았는지 세고 캘린더(.ics)에 넣을 수 있어요. 프로그램 곡을 미리 들어 두면 훨씬 재미있어요. 다녀온 뒤엔 별점과 한 줄 느낌을 남기고, 마음에 든 곡은 '배우고 싶은 곡'에 바로 담을 수 있어요.">가 볼 연주회와 다녀온 연주회를 모아 둬요.</p>
     <div class="cn-in"><input type="date" id="cnD" aria-label="날짜"><input type="time" id="cnTm" aria-label="시작 시각(선택)"><input type="text" id="cnT" maxlength="40" placeholder="공연 이름(예: 신년 음악회)" aria-label="공연 이름"><input type="text" id="cnW" maxlength="30" placeholder="연주자(선택)" aria-label="연주자"><input type="text" id="cnP" maxlength="30" placeholder="장소(선택)" aria-label="장소"><input type="text" id="cnG" maxlength="120" placeholder="곡, 쉼표로 나눠서(선택)" aria-label="프로그램 곡"><button id="cnAdd">추가</button></div>
     <div id="cnBody"></div>
+  </div>
+  <div class="card exm-card" id="exmCard" style="margin-top:12px"><div class="card-head"><h2>시험·콩쿠르 기록</h2><span class="hint" id="exmSum"></span></div>
+    <p class="hint" data-help="급수·등급 시험, 콩쿠르, 오디션·입시, 발표회처럼 평가받는 무대를 모아요. 다가오는 날은 남은 날을 세고 캘린더(.ics)에 넣을 수 있어요. 다녀온 뒤에는 결과·점수와 심사평, 다음에 고칠 점을 적어 두면 다음 준비 때 한눈에 보여요. 발표회 준비 카드와 함께 쓰면 좋아요.">급수 시험·콩쿠르·오디션의 결과와 심사평을 모아요.</p>
+    <div id="exmBody"></div>
   </div>
   <div class="card hk-card" id="hkCard" style="margin-top:12px"><div class="card-head"><h2>연습 습관 만들기</h2><span class="hint" id="hkSum"></span></div>
     <p class="hint" data-help="'언제 → 무엇을'을 미리 정해 두면(예: 저녁 먹은 뒤 → 악기 꺼내 롱톤 2분) 마음먹지 않아도 연습이 시작돼요. 최소 시간만 채우면 성공이라 피곤한 날도 이어 갈 수 있어요. 연습 시간은 연습 기록에서 자동으로 세요. 막히는 이유와 대책도 적어 두면 좋아요.">'언제 → 무엇을'을 정해 두고 아주 작게 시작해요.</p>
@@ -4177,6 +4187,35 @@ $('#szGo').onclick=()=>{const inst=$('#szInst').value,v=+$('#szV').value,T=SZ_T[
 $('#szOut').addEventListener('click',e=>{const x=e.target.closest('[data-szx]');if(!x)return;const[d,v,inst]=x.dataset.szx.split('|'),S=LS.get('size',{log:[]});const i=S.log.findIndex(y=>y.d===d&&String(y.v)===v&&y.inst===inst);if(i>=0)S.log.splice(i,1);LS.set('size',S);szShow()});
 (function(){const S=LS.get('size',{}),k=S.inst||(SZ_T[settings.instrument]?settings.instrument:'violin');$('#szInst').value=k;szPh();szShow()})();
 window.__sz={find:szFind,show:szShow};
+/* ---------- 시험·콩쿠르 기록: 급수 시험·콩쿠르·오디션·발표회 등 평가 무대(vp.exams [{id,d,k,n,pc,res,sc,fb,nx}] 60). 다가오는 것 D-n·.ics, 지난 것 결과·점수·심사평·다음에 고칠 점, 위쪽에 횟수·수상/합격·최고 점수·최근 고칠 점 모아 보기 ---------- */
+var EXM_K=[['grade','📜','급수·등급 시험'],['comp','🏆','콩쿠르'],['aud','🎫','오디션·입시'],['rec','🎻','발표회'],['etc','📝','그 밖의 평가']],EXM_FORM=null;
+function exmL(){return(LS.get('exams',[])||[]).slice().sort((a,b)=>a.d<b.d?-1:1)}
+function exmWin(x){return /상|합격|통과|입상|우수|1등|금|은|동|pass/i.test(x.res||'')}
+function exmIcs(x){const dd=x.d.replace(/-/g,''),e=new Date(x.d+'T00:00');e.setDate(e.getDate()+1);const p=n=>String(n).padStart(2,'0'),en=`${e.getFullYear()}${p(e.getMonth()+1)}${p(e.getDate())}`,stamp=new Date().toISOString().replace(/[-:]/g,'').replace(/\.\d+/,''),k=EXM_K.find(y=>y[0]===x.k)||EXM_K[4];
+  return['BEGIN:VCALENDAR','VERSION:2.0','PRODID:-//Bless Nook//Practice//KO','CALSCALE:GREGORIAN','BEGIN:VEVENT',`UID:vp-exm-${x.id}@bless-nook`,`DTSTAMP:${stamp}`,`DTSTART;VALUE=DATE:${dd}`,`DTEND;VALUE=DATE:${en}`,`SUMMARY:${icsEsc(k[1]+' '+(x.n||k[2]))}`,x.pc?`DESCRIPTION:${icsEsc('곡: '+x.pc)}`:'','BEGIN:VALARM\r\nTRIGGER:-P1D\r\nACTION:DISPLAY\r\nDESCRIPTION:내일이에요\r\nEND:VALARM','END:VEVENT','END:VCALENDAR'].filter(Boolean).join('\r\n')}
+function exmShow(){const box=$('#exmBody');if(!box)return;const L=exmL(),t=todayKey(),up=L.filter(x=>x.d>=t&&!x.res),past=L.filter(x=>x.d<t||x.res).reverse(),f=EXM_FORM;
+  const wins=past.filter(exmWin).length,scs=past.filter(x=>x.sc>0),best=scs.length?Math.max(...scs.map(x=>x.sc)):0;$('#exmSum').textContent=past.length?`${past.length}번${wins?` · 수상·합격 ${wins}`:''}`:'';
+  const kOf=k=>EXM_K.find(y=>y[0]===k)||EXM_K[4],dn=d=>Math.round((new Date(d+'T00:00')-new Date(t+'T00:00'))/864e5);
+  const form=f?`<div class="exm-f"><div class="exm-f2"><select id="exmK" aria-label="종류">${EXM_K.map(([k,ic,n])=>`<option value="${k}"${k===f.k?' selected':''}>${ic} ${n}</option>`).join('')}</select><input type="date" id="exmD" value="${f.d||''}" aria-label="날짜"></div>
+    <input type="text" id="exmN" maxlength="40" placeholder="이름 (예: 음악협회 바이올린 5급)" value="${esc(f.n||'')}"><input type="text" id="exmPc" maxlength="60" placeholder="곡 (예: 사이츠 협주곡 2번 1악장)" value="${esc(f.pc||'')}">
+    <div class="exm-f2"><input type="text" id="exmRes" maxlength="20" placeholder="결과 (예: 합격, 은상)" value="${esc(f.res||'')}"><input type="number" id="exmSc" min="0" max="100" placeholder="점수" value="${f.sc||''}"></div>
+    <input type="text" id="exmFb" maxlength="120" placeholder="심사평 (들은 말 그대로)" value="${esc(f.fb||'')}"><input type="text" id="exmNx" maxlength="80" placeholder="다음에 고칠 점" value="${esc(f.nx||'')}">
+    <div class="exm-btns"><button id="exmCancel">취소</button><button class="primary" id="exmSave">${f.id?'고치기':'넣기'}</button></div></div>`:`<div class="exm-btns" style="justify-content:flex-start"><button class="primary" id="exmNew">+ 시험·대회 적기</button></div>`;
+  const nxs=past.filter(x=>x.nx).slice(0,3);
+  const row=x=>{const k=kOf(x.k),u=x.d>=t&&!x.res,d=dn(x.d);return `<div class="exm-r${u?' up':''}${exmWin(x)?' win':''}"><div class="exm-ic">${k[1]}</div><div class="exm-t"><div class="exm-h"><b>${esc(x.n||k[2])}</b>${u?`<em>${d?`D-${d}`:'오늘'}</em>`:x.res?`<span class="exm-res">${esc(x.res)}${x.sc?` · ${x.sc}점`:''}</span>`:x.sc?`<span class="exm-res">${x.sc}점</span>`:''}</div>
+    <small>${x.d.slice(2).replace(/-/g,'.')} · ${k[2]}${x.pc?` · ${esc(x.pc)}`:''}</small>${x.fb?`<div class="exm-fb">“${esc(x.fb)}”</div>`:''}${x.nx?`<div class="exm-nx">→ ${esc(x.nx)}</div>`:''}${!u&&!x.res&&!x.sc?'<div class="hint">결과를 적어 주세요</div>':''}</div>
+    <div class="exm-b">${u?`<button data-exmics="${x.id}" title="캘린더에 넣기">📅</button>`:''}<button data-exmed="${x.id}">고치기</button><button data-exmx="${x.id}">✕</button></div></div>`};
+  box.innerHTML=form+(L.length?`${past.length?`<div class="exm-st"><div><b>${past.length}</b><span>다녀온 무대</span></div><div><b>${wins}</b><span>수상·합격</span></div><div><b>${best||'-'}</b><span>최고 점수</span></div></div>`:''}
+    ${nxs.length?`<div class="exm-nxs"><b>최근 고칠 점</b>${nxs.map(x=>`<span>${esc(x.nx)}</span>`).join('')}</div>`:''}${up.map(row).join('')}${past.slice(0,8).map(row).join('')}`:(f?'':'<p class="hint" style="margin:8px 0 0">다가오는 급수 시험이나 콩쿠르를 넣어 보세요.</p>'));
+  const g=id=>box.querySelector(id);
+  if(g('#exmNew'))g('#exmNew').onclick=()=>{EXM_FORM={k:'grade',d:(()=>{const x=new Date();x.setDate(x.getDate()+30);return todayKey(x)})()};exmShow()};
+  if(f){g('#exmCancel').onclick=()=>{EXM_FORM=null;exmShow()};g('#exmSave').onclick=()=>{const d=g('#exmD').value;if(!/^\d{4}-\d{2}-\d{2}$/.test(d))return toast('날짜를 골라 주세요');const n=g('#exmN').value.trim();if(!n)return toast('이름을 적어 주세요');
+    const sc=Math.round(+g('#exmSc').value||0),o={id:f.id||('ex'+Date.now().toString(36)+Math.random().toString(36).slice(2,5)),d,k:g('#exmK').value,n,pc:g('#exmPc').value.trim(),res:g('#exmRes').value.trim(),sc:sc>0&&sc<=100?sc:0,fb:g('#exmFb').value.trim(),nx:g('#exmNx').value.trim()};
+    const A=LS.get('exams',[])||[],i=A.findIndex(x=>x.id===o.id);if(i>=0)A[i]=o;else A.push(o);LS.set('exams',A.slice(-60));EXM_FORM=null;exmShow();toast(exmWin(o)?'축하해요! 🎉':i>=0?'고쳤어요':'적었어요')}}
+  box.querySelectorAll('[data-exmed]').forEach(b=>b.onclick=()=>{const x=exmL().find(y=>y.id===b.dataset.exmed);if(!x)return;EXM_FORM={...x};exmShow();$('#exmCard').scrollIntoView({block:'start',behavior:'smooth'})});
+  box.querySelectorAll('[data-exmics]').forEach(b=>b.onclick=()=>{const x=exmL().find(y=>y.id===b.dataset.exmics);if(!x)return;const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([exmIcs(x)],{type:'text/calendar'}));a.download=`exam-${x.d}.ics`;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),4000);toast('.ics 파일을 받았어요. 캘린더 앱에서 열어 주세요')});
+  box.querySelectorAll('[data-exmx]').forEach(b=>b.onclick=()=>{if(b.dataset.sure!=='1'){b.dataset.sure='1';b.textContent='지울까요?';return}LS.set('exams',(LS.get('exams',[])||[]).filter(y=>y.id!==b.dataset.exmx));exmShow()})}
+window.__exm={list:exmL,win:exmWin,ics:exmIcs,show:exmShow};
 /* ---------- 연주회 다이어리: 가 볼·다녀온 연주회(vp.concerts [{id,d,tm,t,who,place,prog,star,memo}] 100개), D-n·캘린더(.ics)·미리 듣기, 다녀온 뒤 별점·한 줄·곡을 배우고 싶은 곡에 담기 ---------- */
 let CN_DEL=null;
 function cnList(){return LS.get('concerts',[])}
@@ -7529,6 +7568,7 @@ function renderPlan(){try{bkInfo()}catch(e){}
   try{mrfShow()}catch(e){console.warn('mrf',e)}
   try{qtShow()}catch(e){console.warn('qt',e)}
   try{cnShow()}catch(e){console.warn('cn',e)}
+  try{exmShow()}catch(e){console.warn('exm',e)}
   try{jdShow()}catch(e){console.warn('jd',e)}
   try{hkShow()}catch(e){console.warn('hk',e)}
   try{awyShow()}catch(e){console.warn('awy',e)}
