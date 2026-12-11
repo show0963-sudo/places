@@ -24,9 +24,9 @@ const persist = () => { try{ localStorage.setItem(KEY, JSON.stringify(save)); }c
 const MATS = {wood:{name:'목재', c:'#C98B4F'}, tile:{name:'타일', c:'#69A5FF'}, paint:{name:'페인트', c:'#FF7A9A'}, bolt:{name:'나사', c:'#8E939E'}, gear:{name:'톱니', c:'#FFB800'}};
 const AREAS = [
   {name:'창고 입구', desc:'먼지와 녹슨 못이 굴러다녀요', floor:'#FFFFFF', alt:'#F6F7FA', wall:'#D9DCE4', mat:'bolt', foes:['dust', 'nail', 'moth'], boss:'dustking'},
-  {name:'목공방', desc:'나무좀과 톱밥 유령이 살아요', floor:'#FFF9F1', alt:'#FBF1E2', wall:'#E7D3B8', mat:'wood', foes:['nail', 'worm', 'sawdust', 'fire', 'moth', 'lid', 'tape', 'shadow', 'mallet', 'laser', 'tacker', 'plumb', 'fogger', 'brace', 'reel', 'hone', 'ratchet', 'seesaw', 'bellows', 'cclamp', 'plate'], boss:'sawbot'},
+  {name:'목공방', desc:'나무좀과 톱밥 유령이 살아요', floor:'#FFF9F1', alt:'#FBF1E2', wall:'#E7D3B8', mat:'wood', foes:['nail', 'worm', 'sawdust', 'fire', 'moth', 'lid', 'tape', 'shadow', 'mallet', 'laser', 'tacker', 'plumb', 'fogger', 'brace', 'reel', 'hone', 'ratchet', 'seesaw', 'bellows', 'cclamp', 'plate', 'suction'], boss:'sawbot'},
   {name:'타일방', desc:'깨진 타일 조각이 몰려다녀요', floor:'#F5FAFF', alt:'#E8F2FE', wall:'#C9DCF2', mat:'tile', foes:['shard', 'worm', 'slime', 'spring', 'sawdust', 'mole', 'glue', 'shadow', 'piggy', 'swap', 'mirror', 'torch', 'grinder', 'claw', 'fogger', 'brace', 'tbox', 'reel', 'hone', 'dustpan', 'jack', 'cord'], boss:'golem'},
-  {name:'페인트실', desc:'물감 방울이 튀고 번져요', floor:'#FFF6F8', alt:'#FDE8EE', wall:'#F2CCD8', mat:'paint', foes:['drop', 'slime', 'oil', 'shard', 'robo', 'lid', 'mole', 'glue', 'magnet', 'roller', 'clockbot', 'piggy', 'mirror', 'torch', 'plumb', 'claw', 'sprayer', 'mender', 'mimic', 'dustpan', 'jack', 'bellows', 'plate'], boss:'octo'},
+  {name:'페인트실', desc:'물감 방울이 튀고 번져요', floor:'#FFF6F8', alt:'#FDE8EE', wall:'#F2CCD8', mat:'paint', foes:['drop', 'slime', 'oil', 'shard', 'robo', 'lid', 'mole', 'glue', 'magnet', 'roller', 'clockbot', 'piggy', 'mirror', 'torch', 'plumb', 'claw', 'sprayer', 'mender', 'mimic', 'dustpan', 'jack', 'bellows', 'plate', 'suction'], boss:'octo'},
   {name:'다락 기계실', desc:'고장 난 기계들이 깨어나요', floor:'#F8F7FF', alt:'#EEEBFD', wall:'#D8D2F2', mat:'gear', foes:['robo', 'drop', 'oil', 'fire', 'spring', 'sawdust', 'spark', 'tape', 'magnet', 'roller', 'clockbot', 'swap', 'mallet', 'laser', 'tacker', 'grinder', 'sprayer', 'mender', 'tbox', 'mimic', 'ratchet', 'seesaw', 'cclamp', 'cord'], boss:'mainbot'}
 ];
 const FLOORS_PER = 4, TOTAL_FLOORS = AREAS.length * FLOORS_PER;
@@ -64,6 +64,7 @@ const FOES = {
   hone:{name:'숫돌 로봇', hp:16, atk:4, def:1, xp:10, ai:'hone', col:'#6C7A89'},
   jack:{name:'잭 로봇', hp:16, atk:5, def:1, xp:10, ai:'jack', col:'#E8B931'},
   cord:{name:'연장선 로봇', hp:16, atk:6, def:1, xp:10, ai:'cord', col:'#F59F00'},
+  suction:{name:'흡착판 로봇', hp:18, atk:5, def:1, xp:10, ai:'suction', col:'#7048E8'},
   plate:{name:'철판 로봇', hp:16, atk:4, def:1, xp:10, ai:'plate', col:'#868E96'},
   cclamp:{name:'C클램프 로봇', hp:16, atk:4, def:1, xp:10, ai:'grip', col:'#5C7CFA'},
   bellows:{name:'풀무 로봇', hp:16, atk:5, def:1, xp:10, ai:'bellows', col:'#A0522D'},
@@ -430,6 +431,8 @@ const ACH = [
   {id:'jackDrop10', name:'쉬지 않는 망치', desc:'두 칸 넘게 올라간 잭 로봇을 때려 누적 10번 끌어내려요'},
   {id:'cord10', name:'코드 뽑기', desc:'연장선 로봇을 누적 10대 부숴요'},
   {id:'cordHit15', name:'팽팽한 줄 끝', desc:'줄이 팽팽하게 당겨진 연장선 로봇을 누적 15번 때려요'},
+  {id:'suction10', name:'뽁! 떼어 내기', desc:'흡착판 로봇을 누적 10대 부숴요'},
+  {id:'suctionHit15', name:'벽에서 떼어 놓고', desc:'벽에서 떨어진(곁에 벽이 하나도 없는) 흡착판 로봇을 누적 15번 때려요'},
   {id:'plate10', name:'철판 벗기기', desc:'철판 로봇을 누적 10대 부숴요'},
   {id:'plateHit15', name:'떨어진 틈으로', desc:'철판이 떨어진 철판 로봇을 누적 15번 때려요'},
   {id:'cclamp10', name:'클램프 풀기 장인', desc:'C클램프 로봇을 누적 10대 부숴요'},
@@ -772,6 +775,7 @@ function attack(f, mult = 1, pierce = false){
   if(f.ai === 'guard'){ if(lidUp(f)){ mult *= LID_BLOCK; save.stats.lidBlock = (save.stats.lidBlock || 0) + 1; texts.push({x:f.x + .5, y:f.y - .45, v:'팅! 막았어요', t:.8, c:'#8C98A8'}); sfx('ui'); }
     else { mult *= LID_OPEN; save.stats.lidOpen = (save.stats.lidOpen || 0) + 1; if(save.stats.lidOpen >= 15) grant('lidOpen15'); texts.push({x:f.x + .5, y:f.y - .45, v:'빈틈!', t:.8, c:'#FFB800'}); fx.push({ring:true, x:f.x + .5, y:f.y + .5, t:.25, max:.25, c:'#FFB800'}); } }
   if(f.ai === 'cord' && cordTaut(f) && !attack.extra){ mult *= CORD_OPEN; save.stats.cordHit = (save.stats.cordHit || 0) + 1; if(save.stats.cordHit >= 15) grant('cordHit15'); texts.push({x:f.x + .5, y:f.y - .45, v:'팽팽! 휘청', t:.8, c:'#F59F00'}); fx.push({ring:true, x:f.x + .5, y:f.y + .5, t:.22, max:.22, c:'#FFD43B'}); }
+  if(f.ai === 'suction' && !attack.extra){ if(studWalls(f) > 0){ mult *= SUC_K; save.stats.suctionBlock = (save.stats.suctionBlock || 0) + 1; texts.push({x:f.x + .5, y:f.y - .45, v:'착! 벽에 붙어 버텨요', t:.8, c:'#7048E8'}); } else { mult *= SUC_OPEN; save.stats.suctionHit = (save.stats.suctionHit || 0) + 1; if(save.stats.suctionHit >= 15) grant('suctionHit15'); texts.push({x:f.x + .5, y:f.y - .45, v:'뽁! 붙을 데가 없어요', t:.8, c:'#FFB800'}); } }
   if(f.ai === 'plate'){ if(!(f.plOff > 0)){ mult *= PLATE_K; f.plOff = PLATE_CD; save.stats.plateBreak = (save.stats.plateBreak || 0) + 1; texts.push({x:f.x + .5, y:f.y - .45, v:'탕! 철판이 떨어졌어요', t:.8, c:'#868E96'}); fx.push({ring:true, x:f.x + .5, y:f.y + .5, t:.22, max:.22, c:'#ADB5BD'}); } else if(!attack.extra){ mult *= PLATE_OPEN; save.stats.plateHit = (save.stats.plateHit || 0) + 1; if(save.stats.plateHit >= 15) grant('plateHit15'); texts.push({x:f.x + .5, y:f.y - .45, v:'맨몸!', t:.7, c:'#FFB800'}); } }
   if(f.ai === 'grip' && run.gripF === f && !attack.extra){ run.gripF = null; f.gripCd = GRIP_CD; save.stats.gripFree = (save.stats.gripFree || 0) + 1; if(save.stats.gripFree >= 15) grant('gripFree15'); texts.push({x:run.x + .5, y:run.y - .6, v:'끼익~ 풀려났어요', t:.8, c:'#5C7CFA'}); }
   if(f.ai === 'bellows' && f.bwC && !attack.extra){ f.bwC = 0; save.stats.bellowsPop = (save.stats.bellowsPop || 0) + 1; if(save.stats.bellowsPop >= 15) grant('bellowsPop15'); texts.push({x:f.x + .5, y:f.y - .45, v:'피식~ 바람 빠짐', t:.8, c:'#A0522D'}); }
@@ -976,6 +980,7 @@ function killFoe(f){
   if(f.kind === 'hone'){ save.stats.hones = (save.stats.hones || 0) + 1; if(save.stats.hones >= 10) grant('hone10'); if(!f.honedN){ save.stats.honeNone = (save.stats.honeNone || 0) + 1; if(save.stats.honeNone >= 10) grant('honeNone10'); } }
   if(f.honed && f.kind !== 'hone'){ save.stats.honeDefuse = (save.stats.honeDefuse || 0) + 1; }
   if(f.kind === 'cord'){ save.stats.cords = (save.stats.cords || 0) + 1; if(save.stats.cords >= 10) grant('cord10'); }
+  if(f.kind === 'suction'){ save.stats.suctions = (save.stats.suctions || 0) + 1; if(save.stats.suctions >= 10) grant('suction10'); }
   if(f.kind === 'plate'){ save.stats.plates = (save.stats.plates || 0) + 1; if(save.stats.plates >= 10) grant('plate10'); }
   if(f.kind === 'cclamp'){ save.stats.cclamps = (save.stats.cclamps || 0) + 1; if(save.stats.cclamps >= 10) grant('cclamp10'); if(run.gripF === f) run.gripF = null; }
   if(f.kind === 'bellows'){ save.stats.bellows = (save.stats.bellows || 0) + 1; if(save.stats.bellows >= 10) grant('bellows10'); }
@@ -1577,6 +1582,9 @@ function foeTurn(f){
     if(dist === 1){ foeHit(f); return; } const ox0 = f.x, oy0 = f.y; if(seesMe) stepFoe(f); else wander(f);
     if(Math.max(Math.abs(f.x - f.hx), Math.abs(f.y - f.hy)) > CORD_R){ f.x = ox0; f.y = oy0; save.stats.cordTug = (save.stats.cordTug || 0) + 1; if(seesMe) texts.push({x:f.x + .5, y:f.y - .6, v:'줄이 팽팽!', t:.7, c:'#F59F00'}); }
     return; }
+  if(f.ai === 'suction'){ // 흡착판 로봇: 곁(위아래좌우)에 벽이 하나라도 있으면 흡착판으로 붙어 받는 피해 ×SUC_K, 벽이 하나도 없는 탁 트인 칸에서는 ×SUC_OPEN — 넓은 데로 꾀어내 때려요
+    if(seesMe && dist <= 3 && !save.stats.suctionSeen){ save.stats.suctionSeen = 1; toast('흡착판 로봇은 벽에 붙어 있으면 잘 안 다쳐요 · 곁에 벽이 없는 넓은 칸으로 꾀어내 때리면 뽁! 크게 다쳐요', true); persist(); }
+    if(dist === 1){ foeHit(f); return; } if(seesMe){ stepFoe(f); return; } wander(f); return; }
   if(f.ai === 'plate'){ // 철판 로봇: 철판을 낀 동안 받는 피해가 10%로 줄어요 · 한 대 맞으면 철판이 떨어져 다음 내 차례 한 번은 맨몸(피해 ×1.3), 그 뒤 다시 끼워요 — 두 번 연달아 때려요
     if(f.plOff > 0){ f.plOff--; if(!f.plOff) texts.push({x:f.x + .5, y:f.y - .6, v:'철컥, 철판을 다시 끼웠어요', t:.8, c:'#868E96'}); }
     if(seesMe && dist <= 3 && !save.stats.plateSeen){ save.stats.plateSeen = 1; toast('철판 로봇은 철판을 낀 동안 거의 안 다쳐요 · 한 대 때려 철판을 떨어뜨리고, 바로 다음 차례에 한 번 더 때려요', true); persist(); }
@@ -1811,6 +1819,7 @@ function foeTurn(f){
 const LID_BLOCK = .25, LID_OPEN = 1.4;
 const CORD_R = 3, CORD_OPEN = 1.4; // 연장선 로봇: 콘센트(처음 자리)에서 3칸까지만 움직이고, 줄 끝(딱 3칸)에서 맞으면 피해 ×1.4
 function cordTaut(f){ return f.hx != null && Math.max(Math.abs(f.x - f.hx), Math.abs(f.y - f.hy)) >= CORD_R; }
+const SUC_K = .4, SUC_OPEN = 1.35; // 흡착판 로봇: 곁 벽이 하나라도 있으면 피해 ×0.4, 벽이 하나도 없으면 ×1.35
 const PLATE_K = .1, PLATE_CD = 2, PLATE_OPEN = 1.3; // 철판 로봇: 철판 낀 채 맞으면 피해 ×0.1·철판이 떨어짐(2 = 적 차례 두 번 뒤 다시 낌 → 내 다음 차례 한 번이 맨몸 ×1.3)
 function lidUp(f){ return (f.gc || 0) % 3 !== 2; }
 function guardTick(f, seesMe){
@@ -2495,6 +2504,13 @@ function drawFoe0(f, x, y, s, t){
       ctx.save(); ctx.translate(0, wob); ctx.fillStyle = '#ADB5BD'; ctx.fillRect(-sz * .1, -sz * .36, sz * .05, sz * .12); ctx.fillRect(sz * .05, -sz * .36, sz * .05, sz * .12); ctx.fillStyle = '#F59F00'; ctx.beginPath(); ctx.roundRect(-sz * .22, -sz * .24, sz * .44, sz * .42, sz * .1); ctx.fill(); ctx.strokeStyle = '#D9480F'; ctx.lineWidth = 1.5; ctx.stroke();
       ctx.fillStyle = '#FFFFFF'; ctx.beginPath(); ctx.arc(-sz * .08, -sz * .05, sz * .045, 0, TAU); ctx.arc(sz * .08, -sz * .05, sz * .045, 0, TAU); ctx.fill(); ctx.fillStyle = '#222'; ctx.beginPath(); ctx.arc(-sz * .08, -sz * .05, sz * .022, 0, TAU); ctx.arc(sz * .08, -sz * .05, sz * .022, 0, TAU); ctx.fill();
       if(cordTaut(f)){ ctx.fillStyle = '#F03E3E'; ctx.font = `800 ${Math.round(sz * .16)}px Pretendard Variable, sans-serif`; ctx.textAlign = 'center'; ctx.fillText('팽팽', 0, -sz * .42); }
+      ctx.restore(); break; }
+    case 'suction': { // 흡착판 로봇: 보라 둥근 몸 + 눈 + 곁 벽 쪽으로 뻗은 흡착판(붙으면 진하게, 떨어지면 금빛 '뽁')
+      ctx.save(); ctx.translate(0, wob); const wl = []; for(const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) if(!walk(f.x + dx, f.y + dy)) wl.push([dx, dy]);
+      for(const [dx, dy] of wl){ ctx.strokeStyle = '#5F3DC4'; ctx.lineWidth = Math.max(2, sz * .04); ctx.beginPath(); ctx.moveTo(dx * sz * .18, dy * sz * .18); ctx.lineTo(dx * sz * .36, dy * sz * .36); ctx.stroke(); ctx.fillStyle = '#9775FA'; ctx.beginPath(); ctx.ellipse(dx * sz * .4, dy * sz * .4, dy ? sz * .1 : sz * .04, dx ? sz * .1 : sz * .04, 0, 0, TAU); ctx.fill(); }
+      ctx.fillStyle = wl.length ? '#7048E8' : '#B197FC'; ctx.beginPath(); ctx.arc(0, 0, sz * .22, 0, TAU); ctx.fill(); ctx.fillStyle = 'rgba(255,255,255,.35)'; ctx.beginPath(); ctx.arc(-sz * .07, -sz * .08, sz * .07, 0, TAU); ctx.fill();
+      ctx.fillStyle = '#FFFFFF'; ctx.beginPath(); ctx.arc(-sz * .08, -sz * .02, sz * .045, 0, TAU); ctx.arc(sz * .08, -sz * .02, sz * .045, 0, TAU); ctx.fill(); ctx.fillStyle = '#222'; ctx.beginPath(); ctx.arc(-sz * .08, -sz * .02, sz * .022, 0, TAU); ctx.arc(sz * .08, -sz * .02, sz * .022, 0, TAU); ctx.fill();
+      if(!wl.length){ ctx.fillStyle = '#F08C00'; ctx.font = `800 ${Math.round(sz * .16)}px Pretendard Variable, sans-serif`; ctx.textAlign = 'center'; ctx.fillText('뽁', 0, -sz * .32); }
       ctx.restore(); break; }
     case 'plate': { // 철판 로봇: 회색 네모 몸통 + 앞에 낀 리벳 철판(떨어지면 몸통에 금빛 틈) + 두 눈
       ctx.save(); ctx.translate(0, wob); const on = !(f.plOff > 0); ctx.fillStyle = '#495057'; ctx.beginPath(); ctx.roundRect(-sz * .22, -sz * .22, sz * .44, sz * .44, sz * .06); ctx.fill();
