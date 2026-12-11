@@ -291,6 +291,8 @@ const ACH = [
   {id:'basketFull', name:'바구니 가득', desc:'바구니 하나로 적 5마리를 모두 쓰러뜨려 재료를 꽉 채워요'},
   {id:'order8', name:'의뢰 단골', desc:'작업 지시서를 누적 8번 받아요'},
   {id:'orderDone10', name:'마감 지키는 일꾼', desc:'작업 지시서를 12턴 안에 누적 10번 끝내요'},
+  {id:'loupe8', name:'꼼꼼한 눈', desc:'확대경을 누적 8번 챙겨요'},
+  {id:'loupeKill20', name:'틈새 정조준', desc:'확대경으로 터뜨린 치명타로 적을 누적 20마리 쓰러뜨려요'},
   {id:'tipjarFull', name:'팁 통 가득', desc:'팁 통 하나로 적 6마리를 모두 쓰러뜨려 팁을 다 받아요'},
   {id:'awl8', name:'콕콕 송곳', desc:'송곳을 누적 8번 챙겨요'},
   {id:'awlBig', name:'한 점 뚫기', desc:'송곳으로 방어 4 넘는 적의 방어를 뚫고 때려요'},
@@ -704,7 +706,7 @@ function buildFloor(){
     for(let i = 0; i < 4; i++){ const r = pick(rooms), x = r.x + ri(0, r.w - 1), y = r.y + ri(0, r.h - 1); if(map[y * mw + x] === 1 && !itemAt(x, y)) items.push({x, y, k:'gold', v:Math.round((ri(3, 8) + run.floor) * (modIs('dark') ? 1.6 : 1))}); }
     // 방 사건: 커피 머신, 수상한 공구함, 도전의 종 (2층부터 한 층에 하나쯤)
     if(run.floor >= 3 && R() < .32){ for(let k = 0; k < 20; k++){ const r = pick(rooms.slice(1)); if(!r) break; const x = r.x + ri(1, Math.max(1, r.w - 2)), y = r.y + ri(1, Math.max(1, r.h - 2)); if(map[y * mw + x] === 1 && !itemAt(x, y) && !foeAt(x, y)){ items.push({x, y, k:'ev', ev:'shop'}); break; } } }
-    if(run.floor >= 2 && R() < .65){ const ev = pick(['machine', 'toolbox', 'bell', 'well', 'anvil', 'gacha', 'tmap', 'bounty', 'statue', 'clock', 'whet', 'forge', 'lock', 'domino', 'fan', 'sprink', 'vac', 'flood', 'breaker', 'scale', 'air', 'nailgun', 'epoxy', 'emag', 'gen', 'press', 'hoist', 'ringsaw', 'miter', 'sander', 'lathe', 'marker', 'file', 'blueprint', 'tarp', 'pack', 'hush', 'pylon', 'awl', 'tipjar', 'ktimer', 'towel', 'cell', 'basket', 'order']); for(let k = 0; k < 20; k++){ const r = pick(rooms.slice(1)); if(!r) break; const x = r.x + ri(1, Math.max(1, r.w - 2)), y = r.y + ri(1, Math.max(1, r.h - 2)); if(map[y * mw + x] === 1 && !itemAt(x, y) && !foeAt(x, y)){ items.push({x, y, k:'ev', ev}); break; } } }
+    if(run.floor >= 2 && R() < .65){ const ev = pick(['machine', 'toolbox', 'bell', 'well', 'anvil', 'gacha', 'tmap', 'bounty', 'statue', 'clock', 'whet', 'forge', 'lock', 'domino', 'fan', 'sprink', 'vac', 'flood', 'breaker', 'scale', 'air', 'nailgun', 'epoxy', 'emag', 'gen', 'press', 'hoist', 'ringsaw', 'miter', 'sander', 'lathe', 'marker', 'file', 'blueprint', 'tarp', 'pack', 'hush', 'pylon', 'awl', 'tipjar', 'ktimer', 'towel', 'cell', 'basket', 'order', 'loupe']); for(let k = 0; k < 20; k++){ const r = pick(rooms.slice(1)); if(!r) break; const x = r.x + ri(1, Math.max(1, r.w - 2)), y = r.y + ri(1, Math.max(1, r.h - 2)); if(map[y * mw + x] === 1 && !itemAt(x, y) && !foeAt(x, y)){ items.push({x, y, k:'ev', ev}); break; } } }
   }
   run.floorTurns = 0; run.ktm = null; run.chkN = 0; run.stuck = 0; run.gripF = null; run.wellAtk = 0; run.guardT = 0; run.freezeT = 0; run.plasterUsed = false; run.helmetUsed = false; run.lockBox = null; goo.clear();
   if(run.mod){ const m = FLOOR_MODS[run.mod]; setTimeout(() => toast(`${m.ic} ${run.floor}층 ${m.name} · ${m.desc}`, true), 900); save.stats.mods = save.stats.mods || {}; save.stats.mods[run.mod] = 1; save.stats.modFloors = (save.stats.modFloors || 0) + 1; if(Object.keys(save.stats.mods).length >= 4) grant('mods4'); }
@@ -827,7 +829,8 @@ function attack(f, mult = 1, pierce = false){
   if(f.ai === 'mimic' && (f.disg || f.mmT > 0)){ mult *= MIMIC_SPOT; f.disg = false; f.mmT = 0; save.stats.mimicSpot = (save.stats.mimicSpot || 0) + 1; if(save.stats.mimicSpot >= 10) grant('mimicSpot10'); texts.push({x:f.x + .5, y:f.y - .45, v:'정체 발각!', t:.8, c:'#FFB800'}); fx.push({ring:true, x:f.x + .5, y:f.y + .5, t:.25, max:.25, c:'#FFB800'}); }
   if(f.ai === 'spring' && f.dizzy > 0){ mult *= SPRING_HIT; texts.push({x:f.x + .5, y:f.y - .45, v:'어질 틈!', t:.8, c:'#FFB800'}); }
   if(f.ai === 'burrow' && f.upT === 3){ mult *= 2; save.stats.moleBonk = (save.stats.moleBonk || 0) + 1; if(save.stats.moleBonk >= 10) grant('bonk10'); texts.push({x:f.x + .5, y:f.y - .45, v:'딱 맞췄어요!', t:.8, c:'#C98A5A'}); }
-  const lucky = charmIs('dice'), crit = Math.random() < .1 + hubLv('luck') * .02 + (lucky ? .15 : 0);
+  const lucky = charmIs('dice'), lpOn = run.lpN > 0 && !attack.extra, crit = lpOn || Math.random() < .1 + hubLv('luck') * .02 + (lucky ? .15 : 0);
+  if(lpOn){ run.lpN--; save.stats.loupeHits = (save.stats.loupeHits || 0) + 1; texts.push({x:f.x + .5, y:f.y - 1.05, v:'🔎 틈새!', t:.6, c:'#F08C00'}); }
   const awlOn = run.awlN > 0 && !attack.extra, awlDef = f.def || 0;
   let dmg = Math.max(1, Math.round((atk() + ri(0, 2) - (pierce || awlOn ? 0 : f.def)) * mult));
   if(awlOn){ run.awlN--; save.stats.awlHits = (save.stats.awlHits || 0) + 1; if(awlDef >= AWL_BIG) grant('awlBig'); texts.push({x:f.x + .5, y:f.y - .7, v:awlDef > 0 ? `콕! 방어 ${awlDef} 뚫음` : '콕!', t:.7, c:'#5C7CFA'}); fx.push({ring:true, x:f.x + .5, y:f.y + .5, t:.22, max:.22, c:'#5C7CFA'}); if(!run.awlN) texts.push({x:run.x + .5, y:run.y - .6, v:'송곳을 다 썼어요', t:.8, c:'#5C7CFA'}); }
@@ -888,6 +891,7 @@ function attack(f, mult = 1, pierce = false){
   if(cushGo && f.hp <= 0){ save.stats.cushionKills = (save.stats.cushionKills || 0) + 1; if(save.stats.cushionKills >= 20) grant('cushionKill20'); }
   if(ovtGo && f.hp <= 0){ save.stats.overtimeKills = (save.stats.overtimeKills || 0) + 1; if(save.stats.overtimeKills >= 20) grant('overtimeKill20'); }
   if(socketGo && f.hp <= 0){ save.stats.socketKills = (save.stats.socketKills || 0) + 1; if(save.stats.socketKills >= 20) grant('socketKill20'); }
+  if(lpOn && f.hp <= 0){ save.stats.loupeKills = (save.stats.loupeKills || 0) + 1; if(save.stats.loupeKills >= 20) grant('loupeKill20'); }
   if(stoolGo && f.hp <= 0){ save.stats.stoolKills = (save.stats.stoolKills || 0) + 1; if(save.stats.stoolKills >= 20) grant('stoolKill20'); }
   if(liftGo && f.hp <= 0){ save.stats.liftKills = (save.stats.liftKills || 0) + 1; if(save.stats.liftKills >= 20) grant('liftKill20'); }
   if(stampGo && f.hp <= 0){ save.stats.stampKills = (save.stats.stampKills || 0) + 1; if(save.stats.stampKills >= 20) grant('stampKill20'); }
@@ -1233,6 +1237,11 @@ function roomEvent(it){
     fx.push({ring:true, x:run.x + .5, y:run.y + .5, t:.4, max:.4, c:'#F59F00'});
     save.stats.tipjars = (save.stats.tipjars || 0) + 1; if(save.stats.tipjars >= 8) grant('tipjar8');
     toast(`🪙 팁 통 · 다음에 쓰러뜨리는 적 ${run.tipN}마리마다 동전 ${TIP_G0 + run.floor}개씩 팁을 받아요`, true); log('팁 통을 챙겼어요'); persist(); updateHud(); return; }
+  if(it.ev === 'loupe'){ // 확대경: 다음 공격 4번이 적의 틈을 찾아 반드시 치명타로 들어가요
+    items.splice(items.indexOf(it), 1); run.lpN = (run.lpN || 0) + LOUPE_N; sfx('ui');
+    fx.push({ring:true, x:run.x + .5, y:run.y + .5, t:.4, max:.4, c:'#F08C00'});
+    save.stats.loupes = (save.stats.loupes || 0) + 1; if(save.stats.loupes >= 8) grant('loupe8');
+    toast(`🔎 확대경 · 다음 공격 ${run.lpN}번이 틈을 찾아 반드시 치명타!`, true); log('확대경을 챙겼어요'); persist(); updateHud(); return; }
   if(it.ev === 'awl'){ // 송곳: 다음 공격 5번이 적 방어를 뚫어요
     items.splice(items.indexOf(it), 1); run.awlN = (run.awlN || 0) + AWL_N; sfx('ui');
     fx.push({ring:true, x:run.x + .5, y:run.y + .5, t:.4, max:.4, c:'#5C7CFA'});
@@ -1556,6 +1565,7 @@ function cellCharge(f){ if(!(run.cellN > 0)) return; run.cellN--; run.cd = run.c
 const TOWEL_N = 5, TOWEL_H0 = 3; // 땀 닦는 수건: 다음에 쓰러뜨리는 적 5마리마다 체력 3+층 — 바로 채우는 찜질 팩과 달리 싸워서 채워요(팁 통의 체력판)
 function towelWipe(f){ if(!(run.towelN > 0)) return; const h = TOWEL_H0 + run.floor, before = run.hp; run.towelN--; if(run.hp > 0) run.hp = Math.min(maxHp(), run.hp + h); const g = run.hp - before; save.stats.towelKills = (save.stats.towelKills || 0) + 1; save.stats.towelHeal = (save.stats.towelHeal || 0) + g; texts.push({x:run.x + .5, y:run.y - .95, v:g ? `🧺 +${g}` : '🧺 개운!', t:.8, c:'#0CA678'}); if(!run.towelN){ grant('towelFull'); texts.push({x:run.x + .5, y:run.y - .6, v:'수건이 흠뻑 젖었어요', t:.8, c:'#0CA678'}); } }
 function tipjarPay(f){ if(!(run.tipN > 0)) return; const g = TIP_G0 + run.floor; run.tipN--; run.gold += g; save.stats.gold += g; save.stats.tipKills = (save.stats.tipKills || 0) + 1; save.stats.tipCoins = (save.stats.tipCoins || 0) + g; texts.push({x:f.x + .5, y:f.y - .95, v:`팁 +${g}`, t:.8, c:'#E67700'}); if(!run.tipN){ grant('tipjarFull'); texts.push({x:run.x + .5, y:run.y - .6, v:'팁 통이 비었어요', t:.8, c:'#E67700'}); } }
+const LOUPE_N = 4; // 확대경: 다음 공격 4번(덤 공격 빼고)이 반드시 치명타 — 송곳(방어 무시)·숫돌(+40%)과 달리 치명타 배율(1.8, 주사위면 2.4)을 꺼내 써요
 const AWL_N = 5, AWL_BIG = 4; // 송곳: 다음 공격 5번(덤 공격 빼고)이 적 방어를 무시, 방어 4 넘는 적을 뚫으면 awlBig — 두꺼운 방어 적(시소·잭·뚜껑)에게 좋음(쇠지렛대 부적은 % 보너스, 이건 방어 무시)
 const PYLON_T = 8, PYLON_D0 = 4, PYLON_BIG = 3; // 안전 고깔: 8턴 동안 적 차례에 내 곁(체비셰프 1)으로 새로 들어온 적이 피해(4+층) + 한 턴 어질(held), 한 번에 3번 넘게 걸리면 pylonBig — 다가오는 적을 맞받는 함정
 function pylonDmg(){ return PYLON_D0 + (run.floor || 1); }
@@ -3009,6 +3019,11 @@ function drawItem(it, x, y, s){
     ctx.fillStyle = '#FAB005'; for(const [cx, cy] of [[-.07, .2], [.06, .18], [0, .1], [-.05, .04]]){ ctx.beginPath(); ctx.ellipse(cx * s, cy * s, s * .06, s * .03, 0, 0, TAU); ctx.fill(); }
     ctx.fillStyle = '#E67700'; ctx.fillRect(-s * .18, -s * .08, s * .36, s * .09); ctx.fillStyle = '#FFFFFF'; ctx.font = `800 ${Math.round(s * .08)}px Pretendard Variable, sans-serif`; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText('TIP', 0, -s * .035); ctx.textBaseline = 'alphabetic';
     const hop = Math.abs(Math.sin(tt * 3)) * s * .12; ctx.fillStyle = '#FFD43B'; ctx.beginPath(); ctx.ellipse(s * .02, -s * .32 - hop, s * .055, s * .055, 0, 0, TAU); ctx.fill(); }
+  else if(k === 'ev' && it.ev === 'loupe'){ // 확대경: 금테 동그란 렌즈 + 나무 손잡이 + 반짝임
+    const tt = performance.now() / 1000; ctx.fillStyle = 'rgba(240,140,0,.16)'; ctx.beginPath(); ctx.ellipse(0, s * .3, s * .28, s * .07, 0, 0, TAU); ctx.fill();
+    ctx.save(); ctx.rotate(-.6); ctx.fillStyle = '#8B5E3C'; ctx.beginPath(); ctx.roundRect(-s * .045, s * .08, s * .09, s * .26, s * .04); ctx.fill(); ctx.restore();
+    ctx.fillStyle = 'rgba(208,235,255,.75)'; ctx.beginPath(); ctx.arc(-s * .04, -s * .06, s * .17, 0, TAU); ctx.fill(); ctx.strokeStyle = '#F08C00'; ctx.lineWidth = s * .04; ctx.stroke();
+    ctx.globalAlpha = .5 + .5 * Math.sin(tt * 4); ctx.fillStyle = '#FFFFFF'; ctx.beginPath(); ctx.arc(-s * .09, -s * .11, s * .04, 0, TAU); ctx.fill(); ctx.globalAlpha = 1; }
   else if(k === 'ev' && it.ev === 'awl'){ // 송곳: 남색 손잡이 + 뾰족한 쇠침
     const tt = performance.now() / 1000, b = Math.sin(tt * 3) * s * .015; ctx.fillStyle = 'rgba(92,124,250,.16)'; ctx.beginPath(); ctx.ellipse(0, s * .3, s * .3, s * .08, 0, 0, TAU); ctx.fill();
     ctx.save(); ctx.translate(0, b); ctx.rotate(.5); ctx.fillStyle = '#3B5BDB'; ctx.beginPath(); ctx.roundRect(-s * .08, -s * .34, s * .16, s * .3, s * .07); ctx.fill(); ctx.fillStyle = 'rgba(255,255,255,.45)'; ctx.fillRect(-s * .045, -s * .3, s * .025, s * .22);
@@ -3293,6 +3308,7 @@ function drawWorld(dt, t, ox, oy, x0, y0, x1, y1, A){
     if(run.ordT > 0){ ctx.save(); ctx.fillStyle = run.ordT <= 3 ? '#E03131' : '#364FC7'; ctx.font = `800 ${Math.round(TS * .18)}px Pretendard Variable, sans-serif`; ctx.textAlign = 'center'; ctx.fillText(`📋 ${run.ordN || 0}/${ORD_K} · ${run.ordT}턴`, hx, hy - TS * .78); ctx.restore(); }
     if(run.basketN > 0){ ctx.save(); ctx.fillStyle = '#8B5E3C'; ctx.font = `800 ${Math.round(TS * .18)}px Pretendard Variable, sans-serif`; ctx.textAlign = 'center'; ctx.fillText('🪣 ' + run.basketN, hx, hy + TS * .78); ctx.restore(); }
     if(run.tipN > 0){ ctx.save(); ctx.fillStyle = '#E67700'; ctx.font = `800 ${Math.round(TS * .18)}px Pretendard Variable, sans-serif`; ctx.textAlign = 'center'; ctx.fillText('🪙 ' + run.tipN, hx - TS * .62, hy - TS * .45); ctx.restore(); }
+    if(run.lpN > 0){ ctx.save(); ctx.fillStyle = '#F08C00'; ctx.font = `800 ${Math.round(TS * .18)}px Pretendard Variable, sans-serif`; ctx.textAlign = 'center'; ctx.fillText('🔎 ' + run.lpN, hx - TS * .62, hy + TS * .3); ctx.restore(); }
     if(run.awlN > 0){ ctx.save(); ctx.fillStyle = '#4263EB'; ctx.font = `800 ${Math.round(TS * .18)}px Pretendard Variable, sans-serif`; ctx.textAlign = 'center'; ctx.fillText('🪛 ' + run.awlN, hx + TS * .62, hy - TS * .45); ctx.restore(); }
     if(run.pylonT > 0){ ctx.save(); ctx.fillStyle = '#E8590C'; ctx.font = `800 ${Math.round(TS * .18)}px Pretendard Variable, sans-serif`; ctx.textAlign = 'center'; ctx.fillText('🚧 고깔 ' + run.pylonT + '턴', hx, hy + TS * .78); ctx.restore(); }
     if(run.packT > 0){ ctx.save(); ctx.fillStyle = '#D9480F'; ctx.font = `800 ${Math.round(TS * .18)}px Pretendard Variable, sans-serif`; ctx.textAlign = 'center'; ctx.fillText('♨️ ' + run.packT + '턴', hx - TS * .62, hy - TS * .45); ctx.restore(); }
