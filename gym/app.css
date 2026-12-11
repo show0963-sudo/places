@@ -1442,3 +1442,8 @@ button.pg-tag.due{display:block;margin-top:4px;border:0;cursor:pointer;backgroun
 /* 내 진짜 유지 열량 */
 .atd-big{display:flex;align-items:center;justify-content:center;gap:10px;margin-top:10px}.atd-big div{text-align:center;padding:8px 14px;border-radius:14px;background:rgba(120,120,128,.14)}.atd-big div.me{background:rgba(10,132,255,.2);outline:1.5px solid rgba(10,132,255,.6)}.atd-big small{display:block;font-size:11px;opacity:.75}.atd-big b{font-size:22px}.atd-big span{opacity:.6;font-size:18px}
 .atd-prog{height:8px;border-radius:4px;background:rgba(120,120,128,.18);margin-top:8px;overflow:hidden}.atd-prog i{display:block;height:100%;background:#0A84FF;border-radius:4px}
+
+/* 출퇴근 운동 */
+.cmt-row{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:8px}.cmt-b{display:grid;grid-template-columns:auto 1fr;grid-template-rows:auto auto;column-gap:10px;align-items:center;text-align:left;padding:10px 12px;border-radius:16px;min-height:60px}.cmt-b i{grid-row:1/3;font-style:normal;font-size:24px}.cmt-b b{font-size:15px}.cmt-b small{font-size:11.5px;opacity:.75}.cmt-b.on{background:rgba(52,199,89,.22);outline:1.5px solid rgba(52,199,89,.7)}
+.cmt-card .st-top em{font-style:normal;font-size:12px;opacity:.7;margin-left:2px}.cmt-set{margin-top:10px}.cmt-set summary{cursor:pointer}.cmt-f{display:grid;grid-template-columns:repeat(2,1fr);gap:6px;margin-top:8px}.cmt-f label{display:flex;flex-direction:column;gap:3px;font-size:11.5px;opacity:.9}.cmt-f input,.cmt-f select{width:100%;min-width:0;box-sizing:border-box}
+.cmt-f label[hidden]{display:none}
