@@ -784,6 +784,8 @@ h3{font-size:17px;margin:30px 4px 12px}
       {g:'string-echo', t:'스피카토 표지에 1번 닿기', m:st('stringecho.v1', 'spics'), n:1},
       {g:'ink-garden', t:'블라인드 얼룩의 먹 줄 1번 피하기', m:st('inkgarden.v2', 'blindsDodge'), n:1},
       {g:'metronome', t:'저울 음표 2번 완벽으로 맞히기', m:st('metrorun.v1', 'libraNotes'), n:2},
+      {g:'workshop', t:'공구 홀스터가 켜진 채 3번 때리기', m:st('workshop.v1', 'holsterHits'), n:3},
+      {g:'one-stroke', t:'머릿속 설계로 1판 정리하기', m:st('onestroke.v1', 'plans'), n:1},
       {g:'string-echo', t:'오스티나토 딱정벌레의 음표 셋 다 넘기 1번', m:st('stringecho.v1', 'ostDodge'), n:1},
       {g:'one-stroke', t:'처음부터 다시 3번 넘게 하고도 방 1개 끝내기', m:st('onestroke.v1', 'grits'), n:1},
       {g:'string-echo', t:'높은음자리표 자석 2번 밟기', m:st('stringecho.v1', 'clefs'), n:2},
@@ -1148,6 +1150,8 @@ h3{font-size:17px;margin:30px 4px 12px}
       {g:'string-echo', t:'스피카토로 공중에서 베고 10번 튀어 오르기', m:st('stringecho.v1', 'spicHits'), n:10},
       {g:'ink-garden', t:'블라인드 얼룩 8마리 지우기', m:st('inkgarden.v2', 'blinds'), n:8},
       {g:'metronome', t:'저울 음표로 3,000점 모으기', m:st('metrorun.v1', 'libraPts'), n:3000},
+      {g:'workshop', t:'공구 홀스터 한 방으로 적 3마리 쓰러뜨리기', m:st('workshop.v1', 'holsterKills'), n:3},
+      {g:'one-stroke', t:'머릿속 설계로 3판 정리하기', m:st('onestroke.v1', 'plans'), n:3},
       {g:'string-echo', t:'오스티나토 딱정벌레 5마리 쓰러뜨리기', m:st('stringecho.v1', 'osts'), n:5},
       {g:'one-stroke', t:'끈기로 방 3개 끝내기', m:st('onestroke.v1', 'grits'), n:3},
       {g:'one-stroke', t:'먼지 다시 쌓인 방 6개 털기', m:st('onestroke.v1', 'dustRooms'), n:6},
@@ -1475,6 +1479,8 @@ h3{font-size:17px;margin:30px 4px 12px}
   (function(){
     const box = document.getElementById('news'); if(!box) return;
     const NEWS = [
+      {id:623, g:'workshop', ic:'🧰', t:'새 부적: 공구 홀스터 (37종째)', d:'회전 망치나 돌진을 쓰고 나면 다음 공격 두 번이 40% 세게 들어가요. 기술을 쓰고 곧바로 몰아쳐요.'},
+      {id:622, g:'one-stroke', ic:'🧠', t:'새 기록: 머릿속 설계', d:'첫걸음 전에 3초 넘게 길을 그려 보고, 되돌리기 없이 1.5초 넘게 멈추지 않고 끝까지 정리하면 기록돼요. 세 판마다 힌트를 하나 받아요.'},
       {id:621, g:'metronome', ic:'⚖️', t:'새 음표: 저울 음표', d:'지금까지 맞힌 뛰기 줄과 터뜨리기 줄 수가 고를수록 큰 점수(최대 1,500)를 줘요. 한쪽만 잘 맞히면 저울이 기울어요.'},
       {id:620, g:'ink-garden', ic:'🪟', t:'새 적: 블라인드 얼룩', d:'내 둘레에 가로 줄 일곱 개를 그어, 한 줄 건너 한 줄씩 두 번 내리쳐요. 첫 줄이 칠 땐 사이 줄로, 다음엔 다시 한 칸 옮겨요.'},
       {id:619, g:'string-echo', ic:'🎻', t:'새 장치: 스피카토 표지', d:'닿으면 10초 동안 공중에서 활로 적을 벨 때 1 더 아프고 통 튀어 올라요. 튄 뒤엔 두 번 뛰기도 다시 돼요.'},
