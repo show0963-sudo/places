@@ -1338,6 +1338,12 @@ body.inst-drum .kw-card{display:none}
 .abx-bl .pk{display:grid;grid-template-columns:1fr 1fr 1fr;gap:6px;margin-top:8px}.abx-bl .pk button{padding:8px 4px;font-size:13px}
 .abx-res{margin-top:10px;padding:12px;border-radius:16px;background:rgba(52,199,89,.13);font-size:14px;line-height:1.5}.abx-res b{font-size:16px}
 .abx-h{margin-top:10px;font-size:12.5px;opacity:.85;line-height:1.6}.abx-h div{display:flex;justify-content:space-between;gap:8px}.abx-h span:first-child{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.psu-warn{margin-top:8px;padding:8px 10px;border-radius:10px;background:rgba(255,159,10,.14);font-size:13px}
+.psu-list{display:flex;flex-direction:column;gap:6px;margin-top:10px}.psu-r{display:flex;align-items:flex-start;gap:10px;text-align:left;padding:9px 10px;border-radius:12px;border:0;background:rgba(127,127,127,.12);color:inherit;font:inherit;cursor:pointer;width:100%}
+.psu-r .n{flex:0 0 26px;height:26px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-weight:800;font-size:13px;background:rgba(127,127,127,.25)}.psu-r .t{flex:1;min-width:0}.psu-r .t b{display:block;font-size:14px}.psu-r .t small{display:block;font-size:12.5px;opacity:.75;line-height:1.4;margin-top:2px}
+.psu-r.hot{box-shadow:inset 0 0 0 1.5px rgba(255,159,10,.7)}.psu-r.ok{background:rgba(48,209,88,.14)}.psu-r.ok .n{background:#30D158;color:#06210f}.psu-r.ok .t small{opacity:.55}.psu-r.miss{background:rgba(255,69,58,.16)}.psu-r.miss .n{background:#FF453A;color:#fff}
+.psu-pb{height:6px;border-radius:3px;background:rgba(127,127,127,.2);overflow:hidden;margin-top:10px}.psu-pb i{display:block;height:100%;background:#30D158;transition:width .2s}
+.psu-row{display:flex;gap:6px;margin-top:10px}.psu-row button{flex:1;padding:9px 6px;font-size:13.5px}.psu-row button.sm{flex:0 0 auto;width:auto;padding:9px 14px}
 .im-bar{display:flex;height:12px;border-radius:6px;overflow:hidden;background:rgba(120,120,128,.15);margin-top:10px}.im-bar i{display:block;height:100%}.im-bar .ct{background:#34C759}.im-bar .sc{background:#0A84FF}.im-bar .out{background:#FF9500}
 .iv-ans button.ok{background:rgba(52,199,89,.22)!important}.iv-ans button.no{background:rgba(255,59,48,.2)!important}
 .rhy-play{margin:4px 0 10px;padding:14px;border:1px solid var(--line);border-radius:16px;background:var(--bg)}
@@ -2619,6 +2625,10 @@ body.inst-drum .kw-card{display:none}
           <div class="row" style="margin-top:10px"><button id="stGo" class="primary">시작</button><button id="stSkip">다음 동작</button><button id="stVideo" title="유튜브에서 이 악기 연주자용 스트레칭 영상을 찾아요">스트레칭 영상 찾기</button></div></div></div>
       <ol class="list st-list" id="stList"></ol>
     </div>
+  </div>
+  <div class="card psu-card" id="psuCard" style="margin-top:12px"><div class="card-head"><h2>✅ 연주 전 셋업 점검</h2><span class="hint" id="psuSum"></span></div>
+    <p class="hint" data-help="악기를 들기 전에 악기·자세 준비 여섯 가지를 하나씩 눌러 확인해요. 🔊을 누르면 남은 것을 읽어 줘요. 연습이 끝나면 놓친 것을 표시해 두면, 자주 놓치는 것을 다음번에 맨 위에 알려 줘요. 악기를 바꾸면 그 악기에 맞는 항목으로 바뀌어요.">악기를 들기 전에 준비 여섯 가지를 확인하고, 끝나면 놓친 것을 남겨요.</p>
+    <div id="psuBody"></div>
   </div>
   <div class="card erg-card" id="ergCard" style="margin-top:12px"><div class="card-head"><h2>내 몸에 맞는 높이</h2><span class="hint" id="ergSum"></span></div>
     <p class="hint" data-help="키와 악기로 의자·피아노 의자·보면대 높이를 어림해요. 무릎 뒤 높이는 키의 약 25%, 앉은 눈높이는 의자 위로 키의 약 45%, 앉은 팔꿈치 높이는 키의 약 14%라는 평균 몸 비율로 계산해서 사람마다 2~3cm 차이가 나요. 숫자를 출발점으로 맞춘 뒤, 아래 확인할 점을 보며 몸에 편한 쪽으로 조금씩 고쳐요. 아이는 자라면서 석 달마다 다시 재요. 의료 상담이 아니에요.">키만 넣으면 의자·보면대 높이를 알려 줘요. 줄자로 맞춰 보세요.</p>
@@ -11163,6 +11173,45 @@ document.addEventListener('click',ev=>{const t=ev.target.closest&&ev.target.clos
 document.addEventListener('change',ev=>{const n=ev.target.closest&&ev.target.closest('#abxCard [data-abxn]');if(!n)return;const v=abxSt();v[n.dataset.abxn]=n.value.trim().slice(0,20);LS.set('abx',v)});
 window.__abx={st:abxSt,S:ABX,show:abxShow,fake:(a,b)=>{ABX.url.a=a;ABX.url.b=b;ABX.sec.a=12;ABX.sec.b=14;ABX.map=null;ABX.votes=[];ABX.shown=false;abxShow()}};
 try{abxShow()}catch(e){console.warn('abx',e)}
+/* ---------- ✅ 연주 전 셋업 점검: careKind별 준비 6가지 눌러 확인(🔊 읽기), 연습 뒤 놓친 것 → 자주 놓치는 것·지킴률. 운동방 큰 동작 셋업 점검(#1250)의 연습실 판. vp.psu {n{kind},miss{kind:[6]},hist 60,days 120} ---------- */
+var PSU_L={
+ str:[['활 털 조이기','활 털과 막대 사이가 연필 하나 들어갈 만큼. 다 쓰고는 꼭 풀어요.'],['송진','활 털에 송진을 고르게 몇 번. 너무 많으면 소리가 거칠어요.'],['조율','A 줄부터 맞추고 나머지 줄을 차례로. 미세 조율기도 확인.'],['어깨·턱받침','어깨받침이 단단히 끼워졌는지, 턱은 누르지 않고 얹기만.'],['서거나 앉은 자세','발은 어깨너비, 무게는 두 발에. 어깨는 귀에서 멀리.'],['왼손·활 손 힘 빼기','왼손 엄지는 살짝 마주 대기만, 활 손가락은 둥글게.']],
+ piano:[['의자 높이','팔꿈치가 건반과 같거나 조금 높게.'],['의자 거리','팔을 뻗어 주먹이 건반 뚜껑에 닿을 정도로 앉아요.'],['몸 가운데','배꼽이 가운데 도(C4) 근처에 오게.'],['발 자리','오른발은 페달 위에, 왼발은 편하게 바닥에.'],['손목·손가락','손목은 아래팔과 수평, 손가락은 둥글게.'],['악보·조명','악보를 눈높이에, 악보와 건반이 그늘지지 않게.']],
+ flute:[['조립 정렬','머리관 구멍이 첫 키 가운데와 일직선이 되게.'],['숨 고르기','배로 깊게 몇 번 숨을 쉬어 몸을 풀어요.'],['입술 자리','아랫입술이 구멍을 1/4~1/3쯤 덮게.'],['어깨·팔','어깨는 내리고 팔꿈치는 몸에서 살짝 떨어지게.'],['오른손 엄지','엄지는 F 키 아래쪽을 받치기만.'],['조율','A나 B♭으로 맞추고 머리관을 조금씩 빼거나 넣어요.']],
+ brass:[['밸브 오일','밸브가 부드럽게 움직이는지, 필요하면 오일 한 방울.'],['마우스피스','깨끗한지 보고 똑바로 끼워요(돌려서 세게 박지 않게).'],['숨 고르기','배로 깊게 몇 번 숨을 쉬어 몸을 풀어요.'],['버징','마우스피스만으로 편한 음을 잠깐 울려 입술을 깨워요.'],['자세','허리를 펴고 악기를 몸 쪽으로 당기지 않고 들어요.'],['조율','튜닝 슬라이드로 B♭이나 A를 맞춰요.']],
+ reed:[['리드 적시기','리드를 입이나 물로 1~2분 적셔요.'],['리드·리가처','리드 끝을 마우스피스 끝과 맞추고 리가처는 살짝 조여요.'],['조립','넥(목관)과 본체 키가 부딪히지 않게 맞춰 끼워요.'],['스트랩 높이','마우스피스가 입에 저절로 오도록 스트랩을 맞춰요.'],['숨 고르기','배로 깊게 몇 번 숨을 쉬어 몸을 풀어요.'],['조율','마우스피스(또는 배럴)를 밀고 당겨 맞춰요.']],
+ drum:[['의자 높이','앉았을 때 허벅지가 바닥과 수평이거나 살짝 아래로.'],['스네어 높이','스네어가 허리 높이 근처, 스틱이 테두리에 걸리지 않게.'],['심벌·하이햇 자리','팔을 뻗지 않고 닿는 자리로.'],['페달','베이스 드럼 페달과 하이햇 페달에 발을 편하게.'],['그립','스틱 뒤에서 1/3 지점, 엄지·검지로 받치고 나머지는 느슨하게.'],['귀 보호','이어플러그나 귀마개를 챙겨요.']],
+ fret:[['조율','튜너로 6번 줄부터 차례로 맞춰요.'],['스트랩·앉은 자세','기타 몸통이 몸에 붙고 넥은 살짝 위로.'],['왼손 엄지','엄지는 넥 뒤 가운데쯤, 손바닥이 넥에 붙지 않게.'],['피크·손톱','피크를 챙기고 왼손 손톱이 짧은지 봐요.'],['줄 상태','녹슬거나 소리가 죽은 줄이 없는지.'],['어깨 힘 빼기','양 어깨를 한 번 올렸다 툭 떨어뜨려요.']]};
+var PSU={ck:new Set(),mode:'check',rv:new Set(),kind:null};
+function psuKind(){const k=careKind();return PSU_L[k]?k:'str'}
+function psuSt(){const v=LS.get('psu',null)||{};v.n=v.n&&typeof v.n==='object'?v.n:{};v.miss=v.miss&&typeof v.miss==='object'?v.miss:{};v.hist=Array.isArray(v.hist)?v.hist:[];v.days=v.days&&typeof v.days==='object'?v.days:{};return v}
+function psuShow(){const box=$('#psuBody');if(!box)return;const k=psuKind();if(PSU.kind!==k){PSU={ck:new Set(),mode:'check',rv:new Set(),kind:k}}const v=psuSt(),C=PSU_L[k],m=v.miss[k]||[];
+  const top=m.map((c,i)=>[c,i]).filter(x=>x[0]>0).sort((a,b)=>b[0]-a[0]).slice(0,2),h=v.hist.filter(x=>x.k===k).slice(0,10),rate=h.length?Math.round(100*(1-h.reduce((a,x)=>a+x.m.length,0)/(h.length*6))):null;
+  const sum=$('#psuSum');if(sum)sum.textContent=rate!=null?`지킴 ${rate}%`:'';
+  if(PSU.mode==='rev'){box.innerHTML=`<p class="small" style="margin:6px 0 4px">이번 연습에서 <b>놓친 것</b>을 눌러요.</p><div class="psu-list">${C.map((c,i)=>`<button class="psu-r ${PSU.rv.has(i)?'miss':''}" data-psur="${i}"><span class="n">${PSU.rv.has(i)?'✕':i+1}</span><span class="t"><b>${esc(c[0])}</b></span></button>`).join('')}</div>
+    <div class="psu-row"><button class="primary" data-psu="save">${PSU.rv.size?`${PSU.rv.size}개 놓침으로 저장`:'다 지켰어요 · 저장'}</button><button class="sm" data-psu="back">돌아가기</button></div>`;return}
+  const all=PSU.ck.size===C.length;
+  box.innerHTML=`${top.length?`<div class="psu-warn">⚠️ 자주 놓쳐요: ${top.map(x=>`<b>${esc(C[x[1]][0])}</b>`).join(' · ')}</div>`:''}
+    <div class="psu-list">${C.map((c,i)=>`<button class="psu-r ${PSU.ck.has(i)?'ok':''} ${top.some(x=>x[1]===i)?'hot':''}" data-psui="${i}"><span class="n">${PSU.ck.has(i)?'✓':i+1}</span><span class="t"><b>${esc(c[0])}</b><small>${esc(c[1])}</small></span></button>`).join('')}</div>
+    <div class="psu-pb"><i style="width:${PSU.ck.size/C.length*100}%"></i></div>
+    <div class="psu-row">${all?`<button class="primary" data-psu="rev">🎻 준비 끝 · 연습 뒤 돌아보기</button>`:`<button data-psu="say">🔊 읽어 주기</button><button data-psu="allok">모두 확인</button>`}<button class="sm" data-psu="clr" aria-label="처음부터">↺</button></div>`}
+function psuSay(t){try{if(!window.speechSynthesis)return;speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(t);u.lang='ko-KR';u.rate=1.05;speechSynthesis.speak(u)}catch(e){}}
+document.addEventListener('click',ev=>{const t=ev.target.closest&&ev.target.closest('#psuCard [data-psui],#psuCard [data-psur],#psuCard [data-psu]');if(!t)return;const k=psuKind(),C=PSU_L[k];
+  if(t.dataset.psui!=null){const i=+t.dataset.psui;if(PSU.ck.has(i))PSU.ck.delete(i);else{PSU.ck.add(i);try{navigator.vibrate&&navigator.vibrate(12)}catch(e){}}return psuShow()}
+  if(t.dataset.psur!=null){const i=+t.dataset.psur;if(PSU.rv.has(i))PSU.rv.delete(i);else PSU.rv.add(i);return psuShow()}
+  const a=t.dataset.psu;
+  if(a==='say')return psuSay(C.filter((c,i)=>!PSU.ck.has(i)).map(c=>c[0]).join('. '));
+  if(a==='allok'){C.forEach((c,i)=>PSU.ck.add(i));return psuShow()}
+  if(a==='clr'){PSU={ck:new Set(),mode:'check',rv:new Set(),kind:k};return psuShow()}
+  if(a==='rev'){PSU.mode='rev';PSU.rv=new Set();return psuShow()}
+  if(a==='back'){PSU.mode='check';return psuShow()}
+  if(a==='save'){const v=psuSt(),m=[...PSU.rv].sort((x,y)=>x-y),mm=(v.miss[k]||[]).slice(0,6);while(mm.length<6)mm.push(0);m.forEach(i=>mm[i]++);v.miss[k]=mm;v.n[k]=(v.n[k]||0)+1;
+    const d=todayKey(),first=!v.days[d];v.days[d]=1;const ks=Object.keys(v.days).sort();if(ks.length>120){const keep={};ks.slice(-120).forEach(x=>keep[x]=1);v.days=keep}
+    v.hist=[{d,k,m},...v.hist].slice(0,60);LS.set('psu',v);let p=0;if(first){try{p=nookAddPoints(3)}catch(e){}}
+    PSU={ck:new Set(),mode:'check',rv:new Set(),kind:k};toast((m.length?`다음엔 ${C[m[0]][0]}부터 챙겨요`:'준비를 다 지켰어요 👏')+(p?' · 누크 포인트 +3':''));return psuShow()}});
+document.addEventListener('change',ev=>{if(ev.target&&ev.target.id==='instSel')setTimeout(psuShow,0)});
+window.__psu={st:psuSt,get:()=>PSU,show:psuShow};
+try{psuShow()}catch(e){console.warn('psu',e)}
 function ecLoop(){if(!EC.on)return;EC.raf=requestAnimationFrame(ecLoop);if(EC.ph!=='play')return;const now=performance.now(),dt=Math.min(.1,(now-EC.last)/1000);EC.last=now;
   const n=EC.mel[EC.i],r=readPitch(),nd=$('#ecNeedle');
   if(!(r.f>0&&r.cl>=.85)){nd.style.background='var(--miss,#8e8e93)';EC.hold=Math.max(0,EC.hold-dt*.5);EC.wh=Math.max(0,EC.wh-dt);return}
