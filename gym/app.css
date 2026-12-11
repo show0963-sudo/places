@@ -1650,3 +1650,15 @@ button.pg-tag.due{display:block;margin-top:4px;border:0;cursor:pointer;backgroun
 /* 몸 사진 타임랩스 */
 .lap-cv{display:block;width:100%;max-height:60vh;object-fit:contain;border-radius:14px;background:#000;margin:6px 0}
 .lap-ctl{gap:10px;align-items:center;justify-content:center;margin:6px 0}
+
+
+/* 자세 영상 보관함 */
+.fcl-list{margin-top:8px}.fcl-g{padding:8px 0;border-top:1px solid rgba(127,127,127,.15)}.fcl-h{display:flex;align-items:center;gap:8px}.fcl-h b{font-size:14px}.fcl-h small{opacity:.65;flex:1}
+.fcl-row{display:flex;gap:6px;overflow-x:auto;margin-top:6px;padding-bottom:2px}
+.fcl-th{flex:0 0 auto;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;min-width:86px;height:64px;border-radius:12px;border:1px solid rgba(127,127,127,.3);background:rgba(127,127,127,.12);color:inherit;font:inherit}
+.fcl-th span{font-size:18px}.fcl-th small{font-size:10px;opacity:.8}
+.fcl-v{display:block;width:100%;max-height:58vh;border-radius:14px;background:#000}
+.fcl-sp{gap:6px;flex-wrap:wrap;justify-content:center;margin:8px 0}
+.fcl-two{display:grid;grid-template-columns:1fr 1fr;gap:6px}.fcl-two figure{margin:0}.fcl-two video{width:100%;max-height:50vh;border-radius:12px;background:#000;display:block}.fcl-two figcaption{font-size:11px;opacity:.8;text-align:center;margin-top:3px}
+.fclr-main{flex:1;min-height:0;display:flex;align-items:center;justify-content:center;position:relative;padding:8px}.fclr-main video{max-width:100%;max-height:100%;border-radius:16px;background:#000}
+.fclr-cd{position:absolute;font-size:96px;font-weight:800;text-shadow:0 4px 20px rgba(0,0,0,.6)}
