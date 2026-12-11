@@ -294,7 +294,7 @@ function renderToday(){
   const type=todayType(), done=S.logs.filter(l => l.date===t), plan=buildPlan(type||'mob'), st=weekStats(), tsp=todaySports();
   const food=foodTotals(t), tg=targets();
   v.innerHTML = `<div class="hello"><h1>${fmtDay(t)}</h1><p>${type?`오늘은 <b>${esc(D.DAYS[type].n)}</b> 날이에요. ${esc(tierName())} 기구로 ${plan.min}분 짜 두었어요.`:tsp.length?'':'오늘은 쉬는 날이에요. 가볍게 몸을 풀면 내일 운동이 더 잘 돼요.'}${tsp.length?` 오늘은 <b>${tsp.map(k => esc(SPK[k].n)).join('·')}</b> 연습도 있어요.`:''}</p></div>
-  ${awyTodayHtml()}<div class="grid2"><div>
+  ${awyTodayHtml()}${hbCardHtml()}<div class="grid2"><div>
     <div class="card">
       <div class="spread"><h2>${type?'오늘의 운동':'가벼운 스트레칭'} ${tip(`목표 "${G().n}", 수준 "${lvl().n}", 기구 "${tierName()}", 운동 시간 ${settings.minutes}분에 맞춰 골랐어요. 같은 주에는 같은 동작이 나오고, 지난번 기록을 보고 무게를 조금씩 올려 드려요.`)}</h2><span class="tag acc">${plan.min}분</span></div>
       ${readyHtml(plan)}
@@ -4247,6 +4247,20 @@ function tminHtml(plan){ const m=tminToday(), O=[15,20,30,45,60].filter(x => x!=
     ${m?`<p class="small cond-msg">${m<settings.minutes?`오늘은 ${m}분만 해요. 뒤쪽 동작을 덜어 ${plan.items.length}개로 줄였어요${shortDay()&&G().sets+lvl().d>2&&condToday()!==1?'. 세트도 하나씩 줄였어요':''}${shortDay()&&plan.items.some(x => EXK[x.k].u==='min')?'. 유산소는 짧게 했어요':''}. 내일은 다시 평소대로예요.`:`오늘은 ${m}분 여유가 있어요. 평소 동작을 그대로 하고, 시간이 남으면 마지막 세트에 한두 개 더 도전해 봐요.`}</p>`:''}`; }
 /* 어젯밤 잠(gym.sleep {날짜:시간}): 5시간 이하면 가볍게 하는 날을 권하고, 기록 탭에서 잠과 운동량을 비교해요 */
 const SLEEP_O=[[5,'5↓'],[6,'6'],[7,'7'],[8,'8'],[9,'9↑']];
+/* ---------- 오늘 건강 습관 5: 운동·물·단백질·걸음·잠을 이미 적은 기록으로 한 줄에 체크, 14일 점과 4개+ 연속. 누르면 그 카드로 ---------- */
+const HB=[['move','🏋️','운동'],['water','💧','물 8잔'],['prot','🥚','단백질'],['walk','👟','걸음'],['sleep','😴','잠 7시간']];
+function hbDay(d){ const tg=targets(), L=S.logs.filter(l => l.date===d), ft=mealsOf(d).length?foodTotals(d):null, W=LS.get('walk',{}), H=(S.health||[]).find(h => h.date===d), steps=W[d]!=null?W[d]:(H&&H.steps)||0, goal=+LS.get('walkGoal',7000)||7000, sl=(LS.get('sleep',{})[d])||0, cups=(S.water||{})[d]||0;
+  const v={move:[L.length?1:0, L.length?`${L.reduce((a,l) => a+(l.dur||0),0)}분`:'아직'], water:[Math.min(1,cups/8), `${cups}/8잔`], prot:[ft?Math.min(1,ft.p/(tg.p*.9)):0, ft?`${Math.round(ft.p)}/${tg.p}g`:'안 적음'], walk:[Math.min(1,steps/goal), steps?`${num(steps)}보`:'안 적음'], sleep:[sl?Math.min(1,sl/7):0, sl?`${sl>=9?'9+':sl}시간`:'안 적음']};
+  const n=Object.values(v).filter(x => x[0]>=1).length; return {v, n}; }
+function hbCardHtml(){ const t=today(), D=hbDay(t), past=Array.from({length:14},(_,i) => { const d=addDays(t,i-13); return [d, d===t?D.n:hbDay(d).n]; });
+  let streak=0; for(let i=past.length-1;i>=0;i--){ if(past[i][1]>=4) streak++; else if(past[i][0]!==t) break; }
+  return `<div class="card hb-card"><div class="spread"><h2>오늘 건강 습관 ${tip('이미 적은 기록으로 저절로 체크해요. 운동(몸 풀기 포함), 물 8잔, 단백질 목표 90%, 하루 걸음 목표, 어젯밤 잠 7시간. 다섯 중 넷 이상 채운 날이 이어지면 연속으로 세요. 칸을 누르면 적는 곳으로 가요.')}</h2><span class="small muted">${D.n}/5${streak>1?` · ${streak}일 연속`:''}</span></div>
+    <div class="hb-row">${HB.map(([k,ic,n]) => { const [p,txt]=D.v[k]; return `<button class="hb-i${p>=1?' ok':''}" data-hbgo="${k}" style="--p:${Math.round(p*100)}"><span class="hb-ring"><i>${ic}</i></span><b>${n}</b><small>${txt}</small></button>`; }).join('')}</div>
+    <div class="hb-dots" aria-label="최근 14일">${past.map(([d,n]) => `<i class="n${n}${d===t?' td':''}" title="${d} ${n}/5"></i>`).join('')}<small>14일</small></div></div>`; }
+document.addEventListener('click', ev => { const b=ev.target.closest('[data-hbgo]'); if(!b) return; const k=b.dataset.hbgo, scroll=sel => setTimeout(() => { const el=document.querySelector(sel); if(el){ el.scrollIntoView({behavior:'smooth', block:'center'}); el.classList.add('rc-flash'); setTimeout(() => el.classList.remove('rc-flash'), 1400); } }, 60);
+  if(k==='water'||k==='prot'){ go('food'); scroll(k==='water'?'.cups':'#v-food .card'); }
+  else if(k==='walk') scroll('.wlk-card'); else if(k==='sleep') scroll('.cond.sleep'); else scroll('#startBtn'); });
+window.__hb={day:hbDay, html:hbCardHtml};
 const sleepToday = () => (LS.get('sleep',{})[today()]||0);
 function sleepHtml(){ const h=sleepToday(), lite=h && h<=5 && condToday()!==1;
   return `<div class="cond sleep"><span class="small muted">어젯밤 잠(시간)</span><div class="chips">${SLEEP_O.map(([v,n]) => `<button class="chip ${h===v?'on':''}" data-sleep="${v}">${n}</button>`).join('')}</div></div>
