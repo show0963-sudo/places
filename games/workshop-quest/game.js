@@ -228,6 +228,8 @@ const ACH = [
   {id:'hoist8', name:'끌어올려 쿵', desc:'체인 호이스트를 누적 8번 써요'},
   {id:'sander8', name:'사포질 장인', desc:'벨트 샌더를 누적 8번 써요'},
   {id:'sanderBare', name:'맨살 드러내기', desc:'벨트 샌더 한 번에 적 3마리 이상의 방어를 0으로 갈아요'},
+  {id:'lathe8', name:'선반 돌리기', desc:'목선반을 누적 8번 써요'},
+  {id:'latheBig', name:'한 바퀴 휘감기', desc:'목선반 휘감기 한 번에 곁의 적 3마리 이상을 함께 맞혀요'},
   {id:'miter8', name:'비스듬히 자르기', desc:'각도 절단기를 누적 8번 써요'},
   {id:'miterBig', name:'X자 한 방', desc:'각도 절단기 한 번에 적 3마리 이상을 베어요'},
   {id:'ringsaw8', name:'톱날이 돈다', desc:'원형 톱 레일을 누적 8번 써요'},
@@ -564,7 +566,7 @@ function buildFloor(){
     for(let i = 0; i < 4; i++){ const r = pick(rooms), x = r.x + ri(0, r.w - 1), y = r.y + ri(0, r.h - 1); if(map[y * mw + x] === 1 && !itemAt(x, y)) items.push({x, y, k:'gold', v:Math.round((ri(3, 8) + run.floor) * (modIs('dark') ? 1.6 : 1))}); }
     // 방 사건: 커피 머신, 수상한 공구함, 도전의 종 (2층부터 한 층에 하나쯤)
     if(run.floor >= 3 && R() < .32){ for(let k = 0; k < 20; k++){ const r = pick(rooms.slice(1)); if(!r) break; const x = r.x + ri(1, Math.max(1, r.w - 2)), y = r.y + ri(1, Math.max(1, r.h - 2)); if(map[y * mw + x] === 1 && !itemAt(x, y) && !foeAt(x, y)){ items.push({x, y, k:'ev', ev:'shop'}); break; } } }
-    if(run.floor >= 2 && R() < .65){ const ev = pick(['machine', 'toolbox', 'bell', 'well', 'anvil', 'gacha', 'tmap', 'bounty', 'statue', 'clock', 'whet', 'forge', 'lock', 'domino', 'fan', 'sprink', 'vac', 'flood', 'breaker', 'scale', 'air', 'nailgun', 'epoxy', 'emag', 'gen', 'press', 'hoist', 'ringsaw', 'miter', 'sander']); for(let k = 0; k < 20; k++){ const r = pick(rooms.slice(1)); if(!r) break; const x = r.x + ri(1, Math.max(1, r.w - 2)), y = r.y + ri(1, Math.max(1, r.h - 2)); if(map[y * mw + x] === 1 && !itemAt(x, y) && !foeAt(x, y)){ items.push({x, y, k:'ev', ev}); break; } } }
+    if(run.floor >= 2 && R() < .65){ const ev = pick(['machine', 'toolbox', 'bell', 'well', 'anvil', 'gacha', 'tmap', 'bounty', 'statue', 'clock', 'whet', 'forge', 'lock', 'domino', 'fan', 'sprink', 'vac', 'flood', 'breaker', 'scale', 'air', 'nailgun', 'epoxy', 'emag', 'gen', 'press', 'hoist', 'ringsaw', 'miter', 'sander', 'lathe']); for(let k = 0; k < 20; k++){ const r = pick(rooms.slice(1)); if(!r) break; const x = r.x + ri(1, Math.max(1, r.w - 2)), y = r.y + ri(1, Math.max(1, r.h - 2)); if(map[y * mw + x] === 1 && !itemAt(x, y) && !foeAt(x, y)){ items.push({x, y, k:'ev', ev}); break; } } }
   }
   run.floorTurns = 0; run.stuck = 0; run.wellAtk = 0; run.guardT = 0; run.freezeT = 0; run.plasterUsed = false; run.helmetUsed = false; run.lockBox = null; goo.clear();
   if(run.mod){ const m = FLOOR_MODS[run.mod]; setTimeout(() => toast(`${m.ic} ${run.floor}층 ${m.name} · ${m.desc}`, true), 900); save.stats.mods = save.stats.mods || {}; save.stats.mods[run.mod] = 1; save.stats.modFloors = (save.stats.modFloors || 0) + 1; if(Object.keys(save.stats.mods).length >= 4) grant('mods4'); }
@@ -644,6 +646,7 @@ function playerAct(dx, dy){
 let bumpT = 0, bumpDir = [0, 0], shake = 0;
 const EPOXY_R = 2, EPOXY_T = 3, EPOXY_G = 10; // 에폭시 통: 둘레 2칸(체비셰프) 비보스 적을 3턴 굳혀요. 아무도 없으면 동전 10
 const NAIL_LEN = 8; // 못 박는 기계: 네 방향으로 벽까지(최대 8칸) 못을 쏴 줄의 적마다 피해
+const LATHE_N = 6, LATHE_K = .5; // 목선반: 다음 공격 6번이 내 곁(체비셰프 1)의 다른 적도 50% 피해로 휘감아요(보스 포함)
 const SANDER_R = 3; // 벨트 샌더: 체비셰프 3칸 안 적의 방어를 모두 갈아 0으로 만들고 3+층 피해(보스 포함)
 const MITER_LEN = 6; // 각도 절단기: 네 대각선으로 벽까지(최대 6칸) 톱날이 지나가며 줄 위 적마다 피해 6+층×1.5
 const RSAW_IN = 2, RSAW_OUT = 4; // 원형 톱 레일: 체비셰프 2~4칸 고리 위 적만 베어요(바로 옆은 안전), 피해 9+층×2
@@ -729,6 +732,10 @@ function attack(f, mult = 1, pierce = false){
         save.stats.wallSlams = (save.stats.wallSlams || 0) + 1; if(save.stats.wallSlams >= 15) grant('slam15'); if(f.hp <= 0) killFoe(f); }
       else if(!foes.some(o => !o.dead && o !== f && o.x === tx && o.y === ty) && !(tx === run.x && ty === run.y)){ f.x = tx; f.y = ty; if(f.tele) f.tele = null; } } }
   if(!f.dead && !attack.extra && setBrand() === 'wood' && Math.random() < .2){ attack.extra = true; texts.push({x:f.x + .5, y:f.y - .3, v:'한 번 더!', t:.7, c:BRANDS.wood.col}); attack(f, mult * .8, pierce); attack.extra = false; }
+  if(run.latheN > 0 && !attack.extra){ run.latheN--; let lh = 0, lk = 0; const d4 = Math.max(1, Math.round(dmg * LATHE_K));
+    for(const o of foes.slice()){ if(o === f || o.dead || Math.max(Math.abs(o.x - run.x), Math.abs(o.y - run.y)) !== 1) continue; o.hp -= d4; o.flash = .15; o.sleep = false; lh++; texts.push({x:o.x + .5, y:o.y, v:'휘익 ' + d4, t:.8, c:'#A0662E'}); fx.push({ring:true, x:o.x + .5, y:o.y + .5, t:.25, max:.25, c:'#C98A4B'}); if(o.hp <= 0){ lk++; killFoe(o); } }
+    if(lh){ save.stats.latheHits = (save.stats.latheHits || 0) + lh; save.stats.latheKills = (save.stats.latheKills || 0) + lk; if(lh >= 3) grant('latheBig'); fx.push({ring:true, x:run.x + .5, y:run.y + .5, t:.3, max:.3, c:'#C98A4B'}); }
+    if(!run.latheN){ log('목선반 휘감기가 끝났어요'); toast('🪵 휘감기가 끝났어요'); } }
   if(!attack.extra && setBrand() === 'spark'){ const o = foes.find(o => o !== f && !o.dead && !o.boss && Math.abs(o.x - f.x) + Math.abs(o.y - f.y) === 1); if(o){ const d2 = Math.max(1, Math.round(dmg * .5)); o.hp -= d2; o.flash = .15; o.sleep = false; texts.push({x:o.x + .5, y:o.y, v:d2, t:.8, c:BRANDS.spark.col}); fx.push({ring:true, x:o.x + .5, y:o.y + .5, t:.25, max:.25, c:BRANDS.spark.col}); if(o.hp <= 0) killFoe(o); } }
 }
 let lungeT = 0, lungeDir = [0, 0], heroAtk = 0, heroWalk = 0, corpses = [], heroR = null;
@@ -967,6 +974,12 @@ function roomEvent(it){
     save.stats.nailguns = (save.stats.nailguns || 0) + 1; save.stats.nailHits = (save.stats.nailHits || 0) + hitN; save.stats.nailKills = (save.stats.nailKills || 0) + killN; if(save.stats.nailguns >= 8) grant('nail8'); if(hitN >= 3) grant('nailBig');
     sfx('hit'); shake = Math.max(shake, .18); fx.push({ring:true, x:run.x + .5, y:run.y + .5, t:.35, max:.35, c:'#9AA8B6'});
     toast(`🔩 못 박는 기계 · 탕탕탕탕! ${hitN ? `적 ${hitN}번 맞혀 ${dmg}씩 피해${killN ? ` · ${killN}마리 쓰러뜨림` : ''}` : '네 방향 모두 빗나갔어요'}`, true); log(`못 박는 기계로 적 ${hitN}번 맞혔어요`); persist(); updateHud(); return; }
+  if(it.ev === 'lathe'){ // 목선반: 다음 공격 몇 번이 곁의 다른 적까지 휘감아 쳐요
+    items.splice(items.indexOf(it), 1); run.latheN = (run.latheN || 0) + LATHE_N; sfx('gold'); shake = Math.max(shake, .1);
+    for(let i = 0; i < 14; i++){ const a = i / 14 * TAU; fx.push({x:run.x + .5, y:run.y + .5, vx:Math.cos(a) * 5, vy:Math.sin(a) * 5, t:.35, c:i % 2 ? '#E7C28B' : '#A0662E', r:2}); }
+    fx.push({ring:true, x:run.x + .5, y:run.y + .5, t:.4, max:.4, c:'#C98A4B'});
+    save.stats.lathes = (save.stats.lathes || 0) + 1; if(save.stats.lathes >= 8) grant('lathe8');
+    toast(`🪵 목선반 · 위이잉! 다음 공격 ${run.latheN}번이 곁의 다른 적도 ${Math.round(LATHE_K * 100)}% 피해로 휘감아요`, true); log('목선반을 돌렸어요 · 휘감기 준비'); persist(); updateHud(); return; }
   if(it.ev === 'sander'){ // 벨트 샌더: 둘레 3칸 안 적의 방어를 몽땅 갈아 0으로, 살짝 긁는 피해도 줘요
     items.splice(items.indexOf(it), 1); const dmg = Math.round(3 + run.floor); let hitN = 0, strip = 0, bare = 0, killN = 0;
     for(const f of foes.slice()){ if(f.dead || Math.max(Math.abs(f.x - run.x), Math.abs(f.y - run.y)) > SANDER_R) continue; hitN++; f.sleep = false; f.flash = .2;
@@ -2403,6 +2416,12 @@ function drawItem(it, x, y, s){
     ctx.strokeStyle = '#3A3F48'; ctx.lineWidth = s * .04; ctx.beginPath(); ctx.moveTo(-s * .2, -s * .12); ctx.lineTo(-s * .2, -s * .24); ctx.lineTo(s * .2, -s * .24); ctx.lineTo(s * .2, -s * .12); ctx.stroke();
     ctx.fillStyle = '#F2B705'; rr(-s * .26, -s * .12, s * .52, s * .36, s * .05); ctx.fill(); ctx.fillStyle = '#3A3F48'; rr(-s * .18, -s * .04, s * .2, s * .2, s * .03); ctx.fill(); ctx.fillStyle = '#C9D3DD'; ctx.beginPath(); ctx.arc(s * .13, s * .06, s * .06, 0, TAU); ctx.fill();
     ctx.strokeStyle = '#FFD23F'; ctx.lineWidth = s * .03; for(let i = 0; i < 2; i++){ const a = tt * 3 + i * Math.PI, r0 = s * .32; ctx.globalAlpha = .5 + .5 * Math.sin(tt * 9 + i); ctx.beginPath(); ctx.moveTo(Math.cos(a) * r0, -s * .1 + Math.sin(a) * r0 * .5); ctx.lineTo(Math.cos(a) * r0 * 1.2 + s * .04, -s * .1 + Math.sin(a) * r0 * .5 - s * .05); ctx.lineTo(Math.cos(a) * r0 * 1.3, -s * .1 + Math.sin(a) * r0 * .5 + s * .02); ctx.stroke(); } ctx.globalAlpha = 1; }
+  else if(k === 'ev' && it.ev === 'lathe'){ // 목선반: 받침 + 양쪽 고정대 + 도는 나무 막대
+    const tt = performance.now() / 1000; ctx.fillStyle = 'rgba(160,102,46,.22)'; ctx.beginPath(); ctx.ellipse(0, s * .3, s * .34, s * .08, 0, 0, TAU); ctx.fill();
+    ctx.fillStyle = '#5A6573'; rr(-s * .34, s * .14, s * .68, s * .1, s * .03); ctx.fill(); rr(-s * .32, -s * .14, s * .1, s * .3, s * .03); ctx.fill(); rr(s * .22, -s * .1, s * .1, s * .26, s * .03); ctx.fill();
+    const w = Math.sin(tt * 14); ctx.fillStyle = '#C98A4B'; ctx.beginPath(); ctx.moveTo(-s * .22, -s * .08); ctx.quadraticCurveTo(0, -s * .14 - w * s * .02, s * .22, -s * .06); ctx.lineTo(s * .22, s * .04); ctx.quadraticCurveTo(0, s * .1 + w * s * .02, -s * .22, s * .06); ctx.closePath(); ctx.fill();
+    ctx.strokeStyle = '#8A5424'; ctx.lineWidth = s * .02; for(let i = 0; i < 4; i++){ const x = -s * .18 + ((i * .1 + tt * 1.5) % .4) * s; ctx.beginPath(); ctx.moveTo(x, -s * .1); ctx.lineTo(x, s * .08); ctx.stroke(); }
+    ctx.fillStyle = '#E7C28B'; for(let i = 0; i < 3; i++){ const o = (tt * 1.8 + i / 3) % 1; ctx.globalAlpha = 1 - o; ctx.beginPath(); ctx.arc(s * (.05 + o * .2), s * (.1 + o * .12), s * .025, 0, TAU); ctx.fill(); } ctx.globalAlpha = 1; }
   else if(k === 'ev' && it.ev === 'sander'){ // 벨트 샌더: 갈색 몸통 + 도는 사포 띠 + 손잡이
     const tt = performance.now() / 1000; ctx.fillStyle = 'rgba(181,129,60,.22)'; ctx.beginPath(); ctx.ellipse(0, s * .3, s * .34, s * .08, 0, 0, TAU); ctx.fill();
     ctx.fillStyle = '#E7C28B'; rr(-s * .3, s * .02, s * .6, s * .2, s * .1); ctx.fill(); ctx.strokeStyle = '#8A5A24'; ctx.lineWidth = s * .03; ctx.stroke();
@@ -2647,6 +2666,7 @@ function drawWorld(dt, t, ox, oy, x0, y0, x1, y1, A){
     if(charmIs('helmet') && !run.helmetUsed){ ctx.save(); ctx.fillStyle = CHARMS.helmet.col; ctx.beginPath(); ctx.arc(hx, hy - TS * .5, TS * .17, Math.PI, 0); ctx.fill(); ctx.fillRect(hx - TS * .22, hy - TS * .51, TS * .44, TS * .05); ctx.fillStyle = 'rgba(255,255,255,.6)'; ctx.fillRect(hx - TS * .02, hy - TS * .66, TS * .04, TS * .14); ctx.restore(); }
     if(charmIs('batt')){ const n = run.batN || 0; ctx.save(); const bx = hx - TS * .2, by = hy - TS * .66, bw = TS * .4, bh = TS * .14; ctx.fillStyle = 'rgba(255,255,255,.85)'; rr(bx, by, bw, bh, TS * .03); ctx.fill(); ctx.strokeStyle = CHARMS.batt.col; ctx.lineWidth = 1.6; ctx.stroke(); ctx.fillStyle = CHARMS.batt.col; ctx.fillRect(bx + bw, by + bh * .3, TS * .03, bh * .4);
       for(let i = 0; i < BATT_MAX; i++){ ctx.globalAlpha = i < n ? (n >= BATT_MAX ? .7 + .3 * Math.sin(t * 10) : 1) : .15; ctx.fillRect(bx + 2 + i * (bw - 4) / BATT_MAX, by + 2, (bw - 4) / BATT_MAX - 2, bh - 4); } ctx.restore(); }
+    if(run.latheN > 0){ ctx.save(); ctx.fillStyle = '#A0662E'; ctx.font = `800 ${Math.round(TS * .18)}px Pretendard Variable, sans-serif`; ctx.textAlign = 'center'; ctx.fillText('🪵 휘감기 ' + run.latheN, hx + TS * .62, hy - TS * .45); ctx.restore(); }
     if(run.sharpN > 0){ ctx.save(); ctx.fillStyle = '#3A8FC8'; ctx.font = `800 ${Math.round(TS * .18)}px Pretendard Variable, sans-serif`; ctx.textAlign = 'center'; ctx.fillText('🪨 날 ' + run.sharpN, hx - TS * .62, hy - TS * .45); ctx.restore(); }
     if(run.freezeT > 0){ ctx.save(); ctx.fillStyle = '#2F80ED'; ctx.font = `800 ${Math.round(TS * .2)}px Pretendard Variable, sans-serif`; ctx.textAlign = 'center'; ctx.fillText('🕰️ 멈춤 ' + run.freezeT, hx, hy - TS * (run.guardT > 0 ? 1.02 : .8)); ctx.restore(); } }});
   // 쓰러진 적: 납작하게 눌렸다가 하얗게 번쩍이며 사라져요

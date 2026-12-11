@@ -772,6 +772,8 @@ h3{font-size:17px;margin:30px 4px 12px}
       {g:'string-echo', t:'페산테 표지 1개 닿기', m:st('stringecho.v1', 'pess'), n:1},
       {g:'ink-garden', t:'울타리 얼룩의 울타리 1번 피하기', m:st('inkgarden.v2', 'fenceDodge'), n:1},
       {g:'metronome', t:'백합 음표 2번 완벽으로 맞히기', m:st('metrorun.v1', 'lilyNotes'), n:2},
+      {g:'workshop', t:'목선반 휘감기로 곁의 적 3번 맞히기', m:st('workshop.v1', 'latheHits'), n:3},
+      {g:'one-stroke', t:'반반 정리로 방 1개 정리하기', m:st('onestroke.v1', 'halfRooms'), n:1},
       {g:'string-echo', t:'오스티나토 딱정벌레의 음표 셋 다 넘기 1번', m:st('stringecho.v1', 'ostDodge'), n:1},
       {g:'one-stroke', t:'처음부터 다시 3번 넘게 하고도 방 1개 끝내기', m:st('onestroke.v1', 'grits'), n:1},
       {g:'string-echo', t:'높은음자리표 자석 2번 밟기', m:st('stringecho.v1', 'clefs'), n:2},
@@ -1124,6 +1126,8 @@ h3{font-size:17px;margin:30px 4px 12px}
       {g:'string-echo', t:'페산테로 적 10번 휘청이게 하기', m:st('stringecho.v1', 'pesHits'), n:10},
       {g:'ink-garden', t:'울타리 얼룩 8마리 지우기', m:st('inkgarden.v2', 'fences'), n:8},
       {g:'metronome', t:'백합 음표로 3,000점 모으기', m:st('metrorun.v1', 'lilyPts'), n:3000},
+      {g:'workshop', t:'목선반 3번 돌리기', m:st('workshop.v1', 'lathes'), n:3},
+      {g:'one-stroke', t:'반반 정리로 방 3개 정리하기', m:st('onestroke.v1', 'halfRooms'), n:3},
       {g:'string-echo', t:'오스티나토 딱정벌레 5마리 쓰러뜨리기', m:st('stringecho.v1', 'osts'), n:5},
       {g:'one-stroke', t:'끈기로 방 3개 끝내기', m:st('onestroke.v1', 'grits'), n:3},
       {g:'one-stroke', t:'먼지 다시 쌓인 방 6개 털기', m:st('onestroke.v1', 'dustRooms'), n:6},
@@ -1451,6 +1455,8 @@ h3{font-size:17px;margin:30px 4px 12px}
   (function(){
     const box = document.getElementById('news'); if(!box) return;
     const NEWS = [
+      {id:611, g:'workshop', ic:'🪵', t:'새 이벤트: 목선반', d:'밟으면 다음 공격 6번이 내 곁의 다른 적까지 50% 피해로 휘감아 쳐요. 둘러싸였을 때 밟으면 든든해요.'},
+      {id:610, g:'one-stroke', ic:'✂️', t:'새 기록: 반반 정리', d:'방을 반으로 갈라 한쪽을 다 치우고 나서 다른 쪽으로 딱 한 번 넘어가면 기록돼요. 세 방마다 힌트를 하나 받아요.'},
       {id:609, g:'metronome', ic:'🌸', t:'새 음표: 백합 음표', d:'그 곡에서 놓침·괜찮아요가 하나도 없으면 1,500점, 하나마다 250점씩 줄어요. 깨끗하게 달린 만큼 피어나요.'},
       {id:608, g:'ink-garden', ic:'🚧', t:'새 적: 울타리 얼룩', d:'내가 달려가는 앞쪽에 점선을 긋고, 0.8초 뒤 2.5초 동안 먹 울타리를 세워요. 점선이 보이면 방향을 틀어요.'},
       {id:607, g:'string-echo', ic:'🪨', t:'새 장치: 페산테 표지', d:'회색 pes. 표지에 닿으면 10초 동안 활로 벤 적이 1.2초 휘청해요. 예고하던 적도 멈추니 몰아쳐 베어요.'},
