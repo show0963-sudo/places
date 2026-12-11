@@ -764,6 +764,17 @@ const B = {
     for(let i = 0; i < 3; i++) for(const sd of [-1, 1]) g.add(mesh(new THREE.SphereGeometry(0.04, 6, 4), p, sd * 0.12, 0.14 - i * 0.14, 0.47 + i * 0.045));
     g.add(mesh(new THREE.CylinderGeometry(0.635, 0.66, 0.3, 18, 1, true, -0.9, 1.8), p, 0, -0.42, 0));
     return { bone: 'chest', obj: g }; },
+  // 양봉 모자: 넓은 챙 + 둥근 윗부분 + 얼굴 앞 성긴 그물 베일(반투명, 눈은 보이게)
+  beehat: (k) => { const g = new THREE.Group(); const m = M(k.c || 0xfff4d8, { roughness: 0.85 }); m.side = THREE.DoubleSide; const net = new THREE.MeshStandardMaterial({ color: k.c2 || 0x3a3a3a, transparent: true, opacity: 0.28, side: THREE.DoubleSide, depthWrite: false, roughness: 1 });
+    g.add(mesh(new THREE.SphereGeometry(0.44, 14, 8, 0, Math.PI * 2, 0, Math.PI / 2), m, 0, 0.02, 0, 0, 0, 0, [1, 0.8, 1])); g.add(mesh(new THREE.RingGeometry(0.42, 0.82, 22), m, 0, 0.02, 0, -Math.PI / 2, 0, 0));
+    g.add(mesh(new THREE.TorusGeometry(0.44, 0.04, 5, 20), M(0xf0b830), 0, 0.06, 0, Math.PI / 2, 0, 0));
+    g.add(mesh(new THREE.CylinderGeometry(0.8, 0.8, 0.34, 22, 1, true, -1.2, 2.4), net, 0, -0.16, 0));
+    g.position.set(0, 0.86, 0); g.scale.setScalar(k.small ? 0.8 : 1); return { bone: 'head', obj: g }; },
+  // 벌집 배낭: 등에 멘 육각 벌집 덩어리 + 흘러내리는 꿀
+  hivepack: (k) => { const g = new THREE.Group(); const m = M(k.c || 0xf0b830, { roughness: 0.5 }); const d = M(k.c2 || 0x8a5a2a, { roughness: 0.8 }); const honey = new THREE.MeshStandardMaterial({ color: 0xffb020, emissive: 0x6a3a00, emissiveIntensity: 0.4, roughness: 0.15, transparent: true, opacity: 0.9 });
+    for(let i = 0; i < 7; i++){ const a = i / 6 * Math.PI * 2; const x = i ? Math.cos(a) * 0.17 : 0, y = i ? Math.sin(a) * 0.17 : 0; g.add(mesh(new THREE.CylinderGeometry(0.1, 0.1, 0.16, 6), m, x, 0.15 + y, -0.52, Math.PI / 2, 0, 0)); g.add(mesh(new THREE.CylinderGeometry(0.06, 0.06, 0.17, 6), i % 3 ? d : honey, x, 0.15 + y, -0.52, Math.PI / 2, 0, 0)); }
+    g.add(mesh(new THREE.SphereGeometry(0.05, 6, 4), honey, 0.05, -0.08, -0.46, 0, 0, 0, [1, 1.6, 1]));
+    return { bone: 'chest', obj: g }; },
   // 지팡이 사탕: 등에 비스듬히 멘 빨강·흰 줄무늬 사탕(위는 갈고리)
   candycane: (k) => { const g = new THREE.Group(); const w = M(k.c || 0xffffff, { roughness: 0.35 }); const r = M(k.c2 || 0xff3a5a, { roughness: 0.35 });
     const c = new THREE.Group(); c.position.set(0.35, 0.1, -0.42); c.rotation.set(-0.2, 0, -0.35); g.add(c);
