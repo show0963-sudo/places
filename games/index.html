@@ -864,6 +864,8 @@ h3{font-size:17px;margin:30px 4px 12px}
       {g:'one-stroke', t:'부지런한 순찰로 방 1개 정리하기', m:st('onestroke.v1', 'patrolRooms'), n:1},
       {g:'starshard', t:'한복판으로 가운데 적 15번 때리기', m:st('starshard.save.v1', 'centerHits'), n:15},
       {g:'string-echo', t:'돌체 표지 1번 닿기', m:st('stringecho.v1', 'dols'), n:1},
+      {g:'ink-garden', t:'북 얼룩을 제때 세 번 때려 1번 잠재우기', m:st('inkgarden.v2', 'drumBeat'), n:1},
+      {g:'metronome', t:'고요 음표 2번 완벽으로 맞히기', m:st('metrorun.v1', 'calmNotes'), n:2},
       {g:'metronome', t:'안대 무대 켜고 곡 1번 완주하기', m:st('metrorun.v1', 'patchPasses'), n:1},
       {g:'metronome', t:'흉터 무대 켜고 곡 1번 완주하기', m:st('metrorun.v1', 'scarPasses'), n:1},
       {g:'string-echo', t:'오스티나토 딱정벌레의 음표 셋 다 넘기 1번', m:st('stringecho.v1', 'ostDodge'), n:1},
@@ -1312,6 +1314,8 @@ h3{font-size:17px;margin:30px 4px 12px}
       {g:'workshop', t:'찜질 팩으로 체력 30 채우기', m:st('workshop.v1', 'packHeal'), n:30},
       {g:'starshard', t:'한복판으로 적 10마리 쓰러뜨리기', m:st('starshard.save.v1', 'centerKills'), n:10},
       {g:'string-echo', t:'돌체로 활질하며 체력 5번 채우기', m:st('stringecho.v1', 'dolHeals'), n:5},
+      {g:'ink-garden', t:'북 얼룩 8마리 지우기', m:st('inkgarden.v2', 'drums'), n:8},
+      {g:'metronome', t:'고요 음표로 3,000점 모으기', m:st('metrorun.v1', 'calmPts'), n:3000},
       {g:'string-echo', t:'오스티나토 딱정벌레 5마리 쓰러뜨리기', m:st('stringecho.v1', 'osts'), n:5},
       {g:'one-stroke', t:'끈기로 방 3개 끝내기', m:st('onestroke.v1', 'grits'), n:3},
       {g:'one-stroke', t:'먼지 다시 쌓인 방 6개 털기', m:st('onestroke.v1', 'dustRooms'), n:6},
@@ -1639,6 +1643,8 @@ h3{font-size:17px;margin:30px 4px 12px}
   (function(){
     const box = document.getElementById('news'); if(!box) return;
     const NEWS = [
+      {id:705, g:'metronome', ic:'💧', t:'새 음표: 고요 음표', d:'이번 곡에서 음표가 없을 때 누른 헛손질이 적을수록 큰 점수(0번이면 1,500점, 한 번마다 -250). 업적 2개.'},
+      {id:704, g:'ink-garden', ic:'🥁', t:'새 적: 북 얼룩', d:'"두드려!" 하면 2.5초 안에 북 얼룩을 세 번 맞혀야 잠잠해져요. 못 맞히면 둘레에 큰 울림이 퍼져요. 다가가 때려서 피해요. 업적 2개.'},
       {id:703, g:'string-echo', ic:'💗', t:'새 장치: 돌체 표지', d:'닿으면 10초 동안 G현 활질이 적에게 맞을 때 체력이 1 차요(2초에 한 번, 다쳤을 때만). 업적 2개.'},
       {id:702, g:'starshard', ic:'⭕', t:'새 축복: 한복판', d:'섬 한가운데(가운데에서 5 안)에 들어온 적에게 피해 +30%(겹치면 +45%). 벽몰이와 짝을 이뤄요. 축복 83종. 업적 2개.'},
       {id:701, g:'workshop', ic:'♨️', t:'새 방 사건: 찜질 팩', d:'붙이면 10턴 동안 턴마다 체력이 2씩 차요. 다쳤을 때 주우면 든든해요. 업적 2개.'},
