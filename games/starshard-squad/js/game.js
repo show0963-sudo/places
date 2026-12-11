@@ -1401,6 +1401,7 @@ function damageEnemy(e, amt, o = {}){
     if(bl('march') && !o.dot && p.marchN > 0){ dmg *= 1 + p.marchN * (MARCH_K + 0.015 * (bl('march') - 1)); o.marchHit = true; if(p.marchN >= MARCH_MAX) o.marchFull = true; if(p.marchN > 5){ statAdd('marchHits'); if((save.stats.marchHits || 0) >= 200) unlock('march200'); } }
     if(bl('dusk') && !o.dot){ const db = duskBonus(); if(db > 0){ dmg *= 1 + db; o.duskHit = true; if(db >= duskCap() - 1e-9){ o.duskFull = true; if(G.run.duskShown !== G.run.roomT0){ G.run.duskShown = G.run.roomT0; floaters.add(P.x, 3.6, P.z, '🌇 뒷심 가득!', 'crit'); } } if(db >= 0.2){ statAdd('duskHits'); if((save.stats.duskHits || 0) >= 200) unlock('dusk200'); } } }
     if(bl('duel') && !o.dot && e.face != null && Math.abs(angDiff(Math.atan2(p.x - e.x, p.z - e.z), e.face)) < DUEL_A){ dmg *= 1 + DUEL_K + 0.12 * (bl('duel') - 1); o.duelHit = true; statAdd('duelHits'); if((save.stats.duelHits || 0) >= 200) unlock('duel200'); }
+    if(bl('thrift') && !o.dot){ const tb = thriftBonus(); if(tb > 0){ dmg *= 1 + tb; if(tb >= 0.2){ o.thriftHit = true; statAdd('thriftHits'); if((save.stats.thriftHits || 0) >= 200) unlock('thrift200'); } } }
     if(bl('chase') && !o.dot && chaseUp(e)){ dmg *= 1 + CHASE_K + 0.13 * (bl('chase') - 1); o.chaseHit = true; statAdd('chaseHits'); if((save.stats.chaseHits || 0) >= 200) unlock('chase200'); }
     if(bl('herd') && !o.dot && herdUp(e)){ dmg *= 1 + HERD_K + 0.13 * (bl('herd') - 1); o.herdHit = true; statAdd('herdHits'); if((save.stats.herdHits || 0) >= 200) unlock('herd200'); }
     if(bl('drill') && !o.dot){ const dn = drillStep(e); if(dn > 0){ dmg *= 1 + dn * (DRILL_K + 0.02 * (bl('drill') - 1)); if(dn >= DRILL_MAX){ o.drillFull = true; statAdd('drillHits'); if((save.stats.drillHits || 0) >= 200) unlock('drill200'); if(p.drillShown !== e){ p.drillShown = e; floaters.add(e.x, 3.6, e.z, '🔩 끝까지 파고듦!', 'crit'); } } } }
@@ -1476,6 +1477,7 @@ function damageEnemy(e, amt, o = {}){
   if(e.hp <= 0 && o.loreHit){ statAdd('loreKills'); if((save.stats.loreKills || 0) >= 60) unlock('loreKill'); }
   if(e.hp <= 0 && !e.boss && e.type){ if(bl('lore') && P.loreType !== e.type) floaters.add(e.x, 3.6, e.z, '📖 ' + (e.def.name || '') + ' 익힘', 'info'); P.loreType = e.type; }
   if(e.hp <= 0 && o.wallHit){ statAdd('wallpinKills'); if((save.stats.wallpinKills || 0) >= 60) unlock('wallpinKill'); }
+  if(e.hp <= 0 && o.thriftHit){ statAdd('thriftKills'); if((save.stats.thriftKills || 0) >= 60) unlock('thriftKill'); }
   if(e.hp <= 0 && o.chaseHit){ statAdd('chaseKills'); if((save.stats.chaseKills || 0) >= 60) unlock('chaseKill'); floaters.add(e.x, 3.4, e.z, '🏃 따라잡았다!', 'crit'); }
   if(e.hp <= 0 && o.herdHit){ statAdd('herdKills'); if((save.stats.herdKills || 0) >= 60) unlock('herdKill'); }
   if(e.hp <= 0 && o.strayHit){ statAdd('strayKills'); if((save.stats.strayKills || 0) >= 60) unlock('strayKill'); }
@@ -1541,6 +1543,7 @@ const JOUR_K = 0.015, JOUR_K2 = 0.0225, JOUR_CAP = 0.3, JOUR_CAP2 = 0.45; // 긴
 function journeyBonus(){ const lv = bl('journey'); if(!lv || !G.run) return 0; return Math.min(lv > 1 ? JOUR_CAP2 : JOUR_CAP, (G.run.roomsCleared || 0) * (lv > 1 ? JOUR_K2 : JOUR_K)); }
 function medleyBonus(){ const lv = bl('medley'); if(!lv || !G.run) return 0; const n = Object.keys(G.run.bless).filter(k => G.run.bless[k] > 0).length; return Math.min(lv > 1 ? MED_CAP2 : MED_CAP, n * (lv > 1 ? MED_K2 : MED_K)); }
 const WEALTH_PER = 8, WEALTH_PER2 = 6, WEALTH_CAP = 0.3, WEALTH_CAP2 = 0.45; // 두둑한 지갑: 들고 있는 동전 8개(겹치면 6개)마다 피해 +1%, 최대 30%(겹치면 45%)
+function thriftBonus(){ const lv = bl('thrift'); if(!lv || !G.run) return 0; return Math.max(0, (lv > 1 ? WEALTH_CAP2 : WEALTH_CAP) - Math.floor((G.run.coins || 0) / (lv > 1 ? WEALTH_PER2 : WEALTH_PER)) * 0.01); } // 빈 주머니: 동전 0개면 +30%(겹치면 45%), 8개(6개)마다 1%씩 줄어요 — 두둑한 지갑의 반대
 function wealthBonus(){ const lv = bl('wealth'); if(!lv || !G.run) return 0; return Math.min(lv > 1 ? WEALTH_CAP2 : WEALTH_CAP, Math.floor((G.run.coins || 0) / (lv > 1 ? WEALTH_PER2 : WEALTH_PER)) * 0.01); }
 const FOC_K = 0.06, FOC_MAX = 5; // 한 놈만 패기: 같은 적을 이어 때리면 겹당 +6%(겹치면 +9%), 최대 5겹
 const RES_K = 0.25; // 아껴 둔 힘: 기술이 준비된 동안 피해 +25%(겹치면 +45%)
