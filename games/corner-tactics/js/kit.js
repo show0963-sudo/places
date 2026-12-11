@@ -788,6 +788,11 @@ const B = {
     g.add(mesh(new THREE.CylinderGeometry(0.3, 0.3, 0.04, 14, 1, false, -0.9, 1.8), M(0x1a1a1a, { roughness: 0.3 }), 0, 0.0, 0.3, 0.12, 0, 0, [1, 1, 1.1]));
     g.add(mesh(new THREE.CircleGeometry(0.11, 6), gd, 0, 0.34, 0.405)); g.add(mesh(new THREE.SphereGeometry(0.11, 10, 8), M(k.c2 === 0xff3a3a ? 0xff3a3a : 0xff4a4a), 0, 0.72, 0.05));
     g.position.set(0, 0.86, -0.02); g.scale.setScalar(k.big ? 1.25 : k.small ? 0.8 : 0.95); return { bone: 'head', obj: g }; },
+  // 밀짚모자: 넓은 챙+낮은 둥근 머리+빨간 띠
+  strawhat: (k) => { const g = new THREE.Group(); const m = M(k.c || 0xf0d08a, { roughness: 0.9 }); const rb = M(k.c2 || 0xd8384a, { roughness: 0.6 });
+    g.add(mesh(new THREE.CylinderGeometry(0.8, 0.82, 0.04, 24), m, 0, 0.0, 0)); g.add(mesh(new THREE.CylinderGeometry(0.4, 0.44, 0.36, 18), m, 0, 0.18, 0)); g.add(mesh(new THREE.SphereGeometry(0.4, 18, 8, 0, Math.PI * 2, 0, Math.PI / 2), m, 0, 0.36, 0, 0, 0, 0, [1, 0.35, 1]));
+    g.add(mesh(new THREE.CylinderGeometry(0.445, 0.445, 0.1, 20), rb, 0, 0.07, 0));
+    g.position.set(0, 0.86, -0.02); g.rotation.x = -0.08; g.scale.setScalar(k.big ? 1.25 : k.small ? 0.8 : 1); return { bone: 'head', obj: g }; },
   // 수건 모자: 머리 위에 접어 올린 하얀 온천 수건(줄무늬 한 줄)
   towelhat: (k) => { const g = new THREE.Group(); const m = M(k.c || 0xffffff, { roughness: 0.95 }); const st = M(k.c2 || 0x5ab0d8, { roughness: 0.9 });
     g.add(mesh(new THREE.BoxGeometry(0.62, 0.13, 0.44), m, 0, 0.06, 0)); g.add(mesh(new THREE.BoxGeometry(0.56, 0.1, 0.4), m, 0.02, 0.16, 0.01, 0, 0.12, 0));
