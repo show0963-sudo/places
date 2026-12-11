@@ -1110,6 +1110,23 @@ body.inst-drum .kw-card{display:none}
 .tvp-back{margin-top:10px;padding:10px 12px;border-radius:14px;background:rgba(100,181,255,.12);font-size:13px;line-height:1.55}
 .tvp-back span{opacity:.8;font-size:12.5px}
 .tvp-away{margin-top:6px;font-size:12px;padding:4px 10px;border-radius:999px}
+.tcs-add{width:100%;margin-top:4px}
+.tcs-f{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin-top:4px;padding:10px;border-radius:14px;background:rgba(127,127,127,.1)}
+.tcs-f>input{flex:1 1 140px}.tcs-f select{width:auto}
+.tcs-f label{display:flex;gap:4px;align-items:center;font-size:12.5px}.tcs-f label input{width:84px}
+.tcs-it{margin-top:8px;padding:10px 12px;border-radius:14px;background:rgba(127,127,127,.1);border:1.5px solid transparent}
+.tcs-it.best{border-color:rgba(255,204,0,.6)}.tcs-it.pick{background:rgba(48,209,88,.14)}
+.tcs-h{display:flex;gap:8px;align-items:center}
+.tcs-tt{flex:1;min-width:0}.tcs-tt b{display:block;font-size:15px}.tcs-tt small{font-size:12px;opacity:.7}
+.tcs-sc{font-size:24px;font-weight:800;text-align:right;line-height:1}.tcs-sc small{display:block;font-size:10.5px;font-weight:500;opacity:.6}
+.tcs-rs{display:grid;grid-template-columns:1fr 1fr;gap:2px 10px;margin-top:6px}
+.tcs-r{display:flex;flex-direction:column;font-size:11.5px}.tcs-r>span:first-child{opacity:.75}
+.tcs-r .cn-star button{font-size:17px!important}
+.tcs-btns{gap:6px;margin-top:6px;flex-wrap:wrap}.tcs-btns button{font-size:12px;padding:4px 10px}
+.tcs-qd{margin-top:10px}.tcs-qd summary{cursor:pointer;font-weight:600;font-size:14px}
+.tcs-q{display:flex;gap:8px;align-items:flex-start;width:100%;text-align:left;font-size:12.5px;line-height:1.4;padding:7px 9px;margin-top:5px;border-radius:10px}
+.tcs-q span{flex:none;width:17px;height:17px;border-radius:5px;border:1.5px solid rgba(127,127,127,.6);display:grid;place-items:center;font-size:11px}
+.tcs-q.on{opacity:.65}.tcs-q.on span{background:#30D158;border-color:#30D158;color:#fff}
 .im-bar{display:flex;height:12px;border-radius:6px;overflow:hidden;background:rgba(120,120,128,.15);margin-top:10px}.im-bar i{display:block;height:100%}.im-bar .ct{background:#34C759}.im-bar .sc{background:#0A84FF}.im-bar .out{background:#FF9500}
 .iv-ans button.ok{background:rgba(52,199,89,.22)!important}.iv-ans button.no{background:rgba(255,59,48,.2)!important}
 .rhy-play{margin:4px 0 10px;padding:14px;border:1px solid var(--line);border-radius:16px;background:var(--bg)}
@@ -2561,6 +2578,10 @@ body.inst-drum .kw-card{display:none}
     <div class="hw-form"><input type="text" id="hwT" maxlength="60" placeholder="숙제 (예: 3번째 줄 활 나누기 천천히)" aria-label="숙제">
       <div class="row hw-opt"><select id="hwP" aria-label="곡"><option value="">곡 없이</option></select><input type="number" id="hwA" min="1" max="999" placeholder="마디" aria-label="시작 마디"><span class="hint">~</span><input type="number" id="hwB" min="1" max="999" placeholder="마디" aria-label="끝 마디"><input type="number" id="hwBpm" min="30" max="240" placeholder="♩=" aria-label="목표 빠르기"><select id="hwG" aria-label="주 목표"><option value="3">주 3일</option><option value="4">주 4일</option><option value="5" selected>주 5일</option><option value="7">매일</option></select><button class="primary" id="hwAdd">적기</button></div></div>
     <div id="hwBody"></div>
+  </div>
+  <div class="card tcs-card" id="tcsCard" style="margin-top:12px"><div class="card-head"><h2>선생님 고르기</h2><span class="hint" id="tcsSum"></span></div>
+    <p class="hint" data-help="체험 레슨을 받은 선생님(또는 학원·온라인 수업)을 적고, 여섯 가지를 별 1~5개로 매겨 나란히 견줘요. 점수는 설명·목표 묻기·자세 교정을 조금 더 무겁게 쳐요. 한 달 비용은 한 번 값 × 한 달 횟수, 이동 시간도 함께 봐요. 체험 전에 물어볼 질문 목록도 있어요. 이름은 별명으로 적어도 되고, 이 기기에만 저장돼요.">체험 레슨을 받은 선생님을 별점으로 견주고, 물어볼 질문을 챙겨요.</p>
+    <div id="tcsBody"></div>
   </div>
   <div class="card lrc-card" id="lrcCard" style="margin-top:12px"><div class="card-head"><h2>레슨 녹음 책갈피</h2><span class="hint" id="lrcSum"></span></div>
     <p class="hint" data-help="레슨을 녹음하면서 중요한 말이 나올 때 📍 책갈피(활·음정·박자·숙제·칭찬)를 눌러 두면, 나중에 그 자리부터 바로 다시 들을 수 있어요. 책갈피는 숙제로 보낼 수도 있어요. 녹음은 이 기기 안에만 저장돼요(최근 12개). 녹음 전에 선생님께 꼭 허락을 받아요.">선생님 말씀을 녹음하고 중요한 순간에 책갈피를 꽂아요</p>
@@ -9739,6 +9760,41 @@ document.addEventListener('click',e=>{const c=e.target.closest('#tvpCard');if(!c
 document.addEventListener('change',e=>{if(e.target.id!=='tvpDays')return;const v=tvpSt();v.days=+e.target.value;LS.set('tvp',v);tvpShow()});
 try{tvpShow()}catch(e){console.warn('tvp',e)}
 window.__tvp={st:tvpSt,back:tvpBack,show:tvpShow,BAG:TVP_BAG,M:TVP_M};
+/* ---------- 선생님 고르기 (#tcsCard, 일정 탭 hwCard 다음): 체험 레슨 후보 6명 {id,n,ty,price,per,min,sc{k:1~5},memo}, TCS_K 6기준 가중 점수(100점), 한 달 비용·이동, 최고 점수 ★ 추천, TCS_Q 물어볼 질문 체크, [data-tcs] new/save/cancel/del(두 번)/pick, [data-tcsr="id:k:n"] 별, vp.tcs {list,q,pick} ---------- */
+var TCS_K=[['exp','설명이 쉬워요',1.3],['goal','내 목표를 물어봐요',1.2],['fix','자세·소리를 바로잡아 줘요',1.3],['cheer','칭찬·격려',1],['hw','숙제가 분명해요',1],['vibe','편하고 즐거워요',1.1]];
+var TCS_TY=[['one','개인 레슨'],['grp','그룹·학원'],['onl','온라인']];
+var TCS_Q=['제 목표(취미·입시·합주)에 맞춰 어떻게 가르치시나요?','한 번 레슨은 몇 분이고, 빠지면 보강이 되나요?','교재는 무엇을 쓰고, 곡은 제가 골라도 되나요?','발표회·합주 기회가 있나요?','레슨을 녹음하거나 찍어도 되나요?','악기·활 고르기나 수리도 도와주시나요?','한 달에 몇 번이고, 비용은 언제 내나요?'];
+var TCS_EDIT=null;
+function tcsSt(){const v=LS.get('tcs',null);return Object.assign({list:[],q:{},pick:''},v&&typeof v==='object'?v:{})}
+function tcsScore(t){const K=TCS_K.filter(k=>t.sc&&t.sc[k[0]]);if(!K.length)return null;const w=K.reduce((a,k)=>a+k[2],0);return Math.round(K.reduce((a,k)=>a+t.sc[k[0]]*k[2],0)/w*20)}
+function tcsWon(n){return n>=10000?(Math.round(n/1000)/10)+'만 원':n.toLocaleString()+'원'}
+function tcsShow(){const box=$('#tcsBody');if(!box)return;const v=tcsSt(),L=v.list||[];const S=L.map(t=>({t,sc:tcsScore(t)})),best=S.filter(x=>x.sc!=null).sort((a,b)=>b.sc-a.sc)[0];
+  $('#tcsSum').textContent=v.pick?`고른 분: ${(L.find(t=>t.id===v.pick)||{}).n||''}`:best?`가장 높은 점수 ${best.t.n}`:'';
+  const form=t=>`<div class="tcs-f"><input id="tcsN" maxlength="16" placeholder="이름·별명" value="${esc(t.n||'')}"><select id="tcsTy">${TCS_TY.map(([k,n])=>`<option value="${k}" ${t.ty===k?'selected':''}>${n}</option>`).join('')}</select>
+    <label>한 번 <input id="tcsP" type="number" min="0" step="5000" value="${t.price||''}" placeholder="원"></label><label>한 달 <input id="tcsPer" type="number" min="1" max="12" value="${t.per||4}">번</label><label>이동 <input id="tcsMin" type="number" min="0" max="180" value="${t.min||''}" placeholder="분">분</label>
+    <input id="tcsMemo" maxlength="60" placeholder="한 줄 메모 (선택)" value="${esc(t.memo||'')}"><div class="row" style="gap:6px"><button data-tcs="save">저장</button><button class="ghost" data-tcs="cancel">취소</button></div></div>`;
+  let h='';
+  if(TCS_EDIT)h+=form(TCS_EDIT==='new'?{}:(L.find(t=>t.id===TCS_EDIT)||{}));
+  else if(L.length<6)h+=`<button class="tcs-add" data-tcs="new">＋ 체험한 선생님 더하기</button>`;
+  h+=S.map(({t,sc})=>`<div class="tcs-it${best&&best.t.id===t.id&&S.length>1?' best':''}${v.pick===t.id?' pick':''}"><div class="tcs-h"><div class="tcs-tt"><b>${esc(t.n)}</b><small>${(TCS_TY.find(x=>x[0]===t.ty)||TCS_TY[0])[1]}${t.price?` · 한 달 ${tcsWon(t.price*(t.per||4))}`:''}${t.min?` · 이동 ${t.min}분`:''}</small></div><div class="tcs-sc">${sc==null?'—':sc}<small>${sc==null?'별점 매기기':'점'}</small></div></div>
+    <div class="tcs-rs">${TCS_K.map(([k,n])=>`<div class="tcs-r"><span>${n}</span><span class="cn-star">${[1,2,3,4,5].map(i=>`<button class="${(t.sc||{})[k]>=i?'on':''}" data-tcsr="${t.id}:${k}:${i}" aria-label="${n} ${i}점">★</button>`).join('')}</span></div>`).join('')}</div>
+    ${t.memo?`<p class="hint" style="margin:4px 0 0">${esc(t.memo)}</p>`:''}<div class="row tcs-btns"><button class="ghost" data-tcs="pick" data-id="${t.id}">${v.pick===t.id?'✓ 이분으로 정했어요':'이분으로 정하기'}</button><button class="ghost" data-tcs="edit" data-id="${t.id}">고치기</button><button class="ghost" data-tcs="del" data-id="${t.id}">지우기</button></div></div>`).join('');
+  if(S.length>1&&best)h+=`<p class="hint" style="margin:6px 0 0">점수만큼 중요한 건 꾸준히 다닐 수 있는지예요. 비용·이동 시간도 함께 보세요.</p>`;
+  const qn=TCS_Q.filter((_,i)=>v.q[i]).length;
+  h+=`<details class="tcs-qd"${L.length?'':' open'}><summary>체험 레슨 때 물어볼 것 (${qn}/${TCS_Q.length})</summary>${TCS_Q.map((q,i)=>`<button class="tcs-q${v.q[i]?' on':''}" data-tcsq="${i}"><span>${v.q[i]?'✓':''}</span>${q}</button>`).join('')}</details>`;
+  box.innerHTML=h}
+document.addEventListener('click',e=>{const c=e.target.closest('#tcsCard');if(!c)return;const v=tcsSt(),b=e.target.closest('[data-tcs]'),r=e.target.closest('[data-tcsr]'),q=e.target.closest('[data-tcsq]');
+  if(r){const [id,k,n]=r.dataset.tcsr.split(':'),t=v.list.find(x=>x.id===id);if(!t)return;t.sc=t.sc||{};t.sc[k]=t.sc[k]===+n?0:+n;if(!t.sc[k])delete t.sc[k];LS.set('tcs',v);return tcsShow()}
+  if(q){const i=q.dataset.tcsq;if(v.q[i])delete v.q[i];else v.q[i]=1;LS.set('tcs',v);tcsShow();const d=$('#tcsCard .tcs-qd');if(d)d.open=true;return}
+  if(!b)return;const k=b.dataset.tcs,id=b.dataset.id;
+  if(k==='new'){TCS_EDIT='new';return tcsShow()}if(k==='cancel'){TCS_EDIT=null;return tcsShow()}if(k==='edit'){TCS_EDIT=id;return tcsShow()}
+  if(k==='save'){const n=($('#tcsN').value||'').trim();if(!n){toast('이름이나 별명을 적어 주세요');return}const o={n:n.slice(0,16),ty:$('#tcsTy').value,price:Math.max(0,+$('#tcsP').value||0),per:Math.min(12,Math.max(1,+$('#tcsPer').value||4)),min:Math.max(0,+$('#tcsMin').value||0),memo:($('#tcsMemo').value||'').slice(0,60)};
+    if(TCS_EDIT==='new')v.list.push(Object.assign({id:'t'+Date.now().toString(36)+Math.random().toString(36).slice(2,5),sc:{}},o));else{const t=v.list.find(x=>x.id===TCS_EDIT);if(t)Object.assign(t,o)}
+    v.list=v.list.slice(0,6);TCS_EDIT=null;LS.set('tcs',v);return tcsShow()}
+  if(k==='pick'){v.pick=v.pick===id?'':id;LS.set('tcs',v);if(v.pick)toast('좋은 선생님과 즐겁게 배우세요 🎻');return tcsShow()}
+  if(k==='del'){if(b.dataset.sure!=='1'){b.dataset.sure='1';b.textContent='정말 지울까요?';return}v.list=v.list.filter(x=>x.id!==id);if(v.pick===id)v.pick='';LS.set('tcs',v);return tcsShow()}});
+try{tcsShow()}catch(e){console.warn('tcs',e)}
+window.__tcs={st:tcsSt,score:tcsScore,show:tcsShow};
 function ecLoop(){if(!EC.on)return;EC.raf=requestAnimationFrame(ecLoop);if(EC.ph!=='play')return;const now=performance.now(),dt=Math.min(.1,(now-EC.last)/1000);EC.last=now;
   const n=EC.mel[EC.i],r=readPitch(),nd=$('#ecNeedle');
   if(!(r.f>0&&r.cl>=.85)){nd.style.background='var(--miss,#8e8e93)';EC.hold=Math.max(0,EC.hold-dt*.5);EC.wh=Math.max(0,EC.wh-dt);return}
@@ -10449,6 +10505,7 @@ function renderPlan(){try{bkInfo()}catch(e){}
   try{renderNbk()}catch(e){console.warn('nbk',e)}
   try{renderLsn()}catch(e){console.warn('lsn',e)}
   try{hwShow()}catch(e){console.warn('hw',e)}
+  try{tcsShow()}catch(e){}
   try{renderCost()}catch(e){console.warn('cost',e)}try{gplShow()}catch(e){console.warn('gpl',e)}
   try{renderWish()}catch(e){console.warn('wish',e)}
   try{mrfShow()}catch(e){console.warn('mrf',e)}
