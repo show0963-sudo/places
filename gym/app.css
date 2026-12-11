@@ -1244,3 +1244,9 @@ button.pg-tag.due{display:block;margin-top:4px;border:0;cursor:pointer;backgroun
 .wci-rec{display:flex;gap:10px;align-items:center;padding:10px 12px;border-radius:14px;background:var(--accent-soft)}.wci-rec.easy{background:color-mix(in srgb,var(--warn) 18%,transparent)}.wci-rec.push{background:color-mix(in srgb,var(--ok) 18%,transparent)}.wci-ic{font-size:26px}
 .wci-ans{display:flex;flex-wrap:wrap;gap:4px 12px;margin-top:8px;font-size:12px;color:var(--txt-2)}
 .wci-hist{display:flex;align-items:flex-end;gap:4px;height:36px;margin-top:10px}.wci-hist i{flex:1;border-radius:3px 3px 0 0;background:var(--accent)}.wci-hist i.easy{background:var(--warn)}.wci-hist i.push{background:var(--ok)}
+
+/* 루틴 모음 */
+.rlb-list{display:flex;flex-direction:column;gap:6px;margin-top:8px}.rlb-r{border:1px solid var(--line-soft);border-radius:14px;overflow:hidden}.rlb-r.op{border-color:var(--accent)}
+.rlb-h{display:flex;align-items:center;gap:10px;width:100%;padding:9px 10px;background:none;border:0;color:inherit;text-align:left;font:inherit;cursor:pointer}.rlb-h small{display:block;color:var(--txt-3);font-size:12px;margin-top:2px}.rlb-i{font-size:22px;flex:none}
+.rlb-has{flex:none;font-style:normal;font-size:11px;padding:2px 8px;border-radius:999px;background:var(--accent-soft);color:var(--accent)}
+.rlb-d{padding:0 12px 12px}.rlb-d ol{margin:4px 0 8px;padding-left:20px;font-size:13px;line-height:1.8}.rlb-mv{background:none;border:0;padding:0;color:var(--accent);font:inherit;cursor:pointer;text-decoration:underline;text-underline-offset:3px}
