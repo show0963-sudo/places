@@ -1512,6 +1512,7 @@ function damageEnemy(e, amt, o = {}){
     if(bl('hop') && !o.dot){ if(P.hopE && P.hopE !== e){ dmg *= 1 + HOP_K + 0.13 * (bl('hop') - 1); o.hopHit = true; statAdd('hopHits'); if((save.stats.hopHits || 0) >= 200) unlock('hop200'); } P.hopE = e; }
     if(bl('underdog') && !o.dot && underdogUp(e)){ dmg *= 1 + UNDERDOG_K + 0.15 * (bl('underdog') - 1); o.underdogHit = true; statAdd('underdogHits'); if((save.stats.underdogHits || 0) >= 200) unlock('underdog200'); }
     if(bl('fester') && !o.dot && festerUp(e)){ dmg *= 1 + FESTER_K + 0.15 * (bl('fester') - 1); o.festerHit = true; statAdd('festerHits'); if((save.stats.festerHits || 0) >= 200) unlock('fester200'); }
+    if(bl('juggle') && !o.dot && Math.hypot(e.kx || 0, e.kz || 0) >= JUG_V){ dmg *= 1 + JUG_K + 0.13 * (bl('juggle') - 1); o.jugHit = true; statAdd('juggleHits'); if((save.stats.juggleHits || 0) >= 200) unlock('juggle200'); }
     if(bl('midway') && !o.dot){ const md = Math.hypot(e.x - p.x, e.z - p.z), er = e.r || 0.7; if(md >= BRAWL_R + er && md <= FAR_R + er){ dmg *= 1 + MID_K + 0.13 * (bl('midway') - 1); o.midHit = true; statAdd('midHits'); if((save.stats.midHits || 0) >= 200) unlock('mid200'); } }
     if(bl('kin') && !o.dot && P.lastType && e.type === P.lastType){ dmg *= 1 + KIN_K + 0.13 * (bl('kin') - 1); o.kinHit = true; statAdd('kinHits'); if((save.stats.kinHits || 0) >= 200) unlock('kin200'); }
     if(bl('retreat') && !o.dot && retreatUp(e)){ dmg *= 1 + RETREAT_K + 0.13 * (bl('retreat') - 1); o.retreatHit = true; statAdd('retreatHits'); if((save.stats.retreatHits || 0) >= 200) unlock('retreat200'); }
@@ -1594,6 +1595,7 @@ function damageEnemy(e, amt, o = {}){
   if(e.hp <= 0 && o.hopHit){ statAdd('hopKills'); if((save.stats.hopKills || 0) >= 60) unlock('hopKill'); }
   if(e.hp <= 0 && o.underdogHit){ statAdd('underdogKills'); if((save.stats.underdogKills || 0) >= 60) unlock('underdogKill'); }
   if(e.hp <= 0 && o.festerHit){ statAdd('festerKills'); if((save.stats.festerKills || 0) >= 60) unlock('festerKill'); }
+  if(e.hp <= 0 && o.jugHit){ statAdd('juggleKills'); if((save.stats.juggleKills || 0) >= 60) unlock('juggleKill'); floaters.add(e.x, 3.4, e.z, '🏓 받아쳤다!', 'crit'); }
   if(e.hp <= 0 && o.midHit){ statAdd('midKills'); if((save.stats.midKills || 0) >= 60) unlock('midKill'); floaters.add(e.x, 3.4, e.z, '📐 딱 좋은 거리!', 'crit'); }
   if(e.hp <= 0 && o.kinHit){ statAdd('kinKills'); if((save.stats.kinKills || 0) >= 60) unlock('kinKill'); floaters.add(e.x, 3.4, e.z, '🏷️ 또 너구나!', 'crit'); }
   if(e.hp <= 0 && o.retreatHit){ statAdd('retreatKills'); if((save.stats.retreatKills || 0) >= 60) unlock('retreatKill'); floaters.add(e.x, 3.4, e.z, '🔙 물러서며 한 방!', 'crit'); }
@@ -1649,6 +1651,7 @@ function underdogUp(e){ return P && P.maxHp > 0 && e.maxHp > 0 && e.hp / e.maxHp
 const FESTER_K = 0.3; // 곪은 상처: 독(e.poison) 또는 불(e.burn)이 남은 적에게 직접 피해 +30%(겹치면 +45%), 보스 포함 — 얼음 깨기(언 적)의 독·불 짝꿍
 function festerUp(e){ return (e.poison || 0) > 0 || (e.burn || 0) > 0; }
 const CHASE_V = 2, CHASE_COS = 0.7, CHASE_K = 0.25; // 추격의 칼끝: 내가 속도 2 넘게 그 적 쪽(±45°)으로 달리며 때리면 피해 +25%(겹치면 +38%) — 평형 자세(멈춤)의 반대, 보스 포함
+const JUG_K = 0.25, JUG_V = 2; // 밀려난 놈 쫓기: 밀쳐져 뒤로 튕겨 가는 중(넉백 속도 2 넘게)인 적에게 직접 피해 +25%(겹치면 +38%) — 빈틈 노리기(기절)와 달리 '밀려나는 동안', 보스는 안 밀리니 해당 없음
 const MID_K = 0.2; // 알맞은 거리: 맞붙기(BRAWL_R 2.6)보다 멀고 먼 과녁(FAR_R 7)보다 가까운 적에게 직접 피해 +20%(겹치면 +33%) — 잉크 정원 징검돌의 별조각판
 const KIN_K = 0.25; // 이어 사냥: 바로 전에 쓰러뜨린 적(P.lastType, killEnemy에서 기록)과 같은 종류(e.type)를 때리면 직접 피해 +25%(겹치면 +38%), 보스 포함 — 잉크 정원 이름표의 별조각판
 const RETREAT_K = 0.25; // 물러서며 베기: 내가 속도 2 넘게 그 적 반대쪽(±45°)으로 물러나며 때리면 피해 +25%(겹치면 +38%) — 추격의 칼끝의 반대, 보스 포함
