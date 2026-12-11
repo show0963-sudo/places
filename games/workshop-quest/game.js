@@ -141,6 +141,7 @@ const CHARMS = {
   checklist: {name:'현장 점검표', desc:'이 층에서 적을 쓰러뜨릴 때마다 점검표에 한 칸씩 체크돼 피해 +5%(최대 8칸 +40%). 계단을 내려가면 새 점검표로 바뀌어요. 한 층을 싹 훑는 장인의 부적', col:'#1971C2'},
   ledger: {name:'외상 장부', desc:'나를 때린 적은 장부에 이름이 적혀요. 장부에 적힌 적에게는 45% 더 세게 들어가요. 받은 만큼 꼭 갚아 주는 장인의 부적', col:'#C92A2A'},
   apron: {name:'두둑한 앞치마', desc:'앞치마 주머니에 든 동전 15개마다 피해 +3%(최대 동전 150개 +30%). 동전을 쓰지 않고 모아 둘수록 손이 묵직해지는 장인의 부적', col:'#B08900'},
+  horn: {name:'현장 확성기', desc:'내 둘레 2칸 안에 적이 둘 이상 몰려 있으면, 한 마리 더 늘 때마다 피해 +15%(최대 +45%). 우르르 몰려온 적을 한꺼번에 상대하는 장인의 부적', col:'#E8590C'},
   poise: {name:'저울 평형추', desc:'지금 남은 체력이 나보다 많거나 같은 적에게 40% 더 세게 들어가요. 덩치 큰 상대와 맞설 때 무게를 맞춰 주는 장인의 부적', col:'#6C7A89'},
   goggles: {name:'보안경', desc:'적에게 맞은 뒤 내 다음 한 방이 40% 더 세게 들어가요. 튄 파편에 한 번 맞고 나면 눈을 부릅뜨는 앙갚음의 부적', col:'#0CA678'},
   pliers: {name:'롱노즈 펜치', desc:'체력이 절반 아래로 남은 적에게 30% 더 세게 들어가요. 반쯤 풀린 나사를 끝까지 비틀어 빼는 장인의 부적', col:'#2E86C1'},
@@ -172,6 +173,8 @@ const RADIO_T = 30, RADIO_K = 1.35; // 현장 라디오: 층 들어선 뒤 30턴
 const CHK_K = .05, CHK_MAX = 8; // 현장 점검표: 이 층에서 쓰러뜨린 적(보스 빼고) 하나마다 피해 +5%, 최대 8칸(+40%), 층마다 새로
 const APRON_STEP = 15, APRON_K = .03, APRON_MAX = .3, APRON_HIT = .15; // 두둑한 앞치마: 가진 동전 15개마다 피해 +3%, 최대 +30%(동전 150), +15% 넘으면 apronHits
 const POISE_K = 1.4; // 저울 평형추: 때리기 직전 적 남은 체력 ≥ 내 남은 체력이면 ×1.4(보스 포함)
+const HORN_R = 2, HORN_K = .15, HORN_MAX = 3; // 현장 확성기: 내 둘레 체비셰프 2칸 안 산 적이 n마리면(2+) ×(1+.15×(n-1)), 최대 +45%
+function hornN(){ let n = 0; for(const o of foes) if(!o.dead && Math.max(Math.abs(o.x - run.x), Math.abs(o.y - run.y)) <= HORN_R) n++; return n; }
 function poiseOn(f){ return !!f && f.hp >= (run.hp || 0); }
 function apronBonus(){ return Math.min(APRON_MAX, Math.floor((run.gold || 0) / APRON_STEP) * APRON_K); }
 const LEDGER_K = 1.45; // 외상 장부: 나를 때린 적(f.ledger)에게 ×1.45
@@ -311,6 +314,8 @@ const ACH = [
   {id:'checklistKill20', name:'꼼꼼한 마무리', desc:'현장 점검표 8칸이 꽉 찬 채 적을 누적 20마리 쓰러뜨려요'},
   {id:'apron40', name:'묵직한 주머니', desc:'두둑한 앞치마로 +15% 넘게 실어 누적 40번 때려요'},
   {id:'apronKill20', name:'동전 무게로 마무리', desc:'두둑한 앞치마로 +15% 넘게 실어 적을 누적 20마리 쓰러뜨려요'},
+  {id:'horn40', name:'우르르 맞이', desc:'현장 확성기로 적이 몰렸을 때 누적 40번 때려요'},
+  {id:'hornKill20', name:'몰려온 손님 정리', desc:'현장 확성기를 실은 한 방으로 적을 누적 20마리 쓰러뜨려요'},
   {id:'poise40', name:'무게 맞추기', desc:'저울 평형추로 체력이 나보다 많은 적을 누적 40번 때려요'},
   {id:'poiseKill20', name:'체급을 넘어서', desc:'저울 평형추를 실은 한 방으로 적을 누적 20마리 쓰러뜨려요'},
   {id:'ledger40', name:'외상값 받으러 왔어요', desc:'외상 장부에 적힌 적을 누적 40번 때려요'},
@@ -756,6 +761,7 @@ function attack(f, mult = 1, pierce = false){
   if(f.marked && !f.dead){ dmg = Math.round(dmg * MARK_K); f.markHit = 1; save.stats.markHits = (save.stats.markHits || 0) + 1; }
   let holsGo = false; if(charmIs('holster') && run.holsN > 0 && !attack.extra){ run.holsN--; holsGo = true; dmg = Math.round(dmg * HOLS_K); save.stats.holsterHits = (save.stats.holsterHits || 0) + 1; if(save.stats.holsterHits >= 40) grant('holster40'); texts.push({x:f.x + .5, y:f.y - .45, v:'🧰 홀스터!' + (run.holsN ? ' ' + run.holsN : ''), t:.6, c:CHARMS.holster.col}); }
   let chkFull = false; if(charmIs('checklist') && run.chkN > 0 && !attack.extra){ dmg = Math.round(dmg * (1 + CHK_K * run.chkN)); if(run.chkN >= CHK_MAX){ chkFull = true; save.stats.checklistHits = (save.stats.checklistHits || 0) + 1; if(save.stats.checklistHits >= 40) grant('checklist40'); } }
+  let hornGo = false; if(charmIs('horn') && !attack.extra){ const hn = Math.min(HORN_MAX, hornN() - 1); if(hn > 0){ hornGo = true; dmg = Math.round(dmg * (1 + HORN_K * hn)); save.stats.hornHits = (save.stats.hornHits || 0) + 1; if(save.stats.hornHits >= 40) grant('horn40'); texts.push({x:f.x + .5, y:f.y - .7, v:`📣 확성기 +${Math.round(HORN_K * hn * 100)}%`, t:.7, c:CHARMS.horn.col}); } }
   let poiseGo = false; if(charmIs('poise') && !attack.extra && poiseOn(f)){ poiseGo = true; dmg = Math.round(dmg * POISE_K); save.stats.poiseHits = (save.stats.poiseHits || 0) + 1; if(save.stats.poiseHits >= 40) grant('poise40'); texts.push({x:f.x + .5, y:f.y - .7, v:'⚖️ 평형추!', t:.7, c:CHARMS.poise.col}); }
   let apronGo = false; if(charmIs('apron') && !attack.extra){ const ab = apronBonus(); if(ab > 0){ dmg = Math.round(dmg * (1 + ab)); if(ab >= APRON_HIT){ apronGo = true; save.stats.apronHits = (save.stats.apronHits || 0) + 1; if(save.stats.apronHits >= 40) grant('apron40'); } } }
   let ledgerGo = false; if(charmIs('ledger') && f.ledger && !attack.extra){ ledgerGo = true; dmg = Math.round(dmg * LEDGER_K); save.stats.ledgerHits = (save.stats.ledgerHits || 0) + 1; if(save.stats.ledgerHits >= 40) grant('ledger40'); texts.push({x:f.x + .5, y:f.y - .8, v:'외상값!', t:.7, c:CHARMS.ledger.col}); }
@@ -776,6 +782,7 @@ function attack(f, mult = 1, pierce = false){
   if(radioGo && f.hp <= 0){ save.stats.radioKills = (save.stats.radioKills || 0) + 1; if(save.stats.radioKills >= 20) grant('radioKill20'); }
   if(holsGo && f.hp <= 0){ save.stats.holsterKills = (save.stats.holsterKills || 0) + 1; if(save.stats.holsterKills >= 20) grant('holsterKill20'); }
   if(chkFull && f.hp <= 0){ save.stats.checklistKills = (save.stats.checklistKills || 0) + 1; if(save.stats.checklistKills >= 20) grant('checklistKill20'); }
+  if(hornGo && f.hp <= 0){ save.stats.hornKills = (save.stats.hornKills || 0) + 1; if(save.stats.hornKills >= 20) grant('hornKill20'); }
   if(poiseGo && f.hp <= 0){ save.stats.poiseKills = (save.stats.poiseKills || 0) + 1; if(save.stats.poiseKills >= 20) grant('poiseKill20'); }
   if(apronGo && f.hp <= 0){ save.stats.apronKills = (save.stats.apronKills || 0) + 1; if(save.stats.apronKills >= 20) grant('apronKill20'); }
   if(ledgerGo && f.hp <= 0){ save.stats.ledgerKills = (save.stats.ledgerKills || 0) + 1; if(save.stats.ledgerKills >= 20) grant('ledgerKill20'); }
