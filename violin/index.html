@@ -1279,6 +1279,16 @@ body.inst-drum .kw-card{display:none}
 .mgf-it button{min-height:0;padding:5px 12px;font-size:13px;width:auto;flex:0 0 auto}
 .mgf-list{margin-top:10px}.mgf-list summary{font-weight:700;cursor:pointer;font-size:14px}
 .mgf-li{display:flex;gap:8px;align-items:center;padding:5px 0;font-size:13px}.mgf-li input{width:auto}.mgf-li button{min-height:0;padding:3px 9px;width:auto}.mgf-li.got span{text-decoration:line-through;opacity:.6}
+.kbf-lv{display:flex;gap:5px;flex-wrap:wrap;margin-top:8px}.kbf-lv button{font-size:13px;padding:5px 12px;border-radius:999px;min-height:0;width:auto}.kbf-lv button.on{background:rgba(100,181,255,.3);font-weight:700}
+.kbf-top{display:flex;justify-content:space-between;align-items:center;margin-top:8px;font-size:14px}.kbf-top b{font-size:18px}
+.kbf-q{text-align:center;margin:8px 0 4px;min-height:58px}.kbf-q b{font-size:38px;line-height:1.1}.kbf-q small{display:block;opacity:.7;font-size:14px}
+.kbf-staff{display:block;width:180px;height:96px;margin:0 auto}
+.kbf-kb{display:block;width:100%;max-width:520px;margin:6px auto 0;touch-action:manipulation;user-select:none}
+.kbf-kb .w{fill:#f4f4f6;stroke:#555;stroke-width:1}.kbf-kb .b{fill:#1c1c1e;stroke:#000}.kbf-kb rect{cursor:pointer}
+.kbf-kb .ok{fill:#30d158!important}.kbf-kb .no{fill:#ff453a!important}.kbf-kb .ans{fill:#64B5FF!important}
+.kbf-kb text{font-size:10px;fill:#666;pointer-events:none}
+.kbf-res{margin-top:10px;font-size:13.5px;line-height:1.6}.kbf-weak{font-size:12.5px;opacity:.85;margin-top:4px}
+.kbf-go{display:flex;gap:6px;margin-top:10px;justify-content:center}.kbf-go button{min-height:0;padding:8px 18px;width:auto}
 .im-bar{display:flex;height:12px;border-radius:6px;overflow:hidden;background:rgba(120,120,128,.15);margin-top:10px}.im-bar i{display:block;height:100%}.im-bar .ct{background:#34C759}.im-bar .sc{background:#0A84FF}.im-bar .out{background:#FF9500}
 .iv-ans button.ok{background:rgba(52,199,89,.22)!important}.iv-ans button.no{background:rgba(255,59,48,.2)!important}
 .rhy-play{margin:4px 0 10px;padding:14px;border:1px solid var(--line);border-radius:16px;background:var(--bg)}
@@ -2105,6 +2115,11 @@ body.inst-drum .kw-card{display:none}
     <div class="row"><select id="nwClef" aria-label="음자리표"><option value="auto">내 악기 음자리표</option><option value="G">높은음자리표</option><option value="C">가온음자리표</option><option value="F">낮은음자리표</option></select><select id="nwLvl" aria-label="범위"><option value="staff">오선 안</option><option value="ledger">덧줄까지</option></select><button id="nwBtn" class="primary">시작</button><span id="nwInfo" class="hint"></span></div>
     <div class="tiles" id="nwStats" style="margin-top:10px"></div>
     <div class="hint" id="nwWeak" style="margin-top:6px"></div>
+  </div>
+  <div class="card kbf-card" style="margin-top:12px" id="kbfCard">
+    <div class="card-head"><h2>건반에서 음 찾기</h2><span class="hint" id="kbfSum"></span></div>
+    <p class="hint" data-help="피아노 건반은 음 사이 거리를 눈으로 보여 줘서, 어떤 악기를 하든 음계·화음을 이해하는 바탕이 돼요. 나온 음을 건반에서 찾아 눌러요. 1분 동안 몇 개 맞히는지 재요. 쉬움은 흰건반 한 옥타브, 보통은 ♯·♭이 붙은 검은건반까지, 어려움은 오선에 그린 음을 두 옥타브 건반에서 정확한 옥타브로 찾아요(가운데 도 = C4). 자주 틀리는 음이 더 자주 나와요.">나온 음을 건반에서 찾아 눌러요. 1분 동안 몇 개?</p>
+    <div id="kbfBody"></div>
   </div>
   <div class="card" style="margin-top:12px" id="cspCard">
     <h2>화음 구성음 짓기</h2>
@@ -6321,7 +6336,7 @@ $('#toneBtn').onclick=()=>{if(TONE.on)return toneEnd(false);toneStart()};
 $('#instSel')&&$('#instSel').addEventListener('change',()=>setTimeout(()=>{if(TONE.on)toneEnd(false);toneShow()},0));toneShow();window.__tone=TONE;
 /* ---------- 조율 탭 갈래 고르기: 카드가 많아 조율·소리 / 귀 훈련 / 악보·이론 / 연주 기술로 걸러 보기(settings.tunerGrp). 숨은 카드로 이동하면 자동으로 '전체' ---------- */
 const TG_N={all:'전체',tune:'조율·소리',ear:'귀 훈련',read:'악보·이론',tech:'연주 기술'};
-const TG_MAP={brtCard:'tech',frmCard:'ear',cpoCard:'read',rbcCard:'tune',ibcCard:'tune',ifdCard:'tune',skcCard:'read',hzcCard:'tune',chfCard:'read',ivcCard:'read',ccgCard:'tech',swgCard:'ear',mntCard:'tech',insCard:'tune',tsrCard:'read',tqoCard:'read',bpqCard:'tech',rmaCard:'tune',civCard:'ear',enhCard:'read',krlCard:'read',osqCard:'tune',dsqCard:'ear',ncqCard:'ear',blnCard:'read',nmxCard:'read',mctCard:'ear',rgtCard:'tune',xprCard:'tech',orcCard:'read',scsCard:'read',ivsCard:'ear',dbmCard:'tune',nttCard:'ear',symCard:'read',svrCard:'tech',fptCard:'tech',axrCard:'read',vpqCard:'tune',mkmCard:'ear',sngCard:'ear',slwCard:'ear',trpCard:'read',glsCard:'read',toneCard:'tune',etCard:'tune',careCard:'tune',humCard:'tune',szCard:'tune',oscCard:'tune',rngCard:'tune',jiCard:'tune',hbCard:'tune',dsCard:'tune',sclCard:'tune',ladCard:'tech',ewCard:'ear',tsbCard:'tech',earCard:'ear',pmCard:'ear',imCard:'ear',ecCard:'ear',rmCard:'ear',rdCard:'ear',mdCard:'ear',cpCard:'ear',nrCard:'read',nwCard:'read',cspCard:'read',rnqCard:'read',tmCard:'read',czCard:'read',nvCard:'read',rnvCard:'read',svCard:'read',fgCard:'read',tapeCard:'read',fbCard:'read',dynCard:'tech',atkCard:'tech',xcCard:'tech',lgCard:'tech',trlCard:'tech',vibCard:'tech',bowCard:'tech',shCard:'tech',hmCard:'tech'};
+const TG_MAP={kbfCard:'read',brtCard:'tech',frmCard:'ear',cpoCard:'read',rbcCard:'tune',ibcCard:'tune',ifdCard:'tune',skcCard:'read',hzcCard:'tune',chfCard:'read',ivcCard:'read',ccgCard:'tech',swgCard:'ear',mntCard:'tech',insCard:'tune',tsrCard:'read',tqoCard:'read',bpqCard:'tech',rmaCard:'tune',civCard:'ear',enhCard:'read',krlCard:'read',osqCard:'tune',dsqCard:'ear',ncqCard:'ear',blnCard:'read',nmxCard:'read',mctCard:'ear',rgtCard:'tune',xprCard:'tech',orcCard:'read',scsCard:'read',ivsCard:'ear',dbmCard:'tune',nttCard:'ear',symCard:'read',svrCard:'tech',fptCard:'tech',axrCard:'read',vpqCard:'tune',mkmCard:'ear',sngCard:'ear',slwCard:'ear',trpCard:'read',glsCard:'read',toneCard:'tune',etCard:'tune',careCard:'tune',humCard:'tune',szCard:'tune',oscCard:'tune',rngCard:'tune',jiCard:'tune',hbCard:'tune',dsCard:'tune',sclCard:'tune',ladCard:'tech',ewCard:'ear',tsbCard:'tech',earCard:'ear',pmCard:'ear',imCard:'ear',ecCard:'ear',rmCard:'ear',rdCard:'ear',mdCard:'ear',cpCard:'ear',nrCard:'read',nwCard:'read',cspCard:'read',rnqCard:'read',tmCard:'read',czCard:'read',nvCard:'read',rnvCard:'read',svCard:'read',fgCard:'read',tapeCard:'read',fbCard:'read',dynCard:'tech',atkCard:'tech',xcCard:'tech',lgCard:'tech',trlCard:'tech',vibCard:'tech',bowCard:'tech',shCard:'tech',hmCard:'tech'};
 function tgCards(){const sec=$('#tab-tuner');if(!sec)return [];return [...sec.children].filter(c=>c.classList.contains('card')&&!c.classList.contains('tuner')&&c.id!=='skCard').map(c=>{let g=TG_MAP[c.id];if(!g){const h=c.querySelector('h2');g=h&&/롱톤/.test(h.textContent)?'tech':'tune'}c.dataset.tg=g;return c})}
 function tgSet(g){if(!TG_N[g])g='all';settings.tunerGrp=g;saveSettings();tgApply()}
 /* 연습 찾기: 카드 제목·작은 제목(h3)·설명 글에 검색어가 있으면 갈래와 상관없이 보여 줘요. Enter면 처음 맞는 곳으로 */
@@ -10634,6 +10649,46 @@ document.addEventListener('click',e=>{const c=e.target.closest('#mgfCard [data-m
 document.addEventListener('change',e=>{const k=e.target.closest&&e.target.closest('#mgfCard [data-mgfck]');if(!k)return;const v=mgfSt(),z=v.list.find(q=>q.id===k.dataset.mgfck);if(!z)return;z.got=k.checked?1:0;LS.set('mgf',v);MGF_OPEN=true;mgfShow()});
 document.addEventListener('toggle',e=>{if(e.target.classList&&e.target.classList.contains('mgf-list'))MGF_OPEN=e.target.open},true);
 window.__mgf={st:mgfSt,pick:mgfPick,I:MGF_I,show:mgfShow};
+/* ---------- 건반에서 음 찾기: 1분 동안 나온 음을 건반에서 누르기. KBF_LV easy 흰건반 C4~B4 / mid 12음(검은건반은 ♯·♭ 무작위) / hard 오선(높은음자리표) C4~B5 두 옥타브 정확히. 틀리면 정답 건반 파랗게 0.7초, 자주 틀리는 음 가중. vp.kbf {lv,best{lv},hist 30,days 120,acc{midi:[ok,n]}} ---------- */
+var KBF_LV={easy:['쉬움','흰건반'],mid:['보통','♯·♭까지'],hard:['어려움','오선 보고 두 옥타브']};
+var KBF_L=['C','D','E','F','G','A','B'],KBF_DO=['도','레','미','파','솔','라','시'],KBF_PC=[0,2,4,5,7,9,11];
+var KBF={on:false,lv:'easy',q:null,score:0,miss:0,end:0,tm:0,lock:0};
+function kbfSt(){const v=LS.get('kbf',null);const o=v&&typeof v==='object'?v:{};if(!KBF_LV[o.lv])o.lv='easy';o.best=o.best||{};o.hist=Array.isArray(o.hist)?o.hist:[];o.days=o.days||{};o.acc=o.acc||{};return o}
+function kbfRange(lv){return lv==='hard'?[60,83]:[60,71]}
+function kbfPool(lv){const[a,b]=kbfRange(lv),out=[];for(let m=a;m<=b;m++){const pc=m%12,white=KBF_PC.includes(pc);if(lv==='easy'&&!white)continue;out.push(m)}return out}
+function kbfSpell(m,lv){const pc=m%12,o=Math.floor(m/12)-1,wi=KBF_PC.indexOf(pc);if(wi>=0)return{l:wi,a:0,o};const fl=Math.random()<.5;if(fl){const w=KBF_PC.indexOf(pc+1);return{l:w,a:-1,o}}return{l:KBF_PC.indexOf(pc-1),a:1,o}}
+function kbfPick(){const v=kbfSt(),pool=kbfPool(KBF.lv).filter(m=>!KBF.q||m!==KBF.q.m),w=pool.map(m=>{const a=v.acc[m];const r=a&&a[1]>=3?a[0]/a[1]:1;return r<.8?2.5:1});let t=w.reduce((s,x)=>s+x,0)*Math.random(),i=0;for(;i<pool.length-1;i++){t-=w[i];if(t<=0)break}const m=pool[i];return{m,sp:kbfSpell(m,KBF.lv)}}
+function kbfName(sp,oct){return KBF_L[sp.l]+(sp.a>0?'♯':sp.a<0?'♭':'')+(oct?sp.o:'')}
+function kbfStaff(sp){const d=sp.l+7*sp.o,base=2+7*4,yB=70,st=6,y=yB-(d-base)*st;let s='';for(let i=0;i<5;i++)s+=`<line x1="20" x2="160" y1="${yB-i*12}" y2="${yB-i*12}" stroke="currentColor" stroke-opacity=".6"/>`;
+  const led=[];if(d<=28)for(let x=28;x>=d;x-=2)led.push(x);if(d>=40)for(let x=40;x<=d;x+=2)led.push(x);led.forEach(x=>{const ly=yB-(x-base)*st;s+=`<line x1="76" x2="104" y1="${ly}" y2="${ly}" stroke="currentColor" stroke-opacity=".7"/>`});
+  s+=`<ellipse cx="90" cy="${y}" rx="8" ry="5.6" transform="rotate(-20 90 ${y})" fill="currentColor"/>`;if(sp.a)s+=`<text x="68" y="${y+6}" font-size="18" fill="currentColor">${sp.a>0?'♯':'♭'}</text>`;
+  return `<svg class="kbf-staff" viewBox="0 0 180 96" aria-label="오선 위 음">${s}<text x="22" y="92" font-size="10" fill="currentColor" opacity=".6">높은음자리표</text></svg>`}
+function kbfKb(lv){const[a,b]=kbfRange(lv),whites=[];for(let m=a;m<=b;m++)if(KBF_PC.includes(m%12))whites.push(m);const W=30,H=110,BH=68,BW=18;let s='',bl='';
+  whites.forEach((m,i)=>{s+=`<rect class="w" data-kbfk="${m}" x="${i*W}" y="0" width="${W}" height="${H}" rx="3"/>`;if(m%12===0)s+=`<text x="${i*W+W/2}" y="${H-6}" text-anchor="middle">C${Math.floor(m/12)-1}</text>`;
+    if([0,2,5,7,9].includes(m%12)&&m+1<=b)bl+=`<rect class="b" data-kbfk="${m+1}" x="${i*W+W-BW/2}" y="0" width="${BW}" height="${BH}" rx="2"/>`});
+  return `<svg class="kbf-kb" viewBox="-1 -1 ${whites.length*W+2} ${H+2}" aria-label="건반">${s}${bl}</svg>`}
+function kbfShow(){const box=$('#kbfBody');if(!box)return;const v=kbfSt();if(!KBF.on)KBF.lv=v.lv;const b=v.best[KBF.lv];$('#kbfSum').textContent=b?`${KBF_LV[KBF.lv][0]} 최고 ${b}개`:'';
+  if(KBF.on){const q=KBF.q;box.innerHTML=`<div class="kbf-top"><span id="kbfT">${Math.max(0,Math.ceil((KBF.end-Date.now())/1000))}초</span><b>${KBF.score}개</b></div>
+    <div class="kbf-q">${KBF.lv==='hard'?kbfStaff(q.sp):`<b>${kbfName(q.sp,false)}</b><small>${KBF_DO[q.sp.l]}${q.sp.a>0?'♯':q.sp.a<0?'♭':''}</small>`}</div>${kbfKb(KBF.lv)}
+    <div class="kbf-go"><button data-kbf="quit">그만하기</button></div>`;return}
+  const last=v.hist[0],wk=Object.entries(v.acc).filter(([,a])=>a[1]>=3&&a[0]/a[1]<.8).sort((x,y)=>x[1][0]/x[1][1]-y[1][0]/y[1][1]).slice(0,4);
+  box.innerHTML=`<div class="kbf-lv">${Object.entries(KBF_LV).map(([k,x])=>`<button class="${KBF.lv===k?'on':''}" data-kbfl="${k}">${x[0]} · ${x[1]}</button>`).join('')}</div>${kbfKb(KBF.lv)}
+    ${last?`<div class="kbf-res">지난번 ${KBF_LV[last.lv]?KBF_LV[last.lv][0]:''} <b>${last.n}개</b>${last.miss?` · 틀림 ${last.miss}`:''} · 모두 ${v.hist.length}판</div>`:''}
+    ${wk.length?`<div class="kbf-weak">자주 틀리는 음: ${wk.map(([m,a])=>{const pc=m%12,o=Math.floor(m/12)-1,w=KBF_PC.indexOf(pc);return `${w>=0?KBF_L[w]:KBF_L[KBF_PC.indexOf(pc-1)]+'♯'}${o} ${Math.round(a[0]/a[1]*100)}%`}).join(', ')}</div>`:''}
+    <div class="kbf-go"><button class="primary" data-kbf="go">▶ 1분 시작</button></div>`}
+function kbfStart(){const v=kbfSt();v.lv=KBF.lv;LS.set('kbf',v);KBF.on=true;KBF.score=0;KBF.miss=0;KBF.lock=0;KBF.q=null;KBF.end=Date.now()+60000;KBF.q=kbfPick();kbfShow();clearInterval(KBF.tm);
+  KBF.tm=setInterval(()=>{const el=$('#kbfT');if(!el||!KBF.on){clearInterval(KBF.tm);KBF.on=false;return}const s=Math.ceil((KBF.end-Date.now())/1000);el.textContent=Math.max(0,s)+'초';if(s<=0)kbfEnd(true)},200)}
+function kbfEnd(save){clearInterval(KBF.tm);if(!KBF.on)return;KBF.on=false;if(save){const v=kbfSt(),t=todayKey(),first=!v.days[t];v.days[t]=(v.days[t]||0)+1;const ks=Object.keys(v.days).sort();ks.slice(0,-120).forEach(k=>{v.days[k]=undefined});v.days=JSON.parse(JSON.stringify(v.days));
+    const pb=KBF.score>(v.best[KBF.lv]||0);if(pb)v.best[KBF.lv]=KBF.score;v.hist.unshift({d:t,lv:KBF.lv,n:KBF.score,miss:KBF.miss});v.hist=v.hist.slice(0,30);LS.set('kbf',v);
+    let pts=0;if(first&&KBF.score>0){try{pts=nookAddPoints(3)}catch(e){}}toast(`${KBF.score}개 찾았어요${pb?' · 최고 기록! 🎉':''}${pts?' · 누크 포인트 +3':''}`)}kbfShow()}
+function kbfTap(m){if(!KBF.on||KBF.lock)return;const q=KBF.q,v=kbfSt(),a=v.acc[q.m]||[0,0],ok=KBF.lv==='hard'?m===q.m:(m%12)===(q.m%12);a[1]++;if(ok)a[0]++;v.acc[q.m]=a;LS.set('kbf',v);
+  try{earTone((settings.aRef||440)*Math.pow(2,(m-69)/12),ensureAudio().currentTime+.01,.35,.7)}catch(e){}
+  const el=$(`#kbfCard [data-kbfk="${m}"]`);if(ok){KBF.score++;el&&el.classList.add('ok');KBF.lock=1;setTimeout(()=>{KBF.lock=0;if(!KBF.on)return;KBF.q=kbfPick();kbfShow()},180)}
+  else{KBF.miss++;el&&el.classList.add('no');const an=$(`#kbfCard [data-kbfk="${q.m}"]`);an&&an.classList.add('ans');KBF.lock=1;setTimeout(()=>{KBF.lock=0;if(!KBF.on)return;KBF.q=kbfPick();kbfShow()},700)}}
+document.addEventListener('pointerdown',e=>{const k=e.target.closest&&e.target.closest('#kbfCard [data-kbfk]');if(!k)return;e.preventDefault();if(KBF.on)kbfTap(+k.dataset.kbfk);else try{const m=+k.dataset.kbfk;earTone((settings.aRef||440)*Math.pow(2,(m-69)/12),ensureAudio().currentTime+.01,.4,.7)}catch(er){}});
+document.addEventListener('click',e=>{const l=e.target.closest('#kbfCard [data-kbfl]'),g=e.target.closest('#kbfCard [data-kbf]');if(l){KBF.lv=l.dataset.kbfl;const v=kbfSt();v.lv=KBF.lv;LS.set('kbf',v);return kbfShow()}if(!g)return;if(g.dataset.kbf==='go')return kbfStart();if(g.dataset.kbf==='quit')return kbfEnd(false)});
+try{kbfShow()}catch(e){console.warn('kbf',e)}
+window.__kbf={KBF,st:kbfSt,pick:kbfPick,tap:kbfTap,end:kbfEnd,spell:kbfSpell,pool:kbfPool};
 function ecLoop(){if(!EC.on)return;EC.raf=requestAnimationFrame(ecLoop);if(EC.ph!=='play')return;const now=performance.now(),dt=Math.min(.1,(now-EC.last)/1000);EC.last=now;
   const n=EC.mel[EC.i],r=readPitch(),nd=$('#ecNeedle');
   if(!(r.f>0&&r.cl>=.85)){nd.style.background='var(--miss,#8e8e93)';EC.hold=Math.max(0,EC.hold-dt*.5);EC.wh=Math.max(0,EC.wh-dt);return}
