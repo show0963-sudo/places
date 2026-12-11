@@ -675,7 +675,7 @@ function win(){
     addMid(id);
     addSeg(id);
     addGoal(id);
-    addWaist(id); addStretch(id); addPalin(id); addWave(id); addSmooth(id); addDiag(id); addPatrol(id); addNimble(id); addPair(id); addHands(id); addFar(id); addQuart(id); addBreath(id); addTurn(id); addAlign(id);
+    addWaist(id); addStretch(id); addPalin(id); addWave(id); addSmooth(id); addDiag(id); addPatrol(id); addNimble(id); addPair(id); addHands(id); addFar(id); addQuart(id); addBreath(id); addTurn(id); addAlign(id); addCore(id);
     if(save.fav && save.fav[id]){ save.stats.favReplays = (save.stats.favReplays || 0) + 1; if(save.stats.favReplays >= 10) grant('favReplay10'); unlockedNow.push(`♥ 즐겨찾는 방을 또 정리했어요 (${save.stats.favReplays}번째)`); }
     if(!(cur.wi === 0 && cur.li < 3)){ const tg = targetT(L); save.fast = save.fast || {};
       if(secs <= tg){ if(!save.fast[id]){ save.fast[id] = 1; const n = Object.keys(save.fast).length; save.stats.fastRooms = n; unlockedNow.push(`⚡ 번개 목표 ${tg}초 안에 정리! (${n}번째 배지)`); if(n % 6 === 0){ save.hints++; unlockedNow.push('번개 배지 6개마다 힌트 +1'); } if(n >= 20) grant('bolt20'); } }
@@ -919,6 +919,8 @@ const ACH = [
   {id:'breath10', name:'숨 고른 정리꾼', desc:'들숨 날숨 길로 서로 다른 방 10곳을 정리해요'},
   {id:'turn1', name:'돌아선 끝걸음', desc:'12칸 넘는 방을 마지막 걸음이 첫걸음과 정반대 방향이 되게 정리해요'},
   {id:'turn10', name:'뒤돌아보는 정리꾼', desc:'돌아선 끝걸음으로 서로 다른 방 10곳을 정리해요'},
+  {id:'core1', name:'한가운데 골인', desc:'12칸 넘는 방을 지나온 칸 네모의 한가운데 칸에서 끝나게 정리해요'},
+  {id:'core10', name:'과녁 한복판', desc:'한가운데 골인으로 서로 다른 방 10곳을 정리해요'},
   {id:'align1', name:'나란한 출발과 도착', desc:'12칸 넘는 방을 출발 칸과 끝 칸이 같은 가로줄이나 세로줄에 오게 정리해요'},
   {id:'align10', name:'줄 맞춤 장인', desc:'나란한 출발과 도착으로 서로 다른 방 10곳을 정리해요'},
   {id:'pair1', name:'짝 양말 길', desc:'12칸 넘는 방을 첫 곧은 마디와 마지막 곧은 마디가 같은 길이(2걸음 이상)가 되게 정리해요'},
@@ -1842,6 +1844,10 @@ function addFar(id){ const r = farRun(); if(!r) return; save.farRooms = save.far
   if(n % FAR_N === 0){ save.hints++; unlockedNow.push(`🛫 가장 먼 곳에서 끝! ${t} · 힌트 +1 (${n}번째 방)`); } else unlockedNow.push(`🛫 가장 먼 곳에서 끝! ${t} (${n}번째 방 · 힌트까지 ${FAR_N - n % FAR_N}방)`); }
 const ALIGN_MIN = 12, ALIGN_GAP = 2, ALIGN_N = 3; // 나란한 출발과 도착: 12칸 넘는 길의 끝 칸이 출발 칸과 같은 가로줄이나 세로줄(2칸 넘게 떨어짐)이면 방마다 처음 한 번, 3방마다 힌트 +1
 function alignRun(p){ if(!p) p = path; if(p.length < ALIGN_MIN) return null; const [a, b] = parse(p[0]), [x, y] = parse(p[p.length - 1]); if(a === x && Math.abs(b - y) >= ALIGN_GAP) return {ax:'세로줄', d:Math.abs(b - y)}; if(b === y && Math.abs(a - x) >= ALIGN_GAP) return {ax:'가로줄', d:Math.abs(a - x)}; return null; }
+const CORE_MIN = 12, CORE_W = 3, CORE_N = 3; // 한가운데 골인: 12칸 넘는 길이 지나간 칸 네모(가로·세로 3칸 넘게)의 한가운데 칸(±반 칸)에서 끝나면 방마다 처음 한 번, 3방마다 힌트 +1
+function coreRun(p){ if(!p) p = path; if(p.length < CORE_MIN) return null; const cs = p.map(parse), xs = cs.map(c => c[0]), ys = cs.map(c => c[1]), x0 = Math.min(...xs), x1 = Math.max(...xs), y0 = Math.min(...ys), y1 = Math.max(...ys); if(x1 - x0 + 1 < CORE_W || y1 - y0 + 1 < CORE_W) return null; const [x, y] = cs[cs.length - 1]; if(Math.abs(x - (x0 + x1) / 2) <= .5 && Math.abs(y - (y0 + y1) / 2) <= .5) return {w:x1 - x0 + 1, h:y1 - y0 + 1}; return null; }
+function addCore(id){ const r = coreRun(); if(!r) return; save.coreRooms = save.coreRooms || {}; if(save.coreRooms[id]) return; save.coreRooms[id] = 1; const n = save.stats.coreRooms = Object.keys(save.coreRooms).length; grant('core1'); if(n >= 10) grant('core10'); const t = `${r.w}×${r.h} 방 한가운데에서 끝`;
+  if(n % CORE_N === 0){ save.hints++; unlockedNow.push(`🌼 한가운데 골인! ${t} · 힌트 +1 (${n}번째 방)`); } else unlockedNow.push(`🌼 한가운데 골인! ${t} (${n}번째 방 · 힌트까지 ${CORE_N - n % CORE_N}방)`); }
 function addAlign(id){ const r = alignRun(); if(!r) return; save.alignRooms = save.alignRooms || {}; if(save.alignRooms[id]) return; save.alignRooms[id] = 1; const n = save.stats.alignRooms = Object.keys(save.alignRooms).length; grant('align1'); if(n >= 10) grant('align10'); const t = `같은 ${r.ax}에서 ${r.d}칸 떨어져 끝`;
   if(n % ALIGN_N === 0){ save.hints++; unlockedNow.push(`📐 나란한 출발과 도착! ${t} · 힌트 +1 (${n}번째 방)`); } else unlockedNow.push(`📐 나란한 출발과 도착! ${t} (${n}번째 방 · 힌트까지 ${ALIGN_N - n % ALIGN_N}방)`); }
 const TURN_MIN = 12, TURN_N = 3; // 돌아선 끝걸음: 12칸 넘는 길의 마지막 걸음이 첫걸음과 정반대 방향이면 방마다 처음 한 번, 3방마다 힌트 +1 — 수미상관(같은 방향)의 반대
@@ -2210,5 +2216,5 @@ $('mkGallery').onclick = () => { audio(); sfx('ui'); openGallery(); };
 { const q = new URLSearchParams(location.search).get('room'), d = q && mkDecode(q); if(d){ const Lv = mkLevel(d), sol = window.OSGen ? OSGen.solve(Lv, [Lv.start], 300000) : null; if(sol){ Lv.solution = [Lv.start].concat(sol); setTimeout(() => startLevel(0, 0, false, {L:Lv, guest:true, code:q}), 300); } } }
 if(window.GameRank) GameRank.init('one-stroke').then(r => { if(!r) return; showOnly('scrRank'); if(r.error) toastTip(r.error); });
 requestAnimationFrame(loop);
-window.__os = {setStart(v){ startT = v; }, alignRun, turnRun, breathRun, quartRun, farRun, accelRun, halfSplit, quadDirs, bookendDir, midCenter, segRun, goalRun, waistRun, stretchRun, palinRun, waveRun, smoothRun, diagRun, patrolRun, nimbleRun, pairRun, handsRun, get bfly(){ return bfly; }, startRev, startDark, startWeekly, weeklyLevel, canReverse, get maker(){ return makerState; }, openMaker, openGallery, catRooms, playCode, mkDecode, sfx, stepSound, get state(){ return state; }, canEnter, tryMove, headCell, get done(){ return stepsDone() >= totalNeeded(); }, get L(){ return L; }, get stamps(){ return stamps; }, get ghost(){ return ghost; }, stampState, get path(){ return path; }, get save(){ return save; }, start:(w, l, d) => startLevel(w, l, d), solve:() => { const sol = L.solution; for(let i = path.length; i < sol.length; i++){ if(L.cells.get(sol[i - 1]).portal !== undefined && L.cells.get(sol[i - 1]).pair === sol[i] && path[path.length - 1] === sol[i]) continue; tryMove(sol[i]); } }, gen:generate, getLevel, hint, completeFrom};
+window.__os = {setStart(v){ startT = v; }, coreRun, alignRun, turnRun, breathRun, quartRun, farRun, accelRun, halfSplit, quadDirs, bookendDir, midCenter, segRun, goalRun, waistRun, stretchRun, palinRun, waveRun, smoothRun, diagRun, patrolRun, nimbleRun, pairRun, handsRun, get bfly(){ return bfly; }, startRev, startDark, startWeekly, weeklyLevel, canReverse, get maker(){ return makerState; }, openMaker, openGallery, catRooms, playCode, mkDecode, sfx, stepSound, get state(){ return state; }, canEnter, tryMove, headCell, get done(){ return stepsDone() >= totalNeeded(); }, get L(){ return L; }, get stamps(){ return stamps; }, get ghost(){ return ghost; }, stampState, get path(){ return path; }, get save(){ return save; }, start:(w, l, d) => startLevel(w, l, d), solve:() => { const sol = L.solution; for(let i = path.length; i < sol.length; i++){ if(L.cells.get(sol[i - 1]).portal !== undefined && L.cells.get(sol[i - 1]).pair === sol[i] && path[path.length - 1] === sol[i]) continue; tryMove(sol[i]); } }, gen:generate, getLevel, hint, completeFrom};
 })();
