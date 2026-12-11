@@ -1262,6 +1262,16 @@ body.inst-drum .kw-card{display:none}
 .vny-let{margin-top:10px;padding:10px;border-radius:12px;background:rgba(255,214,10,.1);border:1px solid rgba(255,214,10,.3)}.vny-let summary{font-weight:700;cursor:pointer}.vny-let p{margin:6px 0 0;font-size:14px;line-height:1.5}
 .vny-prev{margin-top:12px;border-top:1px solid var(--line);padding-top:8px}.vny-prev summary{font-weight:700;cursor:pointer;font-size:14px}
 .vny-btns{display:flex;gap:6px;justify-content:flex-end;margin-top:8px}.vny-btns button{min-height:0;padding:6px 12px;font-size:13px;width:auto}
+.fsk-g{display:flex;flex-wrap:wrap;gap:5px;margin-top:8px}.fsk-g button{font-size:13px;padding:5px 10px;border-radius:999px;min-height:0;width:auto}.fsk-g button.on{background:rgba(100,181,255,.3);font-weight:700}
+.fsk-man{display:flex;gap:6px;align-items:center;flex-wrap:wrap;margin-top:8px;font-size:13px}.fsk-man select{width:auto;min-width:0}
+.fsk-res{display:flex;flex-direction:column;gap:6px;margin-top:10px}
+.fsk-it{padding:9px 11px;border-radius:12px;background:rgba(127,127,127,.12);border:1.5px solid transparent;cursor:pointer;text-align:left;width:100%;min-height:0;display:block;color:inherit}
+.fsk-it.on{border-color:#64B5FF;background:rgba(100,181,255,.16)}.fsk-it b{font-size:15px}.fsk-it small{display:block;opacity:.75;font-size:12px;margin-top:2px}
+.fsk-bar{position:relative;height:30px;margin-top:10px;border-radius:8px;background:rgba(127,127,127,.1)}
+.fsk-bar .sg{position:absolute;top:3px;bottom:3px;border-radius:6px;background:rgba(48,209,88,.25);border:1px dashed rgba(48,209,88,.7)}
+.fsk-bar .ml{position:absolute;top:10px;height:10px;border-radius:5px;background:#64B5FF}.fsk-bar .ml.bad{background:#ff9f0a}
+.fsk-bar small{position:absolute;top:-1px;font-size:10px;opacity:.6;transform:translateX(-50%)}
+.fsk-x{margin-top:8px;font-size:13px;line-height:1.5}.fsk-b{display:flex;gap:6px;margin-top:8px}.fsk-b button{min-height:0;padding:6px 12px;font-size:13px;width:auto}
 .im-bar{display:flex;height:12px;border-radius:6px;overflow:hidden;background:rgba(120,120,128,.15);margin-top:10px}.im-bar i{display:block;height:100%}.im-bar .ct{background:#34C759}.im-bar .sc{background:#0A84FF}.im-bar .out{background:#FF9500}
 .iv-ans button.ok{background:rgba(52,199,89,.22)!important}.iv-ans button.no{background:rgba(255,59,48,.2)!important}
 .rhy-play{margin:4px 0 10px;padding:14px;border:1px solid var(--line);border-radius:16px;background:var(--bg)}
@@ -3035,6 +3045,11 @@ body.inst-drum .kw-card{display:none}
     <div class="card-head"><h2>🎄 캐럴 연습 모음</h2><span class="hint" id="crlSum"></span></div>
     <p class="hint" data-help="저작권이 끝난 전통 캐럴 멜로디예요. ▶ 미리 듣기로 선율을 듣고, '악보로 연습'을 누르면 내 악보에 들어가 바로 채점하며 연습할 수 있어요. 내 악기 음역에 맞게 옥타브를 맞춰 줘요(기타·관악기는 적힌 음 그대로). 한 번이라도 채점하면 최고 점수가 보여요. 연말 연주회나 가족 모임에서 연주해 보세요.">연말에 연주하기 좋은 캐럴 선율을 듣고 악보로 연습해요.</p>
     <div id="crlBody"></div>
+  </div>
+  <div class="card fsk-card" id="fskCard" style="margin-bottom:12px">
+    <div class="card-head"><h2>🎤 함께 부르기 조 고르기</h2><span class="hint" id="fskSum"></span></div>
+    <p class="hint" data-help="가족·친구가 함께 노래할 때 선율이 너무 높거나 낮으면 다들 힘들어요. 곡과 부를 사람을 고르면, 선율의 가장 낮은 음과 높은 음이 그 사람들이 편하게 부르는 음역에 들어오도록 몇 반음 올리거나 내릴지 골라 줘요. 남자 어른은 보통 적힌 음보다 한 옥타브 아래로 부르니 '어른'에 함께 들어가요. 편한 음역은 일반적인 어림이라 사람마다 달라요. 캐럴은 바꾼 조로 미리 들어 볼 수 있고, 내 악기가 이조 악기면 악보에 적을 조를, 기타면 카포 자리를 알려 줘요.">부를 사람에게 맞는 조를 골라 줘요.</p>
+    <div id="fskBody"></div>
   </div>
   <div class="card kw-card" id="kwCard" style="margin-bottom:12px"><div class="card-head"><h2>조성 바퀴</h2><span class="hint" id="kwSum"></span></div>
     <p class="hint" data-help="바깥 고리는 장조, 안쪽은 나란한조(단조)예요. 이웃한 조는 샵·플랫이 하나씩만 달라서 옆 칸으로 넓혀 가면 쉬워요. 최근 60일 동안 기초 연습 악보(롱톤·음계·아르페지오)를 연습한 만큼 진하게 칠해요. 칸을 누르면 그 조로 바로 연습할 수 있어요.">여러 조를 고르게 연습했는지 보고, 이웃한 조로 넓혀 가요.</p>
@@ -10441,6 +10456,43 @@ async function crlOpen(i){const c=CRL[i],nm='캐럴: '+c.n,xml=crlXML(c);const a
   const v=crlSt();v.open[i]=(v.open[i]||0)+1;LS.set('crl',v);switchTab('practice');await openPiece(rec)}
 document.addEventListener('click',e=>{const p=e.target.closest('#crlCard [data-crlp]'),o=e.target.closest('#crlCard [data-crlo]');if(p)return crlPlay(+p.dataset.crlp);if(o){CRL_PLAY.tok++;CRL_PLAY.i=-1;crlOpen(+o.dataset.crlo).catch(er=>{console.warn(er);toast('악보를 열지 못했어요')})}});
 try{crlShow()}catch(e){console.warn('crl',e)}
+/* ---------- 함께 부르기 조 고르기: 곡(CRL 캐럴 또는 직접 음역)·부를 사람(FSK_G 편한 음역) → −7~+7 반음 중 선율이 음역에 드는 조 3개, 음역 막대, 바꾼 조로 미리 듣기(캐럴), 이조 악기 악보 조·기타 카포. vp.fsk {s,g,lo,hi,k,pick} ---------- */
+var FSK_G={kid:['🧒','아이',60,72],adult:['🧑','어른',57,74],low:['🎙️','낮은 목소리',55,69],high:['🎶','높은 목소리',62,77]};
+var FSK_N=['C','D♭','D','E♭','E','F','F♯','G','A♭','A','B♭','B'],FSK_KO={C:'다',D:'라',E:'마',F:'바',G:'사',A:'가',B:'나'};
+var FSK_TOK=0;
+function fskSt(){const v=LS.get('fsk',null);const o=v&&typeof v==='object'?v:{};if(o.s==null)o.s=0;if(!FSK_G[o.g])o.g='adult';o.lo=+o.lo||60;o.hi=+o.hi||74;o.k=+o.k||0;if(o.pick==null)o.pick=null;return o}
+var FSK_AC=[0,5,2,3,4,1,6,1,4,3,2,5];function fskNote(m){return FSK_N[((m%12)+12)%12]+(Math.floor(m/12)-1)}
+function fskKey(pc){pc=((pc%12)+12)%12;const n=FSK_N[pc];return `${n} 장조`}
+function fskSong(v){if(v.s==='man')return{n:'직접 넣은 곡',lo:Math.min(v.lo,v.hi),hi:Math.max(v.lo,v.hi),k:v.k,c:null};const c=CRL[+v.s]||CRL[0];let lo=999,hi=-999;c.m.forEach(mm=>mm.split(/\s+/).forEach(t=>{const m=crlMidi(t.split(':')[0]);if(m!=null){lo=Math.min(lo,m);hi=Math.max(hi,m)}}));return{n:c.n,lo,hi,k:((c.f*7)%12+12)%12,c}}
+function fskRank(S,G){const out=[];for(let s=-7;s<=7;s++){const lo=S.lo+s,hi=S.hi+s,ov=Math.max(0,G[2]-lo)+Math.max(0,hi-G[3]),mid=(lo+hi)/2-(G[2]+G[3])/2;out.push({s,lo,hi,ov,sc:ov*10+Math.abs(mid)*.2+Math.abs(s)*.4+FSK_AC[(((S.k+s)%12)+12)%12]*.5})}return out.sort((a,b)=>a.sc-b.sc)}
+function fskCapo(pc){const sh=[['C',0],['G',7],['D',2],['A',9],['E',4]];let b=null;sh.forEach(([n,p])=>{const c=((pc-p)%12+12)%12;if(c<=7&&(!b||c<b.c))b={n,c}});return b}
+function fskShow(){const box=$('#fskBody');if(!box)return;const v=fskSt(),S=fskSong(v),G=FSK_G[v.g],R=fskRank(S,G),top=R.slice(0,3),pk=top.find(x=>x.s===v.pick)||top[0],I=curInst(),tr=I.tr?I.tr[1]:0;
+  const span=S.hi-S.lo,gsp=G[3]-G[2];$('#fskSum').textContent=`${S.n.replace(/ \(.*\)$/,'')} · ${G[1]}`;
+  const x0=Math.min(48,S.lo-7,G[2]-2),x1=Math.max(84,S.hi+7,G[3]+2),X=m=>((m-x0)/(x1-x0)*100).toFixed(1);
+  const sel=(id,val)=>`<select id="${id}">${Array.from({length:37},(_,i)=>48+i).map(m=>`<option value="${m}"${m===val?' selected':''}>${fskNote(m)}</option>`).join('')}</select>`;
+  let h=`<div class="fsk-g">${CRL.map((c,i)=>`<button class="${String(v.s)===String(i)?'on':''}" data-fsks="${i}">${esc(c.n.replace(/ \(.*\)$/,''))}</button>`).join('')}<button class="${v.s==='man'?'on':''}" data-fsks="man">✍️ 직접 넣기</button></div>`;
+  if(v.s==='man')h+=`<div class="fsk-man">가장 낮은 음 ${sel('fskLo',v.lo)} 높은 음 ${sel('fskHi',v.hi)} 원래 조 <select id="fskK">${FSK_N.map((n,i)=>`<option value="${i}"${i===v.k?' selected':''}>${n} 장조</option>`).join('')}</select></div>`;
+  h+=`<div class="fsk-g">${Object.entries(FSK_G).map(([k,g])=>`<button class="${v.g===k?'on':''}" data-fskg="${k}">${g[0]} ${g[1]}</button>`).join('')}</div>`;
+  if(span>gsp)h+=`<p class="hint" style="margin:8px 0 0">⚠️ 이 곡은 음역이 ${span}반음이라 ${G[1]} 편한 음역(${gsp}반음)보다 넓어요. 가장 덜 벗어나는 조를 골랐어요.</p>`;
+  h+=`<div class="fsk-res">${top.map(x=>`<button class="fsk-it ${x===pk?'on':''}" data-fskp="${x.s}"><b>${fskKey(S.k+x.s)}</b> <span class="hint" style="margin:0">${x.s===0?'원래 조 그대로':x.s>0?`${x.s}반음 올려요`:`${-x.s}반음 내려요`}</span><small>선율 ${fskNote(x.lo)} ~ ${fskNote(x.hi)}${x.ov?` · 음역 밖 ${x.ov}반음`:' · 편한 음역 안'}</small></button>`).join('')}</div>`;
+  h+=`<div class="fsk-bar" aria-label="음역 막대"><div class="sg" style="left:${X(G[2])}%;width:${(X(G[3])-X(G[2])).toFixed(1)}%" title="${G[1]} 편한 음역"></div><div class="ml ${pk.ov?'bad':''}" style="left:${X(pk.lo)}%;width:${Math.max(1,X(pk.hi)-X(pk.lo)).toFixed(1)}%" title="바꾼 선율"></div><small style="left:${X(G[2])}%">${fskNote(G[2])}</small><small style="left:${X(G[3])}%">${fskNote(G[3])}</small></div>
+    <p class="hint" style="margin:4px 0 0">초록 점선 = ${G[1]} 편한 음역${v.g==='adult'?'(남자는 한 옥타브 아래)':''}, 막대 = 바꾼 선율(주황이면 음역을 벗어나요)</p>`;
+  const nk=S.k+pk.s,ex=[];if(tr)ex.push(`🎷 ${esc(I.name)} 악보로는 <b>${fskKey(nk-tr)}</b>로 적어요.`);
+  if(I.fret){const c=fskCapo(nk);if(c)ex.push(`🎸 카포 <b>${c.c}프렛</b>에 <b>${c.n}</b> 모양 코드로 치면 ${fskKey(nk)}예요.${c.c===0?' (카포 없이)':''}`)}
+  if(pk.s&&!I.fret&&!tr)ex.push(`🎹 반주는 ${fskKey(S.k)} 대신 <b>${fskKey(nk)}</b>로 해요.`);
+  if(ex.length)h+=`<div class="fsk-x">${ex.join('<br>')}</div>`;
+  if(S.c)h+=`<div class="fsk-b"><button data-fskplay>${FSK_TOK%2?'■ 멈춤':'▶ 이 조로 들어 보기'}</button></div>`;
+  box.innerHTML=h}
+function fskPlay(){const v=fskSt(),S=fskSong(v);if(!S.c)return;if(FSK_TOK%2){FSK_TOK++;return fskShow()}FSK_TOK++;const my=FSK_TOK;fskShow();
+  const pk=fskRank(S,FSK_G[v.g]).slice(0,3),x=pk.find(z=>z.s===v.pick)||pk[0],c=S.c,a=ensureAudio(),q=60/c.bpm*(c.bt===8?.5:1),D={w:4,h:2,q:1,e:.5,s:.25};let t=a.currentTime+.1;
+  c.m.forEach(mm=>mm.split(/\s+/).forEach(tk=>{const[p,d]=tk.split(':'),dot=d.endsWith('.'),du=D[d.replace('.','')]*(dot?1.5:1)*q;if(p!=='r'){const m=crlMidi(p)+x.s;earTone((settings.aRef||440)*Math.pow(2,(m-69)/12),t,Math.max(.08,du*.92),.85)}t+=du}));
+  setTimeout(()=>{if(FSK_TOK===my){FSK_TOK++;fskShow()}},(t-a.currentTime)*1000+200)}
+document.addEventListener('click',e=>{const s=e.target.closest('#fskCard [data-fsks]'),g=e.target.closest('#fskCard [data-fskg]'),p=e.target.closest('#fskCard [data-fskp]'),pl=e.target.closest('#fskCard [data-fskplay]');if(!s&&!g&&!p&&!pl)return;
+  if(pl)return fskPlay();const v=fskSt();if(FSK_TOK%2)FSK_TOK++;
+  if(s){v.s=s.dataset.fsks==='man'?'man':+s.dataset.fsks;v.pick=null}if(g){v.g=g.dataset.fskg;v.pick=null}if(p)v.pick=+p.dataset.fskp;LS.set('fsk',v);fskShow()});
+document.addEventListener('change',e=>{const t=e.target;if(t&&t.id==='instSel'){setTimeout(()=>{try{fskShow()}catch(er){}},60);return}if(!t.closest||!t.closest('#fskCard'))return;const v=fskSt();if(t.id==='fskLo')v.lo=+t.value;else if(t.id==='fskHi')v.hi=+t.value;else if(t.id==='fskK')v.k=+t.value;else return;v.pick=null;LS.set('fsk',v);fskShow()});
+try{fskShow()}catch(e){console.warn('fsk',e)}
+window.__fsk={st:fskSt,song:fskSong,rank:fskRank,show:fskShow,capo:fskCapo};
 window.__crl={C:CRL,fit:crlFit,xml:crlXML,best:crlBest,show:crlShow};
 /* ---------- 새해 연습 다짐: 한 해 목표 3개까지(연습한 날·시간·새로 시작한 곡·최고 점수·가장 긴 연속·공연 다녀오기·직접 세기), 기록에서 저절로 셈, 속도선·남은 주마다 몫, 12월엔 다음 해 다짐 + 올해 결과, 12월 31일에 열리는 편지. vp.vny {years:{Y:{goals[{k,t,nm,u,n,done}],letter,at}},rx} ---------- */
 var VNY_K={days:['📅','연습한 날','일',150],hours:['⏱️','연습 시간','시간',100],songs:['🎼','새로 시작한 곡','곡',10],score:['🏆','최고 점수','점',90],streak:['🔥','가장 긴 연속 연습','일',14],concert:['🎫','공연 다녀오기','번',6],man:['✍️','직접 세기','번',50]};
