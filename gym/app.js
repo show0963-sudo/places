@@ -4715,7 +4715,7 @@ function ppgRun(onDone){ if(ppgState) return; const el=document.createElement('d
   el.addEventListener('click', ev => { const b=ev.target.closest('[data-pq]'); if(!b) return; if(b.dataset.pq==='x') return close(); if(b.dataset.pq==='go'){ b.disabled=true; start(); } }); }
 window.__ppg={bpm:ppgBpm, st:() => ppgState};
 /* ---------- 폰 도구함: 폰 센서·마이크로 하는 도구 5가지를 한 카드에 모아 고르기(settings.toolTab) ---------- */
-const TOOLS=[['sn','📱','횟수 세기',() => snCardHtml()],['wc','🧮','무게 계산',() => wcCardHtml()],['rp','🪢','줄넘기',() => rpCardHtml()],['bs','🦩','균형',() => bsCardHtml()],['ag','👣','민첩성',() => agCardHtml()],['jp','⤒','점프',() => jpCardHtml()],['pk','🧱','플랭크',() => pkCardHtml()],['gt','🚶','걸음 리듬',() => gtCardHtml()],['rom','📐','가동 범위',() => romCardHtml()],['hrr','💓','심박 회복',() => hrrCardHtml()],['pos','🧍','옆모습 자세',() => posCardHtml()],['step','🪜','스텝 테스트',() => stepCardHtml()]];
+const TOOLS=[['sn','📱','횟수 세기',() => snCardHtml()],['wc','🧮','무게 계산',() => wcCardHtml()],['rp','🪢','줄넘기',() => rpCardHtml()],['bs','🦩','균형',() => bsCardHtml()],['ag','👣','민첩성',() => agCardHtml()],['jp','⤒','점프',() => jpCardHtml()],['pk','🧱','플랭크',() => pkCardHtml()],['gt','🚶','걸음 리듬',() => gtCardHtml()],['rom','📐','가동 범위',() => romCardHtml()],['hrr','💓','심박 회복',() => hrrCardHtml()],['pos','🧍','옆모습 자세',() => posCardHtml()],['step','🪜','스텝 테스트',() => stepCardHtml()],['dly','🎥','지연 거울',() => dlyCardHtml()]];
 /* ---------- 무게 계산기(폰 도구함): 든 무게 × 횟수 → 추정 1RM(10회 이하 Epley·Brzycki 평균), 퍼센트별 무게·대략 횟수, kg↔lb, 바벨 한쪽 원판. gym.wcalc {kg,reps,u:'kg'|'lb',bar} ---------- */
 const WC_LB=2.20462, WC_P=[[100,1],[95,2],[90,4],[85,6],[80,8],[75,10],[70,12],[65,15],[60,18]];
 function wcGet(){ const w=LS.get('wcalc',null)||{}; return {kg:+w.kg||60, reps:+w.reps||8, u:w.u==='lb'?'lb':'kg', bar:[0,10,15,20].includes(+w.bar)?+w.bar:20}; }
@@ -4736,6 +4736,54 @@ document.addEventListener('change', e => { if(e.target.id==='wcBar') wcSave({bar
 document.addEventListener('click', e => { const b=e.target.closest('[data-wcu]'); if(!b) return; const w=wcGet(), u=b.dataset.wcu; if(u===w.u) return;
   const kg=u==='lb' ? Math.round(w.kg*WC_LB) : Math.round(w.kg/WC_LB*2)/2; wcSave({u, kg}); const i=document.getElementById('wcKg'); if(i) i.value=kg; document.querySelectorAll('[data-wcu]').forEach(x => x.classList.toggle('on', x===b)); });
 window.__wc={out:wcOut, get:wcGet};
+/* ---------- 지연 거울(폰 도구함): 카메라 화면을 몇 초 늦게 보여 줘서 한 회를 마치고 고개를 들면 방금 내 자세가 보여요. 멈추면 지난 몇 초를 느리게 돌려 봐요. 영상은 저장·전송하지 않아요. gym.dly {d,cam,n} ---------- */
+const DLY_D=[3,5,8,10], DLY_FPS=12;
+let dlyState=null;
+function dlyGet(){ const g=LS.get('dly',{}); return {d:DLY_D.includes(+g.d)?+g.d:5, cam:g.cam==='front'?'front':'back', n:+g.n||0}; }
+function dlyCardHtml(){ const g=dlyGet();
+  return `<div class="card dly-card"><h2>🎥 지연 거울 ${tip('폰을 옆이나 앞에 세워 두고 시작하면, 화면이 정한 초만큼 늦게 나와요. 스쿼트 한 번 하고 일어나 폰을 보면 방금 내 자세가 보여요. ⏸ 멈추면 지난 몇 초를 느리게 돌려 보고 한 장면씩 넘겨 볼 수 있어요. 영상은 폰 메모리에만 잠깐 있고 저장하거나 보내지 않아요.')}</h2>
+    <p class="small muted" style="margin:0 0 8px">거울 없이도 옆모습·뒷모습을 볼 수 있어요. 폰을 2~3m 떨어진 곳에 세워요.</p>
+    <div class="dly-opt"><span class="small">늦게 보기</span><div class="seg">${DLY_D.map(d => `<button class="${d===g.d?'on':''}" data-dlyd="${d}">${d}초</button>`).join('')}</div></div>
+    <div class="dly-opt"><span class="small">카메라</span><div class="seg"><button class="${g.cam==='back'?'on':''}" data-dlyc="back">뒤 카메라</button><button class="${g.cam==='front'?'on':''}" data-dlyc="front">앞 카메라</button></div></div>
+    <button class="btn primary" data-dlygo style="margin-top:10px">${ico('play')}지연 거울 켜기</button>${g.n?`<span class="small muted" style="margin-left:8px">${g.n}번 써 봤어요</span>`:''}</div>`; }
+function dlyStop(){ const st=dlyState; if(!st) return; dlyState=null; clearInterval(st.cap); cancelAnimationFrame(st.raf); st.stream && st.stream.getTracks().forEach(t => t.stop()); st.wl && st.wl.release().catch(()=>{}); st.el.remove(); document.documentElement.classList.remove('nr-hide'); document.removeEventListener('visibilitychange', st.vis); }
+async function dlyRun(){ if(dlyState) return; const g=dlyGet(); if(!navigator.mediaDevices?.getUserMedia) return toast('이 브라우저는 카메라를 쓸 수 없어요');
+  const el=document.createElement('div'); el.className='ivl dly'; el.setAttribute('role','dialog'); el.setAttribute('aria-label','지연 거울'); document.body.appendChild(el); document.documentElement.classList.add('nr-hide');
+  el.innerHTML=`<header class="ivl-top"><button class="icon-btn" data-dlyq="x" aria-label="닫기">✕</button><b>지연 거울 · ${g.d}초 늦게</b><span class="ivl-tot" id="dlyTag">준비 중</span></header>
+    <div class="dly-main"><canvas id="dlyCv" width="320" height="240"></canvas><video id="dlyV" playsinline muted autoplay></video><p class="dly-wait" id="dlyWait"></p></div>
+    <div class="dly-scrub" id="dlyScrub" hidden><input type="range" id="dlyR" min="0" max="0" value="0" aria-label="장면 고르기"><div class="dly-sb"><button class="btn sm" data-dlyq="prev" aria-label="한 장면 뒤로">◀</button><button class="btn sm" data-dlyq="slow">▶ 느리게 ×0.5</button><button class="btn sm" data-dlyq="slow4">×0.25</button><button class="btn sm" data-dlyq="next" aria-label="한 장면 앞으로">▶</button></div></div>
+    <div class="ivl-foot"><button class="btn" data-dlyq="pause" id="dlyP">⏸ 멈추고 돌려 보기</button></div>`;
+  const st=dlyState={el, g, buf:[], pool:[], max:Math.min(200,(g.d+6)*DLY_FPS), paused:false, idx:0, play:0, t0:Date.now(), cap:0, raf:0, stream:null, wl:null, vis:null};
+  st.vis=() => { if(document.hidden) dlyStop(); }; document.addEventListener('visibilitychange', st.vis);
+  try{ st.stream=await navigator.mediaDevices.getUserMedia({video:{facingMode:g.cam==='front'?'user':{ideal:'environment'}, width:{ideal:640}, height:{ideal:480}}, audio:false}); }
+  catch(er){ dlyStop(); return toast('카메라를 켜지 못했어요. 주소창의 카메라 허용을 확인해 주세요'); }
+  if(dlyState!==st){ st.stream.getTracks().forEach(t => t.stop()); return; }
+  try{ st.wl=await navigator.wakeLock?.request('screen'); }catch(er){}
+  const v=$('#dlyV',el), cv=$('#dlyCv',el), cx=cv.getContext('2d'); v.srcObject=st.stream; v.play().catch(()=>{});
+  const L=dlyGet(); L.n++; LS.set('dly', L);
+  const show=f => { if(!f) return; if(cv.width!==f.c.width){ cv.width=f.c.width; cv.height=f.c.height; } cx.save(); if(g.cam==='front'){ cx.translate(cv.width,0); cx.scale(-1,1); } cx.drawImage(f.c,0,0); cx.restore(); };
+  st.cap=setInterval(() => { if(st.paused||!v.videoWidth) return; const w=320, h=Math.round(320*v.videoHeight/v.videoWidth);
+    let c=st.buf.length>=st.max ? st.buf.shift().c : (st.pool.pop()||document.createElement('canvas')); if(c.width!==w||c.height!==h){ c.width=w; c.height=h; }
+    c.getContext('2d').drawImage(v,0,0,w,h); st.buf.push({c, t:Date.now()}); }, 1000/DLY_FPS);
+  const tick=() => { if(dlyState!==st) return; st.raf=requestAnimationFrame(tick); const tag=$('#dlyTag',el), wait=$('#dlyWait',el);
+    if(st.paused){ if(st.play){ const now=performance.now(); if(now-st.pl0>=1000/DLY_FPS/st.play){ st.pl0=now; if(st.idx<st.buf.length-1){ st.idx++; $('#dlyR',el).value=st.idx; show(st.buf[st.idx]); dlyLab(); } else st.play=0; } } return; }
+    const tgt=Date.now()-g.d*1000; let f=null; for(let i=st.buf.length-1;i>=0;i--) if(st.buf[i].t<=tgt){ f=st.buf[i]; break; }
+    if(f){ show(f); wait.textContent=''; tag.textContent=`${g.d}초 전 모습`; } else { const left=Math.max(1, Math.ceil(g.d-(Date.now()-st.t0)/1000)); wait.textContent=`${left}초 뒤부터 보여요. 자리를 잡아요`; tag.textContent='모으는 중'; } };
+  const dlyLab=() => { const f=st.buf[st.idx], last=st.buf[st.buf.length-1]; if(f&&last) $('#dlyTag',el).textContent=`멈춤 · ${((last.t-f.t)/1000).toFixed(1)}초 전`; };
+  st.raf=requestAnimationFrame(tick);
+  el.addEventListener('input', e => { if(e.target.id!=='dlyR') return; st.play=0; st.idx=+e.target.value; show(st.buf[st.idx]); dlyLab(); });
+  el.addEventListener('click', e => { const b=e.target.closest('[data-dlyq]'); if(!b) return; const a=b.dataset.dlyq;
+    if(a==='x') return dlyStop();
+    if(a==='pause'){ st.paused=!st.paused; st.play=0; const sc=$('#dlyScrub',el), r=$('#dlyR',el);
+      if(st.paused){ if(!st.buf.length){ st.paused=false; return toast('아직 모은 장면이 없어요'); } r.max=st.buf.length-1; const tgt=Date.now()-g.d*1000; st.idx=Math.max(0, st.buf.findIndex(x => x.t>tgt)-1); if(st.idx<0) st.idx=st.buf.length-1; r.value=st.idx; sc.hidden=false; b.textContent='▶ 다시 지연 거울로'; show(st.buf[st.idx]); dlyLab(); }
+      else { sc.hidden=true; b.textContent='⏸ 멈추고 돌려 보기'; st.t0=Date.now(); } return; }
+    if(!st.paused) return;
+    if(a==='prev'||a==='next'){ st.play=0; st.idx=Math.max(0, Math.min(st.buf.length-1, st.idx+(a==='next'?1:-1))); $('#dlyR',el).value=st.idx; show(st.buf[st.idx]); dlyLab(); }
+    if(a==='slow'||a==='slow4'){ if(st.idx>=st.buf.length-1) st.idx=0; st.play=a==='slow'?.5:.25; st.pl0=performance.now(); } }); }
+document.addEventListener('click', e => { const t=e.target, d=t.closest('[data-dlyd]'), c=t.closest('[data-dlyc]');
+  if(d||c){ const g=dlyGet(); if(d) g.d=+d.dataset.dlyd; if(c) g.cam=c.dataset.dlyc; LS.set('dly', g); const card=t.closest('.dly-card'); if(card){ const w=document.createElement('div'); w.innerHTML=dlyCardHtml(); card.replaceWith(w.firstElementChild); } return; }
+  if(t.closest('[data-dlygo]')) dlyRun(); });
+window.__dly={get:dlyGet, run:dlyRun, stop:dlyStop, st:() => dlyState};
 /* 다시 잴 때가 된 측정 도구: 마지막 측정이 28일 넘으면 탭에 점·위에 칩 */
 const TOOL_DUE_D=28;
 function toolLast(){ const ms=d => d?parseYmd(d).getTime():0, h=k => ((LS.get(k,{}).hist)||[])[0], r=LS.get('rom',{});
