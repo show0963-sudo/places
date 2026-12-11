@@ -621,6 +621,12 @@ export function buildWorld(act, maps, art){
       const moon = new THREE.Mesh(new THREE.CircleGeometry(0.4, 16, 0, Math.PI), new THREE.MeshBasicMaterial({ color: 0x3a4a8a, side: THREE.DoubleSide })); moon.rotation.z = -Math.PI / 2; moon.position.y = 2.3; gg.add(moon);
       gg.position.set(spot.x, TOPY, spot.z); g.add(gg); }
   }
+  if(act === 85){ // 청명 버들피리 부는 들판: 길에서 먼 곳에 버드나무 한 그루
+    const spot = tiles.filter(t => !t.edge && t.c >= 6 && t.c <= COLS - 11 && t.r >= 4 && t.r <= ROWS - 5 && (t.kind === 'grass' || t.kind === 'meadow') && !nodes.some(n => Math.abs(n.c - t.c) + Math.abs(n.r - t.r) <= 1)).sort((a, b) => b.dd - a.dd)[0];
+    if(spot){ spot.kind = 'built'; const gg = new THREE.Group(); const tr = new THREE.Mesh(new THREE.CylinderGeometry(0.12, 0.18, 1.6, 6), new THREE.MeshStandardMaterial({ color: 0x6a5a3a })); tr.position.y = 0.8; gg.add(tr);
+      const lm = new THREE.MeshStandardMaterial({ color: 0x9ad86a }); for(let k = 0; k < 8; k++){ const a = k / 8 * Math.PI * 2; const br = new THREE.Mesh(new THREE.CylinderGeometry(0.03, 0.03, 1.3, 3), lm); br.position.set(Math.cos(a) * 0.45, 1.1, Math.sin(a) * 0.45); br.rotation.set(Math.sin(a) * 0.25, 0, -Math.cos(a) * 0.25); gg.add(br); }
+      gg.position.set(spot.x, TOPY, spot.z); g.add(gg); }
+  }
   W.obs = null;
   if(act === 31){ // 유성우 천문대: 길에서 먼 곳에 둥근 돔 천문대, 위로 별똥별이 지나가요
     const spot = tiles.filter(t => !t.edge && t.c >= 6 && t.c <= COLS - 11 && t.r >= 4 && t.r <= ROWS - 5 && (t.kind === 'grass' || t.kind === 'meadow') && !nodes.some(n => Math.abs(n.c - t.c) + Math.abs(n.r - t.r) <= 1)).sort((a, b) => b.dd - a.dd)[0];
