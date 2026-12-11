@@ -544,12 +544,46 @@ function sxDo(op,i){ const s=S.session, it=s&&s.items[i]; if(!it || it.sets.some
   else if(op==='rm'){ unSS(); s.items.splice(i,1); toast(`${josa(n0,'은','는')} 오늘 뺐어요`); }
   LS.set('sxN', (LS.get('sxN',0)||0)+1); saveSession(); if(tmr.id && tmr.next){ try{ tmr.next=nextStep(); }catch(e){ tmr.next=null; } } }
 window.sxDo=sxDo;
+/* ---------- 빠른 세트 적기: "60킬로 8개"·"8회"처럼 말하거나(음성 인식) 적어서 다음 세트를 채우고 마침 처리. VC {on,rec,last{i,j,prev},msg}, gym.vcN ---------- */
+const VC={on:false, rec:null, last:null, msg:''};
+const VC_NUM={'한':1,'하나':1,'두':2,'둘':2,'세':3,'셋':3,'네':4,'넷':4,'다섯':5,'여섯':6,'일곱':7,'여덟':8,'아홉':9,'열':10,'열한':11,'열하나':11,'열두':12,'열둘':12,'열다섯':15,'스무':20,'스물':20};
+function vcSR(){ return window.SpeechRecognition||window.webkitSpeechRecognition||null; }
+function vcParse(t){ t=String(t||'').toLowerCase().replace(/,/g,' ').trim(); if(!t) return null;
+  if(/취소|되돌|잘못/.test(t)) return {undo:1};
+  Object.keys(VC_NUM).sort((a,b) => b.length-a.length).forEach(w => { t=t.replace(new RegExp(w+'(?=\\s*(개|번|회|킬로|키로|kg|초|분))','g'), VC_NUM[w]); });
+  const kgM=t.match(/(\d+(?:\.\d+)?)\s*(kg|킬로그램|킬로|키로)/), rM=t.match(/(\d+)\s*(회|개|번|rep|reps|초|분)/);
+  let kg=kgM?+kgM[1]:null, reps=rM?+rM[1]:null; const rest=t.replace(kgM?kgM[0]:'\u0000','').replace(rM?rM[0]:'\u0000',''), bare=(rest.match(/\d+(?:\.\d+)?/g)||[]).map(Number);
+  if(kg==null&&reps==null){ if(bare.length>=2){ kg=bare[0]; reps=bare[1]; } else if(bare.length===1) reps=bare[0]; }
+  else if(reps==null&&bare.length) reps=bare[0]; else if(kg==null&&bare.length) kg=bare[0];
+  if(reps!=null&&!(reps>0&&reps<=600)) reps=null; if(kg!=null&&!(kg>=0&&kg<=500)) kg=null;
+  return (kg==null&&reps==null)?null:{kg, reps}; }
+function vcApply(text, v){ const s=S.session; if(!s) return; const p=vcParse(text);
+  if(!p){ VC.msg=`"${text}" — 무게나 횟수를 못 알아들었어요. 예: 60킬로 8개`; return renderSession(v); }
+  if(p.undo){ const L=VC.last; if(L&&s.items[L.i]&&s.items[L.i].sets[L.j]){ Object.assign(s.items[L.i].sets[L.j], L.prev); VC.last=null; saveSession(); VC.msg='방금 적은 세트를 되돌렸어요'; } else VC.msg='되돌릴 세트가 없어요'; return renderSession(v); }
+  const n=nextStep(); if(!n){ VC.msg='남은 세트가 없어요. 세트를 더하거나 운동을 마쳐요'; return renderSession(v); }
+  const it=s.items[n.i], e=EXK[it.k], x=it.sets[n.j]; VC.last={i:n.i, j:n.j, prev:{kg:x.kg, reps:x.reps, done:x.done}};
+  if(p.kg!=null&&e.w){ x.kg=p.kg; it.sets.forEach((y,jj) => { if(jj>n.j&&!y.done&&!y.kg) y.kg=p.kg; }); } else if(e.w&&!x.kg){ const pv=it.sets.slice(0,n.j).reverse().find(y => y.kg); if(pv) x.kg=pv.kg; } if(p.reps!=null) x.reps=p.reps; x.done=true; saveSession(); LS.set('vcN',(LS.get('vcN',0)||0)+1);
+  const unit=e.u==='min'?'분':e.u==='sec'?'초':'회'; VC.msg=`✓ ${e.n} ${n.j+1}세트 ${e.w&&x.kg?x.kg+'kg × ':''}${x.reps}${unit}`;
+  if(e.u!=='min') restThen(n.i); navigator.vibrate && navigator.vibrate(30); renderSession(v); }
+function vcHtml(){ const s=S.session; if(!s) return ''; const sid=s.start||s.id||s.name; if(VC.sid!==sid){ VC.sid=sid; VC.msg=''; VC.last=null; } if(!nextStep()&&!VC.msg) return ''; const sr=!!vcSR(), n=nextStep(), it=n&&s.items[n.i], e=it&&EXK[it.k];
+  return `<div class="card vc-card"><div class="vc-row">${sr?`<button class="btn sm ${VC.on?'danger':''}" data-vcmic="1" aria-label="말로 세트 적기">${VC.on?'■ 듣는 중…':'🎙️ 말로'}</button>`:''}<input type="text" id="vcIn" enterkeyhint="done" placeholder="${e?`${n.j+1}세트 · 예: ${e.w?'60 8':'12'}`:'세트를 다 했어요'}" aria-label="다음 세트 빠르게 적기"><button class="btn sm primary" data-vcgo="1">적기</button></div>
+    ${VC.msg?`<div class="vc-msg small">${esc(VC.msg)}${VC.last?' <button class="vc-undo" data-vcundo="1">되돌리기</button>':''}</div>`:`<div class="vc-msg small muted">${sr?'"60킬로 8개", "12회"처럼 말하거나 적으면 다음 세트를 채우고 마침으로 표시해요.':'"60 8"(무게 횟수)이나 "12"(횟수)를 적으면 다음 세트를 채우고 마침으로 표시해요.'}</div>`}</div>`; }
+function vcListen(v){ const SR=vcSR(); if(!SR) return; if(VC.on&&VC.rec){ try{ VC.rec.stop(); }catch(e){} VC.on=false; return renderSession(v); }
+  try{ const r=new SR(); r.lang='ko-KR'; r.interimResults=false; r.maxAlternatives=1; VC.rec=r; VC.on=true;
+    r.onresult=ev => { const t=(ev.results[0]&&ev.results[0][0]&&ev.results[0][0].transcript)||''; VC.on=false; vcApply(t, v); };
+    r.onerror=ev => { VC.on=false; VC.msg=ev.error==='not-allowed'?'마이크 권한이 없어요. 글로 적어 주세요':'잘 못 들었어요. 다시 눌러 말해 주세요'; renderSession(v); };
+    r.onend=() => { if(VC.on){ VC.on=false; renderSession(v); } };
+    r.start(); renderSession(v); }catch(e){ VC.on=false; VC.msg='음성 인식을 시작하지 못했어요'; renderSession(v); } }
+function vcBind(v){ const inp=$('#vcIn',v); if(!inp) return; const go=() => { const t=inp.value.trim(); if(t) vcApply(t, v); };
+  inp.onkeydown=ev => { if(ev.key==='Enter'){ ev.preventDefault(); go(); } };
+  const g=$('[data-vcgo]',v); if(g) g.onclick=go; const m=$('[data-vcmic]',v); if(m) m.onclick=() => vcListen(v); const u=$('[data-vcundo]',v); if(u) u.onclick=() => vcApply('취소', v); }
+window.__vc={vcParse, vcApply, VC};
 function renderSession(v){
   const s=S.session, st=sessionStats(s);
   v.innerHTML = `<div class="hello"><h1>${esc(s.name)}</h1><p>${s.guided?'자세 도우미가 동작마다 시범과 카메라를 열고, 횟수를 세고, 쉬는 시간 뒤 다음 세트로 넘어가요.':'"이어서 하기"를 누르면 시범과 카메라가 세트마다 횟수를 세고 저절로 기록해요. 직접 체크해도 돼요.'}</p></div>
   ${s.guided&&tmr.id==null?`<div class="card guide-bar"><div class="grow"><b>${s.paused?'잠깐 멈췄어요':'자세 도우미'}</b><small>${(() => { const n=nextStep(); if(n){ const it=s.items[n.i]; return `다음: ${esc(EXK[it.k].n)} ${n.j+1}/${it.sets.length}세트`; } return (s.sports||[]).some(x => !x.done)?'다음: 종목 카메라 연습':'모든 세트를 마쳤어요'; })()}</small></div><button class="btn primary" id="resumeBtn">${ico('play')}${s.paused?'이어서 하기':'다음 하기'}</button></div>`:''}
   ${!s.guided&&tmr.id==null&&nextStep()?`<div class="card guide-bar"><div class="grow"><b>자세 도우미로 하기</b><small>남은 세트를 시범과 카메라로 이어 하고, 횟수와 기록은 저절로 남아요</small></div><button class="btn primary" id="resumeBtn">${ico('play')}이어서 하기</button></div>`:''}
-  <div class="card sticky-sum"><div class="stats"><div class="stat"><small>시간</small><b id="liveDur">${st.dur}<em>분</em></b></div><div class="stat"><small>세트</small><b>${st.sets}</b></div><div class="stat"><small>운동량</small><b>${num(st.vol)}<em>kg</em></b></div><div class="stat"><small>열량</small><b>${num(st.kcal)}<em>kcal</em></b></div></div><div id="etaLine">${etaHtml(s)}</div></div>
+  <div class="card sticky-sum"><div class="stats"><div class="stat"><small>시간</small><b id="liveDur">${st.dur}<em>분</em></b></div><div class="stat"><small>세트</small><b>${st.sets}</b></div><div class="stat"><small>운동량</small><b>${num(st.vol)}<em>kg</em></b></div><div class="stat"><small>열량</small><b>${num(st.kcal)}<em>kcal</em></b></div></div><div id="etaLine">${etaHtml(s)}</div></div>${vcHtml()}
   ${s.items.map((it,i) => { const e=EXK[it.k], r=rx(e); const unit=e.u==='min'?'분':e.u==='sec'?'초':'회';
     return `<div class="card ex ${it.sets.every(x => x.done)?'done':''} ${it.ss?'ss':''}"><div class="spread"><div><h2 style="margin:0">${esc(e.n)} ${tip(exTip(e))}</h2><small class="muted">${D.GROUPS[e.g]} · 목표 ${r.lo?`${r.lo}~`:''}${r.target}${r.unit}${e.w&&suggestKg(e)?` · 추천 ${suggestKg(e)}kg`:''}${e.u!=='min'&&settings.restAuto!==false?` · 쉬기 ${fmtRest(restFor(e.k).sec)}`:''}${it.sets.every(x => !x.done)&&dpInfo(e)?`<br>${dpHint(e)}`:''}</small>${mnote(e.k)?`<div class="mn-chip" data-move="${e.k}" title="내 메모 · 눌러서 고치기">📝 ${esc(mnote(e.k))}</div>`:''}</div><div class="row" style="gap:6px;flex-wrap:nowrap">${CAM.has(e.k)&&e.u!=='min'&&!it.sets.every(x => x.done)?`<button class="btn sm primary" data-follow="${i}" data-tip="시범을 보며 같이 하면 카메라가 횟수와 자세를 봐 주고 이 세트에 기록해요.">${ico('cam')}따라 하기</button>`:''}${DEMO.has(e.k)&&e.u!=='min'&&!it.sets.every(x => x.done)?`<button class="btn sm" data-pace="${i}" data-tip="카메라 없이 3D 시범과 같은 빠르기로 같이 해요. 횟수를 소리로 세 주고, 다 하면 이 세트에 기록해요.">${ico('play')}같이 하기</button>`:''}<button class="btn sm ghost" data-move="${e.k}">${ico('moves')}동작</button></div></div>
       ${mfChip(it)}${wuHtml(it,i)}${plChip(it)}${e.u!=='sec'&&e.u!=='min'&&!it.sets.every(x => x.done)?`<button class="tp-chip" data-tempo="${i}" data-tip="내리기·멈춤·올리기 박자를 소리로 불러 줘요. 천천히 버티는 시간이 늘어 근육에 더 자극이 가요.">⏱ 템포로 하기 · ${esc(settings.tempo||'3-1-1-0')}</button>`:''}<div class="sets">${it.sets.map((x,j) => `<div class="setrow ${x.done?'on':''}"><span class="sn${x.drop?' dp':''}"${x.drop?' title="드롭 세트"':''}>${x.drop?'D':j+1}</span>
@@ -559,6 +593,7 @@ function renderSession(v){
       <div class="row sx-row"><button class="btn sm ghost" data-addset="${i}">${ico('plus')}세트 더하기</button>${dsBtn(it,i)}${schHtml(it,i)}${sxHtml(s,i)}</div></div>${ssLink(i)}`; }).join('')}
   <div class="card"><div class="row"><button class="btn primary" id="finBtn">${ico('check')}운동 마치기</button><button class="btn" id="addEx">${ico('plus')}동작 더하기</button><button class="btn danger" id="quitBtn">그만두기</button></div><label class="chip ${settings.restAuto!==false?'on':''}" id="restAutoT" style="margin-top:10px" data-tip="큰 복합 동작은 길게, 작은 동작·코어는 짧게 쉬어요. 세트 느낌이 힘들면 30초 더 쉬어요. 끄면 목표마다 같은 시간이에요."><span>쉬는 시간 동작마다 맞추기</span></label></div>`;
   $$('[data-kg],[data-reps]',v).forEach(inp => inp.onchange = () => { const [i,j]=(inp.dataset.kg||inp.dataset.reps).split(':').map(Number); s.items[i].sets[j][inp.dataset.kg?'kg':'reps']=inp.value; if(inp.dataset.kg){ s.items[i].sets.forEach((x,jj) => { if(jj>j && !x.done && !x.kg) x.kg=inp.value; }); } saveSession(); renderSession(v); });
+  vcBind(v);
   $$('[data-done]',v).forEach(b => b.onclick = () => { const [i,j]=b.dataset.done.split(':').map(Number), x=s.items[i].sets[j]; x.done=!x.done; saveSession();
     if(x.done){ const e=EXK[s.items[i].k]; if(e.u!=='min') restThen(i); navigator.vibrate && navigator.vibrate(30); }
     renderSession(v); });

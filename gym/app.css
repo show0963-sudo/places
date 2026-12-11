@@ -1578,3 +1578,10 @@ button.pg-tag.due{display:block;margin-top:4px;border:0;cursor:pointer;backgroun
 .gtq-opts button.ok{background:rgba(52,199,89,.35);border-color:rgba(52,199,89,.7)}
 .gtq-opts button.no{background:rgba(255,59,48,.22);border-color:rgba(255,59,48,.5)}
 .gtq-why{margin-top:8px;font-size:13px;line-height:1.55;padding:8px 10px;border-radius:12px;background:rgba(127,127,127,.12)}
+
+/* 빠른 세트 적기 */
+.vc-card{padding:10px 12px}
+.vc-row{display:flex;gap:6px;align-items:center}
+.vc-row input{flex:1;min-width:0}
+.vc-msg{margin-top:6px}
+.vc-undo{background:none;border:0;color:#0A84FF;font:inherit;text-decoration:underline;cursor:pointer;padding:0 4px}
