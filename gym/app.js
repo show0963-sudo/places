@@ -2119,6 +2119,52 @@ function diyRedraw(){ const el=document.querySelector('.diy-card'); if(!el) retu
 document.addEventListener('click', ev => { const b=ev.target.closest('[data-diy]'); if(!b) return; const C=LS.get('diy',{have:[]}), H=new Set(C.have||[]), k=b.dataset.diy; H.has(k)?H.delete(k):H.add(k); C.have=[...H]; LS.set('diy', C); diyRedraw(); });
 document.addEventListener('change', ev => { if(ev.target && ev.target.id==='diyBag'){ const C=LS.get('diy',{have:[]}); C.bag=Math.min(30,Math.max(1,+ev.target.value||8)); LS.set('diy', C); setTimeout(diyRedraw); } });
 window.__diy={list:DIY, html:diyCardHtml};
+/* ---------- 장비 살 때 점검(ebc): 사려는 장비 종류별 점검 항목(중고 매장·당근 거래 때), 후보 6개 {id,n,k,price,used,ck{i:1✓/2△/3✕}}, [data-ebck="id:i"] 눌러 순환, 점수=(✓2+△1)/(점검 수×2), ✕ 경고, 새 제품 가격대(GBY_I)와 중고 알맞은 값 어림. gym.ebc {list,open} ---------- */
+const EBC_K={
+  adb:['🏋️','조절식 덤벨',[['lock','무게 바꾸는 손잡이·핀이 잘 걸리고 빠지지 않아요'],['plate','원판이 모두 있어요(가장 무거운 무게까지 맞춰 보기)'],['grip','손잡이 널링이 닳지 않고 흔들림이 없어요'],['tray','받침대에 금·깨진 곳이 없어요'],['rust','녹·도장 벗겨짐이 적어요'],['fit','들어 보니 손에 맞고 길이가 편해요']]],
+  kb:['🔔','케틀벨',[['wt','적힌 무게가 맞아요(저울로 확인)'],['hdl','손잡이가 매끈하고 이음새가 없어요'],['crack','몸통에 금·깨진 곳이 없어요'],['base','바닥이 평평해 굴러가지 않아요'],['rust','녹·고무 벗겨짐이 적어요']]],
+  bbar:['➖','바벨 + 원판',[['str','바를 굴려 보니 곧아요(휜 곳 없음)'],['spin','슬리브가 부드럽게 돌아요'],['knurl','널링·녹 상태가 괜찮아요'],['dia','원판 구멍과 바 굵기가 맞아요(28mm/50mm)'],['plw','원판 무게가 맞고 금이 없어요'],['clip','칼라(고정 클립)가 들어 있어요']]],
+  rack:['🧱','파워랙(스쿼트랙)',[['wob','흔들어 봐도 덜컹거리지 않아요'],['weld','용접부에 금·녹이 없어요'],['jh','J훅·안전바가 모두 있고 잘 끼워져요'],['hole','구멍 간격이 촘촘해 높이 맞추기 쉬워요'],['ht','천장 높이에 들어가요(철봉 쓰면 +30cm)'],['bolt','볼트·너트가 빠짐없이 있어요'],['rate','최대 하중(kg)이 적혀 있어요']]],
+  bench:['🛋️','벤치',[['wob','앉아서 흔들어도 흔들리지 않아요'],['pad','패드에 찢어짐·꺼짐이 없어요'],['adj','각도 바꾸는 핀이 잘 걸려요'],['gap','등판·의자 사이 틈이 넓지 않아요'],['ht','바닥에서 높이가 알맞아요(발이 바닥에 닿음)'],['rate','최대 하중(kg)이 적혀 있어요']]],
+  pbar:['🚪','철봉(문틀·벽걸이)',[['frame','문틀 너비·두께에 맞아요'],['pad','문틀 닿는 곳에 보호 패드가 있어요'],['lock','매달려도 밀리지 않아요(잠금 장치)'],['grip','손잡이 고무가 미끄럽지 않아요'],['rate','최대 하중(kg)이 내 몸무게보다 넉넉해요']]],
+  bike:['🚲','실내 자전거',[['noise','페달을 돌려도 끽끽·덜컹 소리가 없어요'],['res','부하 조절이 단계마다 확실히 달라요'],['seat','안장·핸들 높이가 내 키에 맞아요'],['flw','플라이휠·벨트가 부드러워요'],['disp','화면·센서가 켜지고 값이 나와요'],['wob','세게 밟아도 흔들리지 않아요']]],
+  rower:['🚣','로잉머신',[['seat','시트가 레일에서 부드럽게 미끄러져요'],['chain','줄(체인·벨트)이 끊김 없이 감겨요'],['res','당기는 힘이 고르고 조절이 돼요'],['foot','발판·끈이 멀쩡해요'],['disp','화면이 켜지고 값이 나와요'],['fold','접어 세우기·보관 자리가 있어요']]],
+  tread:['🏃','러닝머신',[['belt','벨트가 가운데로 돌고 닳지 않았어요'],['noise','달려도 모터 소리·떨림이 크지 않아요'],['stop','비상 정지(안전 키)가 바로 멈춰요'],['spd','속도·경사가 단계마다 맞게 바뀌어요'],['deck','발판이 꺼지거나 삐걱대지 않아요'],['pow','전기 용량·콘센트, 아랫집 소음 깔판을 생각했어요'],['move','들여오는 길(문·엘리베이터)에 들어가요']]],
+  etc:['🧰','기타 장비',[['work','모든 기능이 잘 움직여요'],['part','부품·설명서가 빠짐없이 있어요'],['safe','금·녹·찢어짐 같은 위험이 없어요'],['size','둘 자리·보관 자리를 재 봤어요']]]};
+const EBC_COM=[['paper','영수증·보증(또는 산 곳)을 확인했어요'],['carry','옮길 방법(차·배송비)을 정했어요']];
+const EBC_S=['','✓','△','✕'];
+let EBC_EDIT=false;
+function ebcSt(){ const v=LS.get('ebc',null); return Object.assign({list:[],open:''}, v&&typeof v==='object'?v:{}); }
+function ebcItems(k){ return [...((EBC_K[k]||EBC_K.etc)[2]), ...EBC_COM]; }
+function ebcScore(t){ const L=ebcItems(t.k), ck=t.ck||{}, n=L.filter(x => ck[x[0]]); if(!n.length) return null;
+  const p=n.reduce((a,x) => a+(ck[x[0]]===1?2:ck[x[0]]===2?1:0),0); return {pct:Math.round(p/(n.length*2)*100), done:n.length, all:L.length, bad:L.filter(x => ck[x[0]]===3)}; }
+function ebcNew(k){ const g=GBY_I.find(x => x[0]===k); return g?[g[3],g[4]]:null; }
+function ebcWon(w){ return w>=10000?(Math.round(w/1000)/10)+'만 원':w+'원'; }
+function ebcPriceNote(t){ const r=ebcNew(t.k); if(!r) return ''; const lo=r[0]*1e4, hi=r[1]*1e4;
+  if(!t.used) return t.price&&t.price>hi*1.2?`<p class="ebc-note">새 제품 흔한 가격대(${r[0]}~${r[1]}만 원)보다 비싸요. 같은 기능 다른 제품과 비교해 봐요</p>`:'';
+  const ok=[Math.round(lo*.4/1000)*1000, Math.round(hi*.65/1000)*1000];
+  return `<p class="ebc-note">중고 알맞은 값 어림 ${ebcWon(ok[0])}~${ebcWon(ok[1])}${t.price>ok[1]?' · 지금 값은 좀 높아요':t.price&&t.price<ok[0]*.6?' · 너무 싸면 고장·부품을 더 꼼꼼히 봐요':''}</p>`; }
+function ebcCardHtml(){ const v=ebcSt(), S=v.list.map(t => ({t, r:ebcScore(t)})),
+    best=S.filter(x => x.r&&!x.r.bad.length&&x.r.done>=Math.ceil(x.r.all/2)).sort((a,b) => b.r.pct-a.r.pct)[0], two=S.length>1;
+  let h=EBC_EDIT?`<div class="ebc-f"><select id="ebcK" data-native aria-label="장비 종류">${Object.entries(EBC_K).map(([k,x]) => `<option value="${k}">${x[0]} ${x[1]}</option>`).join('')}</select><input id="ebcN" maxlength="18" placeholder="후보 이름 (예: 당근 A)"><input id="ebcP" type="number" min="0" step="10000" placeholder="값(원)" inputmode="numeric"><label><input id="ebcU" type="checkbox" checked> 중고</label><button class="btn sm primary" data-ebc="save">더하기</button><button class="btn sm ghost" data-ebc="cancel">취소</button></div>`
+    :(v.list.length<6?`<button class="btn sm ghost ebc-add" data-ebc="new">＋ 살펴볼 장비 더하기</button>`:'');
+  h+=S.map(({t,r}) => { const K=EBC_K[t.k]||EBC_K.etc, op=v.open===t.id, L=ebcItems(t.k);
+    return `<div class="ebc-it${best&&two&&best.t.id===t.id?' best':''}"><button class="ebc-h" data-ebc="open" data-id="${t.id}"><span class="ebc-ic">${K[0]}</span><span class="ebc-tt"><b>${esc(t.n)}</b><small>${K[1]} · ${t.used?'중고 · ':''}${t.price?ebcWon(t.price):'값 미정'} · ${r?r.done:0}/${L.length} 점검</small></span><span class="ebc-sc${r&&r.bad.length?' bad':''}">${r?r.pct:'—'}<small>${r?'점':''}</small></span><span class="ebc-ch">${op?'▴':'▾'}</span></button>
+      ${r&&r.bad.length?`<p class="ebc-warn">✕ 문제 ${r.bad.length}개: ${r.bad.slice(0,2).map(x => '“'+x[1]+'”').join(', ')}${r.bad.length>2?' 외':''}<br>고치는 값만큼 깎거나 다른 후보를 봐요</p>`:''}
+      ${op?`${ebcPriceNote(t)}<div class="ebc-ck">${L.map(([k,n]) => { const c=(t.ck||{})[k]||0; return `<button class="ebc-c s${c}" data-ebck="${t.id}:${k}"><span>${EBC_S[c]}</span>${n}</button>`; }).join('')}<div class="row" style="gap:6px;margin-top:6px"><button class="btn sm ghost" data-ebc="del" data-id="${t.id}">후보 지우기</button></div></div>`:''}</div>`; }).join('');
+  if(!v.list.length&&!EBC_EDIT) h+=`<ul class="ebc-tips small"><li>직접 보고 들어 보고 흔들어 봐요. 사진만 보고 사지 않아요</li><li>러닝머신·랙은 들여오는 길과 천장 높이부터 재요</li><li>같은 장비 후보 두세 개를 점수로 견줘 봐요</li></ul>`;
+  return `<div class="card ebc-card"><div class="spread"><h2>🔍 장비 살 때 점검 ${tip('홈짐 장비를 새로 사거나 중고로 살 때 그 자리에서 확인할 것들이에요. 항목을 누르면 ✓ 괜찮음 → △ 아쉬움 → ✕ 문제 → 비움으로 바뀌어요. 점수는 점검한 항목만으로 매기고, ✕가 하나라도 있으면 주황으로 알려 줘요. 중고 알맞은 값은 새 제품 흔한 가격대의 40~65%로 어림한 값이라 상태·브랜드에 따라 달라요.')}</h2><span class="small muted">${best&&two?`가장 나은 후보 ${esc(best.t.n)}`:''}</span></div>${h}</div>`; }
+function ebcRedraw(){ const el=document.querySelector('.ebc-card'); if(!el) return; const w=document.createElement('div'); w.innerHTML=ebcCardHtml(); el.replaceWith(w.firstElementChild); }
+document.addEventListener('click', ev => { if(!ev.target.closest('.ebc-card')) return; const v=ebcSt(), b=ev.target.closest('[data-ebc]'), c=ev.target.closest('[data-ebck]');
+  if(c){ const [id,key]=c.dataset.ebck.split(':'), t=v.list.find(x => x.id===id); if(!t) return; t.ck=t.ck||{}; t.ck[key]=((t.ck[key]||0)+1)%4; if(!t.ck[key]) delete t.ck[key]; LS.set('ebc', v); return ebcRedraw(); }
+  if(!b) return; const a=b.dataset.ebc, id=b.dataset.id;
+  if(a==='new'){ EBC_EDIT=true; return ebcRedraw(); } if(a==='cancel'){ EBC_EDIT=false; return ebcRedraw(); }
+  if(a==='open'){ v.open=v.open===id?'':id; LS.set('ebc', v); return ebcRedraw(); }
+  if(a==='save'){ const n=(document.getElementById('ebcN').value||'').trim(); if(!n) return toast('후보 이름을 적어 주세요');
+    const t={id:uid(), n:n.slice(0,18), k:document.getElementById('ebcK').value, price:Math.max(0,+document.getElementById('ebcP').value||0), used:document.getElementById('ebcU').checked?1:0, ck:{}};
+    v.list.push(t); v.list=v.list.slice(-6); v.open=t.id; EBC_EDIT=false; LS.set('ebc', v); return ebcRedraw(); }
+  if(a==='del'){ if(b.dataset.sure!=='1'){ b.dataset.sure='1'; b.textContent='정말 지울까요?'; return; } v.list=v.list.filter(x => x.id!==id); LS.set('ebc', v); return ebcRedraw(); } });
+window.__ebc={st:ebcSt, items:ebcItems, score:ebcScore, html:ebcCardHtml, K:EBC_K};
 /* ---------- 홈짐 장비 계획: 장비 13가지를 없음/살 것/있음으로, 예산(만원) 안에서 목표에 맞춘 사는 순서·대략 가격대·새로 할 수 있는 동작, 가진 장비로 기구 단계 맞추기 ---------- */
 const GBY_I=[['mat','🧘','요가 매트',1,4,['plank','crunch','catcow'],'바닥 운동·스트레칭 기본','all'],['rope','🪢','줄넘기',.5,2,[],'짧고 센 유산소','cardio'],['band','🎗️','저항 밴드 세트',1,3,[],'몸 풀기·어깨 재활·보조 턱걸이','all'],
   ['foam','🛞','폼롤러',1,3,[],'운동 뒤 뭉친 곳 풀기','all'],['pbar','🚪','문틀 철봉',2,5,['pullup','negpull','kneeraise'],'등·팔 당기기 운동의 시작','str'],['kb','🔔','케틀벨 (8~16kg)',3,8,['kbswing','goblet'],'하체·엉덩이·심폐를 한 번에','str'],
@@ -2171,7 +2217,7 @@ function renderMoves(){
   const xf=exFirsts(), anyLog=Object.keys(xf).length>0;
   const list=D.EX.filter(e => (S.moveG==='all'||e.g===S.moveG) && (!S.moveMine||e.t<=settings.tier) && !e.hide && (!q||e.n.includes(q)) && (!S.moveNew||!xf[e.k]) && (!S.moveFav||prefOf(e.k)>0));
   v.innerHTML = `<div class="hello"><h1>동작 안내</h1><p>동작 ${D.EX.length}개를 기구 단계별로 모았어요. 누르면 3D 시범과 순서, 주의할 점, 내 최고 기록이 보여요.</p></div>
-  ${exploreCardHtml(xf)}${backCardHtml()}${pqCardHtml()}${mmqCardHtml()}${plqCardHtml()}${mfqCardHtml()}${nextTierHtml(xf)}${gbyCardHtml()}${nxwCardHtml()}${diyCardHtml()}${kidCardHtml()}${senCardHtml()}${spcCardHtml()}${eqhCardHtml()}${cmvCardHtml()}${vidCardHtml()}${fclCardHtml()}${gtmCardHtml()}${gtqCardHtml()}
+  ${exploreCardHtml(xf)}${backCardHtml()}${pqCardHtml()}${mmqCardHtml()}${plqCardHtml()}${mfqCardHtml()}${nextTierHtml(xf)}${gbyCardHtml()}${ebcCardHtml()}${nxwCardHtml()}${diyCardHtml()}${kidCardHtml()}${senCardHtml()}${spcCardHtml()}${eqhCardHtml()}${cmvCardHtml()}${vidCardHtml()}${fclCardHtml()}${gtmCardHtml()}${gtqCardHtml()}
   <div class="card"><div class="toolbar"><input type="search" id="mq" placeholder="동작 이름 찾기" value="${esc(S.moveQ)}"><label class="chip ${S.moveMine?'on':''}" id="mine" data-tip="지금 운동방 기구(${esc(tierName())})로 할 수 있는 동작만 보여요."><span>내 기구로 되는 것만</span></label>${anyLog?`<label class="chip ${S.moveNew?'on':''}" id="mnew" data-tip="아직 한 번도 기록하지 않은 동작만 보여요."><span>안 해 본 것만</span></label>`:''}${Object.values(LS.get('pref',{})).some(x => x>0)?`<label class="chip ${S.moveFav?'on':''}" id="mfav" data-tip="자주 넣기로 고른 동작만 보여요."><span>⭐ 자주 넣기</span></label>`:''}</div>
     <div class="chips" style="margin-top:10px">${[['all','전체'],...Object.entries(D.GROUPS)].map(([k,n]) => `<button class="chip ${S.moveG===k?'on':''}" data-g="${k}">${n}</button>`).join('')}</div>
     <div class="moves">${list.map(e => { const b=bestE1(e.k); return `<button class="mv" data-move="${e.k}"><span class="mi">${ico(e.g==='cardio'?'flame':e.g==='mobility'?'moves':'dumbbell')}</span><span class="grow"><b>${esc(e.n)}</b><small>${D.GROUPS[e.g]} · ${D.TIERS[e.t].short}${b?` · 최고 ${Math.round(b)}kg`:''}</small></span>${prefOf(e.k)>0?'<span class="tag pf">⭐</span>':prefOf(e.k)<0?'<span class="tag">계획에서 뺌</span>':''}${anyLog&&!xf[e.k]&&e.t<=settings.tier?'<span class="tag new">처음</span>':''}${DEMO.has(e.k)?'<span class="tag acc">3D 시범</span>':''}${e.t>settings.tier?'<span class="tag">기구 필요</span>':''}</button>`; }).join('') || '<div class="empty"><b>맞는 동작이 없어요</b></div>'}</div></div>`;
