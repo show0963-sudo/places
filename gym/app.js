@@ -387,7 +387,7 @@ function renderToday(){
     ${mobCardHtml()}
     ${snkCardHtml()}
     ${stCardHtml()}
-    ${wlkCardHtml()}${cmtCardHtml()}
+    ${wlkCardHtml()}${cmtCardHtml()}${jnyCardHtml()}
     ${brCardHtml()}${pmrCardHtml()}
     ${sgCardHtml(plan, type, tsp)}
     ${toolsHtml()}
@@ -1023,6 +1023,46 @@ document.addEventListener('click', ev => { const t=ev.target; if(t.closest('#wlk
 document.addEventListener('keydown', ev => { if(ev.key==='Enter' && ev.target && ev.target.id==='wlkN'){ ev.preventDefault(); $('#wlkSave').click(); } });
 document.addEventListener('change', ev => { if(ev.target && ev.target.id==='wlkGoal'){ LS.set('walkGoal', +ev.target.value); setTimeout(wlkRedraw); } });
 window.__wlk={data:wlkData, set:wlkSet, html:wlkCardHtml};
+/* ---------- 걸어서 국토 여행: 출발한 날부터 걸음(보폭)·달리기 기록 거리를 모아 실제 길(서울→부산·제주 올레·해파랑길·서울 둘레길)을 따라가요. gym.jny {c,start,steps,run,done[{c,start,end,km,days}] 20} ---------- */
+const JNY_C={
+  dulle:{n:'서울 둘레길 한 바퀴',ico:'🌳',km:157,st:[['도봉산역',0],['수락산',18],['불암산',30],['아차산',50],['고덕산',62],['일자산',72],['대모산',92],['관악산',112],['안양천',130],['봉산',145],['북한산',157]]},
+  gyeongbu:{n:'서울에서 부산까지',ico:'🚶',km:430,st:[['서울',0],['수원',35],['천안',90],['대전',160],['김천',245],['대구',300],['밀양',370],['부산',430]]},
+  olle:{n:'제주 올레길 한 바퀴',ico:'🍊',km:437,st:[['시흥',0],['성산',15],['표선',60],['서귀포',110],['중문',140],['모슬포',190],['한림',250],['제주시',330],['조천',380],['종달',437]]},
+  haepa:{n:'해파랑길 (부산→고성)',ico:'🌊',km:750,st:[['부산',0],['울산',95],['경주',160],['포항',230],['영덕',310],['울진',420],['삼척',510],['강릉',590],['양양',660],['속초',700],['고성',750]]}};
+let JNY_STOP=0;
+function jnyGet(){ const j=LS.get('jny',{}); return Object.assign({c:'',start:'',steps:1,run:1,done:[]}, j&&typeof j==='object'?j:{}); }
+function jnyDay(j,d,W){ let km=0; if(j.steps){ const v=W.at(d); km+=v*W.stride/1000; } if(j.run) km+=spLogs('run').filter(l => l.date===d).reduce((a,l) => a+(+(l.sp||{}).dist||0),0); return km; }
+function jnyData(j){ j=j||jnyGet(); const C=JNY_C[j.c]; if(!C||!j.start) return null; const t=today(), wd=wlkData(), stride=(+settings.height||170)*.415/100, H={}; (S.health||[]).forEach(h => { if(h.steps) H[h.date]=h.steps; });
+  const W={stride, at:d => wd.W[d]!=null?wd.W[d]:(H[d]||0)}; let km=0, n=0; const by=[];
+  for(let d=j.start; d<=t && n<800; d=addDays(d,1), n++){ const v=jnyDay(j,d,W); km+=v; by.push([d,v]); }
+  const last=by.slice(-14), avg=last.length?last.reduce((a,x) => a+x[1],0)/last.length:0, left=Math.max(0,C.km-km), at=Math.min(km,C.km);
+  let prev=C.st[0], next=null; for(const s of C.st){ if(s[1]<=at) prev=s; else { next=s; break; } }
+  return {C, km:Math.round(km*10)/10, at, left:Math.round(left*10)/10, pct:Math.min(100,at/C.km*100), days:by.length, avg:Math.round(avg*10)/10, eta:avg>0.05?Math.ceil(left/avg):null, prev, next, wk:by.slice(-7), fin:km>=C.km}; }
+function jnySvg(D){ const W=300, x0=12, x1=288, X=k => x0+(x1-x0)*k/D.C.km, px=X(D.at);
+  const stops=D.C.st.map((s,i) => { const x=X(s[1]), on=s[1]<=D.at, up=i%2===0; return `<circle cx="${x}" cy="30" r="${on?4:3.2}" class="jn-dot${on?' on':''}"/><text x="${x}" y="${up?17:50}" text-anchor="${i===0?'start':i===D.C.st.length-1?'end':'middle'}" class="jn-t${on?' on':''}">${esc(s[0])}</text>`; }).join('');
+  return `<svg viewBox="0 0 ${W} 58" class="jn-svg" role="img" aria-label="${esc(D.C.n)} ${Math.round(D.pct)}%"><line x1="${x0}" y1="30" x2="${x1}" y2="30" class="jn-l"/><line x1="${x0}" y1="30" x2="${px}" y2="30" class="jn-l on"/>${stops}<circle cx="${px}" cy="30" r="6.5" class="jn-me"/></svg>`; }
+function jnyCardHtml(){ const j=jnyGet(), D=jnyData(j);
+  const head=`<div class="spread"><h2>🗺️ 걸어서 국토 여행 ${tip('출발한 날부터 하루 걸음(키×0.415 보폭)과 달리기 기록 거리를 모아 실제 길을 따라 나아가요. 거리와 지명 위치는 대략적인 값이에요. 걸음 앱이 달리기도 함께 센다면 달리기 더하기를 꺼서 두 번 세지 않게 하세요.')}</h2>${D?`<span class="small muted">${D.days}일째</span>`:''}</div>`;
+  if(!D){ const done=(j.done||[]).slice(-3).reverse();
+    return `<div class="card jn-card">${head}<p class="small muted" style="margin:4px 0 8px">걸음과 달리기가 그대로 여행 거리가 돼요. 갈 길을 골라 오늘부터 출발해요.</p>
+      <div class="jn-pick">${Object.entries(JNY_C).map(([k,C]) => `<button class="jn-c" data-jny="go:${k}"><span>${C.ico}</span><b>${C.n}</b><small>약 ${C.km}km · ${C.st.length}곳</small></button>`).join('')}</div>
+      ${done.length?`<div class="small muted" style="margin-top:8px">다녀온 길: ${done.map(x => `${(JNY_C[x.c]||{}).ico||''} ${esc((JNY_C[x.c]||{}).n||x.c)} ${x.days}일`).join(' · ')}</div>`:''}</div>`; }
+  const mx=Math.max(1,...D.wk.map(x => x[1]));
+  const body=D.fin?`<div class="jn-fin">🎉 <b>${esc(D.C.n)}</b> 완주! ${D.days}일 동안 ${D.km}km를 왔어요.<div class="row" style="gap:6px;margin-top:8px;justify-content:center"><button class="btn sm primary" data-jny="fin">기록 남기고 다음 길 고르기</button></div></div>`
+    :`<div class="jn-now small"><b>${esc(D.prev[0])}</b> 지나는 중${D.next?` · <b>${esc(D.next[0])}</b>까지 <b>${Math.max(0.1,Math.round((D.next[1]-D.at)*10)/10)}km</b>`:''}</div>`;
+  return `<div class="card jn-card">${head}<div class="small" style="margin:2px 0 4px">${D.C.ico} ${esc(D.C.n)} <span class="muted">· ${D.km}km / ${D.C.km}km (${Math.floor(D.pct)}%)</span></div>${jnySvg(D)}${body}
+    <div class="st-top"><div><b>${D.avg}</b><small>2주 하루 평균 km</small></div><div><b>${D.left}</b><small>남은 km</small></div><div><b>${D.fin?'완주':D.eta!=null?D.eta+'일':'–'}</b><small>${D.fin?'':'도착까지'}</small></div></div>
+    <div class="jn-wk">${D.wk.map(([d,v]) => `<span title="${d} ${Math.round(v*10)/10}km"><i style="height:${Math.max(v?8:3, v/mx*100)}%"></i><small>${'일월화수목금토'[parseYmd(d).getDay()]}</small></span>`).join('')}</div>
+    <div class="row small" style="gap:10px;flex-wrap:wrap;margin-top:8px;align-items:center"><label><input type="checkbox" data-jnyinc="steps"${j.steps?' checked':''}> 걸음 더하기</label><label><input type="checkbox" data-jnyinc="run"${j.run?' checked':''}> 달리기 기록 더하기</label>
+      <button class="btn sm ghost" data-jny="stop" style="margin-left:auto">${JNY_STOP?'한 번 더 누르면 그만둬요':'여행 그만두기'}</button></div></div>`; }
+function jnyRedraw(){ const el=document.querySelector('.jn-card'); if(!el) return; const w=document.createElement('div'); w.innerHTML=jnyCardHtml(); el.replaceWith(w.firstElementChild); }
+document.addEventListener('click', ev => { const b=ev.target.closest('[data-jny]'); if(!b) return; const [a,k]=b.dataset.jny.split(':'), j=jnyGet();
+  if(a==='go' && JNY_C[k]){ j.c=k; j.start=today(); JNY_STOP=0; LS.set('jny', j); toast(`${JNY_C[k].st[0][0]}에서 출발해요! ${JNY_C[k].ico}`); }
+  else if(a==='stop'){ if(!JNY_STOP){ JNY_STOP=1; jnyRedraw(); setTimeout(() => { if(JNY_STOP){ JNY_STOP=0; jnyRedraw(); } }, 4000); return; } JNY_STOP=0; j.c=''; j.start=''; LS.set('jny', j); }
+  else if(a==='fin'){ const D=jnyData(j); if(!D||!D.fin) return; j.done=(j.done||[]).concat([{c:j.c,start:j.start,end:today(),km:D.km,days:D.days}]).slice(-20); j.c=''; j.start=''; LS.set('jny', j); wkgPoints(20); toast(`${D.C.n} 완주 기록을 남겼어요 · 누크 포인트 +20`); }
+  jnyRedraw(); });
+document.addEventListener('change', ev => { const c=ev.target.closest&&ev.target.closest('[data-jnyinc]'); if(!c) return; const j=jnyGet(); j[c.dataset.jnyinc]=c.checked?1:0; LS.set('jny', j); setTimeout(jnyRedraw); });
+window.__jny={get:jnyGet, data:jnyData, html:jnyCardHtml, C:JNY_C};
 function stRedraw(){ const el=document.querySelector('.st-card'); if(!el) return; const w=document.createElement('div'); w.innerHTML=stCardHtml(); el.replaceWith(w.firstElementChild); }
 document.addEventListener('click', ev => { const b=ev.target.closest('[data-stadd]'); if(!b) return; const Z=LS.get('stairs',{}), t=today(), before=stData();
   Z[t]=Math.max(0, Math.min(500, (Z[t]||0)+(+b.dataset.stadd))); if(!Z[t]) delete Z[t]; LS.set('stairs', Z);
