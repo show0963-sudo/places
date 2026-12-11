@@ -549,6 +549,12 @@ export function buildWorld(act, maps, art){
       const flag = new THREE.Mesh(new THREE.PlaneGeometry(0.7, 1.4), new THREE.MeshStandardMaterial({ color: 0xf4f0e4, side: THREE.DoubleSide })); flag.position.set(0.38, 2.2, 0); gg.add(flag); const tip = new THREE.Mesh(new THREE.ConeGeometry(0.22, 0.5, 6), new THREE.MeshStandardMaterial({ color: 0xd83a3a })); tip.position.y = 3.2; gg.add(tip);
       gg.position.set(spot.x, TOPY, spot.z); g.add(gg); }
   }
+  if(act === 74){ // 추석 보름달 강강술래 언덕: 길에서 먼 곳에 둥근 보름달 언덕
+    const spot = tiles.filter(t => !t.edge && t.c >= 6 && t.c <= COLS - 11 && t.r >= 4 && t.r <= ROWS - 5 && (t.kind === 'grass' || t.kind === 'meadow') && !nodes.some(n => Math.abs(n.c - t.c) + Math.abs(n.r - t.r) <= 1)).sort((a, b) => b.dd - a.dd)[0];
+    if(spot){ spot.kind = 'built'; const gg = new THREE.Group(); const hill = new THREE.Mesh(new THREE.SphereGeometry(0.9, 12, 6, 0, Math.PI * 2, 0, Math.PI / 2), new THREE.MeshStandardMaterial({ color: 0x6a8a3a })); gg.add(hill);
+      const moon = new THREE.Mesh(new THREE.SphereGeometry(0.45, 12, 8), new THREE.MeshBasicMaterial({ color: 0xfff0b0 })); moon.position.y = 2.2; gg.add(moon);
+      gg.position.set(spot.x, TOPY, spot.z); g.add(gg); }
+  }
   W.obs = null;
   if(act === 31){ // 유성우 천문대: 길에서 먼 곳에 둥근 돔 천문대, 위로 별똥별이 지나가요
     const spot = tiles.filter(t => !t.edge && t.c >= 6 && t.c <= COLS - 11 && t.r >= 4 && t.r <= ROWS - 5 && (t.kind === 'grass' || t.kind === 'meadow') && !nodes.some(n => Math.abs(n.c - t.c) + Math.abs(n.r - t.r) <= 1)).sort((a, b) => b.dd - a.dd)[0];
