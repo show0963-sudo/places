@@ -50,6 +50,7 @@ export const sfx = {
   roar(){ noise(1.1, { vol: 0.08, freq: 300, type: 'lowpass', slide: 0.5 }); tone(70, 0.9, { type: 'sawtooth', vol: 0.03, slide: 1.4 }); },
   coin(){ [1568, 2093, 2637].forEach((f, i) => tone(f, 0.12, { type: 'triangle', vol: 0.02, at: i * 0.05 })); },
   buzz(){ tone(220, 0.5, { type: 'sawtooth', vol: 0.025, slide: 1.05 }); tone(233, 0.5, { type: 'sawtooth', vol: 0.02, slide: 0.97 }); },
+  splash(){ if(gate('spl', 120)) noise(0.45, { vol: 0.07, freq: 900, type: 'bandpass' }); },
   clack(){ noise(0.05, { vol: 0.06, freq: 2400, type: 'bandpass' }); tone(900, 0.04, { type: 'triangle', vol: 0.03 }); },
   heavy(){ if(gate('hv', 60)) { noise(0.28, { vol: 0.34, freq: 420, slide: 3, q: 0.9 }); thump(110, 0.2, 0.2, 0.08); } },
   hit(crit){ if(!gate('hit', 30)) return; noise(0.07, { vol: 0.35, freq: crit ? 3200 : 1900, q: 1.3, slide: 0.45 }); thump(crit ? 190 : 160, crit ? 0.18 : 0.12, crit ? 0.42 : 0.3); tone(crit ? 520 : 300, 0.08, { type: 'square', vol: 0.08, slide: 0.5 }); if(crit){ tone(1500, 0.3, { type: 'square', vol: 0.03, at: 0.01 }); tone(2250, 0.25, { vol: 0.05, at: 0.01 }); } },
