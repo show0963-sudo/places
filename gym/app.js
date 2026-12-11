@@ -422,6 +422,19 @@ function sxAlts(s,i){ const it=s.items[i], e=EXK[it.k]; if(!e) return []; const 
 function sxHtml(s,i){ const it=s.items[i]; if(!it || it.sets.some(x => x.done) || s.items.length<2) return '';
   const last=i===s.items.length-1, alt=sxAlts(s,i).length;
   return `${!last?`<button class="btn sm ghost" data-sx="later:${i}" data-tip="기구가 차 있으면 맨 뒤로 미뤄요">⏭ 나중에</button>`:''}${alt?`<button class="btn sm ghost" data-sx="swap:${i}" data-tip="같은 부위의 다른 동작으로 바꿔요(누를 때마다 다음 동작)">🔄 바꾸기</button>`:''}<button class="btn sm ghost" data-sx="rm:${i}" data-tip="오늘은 이 동작을 빼요">✕ 빼기</button>`; }
+/* 세트 방식: 아직 시작 안 한 무게 동작의 세트를 5×5·피라미드·역피라미드·가볍게 3×12로 바꿔요. 기준은 처음 짜 둔 첫 세트 무게(it.sch0), '기본'이면 되돌림. it.sch, gym.schN */
+const SCH={base:['기본','짜 둔 대로'],s55:['5×5','무겁게 5회씩 5세트 · 힘 기르기'],pyr:['피라미드','12→10→8→6회, 갈수록 무겁게'],rpyr:['역피라미드','가장 무거운 세트를 먼저 6→8→10회'],light:['가볍게 3×12','조금 가볍게 12회씩 · 자세 다듬기']};
+const SCH_P={s55:[[1.1,5],[1.1,5],[1.1,5],[1.1,5],[1.1,5]],pyr:[[.85,12],[.93,10],[1,8],[1.07,6]],rpyr:[[1.07,6],[1,8],[.9,10]],light:[[.85,12],[.85,12],[.85,12]]};
+function schKg(k, v){ let w=wkSnap(k, v, 0); if(w==null) w=plSnap(k, v, 0); if(w==null){ const st=v<10?1:2.5; w=Math.max(st, Math.round(v/st)*st); } return +(+w).toFixed(2); }
+function schOk(it){ const e=EXK[it.k]; if(!e || !e.w || e.u!=='reps' || it.sets.some(x => x.done) || !it.sets.length) return false; if(typeof pgNow==='function' && pgNow(it.k)) return false; return true; }
+function schApply(i, id){ const s=S.session, it=s&&s.items[i]; if(!it || !schOk(it)) return false; if(!it.sch0) it.sch0=it.sets.map(x => ({...x}));
+  if(id==='base' || !SCH_P[id]){ it.sets=it.sch0.map(x => ({...x})); delete it.sch; delete it.sch0; }
+  else { const W=+it.sch0[0].kg; it.sets=SCH_P[id].map(([m,r]) => ({kg:W>0?schKg(it.k, W*m):'', reps:r, done:false})); it.sch=id; LS.set('schN', (LS.get('schN',0)||0)+1); }
+  saveSession(); if(tmr.id && tmr.next){ try{ tmr.next=nextStep(); }catch(e){ tmr.next=null; } } return true; }
+function schHtml(it, i){ if(!schOk(it)) return ''; const cur=it.sch||'base';
+  if(!it.schOpen) return `<button class="btn sm ghost" data-schopen="${i}" data-tip="5×5·피라미드처럼 세트 짜는 방식을 바꿔요">📐 ${cur==='base'?'세트 방식':esc(SCH[cur][0])}</button>`;
+  return `<div class="sch-row">${Object.entries(SCH).map(([k,[n,d]]) => `<button class="chip ${k===cur?'on':''}" data-sch="${i}:${k}" title="${esc(d)}">${esc(n)}</button>`).join('')}<small class="muted">${esc(SCH[cur][1])}</small></div>`; }
+window.__sch={apply:schApply, ok:schOk, kg:schKg};
 /* 운동 중 바벨 원판 안내: 다음 세트 무게를 한쪽 원판으로, 앞 세트와 무게가 다르면 한쪽에 더하고 뺄 무게 */
 function plChip(it){ if(wuBar(it.k)==null) return ''; const j=it.sets.findIndex(x => !x.done); if(j<0) return ''; const kg=+it.sets[j].kg||0; if(!kg) return '';
   const r=platesFor(kg, wuBar(it.k)); if(!r) return ''; const t=wuPlates(it.k, kg), pv=j>0 ? +it.sets[j-1].kg||0 : 0, d=pv&&pv!==kg ? (kg-pv)/2 : 0;
@@ -456,13 +469,15 @@ function renderSession(v){
         ${e.w?`<span class="kgs" title="지난 기록으로 정한 무게예요. +/−로 바꿔요"><button data-kgd="${i}:${j}:-1" aria-label="${j+1}세트 무게 줄이기" ${x.done?'disabled':''}>−</button><b>${x.kg||0}kg</b><button data-kgd="${i}:${j}:1" aria-label="${j+1}세트 무게 늘리기" ${x.done?'disabled':''}>+</button></span>`:'<span class="mini muted">맨몸</span>'}
         <label class="mini"><input type="number" inputmode="numeric" min="0" value="${esc(x.reps)}" data-reps="${i}:${j}" aria-label="${j+1}세트 ${unit}"><em>${unit}</em></label>
         ${x.pr?'<span class="tag ok" title="이 세트로 신기록을 세웠어요">🏆</span>':''}${x.form?`<span class="tag ${x.form>=75?'ok':'warn'}" title="카메라 자세 점수">${x.form}점</span>`:''}<button class="chk ${x.done?'on':''}" data-done="${i}:${j}" aria-label="${j+1}세트 마침" aria-pressed="${x.done}">${ico('check')}</button></div>`).join('')}</div>
-      <div class="row sx-row"><button class="btn sm ghost" data-addset="${i}">${ico('plus')}세트 더하기</button>${dsBtn(it,i)}${sxHtml(s,i)}</div></div>${ssLink(i)}`; }).join('')}
+      <div class="row sx-row"><button class="btn sm ghost" data-addset="${i}">${ico('plus')}세트 더하기</button>${dsBtn(it,i)}${schHtml(it,i)}${sxHtml(s,i)}</div></div>${ssLink(i)}`; }).join('')}
   <div class="card"><div class="row"><button class="btn primary" id="finBtn">${ico('check')}운동 마치기</button><button class="btn" id="addEx">${ico('plus')}동작 더하기</button><button class="btn danger" id="quitBtn">그만두기</button></div><label class="chip ${settings.restAuto!==false?'on':''}" id="restAutoT" style="margin-top:10px" data-tip="큰 복합 동작은 길게, 작은 동작·코어는 짧게 쉬어요. 세트 느낌이 힘들면 30초 더 쉬어요. 끄면 목표마다 같은 시간이에요."><span>쉬는 시간 동작마다 맞추기</span></label></div>`;
   $$('[data-kg],[data-reps]',v).forEach(inp => inp.onchange = () => { const [i,j]=(inp.dataset.kg||inp.dataset.reps).split(':').map(Number); s.items[i].sets[j][inp.dataset.kg?'kg':'reps']=inp.value; if(inp.dataset.kg){ s.items[i].sets.forEach((x,jj) => { if(jj>j && !x.done && !x.kg) x.kg=inp.value; }); } saveSession(); renderSession(v); });
   $$('[data-done]',v).forEach(b => b.onclick = () => { const [i,j]=b.dataset.done.split(':').map(Number), x=s.items[i].sets[j]; x.done=!x.done; saveSession();
     if(x.done){ const e=EXK[s.items[i].k]; if(e.u!=='min') restThen(i); navigator.vibrate && navigator.vibrate(30); }
     renderSession(v); });
   $$('[data-kgd]',v).forEach(b => b.onclick = () => { const [i,j,d]=b.dataset.kgd.split(':').map(Number); stepKg(i, j, d); renderSession(v); });
+  $$('[data-schopen]',v).forEach(b => b.onclick = () => { const it=S.session.items[+b.dataset.schopen]; if(it){ it.schOpen=1; renderSession(v); } });
+  $$('[data-sch]',v).forEach(b => b.onclick = () => { const [i,id]=b.dataset.sch.split(':'), it=S.session.items[+i]; if(!it) return; delete it.schOpen; if(schApply(+i, id)) toast(id==='base'?'짜 둔 세트로 되돌렸어요':`${SCH[id][0]} · ${SCH[id][1]}`); renderSession(v); });
   $$('[data-sx]',v).forEach(b => b.onclick = () => { const [op,i]=b.dataset.sx.split(':'); if(op==='rm' && !confirmInline(b, '뺄까요?')) return; sxDo(op, +i); renderSession(v); });
   $$('[data-dropset]',v).forEach(b => b.onclick = () => { if(dsAdd(+b.dataset.dropset)) renderSession(v); });
   $$('[data-addset]',v).forEach(b => b.onclick = () => { const it=s.items[+b.dataset.addset], l=it.sets[it.sets.length-1]; it.sets.push({kg:l?l.kg:'', reps:l?l.reps:10, done:false}); saveSession(); renderSession(v); });
@@ -616,7 +631,7 @@ async function finishSession(){
     return toast('마친 세트가 없어요. 세트를 마치면 체크를 눌러 주세요'); }
   s.end=Date.now(); const st=sessionStats(s);
   const prs=[]; s.items.forEach(it => { const e=EXK[it.k]; if(!e.w) return; it.sets.filter(x => x.done && +x.kg>0).forEach(x => { const v1=e1rm(+x.kg, +x.reps); const best=bestE1(it.k); if(v1>best+0.01 && !prs.some(p => p.k===it.k)) prs.push({k:it.k, kg:+x.kg, reps:+x.reps}); }); });
-  const log={id:s.id, date:s.date, type:s.type, name:s.name, start:s.start, end:s.end, dur:Math.max(1,st.dur), vol:st.vol, kcal:st.kcal, items:s.items.map(it => ({k:it.k, sets:it.sets.filter(x => x.done).map(x => Object.assign({kg:+x.kg||0, reps:+x.reps||0, done:true}, x.rpe?{rpe:x.rpe}:{}, x.pr?{pr:1}:{}, x.drop?{drop:1}:{}, x.at?{t:Math.max(0,Math.round((x.at-s.start)/1000))}:{}))})).filter(it => it.sets.length)};
+  const log={id:s.id, date:s.date, type:s.type, name:s.name, start:s.start, end:s.end, dur:Math.max(1,st.dur), vol:st.vol, kcal:st.kcal, items:s.items.map(it => ({k:it.k, ...(it.sch?{sch:it.sch}:{}), sets:it.sets.filter(x => x.done).map(x => Object.assign({kg:+x.kg||0, reps:+x.reps||0, done:true}, x.rpe?{rpe:x.rpe}:{}, x.pr?{pr:1}:{}, x.drop?{drop:1}:{}, x.at?{t:Math.max(0,Math.round((x.at-s.start)/1000))}:{}))})).filter(it => it.sets.length)};
   const lg0=lgScoreOf(), st0=streakInfo().n;
   S.logs.push(log); saveLogs(); S.session=null; saveSession(); stopTimer(); wakeLock && wakeLock.release().catch(()=>{});
   syncLink(); setTimeout(() => { try{ gymBadges(); }catch(e){} }, 1500);

@@ -1183,3 +1183,6 @@ button.pg-tag.due{display:block;margin-top:4px;border:0;cursor:pointer;backgroun
 .awy-past summary{cursor:pointer;margin-top:8px;opacity:.8}
 
 .mob-b.rec{border-color:color-mix(in srgb,var(--ok,#30D158) 60%,transparent);box-shadow:0 0 0 1px color-mix(in srgb,var(--ok,#30D158) 35%,transparent) inset}.mob-b .tag{font-size:10px;padding:1px 6px;vertical-align:1px}
+
+.sch-row{display:flex;flex-wrap:wrap;gap:6px;align-items:center;width:100%;margin-top:4px}.sch-row small{flex:1 1 100%;font-size:12px}
+.sch-row .chip.on{background:var(--acc,#0A84FF);color:#fff;border-color:transparent}
