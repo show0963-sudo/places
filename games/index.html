@@ -762,6 +762,8 @@ h3{font-size:17px;margin:30px 4px 12px}
       {g:'metronome', t:'바늘 음표 2번 완벽으로 맞히기', m:st('metrorun.v1', 'needleNotes'), n:2},
       {g:'workshop', t:'낚싯줄 릴의 줄 1번 피하기', m:st('workshop.v1', 'reelDodge'), n:1},
       {g:'one-stroke', t:'되짚어 정리로 방 1번 정리하기', m:st('onestroke.v1', 'retraces'), n:1},
+      {g:'starshard', t:'투석 해골의 돌 1번 다 피하기', m:st('starshard.save.v1', 'lobberDodge'), n:1},
+      {g:'string-echo', t:'디미누엔도 박쥐의 고리 1번 피하기', m:st('stringecho.v1', 'dimDodge'), n:1},
       {g:'string-echo', t:'오스티나토 딱정벌레의 음표 셋 다 넘기 1번', m:st('stringecho.v1', 'ostDodge'), n:1},
       {g:'one-stroke', t:'처음부터 다시 3번 넘게 하고도 방 1개 끝내기', m:st('onestroke.v1', 'grits'), n:1},
       {g:'string-echo', t:'높은음자리표 자석 2번 밟기', m:st('stringecho.v1', 'clefs'), n:2},
@@ -1104,6 +1106,8 @@ h3{font-size:17px;margin:30px 4px 12px}
       {g:'metronome', t:'바늘 음표로 3,000점 모으기', m:st('metrorun.v1', 'needlePts'), n:3000},
       {g:'one-stroke', t:'되짚어 정리 3번 하기', m:st('onestroke.v1', 'retraces'), n:3},
       {g:'workshop', t:'낚싯줄 릴 3개 부수기', m:st('workshop.v1', 'reels'), n:3},
+      {g:'starshard', t:'투석 해골 8마리 쓰러뜨리기', m:st('starshard.save.v1', 'lobbers'), n:8},
+      {g:'string-echo', t:'디미누엔도 박쥐 6마리 쓰러뜨리기', m:st('stringecho.v1', 'dims'), n:6},
       {g:'string-echo', t:'오스티나토 딱정벌레 5마리 쓰러뜨리기', m:st('stringecho.v1', 'osts'), n:5},
       {g:'one-stroke', t:'끈기로 방 3개 끝내기', m:st('onestroke.v1', 'grits'), n:3},
       {g:'one-stroke', t:'먼지 다시 쌓인 방 6개 털기', m:st('onestroke.v1', 'dustRooms'), n:6},
@@ -1431,6 +1435,8 @@ h3{font-size:17px;margin:30px 4px 12px}
   (function(){
     const box = document.getElementById('news'); if(!box) return;
     const NEWS = [
+      {id:601, g:'string-echo', ic:'🦇', t:'새 적: 디미누엔도 박쥐', d:'dim. > 하고 내 자리에 점선 고리를 그린 뒤, 고리를 가운데로 오므려요. 가운데 서 있으면 맞으니 고리 밖으로 빠져요.'},
+      {id:600, g:'starshard', ic:'🪨', t:'새 적: 투석 해골', d:'내 자리와 내가 달려가는 앞쪽에 돌 세 개를 차례로 떨어뜨려요. 달리던 방향을 확 꺾거나 멈췄다 옆으로 비켜요.'},
       {id:599, g:'workshop', ic:'🎣', t:'새 적: 낚싯줄 릴', d:'같은 가로·세로 줄 2~4칸에 서면 줄을 던져요. 다음 턴에도 줄 위에 있으면 바로 곁으로 끌려가니 옆 줄로 비켜요.'},
       {id:598, g:'one-stroke', ic:'⏪', t:'새 기록: 되짚어 정리', d:'다시 하기·힌트 없이 되돌리기를 3번 넘게 써서 길을 고쳐 끝내면 기록돼요. 3판마다 힌트 +1.'},
       {id:597, g:'metronome', ic:'🪡', t:'새 음표: 바늘 음표', d:'바늘이 달린 음표는 판정선 한가운데에 꽂을수록 점수가 커져요. 딱 맞히면 1,500점, 40ms 어긋나면 100점.'},
