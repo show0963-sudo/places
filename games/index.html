@@ -821,6 +821,8 @@ h3{font-size:17px;margin:30px 4px 12px}
       {g:'metronome', t:'거울 음표 2개 완벽으로 맞히기', m:st('metrorun.v1', 'mirrorNotes'), n:2},
       {g:'workshop', t:'현장 점검표 칸 꽉 채운 채 3번 때리기', m:st('workshop.v1', 'checklistHits'), n:3},
       {g:'one-stroke', t:'곧은 골인으로 방 1개 정리하기', m:st('onestroke.v1', 'goalRooms'), n:1},
+      {g:'starshard', t:'채찍 해골의 채찍질 1번 버티기', m:st('starshard.save.v1', 'goadDodge'), n:1},
+      {g:'string-echo', t:'클러스터 고릴라의 건반 기둥 1번 피하기', m:st('stringecho.v1', 'clusterDodge'), n:1},
       {g:'metronome', t:'흉터 무대 켜고 곡 1번 완주하기', m:st('metrorun.v1', 'scarPasses'), n:1},
       {g:'string-echo', t:'오스티나토 딱정벌레의 음표 셋 다 넘기 1번', m:st('stringecho.v1', 'ostDodge'), n:1},
       {g:'one-stroke', t:'처음부터 다시 3번 넘게 하고도 방 1개 끝내기', m:st('onestroke.v1', 'grits'), n:1},
@@ -1224,6 +1226,8 @@ h3{font-size:17px;margin:30px 4px 12px}
       {g:'metronome', t:'거울 음표로 3,000점 모으기', m:st('metrorun.v1', 'mirrorPts'), n:3000},
       {g:'one-stroke', t:'곧은 골인으로 방 3개 정리하기', m:st('onestroke.v1', 'goalRooms'), n:3},
       {g:'workshop', t:'현장 점검표 꽉 찬 채 적 3마리 쓰러뜨리기', m:st('workshop.v1', 'checklistKills'), n:3},
+      {g:'starshard', t:'채찍 해골 8마리 쓰러뜨리기', m:st('starshard.save.v1', 'goaders'), n:8},
+      {g:'string-echo', t:'클러스터 고릴라 6마리 쓰러뜨리기', m:st('stringecho.v1', 'clusters'), n:6},
       {g:'string-echo', t:'오스티나토 딱정벌레 5마리 쓰러뜨리기', m:st('stringecho.v1', 'osts'), n:5},
       {g:'one-stroke', t:'끈기로 방 3개 끝내기', m:st('onestroke.v1', 'grits'), n:3},
       {g:'one-stroke', t:'먼지 다시 쌓인 방 6개 털기', m:st('onestroke.v1', 'dustRooms'), n:6},
@@ -1551,6 +1555,8 @@ h3{font-size:17px;margin:30px 4px 12px}
   (function(){
     const box = document.getElementById('news'); if(!box) return;
     const NEWS = [
+      {id:661, g:'string-echo', ic:'🦍', t:'새 적: 클러스터 고릴라', d:'cluster 하고 두 팔을 들면 내 쪽 땅 일곱 칸에 건반 기둥 자리가 깜빡여요. 0.9초 뒤 높이 3 기둥이 솟으니 초록 "여기!" 빈자리에 서거나 기둥 줄 밖으로 물러나요. 뛰어도 못 넘어요.'},
+      {id:660, g:'starshard', ic:'🪢', t:'새 적: 채찍 해골', d:'내 발밑에 주황 채찍 고리를 걸어요. 2.4초 동안 0.45초 넘게 멈춰 서면 채찍이 내리치니, 고리가 붙으면 쉬지 말고 계속 움직여요. 섬 3·4·5에 나와요.'},
       {id:659, g:'workshop', ic:'📋', t:'새 부적: 현장 점검표 (39종째)', d:'이 층에서 적을 쓰러뜨릴 때마다 점검표에 한 칸씩 체크돼 피해 +5%, 최대 8칸이면 +40%예요. 계단을 내려가면 새 점검표로 바뀌니 층을 싹 훑고 보스에게 가요. 업적 2개.'},
       {id:658, g:'one-stroke', ic:'🏹', t:'새 기록: 곧은 골인', d:'12칸 넘는 길에서 마지막 세 걸음 넘게를 한 방향으로 곧게 달려 들어가면 방마다 처음 한 번 기록돼요. 3방마다 힌트 +1, 업적 2개.'},
       {id:657, g:'metronome', ic:'🪞', t:'새 음표: 거울 음표', d:'바로 앞에 맞힌 음표와 똑같은 박자 어긋남으로 완벽을 맞히면 최대 1,500점. 30ms 넘게 달라지면 100점이에요. 일정한 손맛을 지키는 사람에게 유리해요. 업적 2개.'},
