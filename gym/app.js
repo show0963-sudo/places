@@ -3326,6 +3326,34 @@ function wkData(){ const t=today(), mon=addDays(t, -((parseYmd(t).getDay()+6)%7)
   const cnt={}; L.forEach(l => (l.items||[]).forEach(it => { if(EXK[it.k]) cnt[it.k]=(cnt[it.k]||0)+it.sets.length; }));
   const top=Object.entries(cnt).sort((a,b) => b[1]-a[1]).slice(0,3);
   return {mon, days, min, prev, cur, prN, top}; }
+/* ---------- 친구와 이번 주 비교: 서버 없이 '누크주간:' 코드(이름·주·운동한 날·분·세트·연속)를 메시지로 주고받아 붙여 넣으면 나란히 막대 비교. gym.friends [{n,w,d,m,s,k,at}] 8명, gym.frName ---------- */
+const FR_TAG='누크주간:';
+function frMine(){ const t=today(), L=weekLogs(t), sets=L.reduce((a,l) => a+(l.items||[]).reduce((b,it) => b+(it.sets||[]).filter(x => x.done!==false).length,0),0);
+  let k=0; try{ k=(typeof streakInfo==='function'?streakInfo().n:0)||0; }catch(e){}
+  return {n:LS.get('frName','')||'나', w:isoWeek(t), d:new Set(L.map(l => l.date)).size, m:Math.round(L.reduce((a,l) => a+(+l.dur||0),0)), s:sets, k}; }
+function frCode(o){ const j=JSON.stringify(o); return FR_TAG+btoa(String.fromCharCode(...new TextEncoder().encode(j))).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,''); }
+function frDecode(t){ const m=String(t||'').match(/누크주간:([A-Za-z0-9_-]+)/); if(!m) return null;
+  try{ const b=m[1].replace(/-/g,'+').replace(/_/g,'/'), bin=atob(b+'==='.slice((b.length+3)%4)), o=JSON.parse(new TextDecoder().decode(Uint8Array.from(bin, c => c.charCodeAt(0))));
+    const N=(v,mx) => Math.max(0,Math.min(mx,Math.round(+v||0))); if(!/^\d{4}-\d{2}$/.test(o.w||'')) return null;
+    return {n:String(o.n||'친구').slice(0,12), w:o.w, d:N(o.d,7), m:N(o.m,6000), s:N(o.s,2000), k:N(o.k,3650)}; }catch(e){ return null; } }
+function frCardHtml(){ const me=frMine(), F=LS.get('friends',[]), cur=F.filter(f => f.w===me.w), old=F.filter(f => f.w!==me.w);
+  const all=[{...me, me:1}, ...cur].sort((a,b) => b.m-a.m), mxM=Math.max(30,...all.map(x => x.m)), mxS=Math.max(10,...all.map(x => x.s));
+  return `<div class="card fr-card"><div class="spread"><h2>친구와 이번 주 ${tip('서버에 올리지 않고, 이번 주 기록을 짧은 코드로 만들어 메시지로 보내요. 친구가 보낸 코드를 붙여 넣으면 나란히 비교해요. 코드에는 이름, 운동한 날, 시간, 세트 수, 연속 기록만 들어가요.')}</h2><button class="btn sm" data-frsend="1">내 코드 보내기</button></div>
+    <div class="fr-me small">내 이름 <input type="text" id="frName" maxlength="12" value="${esc(LS.get('frName',''))}" placeholder="나" aria-label="친구에게 보일 이름"></div>
+    <div class="fr-rows">${all.map((x,i) => `<div class="fr-r${x.me?' me':''}"><b class="fr-rk">${i+1}</b><div class="fr-n"><span>${esc(x.n)}${x.me?' (나)':''}</span><small>${x.d}일 · 세트 ${x.s}${x.k?` · 연속 ${x.k}일`:''}</small></div>
+      <div class="fr-bars"><i class="m" style="width:${(x.m/mxM*100).toFixed(0)}%"></i><i class="s" style="width:${(x.s/mxS*100).toFixed(0)}%"></i></div><em>${x.m}분</em>${x.me?'':`<button class="fr-x" data-frx="${esc(x.n)}" aria-label="${esc(x.n)} 지우기">✕</button>`}</div>`).join('')}</div>
+    <div class="small muted fr-lg"><span><i class="m"></i>운동 시간</span><span><i class="s"></i>세트</span></div>
+    ${old.length?`<p class="small muted" style="margin:6px 0 0">${old.map(f => esc(f.n)).join(', ')}의 코드는 다른 주 기록이에요. 이번 주 코드를 다시 받아 보세요.</p>`:''}
+    <div class="row fr-in"><input type="text" id="frIn" placeholder="친구가 보낸 메시지를 통째로 붙여 넣기" aria-label="친구 코드"><button class="btn sm primary" id="frAdd">비교</button></div></div>`; }
+function frRedraw(){ const el=document.querySelector('.fr-card'); if(!el) return; const w=document.createElement('div'); w.innerHTML=frCardHtml(); el.replaceWith(w.firstElementChild); }
+document.addEventListener('click', ev => { const t=ev.target;
+  if(t.closest('[data-frsend]')){ const me=frMine(); return shareText(`이번 주 운동 ${me.d}일 · ${me.m}분 · ${me.s}세트! 운동방 '친구와 이번 주'에 붙여 넣어 비교해요.\n${frCode(me)}`); }
+  if(t.closest('#frAdd')){ const o=frDecode(($('#frIn')||{}).value); if(!o) return toast('누크주간: 로 시작하는 코드를 찾지 못했어요');
+    if(o.w!==isoWeek(today())) return (LS.set('friends', LS.get('friends',[]).filter(f => f.n!==o.n).concat({...o, at:Date.now()}).slice(-8)), frRedraw(), toast('다른 주 코드예요. 이번 주 코드를 받으면 비교돼요'));
+    const F=LS.get('friends',[]).filter(f => f.n!==o.n); F.push({...o, at:Date.now()}); LS.set('friends', F.slice(-8)); frRedraw(); return toast(`${o.n} 기록을 넣었어요`); }
+  const x=t.closest('[data-frx]'); if(x){ LS.set('friends', LS.get('friends',[]).filter(f => f.n!==x.dataset.frx)); frRedraw(); } });
+document.addEventListener('change', ev => { if(ev.target && ev.target.id==='frName'){ LS.set('frName', ev.target.value.trim().slice(0,12)); setTimeout(frRedraw); } });
+window.__fr={mine:frMine, code:frCode, decode:frDecode, html:frCardHtml};
 function wkReviewHtml(){ const w=wkData(); if(!w.cur.n && !w.prev.n) return ''; const mx=Math.max(30,...w.min), WDK=['월','화','수','목','금','토','일'];
   const dv=(a,b,u) => !b ? '' : a===b ? '같음' : `<span class="${a>b?'am-up':'am-dn'}">${a>b?'+':''}${num(a-b)}${u}</span>`;
   return `<div class="wk-bars">${w.days.map((d,i) => `<span class="${d===today()?'now':''} ${d>today()?'fut':''}"><i style="height:${Math.max(3,Math.round(w.min[i]/mx*46))}px"></i><small>${WDK[i]}</small></span>`).join('')}</div>
@@ -3376,6 +3404,7 @@ function renderRecord(){
   v.innerHTML = `<div class="hello"><h1>기록과 랭킹</h1><p>내 운동 기록은 이 기기에, 주간 합계만 랭킹에 올라가요.</p></div>
   <div class="grid2"><div>
     <div class="card"><div class="spread"><h2>이번 주</h2>${st.n?'<button class="btn sm ghost" id="wkImg" data-tip="이번 주 운동을 한 장짜리 이미지로 저장해요.">이미지로 저장</button>':''}</div><div class="stats"><div class="stat"><small>운동</small><b>${st.n}<em>회</em></b></div><div class="stat"><small>시간</small><b>${st.min}<em>분</em></b></div><div class="stat"><small>운동량</small><b>${num(st.vol)}<em>kg</em></b></div><div class="stat"><small>열량</small><b>${num(st.kcal)}<em>kcal</em></b></div></div>${wkReviewHtml()}</div>
+    ${frCardHtml()}
     ${monthCardHtml()}
     ${yearCardHtml()}
     <div class="card"><h2>8주 운동량 ${tip('주마다 들어 올린 무게 × 횟수의 합이에요. 막대 위에 손을 올리면 숫자가 보여요.')}</h2>
