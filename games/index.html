@@ -812,6 +812,8 @@ h3{font-size:17px;margin:30px 4px 12px}
       {g:'one-stroke', t:'한가운데 반환점으로 방 1개 정리하기', m:st('onestroke.v1', 'midRooms'), n:1},
       {g:'starshard', t:'올가미 해골의 조이는 고리 1번 피하기', m:st('starshard.save.v1', 'nooseDodge'), n:1},
       {g:'string-echo', t:'헤미올라 메뚜기의 쿵 1번 다 피하기', m:st('stringecho.v1', 'hemDodge'), n:1},
+      {g:'ink-garden', t:'손거울로 등 뒤 얼룩 30번 때리기', m:st('inkgarden.v2', 'mirrorHits'), n:30},
+      {g:'metronome', t:'흉터 무대 켜고 곡 1번 완주하기', m:st('metrorun.v1', 'scarPasses'), n:1},
       {g:'string-echo', t:'오스티나토 딱정벌레의 음표 셋 다 넘기 1번', m:st('stringecho.v1', 'ostDodge'), n:1},
       {g:'one-stroke', t:'처음부터 다시 3번 넘게 하고도 방 1개 끝내기', m:st('onestroke.v1', 'grits'), n:1},
       {g:'string-echo', t:'높은음자리표 자석 2번 밟기', m:st('stringecho.v1', 'clefs'), n:2},
@@ -1204,6 +1206,8 @@ h3{font-size:17px;margin:30px 4px 12px}
       {g:'workshop', t:'평줄 3번 쓰기', m:st('workshop.v1', 'files'), n:3},
       {g:'starshard', t:'올가미 해골 8마리 쓰러뜨리기', m:st('starshard.save.v1', 'nooses'), n:8},
       {g:'string-echo', t:'헤미올라 메뚜기 6마리 쓰러뜨리기', m:st('stringecho.v1', 'hems'), n:6},
+      {g:'metronome', t:'흉터 무대 켜고 곡 3번 완주하기', m:st('metrorun.v1', 'scarPasses'), n:3},
+      {g:'ink-garden', t:'손거울로 등 뒤 얼룩 30마리 지우기', m:st('inkgarden.v2', 'mirrorKills'), n:30},
       {g:'string-echo', t:'오스티나토 딱정벌레 5마리 쓰러뜨리기', m:st('stringecho.v1', 'osts'), n:5},
       {g:'one-stroke', t:'끈기로 방 3개 끝내기', m:st('onestroke.v1', 'grits'), n:3},
       {g:'one-stroke', t:'먼지 다시 쌓인 방 6개 털기', m:st('onestroke.v1', 'dustRooms'), n:6},
@@ -1531,6 +1535,8 @@ h3{font-size:17px;margin:30px 4px 12px}
   (function(){
     const box = document.getElementById('news'); if(!box) return;
     const NEWS = [
+      {id:651, g:'metronome', ic:'🩹', t:'새 도전 옵션: 흉터 무대', d:'놓칠 때마다 흉터가 남아 최대 체력이 6씩 줄어요(40까지). 하트 음표로도 흉터는 낫지 않으니 처음부터 놓치지 않게 쳐요. 동전 +20%.'},
+      {id:650, g:'ink-garden', ic:'🪞', t:'새 보조: 손거울', d:'내가 보는 쪽 반대편, 등 뒤 좌우 45도 안 얼룩에게 주는 피해 +20%(레벨마다 +6%). 등 뒤로 몰래 다가오는 얼룩을 거울로 비춰 지워요.'},
       {id:649, g:'string-echo', ic:'🦗', t:'새 적: 헤미올라 메뚜기', d:'hemiola 하고 울면 내 쪽 땅에 착지 자리 1·2·3이 생겨요. 차례로 세 번 뛰어 쿵 하니, 다음 번호 자리를 비우거나 착지 순간 뛰어올라 피해요. 무대 1~4에 나와요.'},
       {id:648, g:'starshard', ic:'⭕', t:'새 적: 올가미 해골', d:'내 자리에 붉은 고리를 씌우고 1초 뒤 가운데로 조여요. 고리가 지나가는 자리에 있으면 맞으니, 예고가 뜨면 곧장 고리 밖으로 뛰쳐나가거나 구르기로 넘어요. 섬 3·4·5에 나와요.'},
       {id:647, g:'workshop', ic:'🪚', t:'새 방 사건: 평줄', d:'2층부터 나오는 평줄을 주우면 둘레 4칸 안 적의 날을 스윽스윽 갈아 공격력을 40% 깎아요(보스 포함, 한 번만). 무뎌진 적 머리 위엔 회색 줄무늬가 남아요.'},
