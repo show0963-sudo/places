@@ -1000,6 +1000,8 @@ h3{font-size:17px;margin:30px 4px 12px}
       {g:'string-echo', t:'트레몰로 비버를 떨림으로 1번 맞받기', m:st('stringecho.v1', 'beaverTrem'), n:1},
       {g:'ink-garden', t:'인파 얼룩에게 군중 속에 숨어 1번 버티기', m:st('inkgarden.v2', 'crowdHide'), n:1},
       {g:'metronome', t:'토끼 음표 1번 완벽으로 맞히기', m:st('metrorun.v1', 'hareNotes'), n:1},
+      {g:'one-stroke', t:'한가운데서 출발로 방 1곳 정리하기', m:st('onestroke.v1', 'hubRooms'), n:1},
+      {g:'workshop', t:'화물 승강기 열쇠로 3번 세게 때리기', m:st('workshop.v1', 'liftHits'), n:3},
       {g:'metronome', t:'안대 무대 켜고 곡 1번 완주하기', m:st('metrorun.v1', 'patchPasses'), n:1},
       {g:'metronome', t:'흉터 무대 켜고 곡 1번 완주하기', m:st('metrorun.v1', 'scarPasses'), n:1},
       {g:'string-echo', t:'오스티나토 딱정벌레의 음표 셋 다 넘기 1번', m:st('stringecho.v1', 'ostDodge'), n:1},
@@ -1584,6 +1586,8 @@ h3{font-size:17px;margin:30px 4px 12px}
       {g:'string-echo', t:'트레몰로 비버 6마리 쓰러뜨리기', m:st('stringecho.v1', 'beavers'), n:6},
       {g:'ink-garden', t:'인파 얼룩 8마리 지우기', m:st('inkgarden.v2', 'crowds'), n:8},
       {g:'metronome', t:'토끼 음표로 2,000점 모으기', m:st('metrorun.v1', 'harePts'), n:2000},
+      {g:'one-stroke', t:'한가운데서 출발로 방 3곳 정리하기', m:st('onestroke.v1', 'hubRooms'), n:3},
+      {g:'workshop', t:'화물 승강기 열쇠로 적 3마리 쓰러뜨리기', m:st('workshop.v1', 'liftKills'), n:3},
       {g:'string-echo', t:'오스티나토 딱정벌레 5마리 쓰러뜨리기', m:st('stringecho.v1', 'osts'), n:5},
       {g:'one-stroke', t:'끈기로 방 3개 끝내기', m:st('onestroke.v1', 'grits'), n:3},
       {g:'one-stroke', t:'먼지 다시 쌓인 방 6개 털기', m:st('onestroke.v1', 'dustRooms'), n:6},
@@ -1911,6 +1915,8 @@ h3{font-size:17px;margin:30px 4px 12px}
   (function(){
     const box = document.getElementById('news'); if(!box) return;
     const NEWS = [
+      {id:841, g:'workshop', ic:'🛗', t:'새 부적: 화물 승강기 열쇠', d:'49번째 부적이에요. 2층부터 한 층 내려갈 때마다 피해가 2%씩 늘어 21층에서 최대 +40%가 돼요. 층 안 시간을 보는 라디오·야근 도시락과 달리 깊이를 봐요. 업적 2개.'},
+      {id:840, g:'one-stroke', ic:'💠', t:'새 기록: 한가운데서 출발', d:'12칸 넘는 방을, 지나간 칸들을 감싼 네모의 한가운데 칸에서 시작해 정리하면 기록돼요. 한가운데 골인의 반대예요. 3방마다 힌트 +1, 업적 2개.'},
       {id:839, g:'metronome', ic:'🐇', t:'새 음표: 토끼 음표', d:'거북 음표의 반대예요. 박자보다 0.025초 살짝 일찍(앞박) 맞힐수록 점수가 커져 최대 1,500점이에요. 곡 4 보통·어려움과 곡 2·3·5 어려움에 나와요. 업적 2개.'},
       {id:838, g:'ink-garden', ic:'🫥', t:'새 적: 인파 얼룩', d:'정원 2·3에 나와요. "어디 있니?" 하고 두리번거린 뒤 2초가 지날 때, 다른 얼룩 바로 곁에 섞여 있으면 못 찾고 지나가요. 혼자 떨어져 있으면 먹물을 맞아요. 업적 2개.'},
       {id:837, g:'string-echo', ic:'🦫', t:'새 땅 적: 트레몰로 비버', d:'1·2번 스테이지에 나와요. tremolo 하고 이를 가는 1.8초 동안 곁에서 G·A·E현을 3번 넘게 켜 떨림으로 맞받으면 버텨요. 모자라면 꼬리에 맞아요. 업적 2개.'},
