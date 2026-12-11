@@ -2662,7 +2662,7 @@ function renderSport(){
       <button class="btn primary sm" id="spRec">${ico('plus')}기록하기</button></div>
       <div class="row sp-days" style="margin-top:12px"><span class="small muted">연습 요일 ${tip('고른 요일에는 "오늘 운동하기"에 이 종목 카메라 연습이 함께 들어가고, 누크 OS 일정에도 보여요.')}</span><div class="chips">${[1,2,3,4,5,6,0].map(d => `<button class="chip sm ${((settings.sportPlan||{})[sp.k]||[]).includes(d)?'on':''}" data-spday="${d}">${WD[d]}</button>`).join('')}</div></div>
       <div class="stats" style="margin-top:14px">${stats.map(([n,val]) => `<div class="stat"><small>${esc(n)}</small><b>${esc(val)}</b></div>`).join('')}</div></div>
-    ${sp.k==='run'?r5CardHtml()+runCardHtml()+rcoCardHtml()+shoeCardHtml():''}
+    ${sp.k==='run'?r5CardHtml()+runCardHtml()+rcoCardHtml()+shoeCardHtml():''}${sp.k==='swim'?swmCardHtml():''}
     <div class="card"><h2>카메라 자세 분석 ${tip('폰을 세워 두고 평소처럼 하면 관절을 찾아 한 번 한 번을 자동으로 잡아요. 슬로모션으로 다시 보고, 기준으로 정한 클립과 나란히 전후를 비교해요. 영상은 이 기기 밖으로 나가지 않아요.')}</h2>
       ${sp.hand?`<div class="row" style="margin:0 0 10px"><span class="small muted">주로 쓰는 손</span><div class="seg" id="spHand">${[['R','오른손'],['L','왼손']].map(([k,n]) => `<button data-h="${k}" class="${settings.hand===k?'on':''}">${n}</button>`).join('')}</div></div>`:''}
       <div class="drills">${sp.drills.map(d => { const b=getBase(d.k), cs=camOf(sp.k, d.k), last=cs[cs.length-1], bestM=cs.filter(c => c.date.slice(0,7)===spMonth()).reduce((m,c) => Math.max(m, c.best||c.score), 0);
@@ -4311,6 +4311,29 @@ document.addEventListener('click', ev => { const b=ev.target.closest('[data-rco]
     S.logs.push({id:uid(), date:today(), type:'sport', sport:'run', name:'러닝', sub:`${c.n} · ${c.km}km · ${hms(sec)}`, start:now-sec*1000, end:now, dur, vol:0, kcal:Math.round(met*bw()*sec/3600), items:[], sp:{kind:'야외', dist:c.km, course:c.id, sec}}); saveLogs(); try{ syncLink(); }catch(e){}
     RCO_OPEN=null; toast(prev&&sec<prev?`🏆 ${c.n} 최고 기록! ${hms(prev-sec)} 줄였어요`:`${c.n} ${hms(sec)} 기록했어요`); try{ renderSport(); }catch(e){ rcoRedraw(); } } });
 window.__rco={list:rcoList, runs:rcoRuns, parse:rcoParse, html:rcoCardHtml};
+/* ---------- 수영 훈련 속도(CSS): 400m·200m 기록으로 임계 수영 속도(CSS)=200÷(T400−T200) → 100m 페이스, 훈련 구간 4개(지구력·템포·임계·스피드) 100m 목표 초, 8주 주간 거리 막대·영법 비율(spLogs('swim') swimDist). gym.swm {css[{d,a,b}] 12} ---------- */
+const SWM_Z=[['지구력','길게 쉬지 않고',8,12,'#34C759'],['템포','조금 숨차게',3,6,'#FFCC00'],['임계','CSS 그대로',-1,2,'#FF9500'],['스피드','짧고 빠르게',-8,-3,'#FF3B30']];
+function swmSec(t){ const m=String(t||'').trim().match(/^(\d{1,2}):(\d{1,2})$/); if(m) return +m[1]*60+(+m[2]); const n=+t; return n>0?n:0; }
+function swmSt(){ const v=LS.get('swm',null); const o=v&&typeof v==='object'?v:{}; o.css=Array.isArray(o.css)?o.css:[]; return o; }
+function swmCss(x){ const d=x.a-x.b; return d>0?100*d/200:0; }
+function swmWeeks(){ const L=spLogs('swim'), t=today(), W=[]; let ws=weekStart(t); for(let i=0;i<8;i++){ W.unshift([ws,0]); ws=addDays(ws,-7); }
+  L.forEach(l => { const w=weekStart(l.date), r=W.find(x => x[0]===w); if(r) r[1]+=swimDist(l.sp||{}); }); return W; }
+function swmCardHtml(){ const v=swmSt(), last=v.css[v.css.length-1], c=last?swmCss(last):0, prev=v.css.length>1?swmCss(v.css[v.css.length-2]):0, W=swmWeeks(), mx=Math.max(500,...W.map(x => x[1])), L=spLogs('swim'), st={};
+  L.slice(-30).forEach(l => { const o=l.sp||{}, d=swimDist(o); if(d) st[o.stroke||'자유형']=(st[o.stroke||'자유형']||0)+d; }); const tot=Object.values(st).reduce((a,b) => a+b,0);
+  return `<div class="card swm-card"><div class="spread"><h2>🏊 수영 훈련 속도 ${tip('임계 수영 속도(CSS)는 지치지 않고 오래 유지할 수 있는 가장 빠른 속도예요. 충분히 몸을 푼 뒤 400m를 힘껏 수영하고, 충분히 쉰 다음 200m를 힘껏 수영해 두 기록을 적어요. 그 차이로 100m 페이스를 계산하고, 훈련 구간마다 100m 목표 시간을 알려 줘요. 4~6주마다 다시 재면 좋아요.')}</h2>${c?`<span class="small muted">CSS 100m ${paceTxt(c)}</span>`:''}</div>
+    <div class="swm-in"><label>400m<input type="text" id="swmA" inputmode="numeric" placeholder="7:30" value="${last?paceTxt(last.a):''}"></label><label>200m<input type="text" id="swmB" inputmode="numeric" placeholder="3:30" value="${last?paceTxt(last.b):''}"></label><button class="btn sm primary" data-swm="save">계산·저장</button></div>
+    ${c?`<div class="swm-res"><div><small class="muted">CSS 100m</small><b>${paceTxt(c)}</b>${prev?`<small class="${c<prev?'swm-up':'muted'}">${c<prev?`${Math.round(prev-c)}초 빨라짐`:c>prev?`${Math.round(c-prev)}초 느려짐`:'그대로'}</small>`:''}</div>
+      <div class="swm-z">${SWM_Z.map(([n,d,a,b,col]) => `<div><i style="background:${col}"></i><b>${n}</b><small>${d}</small><span>${paceTxt(c+a)}~${paceTxt(c+b)}</span></div>`).join('')}</div></div>
+      <p class="small muted" style="margin:6px 0 0">예: 지구력 100m × 8번(15초 쉬기), 임계 100m × 6번(20초 쉬기), 스피드 50m × 8번(40초 쉬기).</p>`:`<p class="small muted" style="margin:8px 0 0">400m·200m를 '분:초'로 적으면 훈련 구간이 나와요.</p>`}
+    <div class="small" style="margin-top:12px;font-weight:600">주마다 수영한 거리</div>
+    <div class="jn-wk swm-wk">${W.map(([d,m]) => `<span title="${d} 주 ${num(m)}m"><i style="height:${Math.max(m?8:3,m/mx*100)}%"></i><small>${m?(m>=1000?(Math.round(m/100)/10)+'k':m):'0'}</small></span>`).join('')}</div>
+    ${tot?`<div class="swm-st">${Object.entries(st).sort((a,b) => b[1]-a[1]).map(([k,m]) => `<span>${esc(k)} ${Math.round(m/tot*100)}%</span>`).join('')}</div>`:''}
+    ${v.css.length>1?`<p class="small muted" style="margin:6px 0 0">CSS 기록 ${v.css.length}번 · 처음 ${paceTxt(swmCss(v.css[0]))} → 지금 ${paceTxt(c)}</p>`:''}</div>`; }
+function swmRedraw(){ const el=document.querySelector('.swm-card'); if(!el) return; const w=document.createElement('div'); w.innerHTML=swmCardHtml(); el.replaceWith(w.firstElementChild); }
+document.addEventListener('click', ev => { const b=ev.target.closest('.swm-card [data-swm]'); if(!b) return; const a=swmSec(document.getElementById('swmA').value), bb=swmSec(document.getElementById('swmB').value);
+  if(!a||!bb) return toast('400m와 200m 기록을 분:초로 적어 주세요'); if(a<=bb*1.5||a>bb*3) return toast('400m 기록이 200m의 1.5~3배 사이인지 확인해 주세요');
+  const v=swmSt(), t=today(); v.css=v.css.filter(x => x.d!==t); v.css.push({d:t, a, b:bb}); v.css=v.css.slice(-12); LS.set('swm', v); swmRedraw(); toast(`CSS 100m ${paceTxt(swmCss({a,b:bb}))}`); });
+window.__swm={st:swmSt, css:swmCss, weeks:swmWeeks, sec:swmSec, html:swmCardHtml};
 function shoeCardHtml(){ const L=LS.get('shoes',[]), km=shoeKm(), act=L.filter(x => !x.end), old=L.filter(x => x.end).slice(-3);
   const row=x => { const k=Math.round(km[x.id]*10)/10, life=+x.life||600, p=k/life, cls=p>=1?'bad':p>=.8?'warn':'ok';
     return `<div class="shoe-r ${x.end?'old':''}"><div class="grow"><b>👟 ${esc(x.n)}</b><small>${fmtDay(x.start)}부터${x.end?` ~ ${fmtDay(x.end)}`:''} · ${k}km / ${life}km</small><div class="progress shoe-p ${cls}"><i style="width:${Math.min(100,Math.round(p*100))}%"></i></div>
