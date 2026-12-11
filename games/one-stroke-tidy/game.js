@@ -666,6 +666,7 @@ function win(){
     addRim(id);
     addSprint();
     addRetrace();
+    addHalf(id);
     if(save.fav && save.fav[id]){ save.stats.favReplays = (save.stats.favReplays || 0) + 1; if(save.stats.favReplays >= 10) grant('favReplay10'); unlockedNow.push(`♥ 즐겨찾는 방을 또 정리했어요 (${save.stats.favReplays}번째)`); }
     if(!(cur.wi === 0 && cur.li < 3)){ const tg = targetT(L); save.fast = save.fast || {};
       if(secs <= tg){ if(!save.fast[id]){ save.fast[id] = 1; const n = Object.keys(save.fast).length; save.stats.fastRooms = n; unlockedNow.push(`⚡ 번개 목표 ${tg}초 안에 정리! (${n}번째 배지)`); if(n % 6 === 0){ save.hints++; unlockedNow.push('번개 배지 6개마다 힌트 +1'); } if(n >= 20) grant('bolt20'); } }
@@ -883,6 +884,8 @@ const ACH = [
   {id:'mow6', name:'정원사의 줄무늬', desc:'잔디 깎기 길로 서로 다른 방 6곳을 정리해요'},
   {id:'dir1', name:'사방 첫걸음', desc:'첫걸음을 위·아래·왼쪽·오른쪽으로 한 번씩 내디뎌 방 넷을 정리해요'},
   {id:'rim1', name:'액자 닦기', desc:'방 가장자리 칸만 12칸 넘게 이어 밟으며 정리해요'},
+  {id:'half1', name:'반반 정리', desc:'방을 가운데 줄로 반 나눠 한쪽을 다 정리하고 다른 쪽으로 딱 한 번 건너가요'},
+  {id:'half10', name:'절반씩 착착', desc:'반반 정리로 서로 다른 방 10개를 정리해요'},
   {id:'close1', name:'한 끗 차이', desc:'방을 최고 기록과 똑같은 초에 정리해요'},
   {id:'close15', name:'꾸준한 기록 손', desc:'아슬아슬 기록을 15번 해요'},
   {id:'retrace1', name:'한 걸음 물러서기', desc:'다시 하기·힌트 없이 되돌리기를 3번 넘게 써서 길을 고쳐 정리해요'},
@@ -1714,6 +1717,12 @@ function addSprint(){ const r = sprintGaps(); if(!r) return; if(!(r.avg >= FIN_G
 const RETRACE_MIN = 3, RETRACE_N = 3; // 되짚어 정리: 다시 하기·힌트 없이 되돌리기만 3번 넘게 써서 길을 고쳐 끝까지 정리한 판. 3판마다 힌트 +1 (끈기는 처음부터 다시)
 function addRetrace(){ if(undos < RETRACE_MIN || restarts > 0 || hintsUsed > 0) return; const n = save.stats.retraces = (save.stats.retraces || 0) + 1; save.stats.retraceBest = Math.max(save.stats.retraceBest || 0, undos); grant('retrace1'); if(n >= 15) grant('retrace15');
   if(n % RETRACE_N === 0){ save.hints++; unlockedNow.push(`⏪ 되짚어 정리! 되돌리기 ${undos}번으로 길을 고쳐 끝냈어요 · 힌트 +1 (${n}판째)`); } else unlockedNow.push(`⏪ 되짚어 정리! 되돌리기 ${undos}번으로 길을 고쳐 끝냈어요 (힌트까지 ${RETRACE_N - n % RETRACE_N}판)`); }
+const HALF_MIN = 12, HALF_N = 3; // 반반 정리: 방을 가운데 줄로 반 나눠(가로나 세로) 한쪽을 다 정리한 뒤 다른 쪽으로 딱 한 번만 건너가면 방마다 처음 한 번, 3방마다 힌트 +1
+function halfSplit(p){ if(!p) p = path; if(p.length < HALF_MIN) return ''; const cs = [...L.cells.keys()].map(parse), xs = cs.map(c => c[0]), ys = cs.map(c => c[1]);
+  const test = (vals, ax) => { const lo = Math.min(...vals), hi = Math.max(...vals); if(hi - lo < 3) return false; const mid = (lo + hi) / 2; let last = -1, sw = 0; for(const k of p){ const v = parse(k)[ax]; const sd = v < mid ? 0 : v > mid ? 1 : -1; if(sd < 0) continue; if(last >= 0 && sd !== last) sw++; last = sd; } return sw === 1; };
+  return test(xs, 0) ? '세로' : test(ys, 1) ? '가로' : ''; }
+function addHalf(id){ const h = halfSplit(); if(!h) return; save.halfRooms = save.halfRooms || {}; if(save.halfRooms[id]) return; save.halfRooms[id] = 1; const n = save.stats.halfRooms = Object.keys(save.halfRooms).length; grant('half1'); if(n >= 10) grant('half10');
+  if(n % HALF_N === 0){ save.hints++; unlockedNow.push(`✂️ 반반 정리! 방을 ${h}로 반 나눠 한쪽씩 끝냈어요 · 힌트 +1 (${n}번째 방)`); } else unlockedNow.push(`✂️ 반반 정리! 방을 ${h}로 반 나눠 한쪽씩 끝냈어요 (${n}번째 방 · 힌트까지 ${HALF_N - n % HALF_N}방)`); }
 const RIM_RUN = 12, RIM_MIN = 16, RIM_N = 3; // 테두리 따라 정리: 방 가장자리(옆 칸이 하나라도 비어 있는) 칸만 12칸 넘게 이어 밟으면 그 방 처음 한 번 기록, 3방마다 힌트 +1
 function rimRun(){ if(path.length < RIM_MIN) return 0; const edge = k => { const [x, y] = parse(k); return [[1, 0], [-1, 0], [0, 1], [0, -1]].some(([dx, dy]) => !L.cells.has((x + dx) + ',' + (y + dy))); }; let n = 0, best = 0; for(const k of path){ if(edge(k)){ n++; if(n > best) best = n; } else n = 0; } return best; }
 function addRim(id){ const r = rimRun(); if(r < RIM_RUN) return; save.stats.rimBest = Math.max(save.stats.rimBest || 0, r); save.rimRooms = save.rimRooms || {}; if(save.rimRooms[id]) return; save.rimRooms[id] = 1; const n = save.stats.rimRooms = Object.keys(save.rimRooms).length; grant('rim1'); if(n >= 10) grant('rim10');
@@ -2041,5 +2050,5 @@ $('mkGallery').onclick = () => { audio(); sfx('ui'); openGallery(); };
 { const q = new URLSearchParams(location.search).get('room'), d = q && mkDecode(q); if(d){ const Lv = mkLevel(d), sol = window.OSGen ? OSGen.solve(Lv, [Lv.start], 300000) : null; if(sol){ Lv.solution = [Lv.start].concat(sol); setTimeout(() => startLevel(0, 0, false, {L:Lv, guest:true, code:q}), 300); } } }
 if(window.GameRank) GameRank.init('one-stroke').then(r => { if(!r) return; showOnly('scrRank'); if(r.error) toastTip(r.error); });
 requestAnimationFrame(loop);
-window.__os = {setStart(v){ startT = v; }, get bfly(){ return bfly; }, startRev, startDark, startWeekly, weeklyLevel, canReverse, get maker(){ return makerState; }, openMaker, openGallery, catRooms, playCode, mkDecode, sfx, stepSound, get state(){ return state; }, canEnter, tryMove, headCell, get done(){ return stepsDone() >= totalNeeded(); }, get L(){ return L; }, get stamps(){ return stamps; }, get ghost(){ return ghost; }, stampState, get path(){ return path; }, get save(){ return save; }, start:(w, l, d) => startLevel(w, l, d), solve:() => { const sol = L.solution; for(let i = path.length; i < sol.length; i++){ if(L.cells.get(sol[i - 1]).portal !== undefined && L.cells.get(sol[i - 1]).pair === sol[i] && path[path.length - 1] === sol[i]) continue; tryMove(sol[i]); } }, gen:generate, getLevel, hint, completeFrom};
+window.__os = {setStart(v){ startT = v; }, halfSplit, get bfly(){ return bfly; }, startRev, startDark, startWeekly, weeklyLevel, canReverse, get maker(){ return makerState; }, openMaker, openGallery, catRooms, playCode, mkDecode, sfx, stepSound, get state(){ return state; }, canEnter, tryMove, headCell, get done(){ return stepsDone() >= totalNeeded(); }, get L(){ return L; }, get stamps(){ return stamps; }, get ghost(){ return ghost; }, stampState, get path(){ return path; }, get save(){ return save; }, start:(w, l, d) => startLevel(w, l, d), solve:() => { const sol = L.solution; for(let i = path.length; i < sol.length; i++){ if(L.cells.get(sol[i - 1]).portal !== undefined && L.cells.get(sol[i - 1]).pair === sol[i] && path[path.length - 1] === sol[i]) continue; tryMove(sol[i]); } }, gen:generate, getLevel, hint, completeFrom};
 })();
