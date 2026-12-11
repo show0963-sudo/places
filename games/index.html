@@ -854,6 +854,8 @@ h3{font-size:17px;margin:30px 4px 12px}
       {g:'string-echo', t:'모렌도 표지 1번 닿기', m:st('stringecho.v1', 'mrds'), n:1},
       {g:'ink-garden', t:'허들 얼룩의 허들 1번 대시로 넘기', m:st('inkgarden.v2', 'hurdleJump'), n:1},
       {g:'metronome', t:'스타카토 음표 2번 완벽으로 맞히기', m:st('metrorun.v1', 'staccNotes'), n:2},
+      {g:'one-stroke', t:'대각선 횡단으로 방 1개 정리하기', m:st('onestroke.v1', 'diagRooms'), n:1},
+      {g:'workshop', t:'저울 평형추로 체력 많은 적 3번 때리기', m:st('workshop.v1', 'poiseHits'), n:3},
       {g:'metronome', t:'안대 무대 켜고 곡 1번 완주하기', m:st('metrorun.v1', 'patchPasses'), n:1},
       {g:'metronome', t:'흉터 무대 켜고 곡 1번 완주하기', m:st('metrorun.v1', 'scarPasses'), n:1},
       {g:'string-echo', t:'오스티나토 딱정벌레의 음표 셋 다 넘기 1번', m:st('stringecho.v1', 'ostDodge'), n:1},
@@ -1292,6 +1294,8 @@ h3{font-size:17px;margin:30px 4px 12px}
       {g:'string-echo', t:'모렌도로 다친 적 10번 더 세게 베기', m:st('stringecho.v1', 'mrdHits'), n:10},
       {g:'ink-garden', t:'허들 얼룩 8마리 지우기', m:st('inkgarden.v2', 'hurdles'), n:8},
       {g:'metronome', t:'스타카토 음표로 3,000점 모으기', m:st('metrorun.v1', 'staccPts'), n:3000},
+      {g:'one-stroke', t:'대각선 횡단으로 방 3개 정리하기', m:st('onestroke.v1', 'diagRooms'), n:3},
+      {g:'workshop', t:'저울 평형추로 적 3마리 쓰러뜨리기', m:st('workshop.v1', 'poiseKills'), n:3},
       {g:'string-echo', t:'오스티나토 딱정벌레 5마리 쓰러뜨리기', m:st('stringecho.v1', 'osts'), n:5},
       {g:'one-stroke', t:'끈기로 방 3개 끝내기', m:st('onestroke.v1', 'grits'), n:3},
       {g:'one-stroke', t:'먼지 다시 쌓인 방 6개 털기', m:st('onestroke.v1', 'dustRooms'), n:6},
@@ -1619,6 +1623,8 @@ h3{font-size:17px;margin:30px 4px 12px}
   (function(){
     const box = document.getElementById('news'); if(!box) return;
     const NEWS = [
+      {id:695, g:'workshop', ic:'⚖️', t:'새 부적: 저울 평형추', d:'남은 체력이 나보다 많거나 같은 적에게 40% 더 세게 들어가요. 보스와 덩치 큰 적에게 든든해요. 작업실 부적 41종. 업적 2개.'},
+      {id:694, g:'one-stroke', ic:'↘️', t:'새 기록: 대각선 횡단', d:'12칸 넘는 방을 한쪽 모서리 근처에서 시작해 맞은편 모서리 근처에서 끝내면 기록돼요. 3방마다 힌트 +1. 업적 2개.'},
       {id:693, g:'metronome', ic:'✂️', t:'새 음표: 스타카토 음표', d:'완벽으로 누른 뒤 바로 톡 뗄수록 큰 점수(0.08초 안이면 1,500점). 오래 누르고 있으면 점수가 줄어요. 업적 2개.'},
       {id:692, g:'ink-garden', ic:'🚧', t:'새 얼룩: 허들 얼룩', d:'"뛰어!" 하면 내 발밑에 허들을 세워요. 2초 안에 대시로 넘어야 하니 대시를 아껴 두어요. 업적 2개.'},
       {id:691, g:'string-echo', ic:'🎻', t:'새 장치: 모렌도 표지', d:'보라 mor. 표지에 닿으면 10초 동안 이미 다친 적에게 G현 활질이 1 더 아파요. 한 대 친 적을 끝까지 마무리해요. 업적 2개.'},
