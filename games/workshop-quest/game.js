@@ -129,6 +129,7 @@ const CHARMS = {
   knee:   {name:'무릎 보호대', desc:'둘레 8칸에 적이 2마리 이상 붙으면 받는 피해 -25%, 3마리 이상이면 -40%. 둘러싸여도 버티는 장인을 위한 부적', col:'#5A6B7D'},
   stud:   {name:'벽 탐지기', desc:'벽에 두 면 이상 붙어 구석에 몰린 적에게 35% 더 세게 들어가요. 적을 구석으로 몰아붙이는 장인의 부적', col:'#2E86AB'},
   lamp:   {name:'집게 작업등', desc:'둘레 2칸 안에 다른 적이 없는 외톨이 적에게 30% 더 세게 들어가요. 무리에서 떨어진 적을 하나씩 비춰 잡는 장인의 부적', col:'#E0A800'},
+  goggles: {name:'보안경', desc:'적에게 맞은 뒤 내 다음 한 방이 40% 더 세게 들어가요. 튄 파편에 한 번 맞고 나면 눈을 부릅뜨는 앙갚음의 부적', col:'#0CA678'},
   pliers: {name:'롱노즈 펜치', desc:'체력이 절반 아래로 남은 적에게 30% 더 세게 들어가요. 반쯤 풀린 나사를 끝까지 비틀어 빼는 장인의 부적', col:'#2E86C1'},
   crow:   {name:'쇠지렛대', desc:'보스에게 40%, 방어 3 이상인 단단한 적에게 20% 더 세게 들어가요. 큰 상대를 비틀어 여는 장인의 부적', col:'#C0392B'},
   watch:  {name:'현장 초시계', desc:'공격 네 번째마다 초시계가 딸깍! 그 한 방이 80% 세게 들어가요. 적이 바뀌어도 이어서 세요', col:'#3A9BDC'},
@@ -150,6 +151,7 @@ function studWalls(f){ let n = 0; for(const [dx, dy] of [[1, 0], [-1, 0], [0, 1]
 const TB_R = 3, TB_N = 3, TB_R1 = 1, TB_K = 1.5, TB_FOE = 1; // 타이머 상자: 3칸 안에서 나를 보면 3턴 뒤 둘레 1칸 폭발(나 ×1.5, 다른 적 ×1)
 const LAMP_K = 1.3, LAMP_R = 2; // 집게 작업등: 체비셰프 2칸 안에 다른 적이 없는 적 ×1.3(보스 포함)
 function lampLone(f){ return !foes.some(o => o !== f && !o.dead && Math.max(Math.abs(o.x - f.x), Math.abs(o.y - f.y)) <= LAMP_R); }
+const GOG_K = 1.4; // 보안경: 적에게 맞은 뒤 다음 한 방 ×1.4
 const PLIERS_K = 1.3, PLIERS_HP = .5; // 롱노즈 펜치: 체력이 절반 이하인 적 ×1.3(보스 포함)
 const CROW_BOSS = 1.4, CROW_HARD = 1.2, CROW_DEF = 3; // 쇠지렛대: 보스 ×1.4, 방어 3 이상 ×1.2
 const WATCH_N = 4, WATCH_K = 1.8; // 현장 초시계: 공격 4번째마다 ×1.8
@@ -263,6 +265,8 @@ const ACH = [
   {id:'lube30', name:'미끌미끌', desc:'윤활 스프레이로 공격을 누적 30번 피해요'},
   {id:'stud40', name:'구석 몰이', desc:'벽 탐지기로 구석에 몰린 적을 누적 40번 때려요'},
   {id:'studKill20', name:'막다른 골목', desc:'벽 탐지기로 구석에 몰린 적을 누적 20마리 쓰러뜨려요'},
+  {id:'goggles30', name:'부릅뜬 눈', desc:'보안경으로 맞은 뒤 되받아치기를 누적 30번 해요'},
+  {id:'gogglesKill15', name:'파편 값은 치렀어', desc:'보안경 되받아치기 한 방으로 적을 누적 15마리 쓰러뜨려요'},
   {id:'pliers40', name:'끝까지 비틀기', desc:'롱노즈 펜치로 체력이 절반 아래인 적을 누적 40번 때려요'},
   {id:'pliersKill20', name:'마무리 장인', desc:'롱노즈 펜치로 다친 적을 누적 20마리 쓰러뜨려요'},
   {id:'crow40', name:'비틀어 열기', desc:'쇠지렛대로 보스나 단단한 적을 누적 40번 때려요'},
@@ -673,6 +677,7 @@ function attack(f, mult = 1, pierce = false){
   let watchGo = false; if(charmIs('watch') && !attack.extra){ run.watchN = ((run.watchN || 0) + 1) % WATCH_N; if(run.watchN === 0){ watchGo = true; dmg = Math.round(dmg * WATCH_K); save.stats.watchHits = (save.stats.watchHits || 0) + 1; if(save.stats.watchHits >= 40) grant('watch40'); texts.push({x:f.x + .5, y:f.y - .7, v:'⏱ 딸깍!', t:.8, c:CHARMS.watch.col}); fx.push({ring:true, x:f.x + .5, y:f.y + .5, t:.3, max:.3, c:CHARMS.watch.col}); } else if(run.watchN === WATCH_N - 1) texts.push({x:run.x + .5, y:run.y - .7, v:'⏱ 다음!', t:.6, c:CHARMS.watch.col}); }
   let studGo = false; if(charmIs('stud') && !f.boss && studWalls(f) >= STUD_WALLS){ studGo = true; dmg = Math.round(dmg * STUD_K); save.stats.studHits = (save.stats.studHits || 0) + 1; if(save.stats.studHits >= 40) grant('stud40'); if(!attack.extra) texts.push({x:f.x + .5, y:f.y - .7, v:'📡 구석!', t:.6, c:CHARMS.stud.col}); }
   let lampGo = false; if(charmIs('lamp') && lampLone(f)){ lampGo = true; dmg = Math.round(dmg * LAMP_K); save.stats.lampHits = (save.stats.lampHits || 0) + 1; if(save.stats.lampHits >= 40) grant('lamp40'); if(!attack.extra) texts.push({x:f.x + .5, y:f.y - .7, v:'💡 외톨이!', t:.6, c:CHARMS.lamp.col}); }
+  let gogGo = false; if(run.gogArm && charmIs('goggles') && !attack.extra){ run.gogArm = false; gogGo = true; dmg = Math.round(dmg * GOG_K); save.stats.gogHits = (save.stats.gogHits || 0) + 1; if(save.stats.gogHits >= 30) grant('goggles30'); texts.push({x:f.x + .5, y:f.y - .45, v:'🥽 되받아!', t:.6, c:CHARMS.goggles.col}); }
   let pliersGo = false; if(charmIs('pliers') && f.hp <= f.max * PLIERS_HP){ pliersGo = true; dmg = Math.round(dmg * PLIERS_K); save.stats.pliersHits = (save.stats.pliersHits || 0) + 1; if(save.stats.pliersHits >= 40) grant('pliers40'); if(!attack.extra) texts.push({x:f.x + .5, y:f.y - .45, v:'비틀기!', t:.6, c:CHARMS.pliers.col}); }
   let crowGo = false; if(charmIs('crow') && (f.boss || f.def >= CROW_DEF)){ crowGo = true; dmg = Math.round(dmg * (f.boss ? CROW_BOSS : CROW_HARD)); save.stats.crowHits = (save.stats.crowHits || 0) + 1; if(f.boss) save.stats.crowBoss = (save.stats.crowBoss || 0) + 1; if(save.stats.crowHits >= 40) grant('crow40'); if(!attack.extra && !run.crowTold){ run.crowTold = true; texts.push({x:f.x + .5, y:f.y - .7, v:'🔧 지렛대!', t:.7, c:CHARMS.crow.col}); } }
   const viseWas = charmIs('vise') && !attack.extra && f.held > 0;
@@ -686,6 +691,7 @@ function attack(f, mult = 1, pierce = false){
   if(sandOn){ if(f.hp > 0 && f.def > 0 && (f.sanded || 0) < SAND_MAX){ f.def--; f.sanded = (f.sanded || 0) + 1; save.stats.sandGrind = (save.stats.sandGrind || 0) + 1; if(save.stats.sandGrind >= 40) grant('sand40'); texts.push({x:f.x + .5, y:f.y - .9, v:'슥삭 방어 -1', t:.7, c:CHARMS.sand.col}); fx.push({ring:true, x:f.x + .5, y:f.y + .5, t:.2, max:.2, c:CHARMS.sand.col}); }
     else if(f.hp <= 0 && f.sanded > 0){ save.stats.sandKills = (save.stats.sandKills || 0) + 1; if(save.stats.sandKills >= 20) grant('sandKill20'); } }
   if(crowGo && f.hp <= 0 && f.boss) grant('crowBoss');
+  if(gogGo && f.hp <= 0){ save.stats.gogKills = (save.stats.gogKills || 0) + 1; if(save.stats.gogKills >= 15) grant('gogglesKill15'); }
   if(pliersGo && f.hp <= 0){ save.stats.pliersKills = (save.stats.pliersKills || 0) + 1; if(save.stats.pliersKills >= 20) grant('pliersKill20'); }
   if(lampGo && f.hp <= 0){ save.stats.lampKills = (save.stats.lampKills || 0) + 1; if(save.stats.lampKills >= 20) grant('lampKill20'); }
   if(studGo && f.hp <= 0){ save.stats.studKills = (save.stats.studKills || 0) + 1; if(save.stats.studKills >= 20) grant('studKill20'); }
@@ -1638,6 +1644,7 @@ function hurt(d, who){
   if(run.guardT > 0 && d > 1){ const bl = Math.floor(d / 2); d -= bl; save.stats.guardBlock = (save.stats.guardBlock || 0) + bl; if(save.stats.guardBlock >= 100) grant('guard100');
     texts.push({x:run.x + .5, y:run.y - .45, v:'가호 -' + bl, t:.9, c:'#C99A12'}); fx.push({ring:true, x:run.x + .5, y:run.y + .5, t:.3, max:.3, c:'#E8B931'}); }
   run.hp -= d; shake = Math.max(shake, .2); hurtFlash = .25;
+  if(d > 0 && charmIs('goggles') && !run.gogArm){ run.gogArm = true; texts.push({x:run.x + .5, y:run.y - 1, v:'🥽 다음 한 방 +40%', t:.8, c:CHARMS.goggles.col}); }
   texts.push({x:run.x + .5, y:run.y, v:d, t:.8, c:'#E0352B'});
   sfx('hurt'); vib(30);
   if(run.hp <= 0){ run.hp = 0; die(who); }
