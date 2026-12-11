@@ -411,7 +411,7 @@ function renderToday(){
     </div>
     ${recoveryCardHtml(plan)}
     ${bagCardHtml(plan, type, tsp)}
-    ${wxCardHtml()}${cloCardHtml()}${idrCardHtml()}${tmpCardHtml()}
+    ${wxCardHtml()}${cloCardHtml()}${idrCardHtml()}${tmpCardHtml()}${icpCardHtml()}
   </div><div>
     <div class="card"><div class="spread"><h2>오늘 먹은 것</h2><button class="btn sm" data-go="food">${ico('plus')}적기</button></div>
       ${macroBars(food, tg, true)}</div>
@@ -7023,6 +7023,51 @@ document.addEventListener('click', ev => { const p=ev.target.closest('.tmp-card 
   openInterval({k:'tread', plan:tmpPlan(L), title:`🏃 ${TMP_P[v.p][1]}`, onDone:sec => tmpLog(v, L, sec)});
 });
 window.__tmp={st:tmpSt, calc:tmpCalc, segs:tmpSegs, plan:tmpPlan, log:tmpLog, kcal:tmpKcalMin, html:tmpCardHtml};
+/* ---------- 🚴 실내 자전거·로잉 프로그램: ICP_M bike(RPM·저항 단계)/row(분당 스트로크·느낌) × ICP_P 프로그램 [분,빠르기,단계,kind], 열량은 kind별 MET(ICP_MET)×몸무게, 막대·표(가운데 두 구간 반복이면 × n), openInterval(say로 빠르기·단계), 끝나면 logs type ivl k bike|row. 러닝머신 프로그램(#1222)의 기구 판. gym.icp {m,p{bike,row},n,hist 30} ---------- */
+const ICP_M={bike:['🚴','실내 자전거','RPM','저항'],row:['🚣','로잉머신','분당 스트로크','느낌']};
+const ICP_MET={warm:4,cool:3.5,easy:5.5,fast:8,work:10.5,rest:4};
+const ICP_FEEL={1:'아주 편하게',2:'편하게',3:'말은 할 수 있게',4:'숨차게',5:'힘껏'};
+const ICP_P={
+ bike:{end:['💚','편한 페달 30분','말은 할 수 있을 만큼 일정하게 밟아요. 심폐 바탕을 다져요.',[[5,80,3,'warm'],[20,85,5,'easy'],[5,75,2,'cool']]],
+  hill:['⛰️','언덕 오르기','저항을 올리고 천천히 무겁게 3분, 가볍게 1분을 5번. 허벅지 힘을 길러요.',[[5,80,3,'warm'],...Array.from({length:5},() => [[3,65,8,'fast'],[1,85,3,'rest']]).flat(),[5,75,2,'cool']]],
+  tab:['⚡','타바타 4분','20초 전력, 10초 쉬기를 8번. 짧고 굵게 끝내요.',[[5,80,3,'warm'],...Array.from({length:8},() => [[1/3,110,7,'work'],[1/6,70,2,'rest']]).flat(),[5,75,2,'cool']]],
+  pyr:['🔺','30·60·90 피라미드','세게 타는 시간을 30초→1분→1분 30초로 늘렸다 줄여요.',[[5,80,3,'warm'],[.5,100,7,'work'],[.5,75,3,'rest'],[1,95,7,'fast'],[1,75,3,'rest'],[1.5,90,7,'fast'],[1.5,75,3,'rest'],[1,95,7,'fast'],[1,75,3,'rest'],[.5,100,7,'work'],[.5,75,3,'rest'],[5,75,2,'cool']]]},
+ row:{base:['🌊','기초 20분','분당 20~22번으로 길고 고르게 당겨요. 자세를 먼저 익혀요.',[[5,20,2,'warm'],[10,22,3,'easy'],[5,18,1,'cool']]],
+  int:['🔁','1분·1분 × 8','1분 빠르게, 1분 천천히를 8번. 심폐를 끌어올려요.',[[5,20,2,'warm'],...Array.from({length:8},() => [[1,28,4,'fast'],[1,18,1,'rest']]).flat(),[3,18,1,'cool']]],
+  p500:['🏁','500m × 4 어림','2분(약 500m)을 힘껏, 2분 쉬기를 4번. 기록을 재 보세요.',[[5,20,2,'warm'],...Array.from({length:4},() => [[2,26,5,'work'],[2,18,1,'rest']]).flat(),[3,18,1,'cool']]],
+  long:['🛶','편하게 30분','분당 18~20번으로 길게. 지방을 쓰는 편한 유산소예요.',[[5,20,2,'warm'],[20,20,3,'easy'],[5,18,1,'cool']]]}};
+function icpSt(){ const v=LS.get('icp',null); const o=v&&typeof v==='object'?v:{}; if(!ICP_M[o.m]) o.m='bike'; o.p=o.p&&typeof o.p==='object'?o.p:{}; if(!ICP_P.bike[o.p.bike]) o.p.bike='end'; if(!ICP_P.row[o.p.row]) o.p.row='base'; o.n=+o.n||0; o.hist=Array.isArray(o.hist)?o.hist:[]; return o; }
+function icpSegs(v){ return ICP_P[v.m][v.p[v.m]][3].map(([m,r,l,k]) => ({m,r,l,k})); }
+function icpCalc(v){ const L=icpSegs(v); let min=0, kcal=0; L.forEach(x => { min+=x.m; kcal+=ICP_MET[x.k]*bw()*x.m/60; }); return {L, min:Math.round(min*10)/10, kcal:Math.round(kcal)}; }
+function icpLvTxt(m,l){ return m==='bike'?`${l}단계`:ICP_FEEL[l]; }
+function icpDur(m){ return m>=1?(Number.isInteger(m)?m+'분':Math.floor(m)+'분 '+Math.round((m%1)*60)+'초'):Math.round(m*60)+'초'; }
+function icpPlan(v,L){ const P=[{kind:'ready',t:10}]; L.forEach((x,i) => { P.push({kind:IV_KIND[x.k]?x.k:'easy', t:Math.round(x.m*60), k:v.m, say:v.m==='bike'?`${i?'':'시작해요. '}분당 ${x.r}회전, 저항 ${x.l}단계로 ${icpDur(x.m)}`:`${i?'':'시작해요. '}분당 ${x.r}번, ${ICP_FEEL[x.l]} ${icpDur(x.m)}`}); }); return P; }
+function icpLog(v, L, sec){ if(sec<60) return toast('1분 넘게 해야 기록에 넣어요'); let left=Math.max(0,sec-10), kcal=0; for(const x of L){ const t=Math.min(left, x.m*60); kcal+=ICP_MET[x.k]*bw()*t/3600; left-=t; if(left<=0) break; }
+  const now=Date.now(), min=Math.max(1, Math.round(sec/60)), M=ICP_M[v.m], P=ICP_P[v.m][v.p[v.m]];
+  S.logs.push({id:uid(), date:today(), type:'ivl', name:`${M[0]} ${M[1]} · ${P[1]}`, start:now-sec*1000, end:now, dur:min, vol:0, kcal:Math.round(kcal), items:[{k:v.m, sets:[{kg:'', reps:String(min), done:true}]}], icp:v.m+':'+v.p[v.m]}); saveLogs(); try{ syncLink(); }catch(e){}
+  v.n=(+v.n||0)+1; v.hist.unshift({d:today(), m:v.m, p:v.p[v.m], min, kcal:Math.round(kcal)}); v.hist=v.hist.slice(0,30); LS.set('icp',v); try{ render(); }catch(e){} toast(`${M[1]} ${min}분 · ${Math.round(kcal)}kcal를 기록했어요`); }
+function icpCardHtml(){ const v=icpSt(), M=ICP_M[v.m], P=ICP_P[v.m][v.p[v.m]], C=icpCalc(v), mr=Math.max(...C.L.map(x => x.r)), ml=Math.max(...C.L.map(x => x.l));
+  const help='실내 자전거와 로잉머신에서 따라 하는 프로그램이에요. 자전거는 분당 페달 회전수(RPM)와 저항 단계, 로잉은 분당 당기는 횟수와 힘 느낌을 알려 줘요. 기계마다 저항 단계가 달라서, "말은 할 수 있게"(보통)·"숨차게"(세게)·"힘껏"(전력) 느낌에 맞춰 단계를 조절해요. 열량은 강도별 운동 강도(MET)와 몸무게로 어림했어요. 안장은 페달이 가장 아래일 때 무릎이 살짝 굽는 높이, 로잉은 다리→몸→팔 순서로 당기고 거꾸로 돌아가요. 어지럽거나 가슴이 아프면 바로 멈춰요.';
+  const bars=C.L.map(x => `<i class="tmp-b ${x.k}" style="flex:${x.m};height:${Math.max(10,(x.l/ml*60+x.r/mr*40)).toFixed(0)}%" title="${icpDur(x.m)} · ${x.r} · ${icpLvTxt(v.m,x.l)}"></i>`).join('');
+  const mid=C.L.slice(1,-1), kf=x => x.m+'|'+x.r+'|'+x.l+'|'+x.k, rep=mid.length>=4 && mid.length%2===0 && mid.every((x,i) => kf(x)===kf(mid[i%2]));
+  const rows=(rep?[C.L[0], {...mid[0], n:mid.length/2}, {...mid[1], n:mid.length/2}, C.L[C.L.length-1]]:C.L).map(x => `<div class="tmp-r"><span>${x.k==='warm'?'몸 풀기':x.k==='cool'?'마무리':x.k==='work'||x.k==='fast'?'세게':'편하게'}</span><span>${icpDur(x.m)}${x.n>1?` × ${x.n}`:''}</span><span><b>${x.r}</b></span><span>${esc(icpLvTxt(v.m,x.l))}</span></div>`).join('');
+  const last=v.hist[0];
+  return `<div class="card icp-card"><div class="spread"><h2>${M[0]} 실내 자전거·로잉 프로그램 ${tip(help)}</h2>${v.n?`<span class="small muted">${v.n}번 했어요</span>`:''}</div>
+    <div class="row" style="gap:5px;margin-top:8px">${Object.entries(ICP_M).map(([k,x]) => `<button class="chip sm ${v.m===k?'on':''}" data-icpm="${k}">${x[0]} ${x[1]}</button>`).join('')}</div>
+    <div class="row" style="gap:5px;margin-top:6px;flex-wrap:wrap">${Object.entries(ICP_P[v.m]).map(([k,x]) => `<button class="chip sm ${v.p[v.m]===k?'on':''}" data-icpp="${k}">${x[0]} ${x[1]}</button>`).join('')}</div>
+    <p class="small" style="margin:8px 0 0">${esc(P[2])}</p>
+    <div class="tmp-bars">${bars}</div>
+    <div class="tmp-tb"><div class="tmp-r h"><span>구간</span><span>시간</span><span>${M[2]}</span><span>${M[3]}</span></div>${rows}</div>
+    <div class="stats tmp-st"><div class="stat"><small>시간</small><b>${C.min}<em>분</em></b></div><div class="stat"><small>열량 어림</small><b>${num(C.kcal)}<em>kcal</em></b></div></div>
+    <div class="row" style="gap:6px;margin-top:10px;align-items:center"><span class="small muted">${last?`지난번 ${last.d.slice(5).replace('-','/')} ${esc(ICP_P[last.m]&&ICP_P[last.m][last.p]?ICP_P[last.m][last.p][1]:'')} ${last.min}분`:(v.m==='bike'?'안장 높이부터 맞추고 시작해요':'발 끈을 단단히 매고 시작해요')}</span><span class="grow"></span><button class="btn sm primary" data-icp="go">▶ 따라 하기</button></div></div>`; }
+function icpRedraw(){ const el=document.querySelector('.icp-card'); if(!el) return; const w=document.createElement('div'); w.innerHTML=icpCardHtml(); el.replaceWith(w.firstElementChild); }
+document.addEventListener('click', ev => { const m=ev.target.closest('.icp-card [data-icpm]'), p=ev.target.closest('.icp-card [data-icpp]'), g=ev.target.closest('.icp-card [data-icp]'); if(!m&&!p&&!g) return; const v=icpSt();
+  if(m){ v.m=m.dataset.icpm; LS.set('icp',v); return icpRedraw(); }
+  if(p){ v.p[v.m]=p.dataset.icpp; LS.set('icp',v); return icpRedraw(); }
+  if(S.session) return toast('지금 하는 운동을 먼저 마쳐요'); const L=icpSegs(v), M=ICP_M[v.m];
+  openInterval({k:v.m, plan:icpPlan(v,L), title:`${M[0]} ${ICP_P[v.m][v.p[v.m]][1]}`, onDone:sec => icpLog(v, L, sec)});
+});
+window.__icp={st:icpSt, calc:icpCalc, segs:icpSegs, plan:icpPlan, log:icpLog, html:icpCardHtml};
 /* ---------- 운동 가방 챙기기: 오늘 계획(헬스장·종목·바벨·긴 운동)과 날씨로 챙길 것 목록, 체크는 그날만. gym.bag {cust:[{id,n}],chk:{날짜:[id]},full:{날짜:1},skip:{날짜:1}} ---------- */
 const BAG_GYM=[['g:shoe','실내 운동화'],['g:towel','수건'],['g:bottle','물병'],['g:wear','운동복·여벌 옷'],['g:lock','락커 열쇠·자물쇠'],['g:ear','이어폰']];
 const BAG_SP={run:[['run:shoe','러닝화'],['run:belt','러닝 벨트·폰 밴드'],['run:cap','모자']],swim:[['swim:suit','수영복'],['swim:gog','수경'],['swim:cap','수모'],['swim:wash','샤워용품']],golf:[['golf:glove','골프 장갑'],['golf:ball','공·티'],['golf:shoe','골프화']],
