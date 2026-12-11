@@ -325,6 +325,7 @@ function renderToday(){
     ${mobCardHtml()}
     ${snkCardHtml()}
     ${stCardHtml()}
+    ${wlkCardHtml()}
     ${brCardHtml()}
     ${sgCardHtml(plan, type, tsp)}
     ${toolsHtml()}
@@ -747,6 +748,29 @@ function stCardHtml(){ const D=stData(), mx=Math.max(10,...D.wk.map(x => x[1])),
     ${D.next?`<div class="st-goal"><div class="spread small"><span>${last?`${last[2]} ${esc(last[1])} 넘음 → `:''}다음: <b>${esc(D.next[1])}</b></span><span>${num(Math.round(D.next[0]-D.m))}m 남음</span></div><div class="st-bar"><i style="width:${Math.max(2,pct)}%"></i></div></div>`
       :`<p class="small" style="margin:8px 0 0">🏔️ 에베레스트 높이를 넘었어요! 대단해요.</p>`}
     <div class="small muted" style="margin-top:6px">층고 <select id="stH" aria-label="층고">${[2.6,2.8,3,3.3,3.6].map(v => `<option value="${v}"${v===D.h?' selected':''}>${v}m</option>`).join('')}</select> (아파트 약 2.8m, 사무실 약 3.3m)</div></div>`; }
+/* ---------- 하루 걸음 수: 폰 걸음 앱 숫자를 옮겨 적거나 건강 앱 CSV(S.health)를 써요. gym.walk {날:걸음} 400일, gym.walkGoal 기본 7000 ---------- */
+function wlkData(){ const W=LS.get('walk',{}), H={}; (S.health||[]).forEach(h => { if(h.steps) H[h.date]=h.steps; }); const t=today(), goal=+LS.get('walkGoal',7000)||7000;
+  const at=d => W[d]!=null?W[d]:(H[d]||0), wk=Array.from({length:7},(_,i) => { const d=addDays(t,i-6); return [d, at(d)]; });
+  let streak=0; for(let i=0;i<400;i++){ const d=addDays(t,-i), v=at(d); if(v>=goal) streak++; else if(i>0) break; }
+  let m30=0, n30=0, sum30=0; for(let i=0;i<30;i++){ const v=at(addDays(t,-i)); if(v){ n30++; sum30+=v; if(v>=goal) m30++; } }
+  const stride=(+settings.height||170)*.415/100, kg=bodyKg();
+  return {W, t, goal, today:at(t), y:at(addDays(t,-1)), wk, streak, m30, avg30:n30?Math.round(sum30/n30):0, km:n => Math.round(n*stride/100)/10, kcal:n => Math.round(n*.00057*kg), src:W[t]==null&&H[t]?'csv':''}; }
+function wlkCardHtml(){ const D=wlkData(), mx=Math.max(D.goal*1.2,...D.wk.map(x => x[1])), pct=Math.min(100, Math.round(D.today/D.goal*100)), wkAvg=Math.round(D.wk.reduce((a,x) => a+x[1],0)/7), left=Math.max(0, D.goal-D.today);
+  return `<div class="card wlk-card"><div class="spread"><h2>👟 하루 걸음 ${tip('폰 걸음 앱(삼성 헬스·건강 앱 등)의 오늘 걸음 수를 옮겨 적으면 목표·연속 기록을 챙겨 줘요. 연결 탭에서 건강 앱 CSV를 가져온 날은 그 값을 써요. 거리는 키×0.415 보폭, 열량은 몸무게로 어림한 값이에요. 운동 기록·리그 점수와는 따로 세요.')}</h2><span class="small muted">${D.streak?`${D.streak}일 연속 목표`:`목표 ${num(D.goal)}`}</span></div>
+    <div class="st-top"><div><b>${num(D.today)}</b><small>오늘 걸음${D.src?' (CSV)':''}</small></div><div><b>${D.km(D.today)}</b><small>km</small></div><div><b>${D.kcal(D.today)}</b><small>kcal</small></div></div>
+    <div class="st-goal"><div class="spread small"><span>${pct>=100?'🎉 오늘 목표 채웠어요':`목표까지 <b>${num(left)}</b>걸음 (약 ${Math.max(1,Math.round(left/100))}분 걷기)`}</span><span>${pct}%</span></div><div class="st-bar"><i style="width:${Math.max(2,pct)}%"></i></div></div>
+    <div class="row wlk-in" style="gap:6px;flex-wrap:wrap;margin:10px 0 8px;align-items:center"><select id="wlkDay" aria-label="날짜" style="width:auto;flex:none"><option value="0">오늘</option><option value="1">어제</option></select><input type="number" id="wlkN" inputmode="numeric" min="0" max="80000" step="1" placeholder="${D.today||'걸음 수'}" style="width:110px" aria-label="걸음 수"><button class="btn sm primary" id="wlkSave">적기</button>${[1000,3000].map(n => `<button class="chip" data-wlkadd="${n}">+${num(n)}</button>`).join('')}</div>
+    <div class="st-wk wlk-wk">${D.wk.map(([d,v]) => `<span title="${d} ${num(v)}걸음"><i style="height:${v?Math.max(4,v/mx*78):2}%" class="${v>=D.goal?'ok':''} ${d===D.t?'on':''}"></i><small>${'일월화수목금토'[parseYmd(d).getDay()]}</small></span>`).join('')}</div>
+    <p class="small muted" style="margin:6px 0 0">7일 평균 ${num(wkAvg)}걸음 · 30일 중 목표 ${D.m30}일${D.avg30?` · 30일 평균 ${num(D.avg30)}`:''} · <span style="color:#34C759">■</span> 목표 채운 날</p>
+    <div class="small muted" style="margin-top:6px">하루 목표 <select id="wlkGoal" aria-label="하루 목표 걸음" style="width:auto;display:inline-block">${[4000,5000,6000,7000,8000,10000,12000].map(v => `<option value="${v}"${v===D.goal?' selected':''}>${num(v)}</option>`).join('')}</select> 걸음 (하루 7천 보쯤부터 건강 효과가 크다는 연구가 많아요)</div></div>`; }
+function wlkRedraw(){ const el=document.querySelector('.wlk-card'); if(!el) return; const w=document.createElement('div'); w.innerHTML=wlkCardHtml(); el.replaceWith(w.firstElementChild); }
+function wlkSet(d, n){ const W=LS.get('walk',{}), D0=wlkData(), was=D0.today>=D0.goal; W[d]=Math.max(0, Math.min(80000, Math.round(n))); const ks=Object.keys(W).sort(); if(ks.length>400) ks.slice(0, ks.length-400).forEach(k => delete W[k]); LS.set('walk', W); LS.set('walkN', (LS.get('walkN',0)||0)+1);
+  const D=wlkData(); if(d===D.t && !was && D.today>=D.goal) toast(`🎉 오늘 ${num(D.goal)}걸음 채웠어요${D.streak>1?` · ${D.streak}일 연속`:''}`); else toast(`${d===D.t?'오늘':'어제'} ${num(W[d])}걸음 적었어요`); wlkRedraw(); }
+document.addEventListener('click', ev => { const t=ev.target; if(t.closest('#wlkSave')){ const n=parseInt($('#wlkN').value,10); if(!(n>=0)) return toast('걸음 수를 숫자로 적어 주세요'); const d=addDays(today(), -(+$('#wlkDay').value||0)); return wlkSet(d, n); }
+  const a=t.closest('[data-wlkadd]'); if(a){ const d=addDays(today(), -(+($('#wlkDay')||{}).value||0)), D=wlkData(); return wlkSet(d, (d===D.t?D.today:D.y)+(+a.dataset.wlkadd)); } });
+document.addEventListener('keydown', ev => { if(ev.key==='Enter' && ev.target && ev.target.id==='wlkN'){ ev.preventDefault(); $('#wlkSave').click(); } });
+document.addEventListener('change', ev => { if(ev.target && ev.target.id==='wlkGoal'){ LS.set('walkGoal', +ev.target.value); setTimeout(wlkRedraw); } });
+window.__wlk={data:wlkData, set:wlkSet, html:wlkCardHtml};
 function stRedraw(){ const el=document.querySelector('.st-card'); if(!el) return; const w=document.createElement('div'); w.innerHTML=stCardHtml(); el.replaceWith(w.firstElementChild); }
 document.addEventListener('click', ev => { const b=ev.target.closest('[data-stadd]'); if(!b) return; const Z=LS.get('stairs',{}), t=today(), before=stData();
   Z[t]=Math.max(0, Math.min(500, (Z[t]||0)+(+b.dataset.stadd))); if(!Z[t]) delete Z[t]; LS.set('stairs', Z);
