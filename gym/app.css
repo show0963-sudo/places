@@ -1146,3 +1146,11 @@ button.pg-tag.due{display:block;margin-top:4px;border:0;cursor:pointer;backgroun
 .gbk-g span{display:flex;flex-direction:column;font-size:12px;padding:8px;border-radius:10px;background:rgba(127,127,140,.12)}
 .gbk-g b{font-size:16px}
 @media (max-width:520px){.gbk-g{grid-template-columns:repeat(2,1fr)}}
+
+/* 다음 끼니 추천 */
+.nxm-sc{margin-bottom:8px}
+.nxm-list{display:flex;flex-direction:column;gap:6px}
+.nxm-it{display:flex;align-items:center;gap:10px;width:100%;text-align:left;border:0;border-radius:14px;padding:10px 12px;font:inherit;color:inherit;cursor:pointer;background:rgba(127,127,140,.12)}
+.nxm-it b{display:block;line-height:1.4}.nxm-it small{opacity:.75}
+.nxm-it em{flex:none;font-style:normal;font-size:12px;font-weight:600;color:#0A84FF;background:rgba(10,132,255,.14);padding:5px 9px;border-radius:999px}
+.nxm-it:hover{background:rgba(127,127,140,.2)}

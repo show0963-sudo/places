@@ -248,6 +248,8 @@ document.addEventListener('click', e => { const t=e.target.closest('[data-ctx],[
   const name=t.dataset.ctx||t.dataset.ctshow, hid=ctHidden(tab), i=hid.indexOf(name);
   if(t.dataset.ctshow!=null){ if(i>=0) hid.splice(i,1); ctSet(tab,hid); ctTidy(tab); const c=[...$('#v-'+tab).querySelectorAll('[data-ct]')].find(x => x.dataset.ct===name); if(c){ c.scrollIntoView({block:'center',behavior:'smooth'}); c.classList.add('rc-flash'); setTimeout(() => c.classList.remove('rc-flash'),1200); } return; }
   if(i>=0) hid.splice(i,1); else hid.push(name); ctSet(tab,hid); ctTidy(tab); }, true);
+[['today','renderToday'],['plan','renderPlan'],['food','renderFood'],['record','renderRecord']].forEach(([t,n]) => { const o={renderToday,renderPlan,renderFood,renderRecord}[n]; const w=function(){ const r=o.apply(this,arguments); try{ ctTidy(t); }catch(e){} return r; };
+  if(n==='renderToday') renderToday=w; else if(n==='renderPlan') renderPlan=w; else if(n==='renderFood') renderFood=w; else renderRecord=w; });
 window.__ct={tidy:ctTidy, hidden:ctHidden, set:ctSet, edit:t => { CT_EDIT=t||''; ctTidy(S.tab); }};
 function renderTheme(){ const d=document.documentElement.dataset.theme==='dark'; $('#themeBtn').innerHTML = ico(d?'sun':'moon'); }
 $('#themeBtn').onclick = () => { const d=document.documentElement.dataset.theme==='dark'?'light':'dark'; document.documentElement.dataset.theme=d; try{localStorage.setItem('nook-theme', d)}catch(e){} renderTheme(); render(); };
@@ -1932,6 +1934,7 @@ function renderFood(){
     <div class="card"><div class="spread"><h2>몸무게</h2><div class="row"><input type="number" id="wIn" step="0.1" inputmode="decimal" placeholder="${esc(settings.weight)}" style="width:96px"><button class="btn sm primary" id="wSave">적기</button></div></div>
       ${ws.length>1?weightChart(ws):'<p class="small muted" style="margin:6px 0 0">두 번 이상 적으면 변화 그래프가 보여요.</p>'}${wgoalHtml()}</div>
     ${protSplitHtml(d)}
+    ${nxmCardHtml(d)}
     ${shopCardHtml()}
     ${suppCardHtml(d)}
     ${balanceCardHtml()}
@@ -2467,6 +2470,30 @@ function shopCardHtml(){ const C=shopSt(), P=targets().p, wk=isoWeek(today()), c
     <p class="small" style="margin:2px 0 8px">하루 목표 <b>${P}g</b> 중 <select id="shPct" aria-label="장보기로 채울 몫">${[50,60,70,80,90].map(v => `<option value="${v}"${v===C.pct?' selected':''}>${v}%</option>`).join('')}</select> × <select id="shDays" aria-label="며칠 치">${[3,5,7].map(v => `<option value="${v}"${v===C.days?' selected':''}>${v}일</option>`).join('')}</select> = <b>${Math.round(per)}g</b></p>
     <div class="sh-pick">${SHOP_F.map(f => `<button class="chip ${C.pick.includes(f[0])?'on':''}" data-shp="${f[0]}">${f[1]} ${f[2]}</button>`).join('')}</div>
     ${picks.length?`<div class="sh-list">${rows}</div><div class="row" style="justify-content:flex-end;gap:6px;margin-top:8px"><button class="btn sm" data-shcopy="1">목록 복사</button></div>`:'<p class="small muted">식품을 1~5개 골라 주세요.</p>'}</div>`; }
+/* ---------- 다음 끼니 추천: 오늘 남은 열량·단백질에 맞는 1~3가지 음식 조합(D.FOODS)을 상황(집밥·편의점·외식·가볍게)별로 골라 주고, 눌러서 끼니에 바로 넣기. gym.nxm {sc} */
+const NXM_SC=[['home','🍚 집밥',['곡류','단백질','채소','한식','과일','유제품']],['cvs','🏪 편의점',['간편식','유제품','과일','간식'],['훈제 닭가슴살 1팩','달걀 1개','삶은 달걀 흰자 3개','참치캔 1개(100g)']],['out','🍽 외식',['한식','외식']],['lite','🥗 가볍게',['과일','유제품','채소','간식','단백질']]];
+function nxmSlot(){ const h=new Date().getHours(); return h<10?'b':h<15?'l':h<21?'d':'s'; }
+function nxmRole(f){ return (f.cat==='곡류'||f.c>=50)?'main':(f.cat==='단백질'||(f.cat==='유제품'&&f.p>=8)||(['한식','외식','간편식'].includes(f.cat)&&f.p>=15))?'prot':'side'; }
+function nxmPick(rem,needP,sc){ const S0=NXM_SC.find(x => x[0]===sc)||NXM_SC[0], tg=targets(); let pool=D.FOODS.filter(f => S0[2].includes(f.cat) || (S0[3]||[]).includes(f.n)).filter(f => f.cat!=='음료');
+  if(sc==='lite') pool=pool.filter(f => f.kcal<=250 && nxmRole(f)!=='main'); const T=sc==='lite'?Math.min(rem,300):Math.min(rem, Math.max(450, tg.kcal/3)), pn=Math.max(10, Math.min(needP||10, tg.p/3*1.2)), maxN=sc==='out'?1:sc==='lite'?2:3, out=[], n=pool.length;
+  const add=ids => { const it=ids.map(i => pool[i]); if(it.length>maxN) return; const r={main:0,prot:0,side:0}; it.forEach(f => r[nxmRole(f)]++); if(r.main>1||r.prot>1||r.side>1) return;
+    if(sc==='home' && (!r.main || !r.prot || it.some(f => (nxmRole(f)==='main' && !/밥/.test(f.n)) || /쉐이크|프로틴/.test(f.n)))) return; if(sc==='out' && r.side) return;
+    const kcal=it.reduce((a,f) => a+f.kcal,0), p=it.reduce((a,f) => a+f.p,0); if(kcal>rem || kcal<T*.4) return;
+    out.push({it, kcal, p, s:Math.min(p,pn)/pn*50 + Math.max(0,1-Math.abs(T-kcal)/T)*40 + (r.side&&sc!=='out'?4:0)}); };
+  for(let a=0;a<n;a++){ add([a]); for(let b=a+1;b<n;b++){ add([a,b]); for(let c=b+1;c<n;c++) add([a,b,c]); } }
+  out.sort((x,y) => y.s-x.s); const used=new Set(), res=[]; for(const o of out){ const key=o.it.filter(f => sc==='lite'||nxmRole(f)!=='side').map(f => f.k); if(key.some(k => used.has(k))) continue; key.forEach(k => used.add(k)); res.push(o); if(res.length>=3) break; } return res; }
+function nxmCardHtml(d){ const st=LS.get('nxm',{}), sc=st.sc||'home', t=foodTotals(d), tg=targets(), rem=Math.round(tg.kcal-t.kcal), needP=Math.max(0,Math.round(tg.p-t.p)), sl=d===today()?nxmSlot():'s', sn=(SLOTS.find(x => x[0]===sl)||SLOTS[3])[1];
+  const head=`<div class="card nxm-card"><h2>다음 끼니 추천 ${tip('오늘 목표에서 남은 열량과 단백질을 채우기 좋은 조합을 식단 목록에서 골라 줘요. 상황을 고르고, 마음에 드는 조합을 누르면 끼니에 바로 들어가요. 값은 1인분 기준 어림값이에요.')}</h2>`;
+  if(rem<120) return head+`<p class="small muted" style="margin:4px 0 0">오늘 목표 열량을 거의 채웠어요${needP>10?`. 단백질이 ${needP}g 남았다면 흰자나 그릭요거트처럼 가벼운 것이 좋아요`:''}.</p></div>`;
+  const L=nxmPick(rem,needP,sc);
+  return head+`<p class="small" style="margin:2px 0 8px">남은 열량 <b>${num(rem)}kcal</b> · 단백질 <b>${needP}g</b></p>
+    <div class="chips nxm-sc">${NXM_SC.map(x => `<button class="chip ${x[0]===sc?'on':''}" data-nxmsc="${x[0]}">${x[1]}</button>`).join('')}</div>
+    ${L.length?`<div class="nxm-list">${L.map((o,i) => `<button class="nxm-it" data-nxm="${o.it.map(f => f.k).join(',')}" data-nxmslot="${sl}"><span class="grow"><b>${o.it.map(f => esc(f.n)).join(' + ')}</b><small>${num(o.kcal)}kcal · 단백질 ${num(o.p)}g${needP>0&&o.p>=needP?' · 단백질 채움 ✓':''}</small></span><em>${esc(sn)}에 넣기</em></button>`).join('')}</div>`:'<p class="small muted">이 상황에 맞는 조합이 없어요. 다른 상황을 골라 보세요.</p>'}</div>`; }
+function nxmRedraw(){ const el=document.querySelector('.nxm-card'); if(!el) return; const w=document.createElement('div'); w.innerHTML=nxmCardHtml(S.foodDay); el.replaceWith(w.firstElementChild); }
+document.addEventListener('click', e => { const c=e.target.closest('[data-nxmsc]'); if(c){ LS.set('nxm',{sc:c.dataset.nxmsc}); nxmRedraw(); return; }
+  const b=e.target.closest('[data-nxm]'); if(!b) return; const d=S.foodDay, ks=b.dataset.nxm.split(',').filter(k => FOODK[k]); if(!ks.length) return;
+  ks.forEach(k => (S.meals[d]=S.meals[d]||[]).push({slot:b.dataset.nxmslot||'s', k, q:1})); saveMeals(); renderFood(); toast(`${(SLOTS.find(x => x[0]===b.dataset.nxmslot)||SLOTS[3])[1]}에 ${ks.length}가지를 넣었어요`); });
+window.__nxm={pick:nxmPick, html:nxmCardHtml};
 function shopRedraw(){ const el=document.querySelector('.sh-card'); if(!el) return; const w=document.createElement('div'); w.innerHTML=shopCardHtml(); el.replaceWith(w.firstElementChild); }
 document.addEventListener('click', ev => { const t=ev.target, b=t.closest('[data-shp]'); if(b){ const C=shopSt(), k=b.dataset.shp; if(C.pick.includes(k)) C.pick=C.pick.filter(x => x!==k); else { if(C.pick.length>=5) return toast('5개까지 고를 수 있어요'); C.pick.push(k); } LS.set('shop', C); return shopRedraw(); }
   if(t.closest('[data-shcopy]')){ const C=shopSt(), P=targets().p, per=P*C.pct/100*C.days, picks=SHOP_F.filter(f => C.pick.includes(f[0])), each=per/picks.length;
