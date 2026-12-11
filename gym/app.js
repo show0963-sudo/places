@@ -1671,6 +1671,65 @@ function vidCardHtml(){ const L=vidL(), f=VID_FORM, C=Object.fromEntries(VID_C.m
     <div class="vid-top"><button class="btn sm" data-vid="pick">🎲 골라 줘</button><span class="small muted">${L.length}개 · 이번 주 ${wkN}번 따라 함</span></div>
     ${cats.length>1?`<div class="vid-cats"><button class="chip${VID_F?'':' on'}" data-vidf="">전체</button>${cats.map(c => `<button class="chip${VID_F===c?' on':''}" data-vidf="${c}">${(C[c]||VID_C[0])[1]} ${(C[c]||VID_C[0])[2]}</button>`).join('')}</div>`:''}
     ${pk?`<div class="small vid-pkm">오늘은 <b>${esc(pk.t||'이 영상')}</b> 어때요?</div>${row(pk)}`:''}${shown.filter(x => !pk||x.id!==pk.id).slice(0,10).map(row).join('')}</div>`; }
+/* ---------- 자세 영상 보관함: 동작별로 내 자세를 짧게 찍어(최대 30초) 기기에 모아 두고, 느리게·나란히 비교해 봐요. IndexedDB 'gym-clips' {id,k,d,blob,dur,kg,reps}, 메타 gym.fcl {n} · 40개까지 ---------- */
+const FCL={db:null, meta:null};
+function fclDb(){ if(FCL.db) return Promise.resolve(FCL.db); return new Promise((ok, no) => { const r=indexedDB.open('gym-clips', 1); r.onupgradeneeded=() => r.result.createObjectStore('c', {keyPath:'id'}); r.onsuccess=() => { FCL.db=r.result; ok(r.result); }; r.onerror=() => no(r.error); }); }
+async function fclAll(){ const db=await fclDb(); return new Promise((ok, no) => { const q=db.transaction('c').objectStore('c').getAll(); q.onsuccess=() => ok(q.result.sort((a,b) => a.id<b.id?-1:1)); q.onerror=() => no(q.error); }); }
+async function fclPut(o){ const db=await fclDb(); return new Promise((ok, no) => { const t=db.transaction('c','readwrite'); t.objectStore('c').put(o); t.oncomplete=ok; t.onerror=() => no(t.error); }); }
+async function fclDel(id){ const db=await fclDb(); return new Promise((ok, no) => { const t=db.transaction('c','readwrite'); t.objectStore('c').delete(id); t.oncomplete=ok; t.onerror=() => no(t.error); }); }
+async function fclSave(k, blob, dur){ const kg=(() => { const L=lastSets(k); return L&&L.length?L[L.length-1]:null; })(); const id=today()+'-'+Date.now().toString(36);
+  await fclPut({id, k, d:today(), blob, dur:Math.round(dur||0), kg:kg&&kg.kg?+kg.kg:0, reps:kg?+kg.reps||0:0});
+  let L=await fclAll(); while(L.length>40){ await fclDel(L[0].id); L.shift(); } const m=LS.get('fcl',{}); m.n=(+m.n||0)+1; LS.set('fcl',m); fclLoad(); toast(`${EXK[k]?EXK[k].n:''} 자세 영상을 저장했어요`); }
+function fclCardHtml(){ return `<div class="card fcl-card"><div class="spread"><h2>🎬 자세 영상 보관함 ${tip('동작마다 내 자세를 10~30초 찍어 모아 두면, 몇 주 뒤 같은 동작 영상과 나란히 놓고 느리게 비교할 수 있어요. 폰을 옆(또는 앞)에 세워 두고 찍어요. 영상은 이 기기에만 저장되고(40개까지), 어디에도 올라가지 않아요.')}</h2></div>
+    <div class="row" style="gap:6px;flex-wrap:wrap"><button class="btn sm primary" data-fcl="rec">● 찍기</button><button class="btn sm" data-fcl="file">📁 영상 넣기</button><input type="file" id="fclIn" accept="video/*" hidden></div>
+    <div id="fclList" class="fcl-list"><p class="small muted" style="margin:8px 0 0">불러오는 중이에요</p></div></div>`; }
+const fclUrls=[]; function fclUrl(b){ const u=URL.createObjectURL(b); fclUrls.push(u); return u; }
+async function fclLoad(){ const box=document.getElementById('fclList'); if(!box) return; let L=[]; try{ L=await fclAll(); }catch(e){ box.innerHTML='<p class="small muted">이 브라우저에서는 영상을 저장할 수 없어요.</p>'; return; }
+  FCL.list=L; if(!L.length){ box.innerHTML='<p class="small muted" style="margin:8px 0 0">스쿼트·데드리프트처럼 자세가 중요한 동작부터 찍어 보세요. 같은 동작을 두 번 넘게 찍으면 처음과 지금을 나란히 비교해요.</p>'; return; }
+  const by={}; L.forEach(x => (by[x.k]=by[x.k]||[]).push(x));
+  box.innerHTML=Object.entries(by).sort((a,b) => b[1][b[1].length-1].id.localeCompare(a[1][a[1].length-1].id)).map(([k,xs]) => `<div class="fcl-g"><div class="fcl-h"><b>${esc(EXK[k]?EXK[k].n:k)}</b><small>${xs.length}개</small>${xs.length>1?`<button class="btn sm ghost" data-fclcmp="${k}">처음과 지금 나란히</button>`:''}</div>
+    <div class="fcl-row">${xs.slice().reverse().map(x => `<button class="fcl-th" data-fclv="${x.id}"><span>▶</span><small>${x.d.slice(5).replace('-','/')}${x.kg?` · ${x.kg}kg`:''}${x.dur?` · ${x.dur}초`:''}</small></button>`).join('')}</div></div>`).join('')
+    +`<p class="small muted" style="margin:6px 0 0">${L.length}/40개 · 이 기기에만 있어요</p>`; }
+const FCL_SPD=[1,.5,.25];
+function fclView(id){ const x=(FCL.list||[]).find(y => y.id===id); if(!x) return;
+  openSheet(`<h2>${esc(EXK[x.k]?EXK[x.k].n:'')} · ${fmtDay(x.d)}</h2><p class="sub">${x.kg?`${x.kg}kg × ${x.reps}회 무렵 · `:''}화면을 누르면 멈춰요</p><video class="fcl-v" id="fclV" src="${fclUrl(x.blob)}" playsinline muted loop autoplay></video>
+    <div class="row fcl-sp">${FCL_SPD.map(v => `<button class="chip ${v===1?'on':''}" data-fclsp="${v}">×${v}</button>`).join('')}<button class="chip" data-fclst="-1">◀ 한 장면</button><button class="chip" data-fclst="1">한 장면 ▶</button></div>
+    <div class="foot"><button class="btn" id="fclDel">지우기</button><button class="btn primary" id="fclOk">닫기</button></div>`, sh => { const v=$('#fclV',sh);
+    v.onclick=() => v.paused?v.play():v.pause(); $$('[data-fclsp]',sh).forEach(b => b.onclick=() => { v.playbackRate=+b.dataset.fclsp; $$('[data-fclsp]',sh).forEach(y => y.classList.toggle('on', y===b)); v.play(); });
+    $$('[data-fclst]',sh).forEach(b => b.onclick=() => { v.pause(); try{ v.currentTime=Math.max(0, v.currentTime+(+b.dataset.fclst)/30); }catch(e){} });
+    $('#fclOk',sh).onclick=closeSheet; $('#fclDel',sh).onclick=async e => { const b=e.target; if(b.dataset.sure!=='1'){ b.dataset.sure='1'; b.textContent='한 번 더 누르면 지워요'; return; } await fclDel(x.id); closeSheet(); toast('영상을 지웠어요'); fclLoad(); }; }); }
+function fclCompare(k){ const xs=(FCL.list||[]).filter(y => y.k===k); if(xs.length<2) return; const a=xs[0], z=xs[xs.length-1];
+  openSheet(`<h2>${esc(EXK[k]?EXK[k].n:'')} · 처음과 지금</h2><p class="sub">${fmtDay(a.d)} → ${fmtDay(z.d)}</p><div class="fcl-two"><figure><video id="fclA" src="${fclUrl(a.blob)}" playsinline muted loop></video><figcaption>처음 ${a.d.slice(5).replace('-','/')}${a.kg?` · ${a.kg}kg`:''}</figcaption></figure><figure><video id="fclZ" src="${fclUrl(z.blob)}" playsinline muted loop></video><figcaption>지금 ${z.d.slice(5).replace('-','/')}${z.kg?` · ${z.kg}kg`:''}</figcaption></figure></div>
+    <div class="row fcl-sp"><button class="chip" id="fclBoth">▶ 같이 재생</button>${FCL_SPD.map(v => `<button class="chip ${v===1?'on':''}" data-fclsp="${v}">×${v}</button>`).join('')}</div><div class="foot"><button class="btn primary" id="fclOk">닫기</button></div>`, sh => {
+    const A=$('#fclA',sh), Z=$('#fclZ',sh); $('#fclBoth',sh).onclick=e => { if(A.paused||Z.paused){ A.currentTime=0; Z.currentTime=0; A.play(); Z.play(); e.target.textContent='⏸ 멈추기'; } else { A.pause(); Z.pause(); e.target.textContent='▶ 같이 재생'; } };
+    $$('[data-fclsp]',sh).forEach(b => b.onclick=() => { A.playbackRate=Z.playbackRate=+b.dataset.fclsp; $$('[data-fclsp]',sh).forEach(y => y.classList.toggle('on', y===b)); }); $('#fclOk',sh).onclick=closeSheet; }); }
+let fclState=null;
+async function fclRec(k){ if(fclState) return; if(!navigator.mediaDevices?.getUserMedia||!window.MediaRecorder) return toast('이 브라우저는 영상을 찍을 수 없어요'); let cam='environment';
+  const el=document.createElement('div'); el.className='ivl fclr'; el.setAttribute('role','dialog'); el.setAttribute('aria-label','자세 영상 찍기'); document.body.appendChild(el); document.documentElement.classList.add('nr-hide');
+  const st=fclState={el, k, stream:null, rec:null, ch:[], t0:0, iv:0, cd:0};
+  const close=() => { clearInterval(st.iv); clearInterval(st.cd); try{ st.rec&&st.rec.state!=='inactive'&&(st.rec.onstop=null, st.rec.stop()); }catch(e){} st.stream&&st.stream.getTracks().forEach(t => t.stop()); el.remove(); document.documentElement.classList.remove('nr-hide'); fclState=null; };
+  el.innerHTML=`<header class="ivl-top"><button class="icon-btn" data-fclq="x" aria-label="닫기">✕</button><b>${esc(EXK[k].n)} 자세 찍기</b><span class="ivl-tot" id="fclT">준비</span></header>
+    <div class="fclr-main"><video id="fclLive" playsinline muted autoplay></video><b class="fclr-cd" id="fclCd"></b></div>
+    <div class="ivl-foot"><button class="btn" data-fclq="flip">🔄 카메라 바꾸기</button><button class="btn primary" data-fclq="go" id="fclGo">● 3초 뒤 시작</button></div>`;
+  const open=async () => { st.stream&&st.stream.getTracks().forEach(t => t.stop()); try{ st.stream=await navigator.mediaDevices.getUserMedia({video:{facingMode:{ideal:cam}, width:{ideal:720}, height:{ideal:1280}}, audio:false}); }catch(e){ close(); toast('카메라를 켜지 못했어요. 주소창의 카메라 허용을 확인해 주세요'); return false; } const v=$('#fclLive',el); v.srcObject=st.stream; v.play().catch(()=>{}); return true; };
+  if(!await open()) return;
+  const stop=() => { if(st.rec&&st.rec.state==='recording') st.rec.stop(); };
+  el.addEventListener('click', async e => { const b=e.target.closest('[data-fclq]'); if(!b) return; const a=b.dataset.fclq;
+    if(a==='x') return close(); if(a==='flip'){ if(st.rec) return; cam=cam==='environment'?'user':'environment'; return open(); }
+    if(a==='stop') return stop();
+    if(a==='go'){ if(st.rec||st.cd) return; let n=3; const cdEl=$('#fclCd',el); cdEl.textContent=n; b.disabled=true; st.cd=setInterval(() => { n--; if(n>0){ cdEl.textContent=n; return; } clearInterval(st.cd); st.cd=0; cdEl.textContent='';
+      const mt=['video/webm;codecs=vp9','video/webm;codecs=vp8','video/webm','video/mp4'].find(t => MediaRecorder.isTypeSupported&&MediaRecorder.isTypeSupported(t)); try{ st.rec=new MediaRecorder(st.stream, mt?{mimeType:mt, videoBitsPerSecond:1800000}:undefined); }catch(er){ close(); return toast('영상을 찍지 못했어요'); }
+      st.rec.ondataavailable=ev => ev.data.size&&st.ch.push(ev.data); st.rec.onstop=async () => { const dur=(Date.now()-st.t0)/1000, blob=new Blob(st.ch, {type:st.rec.mimeType||'video/webm'}); close(); if(dur<2) return toast('2초보다 짧아 저장하지 않았어요'); try{ await fclSave(k, blob, dur); }catch(er){ toast('영상을 저장하지 못했어요. 저장 공간을 확인해 주세요'); } };
+      st.rec.start(500); st.t0=Date.now(); b.disabled=false; b.dataset.fclq='stop'; b.textContent='■ 그만 찍기'; try{ navigator.vibrate&&navigator.vibrate(80); }catch(er){}
+      st.iv=setInterval(() => { const s2=(Date.now()-st.t0)/1000; const t=$('#fclT',el); if(t) t.textContent=`● ${Math.floor(s2)}초 / 30초`; if(s2>=30) stop(); }, 250); }, 1000); } }); }
+document.addEventListener('click', e => { const t=e.target, b=t.closest('[data-fcl]'), v=t.closest('[data-fclv]'), c=t.closest('[data-fclcmp]');
+  if(b){ if(b.dataset.fcl==='rec') return pickMoveSheet(k => fclRec(k)); if(b.dataset.fcl==='file'){ const i=document.getElementById('fclIn'); i&&i.click(); } return; }
+  if(v) return fclView(v.dataset.fclv); if(c) return fclCompare(c.dataset.fclcmp); });
+document.addEventListener('change', e => { if(e.target.id!=='fclIn') return; const f=e.target.files&&e.target.files[0]; e.target.value=''; if(!f) return; if(f.size>60e6) return toast('60MB보다 큰 영상은 넣을 수 없어요');
+  pickMoveSheet(async k => { const u=URL.createObjectURL(f), v=document.createElement('video'); v.preload='metadata'; v.src=u; const dur=await new Promise(ok => { v.onloadedmetadata=() => ok(isFinite(v.duration)?v.duration:0); v.onerror=() => ok(0); setTimeout(() => ok(0), 3000); }); URL.revokeObjectURL(u);
+    try{ await fclSave(k, f, dur); }catch(er){ toast('영상을 저장하지 못했어요'); } }); });
+new MutationObserver(() => { const b=document.getElementById('fclList'); if(b&&!b.dataset.on){ b.dataset.on='1'; fclLoad(); } }).observe(document.body, {childList:true, subtree:true});
+window.__fcl={all:fclAll, save:fclSave, load:fclLoad, view:fclView, cmp:fclCompare, rec:fclRec};
 function vidRedraw(){ const el=document.querySelector('.vid-card'); if(!el) return; const w=document.createElement('div'); w.innerHTML=vidCardHtml(); el.replaceWith(w.firstElementChild); }
 document.addEventListener('click', ev => { const t=ev.target, st=t.closest('[data-vidstar]');
   if(st){ const [id,n]=st.dataset.vidstar.split(':'), L=vidL(), x=L.find(y => y.id===id); if(!x) return; x.star=x.star===+n?0:+n; LS.set('vids',L); return vidRedraw(); }
@@ -1751,7 +1810,7 @@ function renderMoves(){
   const xf=exFirsts(), anyLog=Object.keys(xf).length>0;
   const list=D.EX.filter(e => (S.moveG==='all'||e.g===S.moveG) && (!S.moveMine||e.t<=settings.tier) && (!q||e.n.includes(q)) && (!S.moveNew||!xf[e.k]) && (!S.moveFav||prefOf(e.k)>0));
   v.innerHTML = `<div class="hello"><h1>동작 안내</h1><p>동작 ${D.EX.length}개를 기구 단계별로 모았어요. 누르면 3D 시범과 순서, 주의할 점, 내 최고 기록이 보여요.</p></div>
-  ${exploreCardHtml(xf)}${backCardHtml()}${pqCardHtml()}${mmqCardHtml()}${plqCardHtml()}${mfqCardHtml()}${nextTierHtml(xf)}${gbyCardHtml()}${diyCardHtml()}${vidCardHtml()}${gtmCardHtml()}${gtqCardHtml()}
+  ${exploreCardHtml(xf)}${backCardHtml()}${pqCardHtml()}${mmqCardHtml()}${plqCardHtml()}${mfqCardHtml()}${nextTierHtml(xf)}${gbyCardHtml()}${diyCardHtml()}${vidCardHtml()}${fclCardHtml()}${gtmCardHtml()}${gtqCardHtml()}
   <div class="card"><div class="toolbar"><input type="search" id="mq" placeholder="동작 이름 찾기" value="${esc(S.moveQ)}"><label class="chip ${S.moveMine?'on':''}" id="mine" data-tip="지금 운동방 기구(${esc(tierName())})로 할 수 있는 동작만 보여요."><span>내 기구로 되는 것만</span></label>${anyLog?`<label class="chip ${S.moveNew?'on':''}" id="mnew" data-tip="아직 한 번도 기록하지 않은 동작만 보여요."><span>안 해 본 것만</span></label>`:''}${Object.values(LS.get('pref',{})).some(x => x>0)?`<label class="chip ${S.moveFav?'on':''}" id="mfav" data-tip="자주 넣기로 고른 동작만 보여요."><span>⭐ 자주 넣기</span></label>`:''}</div>
     <div class="chips" style="margin-top:10px">${[['all','전체'],...Object.entries(D.GROUPS)].map(([k,n]) => `<button class="chip ${S.moveG===k?'on':''}" data-g="${k}">${n}</button>`).join('')}</div>
     <div class="moves">${list.map(e => { const b=bestE1(e.k); return `<button class="mv" data-move="${e.k}"><span class="mi">${ico(e.g==='cardio'?'flame':e.g==='mobility'?'moves':'dumbbell')}</span><span class="grow"><b>${esc(e.n)}</b><small>${D.GROUPS[e.g]} · ${D.TIERS[e.t].short}${b?` · 최고 ${Math.round(b)}kg`:''}</small></span>${prefOf(e.k)>0?'<span class="tag pf">⭐</span>':prefOf(e.k)<0?'<span class="tag">계획에서 뺌</span>':''}${anyLog&&!xf[e.k]&&e.t<=settings.tier?'<span class="tag new">처음</span>':''}${DEMO.has(e.k)?'<span class="tag acc">3D 시범</span>':''}${e.t>settings.tier?'<span class="tag">기구 필요</span>':''}</button>`; }).join('') || '<div class="empty"><b>맞는 동작이 없어요</b></div>'}</div></div>`;
