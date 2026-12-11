@@ -735,6 +735,9 @@ body.inst-drum .kw-card{display:none}
 .mterm-row button{padding:4px 10px!important;font-size:12px!important;min-height:0!important;border-radius:999px!important}.mterm-row button.on{background:#0A84FF!important;color:#fff!important;border-color:transparent!important}
 .mdots.mute i{opacity:.35}
 .lsc-go{background:rgba(10,132,255,.2)!important;border-color:rgba(10,132,255,.5)!important;color:inherit!important;font-size:13px!important}
+.lrn-bar{display:flex;gap:3px;margin:8px 0 6px}.lrn-bar i{flex:1;height:6px;border-radius:3px;background:var(--line)}.lrn-bar i.on{background:#30D158}.lrn-bar i.cur{background:rgba(10,132,255,.6)}
+.lrn-list{display:flex;flex-direction:column;gap:5px}.lrn-it{display:flex;align-items:flex-start;gap:10px;text-align:left;padding:7px 10px;border-radius:12px;background:var(--line);border:0;color:inherit;font:inherit;cursor:pointer;width:100%}.lrn-it .ck{flex:none;width:24px;height:24px;border-radius:8px;display:grid;place-items:center;font-size:14px;background:rgba(127,127,127,.18)}.lrn-it.on .ck{background:#30D158;color:#fff;font-weight:700}.lrn-it.on b{opacity:.7}
+.lrn-it .tx{display:flex;flex-direction:column;gap:1px;font-size:14px}.lrn-it small{font-size:12px;opacity:.7}.lrn-it small.au{color:#30D158;opacity:1}.lrn-it small.ds{opacity:.8}.lrn-it.cur{outline:1.5px solid rgba(10,132,255,.7)}
 .im-bar{display:flex;height:12px;border-radius:6px;overflow:hidden;background:rgba(120,120,128,.15);margin-top:10px}.im-bar i{display:block;height:100%}.im-bar .ct{background:#34C759}.im-bar .sc{background:#0A84FF}.im-bar .out{background:#FF9500}
 .iv-ans button.ok{background:rgba(52,199,89,.22)!important}.iv-ans button.no{background:rgba(255,59,48,.2)!important}
 .rhy-play{margin:4px 0 10px;padding:14px;border:1px solid var(--line);border-radius:16px;background:var(--bg)}
@@ -880,6 +883,10 @@ body.inst-drum .kw-card{display:none}
   <div class="card pn-card" id="pnCard" hidden><details id="pnDet"><summary><b>이 곡 메모</b> <span class="hint" id="pnSum"></span></summary>
     <div class="pn-list" id="pnList"></div>
     <div class="row" style="margin-top:8px"><input type="text" id="pnText" maxlength="60" placeholder="예: 4번 손가락 높게, 활 끝까지" style="flex:1;min-width:150px" aria-label="곡 메모"><input type="number" id="pnM" min="1" placeholder="마디" style="width:64px" aria-label="마디(선택)"><button id="pnAdd">추가</button></div></details></div>
+  <div class="card pn-card lrn-card" id="lrnCard" hidden><details id="lrnDet"><summary><b>곡 익히기 단계</b> <span class="hint" id="lrnSum"></span></summary>
+    <div class="lrn-bar" id="lrnBar" aria-hidden="true"></div>
+    <div class="lrn-list" id="lrnList"></div>
+    <div class="row" style="margin-top:8px;gap:6px;align-items:center"><span class="hint" style="font-size:12px">완성 목표일</span><input type="date" id="lrnGoal" style="width:150px" aria-label="완성 목표일"><span class="hint" id="lrnPace" style="font-size:12px;flex:1"></span></div></details></div>
   <div class="card pn-card fm-card" id="fmCard" hidden><details id="fmDet"><summary><b>곡 구간 나누기</b> <span class="hint" id="fmSum"></span></summary>
     <div class="fm-strip" id="fmStrip" aria-hidden="true"></div>
     <div class="fm-list" id="fmList"></div>
@@ -2200,7 +2207,7 @@ function noteMidi(n){const p=n.Pitch;let sh=0;try{sh=n.ParentStaffEntry.ParentSt
 async function openPiece(rec){
   if(P.playing||WT.on)stopTake(true);
   piece=rec;settings.lastPiece=rec.id;if(!rec.exercise){settings.lastSong=rec.id;try{FLOW.pid=rec.id;FLOW.pname=rec.name;flowSave()}catch(e){}}saveSettings();
-  $('#pTitle').textContent=rec.name;$('#pSub').textContent='불러오는 중…';try{pnRender(true);fmRender()}catch(e){}try{rspRender()}catch(e){}
+  $('#pTitle').textContent=rec.name;$('#pSub').textContent='불러오는 중…';try{pnRender(true);fmRender()}catch(e){}try{rspRender()}catch(e){}try{lrnRender()}catch(e){}
   scoreReady=false;
   if(!osmd)osmd=new opensheetmusicdisplay.OpenSheetMusicDisplay(scoreEl,{autoResize:false,backend:'svg',drawTitle:true,drawSubtitle:false,drawComposer:true,drawPartNames:true,autoBeam:true,followCursor:false,cursorsOptions:[{type:0,color:'#007AFF',alpha:0.45,follow:false}]});
   try{osmd.EngravingRules.DefaultFontFamily='Pretendard Variable, Pretendard, sans-serif'}catch(e){}  // 악보 글자(제목·파트 이름·셈여림 글)도 Pretendard
@@ -4204,6 +4211,35 @@ function fmRender(){const c=$('#fmCard');if(!c)return;if(!piece||piece.exercise|
     +(cover.size<N&&L.length?`<div class="hint" style="font-size:12px">아직 안 나눈 마디가 ${N-cover.size}개 있어요.</div>`:'')
     :`<div class="hint" style="font-size:12px">A·B·코다처럼 이름을 붙여 두면 구간마다 얼마나 정확한지 보고 바로 연습할 수 있어요. 곡은 ${N}마디예요.</div>`;
   const nx=L.length?Math.max(...L.map(x=>x.e))+1:1;if(!$('#fmS').value||+$('#fmS').value>N)$('#fmS').placeholder=nx<=N?String(nx):'시작';}
+/* ---------- 곡 익히기 단계: 듣기→읽기→느리게 끝까지→구간 다듬기→원템포 통연주→외워서→남 앞에서. vp.lrn {pid:{st:{k:날짜},goal}} 60곡, 기록으로 된 것 같은 단계는 "기록 있음" ---------- */
+const LRN=[['listen','🎧','원곡 듣기','좋은 연주를 3번 넘게 들어 곡의 모양을 귀에 넣어요.'],['read','📖','악보 읽기','조표·박자·어려운 리듬을 확인하고 운지·활 표시를 적어요.'],['slow','🐢','느리게 끝까지','70~80% 빠르기로 처음부터 끝까지 멈추지 않고 쳐요.'],['sect','🔧','어려운 구간 다듬기','틀리는 마디만 잘라 3~5번씩 반복해요.'],['tempo','🎯','원템포 통연주','원래 빠르기로 끝까지 85점 넘게 쳐요.'],['memo','🧠','외워서 연주','악보 없이 처음부터 끝까지 쳐요.'],['stage','🎤','남 앞에서 연주','가족·친구 앞이나 영상으로 한 번 연주해요.']];
+function lrnAll(){return LS.get('lrn',{})}
+function lrnOf(pid){return lrnAll()[pid]||{st:{}}}
+function lrnPut(pid,o){const A=lrnAll();o.at=Date.now();A[pid]=o;const ks=Object.keys(A);if(ks.length>60)ks.sort((a,b)=>(A[a].at||0)-(A[b].at||0)).slice(0,ks.length-60).forEach(k=>delete A[k]);LS.set('lrn',A)}
+function lrnAuto(pid){const T=takes.filter(t=>t.pid===pid&&!t.wait),N=(piece&&piece.id===pid&&measures&&measures.length)?measures.length:Math.max(0,...T.map(t=>(t.em||0)+1));
+  const full=t=>N>=4&&(t.sm||0)===0&&t.em!=null&&t.em>=N-1,o={};
+  if(pnList(pid).length)o.read=1;
+  if(T.some(t=>full(t)&&t.ratio&&t.ratio<.92))o.slow=1;
+  if(T.filter(t=>!full(t)).length>=8)o.sect=1;
+  if(T.some(t=>full(t)&&(!t.ratio||t.ratio>=.95)&&t.score>=85))o.tempo=1;
+  try{if((memData().items||[]).some(x=>x.pid===pid&&(x.reps||0)>=1))o.memo=1}catch(e){}
+  return o}
+function lrnRender(){const c=$('#lrnCard');if(!c)return;if(!piece||piece.exercise){c.hidden=true;return}c.hidden=false;
+  const R=lrnOf(piece.id),st=R.st||{},au=lrnAuto(piece.id),done=LRN.filter(x=>st[x[0]]).length,cur=LRN.find(x=>!st[x[0]]);
+  $('#lrnSum').textContent=done===LRN.length?'모든 단계를 마쳤어요 🎉':`${done}/${LRN.length}단계${cur?` · 지금: ${cur[2]}`:''}`;
+  $('#lrnBar').innerHTML=LRN.map(x=>`<i class="${st[x[0]]?'on':cur&&cur[0]===x[0]?'cur':''}"></i>`).join('');
+  $('#lrnList').innerHTML=LRN.map(x=>{const d=st[x[0]],now=cur&&cur[0]===x[0];
+    return`<button class="lrn-it${d?' on':''}${now?' cur':''}" data-lrn="${x[0]}" aria-pressed="${!!d}"><span class="ck">${d?'✓':x[1]}</span><span class="tx"><b>${x[2]}</b>${d?`<small>${d.slice(5).replace('-','/')} 마침</small>`:au[x[0]]?'<small class="au">기록 있음 · 눌러서 체크</small>':''}${now&&!d?`<small class="ds">${x[3]}</small>`:''}</span></button>`}).join('');
+  const g=$('#lrnGoal');g.value=R.goal||'';g.min=todayKey();
+  let pace='';if(R.goal&&cur){const left=LRN.length-done,days=Math.round((new Date(R.goal+'T00:00')-new Date(todayKey()+'T00:00'))/864e5);
+    pace=days<0?'목표일이 지났어요. 새 날짜를 골라요':days===0?`오늘이 목표일 · ${left}단계 남음`:`D-${days} · ${left}단계 남음 · ${days/left>=7?'주에 한 단계면 넉넉해요':days/left>=3?`${Math.max(1,Math.floor(days/left))}일에 한 단계씩`:'빠듯해요. 매일 조금씩'}`}
+  else if(R.goal&&!cur)pace='목표 안에 마쳤어요';
+  $('#lrnPace').textContent=pace}
+$('#lrnCard').addEventListener('click',e=>{const b=e.target.closest('[data-lrn]');if(!b||!piece)return;const R=lrnOf(piece.id);R.st=R.st||{};const k=b.dataset.lrn;
+  if(R.st[k])delete R.st[k];else{R.st[k]=todayKey();const i=LRN.findIndex(x=>x[0]===k);if(LRN.every(x=>R.st[x[0]]))toast('곡 익히기 모든 단계를 마쳤어요 🎉');else toast(`${LRN[i][2]} 마침`)}
+  lrnPut(piece.id,R);LS.set('lrnN',(LS.get('lrnN',0)||0)+1);lrnRender()});
+$('#lrnGoal').addEventListener('change',e=>{if(!piece)return;const R=lrnOf(piece.id);R.goal=e.target.value||'';lrnPut(piece.id,R);lrnRender()});
+window.__lrn={auto:lrnAuto,of:lrnOf,render:lrnRender};
 function fmNextName(L){const used=new Set(L.map(x=>x.n));for(const c of 'ABCDEFGHIJKLMNOP')if(!used.has(c))return c;return '구간'+(L.length+1)}
 $('#fmAdd').onclick=()=>{if(!piece||!measures.length)return;const N=measures.length,L=fmList(piece.id);
   let s=+$('#fmS').value||+$('#fmS').placeholder||1,e=+$('#fmE').value||Math.min(N,s+7);s=clamp(s,1,N);e=clamp(e,1,N);if(e<s)[s,e]=[e,s];
@@ -7447,7 +7483,7 @@ function pcRender(){const box=$('#pcSum');if(!box)return;if(!piece||!measures.le
     $('#pcSpark').innerHTML=`<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="최근 ${T.length}판 점수 흐름"><line x1="0" x2="${W}" y1="${Y(90)}" y2="${Y(90)}" stroke="rgba(36,138,61,.35)" stroke-dasharray="3 3"/>
       <polyline points="${T.map((t,i)=>X(i).toFixed(1)+','+Y(t.score).toFixed(1)).join(' ')}" fill="none" stroke="#007AFF" stroke-width="2" stroke-linejoin="round"/>
       ${T.map((t,i)=>`<circle cx="${X(i).toFixed(1)}" cy="${Y(t.score).toFixed(1)}" r="${i===T.length-1?3.5:2}" fill="#007AFF"><title>${t.score}점</title></circle>`).join('')}</svg>`}
-  try{fmRender()}catch(e){}try{rspRender()}catch(e){}}
+  try{fmRender()}catch(e){}try{rspRender()}catch(e){}try{lrnRender()}catch(e){}}
 $('#pcGo').onclick=()=>{ensureAudio();fxEnter(true)};
 $('#pcMore').onclick=()=>{const on=!document.body.classList.contains('ctl-open');document.body.classList.toggle('ctl-open',on);$('#pcMore').setAttribute('aria-expanded',String(on));$('#pcMore').textContent=on?'설정 접기':'세부 설정'};
 /* 홈: 이번 주 7일 연습량 */
