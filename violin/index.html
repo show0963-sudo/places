@@ -957,6 +957,13 @@ body.inst-drum .kw-card{display:none}
  #wpsPrint .ln{border-bottom:1px solid #999;height:20px}
  #wpsPrint .cols{display:flex;gap:14px}#wpsPrint .cols>div{flex:1}
 }
+.lrc-rec{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin:8px 0}.lrc-rec .lrc-t{font-variant-numeric:tabular-nums;font-size:22px;font-weight:700;min-width:70px}
+.lrc-dot{width:10px;height:10px;border-radius:50%;background:#FF453A;animation:lrcB 1s infinite}@keyframes lrcB{50%{opacity:.25}}
+.lrc-tags{display:flex;flex-wrap:wrap;gap:6px;margin:6px 0}.lrc-tags button{font-size:13px;padding:6px 12px;border-radius:16px}
+.lrc-item{border-top:1px solid rgba(120,120,128,.2);padding:10px 0}.lrc-item .lrc-h{display:flex;align-items:center;gap:8px}.lrc-item .lrc-h b{flex:1;font-size:14px}.lrc-item audio{width:100%;margin-top:6px;height:36px}
+.lrc-mk{display:flex;flex-wrap:wrap;gap:6px;margin-top:6px}.lrc-mk span{display:inline-flex;align-items:center;gap:4px;font-size:12px;padding:3px 4px 3px 9px;border-radius:12px;background:rgba(10,132,255,.18)}
+.lrc-mk span button{font-size:11px;padding:1px 6px;border-radius:9px;border:0;background:rgba(255,255,255,.12);color:inherit}
+.lrc-last{font-size:12px;opacity:.8;margin-top:4px}
 .im-bar{display:flex;height:12px;border-radius:6px;overflow:hidden;background:rgba(120,120,128,.15);margin-top:10px}.im-bar i{display:block;height:100%}.im-bar .ct{background:#34C759}.im-bar .sc{background:#0A84FF}.im-bar .out{background:#FF9500}
 .iv-ans button.ok{background:rgba(52,199,89,.22)!important}.iv-ans button.no{background:rgba(255,59,48,.2)!important}
 .rhy-play{margin:4px 0 10px;padding:14px;border:1px solid var(--line);border-radius:16px;background:var(--bg)}
@@ -2356,6 +2363,10 @@ body.inst-drum .kw-card{display:none}
     <div class="hw-form"><input type="text" id="hwT" maxlength="60" placeholder="숙제 (예: 3번째 줄 활 나누기 천천히)" aria-label="숙제">
       <div class="row hw-opt"><select id="hwP" aria-label="곡"><option value="">곡 없이</option></select><input type="number" id="hwA" min="1" max="999" placeholder="마디" aria-label="시작 마디"><span class="hint">~</span><input type="number" id="hwB" min="1" max="999" placeholder="마디" aria-label="끝 마디"><input type="number" id="hwBpm" min="30" max="240" placeholder="♩=" aria-label="목표 빠르기"><select id="hwG" aria-label="주 목표"><option value="3">주 3일</option><option value="4">주 4일</option><option value="5" selected>주 5일</option><option value="7">매일</option></select><button class="primary" id="hwAdd">적기</button></div></div>
     <div id="hwBody"></div>
+  </div>
+  <div class="card lrc-card" id="lrcCard" style="margin-top:12px"><div class="card-head"><h2>레슨 녹음 책갈피</h2><span class="hint" id="lrcSum"></span></div>
+    <p class="hint" data-help="레슨을 녹음하면서 중요한 말이 나올 때 📍 책갈피(활·음정·박자·숙제·칭찬)를 눌러 두면, 나중에 그 자리부터 바로 다시 들을 수 있어요. 책갈피는 숙제로 보낼 수도 있어요. 녹음은 이 기기 안에만 저장돼요(최근 12개). 녹음 전에 선생님께 꼭 허락을 받아요.">선생님 말씀을 녹음하고 중요한 순간에 책갈피를 꽂아요</p>
+    <div id="lrcBody"></div>
   </div>
   <div class="card wish-card" id="wishCard" style="margin-top:12px"><div class="card-head"><h2>배우고 싶은 곡</h2><span class="hint" id="wishSum"></span></div>
     <p class="hint" data-help="언젠가 연주하고 싶은 곡을 모아 두고, 다음에 배울 곡을 골라요. 시작하기 전에 여러 번 들어 두면 선율과 빠르기가 머리에 들어와 훨씬 빨리 익어요. 🎧를 누를 때마다 들은 횟수를 세고, 곡 이름을 누르면 유튜브에서 찾아 들을 수 있어요.">연주하고 싶은 곡을 모으고, 시작 전에 충분히 들어 봐요.</p>
@@ -8921,6 +8932,44 @@ function wpsPrint(){let el=document.getElementById('wpsPrint');if(!el){el=docume
   const done=()=>{document.documentElement.classList.remove('wps-on');window.removeEventListener('afterprint',done)};window.addEventListener('afterprint',done);setTimeout(()=>{try{window.print()}catch(e){done()}},60)}
 (function(){const b=$('#wpsBtn');if(b)b.onclick=wpsPrint})();
 window.__wps={html:wpsHtml,print:wpsPrint};
+/* ---------- 레슨 녹음 책갈피: 레슨 녹음 중 📍(활·음정·박자·숙제·칭찬+글) → 그 자리부터 다시 듣기, 숙제로 보내기. 소리는 IndexedDB videos 'lrec|id', 목록 vp.lrec [{id,d,dur,t,marks[{s,k,x}]}] 12 ---------- */
+var LRC_K=[['bow','🎻','활'],['pit','🎯','음정'],['rhy','🥁','박자'],['hw','📝','숙제'],['good','👍','칭찬'],['etc','📍','기타']],LRC=null;
+function lrcList(){return LS.get('lrec',[])}
+function lrcFmt(s){s=Math.max(0,Math.round(s));return Math.floor(s/60)+':'+String(s%60).padStart(2,'0')}
+function lrcShow(){const box=$('#lrcBody');if(!box)return;const L=lrcList();$('#lrcSum').textContent=L.length?`${L.length}번 녹음`:'';
+  let h='';if(LRC&&LRC.rec){const el=(Date.now()-LRC.t0)/1000;h+=`<div class="lrc-rec"><span class="lrc-dot"></span><span class="lrc-t" id="lrcT">${lrcFmt(el)}</span><button class="primary" data-lrc="stop">■ 녹음 끝내기</button></div>
+    <div class="lrc-tags">${LRC_K.map(([k,i,n])=>`<button data-lrcm="${k}">${i} ${n}</button>`).join('')}</div><div class="row" style="gap:6px"><input type="text" id="lrcX" maxlength="40" placeholder="책갈피에 붙일 말 (선택)" style="flex:1"></div>
+    <div class="lrc-last" id="lrcLast">${LRC.marks.length?`책갈피 ${LRC.marks.length}개 · 마지막 ${lrcFmt(LRC.marks[LRC.marks.length-1].s)} ${esc(LRC_K.find(x=>x[0]===LRC.marks[LRC.marks.length-1].k)[2])}`:'중요한 말이 나오면 위 단추를 눌러요'}</div>`}
+  else h+=`<div class="row" style="margin:8px 0"><button class="primary" data-lrc="go">● 레슨 녹음 시작</button><span class="hint">녹음 전에 선생님께 허락을 받아요</span></div>`;
+  h+=L.slice().reverse().map(r=>`<div class="lrc-item" data-lrcid="${r.id}"><div class="lrc-h"><b>${esc(r.t||'레슨')} · ${r.d.slice(5).replace('-','/')}</b><span class="hint">${lrcFmt(r.dur)}</span><button class="link" data-lrcplay="${r.id}">▶ 듣기</button><button class="link" data-lrcx="${r.id}" aria-label="지우기">✕</button></div>
+    ${r.marks.length?`<div class="lrc-mk">${r.marks.map((m,i)=>{const K=LRC_K.find(x=>x[0]===m.k)||LRC_K[5];return`<span><button data-lrcj="${r.id}:${i}" title="이 자리부터 듣기" style="background:none;padding:0;font-size:12px">${K[1]} ${lrcFmt(m.s)}${m.x?' '+esc(m.x):''}</button>${m.hw?'':`<button data-lrchw="${r.id}:${i}" title="숙제로 보내기">→숙제</button>`}</span>`}).join('')}</div>`:''}</div>`).join('');
+  box.innerHTML=h}
+async function lrcStart(){if(LRC)return;if(!window.MediaRecorder||!navigator.mediaDevices)return toast('이 브라우저는 녹음을 할 수 없어요');let st;
+  try{st=await navigator.mediaDevices.getUserMedia({audio:true})}catch(e){return toast('마이크를 쓸 수 없어요, 브라우저에서 마이크 허용을 눌러 주세요')}
+  const mt=['audio/webm;codecs=opus','audio/webm','audio/mp4'].find(t=>MediaRecorder.isTypeSupported&&MediaRecorder.isTypeSupported(t));let rec;try{rec=new MediaRecorder(st,mt?{mimeType:mt,audioBitsPerSecond:48000}:undefined)}catch(e){st.getTracks().forEach(t=>t.stop());return toast('녹음을 시작하지 못했어요')}
+  LRC={rec,st,ch:[],marks:[],t0:Date.now(),iv:0,wl:null};rec.ondataavailable=e=>e.data.size&&LRC&&LRC.ch.push(e.data);rec.start(1000);
+  try{if(navigator.wakeLock)LRC.wl=await navigator.wakeLock.request('screen')}catch(e){}
+  LRC.iv=setInterval(()=>{const t=$('#lrcT');if(t&&LRC)t.textContent=lrcFmt((Date.now()-LRC.t0)/1000)},500);lrcShow()}
+function lrcStop(){const S=LRC;if(!S)return;const dur=(Date.now()-S.t0)/1000;S.rec.onstop=async()=>{S.st.getTracks().forEach(t=>t.stop());clearInterval(S.iv);S.wl&&S.wl.release().catch(()=>{});LRC=null;
+    if(dur<5){toast('5초보다 짧아 저장하지 않았어요');return lrcShow()}
+    const id=Date.now().toString(36)+Math.random().toString(36).slice(2,5),blob=new Blob(S.ch,{type:S.rec.mimeType||'audio/webm'});
+    try{await DB.put('videos',{id:'lrec|'+id,blob,lrec:true})}catch(e){toast('녹음을 저장하지 못했어요');return lrcShow()}
+    const L=lrcList();L.push({id,d:todayKey(),dur:Math.round(dur),t:'레슨',marks:S.marks});while(L.length>12){const o=L.shift();try{await DB.del('videos','lrec|'+o.id)}catch(e){}}LS.set('lrec',L);toast(`레슨 녹음 ${lrcFmt(dur)}을 저장했어요`);lrcShow()};
+  try{S.rec.stop()}catch(e){}}
+async function lrcPlay(id,at){const item=document.querySelector(`.lrc-item[data-lrcid="${id}"]`);if(!item)return;let a=item.querySelector('audio');
+  if(!a){const v=await DB.get('videos','lrec|'+id).catch(()=>null);if(!v||!v.blob)return toast('녹음이 지워졌어요');a=document.createElement('audio');a.controls=true;a.src=URL.createObjectURL(v.blob);item.appendChild(a)}
+  const go=()=>{try{a.currentTime=Math.max(0,(at||0)-3)}catch(e){}a.play().catch(()=>{})};
+  const fix=()=>{if(a.duration===Infinity||isNaN(a.duration)){a.addEventListener('durationchange',()=>{a.currentTime=0;setTimeout(go,50)},{once:true});try{a.currentTime=1e101}catch(e){go()}}else go()};if(a.readyState>=1)fix();else a.addEventListener('loadedmetadata',fix,{once:true})}
+(function(){const box=$('#lrcBody');if(!box)return;box.addEventListener('click',async e=>{const t=e.target,b=t.closest('[data-lrc]'),m=t.closest('[data-lrcm]'),p=t.closest('[data-lrcplay]'),j=t.closest('[data-lrcj]'),x=t.closest('[data-lrcx]'),hw=t.closest('[data-lrchw]');
+  if(b){if(b.dataset.lrc==='go')return lrcStart();if(b.dataset.lrc==='stop')return lrcStop()}
+  if(m&&LRC){const xi=$('#lrcX'),s=(Date.now()-LRC.t0)/1000;LRC.marks.push({s:Math.round(s*10)/10,k:m.dataset.lrcm,x:(xi&&xi.value.trim()||'').slice(0,40)});if(xi)xi.value='';try{navigator.vibrate&&navigator.vibrate(30)}catch(_){}const l=$('#lrcLast');if(l){const K=LRC_K.find(y=>y[0]===m.dataset.lrcm);l.textContent=`책갈피 ${LRC.marks.length}개 · 마지막 ${lrcFmt(s)} ${K[2]}`}return}
+  if(p)return lrcPlay(p.dataset.lrcplay,0);
+  if(j){const[id,i]=j.dataset.lrcj.split(':');const r=lrcList().find(y=>y.id===id);if(r&&r.marks[+i])lrcPlay(id,r.marks[+i].s);return}
+  if(hw){const[id,i]=hw.dataset.lrchw.split(':'),L=lrcList(),r=L.find(y=>y.id===id),mk=r&&r.marks[+i];if(!mk)return;const K=LRC_K.find(y=>y[0]===mk.k)||LRC_K[5];
+    const H=hwSt();H.items.push({id:Date.now().toString(36)+Math.random().toString(36).slice(2,5),t:(mk.x||`${K[2]} (레슨 녹음 ${lrcFmt(mk.s)})`).slice(0,60),g:5,log:{},at:todayKey()});H.n++;try{hwSave(H)}catch(_){LS.set('hw',H)}mk.hw=1;LS.set('lrec',L);toast('숙제로 보냈어요');hw.remove();return}
+  if(x){if(x.dataset.sure!=='1'){x.dataset.sure='1';x.textContent='지울까요?';return}const id=x.dataset.lrcx;try{await DB.del('videos','lrec|'+id)}catch(_){}LS.set('lrec',lrcList().filter(y=>y.id!==id));lrcShow()}});
+  box.addEventListener('keydown',e=>{if(e.target.id==='lrcX'&&e.key==='Enter'){const b=box.querySelector('[data-lrcm="etc"]');b&&b.click()}});lrcShow()})();
+window.__lrc={list:lrcList,start:lrcStart,stop:lrcStop,show:lrcShow,st:()=>LRC};
 function ecLoop(){if(!EC.on)return;EC.raf=requestAnimationFrame(ecLoop);if(EC.ph!=='play')return;const now=performance.now(),dt=Math.min(.1,(now-EC.last)/1000);EC.last=now;
   const n=EC.mel[EC.i],r=readPitch(),nd=$('#ecNeedle');
   if(!(r.f>0&&r.cl>=.85)){nd.style.background='var(--miss,#8e8e93)';EC.hold=Math.max(0,EC.hold-dt*.5);EC.wh=Math.max(0,EC.wh-dt);return}
