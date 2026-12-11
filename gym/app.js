@@ -1859,6 +1859,28 @@ function spcCheck(v){ v=v||spcSt(); const ht=+settings.height||170, o={w:+v.w||0
   const tier=settings.tier||0, ok=[], no=[];
   SPC_R.forEach(([g,ks,f,why,fix]) => ks.forEach(k => { const e=EXK[k]; if(!e||(e.t||0)>tier) return; (f(o,k)?ok:no).push({k,g,why:why(o,k),fix}); }));
   return {o,ok,no}; }
+/* ---------- 기구 높이 맞추기: 키(+가랑이 길이)로 철봉·스쿼트 J훅·안전바·벤치 J훅·벤치 안전바·실내자전거 안장 높이 어림(평균 몸 비율), 헬스장 머신 맞추는 법. gym.eqh {inseam,ok{k:날}} ---------- */
+function eqhSt(){ const v=LS.get('eqh',{}); return Object.assign({inseam:0, ok:{}}, v&&typeof v==='object'?v:{}); }
+function eqhRows(H, tier, inseam){ const r=Math.round, R=[], leg=inseam>=55&&inseam<=110?inseam:.45*H, bench=43;
+  R.push(['pull','🧗','철봉 높이', r(1.26*H), '팔을 쭉 뻗고 매달렸을 때 발이 바닥에 닿지 않는 높이예요. 문틀이 더 낮으면 무릎을 굽혀 발을 뒤로 모아요.', 0]);
+  if(tier>=2){ R.push(['jsq','🏋️','스쿼트 J훅', r(.70*H), '바가 가슴 중간쯤, 겨드랑이보다 조금 아래예요. 무릎을 살짝 굽혀 바를 빼고 걸 수 있어야 해요. 까치발로 빼면 너무 높아요.', 2]);
+    R.push(['ssq','🛡️','스쿼트 안전바', r(.47*H), '가장 깊이 앉았을 때 바보다 3~5cm 아래예요. 빈 바로 한 번 앉아 보고 바가 닿지 않는지 확인해요.', 2]);
+    R.push(['jbp','🛏️','벤치프레스 J훅', r(bench+.13*H+.36*H-10), '누웠을 때 팔을 거의 다 편 채로 바를 뺄 수 있는 높이예요. 어깨가 벤치에서 들리면 한 칸 내려요.', 2]);
+    R.push(['sbp','🛡️','벤치 안전바', r(bench+.13*H-3), '가슴에 바가 닿기 조금 아래예요. 등을 아치로 세우면 1~2cm 올려도 돼요.', 2]);
+    R.push(['bike','🚲','자전거 안장', r(.883*leg), `페달 축(크랭크 가운데)에서 안장 윗면까지예요. 페달이 가장 아래일 때 무릎이 25~35° 굽어요.${inseam?'':' 가랑이 길이를 적으면 더 정확해요.'}`, 2]); }
+  if(tier>=3){ R.push(['mach','⚙️','머신 맞추기', null, '관절(무릎·팔꿈치·어깨)을 기계의 회전축 표시와 맞추고, 시트는 손잡이가 가슴 중간에, 레그프레스는 무릎이 90°쯤에 오게 해요. 맞춘 칸 번호는 동작 메모에 적어 두면 다음에 편해요.', 3]); }
+  return R; }
+function eqhCardHtml(){ const H=+settings.height||0, tier=settings.tier||0, v=eqhSt();
+  const head=`<div class="spread"><h2>🔧 기구 높이 맞추기 ${tip('키로 철봉·파워랙 걸이(J훅)·안전바·실내자전거 안장 높이를 어림해요. 무릎 뒤·팔 길이 같은 평균 몸 비율로 계산해서 사람마다 몇 cm 차이가 나니, 처음 맞출 때 빈 바나 가벼운 무게로 확인하고 고쳐요. 높이는 바닥에서 잰 값이고 랙 구멍은 가까운 칸을 골라요. 안장 높이는 가랑이 길이(벽에 등을 대고 책을 다리 사이로 올려 잰 길이)를 적으면 더 정확해요.')}</h2>${H?`<span class="small muted">키 ${H}cm</span>`:''}</div>`;
+  if(!(H>=120&&H<=220)) return `<div class="card eqh-card">${head}<p class="small muted" style="margin:6px 0 0">설정에서 키를 적으면 기구 높이를 어림해 드려요.</p></div>`;
+  const R=eqhRows(H, tier, +v.inseam||0), done=R.filter(x => v.ok[x[0]]).length;
+  return `<div class="card eqh-card">${head}<div class="eqh-list">${R.map(([k,ic,n,val,t]) => `<div class="eqh-r${v.ok[k]?' ok':''}"><span class="eqh-ic">${ic}</span><div class="eqh-t"><b>${n}</b><p>${t}</p></div><div class="eqh-v">${val!=null?`<b>${val}</b><small>cm</small>`:''}<button class="chip${v.ok[k]?' on':''}" data-eqhok="${k}">${v.ok[k]?'✓ 맞춤':'맞췄어요'}</button></div></div>`).join('')}</div>
+    ${tier>=2?`<div class="row small" style="gap:6px;align-items:center;margin-top:10px"><span class="muted">가랑이 길이</span><input type="number" id="eqhIn" min="55" max="110" inputmode="numeric" value="${v.inseam||''}" placeholder="${Math.round(.45*H)}" style="width:80px"><span class="muted">cm</span></div>`:''}
+    <p class="small muted" style="margin:8px 0 0">${done}/${R.length} 맞춤${tier<2?' · 파워랙·자전거는 기구 단계를 올리면 보여요':''}</p></div>`; }
+function eqhRedraw(){ const el=document.querySelector('.eqh-card'); if(!el) return; const w=document.createElement('div'); w.innerHTML=eqhCardHtml(); el.replaceWith(w.firstElementChild); }
+document.addEventListener('click', ev => { const b=ev.target.closest('[data-eqhok]'); if(!b) return; const v=eqhSt(), k=b.dataset.eqhok; if(v.ok[k]) delete v.ok[k]; else v.ok[k]=today(); LS.set('eqh', v); eqhRedraw(); });
+document.addEventListener('change', ev => { if(!ev.target||ev.target.id!=='eqhIn') return; const v=eqhSt(), n=Math.round(+ev.target.value); v.inseam=n>=55&&n<=110?n:0; LS.set('eqh', v); setTimeout(eqhRedraw); });
+window.__eqh={st:eqhSt, rows:eqhRows, html:eqhCardHtml};
 function spcCardHtml(){ if((settings.tier||0)>2) return ''; const v=spcSt(), R=spcCheck(v), P=LS.get('pref',{}), ht=+settings.height||0;
   const inp=(k,n,ph) => `<label><span>${n}</span><input type="number" inputmode="numeric" min="50" max="2000" data-spc="${k}" value="${v[k]||''}" placeholder="${ph}"></label>`;
   let body='';
@@ -1988,7 +2010,7 @@ function renderMoves(){
   const xf=exFirsts(), anyLog=Object.keys(xf).length>0;
   const list=D.EX.filter(e => (S.moveG==='all'||e.g===S.moveG) && (!S.moveMine||e.t<=settings.tier) && !e.hide && (!q||e.n.includes(q)) && (!S.moveNew||!xf[e.k]) && (!S.moveFav||prefOf(e.k)>0));
   v.innerHTML = `<div class="hello"><h1>동작 안내</h1><p>동작 ${D.EX.length}개를 기구 단계별로 모았어요. 누르면 3D 시범과 순서, 주의할 점, 내 최고 기록이 보여요.</p></div>
-  ${exploreCardHtml(xf)}${backCardHtml()}${pqCardHtml()}${mmqCardHtml()}${plqCardHtml()}${mfqCardHtml()}${nextTierHtml(xf)}${gbyCardHtml()}${nxwCardHtml()}${diyCardHtml()}${spcCardHtml()}${cmvCardHtml()}${vidCardHtml()}${fclCardHtml()}${gtmCardHtml()}${gtqCardHtml()}
+  ${exploreCardHtml(xf)}${backCardHtml()}${pqCardHtml()}${mmqCardHtml()}${plqCardHtml()}${mfqCardHtml()}${nextTierHtml(xf)}${gbyCardHtml()}${nxwCardHtml()}${diyCardHtml()}${spcCardHtml()}${eqhCardHtml()}${cmvCardHtml()}${vidCardHtml()}${fclCardHtml()}${gtmCardHtml()}${gtqCardHtml()}
   <div class="card"><div class="toolbar"><input type="search" id="mq" placeholder="동작 이름 찾기" value="${esc(S.moveQ)}"><label class="chip ${S.moveMine?'on':''}" id="mine" data-tip="지금 운동방 기구(${esc(tierName())})로 할 수 있는 동작만 보여요."><span>내 기구로 되는 것만</span></label>${anyLog?`<label class="chip ${S.moveNew?'on':''}" id="mnew" data-tip="아직 한 번도 기록하지 않은 동작만 보여요."><span>안 해 본 것만</span></label>`:''}${Object.values(LS.get('pref',{})).some(x => x>0)?`<label class="chip ${S.moveFav?'on':''}" id="mfav" data-tip="자주 넣기로 고른 동작만 보여요."><span>⭐ 자주 넣기</span></label>`:''}</div>
     <div class="chips" style="margin-top:10px">${[['all','전체'],...Object.entries(D.GROUPS)].map(([k,n]) => `<button class="chip ${S.moveG===k?'on':''}" data-g="${k}">${n}</button>`).join('')}</div>
     <div class="moves">${list.map(e => { const b=bestE1(e.k); return `<button class="mv" data-move="${e.k}"><span class="mi">${ico(e.g==='cardio'?'flame':e.g==='mobility'?'moves':'dumbbell')}</span><span class="grow"><b>${esc(e.n)}</b><small>${D.GROUPS[e.g]} · ${D.TIERS[e.t].short}${b?` · 최고 ${Math.round(b)}kg`:''}</small></span>${prefOf(e.k)>0?'<span class="tag pf">⭐</span>':prefOf(e.k)<0?'<span class="tag">계획에서 뺌</span>':''}${anyLog&&!xf[e.k]&&e.t<=settings.tier?'<span class="tag new">처음</span>':''}${DEMO.has(e.k)?'<span class="tag acc">3D 시범</span>':''}${e.t>settings.tier?'<span class="tag">기구 필요</span>':''}</button>`; }).join('') || '<div class="empty"><b>맞는 동작이 없어요</b></div>'}</div></div>`;
