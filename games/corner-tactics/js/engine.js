@@ -69,9 +69,9 @@ export const ACT = {
   34: { name: '반딧불 늪', grass: 0x3e5e48, grass2: 0x30503e, sky: [0x0e1a20, 0x4a6a5a], fog: 0x2a3a34, key: 0xd8e8c8, fill: 0x8ac87a, table: 0x101810, edge: 0x3a4a34, outer: 0x3a5040, tree: 0x3a5a3a, quick: 0x6a6a4a, rockT: 0x7a8a7a,
        decor: ['rock_single_E', 'rock_single_A', 'barrel'], treeK: 0,
        tuft: [0x4a6a42, 0x5a7a4e, 0x3e5a38], bloom: [0xd8ff6a, 0xfff0a0, 0x9aff8a], mote: { col: 0xd8ff6a, rise: 0.06, drift: 0.18, n: 130, size: 0.12, blink: true }, hemi: [0xa8c8b8, 0x101a14, 0.8], rimC: 0xc8ff8a, exp: 0.86, marsh: true },
-  69: { name: '정월 대보름 쥐불놀이 들판', grass: 0xb0a078, grass2: 0x8e7e5a, sky: [0x14183a, 0x3a3a6a], fog: 0x2a2a4a, key: 0xffe8c0, fill: 0x8a90d8, table: 0x2a2018, edge: 0x6a5030, outer: 0x7a6a4a, tree: 0x6a4a2a, quick: 0xa09068, rockT: 0x8a7a5a,
+  69: { name: '정월 대보름 쥐불놀이 들판', grass: 0x8c805e, grass2: 0x6e6448, sky: [0x14183a, 0x3a3a6a], fog: 0x2a2a4a, key: 0xffe8c0, fill: 0x8a90d8, table: 0x2a2018, edge: 0x6a5030, outer: 0x7a6a4a, tree: 0x6a4a2a, quick: 0xa09068, rockT: 0x8a7a5a,
        decor: ['barrel', 'sack', 'barrel'], treeK: 0.22,
-       tuft: [0xd8c088, 0xc8a868, 0xa88a58], bloom: [0xffa040, 0xff7a2a, 0xfff0c0], mote: { col: 0xffa040, rise: 0.02, drift: 0.3, n: 90, size: 0.07 }, hemi: [0xfff0d8, 0x3a3048, 1.3], rimC: 0xffc080, exp: 1.15, daeboreum: true },
+       tuft: [0xd8c088, 0xc8a868, 0xa88a58], bloom: [0xffa040, 0xff7a2a, 0xfff0c0], mote: { col: 0xffa040, rise: 0.02, drift: 0.3, n: 90, size: 0.07 }, hemi: [0xd8d8ff, 0x2a2438, 1.0], rimC: 0xffc080, exp: 1.0, daeboreum: true },
   68: { name: '설날 연날리기 강둑', grass: 0xdcdcc8, grass2: 0xb4bc9c, sky: [0x5a9ae8, 0xe8f2ff], fog: 0xe4ecf6, key: 0xfff6e8, fill: 0xb8c8e8, table: 0x2a3440, edge: 0x7a8a9a, outer: 0xd4dcd0, tree: 0x2a5a3a, quick: 0xc8ccc0, rockT: 0x9aa4b4,
        decor: ['barrel', 'sack', 'barrel'], treeK: 0.22,
        tuft: [0xffffff, 0xe8eef6, 0xc8c4a0], bloom: [0xffffff, 0xd83a3a, 0x3a7ad8], mote: { col: 0xffffff, rise: -0.008, drift: 0.6, n: 90, size: 0.07 }, hemi: [0xf4f8ff, 0x6a7468, 1.15], rimC: 0xffffff, exp: 1.0, seollal: true },
@@ -1687,9 +1687,9 @@ const _jbM = {}; const jbM = c => _jbM[c] || (_jbM[c] = new THREE.MeshStandardMa
 const jbGlowM = new THREE.MeshBasicMaterial({ color: 0xffa040, toneMapped: false }); const jbSparkM = new THREE.MeshBasicMaterial({ color: 0xffc060, transparent: true, opacity: 1, toneMapped: false, depthWrite: false });
 function canObj(){ const o = new THREE.Group(); const post = new THREE.Mesh(new THREE.CylinderGeometry(0.06, 0.08, 1.3, 6), jbM(0x6a4a2a)); post.position.y = 0.65; post.castShadow = true; o.add(post);
   const arm = new THREE.Group(); arm.position.y = 1.25; o.add(arm); const wire = new THREE.Mesh(new THREE.CylinderGeometry(0.012, 0.012, 0.75, 4), jbM(0x5a5a5a)); wire.rotation.z = Math.PI / 2; wire.position.x = 0.37; arm.add(wire);
-  const can = new THREE.Group(); can.position.x = 0.75; arm.add(can); const tin = new THREE.Mesh(new THREE.CylinderGeometry(0.24, 0.22, 0.42, 12, 1, true), new THREE.MeshStandardMaterial({ color: 0x9aa0a8, metalness: 0.6, roughness: 0.35, side: THREE.DoubleSide })); can.add(tin);
+  const can = new THREE.Group(); can.position.x = 0.75; can.scale.setScalar(1.5); arm.add(can); const tin = new THREE.Mesh(new THREE.CylinderGeometry(0.24, 0.22, 0.42, 12, 1, true), new THREE.MeshStandardMaterial({ color: 0x9aa0a8, metalness: 0.6, roughness: 0.35, side: THREE.DoubleSide })); can.add(tin);
   const core = new THREE.Mesh(new THREE.SphereGeometry(0.19, 10, 8), jbGlowM); can.add(core); for(let i = 0; i < 12; i++){ const a = i / 12 * Math.PI * 2; const d = new THREE.Mesh(new THREE.SphereGeometry(0.035, 5, 4), jbGlowM); d.position.set(Math.cos(a) * 0.235, (i % 3 - 1) * 0.12, Math.sin(a) * 0.235); can.add(d); }
-  const light = new THREE.PointLight(0xff8a3a, 1.4, 3.2); can.add(light);
+  const light = new THREE.PointLight(0xff8a3a, 2.2, 4.2); can.add(light);
   const ring = new THREE.Mesh(new THREE.RingGeometry(S * 0.82, S * 0.95, 6), new THREE.MeshBasicMaterial({ color: 0xff6a1a, transparent: true, opacity: 0.75, depthWrite: false, side: THREE.DoubleSide, toneMapped: false })); ring.rotation.x = -Math.PI / 2; ring.rotation.z = Math.PI / 6; ring.position.y = 0.04; o.add(ring);
   o.userData = { arm, can, ring, spin: 0, light }; return o; }
 export function setCans(list, ev, reset){ if(!jbG.parent) E.scene.add(jbG); if(reset){ for(const f of jbObjs) jbG.remove(f.o); jbObjs = []; for(const d of jbSparks) jbG.remove(d); jbSparks = []; }
