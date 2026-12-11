@@ -788,6 +788,8 @@ h3{font-size:17px;margin:30px 4px 12px}
       {g:'one-stroke', t:'머릿속 설계로 1판 정리하기', m:st('onestroke.v1', 'plans'), n:1},
       {g:'starshard', t:'종지기 해골의 종소리 1번 피하기', m:st('starshard.save.v1', 'tollerDodge'), n:1},
       {g:'string-echo', t:'스트레토 거미의 그림자 1번 따돌리기', m:st('stringecho.v1', 'strDodge'), n:1},
+      {g:'ink-garden', t:'전지가위로 갓 돋은 얼룩 30번 때리기', m:st('inkgarden.v2', 'shearsHits'), n:30},
+      {g:'metronome', t:'무음 무대 켜고 곡 1번 완주하기', m:st('metrorun.v1', 'silentPasses'), n:1},
       {g:'string-echo', t:'오스티나토 딱정벌레의 음표 셋 다 넘기 1번', m:st('stringecho.v1', 'ostDodge'), n:1},
       {g:'one-stroke', t:'처음부터 다시 3번 넘게 하고도 방 1개 끝내기', m:st('onestroke.v1', 'grits'), n:1},
       {g:'string-echo', t:'높은음자리표 자석 2번 밟기', m:st('stringecho.v1', 'clefs'), n:2},
@@ -1156,6 +1158,8 @@ h3{font-size:17px;margin:30px 4px 12px}
       {g:'one-stroke', t:'머릿속 설계로 3판 정리하기', m:st('onestroke.v1', 'plans'), n:3},
       {g:'starshard', t:'종지기 해골 8마리 쓰러뜨리기', m:st('starshard.save.v1', 'tollers'), n:8},
       {g:'string-echo', t:'스트레토 거미 6마리 쓰러뜨리기', m:st('stringecho.v1', 'strettos'), n:6},
+      {g:'metronome', t:'무음 무대 켜고 곡 3번 완주하기', m:st('metrorun.v1', 'silentPasses'), n:3},
+      {g:'ink-garden', t:'전지가위로 갓 돋은 얼룩 30마리 지우기', m:st('inkgarden.v2', 'shearsKills'), n:30},
       {g:'string-echo', t:'오스티나토 딱정벌레 5마리 쓰러뜨리기', m:st('stringecho.v1', 'osts'), n:5},
       {g:'one-stroke', t:'끈기로 방 3개 끝내기', m:st('onestroke.v1', 'grits'), n:3},
       {g:'one-stroke', t:'먼지 다시 쌓인 방 6개 털기', m:st('onestroke.v1', 'dustRooms'), n:6},
@@ -1483,6 +1487,8 @@ h3{font-size:17px;margin:30px 4px 12px}
   (function(){
     const box = document.getElementById('news'); if(!box) return;
     const NEWS = [
+      {id:627, g:'metronome', ic:'🤫', t:'새 도전 옵션: 무음 무대', d:'첫 네 마디만 반주가 들리고 그 뒤로는 곡이 끝날 때까지 반주가 꺼져요. 음표 소리와 머릿속 박자로 끝까지 이어 가요. 동전 +20%.'},
+      {id:626, g:'ink-garden', ic:'✂️', t:'새 보조: 전지가위', d:'나온 지 4초가 안 된 갓 돋은 얼룩에게 주는 피해가 18% 늘어요(레벨마다 +7%). 갓 돋은 얼룩 머리 위엔 초록 새싹이 돋아 있어요.'},
       {id:625, g:'string-echo', ic:'🕷️', t:'새 적: 스트레토 거미', d:'보라 거미가 str. 하고 울면 3.2초 동안 내 발자국을 0.9초 늦게 그대로 따라오는 그림자가 생겨요. 멈추거나 왔던 길로 되돌아가면 잡혀요. 두 번째 무대부터 나와요.'},
       {id:624, g:'starshard', ic:'🔔', t:'새 적: 종지기 해골', d:'큰 금빛 원을 그리고 종을 울려 원 안을 한꺼번에 휩쓸어요. 달아나기엔 원이 넓으니, 내 둘레에 생긴 초록 고요 원 셋 중 하나로 들어가 숨어요. 섬 3·4·5에 나와요.'},
       {id:623, g:'workshop', ic:'🧰', t:'새 부적: 공구 홀스터 (37종째)', d:'회전 망치나 돌진을 쓰고 나면 다음 공격 두 번이 40% 세게 들어가요. 기술을 쓰고 곧바로 몰아쳐요.'},
