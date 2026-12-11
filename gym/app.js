@@ -2297,6 +2297,32 @@ function bfSeries(){ const ht=+settings.height||0, sex=settings.sex==='f'?'f':'m
   S.measure.forEach(r => { ['waist','neck','hip'].forEach(k => { if(r[k]!=null) cur[k]=r[k]; }); if(r.waist==null&&r.neck==null&&r.hip==null) return;
     const v=bfCalc(cur.waist,cur.neck,cur.hip,ht,sex); if(v!=null){ const kg=bfKgAt(r.date); out.push({d:r.date, v, kg, fat:kg?Math.round(kg*v/10)/10:null, lean:kg?Math.round(kg*(100-v)/10)/10:null}); } });
   return out; }
+/* ---------- 근육량 지수(FFMI): 제지방(kg)/키(m)² + 6.1×(1.8−키) 보정. 체지방률은 몸 치수 어림(bfSeries) 또는 인바디 등 직접 적은 값(gym.ffmi.man [{d,bf}] 30), 몸무게는 bfKgAt. FF_CAT 남/여 대략 구간 ---------- */
+const FF_CAT={m:[[18,'평균 아래'],[20,'평균'],[22,'좋음'],[23.5,'아주 좋음'],[25,'뛰어남'],[99,'최상위']], f:[[15,'평균 아래'],[17,'평균'],[18.5,'좋음'],[20,'아주 좋음'],[21.5,'뛰어남'],[99,'최상위']]};
+function ffSeries(){ const ht=(+settings.height||0)/100; if(!ht) return []; const man=(LS.get('ffmi',{}).man)||[], pts={};
+  bfSeries().forEach(x => { if(x.kg) pts[x.d]={d:x.d, bf:x.v, kg:x.kg, src:'둘레'}; });
+  man.forEach(x => { const kg=bfKgAt(x.d)||(+settings.weight||0); if(kg && x.bf>2 && x.bf<60) pts[x.d]={d:x.d, bf:+x.bf, kg, src:'직접'}; });
+  return Object.values(pts).sort((a,b) => a.d<b.d?-1:1).map(x => { const lean=x.kg*(1-x.bf/100), f=lean/(ht*ht); return {...x, lean:Math.round(lean*10)/10, ff:Math.round(f*10)/10, adj:Math.round((f+6.1*(1.8-ht))*10)/10}; }); }
+function ffCat(v){ const C=FF_CAT[settings.sex==='f'?'f':'m']; for(let i=0;i<C.length;i++) if(v<C[i][0]) return i; return C.length-1; }
+function ffCardHtml(){ const ht=+settings.height||0, L=ffSeries(), sex=settings.sex==='f'?'f':'m', C=FF_CAT[sex];
+  const form=`<div class="row ff-in" style="gap:6px;margin-top:8px"><span class="small muted">체지방률 직접</span><input type="number" id="ffBf" min="3" max="59" step="0.1" placeholder="예: 18.5" inputmode="decimal" style="width:90px"><span class="small">%</span><button class="btn sm" data-ffadd="1">적기</button></div>`;
+  const head=`<h2>근육량 지수(FFMI) ${tip('키에 비해 근육(정확히는 지방을 뺀 몸무게)이 얼마나 많은지 보는 지수예요. 제지방 kg ÷ 키(m)²이고, 키가 다른 사람끼리 견주려고 보정값도 함께 보여요. 체지방률은 몸 치수(식단 탭) 어림이나 인바디 같은 기계 값을 직접 적은 것을 써요. 구간은 운동하는 성인을 위한 대략값이에요.')}</h2>`;
+  if(!ht) return `<div class="card ff-card">${head}<p class="small muted" style="margin:0">키를 설정에 넣으면 계산해요.</p></div>`;
+  if(!L.length) return `<div class="card ff-card">${head}<p class="small muted" style="margin:0">식단 탭 몸 치수에 허리·목${sex==='f'?'·엉덩이':''}를 재거나, 인바디 체지방률을 적으면 보여요.</p>${form}</div>`;
+  const last=L[L.length-1], first=L[0], ci=ffCat(last.adj), lo=sex==='f'?12:15, hi=sex==='f'?24:27, pos=v => Math.max(0, Math.min(100, (v-lo)/(hi-lo)*100)).toFixed(1);
+  let prev=lo; const segs=C.map(([u],i) => { const a=pos(prev), b=pos(Math.min(u,hi)); prev=u; return `<i class="bf-s f${i}" style="left:${a}%;width:${(b-a).toFixed(1)}%"></i>`; }).join('');
+  const dl=L.length>1?Math.round((last.lean-first.lean)*10)/10:null, nx=C[ci+1]?C[ci][0]:null, need=nx?Math.max(.1, Math.round(((nx-last.adj)*(ht/100)**2)*10)/10):null;
+  return `<div class="card ff-card">${head}
+    <div class="bf-top"><b class="bf-v">${last.adj}</b><span class="bf-c ff-c f${ci}">${C[ci][1]}</span><span class="small muted">보정 전 ${last.ff} · 제지방 ${last.lean}kg · ${fmtDay(last.d)} ${last.src}</span></div>
+    <div class="bf-bar">${segs}<b class="bf-m" style="left:${pos(last.adj)}%"></b></div>
+    <div class="bf-lb"><span>${lo}</span><span>${sex==='f'?'여성':'남성'} · 운동 없이 오래 가기 어려운 선 ≈${sex==='f'?22:25}</span><span>${hi}</span></div>
+    <p class="small" style="margin:8px 0 0">${L.length>1?`처음(${fmtDay(first.d)})보다 ${last.adj-first.adj>=0?'+':''}${Math.round((last.adj-first.adj)*10)/10} · 제지방 ${dl>=0?'+':''}${dl}kg. `:''}${need?`"${C[ci+1][1]}"까지 제지방 약 ${need}kg 더예요.`:'아주 높은 편이에요. 지금 근육을 지키는 데 집중해요.'}</p>
+    ${L.length>=2?`<div class="ff-sp">${L.slice(-8).map(x => `<i style="height:${Math.round(4+Math.max(0, Math.min(1,(x.adj-lo)/(hi-lo)))*30)}px" title="${fmtDay(x.d)} ${x.adj}"></i>`).join('')}</div>`:''}${form}</div>`; }
+function ffRedraw(){ const el=document.querySelector('.ff-card'); if(!el) return; const w=document.createElement('div'); w.innerHTML=ffCardHtml(); el.replaceWith(w.firstElementChild); }
+document.addEventListener('click', ev => { if(!ev.target.closest('[data-ffadd]')) return; const v=+($('#ffBf')||{}).value; if(!(v>2&&v<60)) return toast('체지방률을 3~59% 사이로 적어 주세요');
+  const F=LS.get('ffmi',{}), man=(F.man||[]).filter(x => x.d!==today()); man.push({d:today(), bf:Math.round(v*10)/10}); F.man=man.slice(-30); LS.set('ffmi', F); toast('체지방률을 적었어요'); ffRedraw(); });
+document.addEventListener('keydown', ev => { if(ev.key==='Enter' && ev.target && ev.target.id==='ffBf'){ const b=document.querySelector('[data-ffadd]'); b && b.click(); } });
+window.__ff={series:ffSeries, cat:ffCat, html:ffCardHtml};
 function bfCat(v){ const C=BF_CAT[settings.sex==='f'?'f':'m']; for(let i=0;i<C.length;i++) if(v<C[i][0]) return i; return C.length-1; }
 function bfHtml(){ const L=bfSeries(), sex=settings.sex==='f'?'f':'m', ht=+settings.height||0;
   const need=[]; if(!ht) need.push('키(설정)'); if(!S.measure.some(r => r.neck!=null)) need.push('목'); if(!S.measure.some(r => r.waist!=null)) need.push('허리'); if(sex==='f'&&!S.measure.some(r => r.hip!=null)) need.push('엉덩이');
@@ -3954,7 +3980,7 @@ function renderRecord(){
     ${loadCardHtml()}
     ${yrCardHtml()}${lifeCardHtml()}
     ${goalsCardHtml()}${prTlCardHtml()}
-    ${levelCardHtml()}${ratioCardHtml()}${rrCardHtml()}${amLogCardHtml()}
+    ${levelCardHtml()}${ffCardHtml()}${ratioCardHtml()}${rrCardHtml()}${amLogCardHtml()}
     ${fitCardHtml()}
     ${hngCardHtml()}
     ${bcCardHtml()}
