@@ -972,6 +972,8 @@ h3{font-size:17px;margin:30px 4px 12px}
       {g:'workshop', t:'땀 닦는 수건 1번 챙기기', m:st('workshop.v1', 'towels'), n:1},
       {g:'starshard', t:'물러서며 베기로 적 15번 때리기', m:st('starshard.save.v1', 'retreatHits'), n:15},
       {g:'string-echo', t:'디비지 표지에 1번 닿기', m:st('stringecho.v1', 'dvss'), n:1},
+      {g:'starshard', t:'배고픈 해골을 1번 달래기', m:st('starshard.save.v1', 'hungryFed'), n:1},
+      {g:'string-echo', t:'살탄도 개구리를 뛰어넘어 1번 버티기', m:st('stringecho.v1', 'frogCross'), n:1},
       {g:'metronome', t:'안대 무대 켜고 곡 1번 완주하기', m:st('metrorun.v1', 'patchPasses'), n:1},
       {g:'metronome', t:'흉터 무대 켜고 곡 1번 완주하기', m:st('metrorun.v1', 'scarPasses'), n:1},
       {g:'string-echo', t:'오스티나토 딱정벌레의 음표 셋 다 넘기 1번', m:st('stringecho.v1', 'ostDodge'), n:1},
@@ -1528,6 +1530,8 @@ h3{font-size:17px;margin:30px 4px 12px}
       {g:'workshop', t:'수건으로 땀 닦으며 적 5마리 쓰러뜨리기', m:st('workshop.v1', 'towelKills'), n:5},
       {g:'starshard', t:'물러서며 베기로 적 10마리 쓰러뜨리기', m:st('starshard.save.v1', 'retreatKills'), n:10},
       {g:'string-echo', t:'디비지가 켜진 채 적 10번 맞히기', m:st('stringecho.v1', 'dvsHits'), n:10},
+      {g:'starshard', t:'배고픈 해골 8마리 쓰러뜨리기', m:st('starshard.save.v1', 'hungrys'), n:8},
+      {g:'string-echo', t:'살탄도 개구리 6마리 쓰러뜨리기', m:st('stringecho.v1', 'frogs'), n:6},
       {g:'string-echo', t:'오스티나토 딱정벌레 5마리 쓰러뜨리기', m:st('stringecho.v1', 'osts'), n:5},
       {g:'one-stroke', t:'끈기로 방 3개 끝내기', m:st('onestroke.v1', 'grits'), n:3},
       {g:'one-stroke', t:'먼지 다시 쌓인 방 6개 털기', m:st('onestroke.v1', 'dustRooms'), n:6},
@@ -1855,6 +1859,8 @@ h3{font-size:17px;margin:30px 4px 12px}
   (function(){
     const box = document.getElementById('news'); if(!box) return;
     const NEWS = [
+      {id:813, g:'string-echo', ic:'🐸', t:'새 적: 살탄도 개구리', d:'2번 스테이지부터 나와요. "saltando" 하고 웅크리면 1.8초 뒤 덮쳐요. 그 사이 개구리를 훌쩍 뛰어넘어 반대쪽에 서 있으면 버텨요. 업적 2개.'},
+      {id:812, g:'starshard', ic:'🍖', t:'새 적: 배고픈 해골', d:'섬 3·4·5에 나와요. "배고파!" 하고 외치면 내 발밑에 주황 고리가 생겨요. 3초 안에 아무 적이나 하나 쓰러뜨리면 잠잠해지고, 못 하면 맞아요. 업적 2개.'},
       {id:811, g:'string-echo', ic:'🎻', t:'새 장치: 디비지 표지', d:'1·2번 스테이지에 보라 div. 표지가 있어요. 닿으면 10초 동안, 곁에 적이 셋 넘게 몰려 있을 때 그은 G현 활질 피해 +1. 솔로의 반대예요. 업적 2개.'},
       {id:810, g:'starshard', ic:'🔙', t:'새 축복: 물러서며 베기', d:'그 적에게서 뒷걸음질 치며 때리면 피해 +25%(겹치면 +38%). 추격의 칼끝의 반대예요. 축복 92종, 업적 2개.'},
       {id:809, g:'workshop', ic:'🧺', t:'새 이벤트: 땀 닦는 수건', d:'2층부터 가끔 놓여 있어요. 챙기면 다음에 쓰러뜨리는 적 5마리마다 땀을 닦고 체력이 3+층만큼 차요. 팁 통의 체력판이에요. 업적 2개.'},
