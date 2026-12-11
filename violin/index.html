@@ -910,6 +910,7 @@ body.inst-drum .kw-card{display:none}
 .slm-sit{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:8px}.slm-sit button{min-height:64px;border-radius:14px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;font-size:13px;font-weight:700;padding:6px 4px;line-height:1.2}.slm-sit button span{font-size:22px}.slm-sit button.on{background:rgba(10,132,255,.32)!important;outline:2px solid rgba(10,132,255,.7)}
 .slm-tips{margin-top:10px;display:grid;gap:6px}.slm-tip{display:flex;align-items:center;gap:8px;padding:8px 10px;border-radius:12px;background:rgba(127,127,127,.12)}.slm-tip p{flex:1;margin:0;font-size:13px;line-height:1.4}.slm-tip button{flex:none;font-size:12px;padding:6px 10px;border-radius:999px}.slm-tip button.on{background:rgba(52,199,89,.3)!important}
 .slm-ask{margin-top:10px;padding:10px;border-radius:12px;background:rgba(255,159,10,.14);font-size:13px}.slm-ask .row{gap:6px;margin-top:6px}.slm-hist{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px}.slm-hist span{font-size:12px;padding:3px 9px;border-radius:999px;background:rgba(127,127,127,.14)}.slm-hist span.ok{background:rgba(52,199,89,.2)}
+.osq-ans{display:grid;grid-template-columns:repeat(auto-fit,minmax(64px,1fr));gap:8px;margin-top:8px}.osq-ans button{min-height:60px;border-radius:14px;font-size:20px;font-weight:800;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px}.osq-ans button small{font-size:11px;font-weight:600;opacity:.6}.osq-ans button:disabled{opacity:1}.osq-ans button:disabled:not(.ok):not(.no){opacity:.45}.osq-ans button.ok{background:rgba(52,199,89,.4)!important}.osq-ans button.no{background:rgba(255,59,48,.25)!important}.osq-ans button.hl{outline:2px solid rgba(10,132,255,.8)}
 .im-bar{display:flex;height:12px;border-radius:6px;overflow:hidden;background:rgba(120,120,128,.15);margin-top:10px}.im-bar i{display:block;height:100%}.im-bar .ct{background:#34C759}.im-bar .sc{background:#0A84FF}.im-bar .out{background:#FF9500}
 .iv-ans button.ok{background:rgba(52,199,89,.22)!important}.iv-ans button.no{background:rgba(255,59,48,.2)!important}
 .rhy-play{margin:4px 0 10px;padding:14px;border:1px solid var(--line);border-radius:16px;background:var(--bg)}
@@ -1350,6 +1351,13 @@ body.inst-drum .kw-card{display:none}
     <div class="seg" id="vpqSeg" style="margin:8px 0"><button data-vpqm="learn" class="on">배우기</button><button data-vpqm="quiz">퀴즈</button></div>
     <div class="vpq-wrap"><div id="vpqSvg"></div><div class="vpq-side" id="vpqSide"></div></div>
     <div class="tiles" id="vpqStats" style="margin-top:10px"></div>
+  </div>
+  <div class="card" style="margin-top:12px" id="osqCard">
+    <h2>어느 줄 소리일까</h2>
+    <p class="hint" data-help="내 악기의 개방현 소리를 듣고 어느 줄인지 맞혀요. 조율할 때 줄마다 소리를 기억해 두면 튜너 없이도 크게 어긋난 줄을 바로 알아챌 수 있어요. 쉬움은 기준음(A줄, 없으면 가장 낮은 줄)을 먼저 들려준 뒤 문제를 내고, 보통은 기준음 없이, 어려움은 이웃한 두 줄을 함께 울려 어느 두 줄인지 맞혀요(겹음 조율 연습). 답한 뒤 모든 줄을 낮은 줄부터 한 번씩 들려줄 수 있어요.">개방현 소리를 듣고 어느 줄인지 맞혀요. 10문제.</p>
+    <div class="row" style="gap:8px;flex-wrap:wrap;margin:8px 0"><select id="osqLvl" aria-label="수준" style="width:auto"><option value="easy">쉬움 · 기준음 먼저</option><option value="mid" selected>보통 · 기준음 없이</option><option value="hard">어려움 · 두 줄 함께</option></select><button class="primary" id="osqGo">시작</button></div>
+    <div id="osqBox"></div>
+    <div class="tiles" id="osqStats" style="margin-top:10px"></div>
   </div>
   <div class="card" style="margin-top:12px" id="careCard">
     <div class="card-head"><h2>악기 관리</h2><span class="hint" id="careSum"></span></div>
@@ -5657,7 +5665,7 @@ $('#toneBtn').onclick=()=>{if(TONE.on)return toneEnd(false);toneStart()};
 $('#instSel')&&$('#instSel').addEventListener('change',()=>setTimeout(()=>{if(TONE.on)toneEnd(false);toneShow()},0));toneShow();window.__tone=TONE;
 /* ---------- 조율 탭 갈래 고르기: 카드가 많아 조율·소리 / 귀 훈련 / 악보·이론 / 연주 기술로 걸러 보기(settings.tunerGrp). 숨은 카드로 이동하면 자동으로 '전체' ---------- */
 const TG_N={all:'전체',tune:'조율·소리',ear:'귀 훈련',read:'악보·이론',tech:'연주 기술'};
-const TG_MAP={dsqCard:'ear',ncqCard:'ear',blnCard:'read',nmxCard:'read',mctCard:'ear',rgtCard:'tune',xprCard:'tech',orcCard:'read',scsCard:'read',ivsCard:'ear',dbmCard:'tune',nttCard:'ear',symCard:'read',svrCard:'tech',fptCard:'tech',axrCard:'read',vpqCard:'tune',mkmCard:'ear',sngCard:'ear',slwCard:'ear',trpCard:'read',glsCard:'read',toneCard:'tune',etCard:'tune',careCard:'tune',humCard:'tune',szCard:'tune',oscCard:'tune',rngCard:'tune',jiCard:'tune',hbCard:'tune',dsCard:'tune',sclCard:'tune',ladCard:'tech',ewCard:'ear',tsbCard:'tech',earCard:'ear',pmCard:'ear',imCard:'ear',ecCard:'ear',rmCard:'ear',rdCard:'ear',mdCard:'ear',cpCard:'ear',nrCard:'read',nwCard:'read',cspCard:'read',rnqCard:'read',tmCard:'read',czCard:'read',nvCard:'read',rnvCard:'read',svCard:'read',fgCard:'read',tapeCard:'read',fbCard:'read',dynCard:'tech',atkCard:'tech',xcCard:'tech',lgCard:'tech',trlCard:'tech',vibCard:'tech',bowCard:'tech',shCard:'tech',hmCard:'tech'};
+const TG_MAP={osqCard:'tune',dsqCard:'ear',ncqCard:'ear',blnCard:'read',nmxCard:'read',mctCard:'ear',rgtCard:'tune',xprCard:'tech',orcCard:'read',scsCard:'read',ivsCard:'ear',dbmCard:'tune',nttCard:'ear',symCard:'read',svrCard:'tech',fptCard:'tech',axrCard:'read',vpqCard:'tune',mkmCard:'ear',sngCard:'ear',slwCard:'ear',trpCard:'read',glsCard:'read',toneCard:'tune',etCard:'tune',careCard:'tune',humCard:'tune',szCard:'tune',oscCard:'tune',rngCard:'tune',jiCard:'tune',hbCard:'tune',dsCard:'tune',sclCard:'tune',ladCard:'tech',ewCard:'ear',tsbCard:'tech',earCard:'ear',pmCard:'ear',imCard:'ear',ecCard:'ear',rmCard:'ear',rdCard:'ear',mdCard:'ear',cpCard:'ear',nrCard:'read',nwCard:'read',cspCard:'read',rnqCard:'read',tmCard:'read',czCard:'read',nvCard:'read',rnvCard:'read',svCard:'read',fgCard:'read',tapeCard:'read',fbCard:'read',dynCard:'tech',atkCard:'tech',xcCard:'tech',lgCard:'tech',trlCard:'tech',vibCard:'tech',bowCard:'tech',shCard:'tech',hmCard:'tech'};
 function tgCards(){const sec=$('#tab-tuner');if(!sec)return [];return [...sec.children].filter(c=>c.classList.contains('card')&&!c.classList.contains('tuner')&&c.id!=='skCard').map(c=>{let g=TG_MAP[c.id];if(!g){const h=c.querySelector('h2');g=h&&/롱톤/.test(h.textContent)?'tech':'tune'}c.dataset.tg=g;return c})}
 function tgSet(g){if(!TG_N[g])g='all';settings.tunerGrp=g;saveSettings();tgApply()}
 /* 연습 찾기: 카드 제목·작은 제목(h3)·설명 글에 검색어가 있으면 갈래와 상관없이 보여 줘요. Enter면 처음 맞는 곳으로 */
@@ -8226,6 +8234,39 @@ $('#slmBody').addEventListener('click',e=>{let b;
   if((b=e.target.closest('[data-slmok]'))){const[id,v]=b.dataset.slmok.split(':'),st=slmSt(),h=st.hist.find(x=>x.id===id);if(!h)return;h.ok=+v;LS.set('slump',st);if(+v===1){const pts=nookAddPoints(2);toast(`다행이에요! 🎉${pts?' 누크 포인트 +2':''}`)}else toast('괜찮아요. 다른 방법도 골라 봐요');if(+v===0)SLM_SEL=h.k;return slmShow()}});
 try{slmShow()}catch(e){console.warn('slm',e)}
 window.__slm={SLM,show:slmShow,pick:slmPick,go:slmGo,tab:slmTab,due:slmDue};
+
+/* ---------- 어느 줄 소리일까: 개방현 소리 듣고 줄 맞히기(10문제), 어려움은 이웃 두 줄 함께. vp.osq {best{inst:lv},hist 30,days,acc{name:[ok,n]}} ---------- */
+var OSQ={on:false,lv:'mid',qs:[],i:0,ok:0,q:null,res:{},tm:[],hl:-1};
+function osqOk(){const I=curInst();return !(I.drum||I.piano||I.wind)}
+function osqStr(){return curInst().str.map(x=>({n:x[0],m:x[1]}))}
+function osqRef(S){return S.find(x=>/^A/.test(x.n))||S[0]}
+function osqF(m){return settings.aRef*Math.pow(2,(m-69)/12)}
+function osqOpts(){const S=osqStr();return OSQ.lv==='hard'?S.slice(0,-1).map((x,i)=>({k:i+'',n:`${x.n}·${S[i+1].n}`,ms:[x.m,S[i+1].m]})):S.map((x,i)=>({k:i+'',n:x.n,ms:[x.m]}))}
+function osqPlay(){const q=OSQ.q;if(!q)return;const a=ensureAudio();let t0=a.currentTime+.08;const S=osqStr();
+  if(OSQ.lv==='easy'){const r=osqRef(S);earTone(osqF(r.m),t0,.9,.9);t0+=1.25}q.ms.forEach(m=>earTone(osqF(m),t0,1.5,q.ms.length>1?.8:1))}
+function osqAll(){OSQ.tm.forEach(clearTimeout);OSQ.tm=[];const a=ensureAudio(),t0=a.currentTime+.08;osqOpts().forEach((o,i)=>{o.ms.forEach(m=>earTone(osqF(m),t0+i*.8,.7,o.ms.length>1?.8:1));OSQ.tm.push(setTimeout(()=>{OSQ.hl=i;osqRender()},80+i*800))});OSQ.tm.push(setTimeout(()=>{OSQ.hl=-1;osqRender()},osqOpts().length*800+200))}
+function osqRender(){const box=$('#osqBox');if(!box)return;$('#osqGo').textContent=OSQ.on?'■ 그만':'시작';const st=Object.assign({best:{},hist:[],days:{},acc:{}},LS.get('osq',{})),inst=settings.instrument||'violin';
+  if(!OSQ.on||!OSQ.q)box.innerHTML='';else{const q=OSQ.q,done=q.pick!=null,O=osqOpts();
+    box.innerHTML=`<div class="ear-q"><span>${OSQ.i+1} / ${OSQ.qs.length}</span><b>${OSQ.ok}개</b></div><div class="row" style="justify-content:center;gap:8px;margin:6px 0"><button id="osqHear">🔊 다시 듣기</button>${done?'<button id="osqAll">🎻 줄마다 듣기</button>':''}</div>
+      <div class="osq-ans">${O.map((o,i)=>`<button data-osqa="${o.k}" class="${done?(o.k===q.k?'ok':o.k===q.pick?'no':''):''}${i===OSQ.hl?' hl':''}" ${done?'disabled':''}>${esc(o.n)}<small>${OSQ.lv==='hard'?'두 줄':i===0?'가장 낮은 줄':i===O.length-1?'가장 높은 줄':'줄'}</small></button>`).join('')}</div>
+      ${done?`<p class="small" style="margin:8px 0 0;text-align:center">${q.pick===q.k?'맞았어요!':`정답은 ${esc(O.find(o=>o.k===q.k).n)}${OSQ.lv==='hard'?' 두 줄':' 줄'}이에요.`}${OSQ.lv==='easy'?` 기준음은 ${esc(osqRef(osqStr()).n)}줄이었어요.`:''}</p><div style="text-align:center;margin-top:8px"><button class="primary" id="osqNext">${OSQ.i+1>=OSQ.qs.length?'결과 보기':'다음 ›'}</button></div>`:''}`}
+  const lvN={easy:'쉬움',mid:'보통',hard:'어려움'},bs=Object.entries(st.best||{}).filter(([k])=>k.split(':')[0]===inst),acc=Object.entries(st.acc||{}).filter(([k,v])=>k.split(':')[0]===inst&&v[1]>=3);
+  $('#osqStats').innerHTML=(st.hist||[]).length?`<div class="tile"><b>${st.hist[0].ok}/10</b><span>지난번(${lvN[st.hist[0].lv]||''})</span></div>${bs.map(([k,v])=>`<div class="tile"><b>${v}/10</b><span>${lvN[k.split(':')[1]]} 최고</span></div>`).join('')}${acc.length?`<div class="ncq-acc">${acc.map(([k,v])=>{const p=Math.round(v[0]/v[1]*100);return`<span class="${p<75?'lo':''}">${esc(k.split(':')[1])} ${p}%</span>`}).join('')}</div>`:''}`:''}
+function osqStart(){if(OSQ.on){OSQ.on=false;OSQ.q=null;OSQ.tm.forEach(clearTimeout);return osqRender()}if(!osqOk()){toast('현악기·기타에서 쓸 수 있어요');return}OSQ.lv=$('#osqLvl').value;const O=osqOpts(),inst=settings.instrument||'violin',acc=(LS.get('osq',{acc:{}}).acc)||{},qs=[];
+  const w=O.map(o=>{const a=acc[inst+':'+o.n];return a&&a[1]>=3&&a[0]/a[1]<.75?2.2:1}),tw=w.reduce((a,b)=>a+b,0);
+  for(let i=0;i<10;i++){let o,g=0;do{let r=Math.random()*tw;o=O[O.length-1];for(let j=0;j<O.length;j++){r-=w[j];if(r<0){o=O[j];break}}g++}while(i&&o.k===qs[i-1].k&&g<6);qs.push({k:o.k,n:o.n,ms:o.ms,pick:null})}
+  Object.assign(OSQ,{on:true,qs,i:0,ok:0,q:qs[0],res:{},hl:-1});osqRender();setTimeout(osqPlay,200)}
+function osqAnswer(k){const q=OSQ.q;if(!OSQ.on||!q||q.pick!=null)return;q.pick=k;const r=OSQ.res[q.n]=OSQ.res[q.n]||[0,0];r[1]++;if(k===q.k){OSQ.ok++;r[0]++}osqRender()}
+function osqNext(){OSQ.tm.forEach(clearTimeout);OSQ.hl=-1;OSQ.i++;if(OSQ.i>=OSQ.qs.length){const inst=settings.instrument||'violin',st=Object.assign({best:{},hist:[],days:{},acc:{}},LS.get('osq',{})),k=todayKey(),first=!st.days[k],bk=inst+':'+OSQ.lv;st.acc=st.acc||{};
+    Object.entries(OSQ.res).forEach(([n,v])=>{const o=st.acc[inst+':'+n]||[0,0];st.acc[inst+':'+n]=[o[0]+v[0],o[1]+v[1]]});st.best[bk]=Math.max(st.best[bk]||0,OSQ.ok);st.hist=[{d:Date.now(),lv:OSQ.lv,inst,ok:OSQ.ok}].concat(st.hist||[]).slice(0,30);st.days[k]=1;
+    const ks=Object.keys(st.days).sort();if(ks.length>120)ks.slice(0,ks.length-120).forEach(x=>delete st.days[x]);LS.set('osq',st);const pts=first&&OSQ.ok>=6?nookAddPoints(3):0;toast(`${OSQ.ok}/10 맞혔어요${OSQ.ok===10?' 🎉':''}${pts?' · 누크 포인트 +3':''}`);OSQ.on=false;OSQ.q=null;return osqRender()}
+  OSQ.q=OSQ.qs[OSQ.i];osqRender();setTimeout(osqPlay,150)}
+function osqVis(){const c=$('#osqCard');if(!c)return;c.hidden=!osqOk();if(c.hidden&&OSQ.on){OSQ.on=false;OSQ.q=null}osqRender()}
+$('#osqGo').onclick=osqStart;
+$('#osqCard').addEventListener('click',e=>{if(e.target.closest('#osqHear'))return osqPlay();if(e.target.closest('#osqAll'))return osqAll();const a=e.target.closest('[data-osqa]');if(a)return osqAnswer(a.dataset.osqa);if(e.target.closest('#osqNext'))osqNext()});
+$('#instSel')&&$('#instSel').addEventListener('change',()=>setTimeout(osqVis,60));
+try{osqVis()}catch(e){console.warn('osq',e)}
+window.__osq={OSQ,opts:osqOpts,start:osqStart,answer:osqAnswer,next:osqNext,vis:osqVis};
 
 function ecLoop(){if(!EC.on)return;EC.raf=requestAnimationFrame(ecLoop);if(EC.ph!=='play')return;const now=performance.now(),dt=Math.min(.1,(now-EC.last)/1000);EC.last=now;
   const n=EC.mel[EC.i],r=readPitch(),nd=$('#ecNeedle');
