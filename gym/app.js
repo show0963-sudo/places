@@ -1842,6 +1842,47 @@ document.addEventListener('click', ev => { const t=ev.target, st=t.closest('[dat
     x.n=(x.n||0)+1; x.last=today(); LS.set('vids',L); VID_PICK=null; vidRedraw(); return toast(`${x.t} ${x.min}분을 기록했어요`); }
   if(a==='del'){ if(b.dataset.sure!=='1'){ b.dataset.sure='1'; b.textContent='지울까요?'; return; } LS.set('vids', vidL().filter(y => y.id!==id)); vidRedraw(); } });
 window.__vid={list:vidL, pick:vidPick, html:vidCardHtml};
+/* ---------- 아이와 함께 운동: 아이 나이대(유아 3~6·초등 7~12)별 놀이 운동 16가지, 날짜 시드로 오늘 3가지(다시 뽑기), 놀이 펼침(방법·부모에게 좋은 곳·안전), 한 분 수로 기록(type ivl, MET 평균). gym.kid {age,done{id:n},re{d,n},min} ---------- */
+const KID_G=[
+  ['plane','✈️','비행기 태우기','s','누워서 무릎을 굽히고 정강이에 아이 배를 얹어 손을 잡고 다리를 들었다 내려요. 10번씩.','배·엉덩이·허벅지 뒤',4,'아이가 무게중심을 잡을 때까지 손을 꼭 잡아요. 6살 넘어 무거우면 하지 않아요.'],
+  ['bridge','🌉','다리 밑 터널','s','부모가 엉덩이를 들어 다리(브릿지)를 만들면 아이가 밑으로 기어 지나가요. 지날 때까지 버티기.','엉덩이·허리',3.5,'허리를 젖히지 말고 엉덩이 힘으로 들어요.'],
+  ['bear','🐻','곰·게 걸음 경주','sa','네 발로 곰 걸음, 배를 위로 게 걸음으로 거실 끝까지 왕복해요. 같이 경주해요.','어깨·코어·온몸',5,'미끄러운 바닥은 양말을 벗어요. 가구 모서리를 치워요.'],
+  ['freeze','🧊','얼음 땡 춤','sa','음악이 나오면 신나게 춤추고, 멈추면 그 자세로 얼음! 얼음 자세를 스쿼트·한 발 서기로 정해요.','허벅지·균형·심폐',5,'좁은 곳에서는 팔을 크게 흔들지 않아요.'],
+  ['tag','🏃','꼬리 잡기','sa','허리에 수건 꼬리를 꽂고 서로 뺏어요. 3분 하고 1분 쉬어요.','심폐·민첩성',7,'넓고 장애물 없는 곳에서. 부모는 일부러 아슬아슬하게 져 줘요.'],
+  ['squatbag','🎒','아이 업고 스쿼트','s','아이를 업거나 안고 천천히 앉았다 일어나요. 8번씩 2~3세트.','허벅지·엉덩이',5,'아이 몸무게가 버거우면 하지 않아요. 허리는 곧게, 무릎은 발끝 방향.'],
+  ['balloon','🎈','풍선 안 떨어뜨리기','s','풍선을 번갈아 쳐서 바닥에 안 떨어뜨려요. 손만·발만·머리만 규칙을 바꿔요.','어깨·민첩성',3.5,'풍선이 터지면 조각은 바로 치워요(삼킴 위험).'],
+  ['animal','🐸','동물 흉내 서킷','s','개구리 점프 5번 → 토끼 깡총 10번 → 펭귄 걸음 → 홍학 한 발 서기 10초. 3바퀴.','다리·균형',5,'아랫집 소음이 걱정되면 점프 대신 깊은 앉기로.'],
+  ['plank','🤜','플랭크 하이파이브','sa','둘이 마주 보고 플랭크 자세에서 번갈아 손뼉을 맞춰요. 20번.','코어·어깨',4,'엉덩이가 처지지 않게. 아이는 무릎을 대도 돼요.'],
+  ['wheel','🛞','손수레 걷기','a','아이가 손으로 짚고 부모가 발목을 잡아 들어 주면 손으로 걸어가요. 교대로.','아이 팔·코어, 부모 팔',4,'아이 허리가 꺾이지 않게 무릎 쪽을 잡아도 돼요. 짧게.'],
+  ['jump','🪢','줄넘기 시합','a','30초 동안 누가 많이 넘나 시합해요. 5판, 사이에 30초 쉬기.','종아리·심폐',8,'실내라면 줄 없이 흉내만 내도 좋아요. 층간 소음 주의.'],
+  ['ball','⚽','공 패스 런지','a','앞으로 런지하며 공을 주고받아요. 10번 패스마다 다리 바꾸기.','허벅지·엉덩이',4.5,'무릎이 발끝보다 너무 나가지 않게.'],
+  ['simon','🗣️','가라사대 운동','sa','"가라사대 스쿼트 5번!" 처럼 아이가 대장이 되어 동작을 시켜요. 가라사대 없이 따라 하면 탈락.','온몸',4.5,'아이가 정한 동작 중 위험한 건 부드럽게 바꿔 줘요.'],
+  ['obst','🧗','거실 장애물 코스','sa','쿠션 넘기·의자 밑 기기·테이프 선 따라 걷기로 코스를 만들고 시간을 재요.','온몸·민첩성',5,'모서리에 쿠션을 대고, 올라서는 가구는 흔들리지 않는 것만.'],
+  ['yoga','🧘','동물 요가 이야기','sa','이야기 속 동물이 될 때마다 자세를 해요. 고양이·소·코브라·나무·나비 자세.','유연성·마음',2.5,'아프면 멈춰요. 숨을 참지 않아요.'],
+  ['bike','🚲','함께 자전거·킥보드','a','아이는 자전거·킥보드, 부모는 빠르게 걷거나 뛰어 따라가요. 공원 한 바퀴.','심폐·다리',6,'헬멧을 꼭 쓰고, 차가 없는 길에서.']];
+const KID_A=[['s','유아 3~6살'],['a','초등 7~12살']];
+function kidSt(){ const v=LS.get('kid',{}); return Object.assign({age:'s', done:{}, re:{d:'',n:0}, min:20}, v&&typeof v==='object'?v:{}); }
+function kidPool(age){ return KID_G.filter(g => g[3].includes(age)); }
+function kidToday(v){ v=v||kidSt(); const P=kidPool(v.age), t=today(), re=v.re&&v.re.d===t?v.re.n:0; let seed=t.split('-').reduce((a,x) => a*31+(+x), 7)+re*101; const L=P.slice(), out=[];
+  while(out.length<3 && L.length){ seed=(seed*9301+49297)%233280; const i=Math.floor(seed/233280*L.length); out.push(L.splice(i,1)[0]); } return {list:out, re}; }
+let KID_OPEN=null;
+function kidCardHtml(){ const v=kidSt(), T=kidToday(v), tot=Object.values(v.done||{}).reduce((a,n) => a+n,0), kinds=Object.keys(v.done||{}).length;
+  const met=T.list.reduce((a,g) => a+g[6],0)/Math.max(1,T.list.length), kc=Math.round(met*bw()*(v.min||20)/60);
+  return `<div class="card kid-card"><div class="spread"><h2>🧒 아이와 함께 운동 ${tip('아이와 노는 시간이 부모의 운동이 되게 하는 놀이 16가지예요. 나이대를 고르면 오늘 할 놀이 3가지를 골라 줘요(하루 세 번 다시 뽑기). 놀이 이름을 누르면 하는 법과 안전 요령이 나와요. 다 놀고 몇 분 했는지 적으면 운동 기록에 남아요. 열량은 놀이 강도로 어림한 값이에요. 아이가 싫어하면 멈추고, 즐거운 게 먼저예요.')}</h2><span class="small muted">${tot?`${tot}번 · ${kinds}가지 해 봤어요`:''}</span></div>
+    <div class="chips" style="margin:6px 0 8px">${KID_A.map(([k,n]) => `<button class="chip${v.age===k?' on':''}" data-kida="${k}">${n}</button>`).join('')}</div>
+    <div class="kid-list">${T.list.map(g => `<div class="kid-g${KID_OPEN===g[0]?' open':''}"><button class="kid-h" data-kido="${g[0]}"><span class="kid-ic">${g[1]}</span><span class="grow"><b>${g[2]}</b><small>${g[5]}${v.done[g[0]]?` · ${v.done[g[0]]}번 해 봄`:''}</small></span><span class="kid-ch">${KID_OPEN===g[0]?'▴':'▾'}</span></button>${KID_OPEN===g[0]?`<div class="kid-b"><p>${g[4]}</p><p class="kid-s">⚠️ ${g[7]}</p></div>`:''}</div>`).join('')}</div>
+    <div class="row" style="gap:6px;flex-wrap:wrap;align-items:center;margin-top:10px"><span class="small muted">논 시간</span><select id="kidMin" data-native style="width:auto">${[10,15,20,30,45,60].map(m => `<option value="${m}"${m===(+v.min||20)?' selected':''}>${m}분</option>`).join('')}</select><span class="small muted">약 ${kc}kcal</span>
+      <span class="grow"></span>${T.re<3?`<button class="btn sm ghost" data-kid="re">🔀 다른 놀이</button>`:''}<button class="btn sm primary" data-kid="done">다 놀았어요</button></div></div>`; }
+function kidRedraw(){ const el=document.querySelector('.kid-card'); if(!el) return; const w=document.createElement('div'); w.innerHTML=kidCardHtml(); el.replaceWith(w.firstElementChild); }
+document.addEventListener('click', ev => { const a=ev.target.closest('[data-kida]'), o=ev.target.closest('[data-kido]'), b=ev.target.closest('[data-kid]'); if(!a&&!o&&!b) return; const v=kidSt();
+  if(a){ v.age=a.dataset.kida; KID_OPEN=null; LS.set('kid', v); return kidRedraw(); }
+  if(o){ KID_OPEN=KID_OPEN===o.dataset.kido?null:o.dataset.kido; return kidRedraw(); }
+  if(b.dataset.kid==='re'){ const t=today(); v.re={d:t, n:(v.re&&v.re.d===t?v.re.n:0)+1}; KID_OPEN=null; LS.set('kid', v); return kidRedraw(); }
+  if(b.dataset.kid==='done'){ const T=kidToday(v), min=+v.min||20, met=T.list.reduce((s,g) => s+g[6],0)/Math.max(1,T.list.length), now=Date.now();
+    S.logs.push({id:uid(), date:today(), type:'ivl', name:'아이와 놀이 운동', sub:T.list.map(g => g[2]).join(' · '), start:now-min*60e3, end:now, dur:min, vol:0, kcal:Math.round(met*bw()*min/60), items:[]}); saveLogs(); try{ syncLink(); }catch(e){}
+    T.list.forEach(g => { v.done[g[0]]=(v.done[g[0]]||0)+1; }); LS.set('kid', v); kidRedraw(); toast(`아이와 ${min}분 놀이 운동을 기록했어요 🧒`); } });
+document.addEventListener('change', ev => { if(!ev.target||ev.target.id!=='kidMin') return; const v=kidSt(); v.min=+ev.target.value||20; LS.set('kid', v); setTimeout(kidRedraw); });
+window.__kid={st:kidSt, today:kidToday, html:kidCardHtml, G:KID_G};
 /* ---------- 우리 집 운동 공간: 가로·세로·천장(cm)과 바닥으로 내 키(settings.height)에 맞춰 동작마다 공간이 맞는지(누워서 길이·팔 뻗은 높이·바 길이·기구 자리), 안 맞는 동작은 이유·요령, 한 번에 계획에서 빼기(gym.pref −1, 내가 뺀 것만 gym.spc.set으로 되돌림). gym.spc {w,l,h,fl,set[]} · 기구 단계 2 이하 ---------- */
 const SPC_FL=[['wood','마루'],['tile','타일·장판'],['carpet','카펫'],['mat','운동 매트']];
 const SPC_R=[
@@ -2010,7 +2051,7 @@ function renderMoves(){
   const xf=exFirsts(), anyLog=Object.keys(xf).length>0;
   const list=D.EX.filter(e => (S.moveG==='all'||e.g===S.moveG) && (!S.moveMine||e.t<=settings.tier) && !e.hide && (!q||e.n.includes(q)) && (!S.moveNew||!xf[e.k]) && (!S.moveFav||prefOf(e.k)>0));
   v.innerHTML = `<div class="hello"><h1>동작 안내</h1><p>동작 ${D.EX.length}개를 기구 단계별로 모았어요. 누르면 3D 시범과 순서, 주의할 점, 내 최고 기록이 보여요.</p></div>
-  ${exploreCardHtml(xf)}${backCardHtml()}${pqCardHtml()}${mmqCardHtml()}${plqCardHtml()}${mfqCardHtml()}${nextTierHtml(xf)}${gbyCardHtml()}${nxwCardHtml()}${diyCardHtml()}${spcCardHtml()}${eqhCardHtml()}${cmvCardHtml()}${vidCardHtml()}${fclCardHtml()}${gtmCardHtml()}${gtqCardHtml()}
+  ${exploreCardHtml(xf)}${backCardHtml()}${pqCardHtml()}${mmqCardHtml()}${plqCardHtml()}${mfqCardHtml()}${nextTierHtml(xf)}${gbyCardHtml()}${nxwCardHtml()}${diyCardHtml()}${kidCardHtml()}${spcCardHtml()}${eqhCardHtml()}${cmvCardHtml()}${vidCardHtml()}${fclCardHtml()}${gtmCardHtml()}${gtqCardHtml()}
   <div class="card"><div class="toolbar"><input type="search" id="mq" placeholder="동작 이름 찾기" value="${esc(S.moveQ)}"><label class="chip ${S.moveMine?'on':''}" id="mine" data-tip="지금 운동방 기구(${esc(tierName())})로 할 수 있는 동작만 보여요."><span>내 기구로 되는 것만</span></label>${anyLog?`<label class="chip ${S.moveNew?'on':''}" id="mnew" data-tip="아직 한 번도 기록하지 않은 동작만 보여요."><span>안 해 본 것만</span></label>`:''}${Object.values(LS.get('pref',{})).some(x => x>0)?`<label class="chip ${S.moveFav?'on':''}" id="mfav" data-tip="자주 넣기로 고른 동작만 보여요."><span>⭐ 자주 넣기</span></label>`:''}</div>
     <div class="chips" style="margin-top:10px">${[['all','전체'],...Object.entries(D.GROUPS)].map(([k,n]) => `<button class="chip ${S.moveG===k?'on':''}" data-g="${k}">${n}</button>`).join('')}</div>
     <div class="moves">${list.map(e => { const b=bestE1(e.k); return `<button class="mv" data-move="${e.k}"><span class="mi">${ico(e.g==='cardio'?'flame':e.g==='mobility'?'moves':'dumbbell')}</span><span class="grow"><b>${esc(e.n)}</b><small>${D.GROUPS[e.g]} · ${D.TIERS[e.t].short}${b?` · 최고 ${Math.round(b)}kg`:''}</small></span>${prefOf(e.k)>0?'<span class="tag pf">⭐</span>':prefOf(e.k)<0?'<span class="tag">계획에서 뺌</span>':''}${anyLog&&!xf[e.k]&&e.t<=settings.tier?'<span class="tag new">처음</span>':''}${DEMO.has(e.k)?'<span class="tag acc">3D 시범</span>':''}${e.t>settings.tier?'<span class="tag">기구 필요</span>':''}</button>`; }).join('') || '<div class="empty"><b>맞는 동작이 없어요</b></div>'}</div></div>`;
