@@ -912,6 +912,7 @@ body.inst-drum .kw-card{display:none}
 .slm-ask{margin-top:10px;padding:10px;border-radius:12px;background:rgba(255,159,10,.14);font-size:13px}.slm-ask .row{gap:6px;margin-top:6px}.slm-hist{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px}.slm-hist span{font-size:12px;padding:3px 9px;border-radius:999px;background:rgba(127,127,127,.14)}.slm-hist span.ok{background:rgba(52,199,89,.2)}
 .osq-ans{display:grid;grid-template-columns:repeat(auto-fit,minmax(64px,1fr));gap:8px;margin-top:8px}.osq-ans button{min-height:60px;border-radius:14px;font-size:20px;font-weight:800;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px}.osq-ans button small{font-size:11px;font-weight:600;opacity:.6}.osq-ans button:disabled{opacity:1}.osq-ans button:disabled:not(.ok):not(.no){opacity:.45}.osq-ans button.ok{background:rgba(52,199,89,.4)!important}.osq-ans button.no{background:rgba(255,59,48,.25)!important}.osq-ans button.hl{outline:2px solid rgba(10,132,255,.8)}
 .krl-q{text-align:center;font-size:19px;font-weight:800;margin:10px 0 2px}.krl-src{text-align:center;font-size:12px;opacity:.7}.krl-ans{display:grid;grid-template-columns:repeat(2,1fr);gap:8px;margin-top:10px}.krl-ans button{min-height:54px;font-size:16px;font-weight:800;border-radius:14px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px}.krl-ans button small{font-size:11px;font-weight:600;opacity:.65}.krl-ans button:disabled{opacity:1}.krl-ans button:disabled:not(.ok):not(.no){opacity:.45}.krl-ans button.ok{background:rgba(52,199,89,.4)!important}.krl-ans button.no{background:rgba(255,59,48,.22)!important}.krl-why{margin-top:8px;font-size:13px;line-height:1.55;padding:8px 10px;border-radius:12px;background:rgba(127,127,127,.12)}.krl-map{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin-top:8px;font-size:12px}.krl-map div{padding:6px 8px;border-radius:10px;background:rgba(127,127,127,.12);text-align:center}.krl-map div b{display:block;font-size:14px}.krl-map div.me{background:rgba(10,132,255,.3)}
+.enh-q{text-align:center;font-size:20px;font-weight:800;margin:10px 0 2px}.enh-ans{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin-top:10px}.enh-ans button{min-height:56px;font-size:21px;font-weight:800;border-radius:14px}.enh-ans button:disabled{opacity:1}.enh-ans button:disabled:not(.ok):not(.no){opacity:.45}.enh-ans button.ok{background:rgba(52,199,89,.4)!important}.enh-ans button.no{background:rgba(255,59,48,.22)!important}.enh-kb{display:block;width:100%;max-width:300px;margin:10px auto 0}.enh-why{margin-top:8px;font-size:13px;line-height:1.55;padding:8px 10px;border-radius:12px;background:rgba(127,127,127,.12)}
 .im-bar{display:flex;height:12px;border-radius:6px;overflow:hidden;background:rgba(120,120,128,.15);margin-top:10px}.im-bar i{display:block;height:100%}.im-bar .ct{background:#34C759}.im-bar .sc{background:#0A84FF}.im-bar .out{background:#FF9500}
 .iv-ans button.ok{background:rgba(52,199,89,.22)!important}.iv-ans button.no{background:rgba(255,59,48,.2)!important}
 .rhy-play{margin:4px 0 10px;padding:14px;border:1px solid var(--line);border-radius:16px;background:var(--bg)}
@@ -1717,6 +1718,13 @@ body.inst-drum .kw-card{display:none}
     <div class="row" style="gap:8px;flex-wrap:wrap;margin:8px 0"><select id="krlLvl" aria-label="수준" style="width:auto"><option value="easy">쉬움 · 나란한조만</option><option value="mid" selected>보통 · 나란한·같은으뜸음·딸림</option><option value="hard">어려움 · 네 가지 모두·단조에서도</option></select><button id="krlGo" class="primary">시작</button></div>
     <div id="krlBox"></div>
     <div class="tiles" id="krlStats" style="margin-top:10px"></div>
+  </div>
+  <div class="card" style="margin-top:12px" id="enhCard">
+    <h2>딴이름 한소리 찾기</h2>
+    <p class="hint" data-help="이름은 다르지만 건반(같은 음높이)이 같은 음을 딴이름 한소리(이명동음)라고 해요. F♯과 G♭, E♯과 F처럼요. 조가 바뀌거나 임시표가 많은 악보에서 자주 나와요. 보기 4개 중 같은 소리를 골라요. 답하면 건반 그림과 소리로 보여 줘요. 쉬움은 검은건반, 보통은 E♯·C♭ 같은 흰건반 짝까지, 어려움은 겹올림표(♯♯)·겹내림표(♭♭)까지 나와요. 많이 틀린 갈래는 더 자주 나와요.">F♯ = G♭처럼, 이름은 달라도 같은 소리를 골라요.</p>
+    <div class="row" style="gap:8px;flex-wrap:wrap;margin:8px 0"><select id="enhLvl" aria-label="수준" style="width:auto"><option value="easy">쉬움 · 검은건반</option><option value="mid" selected>보통 · E♯·C♭ 흰건반까지</option><option value="hard">어려움 · ♯♯·♭♭까지</option></select><button id="enhGo" class="primary">시작</button></div>
+    <div id="enhBox"></div>
+    <div class="tiles" id="enhStats" style="margin-top:10px"></div>
   </div>
   <div class="card" style="margin-top:12px" id="tmCard">
     <h2>악보 용어 맞히기</h2>
@@ -5673,7 +5681,7 @@ $('#toneBtn').onclick=()=>{if(TONE.on)return toneEnd(false);toneStart()};
 $('#instSel')&&$('#instSel').addEventListener('change',()=>setTimeout(()=>{if(TONE.on)toneEnd(false);toneShow()},0));toneShow();window.__tone=TONE;
 /* ---------- 조율 탭 갈래 고르기: 카드가 많아 조율·소리 / 귀 훈련 / 악보·이론 / 연주 기술로 걸러 보기(settings.tunerGrp). 숨은 카드로 이동하면 자동으로 '전체' ---------- */
 const TG_N={all:'전체',tune:'조율·소리',ear:'귀 훈련',read:'악보·이론',tech:'연주 기술'};
-const TG_MAP={krlCard:'read',osqCard:'tune',dsqCard:'ear',ncqCard:'ear',blnCard:'read',nmxCard:'read',mctCard:'ear',rgtCard:'tune',xprCard:'tech',orcCard:'read',scsCard:'read',ivsCard:'ear',dbmCard:'tune',nttCard:'ear',symCard:'read',svrCard:'tech',fptCard:'tech',axrCard:'read',vpqCard:'tune',mkmCard:'ear',sngCard:'ear',slwCard:'ear',trpCard:'read',glsCard:'read',toneCard:'tune',etCard:'tune',careCard:'tune',humCard:'tune',szCard:'tune',oscCard:'tune',rngCard:'tune',jiCard:'tune',hbCard:'tune',dsCard:'tune',sclCard:'tune',ladCard:'tech',ewCard:'ear',tsbCard:'tech',earCard:'ear',pmCard:'ear',imCard:'ear',ecCard:'ear',rmCard:'ear',rdCard:'ear',mdCard:'ear',cpCard:'ear',nrCard:'read',nwCard:'read',cspCard:'read',rnqCard:'read',tmCard:'read',czCard:'read',nvCard:'read',rnvCard:'read',svCard:'read',fgCard:'read',tapeCard:'read',fbCard:'read',dynCard:'tech',atkCard:'tech',xcCard:'tech',lgCard:'tech',trlCard:'tech',vibCard:'tech',bowCard:'tech',shCard:'tech',hmCard:'tech'};
+const TG_MAP={enhCard:'read',krlCard:'read',osqCard:'tune',dsqCard:'ear',ncqCard:'ear',blnCard:'read',nmxCard:'read',mctCard:'ear',rgtCard:'tune',xprCard:'tech',orcCard:'read',scsCard:'read',ivsCard:'ear',dbmCard:'tune',nttCard:'ear',symCard:'read',svrCard:'tech',fptCard:'tech',axrCard:'read',vpqCard:'tune',mkmCard:'ear',sngCard:'ear',slwCard:'ear',trpCard:'read',glsCard:'read',toneCard:'tune',etCard:'tune',careCard:'tune',humCard:'tune',szCard:'tune',oscCard:'tune',rngCard:'tune',jiCard:'tune',hbCard:'tune',dsCard:'tune',sclCard:'tune',ladCard:'tech',ewCard:'ear',tsbCard:'tech',earCard:'ear',pmCard:'ear',imCard:'ear',ecCard:'ear',rmCard:'ear',rdCard:'ear',mdCard:'ear',cpCard:'ear',nrCard:'read',nwCard:'read',cspCard:'read',rnqCard:'read',tmCard:'read',czCard:'read',nvCard:'read',rnvCard:'read',svCard:'read',fgCard:'read',tapeCard:'read',fbCard:'read',dynCard:'tech',atkCard:'tech',xcCard:'tech',lgCard:'tech',trlCard:'tech',vibCard:'tech',bowCard:'tech',shCard:'tech',hmCard:'tech'};
 function tgCards(){const sec=$('#tab-tuner');if(!sec)return [];return [...sec.children].filter(c=>c.classList.contains('card')&&!c.classList.contains('tuner')&&c.id!=='skCard').map(c=>{let g=TG_MAP[c.id];if(!g){const h=c.querySelector('h2');g=h&&/롱톤/.test(h.textContent)?'tech':'tune'}c.dataset.tg=g;return c})}
 function tgSet(g){if(!TG_N[g])g='all';settings.tunerGrp=g;saveSettings();tgApply()}
 /* 연습 찾기: 카드 제목·작은 제목(h3)·설명 글에 검색어가 있으면 갈래와 상관없이 보여 줘요. Enter면 처음 맞는 곳으로 */
@@ -8315,6 +8323,42 @@ $('#krlGo').onclick=krlStart;
 $('#krlCard').addEventListener('click',e=>{if(e.target.closest('#krlHear'))return krlHear(true);const a=e.target.closest('[data-krla]');if(a)return krlAnswer(+a.dataset.krla);if(e.target.closest('#krlNext'))krlNext()});
 try{krlRender()}catch(e){console.warn('krl',e)}
 window.__krl={KRL,make:krlMake,rel:krlRel,name:krlName,start:krlStart,answer:krlAnswer,next:krlNext};
+/* ---------- 딴이름 한소리 찾기: 음 이름 {l 글자 0~6, a −2~2}, 같은 pc·다른 글자 고르기 4지선다 10문제, 갈래 blk(검은건반)/wht(E♯·B♯·F♭·C♭와 그 짝)/dbl(♯♯·♭♭), 건반 SVG, vp.enh {best{lv},hist,days,acc{kind}} ---------- */
+var ENH_L='CDEFGAB',ENH_N=[0,2,4,5,7,9,11],ENH_K={blk:'검은건반',wht:'흰건반 짝',dbl:'겹임시표'};
+var ENH_LV={easy:{ks:['blk'],mx:1},mid:{ks:['blk','wht'],mx:1},hard:{ks:['blk','wht','dbl'],mx:2}};
+var ENH={on:false,lv:'mid',qs:[],i:0,ok:0,q:null,res:{}};
+function enhPc(n){return ((ENH_N[n.l]+n.a)%12+12)%12}
+function enhNm(n){return ENH_L[n.l]+(n.a>0?'♯'.repeat(n.a):n.a<0?'♭'.repeat(-n.a):'')}
+function enhAll(mx){const r=[];for(let l=0;l<7;l++)for(let a=-mx;a<=mx;a++)r.push({l,a});return r}
+function enhKind(a,b){if(Math.abs(a.a)>1||Math.abs(b.a)>1)return 'dbl';return [1,3,6,8,10].includes(enhPc(a))?'blk':'wht'}
+function enhPickK(lv){const acc=(LS.get('enh',{})||{}).acc||{},ks=ENH_LV[lv].ks,w=ks.map(k=>{const a=acc[k];return a&&a[1]>=3?.3+(1-a[0]/a[1])*1.5:1});let r=Math.random()*w.reduce((x,y)=>x+y,0);for(let i=0;i<ks.length;i++){r-=w[i];if(r<=0)return ks[i]}return ks[ks.length-1]}
+function enhMake(lv){const L=ENH_LV[lv],all=enhAll(L.mx),k=enhPickK(lv);for(let g=0;g<300;g++){const src=all[Math.floor(Math.random()*all.length)],pc=enhPc(src);
+    const cand=all.filter(n=>n.l!==src.l&&enhPc(n)===pc&&enhKind(src,n)===k);if(!cand.length)continue;if(k!=='dbl'&&src.a===0&&Math.random()<.5)continue;
+    const ans=cand[Math.floor(Math.random()*cand.length)],opts=[ans],sh=a=>a.sort(()=>Math.random()-.5);
+    const near=all.filter(n=>enhPc(n)!==pc&&(Math.abs(L.mx)>1||Math.abs(n.a)<=1));
+    sh(near.filter(n=>n.l===ans.l)).slice(0,2).concat(sh(near.filter(n=>n.l!==ans.l&&n.l!==src.l&&[1,2,11,10].includes((enhPc(n)-pc+12)%12))),sh(near.filter(n=>n.l===src.l))).forEach(n=>{if(opts.length<4&&!opts.some(o=>o.l===n.l&&o.a===n.a))opts.push(n)});
+    if(opts.length<4)continue;sh(opts);return {src,ans,opts,k,pick:null}}
+  return null}
+function enhKb(pc){const W=[0,2,4,5,7,9,11],B=[[1,21],[3,51],[6,111],[8,141],[10,171]];
+  return `<svg class="enh-kb" viewBox="0 0 212 92" role="img" aria-label="건반">${W.map((p,i)=>`<rect x="${1+i*30}" y="1" width="29" height="90" rx="4" fill="${p===pc?'#0A84FF':'#F2F2F7'}" stroke="#555"/>`).join('')}${B.map(([p,x])=>`<rect x="${x}" y="1" width="18" height="56" rx="3" fill="${p===pc?'#0A84FF':'#1C1C1E'}" stroke="#555"/>`).join('')}</svg>`}
+function enhPlay(){const q=ENH.q;if(!q)return;const a=ensureAudio(),m=60+enhPc(q.src);earTone(settings.aRef*Math.pow(2,(m-69)/12),a.currentTime+.06,1,.5)}
+function enhRender(){const st=Object.assign({best:{},hist:[],days:{},acc:{}},LS.get('enh',{})),box=$('#enhBox');$('#enhGo').textContent=ENH.on?'■ 그만':'시작';
+  if(!ENH.on||!ENH.q)box.innerHTML='';else{const q=ENH.q,done=q.pick!=null,pc=enhPc(q.src),same=all=>enhAll(ENH_LV[ENH.lv].mx).filter(n=>enhPc(n)===pc).map(enhNm).join(' = ');
+    box.innerHTML=`<div class="ear-q"><span>${ENH.i+1} / ${ENH.qs.length}</span><span class="hint">${ENH_K[q.k]}</span><b>${ENH.ok}개</b></div><div class="enh-q">${enhNm(q.src)} = ?</div><div class="hint" style="text-align:center">같은 건반 소리를 골라요</div>
+      <div class="enh-ans">${q.opts.map((o,i)=>`<button data-enha="${i}" class="${done?(enhPc(o)===pc?'ok':i===q.pick?'no':''):''}" ${done?'disabled':''}>${enhNm(o)}</button>`).join('')}</div>
+      ${done?`${enhKb(pc)}<div class="enh-why">${enhPc(q.opts[q.pick])===pc?'맞았어요! ':`정답은 ${enhNm(q.ans)}예요. `}같은 건반: ${same()}.${q.k==='wht'?' E와 F, B와 C 사이에는 검은건반이 없어서 E♯ = F, C♭ = B가 돼요.':q.k==='dbl'?' ♯♯는 온음(반음 둘) 올리고, ♭♭는 온음 내려요.':''}</div><div class="row" style="justify-content:center;gap:8px;margin-top:8px"><button id="enhHear">🔊 소리 듣기</button><button id="enhNext" class="primary">${ENH.i+1>=ENH.qs.length?'결과 보기':'다음'}</button></div>`:''}`}
+  const lvN={easy:'쉬움',mid:'보통',hard:'어려움'},bs=Object.entries(st.best||{}),acc=Object.entries(st.acc||{}).filter(([,v])=>v[1]>=3);
+  $('#enhStats').innerHTML=(st.hist||[]).length?`<div class="tile"><b>${st.hist[0].ok}/10</b><span>지난번(${lvN[st.hist[0].lv]||''})</span></div>${bs.map(([k,v])=>`<div class="tile"><b>${v}/10</b><span>${lvN[k]} 최고</span></div>`).join('')}${acc.length?`<div class="ncq-acc">${acc.map(([k,v])=>{const p=Math.round(v[0]/v[1]*100);return `<span class="${p<70?'lo':''}">${ENH_K[k]} ${p}%</span>`}).join('')}</div>`:''}`:''}
+function enhStart(){if(ENH.on){ENH.on=false;ENH.q=null;return enhRender()}const lv=$('#enhLvl').value,qs=[];for(let i=0;i<10;i++){const q=enhMake(lv);if(q)qs.push(q)}if(!qs.length)return;Object.assign(ENH,{on:true,lv,qs,i:0,ok:0,q:qs[0],res:{}});enhRender()}
+function enhAnswer(i){const q=ENH.q;if(!ENH.on||!q||q.pick!=null)return;q.pick=i;const r=ENH.res[q.k]=ENH.res[q.k]||[0,0];r[1]++;if(enhPc(q.opts[i])===enhPc(q.src)){ENH.ok++;r[0]++}enhRender();try{enhPlay()}catch(e){}}
+function enhNext(){ENH.i++;if(ENH.i>=ENH.qs.length){const st=Object.assign({best:{},hist:[],days:{},acc:{}},LS.get('enh',{})),k=todayKey(),first=!st.days[k];st.acc=st.acc||{};
+    Object.entries(ENH.res).forEach(([t,v])=>{const o=st.acc[t]||[0,0];st.acc[t]=[o[0]+v[0],o[1]+v[1]]});st.best[ENH.lv]=Math.max(st.best[ENH.lv]||0,ENH.ok);st.hist=[{d:Date.now(),lv:ENH.lv,ok:ENH.ok}].concat(st.hist||[]).slice(0,30);st.days[k]=1;
+    const ks=Object.keys(st.days).sort();if(ks.length>120)ks.slice(0,ks.length-120).forEach(x=>delete st.days[x]);LS.set('enh',st);const pts=first&&ENH.ok>=6?nookAddPoints(3):0;toast(`${ENH.ok}/10 맞혔어요${ENH.ok===10?' 🎉':''}${pts?' · 누크 포인트 +3':''}`);ENH.on=false;ENH.q=null;return enhRender()}
+  ENH.q=ENH.qs[ENH.i];enhRender()}
+$('#enhGo').onclick=enhStart;
+$('#enhCard').addEventListener('click',e=>{if(e.target.closest('#enhHear'))return enhPlay();const a=e.target.closest('[data-enha]');if(a)return enhAnswer(+a.dataset.enha);if(e.target.closest('#enhNext'))enhNext()});
+try{enhRender()}catch(e){console.warn('enh',e)}
+window.__enh={ENH,make:enhMake,pc:enhPc,nm:enhNm,start:enhStart,answer:enhAnswer,next:enhNext};
 function ecLoop(){if(!EC.on)return;EC.raf=requestAnimationFrame(ecLoop);if(EC.ph!=='play')return;const now=performance.now(),dt=Math.min(.1,(now-EC.last)/1000);EC.last=now;
   const n=EC.mel[EC.i],r=readPitch(),nd=$('#ecNeedle');
   if(!(r.f>0&&r.cl>=.85)){nd.style.background='var(--miss,#8e8e93)';EC.hold=Math.max(0,EC.hold-dt*.5);EC.wh=Math.max(0,EC.wh-dt);return}
