@@ -1459,3 +1459,9 @@ button.pg-tag.due{display:block;margin-top:4px;border:0;cursor:pointer;backgroun
 .mpr-ch{display:flex;flex-wrap:wrap;gap:5px;margin:4px 0 8px}.mpr-ch .chip.on{background:#0A84FF;color:#fff;border-color:#0A84FF}
 .mpr-box{display:grid;grid-template-columns:repeat(auto-fit,minmax(72px,1fr));gap:6px;padding:10px;border-radius:16px;background:rgba(120,120,128,.13);margin-top:4px}.mpr-it{text-align:center}.mpr-it b{display:block;font-size:12.5px}.mpr-it span{font-size:17px;font-weight:800}
 .mpr-shop{margin-top:10px}.mpr-shop ul,.mpr-shop ol{margin:4px 0 0;padding-left:18px;line-height:1.6}
+
+/* 헬스장 첫 4주 길잡이 */
+.gfw-steps{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin:6px 0 8px}.gfw-steps span{text-align:center;padding:6px 0;border-radius:999px;background:rgba(120,120,128,.15);font-size:12.5px;font-weight:700}.gfw-steps span.on{outline:2px solid #0A84FF}.gfw-steps span.ok{background:rgba(52,199,89,.25);color:#30D158}
+.gfw-w{margin-top:6px;border-radius:14px;background:rgba(120,120,128,.1);padding:8px 10px}.gfw-w summary{cursor:pointer;display:flex;justify-content:space-between;gap:8px;align-items:center}.gfw-w summary small{opacity:.7;font-size:11.5px}
+.gfw-it{display:flex;gap:8px;align-items:center;width:100%;text-align:left;padding:7px 4px;font-size:13.5px;border:none;background:none;border-top:1px solid rgba(120,120,128,.18);border-radius:0;min-height:0;color:inherit}.gfw-it i{font-style:normal;width:18px;text-align:center;opacity:.6}.gfw-it.ok i{color:#30D158;opacity:1}.gfw-it.ok span{opacity:.7}.gfw-it em{margin-left:auto;font-style:normal;font-size:10.5px;color:#30D158;opacity:.8}
+.gfw-etq{margin:6px 0 0;padding-left:18px;line-height:1.7}.gfw-done{margin:4px 0;padding:8px 10px;border-radius:12px;background:rgba(52,199,89,.16)}
