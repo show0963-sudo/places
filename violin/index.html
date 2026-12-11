@@ -931,6 +931,16 @@ body.inst-drum .kw-card{display:none}
 .ins-warn{color:#FF9F0A;font-weight:600;font-size:13px;margin:6px 0 0}
 .ins-tot{display:flex;gap:8px;margin:8px 0}.ins-tot div{flex:1;background:rgba(120,120,128,.12);border-radius:12px;padding:8px;text-align:center}.ins-tot b{display:block;font-size:16px}.ins-tot small{font-size:11px;opacity:.7}
 .csv-row{gap:8px;flex-wrap:wrap;align-items:center}
+.vdm-opt{display:flex;align-items:center;gap:10px;margin:6px 0}.vdm-opt>span{min-width:64px;font-size:13px;opacity:.8}
+.vdm-ov{position:fixed;inset:0;z-index:2147483000;display:flex;flex-direction:column;background:#0b0d12;color:#fff}
+.vdm-top{display:flex;align-items:center;gap:10px;padding:12px 14px}.vdm-top b{flex:1;font-size:16px}.vdm-top .vdm-tag{font-size:13px;opacity:.75}
+.vdm-main{flex:1;min-height:0;display:flex;align-items:center;justify-content:center;position:relative;padding:8px}
+.vdm-main canvas{max-width:100%;max-height:100%;border-radius:16px;background:#000}
+.vdm-main video{position:absolute;width:1px;height:1px;opacity:0;pointer-events:none}
+.vdm-wait{position:absolute;left:0;right:0;bottom:24px;text-align:center;margin:0;font-size:15px}
+.vdm-scr{padding:0 16px 6px}.vdm-scr[hidden]{display:none}.vdm-scr input{width:100%}
+.vdm-sb{display:flex;gap:8px;justify-content:center;flex-wrap:wrap;margin-top:6px}
+.vdm-foot{display:flex;justify-content:center;gap:8px;padding:10px 14px calc(14px + env(safe-area-inset-bottom))}
 .im-bar{display:flex;height:12px;border-radius:6px;overflow:hidden;background:rgba(120,120,128,.15);margin-top:10px}.im-bar i{display:block;height:100%}.im-bar .ct{background:#34C759}.im-bar .sc{background:#0A84FF}.im-bar .out{background:#FF9500}
 .iv-ans button.ok{background:rgba(52,199,89,.22)!important}.iv-ans button.no{background:rgba(255,59,48,.2)!important}
 .rhy-play{margin:4px 0 10px;padding:14px;border:1px solid var(--line);border-radius:16px;background:var(--bg)}
@@ -2093,6 +2103,13 @@ body.inst-drum .kw-card{display:none}
       <ul class="po-tips" id="poTips"></ul>
       <div class="row"><button id="poVideoGuide" title="유튜브에서 이 악기의 바른 자세 영상을 찾아요">바른 자세 영상 찾기</button></div>
     </div>
+  </div>
+  <div class="card vdm-card" style="margin-top:12px" id="vdmCard">
+    <div class="card-head"><h2>지연 거울</h2><span class="hint" id="vdmSum"></span></div>
+    <p class="hint" data-help="폰이나 노트북 카메라를 옆·앞에 두고 켜면 화면이 정한 초만큼 늦게 나와요. 한 구절을 켜고 나서 고개를 들면 방금 연주한 활 팔·왼손·자세가 보여요. ⏸ 멈추면 지난 몇 초를 한 장면씩 넘기거나 느리게 돌려 볼 수 있어요. 영상은 메모리에만 잠깐 있고 저장하거나 보내지 않아요.">연주하는 동안은 악보를 보고, 끝나면 방금 내 모습을 봐요</p>
+    <div class="vdm-opt"><span>늦게 보기</span><div class="seg" id="vdmD"></div></div>
+    <div class="vdm-opt"><span>보는 쪽</span><div class="seg" id="vdmC"></div></div>
+    <div class="row" style="margin-top:10px"><button class="primary" id="vdmGo">지연 거울 켜기</button></div>
   </div>
   <div class="card" style="margin-top:12px">
     <div class="card-head"><h2>스트레칭 5분</h2><div class="seg" id="stSeg" role="group"><button data-st2="before" class="on">연습 전</button><button data-st2="after">연습 후</button></div></div>
@@ -8822,6 +8839,52 @@ function vcsvTakes(){const rows=[['날짜','시각','악기','곡','시작 마�
 (function(){const st=todayKey();const d=$('#csvDay'),k=$('#csvTk');if(d)d.onclick=()=>{const R=vcsvDays();if(R.length<2)return toast('아직 연습 기록이 없어요');vcsvSave(`nook-practice-days-${st}.csv`,R);LS.set('csvN',(+LS.get('csvN',0)||0)+1);toast(`${R.length-1}일 치를 표로 받았어요`)};
   if(k)k.onclick=()=>{const R=vcsvTakes();if(R.length<2)return toast('아직 채점 기록이 없어요');vcsvSave(`nook-practice-takes-${st}.csv`,R);LS.set('csvN',(+LS.get('csvN',0)||0)+1);toast(`${R.length-1}판을 표로 받았어요`)}})();
 window.__vcsv={days:vcsvDays,takes:vcsvTakes,cell:vcsvCell};
+/* ---------- 지연 거울: 카메라 화면을 몇 초 늦게 보여 줘서 연주 뒤 방금 자세를 봐요. 멈추면 지난 장면 넘기기·느리게. 저장·전송 없음. vp.vdm {d,cam,n} ---------- */
+var VDM_D=[2,3,5,8],VDM_FPS=12,VDM=null;
+function vdmGet(){const g=LS.get('vdm',{});return{d:VDM_D.includes(+g.d)?+g.d:3,cam:g.cam==='back'?'back':'front',n:+g.n||0}}
+function vdmShow(){const g=vdmGet(),d=$('#vdmD'),c=$('#vdmC');if(!d)return;
+  d.innerHTML=VDM_D.map(x=>`<button data-vdmd="${x}" class="${x===g.d?'on':''}">${x}초</button>`).join('');
+  c.innerHTML=`<button data-vdmc="front" class="${g.cam==='front'?'on':''}">앞 카메라(거울)</button><button data-vdmc="back" class="${g.cam==='back'?'on':''}">뒤 카메라</button>`;
+  $('#vdmSum').textContent=g.n?`${g.n}번 써 봤어요`:''}
+function vdmStop(){const st=VDM;if(!st)return;VDM=null;clearInterval(st.cap);cancelAnimationFrame(st.raf);st.stream&&st.stream.getTracks().forEach(t=>t.stop());st.wl&&st.wl.release().catch(()=>{});st.el.remove();document.removeEventListener('visibilitychange',st.vis)}
+async function vdmRun(){if(VDM)return;const g=vdmGet();if(!navigator.mediaDevices||!navigator.mediaDevices.getUserMedia)return toast('이 브라우저는 카메라를 쓸 수 없어요');
+  try{if(typeof PO!=='undefined'&&PO.on)poStop()}catch(_){}
+  const el=document.createElement('div');el.className='vdm-ov';el.setAttribute('role','dialog');el.setAttribute('aria-label','지연 거울');document.body.appendChild(el);
+  el.innerHTML=`<div class="vdm-top"><button data-vdmq="x" aria-label="닫기">✕</button><b>지연 거울 · ${g.d}초 늦게</b><span class="vdm-tag" id="vdmTag">준비 중</span></div>
+    <div class="vdm-main"><canvas id="vdmCv" width="320" height="240"></canvas><video id="vdmV" playsinline muted autoplay></video><p class="vdm-wait" id="vdmWait"></p></div>
+    <div class="vdm-scr" id="vdmScr" hidden><input type="range" id="vdmR" min="0" max="0" value="0" aria-label="장면 고르기"><div class="vdm-sb"><button data-vdmq="prev" aria-label="한 장면 뒤로">◀</button><button data-vdmq="s2">▶ 느리게 ×0.5</button><button data-vdmq="s4">×0.25</button><button data-vdmq="next" aria-label="한 장면 앞으로">▶</button></div></div>
+    <div class="vdm-foot"><button class="primary" data-vdmq="pause" id="vdmP">⏸ 멈추고 돌려 보기</button></div>`;
+  const st=VDM={el,g,buf:[],max:Math.min(200,(g.d+8)*VDM_FPS),paused:false,idx:0,play:0,pl0:0,t0:Date.now(),cap:0,raf:0,stream:null,wl:null,vis:null};
+  st.vis=()=>{if(document.hidden)vdmStop()};document.addEventListener('visibilitychange',st.vis);
+  try{st.stream=await navigator.mediaDevices.getUserMedia({video:{facingMode:g.cam==='front'?'user':{ideal:'environment'},width:{ideal:640},height:{ideal:480}},audio:false})}
+  catch(e){vdmStop();return toast('카메라를 켜지 못했어요. 주소창의 카메라 허용을 확인해 주세요')}
+  if(VDM!==st){st.stream.getTracks().forEach(t=>t.stop());return}
+  try{if(navigator.wakeLock)st.wl=await navigator.wakeLock.request('screen')}catch(e){}
+  const v=el.querySelector('#vdmV'),cv=el.querySelector('#vdmCv'),cx=cv.getContext('2d');v.srcObject=st.stream;v.play().catch(()=>{});
+  const G=vdmGet();G.n++;LS.set('vdm',G);vdmShow();
+  const show=f=>{if(!f)return;if(cv.width!==f.c.width){cv.width=f.c.width;cv.height=f.c.height}cx.save();if(g.cam==='front'){cx.translate(cv.width,0);cx.scale(-1,1)}cx.drawImage(f.c,0,0);cx.restore()};
+  const lab=()=>{const f=st.buf[st.idx],l=st.buf[st.buf.length-1];if(f&&l)el.querySelector('#vdmTag').textContent=`멈춤 · ${((l.t-f.t)/1000).toFixed(1)}초 전`};
+  st.cap=setInterval(()=>{if(st.paused||!v.videoWidth)return;const w=360,h=Math.round(360*v.videoHeight/v.videoWidth);
+    const c=st.buf.length>=st.max?st.buf.shift().c:document.createElement('canvas');if(c.width!==w||c.height!==h){c.width=w;c.height=h}c.getContext('2d').drawImage(v,0,0,w,h);st.buf.push({c,t:Date.now()})},1000/VDM_FPS);
+  const tick=()=>{if(VDM!==st)return;st.raf=requestAnimationFrame(tick);
+    if(st.paused){if(st.play){const now=performance.now();if(now-st.pl0>=1000/VDM_FPS/st.play){st.pl0=now;if(st.idx<st.buf.length-1){st.idx++;el.querySelector('#vdmR').value=st.idx;show(st.buf[st.idx]);lab()}else st.play=0}}return}
+    const tgt=Date.now()-g.d*1000;let f=null;for(let i=st.buf.length-1;i>=0;i--)if(st.buf[i].t<=tgt){f=st.buf[i];break}
+    if(f){show(f);el.querySelector('#vdmWait').textContent='';el.querySelector('#vdmTag').textContent=`${g.d}초 전 모습`}
+    else{el.querySelector('#vdmWait').textContent=`${Math.max(1,Math.ceil(g.d-(Date.now()-st.t0)/1000))}초 뒤부터 보여요. 악기를 들고 자리를 잡아요`;el.querySelector('#vdmTag').textContent='모으는 중'}};
+  st.raf=requestAnimationFrame(tick);
+  el.addEventListener('input',e=>{if(e.target.id!=='vdmR')return;st.play=0;st.idx=+e.target.value;show(st.buf[st.idx]);lab()});
+  el.addEventListener('click',e=>{const b=e.target.closest('[data-vdmq]');if(!b)return;const a=b.dataset.vdmq;
+    if(a==='x')return vdmStop();
+    if(a==='pause'){st.paused=!st.paused;st.play=0;const sc=el.querySelector('#vdmScr'),r=el.querySelector('#vdmR');
+      if(st.paused){if(!st.buf.length){st.paused=false;return toast('아직 모은 장면이 없어요')}r.max=st.buf.length-1;const tgt=Date.now()-g.d*1000;st.idx=Math.max(0,st.buf.findIndex(x=>x.t>tgt)-1);if(st.idx<0)st.idx=st.buf.length-1;r.value=st.idx;sc.hidden=false;b.textContent='▶ 다시 지연 거울로';show(st.buf[st.idx]);lab()}
+      else{sc.hidden=true;b.textContent='⏸ 멈추고 돌려 보기';st.t0=Date.now()}return}
+    if(!st.paused)return;
+    if(a==='prev'||a==='next'){st.play=0;st.idx=Math.max(0,Math.min(st.buf.length-1,st.idx+(a==='next'?1:-1)));el.querySelector('#vdmR').value=st.idx;show(st.buf[st.idx]);lab()}
+    if(a==='s2'||a==='s4'){if(st.idx>=st.buf.length-1)st.idx=0;st.play=a==='s2'?.5:.25;st.pl0=performance.now()}})}
+(function(){const c=$('#vdmCard');if(!c)return;c.addEventListener('click',e=>{const d=e.target.closest('[data-vdmd]'),k=e.target.closest('[data-vdmc]');
+  if(d||k){const g=vdmGet();if(d)g.d=+d.dataset.vdmd;if(k)g.cam=k.dataset.vdmc;LS.set('vdm',g);return vdmShow()}
+  if(e.target.closest('#vdmGo'))vdmRun()});vdmShow()})();
+window.__vdm={get:vdmGet,run:vdmRun,stop:vdmStop,st:()=>VDM};
 function ecLoop(){if(!EC.on)return;EC.raf=requestAnimationFrame(ecLoop);if(EC.ph!=='play')return;const now=performance.now(),dt=Math.min(.1,(now-EC.last)/1000);EC.last=now;
   const n=EC.mel[EC.i],r=readPitch(),nd=$('#ecNeedle');
   if(!(r.f>0&&r.cl>=.85)){nd.style.background='var(--miss,#8e8e93)';EC.hold=Math.max(0,EC.hold-dt*.5);EC.wh=Math.max(0,EC.wh-dt);return}
