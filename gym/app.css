@@ -1438,3 +1438,7 @@ button.pg-tag.due{display:block;margin-top:4px;border:0;cursor:pointer;backgroun
 .hkp-tl{display:flex;justify-content:space-between;margin-top:3px}.hkp-warn{color:#FF9F0A;margin:6px 0 0}
 .hkp-ck{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-top:10px}.hkp-ck div{border:1px solid rgba(120,120,128,.25);border-radius:10px;padding:6px 8px}.hkp-ck b{display:block;font-size:13px}.hkp-ck small{font-size:11px;opacity:.7}
 .hkp-done{margin-top:10px}.hkp-done summary{cursor:pointer}.hkp-h{display:grid;grid-template-columns:1fr auto;gap:2px 8px;align-items:center;padding:6px 0;border-top:1px solid rgba(120,120,128,.18)}.hkp-h span{font-weight:700;font-size:13px}.hkp-h small{grid-column:1;font-size:11.5px;opacity:.75}.hkp-h button{grid-column:2;grid-row:1/3}
+
+/* 내 진짜 유지 열량 */
+.atd-big{display:flex;align-items:center;justify-content:center;gap:10px;margin-top:10px}.atd-big div{text-align:center;padding:8px 14px;border-radius:14px;background:rgba(120,120,128,.14)}.atd-big div.me{background:rgba(10,132,255,.2);outline:1.5px solid rgba(10,132,255,.6)}.atd-big small{display:block;font-size:11px;opacity:.75}.atd-big b{font-size:22px}.atd-big span{opacity:.6;font-size:18px}
+.atd-prog{height:8px;border-radius:4px;background:rgba(120,120,128,.18);margin-top:8px;overflow:hidden}.atd-prog i{display:block;height:100%;background:#0A84FF;border-radius:4px}

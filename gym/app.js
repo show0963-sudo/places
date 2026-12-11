@@ -2636,9 +2636,9 @@ $('#icsIn').onchange = async e => { const f=e.target.files[0]; e.target.value=''
   S.busy=list.map(x => ({title:x.title||'일정', start:x.start, end:x.end})); LS.set('busy', S.busy); toast(`일정 ${S.busy.length}개를 가져왔어요`); render(); };
 
 /* ---------- 식단 ---------- */
-function targets(){ const s=settings, w=+s.weight||65, bmr=10*w+6.25*(+s.height||170)-5*(+s.age||30)+(s.sex==='f'?-161:5), tdee=bmr*(+s.act||1.375);
+function targets(){ const s=settings, w=+s.weight||65, bmr=10*w+6.25*(+s.height||170)-5*(+s.age||30)+(s.sex==='f'?-161:5), tdee0=bmr*(+s.act||1.375), at=LS.get('atdee',null), tdee=at&&at.use&&at.v>=1000&&at.v<=6000?at.v:tdee0;
   const adj={lose:-400, muscle:250, strength:200}[s.goal]||0, kcal=Math.round((tdee+adj)/10)*10, p=Math.round(w*(s.goal==='lose'?1.8:1.6)), f=Math.round(kcal*.25/9), c=Math.max(0, Math.round((kcal-p*4-f*9)/4));
-  return {kcal, p, c, f, bmr:Math.round(bmr), tdee:Math.round(tdee)}; }
+  return {kcal, p, c, f, bmr:Math.round(bmr), tdee:Math.round(tdee), tdee0:Math.round(tdee0), adaptive:tdee!==tdee0}; }
 const mealsOf = d => S.meals[d] || [];
 function foodOf(m){ return m.k ? FOODK[m.k] : m.custom; }
 function foodTotals(d){ const t={kcal:0,p:0,c:0,f:0}; mealsOf(d).forEach(m => { const f=foodOf(m); if(!f) return; ['kcal','p','c','f'].forEach(x => t[x]+=(f[x]||0)*(m.q||1)); }); return t; }
@@ -2649,6 +2649,33 @@ function macroBars(t, tg, compact){
     ${burned?`<p class="small muted" style="margin:6px 0 0">운동으로 ${num(burned)}kcal를 써서 그만큼 목표에 더했어요.</p>`:''}`;
 }
 const SLOTS=[['b','아침'],['l','점심'],['d','저녁'],['s','간식']];
+/* ---------- 내 진짜 유지 열량: 최근 28일 먹은 열량 평균 − 몸무게 추세(kg/일 × 7700) → 실제 유지 열량 어림, 공식값과 비교·목표 열량에 반영. gym.atdee {use,v,at} ---------- */
+function atdData(days=28){ const s=settings, w=+s.weight||65, bmr=10*w+6.25*(+s.height||170)-5*(+s.age||30)+(s.sex==='f'?-161:5), f0=Math.round(bmr*(+s.act||1.375)), t=today(), L=[];
+  for(let i=days;i>=1;i--){ const d=addDays(t,-i); if(!mealsOf(d).length) continue; const k=foodTotals(d).kcal; if(k<bmr*.6) continue; L.push({d,k}); }
+  const W=(S.weights||[]).filter(x => x.date>=addDays(t,-days) && x.date<t); let slope=null, span=0;
+  if(W.length>=4){ const xs=W.map(x => (parseYmd(x.date)-parseYmd(t))/864e5), ys=W.map(x => +x.kg), mx=xs.reduce((a,b) => a+b,0)/xs.length, my=ys.reduce((a,b) => a+b,0)/ys.length, sxx=xs.reduce((a,x) => a+(x-mx)**2,0); span=xs[xs.length-1]-xs[0];
+    if(sxx>0&&span>=10) slope=xs.reduce((a,x,i) => a+(x-mx)*(ys[i]-my),0)/sxx; }
+  const n=L.length, avg=n?L.reduce((a,x) => a+x.k,0)/n:0, ok=n>=10&&slope!=null, est=ok?Math.round((avg-slope*7700)/10)*10:null;
+  const conf=!ok?0:(n>=20&&W.length>=8?3:n>=14&&W.length>=6?2:1), wild=ok&&(est<bmr*.9||est>bmr*2.6);
+  return {n, avg:Math.round(avg), slope, wk:slope!=null?slope*7:null, wN:W.length, span, est, f0, bmr:Math.round(bmr), conf, wild, ok}; }
+function atdCardHtml(){ const R=atdData(), at=LS.get('atdee',{}), sg=v => (v>0?'+':v<0?'−':'')+num(Math.abs(Math.round(v)));
+  const head=`<div class="spread"><h2>내 진짜 유지 열량 ${tip('공식(나이·키·몸무게·활동량)으로 낸 하루 소모 열량은 사람마다 10~20% 틀릴 수 있어요. 최근 4주 동안 적은 식단 평균과 몸무게가 실제로 움직인 속도(지방 1kg ≈ 7,700kcal)로 내 몸이 실제로 쓰는 열량을 거꾸로 어림해요. 식단을 적은 날이 많고 몸무게를 자주 잴수록 정확해져요. 적지 않은 간식이 있으면 실제보다 낮게 나와요. 물·염분 때문에 몸무게가 출렁이니 2주 넘게 꾸준히 적은 값으로 봐요.')}</h2>${R.ok?`<span class="tag">${['','믿음 낮음','믿음 보통','믿음 높음'][R.conf]}</span>`:''}</div>`;
+  if(!R.ok){ const need=[R.n<10?`식단을 다 적은 날 ${R.n}/10일`:'',R.slope==null?`몸무게 ${R.wN}번(10일 넘게 걸쳐 4번 이상 필요)`:''].filter(Boolean).join(' · ');
+    return `<div class="card atd-card">${head}<p class="small muted" style="margin:6px 0 0">최근 4주 기록으로 내 몸이 실제로 쓰는 열량을 찾아 드려요. 아직 모자란 것: ${need}.</p><div class="atd-prog"><i style="width:${Math.min(100,R.n/10*100)}%"></i></div></div>`; }
+  const diff=R.est-R.f0, pct=Math.round(diff/R.f0*100), use=!!at.use, goal=settings.goal, adj={lose:-400,muscle:250,strength:200}[goal]||0, tgt=Math.round((R.est+adj)/10)*10;
+  if(at.use&&Math.abs((at.v||0)-R.est)>=10&&!R.wild){ LS.set('atdee',{use:1,v:R.est,at:today()}); }
+  const msg=R.wild?'값이 너무 동떨어져요. 적지 못한 끼니가 많거나 몸무게 잰 시각이 들쭉날쭉한지 살펴봐요.':Math.abs(pct)<5?'공식값과 거의 같아요. 지금 목표 열량을 그대로 믿어도 돼요 👍':diff>0?`공식보다 하루 ${num(diff)}kcal 더 쓰는 몸이에요. 생각보다 많이 움직이거나 근육이 많은 편이에요.`:`공식보다 하루 ${num(-diff)}kcal 덜 쓰는 몸이에요. 적지 못한 간식이 있거나, 활동량이 생각보다 적을 수 있어요.`;
+  return `<div class="card atd-card">${head}
+    <div class="atd-big"><div><small>공식으로 낸 값</small><b>${num(R.f0)}</b></div><span>→</span><div class="me"><small>내 기록으로 낸 값</small><b>${num(R.est)}</b></div></div>
+    <p class="small muted" style="margin:6px 0 0;text-align:center">kcal/일 · 차이 ${sg(diff)}kcal (${pct>0?'+':''}${pct}%)</p>
+    <div class="stats" style="margin-top:8px"><div class="stat"><small>먹은 열량 평균</small><b>${num(R.avg)}<em>kcal</em></b><small>${R.n}일 기록</small></div><div class="stat"><small>몸무게 흐름</small><b>${R.wk>0?'+':R.wk<0?'−':''}${Math.abs(R.wk).toFixed(2)}<em>kg/주</em></b><small>${R.wN}번 잼</small></div><div class="stat"><small>목표대로 먹으면</small><b>${num(tgt)}<em>kcal</em></b><small>${adj?`${adj>0?'+':'−'}${Math.abs(adj)} 반영`:'유지'}</small></div></div>
+    <p class="small" style="margin:8px 0 0">${msg}</p>
+    ${R.wild?'':`<div class="row" style="margin-top:8px;gap:8px;align-items:center"><button class="btn sm ${use?'ghost':'primary'}" data-atduse="1">${use?'공식값으로 되돌리기':'내 목표 열량에 반영'}</button>${use?'<span class="small muted">지금 목표 열량이 이 값을 따라요</span>':''}</div>`}</div>`; }
+function atdRedraw(){ const el=document.querySelector('.atd-card'); if(!el) return; const w=document.createElement('div'); w.innerHTML=atdCardHtml(); el.replaceWith(w.firstElementChild); }
+document.addEventListener('click', ev => { if(!ev.target.closest('[data-atduse]')) return; const at=LS.get('atdee',{}), R=atdData();
+  if(at.use){ LS.set('atdee',{use:0}); toast('목표 열량을 공식값으로 되돌렸어요'); } else { if(!R.ok||R.wild) return; LS.set('atdee',{use:1,v:R.est,at:today()}); toast(`하루 소모 열량을 ${num(R.est)}kcal로 맞췄어요. 목표 열량이 ${num(targets().kcal)}kcal가 됐어요`); }
+  if(typeof render==='function') render(); else atdRedraw(); });
+window.__atd={data:atdData, html:atdCardHtml};
 /* ---------- 최근 7일 열량 수지: 먹은 열량 vs 쓴 열량(기초대사×1.2 + 운동), 몸무게 실제 변화와 비교 ---------- */
 function balanceData(){ const tg=targets(), base=Math.round(tg.bmr*1.2), t=today(), days=[];
   for(let i=6;i>=0;i--){ const d=addDays(t,-i), ft=foodTotals(d), ex=S.logs.filter(l => l.date===d).reduce((s,l) => s+(+l.kcal||0), 0), logged=mealsOf(d).length>0;
@@ -2721,7 +2748,7 @@ function renderFood(){
     ${rcpCardHtml()}
     ${fdqCardHtml()}
     ${suppCardHtml(d)}
-    ${balanceCardHtml()}
+    ${balanceCardHtml()}${atdCardHtml()}
     ${nrcCardHtml()}
     ${measureCardHtml()}
     ${bpCardHtml()}
