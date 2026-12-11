@@ -1250,6 +1250,18 @@ body.inst-drum .kw-card{display:none}
 .crl-it .crl-b{display:flex;gap:5px}.crl-it .crl-b button{width:auto;min-width:0;padding:6px 10px;font-size:12.5px}
 .crl-it.done{box-shadow:inset 0 0 0 1.5px rgba(48,209,88,.6)}.crl-sc{font-size:12px;color:#30D158;font-weight:700}
 .crl-it.play{background:rgba(100,181,255,.18)}
+.vny-ks{display:flex;flex-wrap:wrap;gap:5px;margin-top:8px}.vny-ks button{font-size:13px;padding:5px 10px;border-radius:999px;min-height:0;width:auto}.vny-ks button.on{background:rgba(100,181,255,.3);font-weight:700}
+.vny-ed{display:flex;gap:6px;align-items:center;margin-top:8px;flex-wrap:wrap}.vny-ed input[type=number]{width:84px}.vny-ed .u{width:56px}
+.vny-card textarea{width:100%;box-sizing:border-box;border-radius:12px;padding:10px;font:inherit;background:rgba(127,127,127,.1);color:inherit;border:1px solid var(--line);margin-top:4px}
+.vny-g{margin-top:10px}.vny-top{display:flex;justify-content:space-between;gap:8px;font-size:14px}
+.vny-bar{position:relative;height:9px;border-radius:6px;background:rgba(127,127,127,.18);margin-top:5px}
+.vny-bar i{display:block;height:100%;border-radius:6px;background:linear-gradient(90deg,#ff9f0a,#30d158)}
+.vny-bar em{position:absolute;top:-3px;width:2px;height:15px;background:currentColor;opacity:.7;border-radius:1px}
+.vny-msg{display:flex;align-items:center;gap:6px;margin-top:4px;flex-wrap:wrap;font-size:12.5px}.vny-msg button{min-height:0;padding:3px 12px;font-size:13px;width:auto}
+.vny-up,.vny-ok{color:#30d158}.vny-dn{color:#ff9f0a}
+.vny-let{margin-top:10px;padding:10px;border-radius:12px;background:rgba(255,214,10,.1);border:1px solid rgba(255,214,10,.3)}.vny-let summary{font-weight:700;cursor:pointer}.vny-let p{margin:6px 0 0;font-size:14px;line-height:1.5}
+.vny-prev{margin-top:12px;border-top:1px solid var(--line);padding-top:8px}.vny-prev summary{font-weight:700;cursor:pointer;font-size:14px}
+.vny-btns{display:flex;gap:6px;justify-content:flex-end;margin-top:8px}.vny-btns button{min-height:0;padding:6px 12px;font-size:13px;width:auto}
 .im-bar{display:flex;height:12px;border-radius:6px;overflow:hidden;background:rgba(120,120,128,.15);margin-top:10px}.im-bar i{display:block;height:100%}.im-bar .ct{background:#34C759}.im-bar .sc{background:#0A84FF}.im-bar .out{background:#FF9500}
 .iv-ans button.ok{background:rgba(52,199,89,.22)!important}.iv-ans button.no{background:rgba(255,59,48,.2)!important}
 .rhy-play{margin:4px 0 10px;padding:14px;border:1px solid var(--line);border-radius:16px;background:var(--bg)}
@@ -2820,6 +2832,9 @@ body.inst-drum .kw-card{display:none}
     <div class="row"><div class="seg" id="nbkSeg" role="group"><button data-nbk="day" class="on">연습 일지</button><button data-nbk="piece">곡 메모</button></div><input type="search" id="nbkQ" placeholder="찾기: 활, 4번 손가락…" style="flex:1;min-width:140px" aria-label="메모 찾기"></div>
     <div class="nbk-list" id="nbkList"></div></div>
   <div class="card" id="adCard" style="margin-top:12px" hidden></div>
+  <div class="card vny-card" id="vnyCard" style="margin-top:12px"><div class="card-head"><h2 id="vnyH">새해 연습 다짐</h2><span class="hint" id="vnySum"></span></div>
+    <p class="hint" data-help="한 해 동안 이루고 싶은 연습 목표를 세 가지까지 정해요. 연습한 날·연습 시간·새로 시작한 곡·최고 점수·가장 긴 연속·공연 다녀오기는 기록에서 저절로 세고, '직접 세기'는 +1을 눌러 세요. 막대의 세로선은 지금쯤 와 있어야 할 곳이에요. 다짐 하나를 이루면 누크 포인트 20점을 받아요. 12월이 되면 다음 해 다짐을 미리 정할 수 있고, 편지는 그해 12월 31일에 열려요. 작게 시작해 꾸준히 하는 다짐이 오래가요. 이 기기에만 저장돼요.">한 해 연습 목표를 정하면 기록에서 저절로 세 줘요.</p>
+    <div id="vnyBody"></div></div>
   <div class="card yrr-card" id="yrrCard" style="margin-top:12px" hidden></div>
   <div class="card lf-card" id="lfCard" style="margin-top:12px"></div>
   <div class="card vlt-card" id="vltCard" style="margin-top:12px" hidden><div class="card-head"><h2>미래의 나에게</h2><button id="vltNew" class="vlt-nb">새 편지</button></div>
@@ -10427,6 +10442,71 @@ async function crlOpen(i){const c=CRL[i],nm='캐럴: '+c.n,xml=crlXML(c);const a
 document.addEventListener('click',e=>{const p=e.target.closest('#crlCard [data-crlp]'),o=e.target.closest('#crlCard [data-crlo]');if(p)return crlPlay(+p.dataset.crlp);if(o){CRL_PLAY.tok++;CRL_PLAY.i=-1;crlOpen(+o.dataset.crlo).catch(er=>{console.warn(er);toast('악보를 열지 못했어요')})}});
 try{crlShow()}catch(e){console.warn('crl',e)}
 window.__crl={C:CRL,fit:crlFit,xml:crlXML,best:crlBest,show:crlShow};
+/* ---------- 새해 연습 다짐: 한 해 목표 3개까지(연습한 날·시간·새로 시작한 곡·최고 점수·가장 긴 연속·공연 다녀오기·직접 세기), 기록에서 저절로 셈, 속도선·남은 주마다 몫, 12월엔 다음 해 다짐 + 올해 결과, 12월 31일에 열리는 편지. vp.vny {years:{Y:{goals[{k,t,nm,u,n,done}],letter,at}},rx} ---------- */
+var VNY_K={days:['📅','연습한 날','일',150],hours:['⏱️','연습 시간','시간',100],songs:['🎼','새로 시작한 곡','곡',10],score:['🏆','최고 점수','점',90],streak:['🔥','가장 긴 연속 연습','일',14],concert:['🎫','공연 다녀오기','번',6],man:['✍️','직접 세기','번',50]};
+var VNY_ED=null;
+function vnySt(){const v=LS.get('vny',null);const o=v&&typeof v==='object'?v:{};o.years=o.years&&typeof o.years==='object'?o.years:{};return o}
+function vnyMainY(){const t=todayKey();return +t.slice(0,4)+(t.slice(5,7)==='12'?1:0)}
+function vnyN1(n){n=+n||0;return Number.isInteger(n)?n.toLocaleString('ko-KR'):(Math.round(n*10)/10).toLocaleString('ko-KR')}
+function vnyVal(y,g){const Y=String(y),ks=Object.keys(practiceLog).filter(k=>k.startsWith(Y)&&practiceLog[k]>=60).sort();
+  if(g.k==='days')return ks.length;
+  if(g.k==='hours')return Math.round(Object.keys(practiceLog).filter(k=>k.startsWith(Y)).reduce((a,k)=>a+(+practiceLog[k]||0),0)/360)/10;
+  if(g.k==='streak'){let run=0,best=0,prev=null;ks.forEach(k=>{if(prev){const p=new Date(prev.replace(/-/g,'/'));p.setDate(p.getDate()+1);run=todayKey(p)===k?run+1:1}else run=1;best=Math.max(best,run);prev=k});return best}
+  if(g.k==='songs'){const first={};(takes||[]).forEach(t=>{if(t&&t.pid&&t.t&&!(t.pid in first)&&!/^연습:/.test(t.pname||''))first[t.pid]=t.t});return Object.values(first).filter(t=>new Date(t).getFullYear()===y).length}
+  if(g.k==='score')return (takes||[]).filter(t=>t&&t.t&&!t.wait&&new Date(t.t).getFullYear()===y).reduce((a,t)=>Math.max(a,Math.round(+t.score||0)),0);
+  if(g.k==='concert'){const tk=todayKey();return (LS.get('concerts',[])||[]).filter(c=>c&&c.d&&c.d.startsWith(Y)&&c.d<=tk).length}
+  return +g.n||0}
+function vnyFrac(y){const s=new Date(y,0,1),e=new Date(y+1,0,1),t=new Date();return Math.max(0,Math.min(1,(t-s)/(e-s)))}
+function vnyRow(y,g,i,past){const K=VNY_K[g.k]||VNY_K.man,v=vnyVal(y,g),t=Math.max(1,+g.t||K[3]),pct=Math.min(100,v/t*100),f=vnyFrac(y),cum=g.k!=='streak'&&g.k!=='score',nm=g.k==='man'?(g.nm||'직접 세기'):K[1],u=g.k==='man'?(g.u||'번'):K[2];
+  let msg='';
+  if(v>=t)msg='<b class="vny-ok">해냈어요! 🎉</b>';
+  else if(past)msg=`<span class="hint" style="margin:0">${Math.round(pct)}%까지 왔어요</span>`;
+  else if(f<=0)msg='<span class="hint" style="margin:0">1월 1일부터 세요</span>';
+  else if(cum){const exp=t*f,d=v-exp,wk=Math.max(1,Math.ceil((1-f)*52.14)),need=(t-v)/wk;msg=`${d>=0?`<span class="vny-up">속도보다 ${vnyN1(d)}${esc(u)} 앞서요</span>`:`<span class="vny-dn">속도보다 ${vnyN1(-d)}${esc(u)} 뒤져요</span>`} · 남은 ${wk}주 동안 주마다 <b>${vnyN1(need)}${esc(u)}</b>`}
+  else msg=`<span class="hint" style="margin:0">${g.k==='score'?`올해 최고 ${v}점, ${t-v}점 남았어요`:`지금까지 가장 긴 연속 ${v}일`}</span>`;
+  return `<div class="vny-g"><div class="vny-top"><b>${K[0]} ${esc(nm)}</b><span><b>${vnyN1(v)}</b> / ${vnyN1(t)}${esc(u)}</span></div>
+    <div class="vny-bar"><i style="width:${pct.toFixed(1)}%"></i>${cum&&!past&&v<t&&f>0&&f<1?`<em style="left:${(f*100).toFixed(1)}%" title="지금쯤 와 있어야 할 곳"></em>`:''}</div>
+    <div class="vny-msg">${msg}${g.k==='man'&&!past?`<span style="flex:1"></span><button data-vnym="${y}:${i}:-1" aria-label="하나 빼기">−</button><button data-vnym="${y}:${i}:1">+1</button>`:''}</div></div>`}
+function vnyCheck(){const st=vnySt(),cy=todayKey().slice(0,4);let ch=false;Object.entries(st.years).forEach(([y,Y])=>(Y.goals||[]).forEach(g=>{if(g.done||y!==cy)return;if(vnyVal(+y,g)>=Math.max(1,+g.t||1)){g.done=todayKey();ch=true;try{nookAddPoints(20)}catch(e){}toast('🎍 연습 다짐 하나를 이뤘어요! 누크 포인트 20')}}));if(ch)LS.set('vny',st)}
+function vnyEditHtml(){const E=VNY_ED,ks=E.goals.map(g=>g.k);
+  return `<p class="hint" style="margin:6px 0 0">${E.y}년에 이루고 싶은 것을 세 가지까지 골라요.</p>
+    <div class="vny-ks">${Object.entries(VNY_K).map(([k,x])=>`<button class="${ks.includes(k)?'on':''}" data-vnyk="${k}">${x[0]} ${x[1]}</button>`).join('')}</div>
+    ${E.goals.map((g,i)=>{const K=VNY_K[g.k];return `<div class="vny-ed"><b>${K[0]}</b>${g.k==='man'?`<input type="text" data-vnynm="${i}" value="${esc(g.nm||'')}" placeholder="예: 음계 한 바퀴 한 날" maxlength="24" style="flex:1;min-width:120px"><input type="number" data-vnyt="${i}" value="${+g.t||K[3]}" min="1" max="100000"><input type="text" class="u" data-vnyu="${i}" value="${esc(g.u||'번')}" maxlength="4" aria-label="단위">`:`<span style="flex:1">${K[1]}</span><input type="number" data-vnyt="${i}" value="${+g.t||K[3]}" min="1" max="100000"><span class="hint" style="margin:0">${K[2]}</span>`}</div>`}).join('')}
+    <label class="hint" style="display:block;margin:10px 0 0">✉️ ${E.y}년 12월 31일의 나에게 (그날 열려요)</label>
+    <textarea id="vnyLet" rows="3" maxlength="600" placeholder="한 해 동안 악기와 함께 바라는 모습을 적어요">${esc(E.letter||'')}</textarea>
+    <div class="vny-btns"><button data-vny="cancel">그만두기</button><button class="primary" data-vny="save">다짐 저장</button></div>`}
+function vnyShow(){const box=$('#vnyBody');if(!box)return;try{vnyCheck()}catch(e){}const st=vnySt(),Y=vnyMainY(),cy=+todayKey().slice(0,4),M=st.years[Y],C=Y!==cy?st.years[cy]:null,t=todayKey();
+  const has=M&&(M.goals||[]).length,editing=VNY_ED&&VNY_ED.y===Y;$('#vnyH').textContent=`🎍 ${Y}년 연습 다짐`;
+  $('#vnySum').textContent=has&&!editing?`${M.goals.filter(g=>vnyVal(Y,g)>=Math.max(1,+g.t||1)).length}/${M.goals.length} 이룸`:'';
+  const dd=Math.round((new Date(Y,0,1)-new Date(t.replace(/-/g,'/')))/864e5);let body='';
+  if(editing)body=vnyEditHtml();
+  else if(!has)body=`<p class="hint" style="margin:6px 0 0">${Y>cy?`${Y}년까지 ${dd}일 남았어요. 새해 연습 다짐을 미리 정해 둬요.`:'올해 이루고 싶은 연습 목표를 정해요. 지금 시작해도 늦지 않아요.'}</p><div class="vny-btns" style="justify-content:flex-start"><button class="primary" data-vny="edit">🎍 ${Y}년 다짐 정하기</button></div>`;
+  else{const open=t>=`${Y}-12-31`;
+    body=`${Y>cy?`<p class="hint" style="margin:6px 0 0">D-${dd} · 1월 1일부터 세기 시작해요.</p>`:''}${M.goals.map((g,i)=>vnyRow(Y,g,i,false)).join('')}
+    ${M.letter?(open?`<details class="vny-let" open><summary>✉️ 연초의 내가 보낸 편지</summary><p>${esc(M.letter).replace(/\n/g,'<br>')}</p></details>`:`<p class="hint" style="margin:8px 0 0">✉️ 나에게 쓴 편지는 ${Y}년 12월 31일에 열려요 🔒</p>`):''}
+    <div class="vny-btns"><button data-vny="del">${st.rx?'한 번 더 누르면 지워요':'다짐 지우기'}</button><button data-vny="edit">고치기</button></div>`}
+  let prev='';
+  if(C&&(C.goals||[]).length){const ok=C.goals.filter(g=>vnyVal(cy,g)>=Math.max(1,+g.t||1)).length;
+    prev=`<details class="vny-prev"${has||editing?' open':''}><summary>${cy}년 다짐 · ${C.goals.length}개 중 ${ok}개 이뤘어요</summary>${C.goals.map((g,i)=>vnyRow(cy,g,i,true)).join('')}
+      ${C.letter?(t>=`${cy}-12-31`?`<div class="vny-let"><b>✉️ 연초의 내가 보낸 편지</b><p>${esc(C.letter).replace(/\n/g,'<br>')}</p></div>`:'<p class="hint" style="margin:8px 0 0">✉️ 편지는 12월 31일에 열려요 🔒</p>'):''}</details>`}
+  box.innerHTML=body+prev}
+function vnyGrab(){if(!VNY_ED)return;$$('#vnyCard [data-vnyt]').forEach(x=>{const g=VNY_ED.goals[+x.dataset.vnyt];if(g)g.t=Math.max(1,Math.min(100000,Math.round(+x.value||0)))||VNY_K[g.k][3]});
+  $$('#vnyCard [data-vnynm]').forEach(x=>{const g=VNY_ED.goals[+x.dataset.vnynm];if(g)g.nm=x.value.trim().slice(0,24)});
+  $$('#vnyCard [data-vnyu]').forEach(x=>{const g=VNY_ED.goals[+x.dataset.vnyu];if(g)g.u=x.value.trim().slice(0,4)||'번'});
+  const l=$('#vnyLet');if(l)VNY_ED.letter=l.value.slice(0,600)}
+document.addEventListener('click',ev=>{const k=ev.target.closest('#vnyCard [data-vnyk]'),a=ev.target.closest('#vnyCard [data-vny]'),m=ev.target.closest('#vnyCard [data-vnym]');if(!k&&!a&&!m)return;const st=vnySt(),Y=vnyMainY();
+  if(m){const [y,i,d]=m.dataset.vnym.split(':'),g=((st.years[y]||{}).goals||[])[+i];if(!g)return;g.n=Math.max(0,(+g.n||0)+(+d));LS.set('vny',st);return vnyShow()}
+  if(k){vnyGrab();const E=VNY_ED,kk=k.dataset.vnyk,j=E.goals.findIndex(g=>g.k===kk);if(j>=0)E.goals.splice(j,1);else{if(E.goals.length>=3)return toast('다짐은 세 가지까지 골라요');E.goals.push({k:kk,t:VNY_K[kk][3],n:0})}return vnyShow()}
+  const x=a.dataset.vny;
+  if(x==='edit'){const M=st.years[Y];VNY_ED={y:Y,goals:JSON.parse(JSON.stringify((M&&M.goals)||[])),letter:(M&&M.letter)||''};if(st.rx){st.rx=0;LS.set('vny',st)}return vnyShow()}
+  if(x==='cancel'){VNY_ED=null;return vnyShow()}
+  if(x==='save'){vnyGrab();const E=VNY_ED;if(!E.goals.length)return toast('다짐을 하나 이상 골라 주세요');const old=(st.years[E.y]&&st.years[E.y].goals)||[];
+    E.goals.forEach(g=>{const o=old.find(z=>z.k===g.k);if(o){g.n=+o.n||0;if(o.done&&(+o.t||0)===(+g.t||0))g.done=o.done}});
+    const keep={};Object.keys(st.years).concat([String(E.y)]).filter((z,i,a)=>a.indexOf(z)===i).sort().slice(-5).forEach(z=>{keep[z]=z===String(E.y)?{goals:E.goals,letter:E.letter||'',at:(st.years[z]&&st.years[z].at)||todayKey()}:st.years[z]});
+    st.years=keep;st.rx=0;LS.set('vny',st);VNY_ED=null;toast(`🎍 ${E.y}년 연습 다짐을 세웠어요`);return vnyShow()}
+  if(x==='del'){if(!st.rx){st.rx=1;LS.set('vny',st);return vnyShow()}const keep={};Object.keys(st.years).filter(z=>z!==String(Y)).forEach(z=>keep[z]=st.years[z]);st.years=keep;st.rx=0;LS.set('vny',st);return vnyShow()}
+});
+window.__vny={st:vnySt,val:vnyVal,show:vnyShow,K:VNY_K,mainY:vnyMainY};
 function ecLoop(){if(!EC.on)return;EC.raf=requestAnimationFrame(ecLoop);if(EC.ph!=='play')return;const now=performance.now(),dt=Math.min(.1,(now-EC.last)/1000);EC.last=now;
   const n=EC.mel[EC.i],r=readPitch(),nd=$('#ecNeedle');
   if(!(r.f>0&&r.cl>=.85)){nd.style.background='var(--miss,#8e8e93)';EC.hold=Math.max(0,EC.hold-dt*.5);EC.wh=Math.max(0,EC.wh-dt);return}
@@ -11105,6 +11185,7 @@ function rpxLine(o){const d=Math.floor((Date.now()-o.last)/864e5),bits=[];if(o.m
 function renderPlan(){try{bkInfo()}catch(e){}
   try{renderAdh()}catch(e){console.warn('adh',e)}
   try{yrrShow()}catch(e){console.warn('yrr',e)}
+  try{vnyShow()}catch(e){console.warn('vny',e)}
   try{renderLife()}catch(e){console.warn('life',e)}try{vltShow()}catch(e){console.warn('vlt',e)}
   try{renderTod()}catch(e){console.warn('tod',e)}
   try{pxpShow()}catch(e){console.warn('pxp',e)}
