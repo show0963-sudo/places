@@ -1353,3 +1353,11 @@ button.pg-tag.due{display:block;margin-top:4px;border:0;cursor:pointer;backgroun
 .pwf-c{display:grid;grid-template-columns:1fr auto;gap:2px 8px;width:100%;text-align:left;padding:8px 10px;margin-top:6px;border-radius:12px;border:1px solid rgba(127,127,127,.25);background:rgba(127,127,127,.08);color:inherit;font:inherit;cursor:pointer}
 .pwf-c span{font-weight:600;font-size:14px}.pwf-c small{grid-column:1;opacity:.75;font-size:12px}.pwf-c em{grid-row:1/3;grid-column:2;align-self:center;font-style:normal;font-size:12px;color:#64D2FF;font-weight:700}
 .pwf-dots{display:flex;align-items:center;gap:4px;margin-top:12px;flex-wrap:wrap}.pwf-dots i{width:12px;height:12px;border-radius:4px;background:rgba(127,127,127,.2)}.pwf-dots i.h{background:rgba(48,209,88,.45)}.pwf-dots i.b{background:#30D158}
+
+.dce-faces{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin:6px 0 8px}.dce-faces>div{display:grid;justify-items:center;gap:3px;padding:8px 4px;border-radius:12px;background:rgba(127,127,127,.1);text-align:center}.dce-faces span{font-size:13px;font-weight:600;line-height:1.25}.dce-faces small{font-size:11px;opacity:.65}
+.dce-die{display:inline-grid;grid-template-columns:repeat(3,1fr);gap:2px;width:26px;height:26px;padding:3px;border-radius:7px;background:#F2F2F7;box-sizing:border-box}.dce-die i{border-radius:50%}.dce-die i.on{background:#1C1C1E}
+.dce-roll{display:flex;justify-content:center;gap:14px;margin:12px 0}.dce-roll .dce-die{width:64px;height:64px;padding:8px;gap:5px;border-radius:14px;box-shadow:0 4px 14px rgba(0,0,0,.3)}
+.dce-roll.spin .dce-die{animation:dceSpin .14s linear infinite}@keyframes dceSpin{50%{transform:rotate(12deg) scale(.94)}}
+.dce-big{text-align:center;font-size:20px;font-weight:700;margin:6px 0 4px}.dce-big b{color:#64D2FF;margin-left:4px}
+.dce-opt{gap:6px;margin-top:6px;flex-wrap:wrap;align-items:center}.dce-opt .chip.on{background:#0A84FF;color:#fff}
+.dce-sum{display:flex;flex-wrap:wrap;gap:6px;justify-content:center}.dce-sum span{padding:6px 10px;border-radius:10px;background:rgba(127,127,127,.12);font-size:13px}
