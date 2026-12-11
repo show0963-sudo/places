@@ -326,7 +326,7 @@ function renderToday(){
     ${mobCardHtml()}
     ${snkCardHtml()}
     ${stCardHtml()}
-    ${wlkCardHtml()}
+    ${wlkCardHtml()}${cmtCardHtml()}
     ${brCardHtml()}
     ${sgCardHtml(plan, type, tsp)}
     ${toolsHtml()}
@@ -794,6 +794,36 @@ function wlkData(){ const W=LS.get('walk',{}), H={}; (S.health||[]).forEach(h =>
   let m30=0, n30=0, sum30=0; for(let i=0;i<30;i++){ const v=at(addDays(t,-i)); if(v){ n30++; sum30+=v; if(v>=goal) m30++; } }
   const stride=(+settings.height||170)*.415/100, kg=bodyKg();
   return {W, t, goal, today:at(t), y:at(addDays(t,-1)), wk, streak, m30, avg30:n30?Math.round(sum30/n30):0, km:n => Math.round(n*stride/100)/10, kcal:n => Math.round(n*.00057*kg), src:W[t]==null&&H[t]?'csv':''}; }
+/* ---------- 출퇴근 운동: 걷기·자전거·달리기로 출근/퇴근한 날 체크 → 이번 주 분·kcal·아낀 교통비·줄인 탄소, 8주 막대. gym.cmt {mode,min,km,from,fare,log{날:{am,pm}}} ---------- */
+const CMT_M={walk:['🚶','걷기',3.5],bike:['🚲','자전거',6.8],run:['🏃','달리기',8.3],kick:['🛴','킥보드(전동 아님)',5]};
+const CMT_F={bus:['버스',.08],subway:['지하철',.03],car:['자가용',.19],none:['원래 걸어 다님',0]};
+function cmtSt(){ return Object.assign({mode:'bike',min:25,km:6,from:'bus',fare:1500,log:{}}, LS.get('cmt',{})); }
+function cmtPut(o){ LS.set('cmt', Object.assign(cmtSt(), o)); }
+function cmtTrips(st,d){ const x=st.log[d]; return x?['am','pm'].filter(k => x[k]).map(k => x[k]):[]; }
+function cmtSum(st,from,to){ let n=0,min=0,kcal=0,won=0,co2=0,km=0; const w=bw()||65, F=CMT_F[st.from]||CMT_F.none;
+  Object.keys(st.log).forEach(d => { if(d<from||d>to) return; cmtTrips(st,d).forEach(m => { const M=CMT_M[m]||CMT_M.walk; n++; min+=+st.min||0; kcal+=M[2]*w*(+st.min||0)/60; km+=+st.km||0; won+=st.from==='car'?(+st.km||0)*150:st.from==='none'?0:(+st.fare||0); co2+=(+st.km||0)*F[1]; }); });
+  return {n,min,kcal:Math.round(kcal),won:Math.round(won),co2,km}; }
+function cmtCardHtml(){ const st=cmtSt(), t=today(), x=st.log[t]||{}, ws=weekStart(t), W=cmtSum(st,ws,t), M0=cmtSum(st,t.slice(0,8)+'01',t), A=cmtSum(st,'0000',t), M=CMT_M[st.mode]||CMT_M.bike;
+  const wk=[]; for(let i=7;i>=0;i--){ const s0=addDays(ws,-7*i); wk.push([s0, cmtSum(st,s0,addDays(s0,6)).n]); } const mx=Math.max(10,...wk.map(v => v[1])); let streak=0; for(let i=wk.length-1;i>=0;i--){ if(wk[i][1]>=2) streak++; else if(i<wk.length-1) break; }
+  const btn=(k,n) => `<button class="cmt-b${x[k]?' on':''}" data-cmt="${k}"><i>${x[k]?(CMT_M[x[k]]||M)[0]:'＋'}</i><b>${n}</b><small>${x[k]?`${(CMT_M[x[k]]||M)[1]} ✓`:`${M[1]} ${st.min}분`}</small></button>`;
+  return `<div class="card cmt-card"><div class="spread"><h2>🚲 출퇴근 운동 ${tip('걷기·자전거·달리기로 출근하거나 퇴근한 날 눌러 두면 이번 주 움직인 시간과 열량, 버스·지하철 요금이나 자동차 기름값으로 아낀 돈, 줄인 탄소를 모아 보여 줘요. 열량은 몸무게와 운동 강도(MET)로 어림했고, 탄소는 1km당 자가용 0.19kg·버스 0.08kg·지하철 0.03kg으로 쳤어요. 자동차 비용은 1km당 150원(기름값)으로 쳐요. 운동 기록·주간 권장 운동량에는 들어가지 않아요.')}</h2><span class="small muted">${streak?`${streak}주 연속 주 2번+`:''}</span></div>
+    <div class="cmt-row">${btn('am','출근')}${btn('pm','퇴근')}</div>
+    <div class="st-top" style="margin-top:10px"><div><b>${W.n}<em>번</em></b><small>이번 주</small></div><div><b>${W.min}<em>분</em></b><small>${num(W.kcal)}kcal</small></div><div><b>${num(W.won)}<em>원</em></b><small>아낀 돈</small></div></div>
+    <div class="st-wk cmt-wk">${wk.map(([d,v],i) => `<span title="${d} 주 ${v}번"><i style="height:${v?Math.max(6,v/mx*90):2}%" class="${v>=2?'ok':''} ${i===wk.length-1?'on':''}"></i><small>${i===wk.length-1?'이번':(+d.slice(5,7))+'/'+(+d.slice(8))}</small></span>`).join('')}</div>
+    <p class="small muted" style="margin:6px 0 0">이번 달 ${M0.n}번 · ${num(M0.km)}km · 탄소 ${M0.co2.toFixed(1)}kg 줄임${A.n>M0.n?` · 모두 ${A.n}번, ${num(A.won)}원 아낌`:''}${A.co2>=22?` · 🌳 나무 ${Math.floor(A.co2/22)}그루가 1년 동안 흡수하는 양`:''}</p>
+    <details class="cmt-set"${CMT_OPEN?' open':''}><summary class="small">내 출퇴근 설정 · ${M[1]} 편도 ${st.min}분 ${st.km}km · 원래 ${CMT_F[st.from][0]}</summary>
+      <div class="cmt-f"><label>타고 가는 것<select id="cmtMode">${Object.entries(CMT_M).map(([k,v]) => `<option value="${k}"${k===st.mode?' selected':''}>${v[0]} ${v[1]}</option>`).join('')}</select></label>
+      <label>편도 분<input type="number" id="cmtMin" min="3" max="180" value="${st.min}"></label><label>편도 km<input type="number" id="cmtKm" min="0" max="60" step=".5" value="${st.km}"></label>
+      <label>원래 타던 것<select id="cmtFrom">${Object.entries(CMT_F).map(([k,v]) => `<option value="${k}"${k===st.from?' selected':''}>${v[0]}</option>`).join('')}</select></label><label${st.from==='car'||st.from==='none'?' hidden':''}>1번 요금(원)<input type="number" id="cmtFare" min="0" max="10000" step="50" value="${st.fare}"></label></div></details></div>`; }
+var CMT_OPEN=false;
+function cmtRedraw(){ const el=document.querySelector('.cmt-card'); if(!el) return; const w=document.createElement('div'); w.innerHTML=cmtCardHtml(); el.replaceWith(w.firstElementChild); }
+document.addEventListener('click', ev => { const b=ev.target.closest('[data-cmt]'); if(b){ const st=cmtSt(), t=today(), x=st.log[t]||{}, k=b.dataset.cmt, was=cmtSum(st,weekStart(t),t).n;
+    if(x[k]) delete x[k]; else x[k]=st.mode; if(Object.keys(x).length) st.log[t]=x; else delete st.log[t]; const ks=Object.keys(st.log).sort(); if(ks.length>400) ks.slice(0,ks.length-400).forEach(d => delete st.log[d]); cmtPut({log:st.log});
+    const now=cmtSum(cmtSt(),weekStart(t),t).n; if(x[k]){ const M=CMT_M[st.mode]||CMT_M.walk; toast(was<2&&now>=2?`이번 주 두 번째 출퇴근 운동이에요 🎉`:`${M[0]} ${k==='am'?'출근':'퇴근'} ${st.min}분, 수고했어요`); } return cmtRedraw(); }
+  if(ev.target.closest('.cmt-set summary')) CMT_OPEN=!ev.target.closest('details').open; });
+document.addEventListener('change', ev => { const t=ev.target, M={cmtMode:'mode',cmtMin:'min',cmtKm:'km',cmtFrom:'from',cmtFare:'fare'}, k=M[t.id]; if(!k) return; let v=t.value;
+  if(k!=='mode'&&k!=='from'){ v=parseFloat(v); if(!isFinite(v)||v<0) return toast('숫자를 다시 봐 주세요'); } cmtPut({[k]:v}); CMT_OPEN=true; setTimeout(cmtRedraw); });
+window.__cmt={st:cmtSt, sum:cmtSum, html:cmtCardHtml};
 function wlkCardHtml(){ const D=wlkData(), mx=Math.max(D.goal*1.2,...D.wk.map(x => x[1])), pct=Math.min(100, Math.round(D.today/D.goal*100)), wkAvg=Math.round(D.wk.reduce((a,x) => a+x[1],0)/7), left=Math.max(0, D.goal-D.today);
   return `<div class="card wlk-card"><div class="spread"><h2>👟 하루 걸음 ${tip('폰 걸음 앱(삼성 헬스·건강 앱 등)의 오늘 걸음 수를 옮겨 적으면 목표·연속 기록을 챙겨 줘요. 연결 탭에서 건강 앱 CSV를 가져온 날은 그 값을 써요. 거리는 키×0.415 보폭, 열량은 몸무게로 어림한 값이에요. 운동 기록·리그 점수와는 따로 세요.')}</h2><span class="small muted">${D.streak?`${D.streak}일 연속 목표`:`목표 ${num(D.goal)}`}</span></div>
     <div class="st-top"><div><b>${num(D.today)}</b><small>오늘 걸음${D.src?' (CSV)':''}</small></div><div><b>${D.km(D.today)}</b><small>km</small></div><div><b>${D.kcal(D.today)}</b><small>kcal</small></div></div>
