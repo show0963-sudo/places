@@ -81,6 +81,7 @@ const ICON = {
   graph:'<rect x="4" y="4" width="16" height="16" rx="2" fill="none" stroke="currentColor" stroke-width="1.9"/><path d="M9.3 4v16M14.7 4v16M4 9.3h16M4 14.7h16" stroke="currentColor" stroke-width="1.2"/>',
   easel:'<path d="M12 3v3M7 21l5-15 5 15M9 15h6" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"/><rect x="6" y="5" width="12" height="8" rx="1.5" fill="currentColor" opacity=".35"/>',
   mirror:'<ellipse cx="12" cy="9" rx="6" ry="7" fill="none" stroke="currentColor" stroke-width="1.9"/><path d="M12 16v5M9 21h6" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"/><path d="M9.5 6.5l3-2" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" opacity=".6"/>',
+  inkstone:'<rect x="4" y="6" width="16" height="13" rx="3" fill="currentColor" opacity=".3"/><rect x="4" y="6" width="16" height="13" rx="3" fill="none" stroke="currentColor" stroke-width="1.8"/><ellipse cx="12" cy="10.5" rx="5" ry="2.2" fill="currentColor"/><path d="M8 15.5h8" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/>',
   anchor:'<circle cx="12" cy="5" r="2.2" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="M12 7.2V20M8 11h8" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/><path d="M5 14c0 4 3 6 7 6s7-2 7-6" fill="currentColor" fill-opacity=".3" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/>',
   kite:'<rect x="6" y="3" width="12" height="14" rx="1" fill="currentColor" opacity=".3"/><rect x="6" y="3" width="12" height="14" rx="1" fill="none" stroke="currentColor" stroke-width="1.8"/><circle cx="12" cy="10" r="2.6" fill="none" stroke="currentColor" stroke-width="1.6"/><path d="M12 17c-1.5 2 1.5 2.5 0 5" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/>',
   net:'<circle cx="14" cy="9" r="6" fill="currentColor" opacity=".3"/><circle cx="14" cy="9" r="6" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="M10 13L3 21M11 6l6 6M14 3v12" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/>',
@@ -205,6 +206,7 @@ const PASSIVES = {
   easel:{name:'이젤', desc:'멈춰 선 얼룩(예고하느라 서 있거나 안 움직이는 얼룩)에게 주는 피해 +20%, 레벨마다 +6% · 가만히 선 모델은 그리기 쉬워요'},
   mirror:{name:'손거울', desc:'내가 보는 쪽 반대편(뒤쪽 좌우 45도 안) 얼룩에게 주는 피해 +20%, 레벨마다 +6% · 등 뒤로 몰래 다가오는 얼룩을 거울로 비춰 봐요'},
   kite:{name:'방패연', desc:'멈추지 않고 2초 넘게 달리면 연이 바람을 타 모든 공격 피해 +18%, 레벨마다 +6% · 멈추면 연이 내려앉아요 · 쉬지 않고 정원을 누비는 손을 위한 보조'},
+  inkstone:{name:'벼루', desc:'대시하지 않고 버틴 시간만큼 먹이 갈려 모든 공격 피해가 늘어요. 6초면 가득 차 +20%, 레벨마다 +6% · 대시하면 먹이 처음부터 · 깃털 펜의 반대, 차분히 버티는 손을 위한 보조'},
   anchor:{name:'작은 닻', desc:'1초 넘게 멈춰 서 있으면 닻이 내려 모든 공격 피해 +20%, 레벨마다 +6% · 움직이면 닻이 올라가요 · 자리를 지키고 버티는 손을 위한 보조'},
   net:{name:'잠자리채', desc:'나에게서 달아나는 얼룩(멀어지는 쪽 좌우 45도 안으로 움직이는)에게 주는 피해 +20%, 레벨마다 +6% · 도망가는 얼룩을 휙 낚아채요'},
   doormat:{name:'현관 매트', desc:'나에게 다가오는 얼룩(이쪽으로 달려오는 좌우 45도 안)에게 주는 피해 +20%, 레벨마다 +6% · 어서 오세요, 문 앞에서 맞이해요'},
@@ -309,6 +311,8 @@ const ACH = [
   {id:'easel500', name:'정물화', desc:'이젤로 멈춰 선 얼룩을 누적 500번 때려요'},
   {id:'easelKill', name:'붓을 놓을 때', desc:'이젤로 멈춰 선 얼룩을 누적 150마리 지워요'},
   {id:'kite500', name:'연이 높이 떴어요', desc:'방패연이 바람을 탄 채 얼룩을 누적 500번 때려요', ink:60},
+  {id:'inkstone500', name:'먹을 다 갈았어요', desc:'벼루가 가득 찬 채 얼룩을 누적 500번 때려요', ink:60},
+  {id:'inkstoneKill', name:'진한 먹 한 획', desc:'벼루가 가득 찬 채 얼룩을 누적 150마리 지워요', ink:80},
   {id:'anchor500', name:'닻을 단단히', desc:'작은 닻을 내린 채 얼룩을 누적 500번 때려요', ink:60},
   {id:'anchorKill', name:'한 자리 지킴이', desc:'작은 닻을 내린 채 얼룩을 누적 150마리 지워요', ink:80},
   {id:'kiteKill', name:'연줄 끊김 없이', desc:'방패연이 바람을 탄 채 얼룩을 누적 150마리 지워요', ink:80},
@@ -611,6 +615,8 @@ const MATCH_HP = .5, MATCH_K0 = .16; // 성냥: 내 체력이 절반 아래면 �
 const EASEL_V = 12, EASEL_K0 = .14; // 이젤: 멈춰 선(이번 프레임 이동 속도 12 아래) 얼룩에게 피해 +(14+6×레벨)%
 const DOOR_V = 20, DOOR_COS = .707, DOOR_K0 = .14; // 현관 매트: 이번 프레임 속도 20 넘게 나에게 다가오는(진행 방향이 나 쪽 좌우 45도 안) 얼룩에게 피해 +(14+6×레벨)%
 const KITE_T = 2, KITE_K0 = .12; // 방패연: 멈추지 않고 2초 넘게 달리면(P.kiteT) 모든 공격 피해 +(12+6×레벨)% — 멈추면 0부터
+const INKSTONE_T = 6, INKSTONE_K0 = .14; // 벼루: 마지막 대시(P.dashAt, 없으면 판 시작)에서 지난 시간 / 6초만큼 모든 공격 피해 +(14+6×레벨)%까지 — 대시하면 0부터 (깃털 펜의 반대)
+function inkstoneK(){ if(!(P.p && P.p.inkstone)) return 0; return Math.max(0, Math.min(1, (time - (P.dashAt ?? 0)) / INKSTONE_T)); }
 const ANCHOR_T = 1, ANCHOR_K0 = .14; // 작은 닻: 1초 넘게 멈춰 서면(P.anchT) 모든 공격 피해 +(14+6×레벨)% — 움직이거나 대시하면 0부터 (방패연의 반대)
 function anchorOn(){ return !!(P.p && P.p.anchor) && (P.anchT || 0) >= ANCHOR_T; }
 function kiteOn(){ return !!(P.p && P.p.kite) && (P.kiteT || 0) >= KITE_T; }
@@ -666,6 +672,7 @@ function doDash(){
   { const tied = enemies.filter(o => o.kind === 'spider' && o.tie > 0 && !o.dead); if(tied.length){ for(const o of tied) o.tie = 0; save.stats.spiderCut = (save.stats.spiderCut || 0) + 1; if(save.stats.spiderCut >= 15) grantAch('spiderCut15'); texts.push({x:P.x, y:P.y - 34, v:'싹둑!', t:.7, crit:true}); puff(P.x, P.y, '#6A5A8A', 8, 160); } }
   P.dashT = .16; P.inv = Math.max(P.inv, .34); P.dashCd = DASH_CD * P.cdMul * (wingOn() ? WING_CD : 1); P.dashHit = new Set();
   if(P.p && P.p.quill) P.quillT = QUILL_T;
+  if(P.p && P.p.inkstone && inkstoneK() >= 1){ save.stats.inkstoneSpent = (save.stats.inkstoneSpent || 0) + 1; } P.dashAt = time;
   if(wingOn()){ save.stats.wingDashes = (save.stats.wingDashes || 0) + 1; if(save.stats.wingDashes >= 50) grantAch('wing50'); }
   sfx('swing'); vibrate(15);
 }
@@ -1041,6 +1048,7 @@ function damage(e, amt, kx, ky, src){
   if(P.p && P.p.comb){ const n = combN(); if(n){ amt *= 1 + n * (COMB_K0 + .01 * P.p.comb); if(n >= 6){ save.stats.combHits = (save.stats.combHits || 0) + 1; if(save.stats.combHits >= 600) grantAch('comb600'); } if(n >= COMB_MAX) e.combAt = time; } }
   if(matchOn()){ amt *= 1 + MATCH_K0 + .06 * P.p.match; e.mtAt = time; save.stats.matchHits = (save.stats.matchHits || 0) + 1; if(save.stats.matchHits >= 500) grantAch('match500'); }
   if(P.p && P.p.graph && graphAxis(e)){ amt *= 1 + GRAPH_K0 + .06 * P.p.graph; e.grAt = time; save.stats.graphHits = (save.stats.graphHits || 0) + 1; if(save.stats.graphHits >= 500) grantAch('graph500'); }
+  { const ik = inkstoneK(); if(ik > 0){ amt *= 1 + ik * (INKSTONE_K0 + .06 * P.p.inkstone); if(ik >= 1){ e.inkstAt = time; save.stats.inkstoneHits = (save.stats.inkstoneHits || 0) + 1; if(save.stats.inkstoneHits >= 500) grantAch('inkstone500'); } } }
   if(anchorOn()){ amt *= 1 + ANCHOR_K0 + .06 * P.p.anchor; e.anchAt = time; save.stats.anchorHits = (save.stats.anchorHits || 0) + 1; if(save.stats.anchorHits >= 500) grantAch('anchor500'); }
   if(kiteOn()){ amt *= 1 + KITE_K0 + .06 * P.p.kite; e.kiteAt = time; save.stats.kiteHits = (save.stats.kiteHits || 0) + 1; if(save.stats.kiteHits >= 500) grantAch('kite500'); }
   if(netOn(e)){ amt *= 1 + NET_K0 + .06 * P.p.net; e.netAt = time; save.stats.netHits = (save.stats.netHits || 0) + 1; if(save.stats.netHits >= 500) grantAch('net500'); }
@@ -1129,6 +1137,7 @@ function killEnemy(e){
   e.dead = true; kills++; addStain(e);
   if(P.p && P.p.match && e.mtAt > time - .3){ run.matchKills = (run.matchKills || 0) + 1; save.stats.matchKills = (save.stats.matchKills || 0) + 1; if(save.stats.matchKills >= 150) grantAch('matchKill'); }
   if(P.p && P.p.graph && e.grAt > time - .3){ run.graphKills = (run.graphKills || 0) + 1; save.stats.graphKills = (save.stats.graphKills || 0) + 1; if(save.stats.graphKills >= 150) grantAch('graphKill'); }
+  if(P.p && P.p.inkstone && e.inkstAt > time - .3){ save.stats.inkstoneKills = (save.stats.inkstoneKills || 0) + 1; if(save.stats.inkstoneKills >= 150) grantAch('inkstoneKill'); }
   if(P.p && P.p.anchor && e.anchAt > time - .3){ run.anchorKills = (run.anchorKills || 0) + 1; save.stats.anchorKills = (save.stats.anchorKills || 0) + 1; if(save.stats.anchorKills >= 150) grantAch('anchorKill'); }
   if(P.p && P.p.kite && e.kiteAt > time - .3){ run.kiteKills = (run.kiteKills || 0) + 1; save.stats.kiteKills = (save.stats.kiteKills || 0) + 1; if(save.stats.kiteKills >= 150) grantAch('kiteKill'); }
   if(P.p && P.p.net && e.netAt > time - .3){ run.netKills = (run.netKills || 0) + 1; save.stats.netKills = (save.stats.netKills || 0) + 1; if(save.stats.netKills >= 150) grantAch('netKill'); }
@@ -2801,6 +2810,7 @@ function draw(){
   if(P.p && P.p.diary && diaryN() > 0){ ctx.save(); const n = diaryN(); ctx.globalAlpha = .8; ctx.fillStyle = TH === 'night' ? '#FFE9A8' : '#8A5A00'; ctx.font = '700 10px Pretendard, sans-serif'; ctx.textAlign = 'center'; ctx.fillText('일기 ' + n + (n >= DIARY_MAX ? '★' : '장'), P.x, P.y + 30); ctx.restore(); }
   if(matchOn()){ ctx.save(); const fx0 = P.x + P.r * .9, fy0 = P.y - P.r - 6, fl = 1 + .15 * Math.sin(time * 18); ctx.fillStyle = '#8B5A2B'; ctx.fillRect(fx0 - 1.5, fy0, 3, 12); ctx.fillStyle = '#FF922B'; ctx.beginPath(); ctx.ellipse(fx0, fy0 - 4 * fl, 4, 7 * fl, 0, 0, TAU); ctx.fill(); ctx.fillStyle = '#FFE066'; ctx.beginPath(); ctx.ellipse(fx0, fy0 - 2 * fl, 2, 3.5 * fl, 0, 0, TAU); ctx.fill(); ctx.restore(); }
   if(P.p && P.p.net){ ctx.save(); ctx.strokeStyle = TH === 'night' ? '#C5F6FA' : '#1098AD'; ctx.lineWidth = 1.6; ctx.globalAlpha = .7; for(const e of enemies){ if(e.dead || !netOn(e) || Math.hypot(e.x - P.x, e.y - P.y) > 700) continue; const a = Math.atan2(e.y - P.y, e.x - P.x), nx = e.x + Math.cos(a) * (e.r + 10), ny = e.y + Math.sin(a) * (e.r + 10); ctx.beginPath(); ctx.arc(nx, ny, 7, 0, TAU); ctx.moveTo(nx - 5, ny - 5); ctx.lineTo(nx + 5, ny + 5); ctx.moveTo(nx + 5, ny - 5); ctx.lineTo(nx - 5, ny + 5); ctx.stroke(); } ctx.restore(); }
+  if(P.p && P.p.inkstone){ const ik = inkstoneK(); ctx.save(); const bx = P.x - P.r - 20, by = P.y + P.r - 4; ctx.globalAlpha = .9; ctx.fillStyle = TH === 'night' ? '#495057' : '#343A40'; ctx.beginPath(); ctx.roundRect(bx - 8, by - 6, 16, 12, 3); ctx.fill(); ctx.fillStyle = ik >= 1 ? '#212529' : '#868E96'; ctx.beginPath(); ctx.ellipse(bx, by - 1, 5, 2.4 * Math.max(.15, ik), 0, 0, TAU); ctx.fill(); if(ik >= 1){ ctx.strokeStyle = TH === 'night' ? '#DEE2E6' : '#FFFFFF'; ctx.globalAlpha = .5 + .3 * Math.sin(time * 4); ctx.lineWidth = 1; ctx.beginPath(); ctx.ellipse(bx, by - 1, 6.5, 3.4, 0, 0, TAU); ctx.stroke(); } ctx.restore(); }
   if(anchorOn()){ ctx.save(); const ax = P.x, ay = P.y + P.r + 14; ctx.globalAlpha = .85; ctx.strokeStyle = TH === 'night' ? '#A5D8FF' : '#1864AB'; ctx.lineWidth = 2; ctx.lineCap = 'round'; ctx.beginPath(); ctx.arc(ax, ay - 9, 2.6, 0, TAU); ctx.moveTo(ax, ay - 6.4); ctx.lineTo(ax, ay + 6); ctx.moveTo(ax - 5, ay - 3); ctx.lineTo(ax + 5, ay - 3); ctx.moveTo(ax - 8, ay + 1); ctx.quadraticCurveTo(ax - 7, ay + 7, ax, ay + 6); ctx.quadraticCurveTo(ax + 7, ay + 7, ax + 8, ay + 1); ctx.stroke(); ctx.globalAlpha = .25 + .1 * Math.sin(time * 3); ctx.beginPath(); ctx.ellipse(ax, ay + 7, 16, 5, 0, 0, TAU); ctx.stroke(); ctx.restore(); }
   if(kiteOn()){ ctx.save(); const sw = Math.sin(time * 3) * 6, kx = P.x - Math.cos(P.face) * 46 + sw, ky = P.y - Math.sin(P.face) * 46 - 40; ctx.globalAlpha = .85; ctx.strokeStyle = TH === 'night' ? '#DEE2E6' : '#495057'; ctx.lineWidth = 1; ctx.beginPath(); ctx.moveTo(P.x, P.y); ctx.quadraticCurveTo((P.x + kx) / 2 - sw, (P.y + ky) / 2 + 12, kx, ky + 9); ctx.stroke(); ctx.fillStyle = '#FFFFFF'; ctx.strokeStyle = '#E03131'; ctx.lineWidth = 1.6; ctx.beginPath(); ctx.rect(kx - 8, ky - 9, 16, 18); ctx.fill(); ctx.stroke(); ctx.beginPath(); ctx.arc(kx, ky, 3.5, 0, TAU); ctx.strokeStyle = '#1C7ED6'; ctx.stroke(); ctx.restore(); }
   if(P.p && P.p.doormat){ ctx.save(); ctx.fillStyle = TH === 'night' ? '#E9C46A' : '#B5835A'; ctx.globalAlpha = .55; for(const e of enemies){ if(e.dead || !doormatOn(e) || Math.hypot(e.x - P.x, e.y - P.y) > 700) continue; const a = Math.atan2(P.y - e.y, P.x - e.x); ctx.save(); ctx.translate(e.x + Math.cos(a) * (e.r + 8), e.y + Math.sin(a) * (e.r + 8)); ctx.rotate(a); ctx.fillRect(-4, -8, 8, 16); ctx.restore(); } ctx.restore(); }
