@@ -751,7 +751,7 @@ export const HEROES = [
     hp: 58, atk: 15, def: 4, spd: 98, mov: 3, wclass: 'axe', oclass: null, skills: ['bamboocleave', 'windlane', 'bigale'],
     lead: { name: '곧은 대쪽', desc: '바람 충돌 피해 1.5배', all: true, windX: 1.5 },
     bio: '대나무 숲길을 지키는 아이. 대금을 불면 대숲에 바람길이 열려 적을 휩쓸어 대나무에 부딪히게 해요.' },
-  { id: 'dahyang', name: '다향', cls: '찻잎지기', crest: 'moon', role: '차나무 심기·햇차 우리기', model: 'Mage', icon: '🍵', look: { hue: 185, sat: 0.9, val: 1.1, skin: 0xf0c8a8, kit: [{ t: 'towelhat', c: 0xf4f0e0, c2: 0x6aa84a }, { t: 'teabasket', c: 0xc89a5a, c2: 0x6ac04a }, { t: 'scarf', c: 0x8ac858 }] },
+  { id: 'dahyang', name: '다향', cls: '찻잎지기', crest: 'moon', role: '차나무 심기·햇차 우리기', model: 'Mage', icon: '🍵', look: { hue: 185, sat: 0.9, val: 1.1, skin: 0xf0c8a8, kit: [{ t: 'bandana', c: 0x6aa84a }, { t: 'teabasket', c: 0xc89a5a, c2: 0x6ac04a }, { t: 'scarf', c: 0xf4f0e0 }] },
     hp: 44, atk: 15, def: 2, spd: 102, mov: 3, wclass: 'staff', oclass: null, skills: ['leafdart', 'teaplant', 'teabrew'],
     lead: { name: '향긋한 첫물', desc: '햇차 김 피해 1.5배', all: true, teaX: 1.5 },
     bio: '계단식 녹차 밭에서 찻잎을 따는 아이. 갓 딴 찻잎으로 우린 햇차 김이 적을 느리게 하고 친구들을 지켜 줘요.' },
