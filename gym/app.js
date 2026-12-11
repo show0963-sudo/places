@@ -294,7 +294,7 @@ function renderToday(){
   const type=todayType(), done=S.logs.filter(l => l.date===t), plan=buildPlan(type||'mob'), st=weekStats(), tsp=todaySports();
   const food=foodTotals(t), tg=targets();
   v.innerHTML = `<div class="hello"><h1>${fmtDay(t)}</h1><p>${type?`오늘은 <b>${esc(D.DAYS[type].n)}</b> 날이에요. ${esc(tierName())} 기구로 ${plan.min}분 짜 두었어요.`:tsp.length?'':'오늘은 쉬는 날이에요. 가볍게 몸을 풀면 내일 운동이 더 잘 돼요.'}${tsp.length?` 오늘은 <b>${tsp.map(k => esc(SPK[k].n)).join('·')}</b> 연습도 있어요.`:''}</p></div>
-  ${awyTodayHtml()}${r5TodayHtml()}${hbCardHtml()}<div class="grid2"><div>
+  ${awyTodayHtml()}${r5TodayHtml()}${cycTodayHtml()}${hbCardHtml()}<div class="grid2"><div>
     <div class="card">
       <div class="spread"><h2>${type?'오늘의 운동':'가벼운 스트레칭'} ${tip(`목표 "${G().n}", 수준 "${lvl().n}", 기구 "${tierName()}", 운동 시간 ${settings.minutes}분에 맞춰 골랐어요. 같은 주에는 같은 동작이 나오고, 지난번 기록을 보고 무게를 조금씩 올려 드려요.`)}</h2><span class="tag acc">${plan.min}분</span></div>
       ${readyHtml(plan)}
@@ -2137,6 +2137,53 @@ function adhCardHtml(){ const A=adhData(); if(!A||A.P<6) return '';
     <small class="muted" style="font-size:11px">주마다 지킨 비율(진한 막대는 계획한 날을 모두 운동한 주)</small>
     ${worst!=null&&wr<.5?`<p class="small" style="margin:8px 0 0">${WD[worst]}요일은 자주 빠져요(${Math.round(wr*100)}%).${alt!=null?` 계획 밖인 ${WD[alt]}요일에 ${A.wd[alt].extra}번 운동했어요.`:''}</p>${alt!=null?`<button class="btn sm" data-adsw="${worst},${alt}" style="margin-top:6px">${WD[worst]} → ${WD[alt]}요일로 바꾸기</button>`:''}`:''}</div>`; }
 window.adhData=adhData;
+/* ---------- 생리 주기와 운동: 시작일만 남기면 지금 시기·다음 예정일·시기별 운동 팁 ---------- */
+const CYC_P={men:['🩸','월경기','몸이 무겁거나 배가 아프면 걷기·요가·가벼운 근력으로 강도를 낮춰요. 괜찮으면 평소대로 해도 돼요. 물과 철분 음식을 챙겨요.'],
+  fol:['🌱','난포기','에너지가 오르는 때예요. 무게를 조금 올리거나 새 동작을 익히기 좋아요.'],
+  ovu:['🌕','배란기 무렵','힘이 잘 나는 때예요. 다만 관절이 조금 느슨할 수 있다는 연구가 있어 준비 운동을 넉넉히, 점프·방향 바꾸기는 자세에 신경 써요.'],
+  lut:['🍂','황체기','체온이 살짝 올라 덥고 숨이 빨리 찰 수 있어요. 물을 더 마시고 유산소 강도는 느낌대로 맞춰요.'],
+  pms:['🌧️','황체기 끝','붓고 피곤하면 양을 줄이고 꾸준함만 지켜요. 가볍게 움직이면 기분이 나아지는 데 도움이 돼요.']};
+const CYC_K=['men','fol','ovu','lut','pms'];
+function cycGet(){ const c=LS.get('cyc',{}); return {starts:Array.isArray(c.starts)?c.starts.filter(d => /^\d{4}-\d\d-\d\d$/.test(d)).sort():[], plen:Math.min(8,Math.max(3,+c.plen||5)), len:+c.len||28}; }
+function cycSet(c){ LS.set('cyc',{starts:c.starts.slice(-12), plen:c.plen, len:c.len}); }
+function cycDiff(a,b){ return Math.round((parseYmd(b)-parseYmd(a))/864e5); }
+function cycLen(starts){ const g=[]; for(let i=1;i<starts.length;i++){ const d=cycDiff(starts[i-1],starts[i]); if(d>=20&&d<=45) g.push(d); } const r=g.slice(-6); return r.length?Math.round(r.reduce((a,b) => a+b,0)/r.length):null; }
+function cycInfo(d, c){ c=c||cycGet(); const prev=c.starts.filter(x => x<=d); if(!prev.length) return null; const last=prev[prev.length-1], len=cycLen(prev)||c.len||28, day=cycDiff(last,d)+1;
+  if(day>len+15) return {stale:true,last,len,day};
+  const ovu=len-14; let k; if(day<=c.plen) k='men'; else if(day>len) k='pms'; else if(day<ovu-1) k='fol'; else if(day<=ovu+1) k='ovu'; else if(day>len-5) k='pms'; else k='lut';
+  return {k,day,len,last,ovu,plen:c.plen,next:addDays(last,len),late:day>len?day-len:0,learned:!!cycLen(prev)}; }
+function cycStats(c){ c=c||cycGet(); if(!c.starts.length) return null; const by={}; let n=0;
+  for(const l of S.logs){ if(!l||l.type==='test'||l.date<c.starts[0]) continue; const i=cycInfo(l.date,c); if(!i||i.stale) continue; const o=by[i.k]||(by[i.k]={n:0,m:0,md:0,mn:0}); o.n++; n++; o.m+=+l.dur||0; if(l.mood){ o.md+=+l.mood; o.mn++; } }
+  return n>=8?{n,by}:null; }
+let CYC_ADD=false;
+function cycCardHtml(){ const c=cycGet(); if(settings.sex!=='f'&&!c.starts.length) return ''; const t=today(), i=cycInfo(t,c);
+  const head=`<div class="spread"><h2>생리 주기와 운동 ${tip('생리 시작일만 남기면 지금이 주기의 어느 때인지, 다음 예정일이 언제쯤인지 어림하고 시기별로 운동을 어떻게 맞추면 좋은지 알려 줘요. 두 번 넘게 남기면 내 주기 길이를 배워요. 몸은 사람마다 다르니 참고만 하고, 피임이나 진단 용도로 쓰지 마세요. 통증이 심하거나 주기가 많이 불규칙하면 병원에 물어보세요.')}</h2>${CYC_ADD?'':'<button class="btn sm" data-cyc="open">+ 시작일</button>'}</div>`;
+  const form=CYC_ADD?`<div class="cyc-f"><label class="small">시작한 날 <input type="date" id="cycD" value="${t}" max="${t}"></label><label class="small">보통 며칠 <select id="cycPl" style="width:auto">${[3,4,5,6,7,8].map(n => `<option value="${n}"${n===c.plen?' selected':''}>${n}일</option>`).join('')}</select></label>
+    <div class="row" style="gap:6px;justify-content:flex-end"><button class="btn sm" data-cyc="cancel">닫기</button><button class="btn sm primary" data-cyc="add">남기기</button></div></div>`:'';
+  if(!c.starts.length) return `<div class="card cyc-card">${head}${form}${CYC_ADD?'':'<p class="small muted" style="margin:4px 0 0">지난 생리 시작일을 하나만 남겨도 지금 시기와 운동 팁을 보여 드려요.</p>'}</div>`;
+  let body='';
+  if(!i||i.stale) body=`<p class="small" style="margin:6px 0 0">마지막 기록(${fmtDay(c.starts[c.starts.length-1])}) 뒤로 오래 지났어요. 최근 시작일을 남겨 주세요.</p>`;
+  else { const [ic,n,tx]=CYC_P[i.k], L=Math.min(45,Math.max(i.len,i.day)), cells=[];
+    for(let d=1; d<=L; d++){ const k=d<=i.plen?'men':d>i.len?'pms':d<i.ovu-1?'fol':d<=i.ovu+1?'ovu':d>i.len-5?'pms':'lut'; cells.push(`<i class="c-${k}${d===i.day?' now':''}"></i>`); }
+    const left=cycDiff(t,i.next);
+    body=`<div class="cyc-now"><span class="cyc-ic">${ic}</span><div class="grow"><b>${n} · ${i.day}일째</b><small>${i.late?`예정일보다 ${i.late}일 늦어요`:left===0?'오늘이 다음 예정일이에요':`다음 예정 ${fmtDay(i.next)} · ${left}일 뒤`} · 주기 ${i.len}일${i.learned?'':'(기본값)'}</small></div></div>
+      <div class="cyc-bar" aria-hidden="true">${cells.join('')}</div><div class="cyc-lg small">${CYC_K.map(k => `<span><i class="c-${k}"></i>${CYC_P[k][1]}</span>`).join('')}</div>
+      <p class="cyc-tip small">${tx}</p>`;
+    const st=cycStats(c); if(st){ const row=CYC_K.filter(k => st.by[k]&&st.by[k].n>=2).map(k => { const o=st.by[k]; return `<div><span>${CYC_P[k][0]} ${CYC_P[k][1]}</span><b>${Math.round(o.m/o.n)}분</b><small>${o.n}번${o.mn?` · 기분 ${(o.md/o.mn).toFixed(1)}`:''}</small></div>`; }).join('');
+      if(row) body+=`<div class="cyc-st"><p class="small muted" style="margin:0 0 4px">시기별 평균 운동 시간</p><div class="cyc-sr">${row}</div></div>`; } }
+  const recent=c.starts.slice(-4).reverse();
+  return `<div class="card cyc-card">${head}${form}${body}<details class="cyc-h"><summary class="small">남긴 시작일 ${c.starts.length}개</summary>${recent.map(d => `<div class="cyc-hr"><span class="small">${fmtDay(d)}</span><button class="btn sm ghost" data-cycx="${d}">빼기</button></div>`).join('')}</details></div>`; }
+function cycTodayHtml(){ const c=cycGet(); if(!c.starts.length) return ''; const i=cycInfo(today(),c); if(!i||i.stale||(i.k!=='men'&&i.k!=='pms')) return '';
+  const [ic,n,tx]=CYC_P[i.k]; return `<div class="card cyc-today"><div class="cyc-now"><span class="cyc-ic">${ic}</span><div class="grow"><b>${n} ${i.day}일째</b><small>${tx}</small></div></div></div>`; }
+function cycAdd(d){ const c=cycGet(), t=today(); if(!d) return '날짜를 골라 주세요'; if(d>t) return '앞으로의 날은 남길 수 없어요';
+  if(c.starts.includes(d)) return '이미 남긴 날이에요'; if(c.starts.some(x => Math.abs(cycDiff(x,d))<10)) return '다른 시작일과 열흘 안이에요. 그 날을 먼저 빼 주세요';
+  c.starts.push(d); c.starts.sort(); cycSet(c); return ''; }
+document.addEventListener('click', ev => { const b=ev.target.closest('[data-cyc],[data-cycx]'); if(!b) return;
+  if(b.dataset.cycx){ if(b.dataset.sure!=='1'){ b.dataset.sure='1'; b.textContent='지울까요?'; return; } const c=cycGet(); c.starts=c.starts.filter(x => x!==b.dataset.cycx); cycSet(c); toast('뺐어요'); return render(); }
+  const a=b.dataset.cyc; if(a==='open') CYC_ADD=true; else if(a==='cancel') CYC_ADD=false;
+  else if(a==='add'){ const c=cycGet(), pl=$('#cycPl'); if(pl){ c.plen=+pl.value||5; cycSet(c); } const e=cycAdd($('#cycD').value); if(e) return toast(e); CYC_ADD=false; toast('시작일을 남겼어요'); }
+  render(); });
+window.__cyc={get:cycGet, info:cycInfo, add:cycAdd, stats:cycStats, html:cycCardHtml};
 function renderPlan(){
   const v=$('#v-plan'), t=today(), [Y,M]=S.calMonth.split('-').map(Number), first=new Date(Y,M-1,1), days=new Date(Y,M,0).getDate(), off=(first.getDay()+6)%7;
   const busyOn = d => S.busy.filter(b => (b.start||'').slice(0,10)===d);
@@ -2145,7 +2192,7 @@ function renderPlan(){
     cells.push(`<button class="cd ${did.length?'did':''} ${ty?'pl':''} ${ds===t?'now':''}" data-day="${ds}" aria-label="${fmtDay(ds)}"><b>${d}</b>${did.length?ico('check'):ty?'<i></i>':''}${bz?'<em></em>':''}</button>`); }
   const next=[0,1,2,3,4,5,6].map(i => addDays(t,i));
   v.innerHTML = `<div class="hello"><h1>내 운동 일정</h1><p>운동할 요일과 시간을 정하면 오늘의 운동 순서가 맞춰지고, 캘린더 앱이나 누크 OS로 보낼 수 있어요.</p></div>
-  ${wciCardHtml()}${evCardHtml()}${rcCardHtml()}${splitCardHtml()}${adhCardHtml()}${crowdCardHtml()}${passCardHtml()}${pthCardHtml()}${jarCardHtml()}${awyCardHtml()}
+  ${wciCardHtml()}${evCardHtml()}${rcCardHtml()}${splitCardHtml()}${adhCardHtml()}${crowdCardHtml()}${passCardHtml()}${pthCardHtml()}${jarCardHtml()}${awyCardHtml()}${cycCardHtml()}
   <div class="grid2"><div>
     <div class="card"><h2>운동하는 요일 ${tip('요일 수에 따라 나누는 법이 바뀌어요. 2~3일은 전신, 4일은 상체·하체, 5일은 밀기·당기기·하체·상체·유산소, 6일은 밀기·당기기·하체 두 번이에요.')}</h2>
       <div class="chips">${[1,2,3,4,5,6,0].map(d => `<button class="chip ${settings.days.includes(d)?'on':''}" data-wd="${d}">${WD[d]}</button>`).join('')}</div>
