@@ -1922,6 +1922,52 @@ document.addEventListener('click', ev => { const a=ev.target.closest('[data-kida
     T.list.forEach(g => { v.done[g[0]]=(v.done[g[0]]||0)+1; }); LS.set('kid', v); kidRedraw(); toast(`아이와 ${min}분 놀이 운동을 기록했어요 🧒`); } });
 document.addEventListener('change', ev => { if(!ev.target||ev.target.id!=='kidMin') return; const v=kidSt(); v.min=+ev.target.value||20; LS.set('kid', v); setTimeout(kidRedraw); });
 window.__kid={st:kidSt, today:kidToday, html:kidCardHtml, G:KID_G};
+/* ---------- 부모님과 함께 운동: 낙상 예방 의자·벽 운동 14가지 중 오늘 3가지(날짜 시드·다시 뽑기 3번), 펼침(방법·좋아지는 것·안전), 함께 한 날 기록(type ivl MET 3), 30초 의자 일어서기 검사(나이·성별 기준, CDC STEADI 참고). gym.sen {age,sex,days{날:1},re{d,n},min,cs[{d,n}]} ---------- */
+const SEN_G=[
+  ['chair','🪑','의자에서 일어나기','팔짱을 끼고 의자 앞쪽에 앉아 천천히 일어섰다 천천히 앉아요. 10번씩 2세트. 어려우면 손으로 짚어도 돼요.','허벅지 힘·일어서는 힘','의자 등받이를 벽에 붙여 밀리지 않게 해요.'],
+  ['heel','🦶','발뒤꿈치 들기','의자 등받이를 잡고 서서 발뒤꿈치를 들었다 천천히 내려요. 15번씩 2세트.','종아리·발목 힘','어지러우면 바로 앉아요.'],
+  ['toe','👣','발끝 들기','의자를 잡고 서서 발끝을 들어 뒤꿈치로 서요. 15번.','정강이 힘·걸려 넘어짐 예방','뒤로 넘어가지 않게 의자를 꼭 잡아요.'],
+  ['onefoot','🦩','한 발로 서기','의자를 잡고 한 발을 살짝 들어 10초 버텨요. 양쪽 3번씩. 익숙해지면 한 손 → 손가락 하나로 잡아요.','균형','늘 손이 닿는 곳에 의자를 두어요.'],
+  ['tandem','🚶','일자로 서기·걷기','벽 옆에서 한 발 뒤꿈치를 다른 발 앞꿈치에 붙여 10초 서요. 되면 그렇게 열 걸음 걸어요.','균형·걸음','벽이나 보호자 팔을 잡을 수 있게 해요.'],
+  ['side','↔️','옆으로 걷기','싱크대나 긴 탁자를 잡고 옆으로 열 걸음, 돌아서 열 걸음.','엉덩이 옆 근육·균형','발을 끌지 말고 들어서 옮겨요.'],
+  ['backleg','🦵','다리 뒤로 들기','의자를 잡고 서서 무릎을 편 채 한 다리를 뒤로 천천히 들어요. 10번씩.','엉덩이 힘','허리를 젖히지 말고 몸통은 곧게.'],
+  ['wallpush','🧱','벽 팔굽혀펴기','벽에서 한 걸음 떨어져 손을 어깨높이에 짚고 팔을 굽혔다 펴요. 10번씩 2세트.','팔·가슴 힘(짚고 일어나는 힘)','미끄럽지 않은 신발이나 맨발로.'],
+  ['knee','🪑','앉아서 무릎 펴기','의자에 앉아 한쪽 무릎을 쭉 펴서 3초 버티고 내려요. 10번씩.','허벅지 앞 근육','무릎이 아프면 덜 펴요.'],
+  ['march','🥁','앉아서 제자리 걷기','의자에 앉아 무릎을 번갈아 들며 1분 걸어요. 팔도 같이 흔들어요.','심폐·고관절','숨이 너무 차면 천천히.'],
+  ['arm','💧','물병 들고 팔 올리기','물병(500ml)을 들고 팔을 앞으로·옆으로 어깨높이까지 올려요. 10번씩.','어깨·팔 힘','어깨가 아프면 높이를 낮춰요.'],
+  ['turn','🔄','앉아서 몸통 돌리기','의자에 앉아 팔짱을 끼고 천천히 왼쪽·오른쪽으로 돌아봐요. 10번.','허리 유연성(뒤돌아보기)','빠르게 돌리지 않아요.'],
+  ['ankle','⭕','발목 돌리기','앉아서 한 발씩 발목을 크게 10바퀴씩 돌려요.','발목 유연성','쥐가 나면 멈추고 주물러요.'],
+  ['clock','🕐','시계 방향 발 뻗기','의자를 잡고 한 발로 서서 다른 발끝으로 앞·옆·뒤를 살짝 찍어요. 양쪽 5번씩.','균형·반응','처음엔 보호자가 옆에 서 있어요.']];
+const SEN_AGE=[[60,'60~64'],[65,'65~69'],[70,'70~74'],[75,'75~79'],[80,'80~84'],[85,'85~89'],[90,'90 이상']];
+const SEN_CS={m:{60:14,65:12,70:12,75:11,80:10,85:8,90:7}, f:{60:12,65:11,70:10,75:10,80:9,85:8,90:4}};
+function senSt(){ const v=LS.get('sen',{}); return Object.assign({age:70, sex:'f', days:{}, re:{d:'',n:0}, min:20, cs:[]}, v&&typeof v==='object'?v:{}); }
+function senToday(v){ v=v||senSt(); const t=today(), re=v.re&&v.re.d===t?v.re.n:0; let seed=t.split('-').reduce((a,x) => a*31+(+x), 11)+re*97; const L=SEN_G.slice(), out=[];
+  while(out.length<3 && L.length){ seed=(seed*9301+49297)%233280; out.push(L.splice(Math.floor(seed/233280*L.length),1)[0]); } return {list:out, re}; }
+function senCut(v){ return (SEN_CS[v.sex]||SEN_CS.f)[v.age]||10; }
+let SEN_OPEN=null, SEN_N=null;
+function senCardHtml(){ const v=senSt(), T=senToday(v), t=today(), cut=senCut(v), cs=(v.cs||[]).slice(-6), n=SEN_N==null?(cs.length?cs[cs.length-1].n:cut):SEN_N;
+  const dots=Array.from({length:14},(_,i) => addDays(t,i-13)).map(d => `<i class="sen-d${v.days[d]?' on':''}${d===t?' td':''}" title="${d}"></i>`).join(''), wk=Array.from({length:7},(_,i) => addDays(t,-i)).filter(d => v.days[d]).length;
+  const last=cs[cs.length-1], first=(v.cs||[])[0];
+  return `<div class="card kid-card sen-card"><div class="spread"><h2>👵 부모님과 함께 운동 ${tip('넘어짐(낙상)을 줄이는 데 도움이 되는 의자·벽 운동 14가지예요. 하루 3가지를 골라 주고(하루 세 번 다시 뽑기), 이름을 누르면 하는 법과 안전 요령이 나와요. 함께 한 날을 누르면 내 운동 기록에도 가볍게 남아요. 30초 의자 일어서기는 팔짱을 끼고 30초 동안 일어섰다 앉은 횟수를 세는 간단한 검사로, 나이·성별 기준(미국 CDC STEADI 참고)보다 적으면 넘어질 위험을 의사와 상의해 보길 권해요. 진단이 아니에요. 어지럼·가슴 통증·심한 관절 통증이 있으면 바로 멈추고, 지병이 있으면 먼저 의사와 상의해요.')}</h2><span class="small muted">${wk?`이번 7일 ${wk}번`:''}</span></div>
+    <div class="kid-list" style="margin-top:6px">${T.list.map(g => `<div class="kid-g${SEN_OPEN===g[0]?' open':''}"><button class="kid-h" data-seno="${g[0]}"><span class="kid-ic">${g[1]}</span><span class="grow"><b>${g[2]}</b><small>${g[4]}</small></span><span class="kid-ch">${SEN_OPEN===g[0]?'▴':'▾'}</span></button>${SEN_OPEN===g[0]?`<div class="kid-b"><p>${g[3]}</p><p class="kid-s">⚠️ ${g[5]}</p></div>`:''}</div>`).join('')}</div>
+    <div class="row" style="gap:6px;flex-wrap:wrap;align-items:center;margin-top:10px"><div class="sen-dots">${dots}</div><span class="grow"></span>${T.re<3?`<button class="btn sm ghost" data-sen="re">🔀 다른 운동</button>`:''}<button class="btn sm ${v.days[t]?'ghost':'primary'}" data-sen="done">${v.days[t]?'✓ 오늘 함께 했어요':'함께 했어요'}</button></div>
+    <div class="sen-cs"><div class="spread"><b>🪑 30초 의자 일어서기</b><span class="small muted">기준 ${cut}번 이상</span></div>
+      <div class="row" style="gap:6px;flex-wrap:wrap;align-items:center;margin-top:6px"><select id="senAge" data-native style="width:auto">${SEN_AGE.map(([a,l]) => `<option value="${a}"${a===+v.age?' selected':''}>${l}세</option>`).join('')}</select><select id="senSex" data-native style="width:auto"><option value="f"${v.sex==='f'?' selected':''}>여성</option><option value="m"${v.sex==='m'?' selected':''}>남성</option></select></div>
+      <div class="row" style="gap:6px;align-items:center;margin-top:6px"><span class="small muted">30초 동안</span><span class="grow"></span><button class="btn sm ghost" data-senct="-1">−</button><b class="sen-n">${n}번</b><button class="btn sm ghost" data-senct="1">＋</button><button class="btn sm primary" data-sen="cs">저장</button></div>
+      ${last?`<p class="small" style="margin:8px 0 0">${last.d.slice(5).replace('-','/')} <b class="${last.n>=cut?'sen-ok':'sen-lo'}">${last.n}번</b> · ${last.n>=cut?'나이 기준 이상이에요 👍':'기준보다 적어요. 넘어질 위험을 의사와 상의해 보세요'}${first&&first!==last?` · 처음(${first.n}번)보다 ${last.n-first.n>=0?'+':''}${last.n-first.n}번`:''}</p><div class="sen-hist">${cs.map(x => `<span style="height:${Math.max(6,Math.min(100,x.n/Math.max(cut*1.6,1)*100))}%" class="${x.n>=cut?'ok':''}" title="${x.d} ${x.n}번"><em>${x.n}</em></span>`).join('')}</div>`:'<p class="small muted" style="margin:8px 0 0">한 달에 한 번 재면 힘이 붙는 게 보여요.</p>'}</div></div>`; }
+function senRedraw(){ const el=document.querySelector('.sen-card'); if(!el) return; const w=document.createElement('div'); w.innerHTML=senCardHtml(); el.replaceWith(w.firstElementChild); }
+document.addEventListener('click', ev => { const o=ev.target.closest('[data-seno]'), b=ev.target.closest('[data-sen]'), c=ev.target.closest('[data-senct]'); if(!o&&!b&&!c) return; const v=senSt(), t=today();
+  if(o){ SEN_OPEN=SEN_OPEN===o.dataset.seno?null:o.dataset.seno; return senRedraw(); }
+  if(c){ const cs=v.cs||[], base=SEN_N==null?(cs.length?cs[cs.length-1].n:senCut(v)):SEN_N; SEN_N=Math.max(0,Math.min(40,base+(+c.dataset.senct))); return senRedraw(); }
+  const k=b.dataset.sen;
+  if(k==='re'){ v.re={d:t, n:(v.re&&v.re.d===t?v.re.n:0)+1}; SEN_OPEN=null; LS.set('sen', v); return senRedraw(); }
+  if(k==='done'){ if(v.days[t]){ delete v.days[t]; const i=S.logs.findIndex(l => l.date===t&&l.sen); if(i>=0){ S.logs.splice(i,1); saveLogs(); } LS.set('sen', v); return senRedraw(); }
+    const T=senToday(v), min=+v.min||20, now=Date.now(); v.days[t]=1; const ks=Object.keys(v.days).sort(); ks.slice(0,Math.max(0,ks.length-200)).forEach(d => delete v.days[d]);
+    S.logs.push({id:uid(), date:t, type:'ivl', sen:1, name:'부모님과 함께 운동', sub:T.list.map(g => g[2]).join(' · '), start:now-min*60e3, end:now, dur:min, vol:0, kcal:Math.round(3*bw()*min/60), items:[]}); saveLogs(); try{ syncLink(); }catch(e){}
+    LS.set('sen', v); senRedraw(); return toast('부모님과 함께 운동한 날로 남겼어요 👵'); }
+  if(k==='cs'){ const cs=(v.cs||[]).filter(x => x.d!==t), n=SEN_N==null?(v.cs&&v.cs.length?v.cs[v.cs.length-1].n:senCut(v)):SEN_N; cs.push({d:t, n}); v.cs=cs.slice(-20); SEN_N=null; LS.set('sen', v); senRedraw(); toast(n>=senCut(v)?`${n}번, 나이 기준 이상이에요 👍`:`${n}번을 남겼어요`); } });
+document.addEventListener('change', ev => { const id=ev.target&&ev.target.id; if(id!=='senAge'&&id!=='senSex') return; const v=senSt(); if(id==='senAge') v.age=+ev.target.value; else v.sex=ev.target.value; LS.set('sen', v); setTimeout(senRedraw); });
+window.__sen={st:senSt, today:senToday, cut:senCut, html:senCardHtml, G:SEN_G};
 /* ---------- 우리 집 운동 공간: 가로·세로·천장(cm)과 바닥으로 내 키(settings.height)에 맞춰 동작마다 공간이 맞는지(누워서 길이·팔 뻗은 높이·바 길이·기구 자리), 안 맞는 동작은 이유·요령, 한 번에 계획에서 빼기(gym.pref −1, 내가 뺀 것만 gym.spc.set으로 되돌림). gym.spc {w,l,h,fl,set[]} · 기구 단계 2 이하 ---------- */
 const SPC_FL=[['wood','마루'],['tile','타일·장판'],['carpet','카펫'],['mat','운동 매트']];
 const SPC_R=[
@@ -2090,7 +2136,7 @@ function renderMoves(){
   const xf=exFirsts(), anyLog=Object.keys(xf).length>0;
   const list=D.EX.filter(e => (S.moveG==='all'||e.g===S.moveG) && (!S.moveMine||e.t<=settings.tier) && !e.hide && (!q||e.n.includes(q)) && (!S.moveNew||!xf[e.k]) && (!S.moveFav||prefOf(e.k)>0));
   v.innerHTML = `<div class="hello"><h1>동작 안내</h1><p>동작 ${D.EX.length}개를 기구 단계별로 모았어요. 누르면 3D 시범과 순서, 주의할 점, 내 최고 기록이 보여요.</p></div>
-  ${exploreCardHtml(xf)}${backCardHtml()}${pqCardHtml()}${mmqCardHtml()}${plqCardHtml()}${mfqCardHtml()}${nextTierHtml(xf)}${gbyCardHtml()}${nxwCardHtml()}${diyCardHtml()}${kidCardHtml()}${spcCardHtml()}${eqhCardHtml()}${cmvCardHtml()}${vidCardHtml()}${fclCardHtml()}${gtmCardHtml()}${gtqCardHtml()}
+  ${exploreCardHtml(xf)}${backCardHtml()}${pqCardHtml()}${mmqCardHtml()}${plqCardHtml()}${mfqCardHtml()}${nextTierHtml(xf)}${gbyCardHtml()}${nxwCardHtml()}${diyCardHtml()}${kidCardHtml()}${senCardHtml()}${spcCardHtml()}${eqhCardHtml()}${cmvCardHtml()}${vidCardHtml()}${fclCardHtml()}${gtmCardHtml()}${gtqCardHtml()}
   <div class="card"><div class="toolbar"><input type="search" id="mq" placeholder="동작 이름 찾기" value="${esc(S.moveQ)}"><label class="chip ${S.moveMine?'on':''}" id="mine" data-tip="지금 운동방 기구(${esc(tierName())})로 할 수 있는 동작만 보여요."><span>내 기구로 되는 것만</span></label>${anyLog?`<label class="chip ${S.moveNew?'on':''}" id="mnew" data-tip="아직 한 번도 기록하지 않은 동작만 보여요."><span>안 해 본 것만</span></label>`:''}${Object.values(LS.get('pref',{})).some(x => x>0)?`<label class="chip ${S.moveFav?'on':''}" id="mfav" data-tip="자주 넣기로 고른 동작만 보여요."><span>⭐ 자주 넣기</span></label>`:''}</div>
     <div class="chips" style="margin-top:10px">${[['all','전체'],...Object.entries(D.GROUPS)].map(([k,n]) => `<button class="chip ${S.moveG===k?'on':''}" data-g="${k}">${n}</button>`).join('')}</div>
     <div class="moves">${list.map(e => { const b=bestE1(e.k); return `<button class="mv" data-move="${e.k}"><span class="mi">${ico(e.g==='cardio'?'flame':e.g==='mobility'?'moves':'dumbbell')}</span><span class="grow"><b>${esc(e.n)}</b><small>${D.GROUPS[e.g]} · ${D.TIERS[e.t].short}${b?` · 최고 ${Math.round(b)}kg`:''}</small></span>${prefOf(e.k)>0?'<span class="tag pf">⭐</span>':prefOf(e.k)<0?'<span class="tag">계획에서 뺌</span>':''}${anyLog&&!xf[e.k]&&e.t<=settings.tier?'<span class="tag new">처음</span>':''}${DEMO.has(e.k)?'<span class="tag acc">3D 시범</span>':''}${e.t>settings.tier?'<span class="tag">기구 필요</span>':''}</button>`; }).join('') || '<div class="empty"><b>맞는 동작이 없어요</b></div>'}</div></div>`;

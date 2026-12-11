@@ -1792,3 +1792,15 @@ button.pg-tag.due{display:block;margin-top:4px;border:0;cursor:pointer;backgroun
 .clo-l div{display:flex;flex-direction:column;gap:2px;padding:10px;border-radius:14px;background:rgba(127,127,127,.08)}
 .clo-l span{font-size:22px}.clo-l small{font-size:11px;color:var(--txt-3)}.clo-l b{font-size:13.5px;line-height:1.4}
 .clo-n{margin-top:8px}.clo-n p{margin:4px 0 0}
+
+.sen-dots{display:flex;gap:3px}
+.sen-d{width:9px;height:9px;border-radius:50%;background:rgba(127,127,127,.25)}
+.sen-d.on{background:var(--ok,#34C759)}
+.sen-d.td{outline:1.5px solid var(--accent,#007AFF);outline-offset:1px}
+.sen-cs{margin-top:12px;padding:10px 12px;border-radius:14px;background:rgba(127,127,127,.08)}
+.sen-n{min-width:44px;text-align:center;font-size:16px}
+.sen-ok{color:var(--ok,#34C759)}.sen-lo{color:var(--warn,#FF9500)}
+.sen-hist{display:flex;gap:6px;align-items:flex-end;height:54px;margin-top:8px}
+.sen-hist span{flex:1;max-width:36px;border-radius:6px 6px 3px 3px;background:rgba(255,149,0,.55);position:relative}
+.sen-hist span.ok{background:rgba(52,199,89,.6)}
+.sen-hist em{position:absolute;top:-15px;left:0;right:0;text-align:center;font-size:10px;font-style:normal;color:var(--txt-3)}
