@@ -1470,3 +1470,12 @@ button.pg-tag.due{display:block;margin-top:4px;border:0;cursor:pointer;backgroun
 .pln-top{display:flex;align-items:baseline;gap:6px;flex-wrap:wrap}.pln-top b{font-size:28px;font-weight:800}.pln-top span{color:var(--txt-2)}.pln-bar{flex:1 1 100%;height:8px;border-radius:99px;background:rgba(127,127,127,.18);overflow:hidden}.pln-bar i{display:block;height:100%;background:linear-gradient(90deg,#34C759,#30B0C7);border-radius:99px}
 .pln-tabs{margin-bottom:6px}.pln-tabs b{font-weight:800;color:#34C759}.pln-list .chip{font-size:13px}.pln-c.on{background:rgba(52,199,89,.18);border-color:rgba(52,199,89,.55)}.pln-c.auto{border-style:dashed}
 .pln-hist{display:flex;align-items:flex-end;gap:6px;height:66px;margin-top:10px}.pln-b{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;height:100%}.pln-b i{width:100%;max-width:26px;border-radius:5px 5px 2px 2px;background:rgba(127,127,127,.35)}.pln-b i.ok{background:#34C759}.pln-b.now i{outline:2px solid var(--accent,#007AFF);outline-offset:1px}.pln-b small{font-size:10px;color:var(--txt-2);min-height:12px}
+
+/* 운동 약속 */
+.mtp-r{display:flex;align-items:center;gap:10px;padding:8px 0;border-top:1px solid rgba(128,128,128,.18);flex-wrap:wrap}.mtp-r .grow{min-width:0;flex:1}.mtp-r .grow b{display:block;font-size:14px}.mtp-r .grow small{display:block;font-size:12px;color:var(--txt-2);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.mtp-i{width:36px;height:36px;flex:none;display:grid;place-items:center;border-radius:12px;background:rgba(128,128,128,.14);font-size:18px}.mtp-dd{font-size:12px;font-weight:800;color:#FF9F0A}.mtp-dd.now{color:#30D158}
+.mtp-b{display:flex;gap:4px;align-items:center;flex-wrap:wrap;margin-left:auto}.mtp-r.up .mtp-b,.mtp-r.wait .mtp-b{flex-basis:100%;justify-content:flex-end}.mtp-lg{color:#30D158;margin-right:4px}
+.mtp-st{font-size:12px;font-weight:700;margin-left:auto}.mtp-st.ok{color:#30D158}.mtp-st.no{color:var(--txt-2)}
+.mtp-sum{display:flex;flex-wrap:wrap;gap:8px;margin:4px 0 6px}.mtp-sum>div{flex:1;min-width:100px;padding:8px 10px;border-radius:14px;background:rgba(128,128,128,.1);display:grid}.mtp-sum b{font-size:20px;font-weight:800}.mtp-sum b small{font-size:12px;opacity:.6}.mtp-sum span{font-size:12px;color:var(--txt-2)}
+.mtp-sum .mtp-who{flex-basis:100%;display:flex;flex-wrap:wrap;gap:6px;background:none;padding:0}.mtp-who span{font-size:12px;padding:3px 10px;border-radius:999px;background:rgba(48,209,88,.16);color:inherit}.mtp-who b{font-size:12px}
+.mtp-old summary{cursor:pointer;margin:8px 0 2px}
