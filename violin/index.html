@@ -862,6 +862,9 @@ body.inst-drum .kw-card{display:none}
 .sym-grid button.on{outline:2px solid #0A84FF}.sym-grid button.seen span{opacity:.7}.sym-grid button.wr::after{content:'';position:absolute;top:6px;right:6px;width:7px;height:7px;border-radius:50%;background:#FF9F0A}
 .sym-sel{display:grid;grid-template-columns:minmax(140px,45%) 1fr;gap:10px;align-items:center;margin-bottom:10px}.sym-n{font-size:16px;font-weight:800;display:block}.sym-d{margin:6px 0 10px;font-size:14px;line-height:1.5;opacity:.9}
 @media(max-width:420px){.sym-sel{grid-template-columns:1fr}}
+.ntt-ops{display:grid;grid-template-columns:1fr 1fr;gap:8px}.ntt-ops button{display:flex;flex-direction:column;align-items:flex-start;gap:3px;text-align:left;padding:10px 12px;border-radius:14px;min-height:64px;line-height:1.3}
+.ntt-ops button b{font-size:13.5px}.ntt-ops button span{font-size:12px;opacity:.7}.ntt-ops button.ok{background:rgba(48,209,88,.22)!important;border-color:#30D158!important}.ntt-ops button.no{background:rgba(255,69,58,.2)!important;border-color:#FF453A!important}
+.ntt-ops button:disabled{opacity:.85}.ntt-ops button.ok:disabled{opacity:1}.ntt-info{margin:10px 0;font-size:14px;line-height:1.5}.ntt-info a{margin-left:6px;white-space:nowrap}
 .im-bar{display:flex;height:12px;border-radius:6px;overflow:hidden;background:rgba(120,120,128,.15);margin-top:10px}.im-bar i{display:block;height:100%}.im-bar .ct{background:#34C759}.im-bar .sc{background:#0A84FF}.im-bar .out{background:#FF9500}
 .iv-ans button.ok{background:rgba(52,199,89,.22)!important}.iv-ans button.no{background:rgba(255,59,48,.2)!important}
 .rhy-play{margin:4px 0 10px;padding:14px;border:1px solid var(--line);border-radius:16px;background:var(--bg)}
@@ -1485,6 +1488,12 @@ body.inst-drum .kw-card{display:none}
     <div class="row"><select id="sngLvl" aria-label="수준"><option value="easy">쉬움 · 도 미 솔</option><option value="mid" selected>보통 · 장음계 7음</option><option value="hard">어려움 · 반음까지</option></select><button id="sngBtn" class="primary">시작</button></div>
     <div class="tiles" id="sngStats" style="margin-top:10px"></div>
     <div class="hint" id="sngWeak" style="margin-top:6px"></div>
+  </div>
+  <div class="card" style="margin-top:12px" id="nttCard">
+    <h2>명곡 첫 소절 맞히기</h2>
+    <p class="hint" data-help="클래식 명곡의 첫 소절(주제 선율)을 들려줘요. 네 개 중에서 어떤 곡인지 골라요. 8문제이고, 답하면 작곡가·만든 해와 함께 영상 찾기 링크가 나와요. 한 번 맞힌 곡은 '아는 곡'에 모이고, 틀린 곡은 다음 판에 더 자주 나와요. 음악을 많이 알아 둘수록 연습할 곡을 고르고 표현을 정하기 쉬워져요.">유명한 클래식 첫 소절을 듣고 무슨 곡인지 맞혀요.</p>
+    <div id="nttBox"></div>
+    <div class="tiles" id="nttStats" style="margin-top:10px"></div>
   </div>
   <div class="card" style="margin-top:12px" id="ecCard">
     <h2>선율 듣고 따라 하기</h2>
@@ -5489,7 +5498,7 @@ $('#toneBtn').onclick=()=>{if(TONE.on)return toneEnd(false);toneStart()};
 $('#instSel')&&$('#instSel').addEventListener('change',()=>setTimeout(()=>{if(TONE.on)toneEnd(false);toneShow()},0));toneShow();window.__tone=TONE;
 /* ---------- 조율 탭 갈래 고르기: 카드가 많아 조율·소리 / 귀 훈련 / 악보·이론 / 연주 기술로 걸러 보기(settings.tunerGrp). 숨은 카드로 이동하면 자동으로 '전체' ---------- */
 const TG_N={all:'전체',tune:'조율·소리',ear:'귀 훈련',read:'악보·이론',tech:'연주 기술'};
-const TG_MAP={symCard:'read',svrCard:'tech',fptCard:'tech',axrCard:'read',vpqCard:'tune',mkmCard:'ear',sngCard:'ear',slwCard:'ear',trpCard:'read',glsCard:'read',toneCard:'tune',etCard:'tune',careCard:'tune',humCard:'tune',szCard:'tune',oscCard:'tune',rngCard:'tune',jiCard:'tune',hbCard:'tune',dsCard:'tune',sclCard:'tune',ladCard:'tech',ewCard:'ear',tsbCard:'tech',earCard:'ear',pmCard:'ear',imCard:'ear',ecCard:'ear',rmCard:'ear',rdCard:'ear',mdCard:'ear',cpCard:'ear',nrCard:'read',nwCard:'read',cspCard:'read',rnqCard:'read',tmCard:'read',czCard:'read',nvCard:'read',rnvCard:'read',svCard:'read',fgCard:'read',tapeCard:'read',fbCard:'read',dynCard:'tech',atkCard:'tech',xcCard:'tech',lgCard:'tech',trlCard:'tech',vibCard:'tech',bowCard:'tech',shCard:'tech',hmCard:'tech'};
+const TG_MAP={nttCard:'ear',symCard:'read',svrCard:'tech',fptCard:'tech',axrCard:'read',vpqCard:'tune',mkmCard:'ear',sngCard:'ear',slwCard:'ear',trpCard:'read',glsCard:'read',toneCard:'tune',etCard:'tune',careCard:'tune',humCard:'tune',szCard:'tune',oscCard:'tune',rngCard:'tune',jiCard:'tune',hbCard:'tune',dsCard:'tune',sclCard:'tune',ladCard:'tech',ewCard:'ear',tsbCard:'tech',earCard:'ear',pmCard:'ear',imCard:'ear',ecCard:'ear',rmCard:'ear',rdCard:'ear',mdCard:'ear',cpCard:'ear',nrCard:'read',nwCard:'read',cspCard:'read',rnqCard:'read',tmCard:'read',czCard:'read',nvCard:'read',rnvCard:'read',svCard:'read',fgCard:'read',tapeCard:'read',fbCard:'read',dynCard:'tech',atkCard:'tech',xcCard:'tech',lgCard:'tech',trlCard:'tech',vibCard:'tech',bowCard:'tech',shCard:'tech',hmCard:'tech'};
 function tgCards(){const sec=$('#tab-tuner');if(!sec)return [];return [...sec.children].filter(c=>c.classList.contains('card')&&!c.classList.contains('tuner')&&c.id!=='skCard').map(c=>{let g=TG_MAP[c.id];if(!g){const h=c.querySelector('h2');g=h&&/롱톤/.test(h.textContent)?'tech':'tune'}c.dataset.tg=g;return c})}
 function tgSet(g){if(!TG_N[g])g='all';settings.tunerGrp=g;saveSettings();tgApply()}
 /* 연습 찾기: 카드 제목·작은 제목(h3)·설명 글에 검색어가 있으면 갈래와 상관없이 보여 줘요. Enter면 처음 맞는 곳으로 */
@@ -7487,6 +7496,48 @@ $('#svrList').addEventListener('click',e=>{const m=e.target.closest('[data-svrm]
 try{svrShow()}catch(e){console.warn('svr',e)}
 window.__svr={deal:svrDeal,show:svrShow,kind:svrKind,R:SVR_R,A:SVR_A};
 window.__vpq={VPQ,P:VPQ_P,start:vpqStart,render:vpqRender,show:vpqShow};
+/* ---------- 명곡 첫 소절 맞히기: NTT 15곡 [k,곡,작곡가,해,bpm,[[midi(0=쉼),박]]] earTone으로 들려주고 4지선다 8문제, 틀린 곡 가중, vp.ntt {best,hist,days,ok{k:n},wrong} ---------- */
+var NTT=[
+ ['ode','환희의 송가 (교향곡 9번 4악장)','베토벤',1824,120,[[64,1],[64,1],[65,1],[67,1],[67,1],[65,1],[64,1],[62,1],[60,1],[60,1],[62,1],[64,1],[64,1.5],[62,.5],[62,2]]],
+ ['twk','"아, 어머니께 말씀드리죠" 변주곡 (반짝반짝 작은 별)','모차르트',1781,110,[[60,1],[60,1],[67,1],[67,1],[69,1],[69,1],[67,2],[65,1],[65,1],[64,1],[64,1],[62,1],[62,1],[60,2]]],
+ ['elise','엘리제를 위하여','베토벤',1810,140,[[76,.5],[75,.5],[76,.5],[75,.5],[76,.5],[71,.5],[74,.5],[72,.5],[69,1.5],[0,.5],[60,.5],[64,.5],[69,.5],[71,1.5]]],
+ ['ekn','아이네 클라이네 나흐트무지크','모차르트',1787,132,[[67,1],[0,.5],[62,.5],[67,1],[0,.5],[62,.5],[67,.5],[62,.5],[67,.5],[71,.5],[74,2]]],
+ ['canon','캐논 D장조','파헬벨',1690,70,[[78,1],[76,1],[74,1],[73,1],[71,1],[69,1],[71,1],[73,1]]],
+ ['spring','사계 중 "봄" 1악장','비발디',1725,112,[[76,1],[80,.5],[80,.5],[80,.5],[78,.25],[76,.25],[83,1.5],[0,.5],[83,.25],[81,.25],[80,.5],[80,.5],[80,.5],[78,.25],[76,.25],[83,1.5]]],
+ ['nw','교향곡 9번 "신세계로부터" 2악장','드보르자크',1893,60,[[64,1.5],[67,.5],[67,2],[64,1.5],[62,.5],[60,2],[62,1],[64,1],[67,1],[64,1],[62,3]]],
+ ['lull','자장가','브람스',1868,100,[[64,.5],[64,.5],[67,2],[64,.5],[64,.5],[67,2],[64,.5],[67,.5],[72,1],[71,1.5],[69,.5],[69,1],[67,1]]],
+ ['minuet','미뉴에트 G장조','페촐트(바흐 안나 노트)',1725,120,[[74,1],[67,.5],[69,.5],[71,.5],[72,.5],[74,1],[67,1],[67,1],[0,.01],[76,1],[72,.5],[74,.5],[76,.5],[78,.5],[79,1],[67,1],[67,1]]],
+ ['bridal','혼례의 합창 (결혼 행진곡)','바그너',1850,80,[[67,1],[72,.75],[72,.25],[72,2],[67,1],[74,.75],[70,.25],[72,2]]],
+ ['tell','윌리엄 텔 서곡 피날레','로시니',1829,150,[[67,.25],[67,.25],[67,.5],[67,.25],[67,.25],[67,.5],[67,.25],[67,.25],[72,.5],[74,.5],[76,1]]],
+ ['fifth','교향곡 5번 "운명" 1악장','베토벤',1808,108,[[67,.5],[67,.5],[67,.5],[63,2],[0,.5],[65,.5],[65,.5],[65,.5],[62,2.5]]],
+ ['carmen','카르멘 중 하바네라','비제',1875,92,[[74,1.5],[73,.5],[72,1],[72,1],[71,.75],[70,.25],[69,1],[68,1],[67,1]]],
+ ['mount','페르 귄트 중 "산왕의 궁전에서"','그리그',1875,110,[[59,.5],[61,.5],[62,.5],[64,.5],[66,.5],[62,.5],[66,1],[65,.5],[61,.5],[65,1],[64,.5],[60,.5],[64,1]]],
+ ['m40','교향곡 40번 1악장','모차르트',1788,120,[[75,.5],[74,.5],[74,1],[75,.5],[74,.5],[74,1],[75,.5],[74,.5],[74,1],[82,1.5]]]];
+var NTT_Q={qs:[],i:0,ok:0,q:null,play:0};
+function nttData(){return LS.get('ntt',{best:0,hist:[],days:{},ok:{},wrong:{}})}
+function nttPlay(k){const x=NTT.find(y=>y[0]===k);if(!x)return;const a=ensureAudio(),sp=60/x[4];let t=a.currentTime+.08;
+  for(const [m,d] of x[5]){if(m)earTone(440*Math.pow(2,(m-69)/12),t,Math.max(.12,d*sp*.95),.9);t+=d*sp}NTT_Q.play++}
+function nttRender(){const box=$('#nttBox');if(!box)return;const H=nttData(),q=NTT_Q.q;
+  if(!q)box.innerHTML=`<p class="hint" style="margin:0 0 8px">모두 ${NTT.length}곡 중에서 8문제가 나와요. 소리를 켜 주세요.</p><button class="primary" data-nttgo="1">▶ 시작</button>`;
+  else{const done=q.pick!=null,x=NTT.find(y=>y[0]===q.k);
+    box.innerHTML=`<div class="ear-q"><span>${NTT_Q.i+1} / ${NTT_Q.qs.length}</span><b>${NTT_Q.ok}개</b></div><div class="row" style="justify-content:center;margin:6px 0 10px"><button data-nttre="1">🔊 다시 듣기</button></div>
+      <div class="ntt-ops">${q.ops.map(k=>{const o=NTT.find(y=>y[0]===k);return`<button data-ntta="${k}" class="${done?(k===q.k?'ok':k===q.pick?'no':''):''}" ${done?'disabled':''}><b>${o[1]}</b><span>${o[2]}</span></button>`}).join('')}</div>
+      ${done?`<p class="ntt-info">${q.pick===q.k?'맞았어요!':'정답은'} <b>${x[2]} · ${x[1]}</b> (${x[3]}년) <a href="https://www.youtube.com/results?search_query=${encodeURIComponent(x[2]+' '+x[1].replace(/\s*\(.*\)/,''))}" target="_blank" rel="noopener">▶ 영상 찾기</a></p><button class="primary" data-nttnext="1">${NTT_Q.i+1>=NTT_Q.qs.length?'결과 보기':'다음'}</button>`:''}`}
+  const kn=Object.keys(H.ok||{}).length,h=H.hist||[];$('#nttStats').innerHTML=`<div class="tile"><b>${kn}/${NTT.length}</b><span>아는 곡</span></div>`+(h.length?`<div class="tile"><b>${h[0].ok}/8</b><span>지난번</span></div><div class="tile"><b>${H.best||0}/8</b><span>최고</span></div>`:'')}
+function nttStart(){const wr=nttData().wrong||{},all=NTT.map(x=>x[0]),w=all.filter(k=>wr[k]).sort(()=>Math.random()-.5).slice(0,3),qs=[];
+  for(const k of [...w,...[...all].sort(()=>Math.random()-.5)]){if(qs.length>=8)break;if(qs.some(q=>q.k===k))continue;
+    qs.push({k,ops:[k,...all.filter(y=>y!==k).sort(()=>Math.random()-.5).slice(0,3)].sort(()=>Math.random()-.5),pick:null})}
+  Object.assign(NTT_Q,{qs,i:0,ok:0,q:qs[0]});nttRender();nttPlay(qs[0].k)}
+$('#nttCard').addEventListener('click',e=>{if(e.target.closest('[data-nttgo]'))return nttStart();
+  if(e.target.closest('[data-nttre]')&&NTT_Q.q)return nttPlay(NTT_Q.q.k);
+  const a=e.target.closest('[data-ntta]');if(a&&NTT_Q.q&&NTT_Q.q.pick==null){const q=NTT_Q.q;q.pick=a.dataset.ntta;const H=nttData();H.ok=H.ok||{};H.wrong=H.wrong||{};
+    if(q.pick===q.k){NTT_Q.ok++;H.ok[q.k]=(H.ok[q.k]||0)+1;if(H.wrong[q.k])H.wrong[q.k]--;if(!H.wrong[q.k])delete H.wrong[q.k]}else H.wrong[q.k]=(H.wrong[q.k]||0)+1;LS.set('ntt',H);return nttRender()}
+  if(e.target.closest('[data-nttnext]')){NTT_Q.i++;if(NTT_Q.i>=NTT_Q.qs.length){const H=nttData(),k=todayKey(),first=!(H.days||{})[k];H.best=Math.max(H.best||0,NTT_Q.ok);
+      H.hist=[{d:Date.now(),ok:NTT_Q.ok}].concat(H.hist||[]).slice(0,30);H.days=H.days||{};H.days[k]=1;Object.keys(H.days).sort().slice(0,-120).forEach(d=>delete H.days[d]);LS.set('ntt',H);
+      const pts=first&&NTT_Q.ok>=4?nookAddPoints(3):0;toast(`${NTT_Q.ok}/8 맞혔어요${NTT_Q.ok===8?' 🎉':''}${pts?' · 누크 포인트 +3':''}`);NTT_Q.q=null;nttRender()}
+    else{NTT_Q.q=NTT_Q.qs[NTT_Q.i];nttRender();nttPlay(NTT_Q.q.k)}}});
+try{nttRender()}catch(e){console.warn('ntt',e)}
+window.__ntt={NTT,Q:NTT_Q,start:nttStart,play:nttPlay,render:nttRender};
 function ecLoop(){if(!EC.on)return;EC.raf=requestAnimationFrame(ecLoop);if(EC.ph!=='play')return;const now=performance.now(),dt=Math.min(.1,(now-EC.last)/1000);EC.last=now;
   const n=EC.mel[EC.i],r=readPitch(),nd=$('#ecNeedle');
   if(!(r.f>0&&r.cl>=.85)){nd.style.background='var(--miss,#8e8e93)';EC.hold=Math.max(0,EC.hold-dt*.5);EC.wh=Math.max(0,EC.wh-dt);return}
