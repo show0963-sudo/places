@@ -715,7 +715,7 @@ body.inst-drum .kw-card{display:none}
 .bd-x{min-width:30px;padding:6px 8px!important;font-size:12px!important;opacity:.6;background:transparent!important;border:1px solid rgba(127,127,140,.35)!important}
 .bd-x.sure{opacity:1;color:#FF6B60!important;border-color:rgba(255,69,58,.5)!important}
 .cd-fix{font-size:12px;margin-left:6px}
-.cd-fixrow{display:flex;flex-wrap:wrap;align-items:center;gap:6px;margin:6px 0;padding:8px 10px;border-radius:12px;background:rgba(127,127,140,.12)}.cd-fixrow input{width:72px}
+.cd-fixrow{display:flex;flex-wrap:wrap;align-items:center;gap:6px;margin:6px 0;padding:8px 10px;border-radius:12px;background:rgba(127,127,140,.12)}.cd-fixrow input{width:72px}.cd-fixrow[hidden]{display:none}
 .awy-r{display:flex;align-items:center;gap:10px;padding:8px 0;border-top:1px solid rgba(127,127,127,.2)}.awy-t{flex:1;display:grid;gap:2px;min-width:0}.awy-t small{font-size:12px;opacity:.75}
 .awy-ic{width:36px;height:36px;border-radius:12px;display:grid;place-items:center;font-size:18px;background:rgba(127,127,127,.16);flex:none}.awy-r.now .awy-ic{background:rgba(10,132,255,.25)}
 .awy-why{display:flex;flex-wrap:wrap;gap:6px}.awy-why .chip.on{background:#0A84FF!important;color:#fff!important;border-color:transparent!important}
@@ -921,6 +921,7 @@ body.inst-drum .kw-card{display:none}
 .tsr-ts{display:flex;flex-direction:column;align-items:center;font-family:Georgia,serif;font-weight:900;font-size:40px;line-height:.95;margin:6px auto 2px}.tsr-ts i{display:block;width:34px;height:2px;background:currentColor;opacity:.25;margin:2px 0}.tsr-q{text-align:center;font-size:16px;font-weight:700;margin:6px 0 2px}
 .psg-r{border:1px solid rgba(127,127,127,.25);border-radius:14px;padding:8px 10px;margin-top:8px}.psg-r.today{border-color:rgba(10,132,255,.55)}.psg-h{display:flex;justify-content:space-between;gap:6px;align-items:baseline}.psg-h b{font-size:15px}.psg-h span{white-space:nowrap}.psg-m{font-size:12px;opacity:.75;margin:2px 0}.psg-bar{height:6px;border-radius:99px;background:rgba(127,127,127,.2);overflow:hidden;margin:6px 0}.psg-bar i{display:block;height:100%;background:linear-gradient(90deg,#0A84FF,#30D158)}.psg-b{display:flex;gap:6px;flex-wrap:wrap;align-items:center}.psg-b button{font-size:13px;padding:6px 10px;border-radius:10px}.psg-f{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-top:8px}.psg-f input{min-width:0;width:100%}.psg-f .w{grid-column:1/-1}.psg-dots{display:flex;gap:3px;margin-top:4px}.psg-dots i{width:8px;height:8px;border-radius:50%;background:rgba(127,127,127,.25)}.psg-dots i.on{background:#30D158}[data-psgx].arm{color:#FF453A}
 .pdl-row{display:flex;align-items:center;gap:8px;padding:7px 0;border-top:1px solid rgba(127,127,127,.15)}.pdl-row:first-child{border-top:0}.pdl-row{flex-wrap:wrap}.pdl-row b{flex:1 1 55%;font-size:14px;min-width:0}.pdl-row button{font-size:12px;padding:5px 10px;min-height:0}.pdl-row .pdl-ctl{display:flex;gap:6px;align-items:center;margin-left:auto}.pdl-row small{display:block;font-weight:400;opacity:.65;font-size:11px}.pdl-key{min-width:74px;text-align:center;font-family:ui-monospace,monospace;font-size:12px;padding:5px 8px;border-radius:8px;background:rgba(127,127,127,.18)}.pdl-key.wait{background:rgba(10,132,255,.35);animation:pdlb 1s infinite}@keyframes pdlb{50%{opacity:.5}}.pdl-flash{position:fixed;left:50%;top:18%;transform:translateX(-50%);z-index:90;padding:10px 18px;border-radius:16px;background:rgba(20,22,30,.85);color:#fff;font-weight:800;font-size:18px;pointer-events:none;transition:opacity .4s}
+.dct-bar{display:flex;flex-wrap:wrap;gap:6px;margin:8px 0 6px}.dct-bar button{font-size:12px;padding:5px 10px;border-radius:99px;min-height:0}.dct-bar .dct-mic{margin-left:auto}.dct-bar .dct-mic.on{background:rgba(255,69,58,.35)!important}.dct-live{font-size:13px;opacity:.7;font-style:italic;margin:0 0 6px;padding:6px 10px;border-radius:10px;background:rgba(127,127,127,.12)}
 .im-bar{display:flex;height:12px;border-radius:6px;overflow:hidden;background:rgba(120,120,128,.15);margin-top:10px}.im-bar i{display:block;height:100%}.im-bar .ct{background:#34C759}.im-bar .sc{background:#0A84FF}.im-bar .out{background:#FF9500}
 .iv-ans button.ok{background:rgba(52,199,89,.22)!important}.iv-ans button.no{background:rgba(255,59,48,.2)!important}
 .rhy-play{margin:4px 0 10px;padding:14px;border:1px solid var(--line);border-radius:16px;background:var(--bg)}
@@ -4300,6 +4301,24 @@ $('#hwBody').addEventListener('click',async e=>{const b=e.target.closest('button
 window.__hw={hwSt,hwDays,hwAuto,hwLines,hwShow};
 $('#lsnDone').onclick=()=>{const L=LS.get('lesson',{});L.last=todayKey();L.n=(L.n||0)+1;LS.set('lesson',L);toast('수고했어요! 내일부터 다음 레슨 준비를 모아요');renderLsn()};
 window.__lsn={data:lsnData,text:lsnText,render:renderLsn};
+/* ---------- 말로 쓰기·메모 틀: 글 칸 옆 [data-dct="칸 id"] 누르면 음성 인식(ko-KR, 이어 듣기)으로 받아 적어 칸 끝에 붙이고 input 이벤트로 저장. [data-dctt="칸 id"][data-t] 틀 줄 넣기. vp.dct {n,sec} ---------- */
+const DCT_T=[['👍','잘된 점'],['🔧','고칠 점'],['🧑‍🏫','선생님 말씀'],['📅','내일 할 것']];
+const DCT={rec:null,id:null,t0:0};
+function dctSR(){return window.SpeechRecognition||window.webkitSpeechRecognition||null}
+function dctPut(id,text,line){const ta=document.getElementById(id);if(!ta||!text)return;let v=ta.value;const mx=+ta.maxLength>0?+ta.maxLength:2000;
+  if(line)v=(v&&!/\n$/.test(v)?v+'\n':v)+text;else v=v+(v&&!/[\s\n]$/.test(v)?' ':'')+text;ta.value=v.slice(0,mx);ta.dispatchEvent(new Event('input',{bubbles:true}));return ta}
+function dctStop(){if(DCT.rec){try{DCT.rec.stop()}catch(e){}}}
+function dctUi(){document.querySelectorAll('[data-dct]').forEach(b=>{const on=DCT.rec&&b.dataset.dct===DCT.id;b.classList.toggle('on',!!on);b.textContent=on?'■ 그만 듣기':'🎙️ 말로 쓰기'});document.querySelectorAll('.dct-live').forEach(l=>{if(!DCT.rec||l.id!=='dctLive_'+DCT.id){l.hidden=true;l.textContent=''}})}
+function dctStart(id){const SR=dctSR();if(!SR)return toast('이 브라우저는 음성 인식을 지원하지 않아요');if(DCT.rec){const same=DCT.id===id;dctStop();if(same)return}
+  try{const r=new SR();r.lang='ko-KR';r.continuous=true;r.interimResults=true;DCT.rec=r;DCT.id=id;DCT.t0=Date.now();
+    r.onresult=ev=>{let fin='',mid='';for(let i=ev.resultIndex;i<ev.results.length;i++){const t=ev.results[i][0].transcript;if(ev.results[i].isFinal)fin+=t;else mid+=t}
+      if(fin.trim()){let t=fin.trim();if(!/[.!?。]$/.test(t))t+='.';dctPut(id,t)}const l=document.getElementById('dctLive_'+id);if(l){l.hidden=!mid;l.textContent=mid?'… '+mid:''}};
+    r.onerror=ev=>{if(ev.error==='not-allowed')toast('마이크 권한이 없어요');else if(ev.error!=='no-speech'&&ev.error!=='aborted')toast('잘 못 들었어요. 다시 눌러 말해 주세요')};
+    r.onend=()=>{const g=LS.get('dct',{});g.n=(g.n||0)+1;g.sec=(g.sec||0)+Math.round((Date.now()-DCT.t0)/1000);LS.set('dct',g);DCT.rec=null;DCT.id=null;dctUi()};
+    r.start();dctUi();toast('듣고 있어요. 말을 마치면 [그만 듣기]')}catch(e){DCT.rec=null;toast('음성 인식을 시작하지 못했어요')}}
+document.addEventListener('click',e=>{const m=e.target.closest('[data-dct]');if(m){e.preventDefault();return dctStart(m.dataset.dct)}
+  const t=e.target.closest('[data-dctt]');if(t){e.preventDefault();const ta=dctPut(t.dataset.dctt,t.dataset.t+': ',true);if(ta){ta.focus();ta.setSelectionRange(ta.value.length,ta.value.length)}}});
+window.__dct={put:dctPut,start:dctStart,stop:dctStop,DCT};
 /* ---------- 연습 일지: 달력에서 날을 누르면 그날 시간·채점·메트로놈과 메모(vp.notes)를 보여 줘요 ---------- */
 let NOTES=LS.get('notes',{}),calSel=todayKey();
 /* ---------- 연습 일지에 그날 한 훈련: 실력 지도(SK·SK_TECH·SK_EAR) 항목의 hist에서 그날 판 수·최고 점수, 누르면 그 훈련으로 */
@@ -4316,6 +4335,7 @@ function renderCalDay(){const box=$('#calDay');if(!box)return;const k=calSel,[y,
     <div class="cd-fixrow" id="cdFixRow" hidden><span class="hint">이날 연습</span><input type="number" id="cdFixMin" min="0" max="720" value="${min}" inputmode="numeric" aria-label="이날 연습 시간(분)"><span class="hint">분</span><button class="primary" id="cdFixSave">저장</button><button id="cdFixNo">그만두기</button><span class="hint" style="font-size:11px">타이머를 깜빡했거나 켜 둔 채로 둔 날을 바로잡아요</span></div>
     ${rows.length?`<ul>${rows.map(r=>`<li>${esc(r.n)} ${r.sm+1}~${r.em+1}마디 · ${r.c}판 · 최고 ${r.b}점</li>`).join('')}</ul>`:''}
     ${(()=>{try{const Q=cdQuiz(t0,t1);return Q.length?`<div class="cdq-h">그날 한 훈련 ${Q.length}가지</div><div class="cdq">${Q.map((q,i)=>`<button data-cdq="${i}" title="${esc(q.n)} 하러 가기">${esc(q.n)} <small>${q.c}판${q.b!=null?` · ${q.b}점`:''}</small></button>`).join('')}</div>`:''}catch(e){return ''}})()}
+    <div class="dct-bar">${DCT_T.map(([ic,t])=>`<button data-dctt="calNote" data-t="${t}">${ic} ${t}</button>`).join('')}${dctSR()?`<button class="dct-mic" data-dct="calNote">🎙️ 말로 쓰기</button>`:''}</div><div class="dct-live" id="dctLive_calNote" hidden></div>
     <textarea id="calNote" maxlength="600" placeholder="오늘 연습 메모: 잘된 점, 고칠 점, 선생님 말씀…">${esc(NOTES[k]||'')}</textarea>`;
   $('#cdFix')&&($('#cdFix').onclick=()=>{$('#cdFixRow').hidden=false;$('#cdFixMin').focus();$('#cdFixMin').select()});
   $('#cdFixNo')&&($('#cdFixNo').onclick=()=>{$('#cdFixRow').hidden=true});
