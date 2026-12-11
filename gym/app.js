@@ -1816,6 +1816,44 @@ function evPlan(ev){ const T=EV_T[ev.t]; if(!T) return null; const td=today(), d
     :ev.t==='body'?'촬영 직전 무리한 굶기·물 끊기는 위험해요. 식단은 몇 주에 걸쳐 천천히 조절하고, 걱정되면 전문가와 상의하세요.'
     :ev.t==='hike'?'계단 오르기·런지·스쿼트로 다리를 키우고, 주말에 가까운 산으로 미리 걸어 봐요.':'오래 걷는 날이 많다면 주말에 1시간 이상 걸어 보며 신발도 미리 길들여요.';
   return {T,days,wl,ph,PH,goals,tip:tip2}; }
+/* ---------- 주간 점검: 한 주에 한 번 몸 상태·잠·스트레스·의욕 1~5 + 지난 7일 기록(횟수·분·훈련 부하 acwr·뻐근함 날) → 다음 주 '가볍게'(모든 무게 동작 deload 6일)/'유지'/'조금 더'(운동 시간 +5분). gym.wci {주:{a:[4],rec,act,at}} 26주 ---------- */
+const WCI_Q=[['body','💪','몸 상태','무거움','가뿐함'],['sleep','😴','잠','부족','푹 잠'],['mind','🧠','마음 여유','스트레스 많음','여유'],['will','🔥','의욕','없음','넘침']];
+const WCI_R={easy:['🛌','가볍게 한 주','몸이 회복할 시간이 필요해 보여요. 이번 주는 무게를 10% 낮추고, 세트는 마지막 한 세트를 빼도 좋아요.'],keep:['👍','지금처럼','지금 흐름이 좋아요. 계획대로 하면서 잠과 단백질만 챙겨요.'],push:['🚀','조금 더','몸도 마음도 준비됐어요. 운동 시간을 5분 늘리거나 한 동작을 더 넣어 봐요.']};
+let WCI_P={};
+function wciSt(){ const v=LS.get('wci',{}); return (v && typeof v==='object' && !Array.isArray(v))?v:{}; }
+function wciData(t=today()){ const from=addDays(t,-6), L=S.logs.filter(l => l.date>=from && l.date<=t && l.type!=='test'), so=LS.get('sore',{});
+  const sd=Object.keys(so).filter(d => d>=from && d<=t && Object.keys(so[d]||{}).length).length; let r=null; try{ r=acwr(t).r; }catch(e){}
+  return {n:new Set(L.map(l => l.date)).size, min:Math.round(L.reduce((a,l) => a+(+l.dur||0),0)), r, sore:sd}; }
+function wciRec(a,D){ const avg=a.reduce((x,y) => x+y,0)/a.length;
+  if(avg<=2.25 || (D.r!=null && D.r>1.5) || a[1]<=1 || (D.sore>=4 && avg<3)) return 'easy';
+  if(avg>=4 && (D.r==null || D.r<1.2) && D.n>=Math.max(1, (settings.days||[]).length-1)) return 'push';
+  return 'keep'; }
+function wciCardHtml(){ if(S.logs.length<3) return ''; const C=wciSt(), wk=isoWeek(today()), cur=C[wk], D=wciData(), full=WCI_Q.every((_,i) => WCI_P[i]);
+  const ks=Object.keys(C).sort().slice(-8), hist=ks.map(k => ({k, v:C[k].a.reduce((x,y) => x+y,0)/C[k].a.length, rec:C[k].rec}));
+  const dl=`<p class="small muted" style="margin:6px 0 0">지난 7일: 운동 ${D.n}일 · ${num(D.min)}분${D.r!=null?` · 훈련 부하 ${D.r.toFixed(2)}(${acwrZone(D.r).n})`:''}${D.sore?` · 뻐근한 날 ${D.sore}일`:''}</p>`;
+  let body;
+  if(cur && !WCI_P.edit){ const R=WCI_R[cur.rec]||WCI_R.keep;
+    body=`<div class="wci-rec ${cur.rec}"><span class="wci-ic">${R[0]}</span><div class="grow"><b>이번 주: ${R[1]}</b><p class="small" style="margin:2px 0 0">${R[2]}</p></div></div>
+      <div class="wci-ans">${WCI_Q.map((q,i) => `<span>${q[1]} ${q[2]} <b>${cur.a[i]}</b></span>`).join('')}</div>
+      <div class="row" style="gap:6px;margin-top:8px;flex-wrap:wrap">${cur.rec==='easy'?(cur.act?'<span class="small muted">✓ 이번 주 무게를 10% 낮췄어요</span>':'<button class="btn sm primary" data-wciact="deload">이번 주 무게 10% 낮추기</button>'):cur.rec==='push'?(cur.act?`<span class="small muted">✓ 운동 시간을 ${settings.minutes}분으로 늘렸어요</span>`:`<button class="btn sm primary" data-wciact="min">운동 시간 ${settings.minutes}→${Math.min(120,(+settings.minutes||45)+5)}분</button>`):''}<button class="btn sm ghost" data-wciedit="1">다시 답하기</button></div>`; }
+  else body=WCI_Q.map((q,i) => `<div class="wci-q"><span class="wci-n">${q[1]} ${q[2]}</span><div class="wci-sc">${[1,2,3,4,5].map(v => `<button class="${WCI_P[i]===v?'on':''}" data-wciq="${i}:${v}" aria-label="${q[2]} ${v}">${v}</button>`).join('')}</div><small class="wci-lh"><span>${q[3]}</span><span>${q[4]}</span></small></div>`).join('')
+    +`<div class="row" style="gap:6px;margin-top:8px"><button class="btn sm primary" data-wcisave="1" ${full?'':'disabled'}>다음 주 추천 보기</button>${cur?'<button class="btn sm ghost" data-wcix="1">취소</button>':''}</div>`;
+  return `<div class="card wci-card"><h2>주간 점검 ${tip('한 주에 한 번, 몸·잠·마음·의욕을 1~5로 답하면 지난 7일 기록(운동한 날, 훈련 부하, 뻐근했던 날)과 함께 보고 이번 주를 가볍게 갈지, 그대로 갈지, 조금 더 할지 추천해요. 답은 이 기기에만 남아요.')}</h2>
+    ${cur&&!WCI_P.edit?'':`<p class="small" style="margin:0 0 4px">${cur?'답을 고쳐요.':'이번 주 시작 전에 30초만 답해 주세요.'}</p>`}${body}${dl}
+    ${hist.length>=2?`<div class="wci-hist" aria-label="최근 주 점수">${hist.map(h => `<i class="${h.rec}" style="height:${Math.round(h.v/5*100)}%" title="${h.k} 평균 ${h.v.toFixed(1)}"></i>`).join('')}</div><p class="small muted" style="margin:2px 0 0">최근 ${hist.length}주 평균 점수</p>`:''}</div>`; }
+function wciRedraw(){ const el=document.querySelector('.wci-card'); if(!el) return; const w=document.createElement('div'); w.innerHTML=wciCardHtml(); const n=w.firstElementChild; if(n) el.replaceWith(n); }
+document.addEventListener('click', ev => { const t=ev.target; let b;
+  if((b=t.closest('[data-wciq]'))){ const [i,v]=b.dataset.wciq.split(':').map(Number); WCI_P[i]=WCI_P[i]===v?undefined:v; return wciRedraw(); }
+  if(t.closest('[data-wciedit]')){ const cur=wciSt()[isoWeek(today())]; WCI_P={edit:1}; if(cur) cur.a.forEach((v,i) => WCI_P[i]=v); return wciRedraw(); }
+  if(t.closest('[data-wcix]')){ WCI_P={}; return wciRedraw(); }
+  if(t.closest('[data-wcisave]')){ if(!WCI_Q.every((_,i) => WCI_P[i])) return; const C=wciSt(), wk=isoWeek(today()), a=WCI_Q.map((_,i) => WCI_P[i]), rec=wciRec(a, wciData()), old=C[wk];
+    C[wk]={a, rec, at:today(), act:old&&old.rec===rec?old.act:0}; const ks=Object.keys(C).sort(); while(ks.length>26) delete C[ks.shift()]; LS.set('wci', C); WCI_P={}; toast(`이번 주 추천: ${WCI_R[rec][1]}`); return wciRedraw(); }
+  if((b=t.closest('[data-wciact]'))){ const C=wciSt(), wk=isoWeek(today()), cur=C[wk]; if(!cur) return;
+    if(b.dataset.wciact==='deload'){ const from=addDays(today(),-13), ks=new Set(); S.logs.forEach(l => { if(l.date<from) return; (l.items||[]).forEach(it => { const e=EXK[it.k]; if(e && e.w) ks.add(it.k); }); });
+      const d=LS.get('deload',{}); ks.forEach(k => d[k]=addDays(today(),6)); LS.set('deload', d); cur.act=1; LS.set('wci', C); toast(ks.size?`${ks.size}가지 동작의 추천 무게를 일주일 동안 10% 낮출게요`:'최근 2주 무게 동작이 없어요. 시간만 줄여도 좋아요'); }
+    else if(b.dataset.wciact==='min'){ settings.minutes=Math.min(120,(+settings.minutes||45)+5); saveSettings(); cur.act=1; LS.set('wci', C); toast(`운동 시간을 ${settings.minutes}분으로 늘렸어요`); }
+    return wciRedraw(); } });
+window.__wci={st:wciSt, data:wciData, rec:wciRec, html:wciCardHtml};
 function evCardHtml(){ const ev=LS.get('ev',null);
   if(!ev || !EV_T[ev.t]) return `<div class="card ev-card"><div class="spread"><h2>D-데이 목표 ${tip('대회·등산·촬영처럼 날짜가 정해진 목표를 정하면, 남은 주에 맞춰 이번 주에 얼마나 하면 좋을지 알려 줘요.')}</h2></div>
     <p class="small" style="margin:6px 0 8px">날짜가 정해진 목표가 있나요? 고르고 날짜를 넣어 주세요.</p>
@@ -1918,7 +1956,7 @@ function renderPlan(){
     cells.push(`<button class="cd ${did.length?'did':''} ${ty?'pl':''} ${ds===t?'now':''}" data-day="${ds}" aria-label="${fmtDay(ds)}"><b>${d}</b>${did.length?ico('check'):ty?'<i></i>':''}${bz?'<em></em>':''}</button>`); }
   const next=[0,1,2,3,4,5,6].map(i => addDays(t,i));
   v.innerHTML = `<div class="hello"><h1>내 운동 일정</h1><p>운동할 요일과 시간을 정하면 오늘의 운동 순서가 맞춰지고, 캘린더 앱이나 누크 OS로 보낼 수 있어요.</p></div>
-  ${evCardHtml()}${splitCardHtml()}${adhCardHtml()}${crowdCardHtml()}${passCardHtml()}${jarCardHtml()}${awyCardHtml()}
+  ${wciCardHtml()}${evCardHtml()}${splitCardHtml()}${adhCardHtml()}${crowdCardHtml()}${passCardHtml()}${jarCardHtml()}${awyCardHtml()}
   <div class="grid2"><div>
     <div class="card"><h2>운동하는 요일 ${tip('요일 수에 따라 나누는 법이 바뀌어요. 2~3일은 전신, 4일은 상체·하체, 5일은 밀기·당기기·하체·상체·유산소, 6일은 밀기·당기기·하체 두 번이에요.')}</h2>
       <div class="chips">${[1,2,3,4,5,6,0].map(d => `<button class="chip ${settings.days.includes(d)?'on':''}" data-wd="${d}">${WD[d]}</button>`).join('')}</div>
