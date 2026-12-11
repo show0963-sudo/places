@@ -240,7 +240,7 @@ export function buildWorld(act, maps, art){
       const pool = new THREE.Mesh(new THREE.CircleGeometry(1.3, 20), new THREE.MeshBasicMaterial({ color: 0x8ad8ff, transparent: true, opacity: 0.5, depthWrite: false })); pool.rotation.x = -Math.PI / 2; pool.position.set(2.2, 0.05, 1.2); gg.add(pool);
       gg.position.set(spot.x, TOPY, spot.z); g.add(gg); W.glassspire = { pool }; }
   }
-  W.dlh = null; W.lcf = []; W.wil = []; W.sund = null; W.tlh = null; W.dtr = null; W.upf = []; W.giz = []; W.carou = null; W.bigtop = null; W.umb = null; W.swing = null; W.bal = null; W.gold = null; W.lolly = null; W.hive = null; W.toyS = null; W.steamP = []; W.flagS = null; W.pestle = null; W.millB = null; W.kilnS = []; W.bigTop = null; W.lotus = null; W.sheets = [];
+  W.dlh = null; W.lcf = []; W.wil = []; W.sund = null; W.tlh = null; W.dtr = null; W.upf = []; W.giz = []; W.carou = null; W.bigtop = null; W.umb = null; W.swing = null; W.bal = null; W.gold = null; W.lolly = null; W.hive = null; W.toyS = null; W.steamP = []; W.flagS = null; W.pestle = null; W.millB = null; W.kilnS = []; W.bigTop = null; W.lotus = null; W.sheets = []; W.bamb = [];
   if(act === 32){ // 꿈꾸는 등대 섬: 길에서 먼 곳에 줄무늬 등대, 꼭대기 빛이 빙글빙글 돌아요
     const spot = tiles.filter(t => !t.edge && t.c >= 6 && t.c <= COLS - 11 && t.r >= 4 && t.r <= ROWS - 5 && (t.kind === 'grass' || t.kind === 'meadow') && !nodes.some(n => Math.abs(n.c - t.c) + Math.abs(n.r - t.r) <= 1)).sort((a, b) => b.dd - a.dd)[0];
     if(spot){ spot.kind = 'built'; const gg = new THREE.Group(); const wh = new THREE.MeshStandardMaterial({ color: 0xf4eef4, roughness: 0.7, flatShading: true }); const rd = new THREE.MeshStandardMaterial({ color: 0xc86a8a, roughness: 0.7, flatShading: true });
@@ -435,6 +435,12 @@ export function buildWorld(act, maps, art){
     if(spot){ spot.kind = 'built'; const gg = new THREE.Group(); const wood = new THREE.MeshStandardMaterial({ color: 0x7a5a3a });
       for(const px of [-1, 1]){ const p = new THREE.Mesh(new THREE.CylinderGeometry(0.05, 0.06, 1.6, 6), wood); p.position.set(px, 0.8, 0); gg.add(p); }
       const cols = [0xffffff, 0xa8d8ff, 0xffc8e0]; for(let i = 0; i < 3; i++){ const h = new THREE.Group(); h.position.set(-0.6 + i * 0.6, 1.5, 0); const sh = new THREE.Mesh(new THREE.PlaneGeometry(0.5, 0.6), new THREE.MeshStandardMaterial({ color: cols[i], side: THREE.DoubleSide })); sh.position.y = -0.3; h.add(sh); h.userData.ph = i; gg.add(h); W.sheets.push(h); }
+      gg.position.set(spot.x, TOPY, spot.z); g.add(gg); }
+  }
+  if(act === 57){ // 대숲 바람 소리 길: 길에서 먼 곳에 흔들리는 대나무 무리
+    const spot = tiles.filter(t => !t.edge && t.c >= 6 && t.c <= COLS - 11 && t.r >= 4 && t.r <= ROWS - 5 && (t.kind === 'grass' || t.kind === 'meadow') && !nodes.some(n => Math.abs(n.c - t.c) + Math.abs(n.r - t.r) <= 1)).sort((a, b) => b.dd - a.dd)[0];
+    if(spot){ spot.kind = 'built'; const gg = new THREE.Group(); const m = new THREE.MeshStandardMaterial({ color: 0x6a9a4a });
+      for(let i = 0; i < 7; i++){ const st = new THREE.Group(); const a = i / 7 * Math.PI * 2; st.position.set(Math.cos(a) * 0.5, 0, Math.sin(a) * 0.5); const h = 2 + (i % 3) * 0.5; const c = new THREE.Mesh(new THREE.CylinderGeometry(0.06, 0.07, h, 6), m); c.position.y = h / 2; st.add(c); st.userData.ph = i; gg.add(st); W.bamb.push(st); }
       gg.position.set(spot.x, TOPY, spot.z); g.add(gg); }
   }
   W.obs = null;
@@ -710,6 +716,7 @@ export function updateWorld(dt, sideW, botFrac = 0){
   if(W.bigTop){ W.bigTop.rotation.y = W.t * 6; W.bigTop.rotation.z = Math.sin(W.t * 1.5) * 0.1; }
   if(W.lotus){ W.lotus.rotation.y = W.t * 0.4; W.lotus.position.y = 0.1 + Math.sin(W.t * 1.3) * 0.03; }
   for(const h of W.sheets) h.rotation.x = Math.sin(W.t * 2.2 + h.userData.ph) * 0.25;
+  for(const st of W.bamb) st.rotation.z = Math.sin(W.t * 1.5 + st.userData.ph) * 0.06;
   if(W.millB) W.millB.rotation.z = W.t * 1.2;
   if(W.pestle) W.pestle.position.y = 1.2 + Math.abs(Math.sin(W.t * 2.4)) * 0.6;
   if(W.flagS) W.flagS.rotation.y = Math.sin(W.t * 3) * 0.4;
