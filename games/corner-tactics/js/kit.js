@@ -836,6 +836,15 @@ const B = {
     g.add(mesh(new THREE.TorusGeometry(0.645, 0.045, 6, 24), band, 0, 0.56, -0.02, Math.PI / 2 - 0.1, 0, 0));
     for(const sx of [-1, 1]) g.add(mesh(new THREE.BoxGeometry(0.07, 0.6, 0.03), m, sx * 0.14, 0.2, -0.7, 0.25, 0, sx * 0.25));
     if(k.big) g.scale.setScalar(1.15); return { bone: 'head', obj: g }; },
+  // 이팝 꽃가지: 등에 비스듬히 꽂은 가지 하나+왼쪽 어깨 위로 솟은 하얀 꽃송이 뭉치(가느다란 꽃잎 덩이)+초록 잎, 살랑
+  kkotgaji: (k) => { const g = new THREE.Group(); const br = M(0x6a4a2a); const wh = M(0xfbfbf2, { roughness: 0.9 }); const lf = M(0x6ab84a);
+    const b = new THREE.Group(); b.position.set(-0.15, 0.1, -0.55); b.rotation.set(-0.15, 0, 0.55); g.add(b);
+    b.add(mesh(new THREE.CylinderGeometry(0.03, 0.045, 1.5, 5), br, 0, 0.55, 0));
+    const top = new THREE.Group(); top.position.y = 1.25; b.add(top);
+    for(let i = 0; i < 9; i++){ const a = i * 2.4, rr = 0.12 + (i % 3) * 0.08; top.add(mesh(new THREE.IcosahedronGeometry(0.13 - (i % 3) * 0.02, 0), wh, Math.cos(a) * rr, (i % 4) * 0.08 - 0.1, Math.sin(a) * rr)); }
+    for(let i = 0; i < 4; i++){ const a = i * 1.6 + 0.4; top.add(mesh(new THREE.SphereGeometry(0.07, 5, 3), lf, Math.cos(a) * 0.3, -0.2, Math.sin(a) * 0.3, 0, a, 0.4, [0.5, 0.25, 1.6])); }
+    g.userData.efx = t => { top.rotation.z = Math.sin(t * 1.4) * 0.06; };
+    return { bone: 'chest', obj: g }; },
   // 차 바구니: 오른쪽 허리에 찬 대바구니(엮은 띠 무늬)+안에 소복한 연두 찻잎+어깨로 넘어가는 끈, 찻잎이 살짝 들썩
   chabaguni: (k) => { const g = new THREE.Group(); const bm = M(0xc8a060); const bd = M(0x8a6a3a); const lf = M(0x8ad85a); const lf2 = M(0x5aa83a);
     const b = new THREE.Group(); b.position.set(0.62, -0.05, 0.25); b.rotation.set(0.15, 0, -0.15); g.add(b);
