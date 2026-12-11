@@ -240,7 +240,7 @@ export function buildWorld(act, maps, art){
       const pool = new THREE.Mesh(new THREE.CircleGeometry(1.3, 20), new THREE.MeshBasicMaterial({ color: 0x8ad8ff, transparent: true, opacity: 0.5, depthWrite: false })); pool.rotation.x = -Math.PI / 2; pool.position.set(2.2, 0.05, 1.2); gg.add(pool);
       gg.position.set(spot.x, TOPY, spot.z); g.add(gg); W.glassspire = { pool }; }
   }
-  W.dlh = null; W.lcf = []; W.wil = []; W.sund = null; W.tlh = null; W.dtr = null; W.upf = []; W.giz = []; W.carou = null; W.bigtop = null; W.umb = null; W.swing = null; W.bal = null; W.gold = null; W.lolly = null; W.hive = null; W.toyS = null; W.steamP = []; W.flagS = null; W.pestle = null; W.millB = null; W.kilnS = []; W.bigTop = null; W.lotus = null;
+  W.dlh = null; W.lcf = []; W.wil = []; W.sund = null; W.tlh = null; W.dtr = null; W.upf = []; W.giz = []; W.carou = null; W.bigtop = null; W.umb = null; W.swing = null; W.bal = null; W.gold = null; W.lolly = null; W.hive = null; W.toyS = null; W.steamP = []; W.flagS = null; W.pestle = null; W.millB = null; W.kilnS = []; W.bigTop = null; W.lotus = null; W.sheets = [];
   if(act === 32){ // 꿈꾸는 등대 섬: 길에서 먼 곳에 줄무늬 등대, 꼭대기 빛이 빙글빙글 돌아요
     const spot = tiles.filter(t => !t.edge && t.c >= 6 && t.c <= COLS - 11 && t.r >= 4 && t.r <= ROWS - 5 && (t.kind === 'grass' || t.kind === 'meadow') && !nodes.some(n => Math.abs(n.c - t.c) + Math.abs(n.r - t.r) <= 1)).sort((a, b) => b.dd - a.dd)[0];
     if(spot){ spot.kind = 'built'; const gg = new THREE.Group(); const wh = new THREE.MeshStandardMaterial({ color: 0xf4eef4, roughness: 0.7, flatShading: true }); const rd = new THREE.MeshStandardMaterial({ color: 0xc86a8a, roughness: 0.7, flatShading: true });
@@ -428,6 +428,13 @@ export function buildWorld(act, maps, art){
     if(spot){ spot.kind = 'built'; const gg = new THREE.Group();
       const pond = new THREE.Mesh(new THREE.CircleGeometry(1.1, 20), new THREE.MeshStandardMaterial({ color: 0x5aa8c8, roughness: 0.1 })); pond.rotation.x = -Math.PI / 2; pond.position.y = 0.03; gg.add(pond);
       const fl = new THREE.Group(); fl.position.y = 0.1; gg.add(fl); for(let i = 0; i < 8; i++){ const pt = new THREE.Mesh(new THREE.SphereGeometry(0.16, 8, 6), new THREE.MeshStandardMaterial({ color: 0xffb0d0 })); pt.scale.set(0.6, 1.5, 0.6); const a = i / 8 * Math.PI * 2; pt.position.set(Math.cos(a) * 0.14, 0.18, Math.sin(a) * 0.14); pt.rotation.set(Math.sin(a) * 0.6, 0, -Math.cos(a) * 0.6); fl.add(pt); } W.lotus = fl;
+      gg.position.set(spot.x, TOPY, spot.z); g.add(gg); }
+  }
+  if(act === 56){ // 비눗방울 빨래터: 길에서 먼 곳에 펄럭이는 빨랫줄
+    const spot = tiles.filter(t => !t.edge && t.c >= 6 && t.c <= COLS - 11 && t.r >= 4 && t.r <= ROWS - 5 && (t.kind === 'grass' || t.kind === 'meadow') && !nodes.some(n => Math.abs(n.c - t.c) + Math.abs(n.r - t.r) <= 1)).sort((a, b) => b.dd - a.dd)[0];
+    if(spot){ spot.kind = 'built'; const gg = new THREE.Group(); const wood = new THREE.MeshStandardMaterial({ color: 0x7a5a3a });
+      for(const px of [-1, 1]){ const p = new THREE.Mesh(new THREE.CylinderGeometry(0.05, 0.06, 1.6, 6), wood); p.position.set(px, 0.8, 0); gg.add(p); }
+      const cols = [0xffffff, 0xa8d8ff, 0xffc8e0]; for(let i = 0; i < 3; i++){ const h = new THREE.Group(); h.position.set(-0.6 + i * 0.6, 1.5, 0); const sh = new THREE.Mesh(new THREE.PlaneGeometry(0.5, 0.6), new THREE.MeshStandardMaterial({ color: cols[i], side: THREE.DoubleSide })); sh.position.y = -0.3; h.add(sh); h.userData.ph = i; gg.add(h); W.sheets.push(h); }
       gg.position.set(spot.x, TOPY, spot.z); g.add(gg); }
   }
   W.obs = null;
@@ -702,6 +709,7 @@ export function updateWorld(dt, sideW, botFrac = 0){
   for(const pf of W.kilnS){ const k = (pf.userData.k + W.t * 0.15) % 1; pf.position.set(k * 0.5, 1.6 + k * 1.8, -0.6); pf.scale.setScalar(0.5 + k * 1.3); pf.material.opacity = 0.45 * (1 - k); }
   if(W.bigTop){ W.bigTop.rotation.y = W.t * 6; W.bigTop.rotation.z = Math.sin(W.t * 1.5) * 0.1; }
   if(W.lotus){ W.lotus.rotation.y = W.t * 0.4; W.lotus.position.y = 0.1 + Math.sin(W.t * 1.3) * 0.03; }
+  for(const h of W.sheets) h.rotation.x = Math.sin(W.t * 2.2 + h.userData.ph) * 0.25;
   if(W.millB) W.millB.rotation.z = W.t * 1.2;
   if(W.pestle) W.pestle.position.y = 1.2 + Math.abs(Math.sin(W.t * 2.4)) * 0.6;
   if(W.flagS) W.flagS.rotation.y = Math.sin(W.t * 3) * 0.4;
