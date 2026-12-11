@@ -977,6 +977,9 @@ body.inst-drum .kw-card{display:none}
 .swg-tap{width:100%;height:96px;font-size:20px;font-weight:700;border-radius:18px;margin-top:8px;touch-action:manipulation;user-select:none}
 .swg-dial{position:relative;height:34px;margin:10px 0 4px;border-radius:8px;background:var(--line)}.swg-dial i{position:absolute;top:4px;width:3px;height:26px;border-radius:2px;background:rgba(255,159,10,.55)}.swg-dial b{position:absolute;top:-2px;width:4px;height:38px;border-radius:2px;background:#30D158}.swg-dial u{position:absolute;top:0;font-size:10px;opacity:.6;text-decoration:none;transform:translateX(-50%);margin-top:36px}
 .swg-acc{display:flex;gap:6px;flex-wrap:wrap;margin-top:8px}.swg-acc span{font-size:12px;padding:3px 8px;border-radius:999px;background:var(--line)}
+.rkp-list{display:flex;flex-direction:column;gap:6px;margin-top:8px}.rkp-it{display:flex;align-items:center;gap:8px;padding:8px 10px;border-radius:12px;background:var(--line)}.rkp-it.due{outline:1.5px solid rgba(255,159,10,.7)}.rkp-it .grow{min-width:0}.rkp-it .grow b{display:block;font-size:14px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.rkp-it .grow small{display:block;font-size:12px;opacity:.75}
+.rkp-ring{width:34px;height:34px;flex:none;border-radius:50%;background:conic-gradient(var(--c,#30D158) calc(var(--p)*1%),rgba(127,127,127,.25) 0);display:flex;align-items:center;justify-content:center;font-size:10px;font-weight:700;position:relative}.rkp-ring::after{content:'';position:absolute;inset:4px;border-radius:50%;background:rgba(30,32,40,.92)}.rkp-ring span{position:relative;z-index:1}
+.rkp-rust{font-size:11px;padding:1px 6px;border-radius:999px;background:rgba(255,159,10,.2);color:#FF9F0A;margin-left:4px}
 .im-bar{display:flex;height:12px;border-radius:6px;overflow:hidden;background:rgba(120,120,128,.15);margin-top:10px}.im-bar i{display:block;height:100%}.im-bar .ct{background:#34C759}.im-bar .sc{background:#0A84FF}.im-bar .out{background:#FF9500}
 .iv-ans button.ok{background:rgba(52,199,89,.22)!important}.iv-ans button.no{background:rgba(255,59,48,.2)!important}
 .rhy-play{margin:4px 0 10px;padding:14px;border:1px solid var(--line);border-radius:16px;background:var(--bg)}
@@ -2485,6 +2488,10 @@ body.inst-drum .kw-card{display:none}
     <h2>레퍼토리</h2>
     <div id="progressList"></div>
   </div>
+  <div class="card rkp-card" id="rkpCard" style="margin-top:12px" hidden><div class="card-head"><h2>완성곡 돌보기</h2><span class="hint" id="rkpSum"></span></div>
+    <p class="hint" data-help="다 익힌 곡(레퍼토리에서 '완성')도 오래 안 치면 손이 잊어요. 완성곡마다 마지막으로 처음부터 끝까지 친 날과 점수를 보고, 정한 간격(1·2·4주)이 지난 곡부터 다시 칠 차례로 보여 줘요. 마지막 통연주 점수가 최고보다 5점 넘게 낮으면 '녹슬기 시작'으로 표시해요. ▶를 누르면 곡 전체를 잡아요. 지금은 쉬고 싶은 곡은 '1주 미루기'를 눌러요.">다 익힌 곡을 잊지 않게, 다시 칠 차례인 곡을 알려 줘요.</p>
+    <div class="row" style="gap:6px;flex-wrap:wrap;align-items:center"><span class="hint" style="font-size:12px">간격</span><span class="rsp-len" id="rkpIv"></span></div>
+    <div id="rkpBody"></div></div>
   <div class="card jd-card" id="jdCard" style="margin-top:12px"><div class="card-head"><h2>교본 진도표</h2><span class="hint" id="jdSum"></span></div>
     <p class="hint" data-help="스즈키 바이올린 교본 1~4권 곡 순서로 어디까지 왔는지 표시해요. 곡을 누를 때마다 '배우는 중 → 다 했어요 → 안 함'으로 바뀌어요. 🔍를 누르면 무료 악보 찾기에서 그 곡을 찾아요. 판에 따라 순서가 조금 다를 수 있어요. 다른 교본은 '내 목록'에 곡을 직접 적어 쓸 수 있어요.">교본 곡 순서대로 어디까지 왔는지 표시해요.</p>
     <div id="jdBody"></div>
@@ -9144,6 +9151,25 @@ $('#swgCard').addEventListener('click',e=>{const t=e.target,v=swgSt();let b;
       SWG={ph:'qres',ok:SWG.ok,newBest:prev!=null&&SWG.ok>prev};if(first&&SWG.ok>0)try{nookAddPoints(3)}catch(_){}return swgShow()}SWG.i++;return swgNewQ()}});
 try{swgShow()}catch(e){}
 window.__swg={st:swgSt,play:swgPlay,pick:swgPick,show:swgShow,cur:()=>SWG,tapEnd:swgTapEnd};
+/* ---------- 완성곡 돌보기: renderPlan 레퍼토리(stage 완성) 곡마다 마지막 통연주(sm 0·em≥nm−1) 날·점수, 간격(vp.rkp.iv 7/14/28) 지난 정도로 다시 칠 차례, 최고 대비 −5점 넘으면 녹슬기, ▶ data-rpgo(전체), 1주 미루기. vp.rkp {iv,snz{pid:ms},n} ---------- */
+function rkpSt(){const v=LS.get('rkp',{});v.iv=[7,14,28].includes(+v.iv)?+v.iv:14;v.snz=v.snz||{};return v}
+let RKP_OUT=[];
+function rkpData(out){const v=rkpSt(),now=Date.now(),R=[];(out||RKP_OUT).forEach(o=>{if(o.stage[0]!=='완성')return;const nm=o.r.nm||Math.max(1,...o.tk.map(t=>t.em+1)),F=o.tk.filter(t=>(t.sm||0)===0&&t.em>=nm-1).sort((a,b)=>a.t-b.t);
+    const lf=F[F.length-1],last=lf?lf.t:o.last,best=F.length?Math.max(...F.map(t=>t.score)):o.best,days=Math.floor((now-last)/864e5),snz=+v.snz[o.r.id]||0;
+    R.push({id:o.r.id,n:o.r.name||'곡',nm,days,last,lastSc:lf?lf.score:null,best,rust:lf&&best-lf.score>5,due:days>=v.iv&&snz<now,snz:snz>now?snz:0,p:Math.max(0,Math.min(100,100-days/v.iv*100))})});
+  R.sort((a,b)=>(b.due-a.due)||(b.days-a.days));return R}
+function rkpShow(out){if(out)RKP_OUT=out;const c=$('#rkpCard');if(!c)return;const R=rkpData();if(!R.length){c.hidden=true;return}c.hidden=false;const v=rkpSt(),due=R.filter(x=>x.due);
+  $('#rkpSum').textContent=due.length?`다시 칠 차례 ${due.length}곡`:`완성 ${R.length}곡 모두 괜찮아요`;
+  $('#rkpIv').innerHTML=[[7,'1주'],[14,'2주'],[28,'4주']].map(([d,t])=>`<button class="chip ${v.iv===d?'on':''}" data-rkpiv="${d}">${t}</button>`).join('');
+  $('#rkpBody').innerHTML=`<div class="rkp-list">${R.map(x=>`<div class="rkp-it${x.due?' due':''}"><div class="rkp-ring" style="--p:${x.p};--c:${x.p>50?'#30D158':x.p>0?'#FF9F0A':'#FF453A'}"><span>${x.days>99?'99+':x.days}일</span></div>
+      <div class="grow"><b>${esc(x.n)}${x.rust?'<span class="rkp-rust">녹슬기 시작</span>':''}</b><small>${x.days===0?'오늘':x.days+'일 전'} 통연주${x.lastSc!=null?` ${x.lastSc}점`:''} · 최고 ${x.best}점${x.snz?` · ${new Date(x.snz).getMonth()+1}/${new Date(x.snz).getDate()}까지 미룸`:''}</small></div>
+      ${x.due?`<button class="link" data-rkpsnz="${esc(x.id)}" style="font-size:12px;white-space:nowrap" title="1주 미루기">미루기</button>`:''}<button class="fm-go" data-rpgo="${esc(x.id)}|0|${x.nm-1}" aria-label="${esc(x.n)} 전체 치기">▶</button></div>`).join('')}</div>
+    ${due.length?`<div class="hint" style="font-size:12px;margin-top:6px">이번 주에 <b>${esc(due[0].n)}</b>${due[1]?`, <b>${esc(due[1].n)}</b>`:''}부터 한 번씩 처음부터 끝까지 쳐 봐요. 채점하면 날짜가 새로 잡혀요.</div>`:''}`}
+$('#rkpCard').addEventListener('click',e=>{const v=rkpSt();let b;
+  if((b=e.target.closest('[data-rpgo]'))&&!b.onclick){(async()=>{const[id,sm,em]=b.dataset.rpgo.split('|');ensureAudio();if(!piece||piece.id!==id){const r=await DB.get('scores',id);if(!r){toast('악보함에서 지운 곡이에요');return}await openPiece(r)}switchTab('practice');$('#secStart').value=+sm+1;$('#secEnd').value=+em+1;onSectionChange()})();return}
+  if((b=e.target.closest('[data-rkpiv]'))){v.iv=+b.dataset.rkpiv;LS.set('rkp',v);return rkpShow()}
+  if((b=e.target.closest('[data-rkpsnz]'))){v.snz[b.dataset.rkpsnz]=Date.now()+7*864e5;const ks=Object.keys(v.snz);ks.forEach(k=>{if(v.snz[k]<Date.now())delete v.snz[k]});LS.set('rkp',v);toast('1주 뒤에 다시 알려 줄게요');return rkpShow()}});
+window.__rkp={data:rkpData,show:rkpShow,st:rkpSt};
 function ecLoop(){if(!EC.on)return;EC.raf=requestAnimationFrame(ecLoop);if(EC.ph!=='play')return;const now=performance.now(),dt=Math.min(.1,(now-EC.last)/1000);EC.last=now;
   const n=EC.mel[EC.i],r=readPitch(),nd=$('#ecNeedle');
   if(!(r.f>0&&r.cl>=.85)){nd.style.background='var(--miss,#8e8e93)';EC.hold=Math.max(0,EC.hold-dt*.5);EC.wh=Math.max(0,EC.wh-dt);return}
@@ -9876,6 +9902,7 @@ function renderPlan(){try{bkInfo()}catch(e){}
     out.sort((a,b)=>b.last-a.last);const done=out.filter(o=>o.stage[0]==='완성').length;if(done>LS.get('repDone',0)){LS.set('repDone',done);toast('완성곡이 생겼어요! 레퍼토리에 올렸어요',3000)}
     $('#progressList').innerHTML=out.length?`<div class="hint" style="margin-bottom:6px">레퍼토리 ${out.length}곡 · 완성 ${done}곡 · 80점 넘은 마디가 늘어날수록 막대가 차요</div>`+out.slice(0,12).map(o=>`<div class="item rp-item"><div class="grow"><div class="name">${esc(o.r.name)} <span class="pill ${o.stage[1]}">${o.stage[0]}</span></div>
       <div class="goalbar rp-bar"><i style="width:${Math.round(o.cov*100)}%"></i></div><div class="meta">${o.tk.length}판 · 최고 ${o.best||'-'}점 · 마디 ${Math.round(o.cov*100)}%${o.weak?` · 다음: ${o.weak.sm+1}~${o.weak.em+1}마디(${o.weak.score}점)`:''}</div>${rpxLine(o)}</div>${o.weak?`<button data-rpgo="${esc(o.r.id)}|${o.weak.sm}|${o.weak.em}">연습</button>`:''}</div>`).join(''):'<div class="hint">아직 기록이 없어요.</div>';
+    try{rkpShow(out)}catch(e){console.warn('rkp',e)}
     $$('[data-rpgo]').forEach(b=>b.onclick=async()=>{const[id,sm,em]=b.dataset.rpgo.split('|');ensureAudio();if(!piece||piece.id!==id){const r=await DB.get('scores',id);if(!r){toast('악보함에서 지운 곡이에요');return}await openPiece(r)}
       switchTab('practice');$('#secStart').value=+sm+1;$('#secEnd').value=+em+1;onSectionChange()})});
   // 테이크
