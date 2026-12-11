@@ -654,6 +654,13 @@ export function buildWorld(act, maps, art){
       const tray = new THREE.Mesh(new THREE.BoxGeometry(0.8, 0.12, 0.5), new THREE.MeshStandardMaterial({ color: 0x6ab84a })); tray.position.set(0.7, 0.06, 0.3); gg.add(tray);
       gg.position.set(spot.x, TOPY, spot.z); g.add(gg); }
   }
+  if(act === 94){ // 처서 모기 입 비뚤어지는 마당: 길에서 먼 곳에 고추 널린 멍석과 모깃불 연기
+    const spot = tiles.filter(t => !t.edge && t.c >= 6 && t.c <= COLS - 11 && t.r >= 4 && t.r <= ROWS - 5 && (t.kind === 'grass' || t.kind === 'meadow') && !nodes.some(n => Math.abs(n.c - t.c) + Math.abs(n.r - t.r) <= 1)).sort((a, b) => b.dd - a.dd)[0];
+    if(spot){ spot.kind = 'built'; const gg = new THREE.Group(); const mat = new THREE.Mesh(new THREE.BoxGeometry(1.4, 0.04, 0.9), new THREE.MeshStandardMaterial({ color: 0xd8b878 })); mat.position.y = 0.02; gg.add(mat);
+      const pm = new THREE.MeshStandardMaterial({ color: 0xd8301e }); for(let i = 0; i < 14; i++){ const p = new THREE.Mesh(new THREE.SphereGeometry(0.05, 5, 4), pm); p.scale.set(1, 1, 2.4); p.position.set(-0.55 + (i % 7) * 0.18, 0.06, -0.2 + Math.floor(i / 7) * 0.4); gg.add(p); }
+      const sm = new THREE.MeshStandardMaterial({ color: 0xe8e4f0, transparent: true, opacity: 0.55 }); for(let i = 0; i < 3; i++){ const s = new THREE.Mesh(new THREE.SphereGeometry(0.18 + i * 0.08, 6, 5), sm); s.position.set(0.9, 0.3 + i * 0.35, 0.2); gg.add(s); }
+      gg.position.set(spot.x, TOPY, spot.z); g.add(gg); }
+  }
   if(act === 93){ // 입추 첫 귀뚜라미 우는 툇마루: 길에서 먼 곳에 둥근 초가지붕 집 한 채와 억새
     const spot = tiles.filter(t => !t.edge && t.c >= 6 && t.c <= COLS - 11 && t.r >= 4 && t.r <= ROWS - 5 && (t.kind === 'grass' || t.kind === 'meadow') && !nodes.some(n => Math.abs(n.c - t.c) + Math.abs(n.r - t.r) <= 1)).sort((a, b) => b.dd - a.dd)[0];
     if(spot){ spot.kind = 'built'; const gg = new THREE.Group(); const wall = new THREE.Mesh(new THREE.BoxGeometry(1.2, 0.5, 0.8), new THREE.MeshStandardMaterial({ color: 0xd8cca8 })); wall.position.y = 0.25; gg.add(wall);
