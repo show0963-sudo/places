@@ -882,6 +882,8 @@ h3{font-size:17px;margin:30px 4px 12px}
       {g:'one-stroke', t:'왼손 오른손 길로 방 1개 정리하기', m:st('onestroke.v1', 'handsRooms'), n:1},
       {g:'starshard', t:'석화 해골의 눈길 피하기 1번', m:st('starshard.save.v1', 'gorgonAvert'), n:1},
       {g:'string-echo', t:'바투타 딱따구리 셋째 박에 현 켜기 1번', m:st('stringecho.v1', 'battOn'), n:1},
+      {g:'ink-garden', t:'방패연을 띄운 채 얼룩 30번 때리기', m:st('inkgarden.v2', 'kiteHits'), n:30},
+      {g:'metronome', t:'먹물 얼룩 무대로 곡 1번 완주하기', m:st('metrorun.v1', 'splatPasses'), n:1},
       {g:'metronome', t:'안대 무대 켜고 곡 1번 완주하기', m:st('metrorun.v1', 'patchPasses'), n:1},
       {g:'metronome', t:'흉터 무대 켜고 곡 1번 완주하기', m:st('metrorun.v1', 'scarPasses'), n:1},
       {g:'string-echo', t:'오스티나토 딱정벌레의 음표 셋 다 넘기 1번', m:st('stringecho.v1', 'ostDodge'), n:1},
@@ -1348,6 +1350,8 @@ h3{font-size:17px;margin:30px 4px 12px}
       {g:'workshop', t:'백색소음기로 적 6마리 재우기', m:st('workshop.v1', 'hushSleeps'), n:6},
       {g:'starshard', t:'석화 해골 8마리 쓰러뜨리기', m:st('starshard.save.v1', 'gorgons'), n:8},
       {g:'string-echo', t:'바투타 딱따구리 6마리 쓰러뜨리기', m:st('stringecho.v1', 'batts'), n:6},
+      {g:'metronome', t:'먹물 얼룩 무대로 곡 3번 완주하기', m:st('metrorun.v1', 'splatPasses'), n:3},
+      {g:'ink-garden', t:'방패연을 띄운 채 얼룩 30마리 지우기', m:st('inkgarden.v2', 'kiteKills'), n:30},
       {g:'string-echo', t:'오스티나토 딱정벌레 5마리 쓰러뜨리기', m:st('stringecho.v1', 'osts'), n:5},
       {g:'one-stroke', t:'끈기로 방 3개 끝내기', m:st('onestroke.v1', 'grits'), n:3},
       {g:'one-stroke', t:'먼지 다시 쌓인 방 6개 털기', m:st('onestroke.v1', 'dustRooms'), n:6},
@@ -1675,6 +1679,8 @@ h3{font-size:17px;margin:30px 4px 12px}
   (function(){
     const box = document.getElementById('news'); if(!box) return;
     const NEWS = [
+      {id:723, g:'metronome', ic:'🖤', t:'새 도전 옵션: 먹물 얼룩 무대', d:'놓칠 때마다 흐름 한가운데 어딘가에 먹물이 튀어 4초 동안 그 자리 음표를 가려요(최대 3개). 놓치지 않으면 무대가 깨끗해요. 동전 +15%, 업적 2개.'},
+      {id:722, g:'ink-garden', ic:'🪁', t:'새 보조: 방패연', d:'멈추지 않고 2초 넘게 달리면 연이 바람을 타 모든 공격 피해 +18%(레벨마다 +6%). 멈추면 연이 내려앉아요. 업적 2개.'},
       {id:721, g:'string-echo', ic:'🐦', t:'새 땅 적: 바투타 딱따구리', d:'지휘봉처럼 똑, 똑 두 박을 친 뒤 셋째 박에 맞춰 G·A·E 현을 켜야 해요. 일찍 켜거나 가만있으면 쪼여요. 업적 2개.'},
       {id:720, g:'starshard', ic:'🗿', t:'새 적: 석화 해골', d:'초록 눈빛으로 2초 동안 노려봐요. 끝날 때 해골 쪽을 보고 있으면 굳어 다쳐요. 등을 돌리거나 옆을 보세요. 업적 2개.'},
       {id:719, g:'workshop', ic:'📻', t:'새 방 사건: 백색소음기', d:'주우면 둘레 5칸 적(보스 빼고)이 깊이 잠들어 3턴 동안 나를 봐도 안 깨요. 때리면 깨요. 살금 덧신과 잘 맞아요. 업적 2개.'},
