@@ -816,6 +816,11 @@ body.inst-drum .kw-card{display:none}
 .tcl-eq{display:grid;grid-template-columns:repeat(4,1fr);gap:6px}.tcl-eq button{display:flex;flex-direction:column;align-items:center;gap:2px;padding:8px 4px;border-radius:12px;min-height:56px}.tcl-eq button small{font-size:11px;opacity:.75}.tcl-eq button b{font-size:18px}.tcl-eq button.on{outline:2px solid var(--accent)}
 .sng-q{text-align:center;font-size:44px;font-weight:800;margin:10px 0 8px;transition:color .2s}.sng-q.ok{color:#30D158}.sng-q.no{color:#FF9F0A}
 .sng-hold{height:6px;border-radius:3px;background:rgba(255,255,255,.1);overflow:hidden;margin-top:8px}.sng-hold i{display:block;height:100%;width:0;background:#30D158;transition:width .08s}
+.mkm-staff{margin-top:10px;border-radius:14px;background:rgba(255,255,255,.04);padding:4px}.mkm-svg{width:100%;height:auto;display:block}.mkm-svg .ln{stroke:rgba(255,255,255,.45);stroke-width:1}.mkm-svg .ln.b{stroke-width:2.5}
+.mkm-svg .clef{fill:rgba(255,255,255,.8);font-size:34px}.mkm-svg .acc{fill:#fff;font-size:12px}.mkm-svg .slot{fill:transparent;cursor:pointer}.mkm-svg .slot.sel{fill:rgba(100,210,255,.16);stroke:rgba(100,210,255,.6)}.mkm-svg .slot.pl{fill:rgba(48,209,88,.25)}
+.mkm-svg .nh{fill:#fff}.mkm-svg .stem{stroke:#fff;stroke-width:1.3}.mkm-svg .lab{fill:rgba(255,255,255,.75);font-size:10px;text-anchor:middle}.mkm-svg .rest{fill:#fff;font-size:20px;text-anchor:middle}.mkm-svg .tie{stroke:rgba(255,255,255,.6);stroke-width:2;stroke-dasharray:3 3}
+.mkm-pal{display:grid;grid-template-columns:repeat(5,1fr);gap:6px;margin-top:8px}.mkm-pal button{display:flex;flex-direction:column;align-items:center;padding:6px 2px;min-height:48px;border-radius:12px}.mkm-pal small{font-size:10.5px;opacity:.65}
+.mkm-list{margin-top:8px;display:flex;flex-direction:column;gap:6px}.mkm-it{display:flex;gap:6px}.mkm-ld{flex:1;display:flex;flex-direction:column;align-items:flex-start;text-align:left;padding:8px 10px;border-radius:12px}.mkm-ld small{opacity:.65;font-size:11px}.mkm-x{flex:none;padding:0 12px}
 .im-bar{display:flex;height:12px;border-radius:6px;overflow:hidden;background:rgba(120,120,128,.15);margin-top:10px}.im-bar i{display:block;height:100%}.im-bar .ct{background:#34C759}.im-bar .sc{background:#0A84FF}.im-bar .out{background:#FF9500}
 .iv-ans button.ok{background:rgba(52,199,89,.22)!important}.iv-ans button.no{background:rgba(255,59,48,.2)!important}
 .rhy-play{margin:4px 0 10px;padding:14px;border:1px solid var(--line);border-radius:16px;background:var(--bg)}
@@ -1289,6 +1294,16 @@ body.inst-drum .kw-card{display:none}
     </div>
     <div class="row"><select id="pmLvl" aria-label="범위"><option value="easy">쉬움 · 개방현과 가까운 음</option><option value="scale">보통 · 장음계</option><option value="all">어려움 · 반음까지</option></select><select id="pmShow" aria-label="음 이름"><option value="1">음 이름 보이기</option><option value="0">음 이름 숨기기</option></select><button id="pmBtn" class="primary">시작</button><span id="pmInfo" class="hint"></span></div>
     <div class="tiles" id="pmStats" style="margin-top:10px"></div>
+  </div>
+  <div class="card" style="margin-top:12px" id="mkmCard">
+    <h2>두 마디 선율 만들기</h2>
+    <p class="hint" data-help="4분의 4박자 두 마디(8박)에 계이름을 하나씩 골라 나만의 짧은 선율을 지어요. 오선 칸을 누르면 그 박을 고치고, 아래 계이름을 누르면 채워져요. '늘임'은 앞 음을 한 박 더 끌어요. ▶로 들어 보고, 마음에 들면 이름을 붙여 저장한 뒤 악기로 따라 쳐 봐요. 도로 끝나면 안정적으로 마무리돼요.">계이름을 골라 8박짜리 선율을 짓고 들어 봐요.</p>
+    <div class="row" style="gap:6px;flex-wrap:wrap"><select id="mkmKey" aria-label="조" style="width:auto"><option value="C">다장조(C)</option><option value="G">사장조(G)</option><option value="D">라장조(D)</option><option value="F">바장조(F)</option></select><select id="mkmBpm" aria-label="빠르기" style="width:auto"><option value="60">느리게 60</option><option value="80" selected>보통 80</option><option value="100">빠르게 100</option></select><button id="mkmPlay" class="primary">▶ 들어 보기</button><button id="mkmRand">🎲 아무거나</button><button id="mkmClr">지우기</button></div>
+    <div class="mkm-staff" id="mkmStaff"></div>
+    <div class="mkm-pal" id="mkmPal"></div>
+    <div class="hint" id="mkmTip" style="margin-top:6px;min-height:18px"></div>
+    <div class="row" style="gap:6px;margin-top:8px"><input type="text" id="mkmName" maxlength="20" placeholder="선율 이름" style="flex:1"><button id="mkmSave">저장</button></div>
+    <div id="mkmList" class="mkm-list"></div>
   </div>
   <div class="card" style="margin-top:12px" id="imCard">
     <div class="card-head"><h2>즉흥 연주 놀이터</h2><span class="hint" id="imSum"></span></div>
@@ -5332,7 +5347,7 @@ $('#toneBtn').onclick=()=>{if(TONE.on)return toneEnd(false);toneStart()};
 $('#instSel')&&$('#instSel').addEventListener('change',()=>setTimeout(()=>{if(TONE.on)toneEnd(false);toneShow()},0));toneShow();window.__tone=TONE;
 /* ---------- 조율 탭 갈래 고르기: 카드가 많아 조율·소리 / 귀 훈련 / 악보·이론 / 연주 기술로 걸러 보기(settings.tunerGrp). 숨은 카드로 이동하면 자동으로 '전체' ---------- */
 const TG_N={all:'전체',tune:'조율·소리',ear:'귀 훈련',read:'악보·이론',tech:'연주 기술'};
-const TG_MAP={sngCard:'ear',slwCard:'ear',trpCard:'read',glsCard:'read',toneCard:'tune',etCard:'tune',careCard:'tune',humCard:'tune',szCard:'tune',oscCard:'tune',rngCard:'tune',jiCard:'tune',hbCard:'tune',dsCard:'tune',sclCard:'tune',ladCard:'tech',ewCard:'ear',tsbCard:'tech',earCard:'ear',pmCard:'ear',imCard:'ear',ecCard:'ear',rmCard:'ear',rdCard:'ear',mdCard:'ear',cpCard:'ear',nrCard:'read',nwCard:'read',cspCard:'read',rnqCard:'read',tmCard:'read',czCard:'read',nvCard:'read',rnvCard:'read',svCard:'read',fgCard:'read',tapeCard:'read',fbCard:'read',dynCard:'tech',atkCard:'tech',xcCard:'tech',lgCard:'tech',trlCard:'tech',vibCard:'tech',bowCard:'tech',shCard:'tech',hmCard:'tech'};
+const TG_MAP={mkmCard:'ear',sngCard:'ear',slwCard:'ear',trpCard:'read',glsCard:'read',toneCard:'tune',etCard:'tune',careCard:'tune',humCard:'tune',szCard:'tune',oscCard:'tune',rngCard:'tune',jiCard:'tune',hbCard:'tune',dsCard:'tune',sclCard:'tune',ladCard:'tech',ewCard:'ear',tsbCard:'tech',earCard:'ear',pmCard:'ear',imCard:'ear',ecCard:'ear',rmCard:'ear',rdCard:'ear',mdCard:'ear',cpCard:'ear',nrCard:'read',nwCard:'read',cspCard:'read',rnqCard:'read',tmCard:'read',czCard:'read',nvCard:'read',rnvCard:'read',svCard:'read',fgCard:'read',tapeCard:'read',fbCard:'read',dynCard:'tech',atkCard:'tech',xcCard:'tech',lgCard:'tech',trlCard:'tech',vibCard:'tech',bowCard:'tech',shCard:'tech',hmCard:'tech'};
 function tgCards(){const sec=$('#tab-tuner');if(!sec)return [];return [...sec.children].filter(c=>c.classList.contains('card')&&!c.classList.contains('tuner')&&c.id!=='skCard').map(c=>{let g=TG_MAP[c.id];if(!g){const h=c.querySelector('h2');g=h&&/롱톤/.test(h.textContent)?'tech':'tune'}c.dataset.tg=g;return c})}
 function tgSet(g){if(!TG_N[g])g='all';settings.tunerGrp=g;saveSettings();tgApply()}
 /* 연습 찾기: 카드 제목·작은 제목(h3)·설명 글에 검색어가 있으면 갈래와 상관없이 보여 줘요. Enter면 처음 맞는 곳으로 */
@@ -7049,6 +7064,47 @@ function sngShow(){const h=LS.get('sng',{best:{},hist:[],acc:{}});if(!(h.hist||[
   $('#sngWeak').textContent=A.length&&A[0][1]<.8?`잘 안 맞는 계이름: ${A.slice(0,3).filter(x=>x[1]<.8).map(x=>`${SNG_D[x[0]]} ${Math.round(x[1]*100)}%`).join(' · ')} · 피아노나 악기로 그 음을 먼저 불러 보며 익혀요`:''}
 $('#sngBtn').onclick=sngStart;$('#sngHear').onclick=()=>{if(SNG.on)sngCad()};$('#sngSkip').onclick=()=>{if(SNG.on&&SNG.ph==='sing')sngJudge(false)};
 sngShow();window.__sng={SNG,sngErr,sngPick,sngStart,sngStop,sngJudge,sngShow};
+/* ---------- 두 마디 선율 만들기: 8박 계이름(1~8, 0 쉼, -1 늘임) → 오선·재생·저장 ---------- */
+var MKM_KEY={C:{m:60,st:-2,ks:[],ac:{}},G:{m:67,st:2,ks:[8],ac:{F:'♯'}},D:{m:62,st:-1,ks:[8,5],ac:{F:'♯',C:'♯'}},F:{m:65,st:1,ks:[4],ac:{B:'♭'}}};
+var MKM_IV=[0,2,4,5,7,9,11,12],MKM_SOL=['','도','레','미','파','솔','라','시','도′'],MKM_LET='CDEFGAB';
+var MKM={notes:[1,3,5,3,4,2,7,1],sel:0,play:0,on:false};
+function mkmSt(){const h=LS.get('mkm',{});return{key:MKM_KEY[h.key]?h.key:'C',bpm:+h.bpm||80,saved:Array.isArray(h.saved)?h.saved:[],cur:Array.isArray(h.cur)&&h.cur.length===8?h.cur:null}}
+function mkmPut(o){const h=Object.assign(mkmSt(),o);LS.set('mkm',{key:h.key,bpm:h.bpm,saved:h.saved.slice(0,20),cur:MKM.notes})}
+function mkmLetter(key,d){const K=MKM_KEY[key];let i=((K.st+2)%7+7)%7;const L=MKM_LET[(i+d-1)%7];return L+(K.ac[L]||'')}
+function mkmStaff(){const st=mkmSt(),K=MKM_KEY[st.key],W=320,H=110,g=9,bot=70,X=i=>58+i*32+(i>=4?8:0),Y=step=>bot-step*g/2;
+  let h=`<svg viewBox="0 0 ${W} ${H}" class="mkm-svg" role="img" aria-label="선율 악보">`;for(let l=0;l<5;l++)h+=`<line x1="4" x2="${W-4}" y1="${bot-l*g}" y2="${bot-l*g}" class="ln"/>`;
+  h+=`<text x="6" y="${bot+3}" class="clef">𝄞</text>`;K.ks.forEach((sp,i)=>{h+=`<text x="${30+i*8}" y="${Y(sp)+4}" class="acc">${st.key==='F'?'♭':'♯'}</text>`});
+  h+=`<line x1="${X(4)-20}" x2="${X(4)-20}" y1="${bot-4*g}" y2="${bot}" class="ln"/><line x1="${W-4}" x2="${W-4}" y1="${bot-4*g}" y2="${bot}" class="ln b"/>`;
+  MKM.notes.forEach((d,i)=>{const x=X(i);h+=`<rect x="${x-14}" y="6" width="28" height="${H-12}" rx="6" class="slot${i===MKM.sel?' sel':''}${i===MKM.play?' pl':''}" data-mkms="${i}"/>`;
+    if(d>0){const sp=K.st+d-1,y=Y(sp);for(let s=-2;s>=sp;s-=2)h+=`<line x1="${x-9}" x2="${x+9}" y1="${Y(s)}" y2="${Y(s)}" class="ln"/>`;for(let s=10;s<=sp;s+=2)h+=`<line x1="${x-9}" x2="${x+9}" y1="${Y(s)}" y2="${Y(s)}" class="ln"/>`;
+      h+=`<ellipse cx="${x}" cy="${y}" rx="5.6" ry="4.2" transform="rotate(-20 ${x} ${y})" class="nh"/><line x1="${sp>=4?x-5:x+5}" x2="${sp>=4?x-5:x+5}" y1="${y}" y2="${sp>=4?y+24:y-24}" class="stem"/><text x="${x}" y="${H-4}" class="lab">${MKM_SOL[d]}</text>`}
+    else if(d===0)h+=`<text x="${x}" y="${bot-g*1.6}" class="rest">𝄽</text><text x="${x}" y="${H-4}" class="lab">쉼</text>`;
+    else h+=`<line x1="${x-10}" x2="${x+10}" y1="${bot-g*2}" y2="${bot-g*2}" class="tie"/><text x="${x}" y="${H-4}" class="lab">−</text>`});
+  $('#mkmStaff').innerHTML=h+'</svg>';
+  $('#mkmPal').innerHTML=[1,2,3,4,5,6,7,8].map(d=>`<button data-mkmd="${d}"><b>${MKM_SOL[d]}</b><small>${mkmLetter(st.key,d)}</small></button>`).join('')+'<button data-mkmd="0"><b>쉼</b><small>𝄽</small></button><button data-mkmd="-1"><b>늘임</b><small>−</small></button>';
+  $('#mkmTip').textContent=mkmTip()}
+function mkmTip(){const N=MKM.notes,real=N.filter(d=>d>0);if(!real.length)return'계이름을 골라 채워 봐요';const last=[...N].reverse().find(d=>d>0),T=[];
+  if(N[0]===-1)T.push('첫 박에는 늘임을 쓸 수 없어요');
+  if(last===1||last===8)T.push('도로 끝나서 안정적으로 마무리돼요 ✓');else if(last===5)T.push('솔로 끝나 다음이 이어질 것 같은 느낌이에요');else T.push('마지막을 도로 바꾸면 끝나는 느낌이 나요');
+  for(let i=1;i<real.length;i++)if(Math.abs(real[i]-real[i-1])>=5){T.push('큰 도약 뒤엔 반대 방향으로 한 걸음 움직이면 자연스러워요');break}
+  if(new Set(real).size<=2&&real.length>=5)T.push('음을 한두 개 더 섞어 보면 재미있어져요');return T.join(' · ')}
+function mkmPlay(){if(MKM.on){MKM.on=false;MKM.play=-1;$('#mkmPlay').textContent='▶ 들어 보기';return mkmStaff()}const st=mkmSt(),K=MKM_KEY[st.key],a=ensureAudio(),b=60/st.bpm,t0=a.currentTime+.1,N=MKM.notes;
+  for(let i=0;i<8;i++){const d=N[i];if(d>0){let len=1;while(i+len<8&&N[i+len]===-1)len++;earTone(settings.aRef*Math.pow(2,(K.m+MKM_IV[d-1]-69)/12),t0+i*b,len*b*.92)}}
+  try{const c=a.createOscillator(),g=a.createGain();c.frequency.value=1500;g.gain.value=0;c.connect(g).connect(a.destination);c.start(t0);c.stop(t0+.01)}catch(e){}
+  MKM.on=true;$('#mkmPlay').textContent='■ 멈추기';const s0=performance.now()+100;const tick=()=>{if(!MKM.on)return;const i=Math.floor((performance.now()-s0)/1000/b);if(i>=8){MKM.on=false;MKM.play=-1;$('#mkmPlay').textContent='▶ 들어 보기';return mkmStaff()}if(i!==MKM.play&&i>=0){MKM.play=i;mkmStaff()}requestAnimationFrame(tick)};tick();
+  LS.set('mkmN',(LS.get('mkmN',0)||0)+1)}
+function mkmRand(){let c=[1,3,5][Math.floor(Math.random()*3)];const N=[c];for(let i=1;i<7;i++){if(Math.random()<.12&&N[i-1]>0){N.push(-1);continue}let mv=[-2,-1,-1,1,1,2,3,-3][Math.floor(Math.random()*8)];if(c+mv<1||c+mv>8)mv=-mv;const n=Math.max(1,Math.min(8,c+mv));if(n===c&&N[i-1]===c){i--;continue}c=n;N.push(c)}N.push(Math.random()<.7?1:8);MKM.notes=N;MKM.sel=0;mkmPut({});mkmStaff()}
+function mkmList(){const L=mkmSt().saved;$('#mkmList').innerHTML=L.length?L.map((x,i)=>`<div class="mkm-it"><button class="mkm-ld" data-mkml="${i}"><b>${esc(x.n)}</b><small>${x.k} · ${x.d.map(d=>d>0?MKM_SOL[d]:d===0?'쉼':'−').join(' ')}</small></button><button class="mkm-x" data-mkmx="${i}" aria-label="지우기">✕</button></div>`).join(''):''}
+$('#mkmCard').addEventListener('click',e=>{const sl=e.target.closest('[data-mkms]');if(sl){MKM.sel=+sl.dataset.mkms;return mkmStaff()}
+  const d=e.target.closest('[data-mkmd]');if(d){const v=+d.dataset.mkmd;if(v===-1&&MKM.sel===0)return toast('첫 박에는 늘임을 쓸 수 없어요');MKM.notes[MKM.sel]=v;if(v>0){const st=mkmSt(),K=MKM_KEY[st.key];earTone(settings.aRef*Math.pow(2,(K.m+MKM_IV[v-1]-69)/12),ensureAudio().currentTime+.03,.45)}MKM.sel=Math.min(7,MKM.sel+1);mkmPut({});return mkmStaff()}
+  const ld=e.target.closest('[data-mkml]');if(ld){const x=mkmSt().saved[+ld.dataset.mkml];if(x){MKM.notes=x.d.slice();mkmPut({key:x.k,bpm:x.b||80});$('#mkmKey').value=x.k;$('#mkmBpm').value=String(x.b||80);$('#mkmName').value=x.n;mkmStaff();toast(`'${x.n}'을(를) 불러왔어요`)}return}
+  const xb=e.target.closest('[data-mkmx]');if(xb){if(xb.dataset.sure!=='1'){xb.dataset.sure='1';xb.textContent='지울까요?';return}const st=mkmSt();st.saved.splice(+xb.dataset.mkmx,1);mkmPut({saved:st.saved});mkmList()}});
+$('#mkmPlay').onclick=mkmPlay;$('#mkmRand').onclick=mkmRand;$('#mkmClr').onclick=()=>{MKM.notes=[1,0,0,0,0,0,0,0];MKM.sel=1;mkmPut({});mkmStaff()};
+$('#mkmKey').onchange=e=>{mkmPut({key:e.target.value});mkmStaff()};$('#mkmBpm').onchange=e=>mkmPut({bpm:+e.target.value});
+$('#mkmSave').onclick=()=>{const n=$('#mkmName').value.trim()||`내 선율 ${mkmSt().saved.length+1}`,st=mkmSt();if(!MKM.notes.some(d=>d>0))return toast('음을 하나 이상 넣어 주세요');const i=st.saved.findIndex(x=>x.n===n),o={n,k:st.key,b:st.bpm,d:MKM.notes.slice(),at:Date.now()};
+  if(i>=0)st.saved[i]=o;else{if(st.saved.length>=20)return toast('20개까지 저장해요. 하나를 지워 주세요');st.saved.unshift(o)}mkmPut({saved:st.saved});mkmList();toast(i>=0?'고쳐 저장했어요':'저장했어요. 악기로 따라 쳐 봐요')};
+(function(){const st=mkmSt();if(st.cur)MKM.notes=st.cur.slice();$('#mkmKey').value=st.key;$('#mkmBpm').value=String(st.bpm);try{mkmStaff();mkmList()}catch(e){console.warn('mkm',e)}})();
+window.__mkm={MKM,mkmTip,mkmLetter,mkmStaff,mkmRand};
 function ecLoop(){if(!EC.on)return;EC.raf=requestAnimationFrame(ecLoop);if(EC.ph!=='play')return;const now=performance.now(),dt=Math.min(.1,(now-EC.last)/1000);EC.last=now;
   const n=EC.mel[EC.i],r=readPitch(),nd=$('#ecNeedle');
   if(!(r.f>0&&r.cl>=.85)){nd.style.background='var(--miss,#8e8e93)';EC.hold=Math.max(0,EC.hold-dt*.5);EC.wh=Math.max(0,EC.wh-dt);return}
