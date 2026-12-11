@@ -6611,6 +6611,55 @@ function lifeData(){ const L=S.logs.filter(l => l.type!=='test');
   const first=L.map(l => l.date).sort()[0]||null, since=first?Math.round((parseYmd(today())-parseYmd(first))/864e5)+1:0;
   return {n, days, min, vol, kcal, reps, sets, first, since}; }
 function lifeKg(vol){ const big=LF_KG.filter(x => vol>=x[1]).pop(); if(!big) return vol>0?`${num(Math.round(vol))}kg, 승용차(1.5t)까지 ${num(Math.round(1500-vol))}kg`:''; const k=vol/big[1]; return `${big[0]} ${k>=10?Math.round(k):Math.round(k*10)/10}${big[2]}만큼`; }
+/* ---------- 🏅 운동 상장: 기록으로 이룬 것(운동한 날·시간·최고 연속·들어 올린 무게·신기록·열량, 넘은 가장 높은 단계) + 직접 쓰기, 1400×1000 캔버스 GCR_TH gold/navy/mint(밝은 종이), 받는 사람(기본 친구 비교 이름)·주는 사람·날짜, 저장(gym-award-날짜.png)/공유/인쇄. gym.gcr {pick,th,to,from,t,body,n} ---------- */
+const GCR_TH={gold:['🟡 금빛',['#fffaf0','#f5e7c4'],'#b8860b','#3a2a10'],navy:['🔵 남색',['#f6f8ff','#dfe6f7'],'#1f3a8a','#16213a'],mint:['🟢 민트',['#f4fffa','#d6f3e6'],'#0e7a55','#123629']};
+const GCR={tok:0};
+function gcrSt(){ const v=LS.get('gcr',null); const o=v&&typeof v==='object'?v:{}; if(!GCR_TH[o.th]) o.th='gold'; o.n=+o.n||0; ['to','from','t','body','pick'].forEach(k => { if(typeof o[k]!=='string') o[k]=''; }); return o; }
+function gcrAch(){ const out=[], pk=(arr,v) => { let r=0; arr.forEach(x => { if(v>=x) r=x; }); return r; }, d=lifeData();
+  const dT=pk([30,50,100,200,365,500,1000], d.days); if(dT) out.push({k:'d'+dT, ico:'📅', t:`운동 ${dT}일 달성상`, b:`위 사람은 ${dT}일 동안 몸을 움직이며 운동을 이어 왔기에 그 성실함을 칭찬하여 이 상장을 드립니다.`});
+  const hT=pk([10,30,50,100,200,500,1000], d.min/60); if(hT) out.push({k:'h'+hT, ico:'⏱️', t:`운동 ${hT}시간 돌파상`, b:`위 사람은 꾸준한 운동으로 모두 ${hT}시간 넘게 땀을 흘렸기에 그 노력을 칭찬하여 이 상장을 드립니다.`});
+  let sb=0; try{ sb=streakInfo().best||0; }catch(e){} const sT=pk([7,14,30,50,100,200,365], sb); if(sT) out.push({k:'s'+sT, ico:'🔥', t:`${sT}일 연속 운동상`, b:`위 사람은 쉬는 날 규칙을 지키며 ${sT}일 동안 운동을 끊지 않는 끈기를 보였기에 이 상장을 드립니다.`});
+  const tn=d.vol/1000, vT=pk([10,50,100,300,500,1000], tn); if(vT) out.push({k:'v'+vT, ico:'🏋️', t:`누적 ${num(vT)}톤 들기상`, b:`위 사람은 지금까지 모두 ${num(vT)}톤 넘는 무게를 들어 올리며 힘을 길렀기에 그 노력을 칭찬하여 이 상장을 드립니다.`});
+  let pr=0; try{ pr=prEvents().length; }catch(e){} const pT=pk([1,5,10,30,50,100], pr); if(pT) out.push({k:'p'+pT, ico:'🏆', t:pT===1?'첫 신기록상':`신기록 ${pT}번 경신상`, b:`위 사람은 ${pT===1?'처음으로 자기 기록을':`${pT}번이나 자기 기록을`} 넘어서며 어제보다 강해졌기에 이 상장을 드립니다.`});
+  const kT=pk([10000,30000,50000,100000,300000], d.kcal); if(kT) out.push({k:'k'+kT, ico:'⚡', t:`${num(kT)}kcal 태우기상`, b:`위 사람은 운동으로 모두 ${num(kT)}kcal 넘게 태우며 건강을 가꿔 왔기에 그 노력을 칭찬하여 이 상장을 드립니다.`});
+  return out; }
+function gcrCur(v,A){ if(v.pick==='man'||!A.length) return {k:'man', ico:'✍️', t:v.t||'운동 칭찬상', b:v.body||'위 사람은 꾸준히 즐겁게 운동하며 몸과 마음을 가꿔 왔기에 그 노력을 칭찬하여 이 상장을 드립니다.'}; return A.find(a => a.k===v.pick)||A[A.length-1]; }
+function gcrTo(v){ return v.to||LS.get('frName','')||''; }
+function gcrWrap(c,s,w){ const out=[]; let line=''; for(const ch of s){ if(c.measureText(line+ch).width>w&&line){ const sp=line.lastIndexOf(' '); if(sp>line.length*.6){ out.push(line.slice(0,sp)); line=line.slice(sp+1)+ch; } else { out.push(line); line=ch; } } else line+=ch; } if(line) out.push(line); return out; }
+function gcrDraw(){ const v=gcrSt(), A=gcrAch(), C=gcrCur(v,A), T=GCR_TH[v.th], W=1400, H=1000, cv=document.createElement('canvas'); cv.width=W; cv.height=H; const c=cv.getContext('2d'), F='Pretendard, "Apple SD Gothic Neo", "Noto Sans KR", sans-serif';
+  const g=c.createLinearGradient(0,0,W,H); g.addColorStop(0,T[1][0]); g.addColorStop(1,T[1][1]); c.fillStyle=g; c.fillRect(0,0,W,H);
+  c.strokeStyle=T[2]; c.lineWidth=10; c.strokeRect(36,36,W-72,H-72); c.lineWidth=2; c.strokeRect(58,58,W-116,H-116);
+  c.fillStyle=T[2]; [[58,58],[W-58,58],[58,H-58],[W-58,H-58]].forEach(([x,y]) => { c.beginPath(); c.arc(x,y,12,0,Math.PI*2); c.fill(); });
+  c.textAlign='center'; c.fillStyle=T[3]; c.font=`800 112px ${F}`; c.fillText('상    장', W/2, 220);
+  c.font=`700 40px ${F}`; c.fillStyle=T[2]; c.fillText(`${C.ico} ${C.t}`, W/2, 300);
+  c.fillStyle=T[3]; c.font=`700 48px ${F}`; c.fillText(`${gcrTo(v)||'운동하는 사람'} 님`, W/2, 400);
+  c.font=`400 36px ${F}`; gcrWrap(c, C.b, W-360).slice(0,5).forEach((l,i) => c.fillText(l, W/2, 490+i*58));
+  const d=parseYmd(today()); c.font=`500 34px ${F}`; c.fillText(`${d.getFullYear()}년 ${d.getMonth()+1}월 ${d.getDate()}일`, W/2, H-230);
+  const fr=v.from||'블레스 누크 운동방'; c.font=`800 44px ${F}`; c.fillText(fr, W/2, H-160);
+  const sx=W/2+Math.min(300, c.measureText(fr).width/2+90), sy=H-175; c.strokeStyle='rgba(200,30,30,.85)'; c.lineWidth=5; c.beginPath(); c.arc(sx,sy,46,0,Math.PI*2); c.stroke(); c.fillStyle='rgba(200,30,30,.85)'; c.font=`800 30px ${F}`; c.fillText('인', sx, sy+11);
+  c.fillStyle=T[2]; c.globalAlpha=.12; c.font=`400 260px ${F}`; c.fillText('🏋️', W-210, H-90); c.globalAlpha=1;
+  return cv; }
+function gcrCardHtml(){ const v=gcrSt(), A=gcrAch(), C=gcrCur(v,A); setTimeout(gcrPaint,0);
+  return `<div class="card gcr-card"><div class="spread"><h2>🏅 운동 상장 ${tip('운동 기록으로 이룬 것(운동한 날·시간·가장 긴 연속·들어 올린 무게·신기록·태운 열량)을 찾아 상장으로 만들어요. 가족이나 회원에게 줄 상장은 \'직접 쓰기\'로 제목과 내용을 적어요. 이미지로 저장·공유하거나 인쇄할 수 있어요. 이름과 내용은 이 기기에만 저장돼요.')}</h2><small class="muted">${v.n?`${v.n}장 만들었어요`:A.length?`받을 수 있는 상 ${A.length}개`:''}</small></div>
+    <div class="gcr-ach">${A.map(a => `<button class="chip sm ${C.k===a.k?'on':''}" data-gcrp="${a.k}">${a.ico} ${esc(a.t)}</button>`).join('')}<button class="chip sm ${C.k==='man'?'on':''}" data-gcrp="man">✍️ 직접 쓰기</button></div>
+    ${A.length?'':'<p class="small muted" style="margin:6px 0 0">아직 기록으로 받은 상이 없어요. 운동이 쌓이면 여기에 생겨요. 지금은 직접 써서 만들 수 있어요.</p>'}
+    <div class="gcr-f"><input type="text" data-gcrf="to" maxlength="16" placeholder="받는 사람 이름" value="${esc(gcrTo(v))}"><input type="text" data-gcrf="from" maxlength="20" placeholder="주는 사람 (예: 코치·가족)" value="${esc(v.from)}">${C.k==='man'?`<input class="full" type="text" data-gcrf="t" maxlength="20" placeholder="상 이름 (예: 스쿼트 왕 상)" value="${esc(v.t)}"><input class="full" type="text" data-gcrf="body" maxlength="90" placeholder="칭찬하는 말" value="${esc(v.body)}">`:''}</div>
+    <div class="gcr-th">${Object.entries(GCR_TH).map(([k,x]) => `<button class="chip sm ${v.th===k?'on':''}" data-gcrth="${k}">${x[0]}</button>`).join('')}</div>
+    <img class="gcr-pv" id="gcrImg" alt="상장 미리 보기">
+    <div class="row" style="gap:6px;margin-top:8px"><button class="btn primary" data-gcr="save" style="flex:1">${ico('check')}저장</button>${navigator.share?'<button class="btn" data-gcr="share" style="flex:1">공유</button>':''}<button class="btn" data-gcr="print" style="flex:1">인쇄</button></div></div>`; }
+function gcrPaint(){ const im=$('#gcrImg'); if(!im) return; const tok=++GCR.tok; setTimeout(() => { if(tok!==GCR.tok) return; try{ im.src=gcrDraw().toDataURL('image/jpeg',.8); }catch(e){} }, 60); }
+function gcrRedraw(){ const el=document.querySelector('.gcr-card'); if(!el) return; const w=document.createElement('div'); w.innerHTML=gcrCardHtml(); el.replaceWith(w.firstElementChild); }
+function gcrBlob(cb){ gcrDraw().toBlob(b => b&&cb(b, `gym-award-${today()}.png`), 'image/png'); }
+document.addEventListener('click', ev => { const p=ev.target.closest('.gcr-card [data-gcrp]'), th=ev.target.closest('.gcr-card [data-gcrth]'), a=ev.target.closest('.gcr-card [data-gcr]'); if(!p&&!th&&!a) return; const v=gcrSt();
+  if(p){ v.pick=p.dataset.gcrp; LS.set('gcr',v); return gcrRedraw(); }
+  if(th){ v.th=th.dataset.gcrth; LS.set('gcr',v); return gcrRedraw(); }
+  const k=a.dataset.gcr, bump=() => { const w=gcrSt(); w.n++; LS.set('gcr',w); const s=document.querySelector('.gcr-card .spread small'); if(s) s.textContent=`${w.n}장 만들었어요`; };
+  if(k==='save') return gcrBlob((b,n) => { const u=URL.createObjectURL(b), x=document.createElement('a'); x.href=u; x.download=n; document.body.appendChild(x); x.click(); x.remove(); setTimeout(() => URL.revokeObjectURL(u), 4000); bump(); toast('상장을 저장했어요 🏅'); });
+  if(k==='share') return gcrBlob((b,n) => { const f=new File([b], n, {type:'image/png'}), p2=navigator.canShare&&navigator.canShare({files:[f]})?{files:[f], text:'운동 상장을 받았어요 🏅'}:{text:'운동 상장을 받았어요 🏅'}; navigator.share(p2).then(bump).catch(()=>{}); });
+  if(k==='print'){ const u=gcrDraw().toDataURL('image/png'), fr=document.createElement('iframe'); fr.style.cssText='position:fixed;width:0;height:0;border:0;right:0;bottom:0'; document.body.appendChild(fr); const d=fr.contentDocument; d.open(); d.write(`<!DOCTYPE html><html><head><title>상장</title><style>@page{size:A4 landscape;margin:0}html,body{margin:0;height:100%}img{width:100%;height:100%;object-fit:contain}</style></head><body><img src="${u}"></body></html>`); d.close(); setTimeout(() => { try{ fr.contentWindow.focus(); fr.contentWindow.print(); }catch(er){} bump(); setTimeout(() => fr.remove(), 4000); }, 400); }
+});
+document.addEventListener('input', ev => { const f=ev.target.closest&&ev.target.closest('.gcr-card [data-gcrf]'); if(!f) return; const v=gcrSt(); v[f.dataset.gcrf]=f.value.slice(0, +f.maxLength||90); LS.set('gcr',v); gcrPaint(); });
+window.__gcr={st:gcrSt, ach:gcrAch, draw:gcrDraw, cur:gcrCur};
 function lifeCardHtml(){ const d=lifeData(); if(d.n<3) return '';
   const nx=LF_MS.find(m => m>d.days), pr=LF_MS.filter(m => m<=d.days).pop()||0, pct=nx?Math.round((d.days-pr)/(nx-pr)*100):100;
   const hr=d.min>=60?`${Math.floor(d.min/60)}시간${d.min%60?` ${d.min%60}분`:''}`:`${d.min}분`;
@@ -6683,7 +6732,7 @@ function renderRecord(){
   </div><div>
     ${lgCardHtml()}
     ${loadCardHtml()}
-    ${yrCardHtml()}${lifeCardHtml()}${ltrCardHtml()}
+    ${yrCardHtml()}${lifeCardHtml()}${gcrCardHtml()}${ltrCardHtml()}
     ${goalsCardHtml()}${prTlCardHtml()}
     ${levelCardHtml()}${ffCardHtml()}${mgrCardHtml()}${ratioCardHtml()}${b3CardHtml()}${rrCardHtml()}${amLogCardHtml()}
     ${fitCardHtml()}
