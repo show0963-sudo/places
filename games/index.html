@@ -932,6 +932,8 @@ h3{font-size:17px;margin:30px 4px 12px}
       {g:'string-echo', t:'볼란테 제비 앞에서 땅에 붙어 1번 피하기', m:st('stringecho.v1', 'swallowLow'), n:1},
       {g:'ink-garden', t:'징검돌로 가운데 거리의 얼룩 30번 때리기', m:st('inkgarden.v2', 'stepstHits'), n:30},
       {g:'metronome', t:'풀려 가는 판정을 켜고 1곡 완주하기', m:st('metrorun.v1', 'loosenPasses'), n:1},
+      {g:'one-stroke', t:'비껴 선 귀가로 방 1곳 정리하기', m:st('onestroke.v1', 'askewRooms'), n:1},
+      {g:'workshop', t:'팁 통 1번 챙기기', m:st('workshop.v1', 'tipjars'), n:1},
       {g:'metronome', t:'안대 무대 켜고 곡 1번 완주하기', m:st('metrorun.v1', 'patchPasses'), n:1},
       {g:'metronome', t:'흉터 무대 켜고 곡 1번 완주하기', m:st('metrorun.v1', 'scarPasses'), n:1},
       {g:'string-echo', t:'오스티나토 딱정벌레의 음표 셋 다 넘기 1번', m:st('stringecho.v1', 'ostDodge'), n:1},
@@ -1448,6 +1450,8 @@ h3{font-size:17px;margin:30px 4px 12px}
       {g:'string-echo', t:'볼란테 제비 6마리 쓰러뜨리기', m:st('stringecho.v1', 'swallows'), n:6},
       {g:'ink-garden', t:'징검돌로 얼룩 30마리 지우기', m:st('inkgarden.v2', 'stepstKills'), n:30},
       {g:'metronome', t:'풀려 가는 판정을 켜고 3곡 완주하기', m:st('metrorun.v1', 'loosenPasses'), n:3},
+      {g:'one-stroke', t:'비껴 선 귀가로 방 3곳 정리하기', m:st('onestroke.v1', 'askewRooms'), n:3},
+      {g:'workshop', t:'팁 통으로 적 6마리 쓰러뜨려 팁 받기', m:st('workshop.v1', 'tipKills'), n:6},
       {g:'string-echo', t:'오스티나토 딱정벌레 5마리 쓰러뜨리기', m:st('stringecho.v1', 'osts'), n:5},
       {g:'one-stroke', t:'끈기로 방 3개 끝내기', m:st('onestroke.v1', 'grits'), n:3},
       {g:'one-stroke', t:'먼지 다시 쌓인 방 6개 털기', m:st('onestroke.v1', 'dustRooms'), n:6},
@@ -1775,6 +1779,8 @@ h3{font-size:17px;margin:30px 4px 12px}
   (function(){
     const box = document.getElementById('news'); if(!box) return;
     const NEWS = [
+      {id:773, g:'workshop', ic:'🪙', t:'새 방 사건: 팁 통', d:'주우면 다음에 쓰러뜨리는 적 6마리마다 동전 4+층만큼 팁을 받아요. 싸워서 받는 동전이에요. 업적 2개.'},
+      {id:772, g:'one-stroke', ic:'↗️', t:'새 기록: 비껴 선 귀가', d:'12칸 넘는 방을 출발 칸과 대각선으로 맞닿은 칸에서 끝내며 정리해요. 방마다 처음 한 번, 3방마다 힌트 +1. 업적 2개.'},
       {id:771, g:'metronome', ic:'🎚️', t:'새 도전 옵션: 풀려 가는 판정', d:'콤보가 없을 땐 완벽 판정 폭이 0.6배로 좁다가 콤보가 쌓일수록 넓어져 콤보 100이면 제 폭이 돼요. 조여 오는 판정의 반대. 동전 +15%. 업적 2개.'},
       {id:770, g:'ink-garden', ic:'🪨', t:'새 보조: 징검돌', d:'골무보다 멀고 망원경보다 가까운 가운데 거리(110~220)의 얼룩에게 피해 +18%, 레벨마다 +6%. 너무 붙지도 멀지도 않게 싸워요. 업적 2개.'},
       {id:769, g:'string-echo', ic:'🐦', t:'새 땅 적: 볼란테 제비', d:'volante 하고 높이 떠오르면 1.4초 뒤 곁 7칸을 낮게 스치며 낚아채요. 그 순간 뛰어 있으면 맞으니 땅에 붙어 있어요. 레지에로 나비의 반대. 업적 2개.'},
