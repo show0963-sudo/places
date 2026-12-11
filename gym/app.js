@@ -6455,6 +6455,9 @@ function renderLink(){
     <div class="card"><h2>건강 앱 데이터 ${tip('삼성 헬스: 설정 > 개인 데이터 다운로드로 받은 CSV, 애플 건강: 단축어로 내보낸 CSV, 스마트 체중계 앱의 CSV를 넣을 수 있어요. 날짜·걸음 수·체중·열량 열을 자동으로 찾아요.')}</h2>
       <div class="row"><button class="btn sm" id="csvBtn">${ico('upload')}CSV 가져오기</button><span class="tag">헬스 커넥트는 앱 버전에서</span></div>
       ${hs.length?`<div class="stats" style="margin-top:12px"><div class="stat"><small>7일 평균 걸음</small><b>${num(avg)}</b></div><div class="stat"><small>가져온 날</small><b>${S.health.length}<em>일</em></b></div></div>`:''}</div>
+    <div class="card imp-card"><h2>다른 운동 앱 기록 가져오기 ${tip('Strong·Hevy 같은 운동 기록 앱에서 내보낸 CSV 파일이나, 이 방의 "세트 기록 CSV"를 넣으면 지난 운동을 그대로 옮겨 와요. 동작 이름은 자동으로 맞추고, 못 맞춘 것은 직접 고르거나 건너뛸 수 있어요. 이미 가져온 운동은 다시 넣지 않아요. 파일은 이 기기 안에서만 읽어요.')}</h2>
+      <p class="small muted" style="margin:0 0 8px">Strong·Hevy 앱 설정의 데이터 내보내기(Export data)로 받은 CSV를 넣어요</p>
+      <div class="row"><button class="btn sm" id="impBtn">${ico('upload')}운동 기록 CSV 고르기</button>${impCount()?`<span class="tag">가져온 운동 ${impCount()}개</span>`:''}</div><input type="file" id="impIn" accept=".csv,text/csv,text/plain" hidden></div>
     <div class="card"><h2>나누기와 백업</h2><div class="row"><button class="btn sm" id="shareWk">${ico('share')}이번 주 나누기</button><button class="btn sm" id="bkOut">${ico('download')}백업 파일 저장</button><button class="btn sm" id="bkIn">${ico('upload')}백업 불러오기</button></div>
       <div class="row" style="margin-top:8px"><button class="btn sm" id="csvSets" data-tip="세트마다 한 줄씩(날짜·동작·무게·횟수·느낌) 엑셀이나 구글 시트에서 바로 열 수 있게 저장해요.">${ico('download')}세트 기록 CSV</button><button class="btn sm" id="csvWeeks" data-tip="주마다 운동한 날·시간·운동량·열량·부위별 세트를 한 줄로 저장해요.">${ico('download')}주별 요약 CSV</button></div>
       <p class="small muted" style="margin:10px 0 0">운동·식단 기록은 이 기기에만 있어요. 기기를 바꿀 때 백업 파일로 옮겨요.</p>${gbkInfoHtml()}<div id="gbkPanel" class="gbk-panel" hidden></div></div>
@@ -6462,6 +6465,7 @@ function renderLink(){
   $('#shareT',v).onclick = () => { settings.share=!settings.share; saveSettings(); renderLink(); };
   $('#lkIcs',v).onclick = exportICS; $('#lkIcsIn',v).onclick = () => $('#icsIn').click();
   $('#csvBtn',v).onclick = () => $('#csvIn').click();
+  $('#impBtn',v).onclick = () => $('#impIn',v).click(); $('#impIn',v).onchange = e => { const f=e.target.files[0]; e.target.value=''; if(f) impFile(f); };
   $('#shareWk',v).onclick = () => { const st=weekStats(); shareText(`블레스 누크 운동방 이번 주: ${st.n}회, ${st.min}분, 운동량 ${num(st.vol)}kg`); };
   $('#bkOut',v).onclick = () => { const ls=gbkKeys(); const data={app:'nook-gym', v:2, at:new Date().toISOString(), ls, settings, rhr:S.rhr, flex:S.flex, fit:S.fit, supp:LS.get('supp',null), logs:S.logs, meals:S.meals, water:S.water, weights:S.weights, health:S.health, sportCam:S.sportCam}; const txt=JSON.stringify(data); NL.download(`운동방-백업-${today()}.json`, txt, 'application/json'); localStorage.setItem('gym.bkAt', String(Date.now())); toast(`백업 파일을 저장했어요 (${gbkKB(txt.length)})`); const el=$('#gbkInfo'); if(el) el.outerHTML=gbkInfoHtml(); };
   $('#bkIn',v).onclick = () => $('#backupIn').click();
@@ -6471,6 +6475,66 @@ function renderLink(){
 /* 기록 CSV 내보내기: 엑셀에서 한글이 깨지지 않게 BOM을 붙여요 */
 const csvCell = x => { const t=String(x==null?'':x); return /[",\n]/.test(t) ? '"'+t.replace(/"/g,'""')+'"' : t; };
 const csvOut = (name, rows) => { NL.download(name, '\ufeff'+rows.map(r => r.map(csvCell).join(',')).join('\r\n'), 'text/csv;charset=utf-8'); LS.set('csvN', (LS.get('csvN',0)||0)+1); };
+/* ---------- 다른 운동 앱 기록 가져오기: Strong·Hevy·누크 세트 CSV → 지난 운동(type custom, imp 키로 중복 막음). 동작 이름 맞춤 gym.impMap {원래 이름:키|''} ---------- */
+const IMP_RX=[[/smith.*squat|스미스.*스쿼트/,'smithsq'],[/goblet|고블릿/,'goblet'],[/bulgarian|split squat|불가리안/,'bulgarian'],[/(air|bodyweight) squat|맨몸 스쿼트/,'squat'],[/squat|스쿼트/,'squatbb'],
+ [/romanian|rdl|stiff|루마니안/,'rdl'],[/deadlift|데드리프트/,'deadlift'],[/(dumbbell|db).*bench|bench.*dumbbell|덤벨 벤치/,'dbbench'],[/chest press|체스트 ?프레스/,'chestpress'],[/bench|벤치/,'benchbb'],
+ [/(shoulder|overhead) press.*dumbbell|dumbbell.*(shoulder|overhead) press|arnold|덤벨 숄더/,'dbpress'],[/overhead press|military|shoulder press|^ohp|오버헤드/,'ohp'],[/lateral raise|레터럴/,'lateral'],
+ [/(barbell|ez).*curl|curl.*(barbell|ez)|바벨 컬/,'bbcurl'],[/leg curl|hamstring curl|레그 ?컬/,'legcurl'],[/curl|컬/,'curl'],[/tricep|skull|트라이셉/,'triext'],[/leg extension|레그 익스텐션/,'legext'],
+ [/rowing machine|rower|ergometer|로잉/,'row'],[/(dumbbell|one arm|single arm).*row|원암|덤벨 로우/,'dbrow'],[/row|로우/,'bbrow'],[/negative pull|네거티브/,'negpull'],[/pull ?-?up|chin ?-?up|턱걸이|풀업/,'pullup'],
+ [/knee push|무릎 푸시/,'kneepush'],[/push ?-?up|푸시업|팔굽혀/,'pushup'],[/side plank|사이드 플랭크/,'sideplank'],[/plank|플랭크/,'plank'],[/crunch|sit ?-?up|크런치|윗몸/,'crunch'],
+ [/hanging knee|knee raise|니레이즈/,'kneeraise'],[/leg raise|레그레이즈/,'legraise'],[/lunge|런지/,'lunge'],[/hip thrust|glute bridge|브릿지/,'bridge'],[/kettlebell swing|케틀벨 스윙/,'kbswing'],
+ [/burpee|버피/,'burpee'],[/mountain climber|클라이머/,'climber'],[/jumping jack|점핑잭/,'jack'],[/treadmill|running|run\b|러닝|달리기/,'tread'],[/cycling|bike|bicycle|자전거/,'bike'],[/dead ?bug|데드버그/,'deadbug'],
+ [/superman|슈퍼맨/,'superman'],[/kickback|hip kick|킥백/,'hipkick'],[/cat.?cow|고양이/,'catcow']];
+let IMP=null;
+function impCount(){ return S.logs.filter(l => l.imp).length; }
+function impGuess(n){ const t=String(n||'').toLowerCase().trim(), m=LS.get('impMap',{}); if(m[n]!=null) return m[n]; const ex=D.EX.find(e => e.n===n||e.n.toLowerCase()===t); if(ex&&EXK[ex.k]) return ex.k; for(const [rx,k] of IMP_RX) if(rx.test(t)&&EXK[k]) return k; return ''; }
+function impCsv(txt){ txt=String(txt).replace(/^﻿/,''); const first=txt.split(/\r?\n/)[0]||'', dl=(first.split(';').length>first.split(',').length)?';':','; const rows=[]; let row=[], f='', q=false;
+  for(let i=0;i<txt.length;i++){ const c=txt[i]; if(q){ if(c==='"'){ if(txt[i+1]==='"'){ f+='"'; i++; } else q=false; } else f+=c; continue; }
+    if(c==='"') q=true; else if(c===dl){ row.push(f); f=''; } else if(c==='\n'||c==='\r'){ if(c==='\r'&&txt[i+1]==='\n') i++; row.push(f); f=''; if(row.some(x => x!=='')) rows.push(row); row=[]; } else f+=c; }
+  row.push(f); if(row.some(x => x!=='')) rows.push(row); return rows; }
+function impDate(v){ v=String(v||'').trim(); let m=v.match(/(\d{4})[-./](\d{1,2})[-./](\d{1,2})(?:[ T,]+(\d{1,2}):(\d{2}))?/);
+  if(m){ const d=new Date(+m[1], +m[2]-1, +m[3], +(m[4]||0), +(m[5]||0)); return isNaN(d)?null:d; }
+  const d=new Date(v.replace(',', '')); return isNaN(d)?null:d; }
+function impDurMin(v){ v=String(v||''); if(!v) return 0; if(/^\d+$/.test(v)) return +v>600?Math.round(+v/60):+v; const h=v.match(/(\d+)\s*h/), mm=v.match(/(\d+)\s*m(?!s)/), sec=v.match(/(\d+)\s*s/); return (h?+h[1]*60:0)+(mm?+mm[1]:0)+(sec&&!h&&!mm?Math.round(+sec[1]/60):0); }
+function impParse(txt){ const R=impCsv(txt); if(R.length<2) return {err:'표 형식의 CSV가 아니에요'}; const H=R[0].map(h => h.trim().toLowerCase()), ix=(...ns) => { for(const n of ns){ const i=H.indexOf(n); if(i>=0) return i; } return -1; };
+  let fmt, c;
+  if(ix('exercise_title')>=0){ fmt='Hevy'; c={d:ix('start_time'), e:ix('end_time'), w:ix('title'), ex:ix('exercise_title'), kg:ix('weight_kg'), lb:ix('weight_lbs'), r:ix('reps'), sec:ix('duration_seconds'), ty:ix('set_type'), rpe:ix('rpe')}; }
+  else if(ix('exercise name')>=0){ fmt='Strong'; c={d:ix('date'), w:ix('workout name'), ex:ix('exercise name'), kg:ix('weight'), r:ix('reps'), sec:ix('seconds'), dur:ix('duration'), rpe:ix('rpe'), unit:ix('weight unit')}; }
+  else if(ix('동작')>=0&&ix('날짜')>=0){ fmt='누크'; c={d:ix('날짜'), w:ix('운동'), ex:ix('동작'), kg:ix('무게(kg)'), r:ix('횟수/초/분'), unit2:ix('단위'), dur:ix('운동 시간(분)')}; }
+  else return {err:'Strong·Hevy·누크 세트 CSV 형식을 찾지 못했어요'};
+  const W={}, names={}; let warm=0;
+  R.slice(1).forEach(r => { const g=i => i>=0?(r[i]||'').trim():''; const d=impDate(g(c.d)); const ex=g(c.ex); if(!d||!ex) return;
+    if(c.ty>=0&&/warm/i.test(g(c.ty))){ warm++; return; }
+    const key=`${fmt}|${g(c.d)}|${g(c.w)}`; const w=W[key]||(W[key]={key, d, name:g(c.w)||'가져온 운동', end:c.e>=0?impDate(g(c.e)):null, dur:c.dur>=0?impDurMin(g(c.dur)):0, ex:{}});
+    let kg=parseFloat(g(c.kg).replace(',', '.'))||0; if(c.lb>=0&&!kg) kg=(parseFloat(g(c.lb))||0)*.4536;
+    const reps=Math.round(parseFloat(g(c.r))||0), sec=Math.round(parseFloat(g(c.sec))||0);
+    (w.ex[ex]||(w.ex[ex]=[])).push({kg:Math.round(kg*100)/100, reps, sec}); names[ex]=(names[ex]||0)+1; });
+  const L=Object.values(W).sort((a,b) => a.d-b.d); if(!L.length) return {err:'가져올 세트를 찾지 못했어요'};
+  return {fmt, list:L, names, warm, lb:fmt==='Strong'}; }
+function impBuild(P, map, lb){ const have=new Set(S.logs.filter(l => l.imp).map(l => l.imp)); let skip=0; const out=[];
+  P.list.forEach(w => { if(have.has(w.key)){ skip++; return; } const items=[];
+    Object.entries(w.ex).forEach(([n,sets]) => { const k=map[n]; if(!k||!EXK[k]) return; const e=EXK[k];
+      const ss=sets.map(x => { const kg=lb?Math.round(x.kg*.4536*4)/4:x.kg; const v=e.u==='sec'?(x.sec||x.reps):e.u==='min'?(x.sec?Math.max(1,Math.round(x.sec/60)):x.reps):x.reps; return {kg:e.w?kg:0, reps:v, done:true}; }).filter(x => x.reps>0);
+      if(ss.length){ const it=items.find(i => i.k===k); if(it) it.sets.push(...ss); else items.push({k, sets:ss}); } });
+    if(!items.length) return; if(P.fmt==='누크'&&S.logs.some(l => !l.imp&&l.date===`${w.d.getFullYear()}-${String(w.d.getMonth()+1).padStart(2,'0')}-${String(w.d.getDate()).padStart(2,'0')}`&&l.name===w.name)){ skip++; return; } const nset=items.reduce((a,i) => a+i.sets.length,0);
+    const dur=Math.max(1, Math.min(600, w.dur || (w.end?Math.round((w.end-w.d)/60000):0) || Math.round(nset*2.5)));
+    const st=sessionStats({items, start:0, end:dur*60000}), ymd=`${w.d.getFullYear()}-${String(w.d.getMonth()+1).padStart(2,'0')}-${String(w.d.getDate()).padStart(2,'0')}`;
+    out.push({id:uid(), date:ymd, start:+w.d, end:+w.d+dur*60000, name:String(w.name).slice(0,30), type:'custom', dur, vol:st.vol, kcal:st.kcal, items, manual:1, imp:w.key}); });
+  return {out, skip}; }
+function impFile(f){ if(f.size>8e6) return toast('파일이 너무 커요(8MB까지)'); const rd=new FileReader(); rd.onload=() => { const P=impParse(rd.result); if(P.err) return toast(P.err); IMP={P, map:{}, lb:false}; Object.keys(P.names).forEach(n => IMP.map[n]=impGuess(n)); impSheet(); }; rd.readAsText(f); }
+function impSheet(){ const {P,map}=IMP, names=Object.entries(P.names).sort((a,b) => b[1]-a[1]), B=impBuild(P, map, IMP.lb), ok=names.filter(([n]) => map[n]).length;
+  const d0=P.list[0].d, d1=P.list[P.list.length-1].d, f=d => `${d.getFullYear()}.${d.getMonth()+1}.${d.getDate()}`;
+  const opts=k => `<option value="">건너뛰기</option>`+D.EX.filter(e => EXK[e.k]).map(e => `<option value="${e.k}" ${e.k===k?'selected':''}>${esc(e.n)}</option>`).join('');
+  openSheet(`<h2>${esc(P.fmt)} 기록 가져오기</h2><p class="sub">${f(d0)} ~ ${f(d1)} · 운동 ${P.list.length}번 · 동작 ${names.length}가지${P.warm?` · 준비 세트 ${P.warm}개는 뺐어요`:''}</p>
+    ${P.lb?`<div class="row imp-u"><span class="small">무게 단위</span><button class="chip ${IMP.lb?'':'on'}" data-impu="kg">kg</button><button class="chip ${IMP.lb?'on':''}" data-impu="lb">lb</button></div>`:''}
+    <div class="imp-st"><div><b>${B.out.length}</b><small>넣을 운동</small></div><div><b>${ok}/${names.length}</b><small>맞춘 동작</small></div><div><b>${B.skip}</b><small>이미 있음</small></div></div>
+    <h3 class="imp-h">동작 맞추기</h3><div class="imp-list">${names.map(([n,c],i) => `<div class="imp-r ${map[n]?'':'no'}"><div class="grow"><b>${esc(n)}</b><small>${c}세트</small></div><select data-impm="${i}" data-native aria-label="${esc(n)} 동작">${opts(map[n])}</select></div>`).join('')}</div>
+    <div class="row" style="justify-content:flex-end;gap:8px;margin-top:12px"><button class="btn" id="impNo">취소</button><button class="btn primary" id="impGo" ${B.out.length?'':'disabled'}>운동 ${B.out.length}번 넣기</button></div>`, sh => {
+    sh.querySelectorAll('[data-impm]').forEach(x => x.onchange=() => { const n=names[+x.dataset.impm][0]; IMP.map[n]=x.value; const m=LS.get('impMap',{}); m[n]=x.value; const ks=Object.keys(m); if(ks.length>200) delete m[ks[0]]; LS.set('impMap',m); impSheet(); });
+    sh.querySelectorAll('[data-impu]').forEach(x => x.onclick=() => { IMP.lb=x.dataset.impu==='lb'; impSheet(); });
+    sh.querySelector('#impNo').onclick=() => { IMP=null; closeSheet(); };
+    sh.querySelector('#impGo').onclick=() => { const R=impBuild(IMP.P, IMP.map, IMP.lb); if(!R.out.length) return; S.logs.push(...R.out); S.logs.sort((a,b) => a.date<b.date?-1:a.date>b.date?1:(a.start||0)-(b.start||0)); saveLogs(); IMP=null; closeSheet(); try{ syncLink(); }catch(e){} render(); toast(`지난 운동 ${R.out.length}번을 가져왔어요`); }; }); }
+window.__imp={parse:impParse, build:impBuild, guess:impGuess, csv:impCsv, file:impFile};
 function exportSetsCSV(){ const FEEL={1:'쉬움',2:'딱 좋음',3:'힘듦'}, rows=[['날짜','운동','동작','부위','세트','무게(kg)','횟수/초/분','단위','느낌','신기록','운동 시간(분)']]; let n=0;
   [...S.logs].sort((a,b) => a.date<b.date?-1:a.date>b.date?1:0).forEach(l => (l.items||[]).forEach(it => { const e=EXK[it.k]; (it.sets||[]).filter(x => x.done!==false).forEach((x,j) => { n++;
     rows.push([l.date, l.name||'', e?e.n:it.k, e?D.GROUPS[e.g]:'', j+1, x.kg===''||x.kg==null?'':x.kg, x.reps, e?(e.u==='min'?'분':e.u==='sec'?'초':'회'):'', FEEL[x.rpe]||'', x.pr?'O':'', l.dur||'']); }); }));
