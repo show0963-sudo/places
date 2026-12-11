@@ -2280,6 +2280,64 @@ document.addEventListener('click', ev => { const b=ev.target.closest('[data-rc]'
   if(a==='ics'){ const r=LS.get('races',[]).find(x => x.id===id); if(!r) return; const nm=r.n||RCK[r.k][1]; NL.download(`대회-${r.d}.ics`, NL.toICS([{id:'gym-race-'+r.id, title:`대회: ${nm}`, start:`${r.d}T07:00`, end:`${r.d}T12:00`, alarm:1440, note:`${RCK[r.k][1]}${r.goal?` · 목표 ${rcFmt(r.goal)}`:''}`}], '블레스 누크 운동방')); return toast('.ics 파일을 받았어요. 캘린더 앱에서 열어 주세요'); }
   if(a==='del'){ if(b.dataset.sure!=='1'){ b.dataset.sure='1'; b.textContent='지울까요?'; return; } LS.set('races', LS.get('races',[]).filter(x => x.id!==id)); rcRedraw(); } });
 window.__rc={sec:rcSec, fmt:rcFmt, best:rcBest, html:rcCardHtml};
+/* ---------- 등산 계획: 거리·오르막으로 걸리는 시간(나이스미스 어림 × 내 보정)·돌아설 시각·물·간식·챙길 것. gym.hkp {km,up,mode,pack,start,pace,hot,sun,hist} ---------- */
+const HKP_SUN=['17:41','18:13','18:41','19:07','19:32','19:56','19:54','19:30','18:52','18:12','17:35','17:20'];
+const HKP_PACE={slow:['천천히',1.25],mid:['보통',1],fast:['빠르게',.85]};
+function hkpNum(v){ const n=parseFloat(v); return isFinite(n)?n:0; }
+function hkpSt(){ const h=LS.get('hkp',{}); return Object.assign({km:8,up:600,mode:'ob',pack:5,start:'08:00',pace:'mid',hot:0,sun:'',hist:[]},h); }
+function hkpMin(t){ const m=/^(\d{1,2}):(\d{2})$/.exec(t||''); return m?(+m[1])*60+(+m[2]):null; }
+function hkpHm(m){ m=Math.round(m); const d=Math.floor(m/1440); m=((m%1440)+1440)%1440; return `${d>0?'다음 날 ':''}${String(Math.floor(m/60)).padStart(2,'0')}:${String(m%60).padStart(2,'0')}`; }
+function hkpDur(m){ m=Math.round(m); return m>=60?`${Math.floor(m/60)}시간${m%60?` ${m%60}분`:''}`:`${m}분`; }
+function hkpFactor(st){ const H=(st.hist||[]).filter(x => x.plan>0&&x.act>0).slice(0,5); if(H.length<1) return {f:1,n:0}; const f=H.reduce((a,x) => a+x.act/x.plan,0)/H.length; return {f:Math.min(1.6,Math.max(.6,f)),n:H.length}; }
+function hkpCalc(st){ const km=Math.max(0,hkpNum(st.km)), up=Math.max(0,hkpNum(st.up)), pk=Math.max(0,hkpNum(st.pack)), P=HKP_PACE[st.pace]||HKP_PACE.mid, F=hkpFactor(st), mult=P[1]*F.f*(1+Math.max(0,pk-5)*.01);
+  const goUp=(st.mode==='ob'?km/2:km*.55)/4*60+up/600*60, goDn=(st.mode==='ob'?km/2:km*.45)/4*60+up/1000*30;
+  const move=(goUp+goDn)*mult, rest=Math.floor(move/60)*10, tot=move+rest, start=hkpMin(st.start)||480, sun=hkpMin(st.sun)||hkpMin(HKP_SUN[new Date().getMonth()]), end=start+tot;
+  const turn=st.mode==='ob'?sun-30-goDn*mult*1.15:null, peak=start+goUp*mult*1.15, w=bw()||65, met=pk>=8?7.3:6, kcal=Math.round(met*(w+pk*.5)*tot/60), water=(st.hot?.75:.5)*tot/60;
+  return {km,up,pk,move,rest,tot,start,sun,end,turn,peak,kcal,water,F,late:end>sun-30,dark:end>sun,snack:Math.max(1,Math.round(kcal*.35/200))}; }
+function hkpOut(){ const st=hkpSt(), R=hkpCalc(st), mo=new Date().getMonth()+1, winter=mo===12||mo<=2;
+  if(!R.km&&!R.up) return `<p class="small muted" style="margin:8px 0 0">거리나 오르막 높이를 넣어 주세요.</p>`;
+  const chk=[[`물 ${R.water.toFixed(1)}L`,`1시간에 ${st.hot?'0.75':'0.5'}L 어림`],[`간식 ${R.snack}개`,'에너지바·떡·견과 한 개 약 200kcal'],['우비·바람막이','산은 아래보다 춥고 날씨가 빨리 바뀌어요'],['보조 배터리·충전된 폰','지도와 비상 연락용']];
+  if(R.late||R.tot>=300) chk.push(['헤드랜턴','해 지기 전에 못 내려올 수도 있어요']); if(winter) chk.push(['아이젠·장갑·모자','겨울 산은 길이 얼 수 있어요']); if(R.up>=800||R.km>=12) chk.push(['스틱','내리막에서 무릎 부담을 덜어요']);
+  return `<div class="hkp-big"><div><b>${hkpDur(R.tot)}</b><small>걸리는 시간</small></div><div><b>${hkpHm(R.end)}</b><small>내려오는 시각</small></div><div><b>${R.kcal.toLocaleString()}</b><small>kcal 어림</small></div></div>
+    <div class="hkp-bar"><i style="left:0;width:${Math.min(100,(R.end-R.start)/Math.max(1,R.sun-R.start+60)*100)}%" class="${R.dark?'dk':R.late?'lt':''}"></i><s style="left:${Math.min(100,(R.sun-R.start)/Math.max(1,R.sun-R.start+60)*100)}%" title="해 지는 시각"></s></div>
+    <div class="small muted hkp-tl"><span>${hkpHm(R.start)} 출발</span><span>🌇 ${hkpHm(R.sun)}</span></div>
+    <p class="small" style="margin:8px 0 0">걷는 시간 ${hkpDur(R.move)} + 쉬는 시간 ${hkpDur(R.rest)}(1시간마다 10분)${st.mode==='ob'?` · 정상(반환점) 도착 ${hkpHm(R.peak)}쯤`:''}.${R.F.n?` 지난 산행 ${R.F.n}번으로 내 속도를 ×${R.F.f.toFixed(2)} 맞췄어요.`:''}</p>
+    ${R.dark?`<p class="small hkp-warn">⚠️ 해가 진 뒤에 내려와요. 더 일찍 출발하거나 짧은 길로 바꿔요.</p>`:R.late?`<p class="small hkp-warn">해 지기 30분 안에 내려와요. 여유가 거의 없어요.</p>`:''}
+    ${R.turn!=null?`<p class="small" style="margin:6px 0 0">⏱️ 정상에 못 닿아도 <b>${hkpHm(R.turn)}</b>에는 돌아서요. 그래야 해 지기 30분 전에 내려와요.</p>`:''}
+    <div class="hkp-ck">${chk.map(([a,b]) => `<div><b>☐ ${a}</b><small>${b}</small></div>`).join('')}</div>`; }
+function hkpHist(){ const st=hkpSt(), H=st.hist||[]; if(!H.length) return '';
+  return `<div class="small muted rc-h">다녀온 산행 ${H.length}</div>${H.slice(0,6).map((x,i) => `<div class="hkp-h"><span>${x.d.slice(5).replace('-','.')} ${esc(x.n||'산행')}</span><small>${x.km}km · ↑${x.up}m · ${hkpDur(x.act)}${x.plan?` (계획 ${hkpDur(x.plan)}, ${x.act<=x.plan?'빨랐어요':'느렸어요'})`:''}</small><button class="btn sm ghost" data-hkpx="${i}" aria-label="지우기">✕</button></div>`).join('')}`; }
+function hkpCardHtml(){ const st=hkpSt(), sunPh=HKP_SUN[new Date().getMonth()];
+  return `<div class="card hkp-card"><div class="spread"><h2>⛰️ 등산 계획 ${tip('거리와 오르막 높이로 걸리는 시간을 어림해요. 평지 4km에 1시간, 오르막 600m마다 1시간을 더하는 나이스미스 규칙에 가파른 내리막 시간을 조금 보탰어요. 1시간마다 10분 쉬는 것으로 쳐요. 다녀와서 실제 걸린 시간을 남기면 다음 계획부터 내 속도에 맞춰요. 해 지는 시각 기본값은 서울의 그달 대략값이라, 산 이름으로 찾은 시각을 넣으면 더 정확해요. 산행 앱·국립공원 안내의 시간과 함께 보고, 날씨가 나쁘면 미뤄요.')}</h2></div>
+    <div class="hkp-f">
+      <label>거리 km<input type="number" id="hkpKm" min="0" max="60" step=".5" value="${st.km}"></label>
+      <label>오르막 m<input type="number" id="hkpUp" min="0" max="3000" step="50" value="${st.up}"></label>
+      <label>배낭 kg<input type="number" id="hkpPack" min="0" max="30" step="1" value="${st.pack}"></label>
+      <label>출발<input type="time" id="hkpStart" value="${esc(st.start)}"></label>
+      <label>해 지는 시각<input type="time" id="hkpSun" value="${esc(st.sun||'')}" placeholder="${sunPh}"></label>
+      <label>빠르기<select id="hkpPace">${Object.entries(HKP_PACE).map(([k,v]) => `<option value="${k}"${st.pace===k?' selected':''}>${v[0]}</option>`).join('')}</select></label>
+    </div>
+    <div class="chips" style="margin-top:6px"><button class="chip${st.mode==='ob'?' on':''}" data-hkpm="ob">↩️ 갔다 같은 길로</button><button class="chip${st.mode==='loop'?' on':''}" data-hkpm="loop">🔁 한 바퀴·넘어가기</button><button class="chip${st.hot?' on':''}" data-hkphot="1">☀️ 더운 날</button></div>
+    <div id="hkpOut">${hkpOut()}</div>
+    <details class="hkp-done"${HKP_DONE?' open':''}><summary class="small">다녀왔어요 · 실제 걸린 시간 남기기</summary>
+      <div class="hkp-f" style="margin-top:6px"><label>산 이름<input type="text" id="hkpN" maxlength="20" placeholder="예: 북한산"></label><label>걸린 시간<input type="text" id="hkpAct" placeholder="4:30" inputmode="numeric"></label><label>날짜<input type="date" id="hkpD" value="${today()}" max="${today()}"></label></div>
+      <button class="btn sm primary" data-hkpsave="1" style="margin-top:6px">남기기</button></details>
+    ${hkpHist()}</div>`; }
+var HKP_DONE=false;
+function hkpRedraw(){ const el=document.querySelector('.hkp-card'); if(!el) return; const w=document.createElement('div'); w.innerHTML=hkpCardHtml(); el.replaceWith(w.firstElementChild); }
+function hkpPut(o){ LS.set('hkp', Object.assign(hkpSt(), o)); }
+document.addEventListener('input', ev => { const t=ev.target; if(!t.closest||!t.closest('.hkp-card')) return; const M={hkpKm:'km',hkpUp:'up',hkpPack:'pack',hkpStart:'start',hkpSun:'sun',hkpPace:'pace'}; const k=M[t.id]; if(!k) return;
+  hkpPut({[k]:(k==='start'||k==='sun'||k==='pace')?t.value:hkpNum(t.value)}); const o=$('#hkpOut'); if(o) o.innerHTML=hkpOut(); });
+document.addEventListener('change', ev => { if(ev.target.id==='hkpPace'){ hkpPut({pace:ev.target.value}); const o=$('#hkpOut'); if(o) o.innerHTML=hkpOut(); } });
+document.addEventListener('click', ev => { const m=ev.target.closest('[data-hkpm]'); if(m){ hkpPut({mode:m.dataset.hkpm}); return hkpRedraw(); }
+  if(ev.target.closest('[data-hkphot]')){ hkpPut({hot:hkpSt().hot?0:1}); return hkpRedraw(); }
+  const x=ev.target.closest('[data-hkpx]'); if(x){ if(x.dataset.sure!=='1'){ x.dataset.sure='1'; x.textContent='지울까요?'; return; } const st=hkpSt(); st.hist.splice(+x.dataset.hkpx,1); hkpPut({hist:st.hist}); return hkpRedraw(); }
+  if(ev.target.closest('[data-hkpsave]')){ const a=($('#hkpAct').value||'').trim(), m=/^(\d{1,2})(?::(\d{1,2}))?$/.exec(a); if(!m) return toast('걸린 시간을 4:30처럼 적어 주세요');
+    const act=(+m[1])*60+(+(m[2]||0)); if(act<20||act>1440) return toast('걸린 시간을 다시 봐 주세요'); const st=hkpSt(), R=hkpCalc(Object.assign({},st,{hist:[]})), d=$('#hkpD').value||today();
+    st.hist.unshift({d, n:$('#hkpN').value.trim(), km:st.km, up:st.up, plan:Math.round(R.tot), act}); hkpPut({hist:st.hist.slice(0,30)}); HKP_DONE=false; hkpRedraw();
+    const diff=act-R.tot; return toast(Math.abs(diff)<10?'계획과 거의 같았어요 ⛰️':diff<0?`계획보다 ${hkpDur(-diff)} 빨랐어요 ⛰️`:`계획보다 ${hkpDur(diff)} 더 걸렸어요. 다음 계획에 맞춰 둘게요`); }
+  if(ev.target.closest('.hkp-done summary')) HKP_DONE=!ev.target.closest('details').open; });
+window.__hkp={calc:hkpCalc, st:hkpSt, html:hkpCardHtml, factor:hkpFactor};
 function evCardHtml(){ const ev=LS.get('ev',null);
   if(!ev || !EV_T[ev.t]) return `<div class="card ev-card"><div class="spread"><h2>D-데이 목표 ${tip('대회·등산·촬영처럼 날짜가 정해진 목표를 정하면, 남은 주에 맞춰 이번 주에 얼마나 하면 좋을지 알려 줘요.')}</h2></div>
     <p class="small" style="margin:6px 0 8px">날짜가 정해진 목표가 있나요? 고르고 날짜를 넣어 주세요.</p>
@@ -2468,7 +2526,7 @@ function renderPlan(){
     cells.push(`<button class="cd ${did.length?'did':''} ${ty?'pl':''} ${ds===t?'now':''}" data-day="${ds}" aria-label="${fmtDay(ds)}"><b>${d}</b>${did.length?ico('check'):ty?'<i></i>':''}${bz?'<em></em>':''}</button>`); }
   const next=[0,1,2,3,4,5,6].map(i => addDays(t,i));
   v.innerHTML = `<div class="hello"><h1>내 운동 일정</h1><p>운동할 요일과 시간을 정하면 오늘의 운동 순서가 맞춰지고, 캘린더 앱이나 누크 OS로 보낼 수 있어요.</p></div>
-  ${hcqCardHtml()}${wciCardHtml()}${evCardHtml()}${rcCardHtml()}${splitCardHtml()}${ghkCardHtml()}${adhCardHtml()}${crowdCardHtml()}${passCardHtml()}${pthCardHtml()}${jarCardHtml()}${awyCardHtml()}${cycCardHtml()}
+  ${hcqCardHtml()}${wciCardHtml()}${evCardHtml()}${rcCardHtml()}${hkpCardHtml()}${splitCardHtml()}${ghkCardHtml()}${adhCardHtml()}${crowdCardHtml()}${passCardHtml()}${pthCardHtml()}${jarCardHtml()}${awyCardHtml()}${cycCardHtml()}
   <div class="grid2"><div>
     <div class="card"><h2>운동하는 요일 ${tip('요일 수에 따라 나누는 법이 바뀌어요. 2~3일은 전신, 4일은 상체·하체, 5일은 밀기·당기기·하체·상체·유산소, 6일은 밀기·당기기·하체 두 번이에요.')}</h2>
       <div class="chips">${[1,2,3,4,5,6,0].map(d => `<button class="chip ${settings.days.includes(d)?'on':''}" data-wd="${d}">${WD[d]}</button>`).join('')}</div>

@@ -1430,3 +1430,11 @@ button.pg-tag.due{display:block;margin-top:4px;border:0;cursor:pointer;backgroun
 .mgr-t{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:8px 0}.mgr-t>div{padding:10px 6px;border-radius:14px;background:rgba(127,127,127,.1);text-align:center}
 .mgr-t b{display:block;font-size:17px;font-weight:800;font-variant-numeric:tabular-nums}.mgr-t small{font-size:11.5px;opacity:.7}
 .mgr-msg{margin:6px 0 0;font-size:14px;line-height:1.5}.mgr-msg.warn{color:#FF9F0A}
+
+/* 등산 계획 */
+.hkp-f{display:grid;grid-template-columns:repeat(3,1fr);gap:6px}.hkp-f label{display:flex;flex-direction:column;gap:3px;font-size:11.5px;opacity:.9}.hkp-f input,.hkp-f select{width:100%;min-width:0;font-size:14px;padding:7px 8px;box-sizing:border-box}
+.hkp-big{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin-top:10px}.hkp-big div{background:rgba(120,120,128,.14);border-radius:12px;padding:8px;text-align:center}.hkp-big b{display:block;font-size:16px;white-space:nowrap}.hkp-big small{font-size:11px;opacity:.75}
+.hkp-bar{position:relative;height:10px;border-radius:5px;background:rgba(120,120,128,.18);margin-top:10px}.hkp-bar i{position:absolute;top:0;bottom:0;border-radius:5px;background:#34C759}.hkp-bar i.lt{background:#FF9F0A}.hkp-bar i.dk{background:#FF453A}.hkp-bar s{position:absolute;top:-3px;bottom:-3px;width:2px;background:#FFD60A;text-decoration:none}
+.hkp-tl{display:flex;justify-content:space-between;margin-top:3px}.hkp-warn{color:#FF9F0A;margin:6px 0 0}
+.hkp-ck{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-top:10px}.hkp-ck div{border:1px solid rgba(120,120,128,.25);border-radius:10px;padding:6px 8px}.hkp-ck b{display:block;font-size:13px}.hkp-ck small{font-size:11px;opacity:.7}
+.hkp-done{margin-top:10px}.hkp-done summary{cursor:pointer}.hkp-h{display:grid;grid-template-columns:1fr auto;gap:2px 8px;align-items:center;padding:6px 0;border-top:1px solid rgba(120,120,128,.18)}.hkp-h span{font-weight:700;font-size:13px}.hkp-h small{grid-column:1;font-size:11.5px;opacity:.75}.hkp-h button{grid-column:2;grid-row:1/3}
