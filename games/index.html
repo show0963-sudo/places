@@ -806,6 +806,8 @@ h3{font-size:17px;margin:30px 4px 12px}
       {g:'one-stroke', t:'수미상관으로 방 1개 정리하기', m:st('onestroke.v1', 'bookRooms'), n:1},
       {g:'starshard', t:'반짝 여운이 켜진 채 20번 때리기', m:st('starshard.save.v1', 'glintHits'), n:20},
       {g:'string-echo', t:'아타카 표지 1번 닿기', m:st('stringecho.v1', 'attaccas'), n:1},
+      {g:'ink-garden', t:'조준경 얼룩의 저격 1번 피하기', m:st('inkgarden.v2', 'scopeDodge'), n:1},
+      {g:'metronome', t:'진주 음표 2번 완벽으로 맞히기', m:st('metrorun.v1', 'pearlNotes'), n:2},
       {g:'string-echo', t:'오스티나토 딱정벌레의 음표 셋 다 넘기 1번', m:st('stringecho.v1', 'ostDodge'), n:1},
       {g:'one-stroke', t:'처음부터 다시 3번 넘게 하고도 방 1개 끝내기', m:st('onestroke.v1', 'grits'), n:1},
       {g:'string-echo', t:'높은음자리표 자석 2번 밟기', m:st('stringecho.v1', 'clefs'), n:2},
@@ -1192,6 +1194,8 @@ h3{font-size:17px;margin:30px 4px 12px}
       {g:'workshop', t:'외상 장부에 적힌 적 3마리 쓰러뜨리기', m:st('workshop.v1', 'ledgerKills'), n:3},
       {g:'starshard', t:'반짝 여운 속에서 적 10마리 쓰러뜨리기', m:st('starshard.save.v1', 'glintKills'), n:10},
       {g:'string-echo', t:'아타카로 활 대기 10번 풀기', m:st('stringecho.v1', 'attaccaResets'), n:10},
+      {g:'ink-garden', t:'조준경 얼룩 8마리 지우기', m:st('inkgarden.v2', 'scopes'), n:8},
+      {g:'metronome', t:'진주 음표로 3,000점 모으기', m:st('metrorun.v1', 'pearlPts'), n:3000},
       {g:'string-echo', t:'오스티나토 딱정벌레 5마리 쓰러뜨리기', m:st('stringecho.v1', 'osts'), n:5},
       {g:'one-stroke', t:'끈기로 방 3개 끝내기', m:st('onestroke.v1', 'grits'), n:3},
       {g:'one-stroke', t:'먼지 다시 쌓인 방 6개 털기', m:st('onestroke.v1', 'dustRooms'), n:6},
@@ -1519,6 +1523,8 @@ h3{font-size:17px;margin:30px 4px 12px}
   (function(){
     const box = document.getElementById('news'); if(!box) return;
     const NEWS = [
+      {id:645, g:'metronome', ic:'🦪', t:'새 음표: 진주 음표', d:'하얀 진주가 달린 음표예요. 완벽으로 맞히면 지금까지 친 음표 중 완벽 비율이 높을수록 큰 점수(최대 1,500)를 받아요. 처음부터 흔들림 없이 쳐 두세요.'},
+      {id:644, g:'ink-garden', ic:'🎯', t:'새 적: 조준경 얼룩', d:'"겨냥!" 하면 내 자리에 주황 조준선이 생겨 2초 동안 느리게 따라와요. 그 뒤 잠깐 멈췄다 그 자리를 쏘니, 멈추지 말고 계속 움직여 조준선을 떼어 놓아요. 정원 2·3에 나와요.'},
       {id:643, g:'string-echo', ic:'↻', t:'새 장치: 아타카 표지', d:'보라 attacca 표지에 닿으면 10초 동안 적을 쓰러뜨릴 때마다 A현 음파와 E현 화살 대기가 곧바로 풀려요. 쓰러뜨리고 쉬지 않고 다음 적으로! 무대 1~4에 있어요.'},
       {id:642, g:'starshard', ic:'✨', t:'새 축복: 반짝 여운 (78종째)', d:'치명타를 터뜨리면 2.5초 동안 주는 피해 +20%(겹치면 +30%). 치명타가 또 터지면 시간이 다시 차요. 행운의 별·깊은 상처와 함께 고르면 좋아요.'},
       {id:641, g:'workshop', ic:'📒', t:'새 부적: 외상 장부 (38종째)', d:'나를 때린 적은 장부에 이름이 적혀 머리 위에 빨간 장부가 떠요. 장부에 적힌 적에게는 45% 더 세게 들어가요. 받은 만큼 꼭 갚아 주세요.'},
