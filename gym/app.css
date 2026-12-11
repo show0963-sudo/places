@@ -1173,3 +1173,11 @@ button.pg-tag.due{display:block;margin-top:4px;border:0;cursor:pointer;backgroun
 .ffq-y{display:flex;flex-direction:column;align-items:flex-start;gap:2px;width:100%;text-align:left;border:0;border-radius:14px;padding:10px 12px;margin:0 0 10px;font:inherit;color:inherit;cursor:pointer;background:rgba(10,132,255,.14)}
 .ffq-y span{font-weight:700;color:#64B5FF}.ffq-y small{opacity:.8}
 .ffq-n{flex:none;font-style:normal;font-size:12px;opacity:.7}
+
+/* 쉬는 기간 */
+.awy-r{display:flex;align-items:center;gap:10px;padding:8px 0;border-top:1px solid rgba(127,127,127,.18)}.awy-card .awy-r:first-of-type{border-top:0}
+.awy-r .grow{display:grid;gap:2px}.awy-r small{font-size:12px;opacity:.75}.awy-r .awy-s{opacity:.85}
+.awy-ic{width:36px;height:36px;border-radius:12px;display:grid;place-items:center;font-size:18px;background:rgba(127,127,127,.14);flex:none}
+.awy-r.now .awy-ic{background:rgba(10,132,255,.2)}.awy-today{border:1px solid rgba(10,132,255,.45)}.awy-today .awy-r{border:0;padding:0}
+.awy-why{display:flex;flex-wrap:wrap;gap:6px}.awy-form input[type=date]{margin-left:4px;padding:6px 8px;border-radius:10px;border:1px solid rgba(127,127,127,.35);background:transparent;color:inherit;font:inherit}
+.awy-past summary{cursor:pointer;margin-top:8px;opacity:.8}

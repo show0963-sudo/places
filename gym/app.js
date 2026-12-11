@@ -281,7 +281,7 @@ function renderToday(){
   const type=todayType(), done=S.logs.filter(l => l.date===t), plan=buildPlan(type||'mob'), st=weekStats(), tsp=todaySports();
   const food=foodTotals(t), tg=targets();
   v.innerHTML = `<div class="hello"><h1>${fmtDay(t)}</h1><p>${type?`오늘은 <b>${esc(D.DAYS[type].n)}</b> 날이에요. ${esc(tierName())} 기구로 ${plan.min}분 짜 두었어요.`:tsp.length?'':'오늘은 쉬는 날이에요. 가볍게 몸을 풀면 내일 운동이 더 잘 돼요.'}${tsp.length?` 오늘은 <b>${tsp.map(k => esc(SPK[k].n)).join('·')}</b> 연습도 있어요.`:''}</p></div>
-  <div class="grid2"><div>
+  ${awyTodayHtml()}<div class="grid2"><div>
     <div class="card">
       <div class="spread"><h2>${type?'오늘의 운동':'가벼운 스트레칭'} ${tip(`목표 "${G().n}", 수준 "${lvl().n}", 기구 "${tierName()}", 운동 시간 ${settings.minutes}분에 맞춰 골랐어요. 같은 주에는 같은 동작이 나오고, 지난번 기록을 보고 무게를 조금씩 올려 드려요.`)}</h2><span class="tag acc">${plan.min}분</span></div>
       ${readyHtml(plan)}
@@ -1661,7 +1661,7 @@ document.addEventListener('click', e => { const b=e.target.closest('[data-qsp]')
 function adhData(){ const t=today(), did=new Set(S.logs.filter(l => l.type!=='test').map(l => l.date)), firstLog=S.logs.map(l => l.date).sort()[0]; if(!firstLog) return null;
   let start=addDays(t,-56); if(firstLog>start) start=firstLog; const wd=[0,1,2,3,4,5,6].map(() => ({p:0,d:0,extra:0})), weeks={};
   for(let d=start; d<t; d=addDays(d,1)){ const w=parseYmd(d).getDay(), plan=settings.days.includes(w), done=did.has(d), wk=isoWeek(d);
-    const W=weeks[wk]||(weeks[wk]={p:0,d:0}); if(plan){ wd[w].p++; W.p++; if(done){ wd[w].d++; W.d++; } } else if(done) wd[w].extra++; }
+    const W=weeks[wk]||(weeks[wk]={p:0,d:0}); if(plan && !awyOn(d)){ wd[w].p++; W.p++; if(done){ wd[w].d++; W.d++; } } else if(done) wd[w].extra++; }
   const P=wd.reduce((a,x) => a+x.p,0), Dn=wd.reduce((a,x) => a+x.d,0); return {wd, weeks:Object.entries(weeks).slice(-8), P, Dn, rate:P?Dn/P:null}; }
 /* ---------- 운동 보상 저금통: 운동한 날마다 정한 금액(+10분마다 보너스)을 가상으로 모아 갖고 싶은 것(목표)을 사요. 실제 돈은 안 움직여요. gym.jar {start,amt,bonus,goal{n,price},got[{n,price,d}]} ---------- */
 const JAR_AMT=[1000,2000,3000,5000], JAR_BN=[0,300,500,1000];
@@ -1696,6 +1696,44 @@ document.addEventListener('click', ev => { const t=ev.target;
   if(t.closest('[data-jaredit]')){ JAR_EDIT=true; return jarRedraw(); }
   if(t.closest('[data-jarget]')){ const J=LS.get('jar',null); if(!J||!J.goal) return; (J.got=J.got||[]).push({n:J.goal.n, price:J.goal.price, d:today()}); J.got=J.got.slice(-30); J.goal=null; LS.set('jar', J); JAR_EDIT=true; jarRedraw(); toast('축하해요! 다음 목표를 정해 봐요'); } });
 window.__jar={earn:jarEarn, state:jarState, html:jarCardHtml};
+/* ---------- 쉬는 기간: 여행·아픔·바쁜 때를 정해 두면 그 사이엔 연속 기록이 끊기지 않고 계획 지킴률에서도 빠지며, 오늘 탭에 쉬는 중 카드가 떠요. gym.away [{id,from,to,why}] 20개 ---------- */
+const AWY_W={trip:['✈️','여행'],sick:['🤒','아픔·다침'],busy:['📅','바쁜 때'],rest:['🛌','쉬어 가기']};
+let AWY_EDIT=false, AWY_WHY='trip';
+function awyList(){ const a=LS.get('away',[]); return Array.isArray(a)?a.filter(x => x&&x.from&&x.to):[]; }
+function awyOn(d){ return awyList().find(x => x.from<=d && d<=x.to)||null; }
+function awyDays(x){ return Math.round((parseYmd(x.to)-parseYmd(x.from))/864e5)+1; }
+function awyAdd(from, to, why){ if(!from||!to) return '날짜를 골라 주세요'; if(to<from) return '끝나는 날이 시작보다 빨라요';
+  const x={id:Date.now().toString(36), from, to, why:AWY_W[why]?why:'rest'}; if(awyDays(x)>60) return '한 번에 60일까지 정할 수 있어요';
+  const L=awyList(); if(L.some(a => !(to<a.from || from>a.to))) return '이미 정한 쉬는 기간과 겹쳐요';
+  L.push(x); L.sort((a,b) => a.from<b.from?-1:1); LS.set('away', L.slice(-20)); return ''; }
+function awyEnd(id){ const t=today(), L=awyList(), x=L.find(a => a.id===id); if(!x) return; if(x.from>=t) L.splice(L.indexOf(x),1); else x.to=addDays(t,-1); LS.set('away', L); }
+function awyDel(id){ LS.set('away', awyList().filter(a => a.id!==id)); }
+function awyRow(x, t){ const [ic,n]=AWY_W[x.why]||AWY_W.rest, now=x.from<=t&&t<=x.to, fut=x.from>t;
+  const sub=now?`쉬는 중 · ${Math.round((parseYmd(x.to)-parseYmd(t))/864e5)+1}일 남음`:fut?`${Math.round((parseYmd(x.from)-parseYmd(t))/864e5)}일 뒤 시작 · ${awyDays(x)}일`:`${awyDays(x)}일 쉬었어요`;
+  return `<div class="awy-r ${now?'now':''}"><span class="awy-ic">${ic}</span><div class="grow"><b>${esc(n)}</b> <small>${fmtDay(x.from)} ~ ${fmtDay(x.to)}</small><small class="awy-s">${sub}</small></div>${now?`<button class="btn sm" data-awyend="${x.id}">오늘 끝내기</button>`:fut?`<button class="btn sm" data-awydel="${x.id}">빼기</button>`:''}</div>`; }
+function awyForm(){ const t=today();
+  return `<div class="awy-form"><div class="awy-why">${Object.entries(AWY_W).map(([k,[ic,n]]) => `<button class="chip ${k===AWY_WHY?'on':''}" data-awywhy="${k}">${ic} ${n}</button>`).join('')}</div>
+    <div class="row" style="gap:8px;flex-wrap:wrap;margin-top:8px"><label class="small">시작 <input type="date" id="awyFrom" value="${t}"></label><label class="small">끝 <input type="date" id="awyTo" value="${addDays(t,6)}"></label></div>
+    <div class="row" style="justify-content:flex-end;gap:6px;margin-top:8px"><button class="btn sm" id="awyCancel">닫기</button><button class="btn primary sm" id="awySave">정하기</button></div></div>`; }
+function awyCardHtml(){ const t=today(), L=awyList(), cur=L.filter(x => x.to>=t), past=L.filter(x => x.to<t).slice(-3).reverse();
+  const off=past.reduce((a,x) => a+awyDays(x),0);
+  return `<div class="card awy-card"><div class="spread"><h2>쉬는 기간 ${tip('여행·아픔·바쁜 주처럼 운동을 못 하는 날을 미리 정해 두면, 그 사이에는 연속 기록이 끊기지 않고 계획 지킴률 계산에서도 빠져요. 아플 땐 무리하지 말고 쉬는 게 운동이에요.')}</h2>${AWY_EDIT?'':'<button class="btn sm" data-awynew="1">+ 정하기</button>'}</div>
+    ${AWY_EDIT?awyForm():''}
+    ${cur.length?cur.map(x => awyRow(x,t)).join(''):AWY_EDIT?'':'<p class="small muted" style="margin:4px 0 0">여행이나 바쁜 주가 다가오면 미리 정해 두세요. 쉬는 동안 연속 기록이 지켜져요.</p>'}
+    ${past.length?`<details class="awy-past"><summary class="small">지난 쉬는 기간 · ${off}일</summary>${past.map(x => awyRow(x,t)).join('')}</details>`:''}</div>`; }
+function awyTodayHtml(){ const t=today(), x=awyOn(t); if(!x) return ''; const [ic,n]=AWY_W[x.why]||AWY_W.rest, left=Math.round((parseYmd(x.to)-parseYmd(t))/864e5)+1;
+  const msg={trip:'여행지에서 운동하고 싶으면 오늘의 운동의 \'여행 중\' 모드로 호텔 방·헬스장에 맞춰 짤 수 있어요.',sick:'다 나을 때까지 푹 쉬어요. 통증이 남아 있으면 그 부위는 빼고 시작해요.',busy:'틈날 때 몸 풀기 3분만 해도 좋아요.',rest:'잘 쉬는 것도 운동의 일부예요.'}[x.why]||'';
+  return `<div class="card awy-today"><div class="awy-r now"><span class="awy-ic">${ic}</span><div class="grow"><b>${esc(n)} · 쉬는 중</b><small class="awy-s">${fmtDay(x.to)}까지 · ${left}일 남음 · 연속 기록은 그대로 지켜져요</small><small class="awy-s">${msg}</small></div><button class="btn sm" data-awyend="${x.id}">돌아왔어요</button></div></div>`; }
+document.addEventListener('click', ev => { const t=ev.target, b=t.closest('[data-awynew],[data-awywhy],#awySave,#awyCancel,[data-awyend],[data-awydel]'); if(!b) return;
+  if(b.dataset.awynew){ AWY_EDIT=true; }
+  else if(b.dataset.awywhy){ AWY_WHY=b.dataset.awywhy; document.querySelectorAll('[data-awywhy]').forEach(x => x.classList.toggle('on', x===b)); return; }
+  else if(b.id==='awySave'){ const e=awyAdd($('#awyFrom').value, $('#awyTo').value, AWY_WHY); if(e) return toast(e); AWY_EDIT=false; toast('쉬는 기간을 정했어요. 그동안 연속 기록이 지켜져요'); }
+  else if(b.id==='awyCancel'){ AWY_EDIT=false; }
+  else if(b.dataset.awyend){ awyEnd(b.dataset.awyend); toast('돌아온 걸 환영해요! 가볍게 시작해요'); }
+  else if(b.dataset.awydel){ if(!b.dataset.sure){ b.dataset.sure='1'; b.textContent='한 번 더'; return; } awyDel(b.dataset.awydel); }
+  render(); });
+window.__awy={list:awyList, on:awyOn, add:awyAdd, end:awyEnd, html:awyCardHtml, streak:() => streakInfo(), adh:() => adhData()};
+
 /* ---------- D-데이 목표: 대회·등산·촬영 같은 날을 정하면 남은 주에 맞춰 단계(기초→본격→조절→그 주)와 이번 주 목표, 이번 주 한 만큼. gym.ev {t,date,name,start} ---------- */
 const EV_T={run5:{n:'5km 달리기',km:5,peak:20,ico:'🏃'},run10:{n:'10km 달리기',km:10,peak:30,ico:'🏃'},half:{n:'하프 마라톤',km:21.1,peak:40,ico:'🏅'},full:{n:'풀 마라톤',km:42.2,peak:55,ico:'🏅'},
   hike:{n:'등산·트레킹',ico:'⛰️'},body:{n:'바디프로필·촬영',ico:'📸'},trip:{n:'여행·행사 체력',ico:'🧳'}};
@@ -1815,7 +1853,7 @@ function renderPlan(){
     cells.push(`<button class="cd ${did.length?'did':''} ${ty?'pl':''} ${ds===t?'now':''}" data-day="${ds}" aria-label="${fmtDay(ds)}"><b>${d}</b>${did.length?ico('check'):ty?'<i></i>':''}${bz?'<em></em>':''}</button>`); }
   const next=[0,1,2,3,4,5,6].map(i => addDays(t,i));
   v.innerHTML = `<div class="hello"><h1>내 운동 일정</h1><p>운동할 요일과 시간을 정하면 오늘의 운동 순서가 맞춰지고, 캘린더 앱이나 누크 OS로 보낼 수 있어요.</p></div>
-  ${evCardHtml()}${adhCardHtml()}${crowdCardHtml()}${passCardHtml()}${jarCardHtml()}
+  ${evCardHtml()}${adhCardHtml()}${crowdCardHtml()}${passCardHtml()}${jarCardHtml()}${awyCardHtml()}
   <div class="grid2"><div>
     <div class="card"><h2>운동하는 요일 ${tip('요일 수에 따라 나누는 법이 바뀌어요. 2~3일은 전신, 4일은 상체·하체, 5일은 밀기·당기기·하체·상체·유산소, 6일은 밀기·당기기·하체 두 번이에요.')}</h2>
       <div class="chips">${[1,2,3,4,5,6,0].map(d => `<button class="chip ${settings.days.includes(d)?'on':''}" data-wd="${d}">${WD[d]}</button>`).join('')}</div>
@@ -3663,11 +3701,11 @@ async function lgLoad(){ const body=$('#lgBody'); if(!body) return;
 
 // 연속 기록: 운동한 날을 이어 세요. 한 주(월~일)에 쉬는 날을 max(2, 7-계획한 날 수)번까지는 끊기지 않게 지켜 줘요. 오늘은 아직 안 했어도 끊기지 않아요.
 const stRestAllow = () => Math.max(2, 7-(settings.days||[]).length);
-function streakInfo(){ const did=new Set(S.logs.map(l => l.date)), t=today(), allow=stRestAllow();
+function streakInfo(){ const did=new Set(S.logs.map(l => l.date)), t=today(), allow=stRestAllow(), AW=awyList(), off=x => AW.some(a => a.from<=x && x<=a.to);
   let n=0, d=t, restUsed={}, broke=false; const wkOf=x => weekStart(x), first=S.logs.reduce((a,l) => l.date<a?l.date:a, t);
   if(!did.has(t)) d=addDays(t, -1);
-  for(let i=0;i<730;i++){ if(did.has(d)) n++; else { const w=wkOf(d); restUsed[w]=(restUsed[w]||0)+1; if(restUsed[w]>allow){ broke=true; break; } } d=addDays(d, -1); if(d<first) break; }
-  const tw=weekStart(t); let usedNow=0; for(let i=0;i<7;i++){ const x=addDays(tw,i); if(x>=t) break; if(!did.has(x)) usedNow++; }
+  for(let i=0;i<730;i++){ if(did.has(d)) n++; else if(off(d)){} else { const w=wkOf(d); restUsed[w]=(restUsed[w]||0)+1; if(restUsed[w]>allow){ broke=true; break; } } d=addDays(d, -1); if(d<first) break; }
+  const tw=weekStart(t); let usedNow=0; for(let i=0;i<7;i++){ const x=addDays(tw,i); if(x>=t) break; if(!did.has(x) && !off(x)) usedNow++; }
   const s=lgState(); if(n>(s.bestStreak||0)){ s.bestStreak=n; lgSave(s); }
   try{ window.NookLink && NookLink.putWeek('gym', {wk:isoWeek(t), tier:LG_TIERS[s.tier], score:lgScoreOf(), streak:n}); }catch(e){}
   return {n, best:Math.max(n, s.bestStreak||0), allow, left:Math.max(0, allow-usedNow), doneToday:did.has(t)}; }
