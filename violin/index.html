@@ -839,6 +839,11 @@ body.inst-drum .kw-card{display:none}
 .fpt-ctl{display:grid;gap:8px;flex:1 1 180px}.fpt-ctl #fptBpm{font-size:22px;min-width:44px;text-align:center}.fpt-ctl select{width:auto}
 .fpt-rate{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin:6px 0;padding:8px 10px;border-radius:12px;background:rgba(10,132,255,.14)}.fpt-rate span{font-weight:700;margin-right:4px}.fpt-rate[hidden]{display:none}
 .fpt-grid{display:grid;grid-template-columns:repeat(6,1fr);gap:5px;margin-top:8px}.fpt-grid button{display:grid;padding:6px 0;border-radius:10px;min-height:0;font-size:13px;background:rgba(127,127,127,.12)}.fpt-grid button small{font-size:10px;opacity:.75}.fpt-grid button.none{opacity:.6}.fpt-grid button.on{outline:2px solid #64D2FF}
+.svr-list{display:grid;gap:8px}.svr-c{padding:10px 12px;border-radius:14px;background:rgba(127,127,127,.1);border:1px solid rgba(127,127,127,.2)}.svr-c.ok{border-color:rgba(48,209,88,.6);background:rgba(48,209,88,.1)}
+.svr-h{display:flex;align-items:center;gap:8px;font-size:13px;margin-bottom:6px}.svr-h b{width:22px;height:22px;border-radius:50%;display:grid;place-items:center;background:#0A84FF;color:#fff;font-size:12px}.svr-h span{opacity:.75}.svr-h em{margin-left:auto;font-style:normal;color:#30D158;font-weight:700}
+.svr-r{display:flex;gap:10px;align-items:center}.svr-r>div{display:grid}.svr-r small{opacity:.7;font-size:12px}
+.svr-bars{display:flex;gap:2px;width:92px;flex:0 0 92px;height:16px}.svr-bars i{background:rgba(100,210,255,.55);border-radius:3px}.svr-bars i.a{background:#64D2FF}.svr-bars b{width:4px}
+.svr-t{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}.svr-t span{font-size:13px;padding:4px 8px;border-radius:9px;background:rgba(127,127,127,.14)}
 .im-bar{display:flex;height:12px;border-radius:6px;overflow:hidden;background:rgba(120,120,128,.15);margin-top:10px}.im-bar i{display:block;height:100%}.im-bar .ct{background:#34C759}.im-bar .sc{background:#0A84FF}.im-bar .out{background:#FF9500}
 .iv-ans button.ok{background:rgba(52,199,89,.22)!important}.iv-ans button.no{background:rgba(255,59,48,.2)!important}
 .rhy-play{margin:4px 0 10px;padding:14px;border:1px solid var(--line);border-radius:16px;background:var(--bg)}
@@ -1663,6 +1668,13 @@ body.inst-drum .kw-card{display:none}
     <div class="row"><select id="sclKey" aria-label="음계"></select><select id="sclOct" aria-label="옥타브"><option value="1">1옥타브</option><option value="2">2옥타브</option></select><select id="sclType" aria-label="종류" data-tip="아르페지오: 으뜸화음(1·3·5음)만 뛰어서 올라갔다 내려와요. 손가락 간격이 넓어서 음정이 더 흔들리기 쉬워요."><option value="scale">음계</option><option value="arp">아르페지오</option></select><button id="sclBtn" class="primary">시작</button><span id="sclInfo" class="hint"></span></div>
     <div id="sclRes"></div>
     <div class="tiles" id="sclStats" style="margin-top:10px"></div>
+  </div>
+  <div class="card" style="margin-top:12px" id="svrCard">
+    <h2>음계 변형 카드</h2>
+    <p class="hint" data-help="같은 음계를 리듬·주법·셈여림을 바꿔 가며 치면 지루하지 않고, 손과 활(숨)이 고르게 단련돼요. 날마다 카드 3장이 나와요(리듬 × 주법 × 셈여림). 막대 길이가 음 길이예요(진한 막대는 강세). 카드마다 '메트로놈'을 누르면 알맞은 빠르기로 메트로놈 탭이 열리고, 다 하면 '했어요'를 눌러요. 다시 뽑기는 하루 세 번까지예요. 해 본 조합 수와 많이 한 리듬이 쌓여요.">오늘의 조에서 리듬·주법·셈여림을 바꾼 카드 3장.</p>
+    <div class="row" style="margin:6px 0"><select id="svrKey" aria-label="조"></select><button id="svrRe">🔀 다시 뽑기</button><span class="hint" id="svrReN"></span></div>
+    <div class="svr-list" id="svrList"></div>
+    <div class="tiles" id="svrStats" style="margin-top:10px"></div>
   </div>
   <div class="card" style="margin-top:12px" id="ladCard">
     <div class="card-head"><h2>음계 빠르기 사다리</h2><span class="hint" id="ladSum"></span></div>
@@ -5440,7 +5452,7 @@ $('#toneBtn').onclick=()=>{if(TONE.on)return toneEnd(false);toneStart()};
 $('#instSel')&&$('#instSel').addEventListener('change',()=>setTimeout(()=>{if(TONE.on)toneEnd(false);toneShow()},0));toneShow();window.__tone=TONE;
 /* ---------- 조율 탭 갈래 고르기: 카드가 많아 조율·소리 / 귀 훈련 / 악보·이론 / 연주 기술로 걸러 보기(settings.tunerGrp). 숨은 카드로 이동하면 자동으로 '전체' ---------- */
 const TG_N={all:'전체',tune:'조율·소리',ear:'귀 훈련',read:'악보·이론',tech:'연주 기술'};
-const TG_MAP={fptCard:'tech',axrCard:'read',vpqCard:'tune',mkmCard:'ear',sngCard:'ear',slwCard:'ear',trpCard:'read',glsCard:'read',toneCard:'tune',etCard:'tune',careCard:'tune',humCard:'tune',szCard:'tune',oscCard:'tune',rngCard:'tune',jiCard:'tune',hbCard:'tune',dsCard:'tune',sclCard:'tune',ladCard:'tech',ewCard:'ear',tsbCard:'tech',earCard:'ear',pmCard:'ear',imCard:'ear',ecCard:'ear',rmCard:'ear',rdCard:'ear',mdCard:'ear',cpCard:'ear',nrCard:'read',nwCard:'read',cspCard:'read',rnqCard:'read',tmCard:'read',czCard:'read',nvCard:'read',rnvCard:'read',svCard:'read',fgCard:'read',tapeCard:'read',fbCard:'read',dynCard:'tech',atkCard:'tech',xcCard:'tech',lgCard:'tech',trlCard:'tech',vibCard:'tech',bowCard:'tech',shCard:'tech',hmCard:'tech'};
+const TG_MAP={svrCard:'tech',fptCard:'tech',axrCard:'read',vpqCard:'tune',mkmCard:'ear',sngCard:'ear',slwCard:'ear',trpCard:'read',glsCard:'read',toneCard:'tune',etCard:'tune',careCard:'tune',humCard:'tune',szCard:'tune',oscCard:'tune',rngCard:'tune',jiCard:'tune',hbCard:'tune',dsCard:'tune',sclCard:'tune',ladCard:'tech',ewCard:'ear',tsbCard:'tech',earCard:'ear',pmCard:'ear',imCard:'ear',ecCard:'ear',rmCard:'ear',rdCard:'ear',mdCard:'ear',cpCard:'ear',nrCard:'read',nwCard:'read',cspCard:'read',rnqCard:'read',tmCard:'read',czCard:'read',nvCard:'read',rnvCard:'read',svCard:'read',fgCard:'read',tapeCard:'read',fbCard:'read',dynCard:'tech',atkCard:'tech',xcCard:'tech',lgCard:'tech',trlCard:'tech',vibCard:'tech',bowCard:'tech',shCard:'tech',hmCard:'tech'};
 function tgCards(){const sec=$('#tab-tuner');if(!sec)return [];return [...sec.children].filter(c=>c.classList.contains('card')&&!c.classList.contains('tuner')&&c.id!=='skCard').map(c=>{let g=TG_MAP[c.id];if(!g){const h=c.querySelector('h2');g=h&&/롱톤/.test(h.textContent)?'tech':'tune'}c.dataset.tg=g;return c})}
 function tgSet(g){if(!TG_N[g])g='all';settings.tunerGrp=g;saveSettings();tgApply()}
 /* 연습 찾기: 카드 제목·작은 제목(h3)·설명 글에 검색어가 있으면 갈래와 상관없이 보여 줘요. Enter면 처음 맞는 곳으로 */
@@ -7338,6 +7350,45 @@ $('#fptGrid').addEventListener('click',e=>{const b=e.target.closest('[data-fptp]
 $('#fptRate').addEventListener('click',e=>{const b=e.target.closest('[data-fptr]');if(b)fptRate(b.dataset.fptr==='ok')});
 try{$('#fptSub').value=String(fptData().sub||2);FPT.pat=fptPickToday();fptShow()}catch(e){console.warn('fpt',e)}
 window.__fpt={FPT,ALL:FPT_ALL,rate:fptRate,start:fptStart,stop:fptStop,pick:fptPickToday,show:fptShow};
+/* ---------- 음계 변형 카드: 하루 3장(리듬 SVR_R × 악기별 주법 SVR_A × 셈여림 SVR_D), 리듬은 막대 길이로, 메트로놈 빠르기 바로 열기, 했어요 체크·다시 뽑기 하루 3번 ---------- */
+var SVR_R=[['e8','고르게 8분음표',[2,2],80,'한 박에 두 음, 고르게'],['e16','고르게 16분음표',[1,1,1,1],60,'한 박에 네 음, 손가락이 먼저 서두르지 않게'],['dot','긴-짧 (점 리듬)',[3,1],66,'긴 음을 꽉 채우고 짧은 음은 가볍게'],
+  ['rdot','짧-긴 (거꾸로 점 리듬)',[1,3],66,'짧은 음 뒤 긴 음에서 손가락을 미리 준비'],['tri','셋잇단음표',[1.33,1.33,1.34],72,'한 박에 셋, 강세가 음마다 옮겨 다녀요'],['ssl','짧-짧-긴',[1,1,2],70,'두 짧은 음을 한 덩어리로'],
+  ['lss','긴-짧-짧',[2,1,1],70,'긴 음에서 쉬고 짧은 두 음을 빠르게'],['acc4','4음마다 첫 음 강세',[1,1,1,1],63,'첫 음만 또렷하게, 나머지는 가볍게'],['acc3','3음마다 강세(박과 어긋나게)',[1,1,1],63,'박자와 강세가 엇갈려도 박은 지켜요']];
+var SVR_A={str:[['det','데타셰 (한 활에 한 음)'],['sl2','2음 슬러'],['sl4','4음 슬러'],['sl8','8음 슬러 (활 고르게 나누기)'],['mar','마르텔레 (음마다 끊고 또렷하게)'],['stc','한 활 스타카토'],['tip','활 끝 쪽에서만'],['frog','활 손잡이 쪽에서만'],['whole','온활 레가토 (음마다 활 전체)']],
+  piano:[['leg','레가토'],['stc','스타카토'],['ht','양손 같이'],['ctr','양손 반대 방향'],['sl2','2음 슬러 (둘째 음 가볍게)'],['1h','한 손씩 건반 보지 않고']],
+  fret:[['alt','얼터네이트 피킹'],['dn','다운 피킹만'],['leg','레가토 (해머온·풀오프)'],['sl2','2음씩 해머온'],['pm','팜 뮤트']],
+  wind:[['tng','음마다 텅잉'],['sl2','2음 슬러'],['sl4','4음 슬러'],['dbl','더블 텅잉'],['one','한 숨에 레가토']]};
+var SVR_D=[['p','여리게 (p)'],['f','세게 (f)'],['cr','올라갈 때 커지고 내려올 때 작아지게'],['mf','고른 메초포르테'],['alt','음마다 세게·여리게 번갈아'],['pp','아주 여리게, 소리는 또렷하게']];
+var SVR_KEYS=['C 장조','G 장조','D 장조','A 장조','E 장조','F 장조','B♭ 장조','E♭ 장조','A 단조','E 단조','D 단조','G 단조','B 단조','C 단조'];
+function svrKind(){let k='str';try{k=careKind()}catch(e){}return k==='piano'?'piano':k==='fret'?'fret':k==='str'?'str':k==='drum'?'drum':'wind'}
+function svrSeed(t){let x=0;for(const c of t)x=(x*31+c.charCodeAt(0))%2147483;return x}
+function svrDeal(){const h=LS.get('svr',{done:{},days:{},re:{},key:''}),t=todayKey(new Date()),re=h.re&&h.re.d===t?h.re.n:0,A=SVR_A[svrKind()]||SVR_A.str;let x=svrSeed(t+':'+re);
+  const nx=n=>{x=(x*1103515245+12345)%2147483648;return x%n};const out=[],ur=new Set(),ua=new Set();
+  for(let i=0;i<3;i++){let r,a,g=0;do{r=nx(SVR_R.length);g++}while(ur.has(r)&&g<20);do{a=nx(A.length);g++}while(ua.has(a)&&g<40);ur.add(r);ua.add(a);out.push({r:SVR_R[r],a:A[a],d:SVR_D[nx(SVR_D.length)]})}
+  return out}
+function svrBars(R){const tot=R[2].reduce((a,b)=>a+b,0),acc=R[0]==='acc4'||R[0]==='acc3';return `<span class="svr-bars">${[0,1].map(()=>R[2].map((u,i)=>`<i class="${acc&&i===0?'a':''}" style="flex:${u/tot}"></i>`).join('')).join('<b></b>')}</span>`}
+function svrShow(){const c=$('#svrCard');if(!c)return;const kd=svrKind();c.hidden=kd==='drum';if(kd==='drum')return;
+  const h=LS.get('svr',{done:{},days:{},re:{},key:''}),t=todayKey(new Date()),sel=$('#svrKey');
+  if(!sel.options.length){sel.innerHTML=SVR_KEYS.map(k=>`<option>${k}</option>`).join('')}
+  const key=h.key&&SVR_KEYS.includes(h.key)?h.key:SVR_KEYS[svrSeed(t)%SVR_KEYS.length];sel.value=key;
+  const L=svrDeal(),dn=(h.days[t]&&h.days[t].ids)||[],re=h.re&&h.re.d===t?h.re.n:0;$('#svrReN').textContent=re?`다시 뽑기 ${re}/3`:'';$('#svrRe').disabled=re>=3;
+  $('#svrList').innerHTML=L.map((c,i)=>{const id=`${c.r[0]}:${c.a[0]}:${c.d[0]}`,ok=dn.includes(id);return `<div class="svr-c${ok?' ok':''}"><div class="svr-h"><b>${i+1}</b><span>${esc(key)}</span>${ok?'<em>✓ 했어요</em>':''}</div>
+    <div class="svr-r">${svrBars(c.r)}<div><b>${esc(c.r[1])}</b><small>${esc(c.r[4])}</small></div></div>
+    <div class="svr-t"><span>${kd==='str'?'🎻':'✋'} ${esc(c.a[1])}</span><span>🔊 ${esc(c.d[1])}</span></div>
+    <div class="row" style="gap:6px;margin-top:6px"><button data-svrm="${c.r[3]}">메트로놈 ${c.r[3]}</button><button class="${ok?'':'primary'}" data-svrok="${id}">${ok?'취소':'했어요'}</button></div></div>`}).join('');
+  const ks=Object.keys(h.done||{}),A=SVR_A[kd]||SVR_A.str,total=SVR_R.length*A.length*SVR_D.length,mine=ks.filter(k=>A.some(a=>a[0]===k.split(':')[1])).length,days=Object.keys(h.days||{}).length;
+  const rc={};ks.forEach(k=>{const r=k.split(':')[0];rc[r]=(rc[r]||0)+h.done[k]});const top=Object.entries(rc).sort((a,b)=>b[1]-a[1])[0],never=SVR_R.filter(r=>!rc[r[0]]).length;
+  $('#svrStats').innerHTML=ks.length?`<div class="tile"><b>${mine}</b><span>해 본 조합 · 모두 ${total}</span></div><div class="tile"><b>${days}일</b><span>카드 한 날</span></div>${top?`<div class="tile"><b>${top[1]}번</b><span>가장 많이 한 리듬: ${esc(SVR_R.find(r=>r[0]===top[0])[1].split(/ ?\(/)[0])}${never?` · 안 한 리듬 ${never}개`:''}</span></div>`:''}`:''}
+$('#svrKey').onchange=()=>{const h=LS.get('svr',{done:{},days:{},re:{},key:''});h.key=$('#svrKey').value;LS.set('svr',h);svrShow()};
+$('#svrRe').onclick=()=>{const h=LS.get('svr',{done:{},days:{},re:{},key:''}),t=todayKey(new Date());const n=h.re&&h.re.d===t?h.re.n:0;if(n>=3)return;h.re={d:t,n:n+1};LS.set('svr',h);svrShow()};
+$('#svrList').addEventListener('click',e=>{const m=e.target.closest('[data-svrm]');if(m){mSet(+m.dataset.svrm);switchTab('metro');toast(`메트로놈 ${m.dataset.svrm} bpm으로 맞췄어요`);return}
+  const b=e.target.closest('[data-svrok]');if(!b)return;const h=LS.get('svr',{done:{},days:{},re:{},key:''}),t=todayKey(new Date()),id=b.dataset.svrok;h.done=h.done||{};h.days=h.days||{};
+  const D0=h.days[t]||(h.days[t]={ids:[]}),i=D0.ids.indexOf(id);let pts=0;
+  if(i>=0){D0.ids.splice(i,1);h.done[id]=Math.max(0,(h.done[id]||1)-1);if(!h.done[id])delete h.done[id];if(!D0.ids.length)delete h.days[t]}
+  else{D0.ids.push(id);h.done[id]=(h.done[id]||0)+1;if(D0.ids.length===3&&!D0.paid){D0.paid=1;pts=nookAddPoints(3)}}
+  const ks=Object.keys(h.days).sort();while(ks.length>120)delete h.days[ks.shift()];LS.set('svr',h);if(pts)toast('오늘 카드 3장을 모두 했어요 · 누크 포인트 +3');svrShow()});
+try{svrShow()}catch(e){console.warn('svr',e)}
+window.__svr={deal:svrDeal,show:svrShow,kind:svrKind,R:SVR_R,A:SVR_A};
 window.__vpq={VPQ,P:VPQ_P,start:vpqStart,render:vpqRender,show:vpqShow};
 function ecLoop(){if(!EC.on)return;EC.raf=requestAnimationFrame(ecLoop);if(EC.ph!=='play')return;const now=performance.now(),dt=Math.min(.1,(now-EC.last)/1000);EC.last=now;
   const n=EC.mel[EC.i],r=readPitch(),nd=$('#ecNeedle');
