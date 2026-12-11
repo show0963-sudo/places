@@ -2780,7 +2780,7 @@ function renderFood(){
     ${suppCardHtml(d)}
     ${balanceCardHtml()}${atdCardHtml()}
     ${nrcCardHtml()}
-    ${measureCardHtml()}
+    ${measureCardHtml()}${ibdCardHtml()}
     ${bpCardHtml()}
     ${swCardHtml()}
     ${cafCardHtml()}
@@ -3019,6 +3019,54 @@ document.addEventListener('click', ev => { const b=ev.target.closest('[data-bp],
     const L=bpL(); L.push(x); LS.set('bp', L.slice(-300)); BP_FORM=false; toast(x.s?`${x.s}/${x.di} · ${bpCat(x.s,x.di)[0]}`:`혈당 ${x.g} · ${glCat(x.g)[0]}`); }
   bpRedraw(); });
 window.__bp={list:bpL, cat:bpCat, gcat:glCat, stats:bpStats, html:bpCardHtml};
+/* ---------- 체성분(인바디) 기록: 체중·골격근량·체지방량·체지방률·내장지방·기초대사 → 지난번·처음 대비, 근육/지방 두 줄 그래프, 변화 유형(리컴프 등), 몸무게·FFMI에 함께 넣기. gym.ibd [{id,d,w,smm,fat,pbf,vf,bmr,memo}] 60 ---------- */
+const IBD_K=[['w','체중','kg',0],['smm','골격근량','kg',1],['fat','체지방량','kg',-1],['pbf','체지방률','%',-1],['vf','내장지방','레벨',-1],['bmr','기초대사','kcal',1]];
+var IBD_OPEN=false;
+function ibdList(){ return (LS.get('ibd',[])||[]).slice().sort((a,b) => a.d<b.d?-1:1); }
+function ibdType(a,b){ if(!a||!b||a.smm==null||b.smm==null||b.fat==null||a.fat==null) return null; const dm=Math.round((b.smm-a.smm)*10)/10, df=Math.round((b.fat-a.fat)*10)/10;
+  if(dm>=.3&&df<=-.3) return ['🏆','근육은 늘고 지방은 줄었어요(바디 리컴프). 가장 좋은 흐름이에요.','g'];
+  if(dm>=.3&&df>.3) return ['💪','근육과 지방이 함께 늘었어요. 근육을 키우는 시기라면 괜찮아요. 지방이 근육보다 많이 늘면 열량을 조금 줄여요.', df>dm*1.5?'o':'g'];
+  if(dm<-.3&&df<=-.3) return ['⚖️','근육과 지방이 함께 줄었어요. 단백질(체중×1.6g)과 근력 운동을 챙기면 근육을 지킬 수 있어요.','o'];
+  if(dm<-.3&&df>.3) return ['⚠️','근육은 줄고 지방은 늘었어요. 근력 운동 횟수와 잠·단백질을 다시 살펴봐요.','r'];
+  if(df<=-.3) return ['📉','근육은 지키면서 지방이 줄었어요. 잘하고 있어요.','g'];
+  if(dm>=.3) return ['📈','지방은 그대로, 근육이 늘었어요.','g'];
+  return ['➖','큰 변화는 없어요. 물·식사 시각에 따라 ±0.3kg은 흔한 차이예요.','n']; }
+function ibdChart(L){ const P=L.filter(x => x.smm!=null||x.fat!=null).slice(-12); if(P.length<2) return '';
+  const vs=P.flatMap(x => [x.smm,x.fat]).filter(v => v!=null), lo=Math.min(...vs)-1, hi=Math.max(...vs)+1, W=300, H=110, X=i => 14+i*(W-28)/(P.length-1), Y=v => 10+(hi-v)/(hi-lo)*(H-26);
+  const line=(k,c) => { const pts=P.map((x,i) => x[k]!=null?`${X(i).toFixed(1)},${Y(x[k]).toFixed(1)}`:null).filter(Boolean); return pts.length>1?`<polyline points="${pts.join(' ')}" fill="none" stroke="${c}" stroke-width="2.5" stroke-linejoin="round"/>${P.map((x,i) => x[k]!=null?`<circle cx="${X(i).toFixed(1)}" cy="${Y(x[k]).toFixed(1)}" r="3" fill="${c}"><title>${x.d} ${x[k]}kg</title></circle>`:'').join('')}`:''; };
+  return `<svg viewBox="0 0 ${W} ${H}" class="ibd-svg">${line('smm','#0A84FF')}${line('fat','#FF9F0A')}${P.map((x,i) => i===0||i===P.length-1?`<text x="${X(i).toFixed(1)}" y="${H-3}" text-anchor="${i?'end':'start'}" class="ibd-ax">${x.d.slice(2).replace(/-/g,'.')}</text>`:'').join('')}</svg>
+    <div class="row small" style="gap:12px;margin-top:2px"><span><i class="ibd-dot" style="background:#0A84FF"></i>골격근량</span><span><i class="ibd-dot" style="background:#FF9F0A"></i>체지방량</span></div>`; }
+function ibdForm(){ const L=ibdList(), last=L[L.length-1]||{};
+  return `<div class="ibd-form"><div class="ibd-f"><label>날짜<input type="date" id="ibdD" value="${today()}" max="${today()}"></label>${IBD_K.map(([k,n,u]) => `<label>${n} <small>${u}</small><input type="number" id="ibd_${k}" step="${k==='vf'||k==='bmr'?1:.1}" inputmode="decimal" placeholder="${last[k]!=null?last[k]:''}"></label>`).join('')}</div>
+    <label class="small" style="display:flex;gap:6px;align-items:center;margin-top:6px"><input type="checkbox" id="ibdSync" checked style="width:auto">몸무게 기록·근육량 지수(FFMI)에도 넣기</label>
+    <div class="row" style="gap:6px;margin-top:8px"><button class="btn sm primary" data-ibd="save">저장</button><button class="btn sm ghost" data-ibd="cancel">닫기</button></div></div>`; }
+function ibdCardHtml(){ const L=ibdList(), last=L[L.length-1], prev=L[L.length-2], first=L[0];
+  const head=`<div class="spread"><h2>체성분(인바디) 기록 ${tip('헬스장·보건소의 체성분 측정기(인바디 등) 결과지를 옮겨 적어요. 골격근량과 체지방량이 어떻게 움직였는지 지난번·처음과 견주고, 근육·지방 변화로 흐름을 알려 줘요. 측정기는 몸의 물 양에 민감해서, 같은 시각(아침 공복·운동 전)·같은 기계로 4주마다 재면 비교가 정확해요. 진단이 아니라 참고용이에요.')}</h2>${L.length?`<button class="btn sm ghost" data-ibd="open">＋ 결과 적기</button>`:''}</div>`;
+  if(!L.length) return `<div class="card ibd-card">${head}<p class="small muted" style="margin:4px 0 8px">체성분 결과지가 있으면 적어 보세요. 근육과 지방이 어떻게 바뀌는지 따로 볼 수 있어요.</p>${ibdForm()}</div>`;
+  const dd=Math.round((parseYmd(today())-parseYmd(last.d))/864e5), T=prev?ibdType(prev,last):null, TF=L.length>2?ibdType(first,last):null;
+  const cell=([k,n,u,good]) => { if(last[k]==null) return ''; const dv=prev&&prev[k]!=null?Math.round((last[k]-prev[k])*10)/10:null, cl=dv==null||!dv||!good?'':(dv*good>0?'up':'dn');
+    return `<div><small>${n}</small><b>${k==='bmr'?num(last[k]):last[k]}<em>${u}</em></b>${dv!=null?`<i class="${cl}">${dv>0?'▲':dv<0?'▼':'–'} ${Math.abs(dv)}</i>`:''}</div>`; };
+  return `<div class="card ibd-card">${head}${IBD_OPEN?ibdForm():''}
+    <p class="small muted" style="margin:2px 0 8px">${last.d.slice(2).replace(/-/g,'.')} 측정${prev?` · 지난번(${prev.d.slice(5).replace('-','.')})과 비교`:''} · ${dd>=28?'<b style="color:#FF9F0A">다시 잴 때예요</b>':`다음 측정까지 ${28-dd}일`}</p>
+    <div class="ibd-g">${IBD_K.map(cell).join('')}</div>
+    ${T?`<p class="small ibd-t ${T[2]}">${T[0]} ${T[1]}</p>`:''}
+    ${TF?`<p class="small muted" style="margin:4px 0 0">처음(${first.d.slice(2).replace(/-/g,'.')}) 대비 골격근 ${first.smm!=null&&last.smm!=null?`${last.smm-first.smm>=0?'+':''}${(last.smm-first.smm).toFixed(1)}kg`:'-'} · 체지방 ${first.fat!=null&&last.fat!=null?`${last.fat-first.fat>=0?'+':''}${(last.fat-first.fat).toFixed(1)}kg`:'-'}</p>`:''}
+    ${ibdChart(L)}
+    <details class="small" style="margin-top:8px"><summary>지난 측정 ${L.length}번</summary>${L.slice().reverse().map(x => `<div class="ibd-h"><span>${x.d.slice(2).replace(/-/g,'.')}</span><span>${x.w!=null?x.w+'kg':''}${x.smm!=null?` · 근 ${x.smm}`:''}${x.fat!=null?` · 지방 ${x.fat}`:''}${x.pbf!=null?` · ${x.pbf}%`:''}</span><button class="btn sm ghost" data-ibdx="${x.id}" aria-label="지우기">✕</button></div>`).join('')}</details></div>`; }
+function ibdRedraw(){ const el=document.querySelector('.ibd-card'); if(!el) return; const w=document.createElement('div'); w.innerHTML=ibdCardHtml(); el.replaceWith(w.firstElementChild); }
+document.addEventListener('click', ev => { const b=ev.target.closest('[data-ibd]'); if(b){ const a=b.dataset.ibd;
+    if(a==='open'){ IBD_OPEN=true; return ibdRedraw(); } if(a==='cancel'){ IBD_OPEN=false; return ibdRedraw(); }
+    if(a==='save'){ const d=$('#ibdD').value, o={id:uid(), d}; if(!/^\d{4}-\d{2}-\d{2}$/.test(d)||d>today()) return toast('날짜를 다시 봐 주세요');
+      for(const [k,n] of IBD_K){ const v=parseFloat($('#ibd_'+k).value); if(isFinite(v)) o[k]=k==='vf'||k==='bmr'?Math.round(v):Math.round(v*10)/10; }
+      if(o.pbf==null&&o.fat!=null&&o.w) o.pbf=Math.round(o.fat/o.w*1000)/10; if(o.fat==null&&o.pbf!=null&&o.w) o.fat=Math.round(o.w*o.pbf/10)/10;
+      if(o.smm==null&&o.fat==null&&o.w==null) return toast('골격근량이나 체지방량을 적어 주세요');
+      if((o.w!=null&&(o.w<20||o.w>300))||(o.smm!=null&&(o.smm<5||o.smm>80))||(o.pbf!=null&&(o.pbf<2||o.pbf>70))) return toast('숫자를 다시 봐 주세요');
+      const L=(LS.get('ibd',[])||[]).filter(x => x.d!==d); L.push(o); L.sort((a,b2) => a.d<b2.d?-1:1); LS.set('ibd', L.slice(-60));
+      if($('#ibdSync')&&$('#ibdSync').checked){ if(o.w){ S.weights=S.weights.filter(x => x.date!==d).concat({date:d, kg:o.w}).sort((a,b2) => a.date<b2.date?-1:1); LS.set('weights', S.weights); }
+        if(o.pbf!=null){ const F=LS.get('ffmi',{}), man=(F.man||[]).filter(x => x.d!==d); man.push({d, bf:o.pbf}); man.sort((a,b2) => a.d<b2.d?-1:1); F.man=man.slice(-30); LS.set('ffmi', F); } }
+      IBD_OPEN=false; const L2=ibdList(), i=L2.findIndex(x => x.id===o.id), T=i>0?ibdType(L2[i-1],L2[i]):null; ibdRedraw(); return toast(T?`${T[0]} 저장했어요`:'체성분을 저장했어요'); } }
+  const x=ev.target.closest('[data-ibdx]'); if(x){ if(x.dataset.sure!=='1'){ x.dataset.sure='1'; x.textContent='지울까요?'; return; } LS.set('ibd', (LS.get('ibd',[])||[]).filter(y => y.id!==x.dataset.ibdx)); ibdRedraw(); } });
+window.__ibd={list:ibdList, type:ibdType, html:ibdCardHtml};
 function measureCardHtml(){ const L=S.measure, last=L[L.length-1], first=L[0], ht=+settings.height||0;
   const lv=k => { for(let i=L.length-1;i>=0;i--) if(L[i][k]!=null) return L[i][k]; return null; }, wa=lv('waist'), hp=lv('hip'), whr=wa&&hp?wa/hp:null, whtr=wa&&ht?wa/ht:null;
   const rows=MS_K.map(([k,n]) => { const vs=L.map(x => x[k]).filter(x => x!=null), cur=vs[vs.length-1], d=vs.length>1?Math.round((cur-vs[0])*10)/10:null;
