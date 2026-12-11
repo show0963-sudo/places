@@ -1205,3 +1205,5 @@ button.pg-tag.due{display:block;margin-top:4px;border:0;cursor:pointer;backgroun
 .bf-bar{position:relative;height:10px;border-radius:6px;margin:10px 0 4px;background:rgba(127,127,127,.15);overflow:visible}.bf-s{position:absolute;top:0;height:100%}.bf-s.s0{background:rgba(10,132,255,.45);border-radius:6px 0 0 6px}.bf-s.s1{background:rgba(48,209,88,.6)}.bf-s.s2{background:rgba(48,209,88,.35)}.bf-s.s3{background:rgba(255,159,10,.45)}.bf-s.s4{background:rgba(255,69,58,.45);border-radius:0 6px 6px 0}
 .bf-m{position:absolute;top:-4px;width:4px;height:18px;margin-left:-2px;border-radius:2px;background:var(--txt-1,#888);box-shadow:0 0 0 2px rgba(127,127,127,.35)}
 .bf-lb{display:flex;justify-content:space-between;font-size:11px;color:var(--txt-3)}.bf-tr{display:grid;grid-template-columns:80px 1fr;gap:8px;align-items:center;margin-top:6px}.bf-tr small{color:var(--txt-3);font-size:12px}.bf-tr small.dn{color:var(--ok)}.bf-tr small.up{color:var(--warn)}
+
+.qt-msg{margin:-4px 0 10px}
