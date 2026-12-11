@@ -836,6 +836,15 @@ const B = {
     g.add(mesh(new THREE.TorusGeometry(0.645, 0.045, 6, 24), band, 0, 0.56, -0.02, Math.PI / 2 - 0.1, 0, 0));
     for(const sx of [-1, 1]) g.add(mesh(new THREE.BoxGeometry(0.07, 0.6, 0.03), m, sx * 0.14, 0.2, -0.7, 0.25, 0, sx * 0.25));
     if(k.big) g.scale.setScalar(1.15); return { bone: 'head', obj: g }; },
+  // 버들 왕관: 머리 둘레 버들가지 고리+연두 잎 열둘+왼쪽 귀 위에 꽂은 버들피리(연두 관+흰 속), 잎이 살랑
+  willowcrown: (k) => { const g = new THREE.Group(); const br = M(0x7a5a2a); const lf = M(0x9ad86a); const pp = M(0xb8e07a); const wh = M(0xf4f8e0);
+    g.add(mesh(new THREE.TorusGeometry(0.6, 0.035, 5, 28), br, 0, 0.72, -0.02, Math.PI / 2 - 0.12, 0, 0));
+    const leaves = new THREE.Group(); g.add(leaves);
+    for(let i = 0; i < 12; i++){ const a = i / 12 * Math.PI * 2; leaves.add(mesh(new THREE.SphereGeometry(0.07, 5, 3), lf, Math.sin(a) * 0.62, 0.76 + (i % 2) * 0.04, Math.cos(a) * 0.62 - 0.02, 0, a, 0.5, [0.45, 1.7, 0.25])); }
+    const pipe = new THREE.Group(); pipe.position.set(-0.55, 0.82, 0.12); pipe.rotation.set(0, 0, 0.5); g.add(pipe);
+    pipe.add(mesh(new THREE.CylinderGeometry(0.045, 0.045, 0.42, 8), pp, 0, 0.21, 0)); pipe.add(mesh(new THREE.CylinderGeometry(0.03, 0.03, 0.03, 8), wh, 0, 0.43, 0));
+    g.userData.efx = t => { leaves.rotation.y = Math.sin(t * 1.2) * 0.05; };
+    return { bone: 'head', obj: g }; },
   // 해달 이마띠: 쪽빛 띠+이마 가운데 해 반쪽(금색, 햇살)과 달 반쪽(남색, 별 하나)이 붙은 둥근 패, 햇살이 천천히 돎
   sunmoonband: (k) => { const g = new THREE.Group(); const band = M(0x2a3a6a); band.side = THREE.DoubleSide; const gold = M(0xf8b83a, { emissive: 0x6a4a0a }); const navy = M(0x1a2a5a); const wh = M(0xfff8d0, { emissive: 0x8a8a6a });
     g.add(mesh(new THREE.CylinderGeometry(0.55, 0.58, 0.16, 26, 1, true), band, 0, 0.56, -0.02, -0.14, 0, 0));
