@@ -682,6 +682,8 @@ body.inst-drum .kw-card{display:none}
 .lst-hist{margin-top:8px;font-size:13px}.lst-hist summary{cursor:pointer;font-weight:600}.lst-hist div{display:flex;justify-content:space-between;gap:8px;padding:5px 0;border-top:1px solid rgba(128,128,128,.15)}.lst-hist span{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.lst-hist small{white-space:nowrap;opacity:.75}.lst-y{color:#FFD60A;font-weight:400}
 .lib-head{margin-top:16px}.lib-head h3{margin:0 0 8px}.lib-tools{display:grid;grid-template-columns:1fr auto;gap:8px;margin-bottom:8px}.lib-tools input{min-width:0}.lib-f{grid-column:1/-1;display:flex;gap:6px;flex-wrap:wrap;order:3}.lib-f button{padding:6px 12px;border-radius:999px;font-size:12.5px}.lib-f button.on{background:var(--accent);color:#fff;font-weight:700}.lib-tools select{width:auto}
 .lib-fav{flex:none;align-self:center;background:none!important;border:0!important;box-shadow:none!important;padding:4px 6px!important;font-size:20px!important;line-height:1;color:rgba(160,160,170,.7);cursor:pointer}.lib-fav.on{color:#FFD60A}
+.bdf{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin:0 0 8px}.bdf button{padding:5px 11px;border-radius:999px;font-size:12.5px}.bdf button.on{background:var(--accent);color:#fff;font-weight:700}.bdf select{width:auto;margin-left:auto;font-size:12.5px}
+.bd-more{display:block;width:100%;margin-top:8px;padding:8px;border-radius:12px;font-size:13px}
 .im-bar{display:flex;height:12px;border-radius:6px;overflow:hidden;background:rgba(120,120,128,.15);margin-top:10px}.im-bar i{display:block;height:100%}.im-bar .ct{background:#34C759}.im-bar .sc{background:#0A84FF}.im-bar .out{background:#FF9500}
 .iv-ans button.ok{background:rgba(52,199,89,.22)!important}.iv-ans button.no{background:rgba(255,59,48,.2)!important}
 .rhy-play{margin:4px 0 10px;padding:14px;border:1px solid var(--line);border-radius:16px;background:var(--bg)}
@@ -1826,6 +1828,7 @@ body.inst-drum .kw-card{display:none}
   </div>
   <div class="card" style="margin-top:12px">
     <div class="card-head"><h2>연주 기록</h2><span class="hint" id="bdCount"></span></div>
+    <div class="bdf" id="bdF"><button data-bdf="piece" title="위 점수 흐름에서 고른 곡만 보여요">고른 곡만</button><button data-bdf="audio">🎧 녹음 있는 것</button><button data-bdf="top">90점 이상</button><select id="bdSort" aria-label="정렬"><option value="new">최신 순</option><option value="hi">점수 높은 순</option><option value="lo">점수 낮은 순</option></select></div>
     <div id="bdList"></div>
   </div>
 </section>
@@ -3748,6 +3751,12 @@ $('#qtCard').addEventListener('click',e=>{const g=e.target.closest('[data-qtgo]'
 function qtRemind(){const c=qtCfg();if(!c.ask||!qtIsQuiet())return;const k=todayKey();if(LS.get('quietAsk','')===k)return;LS.set('quietAsk',k);
   const M=QT_MUTE[careKind()]||QT_MUTE.str;setTimeout(()=>toast(c.mute?`🌙 조용한 시간이에요. ${qtJ(M[0],'을','를')} 챙겼나요?`:`🌙 조용한 시간이에요. 이웃을 위해 ${qtJ(M[0],'을','를')} 쓰거나 소리 없는 연습도 좋아요`,4200),600)}
 window.__qt={isQuiet:qtIsQuiet,next:qtNext,show:qtShow,cfg:qtCfg};
+
+/* ---------- 연주 기록 걸러 보기: 위 곡만(#bdPiece)·녹음 있는 것·90점 이상·정렬(최신/높은/낮은), 60판 넘으면 더 보기 ---------- */
+$('#bdF').addEventListener('click',e=>{const b=e.target.closest('[data-bdf]');if(!b)return;BDF[b.dataset.bdf]=!BDF[b.dataset.bdf];BDF.n=60;renderBoard()});
+$('#bdSort').addEventListener('change',e=>{BDF.sort=e.target.value;BDF.n=60;renderBoard()});
+$('#bdList').addEventListener('click',e=>{if(e.target.closest('[data-bdmore]')){BDF.n+=60;renderBoard()}});
+$('#bdPiece').addEventListener('change',()=>{if(BDF.piece)renderBoard()});
 
 /* ---------- 내 악보 찾기·걸러 보기·정렬·즐겨찾기: #libQ 글자, #libF 전체/★/곡/연습곡, #libSort 최근·이름·최고 점수·많이 친 순(settings.libView), r.fav는 맨 위 ---------- */
 let LIB_T=0;
@@ -7012,7 +7021,7 @@ function fxFrame(){if(!FX.on)return;
   const meas=$('#liveMeasure').textContent||'';$('#fxMeas').innerHTML=esc(meas)+(done.length>=4?`<span class="fx-acc">정확 ${Math.round(good/done.length*100)}%</span>`:'')}
 
 /* ---------- 결과표: 연주할 때마다 자동으로 쌓이는 기록 ---------- */
-let bdRange='week';
+let bdRange='week';const BDF={piece:false,audio:false,top:false,sort:'new',n:60};
 function bdSince(){const d=new Date();d.setHours(0,0,0,0);if(bdRange==='week'){d.setDate(d.getDate()-((d.getDay()+6)%7));return d.getTime()}if(bdRange==='month'){d.setDate(1);return d.getTime()}return 0}
 function renderBoard(){const since=bdSince(),T=takes.filter(t=>t.t>=since).slice().reverse();
   let sec=0;for(const k in practiceLog){const[y,m,dd]=k.split('-').map(Number);if(new Date(y,m-1,dd).getTime()>=since)sec+=practiceLog[k]}
@@ -7021,13 +7030,15 @@ function renderBoard(){const since=bdSince(),T=takes.filter(t=>t.t>=since).slice
   const names={};for(const t of T)if(!names[t.pid])names[t.pid]=t.pname;const ids=Object.keys(names);const sel=$('#bdPiece');const keep=sel.value;
   sel.innerHTML=ids.map(id=>`<option value="${esc(id)}">${esc(names[id])}</option>`).join('');if(ids.includes(keep))sel.value=keep;
   $('#bdTrendCard').style.display=ids.length?'':'none';bdBars();
-  $('#bdCount').textContent=T.length?`${T.length}판`:'';
-  $('#bdList').innerHTML=T.length?T.slice(0,60).map(t=>{const d=new Date(t.t),today=todayKey(d)===todayKey();
+  let TL=T.filter(t=>(!BDF.piece||t.pid===sel.value)&&(!BDF.audio||t.audio)&&(!BDF.top||t.score>=90));if(BDF.sort==='hi')TL=TL.slice().sort((a,b)=>b.score-a.score);if(BDF.sort==='lo')TL=TL.slice().sort((a,b)=>a.score-b.score);
+  $$('#bdF [data-bdf]').forEach(b=>b.classList.toggle('on',!!BDF[b.dataset.bdf]));$('#bdSort').value=BDF.sort;const fOn=BDF.piece||BDF.audio||BDF.top;
+  $('#bdCount').textContent=T.length?(fOn?`${TL.length}/${T.length}판`:`${T.length}판`):'';
+  $('#bdList').innerHTML=TL.length?TL.slice(0,BDF.n).map(t=>{const d=new Date(t.t),today=todayKey(d)===todayKey();
       const when=(today?'오늘 ':`${d.getMonth()+1}/${d.getDate()} `)+d.toTimeString().slice(0,5);
       const col=t.score>=90?'var(--ok)':t.score>=70?'var(--ink)':'var(--danger)';
       return`<div class="bd-row"><div class="t"><b>${esc(t.pname||'')}</b><span>${when} · ${t.sm+1}~${t.em+1}마디${t.wait?' · 음 기다리기':` · ${t.bpm} BPM`}</span></div>
-        <span class="s" style="color:${col}">${t.score}</span>${t.audio?`<button data-bdl="${t.t}" aria-label="녹음 듣기">듣기</button>`:''}<button data-bdp="${t.t}" class="primary" title="같은 곡, 같은 구간으로 바로 연습">다시</button></div>`}).join('')
-    :`<div class="bd-empty">아직 기록이 없어요. 연습 목록에서 곡을 누르면 바로 시작하고, 끝나면 여기에 모여요.</div>`;
+        <span class="s" style="color:${col}">${t.score}</span>${t.audio?`<button data-bdl="${t.t}" aria-label="녹음 듣기">듣기</button>`:''}<button data-bdp="${t.t}" class="primary" title="같은 곡, 같은 구간으로 바로 연습">다시</button></div>`}).join('')+(TL.length>BDF.n?`<button class="bd-more" data-bdmore="1">${TL.length-BDF.n}판 더 보기</button>`:'')
+    :T.length?`<div class="bd-empty">고른 조건에 맞는 기록이 없어요.</div>`:`<div class="bd-empty">아직 기록이 없어요. 연습 목록에서 곡을 누르면 바로 시작하고, 끝나면 여기에 모여요.</div>`;
   $$('[data-bdl]').forEach(b=>b.onclick=async()=>{const row=b.closest('.bd-row');const old=row.nextElementSibling;if(old&&old.tagName==='AUDIO'){old.remove();return}
     const v=await DB.get('videos','take|'+b.dataset.bdl);if(!v||!v.blob){toast('녹음이 지워졌어요');return}const a=document.createElement('audio');a.controls=true;a.autoplay=true;a.style.width='100%';a.src=URL.createObjectURL(v.blob);row.after(a)});
   $$('[data-bdp]').forEach(b=>b.onclick=async()=>{const t=takes.find(x=>x.t===+b.dataset.bdp);if(!t)return;ensureAudio();
