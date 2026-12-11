@@ -802,6 +802,12 @@ const B = {
     g.add(mesh(new THREE.TorusGeometry(0.6, 0.09, 6, 22), b, 0, 0.62, -0.01, Math.PI / 2 - 0.1, 0, 0));
     g.add(mesh(new THREE.IcosahedronGeometry(0.16, 1), b, 0, 1.22, -0.06));
     if(k.big) g.scale.setScalar(1.15); return { bone: 'head', obj: g }; },
+  // 팥죽 주걱: 등에 비스듬히 멘 커다란 나무 주걱(납작한 타원 머리에 팥죽 자국)
+  riceladle: (k) => { const g = new THREE.Group(); const w = M(k.c || 0xc8a070, { roughness: 0.8 }); const juk = M(0x8a2a2a, { roughness: 0.5 });
+    g.add(mesh(new THREE.CylinderGeometry(0.05, 0.06, 1.3, 6), w, 0, 0, 0));
+    g.add(mesh(new THREE.SphereGeometry(0.26, 10, 6), w, 0, 0.78, 0, 0, 0, 0, [1, 1.35, 0.25]));
+    g.add(mesh(new THREE.SphereGeometry(0.17, 8, 5), juk, 0, 0.82, -0.05, 0, 0, 0, [1, 1.2, 0.2]));
+    g.position.set(0.05, 0.25, -0.52); g.rotation.set(0.15, 0, -0.55); return { bone: 'chest', obj: g }; },
   // 집배원 모자: 빨간 납작 원통 모자+앞 검은 챙+금색 우편 휘장(봉투 모양)
   postcap: (k) => { const g = new THREE.Group(); const m = M(k.c || 0xd83a3a, { roughness: 0.7 }); const gold = M(k.c2 || 0xf0c040, { metalness: 0.4, roughness: 0.4 }); const blk = M(0x2a2a2a, { roughness: 0.5 });
     g.add(mesh(new THREE.CylinderGeometry(0.66, 0.6, 0.36, 20), m, 0, 0.72, -0.02, -0.1, 0, 0));

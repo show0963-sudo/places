@@ -502,6 +502,13 @@ export function buildWorld(act, maps, art){
       const slot = new THREE.Mesh(new THREE.BoxGeometry(0.3, 0.05, 0.05), new THREE.MeshStandardMaterial({ color: 0x2a2a2a })); slot.position.set(0, 0.85, 0.34); gg.add(slot);
       gg.position.set(spot.x, TOPY, spot.z); g.add(gg); }
   }
+  if(act === 67){ // 동지 팥죽 끓는 부엌: 길에서 먼 곳에 김 나는 가마솥
+    const spot = tiles.filter(t => !t.edge && t.c >= 6 && t.c <= COLS - 11 && t.r >= 4 && t.r <= ROWS - 5 && (t.kind === 'grass' || t.kind === 'meadow') && !nodes.some(n => Math.abs(n.c - t.c) + Math.abs(n.r - t.r) <= 1)).sort((a, b) => b.dd - a.dd)[0];
+    if(spot){ spot.kind = 'built'; const gg = new THREE.Group(); const iron = new THREE.MeshStandardMaterial({ color: 0x2a2a2e, roughness: 0.5, metalness: 0.4 }); const pot = new THREE.Mesh(new THREE.SphereGeometry(0.55, 14, 8, 0, Math.PI * 2, Math.PI / 2.4, Math.PI / 1.8), iron); pot.position.y = 0.55; gg.add(pot);
+      const rim = new THREE.Mesh(new THREE.TorusGeometry(0.56, 0.06, 6, 18), iron); rim.rotation.x = Math.PI / 2; rim.position.y = 0.68; gg.add(rim); const juk = new THREE.Mesh(new THREE.CircleGeometry(0.5, 16), new THREE.MeshStandardMaterial({ color: 0x8a2a2a })); juk.rotation.x = -Math.PI / 2; juk.position.y = 0.62; gg.add(juk);
+      const base = new THREE.Mesh(new THREE.CylinderGeometry(0.65, 0.7, 0.3, 10), new THREE.MeshStandardMaterial({ color: 0x9a8a7a })); base.position.y = 0.15; gg.add(base);
+      gg.position.set(spot.x, TOPY, spot.z); g.add(gg); }
+  }
   W.obs = null;
   if(act === 31){ // 유성우 천문대: 길에서 먼 곳에 둥근 돔 천문대, 위로 별똥별이 지나가요
     const spot = tiles.filter(t => !t.edge && t.c >= 6 && t.c <= COLS - 11 && t.r >= 4 && t.r <= ROWS - 5 && (t.kind === 'grass' || t.kind === 'meadow') && !nodes.some(n => Math.abs(n.c - t.c) + Math.abs(n.r - t.r) <= 1)).sort((a, b) => b.dd - a.dd)[0];
