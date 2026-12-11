@@ -488,6 +488,13 @@ export function buildWorld(act, maps, art){
       const cols = [0xe83a3a, 0x2a6ae8, 0xf0c040, 0x3aa84a]; for(let i = 0; i < 6; i++){ const f = new THREE.Mesh(new THREE.ConeGeometry(0.1, 0.22, 3), new THREE.MeshStandardMaterial({ color: cols[i % 4] })); f.position.set(-0.3 - i * 0.22, 2.0 - i * 0.18, 0); f.rotation.z = Math.PI; gg.add(f); }
       gg.position.set(spot.x, TOPY, spot.z); g.add(gg); }
   }
+  if(act === 65){ // 감나무 마을 까치밥: 길에서 먼 곳에 주홍 감이 열린 감나무
+    const spot = tiles.filter(t => !t.edge && t.c >= 6 && t.c <= COLS - 11 && t.r >= 4 && t.r <= ROWS - 5 && (t.kind === 'grass' || t.kind === 'meadow') && !nodes.some(n => Math.abs(n.c - t.c) + Math.abs(n.r - t.r) <= 1)).sort((a, b) => b.dd - a.dd)[0];
+    if(spot){ spot.kind = 'built'; const gg = new THREE.Group(); const tr = new THREE.Mesh(new THREE.CylinderGeometry(0.1, 0.16, 1.4, 6), new THREE.MeshStandardMaterial({ color: 0x5a3a2a })); tr.position.y = 0.7; gg.add(tr);
+      const crown = new THREE.Mesh(new THREE.IcosahedronGeometry(0.75, 1), new THREE.MeshStandardMaterial({ color: 0xb8782a, flatShading: true })); crown.position.y = 1.6; gg.add(crown);
+      const fm = new THREE.MeshStandardMaterial({ color: 0xf07a20, emissive: 0x803010, emissiveIntensity: 0.3 }); for(let i = 0; i < 8; i++){ const a = i / 8 * 6.28; const f = new THREE.Mesh(new THREE.SphereGeometry(0.1, 8, 6), fm); f.position.set(Math.cos(a) * 0.7, 1.4 + (i % 3) * 0.2, Math.sin(a) * 0.7); gg.add(f); }
+      gg.position.set(spot.x, TOPY, spot.z); g.add(gg); }
+  }
   W.obs = null;
   if(act === 31){ // 유성우 천문대: 길에서 먼 곳에 둥근 돔 천문대, 위로 별똥별이 지나가요
     const spot = tiles.filter(t => !t.edge && t.c >= 6 && t.c <= COLS - 11 && t.r >= 4 && t.r <= ROWS - 5 && (t.kind === 'grass' || t.kind === 'meadow') && !nodes.some(n => Math.abs(n.c - t.c) + Math.abs(n.r - t.r) <= 1)).sort((a, b) => b.dd - a.dd)[0];
