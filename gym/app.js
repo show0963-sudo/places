@@ -1692,6 +1692,50 @@ document.addEventListener('click', ev => { const t=ev.target.closest('.sck-card 
   if(a==='save'){ const m=[...SCK.rv].sort((x,y) => x-y); v.n[v.k]=(v.n[v.k]||0)+1; const mm=(v.miss[v.k]||[0,0,0,0,0,0]).slice(0,6); while(mm.length<6) mm.push(0); m.forEach(i => { mm[i]++; }); v.miss[v.k]=mm;
     v.hist=[{d:today(), k:v.k, m}, ...v.hist].slice(0,60); LS.set('sck',v); SCK={ck:new Set(), mode:'check', rv:new Set()}; toast(m.length?`다음엔 ${C[m[0]][0]}부터 챙겨요`:'셋업을 다 지켰어요 👏'); return sckRedraw(); } });
 window.__sck={st:sckSt, get:() => SCK};
+/* ---------- 🏁 1RM 도전 날: 기록의 추정 1RM(bestE1, 직접 ±2.5)으로 준비 세트(빈 바·40·60·75·85%)와 세 번 시도(92% → 느낌대로 +2~6% → 마지막) 순서, 단계마다 쉬는 시간 타이머·beep, 성공/실패·느낌, 끝나면 logs type test. gym.omx {k,adj{k},hist 30} ---------- */
+const OMX_K=['squatbb','benchbb','deadlift','ohp'];
+let OMX=null;
+function omxSt(){ const v=LS.get('omx',null); const o=v&&typeof v==='object'?v:{}; if(!EXK[o.k]) o.k='squatbb'; o.adj=o.adj||{}; o.hist=Array.isArray(o.hist)?o.hist:[]; return o; }
+function omxR(x){ return Math.max(20, Math.round(x/2.5)*2.5); }
+function omxEst(v, k){ const b=bestE1(k); return b>0 ? omxR(b)+(+v.adj[k]||0) : (+v.adj[k]||0); }
+function omxLifts(){ const L=[...OMX_K]; const seen=new Set(L); S.logs.slice(-80).forEach(l => (l.items||[]).forEach(it => { const e=EXK[it.k]; if(e && e.w && e.p!=='iso' && !seen.has(it.k) && it.sets.some(x => +x.kg>0)){ seen.add(it.k); L.push(it.k); } })); return L.slice(0,8); }
+function omxPlan(est){ const W=[]; if(est>=50) W.push({kg:20, r:10, rest:60}); [[.4,5,90],[.6,3,90],[.75,2,120],[.85,1,150]].forEach(([p,r,rest]) => { const kg=omxR(est*p); if(!W.length || kg>W[W.length-1].kg) W.push({kg, r, rest}); }); return W; }
+function omxFmt(t){ t=Math.max(0,Math.ceil(t)); return `${Math.floor(t/60)}:${String(t%60).padStart(2,'0')}`; }
+function omxCardHtml(){ const v=omxSt(), k=v.k, e=EXK[k], est=omxEst(v,k), base=bestE1(k);
+  const head=`<div class="spread"><h2>🏁 1RM 도전 날 ${tip('한 번에 들 수 있는 가장 무거운 무게(1RM)를 안전하게 재는 순서를 짜 줘요. 기록으로 추정한 1RM에서 준비 세트를 차례로 올리고, 세 번 시도해요. 첫 시도는 확실히 드는 무게(약 92%), 그다음은 느낌대로 조금씩. 세이프티 바나 보조자 없이 하지 마세요. 아프거나 자세가 무너지면 바로 멈춰요. 몇 달에 한 번이면 충분해요.')}</h2></div>`;
+  if(OMX && OMX.k===k){ const st=OMX.steps[OMX.i], rest=OMX.restEnd?Math.max(0,(OMX.restEnd-Date.now())/1000):0;
+    const rows=OMX.steps.map((x,i) => `<div class="omx-s ${i===OMX.i?'cur':''} ${x.res==='ok'?'ok':x.res==='no'?'no':''}"><span>${x.att?`${x.att}차 시도`:'준비'}</span><b>${x.kg}kg × ${x.r}</b><em>${x.res==='ok'?'✓':x.res==='no'?'✕':''}</em></div>`).join('');
+    if(OMX.done){ const best=Math.max(0,...OMX.steps.filter(x => x.att && x.res==='ok').map(x => x.kg)); return `<div class="card omx-card">${head}<div class="omx-end"><small>${esc(e.n)}</small><b>${best?`${best}kg`:'기록 없음'}</b><span>${best?(best>base+0.01?'🏆 추정보다 높아요! 새 최고 기록':'오늘 든 가장 무거운 무게예요'):'성공한 시도가 없어요. 다음엔 첫 시도를 조금 낮춰요'}</span></div>
+      <div class="omx-list">${rows}</div><div class="row" style="gap:6px;margin-top:10px"><button class="btn primary" data-omx="save" style="flex:2">${ico('check')}기록하기</button><button class="btn ghost" data-omx="quit" style="flex:1">닫기</button></div></div>`; }
+    return `<div class="card omx-card">${head}<div class="omx-now ${rest>0?'rest':''}"><small>${st.att?`${st.att}차 시도`:`준비 ${OMX.i+1}/${OMX.wn}`}</small><b>${st.kg}kg × ${st.r}</b>${rest>0?`<span>쉬는 시간 <i id="omxT">${omxFmt(rest)}</i></span>`:`<span>${st.att?'숨 채우고 배에 힘, 셋업을 확인하고 들어요':'가볍게, 빠르고 깨끗하게'}</span>`}</div>
+      ${st.att?`<div class="omx-pick"><button class="btn" data-omxr="ok:easy">✓ 쉬웠어요</button><button class="btn" data-omxr="ok:mid">✓ 딱 좋아요</button><button class="btn" data-omxr="ok:hard">✓ 겨우</button><button class="btn ghost" data-omxr="no">✕ 실패</button></div>`:`<div class="row" style="margin-top:8px"><button class="btn primary" data-omxr="ok:w" style="flex:1">${ico('check')}했어요 · 다음</button></div>`}
+      <div class="omx-list">${rows}</div><div class="row" style="gap:6px;margin-top:8px">${rest>0?`<button class="btn ghost sm" data-omx="skip">쉬는 시간 건너뛰기</button>`:''}<button class="btn ghost sm" data-omx="end">여기서 끝내기</button></div></div>`; }
+  const W=omxPlan(est||60);
+  return `<div class="card omx-card">${head}<div class="omx-l">${omxLifts().map(x => `<button class="chip ${x===k?'on':''}" data-omxk="${x}">${esc(EXK[x].n)}</button>`).join('')}</div>
+    <div class="omx-est"><span>추정 1RM</span><button class="btn sm ghost" data-omxa="-2.5">−</button><b>${est?`${est}kg`:'모름'}</b><button class="btn sm ghost" data-omxa="2.5">+</button><small>${base?`기록에서 ${omxR(base)}kg`:'기록이 없어요. 대략 정해요'}</small></div>
+    ${est?`<div class="omx-list">${W.map(x => `<div class="omx-s"><span>준비</span><b>${x.kg}kg × ${x.r}</b><em>${omxFmt(x.rest)}</em></div>`).join('')}<div class="omx-s att"><span>1차 시도</span><b>${omxR(est*.92)}kg × 1</b><em>3~5분</em></div><div class="omx-s att"><span>2·3차</span><b>느낌대로 +2~6%</b><em></em></div></div>
+    <div class="row" style="margin-top:10px"><button class="btn primary" data-omx="go" style="flex:1">${ico('play')}도전 시작</button></div>`:`<p class="small muted" style="margin:10px 0 0">+ 단추로 대략적인 1RM을 정하면 순서를 짜 드려요.</p>`}
+    ${v.hist.filter(h => h.k===k).slice(0,3).map(h => `<p class="small muted" style="margin:6px 0 0">${h.d.slice(5).replace('-','/')} · ${h.kg?`${h.kg}kg`:'성공 없음'}</p>`).join('')}</div>`; }
+function omxRedraw(){ const el=document.querySelector('.omx-card'); if(!el) return; const w=document.createElement('div'); w.innerHTML=omxCardHtml(); el.replaceWith(w.firstElementChild); }
+function omxTick(){ if(!OMX || !OMX.restEnd) return; const t=$('#omxT'), left=(OMX.restEnd-Date.now())/1000; if(left<=0){ OMX.restEnd=0; try{ beep(); }catch(e){} try{ navigator.vibrate&&navigator.vibrate([120,80,120]); }catch(e){} return omxRedraw(); } if(t) t.textContent=omxFmt(left); }
+function omxNextAttempt(prev, feel){ const inc=feel==='easy'?.06:feel==='mid'?.04:.02; return omxR(prev*(1+inc)); }
+document.addEventListener('click', ev => { const t=ev.target.closest('.omx-card [data-omxk],.omx-card [data-omxa],.omx-card [data-omx],.omx-card [data-omxr]'); if(!t) return; const v=omxSt();
+  if(t.dataset.omxk){ if(OMX) return; v.k=t.dataset.omxk; LS.set('omx',v); return omxRedraw(); }
+  if(t.dataset.omxa){ if(OMX) return; const d=+t.dataset.omxa, cur=omxEst(v,v.k); if(!cur){ if(d>0) v.adj[v.k]=60; } else if(cur+d>=20) v.adj[v.k]=(+v.adj[v.k]||0)+d; LS.set('omx',v); return omxRedraw(); }
+  if(t.dataset.omxr){ if(!OMX) return; const st=OMX.steps[OMX.i], [r,feel]=t.dataset.omxr.split(':'); st.res=r==='ok'?'ok':'no'; st.feel=feel||'';
+    if(st.att){ const fails=OMX.steps.filter(x => x.att && x.res==='no').length; const lastOk=OMX.steps.filter(x => x.att && x.res==='ok').map(x => x.kg).pop();
+      if(st.att>=3 || (r==='no' && fails>=2) || (r==='ok' && feel==='hard' && st.att>=2)){ OMX.done=true; clearInterval(OMX.iv); return omxRedraw(); }
+      const nk=r==='ok'?omxNextAttempt(st.kg, feel):(lastOk?st.kg:omxR(st.kg*.97)); OMX.steps.push({kg:nk, r:1, att:st.att+1, rest:240}); }
+    OMX.i++; if(!OMX.steps[OMX.i]){ OMX.done=true; clearInterval(OMX.iv); return omxRedraw(); } OMX.restEnd=Date.now()+(st.att?240:st.rest||90)*1000; return omxRedraw(); }
+  const a=t.dataset.omx;
+  if(a==='go'){ const est=omxEst(v,v.k); if(!est) return; const W=omxPlan(est); OMX={k:v.k, est, steps:[...W.map(x => ({...x})), {kg:omxR(est*.92), r:1, att:1, rest:240}], wn:W.length, i:0, restEnd:0, t0:Date.now()}; OMX.iv=setInterval(omxTick, 500); return omxRedraw(); }
+  if(a==='skip'){ if(OMX){ OMX.restEnd=0; } return omxRedraw(); }
+  if(a==='end'){ if(OMX){ OMX.done=true; clearInterval(OMX.iv); } return omxRedraw(); }
+  if(a==='quit'){ if(OMX) clearInterval(OMX.iv); OMX=null; return omxRedraw(); }
+  if(a==='save'){ if(!OMX) return; const e=EXK[OMX.k], sets=OMX.steps.filter(x => x.res==='ok').map(x => ({kg:x.kg, reps:x.r, done:true})), best=Math.max(0,...OMX.steps.filter(x => x.att && x.res==='ok').map(x => x.kg)), now=Date.now(), dur=Math.max(5, Math.round((now-OMX.t0)/60000));
+    if(sets.length){ S.logs.push({id:uid(), date:today(), type:'test', name:`${e.n} 1RM 도전`, start:OMX.t0, end:now, dur, vol:Math.round(sets.reduce((s2,x) => s2+x.kg*x.reps,0)), kcal:Math.round(4*bw()*dur/60), items:[{k:OMX.k, sets}]}); saveLogs(); try{ syncLink(); }catch(e2){} }
+    v.hist=[{d:today(), k:OMX.k, kg:best}, ...v.hist].slice(0,30); v.adj[OMX.k]=0; LS.set('omx',v); clearInterval(OMX.iv); OMX=null; toast(best?`${e.n} ${best}kg를 기록했어요`:'기록했어요'); try{ render(); }catch(e2){} return; } });
+window.__omx={st:omxSt, plan:omxPlan, get:() => OMX};
 /* ---------- 자세 실수 고치기 퀴즈: 동작 화면 "흔한 실수"(MF)로 8문제 — 실수 보고 고치는 법 고르기/고치는 법 보고 어떤 실수인지 고르기, 틀린 것 가중. gym.mfq {best,hist 30,days,wrong{'키:i':n}} ---------- */
 let MFQ=null;
 function mfqItems(){ const G=new Map(); Object.entries(MF).forEach(([k,arr]) => { if(!EXK[k]) return; if(!G.has(arr)) G.set(arr,[]); G.get(arr).push(k); });
@@ -2397,7 +2441,7 @@ function renderMoves(){
   const xf=exFirsts(), anyLog=Object.keys(xf).length>0;
   const list=D.EX.filter(e => (S.moveG==='all'||e.g===S.moveG) && (!S.moveMine||e.t<=settings.tier) && !e.hide && (!q||e.n.includes(q)) && (!S.moveNew||!xf[e.k]) && (!S.moveFav||prefOf(e.k)>0));
   v.innerHTML = `<div class="hello"><h1>동작 안내</h1><p>동작 ${D.EX.length}개를 기구 단계별로 모았어요. 누르면 3D 시범과 순서, 주의할 점, 내 최고 기록이 보여요.</p></div>
-  ${exploreCardHtml(xf)}${backCardHtml()}${pqCardHtml()}${mmqCardHtml()}${plqCardHtml()}${pwqCardHtml()}${mfqCardHtml()}${sckCardHtml()}${nextTierHtml(xf)}${gbyCardHtml()}${ebcCardHtml()}${nxwCardHtml()}${diyCardHtml()}${kidCardHtml()}${senCardHtml()}${ptnCardHtml()}${spcCardHtml()}${eqhCardHtml()}${cmvCardHtml()}${vidCardHtml()}${fclCardHtml()}${gtmCardHtml()}${gtqCardHtml()}
+  ${exploreCardHtml(xf)}${backCardHtml()}${pqCardHtml()}${mmqCardHtml()}${plqCardHtml()}${pwqCardHtml()}${mfqCardHtml()}${sckCardHtml()}${omxCardHtml()}${nextTierHtml(xf)}${gbyCardHtml()}${ebcCardHtml()}${nxwCardHtml()}${diyCardHtml()}${kidCardHtml()}${senCardHtml()}${ptnCardHtml()}${spcCardHtml()}${eqhCardHtml()}${cmvCardHtml()}${vidCardHtml()}${fclCardHtml()}${gtmCardHtml()}${gtqCardHtml()}
   <div class="card"><div class="toolbar"><input type="search" id="mq" placeholder="동작 이름 찾기" value="${esc(S.moveQ)}"><label class="chip ${S.moveMine?'on':''}" id="mine" data-tip="지금 운동방 기구(${esc(tierName())})로 할 수 있는 동작만 보여요."><span>내 기구로 되는 것만</span></label>${anyLog?`<label class="chip ${S.moveNew?'on':''}" id="mnew" data-tip="아직 한 번도 기록하지 않은 동작만 보여요."><span>안 해 본 것만</span></label>`:''}${Object.values(LS.get('pref',{})).some(x => x>0)?`<label class="chip ${S.moveFav?'on':''}" id="mfav" data-tip="자주 넣기로 고른 동작만 보여요."><span>⭐ 자주 넣기</span></label>`:''}</div>
     <div class="chips" style="margin-top:10px">${[['all','전체'],...Object.entries(D.GROUPS)].map(([k,n]) => `<button class="chip ${S.moveG===k?'on':''}" data-g="${k}">${n}</button>`).join('')}</div>
     <div class="moves">${list.map(e => { const b=bestE1(e.k); return `<button class="mv" data-move="${e.k}"><span class="mi">${ico(e.g==='cardio'?'flame':e.g==='mobility'?'moves':'dumbbell')}</span><span class="grow"><b>${esc(e.n)}</b><small>${D.GROUPS[e.g]} · ${D.TIERS[e.t].short}${b?` · 최고 ${Math.round(b)}kg`:''}</small></span>${prefOf(e.k)>0?'<span class="tag pf">⭐</span>':prefOf(e.k)<0?'<span class="tag">계획에서 뺌</span>':''}${anyLog&&!xf[e.k]&&e.t<=settings.tier?'<span class="tag new">처음</span>':''}${DEMO.has(e.k)?'<span class="tag acc">3D 시범</span>':''}${e.t>settings.tier?'<span class="tag">기구 필요</span>':''}</button>`; }).join('') || '<div class="empty"><b>맞는 동작이 없어요</b></div>'}</div></div>`;
