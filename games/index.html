@@ -830,6 +830,8 @@ h3{font-size:17px;margin:30px 4px 12px}
       {g:'string-echo', t:'그라베 표지 1번 닿기', m:st('stringecho.v1', 'grvs'), n:1},
       {g:'ink-garden', t:'사분면 얼룩의 초록 칸으로 1번 피하기', m:st('inkgarden.v2', 'quadrantSafe'), n:1},
       {g:'metronome', t:'해돋이 음표 2번 완벽으로 맞히기', m:st('metrorun.v1', 'sunriseNotes'), n:2},
+      {g:'workshop', t:'라쳇 렌치 로봇에게서 물러나 톱니 1번 풀기', m:st('workshop.v1', 'ratchetReset'), n:1},
+      {g:'one-stroke', t:'늘어나는 마디로 방 1개 정리하기', m:st('onestroke.v1', 'stretchRooms'), n:1},
       {g:'metronome', t:'안대 무대 켜고 곡 1번 완주하기', m:st('metrorun.v1', 'patchPasses'), n:1},
       {g:'metronome', t:'흉터 무대 켜고 곡 1번 완주하기', m:st('metrorun.v1', 'scarPasses'), n:1},
       {g:'string-echo', t:'오스티나토 딱정벌레의 음표 셋 다 넘기 1번', m:st('stringecho.v1', 'ostDodge'), n:1},
@@ -1244,6 +1246,8 @@ h3{font-size:17px;margin:30px 4px 12px}
       {g:'string-echo', t:'그라베로 버티고 서서 10번 베기', m:st('stringecho.v1', 'grvHits'), n:10},
       {g:'ink-garden', t:'사분면 얼룩 8마리 지우기', m:st('inkgarden.v2', 'quadrants'), n:8},
       {g:'metronome', t:'해돋이 음표로 3,000점 모으기', m:st('metrorun.v1', 'sunrisePts'), n:3000},
+      {g:'one-stroke', t:'늘어나는 마디로 방 3개 정리하기', m:st('onestroke.v1', 'stretchRooms'), n:3},
+      {g:'workshop', t:'라쳇 렌치 로봇 3대 부수기', m:st('workshop.v1', 'ratchets'), n:3},
       {g:'string-echo', t:'오스티나토 딱정벌레 5마리 쓰러뜨리기', m:st('stringecho.v1', 'osts'), n:5},
       {g:'one-stroke', t:'끈기로 방 3개 끝내기', m:st('onestroke.v1', 'grits'), n:3},
       {g:'one-stroke', t:'먼지 다시 쌓인 방 6개 털기', m:st('onestroke.v1', 'dustRooms'), n:6},
@@ -1571,6 +1575,8 @@ h3{font-size:17px;margin:30px 4px 12px}
   (function(){
     const box = document.getElementById('news'); if(!box) return;
     const NEWS = [
+      {id:671, g:'workshop', ic:'🔧', t:'새 적: 라쳇 렌치 로봇', d:'목공방·다락 기계실에 나와요. 곁에서 연달아 때릴 때마다 찰칵 조여 공격이 +2씩(최대 +8) 세져요. 한 칸 물러나면 톱니가 풀려 처음부터예요. 업적 2개.'},
+      {id:670, g:'one-stroke', ic:'📈', t:'새 기록: 늘어나는 마디', d:'곧은 마디 길이가 세 번 연달아 점점 길어지면(예: 1→2→3칸, 마지막은 3칸 넘게) 방마다 처음 한 번 기록돼요. 3방마다 힌트 +1, 업적 2개.'},
       {id:669, g:'metronome', ic:'🌅', t:'새 음표: 해돋이 음표', d:'곡이 지난 만큼 해가 떠올라요. 완벽으로 맞히면 곡 진행률 × 1,500점(최저 100)이라 곡 끝자락에 나올수록 커요. 업적 2개.'},
       {id:668, g:'ink-garden', ic:'➕', t:'새 적: 사분면 얼룩', d:'"네 칸!" 하면 내 자리를 가운데로 둘레를 네 칸으로 나눠요. 1초 뒤 초록 한 칸만 빼고 터지니 초록 칸으로 옮기거나 멀리 빠져요. 정원 2·3, 업적 2개.'},
       {id:667, g:'string-echo', ic:'🪨', t:'새 장치: 그라베 표지', d:'갈색 grave 표지에 닿으면 10초 동안 땅에 발을 붙이고 거의 멈춘 채 활로 베면 1 더 아파요. 공중에서 더 아픈 스피카토의 반대예요. 업적 2개.'},

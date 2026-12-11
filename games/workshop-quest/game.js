@@ -24,10 +24,10 @@ const persist = () => { try{ localStorage.setItem(KEY, JSON.stringify(save)); }c
 const MATS = {wood:{name:'목재', c:'#C98B4F'}, tile:{name:'타일', c:'#69A5FF'}, paint:{name:'페인트', c:'#FF7A9A'}, bolt:{name:'나사', c:'#8E939E'}, gear:{name:'톱니', c:'#FFB800'}};
 const AREAS = [
   {name:'창고 입구', desc:'먼지와 녹슨 못이 굴러다녀요', floor:'#FFFFFF', alt:'#F6F7FA', wall:'#D9DCE4', mat:'bolt', foes:['dust', 'nail', 'moth'], boss:'dustking'},
-  {name:'목공방', desc:'나무좀과 톱밥 유령이 살아요', floor:'#FFF9F1', alt:'#FBF1E2', wall:'#E7D3B8', mat:'wood', foes:['nail', 'worm', 'sawdust', 'fire', 'moth', 'lid', 'tape', 'shadow', 'mallet', 'laser', 'tacker', 'plumb', 'fogger', 'brace', 'reel', 'hone'], boss:'sawbot'},
+  {name:'목공방', desc:'나무좀과 톱밥 유령이 살아요', floor:'#FFF9F1', alt:'#FBF1E2', wall:'#E7D3B8', mat:'wood', foes:['nail', 'worm', 'sawdust', 'fire', 'moth', 'lid', 'tape', 'shadow', 'mallet', 'laser', 'tacker', 'plumb', 'fogger', 'brace', 'reel', 'hone', 'ratchet'], boss:'sawbot'},
   {name:'타일방', desc:'깨진 타일 조각이 몰려다녀요', floor:'#F5FAFF', alt:'#E8F2FE', wall:'#C9DCF2', mat:'tile', foes:['shard', 'worm', 'slime', 'spring', 'sawdust', 'mole', 'glue', 'shadow', 'piggy', 'swap', 'mirror', 'torch', 'grinder', 'claw', 'fogger', 'brace', 'tbox', 'reel', 'hone', 'dustpan'], boss:'golem'},
   {name:'페인트실', desc:'물감 방울이 튀고 번져요', floor:'#FFF6F8', alt:'#FDE8EE', wall:'#F2CCD8', mat:'paint', foes:['drop', 'slime', 'oil', 'shard', 'robo', 'lid', 'mole', 'glue', 'magnet', 'roller', 'clockbot', 'piggy', 'mirror', 'torch', 'plumb', 'claw', 'sprayer', 'mender', 'mimic', 'dustpan'], boss:'octo'},
-  {name:'다락 기계실', desc:'고장 난 기계들이 깨어나요', floor:'#F8F7FF', alt:'#EEEBFD', wall:'#D8D2F2', mat:'gear', foes:['robo', 'drop', 'oil', 'fire', 'spring', 'sawdust', 'spark', 'tape', 'magnet', 'roller', 'clockbot', 'swap', 'mallet', 'laser', 'tacker', 'grinder', 'sprayer', 'mender', 'tbox', 'mimic'], boss:'mainbot'}
+  {name:'다락 기계실', desc:'고장 난 기계들이 깨어나요', floor:'#F8F7FF', alt:'#EEEBFD', wall:'#D8D2F2', mat:'gear', foes:['robo', 'drop', 'oil', 'fire', 'spring', 'sawdust', 'spark', 'tape', 'magnet', 'roller', 'clockbot', 'swap', 'mallet', 'laser', 'tacker', 'grinder', 'sprayer', 'mender', 'tbox', 'mimic', 'ratchet'], boss:'mainbot'}
 ];
 const FLOORS_PER = 4, TOTAL_FLOORS = AREAS.length * FLOORS_PER;
 // 적: hp, atk, def, xp, 행동(chase/ranged/split/wander/fast/lunge/glue/pull), 색
@@ -62,6 +62,7 @@ const FOES = {
   tbox:{name:'타이머 상자', hp:10, atk:8, def:0, xp:10, ai:'tick', col:'#E0352B'},
   mender:{name:'수리 공구함', hp:16, atk:4, def:1, xp:10, ai:'mend', col:'#3FA34D'},
   hone:{name:'숫돌 로봇', hp:16, atk:4, def:1, xp:10, ai:'hone', col:'#6C7A89'},
+  ratchet:{name:'라쳇 렌치 로봇', hp:15, atk:4, def:1, xp:10, ai:'ratchet', col:'#C2410C'},
   dustpan:{name:'쓰레받기 로봇', hp:14, atk:5, def:1, xp:10, ai:'scoop', col:'#2FB5A0'},
   brace:{name:'버팀목 받침대', hp:18, atk:4, def:2, xp:10, ai:'brace', col:'#B5813C'},
   fogger:{name:'연기 깡통', hp:15, atk:5, def:1, xp:9, ai:'fog', col:'#8C93A8'},
@@ -373,6 +374,8 @@ const ACH = [
   {id:'mender10', name:'공구함 압수', desc:'수리 공구함을 누적 10개 부숴요'},
   {id:'hone10', name:'숫돌 깨기', desc:'숫돌 로봇을 누적 10대 부숴요'},
   {id:'honeNone10', name:'날 세우기 전에', desc:'숫돌 로봇이 한 번도 날을 갈아 주기 전에 누적 10대 부숴요'},
+  {id:'ratchet10', name:'톱니 풀기', desc:'라쳇 렌치 로봇을 누적 10대 부숴요'},
+  {id:'ratchetReset10', name:'찰칵 끊기', desc:'라쳇 렌치가 두 번 넘게 조였을 때 물러나 톱니를 누적 10번 풀어요'},
   {id:'dustpan10', name:'쓰레받기 비우기', desc:'쓰레받기 로봇을 누적 10대 부숴요'},
   {id:'panNone10', name:'쓸어 담기 전에', desc:'쓰레받기 로봇이 한 번도 부스러기를 쓸어 담기 전에 누적 10대 부숴요'},
   {id:'mendNone10', name:'고칠 틈도 없이', desc:'수리 공구함을 한 번도 고치기 전에 누적 10개 부숴요'},
@@ -882,6 +885,7 @@ function killFoe(f){
   if(f.kind === 'tbox' && !f.blown){ save.stats.tboxes = (save.stats.tboxes || 0) + 1; if(f.tbN > 0){ save.stats.tboxDefuse = (save.stats.tboxDefuse || 0) + 1; texts.push({x:f.x + .5, y:f.y - .6, v:'해체!', t:.8, c:'#2F9E44'}); } if(save.stats.tboxes >= 10) grant('tbox10'); }
   if(f.kind === 'hone'){ save.stats.hones = (save.stats.hones || 0) + 1; if(save.stats.hones >= 10) grant('hone10'); if(!f.honedN){ save.stats.honeNone = (save.stats.honeNone || 0) + 1; if(save.stats.honeNone >= 10) grant('honeNone10'); } }
   if(f.honed && f.kind !== 'hone'){ save.stats.honeDefuse = (save.stats.honeDefuse || 0) + 1; }
+  if(f.kind === 'ratchet'){ save.stats.ratchets = (save.stats.ratchets || 0) + 1; if(save.stats.ratchets >= 10) grant('ratchet10'); if((f.rtN || 0) >= RT_MAX){ save.stats.ratchetTop = (save.stats.ratchetTop || 0) + 1; } }
   if(f.kind === 'dustpan'){ save.stats.dustpans = (save.stats.dustpans || 0) + 1; if(save.stats.dustpans >= 10) grant('dustpan10'); if(!f.panN){ save.stats.panNone = (save.stats.panNone || 0) + 1; if(save.stats.panNone >= 10) grant('panNone10'); } else { save.stats.panBig = (save.stats.panBig || 0) + 1; texts.push({x:f.x + .5, y:f.y - .6, v:'와르르 쏟아짐!', t:.8, c:'#2FB5A0'}); } }
   else if(!f.boss) panScoop(f);
   if(f.kind === 'mender'){ save.stats.menders = (save.stats.menders || 0) + 1; if(save.stats.menders >= 10) grant('mender10'); if(!f.healed){ save.stats.mendNone = (save.stats.mendNone || 0) + 1; if(save.stats.mendNone >= 10) grant('mendNone10'); } }
@@ -1412,6 +1416,11 @@ function foeTurn(f){
     if(seesMe && dist <= TB_R){ f.tbN = TB_N; f.tbNear = true; f.zap = .3; sfx('ui'); texts.push({x:f.x + .5, y:f.y - .6, v:'째깍 ' + TB_N, t:.8, c:'#E0352B'});
       if(!save.stats.tboxSeen){ save.stats.tboxSeen = 1; toast('타이머 상자가 째깍째깍! 3턴 뒤 둘레 1칸이 펑 터져요 · 먼저 부수거나 멀리 비켜요, 곁의 적도 함께 다쳐요', true); persist(); } }
     return; }
+  if(f.ai === 'ratchet'){ // 라쳇 렌치 로봇: 곁에서 연달아 때릴수록 찰칵찰칵 조여 공격 +RT_ADD씩(최대 RT_MAX번) · 곁을 벗어나면 톱니가 풀려 0부터
+    if(dist === 1){ const n = f.rtN || 0, a0 = f.atk; f.atk = a0 + n * RT_ADD; foeHit(f); f.atk = a0; f.rtN = Math.min(RT_MAX, n + 1); if(n > 0) texts.push({x:f.x + .5, y:f.y - .7, v:`찰칵 +${n * RT_ADD}`, t:.7, c:'#C2410C'});
+      if(!save.stats.ratchetSeen){ save.stats.ratchetSeen = 1; toast('라쳇 렌치 로봇은 곁에서 때릴 때마다 찰칵 조여 더 세져요 · 한 칸 물러나면 톱니가 풀려요', true); persist(); } return; }
+    if((f.rtN || 0) >= 2){ save.stats.ratchetReset = (save.stats.ratchetReset || 0) + 1; if(save.stats.ratchetReset >= 10) grant('ratchetReset10'); texts.push({x:f.x + .5, y:f.y - .7, v:'톱니 풀림', t:.7, c:'#6C7A89'}); }
+    f.rtN = 0; if(seesMe){ stepFoe(f); return; } wander(f); return; }
   if(f.ai === 'scoop'){ // 쓰레받기 로봇: 곁의 적이 쓰러지면 부스러기를 쓸어 담아 커지고(panScoop), 바로 곁이면 부딪혀요 · 평소엔 천천히(2턴에 1칸) 다가와요
     if(dist === 1){ foeHit(f); return; }
     f.panStep = !f.panStep; if(!f.panStep) return;
@@ -1737,6 +1746,7 @@ function foeHit(f){ if(f.filed){ save.stats.fileBlunts = (save.stats.fileBlunts 
 const GUARD_T = 20, CLOCK_T = 4;
 const WH_N = 8, WH_R = 3; // 현장 호루라기: 8턴마다 둘레 3칸 적 한 턴 멈춤
 const MIRR_BACK = .5, MIRR_DULL = 1.3; // 번쩍 손거울: 한 턴씩 번쩍·흐림이 바뀌어요. 번쩍일 때 때리면 피해 절반이 나에게 되돌아오고, 흐릴 때 때리면 1.3배
+const RT_ADD = 2, RT_MAX = 4; // 라쳇 렌치 로봇: 곁에서 연달아 칠 때마다 공격 +2(최대 4번 조여 +8), 곁을 벗어나면 풀림
 const PLB_CD = 3, PLB_K = 1.4; // 다림추 로봇: 한 턴 예고 → 다음 턴 내 자리 + 가던 방향 앞 칸에 추 1.4배
 function plbCells(){ const c = [[run.x, run.y]], lm = run.lastMv; if(lm && walk(run.x + lm[0], run.y + lm[1])) c.push([run.x + lm[0], run.y + lm[1]]); return c; }
 const BRACE_R = 2, BRACE_K = .4; // 버팀목 받침대: 체비셰프 2칸 안 다른 적(보스 포함)이 받는 피해 -40%(최소 1)
@@ -2276,6 +2286,13 @@ function drawFoe0(f, x, y, s, t){
       ctx.save(); ctx.translate(0, f.tbN > 0 ? Math.sin(t * 30) * sz * .015 : 0); ctx.fillStyle = '#E0352B'; ctx.beginPath(); ctx.roundRect(-sz * .24, -sz * .16, sz * .48, sz * .34, sz * .04); ctx.fill(); ctx.strokeStyle = '#8C1F18'; ctx.lineWidth = sz * .03; ctx.stroke();
       ctx.fillStyle = '#1B1B1F'; ctx.fillRect(-sz * .15, -sz * .1, sz * .3, sz * .14); ctx.fillStyle = f.tbN > 0 ? (f.tbN <= 1 && Math.sin(t * 18) > 0 ? '#FFFFFF' : '#FF4D4D') : '#5A5A62'; ctx.font = `800 ${Math.round(sz * .12)}px Pretendard, sans-serif`; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText(f.tbN > 0 ? '0:0' + f.tbN : '-:--', 0, -sz * .03);
       ctx.strokeStyle = '#F2B705'; ctx.lineWidth = sz * .025; ctx.beginPath(); ctx.moveTo(-sz * .2, sz * .1); ctx.quadraticCurveTo(-sz * .3, -sz * .25, -sz * .05, -sz * .22); ctx.stroke(); ctx.strokeStyle = '#2E86C1'; ctx.beginPath(); ctx.moveTo(sz * .2, sz * .1); ctx.quadraticCurveTo(sz * .3, -sz * .25, sz * .05, -sz * .22); ctx.stroke();
+      ctx.restore(); break; }
+    case 'ratchet': { // 라쳇 렌치 로봇: 주황 몸통 + 렌치 머리(톱니) + 두 눈, 조인 만큼 머리 위 톱니 칸이 차요
+      ctx.save(); ctx.translate(0, wob); const rn = f.rtN || 0; ctx.fillStyle = '#C2410C'; ctx.beginPath(); ctx.roundRect(-sz * .2, -sz * .04, sz * .4, sz * .26, sz * .06); ctx.fill();
+      ctx.strokeStyle = '#7C2D12'; ctx.lineWidth = sz * .06; ctx.lineCap = 'round'; ctx.beginPath(); ctx.moveTo(sz * .14, -sz * .02); ctx.lineTo(sz * .3, -sz * .22); ctx.stroke();
+      ctx.fillStyle = '#9CA3AF'; ctx.beginPath(); ctx.arc(sz * .32, -sz * .25, sz * .09, 0, TAU); ctx.fill(); ctx.fillStyle = '#4B5563'; for(let i = 0; i < 8; i++){ const a = i / 8 * TAU + (rn * .4); ctx.beginPath(); ctx.arc(sz * .32 + Math.cos(a) * sz * .09, -sz * .25 + Math.sin(a) * sz * .09, sz * .022, 0, TAU); ctx.fill(); }
+      ctx.fillStyle = '#FFFFFF'; ctx.beginPath(); ctx.arc(-sz * .08, sz * .07, sz * .035, 0, TAU); ctx.arc(sz * .06, sz * .07, sz * .035, 0, TAU); ctx.fill(); ctx.fillStyle = '#222'; ctx.beginPath(); ctx.arc(-sz * .07, sz * .07, sz * .017, 0, TAU); ctx.arc(sz * .07, sz * .07, sz * .017, 0, TAU); ctx.fill();
+      for(let i = 0; i < RT_MAX; i++){ ctx.fillStyle = i < rn ? '#F97316' : 'rgba(0,0,0,.15)'; ctx.fillRect(-sz * .2 + i * sz * .1, -sz * .16, sz * .08, sz * .06); }
       ctx.restore(); break; }
     case 'dustpan': { // 쓰레받기 로봇: 청록 쓰레받기 + 손잡이 + 두 눈, 담은 만큼 위에 부스러기 더미
       ctx.save(); ctx.translate(0, wob); const pn = f.panN || 0, gk = 1 + pn * .06; ctx.scale(gk, gk);
