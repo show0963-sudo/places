@@ -2814,6 +2814,37 @@ function awyForm(){ const t=today();
   return `<div class="awy-form"><div class="awy-why">${Object.entries(AWY_W).map(([k,[ic,n]]) => `<button class="chip ${k===AWY_WHY?'on':''}" data-awywhy="${k}">${ic} ${n}</button>`).join('')}</div>
     <div class="row" style="gap:8px;flex-wrap:wrap;margin-top:8px"><label class="small">시작 <input type="date" id="awyFrom" value="${t}"></label><label class="small">끝 <input type="date" id="awyTo" value="${addDays(t,6)}"></label></div>
     <div class="row" style="justify-content:flex-end;gap:6px;margin-top:8px"><button class="btn sm" id="awyCancel">닫기</button><button class="btn primary sm" id="awySave">정하기</button></div></div>`; }
+/* ---------- 긴 이동 몸 지키기: 비행기·자동차·기차/버스 + 이동 시간 → 쉬는·움직이는 때표, 3분 자리 운동 안내(LMV_M 8가지, 칸마다 초 세기·진동·삑), 시차 적응 어림(동쪽 하루 1시간·서쪽 1.5시간). gym.lmv {mode,h,tz,done,last} ---------- */
+const LMV_MODE={plane:['✈️','비행기',60,120,'통로 걷기 5분'],car:['🚗','자동차(직접 운전)',0,120,'휴게소에서 15분 걷고 풀기'],train:['🚆','기차·버스',60,0,'']};
+const LMV_M=[['🦶','발목 펌프','뒤꿈치를 바닥에 대고 발끝을 들었다 내려요. 다음엔 발끝을 대고 뒤꿈치를 들었다 내려요.',30],['⭕','발목 돌리기','발을 살짝 들고 발목을 크게 돌려요. 반대로도.',20],['🦵','무릎 들기','무릎을 가슴 쪽으로 천천히 들었다 내려요. 번갈아.',30],
+  ['🙆','어깨 돌리기','어깨를 귀 쪽으로 올려 뒤로 크게 돌려요.',20],['↪️','목 기울이기','귀를 어깨 쪽으로 기울여 숨 세 번. 반대쪽도.',20],['🔄','앉아 몸통 돌리기','팔짱을 끼고 천천히 좌우로 돌아봐요.',20],['🤲','손목·손가락 펴기','손가락을 쫙 펴고 주먹 쥐기를 되풀이하고 손목을 돌려요.',20],['🫁','배로 숨쉬기','4초 들이쉬고 6초 내쉬어요.',30]];
+function lmvSt(){ const v=LS.get('lmv',{}); return Object.assign({mode:'plane', h:4, tz:0, done:0, last:''}, v&&typeof v==='object'?v:{}); }
+function lmvPlan(mode,h){ const M=LMV_MODE[mode]||LMV_MODE.plane, out=[], end=h*60;
+  for(let t=30; t<end; t+=30){ const seat=M[2]&&t%M[2]===0, walk=M[3]&&t%M[3]===0; if(walk) out.push({t, k:'walk', n:M[4]}); else if(seat) out.push({t, k:'seat', n:'3분 자리 운동'}); }
+  if(mode==='car'&&h>=4) out.push({t:-1, k:'tip', n:'4시간 넘게 운전하면 가능하면 운전을 나눠요'}); return out; }
+function lmvJet(tz){ if(!tz) return null; const a=Math.abs(tz), east=tz>0, d=east?Math.ceil(a):Math.ceil(a/1.5);
+  return {east, d, tip:east?'도착 며칠 전부터 30분~1시간씩 일찍 자고 일찍 일어나요. 도착하면 아침 햇빛을 쬐어요.':'도착하면 저녁까지 깨어 있고, 오후 햇빛을 쬐어요. 짧은 낮잠은 20분 안으로.'}; }
+const LMV={i:-1, left:0, tm:0};
+function lmvRun(){ return LMV.i>=0 ? `<div class="lmv-run"><div class="lmv-ic">${LMV_M[LMV.i][0]}</div><div class="grow"><b>${LMV.i+1}/${LMV_M.length} ${LMV_M[LMV.i][1]}</b><p>${LMV_M[LMV.i][2]}</p></div><div class="lmv-sec">${LMV.left}</div></div><div class="lmv-bar"><i style="width:${Math.round((LMV.i+1-LMV.left/LMV_M[LMV.i][3])/LMV_M.length*100)}%"></i></div><button class="btn sm ghost" data-lmv="stop">그만하기</button>` : ''; }
+function lmvTick(){ LMV.left--; if(LMV.left<=0){ LMV.i++; if(LMV.i>=LMV_M.length){ clearInterval(LMV.tm); LMV.i=-1; const v=lmvSt(); v.done=(v.done||0)+1; v.last=today(); LS.set('lmv', v); try{ navigator.vibrate&&navigator.vibrate([80,60,80]); }catch(e){} toast('3분 자리 운동 끝! 다리가 한결 가벼워요 🦶'); return lmvRedraw(); }
+    LMV.left=LMV_M[LMV.i][3]; try{ navigator.vibrate&&navigator.vibrate(60); cueBeep(); }catch(e){} return lmvRedraw(); }
+  const r=document.querySelector('.lmv-card .lmv-sec'); if(r) r.textContent=LMV.left; const b=document.querySelector('.lmv-card .lmv-bar i'); if(b) b.style.width=Math.round((LMV.i+1-LMV.left/LMV_M[LMV.i][3])/LMV_M.length*100)+'%'; }
+function lmvCardHtml(){ const v=lmvSt(), M=LMV_MODE[v.mode]||LMV_MODE.plane, P=lmvPlan(v.mode,+v.h||4), J=v.mode==='plane'?lmvJet(+v.tz||0):null, fmt=t => `${Math.floor(t/60)}:${String(t%60).padStart(2,'0')}`;
+  return `<div class="card lmv-card"><div class="spread"><h2>🧳 긴 이동 몸 지키기 ${tip('비행기·기차·버스에 오래 앉아 있거나 오래 운전하면 다리 피가 잘 돌지 않아 붓고 뻐근해져요. 1시간마다 3분 자리 운동, 2시간마다 걷기를 하면 좋아요. 물은 1시간에 한 컵쯤, 술과 수면제는 줄여요. 시차는 보통 동쪽으로 가면 하루에 1시간, 서쪽은 1.5시간쯤 적응한다고 봐요. 한쪽 다리만 붓고 아프거나 숨이 차면 바로 의사에게 가요. 진단이 아니에요.')}</h2><span class="small muted">${v.done?`자리 운동 ${v.done}번`:''}</span></div>
+    <div class="chips" style="margin:6px 0">${Object.entries(LMV_MODE).map(([k,m]) => `<button class="chip${v.mode===k?' on':''}" data-lmvm="${k}">${m[0]} ${m[1]}</button>`).join('')}</div>
+    <div class="row" style="gap:6px;flex-wrap:wrap;align-items:center"><span class="small muted">이동 시간</span><select id="lmvH" data-native style="width:auto">${[1,2,3,4,5,6,8,10,12,14].map(h => `<option value="${h}"${h===+v.h?' selected':''}>${h}시간</option>`).join('')}</select>${v.mode==='plane'?`<span class="small muted">시차</span><select id="lmvTz" data-native style="width:auto">${Array.from({length:25},(_,i) => i-12).map(z => `<option value="${z}"${z===+v.tz?' selected':''}>${z===0?'없음':(z>0?'+':'')+z+'시간'}</option>`).join('')}</select>`:''}</div>
+    <div class="lmv-tl">${P.length?P.filter(x => x.t>=0).map(x => `<span class="lmv-p ${x.k}"><b>${fmt(x.t)}</b>${x.k==='walk'?'🚶':'🪑'} ${x.n}</span>`).join(''):'<span class="small muted">1시간 안이면 내려서 가볍게 걷기만 해도 충분해요.</span>'}</div>
+    ${P.filter(x => x.t<0).map(x => `<p class="small" style="margin:6px 0 0;color:var(--warn)">⚠️ ${x.n}</p>`).join('')}
+    ${v.mode==='car'?'<p class="small muted" style="margin:6px 0 0">운전 중에는 자리 운동을 하지 않아요. 쉬는 곳에서 차에서 내려서 해요.</p>':''}
+    ${J?`<div class="lmv-jet">🌏 시차 ${Math.abs(v.tz)}시간 ${J.east?'동쪽':'서쪽'} · 몸이 맞추는 데 약 <b>${J.d}일</b><br><span class="small">${J.tip}</span></div>`:''}
+    <div class="lmv-box">${LMV.i>=0?lmvRun():`<button class="btn sm primary" data-lmv="go">▶ 3분 자리 운동</button><span class="small muted" style="margin-left:6px">${LMV_M.length}가지 · ${LMV_M.reduce((a,m) => a+m[3],0)}초</span>`}</div></div>`; }
+function lmvRedraw(){ const el=document.querySelector('.lmv-card'); if(!el) return; const w=document.createElement('div'); w.innerHTML=lmvCardHtml(); el.replaceWith(w.firstElementChild); }
+document.addEventListener('click', ev => { const m=ev.target.closest('[data-lmvm]'), b=ev.target.closest('[data-lmv]'); if(!m&&!b) return;
+  if(m){ const v=lmvSt(); v.mode=m.dataset.lmvm; LS.set('lmv', v); return lmvRedraw(); }
+  if(b.dataset.lmv==='go'){ clearInterval(LMV.tm); LMV.i=0; LMV.left=LMV_M[0][3]; LMV.tm=setInterval(() => { if(!document.querySelector('.lmv-card')){ clearInterval(LMV.tm); LMV.i=-1; return; } lmvTick(); }, 1000); try{ cueBeep(); }catch(e){} return lmvRedraw(); }
+  if(b.dataset.lmv==='stop'){ clearInterval(LMV.tm); LMV.i=-1; return lmvRedraw(); } });
+document.addEventListener('change', ev => { const id=ev.target&&ev.target.id; if(id!=='lmvH'&&id!=='lmvTz') return; const v=lmvSt(); if(id==='lmvH') v.h=+ev.target.value; else v.tz=+ev.target.value; LS.set('lmv', v); setTimeout(lmvRedraw); });
+window.__lmv={st:lmvSt, plan:lmvPlan, jet:lmvJet, html:lmvCardHtml, M:LMV_M, S:LMV};
 function awyCardHtml(){ const t=today(), L=awyList(), cur=L.filter(x => x.to>=t), past=L.filter(x => x.to<t).slice(-3).reverse();
   const off=past.reduce((a,x) => a+awyDays(x),0);
   return `<div class="card awy-card"><div class="spread"><h2>쉬는 기간 ${tip('여행·아픔·바쁜 주처럼 운동을 못 하는 날을 미리 정해 두면, 그 사이에는 연속 기록이 끊기지 않고 계획 지킴률 계산에서도 빠져요. 아플 땐 무리하지 말고 쉬는 게 운동이에요.')}</h2>${AWY_EDIT?'':'<button class="btn sm" data-awynew="1">+ 정하기</button>'}</div>
@@ -3364,7 +3395,7 @@ function renderPlan(){
     cells.push(`<button class="cd ${did.length?'did':''} ${ty?'pl':''} ${ds===t?'now':''}" data-day="${ds}" aria-label="${fmtDay(ds)}"><b>${d}</b>${did.length?ico('check'):ty?'<i></i>':''}${bz?'<em></em>':''}</button>`); }
   const next=[0,1,2,3,4,5,6].map(i => addDays(t,i));
   v.innerHTML = `<div class="hello"><h1>내 운동 일정</h1><p>운동할 요일과 시간을 정하면 오늘의 운동 순서가 맞춰지고, 캘린더 앱이나 누크 OS로 보낼 수 있어요.</p></div>
-  ${hcqCardHtml()}${gfwCardHtml()}${wciCardHtml()}${evCardHtml()}${rcCardHtml()}${hkpCardHtml()}${splitCardHtml()}${afdCardHtml()}${fcsCardHtml()}${ghkCardHtml()}${adhCardHtml()}${crowdCardHtml()}${passCardHtml()}${gmtCardHtml()}${pthCardHtml()}${mtpCardHtml()}${jarCardHtml()}${spdCardHtml()}${awyCardHtml()}${cycCardHtml()}
+  ${hcqCardHtml()}${gfwCardHtml()}${wciCardHtml()}${evCardHtml()}${rcCardHtml()}${hkpCardHtml()}${splitCardHtml()}${afdCardHtml()}${fcsCardHtml()}${ghkCardHtml()}${adhCardHtml()}${crowdCardHtml()}${passCardHtml()}${gmtCardHtml()}${pthCardHtml()}${mtpCardHtml()}${jarCardHtml()}${spdCardHtml()}${awyCardHtml()}${lmvCardHtml()}${cycCardHtml()}
   <div class="grid2"><div>
     <div class="card"><h2>운동하는 요일 ${tip('요일 수에 따라 나누는 법이 바뀌어요. 2~3일은 전신, 4일은 상체·하체, 5일은 밀기·당기기·하체·상체·유산소, 6일은 밀기·당기기·하체 두 번이에요.')}</h2>
       <div class="chips">${[1,2,3,4,5,6,0].map(d => `<button class="chip ${settings.days.includes(d)?'on':''}" data-wd="${d}">${WD[d]}</button>`).join('')}</div>
