@@ -800,6 +800,8 @@ h3{font-size:17px;margin:30px 4px 12px}
       {g:'one-stroke', t:'쌍둥이 기록 1번 남기기', m:st('onestroke.v1', 'twins'), n:1},
       {g:'starshard', t:'갈퀴 해골의 두 번 긁기 1번 피하기', m:st('starshard.save.v1', 'rakerDodge'), n:1},
       {g:'string-echo', t:'볼타 사슴벌레의 1.·2. 내리찍기 1번 피하기', m:st('stringecho.v1', 'voltaDodge'), n:1},
+      {g:'ink-garden', t:'스케치북 6종 채우고 얼룩 30번 때리기', m:st('inkgarden.v2', 'sketchHits'), n:30},
+      {g:'metronome', t:'브레이크 흐름 켜고 곡 1번 완주하기', m:st('metrorun.v1', 'brakePasses'), n:1},
       {g:'string-echo', t:'오스티나토 딱정벌레의 음표 셋 다 넘기 1번', m:st('stringecho.v1', 'ostDodge'), n:1},
       {g:'one-stroke', t:'처음부터 다시 3번 넘게 하고도 방 1개 끝내기', m:st('onestroke.v1', 'grits'), n:1},
       {g:'string-echo', t:'높은음자리표 자석 2번 밟기', m:st('stringecho.v1', 'clefs'), n:2},
@@ -1180,6 +1182,8 @@ h3{font-size:17px;margin:30px 4px 12px}
       {g:'one-stroke', t:'쌍둥이 기록 3번 남기기', m:st('onestroke.v1', 'twins'), n:3},
       {g:'starshard', t:'갈퀴 해골 8마리 쓰러뜨리기', m:st('starshard.save.v1', 'rakers'), n:8},
       {g:'string-echo', t:'볼타 사슴벌레 6마리 쓰러뜨리기', m:st('stringecho.v1', 'voltas'), n:6},
+      {g:'metronome', t:'브레이크 흐름 켜고 곡 3번 완주하기', m:st('metrorun.v1', 'brakePasses'), n:3},
+      {g:'ink-garden', t:'스케치북 도감 10종 채운 채 얼룩 30마리 지우기', m:st('inkgarden.v2', 'sketchKills'), n:30},
       {g:'string-echo', t:'오스티나토 딱정벌레 5마리 쓰러뜨리기', m:st('stringecho.v1', 'osts'), n:5},
       {g:'one-stroke', t:'끈기로 방 3개 끝내기', m:st('onestroke.v1', 'grits'), n:3},
       {g:'one-stroke', t:'먼지 다시 쌓인 방 6개 털기', m:st('onestroke.v1', 'dustRooms'), n:6},
@@ -1507,6 +1511,8 @@ h3{font-size:17px;margin:30px 4px 12px}
   (function(){
     const box = document.getElementById('news'); if(!box) return;
     const NEWS = [
+      {id:639, g:'metronome', ic:'⏬', t:'새 도전 옵션: 브레이크 흐름', d:'음표가 멀리서는 쏜살같이 달려오다 판정선 앞 0.8초부터 브레이크를 밟아 절반 아래 속도로 느려져요. 눈에 보이는 속도에 속지 말고 박자를 믿어요. 동전 +15%.'},
+      {id:638, g:'ink-garden', ic:'📓', t:'새 보조: 스케치북', d:'이번 판에 지운 얼룩 종류 하나마다 모든 공격 피해 +2%(최대 10종). 처음 보는 얼룩을 지우면 스케치북에 한 장 그려요. 여러 얼룩을 고루 지울수록 세져요.'},
       {id:637, g:'string-echo', ic:'🪲', t:'새 적: 볼타 사슴벌레', d:'volta 하고 울면 내 쪽에 1.·2. 괄호가 생겨요. 가까운 1.을 먼저 내리찍고 0.7초 뒤 먼 2.를 내리찍으니, 2. 쪽에서 기다렸다가 1.이 찍히면 곧바로 파고들어요. 두 번째 무대부터 나와요.'},
       {id:636, g:'starshard', ic:'🌾', t:'새 적: 갈퀴 해골', d:'내 자리를 지나는 연두 줄 셋을 나란히 긋고 땅을 긁은 뒤, 0.5초 뒤 줄 사이를 한 번 더 긁어요. 첫 번엔 줄 사이에, 두 번째엔 첫 줄 자리로 옮겨요. 섬 3·4·5에 나와요.'},
       {id:635, g:'workshop', ic:'🪨', t:'새 적: 숫돌 로봇', d:'3턴마다 둘레 4칸 안 다른 적 하나의 날을 갈아 줘요. 노란 불꽃이 도는 날 선 적의 다음 몸통 공격은 1.5배예요. 목공방·타일방에 나와요.'},
