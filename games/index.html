@@ -824,6 +824,8 @@ h3{font-size:17px;margin:30px 4px 12px}
       {g:'starshard', t:'채찍 해골의 채찍질 1번 버티기', m:st('starshard.save.v1', 'goadDodge'), n:1},
       {g:'string-echo', t:'클러스터 고릴라의 건반 기둥 1번 피하기', m:st('stringecho.v1', 'clusterDodge'), n:1},
       {g:'ink-garden', t:'모눈종이로 가로·세로 얼룩 30번 때리기', m:st('inkgarden.v2', 'graphHits'), n:30},
+      {g:'workshop', t:'설계 도면 1번 펼치기', m:st('workshop.v1', 'blueprints'), n:1},
+      {g:'one-stroke', t:'곧은 허리로 방 1개 정리하기', m:st('onestroke.v1', 'waistRooms'), n:1},
       {g:'metronome', t:'안대 무대 켜고 곡 1번 완주하기', m:st('metrorun.v1', 'patchPasses'), n:1},
       {g:'metronome', t:'흉터 무대 켜고 곡 1번 완주하기', m:st('metrorun.v1', 'scarPasses'), n:1},
       {g:'string-echo', t:'오스티나토 딱정벌레의 음표 셋 다 넘기 1번', m:st('stringecho.v1', 'ostDodge'), n:1},
@@ -1232,6 +1234,8 @@ h3{font-size:17px;margin:30px 4px 12px}
       {g:'string-echo', t:'클러스터 고릴라 6마리 쓰러뜨리기', m:st('stringecho.v1', 'clusters'), n:6},
       {g:'metronome', t:'안대 무대 켜고 곡 3번 완주하기', m:st('metrorun.v1', 'patchPasses'), n:3},
       {g:'ink-garden', t:'모눈종이로 가로·세로 얼룩 30마리 지우기', m:st('inkgarden.v2', 'graphKills'), n:30},
+      {g:'one-stroke', t:'곧은 허리로 방 3개 정리하기', m:st('onestroke.v1', 'waistRooms'), n:3},
+      {g:'workshop', t:'설계 도면으로 경험치 두 배 적 6마리 쓰러뜨리기', m:st('workshop.v1', 'blueprintKills'), n:6},
       {g:'string-echo', t:'오스티나토 딱정벌레 5마리 쓰러뜨리기', m:st('stringecho.v1', 'osts'), n:5},
       {g:'one-stroke', t:'끈기로 방 3개 끝내기', m:st('onestroke.v1', 'grits'), n:3},
       {g:'one-stroke', t:'먼지 다시 쌓인 방 6개 털기', m:st('onestroke.v1', 'dustRooms'), n:6},
@@ -1559,6 +1563,8 @@ h3{font-size:17px;margin:30px 4px 12px}
   (function(){
     const box = document.getElementById('news'); if(!box) return;
     const NEWS = [
+      {id:665, g:'workshop', ic:'📘', t:'새 방 사건: 설계 도면', d:'2층부터 방에 파란 설계 도면이 놓여요. 펼치면 다음 적 6마리(보스 빼고)를 쓰러뜨릴 때 경험치가 두 배예요. 머리 옆에 남은 수가 보여요. 업적 2개.'},
+      {id:664, g:'one-stroke', ic:'🎋', t:'새 기록: 곧은 허리', d:'길에서 가장 긴 곧은 마디(4칸+)가 길의 한가운데 1/3 안에 있으면 방마다 처음 한 번 기록돼요. 3방마다 힌트 +1, 업적 2개.'},
       {id:663, g:'metronome', ic:'🏴‍☠️', t:'새 도전 옵션: 안대 무대', d:'네 마디마다 안대가 뛰기 줄과 터뜨리기 줄을 번갈아 가려요. 가린 줄 음표는 판정선 바로 앞에서야 보여요. 동전 +20%, 업적 2개.'},
       {id:662, g:'ink-garden', ic:'📐', t:'새 보조: 모눈종이', d:'나와 가로·세로로 반듯하게 줄을 선(12도 안) 얼룩에게 주는 피해 +18%, 레벨마다 +6%. 화면에 옅은 십자 모눈이 깔려요. 업적 2개.'},
       {id:661, g:'string-echo', ic:'🦍', t:'새 적: 클러스터 고릴라', d:'cluster 하고 두 팔을 들면 내 쪽 땅 일곱 칸에 건반 기둥 자리가 깜빡여요. 0.9초 뒤 높이 3 기둥이 솟으니 초록 "여기!" 빈자리에 서거나 기둥 줄 밖으로 물러나요. 뛰어도 못 넘어요.'},
