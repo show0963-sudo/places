@@ -2662,7 +2662,7 @@ function renderSport(){
       <button class="btn primary sm" id="spRec">${ico('plus')}기록하기</button></div>
       <div class="row sp-days" style="margin-top:12px"><span class="small muted">연습 요일 ${tip('고른 요일에는 "오늘 운동하기"에 이 종목 카메라 연습이 함께 들어가고, 누크 OS 일정에도 보여요.')}</span><div class="chips">${[1,2,3,4,5,6,0].map(d => `<button class="chip sm ${((settings.sportPlan||{})[sp.k]||[]).includes(d)?'on':''}" data-spday="${d}">${WD[d]}</button>`).join('')}</div></div>
       <div class="stats" style="margin-top:14px">${stats.map(([n,val]) => `<div class="stat"><small>${esc(n)}</small><b>${esc(val)}</b></div>`).join('')}</div></div>
-    ${sp.k==='run'?r5CardHtml()+runCardHtml()+rcoCardHtml()+shoeCardHtml():''}${sp.k==='swim'?swmCardHtml():''}${sp.k==='golf'?glfCardHtml():''}${sp.k==='climb'?clpCardHtml():''}${sp.sum==='racket'?rsbCardHtml(sp):''}${sp.k==='boxing'?boxCardHtml():''}
+    ${sp.k==='run'?r5CardHtml()+runCardHtml()+rcoCardHtml()+shoeCardHtml():''}${sp.k==='swim'?swmCardHtml():''}${sp.k==='golf'?glfCardHtml():''}${sp.k==='climb'?clpCardHtml():''}${sp.sum==='racket'?rsbCardHtml(sp):''}${sp.k==='boxing'?boxCardHtml():''}${sp.k==='baseball'?batCardHtml():''}
     <div class="card"><h2>카메라 자세 분석 ${tip('폰을 세워 두고 평소처럼 하면 관절을 찾아 한 번 한 번을 자동으로 잡아요. 슬로모션으로 다시 보고, 기준으로 정한 클립과 나란히 전후를 비교해요. 영상은 이 기기 밖으로 나가지 않아요.')}</h2>
       ${sp.hand?`<div class="row" style="margin:0 0 10px"><span class="small muted">주로 쓰는 손</span><div class="seg" id="spHand">${[['R','오른손'],['L','왼손']].map(([k,n]) => `<button data-h="${k}" class="${settings.hand===k?'on':''}">${n}</button>`).join('')}</div></div>`:''}
       <div class="drills">${sp.drills.map(d => { const b=getBase(d.k), cs=camOf(sp.k, d.k), last=cs[cs.length-1], bestM=cs.filter(c => c.date.slice(0,7)===spMonth()).reduce((m,c) => Math.max(m, c.best||c.score), 0);
@@ -4487,6 +4487,36 @@ document.addEventListener('click', ev => { const t=ev.target.closest('.box-card 
   if(a==='stop'){ if(BOX.ph==='round') BOX.done=BOX.rd-(BOX.left>BOX.v.len/2?1:0); return boxFinish(); }
 });
 window.__box={st:boxSt, C:BOX_C, say:boxSay, html:boxCardHtml, tick:boxTick, get S(){ return BOX; }};
+/* ---------- 사회인 야구 타석 기록: 오늘 경기 타석 결과를 단추로 쌓기(BAT_R 11가지), 시즌(올해) 타율·출루율·장타율·OPS, 경기별 막대(타율), 경기 저장 → recordSport(baseball,{kind:'사회인 경기',swings 타석,hits 안타}). gym.bat {games[{id,d,opp,pa[]}] 80, cur} ---------- */
+const BAT_R=[['1B','안타','h',1],['2B','2루타','h',2],['3B','3루타','h',3],['HR','홈런','h',4],['BB','볼넷','ob',0],['HBP','몸에 맞음','ob',0],['E','실책 출루','out',0],['K','삼진','out',0],['GO','땅볼','out',0],['FO','뜬공','out',0],['SF','희생','sf',0]];
+const BAT_M=Object.fromEntries(BAT_R.map(r => [r[0],r]));
+function batSt(){ const v=LS.get('bat',null); const o=v&&typeof v==='object'?v:{}; o.games=Array.isArray(o.games)?o.games:[]; return o; }
+function batLine(pas){ let ab=0,h=0,tb=0,bb=0,sf=0,hr=0,k=0; pas.forEach(c => { const r=BAT_M[c]; if(!r) return; if(c==='BB'||c==='HBP') bb++; else if(c==='SF') sf++; else { ab++; if(r[2]==='h'){ h++; tb+=r[3]; if(c==='HR') hr++; } if(c==='K') k++; } });
+  const avg=ab?h/ab:0, obp=(ab+bb+sf)?(h+bb)/(ab+bb+sf):0, slg=ab?tb/ab:0; return {pa:pas.length,ab,h,tb,bb,sf,hr,k,avg,obp,slg,ops:obp+slg}; }
+const batF = x => x>=1 ? x.toFixed(3) : x.toFixed(3).replace(/^0/,'');
+function batCardHtml(){ const v=batSt(), t=today(), cur=v.games.find(g => g.id===v.cur), yr=t.slice(0,4), season=v.games.filter(g => g.d.slice(0,4)===yr && g.id!==v.cur), all=season.concat(cur&&cur.d.slice(0,4)===yr?[cur]:[]);
+  const S=batLine(all.flatMap(g => g.pa)), C=cur?batLine(cur.pa):null, last=season.slice(-10);
+  const help='사회인 야구 경기에서 타석마다 결과를 눌러 쌓아요. 타율 = 안타 ÷ 타수(볼넷·몸에 맞음·희생은 타수에서 빼요), 출루율 = (안타+볼넷+몸에 맞음) ÷ (타수+볼넷+몸에 맞음+희생), 장타율 = 루타 ÷ 타수, OPS = 출루율+장타율이에요. 실책으로 나간 건 타수에 넣고 안타는 아니에요. 경기가 끝나면 \'경기 저장\'을 누르면 종목 기록 창이 타석·안타가 채워진 채로 열려요. 올해 경기만 시즌 기록에 들어가요.';
+  return `<div class="card bat-card"><div class="spread"><h2>⚾ 타석 기록 ${tip(help)}</h2><span class="small muted">${yr} 시즌 ${all.length}경기</span></div>
+    <div class="stats" style="margin-top:8px">${[['타율',S.ab?batF(S.avg):'-'],['출루율',(S.ab+S.bb+S.sf)?batF(S.obp):'-'],['장타율',S.ab?batF(S.slg):'-'],['OPS',S.pa?batF(S.ops):'-']].map(([n,x]) => `<div class="stat"><small>${n}</small><b>${x}</b></div>`).join('')}</div>
+    <p class="small muted" style="margin:6px 0 0">${S.pa?`${S.pa}타석 ${S.ab}타수 ${S.h}안타 · 홈런 ${S.hr} · 볼넷 ${S.bb} · 삼진 ${S.k}`:'아직 올해 기록이 없어요'}</p>
+    ${cur?`<div class="bat-cur"><div class="spread"><b>오늘 경기${cur.opp?` · vs ${esc(cur.opp)}`:''}</b><span class="small">${C.ab}타수 ${C.h}안타${C.bb?` ${C.bb}볼넷`:''}</span></div>
+      <div class="bat-pa">${cur.pa.length?cur.pa.map((c,i) => `<span class="bat-c ${BAT_M[c][2]}">${i+1}. ${BAT_M[c][1]}</span>`).join(''):'<span class="small muted">타석 결과를 아래에서 눌러요</span>'}</div>
+      <div class="bat-btns">${BAT_R.map(r => `<button class="${r[2]}" data-bata="${r[0]}">${r[1]}</button>`).join('')}</div>
+      <div class="row" style="gap:6px;margin-top:8px"><button class="btn sm" data-bat="undo"${cur.pa.length?'':' disabled'}>↶ 하나 빼기</button><span class="grow"></span><button class="btn sm ghost" data-bat="cancel">${v.cx?'한 번 더 누르면 지워요':'지우기'}</button><button class="btn sm primary" data-bat="save"${cur.pa.length?'':' disabled'}>경기 저장</button></div></div>`
+    :`<div class="row" style="gap:6px;margin-top:10px"><input type="text" id="batOpp" maxlength="20" placeholder="상대 팀 (없어도 돼요)" style="flex:1;min-width:0"><button class="btn primary sm" data-bat="new">＋ 오늘 경기</button></div>`}
+    ${last.length?`<div class="bat-bars">${last.map(g => { const L=batLine(g.pa); return `<div title="${esc(g.d)} ${L.ab}타수 ${L.h}안타"><i style="height:${Math.max(4,Math.round(L.avg*100))}%" class="${L.avg>=.3?'hi':''}"></i><small>${L.h}/${L.ab}</small></div>`; }).join('')}</div><p class="small muted" style="margin:4px 0 0">최근 ${last.length}경기 안타/타수 (막대 = 경기 타율, 초록 3할 이상)</p>`:''}</div>`; }
+function batRedraw(){ const el=document.querySelector('.bat-card'); if(!el) return; const w=document.createElement('div'); w.innerHTML=batCardHtml(); el.replaceWith(w.firstElementChild); }
+document.addEventListener('click', ev => { const a=ev.target.closest('.bat-card [data-bata]'), b=ev.target.closest('.bat-card [data-bat]'); if(!a&&!b) return; const v=batSt(), cur=v.games.find(g => g.id===v.cur);
+  if(a){ if(!cur||cur.pa.length>=12) return; cur.pa.push(a.dataset.bata); v.cx=0; LS.set('bat',v); return batRedraw(); }
+  const k=b.dataset.bat;
+  if(k==='new'){ const g={id:uid(), d:today(), opp:($('#batOpp')?.value||'').trim().slice(0,20), pa:[]}; v.games.push(g); v.games=v.games.slice(-80); v.cur=g.id; v.cx=0; LS.set('bat',v); return batRedraw(); }
+  if(!cur) return;
+  if(k==='undo'){ cur.pa.pop(); v.cx=0; LS.set('bat',v); return batRedraw(); }
+  if(k==='cancel'){ if(!v.cx){ v.cx=1; LS.set('bat',v); return batRedraw(); } v.games=v.games.filter(g => g.id!==cur.id); v.cur=null; v.cx=0; LS.set('bat',v); return batRedraw(); }
+  if(k==='save'){ const L=batLine(cur.pa); v.cur=null; v.cx=0; LS.set('bat',v); batRedraw(); toast(`${L.ab}타수 ${L.h}안타${L.hr?` · 홈런 ${L.hr}`:''} 저장했어요`); return recordSport(SPK.baseball, {kind:'사회인 경기', swings:L.pa, hits:L.h, dur:120}); }
+});
+window.__bat={st:batSt, line:batLine, html:batCardHtml};
 function shoeCardHtml(){ const L=LS.get('shoes',[]), km=shoeKm(), act=L.filter(x => !x.end), old=L.filter(x => x.end).slice(-3);
   const row=x => { const k=Math.round(km[x.id]*10)/10, life=+x.life||600, p=k/life, cls=p>=1?'bad':p>=.8?'warn':'ok';
     return `<div class="shoe-r ${x.end?'old':''}"><div class="grow"><b>👟 ${esc(x.n)}</b><small>${fmtDay(x.start)}부터${x.end?` ~ ${fmtDay(x.end)}`:''} · ${k}km / ${life}km</small><div class="progress shoe-p ${cls}"><i style="width:${Math.min(100,Math.round(p*100))}%"></i></div>

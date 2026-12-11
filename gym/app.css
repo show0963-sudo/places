@@ -1967,3 +1967,14 @@ button.pg-tag.due{display:block;margin-top:4px;border:0;cursor:pointer;backgroun
 .box-ph{font-weight:700;font-size:13px}
 .box-call{min-height:52px;display:flex;flex-direction:column;align-items:center;justify-content:center}.box-call span{font-size:30px;font-weight:800;letter-spacing:1px}.box-call small{font-size:13px;opacity:.8}
 .box-opt{display:flex;gap:5px;align-items:center;flex-wrap:wrap;margin-top:7px}.box-opt>.small{width:46px;flex:0 0 46px}
+
+/* 야구 타석 기록 */
+.bat-cur{margin-top:10px;padding:10px;border-radius:14px;background:rgba(127,127,127,.1)}
+.bat-pa{display:flex;flex-wrap:wrap;gap:5px;margin-top:6px;min-height:24px}
+.bat-c{font-size:12px;padding:3px 8px;border-radius:999px;background:rgba(127,127,127,.18)}.bat-c.h{background:rgba(48,209,88,.28)}.bat-c.ob{background:rgba(100,181,255,.28)}.bat-c.sf{background:rgba(255,159,10,.25)}
+.bat-btns{display:grid;grid-template-columns:repeat(4,1fr);gap:5px;margin-top:8px}
+.bat-btns button{padding:9px 2px;border-radius:10px;border:0;background:rgba(127,127,127,.14);color:inherit;font:inherit;font-size:12.5px;font-weight:700;cursor:pointer;min-width:0}
+.bat-btns button.h{background:rgba(48,209,88,.22)}.bat-btns button.ob{background:rgba(100,181,255,.22)}.bat-btns button.sf{background:rgba(255,159,10,.2)}
+.bat-bars{display:grid;grid-template-columns:repeat(10,1fr);gap:4px;height:80px;margin-top:10px;align-items:end}
+.bat-bars>div{display:flex;flex-direction:column;justify-content:flex-end;align-items:center;height:100%;gap:2px}
+.bat-bars i{display:block;width:70%;border-radius:4px 4px 0 0;background:rgba(127,127,127,.45)}.bat-bars i.hi{background:#30D158}.bat-bars small{font-size:10px;opacity:.7}
