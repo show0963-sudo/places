@@ -836,6 +836,17 @@ const B = {
     g.add(mesh(new THREE.TorusGeometry(0.645, 0.045, 6, 24), band, 0, 0.56, -0.02, Math.PI / 2 - 0.1, 0, 0));
     for(const sx of [-1, 1]) g.add(mesh(new THREE.BoxGeometry(0.07, 0.6, 0.03), m, sx * 0.14, 0.2, -0.7, 0.25, 0, sx * 0.25));
     if(k.big) g.scale.setScalar(1.15); return { bone: 'head', obj: g }; },
+  // 개구리 모자: 머리 위 초록 개구리 눈 둘(흰자+검은 눈동자)+빨간 볼, 가끔 눈을 깜빡
+  frogcap: (k) => { const g = new THREE.Group(); const gr = M(0x6ab83a); const wh = M(0xffffff); const bk = M(0x1a1a1a); const pk = M(0xf08a8a);
+    const eyes = [];
+    for(const sd of [-1, 1]){ const e = new THREE.Group(); e.position.set(sd * 0.24, 0.78, 0.12); g.add(e);
+      e.add(mesh(new THREE.SphereGeometry(0.17, 10, 8), gr, 0, 0, 0));
+      const w = mesh(new THREE.SphereGeometry(0.12, 10, 8), wh, 0, 0.03, 0.09); e.add(w);
+      e.add(mesh(new THREE.SphereGeometry(0.065, 8, 6), bk, 0, 0.04, 0.19));
+      const lid = mesh(new THREE.SphereGeometry(0.175, 10, 6, 0, Math.PI * 2, 0, Math.PI / 2), gr, 0, 0, 0); lid.scale.y = 0.05; e.add(lid); eyes.push(lid);
+      g.add(mesh(new THREE.SphereGeometry(0.06, 6, 5), pk, sd * 0.36, 0.42, 0.36, 0, 0, 0, [1, 0.6, 0.4])); }
+    g.userData.efx = t => { const b = (t % 3.2) < 0.15 ? 1 : 0.05; for(const l of eyes) l.scale.y = b; };
+    return { bone: 'head', obj: g }; },
   // 버들강아지: 오른쪽 귀 뒤에 꽂은 버들가지 둘+보송보송 은회색 꽃눈+연두 잎, 살랑
   beodeul: (k) => { const g = new THREE.Group(); const br = M(0x7a4a2a); const fz = M(0xe8e4dc, { roughness: 1 }); const lf = M(0x8ac85a);
     const tw = new THREE.Group(); tw.position.set(0.5, 0.55, 0.05); tw.rotation.set(0, 0, -0.35); g.add(tw);

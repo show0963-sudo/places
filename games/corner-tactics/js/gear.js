@@ -149,6 +149,7 @@ export const EXCL = {
   hangyeoul: { base: 'w_axe', name: '얼음 조각가 도끼', fx: 'water', hex: 0x2a6a9a, sk: { icecleave: { pow: 3 }, carvesculpt: { cd: 1 } }, t: '얼음 덩이 쪼개기 위력 +3, 얼음 조각상 세우기 대기 −1' },
   daegil: { base: 'w_sword', name: '대문 빗장검', fx: 'sun', hex: 0xc83a3a, sk: { latchstrike: { pow: 3 }, hanggate: { cd: 1 } }, t: '빗장 내리치기 위력 +3, 입춘첩 붙이기 대기 −1' },
   bomnae: { base: 'w_staff', name: '버들가지 지팡이', fx: 'water', hex: 0x5aa88a, sk: { brookshot: { pow: 3 }, openthaw: { cd: 1 } }, t: '시냇물 방울 위력 +3, 얼음 구멍 녹이기 대기 −1' },
+  poljjak: { base: 'w_knife', name: '논두렁 풀잎 단검', fx: 'star', hex: 0x7aa83a, sk: { frogkick: { pow: 3 }, wakeburrow: { cd: 1 } }, t: '개구리 뒷발차기 위력 +3, 개구리 굴 깨우기 대기 −1' },
   eunha: { base: 'w_gcbow', name: '은하 혜성 석궁', fx: 'star', hex: 0xffc860, sk: { cometshot: { pow: 3 }, laybelt: { cd: 1 } }, t: '혜성 쏘기 위력 +3, 화물칸 깔기 대기 −1' },
   mulbit: { base: 'w_staff', name: '해구 산호 지팡이', fx: 'water', hex: 0xff8a8a, sk: { coralbolt: { pow: 3 }, plantcoral: { cd: 1 } }, t: '산호 빛살 위력 +3, 산호 심기 대기 −1' },
   haru: { base: 'w_sword', name: '정오의 해시계 검', fx: 'sun', hex: 0xffd060, sk: { noonslash: { pow: 3 }, plantdial: { cd: 1 } }, t: '정오 베기 위력 +3, 해시계 세우기 대기 −1' },
@@ -301,6 +302,7 @@ export const STARTER = {
   hangyeoul: ['w_axe', null, null, 'c_barb'],
   daegil: ['w_sword', null, null, 'c_knight'],
   bomnae: ['w_staff', null, null, 'c_mage'],
+  poljjak: ['w_knife', null, null, 'c_rogue'],
 };
 
 /* ---------- 영웅 성장: 레벨 · 등급(★) · 기술 ---------- */
