@@ -684,6 +684,13 @@ body.inst-drum .kw-card{display:none}
 .lib-fav{flex:none;align-self:center;background:none!important;border:0!important;box-shadow:none!important;padding:4px 6px!important;font-size:20px!important;line-height:1;color:rgba(160,160,170,.7);cursor:pointer}.lib-fav.on{color:#FFD60A}
 .bdf{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin:0 0 8px}.bdf button{padding:5px 11px;border-radius:999px;font-size:12.5px}.bdf button.on{background:var(--accent);color:#fff;font-weight:700}.bdf select{width:auto;margin-left:auto;font-size:12.5px}
 .bd-more{display:block;width:100%;margin-top:8px;padding:8px;border-radius:12px;font-size:13px}
+.bk-info{margin-top:8px;line-height:1.55}
+.bk-info .bk-old{color:#FF9F0A;font-weight:600}
+.bk-panel{margin-top:10px;padding:12px 14px;border-radius:14px;background:rgba(127,127,140,.14);display:flex;flex-direction:column;gap:8px}
+.bk-panel .bk-g{display:grid;grid-template-columns:repeat(4,1fr);gap:6px}
+.bk-panel .bk-g span{display:flex;flex-direction:column;font-size:12px;opacity:.85;padding:8px;border-radius:10px;background:rgba(127,127,140,.12)}
+.bk-panel .bk-g b{font-size:16px;opacity:1}
+@media (max-width:520px){.bk-panel .bk-g{grid-template-columns:repeat(2,1fr)}}
 .im-bar{display:flex;height:12px;border-radius:6px;overflow:hidden;background:rgba(120,120,128,.15);margin-top:10px}.im-bar i{display:block;height:100%}.im-bar .ct{background:#34C759}.im-bar .sc{background:#0A84FF}.im-bar .out{background:#FF9500}
 .iv-ans button.ok{background:rgba(52,199,89,.22)!important}.iv-ans button.no{background:rgba(255,59,48,.2)!important}
 .rhy-play{margin:4px 0 10px;padding:14px;border:1px solid var(--line);border-radius:16px;background:var(--bg)}
@@ -1790,6 +1797,7 @@ body.inst-drum .kw-card{display:none}
     <div class="row" style="margin-top:12px"><button id="micTestBtn">마이크 확인</button><div class="meter"><i id="micLvl"></i></div><span id="micInfo" class="hint"></span></div>
     <div class="row" style="margin-top:8px"><button id="calBtn">입력 지연 자동 맞추기</button><span id="calInfo" class="hint">딸깍 소리 10번에 맞춰 개방현을 짧게(피치카토도 좋아요) 치면 지연을 재서 위 칸에 넣어요. 이어폰을 바꾸면 다시 하세요.</span></div>
     <div class="row" style="margin-top:12px"><button id="exportBtn">기록 백업 받기</button><label class="hint"><input type="file" id="importFile" accept=".json"> 백업 불러오기</label></div>
+    <div id="bkInfo" class="bk-info hint"></div><div id="bkPanel" class="bk-panel" hidden></div>
   </div>
 </section>
 
@@ -6533,7 +6541,7 @@ window.__ptp={ptpSets,ptpAdd,ptpEdit};
 function rpxLine(o){const d=Math.floor((Date.now()-o.last)/864e5),bits=[];if(o.m30)bits.push(`30일 ${o.m30}분`);
   if(o.trend!=null)bits.push(`<span class="rpx-t ${o.trend>=3?'up':o.trend<=-3?'dn':''}">처음보다 ${o.trend>0?'+':''}${o.trend}점</span>`);
   if(o.stage[0]!=='완성'&&d>=14)bits.push(`<span class="rpx-t dn">${d}일째 쉬는 중</span>`);return bits.length?`<div class="meta rpx">${bits.join(' · ')}</div>`:''}
-function renderPlan(){
+function renderPlan(){try{bkInfo()}catch(e){}
   try{renderAdh()}catch(e){console.warn('adh',e)}
   try{renderLife()}catch(e){console.warn('life',e)}
   try{renderTod()}catch(e){console.warn('tod',e)}
@@ -6620,10 +6628,44 @@ $('#calBtn').onclick=async()=>{if(P.playing)return toast('연주를 멈추고 �
       const med=median(offs),spread=median(offs.map(x=>Math.abs(x-med)));const ms=clamp(Math.round(med*1000),0,400);
       settings.latencyMs=ms;saveSettings();$('#setLat').value=ms;
       info.textContent=`입력 지연 ${ms} ms로 맞췄어요 (${offs.length}번 측정, 흔들림 ±${Math.round(spread*1000)} ms)${spread>0.05?', 흔들림이 커서 한 번 더 해 보길 권해요':''}`}},20)};
-$('#exportBtn').onclick=()=>{const data={settings,takes,practiceLog,secState,mStats,plans,planDone,longtones:LT.hist,routineDone,notes:NOTES};const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify(data)],{type:'application/json'}));a.download=`violin-practice-${todayKey()}.json`;a.click()};
+/* ---------- 전체 백업: 이 기기의 연습실 기록(vp.* 모든 칸)과 내 악보(IndexedDB scores)를 한 파일로. 불러오기는 미리 보기 → 바꾸기(파일에 있는 칸만 덮어씀). 녹음·영상은 크기 때문에 빼고, 예전 백업 파일도 그대로 읽음 */
+function bkKeys(){const o={};for(let i=0;i<localStorage.length;i++){const k=localStorage.key(i);if(k&&k.startsWith('vp.'))o[k]=localStorage.getItem(k)}return o}
+function bkB64(u8){let s='';for(let i=0;i<u8.length;i+=0x8000)s+=String.fromCharCode.apply(null,u8.subarray(i,i+0x8000));return btoa(s)}
+function bkUnB64(b){const s=atob(b),u=new Uint8Array(s.length);for(let i=0;i<s.length;i++)u[i]=s.charCodeAt(i);return u.buffer}
+async function bkEnc(v){if(v==null||typeof v==='string')return v;if(v instanceof Blob)v=await v.arrayBuffer();if(v instanceof ArrayBuffer)return{__b64:bkB64(new Uint8Array(v))};if(ArrayBuffer.isView(v))return{__b64:bkB64(new Uint8Array(v.buffer,v.byteOffset,v.byteLength))};return v}
+function bkDec(v){return v&&typeof v==='object'&&typeof v.__b64==='string'?bkUnB64(v.__b64):v}
+function bkKB(n){return n>=1048576?(n/1048576).toFixed(1)+' MB':Math.max(1,Math.round(n/1024))+' KB'}
+function bkAgo(t){if(!t)return'아직 백업한 적 없어요';const d=Math.floor((Date.now()-t)/864e5);return d<1?'마지막 백업 오늘':`마지막 백업 ${d}일 전`}
+async function bkInfo(){const el=$('#bkInfo');if(!el)return;const ks=bkKeys();let sc=[];try{sc=await DB.all('scores')}catch(e){}
+  const n=Object.keys(ks).length,sz=Object.values(ks).reduce((a,v)=>a+(v?v.length:0),0),own=sc.filter(r=>!r.exercise).length,at=+localStorage.getItem('vp.bkAt')||0,old=!at||Date.now()-at>30*864e5;
+  el.innerHTML=`<span class="${old&&takes.length>=10?'bk-old':''}">${bkAgo(at)}</span> · 기록 칸 ${n}개(${bkKB(sz)}) · 내 악보 ${own}곡<br>백업 파일에는 채점 기록·일지·계획·위시리스트·지출 등 모든 연습실 기록과 내 악보가 들어가요. 녹음·영상은 빠져요.`}
+$('#exportBtn').onclick=async()=>{const btn=$('#exportBtn');btn.disabled=true;try{
+  const ls=bkKeys();let sc=[];try{sc=await DB.all('scores')}catch(e){}
+  const scores=[];for(const r of sc){const c=Object.assign({},r);c.data=await bkEnc(r.data);scores.push(c)}
+  const data={v:2,app:'violin',at:Date.now(),ls,scores,settings,takes,practiceLog,secState,mStats,plans,planDone,longtones:LT.hist,routineDone,notes:NOTES};
+  const blob=new Blob([JSON.stringify(data)],{type:'application/json'}),name=`violin-practice-${todayKey()}.json`;
+  const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=name;document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),4000);
+  localStorage.setItem('vp.bkAt',String(Date.now()));toast(`백업 파일을 받았어요 (${bkKB(blob.size)})`);bkInfo()}catch(err){toast('백업을 만들지 못했어요')}finally{btn.disabled=false}};
+let BK_PEND=null;
+function bkPreview(d){const p=$('#bkPanel');if(!p)return;BK_PEND=d;const cur=bkKeys(),ks=Object.keys(d.ls||{});
+  const nt=(()=>{try{return JSON.parse(d.ls['vp.takes']||'[]').length}catch(e){return 0}})(),nl=(()=>{try{return Object.keys(JSON.parse(d.ls['vp.log']||'{}')).length}catch(e){return 0}})();
+  const same=ks.filter(k=>k in cur&&cur[k]!==d.ls[k]).length,add=ks.filter(k=>!(k in cur)).length,sc=(d.scores||[]).filter(r=>r&&r.id&&!r.exercise).length;
+  p.hidden=false;p.innerHTML=`<b>${d.at?new Date(d.at).toLocaleDateString('ko-KR',{year:'numeric',month:'long',day:'numeric'}):''} 백업 미리 보기</b>
+  <div class="bk-g"><span>채점 기록<b>${nt}판</b></span><span>연습한 날<b>${nl}일</b></span><span>기록 칸<b>${ks.length}개</b></span><span>내 악보<b>${sc}곡</b></span></div>
+  <p class="hint">이 기기와 다른 칸 ${same}개는 백업 내용으로 바뀌고, 새 칸 ${add}개가 더해져요. 백업에 없는 칸과 녹음은 그대로 둬요. 악보는 같은 곡이면 백업 것으로 바뀌어요.</p>
+  <div class="row"><button class="primary" id="bkApply">이 백업으로 바꾸기</button><button id="bkCancel">그만두기</button></div>`;
+  p.scrollIntoView({block:'nearest',behavior:'smooth'})}
+document.addEventListener('click',async e=>{const t=e.target.closest('#bkApply,#bkCancel');if(!t)return;const p=$('#bkPanel');
+  if(t.id==='bkCancel'||!BK_PEND){BK_PEND=null;p.hidden=true;p.innerHTML='';$('#importFile').value='';return}
+  const d=BK_PEND;t.disabled=true;try{for(const[k,v]of Object.entries(d.ls||{}))if(k.startsWith('vp.')&&typeof v==='string')localStorage.setItem(k,v);
+    for(const r of d.scores||[]){if(!r||!r.id)continue;const c=Object.assign({},r);c.data=bkDec(r.data);try{await DB.put('scores',c)}catch(err){}}
+    toast('불러왔어요, 새로고침해요');setTimeout(()=>location.reload(),800)}catch(err){t.disabled=false;toast('기기 저장 공간이 모자라 다 불러오지 못했어요')}});
 $('#importFile').onchange=async e=>{const f=e.target.files[0];if(!f)return;try{const d=JSON.parse(await f.text());
+  if(d&&d.v>=2&&d.ls&&typeof d.ls==='object'){bkPreview(d);return}
   for(const[k,v]of Object.entries({takes:d.takes,log:d.practiceLog,sections:d.secState,mstats:d.mStats,plans:d.plans,planDone:d.planDone,longtones:d.longtones,routineDone:d.routineDone,notes:d.notes}))if(v)LS.set(k,v);
   if(d.settings)LS.set('settings',d.settings);toast('불러왔어요, 새로고침해요');setTimeout(()=>location.reload(),800)}catch(err){toast('백업 파일을 읽지 못했어요')}};
+window.__bk={keys:bkKeys,info:bkInfo,preview:bkPreview,enc:bkEnc,dec:bkDec};
+setTimeout(bkInfo,600);
 
 /* ====================== 악보함 ====================== */
 async function renderLibrary(){const raw=await DB.all('scores'),LB=settings.libView||{f:'all',sort:'last'},q=(($('#libQ')||{}).value||'').trim().toLowerCase();
