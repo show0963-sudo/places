@@ -1206,6 +1206,7 @@ function damageEnemy(e, amt, o = {}){
     if(bl('pristine') && !o.dot && p.hp >= p.maxHp){ dmg *= 1 + PRIS_K + 0.2 * (bl('pristine') - 1); o.prisHit = true; statAdd('pristineHits'); if((save.stats.pristineHits || 0) >= 200) unlock('pristine200'); }
     if(bl('wealth') && !o.dot){ const wb = wealthBonus(); if(wb > 0){ dmg *= 1 + wb; o.wealthHit = true; if(wb >= 0.2){ statAdd('wealthHits'); if((save.stats.wealthHits || 0) >= 200) unlock('wealth200'); } } }
     if(bl('domino') && !o.dot){ const dn = dominoN(); if(dn > 0){ dmg *= 1 + dn * (DOM_K + 0.03 * (bl('domino') - 1)); o.domHit = true; if(dn >= DOM_MAX) o.domFull = true; if(dn >= 3){ statAdd('dominoHits'); if((save.stats.dominoHits || 0) >= 200) unlock('domino200'); } } }
+    if(bl('jingle') && !o.dot && G.run.time < (p.jingleT || -1)){ dmg *= 1 + JING_K + 0.12 * (bl('jingle') - 1); o.jingHit = true; statAdd('jingleHits'); if((save.stats.jingleHits || 0) >= 200) unlock('jingle200'); }
     if(bl('march') && !o.dot && p.marchN > 0){ dmg *= 1 + p.marchN * (MARCH_K + 0.015 * (bl('march') - 1)); o.marchHit = true; if(p.marchN >= MARCH_MAX) o.marchFull = true; if(p.marchN > 5){ statAdd('marchHits'); if((save.stats.marchHits || 0) >= 200) unlock('march200'); } }
     if(bl('dusk') && !o.dot){ const db = duskBonus(); if(db > 0){ dmg *= 1 + db; o.duskHit = true; if(db >= duskCap() - 1e-9){ o.duskFull = true; if(G.run.duskShown !== G.run.roomT0){ G.run.duskShown = G.run.roomT0; floaters.add(P.x, 3.6, P.z, '🌇 뒷심 가득!', 'crit'); } } if(db >= 0.2){ statAdd('duskHits'); if((save.stats.duskHits || 0) >= 200) unlock('dusk200'); } } }
     if(bl('medley') && !o.dot){ const mb = medleyBonus(); if(mb > 0){ dmg *= 1 + mb; o.medHit = true; if(mb >= 0.15){ statAdd('medleyHits'); if((save.stats.medleyHits || 0) >= 200) unlock('medley200'); } } }
@@ -1265,6 +1266,7 @@ function damageEnemy(e, amt, o = {}){
   if(e.hp <= 0 && o.dawnHit){ statAdd('dawnKills'); if((save.stats.dawnKills || 0) >= 60) unlock('dawnKill'); }
   if(e.hp <= 0 && o.prisHit){ statAdd('pristineKills'); if((save.stats.pristineKills || 0) >= 60) unlock('pristineKill'); }
   if(e.hp <= 0 && !e.boss && bl('domino')){ if(o.domFull){ statAdd('dominoKills'); if((save.stats.dominoKills || 0) >= 60) unlock('dominoKill'); } P.domN = dominoN() > 0 ? Math.min(DOM_MAX, P.domN + 1) : 1; P.domT = G.run.time; if(P.domN >= 2) floaters.add(e.x, 3.6, e.z, '🎳×' + P.domN, P.domN >= DOM_MAX ? 'crit' : 'heal'); }
+  if(e.hp <= 0 && o.jingHit){ statAdd('jingleKills'); if((save.stats.jingleKills || 0) >= 60) unlock('jingleKill'); }
   if(e.hp <= 0 && bl('march')){ if(o.marchFull){ statAdd('marchKills'); if((save.stats.marchKills || 0) >= 60) unlock('marchKill'); } const was = P.marchN || 0; P.marchN = Math.min(MARCH_MAX, was + 1); if(P.marchN === MARCH_MAX && was < MARCH_MAX) floaters.add(P.x, 3.6, P.z, '🎖️ 무사 행진 10걸음!', 'crit'); }
   if(e.hp <= 0 && o.duskFull){ statAdd('duskKills'); if((save.stats.duskKills || 0) >= 60) unlock('duskKill'); }
   if(e.hp <= 0 && o.medHit){ statAdd('medleyKills'); if((save.stats.medleyKills || 0) >= 80) unlock('medleyKill'); }
@@ -1293,6 +1295,7 @@ const DAWN_K = 0.3, DAWN_T = 6; // 기선 제압: 방에 들어선 뒤 6초 동�
 const PRIS_K = 0.25; // 흠집 없는 몸: 체력이 가득하면 피해 +25%(겹치면 +45%)
 const DOM_K = 0.05, DOM_T = 3, DOM_MAX = 5; // 도미노 처치: 쓰러뜨린 뒤 3초 안에 또 쓰러뜨릴 때마다 한 칸(최대 5), 칸마다 +5%(겹치면 +8%)
 function dominoN(){ return P && P.domN > 0 && G.run && G.run.time - (P.domT || 0) < DOM_T ? P.domN : 0; }
+const JING_T = 3, JING_K = 0.22; // 짤랑 기세: 동전을 주우면 3초 동안 피해 +22%(겹치면 +34%)
 const MARCH_K = 0.03, MARCH_MAX = 10; // 무사 행진: 다치지 않고 쓰러뜨린 적마다 한 걸음(최대 10), 걸음마다 +3%(겹치면 +4.5%), 맞으면 0
 const DUSK_T0 = 6, DUSK_STEP = 2, DUSK_K = 0.04, DUSK_K2 = 0.06, DUSK_CAP = 0.3, DUSK_CAP2 = 0.45; // 뒷심: 방에 들어선 지 6초 뒤부터 2초마다 +4%(겹치면 +6%), 최대 30%(45%)
 function duskCap(){ return bl('dusk') > 1 ? DUSK_CAP2 : DUSK_CAP; }
@@ -1797,7 +1800,7 @@ function updatePickups(dt){
     it.mesh.position.set(it.x, it.y + (it.kind === 'shard' ? 0.6 + Math.sin(it.t * 3) * 0.3 : 0), it.z); it.mesh.rotation.y += dt * 4;
     if(dist(P, it) < 1.0 + (it.kind === 'shard' ? 0.6 : 0) && !P.dead){
       it.got = true; E.scene.remove(it.mesh);
-      if(it.kind === 'coin'){ G.run.coins += it.val; G.run.coinsTotal += it.val; sfx.coin(); if(G.run.coinsTotal >= 600) unlock('rich'); if(bl('purse')){ P.purse = (P.purse || 0) + it.val; const need = bl('purse') >= 2 ? 3 : 5; const h = Math.floor(P.purse / need); if(h > 0){ P.purse -= h * need; const b = P.hp; healPlayer(h, true); const got = Math.round(P.hp - b); if(got > 0){ statAdd('purseHeal', got); if((save.stats.purseHeal || 0) >= 100) unlock('purse100'); parts.emit(P.x, 1.6, P.z, { n: 4, color: [0xFFB13B, 0xFF6B8A], speed: 1.5, up: 2, life: 0.5 }); } } } }
+      if(it.kind === 'coin'){ if(bl('jingle')){ if(!(G.run.time < (P.jingleT || -1))) floaters.add(P.x, 3.4, P.z, '🪙 짤랑!', 'info'); P.jingleT = G.run.time + JING_T; } G.run.coins += it.val; G.run.coinsTotal += it.val; sfx.coin(); if(G.run.coinsTotal >= 600) unlock('rich'); if(bl('purse')){ P.purse = (P.purse || 0) + it.val; const need = bl('purse') >= 2 ? 3 : 5; const h = Math.floor(P.purse / need); if(h > 0){ P.purse -= h * need; const b = P.hp; healPlayer(h, true); const got = Math.round(P.hp - b); if(got > 0){ statAdd('purseHeal', got); if((save.stats.purseHeal || 0) >= 100) unlock('purse100'); parts.emit(P.x, 1.6, P.z, { n: 4, color: [0xFFB13B, 0xFF6B8A], speed: 1.5, up: 2, life: 0.5 }); } } } }
       else if(it.kind === 'heart'){ healPlayer(Math.round(P.maxHp * 0.15)); sfx.heart(); if(bl('clover')){ P.cloverT = 4; statAdd('cloverHearts'); if((save.stats.cloverHearts || 0) >= 20) unlock('clover20'); floaters.add(P.x, 2.8, P.z, '🍀 행운! 공격 +25%', 'heal'); FX.shock(P.x, P.z, 2.2, 0x7BE495, { dur: 0.4 }); parts.emit(P.x, 1.2, P.z, { n: 16, color: [0x7BE495, 0xC8F7D0, 0xFFFFFF], speed: 4, up: 4, life: 0.7 }); } }
       else if(it.kind === 'shard'){ onShard(); }
     }
