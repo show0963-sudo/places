@@ -230,6 +230,8 @@ const ACH = [
   {id:'genChain', name:'다섯 고리 번개', desc:'휴대용 발전기 한 번에 번개가 적 5마리를 이어 맞혀요'},
   {id:'press8', name:'꾸욱 눌러', desc:'유압 프레스를 누적 8번 내려요'},
   {id:'hoist8', name:'끌어올려 쿵', desc:'체인 호이스트를 누적 8번 써요'},
+  {id:'marker8', name:'형광펜 줄긋기', desc:'형광 마커를 누적 8번 써요'},
+  {id:'markerBig', name:'모두 밑줄', desc:'형광 마커 한 번에 적 3마리 이상에 표시해요'},
   {id:'sander8', name:'사포질 장인', desc:'벨트 샌더를 누적 8번 써요'},
   {id:'sanderBare', name:'맨살 드러내기', desc:'벨트 샌더 한 번에 적 3마리 이상의 방어를 0으로 갈아요'},
   {id:'lathe8', name:'선반 돌리기', desc:'목선반을 누적 8번 써요'},
@@ -574,7 +576,7 @@ function buildFloor(){
     for(let i = 0; i < 4; i++){ const r = pick(rooms), x = r.x + ri(0, r.w - 1), y = r.y + ri(0, r.h - 1); if(map[y * mw + x] === 1 && !itemAt(x, y)) items.push({x, y, k:'gold', v:Math.round((ri(3, 8) + run.floor) * (modIs('dark') ? 1.6 : 1))}); }
     // 방 사건: 커피 머신, 수상한 공구함, 도전의 종 (2층부터 한 층에 하나쯤)
     if(run.floor >= 3 && R() < .32){ for(let k = 0; k < 20; k++){ const r = pick(rooms.slice(1)); if(!r) break; const x = r.x + ri(1, Math.max(1, r.w - 2)), y = r.y + ri(1, Math.max(1, r.h - 2)); if(map[y * mw + x] === 1 && !itemAt(x, y) && !foeAt(x, y)){ items.push({x, y, k:'ev', ev:'shop'}); break; } } }
-    if(run.floor >= 2 && R() < .65){ const ev = pick(['machine', 'toolbox', 'bell', 'well', 'anvil', 'gacha', 'tmap', 'bounty', 'statue', 'clock', 'whet', 'forge', 'lock', 'domino', 'fan', 'sprink', 'vac', 'flood', 'breaker', 'scale', 'air', 'nailgun', 'epoxy', 'emag', 'gen', 'press', 'hoist', 'ringsaw', 'miter', 'sander', 'lathe']); for(let k = 0; k < 20; k++){ const r = pick(rooms.slice(1)); if(!r) break; const x = r.x + ri(1, Math.max(1, r.w - 2)), y = r.y + ri(1, Math.max(1, r.h - 2)); if(map[y * mw + x] === 1 && !itemAt(x, y) && !foeAt(x, y)){ items.push({x, y, k:'ev', ev}); break; } } }
+    if(run.floor >= 2 && R() < .65){ const ev = pick(['machine', 'toolbox', 'bell', 'well', 'anvil', 'gacha', 'tmap', 'bounty', 'statue', 'clock', 'whet', 'forge', 'lock', 'domino', 'fan', 'sprink', 'vac', 'flood', 'breaker', 'scale', 'air', 'nailgun', 'epoxy', 'emag', 'gen', 'press', 'hoist', 'ringsaw', 'miter', 'sander', 'lathe', 'marker']); for(let k = 0; k < 20; k++){ const r = pick(rooms.slice(1)); if(!r) break; const x = r.x + ri(1, Math.max(1, r.w - 2)), y = r.y + ri(1, Math.max(1, r.h - 2)); if(map[y * mw + x] === 1 && !itemAt(x, y) && !foeAt(x, y)){ items.push({x, y, k:'ev', ev}); break; } } }
   }
   run.floorTurns = 0; run.stuck = 0; run.wellAtk = 0; run.guardT = 0; run.freezeT = 0; run.plasterUsed = false; run.helmetUsed = false; run.lockBox = null; goo.clear();
   if(run.mod){ const m = FLOOR_MODS[run.mod]; setTimeout(() => toast(`${m.ic} ${run.floor}층 ${m.name} · ${m.desc}`, true), 900); save.stats.mods = save.stats.mods || {}; save.stats.mods[run.mod] = 1; save.stats.modFloors = (save.stats.modFloors || 0) + 1; if(Object.keys(save.stats.mods).length >= 4) grant('mods4'); }
@@ -656,6 +658,7 @@ let bumpT = 0, bumpDir = [0, 0], shake = 0;
 const EPOXY_R = 2, EPOXY_T = 3, EPOXY_G = 10; // 에폭시 통: 둘레 2칸(체비셰프) 비보스 적을 3턴 굳혀요. 아무도 없으면 동전 10
 const NAIL_LEN = 8; // 못 박는 기계: 네 방향으로 벽까지(최대 8칸) 못을 쏴 줄의 적마다 피해
 const LATHE_N = 6, LATHE_K = .5; // 목선반: 다음 공격 6번이 내 곁(체비셰프 1)의 다른 적도 50% 피해로 휘감아요(보스 포함)
+const MARK_R = 4, MARK_K = 1.3; // 형광 마커: 체비셰프 4칸 안 적(보스 포함)에 형광 표시 · 표시된 적은 쓰러질 때까지 내 공격 ×1.3
 const SANDER_R = 3; // 벨트 샌더: 체비셰프 3칸 안 적의 방어를 모두 갈아 0으로 만들고 3+층 피해(보스 포함)
 const MITER_LEN = 6; // 각도 절단기: 네 대각선으로 벽까지(최대 6칸) 톱날이 지나가며 줄 위 적마다 피해 6+층×1.5
 const RSAW_IN = 2, RSAW_OUT = 4; // 원형 톱 레일: 체비셰프 2~4칸 고리 위 적만 베어요(바로 옆은 안전), 피해 9+층×2
@@ -703,6 +706,7 @@ function attack(f, mult = 1, pierce = false){
   let studGo = false; if(charmIs('stud') && !f.boss && studWalls(f) >= STUD_WALLS){ studGo = true; dmg = Math.round(dmg * STUD_K); save.stats.studHits = (save.stats.studHits || 0) + 1; if(save.stats.studHits >= 40) grant('stud40'); if(!attack.extra) texts.push({x:f.x + .5, y:f.y - .7, v:'📡 구석!', t:.6, c:CHARMS.stud.col}); }
   let lampGo = false; if(charmIs('lamp') && lampLone(f)){ lampGo = true; dmg = Math.round(dmg * LAMP_K); save.stats.lampHits = (save.stats.lampHits || 0) + 1; if(save.stats.lampHits >= 40) grant('lamp40'); if(!attack.extra) texts.push({x:f.x + .5, y:f.y - .7, v:'💡 외톨이!', t:.6, c:CHARMS.lamp.col}); }
   let radioGo = false; if(charmIs('radio') && (run.floorTurns || 0) < RADIO_T){ radioGo = true; dmg = Math.round(dmg * RADIO_K); save.stats.radioHits = (save.stats.radioHits || 0) + 1; if(save.stats.radioHits >= 40) grant('radio40'); if(!attack.extra) texts.push({x:f.x + .5, y:f.y - .45, v:'📻 ' + (RADIO_T - (run.floorTurns || 0)), t:.6, c:CHARMS.radio.col}); }
+  if(f.marked && !f.dead){ dmg = Math.round(dmg * MARK_K); f.markHit = 1; save.stats.markHits = (save.stats.markHits || 0) + 1; }
   let holsGo = false; if(charmIs('holster') && run.holsN > 0 && !attack.extra){ run.holsN--; holsGo = true; dmg = Math.round(dmg * HOLS_K); save.stats.holsterHits = (save.stats.holsterHits || 0) + 1; if(save.stats.holsterHits >= 40) grant('holster40'); texts.push({x:f.x + .5, y:f.y - .45, v:'🧰 홀스터!' + (run.holsN ? ' ' + run.holsN : ''), t:.6, c:CHARMS.holster.col}); }
   let gogGo = false; if(run.gogArm && charmIs('goggles') && !attack.extra){ run.gogArm = false; gogGo = true; dmg = Math.round(dmg * GOG_K); save.stats.gogHits = (save.stats.gogHits || 0) + 1; if(save.stats.gogHits >= 30) grant('goggles30'); texts.push({x:f.x + .5, y:f.y - .45, v:'🥽 되받아!', t:.6, c:CHARMS.goggles.col}); }
   let pliersGo = false; if(charmIs('pliers') && f.hp <= f.max * PLIERS_HP){ pliersGo = true; dmg = Math.round(dmg * PLIERS_K); save.stats.pliersHits = (save.stats.pliersHits || 0) + 1; if(save.stats.pliersHits >= 40) grant('pliers40'); if(!attack.extra) texts.push({x:f.x + .5, y:f.y - .45, v:'비틀기!', t:.6, c:CHARMS.pliers.col}); }
@@ -825,6 +829,7 @@ function killFoe(f){
   tut.kill = 1;
   if(!f.boss) corpses.push({k:f.kind, x:f.rx, y:f.ry, face:f.face || 1, size:f.size || 1, t:0});
   f.dead = true; run.kills++; save.stats.kills++;
+  if(f.marked && f.markHit){ save.stats.markKills = (save.stats.markKills || 0) + 1; }
   if(f.wet > 0){ save.stats.wetKills = (save.stats.wetKills || 0) + 1; }
   if(charmIs('gear')){ const was = run.gearN || 0; if(was >= 3){ save.stats.gearKills = (save.stats.gearKills || 0) + 1; if(save.stats.gearKills >= 15) grant('gear15'); }
     run.gearN = Math.min(3, was + 1); run.gearT = GEAR_T; if(run.gearN > was) texts.push({x:run.x + .5, y:run.y - .8, v:'⚙️ ×' + run.gearN, t:.7, c:CHARMS.gear.col}); if(run.gearN === 3 && was === 2){ save.stats.gearMax = (save.stats.gearMax || 0) + 1; fx.push({ring:true, x:run.x + .5, y:run.y + .5, t:.35, max:.35, c:CHARMS.gear.col}); } }
@@ -995,6 +1000,14 @@ function roomEvent(it){
     fx.push({ring:true, x:run.x + .5, y:run.y + .5, t:.4, max:.4, c:'#C98A4B'});
     save.stats.lathes = (save.stats.lathes || 0) + 1; if(save.stats.lathes >= 8) grant('lathe8');
     toast(`🪵 목선반 · 위이잉! 다음 공격 ${run.latheN}번이 곁의 다른 적도 ${Math.round(LATHE_K * 100)}% 피해로 휘감아요`, true); log('목선반을 돌렸어요 · 휘감기 준비'); persist(); updateHud(); return; }
+  if(it.ev === 'marker'){ // 형광 마커: 둘레 4칸 안 적에 형광 표시, 쓰러질 때까지 30% 더 아프게
+    items.splice(items.indexOf(it), 1); let n = 0;
+    for(const f of foes){ if(f.dead || Math.max(Math.abs(f.x - run.x), Math.abs(f.y - run.y)) > MARK_R) continue; if(!f.marked) n++; f.marked = 1; f.flash = .2; f.sleep = false; texts.push({x:f.x + .5, y:f.y - .55, v:'표시!', t:.8, c:'#74B816'}); fx.push({ring:true, x:f.x + .5, y:f.y + .5, t:.35, max:.35, c:'#C0EB75'}); }
+    for(let i = 0; i < 12; i++){ const a = i / 12 * TAU; fx.push({x:run.x + .5, y:run.y + .5, vx:Math.cos(a) * 6, vy:Math.sin(a) * 6, t:.4, c:i % 2 ? '#D8F5A2' : '#94D82D', r:2}); }
+    fx.push({ring:true, x:run.x + .5, y:run.y + .5, t:.45, max:.45, c:'#94D82D'});
+    save.stats.markers = (save.stats.markers || 0) + 1; save.stats.markTags = (save.stats.markTags || 0) + n; if(save.stats.markers >= 8) grant('marker8'); if(n >= 3) grant('markerBig');
+    sfx(n ? 'gold' : 'ui'); shake = Math.max(shake, .06);
+    toast(`🖍️ 형광 마커 · 쓱쓱! ${n ? `둘레 적 ${n}마리에 표시 · 쓰러질 때까지 내 공격 +${Math.round((MARK_K - 1) * 100)}%` : '둘레에 표시할 적이 없었어요'}`, true); log(n ? `형광 마커로 적 ${n}마리에 표시했어요` : '형광 마커가 헛그었어요'); persist(); updateHud(); return; }
   if(it.ev === 'sander'){ // 벨트 샌더: 둘레 3칸 안 적의 방어를 몽땅 갈아 0으로, 살짝 긁는 피해도 줘요
     items.splice(items.indexOf(it), 1); const dmg = Math.round(3 + run.floor); let hitN = 0, strip = 0, bare = 0, killN = 0;
     for(const f of foes.slice()){ if(f.dead || Math.max(Math.abs(f.x - run.x), Math.abs(f.y - run.y)) > SANDER_R) continue; hitN++; f.sleep = false; f.flash = .2;
@@ -2049,6 +2062,7 @@ function drawHero(x, y, s, face, t){
 // 현상수배 딱지: 머리 위 빨간 표적 + 남은 턴
 const BOUNTY_T = 40;
 function drawFoe(f, x, y, s, t){
+  if(f.marked && !f.dead){ ctx.save(); ctx.fillStyle = `rgba(169,227,75,${.32 + .1 * Math.sin(t * 5)})`; ctx.beginPath(); ctx.ellipse(x, y + s * .3, s * .42, s * .12, -.08, 0, TAU); ctx.fill(); ctx.strokeStyle = 'rgba(116,184,22,.9)'; ctx.lineWidth = Math.max(2, s * .06); ctx.lineCap = 'round'; ctx.beginPath(); ctx.moveTo(x - s * .32, y - s * .48); ctx.lineTo(x + s * .32, y - s * .52); ctx.stroke(); ctx.restore(); }
   if(f.kind === 'brace' && !f.dead){ ctx.save(); ctx.strokeStyle = f.zap > 0 ? 'rgba(232,160,60,.9)' : 'rgba(181,129,60,.55)'; ctx.lineWidth = Math.max(1.5, s * .04); ctx.setLineDash([s * .1, s * .08]); for(const o of foes){ if(o === f || o.dead || Math.max(Math.abs(o.x - f.x), Math.abs(o.y - f.y)) > BRACE_R) continue; ctx.beginPath(); ctx.moveTo(x, y); ctx.lineTo(x + (o.x - f.x) * s, y + (o.y - f.y) * s); ctx.stroke(); } ctx.setLineDash([]); ctx.restore(); }
   if(f.kind === 'reel' && !f.dead && f.rlT > 0){ ctx.save(); const tx = x + (run.x - f.x) * s, ty = y + (run.y - f.y) * s; ctx.strokeStyle = 'rgba(28,126,214,.8)'; ctx.lineWidth = Math.max(1.5, s * .04); ctx.setLineDash([s * .12, s * .08]); ctx.beginPath(); ctx.moveTo(x, y); ctx.lineTo(tx, ty); ctx.stroke(); ctx.setLineDash([]); ctx.strokeStyle = 'rgba(28,126,214,.9)'; ctx.lineWidth = Math.max(2, s * .05); ctx.beginPath(); ctx.arc(tx, ty - s * .05, s * .14, Math.PI * .1, Math.PI * 1.1); ctx.stroke(); ctx.restore(); }
   if(f.kind === 'tbox' && !f.dead && f.tbN > 0){ ctx.save(); const hot = f.tbN <= 1; for(let yy = -1; yy <= 1; yy++) for(let xx = -1; xx <= 1; xx++){ if(!xx && !yy) continue; const x0 = x + (xx - .5) * s, y0 = y + (yy - .5) * s; ctx.fillStyle = `rgba(224,53,43,${(hot ? .2 : .1) + .08 * Math.sin(t * (hot ? 18 : 8))})`; ctx.fillRect(x0, y0, s, s); } ctx.restore(); }
@@ -2455,6 +2469,10 @@ function drawItem(it, x, y, s){
     const w = Math.sin(tt * 14); ctx.fillStyle = '#C98A4B'; ctx.beginPath(); ctx.moveTo(-s * .22, -s * .08); ctx.quadraticCurveTo(0, -s * .14 - w * s * .02, s * .22, -s * .06); ctx.lineTo(s * .22, s * .04); ctx.quadraticCurveTo(0, s * .1 + w * s * .02, -s * .22, s * .06); ctx.closePath(); ctx.fill();
     ctx.strokeStyle = '#8A5424'; ctx.lineWidth = s * .02; for(let i = 0; i < 4; i++){ const x = -s * .18 + ((i * .1 + tt * 1.5) % .4) * s; ctx.beginPath(); ctx.moveTo(x, -s * .1); ctx.lineTo(x, s * .08); ctx.stroke(); }
     ctx.fillStyle = '#E7C28B'; for(let i = 0; i < 3; i++){ const o = (tt * 1.8 + i / 3) % 1; ctx.globalAlpha = 1 - o; ctx.beginPath(); ctx.arc(s * (.05 + o * .2), s * (.1 + o * .12), s * .025, 0, TAU); ctx.fill(); } ctx.globalAlpha = 1; }
+  else if(k === 'ev' && it.ev === 'marker'){ // 형광 마커: 연두 몸통 + 뚜껑 + 형광 줄
+    const tt = performance.now() / 1000; ctx.fillStyle = 'rgba(148,216,45,.22)'; ctx.beginPath(); ctx.ellipse(0, s * .3, s * .3, s * .08, 0, 0, TAU); ctx.fill();
+    ctx.fillStyle = `rgba(192,235,117,${.5 + .2 * Math.sin(tt * 4)})`; rr(-s * .34, s * .12, s * .5 * (.6 + .4 * ((tt * .8) % 1)), s * .08, s * .04); ctx.fill();
+    ctx.save(); ctx.rotate(-.6); ctx.fillStyle = '#94D82D'; rr(-s * .08, -s * .3, s * .16, s * .44, s * .05); ctx.fill(); ctx.fillStyle = '#5C940D'; rr(-s * .085, -s * .34, s * .17, s * .12, s * .04); ctx.fill(); ctx.fillStyle = '#E9FAC8'; rr(-s * .05, -s * .18, s * .04, s * .26, s * .02); ctx.fill(); ctx.fillStyle = '#3A3F48'; ctx.beginPath(); ctx.moveTo(-s * .05, s * .14); ctx.lineTo(s * .05, s * .14); ctx.lineTo(s * .02, s * .22); ctx.lineTo(-s * .03, s * .22); ctx.closePath(); ctx.fill(); ctx.restore(); }
   else if(k === 'ev' && it.ev === 'sander'){ // 벨트 샌더: 갈색 몸통 + 도는 사포 띠 + 손잡이
     const tt = performance.now() / 1000; ctx.fillStyle = 'rgba(181,129,60,.22)'; ctx.beginPath(); ctx.ellipse(0, s * .3, s * .34, s * .08, 0, 0, TAU); ctx.fill();
     ctx.fillStyle = '#E7C28B'; rr(-s * .3, s * .02, s * .6, s * .2, s * .1); ctx.fill(); ctx.strokeStyle = '#8A5A24'; ctx.lineWidth = s * .03; ctx.stroke();
