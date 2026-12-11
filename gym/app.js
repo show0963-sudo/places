@@ -2188,6 +2188,35 @@ document.addEventListener('click', ev => { const b=ev.target.closest('[data-ghk]
 document.addEventListener('change', ev => { const id=ev.target.id; if(id==='ghkCue'||id==='ghkAct'){ const t=$('#'+id+'T'); if(t) t.hidden=!!ev.target.value; } });
 document.addEventListener('input', ev => { if(ev.target.id==='ghkMin'){ const v=$('#ghkMinV'); if(v) v.textContent=ev.target.value+'분'; } });
 window.__ghk={st:ghkSt, stats:ghkStats, html:ghkCardHtml};
+/* ---------- 운동 전 건강 체크: 질문 8개(예/아니요) 답하면 안전하게 시작해도 되는지·의사와 상의할 점, 1년마다 다시. gym.hcq {a[8] 0/1, at}, 답하는 중엔 HCQ_P 메모리 */
+const HCQ_Q=[
+ ['의사에게 심장 질환이나 고혈압이 있다는 말을 들은 적이 있나요?','심장·혈압 문제는 운동 강도를 정할 때 꼭 의사와 상의해요. 숨이 살짝 찰 정도로 시작해요.'],
+ ['쉬고 있을 때나 일상·운동 중에 가슴이 아프거나 조인 적이 있나요?','가슴 통증은 운동 전에 먼저 진료를 받아요. 운동 중 생기면 바로 멈춰요.'],
+ ['지난 1년 사이 어지러워 휘청이거나 정신을 잃은 적이 있나요?','어지럼은 원인을 먼저 확인해요. 균형 동작은 벽 옆에서, 일어날 땐 천천히.'],
+ ['심장·혈압 말고 다른 만성 질환(당뇨, 천식·폐 질환 등)을 진단받았나요?','질환에 따라 조심할 점이 달라요(당뇨는 저혈당, 천식은 흡입기 챙기기 등). 의사와 상의해요.'],
+ ['만성 질환 때문에 꾸준히 먹는 처방약이 있나요?','어떤 약은 심박·혈압·균형에 영향을 줘요. 심박 구간이 평소와 다를 수 있어요.'],
+ ['운동하면 더 나빠질 수 있는 뼈·관절·근육 문제가 지난 1년 안에 있었나요?','아픈 부위는 오늘 탭의 "아픈 곳" 설정으로 빼고, 기록 탭 "부상 회복 일지"로 지켜봐요.'],
+ ['의사가 "전문가가 지켜볼 때만 운동하라"고 한 적이 있나요?','그 말을 따라 처음에는 트레이너나 재활 전문가와 함께 해요.'],
+ ['지금 임신 중이거나 출산한 지 6개월이 안 됐나요?','배를 바닥에 대거나 오래 똑바로 눕는 동작, 숨을 참는 동작은 피하고 담당 의사와 상의해요.']];
+var HCQ_P=null;
+function hcqSt(){ return LS.get('hcq',null); }
+function hcqCardHtml(){ const H=hcqSt(), t=today(), old=H&&H.at&&(parseYmd(t)-parseYmd(H.at))/864e5>365;
+  const head=`<div class="spread"><h2>운동 전 건강 체크 ${tip('운동을 시작하거나 강도를 크게 올리기 전에 스스로 확인하는 질문이에요. 모두 "아니요"면 가볍게 시작해 차근차근 올려도 괜찮아요. 하나라도 "예"면 강도를 올리기 전에 의사와 상의해요. 진단이 아니라 스스로 살피는 점검이고, 답은 이 기기에만 저장돼요. 1년마다 또는 몸 상태가 바뀌면 다시 해요.')}</h2>${H&&!HCQ_P?`<button class="btn sm ghost" data-hcqre="1">다시 하기</button>`:''}</div>`;
+  if(H&&!HCQ_P){ const yes=H.a.map((v,i) => v?i:-1).filter(i => i>=0);
+    return `<div class="card hcq-card">${head}${!yes.length?`<p class="hcq-ok">✅ ${H.at} 체크: 모두 "아니요"예요. 가볍게 시작해서 조금씩 올려요.</p>`:`<p class="hcq-warn">⚠️ ${H.at} 체크에서 ${yes.length}개가 "예"였어요. 강도를 올리기 전에 의사와 상의해요.</p><ul class="hcq-tips">${yes.map(i => `<li>${HCQ_Q[i][1]}</li>`).join('')}</ul>`}
+      ${old?'<p class="small" style="color:#FF9F0A;margin:6px 0 0">체크한 지 1년이 넘었어요. 다시 해 볼까요?</p>':''}<p class="small muted" style="margin:6px 0 0">운동 중 가슴 통증, 심한 숨참, 어지럼이 생기면 바로 멈추고 도움을 청해요.</p></div>`; }
+  const P=HCQ_P||Array(HCQ_Q.length).fill(null), n=P.filter(v => v!=null).length;
+  return `<div class="card hcq-card">${head}<p class="small muted" style="margin:0 0 8px">${H?'다시 답해 주세요.':'처음 한 번, 1분이면 돼요.'} ${n}/${HCQ_Q.length}</p>
+    <ol class="hcq-list">${HCQ_Q.map((q,i) => `<li><span>${q[0]}</span><div class="seg"><button class="${P[i]===1?'on':''}" data-hcq="${i}:1">예</button><button class="${P[i]===0?'on':''}" data-hcq="${i}:0">아니요</button></div></li>`).join('')}</ol>
+    <div class="row" style="gap:6px;margin-top:8px"><button class="btn primary" data-hcqsave="1" ${n<HCQ_Q.length?'disabled':''}>결과 보기</button>${H?'<button class="btn ghost" data-hcqcancel="1">취소</button>':''}</div></div>`; }
+function hcqRedraw(){ const el=document.querySelector('.hcq-card'); if(!el) return; const w=document.createElement('div'); w.innerHTML=hcqCardHtml(); el.replaceWith(w.firstElementChild); }
+document.addEventListener('click', ev => { const b=ev.target.closest('[data-hcq],[data-hcqsave],[data-hcqre],[data-hcqcancel]'); if(!b||!b.closest('.hcq-card')) return;
+  if(b.dataset.hcq){ const [i,v]=b.dataset.hcq.split(':').map(Number); HCQ_P=HCQ_P||Array(HCQ_Q.length).fill(null); HCQ_P[i]=v; }
+  else if(b.dataset.hcqre){ HCQ_P=Array(HCQ_Q.length).fill(null); }
+  else if(b.dataset.hcqcancel){ HCQ_P=null; }
+  else if(b.dataset.hcqsave){ if(!HCQ_P||HCQ_P.some(v => v==null)) return; LS.set('hcq',{a:HCQ_P.slice(), at:today()}); const y=HCQ_P.filter(Boolean).length; HCQ_P=null; toast(y?'"예"가 있어요. 아래 안내를 확인해요':'모두 "아니요"예요. 즐겁게 시작해요 💪'); }
+  hcqRedraw(); });
+window.__hcq={Q:HCQ_Q, st:hcqSt, html:hcqCardHtml};
 function wciCardHtml(){ if(S.logs.length<3) return ''; const C=wciSt(), wk=isoWeek(today()), cur=C[wk], D=wciData(), full=WCI_Q.every((_,i) => WCI_P[i]);
   const ks=Object.keys(C).sort().slice(-8), hist=ks.map(k => ({k, v:C[k].a.reduce((x,y) => x+y,0)/C[k].a.length, rec:C[k].rec}));
   const dl=`<p class="small muted" style="margin:6px 0 0">지난 7일: 운동 ${D.n}일 · ${num(D.min)}분${D.r!=null?` · 훈련 부하 ${D.r.toFixed(2)}(${acwrZone(D.r).n})`:''}${D.sore?` · 뻐근한 날 ${D.sore}일`:''}</p>`;
@@ -2439,7 +2468,7 @@ function renderPlan(){
     cells.push(`<button class="cd ${did.length?'did':''} ${ty?'pl':''} ${ds===t?'now':''}" data-day="${ds}" aria-label="${fmtDay(ds)}"><b>${d}</b>${did.length?ico('check'):ty?'<i></i>':''}${bz?'<em></em>':''}</button>`); }
   const next=[0,1,2,3,4,5,6].map(i => addDays(t,i));
   v.innerHTML = `<div class="hello"><h1>내 운동 일정</h1><p>운동할 요일과 시간을 정하면 오늘의 운동 순서가 맞춰지고, 캘린더 앱이나 누크 OS로 보낼 수 있어요.</p></div>
-  ${wciCardHtml()}${evCardHtml()}${rcCardHtml()}${splitCardHtml()}${ghkCardHtml()}${adhCardHtml()}${crowdCardHtml()}${passCardHtml()}${pthCardHtml()}${jarCardHtml()}${awyCardHtml()}${cycCardHtml()}
+  ${hcqCardHtml()}${wciCardHtml()}${evCardHtml()}${rcCardHtml()}${splitCardHtml()}${ghkCardHtml()}${adhCardHtml()}${crowdCardHtml()}${passCardHtml()}${pthCardHtml()}${jarCardHtml()}${awyCardHtml()}${cycCardHtml()}
   <div class="grid2"><div>
     <div class="card"><h2>운동하는 요일 ${tip('요일 수에 따라 나누는 법이 바뀌어요. 2~3일은 전신, 4일은 상체·하체, 5일은 밀기·당기기·하체·상체·유산소, 6일은 밀기·당기기·하체 두 번이에요.')}</h2>
       <div class="chips">${[1,2,3,4,5,6,0].map(d => `<button class="chip ${settings.days.includes(d)?'on':''}" data-wd="${d}">${WD[d]}</button>`).join('')}</div>
