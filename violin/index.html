@@ -1059,6 +1059,18 @@ body.inst-drum .kw-card{display:none}
 .chf-notes{display:flex;gap:6px;flex-wrap:wrap;justify-content:center}
 .chf-notes span{display:flex;flex-direction:column;align-items:center;min-width:58px;padding:6px 8px;border-radius:12px;background:rgba(127,127,127,.12)}
 .chf-notes b{font-size:18px}.chf-notes small{font-size:11px;opacity:.75}
+.hzc-chips{display:flex;flex-wrap:wrap;gap:5px}
+.hzc-chips button{font-size:13px;padding:5px 10px;border-radius:999px}
+.hzc-chips button.on{background:rgba(100,181,255,.3);font-weight:700}
+.hzc-set{font-size:12px;padding:3px 9px;border-radius:999px;margin-left:4px}
+.hzc-bar{position:relative;height:30px;margin:6px 4px 10px;border-radius:8px;background:linear-gradient(90deg,rgba(255,69,58,.3),rgba(48,209,88,.35) 45%,rgba(48,209,88,.35) 55%,rgba(255,69,58,.3));display:flex;justify-content:space-between;align-items:flex-end;padding:0 6px 2px;font-size:11px;opacity:.95}
+.hzc-bar i{position:absolute;top:2px;width:3px;height:16px;margin-left:-1.5px;border-radius:2px;background:#fff}
+.hzc-tb{margin-top:10px}
+.hzc-tb summary{cursor:pointer;font-weight:600;font-size:14px}
+.hzc-tb table{width:100%;border-collapse:collapse;margin-top:6px;font-size:13px;font-variant-numeric:tabular-nums}
+.hzc-tb th,.hzc-tb td{padding:5px 4px;text-align:right;border-bottom:1px solid rgba(127,127,127,.2)}
+.hzc-tb th:first-child,.hzc-tb td:first-child{text-align:left}
+.hzc-tb th{font-weight:500;opacity:.7}
 .im-bar{display:flex;height:12px;border-radius:6px;overflow:hidden;background:rgba(120,120,128,.15);margin-top:10px}.im-bar i{display:block;height:100%}.im-bar .ct{background:#34C759}.im-bar .sc{background:#0A84FF}.im-bar .out{background:#FF9500}
 .iv-ans button.ok{background:rgba(52,199,89,.22)!important}.iv-ans button.no{background:rgba(255,59,48,.2)!important}
 .rhy-play{margin:4px 0 10px;padding:14px;border:1px solid var(--line);border-radius:16px;background:var(--bg)}
@@ -2038,6 +2050,13 @@ body.inst-drum .kw-card{display:none}
     <p class="hint" data-help="'음 → 화음 이름'은 건반에서 음을 누르면 어떤 화음인지 찾아 줘요. 처음 누른 음을 맨 아래 음(베이스)으로 보고, 베이스가 밑음이 아니면 자리바꿈(예: C/E)으로 적어요. 같은 음 묶음이 두 이름으로 읽히면(예: C6 = Am7/C) 모두 보여 줘요. '화음 → 음'은 밑음과 종류를 고르면 바른 철자로 구성음을 알려 줘요. 반주 코드 악보를 읽거나 겹음·아르페지오를 확인할 때 써요.">건반에서 음을 고르면 화음 이름을, 화음 이름을 고르면 구성음을 알려 줘요.</p>
     <div class="ivc-seg" role="tablist"><button data-chfm="id">음 → 화음 이름</button><button data-chfm="sp">화음 → 음</button></div>
     <div id="chfBody"></div>
+  </div>
+  <div class="card hzc-card" style="margin-top:12px" id="hzcCard"><div class="card-head"><h2>음 높이·주파수 계산기</h2><span class="hint" id="hzcSum"></span></div>
+    <p class="hint" data-help="악보의 음이 몇 Hz인지, 반대로 어떤 Hz가 어느 음에 가까운지 계산해요. 기준 A는 시대와 악단마다 달라요. 바로크 음악 연주는 흔히 A=415(지금보다 약 반음 낮게), 많은 오케스트라는 442~443을 써요. 기준을 바꾸면 모든 음의 Hz가 같이 바뀌어요. 튜너 기준(438~445)과 같은 값이면 튜너에도 바로 쓸 수 있어요. 파장은 20℃ 공기(소리 속도 343m/s) 기준이에요.">음 ↔ Hz를 바꿔 보고, 기준 A(415·440·442…)에 따라 개방현 높이가 어떻게 달라지는지 봐요.</p>
+    <div class="ivc-seg" role="tablist"><button data-hzcm="note">음 → Hz</button><button data-hzcm="hz">Hz → 음</button></div>
+    <div class="hzc-as" id="hzcAs"></div>
+    <div id="hzcBody"></div>
+    <div id="hzcStr"></div>
   </div>
   <div class="card" style="margin-top:12px" id="trpCard"><h2>합주 이조표</h2>
     <p class="hint" data-help="클라리넷·트럼펫·색소폰·호른은 악보에 적힌 음과 실제로 나는 소리(콘서트 음)가 달라요. 내 악보의 조와 음을 적으면 다른 악기 악보에서는 무슨 조·무슨 음으로 적히는지 바로 보여 줘요. 바이올린·피아노·플루트는 C 악기(적힌 대로 소리 남)예요. 옥타브(높이)는 악기마다 다르게 적으니 음 이름만 맞춰 봐요.">관악기와 함께 연주할 때, 같은 소리가 악기마다 어떤 조·음으로 적히는지 알려 줘요.</p>
@@ -6008,7 +6027,7 @@ $('#toneBtn').onclick=()=>{if(TONE.on)return toneEnd(false);toneStart()};
 $('#instSel')&&$('#instSel').addEventListener('change',()=>setTimeout(()=>{if(TONE.on)toneEnd(false);toneShow()},0));toneShow();window.__tone=TONE;
 /* ---------- 조율 탭 갈래 고르기: 카드가 많아 조율·소리 / 귀 훈련 / 악보·이론 / 연주 기술로 걸러 보기(settings.tunerGrp). 숨은 카드로 이동하면 자동으로 '전체' ---------- */
 const TG_N={all:'전체',tune:'조율·소리',ear:'귀 훈련',read:'악보·이론',tech:'연주 기술'};
-const TG_MAP={chfCard:'read',ivcCard:'read',ccgCard:'tech',swgCard:'ear',mntCard:'tech',insCard:'tune',tsrCard:'read',tqoCard:'read',bpqCard:'tech',rmaCard:'tune',civCard:'ear',enhCard:'read',krlCard:'read',osqCard:'tune',dsqCard:'ear',ncqCard:'ear',blnCard:'read',nmxCard:'read',mctCard:'ear',rgtCard:'tune',xprCard:'tech',orcCard:'read',scsCard:'read',ivsCard:'ear',dbmCard:'tune',nttCard:'ear',symCard:'read',svrCard:'tech',fptCard:'tech',axrCard:'read',vpqCard:'tune',mkmCard:'ear',sngCard:'ear',slwCard:'ear',trpCard:'read',glsCard:'read',toneCard:'tune',etCard:'tune',careCard:'tune',humCard:'tune',szCard:'tune',oscCard:'tune',rngCard:'tune',jiCard:'tune',hbCard:'tune',dsCard:'tune',sclCard:'tune',ladCard:'tech',ewCard:'ear',tsbCard:'tech',earCard:'ear',pmCard:'ear',imCard:'ear',ecCard:'ear',rmCard:'ear',rdCard:'ear',mdCard:'ear',cpCard:'ear',nrCard:'read',nwCard:'read',cspCard:'read',rnqCard:'read',tmCard:'read',czCard:'read',nvCard:'read',rnvCard:'read',svCard:'read',fgCard:'read',tapeCard:'read',fbCard:'read',dynCard:'tech',atkCard:'tech',xcCard:'tech',lgCard:'tech',trlCard:'tech',vibCard:'tech',bowCard:'tech',shCard:'tech',hmCard:'tech'};
+const TG_MAP={hzcCard:'tune',chfCard:'read',ivcCard:'read',ccgCard:'tech',swgCard:'ear',mntCard:'tech',insCard:'tune',tsrCard:'read',tqoCard:'read',bpqCard:'tech',rmaCard:'tune',civCard:'ear',enhCard:'read',krlCard:'read',osqCard:'tune',dsqCard:'ear',ncqCard:'ear',blnCard:'read',nmxCard:'read',mctCard:'ear',rgtCard:'tune',xprCard:'tech',orcCard:'read',scsCard:'read',ivsCard:'ear',dbmCard:'tune',nttCard:'ear',symCard:'read',svrCard:'tech',fptCard:'tech',axrCard:'read',vpqCard:'tune',mkmCard:'ear',sngCard:'ear',slwCard:'ear',trpCard:'read',glsCard:'read',toneCard:'tune',etCard:'tune',careCard:'tune',humCard:'tune',szCard:'tune',oscCard:'tune',rngCard:'tune',jiCard:'tune',hbCard:'tune',dsCard:'tune',sclCard:'tune',ladCard:'tech',ewCard:'ear',tsbCard:'tech',earCard:'ear',pmCard:'ear',imCard:'ear',ecCard:'ear',rmCard:'ear',rdCard:'ear',mdCard:'ear',cpCard:'ear',nrCard:'read',nwCard:'read',cspCard:'read',rnqCard:'read',tmCard:'read',czCard:'read',nvCard:'read',rnvCard:'read',svCard:'read',fgCard:'read',tapeCard:'read',fbCard:'read',dynCard:'tech',atkCard:'tech',xcCard:'tech',lgCard:'tech',trlCard:'tech',vibCard:'tech',bowCard:'tech',shCard:'tech',hmCard:'tech'};
 function tgCards(){const sec=$('#tab-tuner');if(!sec)return [];return [...sec.children].filter(c=>c.classList.contains('card')&&!c.classList.contains('tuner')&&c.id!=='skCard').map(c=>{let g=TG_MAP[c.id];if(!g){const h=c.querySelector('h2');g=h&&/롱톤/.test(h.textContent)?'tech':'tune'}c.dataset.tg=g;return c})}
 function tgSet(g){if(!TG_N[g])g='all';settings.tunerGrp=g;saveSettings();tgApply()}
 /* 연습 찾기: 카드 제목·작은 제목(h3)·설명 글에 검색어가 있으면 갈래와 상관없이 보여 줘요. Enter면 처음 맞는 곳으로 */
@@ -9530,6 +9549,43 @@ document.addEventListener('change',e=>{const c=e.target.closest&&e.target.closes
   if(n)v.r=ivcRead(n);else if(e.target.matches('[data-chfq]'))v.q=e.target.value;else return;LS.set('chf',v);chfShow()});
 try{chfShow()}catch(e){console.warn('chf',e)}
 window.__chf={id:chfId,spell:chfSpell,show:chfShow,st:chfSt};
+/* ---------- 음 높이·주파수 계산기 (#hzcCard) ---------- */
+var HZC_A=[[415,'바로크'],[430,'고전파 시대'],[432,'432Hz'],[435,'19세기 프랑스 표준'],[440,'국제 표준'],[442,'많은 오케스트라'],[443,'유럽 일부 악단'],[466,'바로크 베네치아']];
+var HZC_SH=['C','C♯','D','D♯','E','F','F♯','G','G♯','A','A♯','B'];
+function hzcSt(){const v=LS.get('hzc',null);return Object.assign({m:'note',a:settings.aRef||440,n:'5:0:4',hz:440},v&&typeof v==='object'?v:{})}
+function hzcF(m,a){return a*Math.pow(2,(m-69)/12)}
+function hzcNear(hz,a){const x=69+12*Math.log2(hz/a),m=Math.round(x);return {m,c:Math.round((x-m)*100),name:HZC_SH[((m%12)+12)%12]+(Math.floor(m/12)-1)}}
+function hzcFmt(f){return f>=1000?f.toFixed(0):f>=100?f.toFixed(1):f.toFixed(2)}
+function hzcCents(a){return Math.round(1200*Math.log2(a/440))}
+function hzcInfo(f){return `<div class="tiles"><div class="tile"><b>${(1000/f).toFixed(f>=500?3:2)}</b><span>주기(ms)</span></div><div class="tile"><b>${(34300/f).toFixed(f>=1000?1:0)}</b><span>공기 중 파장(cm)</span></div></div>`}
+function hzcOut(){const o=$('#hzcOut');if(!o)return;const v=hzcSt(),hz=+v.hz;
+  if(!(hz>=20&&hz<=5000)){o.innerHTML='<p class="hint" style="margin:8px 0 0">20~5000Hz 사이 숫자를 넣어 주세요</p>';$('#hzcSum').textContent='';return}
+  const r=hzcNear(hz,v.a),f0=hzcF(r.m,v.a),pos=Math.max(0,Math.min(100,50+r.c));
+  $('#hzcSum').textContent=`${hzcFmt(hz)}Hz ≈ ${r.name}`;
+  o.innerHTML=`<div class="ivc-out"><div class="ivc-big"><b>${r.name}</b><span>${r.c===0?'딱 맞아요':r.c>0?`${r.c}센트 높아요`:`${-r.c}센트 낮아요`} · ${r.name} = ${hzcFmt(f0)}Hz</span></div>
+    <div class="hzc-bar"><i style="left:${pos}%"></i><span>−50¢</span><span>0</span><span>+50¢</span></div>${hzcInfo(hz)}
+    <button class="ivc-play" data-hzcplay="${hz.toFixed(2)},${f0.toFixed(2)}">🔊 넣은 소리 → ${r.name} 들어 보기</button></div>`}
+function hzcShow(){const box=$('#hzcBody');if(!box)return;const v=hzcSt(),A=+v.a,I=curInst();
+  $$('[data-hzcm]').forEach(b=>b.classList.toggle('on',b.dataset.hzcm===v.m));
+  const hit=HZC_A.find(x=>x[0]===A),cd=hzcCents(A),tune=settings.aRef||440;
+  $('#hzcAs').innerHTML=`<div class="hzc-chips">${HZC_A.map(([a])=>`<button data-hzca="${a}" class="${a===A?'on':''}">${a}</button>`).join('')}</div>
+    <p class="hint" style="margin:4px 0 0">A = ${A}Hz${hit?` · ${hit[1]}`:''} · ${cd===0?'지금 국제 표준이에요':`440보다 ${Math.abs(cd)}센트 ${cd>0?'높아요':'낮아요'}${Math.abs(cd)>=90?' (거의 반음)':''}`} · 튜너는 A=${tune}${A!==tune&&A>=438&&A<=445?` <button class="hzc-set" data-hzcset="${A}">튜너도 ${A}로</button>`:''}</p>`;
+  if(v.m==='note'){const p=ivcPN(v.n),m=ivcMidi(p),f=hzcF(m,A);$('#hzcSum').textContent=`${ivcName(p)} = ${hzcFmt(f)}Hz`;
+    box.innerHTML=`<div class="ivc-row">${ivcSel('x',v.n,'음').replace('data-ivcn=','data-hzcn=')}</div><div class="ivc-out"><div class="ivc-big"><b>${hzcFmt(f)}<small>Hz</small></b><span>${ivcName(p)} · A${A} 기준 평균율${A!==440?` (440이면 ${hzcFmt(hzcF(m,440))}Hz)`:''}</span></div>${hzcInfo(f)}<button class="ivc-play" data-hzcplay="${f.toFixed(2)}">🔊 들어 보기</button></div>`}
+  else{box.innerHTML=`<div class="ivc-row"><input id="hzcIn" type="number" inputmode="decimal" min="20" max="5000" step="0.1" value="${v.hz}" style="width:120px"><span>Hz</span><button data-hzcplay="hz">🔊</button></div><div id="hzcOut"></div>`;hzcOut()}
+  const sb=$('#hzcStr');if(!sb)return;
+  if(!I.str||!I.str.length||I.piano||I.wind){sb.innerHTML=`<details class="hzc-tb"><summary>자주 쓰는 음 (A=${A})</summary><table>${[[60,'가운데 도 C4'],[67,'G4'],[69,'라 A4'],[72,'C5']].map(([m,n])=>`<tr><td>${n}</td><td>${hzcFmt(hzcF(m,A))}Hz</td><td>${hzcFmt(hzcF(m,440))}Hz</td></tr>`).join('')}</table></details>`;return}
+  const bow=!I.fret&&!I.piano;
+  sb.innerHTML=`<details class="hzc-tb" open><summary>개방현 높이 (A=${A})</summary><table><tr><th>줄</th><th>평균율</th>${bow?'<th>순정 5도</th>':''}<th>A440 평균율</th></tr>${I.str.map(([n,m,r])=>`<tr><td>${n}${Math.floor(m/12)-1}</td><td>${hzcFmt(hzcF(m,A))}</td>${bow?`<td>${hzcFmt(A*r)}</td>`:''}<td>${hzcFmt(hzcF(m,440))}</td></tr>`).join('')}</table>${bow?'<p class="hint" style="margin:4px 0 0">현악기는 A현에서 5도씩 맞추면 순정 5도 값이 돼요. 평균율과 조금 달라요.</p>':''}</details>`}
+document.addEventListener('click',e=>{const c=e.target.closest('#hzcCard');if(!c)return;const v=hzcSt(),m=e.target.closest('[data-hzcm]'),a=e.target.closest('[data-hzca]'),st=e.target.closest('[data-hzcset]'),p=e.target.closest('[data-hzcplay]');
+  if(m){v.m=m.dataset.hzcm;LS.set('hzc',v);hzcShow();return}
+  if(a){v.a=+a.dataset.hzca;LS.set('hzc',v);hzcShow();return}
+  if(st){settings.aRef=+st.dataset.hzcset;saveSettings();try{renderARefs();renderStrings()}catch(_){}toast(`A = ${settings.aRef} Hz: 채점·멜로디·튜너에 모두 적용`);hzcShow();return}
+  if(p){let fs=p.dataset.hzcplay==='hz'?[+v.hz]:p.dataset.hzcplay.split(',').map(Number);fs=fs.filter(f=>f>=20&&f<=5000);if(!fs.length)return;const ac=ensureAudio(),t=ac.currentTime+.05;fs.forEach((f,i)=>earTone(f,t+i*1.1,1,.8))}});
+document.addEventListener('change',e=>{const c=e.target.closest&&e.target.closest('#hzcCard');if(!c)return;const n=e.target.closest('[data-hzcn]');if(!n)return;const v=hzcSt();v.n=ivcRead(n);LS.set('hzc',v);hzcShow()});
+document.addEventListener('input',e=>{if(e.target.id!=='hzcIn')return;const v=hzcSt();v.hz=+e.target.value||0;LS.set('hzc',v);hzcOut()});
+try{hzcShow()}catch(e){console.warn('hzc',e)}
+window.__hzc={st:hzcSt,near:hzcNear,f:hzcF,cents:hzcCents,show:hzcShow};
 function ecLoop(){if(!EC.on)return;EC.raf=requestAnimationFrame(ecLoop);if(EC.ph!=='play')return;const now=performance.now(),dt=Math.min(.1,(now-EC.last)/1000);EC.last=now;
   const n=EC.mel[EC.i],r=readPitch(),nd=$('#ecNeedle');
   if(!(r.f>0&&r.cl>=.85)){nd.style.background='var(--miss,#8e8e93)';EC.hold=Math.max(0,EC.hold-dt*.5);EC.wh=Math.max(0,EC.wh-dt);return}
