@@ -2193,6 +2193,7 @@ function renderFood(){
     ${measureCardHtml()}
     ${swCardHtml()}
     ${cafCardHtml()}
+    ${fstCardHtml()}
     <div class="card ph-card"><div class="spread"><h2>몸 변화 사진 ${tip('같은 자리, 같은 조명에서 2~4주마다 찍으면 변화가 잘 보여요. 사진은 이 기기에만 저장되고 어디에도 올라가지 않아요.')}</h2><label class="btn sm primary">${ico('cam')}사진 넣기<input type="file" accept="image/*" id="phIn" hidden></label></div>
       <div id="phBody"><p class="small muted">불러오는 중이에요</p></div></div>
   </div></div>`;
@@ -2273,6 +2274,40 @@ document.addEventListener('click', ev => { const b=ev.target.closest('[data-caf]
   const x=ev.target.closest('[data-cafx]'); if(x){ const C=cafSt(); C.list=C.list.filter(y => y.t!==+x.dataset.cafx); LS.set('caf', C); cafRedraw(); } });
 document.addEventListener('change', ev => { if(ev.target && ev.target.id==='cafBed'){ const C=cafSt(); C.bed=+ev.target.value; LS.set('caf', C); setTimeout(cafRedraw); } });
 window.__caf={at:cafAt, st:cafSt, bed:cafBed, html:cafCardHtml};
+/* ---------- 공복 시간(간헐적 단식) 타이머: 마지막 끼니 끝에 [공복 시작] → 경과 시간 고리·단계, [먹기 시작]으로 끝. FST_P 12/14/16/18시간, 최근 14일 점(끝난 날 기준 목표 채움)·7일 평균·연속, 운동 날엔 운동 뒤 단백질 끼니 안내. gym.fast {plan,on:{s}|null,hist[{s,e}] 60} ---------- */
+const FST_P=[12,14,16,18], FST_ST=[[0,'소화하는 중'],[4,'혈당이 내려가는 중'],[8,'저장한 당을 쓰는 중'],[12,'지방을 더 쓰기 시작'],[16,'목표 시간 넘김']];
+function fstSt(){ const F=LS.get('fast',{plan:16,on:null,hist:[]}); F.hist=(F.hist||[]).filter(x => x.e>x.s).slice(-60); if(!FST_P.includes(F.plan)) F.plan=16; return F; }
+const fstHmn=ms => { const m=Math.max(0,Math.round(ms/6e4)); return m>=60?`${Math.floor(m/60)}시간${m%60?` ${m%60}분`:""}`:`${m}분`; };
+const fstH=ms => Math.round(ms/36e5*10)/10, fstHM=t => { const d=new Date(t); return `${d.getHours()}:${String(d.getMinutes()).padStart(2,'0')}`; };
+function fstStats(F){ const H=F.hist, wk=H.filter(x => x.e>Date.now()-7*864e5), avg=wk.length?Math.round(wk.reduce((a,x) => a+(x.e-x.s),0)/wk.length/36e5*10)/10:0;
+  const byDay={}; H.forEach(x => { const k=ymd(new Date(x.e)); byDay[k]=Math.max(byDay[k]||0, (x.e-x.s)/36e5); });
+  const dots=[]; for(let i=13;i>=0;i--){ const k=ymd(new Date(Date.now()-i*864e5)); dots.push({k, h:byDay[k]||0}); }
+  let streak=0; for(let i=0;i<400;i++){ const k=ymd(new Date(Date.now()-i*864e5)); if((byDay[k]||0)>=F.plan) streak++; else if(i>0) break; }
+  return {avg, n:wk.length, ok:wk.filter(x => (x.e-x.s)/36e5>=F.plan).length, dots, streak, best:H.reduce((a,x) => Math.max(a,(x.e-x.s)/36e5),0)}; }
+function fstCardHtml(){ const F=fstSt(), now=Date.now(), plan=F.plan, S7=fstStats(F), last=F.hist[F.hist.length-1];
+  const head=`<div class="spread"><h2>공복 시간 ${tip('간헐적 단식을 할 때 마지막으로 먹은 시각부터 공복 시간을 재요. 16:8이면 16시간 공복·8시간 안에 먹기예요. 단계 설명은 대략적인 흐름이고 사람마다 달라요. 살 빼기에는 하루 전체 열량과 단백질이 더 중요해요. 임신·수유 중이거나 당뇨약을 먹거나 섭식 문제를 겪은 적이 있다면 하기 전에 의사와 상의해요.')}</h2><div class="fs-plan">${FST_P.map(h => `<button data-fsplan="${h}" class="${h===plan?'on':''}">${h}:${24-h}</button>`).join('')}</div></div>`;
+  const ago=`<select id="fsAgo" aria-label="언제" style="width:auto;flex:none"><option value="0">지금</option><option value="30">30분 전</option><option value="60">1시간 전</option><option value="120">2시간 전</option></select>`;
+  let body;
+  if(F.on){ const h=(now-F.on.s)/36e5, p=Math.min(1,h/plan), st=FST_ST.filter(x => h>=x[0]).pop(), endAt=F.on.s+plan*36e5, wd=new Date().getDay();
+    let wkTip=''; if(settings.days.includes(wd)&&settings.time){ const [a,b]=String(settings.time).split(':').map(Number), t=new Date(); t.setHours(a,b||0,0,0); if(t.getTime()>now&&t.getTime()<endAt) wkTip=`<p class="small fs-tip">오늘 ${fstHM(t.getTime())} 운동이 공복 중이에요. 힘이 모자라면 운동 뒤 1~2시간 안에 단백질 끼니로 공복을 끝내요.</p>`; }
+    body=`<div class="fs-main"><div class="fs-ring${h>=plan?' done':''}" style="--p:${(p*100).toFixed(1)}"><b>${Math.floor(h)}<small>시간 ${String(Math.floor((h%1)*60)).padStart(2,'0')}분</small></b></div>
+      <div class="fs-info"><b>${st[1]}</b><span class="small muted">${fstHM(F.on.s)} 시작 · 목표 ${plan}시간</span><span class="small">${h>=plan?'목표를 채웠어요! 편할 때 먹기 시작해요.':`${fstHM(endAt)}에 ${plan}시간이에요 (${fstHmn(endAt-now)} 남음)`}</span></div></div>${wkTip}
+      <div class="row fs-act" style="gap:6px"><button class="btn primary" data-fsend="1">🍽 먹기 시작</button>${ago}<button class="btn sm ghost" data-fscancel="1">취소</button></div>`; }
+  else { const eat=last?(now-last.e)/36e5:null, win=24-plan;
+    body=`<p class="small" style="margin:6px 0">${last?`${fstHM(last.e)}부터 먹는 시간 ${fstH(now-last.e)}시간째${eat>win?` · 계획한 ${win}시간 창을 넘었어요`:` · 창 ${win}시간 중 ${Math.max(0,fstH(win*36e5-(now-last.e)))}시간 남음`}`:'마지막 끼니를 다 먹었을 때 눌러 시작해요.'}</p>
+      <div class="row fs-act" style="gap:6px"><button class="btn primary" data-fsgo="1">⏱ 공복 시작</button>${ago}</div>`; }
+  const dots=S7.dots.map(d => `<i class="${d.h>=plan?'ok':d.h>0?'mid':''}" title="${d.k} ${d.h?Math.round(d.h*10)/10+'시간':'-'}"></i>`).join('');
+  const stats=F.hist.length?`<div class="fs-dots">${dots}</div><div class="small muted">최근 14일 · 7일 평균 ${S7.avg}시간(${S7.n}번 중 ${S7.ok}번 목표)${S7.streak>1?` · ${S7.streak}일 연속`:''} · 가장 긴 공복 ${Math.round(S7.best*10)/10}시간${last?` · 지난번 ${fstH(last.e-last.s)}시간`:''}</div>`:'';
+  return `<div class="card fs-card">${head}${body}${stats}</div>`; }
+function fstRedraw(){ const el=document.querySelector('.fs-card'); if(!el) return; const w=document.createElement('div'); w.innerHTML=fstCardHtml(); el.replaceWith(w.firstElementChild); }
+document.addEventListener('click', ev => { const t=ev.target; let b;
+  if((b=t.closest('[data-fsplan]'))){ const F=fstSt(); F.plan=+b.dataset.fsplan; LS.set('fast',F); return fstRedraw(); }
+  const ago=+(($('#fsAgo')||{}).value||0)*60e3;
+  if(t.closest('[data-fsgo]')){ const F=fstSt(), s0=Date.now()-ago, last=F.hist[F.hist.length-1]; F.on={s:last&&s0<last.e?last.e:s0}; LS.set('fast',F); toast(`공복을 시작했어요 · 목표 ${F.plan}시간`); return fstRedraw(); }
+  if(t.closest('[data-fsend]')){ const F=fstSt(); if(!F.on) return; const e=Math.max(F.on.s+60e3, Date.now()-ago), h=(e-F.on.s)/36e5; F.hist.push({s:F.on.s, e}); F.hist=F.hist.slice(-60); F.on=null; LS.set('fast',F);
+    toast(h>=F.plan?`${fstH(e-(F.hist[F.hist.length-1].s))}시간 공복 · 목표 달성!`:`${fstH(e-F.hist[F.hist.length-1].s)}시간 공복으로 끝냈어요`); return fstRedraw(); }
+  if(t.closest('[data-fscancel]')){ const F=fstSt(); F.on=null; LS.set('fast',F); toast('이번 공복을 취소했어요'); return fstRedraw(); } });
+window.__fst={st:fstSt, stats:fstStats, html:fstCardHtml};
 /* ---------- 몸 치수: 허리·엉덩이·가슴·팔·허벅지 둘레(cm). gym.measure [{date, waist, hip, chest, arm, thigh}] ---------- */
 const MS_K=[['waist','허리'],['hip','엉덩이'],['neck','목'],['chest','가슴'],['arm','팔'],['thigh','허벅지']];
 S.measure=LS.get('measure', []);
