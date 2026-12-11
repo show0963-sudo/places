@@ -964,6 +964,8 @@ h3{font-size:17px;margin:30px 4px 12px}
       {g:'metronome', t:'그네 음표 1번 완벽으로 맞히기', m:st('metrorun.v1', 'swingNotes'), n:1},
       {g:'one-stroke', t:'두 가지 보폭으로 방 1곳 정리하기', m:st('onestroke.v1', 'duoRooms'), n:1},
       {g:'workshop', t:'텅 빈 지갑으로 3번 세게 때리기', m:st('workshop.v1', 'purseHits'), n:3},
+      {g:'starshard', t:'숨바꼭질 해골 눈길을 다른 적 뒤로 숨어 1번 피하기', m:st('starshard.save.v1', 'peekerHide'), n:1},
+      {g:'string-echo', t:'모데라토 두루미와 알맞은 거리로 1번 버티기', m:st('stringecho.v1', 'craneKeep'), n:1},
       {g:'metronome', t:'안대 무대 켜고 곡 1번 완주하기', m:st('metrorun.v1', 'patchPasses'), n:1},
       {g:'metronome', t:'흉터 무대 켜고 곡 1번 완주하기', m:st('metrorun.v1', 'scarPasses'), n:1},
       {g:'string-echo', t:'오스티나토 딱정벌레의 음표 셋 다 넘기 1번', m:st('stringecho.v1', 'ostDodge'), n:1},
@@ -1512,6 +1514,8 @@ h3{font-size:17px;margin:30px 4px 12px}
       {g:'metronome', t:'그네 음표로 2,000점 모으기', m:st('metrorun.v1', 'swingPts'), n:2000},
       {g:'one-stroke', t:'두 가지 보폭으로 방 3곳 정리하기', m:st('onestroke.v1', 'duoRooms'), n:3},
       {g:'workshop', t:'텅 빈 지갑으로 적 3마리 쓰러뜨리기', m:st('workshop.v1', 'purseKills'), n:3},
+      {g:'starshard', t:'숨바꼭질 해골 8마리 쓰러뜨리기', m:st('starshard.save.v1', 'peekers'), n:8},
+      {g:'string-echo', t:'모데라토 두루미 6마리 쓰러뜨리기', m:st('stringecho.v1', 'cranes'), n:6},
       {g:'string-echo', t:'오스티나토 딱정벌레 5마리 쓰러뜨리기', m:st('stringecho.v1', 'osts'), n:5},
       {g:'one-stroke', t:'끈기로 방 3개 끝내기', m:st('onestroke.v1', 'grits'), n:3},
       {g:'one-stroke', t:'먼지 다시 쌓인 방 6개 털기', m:st('onestroke.v1', 'dustRooms'), n:6},
@@ -1839,6 +1843,8 @@ h3{font-size:17px;margin:30px 4px 12px}
   (function(){
     const box = document.getElementById('news'); if(!box) return;
     const NEWS = [
+      {id:805, g:'string-echo', ic:'🕊️', t:'새 적: 모데라토 두루미', d:'2번 스테이지부터 나와요. "moderato" 하고 긴 부리를 겨누면 1.6초 뒤 쪼아요. 두루미와 가로 3~6칸, 붉은 띠 안에 서 있으면 버텨요. 너무 가깝거나 떨어지면 맞아요. 업적 2개.'},
+      {id:804, g:'starshard', ic:'🙈', t:'새 적: 숨바꼭질 해골', d:'섬 3·4·5에 나와요. 멈춰 서서 나에게 분홍 눈길을 그어요. 2.4초 뒤 다른 해골이 그 사이를 가리고 있으면 안전해요. 다른 적 뒤로 숨어요. 업적 2개.'},
       {id:803, g:'workshop', ic:'👛', t:'새 부적: 텅 빈 지갑', d:'동전이 하나도 없으면 피해 +30%, 동전 15개마다 3%씩 줄어 150개면 0%예요. 버는 족족 써요. 두둑한 앞치마의 반대. 업적 2개.'},
       {id:802, g:'one-stroke', ic:'✌️', t:'새 기록: 두 가지 보폭', d:'곧은 마디 다섯 개 넘게 걸으면서 마디 길이를 딱 두 가지(예: 1과 3)만 쓰면 기록돼요. 내장 방 8곳에서 나와요. 업적 2개.'},
       {id:801, g:'metronome', ic:'🎠', t:'새 음표: 그네 음표', d:'바로 앞 음표들을 뛰기·터뜨리기 줄 번갈아 이어 맞힌 만큼 250점씩, 여섯 개면 1,500점이에요. 둥지 음표의 반대. 어려움 곡에 나와요. 업적 2개.'},
