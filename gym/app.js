@@ -411,7 +411,7 @@ function renderToday(){
     </div>
     ${recoveryCardHtml(plan)}
     ${bagCardHtml(plan, type, tsp)}
-    ${wxCardHtml()}${cloCardHtml()}${idrCardHtml()}${tmpCardHtml()}${icpCardHtml()}${ivbCardHtml()}
+    ${wxCardHtml()}${cloCardHtml()}${idrCardHtml()}${tmpCardHtml()}${icpCardHtml()}${ivbCardHtml()}${frcCardHtml()}
   </div><div>
     <div class="card"><div class="spread"><h2>오늘 먹은 것</h2><button class="btn sm" data-go="food">${ico('plus')}적기</button></div>
       ${macroBars(food, tg, true)}</div>
@@ -7441,6 +7441,50 @@ document.addEventListener('change', ev => { const f=ev.target.closest&&ev.target
   else { v.cur.name=f.value.trim().slice(0,16)||'내 인터벌'; LS.set('ivb',v); return; }
   IVB_DEL=''; LS.set('ivb',v); ivbRedraw(); });
 window.__ivb={st:ivbSt, plan:ivbPlan, kcal:ivbKcal, log:ivbLog};
+/* ---------- 🏁 홈 피트니스 레이스: 달리기(바깥 거리 / 실내 제자리 시간) ↔ 맨몸 스테이션을 번갈아 기록 재기(for time). 코스 mini 4·std 6·full 8, 쉬움 ×0.6, 구간 기록·최고 기록 대비 앞섬/뒤짐, logs type ivl. gym.frc {c,m,lv,best{c:m:lv:{t,sp}},hist 30} ---------- */
+const FRC_C={mini:['🌱','미니',400,120,[['squat',20],['pushup',10],['lunge',20],['burpee',8]]],std:['🏁','기본',500,150,[['squat',30],['pushup',20],['lunge',30],['burpee',15],['climber',40],['crunch',30]]],full:['🔥','풀',1000,300,[['burpee',20],['lunge',40],['squat',50],['pushup',30],['climber',60],['crunch',40],['jack',80],['burpee',20]]]};
+let FRC=null;
+function frcSt(){ const v=LS.get('frc',null); const o=v&&typeof v==='object'?v:{}; if(!FRC_C[o.c]) o.c='mini'; o.m=o.m==='out'?'out':'in'; o.lv=o.lv==='easy'?'easy':'std'; o.best=o.best||{}; o.hist=Array.isArray(o.hist)?o.hist:[]; return o; }
+function frcSegs(c, m, lv){ const C=FRC_C[c], S2=[]; C[4].forEach(([k,n]) => { S2.push(m==='out'?{run:1, n:`달리기 ${C[2]>=1000?C[2]/1000+'km':C[2]+'m'}`}:{run:1, n:`제자리 달리기 ${Math.round(C[3]*(lv==='easy'?.7:1)/30)/2}분`, t:Math.round(C[3]*(lv==='easy'?.7:1))}); const r=Math.max(4, Math.round(n*(lv==='easy'?.6:1))); S2.push({k, r, n:`${EXK[k].n} ${r}회`}); }); return S2; }
+function frcFmt(t){ t=Math.max(0,Math.round(t)); const h=Math.floor(t/3600); return h?`${h}:${String(Math.floor(t%3600/60)).padStart(2,'0')}:${String(t%60).padStart(2,'0')}`:`${Math.floor(t/60)}:${String(t%60).padStart(2,'0')}`; }
+function frcKey(c,m,lv){ return `${c}:${m}:${lv}`; }
+function frcCardHtml(){ const v=frcSt(), C=FRC_C[v.c], key=frcKey(v.c,v.m,v.lv), B=v.best[key];
+  const head=`<div class="spread"><h2>🏁 홈 피트니스 레이스 ${tip('달리기와 맨몸 스테이션을 번갈아 하며 끝까지 걸린 시간을 재요. 바깥에서는 정한 거리를 뛰고 끝나면 눌러요. 실내에서는 제자리 달리기를 정한 시간만큼 하면 저절로 넘어가요. 스테이션은 정한 횟수를 다 하면 눌러요. 구간마다 지난 최고 기록보다 앞서는지 알려 줘요. 숨이 너무 차면 걷거나 쉬어도 괜찮아요.')}</h2>${B?`<small class="muted">최고 ${frcFmt(B.t)}</small>`:''}</div>`;
+  if(FRC){ const sg=FRC.segs, cur=sg[FRC.i], el=(Date.now()-FRC.t0)/1000;
+    if(FRC.done){ const T=FRC.total, ok=!FRC.part&&!FRC.skip&&T>=60, pb=ok&&(!B||T<B.t); return `<div class="card frc-card">${head}<div class="frc-end"><small>${C[0]} ${C[1]} · ${v.m==='out'?'바깥':'실내'}${v.lv==='easy'?' · 쉬움':''}</small><b>${frcFmt(T)}</b><span>${FRC.part?'중간까지 기록':!ok?'시간 전에 넘긴 구간이 있어 최고 기록에는 넣지 않아요':pb?'🏆 새 최고 기록!':`최고 기록보다 ${frcFmt(T-B.t)} 늦어요`}</span></div>
+      <div class="frc-sp">${sg.slice(0,FRC.sp.length).map((x,i) => `<div><span>${x.run?'🏃':'💪'} ${esc(x.n)}</span><b>${frcFmt(FRC.sp[i])}</b></div>`).join('')}</div>
+      <div class="row" style="gap:6px;margin-top:10px"><button class="btn primary" data-frc="save" style="flex:2">${ico('check')}기록하기</button><button class="btn ghost" data-frc="quit" style="flex:1">닫기</button></div></div>`; }
+    const segEl=(Date.now()-FRC.s0)/1000, left=cur.t?cur.t-segEl:0, cum=FRC.sp.reduce((a,b) => a+b,0), bc=B&&B.sp?B.sp.slice(0,FRC.i).reduce((a,b) => a+b,0):null, d=bc!=null&&FRC.i?cum-bc:null;
+    return `<div class="card frc-card">${head}<div class="frc-top"><span>${FRC.i+1} / ${sg.length}</span><b id="frcT">${frcFmt(el)}</b>${d!=null?`<em class="${d<=0?'up':'dn'}">${d<=0?'▲':'▼'} ${frcFmt(Math.abs(d))}</em>`:''}</div>
+      <div class="frc-bar">${sg.map((x,i) => `<i class="${x.run?'run':''} ${i<FRC.i?'done':i===FRC.i?'on':''}"></i>`).join('')}</div>
+      <div class="frc-now ${cur.run?'run':''}"><small>${cur.run?'달리기':'스테이션'}</small><b>${esc(cur.n)}</b>${cur.t?`<span>남은 시간 <i id="frcL">${frcFmt(left)}</i></span>`:`<span>구간 <i id="frcL">${frcFmt(segEl)}</i></span>`}${sg[FRC.i+1]?`<small>다음: ${esc(sg[FRC.i+1].n)}</small>`:'<small>마지막 구간이에요!</small>'}</div>
+      <div class="row" style="gap:6px;margin-top:10px"><button class="btn primary" data-frc="next" style="flex:2">${ico('check')}${cur.t?'다 했어요 · 다음':'끝 · 다음'}</button><button class="btn ghost" data-frc="stop" style="flex:1">그만</button></div></div>`; }
+  const segs=frcSegs(v.c,v.m,v.lv), est=Math.round((v.m==='out'?C[2]/1000*6.5*60:C[3]*(v.lv==='easy'?.7:1))*C[4].length + C[4].reduce((a,[k,n]) => a+Math.round(n*(v.lv==='easy'?.6:1))*(k==='burpee'?4:2.4),0));
+  return `<div class="card frc-card">${head}<div class="seg" style="margin-top:8px">${Object.entries(FRC_C).map(([k,x]) => `<button class="${v.c===k?'on':''}" data-frco="c:${k}">${x[0]} ${x[1]}</button>`).join('')}</div>
+    <div class="row" style="gap:6px;margin-top:6px;flex-wrap:wrap"><div class="seg"><button class="${v.m==='in'?'on':''}" data-frco="m:in">🏠 실내</button><button class="${v.m==='out'?'on':''}" data-frco="m:out">🌳 바깥</button></div><div class="seg"><button class="${v.lv==='std'?'on':''}" data-frco="lv:std">보통</button><button class="${v.lv==='easy'?'on':''}" data-frco="lv:easy">쉬움</button></div></div>
+    <div class="frc-plan">${C[4].map(([k],i) => `<div><span>🏃 ${esc(segs[i*2].n)}</span><span>💪 ${esc(segs[i*2+1].n)}</span></div>`).join('')}</div>
+    <p class="small muted" style="margin:8px 0 0">${C[4].length}바퀴 · 대략 ${Math.round(est/60)}분${B?` · 최고 ${frcFmt(B.t)}`:''}</p>
+    <div class="row" style="margin-top:10px"><button class="btn primary" data-frc="go" style="flex:1">${ico('play')}출발</button></div>
+    ${v.hist.length?`<div class="frc-h">${v.hist.slice(0,3).map(h => `<span>${h.d.slice(5).replace('-','/')} ${FRC_C[h.c]?FRC_C[h.c][1]:''}${h.m==='out'?' 바깥':''} ${frcFmt(h.t)}${h.part?' (중간)':''}</span>`).join('')}</div>`:''}</div>`; }
+function frcRedraw(){ const el=document.querySelector('.frc-card'); if(!el) return; const w=document.createElement('div'); w.innerHTML=frcCardHtml(); el.replaceWith(w.firstElementChild); }
+function frcAdvance(){ const now=Date.now(); FRC.sp.push((now-FRC.s0)/1000); FRC.i++; FRC.s0=now; try{ beep(); }catch(e){} try{ navigator.vibrate&&navigator.vibrate(80); }catch(e){}
+  if(FRC.i>=FRC.segs.length){ FRC.done=true; FRC.total=FRC.sp.reduce((a,b) => a+b,0); clearInterval(FRC.iv); try{ ivSay('완주! 수고했어요'); }catch(e){} } else { try{ ivSay(FRC.segs[FRC.i].n); }catch(e){} } frcRedraw(); }
+function frcTick(){ if(!FRC||FRC.done) return; const cur=FRC.segs[FRC.i], segEl=(Date.now()-FRC.s0)/1000; if(cur.t && segEl>=cur.t) return frcAdvance(); const t=$('#frcT'), l=$('#frcL'); if(t) t.textContent=frcFmt((Date.now()-FRC.t0)/1000); if(l) l.textContent=frcFmt(cur.t?cur.t-segEl:segEl); }
+document.addEventListener('click', ev => { const o=ev.target.closest('.frc-card [data-frco]'), a=ev.target.closest('.frc-card [data-frc]'); if(!o&&!a) return; const v=frcSt();
+  if(o){ if(FRC) return; const [k,x]=o.dataset.frco.split(':'); v[k]=x; LS.set('frc',v); return frcRedraw(); }
+  const k=a.dataset.frc;
+  if(k==='go'){ if(S.session) return toast('지금 하는 운동을 먼저 마쳐요'); const now=Date.now(); FRC={c:v.c, m:v.m, lv:v.lv, segs:frcSegs(v.c,v.m,v.lv), i:0, t0:now, s0:now, sp:[]}; FRC.iv=setInterval(frcTick, 250); try{ ivSay(FRC.segs[0].n); }catch(e){} try{ navigator.wakeLock&&navigator.wakeLock.request('screen').then(w => { if(FRC) FRC.wl=w; }).catch(()=>{}); }catch(e){} return frcRedraw(); }
+  if(!FRC) return;
+  if(k==='next'){ if(FRC.done) return; const cs=FRC.segs[FRC.i]; if(cs.t && (Date.now()-FRC.s0)/1000<cs.t-3) FRC.skip=true; return frcAdvance(); }
+  if(k==='stop'){ if(FRC.i<2){ clearInterval(FRC.iv); try{ FRC.wl&&FRC.wl.release(); }catch(e){} FRC=null; return frcRedraw(); } FRC.done=true; FRC.part=true; FRC.total=FRC.sp.reduce((x,y) => x+y,0); clearInterval(FRC.iv); return frcRedraw(); }
+  if(k==='quit'){ clearInterval(FRC.iv); try{ FRC.wl&&FRC.wl.release(); }catch(e){} FRC=null; return frcRedraw(); }
+  if(k==='save'){ const F=FRC, C=FRC_C[F.c], T=F.total, key=frcKey(F.c,F.m,F.lv), now=Date.now(), min=Math.max(1, Math.round(T/60)), by={};
+    F.segs.slice(0,F.sp.length).forEach(x => { if(!x.run){ (by[x.k]=by[x.k]||[]).push({kg:'', reps:String(x.r), done:true}); } });
+    const runs=F.segs.slice(0,F.sp.length).filter(x => x.run).length, items=Object.entries(by).map(([k2,sets]) => ({k:k2, sets})); if(F.m==='in' && runs) items.unshift({k:'jack', sets:[]});
+    S.logs.push({id:uid(), date:today(), type:'ivl', k:'burpee', name:`🏁 피트니스 레이스 · ${C[1]}`, sub:`${F.m==='out'?'바깥':'실내'}${F.lv==='easy'?' · 쉬움':''} · ${frcFmt(T)}${F.part?' (중간)':''}`, start:now-T*1000, end:now, dur:min, vol:0, kcal:Math.round(8.5*bw()*T/3600), items, frc:F.c}); saveLogs(); try{ syncLink(); }catch(e){}
+    if(!F.part && !F.skip && T>=60 && (!v.best[key] || T<v.best[key].t)) v.best[key]={t:Math.round(T), sp:F.sp.map(x => Math.round(x)), d:today()};
+    v.hist=[{d:today(), c:F.c, m:F.m, lv:F.lv, t:Math.round(T), part:!!F.part}, ...v.hist].slice(0,30); LS.set('frc',v); try{ F.wl&&F.wl.release(); }catch(e){} FRC=null; toast(`레이스 ${frcFmt(T)} 기록했어요`); try{ render(); }catch(e){} } });
+window.__frc={st:frcSt, segs:frcSegs, get:() => FRC};
 /* ---------- 운동 가방 챙기기: 오늘 계획(헬스장·종목·바벨·긴 운동)과 날씨로 챙길 것 목록, 체크는 그날만. gym.bag {cust:[{id,n}],chk:{날짜:[id]},full:{날짜:1},skip:{날짜:1}} ---------- */
 const BAG_GYM=[['g:shoe','실내 운동화'],['g:towel','수건'],['g:bottle','물병'],['g:wear','운동복·여벌 옷'],['g:lock','락커 열쇠·자물쇠'],['g:ear','이어폰']];
 const BAG_SP={run:[['run:shoe','러닝화'],['run:belt','러닝 벨트·폰 밴드'],['run:cap','모자']],swim:[['swim:suit','수영복'],['swim:gog','수경'],['swim:cap','수모'],['swim:wash','샤워용품']],golf:[['golf:glove','골프 장갑'],['golf:ball','공·티'],['golf:shoe','골프화']],
