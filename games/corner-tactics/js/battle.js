@@ -901,6 +901,10 @@ export class Battle {
         else { hits.push({ q: v.q, r: v.r }); this.damage(v, Math.round(6 * X) + (this.duos.sportsday ? 4 : 0), ['박 터뜨리기'], null); this.stat.bakHit = (this.stat.bakHit || 0) + 1; if(v.alive) this.setSt(v, v.boss ? 'slow' : 'stun', 1); } }
       this.stat.bakPop = (this.stat.bakPop || 0) + 1; t.bak = 0; pops.push({ q: t.q, r: t.r, hits, cheers }); }
     this.emit({ t: 'baks', list: this.bakList(), pops, born: [], why }); this.checkEnd(); }
+  // 다음 라운드에 터질 박 → 2칸 범위와 맞을 적(미리 보기)
+  bakAim(){ const out = []; for(const t of this.tiles.values()){ if(!t.bakAt) continue; let a = 0, f = 0; for(const v of this.units){ if(!v.alive || v.boss || dist(v, t) > 2) continue; if(v.side === 'ally') a++; else f++; }
+      if(!(a > 0 && a >= f && t.bak + (a >= 2 ? 2 : 1) >= 3)) continue; const zone = [...this.tiles.values()].filter(z => dist(z, t) <= 2 && !BLOCK(z.t)).map(z => ({ q: z.q, r: z.r }));
+      out.push({ q: t.q, r: t.r, zone, foes: this.units.filter(v => v.alive && v.side !== 'ally' && dist(v, t) <= 2).map(v => ({ q: v.q, r: v.r })) }); } return out; }
   bakRisk(p, u){ if(u.boss) return 0; let sc = 0; for(const t of this.tiles.values()) if(t.bakAt && dist(t, p) <= 2) sc -= u.side === 'ally' ? (t.bak >= 2 ? 3 : 2) : 1; return Math.max(-6, sc); }
   // 여름밤 수박 원두막: 수박(◒)이 익어 있으면(melon 1) 라운드마다 곁 1칸에 아군이 있고 적보다 적지 않을 때 수박을 쪼개요: 곁 아군 4 회복, 4칸 안 가까운 적 셋에게 수박씨 퉤퉤 3×melonX(+3 합동 summernight)+둔화(보스는 피해만). 적이 곁에 더 많으면 서리당해 곁 적 5 회복. 쪼개거나 서리당한 수박은 2라운드 뒤 다시 익어요(melon −2→−1→1). 'now'(수박 잔치)는 익은 수박을 모두 바로 쪼개요
   melonList(){ return [...this.tiles.values()].filter(t => t.melonAt).map(t => ({ q: t.q, r: t.r, ripe: t.melon > 0 })); }
