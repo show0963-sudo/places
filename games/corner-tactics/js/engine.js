@@ -69,7 +69,7 @@ export const ACT = {
   34: { name: '반딧불 늪', grass: 0x3e5e48, grass2: 0x30503e, sky: [0x0e1a20, 0x4a6a5a], fog: 0x2a3a34, key: 0xd8e8c8, fill: 0x8ac87a, table: 0x101810, edge: 0x3a4a34, outer: 0x3a5040, tree: 0x3a5a3a, quick: 0x6a6a4a, rockT: 0x7a8a7a,
        decor: ['rock_single_E', 'rock_single_A', 'barrel'], treeK: 0,
        tuft: [0x4a6a42, 0x5a7a4e, 0x3e5a38], bloom: [0xd8ff6a, 0xfff0a0, 0x9aff8a], mote: { col: 0xd8ff6a, rise: 0.06, drift: 0.18, n: 130, size: 0.12, blink: true }, hemi: [0xa8c8b8, 0x101a14, 0.8], rimC: 0xc8ff8a, exp: 0.86, marsh: true },
-  55: { name: '연꽃 징검다리 연못', grass: 0x8ab89a, grass2: 0x76a488, sky: [0x7ab8e0, 0xeef6f0], fog: 0xe0eee8, key: 0xfff8f0, fill: 0x9ac8e8, table: 0x2a3a34, edge: 0x5a7a6a, outer: 0x7aa88a, tree: 0x4a8a5a, quick: 0x8ab090, rockT: 0x8a9490,
+  55: { name: '연꽃 징검다리 연못', grass: 0x86b896, grass2: 0x62967c, sky: [0x7ab8e0, 0xeef6f0], fog: 0xe0eee8, key: 0xfff8f0, fill: 0x9ac8e8, table: 0x2a3a34, edge: 0x5a7a6a, outer: 0x7aa88a, tree: 0x4a8a5a, quick: 0x8ab090, rockT: 0x8a9490,
        decor: ['barrel', 'sack', 'barrel'], treeK: 0.22,
        tuft: [0x6aa878, 0x7ab888, 0x5a9868], bloom: [0xffb0d0, 0xffffff, 0xffe070], mote: { col: 0xffffff, rise: 0.01, drift: 0.2, n: 50, size: 0.07 }, hemi: [0xf4fbf8, 0x5a7a6a, 1.15], rimC: 0xffffff, exp: 1.02, pond: true },
   54: { name: '팽이 도는 장날 마당', grass: 0xdcc890, grass2: 0xc4ae74, sky: [0x58a8f0, 0xf4f0e0], fog: 0xeef0e0, key: 0xfff6e4, fill: 0xa8c8f0, table: 0x3a2a1e, edge: 0x7a6a4a, outer: 0x98a86a, tree: 0x4a8a4a, quick: 0xa8a070, rockT: 0xa8805a,
