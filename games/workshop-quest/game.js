@@ -26,8 +26,8 @@ const AREAS = [
   {name:'창고 입구', desc:'먼지와 녹슨 못이 굴러다녀요', floor:'#FFFFFF', alt:'#F6F7FA', wall:'#D9DCE4', mat:'bolt', foes:['dust', 'nail', 'moth'], boss:'dustking'},
   {name:'목공방', desc:'나무좀과 톱밥 유령이 살아요', floor:'#FFF9F1', alt:'#FBF1E2', wall:'#E7D3B8', mat:'wood', foes:['nail', 'worm', 'sawdust', 'fire', 'moth', 'lid', 'tape', 'shadow', 'mallet', 'laser', 'tacker', 'plumb', 'fogger', 'brace', 'reel'], boss:'sawbot'},
   {name:'타일방', desc:'깨진 타일 조각이 몰려다녀요', floor:'#F5FAFF', alt:'#E8F2FE', wall:'#C9DCF2', mat:'tile', foes:['shard', 'worm', 'slime', 'spring', 'sawdust', 'mole', 'glue', 'shadow', 'piggy', 'swap', 'mirror', 'torch', 'grinder', 'claw', 'fogger', 'brace', 'tbox', 'reel'], boss:'golem'},
-  {name:'페인트실', desc:'물감 방울이 튀고 번져요', floor:'#FFF6F8', alt:'#FDE8EE', wall:'#F2CCD8', mat:'paint', foes:['drop', 'slime', 'oil', 'shard', 'robo', 'lid', 'mole', 'glue', 'magnet', 'roller', 'clockbot', 'piggy', 'mirror', 'torch', 'plumb', 'claw', 'sprayer', 'mender'], boss:'octo'},
-  {name:'다락 기계실', desc:'고장 난 기계들이 깨어나요', floor:'#F8F7FF', alt:'#EEEBFD', wall:'#D8D2F2', mat:'gear', foes:['robo', 'drop', 'oil', 'fire', 'spring', 'sawdust', 'spark', 'tape', 'magnet', 'roller', 'clockbot', 'swap', 'mallet', 'laser', 'tacker', 'grinder', 'sprayer', 'mender', 'tbox'], boss:'mainbot'}
+  {name:'페인트실', desc:'물감 방울이 튀고 번져요', floor:'#FFF6F8', alt:'#FDE8EE', wall:'#F2CCD8', mat:'paint', foes:['drop', 'slime', 'oil', 'shard', 'robo', 'lid', 'mole', 'glue', 'magnet', 'roller', 'clockbot', 'piggy', 'mirror', 'torch', 'plumb', 'claw', 'sprayer', 'mender', 'mimic'], boss:'octo'},
+  {name:'다락 기계실', desc:'고장 난 기계들이 깨어나요', floor:'#F8F7FF', alt:'#EEEBFD', wall:'#D8D2F2', mat:'gear', foes:['robo', 'drop', 'oil', 'fire', 'spring', 'sawdust', 'spark', 'tape', 'magnet', 'roller', 'clockbot', 'swap', 'mallet', 'laser', 'tacker', 'grinder', 'sprayer', 'mender', 'tbox', 'mimic'], boss:'mainbot'}
 ];
 const FLOORS_PER = 4, TOTAL_FLOORS = AREAS.length * FLOORS_PER;
 // 적: hp, atk, def, xp, 행동(chase/ranged/split/wander/fast/lunge/glue/pull), 색
@@ -57,6 +57,7 @@ const FOES = {
   sprayer:{name:'페인트 분무기', hp:17, atk:7, def:2, xp:10, ai:'cone', col:'#FF4F8B'},
   grinder:{name:'그라인더', hp:18, atk:7, def:2, xp:10, ai:'grind', col:'#3A8F6B'},
   claw:   {name:'동전 집게', hp:14, atk:4, def:1, xp:9, ai:'steal', col:'#F2B705'},
+  mimic:{name:'미믹 공구함', hp:16, atk:8, def:1, xp:11, ai:'mimic', col:'#B5813C'},
   reel:{name:'낚싯줄 릴', hp:15, atk:6, def:1, xp:10, ai:'reel', col:'#1C7ED6'},
   tbox:{name:'타이머 상자', hp:10, atk:8, def:0, xp:10, ai:'tick', col:'#E0352B'},
   mender:{name:'수리 공구함', hp:16, atk:4, def:1, xp:10, ai:'mend', col:'#3FA34D'},
@@ -150,6 +151,7 @@ const TAPE_K = .15, TAPE_MAX = 4; // 노란 줄자: 같은 적 연속 타격
 const SK_N = 3, SK_FAR = 6, SK_K = 1.5, SK_K2 = 1.8; // 롤러스케이트: 같은 방향 3칸+ 달려와 부딪히면 ×1.5, 6칸+ ×1.8
 const STUD_K = 1.35, STUD_WALLS = 2; // 벽 탐지기: 위·아래·왼쪽·오른쪽 중 벽이 2면 이상인 적에게 ×1.35
 function studWalls(f){ let n = 0; for(const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) if(!walk(f.x + dx, f.y + dy)) n++; return n; }
+const MIMIC_K = 1.4, MIMIC_SPOT = 1.5; // 미믹 공구함: 바닥에 놓인 공구함인 척하다가 곁(8칸)에 오면 덜컥 예고 → 다음 턴 아직 곁이면 덥석(×1.4). 예고 중이나 숨은 채로 먼저 치면 ×1.5
 const REEL_R = 4, REEL_CD = 3, REEL_K = .6; // 낚싯줄 릴: 같은 줄(가로·세로) 2~4칸에 막힘 없이 있으면 한 턴 줄 던짐 예고 → 다음 턴도 줄 위면 바로 곁으로 끌어당기고 살짝 아프게(×0.6)
 function reelLine(f){ const dx = run.x - f.x, dy = run.y - f.y; if(dx && dy) return null; const d = Math.abs(dx) + Math.abs(dy); if(d < 2 || d > REEL_R) return null; const sx = Math.sign(dx), sy = Math.sign(dy); for(let i = 1; i < d; i++){ const x = f.x + sx * i, y = f.y + sy * i; if(!walk(x, y) || foeAt(x, y)) return null; } return [sx, sy]; }
 const TB_R = 3, TB_N = 3, TB_R1 = 1, TB_K = 1.5, TB_FOE = 1; // 타이머 상자: 3칸 안에서 나를 보면 3턴 뒤 둘레 1칸 폭발(나 ×1.5, 다른 적 ×1)
@@ -342,6 +344,8 @@ const ACH = [
   {id:'plumbDodge10', name:'예측 빗나감', desc:'다림추가 내 자리와 내가 가던 앞 칸에 떨어질 때 둘 다 비켜 누적 10번 피해요'},
   {id:'brace10', name:'버팀목 걷어차기', desc:'버팀목 받침대를 누적 10개 부숴요'},
   {id:'braceNone10', name:'받칠 틈도 없이', desc:'버팀목 받침대가 한 번도 막기 전에 누적 10개 부숴요'},
+  {id:'mimic10', name:'공구함 열어 보기', desc:'미믹 공구함을 누적 10개 부숴요'},
+  {id:'mimicSpot10', name:'수상한 상자', desc:'미믹 공구함이 덥석 물기 전에 먼저 때려 누적 10번 정체를 밝혀요'},
   {id:'reel10', name:'줄 끊기', desc:'낚싯줄 릴을 누적 10개 부숴요'},
   {id:'reelDodge10', name:'안 낚여요', desc:'낚싯줄 릴이 줄을 감을 때 줄 밖으로 비켜 누적 10번 피해요'},
   {id:'tbox10', name:'타이머 해체반', desc:'타이머 상자를 터지기 전에 누적 10개 부숴요'},
@@ -588,6 +592,7 @@ function spawnFoe(kind, x, y, scale){
   const d = FOES[kind];
   const f = {kind, x, y, rx:x, ry:y, hp:Math.round(d.hp * scale), atk:Math.round(d.atk * (1 + (scale - 1) * .8)), def:Math.round(d.def * (1 + (scale - 1) * .6)), xp:Math.round(d.xp * (1 + (scale - 1) * .5)),
     ai:d.ai, col:d.col, name:d.name, boss:!!d.boss, size:d.size || 1, ghost:!!d.ghost, cd:0, held:0, sleep:false, flash:0, phase:0, tele:null};
+  if(kind === 'mimic') f.disg = true;
   f.max = f.hp; foes.push(f); return f;
 }
 function rollItem(x, y){
@@ -668,6 +673,7 @@ function attack(f, mult = 1, pierce = false){
   if(f.ai === 'burrow' && f.under !== false){ texts.push({x:f.x + .5, y:f.y - .2, v:'땅속이에요', t:.7, c:'#8A6A4A'}); fx.push({ring:true, x:f.x + .5, y:f.y + .5, t:.2, max:.2, c:'#8A6A4A'}); sfx('ui'); return; }
   if(f.ai === 'guard'){ if(lidUp(f)){ mult *= LID_BLOCK; save.stats.lidBlock = (save.stats.lidBlock || 0) + 1; texts.push({x:f.x + .5, y:f.y - .45, v:'팅! 막았어요', t:.8, c:'#8C98A8'}); sfx('ui'); }
     else { mult *= LID_OPEN; save.stats.lidOpen = (save.stats.lidOpen || 0) + 1; if(save.stats.lidOpen >= 15) grant('lidOpen15'); texts.push({x:f.x + .5, y:f.y - .45, v:'빈틈!', t:.8, c:'#FFB800'}); fx.push({ring:true, x:f.x + .5, y:f.y + .5, t:.25, max:.25, c:'#FFB800'}); } }
+  if(f.ai === 'mimic' && (f.disg || f.mmT > 0)){ mult *= MIMIC_SPOT; f.disg = false; f.mmT = 0; save.stats.mimicSpot = (save.stats.mimicSpot || 0) + 1; if(save.stats.mimicSpot >= 10) grant('mimicSpot10'); texts.push({x:f.x + .5, y:f.y - .45, v:'정체 발각!', t:.8, c:'#FFB800'}); fx.push({ring:true, x:f.x + .5, y:f.y + .5, t:.25, max:.25, c:'#FFB800'}); }
   if(f.ai === 'spring' && f.dizzy > 0){ mult *= SPRING_HIT; texts.push({x:f.x + .5, y:f.y - .45, v:'어질 틈!', t:.8, c:'#FFB800'}); }
   if(f.ai === 'burrow' && f.upT === 3){ mult *= 2; save.stats.moleBonk = (save.stats.moleBonk || 0) + 1; if(save.stats.moleBonk >= 10) grant('bonk10'); texts.push({x:f.x + .5, y:f.y - .45, v:'딱 맞췄어요!', t:.8, c:'#C98A5A'}); }
   const lucky = charmIs('dice'), crit = Math.random() < .1 + hubLv('luck') * .02 + (lucky ? .15 : 0);
@@ -833,6 +839,7 @@ function killFoe(f){
   if(f.kind === 'mirror'){ save.stats.mirrors = (save.stats.mirrors || 0) + 1; if(save.stats.mirrors >= 10) grant('mirror10'); }
   if(f.kind === 'plumb'){ save.stats.plumbs = (save.stats.plumbs || 0) + 1; if(save.stats.plumbs >= 10) grant('plumb10'); if(f.plT > 0){ save.stats.plumbStop = (save.stats.plumbStop || 0) + 1; texts.push({x:f.x + .5, y:f.y - .6, v:'추 멈춤!', t:.8, c:'#B0563A'}); } }
   if(f.kind === 'brace'){ save.stats.braces = (save.stats.braces || 0) + 1; if(save.stats.braces >= 10) grant('brace10'); if(!f.blocked){ save.stats.braceNone = (save.stats.braceNone || 0) + 1; if(save.stats.braceNone >= 10) grant('braceNone10'); } }
+  if(f.kind === 'mimic'){ save.stats.mimics = (save.stats.mimics || 0) + 1; if(save.stats.mimics >= 10) grant('mimic10'); }
   if(f.kind === 'reel'){ save.stats.reels = (save.stats.reels || 0) + 1; if(f.rlT > 0){ save.stats.reelCut = (save.stats.reelCut || 0) + 1; texts.push({x:f.x + .5, y:f.y - .6, v:'줄 끊김!', t:.8, c:'#2F9E44'}); } if(save.stats.reels >= 10) grant('reel10'); }
   if(f.kind === 'tbox' && !f.blown){ save.stats.tboxes = (save.stats.tboxes || 0) + 1; if(f.tbN > 0){ save.stats.tboxDefuse = (save.stats.tboxDefuse || 0) + 1; texts.push({x:f.x + .5, y:f.y - .6, v:'해체!', t:.8, c:'#2F9E44'}); } if(save.stats.tboxes >= 10) grant('tbox10'); }
   if(f.kind === 'mender'){ save.stats.menders = (save.stats.menders || 0) + 1; if(save.stats.menders >= 10) grant('mender10'); if(!f.healed){ save.stats.mendNone = (save.stats.mendNone || 0) + 1; if(save.stats.mendNone >= 10) grant('mendNone10'); } }
@@ -1305,6 +1312,15 @@ function foeTurn(f){
   if(f.ai === 'brace'){ // 버팀목 받침대: 동료 곁에서 피해를 받쳐 주고, 바로 곁이면 부딪혀요 · 나와 2칸 넘게 떨어져 있으면 다가와요
     if(dist === 1){ foeHit(f); return; }
     if(seesMe && dist > 2){ stepFoe(f); return; } if(!seesMe) wander(f); return; }
+  if(f.ai === 'mimic'){ // 미믹 공구함: 공구함인 척 → 곁에 오면 덜컥 예고 → 다음 턴도 곁이면 덥석. 정체가 드러난 뒤엔 쫓아와 부딪혀요
+    const near = Math.max(Math.abs(dx), Math.abs(dy));
+    if(f.mmT > 0){ f.mmT = 0; f.disg = false;
+      if(near <= 1){ f.lunge = .15; f.ldir = [Math.sign(dx), Math.sign(dy)]; f.zap = .4; sfx('crit'); shake = Math.max(shake, .2); save.stats.mimicBites = (save.stats.mimicBites || 0) + 1; texts.push({x:run.x + .5, y:run.y - .6, v:'덥석!', t:.8, c:'#B5813C'}); hurt(Math.max(1, Math.round((f.atk + ri(0, 2)) * MIMIC_K) - def()), f.name); if(state === 'play') log('미믹 공구함에게 물렸어요'); return; }
+      save.stats.mimicDodge = (save.stats.mimicDodge || 0) + 1; texts.push({x:run.x + .5, y:run.y - .6, v:'헛물!', t:.8, c:'#2F9E44'}); sfx('bump'); return; }
+    if(f.disg){ if(near <= 1){ f.mmT = 1; f.zap = .3; sfx('ui'); texts.push({x:f.x + .5, y:f.y - .6, v:'덜컥…', t:.8, c:'#B5813C'});
+        if(!save.stats.mimicSeen){ save.stats.mimicSeen = 1; toast('공구함이 덜컥거려요! 미믹 공구함이에요 · 다음 턴 곁에 있으면 물리니 먼저 때리거나(×1.5) 한 칸 물러나요', true); persist(); } } return; }
+    if(dist === 1){ foeHit(f); return; }
+    if(seesMe) stepFoe(f); else wander(f); return; }
   if(f.ai === 'reel'){ // 낚싯줄 릴: 같은 줄 2~4칸에서 줄 던짐 예고 → 다음 턴 아직 줄 위면 곁으로 끌어당겨요. 바로 곁이면 부딪혀요
     if(f.rlT > 0){ f.rlT = 0; f.cd = REEL_CD; const ln = reelLine(f);
       if(ln){ const ox = run.x, oy = run.y; run.x = f.x + ln[0]; run.y = f.y + ln[1]; heroWalk = .22; f.zap = .4; sfx('crit'); const pulled = Math.abs(ox - run.x) + Math.abs(oy - run.y);
@@ -2151,6 +2167,15 @@ function drawFoe0(f, x, y, s, t){
     case 'brace': { // 버팀목 받침대: 나무 A자 받침 + 가로대, 막을 땐 주황으로 번쩍
       ctx.save(); ctx.translate(0, wob); ctx.strokeStyle = f.zap > 0 ? '#E8A03C' : '#8A5A24'; ctx.lineWidth = sz * .08; ctx.lineCap = 'round'; ctx.beginPath(); ctx.moveTo(-sz * .2, sz * .2); ctx.lineTo(0, -sz * .24); ctx.lineTo(sz * .2, sz * .2); ctx.stroke();
       ctx.strokeStyle = '#B5813C'; ctx.lineWidth = sz * .06; ctx.beginPath(); ctx.moveTo(-sz * .13, sz * .04); ctx.lineTo(sz * .13, sz * .04); ctx.stroke(); ctx.fillStyle = '#2A1A0A'; ctx.beginPath(); ctx.arc(-sz * .06, -sz * .06, sz * .025, 0, TAU); ctx.arc(sz * .06, -sz * .06, sz * .025, 0, TAU); ctx.fill();
+      ctx.restore(); break; }
+    case 'mimic': { // 미믹 공구함: 숨으면 평범한 갈색 공구함, 예고 땐 덜컥 떨고, 드러나면 뚜껑이 열려 이빨과 눈
+      const shk = f.mmT > 0 ? Math.sin(t * 40) * sz * .03 : 0, open = !f.disg && !(f.mmT > 0) ? .5 + .15 * Math.sin(t * 6) : f.mmT > 0 ? .15 : 0; ctx.save(); ctx.translate(shk, f.disg ? 0 : wob);
+      ctx.fillStyle = 'rgba(0,0,0,.12)'; ctx.beginPath(); ctx.ellipse(0, sz * .24, sz * .26, sz * .06, 0, 0, Math.PI * 2); ctx.fill();
+      ctx.fillStyle = '#B5813C'; ctx.fillRect(-sz * .24, -sz * .04, sz * .48, sz * .26); ctx.strokeStyle = '#7A5223'; ctx.lineWidth = sz * .03; ctx.strokeRect(-sz * .24, -sz * .04, sz * .48, sz * .26);
+      if(open > 0){ ctx.fillStyle = '#5A1A1A'; ctx.fillRect(-sz * .22, -sz * .06 - open * sz * .16, sz * .44, open * sz * .16 + sz * .04); ctx.fillStyle = '#FFFFFF'; for(let i = 0; i < 5; i++){ const xx = -sz * .19 + i * sz * .095; ctx.beginPath(); ctx.moveTo(xx, -sz * .04); ctx.lineTo(xx + sz * .04, -sz * .04); ctx.lineTo(xx + sz * .02, -sz * .1); ctx.fill(); } }
+      ctx.save(); ctx.translate(0, -sz * .04); ctx.rotate(-open * .9); ctx.fillStyle = '#C9934E'; ctx.fillRect(-sz * .26, -sz * .1, sz * .52, sz * .1); ctx.strokeStyle = '#7A5223'; ctx.strokeRect(-sz * .26, -sz * .1, sz * .52, sz * .1); ctx.fillStyle = '#495057'; ctx.fillRect(-sz * .08, -sz * .16, sz * .16, sz * .05); ctx.restore();
+      ctx.fillStyle = '#F2B705'; ctx.fillRect(-sz * .04, -sz * .02, sz * .08, sz * .07);
+      if(!f.disg){ ctx.fillStyle = '#FFD43B'; ctx.beginPath(); ctx.arc(-sz * .09, sz * .08, sz * .035, 0, Math.PI * 2); ctx.arc(sz * .09, sz * .08, sz * .035, 0, Math.PI * 2); ctx.fill(); ctx.fillStyle = '#2A1A0A'; ctx.beginPath(); ctx.arc(-sz * .09, sz * .08, sz * .015, 0, Math.PI * 2); ctx.arc(sz * .09, sz * .08, sz * .015, 0, Math.PI * 2); ctx.fill(); }
       ctx.restore(); break; }
     case 'reel': { // 낚싯줄 릴: 파란 얼레 + 손잡이 + 짧은 낚싯대
       ctx.save(); ctx.translate(0, wob); ctx.strokeStyle = '#495057'; ctx.lineWidth = sz * .035; ctx.lineCap = 'round'; ctx.beginPath(); ctx.moveTo(-sz * .05, sz * .1); ctx.lineTo(sz * .26, -sz * .26); ctx.stroke();
