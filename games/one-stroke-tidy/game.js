@@ -675,7 +675,7 @@ function win(){
     addMid(id);
     addSeg(id);
     addGoal(id);
-    addWaist(id); addStretch(id); addPalin(id); addWave(id); addSmooth(id); addDiag(id); addPatrol(id); addNimble(id); addPair(id); addHands(id); addFar(id); addQuart(id); addBreath(id); addTurn(id); addAlign(id); addCore(id); addVary(id); addLaunch(id); addAskew(id); addFinale(id);
+    addWaist(id); addStretch(id); addPalin(id); addWave(id); addSmooth(id); addDiag(id); addPatrol(id); addNimble(id); addPair(id); addHands(id); addFar(id); addQuart(id); addBreath(id); addTurn(id); addAlign(id); addCore(id); addVary(id); addLaunch(id); addAskew(id); addFinale(id); addTrio(id);
     if(save.fav && save.fav[id]){ save.stats.favReplays = (save.stats.favReplays || 0) + 1; if(save.stats.favReplays >= 10) grant('favReplay10'); unlockedNow.push(`♥ 즐겨찾는 방을 또 정리했어요 (${save.stats.favReplays}번째)`); }
     if(!(cur.wi === 0 && cur.li < 3)){ const tg = targetT(L); save.fast = save.fast || {};
       if(secs <= tg){ if(!save.fast[id]){ save.fast[id] = 1; const n = Object.keys(save.fast).length; save.stats.fastRooms = n; unlockedNow.push(`⚡ 번개 목표 ${tg}초 안에 정리! (${n}번째 배지)`); if(n % 6 === 0){ save.hints++; unlockedNow.push('번개 배지 6개마다 힌트 +1'); } if(n >= 20) grant('bolt20'); } }
@@ -922,6 +922,8 @@ const ACH = [
   {id:'vary1', name:'제각각 네 마디', desc:'12칸 넘는 방을 이어진 곧은 마디 넷의 길이가 모두 다르게(예: 1·3·2·4) 정리해요'},
   {id:'launch1', name:'시원한 첫 마디', desc:'12칸 넘는 방을 첫 곧은 마디가 가장 길게(3칸 넘게, 혼자 가장 길게) 뻗어 나가며 정리해요'},
   {id:'askew1', name:'비껴 선 귀가', desc:'12칸 넘는 방을 출발 칸과 대각선으로 맞닿은 칸에서 끝내며 정리해요'},
+  {id:'trio1', name:'세 방향 길', desc:'12칸 넘는 방을 위·아래·왼쪽·오른쪽 중 한 방향은 한 번도 안 가고 정리해요'},
+  {id:'trio10', name:'한쪽은 쉬어요', desc:'세 방향 길로 서로 다른 방 10곳을 정리해요'},
   {id:'finale1', name:'시원한 끝 마디', desc:'12칸 넘는 방을 마지막 곧은 마디가 가장 길게(3칸 넘게) 쭉 뻗으며 정리해요'},
   {id:'finale10', name:'쭉 뻗은 마무리', desc:'시원한 끝 마디로 서로 다른 방 10곳을 정리해요'},
   {id:'askew10', name:'한 걸음 비껴서', desc:'비껴 선 귀가로 서로 다른 방 10곳을 정리해요'},
@@ -1864,6 +1866,11 @@ function launchRun(p){ if(!p) p = path; if(p.length < LAUNCH_MIN) return null; c
   if(seg.length < 2 || seg[0] < LAUNCH_LEN) return null; const rest = Math.max(...seg.slice(1)); return seg[0] > rest ? {len:seg[0], next:rest} : null; }
 function addLaunch(id){ const r = launchRun(); if(!r) return; save.launchRooms = save.launchRooms || {}; if(save.launchRooms[id]) return; save.launchRooms[id] = 1; const n = save.stats.launchRooms = Object.keys(save.launchRooms).length; grant('launch1'); if(n >= 10) grant('launch10'); const t = `첫 마디 ${r.len}칸`;
   if(n % LAUNCH_N === 0){ save.hints++; unlockedNow.push(`💨 시원한 첫 마디! ${t} · 힌트 +1 (${n}번째 방)`); } else unlockedNow.push(`💨 시원한 첫 마디! ${t} (${n}번째 방 · 힌트까지 ${LAUNCH_N - n % LAUNCH_N}방)`); }
+const TRIO_MIN = 12, TRIO_N = 3; // 세 방향 길: 12칸 넘는 길에서 네 방향 중 딱 세 방향만 쓰면(한 방향은 한 번도 안 감) 방마다 처음 한 번, 3방마다 힌트 +1
+const TRIO_AR = {'1,0':'→', '-1,0':'←', '0,1':'↓', '0,-1':'↑'};
+function trioRun(p){ if(!p) p = path; if(p.length < TRIO_MIN) return null; const used = new Set(); for(let i = 1; i < p.length; i++){ const [a, b] = parse(p[i - 1]), [x, y] = parse(p[i]); used.add((x - a) + ',' + (y - b)); } if(used.size !== 3) return null; const miss = Object.keys(TRIO_AR).find(k => !used.has(k)); return miss ? {miss, ar:TRIO_AR[miss]} : null; }
+function addTrio(id){ const r = trioRun(); if(!r) return; save.trioRooms = save.trioRooms || {}; if(save.trioRooms[id]) return; save.trioRooms[id] = 1; const n = save.stats.trioRooms = Object.keys(save.trioRooms).length; grant('trio1'); if(n >= 10) grant('trio10'); const t = `${r.ar} 쪽은 한 번도 안 갔어요`;
+  if(n % TRIO_N === 0){ save.hints++; unlockedNow.push(`🔱 세 방향 길! ${t} · 힌트 +1 (${n}번째 방)`); } else unlockedNow.push(`🔱 세 방향 길! ${t} (${n}번째 방 · 힌트까지 ${TRIO_N - n % TRIO_N}방)`); }
 const FINALE_MIN = 12, FINALE_LEN = 3, FINALE_N = 3; // 시원한 끝 마디: 12칸 넘는 길에서 마지막 곧은 마디가 3칸 넘고 다른 어느 마디보다 길면(혼자 가장 김) 방마다 처음 한 번, 3방마다 힌트 +1 — 시원한 첫 마디의 반대
 function finaleRun(p){ if(!p) p = path; if(p.length < FINALE_MIN) return null; const cs = p.map(parse), seg = []; let pd = null, c = 0; for(let i = 1; i < cs.length; i++){ const d = (cs[i][0] - cs[i - 1][0]) + ',' + (cs[i][1] - cs[i - 1][1]); if(d === pd) c++; else { if(c) seg.push(c); c = 1; } pd = d; } if(c) seg.push(c);
   if(seg.length < 2) return null; const last = seg[seg.length - 1]; if(last < FINALE_LEN) return null; const rest = Math.max(...seg.slice(0, -1)); return last > rest ? {len:last, prev:rest} : null; }
@@ -2243,5 +2250,5 @@ $('mkGallery').onclick = () => { audio(); sfx('ui'); openGallery(); };
 { const q = new URLSearchParams(location.search).get('room'), d = q && mkDecode(q); if(d){ const Lv = mkLevel(d), sol = window.OSGen ? OSGen.solve(Lv, [Lv.start], 300000) : null; if(sol){ Lv.solution = [Lv.start].concat(sol); setTimeout(() => startLevel(0, 0, false, {L:Lv, guest:true, code:q}), 300); } } }
 if(window.GameRank) GameRank.init('one-stroke').then(r => { if(!r) return; showOnly('scrRank'); if(r.error) toastTip(r.error); });
 requestAnimationFrame(loop);
-window.__os = {setStart(v){ startT = v; }, finaleRun, askewRun, launchRun, varyRun, coreRun, alignRun, turnRun, breathRun, quartRun, farRun, accelRun, halfSplit, quadDirs, bookendDir, midCenter, segRun, goalRun, waistRun, stretchRun, palinRun, waveRun, smoothRun, diagRun, patrolRun, nimbleRun, pairRun, handsRun, get bfly(){ return bfly; }, startRev, startDark, startWeekly, weeklyLevel, canReverse, get maker(){ return makerState; }, openMaker, openGallery, catRooms, playCode, mkDecode, sfx, stepSound, get state(){ return state; }, canEnter, tryMove, headCell, get done(){ return stepsDone() >= totalNeeded(); }, get L(){ return L; }, get stamps(){ return stamps; }, get ghost(){ return ghost; }, stampState, get path(){ return path; }, get save(){ return save; }, start:(w, l, d) => startLevel(w, l, d), solve:() => { const sol = L.solution; for(let i = path.length; i < sol.length; i++){ if(L.cells.get(sol[i - 1]).portal !== undefined && L.cells.get(sol[i - 1]).pair === sol[i] && path[path.length - 1] === sol[i]) continue; tryMove(sol[i]); } }, gen:generate, getLevel, hint, completeFrom};
+window.__os = {setStart(v){ startT = v; }, trioRun, finaleRun, askewRun, launchRun, varyRun, coreRun, alignRun, turnRun, breathRun, quartRun, farRun, accelRun, halfSplit, quadDirs, bookendDir, midCenter, segRun, goalRun, waistRun, stretchRun, palinRun, waveRun, smoothRun, diagRun, patrolRun, nimbleRun, pairRun, handsRun, get bfly(){ return bfly; }, startRev, startDark, startWeekly, weeklyLevel, canReverse, get maker(){ return makerState; }, openMaker, openGallery, catRooms, playCode, mkDecode, sfx, stepSound, get state(){ return state; }, canEnter, tryMove, headCell, get done(){ return stepsDone() >= totalNeeded(); }, get L(){ return L; }, get stamps(){ return stamps; }, get ghost(){ return ghost; }, stampState, get path(){ return path; }, get save(){ return save; }, start:(w, l, d) => startLevel(w, l, d), solve:() => { const sol = L.solution; for(let i = path.length; i < sol.length; i++){ if(L.cells.get(sol[i - 1]).portal !== undefined && L.cells.get(sol[i - 1]).pair === sol[i] && path[path.length - 1] === sol[i]) continue; tryMove(sol[i]); } }, gen:generate, getLevel, hint, completeFrom};
 })();
