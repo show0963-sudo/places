@@ -18,6 +18,9 @@ const num = n => (Math.round(n)||0).toLocaleString('ko-KR');
 const clamp = (v,a,b) => Math.min(b, Math.max(a, v));
 function isoWeek(s){ const d=parseYmd(s); d.setDate(d.getDate()+3-((d.getDay()+6)%7)); const w1=new Date(d.getFullYear(),0,4); const w=1+Math.round(((d-w1)/864e5-3+((w1.getDay()+6)%7))/7); return `${d.getFullYear()}-${pad(w)}`; }
 const weekStart = s => { const d=parseYmd(s); d.setDate(d.getDate()-((d.getDay()+6)%7)); return ymd(d); };
+/* 내가 만든 동작(gym.cmoves): 앱 목록에 없는 동작을 D.EX에 더해 기록·지난 무게·추천이 모두 그대로 돌아가게. auto가 아니면 tierOK에서 빠져 자동 계획·대체에 안 들어감(직접 고를 때만) */
+function cmvToEx(c){ return Object.assign({cue:c.tip?[c.tip]:[], warn:''}, c, {mine:1, t:0}); }
+try{ (JSON.parse(localStorage.getItem('gym.cmoves')||'[]')||[]).forEach(c => { if(c && /^c_/.test(c.k||'') && !D.EX.some(e => e.k===c.k)) D.EX.push(cmvToEx(c)); }); }catch(er){}
 const EXK = Object.fromEntries(D.EX.map(e => [e.k, e]));
 const FOODK = Object.fromEntries(D.FOODS.map(f => [f.k, f]));
 
@@ -172,7 +175,7 @@ const hurts = k => painSet().some(j => JOINT[j].includes(k)) || (QUIET_X.include
 const prefOf = k => (LS.get('pref',{})[k]||0);
 function pickEx(slot, used, seed){
   const tier=settings.tier, beg=settings.level==='beg';
-  let c=D.EX.filter(e => e.p===slot && tierOK(e) && !used.has(e.k) && !hurts(e.k)).map(e => ({e, s:e.t*2 + (e.easy?(beg?3:-3):0) + (beg&&e.k==='pullup'?-2:0) + (e.u==='min'?1:0) + (prefOf(e.k)>0?4:0)}));
+  let c=D.EX.filter(e => e.p===slot && tierOK(e) && !e.hide && !used.has(e.k) && !hurts(e.k)).map(e => ({e, s:e.t*2 + (e.easy?(beg?3:-3):0) + (beg&&e.k==='pullup'?-2:0) + (e.u==='min'?1:0) + (prefOf(e.k)>0?4:0)}));
   const c2=c.filter(x => prefOf(x.e.k)>=0); if(c2.length) c=c2;
   if(!c.length) return null; c.sort((a,b) => b.s-a.s); const top=c.filter(x => x.s>=c[0].s-1);
   return top[seed % top.length].e;
@@ -1842,6 +1845,45 @@ document.addEventListener('click', ev => { const t=ev.target; if(!t.closest) ret
     else { let n=0; v.set.forEach(k => { if(P[k]===-1){ delete P[k]; n++; } }); v.set=[]; LS.set('pref',P); LS.set('spc',v); toast(`${n}개 동작을 다시 넣었어요`); }
     return spcRedraw(); } });
 window.__spc={check:spcCheck, st:spcSt, html:spcCardHtml};
+/* ---------- 내가 만든 동작: 이름·부위(D.GROUPS)·운동 칸(p)·단위(reps/sec/min)·무게 적기·강도(met)·요령 한 줄·자동 계획 포함. gym.cmoves [{k:'c_…',n,g,p,u,w,met,tip,auto,hide}] 40. 지우지 않고 숨김(옛 기록이 그 동작을 가리켜서) ---------- */
+const CMV_P=[['push','밀기(가슴)'],['pull','당기기(등)'],['shoulder','어깨'],['arm','팔'],['squat','앉기(하체)'],['hinge','접기(엉덩이·뒤쪽)'],['lunge','한발(하체)'],['core','코어'],['cardio','유산소'],['mob','스트레칭']];
+const CMV_PG={push:'chest',pull:'back',shoulder:'shoulder',arm:'arm',squat:'legs',hinge:'glute',lunge:'legs',core:'core',cardio:'cardio',mob:'mobility'};
+let CMV_ED=null;
+function cmvList(){ return (LS.get('cmoves',[])||[]).filter(c => c && /^c_/.test(c.k||'')); }
+function cmvCount(k){ let n=0; S.logs.forEach(l => (l.items||[]).forEach(it => { if(it.k===k && (it.sets||[]).some(x => x.done)) n++; })); return n; }
+function cmvForm(c){ c=c||{}; const p=c.p||'push';
+  return `<div class="cmv-form"><label class="cmv-w"><span>이름</span><input type="text" id="cmvN" maxlength="24" placeholder="예: 케이블 페이스 풀, 스텝 박스 점프" value="${esc(c.n||'')}"></label>
+    <label><span>운동 칸</span><select id="cmvP" data-native>${CMV_P.map(([k,n]) => `<option value="${k}" ${k===p?'selected':''}>${n}</option>`).join('')}</select></label>
+    <label><span>주 부위</span><select id="cmvG" data-native>${Object.entries(D.GROUPS).map(([k,n]) => `<option value="${k}" ${k===(c.g||CMV_PG[p])?'selected':''}>${n}</option>`).join('')}</select></label>
+    <label><span>세는 방법</span><select id="cmvU" data-native>${[['reps','횟수'],['sec','초 버티기'],['min','분']].map(([k,n]) => `<option value="${k}" ${k===(c.u||'reps')?'selected':''}>${n}</option>`).join('')}</select></label>
+    <label><span>강도</span><select id="cmvM" data-native>${[[3,'가벼움'],[5,'보통'],[8,'힘듦']].map(([m,n]) => `<option value="${m}" ${+m===(+c.met||5)?'selected':''}>${n}</option>`).join('')}</select></label>
+    <label class="cmv-w"><span>요령 한 줄 (선택)</span><input type="text" id="cmvT" maxlength="60" placeholder="예: 팔꿈치를 높게, 줄을 얼굴 쪽으로" value="${esc(c.tip||'')}"></label>
+    <label class="cmv-ck"><input type="checkbox" id="cmvW" ${c.w||(!c.k)?'checked':''}> 무게(kg)를 적어요</label>
+    <label class="cmv-ck"><input type="checkbox" id="cmvA" ${c.auto?'checked':''}> 자동 계획에도 넣어요</label></div>
+    <div class="row" style="gap:6px;margin-top:8px"><button class="btn sm primary" data-cmv="save">${c.k?'고친 것 저장':'동작 만들기'}</button><button class="btn sm ghost" data-cmv="cancel">취소</button></div>`; }
+function cmvCardHtml(){ const L=cmvList(), vis=L.filter(c => !c.hide), hid=L.filter(c => c.hide);
+  const ed=CMV_ED&&CMV_ED!=='new'?L.find(c => c.k===CMV_ED):null;
+  return `<div class="card cmv-card"><div class="spread"><h2>✍️ 내가 만든 동작 ${tip('목록에 없는 동작(헬스장 특이 기구, 코치에게 배운 동작 등)을 직접 만들어요. 만든 동작은 운동 중 "동작 더하기", 루틴, 지난 기록 적기에서 고를 수 있고, 지난 무게·횟수를 보고 다음 무게도 추천해요. "자동 계획에도 넣어요"를 켜면 같은 운동 칸 동작 대신 들어갈 수 있어요. 기록이 남아 있을 수 있어 지우지 않고 숨겨요.')}</h2>${CMV_ED?'':`<button class="btn sm" data-cmv="new">${ico('plus')}만들기</button>`}</div>
+    ${CMV_ED?cmvForm(ed):''}
+    ${vis.length?`<div class="cmv-list">${vis.map(c => { const n=cmvCount(c.k); return `<div class="cmv-it"><button class="link" data-move="${c.k}">${esc(c.n)}</button><small>${esc((CMV_P.find(x => x[0]===c.p)||['',''])[1])} · ${c.u==='sec'?'초':c.u==='min'?'분':'횟수'}${c.w?' · 무게':''}${c.auto?' · 자동 계획':''}${n?` · ${n}번 함`:''}</small><span class="cmv-b"><button class="btn sm ghost" data-cmved="${c.k}">고치기</button><button class="btn sm ghost" data-cmvhide="${c.k}">숨기기</button></span></div>`; }).join('')}</div>`
+      :CMV_ED?'':'<p class="small muted" style="margin:6px 0 0">목록에 없는 동작을 만들어 두면 기록·추천이 똑같이 돼요.</p>'}
+    ${hid.length?`<details class="cmv-hid"><summary class="small">숨긴 동작 ${hid.length}</summary>${hid.map(c => `<div class="cmv-it"><span>${esc(c.n)}</span><button class="btn sm ghost" data-cmvshow="${c.k}">다시 보이기</button></div>`).join('')}</details>`:''}</div>`; }
+function cmvApply(c){ const ex=cmvToEx(c), cur=EXK[c.k]; if(cur){ Object.keys(cur).forEach(k => delete cur[k]); Object.assign(cur, ex); } else { D.EX.push(ex); EXK[c.k]=ex; } }
+function cmvRedraw(){ const el=document.querySelector('.cmv-card'); if(!el) return; const w=document.createElement('div'); w.innerHTML=cmvCardHtml(); const n=w.firstElementChild; n.querySelectorAll('[data-move]').forEach(b => b.onclick=() => openMove(b.dataset.move)); el.replaceWith(n); }
+document.addEventListener('change', ev => { if(ev.target.id!=='cmvP') return; const g=document.getElementById('cmvG'); if(g) g.value=CMV_PG[ev.target.value]||g.value; });
+document.addEventListener('click', ev => { const t=ev.target; if(!t.closest||!t.closest('.cmv-card')) return; let b;
+  if((b=t.closest('[data-cmved]'))){ CMV_ED=b.dataset.cmved; cmvRedraw(); const i=document.getElementById('cmvN'); if(i) i.focus(); return; }
+  if((b=t.closest('[data-cmvhide]'))||(b=t.closest('[data-cmvshow]'))){ const k=b.dataset.cmvhide||b.dataset.cmvshow, L=cmvList(), c=L.find(x => x.k===k); if(!c) return; c.hide=b.dataset.cmvhide?1:0; LS.set('cmoves',L); cmvApply(c); toast(c.hide?`${c.n} 숨겼어요`:`${c.n} 다시 보여요`); return cmvRedraw(); }
+  if(!(b=t.closest('[data-cmv]'))) return; const a=b.dataset.cmv;
+  if(a==='new'){ CMV_ED='new'; cmvRedraw(); const i=document.getElementById('cmvN'); if(i) i.focus(); return; }
+  if(a==='cancel'){ CMV_ED=null; return cmvRedraw(); }
+  if(a==='save'){ const n=($('#cmvN').value||'').trim(); if(!n) return toast('동작 이름을 적어 주세요'); const L=cmvList();
+    if(D.EX.some(e => e.n===n && e.k!==CMV_ED)) return toast('같은 이름의 동작이 이미 있어요');
+    const p=$('#cmvP').value, o={n:n.slice(0,24), p, g:$('#cmvG').value||CMV_PG[p], u:$('#cmvU').value, met:+$('#cmvM').value||5, tip:($('#cmvT').value||'').trim().slice(0,60), w:$('#cmvW').checked&&$('#cmvU').value==='reps'?1:0, auto:$('#cmvA').checked?1:0};
+    let c=CMV_ED&&CMV_ED!=='new'?L.find(x => x.k===CMV_ED):null;
+    if(c) Object.assign(c, o); else { if(L.length>=40) return toast('40개까지 만들 수 있어요. 안 쓰는 건 고쳐서 다시 써요'); c=Object.assign({k:'c_'+Date.now().toString(36)+Math.random().toString(36).slice(2,5), at:Date.now()}, o); L.push(c); }
+    LS.set('cmoves', L); cmvApply(c); CMV_ED=null; toast(`${n} 저장했어요`); return cmvRedraw(); } });
+window.__cmv={list:cmvList, apply:cmvApply, html:cmvCardHtml};
 function diyCardHtml(){ const C=LS.get('diy',{have:[]}); if((settings.tier||0)>1 && !(C.have||[]).length) return ''; const have=new Set(C.have||[]), bag=+C.bag||8;
   const sel=DIY.filter(d => have.has(d[0])), moves=new Set(); sel.forEach(d => d[4].forEach(([k]) => { if(k && EXK[k] && EXK[k].t>(settings.tier||0)) moves.add(k); }));
   return `<div class="card diy-card"><h2>집에 있는 물건으로 ${tip('덤벨이 없어도 물병·배낭·세제 통·쌀 포대 같은 물건으로 무게를 더하거나, 의자·수건·벽·계단으로 동작을 바꿀 수 있어요. 가진 물건을 고르면 할 수 있는 동작을 모아 줘요. 손잡이가 단단한지, 의자가 미끄럽지 않은지 먼저 확인하세요.')}</h2>
@@ -1904,9 +1946,9 @@ function nextTierHtml(xf){
 function renderMoves(){
   const v=$('#v-moves'), q=S.moveQ.trim();
   const xf=exFirsts(), anyLog=Object.keys(xf).length>0;
-  const list=D.EX.filter(e => (S.moveG==='all'||e.g===S.moveG) && (!S.moveMine||e.t<=settings.tier) && (!q||e.n.includes(q)) && (!S.moveNew||!xf[e.k]) && (!S.moveFav||prefOf(e.k)>0));
+  const list=D.EX.filter(e => (S.moveG==='all'||e.g===S.moveG) && (!S.moveMine||e.t<=settings.tier) && !e.hide && (!q||e.n.includes(q)) && (!S.moveNew||!xf[e.k]) && (!S.moveFav||prefOf(e.k)>0));
   v.innerHTML = `<div class="hello"><h1>동작 안내</h1><p>동작 ${D.EX.length}개를 기구 단계별로 모았어요. 누르면 3D 시범과 순서, 주의할 점, 내 최고 기록이 보여요.</p></div>
-  ${exploreCardHtml(xf)}${backCardHtml()}${pqCardHtml()}${mmqCardHtml()}${plqCardHtml()}${mfqCardHtml()}${nextTierHtml(xf)}${gbyCardHtml()}${nxwCardHtml()}${diyCardHtml()}${spcCardHtml()}${vidCardHtml()}${fclCardHtml()}${gtmCardHtml()}${gtqCardHtml()}
+  ${exploreCardHtml(xf)}${backCardHtml()}${pqCardHtml()}${mmqCardHtml()}${plqCardHtml()}${mfqCardHtml()}${nextTierHtml(xf)}${gbyCardHtml()}${nxwCardHtml()}${diyCardHtml()}${spcCardHtml()}${cmvCardHtml()}${vidCardHtml()}${fclCardHtml()}${gtmCardHtml()}${gtqCardHtml()}
   <div class="card"><div class="toolbar"><input type="search" id="mq" placeholder="동작 이름 찾기" value="${esc(S.moveQ)}"><label class="chip ${S.moveMine?'on':''}" id="mine" data-tip="지금 운동방 기구(${esc(tierName())})로 할 수 있는 동작만 보여요."><span>내 기구로 되는 것만</span></label>${anyLog?`<label class="chip ${S.moveNew?'on':''}" id="mnew" data-tip="아직 한 번도 기록하지 않은 동작만 보여요."><span>안 해 본 것만</span></label>`:''}${Object.values(LS.get('pref',{})).some(x => x>0)?`<label class="chip ${S.moveFav?'on':''}" id="mfav" data-tip="자주 넣기로 고른 동작만 보여요."><span>⭐ 자주 넣기</span></label>`:''}</div>
     <div class="chips" style="margin-top:10px">${[['all','전체'],...Object.entries(D.GROUPS)].map(([k,n]) => `<button class="chip ${S.moveG===k?'on':''}" data-g="${k}">${n}</button>`).join('')}</div>
     <div class="moves">${list.map(e => { const b=bestE1(e.k); return `<button class="mv" data-move="${e.k}"><span class="mi">${ico(e.g==='cardio'?'flame':e.g==='mobility'?'moves':'dumbbell')}</span><span class="grow"><b>${esc(e.n)}</b><small>${D.GROUPS[e.g]} · ${D.TIERS[e.t].short}${b?` · 최고 ${Math.round(b)}kg`:''}</small></span>${prefOf(e.k)>0?'<span class="tag pf">⭐</span>':prefOf(e.k)<0?'<span class="tag">계획에서 뺌</span>':''}${anyLog&&!xf[e.k]&&e.t<=settings.tier?'<span class="tag new">처음</span>':''}${DEMO.has(e.k)?'<span class="tag acc">3D 시범</span>':''}${e.t>settings.tier?'<span class="tag">기구 필요</span>':''}</button>`; }).join('') || '<div class="empty"><b>맞는 동작이 없어요</b></div>'}</div></div>`;
@@ -2235,7 +2277,7 @@ function bindPref(s, k){ const row=$('#pfRow',s); if(!row) return;
     row.innerHTML=prefRowHtml(k); toast(P[k]>0?'자동 계획에 먼저 넣을게요':P[k]<0?'자동 계획에서 뺄게요':'원래대로 돌렸어요'); try{ renderMoves(); }catch(e){} }; }
 function openMove(k){
   const e=EXK[k], r=rx(e), h=moveHistory(k), gh=growthHtml(k), best=gh?0:bestE1(k);
-  openSheet(`<h2>${esc(e.n)}</h2><p class="sub">${D.GROUPS[e.g]} · ${esc(D.TIERS[e.t].name)}부터 · 지금 목표 ${r.sets>1?r.sets+'세트 × ':''}${r.lo?r.lo+'~':''}${r.target}${r.unit}</p>
+  openSheet(`<h2>${esc(e.n)}</h2><p class="sub">${D.GROUPS[e.g]} · ${e.mine?'내가 만든 동작':esc(D.TIERS[e.t].name)+'부터'} · 지금 목표 ${r.sets>1?r.sets+'세트 × ':''}${r.lo?r.lo+'~':''}${r.target}${r.unit}</p>
     <div class="pf-row" id="pfRow">${prefRowHtml(k)}</div>
     ${demoHTML(k)}<ol class="steps">${e.cue.map(c => `<li>${esc(c)}</li>`).join('')}</ol>
     <div class="note warn">${esc(e.warn)}</div>
@@ -2258,7 +2300,7 @@ function openMove(k){
 }
 function pickMoveSheet(cb){
   openSheet(`<h2>동작 더하기</h2><input type="search" id="pq" placeholder="동작 이름 찾기"><div class="moves" id="pl" style="max-height:50vh;overflow:auto"></div><div class="foot"><button class="btn ghost" id="px">닫기</button></div>`, s => {
-    const draw = () => { const q=$('#pq',s).value.trim(); $('#pl',s).innerHTML=D.EX.filter(e => e.t<=settings.tier && (!q||e.n.includes(q))).map(e => `<button class="mv" data-k="${e.k}"><span class="grow"><b>${esc(e.n)}</b><small>${D.GROUPS[e.g]}</small></span></button>`).join('');
+    const draw = () => { const q=$('#pq',s).value.trim(); $('#pl',s).innerHTML=D.EX.filter(e => e.t<=settings.tier && !e.hide && (!q||e.n.includes(q))).map(e => `<button class="mv" data-k="${e.k}"><span class="grow"><b>${esc(e.n)}</b><small>${D.GROUPS[e.g]}</small></span></button>`).join('');
       $$('[data-k]',s).forEach(b => b.onclick = () => { closeSheet(); cb(b.dataset.k); }); };
     $('#pq',s).oninput=draw; $('#px',s).onclick=closeSheet; draw(); });
 }
@@ -4082,7 +4124,7 @@ function bindChal(v){ $$('[data-chal]',v).forEach(b => b.onclick=() => chalStart
 const AWAY={room:{n:'호텔 방', ico:'🧳', d:'맨몸 동작만 (매트 정도)'}, gym:{n:'호텔 헬스장', ico:'🏨', d:'덤벨·러닝머신·자전거 정도'}};
 const AWAY_GEAR=new Set('pullup negpull kbswing goblet'.split(' ')), AWAY_NOGYM=new Set('legcurl legext kneeraise chestpress hipkick'.split(' '));
 function awayNow(){ const a=settings.away; if(!a||!AWAY[a.kind]) return null; if(a.until<today()){ delete settings.away; saveSettings(); return null; } return a; }
-function tierOK(e){ const a=awayNow(); if(!a) return e.t<=settings.tier;
+function tierOK(e){ if(e&&e.mine&&(!e.auto||e.hide)) return false; const a=awayNow(); if(!a) return e.t<=settings.tier;
   return a.kind==='room' ? e.t===0 && !e.w && !AWAY_GEAR.has(e.k) : e.t<=2 && !BAR_MOVES.has(e.k) && !AWAY_NOGYM.has(e.k); }
 function awayHtml(){ const a=awayNow();
   if(!a) return `<div class="cond away"><span class="small muted">여행 중 ${tip('출장·여행 중에는 집 기구가 없죠. 며칠 동안 호텔 방(맨몸) 또는 호텔 헬스장 기구로만 오늘의 운동을 짜요. 날짜가 지나면 저절로 원래대로 돌아와요.')}</span><div class="chips"><button class="chip" data-away="room">🧳 호텔 방</button><button class="chip" data-away="gym">🏨 호텔 헬스장</button></div></div>`;
