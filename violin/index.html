@@ -899,6 +899,7 @@ body.inst-drum .kw-card{display:none}
 .xpr-rc{margin-top:10px;padding:12px;border-radius:16px;background:rgba(120,120,128,.12)}.xpr-rc h3{margin:0;font-size:17px}.xpr-rc .it{font-style:italic;opacity:.8;font-size:13px;margin-left:6px}
 .xpr-k{display:grid;grid-template-columns:5.6em 1fr;gap:6px 8px;align-items:center;margin-top:10px;font-size:12.5px}.xpr-k .bar{display:grid;grid-template-columns:repeat(5,1fr);gap:3px}.xpr-k .bar i{height:10px;border-radius:3px;background:rgba(120,120,128,.25)}.xpr-k .bar i.f{background:#0A84FF}.xpr-k .ends{grid-column:2;display:flex;justify-content:space-between;font-size:10.5px;opacity:.6;margin-top:-4px}
 .xpr-rc ul{margin:10px 0 0;padding-left:18px;font-size:13px;line-height:1.6}.xpr-pair{display:grid;grid-template-columns:1fr auto 1fr;gap:8px;align-items:center;padding:10px;border-radius:14px;border:1px dashed rgba(100,210,255,.5);margin-bottom:8px}.xpr-pair button{min-height:44px;font-weight:700}.xpr-pair button.dn{background:rgba(52,199,89,.25)!important}.xpr-pair span{opacity:.6;font-size:12px}
+.pm-meter .rgt-zone{left:45%;width:10%}.rgt-list{display:grid;grid-template-columns:repeat(auto-fill,minmax(96px,1fr));gap:6px;margin:8px 0}.rgt-list button{display:flex;flex-direction:column;align-items:flex-start;gap:1px;padding:8px 10px;border-radius:12px;text-align:left;min-height:58px}.rgt-list button b{font-size:15px}.rgt-list button small{font-size:10.5px;opacity:.75;line-height:1.3}.rgt-list button.on{outline:2px solid #0A84FF;background:rgba(10,132,255,.2)}.rgt-list button.ok b::after{content:' ✓';color:#30D158}
 .im-bar{display:flex;height:12px;border-radius:6px;overflow:hidden;background:rgba(120,120,128,.15);margin-top:10px}.im-bar i{display:block;height:100%}.im-bar .ct{background:#34C759}.im-bar .sc{background:#0A84FF}.im-bar .out{background:#FF9500}
 .iv-ans button.ok{background:rgba(52,199,89,.22)!important}.iv-ans button.no{background:rgba(255,59,48,.2)!important}
 .rhy-play{margin:4px 0 10px;padding:14px;border:1px solid var(--line);border-radius:16px;background:var(--bg)}
@@ -1467,6 +1468,19 @@ body.inst-drum .kw-card{display:none}
     </div>
     <div class="row"><select id="cpLvl" aria-label="어려움"><option value="basic">기초 · I IV V</option><option value="mid">중급 · + ii vi</option></select><button id="cpBtn" class="primary">시작</button><span id="cpInfo" class="hint"></span></div>
     <div class="tiles" id="cpStats" style="margin-top:10px"></div>
+  </div>
+  <div class="card" style="margin-top:12px" id="rgtCard">
+    <h2>울림 음 찾기</h2>
+    <p class="hint" data-help="개방현과 같은 음(또는 옥타브·12도 위)을 정확히 짚으면, 켜지 않은 개방현이 함께 떨려 소리가 확 커지고 맑아져요(공명). 이 '울림 음'은 음정이 맞는지 귀로 바로 알 수 있는 기준점이에요. 목표 음을 고르고 연주하면 바늘이 센트(반음의 100분의 1)를 보여 줘요. ±5센트 안에서 1초 버티면 울림 성공이에요. 악기가 먼저 조율돼 있어야 해요. 손가락 안내는 5도 간격으로 조율한 악기(바이올린·비올라·첼로) 1포지션 기준이에요.">개방현이 함께 울리는 음을 정확히 짚어 봐요. 음정 기준점이 생겨요.</p>
+    <div class="rgt-list" id="rgtList"></div>
+    <div class="ear-play" id="rgtPlay" hidden>
+      <div class="ear-q"><span id="rgtName">-</span><b id="rgtC">-</b></div>
+      <div class="pm-meter"><span class="pm-zone rgt-zone"></span><i id="rgtNeedle"></i></div>
+      <div class="sng-hold"><i id="rgtHold"></i></div>
+      <div class="hint" id="rgtInfo" style="text-align:center;margin-top:6px;min-height:18px"></div>
+    </div>
+    <div class="row" style="gap:8px;flex-wrap:wrap;margin-top:8px"><button id="rgtGo" class="primary">🎻 켜 보기</button><button id="rgtHear">🔊 목표 음 듣기</button><button id="rgtNext">다음 울림 음 ›</button></div>
+    <div class="tiles" id="rgtStats" style="margin-top:10px"></div>
   </div>
   <div class="card" style="margin-top:12px" id="hbCard">
     <div class="card-head"><h2>음정 버릇 고치기</h2><span class="hint" id="hbSum"></span></div>
@@ -5589,7 +5603,7 @@ $('#toneBtn').onclick=()=>{if(TONE.on)return toneEnd(false);toneStart()};
 $('#instSel')&&$('#instSel').addEventListener('change',()=>setTimeout(()=>{if(TONE.on)toneEnd(false);toneShow()},0));toneShow();window.__tone=TONE;
 /* ---------- 조율 탭 갈래 고르기: 카드가 많아 조율·소리 / 귀 훈련 / 악보·이론 / 연주 기술로 걸러 보기(settings.tunerGrp). 숨은 카드로 이동하면 자동으로 '전체' ---------- */
 const TG_N={all:'전체',tune:'조율·소리',ear:'귀 훈련',read:'악보·이론',tech:'연주 기술'};
-const TG_MAP={xprCard:'tech',orcCard:'read',scsCard:'read',ivsCard:'ear',dbmCard:'tune',nttCard:'ear',symCard:'read',svrCard:'tech',fptCard:'tech',axrCard:'read',vpqCard:'tune',mkmCard:'ear',sngCard:'ear',slwCard:'ear',trpCard:'read',glsCard:'read',toneCard:'tune',etCard:'tune',careCard:'tune',humCard:'tune',szCard:'tune',oscCard:'tune',rngCard:'tune',jiCard:'tune',hbCard:'tune',dsCard:'tune',sclCard:'tune',ladCard:'tech',ewCard:'ear',tsbCard:'tech',earCard:'ear',pmCard:'ear',imCard:'ear',ecCard:'ear',rmCard:'ear',rdCard:'ear',mdCard:'ear',cpCard:'ear',nrCard:'read',nwCard:'read',cspCard:'read',rnqCard:'read',tmCard:'read',czCard:'read',nvCard:'read',rnvCard:'read',svCard:'read',fgCard:'read',tapeCard:'read',fbCard:'read',dynCard:'tech',atkCard:'tech',xcCard:'tech',lgCard:'tech',trlCard:'tech',vibCard:'tech',bowCard:'tech',shCard:'tech',hmCard:'tech'};
+const TG_MAP={rgtCard:'tune',xprCard:'tech',orcCard:'read',scsCard:'read',ivsCard:'ear',dbmCard:'tune',nttCard:'ear',symCard:'read',svrCard:'tech',fptCard:'tech',axrCard:'read',vpqCard:'tune',mkmCard:'ear',sngCard:'ear',slwCard:'ear',trpCard:'read',glsCard:'read',toneCard:'tune',etCard:'tune',careCard:'tune',humCard:'tune',szCard:'tune',oscCard:'tune',rngCard:'tune',jiCard:'tune',hbCard:'tune',dsCard:'tune',sclCard:'tune',ladCard:'tech',ewCard:'ear',tsbCard:'tech',earCard:'ear',pmCard:'ear',imCard:'ear',ecCard:'ear',rmCard:'ear',rdCard:'ear',mdCard:'ear',cpCard:'ear',nrCard:'read',nwCard:'read',cspCard:'read',rnqCard:'read',tmCard:'read',czCard:'read',nvCard:'read',rnvCard:'read',svCard:'read',fgCard:'read',tapeCard:'read',fbCard:'read',dynCard:'tech',atkCard:'tech',xcCard:'tech',lgCard:'tech',trlCard:'tech',vibCard:'tech',bowCard:'tech',shCard:'tech',hmCard:'tech'};
 function tgCards(){const sec=$('#tab-tuner');if(!sec)return [];return [...sec.children].filter(c=>c.classList.contains('card')&&!c.classList.contains('tuner')&&c.id!=='skCard').map(c=>{let g=TG_MAP[c.id];if(!g){const h=c.querySelector('h2');g=h&&/롱톤/.test(h.textContent)?'tech':'tune'}c.dataset.tg=g;return c})}
 function tgSet(g){if(!TG_N[g])g='all';settings.tunerGrp=g;saveSettings();tgApply()}
 /* 연습 찾기: 카드 제목·작은 제목(h3)·설명 글에 검색어가 있으면 갈래와 상관없이 보여 줘요. Enter면 처음 맞는 곳으로 */
@@ -7905,6 +7919,40 @@ $('#xprCard').addEventListener('click',e=>{const s0=e.target.closest('[data-xprs
   if(e.target.closest('#xprPair')){const st=xprSt(),p=st.pair;if(p&&p.d===todayKey()&&(p.re||0)>=3){toast('오늘은 세 번까지 바꿀 수 있어요');return}xprPair(true);XPR_S.sel=null;return xprRender()}});
 try{xprRender()}catch(e){console.warn('xpr',e)}
 window.__xpr={XPR,pair:xprPair,render:xprRender,dist:xprDist};
+/* ---------- 울림 음 찾기: 개방현의 같은 음·옥타브·12도를 ±5¢로 1초 버티면 공명 성공. vp.rgt {best{midi:{c,at}},days{날:n},n} ---------- */
+var RGT={on:false,raf:0,sel:0,hold:0,last:0,t0:0,sum:0,cnt:0};
+function rgtName(m){return NN[((m%12)+12)%12]+(Math.floor(m/12)-1)}
+function rgtList(){let S=[];try{S=curInst().str||[]}catch(e){}if(!S.length)return[];const ms=S.map(x=>x[1]),fifths=ms.every((m,i)=>!i||m-ms[i-1]===7),out=[];
+  ms.forEach((m,i)=>{const nm=S[i][0];
+    if(i>0)out.push({m,k:'같은 음',str:nm,hint:fifths?`${S[i-1][0]}줄 4번 손가락`:`${S[i-1][0]}줄에서`});
+    if(i<ms.length-1)out.push({m:m+12,k:'옥타브',str:nm,hint:fifths?`${S[i+1][0]}줄 3번 손가락`:`${S[i+1][0]}줄에서`});
+    if(i<ms.length-2)out.push({m:m+19,k:'12도',str:nm,hint:fifths?`${S[i+2][0]}줄 3번 손가락`:`${S[i+2][0]}줄에서`})});
+  const pr={'같은 음':0,'옥타브':1,'12도':2},seen={};out.sort((a,b)=>pr[a.k]-pr[b.k]);return out.filter(x=>seen[x.m]?false:(seen[x.m]=1)).sort((a,b)=>a.m-b.m)}
+function rgtSt(){return Object.assign({best:{},days:{},n:0},LS.get('rgt',{}))}
+function rgtRender(){const L=rgtList(),c=$('#rgtCard');if(!c)return;let ok=true;try{ok=careKind()==='str'}catch(e){}c.hidden=!ok||!L.length;if(c.hidden)return;if(RGT.sel>=L.length)RGT.sel=0;const st=rgtSt();
+  $('#rgtList').innerHTML=L.map((x,i)=>`<button data-rgt="${i}" class="${i===RGT.sel?'on':''}${st.best[x.m]?' ok':''}"><b>${rgtName(x.m)}</b><small>${x.str}줄 ${x.k} · ${x.hint}</small></button>`).join('');
+  const done=L.filter(x=>st.best[x.m]).length,bs=Object.values(st.best),avg=bs.length?bs.reduce((a,x)=>a+Math.abs(x.c),0)/bs.length:0,td=st.days[todayKey()]||0;
+  $('#rgtStats').innerHTML=`<div class="tile"><b>${done}/${L.length}</b><span>울려 본 음</span></div><div class="tile"><b>${td}</b><span>오늘 성공</span></div>${bs.length?`<div class="tile"><b>${avg.toFixed(1)}¢</b><span>평균 오차</span></div>`:''}`}
+function rgtStop(msg){RGT.on=false;cancelAnimationFrame(RGT.raf);$('#rgtPlay').hidden=true;$('#rgtGo').textContent='🎻 켜 보기';if(msg)toast(msg)}
+function rgtJudge(){const L=rgtList(),x=L[RGT.sel],c=RGT.cnt?RGT.sum/RGT.cnt:0,st=rgtSt(),k=todayKey(),prev=st.best[x.m];
+  if(!prev||Math.abs(c)<Math.abs(prev.c))st.best[x.m]={c:Math.round(c*10)/10,at:Date.now()};st.days[k]=(st.days[k]||0)+1;st.n++;const ks=Object.keys(st.days).sort();if(ks.length>120)ks.slice(0,ks.length-120).forEach(d=>delete st.days[d]);LS.set('rgt',st);
+  try{navigator.vibrate&&navigator.vibrate([40,40,80])}catch(e){}const pts=st.days[k]===4?nookAddPoints(3):0;
+  rgtStop();toast(`🔔 ${rgtName(x.m)} 울림 성공! 평균 ${c>0?'+':''}${c.toFixed(1)}¢${pts?' · 누크 포인트 +3':''}`);rgtRender()}
+function rgtLoop(){if(!RGT.on)return;RGT.raf=requestAnimationFrame(rgtLoop);const now=performance.now(),dt=Math.min(.1,(now-RGT.last)/1000);RGT.last=now;const x=rgtList()[RGT.sel];if(!x)return rgtStop();
+  let r=null;try{r=readPitch()}catch(e){}let e=null;if(r&&r.f>0&&(r.cl||0)>.8){e=1200*Math.log2(r.f/midiToFreq(x.m));e=e-1200*Math.round(e/1200);if(Math.abs(e)>100)e=null}
+  const nd=$('#rgtNeedle');nd.style.left=e==null?'50%':(50+Math.max(-50,Math.min(50,e)))+'%';nd.style.opacity=e==null?.3:1;nd.style.background=e!=null&&Math.abs(e)<=5?'#30D158':'';
+  $('#rgtC').textContent=e==null?'-':`${e>0?'+':''}${Math.round(e)}¢`;$('#rgtInfo').textContent=e==null?'목표 음을 켜 주세요':Math.abs(e)<=5?'울리고 있어요. 그대로 버텨요!':e>0?'조금 높아요 ↓':'조금 낮아요 ↑';
+  if(e!=null&&Math.abs(e)<=5){RGT.hold+=dt;RGT.sum+=e;RGT.cnt++}else RGT.hold=Math.max(0,RGT.hold-dt*1.5);$('#rgtHold').style.width=Math.min(100,RGT.hold*100)+'%';
+  if(RGT.hold>=1)return rgtJudge();if((now-RGT.t0)/1000>40)rgtStop('40초가 지나 멈췄어요. 다시 해 봐요')}
+async function rgtStart(){if(RGT.on)return rgtStop('멈췄어요');const ok=await ensureMic();if(!ok)return;const x=rgtList()[RGT.sel];if(!x)return;
+  Object.assign(RGT,{on:true,hold:0,sum:0,cnt:0,last:performance.now(),t0:performance.now()});$('#rgtPlay').hidden=false;$('#rgtName').textContent=`${rgtName(x.m)} · ${x.str}줄 ${x.k}`;$('#rgtGo').textContent='■ 멈추기';rgtLoop()}
+$('#rgtCard').addEventListener('click',e=>{const b=e.target.closest('[data-rgt]');if(b){RGT.sel=+b.dataset.rgt;if(RGT.on){rgtStop();}return rgtRender()}});
+$('#rgtGo').onclick=rgtStart;
+$('#rgtHear').onclick=()=>{const x=rgtList()[RGT.sel];if(!x)return;earTone(midiToFreq(x.m),ensureAudio().currentTime+.03,1.4)};
+$('#rgtNext').onclick=()=>{const L=rgtList(),st=rgtSt();if(!L.length)return;let i=(RGT.sel+1)%L.length;for(let j=0;j<L.length;j++){const k=(RGT.sel+1+j)%L.length;if(!st.best[L[k].m]){i=k;break}}RGT.sel=i;if(RGT.on)rgtStop();rgtRender()};
+document.addEventListener('visibilitychange',()=>{if(document.hidden&&RGT.on)rgtStop()});
+try{rgtRender()}catch(e){console.warn('rgt',e)}
+window.__rgt={RGT,list:rgtList,render:rgtRender,start:rgtStart,judge:rgtJudge};
 function ecLoop(){if(!EC.on)return;EC.raf=requestAnimationFrame(ecLoop);if(EC.ph!=='play')return;const now=performance.now(),dt=Math.min(.1,(now-EC.last)/1000);EC.last=now;
   const n=EC.mel[EC.i],r=readPitch(),nd=$('#ecNeedle');
   if(!(r.f>0&&r.cl>=.85)){nd.style.background='var(--miss,#8e8e93)';EC.hold=Math.max(0,EC.hold-dt*.5);EC.wh=Math.max(0,EC.wh-dt);return}
