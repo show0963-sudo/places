@@ -1409,3 +1409,11 @@ button.pg-tag.due{display:block;margin-top:4px;border:0;cursor:pointer;backgroun
 .hcq-ok{margin:4px 0 0;font-size:14px;line-height:1.5}.hcq-warn{margin:4px 0 6px;font-size:14px;line-height:1.5;color:#FF9F0A}
 .hcq-tips{margin:0;padding-left:18px;font-size:13.5px;line-height:1.55;display:flex;flex-direction:column;gap:4px}
 .hcq-list .seg button.on{background:#0A84FF;color:#fff}
+
+/* 음식 ↔ 운동 환산 */
+.fex-chips{display:flex;flex-wrap:wrap;gap:6px;margin:8px 0;max-height:132px;overflow:auto}.fex-chips small{opacity:.6;font-size:11px}.fex-l{width:100%;margin-top:2px}
+.fex-sel{display:flex;align-items:baseline;gap:8px;margin:6px 0 8px}.fex-sel b{font-size:17px}.fex-sel span{opacity:.7;font-size:13px}
+.fex-rows{display:flex;flex-direction:column;gap:5px}
+.fex-r{display:grid;grid-template-columns:118px 1fr 58px;align-items:center;gap:8px;font-size:13px}
+.fex-r i{display:block;height:10px;border-radius:5px;background:linear-gradient(90deg,#0A84FF,#5AC8FA)}.fex-r b{text-align:right;font-variant-numeric:tabular-nums}
+.fex-rev{margin:10px 0 0;font-size:13.5px;line-height:1.5}
