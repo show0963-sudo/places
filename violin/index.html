@@ -1222,6 +1222,12 @@ body.inst-drum .kw-card{display:none}
 .tmap-now{margin-top:10px;padding:10px 12px;border-radius:14px;background:rgba(100,181,255,.14);display:flex;gap:12px;align-items:center}
 .tmap-now b{font-size:26px;font-variant-numeric:tabular-nums}.tmap-now small{display:block;font-size:12px;opacity:.75}
 .tmap-dots{display:flex;gap:4px;flex-wrap:wrap}.tmap-dots i{width:12px;height:12px;border-radius:50%;background:rgba(127,127,127,.3)}.tmap-dots i.a{width:14px;height:14px}.tmap-dots i.on{background:#64B5FF}
+.frm-lv{display:flex;gap:6px;flex-wrap:wrap;margin-top:8px}.frm-lv button{flex:1 1 0;min-width:0;padding:8px 6px;font-size:13px}.frm-lv button.on{background:rgba(100,181,255,.28)!important;box-shadow:inset 0 0 0 1.5px #64B5FF}
+.frm-top{display:flex;justify-content:space-between;align-items:center;margin-top:8px;font-size:13px}
+.frm-dots{display:flex;gap:6px;justify-content:center;margin:12px 0}.frm-dots i{width:44px;height:30px;border-radius:9px;background:rgba(127,127,127,.18);display:flex;align-items:center;justify-content:center;font-style:normal;font-weight:800;font-size:15px;transition:transform .12s}
+.frm-dots i.on{transform:scale(1.12);box-shadow:0 0 0 2px #fff6}.frm-dots i.A{background:rgba(100,181,255,.45)}.frm-dots i.B{background:rgba(255,159,10,.45)}.frm-dots i.C{background:rgba(48,209,88,.45)}
+.frm-res{margin-top:8px;padding:8px 12px;border-radius:12px;background:rgba(127,127,127,.14);font-size:13.5px}.frm-res.ok{background:rgba(48,209,88,.18)}.frm-res.no{background:rgba(255,69,58,.18)}
+.frm-acc{display:flex;flex-wrap:wrap;gap:5px;margin-top:8px}.frm-acc span{font-size:12px;padding:3px 8px;border-radius:999px;background:rgba(127,127,127,.14)}.frm-acc span.weak{background:rgba(255,159,10,.25)}
 .im-bar{display:flex;height:12px;border-radius:6px;overflow:hidden;background:rgba(120,120,128,.15);margin-top:10px}.im-bar i{display:block;height:100%}.im-bar .ct{background:#34C759}.im-bar .sc{background:#0A84FF}.im-bar .out{background:#FF9500}
 .iv-ans button.ok{background:rgba(52,199,89,.22)!important}.iv-ans button.no{background:rgba(255,59,48,.2)!important}
 .rhy-play{margin:4px 0 10px;padding:14px;border:1px solid var(--line);border-radius:16px;background:var(--bg)}
@@ -1944,6 +1950,11 @@ body.inst-drum .kw-card{display:none}
     <div class="row" style="gap:8px;flex-wrap:wrap;margin:8px 0"><select id="ncqLvl" aria-label="수준" style="width:auto"><option value="easy">쉬움 · 1~3음</option><option value="mid" selected>보통 · 2~4음</option><option value="hard">어려움 · 3~5음</option></select><button class="primary" id="ncqGo">시작</button></div>
     <div id="ncqBox"></div>
     <div class="tiles" id="ncqStats" style="margin-top:10px"></div>
+  </div>
+  <div class="card" style="margin-top:12px" id="frmCard">
+    <div class="card-head"><h2>곡 형식 듣고 맞히기</h2><span class="hint" id="frmSum"></span></div>
+    <p class="hint" data-help="곡은 짧은 가락 덩어리(악절)가 되풀이되거나 바뀌면서 만들어져요. 같은 가락은 같은 글자(A), 새 가락은 다음 글자(B, C)로 적어요. 들려주는 가락 조각들이 어떤 순서인지 듣고 형식을 골라요. 처음 듣고 맞히면 10점, 다시 듣고 맞히면 7점. 답한 뒤 '글자 보며 다시 듣기'로 확인할 수 있어요. 쉬움: AB·ABA·AAB·ABB, 보통: AABA·ABAB·ABAC 추가, 어려움: 론도(ABACA)·AABB·ABCA까지. 자주 틀린 형식이 더 자주 나와요.">가락 조각이 되풀이되는 순서를 듣고 곡의 형식(ABA 같은)을 맞혀요.</p>
+    <div id="frmBody"></div>
   </div>
   <div class="card" style="margin-top:12px" id="mctCard">
     <h2>선율 모양 맞히기</h2>
@@ -6228,7 +6239,7 @@ $('#toneBtn').onclick=()=>{if(TONE.on)return toneEnd(false);toneStart()};
 $('#instSel')&&$('#instSel').addEventListener('change',()=>setTimeout(()=>{if(TONE.on)toneEnd(false);toneShow()},0));toneShow();window.__tone=TONE;
 /* ---------- 조율 탭 갈래 고르기: 카드가 많아 조율·소리 / 귀 훈련 / 악보·이론 / 연주 기술로 걸러 보기(settings.tunerGrp). 숨은 카드로 이동하면 자동으로 '전체' ---------- */
 const TG_N={all:'전체',tune:'조율·소리',ear:'귀 훈련',read:'악보·이론',tech:'연주 기술'};
-const TG_MAP={cpoCard:'read',rbcCard:'tune',ibcCard:'tune',ifdCard:'tune',skcCard:'read',hzcCard:'tune',chfCard:'read',ivcCard:'read',ccgCard:'tech',swgCard:'ear',mntCard:'tech',insCard:'tune',tsrCard:'read',tqoCard:'read',bpqCard:'tech',rmaCard:'tune',civCard:'ear',enhCard:'read',krlCard:'read',osqCard:'tune',dsqCard:'ear',ncqCard:'ear',blnCard:'read',nmxCard:'read',mctCard:'ear',rgtCard:'tune',xprCard:'tech',orcCard:'read',scsCard:'read',ivsCard:'ear',dbmCard:'tune',nttCard:'ear',symCard:'read',svrCard:'tech',fptCard:'tech',axrCard:'read',vpqCard:'tune',mkmCard:'ear',sngCard:'ear',slwCard:'ear',trpCard:'read',glsCard:'read',toneCard:'tune',etCard:'tune',careCard:'tune',humCard:'tune',szCard:'tune',oscCard:'tune',rngCard:'tune',jiCard:'tune',hbCard:'tune',dsCard:'tune',sclCard:'tune',ladCard:'tech',ewCard:'ear',tsbCard:'tech',earCard:'ear',pmCard:'ear',imCard:'ear',ecCard:'ear',rmCard:'ear',rdCard:'ear',mdCard:'ear',cpCard:'ear',nrCard:'read',nwCard:'read',cspCard:'read',rnqCard:'read',tmCard:'read',czCard:'read',nvCard:'read',rnvCard:'read',svCard:'read',fgCard:'read',tapeCard:'read',fbCard:'read',dynCard:'tech',atkCard:'tech',xcCard:'tech',lgCard:'tech',trlCard:'tech',vibCard:'tech',bowCard:'tech',shCard:'tech',hmCard:'tech'};
+const TG_MAP={frmCard:'ear',cpoCard:'read',rbcCard:'tune',ibcCard:'tune',ifdCard:'tune',skcCard:'read',hzcCard:'tune',chfCard:'read',ivcCard:'read',ccgCard:'tech',swgCard:'ear',mntCard:'tech',insCard:'tune',tsrCard:'read',tqoCard:'read',bpqCard:'tech',rmaCard:'tune',civCard:'ear',enhCard:'read',krlCard:'read',osqCard:'tune',dsqCard:'ear',ncqCard:'ear',blnCard:'read',nmxCard:'read',mctCard:'ear',rgtCard:'tune',xprCard:'tech',orcCard:'read',scsCard:'read',ivsCard:'ear',dbmCard:'tune',nttCard:'ear',symCard:'read',svrCard:'tech',fptCard:'tech',axrCard:'read',vpqCard:'tune',mkmCard:'ear',sngCard:'ear',slwCard:'ear',trpCard:'read',glsCard:'read',toneCard:'tune',etCard:'tune',careCard:'tune',humCard:'tune',szCard:'tune',oscCard:'tune',rngCard:'tune',jiCard:'tune',hbCard:'tune',dsCard:'tune',sclCard:'tune',ladCard:'tech',ewCard:'ear',tsbCard:'tech',earCard:'ear',pmCard:'ear',imCard:'ear',ecCard:'ear',rmCard:'ear',rdCard:'ear',mdCard:'ear',cpCard:'ear',nrCard:'read',nwCard:'read',cspCard:'read',rnqCard:'read',tmCard:'read',czCard:'read',nvCard:'read',rnvCard:'read',svCard:'read',fgCard:'read',tapeCard:'read',fbCard:'read',dynCard:'tech',atkCard:'tech',xcCard:'tech',lgCard:'tech',trlCard:'tech',vibCard:'tech',bowCard:'tech',shCard:'tech',hmCard:'tech'};
 function tgCards(){const sec=$('#tab-tuner');if(!sec)return [];return [...sec.children].filter(c=>c.classList.contains('card')&&!c.classList.contains('tuner')&&c.id!=='skCard').map(c=>{let g=TG_MAP[c.id];if(!g){const h=c.querySelector('h2');g=h&&/롱톤/.test(h.textContent)?'tech':'tune'}c.dataset.tg=g;return c})}
 function tgSet(g){if(!TG_N[g])g='all';settings.tunerGrp=g;saveSettings();tgApply()}
 /* 연습 찾기: 카드 제목·작은 제목(h3)·설명 글에 검색어가 있으면 갈래와 상관없이 보여 줘요. Enter면 처음 맞는 곳으로 */
@@ -10169,6 +10180,61 @@ document.addEventListener('change',e=>{const t=e.target;if(!t||!t.closest||!t.cl
   const f=t.dataset.tmapf;if(!f)return;const [i,k]=f.split(':');tmapEdit(m=>{const s=m.secs[+i];if(!s)return;if(k==='ts')s.ts=t.value;else{let n=Math.round(+t.value||0);n=k==='bars'?Math.max(1,Math.min(400,n)):Math.max(20,Math.min(300,n||s.bpm));const keep=k==='bpm'&&(s.to||s.bpm)===s.bpm;s[k]=n;if(keep)s.to=n}})});
 try{tmapShow()}catch(e){console.warn('tmap',e)}
 window.__tmap={st:tmapSt,plan:tmapPlan,secTime:tmapSecTime,show:tmapShow,get P(){return TMAP_P}};
+/* ---------- 곡 형식 듣고 맞히기: 악절(A·B·C) 가락을 만들어 형식 순서대로 들려주고 4지선다. FRM_F 형식 10, FRM_LV easy/mid/hard 형식 묶음, frmPhrase 장음계 가락(A 으뜸음 끝·B 딸림음 끝·C 가운데), 리듬 패턴 글자마다 다르게, 같은 길이 형식을 오답으로 먼저. 처음 듣고 맞히면 10점·다시 들으면 7점, 8문제. vp.frm {lv,best{lv},hist 30,days 120,acc{f:[ok,n]}}, 하루 첫 판 +3 ---------- */
+var FRM_F={AB:'두도막 AB',ABA:'세도막 ABA',AAB:'AAB',ABB:'ABB',AABA:'AABA (대중가요)',ABAB:'ABAB',ABAC:'ABAC',ABACA:'론도 ABACA',AABB:'AABB (춤곡)',ABCA:'ABCA'};
+var FRM_LV={easy:['AB','ABA','AAB','ABB'],mid:['AB','ABA','AAB','ABB','AABA','ABAB','ABAC'],hard:Object.keys(FRM_F)};
+var FRM_LVN={easy:'쉬움',mid:'보통',hard:'어려움'};
+var FRM_RH=[[1,1,1,1,1,1,2],[.5,.5,1,.5,.5,1,1,1,2],[1.5,.5,1,1,1.5,.5,2],[1,.5,.5,1,1,1,.5,.5,2],[.5,.5,.5,.5,1,1,1,1,2]];
+var FRM_SC=[0,2,4,5,7,9,11],FRM_KEYS=[60,62,65,67,57];
+var FRM={on:0,q:null,i:0,sc:0,tok:0,res:null};
+function frmSt(){const v=LS.get('frm',null);const o=v&&typeof v==='object'?v:{};o.lv=FRM_LV[o.lv]?o.lv:'easy';o.best=o.best||{};o.hist=Array.isArray(o.hist)?o.hist:[];o.days=o.days||{};o.acc=o.acc||{};return o}
+function frmMidi(key,d){const o=Math.floor(d/7),r=((d%7)+7)%7;return key+12*o+FRM_SC[r]}
+function frmPhrase(L,rh){const n=rh.length,start={A:0,B:4,C:2}[L],end=start,lo={A:-2,B:2,C:-1}[L],hi={A:5,B:9,C:6}[L];
+  const d=[start];for(let i=1;i<n-1;i++){let x=d[i-1]+[-2,-1,-1,1,1,2][Math.floor(Math.random()*6)];if(L==='C'&&Math.random()<.25)x=d[i-1]+(Math.random()<.5?-3:3);if(x<lo||x>hi)x=2*d[i-1]-x;x=Math.max(lo,Math.min(hi,x));if(x===d[i-1]&&i>1&&d[i-2]===x)x+=x>lo?-1:1;d.push(x)}
+  const pre=d[n-2];if(Math.abs(pre-end)>2)d[n-2]=end+(pre>end?1:-1);d.push(end);return d.map((x,i)=>[x,rh[i]])}
+function frmMake(lv){const v=frmSt(),pool=FRM_LV[lv];const w=pool.map(f=>{const a=v.acc[f];return a&&a[1]>=2&&a[0]/a[1]<.7?2.2:1});let r=Math.random()*w.reduce((a,b)=>a+b,0),f=pool[0];for(let i=0;i<pool.length;i++){r-=w[i];if(r<=0){f=pool[i];break}}
+  const same=pool.filter(x=>x!==f&&x.length===f.length).sort(()=>Math.random()-.5),other=pool.filter(x=>x!==f&&x.length!==f.length).sort(()=>Math.random()-.5);
+  const opts=[f].concat(same,other).slice(0,4).sort(()=>Math.random()-.5);
+  const rs=[0,1,2,3,4].sort(()=>Math.random()-.5),key=FRM_KEYS[Math.floor(Math.random()*FRM_KEYS.length)],ph={};
+  ['A','B','C'].forEach((L,i)=>{let p,t=0;do{p=frmPhrase(L,FRM_RH[rs[i]]);t++}while(t<8&&ph.A&&p.map(x=>x[0]).join()===ph.A.map(x=>x[0]).join());ph[L]=p});
+  return {f,opts,ph,key,plays:0,ans:null}}
+function frmPlay(lab){const q=FRM.q;if(!q)return;const a=ensureAudio(),tok=++FRM.tok,beat=.26;let t=a.currentTime+.1;const st=[];
+  q.f.split('').forEach(L=>{st.push(t);q.ph[L].forEach(([d,du])=>{const m=frmMidi(q.key,d),f=(settings.aRef||440)*Math.pow(2,(m-69)/12);earTone(f,t,du*beat*.95,.9);t+=du*beat});t+=.38});
+  if(!lab)q.plays++;
+  const now=a.currentTime;st.forEach((s0,i)=>setTimeout(()=>{if(tok!==FRM.tok)return;$$('#frmBody .frm-dots i').forEach((x,j)=>x.classList.toggle('on',j===i))},Math.max(0,(s0-now)*1000)));
+  setTimeout(()=>{if(tok!==FRM.tok)return;$$('#frmBody .frm-dots i').forEach(x=>x.classList.remove('on'))},(t-now)*1000)}
+function frmShow(){const box=$('#frmBody');if(!box)return;const v=frmSt();
+  $('#frmSum').textContent=v.best[v.lv]?`${FRM_LVN[v.lv]} 최고 ${v.best[v.lv]}점`:'';
+  if(!FRM.on){const acc=Object.entries(v.acc).filter(([f,a])=>a[1]>=2).sort((a,b)=>a[1][0]/a[1][1]-b[1][0]/b[1][1]);
+    box.innerHTML=`<div class="frm-lv">${Object.keys(FRM_LV).map(k=>`<button data-frml="${k}" class="${v.lv===k?'on':''}">${FRM_LVN[k]}${v.best[k]?`<br><small>${v.best[k]}점</small>`:''}</button>`).join('')}</div>
+      <p class="hint" style="margin:8px 0 0">이번 단계 형식: ${FRM_LV[v.lv].join(' · ')}</p>
+      ${FRM.res?`<div class="frm-res ${FRM.res.best?'ok':''}">${FRM.res.sc}점 / 80${FRM.res.best?' · 새 최고!':''}${FRM.res.pts?' · 누크 포인트 +'+FRM.res.pts:''}</div>`:''}
+      ${acc.length?`<div class="frm-acc">${acc.slice(0,6).map(([f,a])=>`<span class="${a[0]/a[1]<.7?'weak':''}">${f} ${Math.round(a[0]/a[1]*100)}%</span>`).join('')}</div>`:''}
+      <button class="primary" data-frm="go" style="width:100%;margin-top:10px">▶ 8문제 시작</button>`;return}
+  const q=FRM.q,done=!!q.ans;
+  box.innerHTML=`<div class="frm-top"><span>${FRM.i+1} / 8</span><b>${FRM.sc}점</b></div>
+    <div class="frm-dots">${q.f.split('').map(L=>`<i class="${done?L:''}">${done?L:''}</i>`).join('')}</div>
+    <button data-frm="${done?'hear':'play'}" style="width:100%">${done?'🔁 글자 보며 다시 듣기':q.plays?'🔁 다시 듣기':'▶ 듣기'}</button>
+    <div class="tm-ans" style="margin-top:10px">${q.opts.map(o=>`<button data-frma="${o}" class="${done?(o===q.f?'ok':o===q.ans?'no':''):''}"${done||!q.plays?' disabled':''}>${esc(FRM_F[o])}</button>`).join('')}</div>
+    ${done?`<div class="frm-res ${q.ans===q.f?'ok':'no'}">${q.ans===q.f?`맞아요! +${q.plays>1?7:10}`:`정답은 ${esc(FRM_F[q.f])}`} · 악절 ${q.f.length}개, 서로 다른 가락 ${new Set(q.f).size}개</div>
+      <button class="primary" data-frm="next" style="width:100%;margin-top:8px">${FRM.i>=7?'결과 보기':'다음 문제'}</button>`:''}
+    <button data-frm="quit" style="width:100%;margin-top:6px;opacity:.75">그만하기</button>`}
+function frmAnswer(o){const q=FRM.q;if(!q||q.ans||!q.plays)return;q.ans=o;const ok=o===q.f;if(ok)FRM.sc+=q.plays>1?7:10;
+  const v=frmSt(),a=v.acc[q.f]=v.acc[q.f]||[0,0];a[1]++;if(ok)a[0]++;LS.set('frm',v);frmShow();if(ok)frmPlay(true)}
+function frmEnd(){const v=frmSt(),d=todayKey(),first=!v.days[d],best=FRM.sc>(v.best[v.lv]||0);if(best)v.best[v.lv]=FRM.sc;
+  v.hist.push({d,lv:v.lv,s:FRM.sc});v.hist=v.hist.slice(-30);v.days[d]=1;const ks=Object.keys(v.days).sort(),keep={};ks.slice(-120).forEach(k=>keep[k]=1);v.days=keep;LS.set('frm',v);
+  let pts=0;if(first){try{nookAddPoints(3);pts=3}catch(e){}}FRM.res={sc:FRM.sc,best,pts};FRM.on=0;FRM.q=null;FRM.tok++;frmShow()}
+document.addEventListener('click',e=>{const t=e.target.closest('#frmCard [data-frm],#frmCard [data-frml],#frmCard [data-frma]');if(!t)return;
+  if(t.dataset.frml){const v=frmSt();v.lv=t.dataset.frml;LS.set('frm',v);FRM.res=null;return frmShow()}
+  if(t.dataset.frma)return frmAnswer(t.dataset.frma);
+  const a=t.dataset.frm,v=frmSt();
+  if(a==='go'){FRM.on=1;FRM.i=0;FRM.sc=0;FRM.res=null;FRM.q=frmMake(v.lv);frmPlay();return frmShow()}
+  if(a==='play'){frmPlay();return frmShow()}
+  if(a==='hear')return frmPlay(true);
+  if(a==='next'){if(FRM.i>=7)return frmEnd();FRM.i++;FRM.q=frmMake(v.lv);frmPlay();return frmShow()}
+  if(a==='quit'){FRM.on=0;FRM.q=null;FRM.tok++;return frmShow()}});
+try{frmShow()}catch(e){console.warn('frm',e)}
+window.__frm={st:frmSt,make:frmMake,phrase:frmPhrase,F:FRM_F,LV:FRM_LV,S:FRM};
 function ecLoop(){if(!EC.on)return;EC.raf=requestAnimationFrame(ecLoop);if(EC.ph!=='play')return;const now=performance.now(),dt=Math.min(.1,(now-EC.last)/1000);EC.last=now;
   const n=EC.mel[EC.i],r=readPitch(),nd=$('#ecNeedle');
   if(!(r.f>0&&r.cl>=.85)){nd.style.background='var(--miss,#8e8e93)';EC.hold=Math.max(0,EC.hold-dt*.5);EC.wh=Math.max(0,EC.wh-dt);return}
