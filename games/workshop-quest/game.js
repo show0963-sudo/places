@@ -250,6 +250,8 @@ const ACH = [
   {id:'hoist8', name:'끌어올려 쿵', desc:'체인 호이스트를 누적 8번 써요'},
   {id:'tarp8', name:'방수포 장인', desc:'방수포를 누적 8번 덮어써요'},
   {id:'tarpBig', name:'든든한 지붕', desc:'방수포로 한 번에 피해를 5 넘게 줄여요'},
+  {id:'hush8', name:'조용한 현장', desc:'백색소음기를 누적 8번 틀어요'},
+  {id:'hushBig', name:'다 같이 낮잠', desc:'백색소음기 한 번으로 적을 3마리 넘게 재워요'},
   {id:'pack8', name:'따끈한 현장', desc:'찜질 팩을 누적 8번 붙여요'},
   {id:'packBig', name:'뜨끈하게 풀렸어요', desc:'찜질 팩 하나로 체력을 15 넘게 채워요'},
   {id:'blueprint8', name:'도면 수집가', desc:'설계 도면을 누적 8번 펼쳐요'},
@@ -622,7 +624,7 @@ function buildFloor(){
     for(let i = 0; i < 4; i++){ const r = pick(rooms), x = r.x + ri(0, r.w - 1), y = r.y + ri(0, r.h - 1); if(map[y * mw + x] === 1 && !itemAt(x, y)) items.push({x, y, k:'gold', v:Math.round((ri(3, 8) + run.floor) * (modIs('dark') ? 1.6 : 1))}); }
     // 방 사건: 커피 머신, 수상한 공구함, 도전의 종 (2층부터 한 층에 하나쯤)
     if(run.floor >= 3 && R() < .32){ for(let k = 0; k < 20; k++){ const r = pick(rooms.slice(1)); if(!r) break; const x = r.x + ri(1, Math.max(1, r.w - 2)), y = r.y + ri(1, Math.max(1, r.h - 2)); if(map[y * mw + x] === 1 && !itemAt(x, y) && !foeAt(x, y)){ items.push({x, y, k:'ev', ev:'shop'}); break; } } }
-    if(run.floor >= 2 && R() < .65){ const ev = pick(['machine', 'toolbox', 'bell', 'well', 'anvil', 'gacha', 'tmap', 'bounty', 'statue', 'clock', 'whet', 'forge', 'lock', 'domino', 'fan', 'sprink', 'vac', 'flood', 'breaker', 'scale', 'air', 'nailgun', 'epoxy', 'emag', 'gen', 'press', 'hoist', 'ringsaw', 'miter', 'sander', 'lathe', 'marker', 'file', 'blueprint', 'tarp', 'pack']); for(let k = 0; k < 20; k++){ const r = pick(rooms.slice(1)); if(!r) break; const x = r.x + ri(1, Math.max(1, r.w - 2)), y = r.y + ri(1, Math.max(1, r.h - 2)); if(map[y * mw + x] === 1 && !itemAt(x, y) && !foeAt(x, y)){ items.push({x, y, k:'ev', ev}); break; } } }
+    if(run.floor >= 2 && R() < .65){ const ev = pick(['machine', 'toolbox', 'bell', 'well', 'anvil', 'gacha', 'tmap', 'bounty', 'statue', 'clock', 'whet', 'forge', 'lock', 'domino', 'fan', 'sprink', 'vac', 'flood', 'breaker', 'scale', 'air', 'nailgun', 'epoxy', 'emag', 'gen', 'press', 'hoist', 'ringsaw', 'miter', 'sander', 'lathe', 'marker', 'file', 'blueprint', 'tarp', 'pack', 'hush']); for(let k = 0; k < 20; k++){ const r = pick(rooms.slice(1)); if(!r) break; const x = r.x + ri(1, Math.max(1, r.w - 2)), y = r.y + ri(1, Math.max(1, r.h - 2)); if(map[y * mw + x] === 1 && !itemAt(x, y) && !foeAt(x, y)){ items.push({x, y, k:'ev', ev}); break; } } }
   }
   run.floorTurns = 0; run.chkN = 0; run.stuck = 0; run.wellAtk = 0; run.guardT = 0; run.freezeT = 0; run.plasterUsed = false; run.helmetUsed = false; run.lockBox = null; goo.clear();
   if(run.mod){ const m = FLOOR_MODS[run.mod]; setTimeout(() => toast(`${m.ic} ${run.floor}층 ${m.name} · ${m.desc}`, true), 900); save.stats.mods = save.stats.mods || {}; save.stats.mods[run.mod] = 1; save.stats.modFloors = (save.stats.modFloors || 0) + 1; if(Object.keys(save.stats.mods).length >= 4) grant('mods4'); }
@@ -1073,6 +1075,13 @@ function roomEvent(it){
     fx.push({ring:true, x:run.x + .5, y:run.y + .5, t:.4, max:.4, c:'#C98A4B'});
     save.stats.lathes = (save.stats.lathes || 0) + 1; if(save.stats.lathes >= 8) grant('lathe8');
     toast(`🪵 목선반 · 위이잉! 다음 공격 ${run.latheN}번이 곁의 다른 적도 ${Math.round(LATHE_K * 100)}% 피해로 휘감아요`, true); log('목선반을 돌렸어요 · 휘감기 준비'); persist(); updateHud(); return; }
+  if(it.ev === 'hush'){ // 백색소음기: 둘레 5칸 비보스 적이 3턴 동안 깊이 잠들어요(맞으면 깨요)
+    items.splice(items.indexOf(it), 1); let n = 0;
+    for(const f of foes){ if(f.dead || f.boss || Math.max(Math.abs(f.x - run.x), Math.abs(f.y - run.y)) > HUSH_R) continue; f.sleep = true; f.hushT = HUSH_T; n++; texts.push({x:f.x + .5, y:f.y - .55, v:'zZ', t:.9, c:'#748FFC'}); fx.push({ring:true, x:f.x + .5, y:f.y + .5, t:.35, max:.35, c:'#748FFC'}); }
+    for(let i = 0; i < 3; i++) fx.push({ring:true, x:run.x + .5, y:run.y + .5, t:.4 + i * .15, max:.4 + i * .15, c:'#BAC8FF'});
+    save.stats.hushes = (save.stats.hushes || 0) + 1; save.stats.hushSleeps = (save.stats.hushSleeps || 0) + n; if(save.stats.hushes >= 8) grant('hush8'); if(n >= 3) grant('hushBig');
+    sfx(n ? 'heal' : 'ui');
+    toast(`📻 백색소음기 · 쉬이… ${n ? `둘레 적 ${n}마리가 ${HUSH_T}턴 동안 깊이 잠들었어요(맞으면 깨요)` : '둘레에 재울 적이 없었어요'}`, true); log(n ? `백색소음기로 적 ${n}마리를 재웠어요` : '백색소음기가 조용히 돌았어요'); persist(); updateHud(); return; }
   if(it.ev === 'pack'){ // 찜질 팩: 10턴 동안 턴마다 체력 +2
     items.splice(items.indexOf(it), 1); run.packT = (run.packT || 0) + PACK_T; run.packSum = 0; sfx('heal');
     for(let i = 0; i < 8; i++) fx.push({x:run.x + .3 + Math.random() * .4, y:run.y + .5, vx:(Math.random() - .5) * 1.5, vy:-2.5 - Math.random() * 2, t:.6, c:i % 2 ? '#FFC9A8' : '#FF922B', r:2});
@@ -1364,6 +1373,7 @@ const atkOf = w => w.atk + (w.plus || 0), defOf = a => a.def + (a.plus || 0);
 const itemPower = it => it.k === 'weapon' ? atkOf(it.it) : it.k === 'armor' ? defOf(it.it) : 0;
 const itemName = it => it.it ? (it.it.brand ? BRANDS[it.it.brand].name + '의 ' : '') + it.it.name + (it.it.plus ? ' +' + it.it.plus : '') : USABLES[it.k].name;
 
+const HUSH_R = 5, HUSH_T = 3; // 백색소음기: 둘레 5칸(체비셰프) 비보스 적을 재우고 3턴 동안은 나를 봐도 안 깨요(맞으면 깨요)
 const PACK_T = 10, PACK_H = 2, PACK_BIG = 15; // 찜질 팩: 10턴 동안 턴마다 체력 +2(다쳤을 때만), 한 팩으로 15 넘게 채우면 packBig
 function packTick(){ if(!(run.packT > 0)) return; run.packT--; const mh = maxHp(); if(run.hp > 0 && run.hp < mh){ const before = run.hp; run.hp = Math.min(mh, run.hp + PACK_H); const g = run.hp - before; run.packSum = (run.packSum || 0) + g; save.stats.packHeal = (save.stats.packHeal || 0) + g; texts.push({x:run.x + .5, y:run.y - .3, v:'♨️ +' + g, t:.6, c:'#E8590C'}); if(run.packSum >= PACK_BIG) grant('packBig'); } if(!run.packT) log('찜질 팩이 식었어요'); }
 function endTurn(){
@@ -1404,7 +1414,7 @@ function foeTurn(f){
   if(f.rage > 0) f.rage--;
   const dx = run.x - f.x, dy = run.y - f.y, dist = Math.abs(dx) + Math.abs(dy);
   const seesMe = vis[f.y * mw + f.x] || dist <= 2;
-  if(f.sleep){ if(seesMe && Math.random() < .5) f.sleep = false; else return; }
+  if(f.sleep){ if(f.hushT > 0){ f.hushT--; return; } if(seesMe && Math.random() < .5) f.sleep = false; else return; }
   if(f.boss){ bossTurn(f); return; }
   if(f.ai === 'lunge' && lungeTurn(f, dx, dy, dist, seesMe)) return;
   if(f.ai === 'pull' && pullTurn(f, dx, dy, dist, seesMe)) return;
@@ -2647,6 +2657,11 @@ function drawItem(it, x, y, s){
     const w = Math.sin(tt * 14); ctx.fillStyle = '#C98A4B'; ctx.beginPath(); ctx.moveTo(-s * .22, -s * .08); ctx.quadraticCurveTo(0, -s * .14 - w * s * .02, s * .22, -s * .06); ctx.lineTo(s * .22, s * .04); ctx.quadraticCurveTo(0, s * .1 + w * s * .02, -s * .22, s * .06); ctx.closePath(); ctx.fill();
     ctx.strokeStyle = '#8A5424'; ctx.lineWidth = s * .02; for(let i = 0; i < 4; i++){ const x = -s * .18 + ((i * .1 + tt * 1.5) % .4) * s; ctx.beginPath(); ctx.moveTo(x, -s * .1); ctx.lineTo(x, s * .08); ctx.stroke(); }
     ctx.fillStyle = '#E7C28B'; for(let i = 0; i < 3; i++){ const o = (tt * 1.8 + i / 3) % 1; ctx.globalAlpha = 1 - o; ctx.beginPath(); ctx.arc(s * (.05 + o * .2), s * (.1 + o * .12), s * .025, 0, TAU); ctx.fill(); } ctx.globalAlpha = 1; }
+  else if(k === 'ev' && it.ev === 'hush'){ // 백색소음기: 남색 둥근 상자 + 스피커 망 + 떠오르는 zZ
+    const tt = performance.now() / 1000; ctx.fillStyle = 'rgba(76,110,245,.16)'; ctx.beginPath(); ctx.ellipse(0, s * .3, s * .26, s * .08, 0, 0, TAU); ctx.fill();
+    ctx.fillStyle = '#5C7CFA'; ctx.beginPath(); ctx.roundRect(-s * .22, -s * .16, s * .44, s * .4, s * .12); ctx.fill(); ctx.fillStyle = '#DBE4FF'; ctx.beginPath(); ctx.arc(0, s * .04, s * .12, 0, TAU); ctx.fill();
+    ctx.fillStyle = '#5C7CFA'; for(const [dx, dy] of [[-.05, 0], [.05, 0], [0, -.05], [0, .05], [0, 0]]){ ctx.beginPath(); ctx.arc(s * dx, s * (.04 + dy), s * .018, 0, TAU); ctx.fill(); }
+    ctx.fillStyle = '#748FFC'; ctx.font = `800 ${s * .16}px Pretendard Variable, sans-serif`; ctx.textAlign = 'center'; ctx.fillText('z', s * .18, -s * .24 - Math.sin(tt * 2) * s * .03); ctx.font = `800 ${s * .12}px Pretendard Variable, sans-serif`; ctx.fillText('z', s * .28, -s * .36 - Math.sin(tt * 2 + 1) * s * .03); }
   else if(k === 'ev' && it.ev === 'pack'){ // 찜질 팩: 주황 팩 + 물결 무늬 + 올라가는 김
     const tt = performance.now() / 1000; ctx.fillStyle = 'rgba(232,89,12,.18)'; ctx.beginPath(); ctx.ellipse(0, s * .3, s * .28, s * .08, 0, 0, TAU); ctx.fill();
     ctx.fillStyle = '#FF922B'; ctx.beginPath(); ctx.roundRect(-s * .24, -s * .14, s * .48, s * .38, s * .08); ctx.fill();
