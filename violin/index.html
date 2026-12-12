@@ -3468,12 +3468,24 @@ function readPitch(){analyser.getFloatTimeDomainData(anBuf);return detectPitch(a
 
 /* ====================== 악보 (OSMD) ====================== */
 let osmd=null,piece=null,steps=[],evNotes=[],measures=[],partIdx=0,curIdx=0,scoreReady=false;
-/* 긴 악보는 한 번에 다 그리면 브라우저가 멈춘다(600마디 넘는 4중주 = 40초 이상). PAGE 마디씩 나눠 그린다. */
-const PAGE=32,PAGE_OVER=48;let view={from:0,to:0};
-const paged=()=>measures.length>PAGE_OVER;
-function pageOf(m){const f=Math.floor(m/PAGE)*PAGE;return{from:f,to:Math.min(measures.length-1,f+PAGE-1)}}
+/* 악보는 처음부터 끝까지 한 번에 그린다(예전엔 49마디 넘으면 32마디씩 잘라 보여 줘서 곡이 32마디에서 끝난 것처럼 보였다).
+   보이는 음이 아주 많을 때만(긴 4중주 전체 스코어 등, 한 번에 그리면 수십 초 멈춤) 음 수로 크게 나누고, 되도록 악장 끝(겹세로줄)에서 자른다. */
+const FULL_NOTES=3500,PAGE_NOTES=2500;let view={from:0,to:0},pages=[],pagesKey='',pagesTot=0;
+function visInst(i,n){return n===1||partView==='all'||(partView==='mine'?i===partIdx:i===partView)}
+function calcPages(){const N=measures.length;const key=(piece&&piece.id)+'|'+partView+'|'+partIdx+'|'+N;if(key===pagesKey&&pages.length)return;pagesKey=key;
+  const cnt=new Array(N).fill(1),end=new Array(N).fill(false);let tot=0;
+  try{const sh=osmd.Sheet,ins=sh.Instruments,ni=ins.length;sh.SourceMeasures.forEach((sm,mi)=>{if(mi>=N)return;let c=1;
+    for(const vc of sm.VerticalSourceStaffEntryContainers)for(const se of vc.StaffEntries){if(!se||!se.ParentStaff)continue;if(!visInst(ins.indexOf(se.ParentStaff.ParentInstrument),ni))continue;for(const ve of se.VoiceEntries)c+=ve.Notes.length}
+    cnt[mi]=c;end[mi]=/heavy/.test(sm.endingBarStyleXml||'')&&!/repeat/i.test(String(sm.endingBarStyleXml))})}catch(e){cnt.fill(24)}
+  tot=cnt.reduce((a,b)=>a+b,0);pagesTot=tot;pages=[];
+  if(tot<=FULL_NOTES||N<24){pages=[{from:0,to:N-1}];return}
+  let f=0,acc=0;for(let m=0;m<N;m++){acc+=cnt[m];const left=N-1-m;if(left<8)continue;
+    if((end[m]&&acc>=PAGE_NOTES*0.4&&m-f>=7)||(acc>=PAGE_NOTES&&m-f>=15)){pages.push({from:f,to:m});f=m+1;acc=0}}
+  pages.push({from:f,to:N-1})}
+const paged=()=>pages.length>1;
+function pageOf(m){return pages.find(p=>m>=p.from&&m<=p.to)||pages[0]||{from:0,to:Math.max(0,measures.length-1)}}
 function viewUi(){const sel=$('#viewSel');if(!sel)return;if(!paged()){sel.style.display='none';return}sel.style.display='';
-  const n=Math.ceil(measures.length/PAGE);sel.innerHTML=Array.from({length:n},(_,i)=>{const a=i*PAGE+1,b=Math.min(measures.length,(i+1)*PAGE);return`<option value="${i*PAGE}">${a}~${b}마디</option>`}).join('');sel.value=view.from}
+  sel.innerHTML=pages.map(p=>`<option value="${p.from}">${p.from+1}~${p.to+1}마디</option>`).join('');sel.value=view.from}
 function setView(v){view=v;viewUi();renderScore()}
 const scoreEl=$('#score');
 /* 악보 반주: 연습 파트가 아닌 모든 파트(피아노 등)의 음을 데이터에서 직접 모은다(화면에 숨긴 파트도) */
@@ -3514,9 +3526,10 @@ async function openPiece(rec){
   rec.scoreBpm=scoreBpm;
   $('#baseBpm').value=rec.baseBpm||scoreBpm;
   $('#secStart').max=$('#secEnd').max=measures.length;
-  view=paged()?pageOf(0):{from:0,to:measures.length-1};viewUi();
+  pagesKey='';calcPages();view=pageOf(0);viewUi();
   $('#secStart').value=view.from+1;$('#secEnd').value=view.to+1;
-  if(paged())toast(`${measures.length}마디 긴 악보라 ${PAGE}마디씩 나눠 보여 줘요. 위 선택 상자로 넘겨요`,4000);
+  if(paged())toast(`${measures.length}마디, 음이 아주 많은 악보라 ${pages.length}부분(되도록 악장 단위)으로 나눠 보여 줘요. 위 선택 상자로 넘겨요`,4500);
+  if(pagesTot>1500){$('#pSub').textContent=`${measures.length}마디 전체를 그리는 중… 잠시만요`;await new Promise(r=>setTimeout(r,60))}
   renderScore();
   $('#pSub').textContent=`${measures.length}마디 · 악보 템포 ♩=${scoreBpm}${curInst().drum?'':' · '+keyName(getKey())}`;
   rec.last=Date.now();rec.nm=measures.length;await DB.put('scores',rec);
@@ -3532,7 +3545,8 @@ function renderPartTabs(){const T=$('#partTabs');const insts=osmd&&osmd.Sheet?os
 function renderScore(){
   if(!osmd||!osmd.Sheet)return;
   if(!scoreEl.clientWidth){renderPending=true;scoreReady=false;return}renderPending=false;
-  osmd.Sheet.Instruments.forEach((x,i)=>x.Visible=osmd.Sheet.Instruments.length===1||partView==='all'||(partView==='mine'?i===partIdx:i===partView));
+  osmd.Sheet.Instruments.forEach((x,i)=>x.Visible=visInst(i,osmd.Sheet.Instruments.length));
+  calcPages();if(!pages.some(p=>p.from===view.from&&p.to===view.to)){view=pageOf(view.from);viewUi()}
   osmd.zoom=document.body.classList.contains('full')?Math.min(2,settings.zoom*1.35):settings.zoom;
   const wide=scoreEl.clientWidth>560&&!document.body.classList.contains('stage');const sms=osmd.Sheet.SourceMeasures;
   const rng=paged()?{drawFromMeasureNumber:sms[view.from].MeasureNumber,drawUpToMeasureNumber:sms[view.to].MeasureNumber}:{drawFromMeasureNumber:0,drawUpToMeasureNumber:Number.MAX_SAFE_INTEGER};
@@ -3566,7 +3580,8 @@ function cursorTo(idx){if(!osmd)return;const c=osmd.cursor;idx=clamp(idx,0,steps
   if(idx<curIdx){c.reset();curIdx=0}
   while(curIdx<idx&&!c.Iterator.EndReached){c.next();curIdx++}
   const el=c.cursorElement;if(el){const wrap=$('#scoreWrap');const top=el.offsetTop,h=el.offsetHeight||60;
-    if(top<wrap.scrollTop+20||top+h>wrap.scrollTop+wrap.clientHeight-20)wrap.scrollTo({top:Math.max(0,top-wrap.clientHeight*0.25),behavior:'smooth'})}}
+    const ahead=(P.playing||WT.on)&&wrap.clientHeight>220&&top+h>wrap.scrollTop+wrap.clientHeight*0.55;
+    if(ahead||top<wrap.scrollTop+20||top+h>wrap.scrollTop+wrap.clientHeight-20){const to=Math.max(0,top-wrap.clientHeight*0.25);if(Math.abs(to-wrap.scrollTop)>8)wrap.scrollTo({top:to,behavior:'smooth'})}}}
 function stepAtQ(q){let lo=0,hi=steps.length-1,a=0;while(lo<=hi){const mid=(lo+hi)>>1;if(steps[mid].ts<=q+1e-6){a=mid;lo=mid+1}else hi=mid-1}return a}
 const RES_COLOR={good:'#1a9e5c',pitch:'#d93636',time:'#e08a00',miss:'#9aa0a6'};
 function colorNote(ev,st){for(const el of ev.gEls){for(const p of el.querySelectorAll('path,ellipse,rect,circle')){if(st){p.setAttribute('fill',RES_COLOR[st]);p.setAttribute('stroke',RES_COLOR[st])}else{p.setAttribute('fill','#000000');p.setAttribute('stroke','#000000')}}}}
@@ -4274,36 +4289,58 @@ async function startWait(){
   const[sm,em]=getSection();const startQ=measures[sm].startQ,endQ=measures[em].startQ+measures[em].durQ;
   const notes=evNotes.filter(e=>e.startQ>=startQ-1e-6&&e.startQ<endQ-1e-6);if(!notes.length)return toast('이 구간에 음이 없어요');
   notes.forEach(n=>{n.res=null;colorNote(n,null)});P.frames=[];
-  Object.assign(WT,{on:true,notes,i:0,sm,em,needRelease:false,relRms:0,t0:performance.now(),last:performance.now()});
+  Object.assign(WT,{on:true,notes,i:0,sm,em,needRelease:false,relRms:0,t0:performance.now(),last:performance.now(),pace:[],acceptT:0,skipK:0,skipHold:0,skipped:0});
   $('#playBtn').disabled=true;$('#stopBtn').disabled=false;syncStage();$('#stScore').textContent='';
   try{if(navigator.wakeLock)wakeLock=await navigator.wakeLock.request('screen')}catch(e){}
   waitTarget();clearInterval(WT.iv);WT.iv=setInterval(waitTick,20);cancelAnimationFrame(rafId);rafId=requestAnimationFrame(waitFrame)}
-function waitTarget(){const n=WT.notes[WT.i];cursorTo(n.step);Object.assign(WT,{hold:0,wrongHold:0,wrong:false,cents:[],noteT:performance.now(),hinted:false});
-  if(SELFTEST){const now=ac.currentTime+(WT.needRelease?0.35:0),f=midiToFreq(n.midis[0]);
+function waitTarget(){const n=WT.notes[WT.i];cursorTo(n.step);Object.assign(WT,{hold:0,wrongHold:0,wrong:false,cents:[],noteT:performance.now(),hinted:false,skipK:0,skipHold:0});
+  if(SELFTEST&&!WTX.sim){const now=ac.currentTime+(WT.needRelease?0.35:0),f=midiToFreq(n.midis[0]);
     n._testErr=false;if(SELFTEST_ERR&&Math.random()<0.25){n._testErr=true;testTone(now+0.25,f*Math.pow(2,55/1200),0.4);testTone(now+0.8,f,0.4)}else testTone(now+0.25,f,0.4)}}
-function waitTick(){if(!WT.on)return;const n=WT.notes[WT.i],now=performance.now(),dt=now-WT.last;WT.last=now;
+/* 따라오기 규칙: ① 맞는 음을 90ms(겹음 120ms) 내면 다음 음 ② 같은 음이 이어지면 소리가 끊기거나 활을 바꿔 소리가 줄었다 커질 때, 또는 내 빠르기로 그 음 길이가 지나면 다음
+   ③ 놓친 음이 있어도 다음 1~6음 가운데 하나를(멀수록 조금 더 오래) 또렷이 내고 있으면 건너뛰고 따라간다(건너뛴 음은 회색) ④ 내 빠르기(4분음표 ms)는 최근 음 사이 간격의 중앙값 */
+const WTX={hold:90,holdChord:120,skip:170,sim:false};
+function wtPace(){const a=WT.pace||[];return a.length>=2?median(a):0}
+function wtDist(mi,ms){let b=null;for(const t of ms){const d=(mi-t)*100;if(b==null||Math.abs(d)<Math.abs(b))b=d}return b}
+function wtAccept(n,st,now,r){n.res={st,cents:WT.cents.length?Math.round(median(WT.cents)):null,pitchOk:st==='good',timeOk:null,tms:null,waitMs:Math.round(now-WT.noteT),hinted:WT.hinted};
+  if(st==='miss'){n.res.skipped=true;n.res.pitchOk=false}colorNote(n,st);
+  if(st!=='miss'){const pv=WT.i>0?WT.notes[WT.i-1]:null;if(pv&&WT.acceptT&&pv.res&&!pv.res.skipped){const dq=n.startQ-pv.startQ,dtm=now-WT.acceptT;if(dq>0.05&&dtm>60&&dtm<5000){WT.pace.push(dtm/dq);if(WT.pace.length>8)WT.pace.shift()}}WT.acceptT=now}
+  WT.i++}
+function wtNext(n,r){if(WT.i>=WT.notes.length){finishWait(false);return true}
+  const nx=WT.notes[WT.i];if(nx.midis.some(x=>n.midis.includes(x))){Object.assign(WT,{needRelease:true,relRms:r.rms,relPk:r.rms,relMin:r.rms,relDip:false,relT:performance.now()})}
+  waitTarget();return false}
+function waitTick(){if(!WT.on)return;const n=WT.notes[WT.i],now=performance.now(),dt=Math.min(60,now-WT.last);WT.last=now;
   const r=readPitch(),voiced=r.f>0&&r.cl>=0.8,mi=voiced?freqToMidi(r.f):null;
   lastPitches.push(mi);if(lastPitches.length>4)lastPitches.shift();
   if(!WT.hinted&&now-WT.noteT>4000){WT.hinted=true;playNote(ac.currentTime+0.02,n.midis,0.7)}
-  if(WT.needRelease){if(!voiced||r.rms<WT.relRms*0.5)WT.needRelease=false;else return}   // 같은 음이 이어지면 한 번 끊고 다시 내야 다음으로
-  if(mi==null){WT.hold=0;WT.wrongHold=0;return}
-  let best=null;for(const t of n.midis){const d=(mi-t)*100;if(best==null||Math.abs(d)<Math.abs(best))best=d}
-  if(Math.abs(best)<=settings.tolCents){WT.hold+=dt;WT.wrongHold=0;WT.cents.push(best);
-    if(WT.hold>=140){const st=WT.wrong?'pitch':'good';n.res={st,cents:Math.round(median(WT.cents)),pitchOk:!WT.wrong,timeOk:null,tms:null,waitMs:Math.round(now-WT.noteT),hinted:WT.hinted};
-      colorNote(n,st);WT.i++;
-      if(WT.i>=WT.notes.length)return finishWait(false);
-      if(WT.notes[WT.i].midis.some(x=>n.midis.includes(x))){WT.needRelease=true;WT.relRms=r.rms}
-      waitTarget()}}
-  else{WT.hold=0;WT.cents=[];const pv=WT.i>0?WT.notes[WT.i-1].midis:[];
-    if(pv.some(t=>Math.abs((mi-t)*100)<=settings.tolCents))return;   // 앞 음이 아직 울리는 건 넘어가는 중, 틀림 아님
-    WT.wrongHold+=dt;if(WT.wrongHold>=200)WT.wrong=true}}
+  if(WT.needRelease){   // 같은 음이 이어질 때: 끊기·활 바꾸기(소리 줄었다 커짐)·내 빠르기로 음 길이만큼 지나면 다음으로
+    if(!voiced||r.rms<WT.relRms*0.5||Math.abs(wtDist(mi,n.midis))>settings.tolCents+60){WT.needRelease=false}
+    else{if(r.rms>WT.relPk)WT.relPk=r.rms;if(r.rms<WT.relPk*0.62){WT.relDip=true;WT.relMin=Math.min(WT.relMin,r.rms)}else if(!WT.relDip)WT.relMin=r.rms;
+      const pace=wtPace(),pv=WT.notes[WT.i-1],exp=pace&&pv?pace*Math.max(0.25,n.startQ-pv.startQ):0;
+      if(WT.relDip&&r.rms>WT.relMin*1.3)WT.needRelease=false;
+      else if(exp&&now-WT.relT>Math.max(220,exp*1.1))WT.needRelease=false;
+      else return}}
+  if(mi==null){WT.hold=0;WT.wrongHold=0;WT.skipHold=0;return}
+  const best=wtDist(mi,n.midis),tol=settings.tolCents;
+  if(Math.abs(best)<=tol){WT.hold+=dt;WT.wrongHold=0;WT.skipHold=0;WT.cents.push(best);
+    if(WT.hold>=(n.midis.length>1?WTX.holdChord:WTX.hold)){wtAccept(n,WT.wrong?'pitch':'good',now,r);wtNext(n,r)}
+    return}
+  WT.hold=0;WT.cents=[];const pv=WT.i>0?WT.notes[WT.i-1].midis:[];
+  if(pv.some(t=>Math.abs((mi-t)*100)<=tol))return;   // 앞 음이 아직 울리는 건 넘어가는 중, 틀림 아님
+  for(let k=1;k<=6&&WT.i+k<WT.notes.length;k++){const nx=WT.notes[WT.i+k];
+    if(Math.abs(wtDist(mi,nx.midis))<=tol){if(WT.skipK!==k){WT.skipK=k;WT.skipHold=0}WT.skipHold+=dt;
+      if(WT.skipHold>=WTX.skip+30*(k-1)){for(let j=0;j<k;j++){WT.cents=[];wtAccept(WT.notes[WT.i],'miss',now,r);WT.skipped++}
+        const tg=WT.notes[WT.i];WT.cents=[wtDist(mi,tg.midis)];wtAccept(tg,'good',now,r);wtNext(tg,r)}
+      return}}
+  WT.skipK=0;WT.skipHold=0;
+  WT.wrongHold+=dt;if(WT.wrongHold>=200)WT.wrong=true}
 function waitFrame(){if(!WT.on)return;drawLane();const n=WT.notes[WT.i];
   const v=lastPitches.filter(x=>x!=null);if(v.length){const m=median(v),r=Math.round(m),c=Math.round((m-r)*100);$('#liveNote').textContent=noteName(r);$('#liveCents').textContent=(c>0?'+':'')+c+' 센트';$('#liveCents').style.color=Math.abs(c)<=settings.tolCents?'var(--good)':'var(--bad)'}
   else{$('#liveNote').textContent='–';$('#liveCents').textContent=''}
-  $('#liveMeasure').textContent=`${n.m+1}마디 · ${WT.i+1}/${WT.notes.length}번째 음 ${noteName(n.midis[0])} 기다리는 중${WT.needRelease?' (같은 음, 한 번 끊고 다시)':WT.hinted?' · 힌트음':''}`;
+  const pc=wtPace();$('#liveMeasure').textContent=`${n.m+1}마디 · ${WT.i+1}/${WT.notes.length}번째 음 ${noteName(n.midis[0])}${WT.needRelease?' (같은 음, 활을 바꾸거나 살짝 끊고 다시)':WT.hinted?' · 힌트음':''}${pc?` · 내 빠르기 약 ${Math.round(60000/pc)}`:''}`;
   fxFrame();
   if(document.body.classList.contains('stage')){$('#stNote').textContent=$('#liveNote').textContent;$('#stCents').textContent=$('#liveCents').textContent;$('#stCents').style.color=$('#liveCents').style.color;$('#stMeas').textContent=`${WT.i+1}/${WT.notes.length} · ${noteName(n.midis[0])}`}
   rafId=requestAnimationFrame(waitFrame)}
+window.__wt={WT,WTX,pace:()=>wtPace()};
 function finishWait(aborted){if(!WT.on)return;WT.on=false;clearInterval(WT.iv);cancelAnimationFrame(rafId);
   try{wakeLock&&wakeLock.release()}catch(e){}wakeLock=null;
   $('#playBtn').disabled=false;$('#stopBtn').disabled=true;syncStage();
@@ -4322,7 +4359,7 @@ function finishWait(aborted){if(!WT.on)return;WT.on=false;clearInterval(WT.iv);c
   const heat=Object.keys(per).map(Number).sort((a,b)=>a-b).map(m=>{const r=1-per[m][1]/per[m][0];const col=r>=0.9?'#1a9e5c':r>=0.7?'#8fb339':r>=0.5?'#e08a00':'#d93636';return`<div style="background:${col}" data-m="${m}" title="${m+1}마디 · 음마다 평균 ${(per[m][2]/per[m][0]/1000).toFixed(1)}초">${m+1}</div>`}).join('');
   $('#stScore').textContent=score+'점';
   $('#resultBody').innerHTML=`<div class="row" style="align-items:flex-end"><div class="res-score">${good}<span style="font-size:18px">/${N}</span></div><div class="hint" style="margin-left:8px">한 번에 맞춘 음 · ${WT.sm+1}~${WT.em+1}마디 · ${Math.round(secs)}초${aborted?' (중간 정지)':''}</div></div>
-    <div class="stats"><div class="stat"><b>${score}%</b><span>첫 시도 정확도</span></div><div class="stat"><b>${avg}초</b><span>음마다 평균</span></div><div class="stat"><b>${hints}</b><span>힌트음</span></div></div>
+    <div class="stats"><div class="stat"><b>${score}%</b><span>첫 시도 정확도</span></div><div class="stat"><b>${avg}초</b><span>음마다 평균</span></div><div class="stat"><b>${hints}</b><span>힌트음</span></div>${WT.skipped?`<div class="stat"><b>${WT.skipped}</b><span>건너뛴 음</span></div>`:''}</div>
     <div class="hint">${Math.abs(meanC)>=8?(meanC>0?`평균 ${meanC}센트 높게`:`평균 ${-meanC}센트 낮게`):'음정 치우침 없음'}${slow.length?` · 오래 걸린 마디: ${slow.map(x=>x[0]+1).join(', ')}`:''}</div>
     <div style="margin-top:8px;font-weight:700">${score>=90?'손가락이 익었어요, 자동 템포 모드로 박자까지 맞춰 보세요':'틀린 음(빨강)을 천천히 다시, 같은 구간을 한 번 더'}</div>
     <div class="hint" style="margin-top:10px">마디별 (누르면 그 마디만)</div><div class="heat">${heat}</div>${score>=90?'<div class="row" style="margin-top:10px"><button id="toAuto" class="primary">자동 템포로 넘어가기</button></div>':''}`;
