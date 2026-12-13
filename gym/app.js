@@ -382,23 +382,32 @@ const tierName = () => D.TIERS[settings.tier].name;
 const exTip = e => `${e.cue.join(' ')} 주의: ${e.warn}`;
 
 /* ---------- 오늘 ---------- */
+/* 오늘 탭 첫 화면을 짧게: 어디서 운동하는지 4칸으로 바로 고르고, 조정 칸·나머지 카드는 접어 둔다(열림 상태는 gym.tdOpen) */
+const WH_ICO=['🧍','🏋️','🏠','🏢'], WH_N=['맨몸','덤벨·바벨','홈짐 기구','헬스장'];
+function whPickHtml(){ return `<div class="wh-pick" role="radiogroup" aria-label="어디서 운동해요?"><p>어디서 운동해요?</p><div>${D.TIERS.map(t => `<button data-wh="${t.k}" role="radio" aria-checked="${settings.tier===t.k}" class="${settings.tier===t.k?'on':''}" title="${esc(t.has)}"><span>${WH_ICO[t.k]||'💪'}</span>${WH_N[t.k]||esc(t.short)}</button>`).join('')}</div></div>`; }
+const tdOpen = id => !!(LS.get('tdOpen',{})||{})[id];
+function tdAdjSum(){ const a=[]; try{ const c=condToday(); if(c===1) a.push('힘듦'); else if(c===3) a.push('좋음'); }catch(e){} a.push(`${settings.minutes}분`); return a.join(' · '); }
+function tdGroup(id,ic,name,parts){ const h=parts.filter(Boolean).join(''); if(!h.trim()) return ''; const n=(h.match(/<div class="card[ "]/g)||[]).length||1;
+  return `<details class="td-grp" data-tdg="${id}"${tdOpen(id)?' open':''}><summary><span>${ic}</span><b>${name}</b><em>${n}개</em></summary><div class="td-in">${h}</div></details>`; }
 function renderToday(){
   const v=$('#v-today'), t=today();
   if(S.session && S.session.date!==t && !S.session.items.some(it => it.sets.some(s => s.done))) { S.session=null; saveSession(); }
   if(S.session) return renderSession(v);
   const type=todayType(), done=S.logs.filter(l => l.date===t), plan=buildPlan(type||'mob'), st=weekStats(), tsp=todaySports();
   const food=foodTotals(t), tg=targets();
-  v.innerHTML = `<div class="hello"><h1>${fmtDay(t)}</h1><p>${type?`오늘은 <b>${esc(D.DAYS[type].n)}</b> 날이에요. ${esc(tierName())} 기구로 ${plan.min}분 짜 두었어요.`:tsp.length?'':'오늘은 쉬는 날이에요. 가볍게 몸을 풀면 내일 운동이 더 잘 돼요.'}${tsp.length?` 오늘은 <b>${tsp.map(k => esc(SPK[k].n)).join('·')}</b> 연습도 있어요.`:''}</p></div>
-  ${awyTodayHtml()}${r5TodayHtml()}${cycTodayHtml()}${hbCardHtml()}${oukCardHtml()}<div class="grid2"><div>
+  v.innerHTML = `<div class="hello"><h1>${fmtDay(t)}</h1><p>${type?`오늘은 <b>${esc(D.DAYS[type].n)}</b> 날, ${plan.min}분 운동이에요.`:tsp.length?'':'오늘은 쉬는 날이에요. 가볍게 몸을 풀면 내일 운동이 더 잘 돼요.'}${tsp.length?` 오늘은 <b>${tsp.map(k => esc(SPK[k].n)).join('·')}</b> 연습도 있어요.`:''}</p></div>
+  ${whPickHtml()}
+  ${awyTodayHtml()}${r5TodayHtml()}${cycTodayHtml()}${oukCardHtml()}<div class="grid2"><div>
     <div class="card">
       <div class="spread"><h2>${type?'오늘의 운동':'가벼운 스트레칭'} ${tip(`목표 "${G().n}", 수준 "${lvl().n}", 기구 "${tierName()}", 운동 시간 ${settings.minutes}분에 맞춰 골랐어요. 같은 주에는 같은 동작이 나오고, 지난번 기록을 보고 무게를 조금씩 올려 드려요.`)}</h2><span class="tag acc">${plan.min}분</span></div>
+      <details class="td-adj" data-tdg="adj"${tdOpen('adj')?' open':''}><summary>${ico('swap')}<b>컨디션·시간 조정</b><em>${esc(tdAdjSum())}</em></summary><div class="td-in">
       ${readyHtml(plan)}
       ${condHtml()}
       ${sleepHtml()}
       ${painHtml()}
       ${quietHtml()}
       ${type?tminHtml(plan):''}
-      ${awayHtml()}
+      ${awayHtml()}</div></details>
       ${loadTodayLine()}${rhrTodayLine()}
       ${done.length?`<p class="small" style="margin:0 0 10px;color:var(--ok)">${ico('check')} 오늘 ${done.length}번 운동했어요. 더 해도 좋아요.</p>`:''}
       <ol class="plan">${(prHint.n=0,'')}${plan.items.map((x,j) => { const e=EXK[x.k], r=rx(e), kg=suggestKg(e); return `<li><span class="pn">${j+1}</span><div class="grow"><b>${esc(e.n)}</b><small>${D.GROUPS[e.g]} · ${r.sets>1?`${r.sets}세트 × `:''}${r.lo?`${r.lo}~`:''}${r.target}${r.unit}${kg?` · ${kg}kg 추천${isDeload(x.k)||condToday()===1?' (가볍게)':''}`:''}${x.fin?' · 마무리':''}${x.focus?' · <span class="pg-tag fcs-tag">집중 부위</span>':''}${r.pg?` · <span class="pg-tag">프로그램 ${r.pg}주차</span>`:''}${prHint(e,kg,r)}${dpHint(e)}</small>${amDueToday(x.k)?`<button class="pg-tag due" data-amnow="${x.k}">${amList(x.k).length?'다시 재 볼 때예요':'오늘 실력 재 보기'} ›</button>`:''}</div>
@@ -409,31 +418,18 @@ function renderToday(){
       <div class="stats"><div class="stat"><small>운동</small><b>${st.n}<em>/${settings.days.length}회</em></b></div><div class="stat"><small>시간</small><b>${st.min}<em>분</em></b></div><div class="stat"><small>운동량</small><b>${num(st.vol)}<em>kg</em></b></div><div class="stat"><small>리그</small><b style="font-size:16px">${esc(LG_TIERS[lgState().tier])}</b></div></div>
       <div class="weekdots">${[0,1,2,3,4,5,6].map(i => { const d=addDays(weekStart(t), i), wd=parseYmd(d).getDay(), did=S.logs.some(l => l.date===d), pl=settings.days.includes(wd); return `<span class="${did?'did':''} ${pl?'pl':''} ${d===t?'now':''}"><small>${WD[wd]}</small><i>${did?ico('check'):''}</i></span>`; }).join('')}</div>
     </div>
-    ${recoveryCardHtml(plan)}
-    ${bagCardHtml(plan, type, tsp)}
-    ${wxCardHtml()}${cloCardHtml()}${idrCardHtml()}${tmpCardHtml()}${icpCardHtml()}${ivbCardHtml()}${frcCardHtml()}${tvgCardHtml()}
+    ${hbCardHtml()}
   </div><div>
-    <div class="card"><div class="spread"><h2>오늘 먹은 것</h2><button class="btn sm" data-go="food">${ico('plus')}적기</button></div>
-      ${macroBars(food, tg, true)}</div>
-    ${routinesCardHtml()}
-    ${rlbCardHtml()}
-    ${pprCardHtml()}${rcmCardHtml()}
-    ${chalCardHtml()}
-    ${mobCardHtml()}
-    ${snkCardHtml()}${hwkCardHtml()}
-    ${stCardHtml()}
-    ${wlkCardHtml()}${cmtCardHtml()}${jnyCardHtml()}${dogCardHtml()}
-    ${brCardHtml()}${pmrCardHtml()}
-    ${sgCardHtml(plan, type, tsp)}
-    ${toolsHtml()}
-    ${chlCardHtml()}${bngCardHtml()}${dceCardHtml()}${dckCardHtml()}${thdCardHtml()}
-    ${wkgCardHtml()}${streakCardHtml()}
-    ${sportTodayCard()}
-    ${tbkCardHtml()}
-    ${mythCardHtml()}
-    ${linkTodayCard()}
-    ${roomCard()}
+    <p class="td-more">더 해 보기 <small>누르면 펼쳐져요</small></p>
+    ${tdGroup('plan','📋','오늘 준비·식단·루틴',[recoveryCardHtml(plan),bagCardHtml(plan, type, tsp),`<div class="card"><div class="spread"><h2>오늘 먹은 것</h2><button class="btn sm" data-go="food">${ico('plus')}적기</button></div>
+      ${macroBars(food, tg, true)}</div>`,routinesCardHtml(),rlbCardHtml(),pprCardHtml(),rcmCardHtml(),chalCardHtml(),sgCardHtml(plan, type, tsp)])}
+    ${tdGroup('cardio','🏃','유산소·실내 운동',[wxCardHtml(),cloCardHtml(),idrCardHtml(),tmpCardHtml(),icpCardHtml(),ivbCardHtml(),frcCardHtml(),tvgCardHtml()])}
+    ${tdGroup('life','🧘','몸 풀기·생활 움직임',[mobCardHtml(),snkCardHtml(),hwkCardHtml(),stCardHtml(),wlkCardHtml(),cmtCardHtml(),jnyCardHtml(),dogCardHtml(),brCardHtml(),pmrCardHtml()])}
+    ${tdGroup('game','🎲','게임·도전',[chlCardHtml(),bngCardHtml(),dceCardHtml(),dckCardHtml(),thdCardHtml(),wkgCardHtml(),streakCardHtml()])}
+    ${tdGroup('tool','🧰','도구·종목·운동방',[toolsHtml(),sportTodayCard(),tbkCardHtml(),mythCardHtml(),linkTodayCard(),roomCard()])}
   </div></div>`;
+  $$('[data-wh]',v).forEach(b => b.onclick = () => { const k=+b.dataset.wh; if(settings.tier===k) return; settings.tier=k; saveSettings(); toast(`${D.TIERS[k].name}로 오늘 운동을 다시 짰어요`); render(); });
+  $$('details[data-tdg]',v).forEach(d => d.addEventListener('toggle', () => { const o=LS.get('tdOpen',{})||{}; o[d.dataset.tdg]=d.open; LS.set('tdOpen',o); }));
   bindRoomCard(v); chlLoad(); bindRoutines(v, plan); $$('[data-mob]',v).forEach(b => b.onclick = () => mobRun(b.dataset.mob)); $$('[data-br]',v).forEach(b => b.onclick = () => brRun(b.dataset.br)); $$('[data-sn]',v).forEach(b => b.onclick = () => snRun(b.dataset.sn)); $$('[data-rp]',v).forEach(b => b.onclick = () => rpRun(b.dataset.rp)); $$('[data-bs]',v).forEach(b => b.onclick = () => bsRun(b.dataset.bs)); { const tt=$('.tool-tabs .on',v); tt && (tt.parentNode.scrollLeft=Math.max(0, tt.offsetLeft-tt.parentNode.offsetLeft-40)); } $$('[data-tool]',v).forEach(b => b.onclick = () => { settings.toolTab=b.dataset.tool; saveSettings(); const y=window.scrollY; renderToday(); window.scrollTo(0, y); }); $$('[data-pk]',v).forEach(b => b.onclick = () => pkRun(b.dataset.pk)); $$('[data-gt]',v).forEach(b => b.onclick = () => gtRun(b.dataset.gt)); $$('[data-rom]',v).forEach(b => b.onclick = () => romRun(...b.dataset.rom.split(':'))); $$('[data-jp]',v).forEach(b => b.onclick = () => jpRun()); $$('[data-ag]',v).forEach(b => b.onclick = () => b.dataset.ag==='react'?rtRun():agRun(b.dataset.ag)); bindChal(v);
   $('#startBtn',v).onclick = () => startSession(plan);
   $('#emomBtn',v) && ($('#emomBtn',v).onclick = openEmom);

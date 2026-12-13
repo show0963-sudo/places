@@ -2099,3 +2099,24 @@ button.pg-tag.due{display:block;margin-top:4px;border:0;cursor:pointer;backgroun
 .tvg-now{margin:10px 0 0;text-align:center}.tvg-now b{color:#FF9F0A}
 .tvg-end{margin-top:10px;padding:16px;border-radius:16px;background:rgba(48,209,88,.13);text-align:center;display:flex;flex-direction:column;gap:4px}.tvg-end b{font-size:26px}.tvg-end span{font-size:13px;color:var(--txt-2)}
 .tvg-sum{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-top:8px}.tvg-sum div{display:flex;justify-content:space-between;padding:7px 10px;border-radius:10px;background:rgba(127,127,127,.1);font-size:13px}
+
+/* 오늘 탭 간단하게: 어디서 운동해요? + 접는 묶음 */
+.wh-pick{margin:-4px 0 14px}.wh-pick p{margin:0 0 8px;font-size:13px;font-weight:700;color:var(--txt-2)}
+.wh-pick>div{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}
+.wh-pick button{border:0;border-radius:16px;padding:10px 4px;min-height:68px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;font:inherit;font-size:13px;font-weight:700;color:var(--txt);background:var(--bg-s1);box-shadow:inset 0 0 0 1px var(--line-1);cursor:pointer;line-height:1.2;text-align:center}
+:root[data-theme=dark] .wh-pick button{background:var(--bg-s2)}
+.wh-pick button span{font-size:24px;line-height:1}
+.wh-pick button.on,:root[data-theme=dark] .wh-pick button.on{background:var(--accent);color:#fff;box-shadow:none}
+.td-adj{margin:0 0 12px;border-radius:14px;background:var(--chip-bg);padding:0 12px}
+.td-adj>summary,.td-grp>summary{list-style:none;display:flex;align-items:center;gap:8px;cursor:pointer;color:var(--txt)}
+.td-adj>summary::-webkit-details-marker,.td-grp>summary::-webkit-details-marker{display:none}
+.td-adj>summary{padding:10px 0;font-size:14px}.td-adj>summary svg{width:16px;height:16px;opacity:.7}
+.td-adj>summary b,.td-grp>summary b{flex:1;font-weight:700}
+.td-adj>summary em,.td-grp>summary em{font-style:normal;font-size:12px;color:var(--txt-3);font-weight:600}
+.td-adj>summary::after,.td-grp>summary::after{content:'';width:8px;height:8px;border-right:2px solid var(--txt-3);border-bottom:2px solid var(--txt-3);transform:rotate(45deg);margin:0 4px 4px 4px;transition:transform .2s}
+.td-adj[open]>summary::after,.td-grp[open]>summary::after{transform:rotate(-135deg);margin-bottom:-2px}
+.td-adj>.td-in{padding:0 0 6px}
+.td-more{margin:6px 2px 8px;font-size:15px;font-weight:800;color:var(--txt)}.td-more small{font-size:12px;font-weight:600;color:var(--txt-3);margin-left:6px}
+.td-grp{margin:0 0 10px;border-radius:18px;background:var(--card);box-shadow:inset 0 0 0 1px var(--line-1)}
+.td-grp>summary{padding:14px 16px;font-size:15px}.td-grp>summary span{font-size:20px}
+.td-grp>.td-in{padding:0 0 4px}
