@@ -1044,6 +1044,7 @@ h3{font-size:17px;margin:30px 4px 12px}
       {g:'metronome', t:'쉼 뒤 판정 켜고 1곡 완주하기', m:st('metrorun.v1', 'restPasses'), n:1},
       {g:'one-stroke', t:'언덕 넘는 마디로 방 1곳 정리하기', m:st('onestroke.v1', 'hillRooms'), n:1},
       {g:'workshop', t:'확대경 1번 챙기기', m:st('workshop.v1', 'loupes'), n:1},
+      {g:'starshard', t:'과녁 해골 분홍 띠 안에서 1번 버티기', m:st('starshard.save.v1', 'bullRing'), n:1},
       {g:'metronome', t:'안대 무대 켜고 곡 1번 완주하기', m:st('metrorun.v1', 'patchPasses'), n:1},
       {g:'metronome', t:'흉터 무대 켜고 곡 1번 완주하기', m:st('metrorun.v1', 'scarPasses'), n:1},
       {g:'string-echo', t:'오스티나토 딱정벌레의 음표 셋 다 넘기 1번', m:st('stringecho.v1', 'ostDodge'), n:1},
@@ -1672,6 +1673,7 @@ h3{font-size:17px;margin:30px 4px 12px}
       {g:'metronome', t:'쉼 뒤 판정 켜고 3곡 완주하기', m:st('metrorun.v1', 'restPasses'), n:3},
       {g:'one-stroke', t:'언덕 넘는 마디로 방 3곳 정리하기', m:st('onestroke.v1', 'hillRooms'), n:3},
       {g:'workshop', t:'확대경 치명타로 적 3마리 쓰러뜨리기', m:st('workshop.v1', 'loupeKills'), n:3},
+      {g:'starshard', t:'과녁 해골 8마리 쓰러뜨리기', m:st('starshard.save.v1', 'bulls'), n:8},
       {g:'string-echo', t:'오스티나토 딱정벌레 5마리 쓰러뜨리기', m:st('stringecho.v1', 'osts'), n:5},
       {g:'one-stroke', t:'끈기로 방 3개 끝내기', m:st('onestroke.v1', 'grits'), n:3},
       {g:'one-stroke', t:'먼지 다시 쌓인 방 6개 털기', m:st('onestroke.v1', 'dustRooms'), n:6},
@@ -1999,6 +2001,7 @@ h3{font-size:17px;margin:30px 4px 12px}
   (function(){
     const box = document.getElementById('news'); if(!box) return;
     const NEWS = [
+      {id:884, g:'starshard', ic:'🎯', t:'새 적: 과녁 해골', d:'"과녁 안으로!" 외치며 제 둘레에 분홍 띠를 그려요. 2.2초 뒤 띠 안에 서 있으면 피하고, 너무 가깝거나 띠 밖이면 맞아요. 알맞은 거리를 재는 해골이에요. 섬 3·4·5에 나와요. 업적 2개.'},
       {id:883, g:'workshop', ic:'🔎', t:'새 이벤트: 확대경', d:'주우면 다음 공격 4번이 적의 틈을 찾아 반드시 치명타로 들어가요. 행운 주사위 부적과 함께면 2.4배예요. 업적 2개.'},
       {id:882, g:'one-stroke', ic:'⛰️', t:'새 기록: 언덕 넘는 마디', d:'곧은 마디 다섯 개가 점점 길어졌다 점점 짧아지게(예: 1·2·4·3·1) 이어 걸으며 방을 정리하면 남는 기록이에요. 3방마다 힌트 +1, 업적 2개.'},
       {id:881, g:'metronome', ic:'🪷', t:'새 MOD: 쉼 뒤 판정', d:'앞 음표와 그 곡 보통 간격보다 한참 떨어져 쉼 뒤에 오는 음표만 완벽 판정 폭이 0.6배로 좁아요. 빽빽한 판정의 반대예요. 동전 +15%, 업적 2개.'},
