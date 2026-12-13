@@ -2477,13 +2477,13 @@ function roomCard(){
       <div class="kit">${names.map(k => `<span class="tag ${here.includes(k)?'acc':'plan'}">${esc(KIND_KO[k])}</span>`).join('') || '<span class="muted small">아직 놓은 기구가 없어요</span>'}</div>
       <p class="small" style="margin:10px 0 0">${hasMirror()?`${ico('check')} 거울이 있어 동작 시범에서 <b>자세 거울</b>을 쓸 수 있어요.`:'<span class="muted">벽 거울을 놓으면 동작 시범에서 자세 거울이 켜져요.</span>'}</p>
       ${off?`<p class="small" style="margin:6px 0 0">구역 기구로는 <b>${esc(D.TIERS[zt].name)}</b> 동작까지 할 수 있어요. 지금 설정은 ${esc(tierName())}이에요.</p>`:''}
-      <div class="row" style="margin-top:12px">${off?`<button class="btn sm primary" id="zoneTierBtn" data-tier="${zt}">${ico('check')}구역 기구에 맞추기</button>`:''}<button class="btn sm" id="setupBtn">${ico('dumbbell')}기구·목표 바꾸기</button>${wkBtn()}${decoBtn}</div>${wkLine()}</div>`;
+      <div class="row" style="margin-top:12px">${off?`<button class="btn sm primary" id="zoneTierBtn" data-gtier="${zt}">${ico('check')}구역 기구에 맞추기</button>`:''}<button class="btn sm" id="setupBtn">${ico('dumbbell')}기구·목표 바꾸기</button>${wkBtn()}${decoBtn}</div>${wkLine()}</div>`;
 }
 const wkUse = () => settings.tier>=1 || [...WK_DB, ...WK_KB].some(k => EXK[k] && tierOK(EXK[k]));
 const wkBtn = () => wkUse() ? `<button class="btn sm" data-wkset data-tip="집에 있는 덤벨·케틀벨 무게만 추천해요">⚖️ 가진 무게</button>` : '';
 const wkLine = () => { const t=wkUse() ? wkSummary() : ''; return t ? `<p class="small muted wk-line">⚖️ 가진 무게: ${esc(t)}</p>` : ''; };
 function bindRoomCard(v){
-  const b=$('#zoneTierBtn',v); if(b) b.onclick = () => { settings.tier=+b.dataset.tier; LS.set('settings', settings); toast(`기구를 '${tierName()}'으로 맞췄어요`); render(); };
+  const b=$('#zoneTierBtn',v); if(b) b.onclick = () => { settings.tier=+b.dataset.gtier; LS.set('settings', settings); toast(`기구를 '${tierName()}'으로 맞췄어요`); render(); };
 }
 /* 자세 거울: 앞 카메라를 거울처럼 시범 옆에 띄워요. 영상은 이 기기 밖으로 나가지 않아요. */
 let mirrorStream=null;
@@ -8404,13 +8404,13 @@ function openSetup(){
   const s=Object.assign({}, settings);
   const draw = sh => {
     sh.innerHTML = `<h2>${settings.ready?'기구와 목표':'운동방을 시작해요'}</h2><p class="sub">집에 있는 기구와 목표를 고르면 오늘의 운동을 맞춰 짜 드려요. 언제든 바꿀 수 있어요.</p>
-      <h3>내 운동방 기구</h3><div class="tiers">${D.TIERS.map(t => `<button class="tier ${s.tier===t.k?'on':''}" data-tier="${t.k}"><b>${esc(t.name)}</b><small>${esc(t.has)}</small></button>`).join('')}</div>
+      <h3>내 운동방 기구</h3><div class="tiers">${D.TIERS.map(t => `<button class="tier ${s.tier===t.k?'on':''}" data-gtier="${t.k}"><b>${esc(t.name)}</b><small>${esc(t.has)}</small></button>`).join('')}</div>
       <h3>목표</h3><div class="chips">${Object.entries(D.GOALS).map(([k,g]) => `<button class="chip ${s.goal===k?'on':''}" data-goal="${k}">${g.n}</button>`).join('')}</div>
       <h3>운동 경험</h3><div class="chips">${Object.entries(D.LEVELS).map(([k,l]) => `<button class="chip ${s.level===k?'on':''}" data-lv="${k}">${l.n}</button>`).join('')}</div>
       <h3>운동하는 요일</h3><div class="chips">${[1,2,3,4,5,6,0].map(d => `<button class="chip ${s.days.includes(d)?'on':''}" data-d="${d}">${WD[d]}</button>`).join('')}</div>
       <h3>한 번에</h3><div class="chips">${[20,30,45,60,90].map(m => `<button class="chip ${s.minutes===m?'on':''}" data-m="${m}">${m}분</button>`).join('')}</div>
       <div class="foot">${settings.ready?'<button class="btn ghost" id="sx">닫기</button>':''}<button class="btn primary" id="sok">${settings.ready?'저장':'시작하기'}</button></div>`;
-    $$('[data-tier]',sh).forEach(b => b.onclick = () => { s.tier=+b.dataset.tier; draw(sh); });
+    $$('[data-gtier]',sh).forEach(b => b.onclick = () => { s.tier=+b.dataset.gtier; draw(sh); });
     $$('[data-goal]',sh).forEach(b => b.onclick = () => { s.goal=b.dataset.goal; draw(sh); });
     $$('[data-lv]',sh).forEach(b => b.onclick = () => { s.level=b.dataset.lv; draw(sh); });
     $$('[data-d]',sh).forEach(b => b.onclick = () => { const d=+b.dataset.d; s.days=s.days.includes(d)?s.days.filter(x => x!==d):[...s.days,d].sort(); draw(sh); });
