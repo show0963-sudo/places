@@ -4,11 +4,6 @@ const fs = require('fs'), path = require('path');
 const G = path.join(__dirname, '..', '..');
 const SRC = {
   'starshard.save.v1': 'starshard-squad/js/data.js',
-  'inkgarden.v2': 'week01-ink-garden/game.js',
-  'onestroke.v1': 'one-stroke-tidy/game.js',
-  'workshop.v1': 'workshop-quest/game.js',
-  'metrorun.v1': 'metronome-runner/game.js',
-  'stringecho.v1': 'string-echo/game.js',
   'ignition.v1': 'ignition-orbit/data.js',
 };
 const out = {};
