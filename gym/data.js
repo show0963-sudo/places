@@ -5,7 +5,7 @@ window.GYM_DATA = (function(){
     {k:0, name:'홈 맨몸운동', short:'맨몸', studio:'gym-body', has:'매트, 문틀 철봉, 케틀벨, 가벼운 덤벨'},
     {k:1, name:'바벨·덤벨 홈짐', short:'바벨·덤벨', studio:'gym-dumbbell', has:'평벤치, 덤벨 두 쌍, 고정 바벨과 원판'},
     {k:2, name:'다용도 기구 홈짐', short:'다용도', studio:'gym-multi', has:'파워랙, 레그컬, 러닝머신, 실내자전거, 로잉머신'},
-    {k:3, name:'헬스장', short:'헬스장', studio:'gym-small', has:'스미스머신, 체스트프레스, 하체 머신, 복근 머신까지'}
+    {k:3, name:'헬스장', short:'헬스장', studio:'gym-small', has:'랫풀다운, 레그프레스, 체스트프레스, 케이블, 스미스머신까지'}
   ];
   const GROUPS = {chest:'가슴', back:'등', legs:'하체', glute:'엉덩이', shoulder:'어깨', arm:'팔', core:'코어', cardio:'유산소', mobility:'스트레칭'};
   // p: 운동 나누기 칸(push 밀기, pull 당기기, squat 앉기, hinge 접기, lunge 한발, shoulder 어깨, arm 팔, core 코어, cardio 유산소, mob 스트레칭)
@@ -58,7 +58,20 @@ window.GYM_DATA = (function(){
     {k:'smithsq', n:'스미스머신 스쿼트', g:'legs', p:'squat', t:3, u:'reps', w:1, met:5.5, cue:['바를 승모근 위에 두고 발은 조금 앞에 둬요.','바가 레일을 따라 내려가게 앉아요.','발바닥으로 밀고 일어나요.'], warn:'멈춤 고리를 확실히 걸고 끝내요.'},
     {k:'chestpress', n:'시티드 체스트프레스', g:'chest', p:'push', t:3, u:'reps', w:1, met:5.0, cue:['손잡이가 가슴 가운데 높이에 오게 의자를 맞춰요.','등을 기대고 앞으로 밀어요.','천천히 돌아와요.'], warn:'어깨가 귀 쪽으로 올라가지 않게 해요.'},
     {k:'hipkick', n:'토탈힙 킥백', g:'glute', p:'hinge', t:3, u:'reps', w:1, met:4.0, cue:['기구 손잡이를 잡고 한 발로 서요.','패드를 뒤로 밀며 엉덩이를 조여요.','천천히 돌아와요. 횟수는 한쪽 기준이에요.'], warn:'허리를 젖히지 말고 엉덩이만 써요.'},
-    {k:'kneeraise', n:'행잉 니레이즈', g:'core', p:'core', t:3, u:'reps', w:0, met:4.0, cue:['복근 머신 팔걸이에 팔꿈치를 올려요.','무릎을 가슴 쪽으로 끌어올려요.','천천히 내려요.'], warn:'다리를 흔들어 반동을 쓰지 말아요.'}
+    {k:'kneeraise', n:'행잉 니레이즈', g:'core', p:'core', t:3, u:'reps', w:0, met:4.0, cue:['복근 머신 팔걸이에 팔꿈치를 올려요.','무릎을 가슴 쪽으로 끌어올려요.','천천히 내려요.'], warn:'다리를 흔들어 반동을 쓰지 말아요.'},
+    {k:'latpull', n:'랫풀다운', g:'back', p:'pull', t:3, u:'reps', w:1, met:5.0, cue:['허벅지 패드를 맞추고 바를 어깨보다 넓게 잡아요.','어깨를 먼저 내리고 바를 쇄골 쪽으로 당겨요.','팔이 거의 펴질 때까지 천천히 올려요.'], warn:'몸을 크게 젖혀 반동으로 당기지 말아요.'},
+    {k:'seatrow', n:'시티드 케이블 로우', g:'back', p:'pull', t:3, u:'reps', w:1, met:5.0, cue:['발판에 발을 대고 무릎을 살짝 굽혀 앉아요.','가슴을 편 채 손잡이를 배꼽 쪽으로 당겨요.','어깨뼈가 벌어질 때까지 천천히 보내요.'], warn:'허리를 앞뒤로 흔들지 말아요.'},
+    {k:'incdb', n:'인클라인 덤벨 프레스', g:'chest', p:'push', t:3, u:'reps', w:1, met:5.0, cue:['벤치를 30~45도로 세우고 덤벨을 가슴 옆에 둬요.','가슴 위로 곧게 밀어 올려요.','팔꿈치를 45도로 벌려 천천히 내려요.'], warn:'벤치를 너무 세우면 어깨로만 밀게 돼요.'},
+    {k:'pecdeck', n:'펙덱 플라이', g:'chest', p:'push', t:3, u:'reps', w:1, met:4.0, cue:['손잡이가 가슴 높이에 오게 의자를 맞춰요.','팔꿈치를 살짝 굽힌 채 앞으로 모아요.','가슴이 늘어나는 곳까지 천천히 벌려요.'], warn:'어깨가 뒤로 꺾일 만큼 벌리지 말아요.'},
+    {k:'legpress', n:'레그프레스', g:'legs', p:'squat', t:3, u:'reps', w:1, met:5.0, cue:['등과 엉덩이를 붙이고 발은 어깨너비로 올려요.','무릎이 90도쯤 될 때까지 천천히 내려요.','발바닥 전체로 밀고 무릎은 살짝 남겨요.'], warn:'엉덩이가 들리면 너무 깊은 거예요. 무릎을 잠그지 말아요.'},
+    {k:'calfraise', n:'스미스 카프레이즈', g:'legs', p:'calf', t:3, u:'reps', w:1, met:3.5, cue:['발 앞부분만 받침 위에 올려요.','발끝으로 높이 올라가 1초 멈춰요.','뒤꿈치를 깊게 내려 종아리를 늘려요.'], warn:'무릎을 굽혀 튕기지 말아요.'},
+    {k:'shpress', n:'숄더프레스 머신', g:'shoulder', p:'shoulder', t:3, u:'reps', w:1, met:4.5, cue:['손잡이가 귀 높이에 오게 의자를 맞춰요.','등을 붙이고 머리 위로 밀어 올려요.','귀 높이까지 천천히 내려요.'], warn:'허리가 등받이에서 뜨면 무게를 줄여요.'},
+    {k:'reardelt', n:'리어 델트 플라이', g:'shoulder', p:'shoulder', t:3, u:'reps', w:1, met:3.5, cue:['가슴을 패드에 대고 손잡이를 잡아요.','팔을 거의 편 채 옆으로 벌려요.','천천히 앞으로 모아요.'], warn:'어깨를 으쓱하지 말고 뒤쪽 어깨로 벌려요.'},
+    {k:'pushdown', n:'케이블 푸시다운', g:'arm', p:'arm', t:3, u:'reps', w:1, met:3.5, cue:['팔꿈치를 옆구리에 붙이고 손잡이를 잡아요.','팔꿈치를 고정한 채 끝까지 눌러 펴요.','가슴 아래까지 천천히 올려요.'], warn:'몸을 숙여 체중으로 누르지 말아요.'},
+    {k:'cablecurl', n:'케이블 컬', g:'arm', p:'arm', t:3, u:'reps', w:1, met:3.5, cue:['도르래를 맨 아래에 두고 손잡이를 잡아요.','팔꿈치를 고정하고 어깨 쪽으로 말아 올려요.','팔이 펴질 때까지 천천히 내려요.'], warn:'상체를 뒤로 젖히지 말아요.'},
+    {k:'hipthrust', n:'바벨 힙 쓰러스트', g:'glute', p:'hinge', t:3, u:'reps', w:1, met:5.0, cue:['등 위쪽을 벤치에 걸치고 바벨을 골반 위에 둬요.','엉덩이를 조이며 몸이 평평해질 때까지 올려요.','위에서 1초 멈췄다가 천천히 내려요.'], warn:'바벨에 패드를 감고, 허리를 꺾어 올리지 말아요.'},
+    {k:'hipabd', n:'힙 어브덕션', g:'glute', p:'abd', t:3, u:'reps', w:1, met:3.5, cue:['무릎 바깥에 패드를 대고 앉아요.','무릎으로 밀어 다리를 벌려요.','무게가 닿기 직전까지 천천히 모아요.'], warn:'반동으로 튕기지 말고 벌린 곳에서 잠깐 멈춰요.'},
+    {k:'cablecrunch', n:'케이블 크런치', g:'core', p:'core', t:3, u:'reps', w:1, met:4.0, cue:['도르래 앞에 무릎을 꿇고 손잡이를 이마 옆에 둬요.','배꼽을 보듯 등을 둥글게 말아 내려가요.','골반은 그대로 두고 천천히 올라와요.'], warn:'엉덩이로 앉으며 당기지 말고 배로 말아요.'}
   ];
   // 운동 날 종류: 칸 순서
   const DAYS = {
@@ -68,6 +81,11 @@ window.GYM_DATA = (function(){
     lower:{n:'하체', slots:['squat','hinge','lunge','squat','core']},
     push:{n:'밀기(가슴·어깨)', slots:['push','shoulder','push','arm','core']},
     pull:{n:'당기기(등·팔)', slots:['pull','hinge','pull','arm','core']},
+    pchest:{n:'가슴', slots:['push','push','push','core']},
+    pback:{n:'등', slots:['pull','pull','hinge','core']},
+    plegs:{n:'하체', slots:['squat','lunge','hinge','squat']},
+    pshoulder:{n:'어깨', slots:['shoulder','shoulder','shoulder','core']},
+    parm:{n:'팔', slots:['arm','arm','arm','core']},
     cardio:{n:'유산소와 코어', slots:['cardio','core','core','mob']},
     mob:{n:'가벼운 스트레칭', slots:['mob','mob','mob','core']}
   };
