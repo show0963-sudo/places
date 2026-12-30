@@ -252,7 +252,7 @@ function mix(a, b, t){
 
 /* ---------- 기구 ---------- */
 // 기구를 쥐는 동작은 손가락을 말아 쥐고, 바닥을 짚는 동작은 펴요
-const GRIP_FULL = ['bar', 'db', 'db1', 'kb', 'pullbar', 'handle', 'press'];
+const GRIP_FULL = ['bar', 'db', 'db1', 'kb', 'pullbar', 'handle', 'press', 'latbar'];
 // 동작별 손가락: 바닥을 짚으면 거의 폄, 의자·벤치 모서리를 잡으면 쥠
 const GRIP_K = { pushup:.04, kneepush:.04, plank:.25, climber:.04, burpee:.1, catcow:.04, hipopen:.06, bridge:.06, sideplank:.08, superman:.2,
   legext:.8, legcurl:.85, bike:1, tread:.5 };
@@ -314,6 +314,10 @@ function makeProps(dark){
   P.hdlL = cyl(.02, .17, rub); P.hdlR = cyl(.02, .17, rub);
   P.handle = (() => { const g = new THREE.Group(); g.add(cyl(.016, .56, metal, 'x')); for(const s of [-1, 1]){ const c = cyl(.02, .13, rub, 'x'); c.position.x = s * .2; g.add(c); } return g; })();
   P.cable = beam(.006, iron);
+  // 헬스장 기구: 랫풀다운 바, 도르래 팔, 레그프레스 발판과 레일, 로우 발판, 무릎 패드, 카프레이즈 받침
+  P.latbar = (() => { const g = new THREE.Group(); g.add(cyl(.016, 1.0, metal, 'x')); for(const s of [-1, 1]){ const c = cyl(.02, .16, rub, 'x'); c.position.x = s * .38; g.add(c); } return g; })();
+  P.boom = beam(.035, iron); P.sled = box(.62, .5, .05, iron); P.foot = box(.44, .3, .03, iron); P.block = box(.6, .1, .22, rub, 0, .05, 0);
+  P.kpL = box(.05, .13, .2, pad); P.kpR = box(.05, .13, .2, pad);
   // 러닝머신: 발판 윗면 높이 .14
   P.tread = (() => { const g = new THREE.Group(); g.add(box(.76, .12, 1.75, iron, 0, .06, 0)); g.add(box(.54, .02, 1.6, rub, 0, .13, 0));
     for(const s of [-1, 1]){ g.add(box(.1, .03, 1.7, pad, s * .32, .135, 0)); link(g, [s * .33, .12, .82], [s * .33, 1.12, .68], .028); link(g, [s * .33, 1.0, .7], [s * .33, 1.0, .25], .018, metal); }
@@ -406,7 +410,7 @@ export async function createCoach(host, opts = {}){
     if(use.includes('pullbar')){ props.pullbar.visible = true; props.pullbar.position.set(0, 0, m.barZ || 0); }
     const at = (k, o) => { const p = props[k]; p.visible = true; p.position.set(...(o?.p || [0, 0, 0])); p.rotation.set(0, (o?.yaw || 0) * D2R, 0); return p; };
     if(use.includes('smith')) at('smith', m.smith);
-    if(use.includes('seat')){ const p = at('seat', m.seat); p.userData.back.rotation.x = -(m.seat?.back ?? 8) * D2R; }
+    if(use.includes('seat')){ const p = at('seat', m.seat); p.userData.back.rotation.x = -(m.seat?.back ?? 8) * D2R; p.userData.back.visible = !m.seat?.flat; }
     if(use.includes('tower')) at('tower', m.tower);
     if(use.includes('tread')) at('tread', m.tread);
     if(use.includes('rower')){ at('rower', m.rower); const s = props.rseat; s.visible = true; s.position.set(0, .33, grips.pel.z - .03); }
@@ -426,6 +430,15 @@ export async function createCoach(host, opts = {}){
       for(const s of ['l', 'r']){ const g = grips[s], h = props[s === 'l' ? 'hdlL' : 'hdlR'], lv = props[s === 'l' ? 'lever' : 'lever2'], sg = s === 'l' ? 1 : -1;
         h.visible = lv.visible = true; h.position.copy(g.p); h.quaternion.setFromUnitVectors(_Y, g.axis.clone().normalize());
         setBeam(lv, g.p.clone().add(V3(sg * .03, 0, 0)), V3(pv[0] * sg, pv[1], pv[2])); } }
+    if(use.includes('block')) at('block', m.block).position.y = .05;
+    if(use.includes('foot')){ at('foot', m.foot).rotation.x = m.foot.rx || 0; }
+    if(use.includes('boom')){ props.boom.visible = true; setBeam(props.boom, V3(...m.boom[0]), V3(...m.boom[1])); }
+    if(use.includes('kpad')) for(const s of ['l', 'r']){ const k = props[s === 'l' ? 'kpL' : 'kpR'], kn = grips.legs[s].knee, th = kn.clone().sub(grips.legs[s].hip); k.visible = true;
+      k.rotation.set(0, Math.atan2(th.x, th.z), 0); k.position.copy(kn).add(V3((s === 'l' ? 1 : -1) * .09, 0, -.03).applyAxisAngle(V3(0, 1, 0), k.rotation.y)); }
+    if(use.includes('sled')){ const o = m.sled, d = V3(...o.dir).normalize(), k = props.sled; k.visible = true;
+      k.position.copy(grips.legs.l.ankle).add(grips.legs.r.ankle).multiplyScalar(.5).addScaledVector(d, o.d).add(V3(0, .85, -.53).multiplyScalar(.08)); k.quaternion.setFromUnitVectors(V3(0, 0, 1), d);
+      for(const s of ['l', 'r']){ const sg = s === 'l' ? 1 : -1, lv = props[s === 'l' ? 'lever' : 'lever2'], [a, b] = o.rails; lv.visible = true; setBeam(lv, V3(a[0] * sg, a[1], a[2]), V3(b[0] * sg, b[1], b[2])); } }
+    if(use.includes('latbar')){ const h = props.latbar, c = grips.l.p.clone().add(grips.r.p).multiplyScalar(.5); h.visible = true; h.position.copy(c); h.rotation.set(0, 0, 0); props.cable.visible = true; setBeam(props.cable, c, V3(...m.cable)); }
     if(use.includes('handle')){ const h = props.handle, c = grips.l.p.clone().add(grips.r.p).multiplyScalar(.5); h.visible = true; h.position.copy(c); h.rotation.set(0, 0, 0);
       if(m.cable){ props.cable.visible = true; setBeam(props.cable, c, V3(...m.cable)); } }
   }

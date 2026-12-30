@@ -2120,3 +2120,11 @@ button.pg-tag.due{display:block;margin-top:4px;border:0;cursor:pointer;backgroun
 .td-grp{margin:0 0 10px;border-radius:18px;background:var(--card);box-shadow:inset 0 0 0 1px var(--line-1)}
 .td-grp>summary{padding:14px 16px;font-size:15px}.td-grp>summary span{font-size:20px}
 .td-grp>.td-in{padding:0 0 4px}
+
+/* 오늘의 웨이트: 부위·종목 고르기 */
+.wt{margin:4px 0 12px}.wt-l{display:flex;align-items:center;gap:8px;margin:12px 0 8px;font-size:13px;font-weight:700;color:var(--txt-2)}.wt-l small{flex:1;font-weight:500;color:var(--txt-3)}
+.wt .chips{gap:8px;flex-wrap:wrap}.wt .chip{min-height:40px;padding:8px 14px;font-size:14px}
+.wt-g{border-radius:14px;background:var(--chip-bg);padding:0 12px;margin-top:8px}.wt-g>.chips{padding:0 0 12px}
+.wt-g>summary{list-style:none;display:flex;align-items:center;gap:8px;min-height:44px;cursor:pointer}.wt-g>summary::-webkit-details-marker{display:none}
+.wt-g>summary b{flex:1;font-size:14px}.wt-g>summary em{font-style:normal;font-size:12px;font-weight:600;color:var(--txt-3)}
+.wt-g>summary::after{content:'';width:8px;height:8px;border-right:2px solid var(--txt-3);border-bottom:2px solid var(--txt-3);transform:rotate(45deg);margin:0 4px 4px}.wt-g[open]>summary::after{transform:rotate(-135deg);margin-bottom:-2px}

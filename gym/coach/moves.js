@@ -507,3 +507,108 @@ const SUP = { p:[0, .14, -.02], rb:[-90, 0, 0], nk:0 };
     tags:[{ from:.15, to:.6, at:'thigh_l', text:'다리로 먼저 밀기' }, { from:.8, to:1.3, at:'hand_r', text:'명치 아래로 당겨요' }, { from:1.4, to:2.3, at:'spine_02', off:[0, .12, 0], text:'팔→상체→다리 순서로' }],
     mus:[['back', 'quad'], ['glute', 'ham', 'biceps', 'core']], props:['rower', 'handle'], rower:{ p:[0, 0, 0] }, cable:[0, .45, 1.0], view:'side', look:[0, .5, .2], dist:4.4 });
 }
+/* ====================== 헬스장 웨이트 (12-30 추가) ====================== */
+const SIT = { p:[0, .6, -.16], rb:[-4, 0, 0], nk:0, fl:[.18, .086, .3], fr:[-.18, .086, .3], ...both({}, { pk:[.2, 0, 1] }), tw:90 };
+const rep3 = (a, b, dur = 3.4) => ({ dur, keys:[K(0, a), K(.4, a), K(1.5, b), K(1.9, b), K(dur - .2, a)], steps:[{ from:0, to:.4, cue:0 }, { from:.4, to:1.9, cue:1 }, { from:1.9, to:dur, cue:2 }] });
+/* ---------- 랫풀다운 ---------- */
+{
+  const s = { ...SIT, p:[0, .6, -.06], rb:[-8, 0, 0], tw:0, ...both({}, { pe:[1, -.6, -.15] }) };
+  const up = { ...s, hl:[.36, 1.62, .1], hr:[-.36, 1.62, .1], cv:14, hdl:[0, 1, .1], hdr:[0, 1, .1] };
+  const dn = { ...s, rb:[-16, 0, 0], hl:[.36, 1.17, .12], hr:[-.36, 1.17, .12], cv:0, hdl:[0, 1, .1], hdr:[0, 1, .1] };
+  add('latpull', { ...rep3(up, dn, 3.6), tags:[{ from:.4, to:1.6, at:'clavicle_l', text:'어깨부터 내려요' }, { from:1.5, to:2.4, at:'hand_r', text:'바는 쇄골 쪽으로' }],
+    mus:[['back'], ['biceps', 'forearm']], props:['seat', 'latbar', 'tower', 'boom'], seat:{ p:[0, 0, -.02], back:-100, flat:1 }, cable:[0, 2.12, .2], boom:[[0, 1.95, .72], [0, 2.14, .2]], tower:{ p:[0, 0, .75], yaw:180 },
+    view:'angle', yawView:90, look:[0, 1.1, .15], dist:5.4 });
+}
+/* ---------- 시티드 케이블 로우 ---------- */
+{
+  const s = { p:[0, .55, -.2], nk:0, fl:[.12, .26, .5], fr:[-.12, .26, .5], fdl:[0, .75, .66], fdr:[0, .75, .66], ...both({}, { pk:[.2, .6, 1] }), tw:0, hdl:[0, 0, 1], hdr:[0, 0, 1] };
+  const out = { ...s, rb:[14, 0, 0], hl:[.12, .86, .5], hr:[-.12, .86, .5], ...both({}, { pe:[.3, -.8, -.5] }) };
+  const inn = { ...s, rb:[-4, 0, 0], hl:[.13, .82, .1], hr:[-.13, .82, .1], ...both({}, { pe:[.3, -.5, -1] }) };
+  add('seatrow', { ...rep3(out, inn), tags:[{ from:1.3, to:2.2, at:'lowerarm_r', text:'팔꿈치를 뒤로' }, { from:.2, to:1.3, at:'spine_02', off:[0, 0, -.12], text:'등은 곧게' }],
+    mus:[['back'], ['biceps', 'forearm']], props:['bench', 'handle', 'tower', 'foot'], bench:{ p:[0, 0, -.5] }, foot:{ p:[0, .24, .6], rx:-.7 }, cable:[0, .82, .95], tower:{ p:[0, 0, 1.12], yaw:180 },
+    view:'side', look:[0, .75, .2], dist:4.4 });
+}
+/* ---------- 레그프레스 ---------- */
+{
+  const s = { p:[0, .56, -.4], rb:[-48, 0, 0], nk:18, hl:[.25, .5, -.32], hr:[-.25, .5, -.32], hdl:[0, -.6, .8], hdr:[0, -.6, .8], fdl:[0, .85, -.53], fdr:[0, .85, -.53], ...both({}, { pk:[.3, .7, .6], pe:[.8, -.2, -.8] }) };
+  const ext = { ...s, fl:[.15, .99, .335], fr:[-.15, .99, .335] }, bent = { ...s, fl:[.15, .82, .04], fr:[-.15, .82, .04] };
+  add('legpress', { ...rep3(ext, bent, 3.8), tags:[{ from:1.2, to:2.2, at:'calf_l', text:'무릎은 발끝 방향' }, { from:2.4, to:3.8, at:'foot_r', text:'발바닥 전체로 밀기' }],
+    mus:[['quad', 'glute'], ['ham']], props:['seat', 'sled'], seat:{ p:[0, 0, -.38], back:48 }, sled:{ dir:[0, .53, .85], d:.09, rails:[[.36, .42, -.05], [.36, 1.28, 1.05]] },
+    view:'angle', yawView:35, look:[0, .7, .05], dist:4.6 });
+}
+/* ---------- 펙덱 플라이 ---------- */
+{
+  const s = { ...SIT, tw:0, hdl:[0, .4, 1], hdr:[0, .4, 1] };
+  const open = { ...s, hl:[.6, 1.14, .1], hr:[-.6, 1.14, .1], hdl:[.6, .4, .6], hdr:[-.6, .4, .6], ...both({}, { pe:[.8, -.3, -.8] }) };
+  const close = { ...s, hl:[.08, 1.16, .42], hr:[-.08, 1.16, .42], ...both({}, { pe:[1, -.3, -.1] }) };
+  add('pecdeck', { ...rep3(open, close), tags:[{ from:1.3, to:2.1, at:'spine_03', off:[0, .02, .14], text:'가슴을 꽉 모아요' }, { from:.2, to:1.2, at:'lowerarm_l', text:'팔꿈치는 살짝 굽힌 채' }],
+    mus:[['chest'], ['shoulder']], props:['seat', 'press', 'tower'], seat:{ p:[0, 0, -.1], back:4 }, press:{ pivot:[.3, 1.8, -.4] }, tower:{ p:[0, 0, -.6] }, view:'angle', yawView:-10, look:[0, 1, -.1], dist:4.9 });
+}
+/* ---------- 인클라인 덤벨 프레스 ---------- */
+{
+  const s = { ...SIT, p:[0, .6, -.02], rb:[-48, 0, 0], nk:10, fl:[.26, .086, .5], fr:[-.26, .086, .5] };
+  const up = { ...s, hl:[.18, 1.44, -.3], hr:[-.18, 1.44, -.3], ...both({}, { pe:[1, -.5, -.3] }) };
+  const dn = { ...s, hl:[.36, 1.04, -.2], hr:[-.36, 1.04, -.2], ...both({}, { pe:[1, -.8, -.5] }) };
+  add('incdb', { ...rep3(dn, up), tags:[{ from:1.2, to:2.2, at:'hand_l', text:'가슴 위로 곧게' }, { from:0, to:1, at:'lowerarm_r', text:'팔꿈치는 45도' }],
+    mus:[['chest'], ['shoulder', 'triceps']], props:['db', 'seat'], seat:{ p:[0, 0, .02], back:48 }, view:'angle', yawView:20, look:[0, .85, -.1], dist:4 });
+}
+/* ---------- 숄더프레스 머신 ---------- */
+{
+  const s = { ...SIT, rb:[-6, 0, 0], hdl:[0, 1, .1], hdr:[0, 1, .1] };
+  const dn = { ...s, hl:[.32, 1.2, .02], hr:[-.32, 1.2, .02], ...both({}, { pe:[.7, -1, .1] }) };
+  const up = { ...s, hl:[.26, 1.6, -.06], hr:[-.26, 1.6, -.06], cv:12, ...both({}, { pe:[1, -.2, .2] }) };
+  add('shpress', { ...rep3(dn, up), tags:[{ from:1.2, to:2.1, at:'hand_l', text:'팔꿈치를 잠그지 않기' }, { from:0, to:1.2, at:'spine_02', off:[0, 0, -.12], text:'등은 등받이에' }],
+    mus:[['shoulder'], ['triceps']], props:['seat', 'press', 'tower'], seat:{ p:[0, 0, -.1], back:5 }, press:{ pivot:[.42, 1.25, -.5] }, tower:{ p:[0, 0, -.62] }, view:'angle', yawView:20, look:[0, 1.05, -.1], dist:5 });
+}
+/* ---------- 리어 델트 플라이 ---------- */
+{
+  const s = { ...SIT, p:[0, .6, -.02], rb:[4, 0, 0], fl:[.32, .086, .12], fr:[-.32, .086, .12], ...both({}, { pk:[.9, 0, 1] }), tw:0 };
+  const a = { ...s, hl:[.12, 1.14, .55], hr:[-.12, 1.14, .55], hdl:[0, .1, 1], hdr:[0, .1, 1], ...both({}, { pe:[1, .1, -.2] }) };
+  const b = { ...s, hl:[.62, 1.14, .02], hr:[-.62, 1.14, .02], hdl:[1, .1, .1], hdr:[-1, .1, .1], ...both({}, { pe:[.4, .1, -1] }) };
+  add('reardelt', { ...rep3(a, b), tags:[{ from:1.2, to:2.1, at:'upperarm_l', text:'어깨 뒤로 벌려요' }, { from:0, to:1.2, at:'clavicle_r', text:'어깨는 내린 채' }],
+    mus:[['shoulder'], ['back']], props:['seat', 'press', 'tower'], seat:{ p:[0, 0, 0], yaw:180, back:2 }, press:{ pivot:[.25, 1.8, .55] }, tower:{ p:[0, 0, .78], yaw:180 }, view:'angle', yawView:105, look:[0, 1, .1], dist:5 });
+}
+/* ---------- 케이블 푸시다운 ---------- */
+{
+  const s = st({ p:[0, .93, -.06], rb:[8, 0, 0], fl:[.13, .086, -.04], fr:[-.13, .086, -.04], tw:0, ...both({}, { pe:[.12, -.4, -1] }) });
+  const up = { ...s, hl:[.13, 1.2, .33], hr:[-.13, 1.2, .33] }, dn = { ...s, hl:[.14, .87, .2], hr:[-.14, .87, .2] };
+  add('pushdown', { ...rep3(up, dn, 3), tags:[{ from:.4, to:1.6, at:'upperarm_l', off:[0, -.12, 0], text:'팔꿈치는 옆구리에' }, { from:1.4, to:2.2, at:'hand_r', text:'끝까지 펴요' }],
+    mus:[['triceps'], ['forearm']], props:['handle', 'tower', 'boom'], cable:[0, 2.05, .4], boom:[[0, 1.94, .74], [0, 2.07, .38]], tower:{ p:[0, 0, .8], yaw:180 }, view:'angle', yawView:60, look:[0, 1.1, .15], dist:4.9 });
+}
+/* ---------- 케이블 컬 ---------- */
+{
+  const s = st({ p:[0, .935, -.05], fl:[.13, .086, -.04], fr:[-.13, .086, -.04], tw:0 });
+  const dn = { ...s, hl:[.15, .9, .16], hr:[-.15, .9, .16], ...both({}, { pe:[.1, -.3, -1] }) }, up = { ...s, hl:[.15, 1.4, .18], hr:[-.15, 1.4, .18], ...both({}, { pe:[.1, -1, -.3] }) };
+  add('cablecurl', { ...rep3(dn, up, 3), tags:[{ from:.4, to:2, at:'upperarm_l', off:[0, -.1, 0], text:'팔꿈치 고정' }, { from:2, to:3, at:'hand_r', text:'천천히 내려요' }],
+    mus:[['biceps'], ['forearm']], props:['handle', 'tower'], cable:[0, .14, .62], tower:{ p:[0, 0, .8], yaw:180 }, view:'angle', yawView:60, look:[0, 1, .15], dist:4.7 });
+}
+/* ---------- 바벨 힙 쓰러스트 ---------- */
+{
+  const s = { fl:[.16, .086, .42], fr:[-.16, .086, .42], ...both({}, { pk:[.2, .6, 1], pe:[1, .3, -.3] }), tw:0, ft:10 };
+  const dn = { ...s, p:[0, .3, .02], rb:[-62, 0, 0], nk:22, hl:[.3, .47, .08], hr:[-.3, .47, .08] };
+  const up = { ...s, p:[0, .53, -.02], rb:[-92, 0, 0], nk:34, hl:[.3, .68, .01], hr:[-.3, .68, .01] };
+  add('hipthrust', { ...rep3(dn, up, 3.6), tags:[{ from:1.3, to:2.2, at:'pelvis', off:[0, .14, 0], text:'위에서 엉덩이를 조여요' }, { from:0, to:1.2, at:'Head', text:'턱은 당긴 채' }],
+    mus:[['glute'], ['ham', 'core']], props:['bar', 'bench'], bench:{ p:[0, 0, -.52], yaw:90 }, view:'side', yawView:-20, look:[0, .5, -.05], dist:4 });
+}
+/* ---------- 힙 어브덕션 ---------- */
+{
+  const s = { ...SIT, p:[0, .6, -.12], rb:[-8, 0, 0], hl:[.25, .52, -.06], hr:[-.25, .52, -.06], hdl:[0, -1, .1], hdr:[0, -1, .1], ...both({}, { pe:[.6, -.2, -1] }) };
+  const a = { ...s, fl:[.1, .18, .36], fr:[-.1, .18, .36], ...both({}, { pk:[.05, .2, 1] }) }, b = { ...s, fl:[.44, .18, .24], fr:[-.44, .18, .24], ...both({}, { pk:[1, .2, .8] }), ft:36 };
+  add('hipabd', { ...rep3(a, b, 3.2), tags:[{ from:1.2, to:2.1, at:'calf_l', text:'무릎으로 밀어 벌려요' }, { from:2.1, to:3.2, at:'pelvis', off:[0, .1, 0], text:'천천히 모아요' }],
+    mus:[['glute'], []], props:['seat', 'kpad', 'tower'], seat:{ p:[0, 0, -.06], back:8 }, tower:{ p:[0, 0, -.6] }, view:'front', yawView:25, look:[0, .75, 0], dist:4.4 });
+}
+/* ---------- 케이블 크런치 ---------- */
+{
+  const s = { fl:[.1, .08, -.52], fr:[-.1, .08, -.52], fdl:[0, -.2, -1], fdr:[0, -.2, -1], ...both({}, { pk:[.1, -.6, 1], pe:[.5, -1, .4], H:[-.12, .16, .16] }), tw:0 };
+  const up = { ...s, p:[0, .5, -.14], rb:[12, 0, 0], nk:6 }, dn = { ...s, p:[0, .48, -.2], rb:[30, 0, 0], sp:[50, 0, 0], nk:14 };
+  add('cablecrunch', { ...rep3(up, dn, 3.2), tags:[{ from:1.2, to:2.1, at:'spine_01', off:[0, 0, .12], text:'배꼽을 보며 둥글게' }, { from:0, to:1.2, at:'pelvis', off:[0, 0, -.12], text:'골반은 고정' }],
+    mus:[['core'], []], props:['handle', 'tower', 'mat', 'boom'], mat:{ p:[0, .006, -.2] }, cable:[0, 2.05, .4], boom:[[0, 1.94, .74], [0, 2.07, .38]], tower:{ p:[0, 0, .8], yaw:180 }, view:'side', look:[0, .95, .1], dist:4.8 });
+}
+/* ---------- 스미스 카프레이즈 ---------- */
+{
+  const s = st({ tw:90, fl:[.12, .19, -.2], fr:[-.12, .19, -.2], ...both({}, { pk:[.1, 0, 1], pe:[.35, -1, -.35] }), noDrop:1 });
+  const lo = { ...s, p:[0, 1.035, -.16], fdl:[0, .12, 1], fdr:[0, .12, 1], hl:[.4, 1.6, -.17], hr:[-.4, 1.6, -.17] };
+  const hi = { ...s, p:[0, 1.12, -.13], fl:[.12, .275, -.17], fr:[-.12, .275, -.17], fdl:[0, -.7, .72], fdr:[0, -.7, .72], hl:[.4, 1.685, -.14], hr:[-.4, 1.685, -.14] };
+  add('calfraise', { ...rep3(lo, hi, 3), tags:[{ from:1.2, to:2.1, at:'calf_l', text:'꼭대기에서 1초' }, { from:2.1, to:3, at:'foot_r', text:'뒤꿈치를 깊게 내려요' }],
+    mus:[['calf'], []], props:['bar', 'smith', 'block'], smith:{ p:[0, 0, -.15] }, block:{ p:[0, 0, .02] }, view:'side', yawView:-25, look:[0, 1, -.1], dist:5.2 });
+}
