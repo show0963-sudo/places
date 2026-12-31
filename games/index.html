@@ -313,6 +313,8 @@ h3{font-size:17px;margin:30px 4px 12px}
     if(scroll && innerWidth < 900) $('show').scrollIntoView({behavior:'smooth', block:'start'});
   };
   // 처음 누르면 위에 소개, 이미 고른 게임을 한 번 더 누르면 바로 시작
+  // 큰 게임은 누크 창 안이 아니라 브라우저 창 전체로 열어요(창 안에서는 느려져요)
+  document.addEventListener('click', e => { const a = e.target.closest('a[href*="/games/dark-water/"]'); if(a) a.target = '_top'; }, true);
   list.addEventListener('click', e => { const a = e.target.closest('.gi'); if(!a) return; const i = +a.dataset.i; if(i !== sel){ e.preventDefault(); pick(i, true); } });
   const want = new URLSearchParams(location.search).get('g') || (() => { try{ return localStorage.getItem('games.hub.sel'); }catch(e){ return null; } })();
   const start = G.findIndex(g => g.media === want || g.href === want || g.href === want + '/');
